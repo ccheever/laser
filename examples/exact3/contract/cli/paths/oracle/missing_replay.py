@@ -33,7 +33,7 @@ fn cli_missing_case(path: Slice[u8], mode: u32, reply, expect, key: Slice[u8]) -
 			yes=mode>=3
 			continue
 		if code==3:
-			if i!=2 or state[1]!=reply.len or not dst.as_slice().eq_at(0,reply): return false
+			if mode<3 or i!=2 or state[1]!=reply.len or not dst.as_slice().eq_at(0,reply): return false
 			yes=mode==4
 			continue
 		return code==4 and i==3 and key.len>0 and state[1]==key.len and dst.as_slice().eq_at(0,key)

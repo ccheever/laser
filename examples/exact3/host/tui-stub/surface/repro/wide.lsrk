@@ -1,0 +1,2 @@
+pub fn byte_at(raw: Slice[u8], i: u64) -> u8:
+	return raw[i]

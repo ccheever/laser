@@ -942,3 +942,37 @@ fn audit_callback_positions() {
         })
     );
 }
+
+// Audit round 3, R4: the public trap and site types print Debug through K.
+// The expected texts are Rust's derive, which this test checks on the
+// reference crate too.
+#[test]
+fn audit_debug_forms() {
+    use ce::{QuestionSite as Q, ReadSite as R};
+    let t = Trap::Reader {
+        site: R::Derive(exact_plan::DerivesId(0)),
+        cause: Box::new(Trap::Question {
+            site: Q::Argument(usize::MAX),
+            cause: Box::new(Trap::Constraint("a, (b) {c}")),
+        }),
+    };
+    assert_eq!(
+        format!("{t:?}"),
+        "Reader { site: Derive(DerivesId(0)), cause: Question { site: Argument(18446744073709551615), cause: Constraint(\"a, (b) {c}\") } }"
+    );
+    assert_eq!(
+        format!("{t:#?}"),
+        "Reader {\n    site: Derive(\n        DerivesId(\n            0,\n        ),\n    ),\n    cause: Question {\n        site: Argument(\n            18446744073709551615,\n        ),\n        cause: Constraint(\n            \"a, (b) {c}\",\n        ),\n    },\n}"
+    );
+    assert_eq!(format!("{:?}", Trap::NoResult), "NoResult");
+    assert_eq!(format!("{:#?}", Trap::NoResult), "NoResult");
+    assert_eq!(format!("{:#?}", Trap::Malformed { pc: 3 }), "Malformed {\n    pc: 3,\n}");
+    assert_eq!(format!("{:?}", Q::Gate), "Gate");
+    assert_eq!(format!("{:#?}", Q::Continuation), "Continuation");
+    assert_eq!(format!("{:?}", R::Binding(exact_plan::BindingsId(7))), "Binding(BindingsId(7))");
+    assert_eq!(format!("{:#?}", R::Region(u32::MAX)), "Region(\n    4294967295,\n)");
+    assert_eq!(
+        format!("{:?}", Some(Trap::SlotValue { slot: 1, typed: true })),
+        "Some(SlotValue { slot: 1, typed: true })"
+    );
+}

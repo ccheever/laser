@@ -1,0 +1,81 @@
+from "build_cursor.lsrk" import ce_build_next
+
+// The host supplies the backing loans. K chooses which to grow and
+// the exact prefix to publish. An error keeps the diagnostic bytes.
+pub record CeBuildBuffers:
+	image: u32
+	offsets: u32
+	output: u32
+	used: u32
+	phase: u32
+
+pub record CeSourceJob:
+	cursor: u32
+	pending: u32
+	count: u32
+
+@export_abi
+pub fn ce_buffers_new() -> CeBuildBuffers:
+	return CeBuildBuffers(image:0,offsets:0,output:0,used:0,phase:0)
+
+// 1 grow the JSON image, 2 the reference stack, 3 the visitor,
+// 4 refuse, 5 ready for writing. Do not retry a completed visitor.
+@export_abi
+pub fn ce_buffers_accept(edit buffers: CeBuildBuffers, reply: u64) -> u32:
+	requires buffers.phase<4
+	let op=as_u32(reply>>32)
+	let size=as_u32(reply)
+	buffers.phase=4
+	if op==0:
+		if size<=buffers.output:
+			buffers.used=size
+			buffers.phase=5
+	else if size<=4294967293:
+		if op==1 and size>buffers.image:
+			buffers.image=size
+			buffers.phase=1
+		if op==2 and size>buffers.offsets:
+			buffers.offsets=size
+			buffers.phase=2
+		if op==3 and size>buffers.output:
+			buffers.output=size
+			buffers.phase=3
+	return buffers.phase
+
+// Within a single K call, lend initialized bytes directly from the
+// owner. The u32 reference stack is a separate caller loan.
+pub fn ce_buffer_reserve(edit bytes: Arena[u8], size: u32) -> bool:
+	facets fuel
+	if bytes.len>=size: return true
+	for i in bytes.len..<size:
+		if not bytes.push(0): return false
+	return true
+
+pub fn ce_buffer_publish(buffers: CeBuildBuffers, edit bytes: Arena[u8], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if buffers.phase!=5 or buffers.used>bytes.len or buffers.used>dst.len: return false
+	for i in 0..<buffers.used: dst[i]=bytes.at(i)
+	return true
+
+@export_abi
+pub fn ce_source_new() -> CeSourceJob:
+	return CeSourceJob(cursor:0,pending:0,count:0)
+
+// Request codes are the unchanged ce_build_request actions. A
+// completion must correspond to the current effect. Codes zero and
+// five terminate the host loop without a completion.
+@export_abi
+pub fn ce_source_offer(edit job: CeSourceJob, request: u64) -> u32:
+	requires job.pending==0
+	let op=as_u32(request)
+	job.pending=op
+	job.count=as_u32(request>>32)
+	return op
+
+@export_abi
+pub fn ce_source_complete(edit job: CeSourceJob, op: u32, success: bool) -> bool:
+	if job.pending!=op or op==0 or op==5 or op>7: return false
+	job.cursor=ce_build_next(cursor:job.cursor,success:)
+	job.pending=0
+	job.count=0
+	return true

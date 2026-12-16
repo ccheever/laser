@@ -19,3 +19,10 @@ restore	if present: op=17	if not present: op=17
 lease	op=11	op=10
 listing	if ordinary: op=13	if not ordinary: op=13
 barrier	completed==22	completed==21
+absent	replies[0]==1	replies[0]==2
+open	replies[0]!=0	replies[0]==0
+read_error	word==65537	word==65536
+accept	native: native	native: not native
+selected	3+as_u64(word)	4+as_u64(word)
+exhausted	as_u64(count)==slots	as_u64(count)!=slots
+seek	as_u64(count)*4096	as_u64(count)*4095

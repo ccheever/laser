@@ -1,7 +1,9 @@
 fn cp_run_trace(edit msg: Slice[u64]) -> u32:
 	facets no_gc
 	if msg.len<3: return 8
-	let call=cp_session_run(provider: as_u32(msg[0]), mode: as_u32(msg[1]))
+	var mode=as_u32(msg[1])
+	if mode==7: mode=as_u32(cp_session_hook_mode(provider: 1, action: 0, answer: 2, authored: 10, graph: 10))
+	let call=cp_session_run(provider: as_u32(msg[0]), mode:)
 	let request=as_u32(call)
 	msg[0]=call>>32
 	msg[1]=0
@@ -13,6 +15,15 @@ fn cp_run_trace(edit msg: Slice[u64]) -> u32:
 
 pub fn test_cp_run_wire() -> bool:
 	facets no_gc, fuel
+	if cp_session_hook_mode(provider: 0, action: 5, answer: 2, authored: 1, graph: 1)!=0: return false
+	if cp_session_hook_mode(provider: 0, action: 5, answer: 0, authored: 1, graph: 1)!=6: return false
+	if cp_session_hook_mode(provider: 7, action: 5, answer: 0, authored: 1, graph: 1)!=1: return false
+	if cp_session_hook_mode(provider: 7, action: 5, answer: 1, authored: 1, graph: 1)!=6: return false
+	if cp_session_hook_mode(provider: 7, action: 5, answer: 2, authored: 4, graph: 1)!=0x100000007: return false
+	if cp_session_hook_mode(provider: 7, action: 5, answer: 2, authored: 3, graph: 4)!=0x300000007: return false
+	if cp_session_hook_mode(provider: 7, action: 5, answer: 2, authored: 0x100000000, graph: 0x100000000)!=0: return false
+	if cp_session_hook_mode(provider: 7, action: 5, answer: 3, authored: 1, graph: 1)!=0: return false
+	if cp_session_hook_commit(provider: 0, refused: true)!=0: return false
 	if cp_session_run(provider: 5, mode: 8)!=0: return false
 	if cp_session_run(provider: 5, mode: 4)!=0x500000003: return false
 	if cp_session_run(provider: 0, mode: 0)!=0: return false
@@ -24,3 +35,321 @@ pub fn test_cp_run_wire() -> bool:
 	if next!=0x1500000002: return false
 	if cp_session_run_reply(call: next, request: 2, reply: 0)!=0x1500000005: return false
 	return cp_session_run_reply(call: next, request: 2, reply: 2)==0x1500000003
+
+fn cp_send_trace(key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var c: FixedArray[u64,6]=fixed_new()
+	var step=cp_session_sends(data: msg[0]!=0, count: msg[1], edit cursor: c.as_mut_slice())
+	var pos: u32=0
+	var base: u32=0
+	while step==1 or step==2:
+		if pos>=args.len: return 8
+		if step==1:
+			if args.len-pos<2: return 8
+			step=cp_session_send_reply(request: 1, at: c[2], pc: args[pos], arity: args[pos+1], arg: 0, value: b"", edit cursor: c.as_mut_slice())
+			pos+=2
+		else:
+			let end=as_u32(args[pos])
+			if end<base or end>key.len: return 8
+			step=cp_session_send_reply(request: 2, at: c[2], pc: c[3], arity: c[4], arg: c[5], value: key.tail(base).take(end-base), edit cursor: c.as_mut_slice())
+			base=end
+			pos+=1
+	msg[0]=0
+	msg[1]=0
+	msg[2]=0
+	if step==3: return 0
+	if step!=4: return 8
+	msg[0]=1
+	msg[1]=c[3]
+	msg[2]=c[5]
+	return 0
+
+pub fn test_cp_send_loans() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,6]=fixed_new()
+	if cp_session_sends(data: true, count: 1, edit cursor: c.as_mut_slice().take_mut(5))!=8: return false
+	if cp_session_sends(data: true, count: 1, edit cursor: c.as_mut_slice())!=1: return false
+	if cp_session_send_reply(request: 1, at: 1, pc: 41, arity: 1, arg: 0, value: b"", edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_send_reply(request: 1, at: 0, pc: 41, arity: 1, arg: 0, value: b"", edit cursor: c.as_mut_slice())!=2: return false
+	if cp_session_send_reply(request: 1, at: 0, pc: 41, arity: 1, arg: 0, value: b"", edit cursor: c.as_mut_slice())!=8: return false
+	for i in 0..<3:
+		var pc: u64=41
+		var arity: u64=1
+		var arg: u64=0
+		if i==0: pc=42
+		if i==1: arity=2
+		if i==2: arg=1
+		if cp_session_send_reply(request: 2, at: 0, pc:, arity:, arg:, value: b"\x03", edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_send_reply(request: 2, at: 0, pc: 41, arity: 1, arg: 0, value: b"\x03", edit cursor: c.as_mut_slice())!=3: return false
+	return cp_session_send_reply(request: 2, at: 0, pc: 41, arity: 1, arg: 0, value: b"\x03", edit cursor: c.as_mut_slice())==8
+
+pub fn test_cp_invoke_preflight() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,6]=fixed_new()
+	if cp_session_invoke(action: 2, total: 2, first: 0, arity: 0, actual: 1, edit cursor: c.as_mut_slice())!=9: return false
+	if cp_session_invoke(action: 1, total: 2, first: 0, arity: 1, actual: 0x100000001, edit cursor: c.as_mut_slice())!=11: return false
+	if cp_session_invoke(action: 1, total: 2, first: 0xffffffff, arity: 2, actual: 2, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_invoke(action: 1, total: 2, first: 0, arity: 0, actual: 0, edit cursor: c.as_mut_slice())!=2: return false
+	if cp_session_invoke_reply(request: 2, action: 0, index: 0, error: 0, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_invoke_reply(request: 2, action: 1, index: 1, error: 0, edit cursor: c.as_mut_slice())!=8: return false
+	return cp_session_invoke_reply(request: 2, action: 1, index: 0, error: 0, edit cursor: c.as_mut_slice())==3
+
+pub fn test_cp_invoke_cleanup() -> bool:
+	facets no_gc, fuel
+	for refusal in 0..<6:
+		var c: FixedArray[u64,6]=fixed_new()
+		let action: u32=0xffffffff
+		if cp_session_invoke(action:, total: 0x100000000, first: 0xfffffffd, arity: 3, actual: 3, edit cursor: c.as_mut_slice())!=1: return false
+		for i in 0..<3:
+			if c[2]!=0xfffffffd+as_u64(i) or c[4]!=as_u64(i): return false
+			var err: u64=0
+			if i==refusal: err=33
+			let step=cp_session_invoke_reply(request: 1, action:, index: as_u64(i), error: err, edit cursor: c.as_mut_slice())
+			if i==refusal:
+				if step!=10 or c[5]!=33 or c[4]!=as_u64(i): return false
+				break
+			if i==2:
+				if step!=2: return false
+			else if step!=1: return false
+		if refusal<3: continue
+		for j in 2..<7:
+			var err: u64=0
+			if j==4 and refusal==3: err=99
+			if j==6 and refusal==4: err=101
+			let step=cp_session_invoke_reply(request: j, action:, index: 3, error: err, edit cursor: c.as_mut_slice())
+			if j==5 and refusal==3:
+				if step!=12 or c[5]!=99: return false
+				break
+			if j==6 and refusal==4:
+				if step!=13 or c[5]!=101: return false
+				break
+			if step!=j+1: return false
+		if cp_session_invoke_reply(request: 6, action:, index: 3, error: 0, edit cursor: c.as_mut_slice())!=8: return false
+	return true
+
+fn cp_boundary_trace(key: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let status=as_u32(msg[0])
+	let site=msg[1]
+	let width=as_u32(msg[2])
+	let n=as_u32(msg[3])
+	if width>key.len or n>key.len-width: return 8
+	let name=key.tail(width).take(n)
+	var text: FixedArray[u8,255]=fixed_new()
+	var tag: u64=0
+	if site==2: tag=cp_session_slot_fault(typed: status==2, name:, edit dst: text.as_mut_slice())
+	else: tag=cp_session_fault(status:, argument: site==0, action: key.take(width), name:, edit dst: text.as_mut_slice())
+	let expected=key.tail(width+n)
+	if expected.len!=n+as_u32(tag>>32) or not text.as_slice().eq_at(0,expected): return 8
+	msg[0]=tag&0xffffffff
+	msg[1]=tag>>32
+	msg[2]=as_u64(n)
+	return 0
+
+fn cp_marker_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	let provider=as_u32(msg[0])
+	let action=as_u32(msg[1])
+	let authored=msg[3]
+	var branch=cp_session_hook_mode(provider:, action:, answer: 0, authored:, graph: authored)
+	msg[0]=0
+	if branch==1:
+		msg[0]=1
+		branch=cp_session_hook_mode(provider:, action:, answer: as_u32(msg[2]), authored:, graph: authored)
+	msg[1]=branch&0xffffffff
+	msg[2]=branch>>32
+	return 0
+
+fn cp_door_trace(key: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var c: FixedArray[u32,4]=fixed_new()
+	var op=cp_session_door(selection: as_u32(msg[0]), data: msg[1]!=0, offer: as_u32(msg[2]), edit cursor: c.as_mut_slice())
+	var order: u64=0
+	while op>=1 and op<=6:
+		order=order*10+as_u64(op)
+		var answer: u32=0
+		var bytes: u32=0
+		if op==1: answer=as_u32(msg[3])
+		else if op==2: answer=as_u32(msg[4])
+		else if op==4 and msg[5]==0: answer=4
+		else if op==5 and msg[6]==0: answer=1
+		else if op==6: bytes=key.len
+		op=cp_session_door_reply(request: op, answer:, source: key.take(bytes), edit cursor: c.as_mut_slice())
+	if op<10 or op>17: return 8
+	msg[0]=as_u64(op)
+	msg[1]=as_u64(c[3])
+	msg[2]=order
+	return 0
+
+pub fn test_cp_door_replies() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32,4]=fixed_new()
+	if cp_session_door(selection: CP_LINKS_STATEFUL, data: true, offer: 3, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_door(selection: CP_LINKS_STATEFUL, data: true, offer: 1, edit cursor: c.as_mut_slice().take_mut(3))!=8: return false
+	if cp_session_door(selection: CP_LINKS_STATEFUL, data: true, offer: 1, edit cursor: c.as_mut_slice())!=1: return false
+	for op in 1..<7:
+		if cp_session_door_reply(request: op+1, answer: 0, source: b"", edit cursor: c.as_mut_slice())!=8: return false
+		if cp_session_door_reply(request: op, answer: 5, source: b"", edit cursor: c.as_mut_slice())!=8: return false
+		if op!=6:
+			if cp_session_door_reply(request: op, answer: 0, source: b"x", edit cursor: c.as_mut_slice())!=8: return false
+		var answer: u32=0
+		if op==1: answer=1
+		if op==2: answer=3
+		let next=cp_session_door_reply(request: op, answer:, source: b"", edit cursor: c.as_mut_slice())
+		if op!=6 and next!=op+1: return false
+		if op==6 and next!=16: return false
+		if cp_session_door_reply(request: op, answer:, source: b"", edit cursor: c.as_mut_slice())!=8: return false
+	return c[3]==0
+
+fn cp_finish_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let m=as_u32(msg[1])
+	var ops: FixedArray[u32,9]=fixed_new()
+	let n=cp_session_conclude(selection: as_u32(msg[0]), host: (m&1)!=0, failed: (m&2)!=0, pane: (m&4)!=0, hook: (m&8)!=0, specific: (m&16)!=0, font: (m&32)!=0, size: (m&64)!=0, account: (m&128)!=0, book: (m&256)!=0, reset: (m&512)!=0, store: (m&1024)!=0, edit dst: ops.as_mut_slice())
+	msg[0]=as_u64(n)
+	for i in 0..<n: msg[i+1]=as_u64(ops[i])
+	return 0
+
+pub fn test_cp_conclude_no_space() -> bool:
+	facets no_gc
+	var ops: FixedArray[u32,8]=fixed_new()
+	ops[0]=99
+	let n=cp_session_conclude(selection: CP_LINKS_ROOT_FONT, host: true, failed: false, pane: true, hook: true, specific: false, font: true, size: true, account: true, book: true, reset: true, store: true, edit dst: ops.as_mut_slice())
+	return n==0 and ops[0]==99
+
+fn cp_scope_trace(op: u32, key: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if op==157:
+		msg[0]=as_u64(cp_session_param_loan(index: as_u32(msg[0]), count: msg[1]))
+		return 0
+	if op==156:
+		let n=as_u32(msg[0])
+		let m=as_u32(msg[1])
+		if n>key.len or m>key.len-n: return 8
+		let intent=key.take(n)
+		let message=key.tail(n).take(m)
+		let expected=key.tail(n+m)
+		var rendered: FixedArray[u8,255]=fixed_new()
+		if expected.len==0 or expected.len>255: return 8
+		rendered[0]=0xff
+		let size=cp_session_refusal_text(intent:, message:, edit dst: rendered.as_mut_slice().take_mut(expected.len-1))
+		if size!=as_u64(expected.len) or rendered[0]!=0xff: return 8
+		msg[0]=cp_session_refusal_text(intent:, message:, edit dst: rendered.as_mut_slice().take_mut(expected.len))
+		if not rendered.as_slice().eq_at(0,expected): return 8
+		return 0
+	var meta=cp_session_empty()
+	meta.mounted=true
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	let pc=msg[1]
+	if cp_session_active(edit s: meta, edit roots:, op: 113, edit msg:)!=0: return 8
+	msg[0]=0
+	msg[1]=pc
+	if cp_session_active(edit s: meta, edit roots:, op: 114, edit msg:)!=0 or msg[0]!=1: return 8
+	let tag=msg[1]
+	if cp_session_active(edit s: meta, edit roots:, op: 115, edit msg:)!=0: return 8
+	msg[0]=0
+	if cp_session_direct(edit roots:, op: 40, edit msg:)!=0 or msg[0]!=1 or msg[1]!=tag: return 8
+	msg[0]=tag
+	return 0
+
+pub fn test_cp_scope_index() -> bool:
+	facets no_gc
+	if cp_session_param_loan(index: 0xffff, count: 65536)!=65536: return false
+	if cp_session_param_loan(index: 0x10000, count: 65537)!=0: return false
+	return cp_session_param_loan(index: 0xffff, count: 65535)==0
+
+fn cp_data_query_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let m=as_u32(msg[1])
+	var c: FixedArray[u64,3]=fixed_new()
+	var op=cp_session_data_read(kind: as_u32(msg[0]), data: (m&1)!=0, book: (m&2)!=0, edit cursor: c.as_mut_slice())
+	var order: u64=0
+	while op>=1 and op<=7:
+		order=order*10+as_u64(op)
+		var reply: u32=1
+		if op==3: reply=as_u32((m&4)!=0)
+		else if op==5:
+			reply=0
+			if (m&32)!=0: reply=1+as_u32((m&64)!=0)
+		else if op==6: reply=as_u32((m&32)!=0)
+		else if op==7: reply=as_u32((m&16)!=0)
+		op=cp_session_data_answer(request: op, reply:, cell: msg[2], edit cursor: c.as_mut_slice())
+	if op==0: return 8
+	msg[0]=as_u64(op)
+	msg[1]=order
+	return 0
+
+pub fn test_cp_data_query_cursor() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,3]=fixed_new()
+	if cp_session_data_read(kind: 13, data: true, book: true, edit cursor: c.as_mut_slice())!=8: return false
+	if cp_session_data_read(kind: 4, data: true, book: true, edit cursor: c.as_mut_slice().take_mut(2))!=8: return false
+	if cp_session_data_read(kind: 4, data: true, book: true, edit cursor: c.as_mut_slice())!=4: return false
+	if cp_session_data_answer(request: 4, reply: 2, cell: 0, edit cursor: c.as_mut_slice())!=0: return false
+	if cp_session_data_answer(request: 4, reply: 1, cell: 3, edit cursor: c.as_mut_slice())!=6: return false
+	for i in 6..<8:
+		if cp_session_data_answer(request: i, reply: 1, cell: 2, edit cursor: c.as_mut_slice())!=0: return false
+		if cp_session_data_answer(request: i, reply: 2, cell: 3, edit cursor: c.as_mut_slice())!=0: return false
+		let next=cp_session_data_answer(request: i, reply: 1, cell: 3, edit cursor: c.as_mut_slice())
+		if i==6 and next!=7: return false
+		if i==7 and next!=13: return false
+		if cp_session_data_answer(request: i, reply: 1, cell: 3, edit cursor: c.as_mut_slice())!=0: return false
+	if cp_session_data_read(kind: 2, data: true, book: false, edit cursor: c.as_mut_slice())!=2: return false
+	if cp_session_data_answer(request: 2, reply: 1, cell: 0x100000000, edit cursor: c.as_mut_slice())!=5: return false
+	if cp_session_data_answer(request: 5, reply: 2, cell: 0, edit cursor: c.as_mut_slice())!=0: return false
+	if cp_session_data_answer(request: 5, reply: 3, cell: 0x100000000, edit cursor: c.as_mut_slice())!=0: return false
+	return cp_session_data_answer(request: 5, reply: 2, cell: 0x100000000, edit cursor: c.as_mut_slice())==10
+
+fn cp_curry_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var seq: FixedArray[u64,21]=fixed_new()
+	var loans: FixedArray[u64,8]=fixed_new()
+	var calls: u64=0
+	var count: u32=0
+	if msg[0]>=64 or msg[1]>2: return 8
+	for frame in 0..<3:
+		let size=(msg[0]>>(frame*2))&3
+		if size==3: return 8
+		var op=cp_session_curry(op: 0, arg: as_u64(1+2*frame), value: size, edit seq: seq.as_mut_slice())
+		while op==1 or op==2:
+			let arg=seq[1]
+			let ok=arg!=msg[2] or as_u64(op)!=msg[3]
+			calls=calls*10+as_u64(op)
+			if op==2 and ok:
+				if count>=6: return 8
+				loans[count]=arg
+				count+=1
+			op=cp_session_curry(op:, arg:, value: as_u64(ok), edit seq: seq.as_mut_slice())
+		if op==3 or op==4:
+			msg[0]=as_u64(op)
+			msg[1]=0
+			msg[2]=calls
+			return 0
+		if op!=0 or seq[3]!=as_u64(count): return 8
+	let payload=msg[1]
+	for i in 0..<as_u32(payload): loans[count+i]=as_u64(7+i)
+	var result: u64=0
+	for i in 0..<count+as_u32(payload):
+		let loan=cp_session_curry_loan(index: as_u64(i), payload:, seq: seq.as_slice())
+		if loan==0 or loan>8: return 8
+		result=result*10+loans[as_u32(loan-1)]
+	msg[0]=0
+	msg[1]=result
+	msg[2]=calls
+	return 0
+
+pub fn test_cp_curry_limits() -> bool:
+	facets no_gc, fuel
+	var seq: FixedArray[u64,21]=fixed_new()
+	if cp_session_curry(op: 0, arg: 0xffffffff, value: 2, edit seq: seq.as_mut_slice())!=8: return false
+	for i in 0..<16:
+		if cp_session_curry(op: 0, arg: 19, value: 1, edit seq: seq.as_mut_slice())!=1: return false
+		if cp_session_curry_loan(index: 0, payload: 1, seq: seq.as_slice())!=0: return false
+		if cp_session_curry(op: 1, arg: 18, value: 1, edit seq: seq.as_mut_slice())!=8: return false
+		if cp_session_curry(op: 2, arg: 19, value: 1, edit seq: seq.as_mut_slice())!=8: return false
+		if cp_session_curry(op: 1, arg: 19, value: 1, edit seq: seq.as_mut_slice())!=2: return false
+		if cp_session_curry(op: 2, arg: 19, value: 1, edit seq: seq.as_mut_slice())!=0: return false
+	if cp_session_curry(op: 0, arg: 0, value: 1, edit seq: seq.as_mut_slice())!=8: return false
+	for i in 0..<16:
+		if cp_session_curry_loan(index: as_u64(i), payload: 1, seq: seq.as_slice())!=as_u64(16-i): return false
+	return cp_session_curry_loan(index: 17, payload: 1, seq: seq.as_slice())==0

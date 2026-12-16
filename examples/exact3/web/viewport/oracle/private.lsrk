@@ -237,8 +237,8 @@ pub fn test_web_viewport_row_requests() -> bool:
 	for i in 0..<7:
 		if web_viewport_row_request(admit: false,kind: 0,flags: 1<<i)!=0: return false
 	var ops: FixedArray[u32,4]=fixed_new()
-	ops[0]=35
-	ops[2]=36
+	ops[0]=36
+	ops[2]=42
 	ops[3]=1
 	if web_viewport_refresh(platforms: b"\x01\x00",instructions: ops.as_slice()): return false
 	if web_viewport_refresh(platforms: b"\x01",instructions: ops.as_slice()): return false

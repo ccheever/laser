@@ -1,6 +1,6 @@
 # In the scratch build directory. Each fault is compiled with the same
 # fixture as its corresponding unmodified test.
-cat views.lsrk "$VIEWS"/oracle/{replay,rig,overlay,private,batches,live,anchors,effects}.lsrk > tests.lsrk
+cat views.lsrk "$VIEWS"/oracle/{replay,rig,overlay,private,batches,live,anchors,effects,difference}.lsrk > tests.lsrk
 python3 "$VIEWS/oracle/replay.py" vectors --publication >> tests.lsrk
 python3 "$VIEWS/oracle/mutations.py" > faults.lsrk
 cat faults.lsrk >> tests.lsrk

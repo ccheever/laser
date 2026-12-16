@@ -62,3 +62,13 @@ pub(crate) fn design_key(path: &Path) -> PathBuf {
 fn equal(a: &Path, b: &Path) -> bool {
     k::cli_session_path_order(a.as_os_str().as_bytes(), b.as_os_str().as_bytes()).unwrap() == 0
 }
+
+fn design_matches(held: &Path, path: &Path, advance: bool) -> bool {
+    k::cli_cx_design_loan(
+        held.as_os_str().as_bytes(),
+        path.as_os_str().as_bytes(),
+        advance,
+    )
+    .unwrap()
+        == u32::from(advance)
+}

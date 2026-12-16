@@ -1,0 +1,73 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER verify $TMPDIR/webbindings.lsrk --target=native64 --lean --json",
+      "$LASER verify $TMPDIR/webbindings.lsrk --target=wasm32 --lean --json",
+      "$LASER build $TMPDIR/webbindings.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebbindings.a",
+      "$LASER build $TMPDIR/webbindings.lsrk --release --lean --target=wasm32 -o $TMPDIR/webbindings.wasm",
+      "rustc --version",
+      "rustc --edition=2021 -O oracle/proof_bits.rs -L $TMPDIR -lstatic=webbindings -o $TMPDIR/proofbits",
+      "$TMPDIR/proofbits"
+    ],
+    "inventory": {
+      "base": {
+        "vendor/base/007/fields.lsrk": "007",
+        "vendor/base/007/json.lsrk": "007",
+        "vendor/base/007/libm/binary.lsrk": "007",
+        "vendor/base/007/libm/cube.lsrk": "007",
+        "vendor/base/007/libm/elementary.lsrk": "007",
+        "vendor/base/007/libm/fused.lsrk": "007",
+        "vendor/base/007/libm/integral.lsrk": "007",
+        "vendor/base/007/libm/logarithm.lsrk": "007",
+        "vendor/base/007/libm/power.lsrk": "007",
+        "vendor/base/007/libm/remainder.lsrk": "007",
+        "vendor/base/007/libm/roots.lsrk": "007",
+        "vendor/base/007/libm/selection.lsrk": "007",
+        "vendor/base/007/libm/single.lsrk": "007",
+        "vendor/base/007/libm/trig.lsrk": "007",
+        "vendor/base/007/number.lsrk": "007",
+        "vendor/base/007/pull.lsrk": "007",
+        "vendor/base/007/radix.lsrk": "007",
+        "vendor/base/007/text.lsrk": "007"
+      },
+      "declarations": 988,
+      "duplicates": [],
+      "fields_sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
+    },
+    "sha256": "ea3e7810f6a6b143f410f7aa84a8b53202ce9dd188b826e11e11b2b1914a251a",
+    "native64": {
+      "approved": 4089,
+      "residual": 2274
+    },
+    "wasm32": {
+      "approved": 4089,
+      "residual": 2274
+    }
+  },
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "per_entry": 1000000,
+  "refusals": 697475,
+  "accepted": 302525,
+  "seed": "a788d93b52aaacb9",
+  "entries": [
+    "web_binding_stops_read",
+    "web_bindings_stop_next"
+  ],
+  "parameters": [
+    "initializer",
+    "left",
+    "right"
+  ],
+  "patterns": [
+    "-0",
+    "inf",
+    "-inf",
+    "NaN",
+    "subnormal",
+    "+0"
+  ]
+}

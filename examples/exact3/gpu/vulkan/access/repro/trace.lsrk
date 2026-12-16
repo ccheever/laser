@@ -1,0 +1,11 @@
+// Append to the group unit. The next operation needs a headless swapchain.
+pub fn test_gv_access_present_request() -> bool:
+	facets fuel
+	var q:FixedArray[u64,11]=fixed_new()
+	q[0]=1
+	q[2]=4096
+	q[3]=4096
+	q[4]=8192
+	q[8]=42
+	if gv_access_legacy(edit q:q.as_mut_slice())!=0: return false
+	return q[1]==1 and q[7]==3 and q[10]==42

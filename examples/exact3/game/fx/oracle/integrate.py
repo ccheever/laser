@@ -91,6 +91,8 @@ def integrated(run,root,game,work,section):
         announced=sum(map(int,re.findall(r'^running (\d+) tests?$',log,re.M)))
         assert announced and section[name]==dict(passed=announced,ignored=0)
         print(name,section[name],flush=True)
+    from entrypoints import check_entries
+    check_entries(run,root,game,work,section)
     attribution(run,root,game,local,work,section)
     bypass(run,local,work,section)
 
@@ -117,7 +119,7 @@ def generated_text(run,root,game,work,section):
         '-C','link-arg=abi.o','-o','generated_text')
     count,short,bad,invalid=map(int,run('./generated_text').split())
     assert count>=1_000_000 and 0<short<count and 0<bad<count and 0<invalid<count
-    section['generated_text']=dict(seed='5eed2026d15ca11e',per_entry=count,const_adapter_per_entry=count,
+    section['generated_text']=dict(seed='5eed2026d15ca11e',per_entry=count,const_adapter_per_entry=count,runtime_adapter_per_entry=count,
                                    short_buffers=short,invalid_prefixes=bad,invalid_compact=invalid)
     print('generated text',section['generated_text'],flush=True)
 

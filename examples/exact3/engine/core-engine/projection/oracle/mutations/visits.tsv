@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+visits.lsrk	12	1	lo<hi	false	refused	8	while lo<hi:
+visits.lsrk	14	1	rows[mid].id<id	true	refused	3	if rows[mid].id<id: lo=mid+1
+visits.lsrk	16	1	lo==rows.len or rows[lo].id!=id	true	refused	9	if lo==rows.len or rows[lo].id!=id: return 0
+visits.lsrk	16	1	or	and	refused	4	if lo==rows.len or rows[lo].id!=id: return 0
+visits.lsrk	16	1	lo==rows.len or rows[lo].id!=id	false	refused	5	if lo==rows.len or rows[lo].id!=id: return 0
+visits.lsrk	27	1	false	true	refused	8	if ce_visit_bind(edit loans:,entries:,capacity: rows.len,urls: lengths.len,bytes:,state:)==0: return false
+visits.lsrk	29	1	!=	==	refused	13	if loan.count!=rows.len or output.len/4<loan.count or keys.len%3!=0: return false
+visits.lsrk	29	1	<	<=	refused	14	if loan.count!=rows.len or output.len/4<loan.count or keys.len%3!=0: return false
+visits.lsrk	29	1	!=	==	refused	6	if loan.count!=rows.len or output.len/4<loan.count or keys.len%3!=0: return false
+visits.lsrk	29	1	loan.count!=rows.len or output.len/4<loan.count or keys.len%3!=0	false	refused	7	if loan.count!=rows.len or output.len/4<loan.count or keys.len%3!=0: return false
+visits.lsrk	33	1	>	>=	refused	3	if lengths[i]>bytes-at: return false
+visits.lsrk	33	1	false	true	refused	7	if lengths[i]>bytes-at: return false
+visits.lsrk	34	1	not urls.push(CeSpan(first: at,count: lengths[i]))	true	refused	8	if not urls.push(CeSpan(first: at,count: lengths[i])): return false
+visits.lsrk	36	1	at!=bytes	true	refused	5	if at!=bytes: return false
+visits.lsrk	36	1	false	true	refused	4	if at!=bytes: return false
+visits.lsrk	37	1	false	true	refused	12	if loan.count>work.len/3: return false
+visits.lsrk	37	1	loan.count>work.len/3	true	refused	3	if loan.count>work.len/3: return false
+visits.lsrk	38	1	<	<=	refused	1	for i in 0..<loan.count:
+visits.lsrk	41	1	==	!=	refused	5	if ce_visit_read(loan:,position: i,row:,edit urls:,edit text: span)==0: return false
+visits.lsrk	41	1	ce_visit_read(loan:,position: i,row:,edit urls:,edit text: span)==0	true	refused	5	if ce_visit_read(loan:,position: i,row:,edit urls:,edit text: span)==0: return false
+visits.lsrk	47	1	<	<=	refused	2	for i in 0..<keys.len/3:
+visits.lsrk	49	1	not ce_projection_entries(key: keys[k],node: as_u32(keys[k+1]),outlet: as_u32(keys[k+2]),edit visits: work.take_mut(loan.count*3))	true	refused	3	if not ce_projection_entries(key: keys[k],node: as_u32(keys[k+1]),outlet: as_u32(keys[k+2]),edit visits: work.take_mut(loan.count*3)): return false
+visits.lsrk	49	1	not	(removed)	refused	8	if not ce_projection_entries(key: keys[k],node: as_u32(keys[k+1]),outlet: as_u32(keys[k+2]),edit visits: work.take_mut(loan.count*3)): return false
+visits.lsrk	49	1	not ce_projection_entries(key: keys[k],node: as_u32(keys[k+1]),outlet: as_u32(keys[k+2]),edit visits: work.take_mut(loan.count*3))	false	refused	11	if not ce_projection_entries(key: keys[k],node: as_u32(keys[k+1]),outlet: as_u32(keys[k+2]),edit visits: work.take_mut(loan.count*3)): return false
+visits.lsrk	53	1	true	false	refused	5	return true
+visits.lsrk	60	1	<	<=	refused	10	if actions.len<4: return 0
+visits.lsrk	60	1	actions.len<4	false	refused	9	if actions.len<4: return 0
+visits.lsrk	62	1	!=	==	refused	5	if dialogs!=0: stage.dialog_updates=1
+visits.lsrk	63	1	positions.len!=0	true	refused	4	if positions.len!=0: stage.items=2
+visits.lsrk	63	1	positions.len!=0	false	refused	5	if positions.len!=0: stage.items=2
+visits.lsrk	64	1	removals!=0	true	refused	5	if removals!=0: stage.removals=3
+visits.lsrk	64	1	!=	==	refused	8	if removals!=0: stage.removals=3
+visits.lsrk	65	1	<	<=	refused	3	for i in 0..<positions.len:
+visits.lsrk	66	1	>=	>	refused	13	if positions[i]>=count: return 0
+visits.lsrk	68	1	stage.dialog_updates!=0	false	refused	5	if stage.dialog_updates!=0:
+visits.lsrk	68	1	!=	==	refused	6	if stage.dialog_updates!=0:
+visits.lsrk	68	1	stage.dialog_updates!=0	true	refused	10	if stage.dialog_updates!=0:
+visits.lsrk	71	1	!=	==	refused	10	if stage.items!=0:
+visits.lsrk	71	1	stage.items!=0	false	refused	10	if stage.items!=0:
+visits.lsrk	74	1	stage.removals!=0	true	refused	7	if stage.removals!=0:

@@ -7,6 +7,10 @@ import csv, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 def regress(work, rows):
+    # Rebuild both native variants even when the wasm sweep is cached.
+    import limit
+    bounds=limit.check(work)
+    print('native ancestry boundary',len(bounds['original']),bounds['dropped_guard'][-1],flush=True)
     home=Path.cwd()
     dest=work/'recheck'
     dest.mkdir(exist_ok=True)

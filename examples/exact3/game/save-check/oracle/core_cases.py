@@ -35,14 +35,23 @@ def cases(here, tree, work, cfg, run):
     run("python3", "-B", "oracle/join.py", out/"core.lsrk", cwd=peer)
     schema = peer.parent/"schema"
     data = here.parent/"data"
-    # The data adapter needs gd_limit from its matching codec. Use the
-    # whole published file once in place of core's earlier snapshot.
-    old = (peer.parent/"delivery/vendor/game/data/codec.lsrk").read_text().rstrip()
+    # Keep GDReader and its constructor from the same data revision.
+    # The slot cursor now carries a u64 absolute offset beside its window.
+    reader = next(block for block in (data/"types.lsrk").read_text().split("\n\n")
+                  if block.startswith("record GDReader:"))
+    delivery = peer.parent/"delivery"
     joined = (out/"core.lsrk").read_text()
-    assert joined.count(old) == 1
-    joined = joined.replace(old, (data/"codec.lsrk").read_text().rstrip())
+    for path, replacement in [(delivery/"reader.lsrk", reader),
+                              (delivery/"vendor/game/data/codec.lsrk", (data/"codec.lsrk").read_text())]:
+        old = path.read_text().rstrip()
+        assert joined.count(old) == 1, path
+        joined = joined.replace(old, replacement.rstrip())
+    # Core now supplies base_find, base_scalar and base_validate. The
+    # only additional text primitive used by save-check is base_compare.
+    compare = (here/"vendor/base/007/text.lsrk").read_text().split("\n\n", 1)[0]
+    assert compare.startswith("@export_abi\npub fn base_compare(")
     source = "\n".join([
-        (here/"vendor/base/006/text.lsrk").read_text(), joined,
+        compare, joined,
         (schema/"registry.lsrk").read_text(), (schema/"layouts.lsrk").read_text(),
         (peer.parent/"delivery/sequence.lsrk").read_text(),
         (data/"fixed.lsrk").read_text(), (data/"slots.lsrk").read_text(),

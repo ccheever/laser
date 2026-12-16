@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/pending/xtc_pending.lsrk	7	1	and	or	refused	2	requires root>=1 and targets_key>=1 and timestamp_key>=1
+shared/pending/xtc_pending.lsrk	17	1	>=	>	refused	1	requires path>=1 and stage>=1 and seen<=2
+shared/pending/xtc_pending.lsrk	29	1	==	!=	refused	2	if role==1: return row.root
+shared/pending/xtc_pending.lsrk	30	1	role==2	false	refused	1	if role==2: return row.targets_key
+shared/pending/xtc_pending.lsrk	30	1	role==2	true	refused	1	if role==2: return row.targets_key
+shared/pending/xtc_pending.lsrk	31	1	role==3	true	refused	1	if role==3: return row.timestamp_key

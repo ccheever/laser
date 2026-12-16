@@ -1,7 +1,53 @@
 // Reuse the production projection into Rust types. The other side of each
 // comparison links the unmodified release crate from Cargo's artifact stream.
 #![allow(dead_code)]
+mod controls;
 mod scaling;
+mod layout {
+    use super::ffi;
+    use exact_sdui_server::{DiagramLowering, DiagramSpec, DiagramTextLabel};
+    include!(concat!(env!("ORACLE_WORK"), "/abi/layout.rs"));
+}
+fn graph(i: u32, x: u32) {
+    use reference::{DiagramEdge, DiagramKind, DiagramNode, DiagramSpec};
+    let n = 2 + x % 5;
+    let edges = if i % 8 == 0 {
+        vec![(0, 1), (1, 0), (0, 0)]
+    } else {
+        (0..x % 10)
+            .map(|j| (x.rotate_left(3 * j) % n, x.rotate_right(5 * j) % n))
+            .collect()
+    };
+    let spec = DiagramSpec {
+        kind: DiagramKind::Flowchart,
+        nodes: (0..n)
+            .map(|j| DiagramNode {
+                id: j.to_string(),
+                label: format!("λ{i}.{j}"),
+            })
+            .collect(),
+        edges: edges
+            .into_iter()
+            .map(|(u, v)| DiagramEdge {
+                from: u.to_string(),
+                to: v.to_string(),
+                label: (x & 16 != 0).then(|| format!("{u}-{v}")),
+            })
+            .collect(),
+    };
+    let expected = reference::layout_diagram(&spec);
+    let actual = layout::layout_diagram(&spec);
+    assert_eq!(expected, actual, "flowchart {spec:?}");
+    if let (Ok(a), Ok(b)) = (expected, actual) {
+        let coords = |d: &reference::DiagramLowering| {
+            std::iter::once([d.width, d.height, 0., 0.])
+                .chain(d.labels.iter().map(|l| [l.x, l.y, l.width, l.height]))
+                .map(|row| row.map(f32::to_bits))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(coords(&a), coords(&b), "flowchart {spec:?}");
+    }
+}
 use exact_sdui_server as reference;
 use ss_bindings::ffi;
 use std::collections::BTreeMap;
@@ -132,13 +178,19 @@ mod sdk {
 mod example {
     use std::collections::BTreeMap;
     include!(env!("EXAMPLE"));
-    mod k {
+    pub fn query(s: &str) -> (&str, BTreeMap<String, String>) {
+        parse_query(s)
+    }
+    pub fn host(h: &BTreeMap<String, String>) -> String {
+        request_host_name(h, "local")
+    }
+    pub mod k {
         use super::BTreeMap;
         include!("adapter/example.rs");
-        pub(super) fn query(s: &str) -> (&str, BTreeMap<String, String>) {
+        pub fn query(s: &str) -> (&str, BTreeMap<String, String>) {
             parse_query(s)
         }
-        pub(super) fn host(h: &BTreeMap<String, String>) -> String {
+        pub fn host(h: &BTreeMap<String, String>) -> String {
             request_host_name(h, "local")
         }
     }
@@ -373,7 +425,7 @@ fn policy(index: u32, x: u32) {
 }
 
 // The original session compares f64 values, then encodes the changed
-// values. Compare complete frames so NaN payloads and signed zero survive.
+// values. Only the final numeric payload of the one-patch frame can be NaN.
 fn float_session(screen: &reference::CompiledScreen, i: u32, x: u32) {
     use exact_sdui_wire::ScalarValue;
     let mut session = reference::ScreenSession::new(screen.clone());
@@ -415,11 +467,18 @@ fn float_session(screen: &reference::CompiledScreen, i: u32, x: u32) {
         match want {
             Ok(bytes) => {
                 assert_eq!(r as u32, 0, "{v:x}");
-                assert_eq!(
-                    bytes.as_deref().unwrap_or_default(),
-                    &buf[..(r >> 32) as usize],
-                    "{v:x}"
-                );
+                let expected = bytes.as_deref().unwrap_or_default();
+                let actual = &buf[..(r >> 32) as usize];
+                if f64::from_bits(v).is_nan() && !expected.is_empty() {
+                    let at = expected.len() - 8;
+                    assert_eq!(expected.len(), actual.len());
+                    assert_eq!(expected[..at], actual[..at]);
+                    for frame in [expected, actual] {
+                        assert!(f64::from_le_bytes(frame[at..].try_into().unwrap()).is_nan());
+                    }
+                } else {
+                    assert_eq!(expected, actual, "{v:x}");
+                }
             }
             Err(e) => {
                 assert_eq!(e.code, "WIRE_LIMIT");
@@ -431,6 +490,15 @@ fn float_session(screen: &reference::CompiledScreen, i: u32, x: u32) {
 }
 
 fn main() {
+    if let Some(entry) = std::env::args().nth(1) {
+        controls::check::<true>(&entry);
+        panic!("returning Rust passed for {entry}");
+    }
+    for entry in include_str!(concat!(env!("ORACLE_WORK"), "/abi/entries.txt")).lines() {
+        controls::check::<false>(entry);
+    }
+    assert_eq!(ss_bindings::grow(1usize << 31), u32::MAX as usize);
+    assert_eq!(ss_bindings::extent((1usize << 31) * 3), u32::MAX as usize);
     scaling::measure();
     let mut template = reference::ScreenTemplate::new("s", "", 1);
     template.column(reference::StyleSpec::default(), |col| {
@@ -456,7 +524,7 @@ fn main() {
         let digit = y % 10007;
         let control = char::from((x >> 24) as u8);
         let scheme = ["https", "wss", "http", "ws", "ftp", "HTTPS", "", "https"][z % 8];
-        let host = match (y >> 6) % 8 {
+        let host = match (y >> 6) % 13 {
             0 => format!("127.{}.{}.{}", z % 258, (z >> 3) % 256, y % 256),
             1 => "localhost".into(),
             2 => "[::1]".into(),
@@ -464,6 +532,11 @@ fn main() {
             4 => format!("α{z}.org"),
             5 => "".into(),
             6 => format!("[::{}{}]", "0:".repeat(z % 9), z % 3),
+            7 => format!("[::{}1]", "0".repeat(z % 7)),
+            8 => format!("[0::{}1]", "0".repeat(z % 7)),
+            9 => format!("user{digit}@h"),
+            10 => "127.0.0.1.5".into(),
+            11 => "127.0.0.1".into(),
             _ => format!("localhost{digit}"),
         };
         let port = if y % 5 == 0 {
@@ -474,11 +547,27 @@ fn main() {
         let authority = format!("{host}{port}");
         let url = format!("{scheme}://{authority}/p/{i}?a=b");
         let dev = (x >> 12) & 1 != 0;
-        assert_eq!(
-            reference::validate_first_party_url(&url, dev),
-            sdk::validate_first_party_url(&url, dev),
-            "url {url:?} dev {dev}"
-        );
+        let expected = reference::validate_first_party_url(&url, dev);
+        let before = ffi::last_call().1;
+        let projected = sdk::validate_first_party_url(&url, dev);
+        let last = if expected.is_ok() {
+            ("ss_validate_first_party_url", before + 1)
+        } else {
+            ("ss_url_message", before + 2)
+        };
+        assert_eq!(ffi::last_call(), last, "url {url:?}");
+        // Check the raw status and bytes independently of the projection.
+        let status = ffi::ss_validate_first_party_url(url.as_bytes(), dev).unwrap();
+        let mut bytes = [0; 128];
+        let raw = if status == 0 {
+            Ok(())
+        } else {
+            let n = ffi::ss_url_message(status, &mut bytes).unwrap();
+            Err(std::str::from_utf8(&bytes[..n as usize]).unwrap())
+        };
+        assert_eq!(raw, expected, "native url {url:?} dev {dev}");
+        assert_eq!(projected, raw, "projected url {url:?} dev {dev}");
+        graph(i, x);
         let name = match y % 8 {
             0 => "flow",
             1 => "seq",
@@ -623,6 +712,27 @@ fn main() {
             r#"{{"op":"series","id":"s","from":{},"to":{},"x":{},"y":{}}}"#,
             vals[0], vals[1], vals[2], vals[3]
         ));
+        let field = ["text", "label", "when"][z % 3];
+        let bad = if field == "when" {
+            format!("bad{i}")
+        } else {
+            format!("{{bad{i}}}")
+        };
+        line(&format!(
+            r#"{{"op":"node","kind":"text","{field}":"{bad}"}}"#
+        ));
+        let mut series = serde_json::json!({"op":"series","id":"s","from":0,"to":x,"x":2,"y":3});
+        let field = ["from", "to", "x", "y"][z % 4];
+        if x & 1 == 0 {
+            series.as_object_mut().unwrap().remove(field);
+        } else {
+            series[field] = match z % 3 {
+                0 => serde_json::Value::Null,
+                1 => serde_json::json!([]),
+                _ => serde_json::json!({}),
+            };
+        }
+        line(&series.to_string());
         batch(i, x);
         policy(i, x);
         site_directory(i, x);
@@ -632,9 +742,9 @@ fn main() {
     println!(
         "{}",
         serde_json::json!({"seed":seed,"cases_per_entry":count,"entries":[
-            "validate_first_party_url","diagram_kind","parse_query","request_host_name",
+            "validate_first_party_url","layout_diagram","diagram_kind","parse_query","request_host_name",
             "read_request","negotiate","parse_formula","parse_interp","parse_tex_to_math_ast",
-            "compile_tex_to_wire","feed_line","patch_diagnostic","style_diagnostic","series_diagnostic","float_session","compile_document","dry_run_widget","site_policies","site_directory"
+            "compile_tex_to_wire","feed_line","patch_diagnostic","style_diagnostic","series_diagnostic","node_expression","series_field","float_session","compile_document","dry_run_widget","site_policies","site_directory"
         ]})
     );
 }

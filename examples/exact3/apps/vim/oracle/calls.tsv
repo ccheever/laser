@@ -15,7 +15,7 @@ buffer.rs::undo	vim_edit
 buffer.rs::redo	vim_edit
 buffer.rs::set_search	vim_search
 lib.rs::build_frame	vim_frame
-lib.rs::process_key	vim_reducer vim_ex vim_intent vim_position
+lib.rs::process_key	vim_reducer vim_ex vim_intent vim_position vim_text_rows
 buffer.rs::from_text	vim_load vim_import vim_saved
 buffer.rs::line	vim_line_index
 buffer.rs::text	vim_save

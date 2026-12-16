@@ -1,0 +1,28 @@
+const ga_surface_id: u32=1
+const ga_base_caps: u32=1024
+const ga_optional_caps: u32=32
+
+@export_abi
+pub fn ga_caps(supported: u32) -> u32:
+	return ga_base_caps|(supported&(1|8|ga_optional_caps|64|128))
+
+// 0 Released, 1 Lost, 2 refuse without detaching. Request 3 checks
+// before detach, 4 detaches, 5 checks for loss after a failed detach.
+@export_abi
+pub fn ga_detach(attached: bool, request: u32, failed: bool) -> u32:
+	if not attached: return 0
+	if request==0: return 3
+	if request==4:
+		if failed: return 5
+		return 0
+	if failed: return 1
+	if request==3: return 4
+	return 2
+
+// Attach completion, resize completion, fits and lost. Keep the prior
+// attachment if the device rejects an attempted replacement.
+@export_abi
+pub fn ga_surface(attached: bool, op: u32, ok: bool) -> bool:
+	if op==3: return false
+	if op==0 and ok: return true
+	return attached

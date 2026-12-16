@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/derive/src/assets.rs,96,src,partial,3,assets.lsrk kinds.lsrk types.lsrk,K selects built-in kinds and computes handles and fact ranges. syn and quote retain spans and typed constants. rustc resolves aliases and custom named constructors
+game/derive/src/data.rs,519,src,partial,3,data.lsrk attributes.lsrk calls.lsrk dispatch.lsrk types.lsrk codec.lsrk evolve.lsrk,K fills slot and field call tables and selects variants. syn and quote emit Rust. game/data owns typed trait I/O and cursor skips. Structural codec and migrations at rung 2
+game/derive/src/development.rs,29,src,partial,3,development.lsrk,K selects command eligibility and visible cfg pairs in all three macros. rustc applies target cfg and module_path and quote emits tokens
+game/derive/src/lib.rs,143,src,partial,3,development.lsrk types.lsrk,K normalizes package keys and parses look digests in the macro. Rust owns proc_macro entry points plus env and include const evaluation. Full bake decision at rung 2
+game/derive/src/list.rs,280,src,partial,3,list.lsrk bindings.lsrk types.lsrk,K binds paths. It resolves duplicate tracks and selects indices and writers. K reduces deadlines. rustc resolves members and trait registrations. quote emits typed list and LIST_ID
+game/derive/src/tests/classified.rs,149,test,replayed,3,list.lsrk bindings.lsrk,All four classified tests and 31 traced observations
+game/derive/src/tests/deadline.rs,59,test,replayed,3,list.lsrk,Both cases including seeded min and untracked golden

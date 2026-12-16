@@ -1,0 +1,180 @@
+// Intact declarations supplementing selection. Verified by oracle/project.py.
+pub fn cp_clock_minutes(value: Slice[u8]) -> u32:
+	if value.len!=5: return CP_SITES_NONE
+	let a=as_u32(value[0])
+	let b=as_u32(value[1])
+	let c=as_u32(value[3])
+	let d=as_u32(value[4])
+	if a<48 or a>50 or b<48 or b>57 or value[2]!=58: return CP_SITES_NONE
+	if c<48 or c>53 or d<48 or d>57: return CP_SITES_NONE
+	let hours=(a-48)*10+(b-48)
+	if hours>=24: return CP_SITES_NONE
+	return hours*60+(c-48)*10+(d-48)
+
+fn cp_native_ci(s, key: Slice[u8]) -> bool:
+	return base_ascii_eq(a:s,b:key)
+
+pub fn cp_native_tables_is_alertdialog_role(s: Slice[u8]) -> bool:
+	return cp_native_eq(s:,key:b"alertdialog")
+
+pub fn cp_native_tables_is_popover_command(s: Slice[u8]) -> bool:
+	return s.len>=8 and base_validate(s)==as_u64(s.len) and cp_native_ci(s:s.tail(s.len-8),key:b"-popover")
+
+pub fn cp_native_tables_is_popover_hide_action(s: Slice[u8]) -> bool:
+	return cp_native_ci(s:,key:b"hide")
+
+pub fn cp_native_tables_uikit_refuses_popover_root(popover, alert: bool) -> bool:
+	return popover and not alert
+
+pub fn cp_native_tables_uikit_admits_popover_close(commandfor, hide, target: bool) -> bool:
+	return not commandfor and hide and target
+
+fn scene_utf8(raw: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_validate(raw)==as_u64(raw.len)
+
+fn scene_blank(value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<value.len:
+		let scalar=base_scalar(s: value, at: i)
+		if not base_whitespace(as_u32(scalar)): return false
+		i=as_u32(scalar>>32)
+	return true
+
+fn scene_authored(value: Slice[u8], images: bool) -> u32:
+	facets no_gc, fuel
+	if not scene_utf8(value): return 4294967293
+	if scene_blank(value): return 4294967294
+	var i: u32=0
+	while i<value.len:
+		if scene_ascii_space(value[i]):
+			i+=1
+			continue
+		let start=i
+		while i<value.len and not scene_ascii_space(value[i]):
+			i+=1
+		let role=scene_named_role(value:, start:, stop: i, images:)
+		if role!=4294967295: return role
+	return 4294967295
+
+fn sc_facts(node,present: u32,level: i64,role,kind,tag,id,bar,back: Slice[u8]) -> u32:
+	if not sc_utf8(role) or not sc_utf8(kind) or not sc_utf8(tag) or not sc_utf8(id) or not sc_utf8(bar) or not sc_utf8(back): return SC_NONE
+	var f=sc_flag(on:node==13,mask:131072)|sc_flag(on:node==0,mask:32768)
+	if (present&1)!=0:
+		if node==1 and sc_eq(a:role,b:b"heading"):
+			f=f|1
+			if level>=1 and level<=6: f=f|(as_u32(level)<<18)
+		if sc_eq(a:role,b:b"status"): f=f|1024
+		if sc_eq(a:role,b:b"tablist"): f=f|4
+		if sc_eq(a:role,b:b"link"): f=f|16384
+		if (present&128)!=0 and (node==6 or (node==8 and sc_eq(a:kind,b:b"button"))) and sc_eq(a:role,b:b"button"): f=f|4096
+	else if node==1 and (present&8)==0: f=f|65536
+	if node==5 and sc_eq(a:kind,b:b"search"): f=f|2
+	if sc_eq(a:tag,b:b"nav"): f=f|8192
+	if sc_eq(a:tag,b:b"header"): f=f|64
+	if sc_eq(a:tag,b:b"dialog") or (present&16)!=0: f=f|2048
+	if sc_eq(a:bar,b:b"none"): f=f|256
+	if (present&6)==6 and sc_eq(a:id,b:back): f=f|32
+	return f|((present&8)<<11)|((present&32)<<2)|((present&64)<<3)|((present&768)>>5)
+
+fn sc_span_valid(ends: Slice[u32],i,last: u32) -> bool:
+	if ends[i]<=i or ends[i]>last: return false
+	return true
+
+fn sc_tree(ends: Slice[u32],root: u32) -> bool:
+	facets fuel
+	if root>=ends.len or ends[root]>ends.len: return false
+	let last=ends[root]
+	if last<=root: return false
+	for i in root..<last:
+		if not sc_span_valid(ends:,i:,last:): return false
+		var j=i+1
+		while j<ends[i]:
+			if ends[j]<=j or ends[j]>ends[i]: return false
+			j=ends[j]
+	return true
+
+const SC_UNSHOWN: u32=133248
+
+fn sc_heading(f,ends: Slice[u32],node: u32) -> bool:
+	facets fuel
+	var i=node+1
+	while i<ends[node]:
+		if (f[i]&SC_UNSHOWN)!=0: i=ends[i]
+		else:
+			if (f[i]&1)!=0: return true
+			i+=1
+	return false
+
+fn sc_header(f,ends: Slice[u32],root: u32,platform,filtered: bool,edit dst: Slice[u32]) -> u32:
+	facets fuel
+	let n=f.len
+	if n!=ends.len or dst.len<10 or n>(dst.len-10)/3 or not sc_tree(ends:,root:): return 2
+	if filtered and (f[root]&256)!=0: return 0
+	var h=root+1
+	while h<ends[root] and (f[h]&131072)!=0:
+		h=ends[h]
+	if h==ends[root] or (f[h]&64)==0 or (filtered and (f[h]&2688)!=0): return 0
+	for k in 0..<7:
+		dst[k]=SC_NONE
+	dst[0]=h
+	dst[3]=0
+	var leading: u32=0
+	var trailing: u32=0
+	var items: u32=0
+	var unplaced=false
+	var i=h+1
+	while i<ends[h]:
+		let facts=f[i]
+		let child=i
+		i=ends[child]
+		if (facts&SC_UNSHOWN)!=0: continue
+		if (facts&1)!=0:
+			if dst[1]!=SC_NONE: return 0
+			dst[1]=child
+			let level=facts>>18
+			dst[3]=2
+			if level>=1 and level<=6: dst[3]=level
+			continue
+		if (facts&6)!=0:
+			let slot=4+sc_flag(on:(facts&2)==0,mask:1)
+			if dst[slot]!=SC_NONE: unplaced=true
+			else: dst[slot]=child
+			continue
+		let holds=(facts&5128)!=0 and sc_heading(f:,ends:,node:child)
+		if (facts&24)!=0 or ((facts&4096)!=0 and not holds):
+			if dst[6]==SC_NONE and (facts&8)!=0 and holds:
+				dst[6]=child
+				i=child+1
+				continue
+			dst[10+2*n+items]=child
+			items+=1
+			if platform and (facts&32)!=0: continue
+		else if (facts&1024)==0 or holds:
+			if dst[1]!=SC_NONE and (facts&65536)!=0 and dst[2]==SC_NONE: dst[2]=child
+			if (facts&32768)==0: unplaced=true
+			i=child+1
+			continue
+		if dst[1]==SC_NONE:
+			dst[10+leading]=child
+			leading+=1
+		else:
+			dst[10+n+trailing]=child
+			trailing+=1
+	if dst[1]==SC_NONE:
+		if unplaced or (items==0 and leading==0 and dst[4]==SC_NONE and dst[5]==SC_NONE): return 0
+		let count=leading
+		leading=0
+		for j in 0..<count:
+			let item=dst[10+j]
+			if (f[item]&32)!=0:
+				dst[10+leading]=item
+				leading+=1
+			else:
+				dst[10+n+trailing]=item
+				trailing+=1
+	dst[7]=leading
+	dst[8]=trailing
+	dst[9]=items
+	return 1

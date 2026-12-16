@@ -32,8 +32,42 @@ fn db_leaf(s: Slice[u8], tag, arg: u32, edit dst: Slice[u8], p: u32) -> u32:
     return db_append(edit dst:, p:, value: b"0")
   return db_append(edit dst:, p:, value: b"null")
 
+// The typed ABI uses an iterative stream of tagged fields. It preserves
+// the float token without a serde_json parse and has no parser depth limit.
+fn db_emit(edit dst: Slice[u8], p: u32, tag, data: Slice[u8]) -> u32:
+  facets fuel
+  let n=db_append(edit dst:, p: db_begin(p), value: tag)
+  let end=db_append(edit dst:, p: n, value: data)
+  return db_end(edit dst:, mark: p, p: end)
+
+fn db_scalar(s: Slice[u8], tag, arg: u32, edit dst: Slice[u8], p: u32) -> u32:
+  facets fuel
+  if db_is(s:, at: tag, word: b"Bool"): return db_put(edit dst:, p:, value: b"B")
+  if db_is(s:, at: tag, word: b"String"): return db_put(edit dst:, p:, value: b"S")
+  if db_is(s:, at: tag, word: b"List") or db_is(s:, at: tag, word: b"Bytes"):
+    return db_put(edit dst:, p:, value: b"A")
+  if db_is(s:, at: tag, word: b"Handle"): return db_put(edit dst:, p:, value: b"I0")
+  let data=s.tail(arg+4).take(s.read_u32_le(arg))
+  if db_is(s:, at: tag, word: b"Float"):
+    if data.len==0: return db_put(edit dst:, p:, value: b"F0")
+    if base_compare(a: data, b: b"null")==0: return db_put(edit dst:, p:, value: b"N")
+    return db_emit(edit dst:, p:, tag: b"F", data:)
+  if db_is(s:, at: tag, word: b"Int"):
+    if data.len==0: return db_put(edit dst:, p:, value: b"I0")
+    return db_emit(edit dst:, p:, tag: b"I", data:)
+  return db_put(edit dst:, p:, value: b"N")
+
 @export_abi
 pub fn db_default_value_for_type(s: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  return db_walk(s:, typed: false, edit stack:, edit dst:)
+
+@export_abi
+pub fn db_values(s: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  return db_walk(s:, typed: true, edit stack:, edit dst:)
+
+fn db_walk(s: Slice[u8], typed: bool, edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
   facets fuel
   if not db_valid(s): return -2
   let start=db_skip(s:, at: 0, count: 2)
@@ -50,31 +84,42 @@ pub fn db_default_value_for_type(s: Slice[u8], edit stack: Slice[u32], edit dst:
       if db_is(s:, at: tag, word: b"Named"):
         let e=db_decl(s:, at: start, name: arg, kind: b"E")
         if e<s.len:
-          p=db_quoted(s:, at: db_skip(s:, at: e, count: 2), edit dst:, p:)
+          let member=db_skip(s:, at: e, count: 2)
+          if member>=s.len: return -2
+          if typed: p=db_emit(edit dst:, p:, tag: b"S", data: s.tail(member+4).take(s.read_u32_le(member)))
+          else: p=db_quoted(s:, at: member, edit dst:, p:)
         else:
           let shape=db_decl(s:, at: start, name: arg, kind: b"S")
           if shape==s.len:
-            p=db_append(edit dst:, p:, value: b"null")
+            if typed: p=db_put(edit dst:, p:, value: b"N")
+            else: p=db_append(edit dst:, p:, value: b"null")
           else:
             if top>=stack.len: return -4
             for i in 0..<top:
               if stack[i]==shape: return -4
             stack[top]=shape
             top=top+1
-            p=db_append(edit dst:, p:, value: b"{")
+            if typed: p=db_put(edit dst:, p:, value: b"O")
+            else: p=db_append(edit dst:, p:, value: b"{")
       else:
-        p=db_leaf(s:, tag:, arg:, edit dst:, p:)
+        if typed: p=db_scalar(s:, tag:, arg:, edit dst:, p:)
+        else: p=db_leaf(s:, tag:, arg:, edit dst:, p:)
     if top==0: return db_size(p)
     let last=stack[top-1]
     let field=db_skip(s:, at: last, count: 5)
     if not db_is(s:, at: field, word: b"F"):
       top=top-1
-      p=db_append(edit dst:, p:, value: b"}")
+      if typed: p=db_put(edit dst:, p:, value: b"C")
+      else: p=db_append(edit dst:, p:, value: b"}")
     else:
-      if db_is(s:, at: last, word: b"F"): p=db_append(edit dst:, p:, value: b",")
       let key=db_skip(s:, at: field, count: 2)
-      p=db_quoted(s:, at: key, edit dst:, p:)
-      p=db_append(edit dst:, p:, value: b":")
+      if key>=s.len: return -2
+      if typed:
+        p=db_emit(edit dst:, p:, tag: b"K", data: s.tail(key+4).take(s.read_u32_le(key)))
+      else:
+        if db_is(s:, at: last, word: b"F"): p=db_append(edit dst:, p:, value: b",")
+        p=db_quoted(s:, at: key, edit dst:, p:)
+        p=db_append(edit dst:, p:, value: b":")
       stack[top-1]=field
       tag=db_skip(s:, at: key, count: 1)
       descend=true
@@ -122,3 +167,27 @@ pub fn db_web(package, payload: Slice[u8], edit dst: Slice[u8]) -> i64:
         if i+1<payload.len and payload[i+1]!=93 and payload[i+1]!=125:
           p=db_indent(edit dst:, p:, depth:)
   return db_size(db_append(edit dst:, p:, value: b";\x0aexport function answer(op) { if (!(op in defaults)) throw new Error('unknown op: ' + op); return structuredClone(defaults[op]); }\x0a"))
+
+// Keys are packed in insertion order. The signed one-based handle denotes
+// an existing payload (+) or the next free payload slot (-).
+@export_abi
+pub fn db_slot(keys, key: Slice[u8]) -> i64:
+  facets fuel
+  var at: u32=0
+  var slot: i64=1
+  while at<keys.len:
+    if db_is(s: keys, at:, word: key): return slot
+    at=db_skip(s: keys, at:, count: 1)
+    slot=slot+1
+  return -slot
+
+// Direct calls preserve error, timeout and cancellation overrides. The web
+// printer only uses value overrides and defaults each declaration separately.
+@export_abi
+pub fn db_operation(names, key: Slice[u8], outcome, declaration: u32) -> i64:
+  facets fuel
+  if outcome==1 or (outcome!=0 and declaration==0): return -1
+  if declaration!=0: return as_i64(declaration)
+  let index=db_slot(keys: names, key:)
+  if index<0: return 0
+  return index

@@ -1,4 +1,4 @@
-import os, re, shutil, subprocess
+import os, re, shutil, subprocess, sys
 from pathlib import Path
 work=Path(os.environ['TMPDIR']).resolve()
 tree=work/'tree'
@@ -22,6 +22,8 @@ def prepare():
     shutil.copyfile(adapter/'frames.rs',src/'frames.rs')
     shutil.copyfile(adapter/'schema.rs',src/'schema.rs')
     append(src.with_suffix('.rs'),'mod bridge; mod schema;\n')
+    import fixture_plans
+    fixture_plans.install(sys.modules[__name__])
 
 def append(path,code):
     with path.open('a') as f: f.write('\n'+code+'\n')
@@ -82,9 +84,12 @@ def collect():
     append(f,Path('oracle/manifest.rs').read_text().replace('DEPENDENCY_BODY',txt[a:b]).replace('MANIFEST_BODY',body))
     v=work/'vectors.tsv'
     v.unlink(missing_ok=True)
-    command=cargo+['exact-apple-tool','--lib','--','native_views::probe::harvest_packages']
+    import fixture_plans
+    fixture_plans.begin(sys.modules[__name__])
+    command=cargo+['exact-apple-tool','--lib','--','native_views::probe::harvest_packages','native_views::fixture_plans::compare_fixture_plans','--test-threads=1']
     result=launch(command,'harvest')
-    if result['passed']!=1 or result['exit']: raise RuntimeError('oracle failed')
+    os.environ.pop('AT_PLAN_REFERENCE')
+    if result['passed']!=2 or result['exit']: raise RuntimeError('oracle failed')
     return result
 
 def launch(command,name):
@@ -106,9 +111,9 @@ def launch(command,name):
     if '--lib' in command or '--test' in command: counts=counts[-1:]
     totals=dict(command=' '.join(command),exit=r.returncode,
                 **dict(zip(['passed','failed','ignored'],[sum(map(int,col)) for col in zip(*counts)] if counts else [0]*3)))
-    minimum={'library':10,'native_swift':5,'views':2,'links':1,'dependent':1}.get(name,1)
+    minimum={'library':11,'native_swift':5,'views':2,'links':1,'dependent':1}.get(name,1)
     if r.returncode or not counts or totals['passed']<minimum:
-        totals['output']=text[-3000:].replace(str(work),'$WORK').replace(str(work.parent),'$TARGET')
+        totals['output']=text.replace(str(work),'$WORK').replace(str(work.parent),'$TARGET')[-3000:]
         totals['exit']=r.returncode or 1
     print(totals,flush=True)
     return totals
@@ -142,7 +147,7 @@ def install():
     f=src.with_suffix('.rs')
     txt=f.read_text()
     txt=txt[:txt.index('pub fn discover_swift_sources')]+(adapter/'discover.rs').read_text()+txt[txt.index('/// Discover and validate'):]
-    a=txt.index('    if !packages.selected()')
+    a=txt.index('    let packages = local::resolve(plan, app_dir')
     b=txt.index('\n}',a)
     f.write_text(txt[:a]+(adapter/'select.rs').read_text()+txt[b:])
     for file,name in [('frameworks','version'),('local','local')]:
@@ -159,27 +164,9 @@ def install():
     append(src/'bridge.rs',(adapter/'interfaces.rs').read_text())
     f=src/'reuse.rs'
     txt=f.read_text()
-    a=txt.index('    fs::create_dir_all(&api)')
-    b=txt.index('    let mut command = Vec::new();',a)
-    txt=txt[:a]+'    super::bridge::interfaces(out,&api)?;\n'+txt[b:]
-    txt=txt.replace('    let dir = out.join("HostSDK").join(name);', (adapter/'sdk_directory.rs').read_text())
-    txt=txt.replace('    let mut command = Vec::new();\n','',1)
-    a=txt.index('    let flags = [')
-    b=txt.index('/// Give each',a)
-    txt=txt[:a]+'    Ok(driver(out,0,&help,&[]))\n}\n'+(adapter/'driver.rs').read_text()+txt[b:]
-    txt=txt.replace('    let mut command = args.to_vec();\n','',1)
-    a=txt.index('    if help.contains(')
-    b=txt.index('    run("xcrun", &command)',a)
-    txt=txt[:a]+'    let command=driver(out,1,&help,args);\n'+txt[b:]
-    a=txt.index('    let mut command = Vec::new();',txt.index('fn host_command'))
-    b=txt.index('    if !command.iter()',a)
-    b=txt.index('        command.extend(cache_flags(out)?);',b)
-    txt=txt[:a]+(adapter/'reuse.rs').read_text()+txt[b:]
-    txt=txt.replace('out.join("Clock.o")','artifact(out,0)').replace('out.join("HostAPI")','artifact(out,1)')
-    txt=txt.replace('strings(&["swiftc", "-help-hidden"])','probe(0,"")',1)
-    txt=txt.replace('strings(&["clang", "-cc1", "--help"])','probe(1,"")')
-    txt=txt.replace('host.extend(["-I".into(), dir.display().to_string()]);','host.extend(probe(2,&dir.display().to_string()));')
-    f.write_text(txt)
+    a=txt.index('pub(in crate::build) fn cache_flags')
+    b=txt.index('#[cfg(all(test',a)
+    f.write_text(txt[:a]+(adapter/'driver.rs').read_text()+(adapter/'compiler_job.rs').read_text()+txt[b:])
 
     f=src/'frameworks.rs'
     txt=f.read_text()
@@ -205,14 +192,21 @@ def install():
     f.write_text(txt[:a]+(adapter/'compile.rs').read_text()+txt[b:])
 
     f=src/'sdk.rs'
-    txt=f.read_text().replace('BTreeMap<String, PathBuf>', 'Inputs')
-    a=txt.index('fn unique(')
-    b=txt.index('impl Graph',a)
-    txt=txt[:a]+(adapter/'sdk.rs').read_text()+txt[b:]
-    a=txt.index('        let mut roots = ')
-    b=txt.index('        for source in self.bundles',a)
+    txt=f.read_text()
+    head=txt[:txt.index('#[derive(Clone, Default)]')]
+    txt=head+(adapter/'entries.rs').read_text()+(adapter/'sdk.rs').read_text()+txt[txt.index('impl Graph {'):]
+    for mode,name in enumerate(('packages','frameworks','bundles')):
+        txt=re.sub(r'unique\(&mut self\.'+name+r', (&\w+), "[^"]+"\)',rf'self.insert({mode},\1)',txt)
+    a=txt.index('        for archive in super::frameworks::embed')
+    b=txt.index('            if target.is_symlink()',a)
     txt=txt[:a]+(adapter/'link.rs').read_text()+txt[b:]
-    f.write_text(txt.replace('embed(&self.frameworks,','embed(self.frameworks.values(),'))
+    txt=txt.replace('if self.packages.is_empty() {','let packages=self.input(3);\n        if packages.0.is_empty() {')
+    txt=txt.replace('ctx.out.join("AppSDK")','sdk_path(7,ctx.out)').replace('root.join("Sources/ExactAppSDK")','sdk_path(8,&root)')
+    txt=txt.replace('"enum ExactAppSDK {}\\n"','std::str::from_utf8(&anchor).unwrap()').replace('        for (path, bytes) in [','        let anchor=swiftpm(11,&[]);\n        for (path, bytes) in [')
+    launch=txt[txt.index('        run("xcrun",&args)'):txt.index('        args.push("--show-bin-path"')]
+    check=txt[txt.index('        if !archive.is_file()'):txt.index('        let mut search = vec!')]
+    job=(adapter/'swiftpm.rs').read_text().replace('BUILD_CALL',launch).replace('ARCHIVE_CHECK',check)
+    f.write_text(txt[:txt.index('        let copied = root.join')]+job+'    }\n}\n')
     f=src/'frameworks.rs'
     txt=f.read_text().replace('fn embed(', "fn embed<'a>(").replace('paths: &BTreeMap<String, PathBuf>',"paths: impl Iterator<Item=&'a Path>")
     f.write_text(txt.replace('for path in paths.values()', 'for path in paths').replace('archives.push(path.clone())','archives.push(path.to_owned())'))
@@ -224,13 +218,25 @@ def install():
     c=txt.index('        for name in schema',b)
     d=txt.index('        result.graph.select',c)
     projected=txt[:a]+(adapter/'provider.rs').read_text()+txt[b:c]+txt[d:]
-    f.write_text(projected.replace('Vec<super::calls::Operation>', 'Vec<u8>'))
+    projected=projected.replace('Vec<super::calls::Operation>', 'Vec<u8>')
+    projected=projected.replace('providers: Vec<Provider>,','provider_rows: Vec<u8>,\n    #[cfg(test)] providers: Vec<BindingProbe>,')
+    projected=projected.replace('self.providers.len()','self.provider_rows.len()').replace('self.providers.is_empty()', 'self.provider_rows.is_empty()')
+    projected=projected.replace('    let mut seen = BTreeMap::new();','')
+    for first,last,file in [
+        ('struct Provider {','pub fn has_calls','providers'),
+        ('        let stem = codegen::pascal_slug','        let schema = local::load','claim'),
+        ('        result.graph.select','    }\n    result\n        .routes','publish'),
+        ('            for provider in &self.providers {','            let mut libs','directories'),
+        ('            for provider in &self.providers {','            args.extend(libs)','jobs')]:
+        start=projected.index(first)
+        projected=projected[:start]+(adapter/(file+'.rs')).read_text()+projected[projected.index(last,start):]
+    f.write_text(projected)
 
     f=src/'sdk.rs'
     txt=f.read_text()
     a=txt.index('        let mut dependencies = ')
     b=txt.index('        for (path, bytes)',a)
-    f.write_text(txt[:a]+(adapter/'manifest.rs').read_text()+txt[b:])
+    f.write_text(txt[:a]+(adapter/'manifest.rs').read_text()+'        let anchor=swiftpm(11,&[]);\n'+txt[b:])
 
     f=src/'local.rs'
     txt=f.read_text()
@@ -252,8 +258,8 @@ def install():
     a=txt.index('        let dependencies = tool')
     b=txt.index('        let plist = path',a)
     txt=txt[:a]+"""        let output=tool(&["otool","-arch",arch,"-L",input])?;
-        let dependencies=super::bridge::strings(&super::bridge::write(|dst|
-            super::bridge::ffi::at_packages_image(2,output.as_bytes(),dst)));
+        let dependencies=super::bridge::write(|dst|
+            super::bridge::ffi::at_packages_image(2,output.as_bytes(),dst));
 """+txt[b:]
     a=txt.index('        let (base, rpath)')
     b=txt.index('        let root = base.join',a)
@@ -263,7 +269,20 @@ def install():
 """+txt[b:]
     a=txt.index('        for framework in &dynamic')
     b=txt.index('\n    }',a)
-    f.write_text(txt[:a]+(adapter/'embed.rs').read_text()+txt[b:])
+    txt=txt[:a]+(adapter/'embed.rs').read_text()+txt[b:]
+    a=txt.index("struct Framework<'a>")
+    b=txt.index("fn check_tree",a)
+    txt=txt[:a]+(adapter/'staging.rs').read_text()+txt[b:]
+    a=txt.index("impl<'a> Framework<'a>")
+    b=txt.index('        let target=',a)
+    txt=txt[:a]+'''fn inspect(path:&Path,triple:&str)->Result<Option<Vec<u8>>,String>{
+'''+txt[b:]
+    a=txt.index('        Ok(Some(Self {')
+    b=txt.index('pub(super) fn embed',a)
+    txt=txt[:a]+'''        Ok(Some(image_row(path,name,current.as_deref(),arch,fat,&id,&dependencies)))
+}
+'''+txt[b:]
+    f.write_text(txt.replace('Framework::inspect(path, triple)','inspect(path, triple)').replace('dynamic.push(framework)','dynamic.extend(framework)'))
 
     shutil.copyfile(adapter/'constants.rs',work/'constants.rs')
     subprocess.run(['rustc','--edition=2021','-Awarnings','constants.rs','-L','.','-lstatic=packages'],cwd=work,check=True)
@@ -281,6 +300,8 @@ def install():
     calls.write_text(txt[:a]+'\n'.join(values[1:])+'\n'+txt[b:c]+txt[d:e]+txt[g:])
 
 def integrated():
+    import tracking
+    tracking.instrument(sys.modules[__name__])
     install()
     subprocess.run([os.sys.executable,'-B','oracle/audit.py'],check=True)
     results=[]

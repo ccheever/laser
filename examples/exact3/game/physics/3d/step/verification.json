@@ -41,7 +41,7 @@
     "impulse": 250,
     "local": 24
   },
-  "sha256": "e96c9caef8f52977941c1662c49177c348b7de94af2f3dd680b589b29375d493",
+  "sha256": "60605fce2fa69a3cb93170621becfececd2b4d753fbe0592712458a16cb3d3e9",
   "vectors_sha256": "39fd3f713a17cee0493823f9872357dae578cc58c5992da4e754c3a92fa03965",
   "wasm_vectors": 1132,
   "three_arm_tests": 1132,

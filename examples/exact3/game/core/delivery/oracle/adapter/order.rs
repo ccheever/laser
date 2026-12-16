@@ -1,5 +1,6 @@
 impl Outbox {
     pub fn order(&self, confirmed: u64, through: u64, policy: Policy) -> (gc::GcDeliveryPlan, Vec<u64>) {
+        let image = self.image();
         let mode = match policy {
             Policy::Live => 0,
             Policy::Staged => 1,
@@ -8,11 +9,11 @@ impl Outbox {
         let mut order = Vec::new();
         loop {
             let plan = gc::gc_delivery_plan(
-                &self.s,
-                &self.m.data,
-                &self.c.data,
-                &self.m.rows,
-                &self.c.rows,
+                &image.s,
+                &image.m.data,
+                &image.c.data,
+                &image.m.rows,
+                &image.c.rows,
                 confirmed,
                 through,
                 mode,

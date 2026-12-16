@@ -65,3 +65,36 @@ fn test_te_table_bad_input() -> bool:
 	if te_table_step(edit work:, edit cursor:, mode: 1, value: 0, count: 1, src: src.as_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	if te_next_chunk(edit work:, left: 0, collect: true)!=0: return false
 	return work.steps==255 and cursor.written==0
+
+@export_abi
+fn test_te_visit_resume() -> bool:
+	facets no_gc, fuel
+	var work=TeWork(steps: 255, scheduled: 1, releases: 17)
+	var visit=te_visit_open(full: 1, cost: 257, gather: true)
+	if te_visit_next(edit visit:, edit work:)!=1 or work.steps!=0 or visit.paid!=1: return false
+	if te_visit_next(edit visit:, edit work:)!=1 or visit.paid!=257 or visit.left!=2: return false
+	if te_visit_next(edit visit:, edit work:)!=2 or visit.left!=1 or visit.paid!=0: return false
+	if te_visit_next(edit visit:, edit work:)!=1 or visit.paid!=256: return false
+	if te_visit_next(edit visit:, edit work:)!=2 or work.steps!=1: return false
+	if te_visit_next(edit visit:, edit work:)!=0 or work.releases!=17: return false
+	visit=te_visit_open(full: 0, cost: 1, gather: false)
+	if te_visit_next(edit visit:, edit work:)!=0 or work.steps!=1: return false
+	visit=te_visit_open(full: 0xffffffff, cost: 256, gather: true)
+	if visit.left!=4294967296: return false
+	work.scheduled=0
+	if te_visit_next(edit visit:, edit work:)!=2 or work.steps!=1 or visit.left!=4294967295: return false
+	visit.paid=257
+	if te_visit_next(edit visit:, edit work:)!= -1: return false
+	visit=te_visit_open(full: 0, cost: 0, gather: true)
+	return te_visit_next(edit visit:, edit work:)== -1
+
+@export_abi
+fn test_te_work_wide() -> bool:
+	facets no_gc
+	var work=TeWork(steps: 254, scheduled: 1, releases: 17)
+	if te_work_due_wide(edit work:, n: 1) or work.steps!=255: return false
+	if not te_work_due_wide(edit work:, n: 1) or work.steps!=0: return false
+	if not te_work_due_wide(edit work:, n: 4294967297) or work.steps!=1: return false
+	if not te_work_due_wide(edit work:, n: 256) or work.steps!=1: return false
+	work.scheduled=0
+	return not te_work_due_wide(edit work:, n: 4294967297) and work.steps==1

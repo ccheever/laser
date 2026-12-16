@@ -229,6 +229,7 @@ fn web_expressions_read(code, facts, frames: Slice[u8], flags, shift: u32, packe
 			continue
 		var p=as_i64(cursor)
 		var bits: u32=1
+		var folded_length: i64=-1
 		var projection=empty
 		if op==0:
 			let len=plan_bytecode_js_number_literal(bits: ins.number, edit dst: scratch.tail_mut(cursor))
@@ -332,7 +333,14 @@ fn web_expressions_read(code, facts, frames: Slice[u8], flags, shift: u32, packe
 			if arity>1: y=stack.at(sp+1)
 			if arity>2: z=stack.at(sp+2)
 			if id==4 and (x.flags&4)!=0: return -22
-			if id==4 and (x.literal==1 or x.literal==2):
+			if id==2 and x.literal==3:
+				// Rust counts UTF-16 units, including both halves of a
+				// supplementary character. Keep the number for paint and ToString.
+				let length=stdlib_length(facts.tail(x.row).take(x.width))
+				if length.status!=0: return -2
+				folded_length=as_i64(length.value)
+				p=as_i64(num_unsigned(edit dst: scratch, pos: as_u64(p), v: length.value))
+			else if id==4 and (x.literal==1 or x.literal==2):
 				p=web_expressions_put(edit dst: scratch, pos: p, text: b"\"")
 				if p<0: return -1
 				if x.literal==1:
@@ -402,6 +410,9 @@ fn web_expressions_read(code, facts, frames: Slice[u8], flags, shift: u32, packe
 		if op==0:
 			entry.literal=1
 			entry.raw=ins.number
+		if folded_length>=0:
+			entry.literal=1
+			entry.raw=f64_to_bits(i64_to_f64(folded_length))
 		if op==1: entry.literal=2
 		if op==2:
 			entry.literal=3

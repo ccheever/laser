@@ -18,28 +18,40 @@
     let markup=std::str::from_utf8(&markup[..info[0] as usize]).unwrap();
     let digest=std::str::from_utf8(&digest).unwrap();
     let keys=modules.keys().copied().collect::<Vec<_>>();
-    let mut region_files=Files::new();
-    for (i,module) in modules.values().enumerate() {
-        region_files.insert(path(i).to_owned(),module.as_bytes().to_vec());
-    }
-    region_files.insert(path(size-1).to_owned(),runtime.into_bytes());
+    let (mut pool,assets)=super::split_pairs(modules.values().enumerate()
+        .map(|(i,m)|(path(i),m.as_str())).chain([(path(size-1),runtime.as_str())]));
+    let mut edits=Vec::new();
+    let mut span=|s:&str| {
+        let start=u32::try_from(pool.len()).unwrap();
+        pool.extend_from_slice(s.as_bytes());
+        [start,u32::try_from(s.len()).unwrap()]
+    };
     let runtime=path(size-1);
     let mut entries=Vec::new();
     for (file,index,range) in placed {
-        let html=files.get_mut(&file).ok_or("Missing data split document")?;
         let route=plan.str(plan.routes[index].name);
         let slots=chain(plan,index).into_iter().map(|r|keys.binary_search(&r).map_or(u32::MAX,|i|i as u32)).collect::<Vec<_>>();
         let mut selected=vec![0;slots.len()];
         let n=split_k::web_split_open(&slots,&info,&mut selected).unwrap();
         let routes=selected[..usize::try_from(n).unwrap()].iter().map(|&i|(keys[i as usize],path(i as usize))).collect::<Vec<_>>();
         let (map,loader)=if n==0 {("",String::new())} else {(markup,boot(runtime,&routes))};
-        let edited=super::split_write(html.len()+map.len()+loader.len()+64,|dst|split_k::web_split_document(
-            html,u32::try_from(range.start).unwrap(),u32::try_from(range.end).unwrap(),map.as_bytes(),loader.as_bytes(),dst))?;
-        *html=edited.into_bytes();
+        edits.extend(span(&file));
+        edits.extend([u32::try_from(range.start).unwrap(),u32::try_from(range.end).unwrap()]);
+        edits.extend(span(map));
+        edits.extend(span(&loader));
         if n==0 {continue}
         import_map.insert(file.clone(),(range.start..range.start+map.len(),digest.to_owned()));
         entries.push((file.clone(),route));
         outcome.scripted.push(file);
+    }
+    let mut dst=vec![0;flat.len()+pool.len()+64];
+    loop {
+        match split_k::web_split_files(&flat,&pool,&edits,&assets,&mut dst).unwrap() {
+            -1=>dst.resize(dst.len().checked_mul(2).ok_or("split size")?,0),
+            -4=>return Err("Missing data split document".into()),
+            n if n<0=>return Err(format!("split map error {n}")),
+            n=>{*files=super::split_map::unflat(&dst[..n as usize]);break}
+        }
     }
     let patterns=plan.routes.iter().map(|row|(plan.str(row.name),plan.str(row.pattern)));
     let (store,rows)=super::split_pairs(keys.iter().enumerate().map(|(i,name)|(*name,path(i)))

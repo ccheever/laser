@@ -23,6 +23,9 @@ def main(group):
     if group in ('paths','sources'):
         code = join('../types ../vendor/base/text paths sources')
         vectors = tests('paths' if group=='paths' else 'words')
+    elif group=='publication':
+        code=join('../types ../vendor/base/text ../reader ../writer publication')
+        vectors=join('oracle/guard_publication')
     elif group=='redecode':
         from_file=oracle/'prerequisites.lsrk'
         if from_file.is_file():

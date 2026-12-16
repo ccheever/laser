@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/metal/src/feedback.rs,183,src,complete,3,reports/feedback.lsrk reports/duration.lsrk,K owns receipt slots and publication. Host supplies clock and mutex.
 gpu/metal/src/ffi/presentation_tests.rs,150,test,replayed,3,oracle/feedback_replay.lsrk,All six private feedback sequences including 600 presentations and expiry.
-gpu/metal/src/ffi/timestamps.rs,81,src,partial,3,reports/counter.lsrk reports/probe.lsrk,K drives set lookup and formats errors and validates resolved samples. SDK clock and descriptors and encoder bindings remain native.
+gpu/metal/src/ffi/timestamps.rs,81,src,complete,3,reports/counter.lsrk reports/probe.lsrk reports/requests.lsrk,K selects the set and orders clock and descriptor and attachment requests. K formats failures and decodes samples. Host executes SDK selectors and lends retained objects.
 gpu/metal/src/memory.rs,71,src,complete,3,reports/memory.lsrk shared/gm_accounting.lsrk shared/gm_directory.lsrk,K selects every object and nested allocation and computes all totals. Host advances borrowed bucket and layer iterators on request and reads SDK sizes.
-gpu/metal/src/tests.rs,751,test,untouched,0,,Six tick inputs replayed. Other device cases pending.
+gpu/metal/src/tests.rs,751,test,replayed,3,oracle/cases.tsv oracle/cases.py oracle/case_verify.rs,All 17 stock and integrated cases including both validation children. Full input comparison and successful K calls per case. Mixed device paths remain partial in their own groups.
 gpu/metal/src/timestamps.rs,115,src,complete,3,reports/ticks.lsrk reports/sampling.lsrk,K chooses buffer reuse and sizes and owns pass ordering and calibration. Host retains SDK handles and supplies loans.

@@ -1,2 +1,1 @@
 file	line	change	equivalence
-reorder.lsrk	108	> to >=	The only changed input is integer 1. The default logical index is 0 and the extra assignment writes 1 minus 1, also 0.

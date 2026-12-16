@@ -1,0 +1,8 @@
+each_runtime flat scoped bytes=4557 output=4637 rust_capacity=7234 k_capacity=4685
+1000 calls per pair, nanoseconds, Rust K
+387473291 2281975833
+98336834 2673862042
+309013625 3016817542
+374927125 2895268875
+276675250 2817226667
+paired benchmark peak RSS KiB 2128

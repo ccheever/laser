@@ -73,9 +73,13 @@ def scope(root, tree):
 # must match the same checkout, including its standalone K probe.
 def check_shared(group, data):
     import json
-    suites = {'transport': ('commit', 'deadline', 'origin', 'archive'),
-              'origin': ('prepared', 'sync'),
-              'publish': ('paths', 'checkpoint')}
+    suites = {'payload': ('entries',), 'storage': ('places',),
+              'catalog': ('signatures', 'verified'),
+              'archive': ('parts',),
+              'client': ('app',),
+              'transport': ('commit', 'deadline', 'origin', 'archive'),
+              'origin': ('prepared', 'sync', 'floor', 'chain', 'authenticated'),
+              'publish': ('paths', 'checkpoint', 'pages', 'reader', 'durable', 'headlog', 'held', 'staged', 'signer', 'backup', 'trustledger')}
     root = group.parent
     for name in suites.get(group.name, ()):
         folder = root/'shared'/name
@@ -99,10 +103,34 @@ def check_shared(group, data):
                 raise ValueError(f'{group.name} did not link the tested {path}')
 
 
-def check_receipt(group, before, compiler, rust, expected):
+def mirrored(row):
+    return row['state']=='open' or (row['state']=='done' and row['group'] not in ('storage','rotation'))
+
+
+def mirror_path(work, name):
+    return work/'review'/name/'examples/exact3/toolchain'
+
+
+def joined_receipt(root, work, row):
+    """Only the owner writes group evidence. Keep differing reruns with the lead."""
+    name=row['group']
+    original=root/name/'evidence.json'
+    if not mirrored(row):
+        return original
+    fresh=mirror_path(work,name)/name/'evidence.json'
+    data=fresh.read_bytes()
+    if original.is_file() and original.read_bytes()==data:
+        return original
+    copy=root/'oracle/rechecks'/name/'evidence.json'
+    copy.parent.mkdir(parents=True,exist_ok=True)
+    copy.write_bytes(data)
+    return copy
+
+
+def check_receipt(group, before, compiler, rust, expected, receipt=None):
     """A successful child must have repeated its own differential and fault tests."""
     import json
-    file=group/'evidence.json'
+    file=receipt if receipt is not None else group/'evidence.json'
     if file.stat().st_mtime_ns==before:
         raise ValueError(f'{group.name} check left stale evidence')
     data=json.loads(file.read_bytes())
@@ -152,3 +180,28 @@ def seam_table(root):
             waiting.update(paths)
     assert waiting==lines.keys(),lines.keys()-waiting
     return len(seen)
+
+
+def published(root):
+    """A shared module without a production caller still owes both test targets."""
+    with (root/'SEAMS.tsv').open(newline='') as f:
+        names={r['seam'] for r in csv.DictReader(f,delimiter='\t') if r['state']=='published'}
+    with (root/'shared/published.tsv').open(newline='') as f:
+        rows=list(csv.DictReader(f,delimiter='\t'))
+    assert len(rows)==len(names) and {r['seam'] for r in rows}==names
+    for suite in sorted({r['suite'] for r in rows}):
+        assert re.fullmatch('[a-z_]+',suite)
+        yield root/'shared'/suite
+
+
+def published_receipt(folder, linked):
+    import json
+    data=(folder/'evidence.json').read_bytes()
+    report=json.loads(data)
+    assert report['passed'] and report['three_arm'] and report['wasm32'],folder
+    assert all(report[k]==linked[k] for k in ('compiler','rust','rustc','host')),folder
+    root=folder.parent.parent
+    assert all(str(p.relative_to(root)) in report['modules'] for p in folder.glob('*.lsrk')),folder
+    for name,digest in report['modules'].items():
+        assert digest==hashlib.sha256((root/name).read_bytes()).hexdigest(),name
+    return hashlib.sha256(data).hexdigest()

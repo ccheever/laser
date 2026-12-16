@@ -1,0 +1,35 @@
+const PLAN_RUNNER_OWNED_SOURCES: Slice[u8]=b"exactDelivery exactViewport exactPage exactSurface exactCanvasPerformance exactTime exactTransport exactMIDI exactActivities startActivity updateActivity endActivity"
+
+fn plan_semantics_words(s, words: Slice[u8], fold: bool) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var k: u32=0
+	var same=true
+	for pos in 0..<words.len:
+		if words[pos]==32:
+			if same and k==s.len: return i
+			i+=1
+			k=0
+			same=true
+			continue
+		if k>=s.len:
+			same=false
+			continue
+		var b=s[k]
+		if fold and b>=65 and b<=90: b+=32
+		if b!=words[pos]: same=false
+		k+=1
+	if same and k==s.len: return i
+	return PLAN_NONE
+
+@export_abi
+pub fn plan_is_account_source(name: Slice[u8]) -> bool:
+	return plan_semantics_words(s: name, words: b"exactAccount exactSignIn exactSignOut", fold: false)!=PLAN_NONE
+
+@export_abi
+pub fn plan_runner_owned_source(name: Slice[u8]) -> bool:
+	return plan_semantics_words(s: name, words: PLAN_RUNNER_OWNED_SOURCES, fold: false)!=PLAN_NONE
+
+@export_abi
+pub fn plan_host_owned_source(name: Slice[u8]) -> bool:
+	return plan_runner_owned_source(name) or plan_is_account_source(name)

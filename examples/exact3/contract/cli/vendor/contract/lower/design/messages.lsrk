@@ -1,0 +1,49 @@
+// 0..5 are the declaration tags in package order, 6 is the package
+// title and 7 the band limit. High word 1 names a block refusal,
+// 2 a naming refusal. No partial message is published on failure.
+@export_abi
+pub fn cl_theme_package_diagnostic(kind: u32, package, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+  if kind>7 or not cl_text(name): return 0xffffffffffffffff
+  let start=cl_theme_packages_namespace(package)
+  if start==CL_NONE: return 0xffffffffffffffff
+  let ns=package.tail(start)
+  var n: u32=0
+  var code: u64=1
+  if kind>=6:
+    n=cl_put(edit dst:,pos: 0,part: b"the package ")
+    n=cl_design_quoted(s: package,edit dst:,pos: n)
+    if kind==7:
+      n=cl_put(edit dst:,pos: n,part: b"'s design: an app reads at most 256 package designs of at most 1048575 lines each")
+    else:
+      code=2
+      n=cl_put(edit dst:,pos: n,part: b"'s design is `forma ")
+      n=cl_put(edit dst:,pos: n,part: name)
+      n=cl_put(edit dst:,pos: n,part: b"`; a package's design is named for its package: `forma ")
+      n=cl_put(edit dst:,pos: n,part: ns)
+      n=cl_put(edit dst:,pos: n,part: b"`")
+  else:
+    n=cl_design_quoted(s: name,edit dst:,pos: 0)
+    if kind<=3:
+      n=cl_put(edit dst:,pos: n,part: b" in the package ")
+      n=cl_design_quoted(s: package,edit dst:,pos: n)
+      n=cl_put(edit dst:,pos: n,part: b"'s design is ")
+      if kind==0:
+        n=cl_put(edit dst:,pos: n,part: b"an axis: axes are the app's alone (D11); the app declares it and the package's `when` lines name it")
+      else if kind==1:
+        n=cl_put(edit dst:,pos: n,part: b"a dial: dials are the app's alone (D11)")
+      else if kind==2:
+        n=cl_put(edit dst:,pos: n,part: b"a `params` line: a param's value is the app's to set, in the app's design; a package declares its components' params and their defaults (`component \xe2\x80\xa6 params`)")
+      else:
+        n=cl_put(edit dst:,pos: n,part: b"an `exports` line: what a build keeps of a package's tokens is D7's rule, as for the app's")
+    else:
+      code=2
+      n=cl_put(edit dst:,pos: n,part: b": a package's ")
+      if kind==4: n=cl_put(edit dst:,pos: n,part: b"token")
+      else: n=cl_put(edit dst:,pos: n,part: b"icon")
+      n=cl_put(edit dst:,pos: n,part: b" is named under its package (`")
+      n=cl_put(edit dst:,pos: n,part: ns)
+      n=cl_put(edit dst:,pos: n,part: b".\xe2\x80\xa6`)")
+      if cl_theme_packages_base(name) or cl_design_role(input: name,bare: true)!=CL_NONE:
+        n=cl_put(edit dst:,pos: n,part: b"; a role or base name is the app's to set")
+  if n==CL_NONE: return 0xffffffffffffffff
+  return (code<<32)|as_u64(n)

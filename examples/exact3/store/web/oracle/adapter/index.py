@@ -64,11 +64,11 @@ def change_run(src,forward,replace):
     b=text.index("impl Run {",a)
     text=text[:a]+Path(__file__).with_name("cache.rs").read_text()+"\n"+text[b:]
     text=replace(text,"keep","""let mut cache=self.cache.borrow_mut();
-        assert!(k::sw_cache_limit(&mut cache.state,limit as u64).unwrap());
+        assert!(k::sw_cache_limit(&mut cache.head,limit as u64).unwrap());
         cache.drive(None,false,false);""")
     a=text.index("        let cache = Cache {")
     text=text[:a]+"        let cache=Cache::new(cache);\n"+text[text.index("        Self {",a):]
-    text=text.replace("cache.held)","cache.state[0] as usize)").replace("self.cache.borrow().steps","self.cache.borrow().state[2]")
+    text=text.replace("cache.held)","cache.head.held as usize)").replace("self.cache.borrow().steps","self.cache.borrow().head.steps")
     path.write_text(text)
     path=src/"run/points.rs"
     text=replace(path.read_text(),"points",Path(__file__).with_name("points.rs").read_text())

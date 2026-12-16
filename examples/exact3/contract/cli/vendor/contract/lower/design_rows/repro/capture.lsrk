@@ -1,0 +1,6 @@
+from "types.lsrk" import ClRow
+
+// A retained generation is filled at scan and queried on a later write.
+@export_abi
+pub fn cl_rows_store(edit rows: Arena[ClRow],attr: u32) -> bool:
+  return rows.push(ClRow(attr:,places: 0,fonts: 0,computed: 0,within: 0))

@@ -16,5 +16,5 @@
         let roots:Vec<u32>=live.chunks_exact(3).filter(|row|row[1]==0).flatten().copied().collect();
         assert_eq!(snapshot_abi::snapshot::ce_snapshot_committed_slots(
             &authored_rows,&roots,0,&mut choices).unwrap(),0);
-        let slots=choices.iter().map(|&n|pool[n as usize].clone()).collect();
+        let slots:Vec<Value>=choices.iter().map(|&n|pool[n as usize].clone()).collect();
 

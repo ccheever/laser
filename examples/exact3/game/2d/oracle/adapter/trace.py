@@ -18,6 +18,7 @@ def bindings(work):
             if not param: continue
             typ=param.split(': ')[1]
             if typ.startswith('&mut'): args.append('&mut []')
+            elif typ=='&G2Held': args.append('&Default::default()')
             elif typ.startswith('&'): args.append('&[0;12]' if name=='g2_encode_payload' else '&[]')
             else: args.append('Default::default()')
         calls.append('let _=ffi::'+name+'('+','.join(args)+');')

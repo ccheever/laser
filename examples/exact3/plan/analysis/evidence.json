@@ -6,9 +6,9 @@
         "command": "$LASER verify page.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 145,
+        "approved": 146,
         "sites": 194,
-        "residual": 49
+        "residual": 48
       },
       {
         "command": "$LASER build page.lsrk --release --lean --static-lib libpage.a --emit-abi pageabi",
@@ -24,22 +24,22 @@
         "command": "$LASER verify project.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 654,
+        "approved": 656,
         "sites": 1103,
-        "residual": 449
-      },
-      {
-        "command": "$LASER verify reads.lsrk --lean --json",
-        "cwd": "$WORK",
-        "exit": 0,
-        "approved": 535,
-        "sites": 998,
-        "residual": 463
+        "residual": 447
       },
       {
         "command": "$LASER build project.lsrk --release --lean --static-lib libproject.a --emit-abi projectabi",
         "cwd": "$WORK",
         "exit": 0
+      },
+      {
+        "command": "$LASER verify reads.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 537,
+        "sites": 998,
+        "residual": 461
       },
       {
         "command": "$LASER build reads.lsrk --release --lean --static-lib libreads.a --emit-abi readsabi",
@@ -52,20 +52,20 @@
         "exit": 0
       },
       {
-        "command": "$LASER build reads.lsrk --target=wasm32 --release --lean -o reads.wasm",
+        "command": "$LASER verify surface.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 667,
+        "sites": 1279,
+        "residual": 612
+      },
+      {
+        "command": "$LASER build surface.lsrk --release --lean --static-lib libsurface.a --emit-abi surfaceabi",
         "cwd": "$WORK",
         "exit": 0
       },
       {
-        "command": "$LASER verify surface.lsrk --lean --json",
-        "cwd": "$WORK",
-        "exit": 0,
-        "approved": 665,
-        "sites": 1279,
-        "residual": 614
-      },
-      {
-        "command": "$LASER build surface.lsrk --release --lean --static-lib libsurface.a --emit-abi surfaceabi",
+        "command": "$LASER build reads.lsrk --target=wasm32 --release --lean -o reads.wasm",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -78,9 +78,9 @@
         "command": "$LASER verify check.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 592,
+        "approved": 594,
         "sites": 1052,
-        "residual": 460
+        "residual": 458
       },
       {
         "command": "$LASER build check.lsrk --release --lean --static-lib libcheck.a --emit-abi checkabi",
@@ -93,33 +93,15 @@
         "exit": 0
       },
       {
-        "command": "$LASER verify scans.lsrk --lean --json",
-        "cwd": "$WORK",
-        "exit": 0,
-        "approved": 276,
-        "sites": 468,
-        "residual": 192
-      },
-      {
-        "command": "$LASER build scans.lsrk --release --lean --static-lib libscans.a --emit-abi scansabi",
-        "cwd": "$WORK",
-        "exit": 0
-      },
-      {
         "command": "$LASER verify values.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 411,
+        "approved": 413,
         "sites": 736,
-        "residual": 325
+        "residual": 323
       },
       {
         "command": "$LASER build values.lsrk --release --lean --static-lib libvalues.a --emit-abi valuesabi",
-        "cwd": "$WORK",
-        "exit": 0
-      },
-      {
-        "command": "$LASER build scans.lsrk --target=wasm32 --release --lean -o scans.wasm",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -129,15 +111,20 @@
         "exit": 0
       },
       {
-        "command": "$LASER verify device.lsrk --lean --json",
+        "command": "$LASER verify scans.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 128,
-        "sites": 206,
-        "residual": 78
+        "approved": 278,
+        "sites": 468,
+        "residual": 190
       },
       {
-        "command": "$LASER build device.lsrk --release --lean --static-lib libdevice.a --emit-abi deviceabi",
+        "command": "$LASER build scans.lsrk --release --lean --static-lib libscans.a --emit-abi scansabi",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build scans.lsrk --target=wasm32 --release --lean -o scans.wasm",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -145,17 +132,30 @@
         "command": "$LASER verify delivery.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 660,
-        "sites": 1121,
-        "residual": 461
+        "approved": 663,
+        "sites": 1122,
+        "residual": 459
       },
       {
-        "command": "$LASER build device.lsrk --target=wasm32 --release --lean -o device.wasm",
+        "command": "$LASER build delivery.lsrk --release --lean --static-lib libdelivery.a --emit-abi deliveryabi",
         "cwd": "$WORK",
         "exit": 0
       },
       {
-        "command": "$LASER build delivery.lsrk --release --lean --static-lib libdelivery.a --emit-abi deliveryabi",
+        "command": "$LASER verify device.lsrk --lean --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 129,
+        "sites": 206,
+        "residual": 77
+      },
+      {
+        "command": "$LASER build device.lsrk --release --lean --static-lib libdevice.a --emit-abi deviceabi",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build device.lsrk --target=wasm32 --release --lean -o device.wasm",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -168,9 +168,9 @@
         "command": "$LASER verify viewport.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 271,
+        "approved": 272,
         "sites": 472,
-        "residual": 201
+        "residual": 200
       },
       {
         "command": "$LASER build viewport.lsrk --release --lean --static-lib libviewport.a --emit-abi viewportabi",
@@ -186,9 +186,9 @@
         "command": "$LASER verify production.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 1902,
+        "approved": 1904,
         "sites": 3346,
-        "residual": 1444
+        "residual": 1442
       },
       {
         "command": "$LASER build production.lsrk --release --lean --static-lib libproduction.a --emit-abi productionabi",
@@ -204,9 +204,9 @@
         "command": "$LASER verify integrated.lsrk --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 1903,
-        "sites": 3347,
-        "residual": 1444
+        "approved": 1906,
+        "sites": 3348,
+        "residual": 1442
       },
       {
         "command": "$LASER build integrated.lsrk --release --lean --static-lib libintegrated.a --emit-abi integratedabi",
@@ -259,17 +259,76 @@
         "command": "$LASER test page_test.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 4,
+        "entry": {
+          "path": "page_test.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_page",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_refusal",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_loan",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_empty_suffix",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
-        ]
+        ],
+        "passed": 4
       },
       {
-        "command": "$LASER test fault_page.lsrk --pilot-fuel 200000000",
+        "command": "$LASER test fault_page.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 1,
+        "entry": {
+          "path": "fault_page.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_page_0",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_page_1",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_page_2",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_page_3",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_page_4",
+              "status": "failed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "rejected": [
           "page_0",
           "page_1",
@@ -278,11 +337,51 @@
           "page_4"
         ],
         "results": [
-          "FAIL test_pa_page_0: pilot=Ok(1) arm1=`test_pa_page_0 0 1` arm2=`test_pa_page_0 0 1`",
-          "FAIL test_pa_page_1: pilot=Ok(2) arm1=`test_pa_page_1 0 2` arm2=`test_pa_page_1 0 2`",
-          "FAIL test_pa_page_2: pilot=Ok(6) arm1=`test_pa_page_2 0 6` arm2=`test_pa_page_2 0 6`",
-          "FAIL test_pa_page_3: pilot=Ok(4) arm1=`test_pa_page_3 0 4` arm2=`test_pa_page_3 0 4`",
-          "FAIL test_pa_page_4: pilot=Ok(3) arm1=`test_pa_page_4 0 3` arm2=`test_pa_page_4 0 3`"
+          {
+            "test": "test_pa_page_0",
+            "path": "fault_page.lsrk",
+            "pilot": "Ok(1)",
+            "native-o3": "test_pa_page_0 0 1",
+            "native-asan-ubsan": "test_pa_page_0 0 1",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_page_1",
+            "path": "fault_page.lsrk",
+            "pilot": "Ok(2)",
+            "native-o3": "test_pa_page_1 0 2",
+            "native-asan-ubsan": "test_pa_page_1 0 2",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_page_2",
+            "path": "fault_page.lsrk",
+            "pilot": "Ok(6)",
+            "native-o3": "test_pa_page_2 0 6",
+            "native-asan-ubsan": "test_pa_page_2 0 6",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_page_3",
+            "path": "fault_page.lsrk",
+            "pilot": "Ok(4)",
+            "native-o3": "test_pa_page_3 0 4",
+            "native-asan-ubsan": "test_pa_page_3 0 4",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_page_4",
+            "path": "fault_page.lsrk",
+            "pilot": "Ok(3)",
+            "native-o3": "test_pa_page_4 0 3",
+            "native-asan-ubsan": "test_pa_page_4 0 3",
+            "o3_success": true,
+            "checked_success": true
+          }
         ]
       },
       {
@@ -299,28 +398,113 @@
         "command": "$LASER test project_test.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 2,
+        "entry": {
+          "path": "project_test.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_project",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_media_retry",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
-        ]
+        ],
+        "passed": 2
+      },
+      {
+        "command": "node $SRC/oracle/wasm.js surface",
+        "cwd": "$WORK",
+        "exit": 0
       },
       {
         "command": "$LASER test reads_test.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 3,
+        "entry": {
+          "path": "reads_test.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_reads",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_empty_operands",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_read_stack",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
-        ]
+        ],
+        "passed": 3
       },
       {
-        "command": "$LASER test fault_project.lsrk --pilot-fuel 200000000",
+        "command": "$LASER test fault_project.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 1,
+        "entry": {
+          "path": "fault_project.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_project_0",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_project_1",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_project_2",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_project_3",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_project_4",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_project_5",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_project_6",
+              "status": "failed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "rejected": [
           "project_0",
           "project_1",
@@ -331,53 +515,114 @@
           "project_6"
         ],
         "results": [
-          "FAIL test_pa_project_0: pilot=Ok(209) arm1=`test_pa_project_0 0 209` arm2=`test_pa_project_0 0 209`",
-          "FAIL test_pa_project_1: pilot=Ok(400) arm1=`test_pa_project_1 0 400` arm2=`test_pa_project_1 0 400`",
-          "FAIL test_pa_project_2: pilot=Ok(78) arm1=`test_pa_project_2 0 78` arm2=`test_pa_project_2 0 78`",
-          "FAIL test_pa_project_3: pilot=Ok(5) arm1=`test_pa_project_3 0 5` arm2=`test_pa_project_3 0 5`",
-          "FAIL test_pa_project_4: pilot=Ok(14) arm1=`test_pa_project_4 0 14` arm2=`test_pa_project_4 0 14`",
-          "FAIL test_pa_project_5: pilot=Ok(89) arm1=`test_pa_project_5 0 89` arm2=`test_pa_project_5 0 89`",
-          "FAIL test_pa_project_6: pilot=Ok(10) arm1=`test_pa_project_6 0 10` arm2=`test_pa_project_6 0 10`"
-        ]
-      },
-      {
-        "command": "node $SRC/oracle/wasm.js surface",
-        "cwd": "$WORK",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test fault_reads.lsrk --pilot-fuel 200000000",
-        "cwd": "$WORK",
-        "exit": 1,
-        "rejected": [
-          "reads_0",
-          "reads_1",
-          "reads_2",
-          "reads_3",
-          "reads_4",
-          "reads_5",
-          "reads_6"
-        ],
-        "results": [
-          "FAIL test_pa_reads_0: pilot=Ok(5) arm1=`test_pa_reads_0 0 5` arm2=`test_pa_reads_0 0 5`",
-          "FAIL test_pa_reads_1: pilot=Ok(3) arm1=`test_pa_reads_1 0 3` arm2=`test_pa_reads_1 0 3`",
-          "FAIL test_pa_reads_2: pilot=Ok(12) arm1=`test_pa_reads_2 0 12` arm2=`test_pa_reads_2 0 12`",
-          "FAIL test_pa_reads_3: pilot=Ok(38) arm1=`test_pa_reads_3 0 38` arm2=`test_pa_reads_3 0 38`",
-          "FAIL test_pa_reads_4: pilot=Ok(11) arm1=`test_pa_reads_4 0 11` arm2=`test_pa_reads_4 0 11`",
-          "FAIL test_pa_reads_5: pilot=Ok(39) arm1=`test_pa_reads_5 0 39` arm2=`test_pa_reads_5 0 39`",
-          "FAIL test_pa_reads_6: pilot=Ok(38) arm1=`test_pa_reads_6 0 38` arm2=`test_pa_reads_6 0 38`"
+          {
+            "test": "test_pa_project_0",
+            "path": "fault_project.lsrk",
+            "pilot": "Ok(209)",
+            "native-o3": "test_pa_project_0 0 209",
+            "native-asan-ubsan": "test_pa_project_0 0 209",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_project_1",
+            "path": "fault_project.lsrk",
+            "pilot": "Ok(400)",
+            "native-o3": "test_pa_project_1 0 400",
+            "native-asan-ubsan": "test_pa_project_1 0 400",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_project_2",
+            "path": "fault_project.lsrk",
+            "pilot": "Ok(78)",
+            "native-o3": "test_pa_project_2 0 78",
+            "native-asan-ubsan": "test_pa_project_2 0 78",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_project_3",
+            "path": "fault_project.lsrk",
+            "pilot": "Ok(5)",
+            "native-o3": "test_pa_project_3 0 5",
+            "native-asan-ubsan": "test_pa_project_3 0 5",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_project_4",
+            "path": "fault_project.lsrk",
+            "pilot": "Ok(14)",
+            "native-o3": "test_pa_project_4 0 14",
+            "native-asan-ubsan": "test_pa_project_4 0 14",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_project_5",
+            "path": "fault_project.lsrk",
+            "pilot": "Ok(89)",
+            "native-o3": "test_pa_project_5 0 89",
+            "native-asan-ubsan": "test_pa_project_5 0 89",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_project_6",
+            "path": "fault_project.lsrk",
+            "pilot": "Ok(10)",
+            "native-o3": "test_pa_project_6 0 10",
+            "native-asan-ubsan": "test_pa_project_6 0 10",
+            "o3_success": true,
+            "checked_success": true
+          }
         ]
       },
       {
         "command": "$LASER test surface_test.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 6,
+        "entry": {
+          "path": "surface_test.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_surface",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_empty_record_loan",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_shape_limits",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_index",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_empty_copy",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_left_height",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
-        ]
+        ],
+        "passed": 6
       },
       {
         "command": "node $SRC/oracle/wasm.js check",
@@ -388,17 +633,88 @@
         "command": "$LASER test check_test.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 2,
+        "entry": {
+          "path": "check_test.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_check",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_tool_capacity",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
-        ]
+        ],
+        "passed": 2
       },
       {
-        "command": "$LASER test fault_surface.lsrk --pilot-fuel 200000000",
+        "command": "$LASER test fault_surface.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 1,
+        "entry": {
+          "path": "fault_surface.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_surface_0",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_surface_1",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_surface_2",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_surface_3",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_surface_4",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_surface_5",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_surface_6",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_surface_7",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_surface_8",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_surface_9",
+              "status": "failed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "rejected": [
           "surface_0",
           "surface_1",
@@ -412,22 +728,141 @@
           "surface_9"
         ],
         "results": [
-          "FAIL test_pa_surface_0: pilot=Ok(100) arm1=`test_pa_surface_0 0 100` arm2=`test_pa_surface_0 0 100`",
-          "FAIL test_pa_surface_1: pilot=Ok(122) arm1=`test_pa_surface_1 0 122` arm2=`test_pa_surface_1 0 122`",
-          "FAIL test_pa_surface_2: pilot=Ok(55) arm1=`test_pa_surface_2 0 55` arm2=`test_pa_surface_2 0 55`",
-          "FAIL test_pa_surface_3: pilot=Ok(113) arm1=`test_pa_surface_3 0 113` arm2=`test_pa_surface_3 0 113`",
-          "FAIL test_pa_surface_4: pilot=Ok(34) arm1=`test_pa_surface_4 0 34` arm2=`test_pa_surface_4 0 34`",
-          "FAIL test_pa_surface_5: pilot=Ok(30) arm1=`test_pa_surface_5 0 30` arm2=`test_pa_surface_5 0 30`",
-          "FAIL test_pa_surface_6: pilot=Ok(112) arm1=`test_pa_surface_6 0 112` arm2=`test_pa_surface_6 0 112`",
-          "FAIL test_pa_surface_7: pilot=Ok(34) arm1=`test_pa_surface_7 0 34` arm2=`test_pa_surface_7 0 34`",
-          "FAIL test_pa_surface_8: pilot=Ok(6) arm1=`test_pa_surface_8 0 6` arm2=`test_pa_surface_8 0 6`",
-          "FAIL test_pa_surface_9: pilot=Ok(2) arm1=`test_pa_surface_9 0 2` arm2=`test_pa_surface_9 0 2`"
+          {
+            "test": "test_pa_surface_0",
+            "path": "fault_surface.lsrk",
+            "pilot": "Ok(100)",
+            "native-o3": "test_pa_surface_0 0 100",
+            "native-asan-ubsan": "test_pa_surface_0 0 100",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_surface_1",
+            "path": "fault_surface.lsrk",
+            "pilot": "Ok(122)",
+            "native-o3": "test_pa_surface_1 0 122",
+            "native-asan-ubsan": "test_pa_surface_1 0 122",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_surface_2",
+            "path": "fault_surface.lsrk",
+            "pilot": "Ok(55)",
+            "native-o3": "test_pa_surface_2 0 55",
+            "native-asan-ubsan": "test_pa_surface_2 0 55",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_surface_3",
+            "path": "fault_surface.lsrk",
+            "pilot": "Ok(113)",
+            "native-o3": "test_pa_surface_3 0 113",
+            "native-asan-ubsan": "test_pa_surface_3 0 113",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_surface_4",
+            "path": "fault_surface.lsrk",
+            "pilot": "Ok(34)",
+            "native-o3": "test_pa_surface_4 0 34",
+            "native-asan-ubsan": "test_pa_surface_4 0 34",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_surface_5",
+            "path": "fault_surface.lsrk",
+            "pilot": "Ok(30)",
+            "native-o3": "test_pa_surface_5 0 30",
+            "native-asan-ubsan": "test_pa_surface_5 0 30",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_surface_6",
+            "path": "fault_surface.lsrk",
+            "pilot": "Ok(112)",
+            "native-o3": "test_pa_surface_6 0 112",
+            "native-asan-ubsan": "test_pa_surface_6 0 112",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_surface_7",
+            "path": "fault_surface.lsrk",
+            "pilot": "Ok(34)",
+            "native-o3": "test_pa_surface_7 0 34",
+            "native-asan-ubsan": "test_pa_surface_7 0 34",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_surface_8",
+            "path": "fault_surface.lsrk",
+            "pilot": "Ok(6)",
+            "native-o3": "test_pa_surface_8 0 6",
+            "native-asan-ubsan": "test_pa_surface_8 0 6",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_surface_9",
+            "path": "fault_surface.lsrk",
+            "pilot": "Ok(2)",
+            "native-o3": "test_pa_surface_9 0 2",
+            "native-asan-ubsan": "test_pa_surface_9 0 2",
+            "o3_success": true,
+            "checked_success": true
+          }
         ]
       },
       {
-        "command": "$LASER test fault_check.lsrk --pilot-fuel 200000000",
+        "command": "node $SRC/oracle/wasm.js values",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test fault_check.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 1,
+        "entry": {
+          "path": "fault_check.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_check_0",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_check_1",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_check_2",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_check_3",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_check_4",
+              "status": "failed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "rejected": [
           "check_0",
           "check_1",
@@ -436,12 +871,80 @@
           "check_4"
         ],
         "results": [
-          "FAIL test_pa_check_0: pilot=Ok(5) arm1=`test_pa_check_0 0 5` arm2=`test_pa_check_0 0 5`",
-          "FAIL test_pa_check_1: pilot=Ok(2) arm1=`test_pa_check_1 0 2` arm2=`test_pa_check_1 0 2`",
-          "FAIL test_pa_check_2: pilot=Ok(7) arm1=`test_pa_check_2 0 7` arm2=`test_pa_check_2 0 7`",
-          "FAIL test_pa_check_3: pilot=Ok(1) arm1=`test_pa_check_3 0 1` arm2=`test_pa_check_3 0 1`",
-          "FAIL test_pa_check_4: pilot=Ok(10) arm1=`test_pa_check_4 0 10` arm2=`test_pa_check_4 0 10`"
+          {
+            "test": "test_pa_check_0",
+            "path": "fault_check.lsrk",
+            "pilot": "Ok(5)",
+            "native-o3": "test_pa_check_0 0 5",
+            "native-asan-ubsan": "test_pa_check_0 0 5",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_check_1",
+            "path": "fault_check.lsrk",
+            "pilot": "Ok(2)",
+            "native-o3": "test_pa_check_1 0 2",
+            "native-asan-ubsan": "test_pa_check_1 0 2",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_check_2",
+            "path": "fault_check.lsrk",
+            "pilot": "Ok(7)",
+            "native-o3": "test_pa_check_2 0 7",
+            "native-asan-ubsan": "test_pa_check_2 0 7",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_check_3",
+            "path": "fault_check.lsrk",
+            "pilot": "Ok(1)",
+            "native-o3": "test_pa_check_3 0 1",
+            "native-asan-ubsan": "test_pa_check_3 0 1",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_check_4",
+            "path": "fault_check.lsrk",
+            "pilot": "Ok(10)",
+            "native-o3": "test_pa_check_4 0 10",
+            "native-asan-ubsan": "test_pa_check_4 0 10",
+            "o3_success": true,
+            "checked_success": true
+          }
         ]
+      },
+      {
+        "command": "$LASER test values_test.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "entry": {
+          "path": "values_test.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_values",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_record_bounds",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 2
       },
       {
         "command": "node $SRC/oracle/wasm.js scans",
@@ -449,36 +952,224 @@
         "exit": 0
       },
       {
-        "command": "node $SRC/oracle/wasm.js values",
+        "command": "$LASER test fault_reads.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
-        "exit": 0
+        "exit": 1,
+        "entry": {
+          "path": "fault_reads.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_reads_0",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_reads_1",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_reads_2",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_reads_3",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_reads_4",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_reads_5",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_reads_6",
+              "status": "failed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "rejected": [
+          "reads_0",
+          "reads_1",
+          "reads_2",
+          "reads_3",
+          "reads_4",
+          "reads_5",
+          "reads_6"
+        ],
+        "results": [
+          {
+            "test": "test_pa_reads_0",
+            "path": "fault_reads.lsrk",
+            "pilot": "Ok(5)",
+            "native-o3": "test_pa_reads_0 0 5",
+            "native-asan-ubsan": "test_pa_reads_0 0 5",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_reads_1",
+            "path": "fault_reads.lsrk",
+            "pilot": "Ok(3)",
+            "native-o3": "test_pa_reads_1 0 3",
+            "native-asan-ubsan": "test_pa_reads_1 0 3",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_reads_2",
+            "path": "fault_reads.lsrk",
+            "pilot": "Ok(12)",
+            "native-o3": "test_pa_reads_2 0 12",
+            "native-asan-ubsan": "test_pa_reads_2 0 12",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_reads_3",
+            "path": "fault_reads.lsrk",
+            "pilot": "Ok(38)",
+            "native-o3": "test_pa_reads_3 0 38",
+            "native-asan-ubsan": "test_pa_reads_3 0 38",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_reads_4",
+            "path": "fault_reads.lsrk",
+            "pilot": "Ok(11)",
+            "native-o3": "test_pa_reads_4 0 11",
+            "native-asan-ubsan": "test_pa_reads_4 0 11",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_reads_5",
+            "path": "fault_reads.lsrk",
+            "pilot": "Ok(39)",
+            "native-o3": "test_pa_reads_5 0 39",
+            "native-asan-ubsan": "test_pa_reads_5 0 39",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_reads_6",
+            "path": "fault_reads.lsrk",
+            "pilot": "Ok(38)",
+            "native-o3": "test_pa_reads_6 0 38",
+            "native-asan-ubsan": "test_pa_reads_6 0 38",
+            "o3_success": true,
+            "checked_success": true
+          }
+        ]
       },
       {
         "command": "$LASER test scans_test.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 5,
+        "entry": {
+          "path": "scans_test.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_scans",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_scan_bounds",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_settled_alias",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_depth_and_order",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_small_scan_loan",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
-        ]
+        ],
+        "passed": 5
       },
       {
-        "command": "$LASER test values_test.lsrk --pilot-fuel 200000000 --json",
-        "cwd": "$WORK",
-        "exit": 0,
-        "passed": 2,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
-        ]
-      },
-      {
-        "command": "$LASER test fault_values.lsrk --pilot-fuel 200000000",
+        "command": "$LASER test fault_values.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 1,
+        "entry": {
+          "path": "fault_values.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_values_0",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_values_1",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_values_2",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_values_3",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_values_4",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_values_5",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_values_6",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_values_7",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_values_8",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_values_9",
+              "status": "failed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "rejected": [
           "values_0",
           "values_1",
@@ -492,22 +1183,198 @@
           "values_9"
         ],
         "results": [
-          "FAIL test_pa_values_0: pilot=Ok(4) arm1=`test_pa_values_0 0 4` arm2=`test_pa_values_0 0 4`",
-          "FAIL test_pa_values_1: pilot=Ok(2) arm1=`test_pa_values_1 0 2` arm2=`test_pa_values_1 0 2`",
-          "FAIL test_pa_values_2: pilot=Ok(19) arm1=`test_pa_values_2 0 19` arm2=`test_pa_values_2 0 19`",
-          "FAIL test_pa_values_3: pilot=Ok(52) arm1=`test_pa_values_3 0 52` arm2=`test_pa_values_3 0 52`",
-          "FAIL test_pa_values_4: pilot=Ok(60) arm1=`test_pa_values_4 0 60` arm2=`test_pa_values_4 0 60`",
-          "FAIL test_pa_values_5: pilot=Ok(46) arm1=`test_pa_values_5 0 46` arm2=`test_pa_values_5 0 46`",
-          "FAIL test_pa_values_6: pilot=Ok(16) arm1=`test_pa_values_6 0 16` arm2=`test_pa_values_6 0 16`",
-          "FAIL test_pa_values_7: pilot=Ok(38) arm1=`test_pa_values_7 0 38` arm2=`test_pa_values_7 0 38`",
-          "FAIL test_pa_values_8: pilot=Ok(324) arm1=`test_pa_values_8 0 324` arm2=`test_pa_values_8 0 324`",
-          "FAIL test_pa_values_9: pilot=Ok(1) arm1=`test_pa_values_9 0 1` arm2=`test_pa_values_9 0 1`"
+          {
+            "test": "test_pa_values_0",
+            "path": "fault_values.lsrk",
+            "pilot": "Ok(4)",
+            "native-o3": "test_pa_values_0 0 4",
+            "native-asan-ubsan": "test_pa_values_0 0 4",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_values_1",
+            "path": "fault_values.lsrk",
+            "pilot": "Ok(2)",
+            "native-o3": "test_pa_values_1 0 2",
+            "native-asan-ubsan": "test_pa_values_1 0 2",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_values_2",
+            "path": "fault_values.lsrk",
+            "pilot": "Ok(19)",
+            "native-o3": "test_pa_values_2 0 19",
+            "native-asan-ubsan": "test_pa_values_2 0 19",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_values_3",
+            "path": "fault_values.lsrk",
+            "pilot": "Ok(52)",
+            "native-o3": "test_pa_values_3 0 52",
+            "native-asan-ubsan": "test_pa_values_3 0 52",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_values_4",
+            "path": "fault_values.lsrk",
+            "pilot": "Ok(60)",
+            "native-o3": "test_pa_values_4 0 60",
+            "native-asan-ubsan": "test_pa_values_4 0 60",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_values_5",
+            "path": "fault_values.lsrk",
+            "pilot": "Ok(46)",
+            "native-o3": "test_pa_values_5 0 46",
+            "native-asan-ubsan": "test_pa_values_5 0 46",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_values_6",
+            "path": "fault_values.lsrk",
+            "pilot": "Ok(16)",
+            "native-o3": "test_pa_values_6 0 16",
+            "native-asan-ubsan": "test_pa_values_6 0 16",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_values_7",
+            "path": "fault_values.lsrk",
+            "pilot": "Ok(38)",
+            "native-o3": "test_pa_values_7 0 38",
+            "native-asan-ubsan": "test_pa_values_7 0 38",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_values_8",
+            "path": "fault_values.lsrk",
+            "pilot": "Ok(324)",
+            "native-o3": "test_pa_values_8 0 324",
+            "native-asan-ubsan": "test_pa_values_8 0 324",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_values_9",
+            "path": "fault_values.lsrk",
+            "pilot": "Ok(1)",
+            "native-o3": "test_pa_values_9 0 1",
+            "native-asan-ubsan": "test_pa_values_9 0 1",
+            "o3_success": true,
+            "checked_success": true
+          }
         ]
       },
       {
-        "command": "$LASER test fault_scans.lsrk --pilot-fuel 200000000",
+        "command": "node $SRC/oracle/wasm.js device",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test device_test.lsrk --pilot-fuel 200000000 --json",
+        "cwd": "$WORK",
+        "exit": 0,
+        "entry": {
+          "path": "device_test.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_device",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_grant_capacity",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_space_neighbors",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 3
+      },
+      {
+        "command": "node $SRC/oracle/wasm.js delivery",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test fault_scans.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 1,
+        "entry": {
+          "path": "fault_scans.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_scans_0",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_scans_1",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_scans_2",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_scans_3",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_scans_4",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_scans_5",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_scans_6",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_scans_7",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_scans_8",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_scans_9",
+              "status": "failed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "rejected": [
           "scans_0",
           "scans_1",
@@ -521,43 +1388,188 @@
           "scans_9"
         ],
         "results": [
-          "FAIL test_pa_scans_0: pilot=Ok(10) arm1=`test_pa_scans_0 0 10` arm2=`test_pa_scans_0 0 10`",
-          "FAIL test_pa_scans_1: pilot=Ok(23) arm1=`test_pa_scans_1 0 23` arm2=`test_pa_scans_1 0 23`",
-          "FAIL test_pa_scans_2: pilot=Ok(33) arm1=`test_pa_scans_2 0 33` arm2=`test_pa_scans_2 0 33`",
-          "FAIL test_pa_scans_3: pilot=Ok(32) arm1=`test_pa_scans_3 0 32` arm2=`test_pa_scans_3 0 32`",
-          "FAIL test_pa_scans_4: pilot=Ok(39) arm1=`test_pa_scans_4 0 39` arm2=`test_pa_scans_4 0 39`",
-          "FAIL test_pa_scans_5: pilot=Ok(43) arm1=`test_pa_scans_5 0 43` arm2=`test_pa_scans_5 0 43`",
-          "FAIL test_pa_scans_6: pilot=Ok(44) arm1=`test_pa_scans_6 0 44` arm2=`test_pa_scans_6 0 44`",
-          "FAIL test_pa_scans_7: pilot=Ok(42) arm1=`test_pa_scans_7 0 42` arm2=`test_pa_scans_7 0 42`",
-          "FAIL test_pa_scans_8: pilot=Ok(39) arm1=`test_pa_scans_8 0 39` arm2=`test_pa_scans_8 0 39`",
-          "FAIL test_pa_scans_9: pilot=Ok(73) arm1=`test_pa_scans_9 0 73` arm2=`test_pa_scans_9 0 73`"
+          {
+            "test": "test_pa_scans_0",
+            "path": "fault_scans.lsrk",
+            "pilot": "Ok(10)",
+            "native-o3": "test_pa_scans_0 0 10",
+            "native-asan-ubsan": "test_pa_scans_0 0 10",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_scans_1",
+            "path": "fault_scans.lsrk",
+            "pilot": "Ok(23)",
+            "native-o3": "test_pa_scans_1 0 23",
+            "native-asan-ubsan": "test_pa_scans_1 0 23",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_scans_2",
+            "path": "fault_scans.lsrk",
+            "pilot": "Ok(33)",
+            "native-o3": "test_pa_scans_2 0 33",
+            "native-asan-ubsan": "test_pa_scans_2 0 33",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_scans_3",
+            "path": "fault_scans.lsrk",
+            "pilot": "Ok(32)",
+            "native-o3": "test_pa_scans_3 0 32",
+            "native-asan-ubsan": "test_pa_scans_3 0 32",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_scans_4",
+            "path": "fault_scans.lsrk",
+            "pilot": "Ok(39)",
+            "native-o3": "test_pa_scans_4 0 39",
+            "native-asan-ubsan": "test_pa_scans_4 0 39",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_scans_5",
+            "path": "fault_scans.lsrk",
+            "pilot": "Ok(43)",
+            "native-o3": "test_pa_scans_5 0 43",
+            "native-asan-ubsan": "test_pa_scans_5 0 43",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_scans_6",
+            "path": "fault_scans.lsrk",
+            "pilot": "Ok(44)",
+            "native-o3": "test_pa_scans_6 0 44",
+            "native-asan-ubsan": "test_pa_scans_6 0 44",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_scans_7",
+            "path": "fault_scans.lsrk",
+            "pilot": "Ok(42)",
+            "native-o3": "test_pa_scans_7 0 42",
+            "native-asan-ubsan": "test_pa_scans_7 0 42",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_scans_8",
+            "path": "fault_scans.lsrk",
+            "pilot": "Ok(39)",
+            "native-o3": "test_pa_scans_8 0 39",
+            "native-asan-ubsan": "test_pa_scans_8 0 39",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_scans_9",
+            "path": "fault_scans.lsrk",
+            "pilot": "Ok(73)",
+            "native-o3": "test_pa_scans_9 0 73",
+            "native-asan-ubsan": "test_pa_scans_9 0 73",
+            "o3_success": true,
+            "checked_success": true
+          }
         ]
       },
       {
-        "command": "node $SRC/oracle/wasm.js device",
-        "cwd": "$WORK",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test device_test.lsrk --pilot-fuel 200000000 --json",
+        "command": "$LASER test delivery_test.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 3,
+        "entry": {
+          "path": "delivery_test.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_delivery",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_delivery_members",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_compat_limits",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_store_fallback",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
-        ]
+        ],
+        "passed": 4
       },
       {
-        "command": "node $SRC/oracle/wasm.js delivery",
-        "cwd": "$WORK",
-        "exit": 0
-      },
-      {
-        "command": "$LASER test fault_device.lsrk --pilot-fuel 200000000",
+        "command": "$LASER test fault_device.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 1,
+        "entry": {
+          "path": "fault_device.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_device_0",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_device_1",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_device_2",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_device_3",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_device_4",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_device_5",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_device_6",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_device_7",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_device_8",
+              "status": "failed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "rejected": [
           "device_0",
           "device_1",
@@ -570,26 +1582,87 @@
           "device_8"
         ],
         "results": [
-          "FAIL test_pa_device_0: pilot=Ok(36) arm1=`test_pa_device_0 0 36` arm2=`test_pa_device_0 0 36`",
-          "FAIL test_pa_device_1: pilot=Ok(116) arm1=`test_pa_device_1 0 116` arm2=`test_pa_device_1 0 116`",
-          "FAIL test_pa_device_2: pilot=Ok(696) arm1=`test_pa_device_2 0 696` arm2=`test_pa_device_2 0 696`",
-          "FAIL test_pa_device_3: pilot=Ok(76) arm1=`test_pa_device_3 0 76` arm2=`test_pa_device_3 0 76`",
-          "FAIL test_pa_device_4: pilot=Ok(94) arm1=`test_pa_device_4 0 94` arm2=`test_pa_device_4 0 94`",
-          "FAIL test_pa_device_5: pilot=Ok(37) arm1=`test_pa_device_5 0 37` arm2=`test_pa_device_5 0 37`",
-          "FAIL test_pa_device_6: pilot=Ok(89) arm1=`test_pa_device_6 0 89` arm2=`test_pa_device_6 0 89`",
-          "FAIL test_pa_device_7: pilot=Ok(32) arm1=`test_pa_device_7 0 32` arm2=`test_pa_device_7 0 32`",
-          "FAIL test_pa_device_8: pilot=Ok(716) arm1=`test_pa_device_8 0 716` arm2=`test_pa_device_8 0 716`"
-        ]
-      },
-      {
-        "command": "$LASER test delivery_test.lsrk --pilot-fuel 200000000 --json",
-        "cwd": "$WORK",
-        "exit": 0,
-        "passed": 4,
-        "arms": [
-          "native-o3",
-          "native-asan-ubsan",
-          "pilot"
+          {
+            "test": "test_pa_device_0",
+            "path": "fault_device.lsrk",
+            "pilot": "Ok(36)",
+            "native-o3": "test_pa_device_0 0 36",
+            "native-asan-ubsan": "test_pa_device_0 0 36",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_device_1",
+            "path": "fault_device.lsrk",
+            "pilot": "Ok(116)",
+            "native-o3": "test_pa_device_1 0 116",
+            "native-asan-ubsan": "test_pa_device_1 0 116",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_device_2",
+            "path": "fault_device.lsrk",
+            "pilot": "Ok(696)",
+            "native-o3": "test_pa_device_2 0 696",
+            "native-asan-ubsan": "test_pa_device_2 0 696",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_device_3",
+            "path": "fault_device.lsrk",
+            "pilot": "Ok(76)",
+            "native-o3": "test_pa_device_3 0 76",
+            "native-asan-ubsan": "test_pa_device_3 0 76",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_device_4",
+            "path": "fault_device.lsrk",
+            "pilot": "Ok(94)",
+            "native-o3": "test_pa_device_4 0 94",
+            "native-asan-ubsan": "test_pa_device_4 0 94",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_device_5",
+            "path": "fault_device.lsrk",
+            "pilot": "Ok(37)",
+            "native-o3": "test_pa_device_5 0 37",
+            "native-asan-ubsan": "test_pa_device_5 0 37",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_device_6",
+            "path": "fault_device.lsrk",
+            "pilot": "Ok(89)",
+            "native-o3": "test_pa_device_6 0 89",
+            "native-asan-ubsan": "test_pa_device_6 0 89",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_device_7",
+            "path": "fault_device.lsrk",
+            "pilot": "Ok(32)",
+            "native-o3": "test_pa_device_7 0 32",
+            "native-asan-ubsan": "test_pa_device_7 0 32",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_device_8",
+            "path": "fault_device.lsrk",
+            "pilot": "Ok(716)",
+            "native-o3": "test_pa_device_8 0 716",
+            "native-asan-ubsan": "test_pa_device_8 0 716",
+            "o3_success": true,
+            "checked_success": true
+          }
         ]
       },
       {
@@ -601,17 +1674,96 @@
         "command": "$LASER test viewport_test.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 2,
+        "entry": {
+          "path": "viewport_test.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_viewport",
+              "status": "passed"
+            },
+            {
+              "name": "test_pa_sized_grid",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
-        ]
+        ],
+        "passed": 2
       },
       {
-        "command": "$LASER test fault_delivery.lsrk --pilot-fuel 200000000",
+        "command": "$LASER test fault_delivery.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 1,
+        "entry": {
+          "path": "fault_delivery.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_delivery_0",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_delivery_1",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_delivery_2",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_delivery_3",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_delivery_4",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_delivery_5",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_delivery_6",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_delivery_7",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_delivery_8",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_delivery_9",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_delivery_10",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_delivery_11",
+              "status": "failed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "rejected": [
           "delivery_0",
           "delivery_1",
@@ -623,26 +1775,178 @@
           "delivery_7",
           "delivery_8",
           "delivery_9",
-          "delivery_10"
+          "delivery_10",
+          "delivery_11"
         ],
         "results": [
-          "FAIL test_pa_delivery_0: pilot=Ok(45) arm1=`test_pa_delivery_0 0 45` arm2=`test_pa_delivery_0 0 45`",
-          "FAIL test_pa_delivery_1: pilot=Ok(165) arm1=`test_pa_delivery_1 0 165` arm2=`test_pa_delivery_1 0 165`",
-          "FAIL test_pa_delivery_2: pilot=Ok(187) arm1=`test_pa_delivery_2 0 187` arm2=`test_pa_delivery_2 0 187`",
-          "FAIL test_pa_delivery_3: pilot=Ok(6) arm1=`test_pa_delivery_3 0 6` arm2=`test_pa_delivery_3 0 6`",
-          "FAIL test_pa_delivery_4: pilot=Ok(6) arm1=`test_pa_delivery_4 0 6` arm2=`test_pa_delivery_4 0 6`",
-          "FAIL test_pa_delivery_5: pilot=Ok(56) arm1=`test_pa_delivery_5 0 56` arm2=`test_pa_delivery_5 0 56`",
-          "FAIL test_pa_delivery_6: pilot=Ok(217) arm1=`test_pa_delivery_6 0 217` arm2=`test_pa_delivery_6 0 217`",
-          "FAIL test_pa_delivery_7: pilot=Ok(245) arm1=`test_pa_delivery_7 0 245` arm2=`test_pa_delivery_7 0 245`",
-          "FAIL test_pa_delivery_8: pilot=Ok(10) arm1=`test_pa_delivery_8 0 10` arm2=`test_pa_delivery_8 0 10`",
-          "FAIL test_pa_delivery_9: pilot=Ok(4) arm1=`test_pa_delivery_9 0 4` arm2=`test_pa_delivery_9 0 4`",
-          "FAIL test_pa_delivery_10: pilot=Ok(287) arm1=`test_pa_delivery_10 0 287` arm2=`test_pa_delivery_10 0 287`"
+          {
+            "test": "test_pa_delivery_0",
+            "path": "fault_delivery.lsrk",
+            "pilot": "Ok(45)",
+            "native-o3": "test_pa_delivery_0 0 45",
+            "native-asan-ubsan": "test_pa_delivery_0 0 45",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_delivery_1",
+            "path": "fault_delivery.lsrk",
+            "pilot": "Ok(165)",
+            "native-o3": "test_pa_delivery_1 0 165",
+            "native-asan-ubsan": "test_pa_delivery_1 0 165",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_delivery_2",
+            "path": "fault_delivery.lsrk",
+            "pilot": "Ok(187)",
+            "native-o3": "test_pa_delivery_2 0 187",
+            "native-asan-ubsan": "test_pa_delivery_2 0 187",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_delivery_3",
+            "path": "fault_delivery.lsrk",
+            "pilot": "Ok(6)",
+            "native-o3": "test_pa_delivery_3 0 6",
+            "native-asan-ubsan": "test_pa_delivery_3 0 6",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_delivery_4",
+            "path": "fault_delivery.lsrk",
+            "pilot": "Ok(6)",
+            "native-o3": "test_pa_delivery_4 0 6",
+            "native-asan-ubsan": "test_pa_delivery_4 0 6",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_delivery_5",
+            "path": "fault_delivery.lsrk",
+            "pilot": "Ok(56)",
+            "native-o3": "test_pa_delivery_5 0 56",
+            "native-asan-ubsan": "test_pa_delivery_5 0 56",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_delivery_6",
+            "path": "fault_delivery.lsrk",
+            "pilot": "Ok(217)",
+            "native-o3": "test_pa_delivery_6 0 217",
+            "native-asan-ubsan": "test_pa_delivery_6 0 217",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_delivery_7",
+            "path": "fault_delivery.lsrk",
+            "pilot": "Ok(245)",
+            "native-o3": "test_pa_delivery_7 0 245",
+            "native-asan-ubsan": "test_pa_delivery_7 0 245",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_delivery_8",
+            "path": "fault_delivery.lsrk",
+            "pilot": "Ok(10)",
+            "native-o3": "test_pa_delivery_8 0 10",
+            "native-asan-ubsan": "test_pa_delivery_8 0 10",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_delivery_9",
+            "path": "fault_delivery.lsrk",
+            "pilot": "Ok(4)",
+            "native-o3": "test_pa_delivery_9 0 4",
+            "native-asan-ubsan": "test_pa_delivery_9 0 4",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_delivery_10",
+            "path": "fault_delivery.lsrk",
+            "pilot": "Ok(287)",
+            "native-o3": "test_pa_delivery_10 0 287",
+            "native-asan-ubsan": "test_pa_delivery_10 0 287",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_delivery_11",
+            "path": "fault_delivery.lsrk",
+            "pilot": "Ok(1)",
+            "native-o3": "test_pa_delivery_11 0 1",
+            "native-asan-ubsan": "test_pa_delivery_11 0 1",
+            "o3_success": true,
+            "checked_success": true
+          }
         ]
       },
       {
-        "command": "$LASER test fault_viewport.lsrk --pilot-fuel 200000000",
+        "command": "$LASER test fault_viewport.lsrk --pilot-fuel 200000000 --json",
         "cwd": "$WORK",
         "exit": 1,
+        "entry": {
+          "path": "fault_viewport.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_viewport_0",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_viewport_1",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_viewport_2",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_viewport_3",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_viewport_4",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_viewport_5",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_viewport_6",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_viewport_7",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_viewport_8",
+              "status": "failed"
+            },
+            {
+              "name": "test_pa_viewport_9",
+              "status": "failed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "rejected": [
           "viewport_0",
           "viewport_1",
@@ -656,34 +1960,158 @@
           "viewport_9"
         ],
         "results": [
-          "FAIL test_pa_viewport_0: pilot=Ok(867) arm1=`test_pa_viewport_0 0 867` arm2=`test_pa_viewport_0 0 867`",
-          "FAIL test_pa_viewport_1: pilot=Ok(1403) arm1=`test_pa_viewport_1 0 1403` arm2=`test_pa_viewport_1 0 1403`",
-          "FAIL test_pa_viewport_2: pilot=Ok(1303) arm1=`test_pa_viewport_2 0 1303` arm2=`test_pa_viewport_2 0 1303`",
-          "FAIL test_pa_viewport_3: pilot=Ok(1429) arm1=`test_pa_viewport_3 0 1429` arm2=`test_pa_viewport_3 0 1429`",
-          "FAIL test_pa_viewport_4: pilot=Ok(17) arm1=`test_pa_viewport_4 0 17` arm2=`test_pa_viewport_4 0 17`",
-          "FAIL test_pa_viewport_5: pilot=Ok(1294) arm1=`test_pa_viewport_5 0 1294` arm2=`test_pa_viewport_5 0 1294`",
-          "FAIL test_pa_viewport_6: pilot=Ok(1) arm1=`test_pa_viewport_6 0 1` arm2=`test_pa_viewport_6 0 1`",
-          "FAIL test_pa_viewport_7: pilot=Ok(1297) arm1=`test_pa_viewport_7 0 1297` arm2=`test_pa_viewport_7 0 1297`",
-          "FAIL test_pa_viewport_8: pilot=Ok(40) arm1=`test_pa_viewport_8 0 40` arm2=`test_pa_viewport_8 0 40`",
-          "FAIL test_pa_viewport_9: pilot=Ok(1438) arm1=`test_pa_viewport_9 0 1438` arm2=`test_pa_viewport_9 0 1438`"
+          {
+            "test": "test_pa_viewport_0",
+            "path": "fault_viewport.lsrk",
+            "pilot": "Ok(867)",
+            "native-o3": "test_pa_viewport_0 0 867",
+            "native-asan-ubsan": "test_pa_viewport_0 0 867",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_viewport_1",
+            "path": "fault_viewport.lsrk",
+            "pilot": "Ok(1403)",
+            "native-o3": "test_pa_viewport_1 0 1403",
+            "native-asan-ubsan": "test_pa_viewport_1 0 1403",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_viewport_2",
+            "path": "fault_viewport.lsrk",
+            "pilot": "Ok(1303)",
+            "native-o3": "test_pa_viewport_2 0 1303",
+            "native-asan-ubsan": "test_pa_viewport_2 0 1303",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_viewport_3",
+            "path": "fault_viewport.lsrk",
+            "pilot": "Ok(1429)",
+            "native-o3": "test_pa_viewport_3 0 1429",
+            "native-asan-ubsan": "test_pa_viewport_3 0 1429",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_viewport_4",
+            "path": "fault_viewport.lsrk",
+            "pilot": "Ok(17)",
+            "native-o3": "test_pa_viewport_4 0 17",
+            "native-asan-ubsan": "test_pa_viewport_4 0 17",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_viewport_5",
+            "path": "fault_viewport.lsrk",
+            "pilot": "Ok(1294)",
+            "native-o3": "test_pa_viewport_5 0 1294",
+            "native-asan-ubsan": "test_pa_viewport_5 0 1294",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_viewport_6",
+            "path": "fault_viewport.lsrk",
+            "pilot": "Ok(1)",
+            "native-o3": "test_pa_viewport_6 0 1",
+            "native-asan-ubsan": "test_pa_viewport_6 0 1",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_viewport_7",
+            "path": "fault_viewport.lsrk",
+            "pilot": "Ok(1297)",
+            "native-o3": "test_pa_viewport_7 0 1297",
+            "native-asan-ubsan": "test_pa_viewport_7 0 1297",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_viewport_8",
+            "path": "fault_viewport.lsrk",
+            "pilot": "Ok(40)",
+            "native-o3": "test_pa_viewport_8 0 40",
+            "native-asan-ubsan": "test_pa_viewport_8 0 40",
+            "o3_success": true,
+            "checked_success": true
+          },
+          {
+            "test": "test_pa_viewport_9",
+            "path": "fault_viewport.lsrk",
+            "pilot": "Ok(1438)",
+            "native-o3": "test_pa_viewport_9 0 1438",
+            "native-asan-ubsan": "test_pa_viewport_9 0 1438",
+            "o3_success": true,
+            "checked_success": true
+          }
         ]
       },
       {
         "command": "$LASER test production_test.lsrk --json",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 1,
+        "entry": {
+          "path": "production_test.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_production",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
-        ]
+        ],
+        "passed": 1
       },
       {
-        "command": "$LASER test fault_production.lsrk",
+        "command": "$LASER test fault_production.lsrk --json",
         "cwd": "$WORK",
         "exit": 1,
-        "rejected": "production"
+        "entry": {
+          "path": "fault_production.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_pa_production",
+              "status": "failed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        },
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "rejected": [
+          "production"
+        ],
+        "results": [
+          {
+            "test": "test_pa_production",
+            "path": "fault_production.lsrk",
+            "pilot": "Ok(0)",
+            "native-o3": "test_pa_production 0 0",
+            "native-asan-ubsan": "test_pa_production 0 0",
+            "o3_success": true,
+            "checked_success": true
+          }
+        ]
       },
       {
         "command": "node $SRC/oracle/wasm.js page production",
@@ -736,22 +2164,22 @@
         "exit": 0
       },
       {
-        "command": "node $SRC/oracle/wasm.js scans production",
-        "cwd": "$WORK",
-        "exit": 0
-      },
-      {
-        "command": "node $SRC/oracle/wasm.js scans integrated",
-        "cwd": "$WORK",
-        "exit": 0
-      },
-      {
         "command": "node $SRC/oracle/wasm.js values production",
         "cwd": "$WORK",
         "exit": 0
       },
       {
         "command": "node $SRC/oracle/wasm.js values integrated",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "node $SRC/oracle/wasm.js scans production",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "node $SRC/oracle/wasm.js scans integrated",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -873,11 +2301,6 @@
         "exit": 0
       },
       {
-        "command": "$PA_RUSTC --edition=2021 -Copt-level=3 -Cpanic=abort -L. lib.rs -lstatic=integrated --crate-type=rlib --cfg 'feature=\"dev-authority\"' -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/82028859d7d42e07/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/5f31f383e62714b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/0ec0214b33ad56ae/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/c7c8e347c62fbbc6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/3e808061153672bc/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/149639c8384022b1/out -Ldependency=$CARGO_TARGET_DIR/release/build/displaydoc/48724cdc8622763b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-canvas/08f46c0539192819/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-data-seam/7156ad33dd6b9e57/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-grants/0017c4ba93108d52/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-js-value/883148aef9bacda8/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/c90173373bceabb9/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/a100220d1ce931b8/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d9aa64a177a340e6/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_collections/9842f742375b27e5/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_locale_core/9083fefb535ec3a2/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_normalizer/9ae55b4ba3edc1c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_normalizer_data/bcf3a5d272340e0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_properties/e2f341557c52bf5d/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_properties_data/7c99093d9aa81448/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_provider/1a5f2710c3e44a0c/out -Ldependency=$CARGO_TARGET_DIR/release/build/idna/73e419608cb81f59/out -Ldependency=$CARGO_TARGET_DIR/release/build/idna_adapter/e3eac3ba243b51f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/4279c9daf1ed534b/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -Ldependency=$CARGO_TARGET_DIR/release/build/litemap/4b3134ef3d34b1ad/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/e15f39ebb6bc5688/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/4312b6894f1e6bdd/out -Ldependency=$CARGO_TARGET_DIR/release/build/potential_utf/33e78af3d105e943/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/054944dc59251c87/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/17fd371728774992/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/7a289b759efbd222/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/f25607e973992c7d/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/eba76ba21d22e2eb/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/be0a09fe28b05a42/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/131ce983bdf77fa8/out -Ldependency=$CARGO_TARGET_DIR/release/build/smallvec/2068140b88514400/out -Ldependency=$CARGO_TARGET_DIR/release/build/stable_deref_trait/eb8d8a2a254fc0f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/5b23e3e07df76980/out -Ldependency=$CARGO_TARGET_DIR/release/build/synstructure/b0ca3b1377a9d03d/out -Ldependency=$CARGO_TARGET_DIR/release/build/tinystr/0c6764aa56ae0f0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/87c6757f9f410f9a/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/ba47803d355b4883/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -Ldependency=$CARGO_TARGET_DIR/release/build/url/9b143716b292d93f/out -Ldependency=$CARGO_TARGET_DIR/release/build/utf8_iter/860031ce130d2ccb/out -Ldependency=$CARGO_TARGET_DIR/release/build/utf_types/76be14dce642c47c/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -Ldependency=$CARGO_TARGET_DIR/release/build/writeable/7a055df7f33193be/out -Ldependency=$CARGO_TARGET_DIR/release/build/yoke-derive/0f7c68a127700382/out -Ldependency=$CARGO_TARGET_DIR/release/build/yoke/5fbd93fec9447d5d/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerofrom-derive/71247a272182167f/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerofrom/967389caf54b3f47/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerotrie/bea586c915609e65/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerovec-derive/ae2e5ae49416c454/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerovec/b35341f46944ed8d/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/69655f405f77c876/out --extern=exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/c90173373bceabb9/out/libexact_plan-c90173373bceabb9.rlib --extern=exact_data_seam=$CARGO_TARGET_DIR/release/build/exact-data-seam/7156ad33dd6b9e57/out/libexact_data_seam-7156ad33dd6b9e57.rlib --extern=exact_js_value=$CARGO_TARGET_DIR/release/build/exact-js-value/883148aef9bacda8/out/libexact_js_value-883148aef9bacda8.rlib --extern=serde_json=$CARGO_TARGET_DIR/release/build/serde_json/be0a09fe28b05a42/out/libserde_json-be0a09fe28b05a42.rlib --crate-name const_api --cfg pa_const_authority -o libconst_api.rlib",
-        "cwd": "$WORK",
-        "exit": 0
-      },
-      {
         "command": "$PA_RUSTC --edition=2021 -Copt-level=3 -Cpanic=abort -L. $SRC/oracle/const.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/82028859d7d42e07/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/5f31f383e62714b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/0ec0214b33ad56ae/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/c7c8e347c62fbbc6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/3e808061153672bc/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/149639c8384022b1/out -Ldependency=$CARGO_TARGET_DIR/release/build/displaydoc/48724cdc8622763b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-canvas/08f46c0539192819/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-data-seam/7156ad33dd6b9e57/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-grants/0017c4ba93108d52/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-js-value/883148aef9bacda8/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/c90173373bceabb9/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/a100220d1ce931b8/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d9aa64a177a340e6/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_collections/9842f742375b27e5/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_locale_core/9083fefb535ec3a2/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_normalizer/9ae55b4ba3edc1c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_normalizer_data/bcf3a5d272340e0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_properties/e2f341557c52bf5d/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_properties_data/7c99093d9aa81448/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_provider/1a5f2710c3e44a0c/out -Ldependency=$CARGO_TARGET_DIR/release/build/idna/73e419608cb81f59/out -Ldependency=$CARGO_TARGET_DIR/release/build/idna_adapter/e3eac3ba243b51f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/4279c9daf1ed534b/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -Ldependency=$CARGO_TARGET_DIR/release/build/litemap/4b3134ef3d34b1ad/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/e15f39ebb6bc5688/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/4312b6894f1e6bdd/out -Ldependency=$CARGO_TARGET_DIR/release/build/potential_utf/33e78af3d105e943/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/054944dc59251c87/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/17fd371728774992/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/7a289b759efbd222/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/f25607e973992c7d/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/eba76ba21d22e2eb/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/be0a09fe28b05a42/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/131ce983bdf77fa8/out -Ldependency=$CARGO_TARGET_DIR/release/build/smallvec/2068140b88514400/out -Ldependency=$CARGO_TARGET_DIR/release/build/stable_deref_trait/eb8d8a2a254fc0f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/5b23e3e07df76980/out -Ldependency=$CARGO_TARGET_DIR/release/build/synstructure/b0ca3b1377a9d03d/out -Ldependency=$CARGO_TARGET_DIR/release/build/tinystr/0c6764aa56ae0f0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/87c6757f9f410f9a/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/ba47803d355b4883/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -Ldependency=$CARGO_TARGET_DIR/release/build/url/9b143716b292d93f/out -Ldependency=$CARGO_TARGET_DIR/release/build/utf8_iter/860031ce130d2ccb/out -Ldependency=$CARGO_TARGET_DIR/release/build/utf_types/76be14dce642c47c/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -Ldependency=$CARGO_TARGET_DIR/release/build/writeable/7a055df7f33193be/out -Ldependency=$CARGO_TARGET_DIR/release/build/yoke-derive/0f7c68a127700382/out -Ldependency=$CARGO_TARGET_DIR/release/build/yoke/5fbd93fec9447d5d/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerofrom-derive/71247a272182167f/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerofrom/967389caf54b3f47/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerotrie/bea586c915609e65/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerovec-derive/ae2e5ae49416c454/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerovec/b35341f46944ed8d/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/69655f405f77c876/out --extern=exact_plan_analysis=$CARGO_TARGET_DIR/release/libexact_plan_analysis.rlib -o stock_const",
         "cwd": "$WORK",
         "exit": 0
@@ -888,12 +2311,62 @@
         "exit": 0
       },
       {
-        "command": "$PA_RUSTC --edition=2021 -Copt-level=3 -Cpanic=abort -L. $SRC/oracle/const.rs -Ldependency=$WORK -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/82028859d7d42e07/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/5f31f383e62714b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/0ec0214b33ad56ae/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/c7c8e347c62fbbc6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/3e808061153672bc/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/149639c8384022b1/out -Ldependency=$CARGO_TARGET_DIR/release/build/displaydoc/48724cdc8622763b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-canvas/08f46c0539192819/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-data-seam/7156ad33dd6b9e57/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-grants/0017c4ba93108d52/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-js-value/883148aef9bacda8/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/c90173373bceabb9/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/a100220d1ce931b8/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d9aa64a177a340e6/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_collections/9842f742375b27e5/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_locale_core/9083fefb535ec3a2/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_normalizer/9ae55b4ba3edc1c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_normalizer_data/bcf3a5d272340e0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_properties/e2f341557c52bf5d/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_properties_data/7c99093d9aa81448/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_provider/1a5f2710c3e44a0c/out -Ldependency=$CARGO_TARGET_DIR/release/build/idna/73e419608cb81f59/out -Ldependency=$CARGO_TARGET_DIR/release/build/idna_adapter/e3eac3ba243b51f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/4279c9daf1ed534b/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -Ldependency=$CARGO_TARGET_DIR/release/build/litemap/4b3134ef3d34b1ad/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/e15f39ebb6bc5688/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/4312b6894f1e6bdd/out -Ldependency=$CARGO_TARGET_DIR/release/build/potential_utf/33e78af3d105e943/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/054944dc59251c87/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/17fd371728774992/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/7a289b759efbd222/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/f25607e973992c7d/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/eba76ba21d22e2eb/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/be0a09fe28b05a42/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/131ce983bdf77fa8/out -Ldependency=$CARGO_TARGET_DIR/release/build/smallvec/2068140b88514400/out -Ldependency=$CARGO_TARGET_DIR/release/build/stable_deref_trait/eb8d8a2a254fc0f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/5b23e3e07df76980/out -Ldependency=$CARGO_TARGET_DIR/release/build/synstructure/b0ca3b1377a9d03d/out -Ldependency=$CARGO_TARGET_DIR/release/build/tinystr/0c6764aa56ae0f0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/87c6757f9f410f9a/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/ba47803d355b4883/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -Ldependency=$CARGO_TARGET_DIR/release/build/url/9b143716b292d93f/out -Ldependency=$CARGO_TARGET_DIR/release/build/utf8_iter/860031ce130d2ccb/out -Ldependency=$CARGO_TARGET_DIR/release/build/utf_types/76be14dce642c47c/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -Ldependency=$CARGO_TARGET_DIR/release/build/writeable/7a055df7f33193be/out -Ldependency=$CARGO_TARGET_DIR/release/build/yoke-derive/0f7c68a127700382/out -Ldependency=$CARGO_TARGET_DIR/release/build/yoke/5fbd93fec9447d5d/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerofrom-derive/71247a272182167f/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerofrom/967389caf54b3f47/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerotrie/bea586c915609e65/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerovec-derive/ae2e5ae49416c454/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerovec/b35341f46944ed8d/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/69655f405f77c876/out --extern=exact_plan_analysis=$WORK/libconst_api.rlib -o adapted_const",
+        "command": "$PA_RUSTC --edition=2021 -Copt-level=3 -Cpanic=abort -L. $SRC/oracle/const.rs -Ldependency=$WORK -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/82028859d7d42e07/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/5f31f383e62714b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/0ec0214b33ad56ae/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/c7c8e347c62fbbc6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/3e808061153672bc/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/149639c8384022b1/out -Ldependency=$CARGO_TARGET_DIR/release/build/displaydoc/48724cdc8622763b/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-canvas/08f46c0539192819/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-data-seam/7156ad33dd6b9e57/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-grants/0017c4ba93108d52/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-js-value/883148aef9bacda8/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/c90173373bceabb9/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/a100220d1ce931b8/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d9aa64a177a340e6/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_collections/9842f742375b27e5/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_locale_core/9083fefb535ec3a2/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_normalizer/9ae55b4ba3edc1c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_normalizer_data/bcf3a5d272340e0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_properties/e2f341557c52bf5d/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_properties_data/7c99093d9aa81448/out -Ldependency=$CARGO_TARGET_DIR/release/build/icu_provider/1a5f2710c3e44a0c/out -Ldependency=$CARGO_TARGET_DIR/release/build/idna/73e419608cb81f59/out -Ldependency=$CARGO_TARGET_DIR/release/build/idna_adapter/e3eac3ba243b51f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/4279c9daf1ed534b/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -Ldependency=$CARGO_TARGET_DIR/release/build/litemap/4b3134ef3d34b1ad/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/e15f39ebb6bc5688/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/4312b6894f1e6bdd/out -Ldependency=$CARGO_TARGET_DIR/release/build/potential_utf/33e78af3d105e943/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/054944dc59251c87/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/17fd371728774992/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/7a289b759efbd222/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/f25607e973992c7d/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/eba76ba21d22e2eb/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/be0a09fe28b05a42/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/131ce983bdf77fa8/out -Ldependency=$CARGO_TARGET_DIR/release/build/smallvec/2068140b88514400/out -Ldependency=$CARGO_TARGET_DIR/release/build/stable_deref_trait/eb8d8a2a254fc0f7/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/5b23e3e07df76980/out -Ldependency=$CARGO_TARGET_DIR/release/build/synstructure/b0ca3b1377a9d03d/out -Ldependency=$CARGO_TARGET_DIR/release/build/tinystr/0c6764aa56ae0f0e/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/87c6757f9f410f9a/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/ba47803d355b4883/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -Ldependency=$CARGO_TARGET_DIR/release/build/url/9b143716b292d93f/out -Ldependency=$CARGO_TARGET_DIR/release/build/utf8_iter/860031ce130d2ccb/out -Ldependency=$CARGO_TARGET_DIR/release/build/utf_types/76be14dce642c47c/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -Ldependency=$CARGO_TARGET_DIR/release/build/writeable/7a055df7f33193be/out -Ldependency=$CARGO_TARGET_DIR/release/build/yoke-derive/0f7c68a127700382/out -Ldependency=$CARGO_TARGET_DIR/release/build/yoke/5fbd93fec9447d5d/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerofrom-derive/71247a272182167f/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerofrom/967389caf54b3f47/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerotrie/bea586c915609e65/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerovec-derive/ae2e5ae49416c454/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerovec/b35341f46944ed8d/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/69655f405f77c876/out --extern=exact_plan_analysis=$WORK/libadapted.rlib -o adapted_const",
         "cwd": "$WORK",
         "exit": 0
       },
       {
         "command": "./adapted_const",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$PA_RUSTC --edition=2021 -Copt-level=3 check_scalar.rs -o scalar",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "node $SRC/oracle/check_scalar.js production",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./scalar",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$PA_RUSTC --edition=2021 -Copt-level=3 trap/main.rs -o trap/production",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./trap/production",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$PA_RUSTC --edition=2021 -Copt-level=3 check_scalar.rs --cfg 'feature=\"dev-authority\"' -o scalar",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "node $SRC/oracle/check_scalar.js integrated",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./scalar",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "$PA_RUSTC --edition=2021 -Copt-level=3 trap/main.rs --cfg 'feature=\"dev-authority\"' -o trap/linked",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./trap/linked",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -970,16 +2443,6 @@
       "production_wasm": 21,
       "integrated_wasm": 21
     },
-    "scans": {
-      "vectors": 94,
-      "range_panics": 12,
-      "limit_panics": 0,
-      "sha256": "970d7e6972c5afac072475d141b9eef7a8fc0d72249cdaca28a5f6402cf0aa2b",
-      "mutations": 10,
-      "wasm": 94,
-      "production_wasm": 94,
-      "integrated_wasm": 94
-    },
     "values": {
       "vectors": 352,
       "range_panics": 6,
@@ -989,6 +2452,16 @@
       "wasm": 352,
       "production_wasm": 352,
       "integrated_wasm": 352
+    },
+    "scans": {
+      "vectors": 94,
+      "range_panics": 12,
+      "limit_panics": 0,
+      "sha256": "970d7e6972c5afac072475d141b9eef7a8fc0d72249cdaca28a5f6402cf0aa2b",
+      "mutations": 10,
+      "wasm": 94,
+      "production_wasm": 94,
+      "integrated_wasm": 94
     },
     "device": {
       "vectors": 885,
@@ -1005,7 +2478,7 @@
       "range_panics": 0,
       "limit_panics": 0,
       "sha256": "0e7702bb359b56f2234aca3ace9e047c2fcd71e2f1e7457e74dd7de943ee3906",
-      "mutations": 11,
+      "mutations": 12,
       "wasm": 464,
       "production_wasm": 464,
       "integrated_wasm": 464
@@ -1027,29 +2500,40 @@
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "json.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "number.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "pull.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "radix.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "const_wasm": {
+    "production/laser_pa_authority": "002001410036020041000b",
+    "integrated/laser_pa_authority": "002001200041014636020041000b",
+    "integrated/laser_pa_development_linked": "002000410136020041000b"
+  },
   "inline_tests": {
     "delivery": {
       "count": 8,
@@ -1078,12 +2562,10 @@
   },
   "entries": [
     "canvas_performance::validate:0",
-    "delivery::with_compat:7",
-    "delivery::field:6",
-    "delivery::default:5",
-    "delivery::development_admitted:4",
-    "delivery::is_development:3",
-    "delivery::development_linked:2",
+    "delivery::with_compat:5",
+    "delivery::field:4",
+    "delivery::default:3",
+    "delivery::development_admitted:2",
     "delivery::production:1",
     "delivery::refuse_analysis:0",
     "device::device_grants:4",
@@ -1143,24 +2625,39 @@
     "viewport_reads::of:3",
     "viewport_reads::holds:2",
     "viewport_reads::holds:1",
-    "viewport_reads::default:0"
+    "viewport_reads::default:0",
+    "delivery::is_development",
+    "delivery::development_linked"
   ],
   "boundary_cases": 53,
   "analysis_tests": 28,
   "dependent_tests": 9,
   "stock_tests": 37,
   "wake": 1,
-  "const_api": "BuildAuthority(Development) true false\n",
+  "const_api": "BuildAuthority(Development) true false\nBuildAuthority(Development) true false\n",
+  "scalar_checks": {
+    "production": 259,
+    "linked": 260
+  },
+  "const_probes": {
+    "production": [
+      "delivery::is_development"
+    ],
+    "linked": [
+      "delivery::is_development",
+      "delivery::development_linked"
+    ]
+  },
   "bypass": [
     "canvas_performance::validate:0",
-    "delivery::default:5",
-    "delivery::development_admitted:4",
-    "delivery::development_linked:2",
-    "delivery::field:6",
-    "delivery::is_development:3",
+    "delivery::default:3",
+    "delivery::development_admitted:2",
+    "delivery::development_linked",
+    "delivery::field:4",
+    "delivery::is_development",
     "delivery::production:1",
     "delivery::refuse_analysis:0",
-    "delivery::with_compat:7",
+    "delivery::with_compat:5",
     "device::device_grants:4",
     "device::granted:1",
     "device::is_device_line:0",
@@ -1241,27 +2738,28 @@
     "viewport"
   ],
   "generator": [
+    "floating inputs per parameter 4108",
     "seed 5eed12345678",
-    "keys 2000 duplicate=false Rust 894.093\u00b5s K 2.043258ms",
-    "keys 2000 duplicate=true Rust 755.455\u00b5s K 1.410347ms",
-    "keys 8000 duplicate=false Rust 4.018574ms K 6.439919ms",
-    "keys 8000 duplicate=true Rust 3.538843ms K 6.961553ms",
-    "keys 32000 duplicate=false Rust 18.171635ms K 41.181473ms",
-    "keys 32000 duplicate=true Rust 43.449419ms K 49.309918ms",
-    "keys 64000 duplicate=false Rust 38.95453ms K 87.139349ms",
-    "keys 64000 duplicate=true Rust 41.470147ms K 69.575277ms",
-    "descending slots 1000 Rust 73.24\u00b5s K 280.141\u00b5s",
-    "descending slots 2000 Rust 118.088\u00b5s K 532.76\u00b5s",
-    "descending slots 4000 Rust 231.998\u00b5s K 1.078259ms",
-    "descending slots 8000 Rust 470.206\u00b5s K 2.36505ms",
-    "descending slots 16000 Rust 942.515\u00b5s K 4.95549ms",
+    "keys 2000 duplicate=false Rust 872.019\u00b5s K 1.403737ms",
+    "keys 2000 duplicate=true Rust 653.671\u00b5s K 1.181824ms",
+    "keys 8000 duplicate=false Rust 3.985864ms K 5.561331ms",
+    "keys 8000 duplicate=true Rust 3.336911ms K 6.451917ms",
+    "keys 32000 duplicate=false Rust 16.68994ms K 24.480898ms",
+    "keys 32000 duplicate=true Rust 14.010977ms K 21.284969ms",
+    "keys 64000 duplicate=false Rust 32.12194ms K 40.941643ms",
+    "keys 64000 duplicate=true Rust 32.302631ms K 45.196812ms",
+    "descending slots 1000 Rust 64.607\u00b5s K 220.611\u00b5s",
+    "descending slots 2000 Rust 113.941\u00b5s K 434.913\u00b5s",
+    "descending slots 4000 Rust 199.269\u00b5s K 945.068\u00b5s",
+    "descending slots 8000 Rust 417.848\u00b5s K 2.003608ms",
+    "descending slots 16000 Rust 858.359\u00b5s K 4.457913ms",
     "Unicode scalars 1112064",
     "rounds 1000000"
   ],
   "totals": {
     "vectors": 10572,
     "panics": 54,
-    "mutations": 85
+    "mutations": 86
   },
   "files": {
     "plan/analysis/src/canvas_performance.rs": {
@@ -1271,7 +2769,7 @@
     },
     "plan/analysis/src/delivery.rs": {
       "rung": 3,
-      "status": "partial",
+      "status": "complete",
       "lines": 547
     },
     "plan/analysis/src/device.rs": {

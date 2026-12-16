@@ -1,0 +1,4 @@
+// The same numeric code requires a conversion only when the target
+// resolved by the style/control visitor is Text.
+pub fn test_cl_attributes_target_reply() -> bool:
+  return cl_compile_positional_prop(text:true,number:true) and not cl_compile_positional_prop(text:false,number:true)

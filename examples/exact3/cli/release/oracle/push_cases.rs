@@ -175,6 +175,74 @@ fn main() {
         exact_cli::parse::parse(&g, &["push".to_string()], &std::env::current_dir().unwrap())
             .unwrap();
     let mut cases = prepare();
+    if std::env::args().nth(1).as_deref() == Some("documents") {
+        let req = &cases[3];
+        let path = req.path("recovery").unwrap();
+        let good = fs::read_to_string(&path).unwrap();
+        let native = fs::read_to_string(req.cwd.join("record17.json")).unwrap();
+        let mut docs = vec![
+            String::new(),
+            " ".into(),
+            "{".into(),
+            "{}".into(),
+            "[]!".into(),
+            "{} {}".into(),
+            "null null".into(),
+            "1e400".into(),
+            "[false,".into(),
+            "[]".into(),
+            "[false]".into(),
+            "[]\n{".into(),
+            "[{},[]]".into(),
+            "NaN".into(),
+            "0".into(),
+            format!("{good} trailing"),
+            format!("{native} trailing"),
+            format!("{good}\n{native}"),
+            format!("{native}\n{good}"),
+            format!("{good} \n "),
+            format!("{native} \t "),
+        ];
+        for (s, t) in [
+            (&good, &native),
+            (&native, &good),
+            (&good, &good),
+            (&native, &native),
+        ] {
+            docs.push(format!(
+                "{},{}",
+                s.trim_end_matches('}'),
+                t.trim_start_matches('{')
+            ));
+        }
+        for (i, doc) in docs.iter().enumerate() {
+            fs::write(&path, doc).unwrap();
+            let answer = (op.handler)(req);
+            let actual = push(req);
+            assert_eq!(
+                (
+                    &answer.result,
+                    &answer.text,
+                    &answer.findings,
+                    &answer.next,
+                    &answer.artifacts
+                ),
+                (
+                    &actual.result,
+                    &actual.text,
+                    &actual.findings,
+                    &actual.next,
+                    &actual.artifacts
+                ),
+                "{i} {doc}"
+            );
+            println!(
+                "{}",
+                json!([i, answer.result, answer.text, answer.findings])
+            );
+        }
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("generated") {
         let mut seed = 0x8b25_3619_7cde_441bu64;
         let mut next = || {

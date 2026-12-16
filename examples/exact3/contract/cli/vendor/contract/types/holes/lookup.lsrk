@@ -1,0 +1,12 @@
+// First occurrence for component, prop, action and written argument
+// queries. Typed action declarations instead replace an earlier key.
+@export_abi
+pub fn ct_holes_lookup(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let n=(p.len-1)/2
+	var found: u32=0
+	for i in 0..<n:
+		let j=1+i*2
+		if ct_ag_eq(a: a.tail(p[j]).take(p[j+1]),b:):
+			found=i+1
+			if p[0]==0: break
+	return ct_ag_result(code: found,n: 0)

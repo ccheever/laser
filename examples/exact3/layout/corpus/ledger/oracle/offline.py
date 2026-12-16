@@ -1,4 +1,5 @@
 """Exercise the overlay against unchanged offline test bodies, including stale bindings."""
+import toolchain
 from group import *
 import re
 import runpy
@@ -23,9 +24,9 @@ for name in ['ledger','reduce','representatives','shape']:
         original=(SRC/'reduce_tests.rs').read_text()
         mods['reduce_tests.rs']=expose
     for f in re.findall(r'#\[test\]\s+fn (\w+)\(',original):
-        if name=='ledger' and not f.startswith(('seeded_match_swap','seeded_ledger_refuses')): continue
+        if name=='ledger' and not f.startswith(('seeded_','strata_are')): continue
         calls.append(f'{name}::tests::{f}')
-assert len(calls)==7,calls
+assert len(calls)==11,calls
 main='''mod lc {include!(concat!(env!("LC_LIB"),"/ledger.rs"));}
 mod lc_ledger;
 '''+(folder/'dispatch.rs').read_text()+'''

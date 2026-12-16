@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+access.lsrk	11	1	!=	==	refused	7	return engine.session!=0
+access.lsrk	21	1	!=	==	refused	7	if fetch or module or base_validate(name)!=as_u64(name.len): return false
+access.lsrk	21	1	or	and	refused	14	if fetch or module or base_validate(name)!=as_u64(name.len): return false
+access.lsrk	21	1	or	and	refused	13	if fetch or module or base_validate(name)!=as_u64(name.len): return false
+access.lsrk	21	1	fetch or module or base_validate(name)!=as_u64(name.len)	false	refused	16	if fetch or module or base_validate(name)!=as_u64(name.len): return false
+access.lsrk	32	1	not opened	false	refused	8	if not opened: return 0
+access.lsrk	33	1	!=	==	refused	8	if not present or base_validate(sought)!=as_u64(sought.len): return 3
+access.lsrk	33	1	not present or base_validate(sought)!=as_u64(sought.len)	true	refused	8	if not present or base_validate(sought)!=as_u64(sought.len): return 3
+access.lsrk	33	1	not	(removed)	refused	8	if not present or base_validate(sought)!=as_u64(sought.len): return 3
+access.lsrk	34	1	sought.len==candidate.len and candidate.eq_at(0,sought)	false	refused	6	if sought.len==candidate.len and candidate.eq_at(0,sought): return 2
+access.lsrk	34	1	and	or	refused	7	if sought.len==candidate.len and candidate.eq_at(0,sought): return 2
+access.lsrk	41	1	opened	true	refused	10	if opened: return 1
+access.lsrk	41	1	opened	false	refused	12	if opened: return 1
+access.lsrk	51	1	opened	false	refused	11	if opened: return 3
+access.lsrk	56	1	opened	false	refused	17	if opened: return 4
+access.lsrk	72	1	store.count>=handles.len	false	refused	8	if store.count>=handles.len: return 4294967296
+access.lsrk	72	1	store.count>=handles.len	true	refused	13	if store.count>=handles.len: return 4294967296
+access.lsrk	73	1	store.log.forgotten>=18446744073709551615-as_u64(store.count)	true	refused	6	if store.log.forgotten>=18446744073709551615-as_u64(store.count): return 8589934592
+access.lsrk	81	1	<=	<	refused	12	requires store.count<=handles.len
+access.lsrk	82	1	or	and	refused	12	if before<=store.log.forgotten or store.count<2: return 0
+access.lsrk	82	1	<	<=	refused	10	if before<=store.log.forgotten or store.count<2: return 0
+access.lsrk	82	1	<=	<	refused	12	if before<=store.log.forgotten or store.count<2: return 0
+access.lsrk	82	1	before<=store.log.forgotten or store.count<2	true	refused	5	if before<=store.log.forgotten or store.count<2: return 0
+access.lsrk	82	1	before<=store.log.forgotten or store.count<2	false	refused	13	if before<=store.log.forgotten or store.count<2: return 0
+access.lsrk	86	1	not	(removed)	refused	13	if handles[i]!=i+1 or not rows.push(handles[i]): return 4294967295
+access.lsrk	86	1	handles[i]!=i+1 or not rows.push(handles[i])	true	refused	10	if handles[i]!=i+1 or not rows.push(handles[i]): return 4294967295
+access.lsrk	88	1	drop>released.len	true	refused	8	if drop>released.len: return drop
+access.lsrk	88	1	drop>released.len	false	refused	9	if drop>released.len: return drop
+access.lsrk	89	1	<	<=	refused	1	for i in 0..<store.count:
+access.lsrk	91	1	<	<=	refused	2	for i in store.count..<n:
+access.lsrk	97	1	<=	<	refused	13	requires store.count<=handles.len
+access.lsrk	99	1	span.count==0	false	refused	10	if span.count==0: return span
+access.lsrk	100	1	!=	==	refused	6	if handles[span.first]!=span.first+1: return CeSpan(first:0,count:0)
+access.lsrk	105	1	<=	<	refused	9	requires store.count<=handles.len
+access.lsrk	110	1	<=	<	refused	7	requires store.count<=handles.len
+access.lsrk	111	1	==	!=	refused	11	if store.count==0: return CeSpan(first:0,count:0)
+access.lsrk	114	1	handle!=store.count	false	refused	11	if handle!=store.count: return CeSpan(first:0,count:0)
+access.lsrk	119	1	found	true	refused	11	if found: return handle
+access.lsrk	119	1	found	false	refused	15	if found: return handle
+access.lsrk	136	1	appended	true	refused	11	if appended: return as_u64(verdict)

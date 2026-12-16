@@ -1,0 +1,103 @@
+file	line	class	was	became	result	seconds	source
+shared/arm_api.lsrk	6	1	>=	>	refused	1	requires bank.len>=5
+shared/arm_api.lsrk	6	3	5	6	refused	1	requires bank.len>=5
+shared/arm_api.lsrk	6	3	5	4	SURVIVED	1	requires bank.len>=5
+shared/arm_api.lsrk	7	3	0	1	refused	1	bank[0]=0
+shared/arm_api.lsrk	7	3	0	1	refused	2	bank[0]=0
+shared/arm_api.lsrk	8	1	s.occupied	false	refused	1	if s.occupied: bank[0]=1
+shared/arm_api.lsrk	8	1	s.occupied	true	refused	1	if s.occupied: bank[0]=1
+shared/arm_api.lsrk	8	3	0	1	refused	1	if s.occupied: bank[0]=1
+shared/arm_api.lsrk	8	3	1	2	refused	1	if s.occupied: bank[0]=1
+shared/arm_api.lsrk	8	3	1	0	refused	1	if s.occupied: bank[0]=1
+shared/arm_api.lsrk	9	3	1	0	refused	1	bank[1]=s.owner
+shared/arm_api.lsrk	9	3	1	2	refused	1	bank[1]=s.owner
+shared/arm_api.lsrk	10	3	2	3	refused	1	bank[2]=now
+shared/arm_api.lsrk	10	3	2	1	refused	1	bank[2]=now
+shared/arm_api.lsrk	11	3	3	2	refused	1	bank[3]=due
+shared/arm_api.lsrk	11	3	3	4	refused	1	bank[3]=due
+shared/arm_api.lsrk	12	3	4	5	refused	1	bank[4]=tolerance
+shared/arm_api.lsrk	12	3	4	3	refused	1	bank[4]=tolerance
+shared/arm_api.lsrk	16	1	bank.len<5	true	refused	1	if bank.len<5: return false
+shared/arm_api.lsrk	16	1	false	true	refused	1	if bank.len<5: return false
+shared/arm_api.lsrk	16	1	bank.len<5	false	refused	1	if bank.len<5: return false
+shared/arm_api.lsrk	16	1	<	<=	refused	1	if bank.len<5: return false
+shared/arm_api.lsrk	16	3	5	4	refused	1	if bank.len<5: return false
+shared/arm_api.lsrk	16	3	5	6	refused	1	if bank.len<5: return false
+shared/arm_api.lsrk	18	1	present	true	refused	1	if present: ah_arm_install(edit s:,owner:)
+shared/arm_api.lsrk	18	1	present	false	refused	1	if present: ah_arm_install(edit s:,owner:)
+shared/arm_api.lsrk	20	1	true	false	refused	1	return true
+shared/arm_api.lsrk	24	1	or	and	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	24	1	!=	==	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	24	1	<	<=	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	24	1	bank.len<5 or dst.len<3 or bank[0]!=1	false	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	24	1	false	true	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	24	1	<	<=	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	24	1	or	and	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	24	1	bank.len<5 or dst.len<3 or bank[0]!=1	true	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	24	3	3	2	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	24	3	5	6	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	24	3	1	0	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	24	3	3	4	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	24	3	0	1	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	24	3	5	4	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	24	3	1	2	refused	1	if bank.len<5 or dst.len<3 or bank[0]!=1: return false
+shared/arm_api.lsrk	27	3	4	5	refused	1	let time=EaDeadline(at_ms:f64_from_bits(bank[3]),now_ms:f64_from_bits(bank[2]),tolerance_ms:f64_from_bits(bank[4]))
+shared/arm_api.lsrk	27	3	3	4	refused	1	let time=EaDeadline(at_ms:f64_from_bits(bank[3]),now_ms:f64_from_bits(bank[2]),tolerance_ms:f64_from_bits(bank[4]))
+shared/arm_api.lsrk	27	3	3	2	refused	1	let time=EaDeadline(at_ms:f64_from_bits(bank[3]),now_ms:f64_from_bits(bank[2]),tolerance_ms:f64_from_bits(bank[4]))
+shared/arm_api.lsrk	27	3	2	1	refused	1	let time=EaDeadline(at_ms:f64_from_bits(bank[3]),now_ms:f64_from_bits(bank[2]),tolerance_ms:f64_from_bits(bank[4]))
+shared/arm_api.lsrk	27	3	2	3	refused	1	let time=EaDeadline(at_ms:f64_from_bits(bank[3]),now_ms:f64_from_bits(bank[2]),tolerance_ms:f64_from_bits(bank[4]))
+shared/arm_api.lsrk	27	3	4	3	SURVIVED	1	let time=EaDeadline(at_ms:f64_from_bits(bank[3]),now_ms:f64_from_bits(bank[2]),tolerance_ms:f64_from_bits(bank[4]))
+shared/arm_api.lsrk	28	3	0	1	refused	1	dst[0]=bank[1]
+shared/arm_api.lsrk	28	3	1	2	refused	1	dst[0]=bank[1]
+shared/arm_api.lsrk	28	3	1	0	refused	1	dst[0]=bank[1]
+shared/arm_api.lsrk	29	3	1	2	refused	1	dst[1]=f64_to_bits(time.now_ms)
+shared/arm_api.lsrk	29	3	1	0	refused	1	dst[1]=f64_to_bits(time.now_ms)
+shared/arm_api.lsrk	30	3	2	1	refused	1	dst[2]=f64_to_bits(time.at_ms)
+shared/arm_api.lsrk	30	3	2	3	refused	1	dst[2]=f64_to_bits(time.at_ms)
+shared/arm_api.lsrk	31	1	true	false	refused	1	return true
+shared/arm_api.lsrk	35	1	false	true	refused	1	if bank.len<5 or dst.len<4: return false
+shared/arm_api.lsrk	35	1	bank.len<5 or dst.len<4	true	refused	1	if bank.len<5 or dst.len<4: return false
+shared/arm_api.lsrk	35	1	bank.len<5 or dst.len<4	false	refused	1	if bank.len<5 or dst.len<4: return false
+shared/arm_api.lsrk	35	1	or	and	refused	1	if bank.len<5 or dst.len<4: return false
+shared/arm_api.lsrk	35	1	<	<=	refused	1	if bank.len<5 or dst.len<4: return false
+shared/arm_api.lsrk	35	1	<	<=	refused	1	if bank.len<5 or dst.len<4: return false
+shared/arm_api.lsrk	35	3	5	6	refused	1	if bank.len<5 or dst.len<4: return false
+shared/arm_api.lsrk	35	3	5	4	refused	1	if bank.len<5 or dst.len<4: return false
+shared/arm_api.lsrk	35	3	4	5	refused	1	if bank.len<5 or dst.len<4: return false
+shared/arm_api.lsrk	35	3	4	3	refused	1	if bank.len<5 or dst.len<4: return false
+shared/arm_api.lsrk	36	1	==	!=	refused	1	var s=AhArmSlot(occupied:bank[0]==1,owner:bank[1])
+shared/arm_api.lsrk	36	3	1	2	refused	1	var s=AhArmSlot(occupied:bank[0]==1,owner:bank[1])
+shared/arm_api.lsrk	36	3	1	0	refused	1	var s=AhArmSlot(occupied:bank[0]==1,owner:bank[1])
+shared/arm_api.lsrk	36	3	1	2	refused	1	var s=AhArmSlot(occupied:bank[0]==1,owner:bank[1])
+shared/arm_api.lsrk	36	3	0	1	refused	1	var s=AhArmSlot(occupied:bank[0]==1,owner:bank[1])
+shared/arm_api.lsrk	36	3	1	0	refused	1	var s=AhArmSlot(occupied:bank[0]==1,owner:bank[1])
+shared/arm_api.lsrk	37	1	not ah_arm_take(edit s:,token:)	true	refused	1	if not ah_arm_take(edit s:,token:): return false
+shared/arm_api.lsrk	37	1	false	true	refused	1	if not ah_arm_take(edit s:,token:): return false
+shared/arm_api.lsrk	37	1	not	(removed)	refused	1	if not ah_arm_take(edit s:,token:): return false
+shared/arm_api.lsrk	37	1	not ah_arm_take(edit s:,token:)	false	refused	1	if not ah_arm_take(edit s:,token:): return false
+shared/arm_api.lsrk	38	1	<	<=	refused	0	for i in 0..<4: dst[i]=bank[i+1]
+shared/arm_api.lsrk	38	2	+	-	refused	1	for i in 0..<4: dst[i]=bank[i+1]
+shared/arm_api.lsrk	38	3	1	0	refused	1	for i in 0..<4: dst[i]=bank[i+1]
+shared/arm_api.lsrk	38	3	4	3	refused	1	for i in 0..<4: dst[i]=bank[i+1]
+shared/arm_api.lsrk	38	3	4	5	refused	1	for i in 0..<4: dst[i]=bank[i+1]
+shared/arm_api.lsrk	38	3	1	2	refused	1	for i in 0..<4: dst[i]=bank[i+1]
+shared/arm_api.lsrk	39	3	0	1	refused	1	bank[0]=0
+shared/arm_api.lsrk	39	3	0	1	refused	1	bank[0]=0
+shared/arm_api.lsrk	40	3	1	2	refused	1	bank[1]=s.owner
+shared/arm_api.lsrk	40	3	1	0	refused	1	bank[1]=s.owner
+shared/arm_api.lsrk	41	1	true	false	refused	1	return true
+shared/arm_api.lsrk	45	1	bank.len<5 or scheduled!=0	true	refused	1	if bank.len<5 or scheduled!=0: return false
+shared/arm_api.lsrk	45	1	!=	==	refused	1	if bank.len<5 or scheduled!=0: return false
+shared/arm_api.lsrk	45	1	<	<=	refused	1	if bank.len<5 or scheduled!=0: return false
+shared/arm_api.lsrk	45	1	bank.len<5 or scheduled!=0	false	refused	1	if bank.len<5 or scheduled!=0: return false
+shared/arm_api.lsrk	45	1	or	and	refused	1	if bank.len<5 or scheduled!=0: return false
+shared/arm_api.lsrk	45	1	false	true	refused	1	if bank.len<5 or scheduled!=0: return false
+shared/arm_api.lsrk	45	3	5	4	refused	1	if bank.len<5 or scheduled!=0: return false
+shared/arm_api.lsrk	45	3	5	6	refused	1	if bank.len<5 or scheduled!=0: return false
+shared/arm_api.lsrk	45	3	0	1	refused	1	if bank.len<5 or scheduled!=0: return false
+shared/arm_api.lsrk	46	3	0	1	refused	1	bank[0]=0
+shared/arm_api.lsrk	46	3	0	1	refused	1	bank[0]=0
+shared/arm_api.lsrk	47	3	1	2	refused	1	bank[1]=0
+shared/arm_api.lsrk	47	3	0	1	refused	1	bank[1]=0
+shared/arm_api.lsrk	47	3	1	0	refused	1	bank[1]=0
+shared/arm_api.lsrk	48	1	true	false	refused	1	return true

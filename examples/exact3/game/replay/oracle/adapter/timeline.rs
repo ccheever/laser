@@ -62,6 +62,14 @@ impl<T> Timeline<T> {
             self.loans[self.tree.old as usize] = None;
         }
     }
+    fn confirmed(&self, first: u64, through: u64) -> impl Iterator<Item = &T> {
+        let mut pairs = vec![0; 2 * self.len()];
+        let q =
+            grbindings::ffi::gr_confirmed_rows(&self.tree, &self.nodes, first, through, &mut pairs)
+                .unwrap();
+        assert_eq!(q.code, 0);
+        (0..q.old as usize).map(move |i| self.loans[pairs[2 * i + 1] as usize].as_ref().unwrap())
+    }
     fn order(&self) -> Vec<u64> {
         let mut slots = vec![0; 2 * self.len()];
         let walk =

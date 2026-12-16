@@ -1,0 +1,55 @@
+// Pressed codes are unique, in order of last press. The only live bytes
+// are [0,used). Prefixes are little-endian byte lengths, including zero
+// for an empty string. Invalid input or short capacity leaves the list intact.
+pub record GnKeys:
+	used: u32
+	cursor: u32
+
+@export_abi
+pub fn gn_key(edit state: GnKeys, edit bytes: Slice[u8], code: Slice[u8], down: bool) -> bool:
+	if state.used>bytes.len: return false
+	var at: u32=0
+	var found=state.used
+	var size: u32=0
+	while at<state.used:
+		if state.used-at<4: return false
+		let n=bytes.read_u32_le(at)
+		if n>state.used-at-4: return false
+		if code.len==n and bytes.eq_at(at+4,code):
+			found=at
+			size=4+n
+		at=at+4+n
+	let end=state.used-size
+	if down and as_u64(end)+4+as_u64(code.len)>as_u64(bytes.len): return false
+	if size!=0:
+		for i in found..<end: bytes[i]=bytes[i+size]
+	state.used=end
+	if down:
+		for j in 0..<4: bytes[end+j]=as_u8((code.len>>(8*j))&255)
+		for j in 0..<code.len: bytes[end+4+j]=code[j]
+		state.used=end+4+code.len
+	state.cursor=0
+	return true
+
+// Read one code. A zero result ends this replay and rewinds the cursor.
+@export_abi
+pub fn gn_key_next(edit state: GnKeys, bytes: Slice[u8]) -> u32:
+	let i=state.cursor
+	if i>=state.used:
+		state.cursor=0
+		return 0
+	if state.used>bytes.len or state.used-i<4: return 0
+	let n=bytes.read_u32_le(i)
+	if n>state.used-i-4: return 0
+	state.cursor=i+4+n
+	return i+4
+
+@export_abi
+pub fn gn_key_reset(edit state: GnKeys, suspend: bool, value: bool, keep: bool) -> bool:
+	if suspend:
+		if not value: return false
+	else:
+		if value or keep: return false
+	state.used=0
+	state.cursor=0
+	return true

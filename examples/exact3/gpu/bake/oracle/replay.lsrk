@@ -1,0 +1,539 @@
+fn gb_compare(input, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 192]=fixed_new()
+	let count=input.len/4
+	for i in 0..<count:
+		w[i]=input.read_u32_le(i*4)
+	let used=gb_coordinate(edit words: w.as_mut_slice(), count:)
+	if used*4!=expected.len: return false
+	for i in 0..<used:
+		if w[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+pub fn test_coordinate_refusals() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 6]=fixed_new()
+	if gb_coordinate(edit words: w.as_mut_slice(), count: 4)!=0: return false
+	if gb_coordinate(edit words: w.as_mut_slice(), count: 7)!=0: return false
+	if gb_coordinate(edit words: w.as_mut_slice(), count: 6)!=0: return false
+	w[5]=131072
+	if gb_coordinate(edit words: w.as_mut_slice(), count: 6)!=0: return false
+	w[5]=65536
+	return gb_coordinate(edit words: w.as_mut_slice(), count: 6)==6
+
+pub fn test_coordinate_no_space() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 30]=fixed_new()
+	w[3]=6
+	w[5]=262165
+	w[6]=1
+	w[7]=32
+	w[8]=1
+	w[9]=262165
+	w[10]=2
+	w[11]=32
+	w[13]=262167
+	w[14]=3
+	w[15]=2
+	w[16]=2
+	w[17]=262187
+	w[18]=1
+	w[19]=4
+	w[20]=1
+	w[21]=327724
+	w[22]=3
+	w[23]=5
+	w[24]=4
+	w[25]=4
+	if gb_coordinate(edit words: w.as_mut_slice().take_mut(29), count: 26)!=0: return false
+	w[3]=4294967295
+	if gb_coordinate(edit words: w.as_mut_slice(), count: 26)!=0: return false
+	w[3]=0
+	return gb_coordinate(edit words: w.as_mut_slice(), count: 26)==0
+
+fn gb_unpack(bytes: Slice[u8], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=bytes.len/4
+	for i in 0..<n:
+		dst[i]=bytes.read_u32_le(i*4)
+	return n
+
+fn gb_same(words: Slice[u32], expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if words.len*4!=expected.len: return false
+	for i in 0..<words.len:
+		if words[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+fn gb_ranges(src, pairs: Slice[u8], code: u64, expected, bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var ranges: FixedArray[u32, 64]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let n=gb_unpack(bytes: pairs, edit dst: ranges.as_mut_slice())
+	let used=gb_compact(src:, edit ranges: ranges.as_mut_slice().take_mut(n), edit dst: dst.as_mut_slice())
+	if used!=code: return false
+	if used>=GM_BAD: return true
+	return used==as_u64(bytes.len) and dst.as_slice().eq_at(0,bytes) and gb_same(words: ranges.as_slice().take(n), expected:)
+
+fn gb_trace(completions, expected: Slice[u8], suffix: u32) -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<completions.len:
+		let op=gb_publish(edit job: job.as_mut_slice(), completion: as_u32(completions[i]))
+		if op!=as_u32(expected[i]): return false
+	return job[1]==suffix
+
+pub fn test_publish() -> bool:
+	facets no_gc, fuel
+	if not gb_trace(completions: b"\x00\x02\x03\x00\x00\x00\x00\x00", expected: b"\x01\x01\x01\x02\x03\x04\x05\x07", suffix: 2): return false
+	if not gb_trace(completions: b"\x00\x01", expected: b"\x01\x08", suffix: 0): return false
+	if not gb_trace(completions: b"\x00\x00\x01\x00\x01", expected: b"\x01\x02\x04\x06\x08", suffix: 0): return false
+	if not gb_trace(completions: b"\x00\x00\x00\x01\x00\x00", expected: b"\x01\x02\x03\x04\x06\x08", suffix: 0): return false
+	return gb_trace(completions: b"\x00\x00\x00\x00\x00\x01\x00", expected: b"\x01\x02\x03\x04\x05\x06\x08", suffix: 0)
+
+pub fn test_temp_names() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let x=gb_temp(pid: 123, suffix: 0, metal: true, edit dst: dst.as_mut_slice())
+	if x!=20 or not dst.as_slice().eq_at(0,b"exact-gpu-bake-123-0"): return false
+	let y=gb_temp(pid: 1, suffix: 4294967295, metal: false, edit dst: dst.as_mut_slice())
+	return y==28 and dst.as_slice().eq_at(0,b".metal-manifest-1-4294967295")
+
+pub fn test_publish_closed() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32, 3]=fixed_new()
+	if gb_publish(edit job: job.as_mut_slice().take_mut(2), completion: 0)!=9: return false
+	job[0]=1
+	job[1]=4294967295
+	if gb_publish(edit job: job.as_mut_slice(), completion: 2)!=8: return false
+	return gb_publish(edit job: job.as_mut_slice(), completion: 0)==9
+
+fn gb_packet(op, target, mode, index, count: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=gb_command(op:, target:, mode:, index:, count:, edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_compile_progress() -> bool:
+	facets no_gc, fuel
+	let ops=b"\x01\x01\x02\x03\x03\x04\x05\x06\x05\x06\x07\x08"
+	let indices=b"\x00\x00\x00\x00\x01\x00\x00\x00\x01\x01\x00\x00"
+	var job: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<ops.len:
+		var status: u32=0
+		if i==1: status=2
+		if gb_compile(edit job: job.as_mut_slice(), count: 2, completion: status)!=as_u32(ops[i]): return false
+		if job[1]!=as_u32(indices[i]): return false
+	if job[2]!=1: return false
+	if not gb_packet(op: 3, target: 0, mode: 0, index: 42, count: 43, expected: b"entry42.metal"): return false
+	return gb_packet(op: 6, target: 1, mode: 1, index: 0, count: 1, expected: b"entry0.metallib")
+
+pub fn test_compile_failure() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32, 4]=fixed_new()
+	for i in 2..<7:
+		job[0]=i
+		if gb_compile(edit job: job.as_mut_slice(), count: 1, completion: 1)!=7: return false
+		if job[3]!=i: return false
+		if gb_compile(edit job: job.as_mut_slice(), count: 1, completion: 1)!=9: return false
+	job[0]=1
+	if gb_compile(edit job: job.as_mut_slice(), count: 0, completion: 1)!=9: return false
+	job[0]=2
+	if gb_compile(edit job: job.as_mut_slice(), count: 0, completion: 0)!=4: return false
+	if gb_compile(edit job: job.as_mut_slice(), count: 0, completion: 0)!=7: return false
+	return gb_version(b"v\x0d\x0aextra")==1 and gb_version(b"x\x0a")==1 and gb_version(b"")==GM_NONE and gb_version(b"\x0a")==0 and gb_version(b"a\x0d")==2
+
+pub fn test_command_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if gb_command(op: 4, target: 0, mode: 1, index: 0, count: 1, edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	if gb_command(op: 8, target: 7, mode: 1, index: 0, count: 1, edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	if gb_command(op: 8, target: 0, mode: 2, index: 0, count: 1, edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	if gb_command(op: 9, target: 0, mode: 1, index: 0, count: 1, edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	var job: FixedArray[u32, 4]=fixed_new()
+	if gb_compile(edit job: job.as_mut_slice().take_mut(3), count: 0, completion: 0)!=10: return false
+	job[0]=1
+	job[2]=4294967295
+	if gb_compile(edit job: job.as_mut_slice(), count: 1, completion: 2)!=9: return false
+	return gb_compile(edit job: job.as_mut_slice(), count: 1, completion: 0)==10
+
+fn gb_plan(present: bool, s: Slice[u8], code: u64, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pairs: FixedArray[u32, 64]=fixed_new()
+	let result=gb_select(present:, s:, edit result: pairs.as_mut_slice())
+	if result!=code: return false
+	if result>=GM_BAD: return true
+	return gb_same(words: pairs.as_slice().take(2*as_u32(result)), expected:)
+
+fn gb_digest(text, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if not gb_key(text:, edit dst: dst.as_mut_slice()): return false
+	return dst.as_slice().eq_at(0,expected)
+
+pub fn test_private_ledger() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if gb_key(text: b"\xff", edit dst: dst.as_mut_slice()): return false
+	if gb_key(text: b"", edit dst: dst.as_mut_slice().take_mut(31)): return false
+	return gb_plan(present: true, s: b"\x00", code: 17179869184, expected: b"")
+
+fn gb_kind(data: Slice[u8], expected: u64) -> bool:
+	facets no_gc, fuel
+	var v: FixedArray[u32, 10]=fixed_new()
+	let n=gb_unpack(bytes: data, edit dst: v.as_mut_slice())
+	return gb_binding(v.as_slice().take(n))==expected
+
+pub fn test_formats() -> bool:
+	facets no_gc, fuel
+	for i in 0..<6:
+		if gb_vertex_kind(format: i, kind: 0): return false
+		if gb_vertex_kind(format: i, kind: 1)!=(i==4): return false
+		if gb_vertex_kind(format: i, kind: 2)!=(i!=4): return false
+	if gb_vertex_kind(format: 6, kind: 2): return false
+	return gb_kind(data: b"", expected: 13)
+
+pub fn test_effect_probe() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if gb_effect(source: b"\xff", edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	let n=gb_effect(source: b"// hi", edit dst: dst.as_mut_slice())
+	let expected=b"// hi\x0afn exact_check_signature() { let exact_value: vec4f = effect(vec4f(0.0), vec4f(0.0), vec2f(0.0), vec2f(0.0), array<vec4f, 8>()); }"
+	return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_game_capacity() -> bool:
+	facets no_gc, fuel
+	let good=b"\xb9\x9d\xf0\xe9\x73\x15\x1b\x5c\xaa\x2d\x34\xbe\x1d\xf4\x4e\x85\x41\xa9\x36\x4b\xf6\x80\x43\xea\x92\x55\x04\x29\x11\x57\x20\xd0\x0b\x00\x00\x00\x00\x00\x00\x00\x2f\x2f\x20\x6d\x6f\x64\x75\x6c\x65\x20\x30\x00\x00\x00\x00\x00\x00\x00\x00"
+	let bad=b"\xb9\x9d\xf0\xe9\x73\x15\x1b\x5c\xaa\x2d\x34\xbe\x1d\xf4\x4e\x85\x41\xa9\x36\x4b\xf6\x80\x43\xea\x92\x55\x04\x29\x11\x57\x20\xd0\x0b\x00\x00\x00\x00\x00\x00\x00\xff\x2f\x20\x6d\x6f\x64\x75\x6c\x65\x20\x30\x00\x00\x00\x00\x00\x00\x00\x00"
+	var pair: FixedArray[u32, 2]=fixed_new()
+	if gb_select(present: true, s: good, edit result: pair.as_mut_slice().take_mut(1))!=17179869184: return false
+	if gb_select(present: true, s: bad, edit result: pair.as_mut_slice())!=17179869184: return false
+	return gb_select(present: true, s: good, edit result: pair.as_mut_slice())==1
+
+fn gb_stage(stage, layouts: u32, bindings, runtime, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u32, 128]=fixed_new()
+	var r: FixedArray[u32, 128]=fixed_new()
+	var dst: FixedArray[u32, 128]=fixed_new()
+	let nb=gb_unpack(bytes: bindings, edit dst: b.as_mut_slice())
+	let nr=gb_unpack(bytes: runtime, edit dst: r.as_mut_slice())
+	let n=expected.len/4
+	let status=gb_slots(stage:, layouts:, bindings: b.as_slice().take(nb), runtime: r.as_slice().take(nr), edit dst: dst.as_mut_slice().take_mut(n))
+	return status==0 and gb_same(words: dst.as_slice().take(n), expected:)
+
+pub fn test_mapping() -> bool:
+	facets no_gc
+	if gb_mapping(index: 0, stride: 4294967295, offset: 4294967295)!=29: return false
+	if gb_mapping(index: 29, stride: 1, offset: 0)!=0: return false
+	if gb_mapping(index: 30, stride: 1, offset: 0)!=33: return false
+	if gb_mapping(index: 0, stride: 0, offset: 0)!=31: return false
+	if gb_mapping(index: 0, stride: 4294967296, offset: 0)!=30: return false
+	return gb_mapping(index: 0, stride: 1, offset: 4294967296)==32
+
+pub fn test_slot_limits() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u32, 96]=fixed_new()
+	var r: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u32, 128]=fixed_new()
+	for kind in 0..<13:
+		for i in 0..<32:
+			b[3*i+2]=kind
+		var code: u32=2
+		var limit: u32=31
+		if kind==0 or kind==1 or kind==7: code=1
+		if kind==3 or kind==5:
+			code=3
+			limit=16
+		if gb_slots(stage: 0, layouts: 0, bindings: b.as_slice().take(3*limit), runtime: r.as_slice().take(0), edit dst: dst.as_mut_slice())!=0: return false
+		if gb_slots(stage: 0, layouts: 0, bindings: b.as_slice().take(3*limit+3), runtime: r.as_slice().take(0), edit dst: dst.as_mut_slice())!=code: return false
+		if dst[0]!=limit: return false
+	b[2]=0
+	if gb_slots(stage: 0, layouts: 30, bindings: b.as_slice().take(3), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if gb_slots(stage: 0, layouts: 31, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if gb_slots(stage: 2, layouts: 0, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if gb_slots(stage: 4, layouts: 0, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if gb_slots(stage: 0, layouts: 0, bindings: b.as_slice().take(1), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if gb_slots(stage: 0, layouts: 0, bindings: b.as_slice(), runtime: r.as_slice().take(1), edit dst: dst.as_mut_slice())!=5: return false
+	if gb_slots(stage: 0, layouts: 0, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice().take_mut(5))!=5: return false
+	r[0]=2
+	return gb_slots(stage: 0, layouts: 0, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice())==4
+
+fn gb_hlsl(src: Slice[u8], ok: bool, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let result=gb_samplers(source: src, edit dst: dst.as_mut_slice())
+	if (result<GM_BAD)!=ok or as_u32(result)!=expected.len: return false
+	return dst.as_slice().eq_at(0,expected)
+
+pub fn test_hlsl_space() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if gb_samplers(source: b"\xff", edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	if gb_samplers(source: b"x", edit dst: dst.as_mut_slice())!=GM_SPACE: return false
+	return gb_samplers(source: b"\x0a", edit dst: dst.as_mut_slice())==1
+
+fn gb_pipe(input, bytes: Slice[u8], rejected: bool) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 16]=fixed_new()
+	let n=gb_unpack(bytes: input, edit dst: words.as_mut_slice())
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if not gb_spirv_bytes(words: words.as_slice().take(n), edit dst: dst.as_mut_slice().take_mut(bytes.len)): return false
+	if not dst.as_slice().eq_at(0,bytes): return false
+	var job: FixedArray[u32, 2]=fixed_new()
+	for i in 0..<3:
+		if gb_spirv_validate(edit job: job.as_mut_slice(), completion: 0)!=i+1: return false
+	if rejected: return gb_spirv_validate(edit job: job.as_mut_slice(), completion: 2)==7
+	return gb_spirv_validate(edit job: job.as_mut_slice(), completion: 0)==4
+
+pub fn test_validator_errors() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32, 2]=fixed_new()
+	if gb_spirv_validate(edit job: job.as_mut_slice().take_mut(1), completion: 0)!=9: return false
+	job[0]=1
+	if gb_spirv_validate(edit job: job.as_mut_slice(), completion: 1)!=5: return false
+	for i in 0..<3:
+		job[0]=2
+		if gb_spirv_validate(edit job: job.as_mut_slice(), completion: 1)!=3: return false
+		var expected: u32=8
+		if i>0: expected=5+i
+		if gb_spirv_validate(edit job: job.as_mut_slice(), completion: i)!=expected: return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if gb_spirv_bytes(words: job.as_slice(), edit dst: dst.as_mut_slice().take_mut(7)): return false
+	if gb_spirv_args(probe: true, edit dst: dst.as_mut_slice())!=9 or not dst.as_slice().eq_at(0,b"--version"): return false
+	let args=b"--target-env\x00vulkan1.1\x00-"
+	return gb_spirv_args(probe: false, edit dst: dst.as_mut_slice())==args.len and dst.as_slice().eq_at(0,args)
+
+pub fn test_slot_max_and_unused() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u32, 6]=fixed_new()
+	b[4]=1
+	var r: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u32, 12]=fixed_new()
+	if gb_slots(stage: 1, layouts: 0, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if dst[1]!=1: return false
+	if gb_slots(stage: 0, layouts: 1, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return dst[9]==256
+
+fn gb_routing(previous: u32, found: bool, sdk: Slice[u8], op: u64, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let code=gb_route(previous:, found:, sdk:, edit dst: dst.as_mut_slice())
+	return (code>>32)==op and as_u32(code)==text.len and dst.as_slice().eq_at(0,text)
+
+pub fn test_route() -> bool:
+	facets no_gc, fuel
+	if gb_env(false) or not gb_env(true): return false
+	if not gb_routing(previous: 0, found: false, sdk: b"macosx", op: 1, text: b"EXACT_METAL_TOOLCHAIN"): return false
+	if not gb_routing(previous: 1, found: false, sdk: b"macosx", op: 3, text: b"xcrun\x00--sdk"): return false
+	if not gb_routing(previous: 2, found: true, sdk: b"macosx", op: 4, text: b"SDKROOT"): return false
+	if not gb_routing(previous: 1, found: true, sdk: b"az", op: 2, text: b"EXACT_METAL_SDK_AZ"): return false
+	if not gb_routing(previous: 3, found: true, sdk: b"a", op: 0, text: b""): return false
+	if not gb_routing(previous: 1, found: true, sdk: b"\x60", op: 0, text: b""): return false
+	if not gb_routing(previous: 1, found: true, sdk: b"{", op: 0, text: b""): return false
+	var dst: FixedArray[u8, 16]=fixed_new()
+	return gb_route(previous: 1, found: true, sdk: b"a", edit dst: dst.as_mut_slice())==0
+
+fn gb_abi(expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let n=gb_metal_abi(edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_sampler_space() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let text=b"StructuredBuffer<uint> g : register(t1, space254);\x0astatic const SamplerState s = nagaSamplerHeap[g[1]];"
+	if gb_samplers(source: text, edit dst: dst.as_mut_slice())!=GM_SPACE: return false
+	let bad=b"StructuredBuffer<uint> q : register(t1, space254);\x0astatic const SamplerState s = nagaSamplerHeap[g[1]];"
+	let refusal=b"unrecognized sampler declaration in HLSL: static const SamplerState s = nagaSamplerHeap[g[1]];"
+	return gb_hlsl(src: bad, ok: false, expected: refusal)
+
+fn gb_samples(offsets, graph, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var starts: FixedArray[u32, 64]=fixed_new()
+	var words: FixedArray[u32, 1024]=fixed_new()
+	var flags: FixedArray[u8, 64]=fixed_new()
+	let n=gb_unpack(bytes: offsets, edit dst: starts.as_mut_slice())
+	let m=gb_unpack(bytes: graph, edit dst: words.as_mut_slice())
+	if not gb_filter(offsets: starts.as_slice().take(n), graph: words.as_slice().take(m), edit globals: flags.as_mut_slice().take_mut(expected.len)): return false
+	return flags.as_slice().eq_at(0,expected)
+
+pub fn test_validator_terminal() -> bool:
+	facets no_gc
+	var job: FixedArray[u32, 2]=fixed_new()
+	job[0]=4
+	return gb_spirv_validate(edit job: job.as_mut_slice(), completion: 0)==9
+
+pub fn test_graph_refusals() -> bool:
+	facets no_gc, fuel
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x02\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if not gb_samples(offsets: b"\x00\x00\x00\x00\x02\x00\x00\x00", graph: b"\x01\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x02\x00\x00\x00\x06\x00\x00\x00", graph: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00", expected: b"\x00"): return false
+	if not gb_samples(offsets: b"\x00\x00\x00\x00\x06\x00\x00\x00\x0a\x00\x00\x00\x0c\x00\x00\x00", graph: b"\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if not gb_samples(offsets: b"\x00\x00\x00\x00\x04\x00\x00\x00\x0b\x00\x00\x00", graph: b"\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x08\x00\x00\x00", graph: b"\x00\x00\x00\x00\x03\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"", graph: b"", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00", graph: b"", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x01\x00\x00\x00\x02\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x03\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x01\x00\x00\x00", graph: b"\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x02\x00\x00\x00", graph: b"\x02\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x02\x00\x00\x00", graph: b"\x00\x00\x00\x00\x01\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x03\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x04\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x02\x00\x00\x00\x06\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x02\x00\x00\x00\x07\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x06\x00\x00\x00", graph: b"\x00\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x04\x00\x00\x00", graph: b"\x00\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x06\x00\x00\x00", graph: b"\x00\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x08\x00\x00\x00\x02\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x04\x00\x00\x00\x03\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	if gb_samples(offsets: b"\x00\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00", graph: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", expected: b"\x00"): return false
+	return gb_samples(offsets: b"\x00\x00\x00\x00\x08\x00\x00\x00", graph: b"\x00\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00", expected: b"\x01")
+
+pub fn test_graph_budget() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 2]=fixed_new()
+	var b: FixedArray[u32, 2]=fixed_new()
+	var flags: FixedArray[u8, 1]=fixed_new()
+	a[1]=2
+	if gb_walk(offsets: a.as_slice(), graph: b.as_slice(), edit globals: flags.as_mut_slice(), budget: 7): return false
+	return gb_walk(offsets: a.as_slice(), graph: b.as_slice(), edit globals: flags.as_mut_slice(), budget: 8)
+
+pub fn test_graph_missing_argument() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 4]=fixed_new()
+	words[1]=1
+	words[2]=2
+	var flags: FixedArray[u8, 1]=fixed_new()
+	var marks: Arena[u32]=arena_new(8)
+	if not marks.push(1) or not marks.push(0): return false
+	if not gb_sample(graph: words.as_slice(), base: 0, expr: 0, edit marks:, edit globals: flags.as_mut_slice()): return false
+	return marks[1]==0
+
+fn gb_layout_test(bytes, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	return gb_layout(bytes:, edit dst: dst.as_mut_slice()) and dst.as_slice().eq_at(0,expected)
+
+fn gb_requests(data, links: Slice[u32], hashes, requested: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	for i in 0..<links.len:
+		if data[3*i]<2:
+			if links[i]!=GM_NONE: return false
+			continue
+		if links[i]>=i or not requested.eq_at(pos,hashes.tail(32*links[i]).take(32)): return false
+		pos+=32
+	return pos==requested.len
+
+fn gb_planned(jobs: Slice[u32], keys, hashes, expected, digest: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<jobs.len/2:
+		if not expected.eq_at(i*64,keys.tail(jobs[2*i]*32).take(32)): return false
+		let j=jobs[2*i+1]
+		if j==GM_NONE:
+			if not expected.eq_at(64*i+32,digest): return false
+		else if not expected.eq_at(64*i+32,hashes.tail(j*32).take(32)): return false
+	return true
+
+fn gb_variant_test(ops, keys, hashes: Slice[u8], code: u32, expected, requested: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32, 64]=fixed_new()
+	var links: FixedArray[u32, 32]=fixed_new()
+	var jobs: FixedArray[u32, 64]=fixed_new()
+	let n=gb_unpack(bytes: ops, edit dst: data.as_mut_slice())
+	let missing=gb_handles(events: data.as_slice().take(n), edit links: links.as_mut_slice().take_mut(n/3))
+	if missing!=0: return missing<=n/3 and code==data[3*(missing-1)]
+	if code>1: return false
+	if not gb_requests(data: data.as_slice(), links: links.as_slice().take(n/3), hashes:, requested:): return false
+	let result=gb_variants(sources: keys, hashes:, links: links.as_slice().take(n/3), edit jobs: jobs.as_mut_slice())
+	if ((result>>32)!=0)!=(code==1) or as_u32(result)!=expected.len/64: return false
+	var empty: FixedArray[u8, 8]=fixed_new()
+	var digest: FixedArray[u8, 32]=fixed_new()
+	if not gb_layout(bytes: empty.as_slice(), edit dst: digest.as_mut_slice()): return false
+	return gb_planned(jobs: jobs.as_slice().take(2*as_u32(result)), keys:, hashes:, expected:, digest: digest.as_slice())
+
+pub fn test_variant_refusal() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32, 3]=fixed_new()
+	var links: FixedArray[u32, 1]=fixed_new()
+	var jobs: FixedArray[u32, 4]=fixed_new()
+	var digest: FixedArray[u8, 32]=fixed_new()
+	let d=digest.as_slice()
+	if gb_handles(events: data.as_slice().take(2), edit links: links.as_mut_slice())!=GM_NONE: return false
+	if gb_handles(events: data.as_slice().take(0), edit links: links.as_mut_slice())!=GM_NONE: return false
+	data[0]=4
+	if gb_handles(events: data.as_slice(), edit links: links.as_mut_slice())!=GM_NONE: return false
+	links[0]=0
+	if gb_variants(sources: d, hashes: d, links: links.as_slice(), edit jobs: jobs.as_mut_slice())!=GB_INVALID_PLAN: return false
+	links[0]=GM_NONE
+	if gb_variants(sources: d, hashes: d, links: links.as_slice(), edit jobs: jobs.as_mut_slice().take_mut(3))!=GB_INVALID_PLAN: return false
+	if gb_variants(sources: d.take(31), hashes: d, links: links.as_slice(), edit jobs: jobs.as_mut_slice())!=GB_INVALID_PLAN: return false
+	if gb_variants(sources: d, hashes: d.take(31), links: links.as_slice(), edit jobs: jobs.as_mut_slice())!=GB_INVALID_PLAN: return false
+	if gb_variants(sources: d, hashes: b"", links: links.as_slice(), edit jobs: jobs.as_mut_slice())!=GB_INVALID_PLAN: return false
+	if gb_variants(sources: d, hashes: d, links: links.as_slice(), edit jobs: jobs.as_mut_slice())!=1: return false
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if gb_layout(bytes: d.take(8), edit dst: buf.as_mut_slice().take_mut(31)): return false
+	if gb_layout(bytes: d.take(7), edit dst: buf.as_mut_slice()): return false
+	return not gb_layout(bytes: d.take(9), edit dst: buf.as_mut_slice())
+
+fn gb_output_test(mode: u32, sdk, args, status, data, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=gb_output(mode:, sdk:, args:, status:, data:, edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+	if n==0: return true
+	return gb_output(mode:, sdk:, args:, status:, data:, edit dst: dst.as_mut_slice().take_mut(n-1))==GM_NONE
+
+pub fn test_output_invalid() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if gb_output(mode: 3, sdk: b"x", args: b"x", status: b"", data: b"", edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	if gb_output(mode: 1, sdk: b"x", args: b"", status: b"", data: b"", edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	for i in 0..<20:
+		if gb_output(mode: 1, sdk: b"x", args: b"a\x00b", status: b"x", data: b"", edit dst: dst.as_mut_slice().take_mut(i))!=GM_NONE: return false
+	return true
+
+fn gb_hold_test(s, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32, 16]=fixed_new()
+	let n=gb_hold(s:, edit held: dst.as_mut_slice().take_mut(expected.len/4))
+	if n!=expected.len/4 or not gb_same(words: dst.as_slice().take(n), expected:): return false
+	return gb_hold(s:, edit held: dst.as_mut_slice().take_mut(n-1))==GM_NONE
+
+fn gb_override_test(name, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=gb_override(count: 1, named: true, name:, edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_entries_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var held: FixedArray[u32, 1]=fixed_new()
+	if gb_hold(s: b"", edit held: held.as_mut_slice())!=GM_NONE: return false
+	if gb_hold(s: dst.as_slice().take(8), edit held: held.as_mut_slice())!=0: return false
+	if gb_hold(s: dst.as_slice().take(9), edit held: held.as_mut_slice())!=GM_NONE: return false
+	dst[8]=4
+	if gb_hold(s: dst.as_slice().take(17), edit held: held.as_mut_slice())!=GM_NONE: return false
+	dst[8]=3
+	if gb_hold(s: dst.as_slice().take(17), edit held: held.as_mut_slice())!=1: return false
+	if gb_admit(reflected: 0, entries: 0, layouts: 31)!=1: return false
+	if gb_admit(reflected: 0, entries: 1, layouts: 0)!=1: return false
+	if gb_admit(reflected: 1, entries: 2, layouts: 0)!=1: return false
+	if gb_admit(reflected: 1, entries: 1, layouts: 30)!=0: return false
+	if gb_admit(reflected: 1, entries: 1, layouts: 31)!=2: return false
+	if gb_override(count: 1, named: true, name: b"\xff", edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	if gb_override(count: 0, named: false, name: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if gb_override(count: 2, named: false, name: b"", edit dst: dst.as_mut_slice().take_mut(8))!=GM_NONE: return false
+	let msg=b"WGSL override <unnamed> is unsupported until pipeline constants are recorded"
+	return gb_override(count: 1, named: false, name: b"", edit dst: dst.as_mut_slice())==msg.len and dst.as_slice().eq_at(0,msg)
+
+pub fn test_duplicate_source_table() -> bool:
+	facets no_gc, fuel
+	var hashes: FixedArray[u8, 64]=fixed_new()
+	var links: FixedArray[u32, 2]=fixed_new()
+	var jobs: FixedArray[u32, 8]=fixed_new()
+	links[0]=GM_NONE
+	return gb_variants(sources: hashes.as_slice(), hashes: hashes.as_slice(), links: links.as_slice(), edit jobs: jobs.as_mut_slice())==GB_INVALID_PLAN

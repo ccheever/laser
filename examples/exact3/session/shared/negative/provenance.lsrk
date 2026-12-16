@@ -1,0 +1,5 @@
+from "types.lsrk" import SesLocations
+from "provenance.lsrk" import SesReader, ses_reader_new
+pub fn test_bad_reader() -> bool:
+	let r=ses_reader_new(snapshot: 0,engine: 0,locations: SesLocations(development: 0,components: 0))
+	return r.engine==0

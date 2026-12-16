@@ -1,0 +1,222 @@
+from "text.lsrk" import base_compare, base_find, base_scalar, base_validate, base_whitespace
+
+// Test-only S2 driver. The joined devices reader owns JSON decoding,
+// duplicate object members and stable key order. Its lease policy differs.
+fn at_controls_match(s, part: Slice[u8]) -> bool:
+	facets fuel
+	return base_find(s:, needle: part, start: 0)>=0
+
+fn at_controls_runtime(b: Slice[u8], t: Arena[AtDevicesToken], list: u32, edit borrowed: u32, edit phone: u32) -> bool:
+	facets fuel
+	var i=list+1
+	var first: u32=0
+	while i<t.at(list).end:
+		let dev=i
+		i=t.at(i).end
+		let available=at_devices_member(b:, t:, parent: dev, key: b"isAvailable")
+		if t.at(available).tag!=8: continue
+		let id=at_devices_member(b:, t:, parent: dev, key: b"udid")
+		if t.at(id).tag!=6: continue
+		if at_devices_has(b:, t:, parent: dev, key: b"state", value: b"Booted"):
+			borrowed=id
+			return true
+		let name=t.at(at_devices_member(b:, t:, parent: dev, key: b"name"))
+		if first==0 and name.tag==6 and at_controls_match(s: b.take(name.hi).tail(name.lo), part: b"iPhone"):
+			first=id
+	if first!=0: phone=first
+	return false
+
+// Upper word: 0 absent, 1 borrowed, 2 must boot, 3 short loan, 4 allocation
+// failure. Low word is the byte length, so an empty string is still present.
+@export_abi
+pub fn at_controls_s2_select(raw: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var storage: Arena[u8]=arena_new(0)
+	var t: Arena[AtDevicesToken]=arena_new(0)
+	var cursor: u32=0
+	if not at_devices_allocate(n: raw.len, edit storage:): return 0x400000000
+	let code=at_devices_parse(s: raw, edit text: storage.as_mut_slice(), edit t:, edit cursor:)
+	if code==36: return 0x400000000
+	if code!=0: return 0
+	let b=storage.as_slice()
+	let obj=at_devices_member(b:, t:, parent: 1, key: b"devices")
+	if t.at(obj).tag!=3: return 0
+	var links: Arena[u32]=arena_new(0)
+	for i in 0..<t.len:
+		if not links.push(0): return 0x400000000
+	if not at_devices_keys(b:, t:, obj:, edit links:): return 0x400000000
+	// Traverse ascending keys, replacing each choice only when a higher
+	// runtime offers a candidate of the same class.
+	var borrowed: u32=0
+	var phone: u32=0
+	var key=links.at(obj)
+	while key!=0:
+		let token=t.at(key)
+		if t.at(key+1).tag==1 and at_controls_match(s: b.take(token.hi).tail(token.lo), part: b"iOS"):
+			let found=at_controls_runtime(b:, t:, list: key+1, edit borrowed:, edit phone:)
+		key=links.at(key)
+	var index=borrowed
+	var kind: u64=1
+	if index==0:
+		index=phone
+		kind=2
+	if index==0: return 0
+	let id=t.at(index)
+	let n=id.hi-id.lo
+	if n>dst.len: return 0x300000000|as_u64(n)
+	for i in 0..<n: dst[i]=b[id.lo+i]
+	return (kind<<32)|as_u64(n)
+
+fn at_controls_add(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<s.len:
+		if not buf.push(s[i]): return false
+	return true
+
+fn at_controls_seed(s, anchor, replacement: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets fuel
+	let found=base_find(s:, needle: anchor, start: 0)
+	if found<0: return false
+	let i=as_u32(found)
+	return at_controls_add(edit buf: dst, s: s.take(i)) and at_controls_add(edit buf: dst, s: replacement) and at_controls_add(edit buf: dst, s: s.tail(i+anchor.len))
+
+// File numbers are Field, TextArea, Harness, Unobserved, FieldSeedIme,
+// TextAreaSeedRo. The caller discards unpublished arenas on refusal.
+fn at_controls_s2_file(file: u32, field, events, area, insets, growing, harness: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets fuel
+	if base_validate(s: field)!=as_u64(field.len) or base_validate(s: events)!=as_u64(events.len): return false
+	if base_validate(s: area)!=as_u64(area.len) or base_validate(s: insets)!=as_u64(insets.len): return false
+	if base_validate(s: growing)!=as_u64(growing.len) or base_validate(s: harness)!=as_u64(harness.len): return false
+	if file==2: return at_controls_add(edit buf: dst, s: harness)
+	if file==3: return at_controls_add(edit buf: dst, s: field)
+	var source: Arena[u8]=arena_new(0)
+	if file==0 or file==4:
+		if not at_controls_add(edit buf: source, s: field) or not source.push(10) or not at_controls_add(edit buf: source, s: events): return false
+		if file==4: return at_controls_seed(s: source.as_slice(), anchor: b"if input.markedTextRange != nil {", replacement: b"if false {", edit dst:)
+	else:
+		if file!=1 and file!=5: return false
+		if not at_controls_add(edit buf: source, s: area) or not source.push(10): return false
+		if not at_controls_add(edit buf: source, s: insets) or not source.push(10) or not at_controls_add(edit buf: source, s: growing): return false
+		if file==5: return at_controls_seed(s: source.as_slice(), anchor: b"let canEdit = enabled && editable && !readonly", replacement: b"let canEdit = enabled && editable", edit dst:)
+	return at_controls_add(edit buf: dst, s: source.as_slice())
+
+record AtControlsS2:
+	stage: u32
+	owned: bool
+	failed: bool
+	length: u32
+
+fn at_controls_bin(edit buf: Arena[u8], v: u32) -> bool:
+	facets fuel
+	if v==0: return at_controls_add(edit buf:, s: b"/s2_textarea_bin")
+	if v==1: return at_controls_add(edit buf:, s: b"/s2_textarea_core")
+	if v==2: return at_controls_add(edit buf:, s: b"/s2_textarea_unobserved")
+	if v==3: return at_controls_add(edit buf:, s: b"/s2_textarea_seed_ime")
+	return at_controls_add(edit buf:, s: b"/s2_textarea_seed_ro")
+
+fn at_controls_sdk(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	var start=s.len
+	var end=s.len
+	while i<s.len:
+		let ch=base_scalar(s:, at: i)
+		if as_u32(ch)==0xffffffff: return false
+		if not base_whitespace(x: as_u32(ch)):
+			if start==s.len: start=i
+			end=as_u32(ch>>32)
+		i=as_u32(ch>>32)
+	return at_controls_add(edit buf:, s: s.take(end).tail(start))
+
+fn at_controls_compile(v: u32, arm: bool, sdk, dir: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if not at_controls_add(edit buf:, s: b"swiftc\x00-parse-as-library\x00-sdk\x00") or not at_controls_sdk(edit buf:, s: sdk): return false
+	if arm:
+		if not at_controls_add(edit buf:, s: b"\x00-target\x00arm64"): return false
+	else:
+		if not at_controls_add(edit buf:, s: b"\x00-target\x00x86_64"): return false
+	if not at_controls_add(edit buf:, s: b"-apple-ios16.0-simulator\x00-swift-version\x005\x00-D\x00FIELD\x00-D\x00FIELD_POLICY\x00-D\x00FIELD_INPUT\x00-D\x00FIELD_CHANGE\x00-D\x00CAPTURED_SHOWN\x00"): return false
+	if v!=1 and v!=2 and not at_controls_add(edit buf:, s: b"-D\x00CANVAS_FIELD_EVENTS\x00"): return false
+	if not at_controls_add(edit buf:, s: dir): return false
+	if v==2:
+		if not at_controls_add(edit buf:, s: b"/Unobserved.swift\x00"): return false
+	else if v==3:
+		if not at_controls_add(edit buf:, s: b"/FieldSeedIme.swift\x00"): return false
+	else:
+		if not at_controls_add(edit buf:, s: b"/Field.swift\x00"): return false
+	if not at_controls_add(edit buf:, s: dir): return false
+	if v==4:
+		if not at_controls_add(edit buf:, s: b"/TextAreaSeedRo.swift\x00"): return false
+	else:
+		if not at_controls_add(edit buf:, s: b"/TextArea.swift\x00"): return false
+	if not at_controls_add(edit buf:, s: dir) or not at_controls_add(edit buf:, s: b"/Harness.swift\x00-o\x00"): return false
+	return at_controls_add(edit buf:, s: dir) and at_controls_bin(edit buf:, v:)
+
+fn at_controls_request(job: AtControlsS2, arm: bool, sdk, dir, id: Slice[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	let n=job.stage
+	if n<10:
+		if n%2==0: return at_controls_add(edit buf:, s: b"--sdk\x00iphonesimulator\x00--show-sdk-path")
+		return at_controls_compile(v: n/2, arm:, sdk:, dir:, edit buf:)
+	if n==10: return at_controls_add(edit buf:, s: b"simctl\x00list\x00devices\x00available\x00-j")
+	if job.length>id.len or n>18: return false
+	let device=id.take(job.length)
+	if n==11: return at_controls_add(edit buf:, s: b"simctl\x00boot\x00") and at_controls_add(edit buf:, s: device)
+	if n==12: return at_controls_add(edit buf:, s: b"simctl\x00bootstatus\x00") and at_controls_add(edit buf:, s: device) and at_controls_add(edit buf:, s: b"\x00-b")
+	if n==18: return at_controls_add(edit buf:, s: b"simctl\x00shutdown\x00") and at_controls_add(edit buf:, s: device)
+	if not at_controls_add(edit buf:, s: b"simctl\x00spawn\x00") or not at_controls_add(edit buf:, s: device) or not buf.push(0): return false
+	return at_controls_add(edit buf:, s: dir) and at_controls_bin(edit buf:, v: n-13)
+
+fn at_controls_expect(n, code: u32, stdout, stderr: Slice[u8]) -> bool:
+	facets fuel
+	if n<15: return code==0 and at_controls_match(s: stdout, part: b"S2_TEXTAREA_SIM_PASSED")
+	if code!=1: return false
+	if n==15: return at_controls_match(s: stderr, part: b"single-line field must deliver only the subscribed focus event")
+	if n==16: return at_controls_match(s: stderr, part: b"IME markedTextRange != nil MUST block engine overwrite")
+	return at_controls_match(s: stderr, part: b"readonly textarea must set UITextView.isEditable = false")
+
+// Codes 0/1/2 mean success, child failure and launch failure. No device
+// is a successful compile-only exit. Only a lease we booted is shut down.
+fn at_controls_complete(edit job: AtControlsS2, code: u32, stdout, stderr: Slice[u8], edit id: Slice[u8]) -> bool:
+	facets fuel
+	let n=job.stage
+	if n>18 or code>2: return false
+	job.stage=19
+	if n<10:
+		job.failed=code!=0 or (n%2==0 and base_validate(s: stdout)!=as_u64(stdout.len))
+		if not job.failed: job.stage=n+1
+	else if n==10 and code==0:
+		let result=at_controls_s2_select(raw: stdout, edit dst: id)
+		let kind=as_u32(result>>32)
+		if kind>2: return false
+		job.length=as_u32(result)
+		if kind==1: job.stage=13
+		if kind==2: job.stage=11
+	else if n==11:
+		if code==0 or (code==1 and at_controls_match(s: stderr, part: b"Unable to boot device in current state: Booted")): job.stage=12
+	else if n==12:
+		if code==1: job.stage=18
+		if code==0:
+			job.owned=true
+			job.stage=13
+	else if n>=13 and n<18:
+		job.failed=not at_controls_expect(n:, code:, stdout:, stderr:)
+		if not job.failed and n<17: job.stage=n+1
+		else if job.owned: job.stage=18
+	return true
+
+// Expose the same SDK trim and first-only source substitutions to the
+// generated differential. A missing seed anchor or bad UTF-8 refuses.
+@export_abi
+pub fn at_controls_s2_text(mode: u32, raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if mode==0:
+		if not at_controls_sdk(edit buf:, s: raw): return -1
+	else if mode==1:
+		if not at_controls_s2_file(file: 4, field: raw, events: b"", area: b"", insets: b"", growing: b"", harness: b"", edit dst: buf): return -1
+	else:
+		if not at_controls_s2_file(file: 5, field: b"", events: b"", area: raw, insets: b"", growing: b"", harness: b"", edit dst: buf): return -1
+	if buf.len>dst.len: return -2
+	for i in 0..<buf.len: dst[i]=buf.at(i)
+	return as_i64(buf.len)

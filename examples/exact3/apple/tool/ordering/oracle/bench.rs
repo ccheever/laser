@@ -14,6 +14,17 @@ fn main(){
     let names=order_file::ValidatedOrderFile::parse_bytes(data.to_vec(),"sample").unwrap();
     let kind=std::env::args().nth(1).unwrap();
     let workload=std::env::args().nth(2).unwrap();
+    if workload=="repeated" {
+        use std::io::Write;
+        let names=vec!["a".to_owned();100_000];
+        let mut rows=b"# Symbols:\n".to_vec();
+        for i in 0..100_000 {writeln!(&mut rows,"0x{i:x}\t0\t[1] a").unwrap()}
+        let now=Instant::now();
+        if kind=="k" {k::verify_link_map_order(black_box(&rows),black_box(&names)).unwrap()}
+        else {order_file::verify_link_map_order(black_box(&rows),black_box(&names)).unwrap()}
+        println!("{}",now.elapsed().as_nanos());
+        return
+    }
     let now=Instant::now();
     macro_rules! batch {
         ($module:ident) => {

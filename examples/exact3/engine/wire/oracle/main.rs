@@ -143,8 +143,10 @@ fn frames() {
         depth: b.max_depth as _,
     };
     let mut seed = 94u64;
+    let mut variants = 0;
     for group in 0..4 {
         for n in 0..=255u8 {
+            variants += 1;
             let r = ffi::wire_variant(group, n.into()).unwrap();
             let exp = match group {
                 0 => DeliveryVerdictTag::decode(n).map(|e| e as u8),
@@ -192,7 +194,8 @@ fn frames() {
         PAGE_MODULE,
         std::fs::read_to_string("../generator/wire.mjs").unwrap()
     );
-    for i in 0..8000 {
+    let mut cases = 0;
+    for i in 0..2_000_000 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         let x = seed;
         let y = x.rotate_left(19);
@@ -275,6 +278,7 @@ fn frames() {
             let mut f = [77; 9];
             let mut data = [88; 128];
             let r = ffi::wire_decode(id != 0, frame, &limits, &mut f, &mut data).unwrap();
+            cases += 1;
             match exp {
                 Err(e) => {
                     assert_eq!((r.code, r.value, r.limit), error(e));
@@ -291,5 +295,5 @@ fn frames() {
             }
         }
     }
-    println!("32000 frame results and 1024 enum results matched")
+    println!("{cases} frame results and {variants} enum results matched")
 }

@@ -62,6 +62,10 @@ def render():
                      + ', '.join(f'`{name}`' for name in names) + ' in '
                      + ', '.join(f'`{name}`' for name in paths) + '.')
             clients[group].append('* ' + entry)
+    if any(r['state'] == 'adopted' and r['seam'] == 'Distinct document and shape keys' for r in rows('SEAMS.tsv')):
+        clients['generator'].append('The generator calls the key table in shared/keys.lsrk from generator/population.lsrk. '
+                                    'lc_generate_population selects a range and publishes the three distinct counts together. '
+                                    'The native and Wasm checks compare both sets for every corpus.')
     assert not catalog
     marker = '## Shared operations on Update 6'
     previous = Path('LEAD-NOTES.md').read_text().split(marker)[0].rstrip()
@@ -80,6 +84,10 @@ def render():
              'including both zero offers per direction. The adapter converts only the returned bytes and tree words.']
     for group, entries in sorted(clients.items()):
         notes.extend(['', '### ' + group, ''])
+        if group == 'inline':
+            notes += ['The live digest adapter lends both input pairs to lc_inline_digest_inputs in inline/selector.lsrk. '
+                      'The K caller uses lc_control_digest_kind from shared/digests.lsrk. '
+                      'The digest tests poison the unused pair and check refusal before publication.', '']
         if group == 'flex':
             notes += ['The scroll_flex producer uses shared/properties.lsrk to build and publish sorted rows. '
                       'See lc_flex_gutter in flex/scroll_flex.lsrk and flex/oracle/gutter.rs.', '']

@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+shared/root_choice.lsrk	11	1	or	and	refused	1	if direct or serial==0: op=0
+shared/root_choice.lsrk	11	1	==	!=	refused	1	if direct or serial==0: op=0
+shared/root_choice.lsrk	17	1	q.op!=3 or done.session!=q.session or done.epoch!=q.epoch	false	refused	1	if q.op!=3 or done.session!=q.session or done.epoch!=q.epoch: return false
+shared/root_choice.lsrk	17	1	q.op!=3 or done.session!=q.session or done.epoch!=q.epoch	true	refused	1	if q.op!=3 or done.session!=q.session or done.epoch!=q.epoch: return false
+shared/root_choice.lsrk	17	1	or	and	refused	1	if q.op!=3 or done.session!=q.session or done.epoch!=q.epoch: return false
+shared/root_choice.lsrk	18	1	!=	==	refused	1	if done.serial!=q.serial or done.resource!=q.resource or done.count!=0: return false
+shared/root_choice.lsrk	18	1	false	true	refused	1	if done.serial!=q.serial or done.resource!=q.resource or done.count!=0: return false
+shared/root_choice.lsrk	18	1	done.serial!=q.serial or done.resource!=q.resource or done.count!=0	false	refused	1	if done.serial!=q.serial or done.resource!=q.resource or done.count!=0: return false
+shared/root_choice.lsrk	18	1	or	and	refused	1	if done.serial!=q.serial or done.resource!=q.resource or done.count!=0: return false
+shared/root_choice.lsrk	18	1	!=	==	refused	1	if done.serial!=q.serial or done.resource!=q.resource or done.count!=0: return false
+shared/root_choice.lsrk	18	1	done.serial!=q.serial or done.resource!=q.resource or done.count!=0	true	refused	1	if done.serial!=q.serial or done.resource!=q.resource or done.count!=0: return false
+shared/root_choice.lsrk	20	1	==	!=	refused	1	check=SesRootCheck(request: q,contained: done.status==0 and matched)

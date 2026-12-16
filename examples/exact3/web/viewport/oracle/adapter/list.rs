@@ -1,17 +1,11 @@
 use crate::vp::{emit, flags, k};
 
 pub(crate) fn enabled(plan: &Plan) -> bool {
-    let platforms = crate::resource::sources::platforms(plan);
-    let mut tree=Tree::new(plan);
-    let rows: Vec<_> = plan.regions.iter().enumerate().map(|(i, r)| {
-        (r.kind == RegionKind::Each) as u8 | ((contained(plan, i,&mut tree) as u8) << 1)
-    }).collect();
-    k::web_viewport_enabled(platforms, &rows).unwrap()
+    list_selection(plan,crate::vp::plan_view::NONE)
 }
 
-pub(crate) fn retained(plan: &Plan, id: usize) -> bool {
-    k::web_viewport_retained(crate::resource::sources::platforms(plan),
-        plan.regions[id].kind == RegionKind::Each, contained(plan, id,&mut Tree::new(plan))).unwrap()
+pub(crate) fn retained(plan:&Plan,id:usize)->bool{
+    list_selection(plan,id as u32)
 }
 
 pub(crate) fn adopt_rows(plan: &Plan, development: bool, startup: bool) -> &'static str {

@@ -1,0 +1,13 @@
+from "types.lsrk" import ClRequest
+from "asset_windows.lsrk" import ClAssetWindow, cl_window_begin, cl_window_issue
+
+@export_abi
+pub fn cl_asset_windows_guard(op, value: u32) -> bool:
+  let s=cl_window_begin(generation: 1, serial: 0, handle: value, length: 1, start: 0, size: 1, stride: 0, text: false)
+  return s.phase==0
+
+@export_abi
+pub fn cl_asset_windows_capacity() -> bool:
+  var s=cl_window_begin(generation: 1, serial: 4, handle: 0, length: 8, start: 0, size: 8, stride: 4, text: false)
+  if cl_window_issue(edit state: s, capacity: 3)!=7 or s.phase!=0 or s.request.serial!=4: return false
+  return cl_window_issue(edit state: s, capacity: 4)==1 and s.request.length==4 and s.request.serial==5

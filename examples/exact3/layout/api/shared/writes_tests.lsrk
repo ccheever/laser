@@ -1,0 +1,50 @@
+fn la_write_probe(operation: u32, capture: u64, edit m: Slice[u64], edit h: Slice[u64], edit removed: Slice[u64], edit state: Slice[u64]) -> u32:
+	m[5]=m[5]+1
+	h[0]=capture
+	removed[0]=as_u64(operation)
+	state[0]=state[0]*10+as_u64(operation)
+	return operation
+
+pub fn test_la_write_ownership() -> bool:
+	var rows: Arena[LaQueuedWrite]=arena_new(0)
+	let owner=la_write_owner(session: 0x100000005, generation: 0x200000002, tree: 9, identity: 0x700000005)
+	if owner.session!=0x100000005 or owner.generation!=0x200000002 or owner.tree!=9 or owner.identity!=0x700000005: return false
+	var payload: u64=99
+	if la_write_live(owner:, rows:, id: 0) or la_write_discard(owner:, edit rows:, id: 0, edit capture: payload): return false
+	if payload!=99: return false
+	let id=la_write_save(owner:, edit rows:, operation: 0, capture: 0xffffffffffffffff)
+	if id!=0 or not la_write_live(owner:, rows:, id:) or la_write_live(owner:, rows:, id: 1): return false
+	for i in 0..<4:
+		var other=owner
+		if i==0: other.session=5
+		if i==1: other.generation=2
+		if i==2: other.tree=10
+		if i==3: other.identity=5
+		if la_write_live(owner: other, rows:, id:): return false
+		if la_write_discard(owner: other, edit rows:, id:, edit capture: payload): return false
+	if payload!=99 or not la_write_discard(owner:, edit rows:, id:, edit capture: payload): return false
+	if payload!=0xffffffffffffffff or rows.at(0).capture!=0 or rows.at(0).live: return false
+	if la_write_discard(owner:, edit rows:, id:, edit capture: payload): return false
+	return la_write_save(owner:, edit rows:, operation: 0xffffffff, capture: 0)==1 and rows.at(1).operation==0xffffffff and not la_write_live(owner:, rows:, id:)
+
+pub fn test_la_write_apply() -> bool:
+	var rows: Arena[LaQueuedWrite]=arena_new(0)
+	let owner=la_write_owner(session: 8, generation: 9, tree: 32, identity: 0x100000003)
+	var m: FixedArray[u64, 24]=fixed_new()
+	var h: FixedArray[u64, 1]=fixed_new()
+	var removed: FixedArray[u64, 1]=fixed_new()
+	var state: FixedArray[u64, 1]=fixed_new()
+	var result: u32=18
+	for i in 0..<3:
+		if la_write_save(owner:, edit rows:, operation: i, capture: 0x900000000+as_u64(i))!=i: return false
+	m[4]=3
+	if la_write_with(owner:, edit rows:, id: 0, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit removed: removed.as_mut_slice(), edit state: state.as_mut_slice(), edit result:, apply: la_write_probe): return false
+	m[4]=owner.identity
+	if la_write_with(owner:, edit rows:, id: 0, edit m: m.as_mut_slice().take_mut(23), edit h: h.as_mut_slice(), edit removed: removed.as_mut_slice(), edit state: state.as_mut_slice(), edit result:, apply: la_write_probe): return false
+	if la_write_with(owner:, edit rows:, id: 3, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit removed: removed.as_mut_slice(), edit state: state.as_mut_slice(), edit result:, apply: la_write_probe): return false
+	if result!=18 or m[5]!=0 or h[0]!=0 or removed[0]!=0 or state[0]!=0: return false
+	for i in 0..<3:
+		if not la_write_with(owner:, edit rows:, id: i, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit removed: removed.as_mut_slice(), edit state: state.as_mut_slice(), edit result:, apply: la_write_probe): return false
+		if result!=i or m[5]!=as_u64(i)+1 or h[0]!=0x900000000+as_u64(i) or removed[0]!=as_u64(i): return false
+		if la_write_with(owner:, edit rows:, id: i, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit removed: removed.as_mut_slice(), edit state: state.as_mut_slice(), edit result:, apply: la_write_probe): return false
+	return state[0]==12 and m[5]==3 and result==2

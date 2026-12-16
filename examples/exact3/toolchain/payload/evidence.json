@@ -1,9 +1,9 @@
 {
   "scope": "payload binary validation, directories, host calls and protocol tests",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
-  "source_sha256": "7ec1c94717110f17e6c73143bbdd7d541b8c986aa9aaf9cad7737e230869a157",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "source_sha256": "8ebbae6160b327c267b0dda7242f96ab71b512a7d76e69d8a091ce030a1c34cb",
   "rungs": {
     "1": {
       "commands": [
@@ -130,13 +130,45 @@
         {
           "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
           "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
         }
       ],
-      "approved": 1915,
-      "residual": 916
+      "approved": 1945,
+      "residual": 913
     },
     "2": {
       "commands": [
+        {
+          "command": "$CRATE/shared/entries/check.sh",
+          "exit": 0
+        },
         {
           "command": "rustc --version",
           "exit": 0
@@ -166,6 +198,10 @@
           "exit": 0
         },
         {
+          "command": "$CARGO_TARGET_DIR/release/xtc-oracle loan",
+          "exit": 0
+        },
+        {
           "command": "$CARGO_TARGET_DIR/release/xtc-oracle unicode",
           "exit": 0
         },
@@ -185,167 +221,209 @@
           "command": "node wasm.js fault.wasm",
           "seed": 0,
           "exit": 1,
-          "expected": "wrong result at 0"
+          "expected": "directory 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 1,
           "exit": 1,
-          "expected": "wrong result at 0"
+          "expected": "directory 13"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 2,
           "exit": 1,
-          "expected": "wrong result at 26"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 3,
           "exit": 1,
-          "expected": "wrong result at 6"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 4,
           "exit": 1,
-          "expected": "wrong result at 1"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 5,
           "exit": 1,
-          "expected": "wrong result at 4"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 6,
           "exit": 1,
-          "expected": "wrong result at 57"
+          "expected": "directory 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 7,
           "exit": 1,
-          "expected": "wrong result at 45"
+          "expected": "wrong result at 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 8,
           "exit": 1,
-          "expected": "wrong result at 41"
+          "expected": "wrong result at 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 9,
           "exit": 1,
-          "expected": "wrong result at 181"
+          "expected": "wrong result at 26"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 10,
           "exit": 1,
-          "expected": "wrong result at 212"
+          "expected": "wrong result at 6"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 11,
           "exit": 1,
-          "expected": "wrong result at 235"
+          "expected": "wrong result at 1"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 12,
           "exit": 1,
-          "expected": "wrong result at 249"
+          "expected": "wrong result at 4"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 13,
           "exit": 1,
-          "expected": "wrong result at 348"
+          "expected": "wrong result at 57"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 14,
           "exit": 1,
-          "expected": "wrong result at 264"
+          "expected": "wrong result at 45"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 15,
           "exit": 1,
-          "expected": "wrong result at 264"
+          "expected": "wrong result at 41"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 16,
           "exit": 1,
-          "expected": "wrong result at 256"
+          "expected": "wrong result at 181"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 17,
           "exit": 1,
-          "expected": "directory 1"
+          "expected": "wrong result at 212"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 18,
           "exit": 1,
-          "expected": "directory 9"
+          "expected": "wrong result at 235"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 19,
           "exit": 1,
-          "expected": "directory 2"
+          "expected": "wrong result at 249"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 20,
           "exit": 1,
-          "expected": "directory 2"
+          "expected": "wrong result at 348"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 21,
           "exit": 1,
-          "expected": "private protocol checks"
+          "expected": "wrong result at 264"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 22,
           "exit": 1,
-          "expected": "directory 0"
+          "expected": "wrong result at 264"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 23,
           "exit": 1,
-          "expected": "directory 3"
+          "expected": "wrong result at 256"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 24,
           "exit": 1,
-          "expected": "directory 0"
+          "expected": "directory 1"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 25,
           "exit": 1,
-          "expected": "private protocol checks"
+          "expected": "directory 9"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 26,
           "exit": 1,
-          "expected": "directory 60"
+          "expected": "directory 2"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 27,
+          "exit": 1,
+          "expected": "directory 2"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 28,
+          "exit": 1,
+          "expected": "private protocol checks"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 29,
+          "exit": 1,
+          "expected": "directory 0"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 30,
+          "exit": 1,
+          "expected": "directory 3"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 31,
+          "exit": 1,
+          "expected": "directory 0"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 32,
+          "exit": 1,
+          "expected": "private protocol checks"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 33,
+          "exit": 1,
+          "expected": "directory 60"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 34,
           "exit": 1,
           "expected": "directory 5"
         }
@@ -403,6 +481,11 @@
       ],
       "native_adapter": 538,
       "host_pairs": 6,
+      "file_loan": {
+        "comparisons": 5,
+        "largest": 4294967295,
+        "driver_sha256": "f4ea9f82fadaa3466ac92f75e32e6dd90a3d70d5fb878ff022e3edb4a39fad6e"
+      },
       "unicode_debug": {
         "scalars": 1112064,
         "transitions": 1825
@@ -570,8 +653,11 @@
       "directories_sha256": "6e1a4b3ccd2e6a193d21afee87dd1fe174b129d1fc8fb7702833d869854622f0",
       "three_arm": 538,
       "wasm32": 538,
-      "mutations_refused": 28,
-      "mutations_sha256": "a5b1aa627c495bdc172e24db09b3fc602ababacaa2f36e41ade96229bb82f3f7",
+      "mutations_refused": 35,
+      "mutations_sha256": "a675bbf5b7bf036f441c9745599673e8d68b9723cd944855510b157021e2916b",
+      "mutation_inputs_sha256": "eaf798c96334736b833932317bea18cc48a38291ac46ca64c2afbf181114b1a1",
+      "mutation_commands_sha256": "99c43a2c3f0b34800dcd871f7cd44e447d03ff6c536eb9827985af4bd9b30205",
+      "cached_mutations": 35,
       "passed": true
     },
     "3": {
@@ -587,10 +673,12 @@
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
-    "xtc.lsrk": "7ec1c94717110f17e6c73143bbdd7d541b8c986aa9aaf9cad7737e230869a157"
+    "xtc.lsrk": "8ebbae6160b327c267b0dda7242f96ab71b512a7d76e69d8a091ce030a1c34cb",
+    "xtc_entries.lsrk": "145335026309ded41ca75d6c2f19b35d0acd75f3bde36ed4edf985021ed0af28"
   },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "coverage_sha256": "57d18eec0691fc5fb07d334f17103bfad3c7831387c19cad95530f2879f06759",
+  "entries_sha256": "5ad322111e3472ea240144d1856c3f2f8c2e1a8a4355e3e15d9ef7c39dc3e52b",
+  "coverage_sha256": "fe391c6a0b750ee0db0e302dee5af42c398115c1bd3d37fe21ab08df9e67d92a",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "passed": true
 }

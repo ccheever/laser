@@ -1,0 +1,27 @@
+from "types.lsrk" import XtcOriginFloor
+
+pub fn xtc_floor_new() -> XtcOriginFloor:
+	return XtcOriginFloor(next_timestamp_seq: 0,prior_timestamp_seq_floor: 0,effective_now: 0)
+
+// A missing directory contributes no sequence. A live entry at zero
+// still advances. Reject overflow before replacing an existing floor.
+pub fn xtc_floor_recover(edit row: XtcOriginFloor, head, now, prior, time_floor: u64, present, live: bool) -> bool:
+	facets no_gc, fuel
+	var next=head
+	var prev: u64=0
+	if present and (live or prior>0):
+		if prior==0xffffffffffffffff: return false
+		prev=prior
+		if head<=prior: next=prior+1
+	row.next_timestamp_seq=next
+	row.prior_timestamp_seq_floor=prev
+	row.effective_now=now
+	if time_floor>now: row.effective_now=time_floor
+	return true
+
+pub fn xtc_floor_read(row: XtcOriginFloor, edit state: Slice[u64]) -> unit:
+	requires state.len==3
+	facets no_gc, fuel
+	state[0]=row.next_timestamp_seq
+	state[1]=row.prior_timestamp_seq_floor
+	state[2]=row.effective_now

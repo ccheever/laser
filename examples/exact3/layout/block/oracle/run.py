@@ -55,10 +55,27 @@ def run(*args, cwd=None, env=None, fail=False, log=None):
         res=invoke(24)
     if log:
         (tmp / log).write_bytes(res.stdout)
-    if fail != bool(res.returncode):
+    if fail != bool(res.returncode) or (args[:2]==[laser,"test"] and res.returncode!=int(fail)):
         print(res.stdout[-3000:].decode(errors="replace"))
         raise RuntimeError(label)
     return res.stdout
+
+
+def laser_tests(path, *, cwd=None, fail=False):
+    # Each invocation requests one entry. A negative run must reach a
+    # failing test. Entry errors and invalidations never count.
+    report = json.loads(run(laser, "test", path, "--native-timeout-ms", "3600000",
+                            "--json", cwd=cwd, fail=fail))
+    assert report["test_report_version"] == 2 and report["entry_errors"] == 0
+    assert report["ok"] is (not fail)
+    entry, = report["entries"]
+    assert entry["path"] == str(path) and entry["status"] == "complete"
+    assert entry["error"] is None and entry["tests"]
+    counts = Counter(t["status"] for t in entry["tests"])
+    assert not set(counts) - {"passed", "failed"}
+    assert counts["passed"] == report["passed"] and counts["failed"] == report["failed"]
+    assert bool(report["failed"]) == fail
+    return report
 
 
 def join(files):

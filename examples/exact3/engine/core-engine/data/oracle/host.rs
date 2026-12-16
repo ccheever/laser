@@ -10,3 +10,24 @@ fn harvest_facts() {
         }
     }
 }
+
+#[test]
+fn harvest_callback_before_open() {
+    let (plan, _, _) = boot();
+    let mut engine:CoreEngine=CoreEngine::new(&plan, 1, HostInputs{
+        viewport:DEFAULT_VIEWPORT,platform:Box::new(Fixed),column:StyleColumn::Web
+    }).unwrap();
+    let captured=String::from("moved into host facts");
+    let mut calls=0;
+    assert_eq!(engine.update_host_facts(|f|{
+        calls+=1;
+        f.activities_json=Some(captured);
+        f.seed=-0.;
+    }),Verdict::Accepted);
+    assert_eq!(engine.update_host_facts(|f|{
+        calls+=1;
+        assert_eq!(f.activities_json.as_deref(),Some("moved into host facts"));
+        assert_eq!(f.seed.to_bits(),(-0.0f64).to_bits());
+    }),Verdict::Accepted);
+    assert_eq!(calls,2);
+}

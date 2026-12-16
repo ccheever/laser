@@ -1,0 +1,56 @@
+// Number fields precede two length-delimited UTF-8 fields. Only tag
+// zero needs the optional-presence flags, since an empty string is
+// distinct from an absent description. Interpolated bytes stay opaque.
+fn pt_report_text(s,pattern: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var w=PtWriter(p: 0,n: 0,ok: true)
+	if not pt_fields(s:,fmt: pattern,edit w:,edit dst:): return -1
+	return as_i64(w.n)
+
+@export_abi
+pub fn pt_report(tag: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	requires s.len>=8
+	if tag==0:
+		let fields=s.tail(8)
+		let n=fields.read_u32_le(0)
+		let rest=fields.tail(4+n)
+		let choice=pt_detail(has_input: (s[0]&1)!=0,has_state: (s[0]&2)!=0,input_bytes: as_u64(n),state_bytes: as_u64(rest.read_u32_le(0)))
+		if choice==3: return pt_report_text(s: fields,pattern: b"^. Saved ^",edit dst:)
+		if choice==1: return pt_report_text(s: fields,pattern: b"^",edit dst:)
+		if choice==2: return pt_report_text(s: rest,pattern: b"^",edit dst:)
+		return pt_report_text(s:,pattern: b"Recorded prefixes differ",edit dst:)
+	if tag==1: return pt_report_text(s:,pattern: b"player $ at tick $ ^",edit dst:)
+	if tag==2: return pt_report_text(s:,pattern: b"absent",edit dst:)
+	if tag==3: return pt_report_text(s:,pattern: b"Input frame $, event $. Baseline ^ against candidate ^",edit dst:)
+	if tag==4: return pt_report_text(s:,pattern: b"export_capsule reload failed: ^",edit dst:)
+	if tag==5: return pt_report_text(s:,pattern: b"recorder start failed: ^",edit dst:)
+	if tag==6: return pt_report_text(s:,pattern: b"recording tick $: ^",edit dst:)
+	if tag==7: return pt_report_text(s:,pattern: b"recorder observe failed: ^",edit dst:)
+	if tag==8: return pt_report_text(s:,pattern: b"recorder finish failed: ^",edit dst:)
+	if tag==9: return pt_report_text(s:,pattern: b"^ failed replay: ^",edit dst:)
+	if tag==10: return pt_report_text(s:,pattern: b"invalid capsule: ^ ^",edit dst:)
+	if tag==11: return pt_report_text(s:,pattern: b"capsule identity Identity { logic: $, content: $ } does not match build identity Identity { logic: $, content: $ }; use verify_held_save for cross-build reload",edit dst:)
+	if tag==12: return pt_report_text(s:,pattern: b"recording ends in a panic. Use Replay::step_pending to replay the unfinished tick",edit dst:)
+	if tag==13: return pt_report_text(s:,pattern: b"^ ^",edit dst:)
+	if tag==14: return pt_report_text(s:,pattern: b". Recorded hash 0x@, emitted 0x@. Replay emitted 0x@",edit dst:)
+	if tag==15: return pt_report_text(s:,pattern: b"candidate restart failed: ^",edit dst:)
+	if tag==16: return pt_report_text(s:,pattern: b"world state diverged past Section::Identity",edit dst:)
+	if tag==17: return pt_report_text(s:,pattern: b"diff load error: ^",edit dst:)
+	if tag==18: return pt_report_text(s:,pattern: b"pixel ($, $) outside id buffer $x$",edit dst:)
+	if tag==19: return pt_report_text(s:,pattern: b"E0971 ^",edit dst:)
+	if tag==20: return pt_report_text(s:,pattern: b"E0$ ^",edit dst:)
+	if tag==22: return pt_report_text(s:,pattern: b"invalid base64 length",edit dst:)
+	if tag==23: return pt_report_text(s:,pattern: b"invalid base64 character",edit dst:)
+	if tag==24: return pt_report_text(s:,pattern: b"invalid base64 padding",edit dst:)
+	if tag==30: return pt_report_text(s:,pattern: b"geometry id-pass failed: InvalidDimensions { width: $, height: $ }",edit dst:)
+	if tag==31: return pt_report_text(s:,pattern: b"geometry id-pass failed: ZeroId",edit dst:)
+	if tag==32: return pt_report_text(s:,pattern: b"geometry id-pass failed: IdOverflow($)",edit dst:)
+	if tag==33: return pt_report_text(s:,pattern: b"geometry id-pass failed: InvalidGeometry(\"triangle index count must be a multiple of 3\")",edit dst:)
+	if tag==34: return pt_report_text(s:,pattern: b"geometry id-pass failed: InvalidGeometry(\"triangle index out of vertex bounds\")",edit dst:)
+	if tag==35: return pt_report_text(s:,pattern: b"geometry id-pass failed: InvalidGeometry(\"vertex coordinates must be finite\")",edit dst:)
+	if tag==36: return pt_report_text(s:,pattern: b"geometry id-pass failed: InvalidGeometry(\"MVP matrix entries must be finite\")",edit dst:)
+	if tag==37: return pt_report_text(s:,pattern: b"geometry id-pass failed: InvalidGeometry(\"alpha mask dimensions must be positive\")",edit dst:)
+	if tag==38: return pt_report_text(s:,pattern: b"geometry id-pass failed: InvalidGeometry(\"alpha mask dimensions overflow\")",edit dst:)
+	if tag==39: return pt_report_text(s:,pattern: b"geometry id-pass failed: InvalidGeometry(\"alpha mask byte length mismatch\")",edit dst:)
+	if tag==40: return pt_report_text(s:,pattern: b"pick failed: UnregisteredId($)",edit dst:)
+	if tag==41: return pt_report_text(s:,pattern: b"pick failed: TranslucentAttributed { id: $ }",edit dst:)
+	return -2

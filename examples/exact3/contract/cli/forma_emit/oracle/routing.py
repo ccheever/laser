@@ -7,6 +7,8 @@ import stage
 # green when its binding is muted. Require one named failure per test.
 tests = {
     'forma_gen': {
+        'fe_gen_design': '''let path=PathBuf::from("a.forma");
+        assert_eq!(gen_path(&Default::default(),Some(path.clone()),Path::new("."),Path::new("."),Path::new("app.contract")),Some(path));''',
         'fe_selected': '''
         let checked=exact_forma::check("forma t\\n\\ntheme\\n  example = #123456\\n",&contract_lower::forma_vocab()).unwrap();
         assert!(rust(&checked,"app.forma").contains("EXAMPLE"));''',
@@ -14,6 +16,16 @@ tests = {
         'screaming': 'assert_eq!(screaming("helloWorld"),"HELLO_WORLD");',
     },
     'forma_import_css': {
+        'fe_css_turn': (stage.root/'overlay_route.rs').read_text()+'''let token=Token{name:"ink".into(),value:"blue".into(),fixed:true,note:None};
+        let diag=Refusal{line:Some(7),id:"broken".into(),message:"why".into(),shown:"diagnostic".into()};
+        let mut refused=vec![];
+        let mut header=css_header(&Default::default(),2,0);
+        let req=crate::fe::call(ffi::cli_fe_css_turn,&header);
+        assert_eq!(req,[b'I',11,34,1,1,0]);
+        header[44..].copy_from_slice(&[req[1],req[2],req[3],req[0]]);
+        let (retry,left,other)=next_css(header,7,&[token],&[diag],&mut refused);
+        assert!(retry && left.is_empty() && other.is_empty());
+        assert_eq!(refused[0].1,"`ink = blue`: [broken] why");''',
         'fe_cascade': '''let (items, errors)=read(":root{--a:red;--b:blue}html{--a:black}");
         assert!(errors.is_empty()); assert_eq!(items.len(),2); assert_eq!(items[0].value,"red");''',
         'fe_without': '''assert_eq!(without_block("abc","// forma:import x").unwrap().0,"abc");''',
@@ -25,11 +37,7 @@ tests = {
         let items=read_source(&dir).unwrap();
         std::fs::remove_dir_all(dir).unwrap();
         assert_eq!(items,vec![("a.json".into(),"a".into())]);''',
-        'fe_source_step': '''let dir=crate::fe::fixture();
-        std::fs::write(dir.join("one.JSON"),"1").unwrap();
-        let items=read_source(&dir).unwrap();
-        std::fs::remove_dir_all(dir).unwrap();
-        assert_eq!(items.len(),1);''',
+        'fe_walk': (stage.root/'walk_route.rs').read_text(),
         'op_json': '''assert_eq!(op_json(&Op::RemoveToken{name:"ink".into()})["name"],"ink");''',
         'forma_marks_only': '''assert!(marks_only(&json!({"marks":[]})));''',
         'plan': '''assert!(plan(&json!({"kind":17}),None,&[]).is_err());''',
@@ -105,6 +113,10 @@ pub fn fixture()->std::path::PathBuf{
     wanted=set()
     for module, cases in tests.items():
         with (folder/(module+'.rs')).open('a') as f:
+            if module=='forma_import':
+                stock=(stage.source/'forma_import.rs').read_text()
+                read=stock[stock.index('fn read_source(path:'):stock.index('fn import_json')]
+                f.write('\n'+read.replace('fn read_source','fn reference_source'))
             for key, body in cases.items():
                 name='route_'+key
                 wanted.add(module+'::'+name)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+candidates.lsrk	9	1	not	(removed)	refused	6	if not child.push(none): return -1
+candidates.lsrk	9	1	not child.push(none)	false	refused	6	if not child.push(none): return -1
+candidates.lsrk	12	1	==	!=	refused	5	if parent==none: continue
+candidates.lsrk	12	1	parent==none	false	refused	1	if parent==none: continue
+candidates.lsrk	14	1	child.at(parent)==none	true	refused	6	if child.at(parent)==none:
+candidates.lsrk	20	1	nodes[id*8]!=view	true	refused	6	if nodes[id*8]!=view: continue
+candidates.lsrk	20	1	!=	==	refused	6	if nodes[id*8]!=view: continue
+candidates.lsrk	22	1	not	(removed)	refused	6	if arm!=none and not web_view_baked_arm(regions:, arms:, baked:, arm:): continue
+candidates.lsrk	22	1	arm!=none and not web_view_baked_arm(regions:, arms:, baked:, arm:)	true	refused	1	if arm!=none and not web_view_baked_arm(regions:, arms:, baked:, arm:): continue
+candidates.lsrk	22	1	!=	==	refused	6	if arm!=none and not web_view_baked_arm(regions:, arms:, baked:, arm:): continue
+candidates.lsrk	26	1	or	and	refused	6	if text>=count or child.at(text)!=none: continue
+candidates.lsrk	26	1	text>=count or child.at(text)!=none	true	refused	6	if text>=count or child.at(text)!=none: continue
+candidates.lsrk	26	1	>=	>	refused	8	if text>=count or child.at(text)!=none: continue
+candidates.lsrk	26	1	text>=count or child.at(text)!=none	false	refused	5	if text>=count or child.at(text)!=none: continue
+candidates.lsrk	27	1	web_view_first_region(regions:, arms:, baked:, component:, parent: id, arm:)!=none	true	refused	5	if web_view_first_region(regions:, arms:, baked:, component:, parent: id, arm:)!=none: continue
+candidates.lsrk	28	1	web_view_first_region(regions:, arms:, baked:, component:, parent: button, arm:)!=none	true	refused	7	if web_view_first_region(regions:, arms:, baked:, component:, parent: button, arm:)!=none: continue
+candidates.lsrk	28	1	!=	==	refused	6	if web_view_first_region(regions:, arms:, baked:, component:, parent: button, arm:)!=none: continue
+candidates.lsrk	29	1	web_view_first_region(regions:, arms:, baked:, component:, parent: text, arm:)!=none	false	refused	6	if web_view_first_region(regions:, arms:, baked:, component:, parent: text, arm:)!=none: continue
+candidates.lsrk	29	1	web_view_first_region(regions:, arms:, baked:, component:, parent: text, arm:)!=none	true	refused	5	if web_view_first_region(regions:, arms:, baked:, component:, parent: text, arm:)!=none: continue
+candidates.lsrk	32	1	nodes[button*8+7]!=1	true	refused	6	if nodes[button*8+7]!=1: continue
+candidates.lsrk	32	1	nodes[button*8+7]!=1	false	refused	7	if nodes[button*8+7]!=1: continue
+candidates.lsrk	32	1	!=	==	refused	6	if nodes[button*8+7]!=1: continue
+candidates.lsrk	34	1	h==none	true	refused	5	if h==none: continue
+candidates.lsrk	37	1	dialogs[i]==h	true	refused	6	if dialogs[i]==h: dialog=true
+candidates.lsrk	38	1	dialog	true	refused	6	if dialog: continue
+candidates.lsrk	41	1	!=	==	refused	6	if web_view_parameter(handlers:, actions:, h:, offset: 0)!=none: continue
+candidates.lsrk	41	1	web_view_parameter(handlers:, actions:, h:, offset: 0)!=none	true	refused	1	if web_view_parameter(handlers:, actions:, h:, offset: 0)!=none: continue
+candidates.lsrk	42	1	args>actions[action*5+2]	true	refused	6	if args>actions[action*5+2]: continue
+candidates.lsrk	42	1	>	>=	refused	5	if args>actions[action*5+2]: continue
+candidates.lsrk	62	1	a.len<9 or e.len!=2	false	refused	7	if a.len<9 or e.len!=2: return -3
+candidates.lsrk	62	1	<	<=	SURVIVED	5	if a.len<9 or e.len!=2: return -3
+candidates.lsrk	66	1	<	<=	refused	7	if a[i]<prior or a[i]>data.len: return -3
+candidates.lsrk	66	1	>	>=	SURVIVED	6	if a[i]<prior or a[i]>data.len: return -3
+candidates.lsrk	75	1	not web_view_valid(nodes:, regions:, arms:, bindings:, handlers:, actions:)	true	refused	1	if not web_view_valid(nodes:, regions:, arms:, bindings:, handlers:, actions:): return -3
+candidates.lsrk	75	1	not	(removed)	refused	6	if not web_view_valid(nodes:, regions:, arms:, bindings:, handlers:, actions:): return -3
+candidates.lsrk	75	1	not web_view_valid(nodes:, regions:, arms:, bindings:, handlers:, actions:)	false	refused	1	if not web_view_valid(nodes:, regions:, arms:, bindings:, handlers:, actions:): return -3
+candidates.lsrk	76	1	baked.len!=web_view_regions(regions) or t.len!=baked.len	true	refused	1	if baked.len!=web_view_regions(regions) or t.len!=baked.len: return -3
+candidates.lsrk	76	1	!=	==	refused	5	if baked.len!=web_view_regions(regions) or t.len!=baked.len: return -3
+candidates.lsrk	76	1	baked.len!=web_view_regions(regions) or t.len!=baked.len	false	refused	2	if baked.len!=web_view_regions(regions) or t.len!=baked.len: return -3
+candidates.lsrk	76	1	!=	==	refused	6	if baked.len!=web_view_regions(regions) or t.len!=baked.len: return -3

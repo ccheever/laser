@@ -24,7 +24,7 @@ def reference():
     shutil.copyfile(rust/cli/'Cargo.toml',tree/cli/'Cargo.toml')
     shutil.rmtree(tree/cli/'fe_capture',ignore_errors=True)
     shutil.rmtree(tree/cli/'fe_route',ignore_errors=True)
-    for mod in modules+['main']:
+    for mod in modules+['main','lib']:
         shutil.copyfile(source/(mod+'.rs'),dest/(mod+'.rs'))
     for path in ['build.rs','src/fe.rs','src/emit.rs','src/designs.json']:
         (tree/cli/path).unlink(missing_ok=True)
@@ -82,7 +82,10 @@ def install():
     replace('forma_gen','use std::fmt::Write;', 'use std::path','')
     replace('forma_gen','pub fn camel','/// A length, a type token','')
     replace('forma_gen','/// A value as CSS outside','pub fn run','')
-    append('forma_gen','adapter/folding.rs','adapter/generate.rs')
+    replace('forma_gen','    let Some(path) = design.or_else(', ' else {\n        eprintln!("contract forma gen: {input}', '    let Some(path) = gen_path(&params,design,app,root,&contract)')
+    replace('forma_gen','        .or_else(|e| match path.exists()', '        .map_err(|e| vec!', '        .or_else(|e| gen_read_error(&params,path.exists(),e))')
+    append('fe','adapter/app_design.rs')
+    append('forma_gen','adapter/folding.rs','adapter/generate.rs','adapter/path_choice.rs')
     replace('forma_export','const KEPT_BYTES:', '/// The baselines kept','')
     replace('forma_export','pub fn baselines','/// A directory','')
     replace('forma_export','fn kept_files','#[cfg(test)]','')
@@ -105,28 +108,26 @@ def install():
             id:"forma-import-source",message:why,line:1,col:1,
         }]));
     }''')
-    replace('forma_import','            if kind.is_dir() {','                let name = p',"""            let tag=match (kind.is_dir(),file,kind.is_symlink()) {
-                (true,_,_)=>1, (_,true,false)=>2, (_,true,true)=>3, _=>0
-            };
-            let step=crate::fe::ffi::cli_fe_source_step(tag,out.len() as u32,entry.file_name().as_encoded_bytes()).unwrap();
-            match step {
-                1 => stack.push(p),
-                3 => return Err(std::io::Error::other("more than 10,000 JSON files")),
-                2 => {""")
-    replace('forma_import','                out.push((name, std::fs::read_to_string(&p)?));','fn import_json',"""                out.push((name, std::fs::read_to_string(&p)?));
-                }
-                _ => {}
-            }
-        }
-    }
-    Ok(source_pairs(&out.iter().flat_map(|(n,t)|[n.as_str(),t.as_str()]).collect::<Vec<_>>(),false))
-}
-""")
+    replace('forma_import','fn read_source(path:', 'fn import_json', (adapter/'walk.rs').read_text())
     append('forma_import','adapter/op.rs','adapter/import.rs','adapter/sources.rs')
     replace('forma_import_css','/// One custom property declaration read','/// The source\'s name','')
     replace('forma_import_css','fn without_block','/// A token\'s mark','')
     replace('forma_import_css','/// The indent of the',None,'')
-    append('forma_import_css','adapter/markers.rs','adapter/css.rs','adapter/read.rs')
+    append('lib','adapter/overlay.rs')
+    css='forma_import_css'
+    replace(css,'    let whole = !app.tokens', '    let canonical =', (adapter/'select_css.rs').read_text())
+    replace(css,'        let (mut dropped, mut outside)', '    };\n    let say_refused', (adapter/'retry.rs').read_text())
+    path=dest/(css+'.rs')
+    path.write_text(path.read_text()
+        .replace('let block = first..first + tokens.len();','let mut lease=contract::FeCache::default();')
+        .replace('fn checked(', 'fn checked(lease: &mut contract::FeCache,')
+        .replace('match checked(&text,', 'match checked(&mut lease,&text,')
+        .replace('let (said, folded) = match checked', 'let (said, folded, header) = match checked')
+        .replace('Vec<exact_forma::Checked>), String>', 'Vec<exact_forma::Checked>, Vec<u8>), String>')
+        .replace('said.collect(), Vec::new()', 'said.collect(), Vec::new(), css_header(app,2,12)')
+        .replace('said.collect(), folding.tokens', 'said.collect(), folding.tokens, header'))
+    append(css,'adapter/markers.rs','adapter/css.rs','adapter/read.rs',
+           'adapter/refusal_fields.rs','adapter/admission.rs')
     append('fe','adapter/args.rs')
     for mod,(stop,bindings) in commands.items():
         body='''pub fn run(args: &[String]) -> ExitCode {

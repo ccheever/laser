@@ -78,11 +78,12 @@ def history_tests(lines,lit):
         data,rows,before,expected=json.loads(line)
         tests+=f'''pub fn test_cli_fe_history_{i}() -> bool:
 	var dst: FixedArray[u8, 512]=fixed_new()
+	var code: FixedArray[u32, 1]=fixed_new()
 	var rows: FixedArray[u32, {max(1,len(rows))}]=fixed_new()
 '''
         tests+=''.join(f'\trows[{j}]={x}\n' for j,x in enumerate(rows) if x)
-        tests+=f'''	if cli_history_compare(s: {lit(bytes(data).hex())}, rows: rows.as_slice().take({len(rows)}), before: {before}, edit dst: dst.as_mut_slice())!={len(expected)}: return false
-	return dst.as_slice().eq_at(0, {lit(bytes(expected).hex())})
+        tests+=f'''	if cli_history_compare(s: {lit(bytes(data).hex())}, rows: rows.as_slice().take({len(rows)}), before: {before}, old: b"", fresh: b"", edit code: code.as_mut_slice(), edit dst: dst.as_mut_slice())!={len(expected)}: return false
+	return code[0]==0 and dst.as_slice().eq_at(0, {lit(bytes(expected).hex())})
 '''
     return tests
 

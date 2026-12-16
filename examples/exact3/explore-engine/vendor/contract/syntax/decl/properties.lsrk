@@ -185,12 +185,12 @@ fn cs_decl_property_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], 
   a[line+4]=form
   return CsResult(status: CS_OK, value: line)
 
-fn cs_p_property_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+fn cs_p_property_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32]) -> CsResult:
   facets fuel
   let start=p.pos
-  let word_result=cs_p_field_name(edit p:, tokens:)
-  if word_result.status!=CS_OK: return word_result
-  let word=word_result.value
+  let token=cs_p_next(edit p:, tokens:)
+  if token.kind!=CS_T_IDENT: return CsResult(status: CS_DECL_PANIC, value: start)
+  let word=start
   let kind=cs_decl_row(edit a:, ty: 72, tag: 0, n: 1)
   if kind==CS_NONE: return cs_decl_full()
   if cs_decl_is(tokens:, text:, idx: word, word: b"after"):
@@ -207,7 +207,7 @@ fn cs_p_property_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
     if check160.status!=CS_OK: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected|expected `refuses`, found %d", x: CS_NONE, y: CS_NONE)
     a[kind+1]=3
   else if not cs_decl_is(tokens:, text:, idx: word, word: b"always"):
-    return CsResult(status: CS_DECL_INPUT, value: start)
+    return CsResult(status: CS_DECL_PANIC, value: start)
   if cs_p_peek_kind(p:, tokens:)!=CS_T_STR: return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-expected-string|expected the property's name in quotes, found %d", x: CS_NONE, y: CS_NONE)
   let name=p.pos
   let literal=cs_p_next(edit p:, tokens:)
@@ -218,9 +218,15 @@ fn cs_p_property_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
   a[root+3]=start
   a[root+4]=kind
   a[root+5]=name
+  return cs_decl_more_properties(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:)
+
+fn cs_decl_more_properties(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32], root: u32) -> CsResult:
+  facets fuel
+  let kind=a[root+4]
   let tag=a[kind+1]
-  if tag!=3 and cs_decl_indent(edit p:, tokens:):
+  if tag!=3 and (state[0]!=0 or cs_decl_indent(edit p:, tokens:)):
     while cs_p_block_more(edit p:, tokens:):
+      let saved=cs_decl_save(p:, a:, edit state:, root:, begin: 0, parent: CS_NONE, singleton: CS_NONE)
       let line_result=cs_decl_property_line(edit p:, tokens:, text:, edit a:, replies:, after: tag!=0)
       if line_result.status!=CS_OK: return line_result
       let line=line_result.value
@@ -242,7 +248,7 @@ fn cs_p_requires_clause(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], e
   a[clause+4]=span
   return CsResult(status: CS_OK, value: clause)
 
-fn cs_p_action_body(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32]) -> CsResult:
+fn cs_p_action_body(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32]) -> CsResult:
   facets fuel
   if cs_p_at_punct(p:, tokens:, text:, word: b"{"): return cs_decl_bad(edit a:, at: p.pos, msg: b"syntax-legacy-brace-block|braced `{ ... }` blocks were retired in Contract Slate v1 (LLP 1248): use a trailing `:` and an indented block", x: CS_NONE, y: CS_NONE)
   let res189=cs_decl_header(edit p:, tokens:, text:)
@@ -250,8 +256,13 @@ fn cs_p_action_body(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
   let root=cs_decl_row(edit a:, ty: 0, tag: 0, n: 2)
   if root==CS_NONE: return cs_decl_full()
   let mark=p.pos
-  if cs_decl_indent(edit p:, tokens:):
+  return cs_decl_more_action(edit p:, tokens:, text:, edit a:, replies:, edit state:, root:, mark:)
+
+fn cs_decl_more_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit a: Slice[u32], replies: Slice[u32], edit state: Slice[u32], root, mark: u32) -> CsResult:
+  facets fuel
+  if state[0]!=0 or cs_decl_indent(edit p:, tokens:):
     while cs_p_block_more(edit p:, tokens:):
+      let saved=cs_decl_save(p:, a:, edit state:, root:, begin: mark, parent: CS_NONE, singleton: CS_NONE)
       let sm=p.pos
       let discard=cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-")
       if discard: a[10]=sm
@@ -263,6 +274,7 @@ fn cs_p_action_body(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
       else:
         let stmt_result=cs_decl_child(edit p:, edit a:, replies:, op: 5, arg: CS_NONE)
         if stmt_result.status!=CS_OK: return stmt_result
+        if p.pos<=sm: return CsResult(status: CS_DECL_INPUT, value: sm)
         let stmt=stmt_result.value
         let item=cs_decl_row(edit a:, ty: 0, tag: 0, n: 1)
         if item==CS_NONE: return cs_decl_full()

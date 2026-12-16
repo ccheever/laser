@@ -1,0 +1,117 @@
+fn ca_space_end(x: Slice[u8], a,b: u32, spaces: bool) -> u32:
+	facets no_gc, fuel
+	var j=a
+	while j<b:
+		let scalar=base_scalar(s: x,at: j)
+		if base_whitespace(as_u32(scalar))!=spaces: break
+		j=as_u32(scalar>>32)
+	return j
+
+fn ca_kept(x: Slice[u8], key,b,m,n: u32) -> u32:
+	facets no_gc, fuel
+	if (m&4)!=0 and ca_eq_ascii(x:, a: key, n: b-key, s: b"tab"): return 1
+	if ca_eq_ascii(x:, a: key, n: b-key, s: b"escape"):
+		if m==10 and n==2: return 2
+		if m==2 and n==1: return 3
+	if m==6 and n==2 and ca_eq_ascii(x:, a: key, n: b-key, s: b"delete"): return 4
+	if m==4 and n==1:
+		if ca_eq_ascii(x:, a: key, n: b-key, s: b"f4"): return 5
+		if ca_eq_ascii(x:, a: key, n: b-key, s: b"space"): return 6
+	return 0
+
+fn ca_reason(edit d: Slice[u8], p,k: u32) -> u32:
+	facets no_gc, fuel
+	if k==1: return ca_text(edit d:, p:, s: b"switching windows")
+	if k==2: return ca_text(edit d:, p:, s: b"opening Task Manager")
+	if k==3: return ca_text(edit d:, p:, s: b"opening Start")
+	if k==4: return ca_text(edit d:, p:, s: b"its security screen")
+	if k==5: return ca_text(edit d:, p:, s: b"closing the window")
+	return ca_text(edit d:, p:, s: b"the window's system menu")
+
+fn ca_plus(x: Slice[u8], key,b: u32) -> bool:
+	facets no_gc, fuel
+	return (b-key==1 and x[key]==43) or ca_eq_ascii(x:, a: key, n: b-key, s: b"plus")
+
+fn ca_sibling(x: Slice[u8], a,key,b: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=ca_held(x:, a:, key:, sibling: true, edit d:, pos:)
+	p=ca_text(edit d:, p:, s: b"+")
+	if b-key==1 and x[key]==43:
+		p=ca_text(edit d:, p:, s: b"Plus")
+		return p
+	return ca_part(x:, a: key, b:, edit d:, p:)
+
+fn ca_has_sibling(x: Slice[u8], text,key,b,m,n: u32) -> bool:
+	facets no_gc, fuel
+	let end=ca_start(x:, i: text)
+	var i=ca_space_end(x:, a: text+25, b: end, spaces: true)
+	let rest=x.tail(key)
+	let s=rest.take(b-key)
+	while i<end:
+		let j=ca_space_end(x:, a: i, b: end, spaces: false)
+		let k=ca_key(x:, a: i, b: j)
+		let mods=ca_mods(x:, a: i, key: k, count: false)
+		if (mods&m)==mods and ca_mods(x:, a: i, key: k, count: true)==n:
+			if ca_eq_ascii(x:, a: k, n: j-k, s:) or (ca_plus(x:, key: k, b: j) and ca_plus(x:, key:, b:)): return true
+		i=ca_space_end(x:, a: j, b: end, spaces: true)
+	return false
+
+fn ca_list(x: Slice[u8], text,a,key,b: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	let end=ca_start(x:, i: text)
+	var i=ca_space_end(x:, a: text+25, b: end, spaces: true)
+	var p=pos
+	let rest=x.tail(a)
+	let s=rest.take(b-a)
+	while i<end:
+		let j=ca_space_end(x:, a: i, b: end, spaces: false)
+		if p!=pos:
+			p=ca_text(edit d:, p:, s: b" ")
+		p=ca_part(x:, a: i, b: j, edit d:, p:)
+		let other=x.tail(i)
+		let chord=other.take(j-i)
+		if base_compare(a: chord,b: s)==0:
+			p=ca_text(edit d:, p:, s: b" ")
+			p=ca_sibling(x:, a:, key:, b:, edit d:, pos: p)
+		i=ca_space_end(x:, a: j, b: end, spaces: true)
+	return p
+
+fn ca_windows(x: Slice[u8], attr,text,a,key,b,mods: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	if mods>=16: return p
+	if (mods&1)!=0:
+		let m=(mods&14)|2
+		var n: u32=1
+		if (m&4)!=0: n+=1
+		if (m&8)!=0: n+=1
+		if ca_has_sibling(x:, text:, key:, b:, m:, n:): return p
+		let kept=ca_kept(x:, key:, b:, m:, n:)
+		p=ca_error(edit d:, pos: p, span: ca_span(x:, i: attr), id: b"analyze-shortcut-meta-only")
+		p=ca_text(edit d:, p:, s: b"`aria-keyshortcuts` \"")
+		p=ca_part(x:, a:, b:, edit d:, p:)
+		p=ca_text(edit d:, p:, s: b"\" has no Control chord beside it: on Windows `Meta` is the Windows key, whose chords the shell takes before the app hears them, and a host matches a chord as written, so this shortcut never fires there; ")
+		if kept!=0:
+			p=ca_text(edit d:, p:, s: b"its Control chord, \"")
+			p=ca_sibling(x:, a:, key:, b:, edit d:, pos: p)
+			p=ca_text(edit d:, p:, s: b"\", Windows keeps for ")
+			p=ca_reason(edit d:, p:, k: kept)
+			p=ca_text(edit d:, p:, s: b", so add another")
+		else:
+			p=ca_text(edit d:, p:, s: b"add \"")
+			p=ca_sibling(x:, a:, key:, b:, edit d:, pos: p)
+			p=ca_text(edit d:, p:, s: b"\" beside it: \"")
+			p=ca_list(x:, text:, a:, key:, b:, edit d:, pos: p)
+			p=ca_text(edit d:, p:, s: b"\"")
+	else:
+		let kept=ca_kept(x:, key:, b:, m: mods, n: ca_mods(x:, a:, key:, count: true))
+		if kept==0: return p
+		p=ca_error(edit d:, pos: p, span: ca_span(x:, i: attr), id: b"analyze-shortcut-windows-reserved")
+		p=ca_text(edit d:, p:, s: b"`aria-keyshortcuts` \"")
+		p=ca_part(x:, a:, b:, edit d:, p:)
+		p=ca_text(edit d:, p:, s: b"\" is a chord Windows keeps for ")
+		p=ca_reason(edit d:, p:, k: kept)
+		p=ca_text(edit d:, p:, s: b", so on Windows it never presses this button; choose another")
+	p=ca_text(edit d:, p:, s: b" (LLP 1115.004 D9.6)")
+	return p
+

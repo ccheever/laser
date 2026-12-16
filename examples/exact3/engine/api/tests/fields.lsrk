@@ -1,0 +1,21 @@
+pub fn test_ea_missing_field() -> bool:
+	facets no_gc, fuel
+	if ea_missing_field(schema: 0, seen: 127)!=0xffffffff: return false
+	if ea_missing_field(schema: 1, seen: 13)!=1: return false
+	if ea_missing_field(schema: 2, seen: 1)!=1: return false
+	if ea_missing_field(schema: 3, seen: 0)!=0xffffffff: return false
+	if ea_missing_field(schema: 4, seen: 2)!=0: return false
+	if ea_missing_field(schema: 5, seen: 0)!=0xffffffff: return false
+	for i in 0..<7:
+		if ea_missing_field(schema: 0, seen: (1<<i)-1)!=i: return false
+	return true
+
+pub fn test_ea_oversize_dispatch() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8,160]=fixed_new()
+	var b: FixedArray[u8,160]=fixed_new()
+	let n=ea_page_message(kind: 4, detail: 10, actual: 45, limit: 21, edit dst: a.as_mut_slice())
+	let m=ea_page_message(kind: 5, detail: 0, actual: 45, limit: 21, edit dst: b.as_mut_slice())
+	if n<=0 or n!=m: return false
+	if base_compare(a: a.as_slice(), b: b.as_slice())!=0: return false
+	return ea_page_message(kind: 3, detail: 10, actual: 45, limit: 21, edit dst: b.as_mut_slice())== -2

@@ -10,7 +10,10 @@ def native():
     for file,names in [
         ('vendor/location/store','loc_lower loc_alpha loc_digit'),
         ('vendor/location/url','loc_escape_byte loc_nibble'),
-        ('vendor/schema/common','sc_utf8 sc_delim sc_flag'),
+        ('vendor/schema/types','ScSpan'),
+        ('vendor/schema/common','sc_utf8 sc_delim sc_flag sc_lower sc_ci sc_space sc_ws_width sc_trim'),
+        ('../fields/vendor/base/libm/integral','base_m_integral base_floor base_round'),
+        ('../fields/controls','ce_fields_number ce_fields_bound ce_range_bounds_from_props ce_fields_clamp ce_sanitize_range_value'),
         ('packet','ce_native_valid ce_native_word'),
         ('navigation','ce_native_span'),
         ('transfer','ce_native_policy ce_native_encoded ce_native_rejected ce_native_local_drop')]:

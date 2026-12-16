@@ -33,9 +33,17 @@ def adapt(text):
             progress,scaled.is_some(),scaled.unwrap_or(0)).unwrap();
         state=(v as u32,(v>>32) as u32);
 ''')
-    text=replace(text,'                let disabled = (item.flags', '                let spec = format!', '''
-                let flags=ce_bindings::ce_projection_menu(item.flags,state.0).unwrap();
+    text=replace(text,'            if !menu_placement.is_empty()', '                insert(sides, exact_scene::MenuCommand::new',read('command'))
+    text=text.replace('        for (at, row) in changes {','''        let mut pending=Vec::<u32>::new();
+        for (at, row) in changes {''')
+    text=replace(text,'            if record != held.node {','            let compared = crate::carried::diff_node_sides(','''
+            pending.push(at.try_into().unwrap());
+            for v in [held.node,record] {
+                pending.extend([v.node,v.generation,v.kind,v.flags,v.x.to_bits(),v.y.to_bits(),
+                    v.width.to_bits(),v.height.to_bits(),v.children_offset,v.children_count]);
+            }
 ''')
+    text=replace(text,'        staged.items.sort_by_key(', '        helpers::sort_removals',read('stage_edits'))
     text=text.replace('        #[cfg(all(exact_native, exact_scene_admission))]\n        if kind == Kind::Head {\n            if !host.children.is_empty() {','''
         let special=ce_bindings::ce_projection_row(kind as u32,!host.children.is_empty(),SELECT & exact_core_plan::HIDDEN_TEXT != 0,site.node_type==NodeType::Text as u8).unwrap();
         #[cfg(all(exact_native, exact_scene_admission))]
@@ -47,7 +55,7 @@ def adapt(text):
         updates.iter().all(|row|{
             let held=last.stacking_inputs.as_ref().and_then(|m|m.get(&row.id));
             let site=if active && held.is_some(){self.site(core,row.id)}else{None};
-            let equal=site.zip(held).is_some_and(|((kind,site),prev)|Self::stacking_inputs(core,row,kind,site)==*prev);
+            let equal=site.zip(held.as_deref()).is_some_and(|((kind,site),prev)|Self::stacking_inputs(core,row,kind,site)==*prev);
             ce_bindings::ce_projection_keeps(active,held.is_some(),site.is_some(),equal).unwrap()
         })''')
     text=body(text,'structure_keeps_stacking',read('stack'))

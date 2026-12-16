@@ -568,3 +568,40 @@ pub fn test_cl_product_sources() -> bool:
 	f[12]=1
 	let b=b"Some(const { &exact_core_plan::SOURCES.with_terminal_surface() })"
 	return cl_data(f: f.as_slice(),edit dst: dst.as_mut_slice())==b.len and dst.as_slice().eq_at(0,b)
+
+@export_abi
+pub fn test_cl_template_store_retry() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 4]=fixed_new()
+	var words: FixedArray[u32, 15]=fixed_new()
+	if cl_template_append(css: b"1fr",index: 0,edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice().take_mut(0))!=20480: return false
+	if cl_template_append(css: b"1fr",index: 0,edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice().take_mut(5))!=0: return false
+	if ends[1]!=5 or words[2]!=1065353216: return false
+	if cl_template_append(css: b"none",index: 1,edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice().take_mut(5))!=0: return false
+	if ends[2]!=5: return false
+	ends[3]=99
+	if cl_template_append(css: b"2px 3px",index: 2,edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice().take_mut(14))!=20485: return false
+	if ends[3]!=99 or words[2]!=1065353216: return false
+	if cl_template_append(css: b"2px 3px",index: 2,edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice())!=0: return false
+	return ends[3]==15 and words[2]==1065353216 and words[7]==1073741824 and words[12]==1077936128
+
+@export_abi
+pub fn test_cl_template_store_limits() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var words: FixedArray[u32, 20480]=fixed_new()
+	if cl_template_append(css: b"no",index: 0,edit ends: ends.as_mut_slice().take_mut(1),edit words: words.as_mut_slice())!=CP_DISPLAY_NONE: return false
+	if cl_template_append(css: b"none",index: 1,edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice())!=CP_DISPLAY_NONE: return false
+	if cl_template_append(css: b"no",index: 0,edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice().take_mut(20479))!=20480: return false
+	if cl_template_append(css: b"no",index: 0,edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice())!=CP_DISPLAY_NONE: return false
+	ends[0]=20480
+	if cl_template_append(css: b"2fr",index: 0,edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice())!=40960: return false
+	ends[0]=20481
+	return cl_template_append(css: b"none",index: 0,edit ends: ends.as_mut_slice(),edit words: words.as_mut_slice())==CP_DISPLAY_NONE
+
+@export_abi
+pub fn test_cl_template_store_capacity() -> bool:
+	facets fuel
+	if cl_template_capacity(used: 4294946814,free: 0)!=4294967294: return false
+	if cl_template_capacity(used: 4294946815,free: 0)!=CP_DISPLAY_NONE: return false
+	return cl_template_capacity(used: 4294946816,free: 0)==CP_DISPLAY_NONE

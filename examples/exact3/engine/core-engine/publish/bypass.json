@@ -1,0 +1,70 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "base": {
+    "vendor/base/007/order.lsrk": [
+      "002",
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "vendor/base/007/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ]
+  },
+  "stock": {
+    "library": {
+      "command": "cargo test --offline --locked -p exact-core-engine --lib -- kept_tests:: publisher::",
+      "exit": 0,
+      "passed": 13,
+      "failed": 0,
+      "ignored": 0,
+      "observed": {},
+      "bypass_rejected": true,
+      "missing_calls": [
+        "kept_tests::a_delivery_a_solver_refuses_keeps_the_refusals_name",
+        "kept_tests::a_refused_rows_only_publication_retries_as_a_clean_control",
+        "kept_tests::an_action_a_solver_refuses_keeps_the_refusals_name",
+        "kept_tests::an_open_a_solver_refuses_names_the_refusal",
+        "kept_tests::generated::a_move_with_an_insertion_and_reused_numbers_equal_the_comparison",
+        "kept_tests::generated::generated_edits_built_from_the_delta_equal_the_comparison",
+        "kept_tests::generated::the_generated_check_refuses_its_seed",
+        "kept_tests::generated::two_equal_edits_visit_only_their_runs",
+        "kept_tests::kept_rows_equal_a_cold_build_on_everything_a_host_sees",
+        "kept_tests::notes_revisions_built_from_the_delta_equal_the_comparison",
+        "kept_tests::the_instruments_refuse_their_seeds",
+        "publisher::tests::a_fold_that_forgets_a_replaced_generation_is_refused",
+        "publisher::tests::deltas_behind_fold_into_the_change_they_make"
+      ]
+    },
+    "row_pairs": {
+      "command": "cargo test --offline --locked -p exact-core-engine --test row_pairs",
+      "exit": 0,
+      "passed": 3,
+      "failed": 0,
+      "ignored": 1,
+      "observed": {},
+      "bypass_rejected": true,
+      "missing_calls": [
+        "core_engine_never_pairs_rows_containing_input_fields",
+        "core_engine_pass2_pairs_symmetric_conditional_sale_rows",
+        "core_engine_scroll_and_full_list_swap_emit_pairs_only_when_opted_in"
+      ]
+    },
+    "ignored_pairs": {
+      "command": "cargo test --offline --locked -p exact-core-engine --test row_pairs -- --ignored",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "observed": {},
+      "bypass_rejected": true,
+      "missing_calls": [
+        "bench_row_pairs_overhead_scroll_and_swap"
+      ]
+    }
+  }
+}

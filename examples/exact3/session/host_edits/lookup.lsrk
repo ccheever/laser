@@ -1,0 +1,40 @@
+// Held stores the generated link with the splice payload. An inverse
+// refers to its forward row by a one-based index, never an argument.
+pub record SesHostLink:
+	inverse: u64
+	argument: u32
+
+pub record SesHostVisit:
+	point: u64
+	link: SesHostLink
+	present: u32
+
+@export_abi
+pub fn ses_host_link(inverse: u64, argument: bool) -> SesHostLink:
+	var mark: u32=0
+	if inverse==0 and argument: mark=1
+	return SesHostLink(inverse:,argument: mark)
+
+@export_abi
+pub fn ses_host_saved(has_splice, argument, replay: bool) -> bool:
+	return has_splice and (not replay or argument)
+
+// Scan a loan in order. -1 asks for the next loan. Zero is a shadow
+// at the requested point and ends the scan even at a page boundary.
+@export_abi
+pub fn ses_host_argument(rows: Slice[SesHostVisit], count: u32, point: u64) -> i64:
+	facets no_gc, fuel
+	requires count<=rows.len
+	for i in 0..<count:
+		let row=rows[i]
+		if row.point!=point: continue
+		if not ses_host_saved(has_splice: row.present!=0,argument: row.link.argument!=0,replay: true): return 0
+		return as_i64(i)+1
+	return -1
+
+@export_abi
+pub fn ses_host_head(count, current, previous: u64, has_source, inverse: bool) -> u64:
+	if not has_source: return current
+	if inverse: return previous
+	if count==18446744073709551615: return 0
+	return count+1

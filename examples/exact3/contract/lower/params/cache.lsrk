@@ -1,0 +1,53 @@
+from "types.lsrk" import ClNoted, ClTokens
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "design.lsrk" import ClDesignState, cl_design_note, cl_design_prepare, cl_design_publish, cl_design_cached
+
+// One source generation owns one lazy name table. Its seven-word loan
+// transports the source handles and the single published ClTokens row.
+// 0 notes inputs, 1 queries the cache and 2 completes a variable merge.
+// A return of 1 is a miss, 2 is a hit. Zero is an invalid transition.
+@export_abi
+pub fn cl_var_tokens_cache(op, design, packages, theme: u32, parsed: bool, names: u32, edit job: Slice[u32]) -> u32:
+  facets fuel
+  if job.len!=7: return 0
+  if op==0:
+    let initial=cl_design_note(generation: 0, design:, packages:, theme:)
+    job[0]=initial.source.design
+    job[1]=initial.source.packages
+    job[2]=initial.source.theme
+    job[3]=initial.source.tokens
+    job[4]=CL_NONE
+    job[5]=0
+    job[6]=0
+    return 1
+  if op>2: return 0
+  var state=cl_design_note(generation: 0, design: job[0], packages: job[1], theme: job[2])
+  var cache: Arena[ClTokens]=arena_new(0)
+  if job[3]!=CL_NONE:
+    if job[3]!=0 or job[4]==CL_NONE or job[5]>1 or job[6]>1: return 0
+    var source=state.source
+    source.tokens=job[3]
+    state.source=source
+    state.phase=3
+    if not cache.push(ClTokens(names: job[4], designed: as_u8(job[5]), parsed: as_u8(job[6]))): return 0
+  if op==1:
+    let index=cl_design_cached(state:, generation: 0, cache:)
+    if index==CL_NONE: return 1
+    job[4]=cache.at(index).names
+    return 2
+  if names==CL_NONE: return 0
+  var designs: Arena[FormaDesign]=arena_new(0)
+  var app=CL_NONE
+  if parsed and job[0]!=CL_NONE:
+    if not designs.push(cl_params_source_design()): return 0
+    app=0
+  if not cl_design_prepare(edit state:, generation: 0, designs:, parsed: app, merged: CL_NONE, has_params: false): return 0
+  if not cl_design_publish(edit state:, generation: 0, edit cache:, names:): return 0
+  let id=cl_design_cached(state:, generation: 0, cache:)
+  if id==CL_NONE: return 0
+  let row=cache.at(id)
+  job[3]=id
+  job[4]=row.names
+  job[5]=as_u32(row.designed)
+  job[6]=as_u32(row.parsed)
+  return 2

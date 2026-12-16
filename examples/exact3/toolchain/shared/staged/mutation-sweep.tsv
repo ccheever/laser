@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/staged/xtc_staged.lsrk	11	1	row.state==1 or row.state==2	true	refused	1	if row.state==1 or row.state==2: return row.identity
+shared/staged/xtc_staged.lsrk	12	1	==	!=	refused	1	if row.state==3: return row.name
+shared/staged/xtc_staged.lsrk	20	1	op!=row.state or op>3	false	refused	2	if op!=row.state or op>3: return 255
+shared/staged/xtc_staged.lsrk	26	1	not ok	true	refused	1	if not ok: row.state=5
+shared/staged/xtc_staged.lsrk	27	1	seen	false	refused	2	else if seen: row.state=3
+shared/staged/xtc_staged.lsrk	31	1	>=	>	refused	1	if row.state>=4: row.name=0

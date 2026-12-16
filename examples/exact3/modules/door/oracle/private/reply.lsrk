@@ -14,11 +14,24 @@ fn door_check_resolution(mode: u64) -> bool:
 	call.h=2
 	call.d=4
 	let pending=door_put(edit r: rows,v: call)
+	// A stale wake must not escape on an unknown request. No
+	// cancellation or resolution was recorded for either endpoint.
+	let wake=door_put(edit r: rows,v: door_row(t: 59,a: 8,b: 9))
+	if door_resolve(edit r: rows,x: x.as_slice())!=1: return false
+	if door_count(r: rows,t: 59)!=0: return false
+	x[0]=18446744073709551615
+	if door_resolve(edit r: rows,x: x.as_slice())!=1: return false
 	x[0]=7
 	if mode==4:
 		let cancel=door_put(edit r: rows,v: door_row(t: 58,a: 7,b: 0))
 		if door_resolve(edit r: rows,x: x.as_slice())!=2: return false
-		return door_count(r: rows,t: 92)==0
+		let removed=rows.at(pending)
+		if removed.t!=0: return false
+		// With no pending row the helper must not retire slot zero.
+		rows[0].t=74
+		if door_resolve(edit r: rows,x: x.as_slice())!=2: return false
+		let saved=rows.at(0)
+		return saved.t==74 and door_count(r: rows,t: 92)==0
 	var held=door_row(t: 54,a: 4,b: 9)
 	held.f=1
 	let lease=door_put(edit r: rows,v: held)
@@ -27,28 +40,49 @@ fn door_check_resolution(mode: u64) -> bool:
 	edge.c=as_u64(res)
 	let key=door_put(edit r: rows,v: edge)
 	if mode==0: x[1]=1
-	if mode==1 or mode==2:
+	if mode==3: x[3]=17
+	if mode==1 or mode==2 or mode==5:
 		x[2]=as_u64(door_put(edit r: rows,v: door_row(t: 73,a: 0,b: 0)))
+		// A wrong type reports the supplied result field and leaves
+		// the request retryable, with no trace or predicate work.
+		rows[ty].a=1
+		x[3]=17
+		if door_resolve(edit r: rows,x: x.as_slice())!=105: return false
+		let detail=rows.at(0)
+		if detail.b!=17 or door_count(r: rows,t: 96)!=0: return false
+		rows[ty].a=0
+		// The result field is optional in the private packet. Its
+		// presence must never stand in for the reply value.
+		x[3]=0
 		for i in 0..<5:
 			var pred=door_row(t: 112,a: 1,b: 2)
 			pred.c=as_u64(i)+10
 			pred.d=1
+			pred.e=as_u64(i)+30
 			if i==0: pred.a=2
 			if i==1: pred.b=1
 			if i==2: pred.d=0
 			let idx=door_put(edit r: rows,v: pred)
-			if i>=3:
+			if i>=3 and (mode!=5 or i==3):
 				if door_resolve(edit r: rows,x: x.as_slice())!=5: return false
 				let ask=rows.at(0)
-				if ask.a!=as_u64(idx): return false
+				if ask.t!=0 or ask.a!=as_u64(idx) or ask.b!=pred.e: return false
 				x[4]=ask.a
 				x[5]=1
-		if mode==2: x[5]=0
+		if mode==2 or mode==5: x[5]=0
 	let code=door_resolve(edit r: rows,x: x.as_slice())
-	if mode==2:
+	if door_count(r: rows,t: 96)!=1: return false
+	let event=rows.at(door_nth(r: rows,t: 96,n: 0))
+	if event.b!=7 or event.c!=1 or event.d!=2: return false
+	if mode==2 or mode==5:
 		if code!=4: return false
+		let failure=rows.at(0)
+		if failure.t!=0 or failure.b!=0: return false
+		if event.a!=2 or event.e!=failure.a: return false
+		if mode==5 and failure.a!=13: return false
+		if mode==2 and failure.a!=14: return false
 	else:
-		if code!=0: return false
+		if code!=0 or event.a!=3 or event.e!=0: return false
 	let resource=rows.at(res)
 	if resource.b!=door_bit(mode<2): return false
 	let cancel=door_put(edit r: rows,v: door_row(t: 58,a: 7,b: 0))
@@ -57,6 +91,6 @@ fn door_check_resolution(mode: u64) -> bool:
 @export_abi
 pub fn test_reply_epochs() -> bool:
 	facets no_gc, fuel
-	for i in 0..<5:
+	for i in 0..<6:
 		if not door_check_resolution(as_u64(i)): return false
 	return true

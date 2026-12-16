@@ -31,6 +31,7 @@ def bundle(group, body, tests):
     for row in Path('oracle/mutations.tsv').read_text().splitlines():
         name, module, old, new = row.split('\t')
         if name!=group: continue
+        old,new=(part.replace('\\n','\n').replace('\\t','\t') for part in (old,new))
         assert old in Path(module+'.lsrk').read_text() and body.count(old)==1, old
         changed = {key for key, val in functions(body) if old in val}
         assert len(changed)==1, old
@@ -51,8 +52,8 @@ def bundle(group, body, tests):
 
 
 def verify(output,jobs):
-    failures=re.findall(r'^\s*FAIL (test_sec_\w+):',output,re.M)
-    assert failures and all(n.startswith('test_sec_fault') for n in failures),output[-1400:]
+    failures=[t["name"] for t in output["entries"][0]["tests"] if t["status"]=="failed"]
+    assert failures and all(n.startswith('test_sec_fault') for n in failures),failures
     results=[]
     for module,old,new,prefix in jobs:
         failed=[n for n in failures if n.startswith('test_sec_'+prefix)]

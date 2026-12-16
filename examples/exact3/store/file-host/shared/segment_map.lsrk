@@ -1,0 +1,52 @@
+from "types.lsrk" import FhSeg
+
+pub record NumberedSegment:
+	number: u32
+	seg: FhSeg
+
+pub fn segment_find(rows: Arena[NumberedSegment], number: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.number==number: return i
+	return 4294967295
+
+pub fn segment_install(edit rows: Arena[NumberedSegment], number: u32, seg: FhSeg) -> bool:
+	facets fuel
+	let idx=segment_find(rows:,number:)
+	let row=NumberedSegment(number:,seg:)
+	if idx!=4294967295:
+		rows[idx]=row
+		return true
+	var i=rows.len
+	if not rows.push(row): return false
+	while i>0:
+		let older=rows.at(i-1)
+		if older.number<number: break
+		rows[i]=older
+		i-=1
+	rows[i]=row
+	return true
+
+pub fn segment_number(rows: Arena[NumberedSegment], frozen: bool) -> u32:
+	facets fuel
+	var back: u32=1
+	if frozen: back=2
+	if rows.len<back: return 0
+	let r=rows.at(rows.len-back)
+	return r.number
+
+// A result in the u32 range asks the owner to retire the last reference
+// to that physical file. Missing numbers and shared files need no effect.
+pub fn segment_drop(edit rows: Arena[NumberedSegment], number: u32) -> u64:
+	facets fuel
+	let idx=segment_find(rows:,number:)
+	if idx==4294967295: return 4294967296
+	let old=rows.at(idx)
+	for i in idx+1..<rows.len:
+		rows[i-1]=rows.at(i)
+	rows.pop()
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if r.seg.file==old.seg.file: return 4294967296
+	return as_u64(old.seg.file)

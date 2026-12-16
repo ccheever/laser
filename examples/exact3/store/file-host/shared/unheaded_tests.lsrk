@@ -1,0 +1,19 @@
+from "unheaded.lsrk" import RunHeader, unheaded_find, unheaded_insert, unheaded_remove
+@export_abi
+pub fn test_fh_unheaded_owner() -> bool:
+	facets fuel
+	var rows: Arena[RunHeader]=arena_new(0)
+	if unheaded_remove(edit rows:,number: 0): return false
+	if not unheaded_insert(edit rows:,row: RunHeader(number: 4294967295,values: 0)) or not unheaded_insert(edit rows:,row: RunHeader(number: 0,values: 0)): return false
+	if not unheaded_insert(edit rows:,row: RunHeader(number: 4,values: 1)) or unheaded_insert(edit rows:,row: RunHeader(number: 4,values: 1)): return false
+	if unheaded_find(rows:,number: 0)!=0 or unheaded_find(rows:,number: 4)!=1 or unheaded_find(rows:,number: 4294967295)!=2: return false
+	let r=rows.at(1)
+	if r.values!=1: return false
+	if not unheaded_remove(edit rows:,number: 4) or rows.len!=2 or unheaded_find(rows:,number: 4294967295)!=1: return false
+	return unheaded_remove(edit rows:,number: 4294967295) and unheaded_remove(edit rows:,number: 0) and rows.len==0
+
+@export_abi
+pub fn test_fh_unheaded_capacity() -> bool:
+	facets fuel
+	var rows: Arena[RunHeader]=arena_new(1)
+	return not unheaded_insert(edit rows:,row: RunHeader(number: 8,values: 1)) and rows.len==0

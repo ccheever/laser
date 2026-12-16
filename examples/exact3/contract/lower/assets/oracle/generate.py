@@ -23,6 +23,7 @@ def generate(tree,work,oracle,run):
     body+=pieces(src,'fonts',('fn family_clear(', '/// Visit the literal family'))
     def module(name,prelude,code):
         return '\nmod '+name+' {\n'+prelude+'\n'+code+'\n}\n'
+    body+=module('asset_document','',(oracle/'document.rs').read_text())
     body+=module('k_images','',(shim/'images.rs').read_text())
     body+=module('k_svg','use crate::icon_svg::Svg;',(shim/'icon_svg.rs').read_text())
     body+=module('k_axes','use crate::font_axes::Axes;',(shim/'font_axes.rs').read_text())

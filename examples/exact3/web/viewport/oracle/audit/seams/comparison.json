@@ -1,0 +1,51 @@
+{
+  "sha256": "6a5b76ca3ac58f08cf83b45ff7be928306d4ed0b1d58ff9b7f7afc62ede68b8c",
+  "peers": {
+    "plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+    "policy.lsrk": "3eae10d0647112e29bb0dd3c30b318cdfdd0d59e4f5247603334fce3ce8a5081",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "versions.lsrk": "583cfd5b70d00284ac41077ad46726a3eca2b319d120e326eed3ead1805b7e77",
+    "walk.lsrk": "de62de97a9fe7516fefac7ebe768f40488166123f2644ec5ac53e36e4d92c80d",
+    "../shared/adapter/plan_view.rs": "0de3f9ebbabb03b217574c1ece7d0f29cb4fa43847f363fc3cb16eb43d9e57a2"
+  },
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "exact-web-routes-check": {
+    "stock": 5,
+    "linked": 5,
+    "different": []
+  },
+  "exact-static-web": {
+    "stock": 43,
+    "linked": 43,
+    "different": []
+  },
+  "default": {
+    "seed": 1,
+    "initial": {
+      "refused": 145,
+      "SURVIVED": 14,
+      "timeout": 1
+    },
+    "reran": [
+      "viewport_actions.lsrk"
+    ],
+    "final": {
+      "refused": 159,
+      "SURVIVED": 1
+    },
+    "unchanged": {
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "results": {
+        "refused": 311,
+        "SURVIVED": 9
+      }
+    }
+  },
+  "sample": {
+    "seed": 1879,
+    "total": 12,
+    "refused": 12,
+    "survived": []
+  }
+}

@@ -99,104 +99,243 @@ fn ga_heard_refusal(a: Slice[u64], p: u32) -> u32:
 	return ga_distance_refusal(model: a[p+14], a: ga_float(a[p+15]), b: ga_float(a[p+16]), c: ga_float(a[p+17]))
 
 // One logical insert per call. Report room for retry before publishing.
+// id is the name's hash from ga_named_part, and the name and samples are
+// written afterwards in parts at the offsets the row holds. room counts the
+// bank's bytes from size on, so no length of the bank is held in 32 bits.
 @export_abi
-pub fn ga_register(edit a: Slice[u64], edit data: Slice[u8], name: Slice[u8], params: Slice[u64], pcm: Slice[i32], op, used, size: u32, edit err: Slice[u64]) -> u32:
+pub fn ga_register(edit a: Slice[u64], id, name: u64, params: Slice[u64], samples: u64, op, used: u32, size, room: u64, edit err: Slice[u64]) -> u32:
 	let ga_nil: f32=0.0
 	let ga_one: f32=1.0
-	if err.len<4 or params.len<GA_ROW or used>a.len or size>data.len or used%GA_ROW!=0: return 8
-	if not gd_utf8(name): return 472
-	let id=gd_fnv1a(name)
+	if err.len<4 or params.len<GA_ROW or used>a.len or used%GA_ROW!=0: return 8
 	err[0]=id
-	let at=ga_lookup(a: a.take(used), id:)
+	let found=ga_lookup(a: a.take(used), id:)
 	if op>=2:
 		let why=ga_heard_refusal(a: params, p: 0)
 		if why!=0:
 			err[1]=as_u64(why)
 			return 475
-		if at==GD_NONE: return 464
+		if found==GD_NONE: return 464
 		if op==2:
-			a[at+12]=params[12]
-			a[at+13]=params[13]
+			a[found+12]=params[12]
+			a[found+13]=params[13]
 		else:
 			for j in 14..<18:
-				a[at+j]=params[j]
+				a[found+j]=params[j]
 		var mask: u64=0
-		if ga_float(a[at+12])!=ga_nil or ga_float(a[at+13])!=ga_nil: mask=1
-		if a[at+14]!=0 or ga_float(a[at+15])!=ga_one or ga_float(a[at+16])!=ga_one: mask=mask|2
-		a[at+18]=mask
-		a[at+22]=0
+		if ga_float(a[found+12])!=ga_nil or ga_float(a[found+13])!=ga_nil: mask=1
+		if a[found+14]!=0 or ga_float(a[found+15])!=ga_one or ga_float(a[found+16])!=ga_one: mask=mask|2
+		a[found+18]=mask
+		a[found+22]=0
 		return 0
 	if op==1:
 		let why=ga_source_refusal(a: params, p: 0)
 		if why!=0:
 			err[1]=as_u64(why)
 			return 475
-		if params[1]==0 and params[5]!=as_u64(pcm.len): return 8
-	if at!=GD_NONE:
+		if params[1]==0 and params[5]!=samples: return 8
+	if found!=GD_NONE:
 		if op==0: return 476
 		return 477
-	if as_u64(size)+as_u64(name.len)+as_u64(pcm.len)*2>as_u64(data.len) or a.len-used<GA_ROW: return 8
-	let base=gd_copy(edit dst: data, at: size, src: name)
-	for j in 0..<pcm.len:
-		let x=as_u32(pcm[j])
-		data[base+j*2]=as_u8(x)
-		data[base+j*2+1]=as_u8(x>>8)
+	if name>room or samples*2>room-name or a.len-used<GA_ROW: return 8
+	let base=size+name
 	for j in 0..<GA_ROW:
 		a[used+j]=params[j]
 	a[used]=id
-	a[used+4]=as_u64(base)
-	a[used+19]=as_u64(size)
-	a[used+20]=as_u64(name.len)
+	a[used+4]=base
+	a[used+19]=size
+	a[used+20]=name
 	err[2]=as_u64(used+GA_ROW)
-	err[3]=as_u64(base+pcm.len*2)
+	err[3]=base+samples*2
 	return 0
 
-fn ga_bank_name(edit dst: Slice[u8], pos: u32, a: Slice[u64], p: u32, data: Slice[u8]) -> u32:
-	let bytes=data.tail(as_u32(a[p+19]))
-	return gd_bytes(edit dst:, at: pos, src: bytes.take(as_u32(a[p+20])), text: true)
+// A part of a name, UTF-8, to data[at..].
+@export_abi
+pub fn ga_bank_text(edit data: Slice[u8], at: u32, part: Slice[u8]) -> bool:
+	if not gd_utf8(part): return false
+	return gd_copy(edit dst: data, at:, src: part)!=GD_NONE
+
+// A part of a sound's samples, little endian, to data[at..].
+@export_abi
+pub fn ga_bank_samples(edit data: Slice[u8], at: u32, pcm: Slice[i32]) -> bool:
+	if at>data.len or pcm.len>(data.len-at)/2: return false
+	for j in 0..<pcm.len:
+		let x=as_u32(pcm[j])
+		data[at+j*2]=as_u8(x)
+		data[at+j*2+1]=as_u8(x>>8)
+	return true
+
+// The registration of whole buffers, for the K replay.
+fn ga_register_whole(edit a: Slice[u64], edit data: Slice[u8], name: Slice[u8], params: Slice[u64], pcm: Slice[i32], op, used, size: u32, edit err: Slice[u64]) -> u32:
+	if size>data.len: return 8
+	if not gd_utf8(name): return 472
+	let id=ga_named_part(hash: ga_named(b""), part: name)
+	let code=ga_register(edit a:, id:, name: as_u64(name.len), params:, samples: as_u64(pcm.len), op:, used:, size: as_u64(size), room: as_u64(data.len-size), edit err:)
+	if code!=0 or op>=2: return code
+	if not ga_bank_text(edit data:, at: size, part: name): return 8
+	if not ga_bank_samples(edit data:, at: size+name.len, pcm:): return 8
+	return 0
+
+// The bank is written in parts. Public words of st: 0 stage (0 bus count,
+// 1 buses, 2 sound count, 3 sound name, 4 sound prefix, 5 sound kind,
+// 6 finished, 7 a length over 32 bits), 1 start and 2 length of the bank
+// bytes to lend next, 3 room to lend for output. 16 index, 17 copy position,
+// 18 bytes left to copy and 19 window are private.
+const GA_BST: u32=32
 
 @export_abi
-pub fn ga_bank_encode(buses, a: Slice[u64], data: Slice[u8], edit dst: Slice[u8]) -> u32:
-	let count=buses.len/GA_ROW
-	var pos=gd_len(edit dst:, at: 0, size: as_u64(count-1))
-	for i in 1..<count:
-		pos=ga_bank_name(edit dst:, pos:, a: buses, p: i*GA_ROW, data:)
-	let n=a.len/GA_ROW
-	pos=gd_len(edit dst:, at: pos, size: as_u64(n))
-	for i in 0..<n:
-		let p=i*GA_ROW
-		pos=ga_bank_name(edit dst:, pos:, a:, p:, data:)
+pub fn ga_bank_write_begin(edit st: Slice[u64], window: u32) -> bool:
+	if st.len<GA_BST: return false
+	for i in 0..<GA_BST:
+		st[i]=0
+	st[19]=as_u64(window)
+	if window<64: st[19]=64
+	ga_bank_request(edit st:)
+	return true
+
+fn ga_bank_request(edit st: Slice[u64]) -> unit:
+	st[1]=0
+	st[2]=0
+	st[3]=st[19]+64
+	if st[18]!=0:
+		st[1]=st[17]
+		st[2]=ga_min(a: st[18], b: st[19])
+	if st[0]>5: st[3]=0
+
+// The bytes the next unit writes before any copy.
+fn ga_bank_unit(st: Slice[u64], a: Slice[u64]) -> u32:
+	let stage=st[0]
+	if stage==0 or stage==2: return 4
+	if stage==1: return 4
+	let j=as_u32(st[16])
+	if j>=a.len/GA_ROW: return 0
+	let p=j*GA_ROW
+	if stage==3: return 4
+	if stage==4:
+		if a[p+22]!=0: return 0
+		var n: u32=0
+		if (a[p+18]&1)!=0: n=9
+		if (a[p+18]&2)!=0: n=n+14
+		return n
+	if a[p+1]==0: return 10
+	if a[p+1]==5: return 21
+	return 25
+
+fn ga_bank_copy(edit st: Slice[u64], start, n: u64) -> unit:
+	st[17]=start
+	st[18]=n
+
+fn ga_bank_emit(edit dst: Slice[u8], at: u32, edit st: Slice[u64], buses, a: Slice[u64]) -> u32:
+	let nb=buses.len/GA_ROW
+	let ns=a.len/GA_ROW
+	let stage=st[0]
+	var pos=at
+	if stage==0:
+		st[0]=1
+		st[16]=1
+		return gd_put(edit dst:, at: pos, kind: 3, bits: as_u64(nb-1))
+	if stage==2:
+		st[0]=3
+		st[16]=0
+		return gd_put(edit dst:, at: pos, kind: 3, bits: as_u64(ns))
+	if stage==1:
+		let i=as_u32(st[16])
+		if i>=nb:
+			st[0]=2
+			return pos
+		let q=i*GA_ROW
+		if buses[q+20]>4294967295:
+			st[0]=7
+			return pos
+		ga_bank_copy(edit st:, start: buses[q+19], n: buses[q+20])
+		st[16]=st[16]+1
+		return gd_put(edit dst:, at: pos, kind: 3, bits: buses[q+20])
+	let j=as_u32(st[16])
+	if j>=ns:
+		st[0]=6
+		return pos
+	let p=j*GA_ROW
+	if stage==3:
+		if a[p+20]>4294967295:
+			st[0]=7
+			return pos
+		ga_bank_copy(edit st:, start: a[p+19], n: a[p+20])
+		st[0]=4
+		return gd_put(edit dst:, at: pos, kind: 3, bits: a[p+20])
+	if stage==4:
+		st[0]=5
 		if a[p+22]!=0:
-			let raw=data.tail(as_u32(a[p+21]))
-			pos=gd_copy(edit dst:, at: pos, src: raw.take(as_u32(a[p+22])))
-		else:
-			if (a[p+18]&1)!=0:
-				pos=gd_put(edit dst:, at: pos, kind: 1, bits: 6)
-				for j in 12..<14:
-					pos=gd_put(edit dst:, at: pos, kind: 9, bits: a[p+j])
-			if (a[p+18]&2)!=0:
-				pos=gd_put(edit dst:, at: pos, kind: 1, bits: 7)
-				pos=gd_put(edit dst:, at: pos, kind: 1, bits: a[p+14])
-				for j in 15..<18:
-					pos=gd_put(edit dst:, at: pos, kind: 9, bits: a[p+j])
-		let tag=a[p+1]
-		pos=gd_put(edit dst:, at: pos, kind: 1, bits: tag)
-		if tag==0:
-			pos=gd_put(edit dst:, at: pos, kind: 0, bits: a[p+2])
-			pos=gd_put(edit dst:, at: pos, kind: 3, bits: a[p+3])
-			let pcm=data.tail(as_u32(a[p+4]))
-			pos=gd_bytes(edit dst:, at: pos, src: pcm.take(as_u32(a[p+5])*2), text: false)
-		else:
-			for j in 6..<12:
-				if j==6 and tag==5: continue
-				pos=gd_put(edit dst:, at: pos, kind: 9, bits: a[p+j])
+			ga_bank_copy(edit st:, start: a[p+21], n: a[p+22])
+			return pos
+		if (a[p+18]&1)!=0:
+			pos=gd_put(edit dst:, at: pos, kind: 1, bits: 6)
+			for k in 12..<14:
+				pos=gd_put(edit dst:, at: pos, kind: 9, bits: a[p+k])
+		if (a[p+18]&2)!=0:
+			pos=gd_put(edit dst:, at: pos, kind: 1, bits: 7)
+			pos=gd_put(edit dst:, at: pos, kind: 1, bits: a[p+14])
+			for k in 15..<18:
+				pos=gd_put(edit dst:, at: pos, kind: 9, bits: a[p+k])
+		return pos
+	let tag=a[p+1]
+	if tag==0 and a[p+5]>2147483647:
+		st[0]=7
+		return pos
+	st[0]=3
+	st[16]=st[16]+1
+	pos=gd_put(edit dst:, at: pos, kind: 1, bits: tag)
+	if tag==0:
+		pos=gd_put(edit dst:, at: pos, kind: 0, bits: a[p+2])
+		pos=gd_put(edit dst:, at: pos, kind: 3, bits: a[p+3])
+		ga_bank_copy(edit st:, start: a[p+4], n: a[p+5]*2)
+		return gd_put(edit dst:, at: pos, kind: 3, bits: a[p+5]*2)
+	for k in 6..<12:
+		if k==6 and tag==5: continue
+		pos=gd_put(edit dst:, at: pos, kind: 9, bits: a[p+k])
+	return pos
+
+// Write to dst[at..] what fits. piece holds the bank bytes from piece_at.
+// Returns the end of the output, or GD_NONE when the call breaks the protocol.
+@export_abi
+pub fn ga_bank_write(edit dst: Slice[u8], at: u32, edit st: Slice[u64], buses, a: Slice[u64], piece: Slice[u8], piece_at: u64) -> u32:
+	if st.len<GA_BST or at>dst.len or st[0]>5 or buses.len<GA_ROW: return GD_NONE
+	var pos=at
+	while st[0]<6:
+		if st[18]!=0:
+			if st[17]<piece_at or st[17]-piece_at>=as_u64(piece.len): break
+			let off=as_u32(st[17]-piece_at)
+			let k=as_u32(ga_min(a: ga_min(a: st[18], b: as_u64(piece.len-off)), b: as_u64(dst.len-pos)))
+			if k==0: break
+			for i in 0..<k:
+				dst[pos+i]=piece[off+i]
+			pos=pos+k
+			st[17]=st[17]+as_u64(k)
+			st[18]=st[18]-as_u64(k)
+			continue
+		if dst.len-pos<ga_bank_unit(st: st, a:): break
+		pos=ga_bank_emit(edit dst:, at: pos, edit st:, buses:, a:)
+	ga_bank_request(edit st:)
+	return pos
+
+// The whole bank to one buffer, for the K replay.
+fn ga_bank_encode(buses, a: Slice[u64], data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var st: FixedArray[u64,32]=fixed_new()
+	let begun=ga_bank_write_begin(edit st: st.as_mut_slice(), window: GD_NONE)
+	var pos: u32=0
+	while st[0]<6:
+		let next=ga_bank_write(edit dst:, at: pos, edit st: st.as_mut_slice(), buses:, a:, piece: data, piece_at: 0)
+		if next==GD_NONE or next==pos: return GD_NONE
+		pos=next
+	if st[0]!=6: return GD_NONE
 	return pos
 
 fn ga_get(edit r: GDReader, src: Slice[u8], kind: u32) -> u64:
 	if r.code!=0: return 0
 	return gd_read(edit r:, src:, kind:)
 
-fn ga_bank_read(edit r: GDReader, src: Slice[u8], edit a: Slice[u64], p, seed: u32, plain: bool) -> u32:
+// A sound's prefixes, kind and fields after its name. src starts at byte
+// base of the bank and left counts the bank's bytes from there. A sample
+// blob is not read: its start and size go to the row and the caller skips it.
+fn ga_bank_read(edit r: GDReader, src: Slice[u8], edit a: Slice[u64], p, seed: u32, plain: bool, base, left: u64) -> u32:
 	let ga_one: f32=1.0
 	let start=r.pos
 	var tag=ga_get(edit r:, src:, kind: 1)
@@ -221,7 +360,7 @@ fn ga_bank_read(edit r: GDReader, src: Slice[u8], edit a: Slice[u64], p, seed: u
 			return 472
 		tag=ga_get(edit r:, src:, kind: 1)
 	if r.code!=0: return 472
-	a[p+21]=as_u64(start)
+	a[p+21]=base+as_u64(start)
 	a[p+22]=as_u64(r.pos-start-1)
 	if seed==61:
 		for j in 12..<18:
@@ -235,14 +374,14 @@ fn ga_bank_read(edit r: GDReader, src: Slice[u8], edit a: Slice[u64], p, seed: u
 	if tag==0:
 		a[p+2]=ga_get(edit r:, src:, kind: 0)
 		a[p+3]=ga_get(edit r:, src:, kind: 3)
-		if r.code!=0: return 472
 		let at=r.pos
-		let n=gd_blob(edit r:, src:, text: false)
-		if n%2!=0:
+		let n=ga_get(edit r:, src:, kind: 3)
+		if r.code!=0: return 472
+		if n>left-as_u64(r.pos) or n%2!=0:
 			r.at=at
 			return 472
-		a[p+4]=as_u64(r.pos-n)
-		a[p+5]=as_u64(n/2)
+		a[p+4]=base+as_u64(r.pos)
+		a[p+5]=n/2
 	else:
 		for j in 6..<12:
 			if j==6 and tag==5: continue
@@ -250,55 +389,217 @@ fn ga_bank_read(edit r: GDReader, src: Slice[u8], edit a: Slice[u64], p, seed: u
 	if r.code!=0: return 472
 	return 0
 
+// The bank is read in windows. Public words of st: 0 stage (0 bus count,
+// 1 buses, 2 sound count, 3 sounds, 4 finished, 5 refused), 1 start and
+// 2 length of the window to lend next, 3 and 4 the bus and sound row words
+// to lend, 5 the refusal, 6 and 7 its offset or id and reason, 8 and 9 the
+// row words kept. 16 total, 17 position, 18..21 counts and rows read,
+// 22 seed, 23 plain, 24 window, 25 step, 26 part (1 fields, 2 a long name),
+// 27..29 name start, size and id, 30 name length offset are private.
+// A sound's prefixes, kind and fields take at most 48 bytes.
+const GA_FIELDS: u32=64
+
 @export_abi
-pub fn ga_bank_decode(src: Slice[u8], edit buses: Slice[u64], edit a: Slice[u64], seed: u32, plain: bool, edit info: Slice[u64]) -> u32:
-	var r=gd_reader()
-	let nb=gd_length(edit r:, src:, count: true)
-	if info.len<4 or ga_bank_new(edit buses:)!=0: return 8
-	for i in 0..<nb:
-		let n=gd_blob(edit r:, src:, text: true)
-		if r.code!=0: break
-		let p=(i+1)*GA_ROW
-		if i+1>=buses.len/GA_ROW: return 8
-		let bytes=src.tail(r.pos-n)
-		let id=gd_fnv1a(bytes.take(n))
-		if ga_lookup(a: buses.take(p), id:)!=GD_NONE:
-			info[0]=id
-			return 473
-		buses[p]=id
-		buses[p+19]=as_u64(r.pos-n)
-		buses[p+20]=as_u64(n)
+pub fn ga_bank_begin(edit st: Slice[u64], total: u64, seed: u32, plain: bool, window, step: u32) -> bool:
+	if st.len<GA_BST: return false
+	for i in 0..<GA_BST:
+		st[i]=0
+	st[16]=total
+	st[22]=as_u64(seed)
+	if plain: st[23]=1
+	st[24]=as_u64(window)
+	if window<GA_FIELDS: st[24]=as_u64(GA_FIELDS)
+	st[25]=as_u64(step)
+	if step==0: st[25]=1
+	ga_bank_next(edit st:, need: 0)
+	return true
+
+fn ga_bank_next(edit st: Slice[u64], need: u64) -> unit:
+	st[1]=st[17]
+	var size=st[24]
+	if need>size: size=need
+	st[2]=ga_min(a: st[16]-st[17], b: size)
+	st[3]=(1+st[19]+st[25])*as_u64(GA_ROW)
+	st[4]=(st[21]+st[25])*as_u64(GA_ROW)
+	if st[0]>3:
+		st[2]=0
+		st[3]=0
+		st[4]=0
+
+fn ga_bank_fail(edit st: Slice[u64], status: u32) -> u32:
+	st[0]=5
+	st[5]=as_u64(status)
+	ga_bank_next(edit st:, need: 0)
+	return status
+
+// A name: 0 read, 1 needs the window at st[17], 2 refused at st[6].
+fn ga_bank_label(edit r: GDReader, src: Slice[u8], edit st: Slice[u64], base, left: u64, whole: bool) -> u32:
+	if st[26]==2:
+		// This window starts at the body of a name longer than the last.
+		let n=as_u32(st[28])
+		let body=src.take(n)
+		if not gd_utf8(body):
+			st[6]=st[30]
+			return 2
+		st[26]=0
+		st[27]=base
+		st[29]=gd_fnv1a(body)
+		r.pos=n
+		return 0
+	if not whole and src.len-r.pos<4:
+		st[17]=base+as_u64(r.pos)
+		return 1
+	let start=r.pos
+	st[30]=base+as_u64(start)
+	let n=gd_read(edit r:, src:, kind: 3)
 	if r.code!=0:
-		info[0]=as_u64(r.at)
-		return 472
-	let ns=gd_length(edit r:, src:, count: true)
-	for i in 0..<ns:
-		let n=gd_blob(edit r:, src:, text: true)
-		if r.code!=0: break
-		let p=i*GA_ROW
-		if i>=a.len/GA_ROW: return 8
-		let bytes=src.tail(r.pos-n)
-		let id=gd_fnv1a(bytes.take(n))
+		st[6]=base+as_u64(r.at)
+		return 2
+	if n>left-as_u64(r.pos):
+		st[6]=st[30]
+		return 2
+	if n>as_u64(src.len-r.pos):
+		st[26]=2
+		st[28]=n
+		st[17]=base+as_u64(r.pos)
+		return 1
+	let body=src.tail(r.pos).take(as_u32(n))
+	if not gd_utf8(body):
+		st[6]=st[30]
+		return 2
+	st[27]=base+as_u64(r.pos)
+	st[28]=n
+	st[29]=gd_fnv1a(body)
+	r.pos=r.pos+as_u32(n)
+	return 0
+
+// Read the requested window into the lent rows. Returns 0, 8 when the rows
+// are full (lend st[3] and st[4] words and the same window again), a refusal,
+// or GD_NONE when the call breaks the protocol.
+@export_abi
+pub fn ga_bank_step(src: Slice[u8], edit st: Slice[u64], edit buses: Slice[u64], edit a: Slice[u64]) -> u32:
+	if st.len<GA_BST: return GD_NONE
+	if st[0]>3 or as_u64(src.len)!=st[2]: return GD_NONE
+	let base=st[17]
+	let left=st[16]-base
+	let whole=as_u64(src.len)==left
+	let seed=as_u32(st[22])
+	var r=gd_reader()
+	r.fault=seed
+	var next=GA_MAX
+	var need: u64=0
+	var full=false
+	let items=as_u32(st[25])
+	for item in 0..<items:
+		let stage=st[0]
+		if stage==0 or stage==2:
+			if not whole and src.len-r.pos<4: break
+			let start=r.pos
+			let n=gd_read(edit r:, src:, kind: 3)
+			if r.code!=0:
+				st[6]=base+as_u64(r.at)
+				return ga_bank_fail(edit st:, status: 472)
+			if n>left-as_u64(r.pos):
+				st[6]=base+as_u64(start)
+				return ga_bank_fail(edit st:, status: 472)
+			if stage==0:
+				if ga_bank_new(edit buses:)!=0:
+					r.pos=start
+					full=true
+					break
+				st[18]=n
+			else:
+				st[20]=n
+			st[0]=stage+1
+			continue
+		if stage==1 and st[19]==st[18]:
+			st[0]=2
+			continue
+		if stage==3 and st[21]==st[20]:
+			let at=r.pos
+			if base+as_u64(at)!=st[16]:
+				st[6]=base+as_u64(at)
+				return ga_bank_fail(edit st:, status: 472)
+			st[0]=4
+			st[8]=(st[18]+1)*as_u64(GA_ROW)
+			st[9]=st[20]*as_u64(GA_ROW)
+			break
+		if st[26]!=1:
+			let got=ga_bank_label(edit r:, src:, edit st:, base:, left:, whole:)
+			if got==1:
+				next=st[17]
+				if st[26]==2: need=st[28]
+				break
+			if got==2: return ga_bank_fail(edit st:, status: 472)
+			if stage==1:
+				let q=as_u32(st[19]+1)*GA_ROW
+				if q>=buses.len or buses.len-q<GA_ROW:
+					next=st[30]
+					full=true
+					break
+				let id=st[29]
+				if ga_lookup(a: buses.take(q), id:)!=GD_NONE:
+					st[6]=id
+					return ga_bank_fail(edit st:, status: 473)
+				buses[q]=id
+				buses[q+19]=st[27]
+				buses[q+20]=st[28]
+				st[19]=st[19]+1
+				continue
+			let q=as_u32(st[21])*GA_ROW
+			if q>=a.len or a.len-q<GA_ROW:
+				next=st[30]
+				full=true
+				break
+			st[26]=1
+		if not whole and src.len-r.pos<GA_FIELDS: break
+		let p=as_u32(st[21])*GA_ROW
+		if p>=a.len or a.len-p<GA_ROW: return GD_NONE
 		for j in 0..<GA_ROW:
 			a[p+j]=0
+		let id=st[29]
 		a[p]=id
-		a[p+19]=as_u64(r.pos-n)
-		a[p+20]=as_u64(n)
-		info[0]=id
-		let status=ga_bank_read(edit r:, src:, edit a:, p:, seed:, plain:)
-		if status==472: info[0]=as_u64(r.at)
-		if status!=0: return status
-		if ga_lookup(a: a.take(p), id:)!=GD_NONE: return 474
+		a[p+19]=st[27]
+		a[p+20]=st[28]
+		st[6]=id
+		st[26]=0
+		let plain=st[23]!=0
+		let status=ga_bank_read(edit r:, src:, edit a:, p:, seed:, plain:, base:, left:)
+		if status==472: st[6]=base+as_u64(r.at)
+		if status!=0: return ga_bank_fail(edit st:, status:)
+		if ga_lookup(a: a.take(p), id:)!=GD_NONE: return ga_bank_fail(edit st:, status: 474)
 		var why=ga_source_refusal(a:, p:)
 		if why==0: why=ga_heard_refusal(a:, p:)
 		if why!=0:
-			info[1]=as_u64(why)
-			return 475
-	if not gd_end(edit r:, limit: src.len):
-		info[0]=as_u64(r.at)
-		return 472
-	info[2]=as_u64((nb+1)*GA_ROW)
-	info[3]=as_u64(ns*GA_ROW)
+			st[7]=as_u64(why)
+			return ga_bank_fail(edit st:, status: 475)
+		st[21]=st[21]+1
+		if a[p+1]==0:
+			// Skip the samples, perhaps past this window.
+			let size=a[p+5]*2
+			if size>as_u64(src.len-r.pos):
+				next=base+as_u64(r.pos)+size
+				break
+			r.pos=r.pos+as_u32(size)
+	if next==GA_MAX: next=base+as_u64(r.pos)
+	st[17]=next
+	ga_bank_next(edit st:, need:)
+	if full: return 8
+	return 0
+
+// The whole bank from one buffer, for the K replay. 8 asks for more rows.
+fn ga_bank_decode(src: Slice[u8], edit buses: Slice[u64], edit a: Slice[u64], seed: u32, plain: bool, edit info: Slice[u64]) -> u32:
+	if info.len<4: return 8
+	var st: FixedArray[u64,32]=fixed_new()
+	let begun=ga_bank_begin(edit st: st.as_mut_slice(), total: as_u64(src.len), seed:, plain:, window: GD_NONE, step: GD_NONE)
+	let code=ga_bank_step(src:, edit st: st.as_mut_slice(), edit buses:, edit a:)
+	if code!=0:
+		info[0]=st[6]
+		info[1]=st[7]
+		return code
+	if st[0]!=4: return GD_NONE
+	info[2]=st[8]
+	info[3]=st[9]
 	return 0
 
 // Constructors share the registration layout, even before the name and
@@ -316,26 +617,19 @@ pub fn ga_source_defaults(edit a: Slice[u64], rate, channels: u32, low, high: f3
 	a[16]=ga_bits(1.0)
 	return GA_ROW
 
+// Rows, then bank bytes for the name, then for the samples. The samples
+// are lent only after the registration is accepted.
 @export_abi
-pub fn ga_bank_room(op, used, size, name, samples: u32, edit request: Slice[u64]) -> bool:
+pub fn ga_bank_room(op, used: u32, size, name, samples: u64, edit request: Slice[u64]) -> bool:
+	if request.len<3: return false
 	request[0]=as_u64(used)
-	request[1]=as_u64(size)
+	request[1]=size
 	if op<2:
 		request[0]=request[0]+as_u64(GA_ROW)
-		request[1]=request[1]+as_u64(name)+2*as_u64(samples)
-	return request[0]<=4294967295 and request[1]<=4294967295
-
-@export_abi
-pub fn ga_bank_capacity(cap: u32) -> u32:
-	if cap==0: return 16*GA_ROW
-	if cap>2147483647: return 0
-	return cap*2
-
-@export_abi
-pub fn ga_bank_bytes(buses, sounds, bytes: u32) -> u64:
-	let size=8+as_u64(bytes)+64*((as_u64(buses)+as_u64(sounds))/as_u64(GA_ROW))
-	if size>4294967295: return GA_MAX
-	return size
+		request[1]=request[1]+name
+	request[2]=request[1]
+	if op==1: request[2]=request[1]+2*samples
+	return request[0]<=4294967295
 
 @export_abi
 pub fn ga_sound_reason(code: u32, edit dst: Slice[u8]) -> u32:
@@ -362,16 +656,20 @@ pub fn ga_bank_new(edit buses: Slice[u64]) -> u32:
 	buses[20]=6
 	return 0
 
+// A row's id and name span within a bank of size bytes.
 @export_abi
-pub fn ga_bank_entry(row: Slice[u64], data: Slice[u8], edit span: Slice[u64]) -> bool:
+pub fn ga_bank_span(row: Slice[u64], size: u64, edit span: Slice[u64]) -> bool:
 	if row.len<GA_ROW or span.len<3: return false
 	let start=row[19]
 	let n=row[20]
 	if start==GA_MAX:
 		if row[0]!=gd_fnv1a(b"master") or row[1]!=8 or n!=6: return false
 	else:
-		if start>as_u64(data.len) or n>as_u64(data.len)-start: return false
+		if start>size or n>size-start: return false
 	span[0]=row[0]
 	span[1]=start
 	span[2]=n
 	return true
+
+fn ga_bank_entry(row: Slice[u64], data: Slice[u8], edit span: Slice[u64]) -> bool:
+	return ga_bank_span(row:, size: as_u64(data.len), edit span:)

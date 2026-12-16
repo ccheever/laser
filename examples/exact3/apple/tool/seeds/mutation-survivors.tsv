@@ -1,3 +1,13 @@
 file	line	was	became	reason
 registry.lsrk	40	first==0	false	The final success value is first itself. After a failed scan first is zero. Removing this early exit can only run extra bounds-checked scans before returning zero.
 registry.lsrk	47	<	<=	Exactly four remaining bytes hold the infrastructure flag but leave no lengths for find and replace. The following checked skip then returns zero as well.
+registry.lsrk	32	data.len==rom.len and data.eq_at(0,rom)	false	The pinned frame is valid by the independent byte check. Taking the general validating walk gives the same offset as its shortcut.
+registry.lsrk	45	<	<=	Exactly four bytes after the file length and bytes can only hold the seed count. Even an empty list still needs a flag and two strings so both walks reject.
+patch.lsrk	104	>	>=	The preceding equality branch consumes every equal pair, so these comparisons see unequal bytes.
+patch.lsrk	134	>	>=	When known equals j, assigning known to j leaves its value unchanged.
+patch.lsrk	194	-	-%	M9. A match lies wholly inside n, including an empty anchor. Subtracting its width cannot underflow.
+stage.lsrk	119	>=	>	Equality would be a diagnostic of length zero. Each failure includes a nonempty literal prefix and successful sizes are strictly below the marker.
+stage.lsrk	176	>=	>	For a positive end the parent scan consumes at least one separator or one component byte. For end zero the preceding parent==0 test returns first.
+wide.lsrk	33	>	>=	At equality the candidate already equals the end of the match. The extra assignment writes the same value.
+wide.lsrk	105	op==5	true	Only a completed move can carry a nonzero offset to this line. Every split search or quotation returns above it and the remaining requests start with zero.
+stage.lsrk	76	>	>=	If size equals the limit, assigning the limit to size preserves it.

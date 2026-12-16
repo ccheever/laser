@@ -1,0 +1,69 @@
+// One load owns its list table. Slot 0 in each column is empty, slot 1
+// is the loan from the loader. Keep the resulting handles with the load.
+fn cli_fe_loaded(inline_bit: u32) -> CliAppParams:
+	return CliAppParams(tokens: 1,library: 1,identities: 1,files: 1,paths: 1,failed: 0,packages: 1,inline_bit: as_u8(inline_bit),package_roots: 1,shown_index: CLI_FE_NONE)
+
+@export_abi
+pub fn cli_fe_app(path,status,inline_bit: u32,edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if dst.len<10: return -1
+	if path==CLI_FE_NONE or inline_bit>1: return -2
+	var entries: Arena[CliAppParamEntry]=arena_new(0)
+	if not cli_app_params_set(edit entries:,path:,status:,empty: 0,loaded: cli_fe_loaded(inline_bit)): return -2
+	let index=cli_app_params_find(entries:,path:)
+	if index==CLI_FE_NONE: return -2
+	let a=entries.at(index).params
+	dst[0]=a.tokens
+	dst[1]=a.library
+	dst[2]=a.identities
+	dst[3]=a.files
+	dst[4]=a.paths
+	dst[5]=as_u32(a.failed)
+	dst[6]=a.packages
+	dst[7]=as_u32(a.inline_bit)
+	dst[8]=a.package_roots
+	dst[9]=a.shown_index
+	return 10
+
+@export_abi
+pub fn cli_fe_member(parts: u32,identity,listed: bool) -> bool:
+	return cli_app_library_member(parts:,identity:,listed:)
+
+@export_abi
+pub fn cli_fe_fold(identity,file: Slice[u8],packaged: bool) -> bool:
+	return cl_params_folds(identity:,file:,packaged:,present: true)
+
+// The caller owns the retained byte and word slices, pinned alongside
+// one immutable token list. Store length count as the table handle.
+@export_abi
+pub fn cli_fe_index(data: Slice[u8],edit slots: Slice[u32],edit lengths: Slice[u32]) -> i64:
+	facets fuel
+	var entries: Arena[CliAppParamEntry]=arena_new(0)
+	if not cli_app_params_set(edit entries:,path: 0,status: 0,empty: 0,loaded: cli_fe_loaded(0)): return -3
+	let cached=cli_app_shown(edit entries:,index: 0,tokens: 1,built: CLI_FE_NONE)
+	if cached!=CLI_FE_NONE: return as_i64(cached)+1
+	let n=cl_params_shown_new(data:,edit slots:,edit lengths:)
+	if n==CLI_FE_NONE: return -2
+	let id=cli_app_shown(edit entries:,index: 0,tokens: 1,built: n)
+	if id==CLI_FE_NONE: return -3
+	return as_i64(id)+1
+
+@export_abi
+pub fn cli_fe_shown(message,data: Slice[u8],slots,lengths: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var entries: Arena[CliAppParamEntry]=arena_new(0)
+	if not entries.push(CliAppParamEntry(path: 0,params: cli_fe_loaded(0),shown: CliShownIndex(arg0: lengths.len))): return -3
+	let count=cli_app_shown(edit entries:,index: 0,tokens: 1,built: CLI_FE_NONE)
+	if count==CLI_FE_NONE: return -2
+	let n=cl_params_shown_text(message:,data:,slots:,lengths: lengths.take(count),local: false,edit dst:)
+	if n==CLI_FE_NONE: return -1
+	return as_i64(n)
+
+// Status is one-based so a missing result never claims declaration zero.
+@export_abi
+pub fn cli_fe_resolver(data: Slice[u8],edit slots: Slice[u32]) -> i64:
+	return 1+as_i64(cl_params_resolver_new(data:,edit slots:))
+
+@export_abi
+pub fn cli_fe_resolve(data: Slice[u8],slots: Slice[u32],name: Slice[u8],edit meta: Slice[u32],edit dst: Slice[u8]) -> i64:
+	return 1+as_i64(cl_params_resolver_resolve(data:,slots:,name:,edit meta:,edit dst:))

@@ -1,0 +1,88 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "scripts_and_vectors": {
+      "compare/check.sh": "96f701fc2a9c20779e3716b12896dfb0f33393e14962e9e058c7198ff8c0aa6c",
+      "compare/oracle/check.py": "5df9c9a933057e6207febf8b86c99ea461fc8bbc2b48613db27ed5b5d6c2179c",
+      "compare/oracle/harvest.py": "ca8cd3bdcc5c7d0083d0279d4337dcab86950ca09feaf98d73264dc674199b3f",
+      "compare/oracle/replay.py": "384b48ca5bf0771924a5aed96aa01eb9014b5369c0bae64ee74e2c5d5e14e638",
+      "compare/oracle/responses.py": "ba27bfc6ca5e123de0391ac6f3dc2eae4f3b6d738f48e0f798849f913c629cca",
+      "compare/oracle/shrink.hex": "b3bc15aa07fe21ce3621517b6bcf50b791490971745c579ae331326857a3028c",
+      "compare/oracle/shrink_replay.lsrk": "5b681de734b9647086010f28c415592db256cb75989f33c8b414777454534e56",
+      "compare/oracle/stage.py": "8d3715e38a08c0036f00b2de1e6a7a237d164b3db0973e33818476a3add1d573",
+      "compare/shrink.lsrk": "20b1ecc925b0ec1192657b9fd008ec4d64e11984bfc3dd5ae32b0c9fd873e025",
+      "oracle/sweeps.py": "8c0e8d8478648c975a4dfcf2838aeda5c5c3070c12daea94fe1044c41d2ce657",
+      "oracle/test_report.py": "a79ad11c562c3a5078d3fcba5f871116dc7962154c487bdaa5bd15d48ccf6671",
+      "oracle/wasm.js": "28e02b14fba82963de54b4d90dbbd3ea211481b1666f725e12325b524830a87a"
+    },
+    "staged": {
+      "replay.lsrk": "fbae8d046fb08a2850f8c2ef81255fb15059e2bcfa2e5f9685c458561ae6c0ca"
+    },
+    "faults": [
+      [
+        "tags[kept[start]]<=1",
+        "tags[kept[start]]<1"
+      ],
+      [
+        "tags[kept[i]]==5",
+        "tags[kept[i]]==4"
+      ],
+      [
+        "tags[kept[i]]==3",
+        "tags[kept[i]]==2"
+      ],
+      [
+        "job[4]==n",
+        "job[4]>=n"
+      ],
+      [
+        "job[2]/2+job[2]%2",
+        "1"
+      ],
+      [
+        "tags[event]==5 or tags[event]==3",
+        "tags[event]==5"
+      ],
+      [
+        "reply==0: return 5",
+        "reply==0: return 1"
+      ],
+      [
+        "tags[job[11]]<=1",
+        "tags[job[11]]<1"
+      ],
+      [
+        "reply==2: return 7",
+        "reply==2: return 0"
+      ],
+      [
+        "job[9]==0: job[10]+=1",
+        "job[9]==1: job[10]+=1"
+      ],
+      [
+        "return start+width",
+        "return start+1"
+      ],
+      [
+        "width>n-start",
+        "false"
+      ]
+    ]
+  },
+  "failures": [
+    "laser_test_dt_shrink_9 status=0 result=1",
+    "laser_test_dt_shrink_3 status=0 result=1",
+    "laser_test_dt_shrink_6 status=0 result=1",
+    "laser_test_dt_shrink_7 status=0 result=3",
+    "laser_test_dt_shrink_9 status=0 result=10",
+    "laser_test_dt_shrink_6 status=0 result=3",
+    "laser_test_dt_shrink_4 status=0 result=3",
+    "laser_test_dt_shrink_16 status=0 result=12",
+    "laser_test_dt_shrink_16 status=0 result=3",
+    "laser_test_dt_shrink_carry status=0 result=1",
+    "laser_test_dt_shrink_last_cursor status=0 result=2",
+    "laser_test_dt_shrink_last_cursor status=2 result=4294967295"
+  ],
+  "sha256": "87c12ec53fb910a2bdde7a891864b785a2f9c25ce65b96da6bf73d41f1e3326e"
+}

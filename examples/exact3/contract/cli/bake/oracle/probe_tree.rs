@@ -96,3 +96,9 @@ fn members(builder: &TreeBuilder<'_>, index: &[u8]) {
         emit(2, i as u32, !0, each.iter().map(|id| id.0).collect());
     }
 }
+
+pub(super) fn probe_issue(plan:&Plan,eval:&BakeEval,count:u32)->u32{
+    let mut builder=TreeBuilder::new(plan,eval);
+    for _ in 0..count{builder.alloc();}
+    builder.alloc()
+}

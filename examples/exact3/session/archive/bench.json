@@ -1,126 +1,126 @@
 [
   {
     "rust": {
-      "ns": 16979831,
-      "process_peak_kib": 2768,
+      "ns": 40864652,
+      "process_peak_kib": 2868,
       "checksum": 304152655000,
       "count": 205000
     },
     "k": {
-      "ns": 36061568,
-      "process_peak_kib": 2728,
+      "ns": 26196970,
+      "process_peak_kib": 2840,
       "checksum": 304152655000,
       "count": 205000
     }
   },
   {
     "k": {
-      "ns": 67048647,
-      "process_peak_kib": 2880,
+      "ns": 36971818,
+      "process_peak_kib": 2848,
       "checksum": 304152655000,
       "count": 205000
     },
     "rust": {
-      "ns": 19188527,
-      "process_peak_kib": 2720,
+      "ns": 14348722,
+      "process_peak_kib": 2936,
       "checksum": 304152655000,
       "count": 205000
     }
   },
   {
     "rust": {
-      "ns": 27679674,
-      "process_peak_kib": 2732,
+      "ns": 27402090,
+      "process_peak_kib": 2944,
       "checksum": 304152655000,
       "count": 205000
     },
     "k": {
-      "ns": 39055192,
-      "process_peak_kib": 2816,
-      "checksum": 304152655000,
-      "count": 205000
-    }
-  },
-  {
-    "k": {
-      "ns": 36096250,
-      "process_peak_kib": 2880,
-      "checksum": 304152655000,
-      "count": 205000
-    },
-    "rust": {
-      "ns": 29041098,
+      "ns": 32002717,
       "process_peak_kib": 2776,
       "checksum": 304152655000,
       "count": 205000
     }
   },
   {
-    "rust": {
-      "ns": 29094649,
-      "process_peak_kib": 2768,
-      "checksum": 304152655000,
-      "count": 205000
-    },
     "k": {
-      "ns": 40197016,
-      "process_peak_kib": 2812,
-      "checksum": 304152655000,
-      "count": 205000
-    }
-  },
-  {
-    "k": {
-      "ns": 22553528,
-      "process_peak_kib": 2732,
+      "ns": 22853761,
+      "process_peak_kib": 2944,
       "checksum": 304152655000,
       "count": 205000
     },
     "rust": {
-      "ns": 31608652,
-      "process_peak_kib": 2880,
-      "checksum": 304152655000,
-      "count": 205000
-    }
-  },
-  {
-    "rust": {
-      "ns": 40043966,
-      "process_peak_kib": 2808,
-      "checksum": 304152655000,
-      "count": 205000
-    },
-    "k": {
-      "ns": 41220472,
-      "process_peak_kib": 2744,
-      "checksum": 304152655000,
-      "count": 205000
-    }
-  },
-  {
-    "k": {
-      "ns": 34267734,
-      "process_peak_kib": 2728,
-      "checksum": 304152655000,
-      "count": 205000
-    },
-    "rust": {
-      "ns": 30132246,
-      "process_peak_kib": 2760,
-      "checksum": 304152655000,
-      "count": 205000
-    }
-  },
-  {
-    "rust": {
-      "ns": 27942678,
+      "ns": 13758336,
       "process_peak_kib": 2720,
       "checksum": 304152655000,
       "count": 205000
+    }
+  },
+  {
+    "rust": {
+      "ns": 27243502,
+      "process_peak_kib": 2716,
+      "checksum": 304152655000,
+      "count": 205000
     },
     "k": {
-      "ns": 38450444,
-      "process_peak_kib": 2760,
+      "ns": 35229942,
+      "process_peak_kib": 2944,
+      "checksum": 304152655000,
+      "count": 205000
+    }
+  },
+  {
+    "k": {
+      "ns": 54460664,
+      "process_peak_kib": 2860,
+      "checksum": 304152655000,
+      "count": 205000
+    },
+    "rust": {
+      "ns": 43591425,
+      "process_peak_kib": 2872,
+      "checksum": 304152655000,
+      "count": 205000
+    }
+  },
+  {
+    "rust": {
+      "ns": 22421362,
+      "process_peak_kib": 2716,
+      "checksum": 304152655000,
+      "count": 205000
+    },
+    "k": {
+      "ns": 28984075,
+      "process_peak_kib": 2860,
+      "checksum": 304152655000,
+      "count": 205000
+    }
+  },
+  {
+    "k": {
+      "ns": 18382659,
+      "process_peak_kib": 2944,
+      "checksum": 304152655000,
+      "count": 205000
+    },
+    "rust": {
+      "ns": 14593490,
+      "process_peak_kib": 2876,
+      "checksum": 304152655000,
+      "count": 205000
+    }
+  },
+  {
+    "rust": {
+      "ns": 26850912,
+      "process_peak_kib": 2716,
+      "checksum": 304152655000,
+      "count": 205000
+    },
+    "k": {
+      "ns": 71415910,
+      "process_peak_kib": 2856,
       "checksum": 304152655000,
       "count": 205000
     }

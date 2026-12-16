@@ -1,3 +1,4 @@
+from "requests.lsrk" import CCRequest, CCPresentation, cc_route
 // One request per boundary action. Lowercase runs setup, capitals are
 // measured or observer calls. O observes, K retains setup, P presents.
 // Families 0 Rows, 1 exchange, 2 Notes step, 3 Notes reply, 4 phase marks,
@@ -83,3 +84,119 @@ pub fn cc_cycle(notes: bool, kind: u32, setup: bool, done, limit: u64) -> u32:
 	if done<limit: return 2
 	if not notes and kind==2 and done==limit: return 4
 	return 0
+
+fn cc_request_label(c: u8, pos: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if c==48: return ec_put(edit dst:, pos:, s: b"open")
+	if c==50 or c==76: return ec_put(edit dst:, pos:, s: b"list-reply")
+	if c==51 or c==65 or c==85 or c==69: return ec_put(edit dst:, pos:, s: b"press")
+	if c==52 or c==84 or c==73: return ec_put(edit dst:, pos:, s: b"type")
+	if c==53 or c==71: return ec_put(edit dst:, pos:, s: b"back")
+	if c==66: return ec_put(edit dst:, pos:, s: b"open+list-reply")
+	if c==67: return ec_put(edit dst:, pos:, s: b"scroll")
+	if c==88: return ec_put(edit dst:, pos:, s: b"window-exchange")
+	if c==87: return ec_put(edit dst:, pos:, s: b"shown")
+	if c==72: return ec_put(edit dst:, pos:, s: b"shown-read")
+	if c==83: return ec_put(edit dst:, pos:, s: b"send")
+	if c==70: return ec_put(edit dst:, pos:, s: b"detail-reply")
+	if c==77: return ec_put(edit dst:, pos:, s: b"mutation-reply")
+	if c==78: return ec_put(edit dst:, pos:, s: b"refresh-reply")
+	return pos
+
+fn cc_request_method(c: u8, pos: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if c==103 or c==100 or c==66 or c==69 or c==77: return ec_put(edit dst:, pos:, s: b"GET")
+	if c==112 or c==121 or c==83: return ec_put(edit dst:, pos:, s: b"PATCH")
+	return pos
+
+fn cc_request_path(c: u8, pos: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if c==103 or c==66 or c==77: return ec_put(edit dst:, pos:, s: b"/notes")
+	if c==112: return ec_put(edit dst:, pos:, s: b"/refresh")
+	if c==121 or c==100 or c==69 or c==83: return ec_put(edit dst:, pos:, s: b"/notes/1")
+	return pos
+
+fn cc_request_payload(c: u8, index: u32, odd: bool, pos: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if c==111 or c==66: return ec_put(edit dst:, pos:, s: b"/")
+	if c==49: return ec_put(edit dst:, pos:, s: b"row-1")
+	if c==117: return ec_put(edit dst:, pos:, s: b"relabel")
+	if c==119: return ec_put(edit dst:, pos:, s: b"window")
+	if c==102: return ec_put(edit dst:, pos:, s: b"refresh")
+	if c==118: return ec_put(edit dst:, pos:, s: b"title")
+	if c==122: return ec_put(edit dst:, pos:, s: b"save")
+	if c==120 or c==84: return ec_put(edit dst:, pos:, s: b"Note 1x")
+	if c==105 or c==73: return ec_put(edit dst:, pos:, s: b"Note 1")
+	if c==72: return ec_put(edit dst:, pos:, s: b"x")
+	if c==114:
+		let p=ec_put(edit dst:, pos:, s: b"row-")
+		return ec_uint(edit dst:, pos: p, x: as_u64(index)+1)
+	if c==77 and not odd: return ec_put(edit dst:, pos:, s: b"{\x22id\x22:1,\x22title\x22:\x22Note 1x\x22}")
+	if c==77 or c==70 or c==97: return ec_put(edit dst:, pos:, s: b"{\x22id\x22:1,\x22title\x22:\x22Note 1\x22}")
+	return pos
+
+fn cc_arguments(code: Slice[u8], family, kind, index: u32, odd, frames, pending: bool, edit rows: Slice[CCRequest], edit dst: Slice[u8]) -> bool:
+	facets fuel
+	requires rows.len>=code.len
+	if not cc_route(code:, family:, kind:, odd:, frames:, pending:, edit rows:): return false
+	var p: u32=0
+	for i in 0..<code.len:
+		let c=code[i]
+		rows[i].start=p
+		p=cc_request_label(c:, pos: p, edit dst:)
+		rows[i].label=p
+		p=cc_request_method(c:, pos: p, edit dst:)
+		rows[i].method=p
+		p=cc_request_path(c:, pos: p, edit dst:)
+		rows[i].path=p
+		p=cc_request_payload(c:, index:, odd:, pos: p, edit dst:)
+		if p==EC_SHORT: return false
+		rows[i].end=p
+	return true
+
+@export_abi
+pub fn cc_plan(family, kind, n, index: u32, setup: bool, iteration: u64, last, frames, pending: bool, edit rows: Slice[CCRequest], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	requires rows.len>=64
+	var code: FixedArray[u8, 64]=fixed_new()
+	let odd=iteration%2!=0
+	let count=cc_drive(family:, op: kind, setup:, odd:, last:, edit dst: code.as_mut_slice())
+	if count==EC_SHORT: return EC_SHORT
+	if not cc_arguments(code: code.as_slice().take(count), family:, kind:, index:, odd:, frames:, pending:, edit rows:, edit dst:): return EC_SHORT
+	for i in 0..<count:
+		let cmd=rows[i].cmd
+		if cmd==109:
+			let delta=cc_scroll(family:, n:, action: 0)
+			rows[i].distance=delta
+		if cmd==67:
+			let delta=cc_scroll(family:, n:, action: 1)
+			rows[i].distance=delta
+		if cmd==104:
+			let delta=cc_scroll(family:, n:, action: 2)
+			rows[i].distance=delta
+	return count
+
+@export_abi
+pub fn cc_advance(layout, blocked, frames, revision, checked: bool, bytes, changes: u64, edit state: Slice[CCPresentation], edit totals: Slice[u64], edit name: Slice[u8]) -> u32:
+	facets fuel
+	requires state.len==1 and totals.len==3 and name.len>=19
+	let prev=state[0].step
+	var attempts=state[0].attempts
+	state[0].recorded=0
+	if prev==2 or (prev==6 and not revision):
+		state[0].recorded=1
+		state[0].changes=changes
+		if prev==2:
+			attempts+=1
+			state[0].attempts=attempts
+			if revision and not cc_publish_mode(checked:, bytes:, changes:, edit sample: totals): return 9
+	let next=cc_present(step: prev, attempts:, layout:, blocked:, frames:, revision:)
+	var len: u32=0
+	if next==1: len=ec_put(edit dst: name, pos: 0, s: b"layout")
+	if next==2: len=ec_put(edit dst: name, pos: 0, s: b"take")
+	if next==3: len=ec_put(edit dst: name, pos: 0, s: b"apply")
+	if next==4: len=ec_put(edit dst: name, pos: 0, s: b"acknowledge")
+	if next==6: len=ec_put(edit dst: name, pos: 0, s: b"blocked-publication")
+	state[0].step=next
+	state[0].label=len
+	return next

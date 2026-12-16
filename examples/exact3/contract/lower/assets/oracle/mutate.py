@@ -44,7 +44,7 @@ def stage(x):
     (root/'prefix').write_text('\n'.join(before)+'\n')
     (root/'tests').write_text('\n'+'\n'.join(after))
     return ('if test -n "$ASSET_SHELL_ENV"; then . "$ASSET_SHELL_ENV"; fi; '
-            'cat prefix '+x+' tests > fault.lsrk && "$LASER" test fault.lsrk')
+            'cat prefix '+x+' tests | grep -v "^from " > fault.lsrk && "$LASER" test fault.lsrk')
 
 os.environ['TMPDIR']=str(work)
 def rows(path):

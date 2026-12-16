@@ -28,3 +28,13 @@ protocol.lsrk	89	start==id_nomem	false	id_redirect returns id_nomem only when an
 protocol.lsrk	252	fields==id_nomem	false	id_fields returns id_nomem only when an arena cannot grow. Allocation failure cannot be induced in the test arms.
 protocol.lsrk	270	or	and	Two of the three or mutants are refused by test_id_respond_short_header. The third joins target.len>id_span and form.len>id_span. Telling them apart needs a target or form above 1431655765 bytes which the test arms cannot allocate.
 redirect.lsrk	221	>=	>	Only the first comparison (a>=16) survives. base_nibble returns 16 for every non-hex byte, so the mutant goes on to decode a value of at least 256. No loopback spelling can come from it, so 127.0.0.1%z1 and 127.0.0.1%g0 return 0 either way (test_id_redirect_survivors). The second digit comparison is refused.
+cli.lsrk	11	1	2	The temporary only receives one parsed integer. A second unused word changes nothing that is read.
+service.lsrk	40	9	8	Phase 8 already returns 3 on line 39, so phase>=8 and phase>=9 select the same phases here.
+bytes.lsrk	4	1431655765	1431655766	The two neighbours of id_span differ only for a target or form of 1431655765 or 1431655766 bytes. The test arms cannot allocate such an input.
+bytes.lsrk	4	1431655765	1431655764	As above.
+bytes.lsrk	49	0	1	The mutated zero is the failure return. base_digits fails only when the destination is short and every caller sizes it through id_space first.
+bytes.lsrk	55	<	<=	base_quote writes at least the two quote bytes. Its only other result is a negative capacity error.
+bytes.lsrk	55	0	1	The mutated zero is the failure return. base_quote fails only when the destination is short and every caller sizes it through id_space first.
+store.lsrk	28	<	<=	The line returns only when until!=deadline. Strict and inclusive ordering agree on unequal values.
+store.lsrk	30	<	<=	The two differ only for equal keys of the same kind and deadline. Keys are 32 bytes of host entropy and the provider refuses to mint without them, so equal keys need the host to repeat its entropy.
+store.lsrk	120	>	>=	At p==cfg.len the next comparison cfg.len-p<5 refuses as well.

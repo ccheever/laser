@@ -5,15 +5,20 @@ import sys
 w = Path(__file__).resolve().parents[1]
 g = w.parent
 sys.path.insert(0, str(g/'oracle'))
-from shared import joined
+from shared import joined, with_meter
+sys.path.insert(0, str(g/'oracle/base'))
+from wire_provider import source as wire_helpers
 pieces = [g / 'types.lsrk'] + [w / line for line in (w / 'join').read_text().splitlines()]
 base = ''.join((g / line).read_text() for line in (g/'base/join').read_text().splitlines())
 # The common LZ adapter uses Delivery's bounded first decode loan.
 # Include it exactly once in this standalone library.
 base += (g / 'delivery/loan.lsrk').read_text()
 Path('gc.lsrk').write_text(base)
-shared = joined()
-Path('joined.lsrk').write_text(base + shared + '\n'.join(p.read_text() for p in pieces[1:]))
+shared = ''.join((g / p).read_text() for p in (g / 'base/data.join').read_text().splitlines()) + wire_helpers(g, False) + joined(meter=True, wire=True)
+store = w / 'vendor/game/store/types.lsrk'
+assert pieces.count(store) == 1
+production = (with_meter(p.read_text()) if p == store else p.read_text() for p in pieces[1:])
+Path('joined.lsrk').write_text(base + shared + '\n'.join(production))
 first = pieces[:pieces.index(w / 'resources.lsrk')]
 driver = '\n'.join(p.read_text() for p in first) + '\n'.join((g / p).read_text() for p in [
     'world/oracle/vendor/types.lsrk', 'vendor/game/data/text.lsrk',

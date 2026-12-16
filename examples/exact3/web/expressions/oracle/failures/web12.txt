@@ -7,15 +7,14 @@ failures:
 
 ---- opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite stdout ----
 
-thread 'opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite' (3668086) panicked at web/tests/delivery.rs:360:53:
+thread 'opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite' (1575550) panicked at web/tests/delivery.rs:360:53:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 failures:
     opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite
 
-test result: FAILED. 3 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 35.73s
+test result: FAILED. 3 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 24.30s
 
 error: test failed, to rerun pass `-p exact-static-web --test delivery`
      Running tests/delivery-cold-scroll.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/ff62a9b264c8c8f3/out/delivery_cold_scroll-ff62a9b264c8c8f3)
@@ -27,7 +26,7 @@ failures:
 
 ---- cold_scroll_publications stdout ----
 
-thread 'cold_scroll_publications' (3673495) panicked at web/tests/delivery-cold-scroll.rs:28:5:
+thread 'cold_scroll_publications' (1578960) panicked at web/tests/delivery-cold-scroll.rs:28:5:
 assertion `left == right` failed
   left: 0
  right: 1

@@ -1,0 +1,51 @@
+file	line	class	was	became	result	seconds	source
+agenda.lsrk	55	1	not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:)	false	refused	5	if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:): return false
+agenda.lsrk	110	1	false	true	refused	3	if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+agenda.lsrk	115	1	not	(removed)	refused	5	if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:0,rows:,cells:),aux:0,ranges:,edges:): return false
+agenda.lsrk	481	1	false	true	refused	4	if not cs_sc_queue(edit jobs:,op:31,id:s,aux:0): return false
+agenda.lsrk	491	1	not child.present	true	refused	3	if not child.present: break
+animation.lsrk	21	1	true	false	refused	3	if tag!=1 and tag!=2 and tag!=7: return true
+animation.lsrk	28	1	true	false	refused	3	return true
+animation.lsrk	29	1	tag==2	false	refused	3	if tag==2:
+animation.lsrk	61	1	and	or	refused	3	if t.form==0 and t.roles==3:
+animation.lsrk	74	1	key==CS_NONE	false	refused	3	if key==CS_NONE: return false
+clock.lsrk	7	1	false	true	refused	3	if name.len>lower.len: return false
+clock.lsrk	50	1	text==CS_NONE	true	refused	3	if text==CS_NONE: return false
+clock.lsrk	67	1	p.status!=0	true	refused	3	if p.status!=0: return true
+clock.lsrk	112	1	p.status!=0	true	refused	3	if p.status!=0: return cs_sc_finish(p:,edit meta:)
+clock.lsrk	113	1	and	or	refused	3	if own and cs_walk_len(id:cs_sc_get(id:file,n:13,rows:,cells:),ranges:)==0: return cs_sc_finish(p:,edit meta:)
+common.lsrk	40	1	id==CS_NONE	false	refused	2	if id==CS_NONE: return false
+common.lsrk	45	1	false	true	refused	2	if a==CS_NONE or b==CS_NONE: return false
+common.lsrk	45	1	or	and	refused	3	if a==CS_NONE or b==CS_NONE: return false
+common.lsrk	45	1	==	!=	refused	3	if a==CS_NONE or b==CS_NONE: return false
+common.lsrk	91	1	not cs_sc_copy(edit p:,edit buf:,start:ranges[2*t],end:ranges[2*t+1])	false	refused	3	if not cs_sc_copy(edit p:,edit buf:,start:ranges[2*t],end:ranges[2*t+1]): return CS_NONE
+motion.lsrk	38	1	paren and motion_animation_parse_is_easing(s)	false	refused	2	if paren and motion_animation_parse_is_easing(s): return 4
+motion.lsrk	61	1	n==1	false	refused	3	if n==1: return set.one
+motion.lsrk	75	1	(step>>24)==7	true	refused	4	if (step>>24)==7: return 1
+motion.lsrk	80	1	==	!=	refused	3	if form==3: return cs_sc_accept(step:motion_slots_fill(state:,role:6),alive:,edit next:)
+motion.lsrk	144	1	tokens.len>dst.len/3	false	refused	3	if tokens.len>dst.len/3: return CS_NONE
+names.lsrk	13	1	n>dst.len	false	refused	2	if n>dst.len: return CS_NONE
+names.lsrk	27	1	word.len==n and CS_SCOPE_STATUS.eq_at(i,word)	true	refused	4	if word.len==n and CS_SCOPE_STATUS.eq_at(i,word): return true
+names.lsrk	54	1	to!=CS_NONE	false	refused	3	if to!=CS_NONE: return to
+names.lsrk	64	1	==	!=	refused	2	if to==CS_NONE: return cs_sc_resolve(kind:1,key:,span:,table:,ranges:,buf:,edit p:,edit log:)
+names.lsrk	68	1	or	and	refused	3	if msg==CS_NONE or not cs_sc_event(edit p:,edit log:,op:12,a:msg,b:span,c:0): p.status=CS_NONE
+notfound.lsrk	6	1	cs_sc_word(id:cs_sc_get(id:a,n:0,rows:,cells:),ranges:,buf:,word:name)	true	refused	4	if cs_sc_word(id:cs_sc_get(id:a,n:0,rows:,cells:),ranges:,buf:,word:name): return a
+notfound.lsrk	20	1	buf[j]==58	false	refused	3	if buf[j]==58: return CS_NONE
+notfound.lsrk	67	1	link or tag==3 or tag==5 or tag==6 or tag==9 or tag==10 or tag==11	false	refused	3	if link or tag==3 or tag==5 or tag==6 or tag==9 or tag==10 or tag==11:
+notfound.lsrk	68	1	not cs_nf_children(node:,edit jobs:,rows:,cells:,ranges:,edges:)	false	refused	4	if not cs_nf_children(node:,edit jobs:,rows:,cells:,ranges:,edges:): return CS_SC_NOMEM
+notfound.lsrk	100	1	text==CS_NONE	true	refused	3	if text==CS_NONE: return CS_NONE
+scope.lsrk	16	1	key==CS_NONE	true	refused	4	if key==CS_NONE: return true
+scope.lsrk	47	1	first!=0	true	refused	5	if first!=0: return first
+scope.lsrk	61	1	and	or	refused	3	if j>start and cs_sc_order(a:edges[j-1],b:item,rows:,cells:,ranges:,buf:)==0:
+scope.lsrk	81	1	cs_sc_has(ns:1,key:,table:,ranges:,buf:)	false	refused	3	if cs_sc_has(ns:1,key:,table:,ranges:,buf:): return CS_NONE
+scope.lsrk	113	1	op==CS_SC_REKEY	false	refused	3	else if op==CS_SC_REKEY:
+slots.lsrk	55	1	>	>=	refused	3	if part!=0 and i>0:
+slots.lsrk	58	1	<	<=	refused	0	for j in 0..<words:
+slots.lsrk	166	1	j==3	false	refused	3	if j==3: return 0x83126e978d4fdf3b
+slots.lsrk	433	1	end<=0	true	refused	3	if end<=0: return false
+slots.lsrk	508	1	motion_word_time(word).present	false	refused	3	if motion_word_time(word).present: return motion_slots_fill(state: bits, role: 0)
+summary.lsrk	74	1	as_u32(top)==CS_NONE	true	refused	2	if as_u32(top)==CS_NONE: return true
+summary.lsrk	81	1	==	!=	refused	3	if job.op==CS_SC_PARAM or job.op==CS_SC_OUTER:
+summary.lsrk	103	1	or	and	refused	5	if k==39 or k==42 or k==45 or k==49 or k==71 or k==92 or k==93: return cs_sc_component(job:,root:,vn:,mode:,edit jobs:,rows:,cells:,ranges:,edges:,table:,buf:)
+summary.lsrk	104	1	<=	<	refused	2	if (k>=84 and k<=98) or (k>=187 and k<=193): return cs_sc_vnext(job:,root:,vn:,mode:,edit jobs:,rows:,cells:,ranges:,edges:,table:,buf:)
+summary.lsrk	124	1	not	(removed)	refused	2	if not cs_sc_queue(edit jobs:,op:0,id:root,aux:0): return CS_NONE

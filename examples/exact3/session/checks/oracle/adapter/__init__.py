@@ -33,6 +33,10 @@ def integrated(run,tree,dest,report,stock=False):
             store.with_suffix("").mkdir(exist_ok=True)
             shutil.copyfile(src/"values.rs",store.with_suffix("")/"values.rs")
             report["joined_groups"]=["checks","archive","sources","jobs","editing"]
+            if os.environ.get("SES_TRANSPORT")=="1":
+                for filename in ("client.rs","directories.rs"):
+                    shutil.copyfile(Path("../transport/oracle/adapter",filename),store.parent/filename)
+                report["joined_groups"].insert(3,"transport")
     run("cargo","build","--offline","--locked","-p","exact-cli","--bins",cwd=tree)
     os.environ["EXACT_SESSION_TEST_PREBUILT"]="1"
     os.environ.pop("EXACT_VERIFY_TEST_BINARY",None)

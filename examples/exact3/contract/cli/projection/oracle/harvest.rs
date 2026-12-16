@@ -15,6 +15,7 @@ mod generated;
 mod probes;
 mod reviewed;
 mod timing;
+mod writers;
 
 fn record(name: &str, line: String) {
     let mut f = std::fs::OpenOptions::new()
@@ -36,17 +37,14 @@ fn tests(src: &str) -> Result<Vec<TestDecl>, reference::CompileError> {
     r
 }
 fn tests_json(t: &[TestDecl]) -> String {
-    let want = reference::tests_json(t);
-    assert_eq!(want, tests_json::tests_json(t));
-    want
+    writers::check(t, None)
 }
 fn json(t: &[TestDecl], a: &[PropertyDecl]) {
     let mut s = Store::default();
     let x = s.list(t);
     let y = s.list(a);
     let want = tests_json(t);
-    let full = reference::authored_json(t, a);
-    assert_eq!(full, tests_json::authored_json(t, a));
+    let full = writers::check(t, Some(a));
     record(
         "json.tsv",
         format!(
@@ -185,6 +183,7 @@ fn main() {
     extra::cases();
     probes::cases();
     probes::sites();
+    probes::limits();
     for (_, src) in reviewed::PROGRAMS
         .iter()
         .chain([("badge", include_str!("badge.contract"))].iter())
@@ -203,4 +202,6 @@ fn main() {
             }
         }
     }
+    let (tests, authored) = writers::counts();
+    println!("direct tests_json {tests} authored_json {authored}");
 }

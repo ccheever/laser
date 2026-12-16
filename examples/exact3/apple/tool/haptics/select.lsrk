@@ -1,6 +1,3 @@
-// The lead join projects this constant out of plan/semantics. Check the local alias byte for byte.
-const AT_HAPTICS_KINDS: Slice[u8]=b"selection impact impact-light impact-medium impact-heavy impact-soft impact-rigid success warning error"
-
 // Each row is two length-prefixed byte strings. File rows point into
 // immutable read receipts until the whole selection can be published.
 record AtHapticsRow:
@@ -146,13 +143,13 @@ fn at_haptics_read(bindings, log: Slice[u8], edit buf: Arena[u8], edit result: A
 		let kind=bindings.tail(i+4).take(end-i-4)
 		let path=bindings.tail(end+4).take(limit-end-4)
 		if base_validate(kind)!=as_u64(kind.len) or base_validate(path)!=as_u64(path.len): return false
-		var id=plan_semantics_words(s: kind, words: AT_HAPTICS_KINDS, fold: false)
+		var id=plan_semantics_words(s: kind, words: PLAN_HAPTIC_KINDS, fold: false)
 		if id==PLAN_NONE:
 			at_haptics_key(edit buf:, kind:, path: b"", wave: false)
 			at_haptics_add(edit buf:, s: b"choose a cue from ")
-			for k in 0..<AT_HAPTICS_KINDS.len:
-				if AT_HAPTICS_KINDS[k]==32: at_haptics_add(edit buf:, s: b",")
-				at_haptics_add(edit buf:, s: AT_HAPTICS_KINDS.tail(k).take(1))
+			for k in 0..<PLAN_HAPTIC_KINDS.len:
+				if PLAN_HAPTIC_KINDS[k]==32: at_haptics_add(edit buf:, s: b",")
+				at_haptics_add(edit buf:, s: PLAN_HAPTIC_KINDS.tail(k).take(1))
 			return false
 		if path.len<5 or not path.eq_at(path.len-5,b".ahap"):
 			at_haptics_key(edit buf:, kind:, path: b"", wave: false)

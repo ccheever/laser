@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+trace.lsrk	20	1	false	true	refused	30	var t=GnsTrace(losses: 0,episode: 0,longest: 0,gap: 4294967295,attempts: 0,recovered: 0,max_delay: 0,pending: 0,interleaved: false,shown: false)
+trace.lsrk	38	1	t.episode!=0 and turn-previous<t.gap	true	refused	23	if t.episode!=0 and turn-previous<t.gap: t.gap=turn-previous
+trace.lsrk	43	1	t.episode>t.longest	false	refused	30	if t.episode>t.longest: t.longest=t.episode
+trace.lsrk	45	1	not	(removed)	refused	11	let fault=gnp_fault(site:,during:,limit:,losses: t.losses,attach: id!=0,shown: t.shown,interleaved: t.interleaved or not fresh)
+trace.lsrk	57	1	retired.len==0 or requests!=retired.len-1	true	refused	19	if retired.len==0 or requests!=retired.len-1: return false
+trace.lsrk	71	1	t.losses==0	true	refused	24	if t.losses==0: return 2
+trace.lsrk	83	1	site!=5 and site!=6	false	refused	23	if site!=5 and site!=6: return 9
+trace.lsrk	84	1	<	<=	refused	29	if t.recovered<2: return 10

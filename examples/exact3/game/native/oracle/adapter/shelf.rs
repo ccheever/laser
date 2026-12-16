@@ -38,9 +38,8 @@
 
 fn named(baked:&Path, refused:String)->String{
     let paths=std::fs::read_to_string(baked.join("catalogue.paths")).unwrap_or_default();
-    let mut span=[0;2];
-    if gn::gn_source_file(paths.as_bytes(),refused.as_bytes(),&mut span).unwrap(){
-        format!("{refused} (assets/{})",&paths[span[0]as usize..span[1]as usize])
-    }else{refused}
+    let render=|dst:&mut[u8]|gn::gn_asset_error(paths.as_bytes(),refused.as_bytes(),dst).unwrap() as usize;
+    let mut bytes=vec![0;render(&mut [])];
+    render(&mut bytes);
+    String::from_utf8(bytes).unwrap()
 }
-

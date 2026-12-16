@@ -1,0 +1,17 @@
+from "appslot.lsrk" import AhAppRegistration, ah_app_create, ah_app_find, ah_app_complete, ah_app_window
+
+@export_abi
+pub fn ah_app_begin() -> u32:
+	return ah_app_find(s:ah_app_create())
+
+@export_abi
+pub fn ah_app_register(op: u32) -> u32:
+	var s=AhAppRegistration(op:,ready:op==3)
+	if not ah_app_window(edit s:): return 0
+	return ah_app_find(s:)
+
+@export_abi
+pub fn ah_app_reply(op: u32,ok: bool) -> u32:
+	var s=AhAppRegistration(op:,ready:op==4 or op==5)
+	ah_app_complete(edit s:,ok:)
+	return ah_app_find(s:)

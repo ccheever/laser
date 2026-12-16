@@ -1,0 +1,48 @@
+from "manifests.lsrk" import ManifestPair, manifest_empty, manifest_write, manifest_read, manifest_show
+@export_abi
+pub fn test_fh_manifests() -> bool:
+	facets fuel
+	var images: Arena[u8]=arena_new(0)
+	var pair=manifest_empty()
+	var dst: FixedArray[u8, 3]=fixed_new()
+	if pair.a!=0 or pair.a_len!=0 or pair.b!=0 or pair.b_len!=0: return false
+	if manifest_show(edit pair:,edit images:,generation: 0,bytes: b"bad"): return false
+	if not manifest_show(edit pair:,edit images:,generation: 1,bytes: b"one"): return false
+	if not manifest_write(edit pair:,edit images:,slot: 1,bytes: b"two",reset: false): return false
+	if manifest_read(pair:,images:,slot: 0,edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"one"): return false
+	if manifest_read(pair:,images:,slot: 1,edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"two"): return false
+	if not manifest_show(edit pair:,edit images:,generation: 4294967296,bytes: b"long"): return false
+	if manifest_read(pair:,images:,slot: 1,edit dst: dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0,b"two"): return false
+	return pair.a_len==0 and pair.b==6 and pair.b_len==4 and images.len==10
+
+@export_abi
+pub fn refuse_fh_manifest_read(i: u32) -> bool:
+	facets fuel
+	var pair=manifest_empty()
+	var images: Arena[u8]=arena_new(0)
+	var dst: FixedArray[u8, 1]=fixed_new()
+	return manifest_read(pair:,images:,slot: 2+i,edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn refuse_fh_manifest_write(i: u32) -> bool:
+	facets fuel
+	var pair=manifest_empty()
+	var images: Arena[u8]=arena_new(0)
+	return manifest_write(edit pair:,edit images:,slot: 2+i,bytes: b"",reset: false)
+
+@export_abi
+pub fn test_fh_manifests_capacity() -> bool:
+	facets fuel
+	var images: Arena[u8]=arena_new(3)
+	var pair=manifest_empty()
+	if not manifest_write(edit pair:,edit images:,slot: 0,bytes: b"a",reset: false): return false
+	if manifest_write(edit pair:,edit images:,slot: 1,bytes: b"xyz",reset: true): return false
+	return images.len==1 and images.at(0)==97 and pair.a_len==1 and pair.b_len==0
+
+@export_abi
+pub fn test_fh_manifest_maximum() -> bool:
+	facets fuel
+	var images: Arena[u8]=arena_new(0)
+	var pair=manifest_empty()
+	if not manifest_show(edit pair:,edit images:,generation: 18446744073709551615,bytes: b"a"): return false
+	return pair.a_len==1 and pair.b_len==0 and images.len==1

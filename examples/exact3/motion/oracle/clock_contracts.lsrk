@@ -1,0 +1,14 @@
+// Appended only to a scratch copy of clock_rows.lsrk. Each call must
+// fail its requires clause, before the function can touch either slice.
+@export_abi
+pub fn test_motion_clock_past_end() -> bool:
+	return clock_compare(name: b"", text: b"", at: 0, stop: 1)==-1
+
+@export_abi
+pub fn test_motion_clock_reversed() -> bool:
+	return clock_compare(name: b"", text: b"x", at: 1, stop: 0)==-1
+
+@export_abi
+pub fn test_motion_clock_empty_advance() -> bool:
+	var rows: FixedArray[u64,1]=fixed_new()
+	return clock_advance(frame: 0.0, all: true, edit rows: rows.as_mut_slice().take_mut(0))

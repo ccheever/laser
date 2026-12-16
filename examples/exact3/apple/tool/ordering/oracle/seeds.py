@@ -1,6 +1,6 @@
 """Disjoint observation points within each mutation pass."""
 import json,os,subprocess
-from replay import work,laser
+from replay import work,laser,complete
 
 # The first pass preserves the original seven faults. Each new fault has
 # a distinct witness unaffected by the other changes in its pass.
@@ -59,6 +59,7 @@ def refuse(body):
         proc=subprocess.run(cmd,env=env,cwd=work,capture_output=True,text=True)
         (work/(name+".log")).write_text(proc.stdout+proc.stderr)
         status=json.loads(proc.stdout)
+        complete(status,name)
         failed={r["test"] for r in status["failures"]}
         assert proc.returncode and status["failed"]>=len(changes) and not status["fuel_exhausted"],status
         witnesses=[n for n,_,_ in changes]

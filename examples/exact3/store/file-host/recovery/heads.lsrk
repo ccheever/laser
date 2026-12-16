@@ -32,12 +32,12 @@ pub fn fh_head_generation(current: u64, count: u64) -> u64:
 	return current+count
 
 // A previously durable, non-anchor head is the witness location.
-// Return the vacant index to request a spare in the other cases.
+// Otherwise use the spare selected after the first put.
 @export_abi
-pub fn fh_head_witness(former: u32, first: u32) -> u32:
-	if former==first: return 4
+pub fn fh_head_witness(former: u32, first: u32, spare: u32) -> u32:
+	if former==4 or former==first: return spare
 	return former
 
 @export_abi
-pub fn fh_durable_covers(generation: u64, root: u64, a: u64, b: u64, x: u64, y: u64) -> bool:
-	return generation==root and a==x and b==y
+pub fn fh_durable_covers(generation: u64, root: u64, a: u64, b: u64, x: u64, y: u64, present_head: bool) -> bool:
+	return present_head and generation==root and a==x and b==y

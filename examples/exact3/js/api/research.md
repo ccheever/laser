@@ -4,7 +4,7 @@ K owns the dispatcher. It requests a probe, a replacement, a bytes call or a dro
 
 The mode lookup uses a NUL-delimited name table and five bytes of policy per row. Explicit lengths reject embedded NUL. Extracting a comparison helper avoided a Lean cutpoint failure. Vectors query every row with all mode and actor combinations, enumerate both tables and try unknown names. Rust const evaluation of GlobalRule::access is unavailable across the ABI. At runtime this method calls K.
 
-The unchanged Engine API, JS Value, plan and base snapshot 006 sources are in vendor. The native bridge projects the shared plan value decoder into a pre-order tape or two columns. The portable decoder uses the shared sticky reader directly. It dates from an earlier compiler with no Wasm arena support. Keeping it gives an independent replay on Wasm. Both replay 88 vectors on native O3, ASan/UBSan and Pilot. The portable version also runs on Wasm. A private portable case supplies invalid operation IDs, tags and text with ample output. A separate native case checks short and exact columns. The stateful session runs natively. Identity of pooled nodes is untested.
+The unchanged Engine API, JS Value, plan and base snapshot 007 sources are in vendor. The native bridge projects the shared plan value decoder into a pre-order tape or two columns. The portable decoder uses the shared sticky reader directly. It dates from an earlier compiler with no Wasm arena support. Keeping it gives an independent replay on Wasm. Both replay 88 vectors on native O3, ASan/UBSan and Pilot. The portable version also runs on Wasm. A private portable case supplies invalid operation IDs, tags and text with ample output. A separate native case checks short and exact columns. The stateful session runs natively. Identity of pooled nodes is untested.
 
 The Rust rule constants now come from the compiled K tables. The adapter exposes access at runtime, so the public const qualification is still missing. This makes execution_mode.rs partial. No local replacement for a missing Exact3 dependency is in use.
 
@@ -14,25 +14,33 @@ Earlier failures included an omitted base text dependency and an edit to the ina
 
 Both decoders consumed the same million generated lists and damaged byte streams. The generator covers all tag bytes, the 64-level nesting boundary, invalid UTF-8, count limits and nonfinite numbers. Rust rejects NaNs and infinities, so there is no NaN result to compare. For each accepted list the comparison reconstructs canonical bytes from the K tape, including the sign of zero. It checks BadArguments text on failure. A second million lookups includes known names, embedded NULs and unknown globals. The separate entry example exercises all 13 adapter bodies, including runtime access on a supplied row, fault formatting and the borrowed record view. Module, line and record lengths cross a checked ABI. The first bridge reserved twice the byte length in words and refused that product above i32::MAX. K now counts nodes before allocation. The million inputs also check the count and separate tag and payload outputs. Each slice must still fit a u32. Host memory exhaustion and inputs near 4 GiB are untested.
 
-The live trace must change when any of 13 adapter entries is bypassed or when any of 15 K answers is altered after the call. The latter caught the audit's ignored-result pattern. See AUDIT-RESPONSE.md for the changed ownership and checks. Across seven implementation files kmutate sampled 240 changes. Tests refused 238. The two equivalent changes are listed separately in mutation-survivors.tsv.
+The live trace must change when any of 13 adapter entries is bypassed or when any of 24 K answers is altered after the call. The latter caught the audit's ignored-result pattern. See AUDIT-RESPONSE.md for the changed ownership and checks. Across seven implementation files kmutate sampled 240 changes. Tests refused 238. The two equivalent changes are listed separately in mutation-survivors.tsv.
 
-## Update 6 results
+The third audit identified unchecked binding errors. The adapter now validates lengths, spans, tags, actions, handles and records before using them. Eight injected invalid K results cover the render length, decoder projection, dispatcher action and record metadata. The tests require the adapter to finish without panic and the public output to change. The additional refusal check alters the message for an invalid list. These controls run on six traces. No binding error was observed with real K in these runs. Infallible methods have conservative defaults on an ABI fault. These are recovery paths, outside the verified results.
 
-Compiler 335a4d45 and rustc 1.100.1 (20ddd0171 2026-11-25) on Linux x86-64. The 88 main tests and 1 additional ABI case passed on native O3, ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each have 303 approved sites and 213 residual checks. The native residuals include 138 arithmetic overflow checks, 57 index checks and 18 slice, call or divisor checks. These remain runtime obligations. Both the crate and its dependent passed through the native adapter. See evidence.json for commands and individual counts.
+Long message composition uses a short K template for the two opaque fields. The adapter sends each field through K in UTF-8 fragments and copies it into the indicated places. Embedded control bytes are only placeholders inside the template. The trace compares long UnknownExport display and call failure results. The const alternative with core::intrinsics::const_eval_select failed with E0658 on stable Rust. No adapter derives a serializer. Replacement count overflow would require a distinct retained call record for every replacement, beyond the address space of the Rust Vec.
+
+## Verification after the Darwin audit
+
+On Linux x86-64, compiler 3214567e and rustc 1.100.1, all 88 vector tests and 1 extra ABI case passed on native O3, native ASan/UBSan, Pilot and Wasm. Native64 and Wasm32 each had 305 approved sites and 211 residual runtime checks. The shared native plan join passed 89 tests with 604 approved and 311 residual sites. Both owner session traces passed. Six crate tests and 170 Ibex tests passed, with one upstream ignore. See evidence.json for the commands, digests and counts.
+
+Across 6 public traces the check rejected 78 early returns, observed 144 changed K answers and detected 78 substitutions of stock Rust answers. The audit executable selects one method per process. These are sample paths. The original Rust tests run before any instrumentation.
+
+The full check from a Git archive took 554 seconds with a cold Cargo target. Each check compiles isolated changed functions and their callers together and requires the designated failing witnesses. Private K inputs and logs for the separate kmutate sweeps are identified in mutation-pins.tsv. The timings apply to this shared Linux machine. We could not repeat the Darwin load.
 
 ## Measurements
 
-Seven alternating release pairs from `./check.sh bench` on a shared host. The median was 1,355,035 ns in Rust and 13,100,719 ns in K. Both implementations run in the same process and check matching results. The wait4 peak below can include the launching process before exec. A separate direct run under GNU time peaked at 1,536 KiB for the combined binary. There is no per-language memory attribution.
+Seven alternating optimized pairs from `./check.sh bench` on a shared host. Median Rust time was 1,650,878 ns and median K time was 15,213,268 ns. The process checks agreement. A direct run under GNU time peaked at 2,304 KiB for the combined binary. The wait4 value below can include the launcher before exec. Neither separates the two implementations.
 
-```text
+~~~text
 global_access 50000, Rust ns, K ns
-1326151,12408220
-2149847,14102813
-1439662,13105777
-4073015,9721455
-1347654,16197669
-1039812,13100719
-1355035,12871615
+1585531,26737878
+1610658,15213268
+2837149,13076490
+1650878,12463380
+1679141,12547887
+4600586,15591876
+1636317,24790314
 
-peak RSS KiB 21504
-```
+peak RSS KiB 23808
+~~~

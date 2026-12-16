@@ -1,6 +1,7 @@
 """Construct every owned Rust layout for the stock and adapted drivers."""
 from adapter.rows import variant
 from schema import definitions
+from routes import scalar
 
 samples = {
     "ParamValue": "ParamValue::Number(1.25)",
@@ -13,7 +14,7 @@ samples = {
 
 print('fn layouts() { use contract_syntax::members::*;')
 n = steps = 0
-for _, name, variants in definitions():
+for t, name, variants in definitions():
     for tag, (v, style, fields) in enumerate(variants):
         args = []
         for key, ty in fields:
@@ -22,10 +23,18 @@ for _, name, variants in definitions():
         sample = variant(name, v, style, args)
         samples.setdefault(name, sample)
         print(f"let item = {sample};")
-        print("#[cfg(adapted)] assert_eq!(contract_syntax::transfer::through(item.clone()), item);")
+        key = f"cs_member_put/{t}/{tag}"
+        call = "contract_syntax::transfer::through(item.clone())"
+        if scalar(fields) is not None:
+            print(f'#[cfg(adapted)] assert_eq!(checked("{key}", || {call}), item);')
+        else:
+            print(f"#[cfg(adapted)] assert_eq!({call}, item);")
+            reason = "invalid K handle" if fields else "invalid K row"
+            print(f'#[cfg(all(adapted,trace))] rejected("{key}", "{reason}", || {{ {call}; }});')
         if name == "Step":
-            print(f'assert_eq!(item.kind(), Step::KINDS[{tag}]);')
-            print(r'println!("kind\t' + str(tag) + r'\t{}", hex(item.kind()));')
+            print(f'let kind = checked("cs_step_kind/{tag}", || item.kind());')
+            print(f'assert_eq!(kind, Step::KINDS[{tag}]);')
+            print(r'println!("kind\t' + str(tag) + r'\t{}", hex(kind));')
             steps += 1
         else:
             print("let _ = item;")

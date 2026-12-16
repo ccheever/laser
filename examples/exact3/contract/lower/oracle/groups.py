@@ -2,9 +2,10 @@
 from pathlib import Path
 from contextlib import contextmanager
 import csv,fcntl,hashlib,json,os,re,shutil
+from parity_report import parity_report
 from join import import_records,joined,parts,src,syntax_parts
 from records import portable,probe
-from shared import PLAN_ROWS, shared_checks
+from shared import PLAN_ROWS, CHECKED_MODULES, builder_sources, route_sources, shared_checks
 
 def entries(root, name):
     manifest=root/name
@@ -74,7 +75,7 @@ def assemble():
         aliases={Path(row['group_copy']):row for row in csv.DictReader(manifest,delimiter='\t')}
     base=['fields.lsrk','text.lsrk','checksum.lsrk','radix.lsrk','cursor.lsrk']
     group_paths={}
-    deps=list(PLAN_ROWS)
+    deps=[*PLAN_ROWS,*CHECKED_MODULES]
     for folder in groups():
         for module in vendor_deps.get(folder.name,[]):
             if module not in deps:
@@ -84,6 +85,10 @@ def assemble():
             if module not in base:
                 base.append(module)
         files=sources(folder)
+        # Visits imports typed, which imports the expression assembler.
+        # Only the flat library can include both in the same source.
+        if folder.name=='expressions' and folder/'visits.lsrk' not in files:
+            files.append(folder/'visits.lsrk')
         for file in files:
             assert file.is_file() and file.resolve().is_relative_to(folder),file
         if files:
@@ -126,7 +131,15 @@ def assemble():
                 raise ValueError(f'{path}: duplicate {symbol} from {names[symbol]}')
             names[symbol]=path
         bodies.append(body)
-    return '\n'.join(bodies),[str(p.relative_to(src)) for p in paths]
+    route_files,typed=route_sources(src)
+    for symbol in re.findall(r'^(?:pub )?(?:fn|const|record) (\w+)',typed,re.M):
+        if symbol in names:
+            raise ValueError(f'route projection duplicates {symbol} from {names[symbol]}')
+    paths.extend(route_files)
+    bodies.append(typed.replace('pub fn ct_routes_expand_path(', 'fn ct_routes_expand_path('))
+    source='\n'.join(bodies)
+    modules,suffix=builder_sources(src,source)
+    return source+'\n'+suffix,[str(p.relative_to(src)) for p in paths+modules]
 
 def stamp(path):
     if not path.is_file():
@@ -159,10 +172,30 @@ def target_report(path, previous, laser, group):
     return report
 
 
+def sites_campaign_matches(folder,report,archived):
+    if report['source_sha256']!=archived['source_sha256']:
+        return False
+    campaign=archived['rung2']['kmutate']
+    rows=campaign['results']
+    if set(rows)!=set(entries(folder,'sources.txt')):
+        return False
+    with (folder/'mutation-survivors.tsv').open() as manifest:
+        exceptions=list(csv.DictReader(manifest,delimiter='\t'))
+    return (all(e['file'] in rows and e['reason'].strip() for e in exceptions)
+            and all(row['survived']==sum(e['file']==name for e in exceptions)
+                    and row['refused']+row['survived']==campaign['maximum_per_file']
+                    for name,row in rows.items()))
+
+
 def stage_groups(work):
     stage=work/'stage/contract/lower'
     shutil.copytree(src,stage,ignore=shutil.ignore_patterns('__pycache__'))
-    shutil.copytree(src.parents[1]/'base/snapshot',stage.parents[1]/'base/snapshot')
+    # term/check.sh audits its base copies with the snapshot publisher's
+    # read-only refresh command. Keep the helper and snapshots together.
+    base=src.parents[1]/'base'
+    staged_base=stage.parents[1]/'base'
+    shutil.copytree(base/'snapshot',staged_base/'snapshot')
+    shutil.copyfile(base/'refresh.py',staged_base/'refresh.py')
     # Params compares its vendored numbers with the exact upstream
     # files. Stage that independent source alongside the base snapshots.
     for rel in entries(src/'params','vendor.txt'):
@@ -217,11 +250,14 @@ def check(run,work,laser):
                 # outside Cargo's own dependency graph. Isolate that graph
                 # from libraries compiled by the other groups' adapters.
                 profile=['env','CARGO_TARGET_DIR='+str(work/'collections-target')]
-            cmd=[*profile,'bash','check.sh']
+            # The sites core mode runs the complete checks apart from
+            # generating another random campaign on unchanged K.
+            args=['core'] if folder.name=='sites' else []
+            cmd=[*profile,'bash','check.sh',*args]
             if 'LANE_ROOT' in os.environ:
                 cmd=['bash','-c','source "$LANE_ROOT/lane-env.sh" && exec "$@"','lower',*cmd]
             p=run(*cmd, cwd=folder, log='group_'+folder.name,success=False)
-            command=' '.join([*profile,folder.name+'/check.sh']).replace(str(work),'$BUILD')
+            command=' '.join([*profile,folder.name+'/check.sh',*args]).replace(str(work),'$BUILD')
             results[folder.name]=dict(command=command,status=p.returncode)
             if not p.returncode:
                 if folder.name in outputs:
@@ -229,6 +265,12 @@ def check(run,work,laser):
                 else:
                     report=json.loads(evidence.read_text()) if evidence.is_file() else None
                 if report:
+                    if folder.name=='sites':
+                        archived=json.loads((original/'evidence.json').read_text())
+                        campaign=archived['rung2']['kmutate']
+                        results[folder.name]['archived_mutations']=campaign
+                        if not sites_campaign_matches(original,report,archived):
+                            failures.append('sites mutation archive differs from the checked source or file list')
                     results[folder.name]['evidence']=report
                 else:
                     failures.append(folder.name+' check wrote no fresh matching evidence')
@@ -246,7 +288,8 @@ def build_join(run,work,laser,source,paths):
     services=shared_checks(run,src,work,laser)
     records,fields=probe(src,work)
     run(laser,'build','records.lsrk','--release','--lean','--static-lib','librecords.a',log='records_build')
-    output=run(laser,'test','records.lsrk',log='records').stdout
+    names=re.findall(r'^pub fn (test_cl_import_\w+)\(', (work/'records.lsrk').read_text(), re.M)
+    output=parity_report(run(laser,'test','--json','records.lsrk',log='records').stdout,'records.lsrk',names)
     assert f'{records}/{records} passed' in output
     print(output.strip(),flush=True)
     print(portable(run,work,laser,records).strip(),flush=True)

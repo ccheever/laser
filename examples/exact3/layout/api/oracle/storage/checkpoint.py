@@ -1,10 +1,10 @@
 """Supply exact continuations for long page histories in three-arm tests."""
 from hashlib import sha256
-import json
 from pathlib import Path
 import struct
 import resource
-from run import LASER, OUT, build, join, run
+from laser_tests import laser_test
+from run import OUT, build, join, run
 from storage.pages import tables, loans
 
 
@@ -75,7 +75,7 @@ def check(data, owners):
             if not tests:
                 break
             path.write_text(src.read_text()+"\n"+"\n".join(tests))
-            report=json.loads(run(LASER,"test",path,"--target=native64","--json",capture=True))
+            report=laser_test(path)
             assert report["ok"] and not report["failed"] and report["passed"]==len(tests)
             assert set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
             count+=report["passed"]
@@ -111,8 +111,7 @@ def long_test(path, fuel):
     if grow:
         resource.setrlimit(resource.RLIMIT_STACK, (wanted, hard))
     try:
-        return json.loads(run(LASER, "test", path, "--target=native64",
-                              "--pilot-fuel", str(fuel), "--json", capture=True))
+        return laser_test(path, fuel=fuel)
     finally:
         if grow:
             resource.setrlimit(resource.RLIMIT_STACK, (soft, hard))

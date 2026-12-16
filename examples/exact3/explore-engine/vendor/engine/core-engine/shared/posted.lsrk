@@ -1,0 +1,84 @@
+from "types.lsrk" import CeQueuedInput
+
+// The caller lends sixteen rows and a cursor for each engine. Only the
+// live range owns references to payloads. Event zero means no row.
+pub record CeInputRing:
+	head: u32
+	count: u32
+
+@export_abi
+pub fn ce_ring_new() -> CeInputRing:
+	return CeInputRing(head:0,count:0)
+
+fn ce_ring_empty_row() -> CeQueuedInput:
+	return CeQueuedInput(arrival_ms:0,event:0,present:0,secure:0,captured:0,wake:0,arrival:0,order:0,worker_ms:0)
+
+fn ce_ring_position(ring: CeInputRing, offset: u32) -> u32:
+	if offset>=ring.count: return 0
+	return ((ring.head+offset)&15)+1
+
+fn ce_ring_free(ring: CeInputRing) -> u32:
+	if ring.count==16: return 0
+	return ((ring.head+ring.count)&15)+1
+
+@export_abi
+pub fn ce_ring_slot(ring: CeInputRing, offset: u32) -> u32:
+	requires ring.head<16 and ring.count<=16
+	return ce_ring_position(ring:,offset:)
+
+@export_abi
+pub fn ce_ring_vacancy(ring: CeInputRing) -> u32:
+	requires ring.head<16 and ring.count<=16
+	return ce_ring_free(ring)
+
+@export_abi
+pub fn ce_ring_read(ring: CeInputRing, rows: Slice[CeQueuedInput], offset: u32) -> CeQueuedInput:
+	requires ring.head<16 and ring.count<=16 and rows.len>=16
+	let slot=ce_ring_position(ring:,offset:)
+	if slot==0: return ce_ring_empty_row()
+	return rows[slot-1]
+
+// The returned slot is one based. Fill the external payload loans before
+// the next read. On refusal neither the cursor nor any row changes.
+@export_abi
+pub fn ce_ring_post(edit ring: CeInputRing, edit rows: Slice[CeQueuedInput], item: CeQueuedInput) -> u32:
+	requires ring.head<16 and ring.count<=16 and rows.len>=16
+	let slot=ce_ring_free(ring)
+	if slot==0 or item.event==0 or item.order>3: return 0
+	rows[slot-1]=item
+	ring.count+=1
+	return slot
+
+@export_abi
+pub fn ce_ring_take(edit ring: CeInputRing, edit rows: Slice[CeQueuedInput]) -> CeQueuedInput:
+	requires ring.head<16 and ring.count<=16 and rows.len>=16
+	if ring.count==0: return ce_ring_empty_row()
+	let index=ring.head
+	let item=rows[index]
+	rows[index]=ce_ring_empty_row()
+	ring.head=(index+1)&15
+	ring.count-=1
+	return item
+
+// Arena callers keep the same slots. A fresh arena starts empty with a
+// fresh ring. Popping releases the handles and retains the slot for reuse.
+pub fn ce_ring_append(edit ring: CeInputRing, edit rows: Arena[CeQueuedInput], item: CeQueuedInput) -> u32:
+	requires ring.head<16 and ring.count<=16
+	let slot=ce_ring_free(ring)
+	if slot==0 or item.event==0 or item.order>3: return 0
+	if slot>rows.len:
+		if slot-1!=rows.len: return 0
+		if not rows.push(item): return 0
+	else: rows[slot-1]=item
+	ring.count+=1
+	return slot
+
+pub fn ce_ring_remove(edit ring: CeInputRing, edit rows: Arena[CeQueuedInput]) -> CeQueuedInput:
+	requires ring.head<16 and ring.count<=16
+	if ring.count==0 or ring.head>=rows.len: return ce_ring_empty_row()
+	let index=ring.head
+	let item=rows.at(index)
+	rows[index]=ce_ring_empty_row()
+	ring.head=(index+1)&15
+	ring.count-=1
+	return item

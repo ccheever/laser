@@ -1,0 +1,45 @@
+from "types.lsrk" import AtSpan
+
+// Each discovery owns a private pair of append-only loans. Offsets
+// remain valid across host growth when both prefixes are retained.
+// No pointer, Arena or borrowed slice is stored in a returned record.
+pub record AtDiscoveryBytes:
+	generation: u64
+	used: u32
+	count: u32
+	live: u32
+
+pub fn at_discovery_bytes_new(generation: u64) -> AtDiscoveryBytes:
+	return AtDiscoveryBytes(generation:, used: 0, count: 0, live: 1)
+
+// A refused append leaves the cursor and both loans unchanged. Retry
+// the same value after growing storage. Empty values still own a slot.
+pub fn at_discovery_bytes_add(edit job: AtDiscoveryBytes, generation: u64, edit rows: Slice[AtSpan], edit bytes: Slice[u8], value: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if job.live!=1 or job.generation!=generation: return 4294967295
+	let slot=job.count
+	let start=job.used
+	if slot>=rows.len or start>bytes.len or value.len>bytes.len-start: return 4294967295
+	for i in 0..<value.len:
+		bytes[start+i]=value[i]
+	rows[slot]=AtSpan(start:, length: value.len)
+	job.count=slot+1
+	job.used=start+value.len
+	return slot
+
+pub fn at_discovery_bytes_find(job: AtDiscoveryBytes, generation: u64, rows: Slice[AtSpan], bytes: Slice[u8], slot: u32) -> u32:
+	facets no_gc
+	if job.live!=1 or job.generation!=generation: return 4294967295
+	if job.count>rows.len or job.used>bytes.len or slot>=job.count: return 4294967295
+	let span=rows[slot]
+	if span.start>job.used or span.length>job.used-span.start: return 4294967295
+	return slot
+
+// Return both loans to the caller once. Start the next job with a
+// new generation, even if the buffers are retained for reuse.
+pub fn at_discovery_bytes_release(edit job: AtDiscoveryBytes, generation: u64) -> bool:
+	if job.live!=1 or job.generation!=generation: return false
+	job.live=0
+	job.used=0
+	job.count=0
+	return true

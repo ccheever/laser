@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+swiftpm.lsrk	31	1	true	false	refused	32	return true
+swiftpm.lsrk	50	1	s[1]!=0	false	refused	34	if s[1]!=0: return 2
+swiftpm.lsrk	69	1	not at_packages_swift_args(mode:, s:, edit dst: dst.take_mut(0), edit n: size)	true	refused	32	if not at_packages_swift_args(mode:, s:, edit dst: dst.take_mut(0), edit n: size): return AT_PACKAGES_INVALID
+swiftpm.lsrk	70	1	size>as_u64(dst.len)	true	refused	32	if size>as_u64(dst.len): return -as_i64(size)

@@ -53,12 +53,18 @@ mod backend {
     }
     pub fn authority()->(u64,u32,u32,bool,u64,bool) {
         let mut words=[0;3];
+        let mut counter=k::EaSerial{value:7};
+        assert_eq!(k::ea_reserve(&mut counter).unwrap(),8);
+        assert_eq!(counter.value,8);
         assert!(k::ea_mint(7,77,&mut words).unwrap());
         let [_,stamp,generation]=words;
         let expected=k::ea_generation(0,77).unwrap();
         assert_eq!(generation,expected);
         let wrong=k::ea_check(8,generation,stamp,7,generation,stamp,7).unwrap();
         let refused=k::ea_class_allowed(false).unwrap();
+        let mut checkpoint=[7,0];
+        assert_eq!(k::ea_draw_step(7,1,&mut checkpoint).unwrap(),3);
+        assert_eq!(checkpoint,[counter.value,counter.value]);
         let first=k::ea_draw_stamp(7,0).unwrap();
         let second=k::ea_draw_stamp(7,first).unwrap();
         (stamp,wrong,refused,first!=second,k::ea_generation_std(0,0,0).unwrap(),

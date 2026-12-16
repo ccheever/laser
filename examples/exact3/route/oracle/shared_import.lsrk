@@ -1,0 +1,64 @@
+from "route.lsrk" import RouteTable, RouteDeclaration, route_run, route_again, route_table_borrow, route_table_declaration, route_table_route_id, route_table_param_id, route_table_param_at, route_table_param_name, route_table_text_len, route_table_text
+
+// Simulate retaining the table in a shape, then reading from that same
+// publication later. Name order differs from both sorted indexes.
+fn shared_shape(table: RouteTable, h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if table.handle==0 or table.routes!=4 or table.params!=2: return false
+  if table.fallback!=3 or table.pattern_index==0 or table.words!=h[4]: return false
+  if route_table_route_id(table:, name: b"z", h:)!=0: return false
+  if route_table_route_id(table:, name: b"a", h:)!=1: return false
+  if route_table_route_id(table:, name: b"ab", h:)!=2: return false
+  if route_table_route_id(table:, name: b"nf", h:)!=3: return false
+  if route_table_route_id(table:, name: b"abc", h:)!=0xffffffff: return false
+  if route_table_route_id(table:, name: b"", h:)!=0xffffffff: return false
+  if route_table_param_id(table:, name: b"z", h:)!=0: return false
+  if route_table_param_id(table:, name: b"a", h:)!=1: return false
+  if route_table_param_id(table:, name: b"Z", h:)!=0xffffffff: return false
+  if route_table_param_at(table:, route: 1, position: 0, h:)!=0: return false
+  if route_table_param_at(table:, route: 2, position: 0, h:)!=1: return false
+  if route_table_param_at(table:, route: 2, position: 1, h:)!=0: return false
+  if route_table_param_at(table:, route: 2, position: 2, h:)!=0xffffffff: return false
+  if route_table_param_at(table:, route: 4, position: 0, h:)!=0xffffffff: return false
+  let root=route_table_declaration(table:, id: 0, h:)
+  if not root.tab or root.parent!=0xffffffff or root.notfound: return false
+  let row=route_table_declaration(table:, id: 2, h:)
+  if row.id!=2 or row.parent!=1 or row.params!=2 or row.tab or row.notfound: return false
+  let nf=route_table_declaration(table:, id: 3, h:)
+  if not nf.notfound or route_table_text_len(table:, text: nf.pattern, h:)!=0: return false
+  let absent=route_table_declaration(table:, id: 4, h:)
+  if absent.id!=0xffffffff or absent.name!=0: return false
+  if route_table_param_name(table:, id: 2, h:)!=0: return false
+  let key=route_table_param_name(table:, id: 0, h:)
+  var dst: FixedArray[u8, 8]=fixed_new()
+  if route_table_text(table:, text: key, h:, edit dst: dst.as_mut_slice())!=1 or dst[0]!=122: return false
+  if route_table_text(table:, text: row.name, h:, edit dst: dst.as_mut_slice())!=2 or dst[0]!=97 or dst[1]!=98: return false
+  if route_table_text_len(table:, text: row.pattern, h:)!=8: return false
+  var small: FixedArray[u8, 7]=fixed_new()
+  small[0]=97
+  if route_table_text(table:, text: row.pattern, h:, edit dst: small.as_mut_slice())!=0xffffffff or small[0]!=97: return false
+  if route_table_text(table:, text: row.pattern, h:, edit dst: dst.as_mut_slice())!=8: return false
+  return dst[0]==47 and dst[4]==97 and dst[7]==122 and route_table_text_len(table:, text: 0, h:)==0xffffffff
+
+pub fn test_route_shared_index() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 3072]=fixed_new()
+  var dst: FixedArray[u8, 32]=fixed_new()
+  let q: Slice[u8]=b"{\"op\":\"publish\",\"indexed\":true,\"table\":{\"routes\":[{\"name\":\"z\",\"pattern\":\"/\",\"tab\":true},{\"name\":\"a\",\"pattern\":\"/p/:z\",\"parent\":0},{\"name\":\"ab\",\"pattern\":\"/p/:a/:z\",\"parent\":1},{\"name\":\"nf\",\"pattern\":\"\",\"notfound\":true}]}}"
+  if route_run(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=1 or dst[0]!=51: return false
+  let table=route_table_borrow(h: h.as_slice())
+  if not shared_shape(table:, h: h.as_slice().take(table.words)): return false
+  if route_table_route_id(table:, name: b"a", h: h.as_slice().take(table.words-1))!=0xffffffff: return false
+  if route_again(src: b"{\"op\":\"lookup\",\"arg\":\"/p/x/y?z\"}", edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=1 or dst[0]!=50: return false
+  let again=route_table_borrow(h: h.as_slice())
+  return again.handle==table.handle and again.pattern_index==table.pattern_index and route_table_param_at(table:, route: 2, position: 0, h: h.as_slice())==1
+
+pub fn test_route_shared_unchecked() -> bool:
+  facets no_gc, fuel
+  var h: FixedArray[u32, 1024]=fixed_new()
+  var dst: FixedArray[u8, 8]=fixed_new()
+  let q: Slice[u8]=b"{\"op\":\"publish\",\"pattern_index\":true,\"table\":{\"routes\":[{\"name\":\"a\",\"pattern\":\"/\"}]}}"
+  if route_run(src: q, edit dst: dst.as_mut_slice(), edit h: h.as_mut_slice())!=4: return false
+  let empty=route_table_borrow(h: h.as_slice())
+  let short=route_table_borrow(h: h.as_slice().take(15))
+  return empty.handle==0 and short.handle==0 and route_table_route_id(table: empty, name: b"a", h: h.as_slice())==0xffffffff

@@ -1,0 +1,93 @@
+// One closed game per root. Each decoded argument is an immutable
+// u64 and a pause flag. Preserve the setup value when ticks change it.
+pub record GcQueuedArgs:
+	tick: u64
+	value: u64
+	paused: bool
+
+pub record GcArgumentState:
+	setup: GcQueuedArgs
+	current: GcQueuedArgs
+	count: u32
+	limit: u32
+
+pub record GcArgumentPreview:
+	due: u32
+	paused: bool
+	folded: bool
+
+pub fn gc_args_new(value: u64, paused: bool, limit: u32) -> GcArgumentState:
+	let first=GcQueuedArgs(tick: 0, value:, paused:)
+	return GcArgumentState(setup: first, current: first, count: 0, limit:)
+
+// Return the argument rank in the pending input stream. Equal ticks
+// retain insertion order. Reserve before touching the initialized prefix.
+pub fn gc_args_insert(edit state: GcArgumentState, edit rows: Arena[GcQueuedArgs], now, tick, value: u64, paused: bool) -> u32:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	requires state.count<=state.limit
+	if tick<now or state.count==state.limit: return 4294967295
+	let incoming=GcQueuedArgs(tick:, value:, paused:)
+	if rows.len==state.count:
+		if not rows.push(incoming): return 4294967295
+	var at=state.count
+	for i in 0..<state.count:
+		let prior=rows.at(at-1)
+		if prior.tick<=tick: break
+		rows[at]=prior
+		at-=1
+	rows[at]=incoming
+	state.count+=1
+	return at
+
+pub fn gc_args_at(state: GcArgumentState, edit rows: Arena[GcQueuedArgs], index: u32, edit result: GcQueuedArgs) -> bool:
+	requires state.count<=rows.len
+	if index>=state.count: return false
+	result=rows.at(index)
+	return true
+
+// Recompute the pause decision without consuming an argument.
+// A pause followed by a resume still folds the input for this tick.
+pub fn gc_args_preview(state: GcArgumentState, edit rows: Arena[GcQueuedArgs], now: u64, folded: bool) -> GcArgumentPreview:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	var plan=GcArgumentPreview(due: 0, paused: state.current.paused, folded: folded or state.current.paused)
+	for i in 0..<state.count:
+		let pending=rows.at(i)
+		if pending.tick>now: break
+		plan.due+=1
+		plan.paused=pending.paused
+		if pending.paused: plan.folded=true
+	return plan
+
+// Cross-check the pending event stream before changing the root.
+// One prefix is consumed, the last due value becomes current.
+pub fn gc_args_admit(edit state: GcArgumentState, edit rows: Arena[GcQueuedArgs], now: u64, due: u32) -> bool:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	let plan=gc_args_preview(state:, edit rows:, now:, folded: false)
+	if plan.paused or due!=plan.due: return false
+	if due==0: return true
+	state.current=rows.at(due-1)
+	state.count-=due
+	for i in 0..<state.count:
+		let later=rows.at(i+due)
+		rows[i]=later
+	return true
+
+// Use a detached destination. A failed reservation can only change
+// spare capacity. Install the root after copying all pending values.
+pub fn gc_args_copy(source: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit target: GcArgumentState, edit spare: Arena[GcQueuedArgs]) -> bool:
+	facets no_gc, fuel
+	requires source.count<=rows.len
+	requires target.count<=spare.len
+	if source.count>target.limit: return false
+	for i in spare.len..<source.count:
+		if not spare.push(rows.at(i)): return false
+	for i in 0..<source.count:
+		let value=rows.at(i)
+		spare[i]=value
+	target.setup=source.setup
+	target.current=source.current
+	target.count=source.count
+	return true

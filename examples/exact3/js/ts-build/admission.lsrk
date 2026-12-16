@@ -1,0 +1,90 @@
+from "admit.lsrk" import ja_resume, base_find
+
+// Group adjacent origins and charge their bytes once. Callers present a line cursor.
+@export_abi
+pub fn ts_segment(rows:Slice[u32],start:u32)->u32:
+  facets no_gc, fuel
+  var i=start
+  while i<rows.len/5 and rows[5*i+1]==rows[5*start+1]:
+    i+=1
+  return i
+
+fn ts_forbidden(sym,reason:Slice[u8])->bool:
+  if sym.len==6 and sym.eq_at(0,b"window"): return true
+  if sym.len==9 and sym.eq_at(0,b"navigator"): return true
+  if sym.len==8 and sym.eq_at(0,b"document"): return true
+  if sym.len==4 and sym.eq_at(0,b"self"): return true
+  if base_find(s:reason,needle:b"unknown syntax build-refused",start:0)>=0: return true
+  if base_find(s:reason,needle:b"malformed",start:0)>=0: return true
+  return base_find(s:reason,needle:b"unterminated",start:0)>=0
+
+// Report entries contain seven words, symbol bytes and reason bytes.
+// Ordinary findings take precedence over admitted traps, even when later.
+fn ts_first(report:Slice[u8],prelude,dep:bool)->u32:
+  facets no_gc, fuel
+  let end=report.read_u32_le(24)
+  var p:u32=28
+  var trap:u32=0
+  while p<end:
+    let tag=report.read_u32_le(p)
+    let a=report.read_u32_le(p+20)
+    let b=report.read_u32_le(p+24)
+    if tag==3:
+      if not prelude: return p
+      let text=report.tail(p+28)
+      if ts_forbidden(sym:text.take(a),reason:text.tail(a).take(b)): return p
+    if tag==2 and not dep and not prelude and trap==0: trap=p
+    p+=28+a+b
+  return trap
+
+// Preserve job, continuation, token, cooked, report and output prefixes across growth.
+// The first four words are next line, next byte, segment count and output length.
+// The last three words record first finding, origin and one-based bundle line.
+// Results 3,4,5 ask for larger token/cooked, report or output storage respectively.
+@export_abi
+pub fn ts_admission(s:Slice[u8],rows:Slice[u32],grants:u32,edit job:Slice[u32],edit state:Slice[u32],edit tokens:Slice[u32],edit cooked:Slice[u8],edit report:Slice[u8],edit dst:Slice[u8])->u32:
+  facets no_gc, fuel
+  if job.len!=7 or state.len!=24 or rows.len%5!=0: return 1
+  while job[0]<rows.len/5:
+    let line=job[0]
+    let end=ts_segment(rows:,start:line)
+    let stop=rows[(end-1)*5]
+    let origin=rows[line*5+1]
+    let part=s.tail(job[1]).take(stop-job[1])
+    let n=ja_resume(s:part,origin:,grants:,rewrite:origin==1,edit t:tokens,edit buf:cooked,edit dst:report,edit state:)
+    if n<28: return n
+    let finding=ts_first(report:report.take(n),prelude:false,dep:origin==1)
+    if finding!=0:
+      job[4]=finding
+      job[5]=origin
+      let location=report.read_u32_le(finding+4)
+      job[6]=line+location
+      if location==0: job[6]=line+1
+      return 6
+    let offset=job[3]
+    let start=report.read_u32_le(24)
+    var size=part.len
+    if origin==1: size=n-start
+    if size>dst.len-offset:
+      for j in 0..<state.len:
+        state[j]=0
+      return 5
+    if origin==1:
+      for i in 0..<size:
+        dst[offset+i]=report[start+i]
+    else:
+      for i in 0..<size:
+        dst[offset+i]=part[i]
+    job[0]=end
+    job[1]=stop
+    job[2]+=1
+    job[3]+=size
+    for j in 0..<state.len:
+      state[j]=0
+  let n=ja_resume(s:dst.take(job[3]),origin:0,grants:7,rewrite:false,edit t:tokens,edit buf:cooked,edit dst:report,edit state:)
+  if n<28: return n
+  let finding=ts_first(report:report.take(n),prelude:true,dep:false)
+  if finding!=0:
+    job[4]=finding
+    return 7
+  return 0

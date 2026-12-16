@@ -1,0 +1,14 @@
+from "shared.lsrk" import LcCompletion, LcRequest
+from "session.lsrk" import lc_browser_session, lc_browser_send, lc_browser_ack
+
+// Host starts but exits before announcing readiness. The test cannot
+// obtain even its first measurement or submit a reduction batch.
+pub fn test_lc_browser_unavailable() -> bool:
+	var child=lc_browser_session(job: 1)
+	let ok=LcCompletion(job: 1, sequence: 0, status: 0, first: 0, count: 0)
+	if not lc_browser_ack(edit req: child, reply: ok): return false
+	if child.op!=2: return false
+	let eof=LcCompletion(job: 1, sequence: 1, status: 1, first: 0, count: 0)
+	if not lc_browser_ack(edit req: child, reply: eof): return false
+	if lc_browser_send(edit req: child, first: 0, count: 1, limit: 1): return false
+	return child.expected==3 and child.op==3

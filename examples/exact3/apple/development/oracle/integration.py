@@ -6,7 +6,9 @@ from pathlib import Path
 def install(work):
     src = (work/'port.rs').read_text()
     def mark(m):
-        name = ('history_' if 'fn r#' in m[0] else '') + m[1]
+        name = m[1]
+        if 'fn r#' in m[0]:
+            name=('index_' if name in {'slot','ordered'} else 'history_')+name
         body = m[0]
         guard = '''
     if std::env::var("APPLE_OMIT").as_deref()==Ok("NAME") {

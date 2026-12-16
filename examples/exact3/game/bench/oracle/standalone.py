@@ -1,3 +1,4 @@
+from source import joined
 """Build and execute only the committed K and its committed input corpus."""
 import os, re, subprocess, sys, tempfile
 from pathlib import Path
@@ -5,11 +6,12 @@ from pathlib import Path
 here=Path.cwd()
 out=Path(tempfile.mkdtemp(prefix=here.name+"-k-",dir=os.environ["CARGO_TARGET_DIR"]))
 print(out,flush=True)
+subprocess.run([os.environ["LASER"],"check",here/"prices.lsrk"],check=True)
 for manifest in ["modules","indexed.modules"]:
     if not (here/manifest).exists(): continue
     name=manifest.split(".")[0]
     path=out/(name+".lsrk")
-    source="\n".join((here/file).read_text() for file in (here/manifest).read_text().split())
+    source=joined(here, manifest)
     names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",source,re.M)
     assert names and len(names)==len(set(names))
     path.write_text(source)

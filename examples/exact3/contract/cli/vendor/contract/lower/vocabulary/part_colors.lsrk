@@ -1,3 +1,5 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
+
 const CL_PART_COLORS_PAIR_ERROR: Slice[u8]=b"scrollbar-color takes auto or a thumb color followed by a track color"
 // One field per NUL-terminated string, in declaration, key, property order.
 const CL_PART_COLORS_COLORS: Slice[u8]=b"::selection color\x00exact-selection-color\x00color\x00::selection background-color\x00exact-selection-background\x00background-color\x00scrollbar-color\x00exact-scrollbar-color\x00scrollbar-color\x00"
@@ -67,6 +69,9 @@ pub fn cl_part_colors_components(property, value: Slice[u8], edit spans: Slice[u
   if n!=2: return 3
   return 2
 
+// A literal is the root. Each selected component has its own projection
+// and a parent visit even when two components have the same spelling.
+// On a nonempty success the high word selects TextColor (schema bit 75).
 // Return the number of TextColor requests. Failures carry the diagnostic
 // byte length in the high word, 3 in the low word. The span is the attr's.
 @export_abi
@@ -78,8 +83,27 @@ pub fn cl_part_colors_check_part_colors(property, name: Slice[u8], literal: bool
     p=cl_put(edit dst: message, pos: 0, part: name)
     p=cl_put(edit dst: message, pos: p, part: b" takes a literal color or Forma color token")
   else:
-    let n=cl_part_colors_components(property:, value:, edit spans:)
-    if n!=3: return as_u64(n)
+    if spans.len<4: return as_u64(CL_NONE)
+    var parts: FixedArray[u32,4]=fixed_new()
+    let n=cl_part_colors_components(property:, value:, edit spans: parts.as_mut_slice())
+    if n==CL_NONE or n==0: return as_u64(n)
+    if n<3:
+      var visits: Arena[ClOccurrence]=arena_new(0)
+      let generation=as_u64(value.len)
+      let root=cl_occ_add(edit rows: visits, generation:, node: 0, parent: CL_NONE, scope: 0)
+      if root==CL_NONE: return as_u64(CL_NONE)
+      for i in 0..<n:
+        let visit=cl_occ_add(edit rows: visits, generation:, node: i+1, parent: root, scope: 0)
+        if visit==CL_NONE: return as_u64(CL_NONE)
+      for i in 0..<n:
+        let at=cl_occ_find(rows: visits, generation:, scope: 0, id: root+1+i)
+        if at==CL_NONE: return as_u64(CL_NONE)
+        let row=visits.at(at)
+        if row.parent!=root or row.node==0 or row.node>n: return as_u64(CL_NONE)
+        let first=(row.node-1)*2
+        spans[2*i]=parts[first]
+        spans[2*i+1]=parts[first+1]
+      return (as_u64(75)<<32)|as_u64(n)
     p=cl_put(edit dst: message, pos: 0, part: CL_PART_COLORS_PAIR_ERROR)
   if p==CL_NONE: return as_u64(CL_NONE)
   return (as_u64(p)<<32)|3

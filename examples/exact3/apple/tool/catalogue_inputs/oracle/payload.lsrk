@@ -1,0 +1,128 @@
+pub fn test_ci_state_capture() -> bool:
+	facets fuel
+	var stat: FixedArray[u64,11]=fixed_new()
+	var digest: FixedArray[u64,4]=fixed_new()
+	var tape: FixedArray[u64,16]=fixed_new()
+	stat[4]=18446744073709551615
+	stat[10]=24
+	digest[3]=238
+	if at_catalogue_stat(path: 1,stat: stat.as_slice(),digest: digest.as_slice(),edit words: tape.as_mut_slice())!=16: return false
+	if tape[0]!=1 or tape[5]!=18446744073709551615 or tape[11]!=24 or tape[15]!=238: return false
+	if at_catalogue_stat(path: 1,stat: stat.as_slice().take(0),digest: digest.as_slice().take(0),edit words: tape.as_mut_slice())!=0: return false
+	return at_catalogue_stat(path: 1,stat: stat.as_slice().take(9),digest: digest.as_slice(),edit words: tape.as_mut_slice())<0
+
+pub fn test_ci_payload_settings() -> bool:
+	facets fuel
+	var reasons: FixedArray[u32,2]=fixed_new()
+	reasons[0]=8
+	reasons[1]=1
+	var rows: FixedArray[AtSettings,1]=fixed_new()
+	var job: FixedArray[AtInputs,1]=fixed_new()
+	if not at_catalogue_settings(reasons: reasons.as_slice(),publish: false,edit dst: rows.as_mut_slice()): return false
+	if at_catalogue_discover(settings: rows.as_slice(),edit dst: job.as_mut_slice()): return false
+	if not at_catalogue_settings(reasons: reasons.as_slice(),publish: true,edit dst: rows.as_mut_slice()): return false
+	if not at_catalogue_discover(settings: rows.as_slice(),edit dst: job.as_mut_slice()): return false
+	if job[0].bypass!=8 or job[0].common!=0: return false
+	if at_catalogue_options(guard: 1,executable: 1,parent: 1,target: 1,home: 1)!=15: return false
+	return at_catalogue_options(guard: 1,executable: 4294967295,parent: 1,target: 1,home: 1)==4294967295
+
+pub fn test_ci_payload_members() -> bool:
+	facets fuel
+	var keys: FixedArray[AtSpan,2]=fixed_new()
+	keys[0]=AtSpan(start: 0,length: 1)
+	keys[1]=AtSpan(start: 1,length: 1)
+	var ids: FixedArray[u32,2]=fixed_new()
+	ids[0]=5
+	ids[1]=3
+	var order: FixedArray[u32,2]=fixed_new()
+	var old: FixedArray[u32,2]=fixed_new()
+	old[0]=3
+	old[1]=5
+	if at_catalogue_directory(path: 0,raw: b"za",keys: keys.as_slice(),ids: ids.as_slice(),prior: old.as_slice(),compare: true,edit order: order.as_mut_slice())!=2: return false
+	if order[0]!=3 or order[1]!=5: return false
+	var rows: FixedArray[AtTargetInputs,1]=fixed_new()
+	if not at_catalogue_target_slot(raw: b"zaa",keys: keys.as_slice(),ids: ids.as_slice(),host: 3,query: 2,edit result: rows.as_mut_slice()): return false
+	if rows[0].hash!=0 or rows[0].directory!=4294967295: return false
+	var archives: FixedArray[AtArchiveInputs,2]=fixed_new()
+	var result: FixedArray[AtArchiveInputs,1]=fixed_new()
+	if not at_catalogue_archive_slot(raw: b"zaa",keys: keys.as_slice(),rows: archives.as_slice(),paths: ids.as_slice(),roots: 0,watch: 0,query: 2,edit result: result.as_mut_slice()): return false
+	if result[0].hash!=1: return false
+	keys[0]=AtSpan(start: 0,length: 0)
+	if not at_catalogue_archive_slot(raw: b"za",keys: keys.as_slice(),rows: archives.as_slice(),paths: ids.as_slice(),roots: 0,watch: 0,query: 2,edit result: result.as_mut_slice()): return false
+	if result[0].hash!=0: return false
+	var edges: FixedArray[AtCoveredInput,2]=fixed_new()
+	ids[1]=5
+	if at_catalogue_edges(path: 2,groups: ids.as_slice(),package: old.as_slice(),present: true,edit edges: edges.as_mut_slice())!=4294967297: return false
+	return at_catalogue_edges(path: 2,groups: ids.as_slice(),package: old.as_slice(),present: false,edit edges: edges.as_mut_slice())==1
+
+pub fn test_ci_payload_graph() -> bool:
+	facets fuel
+	var ps: FixedArray[AtCargoPackage,1]=fixed_new()
+	var ts: FixedArray[AtCargoTarget,1]=fixed_new()
+	var ns: FixedArray[AtCargoNode,1]=fixed_new()
+	var ds: FixedArray[AtCargoDependency,1]=fixed_new()
+	var ks: FixedArray[AtCargoKind,2]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var labels: FixedArray[AtSpan,3]=fixed_new()
+	var flags: FixedArray[u8,1]=fixed_new()
+	var selected: FixedArray[u8,1]=fixed_new()
+	var scheduled: FixedArray[u8,1]=fixed_new()
+	var frame: FixedArray[u8,2]=fixed_new()
+	var slots: FixedArray[u32,1]=fixed_new()
+	var last: FixedArray[u32,1]=fixed_new()
+	var sorted: FixedArray[u32,3]=fixed_new()
+	var identities: FixedArray[u32,3]=fixed_new()
+	let one=at_cargo_range(first: 0,count: 1)
+	ps[0]=at_cargo_package_new(id: 4,name: 4,version: 2,source: 4294967295,manifest_path: 3,targets: one)
+	ts[0]=at_cargo_target_new(kind: one,src_path: 9)
+	ids[0]=4
+	ns[0]=at_cargo_node_new(id: 4,deps: one,features: at_cargo_range(first: 0,count: 3))
+	ds[0]=at_cargo_dependency_new(name: 5,pkg: 4,dep_kinds: at_cargo_range(first: 0,count: 2))
+	ks[0]=at_cargo_kind_new(kind: 8,target: 1)
+	ks[1]=at_cargo_kind_new(kind: 4294967295,target: 1)
+	labels[0]=AtSpan(start: 0,length: 3)
+	labels[1]=AtSpan(start: 3,length: 1)
+	labels[2]=AtSpan(start: 4,length: 1)
+	if at_catalogue_metadata(dev: 4294967295,packages: ps.as_slice(),targets: ts.as_slice(),members: ids.as_slice(),nodes: ns.as_slice(),deps: ds.as_slice(),kinds: ks.as_slice(),roots: ids.as_slice(),text: b"libaa",labels: labels.as_slice(),edit package_flags: flags.as_mut_slice(),edit selected: selected.as_mut_slice(),edit schedule: scheduled.as_mut_slice(),edit frame: frame.as_mut_slice(),edit root_slots: slots.as_mut_slice(),edit last: last.as_mut_slice(),edit features: sorted.as_mut_slice(),edit identities: identities.as_mut_slice()): return false
+	var extra: FixedArray[u8,3]=fixed_new()
+	if at_catalogue_metadata(dev: 8,packages: ps.as_slice(),targets: ts.as_slice(),members: ids.as_slice(),nodes: ns.as_slice(),deps: ds.as_slice(),kinds: ks.as_slice(),roots: ids.as_slice(),text: b"libaa",labels: labels.as_slice(),edit package_flags: extra.as_mut_slice(),edit selected: selected.as_mut_slice(),edit schedule: scheduled.as_mut_slice(),edit frame: frame.as_mut_slice(),edit root_slots: slots.as_mut_slice(),edit last: last.as_mut_slice(),edit features: sorted.as_mut_slice(),edit identities: identities.as_mut_slice()): return false
+	if at_catalogue_metadata(dev: 8,packages: ps.as_slice(),targets: ts.as_slice(),members: ids.as_slice(),nodes: ns.as_slice(),deps: ds.as_slice(),kinds: ks.as_slice(),roots: ids.as_slice(),text: b"libaa",labels: labels.as_slice(),edit package_flags: flags.as_mut_slice(),edit selected: extra.as_mut_slice(),edit schedule: scheduled.as_mut_slice(),edit frame: frame.as_mut_slice(),edit root_slots: slots.as_mut_slice(),edit last: last.as_mut_slice(),edit features: sorted.as_mut_slice(),edit identities: identities.as_mut_slice()): return false
+	if at_catalogue_metadata(dev: 8,packages: ps.as_slice(),targets: ts.as_slice(),members: ids.as_slice(),nodes: ns.as_slice(),deps: ds.as_slice(),kinds: ks.as_slice(),roots: ids.as_slice(),text: b"libaa",labels: labels.as_slice(),edit package_flags: flags.as_mut_slice(),edit selected: selected.as_mut_slice(),edit schedule: extra.as_mut_slice(),edit frame: frame.as_mut_slice(),edit root_slots: slots.as_mut_slice(),edit last: last.as_mut_slice(),edit features: sorted.as_mut_slice(),edit identities: identities.as_mut_slice()): return false
+	if at_catalogue_metadata(dev: 8,packages: ps.as_slice(),targets: ts.as_slice(),members: ids.as_slice(),nodes: ns.as_slice(),deps: ds.as_slice(),kinds: ks.as_slice(),roots: ids.as_slice(),text: b"libaa",labels: labels.as_slice(),edit package_flags: flags.as_mut_slice(),edit selected: selected.as_mut_slice(),edit schedule: scheduled.as_mut_slice(),edit frame: extra.as_mut_slice(),edit root_slots: slots.as_mut_slice(),edit last: last.as_mut_slice(),edit features: sorted.as_mut_slice(),edit identities: identities.as_mut_slice()): return false
+	ns[0]=AtCargoNode(id: 4294967295,deps: one,features: at_cargo_range(first: 0,count: 3))
+	if at_catalogue_metadata(dev: 8,packages: ps.as_slice(),targets: ts.as_slice(),members: ids.as_slice(),nodes: ns.as_slice(),deps: ds.as_slice(),kinds: ks.as_slice(),roots: ids.as_slice(),text: b"libaa",labels: labels.as_slice(),edit package_flags: flags.as_mut_slice(),edit selected: selected.as_mut_slice(),edit schedule: scheduled.as_mut_slice(),edit frame: frame.as_mut_slice(),edit root_slots: slots.as_mut_slice(),edit last: last.as_mut_slice(),edit features: sorted.as_mut_slice(),edit identities: identities.as_mut_slice()): return false
+	ns[0]=at_cargo_node_new(id: 4,deps: one,features: at_cargo_range(first: 0,count: 3))
+	if not at_catalogue_metadata(dev: 8,packages: ps.as_slice(),targets: ts.as_slice(),members: ids.as_slice(),nodes: ns.as_slice(),deps: ds.as_slice(),kinds: ks.as_slice(),roots: ids.as_slice(),text: b"libaa",labels: labels.as_slice(),edit package_flags: flags.as_mut_slice(),edit selected: selected.as_mut_slice(),edit schedule: scheduled.as_mut_slice(),edit frame: frame.as_mut_slice(),edit root_slots: slots.as_mut_slice(),edit last: last.as_mut_slice(),edit features: sorted.as_mut_slice(),edit identities: identities.as_mut_slice()): return false
+	if identities[0]!=0 or identities[1]!=0 or identities[2]!=0: return false
+	if flags[0]!=3 or selected[0]!=1 or slots[0]!=0 or last[0]!=0: return false
+	if scheduled[0]!=1 or frame[0]!=0 or frame[1]!=1: return false
+	if sorted[0]!=2 or sorted[1]!=0 or sorted[2]!=4294967295: return false
+	if at_catalogue_normalize(probe: true,original: 2,normalized: 2,left: 0,right: 0): return false
+	return at_catalogue_normalize(probe: false,original: 1,normalized: 2,left: 4294967295,right: 4294967295)
+
+pub fn test_ci_identity_slots() -> bool:
+	facets fuel
+	var rows: Arena[AtCargoPackage]=arena_new(0)
+	let scope=at_cargo_range(first: 0,count: 3)
+	let empty=at_cargo_range(first: 0,count: 0)
+	let a=at_cargo_package_new(id: 30,name: 10,version: 2,source: 5,manifest_path: 9,targets: empty)
+	let b=at_cargo_package_new(id: 10,name: 10,version: 2,source: 4294967295,manifest_path: 8,targets: empty)
+	if not rows.push(a) or not rows.push(b) or not rows.push(a): return false
+	var ns: FixedArray[AtCargoNode,1]=fixed_new()
+	ns[0]=at_cargo_node_new(id: 10,deps: empty,features: empty)
+	var ds: FixedArray[AtCargoDependency,2]=fixed_new()
+	ds[0]=at_cargo_dependency_new(name: 7,pkg: 30,dep_kinds: empty)
+	ds[1]=at_cargo_dependency_new(name: 10,pkg: 99,dep_kinds: empty)
+	var slots: FixedArray[u32,6]=fixed_new()
+	if at_ci_identities(rows:,scope:,nodes: ns.as_slice(),deps: ds.as_slice(),edit identities: slots.as_mut_slice().take_mut(5)): return false
+	if not at_ci_identities(rows:,scope:,nodes: ns.as_slice(),deps: ds.as_slice(),edit identities: slots.as_mut_slice()): return false
+	return slots[0]==0 and slots[1]==1 and slots[2]==0 and slots[3]==1 and slots[4]==0 and slots[5]==4294967295
+
+pub fn test_ci_settings_exhaustion() -> bool:
+	facets fuel
+	var rows: Arena[AtSettings]=arena_new(1)
+	var dst: FixedArray[AtSettings,1]=fixed_new()
+	dst[0]=at_settings_new(wrapper: 1,sysroot: 2,host: 3)
+	let row=at_settings_new(wrapper: 0,sysroot: 0,host: 0)
+	if at_ci_publish_settings(row:,edit rows:,edit dst: dst.as_mut_slice()): return false
+	return rows.len==0 and dst[0].wrapper==1 and dst[0].hash==4294967295

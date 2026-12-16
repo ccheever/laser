@@ -3,6 +3,107 @@
 use super::k;
 #[test]
 fn theme_and_flow() {
+    let mut instruction = [0; 3];
+    assert_eq!(k::cl_col_assemble(0x10226, 0, &mut instruction).unwrap(), 3);
+    assert_eq!(instruction, [38, 2, 1]);
+    let mut record = [0; 6];
+    assert_eq!(
+        k::cl_col_record(7, &[], &[], &[], b"(", &[], &mut record).unwrap(),
+        (6u64 << 32) + 1
+    );
+    assert_eq!(record, [13, 7, 0, 0, 0, 40]);
+    let mut name = [0; 8];
+    assert_eq!(k::cl_col_column(4, true, &mut name).unwrap(), 8);
+    assert_eq!(&name, b"terminal");
+    let mut n = [0.0];
+    assert_eq!(k::cl_col_scale(b"space.sm", 4, &mut n).unwrap(), 2);
+    assert_eq!(n[0], 1.0);
+    assert_eq!(
+        k::cl_col_fold(b"calc(4px * 2)", 0, true).unwrap(),
+        (1 << 32) | u64::from(8f32.to_bits())
+    );
+    assert_eq!(k::cl_col_token(b"space.md", 2).unwrap(), 8u64 << 32);
+    assert!(k::cl_col_group(b"2px + 3px").unwrap());
+    let style = exact_kernel_style::StyleId::MarginTop as u32;
+    assert_eq!(
+        k::cl_col_style(style, 1, 0, b"1px", 0, 0).unwrap(),
+        (1 << 32) | u64::from(1f32.to_bits())
+    );
+    let mut resolved = [u32::MAX; 3];
+    assert_eq!(
+        k::cl_col_lookup(
+            2,
+            7,
+            &[1, 1, 1, 1],
+            &[7, 7, 0],
+            &mut [0; 15],
+            &mut [0; 4],
+            &mut resolved
+        )
+        .unwrap(),
+        1
+    );
+    assert_eq!(resolved, [7, 1, 0]);
+    assert_eq!(
+        k::cl_col_key(&[1, 2, 0, 3, 0, 0, 0, 8, 0, 0, 0], 1, 1, true).unwrap(),
+        3
+    );
+    let mut modes = [0; 8];
+    assert_eq!(
+        k::cl_col_modes(
+            &[0, 1, 2, 1, 0, 2, 3, 4, 5, 1, 0, 3],
+            &[10, 11, 12],
+            &mut modes
+        )
+        .unwrap(),
+        2
+    );
+    assert_eq!(modes, [10, 1, 12, 1, 11, 1, 5, 1]);
+    let mut pair = [0; 2];
+    assert_eq!(
+        k::cl_col_function(b"aaa", &[1, 2], 2, &mut [0; 16], &mut pair).unwrap(),
+        1
+    );
+    assert_eq!(pair, [1, 1]);
+    let mut order = [7; 3];
+    assert_eq!(
+        k::cl_col_visits(b"margin-topmarginmargin", &[10, 16, 22], 2, 5, &mut order).unwrap(),
+        3
+    );
+    assert_eq!(order, [1, 0, 2]);
+    assert_eq!(
+        k::cl_col_class(
+            b"aa",
+            &[1, 2, 4, 4, 0],
+            &[1, 2, 1, 2],
+            &[3, 3, 4],
+            1,
+            &mut [0; 6],
+            &mut [0; 5],
+            &mut order
+        )
+        .unwrap(),
+        2
+    );
+    assert_eq!(order[0], 2);
+    let mut binding = [0; 5];
+    assert_eq!(
+        k::cl_col_publish(2, 213, 3, 7, true, 9, b".........(", &mut binding).unwrap(),
+        1
+    );
+    assert_eq!(binding, [0, 213, 3, 7, 1]);
+    let mut receipt = [0; 8];
+    let mut dst = [0; 16];
+    assert_eq!(
+        k::cl_col_body(&[7, 0, 0, 0, 10], &[], 1, 2, 1, 9, &mut dst, &mut receipt).unwrap(),
+        4
+    );
+    assert_eq!(dst[..4], [38, 0, 0, 40]);
+    assert_eq!(
+        k::cl_col_commit(&mut receipt, 1, 2, &dst[..4], b"(", &[]).unwrap(),
+        9
+    );
+    assert_eq!(receipt[5], 1);
     let mut notice = [0; 512];
     let n = k::cl_col_refusal(
         4,
@@ -43,6 +144,36 @@ fn theme_and_flow() {
 }
 #[test]
 fn served_fields() {
+    let types = [1, 2, 0, 1, 7, 0, 1, 1, 7, 0, 0];
+    assert_eq!(k::cl_col_coerce(1, 0, 1, 0, 1, &types).unwrap(), 2);
+    let mut result = [0; 3];
+    assert_eq!(
+        k::cl_col_shape(1, 7, &[8], &[0], &types, &[8], &mut [0; 2], &mut result).unwrap(),
+        2
+    );
+    assert_eq!(result, [0, 6, 7]);
+    let mut visit = [u32::MAX; 4];
+    assert_eq!(
+        k::cl_col_write_visits(
+            1,
+            2,
+            0,
+            2,
+            7,
+            &[8, 9],
+            &[2, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1],
+            &mut visit
+        )
+        .unwrap(),
+        2
+    );
+    assert_eq!(visit, [1, 0, 0, 1]);
+    let mut fragment = [0; 8];
+    assert_eq!(
+        k::cl_col_instruction(&[7, 0, 0, 1, 10], 1, 0, 2, 4, &mut fragment).unwrap(),
+        3
+    );
+    assert_eq!(fragment[..3], [38, 1, 0]);
     let mut ids = [u32::MAX; 3];
     assert_eq!(k::cl_col_symbols(b"aba", &[1, 2, 3], &mut ids).unwrap(), 0);
     assert_eq!(ids, [0, 1, 0]);

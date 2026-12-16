@@ -1,0 +1,43 @@
+// Each arena describes one immutable Shapes3D table. Hulls precede
+// meshes. The ranges are word offsets into that same sealed store.
+// The table owner retains the bytes until the last reader releases it.
+pub record P3ShapeSpan:
+	kind: u32
+	ordinal: u32
+	start: u32
+	length: u32
+
+pub fn p3_shape_span(kind, ordinal, start, length: u32) -> P3ShapeSpan:
+	requires kind==1 or kind==2
+	requires length>0
+	return P3ShapeSpan(kind:, ordinal:, start:, length:)
+
+pub fn p3_shape_append(edit rows: Arena[P3ShapeSpan], row: P3ShapeSpan, total: u32) -> bool:
+	requires row.kind==1 or row.kind==2
+	if row.length==0 or row.start>total or row.length>total-row.start: return false
+	if rows.len==0:
+		if row.start!=3 or row.ordinal!=0: return false
+	else:
+		let prev=rows.at(rows.len-1)
+		if prev.length>0xffffffff-prev.start or prev.start+prev.length!=row.start: return false
+		if prev.kind>row.kind: return false
+		if prev.kind==row.kind:
+			if prev.ordinal==0xffffffff or row.ordinal!=prev.ordinal+1: return false
+		else if row.ordinal!=0: return false
+	return rows.push(row)
+
+pub fn p3_shape_find(rows: Arena[P3ShapeSpan], hulls, kind: u32, ordinal: u64) -> u32:
+	requires hulls<=rows.len
+	if ordinal>=as_u64(rows.len): return rows.len
+	var index=as_u32(ordinal)
+	if kind==2:
+		if index>=rows.len-hulls: return rows.len
+		index=index+hulls
+	let row=rows.at(index)
+	if row.kind!=kind or as_u64(row.ordinal)!=ordinal: return rows.len
+	return index
+
+pub fn p3_shape_reset(edit rows: Arena[P3ShapeSpan]) -> u32:
+	let count=rows.len
+	rows.clear()
+	return count

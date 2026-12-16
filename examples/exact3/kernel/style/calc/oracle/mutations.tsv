@@ -4,7 +4,7 @@ digits	s[p]>=48 and s[p]<=57	s[p]>48 and s[p]<=57
 fraction	fraction==end+1	fraction!=end+1
 exp	if next!=at: end=next	if next==at: end=next
 inf	dst[0]=n.bits-1	dst[0]=n.bits
-keyboard	b"--exact-keyboard-inset-bottom"	b"--exact-keyboard-inset-botton"
+keyboard	b"--exact-keyboard-inset-bottom"): return true	b"--exact-keyboard-inset-botton"): return true
 region	if ks_style_env_reads_local_region(text): return true	if ks_style_env_reads_local_region(text): return false
 local	return local and comma	return local or comma
 pending	if not checked: return 2	if checked: return 2
@@ -37,7 +37,7 @@ order	if tag<=3: j=ks_calc_insert	if tag<3: j=ks_calc_insert
 payload	if s.len-p<8: return as_u64(p)	if s.len-p<=8: return as_u64(p)
 wireUnit	field>18 and field!=128	field>=18 and field!=128
 wireTerm	field>=40 or field==14	field>=39 or field==14
-present	if present!=1: return as_u64(p)	if present==1: return as_u64(p)
+present	if present!=1: return as_u64(reader.pos)	if present==1: return as_u64(reader.pos)
 level	depth>66 or n>=2112	depth>=66 or n>=2112
 maxNodes	depth>66 or n>=2112	depth>66 or n>2112
 authorValues	if values>32: return false	if values>=32: return false
@@ -45,3 +45,68 @@ authorDepth	if deepest>32: return false	if deepest>=32: return false
 byte	c: (s.len>>(i*8))&255	c: (s.len>>(i*8))&254
 clampFrame	(field|8)<<32	(field|8)<<31
 little	c: as_u32(bits>>(j*8))&255	c: as_u32(bits>>(j*8))&254
+cssSubtract	b" - ")	b" + ")
+cssStrip	let strip=depth==0 or parent>=6	let strip=depth==0
+cssSegment	t==11: p=num_bytes	t==10: p=num_bytes
+distribute	if (a[head]&255)!=2: return 0	if (a[head]&255)==2: return 0
+doubleNegation	if (code&255)==as_u64(tag): return as_u32(a[child+2])	if (code&255)==as_u64(tag): return child
+invertNumber	1.0/f64_from_bits(a[child+1])	2.0/f64_from_bits(a[child+1])
+lengthUnit	if unit==130: return 96.0	if unit==130: return 95.0
+termGrammar	if name.kind!=256: return ks_calc_term(code: 164	if name.kind==256: return ks_calc_term(code: 164
+depthLimit	if depth>=levels: return 14	if depth>levels: return 14
+sizeLimit	if state.values==limit: return 15	if state.values>limit: return 15
+spaceOperator	if t.spaced==0: return 10	if t.spaced==1: return 10
+divideGrammar	frame.divide==1): return 11	frame.divide==0): return 11
+clampArity	frame.args!=3: return 8	frame.args==3: return 8
+tokenExponent	let exp=ks_calc_sign(s:,at: p+1)	let exp=ks_calc_sign(s:,at: p)
+compactZero	f64_from_bits(tree[3])==0.0	f64_from_bits(tree[3])!=0.0
+readViewport	t<=12: flags=flags|4	t<=12: flags=flags|8
+envTokenJoin	if t.end!=pos:	if t.end==pos:
+envTermDefinition	if term.tag==3: return env.titlebarArea!=0xffffffff	if term.tag==3: return env.titlebarArea==0xffffffff
+ownerRegion	t>=40: p=ks_calc_region	t>40: p=ks_calc_region
+oddTree	if tree.len==0 or (tree.len&1)!=0 or frames.len==0:	if false:
+badOperation	if tag>8 or (tag==8 and arg>7):	if false:
+rowSign	row==223 or row==225	row==222 or row==225
+slotIdentity	if item.id!=id: return 0	if item.id==id: return 0
+slotReuse	id<=table.nextId	id<table.nextId
+slotLookup	if chain.hash==value:	if chain.hash!=value:
+localPoints	let edge=as_u32(code>>8)-4	let edge=as_u32(code>>8)-3
+fullIndex	a[1]>a[0] or cursor>size	a[1]>=a[0] or cursor>size
+invalidIndex	a[0]!=as_u64(size) or a[1]>a[0]	a[0]!=as_u64(size) and a[1]>a[0]
+indexOperation	op!=4 or cursor==0	op!=4 and cursor==0
+containerSign	if not math and tag==9 and tree.len==2 and tree[0]>=3328 and tree[0]<=4608:	if false:
+firstCorner	t<8 or (t>=16 and t<=19)	t<8 or (t>16 and t<=19)
+wireAdmit	if tree[j]!=dst[j]: return 0	if tree[j]==dst[j]: return 0
+textEncoding	if not num_utf8(s.tail(5).take(n))	if num_utf8(s.tail(5).take(n))
+rowKey	key.len-7!=text.len	key.len-7==text.len
+snapshotReturn	return valid and retired	return valid and not retired
+segmentDigit	if not ks_calc_digit(s[i]): return 0	if false: return 0
+noneKeyword	else if ks_calc_word(s:,t:,word: b"none"): return 7	else if false: return 7
+clampUnits	if a[cur]!=code: return node	if false: return node
+clampMiddle	if (mask&1)!=0: middle=as_u32	if false: middle=as_u32
+wrapperCapacity	if a.len-used<4: return 0	if a.len-used<=4: return 0
+coefficient	if op==3 and coefficient!=0:	if op==3 or coefficient!=0:
+collapse	if head!=0 and a[head+3]==0: return head	if false: return head
+oddInput	if tree.len==0 or (tree.len&1)!=0: return 0	if tree.len==0 and (tree.len&1)!=0: return 0
+reduceRefusal	if reduced==0: return 0xffffffff	if false: return 0xffffffff
+escapeLine	c!=10 and c!=12 and c!=13	c!=10 or c!=12 and c!=13
+hexEnd	if p<s.len and ks_space(s[p]):	if p<=s.len and ks_space(s[p]):
+quotedEnd	if x==c: break	if x!=c: break
+stringScan	while p < s.len:	while false:
+fontTop	top==0 or top>=9	top!=0 or top>=9
+fontAllow	if top==0 or top>=9: return 4	if true: return 4
+tokenKind	t.kind!=256 and t.kind!=257 and (t.kind<258 or t.kind>260)	false
+gridUnit	unit!=2 and unit!=128	unit!=2 or unit!=128
+invalidCss	if bytes==0: return 0	if false: return 0
+urlToken	if url!=0:	if false:
+urlSpace	if trailing or c==34	if false or c==34
+newest	serial>a[best*6]	serial<a[best*6]
+lineHeight	if node.unit==1 and line:	if false:
+fontContainer	if node.unit>=13 and node.unit<=18:	if false:
+projectSegment	v: term.variable,r: rect	v: 0,r: rect
+projectRegion	env.regions=12	env.regions=8
+relativeRow	stored.tag==28 and relative.count==0	stored.tag==28 or relative.count==0
+retireLast	if a[1]!=0: return 0	if a[1]==0: return 0
+projectBottom	if edge==2: return env.bottomBits	if false: return env.bottomBits
+projectMin	if fields.len<36	if fields.len<=36
+keyboardMode	if bindKeyboard: state.mode=3	if bindKeyboard: state.mode=4

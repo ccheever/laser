@@ -1,0 +1,35 @@
+from "types.lsrk" import AtSelection
+from "human_choice.lsrk" import AtHumanChoice, at_human_choice_add
+
+@export_abi
+pub fn test_at_human_choice() -> bool:
+	facets fuel
+	var rows: Arena[AtHumanChoice]=arena_new(0)
+	if at_human_choice_add(edit rows:, result: 0, slot: 1, capacity: 1): return false
+	if at_human_choice_add(edit rows:, result: 2, slot: 1, capacity: 2): return false
+	if at_human_choice_add(edit rows:, result: 1, slot: 4294967295, capacity: 1): return false
+	if at_human_choice_add(edit rows:, result: 4294967297, slot: 2, capacity: 2): return false
+	if at_human_choice_add(edit rows:, result: 4294967298, slot: 2, capacity: 1): return false
+	if at_human_choice_add(edit rows:, result: 12884901889, slot: 1, capacity: 1): return false
+	if at_human_choice_add(edit rows:, result: 1099511627778, slot: 0, capacity: 2): return false
+	if at_human_choice_add(edit rows:, result: 1103806595074, slot: 1, capacity: 2): return false
+	if at_human_choice_add(edit rows:, result: 1099511627777, slot: 1, capacity: 0): return false
+	if at_human_choice_add(edit rows:, result: 1095216660481, slot: 1, capacity: 1): return false
+	if at_human_choice_add(edit rows:, result: 8589934596, slot: 1, capacity: 3): return false
+	if rows.len!=0: return false
+	if not at_human_choice_add(edit rows:, result: 1, slot: 0, capacity: 1): return false
+	let r0=rows.at(0)
+	if r0.kind.tag!=0 or r0.kind.payload!=0 or r0.count!=1 or r0.substring!=false: return false
+	if not at_human_choice_add(edit rows:, result: 1099511627777, slot: 4294967294, capacity: 2): return false
+	let r1=rows.at(1)
+	if r1.kind.tag!=0 or r1.kind.payload!=4294967294 or r1.count!=1 or r1.substring!=true: return false
+	if not at_human_choice_add(edit rows:, result: 4294967298, slot: 5, capacity: 2): return false
+	let r2=rows.at(2)
+	if r2.kind.tag!=1 or r2.kind.payload!=5 or r2.count!=2 or r2.substring!=false: return false
+	if not at_human_choice_add(edit rows:, result: 8589934596, slot: 9, capacity: 5): return false
+	let r3=rows.at(3)
+	if r3.kind.tag!=2 or r3.kind.payload!=9 or r3.count!=4 or r3.substring!=false: return false
+	if not at_human_choice_add(edit rows:, result: 8589934592, slot: 0, capacity: 0): return false
+	let r4=rows.at(4)
+	if r4.kind.tag!=2 or r4.kind.payload!=0 or r4.count!=0 or r4.substring!=false: return false
+	return rows.len==5

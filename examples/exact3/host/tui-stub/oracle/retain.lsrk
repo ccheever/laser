@@ -1,0 +1,76 @@
+pub fn test_tui_pin() -> bool:
+	facets fuel
+	var keys: FixedArray[u64, 3]=fixed_new()
+	if tui_pin(role: 5,key: 1,edit keys: keys.as_mut_slice().take_mut(0))!=0: return false
+	for role in 0..<20:
+		keys[0]=42
+		keys[1]=7
+		keys[2]=6
+		let r=tui_pin(role:,key: 11,edit keys: keys.as_mut_slice())
+		if keys[0]!=42 or keys[1]!=7: return false
+		if role==13:
+			if r!=3 or keys[2]!=0: return false
+		else:
+			if role==5 or role==6 or role==17 or role==18:
+				if r!=3 or keys[2]!=11: return false
+			else:
+				if r!=0 or keys[2]!=6: return false
+	if tui_pin(role: 18,key: 7,edit keys: keys.as_mut_slice())!=0: return false
+	if tui_pin(role: 18,key: 42,edit keys: keys.as_mut_slice())!=0: return false
+	return tui_pin(role: 5,key: 42,edit keys: keys.as_mut_slice())==3 and keys[2]==42
+
+pub fn test_tui_retain_row() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 8]=fixed_new()
+	var f: FixedArray[u32, 7]=fixed_new()
+	if not tui_retain(mask: 15,line: 91,column: 7,file: b"ab",id: b"i",message: b"msg",fix: b"!!",edit dst: buf.as_mut_slice(),edit fields: f.as_mut_slice()): return false
+	if f[0]!=15 or f[1]!=91 or f[2]!=7 or f[3]!=2 or f[4]!=3 or f[5]!=6 or f[6]!=8: return false
+	if not buf.as_slice().eq_at(0,b"abimsg!!"): return false
+	for mask in 0..<17:
+		if not tui_retain(mask:,line: 12,column: 21,file: b"",id: b"i",message: b"m",fix: b"",edit dst: buf.as_mut_slice(),edit fields: f.as_mut_slice()): return false
+		if f[0]!=mask%16 or f[3]!=0 or f[4]!=1 or f[5]!=2 or f[6]!=2: return false
+		if f[1]!=12*((mask/2)%2) or f[2]!=21*((mask/4)%2): return false
+	return buf.as_slice().eq_at(0,b"imimsg!!")
+
+fn tui_retain_refuse(mask: u32,a,b,c,d: Slice[u8],n,m: u32) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 8]=fixed_new()
+	var f: FixedArray[u32, 8]=fixed_new()
+	f[0]=39
+	buf[0]=55
+	if tui_retain(mask:,line: 0,column: 1,file: a,id: b,message: c,fix: d,edit dst: buf.as_mut_slice().take_mut(n),edit fields: f.as_mut_slice().take_mut(m)): return false
+	return f[0]==39 and buf[0]==55
+
+pub fn test_tui_retain_refuse() -> bool:
+	facets fuel
+	if not tui_retain_refuse(mask: 17,a: b"",b: b"",c: b"",d: b"",n: 0,m: 7): return false
+	if not tui_retain_refuse(mask: 0,a: b"a",b: b"",c: b"",d: b"",n: 1,m: 7): return false
+	if not tui_retain_refuse(mask: 0,a: b"",b: b"",c: b"",d: b"d",n: 1,m: 7): return false
+	if not tui_retain_refuse(mask: 9,a: b"a",b: b"b",c: b"c",d: b"d",n: 3,m: 7): return false
+	if not tui_retain_refuse(mask: 0,a: b"",b: b"",c: b"",d: b"",n: 1,m: 6): return false
+	if not tui_retain_refuse(mask: 0,a: b"",b: b"",c: b"",d: b"",n: 1,m: 8): return false
+	if not tui_retain_refuse(mask: 9,a: b"\xff",b: b"",c: b"",d: b"",n: 1,m: 7): return false
+	if not tui_retain_refuse(mask: 9,a: b"",b: b"\xff",c: b"",d: b"",n: 1,m: 7): return false
+	if not tui_retain_refuse(mask: 9,a: b"",b: b"",c: b"\xff",d: b"",n: 1,m: 7): return false
+	return tui_retain_refuse(mask: 9,a: b"",b: b"",c: b"",d: b"\xff",n: 1,m: 7)
+
+pub fn test_tui_diags() -> bool:
+	if tui_diags(last: 0,completed: 0,count: 0,ok: true)!=1: return false
+	if tui_diags(last: 1,completed: 0,count: 0,ok: true)!=4: return false
+	if tui_diags(last: 1,completed: 0,count: 2,ok: true)!=2: return false
+	if tui_diags(last: 2,completed: 0,count: 2,ok: true)!=3: return false
+	if tui_diags(last: 3,completed: 1,count: 2,ok: true)!=2: return false
+	if tui_diags(last: 3,completed: 2,count: 2,ok: true)!=4: return false
+	return tui_diags(last: 3,completed: 1,count: 2,ok: false)==0
+
+pub fn test_tui_retain_credit() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 8]=fixed_new()
+	var f: FixedArray[u32, 7]=fixed_new()
+	buf[0]=42
+	f[0]=19
+	if tui_pack_row(mask: 9,line: 0,column: 0,file: b"f",id: b"id",message: b"err",fix: b"x",edit dst: buf.as_mut_slice(),edit fields: f.as_mut_slice(),byte_credit: 6,row_credit: 0): return false
+	if tui_pack_row(mask: 9,line: 0,column: 0,file: b"f",id: b"id",message: b"err",fix: b"x",edit dst: buf.as_mut_slice(),edit fields: f.as_mut_slice(),byte_credit: 7,row_credit: 1): return false
+	if tui_pack_row(mask: 9,line: 0,column: 0,file: b"f",id: b"id",message: b"err",fix: b"x",edit dst: buf.as_mut_slice().take_mut(6),edit fields: f.as_mut_slice(),byte_credit: 7,row_credit: 0): return false
+	if tui_retain(mask: 0,line: 0,column: 0,file: b"",id: b"i",message: b"",fix: b"",edit dst: buf.as_mut_slice().take_mut(0),edit fields: f.as_mut_slice()): return false
+	return buf[0]==42 and f[0]==19

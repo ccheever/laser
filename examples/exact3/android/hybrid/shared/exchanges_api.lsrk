@@ -1,0 +1,14 @@
+from "exchanges.lsrk" import AhExchangeBuffer, ah_exchanges_create, ah_exchanges_space, ah_exchanges_find, ah_exchanges_visit
+
+@export_abi
+pub fn ah_exchange_size(count: u64) -> u64:
+	return ah_exchanges_space(count:)
+
+@export_abi
+pub fn ah_exchange_pending(st: Slice[u64]) -> u64:
+	facets fuel
+	if st.len<2 or st[1]>as_u64((st.len-2)/3): return 0xffffffffffffffff
+	var s: AhExchangeBuffer=ah_exchanges_create()
+	for i in 0..<as_u32(st[1]):
+		if not ah_exchanges_visit(edit s:,status:st[4+i*3]): return 0xffffffffffffffff
+	return ah_exchanges_find(s:,start:false)

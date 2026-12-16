@@ -1,0 +1,80 @@
+
+pub fn test_gc_schema_declared() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 256]=fixed_new()
+	var layout: FixedArray[u64, 3]=fixed_new()
+	var marks: FixedArray[u32, 1]=fixed_new()
+	var src: FixedArray[u8, 65]=fixed_new()
+	var dst: FixedArray[u8, 65]=fixed_new()
+	layout[0]=8
+	layout[1]=64
+	layout[2]=128
+	marks[0]=4294967295
+	src[64]=1
+	let r=gc_schema_declared(wire: b"\x00", marks: marks.as_slice(), src: src.as_slice(), id: 5, stride: 1, layout: layout.as_slice(), count: 65, edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if r.code!=0 or r.written!=65 or dst[64]!=1: return false
+	src[64]=2
+	let bad=gc_schema_declared(wire: b"\x00", marks: marks.as_slice(), src: src.as_slice(), id: 5, stride: 1, layout: layout.as_slice(), count: 65, edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if bad.code!=2 or bad.at!=64 or bad.why!=1 or bad.written!=0: return false
+	marks[0]=1
+	let text=gc_schema_declared(wire: b"\x0b", marks: marks.as_slice(), src: b"\x02\x00\x00\x00ab", id: 9, stride: 1, layout: layout.as_slice(), count: 1, edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return text.code==6 and text.ty==1 and text.tag==2
+
+pub fn test_gc_schema_fields() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 256]=fixed_new()
+	var layout: FixedArray[u64, 3]=fixed_new()
+	var marks: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u8, 24]=fixed_new()
+	layout[0]=8
+	layout[1]=64
+	layout[2]=1088
+	marks[0]=4294967295
+	marks[1]=4294967295
+	marks[2]=2
+	let wire: Slice[u8]=b"\x10\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x0b"
+	marks[1]=0
+	let src: Slice[u8]=b"\x04\x00\x00\x00\x02\x00\x00\x00hi"
+	for i in 0..<7:
+		var n: u32=1
+		var m: u32=10
+		var space: u32=10
+		var len: u32=3
+		if i==1: n=0
+		if i==2: n=2
+		if i==3: m=3
+		if i==4: space=9
+		if i==5: len=2
+		if i==6: layout[2]=1089
+		let r=gc_schema_declared(wire:, marks: marks.as_slice().take(len), src: src.take(m), id: 21, stride: 16, layout: layout.as_slice(), count: n, edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(space))
+		if i==0:
+			if r.code!=0 or r.written!=10 or dst[0]!=4 or dst[9]!=105: return false
+		if i==1:
+			if r.code!=2 or r.why!=7 or r.at!=0: return false
+		if i==2:
+			if r.code!=1 or r.at!=10 or r.written!=0: return false
+		if i==3:
+			if r.code!=1 or r.at!=3: return false
+		if i==4 or i==6:
+			if r.code!=9: return false
+		if i==5 and r.code!=10: return false
+	return true
+
+pub fn test_gc_schema_declared_errors() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 256]=fixed_new()
+	var layout: FixedArray[u64, 3]=fixed_new()
+	var marks: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 24]=fixed_new()
+	layout[0]=8
+	layout[1]=64
+	layout[2]=1088
+	marks[0]=4294967295
+	marks[1]=4294967295
+	let option=gc_schema_declared(wire: b"\x0e\x01", marks: marks.as_slice(), src: b"\x01\x29", id: 8, stride: 16, layout: layout.as_slice(), count: 1, edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if option.code!=0 or dst[0]!=1 or dst[1]!=41: return false
+	let bad=gc_schema_declared(wire: b"\x0c\x0f\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", marks: marks.as_slice(), src: b"\x01\x00\x00\x00\x00", id: 8, stride: 16, layout: layout.as_slice(), count: 1, edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if bad.code!=2 or bad.why!=6 or bad.at!=4: return false
+	marks[1]=0
+	let unknown=gc_schema_declared(wire: b"\x10\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00", marks: marks.as_slice(), src: b"\x09\x00\x00\x00", id: 8, stride: 16, layout: layout.as_slice(), count: 1, edit words: words.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return unknown.code==5 and unknown.ty==2 and unknown.tag==9

@@ -1,0 +1,124 @@
+from "text.lsrk" import base_scalar
+
+// The argument transport is name, pattern and optional domain strings
+// in declaration order. Four u64s per row carry parent, tab, notfound
+// and domain size. All-ones is None, distinct from Some([]).
+fn web_pages_table_string(data: Slice[u8], ends: Slice[u32], i: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	let span=web_pages_span(offsets: ends, i:)
+	return web_pages_quoted(s: data.tail(span.start).take(span.count), edit dst:, edit n:)
+
+@export_abi
+pub fn web_pages_route_table(data: Slice[u8], ends: Slice[u32], rows: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not web_pages_table(s: data, offsets: ends): return -2
+	if rows.len%4!=0: return -3
+	var n: u32=0
+	var i: u32=0
+	if not web_pages_write(edit dst:, edit n:, s: b"{\"routes\":["): return -1
+	for r in 0..<rows.len/4:
+		let at=r*4
+		if ends.len-i<3 or rows[at+1]>1 or rows[at+2]>1: return -3
+		if r!=0 and not web_pages_write(edit dst:, edit n:, s: b","): return -1
+		if not web_pages_write(edit dst:, edit n:, s: b"{\"name\":"): return -1
+		if not web_pages_table_string(data:, ends:, i:, edit dst:, edit n:): return -1
+		if not web_pages_write(edit dst:, edit n:, s: b",\"pattern\":"): return -1
+		if not web_pages_table_string(data:, ends:, i: i+1, edit dst:, edit n:): return -1
+		i+=2
+		if not web_pages_write(edit dst:, edit n:, s: b",\"parent\":"): return -1
+		if rows[at]==0xffffffffffffffff:
+			if not web_pages_write(edit dst:, edit n:, s: b"null"): return -1
+		else:
+			if not web_pages_decimal(value: rows[at], edit dst:, edit n:): return -1
+		if rows[at+1]==1:
+			if not web_pages_write(edit dst:, edit n:, s: b",\"tab\":true"): return -1
+		else:
+			if not web_pages_write(edit dst:, edit n:, s: b",\"tab\":false"): return -1
+		if rows[at+2]==1:
+			if not web_pages_write(edit dst:, edit n:, s: b",\"notfound\":true"): return -1
+		else:
+			if not web_pages_write(edit dst:, edit n:, s: b",\"notfound\":false"): return -1
+		let size=rows[at+3]
+		if size!=0xffffffffffffffff:
+			if size>=as_u64(ends.len-i): return -3
+			if not web_pages_write(edit dst:, edit n:, s: b",\"allowed_values\":["): return -1
+			for j in 0..<as_u32(size):
+				if j!=0 and not web_pages_write(edit dst:, edit n:, s: b","): return -1
+				if not web_pages_table_string(data:, ends:, i:, edit dst:, edit n:): return -1
+				i+=1
+			if not web_pages_write(edit dst:, edit n:, s: b"]"): return -1
+		if not web_pages_write(edit dst:, edit n:, s: b"}"): return -1
+	if i!=ends.len-1: return -3
+	if not web_pages_write(edit dst:, edit n:, s: b"]}"): return -1
+	return as_i64(n)
+
+// Rust str Debug has a different escape set from JSON. Use the plan
+// owner's pinned Unicode boundaries and Rust's lower-case scalar notation.
+fn web_pages_debug(s: Slice[u8], edit dst: Slice[u8], edit n: u32) -> bool:
+	facets fuel
+	if not web_pages_write(edit dst:, edit n:, s: b"\""): return false
+	var i: u32=0
+	while i<s.len:
+		let scalar=base_scalar(s:, at: i)
+		let cp=as_u32(scalar)
+		let end=as_u32(scalar>>32)
+		if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:
+			if dst.len-n<2: return false
+			var c=cp
+			if cp==0: c=48
+			if cp==9: c=116
+			if cp==10: c=110
+			if cp==13: c=114
+			dst[n]=92
+			dst[n+1]=as_u8(c)
+			n+=2
+		else if plan_strings_escape(cp):
+			if not web_pages_write(edit dst:, edit n:, s: b"\\u{"): return false
+			var started=false
+			for j in 0..<6:
+				let digit=(cp>>((5-j)*4))&15
+				if digit!=0 or j==5: started=true
+				if started:
+					if n==dst.len: return false
+					dst[n]=base_hex_digit(n: digit, upper: false)
+					n+=1
+			if not web_pages_write(edit dst:, edit n:, s: b"}"): return false
+		else:
+			if not web_pages_write(edit dst:, edit n:, s: s.tail(i).take(end-i)): return false
+		i=end
+	return web_pages_write(edit dst:, edit n:, s: b"\"")
+
+// Refusal requests go to records' web_records_diagnostic. Codes 0, 4,
+// and 5 are the web static, input and continuity catalog entries.
+@export_abi
+pub fn web_pages_issue(reason: u32, a, b, detail: Slice[u8], count: u32, fix: bool, edit catalog: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if catalog.len==0: return -1
+	if not web_pages_utf8(a) or not web_pages_utf8(b) or not web_pages_utf8(detail): return -2
+	var n: u32=0
+	catalog[0]=4
+	if reason==0:
+		if fix:
+			if not web_pages_write(edit dst:, edit n:, s: b"Set web_host to patterns or exact-path"): return -1
+		else:
+			if not web_pages_write(edit dst:, edit n:, s: b"Unknown web_host capability"): return -1
+	else if reason==1:
+		if fix:
+			if not web_pages_write(edit dst:, edit n:, s: b"Produce non-empty, non-dot URL segments in `pages=`"): return -1
+		else:
+			if not web_pages_write(edit dst:, edit n:, s: b"Invalid static page segment "): return -1
+			if not web_pages_debug(s: a, edit dst:, edit n:): return -1
+			if not web_pages_write(edit dst:, edit n:, s: b" on route "): return -1
+			if not web_pages_write(edit dst:, edit n:, s: b): return -1
+			if not web_pages_write(edit dst:, edit n:, s: b": "): return -1
+			if not web_pages_write(edit dst:, edit n:, s: detail): return -1
+	else if reason==2:
+		if not fix: return web_pages_external(pattern: a, message: b"repeats an output", edit dst:)
+		if not web_pages_write(edit dst:, edit n:, s: b"Give each route a unique path"): return -1
+	else if reason==3:
+		catalog[0]=5
+		return web_pages_removed(first: a, target: b, count:, fix:, edit dst:)
+	else if reason==4:
+		catalog[0]=0
+		if not fix: return web_pages_external(pattern: a, message: b, edit dst:)
+		if not web_pages_write(edit dst:, edit n:, s: detail): return -1
+	else: return -3
+	return as_i64(n)

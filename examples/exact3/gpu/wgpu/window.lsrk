@@ -1,3 +1,4 @@
+from "window_types.lsrk" import WgWindowRow
 // 0 refuses, 1 BGRA8, 2 RGBA8, 3 RGBA16F with extended linear sRGB.
 @export_abi
 pub fn wg_color(bgra, rgba, extended, hdr: bool) -> u32:
@@ -84,3 +85,24 @@ pub fn wg_handoff(edit cursor: Slice[u32], count: u32, failed: bool) -> u32:
 @export_abi
 pub fn wg_preference(installed: bool) -> bool:
 	return not installed
+
+// Construct the candidate without changing live settings before configure.
+@export_abi
+pub fn wg_candidate(current: WgWindowRow, read: bool, latency: u32) -> WgWindowRow:
+	var next=current
+	if read:
+		next.usage=next.usage|1
+	else:
+		next.latency=latency
+	return next
+
+// Commit only successful completions, then select the next host operation.
+// A failed configuration never starts the ownership transfer.
+@export_abi
+pub fn wg_transfer(edit cursor: Slice[u32], edit rows: Slice[WgWindowRow], done: u32, candidate: WgWindowRow) -> u32:
+	requires cursor.len>=3
+	if done==1:
+		let slot=cursor[2]
+		if slot>=rows.len: return 3
+		rows[slot]=candidate
+	return wg_handoff(edit cursor:, count: rows.len, failed: done==2)

@@ -1,0 +1,60 @@
+fn ks_env_browser_replay(data: Slice[u8]) -> u32:
+	facets fuel
+	var i: u32=0
+	var stack: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var row: u32=0
+	while i<data.len:
+		let n=data.read_u32_le(i+4)
+		let m=data.read_u32_le(i+8)
+		i+=52
+		let s=data.tail(i).take(n)
+		i+=n
+		let answer=data.tail(i).take(m)
+		i+=m
+		row+=1
+		let got=ks_style_env_browser_css(s:,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if got!=as_u64(m) or not dst.as_slice().eq_at(0,answer): return row
+	return 0
+
+@export_abi
+fn test_ks_env_browser_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	var stack: FixedArray[u8,3]=fixed_new()
+	let s=b"env(-exact-layout-margins-inset-top)"
+	if ks_style_env_browser_css(s:,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=24: return false
+	if ks_style_env_browser_css(s: b"\xff",edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ks_style_env_browser_css(s: b"((((\\",edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xfffffffffffffffe: return false
+	return ks_style_env_browser_css(s: b"(((\\",edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())==7
+
+// Token ends can be invisible in the emitted bytes. Check those
+// separately at EOF and across escaped newlines.
+@export_abi
+fn test_ks_env_token_ends() -> bool:
+	facets fuel
+	if ks_env_css_quoted(s: b"abc'xy",start: 0,close: 39)!=4: return false
+	if ks_env_css_quoted(s: b"a\\\r\nb'",start: 0,close: 39)!=6: return false
+	if ks_env_css_quoted(s: b"a\\b\nc'",start: 0,close: 39)!=3: return false
+	if ks_env_css_number(s: b".3",start: 0)!=2: return false
+	if ks_env_css_number(s: b"2E+px",start: 0)!=2: return false
+	if ks_env_css_end(s: b"/!",at: 0)!=0: return false
+	if ks_env_css_end(s: b"/*",at: 0)!=2: return false
+	if ks_env_css_end(s: b"<!--",at: 0)!=4: return false
+	if ks_env_css_end(s: b"+4em",at: 0)!=4: return false
+	if ks_env_css_end(s: b"-.3",at: 0)!=3: return false
+	var buf: FixedArray[u8,16]=fixed_new()
+	var stack: FixedArray[u8,4]=fixed_new()
+	let s=b"-exact- url( "
+	return ks_style_env_browser_css(s:,edit stack: stack.as_mut_slice(),edit dst: buf.as_mut_slice())==as_u64(s.len)
+
+@export_abi
+fn test_ks_env_css_eof() -> bool:
+	facets fuel
+	if ks_env_css_quoted(s: b"x\\",start: 0,close: 39)!=2: return false
+	if ks_env_css_quoted(s: b"x\\\r\n",start: 0,close: 39)!=4: return false
+	if ks_env_css_number(s: b"1e+1",start: 0)!=4: return false
+	if ks_env_css_number(s: b"1E-2em",start: 0)!=6: return false
+	if ks_env_css_number(s: b"1-2",start: 0)!=1: return false
+	if ks_env_css_end(s: b"<",at: 0)!=0: return false
+	return ks_env_css_end(s: b"<abc",at: 0)==0

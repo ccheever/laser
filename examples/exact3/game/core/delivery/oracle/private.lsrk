@@ -311,3 +311,16 @@ pub fn test_gc_delivery_cursor() -> bool:
 	if not gc_delivery_field(src:, pos: 2, op: 20, arg: 1, end: 2, code: 0, at: 0, why: 0, value: 0): return false
 	if not gc_delivery_field(src: b"X\x01\x00\x00\x00\xff", pos: 1, op: 19, arg: 0, end: 6, code: 2, at: 1, why: 4, value: 0): return false
 	return gc_delivery_field(src:, pos: 1, op: 21, arg: 1, end: 1, code: 2, at: 1, why: 0, value: 0)
+
+pub fn test_gc_delivery_present_loan() -> bool:
+	facets fuel
+	var data: FixedArray[u8,33]=fixed_new()
+	var rows: FixedArray[u32,1]=fixed_new()
+	var slots: FixedArray[u32,16]=fixed_new()
+	for size in 25..<34:
+		let r=gc_outbox_cue(state: gc_outbox_new(), edit stream: data.as_mut_slice().take_mut(size), edit rows: rows.as_mut_slice(), edit slots: slots.as_mut_slice(), tick: 1, kind: 5, present: true, index: 7, generation: 2, payload: b"", debug: false, scan: false, search: false)
+		if size<33:
+			if r.status!=GC_DELIVERY_FULL or r.cues!=0 or data[0]!=0: return false
+		else:
+			if r.status!=0 or r.cue_end!=33 or data[0]!=1: return false
+	return true

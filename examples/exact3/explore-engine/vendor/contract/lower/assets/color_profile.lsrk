@@ -1,13 +1,17 @@
-// Each attribute has three words (end of name, end of value, is string).
-// Result starts with source and intent attribute indices (NONE for absent
-// or default), then offending indices. NONE in errors means the whole profile.
+// A page contains (name end, value end, is string) triples. Only
+// exact comparisons up to 21 bytes and nonemptiness need input text.
+// K carries 1-based source and intent ordinals and the global visit count
+// in state. Errors name a local visit, or NONE for the whole profile.
 @export_abi
-pub fn cl_declare_color_profiles(text: Slice[u8], attrs: Slice[u32], edit result: Slice[u32]) -> u32:
+pub fn cl_declare_color_profiles(text: Slice[u8], attrs: Slice[u32], last: bool, edit state: Slice[u64], edit result: Slice[u32]) -> u32:
   facets no_gc, fuel
   let count=attrs.len/3
-  if attrs.len%3!=0 or result.len<count+3: return CL_NONE
-  var source=CL_NONE
-  var intent=CL_NONE
+  if attrs.len%3!=0 or result.len<count+1: return CL_NONE
+  if state.len<3 or state[2]>0x7fffffffffffffff-as_u64(count): return CL_NONE
+  let base=state[2]
+  var source=state[0]
+  var intent=state[1]
+  var visits: Arena[ClOccurrence]=arena_new(0)
   var n: u32=0
   var start: u32=0
   for i in 0..<count:
@@ -19,22 +23,27 @@ pub fn cl_declare_color_profiles(text: Slice[u8], attrs: Slice[u32], edit result
     let value=text.tail(mid).take(end-mid)
     if not cl_text(name) or not cl_text(value): return CL_NONE
     start=end
+    let id=cl_occ_add(edit rows: visits,generation: base,node: i,parent: CL_NONE,scope: 0)
+    if id==CL_NONE: return CL_NONE
     if kind==1:
       if cl_same(a: name,b: b"src") and value.len!=0:
-        source=i
+        source=base+as_u64(id)+1
         continue
       if cl_same(a: name,b: b"rendering-intent"):
         if cl_same(a: value,b: b"relative-colorimetric") or cl_same(a: value,b: b"absolute-colorimetric") or cl_same(a: value,b: b"perceptual") or cl_same(a: value,b: b"saturation"):
-          intent=i
+          intent=base+as_u64(id)+1
           continue
-    result[n+2]=i
+    let bad=cl_occ_find(rows: visits,generation: base,scope: 0,id:)
+    if bad==CL_NONE: return CL_NONE
+    result[n]=visits.at(bad).node
     n+=1
   if start!=text.len: return CL_NONE
-  if source==CL_NONE:
-    result[n+2]=CL_NONE
+  if last and source==0:
+    result[n]=CL_NONE
     n+=1
-  result[0]=source
-  result[1]=intent
+  state[0]=source
+  state[1]=intent
+  state[2]=base+as_u64(count)
   return n
 
 @export_abi

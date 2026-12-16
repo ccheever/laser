@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/manifest.rs,930,src,untouched,0,,manifest
-contract/cli/src/manifest/activities.rs,70,src,untouched,0,,manifest
-contract/cli/src/manifest/auth.rs,387,src,untouched,0,,manifest
-contract/cli/src/manifest/schema.rs,644,src,untouched,0,,manifest
-contract/cli/src/manifest/watch.rs,128,src,untouched,0,,manifest
-contract/cli/src/manifest/widgets.rs,344,src,untouched,0,,manifest
-contract/cli/src/strings.rs,236,src,untouched,0,,manifest
-contract/cli/tests/it/declared_source.rs,119,test,untouched,0,,manifest
+contract/cli/src/manifest.rs,929,src,partial,2,tree.lsrk manifest.lsrk policy.lsrk inspect.lsrk streams.lsrk query.lsrk,Selection and streams replayed. Workspace policy and some read and error wrappers remain Rust.
+contract/cli/src/manifest/activities.rs,69,src,complete,2,tree.lsrk activities.lsrk query.lsrk,Declarations and ordered errors replayed. Contract suite retains stock failures.
+contract/cli/src/manifest/auth.rs,386,src,partial,2,grant_text.lsrk auth.lsrk context.lsrk,Auth reader and grants replayed. Compiler inputs use captured rows.
+contract/cli/src/manifest/schema.rs,643,src,partial,2,schema.lsrk schema_data.lsrk patterns.lsrk,Pinned schema only. No arbitrary regex compiler or lazy schema API.
+contract/cli/src/manifest/watch.rs,127,src,complete,2,tree.lsrk watch.lsrk query.lsrk,Declarations and ordered errors replayed. Contract suite retains stock failures.
+contract/cli/src/manifest/widgets.rs,343,src,complete,2,tree.lsrk widgets.lsrk query.lsrk,Declarations and ordered errors replayed. Contract suite retains stock failures.
+contract/cli/src/strings.rs,235,src,partial,2,strings.lsrk tree.lsrk,Captured tables compared. K requests listings and reads. Host still supplies policy and lossy path display.
+contract/cli/tests/it/declared_source.rs,118,test,untouched,0,,Needs compiler and formatter. Four Rust cases pass in both Cargo suites.

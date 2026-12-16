@@ -63,13 +63,39 @@ fn sample(f: fn(&str) -> u64, s: &str) -> u128 {
 #[cfg(linked)]
 include!("writers.rs");
 #[cfg(linked)]
+mod adapter_limits {
+    use super::k as transaction_k;
+    include!("adapter/bridge.rs");
+    pub fn check(){
+        let max=u32::MAX as usize;
+        assert_eq!(tx_size(max).unwrap(),max);
+        assert_eq!(tx_grow(max-1).unwrap(),max);
+        assert_eq!(tx_grow(max).unwrap_err(),TX_LIMIT);
+        if let Some(n)=max.checked_add(1){assert_eq!(tx_size(n).unwrap_err(),TX_LIMIT)}
+        let mut calls=0;
+        assert_eq!(write_tx(0,|dst|{
+            calls+=1;
+            if dst.len()<4097{return Ok(-1)}
+            dst[0]=b'x'; Ok(1)
+        }).unwrap(),"x");
+        assert_eq!(calls,2);
+    }
+}
+#[cfg(linked)]
 include!("writer_fuzz.rs");
+#[cfg(linked)]
+#[path="../../shared/adapter/file_map.rs"]
+mod published;
 fn main() {
     let mode = std::env::args().nth(1).unwrap();
     #[cfg(linked)]
-    if mode=="writer-fuzz" {compare_writers();return;}
+    if mode=="region-files" {publication_test::compare();return;}
+    #[cfg(linked)]
+    if mode=="writer-fuzz" {adapter_limits::check();compare_writers();return;}
     #[cfg(linked)]
     if mode=="literal-fuzz" {literals::compare();return;}
+    #[cfg(linked)]
+    if mode=="lazy-files" {lazy::compare_publication();return;}
     #[cfg(linked)]
     if mode=="lazy-fuzz" {lazy::compare();return;}
     #[cfg(linked)]

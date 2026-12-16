@@ -1,0 +1,37 @@
+// Publish two lists of source slots for the foreign payloads and append
+// the retired tickets to the host abort FIFO. Counts occupy slots 0,1.
+// A rejected loan leaves the visible queues intact.
+@export_abi
+pub fn ai_route(work, replies: Slice[u64], separate: Slice[u8], cancelled: Slice[u64], edit keep: Slice[u8], edit slots: Slice[u32], edit aborts: Slice[u64], count: u32) -> i64:
+	facets fuel
+	if slots.len<2 or work.len>slots.len-2 or replies.len>slots.len-2-work.len: return -1
+	if count>aborts.len or cancelled.len>aborts.len-count: return -1
+	if not ai_retire(work:, replies:, separate:, cancelled:, edit keep:): return -1
+	var n: u32=0
+	for i in 0..<work.len:
+		if keep[i]!=0:
+			slots[2+n]=i
+			n=n+1
+	slots[0]=n
+	var m: u32=0
+	for j in 0..<replies.len:
+		if keep[work.len+j]!=0:
+			slots[2+n+m]=j
+			m=m+1
+	slots[1]=m
+	var used=count
+	for j in 0..<cancelled.len:
+		if keep[work.len+replies.len+j]!=0:
+			aborts[used]=cancelled[j]
+			used=used+1
+	return as_i64(used)
+
+// Retire before invoking the abort callback, which can reenter poll.
+@export_abi
+pub fn ai_abort_next(tickets: Slice[u64], edit cursor: Slice[u32], edit ticket: Slice[u64]) -> bool:
+	if cursor.len==0 or ticket.len==0: return false
+	let at=cursor[0]
+	if at>=tickets.len: return false
+	ticket[0]=tickets[at]
+	cursor[0]=at+1
+	return true

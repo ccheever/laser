@@ -140,7 +140,13 @@ def check_vendor():
 
 
 def harvest():
+    from sdk_traces import observe, check_adapter
+    requests = observe(S, run)
+    check_adapter(S, run)
     tree = workspace("oracle")
+    if full:
+        from cases import capture
+        capture(S, tree, cargo, run, mixed=False)
     add_module(tree, "gm_oracle", "oracle/harvest.rs")
     add_module(tree, "gm_oracle_sampling", "oracle/sampling.rs")
     src = tree / "metal/src"
@@ -172,7 +178,7 @@ def harvest():
         if mode in ("record","harvest"):
             shutil.copyfile(S / name, Path("oracle", name))
         assert (S / name).read_bytes() == Path("oracle", name).read_bytes(), name
-    return dict(tests=int(re.search(r"test result: ok. (\d+) passed", result)[1]),
+    return dict(sdk_traces=requests, tests=int(re.search(r"test result: ok. (\d+) passed", result)[1]),
                 paged_passes=int(re.search(r"paged passes (\d+)", result)[1]),
                 counter_inputs=int(re.search(r"counter inputs (\d+)", result)[1]),
                 counter_valid=int(re.search(r"counter inputs \d+ valid (\d+)", result)[1]),
@@ -181,7 +187,7 @@ def harvest():
 
 def stage():
     files = Path("reports/join.txt").read_text().splitlines()
-    for path in [Path("shared.lsrk"), Path("vendor/base/006/libm/integral.lsrk"),
+    for path in [Path("shared.lsrk"), Path("vendor/base/007/libm/integral.lsrk"),
                  *(Path("reports", file) for file in files)]:
         shutil.copyfile(path, S / path.name)
     return files
@@ -189,7 +195,7 @@ def stage():
 
 def build(files):
     result = {}
-    for name in ("sampling","feedback","memory","counter","probe"):
+    for name in ("sampling","feedback","memory","counter","probe","requests"):
         assert name+".lsrk" in files
         text = run([laser, "build", S / (name+".lsrk"), "--release", "--lean", "--emit-abi", S / "abi",
                     "--static-lib", S / f"libgm_{name}.a"], name+"-lean.log")
@@ -207,18 +213,24 @@ def replay_source():
 def test(fault=False):
     output = run([laser, "test", S / "replay.lsrk", "--json"], "fault.log" if fault else "test.log",
                  expected_failure=fault)
+    from test_report import completed
     report = json.loads(output)
+    completed(report, S / "replay.lsrk", negative=fault)
     if fault:
         assert report["failed"] > 0
         return report["failed"]
     assert report["ok"] and report["passed"] > 0 and len(report["arms"]) == 3
-    print(report, file=sys.stderr)
+    print("reports",report["passed"],report["arms"],file=sys.stderr)
     return dict(tests=report["passed"], arms=report["arms"])
 
 
 def mutations():
     results = {}
     for file, old, new in [
+        ("requests", "packet[1]=0\n\tpacket[2]=0", "packet[1]=1\n\tpacket[2]=0"),
+        ("requests", "packet[7]=samples", "packet[7]=0"),
+        ("requests", "packet[9]=disabled", "packet[9]=end"),
+        ("requests", "packet[13]=end", "packet[13]=start"),
         ("ticks", "now.cpu<=base.cpu", "now.cpu<base.cpu"),
         ("ticks", "end-start", "end-%start+%1"),
         ("ticks", "nanos>=18446744073709551616.0", "nanos>=9223372036854775808.0"),
@@ -262,6 +274,10 @@ files = stage()
 if mode == "replay":
     replay_source()
     test()
+    if os.getenv("GM_FOCUS") == "requests":
+        run([laser, "build", S / "requests.lsrk", "--release", "--lean", "--target=wasm32",
+             "-o", S / "requests.wasm"], "requests-wasm-build.log")
+        run(["node", "oracle/requests.mjs", S / "requests.wasm"], "requests-wasm.log")
     sys.exit()
 vendors = check_vendor()
 from join import joined, run_groups
@@ -292,7 +308,11 @@ if mac:
     from integration import integrate, bypass
     tree = workspace("integrated")
     integration = integrate(tree, ["joined"], cargo, run)
-    integration["bypass_rejected"] = bypass(tree, cargo, run)
+    from cases import capture, verify
+    from sdk_traces import controls
+    capture(S, tree, cargo, run, mixed=True)
+    integration["unit_replay"] = verify(S, run)
+    integration["bypass_rejected"] = controls(tree, cargo, run) + bypass(tree, cargo, run)
     print(integration)
 evidence = dict(inventory=inventory(), joined=combined, group_checks=landed, vendor_blobs=vendors, compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
                 rustc=run(["rustc", "--version"], "rustc.log").strip(),

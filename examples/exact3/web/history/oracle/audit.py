@@ -1,10 +1,14 @@
 """Run a deterministic sample of kmutate edits on every implementation."""
+import hashlib, json, re
+from collections import Counter
 import os, subprocess, sys
 from pathlib import Path
 
 work=Path(os.environ['TMPDIR'])/'audit'
 work.mkdir(exist_ok=True)
 groups=dict(
+    wide="history_part",
+    script_parts="script_part",
     bytes='persist_commit persist_init tab_emit window_hash route_instances',
     route_moves='stores_live',
     route_instance_plan='instance_plan instance_edit',
@@ -46,35 +50,77 @@ def results(name):
         assert result in ('refused','equivalent'),(file,line,result)
         yield identity+[result]
 
+def products():
+    wasm=os.environ.get('HISTORY_TEST_WASM')=='1'
+    return Path('mutation-wasm.tsv' if wasm else 'mutation-results.tsv'),Path('mutation-wasm.json' if wasm else 'mutation-results.json')
+
+def fingerprint(name,root=Path('.')):
+    # A sampled edit is tested by every entry that reaches the edited block
+    # (faults.py --reach), so every committed vector and test is an input.
+    h=hashlib.sha256()
+    def add(s):
+        h.update(s.encode())
+        h.update(b'\0')
+    add('7 reach '+str(sample_size(name)))
+    add((root/(name+'.lsrk')).read_text())
+    for p in ('oracle/vectors.tsv','oracle/refusals.tsv','oracle/edges.tsv','oracle/extra.lsrk','oracle/plan_model.py','oracle/faults.py'):
+        add((root/p).read_text())
+    return h.hexdigest()
+
+def record(name,rows,pin,root=Path('.')):
+    assert len(rows)==sample_size(name)
+    return dict(pin=pin,inputs=fingerprint(name,root),results=hashlib.sha256(('\n'.join(rows)+'\n').encode()).hexdigest())
+
 def audit(names):
     assert {f.stem for f in Path('.').glob('*.lsrk')}==set(groups)
+    target,manifest=products()
+    previous=json.loads(manifest.read_text()) if manifest.exists() else {}
+    table=target.read_text().splitlines()[1:] if target.exists() else []
+    rows={}
+    updates={}
     failed=[]
     for name in names or groups:
-        command='if [ -n "$BASH_ENV" ]; then . "$BASH_ENV"; fi; python3 -B "$HISTORY_GROUP/oracle/faults.py" '+groups[name]
+        cached=[line for line in table if line.startswith(name+'.lsrk\t')]
+        entry=previous.get(name)
+        if not names and entry and len(cached)==sample_size(name) and entry==record(name,cached,entry['pin']):
+            for line in cached:
+                fields=line.split('\t')
+                assert fields[-1]=='refused' or fields[-1]=='equivalent' and equivalent(fields[:4])
+            print('retaining',name,entry['pin'],flush=True)
+            rows[name]=cached
+            updates[name]=entry
+            continue
+        command='if [ -n "$BASH_ENV" ]; then . "$BASH_ENV"; fi; python3 -B "$HISTORY_GROUP/oracle/faults.py" --reach '+name+'.lsrk'
         count=sample_size(name)
-        args=['kmutate',name+'.lsrk','--root','.', '--seed','7','--jobs','1','--max',str(count),'--out',str(work/(name+'.tsv')),'--run',command]
+        args=['kmutate',name+'.lsrk','--root','.', '--seed','7','--jobs','2','--max',str(count),'--out',str(work/(name+'.tsv')),'--run',command]
         p=subprocess.run(args,env=dict(os.environ,HISTORY_GROUP=str(Path.cwd())),text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
         print(name,p.returncode,p.stdout[-800:],flush=True)
         try:
             assert f'{count} seeded,' in p.stdout and '0 timed out' in p.stdout
-            rows=list(results(name))
-            assert p.returncode==int(any(r[-1]=='equivalent' for r in rows))
+            sampled=list(results(name))
+            assert p.returncode==int(any(r[-1]=='equivalent' for r in sampled))
+            rows[name]=['\t'.join(r) for r in sampled]
+            updates[name]=record(name,rows[name],os.environ['K_PIN'])
         except (AssertionError,OSError,ValueError):
             failed.append(name)
     if failed:
         raise RuntimeError('unresolved mutations in '+', '.join(failed))
-    if not names: report()
+    if not names:
+        target.write_text('file\tline\twas\tbecame\tresult\n'+''.join(line+'\n' for name in groups for line in rows[name]))
+        manifest.write_text(json.dumps(updates,indent=2)+'\n')
+        return report()
 
 def report():
-    table=['file\tline\twas\tbecame\tresult']
-    refused=0
+    target,manifest=products()
+    pins=json.loads(manifest.read_text())
+    table=target.read_text().splitlines()[1:]
     for name in groups:
-        for row in results(name):
-            refused+=row[-1]=='refused'
-            table.append('\t'.join(row))
-    target='mutation-wasm.tsv' if os.environ.get('HISTORY_TEST_WASM')=='1' else 'mutation-results.tsv'
-    Path(target).write_text('\n'.join(table)+'\n')
-    return dict(command='./check.sh wasm-audit' if target=='mutation-wasm.tsv' else './check.sh audit',seed=7,files=len(groups),refused=refused,equivalent=len(table)-1-refused,details=target)
+        lines=[line for line in table if line.startswith(name+'.lsrk\t')]
+        assert pins[name]==record(name,lines,pins[name]['pin'])
+    refused=sum(line.endswith('\trefused') for line in table)
+    return dict(command='./check.sh wasm-audit' if target.name=='mutation-wasm.tsv' else './check.sh audit',
+        seed=7,files=len(groups),refused=refused,equivalent=len(table)-refused,details=str(target),
+        provenance=str(manifest),files_per_pin=dict(Counter(e['pin'] for e in pins.values())))
 
 if __name__=='__main__':
     audit(sys.argv[1:])

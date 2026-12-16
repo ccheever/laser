@@ -28,14 +28,20 @@ def run(rung,*args,cwd=work,reject=False):
     proc=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     row['exit']=proc.returncode
     output=proc.stdout
-    if bool(proc.returncode)!=reject or (reject and 'FAIL' not in output):
+    if bool(proc.returncode)!=reject or (reject and ('FAIL' not in output or 'invalidated' in output)):
         row['failure']=clean(output[-3000:])
         raise RuntimeError(row['failure'])
     if '--json' in args:
         data=json.loads(output)
         if 'arms' in data:
             assert set(data['arms'])=={'native-o3','native-asan-ubsan','pilot'}
-            assert data['passed'] and not data['failed']
+            assert data['ok'] and data['passed'] and not data['failed']
+            assert data['test_report_version']==2 and not data['entry_errors'] and not data['fuel_exhausted']
+            entry,=data['entries']
+            assert Path(entry['path']).name==args[2] and entry['status']=='complete'
+            assert not entry['error'] and not entry['imported_tests']
+            assert len(entry['tests'])==data['passed'] and all(t['status']=='passed' for t in entry['tests'])
+            row.update(report_version=2,entry=entry['status'])
             row.update(arms=data['arms'],passed=data['passed'])
         else:
             assert data['verification_mode']=='lean4' and data['lean_certify_ok']
@@ -276,7 +282,7 @@ def full():
     rows=join('../schema/wire','../schema/rows','../generated/constants','../generated/typed')
 
     deps='code/patch code/layout code/bytecode code/decode code/asm code/unsettled code/page values/page values/slots values/scalar values/shared values/text values/value texts/hour texts/requests texts/common texts/strings texts/locales'
-    code=lead+rows+join('paths','sources','components','topology')+join(*['../'+n for n in deps.split()])+join('base','validate','lookups','edits','design','diagnostics')
+    code=lead+rows+join('paths','sources','components','topology')+join(*['../'+n for n in deps.split()])+join('base','validate','lookups','edits','design','diagnostics','publication')
     if sys.argv[1:]!=['build']:
         code+=prepare_tables()+join('oracle/adapter/components','oracle/adapter/validation','oracle/adapter/edits','oracle/adapter/diagnostics')
     code=re.sub(r'(?m)^from .*\n','',code)
@@ -285,10 +291,28 @@ def full():
     missing=set(re.findall(r'\b((?:base|plan)_\w+)\(',code)).difference(names)
     assert not missing,missing
     from link import codec
-    build('sem',codec(code,sys.argv[1:]!=['build']))
+    from shared_join import imported
+    linked=codec(code,sys.argv[1:]!=['build'])
+    build('sem',linked)
+    graph=linked
+    if sys.argv[1:]==['build']:
+        graph+=join('oracle/layouts','oracle/adapter/components')
+    (work/'direct.lsrk').write_text(imported(src.parent,work,graph))
+    log=run(1,laser,'build','direct.lsrk','--release','--lean','--emit-abi','directabi','--static-lib','libdirect.a')
+    approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
+    result['shared_modules']=dict(approved=approved,residual=total-approved)
     run(1,'python3',src.parent/'oracle/records.py',work/'sem.lsrk')
     run(1,laser,'build','imported.lsrk','--release','--lean','--static-lib','libimported.a')
     if sys.argv[1:]==['build']: return
+    import plan_checks
+    (work/'plan_opstest.lsrk').write_text(plan_checks.test_source(work))
+    run(2,laser,'test','plan_opstest.lsrk','--json')
+    (work/'projectiontest.lsrk').write_text(code+join('oracle/guard_projection'))
+    run(2,laser,'test','projectiontest.lsrk','--json')
+    result['shared_plan_mutation']=plan_checks.verify_sweep(work,result['compiler_pin'])
+    result['shared_plan_skips']=plan_checks.bypass(work/'skips',laser)
+    (work/'publicationtest.lsrk').write_text(join('../types','../vendor/base/text','../reader','../writer','publication','oracle/guard_publication'))
+    run(2,laser,'test','publicationtest.lsrk','--json')
     narrow=lead+rows+join('paths','components')+prepare_tables()+join('oracle/adapter/components')
     diagnostic_tests(lead+join('paths','sources','diagnostics','oracle/adapter/diagnostics'))
     from link import dependencies
@@ -312,7 +336,7 @@ def full():
     result['generated']=stream
     integrated()
 
-def mutation_receipt():
+def mutation_receipt(records):
     def key(r):
         return tuple(r[k] for k in ('file','line','was','became'))
     with (src/'mutation-survivors.tsv').open() as file:
@@ -332,13 +356,15 @@ def mutation_receipt():
             assert r['result'] in ('refused','SURVIVED')
             if r['result']=='SURVIVED':
                 survivors.append(key(r))
-        receipts[name]=dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+        receipts[name]=dict(**records[name],sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
             sampled=len(rows), refused=sum(r['result']=='refused' for r in rows))
     assert sorted(survivors)==sorted(key(r) for r in explanations if r['reason'])
     result['kmutate_receipt']=dict(files=receipts, sampled=sum(r['sampled'] for r in receipts.values()),
         refused=sum(r['refused'] for r in receipts.values()), equivalent=len(explanations))
 
 def main():
+    from wasm_shared import snapshots, finish
+    result['base_text_sha256']=snapshots()['vendor/base/text.lsrk']['sha256']
     narrow=join('../types','../vendor/base/text','paths','sources')
     build('narrow',narrow,True)
     if sys.argv[1:]==['build']: return full()
@@ -361,12 +387,14 @@ def main():
     result['paths_sha256']=hashlib.sha256(vectors.encode()).hexdigest()
     replay('paths',narrow,vectors,[('b<32','b<31'),('b==37','b==1'),('source.len!=2','source.len!=1')])
     source_tests(narrow)
+    run(1,laser,'build',src/'repro/arena.lsrk','--release','--lean','--target=wasm32','-o','arena.wasm')
     checks=int(run(2,'node',src/'oracle/wasm.js'))
     assert checks==result['paths']+result['words']*6
     result['wasm']=checks
+    result['wasm_arena']=2
     full()
-    campaign.result()
-    mutation_receipt()
+    finish(work,result)
+    mutation_receipt(campaign.result())
     assert result['compiler_sha256']==hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     with (src/'coverage.csv').open() as file:
         coverage=list(csv.DictReader(file))
@@ -379,12 +407,11 @@ def main():
     result['ok']=True
 
 from concurrent.futures import ThreadPoolExecutor
-def seed():
-    return run(2,'python3',src/'oracle/mutate.py',work/'mutations')
+from receipts import seed
 try:
     with ThreadPoolExecutor(max_workers=1) as executor:
         if not sys.argv[1:]:
-            campaign=executor.submit(seed)
+            campaign=executor.submit(seed,work,run,result['compiler_pin'])
         main()
 finally:
     if not sys.argv[1:]:

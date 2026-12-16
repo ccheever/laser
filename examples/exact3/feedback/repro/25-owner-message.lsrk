@@ -1,0 +1,6 @@
+owner Queue:
+	count: u32=0
+	record Ticket:
+		value: u32
+	fn read() -> Ticket:
+		return Ticket(value: count)

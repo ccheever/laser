@@ -1,0 +1,34 @@
+from "callbacks.lsrk" import RcProducerCalls, RcDeadlines, rc_hook_install, rc_hook_pending, rc_deadline_admit, rc_deadline_link, rc_deadline_first, rc_deadline_resume
+
+pub fn test_rc_deadline_list() -> bool:
+	var list=RcDeadlines(first: 0,last: 0)
+	var a=RcProducerCalls(until: 0,pending: 0,next: 0)
+	var b=RcProducerCalls(until: 0,pending: 0,next: 0)
+	if rc_deadline_admit(edit list:,calls: a,owner: 0)!=0 or list.first!=0 or list.last!=0: return false
+	if not rc_hook_install(edit calls: a,event: 0): return false
+	if a.until!=1 or a.pending!=0: return false
+	if rc_deadline_link(edit prior: a,list:): return false
+	if rc_deadline_admit(edit list:,calls: a,owner: 0)!=0 or list.first!=1 or list.last!=1: return false
+	if rc_deadline_link(edit prior: b,list:): return false
+	if not rc_hook_install(edit calls: b,event: 0): return false
+	if rc_deadline_admit(edit list:,calls: b,owner: 0xffffffff)!=1 or list.first!=1 or list.last!=0x100000000: return false
+	if not rc_deadline_link(edit prior: a,list:): return false
+	if a.next!=0x100000000 or rc_deadline_link(edit prior: a,list:): return false
+	for flags in 0..<8:
+		let first=rc_deadline_first(list:,paused: flags>=4,force: (flags&2)!=0,scheduled: (flags&1)!=0)
+		if (first==1)!=(flags<3): return false
+	if rc_deadline_resume(calls: a,tick: 5,has: true,end: 5)!=0xffffffffffffffff: return false
+	if rc_deadline_resume(calls: a,tick: 6,has: true,end: 5)!=0x100000000: return false
+	if rc_deadline_resume(calls: a,tick: 0,has: false,end: 5)!=0x100000000: return false
+	if rc_deadline_resume(calls: b,tick: 0xffffffffffffffff,has: true,end: 0xffffffffffffffff)!=0xffffffffffffffff: return false
+	return rc_deadline_resume(calls: b,tick: 4,has: false,end: 4)==0
+
+pub fn test_rc_pending_dispatch() -> bool:
+	var info=RcProducerCalls(until: 0,pending: 0,next: 0)
+	var prev: FixedArray[u64,1]=fixed_new()
+	if rc_hook_pending(calls: info,tick: 5,edit previous: prev.as_mut_slice()) or prev[0]!=0: return false
+	if not rc_hook_install(edit calls: info,event: 1): return false
+	if info.until!=0 or info.pending!=1: return false
+	if not rc_hook_install(edit calls: info,event: 1): return false
+	if not rc_hook_pending(calls: info,tick: 0x100000002,edit previous: prev.as_mut_slice()): return false
+	return prev[0]==0x100000002

@@ -12,6 +12,7 @@ fn cli_loc_table_case(bytes,plan: Slice[u8], status: i64, ids: Slice[u8]) -> boo
 	if n!=status: return false
 	if n<0: return true
 	var offsets: FixedArray[u32,8]=fixed_new()
+	if n>1 and cli_source_map_read_development_table(bytes:,plan:,edit index: offsets.as_mut_slice().take_mut(1))!=-1: return false
 	var records: FixedArray[u64,80]=fixed_new()
 	var hash: FixedArray[u8,32]=fixed_new()
 	var caption: FixedArray[u8,73]=fixed_new()

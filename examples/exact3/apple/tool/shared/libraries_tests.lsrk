@@ -1,0 +1,30 @@
+from "types.lsrk" import AtSpan
+from "cargo_metadata.lsrk" import AtCargoRange
+from "input_names.lsrk" import AtInputName, at_input_name_new
+from "library_directories.lsrk" import AtLibraryDirectory, at_library_directory_new, at_library_directory_find, at_library_directory_capture, at_library_directory_same
+
+@export_abi
+pub fn test_at_library_directory() -> bool:
+	facets fuel
+	var rows: Arena[AtLibraryDirectory]=arena_new(0)
+	var files: Arena[u32]=arena_new(0)
+	var names: Arena[AtInputName]=arena_new(0)
+	let last: u32=4294967294
+	let key=AtSpan(start: 0, length: 1)
+	if not files.push(44): return false
+	if not at_library_directory_capture(edit rows:, edit files:, path: last, names:): return false
+	if not at_library_directory_same(row: rows.at(0), files:, names:): return false
+	if not names.push(at_input_name_new(key:, value: 7)) or not names.push(at_input_name_new(key: AtSpan(start: 1, length: 1), value: 8)): return false
+	if at_library_directory_same(row: rows.at(0), files:, names:): return false
+	if not at_library_directory_capture(edit rows:, edit files:, path: 2, names:): return false
+	if rows.len!=2 or files.len!=3 or rows.at(1).files.first!=1 or rows.at(1).files.count!=2: return false
+	if not at_library_directory_same(row: rows.at(1), files:, names:): return false
+	if at_library_directory_same(row: at_library_directory_new(path: last, first: 2, count: 2), files:, names:): return false
+	names[1]=at_input_name_new(key: AtSpan(start: 1, length: 1), value: 9)
+	if at_library_directory_same(row: rows.at(1), files:, names:): return false
+	if not at_library_directory_capture(edit rows:, edit files:, path: last, names:): return false
+	if rows.len!=2 or rows.at(0).files.first!=3 or files.at(4)!=9: return false
+	if at_library_directory_find(rows:, path: last)!=0 or at_library_directory_find(rows:, path: 2)!=1: return false
+	names[0]=at_input_name_new(key: AtSpan(start: 0, length: 0), value: 0)
+	if at_library_directory_capture(edit rows:, edit files:, path: 7, names:): return false
+	return at_library_directory_find(rows:, path: 7)==4294967295

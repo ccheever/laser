@@ -56,7 +56,7 @@ deadlines, horizon and four birth queries after each of 104 commands.
 They include a retry, reset, equal ticks, gaps, breaks, unchanged samples,
 density-only sampling, a generated high-word sequence and saturation.
 
-Each dynamic table has a separate owner. It validates before appending
+Each installed table has a separate owner. It validates before appending
 each row, rolls back a short allocation and uses the stored tag for lookup.
 The native session API takes a mutable borrow even for a read message.
 A Rust RefCell broke the panic tests with E0277 (RefUnwindSafe). A Mutex
@@ -88,7 +88,7 @@ the shader parser, math K and data helpers come from game/math and its vendored 
 The immutable core type catalog and asset/lib.lsrk are included unchanged
 for reference. FX borrows the owner's two scope words and instance key
 or the entity pair. It transports Picture as an opaque handle. No asset
-loader runs in FX. Admission uses base snapshot 006 text.lsrk for byte
+loader runs in FX. Admission uses base snapshot 007 text.lsrk for byte
 ordering. K supplies its own ring, queue, pinned unstable permutation,
 saturating tick arithmetic and record layout. The math port supplies
 the elementary functions. No external Rust dependency is used for them.
@@ -105,7 +105,8 @@ The first Wasm export of the history replay failed Lean's cutpoint check
 in test_fx_history. Moving the per-step checks and birth loop into
 separate functions kept the assertions and passed. The C header called
 a vendored parameter signed. Clang rejected the declaration. The native
-reading host takes only its two generated prototypes. The generated C
+reading host takes only its two generated prototypes. The Update 7
+header also passes the minimal C keyword reproduction. The generated C
 definitions themselves compiled unmodified.
 
 ## Evidence and limits
@@ -126,7 +127,7 @@ the portable vectors use 32-bit hashes, with exact comparisons in the
 original tests. The full digest is checked against Rust on native K and
 Wasm. The two small example frames also run under Pilot.
 
-The 129 targeted K edits exercise clocks, forces, drawing, interval selection,
+The 136 targeted K edits exercise clocks, forces, drawing, interval selection,
 finite checks, atlas bounds, field packing, shader selection, generation
 and history transitions. A false result must come from the same replay
 as a passing control. There is no claim of exhaustive mutation coverage.
@@ -173,10 +174,10 @@ the final period cap cannot be exceeded by an otherwise valid row.
 
 oracle/bench.csv contains ten alternating pairs for each optimized
 workload. Both checksums agreed in every pair. Median paired K/Rust
-elapsed ratios were 1.245 on 200,000 division calls and 2.788 on the
-2,880-slot frame. Frame times ranged from 1.31 to 4.35 ms for Rust
-and 2.22 to 8.93 ms for K. The shared benchmark child peaked at
-10,752 KiB through getrusage, including possible launcher overhead.
+elapsed ratios were 1.062 on 200,000 division calls and 1.661 on the
+2,880-slot frame. Frame times ranged from 1.36 to 4.11 ms for Rust
+and 2.35 to 4.58 ms for K. The shared benchmark child peaked at
+11,520 KiB through getrusage, including possible launcher overhead.
 The collector takes Linux KiB directly and converts bytes on macOS.
 The measure cannot separate the two languages or workloads.
 
@@ -184,9 +185,9 @@ Median reversed admission times in microseconds on the same host
 
 | Rows | Rust | K |
 |---:|---:|---:|
-| 1,000 | 5.97 | 7.57 |
-| 5,000 | 25.66 | 31.14 |
-| 10,000 | 55.44 | 71.31 |
+| 1,000 | 6.54 | 8.91 |
+| 5,000 | 32.00 | 44.07 |
+| 10,000 | 64.28 | 87.76 |
 
 These samples exclude constructing the inputs and verifying the result.
 The K call returns a permutation and prefix count. Rust returns a mask
@@ -202,10 +203,10 @@ change or speedup claim follows from these measurements.
 
 ## Checked result on the current pin
 
-Compiler 9d7587d8 verified the portable module with 1,280 Lean-approved
-sites and 607 residual sites. All 40 groups matched in optimized native, forced-check
+Compiler 3214567e verified the portable module with 1,164 Lean-approved
+sites and 579 residual sites. All 42 groups matched in optimized native, forced-check
 ASan/UBSan, Pilot and freestanding Wasm. They include 184 pairs of
-quotient and remainder answers, 36 density, 180 motion, 96 draw, eight
+quotient and remainder answers, 588 generation seeds, 36 density, 180 motion, 96 draw, eight
 compaction, 2,312 content, 104 state transitions and 80 particle cases,
 plus constructor, budget, limit, frame and shader checks. The complete
 WGSL text was 11,101 bytes and local was 6,826. The reading digest was
@@ -262,39 +263,57 @@ const-compatible minify module still uses the mechanical K lowering so
 the unmodified 2D producer can build its static shader. No shader output
 is substituted for a call to compact.
 
-## Static rows and frame storage
+## Installed rows and frame storage
 
-The 18 style edits and shape and picture construction have direct K
-tests. Their public const builders in the adapter execute generated
-Rust expressions. The native table path calls compiled K to materialize
-the explicit frame tag. Compiled K chooses fresh versus cached work
-during installation. fx_stage increments the cursor and sets the region bit only after
-success. A short payload, invalid rate or failed cached installation leaves
-the cursor unchanged. The typed adapter exposes the original macro syntax
-and supplies the row at that index. Its Rust const expression forms are
-generated from the same functions. They run when called, including during
-Rust constant evaluation. The precomputed table contains only the rows
-that the Rust API itself declares constant. The native installation path
-uses fx_stage with cached set and never recompiles an accepted row.
+FxTableRow in table_row.lsrk is the single definition of an installed
+descriptor. The native owner imports it and has separate arenas for
+descriptors, packet bytes and history. The generated owner needs code
+in its entry file, so the join includes builders and look operations.
+The portable fx_stage cursor remains independently tested. Native
+installation uses the private fx_prepare_row with three exact lengths.
+It selects fx_install for checked declarations or fx_compile for fresh
+content. It materializes the frame tag and packs the bytes before any
+append. Failed appends restore the last published byte offset even when
+the packet fit and only the descriptor allocation failed.
 
-Native probes run both the regular owner and a build with a budget of
-320 bytes. The latter must refuse a larger ring, roll back to zero,
-then accept an 80-word trail. A two-row table in a separate arena must
-undo a partial third append and still have exactly 78 words. A stale
-image length must leave the caller's bytes alone. These checks exercise
-allocation failure independently of machine memory pressure.
+Rust Constants retains the named declarations and seven timing words
+for each row. Neither the old static packed array nor the Prepared
+payload vector remains. This moves packing from const evaluation to
+installation and repeats it on each installation of a declaration.
+Intervals are still computed only once for a constant. Native K fills
+the caller's result in Prepared::into_parts. Rust keeps an immutable
+boxed view of (Named, Compiled) so the public lookup methods can lend
+references. It also converts borrowed frames to cell tags for K.
+The renderer callback is open and can capture state. Update 6 only
+allows named operations with known bodies in the same module.
+
+The table also resolves Generation::deadline. One K call reads the
+generation ID, excludes trails, reads the stored longest lifetime and
+computes the result. The host converts the result or refusal. Invalid
+IDs, short or long arguments, phase, burst, bounded and unbounded
+streams are covered in the owner probe.
+
+Three owner builds exercise normal operation and two allocation limits.
+The 320-byte history budget must reject a large ring and then accept
+an 80-word trail. One table has a 400-byte packet arena and 64 bytes
+of descriptors. The other has 768 and 32 bytes respectively. Both
+must retain two rows after a failed third append. The probe checks
+lookup, publication, frame counts and deadlines after refusal.
 
 ## Dependency snapshots
 
-The math expander is the unchanged snapshot at ac9080144. The shader
-parser matches game/math/shader_fns.lsrk at f871cbfb9. A decimal literal
-at byte zero is refused. The complete asset file matches upstream at
-f426f6ccb. It is included for the handle boundary only. The three data
-files are the unmodified game/math dependencies at the game/data
-revision in vendor/data/SNAPSHOT. The build compares these files to
-their sources in this checkout and records their SHA-256 digests. The core
-sampling and type files match the integrated checkout. Base 006 supplies
-base_compare. The check compares the exported base_case
+The expander now matches game/math/shaders/expand.lsrk at 7c7c5b289.
+It preserves single bitwise operators and uses the compiler's checked
+variable-needle eq_at. The shader parser and math inputs are compared
+against game/math, and the sampling and type files against game/core.
+The adapter's const translation handles eq_at and the loop in the
+current base UTF-8 validator. The three data files match game/data
+directly at the revision in vendor/data/SNAPSHOT. The join selects
+the complete gd_utf8 and gd_fnv functions verbatim, omitting unused
+codec, numeric rendering and record dependencies. The full vendor
+files remain unchanged. The check verifies their bytes and the asset
+boundary against upstream and records every vendor SHA-256. Base 007
+supplies base_compare and base_validate. The check compares the exported base_case
 on the entire Unicode scalar range with pinned Rust, including the 41
 mappings missing in the previous snapshot. The field, history,
 text and region adapters check external span lengths before narrowing
@@ -344,9 +363,9 @@ generated const adapter on the same inputs as the native K comparison.
 The const translator now follows calls from the adapter so unused
 region, lookup and restore-depth functions are absent.
 
-## File mutation audit
+## File mutation audit through Update 4
 
-The 14 local implementation files were each checked with kmutate,
+The 14 original implementation files were each checked with kmutate,
 seed 1, using the default 40-edit sample. The declaration file types.lsrk
 had no eligible edits. Every unchanged control passed. The command
 joins the copy, replays the committed vectors and runs native forced
@@ -390,3 +409,157 @@ compact inputs. Bypassing the 161 scalar and five owner bindings
 produced 81 failed tests across the full 102-test suite. The adapter
 workspace deletes the original FX src directory before installing the
 typed boundary and generated bindings.
+
+## Initial Update 7 ownership and verification
+
+The compiler changed during the Update 6 baseline. After the test runs,
+the executable hash comparison in oracle/run.py failed with AssertionError.
+That run produced no evidence. The unchanged port passed the full baseline
+again on 3214567e before the edits. The portable approval count increased
+from 1,280 to 1,282 out of 1,887. The new runner requires a complete
+version 2 test report for test.lsrk and the same test names on Wasm.
+The 40 tests are zero-argument functions joined in one file.
+
+The largest partial row, effect.rs, now uses K for both kinds of
+installation, rollback, stored frame counts and packet publication.
+For look.rs, the Rust lookup between two calls disappeared from deadline
+calculation. For minify.rs the runtime entry points were already native.
+The check now invokes both runtime wrappers alongside the ABI and the
+public const implementation for one million generated inputs per entry.
+It includes 3,210 short outputs and 15,268 invalid text prefixes.
+There are another 50,000 malformed UTF-8 compact inputs to the byte ABI.
+
+The float test injects 11 explicit values and 256 generated bit patterns
+into 18 effect and trail positions. Inputs include both zeros, both
+infinities, NaN and subnormals of both signs. The native owner accepted
+2,705 rows and refused 2,101, matching unmodified Rust. The comparison
+covers metadata, effect words, packed bytes and refusal code, field and
+fix. The same values exercise drawn_rate, reach and generation density,
+extent and scale. The 801 look comparisons check the destination after
+refusal as well as successful packets.
+
+The reach probe uses R4 for arithmetic NaNs. A separate stricter build
+failed at `reach 0 NaN`. Logging every bit difference found just extent
+0x7fceb244 on all three axes. Rust preserved that payload and K returned
+0x7fc00000. Both are quiet NaNs. The other 798 results agreed bit for
+bit. Raw payload bytes are always checked exactly.
+
+No row was promoted. On Rust 1.100.1 the actual generated fx_effect,
+fx_emit and fx_compact bindings each produced E0015 inside a const fn.
+The separate const_eval_select probe produced E0658. The runtime
+coverage and the remaining public const differences are in README.md.
+
+The file sweep uses the compiler pins and source hashes in
+oracle/sweeps/PINS. Thirteen unedited files retain the 9d7587d8
+results. Their portable vectors, probes and source are unchanged.
+On 3214567e both new controls passed. table_row.lsrk contains only a
+record declaration. Of 40 sampled owner edits, 38 were refused and two
+survived rechecking. The image flag is ignored on the only path where
+the image length can differ. The length contract always holds at the
+only call to fx_prepare_row. Across 15 files the 520 edits comprise
+510 refusals without timeout, the retained admission hang and nine
+equivalent edits. No outer timeout occurred. The owner hang from
+Update 4 is absent from the new sample.
+
+## Archive verification before round 2 on 3214567e
+
+The Linux x86-64 check ran on the implementation in d18766c583
+with the lane variables removed. All 132 archived FX files retained
+their hashes and modification times. The three native owner probes
+passed. The 40 portable groups passed on all four targets, and all
+129 targeted Wasm edits returned false. The 102 FX verdicts matched
+the original crate, and Lantern Field passed 27 tests with none ignored.
+The standalone reading build also matched with RUST_TREE unset.
+
+The control recorded 180 native calls and 180 matching motion results.
+The Rust substitution matched every answer and failed the counter check
+with zero native calls. Bypassing 161 scalar and eight owner bindings
+caused 82 failures across 102 tests. The old baseline had five owner
+bindings and 81 failures. In a separate scratch probe I replaced each
+of the eight owner methods individually with Ok(Default::default()).
+The unedited owner test passed and every single-method replacement
+failed an assertion in owner_test.rs. macOS arm64 remains untested.
+
+## Round 2 after 03cc742837
+
+The independent macOS arm64 run reproduced the preceding Linux
+counts and hashes except the native executable hash, host and frame
+timings. The latest changes run locally on Linux x86-64. The audit
+confirmed all complete rows and found no wrong result in the port.
+
+Generation::seed_word had a gap in its tests. The new vectors contain
+588 Rust answers. On the audit mutation the seed for ID 1, tick 1 and
+entity (0,0) became 0x58f54975 instead of zero. I ran the changed
+native ABI over all rows. All 116 differences were implicit seeds
+with at least one common bit in ID and low tick. The other cases
+matched. The portable replay and targeted Wasm edits check the same
+boundary. The check regenerates seed.bin from the unmodified crate.
+
+The runtime controls compile the same observations against two crates.
+They use Cargo's compiler-artifact records and the pinned Rust compiler
+to build unmodified FX and the scratch adapter with matching flags.
+There are 92 observations, including the three Content implementations,
+the private valid helper and views immediately after their producer
+updates them. The 105 dependencies are tested separately. For instance,
+the valid input requires both fx_run_valid and fx_validate_frames,
+and pack_regions needs frame_runs, fx_request and fx_complete.
+
+A native entry counter alone cannot tell whether the adapter used the
+answer. A second execution changes one result after the native entry.
+The public answer must change or fail. The scratch check also builds an
+independent Rust-answer substitution at the observation boundary for
+each entry and reproduces the two audit substitutions inside the adapter
+itself. The normal Cargo suites use the uninstrumented bindings. The
+probes cover selected inputs. They cannot rule out conditional bypasses
+on every possible input.
+
+For trail lifetimes that saturate to u64::MAX, the original uses a
+checked or wrapping addition before the outer saturating sum. The
+adapter lets rustc apply the active setting to the overflowing addition.
+When the addition wraps, fx_wrapped_tick returns the last sample, which
+can be zero. Both pinned Cargo profiles check overflow. The extra builds
+pair overflow checks on with debug assertions off and vice versa,
+including after-panic state and the next sample. The wrapped return
+has a separate native counter and response change.
+
+The two new file sweeps used seed 1 and 40 edits each. Look rejected all
+40. History initially accepted four. The marker test now refuses a lost
+predecessor guard and a changed same-sample shortcut. Of the remaining
+two, equal subtraction returns zero either way and assigning an equal
+horizon has no effect. Both reproduced in isolation. Across 15 files
+the retained and new samples have 510 non-timeout refusals, one earlier
+admission hang and nine equivalent edits. Eleven reports come from
+Update 4, two from the first Update 7 owner pass, and two from this
+round. Each PINS fingerprint hashes the compiler pin, file and input
+tree used by its sweep, including vendors, tests and vectors. Historical
+reports do not imply a new sweep of the current join.
+
+On compiler 3214567e I verified both joined modules separately. The
+earlier join had 346 functions and 1,282 approvals out of 1,887 sites.
+The refreshed vendors removed unused data functions. Before adding
+fx_wrapped_tick the join had 1,162 approvals out of 1,738. The current
+join has 299 functions and 1,164 approvals out of 1,743. Comparing
+residuals by function, check kind and source bytes, the only new checks
+are the eq_at window in gm_matches and three checks in fx_wrapped_tick.
+No pre-existing FX expression acquired a new residual.
+
+The clean Linux x86-64 archive of eea8695e41 retained all 144 file
+hashes and modification times. All 42 groups passed on optimized
+native, ASan/UBSan, Pilot and freestanding Wasm. All 136 targeted
+edits returned false. Both original and K-backed FX passed 102 cases,
+Lantern Field passed 27, both examples passed and all three native
+owner probes passed. No test was ignored. The standalone Rust-free
+reading build matched the native and Wasm digest 89cfa4cc9ce34682.
+
+All 92 Rust-answer executables were rejected. Both actual overlay
+substitutions matched the regular answer and failed the native counter
+check. Bypassing the 146 scalar bindings and eight owner methods
+failed 82 of 102 tests. The motion control matched 180 readings with
+180 native calls and rejected the same answers with zero calls.
+
+The native checks matched 2,680 seeded permutations, 2,224,128 case
+mappings, 48 trail lifetime cases and five region boundary cases.
+One million generated calls per text entry matched in the native,
+runtime and const paths, including 3,210 short buffer cases and
+15,268 invalid prefixes. Another 50,000 malformed compact inputs
+were refused without writes.

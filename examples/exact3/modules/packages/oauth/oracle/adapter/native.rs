@@ -1,11 +1,11 @@
 use crate::{
-    OAuthClient, OAuthError, PACKAGE_ID, ProviderConfig, TokenSet, base64url_encode,
-    validate_endpoint_origin,
+    base64url_encode, validate_endpoint_origin, OAuthClient, OAuthError, ProviderConfig, TokenSet,
+    PACKAGE_ID,
 };
 pub use exact_grants::Origin;
 use exact_module_door::lease::{Admission, HostCoordinatorRegistry};
 use exact_module_door::{CallOrigin, DoorError, ModuleDoor};
-use serde_json::{Value as Json, json};
+use serde_json::{json, Value as Json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
@@ -171,20 +171,20 @@ impl OAuthEdge for UnboundOAuthEdge {
 pub struct PendingRefreshFlight {
     token_endpoint: String,
     refresh_token: String,
-    flight: [u64; 5],
+    flight: k::OaFlight,
 }
 
 impl PendingRefreshFlight {
     pub fn request_id(&self) -> u64 {
-        self.flight[2]
+        self.flight.request
     }
 
     pub fn session_id(&self) -> u64 {
-        self.flight[0]
+        self.flight.session
     }
 
     pub fn generation(&self) -> u64 {
-        self.flight[1]
+        self.flight.generation
     }
 
     pub fn token_endpoint(&self) -> &str {
@@ -200,10 +200,10 @@ impl PendingRefreshFlight {
 impl fmt::Debug for PendingRefreshFlight {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("PendingRefreshFlight")
-            .field("session_id", &self.flight[0])
-            .field("generation", &self.flight[1])
-            .field("request_id", &self.flight[2])
-            .field("auth_epoch", &self.flight[4])
+            .field("session_id", &self.flight.session)
+            .field("generation", &self.flight.generation)
+            .field("request_id", &self.flight.request)
+            .field("auth_epoch", &self.flight.epoch)
             .field("token_endpoint", &self.token_endpoint)
             .field("refresh_token", &"<redacted>")
             .finish()
@@ -284,7 +284,9 @@ pub fn constant_time_state_eq(a: &str, b: &str) -> bool {
     k::oa_constant_time_state_eq(a.as_bytes(), b.as_bytes()).unwrap()
 }
 fn bundle(t: &TokenSet) -> Json {
-    json!({"accessToken":t.access_token,"expiresAtSecs":t.expires_at_secs})
+    let reply =
+        bytes(|dst| k::oa_bundle(t.access_token.as_bytes(), t.expires_at_secs, dst).unwrap());
+    serde_json::from_slice(&reply).unwrap()
 }
 impl<E: OAuthEdge> fmt::Debug for OAuthNativeHost<E> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -488,17 +490,15 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
             .client
             .prepare_refresh(&self.granted_origins)
             .map_err(|e| map_oauth_error(e, door, coords, id))?;
-        let mut flight = [0; 5];
-        assert!(
-            k::oa_issue_refresh(
-                &mut self.words,
-                door.session_id,
-                door.generation,
-                id,
-                &mut flight
-            )
-            .unwrap()
-        );
+        let mut flight = k::OaFlight::default();
+        assert!(k::oa_ticket(
+            &mut self.words,
+            door.session_id,
+            door.generation,
+            id,
+            &mut flight
+        )
+        .unwrap());
         Ok(Err(PendingRefreshFlight {
             token_endpoint,
             refresh_token,
@@ -513,14 +513,17 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
         outcome: Result<TokenSet, OAuthError>,
     ) -> Result<Json, FinishRefreshError> {
         let f = pending.flight;
-        let mut authority = 0;
+        let mut authority = (false, false, 0, 0);
         loop {
-            match k::oa_finish_refresh(
+            match k::oa_settle(
                 &mut self.words,
                 door.session_id,
                 door.generation,
                 &f,
-                authority,
+                authority.0,
+                authority.1,
+                authority.2,
+                authority.3,
             )
             .unwrap()
             {
@@ -538,7 +541,7 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
                 }
                 2 => return Err(stale_refresh_error().into()),
                 3 => {
-                    door.retire_stale_call(coords, f[2]);
+                    door.retire_stale_call(coords, f.request);
                     return Err(refresh_flight_error(
                         "StaleRefreshFlight",
                         "refresh completion belongs to an earlier generation of this session",
@@ -553,21 +556,25 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
                     .into());
                 }
                 5 => {
-                    return Err(
-                        map_oauth_error(OAuthError::AuthEpochStale, door, coords, f[2]).into(),
-                    );
+                    return Err(map_oauth_error(
+                        OAuthError::AuthEpochStale,
+                        door,
+                        coords,
+                        f.request,
+                    )
+                    .into());
                 }
                 6 => {
-                    authority = match door.issue_callback_authority(f[2]) {
-                        Some(a) if a.session_id == f[0] && a.generation == f[1] => 1,
-                        _ => 2,
+                    authority = match door.issue_callback_authority(f.request) {
+                        Some(a) => (true, true, a.session_id, a.generation),
+                        None => (true, false, 0, 0),
                     }
                 }
                 0 => break,
                 _ => unreachable!(),
             }
         }
-        let mut map = |e| map_oauth_error(e, door, coords, f[2]);
+        let mut map = |e| map_oauth_error(e, door, coords, f.request);
         let fresh = outcome.map_err(&mut map)?;
         let stored = self
             .client
@@ -575,7 +582,7 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
             .map_err(&mut map)?;
         k::oa_publish(&mut self.words, 2, stored.rotation_epoch).unwrap();
         let value = bundle(stored);
-        door.deliver_reply(coords, f[2], &Ok(value.clone()))?;
+        door.deliver_reply(coords, f.request, &Ok(value.clone()))?;
         Ok(value)
     }
     pub fn refresh_coalesced(
@@ -601,19 +608,16 @@ impl<E: OAuthEdge> OAuthNativeHost<E> {
         self.sign_out_with(Default::default()).map(|_| ())
     }
     pub fn sign_out_with(&mut self, options: SignOutOptions) -> Result<SignOutOutcome, OAuthError> {
-        k::oa_publish(&mut self.words, 3, 0).unwrap();
         let c = &self.config;
         let t = self.client.tokens();
         let hint = t.and_then(|t| t.id_token.clone());
         let rt = t.and_then(|t| t.refresh_token.as_deref());
-        let choice = k::oa_logout(
-            0,
+        let choice = k::oa_start_logout(
+            &mut self.words,
             c.revocation_endpoint.is_some(),
             rt.is_some(),
             t.is_some(),
             options.end_session,
-            false,
-            false,
         )
         .unwrap();
         let result = match choice {

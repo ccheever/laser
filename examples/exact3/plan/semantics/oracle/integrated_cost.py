@@ -28,7 +28,7 @@ def measure(binary,case):
 arms=[build('stock'),build('overlay')]
 out=csv.writer(sys.stdout,lineterminator='\n')
 out.writerow(['case','round','first','stock_ns','k_ns','stock_peak_bytes','k_peak_bytes'])
-for case in ('validate','redecode','design'):
+for case in ('validate','redecode','design','design_owned','plan_edit'):
     for i in range(18):
         pair=[None,None]
         for k in [i%2,1-i%2]:

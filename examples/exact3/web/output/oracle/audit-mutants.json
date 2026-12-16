@@ -1,0 +1,72 @@
+[
+  {
+    "id": "M1",
+    "before": "start>=count",
+    "after": "start+1>=count",
+    "exit": 1,
+    "refused": true
+  },
+  {
+    "id": "M2",
+    "before": "s.len-cursor>=2",
+    "after": "cursor-s.len>=2",
+    "exit": 1,
+    "refused": true
+  },
+  {
+    "id": "M3",
+    "before": "if base_validate(script)!=as_u64(script.len): return -2",
+    "after": "if false: return -2",
+    "exit": 1,
+    "refused": true
+  },
+  {
+    "id": "M4",
+    "before": "tag==255",
+    "after": "tag==254",
+    "exit": 1,
+    "refused": true
+  },
+  {
+    "id": "M5",
+    "before": "if i>0:",
+    "after": "if i>1:",
+    "exit": 1,
+    "refused": true
+  },
+  {
+    "id": "M6",
+    "before": "word.tag>22 or web_output_tag",
+    "after": "word.tag>21 or web_output_tag",
+    "exit": 1,
+    "refused": true
+  },
+  {
+    "id": "M7",
+    "before": "if i<s.len: i+=1",
+    "after": "i+=1",
+    "exit": 1,
+    "refused": true
+  },
+  {
+    "id": "M8",
+    "before": "let body=words.at(last+2).scope",
+    "after": "let body=words.at(last+1).scope",
+    "exit": 1,
+    "refused": true
+  },
+  {
+    "id": "M9",
+    "before": "tag=44",
+    "after": "tag=0",
+    "exit": 1,
+    "refused": true
+  },
+  {
+    "id": "M10",
+    "before": "lower>122",
+    "after": "lower>=122",
+    "exit": 1,
+    "refused": true
+  }
+]

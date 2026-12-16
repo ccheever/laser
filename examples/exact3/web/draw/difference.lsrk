@@ -147,6 +147,13 @@ fn web_draw_verify(edit buf: Arena[u8],s,signature: Slice[u8],id: u32) -> bool:
 @export_abi
 pub fn web_draw_selected(s,other: Slice[u8],mode,id: u32,edit dst: Slice[u8]) -> i64:
 	var buf: Arena[u8]=arena_new(0)
+	let rc=web_draw_selected_text(edit buf:,s:,other:,mode:,id:)
+	if rc<0: return rc
+	return web_draw_copy(s: buf.as_slice(),edit dst:)
+
+// The text of web_draw_selected in buf: 0, or -1 when buf is full, -2 for
+// a name or detail that is not UTF-8, -3 for an unknown mode.
+fn web_draw_selected_text(edit buf: Arena[u8],s,other: Slice[u8],mode,id: u32) -> i64:
 	if mode==0:
 		if not web_draw_compare_args(edit buf:,s:,other:,first: true): return -1
 	else if mode==1:
@@ -169,4 +176,4 @@ pub fn web_draw_selected(s,other: Slice[u8],mode,id: u32,edit dst: Slice[u8]) ->
 		if not web_draw_put(edit buf:, s: other): return -1
 	else:
 		return -3
-	return web_draw_copy(s: buf.as_slice(),edit dst:)
+	return 0

@@ -1,0 +1,32 @@
+behavior	was	became
+leaf equality	x==y	x!=y
+first difference	result==1 and p.next<p.len	result!=1 and p.next<p.len
+length mismatch	if s.x!=y:	if s.x==y:
+optional equality	a==VM_NONE and b==VM_SOME	a==VM_NONE and b==VM_NONE
+binary order	tag: VM_NUM, a: x, b: data	tag: VM_NUM, a: data, b: x
+string order	tag: VM_STR_CMP, a: left, b: right	tag: VM_STR_CMP, a: right, b: left
+field limit	if field>=data:	if field>data:
+negation	tag: VM_NEGATE,	tag: VM_NEW_NUMBER,
+peek	if op!=VM_OP_JUMP_IF_NONE: stack.pop()	if op==VM_OP_JUMP_IF_NONE: stack.pop()
+jump limit	s.a>limit	s.a>=limit
+callback jump	s.a>as_u64(f.end)	s.a>=as_u64(f.end)
+callback start	a<as_u64(s.pos)	a<=as_u64(s.pos)
+frame limit	a>=as_u64(locals.len)	a>as_u64(locals.len)
+underflow	count>as_u64(depth)	count>=as_u64(depth)
+native props	count: a*%2	count: a*%1
+call failure	if phase==VM_CALLED: vm_trim	if phase!=VM_CALLED: vm_trim
+write gate	if reply==0: return vm_trap(edit io:, code: VM_UNDECLARED	if reply!=0: return vm_trap(edit io:, code: VM_UNDECLARED
+source	let source=s.b	let source=s.a
+charge	tag: VM_STEPS, a: 1	tag: VM_STEPS, a: 2
+first refusal	if f.next==0:	if f.next!=0:
+iteration	if f.next<f.len:	if f.next<=f.len:
+filter sharing	and n==f.len:	and n!=f.len:
+frame shape	stack.len-s.base!=1	stack.len-s.base!=0
+missing result	if reply==0: return vm_trap(edit io:, code: VM_NO_RESULT	if reply!=0: return vm_trap(edit io:, code: VM_NO_RESULT
+pagination	if op>=VM_OP_MORE_RESOURCE:	if op>VM_OP_MORE_RESOURCE:
+run continuation	status==VM_DONE and s.mode==7	status==VM_DONE and s.mode==6
+return default	phase: VM_UNIT_RETURN, tag: VM_NEW_UNIT	phase: VM_UNIT_RETURN, tag: VM_NEW_NONE
+borrowed pair	child: VM_ROOT_ITEM, y:	child: VM_CHILD, y:
+saved caller	caller_end=inner.caller	caller_end=s.base
+saved output	output_end=inner.first	output_end=kept.len
+number sign	tag: VM_NEW_NUMBER, a: ins.number	tag: VM_NEW_NUMBER, a: ins.number & 0x7fffffffffffffff

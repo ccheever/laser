@@ -7,7 +7,7 @@ to the app, engine or journal.
 
 | Rust in session/src | K entry | State and publication |
 |---|---|---|
-| condition::compile, compile_checked, operands | ses_wait_read, ses_wait_receive, ses_compile_wait, ses_wait_probe, ses_wait_shape, ses_wait_operands, ses_wait_admit, ses_wait_freeze | Wait owns the expression, probe, operand spans, declaration names and augmented text. Publish the observation only after type, schema and path checks. Discard failed candidates. |
+| condition::compile, compile_checked, operands | ses_wait_read, ses_wait_source, ses_wait_probe, ses_wait_prepare, ses_wait_shape, ses_wait_operands, ses_wait_augment, ses_compile_wait, ses_wait_resolve, ses_wait_admit, ses_wait_freeze | Wait owns the expression, probe, operand spans, declaration names and augmented text. Publish the observation only after type, schema and path checks. Discard failed candidates. |
 | condition::values | ses_values | Check the wait variant before using the answer. Preserve successful ordered results or qualify the failure with the expression. |
 | condition::evaluate | ses_evaluate | Evaluate a fresh answer for the retained observation. Return the last value and comparison detail on success or miss. |
 | condition::observation | ses_observation | K owns formatting and exact truth recognition. The caller receives the published bytes. |
@@ -23,11 +23,16 @@ The resident owns the final observation until refusal, timeout, success
 or close. The current adapter retains this storage as Rust Until::State.
 K requests app.contract, checks the identity, status and length of the
 completion, then publishes one immutable region with SesObservation
-offsets. The host supplies a fresh session identity and performs the read.
-The bridge obtains two AST projections and invokes the Rust Contract
-compiler. K chooses the expression, validates its shape,
-extracts operands, builds the augmented source and rejects reserved names
-and nonboolean results. The K Plan codec encodes and decodes each wait image. Rust projects
+offsets. The host supplies a fresh session identity and calls std::fs::read.
+K validates the file bytes and returns the invalid UTF-8 diagnostic
+before the adapter borrows them as a string.
+The bridge calls Rust contract_syntax::parse twice and
+contract::compile_path_source once. K validates the probe before the
+app parse and carries both operand ranges in a SesWaitDraft row.
+K selects the insertion line, builds the augmented text and packed name
+table, rejects collisions and resolves the derive kind. The path walk
+borrows this same table without a Rust list of temporary strings.
+Only the final Until projection converts it into owned strings. The K Plan codec encodes and decodes each wait image. Rust projects
 typed rows between that codec, the compiler and the evaluator. Other
 callers of exact-plan retain their ordinary Rust API.
 
@@ -63,11 +68,15 @@ the selected commits and RUSTUP_TOOLCHAIN to the pinned Rust version.
 The runner uses Python 3, Node, Clang, Cargo, rustc and kmutate.
 
 * `./check.sh build` needs no Rust tree. It checks every base copy
-  against snapshot 006, builds four archives and replays K on three
-  native test arms and freestanding wasm32 under Node.
-* `./check.sh mutations` checks the 14 independent audit mutations and
-  runs kmutate on each of the five files. It uses seed 41, a limit of 96
-  for observed and schedule, and 40 elsewhere. See the
+  against snapshot 007, builds four archives and checks every named
+  test in the version 2 report for native O3, sanitizers and Pilot.
+  Node runs the same tests on wasm32 plus four iOS argv checks.
+  The latter cannot run the dedicated simulator case.
+* `./check.sh mutations` checks the [pinned sample](oracle/mutation-pins.json)
+  against the source, rendered vectors, tests and mutation ledger. It
+  sweeps changed files with seed 41, up to 96 faults for observed and
+  schedule and 40 elsewhere. A change to the observed or schedule inputs
+  or the independent audit reruns the 14 audit edits. See the
   [equivalent changes](mutation-survivors.tsv).
 * `./check.sh` includes both gates, fresh Rust vector comparisons,
   generated inputs, bypass faults and the unfiltered Cargo tests of
@@ -92,10 +101,10 @@ including signed zero. A third executable injects early returns and Rust
 substitutions and counts completed calls to K in the generated bindings.
 See [the audit response](AUDIT-RESPONSE.md) for what each fault proves.
 
-The five implementation files contain 559 K lines. Scaffolding includes
-435 Rust lines in oracle/adapter, 96 lines for the route projection and
-855 other Rust lines including the 88-line measurement harness. There
-are 902 Python lines, 14 JavaScript lines and 336 K test lines. The
+The five implementation files contain 641 K lines. Scaffolding includes
+443 Rust lines in oracle/adapter, 96 lines for the route projection and
+1,003 other Rust lines including the 88-line measurement harness. There
+are 980 Python lines, 41 JavaScript lines and 453 K test lines. The
 unchanged observation adapter has 200 lines. The scratch evaluator bridge
 has 1,772 lines including the route projection. The Plan projection has
 1,261 lines across its five modules and six lines appended to the pool

@@ -1,0 +1,49 @@
+text.lsrk matches ['005', '006', '007']
+$LASER verify channel.lsrk --lean --target=native64 --json
+$LASER verify channel.lsrk --lean --target=wasm32 --json
+$LASER build channel.lsrk --lean --release --emit-abi . --static-lib libcarrier.a
+$LASER build channel.lsrk --lean --release --target=wasm32 -o channel.wasm
+$LASER build channel.lsrk --lean --release --emit-abi . --static-lib libcarrier.a
+original
+
+running 8 tests
+test process::input::tests::stopping_input_releases_a_full_pipe_while_the_reader_stays_open ... ok
+test tests::a_broken_input_keeps_the_answer_already_written ... ok
+test tests::a_cancelled_answer_is_discarded_on_the_live_pipe ... ok
+test tests::carried_work_visits_only_the_touched_keys_and_fails_each_pending_call_once ... ok
+test tests::process_loss_fails_only_pending_calls_and_the_next_ask_restarts ... ok
+test tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns ... ok
+test tests::retired_notices_cannot_answer_a_ticket_reused_by_the_next_process ... ok
+test tests::the_wake_callback_can_lock_the_mailbox ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.24s
+
+linked
+
+running 8 tests
+test process::input::tests::stopping_input_releases_a_full_pipe_while_the_reader_stays_open ... ok
+test tests::a_broken_input_keeps_the_answer_already_written ... ok
+test tests::a_cancelled_answer_is_discarded_on_the_live_pipe ... ok
+test tests::carried_work_visits_only_the_touched_keys_and_fails_each_pending_call_once ... ok
+test tests::process_loss_fails_only_pending_calls_and_the_next_ask_restarts ... ok
+test tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns ... FAILED
+test tests::retired_notices_cannot_answer_a_ticket_reused_by_the_next_process ... ok
+test tests::the_wake_callback_can_lock_the_mailbox ... ok
+
+failures:
+
+---- tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns stdout ----
+2 outstanding: 1 queued answers, 2 turns, 4.34563975s
+
+thread 'tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns' (12361217) panicked at carried_tests.rs:280:5:
+the real carrier finished writing
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (12361413) panicked at pipe.rs:524:26:
+carrier wake: PoisonError { .. }
+
+
+failures:
+    tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns
+
+test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.34s

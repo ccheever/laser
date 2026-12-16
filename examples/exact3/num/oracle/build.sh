@@ -1,6 +1,7 @@
 set -euo pipefail
 source "$NUM_DIR/oracle/join.sh"
-"$LASER" test "$d/direct.lsrk" --target=native64
+"$LASER" test "$d/direct.lsrk" --target=native64 --json > "$d/direct.json"
+python3 oracle/results.py "$d/direct.lsrk" "$d/direct.json"
 for target in native64 wasm32; do
   "$LASER" verify "$d/num.lsrk" --target="$target" --lean --json > "$d/$target.verify"
 done
@@ -23,7 +24,7 @@ CHECK
 "$LASER" build "$d/direct.lsrk" "$@" --release --lean --target=wasm32 -o "$d/tests.wasm"
 mv "$d/direct.rs" "$d/bindings.rs"
 
-cp oracle/check.rs "$d"
+cp oracle/check.rs oracle/generated.rs "$d"
 bash oracle/bind.sh
 clang -std=c11 -O3 -ffp-contract=off -fstack-usage -c "$d/direct.c" -o "$d/replay.o"
 llvm-ar rcsD "$d/libreplay.a" "$d/replay.o"

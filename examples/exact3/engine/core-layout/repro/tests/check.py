@@ -1,5 +1,6 @@
 """Check the fixture index and the two extra job loans without crediting replay."""
 import csv
+import sys
 import os
 from pathlib import Path
 import subprocess
@@ -24,5 +25,9 @@ with tempfile.TemporaryDirectory(dir=Path(os.environ['CARGO_TARGET_DIR']).parent
     for name in ["source","envelope"]:
         f=Path(tmp)/(name+".lsrk")
         f.write_text((root/f.name).read_text())
-        subprocess.run([os.environ["LASER"],"test",f,"--target=native64","--json"],check=True,cwd=tmp)
+        sys.path.insert(0,str(crate/"oracle"))
+        from results import report
+        result=subprocess.run([os.environ["LASER"],"test",f.name,"--target=native64","--json"],
+                              check=True,cwd=tmp,text=True,stdout=subprocess.PIPE)
+        print(name,report(result,f.name,f.read_text())["passed"])
 print(len(rows),"test file scopes indexed")

@@ -1,5 +1,11 @@
 // Test-only sibling modules in a copy of the original publisher.
-// The four reference implementations are the pinned Rust source files.
+// The reference implementations are the pinned Rust source files.
+#[path = "event_commands.rs"]
+mod commands;
+#[path = "event_destructive.rs"]
+mod destructive;
+#[path = "event_focus.rs"]
+mod focus;
 #[path = "event_press_haptic.rs"]
 mod haptic;
 #[path = "press_rows.rs"]
@@ -24,6 +30,41 @@ fn skipped(entry: &str) -> bool {
 fn adapters() {
     let compiled=contract::compile("component App:\n  action tap:\n    focus(\"go\")\n  view:\n    button id=\"go\" aria-keyshortcuts=\"Escape\" press=tap:\n      text \"Go\"\n").unwrap();
     let (p, q) = (Plan::new(&compiled), Plan::new(&compiled));
+    compare_events(&compiled);
+    for (site, _) in p.view_nodes() {
+        assert_eq!(
+            crate::projection::props::destructive::uses_ink(&p, site),
+            require_calls("destructive.uses_ink", &["web_events_ink_view"], || {
+                destructive::uses_ink(&q, site)
+            })
+        );
+    }
+    assert_eq!(
+        crate::focus::reachable(&p, 0),
+        require_calls(
+            "focus.reachable",
+            &["web_focus_path", "web_focus_reachable"],
+            || focus::reachable(&q, 0)
+        )
+    );
+    assert_eq!(
+        crate::focus::validate(&p, None, "go", "focus"),
+        require_calls(
+            "focus.validate",
+            &["web_focus_next", "web_focus_step", "web_focus_result"],
+            || focus::validate(&q, None, "go", "focus")
+        )
+    );
+    for name in ["focus", "Focus", "showModal"] {
+        let expected = crate::commands::reaches_command(&p, name);
+        assert_eq!(expected, name == "focus");
+        let actual = require_calls(
+            "commands.reaches_command",
+            &["web_commands_resources", "web_commands_walk"],
+            || commands::reaches_command(&q, name),
+        );
+        assert_eq!(expected, actual, "{name}");
+    }
     let manifest = json!({"web_shortcuts":{"repeat":["Ctrl+K","-->"],"when_hidden":["<"]},
         "web_tooltips":{"show_shortcuts":true,"dismiss_on_keydown":true,"hover_delay_ms":123,"placement":"below"}});
     let (mut a, mut b) = (Page::default(), Page::default());

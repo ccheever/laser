@@ -1,0 +1,11 @@
+file	line	before	after	regression
+vendor/base/codec.lsrk	6	s.len>dst.len/2	false	test_op_base_codec_edges
+vendor/base/codec.lsrk	24	n>dst.len	false	test_op_base_codec_edges
+vendor/base/codec.lsrk	55	<=	<	test_op_base_codec_edges
+vendor/base/codec.lsrk	57	<=	<	test_op_base_codec_edges
+vendor/base/codec.lsrk	57	c>=48 and c<=57	false	test_op_base_codec_edges
+vendor/base/codec.lsrk	59	c==47	true	test_op_base_codec_edges
+vendor/base/codec.lsrk	65	s.len==0	false	test_op_base_codec_edges
+receipt.lsrk	14	32	33	mutation-survivors.tsv
+vendor/base/text.lsrk	57	or	and	test_op_utf8_edges
+vendor/base/text.lsrk	132	>	>=	test_op_base_scalar_limits

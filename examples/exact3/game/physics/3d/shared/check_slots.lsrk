@@ -1,0 +1,101 @@
+from "proxy.lsrk" import P3ProxyRow
+from "slots.lsrk" import P3DerivedSlot, p3_slot_create, p3_slot_live, p3_slot_find, p3_slot_store, p3_slot_remove, p3_slot_next, p3_slot_trim
+
+fn proxy(key, root: u64) -> P3ProxyRow:
+	return P3ProxyRow(key:, root:, present: 1, on: 8, touches: 16, friction: 0.25, restitution: 0.75, rolling: 0.5, core_reach: 4.0, lo_x: -1.0, lo_y: -2.0, lo_z: -3.0, hi_x: 1.0, hi_y: 2.0, hi_z: 3.0)
+
+pub fn test_slots_generation() -> bool:
+	facets fuel
+	var slots: Arena[P3DerivedSlot]=arena_new(0)
+	var a=proxy(key: 2, root: 1)
+	if p3_slot_find(slots:, key: a.key)!=0: return false
+	if not p3_slot_store(edit slots:, loan: a, limit: 3): return false
+	if slots.len!=3 or not p3_slot_live(slots:, index: 2): return false
+	if p3_slot_live(slots:, index: 1) or p3_slot_live(slots:, index: 3): return false
+	if p3_slot_find(slots:, key: 2)!=2 or p3_slot_find(slots:, key: 4294967298)!=3: return false
+	a.key=4294967298
+	a.root=8589934594
+	a.present=0
+	if not p3_slot_store(edit slots:, loan: a, limit: 3): return false
+	if p3_slot_find(slots:, key: 2)!=3 or p3_slot_find(slots:, key: a.key)!=2: return false
+	let saved=slots.at(2)
+	if saved.proxy.on!=0 or saved.proxy.touches!=0 or saved.proxy.root!=a.root: return false
+	if not p3_slot_remove(edit slots:, index: 2): return false
+	if p3_slot_remove(edit slots:, index: 2) or p3_slot_remove(edit slots:, index: 3): return false
+	return slots.len==3 and p3_slot_find(slots:, key: a.key)==3
+
+pub fn test_slots_limits() -> bool:
+	facets fuel
+	var slots: Arena[P3DerivedSlot]=arena_new(0)
+	var tiny: Arena[P3DerivedSlot]=arena_new(1)
+	var a=proxy(key: 2, root: 1)
+	if p3_slot_store(edit slots:, loan: a, limit: 2): return false
+	if p3_slot_store(edit slots: tiny, loan: a, limit: 3): return false
+	a.key=0
+	if p3_slot_store(edit slots:, loan: a, limit: 1): return false
+	if p3_slot_store(edit slots: tiny, loan: a, limit: 3): return false
+	a.root=0
+	if not p3_slot_store(edit slots:, loan: a, limit: 1): return false
+	a.key=0xffffffffffffffff
+	if p3_slot_store(edit slots: tiny, loan: a, limit: 0xffffffff): return false
+	a.key=0
+	a.root=0xffffffff
+	if p3_slot_store(edit slots: tiny, loan: a, limit: 0xffffffff): return false
+	let saved=slots.at(0)
+	return tiny.len==0 and slots.len==1 and saved.proxy.root==0
+
+pub fn test_slots_order() -> bool:
+	facets fuel
+	var slots: Arena[P3DerivedSlot]=arena_new(0)
+	if not p3_slot_store(edit slots:, loan: proxy(key: 2, root: 2), limit: 6): return false
+	if not p3_slot_store(edit slots:, loan: proxy(key: 5, root: 2), limit: 6): return false
+	if p3_slot_find(slots:, key: 5)!=5: return false
+	if not p3_slot_store(edit slots:, loan: proxy(key: 0, root: 2), limit: 6): return false
+	if p3_slot_next(slots:, start: 0)!=0 or p3_slot_next(slots:, start: 1)!=2: return false
+	if p3_slot_next(slots:, start: 3)!=5 or p3_slot_next(slots:, start: 6)!=6: return false
+	if not p3_slot_remove(edit slots:, index: 5): return false
+	if p3_slot_trim(edit slots:, limit: 6)!=6 or slots.len!=6: return false
+	if p3_slot_trim(edit slots:, limit: 2)!=3 or slots.len!=6: return false
+	if p3_slot_trim(edit slots:, limit: 3)!=3 or slots.len!=3: return false
+	if not p3_slot_remove(edit slots:, index: 2): return false
+	if p3_slot_trim(edit slots:, limit: 0)!=1 or slots.len!=3: return false
+	if not p3_slot_remove(edit slots:, index: 0): return false
+	return p3_slot_trim(edit slots:, limit: 0)==0 and slots.len==0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_slots_generation(): return 1
+	if not test_slots_limits(): return 2
+	if not test_slots_order(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_slot_create(value: u32) -> u32:
+	var loan=proxy(key: 1, root: 1)
+	loan.present=value
+	return p3_slot_create(loan:).occupied
+
+@export_abi
+pub fn p3_guard_slot_store(value: u32) -> u32:
+	facets fuel
+	var slots: Arena[P3DerivedSlot]=arena_new(0)
+	var loan=proxy(key: 1, root: 1)
+	loan.present=value
+	if p3_slot_store(edit slots:, loan:, limit: 2): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_slot_next(value: u32) -> u32:
+	facets fuel
+	var slots: Arena[P3DerivedSlot]=arena_new(0)
+	return p3_slot_next(slots:, start: value)
+
+@export_abi
+pub fn p3_guard_slot_reject(value: u32) -> u32:
+	facets fuel
+	var slots: Arena[P3DerivedSlot]=arena_new(0)
+	var loan=proxy(key: 1, root: 1)
+	loan.present=value
+	if p3_slot_store(edit slots:, loan:, limit: 1): return 1
+	return 0

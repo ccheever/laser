@@ -1,0 +1,37 @@
+pub record canvas_Pen:
+	width: f64
+	cap: u32
+	join: u32
+	miter: f64
+	dash_offset: f64
+	alpha: f64
+	composite: u32
+	blur: f64
+	x: f64
+	y: f64
+	smooth: u32
+	quality: u32
+
+// Keys and wide CSS spellings are consecutive ranges in the pool.
+pub record canvas_Swatch:
+	start: u32
+	key: u32
+	css: u32
+	r: f64
+	g: f64
+	b: f64
+	a: f64
+
+pub record canvas_ImageKey:
+	start: u32
+	size: u32
+	id: u32
+pub record canvas_Frame:
+	time: f64
+	mounted: f64
+	cause: u8
+	width: f64
+	height: f64
+	pixel_width: u32
+	pixel_height: u32
+	scale: f64

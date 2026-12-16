@@ -1,0 +1,9 @@
+// Copy beside the frozen types.lsrk. A Packages record alone supplies
+// an index. Only its owner can lend the matching receipt bytes.
+from "types.lsrk" import AtPackages, AtSpan
+
+pub fn at_packages_receipt_size(p: AtPackages, receipts: Slice[AtSpan]) -> i64:
+	let i=p.receipt
+	if i==0xffffffff: return 0
+	if i>=receipts.len: return -1
+	return as_i64(receipts[i].length)

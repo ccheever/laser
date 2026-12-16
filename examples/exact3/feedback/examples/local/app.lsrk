@@ -1,0 +1,7 @@
+from "rows.lsrk" import Span, Entry, put
+pub fn test_local() -> bool:
+	var rows: FixedArray[Entry, 2]=fixed_new()
+	if not put(edit rows: rows.as_mut_slice(), i: 1, id: 7): return false
+	if put(edit rows: rows.as_mut_slice(), i: 2, id: 9): return false
+	let saved=rows[1]
+	return saved.id==7 and saved.span.first==1 and saved.span.count==1 and rows[0].id==0

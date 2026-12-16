@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+fixture.lsrk	32	1	at==4294967295	false	refused	93	if at==4294967295: return 1
+fixture.lsrk	33	1	==	!=	refused	86	if at!=0 and now+1==at: return 2
+fixture.lsrk	33	1	and	or	refused	98	if at!=0 and now+1==at: return 2
+fixture.lsrk	40	1	false	true	SURVIVED	97	let n=as_u32(base_digits(bits: at, is_signed: false, edit dst: digits.as_mut_slice()))
+fixture.lsrk	53	1	false	true	SURVIVED	102	p+=as_u32(base_digits(bits: as_u64(bits), is_signed: false, edit dst: dst.tail_mut(p)))
+fixture.lsrk	60	1	not delivery	true	refused	96	if not delivery: p=gd_copy(edit dst:, at: p, src: b" ")
+fixture.lsrk	68	1	present	false	refused	72	if present: bits=x
+fixture.lsrk	71	1	dst.len<n	false	refused	118	if dst.len<n: return 0

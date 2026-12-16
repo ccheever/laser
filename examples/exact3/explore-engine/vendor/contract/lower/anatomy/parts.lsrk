@@ -1,0 +1,158 @@
+// Group bits in declaration order. The control group is exclusive.
+const CL_ANATOMY_GROUPS: Slice[u8]=b"paint, text, shape, space, control"
+
+fn cl_anatomy_eq(a, b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return a.len==b.len and a.eq_at(0,b)
+
+@export_abi
+pub fn cl_anatomy_group(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_anatomy_eq(a: name,b: b"paint"): return 1
+  if cl_anatomy_eq(a: name,b: b"text"): return 2
+  if cl_anatomy_eq(a: name,b: b"shape"): return 4
+  if cl_anatomy_eq(a: name,b: b"space"): return 8
+  if cl_anatomy_eq(a: name,b: b"control"): return 16
+  return 0
+
+@export_abi
+pub fn cl_anatomy_word(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if name.len==0: return false
+  for i in 0..<name.len:
+    let c=name[i]
+    if c>=97 and c<=122: continue
+    if i==0 or (c!=45 and (c<48 or c>57)): return false
+  return true
+
+// StyleId bits from the pinned schema. One style may be a library knob
+// independently of the groups that admit it on an authored part.
+@export_abi
+pub fn cl_anatomy_groups_for(id: u32) -> u32:
+  if (id>=43 and id<=48) or (id>=53 and id<=57) or id==86 or id==144: return 1
+  if (id>=64 and id<=72) or id==75 or id==77 or id==140 or id==224 or id==233: return 2
+  if id>=49 and id<=52: return 4
+  if (id>=6 and id<=9) or id==16 or id==17 or id==28 or id==29: return 8
+  return 0
+
+// The caller supplies native_row from controls. The accent row is
+// admitted independently of that lookup on all native controls.
+@export_abi
+pub fn cl_anatomy_control_rows(button: bool, id: u32, native_row: bool) -> bool:
+  return id==145 or (button and native_row)
+
+// Evaluate a single class attribute against the complete own list.
+// Own descriptors are name ID, state ID, first row, row count.
+@export_abi
+pub fn cl_anatomy_surviving(own: Slice[u32], rows, ids: Slice[u8], name, layer: u32) -> u32:
+  facets no_gc, fuel
+  if own.len%4!=0: return 5
+  let n=own.len/4
+  for i in 0..<n:
+    let p=i*4
+    let first=own[p+2]
+    if first>rows.len or own[p+3]>rows.len-first: return 5
+    if own[p]==name: return 0
+  if ids.len==0: return 1
+  for k in 0..<ids.len:
+    var covered=false
+    for i in 0..<n:
+      let p=i*4
+      if own[p+1]!=layer: continue
+      let first=own[p+2]
+      let size=own[p+3]
+      for j in 0..<size:
+        if rows[first+j]==ids[k]:
+          covered=true
+          break
+      if covered: break
+    if not covered: return 1
+  return 0
+
+// Marks in authored order: part ID (0 for empty), node span ID, own.
+// Return the first conflicting ordinal in the upper word. Declaration
+// lookup follows both conflict scans, even for a duplicate unknown mark.
+@export_abi
+pub fn cl_anatomy_check(parts, marks: Slice[u32], index: u32) -> u64:
+  facets no_gc, fuel
+  if marks.len%3!=0 or index>=marks.len/3: return 5
+  let at=index*3
+  let part=marks[at]
+  if part==0: return 1
+  if marks[at+2]==0: return 2
+  for i in 0..<index:
+    let p=i*3
+    if marks[p+1]==marks[at+1] and marks[p]!=0 and marks[p]!=part:
+      return (as_u64(i)<<32)|as_u64(3)
+  for i in 0..<index:
+    let p=i*3
+    if marks[p]==part and marks[p+2]!=0: return (as_u64(i)<<32)|as_u64(4)
+  for i in 0..<parts.len:
+    if parts[i]==part: return as_u64(i)<<32
+  return 6
+
+// A node row is parent ordinal, kind, span. Element=1, children=2.
+// Parents precede children. A part holds only direct children.
+@export_abi
+pub fn cl_anatomy_described(nodes, marks: Slice[u32], part: u32) -> u32:
+  facets no_gc, fuel
+  if nodes.len%3!=0 or marks.len%3!=0: return 5
+  let count=nodes.len/3
+  let m=marks.len/3
+  for i in 0..<count:
+    let p=i*3
+    let parent=nodes[p]
+    if parent==4294967295: continue
+    if parent>=i: return 5
+    if nodes[p+1]!=2 or nodes[parent*3+1]!=1: continue
+    for j in 0..<m:
+      let k=j*3
+      if marks[k]==part and marks[k+2]!=0 and marks[k+1]==nodes[parent*3+2]: return 1
+  return 0
+
+// Parameter resolver status: 0 success, 1 unknown, other ambiguous.
+// Prefix and identity comparisons are byte-exact, including the slash.
+@export_abi
+pub fn cl_anatomy_param_lines(name, package, identity: Slice[u8], resolved: u32, exported: bool) -> u32:
+  facets no_gc, fuel
+  var full=false
+  var path=false
+  var short=name.len
+  for i in 0..<name.len:
+    if name[i]==35: full=true
+    if name[i]==47: path=true
+    if name[i]==46 and short==name.len: short=i
+  if resolved==0 and not full and exported: return 3
+  if resolved!=1: return 0
+  if name.len>package.len and name[package.len]==47 and name.eq_at(0,package): return 1
+  if full or path: return 0
+  var pos=identity.len
+  while pos>0:
+    pos-=1
+    if identity[pos]==35:
+      if cl_anatomy_eq(a: identity.tail(pos+1), b: name.take(short)): return 2
+      break
+  return 0
+
+@export_abi
+pub fn cl_anatomy_unknown_params(refused: Slice[u32], line, col: u32) -> bool:
+  facets no_gc, fuel
+  let n=refused.len/2
+  for i in 0..<n:
+    if refused[2*i]==line and refused[2*i+1]==col: return false
+  return true
+
+// The pending list is swap-removed exactly once on demotion.
+// Return a pending error ID or the absent marker.
+@export_abi
+pub fn cl_button_part(edit pending: Slice[u32], node: u32, native: bool) -> u32:
+  facets no_gc, fuel
+  let n=pending.len/2
+  if not native:
+    for i in 0..<n:
+      if pending[2*i]==node:
+        let error=pending[2*i+1]
+        pending[2*i]=pending[2*n-2]
+        pending[2*i+1]=pending[2*n-1]
+        return error
+  return 4294967295

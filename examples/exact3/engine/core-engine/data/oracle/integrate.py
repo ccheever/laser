@@ -1,7 +1,7 @@
 """Rebuild stock first. Keep stock failure and adapted failure separately."""
 import os,re,shutil,subprocess
 from pathlib import Path
-import capture,live,profiles,stage
+import capture,live,profiles,stage,controls
 from adapter import install
 
 tests=['ibex_app_calls','local_modules','pages_engine','surface_messages']
@@ -46,7 +46,9 @@ def exercise(tmp,rust,report):
         for i,k in enumerate(['passed','failed','ignored']):
             runs[k]=sum(int(row[i]) for row in counts)
         print(runs['passed'],'passed',runs['failed'],'failed',flush=True)
+        runs['failures']=sorted(re.findall(r'^test (\S+) \.\.\. FAILED$',out,re.M))
         if label.endswith('-oracle'):
+            assert len(runs['failures'])==runs['failed']
             runs['panic']=re.findall(r'panicked at (semantics/difftest/src/mirror.rs:176:35:\ninsertion index .*?)\n',out)
             if p.returncode:
                 assert runs['panic'] and len(runs['panic'])==runs['failed'],out[-1800:]
@@ -62,6 +64,7 @@ def exercise(tmp,rust,report):
         return out
     def vectors(label):
         log=cargo(label,['--test','ce_data','harvest_','--','--nocapture','--test-threads=1'])
+        assert 'test harvest_callback_before_open ... ok' in log,log[-1000:]
         got=re.findall(r'(?:FACT|SAMPLE) .*',log)
         assert got==Path('oracle/live.tsv').read_text().splitlines(),got
     n=live.generate(package)
@@ -79,6 +82,7 @@ def exercise(tmp,rust,report):
     assert capture.read(observations,package)==capture.ledger.read_text()
     stage.patch(tree,rust,tmp)
     install.witness(package)
+    controls.check(tmp,package,record)
     paths=['src/kept_answers_tests.rs','tests/support/pages.rs']+['tests/'+t+'.rs' for t in tests]
     for name in paths:
         assert (package/name).read_bytes()==(rust/'engine/core-engine'/name).read_bytes()
@@ -107,8 +111,16 @@ def exercise(tmp,rust,report):
     cargo('adapter-extra',sum((['--test',t] for t in extra),[])+['--','--test-threads=1'])
     cargo('adapter-contract',['--test','contract'],fixture=True)
     cargo('adapter-oracle',['--test','oracle','--','--test-threads=1'])
+    for suffix in ('oracle','contract'):
+        assert record['runs']['stock-'+suffix]==record['runs']['adapter-'+suffix]
     assert sorted(record['runs']['stock-oracle']['panic'])==sorted(record['runs']['adapter-oracle']['panic'])
     for symbol,target,case in [
+        ('ce_data_dispatch',None,'kept_conditional_304'),
+        ('ce_data_turn_append',None,'type_from_host_and_clock'),
+        ('ce_cancelled_work',None,'kept_conditional_304'),
+        ('ce_data_host_request','surface_messages','chronobounce_post_message'),
+        ('ce_data_host_updated','surface_messages','chronobounce_post_message'),
+        ('ce_data_host_commit','surface_messages','chronobounce_post_message'),
         ('ce_data_visit_step',None,'type_from_host_and_clock'),
         ('ce_data_headers',None,'kept_conditional_304'),
         ('ce_data_surface_drain','surface_messages','chronobounce_post_message'),

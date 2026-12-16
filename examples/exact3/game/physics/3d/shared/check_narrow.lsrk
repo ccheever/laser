@@ -1,0 +1,38 @@
+from "narrow.lsrk" import P3Narrow, p3_narrow_create, p3_narrow_route
+
+pub fn test_narrow_plain() -> bool:
+	let config=p3_narrow_create(false)
+	if p3_narrow_route(config:, end: 0, a: 4, b: 1)!=0: return false
+	if p3_narrow_route(config:, end: 1, a: 3, b: 4)!=0: return false
+	return p3_narrow_route(config:, end: 0, a: 4, b: 4)==0
+
+pub fn test_narrow_side() -> bool:
+	let config=p3_narrow_create(true)
+	if p3_narrow_route(config:, end: 0, a: 4, b: 3)!=1: return false
+	if p3_narrow_route(config:, end: 1, a: 3, b: 4)!=2: return false
+	if p3_narrow_route(config:, end: 1, a: 4, b: 3)!=0: return false
+	return p3_narrow_route(config:, end: 0, a: 3, b: 4)==0
+
+pub fn test_narrow_absent() -> bool:
+	let config=p3_narrow_create(true)
+	if p3_narrow_route(config:, end: 0, a: 4, b: 4)!=3: return false
+	if p3_narrow_route(config:, end: 1, a: 4, b: 4)!=3: return false
+	if p3_narrow_route(config:, end: 0xffffffff, a: 4, b: 4)!=3: return false
+	if p3_narrow_route(config:, end: 2, a: 3, b: 4)!=0: return false
+	if p3_narrow_route(config:, end: 0, a: 0, b: 0)!=0: return false
+	return p3_narrow_route(config:, end: 0xffffffff, a: 4, b: 1)==0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	if not test_narrow_plain(): return 1
+	if not test_narrow_side(): return 2
+	if not test_narrow_absent(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_narrow_a(tag: u32) -> u32:
+	return p3_narrow_route(config: p3_narrow_create(false), end: 0, a: tag, b: 3)
+
+@export_abi
+pub fn p3_guard_narrow_b(tag: u32) -> u32:
+	return p3_narrow_route(config: p3_narrow_create(true), end: 1, a: 1, b: tag)

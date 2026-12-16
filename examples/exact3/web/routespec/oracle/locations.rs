@@ -7,11 +7,17 @@ fn declarations(plan: &Plan, rows: &[exact_location::Declared], params: &[&str],
         dst.row(
             1,
             id,
-            r.parent.map_or(0, |p| p as u32 + 1),
+            r.parent
+                .and_then(|p| (p as u32).checked_add(1))
+                .unwrap_or(0),
             r.tab as u32 + 2 * r.notfound as u32 + 16 * r.pages.is_some() as u32,
             r.name,
             r.pattern,
-            &[],
+            if r.parent == Some(u32::MAX as usize) {
+                &[1]
+            } else {
+                &[]
+            },
         );
         if let Some(items) = plan.route_static_pages(&plan.routes[i]) {
             if !r.notfound {

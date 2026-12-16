@@ -11,7 +11,7 @@ conversion cp_clocks_unsigned splits a saturating cast into signed halves.
 
 The 141 format vectors compare exact English display text, reservation
 bytes, instant validity and relative deadlines. K uses num's civil dates
-and English names and base 006 for text and libm. The generated math
+and English names and base 007 for text and libm. The generated math
 stream checks libm 0.2.16 and measures the platform library separately.
 Result NaNs compare by class. Signed zero and all other results compare
 by bits. Rust Display keys collapse NaN payloads and distinguish the
@@ -29,7 +29,28 @@ The adapter forwards the debug fault with Rust's original message.
 
 ## State and memory
 
-A session lends the candidate and retained buffers. The K prefix
+The session holds a reference to a CpLiveStore. Its arenas keep the
+immutable sorted prefix, presentation bytes and name key. Sizes and
+contents come back as loans for the next candidate. Each candidate
+is a separate owner, so dropping a failed turn leaves its predecessor
+intact. An additional list of shared handles holds long locale and
+zone strings. Each owner receives at most 65,536 bytes of the joined
+name plus one empty-locale delimiter. A caller can replace the public
+context before staging without changing that old key. After the new
+key ends, at most 704 more bytes matter for the numeric suffix. That
+space covers two signed fixed-point f64 values including subnormals
+and three delimiters. K compares chunks without assuming scalar
+boundaries. Public names are already valid Rust strings.
+
+The timer owner holds committed and pending rows in one arena. Lowering
+precedes the reset. A batch borrows the evaluator selected by K for
+site 4, reads each previous slot, stages the new key and words, then
+seals. Publication is one K call. Dropping an uncommitted batch
+discards it. Between action calls only the armed bit and next deadline
+are mirrored to Rust for the surrounding hooks. The Image module
+selects sources, searches staged ids and orders read subscriptions.
+
+The K live prefix
 contains 13 words and 320 bytes per candidate, plus one count word.
 Effects need up to six additional words per slot. The retained set has
 at most 65,536 entries. K caps incoming ids at another full generation,
@@ -48,7 +69,7 @@ the 64-byte display area. The longest date fits in the first 48 bytes.
 Reservations have a separate 256 bytes. Even the widest timer model
 uses at most 11 times 22 bytes plus ten separators.
 
-The original 15-turn trace now has 25 additional turns. Comparing the
+The original 15-turn trace now has 27 additional turns. Comparing the
 stored duration shape and reservation bytes revealed a difference that
 a mutation flag alone would miss. In Rust the previous reservation key
 can start with the entire new key plus a slash even after the time zone
@@ -62,8 +83,9 @@ The group manifest selects the three production fragments. The parent
 provides the shared schema, base text, number, fields, libm and num.
 The standalone join includes local unmodified vendor copies and removes
 the number import once the declarations are in scope. No Rust is
-needed to construct K. Lean approved 645 of 1,220 sites on compiler
-91ed8193. Runtime checks remain at 575 sites. Verification by itself
+needed to construct K. With compiler 3214567e the entry verification
+approved 670 of 1,250 sites. The five-module static build approved
+683 of 1,272 sites and retained 589 checks. Verification by itself
 does not establish the behavioral results.
 
 The original loops can stop making progress when adding one to the
@@ -74,27 +96,30 @@ that never terminates. The probe driver bounds child execution. The
 mutation sample uses seed 41 on each implementation file. It samples
 conditions first and does not exhaust all source changes.
 
-The Rust session still owns the backing Vec allocations, Rust carrier
-traits and external calls. The timer adapter still renders the boot
-diagnostic from the evaluator's ActionError. Context loans and text
-slices are limited to u32 lengths. An oversized combined locale and
-zone can still reach a Rust binding assertion. No multi-gigabyte
-context, allocator failure, no-std build or all-K session was exercised.
-These limits are recorded in the ledger and report.
+The external session still owns temporary buffers and the page
+handle vector. The typed evaluator steps, Scope read loan, Turn and
+Names calls and Rust carrier traits remain external. K assembles
+the timer boot message from a Rust Debug rendering of ActionError.
+The generated owner limits individual byte loans to i32::MAX. The
+large-context probes cross multiple pages without allocating gigabytes.
+No allocator exhaustion, multi-gigabyte timer key, no-std build or
+fully K session was tested. The shared timer bridge asserts successful
+owner transport for trusted rows. Recoverable failures from a failed
+host allocation are outside the evidence.
 
 ## Timing
 
 [Samples](baseline.txt) include an ascending erase after a descending
 insert, plus a separate ordered publication. The old library took
 3.06 seconds to insert and 3.45 seconds to erase 4,000. The rebuilt
-library took 1.46 ms and 1.92 ms in the recorded run. It also handled
-65,536 inserts, publication and erases in 44.8, 25.1 and 56.8 ms.
+library took 3.36 ms and 5.53 ms in the recorded run. It also handled
+65,536 inserts, publication and erases in 145.1, 49.8 and 260.8 ms.
 The BTreeMap comparison holds a boolean and omits the clock payload.
 This tests scaling and offers no general speed claim.
 
 One warm-up and nine alternating pairs of 500,000 virtual frames
-check equal sums of result bits. Median Rust time was 1.23 ms and
-median K time was 2.85 ms. Rust can inline the operation. K crosses
-the generated ABI for each frame. Peak process RSS was 29,852 KiB for
+check equal sums of result bits. Median Rust time was 1.43 ms and
+median K time was 6.34 ms. Rust can inline the operation. K crosses
+the generated ABI for each frame. Peak process RSS was 29,936 KiB for
 both paths together including the large directory. This was a busy
 shared Linux machine with no per-arm memory isolation.

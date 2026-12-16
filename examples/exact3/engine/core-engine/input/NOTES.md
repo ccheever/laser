@@ -1,32 +1,88 @@
 ## For the lead
 
-Use input/join.list in order. The base providers are unchanged snapshot
-006. No shared type edits requested. The gesture parser takes native event
-wire IDs and returns the plan event ID with the result width in bits 8
-and up. Status zero refuses. Status 255 requests more result storage.
-The caller lends thirteen u64 words and owns the returned Value objects.
+The full join at 03cc742837 fails with `CeProjection declared in
+types.lsrk and snapshot/mount.lsrk`. Please rename the snapshot
+owner and update its consumers. Input imports the shared record.
 
-The adapter builds a scratch crate named input-k. Its binding generator
-expects the engine types and the private base functions. The local drag
-oracle also selects the native group's drop reader. The scene reorder
-reader in vendor/scene is a standalone oracle prerequisite. Keep it
-out of the root join to avoid duplicate UTF-8 helpers. The adapter does
-not edit any upstream tests. A full default test invocation hits a missing
-Links.clipboard initializer at the pin. The native audit also rejects
-navigationDetent and navigationGrabber in its compiler. See BLOCKERS.md.
+Use input/join.list in order. input_records.lsrk declares the private
+group's public row types once. CeReceiver, CeExternalHrefOutcome and
+CeRevealPosition still come from the parent types.lsrk. Shared providers are linked once from ../shared/. All three
+base providers match snapshot 007. The standalone harness brings in
+the native local transfer reader and vendor/scene outside the root join.
+For a selective join please add fields to the input dependencies in
+GROUPS.tsv. control_input.lsrk uses ce_fields_number,
+ce_range_bounds_from_props and ce_sanitize_range_value from
+fields/controls.lsrk, plus sc_ci and sc_trim from the kernel schema.
+The complete join already includes those definitions. The standalone
+driver selects them and the fields group's integral libm dependency.
 
-At 549c1a092f the 136-source root graph checks with the input manifest.
-All three selected base 006 files match 007. The receiver uses its own
-packed composition rows, sorted by node, and an offset-based UTF-8 pool.
-Please preserve both loans for the receiver lifetime. The shared
-CeReceiver.composing field remains the owner's opaque handle. K release
-returns used bytes high and used row words low. An empty held string has
-a length prefix and a nonzero handle. Defer retirement until publication
-succeeds.
+The following requests concern types owned outside input. Please expose
+these operations on shared handles when the corresponding groups land.
 
-The missing runtime transfers for data, routes, projection and publish
-are listed in BLOCKERS.md. The journal cursor returns 32 for a write,
-33 for immediate reprojection, 34 and 35 to collect windows and surface
-messages, 36 for a dirty mark, 37 and 38 for optional host and source
-work, and 39 and 40 to publish windows and surface messages. Keep its
-three-word cursor local to the action. Never resume after refusal.
+* An engine action transfer taking the event and argument payload
+  handles and returning the verdict and ordered changed slot IDs.
+  The input batch returns u64 entries with the operation low and its
+  argument high. Operations 32 through 40 write, reproject, collect
+  windows, collect surface messages, mark dirty, drain host commands,
+  attach sources, apply windows and publish surfaces. The argument
+  of 32 is the zero-based write index. That of 39 is the route bit.
+* For src/submit.rs, CeReceiver.epoch still needs the actual ReplyEpoch
+  construction, receipt issuer validation and retirement operations.
+  The K descriptor uses one local epoch handle per receiver. The
+  adapter retains the unforgeable epoch payload. CeInputHolds owns
+  capture, refused revisions, CeComposition rows, text spans, UTF-8
+  bytes and comparison latch. It needs a Session shown_target lookup
+  and a tables operation to publish the overlay without a Rust loop.
+  Leave the overlay intact until successful publication.
+* For src/input_scroll.rs, CeCoverStore lacks a live Session ancestor
+  query or an operation to remove the leaving headers from the native
+  covered_headers set. K selects the leaving slots by generation from
+  a reader loan. The Rust session still updates its own headers. The
+  refusal indices use CeTurnStore, which cannot carry the ActionError
+  or write a Value. We also need a window measurement transfer taking
+  the slot, target and offset
+  and returning corrected position, maximum, measured and edge bits.
+  Supply the session after any reach action. The edge journal uses a
+  separate short-lived CeInputHolds instance.
+* A pending-drop operation accepting source and destination slot
+  generations, a string key and an optional before key. It must see
+  virtualized rows in the same session as the handler dispatch.
+* For src/input.rs the new CeProjectionLoan checks the generation and
+  number handle but has no way to borrow a Session reader or turn a
+  handle into a Snapshot, NodeNumbers lookup or Routes reproject.
+  The scratch bridge promotes an accepted projection as a unit and
+  retains the scene payload. It takes CeShown handles before applying
+  each revision or a folded batch. Please expose snapshot apply and
+  fold on the owner's Revision handles. CeTurnStore also needs an API
+  Turn pool with mutable access to write sources. The bridge still has
+  the contiguous Turn payloads and journal conversion. CeCoverStore
+  stores the selected interval, signature and sorted keys. It has no
+  route projection operation. Dialog flights use a separate stamp.
+* DataPath is a trait bound here. No method of the trait is invoked by
+  these four Rust files. ce_request_data selects a method by ordinal.
+  It cannot replace Session.advance, handler dispatch, window commits
+  or construction of exact_plan::Value. The input action bridge moves
+  the surface message batch into extend.
+
+* For src/host_commands.rs, CeHostCommand and CeCommandQueue now
+  retain the ordered payload bytes, resolved targets and receipts.
+  ce_children_at reads the validated spans. CeProjectionLoan does
+  not supply live reader rows, names, ancestor layout, reveal_row
+  or a NodeNumbers lookup. Please expose those operations and a
+  typed Session command drain carrying Value handles. The platform
+  scheme change also needs the application owner. The terminal and
+  engine drains now consume the same pending queue.
+
+For the combined Rust adapter, link the private owners from the scratch
+joins in input/oracle/link.py with distinct symbol prefixes. The
+storage hooks in input/oracle/adapter/seams.py supply the window,
+publication, covered, journal and dialog transfers in our standalone
+fixture. The lead's landed.py currently invokes only six source
+transforms and builds holds.lsrk directly. Integrate the state fields
+and publication hooks at the corresponding owners when composing with
+the routes and publish transforms. Avoid installing duplicate queues.
+
+The stock default contract test cannot construct Links without
+clipboard. The native dialog audit rejects navigationDetent and
+navigationGrabber. BLOCKERS.md records both failures and the reduced
+K interface probes.

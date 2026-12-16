@@ -1,0 +1,94 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "$LASER build manual.lsrk --release --lean --emit-abi abi --static-lib libmanual.a --json",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/push_cases.rs @flags -L . -lstatic=manual -o push_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/push_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/push_cases documents",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/push_cases generated",
+      "exit": 0
+    }
+  ],
+  "lean": {
+    "approved": 5448,
+    "residual": 3223,
+    "modules": 11
+  },
+  "tests": {
+    "ok": true,
+    "passed": 29,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 30220.319
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "push_cases": 196,
+  "receipt_documents": 25,
+  "generated_push": {
+    "cases": 1000000,
+    "successes": 55472,
+    "invalid_profiles": 666666
+  },
+  "receipt_faults": {
+    "skip_receipt": 48,
+    "replace_receipt": 48,
+    "skip_pair": 48,
+    "replace_pair": 48
+  },
+  "control_commands": [
+    {
+      "cmd": "rustc $WORK/receipt_control.rs @flags -L . -lstatic=manual -o receipt_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/receipt_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/receipt_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/receipt_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/receipt_control",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/receipt_control",
+      "exit": 0
+    }
+  ]
+}

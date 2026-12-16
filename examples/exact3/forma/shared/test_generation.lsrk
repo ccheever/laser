@@ -1,0 +1,83 @@
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "folding.lsrk" import FormaFoldings, forma_folds_create, forma_folds_begin, forma_folds_value, forma_folds_finish
+from "generation.lsrk" import FormaGeneration, forma_generation_create, forma_generation_find, forma_generation_current, forma_generation_digest, forma_generation_bind, forma_generation_entry, forma_generation_value
+
+fn forma_gen_example() -> FormaDesign:
+	return FormaDesign(name: 0,axes: 0,dials: 0,tokens: 4,exports: 0,icons: 0,components: 0,params: 12)
+
+@export_abi
+pub fn test_forma_generation_cache() -> bool:
+	var rows: Arena[FormaGeneration]=arena_new(0)
+	var designs: Arena[FormaDesign]=arena_new(0)
+	var dst: FixedArray[u8,64]=fixed_new()
+	let text=b"forma app\n"
+	let revision: u64=4294967297
+	if forma_generation_create(edit rows:,generation: revision,source: 5,text:,designs:,design: 0)!=0xffffffff: return false
+	if not designs.push(forma_gen_example()): return false
+	let i=forma_generation_create(edit rows:,generation: revision,source: 5,text:,designs:,design: 0)
+	if i!=0 or rows.len!=1 or rows.at(i).fold!=0xffffffff or rows.at(i).header!=0 or rows.at(i).probe!=0: return false
+	if forma_generation_create(edit rows:,generation: revision,source: 5,text: b"new",designs:,design: 0)!=0xffffffff: return false
+	if forma_generation_create(edit rows:,generation: 1,source: 5,text: b"",designs:,design: 0)!=1: return false
+	if forma_generation_create(edit rows:,generation: 1,source: 6,text:,designs:,design: 0)!=2: return false
+	if forma_generation_find(rows:,generation: revision,source: 5)!=0 or forma_generation_find(rows:,generation: 1,source: 5)!=1 or forma_generation_find(rows:,generation: 1,source: 6)!=2: return false
+	if forma_generation_find(rows:,generation: revision,source: 6)!=0xffffffff or forma_generation_current(rows:,index: 3,generation: 1): return false
+	if forma_generation_digest(rows:,index: 0,generation: 1,hex: true,edit dst: dst.as_mut_slice())!=0: return false
+	if forma_generation_digest(rows:,index: 0,generation: revision,hex: true,edit dst: dst.as_mut_slice().take_mut(63))!=0: return false
+	if forma_generation_digest(rows:,index: 0,generation: revision,hex: true,edit dst: dst.as_mut_slice())!=64: return false
+	if not dst.as_slice().eq_at(0,b"beb699186fd9c600c7a7948cfe9dbe6ed95324a47c4749c4ce0a275f28173279"): return false
+	if forma_generation_digest(rows:,index: 1,generation: 1,hex: false,edit dst: dst.as_mut_slice().take_mut(31))!=0 or dst[0]!=98: return false
+	if forma_generation_digest(rows:,index: 1,generation: 1,hex: false,edit dst: dst.as_mut_slice().take_mut(32))!=32: return false
+	if not dst.as_slice().eq_at(0,b"\xe3\xb0\xc4\x42\x98\xfc\x1c\x14\x9a\xfb\xf4\xc8\x99\x6f\xb9\x24\x27\xae\x41\xe4\x64\x9b\x93\x4c\xa4\x95\x99\x1b\x78\x52\xb8\x55"): return false
+	let tables=b"\x04\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if forma_generation_entry(rows:,index: 0,generation: 1,tables:,param: false,ordinal: 0)!=0: return false
+	if forma_generation_entry(rows:,index: 1,generation: 1,tables:,param: true,ordinal: 0)!=12: return false
+	if forma_generation_entry(rows:,index: 1,generation: 1,tables:,param: false,ordinal: 0)!=4: return false
+	if forma_generation_entry(rows:,index: 1,generation: 1,tables:,param: false,ordinal: 1)!=8: return false
+	return forma_generation_entry(rows:,index: 1,generation: 1,tables:,param: false,ordinal: 3)==0
+
+@export_abi
+pub fn test_forma_generation_attach() -> bool:
+	var rows: Arena[FormaGeneration]=arena_new(0)
+	var designs: Arena[FormaDesign]=arena_new(0)
+	var folds: Arena[FormaFolding]=arena_new(0)
+	var dst: FixedArray[u8,128]=fixed_new()
+	if not designs.push(forma_gen_example()): return false
+	let index=forma_generation_create(edit rows:,generation: 8,source: 0,text: b"forma app\n",designs:,design: 0)
+	let key=b"param.lib.Card.gap"
+	if forma_generation_value(rows:,index:,generation: 8,results: b"",name: key,tuple: 0)!=0: return false
+	var f=forma_folds_create()
+	let h=forma_folds_begin(edit book: f,design: 0,probe: 12,tuples: 2,edit dst: dst.as_mut_slice())
+	if h!=4 or not forma_folds_value(edit book: f,name: key,css: b"8px",kind: 1,tuple: 1,variant: 1,bits: 0x4020000000000000,edit dst: dst.as_mut_slice()): return false
+	if not folds.push(FormaFolding(design: 0,tokens: h,icons: h,tuples: 2,warnings: 0,fallbacks: 0,dials: 0)): return false
+	if forma_generation_bind(edit rows:,index:,generation: 8,folds:,fold: 0,probe: 12,results: dst.as_slice()): return false
+	if forma_folds_finish(edit book: f,edit dst: dst.as_mut_slice())!=h: return false
+	let data=dst.as_slice().take(f.end)
+	if forma_generation_bind(edit rows:,index:,generation: 9,folds:,fold: 0,probe: 12,results: data): return false
+	if forma_generation_bind(edit rows:,index:,generation: 8,folds:,fold: 1,probe: 12,results: data): return false
+	if forma_generation_bind(edit rows:,index:,generation: 8,folds:,fold: 0,probe: 13,results: data): return false
+	if forma_generation_bind(edit rows:,index:,generation: 8,folds:,fold: 0,probe: 12,results: data.take(23)): return false
+	if forma_generation_bind(edit rows:,index:,generation: 8,folds:,fold: 0,probe: 12,results: data.take(f.end-1)): return false
+	if not forma_generation_bind(edit rows:,index:,generation: 8,folds:,fold: 0,probe: 12,results: data): return false
+	if forma_generation_bind(edit rows:,index:,generation: 8,folds:,fold: 0,probe: 12,results: data): return false
+	let row=rows.at(index)
+	if row.fold!=0 or row.header!=4 or row.probe!=12 or row.design!=0: return false
+	if forma_generation_value(rows:,index:,generation: 9,results: data,name: key,tuple: 1)!=0: return false
+	if forma_generation_value(rows:,index:,generation: 8,results: data,name: key,tuple: 0)!=0: return false
+	let v=forma_generation_value(rows:,index:,generation: 8,results: data,name: key,tuple: 1)
+	return v==24 and data.read_u64_le(v+16)==0x4020000000000000
+
+@export_abi
+pub fn test_forma_generation_empty_fold() -> bool:
+	var rows: Arena[FormaGeneration]=arena_new(0)
+	var designs: Arena[FormaDesign]=arena_new(0)
+	var folds: Arena[FormaFolding]=arena_new(0)
+	var dst: FixedArray[u8,24]=fixed_new()
+	if not designs.push(forma_gen_example()): return false
+	let index=forma_generation_create(edit rows:,generation: 1,source: 0,text: b"forma app\n",designs:,design: 0)
+	var f=forma_folds_create()
+	let h=forma_folds_begin(edit book: f,design: 0,probe: 0,tuples: 1,edit dst: dst.as_mut_slice())
+	if h!=4 or forma_folds_finish(edit book: f,edit dst: dst.as_mut_slice())!=h: return false
+	if not folds.push(FormaFolding(design: 0,tokens: h,icons: h,tuples: 2,warnings: 0,fallbacks: 0,dials: 0)): return false
+	if not folds.push(FormaFolding(design: 0,tokens: h,icons: h,tuples: 1,warnings: 0,fallbacks: 0,dials: 0)): return false
+	if forma_generation_bind(edit rows:,index:,generation: 1,folds:,fold: 0,probe: 0,results: dst.as_slice()): return false
+	return forma_generation_bind(edit rows:,index:,generation: 1,folds:,fold: 1,probe: 0,results: dst.as_slice())

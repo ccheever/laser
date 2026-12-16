@@ -1,0 +1,36 @@
+// The original transcript lends three words. Run it through the same
+// typed revision transition that the native door uses.
+fn ad_revision(edit stamp: Slice[u64], event: u32, value: u64, ok, busy: bool) -> u32:
+	if stamp.len!=3: return 0
+	var s=AdRevision(login: stamp[0], verified: stamp[1], opened: stamp[2], busy: false)
+	let code=ad_observe(edit stamp: s, event:, value:, ok:, busy:)
+	stamp[0]=s.login
+	stamp[1]=s.verified
+	stamp[2]=s.opened
+	return code
+
+pub fn test_ad_busy_observation() -> bool:
+	var s=AdRevision(login: 1, verified: 2, opened: 3, busy: true)
+	if ad_observe(edit stamp: s, event: 0, value: 7, ok: false, busy: true)!=1 or s.busy: return false
+	if ad_observe(edit stamp: s, event: 1, value: 0, ok: true, busy: true)!=2 or not s.busy or s.verified!=7: return false
+	if ad_observe(edit stamp: s, event: 1, value: 9, ok: true, busy: false)!=1 or s.busy or s.verified!=9: return false
+	return s.opened==7 and s.login==0
+
+pub fn test_ad_filter_windows() -> bool:
+	var rows: FixedArray[AdMove, 3]=fixed_new()
+	rows[0]=AdMove(generation: 5, source: 9, target: 9)
+	rows[1]=AdMove(generation: 7, source: 8, target: 8)
+	rows[2]=AdMove(generation: 7, source: 9, target: 9)
+	var j=AdDrain(read: 4294967295, written: 2)
+	if ad_filter(edit job: j, edit rows: rows.as_mut_slice(), current: 7)!=2: return false
+	if rows[0].generation!=7 or rows[0].source!=4294967296 or rows[0].target!=2: return false
+	if rows[1].source!=4294967297 or rows[1].target!=3 or j.written!=4 or j.read!=4294967298: return false
+	if ad_filter(edit job: j, edit rows: rows.as_mut_slice(), current: 5)!=0: return false
+	if j.written!=4 or j.read!=4294967301: return false
+	j.read=18446744073709551612
+	j.written=j.read
+	if ad_filter(edit job: j, edit rows: rows.as_mut_slice(), current: 7)!=3: return false
+	if j.read!=18446744073709551615 or j.written!=j.read: return false
+	if ad_filter(edit job: j, edit rows: rows.as_mut_slice(), current: 7)!=4294967295: return false
+	j.read=0
+	return ad_filter(edit job: j, edit rows: rows.as_mut_slice(), current: 7)==4294967295

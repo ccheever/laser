@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+preview.lsrk	43	1	<	<=	refused	13	if reply.len<24 or errors.len%4!=0 or lines.len<errors.len/4: return CL_NONE
+preview.lsrk	76	1	<	<=	refused	10	if name.len>CL_NONE-20 or ends.len!=strict.len or keep.len<ends.len or source.len<4 or rows.len<4: return CL_NONE
+preview.lsrk	82	1	==	!=	refused	10	if prev!=text.len or (errors.len==0 and diagnostics.len!=0): return CL_NONE
+preview.lsrk	92	1	errors.len!=0	false	refused	8	if errors.len!=0:
+preview.lsrk	92	1	!=	==	refused	11	if errors.len!=0:
+preview.lsrk	94	1	count==CL_NONE or count==CL_NONE-1	true	refused	6	if count==CL_NONE or count==CL_NONE-1: return count
+preview.lsrk	103	1	forma_design_merge(edit book:,s: grammar.take(p),home: b"",source: 0,band: 0,edit dst: source)!=0	false	refused	11	if forma_design_merge(edit book:,s: grammar.take(p),home: b"",source: 0,band: 0,edit dst: source)!=0: return CL_NONE
+preview.lsrk	105	1	end==0	true	refused	11	if end==0: return CL_NONE

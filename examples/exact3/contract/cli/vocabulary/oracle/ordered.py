@@ -15,7 +15,7 @@ def run(base,work,rust):
     install(tree,rust,work)
     env=dict(os.environ,TMPDIR=str(base/'fixtures'),CARGO_PROFILE_TEST_DEBUG='0',CARGO_TARGET_DIR=str(tree/'target'),
              VOCAB_WORK=str(work),RUSTC_WRAPPER=str(adapter/'compiler.py'),
-             RUSTDOCFLAGS='-L dependency='+str(work)+' --extern vocab_k='+str(work/'libvocab_k.rlib'))
+             RUSTDOCFLAGS='-L dependency='+str(work)+' --extern vocab_turn='+str(work/'libvocab_turn.rlib')+' --extern vocab_k='+str(work/'libvocab_k.rlib'))
     env.pop('EXACT_ROOT',None)
     for i,cmd in enumerate(commands):
         with (base/f'ordered-{i}.log').open('w') as log:

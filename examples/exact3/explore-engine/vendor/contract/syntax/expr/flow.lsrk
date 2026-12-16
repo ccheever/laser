@@ -81,8 +81,9 @@ fn cs_ex_equal(tokens: Slice[u32], text: Slice[u8], a, b: u32) -> bool:
   let t=cs_token_at(tokens:, idx: b)
   let n=s.text.end-s.text.start
   if t.text.end-t.text.start!=n: return false
-  let tail=text.tail(s.text.start)
-  return text.eq_at(t.text.start, tail.take(n))
+  for i in 0..<n:
+    if text[s.text.start+i]!=text[t.text.start+i]: return false
+  return true
 
 // For fields in a variant the first duplicate fails immediately.
 // Shapes and enum declarations defer that error until after the newline.

@@ -53,3 +53,51 @@ pub fn test_pt_typed_storage() -> bool:
 	if pt_typed(fields: f.as_slice(), b:, edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())!=1 or dst[0]!=57: return false
 	if pt_typed_span(b: b"\xff", a: pt_span(lo: 0, hi: 1)): return false
 	return pt_typed_span(b:, a: pt_span(lo: 7, hi: 7))
+
+// Spare high bits on a non-calendar tag must not leak into slot 14.
+fn pt_date_word() -> bool:
+	facets no_gc, fuel
+	var fields: FixedArray[u64,4]=fixed_new()
+	var t: FixedArray[u64,48]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	for kind in 9..<15:
+		fields[2]=(as_u64(131072257)<<32)|as_u64(kind)
+		let n=pt_typed(fields: fields.as_slice(), b: b"", edit t: t.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n!=0: return false
+		if kind==9 or kind==14:
+			if t[46]!=0: return false
+		else if t[46]!=131072257: return false
+	return true
+
+pub fn test_pt_calendar_reason() -> bool:
+	facets no_gc, fuel
+	if not pt_date_word(): return false
+	var fields: FixedArray[u64,32]=fixed_new()
+	var t: FixedArray[u64,160]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let b=b"ceilinggrow2000-01-01"
+	fields[1]=pt_span(lo: 0, hi: 7)
+	fields[2]=2
+	fields[3]=1
+	fields[5]=pt_span(lo: 7, hi: 11)
+	fields[6]=3
+	for i in 0..<2:
+		let j=8+12*i
+		fields[j]=2
+		fields[j+2]=3
+		fields[j+4]=3+as_u64(i)*3
+		fields[j+6]=2
+		fields[j+7]=2
+		fields[j+8]=fields[j+4]
+		fields[j+10]=(as_u64(131072257)<<32)|10
+	if (pt_typed(fields: fields.as_slice(),b:,edit t: t.as_mut_slice(),edit dst: dst.as_mut_slice())>>32)!=1: return false
+	fields[30]=1
+	fields[31]=pt_span(lo: 11, hi: 21)
+	if (pt_typed(fields: fields.as_slice(),b:,edit t: t.as_mut_slice(),edit dst: dst.as_mut_slice())>>32)!=1: return false
+	fields[18]=1
+	fields[19]=fields[31]
+	fields[30]=(as_u64(131072257)<<32)|10
+	fields[31]=0
+	if (pt_typed(fields: fields.as_slice(),b:,edit t: t.as_mut_slice(),edit dst: dst.as_mut_slice())>>32)!=1: return false
+	fields[30]=(as_u64(131072258)<<32)|10
+	return pt_typed(fields: fields.as_slice(),b:,edit t: t.as_mut_slice(),edit dst: dst.as_mut_slice())==1 and dst[0]==53

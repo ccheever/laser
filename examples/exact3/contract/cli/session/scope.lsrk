@@ -1,0 +1,79 @@
+// A Rust callback suspends the K turn. Only Copy rows cross the ABI.
+// Rebuild the single active arena from its row to finish the same turn.
+pub fn cli_scope_open(edit session: CliCompileSession, policy: CliWorkspacePolicy, watching: bool, request: CliRequest, edit current: CliActivePolicy) -> CliSessionCall:
+	facets no_gc, fuel
+	var policies: Arena[CliWorkspacePolicy]=arena_new(0)
+	var active: Arena[CliActivePolicy]=arena_new(0)
+	var call=cli_call_new(request:, cx: cli_context_empty(session.contract_overlays))
+	if policy.root!=CLI_SESSION_NONE:
+		if not policies.push(policy): return call
+	let id=cli_policy_find(rows: policies, policy:)
+	let _=cli_session_policy(edit session:, policy: id)
+	session.observed_paths=CLI_SESSION_NONE
+	if watching: session.observed_paths=0
+	if not cli_call_open(edit call:, session:, policies:, edit active:, request:): return call
+	if call.context.policy!=CLI_SESSION_NONE: current=active.at(call.context.policy)
+	return call
+
+pub fn cli_scope_finish(edit call: CliSessionCall, edit session: CliCompileSession, current: CliActivePolicy, reply: CliCompletion) -> CliResult:
+	facets no_gc, fuel
+	var active: Arena[CliActivePolicy]=arena_new(0)
+	if call.context.policy!=CLI_SESSION_NONE:
+		if not active.push(current): return CliResult(status: 2, value: 0, progress: 0, remaining: 0)
+	return cli_call_resume(edit call:, edit session:, edit active:, reply:)
+
+pub fn cli_scope_clear(edit session: CliCompileSession) -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliOverlay]=arena_new(0)
+	var changes: Arena[CliOverlayInput]=arena_new(0)
+	return cli_overlays_replace(edit overlays: rows, edit session:, fresh: session.contract_overlays^1, inputs: changes)
+
+pub fn cli_scope_design(edit session: CliCompileSession, present: bool) -> bool:
+	facets no_gc
+	var rows: Arena[CliDesignOverlay]=arena_new(0)
+	var id=CLI_SESSION_NONE
+	if present: id=0
+	return cli_session_design(edit designs: rows, edit session:, key: id, text: id)
+
+pub fn cli_driver_start(kind: u32, mapped: bool) -> CliCompileCall:
+	return cli_compile_begin(kind:, path: 0, source: CLI_SESSION_NONE, mapped:)
+
+pub fn cli_driver_step(edit turn: CliCompileCall, stage, errors: u32, has_map: bool) -> bool:
+	var map=CLI_SESSION_NONE
+	if has_map: map=0
+	return cli_compile_resume(edit turn:, stage:, value: 0, map:, errors:)
+
+pub fn cli_driver_error(count: u32) -> u32:
+	facets no_gc, fuel
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows:, limit: count)
+	for i in 0..<count:
+		let row=cli_diagnostic(phase: i, id: i, message: i, span: i, file: i, related: i)
+		if not cli_diagnostic_push(edit rows:, batch:, row:): return CLI_SESSION_NONE
+	var dst: FixedArray[u32, 6]=fixed_new()
+	if not cli_diagnostic_write(rows:, batch:, index: 0, edit dst: dst.as_mut_slice()): return CLI_SESSION_NONE
+	return dst[1]
+
+pub fn cli_graph_finish(edit req: CliRequest, reply: CliCompletion) -> CliResult:
+	return cli_session_resume(edit req:, reply:)
+
+fn cli_scope_alias(raw, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliOverlay]=arena_new(0)
+	let session=cli_session_new(store: 0, cache: 0)
+	var canonical: u32=0
+	if cli_session_path_order(a: raw, b: key)!=0: canonical=1
+	if not cli_session_contract(edit overlays: rows, session:, raw: 0, key: canonical, text: 0): return false
+	let row=rows.at(0)
+	return row.raw!=row.key
+
+pub fn cli_driver_warnings(turn: CliCompileCall, ranks: Slice[u32], syntax_errors: bool, edit order: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires order.len>=ranks.len
+	var rows: Arena[CliRankedWarning]=arena_new(0)
+	for i in 0..<ranks.len:
+		let row=cli_diagnostic(phase: i, id: i, message: i, span: i, file: i, related: i)
+		if not rows.push(CliRankedWarning(row:, rank: ranks[i])): return CLI_SESSION_NONE
+	if not cli_compile_warnings(turn:, edit rows:, first: 0, syntax_errors:): return CLI_SESSION_NONE
+	for i in 0..<rows.len: order[i]=rows.at(i).row.id
+	return rows.len

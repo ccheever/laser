@@ -1,0 +1,112 @@
+fn ses_launch_scene_case(node: u32, property: Slice[u8], y, height, z: u32, expected: Slice[u8], code: i64) -> bool:
+	facets fuel
+	var items:FixedArray[SesLaunchItem,3]=fixed_new()
+	items[0]=SesLaunchItem(node:1,y:0,height:0,first:0,count:4)
+	items[1]=SesLaunchItem(node:2,y:,height:,first:4,count:1)
+	items[2]=SesLaunchItem(node:3,y:z,height:0,first:5,count:0)
+	var children:FixedArray[u32,5]=fixed_new()
+	children[0]=19
+	children[1]=2
+	children[2]=23
+	children[3]=3
+	children[4]=3
+	var rows:FixedArray[SesLaunchColour,3]=fixed_new()
+	rows[0]=SesLaunchColour(key:1,light:0x102abcdf)
+	rows[1]=SesLaunchColour(key:3,light:0)
+	rows[2]=SesLaunchColour(key:4,light:0xffffffff)
+	var buf:FixedArray[u8,400]=fixed_new()
+	if code!=0:
+		let short=ses_launch_resolved(node:,property:,items:items.as_slice(),children:children.as_slice(),rows:rows.as_slice(),edit dst:buf.as_mut_slice().take_mut(expected.len-1))
+		if short!= -1: return false
+	let n=ses_launch_resolved(node:,property:,items:items.as_slice(),children:children.as_slice(),rows:rows.as_slice(),edit dst:buf.as_mut_slice().take_mut(expected.len))
+	if n!=code or not buf.as_slice().eq_at(0,expected): return false
+	return ses_launch_view_case(node:,property:,items:items.as_slice(),children:children.as_slice(),rows:rows.as_slice(),expected:,code:)
+
+pub fn test_ses_launch_bad_scene() -> bool:
+	facets fuel
+	var items:FixedArray[SesLaunchItem,1]=fixed_new()
+	var rows:FixedArray[SesLaunchColour,1]=fixed_new()
+	var children:FixedArray[u32,1]=fixed_new()
+	var dst:FixedArray[u8,1]=fixed_new()
+	items[0]=SesLaunchItem(node:1,y:0,height:0,first:2,count:0)
+	if ses_launch_resolved(node:1,property:b"row_gap",items:items.as_slice(),children:children.as_slice(),rows:rows.as_slice(),edit dst:dst.as_mut_slice())!= -2: return false
+	items[0]=SesLaunchItem(node:1,y:0,height:0,first:1,count:1)
+	return ses_launch_resolved(node:1,property:b"row_gap",items:items.as_slice(),children:children.as_slice(),rows:rows.as_slice(),edit dst:dst.as_mut_slice())== -2
+
+pub fn test_ses_launch_scene_child_limits() -> bool:
+	facets fuel
+	var items:FixedArray[SesLaunchItem,1]=fixed_new()
+	var rows:FixedArray[SesLaunchColour,1]=fixed_new()
+	var children:FixedArray[u32,1]=fixed_new()
+	var dst:FixedArray[u8,1]=fixed_new()
+	children[0]=1
+	for i in 0..<2:
+		items[0]=SesLaunchItem(node:1,y:0,height:0,first:i,count:1-i)
+		if ses_launch_resolved(node:1,property:b"row_gap",items:items.as_slice(),children:children.as_slice(),rows:rows.as_slice(),edit dst:dst.as_mut_slice())!=0: return false
+	return true
+
+fn ses_launch_view_case(node: u32, property: Slice[u8], items: Slice[SesLaunchItem], children: Slice[u32], rows: Slice[SesLaunchColour], expected: Slice[u8], code: i64) -> bool:
+	facets fuel
+	var v=SesLaunchView(op:0,node:,at:0,parent:0,child:0,have:0,y:0,height:0,bits:0)
+	var buf:FixedArray[u8,400]=fixed_new()
+	for step in 0..<40:
+		var present=false
+		var key:u64=0
+		var y:u32=0
+		var height:u32=0
+		if v.op==1 or v.op==3:
+			present=v.at<as_u64(items.len)
+			if present:
+				let row=items[as_u32(v.at)]
+				key=as_u64(row.node)
+				y=row.y
+				height=row.height
+		if v.op==2:
+			let parent=items[as_u32(v.parent)]
+			present=v.child<as_u64(parent.count)
+			if present: key=as_u64(children[parent.first+as_u32(v.child)])
+		if v.op==4:
+			present=v.at<as_u64(rows.len)
+			if present:
+				let colour=rows[as_u32(v.at)]
+				key=colour.key
+				y=colour.light
+		let n=ses_launch_view(edit v:,property:,present:,key:,y:,height:,edit dst:buf.as_mut_slice())
+		if n==1: continue
+		if v.op!=5: return false
+		if n>=0: return n==code and buf.as_slice().eq_at(0,expected)
+		if v.at!=13 or n-as_i64(property.len)!=code: return false
+		if not expected.eq_at(13,property): return false
+		return buf.as_slice().eq_at(0,expected.take(13)) and buf.as_slice().eq_at(13,expected.tail(13+property.len))
+	return false
+
+pub fn test_ses_launch_scene_view_guard() -> bool:
+	facets fuel
+	var v=SesLaunchView(op:0,node:1,at:0,parent:0,child:0,have:0,y:0,height:0,bits:0)
+	var dst:FixedArray[u8,1]=fixed_new()
+	if ses_launch_view(edit v:,property:b"bad",present:false,key:0,y:0,height:0,edit dst:dst.as_mut_slice())!= -1: return false
+	if ses_launch_view(edit v:,property:b"bad",present:true,key:0,y:0,height:0,edit dst:dst.as_mut_slice())!= -2: return false
+	v.op=2
+	if ses_launch_view(edit v:,property:b"",present:true,key:4294967296,y:0,height:0,edit dst:dst.as_mut_slice())!= -2: return false
+	if ses_launch_view(edit v:,property:b"",present:true,key:4294967295,y:0,height:0,edit dst:dst.as_mut_slice())!=1: return false
+	if v.node!=4294967295 or v.op!=3: return false
+	v.at=4294967296
+	if ses_launch_view(edit v:,property:b"",present:true,key:0,y:0,height:0,edit dst:dst.as_mut_slice())!=1: return false
+	if v.at!=4294967297: return false
+	if ses_launch_view(edit v:,property:b"",present:true,key:4294967295,y:0,height:0,edit dst:dst.as_mut_slice())!=1: return false
+	if v.have!=1 or v.op!=2: return false
+	v.op=3
+	if ses_launch_view(edit v:,property:b"",present:true,key:4294967295,y:0x80000000,height:0,edit dst:dst.as_mut_slice())!= -1: return false
+	return v.bits==0x80000000 and v.op==5
+
+pub fn test_ses_launch_scene_payload() -> bool:
+	if ses_launch_gap_bits(y:0x7fc00001,height:0,next:0)!=0x7fc00001: return false
+	if ses_launch_gap_bits(y:0x7fffffff,height:0x7f800001,next:0)!=0x7fc00001: return false
+	if ses_launch_gap_bits(y:0xff800002,height:0x7f800001,next:0)!=0xffc00002: return false
+	if ses_launch_gap_bits(y:0x7fc00001,height:0x7fc00000,next:0)!=0x7fc00001: return false
+	if ses_launch_gap_bits(y:0x7fc00000,height:0x7fc00001,next:0)!=0x7fc00000: return false
+	if ses_launch_gap_bits(y:0x7fc00001,height:0,next:0xff800001)!=0xffc00001: return false
+	if ses_launch_gap_bits(y:0x7f800000,height:0,next:0)!=0xff800000: return false
+	if ses_launch_gap_bits(y:0x7f800000,height:0,next:0x7f800000)!=0x7fc00000: return false
+	if ses_launch_gap_bits(y:0,height:0,next:1)!=1: return false
+	return ses_launch_gap_bits(y:0,height:0,next:0x80000000)==0x80000000

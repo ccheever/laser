@@ -13,6 +13,6 @@ mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_TEST_DEBUG=0
 if [[ -z "${RUST_TREE:-}" && -n "${LANE_ROOT:-}" ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
 case "${1:-check}" in
-    check|audit) exec python3 oracle/combined.py "$@" ;;
+    check|audit|incremental) exec python3 oracle/combined.py "$@" ;;
     *) exec python3 oracle/check.py "$@" ;;
 esac

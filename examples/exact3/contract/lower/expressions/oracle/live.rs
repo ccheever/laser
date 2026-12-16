@@ -30,6 +30,23 @@ fn ordinary(name:&str,src:&str) {
 }
 
 fn main() {
+    // A checked literal, an inlined function and another literal share
+    // the same pool. Check offsets as well as bytes across both writers.
+    let source=r#"fn one() -> number = 1
+assert 2 === 1
+assert one() === 1
+assert (true ? one() : 2) === 2
+assert (true ? one() : 2) === 1
+component App:
+  view:
+    text "ok"
+"#;
+    let file=contract_syntax::parse(source).unwrap();
+    let checked=contract_types::check(&file,style).unwrap();
+    let (plan,items)=contract_lower::compile_assert_plan(&checked).unwrap().unwrap();
+    let bodies:Vec<_>=items.iter().flat_map(|item| [item.lhs,item.rhs.unwrap()])
+        .map(|code|(code.offset,code.len,plan.code(code))).collect();
+    println!("pool {bodies:?}");
     // Exercise the private sort-direction diagnostic after admission.
     let valid="assert sortBy([3,1], x => x, \"desc\") === [3,1]\ncomponent App:\n  view:\n    text \"ok\"\n";
     let file=contract_syntax::parse(valid).unwrap();
@@ -38,6 +55,18 @@ fn main() {
     checked.file=&invalid;
     let errors=contract_lower::compile_assert_plan(&checked).err().unwrap();
     println!("sort {errors:?}");
+    // Replace one checked side to make compilation refuse after inference.
+    // Exercise cleanup after each arm and a failed nested ternary.
+    for (name,side) in [("left","true ? missingLeft : 0"),
+                        ("right","true ? 0 : missingRight"),
+                        ("nested","true ? (false ? 0 : missingInner) : 0")] {
+        let broken=contract_syntax::parse(&format!("assert ({side}) === 0\ncomponent App:\n  view:\n    text \"ok\"\n")).unwrap();
+        let mut job=contract_types::check(&file,style).unwrap();
+        job.file=&broken;
+        let errors=contract_lower::compile_assert_plan(&job).err().unwrap();
+        assert!(!errors.is_empty());
+        println!("ternary-{name} {errors:?}");
+    }
     ordinary("actions",r#"type Point = { value: number }
 component App:
   state first = 0
@@ -91,7 +120,10 @@ component Row
 "#);
     let file=contract_syntax::parse(r#"fn inc(n: number) -> number = n + 1
 fn twice(n: number) -> number = inc(n) + inc(n)
+fn choose(n: number) -> number = true ? (false ? 0 : n) : 2
 assert twice(4) === 10
+assert choose(7) + choose(8) === 15
+assert (true ? (false ? parseId<Item, number>(7) : parseId<Item, string>("8")) : parseId<Item, number>(9)) === parseId<Item, string>("8")
 assert [3,1].map((x, i) => x + i) === [3,2]
 assert [1,2].map(x => [3,4].map((y,i) => x + y + i)) === [[4,6],[5,7]]
 assert sortBy([3,1].filter(x => x > 0), (x,i) => i, "desc") === [1,3]

@@ -1,0 +1,62 @@
+fn ga_pick(name: Slice[u8], named: bool) -> u32:
+	if ga_choose(name:, candidate: b"drift", named:): return 1
+	if ga_choose(name:, candidate: b"greybox", named:): return 2
+	return 0
+
+pub fn test_ga_hosted() -> bool:
+	facets fuel
+	let d=ga_hosted_data
+	for i in 0..<d.len/94:
+		let p=i*94
+		let j=i%6
+		var choice=ga_pick(name: b"", named: false)
+		if j==1: choice=ga_pick(name: b"drift", named: true)
+		if j==2: choice=ga_pick(name: b"greybox", named: true)
+		if j==3: choice=ga_pick(name: b"garden", named: true)
+		if j==4: choice=ga_pick(name: b"", named: true)
+		if j==5: choice=ga_pick(name: b"drif", named: true)
+		if choice!=as_u32(d[p]): return false
+		let id=as_i32(d.read_u32_le(p+2))
+		if ga_device(id:, removed: false)!=d.read_u32_le(p+6): return false
+		if ga_device(id:, removed: true)!=d.read_u32_le(p+10): return false
+		if ga_axis(axis: as_u32(d[p+1]), bits: d.read_u32_le(p+14))!=d.read_u32_le(p+18): return false
+		let x=f32_from_bits(d.read_u32_le(p+22))
+		let y=f32_from_bits(d.read_u32_le(p+26))
+		let f=ga_host_facts(x:, y:, scale: 2.625, left: f32_from_bits(d.read_u32_le(p+30)), top: f32_from_bits(d.read_u32_le(p+34)), right: f32_from_bits(d.read_u32_le(p+38)), bottom: f32_from_bits(d.read_u32_le(p+42)))
+		if f.x!=x or f.y!=y or f.scale!=2.625: return false
+		if f32_to_bits(f.top)!=d.read_u32_le(p+46) or f32_to_bits(f.right)!=d.read_u32_le(p+50): return false
+		if f32_to_bits(f.bottom)!=d.read_u32_le(p+54) or f32_to_bits(f.left)!=d.read_u32_le(p+58): return false
+		let a=ga_pointer(x:, y:)
+		if a.view!=0 or f64_to_bits(a.x)!=d.read_u64_le(p+62) or f64_to_bits(a.y)!=d.read_u64_le(p+70): return false
+		if f64_to_bits(a.origin)!=d.read_u64_le(p+78) or f64_to_bits(a.ratio)!=d.read_u64_le(p+86): return false
+	return true
+
+pub fn test_ga_ring() -> bool:
+	facets fuel
+	for i in 0..<4:
+		let assets=(i&1)!=0
+		let digest=(i&2)!=0
+		if ga_observe(commands: assets, picture: digest)!=(i!=0): return false
+		let make=ga_make(done: 0, assets:, digest:)
+		if make!=1+(i&1): return false
+		var next=ga_make(done: make, assets:, digest:)
+		if digest:
+			if next!=3: return false
+			next=ga_make(done: next, assets:, digest:)
+		for j in 4..<7:
+			if next!=j: return false
+			next=ga_make(done: next, assets:, digest:)
+		if next!=0: return false
+		var cap=as_u64(i)
+		if i==0: cap=1
+		var pos: u64=0
+		for k in 0..<12:
+			let n=as_u64(k)
+			let ring=ga_ring(capacity: as_u64(i), written: n)
+			if ring.capacity!=cap or ring.slot!=pos or ring.overwrite!=(n>=cap): return false
+			var lost: u64=0
+			if n>=cap: lost=n-cap
+			if ring.lost!=lost: return false
+			pos+=1
+			if pos==cap: pos=0
+	return true

@@ -1,0 +1,88 @@
+// One arena per work list. Held bodies retain their generation.
+// Movers, rereads and retries use generation zero for physical ids.
+pub record P3WorkId:
+	index: u32
+	generation: u32
+
+pub fn p3_work_id(index, generation: u32) -> P3WorkId:
+	return P3WorkId(index:, generation:)
+
+fn p3_work_lower(rows: Arena[P3WorkId], id: P3WorkId) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let i=lo+(hi-lo)/2
+		let old=rows.at(i)
+		if old.index<id.index or (old.index==id.index and old.generation<id.generation): lo=i+1
+		else: hi=i
+	return lo
+
+pub fn p3_work_find(rows: Arena[P3WorkId], id: P3WorkId) -> u32:
+	facets fuel
+	let at=p3_work_lower(rows:, id:)
+	if at==rows.len: return at
+	let old=rows.at(at)
+	if old.index!=id.index or old.generation!=id.generation: return rows.len
+	return at
+
+pub fn p3_work_add(edit rows: Arena[P3WorkId], id: P3WorkId) -> bool:
+	facets fuel
+	let at=p3_work_lower(rows:, id:)
+	let n=rows.len
+	if at<n:
+		let old=rows.at(at)
+		if old.index==id.index and old.generation==id.generation: return true
+	if not rows.push(id): return false
+	for k in 0..<(n-at):
+		let slot=n-k
+		let old=rows.at(slot-1)
+		rows[slot]=old
+	rows[at]=id
+	return true
+
+pub fn p3_work_drop(edit rows: Arena[P3WorkId], index: u32) -> u32:
+	facets fuel
+	let n=rows.len
+	let at=p3_work_lower(rows:, id: p3_work_id(index:, generation: 0))
+	var kept=at
+	for i in at..<n:
+		let row=rows.at(i)
+		if row.index==index: continue
+		rows[kept]=row
+		kept=kept+1
+	for j in kept..<n: rows.pop()
+	return n-kept
+
+// Keep the old revision until the complete retry snapshot fits.
+pub fn p3_work_snapshot(src: Arena[P3WorkId], edit dst: Arena[P3WorkId]) -> bool:
+	facets fuel
+	requires dst.len==0
+	for i in 0..<src.len:
+		if not dst.push(src.at(i)):
+			dst.clear()
+			return false
+	return true
+
+pub fn p3_work_clear(edit rows: Arena[P3WorkId]) -> u32:
+	let count=rows.len
+	rows.clear()
+	return count
+
+fn p3_include_all(id, other: u32, marked: bool) -> bool:
+	return true
+
+fn p3_include_later(id, other: u32, marked: bool) -> bool:
+	return other>id
+
+fn p3_include_frontier(id, other: u32, marked: bool) -> bool:
+	return other>id or not marked
+
+fn p3_include_apply(id, other: u32, marked: bool, include: fn(id: u32, other: u32, marked: bool) -> bool) -> bool:
+	return include(id:, other:, marked:)
+
+pub fn p3_neighbor(mode, id, other: u32, marked: bool) -> bool:
+	requires mode<=2
+	if mode==0: return p3_include_apply(id:, other:, marked:, include: p3_include_all)
+	if mode==1: return p3_include_apply(id:, other:, marked:, include: p3_include_later)
+	return p3_include_apply(id:, other:, marked:, include: p3_include_frontier)

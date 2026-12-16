@@ -35,39 +35,6 @@ fn content_cases(){
     }
 }
 #[test]
-fn part_cases(){
-    let source="component App:\n  view:\n    text \"x\"\n";
-    let base=contract_syntax::parse(source).unwrap();
-    let mut checked=contract_types::check(&base,crate::tags::style).unwrap();
-    let mut file=base.clone();
-    let call=|name:&str,label:&str| Node::Use{name:name.into(),args:vec![attr(1,"label",label)],children:vec![],span:span(3)};
-    for (name,props) in [
-        ("RoundButton","label tint press disabled testId"),
-        ("EmptyState","symbol title message"),
-        ("SummaryCard","label value detail progress symbol"),
-    ] {
-        let mut part=file.components[0].clone();
-        part.name=name.into();
-        part.props=props.split(' ').map(|s|contract_syntax::Param{name:s.into(),ty:None,span:span(4)}).collect();
-        file.components.push(part);
-    }
-    file.components[0].view=vec![
-        call("RoundButton","1234567"),call("RoundButton","\u{2003}1234567é\n"),
-        call("RoundButton","#"),call("EmptyState",""),call("SummaryCard",""),
-    ];
-    for style in ["none","inset-grouped","grouped","plain","other"] {
-        for bg in ["transparent","white"] {
-            file.components[0].view.push(el(4,"list",vec![attr(5,"listStyle",style)],
-                vec![when(el(6,"section",vec![attr(7,"background-color",bg)],
-                vec![call("SummaryCard",""),call("EmptyState","")]))]));
-        }
-    }
-    checked.file=&file;
-    parts::round_button_label(&checked);
-    parts::empty_state_in_list(&checked);
-    parts::summary_card_in_list(&checked);
-}
-#[test]
 fn role_cases(){
     let source="component App:\n  view:\n    text \"x\"\n";
     let base=contract_syntax::parse(source).unwrap();

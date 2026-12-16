@@ -77,32 +77,68 @@ pub fn del_ibex(module,offset: u32,edit dst: Slice[u8]) -> u32:
 // Archive columns are encoded in BTreeMap iteration order. Numeric keys
 // use four bytes and Ibex keys use a length prefix. The output is an
 // ordinal for each frame or the index of the first unresolved input.
+record DelSite:
+  code: u32
+  start: u32
+
+// The caller lends a wire column. K builds and owns the typed search
+// table for this request, including variable-width Ibex key ranges.
+fn del_site_table(edit table: Arena[DelSite],kind: u32,keys: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var cursor: u32=0
+  while cursor<keys.len:
+    if keys.len-cursor<4: return false
+    let code=del_word(s: keys,i: cursor)
+    cursor+=4
+    let row=DelSite(code:,start: cursor)
+    if not table.push(row): return false
+    if kind==1:
+      if code>keys.len-cursor: return false
+      cursor+=code
+  return true
+
+fn del_site_order(keys: Slice[u8],start,n: u32,key: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<n:
+    if i==key.len: return 2
+    if keys[start+i]<key[i]: return 1
+    if keys[start+i]>key[i]: return 2
+  if n<key.len: return 1
+  return 0
+
 @export_abi
 pub fn del_sites(kind,module,count: u32,ids: Slice[u32],keys: Slice[u8],edit frames: Slice[u32]) -> u32:
   facets no_gc, fuel
+  if count==0: return 0
+  var table: Arena[DelSite]=arena_new(0)
+  if not del_site_table(edit table:,kind:,keys:): return 0
   var key: FixedArray[u8,21]=fixed_new()
   for i in 0..<count:
     var n: u32=0
     if kind==1:
       n=del_ibex(module:,offset: ids[i],edit dst: key.as_mut_slice())
-    var index: u32=0
-    var cursor: u32=0
+    var lo: u32=0
+    var hi=table.len
     var found=false
-    while cursor<keys.len:
-      let code=del_word(s: keys,i: cursor)
-      cursor+=4
+    while lo<hi:
+      let mid=lo+(hi-lo)/2
+      let row=table.at(mid)
+      var cmp: u32=2
       if kind==1:
-        if code==n:
-          found=true
-          for j in 0..<n:
-            if key[j]!=keys[cursor+j]: found=false
-        cursor+=code
+        cmp=del_site_order(keys:,start: row.start,n: row.code,key: key.as_slice().take(n))
+      else if row.code==ids[i]:
+        cmp=0
+      else if row.code<ids[i]:
+        cmp=1
+      if cmp==0:
+        frames[i]=mid
+        found=true
+        break
+      if cmp==1:
+        lo=mid+1
       else:
-        found=code==ids[i]
-      if found: break
-      index+=1
+        hi=mid
     if not found: return i
-    frames[i]=index
   return count
 
 @export_abi

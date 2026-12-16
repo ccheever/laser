@@ -1,0 +1,22 @@
+// Mutation probes for error digits and for a merge that exhausts its
+// right run while a smaller key remains in the next, unsorted run.
+pub fn test_painted_digit_capacity() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 12]=fixed_new()
+	for i in 0..<12:
+		if painted_error(edit dst: dst.as_mut_slice().take_mut(i), first: b"a", id: 4294967295, last: b"b")!=-1: return false
+	if painted_error(edit dst: dst.as_mut_slice(), first: b"a", id: 4294967295, last: b"b")!=-14: return false
+	return dst.as_slice().eq_at(0,b"a4294967295b")
+
+pub fn test_painted_short_last_run() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u8, 500]=fixed_new()
+	for i in 1..<5:
+		rows[100*i+4]=1
+		rows[100*i+88]=as_u8(5-i)
+	var slots: Arena[u32]=arena_new(0)
+	if not painted_order(rows: rows.as_slice(), edit slots:): return false
+	if slots.at(0)!=0: return false
+	for i in 1..<5:
+		if slots.at(i)!=5-i: return false
+	return true

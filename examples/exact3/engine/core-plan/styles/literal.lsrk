@@ -1,0 +1,41 @@
+fn cp_styles_fixed_value(s: Slice[u8], kind:u32) -> bool:
+	if kind==3: return s.len!=0
+	if kind!=1 and kind!=2: return false
+	var n=s.len
+	if kind==1 and n!=0:
+		if n>=3 and s.eq_at(n-3,b"rem"): n-=3
+		else if n>=2 and (s.eq_at(n-2,b"px") or s.eq_at(n-2,b"em")): n-=2
+		else if s[n-1]==37: n-=1
+	let parsed=num_parse_f32(s.take(n))
+	return parsed.status==0 and (parsed.bits&0x7f800000)!=0x7f800000
+
+fn cp_styles_fixed(pool: Slice[u8], rows: Slice[u32], k:u32, scalar:bool) -> u64:
+	if k==4294967295: return CP_STYLES_MISS
+	let kind=rows[k+6]
+	let lo=rows[k+2]
+	let hi=rows[k+3]
+	let head=pool.take(hi)
+	let value=head.tail(lo)
+	if kind==0 and not scalar and cp_styles_colour_value(value): return cp_styles_span(lo:,hi:)
+	if rows[k+4]!=rows[k+5] or rows[k+7]!=0 or (scalar and kind==3): return CP_STYLES_MISS
+	let span=cp_styles_trim(value)
+	if span==CP_STYLES_MISS: return CP_STYLES_MISS
+	let left=as_u32(span)
+	let right=as_u32(span>>32)
+	let part=value.take(right)
+	if not cp_styles_fixed_value(s:part.tail(left),kind:): return CP_STYLES_MISS
+	return cp_styles_span(lo:lo+left,hi:lo+right)
+
+@export_abi
+pub fn cp_fixed_literal(pool: Slice[u8], rows: Slice[u32], name: Slice[u8]) -> u64:
+	return cp_styles_fixed(pool:,rows:,k:cp_styles_find(pool:,rows:,name:),scalar:false)
+
+@export_abi
+pub fn cp_fixed_scalar(pool: Slice[u8], rows: Slice[u32], name: Slice[u8]) -> u64:
+	return cp_styles_fixed(pool:,rows:,k:cp_styles_find(pool:,rows:,name:),scalar:true)
+
+@export_abi
+pub fn cp_any_token(pool: Slice[u8], rows: Slice[u32], name: Slice[u8]) -> u64:
+	let k=cp_styles_find(pool:,rows:,name:)
+	if k==0xffffffff: return CP_STYLES_MISS
+	return cp_styles_span(lo:rows[k+2],hi:rows[k+3])

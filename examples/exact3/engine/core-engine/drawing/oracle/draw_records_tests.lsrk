@@ -50,3 +50,51 @@ pub fn test_ce_drawing_invalidation() -> bool:
 	if ce_drawing_layout(edit q: q.as_mut_slice(), slot: 1, layout: l.as_slice())!=6: return false
 	ids[0]=0
 	return not ce_drawing_remove(edit q: q.as_mut_slice(),slot: 1,live: ids.as_slice())
+
+pub fn test_ce_drawing_tombstone() -> bool:
+	var q: FixedArray[u64,64]=fixed_new()
+	var live: FixedArray[u64,1]=fixed_new()
+	if ce_drawing_observe(edit q: q.as_mut_slice(), key: 4294967303, now: 0,same: false)!=1: return false
+	if ce_drawing_observe(edit q: q.as_mut_slice(), key: 7, now: 0,same: false)!=2: return false
+	ce_drawing_appearance(edit q: q.as_mut_slice(),dark: false)
+	if q[4]!=0: return false
+	ce_drawing_appearance(edit q: q.as_mut_slice(),dark: true)
+	if q[4]!=2: return false
+	if ce_drawing_next(edit q: q.as_mut_slice())!=2: return false
+	if not ce_drawing_remove(edit q: q.as_mut_slice(), slot: 1, live: live.as_slice().take(0)): return false
+	if ce_drawing_at(q:q.as_slice(),slot:1)!=0: return false
+	if ce_drawing_next(edit q: q.as_mut_slice())!=0: return false
+	ce_drawing_wake(edit q: q.as_mut_slice(),resource: 0)
+	return ce_drawing_next(edit q: q.as_mut_slice())==0
+
+pub fn test_ce_drawing_reset() -> bool:
+	var q: FixedArray[u64,40]=fixed_new()
+	var layout: FixedArray[u64,6]=fixed_new()
+	layout[2]=1065353216
+	layout[3]=1065353216
+	if ce_drawing_observe(edit q: q.as_mut_slice(), key: 8, now: 0,same: false)!=1: return false
+	if ce_drawing_layout(edit q: q.as_mut_slice(), slot: 1, layout: layout.as_slice())!=6: return false
+	if ce_drawing_next(edit q:q.as_mut_slice())!=1: return false
+	if ce_drawing_take(edit q:q.as_mut_slice(),slot:1,block:0,stamp:0,scale:4607182418800017408)!=1: return false
+	if ce_drawing_deliver(edit q:q.as_mut_slice(),slot:1,reply:0)!=0: return false
+	if ce_drawing_publish(edit q:q.as_mut_slice())!=4294967297: return false
+	if ce_drawing_observe(edit q:q.as_mut_slice(),key:8,now:1,same:false)!=1: return false
+	if q[3]!=0 or q[28]!=1 or q[22]!=0: return false
+	if ce_drawing_next(edit q:q.as_mut_slice())!=1: return false
+	if ce_drawing_take(edit q:q.as_mut_slice(),slot:1,block:0,stamp:0,scale:4607182418800017408)!=1: return false
+	if ce_drawing_deliver(edit q:q.as_mut_slice(),slot:1,reply:2)!=0: return false
+	if q[3]!=1 or q[28]!=0: return false
+	if ce_drawing_publish(edit q:q.as_mut_slice())!=4294967297: return false
+	layout[0]=1065353216
+	if ce_drawing_layout(edit q:q.as_mut_slice(),slot:1,layout:layout.as_slice())!=6: return false
+	if ce_drawing_next(edit q:q.as_mut_slice())!=1: return false
+	if ce_drawing_next(edit q:q.as_mut_slice())!=0: return false
+	if ce_drawing_publish(edit q:q.as_mut_slice())!=4294967297: return false
+	return q[22]==1
+
+pub fn test_ce_drawing_empty_header() -> bool:
+	var q: FixedArray[u64,16]=fixed_new()
+	ce_drawing_finish_take(edit q:q.as_mut_slice().take_mut(15),count:1,failed:false)
+	if q[8]!=0: return false
+	ce_drawing_finish_take(edit q:q.as_mut_slice(),count:1,failed:false)
+	return q[8]==1

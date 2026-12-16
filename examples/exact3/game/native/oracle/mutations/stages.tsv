@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+stages.lsrk	4	1	or	and	refused	25	if check and (sec>15 or (sec==15 and ns>0)): return 2
+stages.lsrk	4	1	==	!=	refused	25	if check and (sec>15 or (sec==15 and ns>0)): return 2
+stages.lsrk	4	1	and	or	refused	26	if check and (sec>15 or (sec==15 and ns>0)): return 2
+stages.lsrk	5	1	visible and width!=0 and height!=0	false	refused	22	if visible and width!=0 and height!=0: return 1
+stages.lsrk	5	1	visible and width!=0 and height!=0	true	refused	24	if visible and width!=0 and height!=0: return 1

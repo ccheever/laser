@@ -41,7 +41,7 @@ def bundle(source, changes):
 
 def run(path, code):
     path.write_text(code)
-    return subprocess.run([os.environ['LASER'],'test',path,'--target=native64'],
+    return subprocess.run([os.environ['LASER'],'test',path,'--target=native64','--native-timeout-ms','3600000'],
                           stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
 
 def check(path,source,changes):

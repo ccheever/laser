@@ -1,0 +1,100 @@
+from "checked.lsrk" import CtFileLease, ct_checked_find
+
+// Directory and fields belong to the same lease as checked expressions.
+// Directory slots follow declaration order. Empty shapes have no fields.
+pub record CtCheckedShape:
+	generation: u32
+	status: u32
+	shape: u32
+	name: u32
+	count: u32
+
+pub record CtCheckedField:
+	status: u32
+	position: u32
+	name: u32
+	ty: u32
+
+pub fn ct_shapes_create(file: Slice[u32], edit shapes: Slice[u32], generation: u32) -> bool:
+	requires file.len>=7 and shapes.len>=3
+	if file[0]!=generation or file[1]!=1: return false
+	shapes[0]=generation
+	shapes[1]=0
+	shapes[2]=0
+	return true
+
+fn ct_shapes_valid(shapes: Slice[u32], generation: u32) -> bool:
+	return shapes.len>=3 and shapes[0]==generation and shapes[1]<=(shapes.len-3)/3
+
+pub fn ct_shape_declare(file: Slice[u32], edit shapes: Slice[u32], generation, name: u32) -> u32:
+	facets no_gc, fuel
+	requires file.len>=7 and shapes.len>=3
+	if file[0]!=generation or file[1]!=1 or not ct_shapes_valid(shapes:, generation:) or name==4294967295: return 4294967293
+	let id=shapes[1]
+	for i in 0..<id:
+		if shapes[3+3*i]==name: return 4294967293
+	if id==(shapes.len-3)/3: return 4294967295
+	let pos=3+3*id
+	shapes[pos]=name
+	shapes[pos+1]=shapes[2]
+	shapes[pos+2]=0
+	shapes[1]=id+1
+	return id
+
+pub fn ct_shape_edit(file: Slice[u32], edit shapes, edit fields: Slice[u32], generation, shape, position, name, ty: u32) -> bool:
+	requires file.len>=7 and shapes.len>=3
+	if file[0]!=generation or file[1]!=1 or not ct_shapes_valid(shapes:, generation:): return false
+	if shape>=shapes[1] or ty>=4294967293 or name==4294967295: return false
+	let pos=3+3*shape
+	let first=shapes[pos+1]
+	let count=shapes[pos+2]
+	if first>shapes[2] or count>shapes[2]-first or position>count: return false
+	let at=first+position
+	if at>=fields.len/2: return false
+	if position==count:
+		if shape!=shapes[1]-1 or at!=shapes[2]: return false
+		shapes[2]+=1
+		shapes[pos+2]+=1
+	fields[at*2]=name
+	fields[at*2+1]=ty
+	return true
+
+fn ct_shape_none(generation, status: u32) -> CtCheckedShape:
+	return CtCheckedShape(generation:, status:, shape: 4294967295, name: 4294967295, count: 0)
+
+pub fn ct_shape_find(file, shapes: Slice[u32], generation, name: u32) -> CtCheckedShape:
+	facets no_gc, fuel
+	requires file.len>=7 and shapes.len>=3
+	let lease=ct_checked_find(file:, generation:)
+	if lease.status!=2 or not ct_shapes_valid(shapes:, generation:): return ct_shape_none(generation:, status: 3)
+	let n=shapes[1]
+	for i in 0..<n:
+		let pos=3+3*i
+		if shapes[pos]==name:
+			return CtCheckedShape(generation:, status: 2, shape: i, name:, count: shapes[pos+2])
+	return ct_shape_none(generation:, status: 0)
+
+fn ct_field_none(status: u32) -> CtCheckedField:
+	return CtCheckedField(status:, position: 4294967295, name: 4294967295, ty: 4294967295)
+
+// A positional read and a spelling lookup share the same range checks.
+pub fn ct_shape_field(file, shapes, fields: Slice[u32], generation, shape, position: u32) -> CtCheckedField:
+	requires file.len>=7 and shapes.len>=3
+	let lease=ct_checked_find(file:, generation:)
+	if lease.status!=2 or not ct_shapes_valid(shapes:, generation:) or shape>=shapes[1]: return ct_field_none(status: 3)
+	let pos=3+3*shape
+	let first=shapes[pos+1]
+	let count=shapes[pos+2]
+	if shapes[2]>fields.len/2 or first>shapes[2] or count>shapes[2]-first: return ct_field_none(status: 3)
+	if position>=count: return ct_field_none(status: 0)
+	let at=2*(first+position)
+	return CtCheckedField(status: 2, position:, name: fields[at], ty: fields[at+1])
+
+pub fn ct_shape_lookup(file, shapes, fields: Slice[u32], generation, shape, name: u32) -> CtCheckedField:
+	facets no_gc, fuel
+	requires file.len>=7 and shapes.len>=3
+	let limit=fields.len/2
+	for position in 0..<(limit+1):
+		let row=ct_shape_field(file:, shapes:, fields:, generation:, shape:, position:)
+		if row.status!=2 or row.name==name: return row
+	return ct_field_none(status: 0)

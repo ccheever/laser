@@ -1,0 +1,5 @@
+// Thin bridge for the Exact3 diagnostic crate. The web join exports the
+// request and payload operations. The standalone ABI also links the owner.
+@export_abi
+pub fn web_census_apply(op: u32, record_bytes,value: Slice[u8], edit nodes: Slice[u64], edit bytes: Slice[u8], edit dst: Slice[u8]) -> u64:
+	return dg_run(op:,s: record_bytes,aux: value,edit t: nodes,edit b: bytes,edit dst:)

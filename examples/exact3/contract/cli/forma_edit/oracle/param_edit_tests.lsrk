@@ -1,0 +1,37 @@
+pub fn test_cli_fe_param_lookup() -> bool:
+	if cli_fe_attr_ordinal(b"step")!=1 or cli_fe_attr_ordinal(b"priority")!=7: return false
+	if cli_fe_attr_ordinal(b"tep")!=CLI_FE_NONE or cli_fe_attr_ordinal(b"")!=CLI_FE_NONE: return false
+	var spans: FixedArray[u32,12]=fixed_new()
+	for i in 0..<4:
+		spans[3*i]=1
+		spans[3*i+1]=1+i
+		spans[3*i+2]=1
+	spans[0]=0
+	let c=cli_fe_component(total: 4,names: b"Caba",spans: spans.as_slice(),component: b"C",name: b"a")
+	if c.found!=2 or c.last!=4 or c.count!=3: return false
+	let missing=cli_fe_component(total: 4,names: b"Caba",spans: spans.as_slice(),component: b"C",name: b"x")
+	return missing.found==0
+
+pub fn test_cli_fe_param_refusal_status() -> bool:
+	var w=CliFeWriter(n: 0,status: 0)
+	var dst: FixedArray[u8,256]=fixed_new()
+	if cli_fe_lit(s: b"\x01\x01\x00\x00\x00x",p: 0,edit w:,edit dst: dst.as_mut_slice().take_mut(4)): return false
+	if w.status!=2: return false
+	w.status=0
+	let data=b"\x03X\x00\x00\x00\x05\x00\x00\x00attrs\x00\x00\x00\x00\x00\x09\x00\x00\x00component\x01\x01\x00\x00\x00C\x07\x00\x00\x00default\x01\x04\x00\x00\x00a\x0a\x22b\x04\x00\x00\x00kind\x01\x06\x00\x00\x00length\x04\x00\x00\x00name\x01\x03\x00\x00\x00one"
+	if cli_fe_param_line(s: data,p: 0,edit w:,edit dst: dst.as_mut_slice()): return false
+	return w.status==1 and dst[0]==1
+
+pub fn test_cli_fe_param_section_boundary() -> bool:
+	var spans: FixedArray[u32,6]=fixed_new()
+	spans[1]=1
+	spans[2]=1
+	spans[3]=1
+	spans[4]=3
+	spans[5]=1
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=cli_param_change(text: b"component C",names: b"C",spans: spans.as_slice().take(3),component: b"C",name: b"a",kind: b"length",default_value: b"0",attrs: b"",adding: true,edit dst: dst.as_mut_slice())
+	if n<=0 or dst[0]!=1: return false
+	let text=b"component C\n  params\n    a: length = \"0\""
+	let m=cli_param_change(text:,names: b"Ca",spans: spans.as_slice(),component: b"C",name: b"a",kind: b"",default_value: b"",attrs: b"",adding: false,edit dst: dst.as_mut_slice())
+	return m==12 and dst.as_slice().eq_at(0,b"\x00component C")

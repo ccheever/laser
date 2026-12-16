@@ -1,2 +1,24 @@
 file	line	was	became	edit	reason
 shared/geometry.lsrk	57	4	5	frame.kind<=4 to frame.kind<=5	p3_geometry_create independently requires the same tag range before the store can edit an arena. The guard test for tag 5 observes the same precondition refusal.
+shared/scratch.lsrk	50	<	<=	next<8	Equal operands assign eight to an existing eight.
+shared/scratch.lsrk	50	8	7	next<8	The doubled u32 capacity is even, so next cannot equal seven.
+shared/scratch.lsrk	50	8	9	next<8	Only equality at eight changes the branch. Assigning eight still gives eight.
+shared/scratch.lsrk	51	>	>=	next>row.limit	Reassigning the same value at equality preserves all three lengths.
+shared/proxy.lsrk	38	1	2	loan.present<=1	The store immediately calls p3_proxy_create. It requires the original range before editing any slot. Both versions refuse code 2.
+shared/proxy.lsrk	60	0x7f800000	0x7f800001	mask in p3_proxy_finite	A finite exponent cannot match 255. Both infinities have a zero low bit. LLP 0040.000 defines f32_to_bits on every NaN as 0x7fc00000, also even. Adding bit zero to the mask therefore changes no result.
+shared/part.lsrk	30	4	5	store kind	p3_part_index requires kind at most four before the first edit.
+shared/part.lsrk	38	4	5	select kind	p3_part_create checks the original kind bound before any ordinal edit.
+shared/slots.lsrk	10	1	2	presence	p3_slot_create always passes the same loan to p3_proxy_create, which checks presence again before reading the masks.
+shared/solver_bodies.lsrk	34	<	<=	end slot	p3_body_edit immediately checks slot against the same arena length. The slot at the end receives the same refusal.
+shared/tree_nodes.lsrk	18	<=	<	node start	The second conjunct requires eleven available words. Equality with the end already refuses the loan.
+shared/tree_hits.lsrk	11	<	<=	moved predecessor	The first disjunct always skips the identical id before inspecting the moved predecessor.
+shared/tree_hits.lsrk	22	false	true	collect moved	p3_hit_collect uses only other, slot and the destination. The moved indicator only affects the relist sink.
+shared/tree_hits.lsrk	22	0	1	collect id	p3_hit_collect emits other, independent of the query id, which only the relist sink reads.
+shared/shape_spans.lsrk	17	>	>=	row.start>total	A row starting at total cannot fit a positive length. The adjacent length checks already refuse it.
+shared/shape_spans.lsrk	22	>	>=	previous range overflow	An end of 0xffffffff would require the next positive length row to start there and end outside total.
+shared/shape_spans.lsrk	22	0xffffffff	0xfffffffe	previous range overflow	Every previously admitted row has a positive length so its start is at most 0xfffffffe. The only changed end, 0xffffffff, cannot be followed by another nonempty row.
+shared/ledger.lsrk	39	2	3	greater	At 47467334ce, the private comparator has only callers that test for zero or one. Both other values select greater.
+shared/ledger.lsrk	41	2	3	greater	At 47467334ce, the private comparator has only callers that test for zero or one. Both other values select greater.
+shared/ledger.lsrk	49	2	3	lower bound	At 47467334ce, the unbounded search can choose any pivot inside the half-open range. Dividing by three still shrinks the range on both branches.
+shared/changed_paths.lsrk	13	<=	<	loan start	At equality the remaining length is zero. The second check already requires seven words.
+shared/kernel.lsrk	30	false	true	initial readiness	The next if and else both assign ready before its first read. The branch callbacks depend only on cached and current.

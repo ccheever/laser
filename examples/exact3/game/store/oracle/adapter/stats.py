@@ -1,8 +1,8 @@
-"""Store the generated K value in a Cell. Pass short loans into the ABI."""
+"""A Cell retains a slot in the K work owner. Copies of the four charges live for one ABI call."""
 
 
 def counters(s, replace):
-    s = s.replace('#[derive(Clone, Copy, Debug, PartialEq, Eq)]', '#[derive(Clone, Copy, Debug)]')
+    s = s.replace('#[derive(Clone, Copy, Debug, PartialEq, Eq)]', '#[derive(Clone, Copy)]')
     s += '''
 impl PartialEq for ColumnStats {
     fn eq(&self, other: &Self) -> bool {
@@ -15,23 +15,55 @@ impl PartialEq for ColumnStats {
 }
 
 impl Eq for ColumnStats {}
+
+impl std::fmt::Debug for ColumnStats {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut names = [0; 192];
+        let size = crate::k::gs_stats_debug(&mut names).unwrap() as usize;
+        let mut labels = std::str::from_utf8(&names[..size]).unwrap().split('|');
+        let mut record = f.debug_struct(labels.next().unwrap());
+        let values: [&dyn std::fmt::Debug; 12] = [
+            &self.id, &self.name, &self.class, &self.row_bytes, &self.page_rows,
+            &self.live_rows, &self.allocated_pages, &self.page_slots, &self.pages_copied,
+            &self.bytes_copied, &self.rows_written, &self.copied_subpages_64,
+        ];
+        for field in values {
+            record.field(labels.next().unwrap(), field);
+        }
+        assert!(labels.next().is_none());
+        record.finish()
+    }
+}
 '''
     return replace(s, '#[derive(Default)]', '/// Per-column occupancy', '''
-pub(crate) struct ColumnCounters(pub(crate) Cell<crate::k::GsColumnStats>);
+pub(crate) struct ColumnCounters(Cell<u32>);
 
 #[cfg(debug_assertions)]
 impl Default for ColumnCounters {
     fn default() -> Self {
-        Self(Cell::new(crate::k::gs_stats_empty().unwrap()))
+        Self(Cell::new(u32::MAX))
     }
 }
 
 #[cfg(debug_assertions)]
 impl ColumnCounters {
-    pub(crate) fn apply<R>(&self, f: impl FnOnce(&mut crate::k::GsColumnStats) -> R) -> R {
-        let mut value = self.0.get();
+    pub(crate) fn get(&self, work: &crate::Work) -> crate::k::GsColumnStats {
+        let mut value = crate::k::gs_stats_empty().unwrap();
+        let [pages, bytes, rows, subpages] = work.read_charges(self.0.get());
+        value.pages_copied = pages;
+        value.bytes_copied = bytes;
+        value.rows_written = rows;
+        value.copied_subpages_64 = subpages;
+        value
+    }
+    pub(crate) fn set(&self, work: &crate::Work, value: crate::k::GsColumnStats) {
+        self.0.set(work.write_charges(self.0.get(), &[value.pages_copied, value.bytes_copied,
+            value.rows_written, value.copied_subpages_64]));
+    }
+    pub(crate) fn apply<R>(&self, work: &crate::Work, f: impl FnOnce(&mut crate::k::GsColumnStats) -> R) -> R {
+        let mut value = self.get(work);
         let result = f(&mut value);
-        self.0.set(value);
+        self.set(work, value);
         result
     }
 }
@@ -44,12 +76,12 @@ def snapshots(src, replace):
     s = column.read_text()
     s = replace(s, '                self.counters\n                    .pages_copied',
                 '                self.sides[page].copied_epoch', '''
-                assert!(self.counters.apply(|v|
+                assert!(self.counters.apply(self.work(), |v|
                     crate::k::gs_stats_copy(v, self.table.kind.page_bytes()).unwrap()),
                     "attempt to add with overflow");
 ''')
     s = replace(s, '            if side.copied_epoch.get()', '        }\n        self.work().add(Count::RowsMarked', '''
-            let bits = self.counters.apply(|v| crate::k::gs_stats_touch(v,
+            let bits = self.counters.apply(self.work(), |v| crate::k::gs_stats_touch(v,
                 side.copied_epoch.get(), self.epoch.get(), side.copied_subpages.get() as u32,
                 row as u32).unwrap());
             side.copied_subpages.set(bits.try_into().expect("subpage mask"));
@@ -58,11 +90,11 @@ def snapshots(src, replace):
             .rows_written
             .set(self.counters.rows_written.get() + 1);'''
     assert s.count(write) == 2
-    s = s.replace(write, '''assert!(self.counters.apply(|v| crate::k::gs_stats_written(v, 1).unwrap()),
+    s = s.replace(write, '''assert!(self.counters.apply(self.work(), |v| crate::k::gs_stats_written(v, 1).unwrap()),
                 "attempt to add with overflow");''')
     s = replace(s, '            let touched_rows: u64 = words.iter()',
                 '        }\n    }\n\n    /// Releases the pages', '''
-            let bits = self.counters.apply(|v| crate::k::gs_stats_batch(v, words,
+            let bits = self.counters.apply(self.work(), |v| crate::k::gs_stats_batch(v, words,
                 side.copied_epoch.get(), self.epoch.get(), side.copied_subpages.get() as u32).unwrap());
             side.copied_subpages.set(bits.try_into().expect("subpage mask"));
 ''')
@@ -70,10 +102,10 @@ def snapshots(src, replace):
     codec = src/'column/codec.rs'
     s = codec.read_text()
     s = replace(s, '            self.counters.pages_copied.set(0);', '            for side in &self.sides', '''
-            self.counters.0.set(crate::k::gs_stats_empty().unwrap());
+            self.counters.set(self.work(), crate::k::gs_stats_empty().unwrap());
 ''')
     s = replace(s, '        let (pages_copied, bytes_copied,', '\n    }\n\n    /// Rewrites saved', '''
-        let charges = self.counters.0.get();
+        let charges = self.counters.get(self.work());
         #[cfg(not(debug_assertions))]
         let charges = crate::k::gs_stats_empty().unwrap();
         let name = kind.name();

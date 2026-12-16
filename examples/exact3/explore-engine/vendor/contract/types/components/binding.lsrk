@@ -1,0 +1,43 @@
+// Preserve each typed wrapper. Name, call, ternary and other expressions
+// are terminal. The mode selects validation, declaration lookup or
+// resolution inside the child component that declared the derive.
+fn ct_cp_unwrap(p: Slice[u32],start: u32) -> u32:
+	var i=start
+	while p[i]==0: i+=1
+	return p[i]
+
+@export_abi
+pub fn ct_components_binding(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let form=ct_cp_unwrap(p:,start: 2)
+	if p[0]==0 and (form==1 or form==2): return 0
+	let fmt=b"`$a` is an `action` $b and needs an action name or `action(args)`$c"
+	let hint=b"; write one action that chooses, and pass its name"
+	var count: u32=0
+	if p[0]!=0 or form==3: count=hint.len
+	let remedy=hint.take(count)
+	if p[1]!=0: return ct_ag_msg(code: 2,fmt:,a:,b: b"inject",c: remedy,d:,edit dst:)
+	return ct_ag_msg(code: 1,fmt:,a:,b: b"prop",c: remedy,d:,edit dst:)
+
+// 0 plain, 1 computed, 2+index requests the child or binding at index.
+// Ref tags match the Rust declaration order, 11 means absent.
+@export_abi
+pub fn ct_components_computed(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==2:
+		if p[1]==0: return 0
+		return 0x100000000
+	let n=p[1]
+	if p[0]==1:
+		for i in 0..<n:
+			let at=2+2*i
+			if ct_ag_eq(a: b,b: a.tail(p[at]).take(p[at+1])): return ct_ag_result(code: i+2,n: 0)
+		return 0x100000000
+	let form=ct_cp_unwrap(p:,start: 4+2*n)
+	let ref=p[2]
+	if (form!=1 and form!=2) or p[3]!=11: return 0
+	if form==1 and ref==1:
+		for i in 1..<n:
+			let at=4+2*i
+			if ct_ag_eq(a: b,b: a.tail(p[at]).take(p[at+1])): return ct_ag_result(code: i+2,n: 0)
+		return 0x100000000
+	if ref==4 or ref==5: return 0
+	return 0x100000000

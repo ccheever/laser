@@ -1,0 +1,23 @@
+from "walk.lsrk" import CliGraphDocument, CliGraphUse, cli_graph_walk
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table, cli_source_unit
+
+@export_abi
+pub fn cli_graph_walk_bench(n: u32, edit paths: Slice[u32], edit visits: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if n==0 or n>64 or paths.len<n: return -2
+	var docs: FixedArray[CliGraphDocument,64]=fixed_new()
+	var uses: FixedArray[CliGraphUse,64]=fixed_new()
+	for i in 0..<n:
+		let unit=CliSourceUnit(path: i,origin: 0,home: 0,digest: i,text: i)
+		var count: u32=0
+		if i+1<n: count=1
+		docs[i]=CliGraphDocument(unit:,key: i,local: 0,first: i,count:,syntax: 0)
+		uses[i]=CliGraphUse(document: i+1,step: i,folded: i+1,target: i+1)
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	var written: u32=0
+	let status=cli_graph_walk(docs: docs.as_slice(),uses: uses.as_slice(),edit units:,edit table:,edit consulted: visits,edit visited: written)
+	if status!=0 or table.count!=n: return -3
+	for i in 0..<n:
+		paths[i]=cli_source_unit(units:,table:,id: i).path
+	return as_i32(written)

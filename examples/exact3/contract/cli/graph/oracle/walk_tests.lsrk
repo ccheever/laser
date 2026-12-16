@@ -1,0 +1,87 @@
+from "walk.lsrk" import CliGraphDocument, CliGraphUse, cli_graph_walk
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table
+
+// Provider rows mirror the authored use lines in oracle/graph.rs.
+// Duplicate edges point at the same document. A cycle closes on the
+// entry. A failed read has no source text to publish.
+fn cli_graph_fixture(mode: u32, edit units: Arena[CliSourceUnit], edit table: CliSourceTable, edit visits: Slice[u32], edit n: u32) -> i32:
+	facets no_gc, fuel
+	var docs: FixedArray[CliGraphDocument,3]=fixed_new()
+	var uses: FixedArray[CliGraphUse,2]=fixed_new()
+	var count: u32=0
+	if mode>=1 and mode<=5: count=1
+	if mode==2: count=2
+	var child_count: u32=0
+	if mode==5: child_count=1
+	var syntax: u32=0
+	if mode==6: syntax=1
+	let root=CliSourceUnit(path: 1,origin: 0,home: 0,digest: 4,text: 1)
+	let helper=CliSourceUnit(path: 2,origin: 0,home: 0,digest: 9,text: 2)
+	let missing=CliSourceUnit(path: 7,origin: 0,home: 0,digest: 0,text: 4294967295)
+	docs[0]=CliGraphDocument(unit: root,key: 1,local: 0,first: 0,count:,syntax:)
+	docs[1]=CliGraphDocument(unit: helper,key: 2,local: 0,first: 1,count: child_count,syntax: 0)
+	docs[2]=CliGraphDocument(unit: missing,key: 7,local: 0,first: 0,count: 0,syntax: 0)
+	let child=CliGraphUse(document: 1,step: 1,folded: 2,target: 2)
+	let back=CliGraphUse(document: 0,step: 2,folded: 1,target: 1)
+	uses[0]=child
+	uses[1]=child
+	if mode==3: uses[0]=back
+	if mode==4: uses[0]=CliGraphUse(document: 2,step: 1,folded: 7,target: 7)
+	if mode==5: uses[1]=back
+	return cli_graph_walk(docs: docs.as_slice(),uses: uses.as_slice(),edit units:,edit table:,edit consulted: visits,edit visited: n)
+
+fn cli_graph_short_walk(budget, capacity: u32) -> bool:
+	facets no_gc, fuel
+	var units: Arena[CliSourceUnit]=arena_new(budget)
+	var table=cli_source_table(units)
+	var visits: FixedArray[u32,4]=fixed_new()
+	var n: u32=19
+	let status=cli_graph_fixture(mode: 2,edit units:,edit table:,edit visits: visits.as_mut_slice().take_mut(capacity),edit n:)
+	return status== -1
+
+pub fn test_cli_graph_walk_limits() -> bool:
+	if not cli_graph_short_walk(budget: 1,capacity: 4): return false
+	if not cli_graph_short_walk(budget: 20,capacity: 4): return false
+	for n in 0..<4:
+		if not cli_graph_short_walk(budget: 0,capacity: n): return false
+	return true
+
+pub fn test_cli_graph_walk_local() -> bool:
+	facets no_gc, fuel
+	var docs: FixedArray[CliGraphDocument,3]=fixed_new()
+	var uses: FixedArray[CliGraphUse,2]=fixed_new()
+	let root=CliSourceUnit(path: 11,origin: 0,home: 0,digest: 4,text: 1)
+	let local=CliSourceUnit(path: 2,origin: 1,home: 0,digest: 9,text: 2)
+	let other=CliSourceUnit(path: 2,origin: 2,home: 0,digest: 9,text: 2)
+	docs[0]=CliGraphDocument(unit: root,key: 1,local: 0,first: 0,count: 2,syntax: 0)
+	docs[1]=CliGraphDocument(unit: local,key: 2,local: 0,first: 1,count: 0,syntax: 0)
+	docs[2]=CliGraphDocument(unit: other,key: 2,local: 1,first: 0,count: 0,syntax: 0)
+	uses[0]=CliGraphUse(document: 1,step: 1,folded: 4294967295,target: 21)
+	uses[1]=CliGraphUse(document: 2,step: 2,folded: 22,target: 4294967295)
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	var visits: FixedArray[u32,2]=fixed_new()
+	var n: u32=19
+	if cli_graph_walk(docs: docs.as_slice(),uses: uses.as_slice(),edit units:,edit table:,edit consulted: visits.as_mut_slice(),edit visited: n)!=4: return false
+	if table.count!=2 or n!=2 or visits[0]!=21 or visits[1]!=22: return false
+	return cli_graph_walk(docs: docs.as_slice(),uses: uses.as_slice(),edit units:,edit table:,edit consulted: visits.as_mut_slice(),edit visited: n)== -2
+
+fn cli_graph_invalid_use(first, index: u32) -> bool:
+	facets no_gc, fuel
+	var docs: FixedArray[CliGraphDocument,1]=fixed_new()
+	var uses: FixedArray[CliGraphUse,1]=fixed_new()
+	let root=CliSourceUnit(path: 11,origin: 0,home: 0,digest: 4,text: 1)
+	docs[0]=CliGraphDocument(unit: root,key: 1,local: 0,first:,count: 1,syntax: 0)
+	uses[0]=CliGraphUse(document: index,step: 1,folded: 21,target: 22)
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	var visits: FixedArray[u32,2]=fixed_new()
+	var n: u32=19
+	let status=cli_graph_walk(docs: docs.as_slice(),uses: uses.as_slice(),edit units:,edit table:,edit consulted: visits.as_mut_slice(),edit visited: n)
+	return status== -2 and n==0 and table.count==1
+
+pub fn test_cli_graph_bad_edge() -> bool:
+	if not cli_graph_invalid_use(first: 1,index: 0): return false
+	if not cli_graph_invalid_use(first: 2,index: 0): return false
+	if not cli_graph_invalid_use(first: 0,index: 1): return false
+	return cli_graph_invalid_use(first: 0,index: 2)

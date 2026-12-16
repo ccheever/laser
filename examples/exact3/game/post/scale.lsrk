@@ -1,0 +1,21 @@
+@export_abi
+pub fn gp_scale(percent: u32) -> u32:
+	if percent==0 or percent>100: return 2
+	if percent==100: return 0
+	return 1
+
+@export_abi
+pub fn gp_dimension(pixels, percent: u32) -> u32:
+	let scaled=(as_u64(pixels)*as_u64(percent))/100
+	if scaled==0: return 1
+	return as_u32(scaled)
+
+@export_abi
+pub fn gp_scaled(width, height, percent: u32, skipped: bool, edit size: Slice[u32]) -> bool:
+	if skipped or percent==0 or size.len<2: return false
+	let w=gp_dimension(pixels: width, percent:)
+	let h=gp_dimension(pixels: height, percent:)
+	if w==width and h==height: return false
+	size[0]=w
+	size[1]=h
+	return true

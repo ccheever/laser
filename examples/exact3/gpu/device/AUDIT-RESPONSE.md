@@ -4,11 +4,158 @@ The independent review covered 29 Rust files and identified seven issues.
 [Coverage](coverage.csv) lists 11 complete implementations, 16 replayed
 test files and two partial implementations. [Evidence](evidence.json)
 records the comparison made by [check.sh](check.sh). Its final run
-(compiler 91ed8193, rustc 1.100.1) exited 0 with "63947/63947 whole
-three-arm vectors, 41 mutations refused" and "16 full-size large Pilot
-jobs passed".
+(compiler 3214567e, rustc 1.100.1, after the second audit) exited 0 with
+"63947/63947 whole three-arm vectors, 41 mutations refused", "16
+full-size large Pilot jobs passed" and "40 of 40 adapter K entries
+detected".
 
-## F1. Ownership of the Rust interfaces
+## Second audit (VERIFIED WITH GAPS, A1 to A6)
+
+The second audit (at `66cd2b77`, compiler 91ed8193) found no wrong
+result. Answering its findings turned up one: see A6.
+
+### A1. The integrated stage passed when the adapter kept Rust bodies (R9)
+
+Added `oracle/adapter/bypass.py`, run by check.sh after the adapter
+tests. It compiles a canary copy of the generated K interface in which
+the result of one K function, picked at run time by `GD_CANARY`, is
+perturbed (low bit flipped, bool negated). It requires the generated
+adapter to call exactly the K functions in `oracle/adapter/entries.txt`
+(40), then, for each one, that the adapted crate change a result: the
+native traces differ from stock Rust or an integrated test fails. With
+no canary the canary build must match stock and pass every test.
+
+The first run found six entries whose answer nothing observed:
+`gd_blend`, `gd_has`, `gd_kind`, `gd_pixel`, `gd_poll` and `gd_visible`.
+`oracle/native.rs` now prints every Format helper over all formats,
+`Capabilities::has`/`contains`, `BlendState::reads_constant` over all
+factors, `create_key`, and a recorder session with two surfaces that
+toggles visibility, submits through `Submissions` and polls. The
+recorder adapter's `poll` now refuses any K status other than 0 or 112;
+it used to ignore everything except 112. Now all 40 are detected.
+
+I reran the auditor's three bypasses on a copy of the crate. The
+integrated tests still pass (96), and the new stage fails each time:
+- Keeping the Rust `Recorder` and `Lifecycle::apply`: "adapter no
+  longer calls K for ['gd_event', 'gd_frame', 'gd_poll', 'gd_submit',
+  'gd_visible']".
+- `if !faults` → `if false` in the validator: stock and adapted native
+  traces differ (`native.sh` already fails on this one too).
+- Keeping the `gd_next` call but answering with Rust's `checked_add`:
+  "gd_next: NOT DETECTED".
+
+### A2. No generated-input codec stage (R11)
+
+Added `oracle/fuzz.rs` to the check's oracle loop. It makes 1,000,000
+seeded inputs per entry point (`decode`, `Frame::decode_live`,
+`decode_replies`), 3,000,000 in all. They start from the 851 native and
+827 browser example frames, 2,000 multi-command frames with random
+arenas, their live encodings, and 168 single-reply and 500 multi-reply
+batches. Each input gets one to three edits: byte overwrites, small tag
+values, 32- and 64-bit edge values (0, 1, 2, 2^31, 2^32±1, 2^32−2, 2^63,
+`u64::MAX`) at aligned and unaligned offsets, truncation, insertion,
+deletion, splices from another seed and trailing bytes. 85% are
+resealed with a valid checksum. Accepted inputs must re-encode to the
+same bytes on both sides, and refused ones must give the same text. A K
+storage refusal where Rust answers counts as a mismatch. `evidence.py`
+requires at least a million per entry point and 0 mismatches.
+
+### A3. Vendored `radix.lsrk` was older than snapshot 007 (R13)
+
+`vendor/base/003/` is now `vendor/base/007/`, a byte copy of snapshot
+007 (radix changed: `base_hex4` skips a leading `+`, and
+`base_hex4_strict` is new; checksum is unchanged). `oracle/base.py`
+runs in every check, including `./check.sh build`. It prints which
+snapshots each vendored file equals and fails unless it equals the
+newest snapshot that publishes the file. The two radix survivor rows
+moved to the new line numbers.
+
+### A4. Evidence counts written as literals (R12)
+
+`evidence.py` now takes every count from the run:
+- Public and private refusal witnesses come from the run's own
+  `refusals.tsv`. Each private witness must be a test in the joined K.
+- The mutation count must equal the number `mutate.py` attempted.
+- The device and web-fixture test counts must equal those of the stock
+  run. check.sh now also runs the stock web-fixture tests.
+- Wasm sessions must equal the recorder session count.
+- Callback traces are counted from the markers in the native output.
+
+The literal checks for 16 large vectors, 19,914 scenes, 112 refusal
+rows, 41 mutations and 94/2 tests are gone. The large set and the
+scenes must still equal what the corpus implies.
+
+### A5. The reply-reservation guard in `view.lsrk` had no witness
+
+`test_gd_preflight_reserved` reserves 10 reply words at the end of the
+loan. A preflight message one word longer than the space between the
+cursor and the queue is refused with the session unchanged, and an
+exact fit succeeds. Dropping `-w[54]` (the auditor's X4) now fails it
+[observed with a single-mutant rerun].
+
+### A6. `validate.lsrk:105` had no row, and a real difference behind it
+
+Checking whether `EndRenderPass` zeroing the pipeline and group words is
+equivalent showed that K kept render and compute bind groups in one map
+(`w[26]`), while Rust keeps two. Rust's render `groups` survive
+`EndRenderPass` and any compute pass until the next `BeginRenderPass`.
+Its `compute_groups` live only inside a compute pass. So a native
+preflight callback calling `ValidationView::group(slot)` during or
+after a compute pass got the old render group from Rust, while K
+returned 113 and the adapter panicked. This is a panic where Rust
+answers (R12).
+- **Witness:** a third trace in `oracle/native.rs` (render group bound,
+  then a compute pass, then a plain command, querying `group(0)` and
+  `compute_group(0)`). It failed first with "invalid preflight loan
+  left: 113".
+- **Fix:** word 39 now holds the last render pass's group map. Pass
+  setup no longer clears it, and `group()` reads it. `compute_group()`
+  answers only inside a compute pass (`w[24]!=0`), as in Rust.
+  `test_gd_inspect`, which had built pass state by hand on the old
+  shared-map model, was updated to the Rust model.
+- **Row:** with this in place, the `t==37 → true` mutant is unobservable,
+  and its row in mutation-survivors.tsv gives the reasons.
+
+The auditor's other kmutate survivor, `recorder.lsrk:50 n>256 → n>=256`,
+already has a row.
+
+### Mutation sweep after this round
+
+Following Update 6, only the edited files were swept again: bindings.lsrk,
+view.lsrk and vendor/base/007/radix.lsrk, 40 faults each (seed 6,
+compiler 3214567e). Earlier results stand for the unchanged files.
+
+There were 12 survivors:
+- 4 already had rows: bindings 29 and 31, view 161 and radix 51.
+- 1 got a new equivalence row: radix 18. Both the original and the
+  mutant stop at a byte that cannot be a hex digit.
+- 7 are now refused by new tests, each confirmed by rerunning that
+  mutant:
+  - bindings 107 (`test_gd_render_groups_kept`);
+  - view 87 (`test_gd_preflight_reserved`);
+  - radix 20 and radix 31 ×4 (the base_hex4 `+` cases in
+    tests/primitives.lsrk).
+
+mutation-survivors.tsv now has 55 rows.
+
+### Compiler
+
+Merged origin/port/exact3 (compiler 3214567e, COMPILER.md Update 7; Update 6
+was 335a4d45). The whole check ran again on it and exited 0: run 17,
+then run 18 after the published forms were added (shared/check.sh is
+now its last stage). evidence.json is run 18's output:
+- 63,947 vectors on all arms.
+- 3,000,000 generated codec inputs with 0 mismatches.
+- 40 of 40 adapter entries detected.
+- 63/63 direct, 66/66 browser and 64/64 session tests on three arms;
+  63/63 in Wasm.
+- Lean approved 2,023 of 3,810 sites.
+
+AtomicU64 is still refused under this compiler (BLOCKERS.md).
+
+## First audit
+
+### F1. Ownership of the Rust interfaces
 
 The lib.rs row is partial. K owns the concrete recorder, its transaction
 and reply queue, and the checked ID increment. Device and dispatch to an
@@ -26,7 +173,7 @@ closures, projects borrowed data and reconstructs ResourceChanges. The
 recorder adapter grows storage and materializes a typed frames slice.
 The [interface table](README.md) distinguishes these responsibilities.
 
-## F2. Checkout and reference provenance
+### F2. Checkout and reference provenance
 
 All five shell entry points use inherited tools and paths. check.sh
 resolves the input and output roots before moving to its own directory.
@@ -38,7 +185,7 @@ build and cache roots. The published evidence is copied from that output.
 The first 63,595 vectors regenerated with the pinned compiler had the same
 SHA-256 as the pre-audit corpus before appending new probes.
 
-## F3. Refusals, boundaries and mutations
+### F3. Refusals, boundaries and mutations
 
 [refusals.tsv](oracle/refusals.tsv) gives a zero-based vector ID for each
 of 109 public paths. The native harness plays each complete packet through
@@ -66,7 +213,7 @@ The following cases guard the reviewer's examples.
 | M9, M10 | test_gd_table_boundaries detaches an interior surface, resets and rejects an old handle |
 | M13 | Dispatch count 65,536 in each dimension |
 
-### kmutate sweeps
+#### kmutate sweeps
 
 `kmutate FILE --root . --run 'python3 -B oracle/trial.py'` ran on every
 implementation file, including the vendored base files. `trial.py` joins
@@ -146,7 +293,7 @@ One K change came from this: `gd_encode` now refuses an image of exactly
 `gd_start` words (`<=`), which cannot hold a tree. Before, it read header
 words as a tree.
 
-## F4. Large cases
+### F4. Large cases
 
 Each of the 16 validation vectors over 10,000 bytes now runs whole, with
 no reduction, as its own three-arm `laser test` job (native -O3, forced
@@ -173,7 +320,7 @@ Sizes are those of the current committed corpus, as `large.json`
 records them. The earlier reduction harness (`oracle/reduce.rs`) is
 removed because nothing depends on it.
 
-## F5. Storage after polling
+### F5. Storage after polling
 
 Before changing the recorder, test_gd_reclaim failed with
 `FAIL test_gd_reclaim: pilot=Ok(0)` and 11/12 passed. The same test
@@ -192,7 +339,7 @@ with a recorder that received only the 60 accepted frames. Accepted
 history, descriptors, retired entries and removed attachment storage
 can still cost more than their Rust equivalents.
 
-## F6. Unused declarations
+### F6. Unused declarations
 
 The unused request and wait declarations were removed. test_gd_reflection
 constructs and reads all three bundle record types. They are data only.
@@ -202,7 +349,7 @@ checks detach and reset. test_gd_change_counts and
 test_gd_descriptor_equality check private comparisons, differing counts,
 generation, auxiliary data, keys, retirement and short descriptor loans.
 
-## F7. Verification and retry behavior
+### F7. Verification and retry behavior
 
 The replay and session readers check the packet cursor explicitly.
 The compiler rollout rejected the old loop syntax with

@@ -11,6 +11,7 @@ native_store.lsrk	3	0	3
 owner.lsrk	6	6	0
 packed.lsrk	6	6	0
 page.lsrk	6	5	1
+payload.lsrk	6	5	1
 price.lsrk	6	6	0
 queue.lsrk	6	6	0
 reason.lsrk	6	6	0

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+notices.lsrk	6	1	==	!=	refused	14	if kind==2: return gn_message(a: b"the Metal executor refuses this system (",b: text,c: b")",d: b"",e: b"",edit dst:)
+notices.lsrk	8	1	>=	>	refused	18	if kind==4 and base_find(s: text,needle: b"fix: ",start: 0)>=0: return gn_message(a: text,b: b"",c: b"",d: b"",e: b"",edit dst:)
+notices.lsrk	13	1	wgpu	false	refused	21	if wgpu: return gn_message(a: text,b: b"; ",c: have,d: b"",e: b"",edit dst:)
+notices.lsrk	13	1	wgpu	true	refused	12	if wgpu: return gn_message(a: text,b: b"; ",c: have,d: b"",e: b"",edit dst:)
+notices.lsrk	20	1	dst.len<25	true	refused	14	if dst.len<25: return false
+notices.lsrk	20	1	false	true	refused	13	if dst.len<25: return false
+notices.lsrk	20	1	dst.len<25	false	refused	17	if dst.len<25: return false
+notices.lsrk	27	1	true	false	refused	10	return true

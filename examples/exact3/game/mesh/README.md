@@ -20,7 +20,7 @@ Use the pinned compiler and toolchain environment. Set `RUST_TREE` to the Exact3
 - `./check.sh` runs the seeded comparisons, checks the committed Rust vectors byte for byte, tests native parity, runs Wasm under Node, rejects fixed mutations and compares stock and overlay Cargo tests. A failing suite returns a nonzero exit status. The completed run writes `evidence.json` in scratch.
 - `./check.sh bench` writes `bench.csv` in scratch. It measures peak child RSS in KiB with getrusage and converts Darwin bytes to KiB.
 
-Publishing the two result files is a separate step. The check leaves the checkout unchanged. It compares all vendored base files with the latest published snapshot and checks vendored math files against game/math. Each file in [the provider manifest](vendor/SOURCES.tsv) names the revision with the same bytes. Provider interfaces outside base and math are pinned to those revisions. See [the audit response](AUDIT-RESPONSE.md) for the updated tests. The recorded compiler was `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039` with `rustc 1.100.1 (20ddd0171 2026-11-25)`. The checker reads the pin and Rust version on each run.
+Publishing the two result files is a separate step. The check leaves the checkout unchanged. It compares all vendored base files with the latest published snapshot and checks vendored math files against game/math. Each file in [the provider manifest](vendor/SOURCES.tsv) names the revision with the same bytes. Provider interfaces outside base and math are pinned to those revisions. See [the audit response](AUDIT-RESPONSE.md) for the updated tests. The recorded compiler was `3214567e49a7c269f30b969994aa3e2fde1541a2` with `rustc 1.100.1 (20ddd0171 2026-11-25)`. The checker reads the pin and Rust version on each run.
 
 ## Runtime checks
 
@@ -49,3 +49,5 @@ done
 ```
 
 [Initial runs](oracle/kmutate.tsv) guided the added tests. The [repeat sample](oracle/kmutate-final.tsv) rejected 157 of 164 seeded changes. One mutation timed out. [Equivalence notes](mutation-survivors.tsv) cover the six survivors. The owner and sync repeat runs used --timeout 90. Nine changes from the earlier [owner and sync](oracle/kmutate-tint.tsv) and [additional sync](oracle/kmutate-sync.tsv) samples now fail the mandatory replay. The separate fixed mutations are required on every full check.
+
+[Compiler pins by file](oracle/kmutate-pins.tsv) identify the separate discovery samples. Unchanged files retain their original samples. The full check reruns every mandatory mutation on the recorded build compiler.

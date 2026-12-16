@@ -74,7 +74,9 @@ fn limits(){
         assert_eq!(observed,if ok {[1,60,8,end-8,end-4,end]} else {[0;6]});
     }
 }
+mod layouts;
 fn main(){
+    let (layouts,valid)=layouts::compare();
     limits();
     let mut seed=0xa306bb21;
     let mut cells=vec![0;2048];
@@ -142,5 +144,5 @@ fn main(){
         count+=1;
     }
     assert!(accepted.iter().all(|&a|a!=0 && a<count));
-    println!("{count} {} {} {}",accepted[0],accepted[1],accepted[2]);
+    println!("{count} {} {} {} {layouts} {valid}",accepted[0],accepted[1],accepted[2]);
 }

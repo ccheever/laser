@@ -31,33 +31,54 @@ The adapter and baseline commands are under integration.runs in the
 evidence. The full logs in the scratch ce-data directory retain the
 compiler and panic output.
 
-## Runtime host update callback
+## Shared interfaces and remaining ownership
 
-The unfinished file is engine/core-engine/src/data.rs (1,495 lines).
-The open callback in update_host_facts spans lines 1383–1409 (27 lines).
-Rust accepts an arbitrary caller-supplied FnOnce over HostFacts. The
-caller can move a value into it. Update 6 only specializes a private
-operation with a statically named body. The missing capability is an
-exportable, single-use callback with a borrowed environment. A direct
-check of [the minimal example](repro/host_update.lsrk) reports
+The only unfinished file is engine/core-engine/src/data.rs (1,495 lines).
+The lead's CeFactsUpdate protocol now covers update_host_facts at
+lines 1383–1409. K controls callback consumption, settlement and the
+right to publish. The host supplies the arbitrary FnOnce environment.
+The direct export in [the reproducer](repro/host_update.lsrk) still
+reports the diagnostic below on 3214567e. This restriction no longer
+blocks the 27-line callback protocol.
 
 ```
 [LSR0105] Error line 3:1 (78..181): function parameters require a private function. Export a wrapper with a concrete target
 ```
 
-The example reduces the mutable candidate to a word slice. Run
-`$LASER check repro/host_update.lsrk` in the group. The check records
-the diagnostic. K selects the candidate source and publication result.
-Rust applies the open closure to the typed candidate. The closed
-deferred and live clock visitors use statically selected K functions.
+The remaining dependency is a typed session and payload interface.
+SEAMS.tsv still lists Session, HostFacts, Session.update_host_facts,
+Session.due and the API Turn payload as open. Rust provides due and
+run_due_at, delivery and settlement receipts, host candidates, decoding,
+image operations, typed writes and the contiguous Turn values. The
+clock suffix is local to one drive. Other writers and global forgetting
+need the engine's retained log. The lead requests are in NOTES.md.
 
-There is also a dependency gap. The real core-plan session supplies
-run_due_at and deliver_answer_at, typed values, image keys and writes.
-The session data group is open. K now owns visit_due_bounded locally
-and uses the session's due and defer_due_mutation operations. The
-remaining transaction and journal projection need the actual session
-provider and plan values. The callback restriction alone does not
-explain the entire partial row. No additional compiler issue is inferred.
+## Full engine graph
+
+At 03cc742837 the unmodified lead assembler fails before checking the
+combined file. types.lsrk:284 declares a record and snapshot/mount.lsrk:9
+declares an owner under the same name.
+
+```
+ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk
+```
+
+The independent lead assembly for data and its declared dependencies
+includes the shared files and passes laser check. The group runner
+renames only the private snapshot owner in a scratch copy when both
+declarations exist. The complete graph remains required. Neither
+conflicting source belongs to this group.
+
+## Subscription memory debt
+
+The audited dense layout at resource index 3,000,000 required 6,000,002
+u64 words, or 48,000,016 bytes, while Rust held 11 map entries. It also
+narrowed usize before checking the lease. The adapter now lends pages of
+64 triples, measured at 1,536 bytes of live page data for the same 11
+entries in oracle/sparse.rs. That excludes Vec spare capacity. Retained
+debt is the unused tail of the last page, capacity kept after clear and
+linear lookup over published resources. A sparse high index no longer
+expands storage by its magnitude.
 
 ## Native development configuration
 
@@ -85,17 +106,18 @@ the observed clipboard command order for those portable inputs.
 
 ## Friction with shared rows
 
-`rows.as_mut_slice()` on a local FixedArray[CeSpan,16] and
-`rows.as_slice().take(n)` failed with LSR0107, unknown method. The
-caller now fills the array locally and lends rows.as_slice() with a
-separate initialized count. A writable view and a bounded prefix of
-record arrays would let the row builder live in a sibling module.
+Update 7 resolved the earlier LSR1003 on imported FixedArray[CeSpan,16]
+and the missing mutable record array loan. The check now runs the
+actual header batch as a sibling consumer and edits local arrays of
+CeConditional. Forwarding an editable record slice to a read-only
+helper gave LSR0105 (expected SlabView[CeConditional], found
+Slice[CeConditional]). Passing the exclusive loan through the helper
+works. A read-only reborrow would better express its use.
 
-A direct build of header_batch.lsrk also reports LSR1003 on
-FixedArray[CeSpan,16] because the declaration is imported. The
-production join places the lead's declaration in the same file.
-A three-module probe calls the actual row consumer with a borrowed
-Slice[CeSpan] across the module boundary. That form works.
+The shared conditional routines accept Arena[CeConditional]. The ABI
+takes a row slice. To retain state across calls, K materializes the
+live prefix in a local arena and copies it back on success. A slice
+implementation from the lead would avoid this linear transfer.
 
 ## Range of the storage loans
 
@@ -105,3 +127,14 @@ loan even on a native machine with room for separate Rust strings.
 The adapter can fail its conversion or capacity assertion in that case.
 No claim of R12 parity for such inputs is made. Larger loans would need
 segmented storage or a wider slice ABI.
+
+## Lean count change in the isolated header client
+
+The native row-import client went from 46 approved and 49 residual to
+36 approved and 30 residual. Its support code includes kept.lsrk. The
+old ce_data_keep_bind and ce_cancelled_work bodies at lines 23–58 of
+the previous file moved to conditional_map.lsrk and the shared map.
+The client no longer compiles those bodies. Restoring just the previous
+kept.lsrk in scratch with compiler 3214567e produced 46 approvals out of
+95 again. The decrease reflects the smaller input. The main library
+includes the new map and grew from 220 to 275 and then 300 approvals per target.

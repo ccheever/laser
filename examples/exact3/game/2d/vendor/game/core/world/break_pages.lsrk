@@ -1,0 +1,22 @@
+// A physical page keeps a count followed by at most 256 requests.
+// The page number and the end of a run are native-width independent.
+// A caller can plan later runs without allocating the earlier pages.
+record GcBreakSpan:
+	page: u64
+	slot: u32
+	count: u32
+	end: u64
+
+// Iterate until no requests remain. Any nonempty request which would
+// wrap its final cursor is refused before the first page is touched.
+@export_abi
+pub fn gc_pending_break_span(offset, extra: u64) -> GcBreakSpan:
+	facets no_gc
+	let slot=as_u32(offset&255)
+	let page=offset>>8
+	if extra>18446744073709551615-offset:
+		return GcBreakSpan(page:, slot:, count: 0, end: offset)
+	let room=256-slot
+	var count=room
+	if extra<as_u64(room): count=as_u32(extra)
+	return GcBreakSpan(page:, slot:, count:, end: offset+as_u64(count))

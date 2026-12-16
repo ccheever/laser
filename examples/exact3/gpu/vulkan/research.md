@@ -320,3 +320,172 @@ caller here. The nested vendor trees remain exact copies. Shared and
 Wasm builds check different things. The full root run also exports each
 original generated test in a scratch module and checks the returned
 Wasm status and boolean result, independent of the native arm counts.
+
+## Compiler Update 7 and group handoff
+
+The local integration merge through 03cc742837 supplied 3214567e. The
+hourly refresh was up to date at 02:00 UTC. The device and manifest
+trees still match the checked-in copies. The active base 006 radix
+formatter matches snapshot 007. The stable shared declarations and
+module signatures did not change. The lead retained adapter and opened
+13 other groups in e22d8b9ea3. All have directories. Running their
+checks on disposable copies protects concurrent work. The aggregate
+records the current result and digest for each copy. Reports in each
+open writer's own directory retain the pin on which that writer ran.
+
+Every Laser test invocation here selects one test file. The Update 7
+report check requires the requested entry, a complete status, no entry
+error, and the expected individual results on all three arms. A failed
+control must fail an actual test. An invalidated test cannot qualify
+either side. The worker runner's captured report is checked again by
+the lead. No previously skipped second test file was found. The
+compiler now accepts local arrays of nested records. The standalone owner
+imports the shared GvSlot declaration and joins its executable helpers.
+
+The [array experiment](row-evidence.json) stages 31 original files and
+generates a separate writer and caller. Each of 94 tests edits one of
+two imported rows. Both rows are read back after an out-of-range refusal
+and a successful write. All 653 direct fields, including the nested
+GvError, gave the expected 658 leaf values per populated row set on
+all four arms. Both explicit targets approved 390 of 427 sites. This
+tests type interchange and adds no Rust coverage.
+
+The joined native and wasm32 builds including all 30 shared modules
+both approved 1,990 of 2,585 sites. There are 595 unapproved sites and
+594 emitted checks in the compiler output. The two counters have different meanings. The original
+core and worker results remain 197/273 and 622/701. Unchanged mutation
+campaigns retain their original pin and hashes. The twelve added campaigns
+on 3214567e rejected 475 of 480 changes with five proved equivalent by
+inspection. See [the exact edits](adapter/mutation-survivors.tsv).
+An extra skipped or replaced request was tested at 82 sites. All 164
+damaged executions were detected by the native comparison.
+
+## Host requests and evidence limits
+
+The lead moved provider negotiation, retained-instance recovery, submit
+and completion control, and test-device modeling to K. An opaque handle
+is an identity. Physical storage, actual lifetime effects, blocking calls,
+channel operations and native pointers belong to the host. K determines
+what comes next, which failures escape, when to retry, and which owners
+must remain alive. A request that returns immediately on an error still
+has to preserve the first failure and clean up preceding acquisitions.
+
+The [adapter notes](adapter/research.md) describe the native shell for
+each method. The provider and context fixtures substitute native handles
+and scripted calls. The submit fixture uses a real thread and channels
+with a gate around queue idle. The probe walks the actual ash feature
+chain in scope. Initial staging errors included incomplete Rust fragments
+and the wrapped maintenance field. The audit fixture borrows a minimal
+group with exactly the sampled formats and linear sampler bit used by the
+original. Core already converts device formats. The creation fixture
+supplies an empty base extension prefix to isolate the suffix already
+missing from the core profile replay. These are comparison fixtures.
+The production K units do not read the pinned source or these fixtures.
+
+The model keeps a row per calling thread and lends a log across requests.
+The six boundary checks report ordered typed events. The renderer consumes
+those events and the original inputs, writes length-prefixed text and
+releases the previous prefix on drain. Comparing indices and bytes
+separately exposed malformed-row checks that a padded test missed.
+Mutable readers can borrow the existing slice directly. Calling as_slice
+on it initially failed with LSR0107. Tests now use take_mut to expose
+the precise end of the record. The final linked replay also checks the
+same rows at their real lengths against an uninstrumented native archive
+and a separate Wasm build. All 10,471 result and adapter comparisons matched
+in both. Reusing a captured event does not increase source coverage.
+
+The instance and physical adapter still require the live loader,
+allocator, provider dispatch, registration, profile admission and
+queue handoff described in [coverage](adapter/coverage.csv). Neither
+the original Linux-only dependent nor an ignored qualification run
+was available on Darwin. The missing validator, unimplemented peer
+operations, surface-tests enum failure, Android game test failure and
+platform-specific suites remain in [the handoff](REPORT.md). The
+adapter remains assigned to the lead. No directory-free open group is
+available for a further takeover.
+
+## Fresh paired baseline
+
+[Seven alternating pairs](oracle/texture-update7.csv) of 6,291,456
+texture usage conversions each returned checksum 323158016. The K median
+was 50,001,875 ns and the Rust median was 31,639,000 ns. Peak resident
+memory for each was 2,310,144 bytes. The same host was concurrently
+compiling multiple lanes. Individual samples vary widely. These figures
+describe the CPU conversion loop and include no physical Vulkan work.
+
+## Device imports at cfe368932f
+
+The upstream device writer now supplies typed descriptors, 41 command
+constructors and generation-aware handles and shader keys. The unchanged
+vendor copy includes the device's own nested snapshot 007. Its active
+table and types files did not change. The old partial device view and
+bindings were refreshed along with the order file. The [separate consumer](oracle/device_rows.lsrk)
+checks a texture's command operands and Vulkan format capabilities,
+publishes an object, then cancels its destruction and checks the restored
+identity. It also checks a 32-byte shader key through command encoding,
+module binding and a device reset. All four builds passed both tests.
+The caller must import every record in the sibling function signatures
+even when K infers the local variable types. The first attempt omitted
+GdHandles and failed with LSR0203. The corrected imports need no join.
+The command writer supplies no immutable cursor over a finished frame.
+The outstanding reader, reflection and publication work is in [NEEDS.md](NEEDS.md).
+
+## Mutation cost and provenance
+
+The original 21 campaigns used isolated K plus a generated per-file
+vector loan. The subsequent 42 already hashed staged files. Before
+changing the runner I verified all 63 hashes, their original reports,
+and the successful refusals for 15 core and 39 group faults against the
+preceding build. The [historical index](oracle/sweep-history.json)
+binds each result to its producing compiler and the exact K, prefix,
+test and script bytes used by the command. The original generated
+tests are the packed fixed vectors. Changes to other units' generated
+tests cannot invalidate that loan. Counts from older compilers remain
+archived for the freeze. They do not count as current-pin runs.
+
+The [new runner](oracle/fault_run.py) stages a single source and its
+dependencies. It builds a development Wasm executable and checks the
+recorded expected values directly. Only survivors need the full test
+arms, or the release byte comparison for the result renderer. The two
+limits are 40 changes and two jobs. The runner rejects timeouts and
+requires a reason for every survivor. Both commands must accept the
+unchanged copy. Separate clean checks passed on 15 representative
+inputs covering core, workers, device imports, shared records and
+adapter. The [dispatch comparison](adapter/research.md#instance-creation-and-release)
+exercised both paths on a real boundary omission. The original combined
+run stopped in oracle/group.py because an early import parsed the
+targeted runner's --staged flag. Only standalone generation needs that
+import. The corrected path uses the existing group output and verifies
+all 39 entries without rerunning their mutations.
+
+## Production build without test inputs
+
+At aa4e82d684 the command `./check.sh build` fell through to the core
+runner. Commit 1e484cc2b2 gives it the same production builder used by
+the full check. It bypasses inventory against the Rust checkout, schema
+test generation, group checks, mutations, Rust bridges and Node replays.
+
+The earlier graph reached only four of the 30 published modules. Adding
+every public name to its imports failed the unused-import check. Joining
+the unused modules directly into the root made their arena parameters
+part of the Wasm export surface. The working graph combines the 30
+bodies in a single sibling and imports only the names used in production.
+It retains the original record definitions and the root ABI. This adds
+92 Lean sites and 62 approvals to the earlier 1,928 of 2,493 on both
+targets. A build alone earns no additional Rust coverage.
+
+A local clone of the integration branch advanced from aa4e82d684 to
+1e484cc2b2 by fast-forward. With empty output and cache directories the
+build took 5.08 seconds on Darwin arm64. The original aa4e82d684 K and
+manifests with just the three updated scripts took 3.76 seconds and
+approved 1,527 of 1,869 sites on each target. In both runs the lane and
+Rust tree variables were unset. A command recorder accepted only two
+Laser release builds with Lean. It would refuse Cargo, rustc, Node and
+Laser tests. No tracked output changed.
+
+Separate negative checks forced a compiler failure on each target,
+suppressed each output in turn with stale files present, and suppressed
+the Wasm Lean report. All five failed as required. Four further checks
+removed a manifest entry, broke a shared module listing and introduced
+syntax errors into the unused objects module and the readings group
+separately. All four failed before reporting success.

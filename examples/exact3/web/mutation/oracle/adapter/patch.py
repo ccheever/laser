@@ -1,6 +1,6 @@
 """Replace selected bodies only in the isolated workspace. Tests stay intact."""
 from pathlib import Path
-import os, shutil, re
+import os, shutil, re, hashlib
 
 def edit(src,name,body):
     at=src.index('fn '+name+'(')
@@ -71,8 +71,15 @@ def host(src):
         super::observe("local_rows",&[mask as u32],&[a,b,c],&Ok(answer.clone().err().unwrap_or_default()));
         answer'''+src[j:]
     else:
-        src=edit(src,'local_request_rows',setup+'''
-        let err=k::write(128,|dst| k::web_mutation_local_rows(mask,a.as_bytes(),b.as_bytes(),c.as_bytes(),dst))?;
+        src=edit(src,'local_request_rows','''
+        let view=mutation_view::view(plan);
+        let code=mutation_view::code(plan);
+        let fetches:Vec<_>=plan.fetches.iter().map(|f|f.source.0).collect();
+        let sources:Vec<_>=plan.sources.iter().map(|s|s.name.0).collect();
+        let mutations:Vec<_>=plan.mutations.iter().map(|m|m.slot.0).collect();
+        let slots:Vec<_>=plan.slots.iter().map(|s|s.name.0).collect();
+        let err=k::write(128,|dst| k::web_mutation_first_request(&fetches,&sources,&code.resources,
+            &mutations,&slots,&view.strs,&view.text,dst))?;
         if err.is_empty(){Ok(())}else{Err(err)}''')
         src=src.replace('fn mutation_sends(plan: &Plan)', 'fn mutation_sends(plan: &Plan, writes:&[k::WebMutationWrite])')
         src=edit(src,'mutation_sends',Path('oracle/adapter/actions.rs').read_text())
@@ -157,15 +164,19 @@ def prepare(work,reference,run):
     # Use a distinct path so a cached stock build script cannot stand in
     # for the one that names the generated bridge. Restore it for capture.
     manifest=(rust/'web/Cargo.toml').read_text()
+    script='mutation_link_'+hashlib.sha256(os.fsencode(work)).hexdigest()[:12]+'.rs'
     if not capture:
-        manifest=manifest.replace('[package]','[package]\nbuild = "mutation_link.rs"',1)
+        manifest=manifest.replace('[package]',f'[package]\nbuild = "{script}"',1)
     (web/'Cargo.toml').write_text(manifest)
-    (web/('build.rs' if capture else 'mutation_link.rs')).write_text(build)
+    (web/('build.rs' if capture else script)).write_text(build)
     (web/'src/lib.rs').write_text(lib)
     for file,patch in [('mutation',main),('mutation_gates',gates),('mutation_host',host)]:
         file='web/src/'+file+'.rs'
         result=patch((rust/file).read_text())
         if not capture: result+='\nuse crate::mutation_bridge as k;\n'
+        if not capture and patch in (host,gates):
+            view=Path('../shared/adapter/plan_view.rs').resolve()
+            result+=f'\n#[path = "{view}"] mod mutation_view;\n'
         (tree/file).write_text(result)
     return tree
 

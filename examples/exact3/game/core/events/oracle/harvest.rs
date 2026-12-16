@@ -1,3 +1,15 @@
+// The frame's two anchor lists as the unmodified crate's Data encodes them;
+// the adapter's frame.rs calls the same method and K writes them there.
+impl Anchors {
+    fn lists(&self, _mode: u32, w: &mut Writer) {
+        self.primary.encode(w);
+        #[cfg(exact_game_two_contacts)]
+        self.slots.encode(w);
+        #[cfg(not(exact_game_two_contacts))]
+        w.len(0);
+    }
+}
+
 impl Input {
     pub(crate) fn admit(
         &mut self,

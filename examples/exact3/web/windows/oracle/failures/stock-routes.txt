@@ -1,6 +1,6 @@
 ---- declared_split::declared_split_byte_record stdout ----
 
-thread 'declared_split::declared_split_byte_record' (3805790) panicked at web/tests/routes/declared_split.rs:114:5:
+thread 'declared_split::declared_split_byte_record' (1430218) panicked at web/tests/routes/declared_split.rs:114:5:
 error: Cannot find module 'rolldown/parseAst' from '$RUST_TREE/web/tests/routes/declared-split-bytes.mjs'
 
 Bun v1.3.12 (Linux x64)
@@ -11,6 +11,6 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     declared_split::declared_split_byte_record
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 8.59s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 10.34s
 
 error: test failed, to rerun pass `-p exact-web-routes-check --test routes`

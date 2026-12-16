@@ -79,6 +79,20 @@ fn capture_fe_export() {
             rows.push(("fe_evict", eviction_fields(&all, pinned), removed));
         }
     }
+    // Pin mtimes so the two valid names also exercise the path tie-break.
+    let names = dir.join("stems");
+    std::fs::create_dir_all(&names).unwrap();
+    let mut stems = Vec::new();
+    for name in ["a.json", "ab.json", ".json", "x.JSON"] {
+        let path = names.join(name);
+        let file = std::fs::File::create(&path).unwrap();
+        file.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1700000000)).unwrap();
+        stems.push((path, file.metadata().unwrap().modified().unwrap()));
+        let expected = kept_files(&names).iter()
+            .map(|item| (stems.iter().position(|p| p == item).unwrap() as u8) as char)
+            .collect::<String>();
+        rows.push(("kept", entries(&stems), expected));
+    }
     std::fs::remove_dir_all(dir).unwrap();
     crate::fe::save("export.json", rows);
 }

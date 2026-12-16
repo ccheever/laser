@@ -1,0 +1,330 @@
+// The bank stream against the whole-input codec. A bus name of 100 bytes
+// is longer than the smallest window, so its body gets a window of its own.
+fn ga_test_bank(edit b: Slice[u64], edit a: Slice[u64], edit data: Slice[u8]) -> u32:
+	var p: FixedArray[u64,24]=fixed_new()
+	var e: FixedArray[u64,4]=fixed_new()
+	var pcm: FixedArray[i32,40]=fixed_new()
+	var long: FixedArray[u8,100]=fixed_new()
+	for i in 0..<100:
+		long[i]=97+as_u8(i%26)
+	for i in 0..<40:
+		pcm[i]=as_i32(i*997)-20000
+	if ga_bank_new(edit buses: b)!=0: return GD_NONE
+	var used: u32=24
+	var size: u32=0
+	if ga_register_whole(edit a: b, edit data:, name: b"music", params: p.as_slice(), pcm: pcm.as_slice().take(0), op: 0, used:, size:, edit err: e.as_mut_slice())!=0: return GD_NONE
+	size=as_u32(e[3])
+	if ga_register_whole(edit a: b, edit data:, name: long.as_slice(), params: p.as_slice(), pcm: pcm.as_slice().take(0), op: 0, used: 48, size:, edit err: e.as_mut_slice())!=0: return GD_NONE
+	size=as_u32(e[3])
+	// A sine with a filter and a distance model.
+	let w=ga_source_defaults(edit a: p.as_mut_slice(), rate: 0, channels: 1, low: 0.0, high: 0.0)
+	p[1]=1
+	p[6]=ga_bits(440.0)
+	p[7]=ga_bits(0.5)
+	if ga_register_whole(edit a:, edit data:, name: b"sine", params: p.as_slice(), pcm: pcm.as_slice().take(0), op: 1, used: 0, size:, edit err: e.as_mut_slice())!=0: return GD_NONE
+	size=as_u32(e[3])
+	p[12]=ga_bits(800.0)
+	p[13]=ga_bits(20.0)
+	if ga_register_whole(edit a:, edit data:, name: b"sine", params: p.as_slice(), pcm: pcm.as_slice().take(0), op: 2, used: 24, size:, edit err: e.as_mut_slice())!=0: return GD_NONE
+	p[14]=1
+	p[15]=ga_bits(2.0)
+	p[16]=ga_bits(30.0)
+	p[17]=ga_bits(0.5)
+	if ga_register_whole(edit a:, edit data:, name: b"sine", params: p.as_slice(), pcm: pcm.as_slice().take(0), op: 3, used: 24, size:, edit err: e.as_mut_slice())!=0: return GD_NONE
+	// Stereo samples: an 80-byte blob, longer than the smallest window.
+	let v=ga_source_defaults(edit a: p.as_mut_slice(), rate: 8000, channels: 2, low: 0.0, high: 0.0)
+	p[5]=40
+	if ga_register_whole(edit a:, edit data:, name: b"pcm", params: p.as_slice(), pcm: pcm.as_slice(), op: 1, used: 24, size:, edit err: e.as_mut_slice())!=0: return GD_NONE
+	size=as_u32(e[3])
+	let x=ga_source_defaults(edit a: p.as_mut_slice(), rate: 0, channels: 1, low: 0.0, high: 0.0)
+	p[1]=5
+	p[7]=ga_bits(1.5)
+	if ga_register_whole(edit a:, edit data:, name: b"noise", params: p.as_slice(), pcm: pcm.as_slice().take(0), op: 1, used: 48, size:, edit err: e.as_mut_slice())!=0: return GD_NONE
+	return as_u32(e[3])
+
+// Decode src by windows and compare with ga_bank_decode.
+fn ga_test_bank_stream(src: Slice[u8], window, step, seed: u32, plain: bool) -> bool:
+	var b: FixedArray[u64,96]=fixed_new()
+	var a: FixedArray[u64,96]=fixed_new()
+	var info: FixedArray[u64,4]=fixed_new()
+	let whole=ga_bank_decode(src:, edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed:, plain:, edit info: info.as_mut_slice())
+	var st: FixedArray[u64,32]=fixed_new()
+	if not ga_bank_begin(edit st: st.as_mut_slice(), total: as_u64(src.len), seed:, plain:, window:, step:): return false
+	var each=step
+	if step==0: each=1
+	if st[3]!=as_u64(each+1)*24 or st[4]!=as_u64(each)*24: return false
+	var sb: FixedArray[u64,96]=fixed_new()
+	var sa: FixedArray[u64,96]=fixed_new()
+	var code: u32=0
+	for guard in 0..<2000:
+		if st[0]>3: break
+		let start=as_u32(st[1])
+		let part=src.tail(start).take(as_u32(st[2]))
+		code=ga_bank_step(src: part, edit st: st.as_mut_slice(), edit buses: sb.as_mut_slice(), edit a: sa.as_mut_slice())
+		if code!=0: break
+	if code!=whole: return false
+	if whole!=0:
+		if st[0]!=5 or st[5]!=as_u64(whole) or st[6]!=info[0]: return false
+		return st[7]==info[1] and st[2]==0 and st[3]==0 and st[4]==0
+	if st[0]!=4 or st[8]!=info[2] or st[9]!=info[3] or st[2]!=0: return false
+	for k in 0..<as_u32(info[2]):
+		if sb[k]!=b[k]: return false
+	for k in 0..<as_u32(info[3]):
+		if sa[k]!=a[k]: return false
+	return true
+
+fn ga_test_bank_bytes(edit bytes: Slice[u8]) -> u32:
+	var b: FixedArray[u64,96]=fixed_new()
+	var a: FixedArray[u64,96]=fixed_new()
+	var data: FixedArray[u8,400]=fixed_new()
+	let size=ga_test_bank(edit b: b.as_mut_slice(), edit a: a.as_mut_slice(), edit data: data.as_mut_slice())
+	if size!=197: return GD_NONE
+	return ga_bank_encode(buses: b.as_slice().take(72), a: a.as_slice().take(72), data: data.as_slice().take(size), edit dst: bytes)
+
+@export_abi
+pub fn test_ga_bank_windows() -> bool:
+	var bytes: FixedArray[u8,400]=fixed_new()
+	let n=ga_test_bank_bytes(edit bytes: bytes.as_mut_slice())
+	if n!=304: return false
+	let all=bytes.as_slice()
+	var lengths: FixedArray[u32,24]=fixed_new()
+	let low=b"\x00\x03\x04\x08\x09\x0c\x0d\x74\x75\x78\x79\x80\x98\xb1\xb8\xbe\xc1\xc2"
+	for i in 0..<low.len:
+		lengths[i]=as_u32(low[i])
+	lengths[18]=273
+	lengths[19]=274
+	lengths[20]=283
+	lengths[21]=303
+	lengths[22]=304
+	lengths[23]=305
+	let windows=b"\x00\x40\x41\x45\x58\x6f\x70\x71\x90\xc8"
+	for i in 0..<24:
+		let src=all.take(lengths[i])
+		for j in 0..<windows.len:
+			if not ga_test_bank_stream(src:, window: as_u32(windows[j]), step: 1, seed: 0, plain: false): return false
+		if not ga_test_bank_stream(src:, window: 64, step: 3, seed: 0, plain: false): return false
+		if not ga_test_bank_stream(src:, window: 100, step: 0, seed: 61, plain: false): return false
+		if not ga_test_bank_stream(src:, window: 77, step: 2, seed: 0, plain: true): return false
+	// The wire's trailing seed does not reach the bank.
+	return ga_test_bank_stream(src: all.take(305), window: 64, step: 1, seed: 10, plain: false)
+
+@export_abi
+pub fn test_ga_bank_window_refusals() -> bool:
+	var bytes: FixedArray[u8,400]=fixed_new()
+	let n=ga_test_bank_bytes(edit bytes: bytes.as_mut_slice())
+	if n!=304: return false
+	var edits: FixedArray[u32,16]=fixed_new()
+	var values: FixedArray[u8,16]=fixed_new()
+	// Invalid UTF-8 ending the long name, a first name over the long one,
+	// samples beyond the bank, an odd count, an unknown kind, a zero rate,
+	// a bad bool and an unknown distance model.
+	let at=b"\x74\x04\xc1\xbe\xb8\x8b\xb9\x8a\x89"
+	let to=b"\xff\x6d\xff\x51\x09\x05\x02\x05\x08"
+	for i in 0..<at.len:
+		let keep=bytes[at[i]]
+		bytes[at[i]]=to[i]
+		for j in 0..<4:
+			if not ga_test_bank_stream(src: bytes.as_slice().take(n), window: 64+as_u32(j)*13, step: 1+as_u32(j), seed: 0, plain: false): return false
+		if not ga_test_bank_stream(src: bytes.as_slice().take(n), window: 64, step: 1, seed: 0, plain: true): return false
+		bytes[at[i]]=keep
+	return true
+
+@export_abi
+pub fn test_ga_bank_window_rows() -> bool:
+	var bytes: FixedArray[u8,400]=fixed_new()
+	let n=ga_test_bank_bytes(edit bytes: bytes.as_mut_slice())
+	var b: FixedArray[u64,96]=fixed_new()
+	var a: FixedArray[u64,96]=fixed_new()
+	var info: FixedArray[u64,4]=fixed_new()
+	if ga_bank_decode(src: bytes.as_slice().take(n), edit buses: b.as_mut_slice(), edit a: a.as_mut_slice(), seed: 0, plain: false, edit info: info.as_mut_slice())!=0: return false
+	var st: FixedArray[u64,32]=fixed_new()
+	var none: FixedArray[u64,23]=fixed_new()
+	var one: FixedArray[u64,24]=fixed_new()
+	var two: FixedArray[u64,48]=fixed_new()
+	var rows: FixedArray[u64,96]=fixed_new()
+	var sounds: FixedArray[u64,96]=fixed_new()
+	let src=bytes.as_slice().take(n)
+	if not ga_bank_begin(edit st: st.as_mut_slice(), total: as_u64(n), seed: 0, plain: false, window: 1000, step: 10): return false
+	if st[2]!=as_u64(n) or st[3]!=264 or st[4]!=240: return false
+	// No room for the master row: the count is read again.
+	if ga_bank_step(src:, edit st: st.as_mut_slice(), edit buses: none.as_mut_slice(), edit a: sounds.as_mut_slice())!=8: return false
+	if st[0]!=0 or st[1]!=0 or st[17]!=0: return false
+	// Room for the master row only: the first bus is read again.
+	if ga_bank_step(src:, edit st: st.as_mut_slice(), edit buses: one.as_mut_slice(), edit a: sounds.as_mut_slice())!=8: return false
+	if st[0]!=1 or st[19]!=0 or st[1]!=4 or st[2]!=as_u64(n-4): return false
+	if ga_bank_step(src: src.tail(4), edit st: st.as_mut_slice(), edit buses: two.as_mut_slice(), edit a: sounds.as_mut_slice())!=8: return false
+	if st[19]!=1 or st[1]!=13: return false
+	if ga_bank_step(src: src.tail(13), edit st: st.as_mut_slice(), edit buses: rows.as_mut_slice(), edit a: none.as_mut_slice())!=8: return false
+	if st[0]!=3 or st[19]!=2 or st[21]!=0 or st[1]!=121 or st[3]!=312: return false
+	if ga_bank_step(src: src.tail(121), edit st: st.as_mut_slice(), edit buses: rows.as_mut_slice(), edit a: sounds.as_mut_slice())!=0: return false
+	if st[0]!=4 or st[8]!=72 or st[9]!=72: return false
+	// Each row went to the buffer lent when it was read.
+	for k in 24..<48:
+		if two[k]!=b[k]: return false
+	for k in 48..<72:
+		if rows[k]!=b[k]: return false
+	for k in 0..<72:
+		if sounds[k]!=a[k]: return false
+	// A finished stream and a window of the wrong size break the protocol.
+	if ga_bank_step(src: b"", edit st: st.as_mut_slice(), edit buses: rows.as_mut_slice(), edit a: sounds.as_mut_slice())!=GD_NONE: return false
+	if not ga_bank_begin(edit st: st.as_mut_slice(), total: 5000000000, seed: 0, plain: false, window: 3, step: 1): return false
+	if st[2]!=64: return false
+	if ga_bank_step(src: src.take(63), edit st: st.as_mut_slice(), edit buses: rows.as_mut_slice(), edit a: sounds.as_mut_slice())!=GD_NONE: return false
+	if ga_bank_begin(edit st: none.as_mut_slice(), total: 0, seed: 0, plain: false, window: 0, step: 0): return false
+	return ga_bank_step(src: b"", edit st: none.as_mut_slice(), edit buses: rows.as_mut_slice(), edit a: sounds.as_mut_slice())==GD_NONE
+
+// Samples that run past the window are skipped, and the next window
+// starts after them, 4 GB on.
+@export_abi
+pub fn test_ga_bank_window_skip() -> bool:
+	var st: FixedArray[u64,32]=fixed_new()
+	var rows: FixedArray[u64,96]=fixed_new()
+	var sounds: FixedArray[u64,96]=fixed_new()
+	let head=b"\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x78\x00\x00\x40\x1f\x00\x00\xfe\xff\xff\xff"
+	let total: u64=23+4294967294+5
+	if not ga_bank_begin(edit st: st.as_mut_slice(), total:, seed: 0, plain: false, window: 64, step: 4): return false
+	var first: FixedArray[u8,64]=fixed_new()
+	for i in 0..<head.len:
+		first[i]=head[i]
+	if ga_bank_step(src: first.as_slice(), edit st: st.as_mut_slice(), edit buses: rows.as_mut_slice(), edit a: sounds.as_mut_slice())!=0: return false
+	// The fields after the name need 64 bytes: the next window starts there.
+	if st[0]!=3 or st[21]!=0 or st[26]!=1 or st[1]!=13 or st[2]!=64: return false
+	var second: FixedArray[u8,64]=fixed_new()
+	for i in 13..<head.len:
+		second[i-13]=head[i]
+	if ga_bank_step(src: second.as_slice(), edit st: st.as_mut_slice(), edit buses: rows.as_mut_slice(), edit a: sounds.as_mut_slice())!=0: return false
+	if st[0]!=3 or st[21]!=1 or st[1]!=4294967317 or st[2]!=5: return false
+	if sounds[4]!=23 or sounds[5]!=2147483647 or sounds[19]!=12 or sounds[20]!=1: return false
+	// Five trailing bytes, refused at their first offset.
+	if ga_bank_step(src: b"\x00\x00\x00\x00\x00", edit st: st.as_mut_slice(), edit buses: rows.as_mut_slice(), edit a: sounds.as_mut_slice())!=472: return false
+	return st[6]==4294967317
+
+// Write the bank by parts with the given window and compare with whole.
+fn ga_test_bank_write(buses, a: Slice[u64], data, whole: Slice[u8], window: u32) -> bool:
+	var st: FixedArray[u64,32]=fixed_new()
+	if not ga_bank_write_begin(edit st: st.as_mut_slice(), window:): return false
+	var room: u64=as_u64(window)+64
+	if window<64: room=128
+	if st[3]!=room or st[2]!=0: return false
+	var res: FixedArray[u8,400]=fixed_new()
+	var dst: FixedArray[u8,300]=fixed_new()
+	var pos: u32=0
+	for guard in 0..<100:
+		if st[0]>5: break
+		let at=as_u32(st[1])
+		let piece=data.tail(at).take(as_u32(st[2]))
+		let wrote=ga_bank_write(edit dst: dst.as_mut_slice(), at: 0, edit st: st.as_mut_slice(), buses:, a:, piece:, piece_at: as_u64(at))
+		if wrote==GD_NONE or as_u64(wrote)>room or pos>400 or wrote>400-pos: return false
+		for k in 0..<wrote:
+			res[pos+k]=dst[k]
+		pos=pos+wrote
+	if st[0]!=6 or pos!=whole.len or st[3]!=0: return false
+	for k in 0..<whole.len:
+		if res[k]!=whole[k]: return false
+	return true
+
+@export_abi
+pub fn test_ga_bank_window_writes() -> bool:
+	var b: FixedArray[u64,96]=fixed_new()
+	var a: FixedArray[u64,96]=fixed_new()
+	var data: FixedArray[u8,400]=fixed_new()
+	let size=ga_test_bank(edit b: b.as_mut_slice(), edit a: a.as_mut_slice(), edit data: data.as_mut_slice())
+	var whole: FixedArray[u8,400]=fixed_new()
+	let n=ga_bank_encode(buses: b.as_slice().take(72), a: a.as_slice().take(72), data: data.as_slice().take(size), edit dst: whole.as_mut_slice())
+	if size!=197 or n!=304: return false
+	let windows=b"\x00\x40\x41\x50\x64\xc8"
+	for j in 0..<windows.len:
+		if not ga_test_bank_write(buses: b.as_slice().take(72), a: a.as_slice().take(72), data: data.as_slice().take(size), whole: whole.as_slice().take(n), window: as_u32(windows[j])): return false
+	// Samples of 2^31 or more cannot be written behind a 32-bit length.
+	a[29]=2147483648
+	var st: FixedArray[u64,32]=fixed_new()
+	var dst: FixedArray[u8,300]=fixed_new()
+	let begun=ga_bank_write_begin(edit st: st.as_mut_slice(), window: 1000)
+	let wrote=ga_bank_write(edit dst: dst.as_mut_slice(), at: 0, edit st: st.as_mut_slice(), buses: b.as_slice().take(72), a: a.as_slice().take(72), piece: data.as_slice().take(size), piece_at: 0)
+	if st[0]!=7 or st[3]!=0 or wrote!=184: return false
+	// 2^31-1 samples fit the length but not this bank, so the copy stalls.
+	a[29]=2147483647
+	if ga_bank_encode(buses: b.as_slice().take(72), a: a.as_slice().take(72), data: data.as_slice().take(size), edit dst: whole.as_mut_slice())!=GD_NONE: return false
+	var short: FixedArray[u64,31]=fixed_new()
+	return not ga_bank_write_begin(edit st: short.as_mut_slice(), window: 0)
+
+// Write the bank into exactly room bytes a call. Each call that writes the
+// last byte also finishes, so no call is spent on an empty finish.
+fn ga_test_bank_tight(buses, a: Slice[u64], data, whole: Slice[u8], room: u32) -> bool:
+	var st: FixedArray[u64,32]=fixed_new()
+	if not ga_bank_write_begin(edit st: st.as_mut_slice(), window: 0): return false
+	var res: FixedArray[u8,400]=fixed_new()
+	var dst: FixedArray[u8,300]=fixed_new()
+	let at=300-room
+	var pos: u32=0
+	for guard in 0..<400:
+		if st[0]>5: break
+		let start=as_u32(st[1])
+		let piece=data.tail(start).take(as_u32(st[2]))
+		let end=ga_bank_write(edit dst: dst.as_mut_slice(), at:, edit st: st.as_mut_slice(), buses:, a:, piece:, piece_at: as_u64(start))
+		if end==GD_NONE or end<at or end>300: return false
+		let wrote=end-at
+		if pos>400 or wrote>400-pos: return false
+		for k in 0..<wrote:
+			res[pos+k]=dst[at+k]
+		pos=pos+wrote
+		if pos==whole.len and st[0]!=6: return false
+	if st[0]!=6 or pos!=whole.len: return false
+	for k in 0..<whole.len:
+		if res[k]!=whole[k]: return false
+	return true
+
+// The edges the update 7 sweep of sound.lsrk found untested.
+@export_abi
+pub fn test_ga_sound_sweep_edges() -> bool:
+	// Fault::LinearUnclamped: the distance is not limited to max.
+	if ga_distance_gain(model: 1, a: 1.0, b: 2.0, c: 1.0, d: 4.0, seed: 58)!= -2.0: return false
+	if ga_distance_gain(model: 1, a: 1.0, b: 2.0, c: 1.0, d: 4.0, seed: 0)!=0.0: return false
+	// An inverse model differing from the default in one value is heard.
+	var a: FixedArray[u64,24]=fixed_new()
+	var data: FixedArray[u8,8]=fixed_new()
+	var params: FixedArray[u64,24]=fixed_new()
+	var pcm: FixedArray[i32,1]=fixed_new()
+	var e: FixedArray[u64,4]=fixed_new()
+	a[0]=gd_fnv1a(b"x")
+	a[15]=ga_bits(1.0)
+	a[16]=a[15]
+	params[15]=ga_bits(2.0)
+	params[16]=ga_bits(1.0)
+	if ga_register_whole(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 3, used: 24, size: 0, edit err: e.as_mut_slice())!=0: return false
+	if a[18]!=2: return false
+	params[15]=ga_bits(1.0)
+	params[16]=ga_bits(3.0)
+	if ga_register_whole(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 3, used: 24, size: 0, edit err: e.as_mut_slice())!=0: return false
+	if a[18]!=2: return false
+	params[16]=ga_bits(1.0)
+	if ga_register_whole(edit a: a.as_mut_slice(), edit data: data.as_mut_slice(), name: b"x", params: params.as_slice(), pcm: pcm.as_slice(), op: 3, used: 24, size: 0, edit err: e.as_mut_slice())!=0: return false
+	if a[18]!=0: return false
+	// A row of exactly 24 words; the master row only as master.
+	var row: FixedArray[u64,24]=fixed_new()
+	var span: FixedArray[u64,3]=fixed_new()
+	row[0]=gd_fnv1a(b"master")
+	row[1]=8
+	row[19]=GA_MAX
+	row[20]=6
+	if not ga_bank_span(row: row.as_slice(), size: 0, edit span: span.as_mut_slice()): return false
+	if span[0]!=row[0] or span[1]!=GA_MAX or span[2]!=6: return false
+	row[1]=9
+	if ga_bank_span(row: row.as_slice(), size: 0, edit span: span.as_mut_slice()): return false
+	row[1]=8
+	row[20]=7
+	if ga_bank_span(row: row.as_slice(), size: 0, edit span: span.as_mut_slice()): return false
+	row[20]=6
+	row[0]=1
+	if ga_bank_span(row: row.as_slice(), size: 0, edit span: span.as_mut_slice()): return false
+	// Output lent in exact sizes from the longest unit, 25 bytes, upward.
+	var b: FixedArray[u64,96]=fixed_new()
+	var s: FixedArray[u64,96]=fixed_new()
+	var bytes: FixedArray[u8,400]=fixed_new()
+	let size=ga_test_bank(edit b: b.as_mut_slice(), edit a: s.as_mut_slice(), edit data: bytes.as_mut_slice())
+	var whole: FixedArray[u8,400]=fixed_new()
+	let n=ga_bank_encode(buses: b.as_slice().take(72), a: s.as_slice().take(72), data: bytes.as_slice().take(size), edit dst: whole.as_mut_slice())
+	if n!=304: return false
+	for room in 25..<90:
+		if not ga_test_bank_tight(buses: b.as_slice().take(72), a: s.as_slice().take(72), data: bytes.as_slice().take(size), whole: whole.as_slice().take(n), room:): return false
+	return true

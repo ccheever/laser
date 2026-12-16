@@ -1,6 +1,7 @@
 """Validate a fresh kmutate sweep against the reviewed equivalent edits."""
 from collections import Counter
 import os
+import re
 from pathlib import Path
 import sys
 
@@ -36,7 +37,12 @@ for name in files:
             edits[key] += 1
             actual[(*key, str(edits[key]))] += 1
     n = sum(counts.values())
-    assert n == (0 if name in ('types.lsrk','vendor/base/fields.lsrk') else 40), (name, counts)
+    # kmutate enumerates candidates before sampling. Small modules have
+    # fewer than 40 edits. Require every candidate in that case.
+    log = (out / (name.replace('/', '_') + '.log')).read_text()
+    m = re.search(r'(\d+) possible faults, trying (\d+); unchanged copy passed',log)
+    assert m and n == int(m[2]) == min(40,int(m[1])), (name, counts)
+    assert f'{n} seeded, {counts["refused"]} refused, 0 timed out, {counts["SURVIVED"]} SURVIVED' in log, name
     total.update(counts)
     summary.append(f"{name}\t{n}\t{counts['refused']}\t0\t{counts['SURVIVED']}")
 

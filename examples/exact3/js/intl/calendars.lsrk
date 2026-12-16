@@ -13,20 +13,35 @@ fn intl_calendar_id(src: Slice[u8], index: Slice[u32], locale, calendar: Slice[u
 			end+=1
 		if base_compare(a: calendar, b: names.tail(p).take(end-p))==0:
 			if which<15: return which
-			if which==15: return 0
 			break
 		p=end+1
 		which+=1
+	// ICU loads the region's preferred calendars for an unset, ISO or
+	// unresolved Hijri calendar, and a failed load fails the formatter:
+	// 258 for a missing marker, 259 for a missing entry.
 	var resolved: FixedArray[u8, 64]=fixed_new()
 	var meta: FixedArray[u64, 4]=fixed_new()
-	var value: u8=59
-	if intl_load(src:, index:, hash: 659720015, locale:, attr: b"", prefix: false, priority: 2, edit resolved: resolved.as_mut_slice(), edit meta: meta.as_mut_slice())==0 and meta[1]>0:
-		value=src[as_u32(meta[0])]
-	if p<names.len:
-		if value==57: return 14
-		return 8
-	if value==11: return 1
-	if value==107: return 10
+	let status=intl_load(src:, index:, hash: 659720015, locale:, attr: b"", prefix: false, priority: 2, edit resolved: resolved.as_mut_slice(), edit meta: meta.as_mut_slice())
+	if status==1: return 258
+	if status!=0: return 259
+	// CalendarPreference is one Postcard u8: algorithm<<3 | Hijri rule.
+	// An empty payload fails; unknown codes decode to Gregorian/civil.
+	if meta[1]==0: return 257
+	let value=as_u32(src[as_u32(meta[0])])
+	var hijri: u32=8
+	let rule=value&7
+	if rule==1: hijri=14
+	if rule==2: hijri=13
+	if rule==4: hijri=0
+	if p<names.len and which>15: return hijri
+	return intl_preferred(code: value>>3, hijri:)
+
+// Algorithm codes 1..14 in CalendarPreference order, as calendar ids.
+// ISO 8601 and unknown codes format as Gregorian.
+fn intl_preferred(code, hijri: u32) -> u32:
+	let ids: Slice[u8]=b"\x00\x01\x02\x03\x04\x0c\x05\x00\x06\x07\x00\x00\x09\x0a\x0b"
+	if code==10: return hijri
+	if code<ids.len: return as_u32(ids[code])
 	return 0
 
 fn intl_floor(x, div: i64) -> i64:
@@ -232,19 +247,26 @@ fn intl_japanese(eras, names: Slice[u8], edit fields: Slice[u32]) -> bool:
 	let day=fields[1]*512+fields[2]*32+fields[4]
 	if fields[0]==0 or fields[1]<1873: return true
 	var found: u32=0
+	// ICU keeps Meiji through Reiwa and at most one later era: the
+	// last row, if it starts in 2026 or later, with its code cut to 8.
+	var limit: u32=16
 	for i in 0..<count:
+		if i>=5 and i+1<count: continue
 		let at=p+22*i
+		if i>=5:
+			if eras.read_u32_le(at)<2026 or eras.read_u32_le(at)>=2090: break
 		let stamp=eras.read_u32_le(at)*512+as_u32(eras[at+4])*32+as_u32(eras[at+5])
 		if stamp>day: break
 		found=at
+		if i>=5: limit=8
 	if found==0: return true
 	fields[1]=fields[1]+1-eras.read_u32_le(found)
 	var n: u32=0
-	while n<16 and eras[found+6+n]!=0:
+	while n<limit and eras[found+6+n]!=0:
 		n+=1
 	let key=eras.tail(found+6).take(n)
-	c.at=1
-	if names.len==0 or names[0]!=1: return false
+	c.at=0
+	if intl_var(src: names, edit c:, narrow: true)!=1 or c.err!=0: return false
 	let start=intl_span(src: names, edit c:, text: false)
 	if c.err!=0 or c.at-start<2: return false
 	let table=names.tail(start).take(c.at-start)
@@ -282,12 +304,13 @@ fn intl_leap_pattern(data, digits: Slice[u8], month, label, width: u32, edit dst
 	var c=IntlCursor(at: 0, err: 0)
 	if not intl_integer(digits:, value: month, width:, edit dst: num.as_mut_slice(), edit w: c): return false
 	let value=num.as_slice().take(c.at)
-	c.at=1
+	c.at=0
+	let tag=intl_var(src: data, edit c:, narrow: true)
 	let p=intl_span(src: data, edit c:, text: false)
 	if c.err!=0: return false
 	var begin=p
 	var end=c.at
-	if data[0]==3:
+	if tag==3:
 		let row=intl_row(data: data.tail(p).take(end-p), i: label-16)
 		if row==0: return false
 		begin+=as_u32(row)+1

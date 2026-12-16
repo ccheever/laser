@@ -4,7 +4,7 @@ def surfaces(src):
     p=src/'surfaces.rs'
     s=p.read_text()
     s=body(s,'surface_edit(','''
-        let code=k::wg_surface_edit(self.staged.is_some(), !self.waiting.is_empty(),
+        let code=k::wg_surface_edit(self.staged.is_some(), self.state[7]!=0,
             self.surfaces.contains_key(&id),attached).unwrap();
         match code {0=>Ok(()),_=>Err(reason(code,id.0,""))}''')
     s=body(s,'canvas_step<','''
@@ -91,8 +91,19 @@ pub(crate) fn reason(code:u32,id:u32,name:&str)->String {
             0=>Ok(()),code=>Err(surfaces::reason(code,0,&error.unwrap().to_string()))
         }''')
     s=replace(s,'format!("canvas refused: {e}; fix: provide an unused WebGPU canvas")','surfaces::reason(5,0,&e.to_string())')
-    s=replace(s,'wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_DST','wgpu::TextureUsages::from_bits_retain(k::wg_canvas_config().unwrap() as u32)')
-    s=replace(s,'desired_maximum_frame_latency: 2','desired_maximum_frame_latency: (k::wg_canvas_config().unwrap()>>32) as u32')
+    s=body(s,'canvas_config(','''
+    use wgpu::{CompositeAlphaMode as A,PresentMode as P,SurfaceColorSpace as C,TextureFormat as F};
+    let row=k::wg_canvas_descriptor(size.width,size.height).unwrap();
+    wgpu::SurfaceConfiguration{
+        usage:wgpu::TextureUsages::from_bits_retain(row.usage),
+        format:[F::Rgba8Unorm,F::Bgra8Unorm][row.format as usize],
+        width:row.width,height:row.height,
+        present_mode:[P::Fifo,P::Mailbox][row.mode as usize],
+        desired_maximum_frame_latency:row.latency,
+        alpha_mode:[A::Auto,A::Opaque][row.alpha as usize],
+        view_formats:vec![],
+        color_space:[C::Auto,C::ExtendedSrgbLinear][row.space as usize],
+    }''')
     s=replace(s,'let got = surfaces::CanvasGot::of(surface.get_current_texture());','let got=match k::wg_canvas_present(false,false,false,false).unwrap(){0=>surfaces::CanvasGot::of(surface.get_current_texture()),_=>unreachable!()};')
     s=replace(s,'surfaces::CanvasStep::Draw(t) => t,','surfaces::CanvasStep::Draw(t)=>match k::wg_canvas_present(true,true,false,false).unwrap(){1=>t,_=>unreachable!()},')
     s=replace(s,'if let Some(reason) = fault {','if k::wg_canvas_present(true,false,fault.is_some(),false).unwrap()==4 {let reason=fault.unwrap();')

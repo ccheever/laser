@@ -1,12 +1,12 @@
 {
-  "method": "Compare original test diagnostics, excluding thread IDs, backtrace hints, workspace roots and temporary directory names. Library source lint is separate.",
-  "tests": {
-    "same failure": [
+  "method": "Archived pinned stock runs. For web compare test stdout excluding thread ids, backtrace hints, roots and scratch directory names. For routes compare panic site and first diagnostic line.",
+  "web": {
+    "same": [
       "authored_data/snapshot_constant_data_preserves_delivery",
       "browser_fixture/counter_closure_ratchet",
+      "browser_fixture/seeded_active_browser_steps",
       "browser_fixture/seeded_client_hangup_keeps_the_next_request_alive",
       "browser_fixture/seeded_idle_client_does_not_block_server_shutdown",
-      "browser_fixture/seeded_active_browser_steps",
       "cold-entries/cold_entries_match_full_publications_in_chromium",
       "cold-entries/cold_entry_browser_subset",
       "delivery/opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite",
@@ -23,8 +23,8 @@
       "list_decl/long_list_fixture_writes_both_declarations_and_zero_extra_script_logic",
       "list_decl/static_long_list_emits_declarations_and_zero_script",
       "llp1184_regressions/r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors",
-      "mode_pins/inherited_rows_awaiting_live_pin_projection_are_named",
       "mode_pins/changing_modes_refuse_incompatible_binding_shapes_by_name",
+      "mode_pins/inherited_rows_awaiting_live_pin_projection_are_named",
       "mode_pins/mode_delivery_is_selected_by_computed_pins_across_region_arms",
       "mode_pins/repairs::total_pin_publications",
       "mode_pins/seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
@@ -48,8 +48,23 @@
       "turn-correctness/covered_members_fixture_publishes",
       "viewport/viewport_bytes_and_seeded_growth"
     ],
-    "different failure": [
+    "different": [
       "browser_fixture/seeded_text_geometry"
-    ]
+    ],
+    "stock_only": [],
+    "mixed_only": []
+  },
+  "routes": {
+    "same": [
+      "routes/awaited::seeded_routes_awaited_stale_missing_and_wrong_reason",
+      "routes/declared_split::declared_split_byte_record",
+      "routes/keyboard::seeded_keyboard_hostless_comparison",
+      "routes/reference_server_refuses_the_seeded_root_fallback",
+      "routes/routes_publication_awaits_named_lowering",
+      "routes/tabs::routes_tabs_script_cost"
+    ],
+    "different": [],
+    "stock_only": [],
+    "mixed_only": []
   }
 }

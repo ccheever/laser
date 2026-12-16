@@ -1,0 +1,5 @@
+record TextSession:
+	shape: fn(Slice[u8], f32, bool) -> u32
+
+pub fn shape_line(session: TextSession, text: Slice[u8], size: f32, bold: bool) -> u32:
+	return session.shape(text, size, bold)

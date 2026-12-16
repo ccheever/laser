@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+gpu/web/src/browser.rs,190,src,partial,2,browser.lsrk codec.lsrk vendor/fixture/frame.lsrk,K request policy and frame and reply bytes. Rust holds JS objects and WgpuDevice. Doubles and linked Wasm fixture calls only
+gpu/web/src/lib.rs,4,src,adapter,1,browser.lsrk,Original wasm32 module gate links the K driver. No independent input behavior
+gpu/web/tests/reply_codec.rs,25,test,replayed,2,codec.lsrk oracle/vectors.lsrk,One unmodified Rust test through K plus 5256 damage inputs. No Rust dependent

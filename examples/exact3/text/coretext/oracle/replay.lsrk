@@ -490,14 +490,28 @@ pub fn test_ct_stack() -> bool:
 	let c=ct_stack(plan:,members: members.as_slice(),previous: b,result: miss)
 	if a!=miss or b!=0x200000000 or (c>>32)!=3: return false
 	if ct_stack(plan:,members: members.as_slice(),previous: b,result: 0)!=0: return false
-	var rows: FixedArray[u64,3]=fixed_new()
-	rows[0]=(as_u64(plan)<<32)|6
-	rows[1]=(as_u64(plan+1)<<32)|7
-	rows[2]=(as_u64(plan+65536)<<32)|8
-	if ct_resolved(rows: rows.as_slice(),plan:)!=6: return false
-	if ct_invalidate(edit rows: rows.as_mut_slice(),stack: 9)!=1: return false
-	if ct_resolved(rows: rows.as_slice().take(1),plan:)!=miss: return false
-	return ct_resolved(rows: rows.as_slice().take(1),plan: plan+1)==7
+	var bank: CtSession=CtSession()
+	var resultbuf: FixedArray[u32,1]=fixed_new()
+	let dst=resultbuf.as_mut_slice()
+	if bank.ct_resolved(plan:,edit dst:): return false
+	if not bank.ct_remember(plan:,face: 6): return false
+	if not bank.ct_remember(plan: plan+1,face: 7): return false
+	if not bank.ct_remember(plan: plan+65536,face: 8): return false
+	var emptybuf: FixedArray[u32,1]=fixed_new()
+	if bank.ct_resolved(plan:,edit dst: emptybuf.as_mut_slice().take_mut(0)): return false
+	if not bank.ct_resolved(plan:,edit dst:) or dst[0]!=6: return false
+	if not bank.ct_remember(plan:,face: 0xffffffff): return false
+	if not bank.ct_resolved(plan:,edit dst:) or dst[0]!=0xffffffff: return false
+	if bank.ct_invalidate(stack: 9)!=1: return false
+	if bank.ct_resolved(plan:,edit dst:) or bank.ct_resolved(plan: plan+65536,edit dst:): return false
+	if not bank.ct_resolved(plan: plan+1,edit dst:) or dst[0]!=7: return false
+	if bank.ct_invalidate(stack: 65536)!=0: return false
+	if not bank.ct_remember(plan: 65535,face: 0) or bank.ct_invalidate(stack: 65535)!=0: return false
+	if not bank.ct_remember(plan:,face: 1) or not bank.ct_reset_bank(): return false
+	return not bank.ct_resolved(plan:,edit dst:)
+
+pub fn test_ct_stack_filter() -> bool:
+	return ct_keep_stack(row: 0x10200090000000a,stack: 10) and not ct_keep_stack(row: 0x10200090000000a,stack: 9)
 
 pub fn test_ct_dynamic_needles() -> bool:
 	facets fuel
@@ -1184,11 +1198,19 @@ pub fn test_ct_owner_refusals() -> bool:
 	if bank.ct_read(a: 7,b: 8,c: 9,scalar: true,target: 1,edit dst: d.as_mut_slice())!=0xffffffff: return false
 	r[1]=2
 	r[7]=1
+	if not bank.ct_save_window(text: "ab",lang: 1,features: 2,rows: r.take(0),raw:) or bank.ct_recent()!=0: return false
 	if bank.ct_save_window(text: "ab",lang: 1,features: 2,rows: r.take(7),raw:): return false
 	if not bank.ct_save_window(text: "ab",lang: 1,features: 2,rows: r,raw:): return false
+	if bank.ct_select_run(needle: "ac",lang: 1,features: 2,font: 0,size: 0,rtl: 0,edit info:): return false
 	if bank.ct_select_run(needle: "ab",lang: 1,features: 2,font: 4,size: 0,rtl: 0,edit info:): return false
 	if bank.ct_select_run(needle: "a",lang: 1,features: 2,font: 0,size: 0,rtl: 0,edit info:): return false
 	if not bank.ct_select_run(needle: "ab",lang: 1,features: 2,font: 0,size: 0,rtl: 0,edit info:): return false
+	if bank.ct_fetch_run(info: info.take(9),target: 0,edit text: f.as_mut_slice(),edit triples: e.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	info[4]=2
+	info[5]=2
+	if bank.ct_fetch_run(info:,target: 0,edit text: f.as_mut_slice(),edit triples: e.as_mut_slice(),edit dst: d.as_mut_slice()): return false
+	info[4]=0
+	info[5]=1
 	info[0]=1
 	if bank.ct_fetch_run(info:,target: 0,edit text: f.as_mut_slice(),edit triples: e.as_mut_slice(),edit dst: d.as_mut_slice()): return false
 	info[0]=0
@@ -1231,3 +1253,26 @@ pub fn test_ct_interval_lengths() -> bool:
 	var full: FixedArray[u32,3]=fixed_new()
 	if ct_intervals(g: glyphs.as_slice(),ranges: ranges.as_slice().take(2),origin: 0,edit dst: full.as_mut_slice()): return false
 	return not ct_intervals(g: glyphs.as_slice(),ranges: ranges.as_slice(),origin: 0,edit dst: short.as_mut_slice())
+
+pub fn test_ct_font_capacity() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,32]=fixed_new()
+	let dst=buf.as_mut_slice()
+	if ct_generic(slot: 4,which: 0,edit dst: dst.take_mut(6))!=0xffffffff: return false
+	if ct_generic(slot: 4,which: 0,edit dst: dst.take_mut(7))!=7: return false
+	if ct_generic(slot: 4,which: 2,edit dst:)!=0: return false
+	if ct_generic(slot: 1,which: 1,edit dst:)!=0: return false
+	if ct_suffix(bold: true,italic: false,n: 1,edit dst:)!=6: return false
+	if ct_suffix(bold: true,italic: false,n: 2,edit dst:)!=9: return false
+	if ct_suffix(bold: true,italic: false,n: 3,edit dst:)!=0: return false
+	if ct_candidate(name: "a b",bold: false,italic: false,attempt: 0,edit dst: dst.take_mut(3))!=3: return false
+	if ct_candidate(name: "a b",bold: false,italic: false,attempt: 1,edit dst:)!=2: return false
+	if ct_candidate(name: "a b",bold: false,italic: false,attempt: 2,edit dst:)!=0xffffffff: return false
+	if ct_norm(96)!=0 or ct_norm(97)!=97 or ct_norm(98)!=98: return false
+	if ct_norm(47)!=0 or ct_norm(48)!=48 or ct_norm(49)!=49: return false
+	var slots: FixedArray[u64,4]=fixed_new()
+	if ct_covers(mask: slots.as_slice().take(1),text: ""): return false
+	if not ct_covers(mask: slots.as_slice().take(2),text: ""): return false
+	if ct_covers(mask: slots.as_slice().take(3),text: ""): return false
+	// The appended loan is zeroed. It cannot satisfy the first key.
+	return ct_reserve(edit rows: slots.as_mut_slice(),a: 0,b: 0,c: 0,scalar: false)==0x100000001

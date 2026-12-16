@@ -1,0 +1,64 @@
+from "classes.lsrk" import ClClassSource, cl_classes_add, cl_classes_bind, cl_classes_find, cl_classes_span, cl_classes_attr
+
+pub fn test_cl_classes_replace() -> bool:
+  facets fuel
+  var sources: Arena[ClClassSource]=arena_new(0)
+  var slots: Arena[u32]=arena_new(0)
+  var attrs: Arena[u32]=arena_new(0)
+  var ids: FixedArray[u32,3]=fixed_new()
+  ids[0]=10
+  ids[1]=11
+  ids[2]=10
+  let none: u32=4294967295
+  let all=ids.as_slice()
+  let empty=all.take(0)
+  if cl_classes_add(edit sources:, edit attrs:, generation: 1, declaration: 11, span: 8, raw: all, kept: all.take(1), omitted: all.tail(1))!=0: return false
+  if cl_classes_bind(sources:, edit slots:, generation: 1, handle: 2, id: 0): return false
+  if cl_classes_bind(sources:, edit slots:, generation: 1, handle: 0, id: 0): return false
+  if cl_classes_bind(sources:, edit slots:, generation: 1, handle: 1, id: 1): return false
+  if cl_classes_bind(sources:, edit slots:, generation: 2, handle: 1, id: 0): return false
+  if not cl_classes_bind(sources:, edit slots:, generation: 1, handle: 1, id: 0): return false
+  if cl_classes_find(sources:, slots:, generation: 1, handle: 1)!=0: return false
+  if cl_classes_add(edit sources:, edit attrs:, generation: 1, declaration: 12, span: 9, raw: all, kept: empty, omitted: empty)!=1: return false
+  if cl_classes_add(edit sources:, edit attrs:, generation: 1, declaration: 13, span: 8, raw: all, kept: all, omitted: empty)!=2: return false
+  if not cl_classes_bind(sources:, edit slots:, generation: 1, handle: 1, id: 2): return false
+  if slots.len!=1 or sources.at(2).declaration!=13: return false
+  if cl_classes_find(sources:, slots:, generation: 1, handle: 1)!=2: return false
+  if cl_classes_find(sources:, slots:, generation: 2, handle: 1)!=none: return false
+  if cl_classes_find(sources:, slots:, generation: 1, handle: 0)!=none: return false
+  if cl_classes_find(sources:, slots:, generation: 1, handle: 2)!=none: return false
+  if cl_classes_span(sources:, generation: 1, span: 8)!=0: return false
+  if cl_classes_span(sources:, generation: 1, span: 9)!=1: return false
+  if cl_classes_span(sources:, generation: 1, span: 10)!=none: return false
+  if cl_classes_span(sources:, generation: 2, span: 8)!=none: return false
+  if cl_classes_attr(sources:, attrs:, generation: 1, id: 0, part: 0, ordinal: 2)!=10: return false
+  if cl_classes_attr(sources:, attrs:, generation: 1, id: 0, part: 1, ordinal: 1)!=none: return false
+  if cl_classes_attr(sources:, attrs:, generation: 1, id: 0, part: 2, ordinal: 0)!=11: return false
+  if cl_classes_attr(sources:, attrs:, generation: 1, id: 1, part: 1, ordinal: 0)!=none: return false
+  if cl_classes_attr(sources:, attrs:, generation: 1, id: 2, part: 1, ordinal: 1)!=11: return false
+  if cl_classes_attr(sources:, attrs:, generation: 1, id: 2, part: 2, ordinal: 0)!=none: return false
+  if cl_classes_attr(sources:, attrs:, generation: 1, id: 0, part: 3, ordinal: 0)!=none: return false
+  if cl_classes_attr(sources:, attrs:, generation: 1, id: 2, part: 3, ordinal: 0)!=none: return false
+  if cl_classes_attr(sources:, attrs:, generation: 1, id: 3, part: 0, ordinal: 0)!=none: return false
+  if cl_classes_attr(sources:, attrs:, generation: 2, id: 0, part: 0, ordinal: 0)!=none: return false
+  attrs.pop()
+  if cl_classes_attr(sources:, attrs:, generation: 1, id: 2, part: 0, ordinal: 0)!=none: return false
+  if cl_classes_add(edit sources:, edit attrs:, generation: 1, declaration: 14, span: 10, raw: empty, kept: empty, omitted: empty)!=none: return false
+  sources.pop()
+  return cl_classes_find(sources:, slots:, generation: 1, handle: 1)==none
+
+pub fn test_cl_classes_rollback() -> bool:
+  facets fuel
+  var sources: Arena[ClClassSource]=arena_new(0)
+  var attrs: Arena[u32]=arena_new(0)
+  var ids: FixedArray[u32,2]=fixed_new()
+  let none: u32=4294967295
+  ids[1]=none
+  let bad=ids.as_slice()
+  let ok=bad.take(1)
+  if cl_classes_add(edit sources:, edit attrs:, generation: 0, declaration: 0, span: 0, raw: ok, kept: ok, omitted: ok.take(0))!=0: return false
+  if cl_classes_add(edit sources:, edit attrs:, generation: 1, declaration: 1, span: 1, raw: ok, kept: ok, omitted: ok)!=none: return false
+  if cl_classes_add(edit sources:, edit attrs:, generation: 0, declaration: 1, span: 1, raw: bad, kept: ok, omitted: ok)!=none: return false
+  if cl_classes_add(edit sources:, edit attrs:, generation: 0, declaration: 1, span: 1, raw: ok, kept: bad, omitted: ok)!=none: return false
+  if cl_classes_add(edit sources:, edit attrs:, generation: 0, declaration: 1, span: 1, raw: ok, kept: ok, omitted: bad)!=none: return false
+  return sources.len==1 and attrs.len==2

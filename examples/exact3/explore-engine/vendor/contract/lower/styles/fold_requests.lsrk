@@ -1,0 +1,122 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
+
+// A projected call starts with an offset to a length-prefixed name.
+// K replaces that offset with a function root or CL_NONE. The last
+// word temporarily links pending calls across callback returns.
+fn cl_fold_patch(edit data: Slice[u8], pos, word: u32) -> bool:
+  requires pos+4<=data.len
+  for i in 0..<4:
+    data[pos+i]=as_u8(word>>(8*i))
+  return true
+
+fn cl_fold_schedule(edit rows: Arena[ClOccurrence], edit todo: Arena[u32], root, parent, child: u32) -> bool:
+  if child==CL_NONE or root==CL_NONE: return false
+  let id=cl_occ_add(edit rows:, generation: as_u64(root), node: child, parent:, scope: root)
+  if id==CL_NONE: return false
+  return todo.push(id)
+
+// Discover calls in source preorder, including calls inside arguments.
+// A projected child is after its parent. Bound even an invalid DAG by
+// the number of complete rows the projection can contain.
+fn cl_fold_stage(edit graph: Slice[u8], root, previous: u32) -> u32:
+  facets fuel
+  var rows: Arena[ClOccurrence]=arena_new(0)
+  var todo: Arena[u32]=arena_new(0)
+  if not cl_fold_schedule(edit rows:, edit todo:, root:, parent: CL_NONE, child: root): return CL_NONE
+  var head=previous
+  while todo.len>0:
+    let id=todo.at(todo.len-1)
+    todo.pop()
+    if cl_occ_find(rows:, generation: as_u64(root), scope: root, id:)==CL_NONE: return CL_NONE
+    let pos=rows.at(id).node
+    if not cl_fold_row(graph:, id: pos): return CL_NONE
+    let op=graph[pos]
+    var start=pos+1
+    var count: u32=0
+    if op==6:
+      if not cl_fold_patch(edit data: graph, pos: pos+13, word: head): return CL_NONE
+      head=pos+1
+      start=graph.read_u32_le(pos+5)
+      count=graph.read_u32_le(pos+9)
+    else if op==8:
+      start=graph.read_u32_le(pos+1)
+      count=graph.read_u32_le(pos+5)
+    else if op==5:
+      start=pos+9
+      count=2
+    else if op==10: count=3
+    else if op==11 or op==12: count=1
+    else if op>=16 and op<=28: count=2
+    if not cl_fold_list(graph:, at: start, count:): return CL_NONE
+    if rows.len>graph.len/17 or count>graph.len/17-rows.len: return CL_NONE
+    while count>0:
+      count-=1
+      let child=graph.read_u32_le(start+count*4)
+      if child<=pos: return CL_NONE
+      if not cl_fold_schedule(edit rows:, edit todo:, root:, parent: id, child:): return CL_NONE
+  return head
+
+sum ClFoldPhase:
+  Fresh
+  Reply
+  Retry
+  Invalid
+
+fn cl_fold_phase(tag: u32) -> ClFoldPhase:
+  if tag==0: return ClFoldPhase.Fresh
+  if tag==1: return ClFoldPhase.Reply
+  if tag==2: return ClFoldPhase.Retry
+  return ClFoldPhase.Invalid
+
+// state = pending head, phase (fresh, reply, index retry), reuse count.
+// Reply is a newly projected function row (op 7) or CL_NONE for a miss.
+// Result tags: 0 complete, 1 request name, 2 grow index, 3 discard.
+@export_abi
+pub fn cl_styles_fold_next(edit graph: Slice[u8], edit state: Slice[u32], edit index: Slice[u64], reply: u32) -> u64:
+  facets fuel
+  if state.len<3: return 0x300000000
+  var head=state[0]
+  let phase=cl_fold_phase(tag: state[1])
+  match phase:
+    ClFoldPhase.Fresh:
+      if head!=0 or reply!=0: return 0x300000000
+      head=cl_fold_stage(edit graph:, root: 0, previous: 0)
+    ClFoldPhase.Reply:
+      if head==0 or not cl_fold_row(graph:, id: head-1) or graph[head-1]!=6: return 0x300000000
+      if not cl_fold_patch(edit data: graph, pos: head, word: reply): return 0x300000000
+      head=graph.read_u32_le(head+12)
+      if reply!=CL_NONE:
+        if not cl_fold_row(graph:, id: reply) or graph[reply]!=7: return 0x300000000
+        let body=graph.read_u32_le(reply+9)
+        head=cl_fold_stage(edit graph:, root: body, previous: head)
+    ClFoldPhase.Retry:
+      if head==0: return 0x300000000
+    ClFoldPhase.Invalid:
+      return 0x300000000
+  var remaining=graph.len/17
+  while head!=0:
+    if remaining==0 or not cl_fold_row(graph:, id: head-1) or graph[head-1]!=6: return 0x300000000
+    remaining-=1
+    let name=graph.read_u32_le(head)
+    if name>graph.len or graph.len-name<4: return 0x300000000
+    let size=graph.read_u32_le(name)
+    let start=name+4
+    if size>graph.len-start: return 0x300000000
+    let code=cl_graph_link(kind: 6, graph:, names: graph, start:, stop: start+size, call: head, edit index:)
+    state[0]=head
+    let status=as_u32(code>>32)
+    if status==0:
+      state[1]=1
+      return 0x100000000|as_u64(name)
+    else if status==1:
+      if not cl_fold_patch(edit data: graph, pos: head, word: as_u32(code)): return 0x300000000
+      state[2]+=1
+      head=graph.read_u32_le(head+12)
+    else if status==2:
+      state[1]=2
+      return 0x200000000
+    else:
+      return 0x300000000
+  state[0]=0
+  state[1]=3
+  return 0

@@ -125,6 +125,84 @@ fn cl_dataset_key(name: Slice[u8], at: u32, edit keys: Slice[u8]) -> u32:
     size=cl_vocab_field(table: CL_PART_COLORS_COLORS, index: colors*3+1, edit dst: tmp.as_mut_slice())
   return cl_put(edit dst: keys, pos: at, part: tmp.as_slice().take(size))
 
+// A merge pass reads a private snapshot. Offsets refer to the caller's
+// single key buffer. Equal keys keep input order until the final fold.
+record ClDatasetKey:
+  first: u32
+  end: u32
+  attr: u32
+
+fn cl_dataset_merge(keys: Slice[u8], rows: Arena[ClDatasetKey], gap: u32, edit order: Slice[u32]) -> unit:
+  facets no_gc, fuel
+  var base: u32=0
+  while base<rows.len:
+    var mid=base+gap
+    if mid>rows.len: mid=rows.len
+    var limit=mid+gap
+    if limit>rows.len: limit=rows.len
+    var left=base
+    var right=mid
+    var pos=base
+    while pos<limit:
+      var use_right=left==mid
+      if left<mid and right<limit:
+        let x=rows.at(left)
+        let y=rows.at(right)
+        use_right=base_compare(a: keys.take(x.end).tail(x.first), b: keys.take(y.end).tail(y.first))>0
+      var source=left
+      if use_right:
+        source=right
+        right+=1
+      else: left+=1
+      let row=rows.at(source)
+      order[3*pos]=row.first
+      order[3*pos+1]=row.end
+      order[3*pos+2]=row.attr
+      pos+=1
+    base=limit
+
+fn cl_dataset_order(keys: Slice[u8], n: u32, edit order: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var rows: Arena[ClDatasetKey]=arena_new(0)
+  var gap: u32=1
+  while gap<n:
+    rows.clear()
+    for i in 0..<n:
+      let p=i*3
+      if not rows.push(ClDatasetKey(first: order[p], end: order[p+1], attr: order[p+2])): return CL_NONE
+    cl_dataset_merge(keys:, rows:, gap:, edit order:)
+    gap=gap*2
+  var count: u32=0
+  for i in 0..<n:
+    let p=i*3
+    if count>0:
+      let prev=(count-1)*3
+      let cmp=base_compare(a: keys.take(order[prev+1]).tail(order[prev]), b: keys.take(order[p+1]).tail(order[p]))
+      if cmp==0:
+        order[prev+2]=order[p+2]
+        continue
+    order[count*3]=order[p]
+    order[count*3+1]=order[p+1]
+    order[count*3+2]=order[p+2]
+    count+=1
+  return count
+
+// Resume a pending expression without rescanning or sorting the row.
+// A caller may only resume the current request in its own generation.
+@export_abi
+pub fn cl_dataset_binding_resume(order: Slice[u32], reply: u32, edit meta: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if meta.len<4: return 2
+  if meta[0]>order.len/3 or meta[3]>=meta[0] or reply==0 or reply>12: return 5
+  if order[meta[3]*3+2]!=meta[2]: return 5
+  if reply>10:
+    meta[3]=reply
+    return 1
+  meta[3]+=1
+  if meta[3]==meta[0]: return 0
+  meta[2]=order[meta[3]*3+2]
+  return 3
+
 // Sort before asking for expressions. Last declaration wins for a repeated
 // key. The written flag covers all selected rows, including overwritten ones.
 // Each triple is [key start, key end, attr ID]. Expression replies indexed
@@ -137,6 +215,10 @@ pub fn cl_dataset_bindings(text: Slice[u8], attrs, words, replies: Slice[u32], e
   if meta.len<4 or order.len/3<words.len: return 2
   var count: u32=0
   var cursor: u32=0
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  // This synchronous projection lends one ordered attribute slice and
+  // one lexical scope. Repeated source IDs are separate visits.
+  let generation=as_u64(attrs.len)<<32|as_u64(text.len)
   var written: u32=0
   for i in 0..<words.len:
     let id=words[i]
@@ -154,27 +236,19 @@ pub fn cl_dataset_bindings(text: Slice[u8], attrs, words, replies: Slice[u32], e
       if cl_vocab_lookup(table: CL_DATASET_PAINT_PARTS, stride: 3, column: 0, key: name)==CL_NONE: return 5
     let end=cl_dataset_key(name:, at: cursor, edit keys:)
     if end==CL_NONE: return 2
-    var j: u32=0
-    var replace=false
-    while j<count:
-      let old=keys.take(order[j*3+1]).tail(order[j*3])
-      let cmp=base_compare(a: old, b: keys.take(end).tail(cursor))
-      if cmp==0: replace=true
-      if cmp>=0: break
-      j+=1
-    if replace:
-      order[j*3+2]=id
-      continue
-    var k=count
-    while k>j:
-      for col in 0..<3:
-        order[k*3+col]=order[(k-1)*3+col]
-      k-=1
-    order[j*3]=cursor
-    order[j*3+1]=end
-    order[j*3+2]=id
+    order[i*3]=cursor
+    order[i*3+1]=end
+    let visit=cl_occ_add(edit rows: visits, generation:, node: id, parent: CL_NONE, scope: 0)
+    if visit==CL_NONE: return 2
+    order[i*3+2]=visit
     cursor=end
-    count+=1
+  count=cl_dataset_order(keys:, n: words.len, edit order:)
+  if count==CL_NONE: return 2
+  for i in 0..<count:
+    let at=i*3+2
+    let visit=cl_occ_find(rows: visits, generation:, scope: 0, id: order[at])
+    if visit==CL_NONE: return 5
+    order[at]=visits.at(visit).node
   meta[0]=count
   meta[1]=written
   for i in 0..<count:

@@ -1,0 +1,29 @@
+from "cargo_metadata.lsrk" import AtCargoRange, at_cargo_fits
+
+// Cargo permits different dependency names for one package. Preserve
+// both identifiers and the ordered list of conditional kinds.
+pub record AtCargoDependency:
+	name: u32
+	pkg: u32
+	dep_kinds: AtCargoRange
+
+pub fn at_cargo_dependency_new(name, pkg: u32, dep_kinds: AtCargoRange) -> AtCargoDependency:
+	requires name!=4294967295
+	requires pkg!=4294967295
+	return AtCargoDependency(name:, pkg:, dep_kinds:)
+
+pub fn at_cargo_dependency_append(edit rows: Arena[AtCargoDependency], row: AtCargoDependency, kinds: u32) -> bool:
+	facets fuel
+	if not at_cargo_fits(range: row.dep_kinds, length: kinds): return false
+	return rows.push(row)
+
+pub fn at_cargo_dependency_find(rows: Arena[AtCargoDependency], deps: AtCargoRange, name, pkg: u32) -> u32:
+	facets no_gc, fuel
+	requires name!=4294967295
+	requires pkg!=4294967295
+	if not at_cargo_fits(range: deps, length: rows.len): return 4294967295
+	for i in 0..<deps.count:
+		let slot=deps.first+i
+		let row=rows.at(slot)
+		if row.name==name and row.pkg==pkg: return slot
+	return 4294967295

@@ -1,0 +1,32 @@
+pub fn test_gn_keys() -> bool:
+	var s=GnKeys(used: 0,cursor: 0)
+	var b: FixedArray[u8, 12]=fixed_new()
+	if not gn_key(edit state: s,edit bytes: b.as_mut_slice(),code: b"ab",down: true): return false
+	if gn_key(edit state: s,edit bytes: b.as_mut_slice(),code: b"abc",down: true): return false
+	if not gn_key(edit state: s,edit bytes: b.as_mut_slice(),code: b"aa",down: true): return false
+	if not gn_key(edit state: s,edit bytes: b.as_mut_slice(),code: b"ab",down: true): return false
+	if gn_key_next(edit state: s,bytes: b.as_slice())!=4 or s.cursor!=6 or b[5]!=97: return false
+	if gn_key_next(edit state: s,bytes: b.as_slice())!=10 or b[11]!=98: return false
+	if gn_key_next(edit state: s,bytes: b.as_slice())!=0 or s.cursor!=0: return false
+	if not gn_key(edit state: s,edit bytes: b.as_mut_slice(),code: b"aa",down: false): return false
+	if s.used!=6 or b[5]!=98: return false
+	if gn_key_reset(edit state: s,suspend: true,value: false,keep: false): return false
+	if gn_key_reset(edit state: s,suspend: false,value: false,keep: true): return false
+	if gn_key_reset(edit state: s,suspend: false,value: true,keep: false): return false
+	if not gn_key_reset(edit state: s,suspend: false,value: false,keep: false) or s.used!=0: return false
+	if not gn_key(edit state: s,edit bytes: b.as_mut_slice(),code: b"",down: true): return false
+	if gn_key_next(edit state: s,bytes: b.as_slice())!=4 or s.cursor!=4: return false
+	return gn_key_reset(edit state: s,suspend: true,value: true,keep: true) and s.used==0 and s.cursor==0
+
+pub fn test_gn_keys_corrupt() -> bool:
+	var s=GnKeys(used: 5,cursor: 0)
+	var b: FixedArray[u8, 4]=fixed_new()
+	if gn_key(edit state: s,edit bytes: b.as_mut_slice(),code: b"",down: false): return false
+	if gn_key_next(edit state: s,bytes: b.as_slice())!=0: return false
+	s.used=3
+	if gn_key(edit state: s,edit bytes: b.as_mut_slice(),code: b"",down: false): return false
+	if gn_key_next(edit state: s,bytes: b.as_slice())!=0: return false
+	s.used=4
+	b[0]=1
+	if gn_key(edit state: s,edit bytes: b.as_mut_slice(),code: b"",down: false): return false
+	return gn_key_next(edit state: s,bytes: b.as_slice())==0

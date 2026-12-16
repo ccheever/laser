@@ -1,0 +1,266 @@
+fn cl_wn_authored(s:Slice[u8]) -> u32:
+  facets fuel
+  for i in 0..<s.len:
+    if s[i]==35 or s[i]==64: return i
+  return s.len
+
+fn cl_wn_written(w: Slice[u32], t: Slice[u8], root:u32, edit d:Slice[u8], pos:u32) -> u32:
+  facets fuel
+  var p=pos
+  var i=root
+  while i!=0:
+    let k=w[i]
+    if k==36 or k==31:
+      p=cl_put(edit dst:d, pos:p, part:t.tail(w[i+3]).take(w[i+4]).take(cl_wn_authored(t.tail(w[i+3]).take(w[i+4]))))
+      if k==36:
+        p=cl_put(edit dst:d, pos:p, part:b"(")
+        if cl_wn_first(w:, i:i)!=0:
+          i=cl_wn_first(w:, i:i)
+          continue
+        p=cl_put(edit dst:d, pos:p, part:b")")
+    else if k==35 or k==44:
+      i=cl_wn_first(w:, i:i)
+      continue
+    else if k==32:
+      let bits=(as_u64(w[i+6])<<32)|as_u64(w[i+5])
+      let end=num_float(edit dst:d, pos:as_u64(p), bits:, mode:0, frac:0)
+      if end>as_u64(d.len): return CL_NONE
+      p=as_u32(end)
+    else if k==33:
+      p=cl_put(edit dst:d, pos:p, part:t.tail(w[i+3]).take(w[i+4]))
+    else if k==30:
+      p=cl_put(edit dst:d, pos:p, part:b"\x22")
+      var at:u32=0
+      while at<w[i+4]:
+        let pair=base_scalar(s:t.tail(w[i+3]).take(w[i+4]), at:)
+        p=cs_debug_char(cp:as_u32(pair), at:p, edit dst:d)
+        at=as_u32(pair>>32)
+      p=cl_put(edit dst:d, pos:p, part:b"\x22")
+    else:
+      p=cl_put(edit dst:d, pos:p, part:b"\xe2\x80\xa6")
+    while i!=root and cl_wn_next(w:, i:i)==0:
+      i=w[i+2]
+      if w[i]==35:
+        p=cl_put(edit dst:d, pos:p, part:b".")
+        p=cl_put(edit dst:d, pos:p, part:t.tail(w[i+3]).take(w[i+4]))
+      if w[i]==36:
+        p=cl_put(edit dst:d, pos:p, part:b")")
+    if i==root: break
+    p=cl_put(edit dst:d, pos:p, part:b", ")
+    i=cl_wn_next(w:, i:i)
+  return p
+
+fn cl_wn_identity_msg(w: Slice[u32], t: Slice[u8], name,arg,ordinal:u32, edit d: Slice[u8], edit r: Slice[u32], count:u32) -> u32:
+  facets fuel
+  let size=cl_wn_authored(t.tail(w[name+3]).take(w[name+4]))
+  let source=cl_wn_first(w:, i:name)
+  let n=w[name+6]
+  var p=cl_wn_begin(w:, i:arg, id:b"lower-resource-launch-identity", edit d:, edit r:, count:)
+  p=cl_put(edit dst:d, pos:p, part:b"`")
+  p=cl_put(edit dst:d, pos:p, part:t.tail(w[name+3]).take(w[name+4]).take(size))
+  p=cl_put(edit dst:d, pos:p, part:b"`'s kept answer is never shown at launch because `")
+  p=cl_wn_written(w:, t:, root:arg, edit d:, pos:p)
+  p=cl_put(edit dst:d, pos:p, part:b"` changes every launch: a store-reading resource's first frame shows the answer kept at the last launch only when its identifying arguments match (LLP 1027 D4). Pass it after `with` (`")
+  p=cl_put(edit dst:d, pos:p, part:b"resource ")
+  p=cl_put(edit dst:d, pos:p, part:t.tail(w[name+3]).take(w[name+4]).take(size))
+  p=cl_put(edit dst:d, pos:p, part:b" = ")
+  p=cl_put(edit dst:d, pos:p, part:t.tail(w[source+3]).take(w[source+4]))
+  p=cl_put(edit dst:d, pos:p, part:b"(")
+  var x=cl_wn_next(w:, i:source)
+  var comma=false
+  for j in 0..<n:
+    if j!=ordinal:
+      if comma:
+        p=cl_put(edit dst:d, pos:p, part:b", ")
+      p=cl_wn_written(w:, t:, root:x, edit d:, pos:p)
+      comma=true
+    x=cl_wn_next(w:, i:x)
+  p=cl_put(edit dst:d, pos:p, part:b") with ")
+  p=cl_wn_written(w:, t:, root:arg, edit d:, pos:p)
+  while x!=0:
+    p=cl_put(edit dst:d, pos:p, part:b", ")
+    p=cl_wn_written(w:, t:, root:x, edit d:, pos:p)
+    x=cl_wn_next(w:, i:x)
+  p=cl_put(edit dst:d, pos:p, part:b"`), which still reaches the source but is not counted; ")
+  if ordinal+1==n:
+    p=cl_put(edit dst:d, pos:p, part:b"the source receives it where it did")
+  else:
+    p=cl_put(edit dst:d, pos:p, part:b"the source then receives it after the call's other arguments, so change `")
+    p=cl_put(edit dst:d, pos:p, part:t.tail(w[source+3]).take(w[source+4]))
+    p=cl_put(edit dst:d, pos:p, part:b"`'s parameters to that order too")
+
+  return cl_wn_end(edit r:, count:, pos:p)
+
+// Expression bits are clock, launch and initial zero. Evaluate children
+// before their parent, with a separate value plane for each fn expansion.
+fn cl_wn_eval(w: Slice[u32], t: Slice[u8], root:u32, facts:Arena[u32], edit values:Arena[u32]) -> u32:
+  facets fuel
+  let n=w.len/12
+  var starts:FixedArray[u32,5]=fixed_new()
+  var resume:FixedArray[u32,5]=fixed_new()
+  var level:u32=0
+  starts[0]=root
+  var i=w[root+1]
+  while true:
+    let base=n*level
+    if i==starts[level]:
+      let answer=values[base+i/12]
+      if level==0: return answer
+      level=level-1
+      i=resume[level]
+      values[n*level+i/12]=answer&2
+      continue
+    i=i-12
+    let k=w[i]
+    let x=cl_wn_first(w:, i:i)
+    let y=cl_wn_next(w:, i:x)
+    let left=values[base+x/12]
+    let right=values[base+y/12]
+    var flags:u32=0
+    if k==31:
+      var b=cl_wn_find(w:, t:, kind:50, name:i)
+      if b==0: b=cl_wn_find(w:, t:, kind:51, name:i)
+      if b==0: b=cl_wn_find(w:, t:, kind:53, name:i)
+      flags=facts[b/12]
+      if level>0:
+        let call=resume[level-1]
+        let func=w[starts[level]+2]
+        var param=cl_wn_first(w:, i:func)
+        var arg=cl_wn_first(w:, i:call)
+        while w[param]==56 and arg!=0:
+          if cl_wn_same(w:, t:, a:param, b:i): flags=values[base-n+arg/12]&3
+          param=cl_wn_next(w:, i:param)
+          arg=cl_wn_next(w:, i:arg)
+    if k==32 and w[i+5]==0 and (w[i+6]&2147483647)==0: flags=4
+    if k==35 and (cl_wn_eq(w:, t:, i:i, s:b"epochAtZero") or cl_wn_eq(w:, t:, i:i, s:b"seed")) and (left&1)!=0: flags=2
+    if k==44: flags=left
+    if k==39 and cl_wn_eq(w:, t:, i:i, s:b"Neg"): flags=left&4
+    if k==40:
+      if cl_wn_eq(w:, t:, i:i, s:b"Mul"): flags=(left|right)&4
+      if cl_wn_eq(w:, t:, i:i, s:b"Add") or cl_wn_eq(w:, t:, i:i, s:b"Sub"):
+        flags=(left&right)&4
+        if (right&4)!=0: flags=flags|(left&2)
+        if cl_wn_eq(w:, t:, i:i, s:b"Add") and (left&4)!=0: flags=flags|(right&2)
+    if k==37:
+      var item=x
+      while item!=0:
+        flags=flags|(values[base+item/12]&2)
+        item=cl_wn_next(w:, i:item)
+    if k==36 and level<4:
+      let function=cl_wn_find(w:, t:, kind:55, name:i)
+      if function!=0:
+        var body=cl_wn_first(w:, i:function)
+        while w[body]==56:
+          body=cl_wn_next(w:, i:body)
+        resume[level]=i
+        level+=1
+        starts[level]=body
+        i=w[body+1]
+        continue
+    values[base+i/12]=flags
+  return 0
+
+fn cl_warnings_launch_identity(w: Slice[u32], t: Slice[u8], edit d: Slice[u8], edit r: Slice[u32]) -> u32:
+  facets fuel
+  var facts:Arena[u32]=arena_new(0)
+  var pending:Arena[u32]=arena_new(0)
+  var values:Arena[u32]=arena_new(0)
+  let n=w.len/12
+  var rounds:u32=1
+  for j in 0..<n:
+    let i=j*12
+    var bits:u32=0
+    let x=cl_wn_first(w:, i:i)
+    if w[i]==53 and cl_wn_eq(w:, t:, i:x, s:b"exactTime"): bits=1
+    if w[i]==50 or w[i]==51: rounds+=1
+    if not facts.push(bits) or not pending.push(bits): return CL_NONE
+    for plane in 0..<5:
+      if not values.push(0): return CL_NONE
+  for step in 0..<rounds:
+    var changed=false
+    for j in 1..<n:
+      let i=j*12
+      if w[i]!=50 and w[i]!=51 and w[i]!=63: continue
+      var target=j
+      var mask:u32=7
+      if w[i]==63:
+        target=cl_wn_find(w:, t:, kind:50, name:i)/12
+        if target==0: continue
+        mask=2
+      let v=cl_wn_eval(w:, t:, root:cl_wn_first(w:, i:i), facts:, edit values:)
+      let next=pending[target]|(mask&v)
+      if next!=pending[target]: changed=true
+      pending[target]=next
+    if not changed: break
+    for j in 0..<n:
+      facts[j]=pending[j]
+  var count:u32=0
+  var i=w[13]
+  while i<w.len:
+    if w[i]==53 and (w[i+5]&1)==0:
+      let source=cl_wn_first(w:, i:i)
+      var arg=cl_wn_next(w:, i:source)
+      let total=w[i+6]
+      // Rust takes the entire identity prefix before visiting argument 0.
+      // Validate it before formatting, even when the output loan is short.
+      var last=arg
+      for j in 0..<total:
+        if last==0: return CL_NONE-1
+        last=cl_wn_next(w:, i:last)
+      for j in 0..<total:
+        let v=cl_wn_eval(w:, t:, root:arg, facts:, edit values:)
+        if (v&2)!=0:
+          count=cl_wn_identity_msg(w:, t:, name:i, arg:, ordinal:j, edit d:, edit r:, count:)
+        arg=cl_wn_next(w:, i:arg)
+    i=w[i+1]
+  return count
+
+fn cl_warnings_keep_gated_by_pending(w: Slice[u32], t: Slice[u8], edit d: Slice[u8], edit r: Slice[u32]) -> u32:
+  facets fuel
+  var seen:Arena[u32]=arena_new(0)
+  var count:u32=0
+  for pass in 0..<2:
+    var i=w[13]
+    var end=w.len
+    if pass==1:
+      i=24
+      end=w[13]
+    while i<end:
+      var expr:u32=0
+      if (pass==0 and (w[i]==51 or w[i]==52)) or (pass==1 and w[i]==2): expr=cl_wn_first(w:, i:i)
+      var e=expr
+      while e<w[expr+1]:
+        if w[e]==39 and cl_wn_eq(w:, t:, i:e, s:b"Not"):
+          var call=cl_wn_first(w:, i:e)
+          while w[call]==44:
+            call=cl_wn_first(w:, i:call)
+          let name=cl_wn_first(w:, i:call)
+          if w[call]==36 and cl_wn_eq(w:, t:, i:call, s:b"pending") and w[name]==31 and cl_wn_next(w:, i:name)==0:
+            let resource=cl_wn_find(w:, t:, kind:53, name:)
+            if resource!=0 and w[resource+5]==2:
+              let size=cl_wn_authored(t.tail(w[name+3]).take(w[name+4]))
+              var duplicate=false
+              var j:u32=0
+              while j<seen.len:
+                let old=seen[j]
+                if w[e+8]==seen[j+1] and cl_wn_authored(t.tail(w[old+3]).take(w[old+4]))==size and t.eq_at(w[old+3],t.tail(w[name+3]).take(w[name+4]).take(size)): duplicate=true
+                j+=2
+              if not duplicate:
+                if not seen.push(name) or not seen.push(w[e+8]): return CL_NONE
+                var p=cl_wn_begin(w:, i:e, id:b"lower-keep-gated-by-pending", edit d:, edit r:, count:)
+                p=cl_put(edit dst:d, pos:p, part:b"`")
+                p=cl_put(edit dst:d, pos:p, part:t.tail(w[name+3]).take(w[name+4]).take(size))
+                p=cl_put(edit dst:d, pos:p, part:b"` says `keep`, so commit 0 holds its last kept answer while the relaunch refresh is still pending; gating rendering on `!pending(")
+                p=cl_put(edit dst:d, pos:p, part:t.tail(w[name+3]).take(w[name+4]).take(size))
+                p=cl_put(edit dst:d, pos:p, part:b")` or `")
+                p=cl_put(edit dst:d, pos:p, part:t.tail(w[name+3]).take(w[name+4]).take(size))
+                p=cl_put(edit dst:d, pos:p, part:b" is Ok` hides the kept first frame until the network replies. Render from `")
+                p=cl_put(edit dst:d, pos:p, part:t.tail(w[name+3]).take(w[name+4]).take(size))
+                p=cl_put(edit dst:d, pos:p, part:b"`'s value directly (or check `current(")
+                p=cl_put(edit dst:d, pos:p, part:t.tail(w[name+3]).take(w[name+4]).take(size))
+                p=cl_put(edit dst:d, pos:p, part:b")` only for a refreshing indicator)")
+                count=cl_wn_end(edit r:, count:, pos:p)
+        e+=12
+      if pass==0: i=w[i+1]
+      else: i+=12
+  return count

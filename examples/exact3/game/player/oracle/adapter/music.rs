@@ -37,7 +37,10 @@ impl MusicBridge {
                     clipped=laser_k::game_music_mix(&self.scratch_sfx,music,out,s.bus,s.master).unwrap() as u64;
                     player.gain=laser_k::ply_apply(player.gain,out,true).unwrap();
                 }
-                4=>{self.music_fifo.drain(..s.trim as usize);}
+                4=>{
+                    let kept=laser_k::ply_compact(&mut self.music_fifo,s.trim).unwrap();
+                    self.music_fifo.truncate(kept as usize);
+                }
                 5=>panic!("music output exceeds the K slice limit"),
                 _=>unreachable!()
             }

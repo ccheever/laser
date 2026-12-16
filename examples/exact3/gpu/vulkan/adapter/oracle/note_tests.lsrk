@@ -1,0 +1,102 @@
+fn gv_step_word(b: Slice[u8], i: u32) -> u64:
+	return as_u64(b.read_u32_le(i))|(as_u64(b.read_u32_le(i+4))<<32)
+
+fn gv_step_case(data: Slice[u8]) -> bool:
+	facets fuel
+	var q: FixedArray[u64, 128]=fixed_new()
+	let size=as_u32(data[0])
+	var p: u32=1
+	for i in 0..<size:
+		q[i]=gv_step_word(b: data, i: p)
+		p+=8
+	let count=as_u32(data[p])
+	p+=1
+	for i in 0..<count:
+		let status=data.read_u32_le(p)
+		let code=as_i32(data.read_u32_le(p+4))
+		let expected=as_u32(data[p+8])
+		let n=as_u32(data[p+9])
+		p+=10
+		let got=gv_note_next(edit q: q.as_mut_slice().take_mut(size), status:, code:)
+		if got!=expected or q[0]!=as_u64(expected): return false
+		for j in 0..<n:
+			if q[as_u32(data[p])]!=gv_step_word(b: data, i: p+1): return false
+			p+=9
+	return p==data.len
+
+@export_abi
+pub fn test_gv_note_drain() -> bool:
+	facets fuel
+	var q: FixedArray[u64,32]=fixed_new()
+	q[0]=5
+	q[1]=1
+	q[2]=5
+	q[3]=13
+	if gv_note_next(edit q: q.as_mut_slice().take_mut(6), status: 0, code: 0)!=0 or q[5]!=0: return false
+	if gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=90: return false
+	let size=q[5]
+	let first=q[7]
+	q[0]=5
+	if gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=90: return false
+	if q[5]!=2*size or q[7+as_u32(size)]!=first: return false
+	q[0]=7
+	if gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=90 or q[3]!=2*size or q[5]!=0: return false
+	q[0]=7
+	return gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)==90 and q[3]==0
+
+@export_abi
+pub fn test_gv_note_malformed() -> bool:
+	facets fuel
+	var q: FixedArray[u64,52]=fixed_new()
+	q[0]=1
+	q[2]=4
+	q[3]=1
+	if gv_note_next(edit q: q.as_mut_slice().take_mut(4), status: 0, code: 0)!=0: return false
+	q[1]=4
+	if gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[1]=0
+	q[2]=3
+	if gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[2]=52
+	if gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[2]=12
+	q[12]=40
+	if gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[12]=0
+	for i in 0..<16:
+		if i==1 or i==4 or i==5 or i==9 or i==11 or i==13: continue
+		q[3]=as_u64(i)
+		if gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[3]=3
+	q[4]=37
+	q[6]=3
+	return gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)==0
+
+@export_abi
+pub fn test_gv_note_missing_records() -> bool:
+	facets fuel
+	var q: FixedArray[u64,64]=fixed_new()
+	q[0]=4
+	q[2]=12
+	q[3]=12
+	// A truncated last attribute still has a valid format word.
+	q[11]=37
+	if gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[2]=13
+	q[11]=0
+	if gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	// A format without its corresponding blend, then an unknown format.
+	q[2]=11
+	q[3]=7
+	q[7]=1
+	q[10]=37
+	if gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	q[2]=15
+	q[6]=1
+	if gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)!=0: return false
+	// Words belonging to a previous log entry cannot supply an attachment.
+	q[0]=3
+	q[2]=5
+	q[3]=6
+	q[5]=37
+	return gv_note_next(edit q: q.as_mut_slice(), status: 0, code: 0)==0 and q[5]==37

@@ -1,0 +1,62 @@
+from "frames.lsrk" import LaFramePayload
+from "factories.lsrk" import LaFactoryBinding, LaFactoryCall, la_factory_absent, la_factory_binding, la_factory_store, la_factory_load, la_factory_default, la_factory_begin, la_factory_answer
+
+pub fn test_la_factory_store() -> bool:
+	var providers: Arena[LaFactoryBinding]=arena_new(0)
+	let zero=la_factory_binding(operation: 0, service: 0)
+	let high=la_factory_binding(operation: 0xffffffff, service: 33)
+	if la_factory_store(edit providers:, handle: 1, target: zero): return false
+	if not la_factory_store(edit providers:, handle: 0, target: zero): return false
+	if not la_factory_store(edit providers:, handle: 1, target: high): return false
+	if la_factory_load(providers:, present: false, handle: 0).present!=0: return false
+	if la_factory_load(providers:, present: true, handle: 0).present!=1: return false
+	if la_factory_load(providers:, present: true, handle: 2).present!=0: return false
+	let found=la_factory_load(providers:, present: true, handle: 1)
+	if found.operation!=0xffffffff or found.service!=33 or found.present!=1: return false
+	var bad=high
+	bad.present=2
+	if la_factory_store(edit providers:, handle: 1, target: bad): return false
+	if not la_factory_store(edit providers:, handle: 0, target: high): return false
+	if providers.len!=2 or providers.at(0).service!=33: return false
+	if not la_factory_store(edit providers:, handle: 0, target: la_factory_absent()): return false
+	return providers.at(0).present==0 and providers.at(1).present==1
+
+pub fn test_la_factory_order() -> bool:
+	let absent=la_factory_absent()
+	let standard=la_factory_binding(operation: 7, service: 15)
+	let extra=la_factory_binding(operation: 8, service: 17)
+	let leaf=la_factory_binding(operation: 9, service: 19)
+	if not la_factory_default(configured: absent, guarded: false, active: true): return false
+	if la_factory_default(configured: extra, guarded: false, active: false): return false
+	if la_factory_default(configured: extra, guarded: true, active: true): return false
+	if not la_factory_default(configured: extra, guarded: true, active: false): return false
+	for solver in 0..<8:
+		for kind in 0..<3:
+			var call: LaFactoryCall=la_factory_begin(node: 0x300000001, solver:, kind:, ordinary: standard, configured: extra, leaf:, measured: false)
+			if call.stage!=1 or call.target.service!=17 or call.error!=solver: return false
+			if call.frame.node!=0x300000001 or call.frame.kind!=kind or call.frame.solver!=solver: return false
+			if not la_factory_answer(edit call:, tag: 0, value: 42): return false
+			if call.stage!=2 or call.target.operation!=7 or call.target.service!=15: return false
+			if la_factory_answer(edit call:, tag: 0, value: 42): return false
+			if not la_factory_answer(edit call:, tag: 1, value: 49): return false
+			if call.stage!=4 or call.frame.continuation!=49: return false
+			if la_factory_answer(edit call:, tag: 2, value: 77): return false
+			call=la_factory_begin(node: 71, solver:, kind:, ordinary: standard, configured: extra, leaf:, measured: true)
+			if call.stage!=3 or call.target.operation!=9: return false
+			if not la_factory_answer(edit call:, tag: 1, value: 0) or call.frame.continuation!=0: return false
+			call=la_factory_begin(node: 71, solver:, kind:, ordinary: standard, configured: extra, leaf: absent, measured: true)
+			if call.stage!=0 or call.error!=8 or call.target.present!=0: return false
+			if la_factory_answer(edit call:, tag: 1, value: 2): return false
+			call=la_factory_begin(node: 71, solver:, kind:, ordinary: absent, configured: extra, leaf:, measured: false)
+			if not la_factory_answer(edit call:, tag: 0, value: 2) or call.stage!=0 or call.error!=solver: return false
+			call=la_factory_begin(node: 71, solver:, kind:, ordinary: standard, configured: absent, leaf:, measured: false)
+			if call.stage!=2 or call.target.service!=15: return false
+			if not la_factory_answer(edit call:, tag: 2, value: 70) or call.stage!=5 or call.error!=70: return false
+			call=la_factory_begin(node: 71, solver:, kind:, ordinary: absent, configured: absent, leaf:, measured: false)
+			if call.stage!=0 or call.target.present!=0 or call.error!=solver: return false
+	return true
+
+pub fn la_factory_guard(solver, kind, tag: u32) -> bool:
+	let absent=la_factory_absent()
+	var call=la_factory_begin(node: 0, solver:, kind:, ordinary: absent, configured: absent, leaf: absent, measured: false)
+	return la_factory_answer(edit call:, tag:, value: 0)

@@ -63,6 +63,7 @@ def prepare(work,tree,run):
     (src/'drawing_module.rs').unlink(missing_ok=True)
     shutil.copy('oracle/adapter/layout.rs',src/'drawing_layout.rs')
     shutil.copy('oracle/adapter/wire.rs',src/'draw_wire.rs')
+    shutil.copy(P(os.environ.get('DRAW_SHARED','../shared'))/'adapter/file_map.rs',src/'draw_files.rs')
 
 def integrate(work,stage,run,clean,focused_only=False):
     tree=work/'linked'
@@ -149,8 +150,8 @@ def expected_cases():
 def verify_trace(stage):
     names=expected_cases()
     entries=set('web_draw_'+name for name in
-                'admits any_surface can_share_data children codes enabled file manifest module on_route path request runtime scope select_calls selected turn'.split())
-    entries.update(('web_drawing_emit','web_layout_rust'))
+                'admits any_surface can_share_data children codes enabled file manifest_names manifest_row module on_route path publish_input request runtime scope select_calls selected turn'.split())
+    entries.update(('web_drawing_publish','web_layout_rust'))
     def check(calls):
         seen={entry for row in calls.values() for entry,count in row.items() if count}
         return all(any(calls.get(name,{}).values()) for name in names) and seen==entries

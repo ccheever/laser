@@ -465,3 +465,18 @@ pub fn test_cs_mem_after_first_interval() -> bool:
   if cuts[0]!=0: return false
   spans[1]=4294967294
   return not cs_splice_after(ranges: spans.as_slice(), edit at: cuts.as_mut_slice())
+
+pub fn test_cs_mem_idiom_wrap() -> bool:
+  var dst: FixedArray[u8, 19]=fixed_new()
+  let n=cs_argument(name: b"bar", i: 18446744073709551615, edit dst: dst.as_mut_slice())
+  return n==19 and dst.as_slice().eq_at(0, b"argument 0 of \x60bar\x60")
+
+pub fn test_cs_mem_names_inject() -> bool:
+  var ends: FixedArray[u32, 11]=fixed_new()
+  for i in 1..<11:
+    ends[i]=1
+  var ids: FixedArray[u32, 1]=fixed_new()
+  ids[0]=17
+  var dst: FixedArray[u32, 2]=fixed_new()
+  let n=cs_members_declared(ends: ends.as_slice(), ids: ids.as_slice(), edit dst: dst.as_mut_slice())
+  return n==1 and dst[0]==17 and dst[1]==1

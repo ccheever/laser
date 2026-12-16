@@ -1,3 +1,12 @@
+from "records.lsrk" import PlanAsm, PlanLabel, PlanCodePatch, PlanTable, PlanRange, PlanBindingsRow, PlanCode
+from "asm.lsrk" import plan_asm_new, plan_asm_label, plan_asm_place, plan_asm_each_item, plan_asm_finish, plan_asm_call, plan_asm_load_local, plan_asm_str, plan_asm_simple
+from "admission.lsrk" import cl_admit_bindings
+from "rows.lsrk" import plan_rows_new
+from "tables.lsrk" import plan_bindings_read
+from "bindings.lsrk" import ClBindingBatch, cl_bind_begin, cl_bind_push
+from "messages.lsrk" import ClMessage, cl_messages_add, cl_messages_find, cl_messages_write
+from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_add, cl_occ_begin, cl_occ_infer, cl_occ_clear
+
 @export_abi
 pub fn cl_check_layout_pan(a: Slice[u8], edit dst: Slice[u8]) -> u64:
   if not cl_tags_valid(a): return CL_TAGS_BAD
@@ -65,7 +74,6 @@ pub fn cl_attributes_transfer_valid(seen: u32) -> bool:
 
 // Stage zero precedes the shorthand and control producers. A successful
 // reply requests those checks. Stage one runs after both have accepted.
-@export_abi
 pub fn cl_attrs_guard(tag,name: Slice[u8],second,module,svg,only: bool,hint: Slice[u8],kind: u32,bits: u64,edit dst: Slice[u8]) -> u64:
   if not cl_text(tag) or not cl_text(name) or not cl_text(hint): return CL_TAGS_BAD
   if not second:
@@ -116,7 +124,6 @@ pub fn cl_attrs_guard(tag,name: Slice[u8],second,module,svg,only: bool,hint: Sli
 // Validate a transfer in expression order. A successful field publishes
 // [mask, schema ordinal, list flag] before the caller starts compilation.
 // Abort on any error, retaining the already completed binding prefix.
-@export_abi
 pub fn cl_attributes_transfer(stage: u32,name: Slice[u8],edit state: Slice[u32],edit dst: Slice[u8]) -> u64:
   if state.len<3 or not cl_text(name) or stage>3: return CL_TAGS_BAD
   let guide=b"use DataTransfer(text=...) with optional html, pictures for html and paired type and data, or DataTransfer(files=..., names=...)"
@@ -206,7 +213,8 @@ pub fn cl_attrs_geometry(parts: Slice[u8],edit shape: Slice[u8],edit pair: Slice
     if words==1:
       if not cl_same(a:word,b:b"round"): return 0
     else:
-      if words>2 or used>=2: return 0
+      // Only positions 0 and 2 can consume a splice.
+      if words>2: return 0
       if not cl_attributes_pixel(word:,part:source[used],edit result:candidate.as_mut_slice().tail_mut(words)): return 0
       if candidate[words+1]!=0:
         if words==2 and negative[used]!=0: return 0
@@ -227,3 +235,235 @@ pub fn cl_attrs_drag(field: Slice[u8],list,element: u32,edit program: Slice[u8],
     return cl_attributes_diag(p:0,fmt:b"lower-attr-type\x00\x01 takes a list of strings",a:field,b:b"",c:b"",edit dst:)
   if cl_put(edit dst:program,pos:0,part:b"MBNLEnC]eJ")==CL_NONE: return CL_TAGS_BAD
   return 0
+
+
+// High word 5 or 6 selects the typed property. A zero high word
+// carries a diagnostic. Reply 7 requests a bool-valued conditional.
+@export_abi
+pub fn cl_attrs_rewrite(role,kind: u32,word: Slice[u8],edit dst: Slice[u8]) -> u64:
+  if not cl_text(word) or (role!=5 and role!=6): return CL_TAGS_BAD
+  if role==6:
+    if kind==1:
+      if cl_same(a:word,b:b"auto"): return cl_tags_failure(p:6,size:cl_put(edit dst:,pos:0,part:b"_exact_auto"))
+      if cl_same(a:word,b:b"reuse"): return cl_tags_failure(p:6,size:cl_put(edit dst:,pos:0,part:b"_exact_reuse"))
+      if cl_same(a:word,b:b"new"): return cl_tags_failure(p:6,size:cl_put(edit dst:,pos:0,part:b"_exact_new"))
+    return cl_attributes_error(p:0,msg:b"lower-attr-value\x00`window` on `link` accepts \x22auto\x22, \x22reuse\x22, or \x22new\x22",edit dst:)
+  if kind==5:
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-type\x00`navigationTabAccessory` expects a bool expression, got `\x01`",a:word,b:b"",c:b"",edit dst:)
+  if kind==4:
+    return cl_attributes_error(p:0,msg:b"lower-attr-value\x00`navigationTabAccessory` takes a bool expression or \x22tab-accessory\x22",edit dst:)
+  if kind==2 or (kind==1 and word.len==0): return cl_tags_failure(p:5,size:0)
+  if kind==1 and not cl_same(a:word,b:b"tab-accessory") and not cl_same(a:word,b:b"bottom"):
+    return cl_attributes_diag(p:0,fmt:b"lower-attr-value\x00`navigationTabAccessory` takes a bool, \x22tab-accessory\x22, \x22bottom\x22, or \x22\x22; given \x22\x01\x22",a:word,b:b"",c:b"",edit dst:)
+  var tag: u32=5
+  if kind!=1 and kind!=3: tag=7
+  return cl_tags_failure(p:tag,size:cl_put(edit dst:,pos:0,part:b"tab-accessory"))
+
+// The event diagnostic omits any type containing Unknown, including a
+// nested action parameter. Attribute errors retain its full spelling.
+@export_abi
+pub fn cl_attrs_type_text(rows: Slice[u32],pool: Slice[u8],complete: bool,edit stack: Slice[u32],edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if rows.len%4!=0: return CL_NONE-1
+  if complete:
+    for i in 0..<rows.len/4:
+      if rows[4*i]==12: return 0
+  return ct_ag_display(p:rows,names:pool,edit stack:,edit dst:)
+
+// Attribute guards form one ordered operation. The field and shorthand
+// providers write only the reason, so prepend the lower diagnostic id.
+@export_abi
+pub fn cl_attrs_validate(tag,name,control: Slice[u8],present,module,svg,only: bool,hint: Slice[u8],kind: u32,bits: u64,edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if not cl_text(control): return CL_TAGS_BAD
+  let native=module and not cl_same(a:name,b:b"sandbox")
+  let vector=svg or cl_same(a:tag,b:b"svg") or cl_same(a:tag,b:b"text") or cl_same(a:tag,b:b"tspan")
+  let first=cl_attrs_guard(tag:,name:,second:false,module:native,svg:vector,only:,hint:,kind:,bits:,edit dst:)
+  if first!=0: return first
+  let prefix=b"lower-attr-tag\x00"
+  var start=prefix.len
+  if start>dst.len: start=dst.len
+  var n=cl_styles_text_box_trim_refusal(name:,tag:,module:native,edit dst:dst.tail_mut(start))
+  if n==0: n=cl_fields_placeholder_refusal(name:,tag:,control:,present:,edit dst:dst.tail_mut(start))
+  if n!=0:
+    if n==CL_NONE or start!=prefix.len: return CL_TAGS_BAD
+    if cl_put(edit dst:dst.take_mut(start),pos:0,part:prefix)!=start: return CL_TAGS_BAD
+    return as_u64(start)+as_u64(n)
+  return cl_attrs_guard(tag:,name:,second:true,module:native,svg:vector,only:,hint:,kind:,bits:,edit dst:)
+
+// Queue [accepted, failing ordinal, schema index, list flag, ...]. At
+// most seven distinct fields can precede an error. The caller compiles
+// this prefix in order. A compile error precedes a later field error.
+@export_abi
+pub fn cl_attrs_transfer_plan(call,fields: Slice[u8],edit queue: Slice[u32],edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if queue.len<2 or not cl_tags_valid(fields): return CL_TAGS_BAD
+  var state: FixedArray[u32,3]=fixed_new()
+  queue[0]=0
+  queue[1]=CL_NONE
+  let initial=cl_attributes_transfer(stage:0,name:call,edit state:state.as_mut_slice(),edit dst:)
+  if initial!=0: return initial
+  var p: u32=0
+  while p<fields.len:
+    let name=fields.take(cl_tags_start(a:fields,p:)).tail(p+9)
+    var stage: u32=1
+    if fields[p]!=1: stage=2
+    let r=cl_attributes_transfer(stage:,name:,edit state:state.as_mut_slice(),edit dst:)
+    if r!=0:
+      queue[1]=queue[0]
+      return r
+    if queue[0]>=(queue.len-2)/2: return CL_TAGS_BAD
+    let i=2+queue[0]*2
+    queue[i]=state[1]
+    queue[i+1]=state[2]
+    queue[0]+=1
+    p=cl_tags_after(a:fields,p:)
+  return cl_attributes_transfer(stage:3,name:b"",edit state:state.as_mut_slice(),edit dst:)
+
+// A batch and its admitted code ranges live only for this invocation.
+// A failed expression supplies just the compiled prefix. Preserve the
+// caller's written bit for every binding, including an implied attribute.
+@export_abi
+pub fn cl_attrs_bind_transfer(queue,schema,codes: Slice[u32],written: bool,edit rows: Slice[u32]) -> u32:
+  facets fuel
+  if queue.len<2 or queue[0]>(queue.len-2)/2 or queue[0]>7 or codes.len%2!=0: return CL_NONE
+  let count=codes.len/2
+  if count>queue[0] or count>rows.len/5: return CL_NONE
+  for i in 0..<count:
+    let field=queue[2+i*2]
+    if field>=schema.len or schema[field]>65535: return CL_NONE
+    if not cl_attributes_stage(kind:0,id:schema[field],offset:codes[i*2],length:codes[i*2+1],written:,edit row:rows.tail_mut(5*i)): return CL_NONE
+  return count
+
+fn cl_attributes_stage(kind,id,offset,length: u32,written: bool,edit row: Slice[u32]) -> bool:
+  if row.len<5: return false
+  row[0]=kind
+  row[1]=id
+  row[2]=offset
+  row[3]=length
+  row[4]=as_u32(written)
+  return true
+
+// Borrowed catalogue entries have static storage in the caller. A
+// nonzero answer names the selected descriptor plus one.
+@export_abi
+pub fn cl_attrs_target(name,text: Slice[u8],nodes: Slice[u32]) -> u32:
+  facets fuel
+  let selected=cl_tags_attr_valued(name:,text:,nodes:)
+  if selected==CL_NONE: return 0
+  return selected+1
+
+// A compiled expression can supply several styles. Preserve all IDs
+// in schema order and keep the original written bit on each Plan row.
+@export_abi
+pub fn cl_attrs_publish(kind: u32,ids: Slice[u32],offset,length: u32,written: bool,edit rows: Slice[u32]) -> u32:
+  facets fuel
+  if kind>1 or ids.len>rows.len/5: return CL_NONE
+  for i in 0..<ids.len:
+    if ids[i]>65535: return CL_NONE
+    if not cl_attributes_stage(kind:,id:ids[i],offset:,length:,written:,edit row:rows.tail_mut(5*i)): return CL_NONE
+  return ids.len
+
+// Loan only the code window used by this batch. Plan validates the
+// local offsets and Return terminators. Restore the absolute base on
+// readback. The private destination exposes just the bindings table.
+@export_abi
+pub fn cl_attrs_admit(pool: Slice[u8],edit rows: Slice[u32]) -> u32:
+  facets fuel
+  if rows.len%5!=0: return CL_NONE
+  if rows.len==0: return 0
+  var base=pool.len
+  var end: u32=0
+  for i in 0..<rows.len/5:
+    let p=5*i
+    if rows[p]>1 or rows[p+1]>65535 or rows[p+4]>1: return CL_NONE
+    let at=rows[p+2]
+    let size=rows[p+3]
+    if at>pool.len or size>pool.len-at: return CL_NONE
+    if at<base: base=at
+    if at+size>end: end=at+size
+  var code: Arena[u8]=arena_new(0)
+  for i in base..<end:
+    if not code.push(pool[i]): return CL_NONE
+  var batch=cl_bind_begin(generation:1)
+  var source: Arena[u64]=arena_new(0)
+  for i in 0..<rows.len/5:
+    let p=5*i
+    if not cl_bind_push(edit batch:,edit cells:source,generation:1,kind:rows[p],id:rows[p+1],offset:rows[p+2]-base,length:rows[p+3],written:rows[p+4]==1,limit:CL_NONE): return CL_NONE
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  for i in 0..<PLAN_TABLE_BINDINGS:
+    if not tables.push(plan_rows_new(layout:b"")) or not capacity.push(0): return CL_NONE
+  if not tables.push(plan_rows_new(layout:PLAN_LAYOUT_BINDINGS)) or not capacity.push(0): return CL_NONE
+  let part=cl_admit_bindings(batch:,source:,generation:1,code:,edit tables:,edit cells:,edit capacity:)
+  if part.start==CL_NONE or part.len!=batch.count: return CL_NONE
+  let table=tables.at(PLAN_TABLE_BINDINGS)
+  for i in 0..<part.len:
+    let item=plan_bindings_read(t:table,cells:,data:b"",id:part.start+i)
+    if not cl_attributes_stage(kind:as_u32(item.kind.wire),id:item.id,offset:base+item.expr.offset,length:item.expr.len,written:item.written,edit row:rows.tail_mut(5*i)): return CL_NONE
+  return part.len
+
+// The adapter lends the original Span, including its private expression
+// extent. Return its handle along with the foundation diagnostic words.
+@export_abi
+pub fn cl_attrs_message(input: Slice[u8],origin: u32,span: Slice[u32],edit words: Slice[u32],edit bytes: Slice[u8]) -> u32:
+  facets fuel
+  if origin==CL_NONE: return CL_NONE
+  var split: u32=0
+  while split<input.len and input[split]!=0: split+=1
+  if split==0 or split==input.len: return CL_NONE
+  var messages: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  let index=cl_messages_add(edit rows:messages,edit data:,generation:1,origin:,span:,id:input.take(split),message:input.tail(split+1))
+  // A refused add rolls back both arenas. Find then returns CL_NONE.
+  if not cl_messages_write(rows:messages,data:,generation:1,edit words:,edit bytes:): return CL_NONE
+  return cl_messages_find(rows:messages,generation:1,index:)
+
+// Positional, ARIA and ordinary property compilation use different
+// conversions. A failed inference must never be treated as Unknown.
+@export_abi
+pub fn cl_attrs_conversion(aria,text,key: bool,ty: u32) -> u32:
+  facets fuel
+  if ty>12 and ty!=CL_NONE: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation:1)
+  let id=cl_occ_add(edit rows:visits,generation:1,node:0,parent:CL_NONE,scope:0)
+  if not cl_occ_infer(edit rows:visits,edit memo:,scope:0,id:,type_id:ty): return CL_NONE
+  let answer=visits.at(id)
+  if not cl_occ_clear(edit rows:visits,edit memo:) or answer.inference!=2: return CL_NONE
+  let tag=answer.inferred_type
+  return as_u32((aria and tag==5) or ((text or key) and tag==3))
+
+// Drag Map owns one local jump target. Rebase the label against the
+// current body and remove the temporary Return after patching.
+@export_abi
+pub fn cl_attrs_fragment(program: Slice[u8],start,local,nl,empty: u32,edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var state=plan_asm_new()
+  var bytes: Arena[u8]=arena_new(0)
+  var labels: Arena[u64]=arena_new(0)
+  var patches: Arena[PlanCodePatch]=arena_new(0)
+  if cl_same(a:program,b:b"T"):
+    if not plan_asm_call(state:,edit dst:bytes,value:4): return CL_NONE
+  else if cl_same(a:program,b:b"!"):
+    if not plan_asm_simple(state:,edit dst:bytes,op:27): return CL_NONE
+  else if cl_same(a:program,b:b"nJ"):
+    if not plan_asm_str(state:,edit dst:bytes,value:nl) or not plan_asm_call(state:,edit dst:bytes,value:28): return CL_NONE
+  else:
+    if not cl_same(a:program,b:b"MBNLEnC]eJ"): return CL_NONE
+    let end=plan_asm_label(edit state:,edit labels:)
+    if not plan_asm_each_item(edit state:,edit dst:bytes,edit patches:,op:48,label:end): return CL_NONE
+    if not plan_asm_load_local(state:,edit dst:bytes,value:local): return CL_NONE
+    if not plan_asm_call(state:,edit dst:bytes,value:20): return CL_NONE
+    if not plan_asm_str(state:,edit dst:bytes,value:nl): return CL_NONE
+    if not plan_asm_simple(state:,edit dst:bytes,op:28): return CL_NONE
+    if not plan_asm_place(state:,dst:bytes,edit labels:,label:end): return CL_NONE
+    labels[0]=labels.at(0)+as_u64(start)
+    if not plan_asm_str(state:,edit dst:bytes,value:empty): return CL_NONE
+    if not plan_asm_call(state:,edit dst:bytes,value:28): return CL_NONE
+  let size=bytes.len
+  if size>dst.len or size>CL_NONE-start: return CL_NONE
+  if not plan_asm_finish(edit state:,edit dst:bytes,labels:,patches:): return CL_NONE
+  for i in 0..<size: dst[i]=bytes.at(i)
+  return size

@@ -1,7 +1,7 @@
-vendor/base/006/fields.lsrk
-vendor/base/006/text.lsrk
-vendor/base/006/number.lsrk
-vendor/base/006/radix.lsrk
+vendor/base/007/fields.lsrk
+vendor/base/007/text.lsrk
+vendor/base/007/number.lsrk
+vendor/base/007/radix.lsrk
 types.lsrk
 vendor/core/types.lsrk
 vendor/data/types.lsrk
@@ -34,3 +34,14 @@ text.lsrk
 wasm.lsrk
 keeper.lsrk
 lib.lsrk
+payload.lsrk
+catalog.lsrk
+vendor/core/base/lz.lsrk
+vendor/core/base/lz_decode.lsrk
+vendor/core/base/chance.lsrk
+vendor/core/events/pending.lsrk
+vendor/core/saves/head.lsrk
+vendor/core/saves/plan.lsrk
+vendor/core/saves/parse.lsrk
+vendor/core/saves/inspect.lsrk
+encoding.lsrk

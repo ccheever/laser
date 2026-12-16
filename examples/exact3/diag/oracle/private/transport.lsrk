@@ -1,0 +1,12 @@
+// The outer dispatcher also discards partial writes. Verify the
+// individual helpers fail immediately on exhaustion.
+pub fn test_dg_wire_exhaustion() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,64]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	var p=dg_state()
+	if dg_read_values(edit p:, edit t: nodes.as_mut_slice(), edit b: tiny.as_mut_slice(), s: b"\x06"): return false
+	if p.err!=1: return false
+	var w=dg_writer()
+	if dg_labels(edit w:, edit dst: tiny.as_mut_slice(), level: 1): return false
+	return w.full

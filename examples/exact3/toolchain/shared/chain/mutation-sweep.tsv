@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/chain/xtc_chain.lsrk	13	1	>	>=	refused	1	requires active>0
+shared/chain/xtc_chain.lsrk	17	1	(count==1)!=(previous==0) or previous==active	true	refused	1	if (count==1)!=(previous==0) or previous==active: return false
+shared/chain/xtc_chain.lsrk	17	1	==	!=	refused	1	if (count==1)!=(previous==0) or previous==active: return false
+shared/chain/xtc_chain.lsrk	22	1	true	false	refused	1	return true
+shared/chain/xtc_chain.lsrk	27	1	version==0 or version>as_u64(row.count)	true	refused	1	if version==0 or version>as_u64(row.count): return false
+shared/chain/xtc_chain.lsrk	30	1	<	<=	refused	0	for i in 0..<32:

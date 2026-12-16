@@ -1,17 +1,24 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "entry": {
+    "version": 2,
+    "source": "limits.lsrk",
+    "status": "complete",
+    "selected": 26,
+    "entry_errors": 0
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
-    "$LASER test $TMPDIR/limits/limits.lsrk --json --pilot-fuel 200000000",
+    "$LASER test $TMPDIR/limits/limits.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
     "$LASER build $TMPDIR/limits/limits.lsrk --release --lean --target=wasm32 -o $TMPDIR/limits/limits.wasm",
     "env BINDINGS_LIMITS=1 node oracle/wasm.mjs $TMPDIR/limits/limits.wasm"
   ],
-  "sha256": "4e1e71b838d2c521dd102257495628ddcf0286f0f8ef1410b8d681f612bdc468",
+  "sha256": "0ef772eda5bef15658c4afa0cd61396eb2081485874f3ba9c028344b59e79791",
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "passed": 16,
-  "wasm_calls": 5062
+  "passed": 26,
+  "wasm_calls": 6598
 }

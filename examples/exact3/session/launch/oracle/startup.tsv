@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+startup.lsrk	36	1	suite!=0	false	refused	1	if suite!=0: op=2
+startup.lsrk	36	1	!=	==	refused	1	if suite!=0: op=2
+startup.lsrk	47	1	!=	==	refused	1	return count!=0
+startup.lsrk	58	1	or	and	refused	1	if plan.tag>1 or plan.plan==0 or begun.app==0 or begun.mode>2 or (plan.tag==0 and plan.source_map==0):
+startup.lsrk	58	1	or	and	refused	1	if plan.tag>1 or plan.plan==0 or begun.app==0 or begun.mode>2 or (plan.tag==0 and plan.source_map==0):
+startup.lsrk	58	1	plan.tag>1 or plan.plan==0 or begun.app==0 or begun.mode>2 or (plan.tag==0 and plan.source_map==0)	true	refused	1	if plan.tag>1 or plan.plan==0 or begun.app==0 or begun.mode>2 or (plan.tag==0 and plan.source_map==0):
+startup.lsrk	66	1	id.len==21 and id.eq_at(0,b"lower-collection-port")	true	refused	1	if id.len==21 and id.eq_at(0,b"lower-collection-port"): return 2
+startup.lsrk	70	1	==	!=	refused	1	if (op==3 or op==4) and c.status==2:
+startup.lsrk	70	1	==	!=	refused	1	if (op==3 or op==4) and c.status==2:
+startup.lsrk	70	1	or	and	refused	1	if (op==3 or op==4) and c.status==2:
+startup.lsrk	71	1	==	!=	refused	1	if f.link==0: return 8
+startup.lsrk	78	1	==	!=	refused	1	if op==6: return 7
+startup.lsrk	79	1	and	or	refused	1	if op==2 and c.resource==0: return ses_launch_compile(f.mode)
+startup.lsrk	81	1	op==5	true	refused	1	if op==5:
+startup.lsrk	81	1	==	!=	refused	1	if op==5:
+startup.lsrk	84	1	c.payload==0	false	refused	1	if c.payload==0: return 0
+startup.lsrk	84	1	==	!=	refused	1	if c.payload==0: return 0
+startup.lsrk	86	1	!=	==	refused	1	if op!=2 and f.suite!=0: return 6
+startup.lsrk	86	1	op!=2 and f.suite!=0	true	refused	1	if op!=2 and f.suite!=0: return 6
+startup.lsrk	92	1	op==18	false	refused	1	if op==18: return 19
+startup.lsrk	97	1	op==11	false	refused	1	if op==11: return 12
+startup.lsrk	98	1	op==12	false	refused	1	if op==12: return 13
+startup.lsrk	99	1	op==13	true	refused	1	if op==13: return 14
+startup.lsrk	100	1	op==14	false	refused	1	if op==14:
+startup.lsrk	103	1	op==15	true	refused	1	if op==15:
+startup.lsrk	104	1	==	!=	refused	1	if c.payload==0: return 18
+startup.lsrk	104	1	c.payload==0	true	refused	1	if c.payload==0: return 18
+startup.lsrk	104	1	c.payload==0	false	refused	1	if c.payload==0: return 18
+startup.lsrk	106	1	op==16	true	refused	1	if op==16:
+startup.lsrk	107	1	c.payload==0	true	refused	1	if c.payload==0: return 17
+startup.lsrk	116	1	!=	==	refused	1	if c.session!=q.session or c.epoch!=q.epoch or c.serial!=q.serial or c.count>q.capacity: return false
+startup.lsrk	116	1	false	true	refused	1	if c.session!=q.session or c.epoch!=q.epoch or c.serial!=q.serial or c.count>q.capacity: return false
+startup.lsrk	117	1	q.serial==18446744073709551615	true	refused	1	if q.serial==18446744073709551615: return false
+startup.lsrk	121	1	q.op>=1 and q.op<=6	false	refused	1	if q.op>=1 and q.op<=6:
+startup.lsrk	123	1	<=	<	refused	1	if q.op>=11 and q.op<=19:
+startup.lsrk	137	1	!=	==	refused	1	requires frame.suite!=0
+startup.lsrk	139	1	and	or	refused	1	if q.op!=2 and q.op!=6: return 0
+startup.lsrk	139	1	q.op!=2 and q.op!=6	true	refused	1	if q.op!=2 and q.op!=6: return 0
+startup.lsrk	152	1	saved.plan==0	false	refused	1	if saved.plan==0:
+startup.lsrk	155	1	not ses_launch_resume(edit frame:,c:)	false	refused	1	if not ses_launch_resume(edit frame:,c:): return 0

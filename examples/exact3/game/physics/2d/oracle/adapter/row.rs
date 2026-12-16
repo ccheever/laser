@@ -35,7 +35,7 @@ fn transition(r:&mut Row,b:&[Body],op:u32,c:k::P2Config,start:bool)->Option<([us
         k::P2Cell{x:v.p.x,y:v.p.y,c:v.rot.x,s:v.rot.y,vx:v.v.x,vy:v.v.y,
             spin:v.spin,mass:v.mass.inv_mass,inertia:v.mass.inv_inertia}
     });
-    let updated=k::p2_window(op,&state,&c,start,&a,&z).unwrap();
+    let updated=k::p2_window(op,&state,&c,start,&a,&z,k::IEEE_ZERO).unwrap();
     let s=updated.state;
     r.n=k::unpack(s.row.n);
     r.normal=unpack(s.row.normal);

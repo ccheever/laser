@@ -1,5 +1,5 @@
 // A contiguous six-word row holds a tag, a verdict, a foreign handle or
-// clock bits, and three text spans. A header holds count, end and next
+// clock or scroll bits, and three text spans. A header holds count, end and next
 // foreign payload slot. Rows publish only after all spans are copied.
 const SE_HEADER: u32=3
 const SE_WIDTH: u32=6
@@ -37,7 +37,9 @@ pub fn se_append(edit rows: Slice[u64], edit data: Slice[u8], tag, verdict: u32,
 	let p=as_u32(rows[1])
 	var value=scalar
 	var transfer: u32=0
-	if tag==13 or tag==7:
+	// A typed scroll supplies the target in a, motion in b and the exact
+	// floating-point bits in scalar. Empty b retains the opaque ABI form.
+	if tag==13 or (tag==7 and b.len==0):
 		if rows[2]>=4294967294: return SE_INVALID
 		value=rows[2]
 		transfer=as_u32(value)+1

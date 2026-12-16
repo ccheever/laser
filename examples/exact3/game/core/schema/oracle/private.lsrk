@@ -485,3 +485,44 @@ pub fn test_gc_schema_saturation() -> bool:
 		let huge=gc_registration_plan_rows(count: 4294967295, remaining:, payload: 64, offset: 64, edit run: run.as_mut_slice())
 		if huge.code!=2 or huge.why!=10 or huge.at!=16: return false
 	return true
+
+// supplied_ids resumes at the first unconsumed entry. Adjacent supplied
+// initializers must both be returned even without a computed one between.
+pub fn test_gc_schema_supplied_start() -> bool:
+	var words: FixedArray[u64, 16]=fixed_new()
+	words[0]=12
+	words[4]=12
+	words[8]=10
+	words[12]=12
+	let rows=words.as_slice()
+	if gc_registration_supplied_ids(rows:, start: 0)!=0: return false
+	if gc_registration_supplied_ids(rows:, start: 1)!=1: return false
+	if gc_registration_supplied_ids(rows:, start: 2)!=3: return false
+	if gc_registration_supplied_ids(rows:, start: 3)!=3: return false
+	if gc_registration_supplied_ids(rows:, start: 4)!=GC_SCHEMA_NONE: return false
+	return gc_registration_supplied_ids(rows:, start: 4294967295)==GC_SCHEMA_NONE
+
+pub fn test_gc_schema_resource_chunk() -> bool:
+	var words: FixedArray[u64, 6]=fixed_new()
+	let input=b"\x01abcdefghijklmno\xff"
+	let want=gc_engine_resource_digest(encoded: input)
+	if gc_engine_resource_chunk(encoded: input, total: 17, first: true, last: true, edit state: words.as_mut_slice())!=want: return false
+	for i in 0..<18:
+		if gc_engine_resource_chunk(encoded: input.take(i), total: 17, first: true, last: false, edit state: words.as_mut_slice())!=0: return false
+		if words[5]!=8+as_u64(i): return false
+		if gc_engine_resource_chunk(encoded: b"", total: 17, first: false, last: false, edit state: words.as_mut_slice())!=0: return false
+		if gc_engine_resource_chunk(encoded: input.tail(i), total: 17, first: false, last: true, edit state: words.as_mut_slice())!=want: return false
+	let prefix=gd_word(v: gd_hasher(), word: 4294967296, rounds: 1)
+	if gc_engine_resource_chunk(encoded: b"", total: 4294967296, first: true, last: false, edit state: words.as_mut_slice())!=0: return false
+	return words[0]==prefix.a and words[1]==prefix.b and words[2]==prefix.c and words[3]==prefix.d and words[4]==prefix.tail and words[5]==8
+
+pub fn test_gc_schema_denial_utf8() -> bool:
+	var bytes: FixedArray[u8, 256]=fixed_new()
+	bytes[0]=33
+	if gc_engine_denial(owner: 1, name: b"\xff", capability: b"B", edit dst: bytes.as_mut_slice())!=GD_NONE: return false
+	if gc_engine_denial(owner: 1, name: b"A", capability: b"\xff", edit dst: bytes.as_mut_slice())!=GD_NONE: return false
+	if bytes[0]!=33: return false
+	let n=gc_engine_denial(owner: 1, name: b"A", capability: b"B", edit dst: bytes.as_mut_slice())
+	if n==0 or n>256: return false
+	if gc_engine_denial(owner: 1, name: b"A", capability: b"B", edit dst: bytes.as_mut_slice().take_mut(n))!=n: return false
+	return gc_engine_denial(owner: 1, name: b"A", capability: b"B", edit dst: bytes.as_mut_slice().take_mut(n-1))==GD_NONE

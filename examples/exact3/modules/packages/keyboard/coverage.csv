@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/packages/keyboard/src/lib.rs,291,src,partial,3,lib.lsrk schema.lsrk vendor/door/types.lsrk vendor/door/streams.lsrk,"K drives the door stream, retained slot indices and reducer dispatch. Rust owns serde for KeyboardCurve and KeyboardMetrics and lends typed string views"
-modules/packages/keyboard/src/native.rs,304,src,complete,3,native.lsrk lib.lsrk,"K owns clock, frame publication, wire format, queue and wake selection, reply moves and teardown. Rust lends typed backing and invokes edge and door"
+modules/packages/keyboard/src/lib.rs,291,src,partial,3,lib.lsrk schema.lsrk vendor/door/types.lsrk vendor/door/streams.lsrk,"K drives stream transitions, retained indices and reducer effects. Rust lends typed strings, projects JSON and owns generic serde for KeyboardCurve and KeyboardMetrics"
+modules/packages/keyboard/src/native.rs,304,src,complete,3,native.lsrk lib.lsrk,"K owns clock, frame publication, wire format, queue and wake selection, reply moves and teardown. Rust lends typed backing, reifies JSON and calls edge and door"
 modules/packages/keyboard/src/tests.rs,424,test,replayed,3,oracle/private.lsrk oracle/vectors.txt oracle/adapter/lib.rs oracle/adapter/native.rs,All eight original tests including both cost law sizes. Private replay checks slot limits and failed arena pushes

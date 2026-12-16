@@ -1,0 +1,7 @@
+// A scenario owns a variable length prefix of inputs.
+pub record Scenario:
+	prefix: Arena[u32]
+
+@export_abi
+pub fn input_count(s: Scenario) -> u32:
+	return s.prefix.len

@@ -1,8 +1,20 @@
 """Differential for private route-name and capture predicates."""
 from pathlib import Path
-import json
+import json,os,re
+
+def compiler_version(run):
+    version=run(os.environ["LASER"],"--version").strip()
+    match=re.search(r"\bgit=([a-f0-9]{40})\b",version)
+    if not match: raise RuntimeError(f"Missing compiler revision: {version}")
+    return match[1]
 
 def compare(work,web,src,build,run,identity):
+    # The Rust control may run for an hour before the first Laser call.
+    # Record the actual binary even if a rollout replaced the launch pin.
+    revision=compiler_version(run)
+    if identity["compiler"]!=revision:
+        identity["launch_pin"]=identity["compiler"]
+        identity["compiler"]=revision
     import tempfile
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         from shutil import copy

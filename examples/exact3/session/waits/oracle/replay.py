@@ -98,7 +98,11 @@ def case(row):
         lines+=output(call,res if i==0 and kinds[ix]!=1 else {'Ok':''})
     return lines
 
-def suite(small=False):
+def suite(small=False,extras=True):
+    if extras:
+        for path in sorted(Path('oracle').glob('*_tests.lsrk')):
+            assert Path(path.stem.removesuffix('_tests')+'.lsrk').is_file()
+            yield path.read_text()
     for i,line in enumerate(Path('oracle/cases.jsonl').read_text().splitlines()):
         row=json.loads(line)
         if small and row[0]=="decode": continue

@@ -25,7 +25,7 @@ def install(out,work):
         s=s[:i]+s[s.index('\n}',i)+2:]
     i=s.index('fn wall_time(')
     s=s[:i]+Path('oracle/adapter/time.rs').read_text()+s[s.index('fn open_location('):]
-    s=replace(s,'format!("unknown location {url}: {error:?}; open exact3:///")','crate::diagnostic(5,0,url,&format!("{error:?}"))')
+    s=replace(s,'format!("unknown location {url}: {error:?}; open exact3:///")','crate::location_error(url,error)')
     with lib.open('a') as f:
         f.write(Path('oracle/adapter/diagnostic.rs').read_text())
     s=replace(s,'if engine.is_open() {','if ao_open(1,engine.is_open(),false).unwrap()==0 {',2)

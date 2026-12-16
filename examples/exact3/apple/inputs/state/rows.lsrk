@@ -1,0 +1,6 @@
+pub record AiRow:
+	key: u64
+	generation: u64
+	sequence: u64
+	lo: f64
+	hi: f64

@@ -67,7 +67,8 @@ def main(group, owner):
         if group=='sizing': extra+='\n'+casts(run,driver['work'])
         src.write_text(src.read_text()+'\n'+extra)
         expected+=extra.count('pub fn test_gd_')
-        report=json.loads(run(check.laser,'test',src,'--json'))
+        from test_entries import grid_json_test
+        report=json.loads(grid_json_test(run,check.laser,src))
         assert report['ok'] and set(report['arms'])=={'native-o3','native-asan-ubsan','pilot'}
         count=report['passed']
     assert count==expected and expected>0,(count,expected)

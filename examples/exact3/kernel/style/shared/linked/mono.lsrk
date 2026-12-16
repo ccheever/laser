@@ -1,0 +1,36 @@
+// Keep the schema's strut, text trimming and inline alignment fields
+// in their original order. All run ends count bytes in the shared text.
+pub fn ks_monospace_new() -> KsMonospace:
+	return KsMonospace(advanceEmBits: f32_to_bits(0.6),lineHeightEmBits: f32_to_bits(1.2),baselineFracBits: f32_to_bits(0.8))
+
+pub fn ks_monospace_run(edit runs: Slice[u32],at: u32,row: Slice[u32]) -> bool:
+	requires row.len==12
+	if at>=runs.len/12: return false
+	for i in 0..<12:
+		runs[at*12+i]=row[i]
+	return true
+
+pub fn ks_monospace_find(runs: Slice[u32],byte: u32) -> u32:
+	for i in 0..<(runs.len/12):
+		if byte<runs[12*i]: return i
+	return runs.len/12
+
+@export_abi
+pub fn ks_monospace_measure(font: KsMonospace,paragraph,runs: Slice[u32],text: Slice[u8],offer,widthBits: u32,edit marks: Slice[u8],edit glyphs: Slice[f32],edit metrics: Slice[f32]) -> u32:
+	facets fuel
+	if paragraph.len!=8 or offer>2 or metrics.len<3: return 2
+	var meta: FixedArray[u32,13]=fixed_new()
+	meta[0]=font.advanceEmBits
+	meta[1]=font.lineHeightEmBits
+	meta[2]=font.baselineFracBits
+	for i in 0..<5:
+		meta[i+3]=paragraph[i]
+	meta[8]=offer
+	meta[9]=widthBits
+	for i in 5..<8:
+		meta[i+5]=paragraph[i]
+	let status=ks_pt_measure(s: text,meta: meta.as_slice(),runs:,edit marks:,edit glyphs:,edit dst: metrics)
+	if status==0:
+		for i in 0..<3:
+			metrics[i]=0.0
+	return status

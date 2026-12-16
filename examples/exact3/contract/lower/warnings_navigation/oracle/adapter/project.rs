@@ -17,13 +17,16 @@ impl Tree {
     fn begin(&mut self, k: u32, s: &str, span: Span) {
         let i = u32::try_from(self.w.len()).unwrap();
         let start = u32::try_from(self.t.len()).unwrap();
+        let len = u32::try_from(s.len()).expect("text length exceeds u32");
+        start.checked_add(len).expect("text pool exceeds u32");
+        i.checked_add(12).expect("word loan exceeds u32");
         self.t.extend(s.as_bytes());
         self.w.extend([
             k,
             0,
             self.parent,
             start,
-            u32::try_from(s.len()).unwrap(),
+            len,
             0,
             0,
             span.source_id,
@@ -436,7 +439,7 @@ impl Tree {
                     }
                 }
                 for (i, name) in queries {
-                    self.w[i + 5] = self.w.len() as u32;
+                    self.w[i + 5] = u32::try_from(self.w.len()).expect("route offset exceeds u32");
                     self.leaf(78, &name)
                 }
             }

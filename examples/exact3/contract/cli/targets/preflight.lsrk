@@ -1,0 +1,157 @@
+// An explicit target is a singleton, even if it is unknown. An empty
+// implicit selection applies all platform-specific requirements.
+const CLI_MODULE_TARGETS: Slice[u8]=b"ios\x00macos\x00tvos\x00android\x00web\x00linux\x00windows\x00"
+
+record CliPfSelection:
+	manifest: u32
+	roster: u32
+	config: u32
+	grants: u32
+	apple: u32
+	permissions: u32
+	used: u32
+	target: u32
+	hosts: u32
+	all: u32
+
+fn cli_pf_target_index(s: Slice[u8], name: u32) -> u32:
+	var start: u32=0
+	var mask: u32=1
+	for i in 0..<CLI_MODULE_TARGETS.len:
+		if CLI_MODULE_TARGETS[i]==0:
+			if ms_is(s:,p: name,text: CLI_MODULE_TARGETS.tail(start).take(i-start)): return mask
+			mask=mask<<1
+			start=i+1
+	return 0
+
+pub fn cli_selected_targets(s: Slice[u8], manifest, target: u32) -> u32:
+	if cli_pf_tag(s,target)==1:
+		let mask=cli_pf_target_index(s,target)
+		if mask==0: return 128
+		return mask
+	let host=cli_pf_key(s:,obj: manifest,key: b"host")
+	var selected: u32=0
+	if cli_pf_tag(s,host)==7:
+		var pair=cli_pf_first(s,host)
+		while pair!=MS_NONE:
+			selected=selected|cli_pf_target_index(s,cli_pf_first(s,pair))
+			pair=cli_pf_next(s:,list: host,item: pair)
+	return selected
+
+fn cli_pf_selection(s: Slice[u8]) -> CliPfSelection:
+	let m=cli_pf_first(s,0)
+	let target=cli_pf_second(s,0)
+	let hosts=cli_selected_targets(s:,manifest: m,target:)
+	var all: u32=0
+	if hosts==0: all=1
+	let apple=cli_pf_key(s:,obj: m,key: b"apple")
+	return CliPfSelection(manifest: m,roster: cli_pf_key(s:,obj: m,key: b"packages"),config: cli_pf_key(s:,obj: m,key: b"config"),grants: cli_pf_key(s:,obj: m,key: b"grants"),apple: cli_pf_key(s:,obj: apple,key: b"permissions"),permissions: cli_pf_key(s:,obj: m,key: b"permissions"),used: cli_pf_field(s:,p: 0,i: 2),target: target,hosts: hosts,all: all)
+
+fn cli_pf_active(s: Slice[u8], q: CliPfSelection, key: u32) -> bool:
+	if q.all!=0: return true
+	if q.hosts==128: return ms_equal(s:,a: q.target,b: key)
+	return (cli_pf_target_index(s,key)&q.hosts)!=0
+
+fn cli_pf_denied(s: Slice[u8], q: CliPfSelection, map: u32) -> u32:
+	if q.hosts==128:
+		if cli_pf_get(s:,obj: map,key: q.target)!=MS_NONE: return 128
+		return 0
+	var mask: u32=0
+	var pair=cli_pf_first(s,map)
+	while pair!=MS_NONE:
+		mask=mask|cli_pf_target_index(s,cli_pf_first(s,pair))
+		pair=cli_pf_next(s:,list: map,item: pair)
+	return mask&q.hosts
+
+fn cli_pf_grants(s: Slice[u8], q: CliPfSelection, package, called, grants: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	var g=cli_pf_first(s,grants)
+	while g!=MS_NONE:
+		let name=cli_pf_first(s,g)
+		let tag=cli_pf_tag(s,g)
+		if tag==9:
+			if not cli_pf_contains(s:,list: q.grants,key: name):
+				if not cli_pf_out(edit dst:,edit n:,text: b"manifest-grant-missing"): return false
+				if not cli_pf_out(edit dst:,edit n:,text: b"/grants/-"): return false
+				if not cli_pf_message(edit dst:,edit n:,s:,name:,fmt: b"Add `\x01` to grants.",a: name,b: 0,c: 0,d: 0): return false
+		else:
+			if not cli_pf_out(edit dst:,edit n:,text: b"manifest-grant-scope-owed"): return false
+			if not cli_pf_out(edit dst:,edit n:,text: b"/grants/-"): return false
+			let arg=cli_pf_second(s,g)
+			if tag==10:
+				if not cli_pf_message(edit dst:,edit n:,s:,name:,fmt: b"Remove `\x01` from `\x02`: it requires a `\x03` grant scoped by origin for `\x04`. Manifest syntax for this scope is owed.",a: called,b: package,c: name,d: arg): return false
+			else:
+				if not cli_pf_message(edit dst:,edit n:,s:,name:,fmt: b"Remove `\x01` from `\x02`: it requires a `\x03` grant scoped by path prefix for `\x04`. Manifest syntax for this scope is owed.",a: called,b: package,c: name,d: arg): return false
+		g=cli_pf_next(s:,list: grants,item: g)
+	return true
+
+fn cli_pf_alternatives(s: Slice[u8], q: CliPfSelection, list: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	let first=cli_pf_first(s,list)
+	if first==MS_NONE: return true
+	var p=first
+	while p!=MS_NONE:
+		if cli_pf_contains(s:,list: q.grants,key: p): return true
+		p=cli_pf_next(s:,list:,item: p)
+	if not cli_pf_out(edit dst:,edit n:,text: b"manifest-grant-missing"): return false
+	if not cli_pf_out(edit dst:,edit n:,text: b"/grants/-"): return false
+	let start=n
+	if not cli_pf_start(edit dst:,edit n:): return false
+	if not ms_put(edit dst:,edit n:,v: b"Add one of "): return false
+	p=first
+	while p!=MS_NONE:
+		if p!=first and not ms_put(edit dst:,edit n:,v: b", "): return false
+		if not ms_put(edit dst:,edit n:,v: b"`"): return false
+		if not ms_write(edit dst:,edit n:,s:,p:): return false
+		if not ms_put(edit dst:,edit n:,v: b"`"): return false
+		p=cli_pf_next(s:,list:,item: p)
+	if not ms_put(edit dst:,edit n:,v: b" to grants."): return false
+	if not cli_pf_end(edit dst:,start:,n:): return false
+	return cli_pf_write(edit dst:,edit n:,s:,p: first)
+
+fn cli_pf_row(s: Slice[u8], q: CliPfSelection, package,row: u32,edit dst: Slice[u8],edit n: u32) -> bool:
+	let config=cli_pf_get(s:,obj: q.config,key: package)
+	for i in 1..<4:
+		if i==2 and q.all==0 and (q.hosts&7)==0: continue
+		if i==3 and q.all==0 and (q.hosts&8)==0: continue
+		let keys=cli_pf_field(s:,p: row,i:)
+		var given=config
+		if i==2: given=q.apple
+		if i==3: given=q.permissions
+		var p=cli_pf_first(s,keys)
+		while p!=MS_NONE:
+			let key=p
+			p=cli_pf_next(s:,list: keys,item: key)
+			if cli_pf_nonempty(s,cli_pf_get(s:,obj: given,key: key)): continue
+			if i==1:
+				if not cli_pf_out(edit dst:,edit n:,text: b"manifest-config-missing"): return false
+				if not cli_pf_pointer(edit dst:,edit n:,s:,prefix: b"/config",a: package,b: key,c: MS_NONE): return false
+				if not cli_pf_message(edit dst:,edit n:,s:,name: key,fmt: b"Set `\x01` for `\x02` to a nonempty string.",a: key,b: package,c: 0,d: 0): return false
+			else if i==2:
+				if not cli_pf_out(edit dst:,edit n:,text: b"manifest-usage-description-missing"): return false
+				if not cli_pf_pointer(edit dst:,edit n:,s:,prefix: b"/apple/permissions",a: key,b: MS_NONE,c: MS_NONE): return false
+				if not cli_pf_message(edit dst:,edit n:,s:,name: key,fmt: b"Write a nonempty usage description for `\x01`.",a: key,b: 0,c: 0,d: 0): return false
+			else:
+				if not cli_pf_out(edit dst:,edit n:,text: b"manifest-android-permission-missing"): return false
+				if not cli_pf_pointer(edit dst:,edit n:,s:,prefix: b"/permissions",a: key,b: MS_NONE,c: MS_NONE): return false
+				if not cli_pf_message(edit dst:,edit n:,s:,name: key,fmt: b"Declare the Android permission `\x01` in permissions.",a: key,b: 0,c: 0,d: 0): return false
+	return true
+
+fn cli_pf_refusals(s: Slice[u8], q: CliPfSelection, package, slice, reasons: u32,edit dst: Slice[u8],edit n: u32) -> bool:
+	var mask: u32=1
+	for i in 0..<8:
+		let bit=mask
+		mask=mask<<1
+		if (q.hosts&bit)==0: continue
+		var pair=cli_pf_first(s,reasons)
+		while pair!=MS_NONE:
+			let target=cli_pf_first(s,pair)
+			if (bit==128 and ms_equal(s:,a: target,b: q.target)) or (bit!=128 and cli_pf_target_index(s,target)==bit):
+				if not cli_pf_out(edit dst:,edit n:,text: b"contract-module-target-unsupported"): return false
+				if not cli_pf_package_pointer(edit dst:,edit n:,s:,roster: q.roster,name: package,missing: false): return false
+				let why=cli_pf_second(s,pair)
+				if slice==MS_NONE:
+					if not cli_pf_message(edit dst:,edit n:,s:,name: package,fmt: b"Remove `\x01` for `\x02` or choose a supported target. \x03",a: package,b: target,c: why,d: 0): return false
+				else:
+					if not cli_pf_message(edit dst:,edit n:,s:,name: package,fmt: b"Remove `\x01` slice `\x02` for `\x03` or choose a supported target. \x04",a: package,b: slice,c: target,d: why): return false
+				break
+			pair=cli_pf_next(s:,list: reasons,item: pair)
+	return true

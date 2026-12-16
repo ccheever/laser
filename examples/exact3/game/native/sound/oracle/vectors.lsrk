@@ -1,0 +1,785 @@
+pub fn test_ring_0() -> bool:
+	if ns_capacity(0)!=1: return false
+	if ns_recv(taken:0,sent:1)!=true: return false
+	if ns_send(sent:1,taken:1,cap:1,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:1,cap:1)!=0: return false
+	if ns_recv(taken:1,sent:2)!=true: return false
+	if ns_send(sent:2,taken:2,cap:1,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:2,cap:1)!=0: return false
+	return ns_send(sent:1,taken:0,cap:1,waits:true,frees:true,alone:true)==0
+pub fn test_ring_1() -> bool:
+	if ns_capacity(1)!=1: return false
+	if ns_recv(taken:0,sent:1)!=true: return false
+	if ns_send(sent:1,taken:1,cap:1,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:1,cap:1)!=0: return false
+	if ns_recv(taken:1,sent:2)!=true: return false
+	if ns_send(sent:2,taken:2,cap:1,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:2,cap:1)!=0: return false
+	return ns_send(sent:1,taken:0,cap:1,waits:true,frees:true,alone:true)==0
+pub fn test_ring_2() -> bool:
+	if ns_capacity(2)!=2: return false
+	if ns_recv(taken:0,sent:2)!=true: return false
+	if ns_send(sent:2,taken:1,cap:2,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:2,cap:2)!=0: return false
+	if ns_recv(taken:1,sent:3)!=true: return false
+	if ns_send(sent:3,taken:2,cap:2,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:3,cap:2)!=1: return false
+	if ns_recv(taken:2,sent:4)!=true: return false
+	if ns_send(sent:4,taken:3,cap:2,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:4,cap:2)!=0: return false
+	return ns_send(sent:2,taken:0,cap:2,waits:true,frees:true,alone:true)==0
+pub fn test_ring_3() -> bool:
+	if ns_capacity(3)!=3: return false
+	if ns_recv(taken:0,sent:3)!=true: return false
+	if ns_send(sent:3,taken:1,cap:3,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:3,cap:3)!=0: return false
+	if ns_recv(taken:1,sent:4)!=true: return false
+	if ns_send(sent:4,taken:2,cap:3,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:4,cap:3)!=1: return false
+	if ns_recv(taken:2,sent:5)!=true: return false
+	if ns_send(sent:5,taken:3,cap:3,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:5,cap:3)!=2: return false
+	if ns_recv(taken:3,sent:6)!=true: return false
+	if ns_send(sent:6,taken:4,cap:3,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:6,cap:3)!=0: return false
+	return ns_send(sent:3,taken:0,cap:3,waits:true,frees:true,alone:true)==0
+pub fn test_ring_4() -> bool:
+	if ns_capacity(4)!=4: return false
+	if ns_recv(taken:0,sent:4)!=true: return false
+	if ns_send(sent:4,taken:1,cap:4,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:4,cap:4)!=0: return false
+	if ns_recv(taken:1,sent:5)!=true: return false
+	if ns_send(sent:5,taken:2,cap:4,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:5,cap:4)!=1: return false
+	if ns_recv(taken:2,sent:6)!=true: return false
+	if ns_send(sent:6,taken:3,cap:4,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:6,cap:4)!=2: return false
+	if ns_recv(taken:3,sent:7)!=true: return false
+	if ns_send(sent:7,taken:4,cap:4,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:7,cap:4)!=3: return false
+	if ns_recv(taken:4,sent:8)!=true: return false
+	if ns_send(sent:8,taken:5,cap:4,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:8,cap:4)!=0: return false
+	return ns_send(sent:4,taken:0,cap:4,waits:true,frees:true,alone:true)==0
+pub fn test_ring_5() -> bool:
+	if ns_capacity(5)!=5: return false
+	if ns_recv(taken:0,sent:5)!=true: return false
+	if ns_send(sent:5,taken:1,cap:5,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:5,cap:5)!=0: return false
+	if ns_recv(taken:1,sent:6)!=true: return false
+	if ns_send(sent:6,taken:2,cap:5,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:6,cap:5)!=1: return false
+	if ns_recv(taken:2,sent:7)!=true: return false
+	if ns_send(sent:7,taken:3,cap:5,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:7,cap:5)!=2: return false
+	if ns_recv(taken:3,sent:8)!=true: return false
+	if ns_send(sent:8,taken:4,cap:5,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:8,cap:5)!=3: return false
+	if ns_recv(taken:4,sent:9)!=true: return false
+	if ns_send(sent:9,taken:5,cap:5,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:9,cap:5)!=4: return false
+	if ns_recv(taken:5,sent:10)!=true: return false
+	if ns_send(sent:10,taken:6,cap:5,waits:false,frees:false,alone:false)!=1: return false
+	if ns_slot(cursor:10,cap:5)!=0: return false
+	return ns_send(sent:5,taken:0,cap:5,waits:true,frees:true,alone:true)==0
+pub fn test_wait() -> bool:
+	if ns_recv(taken:2,sent:2): return false
+	if ns_send(sent:1,taken:0,cap:4,waits:true,frees:false,alone:false)!=2: return false
+	return ns_spin(65535) and not ns_spin(65536)
+pub fn test_wire_0() -> bool:
+	return ns_commands(b"")==0
+pub fn test_wire_1() -> bool:
+	return ns_commands(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00")==0
+pub fn test_wire_2() -> bool:
+	return ns_commands(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00")==0
+pub fn test_wire_3() -> bool:
+	return ns_commands(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00")==1
+pub fn test_wire_4() -> bool:
+	return ns_commands(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00")==2
+pub fn test_wire_5() -> bool:
+	return ns_commands(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00")==0
+pub fn test_wire_6() -> bool:
+	return ns_commands(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+pub fn test_wire_7() -> bool:
+	return ns_commands(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+pub fn test_channels_1_1_0() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,3]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:1,stride:1,silent:false,swap:false,suspended:false): return false
+	if f32_to_bits(d[0])!=3202351104: return false
+	if f32_to_bits(d[1])!=3198156800: return false
+	if f32_to_bits(d[2])!=3191865344: return false
+	return true
+pub fn test_channels_1_1_1() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,3]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:1,stride:1,silent:true,swap:false,suspended:false): return false
+	if f32_to_bits(d[0])!=0: return false
+	if f32_to_bits(d[1])!=0: return false
+	if f32_to_bits(d[2])!=0: return false
+	return true
+pub fn test_channels_1_1_2() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,3]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:1,stride:1,silent:false,swap:true,suspended:false): return false
+	if f32_to_bits(d[0])!=3202351104: return false
+	if f32_to_bits(d[1])!=3198156800: return false
+	if f32_to_bits(d[2])!=3191865344: return false
+	return true
+pub fn test_channels_1_1_3() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,3]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:1,stride:1,silent:true,swap:true,suspended:false): return false
+	if f32_to_bits(d[0])!=0: return false
+	if f32_to_bits(d[1])!=0: return false
+	if f32_to_bits(d[2])!=0: return false
+	return true
+pub fn test_channels_1_2_0() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,3]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:1,stride:2,silent:false,swap:false,suspended:false): return false
+	if f32_to_bits(d[0])!=3196059648: return false
+	if f32_to_bits(d[1])!=0: return false
+	if f32_to_bits(d[2])!=1048576000: return false
+	return true
+pub fn test_channels_1_2_1() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,3]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:1,stride:2,silent:true,swap:false,suspended:false): return false
+	if f32_to_bits(d[0])!=0: return false
+	if f32_to_bits(d[1])!=0: return false
+	if f32_to_bits(d[2])!=0: return false
+	return true
+pub fn test_channels_1_2_2() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,3]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:1,stride:2,silent:false,swap:true,suspended:false): return false
+	if f32_to_bits(d[0])!=3196059648: return false
+	if f32_to_bits(d[1])!=0: return false
+	if f32_to_bits(d[2])!=1048576000: return false
+	return true
+pub fn test_channels_1_2_3() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,3]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:1,stride:2,silent:true,swap:true,suspended:false): return false
+	if f32_to_bits(d[0])!=0: return false
+	if f32_to_bits(d[1])!=0: return false
+	if f32_to_bits(d[2])!=0: return false
+	return true
+pub fn test_channels_2_1_0() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,6]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:2,stride:1,silent:false,swap:false,suspended:false): return false
+	if f32_to_bits(d[0])!=3206545408: return false
+	if f32_to_bits(d[1])!=3196059648: return false
+	if f32_to_bits(d[2])!=3204448256: return false
+	if f32_to_bits(d[3])!=3187671040: return false
+	if f32_to_bits(d[4])!=3200253952: return false
+	if f32_to_bits(d[5])!=0: return false
+	return true
+pub fn test_channels_2_1_1() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,6]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:2,stride:1,silent:true,swap:false,suspended:false): return false
+	if f32_to_bits(d[0])!=0: return false
+	if f32_to_bits(d[1])!=0: return false
+	if f32_to_bits(d[2])!=0: return false
+	if f32_to_bits(d[3])!=0: return false
+	if f32_to_bits(d[4])!=0: return false
+	if f32_to_bits(d[5])!=0: return false
+	return true
+pub fn test_channels_2_1_2() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,6]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:2,stride:1,silent:false,swap:true,suspended:false): return false
+	if f32_to_bits(d[0])!=3196059648: return false
+	if f32_to_bits(d[1])!=3206545408: return false
+	if f32_to_bits(d[2])!=3187671040: return false
+	if f32_to_bits(d[3])!=3204448256: return false
+	if f32_to_bits(d[4])!=0: return false
+	if f32_to_bits(d[5])!=3200253952: return false
+	return true
+pub fn test_channels_2_1_3() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,6]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:2,stride:1,silent:true,swap:true,suspended:false): return false
+	if f32_to_bits(d[0])!=0: return false
+	if f32_to_bits(d[1])!=0: return false
+	if f32_to_bits(d[2])!=0: return false
+	if f32_to_bits(d[3])!=0: return false
+	if f32_to_bits(d[4])!=0: return false
+	if f32_to_bits(d[5])!=0: return false
+	return true
+pub fn test_channels_2_2_0() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,6]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:2,stride:2,silent:false,swap:false,suspended:false): return false
+	if f32_to_bits(d[0])!=3206545408: return false
+	if f32_to_bits(d[1])!=1040187392: return false
+	if f32_to_bits(d[2])!=3200253952: return false
+	if f32_to_bits(d[3])!=1052770304: return false
+	if f32_to_bits(d[4])!=3187671040: return false
+	if f32_to_bits(d[5])!=1059061760: return false
+	return true
+pub fn test_channels_2_2_1() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,6]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:2,stride:2,silent:true,swap:false,suspended:false): return false
+	if f32_to_bits(d[0])!=0: return false
+	if f32_to_bits(d[1])!=0: return false
+	if f32_to_bits(d[2])!=0: return false
+	if f32_to_bits(d[3])!=0: return false
+	if f32_to_bits(d[4])!=0: return false
+	if f32_to_bits(d[5])!=0: return false
+	return true
+pub fn test_channels_2_2_2() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,6]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:2,stride:2,silent:false,swap:true,suspended:false): return false
+	if f32_to_bits(d[0])!=1040187392: return false
+	if f32_to_bits(d[1])!=3206545408: return false
+	if f32_to_bits(d[2])!=1052770304: return false
+	if f32_to_bits(d[3])!=3200253952: return false
+	if f32_to_bits(d[4])!=1059061760: return false
+	if f32_to_bits(d[5])!=3187671040: return false
+	return true
+pub fn test_channels_2_2_3() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,6]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:2,stride:2,silent:true,swap:true,suspended:false): return false
+	if f32_to_bits(d[0])!=0: return false
+	if f32_to_bits(d[1])!=0: return false
+	if f32_to_bits(d[2])!=0: return false
+	if f32_to_bits(d[3])!=0: return false
+	if f32_to_bits(d[4])!=0: return false
+	if f32_to_bits(d[5])!=0: return false
+	return true
+pub fn test_channels_6_1_0() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,18]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:6,stride:1,silent:false,swap:false,suspended:false): return false
+	if f32_to_bits(d[0])!=3206545408: return false
+	if f32_to_bits(d[1])!=3196059648: return false
+	if f32_to_bits(d[2])!=0: return false
+	if f32_to_bits(d[3])!=0: return false
+	if f32_to_bits(d[4])!=0: return false
+	if f32_to_bits(d[5])!=0: return false
+	if f32_to_bits(d[6])!=3204448256: return false
+	if f32_to_bits(d[7])!=3187671040: return false
+	if f32_to_bits(d[8])!=0: return false
+	if f32_to_bits(d[9])!=0: return false
+	if f32_to_bits(d[10])!=0: return false
+	if f32_to_bits(d[11])!=0: return false
+	if f32_to_bits(d[12])!=3200253952: return false
+	if f32_to_bits(d[13])!=0: return false
+	if f32_to_bits(d[14])!=0: return false
+	if f32_to_bits(d[15])!=0: return false
+	if f32_to_bits(d[16])!=0: return false
+	if f32_to_bits(d[17])!=0: return false
+	return true
+pub fn test_channels_6_1_1() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,18]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:6,stride:1,silent:true,swap:false,suspended:false): return false
+	if f32_to_bits(d[0])!=0: return false
+	if f32_to_bits(d[1])!=0: return false
+	if f32_to_bits(d[2])!=0: return false
+	if f32_to_bits(d[3])!=0: return false
+	if f32_to_bits(d[4])!=0: return false
+	if f32_to_bits(d[5])!=0: return false
+	if f32_to_bits(d[6])!=0: return false
+	if f32_to_bits(d[7])!=0: return false
+	if f32_to_bits(d[8])!=0: return false
+	if f32_to_bits(d[9])!=0: return false
+	if f32_to_bits(d[10])!=0: return false
+	if f32_to_bits(d[11])!=0: return false
+	if f32_to_bits(d[12])!=0: return false
+	if f32_to_bits(d[13])!=0: return false
+	if f32_to_bits(d[14])!=0: return false
+	if f32_to_bits(d[15])!=0: return false
+	if f32_to_bits(d[16])!=0: return false
+	if f32_to_bits(d[17])!=0: return false
+	return true
+pub fn test_channels_6_1_2() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,18]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:6,stride:1,silent:false,swap:true,suspended:false): return false
+	if f32_to_bits(d[0])!=3196059648: return false
+	if f32_to_bits(d[1])!=3206545408: return false
+	if f32_to_bits(d[2])!=0: return false
+	if f32_to_bits(d[3])!=0: return false
+	if f32_to_bits(d[4])!=0: return false
+	if f32_to_bits(d[5])!=0: return false
+	if f32_to_bits(d[6])!=3187671040: return false
+	if f32_to_bits(d[7])!=3204448256: return false
+	if f32_to_bits(d[8])!=0: return false
+	if f32_to_bits(d[9])!=0: return false
+	if f32_to_bits(d[10])!=0: return false
+	if f32_to_bits(d[11])!=0: return false
+	if f32_to_bits(d[12])!=0: return false
+	if f32_to_bits(d[13])!=3200253952: return false
+	if f32_to_bits(d[14])!=0: return false
+	if f32_to_bits(d[15])!=0: return false
+	if f32_to_bits(d[16])!=0: return false
+	if f32_to_bits(d[17])!=0: return false
+	return true
+pub fn test_channels_6_1_3() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,18]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:6,stride:1,silent:true,swap:true,suspended:false): return false
+	if f32_to_bits(d[0])!=0: return false
+	if f32_to_bits(d[1])!=0: return false
+	if f32_to_bits(d[2])!=0: return false
+	if f32_to_bits(d[3])!=0: return false
+	if f32_to_bits(d[4])!=0: return false
+	if f32_to_bits(d[5])!=0: return false
+	if f32_to_bits(d[6])!=0: return false
+	if f32_to_bits(d[7])!=0: return false
+	if f32_to_bits(d[8])!=0: return false
+	if f32_to_bits(d[9])!=0: return false
+	if f32_to_bits(d[10])!=0: return false
+	if f32_to_bits(d[11])!=0: return false
+	if f32_to_bits(d[12])!=0: return false
+	if f32_to_bits(d[13])!=0: return false
+	if f32_to_bits(d[14])!=0: return false
+	if f32_to_bits(d[15])!=0: return false
+	if f32_to_bits(d[16])!=0: return false
+	if f32_to_bits(d[17])!=0: return false
+	return true
+pub fn test_channels_6_2_0() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,18]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:6,stride:2,silent:false,swap:false,suspended:false): return false
+	if f32_to_bits(d[0])!=3206545408: return false
+	if f32_to_bits(d[1])!=1040187392: return false
+	if f32_to_bits(d[2])!=0: return false
+	if f32_to_bits(d[3])!=0: return false
+	if f32_to_bits(d[4])!=0: return false
+	if f32_to_bits(d[5])!=0: return false
+	if f32_to_bits(d[6])!=3200253952: return false
+	if f32_to_bits(d[7])!=1052770304: return false
+	if f32_to_bits(d[8])!=0: return false
+	if f32_to_bits(d[9])!=0: return false
+	if f32_to_bits(d[10])!=0: return false
+	if f32_to_bits(d[11])!=0: return false
+	if f32_to_bits(d[12])!=3187671040: return false
+	if f32_to_bits(d[13])!=1059061760: return false
+	if f32_to_bits(d[14])!=0: return false
+	if f32_to_bits(d[15])!=0: return false
+	if f32_to_bits(d[16])!=0: return false
+	if f32_to_bits(d[17])!=0: return false
+	return true
+pub fn test_channels_6_2_1() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,18]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:6,stride:2,silent:true,swap:false,suspended:false): return false
+	if f32_to_bits(d[0])!=0: return false
+	if f32_to_bits(d[1])!=0: return false
+	if f32_to_bits(d[2])!=0: return false
+	if f32_to_bits(d[3])!=0: return false
+	if f32_to_bits(d[4])!=0: return false
+	if f32_to_bits(d[5])!=0: return false
+	if f32_to_bits(d[6])!=0: return false
+	if f32_to_bits(d[7])!=0: return false
+	if f32_to_bits(d[8])!=0: return false
+	if f32_to_bits(d[9])!=0: return false
+	if f32_to_bits(d[10])!=0: return false
+	if f32_to_bits(d[11])!=0: return false
+	if f32_to_bits(d[12])!=0: return false
+	if f32_to_bits(d[13])!=0: return false
+	if f32_to_bits(d[14])!=0: return false
+	if f32_to_bits(d[15])!=0: return false
+	if f32_to_bits(d[16])!=0: return false
+	if f32_to_bits(d[17])!=0: return false
+	return true
+pub fn test_channels_6_2_2() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,18]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:6,stride:2,silent:false,swap:true,suspended:false): return false
+	if f32_to_bits(d[0])!=1040187392: return false
+	if f32_to_bits(d[1])!=3206545408: return false
+	if f32_to_bits(d[2])!=0: return false
+	if f32_to_bits(d[3])!=0: return false
+	if f32_to_bits(d[4])!=0: return false
+	if f32_to_bits(d[5])!=0: return false
+	if f32_to_bits(d[6])!=1052770304: return false
+	if f32_to_bits(d[7])!=3200253952: return false
+	if f32_to_bits(d[8])!=0: return false
+	if f32_to_bits(d[9])!=0: return false
+	if f32_to_bits(d[10])!=0: return false
+	if f32_to_bits(d[11])!=0: return false
+	if f32_to_bits(d[12])!=1059061760: return false
+	if f32_to_bits(d[13])!=3187671040: return false
+	if f32_to_bits(d[14])!=0: return false
+	if f32_to_bits(d[15])!=0: return false
+	if f32_to_bits(d[16])!=0: return false
+	if f32_to_bits(d[17])!=0: return false
+	return true
+pub fn test_channels_6_2_3() -> bool:
+	var p:FixedArray[f32,12]=fixed_new()
+	var d:FixedArray[f32,18]=fixed_new()
+	p[0]=-0.625
+	p[1]=-0.5
+	p[2]=-0.375
+	p[3]=-0.25
+	p[4]=-0.125
+	p[5]=0.0
+	p[6]=0.125
+	p[7]=0.25
+	p[8]=0.375
+	p[9]=0.5
+	p[10]=0.625
+	p[11]=0.75
+	for j in 0..<d.len:
+		d[j]=0.125
+	if not ns_mix(planar:p.as_slice(),edit dst:d.as_mut_slice(),channels:6,stride:2,silent:true,swap:true,suspended:false): return false
+	if f32_to_bits(d[0])!=0: return false
+	if f32_to_bits(d[1])!=0: return false
+	if f32_to_bits(d[2])!=0: return false
+	if f32_to_bits(d[3])!=0: return false
+	if f32_to_bits(d[4])!=0: return false
+	if f32_to_bits(d[5])!=0: return false
+	if f32_to_bits(d[6])!=0: return false
+	if f32_to_bits(d[7])!=0: return false
+	if f32_to_bits(d[8])!=0: return false
+	if f32_to_bits(d[9])!=0: return false
+	if f32_to_bits(d[10])!=0: return false
+	if f32_to_bits(d[11])!=0: return false
+	if f32_to_bits(d[12])!=0: return false
+	if f32_to_bits(d[13])!=0: return false
+	if f32_to_bits(d[14])!=0: return false
+	if f32_to_bits(d[15])!=0: return false
+	if f32_to_bits(d[16])!=0: return false
+	if f32_to_bits(d[17])!=0: return false
+	return true
+pub fn test_open() -> bool:
+	if ns_told(current:1,generation:1,untagged:false,queued:true,ready:false,event:2,reported:false,panic_loss:false)!=2: return false
+	if ns_record(pausable:true,on:true,active:true)!=1: return false
+	if ns_call(format:true,paused:true,active:true,closing:false)!=0: return false
+	if ns_record(pausable:true,on:false,active:true)!=2: return false
+	if ns_call(format:true,paused:false,active:true,closing:false)!=1: return false
+	if ns_record(pausable:false,on:true,active:true)!=3: return false
+	if ns_call(format:true,paused:false,active:false,closing:true)!=2: return false
+	return ns_told(current:1,generation:1,untagged:false,queued:true,ready:true,event:1,reported:false,panic_loss:false)==1

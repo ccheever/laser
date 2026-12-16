@@ -63,7 +63,16 @@ def harvest():
     (work/'reference_exchange.rs').write_text('impl Pending {\n'+exchange[exchange.index('    fn finish<'):exchange.index('    /// Putting the displaced file')]+'}\n')
     cache=(src/'cache_update.rs').read_text()
     (work/'reference_cache.rs').write_text('impl CacheUpdate {\n'+cache[cache.index('    pub(crate) fn confirm('):cache.index('fn exists(')])
-    for name in ('main.rs','driver.rs','cache_driver.rs','cache.rs','exchange_driver.rs','exchange.rs','state.rs','generated.rs','Cargo.lock'):
+    bridge=(src/'trust_bridge.rs').read_text()
+    i=bridge.index('    let mut config: Value =')
+    j=bridge.index('    let exact = open_exact',i)
+    k=bridge.index('        config["toolchainTrustMigrated"]',j)
+    end=bridge.index('        let stage = Stage::new',k)
+    limit=next(s for s in (src/'local.rs').read_text().splitlines() if 'const ENROLLMENT_APP_LIMIT:' in s)
+    (work/'reference_app.rs').write_text(body(lib,'pin_from')+limit+'\n'+
+        'fn reference(original: &[u8]) -> Result<Option<Vec<u8>>>{\n'+bridge[i:j]+
+        '    if migrated { return Ok(None); }\n'+bridge[k:end]+'    Ok(Some(stamped))\n}\n')
+    for name in ('app.rs','main.rs','driver.rs','cache_driver.rs','cache.rs','exchange_driver.rs','exchange.rs','state.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
@@ -73,7 +82,7 @@ def harvest():
         assert run(2,[exe,'live-load']).strip()=='13 live state pairs'
         report['rungs']['2']['live_load']=13
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['receipt','age','text','head','cache','encode','decode','exchange','load']
+    assert [r['kind'] for r in results]==['receipt','age','text','head','cache','encode','decode','exchange','load','app']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated client comparisons',flush=True)
@@ -116,6 +125,10 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('client Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
+        run(2,[root/'shared/app/check.sh'])
+        report['app_sha256']=sha((root/'shared/app/evidence.json').read_bytes())
+        for name in ('json','pull','text','number','fields','radix'):
+            report['modules'][name+'.lsrk']=sha((work/(name+'.lsrk')).read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)

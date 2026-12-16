@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lookup.lsrk	15	1	==	!=	refused	0	if inverse==0 and argument: mark=1
+lookup.lsrk	15	1	and	or	refused	0	if inverse==0 and argument: mark=1
+lookup.lsrk	15	1	inverse==0 and argument	true	refused	0	if inverse==0 and argument: mark=1
+lookup.lsrk	15	1	inverse==0 and argument	false	refused	0	if inverse==0 and argument: mark=1
+lookup.lsrk	15	3	1	2	refused	0	if inverse==0 and argument: mark=1
+lookup.lsrk	15	3	0	1	refused	0	if inverse==0 and argument: mark=1
+lookup.lsrk	20	1	not	(removed)	refused	0	return has_splice and (not replay or argument)
+lookup.lsrk	20	1	or	and	refused	0	return has_splice and (not replay or argument)
+lookup.lsrk	20	1	and	or	refused	0	return has_splice and (not replay or argument)
+lookup.lsrk	27	1	<=	<	refused	0	requires count<=rows.len
+lookup.lsrk	28	1	<	<=	refused	0	for i in 0..<count:
+lookup.lsrk	30	1	row.point!=point	false	refused	0	if row.point!=point: continue
+lookup.lsrk	30	1	row.point!=point	true	refused	0	if row.point!=point: continue
+lookup.lsrk	30	1	!=	==	refused	0	if row.point!=point: continue
+lookup.lsrk	31	1	not	(removed)	refused	0	if not ses_host_saved(has_splice: row.present!=0,argument: row.link.argument!=0,replay: true): return 0
+lookup.lsrk	31	1	not ses_host_saved(has_splice: row.present!=0,argument: row.link.argument!=0,replay: true)	false	refused	0	if not ses_host_saved(has_splice: row.present!=0,argument: row.link.argument!=0,replay: true): return 0
+lookup.lsrk	31	1	true	false	refused	0	if not ses_host_saved(has_splice: row.present!=0,argument: row.link.argument!=0,replay: true): return 0
+lookup.lsrk	31	1	!=	==	refused	0	if not ses_host_saved(has_splice: row.present!=0,argument: row.link.argument!=0,replay: true): return 0
+lookup.lsrk	31	1	not ses_host_saved(has_splice: row.present!=0,argument: row.link.argument!=0,replay: true)	true	refused	0	if not ses_host_saved(has_splice: row.present!=0,argument: row.link.argument!=0,replay: true): return 0
+lookup.lsrk	31	1	!=	==	refused	0	if not ses_host_saved(has_splice: row.present!=0,argument: row.link.argument!=0,replay: true): return 0
+lookup.lsrk	31	3	0	1	refused	0	if not ses_host_saved(has_splice: row.present!=0,argument: row.link.argument!=0,replay: true): return 0
+lookup.lsrk	31	3	0	1	refused	0	if not ses_host_saved(has_splice: row.present!=0,argument: row.link.argument!=0,replay: true): return 0
+lookup.lsrk	32	2	+	-	refused	0	return as_i64(i)+1
+lookup.lsrk	32	3	1	2	refused	0	return as_i64(i)+1
+lookup.lsrk	32	3	1	0	refused	0	return as_i64(i)+1
+lookup.lsrk	33	2	-	+	refused	0	return -1
+lookup.lsrk	33	3	1	2	refused	0	return -1
+lookup.lsrk	37	1	not has_source	false	refused	0	if not has_source: return current
+lookup.lsrk	37	1	not	(removed)	refused	0	if not has_source: return current
+lookup.lsrk	37	1	not has_source	true	refused	0	if not has_source: return current
+lookup.lsrk	38	1	inverse	false	refused	0	if inverse: return previous
+lookup.lsrk	38	1	inverse	true	refused	0	if inverse: return previous
+lookup.lsrk	39	1	count==18446744073709551615	true	refused	0	if count==18446744073709551615: return 0
+lookup.lsrk	39	1	==	!=	refused	0	if count==18446744073709551615: return 0
+lookup.lsrk	39	1	count==18446744073709551615	false	refused	0	if count==18446744073709551615: return 0
+lookup.lsrk	39	3	18446744073709551615	18446744073709551614	refused	0	if count==18446744073709551615: return 0
+lookup.lsrk	39	3	18446744073709551615	18446744073709551616	refused	0	if count==18446744073709551615: return 0
+lookup.lsrk	39	3	0	1	refused	0	if count==18446744073709551615: return 0
+lookup.lsrk	40	2	+	-	refused	0	return count+1
+lookup.lsrk	40	3	1	0	refused	0	return count+1

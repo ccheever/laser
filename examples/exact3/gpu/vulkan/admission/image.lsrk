@@ -1,0 +1,12 @@
+// Device wire format, sample mask, usage, presentation flag and two
+// framebuffer limits. Return raw Vulkan format, usage and applicable mask.
+@export_abi
+pub fn gv_admission_image_key(edit q: Slice[u64]) -> u32:
+	if q.len<6: return 3
+	let fmt=as_u32(q[0])
+	let usage=gv_texture_usage(fmt:, samples: as_u32(q[1]), usage: as_u32(q[2]), presentation: as_u32(q[3]))
+	q[0]=as_u64(gv_convert(kind: 0, value: fmt))
+	q[1]=as_u64(usage)
+	q[2]=q[4]
+	if fmt==4: q[2]=q[5]
+	return 0

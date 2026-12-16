@@ -11,7 +11,7 @@ async function run(path) {
     const call=(name,...args)=>{
         const code=e[name](s,...args)
         const diagnostic=Buffer.from(new Uint8Array(e.memory.buffer,e.message(s),e.message_len(s))).toString("hex")
-        result.push([name,code,bytes(),e.next_tick(s).toString(),diagnostic,e.panicked(s)])
+        result.push([name,code,bytes(),e.next_tick(s).toString(),diagnostic,e.panicked(s),e.output_arena_len(s),e.output_staged(s)])
         return code
     }
     const input=buf=>new Uint8Array(e.memory.buffer,e.allocate(s,buf.length),buf.length).set(buf)
@@ -27,6 +27,7 @@ async function run(path) {
         assert.equal(call("input"),0)
     }
     assert.equal(call("clock",3),0)
+    assert.equal(call("bridge_holding"),0)
     const bridge=e.bridge_new(s,1)
     for (const [name,...args] of [["hash"],["state"],["bridge_take",bridge],["bridge_take",bridge],["advance",2n],["hash"],["state"],["save"]]){
         assert.equal(call(name,...args),0)

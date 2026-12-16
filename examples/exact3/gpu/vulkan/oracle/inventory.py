@@ -11,7 +11,11 @@ def inventory():
     source = {str(p.relative_to(rust)): len(p.read_bytes().splitlines())
               for p in (rust/"gpu/vulkan").rglob("*.rs") if "target" not in p.relative_to(rust).parts}
     with Path("GROUPS.tsv").open() as file:
-        groups = list(csv.DictReader(file,delimiter="\t"))
+        reader = csv.DictReader(file, delimiter="\t", quoting=csv.QUOTE_NONE)
+        assert reader.fieldnames == ["group", "paths", "needs", "ready", "state"]
+        groups = list(reader)
+        assert all(None not in row and all(v and not re.search(r"\s", v) for v in row.values())
+                   for row in groups)
     seen = set()
     counts = {}
     for row in groups:

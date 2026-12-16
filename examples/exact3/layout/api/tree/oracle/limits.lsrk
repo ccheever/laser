@@ -322,3 +322,35 @@ pub fn test_la_tree_wire_text() -> u32:
 	if m[33]!=version or m[32]!=3: return 6
 	if la_tree_project_text(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), text: b"abc", edit dst: dst.as_mut_slice().take_mut(2))!=2: return 7
 	return 0
+
+pub fn test_la_tree_state_lengths() -> u32:
+	facets fuel
+	var dst: FixedArray[u8, 320]=fixed_new()
+	var v: FixedArray[u64, 9]=fixed_new()
+	for i in 0..<10:
+		if (la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 7, values: v.as_slice().take(i), name: b"")!=0)!=(i==8): return 1
+		if (la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 8, values: v.as_slice().take(i), name: b"")!=0)!=(i==2): return 2
+		if (la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 9, values: v.as_slice().take(i), name: b"")!=0)!=(i==1): return 3
+	v[0]=1
+	if la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 9, values: v.as_slice().take(1), name: b"")!=28: return 4
+	v[0]=3
+	if la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 9, values: v.as_slice().take(1), name: b"")!=0: return 5
+	if la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 6, values: v.as_slice(), name: b"")!=0: return 6
+	return 0
+
+pub fn test_la_tree_injected_refusal() -> u32:
+	facets fuel
+	var dst: FixedArray[u8, 320]=fixed_new()
+	var v: FixedArray[u64, 1]=fixed_new()
+	v[0]=4
+	let n=la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 9, values: v.as_slice(), name: b"")
+	if base_compare(a: dst.as_slice().take(n), b: b"Some(UnsupportedSpace)")!=0: return 1
+	for i in 4..<17:
+		v[0]=as_u64(i)
+		if la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 9, values: v.as_slice(), name: b"x")==0: return 2
+	v[0]=17
+	if la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 9, values: v.as_slice(), name: b"")!=0: return 3
+	if la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 17, values: v.as_slice().take(0), name: b"")!=0: return 4
+	let g=la_tree_state_nested(edit dst: dst.as_mut_slice(), tag: 17, values: v.as_slice(), name: b"")
+	if base_compare(a: dst.as_slice().take(g), b: b"Some(GridTrackLimit { maximum: 17 })")!=0: return 5
+	return 0

@@ -12,7 +12,7 @@
 | OwnerLife, DeliveryVerdictTag, EffectClassTag, StrictStateTag, each decode | wire_variant | Table order supplies ordinal and enum name |
 | Envelope, Message, encode, decode | wire_encode, wire_decode | K allocates field offsets, checks lengths and publishes the result into caller storage |
 | StreamDeltaMsg, GrantCredit, RetireCarrier, Prepare, Ack, StatelessCall, StatelessReply | schema rows by message id, ordered fields | K owns scalar slots and text and byte ranges |
-| PAGE_MODULE, build.rs | wire_generate | K reads actor tables and emits schema and ES module. Host owns file I/O |
+| PAGE_MODULE, build.rs | wire_generate_with | K reads TOML and emits Rust source, the ES module and a K schema. The host reads the table and writes output files |
 
 The oracle directory contains test scaffolding only. No handler retains borrowed memory.
 
@@ -38,10 +38,30 @@ other workspace's build script if their targets coincide.
 
 The page module check needs Bun. The build passes local actor_v2.toml
 to K, then compares both outputs with schema.lsrk and wire.mjs before
-compiling the runtime. wire_generate provides 16 KiB of workspace.
-For larger tables use wire_generate_with and supply disjoint workspace
-and output large enough for the normalized table, expanded paths and
-final output. Zero signals rejection or exhausted capacity.
+compiling the runtime. The differential check also compares wire.rs
+byte for byte with the original build script. The integration uses the
+K codec and never compiles that generated Rust implementation.
+
+### Generator storage
+
+wire_generate_with takes the table bytes, an output selector and four
+disjoint writable buffers. Selector 0 produces the K schema, 1 wire.mjs
+and 2 wire.rs. A positive count publishes that prefix of dst. Reserve
+one extra output byte for the exhausted-buffer sentinel. Zero publishes
+nothing on invalid input or insufficient storage. Use checked sizing
+within the u32 slice ABI. For n input bytes, allow 16 × (n + 2) u32
+event words, n text bytes and n u64 sort slots. Only the longest
+variant array needs sort slots. wire_generate is a convenience wrapper
+for the pinned table with 8192 event words, 16384 bytes and 512 slots.
+
+Snapshot 007 parses TOML and supplies sorted table links, decoded text
+and JSON quoting. K heap-sorts variant ordinals by decoded key, retaining
+the last ordinal of each duplicate. rust.lsrk writes both Rust codecs.
+debug.lsrk quotes names as the Rust compiler's Debug formatter does.
+The check rebuilds its transition table from the pinned rustc for every
+Unicode scalar and checks every shared source against the snapshot.
+The earlier normalization helpers remain only in oracle/legacy.lsrk
+for their original private regression tests.
 
 The joined source takes the schema first. Message id zero denotes the
 envelope. Use table order for fields. Each variable field stores its
@@ -59,7 +79,7 @@ cannot use Rust const evaluation for those methods.
 
 ## Scaffolding
 
-The local oracle has 1,365 lines including vectors, manifests and test
+The local oracle has 2,089 lines including vectors, manifests and test
 drivers. A further 242 lines under oracle/adapter provide integration
 scaffolding. Both counts exclude ported code. Shared drivers are counted
 once under wire. See [the audit response](AUDIT-RESPONSE.md) for limits.

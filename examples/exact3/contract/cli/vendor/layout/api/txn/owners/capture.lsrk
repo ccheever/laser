@@ -1,0 +1,132 @@
+from "pages.lsrk" import LaPageSlot, la_value_exchange, la_value_find
+from "bookmarks.lsrk" import LaSavedBookmark, la_saved_reserve, la_saved_exchange, la_saved_dirty
+from "patches.lsrk" import LaPatchRow, LaPatchLink, LaPatchPool, la_patch_reserve, la_patch_publish, la_patch_append, la_patch_pop, la_patch_snapshot
+from "memos.lsrk" import LaMemoCell, LaMemoHeight, la_memo_new, la_memo_exchange
+from "tree.lsrk" import LaTreeSlot, la_slot_take, la_slot_insert
+from "styles.lsrk" import LaStyleHold, la_style_empty, la_style_capture, la_style_retire
+from "leaves.lsrk" import LaLeafValue, LaLeafSave, la_source_blank, la_source_save
+from "cache.lsrk" import LaCacheLease, la_cache_find
+
+// The typed bookmark owns its overlay throughout this edit. The ABI
+// loans just one mark, using token 1 for its non-empty external index.
+@export_abi
+pub fn la_txn_dirty_mark(node: u64, fragment: u32, serial: u64, overlay: u32, first,end: u64, edit bounds: Slice[u64]) -> bool:
+	facets fuel
+	if bounds.len!=2: return false
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var mark=LaSavedBookmark(fragment:, serial:, first: bounds[0], end: bounds[1], overlay:)
+	if not la_saved_reserve(edit slots:, edit words:): return false
+	if la_saved_exchange(edit slots:, edit words:, slot: 0, node:, take: false, edit mark:)!=1: return false
+	if not la_saved_dirty(edit slots:, edit words:, slot: 0, node:, first:, end:): return false
+	if la_saved_exchange(edit slots:, edit words:, slot: 0, node:, take: true, edit mark:)!=2: return false
+	if la_value_find(slots:, slot: 0, lo: node, hi: 0): return false
+	bounds[0]=mark.first
+	bounds[1]=mark.end
+	return true
+
+// The caller has retained fragment and reserved the destination. Leave
+// the input untouched until the entire undo chain has been acquired.
+@export_abi
+pub fn la_txn_save_chain(node: u64, fragment: u32, parents: Slice[u64], edit saved: Slice[u64]) -> bool:
+	facets fuel
+	if saved.len!=parents.len: return false
+	var rows: Arena[LaPatchRow]=arena_new(0)
+	var links: Arena[LaPatchLink]=arena_new(0)
+	var pool=LaPatchPool(free: 0)
+	var reply: FixedArray[u32, 1]=fixed_new()
+	for i in 0..<2:
+		if not la_patch_reserve(edit rows:): return false
+	if la_patch_publish(edit rows:, slot: 0, node:, fragment:, edit reply: reply.as_mut_slice())!=1: return false
+	for i in 0..<parents.len:
+		if not la_patch_append(edit links:, edit pool:, edit rows:, slot: 0, node:, parent: parents[i]): return false
+	if not la_patch_snapshot(edit links:, edit pool:, edit rows:, slot: 0, saved: 1, node:): return false
+	var id=rows.at(1).head
+	for i in 0..<saved.len:
+		let cell=links.at(id-1)
+		saved[i]=cell.node
+		id=cell.after
+	return true
+
+// Publish a parent and its count in one non-suspending step. Counter
+// growth requests leave no uncounted tail in the live chain.
+fn la_txn_count_link(edit links: Arena[LaPatchLink], edit pool: LaPatchPool, edit rows: Arena[LaPatchRow], slot: u32, node,parent: u64, edit meta: Slice[u64], edit storage: Slice[u64], edit reply: Slice[u64]) -> u32:
+	facets fuel
+	if not la_patch_append(edit links:, edit pool:, edit rows:, slot:, node:, parent:): return 4
+	let code=la_counter_change(edit meta:, edit pool: storage, op: 20, node: parent, edit reply:)
+	if code!=0:
+		if not la_patch_pop(edit links:, edit pool:, edit rows:, slot:, node:, parent:): return 4
+	return code
+
+// Move the whole accepted root to reserved undo storage. Isolated
+// pairs use a different page pair. A width mismatch transfers nothing.
+fn la_txn_take_root(edit slots: Arena[LaPageSlot], edit words: Arena[u64], slot: u32, node: u64, isolated: bool, edit saved: Slice[u64]) -> bool:
+	facets fuel
+	if saved.len!=3-as_u32(isolated): return false
+	return la_value_exchange(edit slots:, edit words:, slot:, lo: node, hi: 0, take: true, edit value: saved)==2
+
+fn la_txn_capture_obs(slots: Arena[LaPageSlot], words: Arena[u64], edit loan: LaCacheLease, edit obs: Slice[u64]) -> u32:
+	facets fuel
+	if obs.len!=74: return 0
+	var data: FixedArray[u64, 132]=fixed_new()
+	if not la_cache_find(slots:, words:, edit loan:, edit data: data.as_mut_slice(), edit obs:): return 0
+	return 1+loan.observed
+
+// A miss needs no retirement. The original generation, never the new
+// epoch, determines whether a memo can be taken.
+fn la_txn_invalidate_memo(edit rows: Arena[LaMemoCell], slot: u32, node: u64) -> bool:
+	var old=la_memo_new(node:, epoch: 0, env: 0)
+	return la_memo_exchange(edit rows:, slot:, node:, take: true, edit cell: old)==2
+
+record LaTxnNodeSave:
+	style: LaStyleHold
+	leaf: LaLeafSave
+
+fn la_txn_blank_node() -> LaTxnNodeSave:
+	return LaTxnNodeSave(style: la_style_empty(), leaf: la_source_blank())
+
+fn la_txn_drop_styles(edit saved: LaStyleHold, identity: u64, edit h: Slice[u64]) -> bool:
+	facets fuel
+	if saved.key.identity!=identity or saved.box_id==0: return false
+	while saved.box_id!=0:
+		let id=la_style_retire(edit saved:, identity:)
+		let _=la_tree_drop(edit h:, id:)
+	return true
+
+// A reserved journal entry owns one copy of each hold. A refused
+// source SAVE must not leak the style references already retained.
+fn la_txn_save_node(m: Slice[u64], edit h: Slice[u64], key: LaTreeSlot, depth: u32, leaf: LaLeafValue, edit refs: Slice[u32], edit saved: LaTxnNodeSave) -> bool:
+	facets fuel
+	if m.len<24 or saved.leaf.live!=0: return false
+	var style=saved.style
+	var ticket=saved.leaf
+	if not la_style_capture(m:, edit h:, key:, edit held: style): return false
+	let node=(as_u64(key.generation)<<32)|as_u64(key.index)
+	if la_source_save(tree: key.identity, node:, depth:, value: leaf, edit refs:, edit saved: ticket):
+		saved=LaTxnNodeSave(style:, leaf: ticket)
+		return true
+	let _=la_txn_drop_styles(edit saved: style, identity: key.identity, edit h:)
+	return false
+
+// Keep the key returned by insert, including grew, through undo.
+fn la_txn_attach(a: LaSessionTreeToken, job: LaLayoutJob, slot: u32, edit m: Slice[u64], h: Slice[u64], edit key: LaTreeSlot, edit row: Slice[u64]) -> bool:
+	if row.len!=56 or not la_session_tree_owner(a:, job:, slot:, m:, h:): return false
+	return la_slot_insert(edit m:, edit row:, edit key:)
+
+fn la_txn_detach(a: LaSessionTreeToken, job: LaLayoutJob, slot: u32, edit m: Slice[u64], h: Slice[u64], key: LaTreeSlot, edit row: Slice[u64]) -> bool:
+	if row.len!=56 or not la_session_tree_resolve(a:, job:, slot:, m:, h:): return false
+	if key.index!=a.node.index or key.generation!=a.node.generation: return false
+	return la_slot_take(edit m:, key:, undo_insert: false, edit saved: row)
+
+// A replacement takes over only the fragment. Its chain stays counted.
+// The low half is the publication code and the high half is the hold
+// the graph must release on replacement.
+@export_abi
+pub fn la_txn_post_patch(node: u64, present: bool, previous,fragment: u32) -> u64:
+	var rows: Arena[LaPatchRow]=arena_new(0)
+	var reply: FixedArray[u32, 1]=fixed_new()
+	if not la_patch_reserve(edit rows:): return 0
+	if present:
+		if la_patch_publish(edit rows:, slot: 0, node:, fragment: previous, edit reply: reply.as_mut_slice())!=1: return 0
+	let code=la_patch_publish(edit rows:, slot: 0, node:, fragment:, edit reply: reply.as_mut_slice())
+	return (as_u64(reply[0])<<32)|as_u64(code)

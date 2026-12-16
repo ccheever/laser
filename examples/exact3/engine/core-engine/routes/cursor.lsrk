@@ -1,0 +1,35 @@
+from "cache.lsrk" import ce_routes_over, ce_routes_entry_coverage, ce_routes_key
+
+// Declarations and entries are lazy. Request only the next observation.
+// 0 delegates to snapshot.inert, 1 reads the selection, 2 reads a node.
+@export_abi
+pub fn ce_routes_tabs(tabs, read, selected: bool) -> u32:
+	if not tabs: return 0
+	if not read: return 1
+	if not selected: return 0
+	return 2
+
+// 1 covered, 2 ask the parent, 3 read above this entry.
+// Preserve the inherited outlet if an entry above has no mounted node.
+@export_abi
+pub fn ce_routes_scan(above, present, selected: bool, node, actual, outlet: u32, edit cursor: Slice[u32]) -> u32:
+	if cursor.len<2: return 4
+	if not above:
+		let action=ce_routes_entry_coverage(node:, actual:, exists: present, selected:)
+		if action==0: return 2
+		if action==1: return 1
+		cursor[0]=outlet
+		cursor[1]=outlet
+		return 3
+	if not present: return 2
+	let step=ce_routes_over(original: cursor[0], prior: cursor[1], node: actual, outlet:)
+	cursor[1]=as_u32(step)
+	if (step>>32)!=0: return 1
+	return 3
+
+@export_abi
+pub fn ce_routes_mounted_key(raw, backs: Slice[u8], edit key: Slice[u64]) -> bool:
+	for i in 0..<backs.len:
+		if backs[i]!=0:
+			return ce_routes_key(raw:, outlet: true, edit key:)
+	return false

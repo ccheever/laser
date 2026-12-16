@@ -1,0 +1,88 @@
+// The map provides a rank and start coordinates for each node.
+// Authored test IDs use the same triples, then encoded expression
+// offset and length. Exclude a site when any of its IDs is disjoint.
+fn ses_edit_disjoint(nodes, authored: Slice[u32], expr, id: Slice[u8], node: u32) -> i64:
+	facets fuel
+	let pos=3*node
+	if nodes[pos]==0: return 0
+	for i in 0..<authored.len/5:
+		let at=5*i
+		if nodes[pos]!=authored[at] or nodes[pos+1]!=authored[at+1] or nodes[pos+2]!=authored[at+2]: continue
+		let start=authored[at+3]
+		let n=authored[at+4]
+		if start>expr.len or n>expr.len-start: return -1
+		let which=ses_edit_may_name(expr: expr.tail(start).take(n),id:)
+		if which<0: return -1
+		if which==0: return 1
+	return 0
+
+// Each request holds the node and use, an optional argument name and
+// the corresponding code range. An alias belongs to one mounted use.
+@export_abi
+pub fn ses_edit_candidates(p, nodes, authored: Slice[u32], bytes, expr, id: Slice[u8], edit views: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if cli_use_views_new(p:)==0 or authored.len%5!=0: return -1
+	if nodes.len%3!=0 or nodes.len/3!=cli_use_table(p:,k: 0): return -1
+	let n=cli_use_views_nodes(p:,edit dst: views)
+	if n== -1: return -2
+	if n<0: return -1
+	var cursor: u32=0
+	var used: u32=0
+	var instruction: FixedArray[u64,6]=fixed_new()
+	while cursor<as_u32(n):
+		let begin=cursor
+		let node=views[cursor]
+		let call=views[cursor+1]
+		cursor+=3+2*views[cursor+2]
+		if call==CLI_USE_NONE: continue
+		let binding=cli_resolved_node_id_binding(p:,node:)
+		if binding==CLI_USE_NONE: continue
+		let at=p[6]+4*binding
+		let offset=p[at+2]
+		let length=p[at+3]
+		if offset>bytes.len or length>bytes.len-offset: return -1
+		if ses_edit_single(code: bytes.tail(offset).take(length),edit instruction: instruction.as_mut_slice()) and instruction[1]==2: continue
+		let skip=ses_edit_disjoint(nodes:,authored:,expr:,id:,node:)
+		if skip<0: return -1
+		if skip!=0: continue
+		if dst.len-used<6: return -3
+		dst[used]=node
+		dst[used+1]=call
+		let count=cli_resolved_node_argument_alias(p:,bytes:,view: views.tail(begin).take(cursor-begin),offset:,length:,edit dst: dst.tail_mut(used+2).take_mut(4))
+		if count<0: return -1
+		if count==0:
+			dst[used+2]=4294967295
+			dst[used+3]=0
+			dst[used+4]=0
+			dst[used+5]=0
+		used+=6
+	return as_i64(used)
+
+// Each argument row gives name offset, name size, expression offset,
+// expression size in the same byte loan. The upper word of the result
+// is a one-based argument index, zero when using the call head instead.
+// Low words are zero for no match, one for literal and two for computed.
+@export_abi
+pub fn ses_edit_component_target(p, derives, slots, request, args: Slice[u32], bytes, text, data, id, value: Slice[u8], known: bool) -> i64:
+	facets fuel
+	if request.len!=6 or args.len%4!=0 or cli_use_views_new(p:)==0: return -1
+	if known and base_compare(a: value,b: id)!=0: return 0
+	if request[2]!=4294967295:
+		let name=request[2]
+		let n=request[3]
+		if name>bytes.len or n>bytes.len-name: return -1
+		for i in 0..<args.len/4:
+			let at=i*4
+			if args[at]>data.len or args[at+1]>data.len-args[at]: return -1
+			if args[at+1]!=n or not data.eq_at(args[at],bytes.tail(name).take(n)): continue
+			let start=args[at+2]
+			let len=args[at+3]
+			if start>data.len or len>data.len-start or len<5: return -1
+			let site=as_i64(i+1)*4294967296
+			if known and data[start]==1: return site+1
+			let may=ses_edit_may_name(expr: data.tail(start).take(len),id:)
+			if may<=0: return may
+			if ses_edit_code_excludes(p:,derives:,bytes:,start: request[4],size: request[5],id:,text:,rows: slots): return 0
+			return site+2
+	if known: return 1
+	return 2

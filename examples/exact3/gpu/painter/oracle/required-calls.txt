@@ -37,6 +37,7 @@ gp_ink
 gp_instance
 gp_list_init
 gp_lookup_byte
+gp_lookup_start
 gp_lookup_step
 gp_observe
 gp_pack_cache
@@ -59,6 +60,7 @@ gp_raster
 gp_raster_action
 gp_raster_complete
 gp_raster_key
+gp_read_cache
 gp_rebind
 gp_refusal
 gp_region

@@ -1,0 +1,32 @@
+from "name_journal.lsrk" import NameRow, NameJournal, name_row
+from "name_ops.lsrk" import NameJob, name_next, name_event
+
+@export_abi
+pub fn retirement_step(edit s: NameJournal, edit job: NameJob, edit data: Slice[u8], path: Slice[u8], answer: u64) -> u32:
+	let op=name_next(edit s:,edit job:,edit data:,path:,answer:)
+	job.op=op
+	return op
+
+@export_abi
+pub fn retirement_event(edit s: NameJournal, event: u32, dir: Slice[u8], target: Slice[u8], own: bool, seeded: bool) -> u64:
+	facets fuel
+	var same=false
+	if event==4: same=fh_same_path(left: dir,right: target)
+	return name_event(edit s:,event:,same:,own:,seeded:)
+
+@export_abi
+pub fn retirement_at(s: NameJournal, index: u32, data: Slice[u8]) -> NameRow:
+	facets fuel
+	let r=name_row(s:,index:)
+	let path=data.tail(r.start).take(r.end-r.start)
+	var a: u32=0
+	var b: u32=0
+	for step in 0..<path.len:
+		let pos=fh_component(path:,start: b)
+		if pos==path.len: break
+		a=pos
+		b=fh_component_end(path:,first: a)
+	let leaf=path.tail(a).take(b-a)
+	if leaf.len==1 and (leaf[0]==47 or leaf[0]==46): b=a
+	if leaf.len==2 and leaf[0]==46 and leaf[1]==46: b=a
+	return NameRow(start: r.start+a,end: r.start+b,length: r.length)

@@ -1,0 +1,133 @@
+--- a/spatial/src/query.rs
++++ b/spatial/src/query.rs
+@@ -21,10 +21,11 @@
+
+ use crate::index::{Entry, Index, Key};
+ use crate::members::{Item, Members};
++use game_k::shape as k;
+ use crate::near::Front;
+ use crate::search::{Fallback, Held, Jobs, Walk, SLACK};
+ use crate::shape::{
+-    axes, axis, ball, clip, finite, magnitude, meet, point, root, triple, unit, wide, wide3, widen,
++    axes, axis, ball, clip, finite, magnitude, meet, point, root, triple, unit, wide, wide3,
+     Aabb, Wide,
+ };
+ use crate::{Filter, Seed};
+@@ -201,7 +202,7 @@
+     /// A batch's places, in the order its requests are walked ([`View::turns`]).
+     turns: Vec<u64>,
+     casts: Vec<(Wide, Wide, f64)>,
+-    hits: Vec<(f64, u32, Option<usize>)>,
++    hits: Vec<k::SpaceContact>,
+ }
+
+ /// What puts the entries a batch found in order: each request's together, by
+@@ -511,11 +512,15 @@
+             hits.extend(group.iter().filter_map(|&found| {
+                 let i = split(found).1;
+                 let (lo, hi) = self.index.entry(i).expect("an entry").aabb.wide();
+-                clip(lo, hi, o, d, max).map(|(t, _, face)| (t, i, face))
++                clip(lo, hi, o, d, max).map(|(t, _, face)| k::SpaceContact {
++                    bits: t.to_bits(), id: i, face: face.unwrap_or(3) as u32,
++                })
+             }));
+-            hits.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+-            hits.iter()
+-                .for_each(|&(t, i, face)| each(r, self.hit(i, o, d, t, face)));
++            let n = hits.len().try_into().unwrap();
++            assert!(k::game_space_contact_order(hits, n).unwrap());
++            for &contact in hits.iter() {
++                each(r, self.hit(o, d, contact));
++            }
+         }
+     }
+
+@@ -562,20 +567,15 @@
+                 d,
+                 max,
+                 walk,
+-                best: None,
++                best: k::SpaceContact { face: 4, ..Default::default() },
+                 budget: self.occupied(),
+             }
+         }));
+         let consider = |ray: &mut First, item: &Item| {
+-            let (lo, hi, i) = (widen(item.min), widen(item.max), item.index);
+-            if let Some((t, _, face)) = clip(lo, hi, ray.o, ray.d, ray.max) {
+-                let better = ray
+-                    .best
+-                    .is_none_or(|(bt, bi, _)| t < bt || t == bt && i < bi && !ties);
+-                if better {
+-                    ray.best = Some((t, i, face));
+-                }
+-            }
++            ray.best = k::game_space_first_offer(
++                ray.best, triple(item.min), triple(item.max), item.index,
++                &wide3(ray.o), &wide3(ray.d), ray.max, ties,
++            ).unwrap();
+         };
+         let each = |ray: &mut First, cell: &Members, filter: &Filter| {
+             self.walk(cell, filter, |items| {
+@@ -591,7 +591,7 @@
+         while rays.iter().any(|ray| ray.walk.is_some()) {
+             for (r, ray) in rays.iter_mut().enumerate() {
+                 let Some(walk) = &mut ray.walk else { continue };
+-                let past = ray.best.is_some_and(|(t, ..)| t < walk.start());
++                let past = k::game_space_past(ray.best, walk.start()).unwrap();
+                 if past || !walk.step(self, r as u32, &mut ray.budget, jobs, fallback) {
+                     ray.walk = None;
+                 }
+@@ -607,9 +607,7 @@
+             self.round(jobs, &mut visit);
+         }
+         for (ray, out) in rays.iter().zip(out) {
+-            *out = ray
+-                .best
+-                .map(|(t, i, face)| self.hit(i, ray.o, ray.d, t, face));
++            *out = (ray.best.face != 4).then(|| self.hit(ray.o, ray.d, ray.best));
+         }
+     }
+
+@@ -676,26 +674,18 @@
+         (wide(q.origin), d, max)
+     }
+
+-    fn hit(&self, i: u32, o: Wide, d: Wide, t: f64, face: Option<usize>) -> Hit {
+-        let entity = self.entity(i);
+-        let at = axes(|a| (o[a] + d[a] * t) as f32);
+-        let (distance, point) = (t as f32, Vec3::new(at[0], at[1], at[2]));
++    fn hit(&self, o: Wide, d: Wide, row: k::SpaceContact) -> Hit {
++        let entity = self.entity(row.id);
++        let t = f64::from_bits(row.bits);
++        let result = k::game_space_impact(row.id, entity.generation, &wide3(o), &wide3(d),
++            t, row.face, self.index.seeded(Seed::NormalInward)).unwrap();
+         assert!(
+-            distance.is_finite() && finite(point) || !self.checked(),
++            result.error == 0 || !self.checked(),
+             "a ray hits {entity} {t} along it, farther than an f32 holds; cast it from a \
+              nearer origin, or with a greatest distance"
+         );
+-        let flipped = self.index.seeded(Seed::NormalInward);
+-        let normal = face.map_or(Vec3::ZERO, |i| {
+-            let sign = if (d[i] > 0.0) != flipped { -1.0 } else { 1.0 };
+-            [Vec3::X, Vec3::Y, Vec3::Z][i] * sign
+-        });
+-        Hit {
+-            entity,
+-            distance,
+-            point,
+-            normal,
+-        }
++        let vector = |p: k::SpacePoint3| Vec3::new(p.x, p.y, p.z);
++        Hit { entity, distance: result.distance, point: vector(result.point), normal: vector(result.normal) }
+     }
+
+     fn checked(&self) -> bool {
+@@ -899,6 +889,6 @@
+     d: Wide,
+     max: f64,
+     walk: Option<Walk>,
+-    best: Option<(f64, u32, Option<usize>)>,
++    best: k::SpaceContact,
+     budget: u64,
+ }

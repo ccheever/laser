@@ -1,0 +1,1112 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "entry": "./check.sh providers",
+  "commands": [],
+  "base": {
+    "vendor/base/fields.lsrk": "006",
+    "vendor/base/json.lsrk": "006",
+    "vendor/base/libm/integral.lsrk": "006",
+    "vendor/base/number.lsrk": "006",
+    "vendor/base/radix.lsrk": "006",
+    "vendor/base/text.lsrk": "006",
+    "vendor/engine/stdlib/vendor/base/text.lsrk": "006",
+    "vendor/num/vendor/base/006/text.lsrk": "006",
+    "vendor/route/vendor/base/text.lsrk": "006"
+  },
+  "provider_inputs": {
+    "vendor/route/shared/route_table.lsrk": "b6c3169bcfd2ab71a8e45de4ca3edba53cf69cf278e5a155aaaf8d7bae73d72a",
+    "vendor/plan/shared/stdlib.lsrk": "42c3ca1bc701b91a1e78b140e86eb13cbf38f94e65a43a3d0bb588bb6e3ba09e",
+    "vendor/plan/shared/records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+    "inputs/roster.lsrk": "28316de5a533ad417226243d3f864d353d6a4dd185d4cda633c376ca1b28d1d8",
+    "inputs/route_loan.lsrk": "0e2b03a4d095eddb8736e02e3d26b5cc86e87faeec52ba1539019cccaa861236",
+    "inputs/branches.lsrk": "1b8eff70a24a6a08b05d8add47b02468dba1aa63acc17dd0e93dc5cf6111591b",
+    "oracle/providers.py": "445e50bac44fe96858eee3c7955e96d3df661f60e930dc4f7734ae661fa630cb",
+    "oracle/plan_provider.rs": "2206e3d7dc1846e8da4f5f8b7abe56f4e1e13d4dea6a6d9b2c087b828d3de824",
+    "oracle/provider_exercise.rs": "c679ac03f2e9a3a4a61b7e06d9789cbb62d9859e28f21e3834795b0daf0de8d8",
+    "oracle/branch_exercise.rs": "48fb5de1c7b12800aa6acd9bc949633bc5716b84ab9ca8059d4a811e1f1bbe25",
+    "oracle/branch_services.rs": "278de37d4dd7fdbffa44c2ec4171cdf8b6329393a2e205893f88169017b69b35",
+    "oracle/combined.py": "075895f1f24ce25baa0e4d23231500a4541e22b6aa171ee229685cf50d102da3",
+    "oracle/assembly.py": "b1189988f175d48195856cb478e727911745b31792583b14dbbaa91ae594683d"
+  },
+  "joined": {
+    "commands": [
+      "(cd $WORK && $LASER verify ct.lsrk --lean --json)",
+      "(cd $WORK && $LASER build ct.lsrk --lean --release --static-lib libjoined.a --emit-abi combined)",
+      "(cd $WORK && $LASER verify ct.lsrk --lean --json --target=wasm32)",
+      "(cd $WORK && $LASER build ct.lsrk --lean --release --target=wasm32 -o ct.wasm)"
+    ],
+    "inputs": {
+      "shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
+      "shared/lexical.lsrk": "801a08915bdf96c2efe6d819fd2177ee00d7bc12de39e4b4e03ee72dbbac44a8",
+      "shared/inferred.lsrk": "2f0f571a7116bdd9c57651b766791ec62c4e3848bcf25b55840ba8229ad114fb",
+      "shared/checked.lsrk": "468be759d1619780d1adbc250becaf58a59834749ae2bfe858c6fa7165872845",
+      "shared/component_lookup.lsrk": "7d5a7de1ea68048af531e6bcd6dca20ecf94bcfb42d0a2d59d681b4d143e76af",
+      "shared/advice.lsrk": "b82d9a909b769f0e8db27e9fa6c90e13ded1dfb6dae9c76760c751737b6e070f",
+      "shared/catalog.lsrk": "948537cba3d87fe8a0e2d674fb2a24be284f8b52ff60bd94bacdd5d9fa7fca61",
+      "shared/checked_shapes.lsrk": "c1e883d66530591cdc0f8596bb098a8f7a5ea3c9e0256f708778217967e7836f",
+      "shared/checker.lsrk": "0610fbf78f2cad4bfb22ae5cb8e2a1c4717abfd6dc17670cbebdbb12c5f4345a",
+      "shared/operands.lsrk": "2ec2ce63592abceab113c433dd28768712ce7c1ffed8bfcbf39eeb4f87046784",
+      "shared/declarations.lsrk": "a4d307a4227ebe086d869d82121d547903908f7331370cd056b92bc73c8b0d31",
+      "shared/expressions.lsrk": "b9399f53b5f5854e87ef45ae10bdf80d90fcdcd18334c7afd5bbd374ff9b6f3f",
+      "shared/hole_store.lsrk": "f69b704d03142bffbe5cdab13d7c969b13a484dfca4115649cca35e44186c74f",
+      "shared/publish.lsrk": "0e2579ae973f3e05f8e29880ba131db4738b9e13142b11b63079f0eebcb17470",
+      "shared/refusals.lsrk": "f8c6ee132cea6f33bc320cd00dfa1976c107a7b335d6497119cb64ab60eaa0d1",
+      "shared/resolution.lsrk": "31d6e1cf4670d14bb922d8738abbcb6767f9b55f3a8b8561ae971c8ae03c58af",
+      "shared/signatures.lsrk": "9387cca40134d3efe684410a87f783ddbc3f41c38512cbaec5e7d7abb4bcb0d0",
+      "lead/../vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "lead/../vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "shared/source_use.lsrk": "eb9604e1be3c025e43b5fc09b2c91a186d35c47bbabecf98794c678dbe0a73ad",
+      "shared/ternaries.lsrk": "9176ff0c479501861fad90010ab7e9fccf712fa065c6d26ba11b8d24e68cca6d",
+      "shared/type_rows.lsrk": "e0007874e22a06b301b667f7ebe6e12f5d4f511d2e6060cf1a054020f6468815",
+      "shared/values.lsrk": "c85f3d609eb18a5c078cbc2b7d9ec3091c2a7f528ba154b592d131ac9f1f479d",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "algebra/support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
+      "algebra/held.lsrk": "53e5781fb1e220dea460e3604eb1746f948ab2d7f716a975e05d09143736f21f",
+      "algebra/bounds.lsrk": "83ce5d7b1622dc8d7b1baa940bf5295031114dde1521d243f3ff969a5dbee322",
+      "algebra/list_maximum.lsrk": "31ca2e2c95eb060eced95dd784e948ce6a132e8bf292ddb55c70c3dd5e00825d",
+      "algebra/escape.lsrk": "6e6aea758a835fe8d554b496da7f0f6197fc150d1ac8dc68b2f47962f4e73cfe",
+      "algebra/ids.lsrk": "2e9de74e9bd398aa6117acfda4828897a4cc12cee9a3fe52d9cea54c581aace7",
+      "algebra/tagged_enums.lsrk": "a9acc9adf944f485691f7967439c80ce066240dfe33fae6c8f15dc2f10725323",
+      "algebra/enums.lsrk": "6fb930dd7e7c02301b1d36dbd415edd0a9ae842ea6ba47925c371eedefbcc43a",
+      "algebra/lists.lsrk": "345b27a045ecb486ace53770b4c7ed1c2d77fd8d510f2e805c394b9705fce629",
+      "lead/url.lsrk": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256",
+      "lead/frame.lsrk": "e91708740ed20fffada5cd3184b09685890262b106139eae8035a118ff009247",
+      "lead/frames.lsrk": "ec0213dca064f7748ee3da78bcdd8b5a0d973b8ccf5283bd3b22f5d0a7e6e868",
+      "lead/sink.lsrk": "5c009ccaedae4282adad2835e0c0917ace1e124918d141ce97ead1d7f7477203",
+      "lead/surface_arguments.lsrk": "9dc5cc78bb61cc4ab8f3565eb15cd728b9138f58fcc65f9f2d5c94615c5e4c76",
+      "lead/literals.lsrk": "b38eaa67351353ab5a9001f5e0850c729e76e955631b13d03e2a1e45f14632a5",
+      "lead/shadows.lsrk": "f1344830f064d91dba2d33e42019d915b2ccfa9546d3a05ab1b6e5bc71884a61",
+      "lead/strings.lsrk": "96533dd841e3c1b45c097dbd3f48563b99b21079a276678296c93a8476777af4",
+      "lead/placeholder.lsrk": "826cc7344a9f8ae5641e83ba8f17afe8165facf21cbf2d59620f8057722e5f34",
+      "lead/records.lsrk": "15c94acf4ff3334c21cb6ce431c1ec2c1f579bb049f78ac26c593f5cd6127e51",
+      "events/declarations.lsrk": "45c857a3fc939dd1844214d7178627e741fbb1bf03d0e93502ab22418ab60871",
+      "events/geometry.lsrk": "e33681c7177dd32150ac0e78ff680adef7ed23ac3e490e7e3612ba2bf7cc4898",
+      "events/commands.lsrk": "b6d00669a64895eb86287e47e29dbc06e22f8c23065905b2777876e10bcbd0dc",
+      "events/roster.lsrk": "ea993e1d75eaed15d65717159e397990b86f92095a08109a051906da26894bb2",
+      "events/payload.lsrk": "cc1dfc76a7373fd03e870b326695a218b6ba1324278482299c6398362671ce6d",
+      "events/message.lsrk": "a89df8d5d4014cb37460f3c35f0f1413ebfa1f04a53b6b2b5b944bad426c90fd",
+      "events/account.lsrk": "f63a631d657f2acac6c41f3a368d9eb1f916d8535eef51924d608245a7c3fec1",
+      "events/mutations.lsrk": "caff4065f9d3d80505d8017145531243585a92dcba17a72fc3cb7e684da89cb9",
+      "events/pages.lsrk": "acc46ba26e4b5c48041cff9c8f4cde9557c57801c77c1d0a81d4c457c7bead2e",
+      "events/failure.lsrk": "92bf3da0505c588dac1589103ffff09d44b5d14d8b5d550c6c100ac7fd74ede8",
+      "routes/pages.lsrk": "5e6a0ec08f079af71d74ec0222effbb5e873b543586afc56a8c40d9b5bf546cf",
+      "routes/table.lsrk": "37c6d623e2de02cba50192f556d3b517d8b10dded70f935446a2a004497cbd26",
+      "routes/guards.lsrk": "99b748109bfa6e1e0193484dbda151980814b7782eb9a186403d5a3bdc8c8e3a",
+      "routes/calls.lsrk": "1dff75cd462f34821eec754f0e8881867d3a5d2759f54473adb01440443e4f6b",
+      "routes/query.lsrk": "2b595cf3f30d2ec924772c7af1c712b05ff597ee86308c99c3c11bdfc1bc1ae3",
+      "routes/path.lsrk": "f4a9ee3e8ccd95bc792c4237cbc9875014431b7dd4cb0b65f45040d0cf01472f",
+      "routes/location.lsrk": "9636fdb0d894e836b991eaa41963f075f359f18bb179333c2bdf179194c830bc",
+      "routes/policy.lsrk": "1fb144f0d89f4c9c472740845ad4ea39c2d7786852c194ccfb7e08b6cf42c749",
+      "routes/split.lsrk": "f2bafc9490b49c9f09575437808c8a15c39abe20326213d1bdc8698821b9c1f6",
+      "routes/graph.lsrk": "2fb65db18d75cfb09be28e2afd71ec34f268a416b9c8f0f9e6d72cb261ada64a",
+      "routes/declare.lsrk": "9b3ff01853ff2dfe01dbe3880ec9c7c119aa515e85266113fcab11cb651f6317",
+      "collections/collection.lsrk": "e302d51c8c84f1b9b102d6e9e263f32213ee2b0abbf651f595dab7771bcc2ad5",
+      "collections/shape.lsrk": "a1e14927462290a76a615baaf85c5252fff55321c43bd05377994ef00ac0ccef",
+      "collections/bindings.lsrk": "7e861b7ef3295473632a6d6aaeba4c196f6be7de2f0575d5a73b9f0b41253c6d",
+      "collections/lookup.lsrk": "0d7cd12d6f4b775940ef4258491a90641d76b74bd62707f45ebbd74ca6456289",
+      "collections/windows.lsrk": "c3e2865a218490cb6204cb157cccb286672f6832835cb02db81be5402406013b",
+      "collections/register.lsrk": "45550964c65684daab982b19bf29a28a85b67a872d179596827c8d1c47516dce",
+      "collections/write.lsrk": "4974fcd71696f97a6bbc9ed1eaaccef81705b1e982ad0b8fcd941814781487b3",
+      "collections/repeats.lsrk": "5dd0ea2f013dee7dce2a1ddcb1def3d1cd905d0cdc5d8f6376faf1c4ab3d464a",
+      "collections/locations.lsrk": "d9faf45519a8eff049f326d5e9ef02b9716c796e4ba4baab4a4d765a50e25033",
+      "collections/placements.lsrk": "e79c81232b82282e6083f7cc191ab198e75bf7b0c37d31d5944682c7526d02c5",
+      "data/bytes.lsrk": "80cabaa1211ee02c4c1497c88cf1585914e3c4cdca41d179c0396d48c7069b3a",
+      "data/json_text.lsrk": "2c63604cb0af887bbe3ec3ef33964bdba480f3b2a111df6ea5629b6fdb490339",
+      "data/json_path.lsrk": "469c62fbba46a7621b5cdbb654ef1b4c07d3d7cce6519fccc7cfcfa2ffadfd5a",
+      "data/json_number.lsrk": "e8fd272ac527c67823b8ebed76cbbed0efd9e7ada4887f4262e5f9cc680963aa",
+      "data/json_keys.lsrk": "93e29b537035372c6d1c32154855ce70149462008568a2ae82b95332f8699537",
+      "data/json.lsrk": "2fa2dbe0044d719b0397c95dc6c5fcc28574a2e6ae23f34460568e709813799b",
+      "data/value.lsrk": "35523c74b02ea267c05d3d9ea9cfa02a7e2c2cf5d004b22e973c6841899ffa0e",
+      "data/diagnostic.lsrk": "8dfa23a76a7002947f4dc0f065dfc6e20127911e143ce864358d231e18a3a617",
+      "data/bindings.lsrk": "6126bf0e4d78e044c1b88f1cd3f6f4f5086de81a29d2311e91b51102de10196f",
+      "data/refine.lsrk": "8415eae8a83f5b04637811f94a2af39f3794896b129f7b6a0710063d885e8568",
+      "data/variant.lsrk": "015b466a4135094661b3bcc08f5260725621d40dbd3d83f1c73c16ac15d14180",
+      "data/stack.lsrk": "9aae3006d26f3bac35708e64688fdcfb448f5c3f41e746388a0050b5b6d18fd6",
+      "data/record.lsrk": "52d3adffb495812f268ca06ac5b1335ebc9cfa893006b58a8197279812abad94",
+      "data/walk.lsrk": "185a212cf360fdbb6aa1bfdac181140d74417f4e6b18104249b23cb9587e61ed",
+      "data/scalar.lsrk": "214c21c62da1b0015d0be3bc582e42df9c0bf28cd36183d18cf2069ae90e3f6c",
+      "data/eval.lsrk": "5668e2d8d378efc0a739c686b6bad0a33f0ba78abd6840dbc3aa5da7e53b90cf",
+      "data/declare.lsrk": "aae0905b852b5e4e9194dc04cedb83ff295fdab0e125e1b6de9870291f11d8f1",
+      "checks/accept.lsrk": "00bd4ba20571cb75dd044dd15ff1c5f8807c9382353e397aa96bb3f8fa2255af",
+      "checks/arity.lsrk": "298e758aa5815141c7deacea0d41ca3000ddecb86ff0fc594a5fd397f380108a",
+      "checks/unknown.lsrk": "5a0b0adaf2b59ca69e96bc18d1389bd82151efdf29985744eca38f4532126e7b",
+      "checks/option.lsrk": "43a1f82dc19ed5f0cb5c3e3ffa1f14de16cc0d1409af56329f4dc27419a04f5c",
+      "checks/terms.lsrk": "91c66b37dcfdf9be924f27d7f3373681a30e3fcc43a1501eccde32a85b87069c",
+      "checks/args.lsrk": "e5f9b5ff232d16f8691e21f54e5a5ab26e5196a4f24a6be6aaeddfc15b9298de",
+      "checks/midi.lsrk": "720d595d21f23f56acc925b73ea13b1d3d188fe770b4361976a94394b1130e2c",
+      "checks/files.lsrk": "e5f61fd77079ca7cd4e61aa310c85afb20b581e10daf9925fa62ca746cce52fd",
+      "checks/observe.lsrk": "505d7db64c2d6908eebb728c9db8961d4b8b0363e45297681f20e5c1593bcde0",
+      "checks/scroll.lsrk": "65f453fab173f628e5d87bb471e82fc308da7f853149fec0abea22f6b1936df7",
+      "checks/simple.lsrk": "fd2eba91fb1d043f7b7504aee4fc06c46a7cf007a20c9ac7664139f0c42b6fb8",
+      "checks/haptic.lsrk": "332fdd6e0bad3756dd334b4623892a194125164a11e567421032b7733a2ea0c8",
+      "checks/hits.lsrk": "1d212a3cf6249b7869120a537c143784b9b42641bd018fc4a9e016a5a9806e10",
+      "checks/sounds.lsrk": "d1b95b6a11cddeed5671ff1da625140ba9f25d93c22ab0eaf5f56318760dc174",
+      "checks/command.lsrk": "543559d3e10281a80cf7046b656bd218ee04d247f64972129b2669a91b7a7621",
+      "checks/cycles.lsrk": "f7293cbfc5d92f7a9762d33ffb4c36a6e2b88055bda204f0da731c7ede8029b1",
+      "checks/values.lsrk": "67fc949ba02a06447d578908ee3bfeb5c7a42f4ac07cd04057d8be9b37c0c6c9",
+      "checks/attributes.lsrk": "9e04bc9aa2dd3688daaa1badeb61ca430a86e7b7e404619dd85f65807779f8ff",
+      "checks/visit.lsrk": "cec3736e15af286beb9feaf54fd0347405414ea88b48c47e2130a672ee45f762",
+      "checks/owners.lsrk": "a930858d3788b329a9e7d3217047287c1fff3668b6dedafd4afe385c9fddc31a",
+      "calls/schedule.lsrk": "ae18974d39fd698ab2c2e5dd16adfa9818c2bea4d5af6ee041aada745d5b5449",
+      "calls/sequence_shapes.lsrk": "904257a452dbff167e049ce2a63b0e833bc03bc8b6aab8e3da0475c20b24509c",
+      "calls/play.lsrk": "da56708ebbd09ec6084c85b5fa4a4fffffb4ad190e737bc82b7511580f1e2dae",
+      "calls/requests.lsrk": "01ebee93e529a7a5c2d948bd41523ae080ac3ec764a4d85bb8ba6192867082df",
+      "calls/posts.lsrk": "53801735d8212e88cb9ed8677e30665f25f025795a3912ce4b50d9639fe37bb8",
+      "calls/params.lsrk": "2ab34df9577550a1ffb080eadfdb429d00c0bf3a942ca9f263bea6f484ed3736",
+      "calls/names.lsrk": "eb507ffbed503758b71260a087b0a38deb54803556f07c352d3cb9faa08e5ccf",
+      "calls/invoke.lsrk": "fee397d92411747c3447f9d9392b405da77d3824f1d0548e8c9b712b7c6a9838",
+      "calls/values.lsrk": "814858b56e97049fb6058b8fdc50534025ac5430f64f930d633d7d2ca50e7a7a",
+      "calls/bind.lsrk": "4e4c46a7251110505a1c27d71a2f97dfcb7822d1a4dee3a73a5ab9f0fd66b50f",
+      "calls/flow.lsrk": "86049b02b6446e1f2d02ac5a86ffe0f762415147c38850ed00cf6a1f087c6f22",
+      "calls/declarations.lsrk": "6637e473e635b8b556c5ca17faff8b6cb4c473a6dcf6e6155b90c169a5f78b7d",
+      "calls/locals.lsrk": "154bed69f5379869ddd1744d6dc64a1b9221ae9dd1cd7cd63ac9ee2f76dcd915",
+      "calls/statements.lsrk": "85a67fcac4d19ba3fa99d77425acdc48726f75d4f92d30b2a57da9437aa0be2a",
+      "patterns/each.lsrk": "1a7cfe8a45152c37a323605373e919655abbcdeac8e0bc9de1d89412f30171bd",
+      "patterns/settings.lsrk": "80be9c1670cd95b05b9d8814982d9aa6da0c724b5a697bad4909437de7c94888",
+      "patterns/placement.lsrk": "5fcbdbb1c04cb40e99c11c5d51058e5b4f85652da1484a3a6a48a8c3a891750c",
+      "patterns/properties.lsrk": "7a8c43ae95c9687c71f68f8846c778c3c90311f4a951718aaaa820e486d2cc08",
+      "patterns/subjects.lsrk": "7aa75dcafec0de2628d6edd9314e836a8270b8641a64bf0c97b0df1ab6ac6449",
+      "patterns/arms.lsrk": "0c206bbbb76fdf030e4232b004b8c90f268de840e949cbcf26919bec4803be6c",
+      "patterns/visits.lsrk": "a8bf7a28ee37899314406fc4ae82f7a4581dcb111b2a59db44c46d82f6dbdd2d",
+      "patterns/providers.lsrk": "ee002ac845c572cc93e5ad5c8e09725413307aefa701206b1a71b555b1127a95",
+      "patterns/injects.lsrk": "339a7926c7beff456c0412cb79dc6e3eb48d560369bd9f8ff636ae9bfa4e785b",
+      "components/eligibility.lsrk": "1f9785301e6a86d6d078f7d8e90041d39553b8aaa8927064f65c7a1f54ca18fe",
+      "components/reach.lsrk": "2209227e8443468186b4b90281c3453d9103b7926d7bc690f7c4cf3b2628357d",
+      "components/closed.lsrk": "47957e75878765d3b0220601794b97df7c48406271bdfbc9b74f9ba4f98e8aa5",
+      "components/dependencies.lsrk": "2453d31dbe36dbe15142e343601738ba5adbe1b98fe24a7ad3f143db298b5f3c",
+      "components/derives.lsrk": "42e35f65613646ab6070fef44b2f3bf3b5b252d429cd98176ea5e96a008d7217",
+      "components/binding.lsrk": "cdd3a993eae1cc5ada999960d21b748acd86cc37d1bd08bc3c038d0ec8341036",
+      "components/provisional.lsrk": "d98f46ef79e1f8a99a53d74801f81c13fd530c9c49194327b159a0ce6d71dd02",
+      "components/uses.lsrk": "831717df2919c3b2f123358cb5bf023ff638e8fc6ebd986009cf85f43d0f1ca6",
+      "components/precedence.lsrk": "0b9aaa57e18e58e521cf805d18983dea82502b7711a7f30b124e9fef2085d228",
+      "components/view.lsrk": "5b121b7ee395c2a0b77bc26a92b3d49a8331f983e31bae0fc3a189e5e9d1ba55",
+      "components/free.lsrk": "c8d185fec841ee345ce5c3e76d2e8218213e2e2c5dd2887f21fa63b83457bd5f",
+      "components/initializers.lsrk": "c22c6870a7341135906465836b858b555e6c5964eb6f55455f5e505230b13cc8",
+      "components/state.lsrk": "302b494af42fa7684385039eb0603e9aad57fea8be86f732ea17f5759822745e",
+      "components/pipeline.lsrk": "2fb5dd638259ed59b607a61929f577a71e0f91f485b949d90a33f1493fc52813",
+      "components/declarations.lsrk": "7a182bba8d978ea0a4d968ad43af092389412a9bf1e928e4148187d5397bde08",
+      "components/captures.lsrk": "628d2e316a2685af2cf20a7323e5fb338ea8bce87a830ab47f4f98df5461455b",
+      "components/signatures.lsrk": "54cb349ab98276a4a5f8ebd3758172daccacce3933ac4746a4c5eeedc3cc1cd8",
+      "components/handlers.lsrk": "ef1a7def63ac9061162f1a87655135f11fbb84cde965b0bdbd8fcb4443e98197",
+      "facts/interval.lsrk": "eacb37c6787a9023f8a3abfa6c3c7056ebb11d19653cd4f66d1aea4ac9f726cd",
+      "facts/describe.lsrk": "f83c74dbb5a1e9fc7a34a99bfeff60632a7b9923ca044d8d0c8dcfa034257feb",
+      "facts/guard.lsrk": "6672e0c7f80f079eb37b9b9d3d852aae9e04978f578c756070133af546f07c50",
+      "facts/narrow.lsrk": "19a105797f3131a818429e1b2be580141ce9bb8f5e92b538c7a9bb9745adec5c",
+      "facts/evaluate.lsrk": "1827ef38ab26fd826e57103218ed585436ceb70f994458e1fabbbd8794a33e49",
+      "facts/project.lsrk": "234efbc9f2ef4d30179b91ae70ab6104e53389c9c6bc185a1ed0263b7892d6b4",
+      "facts/verdict.lsrk": "8517d51f5decc5acdbb7a5f7bbc9df1dc6f7180496794b14395056884d79bfde",
+      "facts/ingress.lsrk": "45ed90730c2e2f87e4186aa35b8bd5a3c61ff9d01e162ee5db5901b5e4fa2fd8",
+      "facts/targets.lsrk": "28e26c1ba4488b3b87f3945374349fc9f29949ae60837158985170065f284741",
+      "facts/flow.lsrk": "ec471efc1623a5dbd2e9e3c96c5669716254f307c293eb628256ce3781ea9983",
+      "facts/store.lsrk": "cbe95cad30c7143830b3e9586a242149c86df53e2a58709e85996b845916097b",
+      "facts/visit.lsrk": "c9d4fb09b7f8c6836674121f74c64a498c1eafdacac7c67ff66798f625e092fc",
+      "holes/format.lsrk": "39071d63ab36c96b3fb2cc80e55f34a12402e74eb0b02ad3c1e8991fe33a8cd4",
+      "holes/parse.lsrk": "10d10f37dd8494c9921d364d25d359cee2ef6b5651974bbc45a65f592b781864",
+      "holes/describe.lsrk": "4c2e7b672640ec2744c78c38387bcaee183fa5222bea9a5b24253f40d7a2eab2",
+      "holes/scope.lsrk": "b5c803df3406b2a9eae161d611ee7134b7f0571d46bf1a6726415026053ddd72",
+      "holes/publish.lsrk": "d2521e4bd3a8d2db9461df36dfe04f2cfc1018661c100217f70679b05e7cf158",
+      "holes/suppress.lsrk": "bfb897a7c87c37f11f22cd1c44a48eb9c830e838f02edba680facd3654979900",
+      "holes/attr.lsrk": "dbcf8529191e941f5d81d14d09bb3ae6bd833d015911b269d810847071c71ee4",
+      "holes/expect.lsrk": "135d11a2cfda1873350255bc208f6ceade1c63f071d26015adf2787c57d8152b",
+      "holes/call.lsrk": "583c82f9274a0e115191269542fb7c1ef12a46289bb1a9cea6d2b4653dfdab0a",
+      "holes/bind.lsrk": "8772a275bb3eaa2166fcd01df7db6e65243e99e0ee8a83e6feca01fa7e67aaf6",
+      "holes/site.lsrk": "08c3260f88da0589ad23d3bc20695daaaf36fe1da13105f36cfe45edf6b50cb6",
+      "holes/plan.lsrk": "58040797e411ca35e4b80ab0aabb5f7a64b159f1050d4c31fdd624ae1625df91",
+      "holes/review.lsrk": "5ce5dba73a80c61b34919aad5fd0139b26122d4dc8b6c81c7f10110d6c2ae1dc",
+      "holes/action.lsrk": "526deef0f1554f49a64cf3140c610cb49cf0eb9e264d6e05ebc059477277f72f",
+      "holes/lookup.lsrk": "0879be3840b729e5eb61b7c9f8217f5e5d2ab7bac38a2948e6c3e184fbf0146e",
+      "holes/resource.lsrk": "86efb802787c8184a7b2b54aba6925fdfeecf14fef42b230420aa7619af49039",
+      "driver/scope.lsrk": "215c086bd93a3002ab9048c49e176e79ed73f4bec3e8cf097ed776276c5e43bd",
+      "driver/stack.lsrk": "157e09f2a40dc1873f67fbc5bb70627dc882d9aadc6386db15a5ade6a04ae4b5",
+      "vendor/route/shared/route_table.lsrk": "b6c3169bcfd2ab71a8e45de4ca3edba53cf69cf278e5a155aaaf8d7bae73d72a",
+      "vendor/plan/shared/stdlib.lsrk": "42c3ca1bc701b91a1e78b140e86eb13cbf38f94e65a43a3d0bb588bb6e3ba09e",
+      "vendor/plan/shared/records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+      "inputs/roster.lsrk": "28316de5a533ad417226243d3f864d353d6a4dd185d4cda633c376ca1b28d1d8",
+      "inputs/route_loan.lsrk": "0e2b03a4d095eddb8736e02e3d26b5cc86e87faeec52ba1539019cccaa861236",
+      "inputs/branches.lsrk": "1b8eff70a24a6a08b05d8add47b02468dba1aa63acc17dd0e93dc5cf6111591b",
+      "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
+      "vendor/plan/texts/common.lsrk": "fc9383f22e35a0d79c2a234313871eab5d54001e06fa9c1bcb64a1641063700c",
+      "vendor/plan/texts/hour.lsrk": "9da57b0892d4177fec63056c39fe2d0e1bb89507e2c2e1edeaf859e298494026",
+      "vendor/plan/texts/strings.lsrk": "d22eb980d4c1cd48a6c8a2029d83fc7ed568c32a7941bd16a4ed29ecdc0cf067",
+      "vendor/plan/schema/runtime.lsrk": "8f19fcea9c04112f1ebf4ef31a55b2ae5219e3234aa6d6cfd562a4561ac55b27",
+      "vendor/contract/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+      "vendor/contract/syntax/lex/text.lsrk": "e079e664953d443ad853ac376012043fd066687ec3fb567ebb05db9627b81b9d",
+      "vendor/contract/syntax/lex/lib.lsrk": "ae889e55dd180a2092331b900868373a1bdc81e85f7ab62dde6df56e3789e91e",
+      "vendor/contract/syntax/lex/grammar_table.lsrk": "4c86e93ceb11284b756e4b5b78920b4ddebca44d9e9f9f06e2fb04228bf534f4",
+      "vendor/contract/syntax/members/idioms.lsrk": "04757bf5cf6f20ae11e398c7bbd78f5dfcf7e48a51e590684fe6ee49be4031f5",
+      "vendor/contract/syntax/tree/spelling.lsrk": "35184e85e657068aec4aee0db8b55db506549f781dd848b9a5b624f2caebd571",
+      "vendor/plan/semantics/sources.lsrk": "d78c2b3545188264549e38206e4846e161657d67c85364a15ef19ba96916d684",
+      "vendor/route/vendor/location/store.lsrk": "7dff1b79171cf1a5d4642cfdab012fd85cce99b17cb7fd82016b00dd71f675c0",
+      "vendor/route/vendor/location/url.lsrk": "3b99bf815aa0d5a56f7c28642e4a86cd995c2bcb4e66846d2b401925cc666af3",
+      "vendor/route/values.lsrk": "b819739696ee13654a3394f93b465d20b18d6d5ff3e13be66d2a82a8e05d84ea",
+      "vendor/route/location.lsrk": "c2d6c86a1e0aaaef00cda223adaca03e2cb7d5077a13bb658e82b0265f126da3",
+      "vendor/route/table.lsrk": "78b26807647dbb14f4efac051606ec9bd06e671fd6665799fb5451385f3e342b",
+      "vendor/route/index.lsrk": "f2233fc308f5c62d18bb486fa9e2467600cdc8a4bb46add6eba8d43b2c122db8",
+      "vendor/route/codec.lsrk": "a9e3c9a1883374663772067539643fa43e239ae0cc288c8b0b6e398facb1415e",
+      "vendor/route/chain.lsrk": "a5493aad18f01ff5be27bf29fa234b8afa36e92ef7603552171c57a9d38d6787",
+      "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "vendor/plan/values/value.lsrk": "7ac0698a6703eed1b690bdd10104d747bce82d1cc60ac15918024ed0c92ecba3",
+      "vendor/plan/values/scalar.lsrk": "91b0ae95c3cbb6038bd9a858aba05dfdbc5b5deeabc8be154cf21ef5764b9c53",
+      "vendor/plan/values/encode.lsrk": "9be8651c83bfb6af4079e1413315e83d544a0a771166e4bf047309bd0a1b959a",
+      "vendor/num/records.lsrk": "e38f415148978d37c45387b1d09456773c8db823ccb1ec10a37ded417dc12650",
+      "vendor/num/decimal.lsrk": "c261a567d081235b869ee0eaf4313cd218656d739291a4614feb707c35164e08",
+      "vendor/num/lib.lsrk": "1ad8d35f6298e921854be9fb3622e25cd4d7d1160787dfcece2c489782396b00",
+      "vendor/base/libm/integral.lsrk": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
+      "vendor/engine/stdlib/number.lsrk": "087d349cab39397321aa4b13ccae1d10b98920669a25d44944f3c8d5b209de74",
+      "vendor/num/digits.lsrk": "9f7df10165ba1649605b4c3d125c5059c5ee9e22910b2cb9a2c7131049ddf5ce",
+      "vendor/num/writer.lsrk": "d7c51a8bba624cf868c07167fb69e16bc337e687f7126bef8319a12ecf5cae85",
+      "vendor/num/text.lsrk": "7bf4f7191bc6653c1c9744fddb94b34690c4de9321bd162b94d956fe452f6225"
+    },
+    "landed": [
+      "algebra",
+      "lead",
+      "events",
+      "routes",
+      "collections",
+      "data",
+      "checks",
+      "calls",
+      "patterns",
+      "components",
+      "facts",
+      "holes",
+      "driver"
+    ],
+    "native": {
+      "approved": 8827,
+      "residual": 7597
+    },
+    "wasm32": {
+      "approved": 8827,
+      "residual": 7597
+    }
+  },
+  "joined_wasm_calls": {
+    "commands": [
+      "(cd $WORK && node ./oracle/direct.js ct.wasm ag ./algebra/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js ct.wasm ev ./events/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js ct.wasm routes ./routes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js ct.wasm collections ./collections/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js ct.wasm data ./data/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js ct.wasm checks ./checks/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js ct.wasm calls ./calls/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js ct.wasm patterns ./patterns/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js ct.wasm components ./components/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js ct.wasm facts ./facts/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js ct.wasm holes ./holes/oracle/vectors.tsv)",
+      "(cd $WORK && node ./oracle/direct.js ct.wasm driver ./driver/oracle/vectors.tsv)",
+      "(cd $RUST_TREE && cargo build --release --offline --locked --message-format=json -p contract-types -p contract-syntax -p exact-plan -p exact-num -p exact-route -p exact-stdlib)"
+    ],
+    "runner": "12c855e12b22ecd7f55ec3271a3dfac9cd5e77b08bbddadbe7fd1c70aaf84cf6",
+    "algebra": {
+      "vectors": 1609,
+      "operations": [
+        "accept",
+        "assignment",
+        "callback",
+        "combine",
+        "cycles",
+        "depth",
+        "display",
+        "hold",
+        "id",
+        "items",
+        "length",
+        "list",
+        "mark",
+        "maximum",
+        "measure",
+        "member",
+        "op",
+        "plan",
+        "resolve",
+        "roster",
+        "unify",
+        "variant"
+      ],
+      "sha256": "91c62e9901d20fd11b70252b93f5c3e5854bfe63736faacf1945886fef0b86fa"
+    },
+    "events": {
+      "vectors": 2782,
+      "operations": [
+        "account",
+        "command",
+        "declare",
+        "geometry",
+        "handler",
+        "message",
+        "mutation",
+        "pages",
+        "record",
+        "status",
+        "term"
+      ],
+      "sha256": "4914fc39701026b3fe6c706ef6dfd7a4b9547057e8f575cc13ad54dd577a1194"
+    },
+    "routes": {
+      "vectors": 2540,
+      "operations": [
+        "check_table",
+        "declare",
+        "dispatch",
+        "expand_path",
+        "guard",
+        "is_external_pages_call",
+        "link",
+        "location",
+        "needs_routes",
+        "pages",
+        "query_calls",
+        "record",
+        "table",
+        "window"
+      ],
+      "sha256": "1ce04f7b9e3e8d1c607c6877e979c1eed9f23beeeb7528fb0d60edde23908402"
+    },
+    "collections": {
+      "vectors": 5813,
+      "operations": [
+        "binding",
+        "count",
+        "field",
+        "lookup",
+        "member",
+        "placements",
+        "register",
+        "shape",
+        "window",
+        "windows",
+        "write"
+      ],
+      "sha256": "e45ad10522c699ef73d8e1b3e33d8ead40008a1126445ead1db64b984023d04a"
+    },
+    "data": {
+      "vectors": 1335,
+      "operations": [
+        "eval",
+        "json",
+        "source",
+        "start"
+      ],
+      "sha256": "9448d867aad8fe6770427165982686f3a8aba0c35cc5f9a11d2e2be3e7ce959d"
+    },
+    "checks": {
+      "vectors": 5042,
+      "operations": [
+        "accept",
+        "arity",
+        "attr",
+        "command",
+        "cycles",
+        "option",
+        "owners",
+        "roster",
+        "unknown",
+        "value",
+        "visit"
+      ],
+      "sha256": "86bb4a164cf6b84d30b34e0ef93a9478c32208bff5da5b79f754abe6799d3fce"
+    },
+    "calls": {
+      "vectors": 7630,
+      "operations": [
+        "assign",
+        "bind",
+        "block",
+        "branch",
+        "captures",
+        "conflict",
+        "error",
+        "flow",
+        "guard",
+        "index",
+        "invoke",
+        "local",
+        "play",
+        "posts",
+        "read",
+        "recheck",
+        "refine",
+        "request",
+        "return",
+        "schedule",
+        "shadow",
+        "spec",
+        "statement",
+        "token",
+        "unknown",
+        "value"
+      ],
+      "sha256": "50db0951648961f2b0785062bb4186cdb619fb2436e22cebcba8e156eb6ee09e"
+    },
+    "patterns": {
+      "vectors": 5008,
+      "operations": [
+        "arm",
+        "classify",
+        "cover",
+        "each",
+        "inject",
+        "old",
+        "owned",
+        "persist",
+        "property",
+        "supply",
+        "visit"
+      ],
+      "sha256": "352a6a633469a1ec5e4f6b0dba7935f55f8b5baf4f0ce7c9bc0e184840d545c7"
+    },
+    "components": {
+      "vectors": 8153,
+      "operations": [
+        "argument",
+        "attr",
+        "binding",
+        "candidate",
+        "captures",
+        "closed",
+        "computed",
+        "control",
+        "curry",
+        "declare",
+        "dependencies",
+        "derive_error",
+        "duplicates",
+        "expanded",
+        "free",
+        "hides",
+        "initial",
+        "literal",
+        "path",
+        "payload",
+        "pipeline",
+        "prefer",
+        "probe",
+        "provisional",
+        "settle",
+        "signature",
+        "state",
+        "strict",
+        "unify",
+        "uses",
+        "view"
+      ],
+      "sha256": "d6fa36ec434f74f7f9688d3be68d18a7c39359857c58ccf704b172f4df554672"
+    },
+    "facts": {
+      "vectors": 6867,
+      "operations": [
+        "describe",
+        "eval",
+        "flow",
+        "guard",
+        "ingress",
+        "interval",
+        "merge",
+        "narrow",
+        "project",
+        "store",
+        "targets",
+        "verdict",
+        "visit"
+      ],
+      "sha256": "e58493c0001fd3a8c32f0b419d0dc74199f2539f5ad72a0189363c3fdca0810c"
+    },
+    "holes": {
+      "vectors": 2825,
+      "operations": [
+        "action",
+        "attr",
+        "bind",
+        "call",
+        "describe",
+        "expect",
+        "format",
+        "lookup",
+        "parse",
+        "plan",
+        "publish",
+        "resource",
+        "review",
+        "scope",
+        "site",
+        "suppress"
+      ],
+      "sha256": "6f3db97cc79da1ccac1260a1340648a2ed8bb7243ba072e31a653cf4e341f28e"
+    },
+    "driver": {
+      "vectors": 966,
+      "operations": [
+        "scope",
+        "stack"
+      ],
+      "sha256": "77ca6ef08a76681f67ad1b468c0b4c995837eb165411ff35c4b0c587e9082cfe"
+    }
+  },
+  "combined": {
+    "commands": [
+      "(cd $RUST_TREE && rustc --edition=2021 --crate-name ct_ffi --crate-type=rlib -O $WORK/facade.rs -Lnative=$WORK -lstatic=joined -o $WORK/libct_ffi.rlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 ./oracle/adapter/constants.rs --extern ct_ffi=$WORK/libct_ffi.rlib -o $WORK/constants)",
+      "(cd $WORK && ./constants)",
+      "(cd $WORK && ./constants empty)",
+      "(cd $WORK && ./constants records)",
+      "(cd $RUST_TREE && cargo test --offline --locked -p contract-types -p contract-analyze -p contract-lower)",
+      "(cd $WORK/combined-integration && cargo test --offline --locked -p contract-types)",
+      "(cd $WORK/combined-integration && cargo test --offline --locked -p contract-analyze)",
+      "(cd $WORK/combined-integration && cargo test --offline --locked -p contract-lower)"
+    ],
+    "contract-types": {
+      "ok": 78,
+      "ignored": 0
+    },
+    "contract-analyze": {
+      "ok": 2,
+      "ignored": 0
+    },
+    "contract-lower": {
+      "ok": 205,
+      "ignored": 3
+    }
+  },
+  "publication": {
+    "commands": [
+      "(cd $RUST_TREE && rustc --edition=2021 --crate-name producer_ffi --crate-type=rlib -O $WORK/publication.rs -Lnative=$WORK -lstatic=joined -o $WORK/libproducer_ffi.rlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/publication-stock/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$WORK/stock-archives/libcontract_syntax.rlib --extern exact_plan=$WORK/stock-archives/libexact_plan.rlib --extern exact_num=$WORK/stock-archives/libexact_num.rlib --extern exact_route=$WORK/stock-archives/libexact_route.rlib --extern exact_stdlib=$WORK/stock-archives/libexact_stdlib.rlib --extern ct_ffi=$WORK/libproducer_ffi.rlib -o $WORK/stock_publication)",
+      "(cd $WORK && $WORK/stock_publication)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/publication-joined/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$WORK/stock-archives/libcontract_syntax.rlib --extern exact_plan=$WORK/stock-archives/libexact_plan.rlib --extern exact_num=$WORK/stock-archives/libexact_num.rlib --extern exact_route=$WORK/stock-archives/libexact_route.rlib --extern exact_stdlib=$WORK/stock-archives/libexact_stdlib.rlib --extern ct_ffi=$WORK/libproducer_ffi.rlib --extern algebra_ffi=$WORK/libproducer_ffi.rlib --extern events_ffi=$WORK/libproducer_ffi.rlib --extern routes_ffi=$WORK/libproducer_ffi.rlib --extern collections_ffi=$WORK/libproducer_ffi.rlib --extern data_ffi=$WORK/libproducer_ffi.rlib --extern checks_ffi=$WORK/libproducer_ffi.rlib --extern calls_ffi=$WORK/libproducer_ffi.rlib --extern patterns_ffi=$WORK/libproducer_ffi.rlib --extern components_ffi=$WORK/libproducer_ffi.rlib --extern facts_ffi=$WORK/libproducer_ffi.rlib --extern holes_ffi=$WORK/libproducer_ffi.rlib --extern driver_ffi=$WORK/libproducer_ffi.rlib -o $WORK/joined_publication)",
+      "(cd $WORK && $WORK/joined_publication)"
+    ],
+    "inputs": {
+      "bridge.rs": "8bda3d54dc6d53a90df6a7282d6bc681605bf464e7407a4bd10b2db8c6f30b66",
+      "expected.tsv": "0e8cd919976c758561cb4d95c9efe12e04339afc7d15367bebc7c0b4da4eb1d8",
+      "main.rs": "db6a421df7b184638e83ca70815ab418a396192eca82b4626f92eb346cd59371",
+      "scopes.rs": "a01616bcb5c2ec98f0e7aa3a0e7653fb401326ae2eb40ca7249f320b80474419",
+      "views.rs": "28084f69e794d3f2584375e0f8d3e9cd67f42a64327f9a8875ce6ee6776418c1"
+    },
+    "stock": "0e8cd919976c758561cb4d95c9efe12e04339afc7d15367bebc7c0b4da4eb1d8",
+    "joined": "0e8cd919976c758561cb4d95c9efe12e04339afc7d15367bebc7c0b4da4eb1d8",
+    "rejected": [
+      "ct_advice_display",
+      "ct_advice_record",
+      "ct_component_begin",
+      "ct_component_child",
+      "ct_component_find",
+      "ct_component_scope",
+      "ct_handler_parameter",
+      "ct_handler_target",
+      "ct_infer_occurrence",
+      "ct_publish_begin",
+      "ct_publish_expression",
+      "ct_publish_finish",
+      "ct_publish_type"
+    ],
+    "totals": "publication [4, 24, 2, 2, 2, 1]"
+  },
+  "generated": {
+    "commands": [
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/generated/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$WORK/stock-archives/libcontract_syntax.rlib --extern exact_plan=$WORK/stock-archives/libexact_plan.rlib --extern exact_num=$WORK/stock-archives/libexact_num.rlib --extern exact_route=$WORK/stock-archives/libexact_route.rlib --extern exact_stdlib=$WORK/stock-archives/libexact_stdlib.rlib --extern ct_ffi=$WORK/libct_ffi.rlib --extern algebra_ffi=$WORK/libct_ffi.rlib --extern events_ffi=$WORK/libct_ffi.rlib --extern routes_ffi=$WORK/libct_ffi.rlib --extern collections_ffi=$WORK/libct_ffi.rlib --extern data_ffi=$WORK/libct_ffi.rlib --extern checks_ffi=$WORK/libct_ffi.rlib --extern calls_ffi=$WORK/libct_ffi.rlib --extern patterns_ffi=$WORK/libct_ffi.rlib --extern components_ffi=$WORK/libct_ffi.rlib --extern facts_ffi=$WORK/libct_ffi.rlib --extern holes_ffi=$WORK/libct_ffi.rlib --extern driver_ffi=$WORK/libct_ffi.rlib -o $WORK/generate)",
+      "(cd $WORK && ./generate)"
+    ],
+    "per_entry": 1000000,
+    "invalid_utf8": 1000000,
+    "generator": "092e5e1e20ff2ac70fef06339fd8c0cf333537f87ff9723fcf283ca3f2aae1a1"
+  },
+  "suppressed": {
+    "commands": [
+      "(cd $RUST_TREE && rustc --edition=2021 --crate-name ct_ffi --crate-type=rlib -O $WORK/facade.rs -Lnative=$WORK -lstatic=joined -o $WORK/libfaults.rlib)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/stock/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$WORK/stock-archives/libcontract_syntax.rlib --extern exact_plan=$WORK/stock-archives/libexact_plan.rlib --extern exact_num=$WORK/stock-archives/libexact_num.rlib --extern exact_route=$WORK/stock-archives/libexact_route.rlib --extern exact_stdlib=$WORK/stock-archives/libexact_stdlib.rlib -o $WORK/stock.bin)",
+      "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort $WORK/candidate/lib.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_syntax=$WORK/stock-archives/libcontract_syntax.rlib --extern exact_plan=$WORK/stock-archives/libexact_plan.rlib --extern exact_num=$WORK/stock-archives/libexact_num.rlib --extern exact_route=$WORK/stock-archives/libexact_route.rlib --extern exact_stdlib=$WORK/stock-archives/libexact_stdlib.rlib --extern ct_ffi=$WORK/libfaults.rlib --extern algebra_ffi=$WORK/libfaults.rlib --extern events_ffi=$WORK/libfaults.rlib --extern routes_ffi=$WORK/libfaults.rlib --extern collections_ffi=$WORK/libfaults.rlib --extern data_ffi=$WORK/libfaults.rlib --extern checks_ffi=$WORK/libfaults.rlib --extern calls_ffi=$WORK/libfaults.rlib --extern patterns_ffi=$WORK/libfaults.rlib --extern components_ffi=$WORK/libfaults.rlib --extern facts_ffi=$WORK/libfaults.rlib --extern holes_ffi=$WORK/libfaults.rlib --extern driver_ffi=$WORK/libfaults.rlib --cfg ct_candidate -o $WORK/candidate.bin)",
+      "(cd $WORK && ./stock.bin)",
+      "(cd $WORK && ./candidate.bin)",
+      "(cd $WORK && ./stock.bin $RUST_TREE/contract/cli/tests/vnext/llp1223_002.rs)",
+      "(cd $WORK && ./candidate.bin $RUST_TREE/contract/cli/tests/vnext/llp1223_002.rs)",
+      "CT_SUPPRESS=ct_admit_url_scheme ./candidate.bin",
+      "CT_SUPPRESS=ct_allowed_schemes ./candidate.bin",
+      "CT_SUPPRESS=ct_allowed_schemes_pattern ./candidate.bin",
+      "CT_SUPPRESS=ct_branch_step ./candidate.bin",
+      "CT_SUPPRESS=ct_checker_begin ./candidate.bin",
+      "CT_SUPPRESS=ct_checker_next ./candidate.bin",
+      "CT_SUPPRESS=ct_component_begin ./candidate.bin",
+      "CT_SUPPRESS=ct_component_find ./candidate.bin",
+      "CT_SUPPRESS=ct_component_scope ./candidate.bin",
+      "CT_SUPPRESS=ct_component_types_surface_arguments ./candidate.bin",
+      "CT_SUPPRESS=ct_currency_code ./candidate.bin",
+      "CT_SUPPRESS=ct_decl_name ./candidate.bin",
+      "CT_SUPPRESS=ct_decl_next ./candidate.bin",
+      "CT_SUPPRESS=ct_decl_text ./candidate.bin",
+      "CT_SUPPRESS=ct_digits_argument ./candidate.bin",
+      "CT_SUPPRESS=ct_edit_distance ./candidate.bin",
+      "CT_SUPPRESS=ct_expr_text ./candidate.bin",
+      "CT_SUPPRESS=ct_expr_type ./candidate.bin",
+      "CT_SUPPRESS=ct_frame_binding ./candidate.bin",
+      "CT_SUPPRESS=ct_frame_find ./candidate.bin",
+      "CT_SUPPRESS=ct_frame_new ./candidate.bin",
+      "CT_SUPPRESS=ct_frame_prepare ./candidate.bin",
+      "CT_SUPPRESS=ct_frame_push_name ./candidate.bin",
+      "CT_SUPPRESS=ct_frame_retype ./candidate.bin",
+      "CT_SUPPRESS=ct_frame_space ./candidate.bin",
+      "CT_SUPPRESS=ct_literal_argument ./candidate.bin",
+      "CT_SUPPRESS=ct_normalize_http_origin ./candidate.bin",
+      "CT_SUPPRESS=ct_operand_context ./candidate.bin",
+      "CT_SUPPRESS=ct_operand_error ./candidate.bin",
+      "CT_SUPPRESS=ct_operand_rule ./candidate.bin",
+      "CT_SUPPRESS=ct_placeholder_materialize ./candidate.bin",
+      "CT_SUPPRESS=ct_placeholder_zero ./candidate.bin",
+      "CT_SUPPRESS=ct_plan_arity ./candidate.bin",
+      "CT_SUPPRESS=ct_plan_call ./candidate.bin",
+      "CT_SUPPRESS=ct_plan_spec ./candidate.bin",
+      "CT_SUPPRESS=ct_publish_begin ./candidate.bin",
+      "CT_SUPPRESS=ct_publish_type ./candidate.bin",
+      "CT_SUPPRESS=ct_records_base ./candidate.bin",
+      "CT_SUPPRESS=ct_records_cache ./candidate.bin",
+      "CT_SUPPRESS=ct_records_field ./candidate.bin",
+      "CT_SUPPRESS=ct_records_index ./candidate.bin",
+      "CT_SUPPRESS=ct_records_is_record_call ./candidate.bin",
+      "CT_SUPPRESS=ct_records_nominal ./candidate.bin",
+      "CT_SUPPRESS=ct_records_step ./candidate.bin",
+      "CT_SUPPRESS=ct_records_update ./candidate.bin",
+      "CT_SUPPRESS=ct_resolve_member ./candidate.bin",
+      "CT_SUPPRESS=ct_resolve_name ./candidate.bin",
+      "CT_SUPPRESS=ct_resolve_text ./candidate.bin",
+      "CT_SUPPRESS=ct_route_input_fields ./candidate.bin",
+      "CT_SUPPRESS=ct_route_input_id ./candidate.bin",
+      "CT_SUPPRESS=ct_route_input_param ./candidate.bin",
+      "CT_SUPPRESS=ct_runtime_safe_href_js ./candidate.bin",
+      "CT_SUPPRESS=ct_scope_push_each_of ./candidate.bin",
+      "CT_SUPPRESS=ct_scope_push_let ./candidate.bin",
+      "CT_SUPPRESS=ct_scope_push_none ./candidate.bin",
+      "CT_SUPPRESS=ct_scope_push_some_of ./candidate.bin",
+      "CT_SUPPRESS=ct_shadows_declare ./candidate.bin",
+      "CT_SUPPRESS=ct_shadows_note ./candidate.bin",
+      "CT_SUPPRESS=ct_shapes_member_ready ./candidate.bin",
+      "CT_SUPPRESS=ct_shapes_record_update_shape ./candidate.bin",
+      "CT_SUPPRESS=ct_sink_hole ./candidate.bin",
+      "CT_SUPPRESS=ct_sink_hole_present ./candidate.bin",
+      "CT_SUPPRESS=ct_sink_keep ./candidate.bin",
+      "CT_SUPPRESS=ct_sink_keep_unit ./candidate.bin",
+      "CT_SUPPRESS=ct_sink_push ./candidate.bin",
+      "CT_SUPPRESS=ct_sink_raw ./candidate.bin",
+      "CT_SUPPRESS=ct_sink_retain ./candidate.bin",
+      "CT_SUPPRESS=ct_sink_split ./candidate.bin",
+      "CT_SUPPRESS=ct_sink_surface_arguments ./candidate.bin",
+      "CT_SUPPRESS=ct_source_begin ./candidate.bin",
+      "CT_SUPPRESS=ct_source_error ./candidate.bin",
+      "CT_SUPPRESS=ct_source_reply ./candidate.bin",
+      "CT_SUPPRESS=ct_strings_base_table ./candidate.bin",
+      "CT_SUPPRESS=ct_strings_is_text_call ./candidate.bin",
+      "CT_SUPPRESS=ct_strings_step ./candidate.bin",
+      "CT_SUPPRESS=ct_surface_equal ./candidate.bin",
+      "CT_SUPPRESS=ct_surface_types ./candidate.bin",
+      "CT_SUPPRESS=ct_value_error ./candidate.bin",
+      "CT_SUPPRESS=ct_value_fit ./candidate.bin",
+      "CT_SUPPRESS=ct_value_string ./candidate.bin",
+      "CT_SUPPRESS=ct_value_walk ./candidate.bin",
+      "CT_SUPPRESS=replace_frame_row ./candidate.bin",
+      "CT_SUPPRESS=replace_operand_type ./candidate.bin",
+      "CT_SUPPRESS=replace_scope_row ./candidate.bin",
+      "CT_SUPPRESS=replace_surface_row ./candidate.bin",
+      "CT_SUPPRESS=skip_root_check ./candidate.bin"
+    ],
+    "refinement_programs": {
+      "sha256": "9430663e224415f1656c097b3b7feb0a1b0fc13ab900777b5474fbc8ea5b5125",
+      "ok": 2,
+      "refused": 16
+    },
+    "calls": [
+      {
+        "name": "ct_admit_url_scheme",
+        "exit": 0
+      },
+      {
+        "name": "ct_allowed_schemes",
+        "exit": 0
+      },
+      {
+        "name": "ct_allowed_schemes_pattern",
+        "exit": 0
+      },
+      {
+        "name": "ct_branch_step",
+        "exit": -6
+      },
+      {
+        "name": "ct_checker_begin",
+        "exit": -6
+      },
+      {
+        "name": "ct_checker_next",
+        "exit": -6
+      },
+      {
+        "name": "ct_component_begin",
+        "exit": -6
+      },
+      {
+        "name": "ct_component_find",
+        "exit": -6
+      },
+      {
+        "name": "ct_component_scope",
+        "exit": -6
+      },
+      {
+        "name": "ct_component_types_surface_arguments",
+        "exit": -6
+      },
+      {
+        "name": "ct_currency_code",
+        "exit": 0
+      },
+      {
+        "name": "ct_decl_name",
+        "exit": -6
+      },
+      {
+        "name": "ct_decl_next",
+        "exit": -6
+      },
+      {
+        "name": "ct_decl_text",
+        "exit": -6
+      },
+      {
+        "name": "ct_digits_argument",
+        "exit": 0
+      },
+      {
+        "name": "ct_edit_distance",
+        "exit": 0
+      },
+      {
+        "name": "ct_expr_text",
+        "exit": -6
+      },
+      {
+        "name": "ct_expr_type",
+        "exit": -6
+      },
+      {
+        "name": "ct_frame_binding",
+        "exit": -6
+      },
+      {
+        "name": "ct_frame_find",
+        "exit": -6
+      },
+      {
+        "name": "ct_frame_new",
+        "exit": -6
+      },
+      {
+        "name": "ct_frame_prepare",
+        "exit": 0
+      },
+      {
+        "name": "ct_frame_push_name",
+        "exit": 0
+      },
+      {
+        "name": "ct_frame_retype",
+        "exit": 0
+      },
+      {
+        "name": "ct_frame_space",
+        "exit": -6
+      },
+      {
+        "name": "ct_literal_argument",
+        "exit": 0
+      },
+      {
+        "name": "ct_normalize_http_origin",
+        "exit": 0
+      },
+      {
+        "name": "ct_operand_context",
+        "exit": -6
+      },
+      {
+        "name": "ct_operand_error",
+        "exit": -6
+      },
+      {
+        "name": "ct_operand_rule",
+        "exit": -6
+      },
+      {
+        "name": "ct_placeholder_materialize",
+        "exit": 0
+      },
+      {
+        "name": "ct_placeholder_zero",
+        "exit": 0
+      },
+      {
+        "name": "ct_plan_arity",
+        "exit": 0
+      },
+      {
+        "name": "ct_plan_call",
+        "exit": -6
+      },
+      {
+        "name": "ct_plan_spec",
+        "exit": 0
+      },
+      {
+        "name": "ct_publish_begin",
+        "exit": -6
+      },
+      {
+        "name": "ct_publish_type",
+        "exit": -6
+      },
+      {
+        "name": "ct_records_base",
+        "exit": 0
+      },
+      {
+        "name": "ct_records_cache",
+        "exit": -6
+      },
+      {
+        "name": "ct_records_field",
+        "exit": 0
+      },
+      {
+        "name": "ct_records_index",
+        "exit": -6
+      },
+      {
+        "name": "ct_records_is_record_call",
+        "exit": 0
+      },
+      {
+        "name": "ct_records_nominal",
+        "exit": 0
+      },
+      {
+        "name": "ct_records_step",
+        "exit": 0
+      },
+      {
+        "name": "ct_records_update",
+        "exit": 0
+      },
+      {
+        "name": "ct_resolve_member",
+        "exit": -6
+      },
+      {
+        "name": "ct_resolve_name",
+        "exit": -6
+      },
+      {
+        "name": "ct_resolve_text",
+        "exit": -6
+      },
+      {
+        "name": "ct_route_input_fields",
+        "exit": 0
+      },
+      {
+        "name": "ct_route_input_id",
+        "exit": -6
+      },
+      {
+        "name": "ct_route_input_param",
+        "exit": -6
+      },
+      {
+        "name": "ct_runtime_safe_href_js",
+        "exit": 0
+      },
+      {
+        "name": "ct_scope_push_each_of",
+        "exit": 0
+      },
+      {
+        "name": "ct_scope_push_let",
+        "exit": 0
+      },
+      {
+        "name": "ct_scope_push_none",
+        "exit": 0
+      },
+      {
+        "name": "ct_scope_push_some_of",
+        "exit": 0
+      },
+      {
+        "name": "ct_shadows_declare",
+        "exit": 0
+      },
+      {
+        "name": "ct_shadows_note",
+        "exit": 0
+      },
+      {
+        "name": "ct_shapes_member_ready",
+        "exit": 0
+      },
+      {
+        "name": "ct_shapes_record_update_shape",
+        "exit": 0
+      },
+      {
+        "name": "ct_sink_hole",
+        "exit": -6
+      },
+      {
+        "name": "ct_sink_hole_present",
+        "exit": -6
+      },
+      {
+        "name": "ct_sink_keep",
+        "exit": -6
+      },
+      {
+        "name": "ct_sink_keep_unit",
+        "exit": 0
+      },
+      {
+        "name": "ct_sink_push",
+        "exit": 0
+      },
+      {
+        "name": "ct_sink_raw",
+        "exit": -6
+      },
+      {
+        "name": "ct_sink_retain",
+        "exit": -6
+      },
+      {
+        "name": "ct_sink_split",
+        "exit": 0
+      },
+      {
+        "name": "ct_sink_surface_arguments",
+        "exit": -6
+      },
+      {
+        "name": "ct_source_begin",
+        "exit": -6
+      },
+      {
+        "name": "ct_source_error",
+        "exit": -6
+      },
+      {
+        "name": "ct_source_reply",
+        "exit": -6
+      },
+      {
+        "name": "ct_strings_base_table",
+        "exit": 0
+      },
+      {
+        "name": "ct_strings_is_text_call",
+        "exit": 0
+      },
+      {
+        "name": "ct_strings_step",
+        "exit": 0
+      },
+      {
+        "name": "ct_surface_equal",
+        "exit": 0
+      },
+      {
+        "name": "ct_surface_types",
+        "exit": -6
+      },
+      {
+        "name": "ct_value_error",
+        "exit": -6
+      },
+      {
+        "name": "ct_value_fit",
+        "exit": -6
+      },
+      {
+        "name": "ct_value_string",
+        "exit": 0
+      },
+      {
+        "name": "ct_value_walk",
+        "exit": -6
+      },
+      {
+        "name": "replace_frame_row",
+        "exit": -6
+      },
+      {
+        "name": "replace_operand_type",
+        "exit": 0
+      },
+      {
+        "name": "replace_scope_row",
+        "exit": 0
+      },
+      {
+        "name": "replace_surface_row",
+        "exit": 0
+      },
+      {
+        "name": "skip_root_check",
+        "exit": 0
+      }
+    ]
+  },
+  "driver_tests": {
+    "src/scope_tests.rs": {
+      "sha256": "fcd1052c3c535b88e20e79335a7fc5ee1d045a1bd9fbfe9544081f702486acba",
+      "passed": 29,
+      "cases": [
+        "an_indexed_frame_finds_a_names_first_entry",
+        "an_inner_frame_shadows_an_indexed_outer_one",
+        "a_region_frame_counts_depth_past_an_indexed_frame",
+        "a_name_added_after_a_lookup_is_found",
+        "refreshing_only_what_changed_matches_building_again",
+        "a_parameter_shadows_a_state_in_a_large_component",
+        "untyped_action_parameters_need_a_handler_or_call_argument",
+        "a_refusal_is_not_said_again_as_the_capture_it_left_untyped",
+        "an_untyped_none_in_a_derive_is_refused_at_the_literal",
+        "an_incomplete_derives_dependents_do_not_repeat_its_refusal",
+        "derives_reading_an_untyped_state_leave_its_refusal_to_the_state",
+        "incomplete_derive_diagnostics_keep_cycles_and_independent_causes",
+        "typed_arms_and_state_writes_still_complete_derives",
+        "a_refused_build_types_the_roots_uses_with_one_scope",
+        "incomplete_derives_are_checked_after_handler_writes_type_states",
+        "handler_typed_derives_are_checked_before_assignments",
+        "handler_typed_writes_and_derives_settle_before_source_signatures",
+        "a_typed_cycle_does_not_hide_an_untyped_literal",
+        "a_derive_cause_precedes_its_readers_in_either_declaration_order",
+        "derive_dependencies_exclude_call_heads_and_local_bindings",
+        "a_local_binding_does_not_propagate_an_unrelated_derive_refusal",
+        "incomplete_derive_cycles_are_reported_only_for_their_members",
+        "an_incomplete_derive_does_not_blame_literals_with_typed_context",
+        "a_derive_dependency_in_a_let_initializer_is_outside_its_binding",
+        "unknown_type_boolean_suggests_bool",
+        "option_record_field_access_and_placeholder_zero_give_actionable_hints",
+        "a_refused_build_traces_forward_reads_to_the_first_declaration",
+        "state_initializers_read_list_types_from_writes_and_handlers",
+        "a_child_initializer_sees_the_items_written_by_its_handler"
+      ]
+    },
+    "tests/pages.rs": {
+      "sha256": "0446ff769ac4475b83fdb04e4ec8813cd4b5371ed305722a67017f62a0f3480e",
+      "passed": 3,
+      "cases": [
+        "source_answers_one_page_and_the_resource_holds_a_bounded_list",
+        "cursor_and_previous_token_are_optional_and_scoped_separately",
+        "a_bounded_reply_alone_does_not_enable_tail_controls"
+      ]
+    }
+  }
+}

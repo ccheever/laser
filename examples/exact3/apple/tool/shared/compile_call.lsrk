@@ -1,0 +1,59 @@
+from "types.lsrk" import AtSpan
+from "recipe_rows.lsrk" import AtRecipeRange, at_recipe_word
+
+// Each worker owns a private argument range. The byte arena and the
+// original recipe stay immutable when the generation path is substituted.
+pub fn at_compile_copy(edit local_words: Arena[AtSpan], original: Arena[AtSpan], recipe: AtRecipeRange, directory: u32, generated: AtSpan) -> bool:
+	facets fuel
+	requires recipe.start+recipe.count<=original.len
+	if directory>=recipe.count or generated.length==0: return false
+	var ok=true
+	for i in 0..<recipe.count:
+		var word=at_recipe_word(recipe:, words: original, index: i)
+		if i==directory: word=generated
+		ok=ok and local_words.push(word)
+	return ok
+
+// The loan is the worker's private recipe, including any extra config.
+// Capture the loader and wrapper once, as in the Sync compile closure.
+pub record AtCompileCall:
+	generation: u64
+	entry: u32
+	recipe: AtRecipeRange
+	jobs: u64
+	loader: u32
+	wrapper: u32
+	provider: u32
+	phase: u32
+	payload: u32
+
+sum AtCompileProvider:
+	Archive
+	Fixture
+
+fn at_compile_provider(provider: u32) -> AtCompileProvider:
+	if provider==0: return AtCompileProvider.Archive
+	return AtCompileProvider.Fixture
+
+pub fn at_compile_new(generation: u64, entry: u32, recipe: AtRecipeRange, jobs: u64, loader, wrapper: u32, fixture: bool) -> AtCompileCall:
+	requires entry!=4294967295
+	var provider: u32=0
+	if fixture: provider=1
+	return AtCompileCall(generation:, entry:, recipe:, jobs:, loader:, wrapper:, provider:, phase: 0, payload: 4294967295)
+
+pub fn at_compile_take(edit call: AtCompileCall, words: u32) -> u32:
+	if call.phase!=0 or call.jobs==0 or call.provider>1: return 0
+	let recipe=call.recipe
+	if recipe.start>words or recipe.count>words-recipe.start: return 0
+	call.phase=1
+	match at_compile_provider(provider: call.provider):
+		AtCompileProvider.Archive: return 1
+		AtCompileProvider.Fixture: return 2
+
+pub fn at_compile_finish(edit call: AtCompileCall, generation: u64, entry, payload: u32, failed: bool) -> bool:
+	if call.phase!=1 or generation!=call.generation: return false
+	if entry!=call.entry or payload==4294967295: return false
+	call.payload=payload
+	call.phase=2
+	if failed: call.phase=3
+	return true

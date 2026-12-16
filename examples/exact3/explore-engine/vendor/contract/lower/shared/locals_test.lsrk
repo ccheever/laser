@@ -1,0 +1,66 @@
+from "types.lsrk" import ClLocalScope
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add
+from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push, cl_locals_find, cl_locals_cursor, cl_locals_resolve
+
+pub fn test_cl_locals_frames() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var pairs: FixedArray[u32,6]=fixed_new()
+  pairs[0]=23
+  pairs[1]=7
+  pairs[2]=24
+  pairs[3]=9
+  pairs[4]=23
+  pairs[5]=10
+  if cl_locals_push(edit frames:, edit names:, generation: 1, parent: none, scope: 0, base: 2, mode: 0, motion: true, pairs: pairs.as_slice())!=0: return false
+  if cl_locals_find(frames:, names:, generation: 1, frame: 0, name: 23)!=0: return false
+  if cl_locals_find(frames:, names:, generation: 1, frame: 0, name: 24)!=1: return false
+  if cl_locals_find(frames:, names:, generation: 2, frame: 0, name: 24)!=none: return false
+  if cl_locals_find(frames:, names:, generation: 1, frame: 1, name: 23)!=none: return false
+  if cl_locals_find(frames:, names:, generation: 1, frame: 0, name: 25)!=none: return false
+  if frames.at(0).locals!=5 or not frames.at(0).motion or frames.at(0).isolated: return false
+  if names.at(1).slot!=3 or names.at(2).type_id!=10: return false
+  pairs[1]=18
+  if cl_locals_push(edit frames:, edit names:, generation: 1, parent: 0, scope: 5, base: 5, mode: 2, motion: true, pairs: pairs.as_slice().take(2))!=1: return false
+  let inner=frames.at(1)
+  let cursor=cl_locals_cursor(row: inner)
+  if cursor.scope!=5 or cursor.locals!=7 or inner.motion or inner.isolated or inner.parent!=0: return false
+  if cl_locals_find(frames:, names:, generation: 1, frame: 1, name: 23)!=3: return false
+  if cl_locals_find(frames:, names:, generation: 1, frame: 1, name: 24)!=1: return false
+  if cl_locals_push(edit frames:, edit names:, generation: 1, parent: 1, scope: 9, base: 8, mode: 1, motion: true, pairs: pairs.as_slice().take(2))!=2: return false
+  if cl_locals_find(frames:, names:, generation: 1, frame: 2, name: 23)!=4: return false
+  if cl_locals_find(frames:, names:, generation: 1, frame: 2, name: 24)!=none: return false
+  if not frames.at(2).motion or frames.at(2).parent!=1 or frames.at(2).locals!=9: return false
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  if cl_occ_add(edit rows: visits, generation: 1, node: 1, parent: none, scope: 5)!=0: return false
+  if cl_locals_resolve(frames:, names:, edit visits:, generation: 1, frame: 0, name: 23, visit: 0): return false
+  if cl_locals_resolve(frames:, names:, edit visits:, generation: 1, frame: 1, name: 25, visit: 0): return false
+  if not cl_locals_resolve(frames:, names:, edit visits:, generation: 1, frame: 1, name: 23, visit: 0): return false
+  if cl_locals_resolve(frames:, names:, edit visits:, generation: 1, frame: 1, name: 24, visit: 0): return false
+  let resolved=visits.at(0)
+  return resolved.ref_kind==10 and resolved.ref_id==5 and resolved.type_id==18
+
+pub fn test_cl_locals_limits() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var pairs: FixedArray[u32,6]=fixed_new()
+  if cl_locals_push(edit frames:, edit names:, generation: 0, parent: 0, scope: 0, base: 0, mode: 0, motion: false, pairs: pairs.as_slice())!=none: return false
+  if cl_locals_push(edit frames:, edit names:, generation: 0, parent: none, scope: 0, base: 0, mode: 0, motion: false, pairs: pairs.as_slice().take(1))!=none: return false
+  if cl_locals_push(edit frames:, edit names:, generation: 0, parent: none, scope: 0, base: 0, mode: 2, motion: false, pairs: pairs.as_slice())!=none: return false
+  if cl_locals_push(edit frames:, edit names:, generation: 0, parent: none, scope: 0, base: 65534, mode: 2, motion: false, pairs: pairs.as_slice().take(0))!=none: return false
+  if cl_locals_push(edit frames:, edit names:, generation: 0, parent: none, scope: 0, base: 65533, mode: 2, motion: false, pairs: pairs.as_slice().take(4))!=0: return false
+  if frames.at(0).locals!=65535 or names.at(1).slot!=65534: return false
+  if cl_locals_push(edit frames:, edit names:, generation: 1, parent: none, scope: 0, base: 0, mode: 0, motion: false, pairs: pairs.as_slice())!=none: return false
+  if cl_locals_push(edit frames:, edit names:, generation: 0, parent: 0, scope: 0, base: 65534, mode: 0, motion: false, pairs: pairs.as_slice().take(0))!=none: return false
+  if cl_locals_push(edit frames:, edit names:, generation: 0, parent: 0, scope: 0, base: 65535, mode: 0, motion: false, pairs: pairs.as_slice().take(0))!=1: return false
+  if frames.at(1).motion or frames.at(1).locals!=65535: return false
+  for i in 4..<6:
+    pairs[i]=none
+    if cl_locals_push(edit frames:, edit names:, generation: 0, parent: none, scope: 0, base: 0, mode: 0, motion: false, pairs: pairs.as_slice())!=none: return false
+    pairs[i]=0
+    if names.len!=2 or frames.len!=2: return false
+  return true

@@ -1,0 +1,14 @@
+pub fn test_ses_module_ask() -> bool:
+	var a=ses_post_new(kind: 1,operation: 7)
+	var b=ses_post_new(kind: 0,operation: 8)
+	var ask=SesAsked(epoch: 0,ticket: 0,source: 2,args: 3,saved: 0)
+	if ses_post_begin(edit post: a,ask:)!=0: return false
+	ask.saved=4
+	if ses_post_begin(edit post: b,ask:)!=0 or ses_post_begin(edit post: a,ask:)!=7: return false
+	if ses_post_begin(edit post: a,ask:)!=0 or a.current.args!=3 or a.current.source!=2: return false
+	if ses_post_finish(edit post: a,epoch: 1,ticket: 0) or ses_post_finish(edit post: a,epoch: 0,ticket: 1): return false
+	if not ses_post_finish(edit post: a,epoch: 0,ticket: 0) or ses_post_finish(edit post: a,epoch: 0,ticket: 0): return false
+	ask.epoch=1
+	ask.ticket=5
+	if ses_post_begin(edit post: a,ask:)!=0 or ses_post_begin(edit post: b,ask:)!=8: return false
+	return b.current.ticket==5 and a.current.saved==0 and ses_post_finish(edit post: b,epoch: 1,ticket: 5)

@@ -24,8 +24,9 @@ fn main() {
                 _ => panic!("missing K entry {name}"),
             }.expect("K binding trap");
             if result == -1 {
-                capacity = capacity.checked_mul(2).unwrap();
-                u32::try_from(capacity).expect("schema output exceeds ABI");
+                let next = capacity.saturating_mul(2).min(u32::MAX as usize);
+                assert!(next > capacity, "schema output exceeds ABI");
+                capacity = next;
                 continue;
             }
             let n = i64::try_from(text.len()).unwrap();

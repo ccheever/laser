@@ -1,0 +1,116 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "rungs": {
+    "1": {
+      "graph": {
+        "approved": 2240,
+        "total": 4622,
+        "residual": 2382,
+        "join": [
+          "647 unique declarations, 211 resolved cs_ names",
+          "Joined 48 sources in lex, tree, members, walk, substitute",
+          "Imported 15 of 123 public syntax records"
+        ]
+      },
+      "approved": 832,
+      "total": 2264,
+      "residual": 1432,
+      "commands": [
+        "\"$LASER\" build su.lsrk --release --lean --target=native64 --emit-abi \"$work/abi\" --static-lib \"$work/libsub.a\"",
+        "\"$LASER\" build su.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_su_shown --wasm-export laser_cs_su_run",
+        "  \"$LASER\" build graph.lsrk --release --lean --target=native64 --static-lib libgraph.a",
+        "  \"$LASER\" build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_su_run"
+      ]
+    },
+    "2": {
+      "commands": [
+        "cargo build --offline --locked --release -p contract-syntax --message-format=json",
+        "./names",
+        "./vectors",
+        "laser build cases.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_su_shown --wasm-export laser_cs_su_replay --wasm-ld-arg -zstack-size=524288",
+        "node oracle/wasm.js",
+        "laser test cases.lsrk --json",
+        "laser test bad.lsrk --json"
+      ],
+      "names": 35,
+      "vectors": 80,
+      "wasm": 115,
+      "native_limits": [
+        "caller 1024 errors 0",
+        "caller 1025 errors 1",
+        "derive depth 100 list 0 reply 0",
+        "derive depth 101 list 0 reply 53",
+        "derive depth 0 list 4095 reply 0",
+        "derive depth 0 list 4096 reply 54"
+      ],
+      "passed": 85,
+      "refused": [
+        [
+          "name[i]==35",
+          "name[i]!=35"
+        ],
+        [
+          "if found.status==1:",
+          "if found.status==0:"
+        ],
+        [
+          "w[k+14]>=2",
+          "w[k+14]>=3"
+        ],
+        [
+          "if summary!=6",
+          "if summary!=5"
+        ],
+        [
+          "if tag==2 and local:",
+          "if tag==2 and not local:"
+        ]
+      ]
+    },
+    "3": {
+      "syntax": 167,
+      "validate": 1,
+      "private": {
+        "cases": 7,
+        "skips_refused": [
+          14,
+          4,
+          5
+        ]
+      },
+      "trace": {
+        "expand_file": 50,
+        "resolved_derives": 3028,
+        "share_props": 3013,
+        "resolve": 26,
+        "hygiene": 45,
+        "substituted": 26002,
+        "subst_request": 2,
+        "share_calls": 11
+      },
+      "trace_sha256": "9d112f2e9cbf158475df62685b7ab592dcea5495b99fe94a5425665fe566c8dc",
+      "skips_refused": {
+        "1": "inline::tests::a_renamed_expression_let_preserves_call_heads_and_renames_value_references",
+        "2": "inline::tests::a_statement_let_is_renamed_apart_from_a_replacement_for_the_rest_of_its_block",
+        "3": "inline::tests::paginated_child_binders_cannot_capture_parent_arguments",
+        "6": "share::tests::a_call_made_on_every_path_is_bound_once_where_it_is_always_made",
+        "7": "inline::tests::a_repeated_computed_prop_is_evaluated_once_per_binding",
+        "8": "inline::tests::a_shared_derive_is_evaluated_exactly_where_its_readers_evaluated_it",
+        "10": "inline::tests::calls_without_locals_keep_later_parameters_and_bindings_numbered",
+        "13": "inline::tests::calls_without_locals_keep_later_parameters_and_bindings_numbered"
+      },
+      "commands": [
+        "python3 oracle/private.py",
+        "python3 -B oracle/adapter/install.py",
+        "python3 -B oracle/trace.py stock or integrated",
+        "cargo test --offline --locked -p contract-syntax -p contract-validate",
+        "cmp stock.trace integrated.trace",
+        "SU_SKIP=<op> <test binary> --exact <test>"
+      ]
+    }
+  }
+}

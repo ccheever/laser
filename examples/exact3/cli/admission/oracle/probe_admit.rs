@@ -53,6 +53,9 @@ pub(super) fn probe_admit(cwd: &Path, keys: &[&str]) {
         }
     }
     let mut sites = Sites::new();
+    #[cfg(typed)]
+    sites.add("regions.container",Some(AdmissionSite::Node(exact_plan::NodesId(0))));
+    #[cfg(not(typed))]
     sites.insert(
         "regions.container".into(),
         [AdmissionSite::Node(exact_plan::NodesId(0))].into(),

@@ -65,3 +65,17 @@ impl Session {
         cap
     }
 }
+
+fn trace_name<'a>(names: impl Iterator<Item = &'a str>, target: &str, expected: Option<usize>) {
+    let mut b = (target.len() as u32).to_le_bytes().to_vec();
+    b.extend(target.as_bytes());
+    for name in names {
+        b.extend((name.len() as u32).to_le_bytes());
+        b.extend(name.as_bytes());
+    }
+    crate::ah_trace::emit(
+        44,
+        &b,
+        &expected.map_or(u64::MAX, |i| i as u64).to_le_bytes(),
+    );
+}

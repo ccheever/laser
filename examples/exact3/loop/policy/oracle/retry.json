@@ -1,0 +1,29 @@
+{
+  "command": "cargo test --offline --locked -p exact-loop --lib -- --exact checks::tests::repository_discovery_counts_owner_and_cargo_input_probes hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo hourly::regressions_tests::real_rows_opening_fixed_target_products_keep_shared_ownership tests::day_two::a_reused_run_reads_the_tree_again_before_its_verdict tests::day_two::prepare_supplies_the_build_input_once_and_doctests_run_as_declared tests::followup::extraction_rows_accept_a_configured_path_and_refuse_path_only_installations units::table_checks::generated_turn_inputs_select_the_short_campaign units::table_checks::real_table_policy_uses_one_discovery --test-threads=1",
+  "stock": {
+    "exit": 101,
+    "cases": {
+      "checks::tests::repository_discovery_counts_owner_and_cargo_input_probes": "ok",
+      "hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo": "FAILED",
+      "hourly::regressions_tests::real_rows_opening_fixed_target_products_keep_shared_ownership": "FAILED",
+      "tests::day_two::a_reused_run_reads_the_tree_again_before_its_verdict": "FAILED",
+      "tests::day_two::prepare_supplies_the_build_input_once_and_doctests_run_as_declared": "FAILED",
+      "tests::followup::extraction_rows_accept_a_configured_path_and_refuse_path_only_installations": "FAILED",
+      "units::table_checks::generated_turn_inputs_select_the_short_campaign": "FAILED",
+      "units::table_checks::real_table_policy_uses_one_discovery": "FAILED"
+    }
+  },
+  "adapter": {
+    "exit": 101,
+    "cases": {
+      "checks::tests::repository_discovery_counts_owner_and_cargo_input_probes": "ok",
+      "hourly::artifact_tests::artifacts_keep_filters_cwd_environment_bins_and_no_shared_cargo": "FAILED",
+      "hourly::regressions_tests::real_rows_opening_fixed_target_products_keep_shared_ownership": "FAILED",
+      "tests::day_two::a_reused_run_reads_the_tree_again_before_its_verdict": "FAILED",
+      "tests::day_two::prepare_supplies_the_build_input_once_and_doctests_run_as_declared": "FAILED",
+      "tests::followup::extraction_rows_accept_a_configured_path_and_refuse_path_only_installations": "FAILED",
+      "units::table_checks::generated_turn_inputs_select_the_short_campaign": "FAILED",
+      "units::table_checks::real_table_policy_uses_one_discovery": "FAILED"
+    }
+  }
+}

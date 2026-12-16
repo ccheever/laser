@@ -1,0 +1,62 @@
+const GM_SOURCE_A: Slice[u8]=b"fn value(x:u32)->f32 { return f32((x ^ "
+const GM_SOURCE_B: Slice[u8]=b"u) * 1664525u + "
+const GM_SOURCE_C: Slice[u8]=b"u) * 2.3283064e-10; }\x0a            @vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {return vec4f(value(i),0,0,1);}\x0a            @fragment fn fs(@builtin(position) p:vec4f)->@location(0) vec4f {return vec4f(value(u32(p.x)),0,0,1);}"
+
+// One empty layout, then 24 modules paired with triangle pipelines.
+// Size the shader payload independently to refuse short loans before writes.
+fn gm_digits(x: u32) -> u32:
+	facets fuel
+	var n: u32=1
+	var v=x
+	while v>=10:
+		v=v/10
+		n+=1
+	return n
+
+fn gm_pipeline(i,offset,size: u32, edit d: Slice[u8], start: u32) -> u32:
+	var p=wf_four(edit d:, p: start, a: gd_Command_CreateShaderModule, b: i, c: 1, e: offset)
+	p=wf_pair(edit d:, p:, a: size, b: 0)
+	p=wf_four(edit d:, p:, a: gd_Command_CreateRenderPipeline, b: i, c: 1, e: 0)
+	p=wf_four(edit d:, p:, a: 1, b: i, c: 1, e: 0)
+	p=wf_word(edit d:, p:, x: 2)
+	d[p]=1
+	p=wf_pair(edit d:, p: p+1, a: 2, b: 2)
+	p=wf_four(edit d:, p:, a: 0, b: 0, c: 1, e: 0)
+	p=wf_word(edit d:, p:, x: gd_Format_Rgba8Unorm)
+	d[p]=0
+	p=wf_word(edit d:, p: p+1, x: 15)
+	d[p]=0
+	p=wf_word(edit d:, p: p+1, x: gd_Topology_TriangleList)
+	d[p]=0
+	p=wf_pair(edit d:, p: p+1, a: gd_SampleCount_One, b: gd_Cull_None)
+	return wf_word(edit d:, p:, x: gd_FrontFace_Ccw)
+
+@export_abi
+pub fn gm_pipelines(nonce: u64, edit d: Slice[u8]) -> u32:
+	let fixed=GM_SOURCE_A.len+GM_SOURCE_B.len+GM_SOURCE_C.len
+	var sizes: FixedArray[u32, 24]=fixed_new()
+	var total: u32=4
+	for i in 0..<24:
+		let k=nonce+%as_u64(i)
+		let n=fixed+gm_digits(as_u32(k))+gm_digits(as_u32(k>>32))
+		sizes[i]=n
+		total+=n
+	let need=16+20+24*112+8+total+8
+	if d.len<need: return need
+	var p=wf_four(edit d:, p: 0, a: 0x55504745, b: 5, c: 49, e: 0)
+	p=wf_four(edit d:, p:, a: gd_Command_CreatePipelineLayout, b: 0, c: 1, e: 0)
+	p=wf_word(edit d:, p:, x: 0)
+	var offset: u32=4
+	for i in 0..<24:
+		p=gm_pipeline(i:, offset:, size: sizes[i], edit d:, start: p)
+		offset+=sizes[i]
+	p=wf_pair(edit d:, p:, a: total, b: 0)
+	p=gd_append(edit dst: d, pos: p, text: b"vsfs")
+	for i in 0..<24:
+		let k=nonce+%as_u64(i)
+		p=gd_append(edit dst: d, pos: p, text: GM_SOURCE_A)
+		p=gd_dec(edit dst: d, pos: p, x: as_u32(k))
+		p=gd_append(edit dst: d, pos: p, text: GM_SOURCE_B)
+		p=gd_dec(edit dst: d, pos: p, x: as_u32(k>>32))
+		p=gd_append(edit dst: d, pos: p, text: GM_SOURCE_C)
+	return gm_seal(edit d:, p:)

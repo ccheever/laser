@@ -1,0 +1,32 @@
+pub fn test_cp_local_writer_bounds() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64,1]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var output: FixedArray[u64,3]=fixed_new()
+	output[0]=77
+	if cp_session_write_local(producer: 4, lines: 0, keys: keys.as_slice(), edit order: order.as_mut_slice(), edit dst: output.as_mut_slice())!=8: return false
+	if cp_session_write_local(producer: 4, lines: 0, keys: keys.as_slice().take(0), edit order: order.as_mut_slice(), edit dst: output.as_mut_slice())!=8: return false
+	if cp_session_write_local(producer: 0, lines: 0, keys: keys.as_slice().take(0), edit order: order.as_mut_slice(), edit dst: output.as_mut_slice().take_mut(0))!=6: return false
+	if cp_session_write_local(producer: 1, lines: 0, keys: keys.as_slice().take(0), edit order: order.as_mut_slice(), edit dst: output.as_mut_slice())!=8: return false
+	if cp_session_write_local(producer: 2, lines: 0, keys: keys.as_slice(), edit order: order.as_mut_slice().take_mut(0), edit dst: output.as_mut_slice())!=6: return false
+	if cp_session_write_local(producer: 2, lines: 0, keys: keys.as_slice(), edit order: order.as_mut_slice(), edit dst: output.as_mut_slice().take_mut(2))!=6: return false
+	if cp_session_write_local(producer: 3, lines: 1, keys: keys.as_slice(), edit order: order.as_mut_slice(), edit dst: output.as_mut_slice())!=6: return false
+	if cp_session_write_local(producer: 3, lines: 0xffffffff, keys: keys.as_slice(), edit order: order.as_mut_slice(), edit dst: output.as_mut_slice())!=6: return false
+	if output[0]!=77: return false
+	keys[0]=0xffffffff
+	if cp_session_write_local(producer: 3, lines: 0, keys: keys.as_slice(), edit order: order.as_mut_slice().take_mut(0), edit dst: output.as_mut_slice())!=0: return false
+	return output[0]==1 and output[1]==0xffffffff and output[2]==1
+
+fn cp_action_output_trace(args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(msg[0])
+	let m=as_u32(msg[2])
+	let e=as_u32(msg[5])
+	let notes=as_u32(msg[6])
+	if n>4 or e>4-n or n+e>args.len or m>args.len-n-e: return 8
+	var slots: FixedArray[u32,4]=fixed_new()
+	for i in 0..<n+e: slots[i]=as_u32(args[i])
+	let lines=as_u32(msg[1])
+	let commands=as_u32(msg[3])
+	let reset=msg[4]!=0
+	return cp_session_write_action(slots: slots.as_slice().take(n), lines:, demands: args.tail(n+e).take(m), sends: args.tail(n+e+m), commands:, reset:, extra: slots.as_slice().tail(n).take(e), notes:, edit dst: msg)

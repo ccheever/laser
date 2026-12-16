@@ -1,0 +1,9 @@
+// Mutation probes for invalid tag positions and truncated payloads.
+pub fn test_host_nested_work_guards() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if host_work(src: b"\x07\x0b\x00\x00\x00\x00\x09", edit dst: dst.as_mut_slice())!=-2: return false
+	if host_work(src: b"\x08\x0b\x00\x00\x00\x00\x0b\x00\x00\x00\x00\x0a", edit dst: dst.as_mut_slice())!=-2: return false
+	if host_work(src: b"\x03\x01\x00\x00\x00\x00\x00\x00", edit dst: dst.as_mut_slice())!=-2: return false
+	if host_work(src: b"\x06\x01\x00\x00\x00", edit dst: dst.as_mut_slice())!=-2: return false
+	return host_work(src: b"\x08\x0b\x00\x00\x00\x00\x00\x0a", edit dst: dst.as_mut_slice())==9

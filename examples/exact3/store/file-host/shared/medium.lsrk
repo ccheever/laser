@@ -1,0 +1,48 @@
+pub record Instrument:
+	counted: u32
+	syncs: u64
+	limited: u32
+	free: u64
+	refused: u32
+
+pub record Charge:
+	inode: u64
+	held: u64
+
+pub fn medium_sync(edit s: Instrument) -> bool:
+	if s.counted==0: return false
+	s.syncs=s.syncs+%1
+	return true
+
+pub fn medium_find(charges: Arena[Charge], inode: u64) -> u32:
+	facets fuel
+	for i in 0..<charges.len:
+		let c=charges.at(i)
+		if c.inode==inode: return i
+	return charges.len
+
+// A release passes file metadata only for regular files. A pinned
+// inode keeps its charge. Return 1 for StorageFull, 2 for capacity.
+pub fn medium_change(edit s: Instrument, edit charges: Arena[Charge], inode: u64, length: u64, end: u64, release: bool, pinned: bool) -> u32:
+	facets fuel
+	if s.limited==0 or (release and pinned): return 0
+	if length>18446744073709547520 or end>18446744073709547520: return 2
+	let i=medium_find(charges:,inode:)
+	if i==charges.len:
+		if not charges.push(Charge(inode:,held: (length+4095)/4096*4096)): return 2
+	var c=charges.at(i)
+	if release:
+		s.free=s.free+%c.held
+		charges[i]=charges.at(charges.len-1)
+		charges.pop()
+		return 0
+	let rounded=(end+4095)/4096*4096
+	if rounded<=c.held: return 0
+	let need=rounded-c.held
+	if need>s.free:
+		s.refused=1
+		return 1
+	s.free-=need
+	c.held=rounded
+	charges[i]=c
+	return 0

@@ -27,7 +27,7 @@ fn vectors(src: &str) {
         src.replace("total++", "total--"), src.trim().to_string() + "!",
         src.replace("index++", "index--"), "".into(),
     ];
-    for literal in ["", "0", "00", "+97", "097", "-1", "65535", "65536", "98", "x", "/", ":", "9"] {
+    for literal in ["", "0", "00", "05", "5", "4294967393", "99999999999", "+97", "097", "-1", "65535", "65536", "98", "x", "/", ":", "9"] {
         modules.push(src.replace("97",literal));
     }
     for module in modules {
@@ -45,6 +45,11 @@ fn vectors(src: &str) {
     for unit in [0,97,98,233,0xd800,0xd83d,0xdbff,0xdc00,0xde42,0xdfff,65535,65536] {
         show(unit,"aé🙂a\0\u{ffff}\u{10000}\u{10ffff}".as_bytes());
     }
+    show(0xdc00,"\u{10000}".as_bytes());
+    show(0xdc01,"\u{10001}".as_bytes());
+    show(0xdfff,"\u{10ffff}".as_bytes());
+    show(u32::MAX,b"x");
+    show(97,b"\xf4\x90\x80\x80");
     show(97,b""); show(97,b"a\xff"); show(97,b"bbbb");
 }
 

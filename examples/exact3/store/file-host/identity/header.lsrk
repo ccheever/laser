@@ -1,0 +1,23 @@
+from "header_accept.lsrk" import header_accept
+
+// One open byte, then one little-endian word per completed read.
+// The web decoder supplies u16 versions or 65536 for no header.
+// 65537 records a failed read. Only completed operations are lent.
+// 0 = absent, 1 = host error, 2 = open, 3+version = found,
+// 65539+offset = read the next slot. Both callers use at most seven.
+@export_abi
+pub fn fh_checked_header(native: bool, slots: u64, replies: Slice[u8]) -> u64:
+	facets fuel
+	if replies.len==0: return 2
+	if replies[0]==1: return 0
+	if replies[0]!=0: return 1
+	let count=(replies.len-1)/4
+	var v: FixedArray[u32, 1]=fixed_new()
+	for i in 0..<count:
+		let word=replies.read_u32_le(1+i*4)
+		if word==65537: return 1
+		v[0]=word
+		if header_accept(versions: v.as_slice(), native: native)==0:
+			return 3+as_u64(word)
+	if as_u64(count)==slots: return 0
+	return 65539+as_u64(count)*4096

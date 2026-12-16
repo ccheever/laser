@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+literal.lsrk	20	1	and	or	refused	14	if rows[k+4]!=rows[k+5] or rows[k+7]!=0 or (scalar and kind==3): return CP_STYLES_MISS
+literal.lsrk	40	1	k==0xffffffff	false	refused	13	if k==0xffffffff: return CP_STYLES_MISS

@@ -1,0 +1,54 @@
+// tests/jobs.rs asks for the middle two scalars of xé水z at odd level.
+// Poll the published posting service with the same named K provider
+// that fills the Rust fixture's returned ShapedRun.
+pub fn test_la_jobs_dispatch_visual_order() -> bool:
+	facets fuel
+	var store: FixedArray[u8, 16]=fixed_new()
+	var slots: FixedArray[u32, 3]=fixed_new()
+	let made=la_shape_paragraph_from_ref_str(edit slots: slots.as_mut_slice(), edit store: store.as_mut_slice(), text: b"x\xc3\xa9\xe6\xb0\xb4z")
+	if not made.ok: return false
+	let input=LaShapeInput(paragraph: made.value, target: LaRange(start: 1, end: 6), context: LaRange(start: 0, end: 7), font: la_font_id(4), features: 0, level: 1, script: 0, lang: 0, metric_revision: 1)
+	let ticket=LaShapeTicket(session: 21, generation: 1, job_id: 7, node: LaNodeKey(index: 9, generation: 1), epoch: 1, run_index: 0)
+	var post: LaPosting=la_post_new(session: 21, generation: 1, job: 7, requested: 1, start: 0)
+	var rows: Arena[LaPostedShape]=arena_new(0)
+	if not la_shape_issue(edit post:, edit rows:, ticket:, input:, index: 0, edit slots: slots.as_mut_slice(), store: store.as_slice()): return false
+	if slots[0]!=2 or not la_post_seal(edit post:, rows:, remaining: false): return false
+	var state: FixedArray[u64, 1]=fixed_new()
+	state[0]=0x41200000
+	var words: FixedArray[u32, 10]=fixed_new()
+	var flags: FixedArray[u8, 4]=fixed_new()
+	var run=la_post_empty(input.font)
+	if la_job_poll_run(post:, rows:, ticket:, slots: slots.as_slice(), store: store.as_slice(), edit state: state.as_mut_slice(), edit words: words.as_mut_slice().take_mut(9), edit flags: flags.as_mut_slice(), edit run:)!=3: return false
+	if la_job_poll_run(post:, rows:, ticket:, slots: slots.as_slice(), store: store.as_slice(), edit state: state.as_mut_slice(), edit words: words.as_mut_slice(), edit flags: flags.as_mut_slice(), edit run:)!=2: return false
+	if run.glyphs.count!=2 or words[0]!=0x6c34 or words[4]!=3 or words[5]!=0xe9 or words[9]!=1: return false
+	if words[1]!=0x41200000 or words[6]!=words[1] or not run.unsafe_to_break.present or run.unsafe_to_concat.value.start!=2: return false
+	let req=la_shape_input_request(input)
+	if not la_shape_request_accepts(req:, store: store.as_slice(), run:, words: words.as_slice()): return false
+	words[9]=words[4]
+	if not la_shape_request_accepts(req:, store: store.as_slice(), run:, words: words.as_slice()): return false
+	if not la_post_receive(post:, edit rows:, ticket:, answer: LaShapeResult(ok: true, run: 0, failure: 0), run:): return false
+	if not la_post_finish(edit rows:, ticket:, id: 0, accepted: true): return false
+	if la_job_transfer_reply(edit rows:, ticket:, id: 0)!=1: return false
+	if la_shape_dispose(edit rows:, session: 21, generation: 1, id: 0, edit slots: slots.as_mut_slice())!=2: return false
+	return slots[0]==1 and la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p: made.value)
+
+pub fn test_la_jobs_dispatch_buffers() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 1]=fixed_new()
+	var req: FixedArray[u32, 13]=fixed_new()
+	var words: FixedArray[u32, 5]=fixed_new()
+	var flags: FixedArray[u8, 2]=fixed_new()
+	var reply: FixedArray[u32, 10]=fixed_new()
+	for i in 0..<5:
+		var n: u32=1
+		var m: u32=13
+		var k: u32=10
+		if i==0: n=0
+		if i==1: m=12
+		if i==2: k=9
+		if i==3: req[7]=256
+		if i==4: req[7]=255
+		let result=la_job_shape_provider(edit state: state.as_mut_slice().take_mut(n), id: 0, inputs: req.as_slice().take(m), store: b"", edit words: words.as_mut_slice(), edit flags: flags.as_mut_slice(), edit replies: reply.as_mut_slice().take_mut(k))
+		if i!=4 and result!=0: return false
+		if i==4 and result!=2: return false
+	return reply[1]==0 and reply[4]==1 and reply[7]==1

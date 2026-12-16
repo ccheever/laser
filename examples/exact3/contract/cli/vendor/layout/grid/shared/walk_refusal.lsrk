@@ -1,0 +1,3 @@
+pub fn test_gd_bad_walk() -> bool:
+	let bad=gd_child_walk(2)
+	return bad.mode==2

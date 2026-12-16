@@ -1,0 +1,501 @@
+file	line	class	was	became	result	seconds	source
+report.lsrk	21	1	<	<=	SURVIVED	5	requires slot<work.len
+report.lsrk	27	1	<	<=	refused	14	if a.len/5<units.len or g.len<units.len: return false
+report.lsrk	27	1	a.len/5<units.len or g.len<units.len	true	refused	9	if a.len/5<units.len or g.len<units.len: return false
+report.lsrk	27	1	false	true	SURVIVED	11	if a.len/5<units.len or g.len<units.len: return false
+report.lsrk	27	1	or	and	SURVIVED	6	if a.len/5<units.len or g.len<units.len: return false
+report.lsrk	27	1	a.len/5<units.len or g.len<units.len	false	SURVIVED	8	if a.len/5<units.len or g.len<units.len: return false
+report.lsrk	27	1	<	<=	refused	4	if a.len/5<units.len or g.len<units.len: return false
+report.lsrk	28	1	<	<=	refused	0	for i in 0..<units.len:
+report.lsrk	35	1	(u.present&8)!=0	false	refused	6	if (u.present&8)!=0:
+report.lsrk	35	1	!=	==	refused	6	if (u.present&8)!=0:
+report.lsrk	35	1	(u.present&8)!=0	true	refused	5	if (u.present&8)!=0:
+report.lsrk	39	1	(u.present&2)!=0	false	refused	10	if (u.present&2)!=0:
+report.lsrk	39	1	(u.present&2)!=0	true	refused	11	if (u.present&2)!=0:
+report.lsrk	39	1	!=	==	refused	6	if (u.present&2)!=0:
+report.lsrk	43	1	true	false	refused	5	return true
+report.lsrk	47	1	>=	>	SURVIVED	10	if used>=as_u64(dst.len): return dst.len
+report.lsrk	47	1	used>=as_u64(dst.len)	false	refused	10	if used>=as_u64(dst.len): return dst.len
+report.lsrk	47	1	used>=as_u64(dst.len)	true	refused	6	if used>=as_u64(dst.len): return dst.len
+report.lsrk	53	1	lo_units_wide(rows: a.take(5*n), text:, flags: g.take(n), checked:, edit cells: c)!=0	true	refused	5	if lo_units_wide(rows: a.take(5*n), text:, flags: g.take(n), checked:, edit cells: c)!=0: return LO_UNITS_STEP|1
+report.lsrk	53	1	lo_units_wide(rows: a.take(5*n), text:, flags: g.take(n), checked:, edit cells: c)!=0	false	refused	5	if lo_units_wide(rows: a.take(5*n), text:, flags: g.take(n), checked:, edit cells: c)!=0: return LO_UNITS_STEP|1
+report.lsrk	53	1	!=	==	refused	4	if lo_units_wide(rows: a.take(5*n), text:, flags: g.take(n), checked:, edit cells: c)!=0: return LO_UNITS_STEP|1
+report.lsrk	57	1	bad>as_u64(n)	false	SURVIVED	8	if bad>as_u64(n): return LO_UNITS_STEP|1
+report.lsrk	57	1	>	>=	refused	5	if bad>as_u64(n): return LO_UNITS_STEP|1
+report.lsrk	57	1	bad>as_u64(n)	true	refused	4	if bad>as_u64(n): return LO_UNITS_STEP|1
+report.lsrk	58	1	<	<=	refused	0	for j in 0..<as_u32(bad):
+report.lsrk	60	1	row>=as_u64(n)	true	refused	8	if row>=as_u64(n): return LO_UNITS_STEP|1
+report.lsrk	60	1	row>=as_u64(n)	false	SURVIVED	7	if row>=as_u64(n): return LO_UNITS_STEP|1
+report.lsrk	60	1	>=	>	SURVIVED	5	if row>=as_u64(n): return LO_UNITS_STEP|1
+report.lsrk	65	1	not	(removed)	refused	8	if not errs.push(used<<32|size): return LO_UNITS_STEP|1
+report.lsrk	65	1	not errs.push(used<<32|size)	false	refused	6	if not errs.push(used<<32|size): return LO_UNITS_STEP|1
+report.lsrk	65	1	not errs.push(used<<32|size)	true	refused	6	if not errs.push(used<<32|size): return LO_UNITS_STEP|1
+report.lsrk	73	1	<	<=	refused	0	for p in 0..<packages.len:
+report.lsrk	76	1	inputs[p]!=0	true	refused	4	if inputs[p]!=0: flag=6
+report.lsrk	76	1	inputs[p]!=0	false	refused	4	if inputs[p]!=0: flag=6
+report.lsrk	76	1	!=	==	refused	5	if inputs[p]!=0: flag=6
+report.lsrk	79	1	<	<=	refused	0	for i in 0..<units.len:
+report.lsrk	81	1	<	<=	refused	0	for j in 0..<s.count:
+report.lsrk	90	1	<	<=	refused	0	for i in 0..<bytes.len:
+report.lsrk	97	1	==	!=	refused	6	return x.len==y.len and lo_units_equal(text: x, word: y)
+report.lsrk	97	1	and	or	refused	5	return x.len==y.len and lo_units_equal(text: x, word: y)
+report.lsrk	103	1	false	true	SURVIVED	14	if slots.len==0: return false
+report.lsrk	103	1	slots.len==0	true	refused	4	if slots.len==0: return false
+report.lsrk	103	1	slots.len==0	false	SURVIVED	6	if slots.len==0: return false
+report.lsrk	103	1	==	!=	refused	3	if slots.len==0: return false
+report.lsrk	106	1	<	<=	refused	0	for probe in 0..<slots.len:
+report.lsrk	108	1	==	!=	refused	6	if slot==0:
+report.lsrk	108	1	slot==0	false	refused	6	if slot==0:
+report.lsrk	108	1	slot==0	true	refused	5	if slot==0:
+report.lsrk	110	1	not	(removed)	refused	14	if not entries.push(name): return false
+report.lsrk	110	1	not entries.push(name)	true	refused	5	if not entries.push(name): return false
+report.lsrk	110	1	not entries.push(name)	false	refused	9	if not entries.push(name): return false
+report.lsrk	110	1	false	true	SURVIVED	6	if not entries.push(name): return false
+report.lsrk	111	1	not entries.push(start)	false	refused	7	if not entries.push(start): return false
+report.lsrk	111	1	not entries.push(start)	true	refused	5	if not entries.push(start): return false
+report.lsrk	111	1	false	true	SURVIVED	6	if not entries.push(start): return false
+report.lsrk	111	1	not	(removed)	refused	6	if not entries.push(start): return false
+report.lsrk	112	1	not	(removed)	refused	8	if not entries.push(end): return false
+report.lsrk	112	1	false	true	SURVIVED	9	if not entries.push(end): return false
+report.lsrk	112	1	not entries.push(end)	true	refused	8	if not entries.push(end): return false
+report.lsrk	112	1	not entries.push(end)	false	refused	8	if not entries.push(end): return false
+report.lsrk	114	1	true	false	refused	11	return true
+report.lsrk	116	1	lo_units_same(text:, a: entries.at(base), b: name)	false	refused	9	if lo_units_same(text:, a: entries.at(base), b: name):
+report.lsrk	116	1	lo_units_same(text:, a: entries.at(base), b: name)	true	refused	11	if lo_units_same(text:, a: entries.at(base), b: name):
+report.lsrk	119	1	true	false	refused	17	return true
+report.lsrk	121	1	false	true	SURVIVED	7	return false
+report.lsrk	126	1	==	!=	refused	11	if slots.len==0: return 0
+report.lsrk	126	1	slots.len==0	true	refused	7	if slots.len==0: return 0
+report.lsrk	126	1	slots.len==0	false	SURVIVED	6	if slots.len==0: return 0
+report.lsrk	129	1	<	<=	refused	0	for probe in 0..<slots.len:
+report.lsrk	131	1	slot==0	false	refused	12	if slot==0: return 0
+report.lsrk	131	1	slot==0	true	refused	8	if slot==0: return 0
+report.lsrk	131	1	==	!=	refused	5	if slot==0: return 0
+report.lsrk	132	2	-	+	refused	6	let base=(slot-1)*3
+report.lsrk	133	1	lo_units_same(text:, a: entries.at(base), b: name)	true	refused	12	if lo_units_same(text:, a: entries.at(base), b: name): return entries.at(base+1)<<32|entries.at(base+2)
+report.lsrk	133	1	lo_units_same(text:, a: entries.at(base), b: name)	false	refused	15	if lo_units_same(text:, a: entries.at(base), b: name): return entries.at(base+1)<<32|entries.at(base+2)
+report.lsrk	142	1	>	>=	refused	5	if rows>as_u64(sel.len): return LO_UNITS_STEP|3
+report.lsrk	142	1	rows>as_u64(sel.len)	true	refused	4	if rows>as_u64(sel.len): return LO_UNITS_STEP|3
+report.lsrk	142	1	rows>as_u64(sel.len)	false	SURVIVED	6	if rows>as_u64(sel.len): return LO_UNITS_STEP|3
+report.lsrk	145	1	<	<=	SURVIVED	18	while size<2*(as_u32(rows)+extra)+8:
+report.lsrk	145	1	size<2*(as_u32(rows)+extra)+8	false	refused	4	while size<2*(as_u32(rows)+extra)+8:
+report.lsrk	147	1	<	<=	refused	0	for i in 0..<size:
+report.lsrk	148	1	not slots.push(0)	false	refused	9	if not slots.push(0): return LO_UNITS_STEP|3
+report.lsrk	148	1	not slots.push(0)	true	refused	8	if not slots.push(0): return LO_UNITS_STEP|3
+report.lsrk	148	1	not	(removed)	refused	5	if not slots.push(0): return LO_UNITS_STEP|3
+report.lsrk	149	1	<	<=	refused	0	for r in 0..<as_u32(rows):
+report.lsrk	152	1	ordinal>=as_u64(sel.len)	false	SURVIVED	6	if ordinal>=as_u64(sel.len): return LO_UNITS_STEP|3
+report.lsrk	152	1	ordinal>=as_u64(sel.len)	true	refused	5	if ordinal>=as_u64(sel.len): return LO_UNITS_STEP|3
+report.lsrk	152	1	>=	>	SURVIVED	5	if ordinal>=as_u64(sel.len): return LO_UNITS_STEP|3
+report.lsrk	154	1	not lo_units_put(text:, name:, start: c[at+1], end: c[at+2], edit slots:, edit entries:)	true	refused	4	if not lo_units_put(text:, name:, start: c[at+1], end: c[at+2], edit slots:, edit entries:): return LO_UNITS_STEP|3
+report.lsrk	154	1	not	(removed)	refused	4	if not lo_units_put(text:, name:, start: c[at+1], end: c[at+2], edit slots:, edit entries:): return LO_UNITS_STEP|3
+report.lsrk	154	1	not lo_units_put(text:, name:, start: c[at+1], end: c[at+2], edit slots:, edit entries:)	false	refused	8	if not lo_units_put(text:, name:, start: c[at+1], end: c[at+2], edit slots:, edit entries:): return LO_UNITS_STEP|3
+report.lsrk	154	2	|	&	SURVIVED	5	if not lo_units_put(text:, name:, start: c[at+1], end: c[at+2], edit slots:, edit entries:): return LO_UNITS_STEP|3
+report.lsrk	154	2	+	-	refused	6	if not lo_units_put(text:, name:, start: c[at+1], end: c[at+2], edit slots:, edit entries:): return LO_UNITS_STEP|3
+report.lsrk	155	1	(c[at+4]&8)!=0	false	refused	12	if (c[at+4]&8)!=0:
+report.lsrk	155	1	(c[at+4]&8)!=0	true	refused	6	if (c[at+4]&8)!=0:
+report.lsrk	155	1	!=	==	refused	4	if (c[at+4]&8)!=0:
+report.lsrk	155	2	+	-	refused	6	if (c[at+4]&8)!=0:
+report.lsrk	156	1	not	(removed)	refused	14	if not names.push(name): return LO_UNITS_STEP|3
+report.lsrk	156	1	not names.push(name)	true	refused	13	if not names.push(name): return LO_UNITS_STEP|3
+report.lsrk	156	1	not names.push(name)	false	refused	7	if not names.push(name): return LO_UNITS_STEP|3
+report.lsrk	157	1	c[at+5]!=0	true	refused	17	if c[at+5]!=0:
+report.lsrk	157	1	c[at+5]!=0	false	refused	12	if c[at+5]!=0:
+report.lsrk	157	1	!=	==	refused	6	if c[at+5]!=0:
+report.lsrk	159	1	owner==0 or owner>as_u64(sel.len)	true	refused	12	if owner==0 or owner>as_u64(sel.len): return LO_UNITS_STEP|3
+report.lsrk	159	1	==	!=	refused	9	if owner==0 or owner>as_u64(sel.len): return LO_UNITS_STEP|3
+report.lsrk	159	1	or	and	SURVIVED	8	if owner==0 or owner>as_u64(sel.len): return LO_UNITS_STEP|3
+report.lsrk	159	1	>	>=	refused	6	if owner==0 or owner>as_u64(sel.len): return LO_UNITS_STEP|3
+report.lsrk	159	1	owner==0 or owner>as_u64(sel.len)	false	SURVIVED	5	if owner==0 or owner>as_u64(sel.len): return LO_UNITS_STEP|3
+report.lsrk	161	1	package>=packages.len	true	refused	15	if package>=packages.len: return LO_UNITS_STEP|3
+report.lsrk	161	1	>=	>	SURVIVED	8	if package>=packages.len: return LO_UNITS_STEP|3
+report.lsrk	161	1	package>=packages.len	false	SURVIVED	7	if package>=packages.len: return LO_UNITS_STEP|3
+report.lsrk	162	1	not owners.push(as_u64(package))	true	refused	7	if not owners.push(as_u64(package)): return LO_UNITS_STEP|3
+report.lsrk	162	1	not	(removed)	refused	6	if not owners.push(as_u64(package)): return LO_UNITS_STEP|3
+report.lsrk	162	1	not owners.push(as_u64(package))	false	refused	6	if not owners.push(as_u64(package)): return LO_UNITS_STEP|3
+report.lsrk	163	1	not owners.push(c[at+1]<<32|c[at+5])	false	refused	8	if not owners.push(c[at+1]<<32|c[at+5]): return LO_UNITS_STEP|3
+report.lsrk	163	1	not	(removed)	refused	8	if not owners.push(c[at+1]<<32|c[at+5]): return LO_UNITS_STEP|3
+report.lsrk	163	1	not owners.push(c[at+1]<<32|c[at+5])	true	refused	4	if not owners.push(c[at+1]<<32|c[at+5]): return LO_UNITS_STEP|3
+report.lsrk	163	2	+	-	refused	8	if not owners.push(c[at+1]<<32|c[at+5]): return LO_UNITS_STEP|3
+report.lsrk	164	1	as_u64(names.len)!=c[1]	true	refused	12	if as_u64(names.len)!=c[1]: return LO_UNITS_STEP|3
+report.lsrk	164	1	as_u64(names.len)!=c[1]	false	SURVIVED	6	if as_u64(names.len)!=c[1]: return LO_UNITS_STEP|3
+report.lsrk	164	1	!=	==	refused	4	if as_u64(names.len)!=c[1]: return LO_UNITS_STEP|3
+report.lsrk	171	1	<	<=	refused	0	for p in 0..<n+1:
+report.lsrk	172	1	false	true	SURVIVED	15	if not first.push(0): return false
+report.lsrk	172	1	not first.push(0)	false	refused	4	if not first.push(0): return false
+report.lsrk	172	1	not first.push(0)	true	refused	4	if not first.push(0): return false
+report.lsrk	172	1	not	(removed)	refused	4	if not first.push(0): return false
+report.lsrk	174	1	<	<=	refused	0	for i in 0..<pairs:
+report.lsrk	177	1	<	<=	refused	0	for p in 0..<n:
+report.lsrk	179	1	<	<=	refused	0	for i in 0..<pairs:
+report.lsrk	180	1	not	(removed)	refused	5	if not spans.push(0): return false
+report.lsrk	180	1	false	true	SURVIVED	5	if not spans.push(0): return false
+report.lsrk	180	1	not spans.push(0)	false	refused	4	if not spans.push(0): return false
+report.lsrk	180	1	not spans.push(0)	true	refused	4	if not spans.push(0): return false
+report.lsrk	182	1	<	<=	refused	0	for p in 0..<n:
+report.lsrk	183	1	not cursor.push(first.at(p))	true	refused	14	if not cursor.push(first.at(p)): return false
+report.lsrk	183	1	not cursor.push(first.at(p))	false	refused	8	if not cursor.push(first.at(p)): return false
+report.lsrk	183	1	not	(removed)	refused	5	if not cursor.push(first.at(p)): return false
+report.lsrk	183	1	false	true	SURVIVED	6	if not cursor.push(first.at(p)): return false
+report.lsrk	184	1	<	<=	refused	0	for i in 0..<pairs:
+report.lsrk	189	1	true	false	refused	4	return true
+report.lsrk	194	1	<	<=	refused	0	for p in 0..<packages.len:
+report.lsrk	195	1	not first.push(edges.len)	true	refused	7	if not first.push(edges.len): return false
+report.lsrk	195	1	not	(removed)	refused	9	if not first.push(edges.len): return false
+report.lsrk	195	1	not first.push(edges.len)	false	refused	6	if not first.push(edges.len): return false
+report.lsrk	195	1	false	true	SURVIVED	8	if not first.push(edges.len): return false
+report.lsrk	197	1	<	<=	refused	0	for j in 0..<s.count:
+report.lsrk	199	1	not edges.push(lo_catalog_package(packages:, text:, name:))	true	refused	11	if not edges.push(lo_catalog_package(packages:, text:, name:)): return false
+report.lsrk	199	1	not edges.push(lo_catalog_package(packages:, text:, name:))	false	refused	7	if not edges.push(lo_catalog_package(packages:, text:, name:)): return false
+report.lsrk	199	1	false	true	SURVIVED	10	if not edges.push(lo_catalog_package(packages:, text:, name:)): return false
+report.lsrk	199	1	not	(removed)	refused	5	if not edges.push(lo_catalog_package(packages:, text:, name:)): return false
+report.lsrk	206	1	or	and	SURVIVED	11	if root>=seen.len or root>=done.len: return false
+report.lsrk	206	1	>=	>	SURVIVED	7	if root>=seen.len or root>=done.len: return false
+report.lsrk	206	1	false	true	SURVIVED	7	if root>=seen.len or root>=done.len: return false
+report.lsrk	206	1	root>=seen.len or root>=done.len	true	refused	6	if root>=seen.len or root>=done.len: return false
+report.lsrk	206	1	>=	>	SURVIVED	8	if root>=seen.len or root>=done.len: return false
+report.lsrk	206	1	root>=seen.len or root>=done.len	false	SURVIVED	4	if root>=seen.len or root>=done.len: return false
+report.lsrk	207	1	<	<=	refused	0	for i in 0..<seen.len:
+report.lsrk	210	1	not stack.push(root)	true	refused	16	if not stack.push(root): return false
+report.lsrk	210	1	not	(removed)	refused	15	if not stack.push(root): return false
+report.lsrk	210	1	not stack.push(root)	false	refused	6	if not stack.push(root): return false
+report.lsrk	210	1	false	true	SURVIVED	5	if not stack.push(root): return false
+report.lsrk	214	1	!=	==	refused	6	while size!=0:
+report.lsrk	214	1	size!=0	false	refused	5	while size!=0:
+report.lsrk	219	1	<	<=	refused	0	for i in start..<end:
+report.lsrk	222	1	dependency!=0xffffffff and seen.at(dependency)==0	false	refused	13	if dependency!=0xffffffff and seen.at(dependency)==0:
+report.lsrk	222	1	dependency!=0xffffffff and seen.at(dependency)==0	true	refused	9	if dependency!=0xffffffff and seen.at(dependency)==0:
+report.lsrk	222	1	!=	==	refused	10	if dependency!=0xffffffff and seen.at(dependency)==0:
+report.lsrk	222	1	and	or	refused	6	if dependency!=0xffffffff and seen.at(dependency)==0:
+report.lsrk	222	1	==	!=	refused	6	if dependency!=0xffffffff and seen.at(dependency)==0:
+report.lsrk	224	1	<	<=	refused	17	if size<stack.len:
+report.lsrk	224	1	size<stack.len	false	refused	13	if size<stack.len:
+report.lsrk	224	1	size<stack.len	true	refused	6	if size<stack.len:
+report.lsrk	227	1	not	(removed)	refused	10	if not stack.push(dependency): return false
+report.lsrk	227	1	false	true	SURVIVED	7	if not stack.push(dependency): return false
+report.lsrk	227	1	not stack.push(dependency)	false	refused	8	if not stack.push(dependency): return false
+report.lsrk	227	1	not stack.push(dependency)	true	refused	6	if not stack.push(dependency): return false
+report.lsrk	229	1	done.at(root)==0	true	refused	18	if done.at(root)==0:
+report.lsrk	229	1	==	!=	refused	6	if done.at(root)==0:
+report.lsrk	229	1	done.at(root)==0	false	refused	5	if done.at(root)==0:
+report.lsrk	233	1	true	false	refused	5	return true
+report.lsrk	238	1	<	<=	refused	0	for i in first.at(p)..<first.at(p+1):
+report.lsrk	239	1	k<f.len	true	refused	8	if k<f.len: f[k]=spans.at(i)
+report.lsrk	239	1	k<f.len	false	refused	7	if k<f.len: f[k]=spans.at(i)
+report.lsrk	239	1	<	<=	refused	6	if k<f.len: f[k]=spans.at(i)
+report.lsrk	249	1	<	<=	refused	0	for i in 0..<units.len:
+report.lsrk	252	1	<	<=	refused	0	for j in 0..<u.paths.count:
+report.lsrk	258	1	lo_units_event_kind(gate: u.gate, paths: b.tail(2*start).take(2*(k-start)), text:)==2	false	refused	14	if lo_units_event_kind(gate: u.gate, paths: b.tail(2*start).take(2*(k-start)), text:)==2:
+report.lsrk	258	1	lo_units_event_kind(gate: u.gate, paths: b.tail(2*start).take(2*(k-start)), text:)==2	true	refused	7	if lo_units_event_kind(gate: u.gate, paths: b.tail(2*start).take(2*(k-start)), text:)==2:
+report.lsrk	258	1	==	!=	refused	7	if lo_units_event_kind(gate: u.gate, paths: b.tail(2*start).take(2*(k-start)), text:)==2:
+report.lsrk	259	1	or	and	SURVIVED	8	if u.package.start!=0xffffffff or u.package.count!=0xffffffff:
+report.lsrk	259	1	!=	==	refused	11	if u.package.start!=0xffffffff or u.package.count!=0xffffffff:
+report.lsrk	259	1	!=	==	refused	8	if u.package.start!=0xffffffff or u.package.count!=0xffffffff:
+report.lsrk	259	1	u.package.start!=0xffffffff or u.package.count!=0xffffffff	true	refused	9	if u.package.start!=0xffffffff or u.package.count!=0xffffffff:
+report.lsrk	259	1	u.package.start!=0xffffffff or u.package.count!=0xffffffff	false	refused	6	if u.package.start!=0xffffffff or u.package.count!=0xffffffff:
+report.lsrk	261	1	root!=0xffffffff	true	refused	8	if root!=0xffffffff:
+report.lsrk	261	1	root!=0xffffffff	false	refused	7	if root!=0xffffffff:
+report.lsrk	261	1	!=	==	refused	7	if root!=0xffffffff:
+report.lsrk	263	1	!=	==	refused	13	if (u.flags&32)!=0:
+report.lsrk	263	1	(u.flags&32)!=0	true	refused	6	if (u.flags&32)!=0:
+report.lsrk	263	1	(u.flags&32)!=0	false	refused	5	if (u.flags&32)!=0:
+report.lsrk	264	1	not lo_units_report_closure(root:, first:, edges:, edit seen:, edit done:, edit work:)	false	refused	9	if not lo_units_report_closure(root:, first:, edges:, edit seen:, edit done:, edit work:): return LO_UNITS_STEP|4
+report.lsrk	264	1	not	(removed)	refused	4	if not lo_units_report_closure(root:, first:, edges:, edit seen:, edit done:, edit work:): return LO_UNITS_STEP|4
+report.lsrk	264	1	not lo_units_report_closure(root:, first:, edges:, edit seen:, edit done:, edit work:)	true	refused	5	if not lo_units_report_closure(root:, first:, edges:, edit seen:, edit done:, edit work:): return LO_UNITS_STEP|4
+report.lsrk	265	1	<	<=	refused	0	for p in 0..<packages.len:
+report.lsrk	266	1	seen.at(p)!=0	false	refused	13	if seen.at(p)!=0: o=lo_units_report_spans(p:, first: owner_first, spans: owner_spans, edit f:, at: o)
+report.lsrk	266	1	!=	==	refused	8	if seen.at(p)!=0: o=lo_units_report_spans(p:, first: owner_first, spans: owner_spans, edit f:, at: o)
+report.lsrk	266	1	seen.at(p)!=0	true	refused	10	if seen.at(p)!=0: o=lo_units_report_spans(p:, first: owner_first, spans: owner_spans, edit f:, at: o)
+report.lsrk	281	1	<	<=	refused	0	for p in 0..<count+1:
+report.lsrk	284	1	<	<=	refused	0	for x in from..<to:
+report.lsrk	285	2	+	-	refused	5	let word=d[offset+x]
+report.lsrk	287	1	lo_units_price_event(rows: a.take(5*n), position: p, index:, entering: (word&1)!=0, checked:, edit cells: e)!=0	false	refused	8	if lo_units_price_event(rows: a.take(5*n), position: p, index:, entering: (word&1)!=0, checked:, edit cells: e)!=0: return LO_UNITS_STEP|5
+report.lsrk	287	1	!=	==	refused	7	if lo_units_price_event(rows: a.take(5*n), position: p, index:, entering: (word&1)!=0, checked:, edit cells: e)!=0: return LO_UNITS_STEP|5
+report.lsrk	287	1	!=	==	refused	9	if lo_units_price_event(rows: a.take(5*n), position: p, index:, entering: (word&1)!=0, checked:, edit cells: e)!=0: return LO_UNITS_STEP|5
+report.lsrk	287	1	lo_units_price_event(rows: a.take(5*n), position: p, index:, entering: (word&1)!=0, checked:, edit cells: e)!=0	true	refused	6	if lo_units_price_event(rows: a.take(5*n), position: p, index:, entering: (word&1)!=0, checked:, edit cells: e)!=0: return LO_UNITS_STEP|5
+report.lsrk	289	1	==	!=	refused	5	if p==count: break
+report.lsrk	289	1	p==count	true	refused	6	if p==count: break
+report.lsrk	289	1	p==count	false	refused	5	if p==count: break
+report.lsrk	293	1	rows_wanted	false	refused	9	if rows_wanted:
+report.lsrk	293	1	rows_wanted	true	refused	5	if rows_wanted:
+report.lsrk	295	1	<	<=	refused	0	for i in 0..<n:
+report.lsrk	296	1	!=	==	refused	10	if e[1+6*i+1]!=0: active+=1
+report.lsrk	296	1	e[1+6*i+1]!=0	false	refused	7	if e[1+6*i+1]!=0: active+=1
+report.lsrk	296	1	e[1+6*i+1]!=0	true	refused	5	if e[1+6*i+1]!=0: active+=1
+report.lsrk	296	2	+	-	refused	5	if e[1+6*i+1]!=0: active+=1
+report.lsrk	298	1	<=	<	refused	5	if written+3+active<=as_u64(priced.len):
+report.lsrk	298	1	written+3+active<=as_u64(priced.len)	true	refused	5	if written+3+active<=as_u64(priced.len):
+report.lsrk	298	1	written+3+active<=as_u64(priced.len)	false	refused	7	if written+3+active<=as_u64(priced.len):
+report.lsrk	304	1	<	<=	refused	0	for i in 0..<n:
+report.lsrk	305	1	e[1+6*i+1]!=0	false	refused	8	if e[1+6*i+1]!=0:
+report.lsrk	305	1	e[1+6*i+1]!=0	true	refused	7	if e[1+6*i+1]!=0:
+report.lsrk	305	1	!=	==	refused	9	if e[1+6*i+1]!=0:
+report.lsrk	310	1	lo_units_margin(copied: false, sum:, limit: margin, path:, keys: b.take(0), text: text.take(0), edit dst: dst.tail_mut(dst.len))!=0	true	refused	8	if lo_units_margin(copied: false, sum:, limit: margin, path:, keys: b.take(0), text: text.take(0), edit dst: dst.tail_mut(dst.len))!=0:
+report.lsrk	310	1	!=	==	refused	8	if lo_units_margin(copied: false, sum:, limit: margin, path:, keys: b.take(0), text: text.take(0), edit dst: dst.tail_mut(dst.len))!=0:
+report.lsrk	310	1	lo_units_margin(copied: false, sum:, limit: margin, path:, keys: b.take(0), text: text.take(0), edit dst: dst.tail_mut(dst.len))!=0	false	refused	6	if lo_units_margin(copied: false, sum:, limit: margin, path:, keys: b.take(0), text: text.take(0), edit dst: dst.tail_mut(dst.len))!=0:
+report.lsrk	310	1	false	true	SURVIVED	9	if lo_units_margin(copied: false, sum:, limit: margin, path:, keys: b.take(0), text: text.take(0), edit dst: dst.tail_mut(dst.len))!=0:
+report.lsrk	312	1	<	<=	refused	0	for i in 0..<n:
+report.lsrk	313	1	!=	==	refused	11	if e[1+6*i+1]!=0:
+report.lsrk	313	1	e[1+6*i+1]!=0	false	refused	7	if e[1+6*i+1]!=0:
+report.lsrk	313	1	e[1+6*i+1]!=0	true	refused	5	if e[1+6*i+1]!=0:
+report.lsrk	319	1	false	true	refused	10	let size=lo_units_margin(copied: false, sum:, limit: margin, path:, keys: b.take(m), text:, edit dst: dst.tail_mut(at))
+report.lsrk	320	1	not	(removed)	refused	11	if not perrs.push(name): return LO_UNITS_STEP|5
+report.lsrk	320	1	not perrs.push(name)	true	refused	8	if not perrs.push(name): return LO_UNITS_STEP|5
+report.lsrk	320	1	not perrs.push(name)	false	refused	6	if not perrs.push(name): return LO_UNITS_STEP|5
+report.lsrk	321	1	not perrs.push(used<<32|size)	true	refused	7	if not perrs.push(used<<32|size): return LO_UNITS_STEP|5
+report.lsrk	321	1	not	(removed)	refused	6	if not perrs.push(used<<32|size): return LO_UNITS_STEP|5
+report.lsrk	321	1	not perrs.push(used<<32|size)	false	refused	5	if not perrs.push(used<<32|size): return LO_UNITS_STEP|5
+report.lsrk	323	1	not cases.push(name)	true	refused	11	if not cases.push(name): return LO_UNITS_STEP|5
+report.lsrk	323	1	not	(removed)	refused	10	if not cases.push(name): return LO_UNITS_STEP|5
+report.lsrk	323	1	not cases.push(name)	false	refused	6	if not cases.push(name): return LO_UNITS_STEP|5
+report.lsrk	324	1	not	(removed)	refused	10	if not cases.push(sum): return LO_UNITS_STEP|5
+report.lsrk	324	1	not cases.push(sum)	false	refused	5	if not cases.push(sum): return LO_UNITS_STEP|5
+report.lsrk	324	1	not cases.push(sum)	true	refused	5	if not cases.push(sum): return LO_UNITS_STEP|5
+report.lsrk	330	1	<	<=	refused	0	for i in 0..<units.len:
+report.lsrk	333	1	!=	==	refused	10	let measured=(u.present&8)!=0
+report.lsrk	335	1	measured	true	SURVIVED	17	if measured: ms=u.measured_ms
+report.lsrk	335	1	measured	false	refused	9	if measured: ms=u.measured_ms
+report.lsrk	339	1	size==0xffffffffffffffff	true	refused	13	if size==0xffffffffffffffff: return false
+report.lsrk	339	1	false	true	SURVIVED	11	if size==0xffffffffffffffff: return false
+report.lsrk	339	1	==	!=	refused	6	if size==0xffffffffffffffff: return false
+report.lsrk	339	1	size==0xffffffffffffffff	false	SURVIVED	5	if size==0xffffffffffffffff: return false
+report.lsrk	340	1	size!=0	true	refused	10	if size!=0:
+report.lsrk	340	1	size!=0	false	refused	7	if size!=0:
+report.lsrk	340	1	!=	==	refused	6	if size!=0:
+report.lsrk	341	1	not errs.push(used<<32|size)	false	refused	10	if not errs.push(used<<32|size): return false
+report.lsrk	341	1	not	(removed)	refused	10	if not errs.push(used<<32|size): return false
+report.lsrk	341	1	not errs.push(used<<32|size)	true	refused	12	if not errs.push(used<<32|size): return false
+report.lsrk	341	1	false	true	SURVIVED	5	if not errs.push(used<<32|size): return false
+report.lsrk	343	1	true	false	refused	8	return true
+report.lsrk	348	1	<	<=	refused	0	for i in 0..<m:
+report.lsrk	350	1	false	true	SURVIVED	8	if lo_units_warning_order(keys: b.take(m), text:, edit cells: c)!=as_u64(2*m): return false
+report.lsrk	350	1	!=	==	refused	5	if lo_units_warning_order(keys: b.take(m), text:, edit cells: c)!=as_u64(2*m): return false
+report.lsrk	350	1	lo_units_warning_order(keys: b.take(m), text:, edit cells: c)!=as_u64(2*m)	false	refused	5	if lo_units_warning_order(keys: b.take(m), text:, edit cells: c)!=as_u64(2*m): return false
+report.lsrk	350	1	lo_units_warning_order(keys: b.take(m), text:, edit cells: c)!=as_u64(2*m)	true	refused	3	if lo_units_warning_order(keys: b.take(m), text:, edit cells: c)!=as_u64(2*m): return false
+report.lsrk	351	1	<	<=	refused	0	for i in 0..<m:
+report.lsrk	353	1	false	true	SURVIVED	11	if j>=as_u64(m): return false
+report.lsrk	353	1	j>=as_u64(m)	false	SURVIVED	12	if j>=as_u64(m): return false
+report.lsrk	353	1	>=	>	SURVIVED	6	if j>=as_u64(m): return false
+report.lsrk	353	1	j>=as_u64(m)	true	refused	5	if j>=as_u64(m): return false
+report.lsrk	354	1	not	(removed)	refused	20	if not errs.push(perrs.at(2*as_u32(j)+1)): return false
+report.lsrk	354	1	not errs.push(perrs.at(2*as_u32(j)+1))	true	refused	19	if not errs.push(perrs.at(2*as_u32(j)+1)): return false
+report.lsrk	354	1	not errs.push(perrs.at(2*as_u32(j)+1))	false	refused	8	if not errs.push(perrs.at(2*as_u32(j)+1)): return false
+report.lsrk	354	1	false	true	SURVIVED	6	if not errs.push(perrs.at(2*as_u32(j)+1)): return false
+report.lsrk	355	1	true	false	refused	5	return true
+report.lsrk	360	1	<	<=	refused	0	for i in 0..<units.len:
+report.lsrk	366	1	!=	==	refused	10	if (u.flags&1)!=0: flag=flag|4
+report.lsrk	366	1	(u.flags&1)!=0	false	refused	6	if (u.flags&1)!=0: flag=flag|4
+report.lsrk	366	1	(u.flags&1)!=0	true	refused	10	if (u.flags&1)!=0: flag=flag|4
+report.lsrk	367	2	+	-	refused	5	b[4*i+3]=flag
+report.lsrk	368	1	<	<=	refused	0	for i in 0..<copies.len:
+report.lsrk	380	1	found>as_u64(c.len) or as_u64(base)+2*found>as_u64(c.len)	false	SURVIVED	11	if found>as_u64(c.len) or as_u64(base)+2*found>as_u64(c.len): return false
+report.lsrk	380	1	false	true	SURVIVED	11	if found>as_u64(c.len) or as_u64(base)+2*found>as_u64(c.len): return false
+report.lsrk	380	1	or	and	SURVIVED	6	if found>as_u64(c.len) or as_u64(base)+2*found>as_u64(c.len): return false
+report.lsrk	380	1	>	>=	SURVIVED	5	if found>as_u64(c.len) or as_u64(base)+2*found>as_u64(c.len): return false
+report.lsrk	380	1	found>as_u64(c.len) or as_u64(base)+2*found>as_u64(c.len)	true	refused	6	if found>as_u64(c.len) or as_u64(base)+2*found>as_u64(c.len): return false
+report.lsrk	380	1	>	>=	SURVIVED	5	if found>as_u64(c.len) or as_u64(base)+2*found>as_u64(c.len): return false
+report.lsrk	381	1	<	<=	refused	0	for j in 0..<as_u32(found):
+report.lsrk	384	1	>=	>	SURVIVED	11	if row>=as_u64(units.len): return false
+report.lsrk	384	1	false	true	SURVIVED	7	if row>=as_u64(units.len): return false
+report.lsrk	384	1	row>=as_u64(units.len)	true	refused	5	if row>=as_u64(units.len): return false
+report.lsrk	384	1	row>=as_u64(units.len)	false	SURVIVED	5	if row>=as_u64(units.len): return false
+report.lsrk	389	1	true	false	refused	7	let size=lo_units_margin(copied: true, sum:, limit: margin, path:, keys: c.take(0), text: text.take(0), edit dst: dst.tail_mut(at))
+report.lsrk	390	1	size!=0	true	refused	7	if size!=0:
+report.lsrk	390	1	size!=0	false	refused	7	if size!=0:
+report.lsrk	390	1	!=	==	refused	6	if size!=0:
+report.lsrk	391	1	not errs.push(used<<32|size)	true	refused	15	if not errs.push(used<<32|size): return false
+report.lsrk	391	1	false	true	SURVIVED	7	if not errs.push(used<<32|size): return false
+report.lsrk	391	1	not errs.push(used<<32|size)	false	refused	6	if not errs.push(used<<32|size): return false
+report.lsrk	391	1	not	(removed)	refused	6	if not errs.push(used<<32|size): return false
+report.lsrk	393	1	not cases.push(name)	false	refused	15	if not cases.push(name): return false
+report.lsrk	393	1	not cases.push(name)	true	refused	9	if not cases.push(name): return false
+report.lsrk	393	1	not	(removed)	refused	5	if not cases.push(name): return false
+report.lsrk	393	1	false	true	SURVIVED	6	if not cases.push(name): return false
+report.lsrk	394	1	not cases.push(sum)	true	refused	14	if not cases.push(sum): return false
+report.lsrk	394	1	not cases.push(sum)	false	refused	12	if not cases.push(sum): return false
+report.lsrk	394	1	false	true	SURVIVED	9	if not cases.push(sum): return false
+report.lsrk	394	1	not	(removed)	refused	11	if not cases.push(sum): return false
+report.lsrk	395	1	true	false	refused	4	return true
+report.lsrk	401	1	!=	==	refused	5	if lo_units_copies(rows: a.take(5*n), units: b.take(4*n), declarations: f.take(5*r), text:, checked:, edit cells: c, edit state: e)!=0: return LO_UNITS_STEP|6
+report.lsrk	401	1	lo_units_copies(rows: a.take(5*n), units: b.take(4*n), declarations: f.take(5*r), text:, checked:, edit cells: c, edit state: e)!=0	false	refused	4	if lo_units_copies(rows: a.take(5*n), units: b.take(4*n), declarations: f.take(5*r), text:, checked:, edit cells: c, edit state: e)!=0: return LO_UNITS_STEP|6
+report.lsrk	401	1	lo_units_copies(rows: a.take(5*n), units: b.take(4*n), declarations: f.take(5*r), text:, checked:, edit cells: c, edit state: e)!=0	true	refused	5	if lo_units_copies(rows: a.take(5*n), units: b.take(4*n), declarations: f.take(5*r), text:, checked:, edit cells: c, edit state: e)!=0: return LO_UNITS_STEP|6
+report.lsrk	403	1	not	(removed)	refused	5	if not lo_units_report_copy_cases(text:, units:, c:, base: 2+2*n+2*r, margin:, edit dst:, edit cases:, edit errs:, edit info:): return LO_UNITS_STEP|6
+report.lsrk	403	1	not lo_units_report_copy_cases(text:, units:, c:, base: 2+2*n+2*r, margin:, edit dst:, edit cases:, edit errs:, edit info:)	false	refused	4	if not lo_units_report_copy_cases(text:, units:, c:, base: 2+2*n+2*r, margin:, edit dst:, edit cases:, edit errs:, edit info:): return LO_UNITS_STEP|6
+report.lsrk	403	1	not lo_units_report_copy_cases(text:, units:, c:, base: 2+2*n+2*r, margin:, edit dst:, edit cases:, edit errs:, edit info:)	true	refused	4	if not lo_units_report_copy_cases(text:, units:, c:, base: 2+2*n+2*r, margin:, edit dst:, edit cases:, edit errs:, edit info:): return LO_UNITS_STEP|6
+report.lsrk	403	2	|	&	SURVIVED	5	if not lo_units_report_copy_cases(text:, units:, c:, base: 2+2*n+2*r, margin:, edit dst:, edit cases:, edit errs:, edit info:): return LO_UNITS_STEP|6
+report.lsrk	407	1	and	or	SURVIVED	13	if n>d and n>s: return n
+report.lsrk	407	1	n>d and n>s	false	refused	11	if n>d and n>s: return n
+report.lsrk	407	1	n>d and n>s	true	refused	8	if n>d and n>s: return n
+report.lsrk	407	1	>	>=	SURVIVED	8	if n>d and n>s: return n
+report.lsrk	407	1	>	>=	SURVIVED	8	if n>d and n>s: return n
+report.lsrk	408	1	d>s	false	refused	11	if d>s: return d
+report.lsrk	408	1	>	>=	SURVIVED	11	if d>s: return d
+report.lsrk	408	1	d>s	true	refused	6	if d>s: return d
+report.lsrk	414	1	<	<=	refused	0	for i in 0..<units.len:
+report.lsrk	420	1	<	<=	refused	0	for i in 0..<count:
+report.lsrk	421	1	not	(removed)	refused	11	if not cells.push(0): return false
+report.lsrk	421	1	not cells.push(0)	false	refused	7	if not cells.push(0): return false
+report.lsrk	421	1	not cells.push(0)	true	refused	8	if not cells.push(0): return false
+report.lsrk	421	1	false	true	SURVIVED	5	if not cells.push(0): return false
+report.lsrk	422	1	true	false	refused	9	return true
+report.lsrk	426	1	<	<=	refused	0	for i in 0..<count:
+report.lsrk	427	1	not cells.push(0)	false	refused	16	if not cells.push(0): return false
+report.lsrk	427	1	not cells.push(0)	true	refused	9	if not cells.push(0): return false
+report.lsrk	427	1	not	(removed)	refused	7	if not cells.push(0): return false
+report.lsrk	427	1	false	true	SURVIVED	7	if not cells.push(0): return false
+report.lsrk	428	1	true	false	refused	4	return true
+report.lsrk	434	1	<	<=	refused	0	for i in 0..<2*k:
+report.lsrk	435	1	not whole.push(b[i])	true	refused	8	if not whole.push(b[i]): return false
+report.lsrk	435	1	not	(removed)	refused	5	if not whole.push(b[i]): return false
+report.lsrk	435	1	false	true	SURVIVED	6	if not whole.push(b[i]): return false
+report.lsrk	435	1	not whole.push(b[i])	false	refused	7	if not whole.push(b[i]): return false
+report.lsrk	437	1	ordinary>c[2] or c[2]>as_u64(k)	false	SURVIVED	12	if ordinary>c[2] or c[2]>as_u64(k): return false
+report.lsrk	437	1	>	>=	refused	10	if ordinary>c[2] or c[2]>as_u64(k): return false
+report.lsrk	437	1	>	>=	refused	11	if ordinary>c[2] or c[2]>as_u64(k): return false
+report.lsrk	437	1	false	true	SURVIVED	15	if ordinary>c[2] or c[2]>as_u64(k): return false
+report.lsrk	437	1	or	and	SURVIVED	7	if ordinary>c[2] or c[2]>as_u64(k): return false
+report.lsrk	437	1	ordinary>c[2] or c[2]>as_u64(k)	true	refused	3	if ordinary>c[2] or c[2]>as_u64(k): return false
+report.lsrk	438	1	<	<=	refused	0	for j in 0..<as_u32(c[2]):
+report.lsrk	440	1	key>=as_u64(k)	true	refused	12	if key>=as_u64(k): return false
+report.lsrk	440	1	key>=as_u64(k)	false	SURVIVED	7	if key>=as_u64(k): return false
+report.lsrk	440	1	>=	>	SURVIVED	6	if key>=as_u64(k): return false
+report.lsrk	440	1	false	true	SURVIVED	6	if key>=as_u64(k): return false
+report.lsrk	441	1	as_u64(j)<ordinary	true	refused	13	if as_u64(j)<ordinary:
+report.lsrk	441	1	as_u64(j)<ordinary	false	refused	6	if as_u64(j)<ordinary:
+report.lsrk	441	1	<	<=	refused	6	if as_u64(j)<ordinary:
+report.lsrk	442	1	not sel.push(as_u32(key))	true	refused	14	if not sel.push(as_u32(key)): return false
+report.lsrk	442	1	false	true	SURVIVED	8	if not sel.push(as_u32(key)): return false
+report.lsrk	442	1	not	(removed)	refused	6	if not sel.push(as_u32(key)): return false
+report.lsrk	442	1	not sel.push(as_u32(key))	false	refused	4	if not sel.push(as_u32(key)): return false
+report.lsrk	444	1	false	true	SURVIVED	17	if not named.push(as_u32(key)): return false
+report.lsrk	444	1	not named.push(as_u32(key))	true	refused	16	if not named.push(as_u32(key)): return false
+report.lsrk	444	1	not named.push(as_u32(key))	false	refused	13	if not named.push(as_u32(key)): return false
+report.lsrk	444	1	not	(removed)	refused	6	if not named.push(as_u32(key)): return false
+report.lsrk	445	1	<	<=	refused	0	for j in 0..<sel.len:
+report.lsrk	449	1	true	false	refused	5	return true
+report.lsrk	453	1	<	<=	refused	0	for j in 0..<named.len:
+report.lsrk	456	1	not	(removed)	refused	8	if not lo_units_put(text:, name: whole.at(2*key), start: at, end: at+1, edit slots:, edit entries:): return false
+report.lsrk	456	1	false	true	SURVIVED	6	if not lo_units_put(text:, name: whole.at(2*key), start: at, end: at+1, edit slots:, edit entries:): return false
+report.lsrk	456	1	not lo_units_put(text:, name: whole.at(2*key), start: at, end: at+1, edit slots:, edit entries:)	false	refused	6	if not lo_units_put(text:, name: whole.at(2*key), start: at, end: at+1, edit slots:, edit entries:): return false
+report.lsrk	456	1	not lo_units_put(text:, name: whole.at(2*key), start: at, end: at+1, edit slots:, edit entries:)	true	refused	6	if not lo_units_put(text:, name: whole.at(2*key), start: at, end: at+1, edit slots:, edit entries:): return false
+report.lsrk	457	1	not	(removed)	refused	14	if not names.push(whole.at(2*key)): return false
+report.lsrk	457	1	false	true	SURVIVED	8	if not names.push(whole.at(2*key)): return false
+report.lsrk	457	1	not names.push(whole.at(2*key))	true	refused	7	if not names.push(whole.at(2*key)): return false
+report.lsrk	457	1	not names.push(whole.at(2*key))	false	refused	5	if not names.push(whole.at(2*key)): return false
+report.lsrk	458	1	true	false	refused	5	return true
+report.lsrk	462	1	<	<=	refused	0	for i in 0..<cases.len:
+report.lsrk	472	1	>	>=	refused	14	if leaders>5 or leaders>as_u64(total): return LO_UNITS_STEP|9
+report.lsrk	472	1	leaders>5 or leaders>as_u64(total)	true	refused	9	if leaders>5 or leaders>as_u64(total): return LO_UNITS_STEP|9
+report.lsrk	472	1	leaders>5 or leaders>as_u64(total)	false	SURVIVED	6	if leaders>5 or leaders>as_u64(total): return LO_UNITS_STEP|9
+report.lsrk	472	1	>	>=	refused	4	if leaders>5 or leaders>as_u64(total): return LO_UNITS_STEP|9
+report.lsrk	472	1	or	and	SURVIVED	5	if leaders>5 or leaders>as_u64(total): return LO_UNITS_STEP|9
+report.lsrk	473	2	+	-	refused	6	let need=11+2*leaders+as_u64(errs.len)
+report.lsrk	474	1	need>as_u64(result.len)	false	refused	13	if need>as_u64(result.len): return lo_units_short(loan: 8, need:)
+report.lsrk	474	1	>	>=	refused	7	if need>as_u64(result.len): return lo_units_short(loan: 8, need:)
+report.lsrk	474	1	need>as_u64(result.len)	true	refused	9	if need>as_u64(result.len): return lo_units_short(loan: 8, need:)
+report.lsrk	481	1	<	<=	refused	0	for i in 0..<5:
+report.lsrk	483	1	<	<=	refused	0	for j in 0..<as_u32(leaders):
+report.lsrk	485	1	>=	>	SURVIVED	10	if index>=as_u64(total): return LO_UNITS_STEP|9
+report.lsrk	485	1	index>=as_u64(total)	true	refused	9	if index>=as_u64(total): return LO_UNITS_STEP|9
+report.lsrk	485	1	index>=as_u64(total)	false	SURVIVED	8	if index>=as_u64(total): return LO_UNITS_STEP|9
+report.lsrk	487	2	+	-	refused	7	result[12+2*j]=cases.at(2*as_u32(index)+1)
+report.lsrk	489	1	<	<=	refused	0	for i in 0..<errs.len:
+report.lsrk	501	1	bad!=0	true	refused	6	if bad!=0: return LO_UNITS_REFUSED|bad
+report.lsrk	501	1	bad!=0	false	SURVIVED	13	if bad!=0: return LO_UNITS_REFUSED|bad
+report.lsrk	501	1	!=	==	refused	7	if bad!=0: return LO_UNITS_REFUSED|bad
+report.lsrk	502	1	!=	==	refused	16	if inputs.len!=packages.len: return LO_UNITS_STEP
+report.lsrk	502	1	inputs.len!=packages.len	false	SURVIVED	10	if inputs.len!=packages.len: return LO_UNITS_STEP
+report.lsrk	502	1	inputs.len!=packages.len	true	refused	5	if inputs.len!=packages.len: return LO_UNITS_STEP
+report.lsrk	507	1	>	>=	refused	5	if 5*n>as_u64(a.len): return lo_units_short(loan: 1, need: 5*n)
+report.lsrk	507	1	5*n>as_u64(a.len)	false	refused	6	if 5*n>as_u64(a.len): return lo_units_short(loan: 1, need: 5*n)
+report.lsrk	507	1	5*n>as_u64(a.len)	true	refused	2	if 5*n>as_u64(a.len): return lo_units_short(loan: 1, need: 5*n)
+report.lsrk	508	1	n>as_u64(g.len)	true	refused	8	if n>as_u64(g.len): return lo_units_short(loan: 2, need: n)
+report.lsrk	508	1	n>as_u64(g.len)	false	refused	6	if n>as_u64(g.len): return lo_units_short(loan: 2, need: n)
+report.lsrk	508	1	>	>=	refused	5	if n>as_u64(g.len): return lo_units_short(loan: 2, need: n)
+report.lsrk	510	1	>	>=	refused	9	if bneed>as_u64(b.len): return lo_units_short(loan: 3, need: bneed)
+report.lsrk	510	1	bneed>as_u64(b.len)	true	refused	3	if bneed>as_u64(b.len): return lo_units_short(loan: 3, need: bneed)
+report.lsrk	510	1	bneed>as_u64(b.len)	false	refused	4	if bneed>as_u64(b.len): return lo_units_short(loan: 3, need: bneed)
+report.lsrk	512	1	cneed>as_u64(c.len)	false	refused	16	if cneed>as_u64(c.len): return lo_units_short(loan: 4, need: cneed)
+report.lsrk	512	1	>	>=	refused	5	if cneed>as_u64(c.len): return lo_units_short(loan: 4, need: cneed)
+report.lsrk	512	1	cneed>as_u64(c.len)	true	refused	3	if cneed>as_u64(c.len): return lo_units_short(loan: 4, need: cneed)
+report.lsrk	513	1	1+8*n>as_u64(e.len)	false	refused	7	if 1+8*n>as_u64(e.len): return lo_units_short(loan: 6, need: 1+8*n)
+report.lsrk	513	1	1+8*n>as_u64(e.len)	true	refused	6	if 1+8*n>as_u64(e.len): return lo_units_short(loan: 6, need: 1+8*n)
+report.lsrk	513	1	>	>=	refused	5	if 1+8*n>as_u64(e.len): return lo_units_short(loan: 6, need: 1+8*n)
+report.lsrk	514	1	>	>=	refused	7	if 5*r>as_u64(f.len): return lo_units_short(loan: 7, need: 5*r)
+report.lsrk	514	1	5*r>as_u64(f.len)	false	refused	5	if 5*r>as_u64(f.len): return lo_units_short(loan: 7, need: 5*r)
+report.lsrk	514	1	5*r>as_u64(f.len)	true	refused	4	if 5*r>as_u64(f.len): return lo_units_short(loan: 7, need: 5*r)
+report.lsrk	517	1	not lo_units_report_zeros(count: 5, edit cells: work)	true	refused	7	if not lo_units_report_zeros(count: 5, edit cells: work): return LO_UNITS_STEP
+report.lsrk	517	1	not lo_units_report_zeros(count: 5, edit cells: work)	false	refused	5	if not lo_units_report_zeros(count: 5, edit cells: work): return LO_UNITS_STEP
+report.lsrk	517	1	not	(removed)	refused	5	if not lo_units_report_zeros(count: 5, edit cells: work): return LO_UNITS_STEP
+report.lsrk	518	1	not	(removed)	refused	9	if not lo_units_report_zeros(count: 5, edit cells: info): return LO_UNITS_STEP
+report.lsrk	518	1	not lo_units_report_zeros(count: 5, edit cells: info)	true	refused	3	if not lo_units_report_zeros(count: 5, edit cells: info): return LO_UNITS_STEP
+report.lsrk	518	1	not lo_units_report_zeros(count: 5, edit cells: info)	false	refused	7	if not lo_units_report_zeros(count: 5, edit cells: info): return LO_UNITS_STEP
+report.lsrk	520	1	not lo_units_report_prices(units:, edit a:, edit g:)	false	refused	6	if not lo_units_report_prices(units:, edit a:, edit g:): return LO_UNITS_STEP
+report.lsrk	520	1	not	(removed)	refused	4	if not lo_units_report_prices(units:, edit a:, edit g:): return LO_UNITS_STEP
+report.lsrk	520	1	not lo_units_report_prices(units:, edit a:, edit g:)	true	refused	3	if not lo_units_report_prices(units:, edit a:, edit g:): return LO_UNITS_STEP
+report.lsrk	522	1	wide!=0	false	SURVIVED	22	if wide!=0: return wide
+report.lsrk	522	1	!=	==	refused	9	if wide!=0: return wide
+report.lsrk	522	1	wide!=0	true	refused	6	if wide!=0: return wide
+report.lsrk	526	1	lo_units_projection(keys: b.take(2*k), text:, edit cells: c)!=as_u64(3+k)	false	refused	16	if lo_units_projection(keys: b.take(2*k), text:, edit cells: c)!=as_u64(3+k): return LO_UNITS_STEP|2
+report.lsrk	526	1	lo_units_projection(keys: b.take(2*k), text:, edit cells: c)!=as_u64(3+k)	true	refused	4	if lo_units_projection(keys: b.take(2*k), text:, edit cells: c)!=as_u64(3+k): return LO_UNITS_STEP|2
+report.lsrk	526	1	!=	==	refused	5	if lo_units_projection(keys: b.take(2*k), text:, edit cells: c)!=as_u64(3+k): return LO_UNITS_STEP|2
+report.lsrk	531	1	not lo_units_report_select(k:, c:, edit b:, edit whole:, edit sel:, edit named:)	false	refused	9	if not lo_units_report_select(k:, c:, edit b:, edit whole:, edit sel:, edit named:): return LO_UNITS_STEP|2
+report.lsrk	531	1	not	(removed)	refused	8	if not lo_units_report_select(k:, c:, edit b:, edit whole:, edit sel:, edit named:): return LO_UNITS_STEP|2
+report.lsrk	531	1	not lo_units_report_select(k:, c:, edit b:, edit whole:, edit sel:, edit named:)	true	refused	4	if not lo_units_report_select(k:, c:, edit b:, edit whole:, edit sel:, edit named:): return LO_UNITS_STEP|2
+report.lsrk	532	1	!=	==	refused	7	if lo_units_ranges(keys: b.take(2*sel.len), text:, edit cells: c)!=as_u64(3+8*sel.len): return LO_UNITS_STEP|3
+report.lsrk	532	1	lo_units_ranges(keys: b.take(2*sel.len), text:, edit cells: c)!=as_u64(3+8*sel.len)	false	refused	8	if lo_units_ranges(keys: b.take(2*sel.len), text:, edit cells: c)!=as_u64(3+8*sel.len): return LO_UNITS_STEP|3
+report.lsrk	532	1	lo_units_ranges(keys: b.take(2*sel.len), text:, edit cells: c)!=as_u64(3+8*sel.len)	true	refused	4	if lo_units_ranges(keys: b.take(2*sel.len), text:, edit cells: c)!=as_u64(3+8*sel.len): return LO_UNITS_STEP|3
+report.lsrk	538	1	indexed!=0	true	refused	9	if indexed!=0: return indexed
+report.lsrk	538	1	indexed!=0	false	SURVIVED	7	if indexed!=0: return indexed
+report.lsrk	538	1	!=	==	refused	5	if indexed!=0: return indexed
+report.lsrk	539	1	not	(removed)	refused	6	if not lo_units_report_named(text:, whole:, named:, edit names:, edit slots:, edit entries:): return LO_UNITS_STEP|3
+report.lsrk	539	1	not lo_units_report_named(text:, whole:, named:, edit names:, edit slots:, edit entries:)	true	refused	4	if not lo_units_report_named(text:, whole:, named:, edit names:, edit slots:, edit entries:): return LO_UNITS_STEP|3
+report.lsrk	539	1	not lo_units_report_named(text:, whole:, named:, edit names:, edit slots:, edit entries:)	false	refused	6	if not lo_units_report_named(text:, whole:, named:, edit names:, edit slots:, edit entries:): return LO_UNITS_STEP|3
+report.lsrk	542	1	not	(removed)	refused	7	if not lo_units_report_owner_table(n: packages.len, owners:, edit first: owner_first, edit spans: owner_spans): return LO_UNITS_STEP|4
+report.lsrk	542	1	not lo_units_report_owner_table(n: packages.len, owners:, edit first: owner_first, edit spans: owner_spans)	false	refused	5	if not lo_units_report_owner_table(n: packages.len, owners:, edit first: owner_first, edit spans: owner_spans): return LO_UNITS_STEP|4
+report.lsrk	542	1	not lo_units_report_owner_table(n: packages.len, owners:, edit first: owner_first, edit spans: owner_spans)	true	refused	3	if not lo_units_report_owner_table(n: packages.len, owners:, edit first: owner_first, edit spans: owner_spans): return LO_UNITS_STEP|4
+report.lsrk	545	1	not lo_units_report_edges(text:, packages:, labels:, edit first:, edit edges:)	true	refused	5	if not lo_units_report_edges(text:, packages:, labels:, edit first:, edit edges:): return LO_UNITS_STEP|4
+report.lsrk	545	1	not lo_units_report_edges(text:, packages:, labels:, edit first:, edit edges:)	false	refused	6	if not lo_units_report_edges(text:, packages:, labels:, edit first:, edit edges:): return LO_UNITS_STEP|4
+report.lsrk	545	1	not	(removed)	refused	9	if not lo_units_report_edges(text:, packages:, labels:, edit first:, edit edges:): return LO_UNITS_STEP|4
+report.lsrk	548	1	not lo_units_report_flags(count: packages.len, edit cells: seen)	true	refused	10	if not lo_units_report_flags(count: packages.len, edit cells: seen): return LO_UNITS_STEP|4
+report.lsrk	548	1	not lo_units_report_flags(count: packages.len, edit cells: seen)	false	refused	11	if not lo_units_report_flags(count: packages.len, edit cells: seen): return LO_UNITS_STEP|4
+report.lsrk	548	1	not	(removed)	refused	5	if not lo_units_report_flags(count: packages.len, edit cells: seen): return LO_UNITS_STEP|4
+report.lsrk	549	1	not lo_units_report_flags(count: packages.len, edit cells: done)	true	refused	8	if not lo_units_report_flags(count: packages.len, edit cells: done): return LO_UNITS_STEP|4
+report.lsrk	549	1	not	(removed)	refused	5	if not lo_units_report_flags(count: packages.len, edit cells: done): return LO_UNITS_STEP|4
+report.lsrk	549	1	not lo_units_report_flags(count: packages.len, edit cells: done)	false	refused	5	if not lo_units_report_flags(count: packages.len, edit cells: done): return LO_UNITS_STEP|4
+report.lsrk	551	1	!=	==	refused	5	if (o&LO_UNITS_REFUSED)!=0: return o
+report.lsrk	551	1	(o&LO_UNITS_REFUSED)!=0	false	SURVIVED	6	if (o&LO_UNITS_REFUSED)!=0: return o
+report.lsrk	551	1	(o&LO_UNITS_REFUSED)!=0	true	refused	6	if (o&LO_UNITS_REFUSED)!=0: return o
+report.lsrk	552	1	o>as_u64(f.len)	true	refused	4	if o>as_u64(f.len): return lo_units_short(loan: 7, need: lo_units_need(n: o, d: 5*r, s: 0))
+report.lsrk	552	1	>	>=	refused	5	if o>as_u64(f.len): return lo_units_short(loan: 7, need: lo_units_need(n: o, d: 5*r, s: 0))
+report.lsrk	552	1	o>as_u64(f.len)	false	refused	5	if o>as_u64(f.len): return lo_units_short(loan: 7, need: lo_units_need(n: o, d: 5*r, s: 0))
+report.lsrk	555	1	>	>=	refused	11	if dneed>as_u64(d.len): return lo_units_short(loan: 5, need: dneed)
+report.lsrk	555	1	dneed>as_u64(d.len)	true	refused	4	if dneed>as_u64(d.len): return lo_units_short(loan: 5, need: dneed)
+report.lsrk	555	1	dneed>as_u64(d.len)	false	refused	4	if dneed>as_u64(d.len): return lo_units_short(loan: 5, need: dneed)
+report.lsrk	556	1	lo_units_endpoints(ordinary: as_u32(info.at(2)), count:, rows: c.take(3*units.len), paths: b.take(2*as_u32(paths)), owners: f.take(as_u32(o)), text:, edit cells: d)!=dneed	false	refused	7	if lo_units_endpoints(ordinary: as_u32(info.at(2)), count:, rows: c.take(3*units.len), paths: b.take(2*as_u32(paths)), owners: f.take(as_u32(o)), text:, edit cells: d)!=dneed: return LO_UNITS_STEP|4
+report.lsrk	556	1	lo_units_endpoints(ordinary: as_u32(info.at(2)), count:, rows: c.take(3*units.len), paths: b.take(2*as_u32(paths)), owners: f.take(as_u32(o)), text:, edit cells: d)!=dneed	true	refused	6	if lo_units_endpoints(ordinary: as_u32(info.at(2)), count:, rows: c.take(3*units.len), paths: b.take(2*as_u32(paths)), owners: f.take(as_u32(o)), text:, edit cells: d)!=dneed: return LO_UNITS_STEP|4
+report.lsrk	556	1	!=	==	refused	5	if lo_units_endpoints(ordinary: as_u32(info.at(2)), count:, rows: c.take(3*units.len), paths: b.take(2*as_u32(paths)), owners: f.take(as_u32(o)), text:, edit cells: d)!=dneed: return LO_UNITS_STEP|4
+report.lsrk	559	1	!=	==	refused	7	if lo_units_price_start(rows: a.take(5*units.len), text:, edit cells: e)!=1+8*n: return LO_UNITS_STEP|5
+report.lsrk	559	1	lo_units_price_start(rows: a.take(5*units.len), text:, edit cells: e)!=1+8*n	true	refused	4	if lo_units_price_start(rows: a.take(5*units.len), text:, edit cells: e)!=1+8*n: return LO_UNITS_STEP|5
+report.lsrk	559	1	lo_units_price_start(rows: a.take(5*units.len), text:, edit cells: e)!=1+8*n	false	refused	5	if lo_units_price_start(rows: a.take(5*units.len), text:, edit cells: e)!=1+8*n: return LO_UNITS_STEP|5
+report.lsrk	563	1	swept!=0	true	refused	12	if swept!=0: return swept
+report.lsrk	563	1	swept!=0	false	SURVIVED	6	if swept!=0: return swept
+report.lsrk	563	1	!=	==	refused	5	if swept!=0: return swept
+report.lsrk	564	1	not lo_units_report_every(text:, units:, count:, e:, edit dst:, edit errs:, edit info:, edit work:)	true	refused	10	if not lo_units_report_every(text:, units:, count:, e:, edit dst:, edit errs:, edit info:, edit work:): return LO_UNITS_STEP|7
+report.lsrk	564	1	not lo_units_report_every(text:, units:, count:, e:, edit dst:, edit errs:, edit info:, edit work:)	false	refused	6	if not lo_units_report_every(text:, units:, count:, e:, edit dst:, edit errs:, edit info:, edit work:): return LO_UNITS_STEP|7
+report.lsrk	564	1	not	(removed)	refused	7	if not lo_units_report_every(text:, units:, count:, e:, edit dst:, edit errs:, edit info:, edit work:): return LO_UNITS_STEP|7
+report.lsrk	565	1	not	(removed)	refused	5	if not lo_units_report_order(text:, perrs:, edit b:, edit c:, edit errs:): return LO_UNITS_STEP|8
+report.lsrk	565	1	not lo_units_report_order(text:, perrs:, edit b:, edit c:, edit errs:)	true	refused	6	if not lo_units_report_order(text:, perrs:, edit b:, edit c:, edit errs:): return LO_UNITS_STEP|8
+report.lsrk	565	1	not lo_units_report_order(text:, perrs:, edit b:, edit c:, edit errs:)	false	refused	7	if not lo_units_report_order(text:, perrs:, edit b:, edit c:, edit errs:): return LO_UNITS_STEP|8
+report.lsrk	567	1	!=	==	refused	8	if copied!=0: return copied
+report.lsrk	567	1	copied!=0	true	refused	6	if copied!=0: return copied
+report.lsrk	567	1	copied!=0	false	SURVIVED	6	if copied!=0: return copied
+report.lsrk	570	1	lo_units_rank(rows: b.take(cases.len), text:, checked:, edit cells: c)!=0	true	refused	5	if lo_units_rank(rows: b.take(cases.len), text:, checked:, edit cells: c)!=0: return LO_UNITS_STEP|9
+report.lsrk	570	1	lo_units_rank(rows: b.take(cases.len), text:, checked:, edit cells: c)!=0	false	refused	5	if lo_units_rank(rows: b.take(cases.len), text:, checked:, edit cells: c)!=0: return LO_UNITS_STEP|9
+report.lsrk	570	1	!=	==	refused	4	if lo_units_rank(rows: b.take(cases.len), text:, checked:, edit cells: c)!=0: return LO_UNITS_STEP|9
+report.lsrk	571	1	>	>=	refused	8	if info.at(3)>as_u64(priced.len): return lo_units_short(loan: 9, need: info.at(3))
+report.lsrk	571	1	info.at(3)>as_u64(priced.len)	false	refused	5	if info.at(3)>as_u64(priced.len): return lo_units_short(loan: 9, need: info.at(3))
+report.lsrk	571	1	info.at(3)>as_u64(priced.len)	true	refused	3	if info.at(3)>as_u64(priced.len): return lo_units_short(loan: 9, need: info.at(3))
+report.lsrk	572	1	>	>=	refused	16	if info.at(1)>as_u64(dst.len): return lo_units_short(loan: 10, need: info.at(1))
+report.lsrk	572	1	info.at(1)>as_u64(dst.len)	false	refused	10	if info.at(1)>as_u64(dst.len): return lo_units_short(loan: 10, need: info.at(1))
+report.lsrk	572	1	info.at(1)>as_u64(dst.len)	true	refused	8	if info.at(1)>as_u64(dst.len): return lo_units_short(loan: 10, need: info.at(1))

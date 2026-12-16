@@ -1,0 +1,62 @@
+file	seed	line	column	result	mutated source
+assets.lsrk	2	5	22	refused	var a=GdrAsset(code: 1, handle: 0, key: 0, kind:, generated:, line:, first:, count:)
+assets.lsrk	2	5	33	refused	var a=GdrAsset(code: 0, handle: 1, key: 0, kind:, generated:, line:, first:, count:)
+assets.lsrk	2	5	41	refused	var a=GdrAsset(code: 0, handle: 0, key: 1, kind:, generated:, line:, first:, count:)
+attributes.lsrk	22	27	4	refused	if false: return a
+attributes.lsrk	40	88	4	refused	if true: return gdr_error(code: 6, at: prior.len, tag:)
+codec.lsrk	11	17	6	refused	if true: at=e.at+4
+data.lsrk	4	30	16	refused	if rows.len==0 and retired.len%2!=0: return gdr_error(code: 1, at: 0, tag: 0)
+data.lsrk	6	36	5	refused	if false: return gdr_error(code: 2, at: owner, tag: t)
+data.lsrk	7	37	5	refused	if false: return gdr_error(code: 2, at: owner, tag: t)
+data.lsrk	8	57	6	refused	if false: return gdr_error(code: 1, at: i, tag: 0)
+data.lsrk	11	63	6	refused	if false: return gdr_error(code: 1, at: i, tag: 0)
+data.lsrk	17	74	8	refused	if false: return gdr_error(code: 6, at: i, tag:)
+data.lsrk	18	74	8	refused	if true: return gdr_error(code: 6, at: i, tag:)
+data.lsrk	19	74	20	refused	if retired[2*j]!=p and retired[2*j+1]==tag: return gdr_error(code: 6, at: i, tag:)
+data.lsrk	19	74	42	refused	if retired[2*j]==p and retired[2*j+1]!=tag: return gdr_error(code: 6, at: i, tag:)
+data.lsrk	20	74	24	refused	if retired[2*j]==p or retired[2*j+1]==tag: return gdr_error(code: 6, at: i, tag:)
+data.lsrk	21	76	7	refused	if true:
+data.lsrk	24	79	8	refused	if false: return gdr_error(code: 7, at: i, tag:)
+data.lsrk	25	80	8	refused	if false: return gdr_error(code: 9, at: i, tag:)
+data.lsrk	26	81	8	refused	if false: inline_value=0
+data.lsrk	27	81	30	refused	if owned or (row.flags&8)==0: inline_value=0
+data.lsrk	28	81	8	refused	if true: inline_value=0
+data.lsrk	29	83	7	refused	if false: return gdr_error(code: 8, at: i, tag:)
+data.lsrk	30	86	9	refused	if kind>12:
+data.lsrk	34	89	6	refused	if false: return gdr_error(code: 1, at: i, tag: 0)
+data.lsrk	38	101	16	refused	if inline_value==0 and not copyable: return gdr_error(code: 10, at: 0, tag: 0)
+data.lsrk	39	101	4	refused	if false: return gdr_error(code: 10, at: 0, tag: 0)
+development.lsrk	6	12	24	refused	if not gd_utf8(prefix) and not gd_utf8(name): return 0
+development.lsrk	8	12	4	refused	if false: return 0
+development.lsrk	9	14	4	refused	if true:
+evolve.lsrk	1	8	13	refused	if x.end==0 and y.end==0 or graph.bytes>bytes.len: return gdsh_refuse(why: 1)
+evolve.lsrk	1	8	25	refused	if x.end==0 or y.end==0 and graph.bytes>bytes.len: return gdsh_refuse(why: 1)
+evolve.lsrk	2	8	39	refused	if x.end==0 or y.end==0 or graph.bytes>=bytes.len: return gdsh_refuse(why: 1)
+evolve.lsrk	4	19	10	refused	if a[p]!=17 and q!=GD_NONE and b[q+7]==0 and gd_plan_needed(old: a, now: b, p:, q:):
+evolve.lsrk	4	19	40	refused	if a[p]==17 and q!=GD_NONE and b[q+7]!=0 and gd_plan_needed(old: a, now: b, p:, q:):
+evolve.lsrk	7	35	15	refused	if offsets.len<=as_u32(old[4])/8:
+evolve.lsrk	14	48	12	refused	if old[p]==now[q] or old[p+1]!=now[q+1] or (kind==13 and old[p+2]!=now[q+2]):
+evolve.lsrk	14	48	32	refused	if old[p]!=now[q] or old[p+1]==now[q+1] or (kind==13 and old[p+2]!=now[q+2]):
+evolve.lsrk	14	48	68	refused	if old[p]!=now[q] or old[p+1]!=now[q+1] or (kind==13 and old[p+2]==now[q+2]):
+evolve.lsrk	16	64	11	refused	if kind!=11 and now[q+7]!=as_u64(GD_NONE):
+evolve.lsrk	18	66	17	refused	if as_u64(n)>=now[q+7]:
+evolve.lsrk	21	79	7	refused	if true:
+evolve.lsrk	22	79	7	accepted	if false:
+evolve.lsrk	23	79	8	refused	if w!=GD_NONE:
+evolve.lsrk	24	82	7	refused	if  gd_append_span(edit r:, src:, edit dst:, start:): return r
+evolve.lsrk	26	88	7	refused	if false:
+evolve.lsrk	27	94	7	refused	if false: return r
+evolve.lsrk	28	95	7	refused	if true: return r
+evolve.lsrk	29	95	7	refused	if  gd_append_span(edit r:, src:, edit dst:, start:): return r
+evolve.lsrk	30	95	7	refused	if false: return r
+evolve.lsrk	34	108	6	refused	if false:
+evolve.lsrk	37	123	6	accepted	if true: offsets[at/8]=r.pos
+list.lsrk	10	26	4	refused	if false: return 8
+list.lsrk	20	53	11	accepted	if section<=6: return 2
+list.lsrk	22	68	4	refused	if false: return r
+list.lsrk	24	73	14	refused	if r.category!=0 or section==7: r.id=row.named_id
+list.lsrk	24	73	28	refused	if r.category==0 or section!=7: r.id=row.named_id
+list.lsrk	32	81	7	refused	if true: r.code=2
+list.lsrk	34	88	7	refused	if false: first=false
+list.lsrk	36	88	40	refused	if b.section<a.section or (b.section!=a.section and j<i): first=false
+list.lsrk	37	89	6	refused	if true: r.index+=1

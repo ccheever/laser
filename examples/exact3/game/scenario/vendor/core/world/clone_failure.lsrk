@@ -1,0 +1,19 @@
+// A write guard consumes its first-write privilege before cloning.
+// A callback panic leaves the original shared, with the mark visible.
+// Recheck uniqueness on every dereference, even on a caught failure.
+record GcWritePermit:
+	action: u32
+	written: bool
+	reason: u32
+
+// 0 reuse, 1 mark, 2 mark and clone, 3 still shared, 4 invalid input.
+@export_abi
+pub fn gc_resource_write_claim(written: bool, strong, weak: u64, edit text: Slice[u8]) -> GcWritePermit:
+	facets no_gc, fuel
+	let invalid=GcWritePermit(action: 4, written:, reason: 0)
+	if strong==0: return invalid
+	let action=gc_resource_touch(written:, strong:, weak:)
+	if action!=3: return GcWritePermit(action:, written: true, reason: 0)
+	let n=gd_copy(edit dst: text, at: 0, src: b"made this world's own above")
+	if n==GD_NONE: return invalid
+	return GcWritePermit(action:, written:, reason: n)

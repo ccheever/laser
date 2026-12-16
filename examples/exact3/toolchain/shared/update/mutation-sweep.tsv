@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/update/xtc_update.lsrk	4	1	and	or	refused	2	requires status<=2 and previous>=1 and toolchain>=1 and commit>=1 and head_age_warning<=1
+shared/update/xtc_update.lsrk	4	1	>=	>	refused	1	requires status<=2 and previous>=1 and toolchain>=1 and commit>=1 and head_age_warning<=1
+shared/update/xtc_update.lsrk	31	1	row.head_age_seconds>259200	false	refused	1	if row.head_age_seconds>259200: row.head_age_warning=1
+shared/update/xtc_update.lsrk	36	1	row.status!=1	true	refused	1	if row.status!=1: return false
+shared/update/xtc_update.lsrk	41	1	verified	false	refused	1	if verified: return row.verified
+shared/update/xtc_update.lsrk	41	1	verified	true	refused	1	if verified: return row.verified

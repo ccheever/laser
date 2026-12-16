@@ -1,0 +1,86 @@
+from "types.lsrk" import WebSpan
+
+// The first two groups contain the resource set and full dependencies.
+// Later groups start with a route name followed by its active resource set.
+// Both kinds of resource set arrive in version order. Join on the dependency
+// bytes so the Rust BTreeMap and all of its cloned keys disappear.
+fn web_bindings_has(text: Slice[u8], edit rows: Arena[WebSpan], first, limit: u32, key: Slice[u8]) -> bool:
+	facets fuel
+	var lo=first
+	var hi=limit
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=rows.at(mid)
+		let order=base_compare(a: text.tail(row.start).take(row.count), b: key)
+		if order==0: return true
+		if order<0: lo=mid+1
+		else: hi=mid
+	return false
+
+// Encode one scalar at a time so an otherwise valid route name never
+// needs a six-times-larger scratch allocation. The sanitizer carries
+// the preceding dash count between complete JSON escape sequences.
+fn web_bindings_quoted(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return -2
+	if dst.len<2: return -1
+	var state: FixedArray[u32,2]=fixed_new()
+	var raw: FixedArray[u8,6]=fixed_new()
+	dst[0]=34
+	var n: u32=1
+	var i: u32=0
+	while i<s.len:
+		let scalar=base_scalar(s:, at: i)
+		let size=base_escape(edit dst: raw.as_mut_slice(), at: 0, x: as_u32(scalar))
+		let used=web_escape_inline_script_part(raw: raw.as_slice().take(as_u32(size)), last: 1, edit state: state.as_mut_slice(), edit dst: dst.tail_mut(n))
+		if used<0: return used
+		n+=as_u32(used)
+		i=as_u32(scalar>>32)
+	if n>=dst.len: return -1
+	dst[n]=34
+	return as_i64(n)+1
+
+// marks[0] is the sticky visit_resource_inputs delta. Each following
+// word ends one result. Discard both output loans on a negative reply.
+@export_abi
+pub fn web_bindings_exclusions(item, text: Slice[u8], ends, groups: Slice[u32], edit marks: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if groups.len<2 or groups[0]>groups[1] or groups[groups.len-1]!=ends.len: return -2
+	for i in 2..<groups.len:
+		if groups[i]<=groups[i-1]: return -2
+	if marks.len<=groups[1]-groups[0]: return -1
+	if base_validate(item)!=as_u64(item.len): return -2
+	var rows: Arena[WebSpan]=arena_new(0)
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>text.len: return -2
+		let s=text.take(end).tail(start)
+		if base_validate(s)!=as_u64(s.len): return -2
+		if not rows.push(WebSpan(start:, count: end-start)): return -1
+		start=end
+	if start!=text.len: return -2
+	var n: u32=0
+	marks[0]=0
+	for i in groups[0]..<groups[1]:
+		let dep=rows.at(i)
+		let key=text.tail(dep.start).take(dep.count)
+		var any=false
+		if web_bindings_has(text:, edit rows:, first: 0, limit: groups[0], key:):
+			for j in 2..<groups.len:
+				let at=groups[j-1]
+				if web_bindings_has(text:, edit rows:, first: at+1, limit: groups[j], key:): continue
+				if any and not web_sanitize_append(s: b"||", edit dst:, edit n:): return -1
+				if not web_sanitize_append(s: item, edit dst:, edit n:): return -1
+				if not web_sanitize_append(s: b"[1]===", edit dst:, edit n:): return -1
+				let name=rows.at(at)
+				let size=web_bindings_quoted(s: text.tail(name.start).take(name.count), edit dst: dst.tail_mut(n))
+				if size<0: return size
+				n+=as_u32(size)
+				any=true
+		if any:
+			if not web_sanitize_append(s: b"?undefined:", edit dst:, edit n:): return -1
+			marks[0]=1
+		if not web_sanitize_append(s: key, edit dst:, edit n:): return -1
+		marks[i-groups[0]+1]=n
+	return as_i64(n)

@@ -144,24 +144,25 @@ def oracle():
         args+=["--extern",name+"="+artifacts[name]]
     os.environ["GAME_SRC"]=str(game)
     if not bench and (here/"oracle/generated.rs").exists():
-        # Preserve the platform module for native Apple builds of the probe.
         shutil.copytree(here/"oracle/adapter", work/"adapter")
-        shutil.copyfile(game/"os-text/src/apple_ffi.rs",work/"adapter/apple_ffi.rs")
         shutil.copyfile(here/"oracle/generated.rs",work/"generated.rs")
         run(*args,work/"generated.rs","-O","-C","debug-assertions=yes","-C","overflow-checks=yes",
             "-C","link-arg="+str(work/"port.o"),"-o",work/"generated",cwd=game)
         info["generated"]=json.loads(run("./generated").stdout)
         assert info["generated"] and min(info["generated"].values())>=1000000
         print("Generated comparisons:",info["generated"],flush=True)
+        from apple import probe
+        probe(run,here,work,game,args+["--extern","exact_gpu_device="+artifacts["exact_gpu_device"]],info)
     if bench:
         args+=["-O","-C","overflow-checks=yes","-C","link-arg="+str(work/"port.o")]
     run(*args,here/"oracle"/("bench.rs" if bench else "vectors.rs"),"-o",work/"record",cwd=game)
 
 def replay(code):
     data=run("./record").stdout
+    data+=(work/"apple.txt").read_text()
     assert data.strip()
     assert Path("oracle/vectors.txt").read_text()==data, "stock answers differ from committed vectors"
-    tests=code+Path("oracle/replay.lsrk").read_text()+"\n"
+    tests=code+Path("oracle/replay.lsrk").read_text()+Path("oracle/apple_replay.lsrk").read_text()+"\n"
     groups={}
     for row in data.splitlines():
         tag,count,encoded=row.split()
@@ -200,7 +201,7 @@ def cargo_tests(root,pkg,trace=False):
     return result
 
 def integrated():
-    info["platform_skips"]=([] if sys.platform=="darwin" else ["CoreText and CoreGraphics Apple-only tests"])
+    info["platform_skips"]=([] if sys.platform=="darwin" else ["Real CoreText and CoreGraphics","Metal painter submission and readback"])
     info["stock"]=cargo_tests(game,package)
     info["stock_dependent"]=cargo_tests(game,cfg["dependent"])
     instrument(work,cfg["entries"])

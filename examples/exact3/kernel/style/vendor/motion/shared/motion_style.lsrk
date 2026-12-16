@@ -1,0 +1,115 @@
+// Vendor this file, motion_style_core.lsrk and motion_slots.lsrk together.
+from "motion_slots.lsrk" import num_utf8, motion_equal_ascii
+from "motion_style_core.lsrk" import MotionSpan, motion_parse_trim, motion_parse_selector, motion_transition_eq, motion_transition_property_covers, motion_transitions_parse, motion_animations_parse, motion_parse_easing
+
+// A diagnostic is a byte span of the original input, before trimming.
+// items counts published rows on success and required rows on short output.
+pub record MotionStyleParse:
+	code: u32
+	first: u32
+	count: u32
+	items: u32
+
+pub record MotionStyleItem:
+	kind: u32
+	property: u32
+	timing: u32
+	name_first: u32
+	name_count: u32
+	duration: f64
+	delay: f64
+
+// Each key associates a keyframes name in a borrowed string pool with
+// one of its resolved property slots. Several rows may name the same rule.
+pub record MotionStyleKey:
+	first: u32
+	count: u32
+	property: u32
+
+const STYLE_NONE: u32=4294967295
+const STYLE_SHORT: u32=4294967294
+
+pub fn motion_style_request(name: Slice[u8]) -> u32:
+	if motion_equal_ascii(a: name, b: b"transition"): return 0
+	if motion_equal_ascii(a: name, b: b"animation"): return 1
+	if motion_equal_ascii(a: name, b: b"timing") or motion_equal_ascii(a: name, b: b"transition-timing-function") or motion_equal_ascii(a: name, b: b"animation-timing-function"): return 2
+	if motion_equal_ascii(a: name, b: b"property") or motion_equal_ascii(a: name, b: b"transition-property"): return 3
+	return STYLE_NONE
+
+fn style_error(code: u32, span: MotionSpan) -> MotionStyleParse:
+	return MotionStyleParse(code:, first: span.first, count: span.count, items: 0)
+
+fn style_index(x: f64) -> u32:
+	return as_u32(f64_to_i64_sat(x))
+
+// No output row changes on refusal. The scratch contents are temporary.
+pub fn motion_style_parse_into(kind: u32, s: Slice[u8], edit scratch: Slice[f64], edit items: Slice[MotionStyleItem]) -> MotionStyleParse:
+	var span=MotionSpan(first: 0, count: s.len)
+	if not num_utf8(s) or kind>3: return style_error(code: STYLE_NONE, span:)
+	span=motion_parse_trim(s)
+	var meta: FixedArray[u32,9]=fixed_new()
+	var code=0
+	var n=1
+	var selector=STYLE_NONE
+	if kind==0:
+		code=motion_transitions_parse(s:, edit dst: scratch, edit meta: meta.as_mut_slice())
+		n=meta[2]
+	else if kind==1:
+		code=motion_animations_parse(s:, linked: true, edit rows: scratch, edit meta: meta.as_mut_slice())
+		n=meta[7]
+	else:
+		let value=s.tail(span.first).take(span.count)
+		if kind==2: code=motion_parse_easing(s: value, edit dst: scratch)
+		else:
+			selector=motion_parse_selector(value)
+			if selector==STYLE_NONE: code=2
+	if code!=0:
+		if meta[1]>0: span=MotionSpan(first: meta[0], count: meta[1])
+		else if kind==1 and meta[3]>0 and code!=101: span=MotionSpan(first: meta[2], count: meta[3])
+		return style_error(code:, span:)
+	if n>items.len: return MotionStyleParse(code: STYLE_SHORT, first: 0, count: 0, items: n)
+	var at=0
+	let total=n
+	for i in 0..<total:
+		var item=MotionStyleItem(kind:, property: selector, timing: STYLE_NONE, name_first: 0, name_count: 0, duration: 0.0, delay: 0.0)
+		if kind==0:
+			item.property=style_index(scratch[at])
+			item.duration=scratch[at+1]
+			item.delay=scratch[at+2]
+			item.timing=style_index(scratch[at+3])
+			at+=11+2*style_index(scratch[at+10])
+		else if kind==1:
+			item.name_first=style_index(scratch[at])
+			item.name_count=style_index(scratch[at+1])
+			item.duration=scratch[at+2]
+			item.delay=scratch[at+3]
+			item.timing=style_index(scratch[at+9])
+			at+=17+2*style_index(scratch[at+16])
+		else if kind==2: item.timing=style_index(scratch[3])
+		items[i]=item
+	return MotionStyleParse(code: 0, first: 0, count: 0, items: n)
+
+// Eight declarations plus one validation row, each with up to 65 stops.
+// For longer timing literals use the caller-sized variant above.
+pub fn motion_style_parse(kind: u32, s: Slice[u8], edit items: Slice[MotionStyleItem]) -> MotionStyleParse:
+	var scratch: FixedArray[f64,1323]=fixed_new()
+	return motion_style_parse_into(kind:, s:, edit scratch: scratch.as_mut_slice(), edit items:)
+
+// Bit p denotes property slot p. Invalid spans or slots return STYLE_NONE.
+// A timing function or a name without a matching rule has an empty mask.
+pub fn motion_style_properties(item: MotionStyleItem, s,names: Slice[u8], keys: Slice[MotionStyleKey]) -> u32:
+	var mask=0
+	if item.kind==2: return 0
+	if item.kind==0 or item.kind==3:
+		if item.property>30: return STYLE_NONE
+		for p in 0..<29:
+			if motion_transition_property_covers(selector: item.property, p:): mask=mask|(1<<p)
+		return mask
+	if item.kind!=1 or item.name_first>s.len or item.name_count>s.len-item.name_first: return STYLE_NONE
+	let name=s.tail(item.name_first).take(item.name_count)
+	for i in 0..<keys.len:
+		let key=keys[i]
+		if key.first>names.len or key.count>names.len-key.first or key.property>=29: return STYLE_NONE
+		if motion_transition_eq(s: name, t: names.tail(key.first).take(key.count)):
+			mask=mask|(1<<key.property)
+	return mask

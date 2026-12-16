@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/native_views.rs,326,src,partial,2,hooks.lsrk directory.lsrk local.lsrk,Swift bytes and discovery continuation and admission. Rust resolves the plan
-apple/tool/src/build/native_views/calls.rs,269,src,partial,2,hooks.lsrk calls.lsrk layout.lsrk registry.lsrk schema.lsrk provider.lsrk,K produces and consumes operation rows. Rust retains them between jobs
-apple/tool/src/build/native_views/frameworks.rs,296,src,partial,2,frameworks.lsrk images.lsrk,K owns target and dependency checks and signing arguments. Rust reads plist and tools and stages images
-apple/tool/src/build/native_views/local.rs,1017,src,partial,2,local.lsrk provider.lsrk compile.lsrk,Provider and registration and compiler generation. Rust holds plan checks and host state
+apple/tool/src/build/native_views.rs,326,src,complete,2,hooks.lsrk directory.lsrk local.lsrk native.lsrk,K owns hooks and traversal and iOS admission. Host supplies std::fs and dispatches the local.rs resolver request
+apple/tool/src/build/native_views/calls.rs,269,src,complete,2,hooks.lsrk calls.lsrk layout.lsrk registry.lsrk schema.lsrk provider.lsrk,K generates bindings and creates and consumes the operation rows. Host retains opaque bytes
+apple/tool/src/build/native_views/frameworks.rs,296,src,partial,2,frameworks.lsrk images.lsrk staging.lsrk,K owns image rows and ordered stage requests. Needs resident::copy_dir. Rust retains check_tree mac_framework_alias plist serde_json::Value and vtool checks. Host invokes xcrun file plutil and codesign
+apple/tool/src/build/native_views/local.rs,1017,src,partial,2,local.lsrk provider.lsrk providers.lsrk compile.lsrk,K owns ordered provider rows and target conflicts and compile requests. Needs the shared plan and provider loan. Rust retains local::load apple_access release and command validation
 apple/tool/src/build/native_views/registration_tests.rs,239,test,replayed,2,local.lsrk registry.lsrk reuse.lsrk,All three passed through the K archive including relink and clipboard
-apple/tool/src/build/native_views/reuse.rs,239,src,partial,2,reuse.lsrk cache.lsrk interfaces.lsrk,Import paths and argv with a K public interface copy job. New linked check pending
+apple/tool/src/build/native_views/reuse.rs,239,src,complete,2,reuse.lsrk cache.lsrk interfaces.lsrk compiler_job.lsrk,K orders the interface and compiler requests. Host calls std::fs xcrun run_swift and swift_module_cache. Five million matching compiler traces and five original Swift tests passed
 apple/tool/src/build/native_views/routes.rs,124,src,complete,2,routes.lsrk writer.lsrk,K owns all emitters. Ordered route and callback loans from the caller
-apple/tool/src/build/native_views/sdk.rs,229,src,partial,2,directory.lsrk sdk.lsrk,Directory job and ordered stores and link argv and manifest. Rust drives SwiftPM and resource copies
+apple/tool/src/build/native_views/sdk.rs,229,src,partial,2,directory.lsrk sdk.lsrk sdk_store.lsrk swiftpm.lsrk,K owns all three sorted stores and conflicts and SwiftPM argv and resource pairs. Needs resident::copy_dir. Rust retains publication checks std::fs and xcrun
 apple/tool/src/build/native_views/views.rs,139,src,complete,2,views.lsrk layout.lsrk schema.lsrk,View declarations and conversion on typed schema loans
-apple/tool/tests/native_input_links.rs,124,test,untouched,0,,Symbol fixture runs in Rust. Device products pending
-apple/tool/tests/native_views.rs,726,test,partial,1,directory.lsrk,Two active linked cases. Nine owned simulator cases pending
-apple/tool/tests/native_views/fixture.rs,364,test,partial,2,provider.lsrk views.lsrk calls.lsrk,create supplies typed schema inputs. Document and cold route pending
+apple/tool/tests/native_input_links.rs,124,test,replayed,1,../symbols/live.lsrk,Exact-name fixture and live link maps of nine device products passed via K ledger. See device-published-test.json
+apple/tool/tests/native_views.rs,726,test,partial,1,directory.lsrk local.lsrk providers.lsrk,Two active cases and all nine remaining plan inputs passed. Simulator::fresh_named needs a private CoreSimulator device set for UI
+apple/tool/tests/native_views/fixture.rs,364,test,replayed,2,providers.lsrk provider.lsrk views.lsrk calls.lsrk,All four helpers exercised on both platforms. Six matching original fixture plans and two signed bundle probes. UI checks belong to callers

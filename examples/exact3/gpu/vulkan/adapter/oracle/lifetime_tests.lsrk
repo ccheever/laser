@@ -1,0 +1,34 @@
+fn gv_step_word(b: Slice[u8], i: u32) -> u64:
+	return as_u64(b.read_u32_le(i))|(as_u64(b.read_u32_le(i+4))<<32)
+
+fn gv_step_case(data: Slice[u8]) -> bool:
+	facets fuel
+	var q: FixedArray[u64, 64]=fixed_new()
+	let size=as_u32(data[0])
+	var p: u32=1
+	for i in 0..<size:
+		q[i]=gv_step_word(b: data, i: p)
+		p+=8
+	let count=as_u32(data[p])
+	p+=1
+	for i in 0..<count:
+		let status=data.read_u32_le(p)
+		let code=as_i32(data.read_u32_le(p+4))
+		let expected=as_u32(data[p+8])
+		let n=as_u32(data[p+9])
+		q[17]=gv_step_word(b: data, i: p+10)
+		p+=18
+		let got=gv_lifetime_next(edit q: q.as_mut_slice(), status:, code:)
+		if got!=expected or q[0]!=as_u64(expected): return false
+		for j in 0..<n:
+			if q[as_u32(data[p])]!=gv_step_word(b: data, i: p+1): return false
+			p+=9
+	return p==data.len
+
+@export_abi
+pub fn test_gv_lifetime_guard() -> bool:
+	var short: FixedArray[u64,19]=fixed_new()
+	var row: FixedArray[u64,20]=fixed_new()
+	if gv_lifetime_next(edit q: short.as_mut_slice(), status: 0, code: 0)!=0: return false
+	row[0]=93
+	return gv_lifetime_next(edit q: row.as_mut_slice(), status: 0, code: 0)==0

@@ -62,7 +62,7 @@ seeds = sparse+[
     ("if not active: return entry","if not active: return 0"),
     ("comparisons[0]+=1","comparisons[0]+=2"),
     ("return as_u64(old)<<32","return 0"),
-    ("if visits[i]==visit: return scene_node_key","if visits[i]!=visit: return scene_node_key"),
+    ("if visits[i]==visit: return scene_linear_match","if visits[i]!=visit: return scene_linear_match"),
     ("if tag==0: width=b.read_u32_le(4)", "if tag!=0: width=b.read_u32_le(4)"),
     ("dst[j]=metrics[j]", "dst[j]=metrics[0]"),
     ("source=17+3*flavor","source=17"),
@@ -97,7 +97,7 @@ seeds = sparse+[
     ('if start>end or end>size:', 'if start>end:'),
     ('b"invalid base64 padding"', 'b"invalid base64 digit"'),
     ('dst[p+j]=doc[i+j+2]', 'dst[p+j]=doc[i+j+1]'),
-    ("slots[at]=scene_entry_order(as_u64(i))+1", "slots[at]=scene_entry_order(as_u64(i))+2"),
+    ("slots[i]=scene_entry_order(as_u64(i))+1", "slots[i]=scene_entry_order(as_u64(i))+2"),
     ("if native or as_u32(rows[i+1])!=0", "if as_u32(rows[i+1])!=0"),
     ("p.pending=tables", "p.pending=0"),
     ("if not p.taken: return 2","if not p.taken: return 3"),
@@ -136,6 +136,15 @@ audit_seeds = [
     ("record_layout","width>18446744073709551615-offset","false"),
     ("reorder_payload","as_u64(raw.len)>SCENE_REORDER_DROP_MAX_PAYLOAD_BYTES","as_u64(raw.len)>=SCENE_REORDER_DROP_MAX_PAYLOAD_BYTES"),
     ("exgl","version==3 and raw.len-i==12","false"),
+    ("reorder_payload","low>57343","low>=57343"),
+    ("reorder_payload"," and c!=13",""),
+    ("reorder_payload","state.before and offsets","offsets"),
+    ("presented_stack","slots[i]>slots[last]","slots[i]<slots[last]"),
+    ("presented_stack","as_u64(old)<<32","as_u64(route)<<32"),
+    ("presented_stack","visits[slots[mid]-1]<=visit","visits[slots[mid]-1]<visit"),
+    ("pixel_grid","if keys[0]==0:\n\t\t\tlet raw","if false:\n\t\t\tlet raw"),
+    ("pixel_grid","if key<id:","if key>id:"),
+    ("pixel_grid","if child<size and","if child>size and"),
 ]
 start_audit=len(seeds)
 seeds.extend((old,new) for _,old,new in audit_seeds)

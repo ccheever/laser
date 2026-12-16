@@ -1,0 +1,30 @@
+// A failed start sometimes means invalidation failed too. In that case
+// the layer remains claimed even though there is no usable link.
+// The host lends the validated UTF-8 bytes of the native String.
+@export_abi
+pub fn gm_pacing_quarantine(reason: Slice[u8]) -> bool:
+	facets fuel
+	let marker=b"replace the layer"
+	if reason.len<marker.len: return false
+	let count=reason.len-marker.len+1
+	for i in 0..<count:
+		if reason.eq_at(i,marker): return true
+	return false
+
+// Lookup after resolving a SurfaceId. A stopping link still exposes a
+// weak probe, but no caller may submit another job to it.
+@export_abi
+pub fn gm_pacing_access(attached: bool, kind: u32, probe: bool) -> u32:
+	if not attached: return 1
+	if kind==1 or (kind==2 and probe): return 0
+	return 2
+
+// Native handoff gets dropped before a visibility check or a wait.
+// 0 suspend, 1 wait, 2 publish, 3 stop for timeout, 4 stop for fault.
+@export_abi
+pub fn gm_pacing_handoff(visible, polled, pending, fault: bool) -> u32:
+	if not visible: return 0
+	if not polled: return 1
+	if fault: return 4
+	if pending: return 2
+	return 3

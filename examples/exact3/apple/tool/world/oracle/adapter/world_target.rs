@@ -49,21 +49,28 @@ pub fn build_target_world_archive_with_options(
                 }
             },
             19 => {
-                let pairs = k::strings(&bytes);
-                let worlds = pairs
-                    .chunks_exact(2)
-                    .map(|p| (p[0].clone(), p[1].clone()))
-                    .collect();
-                match world::build_archive_with_options(
+                // K returns ordered surface/package frames. Leave the Rust
+                // result map unallocated until the archive is published.
+                let mut pairs = k::Storage::default();
+                for field in k::frames(&bytes) {
+                    pairs.capture(field)?;
+                }
+                match world::archive_from_pairs(
                     &root(),
                     app,
-                    &worlds,
+                    &pairs,
                     target,
                     out,
                     job[16] & 1 != 0,
                     job[16] & 2 != 0,
                 ) {
-                    Ok(archive) => product = Some((archive, worlds)),
+                    Ok(archive) => {
+                        let worlds = k::strings(pairs.lend())
+                            .chunks_exact(2)
+                            .map(|p| (p[0].clone(), p[1].clone()))
+                            .collect();
+                        product = Some((archive, worlds));
+                    }
                     Err(err) => {
                         c[5] = 1;
                         failure = Some(err);

@@ -1,0 +1,15 @@
+// Tags 0 shown, 1 submit, 2 shown-native, 3 observed, 4 native.
+// Preserve both incoming stamps on an ordinary miss. Only a mismatched
+// submit consumes its queued event without asking the inner engine.
+@export_abi
+fn ce_drawing_event(clock: Slice[u64], tag: u32, session: u64, generation: u32, edit stamps: Slice[u64]) -> u32:
+	if clock.len!=12 or stamps.len!=2 or tag>4: return 2
+	if tag==3 and (session!=clock[0] or as_u64(generation)!=clock[1]): return 0
+	let inner=ce_drawing_translate(c:clock,outer:stamps[0],submit:tag==1,target:stamps[1])
+	if inner==0:
+		if tag==1: return 1
+		return 0
+	if tag==1 or (tag==2 and ce_drawing_translate(c:clock,outer:stamps[1],submit:false,target:0)==inner):
+		stamps[1]=inner
+	stamps[0]=inner
+	return 0

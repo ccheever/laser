@@ -1,0 +1,138 @@
+from "arena_ops.lsrk" import gm_host_layer_append, gm_host_layer_get, gm_host_layer_exchange, gm_device_thread_append, gm_device_thread_get, gm_device_thread_exchange, gm_window_size_append, gm_window_size_exchange, gm_window_size_get, gm_session_append, gm_session_get, gm_session_exchange
+from "gm_surface_slots.lsrk" import gm_surfaces_release_view, gm_surfaces_reserve, gm_surfaces_issue, gm_surfaces_complete, gm_surfaces_failure, gm_surfaces_session, gm_surfaces_texture, gm_surfaces_pick, gm_surfaces_stop_at, gm_surfaces_enable, gm_surfaces_listen, gm_surfaces_deliver, gm_surfaces_log
+from "shared.lsrk" import GmLayer, GmSession, GmObject, GmSnapshotSink, GmPending
+from "rows.lsrk" import GmDeviceThread, GmWindowSize, GmPaced, GmExecutorSlot, GmPresentationLog
+from "gm_callbacks.lsrk" import GmSignal
+
+pub fn test_gm_surfaces_texture_loan() -> bool:
+	facets fuel
+	var row=GmObject(kind: 2,index: 7,native: 8,data: 7)
+	if gm_surfaces_texture(kind: 2,index: 7,staged: true,live: row)!=1: return false
+	if gm_surfaces_texture(kind: 2,index: 7,staged: false,live: row)!=2: return false
+	if gm_surfaces_texture(kind: 1,index: 7,staged: false,live: row)!=0: return false
+	if gm_surfaces_texture(kind: 2,index: 6,staged: false,live: row)!=0: return false
+	row.data=6
+	if gm_surfaces_texture(kind: 2,index: 7,staged: false,live: row)!=0: return false
+	row.data=7
+	row.native=0
+	return gm_surfaces_texture(kind: 2,index: 7,staged: false,live: row)==0
+
+pub fn test_gm_surfaces_pending_loan() -> bool:
+	facets fuel
+	var slot=GmExecutorSlot(pending: 0,lock: 1)
+	var update=GmPending(update: 1,drawable: 0,run: 9)
+	if gm_surfaces_pick(slot:,update:,source: 1,supplied: true,free: false)!=2: return false
+	slot.pending=1
+	if gm_surfaces_pick(slot:,update:,source: 1,supplied: true,free: false)!=1: return false
+	update.drawable=9
+	if gm_surfaces_pick(slot:,update:,source: 1,supplied: true,free: false)!=3: return false
+	var pacing=GmPaced(kind: 0,pacer: 0,reason: 0)
+	if gm_surfaces_stop_at(pacing:)!=64: return false
+	pacing.kind=1
+	if gm_surfaces_stop_at(pacing:)!=60: return false
+	pacing.kind=2
+	if gm_surfaces_stop_at(pacing:)!=62: return false
+	pacing.kind=3
+	return gm_surfaces_stop_at(pacing:)==64
+
+pub fn test_gm_surfaces_snapshot_flags() -> bool:
+	var sink=GmSnapshotSink(offscreen_probe: 0,enabled: 0,latest: 42)
+	if gm_surfaces_enable(edit sink:,probe: true)!=1 or sink.offscreen_probe!=1 or sink.enabled!=1: return false
+	if gm_surfaces_enable(edit sink:,probe: false)!=0: return false
+	return sink.offscreen_probe==0 and sink.latest==42 and sink.enabled==1
+
+pub fn test_gm_surfaces_signal() -> bool:
+	facets fuel
+	var signal=GmSignal(tag: 0,destination: 0,ticket: 0,pending: false)
+	for flags in 0..<8:
+		let mask=flags&3
+		let ok=(flags&4)==0
+		let opened=gm_surfaces_listen(edit signal:,submission: 0xffffffffffffffff,ticket: (mask&1)!=0,logging: (mask&2)!=0)
+		if opened!=(mask!=0): return false
+		if opened:
+			if signal.tag!=1 or signal.destination!=as_u64(mask): return false
+			if gm_surfaces_listen(edit signal:,submission: 0,ticket: true,logging: true): return false
+			if gm_surfaces_deliver(edit signal:,submission: 0,shown: ok)!=0: return false
+			if gm_surfaces_deliver(edit signal:,submission: 0xffffffffffffffff,shown: ok)!=flags: return false
+			if gm_surfaces_deliver(edit signal:,submission: 0xffffffffffffffff,shown: ok)!=0: return false
+	return true
+
+pub fn test_gm_surfaces_front() -> bool:
+	facets fuel
+	var log=GmPresentationLog(lock: 1,entries: 1,head: 0,count: 0)
+	for i in 0..<600:
+		if gm_surfaces_log(edit log:)!=0 or log.count!=i+1 or log.head!=0: return false
+	for i in 0..<600:
+		if gm_surfaces_log(edit log:)!=1 or log.count!=600 or log.head!=(i+1)%600: return false
+	return true
+
+pub fn test_gm_surfaces_queued_size() -> bool:
+	facets fuel
+	var rows: Arena[GmWindowSize]=arena_new(0)
+	var row=GmWindowSize(completion: 7,state: 0,error: 0)
+	if not gm_window_size_append(edit rows:,value: row): return false
+	if gm_surfaces_complete(edit row:,error: 7): return false
+	if gm_surfaces_issue(edit row:,upgraded: false) or row.state!=4: return false
+	if gm_surfaces_issue(edit row:,upgraded: true): return false
+	if gm_surfaces_complete(edit row:,error: 1) or gm_surfaces_failure(row:)!=0: return false
+	for i in 0..<2:
+		row=gm_window_size_get(rows:,at: 0)
+		if not gm_surfaces_issue(edit row:,upgraded: true) or row.state!=1: return false
+		if gm_surfaces_issue(edit row:,upgraded: true) or gm_surfaces_failure(row:)!=0: return false
+		if not gm_surfaces_complete(edit row:,error: i): return false
+		if row.state!=2+i or row.completion!=7 or gm_surfaces_failure(row:)!=i: return false
+		if gm_surfaces_complete(edit row:,error: 2): return false
+	let old=gm_window_size_exchange(edit rows:,at: 0,value: row)
+	return old.state==0 and gm_surfaces_failure(gm_window_size_get(rows:,at: 0))==1
+
+pub fn test_gm_surfaces_session_rows() -> bool:
+	facets fuel
+	var rows: Arena[GmSession]=arena_new(0)
+	var s=GmSession(present: 0,on_console: 0,asleep: 1)
+	if not gm_session_append(edit rows:,value: s): return false
+	if gm_surfaces_session(gm_session_get(rows:,at: 0))!=1: return false
+	s.present=1
+	if gm_surfaces_session(s)!=2: return false
+	s.on_console=1
+	if gm_surfaces_session(s)!=3: return false
+	s.asleep=0
+	let old=gm_session_exchange(edit rows:,at: 0,value: s)
+	return gm_surfaces_session(old)==1 and gm_surfaces_session(s)==0
+
+pub fn test_gm_surfaces_reservation() -> bool:
+	facets fuel
+	var counts: FixedArray[u64,2]=fixed_new()
+	var rows: Arena[GmDeviceThread]=arena_new(0)
+	var row=GmDeviceThread(host: 0,thread: 0)
+	if not gm_device_thread_append(edit rows:,value: row): return false
+	if gm_surfaces_reserve(edit owner: row,edit counts: counts.as_mut_slice(),host: true,main: true,release: false)!=2: return false
+	if row.thread!=0 or counts[0]!=0: return false
+	for i in 0..<2:
+		let host=i==1
+		if gm_surfaces_reserve(edit owner: row,edit counts: counts.as_mut_slice(),host:,main: false,release: false)!=0: return false
+		if row.host!=i or row.thread!=1 or counts[0]!=1 or counts[1]!=as_u64(i): return false
+		if gm_surfaces_reserve(edit owner: row,edit counts: counts.as_mut_slice(),host:,main: false,release: false)!=3: return false
+		var other=gm_device_thread_get(rows:,at: 0)
+		if gm_surfaces_reserve(edit owner: other,edit counts: counts.as_mut_slice(),host: true,main: false,release: false)!=1: return false
+		if other.thread!=0 or counts[0]!=1: return false
+		if gm_surfaces_reserve(edit owner: row,edit counts: counts.as_mut_slice(),host:,main: false,release: true)!=0: return false
+		if row.thread!=0 or row.host!=0 or counts[0]!=0 or counts[1]!=0: return false
+		if gm_surfaces_reserve(edit owner: row,edit counts: counts.as_mut_slice(),host:,main: false,release: true)!=3: return false
+	row.thread=1
+	if gm_surfaces_reserve(edit owner: row,edit counts: counts.as_mut_slice(),host: false,main: false,release: true)!=3: return false
+	let prior=gm_device_thread_exchange(edit rows:,at: 0,value: row)
+	return prior.thread==0
+
+pub fn test_gm_surfaces_view_release() -> bool:
+	facets fuel
+	var rows: Arena[GmLayer]=arena_new(0)
+	var view=GmLayer(layer: 7,device: 1,adapter: 1,hosted: 1,claim: 0)
+	if not gm_host_layer_append(edit rows:,value: view): return false
+	if gm_surfaces_release_view(layer: view,main: false): return false
+	if not gm_surfaces_release_view(layer: gm_host_layer_get(rows:,at: 0),main: true): return false
+	view.hosted=0
+	if gm_surfaces_release_view(layer: view,main: true): return false
+	view.hosted=1
+	view.layer=0
+	let prior=gm_host_layer_exchange(edit rows:,at: 0,value: view)
+	return prior.layer==7 and not gm_surfaces_release_view(layer: view,main: true)

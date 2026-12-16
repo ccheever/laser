@@ -1,17 +1,35 @@
 from pathlib import Path
 src = Path(__file__).resolve().parent.parent
 parts = (src/'sources.txt').read_text().split()
+# The aggregate already supplies the typed tables. Its builder currently
+# selects only expression and binding roots. Include the hosted entries here.
+bridges = (src/'builder.txt').read_text().split()
+production = parts
+parts = production + bridges
 base = ['fields','text','checksum','radix','cursor'] + (src/'base.txt').read_text().split()
 # The aggregate already injects these modules. Use the same snapshots.
 vendors = ['plan/types','plan/semantics/paths','num/records','num/decimal',
            'num/writer','num/lib','num/digits','num/text']
 shared = ['../vendor/base/'+x+'.lsrk' for x in base]
 shared += ['../vendor/'+x+'.lsrk' for x in vendors]
-shared += ['../types.lsrk','../foundation/bytes.lsrk']
+shared += ['../types.lsrk','../foundation/bytes.lsrk','../shared/occurrences.lsrk',
+           '../vendor/forma/types.lsrk','../shared/theme.lsrk',
+           '../shared/font_store.lsrk','../vendor/contract/syntax/shared/document.lsrk',
+           '../shared/syntax_index.lsrk']
 
 def read(p):
-    return ''.join(line.expandtabs(2) for line in (src/p).read_text().splitlines(True)
+    if p=='../plan-imports':
+        from plan import plan_sources
+        return plan_sources(src,'\n'.join(read(x) for x in shared[:-1]),parts)
+    body=''.join(line.expandtabs(2) for line in (src/p).read_text().splitlines(True)
                    if not line.startswith('from '))
+
+    # The aggregate also internalizes services that borrow arenas.
+    if p.endswith('/shared/document.lsrk'): return body.replace('pub fn cs_', 'fn cs_')
+    if p.startswith('../shared/'): return body.replace('pub fn cl_', 'fn cl_')
+    return body
+
+shared.append('../plan-imports')
 
 def check_base():
     import hashlib, sys
@@ -24,11 +42,11 @@ def check_base():
         data=(src.parent/'vendor/base'/name).read_bytes()
         assert hashlib.sha256(data).hexdigest()==digest,name
         if latest: assert data==(latest/name).read_bytes(),name
-        print(name,"matches snapshot",latest.name if latest else "006 digest",file=sys.stderr)
+        print(name,"matches snapshot",latest.name if latest else "007 digest",file=sys.stderr)
 
 def join(body=False):
     check_base()
-    return '\n'.join(read(p) for p in (parts if body else shared+parts))
+    return '\n'.join(read(p) for p in (production if body else shared+parts))
 
 if __name__=='__main__':
     import sys

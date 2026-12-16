@@ -1,0 +1,11 @@
+file	compiler_pin	sampled	refused	equivalent	timeouts
+anchors.lsrk	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe	40	40	0	0
+audio.lsrk	3214567e49a7c269f30b969994aa3e2fde1541a2	12	12	0	0
+bytes.lsrk	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe	40	40	0	0
+interface.lsrk	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe	40	40	0	0
+placement.lsrk	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe	40	35	5	0
+queue.lsrk	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe	40	40	0	0
+record.lsrk	3214567e49a7c269f30b969994aa3e2fde1541a2	40	38	2	0
+scale.lsrk	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe	40	32	8	0
+types.lsrk	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe	0	0	0	0
+view.lsrk	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe	39	38	1	0

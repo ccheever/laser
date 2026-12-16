@@ -1,0 +1,85 @@
+from "types.lsrk" import CpPrepared, CpPreparedEffects
+from "before_types.lsrk" import CpBefore
+from "prepared_types.lsrk" import CpInstall
+
+pub fn cp_prepared_empty() -> CpInstall:
+	facets no_gc
+	return CpInstall(turn: 0, state: 0, phase: 0, step: 0, data: false, timers: false, runs: 0)
+
+pub fn cp_prepared_has_effects(commands, updates: u64, live: bool) -> bool:
+	facets no_gc
+	return commands!=0 or updates!=0 or live
+
+// The caller binds the prepared names and candidate before the
+// turn returns. No effects arena entry is needed for an idle turn.
+// Retain the full evaluation count alongside the frozen low word.
+pub fn cp_prepared_stage(edit install: CpInstall, edit rows: Arena[CpPrepared], edit effects: Arena[CpPreparedEffects], edit call: CpBefore, row: CpPrepared, extra: CpPreparedEffects, runs: u64, data, timers: bool) -> bool:
+	facets no_gc
+	if install.phase!=0 or rows.len!=0 or effects.len!=0: return false
+	if call.phase!=3 or call.fault!=0 or call.next!=call.count or call.turn==0 or call.state==0: return false
+	if row.candidate==0 or row.names==0 or row.effects!=0: return false
+	if (call.count==0)!=(extra.commands==0): return false
+	var next=row
+	next.runs=as_u32(runs)
+	if cp_prepared_has_effects(commands: as_u64(extra.commands), updates: as_u64(extra.timer_updates), live: extra.live_times!=0):
+		if not effects.push(extra): return false
+		next.effects=1
+	if not rows.push(next):
+		if next.effects!=0: effects.pop()
+		return false
+	call.phase=5
+	install=CpInstall(turn: call.turn, state: call.state, phase: 1, step: 0, data:, timers:, runs:)
+	return true
+
+// A failed core publication discards the descriptor and never
+// yields any effect. The provider still owns its uncommitted loans.
+pub fn cp_prepared_decide(edit install: CpInstall, edit rows: Arena[CpPrepared], edit effects: Arena[CpPreparedEffects], turn, state: u32, accepted: bool) -> bool:
+	facets no_gc
+	if install.phase!=1 or turn!=install.turn or state!=install.state: return false
+	if accepted:
+		install.phase=2
+	else:
+		if effects.len!=0: effects.pop()
+		rows.pop()
+		install=cp_prepared_empty()
+	return true
+
+// Each nonzero result packs step and provider id. Apply requests
+// synchronously in order. The data settlement request uses the
+// state id because it also runs without an explicit work product.
+pub fn cp_prepared_next(edit install: CpInstall, rows: Arena[CpPrepared], effects: Arena[CpPreparedEffects]) -> u64:
+	facets no_gc, fuel
+	if install.phase!=2: return 0
+	let row=rows.at(0)
+	var extra=CpPreparedEffects(commands: 0, timer_updates: 0, live_times: 0)
+	if row.effects!=0: extra=effects.at(0)
+	return cp_prepared_order(edit install:, row:, extra:)
+
+// The stack-resident form is for a native caller that already
+// holds the accepted products. It performs no allocation.
+pub fn cp_prepared_order(edit install: CpInstall, row: CpPrepared, extra: CpPreparedEffects) -> u64:
+	facets no_gc, fuel
+	if install.phase!=2: return 0
+	while install.step<9:
+		install.step+=1
+		var id: u32=0
+		if install.step==1: id=row.names
+		else if install.step==2: id=row.lines
+		else if install.step==3: id=extra.commands
+		else if install.step==4: id=row.candidate
+		else if install.step==5 and install.timers: id=extra.timer_updates
+		else if install.step==6 and install.data: id=row.work
+		else if install.step==7 and install.data: id=install.state
+		else if install.step==8: id=row.region_reads
+		else if install.step==9: id=extra.live_times
+		if id!=0: return (as_u64(install.step)<<32)|as_u64(id)
+	install.phase=3
+	return 0
+
+pub fn cp_prepared_finish(edit install: CpInstall, edit rows: Arena[CpPrepared], edit effects: Arena[CpPreparedEffects]) -> bool:
+	facets no_gc
+	if install.phase!=3: return false
+	if effects.len!=0: effects.pop()
+	rows.pop()
+	install=cp_prepared_empty()
+	return true

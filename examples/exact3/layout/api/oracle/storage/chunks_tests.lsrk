@@ -1,0 +1,29 @@
+// Feed the producer's release selector and patch cursor from the same
+// top row. A suspended chain owns its suffix across several polls.
+pub fn test_la_shared_chunk_resume() -> bool:
+	facets fuel
+	var stack=la_chunks_new(session: 35, undo: true)
+	var rows: Arena[LaTxnUndo]=arena_new(0)
+	var log: FixedArray[u64, 16]=fixed_new()
+	let key=LaNodeKey(index: 12, generation: 7)
+	var row=la_undo_new(tag: LA_TXN_PATCH, key: la_tree_pack(key))
+	row.saved=0x100000000
+	row.count=145
+	if not la_chunks_push(edit stack:, edit rows:, session: 35, row:): return false
+	if not la_chunks_last(edit stack:, edit rows:, session: 35, pop: false, edit row:): return false
+	if la_txn_release_record(tag: row.tag, observed: false, held: (row.saved>>32)!=0)!=4: return false
+	if la_txn_patch_request(tag: row.tag, live: 0, held: as_u32(row.count), saved: true)!=3: return false
+	row.tag=LA_TXN_CHAIN
+	row.saved=0
+	if not la_chunks_exchange(stack:, edit rows:, session: 35, index: 0, edit row:): return false
+	if row.tag!=LA_TXN_PATCH or row.saved!=0x100000000: return false
+	for i in 0..<3:
+		if not la_chunks_last(edit stack:, edit rows:, session: 35, pop: false, edit row:): return false
+		if row.progress!=as_u64(i)*64 or row.key!=0x70000000c: return false
+		let action=la_txn_patch_request(tag: row.tag, live: as_u32(row.progress), held: as_u32(row.count), saved: false)
+		if as_u32(action)!=4: return false
+		row.progress=action>>32
+		if not la_chunks_exchange(stack:, edit rows:, session: 35, index: 0, edit row:): return false
+	if not la_chunks_last(edit stack:, edit rows:, session: 35, pop: true, edit row:): return false
+	if not la_undo_store(edit log: log.as_mut_slice(), index: 0, row:): return false
+	return log[0]==LA_TXN_CHAIN and log[6]==145 and log[7]==145 and la_chunks_len(stack)==0

@@ -38,8 +38,9 @@ pub(crate) fn merge_noopener(rel: Option<&str>) -> String {
 
 pub(crate) fn default_loading(plan:&Plan,site:usize)->Option<&'static str>{
     let priority=literal(plan,site,PropId::Fetchpriority);
-    let s=crate::nodes_adapter::bytes(5,|b|crate::webnodes_k::ffi::web_nodes_loading(
-        has_prop(plan,site,PropId::Loading),priority.as_deref().unwrap_or("").as_bytes(),b));
+    let v=crate::plan_view::view(plan);
+    let s=crate::nodes_adapter::bytes(5,|b|crate::webnodes_k::ffi::web_nodes_loading_at(
+        &v.nodes,&v.bindings,site.try_into().unwrap(),priority.as_deref().unwrap_or("").as_bytes(),b));
     match s.as_str(){""=>None,"eager"=>Some("eager"),"lazy"=>Some("lazy"),_=>unreachable!()}
 }
 pub(crate) fn editor_scope(control:bool,editable:bool)->Result<(),String>{
@@ -78,16 +79,22 @@ pub(crate) fn media_runtime(plan:&Plan)->String{k_guard(2,&k_table(plan))}
 pub(crate) fn href_runtime()->String{k_guard(0,"")}
 
 pub(crate) fn binding(plan:&exact_plan::Plan,site:usize,id:PropId)->Option<exact_plan::BindingsRow>{
-    let node=plan.node(exact_plan::NodesId(site.try_into().unwrap()));
-    let props:Vec<_>=node.bindings.iter().map(|b|plan.binding(b))
-        .filter(|b|b.kind==exact_plan::BindingKind::Prop).collect();
-    let rows=props.iter().enumerate().flat_map(|(i,b)|[u32::from(b.id),u32::try_from(i).unwrap()])
-        .collect::<Vec<_>>();
-    let index=crate::webnodes_k::ffi::web_nodes_binding(id as u32,&rows).unwrap();
-    let slot=usize::try_from(index).unwrap().checked_sub(1)?;
-    props.into_iter().nth(slot)
+    let v=crate::plan_view::view(plan);
+    let index=crate::webnodes_k::ffi::web_nodes_binding(
+        &v.nodes,&v.bindings,site.try_into().unwrap(),id as u32).unwrap();
+    crate::nodes_adapter::detail("binding");
+    (index!=crate::plan_view::NONE).then(||plan.binding(exact_plan::BindingsId(index)))
 }
+
+fn direct_string(plan:&exact_plan::Plan,site:usize,id:PropId)->Option<&str>{
+    let v=crate::plan_view::view(plan);
+    let index=crate::webnodes_k::ffi::web_nodes_string(
+        &v.nodes,&v.bindings,&plan.code,site.try_into().unwrap(),id as u32).unwrap();
+    (index!=crate::plan_view::NONE).then(||plan.str(exact_plan::StrId(index)))
+}
+
 pub(crate) fn literal(plan:&Plan,site:usize,id:PropId)->Option<String>{
+    if let Some(text)=direct_string(plan,site,id){return Some(text.to_owned())}
     let value=lower(plan,binding(plan,site,id)?.expr,&Scope::default()).ok()?;
     let mut dst=vec![0;value.len()];
     let n=crate::webnodes_k::ffi::web_nodes_literal(value.as_bytes(),&mut dst).unwrap();
@@ -96,16 +103,8 @@ pub(crate) fn literal(plan:&Plan,site:usize,id:PropId)->Option<String>{
     Some(String::from_utf8(dst).unwrap())
 }
 pub(crate) fn hatch_word(plan:&exact_plan::Plan,code:exact_plan::Code)->Option<&str>{
-    let mut ops=Vec::new();
-    for op in exact_plan::bytecode::instructions(plan.code(code)).take(3){
-        match op.ok()? {
-            i if i.op==exact_plan::Opcode::Str=>ops.extend([1,i.args[0] as u32]),
-            i if i.op==exact_plan::Opcode::Return=>ops.extend([2,0]),
-            _=>ops.extend([0,0]),
-        }
-    }
-    let id=crate::webnodes_k::ffi::web_nodes_hatch_word(&ops).unwrap();
-    Some(plan.str(exact_plan::StrId(id.try_into().ok()?)))
+    let id=crate::webnodes_k::ffi::web_nodes_hatch_word(&plan.code,code.offset,code.len).unwrap();
+    (id!=crate::plan_view::NONE).then(||plan.str(exact_plan::StrId(id)))
 }
 
 pub(crate) fn symbol(plan:&exact_plan::Plan,source:&str)->Result<(String,String),String>{

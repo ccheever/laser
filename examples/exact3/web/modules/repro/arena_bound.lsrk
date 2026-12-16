@@ -1,0 +1,10 @@
+record ProbeRow:
+	a: u32
+
+pub fn test_arena_bound() -> bool:
+	facets fuel
+	var s: Arena[ProbeRow]=arena_new(0)
+	if not s.push(ProbeRow(a: 1)): return false
+	if not s.push(ProbeRow(a: 2)): return false
+	s[2]=ProbeRow(a: 7)
+	return s[2].a==7

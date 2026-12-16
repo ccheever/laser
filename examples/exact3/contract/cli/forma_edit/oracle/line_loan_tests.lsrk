@@ -1,0 +1,22 @@
+pub fn test_cli_fe_line_loan() -> bool:
+	let data=b"\x01\x00\x00\x00C\x03\x00\x00\x00one\x06\x00\x00\x00length\x01\x00\x00\x000"
+	var spans: FixedArray[u32,3]=fixed_new()
+	spans[1]=1
+	spans[2]=1
+	var dst: FixedArray[u8,128]=fixed_new()
+	let text=b"component C\n  view\n    column\n"
+	let n=cli_fe_add_line(text:,names: b"C",spans: spans.as_slice(),data:,edit dst: dst.as_mut_slice())
+	if n<=0 or dst[0]!=0: return false
+	if not cli_fe_same(a: dst.as_slice().take(as_u32(n)),b: b"\x00component C\n  params\n    one: length = 0\n  view\n    column\n"): return false
+	if cli_fe_add_line(text:,names: b"D",spans: spans.as_slice(),data:,edit dst: dst.as_mut_slice())<=0 or dst[0]!=1: return false
+	for i in 0..<data.len:
+		if cli_fe_add_line(text:,names: b"C",spans: spans.as_slice(),data: data.take(i),edit dst: dst.as_mut_slice())!=-2: return false
+	return true
+
+pub fn test_cli_fe_line_bad_words() -> bool:
+	var spans: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,16]=fixed_new()
+	let data=b"\x01\x00\x00\x00C\x01\x00\x00\x001\x01\x00\x00\x00k\x00\x00\x00\x00"
+	let bad=b"\x01\x00\x00\x00C\x01\x00\x00\x00n\x01\x00\x00\x00.\x00\x00\x00\x00"
+	if cli_fe_add_line(text: b"",names: b"",spans: spans.as_slice().take(0),data:,edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_fe_add_line(text: b"",names: b"",spans: spans.as_slice().take(0),data: bad,edit dst: dst.as_mut_slice())==-2

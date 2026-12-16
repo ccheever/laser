@@ -1,0 +1,26 @@
+from "types.lsrk" import FhDisk
+from "disk_owner.lsrk" import disk_open, disk_clone, disk_drop, disk_empty
+
+@export_abi
+pub fn test_fh_disk_owner() -> bool:
+	var d=disk_open(format: 1,volume: 0,lease: 4294967296)
+	if d.format!=1 or d.refs!=1 or d.stopped!=0 or d.volume!=0 or d.lease!=4294967296: return false
+	if not disk_clone(edit disk: d) or d.refs!=2 or not disk_empty(disk: d,present: true,length: 0): return false
+	if disk_empty(disk: d,present: false,length: 0) or disk_empty(disk: d,present: true,length: 1): return false
+	if disk_drop(edit disk: d)!=1 or disk_drop(edit disk: d)!=2 or disk_drop(edit disk: d)!=0: return false
+	if disk_clone(edit disk: d) or disk_empty(disk: d,present: true,length: 0): return false
+	var n=disk_open(format: 2,volume: 3,lease: 0)
+	if disk_empty(disk: n,present: true,length: 0) or disk_drop(edit disk: n)!=3: return false
+	n.refs=4294967294
+	return disk_clone(edit disk: n) and not disk_clone(edit disk: n) and n.refs==4294967295
+
+@export_abi
+pub fn refuse_fh_format(i: u32) -> bool:
+	let d=disk_open(format: i,volume: 0,lease: 0)
+	return d.format==0
+
+@export_abi
+pub fn refuse_fh_disk_drop(i: u32) -> bool:
+	var d=disk_open(format: 1,volume: 0,lease: 4294967296)
+	d.format=i
+	return disk_drop(edit disk: d)==1

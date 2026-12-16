@@ -1,0 +1,33 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName, at_input_name_new, at_input_name_put, at_input_name_find
+
+@export_abi
+pub fn test_at_input_names() -> bool:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(0)
+	var rows: Arena[AtInputName]=arena_new(0)
+	let raw=b"bbabcaac"
+	for i in 0..<raw.len:
+		if not bytes.push(raw[i]): return false
+	let b=AtSpan(start: 0, length: 1)
+	let ba=AtSpan(start: 1, length: 2)
+	let bc=AtSpan(start: 3, length: 2)
+	let a=AtSpan(start: 5, length: 1)
+	let dup=AtSpan(start: 6, length: 1)
+	let empty=AtSpan(start: 8, length: 0)
+	if at_input_name_put(edit rows:, bytes:, entry: at_input_name_new(key: AtSpan(start: 9, length: 0), value: 0), values: 1): return false
+	if at_input_name_put(edit rows:, bytes:, entry: at_input_name_new(key: AtSpan(start: 7, length: 2), value: 0), values: 1): return false
+	if at_input_name_find(rows:, bytes:, key: b)!=4294967295: return false
+	if at_input_name_put(edit rows:, bytes:, entry: at_input_name_new(key: b, value: 3), values: 3): return false
+	if not at_input_name_put(edit rows:, bytes:, entry: at_input_name_new(key: bc, value: 3), values: 4): return false
+	if not at_input_name_put(edit rows:, bytes:, entry: at_input_name_new(key: b, value: 2), values: 4): return false
+	if not at_input_name_put(edit rows:, bytes:, entry: at_input_name_new(key: ba, value: 0), values: 4): return false
+	if at_input_name_find(rows:, bytes:, key: a)!=4294967295: return false
+	if not at_input_name_put(edit rows:, bytes:, entry: at_input_name_new(key: a, value: 1), values: 4): return false
+	if not at_input_name_put(edit rows:, bytes:, entry: at_input_name_new(key: empty, value: 0), values: 1): return false
+	if not at_input_name_put(edit rows:, bytes:, entry: at_input_name_new(key: dup, value: 4294967294), values: 4294967295): return false
+	if rows.len!=5 or rows.at(0).key.length!=0 or rows.at(1).key.start!=5 or rows.at(2).key.start!=0: return false
+	if rows.at(3).key.start!=1 or rows.at(4).key.start!=3: return false
+	if at_input_name_find(rows:, bytes:, key: a)!=4294967294 or at_input_name_find(rows:, bytes:, key: b)!=2: return false
+	if at_input_name_find(rows:, bytes:, key: ba)!=0 or at_input_name_find(rows:, bytes:, key: bc)!=3: return false
+	return at_input_name_find(rows:, bytes:, key: AtSpan(start: 7, length: 1))==4294967295

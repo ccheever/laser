@@ -1,0 +1,80 @@
+from "types.lsrk" import ClJob, ClTyping, ClDesignScan, ClLowerCapture, ClDeclaredFont
+from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push, cl_locals_resolve
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add
+from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_leave, cl_checked_finish
+from "checked.lsrk" import ct_checked_create, ct_checked_seal, ct_checked_release
+from "facts.lsrk" import cl_facts_match
+from "inferred.lsrk" import CtInferred, ct_ty_create, ct_ty_intern, ct_ty_find
+from "lexical.lsrk" import ct_scope_create
+from "scope_walk.lsrk" import ClScopeWalk, ClWalkFrame, cl_walk_open, cl_walk_step, cl_walk_resolve
+from "font_store.lsrk" import ClFontStack, cl_font_store_add, cl_font_store_find, cl_font_store_face
+from "scans.lsrk" import ClScanOwner, ClRetainedScan, cl_scan_open, cl_scan_request, cl_scan_find, cl_scan_bind, cl_scan_drop
+
+// Exercise the intended handoff with K-owned stores. This is a contract
+// test only. The Rust oracle cannot export the live checked directory.
+pub fn test_cl_design_checked_handoff() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var file: FixedArray[u32,7]=fixed_new()
+  var types: FixedArray[u32,7]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  var pairs: FixedArray[u32,2]=fixed_new()
+  if not ct_ty_create(edit types: types.as_mut_slice(),generation: 12): return false
+  let ty=ct_ty_intern(edit types: types.as_mut_slice(),edit edges: edges.as_mut_slice(),generation: 12,tag: 1,first: 33,aux: 0,items: pairs.as_slice().take(0))
+  if ty!=0: return false
+  if not ct_checked_create(edit file: file.as_mut_slice(),generation: 12,authored: 4,expanded: 6,types: 9): return false
+  if not ct_checked_seal(edit file: file.as_mut_slice(),generation: 12): return false
+  if not cl_facts_match(file: file.as_slice(),generation: 12,syntax: 4,expanded: 6,types: 9): return false
+  if cl_facts_match(file: file.as_slice(),generation: 12,syntax: 6,expanded: 4,types: 9): return false
+  var job=cl_checked_open(generation: 12,checked: 1,syntax: 4,shapes: 15,lowerer: 5,builder: 7,sites: 8,options: 0)
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var stack: Arena[ClWalkFrame]=arena_new(0)
+  var scopes: FixedArray[u32,11]=fixed_new()
+  var bindings: FixedArray[u32,4]=fixed_new()
+  if not ct_scope_create(edit scopes: scopes.as_mut_slice(),generation: 12): return false
+  var walk=cl_walk_open(generation: 12,component: 0)
+  pairs[0]=24
+  pairs[1]=ty
+  if not cl_walk_step(edit walk:,edit stack:,edit scopes: scopes.as_mut_slice(),edit bindings: bindings.as_mut_slice(),op: 58,pairs: pairs.as_slice()): return false
+  let frame=cl_locals_push(edit frames:,edit names:,generation: 12,parent: none,scope: walk.scope,base: 0,mode: 0,motion: false,pairs: pairs.as_slice())
+  let region=cl_checked_enter(edit state: job,edit regions:,frames:,generation: 12,owner_id: 8,assembler: 4,frame:)
+  if region==none: return false
+  let typing=regions.at(region).typing
+  if typing.scope!=walk.scope or typing.shapes!=15: return false
+  for i in 0..<2:
+    let visit=cl_occ_add(edit rows: visits,generation: 12,node: 21,parent: none,scope: typing.scope)
+    if visit!=i: return false
+    if i==0:
+      if not cl_locals_resolve(frames:,names:,edit visits:,generation: 12,frame:,name: 24,visit:): return false
+    else:
+      if not cl_walk_resolve(walk:,scopes: scopes.as_slice(),bindings: bindings.as_slice(),edit visits:,name: 24,visit:): return false
+    let found=ct_ty_find(types: types.as_slice(),generation: 12,ty: visits.at(visit).type_id)
+    if found.status!=2 or found.first!=33: return false
+  var owner=cl_scan_open(generation: 12)
+  var rows: Arena[ClRetainedScan]=arena_new(0)
+  var capture=ClLowerCapture(icon_paths: none,retention: none,synthetic_candidates: none,rows: none,left: none,design_scan: none)
+  if cl_scan_request(edit state: owner,edit rows:,generation: 12,keep: true,stop: false,declared: 5,views: 3,carried: 2)!=13: return false
+  let id=cl_scan_bind(edit state: owner,edit rows:,edit capture:,generation: 12,ticket: 1,typing:,read: 6,grouped: 7,left: 8,bound: 9)
+  if id==none or rows.at(id).typing.scope!=walk.scope: return false
+  if cl_scan_find(rows:,generation: 13,id:)!=none: return false
+  if not cl_checked_leave(edit state: job,regions:,generation: 12,region:): return false
+  if not cl_checked_finish(edit state: job,generation: 12,builder: 7,result: 3,capture: 1,errors: none,warnings: none): return false
+  if not cl_scan_drop(edit state: owner,edit rows:,generation: 12,ticket: 1): return false
+  if not ct_checked_release(edit file: file.as_mut_slice(),generation: 12): return false
+  return not cl_facts_match(file: file.as_slice(),generation: 12,syntax: 4,expanded: 6,types: 9) and cl_scan_find(rows:,generation: 12,id:)==none
+
+pub fn test_cl_design_font_generation() -> bool:
+  facets fuel
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var faces: Arena[u32]=arena_new(0)
+  var pairs: FixedArray[u32,2]=fixed_new()
+  pairs[0]=700
+  pairs[1]=1
+  let id=cl_font_store_add(edit stacks:,edit faces:,generation: 8,name: 3,key: 4,stack: 0,cache: false,declared: true,pairs: pairs.as_slice())
+  if id!=0 or cl_font_store_find(stacks:,generation: 8,key: 4,cache: false)!=id: return false
+  if cl_font_store_face(stacks:,faces:,generation: 9,id:,weight: 700,style: 1): return false
+  if cl_font_store_face(stacks:,faces:,generation: 8,id:,weight: 700,style: 0): return false
+  return cl_font_store_face(stacks:,faces:,generation: 8,id:,weight: 700,style: 1)

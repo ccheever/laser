@@ -74,11 +74,11 @@ macro_rules! export {
             next_tick(s) -> u64 = s.next_tick();
             panicked(s) -> bool = s.panicked();
             message(s) -> *const u8 = s.message_bytes().as_ptr();
-            message_len(s) -> u32 = $crate::k::gw_abi_len(s.panicked(),true,s.message_bytes().len() as u64).unwrap();
-            output(s) -> *const u8 = $crate::visible(s,s.output.as_ptr() as u64) as *const u8;
-            output_len(s) -> u32 = $crate::k::gw_abi_len(s.panicked(),false,s.output.len() as u64).unwrap();
-            output_arena_len(s) -> u32 = $crate::visible(s,(s.arena_len()) as u64) as u32;
-            output_staged(s) -> u32 = $crate::visible(s,(s.staged()) as u64) as u32;
+            message_len(s) -> u32 = $crate::exported(s).diagnostic;
+            output(s) -> *const u8 = $crate::exported(s).address as *const u8;
+            output_len(s) -> u32 = $crate::exported(s).length;
+            output_arena_len(s) -> u32 = $crate::exported(s).arena;
+            output_staged(s) -> u32 = $crate::exported(s).staged;
         }
         #[cfg(all(target_arch = "wasm32", debug_assertions))]
         $crate::calls! {

@@ -88,3 +88,18 @@ pub fn test_gd_phase_no_entries() -> bool:
 	var values: Arena[GdCursorValue]=arena_new(1)
 	if gd_place_cover(edit s:, edit table:, edit values:, axis: 1, start: -4, span: 8): return false
 	return values.len==0 and s.cursors==0
+
+// Gather already rejects an excessive span. Inject the private state at
+// the group transition to exercise its independent extent refusal too.
+pub fn test_gd_phase_group_limit() -> bool:
+	facets fuel
+	for span in 6..<9:
+		var s=gd_place_new(i: 0,b: 0,maximum: 7,column: false,dense: false)
+		s.group=1
+		s.auto_span=as_i64(span)
+		let code=gd_place_group(edit s:)
+		if span<=7:
+			if code!=0 or s.end_i!=as_i64(span): return false
+		else:
+			if code!=2 or s.end_i!=0: return false
+	return true

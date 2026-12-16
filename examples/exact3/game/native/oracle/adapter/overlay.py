@@ -59,16 +59,6 @@ def overlay(root,work):
     cfg.parent.mkdir(exist_ok=True)
     with cfg.open('a') as out:
         out.write('[profile.test.package.exact-game-native]\ndebug = 0\nopt-level = 0\n')
-    if os.environ.get('GN_STAGE'):
-        # Reuse compilation of a byte-identical, privately prebuilt tree.
-        # Preserve timestamps only for identical inputs. Cargo owns its
-        # fingerprints, dependency graph, link flags and target directory.
-        built=P(os.environ['GN_STAGE']).parent/'prebuilt/game'
-        for folder in [native/'src',native/'examples',shim]:
-            for path in folder.rglob('*.rs'):
-                prior=built/path.relative_to(game)
-                if prior.is_file() and prior.read_bytes()==path.read_bytes():
-                    shutil.copystat(prior,path)
     return game
 
 def install(src):
@@ -122,28 +112,39 @@ def install(src):
     body('display.rs','        match self.device.restore(physical)', '\n    }', '''        let restored=self.device.restore(physical);
         match gn::gn_recover(tries,gives_up,restored.is_ok()).unwrap() {
             0=>{self.lost=(false,false,0);Ok(Shown::Lost(self.device.generation()))}
-            4=>Err(format!("the device was not recovered: {}; fix: restart the game",restored.unwrap_err())),
+            4=>Err(gn_gpu_message(7,0,&restored.unwrap_err())),
             next=>{
-                eprintln!("the device was not recovered ({}); it is tried again",restored.unwrap_err());
+                eprintln!("{}",gn_gpu_message(8,0,&restored.unwrap_err()));
                 self.lost=(true,true,next);
                 Ok(Shown::Again)
             }
         }''')
+    body('vulkan/screen.rs','        let mut replies = self.device.poll();','\n    }',P('oracle/adapter/polling.rs').read_text())
     body('vulkan/screen.rs','        if loss.replacements >= 3','\n    }','''        let elapsed=|at|u64::try_from(now.duration_since(at).as_nanos()).unwrap_or(u64::MAX);
         match gn::gn_vulkan_due(loss.replacements.into(),elapsed(loss.since),elapsed(loss.last_try)).unwrap(){
             2=>Err(SURFACE_LOSS.into()),n=>Ok(n==1)
         }''')
     body('lib.rs','        !self.held || self.window', '\n    }', '''        gn::gn_displays(self.held,self.window,self.screenshot.is_some(),self.report.is_some()).unwrap()''')
-    body('chosen.rs','    if !bundle {','        let line = format!', '''    if gn::gn_choice(bundle,false,false).unwrap()==0 {''')
-    body('chosen.rs','    match native() {','\n}', '''    let result=native();
+    body('chosen.rs','    format!("{cause}: the host stays on wgpu")','\n}', '''    choice_line(3,&cause)
+}
+fn choice_line(selection:u32,text:&str)->String{
+    let render=|dst:&mut[u8]|gn::gn_choice_line(selection,NAME.as_bytes(),text.as_bytes(),dst).unwrap() as usize;
+    let mut buf=vec![0;render(&mut [])];
+    render(&mut buf);
+    String::from_utf8(buf).unwrap()''')
+    body('chosen.rs','    if !bundle {','\n}', '''    if gn::gn_choice(bundle,false,false).unwrap()==0 {return (None,choice_line(0,""));}
+    let result=native();
     match gn::gn_choice(bundle,true,result.is_ok()).unwrap(){
         2=>{
             let (screen,made)=result.unwrap();
-            (Some(made),format!("the host runs on the {NAME} screen ({screen})"))
+            (Some(made),choice_line(2,&screen))
         }
         3=>(None,stay(result.err().unwrap())),
         _=>unreachable!(),
     }''')
+    body('window/both.rs','    let ended = both.refused', '    finished(run', '''    let ended=match gn::gn_finished(both.refused.is_some(),native.is_some(),wgpu.is_some()).unwrap(){
+        1=>both.refused.map(Err),2=>native.flatten(),3=>wgpu.flatten(),_=>None,
+    };''')
     body('window/both.rs','        match (&mut $both.native', '\n    };', '''        match gn::gn_target($both.native.is_some(),$both.wgpu.is_some()).unwrap() {
             1=>{let $app=$both.native.as_mut().unwrap(); $given},
             2=>{let $app=$both.wgpu.as_mut().unwrap(); $given},
@@ -167,11 +168,28 @@ def install(src):
     from .examples import install_examples
     install_examples(src.parent/'examples')
     body('metal.rs','    fn prepare(', '\n}\n\nfn presents_window',P('oracle/adapter/prepare.rs').read_text())
+    body('metal.rs','    match apple_gpu {', '/// Why the Metal screen', '''    if gn::gn_metal_admit(true,apple_gpu).unwrap()==0 {Ok(())} else {Err(gn_notice(0,""))}
+}
+fn gn_notice(kind:u32,text:&str)->String{
+    let emit=|dst:&mut [u8]|gn::gn_metal_notice(kind,cfg!(feature="wgpu"),text.as_bytes(),dst).unwrap();
+    let mut bytes=vec![0;emit(&mut []) as usize];
+    emit(&mut bytes);
+    String::from_utf8(bytes).unwrap()
+}
+''')
     body('metal.rs','    match gpu {\n        Ok((true, _))', '\n}', '''    match gn::gn_metal_admit(gpu.is_ok(),gpu.as_ref().is_ok_and(|(apple,_)|*apple)).unwrap(){
         0=>None,
-        1=>Some(format!("this Mac's GPU ({}) is not Apple's, and the Metal executor is admitted on Apple GPUs",gpu.as_ref().unwrap().1)),
-        _=>Some(format!("the Metal executor refuses this system ({})",gpu.as_ref().unwrap_err())),
+        1=>Some(gn_notice(1,&gpu.as_ref().unwrap().1)),
+        _=>Some(gn_notice(2,gpu.as_ref().unwrap_err())),
     }''')
+    body('metal.rs','    let fixed = |cause: String|','    match admitted(mac)', '''    let fixed=|cause:String|gn_notice(4,&cause);''')
+    body('metal.rs','    let hash = exact_game_core::data::fnv1a(manifest);','\n}', '''    let mut file=[0;25];
+    assert!(gn::gn_archive(manifest,&mut file).unwrap());
+    Some(base.join(std::str::from_utf8(&file).unwrap()))''')
+    body('vulkan.rs','    // Keep the driver', '\n}', '''    let render=|dst:&mut[u8]|gn::gn_vk_refusal(cause.as_bytes(),dst).unwrap() as usize;
+    let mut bytes=vec![0;render(&mut [])];
+    render(&mut bytes);
+    String::from_utf8(bytes).unwrap()''')
     body('vulkan.rs','    let measured = driver.is_some_and','    let driver = driver.map_or_else', '''    let encode=|r:PopulationRow,d:DriverId|[r.0,r.1,r.2.as_raw() as u32,d.as_raw() as u32];
     let population=system.population().iter().flat_map(|&(r,d)|encode(r,d)).collect::<Vec<_>>();
     let candidate=driver.map(|d|encode(row,d)).unwrap_or_default();
@@ -255,3 +273,81 @@ def install(src):
     s=(src/'held.rs').read_text()
     assert s.count('.take(MAX_REPORT_SEEN)')==1
     (src/'held.rs').write_text(s.replace('.take(MAX_REPORT_SEEN)', '.take(limit)'))
+
+    body('world.rs','    summary: Summary,','    consumer: Option<', '''    summary: Summary,
+    counts: gn::GnCounts,''')
+    body('world.rs','            summary,','            consumer: None,','''            summary,
+            counts: gn::GnCounts::default(),''')
+    body('world.rs','        let mut requested = (false, 0);','        let (mut timer, mut next)', '''        let mut requested=gn::GnDemand::default();
+        let mut publish=|world:&Self|{
+            let wanted=(world.session.wants_pointer(),world.session.device_epoch());
+            if gn::gn_publish_demand(&mut requested,wanted.0,wanted.1).unwrap(){request(wanted);}
+        };''')
+    body('world.rs','                    self.summary.ticks =','                    self.summary.period =','''                    let c=std::mem::take(&mut self.counts);
+                    self.summary.turns=c.turns;
+                    self.summary.idle=c.idle;
+                    self.summary.frames=c.frames;
+                    self.summary.resting=c.resting;
+                    self.summary.ticks=self.session.next_tick().map_or(0,|t|t.0);''')
+    body('world.rs','        let left =\n            |time:', '\n    }\n}',P('oracle/adapter/batch.rs').read_text())
+    body('held.rs','use std::collections::BTreeMap;', '\n',P('oracle/adapter/groups.rs').read_text())
+    body('held.rs','    let mut counts = BTreeMap::new();','    let join =','''    let counts=palette(drawn.picture.as_deref().unwrap_or_default());''')
+    body('held.rs','    let colours = counts.iter()', '    let records =','''    let colours=counts.map(colour);''')
+    body('held.rs','    let mut parts: BTreeMap', '        let [l, t, r, b]', '''    let owners=drawn.report.seen.iter().take(limit).map(|s|format_owner(&s.owner)).collect::<Vec<_>>();
+    let (_,parts,_)=grouped(drawn.report.seen.iter().zip(&owners).map(|(s,owner)|(s.producer,owner.as_str())));
+    let seen=drawn.report.seen.iter().zip(owners).zip(parts).map(|((s,owner),part)|{''')
+    body('held.rs','    let mut counts = BTreeMap::new();','            format!(','''    let rejected=&drawn.report.rejected;
+    let (ids,_,counts)=grouped(rejected.iter().map(|r|(r.producer,r.reason)));
+    let rejections=ids.into_iter().zip(counts).map(|(id,count)|{
+            let record=&rejected[id as usize];
+            let (producer,code)=(record.producer,record.reason);''')
+    body('window.rs','    keys: Vec<String>,','    #[doc(hidden)]','''    keys: Vec<u8>,
+    pressed: gn::GnKeys,''')
+    body('window.rs','            keys: vec![],','            seed,','''            keys: vec![],
+            pressed: gn::GnKeys::default(),''')
+    body('window.rs','        self.keys.retain(', '        self.forward(Event::Key(code, down))','''        let room=(self.pressed.used as usize+4+code.len()).min(u32::MAX as usize);
+        if self.keys.len()<room {self.keys.resize(room,0);}
+        assert!(gn::gn_key(&mut self.pressed,&mut self.keys,code.as_bytes(),down).unwrap());''')
+    body('window.rs','        for code in self.keys.clone()', '        for &button in PointerButton::ALL', '''        loop {
+            let start=gn::gn_key_next(&mut self.pressed,&self.keys).unwrap();
+            if start==0 {break}
+            let code=String::from_utf8(self.keys[start as usize..self.pressed.cursor as usize].to_vec()).unwrap();
+            self.forward(Event::Key(code,true));
+        }''')
+    body('window.rs','        if !focused && !self.seeded(Seed::FocusKeepsButtons)', '        self.forward(Event::Focus(focused))','''        let keep=self.seeded(Seed::FocusKeepsButtons);
+        if gn::gn_key_reset(&mut self.pressed,false,focused,keep).unwrap(){
+            self.state.2=0;
+            self.contact=false;
+        }''')
+    body('window.rs','        if suspended {\n            self.state.2', '        self.forward(Event::Suspend(suspended))','''        if gn::gn_key_reset(&mut self.pressed,true,suspended,false).unwrap(){
+            self.state.2=0;
+            self.contact=false;
+        }''')
+    body('display.rs','                match reply.body {\n                    ReplyBody::DeviceLost','            }\n            std::thread::yield_now()',P('oracle/adapter/submission.rs').read_text())
+    body('display.rs','        let presented = self.device.presented().filter','\n    }','''        let (current,outcome)=match self.device.presented(){
+            Some((at,p))=>(at==id,match p{ Presented::Shown=>0,Presented::Lost=>1,Presented::Again=>2,Presented::Device=>3 }),
+            None=>(false,0)
+        };
+        Ok(match gn::gn_present(outcome,current,stale,pixels.is_some(),self.seeded(Seed::ReadbackDone)).unwrap(){
+            0=>Shown::Done(pixels),
+            1=>{self.renew()?;Shown::Again}
+            2=>Shown::Again,
+            3=>{self.lose();Shown::Again}
+            _=>unreachable!()
+        })''')
+    with (src/'display.rs').open('a') as file:
+        file.write('''
+fn gn_gpu_message(kind:u32,index:u32,message:&str)->String{
+    let emit=|dst:&mut [u8]|gn::gn_gpu_notice(kind,index,message.as_bytes(),dst).unwrap();
+    let mut bytes=vec![0;emit(&mut []) as usize];
+    emit(&mut bytes);
+    String::from_utf8(bytes).unwrap()
+}
+''')
+    body('lib.rs','        let mut all: Vec<f64> = summary.times', '        println!("{name}: 5%', '''        let all=summary.times.iter().map(|t|read(t).to_bits()).collect::<Vec<_>>();
+        let mut result=[0;5];
+        let mut keys=vec![0;all.len()];
+        let mut indices=vec![0;all.len()];
+        assert!(gn::gn_quantiles(&all,&mut keys,&mut indices,&mut result).unwrap());
+        let [low,median,high,p99,max]=result.map(f64::from_bits);''')
+    body('reload.rs','fn parse_held_list(', '/// Runs the `O14`',P('oracle/adapter/actions.rs').read_text())

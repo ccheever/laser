@@ -1,5 +1,13 @@
 # Volume decisions
 
+K caps the initial read at the format size. It keeps a failed version
+check ahead of any length error and calls the web provider's
+sw_slots_length to distinguish the old three-head layout from damage.
+The adapter preserves the exact version error. On successful decode K
+selects a requested epoch or the saturating successor of the recorded
+one. A requested epoch can equal the recorded value. The implicit
+successor still goes through the web validate_epoch operation.
+
 K checks the log and run filename grammar, including canonical decimal
 notation and u32 bounds. The caller supplies one Unix leaf. The
 volume check imports the core decimal helper. The joined build has one
@@ -23,10 +31,12 @@ and checks the file-host and SQLite suites. Read coverage.csv for the
 scope of each claim. The other groups retain their Rust implementations
 during this check.
 
-* Lean approved 14 sites and retained 4 checks.
-* All three arms replayed 742 fixed and seeded vectors and 555 distinct observations. The generated comparison ran 1,000,000 inputs.
-* The check rejected 27 targeted changes and 9 skipped calls.
-* The independent kmutate sweep rejected 40 of 40 changes.
+* Lean approved 14 sites and retained 5 checks.
+* All three arms replayed 977 fixed and seeded vectors and 591 distinct observations. The generated comparison ran 1,000,000 inputs.
+* The check rejected 36 targeted changes and 13 skipped calls.
+* The independent kmutate sweep rejected 70 of 72 changes. Both
+  surviving comparisons return the cap at equality. A further sweep
+  of the provider fragment refused all 18 edits.
 * File-host passed 1007 tests and SQLite passed 56.
   Together they skipped 124 by default.
 

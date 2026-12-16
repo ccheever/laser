@@ -3,14 +3,6 @@
             .chain(design.params.iter().map(|t|(2,&t.name)))
             .chain(design.exports.iter().flatten().map(|e|(3,e))).collect();
         let named:Vec<_>=design.tokens.iter().map(|t|(4,&t.name)).chain(design.icons.iter().map(|t|(5,&t.name))).collect();
-        let pack=|dst:&mut Vec<u8>,kind:u8,s:&str|{
-            dst.push(kind);
-            dst.extend(u32::try_from(s.len()).unwrap().to_le_bytes());
-            dst.extend(s.as_bytes());
-        };
-        let mut app=Vec::new();
-        for n in &own {pack(&mut app,4,n);}
-        for n in &own_icons {pack(&mut app,5,n);}
         let mut names=Vec::new();
         for &(tag,t) in blocks.iter().chain(&named) {pack(&mut names,tag,&t.value);}
         let mut decisions=vec![0;1+blocks.len()+named.len()];
@@ -32,15 +24,23 @@
             if *action>=2 {emit(u32::from(*tag),t.line,t.col,&t.value);}
         }
         if status!=0 {continue;}
-        let mut selected=decisions[blocks.len()+1..].iter();
-        let line=|n|banded(k,n);
-        let add=|t: &mut forma::Token|{
-            t.name.line=line(t.name.line);
-            t.value.line=line(t.value.line);
-            for w in &mut t.whens { w.line=line(w.line); w.value.line=line(w.value.line); }
-        };
+        let mut lines=Vec::new();
+        let mut ends=Vec::new();
+        for token in design.tokens.iter().chain(&design.icons) {
+            lines.extend([token.name.line,token.value.line]);
+            for w in &token.whens {lines.extend([w.line,w.value.line]);}
+            ends.push(u32::try_from(lines.len()).unwrap());
+        }
+        let count=crate::ffi::cl_theme_package_rows(k.try_into().unwrap(),&decisions[blocks.len()+1..],&ends,&mut lines).unwrap();
+        assert_ne!(count,u32::MAX);
+        let mut input=lines.into_iter();
+        let mut emitted=0;
         for (items,dst) in [(design.tokens,&mut merged.tokens),(design.icons,&mut merged.icons)]{
             for mut t in items {
-                if *selected.next().unwrap()==0 {add(&mut t);dst.push(t);}
+                t.name.line=input.next().unwrap();
+                t.value.line=input.next().unwrap();
+                for w in &mut t.whens {w.line=input.next().unwrap();w.value.line=input.next().unwrap();}
+                if t.name.line!=u32::MAX {dst.push(t);emitted+=1;}
             }
         }
+        assert_eq!(emitted,count);

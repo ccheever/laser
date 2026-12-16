@@ -1,0 +1,13 @@
+// A NUL-separated title followed by ordered action/key pairs.
+// The driver owns the binding handles and calls the engine once.
+const NS_WINDOW:Slice[u8]=b"Sounding\x00gust\x00Space\x00right\x00ArrowRight\x00left\x00ArrowLeft"
+
+pub fn ns_launch(edit text:Slice[u8],edit size:Slice[f32],edit args:Slice[u64]) -> u32:
+	if text.len<NS_WINDOW.len or size.len<2 or args.len<2: return 0
+	size[0]=544.0
+	size[1]=544.0
+	args[0]=0x00d21f705eed0001
+	args[1]=64
+	for i in 0..<NS_WINDOW.len:
+		text[i]=NS_WINDOW[i]
+	return NS_WINDOW.len

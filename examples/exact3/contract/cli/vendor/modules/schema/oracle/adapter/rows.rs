@@ -82,6 +82,7 @@ macro_rules! tuple {
         }
     }
 }
+tuple!(0 A);
 tuple!(0 A,1 B);
 tuple!(0 A,1 B,2 C);
 tuple!(0 A,1 B,2 C,3 D);

@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+script.lsrk	52	1	kind==2	false	refused	102	if kind==2: return 7
+bank.lsrk	71	1	first==16	false	refused	77	if first==16:
+schema.lsrk	89	1	!=	==	refused	51	if kind!=1 and kind!=2: return 0xffffffff

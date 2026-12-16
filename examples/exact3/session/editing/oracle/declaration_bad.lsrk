@@ -1,0 +1,10 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_ast_empty
+from "source_files.lsrk" import SesSourceFile
+from "declaration.lsrk" import ses_edit_declaration_at
+
+pub fn test_ses_edit_place_zero_rank() -> bool:
+	var entries: Arena[CsAstEntry]=arena_new(0)
+	var links: Arena[CsAstEdge]=arena_new(0)
+	var files: Arena[SesSourceFile]=arena_new(0)
+	var cells: FixedArray[u64,1]=fixed_new()
+	return ses_edit_declaration_at(edit files:,rank: 0,revision: 0,start: 0,pool: b"",lease: cs_ast_empty(),edit entries:,edit links:,cells: cells.as_slice())==4294967295

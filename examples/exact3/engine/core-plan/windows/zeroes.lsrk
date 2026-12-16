@@ -1,0 +1,41 @@
+// Snapshot just one K trie root when the index arms. Copy-on-write
+// retains offscreen zeroes without scanning them or copying their keys.
+// Entries 0 and 1 are the staged and saved roots, respectively.
+fn cp_windows_zero(edit roots: Arena[CpRowsRoot], edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], op, rank: u32, key: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if op>8: return 0xffffffffffffffff
+	if roots.len==0:
+		if store.available!=0 or store.free!=0: return 0xffffffffffffffff
+		if not roots.push(cp_rows_blank()): return 0xffffffffffffffff
+	var current=roots.at(0)
+	if op==0:
+		if roots.len==1:
+			if not roots.push(current): return 0xffffffffffffffff
+			core_ordered_retain(edit nodes:, id: current.tree.root)
+		return 0
+	if op==1 or op==2:
+		if roots.len==2:
+			let saved=roots.at(1)
+			roots.pop()
+			var drop=saved.tree
+			if op==2:
+				drop=current.tree
+				roots[0]=saved
+			core_ordered_drop(edit tree: drop, edit store:, edit nodes:)
+		return 0
+	if op==3 or op==4:
+		var value: u64=0
+		if op==3: value=1
+		let status=cp_rows_change(edit root: current, edit store:, edit nodes:, cell: 0, key:, value:)
+		if status!=0: return 0xffffffffffffffff
+		roots[0]=current
+		return 0
+	if op==5:
+		if base_validate(key)!=as_u64(key.len): return 0xffffffffffffffff
+		return cp_rows_position(tree: current.tree, nodes:, cell: 0, key:)
+	if op==6: return as_u64(cp_rows_count(tree: current.tree, nodes:, cell: 0))
+	if op==7: return cp_rows_reader(tree: current.tree, nodes:, cell: 0, rank:, edit dst:)
+	var prior=current.tree
+	roots[0]=cp_rows_blank()
+	core_ordered_drop(edit tree: prior, edit store:, edit nodes:)
+	return 0

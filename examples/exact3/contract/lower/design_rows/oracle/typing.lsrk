@@ -1,0 +1,118 @@
+@export_abi
+pub fn test_cl_design_rows_lexical() -> bool:
+  var calls: FixedArray[u32,40]=fixed_new()
+  var names: FixedArray[u32,5]=fixed_new()
+  var ends: FixedArray[u32,8]=fixed_new()
+  var scopes: FixedArray[u32,15]=fixed_new()
+  var bindings: FixedArray[u32,8]=fixed_new()
+  var dst: FixedArray[u32,5]=fixed_new()
+  var vacant: FixedArray[u32,1]=fixed_new()
+  let empty=vacant.as_slice().take(0)
+  if cl_rows_lexical(calls: empty, names: empty, ends: empty, edit scopes: scopes.as_mut_slice().take_mut(7), edit bindings: bindings.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(0))!=1: return false
+  // An incomplete opcode, a missing end, trailing names and a short
+  // result slice are independent errors even with an empty scope.
+  if cl_rows_lexical(calls: calls.as_slice().take(1), names: empty, ends: empty, edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_lexical(calls: calls.as_slice().take(5), names: empty, ends: empty, edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_lexical(calls: empty, names: names.as_slice(), ends: empty, edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  calls[0]=3
+  calls[5]=6
+  calls[8]=1
+  calls[10]=8
+  calls[15]=6
+  calls[18]=3
+  calls[20]=10
+  calls[25]=11
+  calls[30]=8
+  calls[35]=11
+  names[3]=9
+  ends[1]=1
+  ends[2]=2
+  ends[3]=3
+  ends[4]=4
+  ends[5]=4
+  ends[6]=5
+  ends[7]=5
+  if cl_rows_lexical(calls: calls.as_slice().take(10), names: names.as_slice().take(1), ends: ends.as_slice().take(2), edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_lexical(calls: calls.as_slice(), names: names.as_slice(), ends: ends.as_slice(), edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  for i in 0..<8:
+    if cl_rows_lexical(calls: calls.as_slice(), names: names.as_slice(), ends: ends.as_slice(), edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice().take_mut(i), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  for i in 0..<15:
+    if cl_rows_lexical(calls: calls.as_slice(), names: names.as_slice(), ends: ends.as_slice(), edit scopes: scopes.as_mut_slice().take_mut(i), edit bindings: bindings.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  for i in 0..<2:
+    names[3]=i
+    if cl_rows_lexical(calls: calls.as_slice(), names: names.as_slice(), ends: ends.as_slice(), edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit dst: dst.as_mut_slice())!=9: return false
+    if dst[0]!=1 or dst[1]!=1 or dst[2]!=3 or dst[4]!=1: return false
+    if i==0 and dst[3]!=3: return false
+    if i==1 and dst[3]!=CL_NONE: return false
+  for i in 0..<9:
+    let saved=ends[2]
+    ends[2]=i
+    let n=cl_rows_lexical(calls: calls.as_slice(), names: names.as_slice(), ends: ends.as_slice(), edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if (i==2)!=(n==9): return false
+    ends[2]=saved
+  return true
+
+@export_abi
+pub fn test_cl_design_rows_types() -> bool:
+  var rows: FixedArray[u32,24]=fixed_new()
+  var items: FixedArray[u32,4]=fixed_new()
+  var types: FixedArray[u32,23]=fixed_new()
+  var edges: FixedArray[u32,4]=fixed_new()
+  var work: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u32,6]=fixed_new()
+  rows[0]=3
+  rows[4]=3
+  rows[8]=7
+  rows[9]=1
+  rows[12]=9
+  rows[13]=2
+  rows[14]=33
+  rows[19]=2
+  rows[20]=11
+  rows[23]=4
+  items[0]=7
+  items[1]=8
+  items[2]=1
+  items[3]=4
+  for n in 0..<24:
+    let k=cl_rows_types(rows: rows.as_slice(), items: items.as_slice(), edit types: types.as_mut_slice().take_mut(n), edit edges: edges.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if (k==6)!=(n==23): return false
+  if dst[0]!=0 or dst[1]!=0 or dst[2]!=1 or dst[3]!=2 or dst[4]!=3 or dst[5]!=4: return false
+  if edges[0]!=7 or edges[1]!=8 or edges[2]!=0 or edges[3]!=3 or types[12]!=1 or types[14]!=33: return false
+  // A self-reference must fail even when the stale output names
+  // a valid earlier type. Restore the legal index for the action case.
+  rows[9]=2
+  dst[2]=0
+  if cl_rows_types(rows: rows.as_slice(), items: items.as_slice(), edit types: types.as_mut_slice(), edit edges: edges.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  rows[9]=1
+  items[3]=5
+  dst[5]=0
+  return cl_rows_types(rows: rows.as_slice(), items: items.as_slice(), edit types: types.as_mut_slice(), edit edges: edges.as_mut_slice(), edit work: work.as_mut_slice(), edit dst: dst.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_design_rows_unify() -> bool:
+  var p: FixedArray[u32,12]=fixed_new()
+  var dst: FixedArray[u32,12]=fixed_new()
+  p[0]=3
+  p[4]=4
+  p[8]=5
+  for i in 0..<12:
+    if cl_rows_unify(p: p.as_slice(), split: 4, names: b"", edit dst: dst.as_mut_slice().take_mut(i))!=CL_NONE: return false
+  for i in 0..<14:
+    let n=cl_rows_unify(p: p.as_slice().take(8), split: i, names: b"", edit dst: dst.as_mut_slice())
+    if i==4:
+      if n!=4 or dst[0]!=12 or dst[1]!=0 or dst[2]!=0 or dst[3]!=0: return false
+    else if n!=CL_NONE: return false
+  for i in 0..<12:
+    let n=cl_rows_unify(p: p.as_slice().take(i), split: 4, names: b"", edit dst: dst.as_mut_slice())
+    if (i==8)!=(n==4): return false
+  p[0]=1
+  p[1]=1
+  p[3]=1
+  p[4]=1
+  p[7]=1
+  if cl_rows_unify(p: p.as_slice().take(8), split: 4, names: b"A", edit dst: dst.as_mut_slice())!=4: return false
+  if dst[0]!=1 or dst[1]!=0 or dst[2]!=0 or dst[3]!=1: return false
+  p[6]=1
+  if cl_rows_unify(p: p.as_slice().take(8), split: 4, names: b"AB", edit dst: dst.as_mut_slice())!=4: return false
+  return dst[0]==12 and dst[1]==0 and dst[2]==0 and dst[3]==0

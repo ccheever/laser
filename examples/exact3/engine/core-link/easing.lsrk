@@ -1,0 +1,13 @@
+// The four payloads are raw binary64. Narrow before checking bounds,
+// just like the animation table. Keep signed zero in the stored words.
+@export_abi
+pub fn cl_easing(tag: u32, points: Slice[u64], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if tag<5: return tag
+	if tag!=5 or points.len!=4 or dst.len<4: return CE_BAD
+	for i in 0..<4:
+		let x=f64_to_f32(f64_from_bits(points[i]))
+		if (f32_to_bits(x)&0x7fffffff)>=0x7f800000: return CE_BAD
+		if (i&1)==0 and (x<0.0 or x>1.0): return CE_BAD
+		dst[i]=f32_to_bits(x)
+	return 5

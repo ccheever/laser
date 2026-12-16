@@ -97,10 +97,21 @@ pub fn test_gc_tree_pending() -> bool:
 	if epochs[0]!=plan.serial or two[0]!=0: return false
 	if gc_tree_epoch_at(edit epochs: epochs.as_mut_slice(), index: 1, serial: plan.serial): return false
 	if gc_tree_epoch_at(edit epochs: epochs.as_mut_slice(), index: 0, serial: 0): return false
-	if gc_read_pose_epoch(alive: false, slot: epochs.as_slice())!=0: return false
-	if gc_read_pose_epoch(alive: true, slot: epochs.as_slice())!=plan.serial: return false
+	if gc_read_pose_epoch(slot: epochs.as_slice())!=plan.serial: return false
 	let none=epochs.as_slice()
-	if gc_read_pose_epoch(alive: true, slot: none.take(0))!=0: return false
+	if gc_read_pose_epoch(slot: none.take(0))!=0 or gc_read_pose_epoch(slot: two.as_slice())!=0: return false
+	// Read::pose_epoch: at.get(index), and only for a live entity.
+	let live=gc_read_epoch_slot(alive: true, index: 2, len: 3)
+	let dead=gc_read_epoch_slot(alive: false, index: 2, len: 3)
+	let past=gc_read_epoch_slot(alive: true, index: 3, len: 3)
+	let far=gc_read_epoch_slot(alive: true, index: 0xffffffff, len: 0xffffffff)
+	if live.some!=1 or live.at!=2 or dead.some!=0 or past.some!=0 or far.some!=0: return false
+	// Epochs::set: resize to index+1 when the table does not reach it.
+	let inside=gc_tree_epoch_slot(index: 2, len: 3)
+	let grow=gc_tree_epoch_slot(index: 3, len: 3)
+	let top=gc_tree_epoch_slot(index: 0xffffffff, len: 5)
+	if inside.len!=3 or inside.at!=2 or inside.some!=1 or grow.len!=4 or grow.at!=3: return false
+	if top.len!=0x100000000 or top.at!=0xffffffff or top.some!=1: return false
 	if gc_read_epochs_start_over(since: 8, started: 8): return false
 	let s=gc_tree_start_over(serial: plan.serial, faults: 0)
 	if s.clear!=1 or s.serial!=0: return false

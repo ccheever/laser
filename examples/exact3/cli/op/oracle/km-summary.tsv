@@ -1,6 +1,9 @@
-file	seeded	refused	survived
-diag.lsrk	40	40	0
-envelope.lsrk	40	40	0
-json.lsrk	40	40	0
-records.lsrk	40	39	1
-request.lsrk	40	39	1
+file	seeded	refused	survived	compiler_pin
+debug.lsrk	40	38	2	3214567e49a7c269f30b969994aa3e2fde1541a2
+debug_data.lsrk	0	0	0	3214567e49a7c269f30b969994aa3e2fde1541a2
+diag.lsrk	40	40	0	3214567e49a7c269f30b969994aa3e2fde1541a2
+envelope.lsrk	40	40	0	3214567e49a7c269f30b969994aa3e2fde1541a2
+json.lsrk	40	40	0	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe
+lookup.lsrk	40	40	0	3214567e49a7c269f30b969994aa3e2fde1541a2
+records.lsrk	40	39	1	3214567e49a7c269f30b969994aa3e2fde1541a2
+request.lsrk	40	39	1	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe

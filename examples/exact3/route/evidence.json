@@ -1,7 +1,7 @@
 {
   "crate": "exact-route",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "command": "bash check.sh",
@@ -11,6 +11,18 @@
     "replayed_rust_test_files": 3,
     "lines": 4556,
     "cumulative_rung": 3
+  },
+  "shared_table": {
+    "command": "bash oracle/shared.sh",
+    "three_arm_tests": {
+      "shared_import": 2,
+      "builder": 3
+    },
+    "mutations_refused": 5,
+    "module_sha256": "1768048036a136b5cf8726c356818985fef8e946b6eef3230db1452c061c3a23",
+    "lean_approved": 1759,
+    "lean_total": 2048,
+    "lean_residual": 289
   },
   "rungs": {
     "1": {
@@ -23,9 +35,9 @@
         "native64",
         "wasm32"
       ],
-      "lean_approved": 1694,
+      "lean_approved": 1695,
       "lean_total": 1971,
-      "lean_residual": 277,
+      "lean_residual": 276,
       "hinge_cases": 40000
     },
     "2": {
@@ -170,9 +182,9 @@
       ],
       "packed_native_optimized": 6636,
       "packed_forced_asan_ubsan": 6636,
-      "packed_lean_approved": 1881,
+      "packed_lean_approved": 1882,
       "packed_lean_total": 3027,
-      "packed_lean_residual": 1146,
+      "packed_lean_residual": 1145,
       "packed_source_sha256": "fb2e41339fdfc4e26be885de347a67bdbdaefb6c6c8535cc1ff31e8621216a5a",
       "oversize_words": {
         "2108": 1213213,

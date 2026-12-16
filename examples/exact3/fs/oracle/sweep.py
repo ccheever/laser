@@ -41,7 +41,7 @@ def program_for(path):
 
     vectors = "".join(Path("oracle", f+".txt").read_text()
                       for f in ["vectors", "operations", "seeded", "private"])
-    helpers = helper_source()
+    helpers = helper_source(path)
     program = joined()+"\n"+helpers.expandtabs(2)+"\n"+vectors.expandtabs(2)
     return program
 
@@ -65,14 +65,16 @@ def test(path=None):
     print("Pilot tests", result.stdout.strip())
 
 
-def fingerprint(path, rows):
+def fingerprint(path, rows, pin):
     # The sweep runs only these K tests in Pilot. Bind the outcomes to their
     # exact input (including helper tests) and to the seed and pilot driver.
-    tests = program_for(path) if path.parent.name=="windows" else helper_source()+"".join(
+    tests = program_for(path) if path.parent.name=="windows" else helper_source(path)+"".join(
         Path("oracle", f+".txt").read_text() for f in ("vectors","operations","seeded","private"))
     # kmutate may emit extra metadata. Hash the six fields archived below.
     rows = [{k: row[k] for k in ("file","line","was","became","result","source")} for row in rows]
-    material = [path.read_text(), tests, Path("oracle/pilot.rs").read_text(), 1, 40, rows]
+    vendor = {str(f):hashlib.sha256(f.read_bytes()).hexdigest()
+              for f in sorted(Path("vendor").rglob("*")) if f.is_file()}
+    material = [path.read_text(), tests, Path("oracle/pilot.rs").read_text(), 1, 40, rows, pin, vendor]
     return hashlib.sha256(json.dumps(material,sort_keys=True).encode()).hexdigest()
 
 
@@ -89,6 +91,8 @@ def sweep():
     manifest = Path("oracle/sweep-pins.json")
     saved = json.loads(manifest.read_text())
     pins = {}
+    retained = []
+    current = os.environ.get("LASER_PIN") or os.environ["K_PIN"]
     cases = []
     summary = {}
     cmd = 'python3 -B oracle/sweep.py'
@@ -99,15 +103,14 @@ def sweep():
     for path in paths:
         name = str(path)
         rows = [r for r in old if r["file"]==name]
-        if name in saved and fingerprint(path, rows)==saved[name]["sha256"]:
+        if name in saved and fingerprint(path, rows, saved[name]["compiler_pin"])==saved[name]["sha256"]:
+            retained.append(name)
             pins[name] = saved[name]
             cases.extend(rows)
             print("Retained", name, pins[name]["compiler_pin"])
             continue
-        command = cmd
-        if path.parent.name=="windows":
-            command += " "+name
-            test(path)
+        command = cmd+" "+name
+        test(path)
         with tempfile.TemporaryDirectory(dir=work) as d:
             output = Path(d) / "faults.tsv"
             args = ["kmutate", str(path), "--root", ".", "--run", command, "--seed", "1",
@@ -129,14 +132,13 @@ def sweep():
                     row["result"] = "invalid range syntax"
                 row["file"] = name
                 cases.append(row)
-            pins[name] = dict(compiler_pin=os.environ.get("LASER_PIN") or os.environ["K_PIN"],
-                              sha256=fingerprint(path, rows))
+            pins[name] = dict(compiler_pin=current, sha256=fingerprint(path, rows, current))
     for name in pins:
         counts = Counter(r["result"] for r in cases if r["file"]==name)
         assert sum(counts.values())==40
         summary[name] = dict(seeded=sum(counts.values()), failed_tests=counts["refused"],
                              invalid=counts["invalid range syntax"], survived=counts["SURVIVED"],
-                             compiler_pin=pins[name]["compiler_pin"])
+                             compiler_pin=pins[name]["compiler_pin"], retained=name in retained)
     keys = ["file","line","was","became"]
     columns = keys + ["result", "source"]
     with Path("oracle/kmutate.tsv").open("w") as f:
@@ -156,7 +158,7 @@ def sweep():
 if __name__ == "__main__":
     if sys.argv[1:] == ["all"]:
         sweep()
-    elif len(sys.argv)==2 and sys.argv[1].startswith("windows/"):
+    elif len(sys.argv)==2 and sys.argv[1].endswith(".lsrk"):
         test(Path(sys.argv[1]))
     else:
         if sys.argv[1:] == ["prepare"]:

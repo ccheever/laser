@@ -1,3 +1,7 @@
+from "shared.lsrk" import GmSurfaceConfig, GmRequest, GmCompletion, GmSnapshotSink, GmCapturedFrame
+from "gm_surfaces.lsrk" import gm_surface_attach, gm_surface_acquire, gm_surface_submitted, gm_surface_detach, gm_surfaces_settle, gm_surfaces_capture, gm_surfaces_probe, gm_surfaces_begin, gm_surfaces_step
+from "gm_surfaces.lsrk" import gm_surfaces_format, gm_surfaces_size, gm_surfaces_keep, gm_surfaces_supply, gm_surfaces_holds, gm_surfaces_same, gm_surfaces_presenting, gm_surfaces_evict
+from "gm_surfaces.lsrk" import gm_surfaces_host, gm_surfaces_release
 from "gm_surfaces.lsrk" import gm_surfaces_present, gm_surfaces_acquire, gm_surfaces_claim, gm_surfaces_extent, gm_surfaces_visible, gm_surfaces_unseen
 fn gm_test_acquire(same, seeded, hosted: bool, w, h: u64, n, code, next: u32) -> bool:
 	var misses: FixedArray[u32, 1]=fixed_new()
@@ -14,3 +18,170 @@ fn gm_test_claim(count: u64, exclusive, host, main: bool, code: u32, n: u64, e: 
 	if r==0:
 		if gm_surfaces_claim(edit state: state.as_mut_slice(), host:, main:, release: true)!=0: return false
 	return left==state[0] and busy==(state[1]!=0)
+
+fn gm_test_capture(occupied: bool, before, after: u64, w,h: u32) -> bool:
+	var sink=GmSnapshotSink(offscreen_probe: 1,enabled: 1,latest: 0xffffffff)
+	if occupied: sink.latest=0
+	var frame=GmCapturedFrame(width: 0,height: 0,generation: before,bgra8: 0)
+	let g=gm_surfaces_capture(edit sink:,edit frame:,width: w,height: h,bytes: 7)
+	return sink.latest==0 and sink.enabled==1 and sink.offscreen_probe==1 and frame.generation==after and g==after and frame.bgra8==7 and frame.width==w and frame.height==h
+
+fn gm_test_attach(exists, hosted: bool, w,h,format,code: u32) -> bool:
+	let config=GmSurfaceConfig(width: w,height: h,format:,allows_next_drawable_timeout: 1)
+	return gm_surface_attach(exists:,hosted:,config:,maximum: 4096)==code
+
+// An effect trace carries each operation in order, including cleanup.
+// Refuse an old generation and a repeated ticket before every response.
+fn gm_test_flow(ops: Slice[u8], first,second,value: u64, fault,terminal: u32) -> bool:
+	facets fuel
+	var r=GmRequest(generation: 0,ticket: 0,operation: 0,target: 0,first: 0,second: 0,start: 0,count: 0)
+	let start=as_u32(ops[0])
+	var code=gm_surfaces_begin(edit request: r,generation: 47,start:,first:,second:)
+	var c=GmCompletion(generation: 47,ticket: 0,status: 0,native: 0,value:,count: 0)
+	for i in 0..<ops.len:
+		if r.generation!=47 or r.ticket!=as_u64(i)+1 or r.count!=i or r.start!=start or r.target!=0: return false
+		if code!=1536+as_u32(ops[i]) or code!=r.operation or r.first!=first or r.second!=second: return false
+		c.ticket=r.ticket-1
+		if gm_surfaces_step(edit request: r,reply: c)!=4: return false
+		c.ticket=r.ticket
+		c.generation=46
+		if gm_surfaces_step(edit request: r,reply: c)!=4: return false
+		c.generation=47
+		c.status=0
+		if fault==as_u32(ops[i]) or fault==255: c.status=1
+		code=gm_surfaces_step(edit request: r,reply: c)
+	if r.count!=ops.len or r.operation!=0 or code!=terminal: return false
+	return gm_surfaces_step(edit request: r,reply: c)==4
+
+// The private request protocol has no Rust ABI. Check order and stop
+// points independently of the SDK, including injected failures.
+pub fn test_gm_surfaces_request_0() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"\x05\x06\x07", first: 0,second: 0,value: 0,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_1() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"\x05", first: 0,second: 0,value: 0,fault: 5,terminal: 2)
+
+pub fn test_gm_surfaces_request_2() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"\x05\x06", first: 0,second: 0,value: 0,fault: 6,terminal: 2)
+
+pub fn test_gm_surfaces_request_3() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"\x0b\x0c", first: 1,second: 0,value: 0,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_4() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"\x0b\x0d", first: 1,second: 0,value: 0,fault: 11,terminal: 2)
+
+pub fn test_gm_surfaces_request_5() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"\x0b", first: 0,second: 0,value: 0,fault: 11,terminal: 2)
+
+pub fn test_gm_surfaces_request_6() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"\x1e", first: 1,second: 1,value: 0,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_7() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"\x1e\x1f", first: 0,second: 1,value: 1,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_8() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"\x1e\x20\x21\x22", first: 1,second: 1,value: 1,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_9() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"\x1e\x21\x22", first: 1,second: 0,value: 1,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_10() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"\x1e", first: 2,second: 1,value: 1,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_11() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"\x28\x29\x2b", first: 0,second: 0,value: 0,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_12() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"\x28\x2b", first: 1,second: 0,value: 0,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_13() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"\x28\x29\x2a", first: 0,second: 0,value: 0,fault: 41,terminal: 2)
+
+pub fn test_gm_surfaces_request_14() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"23457", first: 0,second: 1,value: 0,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_15() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"2347", first: 0,second: 0,value: 0,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_16() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"234", first: 0,second: 0,value: 0,fault: 52,terminal: 2)
+
+pub fn test_gm_surfaces_request_17() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"2567", first: 1,second: 3,value: 0,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_18() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"267", first: 1,second: 2,value: 0,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_19() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"27", first: 1,second: 0,value: 0,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_20() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"25", first: 1,second: 3,value: 0,fault: 53,terminal: 2)
+
+pub fn test_gm_surfaces_request_21() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"256", first: 1,second: 3,value: 0,fault: 54,terminal: 2)
+
+pub fn test_gm_surfaces_request_22() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"<=", first: 0,second: 0,value: 0,fault: 61,terminal: 2)
+
+pub fn test_gm_surfaces_request_23() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"<=?@", first: 0,second: 1,value: 0,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_24() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b"<=", first: 0,second: 0,value: 0,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_25() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b">?@", first: 0,second: 1,value: 0,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_request_26() -> bool:
+	facets fuel
+	return gm_test_flow(ops: b">", first: 0,second: 0,value: 0,fault: 0,terminal: 0)
+
+pub fn test_gm_surfaces_private() -> bool:
+	if gm_surfaces_format()!=2 or not gm_surfaces_same(layer: 17,other: 17) or gm_surfaces_same(layer: 1,other: 2): return false
+	if gm_surfaces_size(width: 0,height: 1,main: true)!=0 or gm_surfaces_size(width: 1,height: 0,main: true)!=0: return false
+	if gm_surfaces_size(width: 1,height: 1,main: true)!=1 or gm_surfaces_size(width: 1,height: 1,main: false)!=2: return false
+	if gm_surfaces_keep(hosted: false,source: 2,matches: true,seeded: false): return false
+	if gm_surfaces_keep(hosted: true,source: 1,matches: true,seeded: false): return false
+	if gm_surfaces_keep(hosted: true,source: 2,matches: false,seeded: false): return false
+	if not gm_surfaces_keep(hosted: false,source: 0,matches: false,seeded: true): return false
+	if not gm_surfaces_keep(hosted: true,source: 2,matches: true,seeded: false): return false
+	if gm_surfaces_holds(source: 0,supplied: true) or gm_surfaces_holds(source: 1,supplied: false): return false
+	if not gm_surfaces_holds(source: 1,supplied: true) or not gm_surfaces_holds(source: 2,supplied: false): return false
+	if not gm_surfaces_supply(0) or gm_surfaces_supply(1) or gm_surfaces_supply(2): return false
+	if gm_surface_acquire(property: 1,observed: 4,expected: 4)!=2 or gm_surface_acquire(property: 4,observed: 1,expected: 0)!=0: return false
+	if gm_surface_submitted(0)!=0 or gm_surface_submitted(1)!=1 or gm_surface_submitted(2)!=0: return false
+	if gm_surface_detach(pacing: 0,orphaned: false,detached: false)!=1 or gm_surface_detach(pacing: 3,orphaned: false,detached: false)!=0: return false
+	if gm_surface_detach(pacing: 2,orphaned: false,detached: false)!=2 or gm_surface_detach(pacing: 2,orphaned: true,detached: false)!=0: return false
+	if gm_surface_detach(pacing: 2,orphaned: true,detached: true)!=1: return false
+	if gm_surfaces_settle(stopping: false,result: 0)!=0 or gm_surfaces_settle(stopping: true,result: 0)!=1: return false
+	if gm_surfaces_settle(stopping: true,result: 1)!=2 or gm_surfaces_settle(stopping: true,result: 2)!=3: return false
+	if gm_surfaces_presenting(first: false,ticket: false,log: false)!=1 or gm_surfaces_presenting(first: true,ticket: false,log: false)!=0: return false
+	if gm_surfaces_presenting(first: true,ticket: true,log: false)!=2 or gm_surfaces_presenting(first: false,ticket: false,log: true)!=3: return false
+	return gm_surfaces_evict(600) and not gm_surfaces_evict(599) and not gm_surfaces_evict(601)

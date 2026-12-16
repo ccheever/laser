@@ -1,0 +1,24 @@
+file	line	class	was	became	result	seconds	source
+body.lsrk	9	1	job.offset>=job.size	true	refused	3	if job.offset>=job.size: return 0
+body.lsrk	9	1	>=	>	SURVIVED	4	if job.offset>=job.size: return 0
+body.lsrk	9	1	job.offset>=job.size	false	refused	4	if job.offset>=job.size: return 0
+body.lsrk	9	3	0	1	refused	5	if job.offset>=job.size: return 0
+body.lsrk	10	2	-	+	refused	2	let left=job.size-job.offset
+body.lsrk	11	1	>	>=	SURVIVED	6	if left>1048576: return 1048576
+body.lsrk	11	1	left>1048576	true	refused	4	if left>1048576: return 1048576
+body.lsrk	11	1	left>1048576	false	refused	1	if left>1048576: return 1048576
+body.lsrk	11	3	1048576	1048577	refused	2	if left>1048576: return 1048576
+body.lsrk	11	3	1048576	1048575	SURVIVED	6	if left>1048576: return 1048576
+body.lsrk	11	3	1048576	1048575	refused	3	if left>1048576: return 1048576
+body.lsrk	11	3	1048576	1048577	refused	5	if left>1048576: return 1048576
+body.lsrk	18	1	!=	==	refused	3	if n==0 or src.len!=n or dst.len!=n: return false
+body.lsrk	18	1	==	!=	refused	4	if n==0 or src.len!=n or dst.len!=n: return false
+body.lsrk	18	1	n==0 or src.len!=n or dst.len!=n	true	refused	4	if n==0 or src.len!=n or dst.len!=n: return false
+body.lsrk	18	1	or	and	refused	3	if n==0 or src.len!=n or dst.len!=n: return false
+body.lsrk	18	1	or	and	refused	4	if n==0 or src.len!=n or dst.len!=n: return false
+body.lsrk	18	1	n==0 or src.len!=n or dst.len!=n	false	refused	3	if n==0 or src.len!=n or dst.len!=n: return false
+body.lsrk	18	1	!=	==	refused	3	if n==0 or src.len!=n or dst.len!=n: return false
+body.lsrk	18	1	false	true	refused	2	if n==0 or src.len!=n or dst.len!=n: return false
+body.lsrk	18	3	0	1	refused	3	if n==0 or src.len!=n or dst.len!=n: return false
+body.lsrk	19	1	<	<=	refused	1	for i in 0..<n:
+body.lsrk	22	1	true	false	refused	3	return true

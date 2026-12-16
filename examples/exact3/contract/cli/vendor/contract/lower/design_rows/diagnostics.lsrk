@@ -169,26 +169,23 @@ fn cl_dr_message(parts: Arena[ClDrPart],group: u32,g: ClDrGroup,pos: u32,edit ds
   return cl_put(edit dst:,pos: n,part: b"; LLP 1121 D9)")
 
 @export_abi
-pub fn cl_control_roles_note_accent(present: bool,ratio: f64,dark: bool,edit ink: Slice[u64]) -> bool:
+pub fn cl_control_roles_note_accent(present: bool,ratio_bits: u64,dark: bool,edit ink: Slice[u64]) -> bool:
   if ink.len<3: return false
   ink[0]=0
   ink[1]=0
   ink[2]=0
   if present:
     ink[0]=1
-    ink[1]=f64_to_bits(ratio)
+    ink[1]=ratio_bits
     if dark: ink[2]=1
   return true
 
 fn cl_dr_contrast(ratio: f64,scheme: Slice[u8],line: u32,edit dst: Slice[u8]) -> u32:
-  let hundred=as_u32(f64_to_i32_sat(f64_floor(ratio*100.0)))
-  var n=cl_put(edit dst:,pos: 0,part: b"`AccentColor` is ")
-  if n==CL_NONE: return CL_NONE
-  n=cl_decimal(edit dst:,pos: n,value: hundred/100)
-  n=cl_put(edit dst:,pos: n,part: b".")
-  if hundred%100<10: n=cl_put(edit dst:,pos: n,part: b"0")
-  if n==CL_NONE: return CL_NONE
-  n=cl_decimal(edit dst:,pos: n,value: hundred%100)
+  let value=f64_floor(ratio*100.0)/100.0
+  let start=num_bytes(edit dst:,pos: 0,s: b"`AccentColor` is ")
+  let end=num_float(edit dst:,pos: start,bits: f64_to_bits(value),mode: 3,frac: 2)
+  if end>as_u64(dst.len): return CL_NONE
+  var n=as_u32(end)
   n=cl_put(edit dst:,pos: n,part: b":1 under a prominent button's white label in ")
   n=cl_put(edit dst:,pos: n,part: scheme)
   n=cl_put(edit dst:,pos: n,part: b": below 3:1, a control label's ratio; UIKit keeps the label white on any tint, so leave the accent unsaid (the platform's blue) or deepen its ")
@@ -227,7 +224,7 @@ fn cl_dr_walk(text: Slice[u8],attrs,expr,classes,nodes: Slice[u32],edit used: Ar
 fn cl_dr_publish(text: Slice[u8],targets,index: Slice[u32],used: Arena[ClDrUse],groups: Arena[ClDrGroup],parts: Arena[ClDrPart],accent: u32,ratio: f64,dark: bool,edit records: Slice[u32],edit dst: Slice[u8]) -> u32:
   var n: u32=0
   var count: u32=0
-  if ratio<3.0 and ratio>=0.0 and accent!=CL_NONE:
+  if ratio<3.0 and accent!=CL_NONE:
     for i in 0..<used.len:
       let u=used.at(i)
       if (u.bits&6144)==0 or u.accent!=CL_NONE: continue

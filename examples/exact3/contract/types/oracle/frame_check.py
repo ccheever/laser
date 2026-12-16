@@ -52,6 +52,7 @@ def check(ctx):
     r["operations"]=dict(Counter(row[0] for row in rows))
     assert r["operations"]=={"find":145,"bind":19,"member":12}
     imports='from "frame.lsrk" import ct_frame_push_name\nfrom "frame.lsrk" import ct_frame_prepare\n'
+    imports+='from "frame.lsrk" import ct_frame_binding, ct_frame_retype\n'
     code={name:Path(f"lead/{name}.lsrk").read_text() for name in ["frame","frames"]}
     for k,v in code.items(): (work/(k+".lsrk")).write_text(v)
     path=work/"bindings_test.lsrk"
@@ -88,6 +89,7 @@ def check(ctx):
     l["native_graph"]=dict(approved=a,residual=total-a)
     w=ctx.step("frames_wasm32")
     joined=(work/"text.lsrk").read_text()+Path("shared.lsrk").read_text()
+    joined+=(work/"type_rows.lsrk").read_text()+"\n"
     joined+="".join(re.sub(r"(?m)^from .*\n","",x) for x in code.values())+"\n"+tests
     (work/"fw.lsrk").write_text(joined)
     w.update(ctx.verify("fw.lsrk","--target=wasm32"))

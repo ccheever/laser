@@ -21,14 +21,20 @@ if crate::k::ai_session(2,engine.is_ok()).unwrap()!=0 {
 let s=&mut *raw.cast::<Session>();
 let engine=s.engine();
 if crate::k::ai_session(3,engine.is_ok()).unwrap()==0 {return}
-for id in engine.unwrap().engine.take_renewed_views() {emit(context,id)}
+let ids=engine.unwrap().engine.take_renewed_views();
+let mut cursor=0;
+loop {
+    cursor=crate::k::ai_next(cursor,ids.len() as u64).unwrap();
+    if cursor==0 {break}
+    emit(context,ids[usize::try_from(cursor-1).unwrap()]);
+}
 // @exact_session_live_clock
 let s=&mut *raw.cast::<Session>();
 let r=s.engine().and_then(|e|{
     let v=e.engine.live_clock(Box::new(move || now()));
     match crate::k::ai_clock(v as u32).unwrap() {
         true=>Ok(()),
-        false=>Err(format!("live clock {v:?}; lend the clock after the session opens")),
+        false=>Err(crate::session_k::diagnostic(5,v)),
     }
 });
 s.record(r)
@@ -61,7 +67,7 @@ loop {
     match crate::k::ai_turn(v as u32,true).unwrap(){
         3=>continue,
         4=>break,
-        0=>return s.record(Err(format!("turn {v:?}; inspect the engine record"))),
+        0=>return s.record(Err(crate::session_k::diagnostic(1,v))),
         _=>unreachable!(),
     }
 }
@@ -78,7 +84,7 @@ if step==3 {
 }
 match step {
     2=>true, 1=>s.record(Ok(())),
-    0=>s.record(Err(format!("wake {v:?}; inspect the clock input and queue"))),
+    0=>s.record(Err(crate::session_k::diagnostic(2,v))),
     _=>unreachable!(),
 }
 // @exact_session_deadline

@@ -21,17 +21,17 @@ fn ea_message(f:&mut std::fmt::Formatter<'_>, r:Option<&ReplaceRefusal>)->std::f
         Some(ReplaceRefusal::NotServed)=>(1,0,0,0),
         Some(ReplaceRefusal::NotOpened)=>(2,0,0,0),
         Some(ReplaceRefusal::Port(why))=>return ea_origin(f,why),
-        Some(ReplaceRefusal::Store(store::Refusal::OversizeBatch(size)))=>(5,0,size.actual,size.limit),
         Some(ReplaceRefusal::Store(why))=>{
             use store::Refusal::*;
+            let mut size=(0,0);
             let code=match why {
                 Gap(_)=>0,WrongSource=>1,WrongCollection=>2,WrongShape=>3,WrongKey=>4,WrongNumber=>5,
-                WrongSpan=>6,WrongPage=>7,StaleTicket=>8,StatePrecondition=>9,OversizeBatch(_)=>10,
+                WrongSpan=>6,WrongPage=>7,StaleTicket=>8,StatePrecondition=>9,OversizeBatch(s)=>{size=(s.actual,s.limit);10},
                 Aborted=>11,Unposted=>12,LostAuthority=>13,Full=>14,Busy=>15,IncompatibleStore=>16,
                 DamagedStore=>17,Exhausted=>18,LostReply=>19,HostFailure=>20,SchemaChanged=>21,
                 OversizeDemand(_)=>22,LeaseExists=>23,GenerationExhausted=>26,TooManyTickets=>27,StrictRequired=>28
             };
-            (4,code,0,0)
+            (4,code,size.0,size.1)
         }
     };
     let n=ea_k::ea_page_message(k,code,actual,limit,&mut bytes).unwrap();

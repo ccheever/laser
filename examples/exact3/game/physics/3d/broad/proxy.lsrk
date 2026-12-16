@@ -1,0 +1,16 @@
+fn p3_proxy_mask(loan: P3ProxyRow) -> P3Filter:
+	let row=p3_proxy_create(loan:)
+	return P3Filter(present: row.present==1, on: row.on, touches: row.touches)
+
+fn p3_proxy_box(row: P3ProxyRow) -> P3Box:
+	return P3Box(lo: GMV3(x: row.lo_x, y: row.lo_y, z: row.lo_z), hi: GMV3(x: row.hi_x, y: row.hi_y, z: row.hi_z))
+
+@export_abi
+fn p3_proxy_allows(a, b: P3ProxyRow) -> bool:
+	requires a.present<=1 and b.present<=1
+	return p3_allows(a: p3_proxy_mask(a), b: p3_proxy_mask(b))
+
+@export_abi
+fn p3_proxy_candidate(a, b: P3ProxyRow) -> bool:
+	requires a.present<=1 and b.present<=1
+	return p3_candidate(a: p3_proxy_mask(a), b: p3_proxy_mask(b), root_a: a.root, root_b: b.root, left: p3_proxy_box(a), right: p3_proxy_box(b))

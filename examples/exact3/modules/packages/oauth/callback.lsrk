@@ -1,0 +1,19 @@
+// A state is single-use. Even an issuer or code error consumes it.
+// Missing and empty states are distinct. Publication happens only after
+// both output buffers are ready. The caller lends the old image size.
+@export_abi
+pub fn oa_consume(old, key: Slice[u8], present, required, supplied: bool, expected, actual, code: Slice[u8], edit next: Slice[u8], edit pending: Slice[u8], edit sizes: Slice[u32]) -> u32:
+  facets fuel
+  requires next.len>=old.len and pending.len>=old.len and sizes.len>=2
+  sizes[0]=old.len
+  sizes[1]=0
+  if not present: return 1
+  let n=oa_table(op: 2, old:, key:, value: b"", edit dst: pending)
+  if n==-3: return 1
+  if n<0: return 4
+  let kept=oa_table(op: 1, old:, key:, value: b"", edit dst: next)
+  if kept<0: return 4
+  sizes[0]=as_u32(kept)
+  let result=oa_callback(known: true, required:, supplied:, expected:, actual:, code:)
+  if result==0: sizes[1]=as_u32(n)
+  return result

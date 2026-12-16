@@ -550,3 +550,67 @@ fn malformed_class_arms() {
         }
     }
 }
+
+#[test]
+fn menu_boundaries() {
+    // All C0, DEL and C1 edges. Include the neighbors that are legal
+    // inside a title, including nonbreaking space when it isn't at an end.
+    for cp in (0..=32).chain(126..=161) {
+        let c = char::from_u32(cp).unwrap();
+        for title in [format!("menu({c})"), format!("menu(a{c}z)")] {
+            let _ = menus::check_menu_placement("button", &a("-exact-menu", &title, 1));
+        }
+    }
+    for key in (32..=127).map(|c| char::from_u32(c).unwrap()) {
+        for mods in ["Meta", "Meta+Shift", "Meta+Alt", "Meta+Control"] {
+            let keys = format!("close-window={mods}+{key}");
+            let _ = menus::check_menu_keys(&[a("-exact-menu-keys", &keys, 2)], true);
+        }
+    }
+}
+
+#[test]
+fn childless_dimensions() {
+    for tag in ["button", "link", "text"] {
+        for name in [
+            "width",
+            "height",
+            "flex",
+            "flex-grow",
+            "flex-basis",
+            "padding",
+            "padding-top",
+            "padding-right",
+            "padding-bottom",
+            "padding-left",
+            "min-width",
+            "min-height",
+            "max-height",
+            "max-width",
+            "margin",
+            "min-heightx",
+        ] {
+            let _ = controls::check_zero_size(tag, &[a(name, "12", 2)], &[], sp(1));
+        }
+    }
+}
+
+#[test]
+fn segmented_picker() {
+    let n = 1 << 20;
+    // Force a split in a multibyte scalar, padding across two windows,
+    // a token spanning windows, repeated delimiters and trailing trim.
+    let first = "A".repeat(n - 1);
+    let spaces = " ".repeat(n + 2);
+    let list = format!("{first}開{spaces}B  ,,,{spaces} C\u{3000}");
+    assert_eq!(
+        controls::accept_tokens(&list),
+        [
+            format!("{}開{spaces}b", first.to_ascii_lowercase()),
+            "c".into()
+        ]
+    );
+    let token = format!("video/{}", "A".repeat(2 * n));
+    assert!(controls::media_accept(&token));
+    assert!(!controls::media_accept(&format!("{token}/")));
+}

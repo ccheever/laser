@@ -1,0 +1,10 @@
+// Additional kmutate probe. No invalid slot may reach slot*2+which,
+// even if doubling its low bits would name slot 2.
+pub fn test_ct_generic_slot_overflow() -> bool:
+	facets fuel
+	var name: FixedArray[u8,32]=fixed_new()
+	let dst=name.as_mut_slice()
+	if ct_generic(slot: 15,which: 1,edit dst:)!=24: return false
+	if ct_generic(slot: 16,which: 0,edit dst:)!=0: return false
+	if ct_generic(slot: 0x80000002,which: 0,edit dst:)!=0: return false
+	return ct_generic(slot: 0x80000002,which: 1,edit dst:)==0

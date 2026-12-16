@@ -101,11 +101,20 @@ def compare():
         stage['skip_refused'].append(name)
 
 
+def complete(result):
+    """Update 7: the one named file ran to the end (no entry error and no
+    native timeout). Otherwise it is neither a pass nor a refusal."""
+    entries = result.get('entries', [])
+    assert result.get('test_report_version')==2 and not result.get('entry_errors'), result
+    assert len(entries)==1 and entries[0]['status']=='complete', entries
+    return result
+
+
 def tests(src):
     cases = replay(Path('.'))
     path = work/'testfacts.lsrk'
     path.write_text(src+cases)
-    result = json.loads(run(laser,'test',path,'--json'))
+    result = complete(json.loads(run(laser,'test',path,'--json','--native-timeout-ms','3600000')))
     assert result['ok'] and result['passed']==cases.count('pub fn test_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'], arms=result['arms'])
@@ -158,18 +167,18 @@ def tests(src):
         ('address unique','if leaks[at+1]==2:','if leaks[at+1]==9:'),
         ('address digits','buf[9-n]=as_u8(48+v%10)','buf[9-n]=as_u8(49+v%10)'),
         ('address message','s: b" reaches ")','s: b" reach ")'),
-        ('payload container arm','		arm=regions[region*3+1]\n','		arm=PLAN_NONE\n'),
-        ('payload param offset','	let p=handlers[h*3+2]+offset\n','	let p=handlers[h*3+2]+offset+1\n'),
-        ('payload keyboard detail','let d=wp_param(handlers:, actions:, h:, offset: 1)','let d=wp_param(handlers:, actions:, h:, offset: 0)'),
+        ('payload container arm','a=regions[r*WEB_VIEW_REGION+2]','a=WEB_VIEW_NONE'),
+        ('payload param offset','	let p=args+offset\n','	let p=args+offset+1\n'),
+        ('payload keyboard detail','let d=web_view_parameter(handlers:, actions:, h:, offset: 1)','let d=web_view_parameter(handlers:, actions:, h:, offset: 0)'),
         ('payload on control','if checkbox: carried=WP_CHECKED','if false: carried=WP_CHECKED'),
         ('payload select type','want: b"select")','want: b"selekt")'),
-        ('payload scroll window','if p!=PLAN_NONE and nodes[site*9+7]==1:','if p!=PLAN_NONE:'),
+        ('payload scroll window','if p!=PLAN_NONE and windowed[site]==1:','if p!=PLAN_NONE:'),
         ('payload credential carried','if carried==WP_TEXT or carried==WP_CONTROL or carried==WP_KEYED:','if carried==WP_TEXT:'),
         ('payload option owner','if select[o]==target:','if select[o]==o:'),
         ('payload shown text','else if carried==WP_TEXT or carried==WP_CONTROL:','else if carried==WP_TEXT:'),
         ('payload range props','else if carried==WP_NUMBER or range:','else if carried==WP_NUMBER:'),
         ('payload seed receivers','if e==WP_INPUT or e==WP_CHANGE or wp_keyboard(e):','if e==WP_INPUT or wp_keyboard(e):'),
-        ('payload href owner param','						at=wp_emit(edit dst:, at:, tag: 0, site: target, ref: href, action: handlers[owner*3+1], param: p)','						at=wp_emit(edit dst:, at:, tag: 0, site: target, ref: href, action: handlers[owner*3+1], param: p+1)')]
+        ('payload href owner param','						at=wp_emit(edit dst:, at:, tag: 0, site: target, ref: href, action: handlers[owner*4+1], param: p)','						at=wp_emit(edit dst:, at:, tag: 0, site: target, ref: href, action: handlers[owner*4+1], param: p+1)')]
     path = work/'seeded.lsrk'
     stage['refused'] = []
     for label, good, bad in faults:
@@ -180,7 +189,7 @@ def tests(src):
         ops = next((o for prefix, o in SCOPES if label.startswith(prefix)), None)
         stage.setdefault('scopes', {})[label] = sorted(ops) if ops else 'all'
         path.write_text(src.replace(good,bad)+(replay(Path('.'), ops) if ops else cases))
-        refused = json.loads(run(laser,'test',path,'--json', reject=True))
+        refused = complete(json.loads(run(laser,'test',path,'--json','--native-timeout-ms','3600000', reject=True)))
         assert not refused['ok'] and refused['failed']>0
         stage['refused'].append(label)
 

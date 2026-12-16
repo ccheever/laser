@@ -1,0 +1,61 @@
+// A validated directory entry borrows exactly one sealed mesh.
+// All offsets refer to the loan, including its initial displacement.
+pub record P3MeshView:
+	ordinal: u32
+	start: u32
+	length: u32
+	vertices: u32
+	triangles: u32
+	clusters: u32
+	nodes: u32
+	incident_at: u32
+	cluster_at: u32
+	node_at: u32
+
+pub fn p3_mesh_open(words: Slice[u32], ordinal, start, length: u32) -> P3MeshView:
+	let invalid=P3MeshView(ordinal:, start:, length: 0, vertices: 0, triangles: 0, clusters: 0, nodes: 0, incident_at: 0, cluster_at: 0, node_at: 0)
+	if start>words.len or length>words.len-start or length<12: return invalid
+	let n=words[start]
+	let t=words[start+1]
+	let c=words[start+2]
+	let nodes=words[start+3]
+	if n<3 or t==0 or c==0 or c>t: return invalid
+	if 12+4*as_u64(n)+33*as_u64(t)!=as_u64(length): return invalid
+	if nodes!=2*t-c: return invalid
+	let incident=start+11+3*n+9*t
+	let clusters=incident+n+1+3*t
+	return P3MeshView(ordinal:, start:, length:, vertices: n, triangles: t, clusters: c, nodes:, incident_at: incident, cluster_at: clusters, node_at: clusters+5*t)
+
+pub fn p3_mesh_lookup(meshes: Arena[P3MeshView], ordinal: u32) -> u32:
+	facets fuel
+	for i in 0..<meshes.len:
+		let view=meshes.at(i)
+		if view.ordinal==ordinal: return i
+	return meshes.len
+
+pub fn p3_mesh_bind(edit meshes: Arena[P3MeshView], view: P3MeshView) -> bool:
+	facets fuel
+	requires view.length>0
+	let slot=p3_mesh_lookup(meshes:, ordinal: view.ordinal)
+	if slot==meshes.len: return meshes.push(view)
+	meshes[slot]=view
+	return true
+
+// Return an absolute word offset or the end of the backing store.
+// A cluster root must be an actual node in this mesh.
+pub fn p3_mesh_cluster_root(view: P3MeshView, words: Slice[u32], cluster: u32) -> u32:
+	requires view.length>0
+	if cluster>=view.clusters or view.start>words.len or view.length>words.len-view.start: return words.len
+	let node=words[view.cluster_at+cluster]
+	if node>=view.nodes: return words.len
+	return view.node_at+8*node
+
+pub fn p3_mesh_incident_at(view: P3MeshView, words: Slice[u32], vertex, position: u32) -> u32:
+	requires view.length>0
+	if vertex>=view.vertices or view.start>words.len or view.length>words.len-view.start: return 0xffffffff
+	let first=words[view.incident_at+vertex]
+	let end=words[view.incident_at+vertex+1]
+	if end>3*view.triangles or first>end or position>=end-first: return 0xffffffff
+	let tri=words[view.incident_at+view.vertices+1+first+position]
+	if tri>=view.triangles: return 0xffffffff
+	return tri

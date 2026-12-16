@@ -1,0 +1,23 @@
+pub fn test_gn_pending() -> bool:
+	if gn_pending(awaiting: true,pending: true)!=1 or gn_pending(awaiting: true,pending: false)!=1: return false
+	if gn_pending(awaiting: false,pending: true)!=2 or gn_pending(awaiting: false,pending: false)!=0: return false
+	if gn_device_prefix(b"\x04\x01\x01")!=2 or gn_device_prefix(b"\x02")!=0: return false
+	if gn_surface_fault(b"ERROR_SURFACE_LOST_KH"): return false
+	return gn_surface_fault(b"vk ERROR_SURFACE_LOST_KHR!")
+
+pub fn test_gn_poll_surface() -> bool:
+	var tags: FixedArray[u8, 4]=fixed_new()
+	tags[0]=2
+	tags[1]=4
+	tags[2]=3
+	tags[3]=2
+	if gn_poll_surface(edit tags: tags.as_mut_slice().take_mut(2),lost: false,shown: false)!=0: return false
+	if gn_poll_surface(edit tags: tags.as_mut_slice().take_mut(2),lost: false,shown: true)!=1: return false
+	if gn_poll_surface(edit tags: tags.as_mut_slice(),lost: false,shown: true)!=2 or tags[1]!=4: return false
+	return gn_poll_surface(edit tags: tags.as_mut_slice(),lost: true,shown: true)==3 and tags[1]==5
+
+pub fn test_gn_commit_alone() -> bool:
+	var tag: FixedArray[u8, 1]=fixed_new()
+	if gn_poll_surface(edit tags: tag.as_mut_slice(),lost: false,shown: true)!=0: return false
+	tag[0]=2
+	return gn_poll_surface(edit tags: tag.as_mut_slice(),lost: true,shown: true)==1

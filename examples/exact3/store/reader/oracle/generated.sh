@@ -11,7 +11,7 @@ awk '{print} /^\[dependencies\]/ {print "kchecks={path=\"../kchecks\"}"}' reader
 mv reader/Cargo.toml.new reader/Cargo.toml
 cp "$here/oracle/adapter/read.rs" reader/src/adapter.rs
 cp "$here/oracle/harvest.rs" reader/src/kcheck.rs
-for part in common native_parts native_slots native_images numbered named; do
+for part in common native_parts native_slots native_images native_edits numbered named; do
     cat "$here/oracle/generated/$part.rs" >>reader/src/native_chain_tests.rs
 done
 printf '\n#[cfg(test)]\nmod adapter;\n#[cfg(test)]\nmod kcheck;\n' >>reader/src/lib.rs

@@ -187,14 +187,13 @@ pub fn ga_batch_finish(edit state: Slice[u64], edit places: Slice[u64], edit und
 		prefix[2]=8
 	return n
 
+// id is an entity, or an instance key from ga_key_end.
 @export_abi
-pub fn ga_voice_key(instance: bool, id, scope, serial: u64, key: Slice[u8], edit pair: Slice[u64]) -> u32:
+pub fn ga_voice_key(instance: bool, id: u64, edit pair: Slice[u64]) -> u32:
 	if pair.len<2: return 8
 	pair[0]=0
+	if instance: pair[0]=1
 	pair[1]=id
-	if instance:
-		pair[0]=1
-		pair[1]=ga_key_of(scope:, serial:, key:)
 	return 0
 
 @export_abi

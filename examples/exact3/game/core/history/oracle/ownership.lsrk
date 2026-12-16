@@ -391,7 +391,7 @@ pub fn test_gc_history_clock_limits() -> bool:
 	let max=gc_history_steps(n: GC_HISTORY_NONE-1, paused: true, accumulate: true, backlog: 1)
 	if max.full or max.steps!=0 or max.deferred!=GC_HISTORY_NONE: return false
 	let overflow=gc_history_steps(n: 1, paused: false, accumulate: true, backlog: max.deferred)
-	if not overflow.full or overflow.deferred!=max.deferred or overflow.steps!=0: return false
+	if not overflow.full or overflow.deferred!=0 or overflow.steps!=0: return false
 	let drain=gc_history_steps(n: 0, paused: false, accumulate: true, backlog: max.deferred)
 	if drain.steps!=max.deferred or drain.deferred!=0 or drain.full: return false
 	let paused=gc_history_steps(n: 1, paused: true, accumulate: false, backlog: 0)
@@ -483,3 +483,20 @@ pub fn test_gc_history_delivery_refusals() -> bool:
 		if i<5 and (box.messages!=1 or box.cues!=1 or cursor.through!=0 or mout[0]!=0 or cout[0]!=0): return false
 		if i==5 and (r.status!=0 or r.value!=2): return false
 	return cursor.through==2 and box.cues==0 and box.messages==0 and order[0]==0 and order[1]==4294967296 and cout[4]==1
+
+pub fn test_gc_history_checked_and_wrapping() -> bool:
+	let max=GC_HISTORY_NONE
+	let keep=gc_history_steps(n: 2, paused: true, accumulate: true, backlog: max)
+	if not keep.full or keep.deferred!=max or keep.steps!=0: return false
+	let pause=gc_history_steps_mode(n: 2, paused: true, accumulate: true, backlog: max, checked: false)
+	if pause.full or pause.steps!=0 or pause.deferred!=1: return false
+	let resume=gc_history_steps_mode(n: 3, paused: false, accumulate: true, backlog: max, checked: false)
+	if resume.full or resume.steps!=2 or resume.deferred!=0: return false
+	let tick=gc_history_publish_mode(tick: max, confirmed: 5, holding: false, checked: false)
+	if tick.full or tick.confirmed!=0 or tick.next!=0: return false
+	let held=gc_history_publish_mode(tick: max, confirmed: 5, holding: true, checked: false)
+	if held.full or held.confirmed!=5 or held.next!=0: return false
+	let fits=gc_history_charge_mode(bytes: max, cost: 2, budget: 1, checked: false)
+	if fits.status!=0 or fits.value!=1: return false
+	let over=gc_history_charge_mode(bytes: max, cost: 3, budget: 1, checked: false)
+	return over.status==5 and over.value==2

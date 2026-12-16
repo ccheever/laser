@@ -107,3 +107,44 @@ pub fn test_cl_diagnostics_tree_bounds() -> bool:
   d[12]=48
   d[4]=0
   return cl_diagnostics(op: 24, d: d.as_slice(), edit dst: dst.as_mut_slice())==CL_NONE-1
+
+// Test the allocation error path with one byte less than the swatch needs.
+// The exported entry points always use the ordinary unbounded arena.
+pub fn test_cl_diagnostics_colour_capacity() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u8,51]=fixed_new()
+  rows[4]=1
+  rows[12]=48
+  rows[16]=3
+  rows[48]=82
+  rows[49]=69
+  rows[50]=68
+  var named: Arena[u32]=arena_new(0)
+  var colours: Arena[ClDiagnosticsSwatch]=arena_new(0)
+  if cl_diagnostics_swatches(d: rows.as_slice(), id: 0, first: 0, capacity: 2, template: true, edit named:, edit colours:): return false
+  if colours.len!=0: return false
+  if not cl_diagnostics_swatches(d: rows.as_slice(), id: 0, first: 0, capacity: 3, template: true, edit named:, edit colours:): return false
+  return colours.len==1
+
+pub fn test_cl_diagnostics_literal_kind() -> bool:
+  facets no_gc, fuel
+  var rows: FixedArray[u8,145]=fixed_new()
+  rows[4]=3
+  rows[48]=20
+  rows[52]=3
+  rows[60]=144
+  rows[64]=1
+  rows[96]=32
+  rows[100]=3
+  rows[104]=1
+  rows[144]=98
+  if cl_diagnostics_literal(d: rows.as_slice(), i: 0, name: b"b")!=0: return false
+  rows[96]=31
+  return cl_diagnostics_literal(d: rows.as_slice(), i: 0, name: b"b")==2
+
+pub fn test_cl_diagnostics_place_family() -> bool:
+  facets no_gc, fuel
+  if not cl_diagnostics_family(a: b"place-self", b: b"align-self"): return false
+  if not cl_diagnostics_family(a: b"place-content", b: b"justify-content"): return false
+  if not cl_diagnostics_family(a: b"place-items", b: b"justify-items"): return false
+  return not cl_diagnostics_family(a: b"place-items", b: b"justify-self")

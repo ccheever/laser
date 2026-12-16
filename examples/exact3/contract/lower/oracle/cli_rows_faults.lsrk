@@ -1,0 +1,35 @@
+from "types.lsrk" import ClRow, ClPlace
+from "cli_rows.lsrk" import ClCliRowKey, ClCliRow, ClCliPlace, cl_cli_row_add
+
+@export_abi
+pub fn cl_cli_rows_guard(op, value: u32) -> bool:
+  facets fuel
+  var rows: Arena[ClCliRow]=arena_new(0)
+  var places: Arena[ClCliPlace]=arena_new(0)
+  var slots: FixedArray[u64,2]=fixed_new()
+  var key=ClCliRowKey(name: 0, value: 0, node: 0, kind: 1, type_id: 4294967295)
+  let site=ClPlace(row: 0, at: 1, literal: 1, element: 0, order: 0, index: 0)
+  var attr: u32=0
+  if op==0: attr=value
+  if op==1: key.name=value
+  if op==2: key.value=value
+  return cl_cli_row_add(edit rows:, edit places:, edit slots: slots.as_mut_slice(), generation: 2, key:, attr:, fonts: 0, computed: 4294967295, within: 0, written: true, site:)==0
+
+@export_abi
+pub fn cl_cli_rows_capacity() -> bool:
+  facets fuel
+  var rows: Arena[ClCliRow]=arena_new(0)
+  var places: Arena[ClCliPlace]=arena_new(0)
+  var slots: FixedArray[u64,2]=fixed_new()
+  var key=ClCliRowKey(name: 0, value: 0, node: 0, kind: 0, type_id: 4294967295)
+  let site=ClPlace(row: 0, at: 1, literal: 1, element: 0, order: 0, index: 0)
+  for i in 0..<5:
+    if i==2 or i==3: key.value=1
+    else: key.value=0
+    var attr=i
+    if i==1 or i==2: attr=42
+    let id=cl_cli_row_add(edit rows:, edit places:, edit slots: slots.as_mut_slice(), generation: 2, key:, attr:, fonts: 0, computed: 4294967295, within: 0, written: true, site:)
+    if i==0 and id!=0: return false
+    if i>0 and i<4 and (id!=4294967295 or rows.len!=1 or places.len!=1 or places.at(0).next!=4294967295): return false
+    if i==4 and id!=1: return false
+  return rows.len==1 and rows.at(0).tail==1 and places.at(0).next==1

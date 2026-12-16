@@ -1,0 +1,11 @@
+// Advance the clocks provider only after the current loan returns.
+// A role is valid solely for the current slot and generation.
+pub fn cp_session_present(rows, effects: Slice[u64], size: u64, edit clock, edit call: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if call.len!=8 or clock.len!=5: return 12
+	if call[0]==10: return 10
+	if call[0]!=0 and call[0]!=6: return 12
+	let role=call[0]==6
+	if role and call[2]!=clock[2]: return 12
+	let cmd=cp_clocks_advance(rows:, effects:, edit cursor: clock, role:, failed: false)
+	return cp_present_issue(cmd:, id: clock[2], first: clock[3], end: clock[4], size:, edit call:)

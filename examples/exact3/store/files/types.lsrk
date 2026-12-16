@@ -1,14 +1,3 @@
-record SflRequest:
-	op: u32
-	file: u32
-	at: u64
-	bytes: u64
-
-record SflReply:
-	status: u32
-	length: u64
-	reason: u32
-
 record SflAction:
 	op: u32
 	name: u64

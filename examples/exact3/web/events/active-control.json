@@ -1,0 +1,85 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "identical_vendor_declarations": 0,
+  "sources": [
+    "vendor/base/006/pull.lsrk",
+    "active/vendor/base/text.lsrk",
+    "active/vendor/base/codec.lsrk",
+    "active/vendor/markdown/offsets.lsrk",
+    "active/vendor/markdown/video.lsrk",
+    "active/vendor/markdown/unicode.lsrk",
+    "active/vendor/markdown/base.lsrk",
+    "active/vendor/markdown/block.lsrk",
+    "active/vendor/markdown/dest.lsrk",
+    "active/vendor/markdown/inline.lsrk",
+    "active/vendor/markdown/url.lsrk",
+    "active/vendor/markdown/segment.lsrk",
+    "active/vendor/markdown/style.lsrk",
+    "active/vendor/markdown/json.lsrk",
+    "active/vendor/markdown/atoms.lsrk",
+    "active/vendor/markdown/pieces.lsrk",
+    "active/vendor/markdown/wire.lsrk",
+    "active/live_reader.lsrk",
+    "active/templates.lsrk",
+    "active/auth.lsrk",
+    "active/runtime.lsrk",
+    "active/live_replies.lsrk",
+    "active/build.lsrk",
+    "active/vendor/plan/types.lsrk",
+    "active/vendor/plan/entry.lsrk",
+    "active/vendor/plan/reader.lsrk",
+    "active/vendor/plan/code/layout.lsrk",
+    "active/vendor/plan/code/decode.lsrk",
+    "active/walk.lsrk",
+    "active/active.lsrk",
+    "active/effects.lsrk",
+    "active/stage.lsrk",
+    "active/state/active_fields.lsrk",
+    "active/active_store.lsrk",
+    "active/control.lsrk",
+    "active/state/reply_fields.lsrk",
+    "active/reply_store.lsrk",
+    "active/writer.lsrk"
+  ],
+  "sha256": {
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+    "webjoined.lsrk": "4b4002fea95b76feb67be72af1d10280398104a3f3cb369e145bc05d19f7f797"
+  },
+  "native64": {
+    "exit": 1,
+    "ok": false,
+    "cutpoints": [
+      "web_active_live_binding",
+      "web_active_project",
+      "web_active_intersects",
+      "web_active_prepare_view",
+      "__ko14_WebActiveStore_call_project"
+    ],
+    "first_errors": [
+      "webjoined.function 303 failed Lean cutpoint check",
+      "webjoined.function 304 failed Lean cutpoint check",
+      "webjoined.function 305 failed Lean cutpoint check",
+      "webjoined.function 307 failed Lean cutpoint check",
+      "webjoined.function 318 failed Lean cutpoint check"
+    ]
+  },
+  "wasm32": {
+    "exit": 1,
+    "ok": false,
+    "cutpoints": [
+      "web_active_live_binding",
+      "web_active_project",
+      "web_active_intersects",
+      "web_active_prepare_view",
+      "__ko14_WebActiveStore_call_project"
+    ],
+    "first_errors": [
+      "webjoined.function 303 failed Lean cutpoint check",
+      "webjoined.function 304 failed Lean cutpoint check",
+      "webjoined.function 305 failed Lean cutpoint check",
+      "webjoined.function 307 failed Lean cutpoint check",
+      "webjoined.function 318 failed Lean cutpoint check"
+    ]
+  }
+}

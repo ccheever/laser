@@ -8,7 +8,7 @@ Shipping and all unported behavior stay in Rust.
 
 ## Landed group coverage
 
-At 7ed7c602af all 12 groups report coverage. Each writer records only
+At 06fc225606 all 12 groups report coverage. Each writer records only
 its own paths. The joined build checks the assignments, rejects duplicate
 claims and reports all 61 paths in combined.reported_coverage. The
 inventory counts the final empty segment in each file. Some group ledgers
@@ -16,19 +16,18 @@ use newline counts. The report uses the inventory totals throughout.
 
 | Highest rung | Complete | Partial | Replayed | Untouched |
 |---|---:|---:|---:|---:|
-| 3 | 36 | 7 | 8 | 0 |
-| 2 | 0 | 5 | 3 | 0 |
+| 3 | 32 | 9 | 9 | 0 |
+| 2 | 0 | 7 | 2 | 0 |
 | 1 | 0 | 0 | 0 | 0 |
 | 0 | 0 | 2 | 0 | 0 |
 
-These are the individual writers' claims. Core,
-[text](text/coverage.csv), [tree](tree/coverage.csv), [observe](observe/coverage.csv),
+Core, [text](text/coverage.csv), [lists](lists/coverage.csv),
+[tree](tree/coverage.csv), [scene](scene/coverage.csv),
 [jobs](jobs/coverage.csv) and [txn](txn/coverage.csv) retain partial
-rows. Text has reopened wide inputs and bypass checks.
-[Lengths](lengths/coverage.csv),
-[lists](lists/coverage.csv), [graph](graph/coverage.csv), [scene](scene/coverage.csv),
-[views](views/coverage.csv) and [leaf](leaf/coverage.csv) report
-complete sources and any assigned tests as replayed. See LEAD-NOTES.md
+rows. [Lengths](lengths/coverage.csv), [graph](graph/coverage.csv),
+[views](views/coverage.csv), [leaf](leaf/coverage.csv) and
+[observe](observe/coverage.csv) report complete sources and any
+assigned tests as replayed. See LEAD-NOTES.md
 for integration failures. The checked-in evidence names the exact production snapshot and
 records which suites ran. A group claim does not imply a passing
 combined rerun.
@@ -428,7 +427,7 @@ Reexports refer to the same entry as the definition.
 |---|---|
 | exact_layout | Joined la_ functions and La types under the session |
 | types, child_list, fragment, incremental, interim, job, lanes, leaf, receipt, shaper, space, style | Same-named source tables below, with nested modules identified by path |
-| no_std_collections::{HashMap, HashSet, DefaultHasher} | la_map_* with metadata and bucket loans, a set of unit payloads, and LaDefaultHasher in core. |
+| no_std_collections::{HashMap, HashSet, DefaultHasher} | la_map_* with metadata and bucket loans, shared/entries.lsrk for named Hash and Eq and K key/value handles, and LaDefaultHasher in core. |
 | exact_layout_unit::{SCALE, FIT_ALLOWANCE, fits} | LU_SCALE, LU_FIT_ALLOWANCE, lu_fits from unit |
 | LayoutUnit::{SCALE, ZERO, MIN, MAX, from_raw, raw, add, sub, from_f32, from_f64, saturating_from_f64, to_f64} | Raw i32, LU_SCALE, 0, i32 bounds, identity, lu_add/sub, lu_quantize32, lu_quantize, lu_saturating, lu_pixels |
 | LayoutSum::{ZERO, from_raw, raw, add_unit, sub_unit, saturate_to_unit}, LayoutPos::{from_raw, raw} | Raw i64, LU_SUM_ZERO, identity, lu_sum and lu_narrow |
@@ -524,7 +523,7 @@ Reexports refer to the same entry as the definition.
 | `Pages::get_mut` | `la_pages_get_mut` |
 | `Pages::find` | `la_pages_find` |
 | `Pages::find_mut` | `la_pages_find_mut` |
-| `Pages::get_or_insert_with` | `la_pages_get_or_insert_with` |
+| `Pages::get_or_insert_with` | `la_pages_get_or_insert_with` and `la_page_make_with` for fixed-width slots |
 | `Pages::contains_key` | `la_pages_contains_key` |
 | `Pages::insert` | `la_pages_insert` |
 | `Pages::remove` | `la_pages_remove` |
@@ -1408,20 +1407,33 @@ values and 65,536 seeded operand pairs. Run from this directory.
 ./check.sh
 ```
 
-The aggregate writes shared public records to fields.lsrk and the
+The aggregate writes shared public records to exchange.lsrk and the
 private declarations and executable code to combined.lsrk. The
 consumer imports the records it uses, including nested fields. See
 [the module recipe](PLAN.md) for individual group builds. The core
 adapter and independent group checks can still use their own single
 source harnesses.
 
-Use `./check.sh build` for the joined build with no Rust tree.
-`./check.sh joined` also runs the all-group three-arm tests from the
-checked-in stock inputs. Its combined.json records groups_checked as
-false. A successful quick run sets joined_passed. Only the full
-check can set passed. It runs the group suites against current Rust
-outputs and checkpoints the status after each group. Both commands
-verify that the pin has stayed current.
+The tree session uses the removed-node operations from tree/journal.lsrk.
+Only the independent consumer tests use the reference loops from
+tree/undo.lsrk. The shared field journal keeps its published name
+`fields.lsrk` in the same folder as the generated record module.
+
+The module build includes [the live jobs consumers](jobs/CONSUMERS)
+alongside [the jobs entry](jobs/SOURCES). The loader combines their
+imports before emitting function bodies and stages the transitive
+dependencies from shared/. Single-file callers of production("jobs")
+continue to receive the original SOURCES manifest.
+
+Use `./check.sh build` to verify and compile the joined K with Lean
+for native64 and wasm32. It writes libcombined.a and combined.wasm
+without running tests or invoking Rust. Use `./check.sh joined` to
+also run the Wasm probes, shared consumer checks and the three-arm
+replay with the checked-in stock inputs. Both commands record
+groups_checked as false in combined.json. The replay flag distinguishes
+the two modes. A successful run sets joined_passed after checking the
+compiler pin. Only the full check can set passed. It checkpoints
+the status after each group.
 The full check also runs each landed group's check in GROUPS.tsv order
 and tests the lead slice in isolation. The joined replay resolves all 1,024
 host style inputs through la_lengths_host_root without supplied answers.
@@ -1526,13 +1538,28 @@ release behavior. It makes no claim about Rust const evaluation or debug
 counters. The Flex Wasm fixture links a freestanding object built from
 the compiler-generated C. Standalone K Wasm runs separately under Node.
 
-For an independent fault audit on a session file, use
-`kmutate work.lsrk --root . --jobs 1 --run 'python3 -B oracle/audit.py session'`.
-The runner joins the seeded copy, executes the private work cases
-and compares graph projections against the stock observation pairs.
-For a core file, run the same command without the session argument.
-Set LA_FIXTURES to the directory containing the four streams from the
-full check if it differs from CARGO_TARGET_DIR/layout-api.
+Sweep changed K files or changed test inputs only. Keep the original
+source, compiler pin, tests, replay scripts and joined dependency hashes
+with the results. Run the fixed-vector check first and the full check
+only on survivors. Use at most 40 faults and two jobs. For example,
+the focused shared check assembles the actual producers and the tests
+in the corresponding `_tests.lsrk` file.
+
+```sh
+export TMPDIR="$CARGO_TARGET_DIR/layout-api"
+mkdir -p "$TMPDIR"
+kmutate shared/grid_children.lsrk --root . --jobs 1 --max 40 --timeout 3600 \
+  --fast './oracle/seam-sweep.sh grid_children' \
+  --run './check.sh joined'
+```
+
+For a session source such as work.lsrk use
+`--fast 'python3 -B oracle/audit.py session'`. This runs private work
+cases and graph projections against the stock observation pairs.
+For a core source use `--fast 'python3 -B oracle/audit.py typed'`
+and `--run 'python3 -B oracle/audit.py'`. Set LA_FIXTURES to the
+directory containing the four streams from the full check if it
+differs from CARGO_TARGET_DIR/layout-api.
 
 Run `./check.sh bench` for the one optional host workload. It prints raw
 paired samples and writes CARGO_TARGET_DIR/layout-api/samples.csv.
@@ -1546,13 +1573,13 @@ each row and the complete batch. See [research](research.md).
 |---|---:|
 | check.sh, oracle/wasm-cc.sh | 38 |
 | oracle/*.rs excluding bench.rs | 1266 |
-| oracle/*.py excluding bench.py | 1983 |
-| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2584 |
+| oracle/*.py excluding bench.py | 2475 |
+| oracle/*.lsrk and oracle/*.mjs excluding bench files | 2619 |
 | oracle/adapter sources | 1775 |
 | oracle/bench.rs, bench.py, bench.lsrk and bench.mjs | 218 |
-| oracle/storage sources | 2701 |
-| oracle/seam-sweep.sh | 16 |
-| shared/*_tests.lsrk | 1287 |
+| oracle/storage sources | 3135 |
+| oracle/seam-sweep.sh | 136 |
+| shared/*_tests.lsrk | 3982 |
 | core/tests.lsrk | 638 |
 
 Generated bindings, vectors and CSV samples are data or build outputs.

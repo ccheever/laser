@@ -1,12 +1,8 @@
 pub(crate) fn reduce(plan:&Plan,roots:impl Iterator<Item=Code>,mode:u32,first:&str)->(usize,Vec<u8>){
-    let pack=|c:Code| (u64::from(c.offset)<<32)|u64::from(c.len);
-    let roots:Vec<_>=roots.map(pack).collect();
-    let derives:Vec<_>=plan.derives.iter().map(|d|pack(d.body)).collect();
-    let rows:Vec<_>=plan.resources.iter().flat_map(|r|[r.name.0,r.args.start,r.args.len,r.gate.start,r.gate.len,r.each.start,r.each.len]).collect();
-    let args:Vec<_>=plan.args.iter().map(|a|pack(a.expr)).collect();
-    let pages:Vec<_>=plan.resource_pages.iter().flat_map(|p|[u64::from(plan.resource(p.resource).name.0),pack(p.query_key_expr),pack(p.next_expr)]).collect();
+    let roots:Vec<_>=roots.map(plan_view::pack).collect();
+    let view=plan_view::code(plan);
     let slots:Vec<_>=plan.slots.iter().flat_map(|s|[plan.type_(s.ty).kind as u8,s.persist as u8]).collect();
-    reduce_codes(mode,&plan.code,&roots,&derives,&rows,&args,&pages,&slots,first)
+    reduce_codes(mode,&plan.code,&roots,&view.derives,&view.resources,&view.args,&view.pages,&slots,first)
 }
 pub(crate) fn extended(plan: &Plan, code: Code) -> bool {
     reduce(plan,std::iter::once(code),0,"").0!=0

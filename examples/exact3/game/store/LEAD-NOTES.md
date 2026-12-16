@@ -1,12 +1,14 @@
 # Store integration notes
 
-The lead has taken all eight groups. Each group has a ledger, check and evidence file. The remaining work is blocked as described in [BLOCKERS.md](BLOCKERS.md). Use [REPORT.md](REPORT.md) for the measured scope. The handoff and coordination notes below document earlier work.
+The lead retains base. The other seven groups are open and ready in [GROUPS.tsv](GROUPS.tsv). Each has an existing directory, ledger and tests. Continue from that work. Only the coordinator assigns lanes. Use [the shared layouts and operations](EXPORTS.md#store-group-imports) before adding a stand-in. The root harness joins all groups. Keep group-local source and vectors under the assigned directory. A change to the shared join or root adapter belongs in a request under `## For the lead` in the group’s NOTES.md.
 
-The assignments are in [GROUPS.tsv](GROUPS.tsv). Base includes the page pool under `base/page/`. The lead maintains the existing root harnesses, shared declarations and aggregate files. Please keep your implementation, check.sh, ledger and harness inside your group. Put requests under `## For the lead` in your NOTES.md. Keep the existing exported signatures working or request a coordinated signature change.
-
-See [native imports](PLAN.md#native-record-imports) for generating fields.lsrk in scratch. The name, field order, widths and hash of types.lsrk have not changed. Keep the joined fragments import-free.
+See [native imports](PLAN.md#native-record-imports) for generating fields.lsrk in scratch. The name, field order, widths and hash of types.lsrk have not changed. The join resolves direct fields.lsrk and operations.lsrk imports. The harness stages one copy of each provider even if several groups use it. For a standalone test put both files beside your client in scratch.
 
 ## base
+
+The component.rs adapter now calls gs_listed_lookup from [shared/listed.lsrk](shared/listed.lsrk) through gs_listed_slot. It preserves the first matching base, missing-list panic and overflow diagnostic. Keep the concrete type check at the Rust boundary.
+
+Import [shared/kind.lsrk](shared/kind.lsrk) for GsRegistration. page.rs now registers Kind using gs_kind_install, including layout offsets, stride, class, drop and copy tags. gs_kind_copy selects the typed or byte-copy operation. In component.rs and column_stats.rs use gs_kind_find on the registered descriptors before resolving class or static name. The host retains the type witness and name.
 
 Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In page.rs use gs_slot_address for typed backing. For initialized bytes claim a GsByteSlot with gs_slot_claim and publish each row with gs_slot_write. Use gs_slot_erase on removal. The existing slab retains reference ownership.
 
@@ -26,6 +28,10 @@ The inherited stack audit timed out after 90 seconds with the comparison at stac
 
 ## store
 
+For lib.rs and column.rs, build one Arena[GsListedQuery] per schema with gs_listed_register from [shared/listed.lsrk](shared/listed.lsrk). Supply the column bases for saved and derived members. A look position can have the same number and belongs to a different table.
+
+Import [shared/kind.lsrk](shared/kind.lsrk) for GsRegistration. In column.rs and lib.rs read the row size, width and stored class from GsRegistration. Check the width against the store width before accepting a column. Use gs_kind_copy before handing a registered clone to the component implementation.
+
 Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In column.rs and lib.rs borrow the held slot under the column guard. Use gs_slot_find before gs_slot_read for initialized bytes, then gs_slot_write or gs_slot_erase after detachment. Generic rows still need their real layout.
 
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In column.rs and lib.rs use gs_loan_contains before table lookup, then gs_loan_open and gs_loan_find for each dense suffix. Request detachment with gs_loan_write and commit with gs_loan_publish only after the page becomes private. Single-row writes must restrict the requested end to the next index.
@@ -33,6 +39,8 @@ Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In column.rs and lib.
 The allocator interface and frozen types are available. No pending request.
 
 ## save
+
+Import [shared/kind.lsrk](shared/kind.lsrk) for GsRegistration. In capture.rs, column/codec.rs and staged.rs select the saved registration with gs_kind_find and use its width and stride for decoded storage. The codec flag is an authorization to decode a registered saved component. The concrete destructor must still run on failure.
 
 Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In capture.rs and staged.rs retain the slot arena until installation succeeds, then publish the descriptor. Use gs_slot_write for decoded initialized rows. Restore need not copy an untouched retained slot.
 
@@ -44,6 +52,8 @@ The inherited fold loop in column_codec.lsrk timed out after 90 seconds for thre
 
 ## marks
 
+Import [shared/kind.lsrk](shared/kind.lsrk) for GsRegistration. In watch.rs use the registration layout and copy policy after checking the caller’s concrete type. A stored derived column can acquire a separate saved watch codec without changing its original class.
+
 Import [shared/slot.lsrk](shared/slot.lsrk) for byte storage. In column/derive.rs fill destination slots with gs_slot_write after the transform succeeds for that row. A destination with a Rust destructor requires the typed staging path.
 
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In column/derive.rs, pages.rs and watch.rs resolve the chosen backing with gs_loan_find after gs_loan_open. Use gs_loan_publish after preparing the backing. The stamp slice must be the current page, never a fallback source.
@@ -51,6 +61,8 @@ Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In column/derive.rs, 
 The existing word and span calls are included in the combined build. No pending request.
 
 ## query
+
+For query.rs bind the requested GsListed with gs_listed_query in [shared/listed.lsrk](shared/listed.lsrk) before creating a stored term. Require a successful bind and a saved or derived declaration. Rebind when the schema changes.
 
 Import [shared/loan.lsrk](shared/loan.lsrk) for GsRowLoan. In dense.rs, lending.rs and query.rs apply gs_loan_open and gs_loan_find to the interval on each selected backing. A failed search for a dense run cannot be interpreted as an absent first row unless count is zero.
 
@@ -105,3 +117,25 @@ At 04:00 Pacific on Dec 15, the shared branch held exactly the published GROUPS.
 ## Dependency update
 
 Use vendor/data at a04b82624 with vendor/base/006. The aggregate already provides the text, digest, codec and refusal operations. Use the shared provider list in oracle/groups.py for a local join. The store types and group calls retain their previous signatures.
+
+## game/core consumers
+
+The [contracts](EXPORTS.md) include the files to vendor. Counts below cover overlapping consumer paths from the [inventory](SEAMS.tsv). Integration into core belongs to that lead.
+
+* PreparedMap<K,V> uses [shared/core/banks.lsrk](shared/core/banks.lsrk) for 4,197 waiting lines. At publication the cumulative graph passed 3 tests on each native arm and 3 Wasm exports.
+
+* Capture / Column uses [shared/core/versions.lsrk](shared/core/versions.lsrk) for 3,489 waiting lines. At publication the cumulative graph passed 5 tests on each native arm and 5 Wasm exports.
+
+* Staged / Kind uses [shared/core/detached.lsrk](shared/core/detached.lsrk) for 3,359 waiting lines. At publication the cumulative graph passed 7 tests on each native arm and 7 Wasm exports.
+
+* Fetch / Query / Holds uses [shared/core/fetch.lsrk](shared/core/fetch.lsrk) for 2,799 waiting lines. At publication the cumulative graph passed 8 tests on each native arm and 8 Wasm exports.
+
+* Marks / ChangedPages uses [shared/core/effective.lsrk](shared/core/effective.lsrk) for 2,222 waiting lines. At publication the cumulative graph passed 10 tests on each native arm and 10 Wasm exports.
+
+* Work / PresentWork uses [shared/core/meter.lsrk](shared/core/meter.lsrk) for 2,162 waiting lines. At publication the cumulative graph passed 12 tests on each native arm and 12 Wasm exports.
+
+The [expanded consumer check](shared/core/evidence.json) now passes 24 tests on each native arm and Wasm. The [combined scenario](oracle/clients.lsrk) uses all six interfaces in one restore and query. The checks use the pinned Rust reader and map as well as the existing K operations. Core controls vendor adoption and its own coverage ledger.
+
+## game/render-core consumer
+
+Component::LISTED uses [shared/listed.lsrk](shared/listed.lsrk) for the 16 lines in looks.rs. Register the four Place constants with the schema owner's type key and the look base table. Bind and check the result before using the look index. See the [contract](EXPORTS.md#componentlisted-for-gamerender-core) and [import example](shared/listed_test.lsrk). Three tests passed on each native arm and Wasm, and all 40 seeded faults were refused. Downstream adoption belongs to game/render-core.

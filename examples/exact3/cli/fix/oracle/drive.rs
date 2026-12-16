@@ -140,7 +140,15 @@ fn run(roots: &[Diagnostic], dry: bool) -> serde_json::Value {
             )
         })
         .collect::<Vec<_>>();
-    let names = asked
+    #[cfg(typed)]
+    let observations: Vec<_> = (0..asked.len()).map(|i| {
+        let (record,fix,edit) = asked.edit(&records,i);
+        let (written,identity) = asked.file(i);
+        Asked { record,fix,edit,file: File {written:written.into(),identity:identity.into()} }
+    }).collect();
+    #[cfg(not(typed))]
+    let observations=&asked;
+    let names = observations
         .iter()
         .map(|a| {
             let fix = records[a.record]
@@ -170,7 +178,7 @@ fn run(roots: &[Diagnostic], dry: bool) -> serde_json::Value {
     #[cfg(not(typed))]
     let items = decide(asked, dry);
     #[cfg(typed)]
-    let items = decide(asked, &loan, dry);
+    let items = decide(&records, asked, &loan, dry);
     let outcomes = items
         .iter()
         .map(|a| match &a.outcome {
@@ -232,7 +240,7 @@ fn measure(task: &str) {
             #[cfg(not(typed))]
             let items = decide(asked, !apply);
             #[cfg(typed)]
-            let items = decide(asked, &loan, !apply);
+            let items = decide(&records, asked, &loan, !apply);
             assert_eq!(std::hint::black_box(&items).len(), 12);
             drop(items);
         } else {

@@ -22,7 +22,7 @@ pub(crate) fn render(f: impl Fn(&mut [u8]) -> Result<u64, k::LaserError>) -> Str
     String::from_utf8(data).unwrap()
 }
 
-fn pack(names: &[String]) -> Vec<u8> {
+pub(crate) fn pack(names: &[String]) -> Vec<u8> {
     let mut data = Vec::new();
     for name in names {
         data.extend(u32::try_from(name.len()).unwrap().to_le_bytes());
@@ -76,11 +76,7 @@ pub(crate) fn entitlement(purposes:&std::collections::BTreeMap<String,String>) -
     render(|dst| k::mac_entitlements(&keys,dst))
 }
 
-pub(crate) fn bundle_id(slug:&str) -> String {
-    let result=render(|dst| k::mac_bundle_id(slug.as_bytes(),dst));
-    note("mac_bundle_id");
-    result
-}
+include!("defaults.rs");
 
 pub(crate) fn workspace(panes:usize,dividers:usize,ids:Vec<String>) -> Result<(),String> {
     match k::mac_workspace(panes.try_into().unwrap(),dividers.try_into().unwrap(),&pack(&ids)).unwrap(){
@@ -142,23 +138,28 @@ pub fn format_refusal_guidance(raw:&str)->(Option<String>,Option<String>){
     }
 }
 
-pub(crate) fn providers(origin:bool,swift:bool,has_ts:bool,file:bool,c:&MacosAppConfig,sources:&mut Vec<String>)->Result<u32,String>{
+pub(crate) fn providers(origin:bool,swift:bool,has_ts:bool,file:bool,c:&MacosAppConfig,sources:&mut Vec<String>)->Result<(u32,String),String>{
     let mut retained=vec![0;sources.len()];
-    let result=k::mac_providers(origin,swift,has_ts,c.store,file,&pack(sources),&pack(&c.store_sources),&mut retained).unwrap();
-    note("mac_providers");
-    match result as u32 {
-        0=>Ok(0),
-        tag @ (1|2)=>{
-            let mut flags=retained.into_iter();
-            sources.retain(|_|flags.next()==Some(1));
-            Ok(tag)
+    let input=pack(sources);
+    let native=pack(&c.store_sources);
+    let mut out=vec![0;input.len().max(native.len())+128];
+    let result=k::mac_provider_job(origin,swift,has_ts,c.store,file,&input,&native,&mut retained,&mut out).unwrap();
+    out.truncate((result>>8) as usize);
+    let tag=(result&255) as u32;
+    match tag {
+        0=>Ok((0,String::new())),
+        1=>{
+            let mut data=&out[..];
+            sources.clear();
+            while !data.is_empty(){
+                let size=u32::from_le_bytes(data[..4].try_into().unwrap()) as usize;
+                sources.push(std::str::from_utf8(&data[4..4+size]).unwrap().to_owned());
+                data=&data[4+size..];
+            }
+            Ok((1,String::new()))
         }
-        3=>Err("macOS Origin collections cannot run app-owned Swift calls yet".into()),
-        4=>Err("macOS Origin collections cannot run an app.ts or store.rs worker. Use an ordinary plan for app calls.".into()),
-        5=>Err("host.macos.store requires store.rs and a declared app source.".into()),
-        6=>Err("List the calls handled by store.rs in host.macos.storeSources when app.ts is present.".into()),
-        7=>Err(format!("host.macos.storeSources contains an unknown or repeated source: {}",c.store_sources[(result>>32) as usize])),
-        8=>Err("host.macos.storeSources must leave at least one source for app.ts. Omit the list for a store-only app.".into()),
+        2=>Ok((2,String::from_utf8(out).unwrap())),
+        3..=8=>Err(String::from_utf8(out).unwrap()),
         _=>panic!("invalid provider packet")
     }
 }
@@ -242,15 +243,6 @@ pub(crate) fn presentation(refresh:usize,press:usize,animations:usize)->Vec<u8>{
     entries
 }
 
-pub(crate) fn workspace_nodes(ids:&[&String],nodes:&[&str])->Result<Vec<u32>,usize>{
-    let names=pack(&ids.iter().map(|s|s.to_string()).collect::<Vec<_>>());
-    let nodes=pack(&nodes.iter().map(|s|s.to_string()).collect::<Vec<_>>());
-    let mut result=vec![0;ids.len()];
-    let code=k::mac_workspace_nodes(&names,&nodes,&mut result).unwrap();
-    assert_ne!(code,u32::MAX);
-    note("mac_workspace_nodes");
-    if code==0 {Ok(result)}else{Err((code-1) as usize)}
-}
 include!("order.rs");
 include!("queries.rs");
 include!("recipe.rs");

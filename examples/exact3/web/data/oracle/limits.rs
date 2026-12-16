@@ -13,7 +13,7 @@ mod adapter {
         assert_eq!(without_carrier(p,t,path,why),expected);
     }
 }
-fn main() {
+pub fn run() {
     let mut calls=0u32;
     for limit in [1,9,10,255,65536,u32::MAX] {
         let mut b=PlanBuilder::new(0,0);

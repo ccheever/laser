@@ -37,3 +37,5 @@ pruning.lsrk
 region_errors.lsrk
 navigation_errors.lsrk
 nav_rows.lsrk
+region_files.lsrk
+lazy_files.lsrk

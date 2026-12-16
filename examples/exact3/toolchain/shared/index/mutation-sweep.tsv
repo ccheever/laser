@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/index/xtc_index.lsrk	24	1	or	and	refused	2	if id==0 or id>ends.len or row.first>slots.len or row.count>slots.len-row.first: return 0xffffffff
+shared/index/xtc_index.lsrk	29	1	or	and	refused	2	if stop<start or stop>keys.len: return 0xffffffff
+shared/index/xtc_index.lsrk	29	1	>	>=	refused	2	if stop<start or stop>keys.len: return 0xffffffff
+shared/index/xtc_index.lsrk	37	1	old>1	true	refused	2	if old>1: pos=ends[old-2]
+shared/index/xtc_index.lsrk	45	1	<	<=	refused	2	if name[i]<key[i]:
+shared/index/xtc_index.lsrk	56	1	not lt	true	refused	2	if not lt: break

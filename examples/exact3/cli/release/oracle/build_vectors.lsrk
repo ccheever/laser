@@ -1,0 +1,20 @@
+fn xcli_build_test(tag,host,raw,identity,dir,detail,status,expected: Slice[u8]) -> bool:
+	facets fuel
+	var info: FixedArray[u32,10]=fixed_new()
+	for i in 0..<10: info[i]=as_u32(status[i])
+	var row: FixedArray[u32,256]=fixed_new()
+	var stage: FixedArray[u8,2048]=fixed_new()
+	var parsed: FixedArray[u8,1024]=fixed_new()
+	var d: FixedArray[u8,2048]=fixed_new()
+	let n=xcli_build(tag:,host:,raw:,identity:,dir:,detail:,info: info.as_slice(),edit row: row.as_mut_slice(),edit stage: stage.as_mut_slice(),edit parsed: parsed.as_mut_slice(),edit d: d.as_mut_slice().take_mut(expected.len))
+	return n==as_i64(expected.len) and d.as_slice().eq_at(0,expected)
+
+pub fn test_xcli_build_probe() -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	if xcli_web_measure()!=1: return false
+	if xcli_build_sdk(phase: 3,found: false,edit d: d.as_mut_slice()) != -2: return false
+	if xcli_build_sdk(phase: 2,found: true,edit d: d.as_mut_slice())!=1: return false
+	if xcli_build_sdk(phase: 2,found: false,edit d: d.as_mut_slice())!=0: return false
+	if xcli_build_sdk(phase: 1,found: true,edit d: d.as_mut_slice())!=1: return false
+	return xcli_build_sdk(phase: 0,found: false,edit d: d.as_mut_slice().take_mut(0)) == -1

@@ -1,0 +1,110 @@
+from "web_diag.lsrk" import Diagnostic, DiagnosticText, DiagnosticRange, diagnostic_new, diagnostic_none
+
+// One borrowed output pool. An unsuccessful write poisons all later
+// offsets. Publish only when the entire record fits.
+fn web_data_span(start, stop: i64) -> DiagnosticText:
+	if start<0 or stop<start: return diagnostic_none()
+	return DiagnosticText(offset: as_u32(start), size: as_u32(stop-start))
+
+fn web_data_word(span: DiagnosticText) -> u64:
+	return (as_u64(span.offset)<<32)|as_u64(span.size)
+
+fn web_data_publish(row: Diagnostic, edit fields: Slice[u64]) -> bool:
+	if fields.len<18: return false
+	fields[0]=as_u64(row.class)
+	fields[1]=as_u64(row.severity)
+	fields[2]=web_data_word(row.id)
+	fields[3]=web_data_word(row.message)
+	fields[4]=web_data_word(row.range.file)
+	fields[5]=row.range.start
+	fields[6]=row.range.end
+	fields[7]=row.range.line
+	fields[8]=row.range.column
+	fields[9]=web_data_word(row.lost)
+	fields[10]=web_data_word(row.host)
+	fields[11]=web_data_word(row.fact)
+	fields[12]=web_data_word(row.fix)
+	fields[13]=as_u64(row.applicability)
+	fields[14]=web_data_word(row.argv)
+	fields[15]=web_data_word(row.doc)
+	fields[16]=web_data_word(row.expected)
+	fields[17]=web_data_word(row.actual)
+	return true
+
+// Argument vectors are the diagnostic owner's length-prefixed byte spans.
+fn web_data_command(choice: u32, at: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if choice==1: return web_data_emit(edit dst:, at:, part: b"\x05\x00\x00\x00exact\x06\x00\x00\x00update\x07\x00\x00\x00--check")
+	if choice==2: return web_data_emit(edit dst:, at:, part: b"\x05\x00\x00\x00cargo\x05\x00\x00\x00build\x09\x00\x00\x00--release\x02\x00\x00\x00-p\x0e\x00\x00\x00exact-web-bake")
+	if choice==3: return web_data_emit(edit dst:, at:, part: b"\x05\x00\x00\x00exact\x0c\x00\x00\x00--static-web\x05\x00\x00\x00build\x05\x00\x00\x00<app>\x05\x00\x00\x00--out\x0b\x00\x00\x00<directory>")
+	return web_data_emit(edit dst:, at:, part: b"\x05\x00\x00\x00exact\x0c\x00\x00\x00--static-web\x05\x00\x00\x00build\x03\x00\x00\x00APP\x05\x00\x00\x00--out\x09\x00\x00\x00DIRECTORY")
+
+fn web_data_title(choice: u32, at: i64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if choice==1: return web_data_emit(edit dst:, at:, part: b"Check the app\xe2\x80\x99s pinned toolchain release")
+	if choice==2: return web_data_emit(edit dst:, at:, part: b"Build exact-web-bake beside exact")
+	if choice==3: return web_data_emit(edit dst:, at:, part: b"Use a checked value-only source with fixed publication arguments, then rebuild")
+	return web_data_emit(edit dst:, at:, part: b"Check the Contract sources")
+
+// Status 0 is an evaluator refusal, 1 the skipped warning, 2/3 a
+// declaration failure and 4 a checker error. Files can be present and
+// empty. A position has start, end, line and column, or no words at all.
+@export_abi
+pub fn web_data_report(status: u32, id, source, detail, file: Slice[u8], position: Slice[u64], edit fields: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if status>4 or (position.len!=0 and position.len!=4): return -3
+	if base_validate(id)!=as_u64(id.len) or base_validate(source)!=as_u64(source.len): return -2
+	if base_validate(detail)!=as_u64(detail.len) or base_validate(file)!=as_u64(file.len): return -2
+	var severity: u32=1
+	var boundary: i64=0
+	if status==1:
+		boundary=web_data_emit(edit dst:, at: 0, part: WEB_DATA_SKIPPED)
+		severity=2
+	else if status==2 or status==3:
+		boundary=web_data_emit(edit dst:, at: 0, part: b"web.input-invalid")
+	else:
+		boundary=web_data_emit(edit dst:, at: 0, part: id)
+	var at=boundary
+	if status==0:
+		at=web_data_emit(edit dst:, at:, part: b"App source ")
+		at=web_data_emit(edit dst:, at:, part: source)
+		at=web_data_emit(edit dst:, at:, part: b": ")
+	at=web_data_emit(edit dst:, at:, part: detail)
+	var d=diagnostic_new(id: web_data_span(start: 0, stop: boundary), class: 1, severity:, message: web_data_span(start: boundary, stop: at))
+	var start=at
+	if position.len==4:
+		at=web_data_emit(edit dst:, at:, part: file)
+		d.range=DiagnosticRange(file: web_data_span(start:, stop: at), start: position[0], end: position[1], line: position[2], column: position[3])
+		start=at
+	if status==1 or status==4:
+		at=web_data_emit(edit dst:, at:, part: b"diag/REFERENCE.md#")
+		if status==1:
+			at=web_data_emit(edit dst:, at:, part: WEB_DATA_SKIPPED)
+		else:
+			at=web_data_emit(edit dst:, at:, part: id)
+	else:
+		at=web_data_emit(edit dst:, at:, part: b"No site is published.")
+		d.lost=web_data_span(start:, stop: at)
+		start=at
+		var choice: u32=4
+		if status==0:
+			choice=web_data_fix(id)
+		else:
+			at=web_data_emit(edit dst:, at:, part: b"web")
+			d.host=web_data_span(start:, stop: at)
+			start=at
+			at=web_data_emit(edit dst:, at:, part: b"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.")
+			d.fact=web_data_span(start:, stop: at)
+			start=at
+		at=web_data_title(choice:, at:, edit dst:)
+		d.fix=web_data_span(start:, stop: at)
+		d.applicability=3
+		start=at
+		at=web_data_command(choice:, at:, edit dst:)
+		d.argv=web_data_span(start:, stop: at)
+		start=at
+		at=web_data_emit(edit dst:, at:, part: b"web/README.md#refusals")
+	if at<0: return -1
+	d.doc=web_data_span(start:, stop: at)
+	if not web_data_publish(row: d, edit fields:): return -1
+	return at

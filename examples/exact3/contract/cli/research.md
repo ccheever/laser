@@ -899,3 +899,110 @@ six words. All 35 passed on -O3, sanitizers and Pilot. The first run
 stopped before the Cargo comparison. I stopped its agent driver after
 it saved the values sample, to avoid unrelated resampling after the
 provider refresh. The next run uses verified prior agent samples.
+
+### Snapshot 007 and the combined adapter
+
+On compiler 335a4d45 the stock and adapted runs of the unmodified
+contract and exact-agent-mcp suites now agree on all failed test names.
+Each contract run passed 2,275, failed 116 and ignored four. Each
+dependent run passed all 19. All 69 explicitly tracked cases ran and
+passed in both runs. Both Cargo commands returned 101. This supersedes
+the earlier timing-sensitive difference and leaves rung 3 blocked.
+
+The four-group run recorded in lead-evidence.json also exposed a new
+survivor at kept.lsrk line 39. The new data seam no longer runs out
+of scan storage at the old limit. A malformed grant with no diagnostic
+space still has to fail as a short loan. The new vector drives that
+failure. I reproduced the old survivor by replacing the sentinel test
+with false in a scratch copy. The unmodified K passed and the modified
+copy failed test_cli_kept_capacity. The original run is retained here
+so that the failed audit and its reason can be inspected.
+
+The follow-up grants/check.sh --group passed on 335a4d45 and base
+007. The kept sample now rejects all 40 mutations. The other twelve
+samples were reused. The group passed 1,685 three-arm tests and 204
+publication Wasm tests. Of 520 mutations, 507 failed as expected and
+13 are explained in grants/mutation-survivors.tsv. None timed out.
+The combined Cargo comparison above predated this test-only change.
+
+### Resolver callback on 3214567e
+
+The adapter now links shared/missing_key.lsrk with the session group's
+cli_cx_key_step. The earlier independent K implementation remains a
+comparison input for session. The paths group passed 1,801 cases and
+detected 41 of 41 bypasses including a skipped key call and a replaced
+answer. A surviving mutation exposed an unchecked directory request
+after canonicalization failed. The replay now rejects that request.
+All 40 sampled edits to the shared key driver were refused. Across ten
+files the group rejected 388 of 400 with 12 recorded equivalents and
+no timeouts. The source row remains partial while schema conversion
+retains Rust storage. The first run crossed the compiler pin change,
+so the group ran again on 3214567e with the unchanged mutation samples.
+
+### Shared clients on 3214567e
+
+The missing-path branch in resolve.rs now takes the complete ordered
+key bytes and end offsets. Unix path equality and policy membership
+are decided by paths/overlay_lookup.lsrk and the shared overlay,
+context and resolver stores. The adapter lends the input map keys
+and consumes K's reply. The group run at 953aed81e0 passed 1,803
+native cases, two wasm32 probes, all 43 bypass controls and one
+million generated resolutions (seed 187ef92a, 934,337 refusals and
+334,256 IO requests). It rejected all 40 overlay mutations, with
+428 rejected and 12 explained over the 440 samples in the group.
+
+The kernel style tree consumer is generated with the owner's
+shared/vendor.py tree selector. It supplies both the actual operation
+layout and the transaction used by the joined test. The CLI builder
+checks child ranges, stages the batch and hands the written prefix to
+the kernel. The bake group owns integration with resource lifetimes
+and patch application. No coverage row is promoted by that example.
+
+### Policy publication on 3214567e
+
+The new policy check passed 1,806 cases and 45 bypasses, including a
+skipped initial workspace call and a replaced per-file limit. Of 440
+mutation samples 430 were rejected and ten are in the paths ledger.
+The first read run left eight differences unobserved. The new cases
+probe an empty file component, an empty listing root, a terminal cursor,
+invalid path bytes, mismatched limit errors, an error marker at byte
+zero, an oversize relative prefix and a root already ending in slash.
+All 40 read mutations now fail. Construction publishes both limits on
+a successful open. K handles accounting before UTF-8 conversion. This
+still leaves host directory storage and the choice of captured versus
+on-disk diagnostic input in the adapter.
+
+### Agent manifest publication on 3214567e
+
+The checkpoint is now part of the K tool transaction. It validates
+all 15 fields before advancing the cursor and requires a well-formed
+committed range. Rust supplies loans and copies the K result. The
+first mutation sample exposed missing coverage of a malformed success
+from the producer. With new cases that check the unchanged cursor,
+the commit sample rejected all 37 changes. K also constructs every
+field of the public web tuple. Its replay compares 21 complete Rust
+tuples. Checking a selected tool ID alone would miss field swaps.
+
+The group passed 377 native tests, 39 wasm32 commits, 21 wasm32
+projections and 22 controls. Seed da7a17c9 exercised a million plans
+including 250,094 refusals and 499,840 sends. Of 552 sampled changes,
+529 were rejected and 23 were equivalent. None timed out. Changing
+the web source cursor at end of input could only affect the loop
+after all IDs had been selected. An independent change to the ID
+cursor instead failed 14 of 21 cases. The other new survivor follows
+a latched short-buffer failure through an unsuccessful tuple close.
+Both are recorded in agent/mutation-survivors.tsv. The combined
+unmodified suites remain a separate gate.
+
+### Provider selection at 03cc742837
+
+The lower owner supplies checked compilation, rows and parameters as
+separate K modules. Its generator stopped at the second declaration
+of CL_TAGS_BAD. The design row provider selects the same constant
+as the tags group. The consumer removes one identical line before
+the owner's reachability pass. No other declaration is changed.
+Run `python3 -B oracle/lower_snapshot.py --check` with the lane
+environment to compare all ten sibling files and run the owner's
+suite. On 3214567e all 66 tests passed in three native arms and
+on wasm32. These include 662 Rust comparisons, grouped in 46 tests.
+The generated operations retain the source generator's whitespace.

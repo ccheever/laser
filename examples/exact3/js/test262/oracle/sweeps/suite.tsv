@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+suite.lsrk	17	1	not	(removed)	refused	8	if not t262_at(s: spec,p: 0,word: b"./") and not t262_at(s: spec,p: 0,word: b"../"): return -1
+suite.lsrk	66	1	x>4294967295	true	refused	8	if x>4294967295: return false
+suite.lsrk	84	1	t262_at(s:,p: i,word: b"github.com/")	true	refused	8	if t262_at(s:,p: i,word: b"github.com/"):
+suite.lsrk	100	1	false	true	refused	8	if count==1500: return false
+suite.lsrk	129	1	==	!=	refused	8	return count==files and t262_eq(a: found,b: want)

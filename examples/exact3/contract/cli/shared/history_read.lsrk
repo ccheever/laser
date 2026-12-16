@@ -1,0 +1,46 @@
+// The file pair shares interned style, state, row and literal IDs.
+// ID zero denotes the empty state. A spread row retains the key even
+// when no editable literal was obtained for it.
+pub record CliHistoryKey:
+	style: u32
+	state: u32
+	row: u32
+
+pub record CliHistoryItem:
+	key: CliHistoryKey
+	literal: u32
+	spread: bool
+	border: bool
+
+pub record CliHistoryRead:
+	first: u32
+	count: u32
+	rest: u32
+
+pub fn cli_history_read(items: Arena[CliHistoryItem], rest: u32) -> CliHistoryRead:
+	return CliHistoryRead(first: items.len,count: 0,rest: rest)
+
+pub fn cli_history_note(edit items: Arena[CliHistoryItem], edit read: CliHistoryRead, item: CliHistoryItem) -> bool:
+	facets no_gc
+	requires read.first<=items.len
+	if read.count!=items.len-read.first: return false
+	if not item.spread and item.literal==4294967295: return false
+	if not items.push(item): return false
+	read.count+=1
+	return true
+
+pub fn cli_history_same(a, b: CliHistoryKey) -> bool:
+	return a.style==b.style and a.state==b.state and a.row==b.row
+
+// Find the first matching literal or test spread membership independently.
+pub fn cli_history_find(items: Arena[CliHistoryItem], read: CliHistoryRead, key: CliHistoryKey, spread: bool) -> u32:
+	facets no_gc, fuel
+	requires read.first<=items.len
+	if read.count>items.len-read.first: return 4294967295
+	for i in 0..<read.count:
+		let at=read.first+i
+		let item=items.at(at)
+		if cli_history_same(a: key,b: item.key):
+			if spread and item.spread: return at
+			if not spread and item.literal!=4294967295: return at
+	return 4294967295

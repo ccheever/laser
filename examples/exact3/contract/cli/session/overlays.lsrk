@@ -59,7 +59,7 @@ pub fn cli_overlay_put(edit s: CliStore, edit rows: Slice[CliRange], edit bytes:
 	facets no_gc, fuel
 	var r=CliResult(status: 3, value: 0, progress: 0, remaining: 0)
 	if base_validate(text)!=as_u64(text.len): return r
-	let alias=cli_session_path_order(a: raw, b: key)!=0
+	let alias=cli_scope_alias(raw:, key:)
 	var n=as_u64(s.rows)+2
 	var b=as_u64(s.bytes)+as_u64(key.len)+as_u64(text.len)
 	if alias:

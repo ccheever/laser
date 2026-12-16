@@ -7327,3 +7327,673 @@ pub static OPERATIONS: &[OpSpec] = &[
         refused: None,
     },
 ];
+bad = [   error: tables/operations.toml does not parse: TOML parse error at line 1, column 8
+  |
+1 | bad = [
+  |        ^
+unclosed array, expected `]`
+
+hosts = []   error: tables/operations.toml does not parse: TOML parse error at line 1, column 1
+  |
+1 | hosts = []
+  | ^
+missing field `refusals`
+
+extra=true
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 1, column 1
+  |
+1 | extra=true
+  | ^^^^^
+unknown field `extra`, expected one of `hosts`, `refusals`, `budget`, `flag`, `operation`
+
+hosts=[]
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 2, column 1
+  |
+2 | hosts=["web"]
+  | ^^^^^
+duplicate key
+
+   error: tables/operations.toml does not parse: TOML parse error at line 1, column 1
+  |
+1 | 
+  | ^
+missing field `hosts`
+
+x.y=1
+x=2   error: tables/operations.toml does not parse: TOML parse error at line 2, column 1
+  |
+2 | x=2
+  | ^
+duplicate key
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=-1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 3, column 15
+  |
+3 | budget={verbs=-1, help_bytes=7}
+  |               ^^
+invalid value: integer `-1`, expected usize
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+extra=true
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 6, column 1
+  |
+6 | extra=true
+  | ^^^^^
+unknown field `extra`, expected one of `verb`, `summary`, `description`, `handler`, `hosts`, `engine`, `host_optional`, `target`, `flags`, `args`, `side_effects`, `progress`, `cancellation`, `refusals`, `output`, `refused`
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="a\u0000\u000b\b\f\n\r\t\u007f\u00a0\u200d\u0301é"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+    pub const HOSTS: &[&str] = &["web"];
+pub static GLOBAL_FLAGS: &[FlagSpec] = &[FlagSpec { name: "json", help: "j" }, FlagSpec { name: "strict", help: "s" }, FlagSpec { name: "help", help: "h" }];
+pub static GLOBAL_REFUSALS: &[exact_diag::Id] = &[exact_diag::ids::CLI_MISSING_VERB];
+pub const BUDGET: Budget = Budget { verbs: 1, help_bytes: 7 };
+pub static OPERATIONS: &[OpSpec] = &[
+    OpSpec {
+        verb: "help",
+        summary: "a\0\u{b}\u{8}\u{c}\n\r\t\u{7f}\u{a0}\u{200d}\u{301}é",
+        description: "desc",
+        handler: crate::ops::help::run,
+        hosts: &["web"],
+        engine: false,
+        host_optional: false,
+        target: None,
+        flags: &[FlagSpec { name: "find", help: "find it" }],
+        args: &[ArgSpec { name: "x", kind: ArgKind::Integer, required: false, positional: false, help: "range", range: Some((-3, 9)) }],
+        side_effects: &[SideEffect::WritesFiles],
+        progress: Progress::None,
+        cancellation: Cancellation::PerFile,
+        refusals: &[],
+        output: "{}",
+        refused: None,
+    },
+];
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {bad} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: operation `help`: output is not JSON: key must be a string at line 1 column 3
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+refused="[1,]"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: operation `help`: refused is not JSON: trailing comma at line 1 column 4
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 4, column 7
+  |
+4 | flag=[{help="j"},{name="strict",help="s"},{name="help",help="h"}]
+  |       ^^^^^^^^^^
+missing field `name`
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 3, column 8
+  |
+3 | budget={help_bytes=7}
+  |        ^^^^^^^^^^^^^^
+missing field `verbs`
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={count=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 3, column 9
+  |
+3 | budget={count=1, help_bytes=7}
+  |         ^^^^^
+unknown field `count`, expected `verbs` or `help_bytes`
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 16, column 7
+   |
+16 | args=[{name="x",required=false,help="range",min=-3,max=9}]
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+missing field `type`
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",flavor=1,required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 16, column 17
+   |
+16 | args=[{name="x",flavor=1,required=false,help="range",min=-3,max=9}]
+   |                 ^^^^^^
+unknown field `flavor`, expected one of `name`, `type`, `required`, `positional`, `help`, `min`, `max`
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=true,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 16, column 64
+   |
+16 | args=[{name="x",type="integer",required=false,help="range",min=true,max=9}]
+   |                                                                ^^^^
+invalid type: boolean `true`, expected i64
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=0,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 16, column 41
+   |
+16 | args=[{name="x",type="integer",required=0,help="range",min=-3,max=9}]
+   |                                         ^
+invalid type: integer `0`, expected a boolean
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help=[],min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 16, column 52
+   |
+16 | args=[{name="x",type="integer",required=false,help=[],min=-3,max=9}]
+   |                                                    ^^
+invalid type: sequence, expected a string
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags2=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 17, column 1
+   |
+17 | flags2=[{name="find",help="find it"}]
+   | ^^^^^^
+unknown field `flags2`, expected one of `verb`, `summary`, `description`, `handler`, `hosts`, `engine`, `host_optional`, `target`, `flags`, `args`, `side_effects`, `progress`, `cancellation`, `refusals`, `output`, `refused`
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[false]
+   error: tables/operations.toml does not parse: TOML parse error at line 17, column 8
+   |
+17 | flags=[false]
+   |        ^^^^^
+invalid type: boolean `false`, expected struct Flag
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+target={name="p",required=true}
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 8, column 8
+  |
+8 | target={name="p",required=true}
+  |        ^^^^^^^^^^^^^^^^^^^^^^^^
+missing field `help`
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+target="t"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 8, column 8
+  |
+8 | target="t"
+  |        ^^^
+invalid type: string "t", expected struct Target
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=3
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 10, column 7
+   |
+10 | hosts=3
+   |       ^
+invalid type: integer `3`, expected a sequence
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=[3.0]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 10, column 8
+   |
+10 | hosts=[3.0]
+   |        ^^^
+invalid type: floating point `3.0`, expected a string
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help={},min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 16, column 52
+   |
+16 | args=[{name="x",type="integer",required=false,help={},min=-3,max=9}]
+   |                                                    ^^
+invalid type: map, expected a string
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min="\t",max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 16, column 64
+   |
+16 | args=[{name="x",type="integer",required=false,help="range",min="\t",max=9}]
+   |                                                                ^^^^
+invalid type: string "\t", expected i64
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 5, column 1
+  |
+5 | [[operation]]
+  | ^^^^^^^^^^^^^
+missing field `summary`
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary=true
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 7, column 9
+  |
+7 | summary=true
+  |         ^^^^
+invalid type: boolean `true`, expected a string
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[true]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 16, column 7
+   |
+16 | args=[true]
+   |       ^^^^
+invalid type: boolean `true`, expected struct Arg
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget=7
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+[[operation]]
+verb="help"
+summary="one"
+description="  desc  "
+handler="crate::ops::help::run"
+hosts=["web"]
+side_effects=["writes-files"]
+progress="none"
+refusals=[]
+cancellation="per-file"
+output=' {} '
+args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]
+flags=[{name="find",help="find it"}]
+   error: tables/operations.toml does not parse: TOML parse error at line 3, column 8
+  |
+3 | budget=7
+  |        ^
+invalid type: integer `7`, expected struct Budget
+
+hosts=["web"]
+refusals=["cli.missing-verb"]
+budget={verbs=1, help_bytes=7}
+flag=[{name="json",help="j"},{name="strict",help="s"},{name="help",help="h"}]
+operation=[7]   error: tables/operations.toml does not parse: TOML parse error at line 5, column 12
+  |
+5 | operation=[7]
+  |            ^
+invalid type: integer `7`, expected struct Row
+

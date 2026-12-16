@@ -1,0 +1,183 @@
+// Offsets into the build.rs schema in the shared projection format.
+// Table {budget: Budget {ids: usize}, diagnostic: Vec<Row>}
+// Row {id, layer, class, severity, title, rule} has six required strings.
+// All three structures reject unknown keys.
+const DG_DESCRIPTOR: Slice[u8]=b"\x04\x00\x00\x00\x02\x02\x05Table\x28\x00\x00\x00\x00\x06budget\x3a\x00\x00\x00\x00\x0adiagnostic\x02\x01\x06Budget\x46\x00\x00\x00\x00\x03ids\x05\x01\x03Vec\x4e\x00\x00\x00\x00\x00\x0c\x00\x05usize\x02\x06\x03Row\x95\x00\x00\x00\x00\x02id\x95\x00\x00\x00\x00\x05layer\x95\x00\x00\x00\x00\x05class\x95\x00\x00\x00\x00\x08severity\x95\x00\x00\x00\x00\x05title\x95\x00\x00\x00\x00\x04rule\x07\x00\x06String"
+
+// The Value reader defers conversion until the sorted walk. A typed
+// visitor can accept integers above i64::MAX and skip unused elements.
+// On these two late errors the reader has already linked the full tree.
+// Restore the three root header words used for its error report.
+fn dg_table_input(s: Slice[u8], edit e: Slice[u32], edit raw: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let count=base_toml_sorted(s:, edit events: e, edit text: raw)
+	if count<0 and count!=-4294967297 and (e[0]==17 or e[0]==18):
+		e[0]=1
+		e[1]=0
+		e[2]=0
+		return 4294967296+(-1-count)
+	return count
+
+fn dg_wide(token: Slice[u8], edit value: u64) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	var radix: u64=10
+	if token.len==0 or token[0]==45: return false
+	if token[0]==43: start=1
+	if token.len>=2 and token[0]==48:
+		if token[1]==120: radix=16
+		if token[1]==111: radix=8
+		if token[1]==98: radix=2
+		if radix!=10: start=2
+	if start>=token.len: return false
+	for i in start..<token.len:
+		if token[i]==95: continue
+		let digit=as_u64(bt_digit(token[i]))
+		if digit>=radix or value>(~as_u64(0)-digit)/radix: return false
+		value=value*radix+digit
+	return true
+
+fn dg_expected(edit w: DgWriter, edit dst: Slice[u8], ty: u32) -> bool:
+	facets no_gc, fuel
+	let d=DG_DESCRIPTOR
+	if d[ty]==7: return dg_put(edit w:, edit dst:, v: b"a string")
+	if d[ty]==5: return dg_put(edit w:, edit dst:, v: b"a sequence")
+	if d[ty]==2:
+		let _=dg_put(edit w:, edit dst:, v: b"struct ")
+	return dg_put(edit w:, edit dst:, v: d.tail(ty+3).take(as_u32(d[ty+2])))
+
+// Report an error in the schema's visit order. Codes 1, 2, 8 and 9
+// use the shared missing, unknown, invalid value and invalid type cases.
+fn dg_bad_field(s: Slice[u8], edit e: Slice[u32], raw: Slice[u8], ty, n, code: u32, label: Slice[u8], wide: u64, edit w: DgWriter, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if w.pos==0: return 0
+	if code<=9:
+		var scratch: FixedArray[u32,3]=fixed_new()
+		var problem=code
+		if code==3:
+			e[n+2]=e[n+5]
+			e[n+3]=e[n+6]
+			problem=2
+		let result=bp_problem(s:, e:, t: raw, d: DG_DESCRIPTOR, edit dst: dst.tail_mut(w.pos), edit rows: scratch.as_mut_slice(), schema: 0, ty:, n:, code: problem, label:, flat: false)
+		if result==0: w.full=true
+		else: w.pos+=as_u32(-result)
+		return 0
+	let a=e[n+5]
+	let width=e[n+6]-a
+	let pos=base_toml_context(s:, start: a, width:, edit dst: dst.tail_mut(w.pos))
+	if pos>dst.len-w.pos:
+		w.full=true
+		return 0
+	w.pos+=pos
+	if code==10:
+		let _=dg_put(edit w:, edit dst:, v: b"invalid length ")
+		let _=dg_number(edit w:, edit dst:, high: 0, low: as_u64(e[n+8]))
+		let _=dg_put(edit w:, edit dst:, v: b", expected ")
+		let _=dg_expected(edit w:, edit dst:, ty:)
+		if DG_DESCRIPTOR[ty+1]==1:
+			let _=dg_put(edit w:, edit dst:, v: b" with 1 element")
+		else:
+			let _=dg_put(edit w:, edit dst:, v: b" with 6 elements")
+	else if code==11:
+		let _=dg_put(edit w:, edit dst:, v: b"invalid type: integer \x60")
+		let _=dg_number(edit w:, edit dst:, high: 0, low: wide)
+		let _=dg_put(edit w:, edit dst:, v: b"\x60, expected ")
+		let _=dg_expected(edit w:, edit dst:, ty:)
+	else:
+		let end=bd_message(code: e[n+7], token: s.tail(a).take(width), edit dst:, at: w.pos)
+		if end>dst.len:
+			w.full=true
+			return 0
+		let suffix=b"any valid TOML value"
+		w.pos=end
+		if end>=suffix.len and dst.eq_at(end-suffix.len,suffix):
+			w.pos=end-suffix.len
+			let _=dg_expected(edit w:, edit dst:, ty:)
+	let _=dg_byte(edit w:, edit dst:, x: 10)
+	return 0
+
+fn dg_visit_field(n, field, parent: u32, edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], edit e: Slice[u32], raw: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let d=DG_DESCRIPTOR
+	let ty=d.read_u32_le(field)
+	let op=d[ty]
+	let tag=e[n]
+	var key: u64=0
+	if n!=0: key=dg_copy(edit p:, edit b:, v: d.tail(field+6).take(as_u32(d[field+5])))
+	var kind: u64=4
+	var value: u64=0
+	var reason: u32=0
+	let seq=tag==5 or tag==6
+	if tag==15:
+		reason=12
+		if e[n+7]==18 and dg_wide(token: s.tail(e[n+5]).take(e[n+6]-e[n+5]), edit value:):
+			if op==12:
+				kind=2
+				reason=0
+			else: reason=11
+	else if op==2:
+		if tag>=10 and tag<=13: reason=3
+		else if tag>4 and not seq: reason=9
+	else if op==5:
+		kind=3
+		if not seq: reason=9
+	else if op==7:
+		kind=1
+		if tag!=14: reason=9
+		else: value=dg_decoded(edit p:, edit b:, raw:, start: e[n+5], size: e[n+7])
+	else:
+		kind=2
+		if tag!=7: reason=9
+		else if e[n+9]>=2147483648: reason=8
+		else: value=as_u64(e[n+8])|(as_u64(e[n+9])<<32)
+	if reason!=0: return dg_bad_field(s:, edit e:, raw:, ty:, n:, code: reason, label: b"$__toml_private_datetime", wide: value, edit w:, edit dst:)
+	if p.err!=0: return 0
+	let node=dg_add(edit p:, edit t:, parent:, key:, kind:, val: value)
+	if node==0: return 0
+	e[n+13]=node
+	e[n+14]=ty
+	e[n+15]=e[n+10]
+	return node
+
+// Each event carries its K node, schema and next child in the former
+// AVL scratch words. No lookup uses the AVL index after linking.
+// Named structs and positional structs produce the same K nodes.
+fn dg_table_nodes(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], edit e: Slice[u32], raw: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let d=DG_DESCRIPTOR
+	let root=p.free
+	var n: u32=0
+	var field: u32=0
+	var parent: u32=0
+	while true:
+		if dg_visit_field(n:, field:, parent:, edit p:, edit t:, edit b:, s:, edit e:, raw:, edit w:, edit dst:)==0: return 0
+		while true:
+			parent=e[n+13]
+			let schema=e[n+14]
+			let child=e[n+15]
+			let positional=e[n]==5 or e[n]==6
+			let limit=as_u32(d[schema+1])
+			if child!=0 and (not positional or d[schema]==5 or t[parent+14]<as_u64(limit)):
+				e[n+15]=e[child+11]
+				field=bp_first(d:, ty: schema)
+				if d[schema]!=5:
+					if positional:
+						for i in 0..<as_u32(t[parent+14]): field+=6+as_u32(d[field+5])
+						t[parent+14]=t[parent+14]+1
+					else:
+						let name=raw.tail(e[child+2]).take(e[child+4])
+						field=bp_find(d:, ty: schema, key: name)
+						if field==0: return dg_bad_field(s:, edit e:, raw:, ty: schema, n: child, code: 2, label: name, wide: 0, edit w:, edit dst:)
+				n=child
+				break
+			if d[schema]==2:
+				if positional and e[n+8]<limit: return dg_bad_field(s:, edit e:, raw:, ty: schema, n:, code: 10, label: b"", wide: 0, edit w:, edit dst:)
+				var f=bp_first(d:, ty: schema)
+				for i in 0..<limit:
+					let label=d.tail(f+6).take(as_u32(d[f+5]))
+					if dg_get(t:, b:, n: parent, key: label)==0: return dg_bad_field(s:, edit e:, raw:, ty: schema, n:, code: 1, label:, wide: 0, edit w:, edit dst:)
+					f+=6+label.len
+			if n==0: return root
+			n=e[n+1]
+
+	return 0

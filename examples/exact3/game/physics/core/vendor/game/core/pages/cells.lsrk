@@ -1,0 +1,52 @@
+// A scalar column belongs to one retained page. Tag 0 is vacant.
+// 1, 2, 3 hold a word, a signed word or a float bit-for-bit.
+// Tag 4 denotes a scoped loan of the game's own Copy type.
+pub record GcPagesCell:
+	tag: u32
+	word: u32
+	integer: i32
+	number: f32
+
+@export_abi
+pub fn gc_pages_cell_at(rows: Slice[GcPagesCell], at: u32) -> u32:
+	if at>=rows.len: return 0
+	return rows[at].tag
+
+// Validate before publishing. An occupied slot may only be replaced
+// by the same type or cleared. Tag 5 is a refusal, never a stored row.
+pub fn gc_pages_accept_cell(old, next: u32) -> bool:
+	if old>4 or next>4: return false
+	if old==0: return next!=0
+	return next==0 or old==next
+
+@export_abi
+pub fn gc_pages_exchange_cell(edit rows: Slice[GcPagesCell], at: u32, value: GcPagesCell) -> GcPagesCell:
+	let bad=GcPagesCell(tag: 5, word: 0, integer: 0, number: 0.0)
+	if at>=rows.len: return bad
+	let prior=rows[at]
+	if not gc_pages_accept_cell(old: prior.tag, next: value.tag): return bad
+	rows[at]=value
+	return prior
+
+@export_abi
+pub fn gc_pages_copy_cells(src: Slice[GcPagesCell], edit dst: Slice[GcPagesCell]) -> bool:
+	facets fuel
+	if src.len!=dst.len: return false
+	for i in 0..<src.len:
+		dst[i]=src[i]
+	return true
+
+// The eight digits select a borrowed chunk and a cell within it.
+pub record GcPagesAddress:
+	a: u32
+	b: u32
+	c: u32
+	d: u32
+	e: u32
+	f: u32
+	g: u32
+	h: u32
+
+@export_abi
+pub fn gc_pages_address(i: u32) -> GcPagesAddress:
+	return GcPagesAddress(a: i>>28, b: (i>>24)&15, c: (i>>20)&15, d: (i>>16)&15, e: (i>>12)&15, f: (i>>8)&15, g: (i>>4)&15, h: i&15)

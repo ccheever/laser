@@ -4,9 +4,6 @@
 fn ex_at(m: Slice[u64], p,k: u32) -> u32:
 	return p+as_u32(m[p+k])
 
-fn ex_n(m: Slice[u64], p: u32) -> u32:
-	return as_u32(m[p])
-
 fn ex_same(m: Slice[u64], a,b,n: u32) -> bool:
 	facets no_gc, fuel
 	for i in 0..<n:
@@ -305,6 +302,8 @@ fn ex_requests(m: Slice[u64], before,after,app: u32, restore: bool) -> u32:
 			if count>1: return 535
 		if restore and m[view+4]>=2:
 			let old=ex_find(m:, list: ex_at(m:, p: before, k: 10), width: 0, col: 1, key: op)
+			// Rust expects the old request before inspecting attempts.
+			if old==0: return 95
 			var live=false
 			let size=as_u32(m[caps])
 			for j in 0..<size:
@@ -312,7 +311,6 @@ fn ex_requests(m: Slice[u64], before,after,app: u32, restore: bool) -> u32:
 				if m[c+5]==op and m[c+14]==0:
 					if live or m[c+1]!=m[after]: return 1036
 					live=true
-			if old==0: return 1037
 			if m[old+3]>=2 and (not ex_same(m:, a: old+3, b: p+3, n: 3) or not ex_equal(m:, a: old+9, b: p+9, width: 1) or not ex_equal(m:, a: ex_accepted(m:, r: old), b: accepted, width: 3)): return 1037
 			if m[old+3]==0 and m[p+3]==0 and not pending and not live: return 1038
 	if not restore: return 0
@@ -328,15 +326,19 @@ fn ex_requests(m: Slice[u64], before,after,app: u32, restore: bool) -> u32:
 			if m[c+5]==m[p] and m[c+1]==m[after] and m[c+16]!=0: live=true
 		let req=ex_find(m:, list: requests, width: 0, col: 1, key: m[p])
 		if not live and (req==0 or m[req+3]!=1): return 1039
+	// The two map reads precede the comparison with the restored state.
+	var zero: u64=0
+	var two: u64=0
+	if app==6 or app==8 or app==9:
+		let old=ex_at(m:, p: before, k: 8)
+		let a=ex_find(m:, list: old, width: 2, col: 0, key: 0)
+		let b=ex_find(m:, list: old, width: 2, col: 0, key: 2)
+		if a==0 or b==0: return 94
+		zero=m[a+1]
+		two=m[b+1]
 	let state=ex_at(m:, p: after, k: 8)
 	if m[state]!=3: return 1040
-	for i in 0..<3:
-		var value: u64=0
-		if (app==6 or app==8 or app==9) and i!=1:
-			let old=ex_find(m:, list: ex_at(m:, p: before, k: 8), width: 2, col: 0, key: as_u64(i))
-			if old==0: return 1040
-			value=m[old+1]
-		if m[state+1+2*i]!=as_u64(i) or m[state+2+2*i]!=value: return 1040
+	if m[state+1]!=0 or m[state+2]!=zero or m[state+3]!=1 or m[state+4]!=0 or m[state+5]!=2 or m[state+6]!=two: return 1040
 	return 0
 
 fn ex_before(m: Slice[u64], before,after,r,cmd: u32) -> u32:

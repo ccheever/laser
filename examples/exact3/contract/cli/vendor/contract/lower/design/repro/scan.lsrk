@@ -1,0 +1,5 @@
+from "types.lsrk" import ClTyping
+
+// Read::of needs the checked shape at each expanded expression.
+fn shape(typing: ClTyping, expression: u32) -> u32:
+  return typing.shapes[expression]

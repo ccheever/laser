@@ -30,6 +30,7 @@ def install(lower):
     d=lower/'dataset.rs'
     text=d.read_text().replace('use crate::{err, LowerError, Lowerer};','use crate::{LowerError, Lowerer};')
     text=text[:text.index('/// Words the web targets')] + text[text.index("/// The word of a "):]
+    text=text.replace('use exact_kernel_style::PropId;', '')
     paints=constant('dataset.lsrk','CL_DATASET_PAINT_PARTS').split('\0')[:-1]
     assert len(paints)==13*3, "incomplete K paint table"
     rows=['('+', '.join(map(json.dumps,paints[i:i+3]))+')' for i in range(0,len(paints),3)]

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+edit.lsrk	10	1	i==s.len or s[i]!=58	true	refused	9	if i==s.len or s[i]!=58: return false
+edit.lsrk	24	1	>	>=	refused	8	if n>1844674407370955161 or (n==1844674407370955161 and digit>5): return s.len
+edit.lsrk	26	1	n==0 and i+1<s.len	true	refused	8	if n==0 and i+1<s.len: first+=1
+edit.lsrk	40	1	!=	==	refused	8	while end<s.len and s[end]!=47:
+edit.lsrk	40	1	end<s.len and s[end]!=47	false	refused	6	while end<s.len and s[end]!=47:
+edit.lsrk	44	1	step==0	true	refused	6	if step==0:
+edit.lsrk	44	1	==	!=	refused	6	if step==0:
+edit.lsrk	45	1	not st_type_path(part)	false	refused	5	if not st_type_path(part): return -1
+edit.lsrk	48	1	not st_is_ident(part)	false	refused	6	else if not st_is_ident(part):
+edit.lsrk	55	1	==	!=	refused	7	if step==0: return -1
+edit.lsrk	88	1	i>0 and path[i-1]!=47	false	refused	6	while i>0 and path[i-1]!=47:
+edit.lsrk	101	1	==	!=	refused	6	if second==first+1 or place.len<3: return 7
+edit.lsrk	105	1	<	<=	SURVIVED	9	while i<rows.len:
+edit.lsrk	108	1	==	!=	refused	7	if tag==3 or tag==4:
+edit.lsrk	111	1	and	or	refused	8	selected=to-from==first and pool.eq_at(from,path.take(first))
+edit.lsrk	116	1	i>=rows.len	false	refused	9	if i>=rows.len:
+edit.lsrk	120	1	anywhere and at<path.len and rows[i]==18	true	refused	6	if anywhere and at<path.len and rows[i]==18:
+edit.lsrk	124	1	st_named(pool:, ends:, i: rows[j+3], expect: name)	false	refused	6	if st_named(pool:, ends:, i: rows[j+3], expect: name):
+edit.lsrk	138	1	tag==19	true	refused	9	if tag==19: return 5
+edit.lsrk	141	1	==	!=	refused	7	if tag==18 and not st_digit(step[0]):
+edit.lsrk	144	1	<	<=	refused	9	while j<past:
+edit.lsrk	147	1	not bare	false	refused	8	if not bare: sep=2
+edit.lsrk	150	1	at<path.len	false	refused	9	if at<path.len: return 3
+edit.lsrk	155	1	(tag==16 or tag==17) and st_digit(step[0])	true	refused	7	else if (tag==16 or tag==17) and st_digit(step[0]):
+edit.lsrk	163	1	tag==17	true	refused	8	if tag==17: return 4
+edit.lsrk	182	1	not	(removed)	refused	9	if not st_emit(edit dst:, edit n:, s: path.tail(st_last_step(path))): return -1
+edit.lsrk	183	1	not st_emit(edit dst:, edit n:, s: b": ")	false	refused	9	if not st_emit(edit dst:, edit n:, s: b": "): return -1
+edit.lsrk	207	1	completion==0	false	refused	8	if completion==0:
+edit.lsrk	207	1	==	!=	refused	6	if completion==0:
+edit.lsrk	213	1	completion<=6	false	refused	9	else if completion<=6: next=8+completion
+edit.lsrk	220	1	==	!=	refused	9	if next==3 and job[1]>=files: next=10
+edit.lsrk	220	1	next==3 and job[1]>=files	false	refused	8	if next==3 and job[1]>=files: next=10
+edit.lsrk	237	1	headers	true	refused	6	if headers: return tag
+edit.lsrk	243	1	not headers	true	refused	5	if not headers: return rows[cursor[1]]
+edit.lsrk	258	1	>	>=	SURVIVED	9	if start>end or end>past or past>text.len: return -2
+edit.lsrk	272	1	not st_emit(edit dst:, edit n:, s: b"` as their block types so each tuning path names one value")	true	refused	5	if not st_emit(edit dst:, edit n:, s: b"` as their block types so each tuning path names one value"): return -1
+edit.lsrk	285	1	why==4	true	refused	6	if why==4: return st_emit(edit dst:, edit n:, s: b"grows")
+edit.lsrk	289	1	==	!=	refused	8	if why==0: return st_emit(edit dst:, edit n:, s: b"is not a row type, a key, and fields or indices, joined by `/`")
+edit.lsrk	292	1	why==3	false	refused	7	if why==3: return st_emit(edit dst:, edit n:, s: b"is in a record left out of the text: write the record first")
+edit.lsrk	304	1	not st_emit(edit dst:, edit n:, s: b"`")	false	refused	9	if not st_emit(edit dst:, edit n:, s: b"`"): return -1

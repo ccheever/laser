@@ -43,7 +43,7 @@ def stage(work,tree):
     # Shadow directories where files are installed. Other workspace inputs are read only.
     ref=work/'overlay'
     ref.mkdir(exist_ok=True)
-    for d,private in [('',('contract','Cargo.lock')),('contract',('lower',))]:
+    for d,private in [('',('contract','Cargo.lock','.cargo')),('contract',('lower',))]:
         dest=ref/d
         dest.mkdir(exist_ok=True)
         for p in (tree/d).iterdir():
@@ -83,33 +83,51 @@ def instrument(ref,tree):
     with (lower/'warnings.rs').open('a') as f:
         f.write('\n#[cfg(test)] mod vectors;\n#[test] fn wn_vector_replay(){vectors::run()}\n')
 
+def run_suite(work,ref,package,run):
+    trace=work/(package+'.trace')
+    trace.unlink(missing_ok=True)
+    os.environ['WN_TRACE']=str(trace)
+    cmd=['cargo','test','--locked','--offline','-p']
+    if package=='interfaces':
+        cmd.extend(['contract-lower','--lib','warnings::wn_vector_replay','--','--exact','--nocapture'])
+    elif package=='contract-lib':
+        cmd.extend(['contract','--lib'])
+    elif package=='multi_window_1212':
+        cmd.extend(['contract','--test',package])
+    elif package=='navigation':
+        cmd.extend(['contract','--test','it','--','warnings::','launch_identity::','routeless_header::',
+          'navigation_bar::','warnings_screens::','search_tab::','fixed_beside::',
+          'miswiring::a_replace_','miswiring::a_select_after_','miswiring::navigation_back_'])
+    elif package=='contract-lower':
+        cmd.extend([package,'--','--skip','warnings::wn_vector_replay'])
+    else:
+        cmd.append(package)
+    log=run(package,*cmd,cwd=ref)
+    count=sum(map(int,re.findall(r'test result: ok\. (\d+) passed',log)))
+    ignored=sum(map(int,re.findall(r'(\d+) ignored;',log)))
+    calls=trace.read_bytes() if trace.exists() else b''
+    result=dict(tests=count,ignored=ignored,calls=len(calls),ops=sorted(set(calls)))
+    print(package,result,flush=True)
+    assert count,package
+    # The evaluator requests a plan without warnings. The CLI dependent
+    # exercises all eleven operations against original test assertions.
+    if package!='exact-core-eval':assert calls,package
+    if package in ('interfaces','navigation'):assert result['ops']==list(range(1,12))
+    if package=='multi_window_1212':assert 10 in result['ops']
+    if package=='interfaces':
+        rows=sorted(set(line[3:] for line in log.splitlines() if line.startswith('WN_')))
+        assert rows==(here.parent/'vectors.tsv').read_text().splitlines()
+        result['vectors']=len(rows)
+    return result
+
 def test(work,tree,run):
     ref=stage(work,tree)
     instrument(ref,tree)
     results={}
-    for package in ('contract-lower','interfaces','exact-core-eval'):
-        trace=work/(package+'.trace')
-        trace.unlink(missing_ok=True)
-        os.environ['WN_TRACE']=str(trace)
-        cmd=['cargo','test','--locked','--offline','-p']
-        if package=='interfaces':
-            cmd.extend(['contract-lower','--lib','warnings::wn_vector_replay','--','--exact','--nocapture'])
-        else:
-            cmd.append(package)
-            if package=='contract-lower':cmd.extend(['--','--skip','warnings::wn_vector_replay'])
-        log=run(package,*cmd,cwd=ref)
-        count=sum(map(int,re.findall(r'test result: ok\. (\d+) passed',log)))
-        ignored=sum(map(int,re.findall(r'(\d+) ignored;',log)))
-        calls=trace.read_bytes() if trace.exists() else b''
-        results[package]=dict(tests=count,ignored=ignored,calls=len(calls),ops=sorted(set(calls)))
-        print(package,results[package],flush=True)
-        assert count and calls,package
+    for package in ('contract-lower','interfaces','exact-core-eval','contract-lib','multi_window_1212','navigation'):
+        results[package]=run_suite(work,ref,package,run)
         (work/'integration-progress.json').write_text(json.dumps(results,indent=2))
-        if package=='interfaces':
-            rows=sorted(set(line[3:] for line in log.splitlines() if line.startswith('WN_')))
-            assert rows==(here.parent/'vectors.tsv').read_text().splitlines()
-            assert sorted(set(calls))==list(range(1,12))
-            results[package]['vectors']=len(rows)
+    rows=(here.parent/'vectors.tsv').read_text().splitlines()
     del os.environ['WN_TRACE']
     artifacts=run('artifacts','cargo','test','-p','contract-lower','--lib','--locked','--offline','--no-run','--message-format=json',cwd=ref)
     binary,=[j['executable'] for j in (json.loads(l) for l in artifacts.splitlines() if l.startswith('{')) if j.get('executable') and j['target']['name']=='contract_lower']
@@ -117,7 +135,9 @@ def test(work,tree,run):
     for op in range(1,12):
         p=subprocess.run([binary,'--exact','warnings::wn_vector_replay','--nocapture'],cwd=ref/'contract/lower',
             env=dict(os.environ,WN_BYPASS=str(op)),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-        if op==11:
+        if op==7:
+            assert p.returncode==101 and 'invalid identity was accepted' in p.stdout,p.stdout[-500:]
+        elif op==11:
             assert p.returncode==101 and 'assertion \x60left == right\x60 failed' in p.stdout,p.stdout[-500:]
         else:
             actual=sorted(set(l[3:] for l in p.stdout.splitlines() if l.startswith('WN_')))

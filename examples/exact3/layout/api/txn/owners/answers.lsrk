@@ -1,0 +1,42 @@
+from "frames.lsrk" import LaFrameOwner, LaChildResult, LaFrameCall, LaFramePayload, la_frame_owner, la_child_supply, la_child_take, la_frame_end
+from "solvers.lsrk" import LaSolverTurn, LaSolverReply, la_solver_open, la_solver_return
+
+// Accept only an answer to the suspended job. The fresh ABI loan
+// moves one child result, including its optional height proof.
+@export_abi
+pub fn la_txn_deliver(waiting: Slice[u64], session,generation,job: u64, kind,fragment,proof: u32, minimum,maximum: i32, edit result: Slice[u32]) -> u32:
+	if waiting.len!=3 or result.len!=2: return 0
+	if waiting[0]!=session or waiting[1]!=generation or waiting[2]!=job: return 0
+	if kind!=1 and kind!=2: return 0
+	var owner=la_frame_owner(session:, generation:, job:, tree: 0, arena: 0)
+	// The shared frame constructor initializes an empty answer.
+	// Take needs its own empty destination before supply fills the slot.
+	var answer=owner.answer
+	var child: LaChildResult=owner.answer
+	child.tag=kind
+	child.fragment=fragment
+	child.proof=proof
+	child.minimum=minimum
+	child.maximum=maximum
+	if not la_child_supply(edit owner:, answer: child): return 0
+	if not la_child_take(edit owner:, edit answer:): return 0
+	if answer.tag==1:
+		result[0]=answer.fragment
+		result[1]=answer.proof
+	else:
+		result[0]=as_u32(answer.minimum)
+		result[1]=as_u32(answer.maximum)
+	return answer.tag
+
+// A declined inline attempt may require the cold provider before the
+// loan can be closed. Never charge or transfer a stale reply.
+fn la_txn_provider(edit owner: LaFrameOwner, edit turn: LaSolverTurn, mode,left: u32, reply: LaSolverReply, edit budget: Slice[u32]) -> u32:
+	if budget.len==0 or budget[0]!=turn.call.remaining: return 0
+	let status=la_solver_return(edit turn:, owner:, mode:, left:, reply:)
+	if status!=1: return status
+	if not la_frame_end(edit owner:, call: turn.call, left:, edit budget:): return 0
+	return 1
+
+fn la_txn_offer(call: LaFrameCall, inline,cold: bool) -> LaSolverTurn:
+	if inline: return la_solver_open(call:, mode: 1, allow: cold, opt_in: cold)
+	return la_solver_open(call:, mode: 0, allow: false, opt_in: false)

@@ -49,6 +49,14 @@ if __name__=="__main__":
     # This is the final step of check.sh, after the suites have succeeded.
     target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
     data=json.loads((target/"txn/pending.json").read_text())
+    sys.path.insert(0,str(Path("oracle").resolve()))
+    from test_reports import complete
+    for report,name in [(data["rung2"]["tests"],"replay"),(data["rung2"]["answer_tests"],"answers_test"),
+                        (data["style_forms"]["test"],"style_cases")]:
+        path=target/"txn"/(name+".lsrk")
+        complete(report,path)
+        assert report["ok"]
+        report["entries"][0]["path"]=path.name
     data["rung3"]["adapter_vectors"]=replay()
     data["rung3"]["with_styles"]=combined()
     report=target/"txn/evidence.json"

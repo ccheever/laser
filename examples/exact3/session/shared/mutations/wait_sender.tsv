@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/wait_sender.lsrk	14	1	kind==1	false	refused	1	if kind==1: return SesWaitReply.Refused
+shared/wait_sender.lsrk	14	1	kind==1	true	refused	2	if kind==1: return SesWaitReply.Refused
+shared/wait_sender.lsrk	19	1	!=	==	refused	1	requires sender!=0
+shared/wait_sender.lsrk	25	1	or	and	refused	2	if kind==0 or kind>3 or wait.sender==0 or result==0: return 0
+shared/wait_sender.lsrk	25	1	or	and	refused	2	if kind==0 or kind>3 or wait.sender==0 or result==0: return 0
+shared/wait_sender.lsrk	30	1	observed!=0	false	refused	1	if observed!=0: checkpoint=observed
+shared/wait_sender.lsrk	32	1	observed!=0	true	refused	2	if observed!=0: checkpoint=observed
+shared/wait_sender.lsrk	32	1	observed!=0	false	refused	2	if observed!=0: checkpoint=observed

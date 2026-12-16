@@ -1,0 +1,25 @@
+from "document.lsrk" import web_covering_css, web_append_scheme
+from "text.lsrk" import base_validate
+
+// The owner retains the generated sheet only after every part succeeded.
+// A split stylesheet takes precedence even on a covered route.
+@export_abi
+pub fn web_publication_route_css(root, layout, split, fonts, scheme: Slice[u8], covered, tabpanel, has_scheme: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(root)!=as_u64(root.len) or base_validate(layout)!=as_u64(layout.len): return -2
+	if base_validate(split)!=as_u64(split.len) or base_validate(fonts)!=as_u64(fonts.len): return -2
+	var pos: u32=0
+	if not web_publication_put(edit dst:, edit pos:, text: root): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: layout): return -1
+	if covered and split.len==0:
+		let n=web_covering_css(tabs: tabpanel, edit dst: dst.tail_mut(pos))
+		if n<0: return n
+		pos+=as_u32(n)
+	else:
+		if not web_publication_put(edit dst:, edit pos:, text: split): return -1
+	if not web_publication_put(edit dst:, edit pos:, text: fonts): return -1
+	if has_scheme:
+		let n=web_append_scheme(scheme:, edit dst: dst.tail_mut(pos))
+		if n<0: return n
+		pos+=as_u32(n)
+	return as_i64(pos)

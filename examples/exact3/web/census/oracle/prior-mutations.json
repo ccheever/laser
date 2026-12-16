@@ -1,0 +1,21 @@
+{
+  "issue.lsrk": {
+    "refused": 15,
+    "sha256": "4f953a631e463636829eecb16578fb965dd2aa896a47fc217d0786fe59fe7b09",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "possible": 148,
+    "command": "kmutate $WORK/audit/inputs/issue.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 600 --out $WORK/audit/issue.lsrk.tsv",
+    "SURVIVED": 1,
+    "inputs_sha256": "fdfc7ce459fcbe056544fc0b7bb2882daf64dbf2bb065886c77ca7d988865b94",
+    "tests": 4
+  },
+  "admit_issue.lsrk": {
+    "refused": 16,
+    "sha256": "10c42cc60002b101207750e85f1283d3a2674aff1de0fb8f0ab836038f46bee1",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "possible": 33,
+    "command": "kmutate $WORK/audit/inputs/admit_issue.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 600 --out $WORK/audit/admit_issue.lsrk.tsv",
+    "inputs_sha256": "e7e01d91ce13371cff9a4b470e5ed694560993b4667233fc804969312c9c5497",
+    "tests": 4
+  }
+}

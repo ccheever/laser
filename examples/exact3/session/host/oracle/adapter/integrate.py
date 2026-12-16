@@ -1,5 +1,5 @@
 """Replace the listed method bodies only, in the lane's scratch copy."""
-import os, re, shutil
+import json, math, os, re, shutil
 from pathlib import Path
 
 
@@ -20,7 +20,7 @@ def build(s):
         let mut dst=vec![0;256];
         loop{
             let n=crate::k::host_build_text(src,single,false,&mut dst).unwrap();
-            if n==-1{dst.resize(dst.len()*2,0);continue}
+            if n==-1{assert!(dst.len()<u32::MAX as usize);dst.resize((dst.len()*2).min(u32::MAX as usize),0);continue}
             assert!(n>=0);
             return f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap());
         }
@@ -86,7 +86,7 @@ def launch(s):
         assert!(crate::k::host_revision(design,source,&mut dst).unwrap());
         String::from_utf8(dst.into()).unwrap()""")
     s=replace(s,"apply(","""
-        let mut dst=vec![0;before.len()+self.written.len()];
+        let mut dst=vec![0; (before.len()+self.written.len()).min(u32::MAX as usize)];
         let n=crate::k::host_apply(before.as_bytes(),self.was.as_bytes(),self.written.as_bytes(),
             self.after_sha256.as_bytes(),self.start as u64,&mut dst).unwrap();
         if n<0{return Err(format!("{} changed; re-read or revert it before undoing",self.file))}
@@ -99,10 +99,10 @@ def selection(s):
     s+="\nmod packed {\n"+Path("oracle/adapter/identity.rs").read_text()+"\n}"
     s=replace(s,"fmt(","""
         let src=packed::pack(Some(self));
-        let mut dst=vec![0;src.len()*8+256];
+        let mut dst=vec![0; (src.len()*8+256).min(u32::MAX as usize)];
         let mut n=crate::k::host_identity(&src,&mut dst).unwrap();
         if f.alternate() && n>=0 {
-            let mut buf=vec![0;n as usize*24];
+            let mut buf=vec![0; (n as usize*24).min(u32::MAX as usize)];
             n=crate::k::host_pretty(&dst[..n as usize],&mut buf).unwrap();
             dst=buf;
         }
@@ -123,7 +123,7 @@ def selection(s):
     """
     s=replace(s,"fmt(","""
         let packed=keys(&self.keys);
-        let mut dst=vec![0;packed.len()+80];
+        let mut dst=vec![0; (packed.len()+80).min(u32::MAX as usize)];
         let n=crate::k::host_mount(self.site,&packed,self.use_id.is_some(),self.use_id.unwrap_or(0),&mut dst).unwrap();
         assert!(n>=0);
         f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())""","impl std::fmt::Display for Mount")
@@ -151,7 +151,7 @@ def selection(s):
     s=replace(s,"from_read(","        select(false,found,presented_revision)")
     s=replace(s,"unselected(","        select(true,Err(Absence::NotMounted),0).unwrap()")
     s=replace(s,"message(","""
-        let mut dst=vec![0;self.file.len()+self.from_revision.len()+self.to_revision.len()+160];
+        let mut dst=vec![0; (self.file.len()+self.from_revision.len()+self.to_revision.len()+160).min(u32::MAX as usize)];
         let n=crate::k::host_stale(self.reason==Stale::ComponentUse,self.file.as_bytes(),
             self.from_revision.as_bytes(),self.to_revision.as_bytes(),&mut dst).unwrap();
         assert!(n>=0);
@@ -185,7 +185,7 @@ def lib(s):
     s=s.replace('#![forbid(unsafe_code)]','mod k { include!(env!("LANE_ABI")); }')
     s+="""
     fn refusal_field(host:&str,verb:&str,superseded:bool,field:u32)->String{
-        let mut dst=vec![0;host.len()+verb.len()+80];
+        let mut dst=vec![0; (host.len()+verb.len()+80).min(u32::MAX as usize)];
         let n=k::host_refusal(host.as_bytes(),verb.as_bytes(),superseded,field,&mut dst).unwrap();
         assert!(n>=0);dst.truncate(n as usize);
         String::from_utf8(dst).unwrap()
@@ -252,7 +252,7 @@ def lease(s):
     s=s[:start]+"        let key=crate::k::host_lease_key(resource.as_bytes()).unwrap();\n"+s[s.index("        self.0.join(",start):]
     s=replace(s,"contention(","""
         let h=&self.holder;
-        let mut dst=vec![0;self.resource.len()+h.session.len()+h.app.len()+160];
+        let mut dst=vec![0; (self.resource.len()+h.session.len()+h.app.len()+160).min(u32::MAX as usize)];
         let n=crate::k::host_contention(self.resource.as_bytes(),h.session.as_bytes(),h.app.as_bytes(),h.pid,
             self.expires_at_ms.is_some(),self.expires_at_ms.unwrap_or_default(),now_ms(),&mut dst).unwrap();
         assert!(n>=0);
@@ -309,11 +309,111 @@ def negative(cargo, report, name, *args, expected=None):
         reason = "differs from stock trace"
     report.setdefault("skipped_k", {})[name] = reason
 
+def body(source, name):
+    start = re.search(r"(?m)^( *)pub fn "+name+r"(?:<[^>]*>)?\(", source)
+    pos = source.index("{", start.end()) + 1
+    return source[pos:source.index("\n"+start[1]+"}", pos)]
+
+
+def controls(code, original, entries):
+    """Second build only. Select one original body at a time."""
+    for name, (site, changed) in entries.items():
+        assert code.count(site) == 1, (name, site)
+        condition = 'std::env::var("LANE_CORRUPT").as_deref()==Ok("'+name+'")'
+        code = code.replace(site, changed.replace("FAULT", condition).replace("RESULT", site))
+        start = code.index("{", code.index("fn "+name+("<" if name.startswith("run_") else "("))) + 1
+        hook = 'if std::env::var("LANE_STOCK").as_deref()==Ok("'+name+'"){'
+        hook += 'std::fs::write(std::env::var_os("LANE_MARK").unwrap(), b"stock").unwrap();'
+        hook += 'return (|| {'+body(original, name)+'})();}\n'
+        code = code[:start]+hook+code[start:]
+    return code
+
+
+def sensitivity(cargo, report, dest, name, args, expected=None):
+    """A corrupt K answer must change the outcome. A Rust bypass must fail this gate."""
+    marker = dest / ("stock-" + name)
+    marker.unlink(missing_ok=True)
+    env = dict(os.environ, LANE_CORRUPT=name, LANE_MARK=str(marker))
+    for bypass in (False, True):
+        if bypass:
+            env["LANE_STOCK"] = name
+        p = cargo(*args, env=env, check=False)
+        if p.returncode:
+            assert "panicked at" in p.stdout+p.stderr and "could not compile" not in p.stderr, p.stderr[-1800:]
+        affected = bool(p.returncode) or (expected is not None and p.stdout != expected)
+        assert affected != bypass and marker.exists() == bypass, (name, bypass, p.stderr[-1200:])
+    report.setdefault("stock_bypasses_refused", []).append(name)
+
+
+def stock_controls(cargo, report, dest, target, orig, skips, expected):
+    changes = {
+        "start": ("k::host_timing(enabled, 0, true).unwrap()", "{let v=RESULT; if FAULT {0}else{v}}"),
+        "finish": ("k::host_timing(start.is_some(), 1, true).unwrap()", "{let v=RESULT; if FAULT {0}else{v}}"),
+        "without_timings": ("assert!(crate::k::host_build_times(false,true,&mut tags,&mut values).unwrap());",
+                            "RESULT if FAULT {tags.fill(1);}"),
+        "read": ("k::host_stage_read(&src, &mut buf, &mut time).unwrap()",
+                 "{let v=RESULT; if FAULT && op==1 {0}else{v}}"),
+        "candidate": ("crate::k::host_candidate(tag,selected.is_some()).unwrap()", "{let v=RESULT; if FAULT {0}else{v}}"),
+        "revision_of": ("assert!(crate::k::host_revision(design,source,&mut dst).unwrap());",
+                        "RESULT if FAULT {dst.fill(48);}"),
+        "list": ("k::host_registry(op, 0, released as u32, true).unwrap()", "{let v=RESULT; if op==2 && FAULT {0}else{v}}"),
+        "reply_verdict": ("k::host_verdict(tag,v).unwrap() as usize", "{let n=RESULT; if FAULT {usize::MAX}else{n}}"),
+    }
+    for f, entries in skips.items():
+        path = Path("src")/(f.__name__+".rs")
+        code, original = (target/path).read_text(), (orig/path).read_text()
+        if f is stage:
+            code += original[original.index("fn path("):original.index("pub fn write(")].replace("fn path(", "fn stock_path(")
+            original = original.replace("fs::read(path(dir))", "fs::read(stock_path(dir))")
+        if f is lease:
+            code += "\nuse std::io; impl Registry {\n"+original[original.index("    fn lock("):original.index("    fn path(")]
+            code += original[original.index("    fn read_live("):original.index("    pub fn list(")]+"}\n"
+        (target/path).write_text(controls(code, original, {n:changes[n] for n,_ in entries}))
+    assert set(changes)==set(report["skipped_k"])
+    for name in changes:
+        sensitivity(cargo, report, dest, name, ("run","-q","-p","exact-session-host","--example","lane_host"), expected)
+
+
+def web_trace(cargo, dest, label, skip=None):
+    """Unmodified web caller. Only the two readings of live clocks may vary."""
+    log = dest / ("web-" + label + ".jsonl")
+    log.unlink(missing_ok=True)
+    env = dict(os.environ, EXACT_WEB_EDIT_TIMING=str(log))
+    for key in ("EXACT_TOKEN_EDIT_PUBLICATIONS", "EXACT_TOKEN_EDIT_LARGE", "LANE_SKIP_K"):
+        env.pop(key, None)
+    receipt = dest / ("rows-" + label)
+    receipt.unlink(missing_ok=True)
+    env["LANE_ROWS"] = str(receipt)
+    if skip:
+        env["LANE_SKIP_K"] = skip
+    test = "token_edit_publications"
+    run = cargo("test", "-p", "exact-static-web", "--test", "token_edits",
+                "--", "--exact", test, "--test-threads=1", env=env)
+    assert run.returncode == 0 and "1 passed" in run.stdout, run.stdout[-1200:]
+    lines = log.read_bytes() if log.exists() else b""
+    if skip:
+        assert not lines, (skip, len(lines))
+        return []
+    assert lines.endswith(b"\n"), "web caller produced no complete timings"
+    if label == "overlay":
+        assert receipt.read_bytes() == lines, "K timing row bytes differ from web file"
+    trace = []
+    for line in lines.splitlines():
+        row = json.loads(line)
+        assert set(row) == {"ms", "end", "stage", "work"}
+        for field in ("ms", "end"):
+            v = row[field]
+            assert type(v) is float and math.isfinite(v) and v >= 0, row
+        trace.append((row["stage"], row["work"]))
+    return trace
+
+
 def integrate(cargo,workspace,tree,crate,dest,report):
     os.environ["HOST_RECORD"]=str(Path("oracle/adapter/record.rs").resolve())
     orig=tree/crate
     target=workspace/crate
     os.environ["LANE_ABI"]=str(dest/"host.rs")
+    expected_web = web_trace(cargo, dest, "stock")
     files=[build,launch,lib,selection,lease,stage,edit_timing]
     try:
         for f in files:
@@ -328,6 +428,15 @@ def integrate(cargo,workspace,tree,crate,dest,report):
                    lib:[("reply_verdict","None")]}
             for name,answer in skips[f]:
                 code=fault(code,name,answer)
+            if f is edit_timing:
+                site = "row.truncate(n as usize);"
+                assert code.count(site)==1
+                code=code.replace(site,site+"""
+                    if let Some(p)=std::env::var_os("LANE_ROWS"){
+                        std::fs::OpenOptions::new().create(true).append(true).open(p).unwrap()
+                            .write_all(&row).unwrap();
+                    }
+                """)
             (target/path).write_text(code)
         (target/"build.rs").write_text('fn main(){println!("cargo:rustc-link-search=native='+str(dest)+'");println!("cargo:rustc-link-lib=static=host");println!("cargo:rerun-if-changed='+str(dest/'libhost.a')+'");}')
         for pkg in ["exact-session-host","exact-session-host-engine"]:
@@ -337,6 +446,13 @@ def integrate(cargo,workspace,tree,crate,dest,report):
                 raise RuntimeError((p.stdout+p.stderr)[-2500:])
             report[pkg]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",p.stdout)))
             print(pkg,report[pkg],flush=True)
+        actual_web = web_trace(cargo, dest, "overlay")
+        assert actual_web == expected_web, "web timing stages or work differ from stock"
+        report["web_token_edit_publications"] = {"rows": len(actual_web), "exact_k_bytes": (dest/"rows-overlay").stat().st_size, "skips": []}
+        for entry in ("start", "finish"):
+            web_trace(cargo, dest, entry, skip=entry)
+            report["web_token_edit_publications"]["skips"].append(entry)
+        print("web token_edit_publications", len(actual_web), "timing rows", flush=True)
         module=Path(crate).name
         replay=cargo("run","-q","-p","exact-"+crate.replace("/","-"),"--example","lane_"+module)
         expected=Path("oracle/vectors.txt").read_text()
@@ -347,6 +463,7 @@ def integrate(cargo,workspace,tree,crate,dest,report):
         for entries in skips.values():
             for name,_ in entries:
                 negative(cargo,report,name,"run","-q","-p","exact-session-host","--example","lane_host",expected=expected)
+        stock_controls(cargo,report,dest,target,orig,skips,expected)
     finally:
         for f in files:
             path=Path("src")/(f.__name__+".rs")

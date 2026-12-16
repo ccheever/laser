@@ -30,6 +30,10 @@ def original():
     crate=overlay("original")
     (crate/"examples").mkdir(exist_ok=True)
     shutil.copytree("oracle/inputs",crate/"examples/inputs")
+    adapter=crate/'examples/adapter'
+    shutil.copytree("oracle/adapter",adapter)
+    sheet=adapter/'sheet.rs'
+    sheet.write_text(sheet.read_text().replace('#[no_mangle]',''))
     # Exercise the pinned Security bodies on both hosts. Only the Apple
     # framework declarations are replaced by the recording host.
     native=(tree/'apple/auth/src/security.rs').read_text()

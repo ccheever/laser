@@ -1,4 +1,5 @@
 """Launch landed checks in dependency order and build one copy of each declaration."""
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import hashlib
 import json
@@ -130,18 +131,25 @@ def build(groups, target):
 
 
 def check_groups(groups):
-    results = {}
-    for name in groups:
+    # Landed groups read their dependencies from the checkout. Each
+    # observation, binding and integrated build has its own output path.
+    jobs = int(os.environ.get("FX_GROUP_JOBS", "1"))
+    assert jobs in (1, 2)
+    controls = int(os.environ.get("FX_CONTROL_JOBS", "1"))
+    assert 1 <= controls <= 4 and jobs * controls <= 4
+
+    def check(name):
         script = Path(name) / "check.sh"
-        if not script.is_file():
-            continue
         print("checking", name, flush=True)
-        env = dict(os.environ)
+        env = dict(os.environ, FX_CHECK_GROUP=name)
         if "LANE_ROOT" in env:
             env["BASH_ENV"] = str(Path(env["LANE_ROOT"]) / "lane-env.sh")
         res = subprocess.run(["bash", "./check.sh"], cwd=name, env=env)
-        results[name] = dict(command=str(script), status=res.returncode)
-    return results
+        return name, dict(command=str(script), status=res.returncode)
+
+    names = [name for name in groups if (Path(name)/"check.sh").is_file()]
+    with ThreadPoolExecutor(max_workers=jobs) as executor:
+        return dict(executor.map(check, names))
 
 
 def link(checks):

@@ -1,0 +1,109 @@
+from "types.lsrk" import CpState
+from "types.lsrk" import CpRootFont
+from "state_types.lsrk" import CpMountedState
+from "mounted_state.lsrk" import cp_state_empty
+from "mounted_state.lsrk" import cp_state_selection
+from "mounted_state.lsrk" import cp_state_view
+from "mounted_state.lsrk" import cp_state_install
+from "mounted_state.lsrk" import cp_state_get
+from "mounted_state.lsrk" import cp_state_set
+from "mounted_state.lsrk" import cp_state_font
+from "mounted_state.lsrk" import cp_state_resized
+from "mounted_state.lsrk" import cp_state_drop
+
+fn cp_sample_state() -> CpState:
+	facets no_gc
+	return CpState(data: 1, region: 2, anchored_sub_arenas: 3, routes: 4, router: 5, run: 6, theme: 7, columns: 8, now_bits: 9, settled_bits: 10, change_key: 11, graph: 12, derives: 13, executable: 14, actions: 15, route_guards: 16, settled_guard_resources: 17, open_modals: 18, commands: 19, timers: 20, split_geometry: 21, split_saved_styles: 22, live_times: 23, kept_seed: 24, hooks: 25, root_font: 26, flags: 27, mutation_start: 28)
+
+pub fn test_cp_state_products() -> bool:
+	facets no_gc, fuel
+	var states: Arena[CpState]=arena_new(0)
+	var fonts: Arena[CpRootFont]=arena_new(0)
+	let state=cp_sample_state()
+	let font=CpRootFont(host_bits: 0x7ff0000000000001, size: 2, roots: 3, forward: 4)
+	var mount=cp_state_empty()
+	for flags in 0..<8:
+		let stateful=(flags&1)!=0
+		let rooted=(flags&2)!=0
+		let command=(flags&4)!=0
+		if mount.installed or mount.with_font or mount.font_present: return false
+		if cp_state_drop(edit mount:, edit states:, edit fonts:): return false
+		if cp_state_view(mount:, stateful:, rooted:)!=0: return false
+		if cp_state_set(mount:, edit states:, state:): return false
+		let ok=cp_state_install(edit mount:, edit states:, edit fonts:, state:, font:, stateful:, rooted:, command:)
+		if ok!=stateful: return false
+		if not ok:
+			if states.len!=0 or fonts.len!=0: return false
+			continue
+		var expect: u32=1
+		if rooted: expect=2
+		if rooted and command: expect=3
+		if cp_state_selection(stateful:, rooted:, command:)!=expect: return false
+		if cp_state_view(mount:, stateful:, rooted:)!=expect: return false
+		if cp_state_view(mount:, stateful:, rooted: not rooted)!=0: return false
+		if cp_state_view(mount:, stateful: false, rooted:)!=0: return false
+		if cp_state_install(edit mount:, edit states:, edit fonts:, state:, font:, stateful:, rooted:, command:): return false
+		if states.len!=1 or mount.with_font!=rooted: return false
+		var loaded=cp_state_get(mount:, states:)
+		if loaded.data!=1 or loaded.live_times!=23 or loaded.mutation_start!=28: return false
+		if cp_state_set(mount:, edit states:, state:): return false
+		loaded.now_bits=0x8000000000000000
+		if not cp_state_set(mount:, edit states:, state: loaded): return false
+		if states.at(0).now_bits!=0x8000000000000000: return false
+		if cp_state_resized(mount:, edit fonts:, accepted: false, host: 5): return false
+		if expect==3:
+			if loaded.root_font!=1 or fonts.len!=1 or not mount.font_present: return false
+			if cp_state_font(mount:, fonts:).host_bits!=font.host_bits: return false
+			if not cp_state_resized(mount:, edit fonts:, accepted: true, host: 6): return false
+			let updated=cp_state_font(mount:, fonts:)
+			if updated.host_bits!=6 or updated.size!=2 or updated.roots!=3 or updated.forward!=4: return false
+		else:
+			if loaded.root_font!=0 or fonts.len!=0 or mount.font_present: return false
+			if cp_state_resized(mount:, edit fonts:, accepted: true, host: 6): return false
+		if not cp_state_drop(edit mount:, edit states:, edit fonts:): return false
+		if states.len!=0 or fonts.len!=0: return false
+	return not mount.installed
+
+pub fn test_cp_state_atomic() -> bool:
+	facets no_gc, fuel
+	var states: Arena[CpState]=arena_new(0)
+	var fonts: Arena[CpRootFont]=arena_new(0)
+	var tiny_states: Arena[CpState]=arena_new(1)
+	var tiny_fonts: Arena[CpRootFont]=arena_new(1)
+	let state=cp_sample_state()
+	let font=CpRootFont(host_bits: 0, size: 0, roots: 0, forward: 0)
+	var mount=cp_state_empty()
+	if cp_state_install(edit mount:, edit states: tiny_states, edit fonts:, state:, font:, stateful: true, rooted: true, command: true): return false
+	if cp_state_install(edit mount:, edit states:, edit fonts: tiny_fonts, state:, font:, stateful: true, rooted: true, command: true): return false
+	if states.len!=0 or fonts.len!=0 or mount.installed: return false
+	if not states.push(state): return false
+	if cp_state_install(edit mount:, edit states:, edit fonts:, state:, font:, stateful: true, rooted: false, command: false): return false
+	if cp_state_drop(edit mount:, edit states:, edit fonts:): return false
+	states.pop()
+	if not fonts.push(font): return false
+	if cp_state_install(edit mount:, edit states:, edit fonts:, state:, font:, stateful: true, rooted: true, command: true): return false
+	if cp_state_resized(mount:, edit fonts:, accepted: true, host: 1): return false
+	fonts.pop()
+	if not cp_state_install(edit mount:, edit states:, edit fonts:, state:, font:, stateful: true, rooted: true, command: true): return false
+	if cp_state_drop(edit mount:, edit states: tiny_states, edit fonts:): return false
+	if cp_state_drop(edit mount:, edit states:, edit fonts: tiny_fonts): return false
+	if cp_state_set(mount:, edit states: tiny_states, state:): return false
+	if cp_state_resized(mount:, edit fonts: tiny_fonts, accepted: true, host: 1): return false
+	if not cp_state_drop(edit mount:, edit states:, edit fonts:): return false
+	if not cp_state_install(edit mount:, edit states:, edit fonts:, state:, font:, stateful: true, rooted: false, command: true): return false
+	if not fonts.push(font): return false
+	if cp_state_drop(edit mount:, edit states:, edit fonts:): return false
+	return states.len==1 and fonts.len==1 and mount.installed
+
+pub fn cp_state_contract(op, flags: u32) -> u32:
+	facets no_gc, fuel
+	var states: Arena[CpState]=arena_new(0)
+	var fonts: Arena[CpRootFont]=arena_new(0)
+	let state=cp_sample_state()
+	let font=CpRootFont(host_bits: 9, size: 15, roots: 0, forward: 0)
+	let enabled=(flags&1)!=0
+	let mount=CpMountedState(installed: enabled, with_font: enabled, font_present: enabled)
+	for i in 0..<(flags>>1):
+		if not states.push(state) or not fonts.push(font): return 0
+	if op==0: return cp_state_get(mount:, states:).graph
+	return cp_state_font(mount:, fonts:).size

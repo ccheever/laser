@@ -1,5 +1,11 @@
 def mutations():
     return [
+        ('wrong overlay rank','if rank==i+1: matches[i]=1','if rank==i: matches[i]=1'),
+        ('absolute path kept base','file[0]==47: prefix=0','file[0]==46: prefix=0'),
+        ('unit answer discriminant','b"revisions"): return 2','b"revisions"): return 1'),
+        ('offer high word','(as_u64(hi)<<32)|as_u64(lo)','as_u64(lo)'),
+        ('reply clears parent','if field==9:', 'if field==19:'),
+        ('string offset','span.size=as_u32(n)','span.size=0'),
         ('invalid syntax before declaration storage','if (parsed>>32)!=0: return -1','if false: return -1'),
         ('missing role vocabulary','let n=forma_edit_names(t:,roles: SW_ROLES,','let n=forma_edit_names(t:,roles: b"",'),
         ('distinct role spelling','size==n and roles.eq_at(at+5,roles.tail(i+5).take(n))','size==n'),

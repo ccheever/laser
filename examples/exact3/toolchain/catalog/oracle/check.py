@@ -53,14 +53,19 @@ def harvest():
         'fn reference_status(heads:&[ReleaseHead])->Vec<CatalogReleaseStatus>{\n'+seq+'statuses\n}\n')
     for name,text in [('reference_anchor',body(catalog,'load_readonly_trust_anchor')),('simulated_anchor',(oracle/'anchor_driver.rs').read_text())]:
         (work/(name+'.rs')).write_text(text.replace('std::fs::symlink_metadata','lookup'))
-    for name in ('anchor.rs','derive.rs','main.rs' ,'driver.rs','generated.rs','Cargo.lock'):
+    at=catalog.index('    let pages_fetched = pages.len();')
+    result=catalog[at:catalog.index('\n}',at)+2]
+    result=result.replace('verified_root.root.version','root').replace('outcome.targets.sequence','head').replace('signature_hex(&targets_sha256)','hash')
+    (work/'reference_verified.rs').write_text(
+        'fn original(pages:&[CatalogPage],root:u64,head:u64,hash:String)->Result<VerifiedCatalog>{\n'+result+'\n')
+    for name in ('verified.rs','anchor.rs','derive.rs','main.rs' ,'driver.rs','generated.rs','Cargo.lock'):
         shutil.copyfile(oracle/name,work/name)
     (work/'Cargo.toml').write_text((oracle/'Cargo.toml').read_text().replace('reference/',str(tree)+'/'))
     report['rustc']=run(2,['rustc','--version']).strip()
     run(2,['cargo','rustc','--jobs','1','--offline','--locked','--release','--','-L',work,'-l','static=catalog'])
     exe=target/'release/xtc-catalog-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['withdraw','validity','number','digest','text','anchor','derive']
+    assert [r['kind'] for r in results]==['withdraw','validity','number','digest','text','anchor','derive','signatures','verified']
     assert all(r['ok']+r.get('refused',r.get('with_withdrawal',0))>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r.get('refused',r.get('with_withdrawal',0)) for r in results),'generated catalog comparisons',flush=True)
@@ -103,6 +108,10 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('catalog Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
+        run(2,[root/'shared/signatures/check.sh'])
+        report['signatures_sha256']=sha((root/'shared/signatures/evidence.json').read_bytes())
+        run(2,[root/'shared/verified/check.sh'])
+        report['verified_sha256']=sha((root/'shared/verified/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)

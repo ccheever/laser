@@ -1,0 +1,7 @@
+fn cl_components_repro_take(data: Slice[u32]) -> u32:
+  return data.len
+pub fn cl_components_repro_order(n: u32) -> u32:
+  facets no_gc, fuel
+  var tmp: Arena[u32]=arena_new(0)
+  if not tmp.push(n): return 0
+  return cl_components_repro_take(data: tmp.as_slice())

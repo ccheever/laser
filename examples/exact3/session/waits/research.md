@@ -27,7 +27,7 @@ through this interface.
 
 ## Dependencies and remaining Rust
 
-sources.order gives the exact join. Base snapshot 006 supplies UTF-8,
+sources.order gives the exact join. Base snapshot 007 supplies UTF-8,
 Unicode whitespace, search, byte comparison, number output, JSON and
 digest primitives. The vendored num, Contract syntax raw lexer, Plan
 reader and instruction helpers, Plan observation codec and schema are
@@ -42,11 +42,26 @@ entries and prefixes five overlapping helper names. The route join uses
 the location dependency already present in core-eval. Only scratch
 sources change. Private helpers still need joining. The wait snapshot
 uses the shared SesRequest, SesCompletion and SesObservation layouts.
+Compiler 3214567e lets the adapter lend a single generated SesWaitDraft
+row containing two shared SesSpan fields and the number of declarations.
+The probe must finish before the application parse. Invalid declarations
+in a probe take precedence over a malformed application, while invalid
+file bytes take precedence over both.
+
+The caller supplies operator tags and the component line numbers in
+source order. K selects the probe operator and the second component
+line. It sizes the string table and writes the name bytes and offsets
+only after successful text generation. The adapter passes the resulting
+table directly to the path walk and the final freeze. K now also looks
+up the type kind in the derive projection. This removes intermediate
+Rust strings, at the cost of projecting all the type kinds and lines.
+This path has no timing measurement.
 
 K checks session, epoch, serial, resource, count, status and UTF-8 before
 using a snapshot. A stale completion leaves the genuine request pending.
-A matching failure closes the ticket. The host supplies the physical
-read and error payload. The remaining gap in condition.rs is the
+A matching failure closes the ticket. The host calls std::fs::read and supplies the operating system
+error payload. K checks the raw bytes and emits the same UTF-8 refusal
+as Rust read_to_string. The remaining gap in condition.rs is the
 Contract frontend. K works with the component and expression metadata
 projected from that frontend, and freezes the successful Plan, schema,
 paths, names and expression into one byte region. Until retains the
@@ -75,11 +90,14 @@ runs the compiler, codec and evaluator. The three K test arms and wasm
 exercise the boundary projections. The full compiler and very large
 cursor cases require the native tests.
 
-The 124 recorded vectors and 19 private checks passed on native O3,
+The 124 recorded vectors and 25 private checks passed on native O3,
 the ASan and UBSan build, Pilot and wasm32. No test exhausted fuel.
-With compiler 91ed8193 Lean approved 1,543 of 2,476 library sites and
-3,762 of 4,697 suite sites. The evaluator had 2,444 approvals and
-1,555 residual sites, core-route 3,624 and 591, the codec 1,359 and 657.
+Before editing, 3214567e approved 1,545 of 2,476 library sites and
+3,764 of 4,697 suite sites, two more in each join than 91ed8193.
+The evaluator gained one site. Neither remaining dependency lost any.
+After editing, Lean approved 1,568 of 2,524 library sites and 3,853 of
+4,825 suite sites. The evaluator had 2,445 approvals and 1,554 residual
+sites, core-route 3,624 and 591, the codec 1,359 and 657.
 All residual checks remain enabled.
 
 The silent-result audit found one dynamic needle in the implementation.
@@ -93,7 +111,14 @@ walks. The adapter uses no serde derives to process waits.
 Native generator seeds 41–44 and 0x5eed cover expression nesting, quoted operators,
 invalid UTF-8, numeric records, list limits, missing or duplicate names,
 bad offsets, every instruction tag, truncated bytecode and altered Plan
-images. Each comparison runs one million inputs. A decoded instruction
+images. Each comparison runs at least one million inputs. The raw source
+check uses Read::read_to_string and the augmentation comparison
+uses the original condition.rs insertion code over seven parsed apps.
+The generator compares the complete declaration bytes, name offsets
+and strings, including collisions, CRLF and non-ASCII text. Eight
+filesystem refusals separately exercise the public compile entry.
+The bytecode test adds six number instructions with both zero signs,
+both infinities, a NaN and a subnormal. A decoded instruction
 compares its offset, operation, integer operands and f64 bits, with NaN
 compared by class. A failed cursor must stop at the same offset. Plan
 damage rotates through four compiled images and an empty builder image.
@@ -114,10 +139,14 @@ early return. All eight switches change the answer. Replacing an entry
 with the original Rust changes no printed answers. A counter after each
 successful K call in the generated bindings detects the missing work.
 The check requires that change for each individual replacement and for
-the paired paths and observed replacement. The first fault
+the paired paths and observed replacement. A second joint replacement
+also bypasses the direct table entry used by compilation. The first fault
 samples missed short-buffer behavior, independent invalid UTF-8 inputs,
 alias resolution and forbidden loads. Private checks now cover those
-cases. Two equivalent changes are explained in
+cases. On Update 7 the first compile sweep accepted an altered comparison
+operator check, a removed string kind and a missing declaration count
+guard. Punctuation neighbours, the exact string refusal and a u32::MAX
+count now catch all three. Two older equivalent changes are explained in
 [mutation-survivors.tsv](mutation-survivors.tsv). The two observation files use a limit of 96 mutations
 each. The remaining files use a limit of 40 each. This is a sample, with no
 claim about all possible changes.
@@ -133,7 +162,7 @@ test fixtures under a short private temporary root restored those cases.
 
 The paired workload compares 20,000 complete diagnostics per batch
 after checking each Rust and K result. Across nine pairs the median
-was 10.872 ms Rust and 16.585 ms K including its typed adapter. This is
+was 3.923 ms Rust and 4.601 ms K including its typed adapter. This is
 a regression on a busy shared host. Rust requested 3,680,000 bytes
 in 30,000 allocations per batch. The K path requested 3,826,688 bytes
 in 24,948 allocations, including retries after a 128-byte first loan.

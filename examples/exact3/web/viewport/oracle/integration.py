@@ -46,6 +46,10 @@ def run_suite(tree,work,name,args,**overrides):
     with log.open('w') as stream:
         proc=subprocess.run(cmd,cwd=tree,env=env,stdout=stream,stderr=subprocess.STDOUT)
     results=record(log,work)
+    # Cargo can also exit 101 for a build error after some tests ran.
+    raw=log.read_text(errors='replace')
+    results['errors']=re.findall(r'(?m)^error(?:\[.*?\])?: ((?:could not compile|failed to (?:run custom build|load|build)|linking with ).*)$',raw)
+    results['targets_failed']=len(re.findall(r'(?m)^error: (?:test|doctest) failed, to rerun pass',raw))
     results.update(command=' '.join(cmd),exit=proc.returncode)
     print(name,results,flush=True)
     return results
@@ -92,7 +96,7 @@ def control(work,tree):
     from guards import check
     result['audit_vectors']=check(work,tree,output)
     print(result['audit_vectors'],flush=True)
-    for pkg,args in [('routes',['exact-web-routes-check']),('viewport',['exact-static-web','--test','viewport','viewport_bytes_and_seeded_growth'])]:
+    for pkg,args in [('routes',['exact-web-routes-check']),('viewport',['exact-static-web','--lib','--test','viewport','--test','viewport_copies','--','viewport_'])]:
         result[pkg]=run_suite(tree,work,'stock-'+pkg,args)
     return result
 

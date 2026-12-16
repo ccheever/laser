@@ -470,4 +470,107 @@ fn main() {
         "{}",
         json!({"op":"digest","files":files,"answer":witness::canonical_artifact_digest(&files)})
     );
+
+    // Audit controls. Use an empty Record so a dropped array check can change
+    // the diagnostic even when there are no fields to project.
+    for shape in [
+        json!({}),
+        json!([]),
+        json!(null),
+        json!(0),
+        json!("x"),
+        json!([["x", "U8"]]),
+    ] {
+        send(data("12"), json!({"w":{"go":{"record":shape}}}));
+    }
+    for pad in [" ", "\t", "\n", "\r", "\t\n\r ", "\u{b}", "\u{0}"] {
+        for which in 0..2 {
+            let mut args = data("0");
+            args[which] = format!("{pad}{}{pad}", args[which]);
+            send(args, json!({"w":{"go":"U8"}}));
+        }
+    }
+    for id in ["0", "1", "12", "invalid", "4294967296"] {
+        for n in 4..=6 {
+            let mut args = data(id);
+            args.extend(["req".into(), "extra".into()]);
+            args.truncate(n);
+            send(args, json!({"w":{"go":"U8"}}));
+        }
+    }
+    for source in [
+        "https://مثال.example",
+        "https://हिन्दी.example",
+        "https://عربي.example",
+        "https://नमस्ते.example",
+        "https://مثال1.example",
+        "https://اa.example",
+        "https://aا.example",
+        "https://िह.example",
+        "https://1.مثال.example",
+        "https://क.example",
+        "https://हिन्दी.भारत",
+        "https://مثال.عربي",
+        "https://xn--z.example",
+        "https://ا-.example",
+        "https://ءa.example",
+        "https://¤.example",
+        "https://08",
+        "https://07",
+        "https://127.0.08.1",
+        "https://127.0.07.1",
+        // Credentials: only an empty username and no password pass.
+        "https://@a.test",
+        "https://:@a.test",
+        "https://u@a.test",
+        "https://:p@a.test",
+        "https://u:@a.test",
+        "https://::@a.test",
+        "https://@@a.test",
+        "https://a.test/x@y",
+        "https://a.test\\x@y",
+        "https://a.test?x@y",
+        "https://a.test#x@y",
+        "https:@a.test",
+        "https:///:@a.test",
+        // Loopback: HTTP needs localhost or an address in 127/8.
+        "http://localhost",
+        "http://LOCALHOST:80",
+        "http://localhost:81",
+        "http://localhost.test",
+        "http://xlocalhost",
+        "http://127.0.0.1",
+        "http://127.255.255.255:8080",
+        "http://126.255.255.255",
+        "http://128.0.0.1",
+        "http://2130706433",
+        "http://0x7f.1",
+        "http://1.127.0.0",
+        "http://a.test",
+        "https://1.2.3.4:443",
+        "https://1.2.3.4:444",
+        // DNS labels after the URL parser.
+        "https://a_b.test",
+        "https://a-b.test",
+        "https://a.test.",
+        "https://a..test",
+        "https://[::1]",
+        "https://xn--mgbh0fb.example",
+        "https://XN--MGBH0FB.EXAMPLE",
+        "https://a\u{200d}b.test",
+        "https://\u{915}\u{94d}\u{200d}.test",
+        "https://\u{627}\u{200c}\u{628}.test",
+        "https://\u{301}a.test",
+        "https://\u{fdfa}.test",
+        "https://\u{ff21}\u{ff0e}\u{ff42}",
+        "https://a\u{ad}b.test",
+        "https://\u{5d0}1.test",
+        "https://1\u{5d0}.test",
+        "https://\u{5d0}\u{661}\u{6f1}.test",
+    ] {
+        println!(
+            "{}",
+            json!({"op":"origin","source":source,"answer":url_origin(source)})
+        );
+    }
 }

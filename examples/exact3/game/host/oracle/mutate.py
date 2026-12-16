@@ -1,5 +1,12 @@
 import re, os, subprocess, pathlib
 cases = [
+    ("write: gh_changed(r:, fields: key)","write: true","write_plan"),
+    ("const GH_MAX_AUDIO_SAMPLE_RATE: u32=192000","const GH_MAX_AUDIO_SAMPLE_RATE: u32=192001","audio_limits"),
+    ("const GH_MIN_AUDIO_SAMPLE_RATE: u32=8000","const GH_MIN_AUDIO_SAMPLE_RATE: u32=8001","audio_limits"),
+    ("const GH_PAUSE_OS_AUDIO: u32=8","const GH_PAUSE_OS_AUDIO: u32=9","audio_limits"),
+    ("const GH_PAUSE_INTERRUPTED: u32=4","const GH_PAUSE_INTERRUPTED: u32=5","audio_limits"),
+    ("const GH_PAUSE_HIDDEN: u32=2","const GH_PAUSE_HIDDEN: u32=3","audio_limits"),
+    ("const GH_PAUSE_WORLD: u32=1","const GH_PAUSE_WORLD: u32=2","audio_limits"),
     ("r.has_fields=false","r.has_fields=true","identity"),
     ("return r.fields^1","return r.fields","identity"),
     ("if m.event>=65: return 65","if m.event>=65: return 0","payload_mode"),
@@ -43,7 +50,7 @@ cases = [
 src = pathlib.Path("host.lsrk").read_text()
 def isolate(src,root):
     # Compile just the selected test and its transitive callees for each fault.
-    parts=re.split(r"(?m)(?=^(?:@export_abi|(?:pub )?fn |record |const ))",src)
+    parts=re.split(r"(?m)(?=^(?:@export_abi|(?:pub )?fn |(?:pub )?record |const ))",src)
     functions={}
     for part in parts:
         name=re.match(r"(?:pub )?fn (\w+)",part)

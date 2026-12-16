@@ -1,0 +1,98 @@
+// Each UTF-8 field starts with a little-endian u32 byte length.
+// A negative result discards the entire unpublished buffer.
+const NT_FULL: u32=0xffffffff
+
+fn nt_valid(s: Slice[u8]) -> bool:
+  facets fuel
+  var p: u32=0
+  while p<s.len:
+    if s.len-p<4: return false
+    let n=s.read_u32_le(p)
+    p=p+4
+    if n>s.len-p: return false
+    if base_validate(s.tail(p).take(n))!=as_u64(n): return false
+    p=p+n
+  return true
+
+fn nt_skip(s: Slice[u8], at, count: u32) -> u32:
+  facets fuel
+  var p=at
+  for i in 0..<count:
+    if p>=s.len: return s.len
+    p=p+4+s.read_u32_le(p)
+  return p
+
+fn nt_is(s: Slice[u8], at: u32, word: Slice[u8]) -> bool:
+  facets fuel
+  if at>=s.len: return false
+  return base_compare(a: s.tail(at+4).take(s.read_u32_le(at)), b: word)==0
+
+fn nt_append(edit dst: Slice[u8], p: u32, value: Slice[u8]) -> u32:
+  facets fuel
+  if p>dst.len or value.len>dst.len-p: return NT_FULL
+  for i in 0..<value.len:
+    dst[p+i]=value[i]
+  return p+value.len
+
+fn nt_end(edit dst: Slice[u8], mark, p: u32) -> u32:
+  facets fuel
+  if p==NT_FULL or mark>p or p-mark<4 or p>dst.len: return NT_FULL
+  let n=p-mark-4
+  for i in 0..<4:
+    dst[mark+i]=as_u8((n>>(8*i))&255)
+  return p
+
+fn nt_begin(p: u32) -> u32:
+  if p>NT_FULL-4: return NT_FULL
+  return p+4
+
+fn nt_put(edit dst: Slice[u8], p: u32, value: Slice[u8]) -> u32:
+  facets fuel
+  let end=nt_append(edit dst:, p: nt_begin(p), value:)
+  return nt_end(edit dst:, mark: p, p: end)
+
+fn nt_copy(edit dst: Slice[u8], p: u32, s: Slice[u8], at: u32) -> u32:
+  facets fuel
+  if at>=s.len: return NT_FULL
+  return nt_append(edit dst:, p:, value: s.tail(at+4).take(s.read_u32_le(at)))
+
+fn nt_size(p: u32) -> i64:
+  if p==NT_FULL: return -1
+  return as_i64(p)
+
+fn nt_ws(c: u32) -> bool:
+  return base_whitespace(c)
+
+fn nt_lower(c: u8) -> u8:
+  if c>=65 and c<=90: return c+32
+  return c
+
+fn nt_eq(a, b: Slice[u8]) -> bool:
+  facets fuel
+  if a.len!=b.len: return false
+  for i in 0..<a.len:
+    if nt_lower(a[i])!=nt_lower(b[i]): return false
+  return true
+
+fn nt_text(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  return nt_size(nt_append(edit dst:, p: 0, value: s))
+
+fn nt_port(s: Slice[u8], plus: bool) -> u32:
+  facets fuel
+  var p: u32=0
+  if plus and s.len>0 and s[0]==43: p=1
+  if p>=s.len: return 65536
+  var n: u32=0
+  for i in p..<s.len:
+    if s[i]<48 or s[i]>57: return 65536
+    n=n*10+as_u32(s[i])-48
+    if n>65535: return 65536
+  return n
+
+fn nt_case(edit dst: Slice[u8], p: u32, value: Slice[u8]) -> u32:
+  facets fuel
+  if p>dst.len or value.len>dst.len-p: return NT_FULL
+  for i in 0..<value.len:
+    dst[p+i]=nt_lower(value[i])
+  return p+value.len

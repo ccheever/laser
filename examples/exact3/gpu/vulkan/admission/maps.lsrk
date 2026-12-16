@@ -1,0 +1,110 @@
+from "objects.lsrk" import GvObjectEntry, gv_objects_find, gv_objects_store
+from "pass_bindings.lsrk" import GvPassBinding, gv_pass_bindings_find, gv_pass_bindings_store, gv_pass_bindings_rebind
+from "shader.lsrk" import GvShaderEntry, gv_shader_find, gv_shader_store, gv_shader_commit
+from "surface.lsrk" import GvSurfaceEntry, gv_surface_find, gv_surface_store
+from "offscreen.lsrk" import GvOffscreenTarget, gv_offscreen_find, gv_offscreen_store
+
+// One namespace per persistent loan. Word 0 selects the table, 1 is
+// lookup (0) or store (1), 2 is the number of initialized six-word rows.
+// The request occupies 3..9. Only K writes the backing rows. A failed
+// reservation leaves both the used count and all prior rows intact.
+fn gv_admission_slot(q: Slice[u64], i: u32) -> GvPassBinding:
+	return GvPassBinding(pass_id: 0, space: as_u32(q[0]), slot: as_u32(q[i]), resource: as_u32(q[i+1]), generation: as_u32(q[i+2]), offset: q[i+3], length: q[i+4], whole: as_u32(q[i+5]), checked: 0)
+
+fn gv_admission_position(q: Slice[u64], n: u32) -> u32:
+	facets fuel
+	requires q.len>=9
+	if q[3]>4294967295: return 4294967295
+	let space=as_u32(q[0])
+	let id=as_u32(q[3])
+	if space==14 or space==15 or space==34:
+		var slots: Arena[GvPassBinding]=arena_new(0)
+		for j in 0..<n:
+			let row=gv_admission_slot(q:, i: 9+j*6)
+			if not gv_pass_bindings_store(edit rows: slots, item: row): return 4294967295
+		let k=gv_pass_bindings_find(rows: slots, pass_id: 0, space:, slot: id)
+		if k<n and q[1]==1:
+			var old=slots.at(k)
+			let item=gv_admission_slot(q:, i: 3)
+			if not gv_pass_bindings_rebind(edit row: old, resource: item.resource, generation: item.generation, offset: item.offset, length: item.length, whole: item.whole): return 4294967294
+		return k
+	var objects: Arena[GvObjectEntry]=arena_new(0)
+	for j in 0..<n:
+		let at=9+j*6
+		let item=GvObjectEntry(namespace: space, id: as_u32(q[at]), generation: 0, native: 0, payload: j, retained: 0, staged: 1)
+		if not gv_objects_store(edit rows: objects, item:): return 4294967295
+	let k=gv_objects_find(rows: objects, namespace: space, id:)
+	if k==objects.len: return n
+	if space==25 and q[1]==1: return 4294967294
+	return objects.at(k).payload
+
+@export_abi
+pub fn gv_admission_table(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<9 or q[1]>1 or q[2]>as_u64((q.len-9)/6): return 3
+	let n=as_u32(q[2])
+	let slot=gv_admission_position(q:, n:)
+	if slot==4294967294: return 0
+	if slot>n: return 3
+	let at=9+slot*6
+	if q[1]==0:
+		if slot==n: return 0
+		for i in 1..<6: q[3+i]=q[at+i]
+		return 1
+	if slot==n:
+		if q.len-at<6: return 3
+		q[2]+=1
+	for i in 0..<6: q[at+i]=q[3+i]
+	return 1
+
+// Registered shaders are immutable during a frame. Compare all 256 key
+// bits before interning a key as an ordinal. Return a one-based borrow.
+@export_abi
+pub fn gv_admission_registry(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<4 or q.len%4!=0: return 4294967295
+	var entries: Arena[GvShaderEntry]=arena_new(0)
+	for i in 1..<(q.len/4):
+		var same=true
+		for j in 0..<4:
+			if q[j]!=q[4*i+j]: same=false
+		if not same: continue
+		var shader=GvShaderEntry(key: i, generation: 0, capabilities: 0, stages: 0, words: 0, word_count: 0, reflection: i, published: 0)
+		if not gv_shader_commit(edit row: shader, generation: 0): return 4294967295
+		if not gv_shader_store(edit rows: entries, item: shader): return 4294967295
+		let found=gv_shader_find(rows: entries, key: i, generation: 0)
+		return entries.at(found).reflection
+	return 0
+
+// The live table wins even when a stale offscreen target has the same ID.
+// Header is (view, source width, height, format, live count). The tail
+// contains live rows (id, w, h, format) followed by offscreen (id, w, h).
+@export_abi
+pub fn gv_admission_destination(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<5 or q[4]>as_u64((q.len-5)/4): return 3
+	let count=as_u32(q[4])
+	let start=5+4*count
+	if (q.len-start)%3!=0: return 3
+	var views: Arena[GvSurfaceEntry]=arena_new(0)
+	var off: Arena[GvOffscreenTarget]=arena_new(0)
+	for i in 0..<count:
+		let p=5+4*i
+		let item=GvSurfaceEntry(view: as_u32(q[p]), native: 0, width: as_u32(q[p+1]), height: as_u32(q[p+2]), format: as_u32(q[p+3]), chain: 0, retired: 4294967295, readback: 0, status: 0)
+		if not gv_surface_store(edit rows: views, item:): return 3
+	for i in 0..<((q.len-start)/3):
+		let p=start+3*i
+		let item=GvOffscreenTarget(view: as_u32(q[p]), width: as_u32(q[p+1]), height: as_u32(q[p+2]), attached: 1)
+		if not gv_offscreen_store(edit rows: off, item:): return 3
+	let view=as_u32(q[0])
+	let at=gv_surface_find(rows: views, view:)
+	if q[1]==0 or q[2]==0: return 0
+	if at<views.len:
+		let v=views.at(at)
+		if q[1]<=as_u64(v.width) and q[2]<=as_u64(v.height) and q[3]==as_u64(v.format): return 1
+		return 0
+	let pos=gv_offscreen_find(rows: off, view:)
+	if pos==off.len or q[3]!=0: return 0
+	let v=off.at(pos)
+	if q[1]<=as_u64(v.width) and q[2]<=as_u64(v.height): return 1
+	return 0

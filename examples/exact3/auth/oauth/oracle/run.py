@@ -103,7 +103,21 @@ def workspace():
     (crate/"examples").mkdir(exist_ok=True)
 
 def vectors():
-    return (P("oracle/sweep_cases.lsrk").read_text()+P("oracle/audit.lsrk").read_text()+P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
+    return (P("oracle/window_tests.lsrk").read_text()+P("oracle/buffer_tests.lsrk").read_text()+P("oracle/sweep_cases.lsrk").read_text()+P("oracle/audit.lsrk").read_text()+P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
+
+def verify_entry(report,path,expected):
+    # A deadline invalidates the whole entry. Only completed assertions
+    # count, for healthy runs as well as deliberately changed programs.
+    assert report["test_report_version"]==2 and report["entry_errors"]==0
+    entry,=report["entries"]
+    assert entry["path"]==str(path) and entry["status"]=="complete" and entry["error"] is None
+    assert not report["fuel_exhausted"] and not entry["fuel_exhausted"]
+    assert sorted(t["name"] for t in entry["tests"])==expected
+    for state in ("passed","failed"):
+        assert sum(t["status"]==state for t in entry["tests"])==report[state]
+    assert report["passed"]+report["failed"]==len(expected)
+    assert report["ok"]==(report["failed"]==0)
+    assert set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
 
 def test():
     stage("rung2")
@@ -125,11 +139,17 @@ def test():
     section["traces"]=traces.count("pub fn test_")
     section["trace_sha256"]=hashlib.sha256(traces.encode()).hexdigest()
     section["boundaries"]=P("oracle/boundaries.lsrk").read_text().count("pub fn test_")
+    section["windows"]=P("oracle/window_tests.lsrk").read_text().count("pub fn test_")
+    section["buffers"]=P("oracle/buffer_tests.lsrk").read_text().count("pub fn test_")
     section["sweep_cases"]=P("oracle/sweep_cases.lsrk").read_text().count("pub fn test_")
     section["private"]=P("oracle/private.lsrk").read_text().count("pub fn test_")
     tests=work/"cases.lsrk"
     tests.write_text(raw+vectors())
     result=json.loads(run(laser,"test",tests,"--json"))
+    expected=sorted(re.findall(r"(?m)^(?:pub )?fn (test_\w+)\(",tests.read_text()))
+    verify_entry(result,tests,expected)
+    section["test_report_version"]=result["test_report_version"]
+    section["completed_tests"]=expected
     assert result["ok"] and result["passed"]==vectors().count("pub fn test_")>0
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     section.update(tests=result["passed"],arms=result["arms"],mutations=[])
@@ -139,13 +159,14 @@ def test():
         path=work/f"seed{idx}.lsrk"
         path.write_text(raw.replace(old,new)+vectors())
         r=json.loads(run(laser,"test",path,"--json",reject=True))
+        verify_entry(r,path,expected)
         assert r["failed"]>0
         section["mutations"].append([old,new,r["failed"]])
     stage("grammar")
     run("cargo","rustc",*cargo,"--release","--example","grammar","--","-Lnative="+str(abi),"-lstatic=port",cwd=ws)
     amounts=json.loads(run(target/"release/examples/grammar"))
-    assert len(amounts)==6 and min(amounts)>=1000000
-    section["compared"]=dict(zip(["token","refusal","callback_scheme","endpoint","record","complete_callback"],amounts))
+    assert len(amounts)==7 and min(amounts)>=1000000
+    section["compared"]=dict(zip(["token","refusal","callback_scheme","endpoint","record","complete_callback","scopes"],amounts))
     stage("wasm32")
     version=run("clang","-dumpversion").strip().split(".")[0]
     host=re.search(r"(?m)^host: (.+)$",run("rustc","-vV"))[1]
@@ -198,6 +219,14 @@ def integrate():
         if f.stem!="tests" and "tests" not in f.parts:
             assert f.read_bytes()==(P("oracle/adapter")/f.name).read_bytes()
     assert suites("rung3")==original
+    rust=P(env["RUST_TREE"]).resolve()
+    tests=[rust/"auth/oauth/src/tests.rs"]
+    tests.extend((rust/"auth/oauth/src/tests").rglob("*.rs"))
+    tests.extend((rust/"auth/oauth/tests").rglob("*.rs"))
+    tests.extend((rust/"apple/auth").rglob("*.rs"))
+    paths=sorted(f.relative_to(rust) for f in tests)
+    assert paths and all((ws/name).read_bytes()==(rust/name).read_bytes() for name in paths)
+    section["unchanged_sources"]=[str(name) for name in paths]
     seen={case.split("::")[-1] for case in original["exact-auth-oauth"]["cases"]}
     for entry in report["file_store_tests"].values():
         entry["not_run"]=[name for name,_,_ in entry["cases"] if name not in seen]
@@ -225,7 +254,10 @@ if __name__=="__main__":
     if mode==["replay"]:
         path=work/"replay.lsrk"
         path.write_text(raw+vectors())
-        sys.exit(subprocess.call([laser,"test",path,"--json"]))
+        replay=subprocess.run([laser,"test",path,"--json"],stdout=subprocess.PIPE,text=True)
+        print(replay.stdout,end="")
+        verify_entry(json.loads(replay.stdout),path,sorted(re.findall(r"(?m)^(?:pub )?fn (test_\w+)\(",path.read_text())))
+        sys.exit(replay.returncode)
     if mode not in ([],["build"],["bench"]): sys.exit("usage: ./check.sh [build|bench|replay]")
     try:
         build()

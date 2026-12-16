@@ -1,0 +1,49 @@
+@export_abi
+pub fn test_ce_projection_media_epoch() -> bool:
+	var w: FixedArray[u64,23]=fixed_new()
+	var u: FixedArray[u64,10]=fixed_new()
+	var r: FixedArray[u64,4]=fixed_new()
+	w[0]=5
+	w[1]=5
+	w[2]=1
+	w[3]=99
+	w[5]=1
+	w[7]=5
+	w[8]=1
+	w[9]=9
+	w[10]=7
+	w[11]=4294967296
+	w[12]=1
+	w[13]=1
+	w[14]=0
+	w[15]=7
+	w[16]=18446744073709551615
+	w[17]=1
+	w[18]=1
+	w[19]=4294967296
+	r[0]=2
+	r[1]=2
+	r[2]=8589934592
+	if ce_projection_media_batch(held: true,before: 3,after: 3,ranges: r.as_slice(),words: w.as_slice(),pool: b"x",edit updates: u.as_mut_slice())!=0: return false
+	if ce_projection_media_batch(held: false,before: 3,after: 3,ranges: r.as_slice(),words: w.as_slice(),pool: b"x",edit updates: u.as_mut_slice())!=16: return false
+	if ce_projection_media_batch(held: true,before: 0,after: 0,ranges: r.as_slice(),words: w.as_slice(),pool: b"x",edit updates: u.as_mut_slice())!=16: return false
+	if ce_projection_media_batch(held: true,before: 3,after: 4,ranges: r.as_slice(),words: w.as_slice(),pool: b"x",edit updates: u.as_mut_slice())!=16: return false
+	if ce_projection_media_batch(held: true,before: 3,after: 3,ranges: r.as_slice().take(3),words: w.as_slice(),pool: b"x",edit updates: u.as_mut_slice())!=16: return false
+	if ce_projection_media_batch(held: true,before: 3,after: 3,ranges: r.as_slice(),words: w.as_slice().take(6),pool: b"x",edit updates: u.as_mut_slice())!=16: return false
+	if ce_projection_media_batch(held: true,before: 3,after: 3,ranges: r.as_slice(),words: w.as_slice().take(7),pool: b"x",edit updates: u.as_mut_slice())!=2: return false
+	r[3]=1
+	if ce_projection_media_batch(held: true,before: 3,after: 3,ranges: r.as_slice(),words: w.as_slice(),pool: b"x",edit updates: u.as_mut_slice())!=16: return false
+	r[3]=0
+	if u[0]!=1 or u[3]!=99 or u[4]!=9: return false
+	w[4]=1
+	if ce_projection_media_batch(held: true,before: 3,after: 3,ranges: r.as_slice(),words: w.as_slice(),pool: b"x",edit updates: u.as_mut_slice())!=4: return false
+	w[14]=7
+	if ce_projection_media_batch(held: false,before: 0,after: 0,ranges: r.as_slice().take(0),words: w.as_slice(),pool: b"x",edit updates: u.as_mut_slice())!=0: return false
+	r[2]=18446744069414584320
+	if ce_projection_media_batch(held: true,before: 3,after: 3,ranges: r.as_slice(),words: w.as_slice(),pool: b"x",edit updates: u.as_mut_slice())!=0: return false
+	r[2]=18446744069414584321
+	r[3]=1
+	if ce_projection_media_batch(held: true,before: 3,after: 3,ranges: r.as_slice(),words: w.as_slice(),pool: b"x",edit updates: u.as_mut_slice())!=16: return false
+	r[2]=18446744073709551615
+	r[3]=4294967295
+	return ce_projection_media_batch(held: true,before: 3,after: 3,ranges: r.as_slice(),words: w.as_slice(),pool: b"x",edit updates: u.as_mut_slice())==16

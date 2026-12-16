@@ -1,0 +1,36 @@
+from "snapshot_rows.lsrk" import AtWatchedInput, at_snapshot_present
+
+// Equal Path components share one ID in the job. Iteration order
+// here is discovery order. The common-file clause needs membership.
+pub record AtInputPath:
+	path: u32
+
+pub fn at_input_path_new(path: u32) -> AtInputPath:
+	requires path!=4294967295
+	return AtInputPath(path:)
+
+pub fn at_input_path_find(rows: Arena[AtInputPath], path: u32) -> u32:
+	facets no_gc, fuel
+	requires path!=4294967295
+	for i in 0..<rows.len:
+		if rows.at(i).path==path: return i
+	return 4294967295
+
+pub fn at_input_path_add(edit rows: Arena[AtInputPath], path: u32) -> bool:
+	facets fuel
+	requires path!=4294967295
+	if at_input_path_find(rows:, path:)!=4294967295: return true
+	return rows.push(at_input_path_new(path:))
+
+// Snapshot this set after settings, before watching the resolver
+// inputs. The root manifest is keyed by its projection separately.
+pub fn at_common_files(edit rows: Arena[AtInputPath], files: Arena[AtWatchedInput], manifest: u32) -> bool:
+	facets fuel
+	requires rows.len==0
+	requires manifest!=4294967295
+	var ok=true
+	for i in 0..<files.len:
+		let path=files.at(i).path
+		if path==manifest or not at_snapshot_present(files:, slot: i): continue
+		ok=ok and at_input_path_add(edit rows:, path:)
+	return ok

@@ -1,0 +1,10 @@
+pub fn test_ci_input_reason() -> bool:
+	var rows: FixedArray[AtInputs,1]=fixed_new()
+	let s=AtSettings(hash: 0,bypass: 4294967295,wrapper: 0,sysroot: 0,host: 0)
+	var job=at_inputs_new(settings: s,snapshot: 0,loader: 0,packages: 0,covered: 0,common_files: 0,shared_watch: 0,exempt: 0,targets: 0,source_roots: 0,source_owners: 0)
+	rows[0]=job
+	if at_catalogue_bypassed(rows: rows.as_slice()): return false
+	if not at_inputs_refuse(edit inputs: job,reason: 0): return false
+	if at_inputs_refuse(edit inputs: job,reason: 1): return false
+	rows[0]=job
+	return at_catalogue_bypassed(rows: rows.as_slice()) and rows[0].bypass==0

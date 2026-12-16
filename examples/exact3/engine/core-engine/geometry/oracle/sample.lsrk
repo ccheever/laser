@@ -1,0 +1,14 @@
+// Each row holds three input words and four stock return words. The
+// three sentinels must survive every rejected sample unchanged.
+fn ce_geometry_sample(data: Slice[u8]) -> bool:
+	facets fuel
+	if data.len%28!=0: return false
+	var result: FixedArray[u32,3]=fixed_new()
+	for i in 0..<data.len/28:
+		let at=i*28
+		for j in 0..<3: result[j]=99
+		let status=ce_sample(width:data.read_u32_le(at),height:data.read_u32_le(at+4),font:data.read_u32_le(at+8),edit dst:result.as_mut_slice())
+		if status!=data.read_u32_le(at+12): return false
+		for j in 0..<3:
+			if result[j]!=data.read_u32_le(at+16+j*4): return false
+	return true

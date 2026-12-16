@@ -1,0 +1,139 @@
+
+@export_abi
+fn test_te_window_crlf() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,257]=fixed_new()
+	for i in 0..<255: bytes[i]=120
+	bytes[255]=13
+	bytes[256]=10
+	var job=te_window_open(total: 257, mode: 1)
+	var grapheme=te_grapheme_new()
+	var state=te_break_new()
+	var work=TeWork(steps: 255, scheduled: 1, releases: 0)
+	var dst: FixedArray[u64,256]=fixed_new()
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: bytes.as_slice(), strict: false, edit dst: dst.as_mut_slice())!=1: return false
+	if job.room!=258 or job.at!=0 or job.pending!=256 or job.written!=0 or work.steps!=255: return false
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: bytes.as_slice(), strict: false, edit dst: dst.as_mut_slice())!=3: return false
+	if job.at!=256 or job.written!=256 or job.pending!=0 or dst[255]!=255: return false
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"\n", strict: false, edit dst: dst.as_mut_slice())!=1: return false
+	if job.at!=256 or work.steps!=0: return false
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"\n", strict: false, edit dst: dst.as_mut_slice())!=0: return false
+	return job.written==1 and dst[0]==257 and work.steps==0
+
+@export_abi
+fn test_te_window_split() -> bool:
+	facets no_gc, fuel
+	var job=te_window_open(total: 6, mode: 1)
+	var grapheme=te_grapheme_new()
+	var state=te_break_new()
+	var work=TeWork(steps: 255, scheduled: 1, releases: 0)
+	var dst: FixedArray[u64,8]=fixed_new()
+	let first=b"ab\xf0\x9f"
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: first, strict: false, edit dst: dst.as_mut_slice())!=1: return false
+	if job.room!=0 or job.at!=0 or work.steps!=0: return false
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: first, strict: false, edit dst: dst.as_mut_slice())!=3: return false
+	if job.at!=1 or job.written!=1 or dst[0]!=0: return false
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"b\xf0\x9f\x9a\x80", strict: false, edit dst: dst.as_mut_slice())!=0: return false
+	if job.written!=3 or dst[0]!=1 or dst[1]!=2 or dst[2]!=6 or work.steps!=2: return false
+	return te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"", strict: false, edit dst: dst.as_mut_slice())== -3
+
+@export_abi
+fn test_te_window_token_resume() -> bool:
+	facets no_gc, fuel
+	var job=te_window_open(total: 4294967303, mode: 4)
+	job.at=4294967296
+	var grapheme=te_grapheme_new()
+	var state=te_break_new()
+	var work=TeWork(steps: 255, scheduled: 1, releases: 0)
+	var dst: FixedArray[u64,2]=fixed_new()
+	let bytes=b"\xe3\x81\x81\xe2\x80\x8dx"
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes:, strict: false, edit dst: dst.as_mut_slice())!=1: return false
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes:, strict: false, edit dst: dst.as_mut_slice())!=2: return false
+	if work.steps!=0 or job.at!=4294967296: return false
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes:, strict: true, edit dst: dst.as_mut_slice())!=3: return false
+	if job.written!=2 or dst[0]!=4294967296 or dst[1]!=as_u64(te_lb_pack(cp: 0x3041, cls: TT_LB_NS, zwj: 1)): return false
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"", strict: false, edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==4294967302 and job.tokens==2 and job.gathered==1 and work.steps==3
+
+@export_abi
+fn test_te_window_wide_history() -> bool:
+	facets no_gc, fuel
+	var job=te_window_open(total: 4294967299, mode: 3)
+	job.at=4294967295
+	var grapheme=te_grapheme_new()
+	var state=te_break_new()
+	let pushed=te_break_push(edit state:, token: te_token(byte: 0, cp: 10, strict: true))
+	var work=TeWork(steps: 255, scheduled: 1, releases: 0)
+	var dst: FixedArray[u64,8]=fixed_new()
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"a bc", strict: false, edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=4294967295 or dst[1]!=1 or job.written!=8 or job.at!=job.total: return false
+	if te_lb_unpack(as_u32(dst[2])).cp!=10 or te_lb_unpack(as_u32(dst[5])).cp!=97: return false
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"", strict: false, edit dst: dst.as_mut_slice())!=3: return false
+	if dst[0]!=4294967297 or dst[1]!=0 or job.written!=8: return false
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"", strict: false, edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==4294967299 and dst[2]==dst[5] and dst[3]==dst[6] and dst[4]==dst[7] and work.steps==255
+
+@export_abi
+fn test_te_window_refuse() -> bool:
+	facets no_gc, fuel
+	var job=te_window_open(total: 4, mode: 3)
+	var grapheme=te_grapheme_new()
+	var state=te_break_new()
+	var work=TeWork(steps: 0, scheduled: 0, releases: 0)
+	var dst: FixedArray[u64,8]=fixed_new()
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"abc", strict: false, edit dst: dst.as_mut_slice())!= -3: return false
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"abcde", strict: false, edit dst: dst.as_mut_slice())!= -3: return false
+	var short: FixedArray[u64,7]=fixed_new()
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"abcd", strict: false, edit dst: short.as_mut_slice())!= -2: return false
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"\xf0\x9f\x9a\xff", strict: false, edit dst: dst.as_mut_slice())!= -1: return false
+	job=te_window_open(total: 0, mode: 0)
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"", strict: false, edit dst: dst.as_mut_slice())!= -3: return false
+	job=te_window_open(total: 0, mode: 5)
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"", strict: false, edit dst: dst.as_mut_slice())!= -3: return false
+	job=te_window_open(total: 0, mode: 2)
+	if te_window_step(edit job:, edit grapheme:, edit state:, edit work:, bytes: b"", strict: false, edit dst: dst.as_mut_slice())!=0: return false
+	return job.written==1 and dst[0]==0
+
+@export_abi
+fn test_te_window_ascii_lanes() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,24]=fixed_new()
+	var dst: FixedArray[u64,25]=fixed_new()
+	var work=TeWork(steps: 240, scheduled: 0, releases: 17)
+	var state=te_break_new()
+	var graph=te_grapheme_new()
+	for pos in 0..<23:
+		for i in 0..<24: bytes[i]=127
+		bytes[pos]=128
+		if te_window_plain(bytes.as_slice()): return false
+		bytes[pos]=13
+		bytes[pos+1]=10
+		let text=bytes.as_slice()
+		if not te_window_plain(text): return false
+		if te_window_plain_run(bytes: text, start: 0, limit: 24)!=(pos/8)*8: return false
+		var job=te_window_open(total: 24, mode: 1)
+		if te_window_step(edit job:, edit grapheme: graph, edit state:, edit work:, bytes: text, strict: false, edit dst: dst.as_mut_slice())!=0: return false
+		if job.room!=25 or job.written!=24 or work.steps!=240: return false
+		for i in 0..<24:
+			var byte=i
+			if i>pos: byte+=1
+			if dst[i]!=as_u64(byte): return false
+	var impossible=te_window_open(total: 0x8000000000000000, mode: 1)
+	return te_window_step(edit job: impossible, edit grapheme: graph, edit state:, edit work:, bytes: b"abcd", strict: false, edit dst: dst.as_mut_slice())== -3
+
+@export_abi
+fn test_te_window_preflight() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64,9]=fixed_new()
+	var work=TeWork(steps: 251, scheduled: 1, releases: 17)
+	var state=te_break_new()
+	var graph=te_grapheme_new()
+	var job=te_window_open(total: 8, mode: 1)
+	if te_window_step(edit job:, edit grapheme: graph, edit state:, edit work:, bytes: b"abcd", strict: false, edit dst: dst.as_mut_slice())!=3: return false
+	if job.room!=0 or job.at!=4 or job.phase!=0 or job.written!=0 or work.steps!=251: return false
+	if te_window_step(edit job:, edit grapheme: graph, edit state:, edit work:, bytes: b"\xf0\x9f\x9a\x80", strict: false, edit dst: dst.as_mut_slice())!=3: return false
+	if job.room!=0 or job.at!=0 or job.phase!=2 or work.steps!=251: return false
+	if te_window_step(edit job:, edit grapheme: graph, edit state:, edit work:, bytes: b"abcd\xf0\x9f\x9a\x80", strict: false, edit dst: dst.as_mut_slice())!=1: return false
+	if job.written!=4 or job.at!=4 or work.steps!=0: return false
+	if te_window_step(edit job:, edit grapheme: graph, edit state:, edit work:, bytes: b"\xf0\x9f\x9a\x80", strict: false, edit dst: dst.as_mut_slice())!=0: return false
+	return job.written==2 and dst[0]==4 and dst[1]==8 and work.steps==0

@@ -1,4 +1,5 @@
 """Supplement the three-arm private tests with a long native state trace."""
+import sys
 from check import tree,work,report,run,stage,shutil,P,json,hashlib
 source=(tree/'engine/core-engine/src/submit.rs').read_text()
 def method(name):
@@ -20,7 +21,7 @@ stage['source_sha256']=hashlib.sha256((work/'input.lsrk').read_bytes()).hexdiges
 stage['compiler']=report['compiler']
 stage['exact3']=report['exact3']
 print(stage['counts'])
-evidence=P('evidence.json')
+evidence=P(sys.argv[1])
 result=json.loads(evidence.read_text())
 assert all(result[k]==stage[k] for k in ('compiler','exact3','source_sha256','rustc'))
 stage['commands'][0]=stage['commands'][0].removesuffix(' [Cargo artifact paths]')

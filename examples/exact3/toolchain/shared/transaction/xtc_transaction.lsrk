@@ -1,0 +1,55 @@
+pub record XtcCacheUpdate:
+	cache: u32
+	anchor: u32
+	stage: u32
+	archives: u32
+	created: u32
+	linked: u32
+	installed: u32
+	restamp: u32
+	lock: u32
+	committed: u32
+
+pub fn xtc_cache_update_make(cache: u32, anchor: u32, stage: u32, archives: u32, created: u32, linked: u32, installed: u32, restamp: u32, lock: u32, committed: u32) -> XtcCacheUpdate:
+	requires cache>=1 and anchor>=1 and stage>=1 and archives>=1 and created>=1 and linked>=1 and installed>=1 and restamp>=1 and committed<=1
+	return XtcCacheUpdate(cache:,anchor:,stage:,archives:,created:,linked:,installed:,restamp:,lock:,committed:)
+
+pub record XtcInstallOp:
+	kind: u32
+	object: u32
+	ticket: u64
+	result: u32
+
+pub fn xtc_install_op_make(kind: u32, object: u32, ticket: u64, result: u32) -> XtcInstallOp:
+	requires kind>=1 and kind<=10 and object>=1 and result<=2
+	return XtcInstallOp(kind:,object:,ticket:,result:)
+
+pub record XtcStoredTrustState:
+	domain: u32
+	channel: u32
+	root_version: u64
+	root_text: u32
+	timestamp_seq_floor: u64
+	timestamp_sha256: u32
+	timestamp_floor_keys: u32
+	targets_seq_floor: u64
+	targets_sha256: u32
+	time_floor: u64
+
+pub fn xtc_stored_trust_state_make(domain: u32, channel: u32, root_version: u64, root_text: u32, timestamp_seq_floor: u64, timestamp_sha256: u32, timestamp_floor_keys: u32, targets_seq_floor: u64, targets_sha256: u32, time_floor: u64) -> XtcStoredTrustState:
+	requires domain>=1 and channel>=1 and root_text>=1 and targets_sha256>=1
+	return XtcStoredTrustState(domain:,channel:,root_version:,root_text:,timestamp_seq_floor:,timestamp_sha256:,timestamp_floor_keys:,targets_seq_floor:,targets_sha256:,time_floor:)
+
+pub fn xtc_cache_rollback(row: XtcCacheUpdate,confirmed: bool) -> bool:
+	return row.committed==0 and (row.lock==0 or confirmed)
+
+pub fn xtc_on_op(edit row: XtcInstallOp,kind,object: u32,ticket: u64,ok: bool) -> bool:
+	if row.result!=0 or kind!=row.kind or object!=row.object or ticket!=row.ticket: return false
+	row.result=2
+	if ok: row.result=1
+	return true
+
+// Older states can lack history. Distinguish that from Some([]).
+pub fn xtc_stored_history(row: XtcStoredTrustState,count: u64,valid: bool) -> bool:
+	if row.timestamp_floor_keys==0: return count==0
+	return valid and count<=32 and (count!=0 or row.timestamp_seq_floor==0)

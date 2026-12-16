@@ -67,3 +67,15 @@ pub fn gh_write(edit r: GhRecord, fields: u64, publication: Slice[u8], stage: Gh
 	r.has_fields=true
 	r.length=stage.used
 	return 0
+
+// A foreign equality operation supplies only its boolean result.
+// Keep identity selection and the decision to invoke the writer together.
+pub record GhWritePlan:
+	key: u64
+	write: bool
+
+@export_abi
+pub fn gh_write_plan(r: GhRecord, equal: bool) -> GhWritePlan:
+	facets no_gc
+	let key=gh_field_key(r:, equal:)
+	return GhWritePlan(key:, write: gh_changed(r:, fields: key))

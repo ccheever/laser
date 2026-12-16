@@ -1,0 +1,24 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "native_key": "fdbfc8357955d0db0543866420348b84d86ecce7044f1c4345834b9416b5f320",
+  "native_reused": false,
+  "native_sha256": "dae6154767f4e073ce27ffac9f1493cb4da38c3f5e3f1d0acc187624a345bba2",
+  "files": {
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "shared/event_stream.lsrk": "9c47030e0076daaa3e91a38d090cfcfeb1af3f10aad0da126dce79ae856431e6",
+    "shared/eventlog_tests.lsrk": "acb51033620abeab4632ce3f1a5533126d939784318d3eccffff4db6dd5332f5"
+  },
+  "native": 1,
+  "wasm": 1,
+  "wasm_lean": {
+    "approved": 0,
+    "residual": 0
+  },
+  "kmutate": {
+    "seeded": 34,
+    "refused": 33,
+    "equivalent": 1
+  }
+}

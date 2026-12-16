@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/appstage/xtc_appstage.lsrk	26	1	>=	>	refused	1	requires row.pending>=1 and row.pending<=9
+shared/appstage/xtc_appstage.lsrk	28	1	==	!=	refused	1	if row.pending==2: return 384
+shared/appstage/xtc_appstage.lsrk	29	1	row.pending==4	true	refused	1	if row.pending==4: return row.mode
+shared/appstage/xtc_appstage.lsrk	29	1	==	!=	refused	1	if row.pending==4: return row.mode
+shared/appstage/xtc_appstage.lsrk	37	1	op!=row.pending or op>7	true	refused	1	if op!=row.pending or op>7: return 255
+shared/appstage/xtc_appstage.lsrk	50	1	row.cleanup!=0	false	refused	1	if row.cleanup!=0: row.pending=7

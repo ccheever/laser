@@ -1,0 +1,28 @@
+// Named actions and action-valued props are callable. A route
+// value or a declared function wins over an action call head.
+fn ct_ca_callable(r,t: u32) -> bool:
+	return (r==1 or r==2) and t==11
+
+fn ct_ca_contains(p: Slice[u32],start: u32) -> bool:
+	var i=start
+	while p[i]==7 or ct_ca_list_tag(t: p[i]): i+=1
+	return p[i]==11
+
+@export_abi
+pub fn ct_calls_value(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==4: return as_u64(as_u32(ct_ca_contains(p:,start: 1)))<<32
+	if p[0]==3: return 0
+	if p[0]==1 and p[1]==2 and p[2]==11: return 0
+	for i in 0..<p[3]:
+		let at=4+8*i
+		let key=b.tail(p[at+5]).take(p[at+6])
+		let callable=ct_ca_callable(r: p[at+1],t: p[at+2])
+		let head=p[at]==2 and p[at+3]==0 and p[at+4]==0 and callable
+		if p[0]==0:
+			if not head and not (p[at]==1 and callable):
+				if p[at+7]==0xffffffff: return (0x80000000|as_u64(i))<<32
+				if not ct_ca_contains(p:,start: p[at+7]): continue
+			return ct_ag_msg(code: i+1,fmt: b"an argument of `$a` is an action: a call passes values; call the action itself, or bind it where the view passes it (`go=act`)",a:,b:,c:,d:,edit dst:)
+		if head:
+			return ct_ag_msg(code: i+1,fmt: b"`$a(…)` is a call of an action: a call is a statement and returns nothing; compute values with `fn`",a: key,b:,c:,d:,edit dst:)
+	return 0

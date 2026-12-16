@@ -19,7 +19,7 @@ See the [audit response](AUDIT-RESPONSE.md) for the two reviews, fixes and regre
 | Carrier, start, ask, interrupt, end, Drop | process tracks writer availability, close, kill and reap order. Rust owns the child, thread, pipe and channel objects. |
 | built, built_drawing, built_drawing_in | module, hash, env, path, entry, walk, follow and frame_path govern discovery, stack transitions and digest inputs. cache selects lock, recheck, staging, rename and cleanup. main, runner, command, artifact and stderr control Cargo inputs and output. |
 | drawing_module | module requests canonicalization and reads. cargo and source select the package and the unique implementation. |
-| patches | cargo mode 2 reads the sorted TOML event tape. patch_rows joins entry paths like Path::join and writes the whole crates.io table as toml 1.2.3 to_string does: sections, arrays of tables, inline arrays and tables, and toml_writer's strings, keys, integers, floats, booleans and datetimes. |
+| patches | cargo mode 2 reads the sorted TOML event tape (base snapshot 007 reader, 16-word stride with an AVL key index). When the reader refuses, cargo_error renders toml's own parse error text with the vendored base/toml/diagnostic.lsrk. A non-UTF-8 joined path gets Cargo's lossy text.  patch_rows joins entry paths like Path::join and writes the whole crates.io table as toml 1.2.3 to_string does: sections, arrays of tables, inline arrays and tables, and toml_writer's strings, keys, integers, floats, booleans and datetimes. |
 | DrawingSource reexport, serve_drawing | surface encodes the app's declarations. The host invokes the trait. |
 | DrawWork<C>::Draw, Retire | queue and worker receive the work discriminant. The channel owns the opaque capability until delivery. |
 | DrawCarrier<C>, start, start_checked, Drop | worker, recorder, index and roster control worker decisions, dense slots and surface lookup. Rust owns the worker thread, recorders and panic containment. draw, frame, draw_message, alpha, pixel and the vendored labi_encode and labi_decode project the frame, request and response. |
@@ -74,6 +74,33 @@ returned successfully to qualify as a witness. A worker that a cold
 test builds inside a temporary workspace is deleted with it, so each
 witness leaves a hard link to itself and its arguments. The control
 reruns that link when the original is gone.
+
+The control also works per call site. Every `ffi::` call in the adapter
+outside a `#[test]` function must be reached by some run. For each site,
+the harness reruns a binary that reached it with `PORT_PROBE`. The probe
+first zeroes the result at that site alone, then flips it (the low bit
+of a status, or a bool). Some run that reached the site must then fail.
+It can exit nonzero, time out, or, for the vector example, print
+something other than what Rust printed. Every adapter function must
+reach K through `ffi::` calls, directly or through other adapter
+functions, or be listed with a reason in
+[oracle/rust-paths.tsv](oracle/rust-paths.tsv). evidence.json records
+the outcome for each site under `adapter_site_probes.by_site`.
+
+Vendored copies. run.py compares every file under vendor/base and
+vendor/toml by content with each published base snapshot that holds the
+same path, and requires the newest one. vendor/toml/diagnostic.lsrk has
+no snapshot yet, so it must equal base/toml/diagnostic.lsrk byte for
+byte. One copy differs from its source on purpose: vendor/num/text.lsrk
+writes its two f32 thresholds as `f32_from_bits(0x38d1b717)` (0.0001)
+and `f32_from_bits(0x5a0e1bca)` (1e16) instead of f32 literals (audit
+F4). The values are equal, and the branch that uses them (`mode==6`) is
+unreachable from the carrier.
+
+Known limits. K slices are indexed by u32. The manifest reader needs
+16 words per byte plus room, so the adapter starts at
+min(16 × (bytes + 2), u32::MAX) words and grows to at most u32::MAX. A
+manifest of 4 GiB or more cannot be passed at all.
 
 Run `./check.sh build` with RUST_TREE unset for the independent K build.
 The normal command writes `$CARGO_TARGET_DIR/port_carrier/evidence.json`.

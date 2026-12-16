@@ -34,6 +34,7 @@ def snapshot(name,data):
 def assemble():
     from region_wire import wire
     assert wire()==Path('support/delivered-wire.lsrk').read_text()
+    shared=Path(env.get('WINDOWS_SHARED','../shared')).resolve()
     files=[Path(line) for line in Path("order").read_text().splitlines()]
     shutil.copy(os.environ.get('WINDOWS_TYPES','../types.lsrk'),work)
     for f in Path("vendor/base").glob("*.lsrk"): shutil.copy(f,work)
@@ -43,11 +44,12 @@ def assemble():
     for name in (facts/'order').read_text().splitlines():
         if name!='vendor/base/006/text.lsrk': files.append(facts/name)
         if name=='plan.lsrk': break
+    files.append(shared/'plan_view.lsrk')
     imports=[]
     body=[]
     for path in files:
         for line in path.read_text().splitlines():
-            if any(line.startswith('from "'+name+'.lsrk"') for name in ('text','fields','number','plan')): continue
+            if any(line.startswith('from "'+name+'.lsrk"') for name in ('text','fields','number','plan','plan_view')): continue
             (imports if line.startswith('from "') else body).append(line)
     return '\n'.join(list(dict.fromkeys(imports))+body)+'\n'
 
@@ -141,8 +143,11 @@ def tests():
 def replay(body):
     path=work/'replay.lsrk'
     path.write_text(body)
-    data=json.loads(run(laser,'test',path,'--pilot-fuel','200000000','--json'))
+    data=json.loads(run(laser,'test',path,'--native-timeout-ms','3600000','--pilot-fuel','200000000','--json'))
     assert data['ok'] and data['passed'] and len(data['arms'])==3,data
+    from seeds import complete
+    complete(data,path)
+    data['entries'][0]['path']='$TMPDIR/replay.lsrk'
     data.pop('elapsed_ms',None)
     stage['replay']=data
 
@@ -170,6 +175,8 @@ snapshot('height.json',(Path(env['RUST_TREE'])/'web/tests/fixtures/height-drag-o
 cold()
 if mode=='bench': sys.exit()
 runtime()
+from card_program import compare as compare_cards
+compare_cards(run,work,stage)
 body=assemble()+tests()
 replay(body)
 from bypass import check as check_bypass

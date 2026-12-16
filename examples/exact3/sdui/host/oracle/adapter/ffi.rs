@@ -126,3 +126,26 @@ impl ExactSduiHost {
         }
     }
 }
+
+struct Mounted {
+    region: WidgetRegion,
+    sizes: [u32;2],
+    event: Vec<u8>,
+}
+impl std::ops::Deref for Mounted {
+    type Target=WidgetRegion;
+    fn deref(&self)->&WidgetRegion{&self.region}
+}
+impl std::ops::DerefMut for Mounted {
+    fn deref_mut(&mut self)->&mut WidgetRegion{&mut self.region}
+}
+impl Mounted {
+    fn queue(&mut self,action:&str,payload:&str)->i32{
+        let extent=6+action.len()+payload.len();
+        if extent>self.event.len(){self.event.resize(extent,0);}
+        k::sh_pending(1,action.as_bytes(),payload.as_bytes(),0,true,&mut self.sizes,&mut self.event).unwrap()
+    }
+    fn clear(&mut self){
+        k::sh_pending(0,b"",b"",0,true,&mut self.sizes,&mut self.event).unwrap();
+    }
+}

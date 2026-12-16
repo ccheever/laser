@@ -1,0 +1,42 @@
+pub record AhWindowHook:
+	tag: u32
+	kept: bool
+
+sum AhHookKind:
+	Plain
+	Bridge
+	Jni
+	Invalid
+
+fn ah_hook_kind(tag: u32) -> AhHookKind:
+	if tag==1: return AhHookKind.Plain
+	if tag==2: return AhHookKind.Bridge
+	if tag==3: return AhHookKind.Jni
+	return AhHookKind.Invalid
+
+pub fn ah_hook_create(tag: u32,primary,rooted: bool) -> AhWindowHook:
+	return AhWindowHook(tag:,kept:primary and not rooted and tag!=2)
+
+pub fn ah_hook_find(s: AhWindowHook) -> u32:
+	match ah_hook_kind(tag:s.tag):
+		AhHookKind.Plain: return 1
+		AhHookKind.Bridge: return 2
+		AhHookKind.Jni: return 3
+		AhHookKind.Invalid: return 0
+
+fn ah_hook_skip(value: u32) -> bool:
+	return value==1
+
+fn ah_hook_accept(value: u32) -> bool:
+	return value==0
+
+fn ah_hook_finish(edit s: AhWindowHook,reply: u32,accept: fn(u32) -> bool) -> u32:
+	let op=ah_hook_find(s:)
+	s.tag=0
+	if op==0 or not accept(reply): return 0
+	if s.kept: return 3
+	return 1
+
+pub fn ah_hook_reply(edit s: AhWindowHook,reply: u32) -> u32:
+	if s.tag==1: return ah_hook_finish(edit s:,reply:,accept:ah_hook_skip)
+	return ah_hook_finish(edit s:,reply:,accept:ah_hook_accept)

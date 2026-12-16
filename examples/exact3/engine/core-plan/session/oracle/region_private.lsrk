@@ -1,0 +1,267 @@
+pub fn test_cp_mounted_protocol() -> bool:
+	facets no_gc, fuel
+	var r=cp_mounted_empty()
+	var msg: FixedArray[u64,3]=fixed_new()
+	if cp_session_region_loan(edit region: r, op: 138, edit msg: msg.as_mut_slice().take_mut(2))!=8: return false
+	for i in 0..<3:
+		if cp_session_region_loan(edit region: r, op: 139+i, edit msg: msg.as_mut_slice())!=8: return false
+		msg[i]=2
+		if cp_session_region_loan(edit region: r, op: 138, edit msg: msg.as_mut_slice())!=8: return false
+		msg[i]=1
+	if cp_session_region_loan(edit region: r, op: 138, edit msg: msg.as_mut_slice())!=0: return false
+	if r.live!=1 or r.links!=1 or r.reads!=1 or r.position!=1 or r.rows!=1: return false
+	if r.program!=2 or r.positions!=1: return false
+	if cp_session_region_loan(edit region: r, op: 138, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=8
+	if cp_session_region_loan(edit region: r, op: 139, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=7
+	msg[1]=0x100000000
+	if cp_session_region_loan(edit region: r, op: 139, edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=0xffffffff
+	if cp_session_region_loan(edit region: r, op: 139, edit msg: msg.as_mut_slice())!=0 or msg[0]!=1: return false
+	for i in 0..<2:
+		msg[i]=2
+		msg[1-i]=1
+		if cp_session_region_loan(edit region: r, op: 140, edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=0
+	msg[0]=256
+	if cp_session_region_loan(edit region: r, op: 140, edit msg: msg.as_mut_slice())!=8: return false
+	if r.rows!=1: return false
+	msg[0]=2
+	if cp_session_region_loan(edit region: r, op: 141, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0
+	msg[1]=0
+	if cp_session_region_loan(edit region: r, op: 140, edit msg: msg.as_mut_slice())!=0: return false
+	if r.live!=1 or r.reads!=1 or r.rows!=0: return false
+	msg[0]=1
+	if cp_session_region_loan(edit region: r, op: 140, edit msg: msg.as_mut_slice())!=8: return false
+	return cp_session_region_loan(edit region: r, op: 142, edit msg: msg.as_mut_slice())==8
+
+pub fn test_cp_mounted_gate() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var region=cp_mounted_empty()
+	var settings=cp_session_no_settings()
+	var rows: Arena[u64]=arena_new(0)
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	var walk: Arena[u64]=arena_new(0)
+	var value_slots: Arena[PlanValuesSlot]=arena_new(0)
+	var value_cells: Arena[PlanValue]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var args: FixedArray[u64,1]=fixed_new()
+	for i in 0..<5:
+		var op: u32=138
+		if i==1: op=136
+		if i==2: op=137
+		if i==4: op=141
+		s.mounted=i>0
+		let status=cp_session_send_regions(edit region:, edit s:, edit settings:, edit rows:, edit roots:, edit walk:, edit value_slots:, edit value_cells:, op:, key: b"", args: args.as_slice(), edit msg: msg.as_mut_slice())
+		if i==1:
+			if status!=137: return false
+		else if i<3:
+			if status!=8: return false
+		else if status!=0: return false
+	return msg[0]==1
+
+pub fn test_cp_region_product() -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		if cp_session_kept_target(op: i, forest: true)!=0: return false
+		let failure=cp_session_kept_target(op: i, forest: false)
+		if i==1:
+			if failure!=1: return false
+		else if failure!=2: return false
+	if cp_session_edge(selection: 16, id: 8, linked: true, width: true, style: false, edges: b"\x00\x08")!=1: return false
+	if cp_session_edge(selection: 16, id: 8, linked: true, width: false, style: true, edges: b"\x08\x00")!=0: return false
+	return cp_session_edge(selection: 0, id: 8, linked: true, width: true, style: true, edges: b"") == 0
+
+pub fn test_cp_guard_arena_refusal() -> bool:
+	facets no_gc, fuel
+	var live: Arena[u64]=arena_new(24)
+	var s=cp_session_empty()
+	// One word belongs to a suspended caller during boot.
+	if not live.push(77): return false
+	var msg: FixedArray[u64,2]=fixed_new()
+	for i in 0..<4:
+		msg[0]=4
+		if i==1: msg[0]=1
+		if i==3: msg[0]=2
+		let status=cp_table_guard(edit s:, edit walk: live, op: 160, edit msg: msg.as_mut_slice())
+		if i==3:
+			if status!=6: return false
+		else if status!=0: return false
+	if live.len!=3 or live.at(0)!=1 or live.at(1)!=4 or live.at(2)!=77: return false
+	live.pop()
+	msg[0]=0
+	if cp_table_guard(edit s:, edit walk: live, op: 161, edit msg: msg.as_mut_slice())!=6: return false
+	if s.guarding or live.len!=2 or s.guard_work!=0: return false
+	msg[0]=1
+	msg[1]=1
+	for op in 162..<166:
+		if cp_table_guard(edit s:, edit walk: live, op:, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_table_guard(edit s:, edit walk: live, op: 161, edit msg: msg.as_mut_slice())!=0: return false
+	if not s.guarding or s.guard_work!=0: return false
+	for op in 160..<162:
+		if cp_table_guard(edit s:, edit walk: live, op:, edit msg: msg.as_mut_slice())!=8: return false
+	for i in 0..<3:
+		if i==2: msg[0]=0
+		let status=cp_table_guard(edit s:, edit walk: live, op: 162, edit msg: msg.as_mut_slice())
+		if i==2:
+			if status!=6: return false
+		else if status!=0: return false
+	if cp_table_guard(edit s:, edit walk: live, op: 164, edit msg: msg.as_mut_slice())!=0: return false
+	return not s.guarding and live.len==2 and live.at(0)==1 and live.at(1)==4
+
+pub fn test_cp_derived_messages() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var tiny: Arena[u64]=arena_new(16)
+	var msg: FixedArray[u64,6]=fixed_new()
+	msg[0]=2
+	if cp_table_derived(edit s:, edit walk: tiny, op: 166, edit msg: msg.as_mut_slice())!=6 or tiny.len!=0: return false
+	msg[0]=1
+	if cp_table_derived(edit s:, edit walk: tiny, op: 166, edit msg: msg.as_mut_slice())!=0: return false
+	if cp_table_derived(edit s:, edit walk: tiny, op: 166, edit msg: msg.as_mut_slice())!=8: return false
+	if cp_table_derived(edit s:, edit walk: tiny, op: 167, edit msg: msg.as_mut_slice())!=8: return false
+	msg[0]=0
+	for i in 0..<6:
+		msg[i]=0x100000000
+		if i>=3: msg[i]=2
+		if cp_table_derived(edit s:, edit walk: tiny, op: 167, edit msg: msg.as_mut_slice())!=8: return false
+		msg[i]=0
+	if tiny.at(0)!=3: return false
+	if cp_table_derived(edit s:, edit walk: tiny, op: 167, edit msg: msg.as_mut_slice().take_mut(5))!=8: return false
+	if cp_table_derived(edit s:, edit walk: tiny, op: 167, edit msg: msg.as_mut_slice())!=0: return false
+	msg[4]=1
+	if cp_table_derived(edit s:, edit walk: tiny, op: 167, edit msg: msg.as_mut_slice())!=8: return false
+	return tiny.at(0)==0 and tiny.at(1)==0
+
+pub fn test_cp_binding_invalid_target() -> bool:
+	facets no_gc
+	if cp_session_binding(target: 4, tag: 2, kind: 0, status: 10, themed: true)!=0: return false
+	if cp_session_binding(target: 4, tag: 0, kind: 0, status: 0, themed: false)!=0: return false
+	// A resource question cannot return an evaluator value.
+	return cp_session_binding(target: 3, tag: 0, kind: 0, status: 0, themed: true)==0
+
+pub fn test_cp_declaration_refusals() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var rows: Arena[u64]=arena_new(24)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var args: FixedArray[u64,3]=fixed_new()
+	var tiny: Arena[u64]=arena_new(7)
+	if cp_table_declarations(edit s:, edit walk: tiny, op: 173, args: args.as_slice(), edit msg: msg.as_mut_slice())!=6: return false
+	for op in 173..<177:
+		if cp_table_declarations(edit s:, edit walk: rows, op:, args: args.as_slice(), edit msg: msg.as_mut_slice().take_mut(3))!=8: return false
+		if op!=173 and cp_table_declarations(edit s:, edit walk: rows, op:, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	for i in 0..<2:
+		msg[i]=0x100000000
+		if cp_table_declarations(edit s:, edit walk: rows, op: 173, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+		msg[i]=0
+	msg[0]=1
+	msg[1]=0xfffffffe
+	if cp_table_declarations(edit s:, edit walk: rows, op: 173, args: args.as_slice(), edit msg: msg.as_mut_slice())!=6: return false
+	msg[1]=2
+	if cp_table_declarations(edit s:, edit walk: rows, op: 173, args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_table_declarations(edit s:, edit walk: rows, op: 173, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_check_page(edit s:, edit rows:, page: args.as_slice(), begin: 1)!=8: return false
+	if cp_check_page(edit s:, edit rows:, page: args.as_slice().take(0), begin: 0)!=8: return false
+	args[0]=0x200000001
+	if cp_check_page(edit s:, edit rows:, page: args.as_slice(), begin: 0)!=8: return false
+	args[0]=0x200000000
+	args[2]=0x100000000
+	if cp_check_page(edit s:, edit rows:, page: args.as_slice(), begin: 0)!=8: return false
+	args[2]=2
+	if cp_check_page(edit s:, edit rows:, page: args.as_slice(), begin: 0)!=6 or rows.len!=1: return false
+	if cp_check_page(edit s:, edit rows:, page: args.as_slice().take(2), begin: 0)!=0: return false
+	if cp_check_page(edit s:, edit rows:, page: args.as_slice().take(2), begin: 2)!=8: return false
+	msg[0]=0
+	for op in 175..<177:
+		if cp_table_declarations(edit s:, edit walk: rows, op:, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	return rows.len==3
+
+pub fn test_cp_declaration_bad_query() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	var rows: Arena[u64]=arena_new(0)
+	var msg: FixedArray[u64,4]=fixed_new()
+	var args: FixedArray[u64,1]=fixed_new()
+	msg[0]=1
+	if cp_table_declarations(edit s:, edit walk: rows, op: 173, args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if cp_check_page(edit s:, edit rows:, page: args.as_slice(), begin: 0)!=0: return false
+	for i in 0..<4:
+		if i==0: msg[0]=1
+		if i==1: msg[1]=4
+		if i==2: msg[2]=16
+		if i==3: msg[3]=0x100000000
+		if cp_table_declarations(edit s:, edit walk: rows, op: 175, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+		msg[i]=0
+	if cp_table_declarations(edit s:, edit walk: rows, op: 177, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=1
+	if cp_table_declarations(edit s:, edit walk: rows, op: 176, args: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	msg[1]=0
+	msg[0]=0xffffffffffffffff
+	return cp_table_declarations(edit s:, edit walk: rows, op: 176, args: args.as_slice(), edit msg: msg.as_mut_slice())==8
+
+fn cp_check_page(edit s: CpSessionMeta, edit rows: Arena[u64], page: Slice[u64], begin: u64) -> u32:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,4]=fixed_new()
+	msg[0]=begin
+	return cp_table_declarations(edit s:, edit walk: rows, op: 174, args: page, edit msg: msg.as_mut_slice())
+
+// Stage a nonempty heap above the tables. Grow both banks, then
+// publish and abort with a suspended reader still waiting for its id.
+pub fn test_cp_table_interleave() -> bool:
+	facets no_gc, fuel
+	var s=cp_session_empty()
+	s.mounted=true
+	var walk: Arena[u64]=arena_new(0)
+	var msg: FixedArray[u64,10]=fixed_new()
+	var args: FixedArray[u64,2]=fixed_new()
+	msg[0]=42
+	if cp_table_guard(edit s:, edit walk:, op: 160, edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=1
+	msg[1]=1
+	if cp_table_declarations(edit s:, edit walk:, op: 173, args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	args[0]=0x100000000
+	args[1]=77
+	msg[0]=0
+	if cp_table_declarations(edit s:, edit walk:, op: 174, args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=1
+	if cp_table_derived(edit s:, edit walk:, op: 166, edit msg: msg.as_mut_slice())!=0: return false
+	msg[0]=0
+	if cp_table_derived(edit s:, edit walk:, op: 168, edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=3 or msg[2]!=0: return false
+	msg[0]=123
+	msg[1]=456
+	if cp_session_anchor(edit s:, edit walk:, op: 3, edit msg: msg.as_mut_slice())!=0: return false
+	if cp_table_end(s:)!=8 or walk.len!=8: return false
+	msg[0]=0
+	msg[1]=0
+	if cp_table_declarations(edit s:, edit walk:, op: 176, args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	if msg[0]!=1 or msg[1]!=77: return false
+	for i in 0..<2:
+		msg[0]=8
+		if cp_session_agenda(edit s:, edit items: walk, op: 103, ids: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+		args[0]=5
+		args[1]=1
+		if cp_session_agenda(edit s:, edit items: walk, op: 104, ids: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+		msg[0]=0
+		msg[1]=0
+		if cp_table_guard(edit s:, edit walk:, op: 161, edit msg: msg.as_mut_slice())!=0: return false
+		msg[0]=9
+		if cp_table_guard(edit s:, edit walk:, op: 162, edit msg: msg.as_mut_slice())!=0: return false
+		msg[0]=as_u64(i)
+		if cp_table_guard(edit s:, edit walk:, op: 164, edit msg: msg.as_mut_slice())!=0: return false
+		if s.agenda!=9+i: return false
+		if cp_session_agenda(edit s:, edit items: walk, op: 105, ids: args.as_slice(), edit msg: msg.as_mut_slice())!=0 or msg[0]!=1: return false
+		if cp_session_agenda(edit s:, edit items: walk, op: 105, ids: args.as_slice(), edit msg: msg.as_mut_slice())!=0 or msg[0]!=5: return false
+		if cp_session_agenda(edit s:, edit items: walk, op: 108, ids: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+		msg[0]=9
+		if cp_table_guard(edit s:, edit walk:, op: 163, edit msg: msg.as_mut_slice())!=0 or msg[0]!=as_u64(i): return false
+	msg[0]=123
+	if cp_session_anchor(edit s:, edit walk:, op: 5, edit msg: msg.as_mut_slice())!=0 or msg[1]!=456: return false
+	msg[0]=0
+	msg[1]=0
+	if cp_table_declarations(edit s:, edit walk:, op: 176, args: args.as_slice(), edit msg: msg.as_mut_slice())!=0: return false
+	return walk.len==7 and msg[0]==1 and msg[1]==77

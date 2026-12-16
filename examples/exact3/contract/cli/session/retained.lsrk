@@ -2,7 +2,7 @@
 // cleared. A strings ID is also interned by value, including absence.
 // Stop IDs 0, 1 and 2 mean BeforeView, FirstRefusal and RetentionOnly.
 pub fn cli_retention_new(offered, stop, capture, paths: u32) -> CliRetentionState:
-	return CliRetentionState(offered:, keep: 1, kept: CLI_SESSION_NONE, reused: 0, stale: 0, paths:, stop:, offered_scan: CLI_SESSION_NONE, capture:)
+	return cli_retention_begin(offered:, stop:, paths:, capture:)
 
 pub fn cli_retention_build(offered, capture, paths: u32) -> CliRetentionState:
 	return cli_retention_new(offered:, stop: 2, capture:, paths:)
@@ -23,41 +23,106 @@ pub fn cli_check_path_reusing_in(edit cx: CliCompileCx, state: u32) -> u32:
 pub fn cli_retention_surfaces(stop: u32) -> bool:
 	return stop==1
 
-@export_abi
-pub fn cli_retention_matches(parses, mapped_equal, strings_equal, cleared_equal: bool) -> bool:
-	return parses and mapped_equal and strings_equal and cleared_equal
+// A single loan names the offered object. Rebase only the tentative
+// state so a mismatch leaves the caller's offer and scan untouched.
+pub fn cli_take_loan(edit state: CliRetentionState, offer: CliKept, file, strings: u32, mapped: u8, parses: bool) -> CliKeptCapture:
+	let none=CLI_SESSION_NONE
+	let empty=cli_kept_capture(types: none, expanded: none, scan: none)
+	if state.offered==none or mapped>1 or offer.file==none: return empty
+	var entries: Arena[CliKept]=arena_new(0)
+	if not entries.push(offer): return empty
+	var trial=state
+	trial.offered=0
+	let loan=cli_kept_reuse(entries:, edit state: trial, parses:, file:, strings:, mapped: mapped==1)
+	if loan.types==none or loan.expanded==none: return empty
+	state=trial
+	return loan
 
 pub fn cli_retention_reuse(edit state: CliRetentionState, offer: CliKept, file, strings: u32, mapped: u8, parses: bool) -> bool:
-	if state.offered==CLI_SESSION_NONE: return false
-	if not cli_retention_matches(parses:, mapped_equal: offer.mapped==mapped, strings_equal: offer.strings==strings, cleared_equal: offer.file==file): return false
-	state.offered=CLI_SESSION_NONE
-	state.reused=1
-	state.offered_scan=offer.scan
-	return true
+	let loan=cli_take_loan(edit state:, offer:, file:, strings:, mapped:, parses:)
+	return loan.types!=CLI_SESSION_NONE
+
+fn cli_empty_loan() -> CliKept:
+	let none=CLI_SESSION_NONE
+	return CliKept(file: none, strings: none, mapped: 0, types: none, expanded: none, scan: none)
+
+// Slot zero is the offered backing, one the newly kept backing. Vector
+// replays can name other slots. Payload IDs live in separate typed pools.
+fn cli_save_loan(edit state: CliRetentionState, edit capture: CliKeptCapture, file, strings, slot: u32, mapped: bool) -> CliKept:
+	var entries: Arena[CliKept]=arena_new(0)
+	var trial=state
+	if not cli_kept_save(edit entries:, edit state: trial, edit capture:, file:, strings:, mapped:): return cli_empty_loan()
+	// A disabled keep is a successful no-op in the shared API.
+	if entries.len==0: return cli_empty_loan()
+	let row=entries.at(trial.kept)
+	trial.kept=slot
+	state=trial
+	return row
 
 pub fn cli_retention_keep(edit state: CliRetentionState, kept: u32) -> bool:
-	if state.keep==0: return false
-	state.kept=kept
+	var capture=cli_kept_capture(types: kept, expanded: kept, scan: CLI_SESSION_NONE)
+	let row=cli_save_loan(edit state:, edit capture:, file: kept, strings: kept, slot: kept, mapped: false)
+	return row.file!=CLI_SESSION_NONE
+
+// Advance beyond both the session cursor and a loan from another
+// session. Reserve zero for a different value and NONE for absence.
+pub fn cli_next_check(previous, offered: u32) -> u32:
+	var last=previous
+	if offered>last: last=offered
+	if last>=4294967294: return CLI_SESSION_NONE
+	return last+1
+
+// Rust currently lends one opaque authored File, at root zero. The
+// checked borrow names its actual root independently. No child nodes
+// are exposed here. Only the syntax owner can project the whole tree.
+fn cli_borrow_checked(edit capture: CliKeptCapture, generation, checked, authored, types, expanded: u32) -> bool:
+	if generation==0 or generation==CLI_SESSION_NONE: return false
+	var rows: Arena[CsAstEntry]=arena_new(0)
+	var edges: Arena[CsAstEdge]=arena_new(0)
+	var cells: FixedArray[u64,29]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	var doc=cs_ast_empty()
+	let root=CsAstEntry(kind: 20, tag: 0, start: 0, end: 29, first: 0, count: 0, site: CLI_SESSION_NONE, body: 0, staged: CLI_SESSION_NONE)
+	if not rows.push(root): return false
+	doc.generation=generation
+	doc.rows=1
+	doc.cells=29
+	if not cs_file_publish(edit lease: doc, edit entries: rows, edit links: edges, cells: cells.as_slice(), root: 0, diagnostics: empty.as_slice().take(0)): return false
+	var header: FixedArray[u32,7]=fixed_new()
+	if not ct_checked_create(edit file: header.as_mut_slice(), generation: checked, authored:, expanded:, types:): return false
+	if not ct_checked_seal(edit file: header.as_mut_slice(), generation: checked): return false
+	var trial=capture
+	let ok=cli_kept_checked(edit capture: trial, document: doc, edit rows:, edit edges:, header: header.as_slice())
+	if not ct_checked_release(edit file: header.as_mut_slice(), generation: checked): return false
+	if not ok: return false
+	capture=trial
 	return true
+
+pub fn cli_save_checked(edit state: CliRetentionState, generation, authored: u32, strings_present, mapped, scan_present: bool) -> CliKept:
+	var scan=CLI_SESSION_NONE
+	if scan_present: scan=generation
+	var strings=CLI_SESSION_NONE
+	if strings_present: strings=generation
+	var capture=cli_kept_capture(types: CLI_SESSION_NONE, expanded: CLI_SESSION_NONE, scan:)
+	if not cli_borrow_checked(edit capture:, generation:, checked: generation, authored:, types: generation, expanded: generation): return cli_empty_loan()
+	return cli_save_loan(edit state:, edit capture:, file: generation, strings:, slot: 1, mapped:)
 
 pub fn cli_retention_keep_paths(edit state: CliRetentionState, paths: u32) -> bool:
-	if state.keep==0: return false
-	state.paths=paths
-	return true
+	return cli_retention_paths(edit state:, paths:)
 
 @export_abi
-pub fn cli_retention_verify(edit state: CliRetentionState, types_equal, expanded_equal: bool) -> bool:
-	if types_equal and expanded_equal: return true
-	state.stale=1
-	state.offered_scan=CLI_SESSION_NONE
-	return false
+pub fn cli_check_witnesses(edit state: CliRetentionState, types_equal, expanded_equal: bool) -> bool:
+	var types: u32=0
+	var expanded: u32=0
+	if not types_equal: types=1
+	if not expanded_equal: expanded=1
+	return cli_retention_verify(edit state:, fresh_types: types, reused_types: 0, fresh_expanded: expanded, reused_expanded: 0)
 
 pub fn cli_retention_refused_fresh(edit state: CliRetentionState) -> bool:
-	state.stale=1
-	return true
+	return not cli_retention_refused(edit state:)
 
 pub fn cli_retention_finish(state: CliRetentionState, retention, candidates, rows, left: u32) -> CliRetained:
-	return CliRetained(retention:, candidates:, kept: state.kept, reused: state.reused, stale: state.stale, rows:, paths: state.paths, left:)
+	return cli_retention_publish(state:, retention:, candidates:, rows:, left:)
 
 pub fn cli_retention_check(state: CliRetentionState, errors: Slice[u32]) -> CliCheck:
 	var first=CLI_SESSION_NONE
@@ -66,8 +131,13 @@ pub fn cli_retention_check(state: CliRetentionState, errors: Slice[u32]) -> CliC
 
 @export_abi
 pub fn cli_retention_returned(reused: bool, offered, kept: u32) -> u32:
-	if reused: return kept
-	return offered
+	var state=cli_retention_begin(offered:, stop: 0, paths: 0, capture: 0)
+	state.kept=kept
+	if reused: state.reused=1
+	return cli_retention_return(state)
+
+pub fn cli_return_loan(state: CliRetentionState) -> u32:
+	return cli_retention_return(state:)
 
 pub fn cli_verifying(environment_value: u32) -> bool:
 	return environment_value!=CLI_SESSION_NONE
@@ -84,11 +154,11 @@ pub fn cli_retention_next(s: CliRetentionState, count, done: u32, accepted: bool
 // are compared here before expanding the verdict into stale state.
 @export_abi
 pub fn cli_retention_verify_bytes(edit state: CliRetentionState, fresh, reused: Slice[u8], expanded_equal: bool) -> bool:
-	return cli_retention_verify(edit state:, types_equal: base_compare(a: fresh, b: reused)==0, expanded_equal:)
+	return cli_check_witnesses(edit state:, types_equal: base_compare(a: fresh, b: reused)==0, expanded_equal:)
 
 // Capture in source ID order without observation sorting or deduplication.
 @export_abi
-pub fn cli_retention_paths(edit state: CliRetentionState, edit storage: CliStore) -> bool:
+pub fn cli_capture_paths(edit state: CliRetentionState, edit storage: CliStore) -> bool:
 	if not cli_retention_keep_paths(edit state:, paths: 0): return false
 	storage.rows=0
 	storage.edges=0
@@ -98,6 +168,4 @@ pub fn cli_retention_paths(edit state: CliRetentionState, edit storage: CliStore
 
 @export_abi
 pub fn cli_retention_result(s: CliRetentionState, count: u32) -> CliCheck:
-	var errors: FixedArray[u32, 1]=fixed_new()
-	if count==0: return cli_retention_check(state: s, errors: errors.as_slice().take(0))
-	return cli_retention_check(state: s, errors: errors.as_slice())
+	return CliCheck(first: cli_driver_error(count:), reused: s.reused)

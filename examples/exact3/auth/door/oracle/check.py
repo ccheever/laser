@@ -44,7 +44,7 @@ def run(*args, cwd=work, reject=False, sample=False):
 
 def mutations():
     from audit import audit
-    evidence['mutations']=audit(work,run)
+    evidence['mutations'],evidence['mutation_sources']=audit(work,run)
     save()
 
 if mode==['mutate']:
@@ -85,8 +85,10 @@ def overlay():
     shutil.copy('oracle/vectors.rs',door/'examples/door_vectors.rs')
 
 from replay import replay
-from join import join
+from join import join, prepare, body, direct_tests
+prepare(work)
 source=join()
+evidence['types_sha256']=hashlib.sha256((work/'types.lsrk').read_bytes()).hexdigest()
 (work/'door.lsrk').write_text(source)
 abi=work/'abi'
 if abi.exists(): shutil.rmtree(abi)
@@ -94,6 +96,18 @@ b=json.loads(run(laser,'build','door.lsrk','--release','--lean','--emit-abi','ab
 assert b['verification_mode']=='lean4' and b['ok']
 evidence['source_sha256']=hashlib.sha256(source.encode()).hexdigest()
 evidence['rung1']=dict(approved=b['lean_approved'],residual=b['lean_total']-b['lean_approved'])
+# The host ABI promises a static loan. Materialize only the literal
+# storage, without enum tags or a cached invocation. K emits all bytes
+# at runtime. Each currently valid length has exactly one spelling.
+def label_loans(dest):
+    labels=re.findall(r'ad_copy\(text: b"([a-z-]+)",', Path('account.lsrk').read_text())
+    assert len(labels)==len(set(map(len,labels)))==4
+    slots=['']*(max(map(len,labels))+1)
+    for label in labels:
+        slots[len(label)]=label
+    (dest/'labels.rs').write_text(json.dumps(slots)+'\n')
+
+label_loans(abi)
 if mode==['build']: sys.exit()
 overlay()
 if mode==['bench']:
@@ -136,7 +150,7 @@ def integrate():
             required_names={row.split('\t')[0] for row in tracked if not row.endswith('\t-')}
             assert reached and required_names.intersection(names)<=reached, (required_names & names)-reached
         invoked={f for _,f in calls}
-        required={'ad_opener','ad_pump','ad_expand','ad_project','ad_next_header','ad_awaiting','ad_attempt','ad_claim','ad_issue','ad_startup','ad_live','ad_hold','ad_fence','ad_kept_io','ad_dispatch'}
+        required={'ad_opener','ad_pump','ad_expand','ad_project','ad_next_header','ad_awaiting','ad_attempt','ad_receive','ad_refresh_ticket','ad_issue','ad_startup','ad_live','ad_hold','ad_begin_hold','ad_visit_hold','ad_finish_hold','ad_gate','ad_grant','ad_classify','ad_kept_io','ad_dispatch'}
         assert required<=invoked, required-invoked
         if not mode:
             rows=['test\tcompleted_K_calls']
@@ -186,10 +200,20 @@ def counter_profiles():
 
 def generated():
     counter_profiles()
-    env.update(AD_ABI=str(abi),AD_SOURCE=str(root/'oracle/adapter'))
+    # Keep the former packet API in the differential only. The production
+    # library and its R9 controls use direct window loans exclusively.
+    compare=work/'comparison'
+    compare.mkdir(exist_ok=True)
+    prepare(compare)
+    (compare/'door.lsrk').write_text(source+'\n'+Path('oracle/packed.lsrk').read_text())
+    result=json.loads(run(laser,'build','door.lsrk','--release','--lean','--emit-abi','abi',
+                          '--static-lib','abi/libdoor.a','--json',cwd=compare))
+    assert result['ok'] and result['verification_mode']=='lean4'
+    label_loans(compare/'abi')
+    env.update(AD_ABI=str(compare/'abi'),AD_SOURCE=str(root/'oracle/adapter'))
     shutil.copy('oracle/wide-header.tsv',door/'examples/wide-header.tsv')
     shutil.copy('oracle/generate.rs',door/'examples/door_generate.rs')
-    run('cargo','rustc','--offline','--locked','-p','exact-auth-door','--example','door_generate','--','-O','-L',abi,'-lstatic=door',cwd=tree)
+    run('cargo','rustc','--offline','--locked','-p','exact-auth-door','--example','door_generate','--','-O','-L',compare/'abi','-lstatic=door',cwd=tree)
     length,subject=json.loads(run(work.parent/'debug/examples/door_generate','wide-header'))
     assert subject==length
     evidence['wide_account_bytes']=subject
@@ -205,8 +229,12 @@ def generated():
     evidence['packet_and_window_cases']=int(run(work.parent/'debug/examples/door_generate','wide-packets'))
     assert evidence['packet_and_window_cases']>0
     counts=json.loads(run(work.parent/'debug/examples/door_generate'))
-    assert len(counts)==10 and min(counts)>=1000000
-    evidence['generated']=dict(zip(['fill','account_value','outcome_value','header_scan','grant_reader','kept_path','source_lookup','source_tag','moving','refused'],counts))
+    assert len(counts)==13 and min(counts)>=1000000
+    evidence['generated']=dict(zip(['fill','account_value','outcome_value','header_scan','grant_reader','kept_path','source_lookup','source_tag','moving','refused','stable_filter','fence_holding','viewport_bits'],counts))
+    # Cargo test builds every example in the overlay. Retire only the
+    # temporary differential after all its checks have run. It links the
+    # test-only packet decoder that the production ABI deliberately omits.
+    (door/'examples/door_generate.rs').unlink()
     save()
 if mode==['generate']:
     generated()
@@ -220,21 +248,35 @@ if mode==['record']:
     (work/'candidate.tsv').write_text(vectors)
     sys.exit()
 assert vectors==gold.read_text()
-suite=source+Path('oracle/private.lsrk').read_text()+replay(vectors)
+suite=source+direct_tests()+replay(vectors)
 (work/'replay.lsrk').write_text(suite)
-t=json.loads(run(laser,'test','replay.lsrk','--json'))
+def report(path, fault=False):
+    result=json.loads(run(laser,'test',path,'--json',reject=fault))
+    assert result['test_report_version']==2 and result['entry_errors']==0
+    entry,=result['entries']
+    assert entry['path']==path and entry['status']=='complete' and not entry['error'], entry
+    assert not result['fuel_exhausted'] and not entry['imported_tests']
+    statuses={row['name']:row['status'] for row in entry['tests']}
+    assert len(statuses)==len(entry['tests'])==result['passed']+result['failed']
+    assert set(statuses.values())<={'passed','failed'}
+    assert sum(v=='failed' for v in statuses.values())==result['failed']
+    assert set(statuses)==set(re.findall(r'(?m)^pub fn (test_\w+)\(',suite))
+    assert result['ok']==(not fault)
+    return result
+
+t=report('replay.lsrk')
 assert t['ok'] and len(t['arms'])==3 and t['passed']>0
 assert t['passed']==suite.count('pub fn test_')
 faults=Path('oracle/faults.tsv').read_text().splitlines()
 for i,line in enumerate(faults):
     path,old,new=line.split('\t')
-    unit=Path(path).read_text()
+    unit=body(Path(path))
     assert unit.count(old)==1 and suite.count(unit)==1,(path,old)
     mutant=f'fault_{i}.lsrk'
     (work/mutant).write_text(suite.replace(unit,unit.replace(old,new,1),1))
-    m=json.loads(run(laser,'test',mutant,'--json',reject=True))
+    m=report(mutant,True)
     assert m['failed'] and m['arms']==t['arms'] and m['failed']+m['passed']==t['passed']
-evidence['rung2']=dict(tests=t['passed'],arms=t['arms'],vectors=len(vectors.splitlines()),refused=len(faults))
+evidence['rung2']=dict(report_version=t['test_report_version'],entry=t['entries'][0]['status'],tests=t['passed'],arms=t['arms'],vectors=len(vectors.splitlines()),refused=len(faults))
 save()
 run(laser,'build','replay.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
 evidence['wasm']=int(run('node',root/'oracle/wasm.cjs','replay.wasm'))

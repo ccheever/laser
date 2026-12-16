@@ -113,11 +113,31 @@ def coverage(tree):
         group['lines']+=lines
     return totals
 
+def schema_copy():
+    schema="kernel/schema/common.lsrk"
+    local=root/"vendor/kernel/style/vendor"/schema
+    # The parent stages contract/lower, base snapshots and num. Keep the
+    # upstream digest as an independent check in that reduced layout.
+    assert hashlib.sha256(local.read_bytes()).hexdigest()=="3393da470d36ebe872a14c305374b7acc26028eaa5f92e9250c6ca15ac843024"
+    if (root.parents[2]/"kernel").is_dir():
+        for upstream in [root.parents[2]/schema,root.parents[2]/"kernel/style/vendor"/schema]:
+            assert local.read_bytes()==upstream.read_bytes(),upstream
+    return local
+
+def publish(evidence):
+    report=json.dumps(evidence,indent=2)+"\n"
+    (work/"evidence.json").write_text(report)
+    # The aggregate runner removes the tracked report in its private
+    # stage before launching this script and requires a fresh one there.
+    if not (root/"evidence.json").exists():
+        (root/"evidence.json").write_text(report)
+
 def main():
     vectors=oracle/"vectors.tsv"
     visitors=oracle/"visitors.tsv"
     assert mode in ("bench","check","record","k","replay","extract")
     source=library.join(work)
+    shared_hashes={m:hashlib.sha256((work/Path(m).name).read_bytes()).hexdigest() for m in library.modules}
     digest=lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
     compiler=Path(shutil.which(laser))
     tool_hash=digest(compiler)
@@ -137,6 +157,7 @@ def main():
     for path in vendored:
         assert path.read_bytes()==(snapshot/path.relative_to(base)).read_bytes(),path
     print(f"Base {snapshot.name}: {len(vendored)} files matched",file=sys.stderr,flush=True)
+    local=schema_copy()
     if mode in ("record","check"):
         tree=Path(env["RUST_TREE"]).resolve()
         inventory=coverage(tree)
@@ -190,15 +211,16 @@ def main():
     styles=style_stress.compare(run,tree,work,oracle)
     print("Testing the K adapter",flush=True)
     integrated=integration.cargo(run,tree,work,False)
-    fixtures=(oracle/"fixtures.rs").read_text().count("#[test]")
+    fixtures=sum((oracle/f).read_text().count("#[test]") for f in ["fixtures.rs","count_cases.inc","boundaries.inc"])
     assert control["origin"]==integrated["origin"]
     assert control["lower"]["passed"]==integrated["lower"]["passed"]+fixtures
     assert control["lower"]["ignored"]==integrated["lower"]["ignored"]
     assert digest(compiler)==tool_hash and digest(checker)==lean_hash, "tools changed during check"
     assert source==library.join(work), "input changed during check"
-    evidence=dict(rust_pin=env["EXACT3_PIN"],compiler=pin,laser_version=version,rustc=rustc,
+    assert all(digest(work/Path(m).name)==h for m,h in shared_hashes.items()), "shared service changed during check"
+    evidence=dict(occurrences_sha256=shared_hashes['shared/occurrences.lsrk'],shared_sha256=shared_hashes,rust_pin=env["EXACT3_PIN"],compiler=pin,laser_version=version,rustc=rustc,
         host=platform.platform(),source_sha256=hashlib.sha256(source.encode()).hexdigest(),
-        compiler_sha256=tool_hash,checker_sha256=lean_hash,base_snapshot=snapshot.name,base_files=len(vendored),vectors_sha256=digest(vectors),visitors_sha256=digest(visitors),
+        compiler_sha256=tool_hash,checker_sha256=lean_hash,base_snapshot=snapshot.name,base_files=len(vendored),schema_sha256=digest(local),vectors_sha256=digest(vectors),visitors_sha256=digest(visitors),
         harvest=control,added_fixtures=fixtures,coverage=inventory,ledger_sha256=digest(root/"coverage.csv"),
         captured_calls=len((work/"live.tsv").read_text().splitlines()),
         rung1=dict(approved=approved,residual=sites-approved),
@@ -207,7 +229,7 @@ def main():
                    bypasses_refused=probes,contrast=random,counts=scoped,styles=styles,text=text,channels_sha256=digest(oracle/"channels.tsv"),
                    scope_traces=len((oracle/"scopes.tsv").read_text().splitlines()),scope_vectors_sha256=digest(oracle/"scopes.tsv")),
         rung3=integrated,commands=commands)
-    (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    publish(evidence)
 
     print("Evidence written to",work/"evidence.json",flush=True)
 

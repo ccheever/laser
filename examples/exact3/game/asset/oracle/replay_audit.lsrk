@@ -407,3 +407,63 @@ fn ga_replay_owners(b: Slice[u8]) -> bool:
 	sh[8]=16
 	if ga_keep_error(cat: b"", shelf: sh.as_slice(), id: 1, code: 838, edit dst: text.as_mut_slice())!=0: return false
 	return ga_owners(shelf: sh.as_slice(), id: 1, all: false, writing: true, edit list: list.as_mut_slice())==as_u32(b[1])
+
+// Round 3. The picture writer with named rectangles: [w, h, sampling,
+// border, rect count, panicked, pixel bytes, rect words, pixels, record].
+// Where Rust panics, K's size is a refusal (0 or 1) or its record does not
+// read back.
+fn ga_replay_writerects(b: Slice[u8]) -> bool:
+	let n=as_u32(b[10])
+	let np=b.read_u32_le(12)
+	var words: FixedArray[u32,128]=fixed_new()
+	if n>16: return false
+	let k=n*8
+	var j: u32=0
+	while j<k:
+		words[j]=b.read_u32_le(16+j*4)
+		j+=1
+	let px=b.tail(16+n*32).take(np)
+	let record=b.tail(16+n*32+np)
+	var dst: FixedArray[u8,2048]=fixed_new()
+	var info: FixedArray[u32,12]=fixed_new()
+	let w=b.read_u32_le(0)
+	let h=b.read_u32_le(4)
+	let size=ga_write_picture(w:, h:, sampling: as_u32(b[8]), border: as_u32(b[9]), form: 1, a: n, rows: 0, rects: words.as_slice().take(k), src: px, edit dst: dst.as_mut_slice().take_mut(0))
+	if b[11]==1:
+		if size<2: return true
+		if size>2048: return false
+		let _=ga_write_picture(w:, h:, sampling: as_u32(b[8]), border: as_u32(b[9]), form: 1, a: n, rows: 0, rects: words.as_slice().take(k), src: px, edit dst: dst.as_mut_slice().take_mut(size))
+		return ga_picture(b: dst.as_slice().take(size), seed: 0, edit info: info.as_mut_slice())!=0
+	if size!=record.len or size>2048: return false
+	let _=ga_write_picture(w:, h:, sampling: as_u32(b[8]), border: as_u32(b[9]), form: 1, a: n, rows: 0, rects: words.as_slice().take(k), src: px, edit dst: dst.as_mut_slice().take_mut(size))
+	return ga_same(a: record, b: dst.as_slice().take(size))
+
+// Round 4. Catalogue rectangles inside a placed entry whose origin is not
+// zero, in the wire group's row: [3, code, catalogue].
+fn ga_replay_inside(b: Slice[u8]) -> bool:
+	return ga_replay_wire(b:)
+
+// Round 4. The data visits of one picture arrival: [visits, digest,
+// catalogue length, catalogue, record].
+fn ga_replay_visits(b: Slice[u8]) -> bool:
+	let n=b.read_u32_le(16)
+	let cat=b.tail(20).take(n)
+	let wire=b.tail(20+n)
+	var sh: FixedArray[u64,27]=fixed_new()
+	var s: FixedArray[u64,16]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var slots: FixedArray[u32,13]=fixed_new()
+	var transfer: FixedArray[u32,1]=fixed_new()
+	if ga_begin(cat:, models: false, group: gd_fnv1a(b"start"), bound: 1, edit shelf: sh.as_mut_slice(), edit s: s.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice())!=0: return false
+	if ga_admit(cat:, b: wire, digest: ga_long(b:, p: 8), animated: false, edit s: s.as_mut_slice(), edit order: order.as_mut_slice(), edit slots: slots.as_mut_slice(), edit transfers: transfer.as_mut_slice())!=0: return false
+	return s[7]==ga_long(b:, p: 0)
+
+// Round 4. Sounds shorter than their header states, read normally and
+// under LengthUnchecked: [tag, code, empty, frames, wire].
+fn ga_replay_emptysound(b: Slice[u8]) -> bool:
+	var info: FixedArray[u32,5]=fixed_new()
+	let wire=b.tail(7)
+	let code=ga_sound(b: wire, seed: as_u32(b[0]), edit info: info.as_mut_slice())
+	if b[1]!=0: return code==819+as_u32(b[1])
+	if code!=0 or b[2]==2: return false
+	return ga_sound_empty(wire)==(b[2]==1) and ga_samples(b: wire, frames: true)==b.read_u32_le(3)

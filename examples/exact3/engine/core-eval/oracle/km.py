@@ -3,6 +3,33 @@ import gzip, os, re, subprocess, sys, tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode=True
+if sys.argv[1:]==['shared']:
+    # The published module: regenerate it in this copy, then run the
+    # consumer test that imports only the vendored files.
+    subprocess.run([sys.executable,'oracle/share.py'],check=True,stdout=subprocess.DEVNULL)
+    try:
+        r=subprocess.run([os.environ['LASER'],'test','shared/eval_example_test.lsrk','--target=native64'],
+                         stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=900)
+    except subprocess.TimeoutExpired:
+        sys.exit(124)
+    failed=re.findall(r'^\s*FAIL (test_\w+):',r.stdout,re.M)
+    passed=re.search(r'(\d+)/(\d+) passed',r.stdout)
+    if failed:
+        print(failed[0]); sys.exit(1)
+    if not (passed and passed[1]==passed[2] and r.returncode==0): sys.exit(2)
+    # The committed shared vector group, replayed through the regenerated module.
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run([sys.executable,'-B','oracle/shared_cases.py',tmp,'--corpus'],check=True,stdout=subprocess.DEVNULL)
+        try:
+            r=subprocess.run([os.environ['LASER'],'test',os.path.join(tmp,'cases_test.lsrk'),'--target=native64'],
+                             stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=1800)
+        except subprocess.TimeoutExpired:
+            sys.exit(124)
+    failed=re.findall(r'^\s*FAIL (test_\w+):',r.stdout,re.M)
+    passed=re.search(r'(\d+)/(\d+) passed',r.stdout)
+    if failed:
+        print(failed[0]); sys.exit(1)
+    sys.exit(0 if passed and passed[1]==passed[2] and r.returncode==0 else 2)
 route = sys.argv[1:]==['redirect']
 if route:
     root=Path('vendor/core-route')

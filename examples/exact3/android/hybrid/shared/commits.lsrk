@@ -1,0 +1,80 @@
+// One ID, node, Motion ordinal, six payload words and a byte length.
+// Use raw bits for floating values. Drop payloads have four string
+// lengths followed by a presence flag for the optional before key.
+pub record AhCommitBatch:
+	count: u32
+	used: u32
+
+pub record AhCommitSpan:
+	first: u32
+	after: u32
+	offset: u32
+	found: bool
+
+pub fn ah_commits_create() -> AhCommitBatch:
+	return AhCommitBatch(count:0,used:0)
+
+pub fn ah_commits_find(s: AhCommitBatch,bank: Slice[u64],id: u64) -> AhCommitSpan:
+	facets fuel
+	requires s.count<=bank.len
+	var first: u32=0
+	if s.count<=bank.len/10:
+		for i in 0..<s.count:
+			let at=10*i
+			let n=bank[at+9]
+			if n>as_u64(s.used-first): break
+			let after=first+as_u32(n)
+			if bank[at]==id: return AhCommitSpan(first:,after:,offset:at,found:true)
+			first=after
+	return AhCommitSpan(first:0,after:0,offset:0,found:false)
+
+pub fn ah_commits_size(count,used,extra: u32) -> u64:
+	let words=(as_u64(count)+1)*10
+	let bytes=as_u64(used)+as_u64(extra)
+	if words>0xffffffff or bytes>0xffffffff: return 0xffffffffffffffff
+	return (words<<32)|bytes
+
+fn ah_commits_check(kind: u32,payload: Slice[u64],n: u32) -> bool:
+	requires payload.len>=6
+	if kind<8: return n==0
+	if kind!=8 or payload[4]>1 or (payload[4]==0 and payload[1]!=0): return false
+	var left=n
+	for i in 0..<4:
+		if payload[i]>as_u64(left): return false
+		left-=as_u32(payload[i])
+	return left==0
+
+pub fn ah_commits_push(edit s: AhCommitBatch,edit bank: Slice[u64],edit bytes: Slice[u8],node: u64,kind: u32,payload: Slice[u64],data: Slice[u8]) -> u64:
+	facets fuel
+	requires s.count<=bank.len
+	requires s.used<=bytes.len
+	if s.count>bank.len/10 or payload.len!=6: return 0xffffffffffffffff
+	if not ah_commits_check(kind:,payload:,n:data.len): return 0xffffffffffffffff
+	let size=ah_commits_size(count:s.count,used:s.used,extra:data.len)
+	if s.count==bank.len/10 or data.len>bytes.len-s.used: return size
+	let at=10*s.count
+	var id: u64=1
+	if at!=0:
+		if bank[at-10]==0xffffffffffffffff: return 0xffffffffffffffff
+		id=bank[at-10]+1
+	bank[at]=id
+	bank[at+1]=node
+	bank[at+2]=as_u64(kind)
+	for i in 0..<6: bank[at+3+i]=payload[i]
+	bank[at+9]=as_u64(data.len)
+	for i in 0..<data.len: bytes[s.used+i]=data[i]
+	s.used+=data.len
+	s.count+=1
+	return 0
+
+pub fn ah_commits_drop(edit s: AhCommitBatch,edit bank: Slice[u64],edit bytes: Slice[u8],id: u64) -> bool:
+	facets fuel
+	requires s.count<=bank.len
+	requires s.used<=bytes.len
+	let r=ah_commits_find(s:,bank:,id:)
+	if not r.found: return false
+	for i in r.offset+10..<10*s.count: bank[i-10]=bank[i]
+	for i in r.after..<s.used: bytes[r.first+(i-r.after)]=bytes[i]
+	s.count-=1
+	s.used-=r.after-r.first
+	return true

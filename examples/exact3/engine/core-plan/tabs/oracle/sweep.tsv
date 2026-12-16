@@ -1,0 +1,37 @@
+file	line	class	was	became	result	seconds	source
+open.lsrk	32	1	!=	==	refused	17	if row.key==0 and row.child!=0: return row.child
+open.lsrk	53	1	true	false	refused	17	if e.selected==1 and e.controls==id: return true
+open.lsrk	87	1	and	or	refused	16	if route.direct==1 and route.key==group.key: held=true
+open.lsrk	109	1	rows[k]>i or rows[k+1]>1 or rows[k+7]>1	false	refused	9	if rows[k]>i or rows[k+1]>1 or rows[k+7]>1: return 4294967295
+open.lsrk	124	1	site==0	true	refused	25	if site==0: continue
+open.lsrk	135	1	n>=sites.len	false	refused	14	if n>=sites.len: return 4294967295
+scan.lsrk	33	1	p[k]>nodes or p[k+1]>arms	true	refused	13	if p[k]>nodes or p[k+1]>arms: return false
+scan.lsrk	57	1	>=	>	refused	13	if id>=(p[4]-p[3])/2: return false
+scan.lsrk	57	1	false	true	refused	11	if id>=(p[4]-p[3])/2: return false
+scan.lsrk	98	1	==	!=	refused	14	if prop==p[8]: n.back=true
+scan.lsrk	113	1	!=	==	refused	9	if p[r]!=parent: continue
+scan.lsrk	135	1	dst.len==0 or not cp_tabs_valid(p:, data:)	false	refused	9	if dst.len==0 or not cp_tabs_valid(p:, data:): return 4294967295
+windows.lsrk	5	1	hook	false	refused	4	if hook: return 0
+windows.lsrk	5	1	hook	true	refused	1	if hook: return 0
+windows.lsrk	6	1	<	<=	refused	0	for i in 0..<candidates.len:
+windows.lsrk	16	1	root	false	refused	2	if root: return 7
+windows.lsrk	22	1	mounted	true	refused	2	if mounted: return 2
+windows.lsrk	30	1	not tabbed or not collecting	true	refused	1	if not tabbed or not collecting: return 0
+facts.lsrk	21	1	and	or	refused	8	if n>=2 and n-2==size and text.eq_at(a,key) and text.eq_at(a+size,b"/0"): return i+1
+facts.lsrk	21	1	and	or	refused	8	if n>=2 and n-2==size and text.eq_at(a,key) and text.eq_at(a+size,b"/0"): return i+1
+facts.lsrk	41	1	>	>=	refused	3	if parent>i or nodes[a+4]>31 or nodes[a+5]>1: return 1
+facts.lsrk	41	1	>	>=	refused	5	if parent>i or nodes[a+4]>31 or nodes[a+5]>1: return 1
+facts.lsrk	54	1	panel or hole!=0 or window or nodes[a+4]!=0 or nodes[a+5]!=0	false	refused	13	if panel or hole!=0 or window or nodes[a+4]!=0 or nodes[a+5]!=0:
+facts.lsrk	55	1	>=	>	refused	6	if n>=facts.len/6: return 2
+state.lsrk	13	1	bare	true	refused	8	if bare: return 2
+state.lsrk	35	1	root	false	refused	15	if root: return 0
+state.lsrk	44	1	made or requested	true	refused	13	if made or requested: return 1
+state.lsrk	66	1	<	<=	refused	5	for i in 0..<fresh.len:
+state.lsrk	69	1	cp_tabs_contains(ids: order, id: address)	true	refused	10	if cp_tabs_contains(ids: order, id: address):
+state.lsrk	69	1	cp_tabs_contains(ids: order, id: address)	false	refused	13	if cp_tabs_contains(ids: order, id: address):
+mounted.lsrk	18	1	nodes.len%3!=0	true	refused	8	if nodes.len%3!=0: return 4294967295
+mounted.lsrk	33	1	<	<=	refused	11	if nodes[3*mid]<up-1:
+mounted.lsrk	49	1	prev==0	true	refused	16	if prev==0:
+mounted.lsrk	63	1	>=	>	refused	13	if count>=steps.len/2: return 4294967295
+mounted.lsrk	74	1	frame.insert and (next==0 or nodes[3*(next-1)+2]>first)	false	refused	10	if frame.insert and (next==0 or nodes[3*(next-1)+2]>first):
+mounted.lsrk	79	1	false	true	refused	12	frame.insert=false

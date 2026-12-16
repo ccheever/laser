@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owner.lsrk	18	1	!=	==	refused	4	if j.phase!=10 or start>j.written or dst.len%7!=0: return false
+owner.lsrk	34	1	tag==2 or tag==3	true	refused	4	if tag==2 or tag==3: dst[p+6]=slot.index
+owner.lsrk	59	1	!=	==	refused	3	w=te_schedule(scheduled!=0)
+owner.lsrk	66	1	result<0	true	refused	4	if result<0: j.phase=11
+owner.lsrk	102	1	j.phase!=10	false	refused	4	if j.phase!=10: return -1
+owner.lsrk	111	1	!=	==	refused	4	if j.phase!=10: return -1
+owner.lsrk	111	1	j.phase!=10	false	refused	4	if j.phase!=10: return -1
+owner.lsrk	116	1	!=	==	refused	3	if hash.len!=1 or dst.len!=j.bytes: return false
+owner.lsrk	116	1	!=	==	refused	4	if hash.len!=1 or dst.len!=j.bytes: return false
+owner.lsrk	116	1	or	and	refused	4	if hash.len!=1 or dst.len!=j.bytes: return false
+owner.lsrk	119	1	not	(removed)	refused	4	if not allocation.ok: return false
+owner.lsrk	119	1	not allocation.ok	true	refused	4	if not allocation.ok: return false
+owner.lsrk	121	1	not la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p:)	true	refused	4	if not la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p:): return false
+owner.lsrk	121	1	not	(removed)	refused	4	if not la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p:): return false
+owner.lsrk	122	1	!=	==	refused	4	if p.text.count!=dst.len: return false
+owner.lsrk	135	1	j.phase==0 or j.phase>=10 or total<j.item	false	refused	4	if j.phase==0 or j.phase>=10 or total<j.item: return -1
+owner.lsrk	135	1	j.phase==0 or j.phase>=10 or total<j.item	true	refused	3	if j.phase==0 or j.phase>=10 or total<j.item: return -1
+owner.lsrk	137	1	and	or	refused	4	if j.phase>1 and j.phase<5: return -1
+owner.lsrk	137	1	>	>=	refused	4	if j.phase>1 and j.phase<5: return -1
+owner.lsrk	151	1	!=	==	refused	4	if j.phase!=0 or pass>=4 or reply.len!=2: return -1
+owner.lsrk	151	1	or	and	refused	4	if j.phase!=0 or pass>=4 or reply.len!=2: return -1
+owner.lsrk	152	1	cursor>total or as_u64(text.len)>total-cursor	false	refused	3	if cursor>total or as_u64(text.len)>total-cursor: return -1
+owner.lsrk	153	1	text.len==0 and cursor<total	false	refused	3	if text.len==0 and cursor<total: return -1
+owner.lsrk	154	1	pass!=0 and dst.len<=text.len	false	refused	5	if pass!=0 and dst.len<=text.len: return -1
+owner.lsrk	163	1	pass==0	false	refused	4	if pass==0:
+owner.lsrk	166	1	or	and	refused	4	if not seen or gap: dirty=true
+owner.lsrk	169	1	or	and	refused	5	if cp==9 or cp==10 or cp==13: dirty=true
+owner.lsrk	169	1	==	!=	refused	4	if cp==9 or cp==10 or cp==13: dirty=true
+owner.lsrk	169	1	==	!=	refused	4	if cp==9 or cp==10 or cp==13: dirty=true
+owner.lsrk	169	1	==	!=	refused	3	if cp==9 or cp==10 or cp==13: dirty=true
+owner.lsrk	173	1	pass==2	false	refused	4	else if pass==2:
+owner.lsrk	178	1	==	!=	refused	4	let drop=segment and (previous==0x200b or cp==0x200b)
+owner.lsrk	179	1	previous!=0xffffffff and not drop	true	refused	4	if previous!=0xffffffff and not drop:
+owner.lsrk	179	1	previous!=0xffffffff and not drop	false	refused	4	if previous!=0xffffffff and not drop:
+owner.lsrk	189	1	==	!=	refused	4	if pass==3 and at==stop: pass=1
+owner.lsrk	194	1	or	and	refused	4	else if pass==1 or te_flow_control(cp):
+owner.lsrk	195	1	not te_flow_control(cp)	true	refused	3	if not te_flow_control(cp): previous=cp
+owner.lsrk	205	1	not dirty and not gap	true	refused	4	if not dirty and not gap:
+owner.lsrk	205	1	not	(removed)	refused	4	if not dirty and not gap:
+owner.lsrk	212	1	pass==2	true	refused	4	if pass==2:

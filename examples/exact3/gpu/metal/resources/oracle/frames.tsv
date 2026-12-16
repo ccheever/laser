@@ -1,0 +1,79 @@
+creation_failure_rolls_back_without_encoding	gm_indirect_count(b"\x00\x00")==0
+creation_failure_rolls_back_without_encoding	gm_indirect_count(b"\x00")==0
+creation_failure_rolls_back_without_encoding	gm_indirect_count(b"\x00\x00")==0
+creation_failure_rolls_back_without_encoding	gm_indirect_count(b"\x00")==0
+eager_zero_init_unwritten_and_partial_write	gm_indirect_count(b"\x00\x00\x00\x00")==0
+eager_zero_init_unwritten_and_partial_write	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+held_completion_blocks_retirement_and_belt_reuse	gm_indirect_count(b"\x00\x00")==0
+held_completion_blocks_retirement_and_belt_reuse	gm_indirect_count(b"\x00")==0
+held_completion_blocks_retirement_and_belt_reuse	gm_indirect_count(b"\x00")==0
+held_completion_blocks_retirement_and_belt_reuse	gm_indirect_count(b"\x00")==0
+held_completion_blocks_retirement_and_belt_reuse	gm_indirect_count(b"\x00")==0
+held_completion_blocks_retirement_and_belt_reuse	gm_indirect_count(b"\x00")==0
+indexed_indirect_multiple_draws_switching_index_slices_in_one_pass	gm_resources_limit(wide: false, size: 6)==3
+indexed_indirect_multiple_draws_switching_index_slices_in_one_pass	gm_resources_limit(wide: false, size: 6)==3
+indexed_indirect_multiple_draws_switching_index_slices_in_one_pass	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x16\x10\x16\x00\x00")==3
+indexed_indirect_refused_without_capability	gm_resources_limit(wide: false, size: 6)==3
+indexed_indirect_refused_without_capability	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder	gm_resources_limit(wide: false, size: 6)==3
+indexed_indirect_with_timestamps_keeps_pass_time_and_skips_clamp_encoder	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+parity_compute_written_indexed_indirect_buffer	gm_resources_limit(wide: true, size: 12)==3
+parity_compute_written_indexed_indirect_buffer	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu	gm_resources_limit(wide: false, size: 6)==3
+parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu	gm_resources_limit(wide: false, size: 6)==3
+parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu	gm_resources_limit(wide: false, size: 6)==3
+parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu	gm_resources_limit(wide: false, size: 6)==3
+parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base	gm_resources_limit(wide: false, size: 12)==6
+parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base	gm_resources_limit(wide: true, size: 24)==6
+parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+pulled_indexed_draw_with_oob_index_clamps_safely	gm_resources_limit(wide: false, size: 12)==6
+pulled_indexed_draw_with_oob_index_clamps_safely	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x00\x00\x00\x00")==0
+reflected_buffer_minimum_is_refused_before_native_creation	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+seeded_bypass_indirect_clamp_draws_oob_red_past_bound_slice	gm_resources_limit(wide: false, size: 6)==3
+seeded_bypass_indirect_clamp_draws_oob_red_past_bound_slice	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+seeded_bypass_indirect_clamp_draws_oob_red_past_bound_slice	gm_resources_limit(wide: false, size: 6)==3
+seeded_bypass_indirect_clamp_draws_oob_red_past_bound_slice	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+seeded_bypass_indirect_clamp_draws_oob_red_past_bound_slice	gm_resources_limit(wide: false, size: 6)==3
+seeded_bypass_indirect_clamp_draws_oob_red_past_bound_slice	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+seeded_bypass_indirect_clamp_draws_oob_red_past_bound_slice	gm_resources_limit(wide: false, size: 6)==3
+seeded_bypass_indirect_clamp_draws_oob_red_past_bound_slice	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10\x16\x00\x00")==1
+simulated_device_loss_and_recovery_reproduces_bytes	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+simulated_device_loss_and_recovery_reproduces_bytes	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+simulated_device_loss_and_recovery_reproduces_bytes	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+simulated_device_loss_and_recovery_reproduces_bytes	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+steady_indexed_indirect_frames_make_zero_allocations	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+steady_indexed_indirect_frames_make_zero_allocations	gm_resources_limit(wide: false, size: 6)==3
+steady_indexed_indirect_frames_make_zero_allocations	gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+steady_indexed_indirect_frames_make_zero_allocations	gm_resources_limit(wide: false, size: 6)==3
+steady_indexed_indirect_frames_make_zero_allocations	gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+steady_indexed_indirect_frames_make_zero_allocations	gm_resources_limit(wide: false, size: 6)==3
+steady_indexed_indirect_frames_make_zero_allocations	gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+steady_indexed_indirect_frames_make_zero_allocations	gm_resources_limit(wide: false, size: 6)==3
+steady_indexed_indirect_frames_make_zero_allocations	gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+steady_indexed_indirect_frames_make_zero_allocations	gm_resources_limit(wide: false, size: 6)==3
+steady_indexed_indirect_frames_make_zero_allocations	gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+steady_indexed_indirect_frames_make_zero_allocations	gm_resources_limit(wide: false, size: 6)==3
+steady_indexed_indirect_frames_make_zero_allocations	gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+steady_indexed_indirect_frames_make_zero_allocations	gm_resources_limit(wide: false, size: 6)==3
+steady_indexed_indirect_frames_make_zero_allocations	gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+steady_indexed_indirect_frames_make_zero_allocations	gm_resources_limit(wide: false, size: 6)==3
+steady_indexed_indirect_frames_make_zero_allocations	gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+steady_indexed_indirect_frames_make_zero_allocations	gm_resources_limit(wide: false, size: 6)==3
+steady_indexed_indirect_frames_make_zero_allocations	gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+steady_indexed_indirect_frames_make_zero_allocations	gm_resources_limit(wide: false, size: 6)==3
+steady_indexed_indirect_frames_make_zero_allocations	gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+steady_indexed_indirect_frames_make_zero_allocations	gm_resources_limit(wide: false, size: 6)==3
+steady_indexed_indirect_frames_make_zero_allocations	gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+steady_indexed_indirect_frames_make_zero_allocations	gm_resources_limit(wide: false, size: 6)==3
+steady_indexed_indirect_frames_make_zero_allocations	gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+steady_indexed_indirect_frames_make_zero_allocations	gm_resources_limit(wide: false, size: 6)==3
+steady_indexed_indirect_frames_make_zero_allocations	gm_indirect_count(b"\x00\x00\x00\x10\x16\x00")==1
+wgsl_shader_is_refused_before_encoding	gm_indirect_count(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00")==0
+wgsl_shader_is_refused_before_encoding	gm_indirect_count(b"\x00")==0
+wgsl_shader_is_refused_before_encoding	gm_indirect_count(b"\x00")==0
+wgsl_shader_is_refused_before_encoding	gm_indirect_count(b"")==0

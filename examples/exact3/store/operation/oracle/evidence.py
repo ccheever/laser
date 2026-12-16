@@ -10,6 +10,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 from batches import frames
 from tools import identity
+from results import allocation_refused, completed
 
 s = Path(os.environ['S'])
 arms = ['native-o3', 'native-asan-ubsan', 'pilot']
@@ -34,7 +35,8 @@ def suite(name):
     return sum(map(int, re.findall(r'test result: ok. (\d+) passed; 0 failed; 0 ignored', report)))
 
 
-def passed(result):
+def passed(result, filename):
+    completed(result, s/filename)
     assert result['ok'] and result['arms'] == arms and not result['failed']
     return result['passed']
 
@@ -58,15 +60,15 @@ for line in log('full.log').splitlines():
     if line.strip():
         index, length, result = line.split(maxsplit=2)
         assert int(index) not in batches
-        batches[int(index)] = (int(length), passed(json.loads(result)))
+        batches[int(index)] = (int(length), passed(json.loads(result), f'batch{index}.lsrk'))
 assert sorted(batches) == list(range(115))
 chunks = sum(passed_tests - 6 for _, passed_tests in batches.values())
 assert chunks == 28137
 assert sum(n for n, _ in batches.values()) == decodes + evaluations == 980510
-focused = passed(json.loads(log('all.json')))
-schema = passed(json.loads(log('schema.json')))
+focused = passed(json.loads(log('all.json')), 'all.lsrk')
+schema = passed(json.loads(log('schema.json')), 'schema_tests.lsrk')
 wasm = json.loads(log('wasm.json'))
-assert focused == wasm['passed'] == 55 and schema == 25
+assert focused == wasm['passed'] == 57 and schema == 25
 assert wasm['loans'] == len(counts) and wasm['capacity'] == 24900
 assert 'FixedArray[u8,24900]' not in log('wasm_focus.lsrk')
 good, total = map(int, re.search(r'LEAN (\d+)/(\d+)', log('wasm.log')).groups())
@@ -81,13 +83,16 @@ for row in log('mutation.log').splitlines():
         full[name] = families
 assert set(mutants) == {row.split()[0] for row in Path('oracle/mutations.tsv').read_text().splitlines()}
 assert all(n > 0 or name in full for name,n in mutants.items())
-assert all(mutants[k] > 0 for k in ('n1_drift', 'n2_code', 'n3_unique', 'n4_reply'))
+assert all(mutants[k] > 0 for k in ('n1_drift', 'n2_code', 'n3_unique', 'n4_reply', 'strict_plus'))
 assert set(full) >= {'a09_group','a11_text'}
 assert len([name for name in mutants if re.match(r'a\d\d_', name)]) == 20
 assert json.loads(log('schema_mutation.json'))['failed']
 assert json.loads(log('capacity_mutation.json'))['failed'] == 10
-assert 'op_finish failed certify no_alloc' in log('alloc.log')
-assert log('hex.log').strip() == 'hex: 256 encodes + 1024 decodes'
+assert allocation_refused(log('alloc.log'))
+hex_cases, generated = log('hex.log').splitlines()
+assert hex_cases == 'hex: 256 encodes + 1024 decodes'
+forms, receipts = map(int, re.fullmatch(r'generated: (\d+) forms \+ (\d+) receipts', generated).groups())
+assert min(forms, receipts) >= 1_000_000
 assert suite('cargo.log') == suite('own.log') == 33 and suite('replog') == 35
 assert suite('dependent.log') == 19
 negative = json.loads(log('negative.json'))
@@ -104,12 +109,13 @@ assert tools == identity(), 'toolchain changed during the run'
 report = {
     'crate': 'exact-operation',
     **tools,
+    'base_snapshot': Path('vendor/base/SNAPSHOT').read_text().strip(),
     'exact3_pin': os.environ['EXACT3_PIN'],
     'host': dict(system=platform.platform(), machine=platform.machine()),
     'command': './check.sh',
     'rungs': {
         '1': {
-            'commands': ['python3 oracle/tools.py', 'bash join.sh', 'laser build $S/{table,op,operation}.lsrk --release --lean --target=native64 --emit-abi <output> (each)'],
+            'commands': ['python3 oracle/tools.py', 'python3 ../../base/refresh.py vendor/base', 'bash join.sh', 'laser build $S/{table,op,operation}.lsrk --release --lean --target=native64 --emit-abi <output> (each)'],
             'table': approved('table.log'), 'op': approved('build'),
             'operation_with_bridge': approved('integrate.log'),
         },
@@ -126,6 +132,7 @@ report = {
             ],
             'reference_tests': suite('cargo.log'), 'instrumented_tests': suite('replog'),
             'host_only': sorted(host), 'native_hex_comparisons': 1280, 'arms': arms,
+            'native_generated_forms': forms, 'native_generated_receipts': receipts,
             'schema_tests': schema, 'rust_table_constants': 32,
             'focused_tests': focused, 'wasm32_focused': wasm,
             'batches': len(batches), 'chunk_tests': chunks, 'frames': decodes+evaluations,

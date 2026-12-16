@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+tickets.lsrk	12	1	left<right	false	refused	3	while left<right:
+tickets.lsrk	12	1	<	<=	refused	7	while left<right:
+tickets.lsrk	15	1	at.ticket<ticket	false	refused	2	if at.ticket<ticket: left=mid+1
+tickets.lsrk	22	1	tickets.len>available	true	refused	1	if tickets.len>available: return false
+tickets.lsrk	22	1	false	true	refused	3	if tickets.len>available: return false
+tickets.lsrk	28	1	false	true	refused	2	return false
+tickets.lsrk	39	1	rank>=count	false	refused	2	if rank>=count: return 0
+tickets.lsrk	44	1	rank>=count	true	refused	2	if rank>=count: return 0
+tickets.lsrk	44	1	>=	>	refused	2	if rank>=count: return 0
+tickets.lsrk	44	1	rank>=count	false	refused	2	if rank>=count: return 0
+tickets.lsrk	50	1	rank==count	false	refused	1	if rank==count: return 0
+tickets.lsrk	52	1	row.ticket!=ticket	false	refused	2	if row.ticket!=ticket: return 0
+tickets.lsrk	52	1	!=	==	refused	2	if row.ticket!=ticket: return 0
+tickets.lsrk	62	1	==	!=	refused	2	if count==4294967295: return 0
+tickets.lsrk	62	1	count==4294967295	true	refused	3	if count==4294967295: return 0
+tickets.lsrk	63	1	count==rows.len	false	refused	2	if count==rows.len:
+tickets.lsrk	78	1	==	!=	refused	2	if rank==count: return 0
+tickets.lsrk	78	1	rank==count	true	refused	2	if rank==count: return 0
+tickets.lsrk	78	1	rank==count	false	refused	2	if rank==count: return 0
+tickets.lsrk	80	1	old.ticket!=ticket	true	refused	2	if old.ticket!=ticket: return 0
+tickets.lsrk	80	1	!=	==	refused	3	if old.ticket!=ticket: return 0
+tickets.lsrk	82	1	<	<=	refused	0	for i in rank..<count:
+tickets.lsrk	94	1	false	true	refused	2	if dst.len<count: return false
+tickets.lsrk	94	1	dst.len<count	false	refused	2	if dst.len<count: return false
+tickets.lsrk	95	1	<	<=	refused	0	for i in 0..<count:
+tickets.lsrk	98	1	true	false	refused	1	return true
+tickets.lsrk	104	1	dropped.len<count	true	refused	1	if dropped.len<count: return 4294967296
+tickets.lsrk	104	1	<	<=	refused	2	if dropped.len<count: return 4294967296
+tickets.lsrk	106	1	>=	>	refused	2	if keep[i-1]>=keep[i]: return 4294967296
+tickets.lsrk	110	1	<	<=	refused	0	for i in 0..<count:
+tickets.lsrk	112	1	read<keep.len and keep[read]<row.ticket	false	refused	2	while read<keep.len and keep[read]<row.ticket:
+tickets.lsrk	112	1	and	or	refused	2	while read<keep.len and keep[read]<row.ticket:
+tickets.lsrk	112	1	<	<=	refused	2	while read<keep.len and keep[read]<row.ticket:
+tickets.lsrk	114	1	==	!=	refused	2	if read<keep.len and keep[read]==row.ticket:
+tickets.lsrk	114	1	read<keep.len and keep[read]==row.ticket	false	refused	2	if read<keep.len and keep[read]==row.ticket:
+tickets.lsrk	114	1	read<keep.len and keep[read]==row.ticket	true	refused	2	if read<keep.len and keep[read]==row.ticket:
+tickets.lsrk	120	1	<	<=	refused	0	for i in 0..<lost:
+tickets.lsrk	133	1	pending.len>dst.len	false	refused	2	if pending.len>dst.len: return false
+tickets.lsrk	133	1	pending.len>dst.len	true	refused	2	if pending.len>dst.len: return false
+tickets.lsrk	137	1	true	false	refused	2	return true

@@ -1,6 +1,6 @@
 # Apple account origin
 
-Experimental port. The table defines the target interface. See
+Experimental port. See the [audit response](AUDIT-RESPONSE.md). The table defines the target interface. See
 [coverage.csv](coverage.csv) for implemented scope. K names omit the
 `ao_` prefix. The crate root groups these entries, with origin C
 entries restricted to Apple. The ABI passes text as borrowed UTF-8 and
@@ -8,7 +8,7 @@ uses u32 offsets, u64 counts and explicit presence tags.
 
 | Rust public item | K operation or boundary | State owner |
 |---|---|---|
-| wait_ns, AccountOrigin::wait_ns | wait | K selects idle or elapsed nanoseconds from host clock samples |
+| wait_ns, AccountOrigin::wait_ns | delay, wait | Rust compares Instants and supplies duration components. K selects idle or elapsed and wraps to u64 nanoseconds |
 | Request { id, method, url, headers, body }, Debug | issue, token, host debug | K numbers work, host carries owned payloads and redacts values |
 | Answer::Response { status, headers, body }, Failed { kind, message } | response, token_result | K selects completion, host transfers buffers |
 | TOKEN_WAIT, SheetDone, SendDone | timeout, gate, inbox, land | K controls cancellation and debt, host retains callbacks until consumed |
@@ -46,7 +46,8 @@ considering adoption. Keep shipping Rust for all unresolved costs.
 
 Set RUST_TREE to the pinned Exact3 workspace, with LASER, LASER_LEAN_CHECK,
 K_PIN, EXACT3_PIN, RUSTUP_TOOLCHAIN, LASER_CACHE_DIR and CARGO_TARGET_DIR
-from the port environment. Run `./check.sh` to compare the committed vectors,
+from the port environment. The full run requires a 64-bit host with room
+for a 4 GiB test input, offline Cargo dependencies, kmutate and Node. Run `./check.sh` to compare the committed vectors,
 `./check.sh replay` for K alone, or `./check.sh bench` for the wait workload.
 The benchmark prints Rust, K and Rust repeat per line in nanoseconds for
 512,000 calls. Lines marked codecs measure 1,024 combined round trips
@@ -59,6 +60,10 @@ profile including thin LTO. Capture both streams and run
 
 Six source rows have differential evidence for part of their behavior.
 The Rust reexport module and all four test files have no rung. The
+lifecycle tests and their fixtures are `replayed`: 32 of the 34 cases
+entered K in the unmodified integrated suite. The other two are law
+controls that call no crate body. Rung 3 needs a Cargo dependent, and
+there is none at the pin. The
 Rust tests and Apple ABI remain in the scratch overlay. A name in the
 table above reserves the intended interface. Public constants, including
 `SERVICE`, `TOKEN_WAIT`, `RECORD`, `SILENT` and `SESSION`, still exist in
@@ -74,8 +79,19 @@ defaults. K writes field, OAuth and grant refusal messages.
 * K header and record code accepts borrowed bytes. Validate the enclosing
   K record before passing its spans into validation and grant selection.
   Treat all buffers as private until success. The host materializes the
-  public strings and vectors. Inputs and scratch must fit u32. A trap
-  invalidates the in-progress output.
+  public strings and vectors. Each K loan must fit u32. Rust keeps
+  the original codecs as wide_* functions for header fields longer than
+  u32::MAX minus four, header lists over u32::MAX bytes, records over
+  u32::MAX minus 128 bytes on read, URL scratch exceeding a single loan
+  and writes whose data plus field count exceed u32::MAX. The limit on
+  record reads reserves room for an invalid grant in the error text.
+  These wider inputs receive no K credit. A trap invalidates pending
+  output.
+* Callback and view strings cross the ABI in pages of at most 1 MiB.
+  K defers a partial trailing scalar on nonfinal pages. A view error
+  carries a u64 global byte index. Rust revalidates the admitted bytes
+  to lend a safe str. Scope spans are checked in place with oa_field,
+  so OAuth scratch scales with URL fields only.
 * The linked K dependencies are vendored unchanged from grants, secrets,
   apple/auth, auth/oauth and base 006. [Join order](oracle/join.py) selects
   the declarations used and normalizes indentation. K calls the OAuth
@@ -99,25 +115,35 @@ scratch build that returns early from every generated origin binding.
 Each required post-call marker is also removed in isolation from the
 observed set. The check must reject the missing entry. This trace audit
 does not measure the behavioral effect of every individual bypass.
-Non-Apple hosts use the recorded Apple completion vectors. The seeded
+The portable probe additionally runs five real adapter paths against
+the baseline library and a second K library with changed outputs. The
+test requires the answers to change and tries the two discard mutations
+in a separate scratch copy. Non-Apple hosts use the recorded Apple
+completion vectors and run the same portable probe. The seeded
 generator compares header and record reads and writes, lossy callback
 conversion and view text diagnostics on a million inputs each.
 See the saved counts of original Rust lines still present in the mixed
 overlay. The comparison ignores blank lines, full-line comments and the
 unit test sections and matches remaining stripped lines in order.
 
-For the longer mutation campaign, run the following from this directory.
-The first command uses a disposable copy per fault. The second collects
-the output after checking each survivor against mutation-survivors.tsv.
-The normal check verifies source hashes and the saved rows and reruns
-one runtime fault per implementation file.
+The full check runs kmutate on each K file whose text changed since its
+last sweep. `oracle/measured.json` keeps each file's hash and the
+compiler its sweep ran under. The other files keep their recorded rows,
+as COMPILER.md update 6 asks. Set `AO_KMUTATE_ALL=1` to sweep all seven.
+Each copy joins the implementation with its dependencies, committed Rust
+answers and private tests. The check also runs nine fresh changes
+against the whole replay. To repeat only the mutation campaign, run the
+commands below. The second command merges the measured rows, checks
+source identity and verifies each survivor explanation. Each command
+writes its own data under CARGO_TARGET_DIR or in the crate's oracle
+directory.
 
 ```sh
 ./oracle/mutate.sh carrier ffi host launch startup view wait
-python3 -B oracle/audit.py
+python3 -B oracle/audit.py carrier ffi host launch startup view wait
 ```
 
-The handwritten K implementation is 672 lines. Test scaffolding includes
-772 Rust lines in the top-level oracle files, 653 Rust lines and 226
+The handwritten K implementation is 710 lines. Test scaffolding includes
+894 Rust lines in the top-level oracle files, 759 Rust lines and 229
 Python lines in the adapter, plus the runners, generated vectors and
 private K tests. None is counted as a ported Rust source line.

@@ -1,0 +1,165 @@
+// Portable decisions of the development server. The caller lends only
+// validated Rust strings (except for the header-token byte). A negative
+// result from a writer denotes inadequate scratch unless otherwise noted.
+@export_abi
+pub fn studio_segment(s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len==0 or host_equal(a: s, b: b".") or host_equal(a: s, b: b".."): return false
+	for i in 0..<s.len:
+		let c=as_u32(s[i])
+		if c==0 or c==47 or c==92: return false
+	return true
+
+@export_abi
+pub fn studio_token(c: u8) -> bool:
+	facets fuel
+	let x=as_u32(c)
+	if x>=48 and x<=57: return true
+	if x>=65 and x<=90: return true
+	if x>=97 and x<=122: return true
+	let extra=b"!#$%&'*+-.^_\x60|~"
+	for i in 0..<extra.len:
+		if extra[i]==c: return true
+	return false
+
+// Pack two bounds so that Rust can return the original borrowed string.
+@export_abi
+pub fn studio_ows(s: Slice[u8]) -> u64:
+	facets fuel
+	var left: u32=0
+	var right=s.len
+	while left<right:
+		if s[left]!=32 and s[left]!=9: break
+		left+=1
+	while left<right:
+		if s[right-1]!=32 and s[right-1]!=9: break
+		right-=1
+	return (as_u64(left)<<32)|as_u64(right)
+
+// The failure codes come before the write so callers can distinguish
+// a malformed line from an insufficient diagnostic buffer.
+@export_abi
+pub fn studio_line(s: Slice[u8]) -> i64:
+	facets fuel
+	if s.len==0 or s[s.len-1]!=10: return -1
+	var n=s.len-1
+	if n>0 and s[n-1]==13: n-=1
+	for i in 0..<n:
+		if s[i]==13: return -2
+	return as_i64(n)
+
+// Preserve syntax precedence. A non-digit after a long decimal still
+// makes the entire field malformed. Rust usize is 64 bits on both hosts.
+@export_abi
+pub fn studio_length(s: Slice[u8]) -> i64:
+	facets fuel
+	if s.len==0 or (s.len>1 and s[0]==48): return -3
+	for i in 0..<s.len:
+		if s[i]<48 or s[i]>57: return -3
+	var n: u64=0
+	for i in 0..<s.len:
+		let d=as_u64(s[i])-48
+		if n>1844674407370955161 or (n==1844674407370955161 and d>5): return -4
+		n=n*10+d
+	if n>4194304: return -5
+	return as_i64(n)
+
+@export_abi
+pub fn studio_http_error(code: i64, raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if code== -1: return host_copy(s: b"truncated HTTP header line", edit dst:)
+	if code== -2: return host_copy(s: b"bare CR in HTTP header line", edit dst:)
+	if code== -3: return host_copy(s: b"invalid Content-Length", edit dst:)
+	if code== -4: return host_copy(s: b"Content-Length exceeds 4194304 bytes", edit dst:)
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: b"Content-Length ")
+	let b=host_write(edit w:, edit dst:, s: raw)
+	let c=host_write(edit w:, edit dst:, s: b" exceeds 4194304 bytes")
+	return host_result(w)
+
+@export_abi
+pub fn studio_http_status(code: i64) -> u32:
+	if code== -4 or code== -5: return 413
+	return 400
+
+@export_abi
+pub fn studio_reason(status: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if status==200: return host_copy(s: b"OK", edit dst:)
+	if status==400: return host_copy(s: b"Bad Request", edit dst:)
+	if status==403: return host_copy(s: b"Forbidden", edit dst:)
+	if status==404: return host_copy(s: b"Not Found", edit dst:)
+	if status==405: return host_copy(s: b"Method Not Allowed", edit dst:)
+	if status==408: return host_copy(s: b"Request Timeout", edit dst:)
+	if status==413: return host_copy(s: b"Payload Too Large", edit dst:)
+	if status==503: return host_copy(s: b"Service Unavailable", edit dst:)
+	return host_copy(s: b"Conflict", edit dst:)
+
+fn studio_ascii_prefix(s, prefix: Slice[u8]) -> bool:
+	facets fuel
+	if s.len<prefix.len: return false
+	for i in 0..<prefix.len:
+		var c=as_u32(s[i])
+		if c>=65 and c<=90: c+=32
+		if c!=as_u32(prefix[i]): return false
+	return true
+
+@export_abi
+pub fn studio_endpoint(s: Slice[u8], port: u32, origin: bool) -> bool:
+	facets fuel
+	var start: u32=0
+	if origin:
+		if not studio_ascii_prefix(s:, prefix: b"http://"): return false
+		start=7
+	let address=s.tail(start)
+	var n: u32=9
+	if studio_ascii_prefix(s: address, prefix: b"[::1]"):
+		n=5
+	else:
+		if not studio_ascii_prefix(s: address, prefix: b"localhost") and not studio_ascii_prefix(s: address, prefix: b"127.0.0.1"): return false
+	if address.len==n: return port==80
+	if address[n]!=58: return false
+	var number: FixedArray[u8,10]=fixed_new()
+	let written=base_digits(bits: as_u64(port), is_signed: false, edit dst: number.as_mut_slice())
+	return host_equal(a: address.tail(n+1), b: number.as_slice().take(as_u32(written)))
+
+// Decode percent escapes before applying the same replacement spans as
+// String::from_utf8_lossy. u8::from_str_radix also accepts a leading '+'.
+@export_abi
+pub fn studio_decode(s: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if tmp.len<s.len: return -1
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		var c=s[i]
+		if c==37 and s.len-i>=3:
+			var a=base_nibble(as_u32(s[i+1]))
+			if s[i+1]==43: a=0
+			let b=base_nibble(as_u32(s[i+2]))
+			if a<16 and b<16:
+				c=as_u8(a*16+b)
+				i+=2
+		tmp[n]=c
+		n+=1
+		i+=1
+	i=0
+	var used: u32=0
+	while i<n:
+		let step=base_scalar(s: tmp.take(n), at: i)
+		let end=as_u32(step>>32)
+		if as_u32(step)==0xffffffff:
+			if dst.len-used<3: return -1
+			dst[used]=239
+			dst[used+1]=191
+			dst[used+2]=189
+			used+=3
+			if end==0: break
+			i+=end
+		else:
+			if end-i>dst.len-used: return -1
+			while i<end:
+				dst[used]=tmp[i]
+				i+=1
+				used+=1
+	return as_i64(used)

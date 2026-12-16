@@ -1,0 +1,204 @@
+// Inputs are the syntax projection in preorder. 0 opaque, 1 unset,
+// 2 string, 3 number, 4 conditional, 5 match and 6 let. Conditions,
+// scrutinees and bindings are opaque references in the original nodes.
+fn cl_component_leaf(name: Slice[u8], kind: u8, bits: u64, index: u32) -> u32:
+  facets no_gc, fuel
+  if kind==1: return 0
+  let count=cl_same(a: name, b: b"column-count")
+  let longhand=count or cl_same(a: name, b: b"column-rule-width")
+  let vertical=cl_same(a: name, b: b"vertical-align")
+  let font=cl_same(a: name, b: b"font")
+  if kind==2:
+    if longhand: return 1
+    if vertical: return 2
+    if font: return 4
+    if name.len>=9 and cl_same(a: name.tail(name.len-9), b: b"-timeline"): return 5
+    if cl_same(a: name, b: b"columns"): return 8
+    if cl_same(a: name, b: b"text-box-edge") or cl_same(a: name, b: b"text-box"): return 9
+    if cl_same(a: name, b: b"text-decoration"): return 10
+    return 11
+  if kind==3:
+    if vertical:
+      if index==0: return 3
+      return 0
+    if font: return 6
+    if count and f64_from_bits(bits)<1.0: return 7
+    if longhand: return 0
+    return 12
+  if longhand: return 0
+  return 13
+
+fn cl_component_pick(name: Slice[u8], op, index: u32) -> u32:
+  facets no_gc, fuel
+  if op==9 and cl_same(a: name, b: b"text-box-edge"): return 1
+  if op==11: return index%3
+  return index
+
+// Repurpose the traversal stack once every parent has been closed.
+// Word zero reports the maximum number of live expression loans.
+// A constructor replaces its first input. Binary constructors consume
+// the second slot and free it for the next leaf.
+fn cl_component_slots(plan: Slice[u32], edit stack: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let count=plan.len/3
+  if count==0 or plan.len%3!=0 or count>stack.len/2: return false
+  var live: u32=0
+  var peak: u32=0
+  for i in 0..<count:
+    let op=plan[i*3+1]
+    if op>16: return false
+    var second=CL_NONE
+    if op<14:
+      live+=1
+      if live>peak: peak=live
+    else if op==16:
+      if live==0: return false
+    else:
+      if live<2: return false
+      live-=1
+      second=live
+    stack[i*2]=second
+    stack[i*2+1]=live-1
+  if live!=1: return false
+  stack[0]=peak
+  return true
+
+// Emit a service or copy for every leaf, followed by its completed
+// ancestors. This preserves first-error order without evaluating the
+// unprojected expressions. Each triple is node, opcode, component.
+@export_abi
+pub fn cl_styles_component(name, kinds: Slice[u8], values: Slice[u64], index: u32, edit stack: Slice[u32], edit plan: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name) or kinds.len==0 or kinds.len!=values.len: return CL_NONE
+  if kinds.len>stack.len/2 or kinds.len>plan.len/3: return CL_NONE
+  var depth: u32=0
+  var n: u32=0
+  for i in 0..<kinds.len:
+    if depth==0 and i>0: return CL_NONE
+    let kind=kinds[i]
+    if kind>6: return CL_NONE
+    if kind>=4:
+      stack[2*depth]=i
+      stack[2*depth+1]=2
+      if kind==6: stack[2*depth+1]=1
+      depth+=1
+      continue
+    let op=cl_component_leaf(name:, kind:, bits: values[i], index:)
+    plan[n]=i
+    plan[n+1]=op
+    plan[n+2]=cl_component_pick(name:, op:, index:)
+    n+=3
+    while depth>0:
+      let top=2*(depth-1)
+      stack[top+1]-=1
+      if stack[top+1]!=0: break
+      let parent=stack[top]
+      plan[n]=parent
+      plan[n+1]=10+as_u32(kinds[parent])
+      plan[n+2]=index
+      n+=3
+      depth-=1
+  if depth!=0: return CL_NONE
+  if not cl_component_slots(plan: plan.take(n), edit stack:): return CL_NONE
+  return n
+
+// A named width stays a string. Other widths have already passed
+// the CSS grammar. Convert in binary64, even for an f32 underflow.
+@export_abi
+pub fn cl_styles_component_width(part: Slice[u8], edit dst: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(part): return CL_NONE
+  if cl_border_named(part): return 0
+  if dst.len==0: return CL_NONE
+  var end=part.len
+  var factor: f64=1.0
+  if end>=2:
+    let unit=part.tail(end-2)
+    if cl_same(a: unit, b: b"pt"):
+      factor=4.0/3.0
+      end-=2
+    else if cl_same(a: unit, b: b"px"):
+      end-=2
+  let value=num_parse_f64(part.take(end))
+  if value.status!=0: return CL_NONE
+  dst[0]=f64_to_bits(f64_from_bits(value.bits)*factor)
+  return 1
+
+// The border service emits width, style and colour as three counted
+// UTF-8 fields. Validate the entire reply before publishing the borrowed
+// byte range or the converted f64. Only the width admits a number.
+@export_abi
+pub fn cl_styles_border_part(fields: Slice[u8], slot: u32, edit word: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if slot>=3 or word.len==0: return CL_NONE
+  var p: u32=0
+  var start: u32=0
+  var size: u32=0
+  for i in 0..<3:
+    if fields.len-p<4: return CL_NONE
+    let count=fields.read_u32_le(p)
+    p+=4
+    if count>fields.len-p: return CL_NONE
+    if not cl_text(fields.tail(p).take(count)): return CL_NONE
+    if i==slot:
+      start=p
+      size=count
+    p+=count
+  if p!=fields.len: return CL_NONE
+  if slot==0:
+    let op=cl_styles_component_width(part: fields.tail(start).take(size), edit dst: word)
+    if op!=0: return op
+  word[0]=(as_u64(size)<<32)|as_u64(start)
+  return 0
+
+fn cl_component_number(name: Slice[u8], bits: u64, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var scratch: FixedArray[u8,384]=fixed_new()
+  let formatted=num_format(edit dst: scratch.as_mut_slice(), bits:, mode: 0, frac: 0)
+  if formatted.status!=0: return CL_NONE
+  let number=scratch.as_slice().take(formatted.end)
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"`: `")
+  n=cl_put(edit dst:, pos: n, part: number)
+  n=cl_put(edit dst:, pos: n, part: b"` is a number, and a CSS shorthand is a string")
+  let value=f64_from_bits(bits)
+  let border=name.len>=6 and cl_same(a: name.take(6), b: b"border")
+  let finite=(f32_to_bits(f64_to_f32(value))&2139095040)!=2139095040
+  if border and value>=0.0 and finite:
+    if value==0.0: return cl_put(edit dst:, pos: n, part: b", so write `\"0\"`")
+    n=cl_put(edit dst:, pos: n, part: b", as CSS writes it: `\"")
+    n=cl_put(edit dst:, pos: n, part: number)
+    return cl_put(edit dst:, pos: n, part: b"px solid -exact-separator\"`")
+  return cl_put(edit dst:, pos: n, part: b", as CSS writes it")
+
+fn cl_component_hint(name: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"border"):
+    return cl_put(edit dst:, pos:, part: b"; write the longhands (`border-width=1 border-style=\"solid\" border-color=...`) or an inline literal choice (`border=(cond ? \"1px solid #...\" : \"1px solid #...\")`)")
+  if cl_same(a: name, b: b"column-rule"):
+    return cl_put(edit dst:, pos:, part: b"; write `column-rule-width=... column-rule-style=\"solid\" column-rule-color=...` or an inline literal choice")
+  let vertical=cl_same(a: name, b: b"border-top") or cl_same(a: name, b: b"border-bottom")
+  let lateral=cl_same(a: name, b: b"border-left") or cl_same(a: name, b: b"border-right")
+  if not vertical and not lateral: return pos
+  var n=cl_put(edit dst:, pos:, part: b"; write `")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"-width=1 ")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"-style=\"solid\" ")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"-color=...` or an inline literal choice (`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  return cl_put(edit dst:, pos: n, part: b"=(cond ? \"1px solid #...\" : \"1px solid #...\")`)")
+
+@export_abi
+pub fn cl_styles_component_error(name: Slice[u8], op: u32, bits: u64, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  if op==7: return cl_put(edit dst:, pos: 0, part: b"lower-attr-value\x00`column-count` is a positive integer or `auto`")
+  if op==12: return cl_component_number(name:, bits:, edit dst:)
+  if op!=13: return CL_NONE
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-css-shorthand\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` takes a literal CSS shorthand or a choice of literals; computed strings cannot be split into longhands")
+  return cl_component_hint(name:, pos: n, edit dst:)

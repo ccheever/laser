@@ -221,6 +221,24 @@ mod generated {
         let items = [(true, title, other), (false, "", ""), (true, other, "")];
         let count = if i % 31 == 0 { 0 } else { 1 + i as usize % 3 };
         let expected = option_case(LayoutKind::Select, true, true, current, &items[..count]);
+        // Force byte windows through the middle of UTF-8 scalars.
+        let mut wide=vec![1];
+        let mut state=[0];
+        let mut chunk=[0;8];
+        let mut feed=|finish:bool,a:&str,b:&str| {
+            let total=if finish {current.len()} else {a.len().max(b.len())}.max(1);
+            for pos in (0..total).step_by(7) {
+                let range=|s:&str|pos.min(s.len())..(pos+7).min(s.len());
+                let limit=pos+7+usize::from(!finish && pos+7>=total);
+                let n=cl_label_chunk(finish,pos+7>=total,!a.is_empty(),!b.is_empty(),
+                    &a.as_bytes()[range(a)],&b.as_bytes()[range(b)],&current.as_bytes()[pos.min(current.len())..limit.min(current.len())],
+                    &mut state,&mut chunk).unwrap();
+                wide.extend(chunk[..n as usize].iter().copied().map(u32::from));
+            }
+        };
+        for &(live,a,b) in &items[..count] {if live {feed(false,a,b);}}
+        feed(true,"","");
+        assert_eq!(wide,expected);
         let mut rows = vec![];
         let mut bytes = vec![];
         for &(live, a, b) in &items[..count] {
@@ -267,6 +285,22 @@ mod generated {
             text,
         )
         .unwrap();
+        let prev=old.unwrap_or("").as_bytes();
+        let total=prev.len().max(text.len()).max(1);
+        let mut wide=6;
+        for pos in (0..total).step_by(5) {
+            let range=|s:&[u8]|pos.min(s.len())..(pos+5).min(s.len());
+            wide=cl_res_chunk(1,flags,op,old.is_some(),pos+5>=total,
+                &prev[range(prev)],&text[range(text)]).unwrap();
+            if wide!=6 {break;}
+        }
+        assert_eq!(wide,action);
+        // Combine the K address and the two in-page offsets. The
+        // original slot/generation pair must be recoverable losslessly.
+        let generation=i.wrapping_mul(0x9e3779b9);
+        let page=cl_res_page(i,generation).unwrap();
+        assert_eq!((((page>>18)<<14) as u32 | i&16383,
+                    ((page&262143)<<14) as u32 | generation&16383),(i,generation));
         let mut out = vec![0; text.len() + 12];
         let written = cl_reservation_write(&store, 7, 0, 1, flags, op, text, &mut out).unwrap();
         assert_eq!(written >> 32, action as u64);

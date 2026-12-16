@@ -1,0 +1,51 @@
+fn gb_stream_test(data, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 256]=fixed_new()
+	var n=gb_unpack(bytes: data, edit dst: words.as_mut_slice())
+	var job: WordStream=WordStream()
+	if not job.gb_begin(bound: words[3]): return false
+	var i: u32=5
+	while i<n:
+		let size=job.gb_feed(edit words: words.as_mut_slice().take_mut(n).tail_mut(i))
+		if size==0: return false
+		i+=size
+	let insert=job.gb_end(edit header: words.as_mut_slice().take_mut(5))
+	if insert>as_u64(n): return false
+	if insert!=0:
+		words[n]=65536
+		if job.gb_shift(edit words: words.as_mut_slice().tail_mut(n).take_mut(3), first: false): return false
+		if not job.gb_shift(edit words: words.as_mut_slice().tail_mut(n).take_mut(4), first: false): return false
+		if words[n]!=65536: return false
+		while i>as_u32(insert):
+			let left=i-as_u32(insert)
+			var k: u32=3
+			if left<k: k=left
+			i-=k
+			if not job.gb_shift(edit words: words.as_mut_slice().tail_mut(i).take_mut(k+4), first: i==as_u32(insert)): return false
+		n+=4
+	return gb_same(words: words.as_slice().take(n), expected:)
+
+pub fn test_stream_limits() -> bool:
+	facets no_gc, fuel
+	var job: WordStream=WordStream()
+	var ids: Arena[u32]=arena_new(0)
+	if gb_member(ids:, value: 8): return false
+	if not ids.push(8): return false
+	if not gb_member(ids:, value: 8) or gb_member(ids:, value: 9): return false
+	var words: FixedArray[u32, 5]=fixed_new()
+	words[0]=65536
+	if job.gb_feed(edit words: words.as_mut_slice())!=0: return false
+	if job.gb_begin(bound: 0): return false
+	if not job.gb_begin(bound: 9): return false
+	if job.gb_begin(bound: 9): return false
+	if job.gb_feed(edit words: words.as_mut_slice().take_mut(0))!=0: return false
+	if job.gb_feed(edit words: words.as_mut_slice().take_mut(1))!=1: return false
+	words[0]=0
+	if job.gb_feed(edit words: words.as_mut_slice())!=0: return false
+	words[0]=393216
+	if job.gb_feed(edit words: words.as_mut_slice())!=0: return false
+	if job.gb_end(edit header: words.as_mut_slice())!=18446744073709551615: return false
+	words[3]=9
+	if job.gb_end(edit header: words.as_mut_slice().take_mut(4))!=18446744073709551615: return false
+	if job.gb_end(edit header: words.as_mut_slice())!=0: return false
+	return not job.gb_shift(edit words: words.as_mut_slice(), first: true)

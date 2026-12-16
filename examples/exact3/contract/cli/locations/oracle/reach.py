@@ -27,15 +27,18 @@ behavior=runner('tests/behavior.rs')
 def cases(exe):
     output=subprocess.check_output([exe,'--list'],text=True,cwd=cwd,env=env)
     return re.findall(r'^(\S+): test$',output,re.M)
-def check(exe,name,skip=''):
+def check(exe,name,skip='',fault=''):
     with tempfile.TemporaryDirectory(dir=trace) as tmp:
         probe=name.startswith('corpus::')
         args=[exe,name[8:]] if probe else [exe,'--test-threads=1','--exact',name]
         proc=subprocess.run(args,cwd=tree if probe else cwd,
                             stdout=subprocess.DEVNULL if probe else subprocess.PIPE,stderr=subprocess.PIPE,
-                            env=dict(env,LOC_TRACE=tmp,LOC_SKIP=skip))
+                            env=dict(env,LOC_TRACE=tmp,LOC_SKIP=skip,LOC_DIAGNOSTIC=fault))
         called={f.name for f in Path(tmp).iterdir()}
-        if skip:
+        if fault:
+            assert 'cli_loc_errors' in called and proc.returncode and b'1 failed' in proc.stdout
+            if fault=='changed-id': assert b'bake-zero-size-changed' in proc.stdout
+        elif skip:
             assert ('skip-'+skip in called and skip not in called and proc.returncode), (name,skip,proc.stderr[-500:])
         else:
             assert not proc.returncode and (probe or b'1 passed; 0 failed' in proc.stdout),(name,proc.stderr[-500:])
@@ -60,6 +63,8 @@ for file in ('hello','notes','forma-starter','duo-lab'):
 commands['corpus::conditional']=work/'corpus-adapted'
 observations['corpus::conditional']=check(work/'corpus-adapted','corpus::conditional')
 def needed(name):
+    if name=='corpus::apps/hello/app.contract':
+        return {'cli_loc_graph','cli_loc_create','cli_loc_publication','cli_loc_context','cli_loc_sources','cli_loc_relocate'}
     if name=='corpus::conditional':return {'cli_token_links','cli_loc_selections'}
     if name.startswith('source_locations::'):return set()
     if name.startswith('map::'):
@@ -67,7 +72,7 @@ def needed(name):
             return {'cli_public_path'}
         return {'cli_loc_table'}
     if name.startswith('source_map::'):
-        if 'measured_bake_refusal' in name:return {'cli_loc_bake','cli_loc_related_note'}
+        if 'measured_bake_refusal' in name:return {'cli_loc_bake','cli_loc_related_note','cli_loc_errors'}
         if 'development_compile_inside' in name:return {'cli_source_map_caller_record_count'}
         if 'compiled_instances_keep' in name:return {'cli_loc_table'}
         return {'cli_source_map_json'}
@@ -90,7 +95,10 @@ for function in sorted(entries & set(witnesses)):
     name=witnesses[function]
     check(commands[name],name,function)
     negative[function]=name
-summary=dict(command='python3 oracle/reach.py',calls=observations,missing=missing,counts=counts,
+bake=next(n for n in required if 'measured_bake_refusal' in n)
+faults=['omitted','changed-id']
+for fault in faults: check(integration,bake,fault=fault)
+summary=dict(diagnostic_faults=faults,command='python3 oracle/reach.py',calls=observations,missing=missing,counts=counts,
              seeded_skips=negative,untested=sorted(additional))
 info['reach']=summary
 info_path.write_text(json.dumps(info,indent=2)+'\n')

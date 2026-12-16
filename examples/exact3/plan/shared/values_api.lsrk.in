@@ -1,0 +1,10 @@
+// The entry points of shared/values.lsrk. publish.py makes the production
+// functions in its VALUE_PUBLIC list public and adds every declaration they
+// reach. They are Rust's Value, Str and Items API (values/README.md).
+//
+// The caller owns the value store: slots (Arena[PlanValuesSlot]) and cells
+// (Arena[PlanValue]). A PlanValue is two words: a scalar, or a held
+// reference into the store. Copying a PlanValue lends it; plan_value_retain
+// makes the copy a second holder (Rust's clone) and plan_value_release
+// drops one holder (Rust's drop), freeing the last. A refused construction
+// returns a value whose tag is 8 or more and holds nothing.

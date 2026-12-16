@@ -1,3 +1,0 @@
-// plan/README.md, CollectionPlan::from_plan_paged. Proposed job handle.
-pub fn cl_col_repro_paging(candidate: u32, edit dst: Slice[u8]) -> u32:
-  return plan_collection_plan_from_plan_paged(candidate, edit dst:)

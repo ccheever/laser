@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "cases": [
     "component_factories::tests::hello_stays_zero_js_with_component_factories_enabled",
@@ -16,8 +16,8 @@
   "profile": "Cargo test, debug=0, release K",
   "binaries": {
     "k": {
-      "log": "adapter0.log",
-      "sha256": "40a884772382cf87214e90fe7451c40bbbc5f3edfc6ab76f43b54d16bc2acd4a"
+      "log": "focused0.log",
+      "sha256": "43b86a5508369ccddbb44276c31e594ecf843fb72247c835e016fef8740aaa81"
     },
     "rust": {
       "log": "pages.log",
@@ -27,108 +27,108 @@
   "samples": [
     {
       "k": {
-        "elapsed_ns": 1576814250,
-        "peak_rss_bytes": 108789760
+        "elapsed_ns": 1750726584,
+        "peak_rss_bytes": 110804992
       },
       "rust": {
-        "elapsed_ns": 7934985334,
-        "peak_rss_bytes": 110460928
+        "elapsed_ns": 1498152917,
+        "peak_rss_bytes": 109314048
       }
     },
     {
       "rust": {
-        "elapsed_ns": 1904365042,
-        "peak_rss_bytes": 110559232
+        "elapsed_ns": 1326419292,
+        "peak_rss_bytes": 110149632
       },
       "k": {
-        "elapsed_ns": 2429474208,
-        "peak_rss_bytes": 110788608
+        "elapsed_ns": 1222219667,
+        "peak_rss_bytes": 110772224
       }
     },
     {
       "k": {
-        "elapsed_ns": 1503435792,
-        "peak_rss_bytes": 109150208
+        "elapsed_ns": 1145825000,
+        "peak_rss_bytes": 111804416
       },
       "rust": {
-        "elapsed_ns": 1230356750,
-        "peak_rss_bytes": 110051328
+        "elapsed_ns": 1277279792,
+        "peak_rss_bytes": 111378432
       }
     },
     {
       "rust": {
-        "elapsed_ns": 1270110292,
-        "peak_rss_bytes": 108658688
+        "elapsed_ns": 1310913083,
+        "peak_rss_bytes": 109625344
       },
       "k": {
-        "elapsed_ns": 1451120542,
-        "peak_rss_bytes": 108937216
+        "elapsed_ns": 1317742042,
+        "peak_rss_bytes": 111935488
       }
     },
     {
       "k": {
-        "elapsed_ns": 1359194791,
-        "peak_rss_bytes": 108609536
+        "elapsed_ns": 1388334792,
+        "peak_rss_bytes": 112017408
       },
       "rust": {
-        "elapsed_ns": 1243001792,
-        "peak_rss_bytes": 108855296
+        "elapsed_ns": 1084485750,
+        "peak_rss_bytes": 107741184
       }
     },
     {
       "rust": {
-        "elapsed_ns": 1078945125,
-        "peak_rss_bytes": 110903296
+        "elapsed_ns": 1414578334,
+        "peak_rss_bytes": 110215168
       },
       "k": {
-        "elapsed_ns": 1263813584,
-        "peak_rss_bytes": 109379584
+        "elapsed_ns": 1209798250,
+        "peak_rss_bytes": 110821376
       }
     },
     {
       "k": {
-        "elapsed_ns": 1034707500,
-        "peak_rss_bytes": 110559232
+        "elapsed_ns": 1070708333,
+        "peak_rss_bytes": 112656384
       },
       "rust": {
-        "elapsed_ns": 2896770250,
-        "peak_rss_bytes": 110510080
+        "elapsed_ns": 1052046792,
+        "peak_rss_bytes": 110428160
       }
     },
     {
       "rust": {
-        "elapsed_ns": 1589601958,
-        "peak_rss_bytes": 107970560
+        "elapsed_ns": 1107355083,
+        "peak_rss_bytes": 110444544
       },
       "k": {
-        "elapsed_ns": 1526216917,
-        "peak_rss_bytes": 109182976
+        "elapsed_ns": 1305334250,
+        "peak_rss_bytes": 110346240
       }
     },
     {
       "k": {
-        "elapsed_ns": 6275657209,
-        "peak_rss_bytes": 111280128
+        "elapsed_ns": 1507020125,
+        "peak_rss_bytes": 111050752
       },
       "rust": {
-        "elapsed_ns": 1569394292,
-        "peak_rss_bytes": 109428736
+        "elapsed_ns": 1416181916,
+        "peak_rss_bytes": 109690880
       }
     }
   ],
   "medians": {
     "elapsed_ns": {
-      "k": 1503435792,
-      "rust": 1569394292
+      "k": 1305334250,
+      "rust": 1310913083
     },
     "peak_rss_bytes": {
-      "k": 109182976,
-      "rust": 110051328
+      "k": 111050752,
+      "rust": 110149632
     }
   },
   "paired_ratio": {
-    "low": 0.3571934985178752,
-    "median": 1.142515379286447,
-    "high": 1.2757397633431249
+    "low": 0.897082226757722,
+    "median": 1.017738318430232,
+    "high": 1.1787856217390027
   }
 }

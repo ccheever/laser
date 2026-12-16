@@ -1,0 +1,57 @@
+pub fn test_cl_components_fragment() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,12]=fixed_new()
+  var cells: FixedArray[u64,11]=fixed_new()
+  var ranges: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u32,8]=fixed_new()
+  var tmp: FixedArray[u8,4]=fixed_new()
+  rows[0]=2
+  rows[3]=5
+  rows[4]=58
+  rows[5]=1
+  rows[6]=5
+  rows[7]=7
+  rows[8]=55
+  rows[10]=7
+  rows[11]=11
+  cells[5]=1
+  cells[8]=1
+  cells[10]=1
+  ranges[1]=1
+  ranges[2]=1
+  ranges[3]=5
+  if cl_components_document(generation: 1,root: CL_NONE,item: 2,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"\x00\x00",edges: rows.as_slice().take(0),text: b"xauto",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=4: return false
+  if dst[0]!=0 or dst[1]!=0 or dst[2]!=1 or dst[3]!=1 or dst[4]!=0 or dst[5]!=1: return false
+  if cl_components_document(generation: 1,root: CL_NONE,item: 2,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"\x00\x00",edges: rows.as_slice().take(0),text: b"yours",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  rows[5]=7
+  if cl_components_document(generation: 1,root: CL_NONE,item: 2,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"\x00\x00",edges: rows.as_slice().take(0),text: b"xauto",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+  if cl_components_document(generation: 1,root: CL_NONE,item: 2,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"\x00\x00",edges: rows.as_slice().take(0),text: b"xauto",resource: b"other",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if cl_components_document(generation: 1,root: CL_NONE,item: 1,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"\x00\x00",edges: rows.as_slice().take(0),text: b"xauto",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+  if dst[0]!=CL_NONE or dst[1]!=CL_NONE or dst[2]!=0 or dst[5]!=7: return false
+  if cl_components_document(generation: 0,root: CL_NONE,item: 2,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"\x00\x00",edges: rows.as_slice().take(0),text: b"xauto",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_components_document(generation: CL_NONE,root: CL_NONE,item: 2,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"\x00\x00",edges: rows.as_slice().take(0),text: b"xauto",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_components_document(generation: 1,root: 1,item: 2,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"\x00\x00",edges: rows.as_slice().take(0),text: b"xauto",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_components_document(generation: 1,root: CL_NONE,item: 3,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"\x00\x00",edges: rows.as_slice().take(0),text: b"xauto",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_components_document(generation: 1,root: CL_NONE,item: 0,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"\x00\x00",edges: rows.as_slice().take(0),text: b"xauto",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_components_document(generation: 1,root: CL_NONE,item: 2,rows: rows.as_slice().take(11),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"\x00\x00",edges: rows.as_slice().take(0),text: b"xauto",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_components_document(generation: 1,root: CL_NONE,item: 2,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"\x00\x00",edges: rows.as_slice().take(0),text: b"xauto",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(7))!=CL_NONE: return false
+  if cl_components_document(generation: 1,root: CL_NONE,item: 2,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"\x00\x00",edges: rows.as_slice().take(0),text: b"xauto",resource: b"auto",edit scratch: tmp.as_mut_slice().take_mut(3),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  rows[5]=0
+  cells[5]=0x8000000000000001
+  if cl_components_document(generation: 1,root: CL_NONE,item: 2,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: b"\x00\x00",edges: rows.as_slice().take(0),text: b"xauto",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  return dst[5]==0 and dst[6]==1 and dst[7]==2147483648
+
+pub fn test_cl_components_file() -> bool:
+  facets fuel
+  let none=CL_NONE
+// FILE_FIXTURE
+  var dst: FixedArray[u32,8]=fixed_new()
+  var tmp: FixedArray[u8,4]=fixed_new()
+  if cl_components_document(generation: 1,root: root,item: 3,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: kinds,edges: edges.as_slice(),text: b"ax",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if dst[2]!=0 or dst[3]!=2 or dst[5]!=3: return false
+  if cl_components_document(generation: 1,root: root,item: 5,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: kinds,edges: edges.as_slice(),text: b"ax",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if dst[2]!=1 or dst[3]!=2 or dst[5]!=3: return false
+  if cl_components_document(generation: 1,root: root,item: 4,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: kinds,edges: edges.as_slice(),text: b"ax",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if dst[2]!=0 or dst[3]!=2 or dst[5]!=3: return false
+  if cl_components_document(generation: 1,root: root,item: 7,rows: rows.as_slice(),cells: cells.as_slice(),ranges: ranges.as_slice(),kinds: kinds,edges: edges.as_slice(),text: b"ax",resource: b"auto",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return true

@@ -8,7 +8,7 @@ contract/lower/src/grouped/inputs.rs,86,src,complete,3,inputs.lsrk,"Runtime oper
 contract/lower/src/grouped/lines.rs,186,src,complete,3,lines.lsrk,"Runtime operations 50–52. K builds line edits, margins and subtitle defaults."
 contract/lower/src/grouped/messages.rs,220,src,complete,3,messages.lsrk,Runtime operations 54–58. K builds diagnostics and validates and folds conditional labels.
 contract/lower/src/grouped/native.rs,93,src,complete,3,native.lsrk,"Runtime operations 15–19. K chooses inset, height and margin edits."
-contract/lower/src/grouped/shadow.rs,191,src,complete,3,shadow.lsrk,Runtime operations 59–71. K partitions card shadows and checks keyframes via cl_styles_fold and the vendored motion parsers.
+contract/lower/src/grouped/shadow.rs,191,src,complete,3,shadow.lsrk,Includes linear() stop limits and scratch exhaustion. Runtime operations 59–71. K partitions card shadows and checks keyframes via cl_styles_fold and the vendored motion parsers.
 contract/lower/src/grouped/title.rs,86,src,complete,3,title.lsrk,Runtime operations 20–21. K chooses title buttons and title face attributes.
 contract/lower/src/grouped/value.rs,176,src,complete,3,value.lsrk,Runtime operations 36–41. K computes growth and boxing and moves sizing rows.
 contract/lower/src/row_look.rs,50,src,complete,3,row_look.lsrk,Runtime operations 4–5. K selects attributes retained in a yielded row.

@@ -1,0 +1,27 @@
+// Resume with the producer's actual widget plan or text handle. Zero
+// denotes a present list even if it has no elements.
+@export_abi
+pub fn cli_loc_publication(lease: Slice[u32],exports: u32,local,secondary: bool,stage,widget,text: u32,success: bool,edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dst.len<5: return CLI_LOC_NONE
+	var maps: Arena[CliSourceMap]=arena_new(0)
+	let index=cli_loc_borrow_map(lease:,edit maps:)
+	if index==CLI_LOC_NONE: return CLI_LOC_NONE
+	var turn=cli_declarations_begin(map: maps.at(index),plan: 0,exports:,local:,secondary:)
+	var rows: Arena[CliPublicationDeclarations]=arena_new(0)
+	if stage==1 or (stage==2 and turn.stage==1):
+		if not cli_declarations_admit(edit turn:,widget:,success: stage==2 or success): return turn.stage
+	if stage==2:
+		if turn.stage!=2: return CLI_LOC_NONE
+		if not cli_declarations_publish(edit rows:,edit turn:,text:,success:): return turn.stage
+		let id=cli_declarations_get(rows:,turn:)
+		if id==CLI_LOC_NONE: return CLI_LOC_NONE
+		let row=rows.at(turn.result)
+		dst[2]=id
+		dst[3]=as_u32(row.replay)
+		dst[4]=row.widget_sources
+	else if stage>2: return CLI_LOC_NONE
+	dst[0]=turn.plan
+	dst[1]=0
+	if turn.secondary: dst[1]=1
+	return turn.stage

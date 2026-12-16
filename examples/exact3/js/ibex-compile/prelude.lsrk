@@ -1,0 +1,33 @@
+// Only the refused stream corresponds to AdmissionReport.findings.
+fn jic_forbidden(symbol, reason: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if base_compare(a:symbol,b:b"window")==0 or base_compare(a:symbol,b:b"navigator")==0: return true
+  if base_compare(a:symbol,b:b"document")==0 or base_compare(a:symbol,b:b"self")==0: return true
+  if base_find(s:reason,needle:b"unknown syntax build-refused",start:0)>=0: return true
+  if base_find(s:reason,needle:b"malformed",start:0)>=0: return true
+  return base_find(s:reason,needle:b"unterminated",start:0)>=0
+
+// 0 accepts, 1..4 are storage/encoding errors from ja_admit_source.
+// The high word of a fault holds its API tag and the low word its byte length.
+fn jic_fault(tag: u32, text: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if text.len>dst.len: return 5
+  let fault=JaFault(tag:,number:0,detail:PlanBytes(offset:0,len:text.len))
+  let n=ja_put(edit dst:,pos:fault.detail.offset,text:)
+  return (as_u64(fault.tag)<<32) | as_u64(n)
+
+@export_abi
+pub fn jic_check(s: Slice[u8], edit tokens: Slice[u32], edit buf: Slice[u8], edit report: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let size=ja_admit_source(s:,origin:0,grants:7,edit t:tokens,edit buf:,edit dst:report)
+  if size<28: return as_u64(size)
+  var p:u32=28
+  while p<size:
+    let n=report.read_u32_le(p+20)
+    let m=report.read_u32_le(p+24)
+    if report.read_u32_le(p)==JA_REFUSE:
+      let symbol=report.tail(p+28).take(n)
+      let reason=report.tail(p+28+n).take(m)
+      if jic_forbidden(symbol:,reason:): return jic_fault(tag:3,text:symbol,edit dst:)
+    p=p+28+n+m
+  return 0

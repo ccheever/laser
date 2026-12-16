@@ -1,0 +1,70 @@
+// Each table is ordered. Only whole words compare equal, including when
+// a caller lends a window with whitespace or an embedded NUL.
+const CL_GRAPHICS_FE: Slice[u8]=b"feBlend feColorMatrix feComponentTransfer feComposite feConvolveMatrix feDiffuseLighting feDisplacementMap feDropShadow feFlood feFuncR feFuncG feFuncB feFuncA feGaussianBlur feMerge feMergeNode feMorphology feOffset feSpecularLighting feTile feTurbulence feDistantLight fePointLight feSpotLight"
+const CL_GRAPHICS_SHAPES: Slice[u8]=b"g path polyline polygon circle ellipse line rect"
+const CL_GRAPHICS_FE_ATTRS: Slice[u8]=b"in in2 result stdDeviation feDx feDy operator k1 k2 k3 k4 mode values edgeMode feRadius tableValues slope intercept amplitude exponent baseFrequency numOctaves seed stitchTiles feScale xChannelSelector yChannelSelector feOrder kernelMatrix divisor bias targetX targetY preserveAlpha surfaceScale diffuseConstant specularConstant specularExponent azimuth elevation lightX lightY lightZ pointsAtX pointsAtY pointsAtZ limitingConeAngle"
+
+fn cl_graphics_has(s, words: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var start: u32=0
+  for i in 0..<words.len:
+    if words[i]==32:
+      if i-start==s.len and words.eq_at(start,s): return true
+      start=i+1
+  return words.len-start==s.len and words.eq_at(start,s)
+
+fn cl_graphics_eq(s, t: Slice[u8]) -> bool:
+  return s.len==t.len and s.eq_at(0,t)
+
+fn cl_graphics_fe(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return s.len>=2 and s.eq_at(0,b"fe") and cl_graphics_has(s:,words: CL_GRAPHICS_FE)
+
+@export_abi
+pub fn cl_svg_is_element(tag: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_graphics_fe(tag) or cl_graphics_has(s: tag,words: CL_GRAPHICS_SHAPES): return true
+  return cl_graphics_has(s: tag,words: b"defs linearGradient radialGradient stop use symbol clipPath marker mask pattern foreignObject filter tspan")
+
+@export_abi
+pub fn cl_svg_in_svg(inside: bool, parent: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return inside and cl_graphics_has(s: parent,words: b"svg g defs symbol linearGradient radialGradient clipPath marker mask pattern filter feMerge feComponentTransfer feDiffuseLighting feSpecularLighting text tspan")
+
+@export_abi
+pub fn cl_svg_is_length_prop(attr: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_graphics_has(s: attr,words: b"x1 y1 x2 y2 fx fy fr offset textX textY textDx textDy markerWidth markerHeight refX refY orient"): return true
+  return cl_graphics_has(s: attr,words: CL_GRAPHICS_FE_ATTRS)
+
+fn cl_graphics_light(tag: Slice[u8]) -> bool:
+  return tag.len>=5 and tag.eq_at(tag.len-5,b"Light")
+
+fn cl_graphics_primitive(tag: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_graphics_fe(tag) or cl_graphics_light(tag): return false
+  if tag.len>=6 and tag.eq_at(0,b"feFunc"): return false
+  return not cl_graphics_eq(s: tag,t: b"feMergeNode")
+
+fn cl_graphics_holds(parent, child: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_graphics_has(s: parent,words: b"text tspan"): return cl_graphics_eq(s: child,t: b"tspan")
+  if cl_graphics_has(s: parent,words: b"linearGradient radialGradient"): return cl_graphics_eq(s: child,t: b"stop")
+  if cl_graphics_eq(s: parent,t: b"filter"): return cl_graphics_primitive(child)
+  if cl_graphics_eq(s: parent,t: b"feMerge"): return cl_graphics_eq(s: child,t: b"feMergeNode")
+  if cl_graphics_eq(s: parent,t: b"feComponentTransfer"): return child.len>=6 and child.eq_at(0,b"feFunc")
+  if cl_graphics_has(s: parent,words: b"feDiffuseLighting feSpecularLighting"): return cl_graphics_light(child)
+  if cl_graphics_eq(s: parent,t: b"clipPath"): return cl_graphics_has(s: child,words: b"path polyline polygon circle ellipse line rect use")
+  if not cl_graphics_has(s: parent,words: b"svg g defs symbol marker mask pattern"): return false
+  if cl_graphics_fe(child) or cl_graphics_has(s: child,words: b"stop tspan"): return false
+  if cl_graphics_eq(s: child,t: b"foreignObject") and cl_graphics_has(s: parent,words: b"defs mask pattern"): return false
+  return cl_svg_is_element(child) or cl_graphics_has(s: child,words: b"svg text")
+
+@export_abi
+pub fn cl_svg_content(tag: Slice[u8], inside, present: bool, parent: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if inside and present and not cl_graphics_holds(parent:,child: tag): return 1
+  if cl_svg_is_element(tag):
+    if not inside: return 2
+  else if inside and not cl_graphics_has(s: tag,words: b"svg text"): return 3
+  return 0

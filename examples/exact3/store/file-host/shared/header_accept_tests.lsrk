@@ -1,0 +1,16 @@
+from "header_accept.lsrk" import header_accept
+@export_abi
+pub fn test_fh_header_accept() -> bool:
+	facets fuel
+	var v: FixedArray[u32, 5]=fixed_new()
+	v[0]=65536
+	v[1]=65535
+	v[2]=1
+	v[3]=5
+	if header_accept(versions: v.as_slice(),native: false)!=1 or header_accept(versions: v.as_slice(),native: true)!=5: return false
+	v[4]=4
+	if header_accept(versions: v.as_slice(),native: true)!=4: return false
+	v[2]=2
+	if header_accept(versions: v.as_slice(),native: true)!=2: return false
+	v[1]=3
+	return header_accept(versions: v.as_slice(),native: true)==1

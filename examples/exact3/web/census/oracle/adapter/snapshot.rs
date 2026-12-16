@@ -12,7 +12,6 @@
             };
             let message = render(false);
             if !message.is_empty() {
-                let mut d = refusal(STATIC,message,render(true));
-                d.range = provenance::range(map,site,app).ok();
+                let d = finding(2,&message,&render(true),provenance::range(map,site,app).ok().as_ref());
                 return Err(Box::new(d));
             }

@@ -1,0 +1,75 @@
+from "hook_types.lsrk" import CpHookCommit, CpHookAction
+from "run_types.lsrk" import CpRunLink, CpRunCall
+from "hooks.lsrk" import cp_hook_commit, cp_hook_commit_concluded, cp_hook_action, cp_hook_markers, cp_hook_snapshot, cp_hook_eval_marked, cp_hook_answer
+
+pub fn test_cp_hook_conclusion() -> bool:
+	facets no_gc, fuel
+	for i in 0..<6:
+		var id: u32=0
+		if i>=2: id=1
+		if i>=4: id=0xffffffff
+		let refused=i%2==1
+		var commit=cp_hook_commit(provider: id)
+		if commit.provider!=id or commit.closed: return false
+		let result=cp_hook_commit_concluded(edit commit:, refused:)
+		if id==0:
+			if result!=0: return false
+		else:
+			if as_u32(result>>32)!=id or as_u32(result)!=1+i%2: return false
+		if not commit.closed or cp_hook_commit_concluded(edit commit:, refused: not refused)!=0: return false
+	return true
+
+pub fn test_cp_hook_marked() -> bool:
+	facets no_gc, fuel
+	var roots: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u32,3]=fixed_new()
+	var pending: FixedArray[u32,5]=fixed_new()
+	var payloads: FixedArray[u32,5]=fixed_new()
+	for i in 0..<3: roots[i]=200+i
+	for i in 0..<5: payloads[i]=100+i
+	pending[0]=0
+	pending[1]=0xffffffff
+	pending[2]=2
+	pending[3]=3
+	pending[4]=0
+	let link=CpRunLink(provider: 12)
+	for i in 0..<2:
+		var call=cp_hook_action(provider: 33, action: 0xffffffff)
+		var run=CpRunCall(provider: 0, request: 0)
+		if call.phase!=1 or call.provider!=33 or call.action!=0xffffffff: return false
+		if cp_hook_eval_marked(edit call:, link:, edit run:): return false
+		if cp_hook_snapshot(call:, roots: roots.as_slice(), pending: pending.as_slice(), payloads: payloads.as_slice(), edit dst: dst.as_mut_slice()): return false
+		if cp_hook_markers(edit call:, provider: 34, action: 0xffffffff, present: true): return false
+		if cp_hook_markers(edit call:, provider: 33, action: 0, present: true): return false
+		if not cp_hook_markers(edit call:, provider: 33, action: 0xffffffff, present: true): return false
+		if call.phase!=3 or cp_hook_markers(edit call:, provider: 33, action: 0xffffffff, present: false): return false
+		dst[0]=43
+		if cp_hook_snapshot(call:, roots: roots.as_slice().take(2), pending: pending.as_slice(), payloads: payloads.as_slice(), edit dst: dst.as_mut_slice()): return false
+		if cp_hook_snapshot(call:, roots: roots.as_slice(), pending: pending.as_slice(), payloads: payloads.as_slice().take(4), edit dst: dst.as_mut_slice()): return false
+		if dst[0]!=43: return false
+		if not cp_hook_snapshot(call:, roots: roots.as_slice(), pending: pending.as_slice(), payloads: payloads.as_slice(), edit dst: dst.as_mut_slice()): return false
+		if dst[0]!=104 or dst[1]!=201 or dst[2]!=102: return false
+		if not cp_hook_eval_marked(edit call:, link:, edit run:): return false
+		if run.request!=4 or run.provider!=12 or call.phase!=4: return false
+		if cp_hook_answer(edit call:, edit run:, provider: 32, action: 0xffffffff, trapped: false): return false
+		if cp_hook_answer(edit call:, edit run:, provider: 33, action: 0, trapped: false): return false
+		run.request=3
+		if cp_hook_answer(edit call:, edit run:, provider: 33, action: 0xffffffff, trapped: false): return false
+		run.request=4
+		if not cp_hook_answer(edit call:, edit run:, provider: 33, action: 0xffffffff, trapped: i!=0): return false
+		if call.phase!=5 or run.request!=7-i: return false
+		if cp_hook_eval_marked(edit call:, link:, edit run:): return false
+		run.request=4
+		if cp_hook_answer(edit call:, edit run:, provider: 33, action: 0xffffffff, trapped: false): return false
+	return true
+
+pub fn test_cp_hook_plain() -> bool:
+	facets no_gc, fuel
+	let link=CpRunLink(provider: 0)
+	for id in 0..<2:
+		var call=cp_hook_action(provider: id, action: 0)
+		var run=CpRunCall(provider: 8, request: 3)
+		if cp_hook_markers(edit call:, provider: id, action: 0, present: false)!=(id==1): return false
+		if call.phase!=2 or not cp_hook_eval_marked(edit call:, link:, edit run:): return false
+		if call.phase!=5 or run.request!=1 or run.provider!=0: return false
+	return true

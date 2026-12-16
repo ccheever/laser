@@ -1,6 +1,4 @@
 file	line	was	became	reason
-read.lsrk	16	>=	>	At equality the remaining credit is zero. Taking the minimum of the file limit and zero yields the same zero.
-read.lsrk	96	<	<=	Mode zero of cli_policy_path refuses the empty path and any path with no segments. Only strictly positive successful lengths reach this assignment.
 walk.lsrk	9	<	<=	A tie compares byte-identical complete relative names. Changing their order cannot change a returned string or a count.
 walk.lsrk	27	false	true	The private swap always returns true after exchanging both offsets. Failure here cannot be reached.
 walk.lsrk	36	false	true	The private sift returns true after the loop. Its only early return depends on swap returning false, which is unreachable.
@@ -11,3 +9,4 @@ manifest.lsrk	96	<	<=	A decoded document has at least one seven-word node. Error
 manifest.lsrk	105	>=	>	meta[0] starts at zero, so storing a zero-length version and skipping that store publish identical lengths.
 manifest.lsrk	125	chosen<0	false	Mode two always supplies the default entry on absence. Input has a root node and an empty valid query. Capacity exceeds both the JSON length and the default entry.
 package.lsrk	301	entry<2	false	Mode two of cli_inspect_manifest checks the ./ prefix and requires a nonempty valid path. Earlier branches handle all errors, including the missing export, invalid target and JSON refusals. The checked loans meet its size contract.
+read.lsrk	16	<	<=	At equal inputs cli_min_bytes returns the same u64 from either branch. There are no side effects.

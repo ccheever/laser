@@ -1,0 +1,24 @@
+from "types.lsrk" import FhWitness
+
+pub fn witness_new(counts: u32, seed: u32) -> FhWitness:
+	return FhWitness(window: 0,file: 0,end: 0,requests: 0,maintained: 0,paid: 0,counts:,seed:)
+
+// Return true only when an unpaid debt was already known. The reply
+// which first exposed the debt does not count against the window.
+pub fn witness_observe(edit w: FhWitness, owes: bool, file: u32, end: u64) -> bool:
+	if not owes:
+		w=witness_new(counts: w.counts,seed: w.seed)
+		return false
+	if w.window!=0 and w.file==file and w.end==end: return w.paid==0
+	w=witness_new(counts: w.counts,seed: w.seed)
+	w.window=1
+	w.file=file
+	w.end=end
+	return false
+
+pub fn witness_complete(edit w: FhWitness, edit counts: Slice[u64], cause: u32, success: bool) -> bool:
+	requires counts.len==4 and cause>0 and cause<4
+	if not success: return false
+	counts[cause]=counts[cause]+%1
+	if w.window!=0: w.paid=1
+	return true

@@ -19,4 +19,8 @@ mkdir -p "$S"
 export S="$(cd "$S" && pwd)"
 printf 'Outputs in %s\n' "$S"
 export TMPDIR="$S/" PYTHONDONTWRITEBYTECODE=1
+if [[ $# == 0 ]]; then
+    python3 oracle/check.py
+    exec python3 oracle/adapter/substitutions.py
+fi
 exec python3 oracle/check.py "$@"

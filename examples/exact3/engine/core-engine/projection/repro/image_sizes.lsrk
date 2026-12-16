@@ -1,0 +1,3 @@
+// CoreSession supplies the live batch commit operation at run time.
+record CeProjectionSession:
+	commit: fn(u32) -> bool

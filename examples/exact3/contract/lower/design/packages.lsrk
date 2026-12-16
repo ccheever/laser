@@ -3,9 +3,17 @@ const CL_DESIGN_LINE: u32=268435456
 const CL_DESIGN_BAND: u32=1048576
 const CL_DESIGN_PARAM: u32=536870912
 
-@export_abi
 pub fn cl_package_band_line(band, line: u32) -> u32:
   return CL_DESIGN_LINE+%(band*%CL_DESIGN_BAND)+%line
+
+@export_abi
+pub fn cl_theme_banded(band, line: u32, checked: bool) -> u64:
+  // Rust first multiplies, then adds the base, then the line.
+  // Reserve two out-of-range results for the caller's panic kinds.
+  if checked:
+    if band>=4096: return 4294967296
+    if as_u64(CL_DESIGN_LINE)+as_u64(band)*as_u64(CL_DESIGN_BAND)+as_u64(line)>4294967295: return 4294967297
+  return as_u64(cl_package_band_line(band:,line:))
 
 // High word is the package ordinal. All ones means no package.
 @export_abi
@@ -25,10 +33,9 @@ fn cl_design_decimal(message: Slice[u8], first: u32) -> u64:
     let c=message[end]
     if not cl_design_digit(c): break
     // Saturate beyond the interval, even for arbitrarily long runs.
-    if value<CL_DESIGN_PARAM:
-      let v=as_u64(value)*10+as_u64(c)-48
-      if v>=536870912: value=CL_DESIGN_PARAM
-      else: value=as_u32(v)
+    let v=as_u64(value)*10+as_u64(c)-48
+    if v>=536870912: value=CL_DESIGN_PARAM
+    else: value=as_u32(v)
     end+=1
   return (as_u64(end)<<32)|as_u64(value)
 
@@ -149,3 +156,27 @@ pub fn cl_theme_packages_references(context: u32, own, icon, shared, sibling, na
   if context>=4 and (icon or sibling): return false
   if context==3 or context==5: return named and not read_name
   return true
+
+// One ordered stream for tokens followed by icons. Each entry lends
+// name, value, then pairs of when and value lines. The override decision
+// applies to the whole entry. A missing first line drops it on return.
+@export_abi
+pub fn cl_theme_package_rows(band: u32, decisions: Slice[u8], ends: Slice[u32], edit lines: Slice[u32]) -> u32:
+  if band>=256 or decisions.len!=ends.len: return CL_NONE
+  let map=cl_source_map_open(generation: 1,tag: 0,payload: 0,packages: band+1,defaults: 0,lines: 0)
+  var pos: u32=0
+  var kept: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<=pos or end>lines.len or end%2!=0 or decisions[i]>1: return CL_NONE
+    if decisions[i]==1:
+      lines[pos]=CL_NONE
+    else:
+      for k in pos..<end:
+        let value=cl_source_map_line(map:,generation: 1,package: band,line: lines[k])
+        if value==CL_NONE: return CL_NONE
+        lines[k]=value
+      kept+=1
+    pos=end
+  if pos!=lines.len: return CL_NONE
+  return kept

@@ -1,0 +1,4 @@
+@export_abi
+pub fn plan_schema_to_mut(edit rows: Arena[u64]) -> Arena[u64]:
+	facets no_gc
+	return rows

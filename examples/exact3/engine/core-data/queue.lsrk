@@ -11,7 +11,7 @@ fn cd_arm(edit row: CdMutation, index: u32, now: u64) -> CdDue:
 		row.at=now
 		if not (f64_from_bits(now)>=0.0): row.at=0
 	if row.deferred or next==0: return CdDue(at: 0, tag: 0, id: 0)
-	return CdDue(at: row.at, tag: next, id: index)
+	return CdDue(at: row.at, tag: next, id: as_u64(index))
 
 @export_abi
 pub fn cd_can_defer(before, after, armed: bool) -> bool:

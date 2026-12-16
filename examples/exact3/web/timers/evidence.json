@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rung1": {
@@ -10,23 +10,23 @@
       "$LASER verify $TMPDIR/timers.lsrk --target=wasm32 --lean --json",
       "$LASER build $TMPDIR/timers.lsrk --release --lean --target=wasm32 -o $TMPDIR/timers.wasm"
     ],
-    "base": "$HOME/k-port/lanes/web-g-timers/laser/examples/exact3/web/timers/vendor/base: 3 files match 006, copied 0",
-    "declarations": 56,
-    "sha256": "e50077ddc98e1a7fe8a1fe005d6757570321c71f29a9d09831aa52319556dc34",
+    "base": "$GROUP/vendor/base: 3 files match 007, copied 0",
+    "declarations": 60,
+    "sha256": "26fe3baf7b6f8e6dff8b0fa02dbddf45d39d9f5e95dedc9bbd1fd9aeaffdb681",
     "native64": {
-      "approved": 423,
-      "residual": 140,
+      "approved": 428,
+      "residual": 148,
       "graph": {
-        "approved": 630,
-        "residual": 322
+        "approved": 636,
+        "residual": 329
       }
     },
     "wasm32": {
-      "approved": 423,
-      "residual": 140,
+      "approved": 428,
+      "residual": 148,
       "graph": {
-        "approved": 630,
-        "residual": 322
+        "approved": 636,
+        "residual": 329
       }
     }
   },
@@ -36,9 +36,9 @@
       "rustc --edition=2021 $TMPDIR/turn.rs -o $TMPDIR/turn",
       "$TMPDIR/turn",
       "cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- --exact timer_oracle::harvest",
-      "$LASER test $TMPDIR/replay.lsrk --json",
       "node oracle/wasm.mjs $TMPDIR/timers.wasm",
-      "rustc --edition=2021 -O --crate-type=rlib --crate-name timer_k -L native=$TMPDIR -l static=timers $TMPDIR/timers.rs -o $TMPDIR/libtimer_k.rlib",
+      "$LASER test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name timer_k -L native=$TMPDIR -l static=timers $TMPDIR/observed.rs -o $TMPDIR/libtimer_k.rlib",
       "cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --lib -- timer_generated::"
     ],
     "vectors": {
@@ -48,43 +48,55 @@
       "requirement": 37,
       "cold": 33,
       "preflight": 41,
-      "clock": 48,
-      "handoff": 3,
+      "clock": 54,
+      "handoff": 5,
       "retire": 2,
       "interval": 3,
       "reads": 15,
       "admit": 39,
-      "row": 69,
+      "row": 83,
       "sample": 15,
       "events": 15
     },
-    "sha256": "f11501bc5a6bd113df5365aa98e6878e79635396284ca172a890c5a19f2e2358",
+    "sha256": "069d0348a15ce7b6eb3f097237dffb6c6a1971ed6405549ccd287820a62b96ae",
+    "wasm": {
+      "calls": 412,
+      "checks": 363,
+      "refusals": 332,
+      "misuse": 96
+    },
+    "report_version": 2,
+    "entry": {
+      "path": "$TMPDIR/replay.lsrk",
+      "status": "complete",
+      "tests": 412
+    },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 390,
+    "passed": 412,
     "fuel_exhausted": 0,
-    "wasm": {
-      "calls": 390,
-      "checks": 341,
-      "refusals": 307,
-      "misuse": 92
-    },
     "generated": {
+      "wide_adapter_cases": 35,
       "bypassed_entries_refused": 15,
+      "rust_backed_entries_refused": 15,
       "iterations": 1000000,
       "malformed_utf8": 62500,
+      "enabled_clock": {
+        "plan_modes": 10,
+        "accepted": 631321,
+        "refused": 368679
+      },
       "seed": "1172011"
     },
     "mutations": {
       "commands": [
         "python3 -B oracle/mutate.py for each clean control and single edit in oracle/seeds.py",
-        "TIMER_PART=turn_work TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate turn_work.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 300 --out ../turn_work.tsv",
-        "TIMER_PART=clock TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate clock.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 300 --out ../clock.tsv",
-        "TIMER_PART=wall_time TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate wall_time.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 300 --out ../wall_time.tsv",
-        "TIMER_PART=writer TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate writer.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 300 --out ../writer.tsv"
+        "TIMER_PART=clock TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate clock.lsrk --root . --run 'if [ -n \"$BASH_ENV\" ]; then . \"$BASH_ENV\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 600 --out ../clock.tsv",
+        "TIMER_PART=wall_time TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate wall_time.lsrk --root . --run 'if [ -n \"$BASH_ENV\" ]; then . \"$BASH_ENV\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 600 --out ../wall_time.tsv",
+        "TIMER_PART=writer TIMER_MUTATE=$GROUP/oracle/mutate.py kmutate writer.lsrk --root . --run 'if [ -n \"$BASH_ENV\" ]; then . \"$BASH_ENV\"; fi; python3 -B \"$TIMER_MUTATE\"' --seed 1172 --max 40 --jobs 1 --timeout 600 --out ../writer.tsv"
       ],
       "refused": [
         [
@@ -110,6 +122,18 @@
           "clock",
           "base_compare(a: src.tail(at).take(hook.len), b: hook)==0",
           "true"
+        ],
+        [
+          "clock",
+          "clock",
+          "if action or epoch:",
+          "if action:"
+        ],
+        [
+          "clock",
+          "handoff",
+          "high=indices[at+1]",
+          "high=0"
         ],
         [
           "clock",
@@ -210,6 +234,18 @@
         [
           "wall_time",
           "row",
+          "as_u64(extra[0])+as_u64(j)",
+          "as_u64(extra[0]+j)"
+        ],
+        [
+          "wall_time",
+          "row",
+          "web_timers_wide(low: 0, high:)",
+          "web_timers_wide(low: 0, high: 0)"
+        ],
+        [
+          "wall_time",
+          "row",
           "4294967296",
           "4294967295"
         ],
@@ -259,15 +295,25 @@
       "turn_work": {
         "refused": 30
       },
+      "retained_turn_sweep": {
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "evidence_revision": "a3f7198e8f",
+        "source": "cad8b45010bdaa5747956262b61e8639de7e3bfc891e244bf42928eb4a2a6a72",
+        "vectors": "32a20b91309719916a94d0e8e6462d0f6eb090480e7131e76d978f5ebb745c2b",
+        "results": {
+          "refused": 30
+        }
+      },
       "clock": {
         "refused": 40
       },
       "wall_time": {
-        "refused": 40
+        "refused": 39,
+        "SURVIVED": 1
       },
       "writer": {
-        "refused": 36,
-        "SURVIVED": 4
+        "refused": 37,
+        "SURVIVED": 3
       }
     }
   },
@@ -319,5 +365,72 @@
       "exit": 101,
       "output": "oracle/failures/exact-static-web.txt"
     }
+  },
+  "reruns": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "original_command": "TIMER_PRUNE=1 TIMER_JOBS=1 ./check.sh",
+    "initial_sweep_failure": "Unexplained mutations Counter({('clock.lsrk', '114', '1', 'false', 'true'): 1, ('clock.lsrk', '169', '1', 'web_timers_count(src: b.as_slice(), hook: b\"const t=T.reduce\")!=1', 'false'): 1, ('clock.lsrk', '312', '1', 'not ok', 'false'): 1}) or stale reviews Counter()",
+    "initial_wasm": {
+      "calls": 412,
+      "checks": 363,
+      "refusals": 331,
+      "misuse": 94
+    },
+    "initial_sweeps": {
+      "clock": {
+        "counts": {
+          "refused": 37,
+          "SURVIVED": 3
+        },
+        "survivors": [
+          {
+            "file": "clock.lsrk",
+            "line": "114",
+            "was": "false",
+            "became": "true"
+          },
+          {
+            "file": "clock.lsrk",
+            "line": "169",
+            "was": "web_timers_count(src: b.as_slice(), hook: b\"const t=T.reduce\")!=1",
+            "became": "false"
+          },
+          {
+            "file": "clock.lsrk",
+            "line": "312",
+            "was": "not ok",
+            "became": "false"
+          }
+        ]
+      },
+      "wall_time": {
+        "counts": {
+          "refused": 38,
+          "SURVIVED": 2
+        },
+        "survivors": [
+          {
+            "file": "wall_time.lsrk",
+            "line": "147",
+            "was": "data[6]>0",
+            "became": "true"
+          },
+          {
+            "file": "wall_time.lsrk",
+            "line": "173",
+            "was": "n>0",
+            "became": "false"
+          }
+        ]
+      }
+    },
+    "commands": [
+      "./check.sh audit clock",
+      "./check.sh audit wall_time",
+      "./check.sh audit writer",
+      "./check.sh seeds",
+      "./check.sh k"
+    ],
+    "note": "The full run completed integration while the first clock sweep reported survivors. The final replay and mutation results come from the listed reruns after adding test cases. K implementation, Rust answers, generated comparisons and integration binaries were unchanged."
   }
 }

@@ -1,0 +1,138 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": {
+    "fields.lsrk": "007",
+    "number.lsrk": "007"
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $BUILD/session.lsrk --lean --target=native64 --json",
+      "$LASER verify $BUILD/session.lsrk --lean --target=wasm32 --json",
+      "$LASER build $BUILD/session.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libsession.a",
+      "$LASER build $BUILD/session.lsrk --lean --release --target=wasm32 -o $BUILD/session.wasm"
+    ],
+    "native64": {
+      "approved": 116,
+      "residual": 67
+    },
+    "wasm32": {
+      "approved": 116,
+      "residual": 67
+    }
+  },
+  "bench": {
+    "commands": [
+      "rustc --edition=2021 -Copt-level=3 bench.rs -Lnative=. -lstatic=session -o timing",
+      "/Library/Developer/CommandLineTools/usr/bin/python3 -c 'import resource,subprocess\nsubprocess.run([\"./timing\"],check=True)\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)\n'"
+    ],
+    "workload": "FNV continuation over origin-notes/app.contract",
+    "columns": "bytes rounds digest rust_ns k_ns rust_repeat_ns",
+    "samples": [
+      [
+        994,
+        20000,
+        6932725185858839333,
+        22280042,
+        19996833,
+        19486667
+      ],
+      [
+        994,
+        20000,
+        6932725185858839333,
+        19669042,
+        19733208,
+        19522209
+      ],
+      [
+        994,
+        20000,
+        6932725185858839333,
+        19635500,
+        19775875,
+        19816458
+      ],
+      [
+        994,
+        20000,
+        6932725185858839333,
+        19883458,
+        21270584,
+        19660958
+      ],
+      [
+        994,
+        20000,
+        6932725185858839333,
+        20034875,
+        20571250,
+        19719583
+      ],
+      [
+        994,
+        20000,
+        6932725185858839333,
+        21177875,
+        19530959,
+        19476083
+      ],
+      [
+        994,
+        20000,
+        6932725185858839333,
+        19865333,
+        19448167,
+        20651584
+      ],
+      [
+        994,
+        20000,
+        6932725185858839333,
+        20675000,
+        20177833,
+        20058709
+      ],
+      [
+        994,
+        20000,
+        6932725185858839333,
+        19876458,
+        20147209,
+        19570917
+      ],
+      [
+        994,
+        20000,
+        6932725185858839333,
+        19677292,
+        20923666,
+        19876917
+      ],
+      [
+        994,
+        20000,
+        6932725185858839333,
+        19682208,
+        19863541,
+        19968375
+      ],
+      [
+        994,
+        20000,
+        6932725185858839333,
+        20255416,
+        21660542,
+        19457209
+      ]
+    ],
+    "median_ns": [
+      19879958.0,
+      20072021.0,
+      19690270.5
+    ],
+    "combined_peak_bytes": 1654784
+  }
+}

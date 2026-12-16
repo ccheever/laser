@@ -6,6 +6,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 (
     cd "$here/../../.."
     mapfile -t parts < base/join
+    python3 "$here/../save_name.py"
     cat "${parts[@]}" delivery/reader.lsrk delivery/vendor/game/data/{codec,shape}.lsrk \
         saves/{head,parse}.lsrk world/vendor/game/store/{types,query/dense,store/allocator,base/page/table,base/page/decode}.lsrk \
         world/dense/{geometry,twins,digest}.lsrk "$here/load.lsrk"
@@ -29,4 +30,4 @@ d="$PWD"
 ./checkload | tee native-load.log
 node "$here/load.mjs" | tee wasm-load.log
 ./generate | tee generated.json
-python3 "$here/load_mutate.py" | tee load-mutations.log
+python3 "$here/../sweep.py" "$here/load_mutate.py" -- reload.lsrk save-* hashes-* "$here/load.mjs" "$here/load.sh" | tee load-mutations.log

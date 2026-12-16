@@ -1,0 +1,24 @@
+from "types.lsrk" import FhSeg
+from "segment_map.lsrk" import NumberedSegment, segment_find, segment_number, segment_install, segment_drop
+@export_abi
+pub fn test_fh_segment_map() -> bool:
+	facets fuel
+	var rows: Arena[NumberedSegment]=arena_new(0)
+	var seg=FhSeg(file: 4294967295,frame: 0,epoch: 9,first: 2,image: 1,size: 5,logical: 5,repair: 0,framed: 1)
+	if segment_number(rows:,frozen: false)!=0 or segment_drop(edit rows:,number: 3)!=4294967296: return false
+	if not segment_install(edit rows:,number: 8,seg:) or segment_number(rows:,frozen: true)!=0: return false
+	if not segment_install(edit rows:,number: 3,seg:) or not segment_install(edit rows:,number: 6,seg:): return false
+	if segment_number(rows:,frozen: true)!=6 or segment_number(rows:,frozen: false)!=8: return false
+	if segment_find(rows:,number: 3)!=0 or segment_find(rows:,number: 6)!=1 or segment_find(rows:,number: 8)!=2: return false
+	seg.file=4
+	if not segment_install(edit rows:,number: 6,seg:) or rows.len!=3: return false
+	if segment_drop(edit rows:,number: 3)!=4294967296 or segment_number(rows:,frozen: true)!=6: return false
+	if segment_drop(edit rows:,number: 8)!=4294967295 or segment_number(rows:,frozen: false)!=6: return false
+	return segment_drop(edit rows:,number: 6)==4 and rows.len==0
+
+@export_abi
+pub fn test_fh_segment_map_capacity() -> bool:
+	facets fuel
+	var rows: Arena[NumberedSegment]=arena_new(1)
+	var seg=FhSeg(file: 4294967295,frame: 0,epoch: 9,first: 2,image: 1,size: 5,logical: 5,repair: 0,framed: 1)
+	return not segment_install(edit rows:,number: 0,seg:) and rows.len==0

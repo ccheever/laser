@@ -1,0 +1,138 @@
+from "cli_plan.lsrk" import ClPlanLowering, cl_cli_plan_begin, cl_cli_plan_reply, cl_cli_plan_finish, cl_cli_plan_find, cl_cli_plan_warnings
+from "cli_plan.lsrk" import cl_cli_routes, cl_cli_eval_begin, cl_cli_eval_reply, cl_cli_eval_code, cl_cli_eval_step, cl_cli_delete, cl_cli_row_identity
+
+pub fn test_cl_cli_plan_fallback() -> bool:
+  facets fuel
+  var job=cl_cli_plan_begin(generation: 40, checked: 1, wrapper: false, flags: 116)
+  if cl_cli_plan_reply(edit state: job, generation: 41, phase: 1, ok: true, value: 0): return false
+  if cl_cli_plan_reply(edit state: job, generation: 40, phase: 4, ok: true, value: 0): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 40, phase: 1, ok: true, value: 0): return false
+  for phase in 4..<14:
+    var value=phase
+    if phase==8: value=4294967295
+    if not cl_cli_plan_reply(edit state: job, generation: 40, phase:, ok: true, value:): return false
+  if job.checked!=9 or job.carried!=1 or job.phase!=14: return false
+  if cl_cli_plan_find(state: job, generation: 40)!=4294967295: return false
+  var empty: FixedArray[u32,1]=fixed_new()
+  var order: FixedArray[u32,1]=fixed_new()
+  if cl_cli_plan_finish(edit state: job, generation: 40, data: b"", errors: empty.as_slice().take(0), assets: 0, edit order: order.as_mut_slice())!=0: return false
+  return job.phase==15 and job.pending==4294967295 and cl_cli_plan_find(state: job, generation: 40)==13 and cl_cli_plan_find(state: job, generation: 41)==4294967295
+
+pub fn test_cl_cli_plan_modes() -> bool:
+  facets fuel
+  var job=cl_cli_plan_begin(generation: 0, checked: 0, wrapper: false, flags: 1)
+  if not cl_cli_plan_reply(edit state: job, generation: 0, phase: 1, ok: true, value: 0): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 0, phase: 2, ok: true, value: 0) or job.phase!=16: return false
+  job=cl_cli_plan_begin(generation: 0, checked: 0, wrapper: true, flags: 333)
+  if job.flags!=4 or job.wrapper!=1: return false
+  if not cl_cli_plan_reply(edit state: job, generation: 0, phase: 1, ok: true, value: 0): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 0, phase: 4, ok: true, value: 0): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 0, phase: 8, ok: true, value: 8): return false
+  if job.phase!=13 or job.selected!=8 or job.checked!=0: return false
+  job=cl_cli_plan_begin(generation: 0, checked: 0, wrapper: false, flags: 204)
+  if not cl_cli_plan_reply(edit state: job, generation: 0, phase: 1, ok: true, value: 0): return false
+  if cl_cli_plan_reply(edit state: job, generation: 0, phase: 3, ok: true, value: 4294967295): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 0, phase: 3, ok: true, value: 5): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 0, phase: 4, ok: true, value: 1): return false
+  return job.phase==13 and job.checked==5
+
+pub fn test_cl_cli_plan_errors() -> bool:
+  facets fuel
+  var job=cl_cli_plan_begin(generation: 3, checked: 7, wrapper: false, flags: 320)
+  if not cl_cli_plan_reply(edit state: job, generation: 3, phase: 1, ok: true, value: 0): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 3, phase: 4, ok: true, value: 0): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 3, phase: 7, ok: false, value: 0): return false
+  if job.refused!=1 or job.phase!=13: return false
+  if cl_cli_plan_reply(edit state: job, generation: 3, phase: 13, ok: true, value: 4294967295): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 3, phase: 13, ok: false, value: 4294967295): return false
+  let data=b"otherlower-header-unplaced"
+  var rows: FixedArray[u32,27]=fixed_new()
+  var order: FixedArray[u32,3]=fixed_new()
+  rows[1]=5
+  rows[9]=5
+  rows[10]=26
+  rows[19]=5
+  if cl_cli_plan_warnings(data:, rows: rows.as_slice(), ranked: 2, edit order: order.as_mut_slice())!=3: return false
+  if order[0]!=1 or order[1]!=0 or order[2]!=2: return false
+  if cl_cli_plan_finish(edit state: job, generation: 3, data:, errors: rows.as_slice(), assets: 1, edit order: order.as_mut_slice())!=2: return false
+  return job.phase==16 and order[0]==0 and order[1]==1 and cl_cli_plan_find(state: job, generation: 3)==4294967295
+
+pub fn test_cl_cli_plan_eval() -> bool:
+  facets fuel
+  var preset: FixedArray[u32,12]=fixed_new()
+  if cl_cli_eval_begin(rows: 1, functions: 1, shared: 0, edit preset: preset.as_mut_slice())!=0x100000000: return false
+  if cl_cli_eval_begin(rows: 1, functions: 1, shared: 1, edit preset: preset.as_mut_slice())!=0x200000000: return false
+  if cl_cli_eval_reply(request: 2, ok: true)!=0x100000000 or preset[1]!=1: return false
+  var fields: FixedArray[u32,12]=fixed_new()
+  fields[2]=5
+  fields[3]=1
+  fields[6]=5
+  fields[8]=1
+  fields[10]=5
+  var picked: FixedArray[u32,1]=fixed_new()
+  if cl_cli_routes(text: b"pages", fields: fields.as_slice(), edit selected: picked.as_mut_slice())!=1 or picked[0]!=2: return false
+  var cursor: FixedArray[u32,5]=fixed_new()
+  var items: FixedArray[u32,3]=fixed_new()
+  var errors: FixedArray[u32,1]=fixed_new()
+  var rows: FixedArray[u32,5]=fixed_new()
+  var code: FixedArray[u8,16]=fixed_new()
+  rows[0]=3
+  rows[3]=1
+  let n=cl_cli_eval_code(rows: rows.as_slice(), edges: fields.as_slice().take(0), edit code: code.as_mut_slice(), expr: 0, scope: 0)
+  if n==0 or n>16 or code[n-1]!=40: return false
+  picked[0]=1
+  for i in 0..<3:
+    let step=cl_cli_eval_step(has_rhs: picked.as_slice(), edit cursor: cursor.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: as_u32(i!=0), value: i+6, locale: true, format_ready: false)
+    if step!=(as_u64(i+1)<<32): return false
+  if items[1]!=7 or items[2]!=8: return false
+  return cl_cli_eval_reply(request: 3, ok: true)==0x400000000 and cl_cli_eval_reply(request: 4, ok: false)==0x800000000
+
+pub fn test_cl_cli_plan_delete() -> bool:
+  facets fuel
+  var attrs: FixedArray[u32,4]=fixed_new()
+  var recipe: FixedArray[u32,40]=fixed_new()
+  let data=b"\x06\x00\x00\x00delete"
+  let result=cl_cli_delete(data:, attrs: attrs.as_slice(), tag: b"div", context: 1, kind: 0, warning: false, edit recipe: recipe.as_mut_slice())
+  if (result>>32)!=16 or as_u32(result&0xffffffff)==0: return false
+  if recipe[6]!=1: return false
+  var small: FixedArray[u32,34]=fixed_new()
+  if cl_cli_delete(data:, attrs: attrs.as_slice(), tag: b"div", context: 1, kind: 0, warning: false, edit recipe: small.as_mut_slice())!=0xffffffffffffffff: return false
+  if cl_cli_delete(data:, attrs: attrs.as_slice(), tag: b"div", context: 1, kind: 0, warning: true, edit recipe: recipe.as_mut_slice())!=0x1000000000: return false
+  return cl_cli_row_identity(data:, tree: recipe.as_slice().take(0), terms: recipe.as_slice(), offsets: recipe.as_slice(), edit attrs: attrs.as_mut_slice())==5
+
+pub fn test_cl_cli_plan_selected() -> bool:
+  facets fuel
+  var job=cl_cli_plan_begin(generation: 0, checked: 5, wrapper: false, flags: 32)
+  if not cl_cli_plan_reply(edit state: job, generation: 0, phase: 1, ok: true, value: 0): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 0, phase: 4, ok: true, value: 0): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 0, phase: 6, ok: true, value: 0): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 0, phase: 8, ok: true, value: 1): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 0, phase: 12, ok: true, value: 0): return false
+  if not cl_cli_plan_reply(edit state: job, generation: 0, phase: 13, ok: true, value: 9): return false
+  var rows: FixedArray[u32,9]=fixed_new()
+  var order: FixedArray[u32,1]=fixed_new()
+  if cl_cli_plan_finish(edit state: job, generation: 0, data: b"", errors: rows.as_slice(), assets: 0, edit order: order.as_mut_slice())!=1: return false
+  return job.refused==1 and job.phase==16 and job.result==4294967295
+
+pub fn test_cl_cli_plan_identity() -> bool:
+  facets fuel
+  let data=b"\x0c\x00\x00\x00swipeContent\x02\x00\x00\x00id"
+  var tree: FixedArray[u32,24]=fixed_new()
+  tree[0]=13
+  tree[1]=2
+  tree[2]=4294967295
+  tree[13]=2
+  tree[19]=3
+  var attrs: FixedArray[u32,12]=fixed_new()
+  attrs[4]=16
+  attrs[8]=16
+  attrs[11]=9
+  var terms: FixedArray[u32,12]=fixed_new()
+  terms[3]=23
+  terms[11]=0x3ff00000
+  var offsets: FixedArray[u32,4]=fixed_new()
+  offsets[1]=3
+  offsets[2]=9
+  offsets[3]=12
+  if cl_cli_row_identity(data:, tree: tree.as_slice(), terms: terms.as_slice(), offsets: offsets.as_slice(), edit attrs: attrs.as_mut_slice())!=0: return false
+  return attrs[3]==1 and attrs[7]==1 and attrs[11]==0

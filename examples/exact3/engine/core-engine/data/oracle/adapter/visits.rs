@@ -20,7 +20,7 @@
                     let at=f64::from_bits(frame[10]);
                     let due=ce_due_value(frame[8],frame[9]);
                     // RUST_SESSION_TRANSACTION
-                    (verdict as u64,turn_pos as u64,0)
+                    (verdict as u64,index,0)
                 }
                 3|4=>(self.session.as_mut().unwrap().defer_due_mutation(frame[9] as usize,op==3) as u64,0,0),
                 5=>{
@@ -36,7 +36,8 @@
                     let done=sample.unwrap();
                     self.session.as_mut().unwrap().reschedule_live_due(
                         ce_due_value(frame[8],frame[9]),f64::from_bits(frame[10]),done,cutoff);
-                    if let Some(turn)=self.log.turns.get_mut(frame[11] as usize){
+                    let handle=ce_bindings::ce_data_turn_get(&clock_log,&handles,frame[11]).unwrap();
+                    if let Some(turn)=handle.checked_sub(1).and_then(|pos|self.log.turns.get_mut(pos as usize)){
                         if let Cause::ClockFired(firing)=&mut turn.cause{
                             if let Some(info)=firing.live.as_mut(){info.samples.push(done);}
                         }

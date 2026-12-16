@@ -1,0 +1,7 @@
+// A solver returns the question kind and the child continuation together.
+record Reply:
+	kind: u32
+	child: u64
+
+fn apply_reply(step: fn(u32) -> Reply, stage: u32) -> Reply:
+	return step(stage)

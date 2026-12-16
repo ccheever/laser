@@ -1,3 +1,5 @@
+from "types.lsrk" import EcSample, EcValue
+
 // Strings arrive in phase, read, write order as u32 lengths and UTF-8
 // bytes. The first sample owns all labels and witness values.
 fn ec_quote(edit d: Slice[u8], p: u32, names: Slice[u8], at: u32) -> u32:
@@ -63,3 +65,53 @@ pub fn ec_report(meta, stats, pubs: Slice[u64], names: Slice[u8], edit d: Slice[
 		if i>0: pos=ec_put(edit dst: d, pos:, s: b",")
 		pos=ec_uint(edit dst: d, pos:, x: pubs[i])
 	return ec_put(edit dst: d, pos:, s: b"]}")
+
+// Decode the K report to preorder constructors for the public Value.
+// 1 array, 3 object, 5 key, 6 string, 9 unsigned integer. The payload
+// is a child count, UTF-8 byte length, or the integer itself. Only the
+// report's object / phases array / phase object nesting is possible.
+fn ec_values(src: Slice[u8], edit text: Slice[u8], edit nodes: Slice[EcValue]) -> u32:
+	facets fuel
+	var st: FixedArray[u32, 135]=fixed_new()
+	var stack: FixedArray[u32, 3]=fixed_new()
+	var next: FixedArray[u32, 1]=fixed_new()
+	var n: u32=0
+	var p: u32=0
+	while true:
+		let tag=base_pull(s: src, edit state: st.as_mut_slice())
+		if tag==0: return n
+		if tag==2 or tag==4: continue
+		if n>=nodes.len: return EC_SHORT
+		var depth=st[1]
+		var v=EcValue(kind: tag, offset: 0, value: 0)
+		if tag==1 or tag==3:
+			if depth>3: return EC_SHORT
+			depth-=1
+			stack[depth]=n
+		else if tag==5 or tag==6:
+			let size=base_unquote(s: src, start: st[3], edit next: next.as_mut_slice(), edit dst: text.tail_mut(p))
+			if size<0: return EC_SHORT
+			v.offset=p
+			v.value=as_u64(size)
+			p+=as_u32(size)
+		else if tag==9:
+			v.value=as_u64(st[5])|(as_u64(st[6])<<32)
+		else:
+			return EC_SHORT
+		if depth!=0 and tag!=5:
+			let i=stack[depth-1]
+			var parent=nodes[i]
+			parent.value+=1
+			nodes[i]=parent
+		nodes[n]=v
+		n+=1
+	return EC_SHORT
+
+@export_abi
+pub fn ec_values_report(rows, meta, pubs: Slice[u64], names: Slice[u8], edit scratch: Slice[u64], edit stats: Slice[u64], edit json: Slice[u8], edit text: Slice[u8], edit nodes: Slice[EcValue]) -> u32:
+	facets fuel
+	requires meta.len==8
+	if not ec_summary(rows:, edit scratch:, edit dst: stats): return EC_SHORT
+	let size=ec_report(meta:, stats:, pubs:, names:, edit d: json)
+	if size==EC_SHORT: return EC_SHORT
+	return ec_values(src: json.take(size), edit text:, edit nodes:)

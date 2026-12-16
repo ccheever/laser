@@ -74,8 +74,8 @@ probes](repro/README.md) for the interface checks.
 
 ## Update 5 results at independent audit
 
-These results describe compiler 91ed8193. The [update 6 study](research.md)
-and [evidence](evidence.json) cover the subsequent storage changes.
+These results describe compiler 91ed8193. The [shared CLI study](research.md)
+and [evidence](evidence.json) cover the subsequent storage and integration changes.
 
 Rust 1.100.1 reproduced all 917 vectors with the reference at
 fa6a2bcc. Native optimized, ASan/UBSan and Pilot agreed on 924/924

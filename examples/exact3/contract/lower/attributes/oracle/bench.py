@@ -22,4 +22,4 @@ def measure(run, work, here):
             pair[arm]=dict(count=count,ns=ns,process_peak_kib=usage.ru_maxrss//(1024 if sys.platform=='darwin' else 1))
         print(pair,flush=True)
         raw.append(pair)
-    (here/'baseline.json').write_text(json.dumps(raw,indent=2)+'\n')
+    (work/'baseline.json').write_text(json.dumps(raw,indent=2)+'\n')

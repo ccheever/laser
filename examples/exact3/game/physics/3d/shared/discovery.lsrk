@@ -1,0 +1,35 @@
+// Pair::new is owned by physics/core. Accept its canonical full keys.
+// Candidate delivery can repeat a pair. Only extra suppresses duplicates.
+pub record P3Candidate:
+	low: u64
+	high: u64
+
+pub fn p3_discover(edit rows: Arena[P3Candidate], low, high: u64) -> bool:
+	if low>=high: return false
+	return rows.push(P3Candidate(low:, high:))
+
+pub fn p3_candidate_find(rows: Arena[P3Candidate], start: u32, pair: P3Candidate) -> u32:
+	facets fuel
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.low==pair.low and row.high==pair.high: return i
+	return rows.len
+
+// local: 0 no mesh answer, 1 unchanged, 2 grew.
+// Return bit 0 for an extra pair, bit 1 for a mesh expansion.
+// Refusal is 4 and never changes the extra list.
+pub fn p3_rediscover(edit extra: Arena[P3Candidate], pair: P3Candidate, local: u32, tested, culled: bool) -> u32:
+	facets fuel
+	requires local<=2
+	if local==1 or (local==0 and tested and not culled): return 0
+	var result: u32=0
+	if local==2: result=2
+	if p3_candidate_find(rows: extra, start: 0, pair:)!=extra.len: return result
+	if not p3_discover(edit rows: extra, low: pair.low, high: pair.high): return 4
+	return result+1
+
+pub fn p3_discovery_clear(edit rows: Arena[P3Candidate]) -> u32:
+	let n=rows.len
+	rows.clear()
+	return n

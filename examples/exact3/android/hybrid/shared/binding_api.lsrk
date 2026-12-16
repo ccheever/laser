@@ -1,0 +1,26 @@
+from "binding.lsrk" import AhGestureBinding, ah_binding_create, ah_binding_find, ah_binding_edit, ah_binding_seed
+
+fn ah_binding_save(edit st: Slice[u32],s: AhGestureBinding) -> u32:
+	requires st.len>=4
+	st[0]=0
+	if s.named: st[0]=1
+	st[1]=s.slot
+	st[2]=ah_binding_find(s:)
+	st[3]=s.id
+	return st[2]
+
+@export_abi
+pub fn ah_registration_start(edit st: Slice[u32],named: bool) -> u32:
+	if st.len<4: return 0
+	return ah_binding_save(edit st:,s:ah_binding_create(named:))
+
+@export_abi
+pub fn ah_registration_reply(edit st: Slice[u32],reply: u32) -> u32:
+	if st.len<4 or st[1]>4: return 0
+	var s=AhGestureBinding(named:st[0]!=0,slot:st[1],op:st[2],id:st[3])
+	ah_binding_edit(edit s:,reply:)
+	return ah_binding_save(edit st:,s:)
+
+@export_abi
+pub fn ah_registration_value(slot: u32) -> u32:
+	return ah_binding_seed(slot:)

@@ -25,7 +25,7 @@ fn cl_term_copy_name(edit m: Slice[u64], edit b: Slice[u8], name: u64) -> bool:
   m[52]+=as_u64(len)
   return true
 
-fn cl_term_decimal(edit m: Slice[u64], edit b: Slice[u8], n: u64) -> bool:
+fn cl_term_decimal(edit m: Slice[u64], edit b: Slice[u8], n: u64) -> unit:
   facets fuel
   var buf: FixedArray[u8,20]=fixed_new()
   var x=n
@@ -36,12 +36,12 @@ fn cl_term_decimal(edit m: Slice[u64], edit b: Slice[u8], n: u64) -> bool:
     x=x/10
     if x==0: break
   let data=buf.as_slice()
-  return cl_term_put(edit m:, edit b:, word: data.tail(pos))
+  let _=cl_term_put(edit m:, edit b:, word: data.tail(pos))
 
-fn cl_term_name(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text: Slice[u8], id: u32) -> bool:
+fn cl_term_name(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text: Slice[u8], id: u32) -> unit:
   let row=cl_term_row(p:, table: 26, i: id)
   let tail=text.tail(p[row])
-  return cl_term_put(edit m:, edit b:, word: tail.take(p[row+1]))
+  let _=cl_term_put(edit m:, edit b:, word: tail.take(p[row+1]))
 
 fn cl_term_site_name(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text: Slice[u8], site: u32) -> u64:
   let start=as_u32(m[52])
@@ -80,11 +80,11 @@ fn cl_term_site_name(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text:
   else:
     let _=cl_term_put(edit m:, edit b:, word: b"render node")
   if tag<7:
-    let _=cl_term_name(edit m:, edit b:, p:, text:, id: p[at])
+    cl_term_name(edit m:, edit b:, p:, text:, id: p[at])
     let _=cl_term_put(edit m:, edit b:, word: b"`")
   if p[cl_term_row(p:, table: 26, i: p[56])+1]!=0:
     let _=cl_term_put(edit m:, edit b:, word: b" in entry `")
-    let _=cl_term_name(edit m:, edit b:, p:, text:, id: p[56])
+    cl_term_name(edit m:, edit b:, p:, text:, id: p[56])
     let _=cl_term_put(edit m:, edit b:, word: b"`")
   return cl_term_range(m:, start:)
 
@@ -115,20 +115,20 @@ fn cl_term_input_name(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text
       let _=cl_term_put(edit m:, edit b:, word: b"Late state `")
     else:
       let _=cl_term_put(edit m:, edit b:, word: b"The host locale `")
-    let _=cl_term_name(edit m:, edit b:, p:, text:, id: p[cl_term_row(p:, table:, i:)])
+    cl_term_name(edit m:, edit b:, p:, text:, id: p[cl_term_row(p:, table:, i:)])
     let _=cl_term_put(edit m:, edit b:, word: b"`")
   else if tag==8:
     let row=cl_term_row(p:, table: 0, i:)
     let index=as_u32(x>>32)&65535
     if index<p[row+2]:
       let _=cl_term_put(edit m:, edit b:, word: b"Input `")
-      let _=cl_term_name(edit m:, edit b:, p:, text:, id: p[cl_term_row(p:, table: 21, i: p[row+1]+index)])
+      cl_term_name(edit m:, edit b:, p:, text:, id: p[cl_term_row(p:, table: 21, i: p[row+1]+index)])
       let _=cl_term_put(edit m:, edit b:, word: b"`")
     else:
       let _=cl_term_put(edit m:, edit b:, word: b"Input ")
-      let _=cl_term_decimal(edit m:, edit b:, n: as_u64(index)+1)
+      cl_term_decimal(edit m:, edit b:, n: as_u64(index)+1)
     let _=cl_term_put(edit m:, edit b:, word: b" to action `")
-    let _=cl_term_name(edit m:, edit b:, p:, text:, id: p[row])
+    cl_term_name(edit m:, edit b:, p:, text:, id: p[row])
     let _=cl_term_put(edit m:, edit b:, word: b"`")
   else if tag==9:
     let _=cl_term_put(edit m:, edit b:, word: b"The URL or navigation state")
@@ -145,7 +145,7 @@ fn cl_term_input_name(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text
         let _=cl_term_put(edit m:, edit b:, word: b"The route parameter `")
       else:
         let _=cl_term_put(edit m:, edit b:, word: b"The URL query parameter `")
-      let _=cl_term_name(edit m:, edit b:, p:, text:, id: i)
+      cl_term_name(edit m:, edit b:, p:, text:, id: i)
       let _=cl_term_put(edit m:, edit b:, word: b"`")
   else if tag==13:
     let _=cl_term_put(edit m:, edit b:, word: b"The clock")
@@ -158,7 +158,7 @@ fn cl_term_input_name(edit m: Slice[u64], edit b: Slice[u8], p: Slice[u32], text
       let _=cl_term_put(edit m:, edit b:, word: b"The enclosing render row's item or index")
     else:
       let _=cl_term_put(edit m:, edit b:, word: b"The item or index from render region ")
-      let _=cl_term_decimal(edit m:, edit b:, n: as_u64(i))
+      cl_term_decimal(edit m:, edit b:, n: as_u64(i))
   else if tag==17:
     let _=cl_term_put(edit m:, edit b:, word: b"The analysis reached its 256-value branch snapshot limit")
   else if tag==18:

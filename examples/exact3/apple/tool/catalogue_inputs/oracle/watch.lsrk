@@ -16,23 +16,60 @@ pub fn test_ci_watch_order() -> bool:
 pub fn test_ci_watch_storage() -> bool:
 	facets fuel
 	var rows: FixedArray[AtCiWatchRow,2]=fixed_new()
+	var files: FixedArray[AtWatchedInput,2]=fixed_new()
+	files[0]=AtWatchedInput(path: 0,state: 4294967295)
+	files[1]=AtWatchedInput(path: 1,state: 0)
 	var names: FixedArray[u8,2]=fixed_new()
-	rows[0]=AtCiWatchRow(start: 1,stop: 2,offset: 0,width: 12)
-	rows[1]=AtCiWatchRow(start: 0,stop: 1,offset: 0,width: 0)
+	rows[0]=AtCiWatchRow(start: 1,stop: 2,slot: 1,width: 12)
+	rows[1]=AtCiWatchRow(start: 0,stop: 1,slot: 0,width: 0)
 	names[0]=98
 	names[1]=97
-	if at_catalogue_lookup(path: b"a/.",names: names.as_slice(),rows: rows.as_slice())!=1: return false
-	if at_catalogue_lookup(path: b"b",names: names.as_slice(),rows: rows.as_slice())!=2: return false
-	if at_catalogue_lookup(path: b"c",names: names.as_slice(),rows: rows.as_slice())!=-3: return false
-	if at_catalogue_watch_next(rows: rows.as_slice(),start: 0,present: true)!=1: return false
-	if at_catalogue_watch_next(rows: rows.as_slice(),start: 1,present: true)!=0: return false
-	return at_catalogue_watch_next(rows: rows.as_slice(),start: 1,present: false)==2
+	if at_catalogue_lookup(path: b"a/.",names: names.as_slice(),rows: rows.as_slice(),files: files.as_slice())!=1: return false
+	if at_catalogue_lookup(path: b"b",names: names.as_slice(),rows: rows.as_slice(),files: files.as_slice())!=2: return false
+	if at_catalogue_lookup(path: b"c",names: names.as_slice(),rows: rows.as_slice(),files: files.as_slice())!=-3: return false
+	if at_catalogue_watch_next(rows: rows.as_slice(),files: files.as_slice(),start: 0,present: true)!=1: return false
+	if at_catalogue_watch_next(rows: rows.as_slice(),files: files.as_slice(),start: 1,present: true)!=0: return false
+	return at_catalogue_watch_next(rows: rows.as_slice(),files: files.as_slice(),start: 1,present: false)==2
 
 pub fn test_ci_watch_refusal() -> bool:
 	facets fuel
 	var rows: FixedArray[AtCiWatchRow,1]=fixed_new()
+	var files: FixedArray[AtWatchedInput,1]=fixed_new()
+	files[0]=AtWatchedInput(path: 0,state: 0)
 	var names: FixedArray[u8,1]=fixed_new()
-	rows[0]=AtCiWatchRow(start: 1,stop: 0,offset: 0,width: 12)
-	if at_catalogue_lookup(path: b"a",names: names.as_slice(),rows: rows.as_slice())!=0: return false
-	rows[0]=AtCiWatchRow(start: 0,stop: 2,offset: 0,width: 12)
-	return at_catalogue_lookup(path: b"a",names: names.as_slice(),rows: rows.as_slice())==0
+	rows[0]=AtCiWatchRow(start: 1,stop: 0,slot: 0,width: 12)
+	if at_catalogue_lookup(path: b"a",names: names.as_slice(),rows: rows.as_slice(),files: files.as_slice())!=0: return false
+	rows[0]=AtCiWatchRow(start: 0,stop: 2,slot: 1,width: 12)
+	return at_catalogue_lookup(path: b"a",names: names.as_slice(),rows: rows.as_slice(),files: files.as_slice())==0
+
+pub fn test_ci_watch_change() -> bool:
+	facets fuel
+	var files: FixedArray[AtWatchedInput,2]=fixed_new()
+	files[0]=AtWatchedInput(path: 0,state: 4294967295)
+	files[1]=AtWatchedInput(path: 1,state: 0)
+	var a: FixedArray[u64,12]=fixed_new()
+	var b: FixedArray[u64,12]=fixed_new()
+	let empty=a.as_slice().take(0)
+	if at_catalogue_changed(slot: 0,files: files.as_slice(),before: empty,after: empty)!=1: return false
+	if at_catalogue_changed(slot: 0,files: files.as_slice(),before: empty,after: b.as_slice())!=2: return false
+	if at_catalogue_changed(slot: 1,files: files.as_slice(),before: a.as_slice(),after: empty)!=2: return false
+	if at_catalogue_changed(slot: 1,files: files.as_slice(),before: a.as_slice(),after: b.as_slice())!=1: return false
+	b[10]=1
+	return at_catalogue_changed(slot: 1,files: files.as_slice(),before: a.as_slice(),after: b.as_slice())==2
+
+pub fn test_ci_watch_capacity() -> bool:
+	facets fuel
+	var files: FixedArray[AtWatchedInput,1]=fixed_new()
+	files[0]=AtWatchedInput(path: 1,state: 3)
+	if at_snapshot_slice_watch(edit files: files.as_mut_slice(),slot: 1,state: 0): return false
+	return files[0].path==1 and files[0].state==3
+
+pub fn test_ci_watch_invalid_slot() -> bool:
+	facets fuel
+	var rows: FixedArray[AtCiWatchRow,1]=fixed_new()
+	var files: FixedArray[AtWatchedInput,1]=fixed_new()
+	files[0]=AtWatchedInput(path: 0,state: 0)
+	rows[0]=AtCiWatchRow(start: 0,stop: 1,slot: 1,width: 12)
+	if at_catalogue_lookup(path: b"x",names: b"x",rows: rows.as_slice(),files: files.as_slice())!=0: return false
+	if at_catalogue_watch_next(rows: rows.as_slice(),files: files.as_slice(),start: 0,present: false)!=0: return false
+	return at_catalogue_watch_next(rows: rows.as_slice(),files: files.as_slice(),start: 0,present: true)==0

@@ -1,0 +1,171 @@
+from "mutation_rows.lsrk" import WebMutationCode
+from "plan_view.lsrk" import web_view_none, web_view_valid, web_view_baked_arm, web_view_nodes, web_view_regions, web_view_event
+from "walk.lsrk" import web_active_handler_codes, web_active_resource_inputs
+
+fn web_mutation_arms(regions, arms, baked, route: Slice[u32], arm: u32) -> i64:
+	facets fuel
+	var a=arm
+	for j in 0..<arms.len:
+		if a==web_view_none(): return 1
+		if not web_view_baked_arm(regions:, arms:, baked:, arm: a): return 0
+		if not web_view_baked_arm(regions:, arms:, baked: route, arm: a): return 0
+		a=regions[arms[a]*10+2]
+	if a!=web_view_none(): return -3
+	return 1
+
+// Plan.baked_path follows the parent first. regions.included checks
+// each enclosing arm at the current site before moving to its parent.
+fn web_mutation_selected(nodes, regions, arms, baked, route: Slice[u32], parent, arm: u32) -> i64:
+	facets fuel
+	var p=parent
+	var a=arm
+	for i in 0..<(nodes.len/8+1):
+		let visible=web_mutation_arms(regions:, arms:, baked:, route:, arm: a)
+		if visible!=1: return visible
+		if p==web_view_none(): return 1
+		if p>=nodes.len/8: return -3
+		a=nodes[p*8+2]
+		p=nodes[p*8+1]
+	return -3
+
+fn web_mutation_live(nodes, regions, arms, baked, route: Slice[u32], selected: bool, parent, arm: u32) -> i64:
+	facets fuel
+	if selected: return web_mutation_selected(nodes:, regions:, arms:, baked:, route:, parent:, arm:)
+	var p=parent
+	var a=arm
+	for i in 0..<(nodes.len/8+regions.len/10+1):
+		if p!=web_view_none():
+			if p>=nodes.len/8: return -3
+			a=nodes[p*8+2]
+			p=nodes[p*8+1]
+		else:
+			if a==web_view_none(): return 1
+			if not web_view_baked_arm(regions:, arms:, baked:, arm: a): return 0
+			let r=arms[a]*10
+			p=regions[r+1]
+			a=regions[r+2]
+	return -3
+
+fn web_mutation_root_add(kind, id: u32, span: u64, edit table: Arena[WebMutationCode]) -> bool:
+	return table.push(WebMutationCode(kind:, id:, offset: as_u32(span>>32), length: as_u32(span)))
+
+fn web_mutation_spans(kind, id: u32, data: Slice[u64], edit table: Arena[WebMutationCode]) -> bool:
+	facets fuel
+	for i in 0..<data.len:
+		if not web_mutation_root_add(kind:, id:, span: data[i], edit table:): return false
+	return true
+
+fn web_mutation_call(kind, action, first, count: u32, actions: Slice[u32], args: Slice[u64], edit scratch: Slice[u64], edit table: Arena[WebMutationCode]) -> i64:
+	facets fuel
+	var start=first
+	if count==0: start=0
+	if start>args.len or count>args.len-start: return -3
+	let values=args.tail(start).take(count)
+	if action==web_view_none():
+		if not web_mutation_spans(kind:, id: 0, data: values, edit table:): return -1
+		return 0
+	if action>=actions.len/5: return -3
+	let body=(as_u64(actions[action*5+3])<<32)|as_u64(actions[action*5+4])
+	let n=web_active_handler_codes(body:, args: values, edit dst: scratch)
+	if n<0: return n
+	if not web_mutation_spans(kind:, id: 0, data: scratch.take(as_u32(n)), edit table:): return -1
+	return 0
+
+// Extra rows outside the shared view are (tag, four payload words, action).
+// 0 optional continuation, 1 timer gate and key, 2 component arguments,
+// 3 component action. The latter two carry parent, arm, first and count.
+fn web_mutation_extra(extra, nodes, regions, arms, baked, route, actions: Slice[u32], kind: u32, cold: u8, args: Slice[u64], edit scratch: Slice[u64], edit table: Arena[WebMutationCode]) -> i64:
+	facets fuel
+	if extra.len%6!=0: return -3
+	for i in 0..<extra.len/6:
+		let at=i*6
+		let tag=extra[at]
+		let action=extra[at+5]
+		var first: u32=0
+		var count: u32=0
+		if tag==0:
+			if kind!=1 or action==web_view_none(): continue
+		else if tag==1:
+			if kind==2 and cold==0: continue
+			for j in 0..<2:
+				let k=at+j*2
+				if not table.push(WebMutationCode(kind:, id: 0, offset: extra[k+1], length: extra[k+2])): return -1
+		else:
+			if tag>3: return -3
+			if kind!=2: continue
+			let live=web_mutation_live(nodes:, regions:, arms:, baked:, route:, selected: true, parent: extra[at+1], arm: extra[at+2])
+			if live<0: return live
+			if live==0: continue
+			first=extra[at+3]
+			count=extra[at+4]
+		if (tag==2)!=(action==web_view_none()): return -3
+		let status=web_mutation_call(kind:, action:, first:, count:, actions:, args:, edit scratch:, edit table:)
+		if status!=0: return status
+	return 0
+
+fn web_mutation_collect(nodes, regions, arms, bindings, handlers, actions, baked, route, inputs: Slice[u32], cold: u8, navigate: u32, extra: Slice[u32], selected: bool, args: Slice[u64], edit scratch: Slice[u64], edit table: Arena[WebMutationCode]) -> i64:
+	facets fuel
+	if not web_view_valid(nodes:, regions:, arms:, bindings:, handlers:, actions:): return -3
+	let nr=web_view_regions(regions)
+	if baked.len!=nr or (selected and route.len!=nr): return -3
+	var kind: u32=1
+	if selected: kind=2
+	let nn=web_view_nodes(nodes)
+	for i in 0..<nn:
+		let at=i*8
+		let live=web_mutation_live(nodes:, regions:, arms:, baked:, route:, selected:, parent: nodes[at+1], arm: nodes[at+2])
+		if live<0: return live
+		if live==0: continue
+		let nb=nodes[at+5]
+		for j in 0..<nb:
+			let b=(nodes[at+4]+j)*5
+			if not table.push(WebMutationCode(kind:, id: 0, offset: bindings[b+2], length: bindings[b+3])): return -1
+		let nh=nodes[at+7]
+		for j in 0..<nh:
+			let id=nodes[at+6]+j
+			if selected and cold==1 and web_view_event(handlers:, inputs:, h: id)==navigate: continue
+			let h=id*4
+			let status=web_mutation_call(kind:, action: handlers[h+1], first: handlers[h+2], count: handlers[h+3], actions:, args:, edit scratch:, edit table:)
+			if status!=0: return status
+	for i in 0..<nr:
+		let r=i*10
+		if selected:
+			let live=web_mutation_live(nodes:, regions:, arms:, baked:, route:, selected:, parent: regions[r+1], arm: regions[r+2])
+			if live<0: return live
+			if live==0: continue
+		for j in 0..<2:
+			if selected and j==0 and baked[i]!=web_view_none(): continue
+			let at=r+4+j*2
+			if not table.push(WebMutationCode(kind:, id: 0, offset: regions[at], length: regions[at+1])): return -1
+	return web_mutation_extra(extra:, nodes:, regions:, arms:, baked:, route:, actions:, kind:, cold:, args:, edit scratch:, edit table:)
+
+fn web_mutation_dependencies(query: u32, derives: Slice[u64], owners: Slice[u8], init: Slice[u64], resources: Slice[u32], args, pages: Slice[u64], edit scratch: Slice[u64], edit table: Arena[WebMutationCode]) -> i64:
+	facets fuel
+	if query==2:
+		for i in 0..<init.len:
+			if not web_mutation_root_add(kind: 3, id: i, span: init[i], edit table:): return -1
+	for i in 0..<derives.len:
+		if owners[i]>1: return -3
+		if not web_mutation_root_add(kind: 4+as_u32(owners[i]), id: i, span: derives[i], edit table:): return -1
+	for i in 0..<resources.len/7:
+		let n=web_active_resource_inputs(row: resources.tail(i*7).take(7), args:, pages:, edit dst: scratch)
+		if n<0: return n
+		if not web_mutation_spans(kind: 6, id: i, data: scratch.take(as_u32(n)), edit table:): return -1
+	return 0
+
+@export_abi
+pub fn web_mutation_view_walk(code: Slice[u8], roots: Slice[WebMutationCode], query: u32, routed: u8, router: u32, nodes, regions, arms, bindings, handlers, actions, baked, route, inputs: Slice[u32], cold: u8, navigate: u32, extra: Slice[u32], derives: Slice[u64], owners: Slice[u8], init: Slice[u64], resources: Slice[u32], args, pages: Slice[u64], edit scratch: Slice[u64]) -> i64:
+	facets fuel
+	if query>2 or routed>1 or cold>1 or resources.len%7!=0 or derives.len!=owners.len or pages.len%3!=0: return -3
+	var table: Arena[WebMutationCode]=arena_new(0)
+	var collect=query!=1
+	for i in 0..<roots.len:
+		if roots[i].kind>2: return -3
+		if query==0 and roots[i].kind==0: collect=false
+		if not table.push(roots[i]): return -1
+	if collect:
+		let status=web_mutation_collect(nodes:, regions:, arms:, bindings:, handlers:, actions:, baked:, route:, inputs:, cold:, navigate:, extra:, selected: query==2 or routed==1, args:, edit scratch:, edit table:)
+		if status!=0: return status
+	let deps=web_mutation_dependencies(query:, derives:, owners:, init:, resources:, args:, pages:, edit scratch:, edit table:)
+	if deps!=0: return deps
+	return web_mutation_traverse(code:, rows: table, query:, routed:, router:)

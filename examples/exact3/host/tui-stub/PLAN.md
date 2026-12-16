@@ -1,9 +1,9 @@
 # exact-tui-stub ownership and build order
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 19 files at fa6a2bcc once each.
-The lead owns all seven published rows. No separate writer arrived.
-The lead records reload at the root and every other group in its own
-directory. Each group has an independent check and evidence. The
+The lead owns reload and records it in the root coverage table.
+Surface, serve, kernel, build, worker and driver are open for staffing.
+Each has an existing directory, coverage table and partial port. Each group has an independent check and evidence. The
 root run verifies the complete coverage partition and exercises the
 joint archive in the scratch Cargo package. The ownership descriptions
 below specify the target implementation. See README.md for the implemented
@@ -20,14 +20,14 @@ have explicit integer codes there. Keep private invariants inside each
 owner. Copy the file unchanged beside consumers in scratch and import
 by name, for example `from "types.lsrk" import TuiStatus`. Fixed integer
 record declarations and calls can use native sibling imports on compiler
-updates 3 through 6. All 20 records passed a real sibling function round trip including every
+updates 3 through 7. All 20 records passed a real sibling function round trip including every
 field, under all three K test arms and Wasm. The root check regenerates
 this probe. Import a name from its defining sibling, including for
 the joint archive. Update 6 supports borrowed rows, edits across calls
 and functions passed to a named operation. The joint test links the
 published storage modules and invokes every row test on both targets. Use scalar and slice exports at the Rust ABI.
-Join a private owner and its private helpers, nonimportable sum or nested
-record consumers, or a single-archive replay, in this order in scratch only.
+Update 7 supports imported nested rows in local arrays. Keep private helpers
+and callers together in the scratch archive.
 Include unchanged dependency sources once in dependency order, then the needed groups in TSV order, then the entry. The root keeps
 imports from types.lsrk and removes redundant imports of joined bodies.
 Run each landed group's check.sh in TSV order. Each group can supply

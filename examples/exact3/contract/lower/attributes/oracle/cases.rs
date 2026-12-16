@@ -42,7 +42,7 @@ fn attrs(s: &str) -> Vec<Attr> {
         .enumerate()
         .map(|(i, part)| {
             let (key, v) = part.split_once('=').unwrap();
-            let span = Span::at(1 + i as u32, 2, 7, 3);
+            let span = Span::at(1 + u32::try_from(i).unwrap(), 2, 7, 3);
             let value = match v {
                 "?" => Expr::Ident("dynamic".into(), span),
                 "true" => Expr::Bool(true, span),
@@ -222,6 +222,13 @@ fn content() {
                 };
         answer("tag", format!("cl_tables_tag({})=={index}", lit(tag)));
     }
+    for parent in [None, Some(""), Some("view"), Some("column")] {
+        let error = tables::check("text", parent, true, &attrs("rowspan=#-1"), &[], span).unwrap_err();
+        assert_eq!(error.span, span);
+        answer("parent",format!(
+            "cl_attributes_parent_case(parent:{},present:{},expected:{})",
+            lit(parent.unwrap_or_default()), parent.is_some(),diag(Some(error))));
+    }
     let one = |tag: &str, parent: &str, group: bool, s: &str, kids: &str| {
         let a = attrs(s);
         let children: Vec<_> = kids
@@ -231,7 +238,7 @@ fn content() {
                 if k == "?" {
                     Node::Empty(span)
                 } else {
-                    el(k, 55 + i as u32)
+                    el(k, 55 + u32::try_from(i).unwrap())
                 }
             })
             .collect();
@@ -250,7 +257,7 @@ fn content() {
             None => 0,
             Some(e) if e.span == span => u32::MAX,
             Some(e) if e.span.line >= 55 => {
-                data.data.len() as u32 + ch.offsets[e.span.line as usize - 55]
+                u32::try_from(data.data.len()).unwrap() + ch.offsets[e.span.line as usize - 55]
             }
             Some(e) => data.offsets[e.span.line as usize - 1],
         };
@@ -297,6 +304,18 @@ fn content() {
             "rowspan=#0",
             "rowspan=#65534",
             "rowspan=#65535",
+            "scope=invalid|colspan=#0",
+            "colspan=#0|scope=invalid",
+            "colspan=#-0",
+            "rowspan=#-0",
+            "colspan=#NaN",
+            "rowspan=#NaN",
+            "colspan=#inf",
+            "rowspan=#inf",
+            "colspan=#-inf",
+            "rowspan=#-inf",
+            "colspan=#5e-324",
+            "rowspan=#5e-324",
             "rowspan=?",
             "colspan=~2",
             "foo=x|rowspan=false",
@@ -352,7 +371,7 @@ fn bodies() {
                     {
                         if tag == "tbody" {
                             assert_eq!((*s, *instance), (span, 71));
-                            runs[indexes[j]] = children.len() as u8;
+                            runs[indexes[j]] = u8::try_from(children.len()).unwrap();
                             j += children.len();
                             continue;
                         }
@@ -554,12 +573,14 @@ fn live() {
     assert_eq!(err[0].id, "lower-reorder-key");
 }
 pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
-    registered(l);
+    registered(l,scope);
+    role_cases(l,scope);
     match_frames(l,scope);
     bytecode(l, scope);
     subjects(l, scope);
     transfer(l, scope);
     drag(l);
+    handler_lookup(l,scope);
     let accessory = attrs("navigationTabAccessory=#3").pop().unwrap();
     let err = l
         .attr(
@@ -613,7 +634,7 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     let mut outer=attrs("color=red|color-scheme=dark|direction=ltr|accent-color=red|font-size=#10|font-family=a|font-style=italic|font-weight=#700|line-height=#1|letter-spacing=#2|text-align=center|width=#3");
     let mut inner = attrs("color=blue|direction=rtl|direction=ltr");
     for (i, a) in outer.iter_mut().chain(&mut inner).enumerate() {
-        a.span = Span::at(1 + i as u32, 2, 3, 7);
+        a.span = Span::at(1 + u32::try_from(i).unwrap(), 2, 3, 7);
     }
     l.inherited_styles = vec![outer, inner];
     let all: Vec<_> = l.inherited_styles.iter().flatten().cloned().collect();
@@ -630,7 +651,7 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
             };
             let selected = l.with_style_defaults(tag, Some(parent), &existing);
             assert!(selected.iter().all(|a| !a.written));
-            let ordinals: Vec<_> = selected.iter().map(|a| (a.span.line - 1) as u8).collect();
+            let ordinals: Vec<_> = selected.iter().map(|a| u8::try_from(a.span.line - 1).unwrap()).collect();
             answer(
                 "defaults",
                 format!(
@@ -762,6 +783,12 @@ pub(crate) fn observe(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
         let hint = lint::react_native(&a.name).unwrap_or_default();
         answer("guard",format!("cl_attributes_guard_case(tag:{},name:{},only:{only},hint:{},kind:{kind},bits:{bits},msg:{})",lit(tag),lit(&a.name),lit(hint),diag(err)));
     }
+    handler_bound(l,scope);
+    control_guards(l,scope);
+    transfer_prefix(l,scope);
+    path_ops(l,scope);
+    ordinary_rows(l,scope);
+    handler_literals(l,scope);
 }
 fn bytecode(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     use crate::match_view::{ArmBindingSource as Source, MatchSubject as Subject};
@@ -944,9 +971,9 @@ fn transfer(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
         let mut fields = Vec::new();
         let mut stream = Stream::new();
         for (i, key) in spec.split('|').filter(|s| !s.is_empty()).enumerate() {
-            let at = Span::at(i as u32 + 1, 1, 1, 1);
+            let at = Span::at(u32::try_from(i).unwrap() + 1, 1, 1, 1);
             let value = Expr::Str("x".into(), at);
-            stream.push(key, &value);
+            if key=="?" {stream.push("",&Expr::Ident(String::new(),at))}else{stream.push(key,&value)}
             fields.push(if key == "?" {
                 value
             } else {
@@ -979,10 +1006,10 @@ fn transfer(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
         let published: Vec<u8> = bound
             .iter()
             .map(|b| {
-                crate::vocab::TRANSFER_FIELDS
+                u8::try_from(crate::vocab::TRANSFER_FIELDS
                     .iter()
                     .position(|(_, p)| *p as u16 == b.id)
-                    .unwrap() as u8
+                    .unwrap()).unwrap()
             })
             .collect();
         answer(
@@ -1034,7 +1061,7 @@ fn metadata() {
             let mut data = Vec::new();
             for row in &rows {
                 let stream = Stream::attrs(&row.fields);
-                dir.extend((stream.data.len() as u32).to_le_bytes());
+                dir.extend((u32::try_from(stream.data.len()).unwrap()).to_le_bytes());
                 dir.push(2 * row.presentation.is_some() as u8);
                 data.extend(stream.data);
             }
@@ -1170,9 +1197,127 @@ fn drag(l: &mut Lowerer<'_>) {
                 expected.place(end);
                 expected.str(l.b.str(""));
                 expected.call(Stdlib::Join);
-                assert_eq!(l.b.code(asm), l.b.code(expected));
+                let code=l.b.code(asm);
+                assert_eq!(code, l.b.code(expected));
+                let nl=l.b.str("\n").0;
+                let empty=l.b.str("").0;
+                let at=code.offset as usize;
+                answer("drag_bytes",format!("cl_attributes_drag_bytes(start:0,nl:{nl},empty:{empty},expected:{})",lit(&l.b.plan().code[at..at+code.len as usize-1])));
+                let mut nested=Asm::new();
+                nested.bool(false);
+                let start=nested.position();
+                crate::attrs::attribute_drag(l,span,&ty,&mut nested,&mut 11).unwrap();
+                let bytes=nested.finish();
+                answer("drag_bytes",format!("cl_attributes_drag_bytes(start:{start},nl:{nl},empty:{empty},expected:{})",lit(&bytes[start as usize..bytes.len()-1])));
             }
             answer("drag", format!("cl_attributes_drag_case(list:{list},element:{element},msg:{})", diag(error)));
         }
+    }
+}
+
+fn handler_lookup(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
+    let saved = std::mem::take(&mut l.action_names);
+    let mut keys = Stream::new();
+    let mut ids = Vec::new();
+    let mut a = attrs("reorderdrop=?").pop().unwrap();
+    let mut seed = 1153u32;
+    for key in ["a", "moved", "\0", "é", "x", "z", "", "a1", "α", "🙂"] {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let id = (seed >> 30) as usize;
+        keys.push(key, &Expr::Ident(String::new(), a.span));
+        ids.push(u8::try_from(id).unwrap());
+        l.action_names.insert(key, id);
+        for name in [key, "moved", "unknown"] {
+            a.value = Expr::Ident(name.to_owned(), a.span);
+            let mut rows = Vec::new();
+            let error = l.handler("list", "reorderdrop", None, &a, scope, 0, &mut rows).err();
+            assert_eq!(rows.len(), usize::from(error.is_none()));
+            answer("lookup", format!("cl_attributes_lookup_case(names:{},ids:{},name:{},msg:{})",
+                lit(&keys.data), lit(&ids), lit(name), diag(error)));
+        }
+    }
+    l.action_names = saved;
+}
+
+
+fn role_cases(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
+    use exact_kernel_style::PropId;
+    let at = Span::at(17, 1, 1, 1);
+    let span = Span::at(26, 1, 1, 1);
+    for (role, tag, name, prop) in [
+        (5, "view", "navigationTabAccessory", PropId::ToolbarPlacement),
+        (6, "link", "window", PropId::Target),
+    ] {
+        let mut values = vec![Expr::Bool(false, span), Expr::Bool(true, span)];
+        for bits in [0, (-0.0f64).to_bits(), f64::INFINITY.to_bits(), f64::NEG_INFINITY.to_bits(), f64::NAN.to_bits(), 1] {
+            values.push(Expr::Number(f64::from_bits(bits), span));
+        }
+        if role==5 {
+            values.push(Expr::Unary(contract_syntax::UnOp::Neg, Box::new(Expr::Number(1.,span)),span));
+        }
+        for word in ["", "tab-accessory", "bottom", "auto", "reuse", "new", "NEW", "x\0é"] {
+            values.push(Expr::Str(word.into(), span));
+        }
+        for value in values {
+            let a = Attr {name:name.into(), span:at, value, written:true};
+            let mut rows = Vec::new();
+            let error = l.attr(tag,None,&a,scope,0,&mut rows,&mut vec![],&mut None,None,&[]).err();
+            let (kind,word)=match &a.value {
+                Expr::Str(s,_) => (1,s.as_str()),
+                Expr::Bool(b,_) => (2+u32::from(*b),""),
+                Expr::Number(..) => (4,""),
+                Expr::Unary(..) => (5,"number"),
+                _=>unreachable!(),
+            };
+            let (output,bytes)=if let Some(e)=&error {
+                assert_eq!(e.span,if role==6 || kind==5 {at}else{span});
+                assert!(rows.is_empty());
+                (0,diag(error))
+            } else {
+                assert_eq!(rows.len(),1);
+                assert_eq!(rows[0].id,prop as u16);
+                assert!(rows[0].written);
+                let text=["","tab-accessory","_exact_auto","_exact_reuse","_exact_new"].into_iter().find(|s|{
+                    let (code,_)=l.typed_code(&Expr::Str((*s).into(),span),scope,0).unwrap();
+                    code==rows[0].expr
+                }).unwrap();
+                (role,lit(text))
+            };
+            answer("rewrite",format!("cl_attributes_rewrite_case(role:{role},kind:{kind},word:{},tag:{output},expected:{bytes})",lit(word)));
+        }
+    }
+}
+
+
+fn handler_bound(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
+    let a = Span::at(51, 1, 1, 1);
+    let b = Span::at(52, 1, 1, 1);
+    let mut attr = attrs("press=?").pop().unwrap();
+    let mut published = Vec::new();
+    for word in ["", "hi", "é", "hi", "a\0b"] {
+        let args = vec![Expr::Str(word.into(), a), Expr::None(b)];
+        let codes: Vec<_> = args.iter().map(|e| l.expr_code(e,scope,0).unwrap()).collect();
+        attr.value = Expr::Call("moved".to_owned(), args, attr.span);
+        let before = published.len();
+        l.handler("button", "press", None, &attr, scope, 0, &mut published).unwrap();
+        assert_eq!(published.len(), before + 1);
+        let (_,action,bound) = published.last().unwrap();
+        assert_eq!(*action,l.actions[0]);
+        assert_eq!(bound,&codes);
+        answer("publish",format!(
+            "cl_attributes_bound(action:{},first:{},second:{},expected:{})",
+            action.0,words(&[codes[0].offset,codes[0].len]),words(&[codes[1].offset,codes[1].len]),
+            words(&[bound[0].offset,bound[0].len,bound[1].offset,bound[1].len])));
+    }
+    for i in 0..2 {
+        let mut args=vec![Expr::Str("x".into(),a),Expr::None(b)];
+        let span=[a,b][i];
+        args[i]=Expr::NamedArg("bad".to_owned(),Box::new(Expr::None(span)),span);
+        attr.value=Expr::Call("moved".into(),args,attr.span);
+        let before=published.len();
+        let err=l.handler("button","press",None,&attr,scope,0,&mut published).unwrap_err();
+        assert_eq!(err.id,"lower-named-argument");
+        assert_eq!(err.span,span);
+        assert_eq!(published.len(),before);
     }
 }

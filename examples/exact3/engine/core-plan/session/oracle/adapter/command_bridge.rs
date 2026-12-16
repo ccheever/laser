@@ -7,17 +7,27 @@ pub(super) struct Commands {
     loans: Option<Box<alloc::collections::BTreeMap<u64, Vec<super::Value>>>>,
 }
 
-fn unpack(words: &mut &[u64], len: usize) -> Vec<u8> {
-    let (page, rest) = words.split_at(len.div_ceil(8));
-    *words = rest;
-    page.iter().flat_map(|x| x.to_le_bytes()).take(len).collect()
+// These views borrow the K reply through the last copy. The native
+// adapter owns only the strings and typed values Rust callers borrow.
+fn queue_bytes(words: &[u64], first: u64, length: u64) -> Vec<u8> {
+    let mut bytes = vec![0; usize::try_from(length).unwrap()];
+    assert!(native::ffi::cp_view_copy(words, first.try_into().unwrap(), &mut bytes).unwrap());
+    bytes
 }
 
-fn command_head(words: &mut &[u64]) -> (String, usize) {
-    let header = words[0];
-    *words = &words[1..];
-    let name = unpack(words, (header >> 32) as usize);
-    (String::from_utf8(name).unwrap(), header as u32 as usize)
+fn queue_view(words: &[u64], mode: u32) -> impl Iterator<Item = [u64; 7]> + '_ {
+    let mut cursor = [0; 7];
+    core::iter::from_fn(move || {
+        match native::ffi::cp_view_step(mode, words, &mut cursor).unwrap() {
+            1 => Some(cursor),
+            2 => None,
+            code => panic!("malformed queue view {code}"),
+        }
+    })
+}
+
+fn queue_name(words: &[u64], row: &[u64; 7]) -> String {
+    String::from_utf8(queue_bytes(words, row[1], row[2])).unwrap()
 }
 
 impl Port {
@@ -70,34 +80,33 @@ impl Port {
 
     pub(super) fn predicates(&self, mut pred: impl FnMut(&str, usize)->bool) -> Vec<u64> {
         let reply = self.command_words(2);
-        let mut words = &reply[2..];
-        let answers = (0..reply[1]).map(|_| {
-            let (name,arity) = command_head(&mut words);
-            u64::from(pred(&name,arity))
-        }).collect();
-        assert!(words.is_empty());
+        let words = &reply[2..];
+        let answers: Vec<_> = queue_view(words, 1)
+            .map(|row| u64::from(pred(&queue_name(words, &row), row[3] as usize)))
+            .collect();
+        assert_eq!(answers.len() as u64, reply[1]);
         answers
     }
 
     fn materialize(&self, mode: u64, mut loan: impl FnMut(u64)->Vec<super::Value>) -> Vec<Command> {
         let reply = self.command_words(mode);
-        let mut words = &reply[2..];
-        let rows = (0..reply[1]).map(|_| {
-            let (name,arity) = command_head(&mut words);
-            let (id, len) = (words[0], words[1] as usize);
-            words = &words[2..];
+        let words = &reply[2..];
+        let rows: Vec<_> = queue_view(words, 2).map(|row| {
+            let name = queue_name(words, &row);
+            let arity = row[3] as usize;
+            let id = row[4];
             let args = if id==0 {
-                let wire = unpack(&mut words,len);
+                let wire = queue_bytes(words, row[5], row[6]);
                 let super::Value::List(items) = super::Value::from_bytes(&wire).unwrap() else {unreachable!()};
                 items.iter().cloned().collect()
             } else {
-                assert_eq!(len,0);
+                assert_eq!(row[6],0);
                 loan(id)
             };
             assert_eq!(args.len(),arity);
             (name,args)
         }).collect();
-        assert!(words.is_empty());
+        assert_eq!(rows.len() as u64, reply[1]);
         rows
     }
 

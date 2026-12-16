@@ -1,0 +1,117 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "checks": [
+    {
+      "step": "lean",
+      "command": "laser build admission.lsrk --release --lean --static-lib libadmission.a --emit-abi abi",
+      "rung": 1,
+      "exit": 0,
+      "approved": 764,
+      "residual": 560
+    },
+    {
+      "step": "bench_build",
+      "command": "rustc -O --edition=2021 bench.rs -L native=. -l static=admission -o bench",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "step": "bench",
+      "command": "./bench",
+      "rung": 2,
+      "exit": 0,
+      "seed": 4217,
+      "compared": 1000000,
+      "workload": "guidance / publication",
+      "samples": [
+        [
+          15726416,
+          4753417,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          10808333,
+          60012875,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1233875,
+          4567542,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1263042,
+          4598167,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1264083,
+          4680708,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1262458,
+          4680166,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1262625,
+          4667500,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1261459,
+          4663500,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1259500,
+          4665875,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ]
+      ],
+      "lookups_per_arm": 30000,
+      "columns": [
+        "rust_ns",
+        "k_ns",
+        "rust_bytes",
+        "k_bytes",
+        "rust_allocs",
+        "k_allocs"
+      ]
+    }
+  ],
+  "base": "007",
+  "source_sha256": "035da7b0cfdb579ecf589f070b166148d08312e6a0f0a819d7a495a3a1f266fb"
+}

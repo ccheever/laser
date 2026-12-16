@@ -394,7 +394,7 @@ fn ms_toml(s: Slice[u8], protocol: bool, edit work: Slice[u8], edit tape: Slice[
 			code=ms_t_extension(s:, at:, width:, edit tape:, edit work:, edit dst:)
 			if code<0: return -1
 	else:
-		var p: u32=13
+		var p: u32=bt_stride
 		while p<as_u32(result):
 			if tape[p]==18 or (protocol and tape[p]>=16):
 				err[0]=p
@@ -402,7 +402,7 @@ fn ms_toml(s: Slice[u8], protocol: bool, edit work: Slice[u8], edit tape: Slice[
 				code=13
 				if tape[p]==18: code=58
 				break
-			p+=13
+			p+=bt_stride
 		// serde consumes the non-flattened field first. Flattened fields
 		// lose their individual source spans during Content buffering.
 		var predicates: u32=0

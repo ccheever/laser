@@ -28,7 +28,7 @@
             1=>(ok_ty.unwrap().clone(),ArmBindingSource::MutationOk(arg)),
             2=>(Ty::Record("Failure".into()),ArmBindingSource::ResourceFailure(arg)),
             3=>(Ty::Record("Failure".into()),ArmBindingSource::MutationFailure(arg)),
-            4=>(variants.unwrap()[p[3] as usize].1[i].1.clone(),ArmBindingSource::EnumField(arg as u16)),
+            4=>(variants.unwrap()[p[3] as usize].1[i].1.clone(),ArmBindingSource::EnumField(u16::try_from(arg).unwrap())),
             _=>unreachable!()
         };
         (bindings[i].clone(),ty,source)

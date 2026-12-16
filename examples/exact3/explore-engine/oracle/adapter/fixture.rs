@@ -16,19 +16,30 @@ pub fn open(plan: &[u8], session: u64) -> Shipping {
 
 fn open_clock(plan: &[u8], session: u64) -> CoreEngine {
     struct TextMetrics;
+    fn measure<'a>(runs: impl Iterator<Item = (&'a str, f32)>) -> Metrics {
+        let mut m = crate::ffi::EeMetrics::default();
+        for (text, size) in runs {
+            assert!(crate::ffi::ee_metrics(&mut m, text.as_bytes(), size).unwrap());
+        }
+        assert_ne!(m.seen, 0);
+        Metrics {
+            width: m.width,
+            height: m.height,
+            baseline: m.baseline,
+        }
+    }
     impl Platform for TextMetrics {
         fn measure(&self, text: &str, size: f32, _: f32) -> Metrics {
-            Metrics {
-                width: crate::ffi::ee_measure(text.as_bytes(), size).unwrap(),
-                height: size,
-                baseline: size,
-            }
+            measure(std::iter::once((text, size)))
         }
     }
     impl StyledPlatform for TextMetrics {
         fn measure(&self, r: &Measurement<'_>) -> Metrics {
-            let text: String = r.runs.iter().map(|run| run.text.as_ref()).collect();
-            Platform::measure(self, &text, r.runs[0].style.font_size, f32::INFINITY)
+            measure(
+                r.runs
+                    .iter()
+                    .map(|run| (run.text.as_ref(), run.style.font_size)),
+            )
         }
     }
     let decoded = Plan::decode(plan).expect("decode fixture plan");

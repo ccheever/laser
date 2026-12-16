@@ -39,14 +39,32 @@ fn hash<T: Hash>(x: &T) -> u64 {
 macro_rules! probe {
     ($name:literal,$abi:literal,$op:expr,$body:expr) => {{
         text_k::take($abi);
+        let chosen = std::env::args().nth(1).as_deref() == Some($name);
+        if chosen {
+            text_k::arm($abi, $op);
+        }
         let value = $body;
         let hit = text_k::take($abi) & (1u32 << $op) != 0;
         println!("{}\t{}\t{:?}", $name, hit, value);
+        if chosen {
+            assert!(hit && text_k::fired());
+            std::process::exit(0);
+        }
         value
     }};
 }
 
 fn main() {
+    if std::env::args().nth(1).is_some() {
+        std::panic::set_hook(Box::new(|_| {}));
+    }
+    if std::panic::catch_unwind(probes).is_err() {
+        assert!(text_k::fired());
+        println!("{}\ttrue\t<panic>", std::env::args().nth(1).unwrap());
+    }
+}
+
+fn probes() {
     let font = probe!("font", "call", 1, FontId(18));
     probe!("default_font", "defaults", 8, FontId::default());
     let generic = probe!("generic", "call", 1, FontId::generic(5, true));
@@ -57,23 +75,30 @@ fn main() {
     probe!("size", "defaults", 7, font.size());
     probe!("empty", "defaults", 9, ShapeParagraph::default());
     probe!("reserve", "defaults", 9, ShapeParagraph::with_capacity(3));
-    let mut p = probe!("from_str", "from", 0, ShapeParagraph::from("aé"));
+    let mut p = probe!("from_str", "owned_load", 0, ShapeParagraph::from("aé"));
     let q = probe!(
         "from_string",
-        "from",
-        1,
+        "owned_load",
+        0,
         ShapeParagraph::from("aé".to_owned())
     );
+    let fresh = probe!("materialize", "owned_copy", 0, ShapeParagraph::from("aé"));
+    probe!("stored_hash", "owned_hash", 0, fresh.hash());
     probe!("ptr_eq", "defaults", 10, p.ptr_eq(&q));
-    probe!("eq", "call", 16, p == q);
-    probe!("eq_str", "call", 11, p == "aé");
+    probe!("eq", "pair", 16, p == q);
+    probe!("eq_str", "pair", 11, p == "aé");
     probe!("as_str", "defaults", 11, p.as_str());
     probe!("as_ref", "defaults", 12, AsRef::<str>::as_ref(&p));
     probe!("deref", "defaults", 13, &*p);
     probe!("debug", "call", 12, format!("{p:?}"));
-    probe!("push", "append", 0, {
+    probe!("push", "owned_append", 0, {
         p.push('𐀀');
         p.clone()
+    });
+    let mut detached = p.clone();
+    probe!("detach", "defaults", 16, {
+        detached.push('x');
+        (detached.clone(), p.clone())
     });
     probe!("digest", "defaults", 14, p.hash());
     probe!("paragraph_hash", "defaults", 5, hash(&p));
@@ -90,16 +115,27 @@ fn main() {
     };
     let mut other = input.clone();
     other.metric_revision = 8;
-    probe!("cmp", "call", 9, input.cmp(&other));
-    probe!("partial_cmp", "call", 17, input.partial_cmp(&other));
+    probe!("cmp", "order_request", 9, input.cmp(&other));
+    probe!(
+        "partial_cmp",
+        "order_request",
+        17,
+        input.partial_cmp(&other)
+    );
+    other.metric_revision = input.metric_revision;
+    other.context.end = usize::MAX;
+    probe!("context_cmp", "order_request", 9, input.cmp(&other));
+    other.context.end = input.context.end;
     other.target.end = usize::MAX;
-    probe!("wide_cmp", "wide_request", 0, input.cmp(&other));
+    probe!("wide_cmp", "order_request", 9, input.cmp(&other));
     probe!("wide_request", "wide_request", 1, other.request().target);
     let req = probe!("request", "call", 13, input.request());
-    probe!("valid", "call", 5, req.is_valid());
+    probe!("valid", "validate", 5, req.is_valid());
     let mut s = probe!("shaper", "call", 3, DeterministicShaper::default());
-    let run = probe!("shape", "call", 8, s.shape(&req));
-    probe!("accept", "call", 6, req.accepts(&run));
+    let run = probe!("shape", "shape_window", 0, s.shape(&req));
+    let mut nonfinite = DeterministicShaper { em: f32::INFINITY };
+    probe!("direct_shape", "shape_window", 0, nonfinite.shape(&req));
+    probe!("accept", "validate", 6, req.accepts(&run));
     probe!(
         "glyph",
         "wide_request",
@@ -142,16 +178,47 @@ fn main() {
         glyphs: vec![g],
         ..Default::default()
     };
+    probe!("row_eq", "equal", 0, row == row.clone());
+    let extension = LineSelectionExtension {
+        source: 1..usize::MAX,
+        advance: row.height,
+    };
+    probe!(
+        "extension_eq",
+        "equal",
+        0,
+        extension
+            == LineSelectionExtension {
+                source: 1..u32::MAX as usize,
+                ..extension.clone()
+            }
+    );
+    let range = LineTextRange {
+        character: 'a',
+        source: 0..1,
+        position: row.origin,
+        width: row.height,
+    };
+    probe!("range_eq", "equal", 0, range == range.clone());
+    let atomic = LineAtomic {
+        node: NodeKey {
+            index: 1,
+            generation: 2,
+        },
+        source: 1..2,
+        bounds: row.bounds(),
+    };
+    probe!("atomic_eq", "equal", 0, atomic == atomic.clone());
     probe!("bounds", "line_value", 0, row.bounds());
     let mut h = LinesHash::default();
     probe!("empty_hash", "hash", 0, LinesHash::default().finish());
     probe!("is_empty", "hash", 4, h.is_empty());
     let mut left = 10;
-    probe!("add_glyphs", "hash", 2, {
+    probe!("add_glyphs", "credit", 2, {
         h.add_glyphs(&row, &mut left);
         left
     });
-    probe!("add_part", "hash", 3, h.add_part(&row, &mut left));
+    probe!("add_part", "credit", 3, h.add_part(&row, &mut left));
     probe!("lines", "hash", 5, h.lines());
     probe!("finish", "hash", 4, h.finish());
     probe!(
@@ -178,18 +245,18 @@ fn main() {
     let mut job = LineIntern::of(vec![row.clone()]);
     probe!(
         "offer",
-        "offer",
+        "owned_offer",
         0,
         arena.poll_lines(&mut job, &mut Budget::new(0))
     );
     let id = probe!(
         "poll",
-        "poll",
+        "owned_poll",
         0,
         arena.poll_lines(&mut job, &mut Budget::new(1))
     )
     .unwrap();
-    probe!("records", "records", 0, arena.lines(id));
+    probe!("records", "owned_records", 0, arena.lines(id));
     let mut job = LineIntern::of(vec![row]);
     probe!(
         "began",
@@ -197,22 +264,27 @@ fn main() {
         3,
         arena.poll_lines(&mut job, &mut Budget::new(1))
     );
-    probe!("drop", "line_op", 5, drop(job));
-    probe!("release", "line_op", 3, {
+    probe!("drop", "owned_finish", 5, drop(job));
+    probe!("release", "owned_finish", 3, {
         arena.release_lines(id);
         arena.lines(id).len()
     });
     let cache = InlineCacheSlot::default();
     probe!(
         "miss",
-        "cache",
+        "owned_cache",
         0,
         cache.with_if_present(|v: &mut Cache| v.0)
     );
-    probe!("init", "cache", 1, cache.with_or_init(|| Cache(7), |v| v.0));
+    probe!(
+        "init",
+        "owned_cache",
+        1,
+        cache.with_or_init(|| Cache(7), |v| v.0)
+    );
     probe!(
         "hit",
-        "cache",
+        "owned_cache",
         2,
         cache.with_if_present(|v: &mut Cache| v.0)
     );

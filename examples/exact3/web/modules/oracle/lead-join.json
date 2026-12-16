@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "groups": [
     "modules"
   ],
@@ -20,6 +20,7 @@
     "modules/message.lsrk",
     "modules/modules.lsrk",
     "modules/preview.lsrk",
+    "modules/publication.lsrk",
     "modules/runtime.lsrk",
     "modules/scripts.lsrk",
     "modules/shapes.lsrk",
@@ -32,6 +33,7 @@
     "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
     "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
     "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
     "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
@@ -39,19 +41,19 @@
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-    "webjoined.lsrk": "cb7c7214e1b7ba28e4f7b53496c9a8a4f174263fe6a17f9fddc44a9e25f48c3e"
+    "webjoined.lsrk": "fe0d13ce9f4e2bbe5156ed5eb4e05fc3d54da3ee08f913c7ac192111d724d1be"
   },
   "native64": {
     "lean_certify_ok": true,
-    "approved": 2163,
-    "residual": 1470
+    "approved": 2336,
+    "residual": 1553
   },
   "wasm32": {
     "lean_certify_ok": true,
-    "approved": 2163,
-    "residual": 1470
+    "approved": 2336,
+    "residual": 1553
   },
   "public_functions": {
-    "modules": 62
+    "modules": 67
   }
 }

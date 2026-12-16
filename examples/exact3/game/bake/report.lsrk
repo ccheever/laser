@@ -1,0 +1,60 @@
+// Tags 0..3 follow TargetKind. Bad names carry public refusal text.
+pub fn gb_parse(name:Slice[u8],edit why:Slice[u8]) -> u64:
+	if name.len==6 and name.eq_at(0,b"vulkan"): return 0
+	if name.len==5 and name.eq_at(0,b"macos"): return 1
+	if name.len==3 and name.eq_at(0,b"ios"): return 2
+	if name.len==7 and name.eq_at(0,b"ios-sim"): return 3
+	if base_validate(name)!=as_u64(name.len): return gm_error(edit dst:why,text:b"invalid UTF-8")
+	var at=gm_add(edit dst:why,at:0,text:b"unsupported shader bake target `")
+	at=gm_add(edit dst:why,at:,text:name)
+	return gm_err(gm_add(edit dst:why,at:,text:b"`; use vulkan, macos, ios, or ios-sim"))
+
+pub fn gb_caps(target:u32) -> u32:
+	if target==3: return 0
+	return gd_Capabilities_BASE_INSTANCE
+
+pub fn gb_format(target:u32) -> u32:
+	if target==0: return gd_Format_Rgba8Unorm
+	return gd_Format_Bgra8Unorm
+
+pub fn gb_metal(target:u32) -> u32:
+	if target==0: return GM_NONE
+	return target-1
+
+pub fn gb_name(target:u32,edit dst:Slice[u8],at:u32) -> u32:
+	if target==0: return gm_add(edit dst:,at:,text:b"vulkan")
+	if target==1: return gm_add(edit dst:,at:,text:b"macos")
+	if target==2: return gm_add(edit dst:,at:,text:b"ios")
+	if target==3: return gm_add(edit dst:,at:,text:b"ios-sim")
+	return GM_NONE
+
+const GB_HEX:Slice[u8]=b"0123456789abcdef"
+pub fn gb_hex(digest:Slice[u8],edit dst:Slice[u8],at:u32) -> u32:
+	if digest.len!=32 or at>dst.len or dst.len-at<64: return GM_NONE
+	for i in 0..<32:
+		let b=as_u32(digest[i])
+		dst[at+2*i]=GB_HEX[b>>4]
+		dst[at+2*i+1]=GB_HEX[b&15]
+	return at+64
+
+pub fn gb_meta(world:Slice[u8],target:u32,bundle,manifest:Slice[u8],keys,shaders,layouts:u32,edit dst:Slice[u8]) -> u32:
+	if base_validate(world)!=as_u64(world.len): return GM_NONE
+	var at=gm_add(edit dst:,at:0,text:b"renderer=baked\nworld=")
+	at=gm_add(edit dst:,at:,text:world)
+	at=gm_add(edit dst:,at:,text:b"\ntarget=")
+	at=gb_name(target:,edit dst:,at:)
+	at=gm_add(edit dst:,at:,text:b"\nbundle_sha256=")
+	at=gb_hex(digest:bundle,edit dst:,at:)
+	at=gm_add(edit dst:,at:,text:b"\nmanifest_sha256=")
+	at=gb_hex(digest:manifest,edit dst:,at:)
+	at=gm_add(edit dst:,at:,text:b"\nkey_rows=")
+	at=gm_number(edit dst:,at:,v:keys)
+	at=gm_add(edit dst:,at:,text:b"\nshader_count=")
+	at=gm_number(edit dst:,at:,v:shaders)
+	at=gm_add(edit dst:,at:,text:b"\nlayout_count=")
+	at=gm_number(edit dst:,at:,v:layouts)
+	return gm_add(edit dst:,at:,text:b"\n")
+
+pub fn gb_bundle(table,manifest:Slice[u8],edit dst:Slice[u8]) -> u32:
+	let at=gm_add(edit dst:,at:0,text:table)
+	return gm_add(edit dst:,at:,text:manifest)

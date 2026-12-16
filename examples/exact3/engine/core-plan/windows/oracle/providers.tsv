@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+providers.lsrk	7	1	or	and	refused	17	if dst.len<3 or region.program>2: return false
+providers.lsrk	9	1	payload==0	true	refused	17	if payload==0: return false
+providers.lsrk	20	1	!=	==	refused	14	if not argument or (a!=2 and a!=3) or (b!=2 and b!=3): return false
+providers.lsrk	21	1	==	!=	refused	16	return x.len==y.len and x.eq_at(0,y) and base_validate(x)==as_u64(x.len)
+providers.lsrk	38	1	!=	==	refused	16	if cp_margin_resolve(m: margin, port: f64_to_bits(height), edit dst: leads.as_mut_slice())!=0: return 8
+providers.lsrk	48	1	>	>=	SURVIVED	15	if edges.len>0 and s.length>0:

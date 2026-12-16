@@ -19,12 +19,14 @@ pub fn pt_typed(fields: Slice[u64], b: Slice[u8], edit t: Slice[u64], edit dst: 
 	while i<fields.len:
 		let parent=fields[i]
 		let key=fields[i+1]
-		let kind=fields[i+2]
+		// Calendar descriptors keep the date word above the tag.
+		let kind=fields[i+2]&4294967295
 		let val=fields[i+3]
 		if parent>as_u64(i/4) or not pt_typed_span(b:, a: key): return ~0
 		if kind==1 and not pt_typed_span(b:, a: val): return ~0
 		let n=pt_add(edit p:, edit t:, parent: root+as_u32(parent)*16, key:, kind:, val:)
 		if n==0: return ~0
+		if kind>=10 and kind<=13: t[n+14]=fields[i+2]>>32
 		i+=4
 	let good=pt_total(edit t:, b:, root:, edit w:, edit dst:)
 	if w.full: return ~0

@@ -27,3 +27,15 @@ pub fn test_web_lower_publish_bad() -> bool:
 		if i==3 and r!=-1: return false
 		if i!=0 and i!=3 and r!=-3: return false
 	return true
+
+pub fn test_web_lower_publish_exact() -> bool:
+	facets fuel
+	var strings: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[u32,2]=fixed_new()
+	var kept: FixedArray[u8,1]=fixed_new()
+	var pool: FixedArray[u8,1]=fixed_new()
+	strings[1]=1
+	if web_lower_prepare_publish(text: b"x", strings: strings.as_slice(), slots: b"\x02\x00", edit spans: spans.as_mut_slice(), edit pool: pool.as_mut_slice(), edit kept: kept.as_mut_slice())!=0: return false
+	if kept[0]!=1 or spans[1]!=1 or pool[0]!=120: return false
+	if web_lower_prepare_publish(text: b"x", strings: strings.as_slice(), slots: b"\x02\x00", edit spans: spans.as_mut_slice().take_mut(1), edit pool: pool.as_mut_slice(), edit kept: kept.as_mut_slice())!=-1: return false
+	return web_lower_prepare_publish(text: b"x", strings: strings.as_slice(), slots: b"\x02\x00", edit spans: spans.as_mut_slice(), edit pool: pool.as_mut_slice(), edit kept: kept.as_mut_slice().take_mut(0))==-1

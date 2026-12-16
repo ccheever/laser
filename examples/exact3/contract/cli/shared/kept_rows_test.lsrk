@@ -1,0 +1,76 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_ast_empty
+from "checked.lsrk" import ct_checked_create, ct_checked_seal, ct_checked_release
+from "shared.lsrk" import CliKept, CliRetentionState
+from "retention.lsrk" import cli_retention_begin
+from "kept_rows.lsrk" import CliKeptCapture, cli_kept_checked, cli_kept_capture, cli_kept_save, cli_kept_reuse
+
+pub fn test_cli_capture_move() -> bool:
+	facets no_gc
+	var entries: Arena[CliKept]=arena_new(0)
+	var empty: Arena[CliKept]=arena_new(1)
+	let nil: u32=4294967295
+	var state=cli_retention_begin(offered: nil,stop: 0,paths: 1,capture: 2)
+	var c=cli_kept_capture(types: 4,expanded: 6,scan: 8)
+	state.keep=0
+	if not cli_kept_save(edit entries:,edit state:,edit capture: c,file: 0,strings: nil,mapped: true) or entries.len!=0 or c.scan!=8: return false
+	state.keep=1
+	if cli_kept_save(edit entries: empty,edit state:,edit capture: c,file: 0,strings: nil,mapped: true) or c.scan!=8 or state.kept!=nil: return false
+	if not cli_kept_save(edit entries:,edit state:,edit capture: c,file: 0,strings: nil,mapped: true) or c.scan!=nil or state.kept!=0: return false
+	state.offered=state.kept
+	let no=cli_kept_reuse(entries:,edit state:,parses: true,file: 0,strings: nil,mapped: false)
+	if no.types!=nil or no.expanded!=nil or no.scan!=nil or state.offered!=0: return false
+	let yes=cli_kept_reuse(entries:,edit state:,parses: true,file: 0,strings: nil,mapped: true)
+	return yes.types==4 and yes.expanded==6 and yes.scan==8 and state.offered==nil and state.offered_scan==8
+
+pub fn test_cli_capture_absent() -> bool:
+	facets no_gc
+	var entries: Arena[CliKept]=arena_new(0)
+	let nil: u32=4294967295
+	var s=cli_retention_begin(offered: nil,stop: 0,paths: 1,capture: 2)
+	var c=cli_kept_capture(types: 0,expanded: nil,scan: nil)
+	if cli_kept_save(edit entries:,edit state: s,edit capture: c,file: 0,strings: 1,mapped: false): return false
+	c.types=nil
+	c.expanded=0
+	if cli_kept_save(edit entries:,edit state: s,edit capture: c,file: 0,strings: 1,mapped: false): return false
+	c.types=1
+	if cli_kept_save(edit entries:,edit state: s,edit capture: c,file: nil,strings: 1,mapped: false): return false
+	if not cli_kept_save(edit entries:,edit state: s,edit capture: c,file: 0,strings: 1,mapped: false): return false
+	return entries.len==1 and entries.at(0).mapped==0 and entries.at(0).strings==1 and entries.at(0).scan==nil
+
+pub fn test_cli_capture_owners() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CsAstEntry]=arena_new(0)
+	var edges: Arena[CsAstEdge]=arena_new(0)
+	var header: FixedArray[u32,7]=fixed_new()
+	let none: u32=4294967295
+	var capture=cli_kept_capture(types: none,expanded: none,scan: 18)
+	var doc=cs_ast_empty()
+	let root=CsAstEntry(kind: 20,tag: 0,start: 0,end: 29,first: 0,count: 0,site: none,body: 0,staged: none)
+	if not rows.push(root): return false
+	doc.generation=3
+	doc.rows=1
+	doc.cells=29
+	doc.root=0
+	if not ct_checked_create(edit file: header.as_mut_slice(),generation: 3,authored: 0,expanded: 7,types: 5): return false
+	if cli_kept_checked(edit capture:,document: doc,edit rows:,edit edges:,header: header.as_slice()): return false
+	if not ct_checked_seal(edit file: header.as_mut_slice(),generation: 3): return false
+	if cli_kept_checked(edit capture:,document: doc,edit rows:,edit edges:,header: header.as_slice().take(6)): return false
+	if capture.types!=none or capture.expanded!=none or capture.scan!=18: return false
+	doc.generation=4
+	if cli_kept_checked(edit capture:,document: doc,edit rows:,edit edges:,header: header.as_slice()): return false
+	doc.generation=3
+	doc.errors=1
+	if cli_kept_checked(edit capture:,document: doc,edit rows:,edit edges:,header: header.as_slice()): return false
+	doc.errors=0
+	doc.root=none
+	if cli_kept_checked(edit capture:,document: doc,edit rows:,edit edges:,header: header.as_slice()): return false
+	doc.root=0
+	if capture.types!=none or capture.expanded!=none or capture.scan!=18: return false
+	if not cli_kept_checked(edit capture:,document: doc,edit rows:,edit edges:,header: header.as_slice()): return false
+	if not ct_checked_release(edit file: header.as_mut_slice(),generation: 3): return false
+	if cli_kept_checked(edit capture:,document: doc,edit rows:,edit edges:,header: header.as_slice()): return false
+	if not ct_checked_create(edit file: header.as_mut_slice(),generation: 4,authored: 1,expanded: 8,types: 6): return false
+	if not ct_checked_seal(edit file: header.as_mut_slice(),generation: 4): return false
+	doc.generation=4
+	if cli_kept_checked(edit capture:,document: doc,edit rows:,edit edges:,header: header.as_slice()): return false
+	return capture.types==5 and capture.expanded==7 and capture.scan==18

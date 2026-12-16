@@ -7,7 +7,10 @@ is the interface plan. Coverage records which parts have executable evidence.
 |---|---|---|
 | collection::check_collection_port | cl_check_collection_port | Borrow the first two declarations, return the first refusal with a complete diagnostic. |
 | collection::check_reveal, row_list | cl_check_reveal, cl_row_list | Borrow view and literal projections during the call. K tracks row ancestry and matches targets. |
-| Lowerer::bind_keep_mounted, check_collection | cl_bind_keep_mounted, cl_check_collection, cl_col_refusal | Borrow types, attributes, expanded children and style resolutions. K selects the property, flow constraint and earliest failing span. |
+| File.fns, Attr and Expr | cl_col_document | Project one file or ordered slice. K builds the use index, visits the selected body, tracks authored flags and reads literal bits. |
+| Scope, Ty and Checked | cl_col_lookup, cl_col_key, cl_col_shape, cl_col_coerce | K resolves names across frames, decodes item types and checked fields and selects the argument conversion. |
+| Lowerer and builder | cl_col_body, cl_col_commit | A checked region lends its pending body to the builder. The returned code ID and the eight receipt words complete the same request. |
+| Lowerer::bind_keep_mounted, check_collection | cl_bind_keep_mounted, cl_col_publish, cl_check_collection, cl_col_refusal | Borrow types, attributes, expanded children and style resolutions. K selects the property, flow constraint and earliest failing span. |
 | origin::FinalizeAccount | ClRequest op 7 and ClCompletion | Entry lends the mutable candidate to the finalizer once. K owns request identity, cancellation and publication. |
 | origin::Origin, state, finalize_account | ClCollectionOrigin.state, .finalize_account | One job owns the descriptor and optional pending operation until return. |
 | Origin::new, OriginState::new | cl_origin_new | K selects a single declaration. The input generation retains syntax and spans. |
@@ -15,7 +18,7 @@ is the interface plan. Coverage records which parts have executable evidence.
 | OriginState::serves, set_paging, set_action | cl_origin_serves, cl_origin_set_paging, cl_origin_set_action | Selected descriptor owns the source and current paging and action IDs. |
 | OriginState::has_write, list_pitch, set_region | cl_origin_has_write, cl_origin_list_pitch, cl_origin_set_region | Span tables belong to the generation. The descriptor keeps the last matching estimate and region. |
 | Lowerer::declare_origin | cl_declare_origin, cl_col_symbols, cl_col_slot_owner, cl_col_binding | K walks actions, bounds each path, allocates outcomes once per named write and prepares schema and status rows. |
-| Lowerer::origin_subject, origin_status, origin_write | cl_origin_subject, cl_origin_status, cl_origin_write | K orders arguments, slots, marker bytes, local saves, loads and releases. The expression builder owns nested code and the plan owns completed rows. |
+| Lowerer::origin_subject, origin_status, origin_write | cl_origin_subject, cl_origin_status, cl_col_write_visits, cl_col_instruction, cl_origin_write | K orders arguments, slots, marker bytes, local saves, loads and releases. The expression builder owns nested code and the plan owns completed rows. |
 | Origin::encode, OriginState::encode | cl_col_order_field, cl_origin_encode | K selects authority, order, served mapping, partition and frame. On success the caller owns the admitted plan and bytes together. |
 | work::Work and declaration, schema_fields, bounded_sites, argument_fields, status_slots, status_reads, window, sites, encodes | cl_col_work, nine u64 counters in that order | K charges visits through ordinary failure. A trap discards the job and leaves charges unknown. |
 
@@ -56,11 +59,44 @@ index lifetimes and growth protocol. K interns schema, path, source and
 argument names, resolves order fields, checks inverse slot mappings
 and emits the messages for 33 collection failures.
 
-The hosted adapter still allocates typed Rust storage, projects syntax
-and type facts, expands classes, looks up scopes, executes kernel style calls,
+The shared occurrence, function, class, theme, typed body and binding
+services supply the records used by this group. K selects the kept
+class rows, filters inline overrides, visits attributes in margin
+priority order, resolves margin references and looks up function/body
+pairs. It selects tuple defaults and varying bits. K emits checked
+leaf and literal list bodies and publishes validated keep-mounted
+bindings. Each origin write gets ordered field visits. The assembler
+appends K leaf instructions in that order. K emits the conversion and
+local instructions, patches any jumps from nested expressions and
+finishes the record before interning it. Only complete bodies are
+interned. See [the handoff](NOTES.md) for lifetimes and open interfaces.
+
+The syntax reader indexes expressions and attributes using the shared
+file lease. A standalone attribute slice is projected through one style.
+Function selection uses the body's node in the file projection. K reads
+lexical bindings under the active scope, follows optional and bounded
+item types, finds fields in declaration order, and chooses the directed
+ID conversion for each write. K validates the builder's pending body,
+generation and completion before returning its type. K interns code
+against the live index, checks a binding batch against the byte pool,
+and reads the admitted range through Plan's table codec. The linked
+kernel style module supplies host names, scale values, the math
+evaluator and the StyleValue point codec. K selects whole scale names,
+groups substituted products and rejects unresolved names.
+
+The adapter interns each attribute name and its query together. The
+K selector finds the first matching attribute for collection checks
+and the final estimate for origin pitch. The document reader supplies
+the literal bits, including nested negation. An absent estimate and
+a final nonliteral estimate both leave the window without a pitch.
+
+The hosted adapter allocates typed Rust storage, projects syntax, lexical
+frames and type facts, partitions inherited attributes, pairs conditional
+arms, performs composite inference and folding, supplies theme callbacks and unresolved style codecs,
 prints type names and the remaining reveal, margin and origin errors,
-and asks the expression and Plan builders to create
-typed rows. It also executes the existing account callback. The Plan
+and uses the expression visitor for unprojected AST constructors.
+The Rust builder applies K offsets, holds the typed Plan rows and
+executes the existing account callback. The Plan
 dependency admits and serializes the final candidate. K does not yet
 publish an entire lower result. The Plan, types and theme producers are
 discussed in [research.md](research.md).
@@ -72,7 +108,9 @@ LASER_LEAN_CHECK and K_PIN from the compiler environment. Set RUST_TREE
 to the pinned Exact3 checkout or supply EXACT3_BASE. If the reference
 has no Git metadata, supply EXACT3_PIN. CARGO_TARGET_DIR and LASER_CACHE_DIR
 can point at writable scratch directories. Use RUSTUP_TOOLCHAIN=1.100.1.
-The driver compares all shared vendor/base K files with published
+The launcher clears PYTHONPATH. Staging loads the lead's Python
+helpers from the same checkout and restores any caller modules it
+temporarily replaced. The driver compares all shared vendor/base K files with published
 snapshots, prints their versions and rejects unpublished copies.
 The check uses offline locked Cargo, rustc, Python 3.9+ and Node.
 Reference Cargo artifacts live in CARGO_TARGET_DIR/reference. The
@@ -93,8 +131,8 @@ The check leaves tracked files alone. In a staged group with no
 evidence.json it also provides a copy for the parent driver.
 
 * `./check.sh build` verifies and builds the K static library without
-  a Rust tree. The native source imports ClDiagnostic and ClOperand
-  from the staged shared types. The other targets use the full join.
+  a Rust tree. The driver stages the shared records and services in
+  scratch for the native, parity and Wasm builds.
 * `./check.sh replay` needs no Rust checkout. It tests committed vectors.
 * `./check.sh record` regenerates the JSON lines from the reference.
   Compare vectors.jsonl in the printed directory with oracle/vectors.jsonl
@@ -109,17 +147,28 @@ evidence.json it also provides a copy for the parent driver.
   in that test. It does not imply every input reached every stage.
   Names starting with ct_ record upstream checks. The group join for
   standalone testing adds these definitions from contract-types. Only
-  the nine production files listed in sources.txt go to the parent.
+  the nineteen production files listed in sources.txt go to the parent.
+  Stage the kernel sibling and Plan operations using the parent helper
+  described in [NOTES.md](NOTES.md).
 
 The seeded input check covers reach lengths, GraphQL root names, served
 fetches, field pointers, duplicate declarations, draft cache operations
-and subject membership, plus diagnostic bytes and name interning. The index tests compare with Rust HashMap and
+and subject membership, plus diagnostic bytes, name interning,
+theme tuples, complete expression bodies, instruction fragments, field
+ordinals, conversions, key types, lexical lookups and first and last
+attribute positions. Each generated body case also checks a record with
+a forward patch and one write instruction against the Plan assembler.
+The index tests
+compare with Rust HashMap and
 HashSet and record insertion times for 1,000 to 64,000 distinct drafts. The companion
-`python3 -B oracle/theme.py BUILD` in the main check compares complete
+`python3 -B oracle/theme.py BUILD --bypass` in the main check compares complete
 theme expressions and aliases with the private Rust function. It uses
 the build's Cargo JSON, K archive and generated binding. The results
 are in [theme-evidence.json](oracle/theme-evidence.json). This also
-checks numeric narrowing, including the zero sign after rounding.
+checks all five host columns, numeric narrowing, including the zero
+sign after rounding, and point margins against StyleProps. The grouped
+sum probe bypasses the six linked entries one by one. It verifies the
+point result before the host can retry via the original codec.
 Compare NaN results by class. Here a NaN input narrows to positive zero,
 so the expected result has exact bits, as do the other non-NaN results.
 
@@ -135,21 +184,32 @@ To repeat the mutation sample, provide a writable TMPDIR and run
 export CL_LOWER="$(cd .. && pwd)"
 while read -r file; do
   export CL_MODULE="${file%.lsrk}"
-  kmutate "$file" --root . --seed 13 --max 40 --timeout 120 \
+  kmutate "$file" --root . --seed 13 --max 40 --timeout 180 \
     --run './check.sh probe' --out "$TMPDIR/$CL_MODULE.tsv"
 done < sources.txt
 ```
 
+The default check also runs `python3 -B oracle/refused.py`. It replays
+field and document boundaries and then forces the first occurrence
+append to fail in a scratch copy of the shared service. Margin lookup,
+an empty write and function selection must each reject. Removing a
+guard must fail the corresponding test. These fault injections run
+separately from parity with the unmodified provider.
+
 The compiler and source hash of each recorded sample are in
 [mutation-pins.tsv](oracle/mutation-pins.tsv). The focused probe retains the functions reached by the selected vectors
-and private tests. The ordinary parity test includes the whole join.
+and private tests. For Plan probes the same rule applies to the
+builder and table siblings. Production builds and the ordinary parity
+test include the whole join. The survivor table covers every current
+sample accepted by its initial probe. It also retains seven equivalence
+notes from older samples of port, work, actions and served.
 
 ## Size
 
-The nine production K files total 1,607 physical lines. The adapter,
+The nineteen production K files total 2,332 physical lines. The adapter,
 including its installer, wrapper, work replay and binding audits,
-contains 1,954 lines. The remaining oracle programs and check scripts
-total 2,991 lines including 1,256 in the K tests. The reproducers add
-74 lines. Counts exclude data, generated bindings, reports and unchanged
+contains 3,092 lines. The remaining oracle programs and check scripts
+total 4,389 lines including 1,993 in the K tests. The reproducers add
+75 lines. Counts exclude data, generated bindings, reports and unchanged
 vendor files. Only production K counts toward the port. The four Rust
 integration files and the original work test module run from the reference tree.

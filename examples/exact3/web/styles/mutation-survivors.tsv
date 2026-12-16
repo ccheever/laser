@@ -1,7 +1,5 @@
 file	line	class	was	became	reason
 escape.lsrk	43	1	<	<=	A successful invocation advances by at least one byte, so this cursor cannot equal zero.
-keyframes.lsrk	98	1	<	<=	A remaining four bytes never contains both length words and is always refused with -3.
-keyframes.lsrk	101	1	>	>=	If the name consumes the entire tail the body count is missing and the next check also returns -3.
 projection.lsrk	101	1	false	true	The stretch is an unsigned u16 in tenths. Only integers and halves can round-trip through binary32 here. Both formats print them identically and zero is positive.
 projection.lsrk	104	1	false	true	The upper stretch has the same unsigned u16 domain in tenths. Only integers and halves can take the compact branch and they print identically.
 validation.lsrk	28	1	>=	>	The only extra ID is 256. web_styles_label rejects it with -3. All later writes preserve that refusal and no failure publishes a prefix.

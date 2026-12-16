@@ -1,0 +1,7 @@
+pub fn invalid_mood() -> u32:
+	var a=CtTurn(rover:CtRover(x:0,z:0,target_x:0,target_z:0),mood:4,x:0.0,z:0.0)
+	return ct_turn(edit state:a,present:true,held:0,pressed:0,stride:255)
+
+pub fn invalid_stride() -> u32:
+	var a=CtTurn(rover:CtRover(x:0,z:0,target_x:0,target_z:0),mood:0,x:0.0,z:0.0)
+	return ct_turn(edit state:a,present:true,held:0,pressed:0,stride:256)

@@ -1,0 +1,54 @@
+// The caller supplies the Serde transfer. K chooses the next public
+// field for both sequence input and structured output. A map uses
+// bi_field_step directly since it supplies its own key.
+@export_abi
+pub fn bi_transfer(edit seen: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if seen.len==0: return BI_BAD
+  for i in 0..<4:
+    let step=bi_field_step(seen: seen[0],index: as_u64(i))
+    if as_u32(step)!=5:
+      seen[0]=as_u32(step>>32)
+      return as_u32(step)
+  return 4
+
+// Numeric identifiers are u64 on the Serde interface, including wasm32.
+@export_abi
+pub fn bi_variant(index: u64) -> u32:
+  if index>=5: return BI_BAD
+  return as_u32(index)
+
+@export_abi
+pub fn bi_expected(what: u32,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if what==0: return bi_put(edit dst:,p: 0,s: b"variant identifier")
+  if what==1: return bi_put(edit dst:,p: 0,s: b"variant index 0 <= i < 5")
+  if what==2: return bi_put(edit dst:,p: 0,s: b"enum WakeLockBackend")
+  if what==3: return bi_put(edit dst:,p: 0,s: b"field identifier")
+  if what==4: return bi_put(edit dst:,p: 0,s: b"struct SharePayload")
+  if what==5: return bi_put(edit dst:,p: 0,s: b"struct SharePayload with 4 elements")
+  return BI_BAD
+
+// Zero means destroyed, one publishes the token, two is checked token
+// overflow, three is an exhausted ABI loan. Larger replies request
+// that many words. Rehash and acquire together on a fresh loan.
+fn bi_loan_size(n: u32) -> u32:
+  if n==0xffffffff: return 3
+  if n>0x7fffffff: return 0xffffffff
+  return n*2
+
+@export_abi
+pub fn bi_acquire(edit state: Slice[u64],edit token: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if state.len<4 or token.len==0: return 3
+  if state[1]!=0: return 0
+  if bi_exhausted(state): return 2
+  if bi_grow(state): return bi_loan_size(state.len)
+  token[0]=bi_wake(edit state:,op: 3,arg: 0)
+  return 1
+
+@export_abi
+pub fn bi_retry(state: Slice[u64],edit dst: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  if not bi_rehash(state:,edit dst:): return 0
+  return bi_wake(edit state: dst,op: 3,arg: 0)

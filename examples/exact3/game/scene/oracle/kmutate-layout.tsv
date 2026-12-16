@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+layout.lsrk	5	1	i>=b.size	true	refused	2	if i>=b.size: return false
+layout.lsrk	8	1	x!=y	false	refused	2	if x!=y: return x<y
+layout.lsrk	9	1	a.size!=b.size	true	refused	2	if a.size!=b.size: return true
+layout.lsrk	10	1	<	<=	SURVIVED	2	return a.ordinal<b.ordinal
+layout.lsrk	13	1	and	or	SURVIVED	2	requires base<=holes.len and n<=holes.len-base
+layout.lsrk	13	1	<=	<	refused	2	requires base<=holes.len and n<=holes.len-base
+layout.lsrk	15	1	<	<=	refused	0	for depth in 0..<32:
+layout.lsrk	16	1	p>=n/2	false	refused	2	if p>=n/2: break
+layout.lsrk	18	1	<	<=	refused	2	if c+1<n:
+layout.lsrk	19	1	gs_before(a: holes[base+c], b: holes[base+c+1], tags:)	false	refused	2	if gs_before(a: holes[base+c], b: holes[base+c+1], tags:): c+=1
+layout.lsrk	22	1	not	(removed)	refused	2	if not gs_before(a:, b:, tags:): break
+layout.lsrk	26	1	true	false	SURVIVED	2	return true
+layout.lsrk	29	1	<=	<	SURVIVED	3	requires base<=holes.len and n<=holes.len-base
+layout.lsrk	29	1	and	or	SURVIVED	3	requires base<=holes.len and n<=holes.len-base
+layout.lsrk	29	1	<=	<	refused	2	requires base<=holes.len and n<=holes.len-base
+layout.lsrk	32	1	<	<=	refused	0	for i in 1..<n:
+layout.lsrk	38	1	true	false	SURVIVED	2	return true
+layout.lsrk	52	1	node.parent>=i	false	refused	2	if node.parent>=i: return 1
+layout.lsrk	53	1	!=	==	refused	2	if node.first!=at or node.count>rows.len-at: return 1
+layout.lsrk	53	1	node.first!=at or node.count>rows.len-at	true	refused	2	if node.first!=at or node.count>rows.len-at: return 1
+layout.lsrk	53	1	or	and	refused	2	if node.first!=at or node.count>rows.len-at: return 1
+layout.lsrk	53	1	>	>=	refused	2	if node.first!=at or node.count>rows.len-at: return 1
+layout.lsrk	55	1	at!=rows.len	true	refused	2	if at!=rows.len: return 2
+layout.lsrk	55	1	!=	==	refused	2	if at!=rows.len: return 2
+layout.lsrk	56	1	<	<=	refused	0	for i in 0..<paths.len:
+layout.lsrk	57	1	paths[i]>=nodes.len	false	refused	2	if paths[i]>=nodes.len: return 2
+layout.lsrk	58	1	and	or	refused	2	if i>0 and paths[i-1]>=paths[i]: return 2
+layout.lsrk	58	1	>=	>	refused	2	if i>0 and paths[i-1]>=paths[i]: return 2
+layout.lsrk	58	1	i>0 and paths[i-1]>=paths[i]	true	refused	2	if i>0 and paths[i-1]>=paths[i]: return 2
+layout.lsrk	59	1	and	or	refused	2	if prefab and roots!=1: return 3
+layout.lsrk	59	1	!=	==	refused	2	if prefab and roots!=1: return 3
+layout.lsrk	59	1	prefab and roots!=1	false	refused	1	if prefab and roots!=1: return 3
+layout.lsrk	60	1	prefab and paths.len>0	false	refused	3	if prefab and paths.len>0:
+layout.lsrk	61	1	paths[0]==0	true	refused	2	if paths[0]==0: return 3
+layout.lsrk	72	1	next<holes.len	false	refused	2	while next<holes.len:
+layout.lsrk	74	1	h.row!=r	false	refused	3	if h.row!=r: break
+layout.lsrk	74	1	h.row!=r	true	refused	2	if h.row!=r: break
+layout.lsrk	74	1	!=	==	refused	3	if h.row!=r: break
+layout.lsrk	78	1	next>base	true	SURVIVED	3	if next>base:
+layout.lsrk	78	1	next>base	false	refused	2	if next>base:

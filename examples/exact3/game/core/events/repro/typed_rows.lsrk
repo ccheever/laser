@@ -1,0 +1,13 @@
+// A buffered press as the Rust API lends it: a player, a name and a tick.
+record GcEventsPressRow:
+	player: u8
+	name: Slice[u8]
+	at: u64
+
+// Rust would keep Vec<GcEventsPressRow> and borrow &rows[i].name as text.
+@export_abi
+pub fn gc_events_press_find(rows: Slice[GcEventsPressRow], player: u8) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		if rows[i].player==player: return i
+	return 4294967295

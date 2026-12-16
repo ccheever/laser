@@ -1,0 +1,104 @@
+// Lookup and delete probes both walk the run list newest first.
+// A delete retry keeps its run until the filter answers. An inline
+// tombstone is final. A pointed answer must have a pointer payload.
+// State is last request and run index. After 1, reply 0 means no
+// part, 1 cold, 2 open. After 3, reply 0 missed, 1 held, 2 pointed.
+// Requests 0 miss, 1 find, 2 open, 3 point, 4 filter, 5 read value,
+// 6 hit, 7 wait for credit, 8 missing pointer.
+@export_abi
+pub fn sw_query_one(edit s: Slice[u32], count, reply: u32, filter, present: bool, header, bound, room: u64) -> u32:
+	facets no_gc, fuel
+	if s.len!=2: return SW_NONE
+	if s[0]==1 and reply!=0:
+		if filter and reply==1 and room<4152+header: return 7
+		s[0]=2
+		return 2
+	if s[0]==2:
+		if not filter:
+			s[0]=3
+			return 3
+		if room<bound: return 7
+		s[0]=4
+		return 4
+	if s[0]==3 and reply==2:
+		if not present: return 8
+		return 5
+	if (s[0]==3 or s[0]==4) and reply==1: return 6
+	if s[0]!=0: s[1]+=1
+	if s[1]>=count: return 0
+	s[0]=1
+	return 1
+
+// A batch keeps a pointer window across run boundaries. Ordered
+// input requests retain their original result slot even for ties.
+// State is last request, run, index, retained count, window count,
+// bytes, multiple flag and pointer result slot. 1 group run, 2 read
+// position, 3 inspect pointer, 4 gather full window, 5 add pointer,
+// 6 keep unresolved, 7 truncate, 8 gather final window, 0 done.
+@export_abi
+pub fn sw_query_batch(edit s: Slice[u64], runs, count: u32, position, held, size: u64) -> u32:
+	facets no_gc, fuel
+	if s.len!=8: return SW_NONE
+	if s[0]==8: return 0
+	if s[0]==7:
+		s[1]+=1
+		s[0]=0
+	if s[0]==0:
+		if s[1]>=as_u64(runs) or count==0:
+			if s[4]==0: return 0
+			s[0]=8
+			return 8
+		s[0]=1
+		s[2]=0
+		s[3]=0
+		return 1
+	if s[0]==2:
+		if position<held and position>held/2:
+			s[7]=held-1-position
+			s[0]=3
+			return 3
+		if sw_query_retain(position:, held:):
+			s[0]=6
+			return 6
+		s[2]+=1
+	if s[0]==3 and s[4]!=0:
+		s[6]=1
+		if s[4]==64 or s[5]+size>1048576:
+			s[0]=4
+			return 4
+	if s[0]==4:
+		s[4]=0
+		s[5]=0
+	if s[0]==3 or s[0]==4:
+		s[4]+=1
+		s[5]+=size
+		s[0]=5
+		return 5
+	if s[0]==5 or s[0]==6:
+		if s[0]==6: s[3]+=1
+		s[2]+=1
+	if s[2]>=as_u64(count):
+		s[0]=7
+		return 7
+	s[0]=2
+	return 2
+
+// Detached reads must fail in original request order. Sort only
+// the small window of result slots. The pointer buffers stay put.
+@export_abi
+pub fn sw_query_order(edit slots: Slice[u64], unordered: bool) -> bool:
+	facets no_gc, fuel
+	if slots.len>64: return false
+	if unordered: return true
+	for i in 1..<slots.len:
+		let item=slots[i]
+		var j=i
+		while j>0 and item<slots[j-1]:
+			slots[j]=slots[j-1]
+			j-=1
+		slots[j]=item
+	return true
+
+@export_abi
+pub fn sw_query_retain(position, held: u64) -> bool:
+	return position!=held

@@ -12,4 +12,5 @@ fi
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 if [[ "${1:-}" == stock ]]; then exec python3 -B oracle/stock.py; fi
 if [[ "${1:-}" == audit ]]; then shift; exec python3 -B oracle/audit.py "$@"; fi
+if [[ "${1:-}" == sweep ]]; then shift; export TMPDIR="$TMPDIR/sweep-run"; mkdir -p "$TMPDIR"; exec python3 -B oracle/sweep.py "$@"; fi
 exec python3 -B oracle/check.py "$@"

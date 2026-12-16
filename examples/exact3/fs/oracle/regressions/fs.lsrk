@@ -1,0 +1,44 @@
+pub fn test_efs_private_directory_charge() -> bool:
+	facets no_gc, fuel
+	if efs_name_budget(used: 0,limit: 16,s: b"123456789012")!=14: return false
+	if efs_name_budget(used: 0,limit: 16,s: b"1234567890123")!=efs_MAX: return false
+	var buf: FixedArray[u8,64]=fixed_new()
+	let n=efs_from_io(context: b"filesystem",detail: efs_RESULT_LIMIT,edit dst: buf.as_mut_slice())
+	return gr_eq(a: buf.as_slice().take(n),b: b"filesystem: storage result exceeds its byte limit")
+
+pub fn test_efs_private_host_paths() -> bool:
+	facets no_gc, fuel
+	var span: FixedArray[u32,3]=fixed_new()
+	if efs_host_parts(path: b"/",edit span: span.as_mut_slice())!=0: return false
+	if efs_host_parts(path: b"a/..",edit span: span.as_mut_slice())!=1: return false
+	if span[0]!=1: return false
+	if efs_host_parts(path: b"a/\xff",edit span: span.as_mut_slice())!=2: return false
+	if efs_host_parts(path: b"./a/./b/",edit span: span.as_mut_slice())!=3: return false
+	if span[0]!=3 or span[1]!=6 or span[2]!=7: return false
+	if efs_host_parts(path: b".",edit span: span.as_mut_slice())!=1: return false
+	if efs_sqlite_app(b"/app:") or not efs_sqlite_app(b"app:"): return false
+	var buf: FixedArray[u8,8]=fixed_new()
+	let n=efs_realized(base: b"/a",tail: b"/./bb///c",edit dst: buf.as_mut_slice())
+	if not gr_eq(a: buf.as_slice().take(n),b: b"/a/bb/c"): return false
+	if efs_realized(base: b"/",tail: b"1234567",edit dst: buf.as_mut_slice())!=8: return false
+	return efs_realized(base: b"/",tail: b"12345678",edit dst: buf.as_mut_slice())==gr_NONE
+
+pub fn test_efs_private_routes() -> bool:
+	facets no_gc, fuel
+	if efs_dispatch(op: 9,path: b"desktop:/x",to: b"desktop:/y",has: true,context: 32,rights: 3,other: 3,limit: 100,direct: false)!=4: return false
+	if efs_dispatch(op: 1,path: b"app:/data/a",to: b"desktop:/f",has: true,context: 32,rights: 3,other: 3,limit: 100,direct: false)!=4: return false
+	if efs_dispatch(op: 10,path: b"doc:/x/a",to: b"",has: false,context: 8,rights: 1,other: 0,limit: 100,direct: false)!=0: return false
+	if efs_link_owner(event: 3,owner: 7,user: 7,access_denied: false)!=4: return false
+	return efs_link_owner(event: 3,owner: 7,user: 8,access_denied: false)==0
+
+pub fn test_efs_private_fs_bounds() -> bool:
+	facets no_gc, fuel
+	var tiny: FixedArray[u8,1]=fixed_new()
+	if efs_normalize(s: b"/a",edit dst: tiny.as_mut_slice())!=(as_u64(12)<<32): return false
+	var short: FixedArray[u8,2]=fixed_new()
+	if efs_realized(base: b"/a",tail: b"b",edit dst: short.as_mut_slice())!=gr_NONE: return false
+	var msg: FixedArray[u8,80]=fixed_new()
+	let n=efs_perform_message(op: 3,parent: false,edit dst: msg.as_mut_slice())
+	if not gr_eq(a: msg.as_slice().take(n),b: b"filesystem: atomic write needs a parent"): return false
+	let m=efs_path_error(code: 12,path: b"",edit dst: msg.as_mut_slice())
+	return gr_eq(a: msg.as_slice().take(m),b: b"storage result limit must be between 16 bytes and 16 MiB")

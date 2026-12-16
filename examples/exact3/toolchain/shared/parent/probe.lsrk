@@ -1,0 +1,81 @@
+from "types.lsrk" import XtcPlace, XtcStamp
+from "xtc_parent.lsrk" import xtc_place_make, XtcParent, xtc_parent_make, xtc_stamp_make, XtcStampNanos, xtc_stamp_nanos_make, xtc_parent_held, xtc_place_confirm, xtc_stamp_equal
+
+pub fn test_rows() -> bool:
+	facets no_gc, fuel
+	let edge0=xtc_place_make(path: 1,ancestors: 3,identity: 4,held: 5)
+	if edge0.path!=1: return false
+	let rplace=xtc_place_make(path: 2,ancestors: 3,identity: 4,held: 5)
+	if rplace.path!=2 or rplace.ancestors!=3 or rplace.identity!=4 or rplace.held!=5: return false
+	let high1=xtc_parent_make(kind: 1,slot: 3)
+	if high1.kind!=1: return false
+	let rparent=xtc_parent_make(kind: 1,slot: 3)
+	if rparent.kind!=1 or rparent.slot!=3: return false
+	let edge2=xtc_stamp_make(name: 1,identity: 3,size: 0x100000003,modified: 5,changed: 6,mode: 7)
+	if edge2.name!=1: return false
+	let edge3=xtc_stamp_make(name: 2,identity: 1,size: 0x100000003,modified: 5,changed: 6,mode: 7)
+	if edge3.identity!=1: return false
+	let rstamp=xtc_stamp_make(name: 2,identity: 3,size: 0x100000003,modified: 5,changed: 6,mode: 7)
+	if rstamp.name!=2 or rstamp.identity!=3 or rstamp.size!=0x100000003 or rstamp.modified!=5 or rstamp.changed!=6 or rstamp.mode!=7: return false
+	let rstampnanos=xtc_stamp_nanos_make(modified_ns: 2,changed_ns: 3)
+	if rstampnanos.modified_ns!=2 or rstampnanos.changed_ns!=3: return false
+	return true
+
+pub fn test_parent() -> bool:
+	facets no_gc, fuel
+	for kind in 0..<2:
+		for i in 0..<2:
+			let p=xtc_parent_make(kind:,slot: i)
+			let held=xtc_parent_held(row: p)
+			if kind==i and held!=i: return false
+			if kind!=i and held!=0xffffffff: return false
+			let r=xtc_place_make(path: 1,ancestors: 0,identity: i,held: 0)
+			for fault in 0..<4:
+				var dev: u64=1
+				var ino: u64=2
+				if fault==1: dev=0x100000001
+				if fault==2: ino=0x100000002
+				if xtc_place_confirm(row: r,through_handle: kind==1,found: fault!=3,expected_dev: 1,expected_ino: 2,dev:,ino:)!=((i==0 and kind==0) or (i==1 and fault==0)): return false
+	return true
+
+pub fn test_stamp() -> bool:
+	facets no_gc, fuel
+	let a=xtc_stamp_make(name: 1,identity: 2,size: 0x100000000,modified: -5,changed: -6,mode: 420)
+	let x=xtc_stamp_nanos_make(modified_ns: 1,changed_ns: 2)
+	for i in 0..<8:
+		var b=a
+		var y=x
+		if i==1: b.identity=3
+		if i==2: b.mode=421
+		if i==3: b.size=0
+		if i==4: b.modified=0
+		if i==5: b.changed=0
+		if i==6: y.modified_ns=0
+		if i==7: y.changed_ns=0
+		if xtc_stamp_equal(a:,b:,x:,y:)!=(i==0): return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_rows(): return 1
+	if not test_parent(): return 2
+	if not test_stamp(): return 3
+	return 0
+
+@export_abi
+pub fn xtc_parent_contract(op,v: u32) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		let z=xtc_place_make(path: v,ancestors: 3,identity: 4,held: 5)
+		return z.path
+	if op==1:
+		let z=xtc_parent_make(kind: v,slot: 3)
+		return z.kind
+	if op==2:
+		let z=xtc_stamp_make(name: v,identity: 3,size: 0x100000003,modified: 5,changed: 6,mode: 7)
+		return z.name
+	if op==3:
+		let z=xtc_stamp_make(name: 2,identity: v,size: 0x100000003,modified: 5,changed: 6,mode: 7)
+		return z.identity
+	return 255

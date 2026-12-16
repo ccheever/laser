@@ -7,7 +7,6 @@ use rustix::{
     io::Errno,
 };
 use std::{
-    collections::BTreeMap,
     ffi::OsStr,
     fs::{File, Metadata},
     io::{self, Read},
@@ -57,16 +56,19 @@ pub(crate) fn drive(
     input.extend_from_slice(&limit.to_le_bytes());
     let name = path.as_os_str().as_bytes();
     input.extend_from_slice(name);
-    let mut slots = BTreeMap::<u64, File>::new();
+    let mut slots = [None::<File>, None];
     let mut serial = 0;
-    let mut job = [0; 32];
+    let mut job = [0u64; 32];
+    use std::os::fd::AsRawFd;
+    job[25] = u64::from(root.as_fd().as_raw_fd() != rustix::fs::CWD.as_raw_fd());
     let mut reply = [0; 8];
     let mut action = 0;
     let mut bytes = Vec::new();
     let mut metadata = None;
     let mut text = String::new();
     loop {
-        let op = xtc::xtc_storage_step(action, &input, &mut job, &mut bytes, &reply).unwrap();
+        let start = usize::try_from(job[7]).unwrap();
+        let op = xtc::xtc_storage_step(action, &input, &mut job, &mut bytes[start..], &reply).unwrap();
         assert_eq!(job[0], op as u64);
         if op == 0 {
             break;
@@ -76,7 +78,7 @@ pub(crate) fn drive(
         let start = job[4] as usize;
         let part = OsStr::from_bytes(&name[start..start + job[5] as usize]);
         let status = (|| -> io::Result<()> {
-            let id = job[2];
+            let id = job[17] as usize;
             match op {
                 1 => bytes.resize(job[14] as usize, 0),
                 2 | 5 => {
@@ -91,22 +93,22 @@ pub(crate) fn drive(
                             flags |= flag;
                         }
                     }
-                    let fd = if id == 0 {
-                        root.as_fd()
-                    } else {
-                        slots[&id].as_fd()
+                    let fd = match id {
+                        0 if job[25] == 0 => rustix::fs::CWD,
+                        0 => root.as_fd(),
+                        i => slots[i-1].as_ref().unwrap().as_fd(),
                     };
                     let file = openat(fd, part, flags, Mode::empty())?;
                     serial += 1;
-                    slots.insert(serial, File::from(file));
+                    assert!(slots[job[16] as usize - 1].replace(File::from(file)).is_none());
                     reply[1] = serial;
                 }
-                3 => drop(slots.remove(&id).expect("close of live descriptor")),
+                3 => drop(slots[id-1].take().expect("close of live descriptor")),
                 4 => {
-                    let fd = if id == 0 {
-                        root.as_fd()
-                    } else {
-                        slots[&id].as_fd()
+                    let fd = match id {
+                        0 if job[25] == 0 => rustix::fs::CWD,
+                        0 => root.as_fd(),
+                        i => slots[i-1].as_ref().unwrap().as_fd(),
                     };
                     let flags = if job[6] & 4 != 0 {
                         AtFlags::SYMLINK_NOFOLLOW
@@ -116,7 +118,7 @@ pub(crate) fn drive(
                     reply[3] = statat(fd, part, flags)?.st_mode as u64;
                 }
                 6 => {
-                    let m = slots[&id].metadata()?;
+                    let m = slots[id-1].as_ref().unwrap().metadata()?;
                     reply[3] = m.mode() as u64;
                     reply[4] = m.len();
                     reply[5] = m.dev();
@@ -125,13 +127,13 @@ pub(crate) fn drive(
                 }
                 8 => {
                     let at = job[8] as usize;
-                    reply[1] = slots
-                        .get_mut(&id)
+                    reply[1] = slots[id-1]
+                        .as_mut()
                         .unwrap()
                         .read(&mut bytes[at..at + job[9] as usize])?
                         as u64;
                 }
-                9 => slots[&id].lock()?,
+                9 => slots[id-1].as_ref().unwrap().lock()?,
                 _ => panic!("unknown storage operation {op}"),
             }
             Ok(())
@@ -150,8 +152,8 @@ pub(crate) fn drive(
     }
     observe();
     trace(&job, &reply);
-    let file = slots.remove(&job[27]);
-    assert!(slots.is_empty());
+    let file = (job[17] != 0).then(|| slots[job[17] as usize - 1].take().unwrap());
+    assert!(slots.iter().all(Option::is_none));
     if job[10] != 0 {
         let tag = job[15] as u32;
         let code = match tag {
@@ -182,7 +184,7 @@ pub(crate) fn drive(
 pub(crate) fn record(origin: &Path, cache: &Path) -> Option<String> {
     let a = origin.as_os_str().as_bytes();
     let b = cache.as_os_str().as_bytes();
-    let mut dst = vec![0; xtc::xtc_local_record_bound(a, b).unwrap() as usize];
+    let mut dst = vec![0; xtc::xtc_local_record_bound(a, b).unwrap().min(u32::MAX as u64) as usize];
     let n = xtc::xtc_local_record(a, b, &mut dst).unwrap();
     observe();
     if n == -2 {

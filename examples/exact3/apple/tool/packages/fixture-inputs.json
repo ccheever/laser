@@ -1,0 +1,25 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- native_views::fixture_plans:: native_views::package_fixtures:: --test-threads=1",
+    "exit": 0,
+    "passed": 3,
+    "failed": 0,
+    "ignored": 0
+  },
+  "plans": {
+    "clip": "c58e38cd9fe7db5b564a06b7666b2b1a5272d35b1bd92da96dcbb55af58a0b17",
+    "ios-document": "c9aee36dc5db6c4c1ab3e8c67c7806513b3522adfe6c3ec61c3ebcb874539a7c",
+    "ios-panels": "b73c69b1e83c3b779660b51216284360e0272c67fca113eb848da8880002494b",
+    "ios-protocol": "a61633755c4b46a0fde38d91fa01c7a7d7698af183454e12e0f4695f15afd74a",
+    "macos-document": "c9aee36dc5db6c4c1ab3e8c67c7806513b3522adfe6c3ec61c3ebcb874539a7c",
+    "macos-panels": "b73c69b1e83c3b779660b51216284360e0272c67fca113eb848da8880002494b",
+    "macos-protocol": "03a02b0fd3d2fc4411b1b50f73abd355f19c90e7e04d099c89da8e5198e11bba",
+    "map": "e78e983f8eeb7f4742561ab33bbd679bc396c285c90a602cc806768ef72e5faa",
+    "panel": "2678e86646035b010d6908af873c037fd50861a0acae6ac830a5eab4ea4a2f0d",
+    "plain-map": "e78e983f8eeb7f4742561ab33bbd679bc396c285c90a602cc806768ef72e5faa",
+    "shop": "b73c69b1e83c3b779660b51216284360e0272c67fca113eb848da8880002494b",
+    "size": "ae8d1100f21e0c15c1ed58b17926a8b11a26c0de5c2e21c46ed086d592082338"
+  }
+}

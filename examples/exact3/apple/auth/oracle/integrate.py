@@ -76,6 +76,7 @@ def bypass(run,info,crate,mac):
     # Isolate a skipped binding in a second scratch binary. No skipped
     # Security operation may be directed at a real Keychain.
     checks={
+        'aa_window':('0','keychain','items_are_scoped'),
         'aa_answer':('-2','sheet','a_closed_sheet'),
         'aa_sheet':('-1','sheet','the_c_entry'),
         'aa_workspace':('0','sheet','a_callback_or_url'),

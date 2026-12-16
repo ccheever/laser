@@ -1,0 +1,91 @@
+from "types.lsrk" import SesRevisions
+from "number.lsrk" import base_digits
+
+// On short output the logical cursor keeps counting. No prefix is public.
+fn ses_wait_write(edit dst: Slice[u8], pos: u64, text: Slice[u8]) -> u64:
+	let end=pos+as_u64(text.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<text.len:
+			dst[as_u32(pos)+i]=text[i]
+	return end
+
+fn ses_wait_number(edit dst: Slice[u8], pos, x: u64) -> u64:
+	var tmp: FixedArray[u8,20]=fixed_new()
+	let n=base_digits(bits: x, is_signed: false, edit dst: tmp.as_mut_slice())
+	return ses_wait_write(edit dst:, pos:, text: tmp.as_slice().take(as_u32(n)))
+
+// Upper word is 0 for success, 1 for space, 2 for invalid data, 5 for refusal.
+fn ses_wait_finish(cap: u32, n: u64, met: bool) -> u64:
+	if n>4294967295: return 0x200000000
+	if n>as_u64(cap): return 0x100000000+n
+	if not met: return 0x500000000+n
+	return n
+
+pub fn ses_presented(revisions: SesRevisions, wanted: u64, hostless: bool, edit dst: Slice[u8]) -> u64:
+	var n=ses_wait_write(edit dst:, pos: 0, text: b"revisions engine ")
+	n=ses_wait_number(edit dst:, pos: n, x: revisions.engine)
+	n=ses_wait_write(edit dst:, pos: n, text: b" applied ")
+	n=ses_wait_number(edit dst:, pos: n, x: revisions.applied)
+	n=ses_wait_write(edit dst:, pos: n, text: b" presented ")
+	n=ses_wait_number(edit dst:, pos: n, x: revisions.presented)
+	n=ses_wait_write(edit dst:, pos: n, text: b"; wanted ")
+	n=ses_wait_number(edit dst:, pos: n, x: wanted)
+	if hostless:
+		n=ses_wait_write(edit dst:, pos: n, text: b"; presented equals applied on the session's engine")
+	return ses_wait_finish(cap: dst.len, n:, met: revisions.presented>=wanted)
+
+@export_abi
+pub fn ses_wait_revisions(engine, applied, presented, wanted: u64, hostless: bool, edit dst: Slice[u8]) -> u64:
+	let revisions=SesRevisions(engine:, applied:, presented:)
+	return ses_presented(revisions:, wanted:, hostless:, edit dst:)
+
+const SES_WAIT_BAD: u64=0x200000000
+const SES_WAIT_SPACE: u64=0x100000000
+const SES_WAIT_MISSING: u32=4294967295
+
+fn ses_wait_valid(s: Slice[u8]) -> bool:
+	return base_validate(s)==as_u64(s.len)
+
+fn ses_wait_error(edit dst: Slice[u8], before, name, after: Slice[u8]) -> u64:
+	var n=ses_wait_write(edit dst:, pos: 0, text: before)
+	n=ses_wait_write(edit dst:, pos: n, text: name)
+	n=ses_wait_write(edit dst:, pos: n, text: after)
+	return ses_wait_finish(cap: dst.len, n:, met: false)
+
+// Only the literal JSON true satisfies the predicate. Other successful
+// decodes are still useful as last values.
+@export_abi
+pub fn ses_observation(expression: Slice[u8], count: u32, value, left, right: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if not ses_wait_valid(expression) or not ses_wait_valid(value): return SES_WAIT_BAD
+	if count==0:
+		return ses_wait_error(edit dst:, before: b"`", name: expression, after: b"` has no last value")
+	var n=ses_wait_write(edit dst:, pos: 0, text: b"`")
+	n=ses_wait_write(edit dst:, pos: n, text: expression)
+	n=ses_wait_write(edit dst:, pos: n, text: b"` = ")
+	n=ses_wait_write(edit dst:, pos: n, text: value)
+	if count==3:
+		if not ses_wait_valid(left) or not ses_wait_valid(right): return SES_WAIT_BAD
+		n=ses_wait_write(edit dst:, pos: n, text: b"; left = ")
+		n=ses_wait_write(edit dst:, pos: n, text: left)
+		n=ses_wait_write(edit dst:, pos: n, text: b"; right = ")
+		n=ses_wait_write(edit dst:, pos: n, text: right)
+	return ses_wait_finish(cap: dst.len, n:, met: value.len==4 and value.eq_at(0,b"true"))
+
+@export_abi
+pub fn ses_values(state, failed: bool, expression, answer: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if not state:
+		return ses_wait_error(edit dst:, before: b"not a state wait", name: b"", after: b"")
+	if not ses_wait_valid(expression): return SES_WAIT_BAD
+	if not failed: return 0
+	if not ses_wait_valid(answer): return SES_WAIT_BAD
+	var n=ses_wait_write(edit dst:, pos: 0, text: b"state expression `")
+	n=ses_wait_write(edit dst:, pos: n, text: expression)
+	n=ses_wait_write(edit dst:, pos: n, text: b"`: ")
+	n=ses_wait_write(edit dst:, pos: n, text: answer)
+	return ses_wait_finish(cap: dst.len, n:, met: false)
+
+@export_abi
+pub fn ses_evaluate(state, failed: bool, expression, answer: Slice[u8], count: u32, value, left, right: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let refusal=ses_values(state:, failed:, expression:, answer:, edit dst:)
+	if refusal!=0: return refusal
+	return ses_observation(expression:, count:, value:, left:, right:, edit dst:)

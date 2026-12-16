@@ -1,6 +1,6 @@
 {
   "group": "geometry",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -210,8 +210,24 @@
         "exit": 0
       },
       {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test focused.lsrk --target=native64 --json",
+        "exit": 0
+      },
+      {
         "command": "$LASER test fault.lsrk --target=native64",
-        "rejected": 181
+        "rejected": 203
       },
       {
         "command": "clang -std=c11 -O3 -ffp-contract=off -c native/unit.c -o geometry.o",
@@ -241,6 +257,10 @@
     "bindings": {
       "bytes": 768,
       "sha256": "1301b9de6c217ef79eb2c479803e8764033ad2811233f993c4adf4eda0b1f4a5"
+    },
+    "box_style": {
+      "bytes": 315673,
+      "sha256": "1449dae6251b58ba80b2974e10c1786da4b4cc63608fb2931c7fa84f829eead5"
     },
     "collapsed": {
       "bytes": 670,
@@ -330,6 +350,7 @@
       "style/wire",
       "geometry/admission",
       "geometry/bindings",
+      "geometry/box_style",
       "geometry/compile",
       "geometry/dispatch",
       "geometry/driver",
@@ -342,7 +363,7 @@
       "geometry/points",
       "geometry/refusal"
     ],
-    "sha256": "5306d9c83425470b4e44b8c41185b82d6ee7e4d129f86ac4627e7e5e75624dd3"
+    "sha256": "c5cf3b35bc837f42601c2e290e090c7cf680a5f6ae544efa4a293c67e925e7e8"
   },
   "tests": {
     "arms": [
@@ -350,7 +371,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 40,
+    "passed": 44,
     "failed": 0
   },
   "native_only": [
@@ -363,19 +384,19 @@
   ],
   "lean": {
     "native64": {
-      "approved": 1696,
-      "residual": 1012
+      "approved": 1948,
+      "residual": 1111
     },
     "wasm32": {
-      "approved": 860,
-      "residual": 543
+      "approved": 1067,
+      "residual": 640
     },
     "production": {
-      "approved": 1143,
-      "residual": 723
+      "approved": 1261,
+      "residual": 748
     }
   },
-  "wasm_tests": 34,
+  "wasm_tests": 38,
   "mutations": [
     [
       "kinds",
@@ -1281,6 +1302,116 @@
       "max_grid",
       "lines>2147483647",
       "lines>=2147483647"
+    ],
+    [
+      "box_style",
+      "facts[1]=display",
+      "facts[1]=0"
+    ],
+    [
+      "box_words",
+      "if position!=0: facts[7]=1",
+      "if position>1: facts[7]=1"
+    ],
+    [
+      "box_style",
+      "and style!=3: sides=sides|(1<<side)",
+      "and style!=2: sides=sides|(1<<side)"
+    ],
+    [
+      "box_style",
+      "if want==0 or tag!=want: return false",
+      "if want==0: return false"
+    ],
+    [
+      "box_style",
+      "if metadata:",
+      "if not metadata:"
+    ],
+    [
+      "box_viewport",
+      "v>=0.0 and v*64.0+0.5<2147483648.0",
+      "v>0.0 and v*64.0+0.5<2147483648.0"
+    ],
+    [
+      "box_style",
+      "p: 40+side).a&0xff)<2: return 0",
+      "p: 40+side).a&0xff)<1: return 0"
+    ],
+    [
+      "box_words",
+      "if core_box_style_grid(row:): facts[6]=columns",
+      "if true: facts[6]=columns"
+    ],
+    [
+      "box_apply",
+      "for side in 28..<32:",
+      "for side in 28..<31:"
+    ],
+    [
+      "box_viewport",
+      "facts[8]=constrained+fills",
+      "facts[8]=constrained"
+    ],
+    [
+      "box_words",
+      "facts[2]=position&0xff",
+      "facts[2]=position"
+    ],
+    [
+      "box_words",
+      "facts[12]=sides&~fixed",
+      "facts[12]=sides"
+    ],
+    [
+      "box_words",
+      "facts[9]=(meta>>3)&15",
+      "facts[9]=(meta>>3)&7"
+    ],
+    [
+      "box_words",
+      "facts[10]=(meta>>7)&3",
+      "facts[10]=(meta>>7)&1"
+    ],
+    [
+      "box_words",
+      "facts[5]=(meta>>2)&1",
+      "facts[5]=(meta>>1)&1"
+    ],
+    [
+      "box_apply",
+      "if p>=19 and p<=22:",
+      "if p>=19 and p<=21:"
+    ],
+    [
+      "box_viewport",
+      "if (meta&3)!=0: return false",
+      "if (meta&1)!=0: return false"
+    ],
+    [
+      "box_viewport",
+      "CoreStyleValue(tag: 13, a: 0x3f800000, b: 0, c: 0)",
+      "CoreStyleValue(tag: 13, a: 0x40000000, b: 0, c: 0)"
+    ],
+    [
+      "box_viewport",
+      "core_computed_box(row:, p: 34+axis), tag: 3",
+      "core_computed_box(row:, p: 34), tag: 3"
+    ],
+    [
+      "box_viewport",
+      "let gap=core_computed_set_box(edit row:, p: 24, v:)",
+      "let gap=core_computed_set_box(edit row:, p: 26, v:)"
+    ],
+    [
+      "box_apply",
+      "(p>=24 and p<=25)",
+      "(p>24 and p<=25)"
+    ],
+    [
+      "box_apply",
+      "if tag==13: return core_computed_set_box(edit row:, p:, v: CoreStyleValue(tag: 13, a:, b: 0, c: 0))",
+      "if tag==13: return false"
     ]
   ],
   "generated": {
@@ -1300,63 +1431,74 @@
       "failed": 0,
       "ignored": 0,
       "calls": {
-        "laser_core_kind_child": 95212,
+        "laser_core_kind_child": 95208,
         "laser_core_sir_blank": 1,
         "laser_core_binary_codec_encode": 1,
-        "laser_core_point_font": 93291,
+        "laser_core_computed_set_box": 639714,
+        "laser_core_point_font": 93257,
         "laser_core_vm_sections": 106,
         "laser_core_sir_value": 6,
+        "laser_core_box_style_is": 73806,
         "laser_core_style_accepts": 6,
         "laser_core_codec_tag": 25,
         "laser_core_binding_inspect": 1,
         "laser_core_vm_operand": 112,
-        "laser_core_kind_top": 269805,
+        "laser_core_kind_top": 269697,
         "laser_core_codec_read16": 34,
         "laser_core_em_length": 10,
+        "laser_core_computed_painted": 49208,
         "laser_core_env_units": 13137,
-        "laser_core_kind_leaf": 97109,
+        "laser_core_box_style_facts": 12301,
+        "laser_core_kind_leaf": 97072,
         "laser_core_env_dimension": 13137,
         "laser_core_style_tag_valid": 6,
         "laser_core_vm_divide": 52,
         "laser_core_vm_load": 106,
         "laser_core_sir_read": 6,
         "laser_core_style_none": 1,
-        "laser_core_kind_form": 281213,
-        "laser_core_point_value": 13245241,
-        "laser_core_scroll_travel": 2037206,
+        "laser_core_kind_form": 281094,
+        "laser_core_point_value": 13245297,
+        "laser_core_scroll_travel": 2037204,
         "laser_core_vm_extend": 1,
         "laser_core_vm_record": 1,
         "laser_core_sir_validate": 2,
         "laser_core_collapse": 5391,
-        "laser_core_kind_wire": 190838,
+        "laser_core_kind_wire": 190726,
+        "laser_core_computed_box": 233723,
         "laser_core_style_pair": 2,
         "laser_core_style_validate_operand": 6,
         "laser_core_codec_width": 10,
+        "laser_core_box_style_close": 1,
         "laser_core_grid_limit": 6,
         "laser_core_sir_subscription": 2,
-        "laser_core_font_points": 3470115,
-        "laser_core_kind_table": 95862,
-        "laser_core_kind_text": 205569,
+        "laser_core_font_points": 3470178,
+        "laser_core_kind_table": 95856,
+        "laser_core_kind_text": 205523,
+        "laser_core_computed_default_box": 639704,
         "laser_core_native_button_size": 85,
+        "laser_core_box_style_apply": 10,
         "laser_core_codec_span": 15,
-        "laser_core_range_font_size": 216768,
+        "laser_core_range_font_size": 216778,
         "laser_core_sir_rank": 6,
         "laser_core_sir_code": 1,
         "laser_core_point_receipt": 4379,
         "laser_core_collapsed_length": 5391,
         "laser_core_sir_rule_valid": 6,
+        "laser_core_computed_begin": 12302,
         "laser_core_codec_write": 24,
         "laser_core_binary_codec_validate": 2,
+        "laser_core_box_style_fills": 12301,
         "laser_core_solver_gaps": 7,
         "laser_core_vm_continue": 136,
         "laser_core_sir_indexed": 1,
-        "laser_core_grid_line": 76971,
         "laser_core_plan_schema": 3,
-        "laser_core_grid_start": 76961,
+        "laser_core_grid_line": 76974,
+        "laser_core_box_style_grid": 24602,
+        "laser_core_grid_start": 76970,
         "laser_core_codec_prefix": 3,
         "laser_core_record_view_fields": 10,
         "laser_core_sir_width": 12,
-        "laser_core_grid_finish": 76962,
+        "laser_core_grid_finish": 76970,
         "laser_core_style_word": 5,
         "laser_core_sir_half": 18
       }
@@ -1377,31 +1519,36 @@
         "laser_core_kind_child": 8535,
         "laser_core_sir_blank": 521,
         "laser_core_binary_codec_encode": 521,
+        "laser_core_computed_set_box": 2578050,
         "laser_core_point_font": 3545,
+        "laser_core_box_style_viewport": 97,
         "laser_core_vm_sections": 418,
         "laser_core_sir_value": 908,
         "laser_core_caption_gaps": 1882,
+        "laser_core_box_style_is": 1150281,
         "laser_core_style_accepts": 908,
-        "laser_core_codec_tag": 10415,
-        "laser_core_refusal_equal": 62706,
+        "laser_core_codec_tag": 10420,
+        "laser_core_refusal_equal": 62755,
         "laser_core_binding_inspect": 47875,
         "laser_core_vm_operand": 2084,
         "laser_core_tree_gaps": 1882,
-        "laser_core_kind_top": 38770,
+        "laser_core_kind_top": 38768,
         "laser_core_vm_text": 209,
         "laser_core_codec_read16": 7419,
         "laser_core_em_length": 7,
+        "laser_core_computed_painted": 956837,
         "laser_core_env_units": 832,
-        "laser_core_kind_leaf": 12815,
-        "laser_core_env_dimension": 832,
-        "laser_core_paint_gap": 47876,
-        "laser_core_admission_add": 222571,
+        "laser_core_box_style_facts": 191501,
+        "laser_core_kind_leaf": 12811,
+        "laser_core_paint_gap": 47875,
+        "laser_core_env_dimension": 831,
+        "laser_core_admission_add": 222563,
         "laser_core_style_tag_valid": 908,
         "laser_core_vm_load": 418,
         "laser_core_vm_bucket": 521,
         "laser_core_sir_read": 908,
         "laser_core_style_none": 521,
-        "laser_core_kind_form": 37531,
+        "laser_core_kind_form": 37523,
         "laser_core_point_value": 586,
         "laser_core_scroll_travel": 114,
         "laser_core_vm_extend": 209,
@@ -1409,40 +1556,47 @@
         "laser_core_paint_gaps": 1882,
         "laser_core_sir_validate": 521,
         "laser_core_collapse": 349,
-        "laser_core_kind_wire": 25709,
+        "laser_core_kind_wire": 25699,
         "laser_core_vm_hash": 521,
+        "laser_core_computed_box": 3822449,
         "laser_core_style_enum": 527,
         "laser_core_style_validate_operand": 908,
         "laser_core_vm_reindex": 209,
         "laser_core_codec_width": 5210,
+        "laser_core_box_style_close": 47875,
         "laser_core_grid_limit": 89,
-        "laser_core_font_points": 26259,
+        "laser_core_font_points": 26256,
         "laser_core_kind_table": 15164,
-        "laser_core_kind_text": 77405,
-        "laser_core_native_button_size": 54,
+        "laser_core_kind_text": 77397,
+        "laser_core_computed_default_box": 2484760,
+        "laser_core_native_button_size": 53,
         "laser_core_vm_mount_limit": 1882,
-        "laser_core_admission_find": 58882,
-        "laser_core_codec_span": 5205,
+        "laser_core_admission_find": 58885,
+        "laser_core_box_style_apply": 104693,
+        "laser_core_codec_span": 5210,
         "laser_core_range_font_size": 18,
         "laser_core_sir_rank": 1816,
-        "laser_core_binding_seen": 62768,
+        "laser_core_binding_seen": 62770,
         "laser_core_collapsed_length": 349,
         "laser_core_sir_rule_valid": 908,
+        "laser_core_computed_begin": 47875,
         "laser_core_style_nonnegative": 2,
-        "laser_core_codec_write": 14516,
+        "laser_core_codec_write": 14514,
         "laser_core_binary_codec_validate": 521,
+        "laser_core_box_style_fills": 191452,
         "laser_core_solver_gaps": 1882,
         "laser_core_vm_continue": 939,
         "laser_core_vm_intern": 521,
-        "laser_core_grid_line": 1323,
         "laser_core_plan_schema": 730,
+        "laser_core_grid_line": 1322,
         "laser_core_viewport_edge": 2068,
+        "laser_core_box_style_grid": 382905,
         "laser_core_grid_start": 1323,
         "laser_core_codec_prefix": 1042,
         "laser_core_record_view_fields": 2605,
         "laser_core_sir_width": 1816,
         "laser_core_grid_finish": 1322,
-        "laser_core_admission_compare": 18388,
+        "laser_core_admission_compare": 18394,
         "laser_core_style_word": 1429,
         "laser_core_sir_half": 3251
       }
@@ -1460,12 +1614,12 @@
         "laser_core_em_length": 5524,
         "laser_core_kind_leaf": 88351,
         "laser_core_kind_form": 195738,
-        "laser_core_point_value": 543856,
+        "laser_core_point_value": 543852,
         "laser_core_scroll_travel": 135964,
         "laser_core_kind_wire": 43596,
-        "laser_core_font_points": 134357,
+        "laser_core_font_points": 134359,
         "laser_core_kind_table": 35295,
-        "laser_core_kind_text": 227914,
+        "laser_core_kind_text": 227912,
         "laser_core_native_button_size": 1066,
         "laser_core_range_font_size": 2162,
         "laser_core_grid_line": 3706,

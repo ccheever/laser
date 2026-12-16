@@ -188,21 +188,8 @@ pub(crate) fn route_restore(
     }
 }
 fn summary(plan: &Plan) -> u32 {
-    let rows = plan
-        .nodes
-        .iter()
-        .enumerate()
-        .map(|(i, n)| {
-            k::flags(&[
-                windows(plan).find(i as u32).is_some(),
-                binding(plan, &n, BindingKind::Prop, PropId::Virtualized as u16).is_some(),
-                n.handlers
-                    .iter()
-                    .any(|h| plan.handler(h).event == EventKind::Reachend),
-            ]) as u8
-        })
-        .collect::<Vec<_>>();
-    k::web_window_summary(&rows).unwrap()
+    let v=view(plan);
+    k::web_window_view_summary(&v.nodes,&v.bindings,&v.handlers,&route_inputs(plan),&windows(plan).entries).unwrap()
 }
 pub(crate) fn containment(plan: &Plan) -> bool {
     summary(plan) & 2 != 0

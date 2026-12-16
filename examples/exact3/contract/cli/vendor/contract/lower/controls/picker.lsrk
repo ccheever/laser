@@ -1,0 +1,40 @@
+const CL_CONTROLS_PICKER_ADMISSION: Slice[u8]=b"An unrestricted file input is admitted; `capture` stays refused and specific `accept` types are bounded to media or the app's `file_handlers`"
+
+// Commas can only be separators, including when a token contains NUL.
+// A capacity refusal leaves a private prefix for the caller to discard.
+@export_abi
+pub fn cl_controls_accept_tokens(list: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(list): return CL_NONE
+  var i: u32=0
+  var n: u32=0
+  while i<list.len:
+    let start=i
+    while i<list.len and list[i]!=44:
+      i+=1
+    let limits=cl_tags_trim(list.tail(start).take(i-start))
+    let a=start+as_u32(limits>>32)
+    let b=start+as_u32(limits)
+    if a<b:
+      if n>0:
+        if n>=dst.len: return CL_NONE
+        dst[n]=44
+        n+=1
+      if b-a>dst.len-n: return CL_NONE
+      for j in a..<b:
+        dst[n]=cl_style_lower(list[j])
+        n+=1
+    if i<list.len: i+=1
+  return n
+
+fn cl_controls_type_char(c: u8) -> bool:
+  return (c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==46 or c==43 or c==45 or c==95
+
+@export_abi
+pub fn cl_controls_media_accept(token: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if token.len<=6: return false
+  if not token.eq_at(0,b"image/") and not token.eq_at(0,b"video/"): return false
+  for i in 6..<token.len:
+    if token[i]!=42 and not cl_controls_type_char(token[i]): return false
+  return true

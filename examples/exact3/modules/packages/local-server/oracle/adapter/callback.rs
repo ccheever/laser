@@ -38,9 +38,8 @@ struct Shared {
 
 /// The request the server answers 200: its path, the expected `state`, and its own port.
 struct CallbackRule {
-    path: String,
-    expected_state: String,
-    port: u16,
+    words: [u32; 2],
+    data: Vec<u8>,
 }
 
 /// Real threaded loopback-only HTTP server capturing a single nonce-validated OAuth return.
@@ -125,28 +124,24 @@ pub fn parse_query_params(query: &str) -> Result<BTreeMap<String, String>, Dupli
     Params::new(query.as_bytes()).map()
 }
 fn evaluate(head: &[u8], rule: &CallbackRule, captured: bool) -> Result<OAuthCallbackHit, u32> {
-    let mut meta = [0; 4];
-    let code = ls_head(
-        head,
-        rule.port.into(),
-        true,
-        captured,
-        rule.path.as_bytes(),
-        &mut meta,
-        &mut [],
-        &mut [],
-    )
-    .unwrap();
-    if code != 0 {
-        return Err(code);
+    let mut meta = [0; 2];
+    let mut bytes = vec![0; crate::capacity(0, head.len())];
+    let mut rows = vec![0; crate::capacity(1, head.len())];
+    let count = ls_callback_params(
+        head, &rule.words, &rule.data, captured, &mut meta,
+        &mut vec![0; head.len()], &mut bytes, &mut rows,
+    ).unwrap();
+    if meta[0] != 0 {
+        return Err(meta[0]);
     }
-    let q = Params::new(&head[meta[3] as usize..meta[1] as usize]);
+    let (path, nonce) = rule.data.split_at(meta[1] as usize);
+    let q = Params { bytes, rows, count };
     let mut fields = [0; 3];
     let status = ls_evaluate(
         &q.bytes,
         &q.rows,
         q.count,
-        rule.expected_state.as_bytes(),
+        nonce,
         &mut fields,
     )
     .unwrap();
@@ -155,7 +150,7 @@ fn evaluate(head: &[u8], rule: &CallbackRule, captured: bool) -> Result<OAuthCal
     }
     let field = |i: u32| i.checked_sub(1).map(|n| q.item(n as usize).1);
     Ok(OAuthCallbackHit {
-        path: rule.path.clone(),
+        path: crate::string(path),
         state: field(fields[0]).unwrap(),
         code: field(fields[1]),
         error: field(fields[2]),
@@ -306,11 +301,11 @@ impl LoopbackOAuthServer {
         };
         let shared = Arc::new(Shared::default());
         let s = shared.clone();
-        let rule = CallbackRule {
-            path: path.into(),
-            expected_state: nonce.into(),
-            port: addr.port(),
-        };
+        let mut words = [0; 2];
+        let mut data = vec![0; path.len().checked_add(nonce.len()).unwrap()];
+        assert!(ls_rule(addr.port().into(), path.as_bytes(), nonce.as_bytes(),
+                        &mut words, &mut data).unwrap());
+        let rule = CallbackRule { words, data };
         let (tx, rx) = mpsc::channel();
         let spawn = ls_bind(step, true, false).unwrap();
         let worker_result = match spawn {

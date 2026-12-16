@@ -1,0 +1,119 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_ast_extend, cs_ast_resolve, cs_file_error
+from "session.lsrk" import CsParseSession, cs_session_resume
+
+const CS_PARTIAL_NONE: u32=4294967295
+
+// The first three fields are range IDs. A missing component identifies
+// a top-level declaration. Both lines are absent when the component
+// also has members in another file or when there is no component.
+pub record CsHiddenView:
+  name: u32
+  kind: u32
+  component: u32
+  first: u32
+  last: u32
+
+pub fn cs_hidden_add(edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], item: CsHiddenView) -> u32:
+  if lease.generation==0 or lease.root!=CS_PARTIAL_NONE or lease.errors!=0: return CS_PARTIAL_NONE
+  let has_lines=item.first!=CS_PARTIAL_NONE
+  if has_lines!=(item.last!=CS_PARTIAL_NONE): return CS_PARTIAL_NONE
+  if has_lines and (item.component==CS_PARTIAL_NONE or item.first>item.last): return CS_PARTIAL_NONE
+  let nr=lease.ranges
+  let ne=lease.edges
+  let nb=lease.bytes
+  if nr>ranges.len/2 or nr>kinds.len or ne>edges.len or nb>text.len: return CS_PARTIAL_NONE
+  if item.name>=nr or kinds[item.name]!=0 or item.kind>=nr or kinds[item.kind]!=0: return CS_PARTIAL_NONE
+  if item.component!=CS_PARTIAL_NONE and (item.component>=nr or kinds[item.component]!=0): return CS_PARTIAL_NONE
+  var node=lease.rows
+  var first=lease.cells
+  var pair=CS_PARTIAL_NONE
+  if node>=rows.len/4 or first>cells.len or cells.len-first<4: return CS_PARTIAL_NONE
+  if has_lines:
+    if rows.len/4-node<2 or cells.len-first<6: return CS_PARTIAL_NONE
+    pair=node
+    rows[4*node]=176
+    rows[4*node+1]=0
+    rows[4*node+2]=first
+    rows[4*node+3]=first+2
+    cells[first]=as_u64(item.first)
+    cells[first+1]=as_u64(item.last)
+    node+=1
+    first+=2
+  rows[4*node]=19
+  rows[4*node+1]=0
+  rows[4*node+2]=first
+  rows[4*node+3]=first+4
+  cells[first]=as_u64(item.name)
+  cells[first+1]=as_u64(item.kind)
+  cells[first+2]=as_u64(item.component)
+  cells[first+3]=as_u64(pair)
+  if not cs_ast_extend(edit lease:, edit entries:, edit links:, rows: rows.take(4*node+4), cells: cells.take(first+4), ranges: ranges.take(nr*2), kinds: kinds.take(nr), edges: edges.take(ne), text: text.take(nb)): return CS_PARTIAL_NONE
+  return node
+
+pub fn cs_hidden_read(lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], node: u32) -> CsHiddenView:
+  var view=CsHiddenView(name: CS_PARTIAL_NONE, kind: CS_PARTIAL_NONE, component: CS_PARTIAL_NONE, first: CS_PARTIAL_NONE, last: CS_PARTIAL_NONE)
+  let id=cs_ast_resolve(lease:, edit entries:, node:)
+  if id==CS_PARTIAL_NONE or lease.cells>cells.len: return view
+  let row=entries.at(id)
+  if row.kind!=19: return view
+  let p=row.start
+  let lines=as_u32(cells[p+3])
+  if lines!=CS_PARTIAL_NONE:
+    let at=cs_ast_resolve(lease:, edit entries:, node: lines)
+    if at==CS_PARTIAL_NONE: return view
+    let pair=entries.at(at)
+    view.first=as_u32(cells[pair.start])
+    view.last=as_u32(cells[pair.start+1])
+  view.name=as_u32(cells[p])
+  view.kind=as_u32(cells[p+1])
+  view.component=as_u32(cells[p+2])
+  return view
+
+// CsPartial is a parser result, outside the tree store's row set.
+// Its file and error IDs borrow the current document. Hidden rows
+// live in that same tree and have a separate ordered index.
+pub record CsParseReply:
+  generation: u32
+  file: u32
+  first_error: u32
+  errors: u32
+  first_hidden: u32
+  hidden: u32
+
+// Close a raw or normalized file request after the grammar has selected
+// the error set. Pass retained lexical and parser refusals together to
+// cs_file_publish or cs_file_collect first. A lexical failure drops
+// the root. A zero generation means the request was not consumed.
+pub fn cs_parse_finish(edit session: CsParseSession, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], hidden: Slice[u32], pos, margins, edits: u32) -> CsParseReply:
+  let bad=CsParseReply(generation: 0, file: CS_PARTIAL_NONE, first_error: 0, errors: 0, first_hidden: 0, hidden: 0)
+  let request=session.phase
+  if request!=1 and request!=2: return bad
+  if lease.generation==0 or lease.rows!=entries.len: return bad
+  if lease.errors==0 and (session.lexical!=0 or hidden.len!=0 or lease.root==CS_PARTIAL_NONE): return bad
+  if lease.first_error>links.len or lease.errors>links.len-lease.first_error: return bad
+  var reply=session
+  if not cs_session_resume(edit s: reply, request:, pos:, file: lease.root, margins:, edits:, failed: lease.errors!=0): return bad
+  for i in 0..<hidden.len:
+    if hidden[i]>=lease.rows: return bad
+    let item=entries.at(hidden[i])
+    if item.kind!=19: return bad
+  let first=links.len
+  for i in 0..<hidden.len:
+    if not links.push(CsAstEdge(field: 2, index: i, child: hidden[i])): return bad
+  lease.root=reply.file
+  session=reply
+  return CsParseReply(generation: lease.generation, file: reply.file, first_error: lease.first_error, errors: lease.errors, first_hidden: first, hidden: hidden.len)
+
+fn cs_partial_valid(lease: CsAstLease, reply: CsParseReply) -> bool:
+  return lease.generation!=0 and reply.generation==lease.generation and reply.file==lease.root and reply.errors==lease.errors and reply.first_error==lease.first_error
+
+pub fn cs_partial_error(lease: CsAstLease, reply: CsParseReply, edit links: Arena[CsAstEdge], index: u32) -> u32:
+  if not cs_partial_valid(lease:, reply:): return CS_PARTIAL_NONE
+  return cs_file_error(lease:, edit links:, index:)
+
+pub fn cs_partial_hidden(lease: CsAstLease, reply: CsParseReply, edit links: Arena[CsAstEdge], index: u32) -> u32:
+  if not cs_partial_valid(lease:, reply:): return CS_PARTIAL_NONE
+  if index>=reply.hidden or reply.first_hidden>links.len or index>=links.len-reply.first_hidden: return CS_PARTIAL_NONE
+  let item=links.at(reply.first_hidden+index)
+  if item.field!=2 or item.index!=index or item.child>=lease.rows: return CS_PARTIAL_NONE
+  return item.child

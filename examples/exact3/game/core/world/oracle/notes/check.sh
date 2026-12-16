@@ -11,6 +11,7 @@ sha256sum -c "$here/notes.sha256"
     cd "$here/../../.."
     mapfile -t parts < base/join
     mapfile -t maps < pages/join
+    python3 "$here/../save_name.py"
     cat "${parts[@]}" delivery/reader.lsrk delivery/vendor/game/data/{codec,shape}.lsrk \
         saves/{head,parse,write}.lsrk "${maps[@]/#/pages/}" \
         world/vendor/game/store/{types,query/dense,store/allocator,save/staged,base/page/table,base/page/decode}.lsrk \
@@ -21,4 +22,4 @@ python3 "$here/vectors.py"
 "$LASER" build driver.lsrk --lean --release --target=wasm32 -o driver.wasm
 node "$here/wasm.mjs" | tee wasm.log
 "$LASER" test notes_tests.lsrk --target=native64 | tee tests.log
-python3 "$here/mutate.py" | tee mutations.log
+python3 "$here/../sweep.py" "$here/mutate.py" -- driver.lsrk notes.bin "$here/wasm.mjs" "$here/check.sh" | tee mutations.log

@@ -1,0 +1,6 @@
+// Reading beyond the first 4 GiB requires a segmented input and
+// persistent parser state. A single slice index cannot represent it.
+@export_abi
+pub fn document_byte(text: Slice[u8], offset: u64) -> u8:
+	if offset>=as_u64(text.len): return 0
+	return text[offset]

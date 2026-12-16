@@ -1,0 +1,57 @@
+// Entry words are node, outlet, order, modal group, column.
+// Keep the original iteration order for ties. A missing mount inherits
+// the last selected outlet, including when a modal changes that outlet.
+fn ce_routes_order(rows: Slice[u32], edit index: Slice[u32]) -> unit:
+	facets fuel
+	for i in 0..<index.len:
+		let at=i*5
+		var j=i
+		while j>0:
+			let prior=index[j-1]
+			if rows[prior+2]<=rows[at+2]: break
+			index[j]=prior
+			j-=1
+		index[j]=at
+
+fn ce_routes_selected(order: u32, tabs: bool, start, end: u32) -> bool:
+	return not tabs or (order>=start and order<end)
+
+fn ce_routes_takes(rows, index, outlets: Slice[u32], i: u32, tabs: bool, start, end: u32, modal: bool, top: u32) -> bool:
+	facets fuel
+	let at=index[i]
+	let order=rows[at+2]
+	if not ce_routes_selected(order:, tabs:, start:, end:): return false
+	if modal: return rows[at+3]!=0 and order==top
+	for j in i+1..<index.len:
+		let later=index[j]
+		let next=rows[later+2]
+		if next==order or not ce_routes_selected(order: next, tabs:, start:, end:): continue
+		if outlets[j]==rows[at+1] and rows[later+4]==rows[at+4]: return false
+	return true
+
+@export_abi
+pub fn ce_routes_covered(rows: Slice[u32], tabs: bool, start, end: u32, edit index: Slice[u32], edit outlets: Slice[u32], edit nodes: Slice[u32]) -> u32:
+	facets fuel
+	let n=rows.len/5
+	if rows.len%5!=0 or index.len!=n or outlets.len<n or nodes.len<n: return 4294967295
+	ce_routes_order(rows:, edit index:)
+	var outlet: u32=0
+	var modal=false
+	var top: u32=0
+	for i in 0..<n:
+		let at=index[i]
+		let order=rows[at+2]
+		if not ce_routes_selected(order:, tabs:, start:, end:): continue
+		if rows[at]!=0: outlet=rows[at+1]
+		outlets[i]=outlet
+		if rows[at+3]!=0:
+			top=order
+			modal=true
+	var count: u32=0
+	for i in 0..<n:
+		let node=rows[index[i]]
+		if node==0: continue
+		if not ce_routes_takes(rows:, index:, outlets:, i:, tabs:, start:, end:, modal:, top:):
+			nodes[count]=node
+			count+=1
+	return count

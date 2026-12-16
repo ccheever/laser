@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/door.lsrk	19	1	==	!=	refused	1	if door.phase!=0 or rule==0 or reply==0: return false
+shared/door.lsrk	20	1	not	(removed)	refused	2	if not emit(ticket: door.ticket,reply:,edit send:): return false
+shared/door.lsrk	20	1	not emit(ticket: door.ticket,reply:,edit send:)	false	refused	0	if not emit(ticket: door.ticket,reply:,edit send:): return false
+shared/door.lsrk	32	1	door.phase!=1 or door.ticket!=ticket or result==0	true	refused	1	if door.phase!=1 or door.ticket!=ticket or result==0: return 0
+shared/door.lsrk	32	1	or	and	refused	2	if door.phase!=1 or door.ticket!=ticket or result==0: return 0
+shared/door.lsrk	32	1	!=	==	refused	1	if door.phase!=1 or door.ticket!=ticket or result==0: return 0
+shared/door.lsrk	34	1	accepted	true	refused	2	if accepted:
+shared/door.lsrk	34	1	accepted	false	refused	2	if accepted:

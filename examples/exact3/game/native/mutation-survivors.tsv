@@ -1,2 +1,3 @@
 file	original	mutant	reason
 display.lsrk	tries>=3	tries>3	Only tries=3 differs. Both the explicit terminal status and tries+1 equal 4. The seeded check now rejects stopping at 2.
+keys.lsrk	size!=0	true	When size is zero no match was found and found equals end. The shift loop over found..<end has no iterations.

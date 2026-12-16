@@ -8,79 +8,10 @@ pub(crate) mod view;
 pub fn compile_path_for_rust(
     path: &Path,
 ) -> Result<(Plan, BTreeSet<String>), Vec<crate::CompileError>> {
-    let mut calls = Calls::new(0);
-    let mut source = None;
-    let mut root = None;
-    let mut parsed = None;
-    let mut records = None;
-    let mut plan = None;
-    let mut names = Vec::new();
-    let mut error = None;
-    loop {
-        let request = calls.next();
-        let mut size = 0;
-        match request[3] {
-            21 => match crate::read_source(path) {
-                Ok(v) => source = Some(v),
-                Err(e) => error = Some(vec![e]),
-            },
-            22 => match crate::app_root(path) {
-                Ok(v) => root = Some(v),
-                Err(e) => error = Some(e),
-            },
-            23 => {
-                match crate::sources::load(path, source.as_ref().unwrap(), root.as_ref().unwrap()) {
-                    Ok(v) => {
-                        size = v.0.modules.len();
-                        parsed = Some(v);
-                    }
-                    Err(e) => error = Some(e),
-                }
-            }
-            24 => {
-                let module = &parsed.as_ref().unwrap().0.modules[request[4] as usize];
-                names.extend(crate::modules::records(module).into_iter().map(|s| s.name));
-            }
-            30 => {
-                let mut pool = Vec::new();
-                let mut ends = vec![0u32];
-                for name in &names {
-                    pool.extend_from_slice(name.as_bytes());
-                    ends.push(pool.len().try_into().unwrap());
-                }
-                let mut ids = vec![0; names.len()];
-                let n = cli_k::cli_emit_records(&pool, &ends, &mut ids).unwrap();
-                records = Some(
-                    ids[..usize::try_from(n).unwrap()]
-                        .iter()
-                        .map(|&i| names[i as usize].clone())
-                        .collect(),
-                );
-            }
-            25 => {
-                let (file, sources) = parsed.take().unwrap();
-                assert_eq!(request[5], 1);
-                match crate::compile_loaded(
-                    path,
-                    root.as_ref().unwrap(),
-                    file,
-                    sources,
-                    contract_lower::CaptureSites::None,
-                    false,
-                    contract_lower::Profile::Web,
-                    None,
-                ) {
-                    Ok(v) => plan = Some(v.0),
-                    Err(e) => error = Some(e),
-                }
-            }
-            0 => return Ok((plan.unwrap(), records.unwrap())),
-            10 => return Err(error.unwrap()),
-            _ => unreachable!(),
-        }
-        calls.complete(request, error.is_none(), size);
-    }
+    driver::compile(path)
 }
+
+pub(crate) mod driver;
 
 // Histories are private to one synchronous invocation. No cross-call lease.
 pub(crate) struct Calls {

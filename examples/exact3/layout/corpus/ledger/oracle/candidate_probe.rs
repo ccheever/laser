@@ -38,3 +38,26 @@ pub fn text_changes(text: String) {
     }
     assert_eq!(choices(&node, 0), expected);
 }
+
+pub fn target_words(doc: Node, difference: Difference) -> [i64; 5] {
+    let r = Reduced {
+        document: doc,
+        expected: vec![],
+        actual: vec![],
+        difference,
+    };
+    let w = r.witness();
+    [
+        w.id as i64,
+        w.display as i64,
+        w.parent as i64,
+        crate::adapter::edge_id(w.edge),
+        match w.change {
+            Change::Delta(n) => n,
+            Change::Presence(..) => 0x100000000,
+        },
+    ]
+}
+pub fn assign(n: &mut Node, next: &mut usize) {
+    number(n, next)
+}

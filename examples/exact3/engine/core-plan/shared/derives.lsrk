@@ -1,0 +1,57 @@
+from "derive_types.lsrk" import CpDerived
+
+// Allocate an empty optional row for every derive, including
+// unsettled or component-local entries that mount leaves absent.
+pub fn cp_derived_start(edit rows: Arena[CpDerived], count: u32) -> bool:
+	facets no_gc, fuel
+	if rows.len!=0: return false
+	for i in 0..<count:
+		if not rows.push(CpDerived(kind: 3, slot: 0, cell: 0)):
+			while rows.len>0:
+				rows.pop()
+			return false
+	return true
+
+pub fn cp_derived_kind(slot, authored: u32, paginated, alias: bool) -> u32:
+	facets no_gc
+	if not alias: return 0
+	if paginated and slot>=authored: return 2
+	return 1
+
+// Called only after graph creation or subscription has succeeded.
+// The root evaluation order can differ from derive declaration order.
+pub fn cp_derived_install(edit rows: Arena[CpDerived], id, slot, authored: u32, paginated, alias: bool, cell: u64) -> bool:
+	facets no_gc
+	if id>=rows.len: return false
+	let kind=cp_derived_kind(slot:, authored:, paginated:, alias:)
+	if kind==0 and cell!=0: return false
+	rows[id]=CpDerived(kind:, slot:, cell:)
+	return true
+
+pub fn cp_derived_get(rows: Arena[CpDerived], id: u32) -> CpDerived:
+	facets no_gc
+	if id>=rows.len: return CpDerived(kind: 3, slot: 0, cell: 0)
+	return rows.at(id)
+
+// Bit 0 subscribes to clock_source()-1 before the value read.
+// Bit 1 requests a projection and a read of its cell on a hit.
+// On a projection miss, continue with the same slot.
+pub fn cp_derived_flags(id, deriving, alias: u32, linked: bool) -> u32:
+	facets no_gc
+	if alias>2: return 8
+	var flags: u32=0
+	if id>deriving and alias!=0: flags=1
+	if linked and alias==2: flags+=2
+	return flags
+
+// Retain alias cells in declaration order. Start the cursor at zero.
+// Equal cell ids are distinct calls. On a refusal stop at that row.
+pub fn cp_derived_next(rows: Arena[CpDerived], edit cursor: u32, edit cell: u64) -> bool:
+	facets no_gc, fuel
+	while cursor<rows.len:
+		let row=rows.at(cursor)
+		cursor+=1
+		if row.kind==1 or row.kind==2:
+			cell=row.cell
+			return true
+	return false

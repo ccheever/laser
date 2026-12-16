@@ -50,8 +50,11 @@ assert 'test port_probe::compare_original ... ok' in (work/('exact-'+crate+'.int
 integration['supplemental_in_passed']=['port_probe::compare_original']
 integration['commands'].append('python3 oracle/trace.py verify '+crate+' (one seeded early return per site)')
 integration['bypass_faults']=json.loads((work/'trace.json').read_text())
+tests=(work/('exact-'+crate+'.integration')).read_text()
+integration['contract_in_passed']=re.findall(r'^test (\S*port_contract::\S+) \.\.\. ok$',tests,re.M)
+assert integration['contract_in_passed']
 integration['original_passed']=dict(integration['passed'])
-integration['original_passed']['exact-'+crate]-=len(integration['supplemental_in_passed'])
+integration['original_passed']['exact-'+crate]-=len(integration['supplemental_in_passed'])+len(integration['contract_in_passed'])
 integration['supplemental_only_sites']=[k for k,v in integration['bypass_faults'].items() if v['source']=='supplemental']
 evidence['rungs']['3']=integration
 evidence['private_regressions']=regressions(src,work,k)

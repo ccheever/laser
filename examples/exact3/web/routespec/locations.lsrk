@@ -14,7 +14,7 @@ pub fn web_routespec_locations(d: Slice[u8], mode, limit: u32, edit dst: Slice[u
 		let r=rows.at(i)
 		if r.tag!=1: continue
 		if mode==0:
-			let _=web_routespec_send(edit w:, edit dst:, tag: 1, x: r.x, y: r.y, z: r.z&19, a: d.tail(r.a).take(r.b-r.a), b: d.tail(r.b).take(r.c-r.b), c: b"")
+			let _=web_routespec_send(edit w:, edit dst:, tag: 1, x: r.x, y: r.y, z: r.z&19, a: d.tail(r.a).take(r.b-r.a), b: d.tail(r.b).take(r.c-r.b), c: d.tail(r.c).take(r.end-r.c))
 		if mode==1:
 			let _=web_routespec_send(edit w:, edit dst:, tag: 1, x: r.x, y: 0, z: 0, a: b"", b: b"", c: b"")
 			let _=web_routespec_paths(d:, rows:, route: r, declared: false, edit w:, edit dst:)
@@ -25,6 +25,7 @@ pub fn web_routespec_locations(d: Slice[u8], mode, limit: u32, edit dst: Slice[u
 					let _=web_routespec_send(edit w:, edit dst:, tag: 3, x: r.x, y: query, z: 0, a: d.tail(q.a).take(q.b-q.a), b: b"", c: b"")
 					query+=1
 		if mode==2 and r.x<limit and (r.z&2)==0:
+			if r.c!=r.end: return -3
 			var parent=i
 			if r.y!=0:
 				parent=web_routespec_find(rows:, tag: 1, x: r.y-1)

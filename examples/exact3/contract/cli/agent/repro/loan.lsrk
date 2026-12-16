@@ -1,0 +1,5 @@
+// A single borrowed tree uses a u32 end offset. A wider result does
+// not widen the length carried by the host slice.
+@export_abi
+pub fn cli_loan_length(bytes: Slice[u8]) -> u64:
+	return as_u64(bytes.len)

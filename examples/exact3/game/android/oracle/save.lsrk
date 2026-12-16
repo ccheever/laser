@@ -1,0 +1,114 @@
+pub fn test_ga_save() -> bool:
+	facets fuel
+	let d=ga_save_data
+	var bytes: FixedArray[u8,24]=fixed_new()
+	for i in 0..<d.len/73:
+		let p=i*73
+		let first=GaSeq(mount: d.read_u64_le(p), serial: d.read_u64_le(p+8), valid: true)
+		let next=GaSeq(mount: d.read_u64_le(p+16), serial: d.read_u64_le(p+24), valid: true)
+		var s=ga_begin(mode: 2, local: first, offer: next)
+		if s.request!=1: return false
+		s=ga_save(state: s, reply: 0, value: ga_none())
+		if s.request!=2: return false
+		s=ga_save(state: s, reply: 0, value: first)
+		if s.request!=3: return false
+		s=ga_save(state: s, reply: 1, value: ga_none())
+		if s.request!=4: return false
+		s=ga_save(state: s, reply: 1, value: ga_none())
+		if d[p+48]==1:
+			if s.request!=13: return false
+			s=ga_save(state: s, reply: 0, value: ga_none())
+			if s.request!=14: return false
+			s=ga_save(state: s, reply: 0, value: ga_none())
+			if s.error!=0: return false
+		else if s.error!=20: return false
+		if s.request!=0 or s.latest.mount!=d.read_u64_le(p+32) or s.latest.serial!=d.read_u64_le(p+40): return false
+		if not ga_encode(seq: s.latest, edit dst: bytes.as_mut_slice()): return false
+		if not d.eq_at(p+49,bytes.as_slice()): return false
+		let header=ga_header(bytes.as_slice())
+		if not header.valid or header.mount!=s.latest.mount or header.serial!=s.latest.serial: return false
+	return true
+
+pub fn test_ga_save_refusals() -> bool:
+	facets fuel
+	let no=ga_none()
+	var buf: FixedArray[u8,23]=fixed_new()
+	if ga_encode(seq: no, edit dst: buf.as_mut_slice()): return false
+	if ga_header(buf.as_slice()).valid or ga_header(b"bad header long enough ...").valid: return false
+	if ga_number(bytes: b"", pair: false).valid or ga_number(bytes: b"1", pair: false).valid: return false
+	if ga_number(bytes: b"1\n", pair: true).valid or ga_number(bytes: b"1:2\n", pair: false).valid: return false
+	if ga_number(bytes: b":1\n", pair: true).valid or ga_number(bytes: b"1:\n", pair: true).valid: return false
+	if ga_number(bytes: b"1:2:3\n", pair: true).valid or ga_number(bytes: b"18446744073709551616\n", pair: false).valid: return false
+	let seq=ga_number(bytes: b"+4:13\n", pair: true)
+	if not seq.valid or seq.mount!=4 or seq.serial!=13: return false
+	let max=ga_number(bytes: b"18446744073709551615\n", pair: false)
+	if not max.valid or max.mount!=0xffffffffffffffff: return false
+	var s=ga_begin(mode: 1, local: no, offer: no)
+	s=ga_save(state: s, reply: 3, value: no)
+	if s.request!=1: return false
+	for i in 1..<19:
+		s.request=i
+		let err=ga_save(state: s, reply: 2, value: no)
+		if err.error!=i or err.request!=0: return false
+	s.request=2
+	if ga_save(state: s, reply: 0, value: no).error!=21: return false
+	s.request=3
+	if ga_save(state: s, reply: 0, value: no).error!=22: return false
+	s=ga_save(state: s, reply: 0, value: seq)
+	if s.request!=5 or s.latest.mount!=4: return false
+	for i in 5..<10:
+		if i!=s.request: return false
+		s=ga_save(state: s, reply: 0, value: no)
+		if i==6:
+			if s.request!=18: return false
+			s=ga_save(state: s, reply: 0, value: no)
+	if s.request!=10: return false
+	if ga_save(state: s, reply: 0, value: no).error!=23: return false
+	if ga_save(state: s, reply: 0, value: max).error!=24: return false
+	if ga_save(state: s, reply: 1, value: no).reservation!=5: return false
+	let high=ga_number(bytes: b"12\n", pair: false)
+	s=ga_save(state: s, reply: 0, value: high)
+	if s.reservation!=13 or s.request!=11: return false
+	s=ga_save(state: s, reply: 0, value: no)
+	if s.request!=12: return false
+	s=ga_begin(mode: 3, local: no, offer: seq)
+	s=ga_save(state: s, reply: 0, value: no)
+	if s.request!=15: return false
+	s=ga_save(state: s, reply: 0, value: no)
+	if s.request!=16: return false
+	s=ga_begin(mode: 0, local: no, offer: no)
+	if s.request!=2: return false
+	s.request=4
+	if ga_save(state: s, reply: 0, value: no).request!=5: return false
+	if not ga_save(state: s, reply: 0, value: no).latest.valid: return false
+	s.latest=seq
+	if ga_save(state: s, reply: 0, value: no).request!=7: return false
+	s.request=3
+	if ga_save(state: s, reply: 0, value: seq).request!=7: return false
+	s=ga_begin(mode: 2, local: seq, offer: seq)
+	s.request=4
+	return ga_save(state: s, reply: 1, value: no).error==20
+
+pub fn test_ga_short_header() -> bool:
+	if ga_header(b"\x89EXSAVE\n012345678901234").valid: return false
+	let no=ga_none()
+	let zero=GaSeq(mount: 0, serial: 0, valid: true)
+	var s=ga_begin(mode: 0, local: no, offer: no)
+	s.request=3
+	if ga_save(state: s, reply: 0, value: zero).request!=5: return false
+	s.request=16
+	return ga_save(state: s, reply: 0, value: no).request==0
+
+pub fn test_ga_open() -> bool:
+	let no=ga_none()
+	var s=ga_begin(mode: 4, local: no, offer: no)
+	if s.request!=17: return false
+	s=ga_save(state: s, reply: 0, value: no)
+	if s.request!=1: return false
+	s=ga_save(state: s, reply: 0, value: no)
+	if s.request!=2: return false
+	let seq=GaSeq(mount: 5, serial: 3, valid: true)
+	s=ga_begin(mode: 2, local: no, offer: seq)
+	s.request=14
+	if ga_save(state: s, reply: 2, value: no).local.valid: return false
+	return ga_save(state: s, reply: 0, value: no).local.mount==5

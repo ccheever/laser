@@ -1,4 +1,7 @@
-// tests/it/vocab.rs, an_empty_symbol_name_is_no_symbol.
-// Reduced call site. The driver must supply cli_compile before bake and runner.
-pub fn cli_v_repro_symbol() -> u32:
-	return cli_compile(b"component App\n  view\n    image \"symbol:\"\n")
+from "compile_call.lsrk" import CliCompileCall, cli_compile_begin
+
+// an_empty_symbol_name_is_no_symbol. Source 0 names the image example.
+// The next reply must supply the parsed file before bake and runner.
+pub fn test_cli_v_symbol_needs_parse() -> bool:
+	let turn=cli_compile_begin(kind: 0,path: 4294967295,source: 0,mapped: false)
+	return turn.stage==12 and turn.first and turn.plan==4294967295

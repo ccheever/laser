@@ -1,0 +1,1 @@
+{"name":"js-prelude","pre":["vendor/base/text","vendor/admit/records","vendor/admit/report","vendor/admit/unicode","vendor/admit/text","vendor/admit/words","vendor/admit/tokens","vendor/admit/number","vendor/admit/lex","vendor/admit/analysis","vendor/admit/output","vendor/admit/context","vendor/admit/policy","vendor/admit/lib"],"entry":"jp_check"}

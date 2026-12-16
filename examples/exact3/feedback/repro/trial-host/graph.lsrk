@@ -1,0 +1,5 @@
+from "types.lsrk" import Row
+extern fn style_get(id: u32) -> u32
+pub fn kind(id: u32) -> u32:
+	let row=Row(id:)
+	return style_get(row.id)

@@ -53,31 +53,40 @@ pub fn body(n: usize, op: Op) -> Vec<u8> {
     d.truncate(len as usize);
     d
 }
-pub(crate) fn reading(v: &[(String, u64)], checks:u32) -> Vec<u64> {
+pub(crate) fn reading(v: &[(String, u64)], checks: u32) -> Vec<u64> {
     let k: Vec<_> = v
         .iter()
         .map(|(s, _)| cc_phase(s.as_bytes()).unwrap())
         .collect();
     let amounts: Vec<_> = v.iter().map(|(_, n)| *n).collect();
     let mut d = vec![0; 10 + 2 * k.len()];
-    let n = cc_reading_mode(if cfg!(debug_assertions) {checks} else {0}, &k, &amounts, &mut d).unwrap();
-    assert!(n!=u32::MAX-1,"attempt to add with overflow");
+    let n = cc_reading_mode(
+        if cfg!(debug_assertions) { checks } else { 0 },
+        &k,
+        &amounts,
+        &mut d,
+    )
+    .unwrap();
+    assert!(n != u32::MAX - 1, "attempt to add with overflow");
     assert_ne!(n, u32::MAX);
     d.truncate(n as usize);
     d
 }
 pub fn total(v: &[(String, u64)]) -> u64 {
-    reading(v,2)[7]
+    reading(v, 2)[7]
 }
 pub fn by_kind(v: &[(String, u64)]) -> serde_json::Value {
-    let d = reading(v,1);
-    let mut obj=serde_json::Map::new();
+    let d = reading(v, 1);
+    let mut obj = serde_json::Map::new();
     for i in 0..6 {
-        let mut key=[0;16];
-        let n=cc_kind_field(&d,i,&mut key).unwrap();
-        assert_ne!(n,u32::MAX);
-        if n>0 {
-            obj.insert(std::str::from_utf8(&key[..n as usize]).unwrap().into(),d[i as usize].into());
+        let mut key = [0; 16];
+        let n = cc_kind_field(&d, i, &mut key).unwrap();
+        assert_ne!(n, u32::MAX);
+        if n > 0 {
+            obj.insert(
+                std::str::from_utf8(&key[..n as usize]).unwrap().into(),
+                d[i as usize].into(),
+            );
         }
     }
     serde_json::Value::Object(obj)
@@ -96,48 +105,45 @@ pub fn cheapest(v: &[Sample]) -> Vec<(String, u64)> {
     p.swap_remove(cc_minimum(&charges, 0).unwrap() as usize)
 }
 pub fn present<E: Engine>(e: &mut E, snapshot: &mut Snapshot, s: &mut Sample, o: &Options<E>) {
-    let mut step = 0;
-    let mut attempts = 0;
-    let mut r = None;
-    let mut revision = false;
+    let mut state = [CCPresentation::default()];
+    let mut name = [0; 19];
+    let mut totals = [s.bytes as u64, s.changed as u64, s.revisions as u64];
+    let mut r: Option<exact_scene::Revision> = None;
+    let (mut revision, mut bytes, mut changes) = (false, 0, 0);
     loop {
-        step = cc_present(
-            step,
-            attempts,
+        let step = cc_advance(
             o.layout.is_some(),
             o.blocked,
             o.frames,
             revision,
+            cfg!(debug_assertions),
+            bytes,
+            changes,
+            &mut state,
+            &mut totals,
+            &mut name,
         )
         .unwrap();
+        if state[0].recorded != 0 {
+            s.publications.push(state[0].changes as usize);
+            s.bytes = totals[0] as usize;
+            s.changed = totals[1] as usize;
+            s.revisions = totals[2] as usize;
+        }
+        let label = std::str::from_utf8(&name[..state[0].label as usize]).unwrap();
         match step {
             0 => return,
-            1 => phase(s, "layout", || o.layout.unwrap()(e)),
+            1 => phase(s, label, || o.layout.unwrap()(e)),
             2 => {
-                attempts += 1;
-                r = phase(s, "take", || e.take_revision().unwrap());
+                r = phase(s, label, || e.take_revision().unwrap());
                 revision = r.is_some();
-                s.publications.push(r.as_ref().map_or(0, changed));
+                changes = r.as_ref().map_or(0, changed) as u64;
+                bytes = r.as_ref().map_or(0, |x| x.size()) as u64;
             }
-            3 => {
-                let x = r.as_ref().unwrap();
-                let mut totals = [s.bytes as u64, s.changed as u64, s.revisions as u64];
-                let success = cc_publish_mode(
-                    cfg!(debug_assertions),
-                    x.size() as u64,
-                    *s.publications.last().unwrap() as u64,
-                    &mut totals
-                )
-                .unwrap();
-                s.bytes = totals[0].try_into().unwrap();
-                s.changed = totals[1].try_into().unwrap();
-                s.revisions = totals[2].try_into().unwrap();
-                assert!(success, "attempt to add with overflow");
-                phase(s, APPLICATION, || snapshot.apply(x).unwrap());
-            }
+            3 => phase(s, label, || snapshot.apply(r.as_ref().unwrap()).unwrap()),
             4 => {
                 let h = r.take().unwrap().header;
-                phase(s, "acknowledge", || {
+                phase(s, label, || {
                     accepted(e.acknowledge(Acknowledgement::new(
                         h.session,
                         h.revision,
@@ -147,11 +153,10 @@ pub fn present<E: Engine>(e: &mut E, snapshot: &mut Snapshot, s: &mut Sample, o:
             }
             5 => s.frames.push((snapshot.tables(), e.url())),
             6 => {
-                revision = phase(s, BLOCKED, || e.take_revision().unwrap()).is_some();
-                if !revision {
-                    s.publications.push(0)
-                }
+                revision = phase(s, label, || e.take_revision().unwrap()).is_some();
+                changes = 0;
             }
+            9 => panic!("attempt to add with overflow"),
             7 => panic!("publication never settles; bound the fill"),
             _ => panic!("a take before its acknowledgement"),
         }
@@ -194,36 +199,47 @@ impl<E: Engine> Host<E> {
         o: &Options<E>,
         mut observe: impl FnMut(&str, &E),
     ) {
-        let mut code = [0; 64];
-        let count = cc_drive(family, kind, setup, k % 2 != 0, last, &mut code).unwrap();
+        let mut rows = [CCRequest::default(); 64];
+        let mut bytes = [0; 4096];
+        let count = cc_plan(
+            family,
+            kind,
+            n.try_into().unwrap(),
+            op.tag().1,
+            setup,
+            k as u64,
+            last,
+            o.frames,
+            self.pending.is_some(),
+            &mut rows,
+            &mut bytes,
+        )
+        .unwrap();
         let e = &mut self.e;
         let s = &mut self.s;
         let snap = &mut self.scene;
         let mut data = vec![];
-        let base = br#"{"id":1,"title":"Note 1"}"#;
-        let title = if k % 2 == 0 {
-            br#"{"id":1,"title":"Note 1x"}"#.as_slice()
-        } else {
-            base
-        };
-        let index = op.tag().1;
-        let scroll = |node, action| Event::Scroll {
-            node,
-            motion: ScrollMotion::By(cc_scroll(family, n as u32, action).unwrap()),
-            position: None,
-        };
-        for &cmd in &code[..count as usize] {
+        let text = |a: u32, b: u32| std::str::from_utf8(&bytes[a as usize..b as usize]).unwrap();
+        for row in &rows[..count as usize] {
+            let cmd = row.cmd;
+            let label = text(row.start, row.label);
+            let method = text(row.label, row.method);
+            let path = text(row.method, row.path);
+            let arg = text(row.path, row.end);
             let node = self.node;
             let press = Event::Press { node };
+            let scroll = || Event::Scroll {
+                node,
+                motion: ScrollMotion::By(row.distance),
+                position: None,
+            };
             match cmd {
+                b'-' => {}
                 b'o' => {
-                    e.open("/").unwrap();
+                    e.open(arg).unwrap();
                 }
-                b'g' => self.cap = Some(work(e, "GET", "/notes")),
-                b'p' => self.cap = Some(work(e, "PATCH", "/refresh")),
-                b'y' => self.cap = Some(work(e, "PATCH", "/notes/1")),
-                b'd' => self.cap = Some(work(e, "GET", "/notes/1")),
-                b'a' => accepted(e.deliver(&self.cap.take().unwrap(), response(base))),
+                b'g' => self.cap = Some(work(e, method, path)),
+                b'a' => accepted(e.deliver(&self.cap.take().unwrap(), response(arg.as_bytes()))),
                 b'l' => {
                     accepted(e.deliver(&self.cap.take().unwrap(), response(&body(n, Op::Boot))))
                 }
@@ -233,7 +249,7 @@ impl<E: Engine> Host<E> {
                     s.body_bytes = data.len();
                 }
                 b'q' => accepted(e.deliver(&self.cap.take().unwrap(), response(&data))),
-                b's' if family == 4 => {
+                b'J' => {
                     let mut r = None;
                     let mut step = 0;
                     loop {
@@ -257,83 +273,67 @@ impl<E: Engine> Host<E> {
                     }
                 }
                 b's' => settle(e, snap),
-                b'1' => self.node = find(e, "row-1"),
-                b'r' => self.node = find(e, &format!("row-{}", index + 1)),
-                b'u' => self.node = find(e, "relabel"),
-                b'w' => self.node = find(e, "window"),
-                b'f' => self.node = find(e, "refresh"),
-                b'v' => self.node = find(e, "title"),
-                b'z' => self.node = find(e, "save"),
+                b'r' => self.node = find(e, arg),
                 b'!' => event(e, press),
                 b'b' => event(e, Event::Back),
-                b'x' | b'i' => event(
+                b'x' => event(
                     e,
                     Event::Text {
                         node,
-                        text: if cmd == b'x' { "Note 1x" } else { "Note 1" }.into(),
+                        text: arg.into(),
                     },
                 ),
-                b'm' => event(e, scroll(node, 0)),
+                b'm' => event(e, scroll()),
                 b'j' => self.from = e.turns(0).len() as u64,
                 b'h' => assert_eq!(
                     scrolled(e, self.from),
-                    Some(cc_scroll(family, n as u32, 2).unwrap()),
+                    Some(row.distance),
                     "the offset the scroll reached"
                 ),
-                b'K' => keep_setup(e, snap, s, o),
-                b'O' => observe("", e),
-                b'0' => observe("open", e),
-                b'2' => observe("list-reply", e),
-                b'3' => observe("press", e),
-                b'4' => observe("type", e),
-                b'5' => observe("back", e),
-                b'B' => {
+                b'K' => s.frames.push((snap.tables(), e.url())),
+                b'O' => observe(label, e),
+                b'B' | b'V' => {
                     let bytes = body(n, Op::Boot);
-                    if family == 8 {
+                    if cmd == b'V' {
                         s.body_bytes = bytes.len();
                     }
                     let reply = response(&bytes);
-                    phase(s, "open+list-reply", || {
-                        e.open("/").unwrap();
-                        let cap = work(e, "GET", "/notes");
+                    phase(s, label, || {
+                        e.open(arg).unwrap();
+                        let cap = work(e, method, path);
                         accepted(e.deliver(&cap, reply));
                     });
                 }
-                b'A' => phase(s, "press", || event(e, press)),
-                b'G' => phase(s, "back", || event(e, Event::Back)),
-                b'C' => phase(s, "scroll", || event(e, scroll(node, 1))),
-                b'X' => phase(s, "window-exchange", || event(e, scroll(node, 1))),
+                b'A' => phase(s, label, || event(e, press)),
+                b'G' => phase(s, label, || event(e, Event::Back)),
+                b'C' => phase(s, label, || event(e, scroll())),
                 b'T' | b'I' => {
                     let input = Event::Text {
                         node,
-                        text: if cmd == b'T' { "Note 1x" } else { "Note 1" }.into(),
+                        text: arg.into(),
                     };
-                    let input = if family == 2 {
-                        input
-                    } else {
+                    let input = if cmd == b'I' {
                         shown(snap, node, input)
+                    } else {
+                        input
                     };
-                    phase(s, "type", || event(e, input));
+                    phase(s, label, || event(e, input));
                 }
                 b'L' => {
                     let reply = response(&data);
                     let c = self.cap.take().unwrap();
-                    phase(s, "list-reply", || accepted(e.deliver(&c, reply)));
+                    phase(s, label, || accepted(e.deliver(&c, reply)));
                 }
                 b'P' => present(e, snap, s, o),
-                b'U' | b'W' => {
+                b'U' => {
                     let input = shown(snap, node, press);
-                    phase(s, if cmd == b'U' { "press" } else { "shown" }, || {
-                        event(e, input)
-                    });
+                    phase(s, label, || event(e, input));
                 }
+                b'Z' => *s = Sample::default(),
                 b'R' => {
                     if let Some(mut pending) = self.pending.take() {
                         pending.phases.append(&mut s.phases);
                         *s = pending;
-                    } else if kind == 2 {
-                        *s = Sample::default();
-                        continue;
                     }
                     self.charges.push(total(
                         &std::mem::take(s)
@@ -350,47 +350,42 @@ impl<E: Engine> Host<E> {
                         node,
                         Event::Text {
                             node,
-                            text: "x".into(),
+                            text: arg.into(),
                         },
                     );
                     assert_eq!(
-                        phase(s, "shown-read", || (e.post(input), e.run())),
+                        phase(s, label, || (e.post(input), e.run())),
                         (Verdict::Queued, Verdict::CommitRefused)
                     );
                 }
                 b'Q' => self.results.push(std::mem::take(s)),
-                b'E' | b'S' => {
+                b'E' => {
                     let input = shown(snap, node, press);
-                    let (label, m) = if cmd == b'E' {
-                        ("press", "GET")
-                    } else {
-                        ("send", "PATCH")
-                    };
                     self.cap = Some(phase(s, label, || {
                         event(e, input);
-                        work(e, m, "/notes/1")
+                        work(e, method, path)
                     }));
                 }
                 b'F' => {
-                    let reply = response(base);
-                    s.body_bytes = base.len();
-                    phase(s, "detail-reply", || {
+                    let reply = response(arg.as_bytes());
+                    s.body_bytes = arg.len();
+                    phase(s, label, || {
                         accepted(e.deliver(&self.cap.take().unwrap(), reply))
                     });
                 }
                 b'M' => {
-                    let reply = response(title);
-                    s.body_bytes = title.len();
-                    self.cap = Some(phase(s, "mutation-reply", || {
+                    let reply = response(arg.as_bytes());
+                    s.body_bytes = arg.len();
+                    self.cap = Some(phase(s, label, || {
                         accepted(e.deliver(&self.cap.take().unwrap(), reply));
-                        work(e, "GET", "/notes")
+                        work(e, method, path)
                     }));
                 }
-                b'N' => {
-                    let bytes = crate::notes::list(n, k % 2 == 0);
+                b'N' | b'Y' => {
+                    let bytes = crate::notes::list(n, cmd == b'N');
                     s.body_bytes += bytes.len();
                     let reply = response(&bytes);
-                    phase(s, "refresh-reply", || {
+                    phase(s, label, || {
                         accepted(e.deliver(&self.cap.take().unwrap(), reply))
                     });
                 }
@@ -504,12 +499,18 @@ pub fn consecutive<E: Engine>(e: E, n: usize, turn: Consecutive, times: usize) -
         frames: false,
         ..Default::default()
     };
-    let (mut setup,mut k)=(false,0);
+    let (mut setup, mut k) = (false, 0);
     loop {
-        let request=cc_cycle(false,kind,setup,k as u64,times as u64).unwrap();
-        if request==0 {break}
-        h.execute(n, op, 7, kind, request==1, k, request==4, &o, |_, _| {});
-        if request==1 {setup=true} else {k+=1}
+        let request = cc_cycle(false, kind, setup, k as u64, times as u64).unwrap();
+        if request == 0 {
+            break;
+        }
+        h.execute(n, op, 7, kind, request == 1, k, request == 4, &o, |_, _| {});
+        if request == 1 {
+            setup = true
+        } else {
+            k += 1
+        }
     }
     h.charges
 }
@@ -523,20 +524,39 @@ pub fn notes_consecutive<E: Engine>(
     let kind = turn as u32;
     let mut host = None;
     let mut results = vec![];
-    let mut k=0;
+    let mut k = 0;
     loop {
-        let request=cc_cycle(true,kind,host.is_some(),k as u64,times as u64).unwrap();
-        if request==0 {break}
-        let mut h = host.take().unwrap_or_else(|| Host::new(make()));
-        let o=if request==1 {Options::default()} else {
-            Options {frames:keep(k),..Default::default()}
-        };
-        h.execute(n,Op::One(0),8,kind,request==1,k,false,&o,|_,_|{});
-        if request!=1 {
-            results.append(&mut h.results);
-            k+=1;
+        let request = cc_cycle(true, kind, host.is_some(), k as u64, times as u64).unwrap();
+        if request == 0 {
+            break;
         }
-        if request!=3 {host=Some(h)}
+        let mut h = host.take().unwrap_or_else(|| Host::new(make()));
+        let o = if request == 1 {
+            Options::default()
+        } else {
+            Options {
+                frames: keep(k),
+                ..Default::default()
+            }
+        };
+        h.execute(
+            n,
+            Op::One(0),
+            8,
+            kind,
+            request == 1,
+            k,
+            false,
+            &o,
+            |_, _| {},
+        );
+        if request != 1 {
+            results.append(&mut h.results);
+            k += 1;
+        }
+        if request != 3 {
+            host = Some(h)
+        }
     }
     results
 }

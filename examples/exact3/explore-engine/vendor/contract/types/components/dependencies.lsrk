@@ -1,0 +1,88 @@
+// Rows give the name and the half-open interval of free references.
+// Forward and transpose lists share edge storage. Insert references
+// backwards so the first DFS sees them in authored order.
+fn ct_cp_edges(p: Slice[u32],a: Slice[u8],edit h: Slice[u32]) -> u32:
+	let n=p[0]
+	for i in 0..<n:
+		let row=2+4*i
+		let key=a.tail(p[row]).take(p[row+1])
+		let bucket=ct_ck_bucket(p:,a:,key:,slots: h.take(2*n))
+		h[bucket]=i+1
+	var edge=10*n
+	for i in 0..<n:
+		let row=2+4*i
+		for j in p[row+2]..<p[row+3]:
+			let at=2+4*n+2*(p[row+3]-1-j+p[row+2])
+			let key=a.tail(p[at]).take(p[at+1])
+			let found=h[ct_ck_bucket(p:,a:,key:,slots: h.take(2*n))]
+			if found==0: continue
+			let target=found-1
+			h[edge]=target
+			h[edge+1]=h[2*n+i]
+			h[2*n+i]=edge
+			h[edge+2]=i
+			h[edge+3]=h[3*n+target]
+			h[3*n+target]=edge+2
+			edge+=4
+	return edge
+
+// On the return traversal, count members per root. A singleton
+// participates in a cycle only if it reads itself.
+fn ct_cp_visit(n,pass: u32,edit h: Slice[u32]) -> u32:
+	let head=(2+pass)*n
+	let seen=4*n
+	let order=5*n
+	let groups=6*n
+	let path=7*n
+	let next=8*n
+	var count: u32=0
+	for i in 0..<n:
+		var root=i
+		if pass!=0: root=h[order+n-i-1]
+		if h[seen+root]!=pass: continue
+		h[path]=root
+		h[next]=h[head+root]
+		h[seen+root]=pass+1
+		var depth: u32=1
+		while depth!=0:
+			let edge=h[next+depth-1]
+			if edge!=0:
+				h[next+depth-1]=h[edge+1]
+				let target=h[edge]
+				if h[seen+target]!=pass: continue
+				h[seen+target]=pass+1
+				h[path+depth]=target
+				h[next+depth]=h[head+target]
+				depth+=1
+				continue
+			depth-=1
+			let node=h[path+depth]
+			if pass==0:
+				h[order+count]=node
+				count+=1
+			else:
+				h[groups+node]=root
+				h[9*n+root]+=1
+	return count
+
+@export_abi
+pub fn ct_components_dependencies(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let n=p[0]
+	let size=10*n+4*p[1]
+	if h.len<size: return 0xffffffffffffffff
+	for i in 0..<size: h[i]=0
+	let end=ct_cp_edges(p:,a:,edit h:)
+	let visited=ct_cp_visit(n:,pass: 0,edit h:)
+	let reverse=ct_cp_visit(n:,pass: 1,edit h:)
+	var pos: u32=0
+	for i in 0..<n:
+		pos=ct_ca_selector(n: pos,k: h[5*n+i],edit dst:)
+		var cycle: u32=0
+		if h[9*n+h[6*n+i]]>1: cycle=1
+		var edge=h[2*n+i]
+		while edge!=0:
+			if h[edge]==i: cycle=1
+			pos=ct_ca_selector(n: pos,k: h[edge]+2,edit dst:)
+			edge=h[edge+1]
+		pos=ct_ca_selector(n: pos,k: cycle,edit dst:)
+	return ct_ag_result(code: 0,n: pos)

@@ -2,6 +2,20 @@ def replay(i,name,data,want,literal):
     m=data[0]
     body=f"pub fn test_at_{i}() -> bool:\n\tfacets fuel\n"
     def bit(x):return str(bool(x)).lower()
+    if name=="walk":
+        n=len(want)-2
+        call=f"at_discover_swift_sources(generation: 1, s: log, edit req: r.as_mut_slice(), edit dst: b.as_mut_slice()"
+        body+=f"""	var r: FixedArray[u64,8]=fixed_new()
+	var b: FixedArray[u8,{n+1}]=fixed_new()
+	let log={literal(data[1:])}
+	b[0]=71
+"""
+        if n: body+=f"	if {call}.take_mut({n-1}))!= -{n} or b[0]!=71: return false\n"
+        return body+f"""	b[{n}]=81
+	if {call}.take_mut({n}))!={n} or b[{n}]!=81: return false
+	if r[0]!=1 or r[1]!={want[1]} or r[2]!=0 or (r[7]!=0)!={bit(want[0])}: return false
+	return b.as_slice().eq_at(0,{literal(want[2:])})
+"""
     if name=="flags":
         p=m&1
         l=(m>>1)&1

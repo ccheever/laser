@@ -32,6 +32,7 @@ def patch():
     println!("cargo:rustc-link-search={}", env!("WEB_NODES_WORK"));
     println!("cargo:rerun-if-changed={}/libwebnodes_k.rlib", env!("WEB_NODES_WORK"));'''))
     src=root/'web/src'
+    shutil.copyfile(here.parents[2]/'shared/adapter/plan_view.rs',src/'plan_view.rs')
     lib=src/'lib.rs'
     lib.write_text(lib.read_text()+'\n'+read('host'))
     nodes=src/'nodes.rs'
@@ -57,6 +58,9 @@ def patch():
     text=text[:text.index('pub(crate) fn viewport_meta(')]+read('viewport')+text[text.index('pub(crate) fn attribute_at('):]
     start=text.index("    if matches!(\n        disposition(id)",text.index("fn attribute_with_plan("))
     text=text[:start]+read('attribute')+text[text.index('/// A live row uses native',start):]
+    start=text.index('        let target_lit = binding(')
+    text=text[:start]+'''        let target_lit = direct_string(plan, site, PropId::Target);
+'''+text[text.index('        let has_rel =',start):]
     props.write_text(text+'\n'+read('props'))
     ids=src/'idref.rs'
     text=ids.read_text()
@@ -78,22 +82,33 @@ def suites():
     result={}
     cases=[('group',['exact-static-web','--lib','--','--include-ignored','nodes_tests::','regressions_tests::','projection::props::publisher_data_names_are_reserved']),
            ('nodes',['exact-static-web','--test','nodes','--test','wprops','--','--include-ignored']),
-           ('dependent',['exact-session-web'])]
+           ('dependent',['exact-web-routes-check'])]
     if 'full' in sys.argv: cases.append(('web',['exact-static-web']))
     if 'observe' in sys.argv: cases=cases[:1]
+    tmp=Path(env['LANE_ROOT'])/'scratch/t' if 'LANE_ROOT' in env else work
+    tmp.mkdir(parents=True,exist_ok=True)
     for name,args in cases:
+        if 'resume' in sys.argv and name not in sys.argv[2:]: continue
         calls=work/(name+'.trace')
         calls.write_bytes(b'')
         cmd=['cargo','test','--locked','--offline','--no-fail-fast','-p']+args
         log=work/(name+'.log')
         print(cmd,flush=True)
+        options=dict(env,CARGO_NET_OFFLINE='true',TMPDIR=str(tmp.resolve()),WEB_NODES_WORK=str(work),
+                     NODES_TRACE=str(calls),EXACT_NODES_CASES=str(work/'cases.json'))
+        if name=='web':
+            options['RUST_TEST_THREADS']='1'
+            options['NODES_PREVIOUS_RUSTC_WRAPPER']=env.get('RUSTC_WRAPPER','')
+            options['RUSTC_WRAPPER']=str(here/'locked.py')
+            options['NODE_OPTIONS']=(env.get('NODE_OPTIONS','')+' --import='+(here/'tmp.mjs').as_uri()).strip()
         with log.open('w') as output:
-            code=subprocess.call(cmd,cwd=root,stdout=output,stderr=subprocess.STDOUT,
-                env=dict(env,WEB_NODES_WORK=str(work),NODES_TRACE=str(calls),EXACT_NODES_CASES=str(work/'cases.json')))
+            code=subprocess.call(cmd,cwd=root,stdout=output,stderr=subprocess.STDOUT,env=options)
         text=log.read_text(errors='replace')
         counts=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',text)
         stats=dict(zip(['passed','failed','ignored'],[sum(map(int,x)) for x in zip(*counts)]))
         stats.update(command=' '.join(cmd),exit=code,calls=len(calls.read_text().splitlines()))
+        if code:
+            stats['failures']=sorted(set(re.findall(r'^test (.*?) \.\.\. FAILED$',text,re.M)))
         if code or not stats.get('passed') or not stats['calls']:
             stats['error']=text[-2400:].replace(str(work),'$TMPDIR')
         result[name]=stats
@@ -105,11 +120,11 @@ def suites():
         if name=='nodes' and not code:
             from cases import standalone
             stats['individual']=standalone(work)
-        Path('individual.json' if 'observe' in sys.argv else 'integration.json').write_text(json.dumps(result,indent=2)+'\n')
+        (work/((name+'.json') if 'resume' in sys.argv else 'individual.json' if 'observe' in sys.argv else 'integration.json')).write_text(json.dumps(result,indent=2)+'\n')
     return any('error' in s for s in result.values())
 
 if __name__=='__main__':
-    if 'observe' in sys.argv: sys.exit(suites())
+    if 'observe' in sys.argv or 'resume' in sys.argv: sys.exit(suites())
     if 'refresh' in sys.argv:
         patch()
     else:

@@ -91,7 +91,23 @@ pub fn observe() {
 }
 mod bindings {
     include!(env!("STORE_FALLBACK_CONTRACT"));
+    include!("pages.rs");
     pub fn observe() {
+        page_observations();
+        for linked in [false, true] {
+            for mask in 0..4 {
+                let mut s = if linked { bound() } else { unbound() };
+                let e = s.spawn(());
+                if mask & 1 != 0 { s.insert(e, Src(8)); }
+                if mask & 2 != 0 { s.insert(e, Dst(9)); }
+                s.work().reset();
+                let row = s.get::<Dst>(e);
+                let holds = s.work().counters().holds_taken();
+                let value = row.map_or(0, |r| r.0);
+                assert_eq!(s.has::<Dst>(e), value != 0);
+                println!("routing,{},{mask},{value},{holds}", linked as u32);
+            }
+        }
         // Require the successful call before suppressing expected panics.
         let s = bound();
         assert_eq!(s.fallback(s.slot::<Dst>()), Some(s.slot::<Src>()));

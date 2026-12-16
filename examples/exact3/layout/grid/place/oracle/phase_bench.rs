@@ -46,13 +46,31 @@ fn mix(sum: &mut u64, x: u64) {
     *sum = sum.wrapping_mul(0x100000001b3).wrapping_add(x);
 }
 
+macro_rules! enable {
+    (reference, $p:ident) => {
+        $p.coverage = core::array::from_fn(|_| Some(Default::default()))
+    };
+    (candidate, $p:ident) => {
+        $p.repeat_flags = 12
+    };
+}
+
+macro_rules! lookup {
+    (reference, $p:ident, $axis:ident, $line:ident) => {
+        $p.coverage[$axis].as_ref().unwrap().get(&$line).copied()
+    };
+    (candidate, $p:ident, $axis:ident, $line:ident) => {
+        $p.covered_line($axis, $line)
+    };
+}
+
 macro_rules! workload {
     ($module:ident,$ctx:expr,$flow:expr,$sum:expr) => {{
         let ctx = $ctx;
         let mut p =
             $module::Placement::new([12, 12], $flow, BoxChildren::measured(ctx.node), 48, None)
                 .unwrap();
-        p.coverage = core::array::from_fn(|_| Some(Default::default()));
+        enable!($module, p);
         let mut steps = 1;
         while !p.step(ctx).unwrap() {
             steps += 1;
@@ -67,9 +85,11 @@ macro_rules! workload {
                 mix($sum, range.start as u64);
                 mix($sum, range.end as u64);
             }
-            for (line, delta) in p.coverage[axis].as_ref().unwrap() {
-                mix($sum, *line as u64);
-                mix($sum, *delta as u64);
+            for line in p.first[axis]..=p.end[axis] {
+                if let Some(delta) = lookup!($module, p, axis, line) {
+                    mix($sum, line as u64);
+                    mix($sum, delta as u64);
+                }
             }
         }
         for node in &p.out_of_flow {

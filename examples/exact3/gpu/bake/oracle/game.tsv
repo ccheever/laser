@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+game.lsrk	7	1	not present	true	refused	4	if not present: return GM_BAD
+game.lsrk	7	1	not	(removed)	refused	5	if not present: return GM_BAD
+game.lsrk	7	1	not present	false	refused	5	if not present: return GM_BAD
+game.lsrk	15	1	true	false	refused	5	let text=gm_blob(s:, edit r:, text: true)
+game.lsrk	17	1	!=	==	refused	5	if r.err!=0: return 17179869184
+game.lsrk	17	1	r.err!=0	true	refused	5	if r.err!=0: return 17179869184
+game.lsrk	21	1	false	true	refused	3	var known=false
+game.lsrk	22	1	<	<=	refused	0	for i in 0..<plan.len:
+game.lsrk	25	1	cmp>1	false	refused	5	if cmp>1: continue
+game.lsrk	26	1	cmp==1	false	refused	5	if cmp==1:
+game.lsrk	26	1	cmp==1	true	refused	5	if cmp==1:
+game.lsrk	26	1	==	!=	refused	5	if cmp==1:
+game.lsrk	27	1	true	false	SURVIVED	3	known=true
+game.lsrk	28	1	not	(removed)	refused	5	if not gm_same(s:, a: text, b: row.text): return 12884901888
+game.lsrk	28	1	not gm_same(s:, a: text, b: row.text)	true	refused	6	if not gm_same(s:, a: text, b: row.text): return 12884901888
+game.lsrk	32	1	>	>=	refused	3	if order>0: continue
+game.lsrk	32	1	order>0	false	refused	4	if order>0: continue
+game.lsrk	32	1	order>0	true	refused	5	if order>0: continue
+game.lsrk	33	1	true	false	refused	3	if order==0: duplicate=true
+game.lsrk	33	1	order==0	true	refused	3	if order==0: duplicate=true
+game.lsrk	33	1	order==0	false	refused	4	if order==0: duplicate=true
+game.lsrk	37	1	not hashes.push(digest[k])	false	refused	5	if not hashes.push(digest[k]): return 17179869184
+game.lsrk	38	1	not known	true	SURVIVED	6	if not known:
+game.lsrk	38	1	not	(removed)	refused	5	if not known:
+game.lsrk	38	1	not known	false	refused	4	if not known:
+game.lsrk	40	1	not s.eq_at(key,digest.as_slice())	true	refused	4	if not s.eq_at(key,digest.as_slice()): return 8589934592
+game.lsrk	40	1	not	(removed)	refused	3	if not s.eq_at(key,digest.as_slice()): return 8589934592
+game.lsrk	40	1	not s.eq_at(key,digest.as_slice())	false	refused	5	if not s.eq_at(key,digest.as_slice()): return 8589934592
+game.lsrk	41	1	not	(removed)	refused	5	if not duplicate:
+game.lsrk	41	1	not duplicate	true	refused	5	if not duplicate:
+game.lsrk	43	1	not plan.push(row)	true	refused	5	if not plan.push(row): return 17179869184
+game.lsrk	43	1	not plan.push(row)	false	refused	5	if not plan.push(row): return 17179869184
+game.lsrk	43	1	not	(removed)	refused	5	if not plan.push(row): return 17179869184
+game.lsrk	45	1	>	>=	refused	4	while j>pos:
+game.lsrk	50	1	plan.len>result.len/2	false	refused	3	if plan.len>result.len/2: return 17179869184
+game.lsrk	50	1	>	>=	refused	5	if plan.len>result.len/2: return 17179869184
+game.lsrk	56	1	i>0 and gm_cmp(s:, a: row.digest, b: prev, n: 32)==1	false	refused	3	if i>0 and gm_cmp(s:, a: row.digest, b: prev, n: 32)==1: first=0
+game.lsrk	56	1	==	!=	refused	4	if i>0 and gm_cmp(s:, a: row.digest, b: prev, n: 32)==1: first=0
+game.lsrk	56	1	i>0 and gm_cmp(s:, a: row.digest, b: prev, n: 32)==1	true	refused	3	if i>0 and gm_cmp(s:, a: row.digest, b: prev, n: 32)==1: first=0
+game.lsrk	56	1	>	>=	refused	5	if i>0 and gm_cmp(s:, a: row.digest, b: prev, n: 32)==1: first=0

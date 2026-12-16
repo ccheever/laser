@@ -1,0 +1,26 @@
+
+const LO_POLICY_NONE: u32=0xffffffff
+
+fn lo_policy_span(word: u64) -> LoSpan:
+	return LoSpan(start: as_u32(word>>32), count: as_u32(word))
+
+fn lo_policy_fits(s: LoSpan, size: u32) -> bool:
+	return s.start<=size and s.count<=size-s.start
+
+// The caller lends the validated path column of the owner projection.
+@export_abi
+pub fn lo_policy_row(paths: Slice[u64], text, path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var best=LO_POLICY_NONE
+	var size: u32=0
+	for i in 0..<paths.len:
+		let s=lo_policy_span(paths[i])
+		if not lo_policy_fits(s:, size: text.len): return LO_POLICY_NONE
+		if s.count<size or s.count>path.len: continue
+		if s.count!=0 and s.count<path.len and path[s.count]!=47: continue
+		let rest=text.tail(s.start)
+		let name=rest.take(s.count)
+		if path.eq_at(0,name):
+			best=i
+			size=s.count
+	return best

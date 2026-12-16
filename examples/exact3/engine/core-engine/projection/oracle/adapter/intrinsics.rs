@@ -1,23 +1,25 @@
-#[derive(Default)]
-pub(super) struct Intrinsics(core::cell::RefCell<Vec<u64>>);
+// The generated session owns the K arena. The engine's get(&self)
+// signature requires an exclusive, short-lived borrow of the binding.
+pub(super) struct Intrinsics(core::cell::RefCell<ce_bindings::host::Session>);
+
+impl Default for Intrinsics {
+    fn default() -> Self {
+        let mut owner=ce_bindings::host::Session::new(1).unwrap();
+        owner.create(0).unwrap();
+        Self(core::cell::RefCell::new(owner))
+    }
+}
 impl Intrinsics {
-    fn exchange(&self, op:u32, node:u32, g:u32, bits:u64) -> Option<[u64;2]> {
-        let mut map=self.0.borrow_mut();
+    fn exchange(&self, op:u32, node:u32, generation:u32, bits:u64) -> Option<[u64;2]> {
         let mut result=[0;2];
-        loop {
-            match ce_bindings::ce_projection_intrinsic(&mut map,op,node,g,bits,&mut result).unwrap() {
-                0 => return Some(result),
-                1 => {
-                    let n=map.len().checked_mul(2).unwrap().max(5);
-                    map.resize(n,0);
-                }
-                5 => return None,
-                status => panic!("invalid intrinsic loan {status}"),
-            }
+        match self.0.borrow_mut().exchange(0,op,node,generation,bits,&mut result).unwrap(){
+            0=>Some(result),
+            5=>None,
+            code=>panic!("intrinsic owner returned {code}"),
         }
     }
     pub(super) fn clear(&mut self) {self.exchange(4,0,0,0);}
-    pub(super) fn is_empty(&self)->bool {self.exchange(3,0,0,0).is_none()}
+    pub(super) fn is_empty(&self)->bool {self.0.borrow_mut().length(0).unwrap()==0}
     pub(super) fn insert(&mut self,node:u32,(g,(w,h)):(u32,(f32,f32))) {
         self.exchange(1,node,g,w.to_bits() as u64 | ((h.to_bits() as u64)<<32));
     }

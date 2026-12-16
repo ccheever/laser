@@ -36,9 +36,16 @@ def vectors(instances,cost):
     return '\n'.join(lines)+'\n'
 
 
+def table_vectors(text):
+    assert re.search(r'test result: ok\. 2 passed; 0 failed;',text)
+    samples=re.findall(r'storage N=(\d+) seeded=(true|false) scope_bytes=\d+->\d+ pages=(\d+) reverse_live=(\d+) reverse_peak=(\d+) full_slots=(\d+)',text)
+    assert len(samples)==4
+    return ''.join(' '.join(t)+'\n' for t in sorted(samples))
+
+
 def harvest(game,commands):
     logs=[]
-    for spec in (['--lib','present::instance_edit_tests::'],['--test','present_cost']):
+    for spec in (['--lib','present::instance_edit_tests::'],['--test','present_cost'],['--lib','present::present_table::shrinking::']):
         args=['cargo','test','--offline','--locked','-p','exact-game-core',*spec,'--','--nocapture','--test-threads=1']
         commands.append('CARGO_PROFILE_DEV_DEBUG=0 '+' '.join(args))
         env=dict(os.environ,CARGO_PROFILE_DEV_DEBUG='0')
@@ -48,7 +55,10 @@ def harvest(game,commands):
         logs.append(check.stdout)
     instances=instance_vectors(logs[0])
     assert instances==(here/'instances.txt').read_text()
-    actual=vectors(*logs)
+    table=table_vectors(logs[2])
+    assert table==(here/'table.txt').read_text(),table
+    Path('table.txt').write_text(table)
+    actual=vectors(*logs[:2])
     assert actual==(here/'warm.txt').read_text(),actual
     return instances
 
@@ -57,6 +67,8 @@ def body(home,core):
     parts=[(core/p).read_text() for p in ['types.lsrk','vendor/game/data/text.lsrk',
         'looks/decisions.lsrk','looks/rows.lsrk','looks/transaction.lsrk']]
     parts.extend([(home/'warm.lsrk').read_text(),(here/'warm.lsrk').read_text()])
+    parts.insert(0,'from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new, gc_buffer_find, gc_buffer_stage, gc_buffer_release')
+    parts.append((here/'warm_full.lsrk').read_text())
     for i,line in enumerate((here/'warm.txt').read_text().splitlines()):
         kind,n,changed,writes,probes=line.split()
         instance='false' if kind=='entity' else 'true'

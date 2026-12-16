@@ -44,7 +44,7 @@ cmp oracle/reasons.lsrk "$S/reasons.lsrk"
 rustc --edition 2021 "${deps[@]}" oracle/schedules.rs -o "$S/schedules"
 "$S/schedules" >"$S/schedules.lsrk"
 cmp oracle/schedules.lsrk "$S/schedules.lsrk"
-cat oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk oracle/challenges.lsrk oracle/audit.lsrk oracle/schedules.lsrk >>"$S/vectors.lsrk"
+cat oracle/storage.lsrk oracle/reasons.lsrk oracle/limits.lsrk oracle/challenges.lsrk oracle/audit.lsrk oracle/schedules.lsrk oracle/windows.lsrk oracle/banks.lsrk >>"$S/vectors.lsrk"
 cmp oracle/digests.txt "$S/digests"
 cmp oracle/fixtures.lsrk "$S/fixed.lsrk"
 rustc --edition 2021 -O oracle/example.rs -L "native=$S" -l static=audio -o "$S/example"
@@ -61,6 +61,7 @@ bash oracle/adapter/run.sh
 bash oracle/harvest.sh
 bash oracle/profile.sh
 bash oracle/round3.sh
+bash oracle/large.sh
 bash oracle/bypass.sh
 bash oracle/generated.sh
 python3 oracle/check.py

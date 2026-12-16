@@ -114,12 +114,18 @@ record LaReceiptDiffJob:
 	used: u32
 	refused: bool
 	direct: bool
+	elastic: bool
+	resume: u32
+	request: u64
 
 fn la_receipt_diff_job_new(base, root: u32) -> LaReceiptDiffJob:
-	return LaReceiptDiffJob(base:, root:, initial: true, finished: false, depth: 0, live: 0, heap: 0, count: 0, tail: 0, chunks: 0, collected: 0, consumed: 0, used: 0, refused: false, direct: false)
+	return LaReceiptDiffJob(base:, root:, initial: true, finished: false, depth: 0, live: 0, heap: 0, count: 0, tail: 0, chunks: 0, collected: 0, consumed: 0, used: 0, refused: false, direct: false, elastic: false, resume: 0, request: 0)
 
 fn la_scene_emit(edit j: LaReceiptDiffJob, rows: Slice[u64], edit ops: Slice[u64], tag: u64, v: LaSceneVisit) -> void:
 	facets fuel
+	if j.count>=ops.len/LA_SCENE_ROW:
+		j.refused=true
+		return
 	if not j.direct and j.tail==128:
 		j.tail=0
 		j.chunks=j.chunks+1
@@ -148,6 +154,9 @@ fn la_scene_compare(edit j: LaReceiptDiffJob, rows, patches: Slice[u64], edit st
 				if not la_scene_geometry_equal(rows:, a: a.id, b: b.id):
 					let _=la_scene_emit(edit j:, rows:, edit ops:, tag: LA_SCENE_UPDATE, v: b)
 	if la_scene_count(rows:, id: a.id)!=0 or la_scene_count(rows:, id: b.id)!=0:
+		if j.depth>=stack.len/2:
+			j.refused=true
+			return
 		let p=j.depth*2
 		stack[p]=la_graph_pair(hi: a.id, lo: b.id)
 		stack[p+1]=0
@@ -218,7 +227,7 @@ fn la_scene_unmatched(edit j: LaReceiptDiffJob, rows, patches: Slice[u64], edit 
 	p=j.used*4
 	let key=la_scene_key_page_key_slot(la_scene_key(rows:, id: v.id))
 	let reply=la_pages_insert(edit meta:, edit pool:, key:, value: p)
-	if reply!=0 or p+4>pending.len:
+	if reply!=0 or p+4>pending.len or j.heap>=heap.len:
 		j.refused=true
 		return
 	j.used=j.used+1
@@ -271,27 +280,67 @@ fn la_scene_advance(edit j: LaReceiptDiffJob, rows, edges, patches: Slice[u64], 
 		let slot=la_scene_patch(patches:, node:)
 		if k.index==0 and slot!=LA_SCENE_NONE and patches[slot+2]!=0:
 			a.id=as_u32(patches[slot+2])
+			if j.consumed>=consumed.len:
+				j.refused=true
+				return
 			consumed[j.consumed]=node
 			j.consumed=j.consumed+1
 	stack[p+1]=as_u64(idx)+1
 	if idx+1==len: j.depth=j.depth-1
 	let _=la_scene_match(edit j:, rows:, patches:, edit stack:, edit meta:, edit pool:, edit pending:, edit heap:, edit ops:, a:, b:)
 
+// A shared node can be visited through arbitrarily many paths. Reserve for
+// one visit before consuming its cursor. A warm visit can match two waiting
+// pairs, each emitting up to three edits and pushing one child frame.
+// The high word identifies the loan. The low word is its new length.
+fn la_scene_more(which, size: u32, need: u64) -> u64:
+	if need>4294967295: return 18446744073709551615
+	var target=as_u64(size)*2
+	if target<need: target=need
+	if target>4294967295: target=4294967295
+	return (as_u64(which)<<32)|target
+
+fn la_scene_reserve(j: LaReceiptDiffJob, stack, pending, heap, ops, consumed: u32, patched: bool) -> u64:
+	var extra: u64=1
+	if j.base!=LA_SCENE_NONE:
+		extra=6
+		if as_u64(j.used)+2>as_u64(pending/4): return la_scene_more(which: 2, size: pending, need: (as_u64(j.used)+2)*4)
+		if as_u64(j.heap)+2>as_u64(heap): return la_scene_more(which: 3, size: heap, need: as_u64(j.heap)+2)
+	if as_u64(j.count)+extra>as_u64(ops/LA_SCENE_ROW): return la_scene_more(which: 1, size: ops, need: (as_u64(j.count)+extra)*22)
+	if as_u64(j.depth)+2>as_u64(stack/2): return la_scene_more(which: 4, size: stack, need: (as_u64(j.depth)+2)*2)
+	if patched and j.consumed>=consumed: return la_scene_more(which: 5, size: consumed, need: as_u64(j.consumed)+1)
+	return 0
+
 // Operations are already contiguous. Publish one logical 128-entry chunk
 // per remaining charge, including a final tail even when it is full.
 fn la_receipt_diff_job_step(edit j: LaReceiptDiffJob, edit budget: LaBudget, rows, edges, patches: Slice[u64], edit stack: Slice[u64], edit meta: Slice[u64], edit pool: Slice[u64], edit pending: Slice[u64], edit heap: Slice[u64], edit ops: Slice[u64], edit consumed: Slice[u64]) -> bool:
 	facets fuel
 	if j.finished or j.refused: return false
-	j.direct=j.base==LA_SCENE_NONE and patches.len==0 and j.chunks==0 and budget.remaining>=64
-	while la_budget_charge(edit budget:, units: 1):
+	if j.resume==0:
+		j.direct=j.base==LA_SCENE_NONE and patches.len==0 and j.chunks==0 and budget.remaining>=64
+	while j.resume!=0 or la_budget_charge(edit budget:, units: 1):
+		var first: u32=0
+		if j.resume!=0:
+			first=j.resume-1
+			j.resume=0
 		if j.initial:
+			if j.elastic:
+				j.request=la_scene_reserve(j:, stack: stack.len, pending: pending.len, heap: heap.len, ops: ops.len, consumed: consumed.len, patched: patches.len!=0)
+				if j.request!=0:
+					j.resume=1
+					return false
 			j.initial=false
 			let a=la_scene_top(j.base)
 			let b=la_scene_top(j.root)
 			let _=la_scene_match(edit j:, rows:, patches:, edit stack:, edit meta:, edit pool:, edit pending:, edit heap:, edit ops:, a:, b:)
-		for n in 0..<256:
+		for n in first..<256:
 			if j.refused: return false
 			if j.depth==0 and j.live==0: break
+			if j.elastic:
+				j.request=la_scene_reserve(j:, stack: stack.len, pending: pending.len, heap: heap.len, ops: ops.len, consumed: consumed.len, patched: patches.len!=0)
+				if j.request!=0:
+					j.resume=n+1
+					return false
 			// A repeated immutable edge at the same ordinal is complete.
 			// Keep the chunk shortcut first and spend one visit either way.
 			if j.depth!=0 and patches.len==0:
@@ -350,7 +399,7 @@ fn la_receipt_diff_job_drop(j: LaReceiptDiffJob, edit s: Slice[u64]) -> u32:
 	return j.chunks
 
 fn la_scene_job_read(s: Slice[u64]) -> LaReceiptDiffJob:
-	return LaReceiptDiffJob(base: as_u32(s[0]), root: as_u32(s[1]), initial: s[2]!=0, finished: s[3]!=0, depth: as_u32(s[4]), live: as_u32(s[5]), heap: as_u32(s[6]), count: as_u32(s[7]), tail: as_u32(s[8]), chunks: as_u32(s[9]), collected: as_u32(s[10]), consumed: as_u32(s[11]), used: as_u32(s[15]), refused: s[16]!=0, direct: false)
+	return LaReceiptDiffJob(base: as_u32(s[0]), root: as_u32(s[1]), initial: s[2]!=0, finished: s[3]!=0, depth: as_u32(s[4]), live: as_u32(s[5]), heap: as_u32(s[6]), count: as_u32(s[7]), tail: as_u32(s[8]), chunks: as_u32(s[9]), collected: as_u32(s[10]), consumed: as_u32(s[11]), used: as_u32(s[15]), refused: s[16]!=0, direct: false, elastic: false, resume: 0, request: 0)
 
 fn la_scene_job_write(edit s: Slice[u64], j: LaReceiptDiffJob) -> void:
 	s[0]=as_u64(j.base)
@@ -374,7 +423,12 @@ fn la_scene_job_write(edit s: Slice[u64], j: LaReceiptDiffJob) -> void:
 fn la_scene_job(edit s: Slice[u64], cmd, base, root: u32) -> u32:
 	var j=la_scene_job_read(s)
 	var retire: u32=0
-	if cmd==0: j=la_receipt_diff_job_new(base:, root:)
+	if cmd==0:
+		j=la_receipt_diff_job_new(base:, root:)
+		if s.len>=25:
+			s[22]=0
+			s[23]=0
+			s[24]=0
 	if cmd==1: retire=la_receipt_diff_job_keep(edit j:, count: base)
 	if cmd==2:
 		let receipt=la_receipt_diff_job_kept(edit j:)
@@ -387,11 +441,19 @@ fn la_scene_job(edit s: Slice[u64], cmd, base, root: u32) -> u32:
 fn la_scene_poll(edit s: Slice[u64], rows, edges, patches: Slice[u64], edit stack: Slice[u64], edit meta: Slice[u64], edit pool: Slice[u64], edit pending: Slice[u64], edit heap: Slice[u64], edit ops: Slice[u64], edit consumed: Slice[u64]) -> bool:
 	facets fuel
 	var j=la_scene_job_read(s)
+	if s.len>=25:
+		j.elastic=true
+		j.resume=as_u32(s[23])
+		j.direct=s[24]!=0
 	var budget=LaBudget(remaining: as_u32(s[12]), spent: as_u32(s[13]))
 	let done=la_receipt_diff_job_step(edit j:, edit budget:, rows:, edges:, patches:, edit stack:, edit meta:, edit pool:, edit pending:, edit heap:, edit ops:, edit consumed:)
 	let _=la_scene_job_write(edit s:, j:)
 	s[12]=as_u64(budget.remaining)
 	s[13]=as_u64(budget.spent)
+	if j.elastic:
+		s[22]=j.request
+		s[23]=as_u64(j.resume)
+		s[24]=la_graph_bit(j.direct)
 	return done
 
 @export_abi

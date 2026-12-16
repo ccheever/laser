@@ -1,0 +1,8 @@
+// Same token name, two different tuple folds. A name and a span
+// alone cannot determine the chain refusal.
+pub fn test_tuple_fold() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,96]=fixed_new()
+  if cl_anatomy_slot_denied(row: b"width",value: b"pkg.x",reply: 1,det: 1.0,edit dst: dst.as_mut_slice())!=0: return false
+  let n=cl_anatomy_slot_denied(row: b"width",value: b"pkg.x",reply: 2,det: 1.0,edit dst: dst.as_mut_slice())
+  return n>0 and n<96

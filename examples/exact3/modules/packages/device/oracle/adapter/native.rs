@@ -1,4 +1,5 @@
 use crate::kernel::*;
+include!("storage.rs");
 
 use crate::{
     read_host_device_info, ConnectionKind, DeviceMonitorSession, NetworkSnapshot, StaticDeviceInfo,
@@ -77,7 +78,7 @@ pub struct DeviceNativeHost<E: DeviceEdge = RealDeviceEdge> {
     waiting: Vec<u64>,
     events: Vec<Json>,
     slots: Vec<u64>,
-    replies: Vec<Option<Reply>>,
+    replies: Vec<Reply>,
 }
 impl DeviceNativeHost<RealDeviceEdge> {
     pub fn new_real(mode: HostClockMode, start: u64) -> Self {
@@ -117,12 +118,7 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
         self.waiting[0] as usize
     }
     pub fn take_reply(&mut self, id: u64) -> Option<Reply> {
-        let n = dev_publish(&mut self.slots, id, 0, true).unwrap();
-        if n == 0 {
-            None
-        } else {
-            self.replies[n as usize - 1].take()
-        }
+        take(&mut self.slots, &mut self.replies, id)
     }
     pub fn get_info(
         &mut self,
@@ -153,19 +149,7 @@ impl<E: DeviceEdge> DeviceNativeHost<E> {
         };
         let resumed = self.resume(d, c, w);
         for (request, result) in resumed {
-            let next = self.replies.len() as u64 + 1;
-            loop {
-                let slot = dev_publish(&mut self.slots, request, next, false).unwrap();
-                if slot == u64::MAX {
-                    self.slots.resize(self.slots.len() * 2, 0);
-                    continue;
-                }
-                if slot == next {
-                    self.replies.push(None)
-                }
-                self.replies[slot as usize - 1] = Some(result);
-                break;
-            }
+            publish(&mut self.slots, &mut self.replies, request, result);
         }
         r.map(HostReply::Done)
     }

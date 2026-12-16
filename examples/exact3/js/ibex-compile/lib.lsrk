@@ -1,0 +1,141 @@
+const JIC_PACKAGE_MAX_FUNCTIONS: u32=65536
+const JIC_INVALID: Slice[u8]=b"export range must name the parsed export clause; rebuild app.ts"
+const JIC_MISSING: Slice[u8]=b"missing export range; compile the verified TypeScript bundle"
+const JIC_EXTERNAL: u64=6
+
+record JicBundle:
+  lo: u32
+  hi: u32
+
+@export_abi
+pub fn jic_package_max_functions() -> u32:
+  return JIC_PACKAGE_MAX_FUNCTIONS
+
+// Source has passed the UTF-8 check. Both ASCII delimiters force scalar
+// boundaries even at a nonzero byte offset.
+fn jic_range(s: Slice[u8], start, end: u64) -> bool:
+  facets no_gc
+  if start>end or end>as_u64(s.len): return false
+  let clause=s.tail(as_u32(start)).take(as_u32(end-start))
+  return clause.len>=10 and clause.eq_at(0,b"export {") and clause.eq_at(clause.len-2,b"};")
+
+// Bindings are lent as length-prefixed local strings. Aliases have no effect.
+@export_abi
+pub fn jic_admit(s: Slice[u8], start, end: u64, locals: Slice[u8], edit tokens: Slice[u32], edit buf: Slice[u8], edit report: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let status=jic_check(s:,edit tokens:,edit buf:,edit report:,edit dst:)
+  if status!=0: return status
+  if not jic_range(s:,start:,end:): return jic_fault(tag:7,text:JIC_INVALID,edit dst:)
+  var p:u32=0
+  while p<locals.len:
+    if locals.len-p<4: return 1
+    let n=locals.read_u32_le(p)
+    p+=4
+    if n>locals.len-p: return 1
+    let result=jic_check(s:locals.tail(p).take(n),edit tokens:,edit buf:,edit report:,edit dst:)
+    if result!=0: return result
+    p+=n
+  if dst.len<8: return 5
+  let bundle=JicBundle(lo:as_u32(start),hi:as_u32(end))
+  ja_store(edit dst:,pos:0,x:bundle.lo)
+  ja_store(edit dst:,pos:4,x:bundle.hi)
+  return 0
+
+fn jic_typescript(name: Slice[u8]) -> bool:
+  facets no_gc
+  if name.len>=3 and name.eq_at(name.len-3,b".ts"): return true
+  if name.len<4: return false
+  return name.eq_at(name.len-4,b".tsx") or name.eq_at(name.len-4,b".mts")
+
+// The namespace bit, language, graph bit and function budget are one
+// request. The adapter supplies only the backend that is still external.
+fn jic_request(name: Slice[u8], ts, graph: bool, edit opts: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if not ja_utf8(name): return 2
+  if opts.len<4: return 1
+  opts[0]=ja_bit(ts)
+  opts[1]=1
+  opts[2]=ja_bit(graph)
+  opts[3]=8192
+  if graph: opts[3]=JIC_PACKAGE_MAX_FUNCTIONS
+  return JIC_EXTERNAL
+
+@export_abi
+pub fn jic_compile_module(name, s: Slice[u8], edit tokens: Slice[u32], edit buf: Slice[u8], edit report: Slice[u8], edit dst: Slice[u8], edit opts: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  let status=jic_check(s:,edit tokens:,edit buf:,edit report:,edit dst:)
+  if status!=0: return status
+  return jic_request(name:,ts:jic_typescript(name),graph:false,edit opts:)
+
+@export_abi
+pub fn jic_compile_bundle(name: Slice[u8], lo, hi: u32, present: bool, start, end: u64, edit dst: Slice[u8], edit opts: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if not present: return jic_fault(tag:7,text:JIC_MISSING,edit dst:)
+  if start!=as_u64(lo) or end!=as_u64(hi): return jic_fault(tag:7,text:JIC_INVALID,edit dst:)
+  return jic_request(name:,ts:false,graph:false,edit opts:)
+
+@export_abi
+pub fn jic_compile_module_graph(entry: Slice[u8], edit opts: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  return jic_request(name:entry,ts:false,graph:true,edit opts:)
+
+// Supply kernel/style's writer with the equivalent num primitive.
+fn ks_append(edit dst: Slice[u8], pos: u64, word: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  return num_bytes(edit dst:,pos:,s:word)
+
+// Input is the original ordered sequence of length-prefixed module IDs.
+// Found returns the row index and the ES module metadata packet. Byte 0
+// selects ESM, byte 1 sets side effects, byte 2 is the injected global count.
+@export_abi
+pub fn jic_resolve(spec, names: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not ja_utf8(spec): return 2
+  var p:u32=0
+  var row:u32=0
+  while p<names.len:
+    if names.len-p<4: return 1
+    let n=names.read_u32_le(p)
+    p+=4
+    if n>names.len-p: return 1
+    if n==spec.len and names.eq_at(p,spec):
+      if dst.len<6: return 5
+      let used=ja_put(edit dst:,pos:0,text:b"\x00\x01\x00app")
+      return (as_u64(1)<<32) | as_u64(row)
+    p+=n
+    row+=1
+  let at=num_bytes(edit dst:,pos:0,s:b"no module ")
+  let end=ks_debug_str(edit dst:,pos:at,value:spec)
+  if end>as_u64(dst.len): return 5
+  return (as_u64(7)<<32) | end
+
+// The backend lends either bytes or a Display message. Publish the entire
+// name and payload together so a short destination cannot expose a prefix.
+@export_abi
+pub fn jic_finish(name: Slice[u8], ok: bool, data: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not ja_utf8(name): return 2
+  if ok:
+    if name.len>dst.len or data.len>dst.len-name.len: return 5
+    let module=JaModule(name:PlanBytes(offset:0,len:name.len),format:2,bytes:PlanBytes(offset:name.len,len:data.len))
+    let a=ja_put(edit dst:,pos:module.name.offset,text:name)
+    let b=ja_put(edit dst:,pos:module.bytes.offset,text:data)
+    return (as_u64(module.format)<<32) | as_u64(module.bytes.len)
+  if not ja_utf8(data): return 2
+  var n=num_bytes(edit dst:,pos:0,s:b"ibex-compile failed for ")
+  n=num_bytes(edit dst:,pos:n,s:name)
+  n=num_bytes(edit dst:,pos:n,s:b": ")
+  n=num_bytes(edit dst:,pos:n,s:data)
+  if n>as_u64(dst.len): return 5
+  return (as_u64(7)<<32) | n
+
+// The entry has no importer location. Nested misses are decorated by
+// the resolver at the importer site instead.
+@export_abi
+pub fn jic_missing_entry(entry, reason: Slice[u8], edit tmp: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  let a=num_bytes(edit dst:tmp,pos:0,s:entry)
+  let b=num_bytes(edit dst:tmp,pos:a,s:b": ")
+  let n=num_bytes(edit dst:tmp,pos:b,s:reason)
+  if n>as_u64(tmp.len): return 5
+  return jic_finish(name:entry,ok:false,data:tmp.take(as_u32(n)),edit dst:)

@@ -1,0 +1,72 @@
+pub fn test_web_chunks_debug_escape() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,80]=fixed_new()
+	let text=b"\x00\x09\x0a\x0d\x22\x5c\x01\x1f \x7e\x7f\xc2\xa0\xc3\xa9\xcc\x81\xf0\x9f\x98\x80"
+	let expected=b"\x22\x5c0\x5ct\x5cn\x5cr\x5c\x22\x5c\x5c\x5cu{1}\x5cu{1f} ~\x5cu{7f}\x5cu{a0}\xc3\xa9\x5cu{301}\xf0\x9f\x98\x80\x22"
+	for i in 0..<expected.len:
+		var n: u32=0
+		if web_chunks_debug_string(text:, edit dst: dst.as_mut_slice().take_mut(i), edit pos: n): return false
+	var pos: u32=0
+	if not web_chunks_debug_string(text:, edit dst: dst.as_mut_slice(), edit pos:): return false
+	return pos==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_web_chunks_resolve_transport() -> bool:
+	var words: FixedArray[u32,12]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	for i in 0..<12:
+		if i==6: continue
+		if web_chunks_resolve(op: 2, store: b"x", rows: words.as_slice().take(i), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	words[2]=1
+	if web_chunks_resolve(op: 2, store: b"\xff", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-2: return false
+	if web_chunks_resolve(op: 2, store: b"", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	if web_chunks_resolve(op: 2, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	words[6]=14
+	if web_chunks_resolve(op: 2, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	words[6]=7
+	if web_chunks_resolve(op: 2, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	words[6]=3
+	words[9]=2
+	if web_chunks_resolve(op: 2, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	words[6]=5
+	words[9]=1
+	if web_chunks_resolve(op: 2, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	words[9]=0
+	words[10]=3
+	if web_chunks_resolve(op: 2, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	words[10]=2
+	words[11]=4
+	if web_chunks_resolve(op: 2, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	words[11]=3
+	if web_chunks_resolve(op: 3, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	return web_chunks_resolve(op: 2, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())==0
+
+// Parser errors normally have severity Error. Exercise the other two
+// wire tags, every optional field and the capacity guard at each byte.
+pub fn test_web_chunks_resolve_severity() -> bool:
+	facets fuel
+	var words: FixedArray[u32,42]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	for i in 1..<7:
+		words[6*i]=6+i
+		words[6*i+2]=1
+		words[6*i+3]=1
+	for tag in 0..<2:
+		words[9]=tag
+		let rc=web_chunks_resolve(op: 0, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())
+		if rc>=-4: return false
+		let size=as_u32(-4-rc)
+		if tag==0 and base_find(s: dst.as_slice().take(size), needle: b"severity: Advice,", start: 0)<0: return false
+		if tag==1 and base_find(s: dst.as_slice().take(size), needle: b"severity: Warning,", start: 0)<0: return false
+		if base_find(s: dst.as_slice().take(size), needle: b"scope: Some(", start: 0)<0: return false
+		for i in 0..<size:
+			if web_chunks_resolve(op: 0, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice().take_mut(i), edit ends: ends.as_mut_slice())!=-1: return false
+	words[9]=3
+	if web_chunks_resolve(op: 0, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	words[9]=2
+	words[15]=2
+	if web_chunks_resolve(op: 0, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())!=-3: return false
+	words[15]=1
+	words[12]=9
+	return web_chunks_resolve(op: 0, store: b"x", rows: words.as_slice(), edit dst: dst.as_mut_slice(), edit ends: ends.as_mut_slice())==-3

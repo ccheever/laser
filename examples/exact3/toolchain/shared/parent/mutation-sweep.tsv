@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/parent/xtc_parent.lsrk	28	1	row.kind==0 and row.slot==0	true	refused	1	if row.kind==0 and row.slot==0: return 0
+shared/parent/xtc_parent.lsrk	28	1	and	or	refused	1	if row.kind==0 and row.slot==0: return 0
+shared/parent/xtc_parent.lsrk	29	1	==	!=	refused	1	if row.kind==1 and row.slot!=0: return row.slot
+shared/parent/xtc_parent.lsrk	33	1	row.identity==0	true	refused	1	if row.identity==0: return not through_handle
+shared/parent/xtc_parent.lsrk	34	1	and	or	refused	1	return found and expected_dev==dev and expected_ino==ino
+shared/parent/xtc_parent.lsrk	37	1	and	or	refused	1	return a.identity==b.identity and a.mode==b.mode and a.size==b.size and a.modified==b.modified and a.changed==b.changed and x.modified_ns==y.modified_ns and x.changed_ns==y.changed_ns

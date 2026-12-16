@@ -40,6 +40,17 @@ tracks=substitute(tracks,"pub fn k_tracks(","fn decode_tracks(","")
 t=substitute(t,"fn breadth(","impl super::CoreLayoutDriver",tracks.replace("pub fn ","fn "))
 save("templates.rs",t.split("impl super::CoreLayoutDriver")[0]+(adapter/"columns.rs").read_text())
 t=source("table.rs")
+t=substitute(t,"        Some(match kind {","\n    }\n}", """
+        match cl_abi::cl_table_part(kind as u32).unwrap() {
+            0 => None,
+            1 => Some(Self::Table),
+            2 => Some(Self::Caption),
+            3 => Some(Self::Group),
+            4 => Some(Self::Row),
+            5 => Some(Self::Cell),
+            _ => unreachable!(),
+        }""")
+t=substitute(t,"    fn table_context(", "    fn table_of(", (adapter/"context.rs").read_text())
 t=substitute(t,"            // Active downward-growing","        }\n        let parts = out.iter()", (adapter/"group.rs").read_text())
 t=substitute(t,"        for &c in children.iter().filter(|&&c| of(c, Part::Caption))", "let mut input = vec![rows.len() as u32];", (adapter/"section.rs").read_text())
 t=substitute(t,"fn place(area","fn anonymous_style(",(adapter/"place.rs").read_text())

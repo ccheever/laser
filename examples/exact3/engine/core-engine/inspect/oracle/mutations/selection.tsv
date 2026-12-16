@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+selection.lsrk	6	1	tag>=kinds.len	true	refused	4	if tag>=kinds.len: return 255
+selection.lsrk	6	1	tag>=kinds.len	false	refused	2	if tag>=kinds.len: return 255
+selection.lsrk	11	1	<	<=	refused	1	for i in 0..<events.len:
+selection.lsrk	12	1	==	!=	refused	3	if events[i]==kind: return as_i64(i)
+selection.lsrk	12	1	events[i]==kind	true	refused	4	if events[i]==kind: return as_i64(i)
+selection.lsrk	19	1	<	<=	refused	1	for i in 0..<owned.len:
+selection.lsrk	20	1	owned[i]!=0	true	refused	3	if owned[i]!=0: continue
+selection.lsrk	21	1	n==rows.len	false	refused	3	if n==rows.len: return -1
+selection.lsrk	30	1	<	<=	refused	1	for i in 0..<a.len:
+selection.lsrk	31	1	>=	>	refused	3	if i>=b.len: return 1
+selection.lsrk	31	1	i>=b.len	false	refused	3	if i>=b.len: return 1
+selection.lsrk	31	1	i>=b.len	true	refused	4	if i>=b.len: return 1
+selection.lsrk	32	1	a[i]<b[i]	true	refused	3	if a[i]<b[i]: return -1
+selection.lsrk	33	1	>	>=	refused	3	if a[i]>b[i]: return 1
+selection.lsrk	33	1	a[i]>b[i]	true	refused	3	if a[i]>b[i]: return 1
+selection.lsrk	33	1	a[i]>b[i]	false	refused	4	if a[i]>b[i]: return 1
+selection.lsrk	34	1	a.len<b.len	true	refused	2	if a.len<b.len: return -1
+selection.lsrk	34	1	a.len<b.len	false	refused	4	if a.len<b.len: return -1
+selection.lsrk	34	1	<	<=	refused	3	if a.len<b.len: return -1
+selection.lsrk	42	1	<	<=	refused	1	for i in 0..<ends.len:
+selection.lsrk	44	1	or	and	refused	3	if stop<first or stop>text.len: return -2
+selection.lsrk	44	1	stop<first or stop>text.len	false	refused	3	if stop<first or stop>text.len: return -2
+selection.lsrk	44	1	>	>=	refused	4	if stop<first or stop>text.len: return -2
+selection.lsrk	46	1	!=	==	refused	3	if base_validate(key)!=as_u64(key.len): return -2
+selection.lsrk	46	1	base_validate(key)!=as_u64(key.len)	false	refused	3	if base_validate(key)!=as_u64(key.len): return -2
+selection.lsrk	46	1	base_validate(key)!=as_u64(key.len)	true	refused	3	if base_validate(key)!=as_u64(key.len): return -2
+selection.lsrk	51	1	<	<=	refused	16	while lo<hi:
+selection.lsrk	55	1	at!=0	false	refused	4	if at!=0: start=ends[at-1]
+selection.lsrk	55	1	at!=0	true	refused	3	if at!=0: start=ends[at-1]
+selection.lsrk	57	1	==	!=	refused	3	if cmp==0:
+selection.lsrk	57	1	cmp==0	false	refused	3	if cmp==0:
+selection.lsrk	58	1	true	false	refused	4	duplicate=true
+selection.lsrk	60	1	<	<=	SURVIVED	2	if cmp<0:
+selection.lsrk	64	1	duplicate	false	refused	3	if duplicate: continue
+selection.lsrk	64	1	duplicate	true	refused	2	if duplicate: continue
+selection.lsrk	65	1	==	!=	refused	4	if n==rows.len: return -1
+selection.lsrk	65	1	n==rows.len	false	refused	3	if n==rows.len: return -1
+selection.lsrk	67	1	>	>=	refused	3	while j>lo:
+selection.lsrk	72	1	first!=text.len	false	refused	3	if first!=text.len: return -2
+selection.lsrk	72	1	first!=text.len	true	refused	3	if first!=text.len: return -2

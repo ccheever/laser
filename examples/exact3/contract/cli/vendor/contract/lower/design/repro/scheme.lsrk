@@ -1,0 +1,4 @@
+// The public Forma check stage returns the next phase. The scheme
+// consumer also needs the checked values from that generation.
+fn token_alpha(reply: u32, token: u32) -> u64:
+  return reply.tokens[token].alpha

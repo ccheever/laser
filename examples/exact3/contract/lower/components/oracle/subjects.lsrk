@@ -1,0 +1,44 @@
+pub fn test_cl_components_subject_guard() -> bool:
+  facets fuel
+  var r: FixedArray[u32,10]=fixed_new()
+  var e: FixedArray[u32,1]=fixed_new()
+  var tmp: FixedArray[u8,10]=fixed_new()
+  var dst: FixedArray[u8,10]=fixed_new()
+  var b: FixedArray[u8,4]=fixed_new()
+  r[0]=7
+  r[4]=10
+  b[0]=38
+  b[3]=40
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
+  if dst[0]!=38 or dst[1]!=0 or dst[2]!=0 or dst[3]!=40: return false
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: 42,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice(),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=42: return false
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: 0,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice(),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: 42,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice().take(3),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice(),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  b[3]=0
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: 42,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice(),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing_subject(generation: 3,scope: CL_NONE,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: CL_NONE,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 65536,code_id: CL_NONE,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(0),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(4),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(3))!=CL_NONE: return false
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice().take_mut(3),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(6),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  // A literal low word may be the absent binding sentinel.
+  r[0]=0
+  r[3]=CL_NONE
+  r[4]=0
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=10: return false
+  r[0]=7
+  r[4]=10
+  r[3]=CL_NONE
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  r[3]=1
+  r[4]=CL_NONE
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 1,code_id: CL_NONE,rows: r.as_slice().take(5),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  r[4]=10
+  r[5]=6
+  r[7]=1
+  if cl_sharing_subject(generation: 3,scope: 1,type_id: 2,locals: 65535,code_id: CL_NONE,rows: r.as_slice(),edges: e.as_slice(),published: b.as_slice().take(0),edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=5: return false
+  return dst[0]==38 and dst[1]==1 and dst[2]==0 and dst[3]==5 and dst[4]==40

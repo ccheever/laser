@@ -89,16 +89,6 @@ module_rust.lsrk	163	1	==	!=	refused	7	return w.status==0
 module_rust.lsrk	227	1	<	<=	refused	0	for i in 0..<moduleCount:
 module_rust.lsrk	229	1	!=	==	refused	7	if cli_emit_compare(p:, a: extension, b: m.extension)!=0: continue
 module_rust.lsrk	244	1	<	<=	refused	0	for j in 0..<named.len:
-summary.lsrk	23	1	==	!=	refused	4	if cli_emit_compare(p:, a: name, b: t.name)==0: return true
-summary.lsrk	34	1	not stack.push(CliEmitFrame(id:, next: 0))	false	refused	6	if not stack.push(CliEmitFrame(id:, next: 0)):
-summary.lsrk	62	1	not stack.push(CliEmitFrame(id: t.elem, next: 0))	false	refused	9	if not stack.push(CliEmitFrame(id: t.elem, next: 0)):
-summary.lsrk	72	1	t.kind==6	true	refused	7	if t.kind==6:
-summary.lsrk	74	1	span.size!=0 and (not body or top!=0)	false	refused	4	if span.size!=0 and (not body or top!=0):
-summary.lsrk	83	1	!=	==	refused	6	if frame.next!=0:
-summary.lsrk	98	1	==	!=	refused	5	return w.status==0
-summary.lsrk	106	1	true	false	refused	5	var first=true
-summary.lsrk	125	1	t.kind==5 and t.elem!=CLI_EMIT_NONE	true	refused	8	if t.kind==5 and t.elem!=CLI_EMIT_NONE: t=cli_emit_type(p:, i: t.elem)
-summary.lsrk	146	1	j<noted.len	false	refused	7	while j<noted.len:
 typescript.lsrk	16	1	false	true	refused	4	if not cli_emit_digit(s[j]): numeric=false
 typescript.lsrk	42	1	false	true	refused	5	return false
 typescript.lsrk	84	1	at<left.len and at<right.len	false	refused	6	while at<left.len and at<right.len:
@@ -139,13 +129,33 @@ diagnostics.lsrk	51	1	tag==7	true	refused	6	"if tag==7: return cli_emit_pattern(
 diagnostics.lsrk	72	1	c>4	false	refused	4	if c>4:
 diagnostics.lsrk	78	1	>	>=	refused	6	if size>p.len-at: return -2
 diagnostics.lsrk	89	1	n>1	false	refused	4	if n>1: return -2
-editor.lsrk	8	1	==	!=	refused	6	if not cli_emit_valid_mode(p:, editor: true) or p.read_u32_le(12)==0: return -2
-editor.lsrk	8	1	not	(removed)	refused	4	if not cli_emit_valid_mode(p:, editor: true) or p.read_u32_le(12)==0: return -2
-editor.lsrk	12	1	found.len==0	false	refused	4	if found.len==0: return -1
-editor.lsrk	19	1	not cli_emit_inline(p:, edit w:, edit dst:, edit noted:, id: 0, body:) and w.status!=-4	false	refused	4	if not cli_emit_inline(p:, edit w:, edit dst:, edit noted:, id: 0, body:) and w.status!=-4: return w.status
-editor.lsrk	20	1	<=	<	refused	5	if found.len<=noted.len: return -1
-editor.lsrk	41	1	offsets.len==0 or offsets[0]!=0	true	refused	3	if offsets.len==0 or offsets[0]!=0: return -2
-editor.lsrk	44	1	ids.len<count	false	refused	4	if ids.len<count: return -1
-editor.lsrk	44	1	ids.len<count	true	refused	3	if ids.len<count: return -1
-editor.lsrk	45	1	<	<=	refused	0	for i in 0..<count:
-editor.lsrk	56	1	!=	==	refused	3	if rows.len%5!=0: return PLAN_CODE_BAD_ROW
+driver.lsrk	48	1	!=	==	refused	32	if history[at]!=1 or history[at+1]!=1 or history[at+2]!=as_u64(i): return 11
+driver.lsrk	48	1	or	and	refused	34	if history[at]!=1 or history[at+1]!=1 or history[at+2]!=as_u64(i): return 11
+driver.lsrk	53	1	>	>=	refused	30	if i>0 and kind==3 and op!=31: return 11
+driver.lsrk	53	1	!=	==	refused	43	if i>0 and kind==3 and op!=31: return 11
+driver.lsrk	56	1	i==2 and op!=23	true	refused	44	if i==2 and op!=23: return 11
+driver.lsrk	57	1	>=	>	refused	40	if i>=3:
+driver.lsrk	77	1	not cli_compile_warnings(turn:, edit rows: warnings, first: 0, syntax_errors: false)	true	refused	0	if not cli_compile_warnings(turn:, edit rows: warnings, first: 0, syntax_errors: false): return 11
+driver.lsrk	92	1	fields.len%6!=0	false	refused	27	if fields.len%6!=0: return -2
+driver.lsrk	103	1	not cli_diagnostic_write(rows:, batch:, index: i, edit dst: dst.tail_mut(i*6))	true	refused	0	if not cli_diagnostic_write(rows:, batch:, index: i, edit dst: dst.tail_mut(i*6)): return -1
+driver.lsrk	131	1	not	(removed)	refused	30	if not deps.push(CliPackage(name: packages[at], version: packages[at+1], root: packages[at+2], manifest: packages[at+3])): return -3
+editor.lsrk	8	1	false	true	refused	37	let row=CliTsType(kind: 0, elem: CLI_EMIT_NONE, first: 0, count: 0, name: CLI_EMIT_NONE, alias: CLI_EMIT_NONE, present: false)
+editor.lsrk	16	1	answers.len-at<5	false	refused	29	if answers.len-at<5: return -2
+editor.lsrk	25	1	alias!=CLI_EMIT_NONE and alias>=strings	true	refused	34	if alias!=CLI_EMIT_NONE and alias>=strings: return -2
+editor.lsrk	26	1	true	false	refused	36	let row=CliTsType(kind:, elem: nodes.len, first: fields.len, count:, name:, alias:, present: true)
+editor.lsrk	30	1	==	!=	refused	37	if node.kind==4 or node.kind==5:
+editor.lsrk	32	1	<	<=	refused	0	for j in 0..<count:
+editor.lsrk	37	1	not cli_emit_pending(edit nodes:)	false	refused	33	if not cli_emit_pending(edit nodes:): return -3
+editor.lsrk	60	1	not cli_emit_inline(p:, nodes:, fields:, edit w:, edit dst:, edit noted:, id: 0, body:) and w.status!=-4	false	refused	58	if not cli_emit_inline(p:, nodes:, fields:, edit w:, edit dst:, edit noted:, id: 0, body:) and w.status!=-4: return w.status
+editor.lsrk	61	1	found.len==0 or (found.len-1)/2<noted.len	true	refused	33	if found.len==0 or (found.len-1)/2<noted.len: return -1
+editor.lsrk	86	1	ids.len<count	true	refused	37	if ids.len<count: return -1
+summary.lsrk	4	1	!=	==	refused	40	if fields.len!=0: return fields.at(i)
+summary.lsrk	16	1	t.kind==1	true	refused	40	if t.kind==1:
+summary.lsrk	19	1	==	!=	refused	34	if t.size==0:
+summary.lsrk	48	1	not cli_ts_note(edit nodes:, id: i, node: cli_ts_plan_node(row:))	true	refused	0	if not cli_ts_note(edit nodes:, id: i, node: cli_ts_plan_node(row:)): return false
+summary.lsrk	77	1	==	!=	refused	33	let parens=t.kind==5 and (inner.kind==4 or (inner.kind==2 and inner.count>1))
+summary.lsrk	78	1	frame.next==0	false	refused	53	if frame.next==0:
+summary.lsrk	94	1	!=	==	refused	41	if span.size!=0 and (not body or top!=0):
+summary.lsrk	103	1	!=	==	refused	38	if frame.next!=0:
+summary.lsrk	145	1	j>0	true	refused	44	if j>0:
+summary.lsrk	187	1	true	false	refused	37	if not cli_emit_inline(p:, nodes:, fields:, edit w:, edit dst:, edit noted:, id: i, body: true): return false

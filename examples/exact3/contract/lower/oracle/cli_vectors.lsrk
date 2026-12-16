@@ -1,0 +1,143 @@
+// Inputs and answers come from the Rust-produced TSV files. All calls
+// below enter through the sibling files the CLI actually vendors.
+fn cli_words(data: Slice[u8], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if data.len%4!=0 or data.len/4>dst.len: return 4294967295
+  for i in 0..<data.len/4: dst[i]=data.read_u32_le(i*4)
+  return data.len/4
+
+fn cli_equal_words(rows: Slice[u32], count: u32, want: Slice[u8]) -> bool:
+  facets fuel
+  if want.len%4!=0 or count!=want.len/4 or count>rows.len: return false
+  for i in 0..<count:
+    if rows[i]!=want.read_u32_le(i*4): return false
+  return true
+
+fn cli_valued(name, text, nodes, expected: Slice[u8]) -> bool:
+  facets fuel
+  var input: FixedArray[u32,9]=fixed_new()
+  var ids: FixedArray[u8,256]=fixed_new()
+  let n=cli_words(data: nodes, edit dst: input.as_mut_slice())
+  let count=cl_cli_row_styles(name:, text:, nodes: input.as_slice().take(n), edit ids: ids.as_mut_slice())
+  return count==expected.len and ids.as_slice().eq_at(0, expected)
+
+fn cli_resolve(data, name: Slice[u8], status, ordinal: u32, msg: Slice[u8], known: u32) -> bool:
+  facets fuel
+  var slots: FixedArray[u32,320]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  var meta: FixedArray[u32,3]=fixed_new()
+  let resolver=cl_cli_params_new(generation: 5, data:, edit slots: slots.as_mut_slice())
+  if resolver.status!=0: return false
+  if cl_cli_params_names(resolver:, generation: 5, data:, slots: slots.as_slice(), name:)!=(known==1): return false
+  let r=cl_cli_params_resolve(resolver:, generation: 5, data:, slots: slots.as_slice(), name:, edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if r!=status or meta[0]!=ordinal or meta[2]!=known: return false
+  return meta[1]==msg.len and dst.as_slice().eq_at(0, msg)
+
+fn cli_entries(data, entries, want, msg: Slice[u8]) -> bool:
+  facets fuel
+  var slots: FixedArray[u32,320]=fixed_new()
+  var dst: FixedArray[u8,2048]=fixed_new()
+  var rows: FixedArray[u32,64]=fixed_new()
+  let resolver=cl_cli_params_new(generation: 7, data:, edit slots: slots.as_mut_slice())
+  if resolver.status!=0: return false
+  if cl_cli_params_lines(resolver:, generation: 7, data:, slots: slots.as_slice(), entries:, edit rows: rows.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  if not cli_equal_words(rows: rows.as_slice(), count: want.len/4, want:): return false
+  if want.len!=0 and rows[want.len/4-1]!=msg.len: return false
+  return dst.as_slice().eq_at(0, msg)
+
+fn cli_range(present: bool, text: Slice[u8], status: u32, want, why: Slice[u8]) -> bool:
+  facets fuel
+  var dst: FixedArray[u8,128]=fixed_new()
+  let declaration=ClParamToken(token: 0, full: 0, identity: 0, param: 0, package: 4294967295, root: 0)
+  let r=cl_cli_params_fold(declaration:, identity: b"x.forma#X", file: b"x.forma", present: true, bounded: present, text:, edit why: dst.as_mut_slice())
+  if r.status!=status or not r.from_design: return false
+  if status==3: return true
+  if status==1: return r.diagnostic==why.len and dst.as_slice().eq_at(0, why)
+  let low=(as_u64(want.read_u32_le(4))<<32)|as_u64(want.read_u32_le(0))
+  let high=(as_u64(want.read_u32_le(12))<<32)|as_u64(want.read_u32_le(8))
+  return r.low==low and r.high==high
+
+fn cli_tree(rows, edges, want: Slice[u8]) -> bool:
+  facets fuel
+  var nodes: FixedArray[u32,256]=fixed_new()
+  var links: FixedArray[u32,64]=fixed_new()
+  var code: FixedArray[u8,512]=fixed_new()
+  let n=cli_words(data: rows, edit dst: nodes.as_mut_slice())
+  let m=cli_words(data: edges, edit dst: links.as_mut_slice())
+  let size=cl_cli_eval_code(rows: nodes.as_slice().take(n), edges: links.as_slice().take(m), edit code: code.as_mut_slice(), expr: n/5-1, scope: 0)
+  return size==want.len and code.as_slice().eq_at(0, want)
+
+fn cli_route(text, fields, want: Slice[u8]) -> bool:
+  facets fuel
+  var words: FixedArray[u32,64]=fixed_new()
+  var selected: FixedArray[u32,16]=fixed_new()
+  let n=cli_words(data: fields, edit dst: words.as_mut_slice())
+  let count=cl_cli_routes(text:, fields: words.as_slice().take(n), edit selected: selected.as_mut_slice())
+  return cli_equal_words(rows: selected.as_slice(), count:, want:)
+
+fn cli_evaluation(flags: Slice[u8], count: u32, want: Slice[u8]) -> bool:
+  facets fuel
+  var words: FixedArray[u32,8]=fixed_new()
+  var cursor: FixedArray[u32,5]=fixed_new()
+  var items: FixedArray[u32,24]=fixed_new()
+  var errors: FixedArray[u32,8]=fixed_new()
+  let n=cli_words(data: flags, edit dst: words.as_mut_slice())
+  for i in 0..<17:
+    let step=cl_cli_eval_step(has_rhs: words.as_slice().take(n), edit cursor: cursor.as_mut_slice(), edit items: items.as_mut_slice(), edit errors: errors.as_mut_slice(), reply: as_u32(i!=0), value: i, locale: false, format_ready: false)
+    let request=step>>32
+    if request==6: return count==0 and n==0
+    if request==4:
+      if cursor[3]!=count or count==0: return false
+      for j in 0..<count:
+        if items[j*3]!=want.read_u32_le(j*8): return false
+        if (items[j*3+2]!=4294967295)!=(want.read_u32_le(j*8+4)!=0): return false
+      return true
+    if request!=1 and request!=2: return false
+  return false
+
+fn cli_order(data, rows: Slice[u8], split: u32, keep: bool, want: Slice[u8]) -> bool:
+  facets fuel
+  var words: FixedArray[u32,512]=fixed_new()
+  var order: FixedArray[u32,64]=fixed_new()
+  let n=cli_words(data: rows, edit dst: words.as_mut_slice())
+  let active=words.as_slice().take(n)
+  var count: u32=0
+  if keep:
+    count=cl_cli_plan_warnings(data:, rows: active, ranked: n/9, edit order: order.as_mut_slice())
+  else:
+    var job=cl_cli_plan_begin(generation: 2, checked: 1, wrapper: false, flags: 0)
+    job.phase=14
+    job.pending=1
+    count=cl_cli_plan_finish(edit state: job, generation: 2, data:, errors: active, assets: split, edit order: order.as_mut_slice())
+    if (job.phase==15)!=(count==0): return false
+  return cli_equal_words(rows: order.as_slice(), count:, want:)
+
+fn cli_capture(tag, payload, expected: u32, mapped, callers: bool) -> bool:
+  let lease=cl_cli_sites_begin(generation: 8, sites: 1, sources: 2, count: 1, design: 4294967295, capture: ClCaptureSites(tag:, payload:))
+  if not mapped: return lease.mask==4294967295
+  return lease.mask==expected and ((lease.mask&2)!=0)==callers
+
+fn cli_written(path: Slice[u8], index: u32) -> bool:
+  facets fuel
+  var spans: Arena[CsAstSpan]=arena_new(0)
+  var nodes: Arena[ClCliNode]=arena_new(0)
+  var styles: Arena[ClCliStyle]=arena_new(0)
+  if path.len==0 or not cli_sites_test_spans(edit spans:): return false
+  var lease=cl_cli_sites_begin(generation: 8, sites: 1, sources: 2, count: 2, design: 4294967295, capture: ClCaptureSites(tag: 1, payload: 0))
+  if not cl_cli_sites_node(edit lease:, generation: 8, spans:, edit nodes:, site: cli_sites_test_node(parent: 4294967295)): return false
+  let origin=ClOrigin(tag: as_u32(path[0]), payload: 0)
+  if not cl_cli_sites_style(edit lease:, generation: 8, spans:, edit nodes:, edit styles:, row: 1, origin:, path:, written: 2, name: 7, omitted: false): return false
+  if index==4294967295: return styles.at(0).span==0
+  return styles.at(0).span==2
+
+fn cli_region(n, owners: u64, spans: u32, expected: Slice[u8]) -> bool:
+  facets fuel
+  var data: Arena[CsAstSpan]=arena_new(0)
+  var links: Arena[ClCliLink]=arena_new(0)
+  var dst: FixedArray[u8,256]=fixed_new()
+  if not cli_sites_test_spans(edit spans: data): return false
+  var lease=cl_cli_sites_begin(generation: 8, sites: 1, sources: 2, count: 2, design: 4294967295, capture: ClCaptureSites(tag: 1, payload: 0))
+  for i in 0..<spans:
+    if not cl_cli_sites_link(edit lease:, generation: 8, spans: data, edit links:, kind: 2, id: as_u64(i), span: 0, end: 1): return false
+  let status=cl_cli_sites_publish(edit lease:, generation: 8, plan: 1, nodes: 0, uses: 0, regions: n, owners:, edit dst: dst.as_mut_slice())
+  return status==expected.len and dst.as_slice().eq_at(0, expected) and (status==0)==(lease.plan==1)

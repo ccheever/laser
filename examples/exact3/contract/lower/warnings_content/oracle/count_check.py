@@ -11,6 +11,20 @@ def compare(run,tree,work,oracle):
         pattern=r'^pub fn cl_warnings_'+name+r'\(.*?\{'
         bindings,n=re.subn(pattern,lambda m:m[0]+f'\n    crate::{counter}.fetch_add(1,crate::Ordering::Relaxed);',bindings,flags=re.M)
         assert n==1,name
+    skip={'walk':'0','type':'0','sites':'true'}
+    for i,(name,default) in enumerate(skip.items(),1):
+        pattern=r'^pub fn cl_warnings_count_'+name+r'\(.*?\{'
+        patch=f'\n    if crate::SKIP.load(crate::Ordering::Relaxed)=={i} {{ eprintln!("skipped {name}"); return Ok({default}); }}'
+        bindings,n=re.subn(pattern,lambda m:m[0]+patch,bindings,flags=re.M)
+        assert n==1,name
+    # Keep both actual K calls for this fault. A counter alone cannot
+    # detect an adapter that ignores the returned diagnostics.
+    start=bindings.index('pub fn cl_warnings_content(')
+    end=bindings.index('    Ok(out_ret)',start)
+    assert '\n}' not in bindings[start:end] and 'laser_cl_warnings_content(' in bindings[start:end]
+    bindings=bindings[:end]+"""
+    if op==21 && crate::DROP_REPLY.load(crate::Ordering::Relaxed) { return Ok(0); }
+"""+bindings[end:]
     (d/'abi/content.rs').write_text(bindings)
     shutil.copyfile(tree/'contract/lower/src/warnings/counts.rs',d/'original.rs')
     shutil.copyfile(oracle/'count_random.rs',d/'probe.rs')
@@ -32,6 +46,11 @@ def compare(run,tree,work,oracle):
     run(['rustc','--edition=2021','-Cpanic=abort','-O','-Awarnings','probe.rs','-L..','-lstatic=content',*flags],d)
     skipped=run(['./probe','--substitute-rust'],d,failure=True)
     assert 'count adapter bypassed K' in skipped
+    for name in skip:
+        fault=run(['./probe','--skip-'+name],d,failure=True)
+        assert 'skipped '+name in fault and 'panicked' in fault,(name,fault[-250:])
+    replaced=run(['./probe','--replace-reply'],d,failure=True)
+    assert 'first differing count job' in replaced,replaced[-400:]
     bounds=run(['./probe','--bounds'],d)
     malformed,depth=map(int,re.findall(r'\d+',bounds))
     assert malformed>0 and depth>=16384
@@ -40,4 +59,4 @@ def compare(run,tree,work,oracle):
     cases,diagnostics=map(int,result.split())
     assert cases>=1_000_000 and diagnostics>0
     print(f'Exact count visitor comparison: {cases} jobs, {diagnostics} diagnostics',flush=True)
-    return dict(malformed=malformed,depth=depth,jobs=cases,diagnostics=diagnostics,seed=813,rust_substitution_rejected=True)
+    return dict(malformed=malformed,depth=depth,jobs=cases,diagnostics=diagnostics,seed=813,rust_substitution_rejected=True,reply_replacement_rejected=True,service_skips_rejected=list(skip))

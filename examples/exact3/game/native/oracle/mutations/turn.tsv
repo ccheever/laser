@@ -1,5 +1,9 @@
 file	line	class	was	became	result	seconds	source
-turn.lsrk	31	1	request==3	false	refused	42	if request==3:
-turn.lsrk	48	1	request==7 or request==8	true	refused	34	if request==7 or request==8:
-turn.lsrk	73	1	>=	>	refused	35	if streak>=4: return streak+257
-turn.lsrk	73	1	streak>=4	true	refused	31	if streak>=4: return streak+257
+turn.lsrk	25	1	or	and	refused	62	if s[5]==1 or s[5]==2 or (s[6]!=0 and seed!=3): s[14]=1
+turn.lsrk	26	1	s[14]!=0 or s[5]==3	false	refused	60	if s[14]!=0 or s[5]==3: s[4]=1
+turn.lsrk	31	1	request==3	false	refused	30	if request==3:
+turn.lsrk	45	1	==	!=	refused	58	if request==7 and reply==0:
+turn.lsrk	48	1	request==7 or request==8	true	refused	28	if request==7 or request==8:
+turn.lsrk	56	1	shown!=0	true	refused	63	if shown!=0: s[4]=1
+turn.lsrk	73	1	>=	>	refused	41	if streak>=4: return streak+257
+turn.lsrk	73	1	streak>=4	true	refused	47	if streak>=4: return streak+257

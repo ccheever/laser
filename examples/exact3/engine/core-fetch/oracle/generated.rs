@@ -47,6 +47,14 @@ fn ask(_: &Plan, _: u32) -> bool {
     true
 }
 
+// The entry being checked, for corrupting K's output in the trace build.
+#[cfg(fetch_trace)]
+static CURRENT: std::sync::Mutex<&'static str> = std::sync::Mutex::new("");
+#[cfg(fetch_trace)]
+pub fn corrupting() -> bool {
+    std::env::var("CORRUPT_ENTRY").map_or(false, |e| e == *CURRENT.lock().unwrap())
+}
+
 #[cfg(fetch_trace)]
 fn check_widths() {
     use candidate::wire::{end, Wire};
@@ -142,7 +150,16 @@ fn main() {
         let bytes = data.as_slice();
         macro_rules! check {
             ($name:literal,$condition:expr,$input:expr) => {
-                if !$condition {
+                #[cfg(fetch_trace)]
+                {
+                    *CURRENT.lock().unwrap() = $name;
+                }
+                let same = $condition;
+                #[cfg(fetch_trace)]
+                {
+                    *CURRENT.lock().unwrap() = "";
+                }
+                if !same {
                     eprintln!(
                         "DIFFERENCE {} row {} seed {} input {:?}",
                         $name, i, x, $input
@@ -153,9 +170,15 @@ fn main() {
                 eprintln!("checked {}", $name);
             };
         }
-        let a = reference::decode(&p, row, ty, bytes, None);
-        let b = candidate::decode(&p, row, ty, bytes, None);
-        check!("decode", values(&a.0, &b.0) && observed(&a.1, &b.1), bytes);
+        check!(
+            "decode",
+            {
+                let a = reference::decode(&p, row, ty, bytes, None);
+                let b = candidate::decode(&p, row, ty, bytes, None);
+                values(&a.0, &b.0) && observed(&a.1, &b.1)
+            },
+            bytes
+        );
         check!(
             "reply",
             values(

@@ -1,0 +1,20 @@
+from "types.lsrk" import FhDirectory
+from "directory_owner.lsrk" import directory_new
+
+pub fn native_directory(lo: u64, hi: u64, options: u32, config: u32, testing: bool) -> FhDirectory:
+	var d=directory_new(options:,config:,unguarded: false)
+	d.partition_lo=lo
+	d.partition_hi=hi
+	if testing:
+		d.draws=lo^24301
+		d.descriptors=8
+	return d
+
+pub fn native_instrument(edit d: FhDirectory, cap: u64, seed: u32, exhausted: u32, trace: u32, draws: u64) -> bool:
+	requires seed<=3
+	d.descriptors=cap
+	d.descriptor_seed=seed
+	d.exhaustion=exhausted
+	d.trace=trace
+	d.draws=draws
+	return true

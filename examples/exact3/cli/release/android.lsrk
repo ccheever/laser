@@ -1,0 +1,93 @@
+from "android_staging.lsrk" import XcliAndroidStaging, xcli_android_stage, xcli_android_advance
+
+// Facts are the ordered raw command flags, including presence rather
+// than the trimmed values. A missing profile is the direct profile.
+@export_abi
+pub fn xcli_android_begin(flags: Slice[u32],profile: Slice[u8]) -> XcliAndroidStaging:
+	requires flags.len>=10
+	facets fuel
+	var apple=false
+	for i in 4..<10:
+		if flags[i]!=0: apple=true
+	let direct=flags[2]==0 and (flags[3]==0 or (profile.len==6 and profile.eq_at(0,b"direct")))
+	return xcli_android_stage(release: flags[0]!=0,custom: flags[1]!=0,direct:,apple:)
+
+@export_abi
+pub fn xcli_android_reply(edit s: XcliAndroidStaging,reply: u32,bytes: Slice[u8]) -> bool:
+	requires s.step>=1 and s.step<=8
+	return xcli_android_advance(edit s:,reply:,bytes:)
+
+fn xcli_android_result(s: XcliAndroidStaging,mode,path,bytes: Slice[u8],permit: bool,edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not s.published or not s.staged: return -2
+	if d.len<64: return -1
+	if not xtc_cache_digest(input: bytes,edit dst: d.take_mut(64)): return -2
+	var p: u32=68
+	xcli_p_b(edit d:,edit p:,s: b"{\x22target\x22:\x22android\x22,\x22release\x22:")
+	if s.release: xcli_p_b(edit d:,edit p:,s: b"true")
+	else: xcli_p_b(edit d:,edit p:,s: b"false")
+	xcli_p_b(edit d:,edit p:,s: b",\x22profile\x22:\x22direct\x22,\x22build_mode\x22:")
+	xcli_p_b(edit d:,edit p:,s: mode)
+	xcli_p_b(edit d:,edit p:,s: b",\x22bundle\x22:")
+	if not xcli_c_quoted(edit d:,edit p:,s: path): return -1
+	xcli_p_b(edit d:,edit p:,s: b",\x22signing\x22:\x22local-test\x22,\x22permits_native_code_ota\x22:")
+	if permit: xcli_p_b(edit d:,edit p:,s: b"true")
+	else: xcli_p_b(edit d:,edit p:,s: b"false")
+	xcli_p_b(edit d:,edit p:,s: b",\x22privacy_manifest\x22:null,\x22symbol_archive\x22:null}")
+	xcli_p_close(edit d:,p:,start: 64)
+	xcli_p_b(edit d:,edit p:,s: b"Android APK for local testing (test key): ")
+	xcli_p_b(edit d:,edit p:,s: path)
+	if p>d.len: return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_android_packet(s: XcliAndroidStaging,destination,mode,path,detail,bytes: Slice[u8],permit: bool,edit d: Slice[u8]) -> i64:
+	facets fuel
+	if as_u64(destination.len)+as_u64(mode.len)+as_u64(path.len)*2+as_u64(detail.len)>4294966271: return -2
+	let step=s.step
+	if step==9: return xcli_android_result(s:,mode:,path:,bytes:,permit:,edit d:)
+	var p: u32=0
+	if step==1: xcli_p_b(edit d:,edit p:,s: b"app.contract")
+	else if step==2: xcli_p_b(edit d:,edit p:,s: b"EXACT_TOOLCHAIN_ROOT")
+	else if step==3:
+		if s.root: xcli_p_s(edit d:,edit p:,s: b"")
+		else: xcli_p_s(edit d:,edit p:,s: b"..")
+		xcli_p_s(edit d:,edit p:,s: b"android/hybrid/build.sh")
+	else if step==4:
+		if s.custom: xcli_p_b(edit d:,edit p:,s: destination)
+		else: xcli_p_b(edit d:,edit p:,s: b".exact/build/android")
+	else if step==5: xcli_p_b(edit d:,edit p:,s: b".exact-apk-")
+	else if step==6:
+		if not s.staged: return -2
+		xcli_p_s(edit d:,edit p:,s: b"app.apk")
+		xcli_p_s(edit d:,edit p:,s: b"sh")
+		xcli_p_s(edit d:,edit p:,s: b"--out")
+		xcli_p_s(edit d:,edit p:,s: b"--profile")
+		if s.release: xcli_p_s(edit d:,edit p:,s: b"release")
+		else: xcli_p_s(edit d:,edit p:,s: b"host-dev")
+		xcli_p_s(edit d:,edit p:,s: b"--core")
+	else if step==7: return 0
+	else if step==8: xcli_p_b(edit d:,edit p:,s: b"app.apk")
+	else if step==10: xcli_p_b(edit d:,edit p:,s: b"Run exact build android in an app directory with app.contract.")
+	else if step==11: xcli_p_b(edit d:,edit p:,s: b"The Android builder creates a locally signed APK for device testing. Use the direct profile without --unsigned.")
+	else if step==12: xcli_p_b(edit d:,edit p:,s: b"Android uses the package declared in app.json. Remove Apple-only build options.")
+	else if step==13: xcli_p_b(edit d:,edit p:,s: b"This toolchain has no Android builder. Use a source toolchain with android/hybrid/build.sh and the Android SDK.")
+	else if step==14 or step==20:
+		xcli_p_b(edit d:,edit p:,s: path)
+		xcli_p_b(edit d:,edit p:,s: b": ")
+		xcli_p_b(edit d:,edit p:,s: detail)
+	else if step==15: xcli_p_b(edit d:,edit p:,s: detail)
+	else if step==16:
+		xcli_p_b(edit d:,edit p:,s: b"Cannot start the Android builder: ")
+		xcli_p_b(edit d:,edit p:,s: detail)
+	else if step==17:
+		xcli_p_b(edit d:,edit p:,s: b"Android build failed (")
+		xcli_p_b(edit d:,edit p:,s: detail)
+		xcli_p_b(edit d:,edit p:,s: b").\n")
+	else if step==18:
+		xcli_p_b(edit d:,edit p:,s: b"No verified Android APK: ")
+		xcli_p_b(edit d:,edit p:,s: detail)
+	else if step==19: xcli_p_b(edit d:,edit p:,s: b"The Android builder did not return a packaged APK.")
+	else: return -2
+	if p>d.len: return -1
+	return as_i64(p)

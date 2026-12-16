@@ -1,3 +1,13 @@
-// The live marked frame must be reborrowed by argument evaluation.
+// A marker has to forward the suspended frame's evaluator into the
+// argument visit. Even the scalar reduction has a concrete caller.
+fn eo_visit(eval: fn(u32) -> u32, code: u32) -> u32:
+	return eval(code)
+
 fn eo_mark(resume: fn(u32) -> u32, frame: u32) -> u32:
-	return resume(frame)
+	return eo_visit(resume,frame)
+
+fn eo_slot(id: u32) -> u32:
+	return id
+
+pub fn eo_body(frame: u32) -> u32:
+	return eo_mark(eo_slot,frame)

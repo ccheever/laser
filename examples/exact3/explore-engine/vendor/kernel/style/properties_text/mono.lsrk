@@ -1,0 +1,174 @@
+// Mark the leading byte of each retained scalar. Delaying the first
+// space preserves its run (and thus the correct font and edge width).
+fn ks_pt_collapse(s: Slice[u8],white: u32,edit marks: Slice[u8]) -> unit:
+	facets fuel
+	var at: u32=0
+	var pending=s.len
+	var previous=SC_NONE
+	var breaks=false
+	for i in 0..<s.len: marks[i]=0
+	while at<s.len:
+		let v=base_scalar(s:,at:)
+		let c=as_u32(v)
+		if white!=1 and white!=4 and (c==32 or c==9 or c==10 or c==13):
+			if pending==s.len: pending=at
+			if c==10:
+				breaks=true
+				if white==3: marks[at]=2
+		else:
+			if pending!=s.len and previous!=SC_NONE:
+				if not breaks or (white!=3 and previous!=8203 and c!=8203): marks[pending]=1
+			pending=s.len
+			breaks=false
+			previous=c
+			if c==10: marks[at]=2
+			else if base_whitespace(c): marks[at]=1
+			else: marks[at]=3
+		at=as_u32(v>>32)
+
+fn ks_pt_max(a,b: f32) -> f32:
+	if b!=b or a>b: return a
+	if a==b: return f32_from_bits(f32_to_bits(a)&f32_to_bits(b))
+	return b
+
+fn ks_pt_lh(size,scale: f32,present,bits: u32) -> f32:
+	if present!=0: return f32_from_bits(bits)
+	return size*scale
+
+// Fold a completed line before reusing its storage. Word wrapping
+// discards trailing space, while a forced line break preserves it.
+fn ks_pt_line(count: u64,clamp: u32,edit line: Slice[f32]) -> u64:
+	let next=count+1
+	if clamp==0 or count<as_u64(clamp):
+		if count==0: line[7]=line[1]
+		line[8]+= (line[1]-line[4])+(line[2]-line[5])
+		line[9]=ks_pt_max(a: line[9],b: line[0])
+		line[10]=line[6]*f64_to_f32(i64_to_f64(as_i64(next)))+line[8]
+	line[0]=0.0
+	line[1]=line[4]
+	line[2]=line[5]
+	line[3]=0.0
+	return next
+
+fn ks_pt_place(w,limit: f32,limited: bool,count: u64,clamp: u32,edit line: Slice[f32]) -> u64:
+	if limited and line[0]>0.0 and line[0]+w>limit:
+		line[0]-=line[3]
+		return ks_pt_line(count:,clamp:,edit line:)
+	line[3]=0.0
+	return count
+
+fn ks_pt_word(glyphs: Slice[f32],limit: f32,limited,split: bool,count: u64,clamp: u32,edit line: Slice[f32]) -> u64:
+	if glyphs.len==0: return count
+	var width: f32=0.0
+	for i in 0..<glyphs.len: width+=glyphs[i]
+	var n=ks_pt_place(w: width,limit:,limited:,count:,clamp:,edit line:)
+	if split and limited and width>limit:
+		for i in 0..<glyphs.len:
+			let w=glyphs[i]
+			if line[0]>0.0 and line[0]+w>limit:
+				n=ks_pt_line(count: n,clamp:,edit line:)
+				line[0]=w
+			else: line[0]+=w
+	else: line[0]+=width
+	return n
+
+// The caller provides one byte and one advance per source byte.
+// Only the current unbroken word uses the advances. There is no
+// fixed limit on word length, number of lines or number of runs.
+@export_abi
+fn ks_pt_measure(s: Slice[u8],meta,runs: Slice[u32],edit marks: Slice[u8],edit glyphs: Slice[f32],edit dst: Slice[f32]) -> u32:
+	facets fuel
+	if meta.len<13 or runs.len%12!=0 or dst.len<3: return 2
+	if marks.len<s.len or glyphs.len<s.len or not num_utf8(s): return 2
+	let factor=f32_from_bits(meta[0])
+	let scale=f32_from_bits(meta[1])
+	let baseline=f32_from_bits(meta[2])
+	let size=f32_from_bits(meta[3])
+	let white=meta[6]
+	let clamp=meta[10]
+	var height=ks_pt_lh(size:,scale:,present: meta[5],bits: meta[4])
+	var tallest=height
+	let count=runs.len/12
+	var end: u32=0
+	for i in 0..<count:
+		let p=i*12
+		if runs[p]<end or runs[p]>s.len: return 2
+		end=runs[p]
+		if end<s.len and (s[end]&192)==128: return 2
+		let h=ks_pt_lh(size: f32_from_bits(runs[p+1]),scale:,present: runs[p+3],bits: runs[p+4])
+		if runs[p+7]==0: height=ks_pt_max(a: height,b: h)
+		tallest=ks_pt_max(a: tallest,b: h)
+	if end!=s.len: return 2
+	ks_pt_collapse(s:,white:,edit marks:)
+	let limited=white!=2 and white!=4 and meta[8]!=1
+	let split=meta[7]!=0 and (meta[8]!=2 or meta[7]==2)
+	var limit: f32=0.0
+	if meta[8]==0: limit=ks_pt_max(a: 0.0,b: f32_from_bits(meta[9]))
+	var line: FixedArray[f32,11]=fixed_new()
+	line[4]=height*baseline
+	line[5]=height*(1.0-baseline)
+	line[1]=line[4]
+	line[2]=line[5]
+	line[6]=height
+	var start: u32=0
+	var n: u64=0
+	var pending: u32=0
+	var any=false
+	for i in 0..<count:
+		let p=12*i
+		let sz=f32_from_bits(runs[p+1])
+		if runs[p+7]!=0:
+			any=true
+			n=ks_pt_word(glyphs: glyphs.take(pending),limit:,limited:,split:,count: n,clamp:,edit line: line.as_mut_slice())
+			pending=0
+			let h=ks_pt_lh(size: sz,scale:,present: runs[p+3],bits: runs[p+4])
+			let boxH=f32_from_bits(runs[p+9])
+			let boxW=f32_from_bits(runs[p+8])
+			let above=sc_ascent(height: boxH,align: runs[p+10],shift: f32_from_bits(runs[p+11]),ascent: h*baseline,descent: h*(1.0-baseline),x_height: sz*0.5)
+			n=ks_pt_place(w: boxW,limit:,limited:,count: n,clamp:,edit line: line.as_mut_slice())
+			line[0]+=boxW
+			line[1]=ks_pt_max(a: line[1],b: above)
+			line[2]=ks_pt_max(a: line[2],b: boxH-above)
+		else:
+			let stop=runs[p]
+			var first=stop
+			var last=start
+			for j in start..<stop:
+				if marks[j]!=0:
+					if first==runs[p]: first=j
+					last=j
+			let advance=sz*factor+f32_from_bits(runs[p+2])
+			for j in start..<stop:
+				if marks[j]==0: continue
+				any=true
+				var left: f32=0.0
+				var right: f32=0.0
+				if j==first: left=f32_from_bits(runs[p+5])
+				if j==last: right=f32_from_bits(runs[p+6])
+				let w=advance+left+right
+				if marks[j]==3:
+					glyphs[pending]=w
+					pending+=1
+				else:
+					n=ks_pt_word(glyphs: glyphs.take(pending),limit:,limited:,split:,count: n,clamp:,edit line: line.as_mut_slice())
+					pending=0
+					if marks[j]==2: n=ks_pt_line(count: n,clamp:,edit line: line.as_mut_slice())
+					else if line[0]>0.0:
+						line[0]+=w
+						line[3]+=w
+		start=runs[p]
+	if not any: return 0
+	n=ks_pt_word(glyphs: glyphs.take(pending),limit:,limited:,split:,count: n,clamp:,edit line: line.as_mut_slice())
+	line[0]-=line[3]
+	n=ks_pt_line(count: n,clamp:,edit line: line.as_mut_slice())
+	dst[0]=line[9]
+	dst[1]=line[10]
+	dst[2]=line[7]
+	if meta[11]!=0:
+		let last=line[10]-tallest+tallest*baseline
+		let e=ScEdges(text_over: 0.0,cap_over: line[7]-0.7*size,ex_over: line[7]-0.5*size,alphabetic_under: last,text_under: line[10])
+		let m=ScTextMetrics(width: line[9],height: line[10],has_baseline: true,baseline: line[7],pending: false)
+		let t=sc_trimmed(trim: meta[11],edge: meta[12],m:,e:)
+		dst[1]=t.metrics.height
+		dst[2]=t.metrics.baseline
+	return 1

@@ -1,0 +1,104 @@
+// Pinned schema. Offsets address the start of each tag followed by its UTF-8 key.
+const AST_CORE_ADMISSION_DIGEST: Slice[u8]=b"4204034edcae1d25a9ec30d50d06d5f47fc71c646dded35877589eb7068969af"
+const AST_TABLE_0: Slice[u8]=b"\x05$schema\x05android\x06app\x04apple\x04audio_session\x04auth\x05background_color\x05before_build\x05brand\x01categories\x04color_scheme_dark\x05commands\x04config\x04data\x03deploy\x05description\x05dev\x05display\x05display_override\x03env\x05event_streams\x04file_handlers\x05forma\x04frame_health\x04grants\x04hatches\x06host\x01icons\x05id\x04implementations\x05install\x04intents\x05lang\x04launch\x05launch_handler\x04link\x04live_activities\x04moduleConfig\x04modules\x01name\x01open_url\x01orientation\x04packages\x04permissions\x04preload\x05privacy_policy\x04protocol_handlers\x04purchases\x04rust\x05server\x04share_target\x01short_name\x04shortcuts\x05start_url\x04strings\x05theme_color\x05toolchain\x05toolchainRelease\x05toolchainTrustMigrated\x05toolchainVerifiedRelease\x03typescript\x01userInterfaceStyle\x05verify\x04watch\x05web\x05web_closure_limit\x05web_drawers\x05web_entries\x05web_host\x05web_live_markdown\x05web_previews\x05web_settings\x05web_shortcuts\x05web_tooltips\x05web_worlds\x04widgets\x04worlds"
+const AST_INDEX_0: Slice[u8]=b"\x00\x00\x08\x00\x10\x00\x14\x00\x1a\x00(\x00-\x00>\x00K\x00Q\x00\x5c\x00n\x00w\x00~\x00\x83\x00\x8a\x00\x96\x00\x9a\x00\xa2\x00\xb3\x00\xb7\x00\xc5\x00\xd3\x00\xd9\x00\xe6\x00\xed\x00\xf5\x00\xfa\x00\x00\x01\x03\x01\x13\x01\x1b\x01#\x01(\x01/\x01>\x01C\x01S\x01`\x01h\x01m\x01v\x01\x82\x01\x8b\x01\x97\x01\x9f\x01\xae\x01\xc0\x01\xca\x01\xcf\x01\xd6\x01\xe3\x01\xee\x01\xf8\x01\x02\x02\x0a\x02\x16\x02 \x021\x02H\x02a\x02l\x02\x7f\x02\x86\x02\x8c\x02\x90\x02\xa2\x02\xae\x02\xba\x02\xc3\x02\xd5\x02\xe2\x02\xef\x02\xfd\x02\x0a\x03\x15\x03\x1d\x03$\x03"
+const AST_TABLE_1: Slice[u8]=b"\x01buildNumber\x05command\x01id\x01name\x05origin\x01version"
+const AST_INDEX_1: Slice[u8]=b"\x00\x00\x0c\x00\x14\x00\x17\x00\x1c\x00#\x00+\x00"
+const AST_TABLE_2: Slice[u8]=b"\x05android\x06ios\x05linux\x05macos\x05tvos\x05watchos\x05web\x05windows"
+const AST_INDEX_2: Slice[u8]=b"\x00\x00\x08\x00\x0c\x00\x12\x00\x18\x00\x1d\x00%\x00)\x001\x00"
+const AST_TABLE_3: Slice[u8]=b"\x01alternativeNames\x04appClip\x01appTransportSecurity\x02associatedDomains\x04backgroundModes\x01buildNumber\x01deviceFamily\x04entitlements\x01gameMode\x04icon\x04infoPlist\x04launchImage\x01localNetworking\x01minimumOS\x03resources\x01statusBarHidden\x01urlSchemes\x04webBrowser"
+const AST_INDEX_3: Slice[u8]=b"\x00\x00\x11\x00\x19\x00.\x00@\x00P\x00\x5c\x00i\x00v\x00\x7f\x00\x84\x00\x8e\x00\x9a\x00\xaa\x00\xb4\x00\xbe\x00\xce\x00\xd9\x00\xe4\x00"
+
+fn ast_lookup(table, offsets, key: Slice[u8]) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=offsets.len/2-1
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let pos=mid*2
+		let tag=offsets.read_u16_le(pos)
+		let start=tag+1
+		let end=offsets.read_u16_le(pos+2)
+		let cmp=base_compare(a: table.tail(start).take(end-start), b: key)
+		if cmp==0: return as_u32(table[tag])
+		if cmp<0: lo=mid+1
+		else: hi=mid
+	return 0
+
+@export_abi
+pub fn ast_impact(scope: u32, key: Slice[u8]) -> u32:
+	facets fuel
+	// Matching a known ASCII key also proves UTF-8 validity.
+	if scope==0: return ast_lookup(table: AST_TABLE_0, offsets: AST_INDEX_0, key:)
+	if scope==1: return ast_lookup(table: AST_TABLE_1, offsets: AST_INDEX_1, key:)
+	if scope==2: return ast_lookup(table: AST_TABLE_2, offsets: AST_INDEX_2, key:)
+	if scope==3: return ast_lookup(table: AST_TABLE_3, offsets: AST_INDEX_3, key:)
+	return 0
+
+// Constant export for the public Rust tables. Return tag above the name length.
+fn ast_entry(table, offsets: Slice[u8], i: u32, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if i>=offsets.len/2-1: return 0
+	let tag=offsets.read_u16_le(i*2)
+	let n=offsets.read_u16_le(i*2+2)-tag-1
+	if n>dst.len: return 0
+	for j in 0..<n: dst[j]=table[tag+1+j]
+	return (as_u64(table[tag])<<32)|as_u64(n)
+
+@export_abi
+pub fn ast_constant(scope, i: u32, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if scope==0: return ast_entry(table: AST_TABLE_0, offsets: AST_INDEX_0, i:, edit dst:)
+	if scope==1: return ast_entry(table: AST_TABLE_1, offsets: AST_INDEX_1, i:, edit dst:)
+	if scope==2: return ast_entry(table: AST_TABLE_2, offsets: AST_INDEX_2, i:, edit dst:)
+	if scope==3: return ast_entry(table: AST_TABLE_3, offsets: AST_INDEX_3, i:, edit dst:)
+	if scope!=4 or i!=0 or dst.len<64: return 0
+	for j in 0..<64: dst[j]=AST_CORE_ADMISSION_DIGEST[j]
+	return 64
+
+@export_abi
+pub fn ast_annotation(raw: Slice[u8]) -> u32:
+	if ast_eq(a: raw,b: b"stamp-plist"): return 1
+	if ast_eq(a: raw,b: b"stamp-entitlements"): return 2
+	if ast_eq(a: raw,b: b"stamp-payload"): return 3
+	if ast_eq(a: raw,b: b"native-binary"): return 4
+	if ast_eq(a: raw,b: b"metadata-only"): return 5
+	if ast_eq(a: raw,b: b"scoped"): return 6
+	return 0
+
+// serde's externally tagged unit variants accept either a string or a
+// single property with a null payload. A tag of zero means no variant.
+@export_abi
+pub fn ast_impact_decode(s: Slice[u8]) -> u32:
+	facets fuel
+	var cursor: FixedArray[u32,135]=fixed_new()
+	var raw: FixedArray[u8,18]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	let t=base_pull(s:,edit state: cursor.as_mut_slice())
+	if t==3:
+		if base_pull(s:,edit state: cursor.as_mut_slice())!=5: return 0
+	else:
+		if t!=6: return 0
+	let n=base_unquote(s:,start: cursor[3],edit next: next.as_mut_slice(),edit dst: raw.as_mut_slice())
+	if n<0: return 0
+	if t==3:
+		if base_pull(s:,edit state: cursor.as_mut_slice())!=7: return 0
+		if base_pull(s:,edit state: cursor.as_mut_slice())!=4: return 0
+	if base_pull(s:,edit state: cursor.as_mut_slice())!=0: return 0
+	return ast_annotation(raw.as_slice().take(as_u32(n)))
+
+@export_abi
+pub fn ast_impact_index(index: u64) -> u32:
+	if index>=6: return 0
+	return as_u32(index)+1
+
+@export_abi
+pub fn ast_impact_encode(tag: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if tag==1: return base_quote(s: b"stamp-plist",edit dst:)
+	if tag==2: return base_quote(s: b"stamp-entitlements",edit dst:)
+	if tag==3: return base_quote(s: b"stamp-payload",edit dst:)
+	if tag==4: return base_quote(s: b"native-binary",edit dst:)
+	if tag==5: return base_quote(s: b"metadata-only",edit dst:)
+	if tag==6: return base_quote(s: b"scoped",edit dst:)
+	return -2

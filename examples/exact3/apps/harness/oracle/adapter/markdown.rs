@@ -51,7 +51,7 @@ fn dispatch(op: u32, s: &str) -> Fields {
                     0,
                 )
             }
-            1 => size *= 2,
+            1 => size = super::grow(size) as usize,
             e => panic!("markdown status {e}"),
         }
     }

@@ -55,7 +55,7 @@ layout	replaced=replaced+1	replaced=replaced+0
 layout	width=width+k	width=width-k
 layout	pen=pen+f32_from_bits(kerns	pen=pen-f32_from_bits(kerns
 layout	right=g2_maximum(a: right, b: x1)	right=g2_minimum(a: right, b: x1)
-digest	0xcbf29ce484222325	0xcbf29ce484222324
+digest	var h: u64=0xcbf29ce484222325	var h: u64=0xcbf29ce484222324
 shape	g2_positive(a): return 205	g2_positive(a): return 206
 shape	hx=x+y*half	hx=x+y
 shape	not g2_finite(d)	not g2_finite(c)
@@ -122,7 +122,7 @@ digit	g2_float(glyph+1)	g2_float(glyph+2)
 digit	-height*half	+height*half
 digit	g2_float(col+1)	g2_float(col+2)
 syncorder	flags&8	flags&16
-syncorder	flags&1)	flags&2)
+syncorder	(flags&1)!=0 and mode==0	(flags&2)!=0 and mode==0
 syncorder	w=0xffffff	w=0xffff00
 syncorder	w=0xff000000	w=0xff000100
 syncorder	packed&0xffffffffffffff80	packed&0xffffffffffffffff
@@ -139,7 +139,7 @@ delivery	dst[i*2+1]=raw[i]	dst[i*2+1]=raw[0]
 delivery	(schema>>(raw.len*4))!=0	(schema>>(raw.len*4))==0
 delivery	(schema>>((raw.len-1)*4))==0	(schema>>((raw.len-1)*4))!=0
 shader	flags=flags|2	flags=flags|1
-shader	flags=flags|4	flags=flags|2
+shader	if shared and fixed_strip: flags=flags|4	if shared and fixed_strip: flags=flags|2
 shader	flags=flags|16	flags=flags|8
 shader	flags=flags|32	flags=flags|16
 shader	flags=flags|64	flags=flags|32
@@ -172,7 +172,7 @@ validate	glyphs[p-8]<=glyphs[p]	glyphs[p-8]>=glyphs[p]
 validate	glyphs[p+1]+x	glyphs[p+1]+y
 validate	glyphs[p+2]+y	glyphs[p+2]+x
 validate	replacement: found=i	replacement: found=0
-setpack	sets[j*3]==sets[i*3]	sets[j*3]!=sets[i*3]
+setpack	(directory[at]>>16)==id	(directory[at]>>16)!=id
 setpack	w>8192 or h>8192: return (as_u64(i)	w>=8192 or h>8192: return (as_u64(i)
 setpack	x+w>8192	x+w>=8192
 setpack	y+h>8192	y+h>=8192
@@ -281,3 +281,21 @@ zerotext	if text.len>G2_TEXT_BYTES: return 280	if text.len>=G2_TEXT_BYTES: retur
 validate	bytes:, checked: true)!=0: return 284	bytes:, checked: false)!=0: return 284
 region	bytes: as_u64(rgba.len), checked: true)	bytes: as_u64(rgba.len), checked: false)
 flatplan	(as_u64(w)*%as_u64(h))<<2, checked: false)	(as_u64(w)*%as_u64(h))<<2, checked: true)
+heldpool	r.slot!=query.slot	r.slot==query.slot
+heldpool	changed.start=old.start	changed.start=0
+heldpool	added.start=used	added.start=0
+heldpool	moved.start=moved.start-old.length	moved.start=moved.start
+setpack	directory[at]=(id<<16)|used	directory[at]=(id<<16)|0
+setpack	return directory[at]&65535	return 65535
+registration	bit: 23): flags=flags|4	bit: 23): flags=flags|0
+registration	vertex: j/2, axis: j%2	vertex: j/2, axis: 0
+specialize	part: b") var glyph_kept_"	part: b") var  glyph_kept_"
+specialize	number: sizes[2*j+1]	number: sizes[2*j]
+specialize	let own=full and (flags&12)==12	let own=full and (flags&12)==0
+fxshader	part: b"if in.meta_word!=14u"	part: b"if in.meta_word==14u"
+fxshader	shorten: false, edit dst: compact	shorten: true, edit dst: compact
+cacheedit	rows[i-48]=rows[i]	rows[i-48]=0
+cacheedit	rows[rows.len-1-i]=rows[rows.len-49-i]	rows[rows.len-1-i]=0
+wait	return action|(update<<4)	return action|(update<<3)
+pageassets	entry[1]=digest	entry[1]=0
+pageassets	entry[4]=1	entry[4]=2

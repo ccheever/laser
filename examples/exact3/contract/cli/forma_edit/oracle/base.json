@@ -1,9 +1,11 @@
 {
-  "snapshot": "006",
+  "snapshot": "007",
   "sha256": {
     "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "vendor/forma/vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
-    "vendor/forma/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    "vendor/forma/vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2"
   }
 }

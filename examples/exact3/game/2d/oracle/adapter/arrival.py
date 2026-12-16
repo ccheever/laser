@@ -11,8 +11,10 @@ def arrival(run,work,overlay,native):
     samples=(work/'vectors.txt').read_text().splitlines()
     slots=[int(s.split()[2]) for s in samples if s.startswith('hudbase ')]
     assert len(slots)==256
-    probe.write_text(f'extern crate {native} as k;\nconst DIGEST:u64={digest};\nconst SLOTS:&[u32]=&{slots};\n'+'''#[path="../examples/picture_wait_wasm.rs"]
+    probe.write_text(f'extern crate {native} as k;\nconst DIGEST:u64={digest};\nconst SLOTS:&[u32]=&{slots};\n'+'''#[path="../src/g2_picture_reference.rs"]
 mod example;
+#[path="../examples/picture_wait_wasm.rs"]
+mod picture;
 #[test]
 fn hud_slots() {
     for (i,expected) in SLOTS.iter().enumerate() {
@@ -38,7 +40,7 @@ fn atlas_pixels() {
     }
 }
 #[test]
-fn arrival() { let expected=example::picture_arrived(); assert_eq!(expected,1); assert_eq!(picture::run(),expected); }
+fn arrival() { let expected=example::picture_arrived(); assert_eq!(expected,1); assert_eq!(picture::picture_arrived(),expected); }
 #[test]
 fn hash_line() {
     let mut bytes=[0;19];
@@ -57,7 +59,6 @@ fn hash_export() {
     output_line=console(run,work,game,digest)
     with probe.open('a') as f:
         for stem in pages: f.write(f'#[path="../examples/{stem}.rs"] mod {stem};\n')
-    with probe.open('a') as f: f.write('mod picture {\n'+Path(__file__).with_name('picture.rs').read_text()+'\n}\n')
     import re
     results={}
     totals={}
@@ -92,6 +93,7 @@ fn hash_export() {
                 assert {'g2_arrival_next','g2_arrival_end','g2_frame_packet','g2_packet_size'}<=arrivals
             else:
                 assert not arrivals
+            assert {'g2_picture_page','g2_picture_assets','g2_picture_boot','g2_picture_next','g2_picture_result'}<=by_test['arrival']
             visited=sorted(set.union(*by_test.values()))
             assert {'g2_hud_base','g2_dimensions','g2_colour','g2_sprite'}<=set(visited)
             assert visited and ('g2_wait' in visited)==waiting and ('g2_arrived' in visited)==waiting,visited

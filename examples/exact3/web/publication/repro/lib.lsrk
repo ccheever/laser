@@ -1,5 +1,19 @@
-from "types.lsrk" import WebPlan, WebCensus
+// One admitted preorder row. Its text must escape exactly once.
+fn web_publication_test_document(edit dst: Slice[u8]) -> i64:
+	var row: FixedArray[u32,13]=fixed_new()
+	row[0]=1
+	row[4]=3
+	row[9]=3
+	row[10]=3
+	var page: FixedArray[u8,64]=fixed_new()
+	let n=web_projection_page(rows: row.as_slice(), data: b"divA&B", live: false, split: false, edit dst: page.as_mut_slice())
+	if n<0: return n
+	var parts: FixedArray[u32,14]=fixed_new()
+	parts[1]=as_u32(n)
+	return web_projection_document(parts: parts.as_slice(), data: page.as_slice().take(as_u32(n)), slider: false, tooltip: false, haptic: false, embedded: false, shortcuts: false, edit dst:)
 
-// Needs the ordered file handle from the admitted document.
-pub fn web_publication_need_document(plan: WebPlan, page: u32, edit census: WebCensus) -> u32:
-	return web_projection_document(plan:, page:, edit census:)
+pub fn test_web_publication_project() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	let expected=b"<div>A&amp;B</div>"
+	if web_publication_test_document(edit dst: dst.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	return web_publication_test_document(edit dst: dst.as_mut_slice())==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)

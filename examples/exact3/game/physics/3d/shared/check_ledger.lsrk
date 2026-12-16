@@ -1,0 +1,147 @@
+from "ledger.lsrk" import P3MapSlot, P3PriorContact, P3ObservedPair, p3_prior, p3_prior_insert, p3_prior_removed, p3_map_row, p3_map_find, p3_map_insert, p3_map_impulse, p3_map_dirty, p3_observation, p3_observe, p3_observed_find, p3_observation_action
+
+fn ledger_row(key: P3PriorContact) -> P3MapSlot:
+	return p3_map_row(key:, meta: 0xffffffff, impulse: 1, old_impulse: 4, meta_hint: 8, impulse_hint: 10)
+
+pub fn test_ledger_rows() -> bool:
+	facets fuel
+	var rows: Arena[P3MapSlot]=arena_new(0)
+	var prior: Arena[P3PriorContact]=arena_new(0)
+	let a=p3_prior(low: 0, high: 7, parts: 2)
+	let b=p3_prior(low: 0, high: 7, parts: 3)
+	let c=p3_prior(low: 0, high: 8, parts: 2)
+	let d=p3_prior(low: 1, high: 7, parts: 2)
+	let e=p3_prior(low: 1, high: 7, parts: 3)
+	if p3_map_insert(edit rows:, row: ledger_row(d))!=0 or rows.len!=1: return false
+	if p3_map_insert(edit rows:, row: ledger_row(a))!=0 or rows.len!=2: return false
+	if p3_map_insert(edit rows:, row: ledger_row(c))!=1 or rows.len!=3: return false
+	if p3_map_find(rows:, key: a)!=0 or p3_map_find(rows:, key: d)!=2: return false
+	if p3_map_find(rows:, key: b)!=3 or p3_map_find(rows:, key: e)!=3: return false
+	if not p3_map_impulse(edit rows:, slot: 1, impulse: 6): return false
+	if p3_map_impulse(edit rows:, slot: 1, impulse: 6): return false
+	if p3_map_insert(edit rows:, row: ledger_row(c))!=1 or rows.len!=3: return false
+	let row=rows.at(1)
+	if row.low!=0 or row.high!=8 or row.parts!=2 or row.meta!=0xffffffff: return false
+	if row.impulse!=6 or row.old_impulse!=4 or row.meta_hint!=8 or row.impulse_hint!=10: return false
+	if not p3_prior_insert(edit prior:, key: e) or not p3_prior_insert(edit prior:, key: c): return false
+	if not p3_prior_insert(edit prior:, key: a) or not p3_prior_insert(edit prior:, key: b): return false
+	if not p3_prior_insert(edit prior:, key: b) or prior.len!=4: return false
+	if p3_prior_removed(edit prior:, rows:)!=2 or prior.len!=2: return false
+	if prior.at(0).low!=0 or prior.at(0).parts!=3 or prior.at(1).low!=1: return false
+	return p3_prior_removed(edit prior:, rows:)==2 and rows.len==3
+
+pub fn test_ledger_pairs() -> bool:
+	facets fuel
+	var pairs: Arena[P3ObservedPair]=arena_new(0)
+	let a=p3_observation(low: 3, high: 7, present: true)
+	let b=p3_observation(low: 3, high: 7, present: false)
+	if not p3_observe(edit rows: pairs, pair: a) or not p3_observe(edit rows: pairs, pair: b): return false
+	if p3_observed_find(rows: pairs, start: 0, low: 3, high: 7)!=0: return false
+	if p3_observed_find(rows: pairs, start: 1, low: 3, high: 7)!=1: return false
+	if p3_observed_find(rows: pairs, start: 0, low: 4, high: 7)!=2: return false
+	if p3_observed_find(rows: pairs, start: 0, low: 3, high: 8)!=2: return false
+	if not pairs.at(0).present or pairs.at(1).present: return false
+	if p3_observation_action(pair: a, was: true, discontinuous: true)!=3: return false
+	if p3_observation_action(pair: a, was: true, discontinuous: false)!=0: return false
+	if p3_observation_action(pair: b, was: false, discontinuous: true)!=0: return false
+	if p3_observation_action(pair: a, was: false, discontinuous: true)!=1: return false
+	return p3_observation_action(pair: b, was: true, discontinuous: true)==2
+
+pub fn test_ledger_bytes() -> bool:
+	facets fuel
+	var a: FixedArray[u32, 12]=fixed_new()
+	var b: FixedArray[u32, 12]=fixed_new()
+	a[2]=0x7fc00001
+	b[2]=0x7fc00001
+	if p3_map_dirty(before: a.as_slice(), after: b.as_slice()): return false
+	for i in 0..<12:
+		b[i]=a[i]^0x80000000
+		if not p3_map_dirty(before: a.as_slice(), after: b.as_slice()): return false
+		b[i]=a[i]
+	b[2]=0x7fc00002
+	return p3_map_dirty(before: a.as_slice(), after: b.as_slice())
+
+pub fn test_ledger_refusal() -> bool:
+	facets fuel
+	var rows: Arena[P3MapSlot]=arena_new(1)
+	var prior: Arena[P3PriorContact]=arena_new(1)
+	var pairs: Arena[P3ObservedPair]=arena_new(1)
+	let k=p3_prior(low: 0, high: 2, parts: 0)
+	if p3_map_insert(edit rows:, row: ledger_row(k))!=0 or rows.len!=0: return false
+	if p3_prior_insert(edit prior:, key: k) or prior.len!=0: return false
+	if p3_observe(edit rows: pairs, pair: p3_observation(low: 0, high: 2, present: false)): return false
+	return pairs.len==0 and p3_prior_removed(edit prior:, rows:)==0
+
+pub fn test_ledger_shifts() -> bool:
+	facets fuel
+	var rows: Arena[P3MapSlot]=arena_new(0)
+	var prior: Arena[P3PriorContact]=arena_new(0)
+	for i in 0..<8:
+		let large=p3_prior(low: 1, high: 2, parts: as_u64(8-i))
+		if p3_map_insert(edit rows:, row: ledger_row(large))!=0 or rows.len!=i+1: return false
+		let small=p3_prior(low: 1, high: 2, parts: as_u64(i+1))
+		if not p3_prior_insert(edit prior:, key: small) or prior.len!=i+1: return false
+	for i in 0..<8:
+		let key=prior.at(i)
+		if key.parts!=as_u64(i+1) or p3_map_find(rows:, key:)!=i: return false
+		if not p3_prior_insert(edit prior:, key:) or prior.len!=8: return false
+	return p3_prior_removed(edit prior:, rows:)==0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_ledger_shifts(): return 10
+	if not test_ledger_rows(): return 1
+	if not test_ledger_pairs(): return 2
+	if not test_ledger_bytes(): return 3
+	if not test_ledger_refusal(): return 4
+	return 0
+
+@export_abi
+pub fn p3_guard_map_row(slot: u32) -> u32:
+	return p3_map_row(key: p3_prior(low: 0, high: 2, parts: 0), meta: 0, impulse: slot, old_impulse: 0, meta_hint: 0, impulse_hint: 0).impulse
+
+@export_abi
+pub fn p3_guard_map_insert(slot: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3MapSlot]=arena_new(0)
+	var row=ledger_row(p3_prior(low: 0, high: 2, parts: 0))
+	row.impulse=slot
+	return p3_map_insert(edit rows:, row:)
+
+fn write(slot, impulse: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3MapSlot]=arena_new(0)
+	let at=p3_map_insert(edit rows:, row: ledger_row(p3_prior(low: 0, high: 2, parts: 0)))
+	if p3_map_impulse(edit rows:, slot:, impulse:): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_map_slot(slot: u32) -> u32:
+	facets fuel
+	return write(slot:, impulse: 3)
+
+@export_abi
+pub fn p3_guard_map_impulse(slot: u32) -> u32:
+	facets fuel
+	return write(slot: 0, impulse: slot)
+
+@export_abi
+pub fn p3_guard_map_before(n: u32) -> u32:
+	facets fuel
+	var a: FixedArray[u32, 13]=fixed_new()
+	if p3_map_dirty(before: a.as_slice().take(n), after: a.as_slice().take(12)): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_map_after(n: u32) -> u32:
+	facets fuel
+	var a: FixedArray[u32, 13]=fixed_new()
+	if p3_map_dirty(before: a.as_slice().take(12), after: a.as_slice().take(n)): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_observed(start: u32) -> u32:
+	facets fuel
+	var pairs: Arena[P3ObservedPair]=arena_new(0)
+	return p3_observed_find(rows: pairs, start:, low: 1, high: 2)

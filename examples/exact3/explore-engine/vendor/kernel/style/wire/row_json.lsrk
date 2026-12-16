@@ -1,0 +1,125 @@
+// Return the full byte count even with an undersized destination.
+// Bytes above ASCII are copied from a validated UTF-8 input.
+fn ks_wire_hex(v: u32) -> u32:
+	if v<10: return 48+v
+	return 87+v
+
+fn ks_wire_pair(edit dst: Slice[u8],pos: u64,b: u32) -> u64:
+	let p=num_byte(edit dst:,pos:,c: ks_wire_hex((b>>4)&15))
+	return num_byte(edit dst:,pos: p,c: ks_wire_hex(b&15))
+
+fn ks_wire_quote(text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var p=num_byte(edit dst:,pos: 0,c: 34)
+	for i in 0..<text.len:
+		let c=as_u32(text[i])
+		if c==34 or c==92:
+			p=num_byte(edit dst:,pos: p,c: 92)
+			p=num_byte(edit dst:,pos: p,c:)
+		else if c==10: p=num_bytes(edit dst:,pos: p,s: b"\\n")
+		else if c==13: p=num_bytes(edit dst:,pos: p,s: b"\\r")
+		else if c==9: p=num_bytes(edit dst:,pos: p,s: b"\\t")
+		else if c<32:
+			p=num_bytes(edit dst:,pos: p,s: b"\\u00")
+			p=ks_wire_pair(edit dst:,pos: p,b: c)
+		else: p=num_byte(edit dst:,pos: p,c:)
+	return num_byte(edit dst:,pos: p,c: 34)
+
+fn ks_wire_rgba(edit dst: Slice[u8],pos: u64,v: u32) -> u64:
+	var p=num_byte(edit dst:,pos:,c: 35)
+	for i in 0..<3: p=ks_wire_pair(edit dst:,pos: p,b: v>>(24-i*8))
+	if (v&255)!=255: p=ks_wire_pair(edit dst:,pos: p,b: v)
+	return p
+
+fn ks_wire_number(edit dst: Slice[u8],pos,bits: u64) -> u64:
+	let mag=bits&0x7fffffffffffffff
+	if mag==0 or mag>=0x7ff0000000000000: return num_byte(edit dst:,pos:,c: 48)
+	return num_float(edit dst:,pos:,bits:,mode: 0,frac: 0)
+
+fn ks_wire_f(bits: u64) -> u64:
+	return f64_to_bits(f32_to_f64(f32_from_bits(as_u32(bits))))
+
+fn ks_wire_edge(edit dst: Slice[u8],pos: u64,edge: u32) -> u64:
+	if edge==0: return num_bytes(edit dst:,pos:,s: b"top")
+	if edge==1: return num_bytes(edit dst:,pos:,s: b"right")
+	if edge==2: return num_bytes(edit dst:,pos:,s: b"bottom")
+	return num_bytes(edit dst:,pos:,s: b"left")
+
+fn ks_wire_env(edit dst: Slice[u8],tag: u32,a,x,y: u64,text: Slice[u8]) -> u64:
+	let delta=f32_from_bits(as_u32(a))
+	let has=delta!=0.0
+	var p: u64=1
+	if has: p=num_bytes(edit dst:,pos: p,s: b"calc(")
+	p=num_bytes(edit dst:,pos: p,s: b"env(")
+	let safe=tag>=3 and tag<=6
+	if safe:
+		p=num_bytes(edit dst:,pos: p,s: b"safe-area-inset-")
+		p=ks_wire_edge(edit dst:,pos: p,edge: tag-3)
+	else if tag==25:
+		p=num_bytes(edit dst:,pos: p,s: text)
+		p=ks_wire_edge(edit dst:,pos: p,edge: as_u32(y))
+	else:
+		p=num_bytes(edit dst:,pos: p,s: b"viewport-segment-")
+		p=num_bytes(edit dst:,pos: p,s: text)
+		p=num_byte(edit dst:,pos: p,c: 32)
+		p=num_unsigned(edit dst:,pos: p,v: x)
+		p=num_byte(edit dst:,pos: p,c: 32)
+		p=num_unsigned(edit dst:,pos: p,v: y)
+	p=num_byte(edit dst:,pos: p,c: 41)
+	if has:
+		var bits=ks_wire_f(a)
+		if not safe and delta<0.0:
+			p=num_bytes(edit dst:,pos: p,s: b" - ")
+			bits=bits&0x7fffffffffffffff
+		else: p=num_bytes(edit dst:,pos: p,s: b" + ")
+		p=ks_wire_number(edit dst:,pos: p,bits:)
+		p=num_bytes(edit dst:,pos: p,s: b"px)")
+	return p
+
+@export_abi
+fn ks_wire_json(id,tag: u32,a,b,c: u64,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if tag==36 or tag==24: return ks_wire_quote(text:,edit dst:)
+	if tag==32: return ks_wire_number(edit dst:,pos: 0,bits: a)
+	if tag==1 or tag==30: return ks_wire_number(edit dst:,pos: 0,bits: ks_wire_f(a))
+	if tag==33:
+		var p=num_byte(edit dst:,pos: 0,c: 91)
+		p=ks_wire_number(edit dst:,pos: p,bits: ks_wire_f(a))
+		p=num_byte(edit dst:,pos: p,c: 44)
+		p=ks_wire_number(edit dst:,pos: p,bits: ks_wire_f(b))
+		return num_byte(edit dst:,pos: p,c: 93)
+	var n=num_byte(edit dst:,pos: 0,c: 34)
+	if tag==0:
+		if id==4 or id==5: n=num_bytes(edit dst:,pos: n,s: b"none")
+		else: n=num_bytes(edit dst:,pos: n,s: b"auto")
+	else if tag==2:
+		n=ks_wire_number(edit dst:,pos: n,bits: ks_wire_f(a))
+		n=num_byte(edit dst:,pos: n,c: 37)
+	else if tag==7:
+		n=num_bytes(edit dst:,pos: n,s: b"calc(")
+		n=ks_wire_number(edit dst:,pos: n,bits: ks_wire_f(a))
+		if f32_from_bits(as_u32(b))<0.0: n=num_bytes(edit dst:,pos: n,s: b"% - ")
+		else: n=num_bytes(edit dst:,pos: n,s: b"% + ")
+		n=ks_wire_number(edit dst:,pos: n,bits: ks_wire_f(b&0x7fffffff))
+		n=num_bytes(edit dst:,pos: n,s: b"px)")
+	else if tag<=13 or tag==25: n=ks_wire_env(edit dst:,tag:,a:,x: b,y: c,text:)
+	else if tag<=23:
+		n=ks_wire_number(edit dst:,pos: n,bits: ks_wire_f(a))
+		n=num_bytes(edit dst:,pos: n,s: text)
+	else if tag==26: n=num_bytes(edit dst:,pos: n,s: b"min-content")
+	else if tag==27: n=num_bytes(edit dst:,pos: n,s: b"max-content")
+	else if tag==28: n=num_bytes(edit dst:,pos: n,s: b"fit-content")
+	else if tag==29: n=num_bytes(edit dst:,pos: n,s: b"normal")
+	else if tag==31:
+		n=num_float(edit dst:,pos: n,bits: a,mode: 1,frac: 0)
+		n=num_bytes(edit dst:,pos: n,s: b"px")
+	else if tag==34: n=ks_wire_rgba(edit dst:,pos: n,v: as_u32(a))
+	else if tag==35:
+		n=num_bytes(edit dst:,pos: n,s: b"light-dark(")
+		n=ks_wire_rgba(edit dst:,pos: n,v: as_u32(a))
+		n=num_bytes(edit dst:,pos: n,s: b", ")
+		n=ks_wire_rgba(edit dst:,pos: n,v: as_u32(b))
+		n=num_byte(edit dst:,pos: n,c: 41)
+	else if tag==37: n=num_bytes(edit dst:,pos: n,s: b"(transition)")
+	else if tag==38: n=num_bytes(edit dst:,pos: n,s: b"(grid)")
+	else: return 0
+	return num_byte(edit dst:,pos: n,c: 34)

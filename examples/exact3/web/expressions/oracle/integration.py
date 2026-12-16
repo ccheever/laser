@@ -10,22 +10,27 @@ def install(work,run,stage):
     tree=work/'reference'
     src=tree/'web/src'
     orig=Path(os.environ['RUST_TREE'])/'web/src'
+    # The publisher test scans every .rs file, even an unlinked module.
+    # Keep reference-only fixtures out of the adapter's production tree.
+    for file in ('read_harvest.rs','web_harvest.rs'):
+        (src/file).unlink(missing_ok=True)
     adapter=Path('oracle/adapter')
     dataset=(orig/'dataset.rs').read_text()
-    dataset=dataset[:dataset.index('fn dataset_reads_runtime')]+(adapter/'walk.rs').read_text()+dataset[dataset.index('fn constant_dataset'):]
+    shutil.copyfile('../shared/adapter/plan_view.rs',src/'shared_plan_view.rs')
+    a=dataset.index('    if !dataset_reads_runtime',dataset.index('pub(crate) fn collect_native_props'))
+    b=dataset.index('    let mut scope = scope.clone();',a)
+    dataset=dataset[:a]+(adapter/'native.rs').read_text()+dataset[b:]
+    a=dataset.index('pub(super) fn project_record')
+    b=dataset.index('#[derive(Clone, Default)]',a)
+    dataset=dataset[:a]+(adapter/'project.rs').read_text()+dataset[b:]
+    dataset=dataset[:dataset.index('pub(crate) fn guarded_dataset_resources')]+(adapter/'walk.rs').read_text()+dataset[dataset.index('fn constant_dataset'):]
     dataset=dataset[:dataset.index('pub(crate) fn surface_colors')]+(adapter/'colors.rs').read_text()+dataset[dataset.index('pub(crate) fn snapshot_words'):]
-    dataset=dataset[:dataset.index('    !crate::active::walk(plan, inputs)')]+'''
-    walk_inputs(plan,inputs,false).0&2==0
-}
-fn status_text(plan:&Plan,code:Code)->bool {
-    crate::expr_k::web_dataset_status(plan.code(code)).unwrap()
-}
-'''+dataset[dataset.rindex('#[cfg(test)]'):]
+    dataset=dataset[:dataset.rindex('pub(crate) fn guard_resource_turn')]+dataset[dataset.rindex('#[cfg(test)]'):]
     active=(orig/'active.rs').read_text()
     a=active.index('    visit(plan, codes, |i, pending|',active.index('pub(crate) fn reached('))
     b=active.index('    reached\n        .into_iter()',a)
     (src/'active.rs').write_text(active[:a]+
-        '    reached.extend(crate::expr::dataset::walk_inputs(plan,codes,true).1);\n'+active[b:])
+        '    reached.extend(crate::expr::dataset::reached_inputs(plan,&codes));\n'+active[b:])
     a=dataset.index('pub(super) fn definitions()')
     b=dataset.index('fn lower(plan:',a)
     (src/'dataset.rs').write_text(dataset[:a]+(adapter/'definitions.rs').read_text()+'\n'+dataset[b:])
@@ -52,12 +57,18 @@ fn status_text(plan:&Plan,code:Code)->bool {
     (src/'expr_print.rs').write_text(s)
     h=(orig/'expr_helpers.rs').read_text()
     helpers=Path('../lower/oracle/adapter/helpers.rs').read_text()
+    backing=[]
+    for i,literal in re.findall(r'(?m)^const WEB_LOWER_JS_(\d+): Slice\[u8\]=(b".*")$',Path('../lower/expr_helpers.lsrk').read_text()):
+        assert int(i)==len(backing)
+        name='helper-'+i+'.txt'
+        (src/name).write_bytes(ast.literal_eval(literal))
+        backing.append(f'include_str!("{name}")')
+    assert len(backing)==18
+    literals="const JS: [&str;18]=["+",".join(backing)+"];\n"
     (src/'expr_helpers.rs').write_text('use super::{Checked, Plan, Stdlib};\n'+
         h[h.index('#[derive'):h.index('impl Helper')]+
         'impl Helper {\n'+h[h.index('    pub(crate) const ALL'):h.index('    pub(crate) fn require')]+'}\n'+
-        helpers.replace('lower_abi::','crate::expr_k::').replace(
-            'JS[i].get_or_init(|| output(|b|crate::expr_k::web_lower_helper_source(i as u32,b).unwrap()))',
-            'let s=output(|b|crate::expr_k::web_lower_helper_source(i as u32,b).unwrap()); JS[i].get_or_init(||s)'))
+        literals+helpers.replace('lower_abi::','crate::expr_k::'))
     lib=src/'lib.rs'
     lib.write_text((orig/'lib.rs').read_text()+'\nextern crate expr_k;\n')
     build=tree/'web/build.rs'
@@ -99,6 +110,7 @@ def integrate(work,run,stage,resume=False,relink=False):
     # One long-running test process, one mutation worker and two Cargo jobs.
     # Leave the matrix binary in place until its child has exited.
     matrix=None
+    attempted=[]
     for name,package,args in itertools.chain(jobs,[('drain','exact-static-web',[])]):
         if name=='drain':
             if matrix is None: break
@@ -108,6 +120,7 @@ def integrate(work,run,stage,resume=False,relink=False):
             path=work/'matrix.log'
             tracing=False
         else:
+            attempted.extend(args[i+1] for i,flag in enumerate(args) if flag=='--test')
             if relink: name="relinked_"+name
             cmd=['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',str(tree/'Cargo.toml'),'-p',package]+args
             if sys.platform=='linux': cmd=['python3','-B','../oracle/offline.py']+cmd
@@ -133,7 +146,7 @@ def integrate(work,run,stage,resume=False,relink=False):
             assert len(seen)==counts['passed'], (counts, sorted(seen))
             calls=dict(command=label,passed=counts['passed'],observed=seen)
             Path('oracle/calls.json').write_text(json.dumps(calls,indent=2,sort_keys=True)+'\n')
-            stage[name].update(direct=len(seen),trace='oracle/calls.json')
+            stage[name].update(direct=len(seen),calls=sum(sum(row.values()) for row in seen.values()),trace='oracle/calls.json')
         print(name,stage[name],flush=True)
         if result.returncode or (not counts.get('passed') and name!='doc' and not counts.get('ignored')):
             stage[name]['output']=diagnostics(name,output,clean)
@@ -147,4 +160,8 @@ def integrate(work,run,stage,resume=False,relink=False):
             failures.append(name)
         (work/'integrated.json').write_text(json.dumps(stage,indent=2)+'\n')
         if not counts and name=='expressions': break
+    stage['integration_targets']=attempted
+    stage['integration_totals']={key:sum(value.get(key,0) for name,value in stage.items()
+        if name.startswith('web') or name=='matrix') for key in ('passed','failed','ignored')}
+    (work/'integrated.json').write_text(json.dumps(stage,indent=2)+'\n')
     if failures: raise RuntimeError('Adapter test failures in '+', '.join(failures))

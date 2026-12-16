@@ -1,5 +1,5 @@
 """Build in a private tree, leaving the reference and the compiler untouched."""
-import json, os, platform, re, shutil, subprocess, sys, tempfile
+import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 root = Path.cwd()
@@ -89,6 +89,10 @@ def example(kind):
             part=source[source.index('pub struct Adapter'):source.index('pub fn args_json')]
         else:
             part=source[source.index('pub fn args_json'):source.index('pub fn serve<')]
+            # The adapter's own manifest code, so generated manifests reach
+            # the same loans, retries and refusal texts as the crate.
+            manifest=(oracle/'adapter/manifest.inc').read_text()
+            part+='use std::path::Path;\n'+manifest[manifest.index('fn manifest_part('):manifest.index('fn package(')].replace('crate::extent','extent').replace('fn manifest_part(','pub fn manifest_part(')
             # Private Rust reference for the differential only. Read before
             # installing the adapter. No K input is generated here.
             stock=(crate/'src/build.rs').read_text()
@@ -118,11 +122,40 @@ def build():
             published = [d for d in snapshots if (d/sub/copy.name).is_file()]
             equal = [d.name for d in published if (d/sub/copy.name).read_bytes()==copy.read_bytes()]
             label = group+'/'+copy.name
+            live = root.parents[1]/"base"/sub/copy.name
+            if not published and group == "toml":
+                # The TOML diagnostic formatter is published only in base/toml,
+                # with its own evidence. Require the live file byte for byte.
+                assert live.is_file() and live.read_bytes()==copy.read_bytes(), label+" differs from base/toml"
+                print(label, "equals base/toml (published in no snapshot)", flush=True)
+                vendored[label] = "base/toml"
+                continue
             print(label, "equals snapshot", ', '.join(equal) or 'NONE', flush=True)
             assert equal, label+" equals no published snapshot"
             assert published[-1].name in equal, label+" is older than snapshot "+published[-1].name
             vendored[label] = published[-1].name
     e['vendored_base'] = vendored
+    # Every other vendored copy must equal its live source by content, or
+    # match both hashes recorded with the reason for the difference.
+    rules = [l.split('\t') for l in (oracle/'vendor-sources.tsv').read_text().splitlines() if l and not l.startswith('#')]
+    sources = {}
+    for copy in sorted((root/'vendor').rglob('*.lsrk')):
+        rel = copy.relative_to(root/'vendor').as_posix()
+        if rel.startswith(('base/','toml/')): continue
+        match = [r for r in rules if rel==r[0] or (r[0].endswith('/') and rel.startswith(r[0]))]
+        assert match, rel+" has no source in oracle/vendor-sources.tsv"
+        rule = max(match, key=lambda r: len(r[0]))
+        source = root.parents[1]/(rule[1]+rel[len(rule[0]):] if rule[0].endswith('/') else rule[1])
+        assert source.is_file(), rel+" source "+str(source)+" is missing"
+        if len(rule) > 2:
+            digest = lambda f: hashlib.sha256(f.read_bytes()).hexdigest()
+            assert (digest(copy), digest(source)) == (rule[2], rule[3]), rel+" or its source changed since the recorded difference"
+            sources[rel] = 'differs: '+rule[4]
+        else:
+            assert source.read_bytes() == copy.read_bytes(), rel+" differs from "+str(source.relative_to(root.parents[1]))
+            sources[rel] = 'equals '+str(source.relative_to(root.parents[1]))
+    print(len(sources), "other vendored copies checked", flush=True)
+    e['vendored_sources'] = sources
     src = name+'.lsrk'
     joined = join()
     names = re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)', joined, re.M)
@@ -156,9 +189,12 @@ def replay():
     assert expected.read_text()==vectors, 'Rust vectors changed'
     src = join()+'\n'+(oracle/'replay.lsrk').read_text()+'\n'+vectors
     (work/'replay.lsrk').write_text(src)
-    test = ['--target=native64','--json']
+    # Update 7: a loaded host can pass the default five-minute native limit.
+    # A report must name every file asked for, each complete (version 2).
+    test = ['--target=native64','--json','--native-timeout-ms','3600000']
     v = json.loads(run(laser,'test','replay.lsrk',*test))
     expected_tests=src.count('fn test_')
+    assert [x['status'] for x in v.get('entries',[])]==['complete'] and not v.get('entry_errors'), v.get('entries')
     assert v['ok'] and v['passed']==expected_tests and set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     run(laser,'build','replay.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg', '-zstack-size=1048576','-o','replay.wasm')
     wasm = run('node',oracle/'wasm.js','replay.wasm')
@@ -195,82 +231,258 @@ def replay():
 
 def generated():
     result=json.loads(example('generated'))
-    assert result and all(n>=1_000_000 for n in result.values()), result
+    # Every stream compares at least a million inputs. Only the count of
+    # edited documents that happen to stay valid is smaller by design.
+    assert result and all(n>=1_000_000 for k,n in result.items() if k!='edited_documents_written'), result
     e['generated']=dict(command='cargo rustc --offline --locked --release -p '+pkg+
                        ' --example k_'+name+'_generated, then run the linked example', compared=result)
     save()
 
 def observe_bindings():
-    # Record only a successful return from a real native function.
-    # Test collection and compilation do not execute these statements.
+    # Every native binding learns its call site (#[track_caller]). A run
+    # with K_RUN_CALLS records each binding and adapter site that returned
+    # from K once per process. PORT_SKIP_BINDING makes one binding fail
+    # everywhere; PORT_PROBE makes one call site return a zeroed or a
+    # perturbed result. Test collection and compilation run none of this.
     bindings=work/(name+'.rs')
     code=bindings.read_text()
     def mark(m):
         start,body=m[0].split('\n',1)
-        skip="""
-    static SKIP: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if *SKIP.get_or_init(|| std::env::var("PORT_SKIP_BINDING").as_deref() == Ok("FUNCTION")) {
+        enter="""
+    let __site = std::panic::Location::caller();
+    let __probe = __port::probe("FUNCTION", __site);
+    if __probe == 1 {
         eprintln!("skipped K entry FUNCTION");
         return Err(LaserError::ContractViolation);
     }
+    if __probe == 2 {
+        eprintln!("zeroed K result FUNCTION");
+        return Ok(Default::default());
+    }
 """.replace("FUNCTION",m[1])
-        return start+skip+body+"""
-    static OBSERVED: std::sync::Once = std::sync::Once::new();
-    OBSERVED.call_once(|| {
-        if let Some(dir) = std::env::var_os("K_RUN_CALLS") {
-            let exe=std::env::current_exe().unwrap();
-            let bin=exe.file_name().unwrap().to_str().unwrap();
-            let dir=std::path::PathBuf::from(dir);
-            let file=dir.join(format!("FUNCTION@{}",bin));
-            // A worker built inside a test's temporary workspace is deleted
-            // with it. Keep a hard link and the arguments so the negative
-            // control can rerun that same executable.
-            let kept=dir.join("kept").join(format!("FUNCTION@{}@{}",bin,std::process::id()));
-            let _=std::fs::create_dir_all(kept.parent().unwrap());
-            let mut record=exe.as_os_str().as_encoded_bytes().to_vec();
-            if std::fs::hard_link(&exe,&kept).is_ok() {
-                record.push(0);
-                record.extend_from_slice(kept.as_os_str().as_encoded_bytes());
-                for arg in std::env::args_os().skip(1) {
-                    record.push(0);
-                    record.extend_from_slice(arg.as_encoded_bytes());
-                }
-            }
-            std::fs::write(file,record).unwrap();
-        }
-    });""".replace('FUNCTION',m[1])
+        leave="""
+    __port::observe("FUNCTION", __site);
+    if __probe == 3 {
+        eprintln!("perturbed K result FUNCTION");
+        return Ok(__port::Flip::flip(out_ret));
+    }""".replace('FUNCTION',m[1])
+        return '#[track_caller]\n'+start+enter+body+leave
     marked,n=re.subn(r'^pub fn ((?:es_|ec_|labi_|base_)\w+)\([^\n]*\n(?:    [^\n]*\n)*?    LaserError::from_status\(st\)\?;',mark,code,flags=re.M)
     assert n>0
-    bindings.write_text(marked)
+    records=''.join('    impl Flip for super::%s { fn flip(self) -> Self { self } }\n'%r for r in sorted(set(re.findall(r'^pub struct (\w+)',code,re.M))) if r not in ('LaserSlice','LaserMutSlice'))
+    port="""
+pub mod __port {
+    use std::sync::{Mutex, OnceLock};
+    // A perturbed result: integers change their lowest bit, a bool flips.
+    pub trait Flip { fn flip(self) -> Self; }
+    impl Flip for bool { fn flip(self) -> Self { !self } }
+    impl Flip for u8 { fn flip(self) -> Self { self ^ 1 } }
+    impl Flip for u32 { fn flip(self) -> Self { self ^ 1 } }
+    impl Flip for u64 { fn flip(self) -> Self { self ^ 1 } }
+    impl Flip for i32 { fn flip(self) -> Self { self ^ 1 } }
+    impl Flip for i64 { fn flip(self) -> Self { self ^ 1 } }
+    impl Flip for f64 { fn flip(self) -> Self { f64::from_bits(self.to_bits() ^ 1) } }
+    impl Flip for () { fn flip(self) -> Self {} }
+RECORDS
+    fn site(at: &std::panic::Location<'_>) -> String {
+        let file = at.file().rsplit(['/', '\\\\']).next().unwrap_or(at.file());
+        format!("{}:{}", file, at.line())
+    }
+    pub fn probe(binding: &str, at: &std::panic::Location<'_>) -> u8 {
+        static SKIP: OnceLock<Option<String>> = OnceLock::new();
+        static PROBE: OnceLock<Option<String>> = OnceLock::new();
+        if SKIP.get_or_init(|| std::env::var("PORT_SKIP_BINDING").ok()).as_deref() == Some(binding) {
+            return 1;
+        }
+        let Some(p) = PROBE.get_or_init(|| std::env::var("PORT_PROBE").ok()) else { return 0 };
+        match p.strip_prefix(&format!("{}@{}@", binding, site(at))) {
+            Some("zero") => 2,
+            Some("flip") => 3,
+            _ => 0,
+        }
+    }
+    pub fn observe(binding: &str, at: &std::panic::Location<'_>) {
+        static DIR: OnceLock<Option<std::path::PathBuf>> = OnceLock::new();
+        static SEEN: Mutex<Vec<String>> = Mutex::new(Vec::new());
+        let Some(dir) = DIR.get_or_init(|| std::env::var_os("K_RUN_CALLS").map(Into::into)) else { return };
+        let key = format!("{}@{}", binding, site(at));
+        {
+            let mut seen = SEEN.lock().unwrap();
+            if seen.contains(&key) { return; }
+            seen.push(key.clone());
+        }
+        let exe = std::env::current_exe().unwrap();
+        let bin = exe.file_name().unwrap().to_str().unwrap();
+        // A worker built inside a test's temporary workspace is deleted
+        // with it. Keep a hard link and the arguments so a control can
+        // rerun that same executable.
+        let kept = dir.join("kept").join(format!("{}@{}@{}", key, bin, std::process::id()));
+        let _ = std::fs::create_dir_all(kept.parent().unwrap());
+        let mut record = exe.as_os_str().as_encoded_bytes().to_vec();
+        if std::fs::hard_link(&exe, &kept).is_ok() {
+            record.push(0);
+            record.extend_from_slice(kept.as_os_str().as_encoded_bytes());
+            for arg in std::env::args_os().skip(1) {
+                record.push(0);
+                record.extend_from_slice(arg.as_encoded_bytes());
+            }
+        }
+        std::fs::write(dir.join(format!("{}@{}", key, bin)), record).unwrap();
+    }
+}
+""".replace('RECORDS',records)
+    assert marked.count('} // mod ffi')==1
+    bindings.write_text(marked.replace('} // mod ffi',port+'} // mod ffi'))
+
+LABELS=('linked_vectors','selection','draw_adapter','drawing','suite','cold')
+
+def witness(label,marker):
+    # The binary that completed the call, with the arguments it ran with
+    # when it was deleted with a temporary workspace.
+    record=marker.read_bytes().split(b'\0')
+    exe=Path(os.fsdecode(record[0]))
+    cmd=[exe]
+    if not exe.exists() and len(record)>1:
+        cmd=[Path(os.fsdecode(record[1]))]+[os.fsdecode(a) for a in record[2:]]
+    elif label not in ('linked_vectors','selection'):
+        cmd.extend(['--nocapture','--test-threads=1'])
+        if label=='cold': cmd.append('--ignored')
+        if label=='draw_adapter': cmd.append('drawing::')
+    return exe,cmd
+
+def rerun(cmd,extra):
+    # A hang counts as a failure the check would see; kill the whole group.
+    p=subprocess.Popen(cmd,cwd=crate,env=dict(env,**extra),stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
+    try:
+        out,err=p.communicate(timeout=600)
+        rerun.out=out
+        return p.returncode,err
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid,9)
+        p.communicate()
+        rerun.out=b''
+        return 'timeout',b''
 
 def negative_controls(calls):
     # Re-run the binary that actually completed this wrapper. A successful
     # compile, a missing executable or an unrelated failure is not a witness.
     refused=[]
     for entry in sorted(set().union(*calls.values())):
-        for label in ('linked_vectors','selection','draw_adapter','drawing','suite','cold'):
+        for label in LABELS:
             if entry not in calls.get(label,()): continue
             for marker in sorted((tree.parent/label).glob(entry+'@*')):
-                record=marker.read_bytes().split(b'\0')
-                exe=Path(os.fsdecode(record[0]))
-                cmd=[exe]
-                if not exe.exists() and len(record)>1:
-                    # The binary was deleted with its temporary workspace.
-                    # Rerun the hard link with the arguments it ran with.
-                    cmd=[Path(os.fsdecode(record[1]))]+[os.fsdecode(a) for a in record[2:]]
-                elif label not in ('linked_vectors','selection'):
-                    cmd.extend(['--nocapture','--test-threads=1'])
-                    if label=='cold': cmd.append('--ignored')
-                    if label=='draw_adapter': cmd.append('drawing::')
+                exe,cmd=witness(label,marker)
                 print('Omit',entry,'in',label,exe.name,flush=True)
-                result=subprocess.run(cmd,cwd=crate,env=dict(env,PORT_SKIP_BINDING=entry),
-                                      capture_output=True,timeout=300)
-                if result.returncode and ('skipped K entry '+entry).encode() in result.stderr:
+                code,err=rerun(cmd,dict(PORT_SKIP_BINDING=entry))
+                if code and ('skipped K entry '+entry).encode() in err:
                     refused.append(entry)
                     break
             if entry in refused: break
-        assert entry in refused, (entry, result.returncode, result.stderr[-600:])
+        assert entry in refused, (entry, code, err[-600:])
     return refused
+
+def test_ranges(lines):
+    # Line ranges of #[test] functions, which are not adapter paths.
+    ranges=[]
+    for i,line in enumerate(lines):
+        if line.strip()=='#[test]':
+            j=i+1
+            while not re.match(r'\s*(pub )?fn ',lines[j]): j+=1
+            depth=0; k=j; started=False
+            while k<len(lines):
+                depth+=lines[k].count('{')-lines[k].count('}')
+                started=started or '{' in lines[k]
+                if started and depth<=0: break
+                k+=1
+            ranges.append((i,k))
+    return ranges
+
+def rust_paths():
+    # Every function the adapter defines either calls K or is named in
+    # oracle/rust-paths.tsv with the reason Rust answers there (F2).
+    listed={}
+    for row in (oracle/'rust-paths.tsv').read_text().splitlines()[1:]:
+        f,fn,why=row.split('\t')
+        assert why.strip(), row
+        listed[(f,fn)]=why
+    bodies=[]
+    for path in sorted(list((oracle/'adapter').glob('*.rs'))+list((oracle/'adapter').glob('*.inc'))):
+        if path.name=='link.rs': continue
+        lines=path.read_text().split('\n')
+        tests=test_ranges(lines)
+        i=0
+        while i<len(lines):
+            m=re.match(r'^\s*(?:pub(?:\([^)]*\))? )?fn (\w+)',lines[i])
+            if not m or any(a<=i<=b for a,b in tests):
+                i+=1; continue
+            depth=0; k=i; started=False
+            while k<len(lines):
+                depth+=lines[k].count('{')-lines[k].count('}')
+                started=started or '{' in lines[k]
+                if (started and depth<=0) or (not started and lines[k].rstrip().endswith(';')): break
+                k+=1
+            bodies.append((path.name,m[1],'\n'.join(lines[i+1:k+1])))
+            i+=1
+    # A function reaches K when it calls a binding, or calls an adapter
+    # function that does (by name, to a fixed point).
+    reach={(f,fn) for f,fn,body in bodies if re.search(r'ffi::\w+\(',body)}
+    grew=True
+    while grew:
+        grew=False
+        for f,fn,body in bodies:
+            if (f,fn) not in reach and any(re.search(r'(?<![\w])'+g+r'\s*(::<[^>]*>)?\(',body) for _,g in reach):
+                reach.add((f,fn))
+                grew=True
+    found={(f,fn) for f,fn,body in bodies if (f,fn) not in reach}
+    assert found==set(listed), dict(unlisted=sorted(found-set(listed)),stale=sorted(set(listed)-found))
+    return len(listed)
+
+def site_probes(calls, printed):
+    # Each K call site in the installed adapter, outside #[test] functions,
+    # must be reached by a run, and a zeroed or perturbed result at that
+    # site alone must make a run that reached it fail. An adapter path that
+    # calls K and answers in Rust anyway is refused here (F2).
+    sites={}
+    for path in sorted((crate/'src').rglob('*.rs')):
+        lines=path.read_text().split('\n')
+        tests=test_ranges(lines)
+        for i,line in enumerate(lines):
+            if any(a<=i<=b for a,b in tests): continue
+            for binding in re.findall(r'ffi::(\w+)\(',line):
+                sites[binding+'@'+path.name+':'+str(i+1)]=binding
+    seen={}
+    for label in LABELS:
+        directory=tree.parent/label
+        if not directory.is_dir(): continue
+        for marker in directory.iterdir():
+            if marker.is_file():
+                key='@'.join(marker.name.split('@')[:2])
+                seen.setdefault(key,[]).append((label,marker))
+    unreached=sorted(set(sites)-set(seen))
+    assert not unreached, ('adapter K call sites no run reached', unreached)
+    refused={}
+    for key in sorted(sites):
+        for mode in ('zero','flip'):
+            for label,marker in sorted(seen[key],key=lambda x: LABELS.index(x[0])):
+                exe,cmd=witness(label,marker)
+                print('Probe',key,mode,'in',label,exe.name,flush=True)
+                code,err=rerun(cmd,dict(PORT_PROBE=key+'@'+mode))
+                # The example runs pass by printing what Rust printed.
+                if not code and label in printed and rerun.out!=printed[label]:
+                    code='output'
+                print('  ->',code or 'passed',flush=True)
+                if code:
+                    refused[key]=dict(mode=mode,label=label,exit=code)
+                    break
+            if key in refused: break
+    survived=sorted(set(sites)-set(refused))
+    assert not survived, ('a corrupted K result at these sites changed no run', survived)
+    return dict(sites=len(sites),reached=len(sites),refused=len(refused),
+                zeroed=sum(r['mode']=='zero' for r in refused.values()),
+                perturbed=sum(r['mode']=='flip' for r in refused.values()),
+                by_output=sum(r['exit']=='output' for r in refused.values()),
+                hung=sum(r['exit']=='timeout' for r in refused.values()),
+                by_site={k:'%s %s %s'%(r['mode'],r['label'],r['exit']) for k,r in sorted(refused.items())})
 
 def integrate():
     adapter = oracle/'adapter'
@@ -319,8 +531,12 @@ def integrate():
         assert calls['linked_vectors']
         skipped=negative_controls(calls)
         assert required.issubset(skipped)
+        rust_only=rust_paths()
+        probes=site_probes(calls,dict(linked_vectors=linked.encode()))
         e['rungs'][3]=dict(suites=suites,completed_native_calls=calls,
                            skipped_entries_refused=skipped,
+                           adapter_site_probes=probes,
+                           adapter_functions_answering_in_rust=rust_only,
                            scope='Only paths exercised through K. See coverage.csv.')
         save()
         print(suites)

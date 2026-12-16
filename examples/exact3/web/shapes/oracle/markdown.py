@@ -17,6 +17,14 @@ def library(work,run):
     root=Path('../../markdown').resolve()
     dest=work/'k'
     dest.mkdir(exist_ok=True)
+    # The Markdown adapter now includes both wide-address entry points.
+    # Use the dependency's own assembly recipe and link its two K archives.
+    for name in ['mw','mx']:
+        src=dest/(name+'.lsrk')
+        code='import sys; sys.path.insert(0, "oracle"); from widen import joined_wide; print(joined_wide('+repr(name)+'))'
+        src.write_text(run(sys.executable,'-B','-c',code,cwd=root))
+        run(os.environ['LASER'],'build',src,'--release','--lean','--emit-abi',dest,
+            '--static-lib',dest/('lib'+name+'.a'))
     # The sibling adapter includes k/md.rs. Resolve those functions in
     # the same native library that supplies the web ABI.
     (dest/'md.rs').write_bytes((work/'together/webjoined.rs').read_bytes())
@@ -25,4 +33,4 @@ def library(work,run):
     env=dict(os.environ,D=str(work),R=os.environ['RUST_TREE'],OVERLAY=str(tree))
     run(sys.executable,'-B','oracle/adapter/install.py',cwd=root,env=env)
     run('rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','shapes_markdown',
-        tree/'markdown/src/lib.rs','-o',work/'libshapes_markdown.rlib',env=env)
+        tree/'markdown/src/lib.rs','-L','native='+str(dest),'-o',work/'libshapes_markdown.rlib',env=env)

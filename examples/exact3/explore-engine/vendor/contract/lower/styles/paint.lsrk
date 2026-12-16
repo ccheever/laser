@@ -1,0 +1,120 @@
+// Literal decoration declarations, LLP 1114.007. The five admitted
+// names each expand to exactly one row in the pinned kernel.
+fn cl_decor_admitted(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"color") or cl_same(a: name, b: b"background-color"): return true
+  if cl_same(a: name, b: b"text-decoration") or cl_same(a: name, b: b"text-decoration-line"): return true
+  return cl_same(a: name, b: b"text-shadow")
+
+fn cl_decor_unsupported(name: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-decoration-style\x00`")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` cannot style a decoration: a decoration paints and never moves text, so it takes what CSS's `::highlight()` admits: `color`, `background-color`, `text-decoration`, `text-decoration-line` or `text-shadow` (LLP 1114.007)")
+  return cl_tags_failure(p: 5, size: n)
+
+// Kinds 0..2 are another expression, a string and a number. Add 3 to
+// submit the result of a component request. Kinds 6 and 7 report map
+// insertion and replacement. The upper word identifies the next service.
+@export_abi
+pub fn cl_styles_paint(style, name: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(style) or not cl_text(name) or kind>7: return CL_TAGS_BAD
+  if kind==6: return as_u64(4)<<32
+  if kind==7:
+    var n=cl_put(edit dst:, pos: 0, part: b"lower-decoration-duplicate\x00`decoration ")
+    n=cl_put(edit dst:, pos: n, part: style)
+    n=cl_put(edit dst:, pos: n, part: b"` is declared twice")
+    return cl_tags_failure(p: 5, size: n)
+  if not cl_decor_admitted(name): return cl_decor_unsupported(name:, edit dst:)
+  var row: FixedArray[u8,2]=fixed_new()
+  let target=cl_tags_entry(ordinal: cl_tags_attr(name), edit dst: row.as_mut_slice())
+  var id: u32=0
+  if target==1 and row[0]==5:
+    if cl_styles_rows(name:, edit dst: row.as_mut_slice())!=1: return CL_TAGS_BAD
+    id=as_u32(row[0])
+    if kind<3: return cl_tags_failure(p: 3, size: 0)
+  else:
+    if target!=2 or row[0]!=0 or kind>=3: return CL_TAGS_BAD
+    id=as_u32(row[1])
+  if kind==1 or kind==4: return cl_tags_failure(p: 1, size: id)
+  if kind==2 or kind==5: return cl_tags_failure(p: 2, size: id)
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-decoration-style\x00`decoration ")
+  n=cl_put(edit dst:, pos: n, part: style)
+  n=cl_put(edit dst:, pos: n, part: b"`'s `")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"` takes a literal value")
+  return cl_tags_failure(p: 5, size: n)
+
+// State is the private row byte count and the phase of the component
+// service. Keep the stream private until every check has succeeded.
+// The returned pair requests the same service as cl_styles_paint.
+@export_abi
+pub fn cl_styles_paint_append(style, name, text: Slice[u8], kind: u32, bits: u64, edit state: Slice[u32], edit rows: Slice[u8], edit message: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if state.len<2 or kind>2: return CL_TAGS_BAD
+  if state[0]>rows.len or (state[1]!=0 and state[1]!=3): return CL_TAGS_BAD
+  let step=cl_styles_paint(style:, name:, kind: kind+state[1], edit dst: message)
+  let op=as_u32(step>>32)
+  if op==3:
+    state[1]=3
+    return step
+  if op!=1 and op!=2: return step
+  if op!=kind or as_u32(step)>255: return CL_TAGS_BAD
+  let start=state[0]
+  if kind==1:
+    if rows.len-start<6 or text.len>rows.len-start-6 or not cl_text(text): return CL_TAGS_BAD
+  else:
+    if rows.len-start<10: return CL_TAGS_BAD
+  rows[start]=as_u8(as_u32(step))
+  rows[start+1]=as_u8(kind)
+  var cursor: FixedArray[u32,2]=fixed_new()
+  cursor[0]=start+2
+  if kind==1:
+    if not base_write_le(edit dst: rows, edit state: cursor.as_mut_slice(), x: as_u64(text.len), n: 4): return CL_TAGS_BAD
+    if not base_append(s: text, edit dst: rows, edit state: cursor.as_mut_slice()): return CL_TAGS_BAD
+  else:
+    if not base_write_le(edit dst: rows, edit state: cursor.as_mut_slice(), x: bits, n: 8): return CL_TAGS_BAD
+  state[0]=cursor[0]
+  state[1]=0
+  return step
+
+// Each invocation owns one file. Lend the first two words to the
+// component writer and keep the declaration, attribute, confirmed
+// extent and outstanding request in the remaining words.
+@export_abi
+pub fn cl_styles_paint_batch(counts: Slice[u32], reply: u32, edit state: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if state.len<6 or counts.len==CL_NONE or state[0]==CL_NONE: return CL_TAGS_BAD
+  if reply==0:
+    for i in 0..<6:
+      if state[i]!=0: return CL_TAGS_BAD
+  else:
+    if state[2]>=counts.len or state[5]<1 or state[5]>2: return CL_TAGS_BAD
+    if reply==3:
+      // Neither an expansion refusal nor a failed validation may
+      // publish this declaration. Keep any earlier publications.
+      state[0]=state[4]
+      state[1]=0
+      state[5]=4
+      return cl_tags_failure(p: 4, size: state[2])
+    if reply!=state[5] or state[1]!=0: return CL_TAGS_BAD
+    let count=counts[state[2]]
+    if reply==1:
+      if state[3]>=count or state[0]<=state[4]: return CL_TAGS_BAD
+      state[4]=state[0]
+      state[3]+=1
+    else:
+      if state[3]!=count or state[0]!=state[4]: return CL_TAGS_BAD
+      state[2]+=1
+      state[0]=0
+      state[3]=0
+      state[4]=0
+  if state[2]==counts.len:
+    state[5]=3
+    return cl_tags_failure(p: 3, size: state[2])
+  if state[3]<counts[state[2]]:
+    state[5]=1
+    return cl_tags_failure(p: 1, size: state[3])
+  state[5]=2
+  return cl_tags_failure(p: 2, size: state[4])

@@ -1,0 +1,28 @@
+
+// The concrete launcher fixture provides a TypeScript source and no
+// data/Cargo.toml. Replay the startup and the calls on both connections.
+pub fn test_ses_launch_tail() -> bool:
+	var prep=ses_start_app_verifying(session:1,epoch:1,app:1,link:1)
+	if not ses_launch_to(edit f:prep,expected:3): return false
+	if not ses_launch_step(edit f:prep,status:0,resource:1,payload:1,expected:7): return false
+	var proc=ses_launch_proc(tag:prep.plan.tag,link:1)
+	if not ses_launch_to(edit f:proc,expected:12): return false
+	if not ses_launch_to(edit f:proc,expected:13): return false
+	if not ses_launch_to(edit f:proc,expected:14): return false
+	if not ses_launch_step(edit f:proc,status:0,resource:0,payload:1,expected:15): return false
+	if not ses_launch_step(edit f:proc,status:0,resource:0,payload:1,expected:16): return false
+	if not ses_launch_to(edit f:proc,expected:17): return false
+	if not ses_launch_to(edit f:proc,expected:19): return false
+	if not ses_launch_to(edit f:proc,expected:20): return false
+	var next:u64=1
+	for i in 1..<4:
+		let line=ses_launch_line(next:,seq:as_u64(i),parsed:true,closing:false)
+		if line.action!=0: return false
+		next=line.next
+		if i==2:
+			let msg=SesMsg(tag:2,seq:line.seq,payload:1,reply:1)
+			if ses_serve(msg:,op:31,blocked:false)!=17: return false
+			if ses_launch_wait(admitted:true,within:5000,fits:true)!=0: return false
+			if ses_launch_probe(blocked:false,asked:true,moved:false,expired:true)!=1: return false
+	let close=ses_launch_line(next:1,seq:1,parsed:true,closing:true)
+	return next==4 and close.action==3

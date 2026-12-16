@@ -8,12 +8,21 @@
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
-    "xtc_checkpoint.lsrk": "766c8621e37ebdf20dd8d6d4fd32f23a078fd4c463d6654e304295c5d535ab8d"
+    "xtc_backup.lsrk": "324a512a99f523ec9a840ccc159a774c8a87d4310ebc26b6eb42227f25676963",
+    "xtc_checkpoint.lsrk": "766c8621e37ebdf20dd8d6d4fd32f23a078fd4c463d6654e304295c5d535ab8d",
+    "xtc_durable.lsrk": "069be7bf2bb8a3ddf3988308e1e3359b83b038428fb731bf49471adb20c3a4d7",
+    "xtc_headlog.lsrk": "5b9ddf9965f767601e5acb49c3e6b5b68e581c97dc9a1fe1420601ebcc27445f",
+    "xtc_held.lsrk": "4a6870513d30cf0ff7d372e2d492c2eacab2c6139b5c2588b01fdeff8e321475",
+    "xtc_pages.lsrk": "a131198f3458cb5f1f88b546fe0069da5612bb26283dd48c107c56878605627f",
+    "xtc_reader.lsrk": "2632e0f1d426e3abac48f32a23971a1df359a64c9e316b453a4ea455d7b11006",
+    "xtc_signer.lsrk": "33a479095cd659d103211b0c66e534974a2536d8f2f01cb342abb283d4b51ae3",
+    "xtc_staged.lsrk": "43bede1c93813348c918de0f581d0f94df117b9edc6e8b84c3536a125a3724c8",
+    "xtc_trustledger.lsrk": "945b6715572eb201b5c3a997d09099aa7a330fa0bd888f1be49404563fb05049"
   },
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "5a00274b350574ef1321710523e0060e0bb9c7f97dd8f66e3fc7cf4c4843ce12",
+  "source_sha256": "a32b66d9cf042de8ee3f283498931a1264068c3201bb2ae5084abe710d9cb842",
   "rungs": {
     "1": {
       "commands": [
@@ -1450,8 +1459,8 @@
           "seed": 283
         }
       ],
-      "approved": 653,
-      "residual": 345
+      "approved": 744,
+      "residual": 374
     },
     "2": {
       "commands": [
@@ -1461,6 +1470,42 @@
         },
         {
           "command": "$CRATE/shared/paths/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/pages/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/reader/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/signer/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/backup/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/trustledger/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/durable/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/headlog/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/held/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/staged/check.sh",
           "exit": 0
         },
         {
@@ -3639,6 +3684,60 @@
           "ok": 1000000,
           "refused": 0,
           "seed": 8103491322288236577
+        },
+        {
+          "kind": "pages",
+          "ok": 466953,
+          "refused": 533047,
+          "seed": 8103491322288236577
+        },
+        {
+          "kind": "reader",
+          "ok": 642341,
+          "refused": 357659,
+          "seed": 8103491322288236577
+        },
+        {
+          "kind": "signer",
+          "ok": 307613,
+          "refused": 692387,
+          "seed": 8103491322288236577
+        },
+        {
+          "kind": "install",
+          "ok": 208322,
+          "refused": 791678,
+          "seed": 8103491322288236577
+        },
+        {
+          "kind": "trustledger",
+          "ok": 416966,
+          "refused": 583034,
+          "seed": 8103491322288236577
+        },
+        {
+          "kind": "durable",
+          "ok": 249909,
+          "refused": 750091,
+          "seed": 8103491322288236577
+        },
+        {
+          "kind": "headlog",
+          "ok": 473120,
+          "refused": 526880,
+          "seed": 8103491322288236577
+        },
+        {
+          "kind": "held",
+          "ok": 817729,
+          "refused": 182271,
+          "seed": 8103491322288236577
+        },
+        {
+          "kind": "staged",
+          "ok": 499919,
+          "refused": 500081,
+          "seed": 8103491322288236577
         }
       ],
       "vectors": 1282,
@@ -3656,8 +3755,17 @@
       "status": "see the combined overlay"
     }
   },
-  "checkpoint_sha256": "b22cba95778ab3c59ee783271003aa36d6455fcbc3a61f2dc0e3eb6900fbd250",
-  "paths_sha256": "a3f366c41e39dcf02b403612e7e3d0e7c8db22d712f38b45cc7c2c25ee1c78fd",
+  "checkpoint_sha256": "38d2443ed098ddf93a209cd3f5e401ee02e26702de88393d4d6228590e52d6f5",
+  "paths_sha256": "e79f9bbc08596b94af3c73cee5a9ae654930e08fbfaa20ac808c32c64a85a189",
+  "pages_sha256": "0c0369d80528de2777578a558cc027091030c2fa8fc7d79d498525267d6241b9",
+  "reader_sha256": "0dac37d572fce9825b9834851ff47dfd2126c7cf49ce39ba2ec336d5464de230",
+  "signer_sha256": "8f2e4d44e438770d3d4022ecb177eaa840bf455afbdd1bd7f64ee14de0cdec51",
+  "backup_sha256": "5c314b7553d8326a22dfa755ae30b84ea971d55ed20b80d29368ab4ab4dc60c2",
+  "trustledger_sha256": "879cb09fe036697a433df2c480ec18085712cc24e8d2dedc9489d568dfd920fd",
+  "durable_sha256": "02063a308fc27d0c2ed841da7d764ec1eda3bf4eb24b8ef0275b757578f631d8",
+  "headlog_sha256": "98ae84193f703d824f179148a4a6208c2dbf5820b1d3d654280277da05a7bbcd",
+  "held_sha256": "9fd6bce67aa2a0dd76f9c1347a0f8d755476844e5aad250758fde0f4ae3a3eb8",
+  "staged_sha256": "d5275db7426413cdc3b9f14ef9ac44eb19bdd91f8438f1b4ab508ac61ac5e9a7",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "passed": true
 }

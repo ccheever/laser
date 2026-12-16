@@ -58,6 +58,14 @@ if target == "tags":
 fn test_jp_accept_final_part() -> bool:
 	facets no_gc, fuel
 	var loc=IntlTag(lang: 0, script: 0, region: 0, variant: 0, sd: 0)
+	// Check the return value as well as the parsed region. A failure
+	// normally leaves the region unchanged even if its flag is flipped.
+	if jp_subdivision(edit loc:, word: 0x7375): return false
+	if jp_subdivision(edit loc:, word: 0x313030): return false
+	if jp_subdivision(edit loc:, word: 0x6564636261313030): return false
+	if not jp_subdivision(edit loc:, word: 0x64636261313030): return false
+	if jp_subdivision(edit loc:, word: 0x78747375): return false
+	if loc.region!=0x313030 or loc.sd!=0x64636261313030: return false
 	return jp_checked_parse(tag: b"en-b-ab-\xc4\xb0", edit loc:)==0
 """
 tests = [name for name in parts if name.startswith('test_') and name[5:].startswith(prefixes[target])]

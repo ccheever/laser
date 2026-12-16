@@ -29,6 +29,10 @@ def measure(run,evidence):
     (src/'bindings.rs').write_text((rust/'web/src/bindings.rs').read_text()+
         '\n#[cfg(test)]\n#[path="constant-bench.rs"]\nmod timing;\n')
     shutil.copyfile('oracle/constant-bench.rs',src/'constant-bench.rs')
+    binary=compile_driver(tree,build,report)
+    sample_pairs(report,binary,'bindings::timing::compare_constant_batch',2048,3,'constant')
+
+def compile_driver(tree,build,report):
     cmd=['cargo','test','--manifest-path',tree/'Cargo.toml','--offline','--locked','--release','--lib',
          '-p','exact-static-web','--no-run','--message-format=json']
     report['commands'].append(clean(shlex.join(list(map(str,cmd)))))
@@ -46,13 +50,14 @@ def measure(run,evidence):
     messages=[json.loads(row) for row in output.splitlines() if row.startswith('{')]
     binaries=[m['executable'] for m in messages if m.get('executable') and m['target']['name']=='exact_static_web']
     if len(binaries)!=1: raise RuntimeError(str(binaries))
-    case='bindings::timing::compare_constant_batch'
-    repeats=2048
-    report['commands'].append('CONSTANT_SAMPLE={rust,k} CONSTANT_REPEATS='+str(repeats)+' $test_bin --exact '+case+' --nocapture')
+    return binaries[0]
+
+def sample_pairs(report,binary,case,repeats,width,name,**extra):
+    report['commands'].append(''.join(f'{key}={value} ' for key,value in extra.items())+'CONSTANT_SAMPLE={rust,k} CONSTANT_REPEATS='+str(repeats)+' $test_bin --exact '+case+' --nocapture')
     def sample(lang):
-        env=dict(os.environ,CONSTANT_REPEATS=str(repeats),CONSTANT_SAMPLE=lang)
+        env=dict(os.environ,CONSTANT_REPEATS=str(repeats),CONSTANT_SAMPLE=lang,**extra)
         reader,writer=os.pipe()
-        pid=os.posix_spawn(binaries[0],[binaries[0],'--exact',case,'--nocapture'],env,
+        pid=os.posix_spawn(binary,[binary,'--exact',case,'--nocapture'],env,
                            file_actions=[(os.POSIX_SPAWN_DUP2,writer,1)])
         os.close(writer)
         with os.fdopen(reader) as f: text=f.read()
@@ -63,7 +68,7 @@ def measure(run,evidence):
         return dict(elapsed_ns=elapsed,checksum=digest,calls=calls,peak_rss_bytes=rss)
     for n in range(10):
         pair={lang:sample(lang) for lang in (['rust','k'] if n%2==0 else ['k','rust'])}
-        assert pair['k']['checksum']==pair['rust']['checksum'] and pair['k']['calls']==pair['rust']['calls']==repeats*3
+        assert pair['k']['checksum']==pair['rust']['checksum'] and pair['k']['calls']==pair['rust']['calls']==repeats*width
         if n: report['samples'].append(pair)
     ratios=sorted(p['k']['elapsed_ns']/p['rust']['elapsed_ns'] for p in report['samples'])
     report['paired_ratio']=dict(low=ratios[1],median=ratios[4],high=ratios[7])
@@ -71,4 +76,4 @@ def measure(run,evidence):
                            for lang in ('rust','k')} for key in ('elapsed_ns','peak_rss_bytes')}
     report['rust_rust_elapsed_ns']=[[sample('rust')['elapsed_ns'] for _ in range(2)] for _ in range(9)]
     print(report['medians'],report['paired_ratio'])
-    Path('constant-baseline.json').write_text(json.dumps(report,indent=2)+'\n')
+    Path(name+'-baseline.json').write_text(json.dumps(report,indent=2)+'\n')

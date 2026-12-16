@@ -3,9 +3,6 @@
         let mut order=vec![0;ends.len()];
         let head=crate::kw::text("preview_head",|dst| crate::kw::k::web_preview_document_head(
             &data,&ends,self.literals,self.bound.into(),self.live.into(),&mut order,dst));
-        if !head.is_empty() && self.live {
-            let js=crate::kw::text("preview_asset",crate::kw::k::web_preview_asset);
-            assets.insert("exact-preview.mjs".into(),js.into_bytes());
-        }
+        crate::kw::publication::preview(assets,&head,self.live);
         head
     }

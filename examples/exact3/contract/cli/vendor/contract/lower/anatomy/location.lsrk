@@ -1,0 +1,77 @@
+// Design and fold rows share one intern table. A lookup can miss for
+// a CSS word which occurs in neither generation. Empty before tables
+// represent a check without a previous generation.
+fn cl_anatomy_lookup(data,key: Slice[u8],names: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<names.len/2:
+    let start=names[2*i]
+    if names[2*i+1]==key.len and data.eq_at(start,key): return i
+  return CL_NONE
+
+fn cl_anatomy_location_of(current,before: Slice[u32],id: u32,removed: bool) -> u64:
+  facets no_gc, fuel
+  let at=cl_anatomy_at(design: current,name: id)
+  if not removed: return at
+  if at!=0xffffffffffffffff: return 0xffffffffffffffff
+  return cl_anatomy_at(design: before,name: id)
+
+fn cl_anatomy_location_through(current,before,tokens,edges: Slice[u32],id: u32,removed: bool,edit todo: Slice[u32],edit reached: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if removed:
+    let direct=cl_anatomy_location_of(current:,before:,id:,removed:)
+    if direct!=0xffffffffffffffff: return direct
+  let count=cl_anatomy_slot_reach(tokens:,edges:,name: id,edit todo:,edit dst: reached)
+  if count==CL_NONE: return 0xfffffffffffffffe
+  for i in 0..<count:
+    let at=cl_anatomy_location_of(current:,before:,id: reached[i],removed:)
+    if at!=0xffffffffffffffff: return at
+  return 0xffffffffffffffff
+
+// Removed locations precede current ones. In the previous design
+// named scale bases precede all expression words. In the candidate,
+// all direct words precede any transitive hit.
+fn cl_anatomy_location_words(data,value: Slice[u8],names,current,before,tokens,edges: Slice[u32],phase: u32,edit todo: Slice[u32],edit reached: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  var i: u32=0
+  while i<value.len:
+    if not cl_anatomy_token_byte(value[i]):
+      i+=1
+      continue
+    let start=i
+    while i<value.len and cl_anatomy_token_byte(value[i]): i+=1
+    let word=value.take(i).tail(start)
+    if phase==0 and cl_params_scale_row(word)==CL_NONE: continue
+    let id=cl_anatomy_lookup(data:,key: word,names:)
+    if id==CL_NONE: continue
+    if phase==0 or phase==2:
+      let at=cl_anatomy_location_of(current:,before:,id:,removed: phase==0)
+      if at!=0xffffffffffffffff: return at
+    else:
+      let at=cl_anatomy_location_through(current:,before:,tokens:,edges:,id:,removed: phase==1,edit todo:,edit reached:)
+      if at!=0xffffffffffffffff: return at
+  return 0xffffffffffffffff
+
+// Return line in the upper word and column in the lower. All ones
+// minus one refuses a projection or asks for larger reach scratch.
+@export_abi
+pub fn cl_anatomy_slot_location(data,value: Slice[u8],names,current,before,tokens,edges,old_tokens,old_edges: Slice[u32],edit todo: Slice[u32],edit reached: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if names.len%2!=0 or current.len%3!=0 or before.len%3!=0: return 0xfffffffffffffffe
+  if tokens.len%3!=0 or old_tokens.len%3!=0: return 0xfffffffffffffffe
+  for i in 0..<names.len/2:
+    if names[2*i]>data.len or names[2*i+1]>data.len-names[2*i]: return 0xfffffffffffffffe
+  let id=cl_anatomy_lookup(data:,key: value,names:)
+  if before.len!=0:
+    if id!=CL_NONE:
+      let old=cl_anatomy_location_through(current:,before:,tokens: old_tokens,edges: old_edges,id:,removed: true,edit todo:,edit reached:)
+      if old!=0xffffffffffffffff: return old
+    for phase in 0..<2:
+      let old=cl_anatomy_location_words(data:,value:,names:,current:,before:,tokens: old_tokens,edges: old_edges,phase:,edit todo:,edit reached:)
+      if old!=0xffffffffffffffff: return old
+  if id!=CL_NONE:
+    let direct=cl_anatomy_at(design: current,name: id)
+    if direct!=0xffffffffffffffff: return direct
+  for phase in 2..<4:
+    let at=cl_anatomy_location_words(data:,value:,names:,current:,before:,tokens:,edges:,phase:,edit todo:,edit reached:)
+    if at!=0xffffffffffffffff: return at
+  return 4294967297

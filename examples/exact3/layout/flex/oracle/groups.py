@@ -15,6 +15,16 @@ def source(name):
     deps = Path(name,"DEPS").read_text().splitlines()
     code = geo_gate.source()+"".join(s+"\n" for p in deps for s in Path(p).read_text().splitlines()
                                      if not s.startswith('from "'))
+    if "vendor/layout/api/tree/scan.lsrk" in deps:
+        # The page classifier now calls two admission routines. Keep
+        # the full admission tree in the joined build and borrow these
+        # exact declarations in the smaller standalone group modules.
+        owner = Path("vendor/layout/api/tree/admission.lsrk").read_text()
+        for fn in ("la_tree_classify", "la_tree_classify_stored"):
+            prefix = "@export_abi\npub fn " + fn + "("
+            assert owner.count(prefix) == 1
+            start = owner.index(prefix)
+            code += owner[start:owner.index("\n\n", start)] + "\n"
     for p in Path(name, "SOURCES").read_text().splitlines():
         code += Path(name, p).read_text()+"\n"
     return code

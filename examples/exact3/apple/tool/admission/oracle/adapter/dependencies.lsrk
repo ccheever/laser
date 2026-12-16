@@ -1,0 +1,20 @@
+// Forward provider queries on the same plan columns as selection.
+@export_abi
+pub fn at_admission_words(p: Slice[u32], text,pool: Slice[u8], index: u32, edit w: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if w.len<p.len or dst.len<p.len or not cp_bytecode_room(p:, size: pool.len, capacity: dst.len): return 2
+	let closed=cp_binding_closed_values(p:, text:, pool:, b: p[5]+5*index, edit w:, edit dst:)
+	let n=as_u32(dst[0])/2
+	for i in 0..<n:
+		if dst[1+2*i]!=2:
+			dst[0]=as_u64(i)
+			return 0
+		dst[1+i]=dst[2+2*i]
+	dst[0]=as_u64(n)
+	if not closed: return 0
+	return 1
+
+@export_abi
+pub fn at_admission_ancestors(p: Slice[u32], start,first: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	return cp_ancestor_nodes(p:, start:, first:, edit dst:)

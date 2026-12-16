@@ -2,6 +2,14 @@ fn main() {
     use serde_json::json;
     ledger::record();
     ledger::reads();
+    ledger::observations();
+    ledger::summaries();
+    ledger::recovered();
+    representatives::documents();
+    reduce::cluster_vectors();
+    for (i, s) in ledger::STRATA.into_iter().enumerate() {
+        println!("{}", json!(["label", i, s]));
+    }
     for verb in [
         "capture",
         "cluster",
@@ -77,6 +85,10 @@ fn main() {
         }
         let mut t = Tree::default();
         t.push(&doc, 0);
+        println!(
+            "{}",
+            json!(["strata", t.nodes, t.props, t.extra, ledger::strata(&doc)])
+        );
         let d = geometry::Difference {
             node: i,
             edge: ["width", "box", "fragments", "x", "height"][i % 5],

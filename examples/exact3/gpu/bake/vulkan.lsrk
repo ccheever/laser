@@ -1,0 +1,46 @@
+// Probe results are raw stdout, including the trailing separator.
+@export_abi
+pub fn gb_spirv_open(success: bool, stdout: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return success and gm_eq(s: stdout, p: 0, text: b"SPIRV-Tools v2025.1 ")
+
+@export_abi
+pub fn gb_spirv_bytes(words: Slice[u32], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if words.len>dst.len/4: return false
+	for i in 0..<words.len:
+		let _=gm_put(edit dst:, at: i*4, v: as_u64(words[i]), n: 4)
+	return true
+
+// A send failure still requires closing stdin and waiting. The child's
+// own rejection takes precedence over a broken pipe.
+@export_abi
+pub fn gb_spirv_validate(edit job: Slice[u32], completion: u32) -> u32:
+	facets no_gc
+	if job.len!=2: return 9
+	let op=job[0]
+	var next: u32=9
+	if op==0:
+		next=1
+	else if op==1:
+		next=2
+		if completion!=0: next=5
+	else if op==2:
+		job[1]=completion
+		next=3
+	else if op==3:
+		next=4
+		if completion==1:
+			next=6
+		else if completion==2:
+			next=7
+		else if job[1]!=0:
+			next=8
+	job[0]=next
+	return next
+
+@export_abi
+pub fn gb_spirv_args(probe: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if probe: return gm_add(edit dst:, at: 0, text: b"--version")
+	return gm_add(edit dst:, at: 0, text: b"--target-env\x00vulkan1.1\x00-")

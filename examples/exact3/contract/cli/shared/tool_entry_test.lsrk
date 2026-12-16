@@ -1,0 +1,84 @@
+from "shared.lsrk" import CliToolEntry
+from "manifest_tools.lsrk" import CliToolBatch, cli_tools_begin
+from "tool_entry.lsrk" import cli_tool_extract
+
+pub fn test_cli_tool_fields() -> bool:
+	facets no_gc, fuel
+	var tools: Arena[CliToolEntry]=arena_new(0)
+	var batch=cli_tools_begin(tools)
+	var rows: FixedArray[u32,108]=fixed_new()
+	rows[0]=7
+	rows[5]=102
+	var pos: u32=6
+	for i in 0..<15:
+		rows[pos]=6
+		if i>=4 and i<=8: rows[pos]=1+i%2
+		let first=pos
+		pos+=6
+		if i==9: pos+=6
+		rows[first+5]=pos
+	if not cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice().take(102),start: 0): return false
+	let a=tools.at(0)
+	if a.name!=6 or a.title!=12 or a.description!=18 or a.consequence!=24: return false
+	if a.additive!=0 or a.idempotent!=1 or a.closed!=0 or a.has_available_guard!=1 or a.has_fails_guard!=0: return false
+	if a.input_schema!=60 or a.parameter_entities!=72 or a.output_schema!=78 or a.annotations!=84 or a.doors!=90 or a.face_digest!=96: return false
+	rows[96]=0
+	if not cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice(),start: 0): return false
+	if tools.at(1).face_digest!=4294967295: return false
+	for i in 0..<5:
+		rows[30+i*6]=3
+		if cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice(),start: 0): return false
+		rows[30+i*6]=2
+	if not cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice(),start: 0): return false
+	return batch.count==3 and tools.at(2).additive==1 and tools.at(2).has_fails_guard==1
+
+pub fn test_cli_short_tool() -> bool:
+	facets no_gc, fuel
+	var tools: Arena[CliToolEntry]=arena_new(0)
+	var batch=cli_tools_begin(tools)
+	var rows: FixedArray[u32,102]=fixed_new()
+	for i in 0..<16:
+		rows[i*6]=1
+		rows[i*6+5]=i*6+6
+	rows[5]=96
+	if cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice(),start: 0): return false
+	rows[0]=7
+	if cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice(),start: 103): return false
+	if cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice().take(5),start: 0): return false
+	if cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice().take(95),start: 0): return false
+	rows[5]=5
+	if cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice(),start: 0): return false
+	rows[5]=6
+	if cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice(),start: 0): return false
+	rows[5]=102
+	if cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice(),start: 0): return false
+	rows[5]=96
+	rows[95]=95
+	if cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice(),start: 0): return false
+	rows[95]=97
+	if cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice(),start: 0): return false
+	return batch.count==0 and tools.len==0
+
+pub fn test_cli_tool_overlap() -> bool:
+	facets no_gc, fuel
+	var tools: Arena[CliToolEntry]=arena_new(0)
+	var batch=cli_tools_begin(tools)
+	var rows: FixedArray[u32,96]=fixed_new()
+	rows[0]=7
+	rows[5]=95
+	rows[6]=6
+	// Overlap the first two children by one word. All subsequent
+	// fields and the tuple end still agree.
+	var start: u32=11
+	for i in 1..<15:
+		rows[start]=1
+		rows[start+5]=start+6
+		start+=6
+	rows[11]=11
+	if cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice(),start: 0): return false
+	// Give the last child just five words and no trailing storage.
+	for i in 1..<16:
+		rows[6*i]=1
+		rows[6*i+5]=6*i+6
+	if cli_tool_extract(edit tools:,edit batch:,rows: rows.as_slice().take(95),start: 0): return false
+	return batch.count==0 and tools.len==0

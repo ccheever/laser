@@ -1,0 +1,78 @@
+from "checked.lsrk" import CtFileLease, CtCheckedExpr, ct_checked_find, ct_checked_lookup, ct_checked_expression
+from "checked_shapes.lsrk" import CtCheckedShape, CtCheckedField, ct_shape_find, ct_shape_lookup
+from "inferred.lsrk" import CtInferred, ct_ty_find, ct_ty_coercion
+from "ternaries.lsrk" import CtTernaryEntry, ct_ternary_at
+from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_resolve, cl_occ_infer, cl_occ_clear
+
+// Match the published file to the actual authored syntax, expansion
+// and type table lent to this builder. Release invalidates all reads.
+pub fn cl_facts_match(file: Slice[u32], generation, syntax, expanded, types: u32) -> bool:
+  requires file.len>=7 and syntax<4294967295 and expanded<4294967295 and types<4294967295
+  let lease=ct_checked_find(file:, generation:)
+  return lease.status==2 and lease.file==syntax and lease.expanded==expanded and lease.types==types
+
+// The owner numbers each visit before checking it. Distinct visits to
+// one syntax node can resolve differently even at the same source span.
+pub fn cl_facts_resolve(file, entries, types: Slice[u32], edit visits: Arena[ClOccurrence], generation, visit: u32) -> bool:
+  facets fuel
+  requires file.len>=7 and types.len>=3
+  if visit>=visits.len or visits.at(visit).generation!=as_u64(generation): return false
+  let lease=ct_checked_find(file:, generation:)
+  if lease.status!=2: return false
+  let scope=visits.at(visit).scope
+  let slot=ct_checked_lookup(file:, entries:, generation:, occurrence: visit, scope:)
+  if slot>=lease.expressions: return false
+  let row=ct_checked_expression(file:, entries:, generation:, slot:)
+  if row.kind>10 or row.index==4294967295: return false
+  let ty=ct_ty_find(types:, generation:, ty: row.ty)
+  if ty.status!=2: return false
+  return cl_occ_resolve(edit rows: visits, generation: as_u64(generation), scope:, id: visit, kind: row.kind, target: row.index, type_id: row.ty)
+
+// Use the actual expression result at its checked scope. Preserve
+// missing, failed, invalid and unknown as distinct outcomes.
+pub fn cl_facts_coercion(file, entries, types: Slice[u32], generation, visit, scope, want: u32) -> u32:
+  facets fuel
+  requires file.len>=7 and types.len>=3
+  let lease=ct_checked_find(file:, generation:)
+  if lease.status!=2: return 3
+  let slot=ct_checked_lookup(file:, entries:, generation:, occurrence: visit, scope:)
+  if slot==4294967295: return 4
+  let row=ct_checked_expression(file:, entries:, generation:, slot:)
+  let have=ct_ty_find(types:, generation:, ty: row.ty)
+  let expected=ct_ty_find(types:, generation:, ty: want)
+  return ct_ty_coercion(have:, want: expected)
+
+// A present field packs the u16 operand above the declared type ID.
+// All ones is absent, minus two is invalid and minus three overflows.
+pub fn cl_facts_field(file, shapes, fields, types: Slice[u32], generation, entity, name: u32) -> u64:
+  facets fuel
+  requires file.len>=7 and shapes.len>=3 and types.len>=3
+  let shape=ct_shape_find(file:, shapes:, generation:, name: entity)
+  if shape.status==0: return 0xffffffffffffffff
+  if shape.status!=2: return 0xfffffffffffffffe
+  let field=ct_shape_lookup(file:, shapes:, fields:, generation:, shape: shape.shape, name:)
+  if field.status==0: return 0xffffffffffffffff
+  if field.status!=2: return 0xfffffffffffffffe
+  if field.position>65535: return 0xfffffffffffffffd
+  let ty=ct_ty_find(types:, generation:, ty: field.ty)
+  if ty.status!=2: return 0xfffffffffffffffe
+  return (as_u64(field.position)<<32)|as_u64(field.ty)
+
+// Import exactly one closed inference, including the outer failure.
+// Never clear an unrelated in-flight chain. A bad later entry undoes
+// this entire import while retaining each visit's name resolution.
+pub fn cl_facts_ternaries(answers, types: Slice[u32], edit visits: Arena[ClOccurrence], edit memo: ClInference, generation: u32) -> bool:
+  facets fuel
+  requires answers.len>=7 and types.len>=3
+  if memo.generation!=as_u64(generation) or memo.head!=4294967295: return false
+  for slot in 0..<((answers.len-3)/4+1):
+    let row=ct_ternary_at(memo: answers, generation:, slot:)
+    if row.status==0: return slot!=0
+    if row.status==3 or row.scope==4294967295: break
+    let ty=ct_ty_find(types:, generation:, ty: row.ty)
+    if ty.status!=row.status: break
+    var value=row.ty
+    if row.status==1: value=4294967295
+    if not cl_occ_infer(edit rows: visits, edit memo:, scope: row.scope, id: row.occurrence, type_id: value): break
+  let cleared=cl_occ_clear(edit rows: visits, edit memo:)
+  return false

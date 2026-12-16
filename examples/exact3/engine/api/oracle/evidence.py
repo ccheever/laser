@@ -50,7 +50,7 @@ log = read('check.log')
 def count(pattern):
     return int(re.search(pattern,log)[1])
 
-passed = count(r'3-arm parity test [^\n]+: (\d+)/')
+passed = count(r'3-arm parity test [^\n]*replay_all.lsrk: (\d+)/')
 wasm = count(r'(\d+) Wasm tests passed')
 chunks = read('replay.lsrk').count('pub fn test_ea_replay_')
 assert passed==wasm==chunks+read('api.lsrk').count('pub fn test_')
@@ -111,6 +111,9 @@ rungs = {
     '2':dict(commands=['bash oracle/matrix.sh','bash oracle/check-matrix.sh','bash oracle/harvest.sh','bash oracle/vectors.sh','python3 oracle/pack.py',
                        'python3 oracle/pack.py --small','bash oracle/check.sh','bash oracle/generated.sh','python3 oracle/mutate.py'],
              nested_comparisons=int(re.search(r'nested (\d+)',generated)[1]),
+             inventory_tests=count(r'3-arm parity test [^\n]*inventory_tests.lsrk: (\d+)/'),
+             receiver_tests=count(r'3-arm parity test [^\n]*receiver_tests.lsrk: (\d+)/'),
+             linked_tests=count(r'3-arm parity test [^\n]*shared_tests.lsrk: (\d+)/'),
              fixture_tests=read('fixtures.lsrk').count('pub fn test_ea_'),
              declarations=read('names.lsrk').count('pub fn test_ea_names_'),
              configurations=read('names.lsrk').count('pub fn test_ea_configuration_'),
@@ -122,8 +125,9 @@ rungs = {
              matrix=dict(rows=choices,drawing_selections=len(choices),passed=matrix_n,mutations_refused=matrix_mutations),
              supplementary=sum(answers.values())-call_count, chunks=chunks,
              three_arm_passed=passed+matrix_n, wasm_passed=wasm+matrix_n, mutations_refused=mutations+matrix_mutations,
-             native_comparisons=dict(admission=count(r'(\d+) admission verdicts'),
+             native_comparisons=dict(clock_forms=count(r'(\d+) clock forms matched'),admission=count(r'(\d+) admission verdicts'),
                  generations=count(r'(\d+) distinct generations'),arrival=count(r'(\d+) arrivals matched'),
+                 viewport_fields=count(r'(\d+) viewport field combinations matched'),
                  viewport=count(r'(\d+) viewport cases matched')),
              calls_by_test=traced),
     '3':dict(command='bash oracle/adapter/run.sh',probes=probes,api={cfg:tests(cfg+'.adapter') for cfg in cfgs},

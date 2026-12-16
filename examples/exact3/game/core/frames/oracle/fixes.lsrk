@@ -1,0 +1,165 @@
+// The owner dictionary for this game has one entity and one interned
+// instance key "same". Both component scopes resolve to the same owner.
+fn gc_frames_competition(namespace, index: u32, key: Slice[u8], instance, full, seed, remove, refused: bool) -> bool:
+	facets fuel
+	var keys=gc_payload_pool(key.len)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var holder=gc_frames_owner()
+	var challenger=gc_frames_owner()
+	var pool=gc_buffer_new(4)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var rule=gc_look_rule(kind: 0, armed: false)
+	var life=gc_box_life(0)
+	var first=gc_decl_new(owner: as_u64(index), look: 90)
+	var peer=first
+	if instance:
+		if not gc_frames_claim(edit pool: keys, edit cells:, edit bytes:, edit owner: holder, edit decl: first, namespace:, index:, key:, look: 90): return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl: first, epoch: 1, value: 0)!=1: return false
+	if not gc_decl_publish(edit slots:, edit decl: first, serial: 1): return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl: first, edit trace:)!=1: return false
+	let token=slots.at(0).current.token
+	let owner=first.owner
+	if instance:
+		if not gc_frames_finish_key(edit pool: keys, edit cells:, edit bytes:, edit owner: holder, decl: first, commit: true): return false
+		if gc_instance_token(edit cells:, key: holder.live)!=owner: return false
+	if full: first=gc_decl_new(owner:, look: 90)
+	if instance:
+		if not gc_frames_claim(edit pool: keys, edit cells:, edit bytes:, edit owner: holder, edit decl: first, namespace:, index:, key:, look: 90): return false
+		if not gc_frames_claim(edit pool: keys, edit cells:, edit bytes:, edit owner: challenger, edit decl: peer, namespace:, index:, key:, look: 90): return false
+		if peer.owner!=first.owner or gc_payload_find(edit cells:, root: holder.live.claim).claims!=3: return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl: first, epoch: 2, value: 0)!=1: return false
+	if seed:
+		// AllowDuplicate loses the earlier reservation.
+		if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl: first, edit trace:)!=1: return false
+		if instance and not gc_frames_finish_key(edit pool: keys, edit cells:, edit bytes:, edit owner: holder, decl: first, commit: false): return false
+	let code=gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl: peer, epoch: 2, value: 7)
+	if (code==3)!=refused: return false
+	if code==3:
+		if not first.prepared or peer.prepared or peer.value.token!=0: return false
+		if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl: first, edit trace:)!=1: return false
+		if instance:
+			if not gc_frames_finish_key(edit pool: keys, edit cells:, edit bytes:, edit owner: challenger, decl: peer, commit: false): return false
+			if not gc_frames_finish_key(edit pool: keys, edit cells:, edit bytes:, edit owner: holder, decl: first, commit: false): return false
+			if gc_instance_token(edit cells:, key: holder.live)!=owner or gc_payload_find(edit cells:, root: holder.live.claim).claims!=1: return false
+		let old=slots.at(0)
+		return old.current.token==token and old.changed==1 and not old.busy and gc_buffer_find(edit rows:, token: token).value==0
+	if code!=1 or not gc_decl_publish(edit slots:, edit decl: peer, serial: 2): return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl: peer, edit trace:)!=1: return false
+	if instance:
+		// Transfer the winning reservation only after publication.
+		holder.staged=challenger.staged
+		challenger=gc_frames_owner()
+		if not gc_frames_finish_key(edit pool: keys, edit cells:, edit bytes:, edit owner: holder, decl: peer, commit: true): return false
+		if gc_payload_find(edit cells:, root: holder.live.claim).claims!=1: return false
+		if not gc_frames_claim(edit pool: keys, edit cells:, edit bytes:, edit owner: holder, edit decl: first, namespace:, index:, key:, look: 90): return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl: first, epoch: 3, value: 1)!=1: return false
+	if remove:
+		if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl: first, edit trace:)!=1: return false
+	else:
+		if not gc_decl_publish(edit slots:, edit decl: first, serial: 3): return false
+		if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl: first, edit trace:)!=1: return false
+	if instance:
+		if not gc_frames_finish_key(edit pool: keys, edit cells:, edit bytes:, edit owner: holder, decl: first, commit: not remove): return false
+		if gc_instance_token(edit cells:, key: holder.live)!=owner or gc_payload_find(edit cells:, root: holder.live.claim).claims!=1: return false
+	let actual=gc_buffer_find(edit rows:, token: slots.at(0).current.token)
+	return (remove and actual.value==7) or (not remove and actual.value==1)
+
+pub fn test_gc_frames_old_birth() -> bool:
+	facets fuel
+	var pool=gc_buffer_new(4)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var life=gc_box_life(0)
+	var rule=gc_look_rule(kind: 0, armed: false)
+	var old=gc_decl_new(owner: 1, look: 90)
+	var fresh=gc_decl_new(owner: 2, look: 90)
+	for i in 0..<2:
+		var decl=old
+		if i==1: decl=fresh
+		if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: as_u64(i)+1, value: 10+as_u64(i))!=1: return false
+		if not gc_decl_publish(edit slots:, edit decl:, serial: as_u64(i)+1): return false
+		if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=1: return false
+		if i==0:
+			old=decl
+			var gone=slots.at(0)
+			var box=gone.current
+			if gc_box_clear(edit life:, edit pool:, edit rows:, edit box:, edit trace:)!=1: return false
+			gone.current=gc_box_empty(90)
+			gone.born=0
+			slots[0]=gone
+		else:
+			fresh=decl
+	if fresh.hint.slot!=old.hint.slot or old.hint.born==fresh.hint.born: return false
+	var work=GcFramesProbes(reads: 0, judged: 0)
+	if gc_frames_stage_word(edit pool:, edit rows:, edit slots:, edit decl: old, edit work:, bits: 10)!=0: return false
+	if work.reads!=2 or work.judged!=0 or slots.at(0).busy: return false
+	fresh.hint.born=old.hint.born
+	let probe=gc_decl_probe(edit slots:, decl: fresh)
+	if probe.retained or probe.reads!=2 or probe.slot!=0: return false
+	if gc_frames_stage_word(edit pool:, edit rows:, edit slots:, edit decl: fresh, edit work:, bits: 11)!=1: return false
+	if fresh.hint.born!=2 or fresh.hint.same!=1 or work.reads!=4 or work.judged!=1: return false
+	return gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl: fresh, edit trace:)==1
+
+// A and B have different declaring groups. Their instance owner is
+// the same entity namespace and index, even across Seen and Other.
+fn gc_frames_initial_conflict(namespace, index: u32, key: Slice[u8], instance, refused: bool) -> bool:
+	facets fuel
+	var keys=gc_payload_pool(key.len)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var left=gc_frames_owner()
+	var right=gc_frames_owner()
+	var a=gc_decl_new(owner: as_u64(index), look: 90)
+	var b=a
+	if instance:
+		if not gc_frames_claim(edit pool: keys, edit cells:, edit bytes:, edit owner: left, edit decl: a, namespace:, index:, key:, look: 90): return false
+		if not gc_frames_claim(edit pool: keys, edit cells:, edit bytes:, edit owner: right, edit decl: b, namespace:, index:, key:, look: 91): return false
+		if a.value.look==b.value.look: return false
+	let conflict=gc_frames_conflict(different_scope: true, same_owner: a.owner==b.owner, instance:, same_look: a.value.look==b.value.look)
+	if instance:
+		if not gc_frames_finish_key(edit pool: keys, edit cells:, edit bytes:, edit owner: right, decl: b, commit: false): return false
+		if not gc_frames_finish_key(edit pool: keys, edit cells:, edit bytes:, edit owner: left, decl: a, commit: false): return false
+	return conflict==refused and keys.used==0
+
+// Outside<6> changes membership. A removed row cannot be retained
+// on the next visit, even when its physical index is reused.
+fn gc_frames_branch(trace: Slice[u8]) -> bool:
+	facets fuel
+	var pool=gc_buffer_new(1)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var drops: Arena[u64]=arena_new(0)
+	var rule=gc_look_rule(kind: 0, armed: false)
+	var life=gc_box_life(0)
+	var decl=gc_decl_new(owner: 0, look: 90)
+	var live=false
+	for i in 0..<4:
+		let at=i*9
+		let epoch=as_u64(i)+1
+		var added: u8=0
+		var removed: u8=0
+		var shown: u64=255
+		if trace[at+1]!=0:
+			if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch:, value: 1)!=1: return false
+			if decl.hint.added: added=1
+			if not gc_decl_publish(edit slots:, edit decl:, serial: epoch): return false
+			if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace: drops)!=1: return false
+			let row=slots.at(decl.hint.slot)
+			if row.born!=epoch: return false
+			shown=gc_buffer_find(edit rows:, token: row.current.token).value
+			live=true
+		else if live:
+			var row=slots.at(decl.hint.slot)
+			var box=row.current
+			row.current=gc_box_empty(90)
+			row.born=0
+			slots[decl.hint.slot]=row
+			if gc_box_clear(edit life:, edit pool:, edit rows:, edit box:, edit trace: drops)!=1: return false
+			live=false
+			removed=1
+		if added!=trace[at+4] or removed!=trace[at+6] or shown!=as_u64(trace[at+8]): return false
+	return slots.len==1 and rows.len==1

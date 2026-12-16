@@ -10,21 +10,18 @@
     let args=wire::Args{presentations:routes.presentations(),splits:routes.splits(),
         width:geom.width_px,dual:geom.dual_screen,placeholder,..Default::default()};
     let packet=args.project(&routes.table,&router);
-    let urls:Vec<_>=router.tabs.iter().flat_map(|t|t.stack.iter().map(|v|&v.url)).collect();
-    let inspectors:Vec<_>=plan.route_inspectors.iter().map(|r|r.route.0).collect();
-    let mut entries=Entries{visits:vec![Default::default();urls.len()+1],..Default::default()};
-    assert!(k::ce_routes_index(cfg!(exact_native),&packet,&inspectors,&mut vec![0;urls.len()],
-        &mut entries.visits,&mut entries.state).unwrap());
-    entries.visits.truncate(entries.state[0] as usize);
-    for v in &entries.visits {
-        let url=v.origin.checked_sub(1).map(|p|urls[p as usize].clone()).unwrap_or_default();
-        #[allow(unused_mut)]
-        let mut row=Entry::new(v.id,0,0,v.order,v.presentation,v.route,v.group,v.column);
-        #[cfg(exact_native)]
-        {
-            row.presented_stack=v.stack;
-            if v.pushed!=0 {entries.pushed.insert(v.id);}
-        }
-        entries.rows.insert(v.id,(row,url));
+    let mut entries=Entries::default();
+    let rows=&mut entries.rows;
+    for v in router.tabs.iter().flat_map(|t| &t.stack) {
+        rows.urls.push(k::CeSpan{first:rows.text.len().try_into().unwrap(),count:v.url.len().try_into().unwrap()});
+        rows.text.push_str(&v.url);
     }
+    let inspectors:Vec<_>=plan.route_inspectors.iter().map(|r|r.route.0).collect();
+    rows.visits.resize(rows.urls.len()+1,Default::default());
+    assert!(k::ce_routes_index(cfg!(exact_native),&packet,&inspectors,&mut vec![0;rows.urls.len()],
+        &mut rows.visits,&mut entries.state).unwrap());
+    rows.visits.truncate(entries.state[0] as usize);
+    rows.spans.resize(rows.visits.len(),Default::default());
+    assert!(k::ce_routes_publication(&rows.visits,&entries.state,&rows.urls,
+        rows.text.len().try_into().unwrap(),&mut rows.spans).unwrap());
     Some((url?,entries))

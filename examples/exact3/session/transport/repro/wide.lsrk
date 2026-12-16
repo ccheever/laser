@@ -1,0 +1,4 @@
+// A long-lived client's diagnostics can total more than one 32-bit slice.
+pub fn ses_transport_last_byte(data: Slice[u8], index: u64) -> u8:
+	if index>=as_u64(data.len): return 0
+	return data[index]

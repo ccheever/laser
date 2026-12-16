@@ -1,0 +1,171 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "b60f32518b880c0c35fc139b16fff07f96496210f53885143ad7d2071732113f",
+  "source_sha256": "0be6beaa92ea501c19038b3937b5c44c28542da9c9e8387fd249dba7c8563cf2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": [
+    {
+      "command": "laser build world.lsrk --release --lean --static-lib libworld.a --emit-abi abi",
+      "approved": 2256,
+      "residual": 1336
+    },
+    {
+      "command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg=-zstack-size=2097152 -o world.wasm",
+      "approved": 3170,
+      "residual": 1347
+    }
+  ],
+  "rung3": {
+    "signature": "146278826d48b4bae580ef5cce922d37d3236942ae55f33e9efc3fc3f1514bf4",
+    "tests": [
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --lib build::world:: -- --test-threads=1",
+        "status": 0,
+        "suites": 1,
+        "passed": 23,
+        "failed": 0,
+        "ignored": 0,
+        "nested_reports": 2
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test plant_life_world -- --test-threads=1 --ignored",
+        "status": 101,
+        "suites": 1,
+        "passed": 0,
+        "failed": 1,
+        "ignored": 0,
+        "nested_reports": 0,
+        "refusal": "error: Bun 1.4.2 is older than the pinned Bun 1.4.5; fix: install it from game/GUIDE.md under \u201cPinned Bun\u201d, then run this command again\n---- plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world stdout ----\n\nthread 'plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world' (207056168) panicked at apple/tool/tests/plant_life_world.rs:17:50:\nbuild apps/plant-life for iOS Simulator: Internal(\"baking multi-family assets for exact-game-plant-life failed\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nweb/bun-pin.mjs:11:60)\n      at $TREE/game/web/bun-pin.mjs:15:1\n\nBun v1.4.2 (macOS arm64)\n\nFAILED\n\nfailures:\n\n---- plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world stdout ----\n\nthread 'plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world' (207056168) panicked at apple/tool/tests/plant_life_world.rs:17:50:\nbuild apps/plant-life for iOS Simulator: Internal(\"baking multi-family assets for exact-game-plant-life failed\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 435.90s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --test plant_life_world`\n",
+        "failures": [
+          "plant_life_builds_embedded_hud_with_metal_world_and_hello_links_zero_world"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+        "status": 101,
+        "suites": 14,
+        "passed": 127,
+        "failed": 1,
+        "ignored": 77,
+        "nested_reports": 0,
+        "refusal": "---- resources::tests::refuses_links_secrets_special_files_and_recursive_output stdout ----\n\nthread 'resources::tests::refuses_links_secrets_special_files_and_recursive_output' (207249248) panicked at host/macos/src/resources_tests.rs:136:64:\ncalled `Result::unwrap()` on an `Err` value: Error { kind: InvalidInput, message: \"path must be shorter than SUN_LEN\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nace.rs ($TARGET/debug/build/exact-macos/7ab9a2fb72aa7612/out/workspace-7ab9a2fb72aa7612)\n\nrunning 6 tests\ntest accessory_launch_is_explicit_and_excludes_document_windows ... ok\ntest keep_running_selects_primary_window_retention_only_when_requested ... ok\ntest only_workspace_apps_declare_the_document_class ... ok\ntest seeded_workspace_native_rules ... ignored, executes the native Swift rules without a window server\ntest seeded_workspace_requires_mounted_control_kinds ... ok\ntest seeded_workspace_requires_one_unique_binding_per_divider ... ok\n\ntest result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.09s\n\n   Doc-tests exact_macos\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-macos --lib`\n",
+        "failures": [
+          "resources::tests::refuses_links_secrets_special_files_and_recursive_output"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-apple-tool --no-fail-fast -- --test-threads=1",
+        "status": 101,
+        "suites": 69,
+        "passed": 645,
+        "failed": 7,
+        "ignored": 333,
+        "nested_reports": 4,
+        "refusal": "---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (207546647) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\n---- caltrain_release_names_the_missing_app_source_carrier stdout ----\n\nthread 'caltrain_release_names_the_missing_app_source_carrier' (207723321) panicked at apple/tool/tests/compile_products.rs:26:9:\n\nrunning 1 test\ntest caltrain_release_names_the_missing_app_source_carrier ... FAILED\n\n---- row_recycle::row_recycle_seed_wrapper_anchors_match_current_swift_sources stdout ----\n\nthread 'row_recycle::row_recycle_seed_wrapper_anchors_match_current_swift_sources' (207832917) panicked at apple/tool/tests/list/row_recycle.rs:111:9:\nxcrun.py anchor check failed for mode=\"\" seed=\"\": Reports.swift: expected one row-recycle anchor '    let (header, offset) = (snapshot.header, mainAxis(scroll).offset)', found 0\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\n---- all_origin_seed_anchors_resolve_exactly_once stdout ----\nError: Internal(\"origin probe expected one anchor \\\"        DispatchQueue.main.asyncAfter(\\\\n          deadline: .now() + .nanoseconds(Int(exact_origin_deadline_ns(start))), execute: work)\\\", found 0\")\n\n\n---- row_raster_host_eligibility_swap_a11y_and_stale_restore_hold_on_simulator stdout ----\nError: Internal(\"swiftc failed:\\n$TREE/apple/swift/ApplierApply.swift:751:7: error: cannot find 'bindLinkMenu' in scope\\n 749 |       bindSpringLink(self, view, nil)\\n 750 |       bindDragLink(self, view, nil)\\n 751 |       bindLinkMenu(self, view, nil)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 752 |       detachGestureBridge(id)\\n 753 |       retireTextSelection(self, view)\\n\\n$TREE/apple/swift/ApplierApply.swift:984:7: error: cannot find 'bindLinkMenu' in scope\\n 982 |       bindSpringLink(self, view, n)\\n 983 |       bindDragLink(self, view, n)\\n 984 |       bindLinkMenu(self, view, n)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 985 |       if !skipAccess { syncAccess(view, id, n, snapshot) }\\n 986 |     }\\n\")\n\n\n---- row_raster_compiles_with_session_view_and_emits_zero_symbols_when_unselected stdout ----\nError: Internal(\"swiftc (row_raster=false) failed:\\n$TREE/apple/swift/ApplierApply.swift:751:7: error: cannot find 'bindLinkMenu' in scope\\n 749 |       bindSpringLink(self, view, nil)\\n 750 |       bindDragLink(self, view, nil)\\n 751 |       bindLinkMenu(self, view, nil)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 752 |       detachGestureBridge(id)\\n 753 |       retireTextSelection(self, view)\\n\\n$TREE/apple/swift/ApplierApply.swift:984:7: error: cannot find 'bindLinkMenu' in scope\\n 982 |       bindSpringLink(self, view, n)\\n 983 |       bindDragLink(self, view, n)\\n 984 |       bindLinkMenu(self, view, n)\\n     |       `- error: cannot find 'bindLinkMenu' in scope\\n 985 |       if !skipAccess { syncAccess(view, id, n, snapshot) }\\n 986 |     }\\n\")\n\n\n---- arguments::argument_fixture_has_an_executed_scene_reference stdout ----\n\nthread 'arguments::argument_fixture_has_an_executed_scene_reference' (208265487) panicked at apple/tool/tests/vectors/arguments.rs:64:172:\ncalled `Result::unwrap()` on an `Err` value: \"fixture hook \\\"  view\\\\n    svg\\\": expected one anchor, got 0\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nok\ntest nonfinite_rect_json_guard_and_live_region_debounce_pass_with_w1_seeds ... ok\ntest spring_link_rechecks_the_window_hit_and_presented_destination ... ok\ntest style_rounded_corner_clipping_on_scene_scroll_and_box_with_w1_seed ... ok\ntest text_measurement_resolves_family_stretch_optical_variations_and_features ... ok\n\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 340.60s\n\n   Doc-tests exact_apple_tool\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 7 targets failed:\n    `-p exact-apple-tool --lib`\n    `-p exact-apple-tool --test compile_products`\n    `-p exact-apple-tool --test list`\n    `-p exact-apple-tool --test origin_startup`\n    `-p exact-apple-tool --test row_raster_host_sim`\n    `-p exact-apple-tool --test row_raster_link`\n    `-p exact-apple-tool --test vectors`\n",
+        "failures": [
+          "all_origin_seed_anchors_resolve_exactly_once",
+          "arguments::argument_fixture_has_an_executed_scene_reference",
+          "caltrain_release_names_the_missing_app_source_carrier",
+          "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
+          "row_raster_compiles_with_session_view_and_emits_zero_symbols_when_unselected",
+          "row_raster_host_eligibility_swap_a11y_and_stale_restore_hold_on_simulator",
+          "row_recycle::row_recycle_seed_wrapper_anchors_match_current_swift_sources"
+        ]
+      }
+    ],
+    "claimed": false
+  },
+  "supplementary": {
+    "simulator_retry": {
+      "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "test_sha256": "807673b6b97761a95f7bb7c077b827c5b8f80758b2866f574fee5aefc1000c74",
+      "bun": "1.4.5",
+      "command": "cargo test --offline --locked -p exact-apple-tool --test plant_life_world -- --test-threads=1 --ignored",
+      "plant-life": {
+        "matched_sha256": {
+          "Links.h": "62c6924ac6f05c3b012a1587756096e50430a5225deedb41aa5acafc93a3a997",
+          "Links.swift": "b042f6cfa03ce9e620978a12d4df7431906e60b9ca02f0988e67df5bc57281a8",
+          "Scene.h": "9907d1a432cb3482b71e7e91bf0dd73525a1822f3b5db92c978a273f3e119770",
+          "Bridge.h": "643b1e5a2748e83a5867bca8497b52a1cc81a45ff736ecdf71df4fc13ddcc8f3",
+          "world-table/lib.rs": "925f6d3d57422961fc69cc715a06e3135c7e92a8bd08395d43afd389d8a21e5e",
+          "world-table/Cargo.lock": "cbb61af6094321405985ba21d49f58c51739b70ced7df839791c1845db022fb4",
+          "world-table/world-0.assets": "cfe96a56db4c8c7da37c7bbd0eca734702593ffaa177a9ad6af0541b4850a287",
+          "world-table/world-0.shaders": "4fc736eeb1872db8214e5fb0f0bf721564e0f9767b52fa80b9d5a3079ded6da6",
+          "world-table/world-0.meta.json": "79517c736eaddaf760e021c1e8b7e47f20ca86a7e15a7791b3c42320e6c1b9ba",
+          "world-table/Cargo.toml": "72290319a49b0322d3fc0ca0ecd301b4920fa21d39e0082a77d58bc863d75c9f",
+          "Hello.app/haptics/plant.ahap": "de1f0de0d9de7f66728db639accee5b9763f63276565f9d80b3cefc5986d6c14",
+          "Hello.app/haptics/harvest.ahap": "bc06c1d84261fc46e3253a554eacdaac5d5eb1ffa1e36ff949f6fc3e24e7eaa3"
+        },
+        "libraries": 40,
+        "identical_executables": false,
+        "identical_symbol_lists": false,
+        "exports": [
+          "_exact_world_audio_configure",
+          "_exact_world_audio_release",
+          "_exact_world_audio_render_planar",
+          "_exact_world_audio_retain",
+          "_exact_world_audio_set_interrupted",
+          "_exact_world_close",
+          "_exact_world_ended",
+          "_exact_world_frame_count",
+          "_exact_world_gamepad_axis",
+          "_exact_world_gamepad_button",
+          "_exact_world_gamepad_left",
+          "_exact_world_gamepad_ready",
+          "_exact_world_key",
+          "_exact_world_key_usage",
+          "_exact_world_mount",
+          "_exact_world_pointer",
+          "_exact_world_post_message",
+          "_exact_world_resize",
+          "_exact_world_set_focus",
+          "_exact_world_set_pressure",
+          "_exact_world_set_safe_area",
+          "_exact_world_set_suspended",
+          "_exact_world_set_visible",
+          "_exact_world_take_anchors",
+          "_exact_world_take_haptics",
+          "_exact_world_take_record",
+          "_exact_world_take_refusal"
+        ]
+      },
+      "hello": {
+        "matched_sha256": {
+          "Links.h": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "Links.swift": "0f55703d1ef22b24c20bcccc8885d614523112a91733ddaa5be0177759143a0c",
+          "Scene.h": "b7954a8ec16d8705e9ba9e1327b5168d8b1634dd794abd7771105b775cc5fe37",
+          "Bridge.h": "d4984e0f93124d0776ca608926601085e067d56805c0686337748c8fce1008af"
+        },
+        "libraries": 25,
+        "identical_executables": true,
+        "identical_symbol_lists": true
+      }
+    },
+    "short_tmp_retry": {
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+      "status": 101,
+      "suites": 14,
+      "passed": 127,
+      "failed": 1,
+      "ignored": 77,
+      "nested_reports": 0,
+      "refusal": "---- appkit_navigation_scroll_keeps_native_range_and_indicator_clearance stdout ----\n\nthread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (208012521) panicked at host/macos/tests/navigation_insets.rs:60:5:\nmain/main.swift:2895: Precondition failed: only the resting offset is due\n",
+      "failures": [
+        "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
+      ]
+    }
+  },
+  "rung2": {
+    "vectors": 363,
+    "passed_per_arm": 374,
+    "mutants_rejected": 35,
+    "generated_native": {
+      "command": "./reference generated:: --nocapture --test-threads=1",
+      "iterations": 1000000,
+      "checks_per_iteration": 8,
+      "seed": "0x5e1ec7"
+    }
+  },
+  "old_adapter_revision": "5e4da945d83b"
+}

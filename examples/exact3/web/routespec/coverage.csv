@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/route_codec.rs,899,src,complete,2,split.lsrk rows.lsrk codec_read.lsrk names.lsrk codec_emit.lsrk runtime.lsrk guards.lsrk enforce.lsrk,K constructs and emits typed routes and guards from plan and expression facts
+web/src/route_codec.rs,899,src,partial,2,split.lsrk rows.lsrk codec_read.lsrk names.lsrk codec_emit.lsrk runtime.lsrk guards.lsrk enforce.lsrk,K constructs and emits typed routes and guards from plan and expression facts. Audit F1 defaultContext and F6 maximum parent pending
 web/src/route_codec_tests.rs,1064,test,replayed,2,oracle/plans.bin oracle/split.json,Six unmodified cases through K
 web/src/route_locations.rs,172,src,complete,2,locations.lsrk names.lsrk codec_read.lsrk rows.lsrk,K controls projection and checked handles plus validation requests and callback completions. External location provider retains the borrowed table.
-web/src/url_inputs.rs,667,src,complete,2,flow.lsrk url_inputs.lsrk rows.lsrk,K analyzes bytecode and selects refusals and sensitive links from plan and projection facts
+web/src/url_inputs.rs,667,src,partial,2,flow.lsrk url_inputs.lsrk rows.lsrk,K analyzes bytecode and selects refusals and sensitive links from plan and projection facts. Audit F2 stack guards F3 callback targets F7 malformed hrefs pending
 web/tests/declarative_routing_1209.rs,233,test,replayed,2,oracle/plans.bin oracle/split.json,Three unmodified cases through K
 web/tests/route_conformance.rs,1193,test,replayed,2,oracle/plans.bin oracle/split.json,One unmodified case through K

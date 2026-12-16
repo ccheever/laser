@@ -12,11 +12,14 @@ fn ss_check_chunk(data,expected: Slice[u8]) -> bool:
 	return result==(as_u64(expected.len)<<32) and ss_http_eq(a: expected,b: dst.as_slice().take(expected.len))
 
 fn ss_check_action(name: Slice[u8],rev,clicks,flag,r,c,f,rotate: u32) -> bool:
+	return ss_check_action_mode(name:,checked: true,rev:,clicks:,flag:,r:,c:,f:,rotate:)
+
+fn ss_check_action_mode(name: Slice[u8],checked: bool,rev,clicks,flag,r,c,f,rotate: u32) -> bool:
 	var state: FixedArray[u32,3]=fixed_new()
 	state[0]=rev
 	state[1]=clicks
 	state[2]=flag
-	let result=ss_action_step(name:,edit state: state.as_mut_slice())
+	let result=ss_action_step(name:,checked:,edit state: state.as_mut_slice())
 	return result==rotate and state[0]==r and state[1]==c and state[2]==f
 
 fn ss_check_display(line: u64,op,key,code,text,fix: Slice[u8],present: bool,tag: u32,expected: Slice[u8]) -> bool:

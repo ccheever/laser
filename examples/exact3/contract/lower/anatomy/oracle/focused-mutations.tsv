@@ -1,0 +1,33 @@
+file	line	class	was	became	result	seconds	source
+component.lsrk	21	1	or	and	refused	90	if not own or not declared: return 0
+component.lsrk	106	1	state>=marks.len	false	refused	81	if state>=marks.len: return 5
+declarations.lsrk	53	1	names[2*i]>text.len or names[2*i+1]>text.len-names[2*i]	true	refused	47	if names[2*i]>text.len or names[2*i+1]>text.len-names[2*i]: return CL_NONE
+declarations.lsrk	53	1	or	and	refused	47	if names[2*i]>text.len or names[2*i+1]>text.len-names[2*i]: return CL_NONE
+deny.lsrk	96	1	cl_anatomy_is(value: v,list: b"auto none normal inherit initial unset revert max-content min-content fit-content stretch full",fold: true)	false	refused	139	if cl_anatomy_is(value: v,list: b"auto none normal inherit initial unset revert max-content min-content fit-content stretch full",fold: true): return 0
+deny.lsrk	99	1	==	!=	refused	145	if n==0 or n>3: return 2
+ir.lsrk	64	1	and	or	refused	351	if index[at+1]-index[at]==key.len and data.eq_at(index[at],key): return used
+ir.lsrk	117	1	==	!=	refused	300	if size==0 or tape[0]!=1: return 0
+library.lsrk	80	1	kind==1	true	refused	107	if kind==1: continue
+library.lsrk	103	1	code==8	true	refused	98	if code==8: mask=8
+literal.lsrk	87	1	==	!=	refused	242	else if c==41: depth-=1
+literal.lsrk	135	1	named	false	refused	255	if named: return 0
+location.lsrk	27	1	at!=0xffffffffffffffff	false	refused	242	if at!=0xffffffffffffffff: return at
+location.lsrk	61	1	<	<=	refused	1	for i in 0..<names.len/2:
+parameter.lsrk	11	1	code==1	false	refused	193	if code==1:
+parameter.lsrk	68	1	hit.end==0	false	refused	215	if hit.end==0: return 0
+parts.lsrk	58	1	false	true	refused	79	var covered=false
+parts.lsrk	68	1	covered	true	refused	81	if covered: break
+platform.lsrk	22	1	facts.len%4!=0	true	refused	57	if facts.len%4!=0: return 4294967295
+platform.lsrk	47	1	==	!=	refused	66	if kind==2 and held[facts[p+3]]==0: continue
+policy.lsrk	12	1	>	>=	refused	247	if first>ids.len or count>ids.len-first or appearance[i]>2: return 5
+policy.lsrk	20	1	appearance[i]!=0	true	refused	235	if appearance[i]!=0: result=as_u32(appearance[i])
+provider.lsrk	31	1	==	!=	refused	26	if seen[uses[2*i+1]]==0 or packages[writer]!=package: continue
+provider.lsrk	34	1	!=	==	refused	29	if held[reg]!=0: return 1
+rounds.lsrk	13	1	count==CL_NONE	true	refused	51	if count==CL_NONE: return count
+rounds.lsrk	31	1	count==CL_NONE	true	refused	54	if count==CL_NONE: return count
+slot.lsrk	12	1	<	<=	refused	1	for i in 0..<n:
+slot.lsrk	35	1	==	!=	refused	68	if kind==1: count+=1
+snapshot.lsrk	88	1	and	or	refused	54	if observations[p+1]==observations[q+1] and reason==observations[q+2]: duplicate=true
+snapshot.lsrk	102	1	>=	>	refused	57	if design[p+1]>=268435456: return 0xffffffffffffffff
+written.lsrk	12	1	b>a	false	refused	100	if b>a: return b
+written.lsrk	92	1	count==CL_NONE	true	refused	83	if count==CL_NONE: return 0xffffffffffffffff

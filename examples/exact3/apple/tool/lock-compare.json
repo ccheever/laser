@@ -1,0 +1,14 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "graph": "fb549263b9b9b8d1d235bcfce353567635924d4fdafc6040d306c701fffc0c27",
+  "lock_sha256": "6945bc80371dd3269b1e577ccc495aabd00683d5228c4a6d8965b64036cd5e25",
+  "documents": 664,
+  "packages": 663,
+  "bytes": 94797,
+  "framed_sha256": "1113b85bcadc43ca13836674c823c5ebb59908862ca8f8bd4da326899d0fdb6b",
+  "native": 664,
+  "wasm": 664
+}

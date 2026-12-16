@@ -57,8 +57,8 @@ fn sw_test_points(page, keys, reads: Slice[u8]) -> bool:
 
 fn sw_test_cache(events, want: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var s: FixedArray[u64,7]=fixed_new()
-	var rows: FixedArray[u64,24]=fixed_new()
+	var h=sw_cache_new(limit: 0)
+	var rows: FixedArray[u64,32]=fixed_new()
 	var capacity: u32=0
 	var pos: u32=0
 	let n=events.len/3
@@ -69,26 +69,26 @@ fn sw_test_cache(events, want: Slice[u8]) -> bool:
 		let len=as_u32(events[at+2])
 		var hit: u32=SW_NONE
 		if op==1:
-			hit=sw_cache_get(s: s.as_slice(), edit rows: rows.as_mut_slice().take_mut(capacity), offset: off)
+			hit=sw_cache_get(h:, edit t: rows.as_mut_slice().take_mut(capacity), offset: off)
 		else:
-			if op==0 and not sw_cache_limit(edit s: s.as_mut_slice(), limit: as_u64(len)): return false
+			if op==0 and not sw_cache_limit(edit h:, limit: as_u64(len)): return false
 			var finished=false
-			for step in 0..<12:
-				let action=sw_cache_offer(edit s: s.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(capacity), offset: off, length: len, insert: op==2, unlimited: false, scan: false)
-				if action==3:
-					capacity=as_u32(s[6])*3
-					if capacity>24: return false
-				if action==0 or action==2:
+			for step in 0..<40:
+				let action=sw_cache_offer(edit h:, edit t: rows.as_mut_slice().take_mut(capacity), offset: off, length: len, insert: op==2, unlimited: false, scan: false)
+				if (action>>32)==4:
+					capacity=(h.count+1)*4
+					if capacity>32 or not sw_cache_room(edit h:, t: rows.as_slice().take(capacity), slots: h.count+1): return false
+				else if action==0 or (action>>32)==2 or (action>>32)==3:
 					finished=true
 					break
 			if not finished: return false
 		if pos>want.len or want.len-pos<4: return false
-		if as_u8(hit)!=want[pos] or s[0]!=as_u64(want[pos+1]) or s[1]!=as_u64(want[pos+2]) or s[3]!=as_u64(want[pos+3]): return false
+		if as_u8(hit)!=want[pos] or h.held!=as_u64(want[pos+1]) or h.hand!=as_u32(want[pos+2]) or h.count!=as_u32(want[pos+3]): return false
 		pos+=4
-		let used=as_u32(s[3])*3
-		if used>want.len-pos or used>capacity: return false
-		for j in 0..<used:
-			if rows[j]!=as_u64(want[pos+j]): return false
+		let used=h.count*3
+		if used>want.len-pos or h.count*4>capacity: return false
+		for j in 0..<h.count:
+			if rows[j*4+1]!=as_u64(want[pos+j*3]) or rows[j*4+2]!=as_u64(want[pos+j*3+1]) or rows[j*4+3]!=as_u64(want[pos+j*3+2]): return false
 		pos+=used
 	return pos==want.len
 

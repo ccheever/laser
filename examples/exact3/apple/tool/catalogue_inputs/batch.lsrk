@@ -1,0 +1,56 @@
+from "types.lsrk" import AtSpan
+from "shared/recipe_rows.lsrk" import AtRecipeRange, at_recipe_append, at_recipe_find, at_recipe_word
+from "shared/recipe_set.lsrk" import AtRecipeMember, at_recipe_sets
+
+// Each command has count+1 relative cuts. The private arenas stay
+// unpublished until both set passes succeed. Direct resolver fixtures
+// lend their own sets and may intentionally omit the command flags.
+fn at_ci_commands(raw: Slice[u8], cuts, counts: Slice[u32], edit recipes: Arena[AtRecipeRange], edit words: Arena[AtSpan], edit data: Arena[u8]) -> bool:
+	facets fuel
+	var first: u32=0
+	var start: u32=0
+	for i in 0..<counts.len:
+		let count=counts[i]
+		if count>=cuts.len-first: return false
+		let length=cuts[first+count]
+		if length>raw.len-start: return false
+		if not at_recipe_append(edit recipes:,edit words:,edit data:,args: raw.tail(start).take(length),cuts: cuts.tail(first).take(count+1)): return false
+		first+=count+1
+		start+=length
+	return first==cuts.len and start==raw.len
+
+fn at_ci_field(row: AtRecipeRange, words: Arena[AtSpan], data: Arena[u8], flag: Slice[u8]) -> AtSpan:
+	let i=at_recipe_find(recipe: row,words:,data:,name: flag)
+	if i==4294967295: return AtSpan(start: 4294967295,length: 0)
+	return at_recipe_word(recipe: row,words:,index: i)
+
+// The first three spans per command preserve the first matching
+// package, target and directory. The tail holds the two sorted loans.
+@export_abi
+pub fn at_catalogue_batch(raw: Slice[u8], cuts, counts: Slice[u32], collect: bool, edit commands: Slice[AtRecipeRange], edit args, edit fields: Slice[AtSpan], edit bytes: Slice[u8], edit sizes: Slice[u32]) -> u32:
+	facets fuel
+	if sizes.len<2 or commands.len<counts.len or fields.len/5<counts.len or bytes.len<raw.len: return 3
+	var recipes: Arena[AtRecipeRange]=arena_new(0)
+	var words: Arena[AtSpan]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	if not at_ci_commands(raw:,cuts:,counts:,edit recipes:,edit words:,edit data:): return 3
+	if args.len<words.len: return 3
+	var packages: Arena[AtRecipeMember]=arena_new(0)
+	var targets: Arena[AtRecipeMember]=arena_new(0)
+	if collect:
+		let status=at_recipe_sets(recipes:,words:,data:,edit packages:,edit targets:)
+		if status!=0: return status
+	for i in 0..<recipes.len:
+		let row=recipes.at(i)
+		commands[i]=row
+		fields[i*3]=at_ci_field(row:,words:,data:,flag: b"-p")
+		fields[i*3+1]=at_ci_field(row:,words:,data:,flag: b"--target")
+		fields[i*3+2]=at_ci_field(row:,words:,data:,flag: b"--target-dir")
+	for i in 0..<words.len: args[i]=words.at(i)
+	for i in 0..<data.len: bytes[i]=data.at(i)
+	let base=recipes.len*3
+	for i in 0..<packages.len: fields[base+i]=packages.at(i).word
+	for i in 0..<targets.len: fields[base+packages.len+i]=targets.at(i).word
+	sizes[0]=packages.len
+	sizes[1]=targets.len
+	return 0

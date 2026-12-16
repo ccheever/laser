@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-lowering.lsrk	51	1	tag==6	true	refused	17	if tag==6: return ((y.flags|z.flags)&5)|(y.flags&z.flags&2)
-lowering.lsrk	323	1	!=	==	refused	20	if yes.depth!=frame.depth or yes.other!=pc: break
-lowering.lsrk	372	1	op==30 or op==34 or op==37 or op==5	true	refused	21	else if op==30 or op==34 or op==37 or op==5:
-lowering.lsrk	374	1	choices.len>0 and choices.at(choices.len-1).depth==frame.depth	true	refused	30	if choices.len>0 and choices.at(choices.len-1).depth==frame.depth: return -12
-lowering.lsrk	388	1	check!=0	false	refused	19	if check!=0:
-lowering.lsrk	404	1	!=	==	refused	14	if (nodes.at(cell.a).flags&4)!=0: return -7
-lowering.lsrk	408	1	==	!=	refused	20	if op==1: tag=2
-lowering.lsrk	445	1	and	or	refused	17	if not checked and not routed and not bounded:
+lowering.lsrk	85	1	tag==11	false	refused	19	if tag==11: row.bound=x.bound
+lowering.lsrk	214	1	==	!=	refused	24	if frame.checks==0: return -1
+lowering.lsrk	273	1	op==0 and ((bits>>52)&2047)==2047	false	refused	14	if op==0 and ((bits>>52)&2047)==2047: return -4
+lowering.lsrk	309	1	!=	==	refused	20	if row.tag==7 and a!=0: arity=1
+lowering.lsrk	332	1	second.data>=count	false	refused	23	if second.data>=count: return -3
+lowering.lsrk	369	1	!=	==	refused	18	if code.len%4!=0 or derives.len%2!=0 or start>root or root>code.len/4: return -3
+lowering.lsrk	376	1	imported<0	false	refused	20	if imported<0: return imported
+lowering.lsrk	381	1	frame.stack==0 and frame.count!=0	false	refused	14	if frame.stack==0 and frame.count!=0:

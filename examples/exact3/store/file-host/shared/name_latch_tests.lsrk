@@ -1,0 +1,12 @@
+from "types.lsrk" import FhNames
+from "name_latch.lsrk" import latch_issue, latch_finish
+@export_abi
+pub fn test_fh_name_latch() -> bool:
+	var s=FhNames(stopped: 0,armed: 1,failed: 0,made: 0,at_limit: 1,events: 0,trace: 0,fault: 0,io: 0,reads: 0,draws: 0)
+	if not latch_issue(s:) or latch_finish(s:,optional: false,success: false,exhausted: true)!=0: return false
+	if latch_finish(s:,optional: false,success: false,exhausted: false)!=2: return false
+	s.at_limit=0
+	if latch_finish(s:,optional: false,success: false,exhausted: true)!=2 or latch_finish(s:,optional: true,success: false,exhausted: false)!=0: return false
+	if latch_finish(s:,optional: false,success: true,exhausted: false)!=0: return false
+	s.stopped=4
+	return not latch_issue(s:)

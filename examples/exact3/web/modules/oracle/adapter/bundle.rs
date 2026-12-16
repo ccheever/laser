@@ -7,6 +7,21 @@ pub(super) fn publish(
     inputs: &mut Files,
     assets: &mut Files,
 ) -> Result<Delivery, String> {
+    let mut reads = Vec::new();
+    let mut writes = Vec::new();
+    let result = publish_flat(app, dir, late, &mut reads, &mut writes);
+    crate::kw::publication::apply(inputs, &reads);
+    crate::kw::publication::apply(assets, &writes);
+    result
+}
+
+fn publish_flat(
+    app: &Path,
+    dir: &str,
+    late: bool,
+    inputs: &mut Vec<u8>,
+    assets: &mut Vec<u8>,
+) -> Result<Delivery, String> {
     use crate::kw::{self, k};
     let root = Directory::root(app.to_str().ok_or("app path must be UTF-8")?, false)
         .map_err(|e| e.to_string())?;
@@ -30,7 +45,7 @@ pub(super) fn publish(
             )
             .unwrap();
             match job.status {
-                0 => return Ok(None),
+                0 => return Ok(Some(Vec::new())), // K reuses its bridge bytes
                 3 => (),
                 5 if job.detail == 0 => return Err(format!("bridge.json lists {name} twice")),
                 5 => return Err(format!("{dir}/{name}: not a relative filesystem path")),
@@ -76,7 +91,7 @@ pub(super) fn publish(
         )
         .unwrap();
         match n {
-            -1 => topics.resize(topics.len() * 2, 0),
+            -1 => topics.resize(crate::kw::grow(topics.len()), 0),
             n if n < 0 => return Err(bridge_error(dir, &manifest, n, &mut names)),
             _ => {
                 ends.truncate(n as usize);
@@ -94,53 +109,27 @@ pub(super) fn publish(
     let mut contents = Vec::new();
     let mut offsets = Vec::new();
     let mut status = Vec::new();
+    let mut failure = None;
     for i in 0..ends.len() {
-        let name = item(i);
-        let read = next(i as u32 + 1, &names, &ends, name)?;
-        let file = read
-            .as_ref()
-            .or_else(|| (name == "bridge.json").then_some(&manifest));
-        if let Some(bytes) = file {
-            inputs.insert(format!("{dir}/{name}"), bytes.clone());
-            contents.extend_from_slice(bytes);
+        match next(i as u32 + 1, &names, &ends, item(i)) {
+            Ok(read) => {
+                status.push(read.is_none().into());
+                if let Some(bytes) = read {
+                    contents.extend_from_slice(&bytes);
+                }
+                offsets.push(contents.len().try_into().unwrap());
+            }
+            Err(e) => {
+                failure = Some(e);
+                break;
+            }
         }
-        status.push(file.is_none().into());
-        offsets.push(contents.len().try_into().unwrap());
     }
-    let mut order = vec![0; ends.len()];
-    let mut bounds = [0; 4];
-    let mut out = [0; 256];
-    let n = k::web_world_bundle_emit(
-        dir.as_bytes(),
-        &manifest,
-        &names,
-        &ends,
-        &contents,
-        &offsets,
-        &status,
-        late.into(),
-        &mut order,
-        &mut bounds,
-        &mut out,
-    )
-    .unwrap();
-    assert_eq!(n, i64::from(bounds[2]));
-    let url = String::from_utf8(out[..bounds[0] as usize].to_vec()).unwrap();
-    if bounds[1] != bounds[0] {
-        let marker =
-            String::from_utf8(out[bounds[0] as usize..bounds[1] as usize].to_vec()).unwrap();
-        assets.insert(marker, out[bounds[1] as usize..bounds[2] as usize].to_vec());
+    let url = kw::publication::bundle(
+        dir, &manifest, &names, &ends, &contents, &offsets, &status, late, inputs, assets,
+    );
+    if let Some(e) = failure {
+        return Err(e);
     }
-    for &index in &order[..bounds[3] as usize] {
-        let i = index as usize;
-        let start = if i == 0 { 0 } else { offsets[i - 1] as usize };
-        let prefix = url[1..].strip_suffix("embed.mjs").unwrap();
-        assets.insert(
-            format!("{prefix}{}", item(i)),
-            contents[start..offsets[i] as usize].to_vec(),
-        );
-    }
-    inputs.insert(format!("{dir}/bridge.json"), manifest);
-    kw::observed("world_bundle");
     Ok(Delivery { url, messages })
 }

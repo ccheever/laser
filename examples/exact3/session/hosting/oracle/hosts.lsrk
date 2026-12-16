@@ -1,0 +1,155 @@
+@export_abi
+pub fn test_ses_host_secure_prefix() -> bool:
+	var events: FixedArray[SesSent,4]=fixed_new()
+	var points: FixedArray[SesHostPoint,5]=fixed_new()
+	points[0]=ses_host_initial(digest: 0, answer: 0, released: 0)
+	let secure=SesSent(tag: 1, payload: 80)
+	let plain=SesSent(tag: 0, payload: 19)
+	let reset=SesSent(tag: 3, payload: 2)
+	if ses_host_append(edit events: events.as_mut_slice(), edit points: points.as_mut_slice(), n: 0, event: plain, input: b"open", observed: true, answer: 1, released: 2)!=0: return false
+	if events[0].payload!=19 or points[1].observation!=1 or points[1].first_secure!=0: return false
+	let h=ses_hosting_digest(seed: 0,data: b"\x01\x00\x00\x00\x00\x00\x00\x00")
+	if points[1].checkpoint.digest!=ses_hosting_digest(seed: h, data: b"open"): return false
+	for i in 1..<3:
+		if ses_host_append(edit events: events.as_mut_slice(), edit points: points.as_mut_slice(), n: i, event: secure, input: b"secret", observed: false, answer: 1, released: 2)!=0: return false
+		if events[i].payload!=0 or events[i].tag!=1: return false
+		let next=points[i+1]
+		if next.observation!=1 or next.first_secure!=2 or next.released!=2: return false
+		if next.checkpoint.digest!=ses_hosting_digest(seed: points[i].checkpoint.digest, data: b"SecureType"): return false
+	if ses_host_append(edit events: events.as_mut_slice(), edit points: points.as_mut_slice(), n: 3, event: reset, input: b"reopen", observed: true, answer: 1, released: 0)!=0: return false
+	if points[4].first_secure!=0 or points[4].observation!=4: return false
+	if ses_host_append(edit events: events.as_mut_slice(), edit points: points.as_mut_slice(), n: 4, event: secure, input: b"", observed: true, answer: 0, released: 0)!=1: return false
+	return points[4].checkpoint.turns==4 and events[3].payload==2
+
+@export_abi
+pub fn test_ses_host_reopen_order() -> bool:
+	if ses_host_reopen(known: true, busy: true, scoped: true, in_place: false, cut: 2, wanted: 2)!=1: return false
+	if ses_host_reopen(known: false, busy: true, scoped: true, in_place: false, cut: 2, wanted: 3)!=2: return false
+	if ses_host_reopen(known: false, busy: false, scoped: true, in_place: false, cut: 2, wanted: 4)!=3: return false
+	if ses_host_reopen(known: true, busy: false, scoped: true, in_place: false, cut: 2, wanted: 1)!=4: return false
+	if ses_host_reopen(known: true, busy: false, scoped: false, in_place: true, cut: 0, wanted: 2)!=5: return false
+	return ses_host_reopen(known: true, busy: false, scoped: false, in_place: false, cut: 0, wanted: 0)==6
+
+@export_abi
+pub fn test_ses_host_reads() -> bool:
+	var points: FixedArray[u32,4]=fixed_new()
+	points[1]=2
+	points[2]=2
+	points[3]=4
+	let both=ses_host_reads(points: points.as_slice(), wanted: 2)
+	let empty=ses_host_reads(points: points.as_slice(), wanted: 1)
+	let end=ses_host_reads(points: points.as_slice(), wanted: 4)
+	let after=ses_host_reads(points: points.as_slice(), wanted: 5)
+	if both.first!=1 or both.count!=2 or empty.first!=1 or empty.count!=0: return false
+	if end.first!=3 or end.count!=1 or after.first!=4 or after.count!=0: return false
+	var dst: FixedArray[u8,37]=fixed_new()
+	let p=SesCheckpoint(turns: 2,digest: 255)
+	if ses_host_checkpoint(point: p, edit dst: dst.as_mut_slice())!=18: return false
+	if not dst.as_slice().eq_at(0,b"2.00000000000000ff"): return false
+	if ses_host_known(id: dst.as_slice().take(18),count: 2)!=2: return false
+	if ses_host_known(id: dst.as_slice().take(18),count: 1)!=4294967295: return false
+	return ses_host_known(id: b"broken",count: 1)==4294967295
+
+@export_abi
+pub fn test_ses_host_names() -> bool:
+	if ses_host_carrier(b"web#detail")!=3 or ses_host_carrier(b"web")!=3: return false
+	if ses_host_carrier(b"")!=4294967295 or ses_host_carrier(b"/")!=4294967295: return false
+	if ses_host_carrier(b".")!=4294967295 or ses_host_carrier(b"..")!=4294967295: return false
+	if ses_host_carrier(b"../a")!=4294967295 or ses_host_carrier(b"a/b")!=4294967295: return false
+	if ses_host_carrier(b"a//./")!=5 or ses_host_carrier(b"a/..")!=4294967295: return false
+	if ses_host_carrier(b"a/./b")!=4294967295 or ses_host_carrier(b"\xff")!=4294967295: return false
+	if ses_host_carrier(b"#web")!=0 or ses_host_carrier(b"web##")!=3: return false
+	if ses_host_hear(active: 0, incoming: 0, unrestored: false): return false
+	if ses_host_hear(active: 1, incoming: 1, unrestored: true): return false
+	if ses_host_hear(active: 1, incoming: 2, unrestored: false): return false
+	return ses_host_hear(active: 1, incoming: 1, unrestored: false)
+
+fn ses_host_fixture(name, handle: u32) -> SesHostSlot:
+	let held=SesHeld(host: handle, launch: 1, epoch: 1, revisions: 0, journal: 0, points: 0, replay: 0, releases: 0, reads: 0, selection: 0, edits: 0)
+	return SesHostSlot(name:, held:, wake: 1, unrestored: 0)
+
+@export_abi
+pub fn test_ses_host_transfer() -> bool:
+	var rows: FixedArray[SesHostSlot,3]=fixed_new()
+	var run=ses_host_new(owner: 1, dir: 2)
+	let a=ses_host_fixture(name: 1, handle: 21)
+	let b=ses_host_fixture(name: 2, handle: 22)
+	let c=ses_host_fixture(name: 1, handle: 23)
+	let unnamed=ses_host_fixture(name: 0, handle: 23)
+	let missing=ses_host_fixture(name: 1, handle: 0)
+	if ses_host_adopt(edit rows: rows.as_mut_slice(), edit run:, entry: unnamed, before: 0, replace: 0)!=2: return false
+	if ses_host_adopt(edit rows: rows.as_mut_slice(), edit run:, entry: missing, before: 0, replace: 0)!=2: return false
+	if ses_host_close(edit rows: rows.as_mut_slice(), edit run:)!=0: return false
+	if ses_host_adopt(edit rows: rows.as_mut_slice(), edit run:, entry: b, before: 0, replace: 0)!=0: return false
+	if ses_host_adopt(edit rows: rows.as_mut_slice(), edit run:, entry: a, before: 0, replace: 0)!=0: return false
+	if ses_host_get(rows: rows.as_slice(),count: run.count,name: 2)!=2: return false
+	if ses_host_get(rows: rows.as_slice(),count: run.count,name: 3)!=0: return false
+	if ses_host_adopt(edit rows: rows.as_mut_slice(), edit run:, entry: c, before: 1, replace: 1)!=2: return false
+	if ses_host_adopt(edit rows: rows.as_mut_slice(), edit run:, entry: b, before: 2, replace: 1)!=2: return false
+	if ses_host_adopt(edit rows: rows.as_mut_slice(), edit run:, entry: c, before: 0, replace: 0)!=2: return false
+	if ses_host_adopt(edit rows: rows.as_mut_slice(), edit run:, entry: c, before: 0, replace: 1)!=0: return false
+	if run.count!=2 or rows[2].wake!=0 or rows[2].held.host!=21: return false
+	if ses_host_close(edit rows: rows.as_mut_slice(), edit run:)!=23: return false
+	if rows[1].wake!=0 or run.count!=1: return false
+	if ses_host_close(edit rows: rows.as_mut_slice(), edit run:)!=22: return false
+	return run.count==0
+
+@export_abi
+pub fn test_ses_host_releases() -> bool:
+	var rows: FixedArray[SesHostRelease,5]=fixed_new()
+	var buckets: FixedArray[u32,1]=fixed_new()
+	var grown: FixedArray[u32,8]=fixed_new()
+	let a=SesCapability(session: 1, generation: 1, owner: 1, kind: 0, ticket: 7)
+	if ses_host_full(count: 4294967293,capacity: 4294967295): return false
+	if ses_host_full(count: 4294967294,capacity: 4294967295): return false
+	if not ses_host_full(count: 4294967295,capacity: 4294967295): return false
+	if not ses_host_full(count: 0,capacity: 0): return false
+	if ses_host_reindex(edit rows: rows.as_mut_slice(),edit buckets: buckets.as_mut_slice(),count: 6): return false
+	if ses_host_find(edit rows: rows.as_mut_slice(),buckets: buckets.as_slice(),count: 6,c: a,scoped: true)!=4294967295: return false
+	if ses_host_find(edit rows: rows.as_mut_slice(),buckets: buckets.as_slice().take(0),count: 0,c: a,scoped: true)!=4294967295: return false
+	buckets[0]=1
+	rows[0]=SesHostRelease(capability: a,previous: 0)
+	if ses_host_find(edit rows: rows.as_mut_slice(),buckets: buckets.as_slice(),count: 0,c: a,scoped: true)!=4294967295: return false
+	rows[0]=SesHostRelease(capability: a,previous: 1)
+	if ses_host_find(edit rows: rows.as_mut_slice(),buckets: buckets.as_slice(),count: 1,c: a,scoped: true)!=4294967295: return false
+	rows[0]=SesHostRelease(capability: a,previous: 2)
+	if ses_host_find(edit rows: rows.as_mut_slice(),buckets: buckets.as_slice(),count: 1,c: a,scoped: true)!=4294967295: return false
+	buckets[0]=0
+	let key=ses_host_key(a)
+	if key.session!=1 or key.generation!=1 or key.owner!=1 or key.ticket!=7: return false
+	var b=a
+	b.kind=1
+	if ses_host_remember(edit rows: rows.as_mut_slice(), edit buckets: buckets.as_mut_slice(), count: 0, c: a, scoped: true)!=1: return false
+	if ses_host_remember(edit rows: rows.as_mut_slice(), edit buckets: buckets.as_mut_slice(), count: 1, c: b, scoped: true)!=1: return false
+	if ses_host_find(edit rows: rows.as_mut_slice(), buckets: buckets.as_slice(), count: 1, c: b, scoped: false)!=0: return false
+	if ses_host_remember(edit rows: rows.as_mut_slice(), edit buckets: buckets.as_mut_slice(), count: 1, c: b, scoped: false)!=2: return false
+	b.owner=2
+	if ses_host_remember(edit rows: rows.as_mut_slice(), edit buckets: buckets.as_mut_slice(), count: 2, c: b, scoped: true)!=3: return false
+	b.generation=2
+	if ses_host_remember(edit rows: rows.as_mut_slice(), edit buckets: buckets.as_mut_slice(), count: 3, c: b, scoped: true)!=4: return false
+	b.session=2
+	if ses_host_remember(edit rows: rows.as_mut_slice(), edit buckets: buckets.as_mut_slice(), count: 4, c: b, scoped: true)!=5: return false
+	if ses_host_find(edit rows: rows.as_mut_slice(), buckets: buckets.as_slice(), count: 5, c: a, scoped: false)!=1: return false
+	var changed_kind=a
+	changed_kind.kind=1
+	if not ses_host_alias(old: a,live: changed_kind,same_request: true): return false
+	if not ses_host_alias(old: a,live: b,same_request: true): return false
+	if ses_host_alias(old: a,live: b,same_request: false) or ses_host_alias(old: a,live: a,same_request: true): return false
+	if not ses_host_reindex(edit rows: rows.as_mut_slice(),edit buckets: grown.as_mut_slice(),count: 5): return false
+	b.ticket=8
+	if ses_host_alias(old: a,live: b,same_request: true): return false
+	if ses_host_remember(edit rows: rows.as_mut_slice(), edit buckets: buckets.as_mut_slice(), count: 5, c: b, scoped: true)!=0: return false
+	if not ses_host_reindex(edit rows: rows.as_mut_slice(),edit buckets: grown.as_mut_slice(),count: 2): return false
+	if ses_host_find(edit rows: rows.as_mut_slice(), buckets: grown.as_slice(), count: 2, c: a, scoped: false)!=1: return false
+	return ses_host_find(edit rows: rows.as_mut_slice(), buckets: grown.as_slice(), count: 2, c: b, scoped: true)==0
+
+@export_abi
+pub fn test_ses_host_wait() -> bool:
+	var released: FixedArray[u64,2]=fixed_new()
+	var work: FixedArray[u64,1]=fixed_new()
+	released[0]=7
+	released[1]=8
+	work[0]=8
+	if ses_host_holds(released: released.as_slice(),outstanding: work.as_slice(),wanted: 8)!=1: return false
+	if ses_host_holds(released: released.as_slice(),outstanding: work.as_slice(),wanted: 7)!=0: return false
+	return ses_host_holds(released: released.as_slice(),outstanding: work.as_slice(),wanted: 9)==2

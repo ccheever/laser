@@ -1,0 +1,27 @@
+pub fn test_ga_vulkan() -> bool:
+	facets fuel
+	let d=ga_vulkan_data
+	for i in 0..<d.len/8:
+		let p=i*8
+		if i<16:
+			let active=d[p]!=0
+			var q=ga_detach(attached: active, request: 0, failed: false)
+			var calls: u32=0
+			while q>=3:
+				if calls>=100: return false
+				calls=calls*10+q
+				q=ga_detach(attached: active, request: q, failed: d[p+q-2]!=0)
+			if q!=as_u32(d[p+4]) or (q==2)!=(d[p+5]!=0): return false
+			if calls!=d.read_u16_le(p+6): return false
+		else if ga_caps(d.read_u32_le(p))!=d.read_u32_le(p+4): return false
+	return ga_surface_id==1
+
+pub fn test_ga_surface() -> bool:
+	facets fuel
+	for i in 0..<16:
+		let op=i&3
+		let active=(i&4)!=0
+		let ok=(i&8)!=0
+		let want=(active and op!=3) or (op==0 and ok)
+		if ga_surface(attached: active, op:, ok:)!=want: return false
+	return true

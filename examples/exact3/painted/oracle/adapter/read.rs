@@ -55,12 +55,13 @@ impl Cursor<'_> {
 fn projection(s: &Snapshot, full: bool) -> Result<Read, String> {
     let (rows, pool) = wire::input(s);
     let colour = wire::colours(s);
-    let mut buf = vec![0; rows.len() * 2 + pool.len() + 256];
+    let mut buf = vec![0; (rows.len() * 2 + pool.len() + 256).min(u32::MAX as usize)];
     let revision = s.header.revision;
     let len = loop {
         let result = k::painted_read(revision, full, &rows, &pool, &colour, &mut buf).unwrap();
         if result == -1 {
-            buf.resize(buf.len() * 2, 0);
+            assert!(buf.len() < u32::MAX as usize, "K output exceeds one loan");
+            buf.resize((buf.len() * 2).min(u32::MAX as usize), 0);
         } else if result < 0 {
             buf.truncate((-result - 2) as usize);
             return Err(String::from_utf8(buf).unwrap());
@@ -150,11 +151,12 @@ mod lines {
 impl Read {
     fn text(&self, tree: bool) -> String {
         let src = lines::pack(self, tree);
-        let mut dst = vec![0; src.len() * 2 + 128];
+        let mut dst = vec![0; (src.len() * 2 + 128).min(u32::MAX as usize)];
         loop {
             let n = k::painted_text(tree, &src, &mut dst).unwrap();
             if n == -1 {
-                dst.resize(dst.len() * 2, 0);
+                assert!(dst.len() < u32::MAX as usize, "K output exceeds one loan");
+                dst.resize((dst.len() * 2).min(u32::MAX as usize), 0);
                 continue;
             }
             assert!(n >= 0);

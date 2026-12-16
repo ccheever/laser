@@ -43,7 +43,7 @@ def report(work,source):
         callers.setdefault(name,set()).add((cwd,*argv))
     calls=set(callers)
     exported=set(re.findall(r'@export_abi\npub fn (gw_\w+)\(',source))
-    internal={'gw_claim','gw_name','gw_prefix','gw_receipt','gw_scope','gw_admit'}
+    internal={'gw_claim','gw_name','gw_prefix','gw_receipt','gw_scope','gw_admit','gw_order','gw_stage','gw_delivery','gw_dispatch','gw_buttons','gw_control','gw_physical','gw_packet','gw_reject','gw_commit','gw_row','gw_visible','gw_abi_len'}
     release={'gw_message_slot','gw_message_code'}
     assert calls==exported-internal-release,sorted(calls^(exported-internal-release))
     # Replay the same successful binary, arguments and working directory.

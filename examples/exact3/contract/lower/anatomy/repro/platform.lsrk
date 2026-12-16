@@ -1,0 +1,19 @@
+// Same call f(v), where v is a viewport. A function returning its
+// argument and one returning a constant need different summaries.
+pub fn test_return_summary() -> bool:
+  facets fuel
+  var calls: FixedArray[u32,10]=fixed_new()
+  calls[0]=4294967295
+  calls[1]=7
+  calls[2]=1
+  calls[6]=1
+  calls[7]=2
+  var held: FixedArray[u32,1]=fixed_new()
+  held[0]=2
+  var pair: FixedArray[u32,2]=fixed_new()
+  pair[0]=1
+  var slots: FixedArray[u64,8]=fixed_new()
+  var values: FixedArray[u8,2]=fixed_new()
+  let empty=held.as_slice().take(0)
+  if cl_anatomy_viewport(data: calls.as_slice(),bindings: empty,held: held.as_slice(),returns: empty,edit slots: slots.as_mut_slice(),edit values: values.as_mut_slice())!=0: return false
+  return cl_anatomy_viewport(data: calls.as_slice(),bindings: empty,held: held.as_slice(),returns: pair.as_slice(),edit slots: slots.as_mut_slice(),edit values: values.as_mut_slice())==1

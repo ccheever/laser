@@ -24,6 +24,9 @@ def install(work,root):
     println!("cargo:rerun-if-changed={}/libweb_modules_adapter.rlib",env!("MODULES_LIB"));''')
     write('../build.rs',build)
     bundle=splice(read('world_bundle.rs'),'    let Some((site, surface))', '    let (options, scale)',adapter('select'))
+    bundle=bundle.replace('use std::{collections::BTreeMap, path::Path};','use std::path::Path;')
+    bundle=bundle.replace('type Files = BTreeMap<String, Vec<u8>>;','use crate::kw::files::Files;')
+    bundle=bundle.replace('&mut Files,','&mut Vec<u8>,').replace('delivery: publish(app,','delivery: publish_flat(app,')
     bundle=splice(bundle,'fn options(', 'pub(super) fn publish(',adapter('options')+'\n')
     bundle=bundle.replace('messages: BTreeMap<String, serde_json::Value>,','messages: String,')
     write('world_bundle.rs',splice(bundle,'pub(super) fn publish(', '#[cfg(test)]',adapter('bundle')+'\nuse crate::kw::k;\n'+adapter('diagnostic')+'\n'))
@@ -31,6 +34,13 @@ def install(work,root):
     s=splice(read('world.rs'),'pub(crate) fn runtime(', '#[cfg(test)]',adapter('world')+'\n')
     s=splice(s,'    pub(crate) fn read(', '    pub(crate) fn init(',adapter('read')+'\n')
     s=s.replace('        if let Some(rows) = manifest.get("web_worlds")','        let mut selected=Vec::new();\n        if let Some(rows) = manifest.get("web_worlds")')
+    s=s.replace('let selection = bundle::select(plan, name, row, app, inputs, assets, static_only)',"""
+                let mut reads=Vec::new();
+                let mut writes=Vec::new();
+                let delivery=bundle::select(plan,name,row,app,&mut reads,&mut writes,static_only);
+                crate::kw::publication::apply(inputs,&reads);
+                crate::kw::publication::apply(assets,&writes);
+                let selection=delivery""")
     s=splice(s,'                if !bundle.options','        census.worlds',"""                selected.push((name,bundle));
             }
         }
@@ -65,8 +75,12 @@ def install(work,root):
             &allowed,&allowed_ends,&mut meta,dst));
 """)
     s=splice(s,'        let mut runtime =','        if needs_auth_callback {','''        let runtime=crate::kw::text("host",|dst|crate::kw::k::web_modules_host(local.into(),dst));
-        assets.insert("exact-modules.mjs".into(),runtime.into_bytes());
+        crate::kw::publication::publish(assets,1,"",runtime.as_bytes());
 ''')
+    s=splice(s,'            for (src, dst) in [','                let bytes = std::fs::read(auth_dir',"""
+            for (index,src) in ["auth-callback.html","auth-callback.js"].into_iter().enumerate(){
+""")
+    s=s.replace('assets.insert(dst.into(), bytes);','crate::kw::publication::publish(assets,2+index as u8,"",&bytes);')
     s=s.replace('!self.loaders.is_empty()','crate::kw::k::web_modules_enabled(self.loaders.len().try_into().unwrap()).unwrap()')
     s=s.replace('!self.views.is_empty()','crate::kw::k::web_modules_has_views(self.views.len().try_into().unwrap()).unwrap()')
     # routes_tests.rs includes the shipping source by filename. Keep that
@@ -107,6 +121,9 @@ def install(work,root):
         assert read(item).split('#[cfg(test)]',1)[1]==(src/item).read_text().split('#[cfg(test)]',1)[1]
     for item in ('src/modules/local_tests.rs','tests/support/app_imports.rs','tests/products.rs','tests/pinned_modules.rs'):
         assert (root/'web'/item).read_bytes()==(tree/'web'/item).read_bytes()
+    for item in ('modules_adapter.rs','modules/local.rs','world.rs','world_bundle.rs','preview.rs'):
+        code=(src/item).read_text().split('#[cfg(test)]',1)[0]
+        assert '::publication::' in code and not re.search(r'\b(?:assets|inputs)\s*\.\s*insert\b',code),item
     return tree
 
 def sections(text):
@@ -147,6 +164,7 @@ def integrate(work,full):
     tree=install(work,root)
     (tree/'target').mkdir(exist_ok=True)
     from guards import instrument, guard
+    from gate import outcome, accept
     env=dict(os.environ,MODULES_LIB=str(work),BINDINGS=str(instrument(work)),RUST_TEST_THREADS='2',
              NODE_OPTIONS='--require="'+str(Path('../oracle/tempdir.cjs').resolve())+'"')
     cmd=['rustc','--edition=2021','-O','--crate-type=rlib','--crate-name','web_modules_adapter',
@@ -162,13 +180,13 @@ def integrate(work,full):
             report['targets'][key]=previous['targets'][key]
         suites=suites[2:]
     for key,base,package in suites:
-        if key=='stock-dependent': base=stock_tree(work,root)
+        if key in ('stock','stock-dependent'): base=stock_tree(work,root)
         trace=work/(key+'.tsv')
         trace.write_text('')
         env['MODULES_TRACE']=str(trace)
         if base==tree: env['CARGO_TARGET_DIR']=str(work/'linked-target')
         cmd=['cargo','test','--offline','--locked','--no-fail-fast','--manifest-path',str(base/'Cargo.toml'),'-p',package]
-        if (not full or key=='stock') and package=='exact-static-web':
+        if not full and package=='exact-static-web':
             cmd+=['--lib','--test','pinned_modules','--test','products','--test','static_data_pages']
         print(key,cmd,flush=True)
         log=work/(key+'.log')
@@ -185,7 +203,7 @@ def integrate(work,full):
                 calls[entry]+=1
         tests=sorted(tests)
         result=dict(target_dir='$TMPDIR/linked-target' if base==tree else '$CARGO_TARGET_DIR',command=' '.join(cmd).replace(str(work),'$TMPDIR').replace(str(root),'$RUST_TREE'),
-                    exit=status,counts=dict(summary),calls=dict(calls),test_threads=tests)
+                    exit=status,run=outcome(text,status),counts=dict(summary),calls=dict(calls),test_threads=tests)
         if key=='linked':
             result['skip']=guard(work,text,env,trace)
             if result['skip']['survived'] or not result['skip']['refused']: result['exit']=status or 1
@@ -196,8 +214,10 @@ def integrate(work,full):
         Path('integration.json').write_text(json.dumps(report,indent=2)+'\n')
         if not summary or (key=='linked' and not calls):
             raise RuntimeError(f'{key} did not reach its test or adapter entry points')
+    report['matched']=accept(report)
+    Path('integration.json').write_text(json.dumps(report,indent=2)+'\n')
     return report
 
 if __name__=='__main__':
     result=integrate(Path(os.environ['TMPDIR']), '--full' in sys.argv)
-    sys.exit(int(any(target['exit'] for target in result['targets'].values())))
+    sys.exit(int(not result['matched']))

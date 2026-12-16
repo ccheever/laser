@@ -1,0 +1,8 @@
+// An empty append still succeeds at the exact end of a buffer.
+pub fn test_gc_content_empty_append() -> bool:
+	var buf: FixedArray[u8, 1]=fixed_new()
+	if gc_content_print(edit dst: buf.as_mut_slice(), pos: 0, text: b"x")!=1: return false
+	if gc_content_print(edit dst: buf.as_mut_slice(), pos: 1, text: b"")!=1: return false
+	if gc_content_print(edit dst: buf.as_mut_slice(), pos: 1, text: b"x")!=GC_CONTENT_NONE: return false
+	if gc_content_print(edit dst: buf.as_mut_slice(), pos: 2, text: b"")!=GC_CONTENT_NONE: return false
+	return buf[0]==120 and gc_content_print(edit dst: buf.as_mut_slice().take_mut(0), pos: 0, text: b"")==0

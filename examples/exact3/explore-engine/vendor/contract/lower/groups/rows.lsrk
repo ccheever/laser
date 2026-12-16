@@ -1,0 +1,296 @@
+// Sheet expressions use prefix order. 'f' references a flag occurrence,
+// '?' a control-flow occurrence and 'R' the enclosing row's source span.
+fn cl_g_flag(x: Slice[u8], attrs: u32, key,yes: Slice[u8], start: u32, edit dst: Slice[u8]) -> u64:
+  let a=cl_g_find(x:, attrs:, key:, last: true)
+  let e=cl_g_first(x:, p: a)
+  let k=cl_g_kind(x:, p: e)
+  if k==14 or e==CL_NONE: return as_u64(start)
+  if k==15:
+    let row=cl_put(edit dst:, pos: start, part: b"R")
+    return (as_u64(1)<<32)|as_u64(cl_put(edit dst:, pos: row, part: yes))
+  var index:u32=0
+  var i=cl_g_body(x:, p: attrs)
+  while i<a:
+    index+=1
+    i=cl_g_end(x:, p: i)
+  var pos=cl_put(edit dst:, pos: start, part: b"f")
+  pos=cl_g_put(edit dst:, pos:, v: index)
+  return as_u64(cl_put(edit dst:, pos:, part: yes))
+
+fn cl_g_button(x: Slice[u8], attrs: u32, pushed,plain: Slice[u8], start: u32, edit dst: Slice[u8]) -> u32:
+  let code=cl_g_flag(x:, attrs:, key: b"destructive", yes: pushed, start:, edit dst:)
+  if (code>>32)!=0: return as_u32(code)
+  return cl_put(edit dst:, pos: as_u32(code), part: plain)
+
+fn cl_g_tint(x: Slice[u8], attrs: u32, plain: Slice[u8], start: u32, edit dst: Slice[u8]) -> u32:
+  let code=cl_g_flag(x:, attrs:, key: b"disabled", yes: b"s-exact-tertiary-label\x00", start:, edit dst:)
+  if (code>>32)!=0: return as_u32(code)
+  return cl_g_button(x:, attrs:, pushed: b"s-exact-grouped-destructive-color\x00", plain:, start: as_u32(code), edit dst:)
+
+fn cl_g_title_grow(x: Slice[u8], attrs: u32, destructive: bool, start: u32, edit dst: Slice[u8]) -> u32:
+  let pos=cl_put(edit dst:, pos: start, part: b"R")
+  if destructive: return cl_g_button(x:, attrs:, pushed: b"s-exact-grouped-button-title-grow\x00", plain: b"n1\x00", start: pos, edit dst:)
+  return cl_put(edit dst:, pos:, part: b"n1\x00")
+
+fn cl_g_text_part(x: Slice[u8], attrs: u32, destructive, field: bool, cond,yes,no,start: u32, edit dst: Slice[u8]) -> u32:
+  if cond==CL_NONE and yes>0: return cl_put(edit dst:, pos: start, part: b"ua:color\x00s-exact-secondary-label\x00")
+  var pos=cl_put(edit dst:, pos: start, part: b"ua:flex-grow\x00")
+  if cond==CL_NONE:
+    pos=cl_g_title_grow(x:, attrs:, destructive:, start: pos, edit dst:)
+  else:
+    pos=cl_put(edit dst:, pos:, part: b"?")
+    pos=cl_g_put(edit dst:, pos:, v: cond)
+    for i in 0..<2:
+      if (i==0 and yes==0) or (i==1 and no==0):
+        pos=cl_g_title_grow(x:, attrs:, destructive:, start: pos, edit dst:)
+      else:
+        pos=cl_put(edit dst:, pos:, part: b"n0\x00")
+  if not field: pos=cl_put(edit dst:, pos:, part: b"ua:min-width\x00n0\x00")
+  if cond==CL_NONE: return pos
+  pos=cl_put(edit dst:, pos:, part: b"ua:color\x00?")
+  pos=cl_g_put(edit dst:, pos:, v: cond)
+  for i in 0..<2:
+    if (i==0 and yes==0) or (i==1 and no==0):
+      pos=cl_g_tint(x:, attrs:, plain: b"s-exact-label\x00", start: pos, edit dst:)
+    else:
+      pos=cl_put(edit dst:, pos:, part: b"s-exact-secondary-label\x00")
+  return pos
+
+fn cl_g_flex(x: Slice[u8], node,start: u32, edit dst: Slice[u8]) -> u32:
+  let attrs=cl_g_first(x:, p: node)
+  let flex=cl_g_find(x:, attrs:, key: b"flex", last: true)
+  let basis=cl_g_find(x:, attrs:, key: b"flex-basis", last: true)
+  if flex==CL_NONE or (basis!=CL_NONE and basis>flex): return start
+  var v=cl_g_first(x:, p: flex)
+  var neg=false
+  while cl_g_kind(x:, p: v)==34:
+    neg=not neg
+    v=cl_g_first(x:, p: v)
+  if cl_g_kind(x:, p: v)!=16 and (cl_g_kind(x:, p: v)!=12 or v!=cl_g_first(x:, p: flex)): return start
+  let s=x.tail(v+9).take(cl_g_body(x:, p: v)-v-9)
+  let trim=motion_parse_trim(s:)
+  let n=num_parse_f64(s: s.tail(trim.first).take(trim.count))
+  if n.status!=0: return start
+  var bits=n.bits
+  if neg: bits=bits^(as_u64(1)<<63)
+  var index:u32=0
+  var p=cl_g_body(x:, p: attrs)
+  while p<flex:
+    index+=1
+    p=cl_g_end(x:, p:)
+  var pos=cl_put(edit dst:, pos: start, part: b"F")
+  pos=cl_g_put(edit dst:, pos:, v: index)
+  pos=cl_g_put(edit dst:, pos:, v: as_u32(bits))
+  return cl_g_put(edit dst:, pos:, v: as_u32(bits>>32))
+
+// Encode edits to a single element. The two high bits of the result
+// update Count (increment, reset to one). Other variants preserve it.
+fn cl_g_part(x: Slice[u8], node,attrs: u32, first,last,titled,stack,lines,field,destructive: bool, cond,yes,no,start: u32, edit dst: Slice[u8]) -> u64:
+  var pos=start
+  let one=as_u64(2)<<32
+  let inc=as_u64(1)<<32
+  if titled: return one|as_u64(cl_put(edit dst:, pos:, part: b"T"))
+  let symbol=cl_g_symbol(x:, node:)
+  let accessory=cl_g_accessory(x:, node:)
+  if first and symbol!=CL_NONE and accessory==0:
+    pos=cl_put(edit dst:, pos:, part: b"Wua:width\x00s-exact-grouped-symbol-width\x00ua:height\x00s-exact-grouped-symbol-height\x00ua:object-fit\x00scontain\x00ua:margin-right\x00s-exact-grouped-symbol-gap\x00ua:flex-shrink\x00n0\x00ua:-exact-tint-color\x00")
+    pos=cl_g_tint(x:, attrs:, plain: b"Rs-exact-grouped-symbol-tint\x00", start: pos, edit dst:)
+    return as_u64(cl_put(edit dst:, pos:, part: b"\x00"))
+  if last and accessory!=CL_NONE and accessory!=0:
+    if accessory==2: return as_u64(cl_put(edit dst:, pos:, part: b"Wua:width\x00s-exact-grouped-checkmark-width\x00ua:height\x00s-exact-grouped-checkmark-height\x00ua:object-fit\x00scontain\x00ua:font-weight\x00s-exact-grouped-accessory-weight\x00ua:flex-shrink\x00n0\x00ua:color\x00s-exact-grouped-checkmark-tint\x00\x00"))
+    return as_u64(cl_put(edit dst:, pos:, part: b"Wua:width\x00s-exact-grouped-chevron-width\x00ua:height\x00s-exact-grouped-chevron-height\x00ua:object-fit\x00scontain\x00ua:font-weight\x00s-exact-grouped-accessory-weight\x00ua:flex-shrink\x00n0\x00ua:color\x00s-exact-tertiary-label\x00\x00"))
+  if cl_g_tag(x:, p: node, s: b"text"):
+    if cl_grouped_hidden(x:, node:): return as_u64(cl_put(edit dst:, pos:, part: b"="))
+    pos=cl_put(edit dst:, pos:, part: b"W")
+    pos=cl_g_text_part(x:, attrs:, destructive:, field:, cond:, yes:, no:, start: pos, edit dst:)
+    return inc|as_u64(cl_put(edit dst:, pos:, part: b"\x00"))
+  let button=cl_g_tag(x:, p: node, s: b"button")
+  if button and last:
+    let only=cl_g_only(x:, p: cl_g_at(x:, p: node, index: 2))
+    let icon=cl_g_symbol(x:, node: only)
+    if cl_g_is(x:, p: icon, s: b"info.circle") or cl_g_is(x:, p: icon, s: b"info.circle.fill"):
+      return as_u64(cl_put(edit dst:, pos:, part: b"Wua:button-context\x00sgrouped-list detail accessory\x00\x00"))
+  let input=cl_g_tag(x:, p: node, s: b"input")
+  if input and last and cl_grouped_switch(x:, node:): return as_u64(cl_put(edit dst:, pos:, part: b"Wua:-exact-control-size\x00s-exact-grouped-switch-size\x00\x00"))
+  if (input or cl_g_tag(x:, p: node, s: b"select")) and yes>=1 and no>=1:
+    let text=input and cl_grouped_text_field(x:, node:)
+    if text or cl_grouped_field_kind(x:, node:)==2:
+      pos=cl_g_flex(x:, node:, start: pos, edit dst:)
+      if text: return as_u64(cl_put(edit dst:, pos:, part: b"Wua:text-align\x00s-exact-grouped-field-align\x00ua:flex-grow\x00n0\x00ua:flex-shrink\x00n1\x00ua:flex-basis\x00s8rem\x00ua:min-width\x00n0\x00\x00"))
+      return as_u64(cl_put(edit dst:, pos:, part: b"Wua:min-width\x00n0\x00\x00"))
+  if stack and cl_g_tag(x:, p: node, s: b"column"): return as_u64(cl_put(edit dst:, pos:, part: b"C"))
+  let empty=cond==CL_NONE and yes==0
+  let single=not stack and empty and cl_grouped_one_line(x:, node:)
+  let multi=not stack and not single and cl_grouped_stacks(x:, node:)
+  let box=cl_g_member(x:, p: node, names: b"row\x00column\x00view\x00")
+  if single or multi or (box and first and last and not cl_grouped_sized(x:, node:)):
+    if multi and not button and not cl_g_tag(x:, p: node, s: b"link"):
+      pos=cl_put(edit dst:, pos:, part: b"L")
+    else:
+      pos=cl_put(edit dst:, pos:, part: b"W")
+    if multi and lines: pos=cl_put(edit dst:, pos:, part: b"ua:margin-top\x00s-exact-grouped-lines-padding-block\x00ua:margin-bottom\x00s-exact-grouped-lines-padding-block\x00")
+    if (empty or not (single or multi)) and not cl_grouped_sized(x:, node:):
+      pos=cl_put(edit dst:, pos:, part: b"ua:flex-grow\x00")
+      pos=cl_g_title_grow(x:, attrs:, destructive:, start: pos, edit dst:)
+      pos=cl_put(edit dst:, pos:, part: b"ua:min-width\x00n0\x00")
+    pos=cl_put(edit dst:, pos:, part: b"\x00")
+    if (single or multi) and empty: return one|as_u64(pos)
+    return as_u64(pos)
+  pos=cl_put(edit dst:, pos:, part: b"=")
+  if box and empty and cl_grouped_grows(x:, node:): return one|as_u64(pos)
+  return as_u64(pos)
+
+fn cl_g_parts(x: Slice[u8], attrs,children: u32, stack,lines,field,destructive: bool, start: u32, edit dst: Slice[u8]) -> u32:
+  let titled=cl_grouped_title_button(x:, children:)
+  var i=cl_g_body(x:, p: children)
+  let end=cl_g_end(x:, p: children)
+  var shown:u32=0
+  while i<end:
+    if not cl_grouped_hidden(x:, node: i): shown+=1
+    i=cl_g_end(x:, p: i)
+  var frames:Arena[ClGroupsLines]=arena_new(0)
+  var index:u32=0
+  var visible:u32=0
+  var pos=start
+  var yes:u32=0
+  var no:u32=0
+  var cond=CL_NONE
+  var root=cl_g_body(x:, p: children)
+  while root<end:
+    let hidden=cl_grouped_hidden(x:, node: root)
+    let last=not hidden and visible+1==shown
+    let first=not hidden and visible==0
+    if not hidden: visible+=1
+    i=root
+    let finish=cl_g_end(x:, p: root)
+    var matches:u32=0
+    while i<finish or frames.len>0:
+      if frames.len>0:
+        let top=frames.len-1
+        var f=frames.at(top)
+        if f.other==i:
+          f.other=CL_NONE
+          f.yes=cl_g_low(a: yes, b: no)
+          f.known=cl_g_yes(cond==CL_NONE)
+          frames[top]=f
+          yes=f.start
+          no=f.start
+          cond=CL_NONE
+          i=cl_g_body(x:, p: i)
+          continue
+        if f.finish==i:
+          let test=cl_g_kind(x:, p: f.node)==2
+          if not test: matches-=1
+          if test and f.known==1 and cond==CL_NONE and f.yes!=no:
+            cond=f.node
+            yes=f.yes
+          else:
+            yes=cl_g_low(a: f.yes, b: cl_g_low(a: yes, b: no))
+            no=yes
+            cond=CL_NONE
+          frames.pop()
+          continue
+      let k=cl_g_kind(x:, p: i)
+      if k==2 or k==3:
+        if k==3: matches+=1
+        let left=cl_g_at(x:, p: i, index: cl_g_yes(k==2))
+        yes=cl_g_low(a: yes, b: no)
+        no=yes
+        cond=CL_NONE
+        let frame=ClGroupsLines(finish: cl_g_end(x:, p: i), other: cl_g_end(x:, p: left), node: i, start: yes, yes: 0, known: 0)
+        if not frames.push(frame): return CL_NONE-2
+        pos=cl_put(edit dst:, pos:, part: b"B")
+        i=cl_g_body(x:, p: left)
+        continue
+      if k==1:
+        let result=cl_g_part(x:, node: i, attrs:, first: first and matches==0, last: last and (not first or matches==0), titled: titled==index, stack:, lines:, field:, destructive:, cond:, yes:, no:, start: pos, edit dst:)
+        pos=as_u32(result)
+        if (result>>32)==1:
+          yes+=1
+          no+=1
+        if (result>>32)==2:
+          yes=1
+          no=1
+          cond=CL_NONE
+      else:
+        pos=cl_put(edit dst:, pos:, part: b"=")
+      if pos==CL_NONE: return CL_NONE
+      i=cl_g_end(x:, p: i)
+    pos=cl_g_put(edit dst:, pos:, v: cond)
+    pos=cl_g_put(edit dst:, pos:, v: yes)
+    pos=cl_g_put(edit dst:, pos:, v: no)
+    index+=1
+    root=finish
+  return pos
+
+pub fn cl_grouped_row(x: Slice[u8], separated,swiped: bool, edit dst: Slice[u8]) -> u32:
+  if cl_g_kind(x:, p: 0)!=1: return 0
+  let attrs=cl_g_first(x:, p: 0)
+  let children=cl_g_at(x:, p: 0, index: 2)
+  let button=cl_g_is(x:, p: 0, s: b"button")
+  if dst.len<1: return CL_NONE
+  var pos:u32=1
+  if button: pos=cl_put(edit dst:, pos:, part: b"ua:button-context\x00sgrouped-list row\x00")
+  let native=cl_g_str(x:, p: cl_g_value(x:, attrs:, key: b"appearance"), s: b"auto")
+  if native:
+    dst[0]=1
+    if pos>dst.len: return CL_NONE
+    let n=cl_grouped_native_row(margins: cl_grouped_margins_said(x:, attrs:), edit dst: dst.tail_mut(pos))
+    if n==CL_NONE: return CL_NONE
+    return cl_put(edit dst:, pos: pos+n, part: b"\x00")
+  let acting=button and not cl_g_has(x:, attrs:, key: b"aria-selected") and cl_grouped_action_cell(x:, children:)
+  let destructive=button and cl_g_has(x:, attrs:, key: b"destructive")
+  if cl_grouped_column_row(x:, node: 0):
+    let stacked=cl_grouped_cell(x:, nodes: children)
+    dst[0]=2
+    pos=cl_put(edit dst:, pos:, part: b"ua:display\x00sflex\x00ua:flex-direction\x00scolumn\x00ua:justify-content\x00scenter\x00")
+    if stacked:
+      dst[0]=3
+      pos=cl_put(edit dst:, pos:, part: b"ua:gap\x00s-exact-grouped-stack-gap\x00")
+    else:
+      pos=cl_put(edit dst:, pos:, part: b"ua:gap\x00s-exact-grouped-row-gap\x00")
+    pos=cl_put(edit dst:, pos:, part: b"ua:box-sizing\x00sborder-box\x00ua:min-height\x00s-exact-grouped-stack-min-height\x00ua:padding-left\x00s-exact-grouped-row-inset\x00ua:padding-right\x00s-exact-grouped-row-padding-end\x00ua:padding-top\x00s-exact-grouped-stack-padding-block\x00ua:padding-bottom\x00s-exact-grouped-stack-padding-block\x00ua:font-size\x00s-exact-body\x00ua:color\x00")
+    pos=cl_g_tint(x:, attrs:, plain: b"s-exact-label\x00", start: pos, edit dst:)
+    pos=cl_put(edit dst:, pos:, part: b"ua:text-align\x00sstart\x00")
+    if separated: pos=cl_put(edit dst:, pos:, part: b"ua:grouped-row-separator\x00b1\x00")
+    return cl_put(edit dst:, pos:, part: b"\x00")
+  let stack=cl_grouped_text_stack(x:, children:)
+  let lines=not stack and not cl_g_has(x:, attrs:, key: b"padding") and not cl_g_has(x:, attrs:, key: b"padding-top") and not cl_g_has(x:, attrs:, key: b"padding-bottom")
+  let field=cl_grouped_field_beside_label(x:, children:)!=0
+  dst[0]=as_u8(4+cl_g_yes(lines)+(2*cl_g_yes(swiped)))
+  pos=cl_put(edit dst:, pos:, part: b"ua:display\x00sflex\x00ua:flex-direction\x00srow\x00ua:align-items\x00scenter\x00ua:gap\x00s-exact-grouped-row-gap\x00ua:min-height\x00")
+  if destructive:
+    pos=cl_g_button(x:, attrs:, pushed: b"s-exact-grouped-button-min-height\x00", plain: b"s-exact-grouped-row-min-height\x00", start: pos, edit dst:)
+  else:
+    pos=cl_put(edit dst:, pos:, part: b"s-exact-grouped-row-min-height\x00")
+  pos=cl_put(edit dst:, pos:, part: b"ua:padding-top\x00s-exact-grouped-row-padding-block\x00ua:padding-bottom\x00s-exact-grouped-row-padding-block\x00ua:font-size\x00s-exact-body\x00ua:color\x00")
+  if acting:
+    pos=cl_g_tint(x:, attrs:, plain: b"s-exact-grouped-action-color\x00", start: pos, edit dst:)
+  else:
+    pos=cl_g_tint(x:, attrs:, plain: b"s-exact-label\x00", start: pos, edit dst:)
+  pos=cl_put(edit dst:, pos:, part: b"ua:text-align\x00sstart\x00ua:overflow-wrap\x00sbreak-word\x00")
+  if cl_grouped_standard(x:, children:): pos=cl_put(edit dst:, pos:, part: b"ua:hyphens\x00sauto\x00")
+  if field: pos=cl_put(edit dst:, pos:, part: b"ua:flex-wrap\x00swrap\x00")
+  if destructive:
+    pos=cl_put(edit dst:, pos:, part: b"ua:box-sizing\x00")
+    pos=cl_g_button(x:, attrs:, pushed: b"s-exact-grouped-button-box-sizing\x00", plain: b"sborder-box\x00", start: pos, edit dst:)
+    pos=cl_put(edit dst:, pos:, part: b"ua:margin-left\x00")
+    pos=cl_g_button(x:, attrs:, pushed: b"s-exact-grouped-button-margin-inline\x00", plain: b"sunset\x00", start: pos, edit dst:)
+    pos=cl_put(edit dst:, pos:, part: b"ua:margin-right\x00")
+    pos=cl_g_button(x:, attrs:, pushed: b"s-exact-grouped-button-margin-inline\x00", plain: b"sunset\x00", start: pos, edit dst:)
+    pos=cl_put(edit dst:, pos:, part: b"ua:padding-left\x00")
+    pos=cl_g_button(x:, attrs:, pushed: b"s-exact-grouped-button-padding-start\x00", plain: b"s-exact-grouped-row-inset\x00", start: pos, edit dst:)
+    pos=cl_put(edit dst:, pos:, part: b"ua:padding-right\x00")
+    pos=cl_g_button(x:, attrs:, pushed: b"s-exact-grouped-button-padding-end\x00", plain: b"s-exact-grouped-row-padding-end\x00", start: pos, edit dst:)
+    pos=cl_put(edit dst:, pos:, part: b"ua:appearance\x00")
+    pos=cl_g_button(x:, attrs:, pushed: b"s-exact-grouped-button-appearance\x00", plain: b"snone\x00", start: pos, edit dst:)
+  else:
+    pos=cl_put(edit dst:, pos:, part: b"ua:box-sizing\x00sborder-box\x00ua:padding-left\x00s-exact-grouped-row-inset\x00ua:padding-right\x00s-exact-grouped-row-padding-end\x00")
+  if separated: pos=cl_put(edit dst:, pos:, part: b"ua:grouped-row-separator\x00b1\x00")
+  if pos>dst.len: return CL_NONE
+  let n=cl_grouped_mark(button:, acting:, edit dst: dst.tail_mut(pos))
+  if n==CL_NONE: return CL_NONE
+  pos=cl_put(edit dst:, pos: pos+n, part: b"\x00")
+  pos=cl_g_title_grow(x:, attrs:, destructive:, start: pos, edit dst:)
+  return cl_g_parts(x:, attrs:, children:, stack:, lines:, field:, destructive:, start: pos, edit dst:)
+

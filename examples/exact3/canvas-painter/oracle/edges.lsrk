@@ -409,6 +409,12 @@ pub fn test_cp_radial_zero() -> bool:
 	q[6]=f64_to_bits(1.0)
 	let origin=cp_radial(q: q.as_slice(),p: canvas_Point(x: 0.0,y: 0.0))
 	if not origin.ok or f64_to_bits(origin.t)!=0: return false
+	// Concentric radii 1 to 0 at distance 2 have roots -1 and 3.
+	// The later finite root has negative radius and cannot paint.
+	q[3]=f64_to_bits(1.0)
+	q[6]=0
+	let shrinking=cp_radial(q: q.as_slice(),p: canvas_Point(x: 2.0,y: 0.0))
+	if not shrinking.ok or shrinking.t!= -1.0: return false
 	q[3]=f64_to_bits(0.1)
 	q[4]=f64_to_bits(1.0)
 	q[6]=f64_to_bits(4.0)
@@ -652,6 +658,10 @@ pub fn test_cp_coincident() -> bool:
 	if rgba[0]!=f32_to_bits(gp_half) or rgba[3]!=f32_to_bits(gp_one): return false
 	let _=cp_sample_gradient(q: q.as_slice(),v: stop.as_slice(),x: 0,y: 0,dither: true,edit dst: rgba.as_mut_slice())
 	if rgba[0]>=f32_to_bits(gp_half) or rgba[3]!=f32_to_bits(gp_one): return false
+	// The parameter is zero. A strictly later first stop still supplies its color.
+	stop[0]=f64_to_bits(0.75)
+	let _=cp_sample_gradient(q: q.as_slice(),v: stop.as_slice(),x: 0,y: 0,dither: false,edit dst: rgba.as_mut_slice())
+	if rgba[0]!=f32_to_bits(gp_half) or rgba[3]!=f32_to_bits(gp_one): return false
 	q[3]=0
 	q[4]=f64_to_bits(1.0e-30)
 	return cp_offset(q: q.as_slice(),x: 0,y: 0)==0

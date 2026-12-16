@@ -48,7 +48,7 @@ for g in wanted:
     suites = sorted(s for s, files in reach.items() if files & set(mine))
     picked = "".join(c for s in suites for c in by_suite[s])
     test = d / f"group-{g}.lsrk"
-    test.write_text(raw + "\n" + helpers + picked)
+    test.write_text(k_program(raw + "\n" + helpers + picked))
     count = picked.count("pub fn test_sw_")
     commands = []
     def go(*args):
@@ -71,7 +71,7 @@ for g in wanted:
         subset = slice_for_mutation(program, "".join(cs))
         assert old in subset, (name, old)
         mutant = d / f"{g}-{name}.lsrk"
-        mutant.write_text(subset.replace(old, new, 1))
+        mutant.write_text(k_program(subset.replace(old, new, 1)))
         p = go(laser, "test", mutant, "--json")
         m = json.loads(p.stdout) if p.stdout.startswith("{") else {}
         assert p.returncode != 0 and m.get("failed", 0) > 0, f"mutation {name} survived"

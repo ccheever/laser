@@ -1,0 +1,30 @@
+from "types.lsrk" import FhFill, FhLog
+
+pub fn fill_new(seed: u32) -> FhFill:
+	requires seed<=5
+	return FhFill(eligible: 0,due: 0,calls: 0,bytes: 0,seed:)
+
+pub fn fill_admitted(edit f: FhFill, enabled: bool, live: bool, owes: bool) -> bool:
+	if enabled:
+		f.eligible=0
+		if live and not owes: f.eligible=1
+	return f.eligible!=0 and f.seed!=1
+
+pub fn fill_schedule(edit f: FhFill, room_short: bool) -> bool:
+	if room_short and f.seed!=3: f.due=1
+	return f.due!=0
+
+// Apply a successful fill + barrier before an optional resize. A later
+// resize failure cannot roll back the written prefix.
+pub fn fill_written(edit f: FhFill, edit log: FhLog, start: u64, end: u64, synced: bool) -> bool:
+	if not synced or end<=start or end>log.allocated: return false
+	log.fill_end=end
+	f.calls=f.calls+%1
+	f.bytes=f.bytes+%(end-start)
+	return true
+
+pub fn fill_finish(edit f: FhFill, edit log: FhLog, full: bool, progressed: bool, short: bool) -> bool:
+	requires not (full and progressed)
+	if full: log.fill_refused=1
+	if not progressed or not short: f.due=0
+	return progressed

@@ -295,6 +295,8 @@ fn main() {
     (src/"refusal.rs").write_text(advice((stock/"refusal.rs").read_text(), replace))
     for patch in sorted(Path('.').glob('*/oracle/adapter.py')):
         runpy.run_path(str(patch))['install'](src, stock, replace, body)
+    from .registration import install as register_kinds
+    register_kinds(src, stock, replace, body)
     for crate in ('store', 'core'):
         for p in (original/'game'/crate/'tests').rglob('*'):
             if p.is_file():

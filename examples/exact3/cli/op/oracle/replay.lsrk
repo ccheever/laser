@@ -5,6 +5,11 @@ fn op_vector(mode: u32, strict: bool, s,key,expected: Slice[u8]) -> bool:
 	var dst: FixedArray[u8, 8192]=fixed_new()
 	let n=op_run(mode:, strict:, s:, key:, edit buf: buf.as_mut_slice(), edit tape: tape.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
 	if n!=expected.len: return false
+	if mode==0:
+		for i in 0..<n:
+			if dst[i]!=expected[i]: return false
+		let m=op_run(mode: 17, strict:, s:, key:, edit buf: buf.as_mut_slice(), edit tape: tape.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if m!=n or order[2]!=1 or order[1]>4: return false
 	for i in 0..<n:
 		if dst[i]!=expected[i]: return false
 	return true
@@ -108,3 +113,84 @@ pub fn test_op_reused_tape() -> bool:
 	if op_probe(mode: 5, s: b"[0,0,0,{},{\"x\":[2,\"a\"]},[],false]", key: b"x", cap: 64, slots: 1)!=0: return false
 	if op_probe(mode: 5, s: b"[0,0,0,{},{\"x\":[2,\"a\"]}]", key: b"x", cap: 64, slots: 1)!=0: return false
 	return op_escape(edit dst: dst.as_mut_slice(), p: 129, x: 1)==OP_BAD
+
+fn op_selection_case(tag,mode: u32, number: i64, data,want: Slice[u8]) -> bool:
+	var rows: FixedArray[OpBinding, 1]=fixed_new()
+	rows[0]=OpBinding(lo: 0, hi: 1, tag:, start: 1, end: data.len, number:)
+	var result: FixedArray[u8, 512]=fixed_new()
+	let r=op_select(mode:, verb: b"go", key: b"x", cwd: b"dir", data:, rows: rows.as_slice(), edit dst: result.as_mut_slice())
+	if r.error!=1 or r.size!=want.len: return false
+	for j in 0..<want.len:
+		if result[j]!=want[j]: return false
+	return true
+
+pub fn test_op_binding() -> bool:
+	var rows: FixedArray[OpBinding, 3]=fixed_new()
+	rows[0]=OpBinding(lo: 0, hi: 1, tag: 2, start: 3, end: 4, number: 0)
+	rows[1]=OpBinding(lo: 1, hi: 2, tag: 0, start: 0, end: 0, number: 0)
+	rows[2]=OpBinding(lo: 2, hi: 3, tag: 3, start: 0, end: 0, number: -3)
+	var result: FixedArray[u8, 120]=fixed_new()
+	let d=b"abcx"
+	let a=op_select(mode: 5, verb: b"go", key: b"a", cwd: b"x", data: d, rows: rows.as_slice(), edit dst: result.as_mut_slice())
+	if a.index!=0 or a.error!=0 or a.size!=3 or result[1]!=47: return false
+	let b=op_select(mode: 4, verb: b"go", key: b"b", cwd: b"", data: d, rows: rows.as_slice(), edit dst: result.as_mut_slice())
+	if b.tag!=0 or b.index!=1 or b.error!=0: return false
+	let c=op_select(mode: 6, verb: b"go", key: b"c", cwd: b"", data: d, rows: rows.as_slice(), edit dst: result.as_mut_slice())
+	if c.index!=2 or c.tag!=3 or c.number!=-3 or c.error!=0: return false
+	let e=op_select(mode: 2, verb: b"go", key: b"x", cwd: b"", data: d, rows: rows.as_slice(), edit dst: result.as_mut_slice())
+	if e.error!=1 or not op_eq(s: result.as_slice(), lo: 0, hi: e.size, key: b"`go` asked for flag `--x`, which its row does not declare"): return false
+	let f=op_select(mode: 3, verb: b"go", key: b"x", cwd: b"", data: d, rows: rows.as_slice(), edit dst: result.as_mut_slice())
+	return f.error==1 and op_eq(s: result.as_slice(), lo: 0, hi: f.size, key: b"`go` asked for argument `--x`, which its row does not declare")
+
+fn op_select_probe(mode,lo,hi,start,end,tag,cap: u32, key: Slice[u8]) -> u32:
+	var rows: FixedArray[OpBinding, 1]=fixed_new()
+	rows[0]=OpBinding(lo:, hi:, tag:, start:, end:, number: 1)
+	var result: FixedArray[u8, 128]=fixed_new()
+	let r=op_select(mode:, verb: b"go", key:, cwd: b"dir", data: b"x", rows: rows.as_slice(), edit dst: result.as_mut_slice().take_mut(cap))
+	return r.error
+
+pub fn test_op_binding_edges() -> bool:
+	var d: FixedArray[u8, 2]=fixed_new()
+	if op_number(edit dst: d.as_mut_slice(), at: 0, value: -9)!=2: return false
+	if op_number(edit dst: d.as_mut_slice(), at: 0, value: -10)!=OP_BAD: return false
+	if op_select_probe(mode: 2, lo: 0, hi: 1, start: 1, end: 1, tag: 4, cap: 0, key: b"x")!=0: return false
+	if op_select_probe(mode: 3, lo: 0, hi: 0, start: 1, end: 1, tag: 1, cap: 0, key: b"")!=0: return false
+	if op_select_probe(mode: 1, lo: 0, hi: 1, start: 0, end: 0, tag: 4, cap: 128, key: b"x")!=2: return false
+	if op_select_probe(mode: 7, lo: 0, hi: 1, start: 0, end: 0, tag: 0, cap: 128, key: b"x")!=2: return false
+	if op_select_probe(mode: 2, lo: 0, hi: 1, start: 0, end: 0, tag: 1, cap: 0, key: b"x")!=2: return false
+	if op_select_probe(mode: 3, lo: 0, hi: 1, start: 0, end: 0, tag: 4, cap: 0, key: b"x")!=2: return false
+	if op_select_probe(mode: 3, lo: 2, hi: 1, start: 0, end: 0, tag: 1, cap: 128, key: b"x")!=2: return false
+	if op_select_probe(mode: 3, lo: 0, hi: 2, start: 0, end: 0, tag: 1, cap: 128, key: b"x")!=2: return false
+	if op_select_probe(mode: 3, lo: 0, hi: 1, start: 2, end: 1, tag: 1, cap: 128, key: b"x")!=2: return false
+	if op_select_probe(mode: 3, lo: 0, hi: 1, start: 0, end: 2, tag: 1, cap: 128, key: b"x")!=2: return false
+	if op_select_probe(mode: 5, lo: 0, hi: 1, start: 0, end: 1, tag: 2, cap: 4, key: b"x")!=2: return false
+	return op_select_probe(mode: 5, lo: 0, hi: 1, start: 0, end: 1, tag: 2, cap: 5, key: b"x")==0
+
+pub fn test_op_debug_capacity() -> bool:
+	var d: FixedArray[u8, 8]=fixed_new()
+	let w=OpBinding(lo: 0, hi: 0, tag: 2, start: 0, end: 1, number: 0)
+	if op_debug(edit dst: d.as_mut_slice().take_mut(4), at: 0, s: b"\xff", w:)!=OP_BAD: return false
+	if op_debug(edit dst: d.as_mut_slice().take_mut(5), at: 0, s: b"\xff", w:)!=OP_BAD or d[4]!=70: return false
+	if op_debug(edit dst: d.as_mut_slice().take_mut(6), at: 0, s: b"\xff", w:)!=6: return false
+	if op_debug(edit dst: d.as_mut_slice().take_mut(4), at: 0, s: b"\x01", w:)!=OP_BAD: return false
+	return op_debug(edit dst: d.as_mut_slice().take_mut(7), at: 0, s: b"\x01", w:)==7
+
+pub fn test_op_plan() -> bool:
+	var buf: FixedArray[u8, 128]=fixed_new()
+	var tape: FixedArray[u32, 516]=fixed_new()
+	var order: FixedArray[u32, 128]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let s=b"[null,null,\"\",[],[{\"argv\":[]}],[],{}]"
+	let n=op_run(mode: 17, strict: false, s:, key: b"", edit buf: buf.as_mut_slice(), edit tape: tape.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n==0 or n==OP_BAD or order[0]!=1 or order[127]!=OP_BAD: return false
+	let bad=b"[null,null,\"\",[],[{}],[],{}]"
+	if op_run(mode: 17, strict: false, s: bad, key: b"", edit buf: buf.as_mut_slice(), edit tape: tape.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!=OP_BAD: return false
+	order[0]=999
+	if op_run(mode: 8, strict: false, s: b"[]", key: b"", edit buf: buf.as_mut_slice(), edit tape: tape.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())==0 or order[0]!=0: return false
+	if op_run(mode: 8, strict: false, s: b"[]", key: b"", edit buf: buf.as_mut_slice(), edit tape: tape.as_mut_slice().take_mut(11), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!=OP_BAD: return false
+	if op_run(mode: 18, strict: false, s: b"[]", key: b"", edit buf: buf.as_mut_slice(), edit tape: tape.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if op_word(rank: 5, edit dst: dst.as_mut_slice())!=0: return false
+	if op_member(b: b"", t: tape.as_slice(), a: OP_BAD, key: b"")!=0: return false
+	if op_parse(s: b"{}", edit buf: buf.as_mut_slice(), edit t: tape.as_mut_slice())==0: return false
+	tape[2]=128
+	return op_every(b: buf.as_slice(), t: tape.as_slice(), roots: 4, a: 4)==0

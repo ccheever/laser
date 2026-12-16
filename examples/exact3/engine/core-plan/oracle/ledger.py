@@ -19,15 +19,20 @@ def render(rust):
         assert int(row["rust_lines"]) == len((rust / path).read_bytes().splitlines()), path
     assigned = set()
     claims = set()
-    for group in read(Path("GROUPS.tsv"), "\t"):
+    groups = read(Path("GROUPS.tsv"), "\t")
+    roots = {"shared", *(g["group"] for g in groups)}
+    for group in groups:
         name = group["group"]
         owned = set(group["paths"].split(","))
         assert not assigned.intersection(owned), name
         assigned.update(owned)
         for path in owned:
             paths[path].update(status="untouched", rung="0", k_paths="", notes=name)
-        # The lead's index harness and its ledger live at the crate root.
-        ledger = Path("coverage.csv") if name == "index" else Path(name, "coverage.csv")
+        # The original index ledger predates the handoff. A group
+        # ledger replaces it atomically, never combining two claims.
+        ledger = Path(name, "coverage.csv")
+        if name == "index" and not ledger.exists():
+            ledger = Path("coverage.csv")
         if not ledger.exists():
             assert not Path(name).is_dir(), f"missing {ledger}"
             continue
@@ -42,14 +47,23 @@ def render(rust):
             locations = []
             for source in record["k_paths"].replace(";", " ").split():
                 entry = Path(source)
-                if not entry.is_relative_to(name) and not entry.is_relative_to("shared"):
+                assert not entry.is_absolute(), (ledger, entry)
+                # Cross-group calls can credit published providers by
+                # their crate-relative path. Bare paths belong to the writer.
+                if entry.parts[0] not in roots:
                     entry = Path(name, entry)
+                entry = entry.resolve().relative_to(Path.cwd())
                 assert entry.is_file(), (ledger, entry)
                 locations.append(entry.as_posix())
             record["k_paths"] = ";".join(locations)
             paths[path].update(record)
+        if name == "index":
+            assert seen == owned, (ledger, owned - seen)
     assert assigned == paths.keys()
-    assert claims == {Path("coverage.csv"), *Path(".").glob("*/coverage.csv")}
+    expected = set(Path(".").glob("*/coverage.csv"))
+    if Path("index/coverage.csv") not in expected:
+        expected.add(Path("coverage.csv"))
+    assert claims == expected
     output = io.StringIO()
     writer = csv.DictWriter(output, rows[0].keys(), lineterminator="\n")
     writer.writeheader()

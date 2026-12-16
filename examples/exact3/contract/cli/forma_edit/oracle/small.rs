@@ -19,7 +19,7 @@ fn check(a:&str,b:&str,emit:bool){
     assert_eq!(k::cli_history_scan(a.as_bytes(),&mut pair),Ok(2));
     assert_eq!(pair,[d as u32,cut],"{a:?}");
     assert_eq!(k::cli_depth(a.as_bytes()),Ok(depth(a) as i64),"{a:?}");
-    assert_eq!(k::cli_param_word(a.as_bytes()),Ok(word(a)),"{a:?}");
+    assert_eq!(k::cli_edit_param_word(a.as_bytes()),Ok(word(a)),"{a:?}");
     assert_eq!(k::cli_history_overlap(a.as_bytes(),b.as_bytes()),Ok(overlap(a,b) as i64),"{a:?} {b:?}");
     let op=inverse(a,b);
     let Op::Restore{line,remove,ref lines,newline}=op else{panic!()};

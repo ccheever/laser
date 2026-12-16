@@ -1,0 +1,87 @@
+from "types.lsrk" import ClJob, ClTyping
+from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push, cl_locals_resolve
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add
+from "typed.lsrk" import ClTypedBody
+from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_active, cl_checked_leave, cl_checked_emit, cl_checked_admit, cl_checked_finish
+
+fn cl_checked_fixture() -> ClCheckedJob:
+  return cl_checked_open(generation: 4, checked: 1, syntax: 2, shapes: 3, lowerer: 4, builder: 5, sites: 6, options: 7)
+
+pub fn test_cl_checked_scope() -> bool:
+  facets fuel
+  var state=cl_checked_fixture()
+  let none: u32=4294967295
+  if state.job.inputs!=1 or state.syntax!=2 or state.job.lowerer!=4 or state.job.options!=7: return false
+  if state.job.work!=none or state.job.pending!=none or state.job.result!=none: return false
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var pairs: FixedArray[u32,2]=fixed_new()
+  if cl_checked_active(state:, regions:, generation: 4, region: none): return false
+  if cl_checked_enter(edit state:, edit regions:, frames:, generation: 4, owner_id: 1, assembler: 2, frame: 0)!=none: return false
+  if cl_locals_push(edit frames:, edit names:, generation: 4, parent: none, scope: 8, base: 0, mode: 0, motion: false, pairs: pairs.as_slice())!=0: return false
+  if cl_checked_enter(edit state:, edit regions:, frames:, generation: 5, owner_id: 1, assembler: 2, frame: 0)!=none: return false
+  for i in 0..<2:
+    if cl_checked_enter(edit state:, edit regions:, frames:, generation: 4, owner_id: i, assembler: 2+i, frame: 0)!=i: return false
+    let row=regions.at(i)
+    if row.typing.scope!=8 or row.typing.shapes!=3 or row.locals!=1 or row.owner_id!=i or row.assembler!=2+i: return false
+  if cl_checked_leave(edit state:, regions:, generation: 4, region: 0): return false
+  if cl_checked_leave(edit state:, regions:, generation: 5, region: 1): return false
+  if cl_checked_finish(edit state:, generation: 4, builder: 5, result: 3, capture: 0, errors: none, warnings: none): return false
+  if not cl_checked_leave(edit state:, regions:, generation: 4, region: 1): return false
+  if not cl_checked_active(state:, regions:, generation: 4, region: 0): return false
+  if not cl_checked_leave(edit state:, regions:, generation: 4, region: 0): return false
+  if cl_checked_leave(edit state:, regions:, generation: 4, region: 0): return false
+  if cl_checked_finish(edit state:, generation: 5, builder: 5, result: 3, capture: 0, errors: none, warnings: none): return false
+  if cl_checked_finish(edit state:, generation: 4, builder: 6, result: 3, capture: 0, errors: none, warnings: none): return false
+  if not cl_checked_finish(edit state:, generation: 4, builder: 5, result: 3, capture: 9, errors: none, warnings: 7): return false
+  if state.job.result!=3 or state.job.capture!=9 or state.sites!=6 or state.job.warnings!=7 or state.job.phase!=2: return false
+  if cl_checked_enter(edit state:, edit regions:, frames:, generation: 4, owner_id: 1, assembler: 2, frame: 0)!=none: return false
+  return not cl_checked_finish(edit state:, generation: 4, builder: none, result: 2, capture: 1, errors: none, warnings: none)
+
+pub fn test_cl_checked_emit() -> bool:
+  facets fuel
+  var state=cl_checked_fixture()
+  let none: u32=4294967295
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var scratch: FixedArray[u8,16]=fixed_new()
+  var rows: FixedArray[u32,5]=fixed_new()
+  rows[0]=7
+  rows[4]=10
+  var pairs: FixedArray[u32,2]=fixed_new()
+  if cl_locals_push(edit frames:, edit names:, generation: 4, parent: none, scope: 2, base: 0, mode: 0, motion: false, pairs: pairs.as_slice())!=0: return false
+  if cl_checked_enter(edit state:, edit regions:, frames:, generation: 4, owner_id: 1, assembler: 2, frame: 0)!=0: return false
+  if cl_occ_add(edit rows: visits, generation: 4, node: 0, parent: none, scope: 2)!=0: return false
+  if not cl_locals_resolve(frames:, names:, edit visits:, generation: 4, frame: 0, name: 0, visit: 0): return false
+  for i in 0..<5:
+    var region: u32=0
+    var type_id: u32=0
+    if i==0: region=1
+    if i==1: type_id=none
+    if i==2: type_id=2
+    let id=cl_checked_emit(edit state:, regions:, visits:, generation: 4, region:, visit: 0, type_id:, rows: rows.as_slice(), edges: pairs.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)
+    if i==3:
+      if id!=0: return false
+    else if id!=none: return false
+  if bodies.len!=1 or bytes.len!=4 or bytes.at(0)!=38 or bytes.at(3)!=40: return false
+  if cl_checked_enter(edit state:, edit regions:, frames:, generation: 4, owner_id: 3, assembler: 4, frame: 0)!=none: return false
+  if cl_checked_leave(edit state:, regions:, generation: 4, region: 0): return false
+  if cl_checked_admit(edit state:, regions:, edit bodies:, generation: 5, builder: 5, region: 0, visit: 0, body: 0, code_id: 9): return false
+  if cl_checked_admit(edit state:, regions:, edit bodies:, generation: 4, builder: 6, region: 0, visit: 0, body: 0, code_id: 9): return false
+  if cl_checked_admit(edit state:, regions:, edit bodies:, generation: 4, builder: 5, region: 0, visit: 0, body: 1, code_id: 9): return false
+  if cl_checked_admit(edit state:, regions:, edit bodies:, generation: 4, builder: 5, region: 0, visit: 1, body: 0, code_id: 9): return false
+  if cl_checked_admit(edit state:, regions:, edit bodies:, generation: 4, builder: 5, region: 0, visit: 0, body: 0, code_id: none): return false
+  if state.job.pending!=0 or bodies.at(0).code_id!=none: return false
+  if not cl_checked_admit(edit state:, regions:, edit bodies:, generation: 4, builder: 5, region: 0, visit: 0, body: 0, code_id: 9): return false
+  if state.job.pending!=none or bodies.at(0).code_id!=9: return false
+  if cl_checked_admit(edit state:, regions:, edit bodies:, generation: 4, builder: 5, region: 0, visit: 0, body: 0, code_id: 8): return false
+  if cl_checked_emit(edit state:, regions:, visits:, generation: 4, region: 0, visit: 0, type_id: 0, rows: rows.as_slice(), edges: pairs.as_slice().take(0), edit scratch: scratch.as_mut_slice(), edit bodies:, edit bytes:)!=1: return false
+  if not cl_checked_finish(edit state:, generation: 4, builder: 5, result: none, capture: 1, errors: 18, warnings: 2): return false
+  if state.job.phase!=3 or state.job.pending!=none or state.job.work!=none or state.job.result!=none or state.job.capture!=none: return false
+  if state.sites!=none or state.builder!=none or state.job.errors!=18 or state.job.warnings!=2: return false
+  return not cl_checked_admit(edit state:, regions:, edit bodies:, generation: 4, builder: 5, region: 0, visit: 0, body: 1, code_id: 7)

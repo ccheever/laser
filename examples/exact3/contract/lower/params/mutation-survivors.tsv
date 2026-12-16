@@ -10,3 +10,44 @@ motion.lsrk	7	>= -> >	At length ten an exact transition already returned true. E
 index.lsrk	73	at==CL_NONE or slots[at]==0 -> true	After a full-name miss this routes every short query through cl_params_resolve. For admitted bindings it returns the same status, ordinal, name flag and diagnostic, with a linear scan.
 columns.lsrk	64	n==CL_NONE -> false	Once n is CL_NONE all subsequent cl_put calls propagate it. A new tuple stops the scan and the final append still returns CL_NONE.
 literals.lsrk	41	>= -> >	At byte length four, start already equals four. Skipping whitespace from the end also returns four, producing the same empty range.
+probe.lsrk	22	<= -> <	An eleven-byte prefix without digits still fails the i==11 test.
+probe.lsrk	29	>= -> >	At the exact bound the digit loop breaks without advancing i. That digit is neither a dot nor the end and cannot mark a bucket.
+probe.lsrk	47	true -> false	The merged handle is present in either case. Probe cloning reads only that handle and generation, never the motion reuse bit.
+cache.lsrk	47	id==CL_NONE -> false	A successful publish just inserted this exact cache row in the same generation and set phase three. The lookup cannot miss.
+carried.lsrk	40	visit==CL_NONE -> false	The expanded visit has a valid root parent, one fixed generation and room for the bounded count of visits. A failed allocation is outside this input equivalence and is left guarded.
+class_sources.lsrk	36	id==CL_NONE -> false	An invalid raw attribute makes add fail. Its nonempty range enters the loop where cl_classes_attr rejects the missing ID. Empty valid declarations succeed with available memory.
+class_sources.lsrk	41	node==CL_NONE -> false	The class source admitted all handles as present. The ordinal stays inside the raw range in the same generation.
+class_sources.lsrk	44	checked==CL_NONE -> false	With space for the bounded raw visits the immediately preceding root insertion uses the same scope and generation and returns an existing ID.
+class_sources.lsrk	46	owner!=CL_NONE -> false	Line 33 already stored the unique owner. For an owned style the checked visit's scope equals this ID. For an unowned style neither program changes it.
+motion_job.lsrk	32	success -> true	The extra local row on refusal has no published handle. cl_params_present(false) still sends CL_NONE and the motion service cannot reuse it.
+motion_job.lsrk	57	found==CL_NONE -> false	The current occurrence was inserted under precisely this scope and generation and no operation removes rows.
+motion_job.lsrk	68	current==CL_NONE -> false	Generation and scope are valid and the parent is on the active chain. Tree length bounds the number of admitted records. With space for those records the insertion succeeds.
+file.lsrk	45	group==CL_NONE -> false	The published schema requires a Params child at field 17 on every Component. A missing child prevents opening the document before this lookup.
+scan.lsrk	21	item.tag!=2 -> false	The caller passes only tags 1 and 2. The string case returns immediately, so the remaining input is always a template.
+scan.lsrk	80	visit==CL_NONE -> false	The use came from this revision and the attribute branch has continued. The scope is a valid File ID and the visit is a root. With room for one row per use, insertion succeeds.
+publish.lsrk	35	staged.len!=bodies.len -> false	An excess staged row fails the earlier position check. A shortage fails the final length check. Only private scratch may change before a zero return.
+publish.lsrk	45	>= -> >	An expression replacement leaves the attribute sequence unchanged. Every such row was staged before the commit. The last valid ordinal is staged.len minus one.
+publish.lsrk	45	n>=staged.len -> false	An expression replacement leaves the attribute sequence unchanged. Every such row was staged before the commit. The last valid ordinal is staged.len minus one.
+publish.lsrk	47	old.node!=attr.node or old.span!=attr.span -> false	This operation stages expression bodies only. The original attribute ID, span and parent ordering are identical in both indices.
+publish.lsrk	51	visit==CL_NONE or visits.at(visit).node!=old.value -> false	The index was just rebuilt. Each attribute is followed by its required value use. The expression body can change but the original node ID is retained. With space for the root visit both disjuncts are false.
+publish.lsrk	51	or -> and	The index was just rebuilt. Each attribute is followed by its required value use. The expression body can change but the original node ID is retained. With space for the root visit both disjuncts are false.
+publish.lsrk	56	n!=bodies.len -> false	The precommit length check fixes the attribute count. Replacing only expression bodies cannot insert or delete an attribute in this projection.
+parts.lsrk	25	false -> true	The starting node is a verified expression. Every addition has a required left expression with a smaller ID in this projection. The first non-addition returns inside the loop.
+parts.lsrk	49	visit==CL_NONE -> false	The preceding attribute branch continues. This non-attribute use belongs to the current revision and its File scope is valid. There is room for at most one root visit per use.
+motion_rows.lsrk	28	or -> and	An indexed Attr has its required value immediately after it, with the same original ID. The scope was validated by cs_attr_at, so both visit checks are false with space for the root visit. The independent output length guard remains.
+material.lsrk	11	< -> <=	A four-byte loan can only contain the sentinel. The source book also needs the design header.
+material.lsrk	17	base==0 -> false	A failed first materialization publishes no design. cl_design_prepare rejects the missing parsed and merged handle 0.
+material.lsrk	19	true -> false	This probe consumes the merged handle only. The flag affects motion fold policy, which this isolated selection never reads.
+checked_values.lsrk	10	< -> <=	Neither the source book nor the checked header can fit in the four-byte sentinel alone.
+checked_values.lsrk	18	h==0 -> false	A failed begin leaves the book inactive. Every value and icon append and the final seal reject an inactive book.
+checked_values.lsrk	22	pair.end==0 -> false	Valid response pairs are length-prefixed by the adapter. Added an empty-field rejection for a missing first pair in oracle/edge_tests.lsrk after sampling.
+checked_values.lsrk	31	extra.end==0 -> false	The adapter always sends a second pair for an icon. A truncated final extra pair resets the cursor to zero, which also fails the exact payload length check.
+checked_values.lsrk	49	answers.read_u32_le(at+8)!=0 -> false	Checked values for later tuples have the same name as tuple zero. Inserting the same name again keeps the first index in cl_params_insert.
+checked_values.lsrk	60	answers.read_u32_le(h)>answers.len -> false	The caller loans a sealed untruncated buffer. A new regression in test_cl_params_checked_values takes one byte off the sealed length after the initial sweep.
+packages.lsrk	50	at==0 -> false	The next materialization receives the failed end offset. forma_materialize always refuses a zero at argument.
+packages.lsrk	84	> -> >=	An offset at the end has zero available bytes. A valid sealed header occupies at least twenty bytes.
+packages.lsrk	84	or -> and	Successful loans always have a complete header. Added a five-byte offset into a 24-byte loan in oracle/edge_tests.lsrk to reject a short header after sampling.
+timing.lsrk	9	> -> >=	When h equals the loan length the following header-size check also refuses. A sealed end equal to the loan length has its own positive test.
+kernel.lsrk	25	depth==32 -> false	An extra opening block beyond level 32 already causes the linked evaluator to reject nesting before retry. A retry still encounters the same nesting limit.
+kernel.lsrk	30	< -> <=	With depth positive a scratch loan exactly as long as the input also fails the remaining capacity comparison. Zero depth never needs a retry.
+kernel.lsrk	55	>= -> >	Exactly the prefix cannot include a closing parenthesis. The original rejects the unclosed call, and the changed version has no replacement and returns zero.

@@ -16,9 +16,14 @@ lower = overlay / "contract/lower/src"
 
 # Widen on the original sources. Foundation then installs the whole
 # error module, including the same K next_local and the pinned tests.
-expressions=runpy.run_path(str(adapter.parents[1]/'expressions/oracle/adapter/run.py'))
-expressions['install'](lower)
-expressions['widen'](lower)
+expression_oracle=adapter.parents[1]/'expressions/oracle'
+sys.path.insert(0,str(expression_oracle))
+try:
+    expressions=runpy.run_path(str(expression_oracle/'adapter/run.py'))
+    expressions['install'](lower)
+    expressions['widen'](lower)
+finally:
+    sys.path.pop(0)
 
 for name,marker in [("identity",None),("error","#[cfg(test)]"),("warning_rank","#[cfg(test)]"),("style_names","#[test]")]:
     f=lower/(name+".rs")
@@ -56,6 +61,7 @@ for group in ('locales','values'):
     runpy.run_path(str(path))['install'](lower)
 group_projections.sources(lower)
 collection_modules=group_projections.collections(lower)
+group_projections.function_loans(lower)
 group_projections.termination(lower)
 group_projections.transforms(lower)
 group_projections.assets(lower,overlay,work)

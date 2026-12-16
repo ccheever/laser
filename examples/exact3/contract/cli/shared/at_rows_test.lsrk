@@ -1,0 +1,42 @@
+from "shared.lsrk" import CliAtRow, CliResult
+from "at_rows.lsrk" import cli_at_row_add, cli_at_row_find, cli_at_row_order
+
+fn cli_at_input(line,col,digest: u32) -> CliAtRow:
+	return CliAtRow(line: line,col: col,sha256: digest,row: 2,state: 3,value: 4)
+
+pub fn test_cli_at_order() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliAtRow]=arena_new(0)
+	var order: FixedArray[u32,6]=fixed_new()
+	let top: u32=4294967294
+	if not cli_at_row_add(edit rows:,row: cli_at_input(line: 2,col: 1,digest: top)): return false
+	if not cli_at_row_add(edit rows:,row: cli_at_input(line: 2,col: 3,digest: top)): return false
+	if not cli_at_row_add(edit rows:,row: cli_at_input(line: 1,col: 3,digest: top)): return false
+	if not cli_at_row_add(edit rows:,row: cli_at_input(line: 3,col: 1,digest: top)): return false
+	if cli_at_row_find(rows:,line: 1,col: 3,end: 3)!=2 or cli_at_row_find(rows:,line: 1,col: 3,end: 2)!=4294967295: return false
+	let short=cli_at_row_order(rows:,digest: top,edit order: order.as_mut_slice().take_mut(3))
+	if short.status!=2 or short.progress!=0 or short.value!=4 or short.remaining!=4: return false
+	let ok=cli_at_row_order(rows:,digest: top,edit order: order.as_mut_slice().take_mut(4))
+	if ok.status!=0 or ok.progress!=4 or ok.value!=4 or ok.remaining!=0: return false
+	if order[0]!=3 or order[1]!=1 or order[2]!=0 or order[3]!=2: return false
+	let repeated=rows.at(0)
+	if not cli_at_row_add(edit rows:,row: repeated): return false
+	let duplicate=cli_at_row_order(rows:,digest: top,edit order: order.as_mut_slice())
+	if duplicate.status!=1 or duplicate.value!=4 or duplicate.progress!=0 or duplicate.remaining!=5: return false
+	if not cli_at_row_add(edit rows:,row: cli_at_input(line: 3,col: 1,digest: 1)): return false
+	let stale=cli_at_row_order(rows:,digest: top,edit order: order.as_mut_slice())
+	return stale.status==6 and stale.value==5 and stale.progress==0 and stale.remaining==6 and order[0]==3
+
+pub fn test_cli_at_full_range() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliAtRow]=arena_new(0)
+	var order: FixedArray[u32,4]=fixed_new()
+	if cli_at_row_find(rows:,line: 0,col: 0,end: 0)!=4294967295: return false
+	if not cli_at_row_add(edit rows:,row: cli_at_input(line: 6,col: 3,digest: 1)): return false
+	if not cli_at_row_add(edit rows:,row: cli_at_input(line: 6,col: 1,digest: 1)): return false
+	if not cli_at_row_add(edit rows:,row: cli_at_input(line: 6,col: 2,digest: 1)): return false
+	if not cli_at_row_add(edit rows:,row: cli_at_input(line: 6,col: 4,digest: 1)): return false
+	if cli_at_row_find(rows:,line: 6,col: 4,end: rows.len)!=3: return false
+	for i in 0..<4: order[i]=4294967295
+	let ok=cli_at_row_order(rows:,digest: 1,edit order: order.as_mut_slice())
+	return ok.status==0 and order[0]==3 and order[1]==0 and order[2]==2 and order[3]==1

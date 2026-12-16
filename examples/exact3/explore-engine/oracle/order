@@ -28,3 +28,5 @@ vendor/base/toml/position.lsrk
 vendor/base/toml/reader.lsrk
 host.lsrk
 check.lsrk
+vendor/kernel/style/debug_data.lsrk
+vendor/kernel/style/debug.lsrk

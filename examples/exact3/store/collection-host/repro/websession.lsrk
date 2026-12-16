@@ -1,0 +1,9 @@
+owner WebSession:
+	epoch: u64=0
+
+	fn open(value: u64) -> bool:
+		epoch=value
+		return true
+
+	fn current() -> u64:
+		return epoch

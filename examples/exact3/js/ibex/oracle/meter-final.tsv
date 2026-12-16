@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+telemetry.lsrk	13	1	==	!=	refused	1	if n==18446744073709551615: return 0
+telemetry.lsrk	13	1	n==18446744073709551615	true	refused	1	if n==18446744073709551615: return 0
+telemetry.lsrk	13	1	n==18446744073709551615	false	refused	0	if n==18446744073709551615: return 0
+telemetry.lsrk	13	3	0	1	refused	0	if n==18446744073709551615: return 0
+telemetry.lsrk	13	3	18446744073709551615	18446744073709551614	refused	0	if n==18446744073709551615: return 0
+telemetry.lsrk	13	3	18446744073709551615	18446744073709551616	refused	0	if n==18446744073709551615: return 0
+telemetry.lsrk	14	2	+	-	refused	0	return n+1
+telemetry.lsrk	14	3	1	0	refused	1	return n+1
+telemetry.lsrk	14	3	1	2	refused	1	return n+1
+telemetry.lsrk	19	1	event==1	true	refused	2	if event==1: after.captures=ibx_meter_increment(after.captures)
+telemetry.lsrk	19	1	==	!=	refused	1	if event==1: after.captures=ibx_meter_increment(after.captures)
+telemetry.lsrk	19	1	event==1	false	refused	1	if event==1: after.captures=ibx_meter_increment(after.captures)
+telemetry.lsrk	19	3	1	2	refused	1	if event==1: after.captures=ibx_meter_increment(after.captures)
+telemetry.lsrk	19	3	1	0	refused	1	if event==1: after.captures=ibx_meter_increment(after.captures)
+telemetry.lsrk	20	1	event==2	true	refused	1	if event==2:
+telemetry.lsrk	20	1	event==2	false	refused	0	if event==2:
+telemetry.lsrk	20	1	==	!=	refused	0	if event==2:
+telemetry.lsrk	22	3	1	2	refused	1	after.reused=1
+telemetry.lsrk	22	3	1	0	refused	0	after.reused=1
+telemetry.lsrk	23	1	event==3	false	refused	2	if event==3:
+telemetry.lsrk	23	1	event==3	true	refused	1	if event==3:
+telemetry.lsrk	23	1	==	!=	refused	0	if event==3:
+telemetry.lsrk	23	3	3	4	refused	0	if event==3:
+telemetry.lsrk	23	3	3	2	refused	1	if event==3:
+telemetry.lsrk	25	3	0	1	refused	0	after.reused=0
+telemetry.lsrk	26	1	event==4	false	refused	1	if event==4: after.pumps=0
+telemetry.lsrk	26	1	event==4	true	refused	0	if event==4: after.pumps=0
+telemetry.lsrk	26	1	==	!=	refused	0	if event==4: after.pumps=0
+telemetry.lsrk	26	3	0	1	refused	1	if event==4: after.pumps=0
+telemetry.lsrk	26	3	4	5	refused	1	if event==4: after.pumps=0
+telemetry.lsrk	26	3	4	3	refused	1	if event==4: after.pumps=0
+telemetry.lsrk	27	1	event==5	true	refused	1	if event==5: after.pumps=a
+telemetry.lsrk	27	1	==	!=	refused	1	if event==5: after.pumps=a
+telemetry.lsrk	27	1	event==5	false	refused	0	if event==5: after.pumps=a
+telemetry.lsrk	27	3	5	6	refused	1	if event==5: after.pumps=a
+telemetry.lsrk	28	1	event==6	false	refused	1	if event==6:
+telemetry.lsrk	28	1	event==6	true	refused	2	if event==6:
+telemetry.lsrk	28	1	==	!=	refused	1	if event==6:
+telemetry.lsrk	28	3	6	7	refused	0	if event==6:
+telemetry.lsrk	28	3	6	5	refused	0	if event==6:

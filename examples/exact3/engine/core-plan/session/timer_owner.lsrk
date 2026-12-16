@@ -1,0 +1,6 @@
+owner CpTimerStore:
+	timers: Arena[u64]=arena_new(0)
+
+	fn send(op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		return cp_session_timer_table(edit rows: timers, op:, key:, args:, edit msg:)

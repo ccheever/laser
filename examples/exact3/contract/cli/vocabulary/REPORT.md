@@ -1,8 +1,11 @@
 # Vocabulary group report
 
-Keep shipping Rust. K passed the differential checks. The integration
-gate exited 1 and both Cargo runs returned 101. This group has no
-rung 3 or independent review claim.
+Keep shipping Rust. K passed the differential checks. The independent
+audit confirmed the six production rows with gaps in the evidence.
+See [the response](AUDIT-RESPONSE.md) for the new checks. No test file
+qualifies for promotion. Each of the nine paths appears once across
+the port coverage tables. Both Cargo runs exited 101. The comparison
+passed with identical failures, so rung 3 remains blocked.
 
 | Highest rung | Files | Rust lines | Status |
 |---|---:|---:|---|
@@ -12,32 +15,36 @@ rung 3 or independent review claim.
 | 3 or 4 | 0 | 0 | |
 | Total | 9 | 4,894 | This group only |
 
-## Update 6
+## Shared compiler calls
 
-The full pre-edit check used Laser 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-and Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. Commit 72e66eada
-records the baseline. Stock alone failed compile_cost in that pair.
-The post-edit rerun used the same pins and ran in stages. Its
-[evidence](evidence.json) includes both suites. See [coverage](coverage.csv)
-and [the reduced callers](BLOCKERS.md) for the remaining dependencies.
+Laser 3214567e49a7c269f30b969994aa3e2fde1541a2 and Exact3
+fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f were used for this run.
+See [the evidence](evidence.json), [coverage](coverage.csv) and
+[the producer requests](NOTES.md). No test row was raised.
+
+K now selects text, path, path with supplied source and warned path
+calls. It resumes the shared call after each requested producer, keeps
+the first or all errors, suppresses warnings after syntax refusals,
+sorts other warnings by rank and returns the published diagnostic
+prefix. The adapter still relies on Rust to supply real producer
+state. All three test rows stay partial.
 
 - **vocab.rs tests, 1,481 lines.** Of 50 enabled cases, 46 made 267
   vocabulary calls. The other four exercise the compiler, runner,
   function roster or the contextual table. Rust also runs the separate
   help and symbols commands in the broken-pipe test. The Linux-only
   /dev/full error case did not run on this Mac. This row stays partial.
-- **docs.rs, 645 lines.** This row advanced from untouched to partial.
-  K now stores guide blocks in an arena of shared records and finds
-  preceding Contract and Forma bodies within each section. It matched
+- **docs.rs, 645 lines.** K stores guide blocks in an arena of shared
+  records and finds preceding Contract and Forma bodies within each section. It matched
   131 blocks from 73 documents and all seven full starter sources.
-  The Rust tests still assemble the split app and need the driver,
-  parser and runner for their assertions.
+  K matched the assembly of all three marked routes. The assertions
+  still require path lowering, the parser and the runner.
 - **entries.rs tests, 189 lines.** Four cases made 40 vocabulary calls.
-  K now searches every recipe for the five retired terms in the fifth
+  K searches every recipe for the five retired terms in the fifth
   case. It found ExactModule in native-views.md. Compiler admission
-  and diagnostic checks still need the driver. This row stays partial.
+  and diagnostic checks still need Rust producers. This row stays partial.
 
-K now orders the override map, separates standard and intrinsic calls,
+K orders the override map, separates standard and intrinsic calls,
 emits individual steps and selects static ranges for rules, tags and
 concept aliases. This removed three caches, a map reconstruction and
 display-line parsing from the test adapter. No production rung changed.
@@ -45,28 +52,72 @@ A source edit to the fixture Markdown requires rechecking the ranges.
 
 ## Checks
 
-- The joined release and Wasm builds each had 2,113 Lean approvals
-  and 1,081 residual checks. The fixture build had 320 and 126.
-- All 4,528 differential and boundary cases passed native optimization,
-  forced-check sanitizers and Pilot. All 3,233 command vectors passed
-  Wasm. Native compared stdout, stderr, merged order and exit.
-- Twelve readers each passed one million generated inputs and 128
-  invalid single-byte probes. Most generated command inputs stress flags.
-- Tests rejected 19 deliberate K faults, 16 early adapter returns and
-  two substitutions that returned the actual Rust answer. The one-sample
-  kmutate runs rejected 19 of 20 changes. The surviving signedness
-  change is equivalent on a zero-extended u32. The final collection
-  reused Update 6 samples for 18 unchanged modules and reran card and
-  the new views module.
-- The original seven card and two function unit tests passed through K.
-- The aggregate npm gate exceeded its 60-second budget. All seven
-  budget categories passed. The other component runs passed 22 cap
-  tests, issue format and 2,171 references in 328 LLP documents.
-  Git's whitespace check passed.
+The run used the differential, mutation and integration stages. The
+documentation, dependency inventory and counter checks were refreshed
+separately in the same build tree. The integration collector reconciled
+both full Cargo logs, the isolated invocations and the recovered tests.
+The benchmark used the same release compiler.
+
+- The joined native and Wasm release builds each had 2,114 Lean
+  approvals and 1,079 residual checks. The fixture build had 337 and
+  158. The separate compiler-call builds each had 57 and 41.
+- All 4,748 tests passed native optimization, forced-check sanitizers
+  and Pilot. These include 3,344 command and helper checks, 819 guide,
+  158 frame, 144 function and card, 153 documentation, 125 protocol,
+  three pending producer and two injected counter tests. Wasm matched
+  all 3,301 commands and 96 compiler vectors. Native compared stdout,
+  stderr, merged order and exit.
+- Each of twelve readers matched one million inputs and 128 invalid
+  single bytes. The command run exercised 183,709 successes and 816,291
+  refusals, including 333,334 JSON and 250,000 multi-name inputs. It also
+  checked 977 extra flag cases and six large inputs. A million structured
+  producer replies matched the Rust protocol model.
+- The tests rejected 29 deliberate K changes. All fifteen private
+  adapters rejected both early returns and post-call stock answers.
+  The command adapter rejected skip, direct substitution and discarding
+  K's result after a real call.
+- Under compiler 3214567e the 21 implementation files received 675
+  kmutate trials with no timeouts. The general replay refused 657.
+  A focused test refused one more with injected counters. The
+  [survivor table](mutation-survivors.tsv) explains 17 equivalent edits
+  and the audit's separate M10 example. No earlier compiler samples
+  contributed to the counts.
+- The aggregate npm gate exceeded 60 seconds twice. The seven budget
+  categories passed. The separate components passed all 22 caps tests,
+  issue format and 2,305 references in 337 LLP documents. Git's
+  whitespace check passed. A separate release library built with
+  RUST_TREE and EXACT_ROOT unset.
+
+## Compiler replay
+
+In the isolated pass, 15 original cases called the shared compiler
+entry 203 times. The observer compared each result with the original
+Rust call on the same input. Every encoded plan, serialized map, full
+error and ordered warning matched. The calls made 807 K turns.
+
+| Rust test file | Calls | Refusals | Warnings |
+|---|---:|---:|---:|
+| vocab.rs | 53 | 7 | 0 |
+| docs.rs | 114 | 0 | 47 |
+| vocab/entries.rs | 36 | 10 | 0 |
+
+A separate scratch target compared another 55 calls. It covered 48
+contextual examples and one notification example behind failing stock
+assertions, plus six path cases including a missing file, mapped
+successes and malformed input. The original failures remain visible.
+For each file, the negative controls exercise a skipped call, a
+stock answer substituted for K and a changed diagnostic ID. Five
+pairs of probes also check marked K publications and their replacement
+with a stock result. All 19 controls produced their expected failures.
+The per-case counts in oracle/turn-inputs.json guard against a skipped
+iteration within a loop.
 
 ## Post-edit integration
 
 The full runs use a disposable workspace. They include exact-agent-mcp.
+The seven original card and two function unit tests passed on both arms.
+The Notes compile-cost test exceeded its 33,762,858-instruction ceiling
+on both arms. Stock measured 34,623,369 and the adapter 34,473,315.
 After the stack overflow in stack_depth::deep_whens_fit_a_small_stack,
 the harness runs the assigned tests separately and bisects unfinished
 cases. The main and focused results overlap.
@@ -79,7 +130,9 @@ cases. The main and focused results overlap.
 | exact-agent-mcp | 19 passed | 19 passed |
 
 Both sides captured 307 calls with 278 distinct vocabulary argument
-lists. Each test's calls and outcome matched. Both runs failed
+lists. Each test's calls and outcome matched. The two suites had
+identical inventories, 116 target-qualified failures each and the
+same single uncompleted test. Both runs failed
 compile_cost, it, llp1248_wave1, pages, ported and vnext. No failure
 was unique to either run. The six assigned failures concern outline-width,
 the contextual attribute inventory, ExactModule, toast placement,
@@ -87,8 +140,8 @@ the negative min hint and the size of the send answer. All six docs
 tests passed with the surrounding Rust producers. No reference
 assertion, fixture or threshold was changed.
 
-The frame lookup median was 3.859 times Rust's time. Mixed lookup,
-card and catalogue timings favored K in these in-process samples.
-Different indexing strategies, disabled LTO and shared load leave
-parity unresolved. See [the research notes](research.md) for paired
-timings, uncertainty and allocation sizes. The brief excludes reviewers.
+The median paired K/Rust frame ratio was 3.940. The ratios for card,
+mixed lookup and catalogue were 0.180, 0.050 and 0.641. Shared load,
+different indexing strategies and disabled LTO leave adoption parity
+unresolved. See [the research notes](research.md) for paired timings,
+uncertainty, allocation sizes and the limits of the comparison.

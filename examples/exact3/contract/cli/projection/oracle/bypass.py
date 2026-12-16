@@ -20,6 +20,16 @@ def verify(work,run,bindings,harness):
     }}'''
     api=re.sub(r'(?m)^pub fn (cli_\w+)\(.*\) -> Result<.*?\{',fault,api)
     (root/'projection.rs').write_text(api)
+    writer=root/'tests_json.rs'
+    adapter=writer.read_text()
+    for kind,params in [('tests_json','tests'),('authored_json','tests, properties')]:
+        at=adapter.index('\n',adapter.index('pub fn '+kind+'('))
+        adapter=adapter[:at]+f"""
+    if std::env::var("RUST_WRITER").as_deref()==Ok("{kind}") {{
+        eprintln!("substituted {kind}");
+        return reference::{kind}({params});
+    }}"""+adapter[at:]
+    writer.write_text(adapter)
     run(2,'skip_bindings',*bindings,cwd=root)
     run(2,'skip_link',*harness,cwd=root)
     run(2,'skip_control','./harvest',cwd=root)
@@ -33,4 +43,13 @@ def verify(work,run,bindings,harness):
             raise RuntimeError((name,r.returncode,r.stderr[-300:]))
         refused.append(name)
     assert names
-    return dict(command='SKIP_ENTRY=<name> ./harvest [generated for quote]',refused=refused)
+    substitutions=[]
+    for kind in ('tests_json','authored_json'):
+        for mode in ([],['generated']):
+            args=['./harvest',*mode]
+            r=subprocess.run(args,cwd=root,capture_output=True,text=True,env=dict(os.environ,RUST_WRITER=kind))
+            (root/('-'.join([kind,*mode])+'.log')).write_text(r.stderr)
+            assert r.returncode and 'substituted '+kind in r.stderr and 'missing K publication for '+kind in r.stderr, r.stderr[-500:]
+            substitutions.append('RUST_WRITER='+kind+' '+' '.join(args))
+    return dict(command='SKIP_ENTRY=<name> ./harvest [generated for quote]',refused=refused,
+                rust_fallbacks_rejected=substitutions)

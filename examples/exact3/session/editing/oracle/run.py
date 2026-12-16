@@ -1,5 +1,4 @@
 """Run stock and K writers on isolated paths with private machine registries."""
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -10,6 +9,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+sys.path.append(str(Path(__file__).resolve().parents[2]/"oracle"))
+from replay_result import complete
 from render import replay
 from stage import stage
 
@@ -29,7 +30,7 @@ def run(*cmd,cwd=None,env=None,reject=False,raw=False):
         report.setdefault(phase,{}).setdefault("commands",[]).append(line)
     p=subprocess.run(cmd,cwd=cwd,env=env,capture_output=True,text=True)
     if reject:
-        assert p.returncode and json.loads(p.stdout)["failed"],line
+        assert p.returncode==1 and complete(json.loads(p.stdout),cmd[2])["failed"],line
         return line
     if p.returncode:
         print((p.stdout+p.stderr)[-3000:],flush=True)
@@ -82,13 +83,18 @@ def main():
         report[phase].update(result)
         Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
         return
+    from attribute import check
+    report.setdefault(phase,{})["attributes"]=check(dest,mode,run)
+    report[phase]["declarations"]=check(dest,mode,run,"declaration")
     if mode=="all":
         from differential import compare
         report[phase].update(compare(run,tree,target,dest))
+        from integrated import exercise
+        report[phase]["original_edit_tests"]=exercise(run,tree,dest)
     tests=replay()
     suite=dest/"replay.lsrk"
     suite.write_text(source+"\n"+tests)
-    stats=json.loads(run(laser,"test",suite,"--json"))
+    stats=complete(json.loads(run(laser,"test",suite,"--json")),suite)
     assert stats["passed"]==tests.count("pub fn test_") and stats["ok"] and not stats["fuel_exhausted"],stats
     assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     print(stats["passed"],"passed on each of",stats["arms"],flush=True)
@@ -101,23 +107,10 @@ def main():
                          sha256=hashlib.sha256(vectors.read_bytes()).hexdigest())
     if mode=="k-only":
         return
-    rejected=[]
-    mutants=[]
-    for i,seed in enumerate(Path("oracle/seeds.tsv").read_text().rstrip("\n").split("\n")):
-        old,new=seed.split("\t")
-        assert old in source,old
-        path=dest/f"mutant_{i}.lsrk"
-        path.write_text(source.replace(old,new,1)+"\n"+tests)
-        mutants.append((path,seed))
-    def reject(item):
-        path,seed=item
-        return run(laser,"test",path,"--json",reject=True),seed
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        for i,(command,seed) in enumerate(pool.map(reject,mutants)):
-            report[phase]["commands"].append(command)
-            rejected.append(seed)
-            print("refused",i+1,seed.split("\t")[0],flush=True)
-    report[phase]["rejected"]=rejected
+    from samples import verify
+    report[phase]["samples"]=verify()
+    from seeded import check as mutations
+    mutations(dest,source,tests,report[phase])
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
 
 

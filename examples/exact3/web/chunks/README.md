@@ -13,10 +13,11 @@ this design have executable evidence.
 | FunctionSpan | WebFunctionSpan | caller supplies parallel nested and byte columns |
 | ChunkRatchetError | WebChunkRatchetError | K writes first failure and payload |
 | check_chunk_ratchets | web_check_chunk_ratchets | K accumulates nested bytes and checks exact ratio |
-| chunk_closure::session_names | web_session_names | Partial. K collects bound and written name sets |
-| analyse, Free | web_chunks_analyse, private reference rows | Partial. K retains byte positions, writes and shorthand flags |
-| close_templates, close_with | web_close_templates | Partial. K builds the analysis batch, live names, modules and sorted context |
-| missing_session_helpers | web_missing_session_helpers | Partial. K intersects unresolved names with required helpers |
+| chunk_closure::module | web_chunks_parser_error | Oxc supplies parser fields and semantic facts. K formats the first error |
+| chunk_closure::session_names | web_chunks_resolve(0), web_session_names | Partial. K collects bound and written name sets |
+| analyse, Free | web_chunks_free, web_chunks_analyse | Partial. K retains byte positions, writes and shorthand flags |
+| close_templates, close_with | web_chunks_resolve(1), web_close_templates | Partial. K builds the analysis batch, live names, modules and sorted context |
+| missing_session_helpers | web_chunks_resolve(2), web_missing_session_helpers | Partial. K intersects unresolved names with required helpers |
 | chunk_policy::digest, inline_digest | web_digest, web_inline_digest | K owns hash and encoding scratch |
 | inline_scripts | web_inline_scripts | K selects ordered script body spans over borrowed HTML |
 | ImportMap | WebSpan and digest row | publication lends an optional range per file |
@@ -46,12 +47,21 @@ inserts the page results into the caller's serde_json map in page order.
 It discards the map if a later page fails. Aggregate HTML can exceed 4 GiB.
 A single packed row, a CSP argument store and each individual ABI slice
 still need to fit u32. These bounds follow the shared interface. No
-equivalence above the individual slice limit is claimed.
+equivalence above the individual slice limit is claimed. Output buffers
+grow by doubling with a final step capped at u32::MAX. The adapter probe
+checks both sides of that transition without allocating a 4 GiB buffer.
 
-The JS fragment uses canonical ASCII spellings for scopes and retains
-source positions for rewriting. The integrated crate retains the whole
-Rust closure module and its Oxc parser. See [research.md](research.md)
-and [the audit response](AUDIT-RESPONSE.md).
+The standalone JavaScript fragment supports ASCII identifiers and
+retains source offsets. For arbitrary modules the integrated adapter
+calls oxc_parser and oxc_semantic. It packs raw parser fields, scope
+and reference rows into one batch, subject to the same u32 ABI bounds.
+K selects the first function, reduces writes by binding, checks for
+context declarations and destructuring, unites live names, sorts
+insertion points and emits the templates and context. It also selects
+the first parser error and renders its full Debug text. The adapter
+decodes the result and associates templates with the caller's keys.
+The test-only callback receives the session names from K. See
+[the lead request](NOTES.md#for-the-lead) for the open js-ast dependency.
 
 ## Running
 
@@ -75,18 +85,23 @@ trees go under the scratch Cargo target. Run from this group directory.
   crate links the ordinary binding.
 * `./check.sh replay` needs no Rust sources. It consumes committed vectors
   on optimized native, sanitized native and Pilot. `js-replay` selects
-  only closure tests. `joined` checks the lead build with embed.
-* `./check.sh mutate` runs kmutate on every production implementation.
+  the standalone fragment. `joined` checks the lead build with embed.
+* `./check.sh mutate` uses kmutate on changed production implementations.
+  The history in oracle/mutation-history.json keys each result by a
+  SHA-256 digest of the original compiler pin and the actual replay
+  with its imported files. Reuse is scoped to the current compiler. A changed replay, including
+  changes to its vectors or tests, invalidates the corresponding entry.
   Each site runs a checked native build of the affected replay family
   from the mutated copy. The clean and combined-seed replays still use
   laser test. See [mutation-survivors.tsv](mutation-survivors.tsv) for equivalences.
 * `./check.sh repro` checks the escaped binding regression against Rust.
-* `./check.sh diagnostic` demonstrates the open Oxc diagnostic mismatch
-  for an unclosed function. This comparison currently fails.
+* `./check.sh diagnostic` compares the standalone parser with Oxc for
+  an unclosed function. It still fails. The normal replay also checks
+  the same input through the integrated path with Oxc fields.
 * `./check.sh bench` prints raw pairs for ratchets256.
 
 Outside coverage the oracle, generated-input checks and benchmark have
-1,137 Rust lines, 595 Python lines, 282 K fixture lines and 14 JavaScript
-lines for Wasm. The adapter has 231 Rust lines and ten Python lines. The
+1,329 Rust lines, 678 Python lines, 354 K fixture lines and 14 JavaScript
+lines for Wasm. The adapter has 469 Rust lines and 10 Python lines. The
 two reproductions add 12 Rust and 12 K lines. Counts exclude generated
 bindings, vector data and the shell launcher.

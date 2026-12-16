@@ -1,0 +1,26 @@
+@export_abi
+pub fn test_ah_drive_sequence() -> bool:
+	let missing=ah_drive_create(mode:0)
+	if missing.mode!=0 or missing.op!=0: return false
+	if ah_motion_begin(mode:0)!=0 or ah_motion_begin(mode:5)!=0: return false
+	if ah_motion_begin(mode:1)!=1 or ah_motion_begin(mode:4)!=1: return false
+	if ah_motion_complete(mode:1,op:1,ok:false)!=3: return false
+	if ah_motion_complete(mode:1,op:3,ok:false)!=4: return false
+	if ah_motion_complete(mode:4,op:1,ok:false)!=4: return false
+	if ah_motion_complete(mode:4,op:3,ok:true)!=0: return false
+	if ah_motion_complete(mode:4,op:4,ok:false)!=5: return false
+	if ah_motion_complete(mode:3,op:1,ok:true)!=3: return false
+	if ah_motion_complete(mode:3,op:1,ok:false)!=0: return false
+	if ah_motion_complete(mode:3,op:2,ok:true)!=0: return false
+	if ah_motion_complete(mode:3,op:3,ok:true)!=4: return false
+	return ah_motion_complete(mode:3,op:3,ok:false)==0
+
+@export_abi
+pub fn test_ah_drive_scale() -> bool:
+	if ah_motion_begin(mode:2)!=1: return false
+	for i in 1..<5:
+		if ah_motion_complete(mode:2,op:i,ok:true)!=i+1: return false
+		if i<4 and ah_motion_complete(mode:2,op:i,ok:false)!=0: return false
+	if ah_motion_complete(mode:2,op:5,ok:true)!=0: return false
+	if ah_motion_complete(mode:0,op:4,ok:true)!=0: return false
+	return ah_motion_complete(mode:5,op:4,ok:true)==0

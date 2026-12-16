@@ -1,0 +1,396 @@
+from "io.lsrk" import SwIo, sw_io_new, sw_io_ask, sw_io_answer, sw_io_take
+from "pointer.lsrk" import SwPointer, sw_pointer_new, sw_pointer_decode, sw_pointer_encode, sw_pointer_bit
+
+// The reads and writes of values kept apart, as K asks for them. Each
+// turn takes the host's answer to the row it asked last and asks the
+// next, or ends. The host performs exactly the row it is given.
+// Operations: 1 check a value file before its first read, 2 read one
+// value, 3 read an extent straight into its values, 4 add to the bytes
+// read and count value reads, 5 checksum a value, 6 change a read
+// value (a test seed), 7 advise extents, 8 read an extent to lend, 9
+// free an extent's bytes, 10 read a value alone, 11 append a value,
+// 12 take a value file's staged spare, 13 set a value file's
+// referenced bytes.
+const SW_VALUE_CHECK: u32=1
+const SW_VALUE_READ: u32=2
+const SW_VALUE_GATHER: u32=3
+const SW_VALUE_METER: u32=4
+const SW_VALUE_SUM: u32=5
+const SW_VALUE_FLIP: u32=6
+const SW_VALUE_ADVISE: u32=7
+const SW_VALUE_EXTENT: u32=8
+const SW_VALUE_FREE: u32=9
+const SW_VALUE_ALONE: u32=10
+const SW_VALUE_APPEND: u32=11
+const SW_VALUE_STAGE: u32=12
+const SW_VALUE_SET: u32=13
+
+// Ends. The row is free and names what the end needs. 20 done; 21
+// damage with the reason in tag; 22 the host's refusal of the row it
+// answered last; 23 a short read refused; 24 lend r.length bytes of
+// extent r.tag from r.offset; 25 the value read alone, owned; 26 a
+// changed copy of the bytes 24 names (a test seed); 27 full; 28 the
+// value stays in its row, tag 1 when the row holds a pointer.
+const SW_VALUE_DONE: u32=20
+const SW_VALUE_FAIL: u32=21
+const SW_VALUE_ERROR: u32=22
+const SW_VALUE_SHORT: u32=23
+const SW_VALUE_LEND: u32=24
+const SW_VALUE_OWNED: u32=25
+const SW_VALUE_COPY: u32=26
+const SW_VALUE_FULL: u32=27
+const SW_VALUE_INLINE: u32=28
+
+// Damage reasons: 1 no listed value file, 2 an empty value, 3 past
+// the batch limit, 4 past the file's published end, 5 a pointer not
+// 20 bytes, 6 a failed checksum, 7 an extent freed before it was
+// read, 8 a run file not of values, 9 referenced bytes below zero.
+
+// Flags: 1 values unchecked, 2 a read value changed, 4 advice after
+// the reads, 8 two or more values, 16 refused reads retried, 32 short
+// reads trusted, 64 a lone short read refused at once. All but 8 are
+// the reference's test seeds.
+const SW_VALUE_UNCHECKED: u32=1
+const SW_VALUE_CHANGED: u32=2
+const SW_VALUE_LATE: u32=4
+const SW_VALUE_MULTIPLE: u32=8
+const SW_VALUE_RETRIES: u32=16
+const SW_VALUE_TRUSTS: u32=32
+const SW_VALUE_IMMEDIATE: u32=64
+
+// The host's refusal kinds, in the order sw_file_error numbers them.
+const SW_VALUE_HOST: u64=4
+
+fn sw_value_end(edit r: SwIo, op, tag: u32, offset, length: u64) -> u32:
+	r=SwIo(op:, file: r.file, offset:, length:, answer: 0, tag:, count: 0, state: 0)
+	return op
+
+fn sw_value_fail(edit r: SwIo, reason: u32) -> u32:
+	return sw_value_end(edit r:, op: SW_VALUE_FAIL, tag: reason, offset: 0, length: 0)
+
+fn sw_value_ask(edit s: Slice[u32], edit r: SwIo, at, op, file: u32, offset, length: u64, tag, count: u32) -> u32:
+	if not sw_io_ask(edit r:, op:, file:, offset:, length:, tag:, count:): return SW_NONE
+	s[0]=at
+	return op
+
+fn sw_value_has(s: Slice[u32], flag: u32) -> bool:
+	return (s[1]&flag)!=0
+
+// The host answers each row it performs: 2 done, 3 short, 4 refused,
+// with its number: a checksum, or the kind of a refusal.
+@export_abi
+pub fn sw_value_answer(edit r: SwIo, state: u32, answer: u64) -> bool:
+	return sw_io_answer(edit r:, state:, answer:)
+
+@export_abi
+pub fn sw_value_row() -> SwIo:
+	return sw_io_new()
+
+// A get: one positioned read of the value a pointer names, its file
+// checked first, then the bytes counted and the checksum compared.
+// Words: the position and the flags.
+@export_abi
+pub fn sw_value_get(edit s: Slice[u32], edit r: SwIo, pointer: Slice[u8], listed: bool, end: u64) -> u32:
+	facets no_gc, fuel
+	if s.len!=2: return SW_NONE
+	var p=sw_pointer_new()
+	let decoded=sw_pointer_decode(b: pointer, edit p:)
+	let at=s[0]
+	if at==0:
+		if not decoded: return sw_value_fail(edit r:, reason: 5)
+		let reason=sw_detached_range(listed:, offset: p.offset, length: as_u64(p.length), end:)
+		if reason!=0: return sw_value_fail(edit r:, reason:)
+		return sw_value_ask(edit s:, edit r:, at: 1, op: SW_VALUE_CHECK, file: p.file, offset: 0, length: 0, tag: 0, count: 0)
+	if not decoded: return SW_NONE
+	let state=sw_io_take(edit r:)
+	if state==0: return SW_NONE
+	if at==1 or at==2:
+		if state!=2: return sw_value_end(edit r:, op: SW_VALUE_ERROR, tag: 0, offset: 0, length: 0)
+		if at==1: return sw_value_ask(edit s:, edit r:, at: 2, op: SW_VALUE_READ, file: p.file, offset: p.offset, length: as_u64(p.length), tag: 0, count: 1)
+		return sw_value_ask(edit s:, edit r:, at: 3, op: SW_VALUE_METER, file: p.file, offset: 0, length: as_u64(p.length), tag: 0, count: 2)
+	if at==3 and not sw_value_has(s:, flag: SW_VALUE_UNCHECKED):
+		return sw_value_ask(edit s:, edit r:, at: 4, op: SW_VALUE_SUM, file: p.file, offset: 0, length: as_u64(p.length), tag: 0, count: 1)
+	if at==4 and r.answer!=as_u64(p.checksum): return sw_value_fail(edit r:, reason: 6)
+	if (at==3 or at==4) and sw_value_has(s:, flag: SW_VALUE_CHANGED):
+		return sw_value_ask(edit s:, edit r:, at: 5, op: SW_VALUE_FLIP, file: p.file, offset: 0, length: 0, tag: 0, count: 1)
+	if at>=3 and at<=5: return sw_value_end(edit r:, op: SW_VALUE_DONE, tag: 0, offset: 0, length: 0)
+	return SW_NONE
+
+// A gather's extents: four words each, file, offset, length and the
+// number of values the extent holds.
+fn sw_value_extents(ext: Slice[u64]) -> u32:
+	return ext.len/4
+
+// Advice: up to 64 extents a call, from the first not yet advised.
+// Words: position, flags, extent, first member, pointer, advised.
+fn sw_value_advise(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], order: Slice[u32], places: Slice[u64], outcomes: Slice[u32]) -> u32:
+	let n=sw_value_extents(ext:)
+	if s[5]>n: return SW_NONE
+	let batch=sw_detached_advice(multiple: sw_value_has(s:, flag: SW_VALUE_MULTIPLE), left: n-s[5])
+	if batch==0:
+		s[5]=n+1
+		if sw_value_has(s:, flag: SW_VALUE_LATE): return sw_value_final(edit s:, edit r:, ext:, places:, outcomes:)
+		return sw_value_extent(edit s:, edit r:, ext:, order:, places:, outcomes:)
+	let first=s[5]
+	s[5]=first+batch
+	return sw_value_ask(edit s:, edit r:, at: 1, op: SW_VALUE_ADVISE, file: 0, offset: 0, length: 0, tag: first, count: batch)
+
+// The next extent's read, its file checked first.
+fn sw_value_extent(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], order: Slice[u32], places: Slice[u64], outcomes: Slice[u32]) -> u32:
+	let e=s[2]
+	if e==sw_value_extents(ext:):
+		if sw_value_has(s:, flag: SW_VALUE_LATE) and s[5]==0: return sw_value_advise(edit s:, edit r:, ext:, order:, places:, outcomes:)
+		return sw_value_final(edit s:, edit r:, ext:, places:, outcomes:)
+	return sw_value_ask(edit s:, edit r:, at: 2, op: SW_VALUE_CHECK, file: as_u32(ext[e*4]), offset: 0, length: 0, tag: e, count: 0)
+
+// The next value in request order: lent from a whole extent, read alone
+// without one or after a short read, or refused after a lone short read.
+fn sw_value_final(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], places: Slice[u64], outcomes: Slice[u32]) -> u32:
+	let at=s[4]
+	if at==places.len/2: return sw_value_end(edit r:, op: SW_VALUE_DONE, tag: 0, offset: 0, length: 0)
+	let place=places[at*2]
+	if place==0: return sw_value_ask(edit s:, edit r:, at: 5, op: SW_VALUE_ALONE, file: 0, offset: 0, length: 0, tag: at, count: 1)
+	if place>as_u64(outcomes.len): return SW_NONE
+	let outcome=outcomes[as_u32(place-1)]
+	if outcome==1: return sw_value_ask(edit s:, edit r:, at: 5, op: SW_VALUE_ALONE, file: 0, offset: 0, length: 0, tag: at, count: 1)
+	if outcome==2: return sw_value_end(edit r:, op: SW_VALUE_SHORT, tag: at, offset: 0, length: 0)
+	return sw_value_ask(edit s:, edit r:, at: 6, op: SW_VALUE_METER, file: 0, offset: 0, length: 0, tag: at, count: 2)
+
+fn sw_value_next(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], places: Slice[u64], outcomes: Slice[u32]) -> u32:
+	s[4]=s[4]+1
+	return sw_value_final(edit s:, edit r:, ext:, places:, outcomes:)
+
+// A gather's read of each extent straight into the values it answers,
+// then each value in request order. Words: position, flags, extent,
+// first member, pointer, advised (n+1 once advice is done). `pointer`
+// is the pointer at word 4, `outcomes` one word an extent: 0 whole, 1
+// short and read alone, 2 a lone short read refused at its turn.
+@export_abi
+pub fn sw_value_gather(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], order: Slice[u32], places: Slice[u64], edit outcomes: Slice[u32], pointer: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len!=6 or ext.len%4!=0 or places.len%2!=0 or outcomes.len!=ext.len/4: return SW_NONE
+	let at=s[0]
+	if at==0:
+		s[2]=0
+		s[3]=0
+		s[4]=0
+		s[5]=0
+		if sw_value_has(s:, flag: SW_VALUE_LATE): return sw_value_extent(edit s:, edit r:, ext:, order:, places:, outcomes:)
+		return sw_value_advise(edit s:, edit r:, ext:, order:, places:, outcomes:)
+	let state=sw_io_take(edit r:)
+	if state==0: return SW_NONE
+	if at==1: return sw_value_advise(edit s:, edit r:, ext:, order:, places:, outcomes:)
+	let e=s[2]
+	if at==2 or at==3 or at==4:
+		if e>=outcomes.len: return SW_NONE
+		let count=as_u32(ext[e*4+3])
+		if at==2 and state==2:
+			return sw_value_ask(edit s:, edit r:, at: 3, op: SW_VALUE_GATHER, file: as_u32(ext[e*4]), offset: ext[e*4+1], length: ext[e*4+2], tag: s[3], count:)
+		if at==2 or at==3:
+			var code: u32=2
+			if at==3 and state==2: code=0
+			if at==3 and state==3: code=1
+			let outcome=sw_value_outcome(code:, count:, retries: sw_value_has(s:, flag: SW_VALUE_RETRIES), trusts: sw_value_has(s:, flag: SW_VALUE_TRUSTS), immediate: sw_value_has(s:, flag: SW_VALUE_IMMEDIATE))
+			if outcome==3:
+				if code==2: return sw_value_end(edit r:, op: SW_VALUE_ERROR, tag: e, offset: 0, length: 0)
+				return sw_value_end(edit r:, op: SW_VALUE_SHORT, tag: e, offset: 0, length: 0)
+			outcomes[e]=outcome
+			if outcome==0: return sw_value_ask(edit s:, edit r:, at: 4, op: SW_VALUE_METER, file: 0, offset: 0, length: ext[e*4+2], tag: e, count: 0)
+		s[2]=e+1
+		s[3]=s[3]+count
+		return sw_value_extent(edit s:, edit r:, ext:, order:, places:, outcomes:)
+	if at==5:
+		if state!=2: return sw_value_end(edit r:, op: SW_VALUE_ERROR, tag: s[4], offset: 0, length: 0)
+		return sw_value_next(edit s:, edit r:, ext:, places:, outcomes:)
+	var p=sw_pointer_new()
+	if at==6 or at==7:
+		if not sw_pointer_decode(b: pointer, edit p:): return sw_value_fail(edit r:, reason: 5)
+		if at==6 and not sw_value_has(s:, flag: SW_VALUE_UNCHECKED):
+			return sw_value_ask(edit s:, edit r:, at: 7, op: SW_VALUE_SUM, file: 0, offset: 0, length: as_u64(p.length), tag: s[4], count: 1)
+		if at==7 and r.answer!=as_u64(p.checksum): return sw_value_fail(edit r:, reason: 6)
+		if sw_value_has(s:, flag: SW_VALUE_CHANGED): return sw_value_ask(edit s:, edit r:, at: 8, op: SW_VALUE_FLIP, file: 0, offset: 0, length: 0, tag: s[4], count: 1)
+		return sw_value_next(edit s:, edit r:, ext:, places:, outcomes:)
+	if at==8: return sw_value_next(edit s:, edit r:, ext:, places:, outcomes:)
+	return SW_NONE
+
+// A window's extents: one word naming the extent whose last value was
+// lent, plus one, then two words an extent: its state (0 unread, 1
+// read, 2 read short, 3 freed) and the values not yet lent.
+@export_abi
+pub fn sw_value_hold(ext: Slice[u64], edit held: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let n=sw_value_extents(ext:)
+	if ext.len%4!=0 or held.len!=n*2+1: return false
+	held[0]=0
+	for e in 0..<n:
+		if ext[e*4+3]>4294967295: return false
+		held[e*2+1]=0
+		held[e*2+2]=as_u32(ext[e*4+3])
+	return true
+
+// Frees the extent whose last value was lent, once the visitor has
+// returned: its number plus one, for the host to drop, or 0.
+@export_abi
+pub fn sw_value_spent(edit held: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if held.len==0 or held[0]==0: return 0
+	let e=held[0]-1
+	if e*2+2>=held.len: return SW_NONE
+	held[e*2+1]=3
+	held[0]=0
+	return e+1
+
+fn sw_value_give(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], places: Slice[u64], edit held: Slice[u32], p: SwPointer, at: u32) -> u32:
+	let e=as_u32(places[at*2]-1)
+	if held[e*2+1]!=1: return sw_value_fail(edit r:, reason: 7)
+	if not sw_value_give_one(edit held:, e:): return SW_NONE
+	let within=places[at*2+1]
+	if within>ext[e*4+2] or as_u64(p.length)>ext[e*4+2]-within: return SW_NONE
+	return sw_value_ask(edit s:, edit r:, at: 6, op: SW_VALUE_METER, file: 0, offset: 0, length: 0, tag: e, count: 2)
+
+fn sw_value_give_one(edit held: Slice[u32], e: u32) -> bool:
+	let left=held[e*2+2]
+	if left==0: return false
+	held[e*2+2]=left-1
+	if left==1: held[0]=e+1
+	return true
+
+// One value of a window: lent from its extent, which one positioned
+// read takes at its first value, or read alone. Words: position and
+// flags. `held` is the window's from sw_value_hold.
+@export_abi
+pub fn sw_value_window(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], places: Slice[u64], edit held: Slice[u32], pointer: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	let n=sw_value_extents(ext:)
+	if s.len!=2 or ext.len%4!=0 or held.len!=n*2+1 or at>=places.len/2: return SW_NONE
+	let place=places[at*2]
+	if place>as_u64(n): return SW_NONE
+	let step=s[0]
+	var taken=step
+	if step==0:
+		let spent=sw_value_spent(edit held:)
+		if spent==SW_NONE: return SW_NONE
+		if spent!=0: return sw_value_ask(edit s:, edit r:, at: 1, op: SW_VALUE_FREE, file: 0, offset: 0, length: 0, tag: spent-1, count: 0)
+	else:
+		taken=sw_io_take(edit r:)
+		if taken==0: return SW_NONE
+	if place==0:
+		if step<=1: return sw_value_end(edit r:, op: SW_VALUE_OWNED, tag: at, offset: 0, length: 0)
+		return SW_NONE
+	let e=as_u32(place)-1
+	if step<=1:
+		let state=held[e*2+1]
+		let route=sw_value_route(count: as_u32(ext[e*4+3]), unread: state==0, short: state==2)
+		if route==0: return sw_value_end(edit r:, op: SW_VALUE_OWNED, tag: at, offset: 0, length: 0)
+	var p=sw_pointer_new()
+	if not sw_pointer_decode(b: pointer, edit p:): return sw_value_fail(edit r:, reason: 5)
+	if step<=1:
+		if held[e*2+1]==0: return sw_value_ask(edit s:, edit r:, at: 2, op: SW_VALUE_CHECK, file: as_u32(ext[e*4]), offset: 0, length: 0, tag: e, count: 0)
+		return sw_value_give(edit s:, edit r:, ext:, places:, edit held:, p:, at:)
+	if step==2:
+		if taken!=2: return sw_value_end(edit r:, op: SW_VALUE_ERROR, tag: e, offset: 0, length: 0)
+		return sw_value_ask(edit s:, edit r:, at: 3, op: SW_VALUE_EXTENT, file: as_u32(ext[e*4]), offset: ext[e*4+1], length: ext[e*4+2], tag: e, count: 0)
+	if step==3:
+		if taken==4 and r.answer==SW_VALUE_HOST and sw_value_has(s:, flag: SW_VALUE_RETRIES): taken=3
+		if taken==3 and sw_value_has(s:, flag: SW_VALUE_TRUSTS): taken=2
+		if taken==4: return sw_value_end(edit r:, op: SW_VALUE_ERROR, tag: e, offset: 0, length: 0)
+		if taken==3:
+			held[e*2+1]=2
+			return sw_value_ask(edit s:, edit r:, at: 4, op: SW_VALUE_FREE, file: 0, offset: 0, length: 0, tag: e, count: 0)
+		return sw_value_ask(edit s:, edit r:, at: 5, op: SW_VALUE_METER, file: 0, offset: 0, length: ext[e*4+2], tag: e, count: 0)
+	if step==4: return sw_value_end(edit r:, op: SW_VALUE_OWNED, tag: at, offset: 0, length: 0)
+	if step==5:
+		held[e*2+1]=1
+		return sw_value_give(edit s:, edit r:, ext:, places:, edit held:, p:, at:)
+	let within=places[at*2+1]
+	if step==6 and not sw_value_has(s:, flag: SW_VALUE_UNCHECKED):
+		return sw_value_ask(edit s:, edit r:, at: 7, op: SW_VALUE_SUM, file: 0, offset: within, length: as_u64(p.length), tag: e, count: 0)
+	if step==7 and r.answer!=as_u64(p.checksum): return sw_value_fail(edit r:, reason: 6)
+	if step==6 or step==7:
+		if sw_value_has(s:, flag: SW_VALUE_CHANGED): return sw_value_end(edit r:, op: SW_VALUE_COPY, tag: e, offset: within, length: as_u64(p.length))
+		return sw_value_end(edit r:, op: SW_VALUE_LEND, tag: e, offset: within, length: as_u64(p.length))
+	return SW_NONE
+
+// The length from which a flush puts a value apart: 1024, or a test
+// seed's 4096, or a length a check sets for its thread.
+@export_abi
+pub fn sw_value_threshold(seeded: bool, set: u64) -> u64:
+	if set!=0: return set
+	if seeded: return 4096
+	return 1024
+
+// The host places an appended value: the file and offset the value
+// stream gave it.
+@export_abi
+pub fn sw_value_placed(edit p: SwPointer, file: u32, offset: u64) -> bool:
+	p.file=file
+	p.offset=offset
+	return true
+
+@export_abi
+pub fn sw_value_pointer() -> SwPointer:
+	return sw_pointer_new()
+
+@export_abi
+pub fn sw_value_decode(b: Slice[u8], edit p: SwPointer) -> bool:
+	return sw_pointer_decode(b:, edit p:)
+
+@export_abi
+pub fn sw_value_encode(p: SwPointer, edit b: Slice[u8]) -> bool:
+	return sw_pointer_encode(p:, edit b:)
+
+@export_abi
+pub fn sw_value_bit(p: SwPointer) -> u64:
+	return sw_pointer_bit(p:)
+
+// A value's form in the row a job writes: kept in the row, or appended
+// to the value stream with its pointer in its place. Words: position.
+// `bytes` is the value's length; the host places the pointer.
+@export_abi
+pub fn sw_value_apart(edit s: Slice[u32], edit r: SwIo, edit p: SwPointer, present, log, pointer: bool, bytes, threshold: u64, never: bool) -> u32:
+	facets no_gc, fuel
+	if s.len!=1: return SW_NONE
+	let at=s[0]
+	if at==0:
+		let form=sw_value_form(present:, log:, pointer:, bytes:, threshold:, never:)
+		if form==2: return sw_value_ask(edit s:, edit r:, at: 1, op: SW_VALUE_APPEND, file: 0, offset: 0, length: bytes, tag: 0, count: 1)
+		return sw_value_end(edit r:, op: SW_VALUE_INLINE, tag: form, offset: 0, length: 0)
+	let state=sw_io_take(edit r:)
+	if state==0: return SW_NONE
+	if at==1:
+		if state!=2: return sw_value_end(edit r:, op: SW_VALUE_ERROR, tag: 0, offset: 0, length: 0)
+		if bytes>4294967295: return sw_value_end(edit r:, op: SW_VALUE_FULL, tag: 0, offset: 0, length: 0)
+		p.length=as_u32(bytes)
+		return sw_value_ask(edit s:, edit r:, at: 2, op: SW_VALUE_SUM, file: p.file, offset: 0, length: bytes, tag: 0, count: 1)
+	if at==2:
+		if r.answer>4294967295: return SW_NONE
+		p.checksum=as_u32(r.answer)
+		return sw_value_end(edit r:, op: SW_VALUE_DONE, tag: 0, offset: 0, length: 0)
+	return SW_NONE
+
+fn sw_value_magnitude(n: i64) -> u64:
+	if n<0: return as_u64(-(n+1))+1
+	return as_u64(n)
+
+// One change to a value file's referenced bytes: none past the key
+// the published root holds through, unless a test seed counts drops
+// as they are met; else the file's staged spare taken first, then its
+// bytes moved. The host passes the file's state as it stands at each
+// turn. Words: position and flags (64 counts drops at once).
+@export_abi
+pub fn sw_value_change(edit s: Slice[u32], edit r: SwIo, key, through: Slice[u8], limited: bool, file: u32, bytes: i64, valid: bool, referenced: u64) -> u32:
+	facets no_gc, fuel
+	if s.len!=2: return SW_NONE
+	let at=s[0]
+	if at==0:
+		if not sw_value_through(key:, boundary: through, limited:, immediate: sw_value_has(s:, flag: SW_VALUE_IMMEDIATE)): return sw_value_end(edit r:, op: SW_VALUE_DONE, tag: 0, offset: 0, length: 0)
+		return sw_value_ask(edit s:, edit r:, at: 1, op: SW_VALUE_STAGE, file:, offset: 0, length: 0, tag: 0, count: 0)
+	if sw_io_take(edit r:)==0: return SW_NONE
+	if at==1:
+		var live: FixedArray[u64, 1]=fixed_new()
+		live[0]=referenced
+		let code=sw_value_account(edit live: live.as_mut_slice(), values: valid, subtract: bytes<0, bytes: sw_value_magnitude(n: bytes))
+		if code!=0: return sw_value_fail(edit r:, reason: code+7)
+		return sw_value_ask(edit s:, edit r:, at: 2, op: SW_VALUE_SET, file:, offset: 0, length: live[0], tag: 0, count: 0)
+	if at==2: return sw_value_end(edit r:, op: SW_VALUE_DONE, tag: 0, offset: 0, length: 0)
+	return SW_NONE

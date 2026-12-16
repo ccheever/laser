@@ -43,6 +43,20 @@ impl Slab {
     publish = 'word.set(word.get() | 1 << (row % 64));'
     assert s.count(publish) == 2
     s = s.replace(publish, 'word.set(crate::k::gs_page_publish(word.get(), row as u32).unwrap());')
+    s = replace(s, '    for row in kind.present(from)', '\n}\n\n/// The offset of row 0', """
+    for word in 0..kind.registration.rows / 64 {
+        let source = Kind::mask(from)[word as usize].get();
+        let dst = &Kind::mask(to)[word as usize];
+        loop {
+            let step = crate::k::gs_clone_step(&kind.registration, word, source, dst.get()).unwrap();
+            if step.state == 0 { break; }
+            assert_eq!(step.state, 1);
+            let row = step.row as usize;
+            let value = (*kind.row(from, row).cast::<C>()).clone();
+            kind.row(to, row).cast::<C>().write(value);
+            dst.set(step.mask);
+        }
+    }""")
     s = body(s, 'present', '''
         let mask = Self::mask(ptr);
         let rows = self.rows as u32;
@@ -173,8 +187,15 @@ impl Slab {
         // abandons it without publishing a reusable or spare id.
         if self.drops {
             unsafe {
-                for row in self.present(slot.ptr) {
-                    (self.drop_row)(self.row(slot.ptr, row));
+                for word in 0..self.registration.rows / 64 {
+                    let cell = &Self::mask(slot.ptr)[word as usize];
+                    loop {
+                        let step = crate::k::gs_destroy_step(&self.registration, word, cell.get()).unwrap();
+                        if step.state == 0 { break; }
+                        assert_eq!(step.state, 1);
+                        cell.set(step.mask);
+                        (self.drop_row)(self.row(slot.ptr, step.row as usize));
+                    }
                 }
             }
         }

@@ -112,7 +112,7 @@ if '--apple' in sys.argv:
         result["bypass"]=dict(command="python3 oracle/bypass.py",**bypass)
         failed=failed or not bypass['passed']
         names=sorted(set(row.split("\t")[2] for row in read("catalogue.tsv").splitlines()))
-        control={'ct_invalidate','ct_resolved','ct_stack','ct_visual','ct_retention','ct_train'}
+        control={'ct_invalidate','ct_remember','ct_resolved','ct_stack','ct_visual','ct_retention','ct_train'}
         result['catalogue']=dict(command='python3 oracle/catalogue.py',**counts('catalogue.log'),
                                  calls=names,missing=sorted(control-set(names)))
         failed=failed or bool(control-set(names)) or result['catalogue']['custom_fallback']!=result['catalogue']['reference']

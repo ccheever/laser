@@ -1,0 +1,30 @@
+0 View true true None
+0 Refusal true true None
+0 build true true false false [] 0 ["$APP/app.contract"]
+1 View false true None
+1 Refusal false true None
+1 build true false false false [] 0 ["$APP/app.contract"]
+2 View false true Some(CompileError { pass: "syntax", id: "syntax-unterminated-template", message: "template string never closes", span: Span { line: 1, col: 29, end_col: 31, source_id: 0 }, file: Some("$APP/app.contract"), related: [] })
+2 Refusal false true Some(CompileError { pass: "syntax", id: "syntax-unterminated-template", message: "template string never closes", span: Span { line: 1, col: 29, end_col: 31, source_id: 0 }, file: Some("$APP/app.contract"), related: [] })
+2 build false false false false [] 0 []
+3 View false false Some(CompileError { pass: "use", id: "contract-use-unreadable", message: "No such file or directory (os error 2)", span: Span { line: 0, col: 0, end_col: 0, source_id: 0 }, file: Some("$APP/app.contract"), related: [] })
+3 Refusal false false Some(CompileError { pass: "use", id: "contract-use-unreadable", message: "No such file or directory (os error 2)", span: Span { line: 0, col: 0, end_col: 0, source_id: 0 }, file: Some("$APP/app.contract"), related: [] })
+3 build false false false false [] 0 []
+4 View false false None
+4 Refusal false false None
+4 build true false false false [] 0 ["$APP/app.contract"]
+5 View false true None
+5 Refusal false true None
+5 build true false false false [] 0 ["$APP/app.contract"]
+6 View true true None
+6 Refusal true true None
+6 build true true false false [] 0 ["$APP/app.contract"]
+7 View false true None
+7 Refusal false true None
+7 build true false false false [] 0 ["$APP/app.contract"]
+transfer true None
+design 0 false false true true true None
+design 1 true false true true true None
+design 2 false false false true false Some(CompileError { pass: "lower", id: "forma-syntax", message: "`ink` has no value", span: Span { line: 4, col: 3, end_col: 3, source_id: 1 }, file: Some("$APP/app.forma"), related: [] })
+design 3 true false true true true None
+design 4 true false true true true None

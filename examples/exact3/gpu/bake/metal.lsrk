@@ -1,0 +1,89 @@
+// A binding triple is group, binding and device kind. Runtime triples
+// are live flag, group and binding in module declaration order. Slot
+// 256 is None. Output has the sizes slot, three maxima, vertex count,
+// field count, one slot per binding, vertex slots and size fields.
+fn gb_max_slot(n: u32) -> u32:
+	facets no_gc
+	if n==0: return 0
+	return n-1
+
+@export_abi
+pub fn gb_slots(stage, layouts: u32, bindings, runtime: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if stage>3 or stage==2 or layouts>GM_SIZES_BUFFER_SLOT: return 5
+	if bindings.len%3!=0 or runtime.len%3!=0: return 5
+	let nb=bindings.len/3
+	let nr=runtime.len/3
+	var vertices: u32=0
+	if stage==0: vertices=layouts
+	var sizes=vertices!=0
+	for i in 0..<nr:
+		let status=runtime[3*i]
+		if status==2: return 4
+		if status==1: sizes=true
+	var nf: u32=0
+	var limit=GM_BUFFER_LIMIT
+	if sizes:
+		nf=nr
+		if stage!=3: nf+=layouts
+		limit=GM_SIZES_BUFFER_SLOT-vertices
+	if dst.len<6+nb+vertices+nf: return 5
+	var buffers: u32=0
+	var textures: u32=0
+	var samplers: u32=0
+	for i in 0..<nb:
+		let kind=bindings[3*i+2]
+		if kind==0 or kind==1 or kind==7:
+			if buffers>=limit:
+				dst[0]=limit
+				return 1
+			dst[6+i]=buffers
+			buffers+=1
+		else if kind==3 or kind==5:
+			if samplers>=GM_SAMPLER_LIMIT:
+				dst[0]=GM_SAMPLER_LIMIT
+				return 3
+			dst[6+i]=512+samplers
+			samplers+=1
+		else:
+			if kind>12: return 5
+			if textures>=GM_TEXTURE_LIMIT:
+				dst[0]=GM_TEXTURE_LIMIT
+				return 2
+			dst[6+i]=256+textures
+			textures+=1
+	dst[0]=256
+	dst[1]=gb_max_slot(buffers)
+	dst[2]=gb_max_slot(textures)
+	dst[3]=gb_max_slot(samplers)
+	dst[4]=vertices
+	dst[5]=nf
+	for i in 0..<vertices:
+		dst[6+nb+i]=GM_SIZES_BUFFER_SLOT-1-i
+	if sizes:
+		dst[0]=GM_SIZES_BUFFER_SLOT
+		dst[1]=GM_SIZES_BUFFER_SLOT
+		let start=6+nb+vertices
+		for j in 0..<nr:
+			let p=j*3
+			var slot: u32=256
+			if runtime[p]==1:
+				for i in 0..<nb:
+					if bindings[3*i]==runtime[p+1] and bindings[3*i+1]==runtime[p+2] and dst[6+i]<256:
+						slot=dst[6+i]
+			dst[start+j]=slot
+		if stage!=3:
+			for j in 0..<layouts:
+				var slot: u32=256
+				if stage==0: slot=GM_SIZES_BUFFER_SLOT-1-j
+				dst[start+nr+j]=slot
+	return 0
+
+@export_abi
+pub fn gb_mapping(index: u32, stride, offset: u64) -> u32:
+	facets no_gc
+	if index>=GM_SIZES_BUFFER_SLOT: return 33
+	if stride>4294967295: return 30
+	if stride==0: return 31
+	if offset>4294967295: return 32
+	return GM_SIZES_BUFFER_SLOT-1-index

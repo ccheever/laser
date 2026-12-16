@@ -36,8 +36,9 @@ The oracle and runtime adapter count as scaffolding.
 ## Boundary and joining
 
 Use sources.txt in the parent join. The group shares the frozen types
-and calls the tags, styles and assets implementations. All 41 copied
-dependencies under vendor are byte-identical to the parent snapshots.
+and calls the tags, styles and assets implementations. The 41 color, motion,
+number and schema dependencies under vendor match the parent. The nine
+additional libm files match base snapshot 007.
 The integration-facing entry cl_groups_query takes an operation number,
 one borrowed occurrence tree and a private byte destination. The separate
 cl_grouped_accessory export accepts just a symbol. The op numbers in
@@ -51,7 +52,10 @@ end and preserves source order by visiting the body. K owns work stacks,
 choice tables, lookups, text and edit decisions. Publication uses the
 returned prefix. CL_NONE on a byte-producing operation discards the
 candidate and requests more space. Scalar operations can use CL_NONE
-for absence. A trap aborts the call.
+for absence. CL_NONE-1 rejects a malformed projection. CL_NONE-2
+reports an internal storage refusal on the affected operations. Neither
+is retried. The adapter bounds byte replies and checks allocations.
+A failed ABI contract aborts the infallible Rust call before publication.
 
 Rust keeps the surrounding AST, executable class providers, expression
 handles, source spans, materialization of Rust enum values and the
@@ -76,6 +80,16 @@ bodies and omits the extra fixture modules. The generated bindings record
 successful calls. The check requires hits in both unmodified suites
 and every dispatch operation across those suites and the fixtures.
 Operation zero in binding_traces denotes the separate accessory export.
+The comparison build perturbs 33 installed answers and restores ten
+original bodies after their K calls. A separate test build inside the
+integration stage pairs every installed operation with its original
+Rust function. It changes each native reply in turn and checks the
+materialized result. For each operation a second compiled variant
+discards that result and returns Rust's. The gate requires the exact
+discard diagnostic for each variant. See oracle/entries.py and the
+installed_entries field in evidence.json.
+oracle/installed.sha256 pins the reviewed production replacements in the
+isolated lower crate. Review generated changes before updating these hashes.
 
 * oracle/cases.tsv holds direct projections with Rust answers. The last
   field is a dash for an empty output. oracle/vectors.txt holds the
@@ -85,7 +99,8 @@ Operation zero in binding_traces denotes the separate accessory export.
   ordered hashes of the complete materialized syntax or diagnostic
   against Rust before accepting those programs.
 * oracle/generated.rs uses the pinned crate directly. It compares
-  generated accessory names, nested wire inputs, symbol aliases, both
+  generated accessory names, nested wire inputs, symbol aliases with and
+  without an icon context, both
   transition projections and animation refusals with K. A separate
   recursive reader validates byte boundaries and UTF-8. The syntax
   producer remains responsible for the shape of each typed operation.
@@ -104,11 +119,15 @@ Operation zero in binding_traces denotes the separate accessory export.
   ./check.sh live replays the extra fixtures with the built library.
   Run the Cargo phases serially within a target.
 * The default check validates the saved mutation sample against source,
-  reruns both regression mutations and seeds 86 fresh result faults.
+  reruns six regression mutations and seeds 86 fresh result faults.
   ./check.sh all additionally repeats the per-file sample in scratch.
+  oracle/mutation-inputs.json indexes the historical sample rows by the
+  commit recording them, the complete contract/lower tree and compiler
+  pin. These hashes document the archived inputs. The default run does
+  not count a saved sample as a new mutation run.
 
-The 2,204 top-level K lines exclude vendor and scaffolding. The adapter
-directory holds 1,179 lines including its installer and comparison cases.
-Other oracle sources total 1,646 lines, excluding stored vectors.
+The 2,232 top-level K lines exclude vendor and scaffolding. The adapter
+directory holds 1,452 lines including its installer and comparison cases.
+Other oracle sources total 1,947 lines, excluding stored vectors.
 Generated bindings and the borrowed parent adapter fragments are build
 inputs outside these counts.

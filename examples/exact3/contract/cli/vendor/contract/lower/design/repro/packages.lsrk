@@ -1,0 +1,5 @@
+from "types.lsrk" import ClLowerCx
+
+// Read the package source that owns the selected band.
+fn source_id(cx: ClLowerCx, band: u32) -> u32:
+  return cx.package_sources[band]

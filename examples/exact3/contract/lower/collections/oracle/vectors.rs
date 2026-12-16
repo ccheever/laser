@@ -175,7 +175,7 @@ fn describe(file: &File, rows: &mut BTreeSet<String>) {
                 rows.insert(
                     json!([
                         "held",
-                        actions::type_tag(ty),
+                        type_tag(ty),
                         served,
                         t.kind as u32,
                         t.elem.map_or(u32::MAX, |id| p.type_(id).kind as u32),
@@ -488,5 +488,20 @@ fn flow_vectors(rows: &mut BTreeSet<String>) {
             }
         }
         rows.insert(json!(["axis", name, value, horizontal, id]).to_string());
+    }
+}
+
+fn type_tag(ty: &contract_types::Ty) -> u32 {
+    use contract_syntax::IdCarrier;
+    use contract_types::Ty;
+    match ty {
+        Ty::String => 1,
+        Ty::Number => 2,
+        Ty::Bool => 3,
+        Ty::Enum(_) => 4,
+        Ty::Id(_, IdCarrier::String) => 5,
+        Ty::Id(_, IdCarrier::Number) => 6,
+        Ty::Option(inner) => 8 + type_tag(inner),
+        _ => 0,
     }
 }

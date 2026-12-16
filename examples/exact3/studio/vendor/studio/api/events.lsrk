@@ -1,0 +1,88 @@
+// Serialization events, so that any Serde serializer (compact, pretty or
+// a Value) formats what K decided. The input is wire JSON from
+// st_transform mode 0 or 1. Each event starts with a tag byte:
+// 1 object and 2 array, then a u32 child count and a u32 byte length of
+// the children's events; 3 a string, then a u32 length and its UTF-8
+// bytes; 4 an unsigned integer as a u64; 5 true; 6 false; 7 null.
+// Numbers are little endian. An object counts its members, and each
+// member is a string event followed by its value.
+fn st_word(edit dst: Slice[u8], at, x: u32) -> u32:
+	facets no_gc, fuel
+	dst[at]=as_u8(x&255)
+	dst[at+1]=as_u8((x>>8)&255)
+	dst[at+2]=as_u8((x>>16)&255)
+	dst[at+3]=as_u8(x>>24)
+	return at+4
+
+pub fn st_events(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not st_valid(s): return -2
+	var open: Arena[u32]=arena_new(0)
+	var count: Arena[u32]=arena_new(0)
+	var num: FixedArray[u64, 1]=fixed_new()
+	var next: FixedArray[u32, 1]=fixed_new()
+	var i: u32=0
+	var n: u32=0
+	while i<s.len:
+		let c=s[i]
+		if c==44 or c==58 or c<=32:
+			i+=1
+			continue
+		if c==93 or c==125:
+			let at=open.at(open.len-1)
+			var members=count.at(count.len-1)
+			if c==125: members=members/2
+			open.pop()
+			count.pop()
+			let mid=st_word(edit dst:, at: at+1, x: members)
+			let end=st_word(edit dst:, at: mid, x: n-at-9)
+			i+=1
+			continue
+		if count.len>0:
+			let last=count.len-1
+			count[last]=count.at(last)+1
+		if c==91 or c==123:
+			if dst.len-n<9: return -1
+			dst[n]=1
+			if c==91: dst[n]=2
+			if not open.push(n) or not count.push(0): return -2
+			n+=9
+			i+=1
+			continue
+		if c==34:
+			if dst.len-n<5: return -1
+			dst[n]=3
+			let size=base_unquote(s:, start: i, edit next: next.as_mut_slice(), edit dst: dst.tail_mut(n+5))
+			if size<0: return size
+			let end=st_word(edit dst:, at: n+1, x: as_u32(size))
+			n=end+as_u32(size)
+			i=next[0]
+			continue
+		var tag: u8=0
+		var width: u32=0
+		if s.len-i>=4 and s.eq_at(i,b"true"):
+			tag=5
+			width=4
+		else if s.len-i>=5 and s.eq_at(i,b"false"):
+			tag=6
+			width=5
+		else if s.len-i>=4 and s.eq_at(i,b"null"):
+			tag=7
+			width=4
+		if tag!=0:
+			if n==dst.len: return -1
+			dst[n]=tag
+			n+=1
+			i+=width
+			continue
+		var e=i
+		while e<s.len and s[e]>=48 and s[e]<=57:
+			e+=1
+		if e==i: return -2
+		if base_integer(s: s.tail(i).take(e-i), is_signed: false, edit dst: num.as_mut_slice())!=0: return -2
+		if dst.len-n<9: return -1
+		dst[n]=4
+		let low=st_word(edit dst:, at: n+1, x: as_u32(num[0]&4294967295))
+		n=st_word(edit dst:, at: low, x: as_u32(num[0]>>32))
+		i=e
+	return as_i64(n)

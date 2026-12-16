@@ -4,7 +4,7 @@ ops.lsrk
 lines.lsrk
 history.lsrk
 rows.lsrk
-param_lines.lsrk
+param_edit.lsrk
 split.lsrk
 compare.lsrk
 placements.lsrk
@@ -16,3 +16,10 @@ comments.lsrk
 owned.lsrk
 spelling.lsrk
 plan.lsrk
+retain.lsrk
+scope.lsrk
+freeze.lsrk
+graph.lsrk
+diagnostic.lsrk
+app.lsrk
+line_loan.lsrk

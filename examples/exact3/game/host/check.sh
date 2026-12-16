@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export H
+export H PYTHONDONTWRITEBYTECODE=1
 H=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 mkdir -p "$LASER_CACHE_DIR" "$CARGO_TARGET_DIR"
@@ -28,7 +28,21 @@ if [[ -n ${KPORT:-} && -f $KPORT/compiler-pin ]]; then
     cp "$KPORT/compiler-pin" "$GH_WORK/start-pin"
 fi
 cd "$H"
-cat vendor/base/text.lsrk types.lsrk placement.lsrk view.lsrk scale.lsrk anchors.lsrk bytes.lsrk queue.lsrk record.lsrk interface.lsrk > "$GH_WORK/api.lsrk"
+# A crate-only archive can use the published digest even without siblings.
+if [[ -f ../../base/refresh.py ]]; then
+    python3 ../../base/refresh.py vendor/base
+fi
+python3 - <<'PYTHON'
+import hashlib
+from pathlib import Path
+base = Path("vendor/base")
+assert list(base.rglob("*.lsrk")) == [base/"text.lsrk"]
+version = (base/"snapshot").read_text().strip()
+assert version == "007"
+assert hashlib.sha256((base/"text.lsrk").read_bytes()).hexdigest() == "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+print("Verified base text snapshot", version)
+PYTHON
+cat vendor/base/text.lsrk types.lsrk audio.lsrk placement.lsrk view.lsrk scale.lsrk anchors.lsrk bytes.lsrk queue.lsrk record.lsrk interface.lsrk > "$GH_WORK/api.lsrk"
 cat "$GH_WORK/api.lsrk" tests/*.lsrk > "$GH_WORK/host.lsrk"
 cat "$GH_WORK/api.lsrk" oracle/{geometry,queue,record}.lsrk > "$GH_WORK/comparison.lsrk"
 cat "$GH_WORK/api.lsrk" oracle/{ledger,replay,player,embedded}.lsrk > "$GH_WORK/vectors.lsrk"
@@ -60,8 +74,10 @@ if [[ $mode != k ]]; then
     python3 "$H/oracle/pack.py" | tee pack.log
     cmp "$H/oracle/embedded.lsrk" embedded.lsrk
 fi
-"$LASER" test vectors.lsrk --target=native64 | tee vectors.log
-"$LASER" test host.lsrk --target=native64 | tee host.log
+for name in vectors host; do
+    "$LASER" test "$name.lsrk" --target=native64 --json > "$name.json" || { cat "$name.json"; exit 1; }
+    python3 "$H/oracle/results.py" "$name"
+done
 for target in native64 wasm32; do
     "$LASER" verify suite.lsrk --target=$target --lean --json > "$target.json"
 done

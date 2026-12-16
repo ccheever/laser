@@ -1,2 +1,3 @@
-file	line	was	became	source	reason
-schema.lsrk	72	<	<=	if n<0: return 0	base_quote returns a negative error or a JSON string length of at least two bytes including the quotes. It cannot return zero.
+file	line	was	became	source	reason	suite
+schema.lsrk	73	<	<=	if n<0: return 0	base_quote returns a negative error or a JSON string length of at least two bytes including the quotes. It cannot return zero.	72263197da sample
+lib.lsrk	30	grant.len>n	grant.len>n+1	if grant.len>n and grant[n]!=47: return false	Only a one-byte non-slash suffix can pass this changed guard. After the port, the compared path always starts with slash, so equality still fails. Exact callbacks return before either guard.	audit A8

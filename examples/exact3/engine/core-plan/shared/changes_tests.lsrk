@@ -1,0 +1,59 @@
+from "types.lsrk" import CpRegionChange, CpMountedRegion
+from "image_types.lsrk" import CpImageReads
+from "change_types.lsrk" import CpRegionDraft
+from "changes.lsrk" import cp_change_begin, cp_change_read, cp_change_decide, cp_change_windows, cp_change_install
+
+pub fn test_cp_change_window_order() -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		var region=CpMountedRegion(links: 1, live: 7, position: 2, program: 2, reads: 4, rows: 5, positions: 1)
+		let outer=CpRegionChange(tag: 0, candidate: 0, reads: 6, live: 8)
+		var windows: u32=0
+		if i>=2: windows=11
+		var draft=cp_change_begin(region:, outer:, windows:)
+		var keys: FixedArray[u64,2]=fixed_new()
+		if draft.phase!=1 or draft.reads.size!=0: return false
+		if not cp_change_read(edit draft:, edit keys: keys.as_mut_slice(), id: 0x100000000): return false
+		for j in 0..<2:
+			if not cp_change_read(edit draft:, edit keys: keys.as_mut_slice(), id: 0): return false
+		if cp_change_read(edit draft:, edit keys: keys.as_mut_slice(), id: 3): return false
+		if draft.reads.size!=2 or keys[0]!=0 or keys[1]!=0x100000000 or region.reads!=4: return false
+		if cp_change_install(edit draft:, edit region:): return false
+		let accepted=i%2==1
+		if not cp_change_decide(edit draft:, accepted:) or cp_change_decide(edit draft:, accepted:): return false
+		if cp_change_read(edit draft:, edit keys: keys.as_mut_slice(), id: 0): return false
+		if cp_change_windows(edit draft:, installed: 3): return false
+		if i==3:
+			if cp_change_install(edit draft:, edit region:): return false
+			if not cp_change_windows(edit draft:, installed: 11): return false
+		if cp_change_windows(edit draft:, installed: 11): return false
+		if cp_change_install(edit draft:, edit region:)!=accepted: return false
+		if cp_change_install(edit draft:, edit region:): return false
+		if accepted:
+			if draft.phase!=4 or region.rows!=0 or region.reads!=6 or region.live!=8: return false
+		else:
+			if draft.phase!=5 or region.rows!=5 or region.reads!=4 or region.live!=7: return false
+	return true
+
+pub fn test_cp_change_patches() -> bool:
+	facets no_gc, fuel
+	var region=CpMountedRegion(links: 1, live: 7, position: 2, program: 1, reads: 4, rows: 0, positions: 1)
+	var outer=CpRegionChange(tag: 1, candidate: 12, reads: 0, live: 0)
+	if cp_change_begin(region:, outer:, windows: 0).phase!=0: return false
+	region.rows=5
+	if cp_change_begin(region:, outer:, windows: 2).phase!=0: return false
+	var patch=cp_change_begin(region:, outer:, windows: 0)
+	if not cp_change_decide(edit draft: patch, accepted: true): return false
+	if not cp_change_install(edit draft: patch, edit region:): return false
+	outer.tag=2
+	if cp_change_begin(region:, outer:, windows: 0).phase!=0: return false
+	region.program=2
+	var only=cp_change_begin(region:, outer:, windows: 10)
+	if not cp_change_decide(edit draft: only, accepted: true): return false
+	if not cp_change_windows(edit draft: only, installed: 10): return false
+	if not cp_change_install(edit draft: only, edit region:): return false
+	outer.tag=0
+	outer.reads=4
+	outer.live=9
+	if cp_change_begin(region:, outer:, windows: 0).phase!=0: return false
+	return region.rows==5 and region.live==7 and region.reads==4

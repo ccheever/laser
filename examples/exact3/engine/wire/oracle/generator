@@ -1,1 +1,1 @@
-records.lsrk vendor/base/text.lsrk table.lsrk project.lsrk generate.lsrk oracle/page.lsrk oracle/tables.lsrk oracle/schema_test.lsrk
+records.lsrk vendor/base/fields.lsrk vendor/base/text.lsrk vendor/base/number.lsrk vendor/base/radix.lsrk vendor/base/pull.lsrk vendor/base/json.lsrk vendor/base/toml/reader.lsrk table.lsrk project.lsrk debug_data.lsrk debug.lsrk rust.lsrk generate.lsrk oracle/base_tests.lsrk oracle/legacy.lsrk oracle/page.lsrk oracle/tables.lsrk oracle/schema_test.lsrk

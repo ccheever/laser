@@ -1,0 +1,32 @@
+fn gb_payload_test(expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var x: Library=Library()
+	var y: Library=Library()
+	var refused: Library=Library()
+	var result: FixedArray[u8, 4]=fixed_new()
+	if x.gb_save(index: 1, src: b"", last: true, limit: 1): return false
+	if x.gb_size(count: 0)!=18446744073709551615: return false
+	if x.gb_load(count: 0, start: 0, edit dst: result.as_mut_slice().take_mut(0)): return false
+	if not x.gb_save(index: 0, src: b"te", last: false, limit: 1): return false
+	if refused.gb_save(index: 0, src: b"stxyz", last: true, limit: 1): return false
+	if not x.gb_save(index: 0, src: b"st", last: true, limit: 1): return false
+	if x.gb_save(index: 1, src: b"e", last: true, limit: 1): return false
+	if x.gb_size(count: 2)!=18446744073709551615: return false
+	if x.gb_load(count: 2, start: 0, edit dst: result.as_mut_slice()): return false
+	if not y.gb_save(index: 1, src: b"", last: true, limit: 1): return false
+	if y.gb_size(count: 2)!=0 or x.gb_size(count: 2)!=4: return false
+	if x.gb_load(count: 2, start: 1, edit dst: result.as_mut_slice()): return false
+	if not x.gb_load(count: 2, start: 4, edit dst: result.as_mut_slice().take_mut(0)): return false
+	if x.gb_load(count: 2, start: 5, edit dst: result.as_mut_slice().take_mut(0)): return false
+	if not x.gb_load(count: 2, start: 2, edit dst: result.as_mut_slice().take_mut(2)): return false
+	if not result.as_slice().eq_at(0,b"st"): return false
+	if not x.gb_load(count: 2, start: 0, edit dst: result.as_mut_slice()): return false
+	return result.as_slice().eq_at(0,expected)
+
+pub fn test_library_limits() -> bool:
+	facets no_gc, fuel
+	if gb_room(index: 4294967295, cursor: 4294967295, used: 0, n: 0): return false
+	if not gb_room(index: 4294967294, cursor: 4294967294, used: 0, n: 4294967295): return false
+	if gb_room(index: 2, cursor: 2, used: 1, n: 4294967295): return false
+	if not gb_room(index: 0, cursor: 0, used: 4294967295, n: 0): return false
+	return not gb_room(index: 1, cursor: 1, used: 4294967295, n: 1)

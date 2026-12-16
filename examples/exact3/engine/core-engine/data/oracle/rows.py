@@ -11,6 +11,13 @@ def check(tmp,laser,run,report):
     utf=state[state.index('const CE_BAD:'):state.index('// A pair sorts')]
     support='\n'.join([utf,headers.base(),Path('support/headers.lsrk').read_text(),Path('kept.lsrk').read_text()])
     (root/'header_rows.lsrk').write_text(Path('header_rows.lsrk').read_text()+'\n'+support)
+    # Update 7 accepts the production local array of imported rows.
+    (root/'header_batch.lsrk').write_text(Path('header_batch.lsrk').read_text()+'\n'+Path('oracle/headers_tests.lsrk').read_text())
+    suite=json.loads(run(laser,'test','header_batch.lsrk','--json',cwd=root))
+    entry,=suite['entries']
+    assert suite['ok'] and not suite['entry_errors'] and suite['passed'] and entry['status']=='complete'
+    assert entry['path']=='header_batch.lsrk' and all(t['status']=='passed' for t in entry['tests'])
+    report['imported_headers']=suite['passed']
     imports=Path('header_batch.lsrk').read_text().split('\n\n',1)[0]
     (root/'client.lsrk').write_text(imports+'''
 
@@ -35,3 +42,30 @@ fn main() {
     run('rustc','--edition=2021','-O','rows.rs','-L','.','-lstatic=rows','-o','rows',cwd=root)
     run('./rows',cwd=root)
     report['row_import']=dict(modules=b['modules'],approved=b['lean_approved'],residual=b['lean_total']-b['lean_approved'])
+
+def shared(tmp,laser,run,report,program):
+    root=tmp/'shared-import'
+    root.mkdir(exist_ok=True)
+    shutil.copy('../types.lsrk',root)
+    for name in ('conditional','services','journal_store','facts_update'):
+        shutil.copy(Path('../shared',name+'.lsrk'),root)
+    state=Path('../state/state.lsrk').read_text()
+    i=state.index('fn ce_publication_new(')
+    (root/'publication.lsrk').write_text('from "types.lsrk" import CePublicationState\n\npub '+state[i:state.index('\n\n',i)]+'\n')
+    (root/'facts.lsrk').write_text(program('facts'))
+    constants=Path('../state/support/prerequisites.lsrk').read_text()
+    entries=[]
+    for name in ('conditional_map','paths','turns'):
+        file=name+'.lsrk'
+        entries.append(file)
+        text=Path(file).read_text().replace('../shared/','')
+        text+='\n'+Path('oracle',name+'_tests.lsrk').read_text()
+        if name=='paths':
+            text+='\n'+'\n'.join(l for l in constants.splitlines() if l.startswith('const EA_'))+'\n'
+        (root/file).write_text(text)
+    suite=json.loads(run(laser,'test',*entries,'--json',cwd=root))
+    assert suite['ok'] and not suite['entry_errors'] and suite['test_report_version']==2
+    assert [row['path'] for row in suite['entries']]==entries
+    for row in suite['entries']:
+        assert row['status']=='complete' and row['tests'] and all(t['status']=='passed' for t in row['tests'])
+    report['shared_imports']={r['path']:len(r['tests']) for r in suite['entries']}

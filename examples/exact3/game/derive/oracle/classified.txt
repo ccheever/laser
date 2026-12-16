@@ -1,0 +1,31 @@
+LOOK|looks : [a :: Glow] , tracks : [a :: Glow (alpha) , b :: Glow (scale)]|1
+tracks : [a :: Glow (alpha) , b :: Glow (scale)]|false|mod a { pub struct Glow { pub alpha: crate::Track<f32> } } mod b { pub struct Glow { pub scale: crate::Track<f32> } }|0
+tracks : [a :: Glow (alpha) , b :: Glow (scale)]|false|mod a { pub struct Glow { pub alpha: crate::Track<f32> } } mod b { pub struct Glow { pub scale: u32 } }|3
+tracks : [a :: Glow (alpha) , b :: Glow (scale)]|true|mod a { pub struct Glow { pub alpha: crate::Track<f32> } } mod b { pub struct Glow { pub scale: crate::Track<f32> } }|0
+tracks : [a :: Glow (alpha) , b :: Glow (scale)]|true|mod a { pub struct Glow { pub alpha: crate::Track<f32> } } mod b { pub struct Glow { pub scale: u32 } }|3
+tracks : [Flash (short)]|false|struct Flash { short: Track<f32>, long: Track<f32> }|4
+tracks : [Flash (short , long)]|false|struct Flash { short: Track<f32>, long: Track<f32> }|0
+tracks : [Flash (short)]|false|struct Fake; impl Fake { fn deadline(&self)->Option<Tick> { None } } struct Flash { short: Fake }|3
+tracks : [Flash (short)]|false|struct Flash { short: Track<f32> }|0
+tracks : [Flash (short)]|true|struct Flash { short: Track<f32>, long: Track<f32> }|4
+tracks : [Flash (short , long)]|true|struct Flash { short: Track<f32>, long: Track<f32> }|0
+tracks : [Flash (short)]|true|struct Fake; impl Fake { fn deadline(&self)->Option<Tick> { None } } struct Flash { short: Fake }|3
+tracks : [Flash (short)]|true|struct Flash { short: Track<f32> }|0
+tracks : [Flash (short ; color)]|false|struct Flash { short: Track<f32>, color: u32 }|0
+tracks : [Flash (0 ; 1)]|false|struct Flash(Track<f32>, u32);|0
+tracks : [Flash (; color)]|false|struct Flash { color: u32 }|0
+tracks : [Flash (short ; color)]|true|struct Flash { short: Track<f32>, color: u32 }|0
+tracks : [Flash (0 ; 1)]|true|struct Flash(Track<f32>, u32);|0
+tracks : [Flash (; color)]|true|struct Flash { color: u32 }|0
+looks : [Flash] , tracks : [Flash (short , long)] , tracks : []|false|struct Flash { short: Track<f32>, long: Track<f32> }|9
+looks : [Flash] , tracks : [Flash (short , long)]|false|struct Flash { short: Track<f32>, long: Track<f32> }|0
+tracks : [] , tracks : [Flash (short , long)]|false|struct Flash { short: Track<f32>, long: Track<f32> }|9
+tracks : [Flash (short , long)]|false|struct Flash { short: Track<f32>, long: Track<f32> }|0
+tracks : [Flash (short , long) , Flash (short)]|false|struct Flash { short: Track<f32>, long: Track<f32> }|10
+tracks : [Flash (short , long)]|false|struct Flash { short: Track<f32>, long: Track<f32> }|0
+looks : [Flash] , tracks : [Flash (short , long)] , tracks : []|true|struct Flash { short: Track<f32>, long: Track<f32> }|9
+looks : [Flash] , tracks : [Flash (short , long)]|true|struct Flash { short: Track<f32>, long: Track<f32> }|0
+tracks : [] , tracks : [Flash (short , long)]|true|struct Flash { short: Track<f32>, long: Track<f32> }|9
+tracks : [Flash (short , long)]|true|struct Flash { short: Track<f32>, long: Track<f32> }|0
+tracks : [Flash (short , long) , Flash (short)]|true|struct Flash { short: Track<f32>, long: Track<f32> }|10
+tracks : [Flash (short , long)]|true|struct Flash { short: Track<f32>, long: Track<f32> }|0

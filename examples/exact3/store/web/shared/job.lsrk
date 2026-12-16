@@ -1,0 +1,85 @@
+// A maintenance job: what it takes and what it is. It takes the frozen
+// memtable or not, and the runs at list positions `from` up to `to`,
+// newest first; its one output takes their place. Kinds: 0 none (the
+// publication of a cleaning or relocation slice, which takes no run),
+// 1 flush, 2 merge, 3 part cleaning, 4 value relocation. A flush takes
+// the frozen memtable and the newest `to` runs, none when it writes a
+// run of its own; a merge takes two runs or more and not the memtable.
+// `frozen` is 1 or 0.
+pub record SwJob:
+	kind: u32
+	frozen: u32
+	from: u32
+	to: u32
+
+// Where a job's writer is: 0 writing rows, 1 writing the index, 2
+// ready, with the output's checksum.
+pub record SwJobStage:
+	stage: u32
+	checksum: u32
+
+const SW_JOB_NONE: u32=0
+const SW_JOB_FLUSH: u32=1
+const SW_JOB_MERGE: u32=2
+const SW_JOB_CLEANING: u32=3
+const SW_JOB_RELOCATION: u32=4
+const SW_JOB_ROWS: u32=0
+const SW_JOB_INDEX: u32=1
+const SW_JOB_READY: u32=2
+const SW_JOB_NO: u32=4294967295
+
+// A job that takes nothing, of kind 0, 3 or 4; any other kind gives
+// kind 0.
+pub fn sw_job_none(kind: u32) -> SwJob:
+	if kind!=SW_JOB_CLEANING and kind!=SW_JOB_RELOCATION: return SwJob(kind: SW_JOB_NONE, frozen: 0, from: 0, to: 0)
+	return SwJob(kind:, frozen: 0, from: 0, to: 0)
+
+// A flush of the frozen memtable with the newest `to` runs.
+pub fn sw_job_flush(to: u32) -> SwJob:
+	return SwJob(kind: SW_JOB_FLUSH, frozen: 1, from: 0, to:)
+
+// A merge of the runs from `from` up to `to`.
+pub fn sw_job_merge(from, to: u32) -> SwJob:
+	return SwJob(kind: SW_JOB_MERGE, frozen: 0, from:, to:)
+
+// Whether `j` is a job of its kind over a list of `runs`.
+pub fn sw_job_valid(j: SwJob, runs: u32) -> bool:
+	if j.to>runs or j.from>j.to: return false
+	if j.kind==SW_JOB_FLUSH: return j.frozen==1 and j.from==0
+	if j.kind==SW_JOB_MERGE: return j.frozen==0 and j.to-j.from>=2
+	if j.kind==SW_JOB_NONE or j.kind==SW_JOB_CLEANING or j.kind==SW_JOB_RELOCATION: return j.frozen==0 and j.to==0
+	return false
+
+// Whether the job takes the run at list position `run`.
+pub fn sw_job_takes(j: SwJob, run: u32) -> bool:
+	return j.from<=run and run<j.to
+
+// The inputs a valid job over `runs` reads: its runs and the frozen
+// memtable. 4294967295 for a job that is not valid.
+pub fn sw_job_inputs(j: SwJob, runs: u32) -> u64:
+	if not sw_job_valid(j:, runs:): return as_u64(SW_JOB_NO)
+	return as_u64(j.to-j.from)+as_u64(j.frozen)
+
+// The list's length once a valid job over `runs` publishes: its runs
+// give way to one output; a job that takes nothing leaves the list.
+// 4294967295 for a job that is not valid.
+pub fn sw_job_after(j: SwJob, runs: u32) -> u32:
+	if not sw_job_valid(j:, runs:): return SW_JOB_NO
+	if j.kind!=SW_JOB_FLUSH and j.kind!=SW_JOB_MERGE: return runs
+	let left=runs-(j.to-j.from)
+	if left==SW_JOB_NO: return SW_JOB_NO
+	return left+1
+
+// A writer at its first row.
+pub fn sw_job_stage_new() -> SwJobStage:
+	return SwJobStage(stage: SW_JOB_ROWS, checksum: 0)
+
+// The writer's next stage: rows to index, index to ready with the
+// output's `checksum`. False and no change once ready.
+pub fn sw_job_stage_next(edit st: SwJobStage, checksum: u32) -> bool:
+	if st.stage==SW_JOB_ROWS:
+		st.stage=SW_JOB_INDEX
+		return true
+	if st.stage!=SW_JOB_INDEX: return false
+	st=SwJobStage(stage: SW_JOB_READY, checksum:)
+	return true

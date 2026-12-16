@@ -526,6 +526,12 @@ fn request_vectors() {
         "a/🧭",
         "a/\x08",
         "é/\r\t\\x",
+        // Accepted names: a single dot, a tab and a quote are not refused.
+        "a.b",
+        "v1.2.3",
+        "a\tb",
+        "q\"x",
+        "line\nbreak",
     ] {
         vector(31, [s], program::app(s));
     }

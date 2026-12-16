@@ -7,7 +7,7 @@ impl LayoutJob {
             let action = txn_k::la_txn_end_poll(&mut cursor,commit,pending,false,
                 !t.retiring.is_empty(),!t.removed_on_commit.is_empty(),!t.undo.is_empty(),
                 !t.dirty.is_empty(),self.tree.leaves.is_some(),
-                self.tree.calc.expressions.len()>t.calculations).unwrap();
+                self.tree.calc.txn_rows.len()/7>t.calculations).unwrap();
             budget.remaining=cursor[0];
             budget.spent=cursor[1];
             match action {
@@ -41,7 +41,14 @@ impl LayoutJob {
                     if !done {continue;}
                     if self.drain_turn_releases() {self.finish_end(); return true;}
                 }
-                7 => { self.tree.calc.expressions.pop().unwrap(); }
+                7 => {
+                    let calc=&mut self.tree.calc;
+                    let count=txn_k::la_txn_pop_calc((calc.txn_rows.len()/7).try_into().unwrap(),
+                        t.calculations.try_into().unwrap(),calc.compare.is_some()).unwrap();
+                    assert_ne!(count,u32::MAX);
+                    calc.txn_rows.truncate(count as usize*7);
+                    calc.expressions.truncate(count as usize);
+                }
                 9 => {
                     let mut left=cursor[3] as usize;
                     let done=walk.advance(&mut self.tree,&mut left);

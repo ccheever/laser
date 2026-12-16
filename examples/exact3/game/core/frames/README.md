@@ -10,7 +10,7 @@ in the first column are Rust items in game/core/src/present.
 | PresentReport | GcPresentReport | Frame accumulates deltas, reruns and the first outside change. |
 | PresentMismatch, Display | GcPresentMismatch, gc_frames_mismatch | Proof owns the differing owner and diagnostic name. |
 | PresentSeed, Sim::seed_present | GcPresentSeed, gc_sim_seed_present | Development fault bits belong to Scopes. |
-| Key, PresentFault, PresentWork | Store protocol, gc_frames_fault, GcFramesWork | Store owns canonical encoding and fault ids. Frames owns resettable counters. |
+| Key, PresentFault, PresentWork | Store protocol, gc_frames_fault, gc_frames_report | The shared meter reads and resets the fifteen presentation fields. The linked Cell retains the count image. |
 | Instance, Instance::look | GcInstance, gc_instance_look | Run lends a canonical key and stages replacement by look id. |
 | GlobalOut, GlobalOut::look | GcGlobalOut, gc_global_out_look | Run stages publication in the reserved namespace. |
 | GlobalOut::instance, GlobalOut::resource | gc_global_out_instance, gc_global_out_resource | Run owns key bytes. Reads records the resource loan. |
@@ -45,7 +45,7 @@ The sum's overflow refusal belongs to this specialization. Generic
 callers get their operation's own overflow and panic behavior.
 
 The table describes the destination interface. The full proof,
-PresentMismatch diagnostic, PresentWork counters, staged projection,
+PresentMismatch diagnostic, live counter backing, staged projection,
 typed query and callback dispatch, and general Key and Look storage
 still use Rust. The K resource methods record slots. They do not
 construct Rust resource guards. The caller supplies membership and
@@ -56,6 +56,9 @@ The scratch adapter calls the exported K selectors in each of the six
 Rust implementation files and replaces the whole shared-fold body, dependency
 edit planning in both judge_publish and judge_publish_retained, target
 ordering, deduplication and selection of the next cleanup action.
+It also forwards the diagnostic snapshot and reset to gc_frames_report.
+This materializes a temporary meter from the wire fields. The Rust host
+continues to accumulate individual increments between calls.
 The Rust driver still runs the game and manages its heterogeneous values.
 The separate vector replay drives the K transaction through publication.
 A six-frame release game requires an observed K completion on the
@@ -74,18 +77,39 @@ Looks implementation. The fast path requires increasing physical slots
 and unchanged owners. A stale hint or a different order requests the
 general path. See [the loan contract](NOTES.md).
 
-This part is standalone K. The Rust adapter still manages heterogeneous
-Look comparison and allocation. The [warm vectors](oracle/warm.txt)
-come from the original instance and presentation cost tests. They
-cover unseeded counts and work for stable rows. They omit the seeded
-rejudgment, duplicate and allocation faults, dense arrivals and timing.
-The four execution paths use tiles of at most 32 descriptors. A native
-ABI check also plans each complete input in one call, up to 64,000
-rows, and checks every change descriptor.
+The [original warm vectors](oracle/warm.txt) describe the unseeded
+work bounds. Four execution paths check tiles of up to 32 descriptors.
+The [full loan](oracle/warm_full.lsrk) stages values in a shared Look
+pool and supplies real tokens to the refresh hints. K returns new
+claims on failure and consumes the retirement stream on success.
+The native Rust driver lends scratch space for up to 64,000 rows.
 
 ## Typed game replays
 
-Five additional K modules use the fixed game types of the source tests.
+The [staging path](staging.lsrk) runs the shared Field setup, tick and
+presentation callbacks against a fixed prefix. It gates the previous
+value on the changed bit. For other games it appends arrivals and probes
+retained slots using shared declarations, owner ids and births. The
+[batch path](batch.lsrk) reserves before publishing and resumes release
+at the first outstanding claim. The [Field game](field.lsrk) uses the
+same staging path on successive ticks. The full command runs the original
+two sizes, three faults and 120-step measurement. A native observer
+counts allocator calls around presentation and measures elapsed time.
+The plain library, instrumented executable, sanitizer build and wasm32
+must agree on the report, read count and fresh vector flag. Pilot runs
+the small controls. The receipt includes both sets of 100 timing samples.
+See [the measurements](research.md#shared-look-operations).
+
+The [owner comparison](pair.lsrk) uses the complete namespace and
+index and the writer's exact byte slices. The linked adapter calls it
+when checking two adjacent instance declarations from different groups.
+The closed store keeps live and staged instance claims across turns.
+A cancelled reservation releases its incoming claim. After publication
+the old claim can be released, which can move the byte storage. The
+linked Rust Looks table still exposes its own Rc key across callbacks.
+The [owner generator](oracle/owners.rs) compares one million pairs with
+Rust and exercises cancellation, relocation and pool limits.
+
 The [preparation game](copies.lsrk) owns copies, retirement and retry
 after failure. The [machine game](machine.lsrk) owns the comparison
 and copy lifetimes for its four routes. It shares the linked
@@ -98,16 +122,41 @@ and switches from backward search to an open-addressed index once
 84 rows are live.
 
 The games import records from their defining modules and pass borrowed
-arenas within an invocation. Their scalar test entry points build as
+arenas within an invocation. The check copies the shared provider sources unchanged into scratch
+for sibling imports. Their scalar test entry points build as
 separate programs. Only the cleanup scheduler is also in the core join.
 Their observations establish replay for the stated game inputs.
 General registered Look operations, persistent mixed-owner maps and a
 pinned World mark cursor remain outside these implementations.
 
+## Prepared directories and World reads
+
+The [Fragile replay](copies.lsrk) reserves the inactive directory
+before preparation. A failed clone or deadline cancels the epoch.
+A release that panics after the serial advances leaves the new bank
+published. The [scope directory](declarations.lsrk) maps keys to
+their declaration positions and versions, preserving encounter order
+in the separate staging list. The [snapshot tests](oracle/copies.lsrk)
+clone the Looks directory, preserve holes and hidden prior values,
+and release claims on failure and retirement.
+
+The [reader replay](readers.lsrk) takes column versions, fetch terms,
+a bounded read span and the caller's membership and stamp windows.
+The sorted mask selects the effective changed rows. Page and stamp
+probes, hits and member visits feed the shared meter. The stock
+Disjoint and Outside games supply the acceptance predicates and
+discovery counters. The [sparse page check](oracle/table.lsrk)
+also checks the full slots counted after shrinking and reset.
+
+These games have fixed producers and explicit page inputs. The
+complete game still needs live page selection, the retained observer,
+a joint commit of the typed reverse maps and per-run allocation data.
+See [requests to the lead](NOTES.md#for-the-lead).
+
 ## Running checks
 
 Source the coordinator environment to supply LASER, LASER_LEAN_CHECK,
-K_PIN and the pinned Rust toolchain. Use a shell with Python 3, Node
+K_PIN and the pinned Rust toolchain. Use a shell with Python 3.10 or later, Node, Clang, cc
 and Cargo on PATH and the locked dependencies cached. Core's registration
 test also needs Bun at least as new as the reference packageManager
 pin. The wrapper looks for an executable supplied by BUN, the
@@ -121,7 +170,7 @@ reference checkout for the second command.
 ./check.sh
 ```
 
-The first command verifies and builds the release library and the six
+The first command verifies and builds the release library and the ten
 separate K programs for native64 and wasm32 using committed sources. The full command also rebuilds
 the Rust vectors, compares generated inputs and runs core and Drift in
 a scratch overlay. It prints a fresh directory on the first line and
@@ -133,17 +182,27 @@ After merging providers, run `./check.sh inputs` to check the pin and
 recompute the library, main, extra, warm, game and adapter digests
 without Rust. This command checks the compiler and checker hashes too.
 If they changed, run the full check and review its scratch receipt
-before replacing the recorded file.
+before replacing the recorded file. The inputs and full commands
+also check the [Store sweep hashes](oracle/mutations/seams/store.json).
+For a changed implementation or vector, repeat the relevant sweep
+as described in [the audit notes](research.md#updated-sweeps).
 
 Use `./check.sh replay` for the main three-arm tests, `./check.sh extra`
 for key, clock, turn, break and dependency edits, and `./check.sh folds`
 for the fold tests. Use `./check.sh warm` for the retained rows.
-For the individual typed games, pass `copies`, `cleanup`, `machine`,
-`readers`, `instances` or `declarations` to `./check.sh`.
+For individual games, pass `pair`, `field`, `batch`, `staging`, `copies`,
+`cleanup`, `machine`, `readers`, `instances` or `declarations` to `./check.sh`.
+Both `readers` and the full command inject a short meter reservation
+in scratch. A separate control replaces the refusal with success.
 The full command also runs the private storage fixtures and all
 replay programs on release wasm32. The adapter
 records successful K returns for each binding and fails if a probe
-accepts an injected early return. A separate release game compares
+accepts an injected early return. The last step also changes one
+successful K output at a time. Every binding must expose that change
+to the probe. For each binding a separate control substitutes the
+Rust answer for the probe inputs and must fail this check. The
+input check covers the adapter sources and the control count.
+A separate release game compares
 typed cache behavior with stock Rust, including callback failure and
 recursive initialization. All compared values here are integral or
 byte strings.
@@ -153,10 +212,11 @@ resident memory of the combined sorting process. The results describe
 only the target-order workload. See [the audit notes](research.md) for
 mutation commands and the limits of the implementation.
 
-The core join includes 804 lines of Frames K. The five additional
-game modules contain 411 lines of K. Separate scaffolding comprises
-824 lines of Rust harvesters, 1,927 lines of K tests and private
-providers, 1,008 lines of Python, 19 lines of JavaScript and a
-45-line shell entry. The adapter directory adds 552 lines of Rust,
-Python and shell. Counts exclude generated bindings, vectors and
-upstream fixtures.
+The core join includes 804 lines of Frames K. Nine additional
+modules contain 910 lines of K. Separate scaffolding comprises
+990 lines of Rust harvesters, 3,176 lines of K tests and private
+providers, 1,262 lines of Python, 47 lines of JavaScript, 92 lines
+of C including the allocator header and a 52-line shell entry.
+The two Store sweep checks add 122 lines of Python.
+The adapter directory adds 693 lines of Rust, Python and shell.
+Counts exclude generated bindings, vectors and upstream fixtures.

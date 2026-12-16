@@ -43,6 +43,40 @@ pub fn catalog_case(r: &mut BakedSession, plan: &Plan, bits: u32, query: u32) {
     }
     assert_eq!(names, r.pending());
     crate::vector("catalog", &input, &table);
+    let mut observed = crate::catalog_loan::Observations::new((0..n).map(|_| false), n);
+    let mut columns = vec![];
+    for i in 0..n {
+        for (c, v) in [
+            r.resource_is_placeholder[i],
+            r.resource_reads_store[i],
+            r.resource_draws_entropy[i],
+            r.resource_pending[i],
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            observed.set(i, c as u8, !v);
+            observed.set(i, c as u8, v);
+            columns.push(v as u8);
+        }
+    }
+    match (query % 3, n) {
+        (0, _) => crate::vector(
+            "flags",
+            observed.request(0),
+            &r.resource_reads_store
+                .iter()
+                .map(|&v| v as u8)
+                .collect::<Vec<_>>(),
+        ),
+        (1, _) | (_, 0) => crate::vector("flags", observed.request(1), &columns),
+        _ => {
+            let i = (bits as usize) % n;
+            let mut query = seam_bytes([2, i as u32]);
+            query.extend(&table);
+            crate::vector("flags", &query, &columns[4 * i..4 * i + 3]);
+        }
+    }
     let op = 1 + (query % 3) as u8;
     let key = r
         .plan

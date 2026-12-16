@@ -5,8 +5,8 @@ This answers `AUDIT.md` (round 2, opus, revision `513a16a27`) and
 `./check.sh` in this directory unless the line says otherwise. STEER named
 compiler `91ed8193`; Update 6 of `COMPILER.md` moved the pin to `335a4d45`
 during this round, and the branch merges `origin/port/exact3` at that pin.
-The final check ran under `335a4d45` with Rust 1.100.1. Counts are from the
-run recorded in `evidence.json`.
+The final check ran under `335a4d45` with Rust 1.100.1. Its counts are in
+`evidence.json`.
 
 ## AUDIT.md
 
@@ -87,6 +87,26 @@ text like every other non-ID. The directed sessions in `oracle/ref.rs`
 (`session_directed`) cover the empty, invalid, leading-zero and overflowing
 IDs between a blocked retire and the same ID again.
 
+### Assistant and notice text was compared nowhere in the session scripts
+
+The session scripts compared every view field except the blocks of
+assistant and notice entries. Both sides reduced those to the tag 11,
+because K hands their Markdown to the adapter and the K replay cannot
+render it. The `through_k` run used the same hash, so the replies
+(`Answered`, `Completed`, `Skipped`), `/help`, background notices and
+`/stress` lines were checked only by the fixed transcripts. The kmutate
+survivors in `ha_finish` and `/stress` showed it.
+
+- Both sides now hash such a block list as one Markdown text.
+  - In `oracle/ref.rs`, `md_of` writes Rust's text and code blocks back as
+    Markdown. It asserts that the text renders to the same blocks.
+  - In `oracle/test.lsrk`, `ha_mdhash` takes K's deferred source as it is,
+    or writes K's literal blocks back the same way.
+  - A list holding another kind of block (the `/diff` lines) is compared
+    in full.
+- No divergence was found. The 40 seeded and 17 directed scripts pass
+  with the stronger hash.
+
 ### Dead code removed
 
 `ha_blocks` carried a reader mode that was always off and table widths
@@ -117,14 +137,35 @@ seed 2. The samples are in `oracle/kmutate`. Responses to the survivors:
   - K defers assistant and notice Markdown to the adapter, so their block
     lists are compared only as the deferral tag. The fixed transcripts
     compare the blocks of `/diff`, `/unicode` and `/ascii`.
-- K tests `test_key_refusals` and `test_lib_refusals` cover short loans,
-  invalid UTF-8, unknown ids and statuses, exact capacity and the
-  driver's steps.
+- `session_directed` adds scripts for:
+  - approval `always` followed by tool prompts;
+  - prompts queued behind a pending tool;
+  - tool prompts in upper and mixed case and at the length of the needle.
+- `stress_counts` gives the entries `/stress` adds for 19 arguments,
+  and lines 1 to 1000 at each width, from the Rust view.
+- K tests:
+  - `test_key_refusals` and `test_lib_refusals` cover short loans,
+    invalid UTF-8, unknown ids and statuses, exact capacity and the
+    driver's steps.
+  - `test_session_loans` runs 19 session calls. Each runs once with ample
+    loans, then with the table, log, queue and toast loans cut to every
+    size from what is in use. Every short call must refuse. The first
+    call that answers must leave the same table, log, queue and toast as
+    the ample call.
+  - `test_retire_offsets` and `test_retire_high_ids` check payload offsets
+    after a retire and IDs up to 4294967295.
+  - `test_session_seq_and_utf8` checks sequence numbers above 2^32 and
+    UTF-8 refusals.
+  - `test_complete_paths` checks host completions.
 - `mutation-survivors.tsv` gives the reason for each equivalent change.
 
 `python3 oracle/recheck.py oracle/kmutate/*.tsv` reapplies every survivor
 to the current source. Its output is `oracle/rechecked.tsv`: every row is
 `refused` or `equivalent`.
+
+Counts: 1341 sampled changes, 1158 refused at once, 183 survived, none timed
+out. On recheck 146 are refused and 37 are equivalent. The recheck
+ran under 335a4d45.
 
 ## Coverage
 

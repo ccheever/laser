@@ -1,0 +1,34 @@
+// After the backup process has acknowledged the request, publish the
+// ledger receipt, optional trust receipt and directory in that order.
+pub record XtcBackup:
+	ledger: u32
+	trust: u32
+	pending: u32
+	failed: u32
+
+pub fn xtc_backup_new(trusted: bool) -> XtcBackup:
+	facets no_gc, fuel
+	var slot: u32=0
+	if trusted: slot=2
+	return XtcBackup(ledger: 1,trust: slot,pending: 1,failed: 0)
+
+pub fn xtc_backup_slot(row: XtcBackup) -> u32:
+	requires row.pending>=1 and row.pending<=8
+	facets no_gc, fuel
+	if row.pending<=2: return row.ledger
+	if row.pending<=4: return row.trust
+	return 0
+
+// 1,3 stage. 2,4 persist. 5 sync. 6 observe. 7 done. 8 failed.
+// There is no rollback of an already published receipt.
+pub fn xtc_backup_finish(edit row: XtcBackup, op: u32, ok: bool) -> u32:
+	requires row.pending>=1 and row.pending<=8
+	facets no_gc, fuel
+	if row.pending!=op or op>6: return 255
+	if not ok:
+		row.failed=op
+		row.pending=8
+	else:
+		row.pending=op+1
+		if op==2 and row.trust==0: row.pending=5
+	return row.pending

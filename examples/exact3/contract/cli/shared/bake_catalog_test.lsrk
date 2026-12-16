@@ -1,0 +1,49 @@
+from "shared.lsrk" import CliBakedSession
+from "bake_catalog.lsrk" import CliCatalogSession, cli_catalog_session, cli_catalog_find, cli_catalog_publish, cli_catalog_flags
+
+fn cli_example_catalog(id: u32) -> CliCatalogSession:
+	let s=CliBakedSession(plan: 11,tree: 33,frames: 44,roots: 55,sites: 66,journal: 77,resource_sources: 8,resources: 9,resource_args: 10,resource_is_placeholder: 11,resource_pending: 12,resource_reads_store: 13,resource_draws_entropy: 14,bake_warnings: 15,viewport: 16,epoch_at_zero: 512,utc_offset: 2,root_font_size: 4096,eval: 12)
+	return cli_catalog_session(s:,catalog: id)
+
+pub fn test_cli_catalog_row() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliCatalogSession]=arena_new(0)
+	var tiny: Arena[CliCatalogSession]=arena_new(1)
+	var dst: FixedArray[u8,16]=fixed_new()
+	let input=b"\x00\x02\x00\x00\x00\x01\x00\x01\x00\x01\x00\x00\x00a\x01\x01\x01\x01\x01\x00\x00\x00z"
+	let session=cli_example_catalog(4)
+	if cli_catalog_find(rows:,plan: 11,eval: 12)!=4294967295: return false
+	if cli_catalog_publish(edit rows: tiny,session:,input:,edit scratch: dst.as_mut_slice())!= -1: return false
+	if cli_catalog_publish(edit rows:,session:,input:,edit scratch: dst.as_mut_slice())!=16: return false
+	if cli_catalog_find(rows:,plan: 11,eval: 12)!=0: return false
+	if cli_catalog_find(rows:,plan: 12,eval: 12)!=4294967295 or cli_catalog_find(rows:,plan: 11,eval: 0)!=4294967295: return false
+	if rows.at(0).catalog!=4 or rows.at(0).resources!=9 or rows.at(0).epoch_at_zero!=512: return false
+	if cli_catalog_flags(data: dst.as_slice(),index: 0)!=5 or cli_catalog_flags(data: dst.as_slice(),index: 1)!=15: return false
+	if cli_catalog_flags(data: dst.as_slice(),index: 2)!=4294967295: return false
+	for i in 0..<16:
+		if cli_catalog_flags(data: dst.as_slice().take(i),index: 1)!=4294967295: return false
+	dst[0]=1
+	if cli_catalog_flags(data: dst.as_slice(),index: 1)!=4294967295: return false
+	dst[0]=2
+	dst[10]=16
+	if cli_catalog_flags(data: dst.as_slice(),index: 1)!=4294967295: return false
+	return dst[9]==97 and dst[15]==122
+
+pub fn test_cli_catalog_refresh() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliCatalogSession]=arena_new(0)
+	var dst: FixedArray[u8,4]=fixed_new()
+	let input=b"\x00\x00\x00\x00\x00"
+	if cli_catalog_flags(data: b"\x01\x00\x00\x00\x06\x00\x00\x00\x00",index: 0)!=6: return false
+	let session=cli_example_catalog(3)
+	if cli_catalog_publish(edit rows:,session:,input:,edit scratch: dst.as_mut_slice())!=4: return false
+	if cli_catalog_publish(edit rows:,session:,input:,edit scratch: dst.as_mut_slice())!= -2: return false
+	if cli_catalog_publish(edit rows:,session: cli_example_catalog(4294967295),input:,edit scratch: dst.as_mut_slice())!= -2: return false
+	let next=cli_example_catalog(0)
+	if cli_catalog_publish(edit rows:,session: next,input: b"",edit scratch: dst.as_mut_slice())!= -2: return false
+	if cli_catalog_publish(edit rows:,session: next,input: b"\x01\x00\x00\x00\x00",edit scratch: dst.as_mut_slice())!= -2: return false
+	if cli_catalog_publish(edit rows:,session: next,input: input.take(1),edit scratch: dst.as_mut_slice())!= -2: return false
+	if cli_catalog_publish(edit rows:,session: next,input:,edit scratch: dst.as_mut_slice().take_mut(3))!= -1: return false
+	if rows.len!=1 or rows.at(0).catalog!=3: return false
+	if cli_catalog_publish(edit rows:,session: next,input:,edit scratch: dst.as_mut_slice())!=4: return false
+	return rows.len==1 and rows.at(0).catalog==0

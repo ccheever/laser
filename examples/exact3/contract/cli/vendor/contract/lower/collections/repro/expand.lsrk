@@ -1,0 +1,3 @@
+// contract/syntax/PLAN.md. Action expansion diagnoses recursive writes.
+pub fn cl_col_repro_expand(file: u32, edit diagnostics: Slice[u32]) -> u32:
+  return cs_expand_file(file, edit diagnostics:)

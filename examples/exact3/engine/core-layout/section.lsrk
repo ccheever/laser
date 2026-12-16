@@ -67,3 +67,26 @@ pub fn cl_order(owner_kind, count: u32, items: Slice[ClSection], edit plan: Slic
 	if foot!=CL_AUTO_GROUP:
 		p=cl_append_rows(items:, start: foot+1, end: foot+1+items[foot].children, group: foot, pos: p, edit plan:)
 	return p
+
+// 0 other, 1 table, 2 caption, 3 group, 4 row, 5 cell.
+@export_abi
+pub fn cl_table_part(kind: u32) -> u32:
+	if kind==15: return 1
+	if kind==16: return 2
+	if cl_section(kind:): return 3
+	if kind==20: return 4
+	if kind==21: return 5
+	return 0
+
+// 0 no independent grid, 1 table, 2 block, 3 items, 4 request parent.
+@export_abi
+pub fn cl_table_context(kind: u32, written, hidden, items: bool, parent: u32) -> u32:
+	let part=cl_table_part(kind:)
+	if part==1:
+		if not written: return 1
+	else:
+		if part!=3 and part!=4: return 0
+		if parent==4: return 4
+		if parent!=3 and (parent!=2 or not written or hidden): return 0
+	if items: return 3
+	return 2

@@ -1,0 +1,76 @@
+// The adapter flattens a validated Naga module. Function records begin
+// with arity and expression count, followed by (tag, operand) pairs
+// and then calls (callee, arity, arguments...). Offsets include a final
+// sentinel. Callees precede callers and load pointers precede loads.
+fn gb_sample(graph: Slice[u32], base, expr: u32, edit marks: Arena[u32], edit globals: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var id=expr
+	while id<graph[base+1]:
+		let p=base+2+id*2
+		let kind=graph[p]
+		let value=graph[p+1]
+		if kind==1:
+			if value>=globals.len: return false
+			globals[value]=1
+			return true
+		if kind==2:
+			if value<graph[base]: marks[base+1+value]=1
+			return true
+		if kind!=3: return true
+		if value>=id: return false
+		id=value
+	return false
+
+// First mark reachable functions backwards. Then propagate sampled
+// parameters forwards. A sampled argument is independent of every other
+// argument, so a union per formal is sufficient even for repeated calls.
+fn gb_walk(offsets, graph: Slice[u32], edit globals: Slice[u8], budget: u32) -> bool:
+	facets no_gc, fuel
+	if offsets.len<2: return false
+	let n=offsets.len-1
+	if offsets[0]!=0 or offsets[n]!=graph.len: return false
+	var marks: Arena[u32]=arena_new(budget)
+	for i in 0..<graph.len:
+		if not marks.push(0): return false
+	for i in 0..<globals.len:
+		globals[i]=0
+	for k in 0..<n:
+		let i=n-1-k
+		let base=offsets[i]
+		let end=offsets[i+1]
+		if end>graph.len or base>end or end-base<2: return false
+		if graph[base]>end-base-1 or graph[base+1]>(end-base-2)/2: return false
+		if k==0: marks[base]=1
+		if marks[base]==0: continue
+		var p=base+2+graph[base+1]*2
+		while p<end:
+			if end-p<2: return false
+			let callee=graph[p]
+			let arity=graph[p+1]
+			if callee>=i or arity>end-p-2: return false
+			let target=offsets[callee]
+			if target>=base or graph[target]!=arity: return false
+			marks[target]=1
+			p+=2+arity
+	for i in 0..<n:
+		let base=offsets[i]
+		if marks[base]==0: continue
+		let count=graph[base+1]
+		for j in 0..<count:
+			let p=base+2+2*j
+			if graph[p]==4:
+				if not gb_sample(graph:, base:, expr: graph[p+1], edit marks:, edit globals:): return false
+		var p=base+2+count*2
+		while p<offsets[i+1]:
+			let target=offsets[graph[p]]
+			let arity=graph[p+1]
+			for j in 0..<arity:
+				if marks[target+1+j]==1:
+					if not gb_sample(graph:, base:, expr: graph[p+2+j], edit marks:, edit globals:): return false
+			p+=2+arity
+	return true
+
+@export_abi
+pub fn gb_filter(offsets, graph: Slice[u32], edit globals: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return gb_walk(offsets:, graph:, edit globals:, budget: 0)

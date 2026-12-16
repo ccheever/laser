@@ -1,0 +1,56 @@
+from "resolution.lsrk" import ct_resolve_name, ct_resolve_member, ct_resolve_text
+
+pub fn test_ct_resolve_names() -> bool:
+	let responses=b"\x03\x02\x08\x28\x04\x09\x06\x05\x0b\x0a\x07\x29\x2a\x2c"
+	for i in 0..<14:
+		if ct_resolve_name(probe: 1+i/2,found: i%2,name: b"n")!=as_u32(responses[i]): return false
+	if ct_resolve_name(probe: 0,found: 1,name: b"")!=0: return false
+	if ct_resolve_name(probe: 8,found: 1,name: b"")!=0: return false
+	if ct_resolve_name(probe: 1,found: 2,name: b"x")!=0: return false
+	if ct_resolve_name(probe: 6,found: 1,name: b"x-y")!=41: return false
+	if ct_resolve_name(probe: 6,found: 0,name: b"x-y")!=43: return false
+	if ct_resolve_name(probe: 6,found: 0,name: b"-")!=43: return false
+	if ct_resolve_name(probe: 6,found: 0,name: b"n-")!=43: return false
+	return ct_resolve_name(probe: 6,found: 0,name: b",.")==7
+
+pub fn test_ct_resolve_members() -> bool:
+	if ct_resolve_member(probe: 1,answer: 0,field: b"id")!=45: return false
+	if ct_resolve_member(probe: 1,answer: 1,field: b"id")!=2: return false
+	if ct_resolve_member(probe: 1,answer: 2,field: b"id")!=0: return false
+	if ct_resolve_member(probe: 0,answer: 0,field: b"a")!=0: return false
+	if ct_resolve_member(probe: 3,answer: 0,field: b"a")!=0: return false
+	if ct_resolve_member(probe: 2,answer: 13,field: b"a")!=0: return false
+	for tag in 0..<13:
+		var expected:u32=5
+		if tag==7: expected=4
+		if tag==10: expected=3
+		if ct_resolve_member(probe: 2,answer: tag,field: b"length")!=expected: return false
+	let keys=b"length map filter join includes startsWith endsWith concat slice indexOf split count size "
+	var start:u32=0
+	for i in 0..<keys.len:
+		if keys[i]!=32: continue
+		if ct_resolve_member(probe: 2,answer: 3,field: keys.tail(start).take(i-start))!=5: return false
+		start=i+1
+	if ct_resolve_member(probe: 2,answer: 12,field: b"si")!=46: return false
+	if ct_resolve_member(probe: 2,answer: 12,field: b"size ")!=46: return false
+	return ct_resolve_member(probe: 2,answer: 0,field: b"") == 46
+
+fn ct_resolve_bytes(code:u32, expected:Slice[u8]) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	for n in 0..<expected.len:
+		if ct_resolve_text(code:,a: b"item",b: b"fix",edit dst: dst.as_mut_slice().take_mut(n))!=4294967295: return false
+		if dst[0]!=0: return false
+	if ct_resolve_text(code:,a: b"item",b: b"fix",edit dst: dst.as_mut_slice().take_mut(expected.len))!=expected.len: return false
+	return dst.as_slice().eq_at(0,expected) and dst[expected.len]==0
+
+pub fn test_ct_resolve_messages() -> bool:
+	if not ct_resolve_bytes(code: 40,expected: b"rename the value shadowing `item` to read that collection in one windowed list"): return false
+	if not ct_resolve_bytes(code: 41,expected: b"read `item` with `pending(item)`, `failed(item)` or `failure(item)`"): return false
+	if not ct_resolve_bytes(code: 42,expected: b"unknown name `item`"): return false
+	if not ct_resolve_bytes(code: 43,expected: b"unknown name `item` (a name may contain hyphens, as in CSS, so subtraction between two names needs spaces: `a - b`)"): return false
+	if not ct_resolve_bytes(code: 44,expected: b"unknown name `item`; did you mean `fix`?"): return false
+	if not ct_resolve_bytes(code: 45,expected: b"read a write result's `id` after a named origin `add` in the same action block"): return false
+	if not ct_resolve_bytes(code: 46,expected: b"`item` has no fields"): return false
+	if not ct_resolve_bytes(code: 47,expected: b"`item` has no fields: fix"): return false
+	var dst: FixedArray[u8,1]=fixed_new()
+	return ct_resolve_text(code: 48,a: b"",b: b"",edit dst: dst.as_mut_slice())==0

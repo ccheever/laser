@@ -1,0 +1,10 @@
+// Positions in the publisher's private word arena, never foreign pointers.
+pub record CePublishPart:
+	start: u32
+	stop: u32
+	events: u32
+
+pub record CePublishEvent:
+	key: u64
+	payload: u64
+	size: u32

@@ -42,6 +42,15 @@ pub fn replay(){
         rec.fault=FaultKind::IbexBytecode{module_id:1,bytecode_offsets:offsets,error_code:"π".into()};
         let _=capture(&rec,&a);
     }
+    rec.fault=FaultKind::ContractPlanSite{site_id:43,refusal_code:"E".into()};
+    assert!(matches!(capture(&rec,&a),Err(SymbolicationError::UnknownSite(_))));
+    for reason in [RollbackReason::ExplicitReportUnhealthy,RollbackReason::SchemaIncompatibility] {
+        rec.fault=FaultKind::OtaRollback(RollbackEvent{
+            demoted_release:ReleaseId{sequence:5,manifest_sha256:[0x11;32]},
+            recovered_to:ActiveRelease::Embedded,reason,abnormal_exit_count:1,
+        });
+        capture(&rec,&a).unwrap();
+    }
     for cap in [0,1,2,3,7,10] {
         let mut q=FaultSinkQueue::new(cap);
         for count in [5,3,0,9]{

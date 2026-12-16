@@ -47,11 +47,13 @@ fn cl_g_timing(s: Slice[u8], start: u32, edit dst: Slice[u8]) -> u32:
 
 // Eight transitions and 64 linear stops per timing function. Reserve
 // one more scratch row for the parser's over-limit diagnostic.
+// 9 * (11 + 2 * 64) = 1251. A short scratch write can only describe
+// a rejected list (stops are staged before their count is checked).
+// Preserve that text. Only a short caller destination needs a retry.
 fn cl_g_transition_text(s: Slice[u8], card: bool, start: u32, edit dst: Slice[u8]) -> u32:
   var rows:FixedArray[f64,1400]=fixed_new()
   var meta:FixedArray[u32,4]=fixed_new()
   let status=motion_transitions_parse(s:, edit dst: rows.as_mut_slice(), edit meta: meta.as_mut_slice())
-  if status==MOTION_PARSE_SHORT: return CL_NONE
   if status!=0: return cl_put(edit dst:, pos: start, part: s)
   var pos=start
   var edge:u32=0
@@ -155,7 +157,9 @@ fn cl_g_animation_allowed(x: Slice[u8], table: u32, s: Slice[u8], names: bool) -
   var rows:FixedArray[f64,1400]=fixed_new()
   var meta:FixedArray[u32,9]=fixed_new()
   let status=motion_animations_parse(s:, linked: true, edit rows: rows.as_mut_slice(), edit meta: meta.as_mut_slice())
-  if status!=0: return status!=MOTION_PARSE_SHORT
+  // Even nine full rows take only 9 * (17 + 2 * 64) = 1305 slots.
+  // Rust allows an unparseable animation, including excess stops.
+  if status!=0: return true
   var at:u32=0
   for i in 0..<meta[7]:
     let name=s.tail(motion_anim_index(rows[at])).take(motion_anim_index(rows[at+1]))

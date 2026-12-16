@@ -29,5 +29,7 @@ pub fn gb_time(runs: u32) -> GbTimer:
 pub fn gb_elapsed(timer: GbTimer, ns: f64) -> GbTimer:
 	if timer.remaining==0: return timer
 	var best=timer.best
+	// IEEE minimumNumber treats -0 as smaller in either operand order.
 	if ns<=best: best=ns
+	if f64_to_bits(timer.best)==0x8000000000000000 and f64_to_bits(ns)==0: best=timer.best
 	return GbTimer(remaining: timer.remaining-1, best:)

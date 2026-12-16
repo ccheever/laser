@@ -12,10 +12,23 @@ state[1]=1|state[1]=0
 apple-idle-timer|apple-idle-times
 v>255|v>254
 if (seen&bit)!=0|if (seen&bit)==32
-bit=4|bit=1
+idx+2|idx+1
 state[1]==0 and state[3]|state[1]!=0 and state[3]
 png.len<8|png.len<9
 (c>=48 and c<=57)|(c>=48 and c<=56)
 i-start>dst.len|i-start>=dst.len
 home<=hole or home>i|home<=hole and home>i
 if bi_quad(s:,at: p+2)>65535|if bi_quad(s:,at: p+2)>55295
+if index>=4: return|if index>4: return
+if as_u32(step)!=5|if as_u32(step)==5
+if index>=5: return BI_BAD|if index>5: return BI_BAD
+if bi_exhausted(state): return 2|if bi_exhausted(state): return 1
+if n>0x7fffffff|if n>=0x7fffffff
+return bi_wake(edit state: dst,op: 3,arg: 0)|return bi_wake(edit state: dst,op: 2,arg: 0)
+if last and i+1==s.len|if last and i+2==s.len
+if need!=have or not bi_equal|if need==have or not bi_equal
+if first and (bi_equal|if not first and (bi_equal
+if requested<=limit|if requested<limit
+if dir[1+2*mid]<token|if dir[1+2*mid]<=token
+if old==as_u64(n-1)|if old==as_u64(n)
+return current or dir[0]!=0|return current and dir[0]!=0

@@ -27,3 +27,43 @@ Release each loan when the call returns. Keep the table and storage
 together across a pause. Discard a trapped draft. The test borrower
 in [test_targets.lsrk](shared/test_targets.lsrk) exercises the import
 and edit contracts directly.
+
+## Pending out-of-flow entries
+
+Import `FxPending` and its five functions from
+[pending.lsrk](shared/pending.lsrk). The record stores `head` then
+`count`, both u32 slot counts. Each slot holds 17 u64 words from
+[layout/api's projection](vendor/layout/api/projection.lsrk).
+Allocate storage separately. Preserve it and the record together
+across a pause. For every loan, the span must hold at least
+`17 * (head + count)` words. Use disjoint inputs and outputs.
+
+| Function | Contract |
+| --- | --- |
+| `fx_pending_new` | Create an empty queue at offset zero. |
+| `fx_pending_need` | Supply capacity in words. Zero admits an append. One means exhausted. Any larger result requests that many initialized words with the old prefix preserved. |
+| `fx_pending_push` | Supply exactly 17 input words. Zero means the new entry is live. Any other result has the same meaning as for `fx_pending_need` and leaves both loans unchanged. |
+| `fx_pending_at` | Supply a logical index less than count and a 17-word destination. Copy the entry without consuming it. |
+| `fx_pending_pop` | Supply a 17-word destination. False means empty and leaves the output unchanged. True consumes the first entry and resets the head when the queue drains. |
+
+The [sibling caller](shared/test_pending.lsrk) covers growth,
+compaction, preservation of a free tail slot, empty output, capacity
+limits and the width and range checks.
+
+## Child cursor selection
+
+Import `fx_children_open` from [factory.lsrk](shared/factory.lsrk).
+For a sibling build, stage `child_api.lsrk` by joining the API
+owner's [schema](vendor/layout/api/shared.lsrk) and [cursor
+operations](vendor/layout/api/tree/children.lsrk) in that order.
+Keep the private node key in that module. The combined build already
+contains both sources.
+
+Pass the frozen `FxFrame.measured` value widened to u32, the
+parent index and generation, and a writable slice of at least five
+u32 words. Zero requests raw children and one requests measured
+children. Return the API's success flag. On success its first
+five words hold the raw flag, depth one, parent index, generation
+and initial position. Consume the returned cursor for this question.
+The tag stays in the frame across pauses. See the [sibling
+test](shared/test_factory.lsrk) for the exact word order and guards.

@@ -1,0 +1,92 @@
+{
+  "workload": "bitmap admission",
+  "calls": 1000000,
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "uptime": "17:50  up 34 days, 23:23, 2 users, load averages: 32.34 31.71 44.25",
+  "pairs": [
+    {
+      "k": {
+        "ns": 1883834,
+        "peak_bytes": 2080768,
+        "checksum": 1332930
+      },
+      "rust": {
+        "ns": 1580083,
+        "peak_bytes": 2080768,
+        "checksum": 1332930
+      }
+    },
+    {
+      "rust": {
+        "ns": 1386125,
+        "peak_bytes": 2080768,
+        "checksum": 1332930
+      },
+      "k": {
+        "ns": 1865916,
+        "peak_bytes": 2080768,
+        "checksum": 1332930
+      }
+    },
+    {
+      "k": {
+        "ns": 1679583,
+        "peak_bytes": 2064384,
+        "checksum": 1332930
+      },
+      "rust": {
+        "ns": 1368542,
+        "peak_bytes": 2080768,
+        "checksum": 1332930
+      }
+    },
+    {
+      "rust": {
+        "ns": 1369250,
+        "peak_bytes": 2080768,
+        "checksum": 1332930
+      },
+      "k": {
+        "ns": 2288833,
+        "peak_bytes": 2080768,
+        "checksum": 1332930
+      }
+    },
+    {
+      "k": {
+        "ns": 2343333,
+        "peak_bytes": 2080768,
+        "checksum": 1332930
+      },
+      "rust": {
+        "ns": 1478667,
+        "peak_bytes": 2080768,
+        "checksum": 1332930
+      }
+    },
+    {
+      "rust": {
+        "ns": 1629750,
+        "peak_bytes": 2080768,
+        "checksum": 1332930
+      },
+      "k": {
+        "ns": 1883125,
+        "peak_bytes": 2064384,
+        "checksum": 1332930
+      }
+    },
+    {
+      "k": {
+        "ns": 1899875,
+        "peak_bytes": 2080768,
+        "checksum": 1332930
+      },
+      "rust": {
+        "ns": 1654709,
+        "peak_bytes": 2080768,
+        "checksum": 1332930
+      }
+    }
+  ]
+}

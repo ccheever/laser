@@ -1,0 +1,93 @@
+from "shared.lsrk" import CliCompileSession, CliCompileCx, CliActivePolicy, CliWorkspacePolicy, CliRequest, CliCompletion, CliResult
+from "context.lsrk" import cli_context_empty
+from "session_state.lsrk" import cli_session_new
+from "with_context.lsrk" import CliSessionCall, cli_call_new, cli_call_open, cli_call_resume
+
+fn cli_example_request(op: u32) -> CliRequest:
+	return CliRequest(session: 2,generation: 5,sequence: 1,op: op,handle: 10,flags: 1,start: 0,length: 0,offset: 0)
+
+fn cli_example_reply(sequence, status: u32) -> CliCompletion:
+	return CliCompletion(session: 2,generation: 5,sequence: sequence,result: 12,errno: status,mode: 0,size: 0,device: 0,inode: 0)
+
+pub fn test_cli_session_callback() -> bool:
+	facets no_gc, fuel
+	var session=cli_session_new(store: 2,cache: 1)
+	var active: Arena[CliActivePolicy]=arena_new(0)
+	var policies: Arena[CliWorkspacePolicy]=arena_new(0)
+	var call=cli_call_new(cli_example_request(21),cli_context_empty(5))
+	let reply=cli_example_reply(sequence: 1,status: 0)
+	if call.open or call.active_first!=0 or call.context.contract_overlays!=5: return false
+	if cli_call_resume(edit call:,edit session:,edit active:,reply:).status!=6: return false
+	if cli_call_open(edit call:,session:,policies:,edit active:,request: cli_example_request(20)): return false
+	if cli_call_open(edit call:,session:,policies:,edit active:,request: cli_example_request(35)): return false
+	session.workspace_policy=0
+	if cli_call_open(edit call:,session:,policies:,edit active:,request: cli_example_request(21)): return false
+	if not policies.push(CliWorkspacePolicy(root: 5,max_file_bytes: 10,max_total_read_bytes: 50)): return false
+	if not active.push(CliActivePolicy(root: 2,max_file_bytes: 1,max_total_read_bytes: 5,total_read_bytes: 1)): return false
+	if not cli_call_open(edit call:,session:,policies:,edit active:,request: cli_example_request(27)): return false
+	if call.active_first!=1 or call.context.policy!=1 or active.len!=2: return false
+	if cli_call_open(edit call:,session:,policies:,edit active:,request: cli_example_request(21)): return false
+	var cx=call.context
+	cx.design_overlay=9
+	call.context=cx
+	let stale=cli_call_resume(edit call:,edit session:,edit active:,reply: cli_example_reply(sequence: 0,status: 1))
+	if stale.status!=6 or stale.progress!=0 or stale.remaining!=0 or stale.value!=4294967295 or not call.open: return false
+	let follow=cli_call_resume(edit call:,edit session:,edit active:,reply:)
+	if follow.status!=4 or call.request.op!=28 or call.request.handle!=12 or call.request.sequence!=2: return false
+	if active.len!=2 or session.design_overlay!=4294967295 or not call.open: return false
+	let bad=cli_call_resume(edit call:,edit session:,edit active:,reply: cli_example_reply(sequence: 2,status: 1))
+	return bad.status==1 and bad.value==12 and not call.open and session.design_overlay==9 and active.len==1 and active.at(0).total_read_bytes==1
+
+pub fn test_cli_session_cancel() -> bool:
+	facets no_gc, fuel
+	var session=cli_session_new(store: 2,cache: 1)
+	var active: Arena[CliActivePolicy]=arena_new(0)
+	var policies: Arena[CliWorkspacePolicy]=arena_new(0)
+	var call=cli_call_new(cli_example_request(21),cli_context_empty(5))
+	if not cli_call_open(edit call:,session:,policies:,edit active:,request: cli_example_request(34)): return false
+	var cx=call.context
+	cx.design_overlay=8
+	call.context=cx
+	let row=CliActivePolicy(root: 2,max_file_bytes: 1,max_total_read_bytes: 5,total_read_bytes: 1)
+	if not active.push(row): return false
+	let ok=cli_example_reply(sequence: 1,status: 0)
+	if cli_call_resume(edit call:,edit session:,edit active:,reply: ok).status!=6: return false
+	active.pop()
+	session.cache=4
+	if cli_call_resume(edit call:,edit session:,edit active:,reply: ok).status!=6: return false
+	session.cache=1
+	let result=cli_call_resume(edit call:,edit session:,edit active:,reply: cli_example_reply(sequence: 1,status: 5))
+	if result.status!=5 or call.open or session.design_overlay!=4294967295: return false
+	if not cli_call_open(edit call:,session:,policies:,edit active:,request: cli_example_request(21)): return false
+	if cli_call_resume(edit call:,edit session:,edit active:,reply: ok).status!=0: return false
+	return not call.open and call.request.op==0
+
+pub fn test_cli_session_policy_stack() -> bool:
+	facets no_gc, fuel
+	var session=cli_session_new(store: 2,cache: 1)
+	var active: Arena[CliActivePolicy]=arena_new(0)
+	var policies: Arena[CliWorkspacePolicy]=arena_new(0)
+	let req=cli_example_request(21)
+	let reply=cli_example_reply(sequence: 1,status: 0)
+	var call=cli_call_new(req,cli_context_empty(2))
+	if cli_call_resume(edit call:,edit session:,edit active:,reply: cli_example_reply(sequence: 1,status: 5)).status!=6: return false
+	let row=CliActivePolicy(root: 2,max_file_bytes: 1,max_total_read_bytes: 5,total_read_bytes: 1)
+	if not active.push(row): return false
+	if not cli_call_open(edit call:,session:,policies:,edit active:,request: req): return false
+	if cli_call_resume(edit call:,edit session:,edit active:,reply:).status!=0 or active.len!=1: return false
+	if not policies.push(CliWorkspacePolicy(root: 5,max_file_bytes: 10,max_total_read_bytes: 50)): return false
+	session.workspace_policy=0
+	if not cli_call_open(edit call:,session:,policies:,edit active:,request: req): return false
+	let held=active.at(1)
+	call.active_first=0
+	if cli_call_resume(edit call:,edit session:,edit active:,reply:).status!=6: return false
+	call.active_first=1
+	if not active.push(row): return false
+	if cli_call_resume(edit call:,edit session:,edit active:,reply:).status!=6: return false
+	active.pop()
+	active.pop()
+	if cli_call_resume(edit call:,edit session:,edit active:,reply:).status!=6: return false
+	active.pop()
+	if cli_call_resume(edit call:,edit session:,edit active:,reply:).status!=6: return false
+	if not active.push(row) or not active.push(held): return false
+	return cli_call_resume(edit call:,edit session:,edit active:,reply:).status==0 and active.len==1 and not call.open

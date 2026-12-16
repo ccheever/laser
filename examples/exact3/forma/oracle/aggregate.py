@@ -8,7 +8,7 @@ import shutil
 import sys
 
 import check as core
-from production import assembly, sources
+from production import assembly, combined, sources
 
 root = Path.cwd()
 work = core.work / "combined"
@@ -91,7 +91,7 @@ def records():
 
 
 def joined(files):
-    body=assembly(files)
+    body=combined(files)
     src = work / "combined.lsrk"
     core.write(src, body)
     result["sha256"] = hashlib.sha256(body.encode()).hexdigest()
@@ -99,6 +99,13 @@ def joined(files):
     data = json.loads(core.run(core.laser, "build", src, "--release", "--lean",
                                "--static-lib", work / "libcombined.a", "--json"))
     assert data["ok"] and data["verification_mode"] == "lean4"
+    core.verify(src, "wasm32")
+    wasm = work / "combined.wasm"
+    data = json.loads(core.run(core.laser, "build", src, "--release", "--lean",
+                               "--target=wasm32", "--wasm-opt-size", "--wasm-ld-arg",
+                               "-zstack-size=1048576", "-o", wasm, "--json"))
+    assert data["ok"] and data["verification_mode"] == "lean4"
+    result["wasm_bytes"] = data["wasm_bytes"]
 
 
 def attempt(name, task):

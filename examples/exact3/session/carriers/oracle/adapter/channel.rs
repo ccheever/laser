@@ -66,7 +66,10 @@ impl Wake {
 }
 
 pub(crate) struct Carried<C> {
-    starts: Result<Starts, String>,
+    launch: SesLaunch,
+    sender: SesPost,
+    binding: SesCarrying,
+    payload: Result<Starts, String>,
     running: Option<Running>,
     #[cfg(debug_assertions)]
     starts_seen: CarrierStarts,
@@ -123,8 +126,12 @@ impl<C: CarrierValue> Carried<C> {
     pub fn new(starts: Result<Starts, String>, starts_seen: CarrierStarts) -> Self {
         #[cfg(not(debug_assertions))]
         let _ = starts_seen;
+        let binding = ses_carrier_supplied(starts.is_ok()).unwrap();
         Self {
-            starts,
+            sender: ses_carrier_sender(false, 1).unwrap(),
+            launch: ses_carrier_factory(&binding).unwrap(),
+            binding,
+            payload: starts,
             running: None,
             #[cfg(debug_assertions)]
             starts_seen,
@@ -149,25 +156,34 @@ impl<C: CarrierValue> Carried<C> {
         self.work.lookup(&self.probe);
         loop {
             let mut w = self.inbox.lock();
-            match ses_carrier_ask(&mut w.h, key, self.starts.is_ok()).unwrap() {
+            match ses_carrier_dispatch(&mut w.h, &self.launch, key).unwrap() {
                 0 => return vec![],
                 1 => {
-                    let epoch = w.h[9];
+                    let action = ses_carrier_command(&mut self.launch, &w.h).unwrap();
+                    let epoch = self.launch.epoch;
                     drop(w);
                     let inbox = self.inbox.clone();
-                    let start = self.starts.as_ref().unwrap();
+                    let start = match (action, self.launch.factory, &self.payload) {
+                        (2, 1, Ok(factory)) => factory,
+                        _ => unreachable!(),
+                    };
                     let result = Carrier::start(start(), move |heard| inbox.put(epoch, heard));
-                    assert!(
-                        ses_carrier_started(&mut self.inbox.lock().h, epoch, result.is_ok())
-                            .unwrap()
-                    );
+                    assert!(ses_carrier_spawned(
+                        &mut self.inbox.lock().h,
+                        &mut self.launch,
+                        epoch,
+                        result.is_ok()
+                    )
+                    .unwrap());
+                    #[cfg(debug_assertions)]
+                    if let Some(cell) = &self.starts_seen.count {
+                        let committed =
+                            ses_carrier_observe(&mut cell.lock().unwrap(), result.is_ok()).unwrap();
+                        assert_eq!(committed, result.is_ok());
+                    }
                     match result {
                         Ok(process) => self.running = Some(Running::Process(process)),
                         Err(why) => return vec![(capability, failed(&source, &why))],
-                    }
-                    #[cfg(debug_assertions)]
-                    if let Some(count) = &self.starts_seen.count {
-                        count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     }
                     #[cfg(test)]
                     self.work.start();
@@ -175,20 +191,39 @@ impl<C: CarrierValue> Carried<C> {
                 2 => {
                     return vec![(
                         capability,
-                        failed(&source, self.starts.as_ref().err().unwrap()),
+                        match (self.binding.result, &self.payload) {
+                            (1, Err(why)) => failed(&source, why),
+                            _ => unreachable!(),
+                        },
                     )]
                 }
                 3 => w.grow(),
                 4..=15 => unreachable!("concurrent actor"),
                 slot => {
                     w.store(slot, &capability, &source);
+                    let op = ses_carrier_post(&mut self.sender, &w.h, slot, 1, 1, key).unwrap();
+                    let current = self.sender.current;
+                    assert_eq!(
+                        (op, current.source, current.args, current.saved),
+                        (1, 1, 1, slot)
+                    );
                     drop(w);
                     #[cfg(test)]
                     {
                         self.probe.insert(key, ());
                         self.work.change_and_send();
                     }
-                    post(self.running.as_mut().unwrap(), Asked { key, source, args });
+                    let ask = Asked {
+                        key: current.ticket,
+                        source,
+                        args,
+                    };
+                    match (self.sender.kind, self.running.as_mut()) {
+                        (0, Some(Running::Process(process))) => drop(process.ask(&ask)),
+                        (1, Some(Running::Module(send))) => send(ask),
+                        _ => unreachable!(),
+                    }
+                    assert!(ses_carrier_posted(&mut self.sender, current.epoch, key).unwrap());
                     return vec![];
                 }
             }
@@ -295,7 +330,7 @@ struct Wake {
     h: Vec<u64>,
     flags: u32,
     tell: Option<HostWake>,
-    payloads: Vec<Option<Heard>>,
+    payloads: Vec<Option<(SesNotice, Heard)>>,
     #[cfg(test)]
     admit_unmatched: bool,
     #[cfg(test)]
@@ -336,6 +371,14 @@ impl Default for Wake {
 }
 
 impl Wake {
+    fn release(&mut self, slot: u32) -> Heard {
+        let (mut notice, heard) = take(&mut self.payloads, slot);
+        let (tag, ticket) = kind(&heard);
+        let mut payload = [0];
+        let action = ses_carrier_unbind(&mut notice, &self.h, ticket, &mut payload).unwrap();
+        assert_eq!((action, payload[0]), (tag + 1, slot));
+        heard
+    }
     fn transition(&mut self, op: u32, signal: bool) -> Option<HostWake> {
         self.flags = ses_carrier_wake(self.flags, op, signal, self.h[6] != 0).unwrap();
         if self.flags & 16 != 0 {
@@ -374,16 +417,20 @@ impl Inbox {
         let (tag, key) = kind(&heard);
         let mut w = self.lock();
         loop {
-            let mut slot = ses_carrier_put(&mut w.h, generation, tag, key).unwrap();
-            #[cfg(test)]
-            if w.admit_unmatched && tag == 0 && slot == 0 {
-                slot = ses_test_carrier_unmatched(&mut w.h, generation).unwrap();
+            let slot = match tag {
+                // Rust's seeded admit returns before looking up the ticket.
+                #[cfg(test)]
+                0 if w.admit_unmatched => ses_test_carrier_unmatched(&mut w.h, generation),
+                _ => ses_carrier_put(&mut w.h, generation, tag, key),
             }
+            .unwrap();
             match slot {
                 0 => return,
                 3 => w.grow(),
                 _ => {
-                    save(&mut w.payloads, slot, heard);
+                    let notice = ses_carrier_bind(generation, key, tag, slot).unwrap();
+                    assert_eq!(notice.payload, slot);
+                    save(&mut w.payloads, notice.payload, (notice, heard));
                     w.observe();
                     self.available.notify_one();
                     let tell = w.transition(3, false);
@@ -408,6 +455,6 @@ impl Inbox {
             slot = ses_carrier_receive(&mut w.h, false).unwrap();
         }
         w.observe();
-        (slot != 0).then(|| take(&mut w.payloads, slot))
+        (slot != 0).then(|| w.release(slot))
     }
 }

@@ -77,6 +77,11 @@ try:
         summary['tests']+=1
         summary['observed']+=int(bool(log))
         summary['passed']+=int(name not in failures)
+    for suite,counts in report['summary'].items():
+        cases=[v['calls'] for k,v in report['cases'].items() if k.startswith(suite+'::')]
+        counts['shared_calls']={symbol:sum(symbol in case for case in cases)
+            for symbol in sorted({sym for case in cases for sym in case if sym.startswith('cli_fe_')})}
+        if not counts['shared_calls']:report['failed_steps'].append(suite+' used no shared adapter')
     print(report['summary'])
     if integrated:
         expected=collections.Counter({k:v for k,v in suites.statuses('stock_forms').items() if k[0] in names})

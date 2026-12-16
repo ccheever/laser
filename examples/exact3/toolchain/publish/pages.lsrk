@@ -1,0 +1,29 @@
+from "types.lsrk" import XtcPreparedCatalog
+from "xtc_pages.lsrk" import XtcPageInstall, xtc_pages_new, xtc_pages_bind, xtc_pages_find, xtc_pages_finish, xtc_pages_name
+
+// The driver retains the three words unchanged between completions.
+// A stale count or a replayed terminal completion is never a new job.
+@export_abi
+pub fn xtc_publish_pages(count: u32, ok: bool, edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if state.len!=3: return 255
+	var row=xtc_pages_new()
+	var job=xtc_pages_bind(edit row:,count:)
+	let op=state[0]
+	let i=state[1]
+	if op==0:
+		if not ok or i!=0 or state[2]!=0: return 255
+	else:
+		if count!=state[2] or i>count: return 255
+		job.pending=op
+		job.cursor=i
+		if xtc_pages_finish(edit job:,op:,index: i,ok:)==255: return 255
+	state[0]=job.pending
+	state[1]=job.cursor
+	state[2]=count
+	return job.pending+256*xtc_pages_find(row:,job:)
+
+@export_abi
+pub fn xtc_publish_page_name(hash: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return xtc_pages_name(hash:,edit dst:)

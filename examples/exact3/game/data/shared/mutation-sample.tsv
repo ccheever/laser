@@ -1,0 +1,8 @@
+file	seed	sample	seeded	refused	survived	timeout	now_refused	equivalent	line_rewritten
+shared/api/shapes.lsrk	1	first	40	20	20	0	18	2	0
+shared/api/values.lsrk	1	first	40	28	12	0	11	1	0
+shared/api/diagnostics.lsrk	1	first	40	24	16	0	15	1	0
+shared/api/sort.lsrk	1	first	40	34	6	0	5	1	0
+shared/api/fields.lsrk	1	first	40	33	7	0	4	1	2
+shared/api/sort.lsrk	1	after edits	40	39	1	0	0	1	0
+shared/api/fields.lsrk	1	after edits	40	35	5	0	2	3	0

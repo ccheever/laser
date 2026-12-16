@@ -1,0 +1,276 @@
+// BoxStyle's style in the published row (box_style.lsrk), replayed against
+// what Rust's public BoxStyle answered (box_style.rs, box_style.bin), plus
+// hand cases for the words the passes read.
+
+// Apply the n declarations at pos (one count byte, then five words each:
+// property, tag, a, b, c). Returns the position after them.
+fn core_geometry_apply(data: Slice[u8], pos: u32, edit row: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires row.len>=232
+	let n=as_u32(data[pos])
+	var at=pos+1
+	for i in 0..<n:
+		let applied=core_box_style_apply(edit row:, p: data.read_u32_le(at), tag: data.read_u32_le(at+4), a: data.read_u32_le(at+8), b: data.read_u32_le(at+12), c: data.read_u32_le(at+16))
+		at+=20
+	return at
+
+// Begin a row (BoxStyle::default) and apply the declarations at pos.
+fn core_geometry_declare(data: Slice[u8], pos: u32, edit row: Slice[u32]) -> u32:
+	requires row.len>=232
+	let begun=core_computed_begin(edit row:)
+	return core_geometry_apply(data:, pos:, edit row:)
+
+// Write box i's 13 facts into rows at 13*i.
+fn core_geometry_facts(row: Slice[u32], i, columns, flags: u32, edit rows: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	requires row.len>=232 and rows.len>=26 and i<2
+	var facts: FixedArray[u32, 13]=fixed_new()
+	var parent: u32=CORE_NO_PARENT
+	if i==1: parent=0
+	if not core_box_style_facts(row:, parent:, columns:, meta: (flags&1)<<6, literal: 0, fixed: flags>>4, edit facts: facts.as_mut_slice()): return false
+	for k in 0..<13:
+		rows[13*i+k]=facts[k]
+	return true
+
+// Compare n recorded single-byte keys at pos with work[from..end].
+fn core_geometry_keys(data: Slice[u8], pos: u32, work: Slice[u32], from, end: u32) -> bool:
+	facets no_gc, fuel
+	let n=as_u32(data[pos])
+	if end<from or end-from!=n: return false
+	for j in 0..<n:
+		if work[from+j]!=as_u32(data[pos+1+j]): return false
+	return true
+
+// Compare recorded (box, answer) pairs with a per-box answer, none being 0
+// (paint) or CORE_NO_PARENT (caption).
+fn core_geometry_pairs(data: Slice[u8], pos: u32, answers: Slice[u32], none: u32) -> bool:
+	facets no_gc, fuel
+	var at=pos+1
+	for i in 0..<answers.len:
+		if answers[i]!=none:
+			if at+1>=data.len or as_u32(data[at])!=i or as_u32(data[at+1])!=answers[i]: return false
+			at+=2
+	return at==pos+1+2*as_u32(data[pos])
+
+// One recorded tree pass at pos; the position after it, or CORE_NO_PARENT.
+fn core_geometry_tree(data: Slice[u8], pos: u32, rows: Slice[u32], role: bool) -> u32:
+	facets no_gc, fuel
+	var work: FixedArray[u32, 13]=fixed_new()
+	var repeat: FixedArray[u32, 1]=fixed_new()
+	let tree=core_tree_gaps(rows:, repeated: repeat.as_slice(), role:, edit work: work.as_mut_slice())
+	if not core_geometry_keys(data:, pos:, work: work.as_slice(), from: 6, end: tree): return CORE_NO_PARENT
+	return pos+1+as_u32(data[pos])
+
+// One recorded parent and child at pos: both boxes' answers and the four
+// passes over the pair. The position after it, or CORE_NO_PARENT.
+fn core_geometry_box_pair(data: Slice[u8], start: u32, edit a: Slice[u32], edit b: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires a.len>=232 and b.len>=232
+	var rows: FixedArray[u32, 26]=fixed_new()
+	var work: FixedArray[u32, 6]=fixed_new()
+	var gaps: FixedArray[u32, 2]=fixed_new()
+	var pos=core_geometry_declare(data:, pos: start, edit row: a)
+	let fa=as_u32(data[pos])
+	pos=core_geometry_declare(data:, pos: pos+1, edit row: b)
+	let fb=as_u32(data[pos])
+	let columns=data.read_u32_le(pos+1)
+	pos+=5
+	if core_box_style_sized_image(row: a)!=(data[pos]!=0): return CORE_NO_PARENT
+	if core_box_style_viewport(row: a, meta: 0)!=(data[pos+1]!=0): return CORE_NO_PARENT
+	if core_box_style_sized_image(row: b)!=(data[pos+2]!=0): return CORE_NO_PARENT
+	if core_box_style_viewport(row: b, meta: 0)!=(data[pos+3]!=0): return CORE_NO_PARENT
+	pos+=4
+	if not core_geometry_facts(row: a, i: 0, columns:, flags: fa, edit rows: rows.as_mut_slice()): return CORE_NO_PARENT
+	if not core_geometry_facts(row: b, i: 1, columns:, flags: fb, edit rows: rows.as_mut_slice()): return CORE_NO_PARENT
+	let solver=core_solver_gaps(rows: rows.as_slice(), edit work: work.as_mut_slice())
+	if not core_geometry_keys(data:, pos:, work: work.as_slice(), from: 2, end: solver): return CORE_NO_PARENT
+	pos+=1+as_u32(data[pos])
+	if not core_paint_gaps(rows: rows.as_slice(), edit gaps: gaps.as_mut_slice()): return CORE_NO_PARENT
+	if not core_geometry_pairs(data:, pos:, answers: gaps.as_slice(), none: 0): return CORE_NO_PARENT
+	pos+=1+2*as_u32(data[pos])
+	if not core_caption_gaps(rows: rows.as_slice(), edit gaps: gaps.as_mut_slice()): return CORE_NO_PARENT
+	if not core_geometry_pairs(data:, pos:, answers: gaps.as_slice(), none: CORE_NO_PARENT): return CORE_NO_PARENT
+	pos+=1+2*as_u32(data[pos])
+	pos=core_geometry_tree(data:, pos:, rows: rows.as_slice(), role: false)
+	if pos==CORE_NO_PARENT: return pos
+	return core_geometry_tree(data:, pos:, rows: rows.as_slice(), role: true)
+
+// One recorded inspection at pos: inspect applies the initial content box
+// (box sizing, keyword 0), then the declarations, then closes the box. The
+// position after it, or CORE_NO_PARENT.
+fn core_geometry_box_inspected(data: Slice[u8], start: u32, edit a: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires a.len>=232
+	let metadata=data[start]!=0
+	let begun=core_computed_begin(edit row: a)
+	let initial=core_box_style_apply(edit row: a, p: 12, tag: 12, a: 0, b: 0, c: 0)
+	let pos=core_geometry_apply(data:, pos: start+1, edit row: a)
+	var grid: u32=0
+	if core_box_style_close(edit row: a, metadata:): grid=1
+	if grid!=as_u32(data[pos]): return CORE_NO_PARENT
+	if core_box_style_sized_image(row: a)!=(data[pos+1]!=0): return CORE_NO_PARENT
+	if core_box_style_viewport(row: a, meta: 0)!=(data[pos+2]!=0): return CORE_NO_PARENT
+	return pos+3
+
+fn core_geometry_box_style(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32, 232]=fixed_new()
+	var b: FixedArray[u32, 232]=fixed_new()
+	var pos: u32=4
+	for c in 0..<data.read_u32_le(0):
+		pos=core_geometry_box_pair(data:, start: pos, edit a: a.as_mut_slice(), edit b: b.as_mut_slice())
+		if pos==CORE_NO_PARENT: return false
+	let inspected=data.read_u32_le(pos)
+	pos+=4
+	for c in 0..<inspected:
+		pos=core_geometry_box_inspected(data:, start: pos, edit a: a.as_mut_slice())
+		if pos==CORE_NO_PARENT: return false
+	return pos==data.len
+
+// Hand cases: the words each pass reads, the kinds apply refuses, and the
+// meta bits a computed binding sets.
+@export_abi
+pub fn test_core_geometry_box_words() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32, 232]=fixed_new()
+	var facts: FixedArray[u32, 13]=fixed_new()
+	if not core_computed_begin(edit row: row.as_mut_slice()): return false
+	// A grid, absolutely positioned, aligned to its end, with a painted top
+	// and a dashed-style right side.
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 6, tag: 5, a: 3, b: 0, c: 0): return false
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 14, tag: 12, a: 258, b: 0, c: 0): return false
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 44, tag: 12, a: 3, b: 0, c: 0): return false
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 40, tag: 12, a: 2, b: 0, c: 0): return false
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 41, tag: 12, a: 3, b: 0, c: 0): return false
+	// The wrong kind for a property is refused and changes nothing.
+	if core_box_style_apply(edit row: row.as_mut_slice(), p: 6, tag: 12, a: 2, b: 0, c: 0): return false
+	if core_box_style_apply(edit row: row.as_mut_slice(), p: 3, tag: 4, a: 9, b: 0, c: 0): return false
+	if core_box_style_apply(edit row: row.as_mut_slice(), p: 21, tag: 1, a: 5, b: 0, c: 0): return false
+	if core_computed_box(row: row.as_slice(), p: 21).a!=5: return false
+	if not core_box_style_grid(row: row.as_slice()): return false
+	if not core_box_style_facts(row: row.as_slice(), parent: 7, columns: 9, meta: 4+8+256, literal: 2, fixed: 1, edit facts: facts.as_mut_slice()): return false
+	if facts[0]!=7 or facts[1]!=3 or facts[2]!=2 or facts[3]!=3 or facts[4]!=1 or facts[5]!=1 or facts[6]!=9: return false
+	// Position 258 narrows to 2 and is positioned; the top side is fixed.
+	if facts[7]!=1 or facts[8]!=0 or facts[9]!=1 or facts[10]!=2 or facts[11]!=2 or facts[12]!=0: return false
+	if not core_box_style_facts(row: row.as_slice(), parent: 7, columns: 9, meta: 1+64+128, literal: 0, fixed: 0, edit facts: facts.as_mut_slice()): return false
+	if facts[8]!=1 or facts[9]!=8 or facts[10]!=1 or facts[12]!=1 or facts[5]!=0: return false
+	// A flex box takes no columns; a defined height is not auto.
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 6, tag: 5, a: 1, b: 0, c: 0): return false
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 2, tag: 1, a: 64, b: 0, c: 0): return false
+	if not core_box_style_facts(row: row.as_slice(), parent: 7, columns: 9, meta: 0, literal: 0, fixed: 0, edit facts: facts.as_mut_slice()): return false
+	if facts[6]!=0 or facts[4]!=0 or facts[1]!=1: return false
+	// Rust narrows position to a byte but sets relative from the whole
+	// keyword: 256 is position 0 and still positioned.
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 14, tag: 12, a: 256, b: 0, c: 0): return false
+	if not core_box_style_facts(row: row.as_slice(), parent: 7, columns: 9, meta: 0, literal: 0, fixed: 0, edit facts: facts.as_mut_slice()): return false
+	if facts[2]!=0 or facts[7]!=1: return false
+	// Relative (keyword 1) is positioned.
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 14, tag: 12, a: 1, b: 0, c: 0): return false
+	if not core_box_style_facts(row: row.as_slice(), parent: 7, columns: 9, meta: 0, literal: 0, fixed: 0, edit facts: facts.as_mut_slice()): return false
+	return facts[2]==1 and facts[7]==1
+
+// The viewport predicate, the shorthands, hairlines and the grid check.
+@export_abi
+pub fn test_core_geometry_box_viewport() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32, 232]=fixed_new()
+	if not core_computed_begin(edit row: row.as_mut_slice()): return false
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 1, tag: 2, a: 10000, b: 0, c: 0): return false
+	if core_box_style_fills(row: row.as_slice()): return false
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 2, tag: 2, a: 10000, b: 0, c: 0): return false
+	if not core_box_style_fills(row: row.as_slice()) or not core_box_style_viewport(row: row.as_slice(), meta: 0): return false
+	// The facts carry the fill as 2 beside the constraint bit.
+	var facts: FixedArray[u32, 13]=fixed_new()
+	if not core_box_style_facts(row: row.as_slice(), parent: 0, columns: 0, meta: 1, literal: 0, fixed: 0, edit facts: facts.as_mut_slice()) or facts[8]!=3: return false
+	// A computed limit or root edge cannot be proven.
+	if core_box_style_viewport(row: row.as_slice(), meta: 1) or core_box_style_viewport(row: row.as_slice(), meta: 2): return false
+	// A zero minimum keeps it; a maximum does not.
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 33, tag: 1, a: 0, b: 0, c: 0): return false
+	if not core_box_style_viewport(row: row.as_slice(), meta: 0): return false
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 35, tag: 1, a: 0, b: 0, c: 0): return false
+	if core_box_style_viewport(row: row.as_slice(), meta: 0): return false
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 35, tag: 3, a: 0, b: 0, c: 0): return false
+	// Padding through the shorthand; then a gap through its own shorthand.
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 9, tag: 1, a: 64, b: 0, c: 0): return false
+	if core_box_style_fills(row: row.as_slice()) or core_computed_box(row: row.as_slice(), p: 31).a!=64: return false
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 9, tag: 1, a: 0, b: 0, c: 0): return false
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 10, tag: 2, a: 7, b: 0, c: 0): return false
+	if core_computed_box(row: row.as_slice(), p: 24).a!=7 or core_computed_box(row: row.as_slice(), p: 25).tag!=2: return false
+	// A painted hairline is one unit, so the box no longer fills.
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 42, tag: 12, a: 2, b: 0, c: 0): return false
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 38, tag: 32, a: 0, b: 0, c: 0): return false
+	if core_computed_painted(row: row.as_slice(), side: 2)!=0x3f800000 or core_box_style_fills(row: row.as_slice()): return false
+	// A negative zero width paints nothing measurable and fills again.
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 38, tag: 13, a: 0x80000000, b: 0, c: 0): return false
+	if not core_box_style_fills(row: row.as_slice()) or core_box_style_close(edit row: row.as_mut_slice(), metadata: false): return false
+	// A width past the grid, or a NaN, is refused by the grid check.
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 38, tag: 13, a: 0x4c000000, b: 0, c: 0): return false
+	if not core_box_style_close(edit row: row.as_mut_slice(), metadata: false): return false
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 38, tag: 13, a: 0x7fc00000, b: 0, c: 0): return false
+	if not core_box_style_close(edit row: row.as_mut_slice(), metadata: true): return false
+	// A metadata box displays nothing, so it is no viewport block.
+	let display=core_computed_box(row: row.as_slice(), p: 6)
+	if display.tag!=5 or display.a!=2: return false
+	if not core_box_style_apply(edit row: row.as_mut_slice(), p: 1, tag: 1, a: 9, b: 0, c: 0): return false
+	return core_box_style_apply(edit row: row.as_mut_slice(), p: 2, tag: 1, a: 9, b: 0, c: 0) and core_box_style_sized_image(row: row.as_slice())
+
+// Each property's class under apply_box (style_ir.rs:1314) and BoxStyle::apply:
+// 0 refused, 1 any value, 2 inset side (stored, refused by apply_box), 3 border
+// width (a factor, or a hairline as one unit), 4 keyword, 5 factor, 6 display,
+// 7 flex direction, 8 align, 9 padding shorthand, 10 gap shorthand.
+const CORE_GEOMETRY_APPLY_CLASS: Slice[u8]=b"\x01\x01\x00\x00\x00\x06\x07\x08\x09\x0a\x01\x04\x05\x04\x00\x00\x00\x00\x02\x02\x02\x02\x04\x01\x01\x04\x04\x01\x01\x01\x01\x01\x01\x01\x01\x03\x03\x03\x03\x04\x04\x04\x04\x04\x04\x04\x05\x01\x01\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+
+// The tag a class takes, or 0 when it takes any (or none).
+fn core_geometry_class_tag(class: u32) -> u32:
+	if class==4: return 12
+	if class==5: return 13
+	if class==6: return 5
+	if class==7: return 6
+	if class==8: return 7
+	return 0
+
+// Apply one value to a default row and compare the answer and the whole row
+// with what the class says.
+fn core_geometry_apply_one(p, tag: u32) -> bool:
+	facets no_gc, fuel
+	requires p>=1 and p<=70
+	var row: FixedArray[u32, 232]=fixed_new()
+	var want: FixedArray[u32, 232]=fixed_new()
+	let begun=core_computed_begin(edit row: row.as_mut_slice())
+	let copied=core_computed_copy(src: row.as_slice(), edit dst: want.as_mut_slice())
+	let class=as_u32(CORE_GEOMETRY_APPLY_CLASS[p-1])
+	let v=CoreStyleValue(tag:, a: 0x3f000000, b: 0, c: 0)
+	var applied=false
+	var stored=v
+	var at: u32=p
+	var count: u32=1
+	if class==1 or class==2: applied=class==1
+	if class==3 and tag==13: applied=true
+	if class==3 and tag==32:
+		applied=true
+		stored=CoreStyleValue(tag: 13, a: 0x3f800000, b: 0, c: 0)
+	if class>=4 and class<=8: applied=tag==core_geometry_class_tag(class)
+	if class==9:
+		applied=true
+		at=28
+		count=4
+	if class==10:
+		applied=true
+		at=24
+		count=2
+	if applied or class==2:
+		for k in 0..<count:
+			let put=core_computed_set_box(edit row: want.as_mut_slice(), p: at+k, v: stored)
+	if core_box_style_apply(edit row: row.as_mut_slice(), p:, tag:, a: 0x3f000000, b: 0, c: 0)!=applied: return false
+	return core_computed_same(a: row.as_slice(), b: want.as_slice())
+
+// Every property 1..70 with each kind of value.
+@export_abi
+pub fn test_core_geometry_box_apply() -> bool:
+	facets no_gc, fuel
+	for p in 1..<71:
+		if not core_geometry_apply_one(p:, tag: 1) or not core_geometry_apply_one(p:, tag: 12): return false
+		if not core_geometry_apply_one(p:, tag: 13) or not core_geometry_apply_one(p:, tag: 32): return false
+		if not core_geometry_apply_one(p:, tag: 5) or not core_geometry_apply_one(p:, tag: 6): return false
+		if not core_geometry_apply_one(p:, tag: 7) or not core_geometry_apply_one(p:, tag: 4): return false
+	return true

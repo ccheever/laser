@@ -1,0 +1,50 @@
+// A stable bucket index for borrowed candidate names. A component's
+// occurrences are order[starts[id]..starts[id+1]]. Empty buckets remain
+// visible to declarations with no sites.
+@export_abi
+pub fn cl_components_groups(ids: Slice[u32], edit starts: Slice[u32], edit order: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if starts.len==0 or order.len<ids.len: return 2
+  for i in 0..<starts.len: starts[i]=0
+  for i in 0..<ids.len:
+    if ids[i]>=starts.len-1: return 5
+    starts[ids[i]]+=1
+  var total: u32=0
+  for i in 0..<starts.len:
+    total+=starts[i]
+    starts[i]=total
+  for i in 0..<ids.len:
+    let j=ids.len-i-1
+    let id=ids[j]
+    starts[id]-=1
+    order[starts[id]]=j
+  return 0
+
+// An occurrence in a kept component body marks every alias of its
+// (name, span) pair, including sites initially seen at the root.
+@export_abi
+pub fn cl_components_mark(ids: Slice[u32], root: u32, edit body: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if root>ids.len: return 5
+  for i in 0..<body.len: body[i]=0
+  for i in 0..<ids.len:
+    if ids[i]>=body.len: return 5
+    if i>=root: body[ids[i]]=1
+  return 0
+
+@export_abi
+pub fn cl_components_parameter(param, action: Slice[u8], index, most: u64, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:,pos: 0,part: b"parameter `")
+  n=cl_put(edit dst:,pos: n,part: param)
+  n=cl_put(edit dst:,pos: n,part: b"` is number ")
+  if n==CL_NONE: return CL_NONE
+  let a=base_padded(x: index,hex: false,upper: false,width: 0,at: n,edit dst:)
+  if a<0: return CL_NONE
+  n=cl_put(edit dst:,pos: as_u32(a),part: b" of action `")
+  n=cl_put(edit dst:,pos: n,part: action)
+  n=cl_put(edit dst:,pos: n,part: b"`, past ")
+  if n==CL_NONE: return CL_NONE
+  let b=base_padded(x: most,hex: false,upper: false,width: 0,at: n,edit dst:)
+  if b<0: return CL_NONE
+  return as_u32(b)

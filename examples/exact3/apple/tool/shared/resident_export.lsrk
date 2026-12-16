@@ -1,0 +1,49 @@
+// Stage a private archive only after Cargo has reported the selected
+// output. Keep freshness independent from the export byte count.
+pub record AtResidentExport:
+	generation: u64
+	archive: u32
+	destination: u32
+	provider: u32
+	fresh: bool
+	phase: u32
+	error: i32
+
+sum AtExportProvider:
+	Copy
+	Fixture
+
+fn at_export_provider(tag: u32) -> AtExportProvider:
+	if tag==0: return AtExportProvider.Copy
+	return AtExportProvider.Fixture
+
+pub fn at_export_new(generation: u64, archive, destination: u32, reported, fresh, fixture: bool) -> AtResidentExport:
+	requires archive!=4294967295
+	var provider: u32=0
+	if fixture: provider=1
+	var phase: u32=0
+	if not reported: phase=4
+	else if destination==4294967295: phase=5
+	return AtResidentExport(generation:, archive:, destination:, provider:, fresh:, phase:, error: 0)
+
+pub fn at_export_take(edit call: AtResidentExport) -> u32:
+	if call.phase!=0 or call.provider>1: return 0
+	call.phase=1
+	match at_export_provider(tag: call.provider):
+		AtExportProvider.Copy: return 1
+		AtExportProvider.Fixture: return 2
+
+// As in compile_resident_with, discard the successful copy's length.
+// An error retains the staging diagnostic and never publishes a path.
+pub fn at_export_finish(edit call: AtResidentExport, generation: u64, archive, destination: u32, error: i32) -> bool:
+	if call.phase!=1 or call.generation!=generation: return false
+	if call.archive!=archive or call.destination!=destination: return false
+	call.phase=2
+	if error!=0:
+		call.error=error
+		call.phase=3
+	return true
+
+pub fn at_export_path(call: AtResidentExport) -> u32:
+	if call.phase!=2: return 4294967295
+	return call.destination

@@ -1,0 +1,25 @@
+// Mode zero joins a dependency to its chosen base. Mode one borrows
+// the directory of a Cargo manifest. Modes two and three derive the
+// primary and fallback build-script record paths from out_dir.
+// Positive sizes beyond capacity request growth. A missing manifest
+// parent is -1. All lengths refer to the original Unix spelling.
+fn at_audit_join_path(base, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if name.len>0 and name[0]==47: return at_audit_path_emit(a: name, b: b"", c: b"", d: b"", edit dst:)
+	if base.len==0 or base[base.len-1]==47: return at_audit_path_emit(a: base, b: name, c: b"", d: b"", edit dst:)
+	return at_audit_path_emit(a: base, b: b"/", c: name, d: b"", edit dst:)
+
+@export_abi
+pub fn at_audit_location(mode: u32, base, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode==0: return at_audit_join_path(base:, name:, edit dst:)
+	let leaf=at_audit_last(file: base)
+	var parent=leaf.parent
+	if parent==0 and base.len>0 and base[0]==47: parent=1
+	if mode==1:
+		if leaf.end==0: return -1
+		return at_audit_path_emit(a: base.take(parent), b: b"", c: b"", d: b"", edit dst:)
+	if not leaf.normal: parent=base.len
+	if mode==2: return at_audit_join_path(base: base.take(parent), name: b"run/stdout", edit dst:)
+	if mode==3: return at_audit_join_path(base: base.take(parent), name: b"output", edit dst:)
+	return -2

@@ -104,23 +104,39 @@ impl<T> Parts<T> {
         &mut self.pages[(pair >> 32) as usize][pair as u32 as usize]
     }
 
+    // A page loan crosses the boundary only after K grants the transfer.
+    async fn visit(self, work: &mut Work, mut output: Option<&mut Vec<T>>) {
+        let cost = if output.is_some() {
+            k::te_page_charges(core::mem::size_of::<T>().try_into().unwrap()).unwrap()
+        } else {
+            1
+        };
+        let mut visit = k::te_visit_open(self.cursor.full, cost, output.is_some()).unwrap();
+        let mut pages = self.pages.into_iter();
+        loop {
+            let mut w = work.loan();
+            let status = k::te_visit_next(&mut visit, &mut w).unwrap();
+            work.steps = w.steps;
+            match status {
+                0 => return,
+                1 => checkpoint().await,
+                2 => {
+                    let page = pages.next().unwrap();
+                    if let Some(dst) = &mut output {
+                        dst.extend(page);
+                    }
+                }
+                other => panic!("invalid page visit {other}"),
+            }
+        }
+    }
     pub(crate) async fn gather(self, work: &mut Work) -> Vec<T> {
         let mut dst = Vec::with_capacity(self.len());
-        let charges = k::te_page_charges(core::mem::size_of::<T>().try_into().unwrap()).unwrap();
-        for page in self.pages {
-            for _ in 0..charges {
-                charge!(work);
-            }
-            dst.extend(page);
-        }
+        self.visit(work, Some(&mut dst)).await;
         dst
     }
     pub(crate) async fn discard(self, work: &mut Work) {
-        let mut pages = self.pages.into_iter();
-        for _ in 0..self.cursor.full {
-            charge!(work);
-            drop(pages.next());
-        }
+        self.visit(work, None).await;
     }
     pub(crate) fn retire(self, arena: &exact_layout::FragmentArena)
     where

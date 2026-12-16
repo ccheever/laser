@@ -9,6 +9,10 @@ covers the ten files in lead/. Other writers keep one coverage.csv in
 each group directory. See [REPORT.md](REPORT.md) for aggregate counts.
 Only implemented rows backed by evidence count. Keep shipping Rust.
 
+See [EXPORTS.md](EXPORTS.md) for the files to vendor and the stable
+interfaces for lower and CLI. [NEEDS.md](NEEDS.md) tracks the inputs
+that the driver still needs from other crates.
+
 ## Public API contract
 
 Each row gives the K name reserved for the Rust item and the owner of
@@ -96,20 +100,20 @@ See the plan for storage, rollback and release rules.
 | Ty::contains_list_maximum | ct_ag_maximum | type store |
 | Ty::flattened | ct_ag_combine | type store |
 | Ty::from_roster | ct_ag_roster | type store |
-| Ty::is_complete | ct_ty_is_complete | type store |
-| Ty::is_string | ct_ty_is_string | type store |
+| Ty::is_complete | ct_value_walk | type store |
+| Ty::is_string | ct_value_string | type store |
 | Ty::list_maximum | ct_ag_maximum | type store |
 | Ty::matches_roster | ct_ag_roster | type store |
 | Ty::unify | ct_ag_unify | type store |
-| Types::component_scope | ct_types_component_scope | branch |
+| Types::component_scope | ct_component_scope and ct_component_find | component declaration directory |
 | activity_option_type | ct_ev_command | inference result |
-| ascribe | ct_ascribe | inference result |
-| check | ct_check | check result |
-| check_all | ct_check_all | check result |
-| check_all_expanded | ct_check_all_expanded | check result |
-| check_all_for_verification | ct_check_all_for_verification | check result |
-| check_all_with_holes | ct_check_all_with_holes | check result |
-| check_declarations | ct_check_declarations | check result |
+| ascribe | ct_value_fit and ct_value_error | inference result |
+| check | ct_checker_begin and ct_checker_next with borrowed services | check result |
+| check_all | ct_checker_begin and ct_checker_next with borrowed services | check result |
+| check_all_expanded | ct_checker_begin and ct_checker_next with borrowed services | check result |
+| check_all_for_verification | ct_checker_begin and ct_checker_next with borrowed services | check result |
+| check_all_with_holes | ct_checker_begin and ct_checker_next with borrowed services | check result |
+| check_declarations | ct_decl_next, ct_decl_name and ct_decl_text with Rust declaration storage | check result |
 | collection_count_error | ct_collections_count | inference result |
 | event_record | ct_ev_record | event roster or output |
 | handler_accepts | ct_ev_handler | event roster or output |
@@ -118,7 +122,7 @@ See the plan for storage, rollback and release rules.
 | handler_parameters | ct_ev_handler | event roster or output |
 | handler_payload | ct_ev_handler | event roster or output |
 | handler_signature | ct_ev_handler | event roster or output |
-| infer | ct_infer | inference result |
+| infer | ct_infer_occurrence for checked sites, ct_expr_type, ct_resolve_name, ct_resolve_member and ct_operand_rule in the mixed checker | inference result |
 | infer_recording_ternaries | ct_infer_recording_ternaries | inference result |
 | is_handler | ct_ev_handler | event roster or output |
 | page_status | ct_ev_pages | inference result |
@@ -181,8 +185,8 @@ prefix and releases its loans. Discard the output on a trap.
 
 ### Frames
 
-Stage lead/frame.lsrk and lead/frames.lsrk beside the same schema and
-text provider. K decides storage size, row layout, lookup and insertion.
+Stage lead/frame.lsrk and lead/frames.lsrk beside shared/type_rows.lsrk,
+the same schema and text provider. K decides storage size, row layout, lookup and insertion.
 The branch lends a private u32 buffer of ct_frame_space(count) words.
 Zero means too large. Preserve the old words and supply enough room
 for count + 1 before pushing. The first five words are the CtFrame
@@ -214,6 +218,17 @@ frame whose type words point into concatenated field frames. It returns
 a u64 with position high and type ID low, using the same two sentinels
 at 64 bits. Both operations borrow their inputs.
 
+For typed byte frames, the fourth binding word is the offset of a
+little-endian length followed by one encoded [type](shared/type_rows.lsrk).
+`ct_frame_retype` edits that offset. `ct_frame_binding` accepts a
+position and two separate output loans. The four metadata words give
+the name's byte offset and length followed by reference kind and
+slot. A successful result counts initialized type words. All ones
+indicates an invalid binding and all ones minus one asks for more
+room. Release both views before changing the frame. The adapter
+invalidates a borrowed Rust projection on every successful append
+or edit. A cloned branch shares no writable projection.
+
 ### Diagnostics and surface arguments
 
 ct_sink_push takes an editable u32 loan beginning with a row count,
@@ -221,8 +236,11 @@ a UTF-8 pool and a ten-word candidate. Each row contains ID offset
 and length, message offset and length, a CtSpan and the payload ID.
 K controls admission, duplicate suppression, order and the count.
 ct_sink_keep and ct_sink_keep_unit also accept successful results.
-The driver retains payloads. In the overlay it packs current errors
-before each operation because other passes mutate the list directly.
+The K store keeps the accepted prefix across calls. A split returns
+the removed suffix before the next edit. The holder publishes a
+read-only Rust view on demand and discards it after edits. Hole
+sites use the ordered directory in [the sink API](EXPORTS.md#diagnostic-sink).
+A lookup for a fallback runs before its payload is created.
 
 Surface words start with row count and used bytes, initially zero.
 Each eight-word row contains instance, the four span coordinates,
@@ -322,8 +340,8 @@ bytes, then writes a suggestion using declaration and source order.
 The scratch overlay preserves all tests and replaces the covered bodies.
 Rust keeps enum declarations and materializes only the original Rust
 constants from K at build time. Runtime calls cross the generated ABI.
-The unported Scope still holds Arc references and the unported Shapes
-owns declarations. Direct name reads and retyping use the Rust payload
+The mixed Scope still holds Arc references and Shapes owns the
+Rust declarations. Direct name reads and retyping use the Rust payload
 vector. The adapter lends K a parallel word buffer with type IDs into
 that vector. It serializes index preparation with a mutex. For member
 selection it calls ct_shapes_member_ready and uses the same K field
@@ -334,6 +352,85 @@ and renders Ty values for K diagnostics.
 The scratch driver substitutes the empty surface owner's constructor
 at the existing capture site. The K entry points also work without
 that bridge or any Rust source.
+
+### Published checks
+
+The CLI, lower and analyzer requests are indexed in [EXPORTS.md](EXPORTS.md).
+The [producer](oracle/producer/bridge.rs) takes the actual success or
+failure of `check_all` or `check_all_expanded`. K registers declaration
+frames, interns type IDs, records checked expressions and refusal
+locations and retains a canonical display per type. The
+[view projection](oracle/producer/views.rs) lends lexical bindings to K
+while walking expanded syntax. Use the same file, generation and
+frame for a consumer lookup. Keep the Rust checker result and all
+arenas alive until the last read. Clear or release the checked file
+before reusing its buffers. Never carry IDs into another generation.
+
+The joined [scope adapter](oracle/component_scope.rs) also installs
+this directory during checking. Its Rust materializer borrows the
+original Ty values. K determines declaration order, reference kind,
+index and synthetic name visibility. Scope creation still invokes
+the existing capture and pagination services. The driver still uses
+Rust for expansion, custom type inference and host projections.
+The directory cannot supply a result from a different job.
+
+`./check.sh bench-joined producer` compares the complete check and
+ordered display, span, purity and external-call observations for the
+same parsed component. The run also reports the component checker
+workload and counts allocations in separate builds.
+
+### Joined driver
+
+The driver borrows one three-word checker continuation per file.
+`ct_checker_begin` records the expansion policy and source-site
+mode. The host answers the requested service, then passes that
+operation and reply to `ct_checker_next`. Release all unpublished
+rows on preflight failure. Placement errors and final diagnostics
+carry the file's collected holes.
+
+The declaration cursor in `ct_decl_next` returns a service number
+and input index. The adapter uses `ct_frame_find` for the first
+action, shape or function with a given name and `ct_decl_name` for
+the collision result. K checks all signatures before function bodies.
+A failed service ends the walk and drops the partial result. The
+mixed checker still materializes Shapes, Scope and Ty in Rust and
+uses Rust to expand syntax, manage borrowed children and memoize
+ternaries. K chooses the type rules and diagnostic bytes for
+operators, literals, templates, source arguments, members, name
+lookup and incompatible branches. A source lease cannot be shared
+across file generations.
+
+### Separate allocation experiment
+
+After `./check.sh bench-joined producer`, use the scratch directory
+printed on its first line as `work`. From this directory run
+`python3 oracle/profile_allocations.py "$work"` to split the
+single-threaded allocation totals by active adapter. Add `--trial`
+to compare shipping Rust, the original joined library and a
+scratch copy with stack buffers for call and component replies.
+The profile checks the original six archives against Cargo. Keep
+the source and target directories from the same build. The trial
+changes only the temporary copy and leaves the normal gate alone.
+
+### Checker inputs
+
+The [provider overlay](oracle/providers.py) stages the vendored
+route table and Plan signature modules into a separate joined build.
+It keeps the checked K region alive in Shapes and gets the Params
+fields directly from that region. The host still constructs the
+initial Rust table and materializes recursive checker objects.
+
+The provider overlay also installs an iterative K stack for
+`infer_recording_ternaries`. The Rust adapter borrows expressions
+and holds recursive types, scopes and the public pointer map.
+The default check runs the supplemental gates first.
+
+The [expansion test](oracle/expand_check.py) uses parsed source
+and the new syntax lease in isolation. It exercises ambiguity and
+expansion on that lease. General expansion, error recovery and
+hygiene remain on the Rust path in the Cargo tests. The extra
+experiments leave `lib.rs` partial. They have independent evidence
+and do not change the original joined build.
 
 ## Running the experiment
 
@@ -358,6 +455,12 @@ NaNs by class. No NaN payload or sign is an expected arithmetic result.
 | Command | Work |
 |---|---|
 | `./check.sh` | Regenerate and compare the Rust vectors, run all three K arms, reject mutations, verify with Lean, run Wasm and test the scratch overlay. Rewrite evidence.json only on success. |
+| `./check.sh build-inputs` | Build the provider archive and Wasm module and verify the syntax API with no Rust tree. |
+| `./check.sh inputs` | Reharvest all Plan signatures and three route table loans, then exercise short, exact and invalid loans on native and Wasm. |
+| `./check.sh providers` | Run the joined checker with route and Plan providers through Rust comparisons, suppression and the three Cargo suites. |
+| `./check.sh expansion` | Compare normalized K source and Rust expansion, including explicit unpublished cases, retry and stale leases. |
+| `./check.sh bench-providers` | Measure actions, 128-level ternary recording and publication with all checker inputs installed. |
+| `python3 oracle/input_audit.py` | Run kmutate on all four supplemental K files using the committed Rust vectors. |
 | `./check.sh joined` | Run both joined builds, direct Wasm, shared tests, generated inputs, suppression and the three joined Cargo suites. Write joined-evidence.json only in scratch. The default gate also requires every independent group. |
 | `./check.sh build` | Build the native providers with ABI bindings plus joined native and Wasm modules. No RUST_TREE is needed. |
 | `./check.sh audit` | Seed 40 changes per lead file with kmutate and check explanations for each equivalent survivor. |
@@ -382,7 +485,7 @@ inputs each. Invalid byte
 strings are checked separately at the K boundary. The Rust APIs take str.
 
 The audit needs kmutate on PATH. It checks native, sanitizer and Pilot
-for frames and diagnostics. The remaining audit runs each changed Wasm
+for frames, diagnostics and the shared modules. The remaining lead audit runs each changed Wasm
 module with an eight-second execution budget. Timeouts are separate
 from ordinary rejections. See [audit counts](oracle/mutation-audit.tsv)
 and [equivalent changes](mutation-survivors.tsv). The default check tests every unmodified
@@ -394,9 +497,10 @@ and the shadow Cargo workspace stay separate from the Rust reference.
 
 | Scaffolding excluded from coverage | Lines |
 |---|---:|
-| Rust harvesters | 2183 |
-| Rust adapter including 37 lines for constant extraction | 1598 |
-| Rust benchmarks and allocator meter | 794 |
-| Python runners | 1756 |
-| K replay helpers and private state tests | 882 |
+| Rust harvesters | 3694 |
+| Rust adapter including 37 lines for constant extraction | 1863 |
+| Rust benchmarks and allocator meter | 967 |
+| Rust producer and live checker fixtures | 915 |
+| Python runners | 2726 |
+| K replay helpers and private state tests | 1238 |
 | Shell entry and Node Wasm runners | 23 + 158 |

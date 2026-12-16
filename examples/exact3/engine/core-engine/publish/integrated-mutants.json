@@ -1,0 +1,22 @@
+{
+  "sha256": "cbd651c2bcec4bf437a4357846811ddc33d2e3c0a74725bb78fb347c49a40890",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "trials": {
+    "positive": {
+      "case": "publication_guards::",
+      "exit": 0
+    },
+    "M02": {
+      "case": "publication_guards::receipt_checks_session_before_generation",
+      "exit": 101
+    },
+    "M09": {
+      "case": "publication_guards::zero_sign_alone_is_not_a_scene_change",
+      "exit": 101
+    },
+    "M10": {
+      "case": "publication_guards::repeated_receipt_does_not_consume_the_next_flight",
+      "exit": 101
+    }
+  }
+}

@@ -1,0 +1,248 @@
+from "shared.lsrk" import T262Span, T262Row
+@export_abi
+pub fn t262_selected(path: Slice[u8]) -> bool:
+	if path.len<8: return false
+	if not path.eq_at(0,b"test/"): return false
+	if not path.eq_at(path.len-3,b".js"): return false
+	if path.len>=13 and path.eq_at(0,b"test/staging/"): return false
+	for i in 0..<path.len-7:
+		if path.eq_at(i,b"_FIXTURE"): return false
+	return true
+
+// Remove the referring file, retaining empty segments in the original
+// directory. A root escape returns -1. A short publication loan returns -2.
+@export_abi
+pub fn t262_resolve(path,spec: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not t262_at(s: spec,p: 0,word: b"./") and not t262_at(s: spec,p: 0,word: b"../"): return -1
+	var depth: u32=0
+	var n: u32=0
+	for i in 0..<path.len:
+		if path[i]==47:
+			n=i
+			depth+=1
+	if t262_put(edit dst:,pos: 0,s: path.take(n))!=n: return -2
+	var p: u32=0
+	while p<spec.len:
+		let end=t262_byte(s: spec,p:,ch: 47)
+		let seg=spec.take(end).tail(p)
+		p=t262_next(s: spec,lf: end)
+		if seg.len==0 or t262_eq(a: seg,b: b"."): continue
+		if t262_eq(a: seg,b: b".."):
+			if depth==0: return -1
+			depth=depth-1
+			while n>0:
+				n=n-1
+				if dst[n]==47: break
+			continue
+		if depth>0: n=t262_put(edit dst:,pos: n,s: b"/")
+		n=t262_put(edit dst:,pos: n,s: seg)
+		if n==0xffffffff: return -2
+		depth+=1
+	return as_i64(n)
+
+fn t262_contains(s,word: Slice[u8]) -> bool:
+	return t262_find(s:,p: 0,word:)<s.len
+
+fn t262_digit(c: u8) -> bool:
+	return c>=48 and c<=57
+
+fn t262_alnum(c: u8) -> bool:
+	return t262_digit(c) or (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn t262_engine_word(s: Slice[u8]) -> bool:
+	return t262_eq(a: s,b: b"V8") or t262_eq(a: s,b: b"SpiderMonkey") or t262_eq(a: s,b: b"JavaScriptCore") or t262_eq(a: s,b: b"JSC") or t262_eq(a: s,b: b"Chakra") or t262_eq(a: s,b: b"ChakraCore")
+
+fn t262_private(s: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	var first: u32=0
+	for i in 0..<4:
+		let q=t262_byte(s:,p:,ch: 46)
+		if p==q: return false
+		var x: u64=0
+		while p<q:
+			x=(x*10)+as_u64(s[p]-48)
+			if x>4294967295: return false
+			p+=1
+		if i==0: first=as_u32(x)
+		if i==1:
+			if first!=10 and first!=127 and not (first==192 and x==168) and not (first==172 and x>=16 and x<=31): return false
+		p=t262_next(s:,lf: q)
+	return true
+
+@export_abi
+pub fn t262_flagged(s: Slice[u8]) -> bool:
+	facets fuel
+	if t262_contains(s:,word: b"/pull/") or t262_contains(s:,word: b"/issues/") or t262_contains(s:,word: b"bugzilla") or t262_contains(s:,word: b"show_bug") or t262_contains(s:,word: b"crbug.com") or t262_contains(s:,word: b"atlassian.net/browse"): return true
+	var p=t262_left(s:,p: 0)
+	while p<s.len and (s[p]==47 or s[p]==42 or s[p]==32): p+=1
+	let exempt=t262_at(s:,p:,word: b"Copyright")
+	var a: u32=0
+	var b: u32=0
+	for i in 0..<s.len:
+		if t262_at(s:,p: i,word: b"github.com/"):
+			if not t262_at(s:,p: i+11,word: b"tc39/"): return true
+		if not t262_alnum(s[i]):
+			if not exempt and i>a and t262_engine_word(s.take(i).tail(a)): return true
+			a=i+1
+		if not t262_digit(s[i]) and s[i]!=46:
+			if i>b and t262_private(s.take(i).tail(b)): return true
+			b=i+1
+	return (not exempt and t262_engine_word(s.tail(a))) or t262_private(s.tail(b))
+
+@export_abi
+pub fn t262_fits(s: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	var count: u32=0
+	while p<s.len:
+		if count==1500: return false
+		let lf=t262_byte(s:,p:,ch: 10)
+		if t262_flagged(s.take(t262_end(s:,p:,lf:)).tail(p)): return false
+		p=t262_next(s:,lf:)
+		count+=1
+	return true
+
+@export_abi
+pub fn t262_sample_step(i,owed,phase: u32) -> u32:
+	if i%128==0 or phase>=2: return owed+1
+	return owed
+
+@export_abi
+pub fn t262_digest(s: Slice[u8],edit dst: Slice[u8]) -> bool:
+	var h: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s:,edit dst: h.as_mut_slice())!=32: return false
+	return base_hex(s: h.as_slice(),edit dst:)==64
+
+@export_abi
+pub fn t262_entry(path: Slice[u8],size: u64,hash: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var n=t262_put(edit dst:,pos: 0,s: path)
+	n=t262_put(edit dst:,pos: n,s: b"\x09")
+	n=t262_dec(edit dst:,pos: n,value: size)
+	n=t262_put(edit dst:,pos: n,s: b"\x09")
+	n=t262_put(edit dst:,pos: n,s: hash)
+	return t262_put(edit dst:,pos: n,s: b"\x0a")
+
+@export_abi
+pub fn t262_verify(found,want: Slice[u8], count,files: u64) -> bool:
+	return count==files and t262_eq(a: found,b: want)
+
+// Git metadata is read on demand by the filesystem driver. Return an
+// exclusive span in a successful read. The sentinel means no reference.
+fn t262_span(lo,hi: u32) -> u64:
+	return (as_u64(lo)<<32)|as_u64(hi)
+
+@export_abi
+pub fn t262_git(s: Slice[u8],op: u32,name: Slice[u8]) -> u64:
+	facets fuel
+	if op==3:
+		var p: u32=0
+		while p<s.len:
+			let lf=t262_byte(s:,p:,ch:10)
+			let end=t262_end(s:,p:,lf:)
+			if end-p>name.len:
+				let a=end-name.len
+				if s[a-1]==32 and s.eq_at(a,name): return t262_span(lo:p,hi:a-1)
+			p=t262_next(s:,lf:)
+		return 0xffffffffffffffff
+	let a=t262_left(s:,p:0)
+	let b=t262_right(s:,lo:a,hi:s.len)
+	let trimmed=s.take(b)
+	if op==1:
+		if not t262_at(s:trimmed,p:a,word:b"gitdir:"): return 0xffffffffffffffff
+		return t262_span(lo:t262_left(s:trimmed,p:a+7),hi:b)
+	if op==2:
+		if not t262_at(s:trimmed,p:a,word:b"ref: "): return 0xffffffffffffffff
+		return t262_span(lo:a+5,hi:b)
+	return t262_span(lo:a,hi:b)
+
+@export_abi
+pub fn t262_fixture_name(file,text,name: Slice[u8],names: Slice[u8],ends: Slice[u32]) -> bool:
+	if t262_eq(a:file,b:name): return false
+	return t262_lookup(data:names,ends:,name:)==ends.len and t262_contains(s:text,word:b"_FIXTURE")
+
+@export_abi
+pub fn t262_neighbor(name,text: Slice[u8]) -> bool:
+	return t262_contains(s:name,word:b"_FIXTURE") and t262_contains(s:text,word:name)
+
+@export_abi
+pub fn t262_specifier(s: Slice[u8],p: u32) -> u64:
+	facets fuel
+	var a=p
+	while a<s.len:
+		var b=a
+		while b<s.len and not t262_quote(s[b]): b+=1
+		if t262_contains(s:s.take(b).tail(a),word:b"_FIXTURE"): return t262_span(lo:a,hi:b)
+		a=t262_next(s:,lf:b)
+	return 0xffffffffffffffff
+
+// Manifest fields are read from the pinned, embedded file.
+@export_abi
+pub fn t262_manifest(s: Slice[u8],field: u32) -> u64:
+	facets fuel
+	var p: u32=0
+	while p<s.len:
+		let lf=t262_byte(s:,p:,ch:10)
+		let hi=t262_end(s:,p:,lf:)
+		let line=s.take(hi)
+		let lo=p
+		p=t262_next(s:,lf:)
+		if field==2:
+			if t262_at(s:line,p:lo,word:b"files ="):
+				let a=t262_left(s:line,p:lo+7)
+				let b=t262_right(s:line,lo:a,hi:)
+				let n=t262_number(line.take(b).tail(a))
+				if n!=0: return n
+				var first=a
+				if first<b and line[first]==43: first+=1
+				if first<b:
+					while first<b and line[first]==48: first+=1
+					if first==b: return 0
+			continue
+		if field==0 and not t262_at(s:line,p:lo,word:b"commit"): continue
+		if field==1 and not t262_at(s:line,p:lo,word:b"digest"): continue
+		if field>2: return 0xffffffffffffffff
+		let eq=t262_left(s:line,p:lo+6)
+		if eq==hi or line[eq]!=61: continue
+		let mark=t262_left(s:line,p:eq+1)
+		if mark==hi or line[mark]!=34: continue
+		var last=t262_right(s:line,lo:mark+1,hi:)
+		while last>mark+1 and line[last-1]==34: last=last-1
+		return t262_span(lo:mark+1,hi:last)
+	return 0xffffffffffffffff
+
+@export_abi
+pub fn t262_relative(edit path: Slice[u8]) -> bool:
+	for i in 0..<path.len:
+		if path[i]==92: path[i]=47
+	return true
+
+// Each completed read contributes one retained name and one pending
+// source slot. The stack is LIFO and the published list is in read order.
+@export_abi
+pub fn t262_enqueue(name: Slice[u8],edit state: T262Row,edit data: Slice[u8],edit ends: Slice[u32],edit stack: Slice[u32]) -> u32:
+	let n=state.key.lo
+	let p=state.key.hi
+	if n>=ends.len or state.tag>=stack.len: return 1
+	if p>data.len or name.len>data.len-p: return 2
+	let end=t262_put(edit dst:data,pos:p,s:name)
+	ends[n]=end
+	stack[state.tag]=n
+	state.key.lo=n+1
+	state.key.hi=end
+	state.tag+=1
+	return 0
+
+@export_abi
+pub fn t262_pop(edit state: T262Row,stack: Slice[u32]) -> u32:
+	requires state.tag<=stack.len
+	if state.tag==0: return 0xffffffff
+	state.tag=state.tag-1
+	return stack[state.tag]
+
+@export_abi
+pub fn t262_neighbor_path(dir,name: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var n=t262_put(edit dst:,pos:0,s:dir)
+	n=t262_put(edit dst:,pos:n,s:b"/")
+	return t262_put(edit dst:,pos:n,s:name)

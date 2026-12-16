@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+native_owner.lsrk	31	1	!=	==	refused	3	if gc_args_insert(edit state: args, edit rows:, now:, tick:, value: as_u64(current), paused: false)!=0: return false
+native_owner.lsrk	32	1	not	(removed)	refused	3	if not gc_args_admit(edit state: args, edit rows:, now: tick, due: 1): return false
+native_owner.lsrk	40	1	views.len!=1	true	refused	2	if views.len!=1: return false
+native_owner.lsrk	58	1	not	(removed)	refused	2	if not src.active: return 4294967295
+native_owner.lsrk	77	1	or	and	refused	2	if not dst.active or not src.active: return false
+native_owner.lsrk	87	1	or	and	refused	2	if index>=views.len or words.len!=6: return false
+native_owner.lsrk	114	1	not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:)	true	refused	3	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:): return false
+native_owner.lsrk	115	1	false	true	refused	2	view.active=false

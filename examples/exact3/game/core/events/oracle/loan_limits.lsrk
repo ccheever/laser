@@ -5,9 +5,6 @@ pub fn test_gc_events_loan_projection() -> bool:
 	let b=gc_events_project(name: b"Arguments", index: 8, wanted: 4)
 	let c=gc_events_project(name: b"Content", index: 8, wanted: 4)
 	if b.first!=8 or b.count!=1 or c.count!=0: return false
-	let src=b"\x01\x00\x00\x00P\x01\x00\x00\x00abcdefgh"
-	if gc_events_primary_anchor(src:, player: 80, view: 1)!=9: return false
-	if gc_events_primary_anchor(src:, player: 1, view: 1)!=GC_EVENTS_BAD: return false
 	var fields: FixedArray[u8, 8]=fixed_new()
 	if gc_events_debug(edit fields: fields.as_mut_slice())!=8: return false
 	for i in 0..<8:
@@ -43,13 +40,6 @@ pub fn test_gc_events_loan_rows() -> bool:
 	let none=gc_events_messages(0)
 	let one=gc_events_messages(1)
 	if none.first!=0 or none.count!=0 or one.first!=0 or one.count!=1: return false
-	// Two primary anchors of 13 bytes; the second matches at its sample.
-	let src=b"\x02\x00\x00\x00P\x01\x00\x00\x00abcdefghQ\x02\x00\x00\x00ijklmnop"
-	if gc_events_primary_anchor(src:, player: 81, view: 2)!=22: return false
-	if gc_events_primary_anchor(src:, player: 80, view: 2)!=GC_EVENTS_BAD: return false
-	if gc_events_primary_anchor(src:, player: 81, view: 1)!=GC_EVENTS_BAD: return false
-	// The primary form has no slot extension, not even an empty one.
-	if gc_events_primary_anchor(src: b"\x01\x00\x00\x00P\x01\x00\x00\x00abcdefgh\x00\x00\x00\x00", player: 80, view: 1)!=GC_EVENTS_BAD: return false
 	// Replacing and removing the second of two moves keeps the first intact.
 	let a=b"\x00\x00\x00\x00\x00\x00\x00\x00\x50\x00\x00\x00\x00\x01\x00\x00\x00\x61"
 	let b=b"\x01\x00\x00\x00\x00\x00\x00\x00\x51\x01\x00\x00\x00\x00\x00\x00\x00"

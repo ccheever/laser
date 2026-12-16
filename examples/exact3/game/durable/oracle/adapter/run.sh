@@ -15,6 +15,7 @@ clang -std=c11 -O3 -ffp-contract=off -Igdur "$dir/oracle/adapter/table.c" libgdu
 cd "$root/game"
 python3 "$dir/oracle/adapter/isolate.py"
 source "$common/adapter/trace.sh" "$root/game/durable"
+python3 "$common/adapter/audit.py" "$root/game/durable/src/lib.rs"
 cargo generate-lockfile --offline
 export RUSTFLAGS="-L native=$S"
 cargo test --offline --locked -p exact-game-durable -p exact-game-hosted --tests

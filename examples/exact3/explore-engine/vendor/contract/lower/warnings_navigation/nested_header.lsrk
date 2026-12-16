@@ -1,0 +1,49 @@
+const CL_WN_WRAPPERS: Slice[u8]=b"view box column row main article"
+const CL_WN_NOT_THE_BAR: Slice[u8]=b"the header is drawn in the page as written, and the bar has no title: a pushed route's holds the system Back button alone, above the header, and a stack's first route has no bar."
+const CL_WN_OR_NO_BAR: Slice[u8]=b"; or, for a site's header, say `appearance=\x22none\x22` on it; or, if this screen draws its own chrome, say `navigationBar=\x22none\x22` on the route's element (the one with `navigationKey`, not its line under `routes`)"
+
+fn cl_wn_wrapper(w: Slice[u32], t: Slice[u8], i:u32) -> bool:
+  return sc_word_index(list:CL_WN_WRAPPERS,s:t.tail(w[i+3]).take(w[i+4]))!=CL_NONE
+
+fn cl_wn_hidden(w: Slice[u32], t: Slice[u8], i:u32) -> bool:
+  return cl_wn_lit(w:, t:, i:i, key:b"display", val:b"none") or cl_wn_computed(w:, t:, i:i, key:b"display")
+
+fn cl_wn_no_bar(w: Slice[u32], t: Slice[u8], i:u32) -> bool:
+  return cl_wn_hidden(w:, t:, i:) or cl_wn_lit(w:, t:, i:i, key:b"appearance", val:b"none") or cl_wn_computed(w:, t:, i:i, key:b"appearance")
+
+fn cl_wn_list(w:Slice[u32], i:u32) -> u32:
+  facets fuel
+  var a=cl_wn_first(w:, i:i)
+  while a!=0 and w[a]!=15:
+    a=cl_wn_next(w:, i:a)
+  return a
+
+fn cl_wn_after(w: Slice[u32], t: Slice[u8], list:u32) -> u32:
+  facets fuel
+  var i=cl_wn_first(w:, i:list)
+  while i!=0 and w[i+5]==1:
+    i=cl_wn_next(w:, i:i)
+  return i
+
+fn cl_warnings_nested_header(w: Slice[u32], t: Slice[u8], list:u32, edit d: Slice[u8], edit r: Slice[u32]) -> u32:
+  facets fuel
+  let outer=cl_wn_after(w:, t:, list:)
+  if w[outer]!=1 or not cl_wn_wrapper(w:, t:, i:outer) or cl_wn_hidden(w:, t:, i:outer): return 0
+  var node=outer
+  while node!=0:
+    let kids=cl_wn_list(w:, i:node)
+    node=cl_wn_after(w:, t:, list:kids)
+    if w[node]!=1 or cl_wn_hidden(w:, t:, i:node): return 0
+    if cl_wn_eq(w:, t:, i:node, s:b"header"):
+      if cl_wn_no_bar(w:, t:, i:node): return 0
+      var p=cl_wn_begin(w:, i:node, id:b"lower-header-nested", edit d:, edit r:, count:0)
+      p=cl_put(edit dst:d, pos:p, part:b"this `header` is not its route's first child (it is inside the `")
+      p=cl_put(edit dst:d, pos:p, part:t.tail(w[outer+3]).take(w[outer+4]))
+      p=cl_put(edit dst:d, pos:p, part:b"` that is), so on iOS it is not the navigation bar: ")
+      p=cl_put(edit dst:d, pos:p, part:CL_WN_NOT_THE_BAR)
+      p=cl_put(edit dst:d, pos:p, part:b" Make it the route's first child: move the route's `navigationKey`, with its `navigationPresentation`, `navigationScroll` and the rest, onto the box that holds the header (a screen component's root), or move the header up")
+      p=cl_put(edit dst:d, pos:p, part:CL_WN_OR_NO_BAR)
+      p=cl_put(edit dst:d, pos:p, part:b" (docs/recipes/navigation-stack.md)")
+      return cl_wn_end(edit r:, count:0, pos:p)
+    if not cl_wn_wrapper(w:, t:, i:node): return 0
+  return 0

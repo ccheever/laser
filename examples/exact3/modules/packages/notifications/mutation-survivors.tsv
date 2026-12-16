@@ -1,2 +1,6 @@
 file	line	change	reason
 lib.lsrk	88	> to >=	At equality there is no room even for a single decimal digit. base_digits fails and the following guard returns the same -1.
+stream.lsrk	13	> to >=	At the exact end there is no room for the four-byte record header. Either route returns -1.
+stream.lsrk	16	> to >=	An empty suffix cannot hold the wake flags or even the action prefix. Both return -1.
+stream.lsrk	19	< to <=	Two free bytes fit only flags. The mandatory ID length still needs four. Failure leaves the committed prefix untouched.
+stream.lsrk	29	< to <=	Successful action encoding emits a nonempty object. Zero cannot occur.

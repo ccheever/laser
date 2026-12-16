@@ -8,13 +8,27 @@ enum PlanInput<'a> {
 }
 
 fn acquire(input: PlanInput<'_>, source: u32, borrowed: bool) -> PlanRef {
-    match (k::cp_links_into_plan(source, borrowed).unwrap(), input) {
-        (0, PlanInput::Value(plan)) => PlanRef::new(plan),
-        (1, PlanInput::Handle(handle)) => handle,
-        (2, PlanInput::Shared(handle)) => PlanRef::clone(handle),
-        (3, PlanInput::Loan(plan)) => PlanRef::new(plan.clone()),
+    let op = k::cp_links_into_plan(source, borrowed).unwrap();
+    let mut owner = plans();
+    let (handle, payload, moved) = match (op, input) {
+        (0, PlanInput::Value(plan)) => (0, owner.provide(plan), None),
+        (1, PlanInput::Handle(h)) => (h.0, 0, Some(h)),
+        (2, PlanInput::Shared(h)) => (h.0, 0, None),
+        (3, PlanInput::Loan(p)) => (0, owner.provide(p.clone()), None),
         _ => unreachable!(),
+    };
+    let next = owner.table.take(0, op, handle, payload).unwrap();
+    if next == 0 {
+        if payload != 0 { owner.retire(payload); }
+        drop(owner);
+        panic!("plan provider refused conversion");
     }
+    drop(owner);
+    if let Some(h) = moved {
+        assert_eq!(next, h.0);
+        return h;
+    }
+    PlanRef(next)
 }
 
 impl IntoPlan for PlanRef {

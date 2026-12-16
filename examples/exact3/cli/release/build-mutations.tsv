@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+release/build.lsrk	8	1	not present	true	refused	10	if not present: return 0
+release/build.lsrk	11	1	false	true	SURVIVED	9	var w=tc_Writer(n: 0,escape: false)
+release/build.lsrk	13	1	and	or	refused	6	if ok and w.n==as_u64(host.len) and name.as_slice().eq_at(0,host): return i
+release/build.lsrk	13	1	and	or	refused	6	if ok and w.n==as_u64(host.len) and name.as_slice().eq_at(0,host): return i
+release/build.lsrk	20	1	false	true	SURVIVED	9	var w=tc_Writer(n: 0,escape: false)
+release/build.lsrk	22	1	ok and w.n==as_u64(tag.len) and name.as_slice().eq_at(0,tag)	true	refused	7	if ok and w.n==as_u64(tag.len) and name.as_slice().eq_at(0,tag):
+release/build.lsrk	22	1	and	or	refused	7	if ok and w.n==as_u64(tag.len) and name.as_slice().eq_at(0,tag):
+release/build.lsrk	22	1	ok and w.n==as_u64(tag.len) and name.as_slice().eq_at(0,tag)	false	refused	5	if ok and w.n==as_u64(tag.len) and name.as_slice().eq_at(0,tag):
+release/build.lsrk	61	1	!=	==	refused	6	if release!=0: xcli_p_b(edit d:,edit p:,s: b",\x22flavor\x22:\x22release\x22")
+release/build.lsrk	61	1	release!=0	true	refused	6	if release!=0: xcli_p_b(edit d:,edit p:,s: b",\x22flavor\x22:\x22release\x22")
+release/build.lsrk	71	1	and	or	refused	5	if release!=0 and not web:
+release/build.lsrk	100	1	and	or	refused	6	if platform==2 and phase==0:
+release/build.lsrk	103	1	phase==3 or phase==4	true	refused	7	if phase==3 or phase==4:
+release/build.lsrk	104	1	phase==3	true	refused	11	if phase==3: xcli_p_u(edit d:,edit p:,x: 10)
+release/build.lsrk	108	1	phase==3	false	refused	8	if phase==3: xcli_p_s(edit d:,edit p:,s: b"No new Android APK was published.")
+release/build.lsrk	113	1	==	!=	refused	8	if size==0: return -2
+release/build.lsrk	115	1	mode[0]!=34	true	refused	6	if mode[0]!=34: return xcli_bt_unavailable(mode:,edit d:)
+release/build.lsrk	116	1	==	!=	refused	6	if platform==2 and not plan:
+release/build.lsrk	116	1	platform==2 and not plan	true	refused	6	if platform==2 and not plan:
+release/build.lsrk	116	1	platform==2 and not plan	false	refused	6	if platform==2 and not plan:
+release/build.lsrk	121	1	and	or	refused	8	else if platform==0 and not plan and phase==0:
+release/build.lsrk	123	1	not o.destination	true	refused	9	if not o.destination: xcli_p_s(edit d:,edit p:,s: b".exact/build/web")
+release/build.lsrk	127	1	xcli_build_release(o:)==0	false	refused	8	if xcli_build_release(o:)==0: xcli_p_u(edit d:,edit p:,x: 1)
+release/build.lsrk	127	1	==	!=	refused	7	if xcli_build_release(o:)==0: xcli_p_u(edit d:,edit p:,x: 1)
+release/build.lsrk	140	1	>	>=	refused	7	if info.len<10 or info[9]>7: return -2
+release/build.lsrk	140	1	info.len<10 or info[9]>7	false	refused	7	if info.len<10 or info[9]>7: return -2
+release/build.lsrk	155	1	==	!=	refused	11	if n==-1 or n==-2: return n
+release/build.lsrk	155	1	n==-1 or n==-2	true	refused	8	if n==-1 or n==-2: return n
+release/build.lsrk	155	1	==	!=	refused	6	if n==-1 or n==-2: return n
+release/build.lsrk	155	1	or	and	refused	6	if n==-1 or n==-2: return n
+release/build.lsrk	156	1	n<0	true	refused	6	if n<0:
+release/build.lsrk	169	1	not xcli_build_accepts(o:)	true	refused	1	if not xcli_build_accepts(o:): return -2
+release/build.lsrk	175	1	platform==3	true	refused	6	if platform==3:
+release/build.lsrk	175	1	platform==3	false	refused	7	if platform==3:
+release/build.lsrk	179	1	not	(removed)	refused	6	if not xcli_build_identity(edit o:,original: identity,first: as_u32(range),length: dg_len(a: range)): return -2
+release/build.lsrk	183	1	o.profile and stage[profile.len+4]==102	true	refused	11	if o.profile and stage[profile.len+4]==102: permit=0
+release/build.lsrk	198	1	>	>=	refused	7	if phase>2: return -2
+release/build.lsrk	199	1	phase>0 and found	true	refused	6	if phase>0 and found: return 1
+release/build.lsrk	204	1	phase==1	false	refused	7	if phase==1: st[0]=5
+release/build.lsrk	206	1	n<0	false	refused	6	if n<0: return n

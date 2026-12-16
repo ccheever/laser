@@ -127,6 +127,19 @@ def motion_tests(unique):
         if op=='choice':
             _,length,t,a,texts,err=r
             groups['choices'].append(expr('cl_graphics_choice_case',length=length,text=t,rows=a,expected=err or ''.join(s+'\0' for s in texts)))
+        if op=='budget':
+            _,t,a,count=r
+            groups['choices'].append(expr('cl_graphics_budget_case',text=t,rows=a,count=count))
+        if op=='budget-length':
+            _,t,a,err=r
+            wraps=next(i for i in range(0,len(a),4) if a[i]!=7)//4
+            parts=len(a)//4-wraps-1
+            n=wraps+1+parts
+            built=[7,4*n,0,0]*wraps+[8,4*n,0,0]
+            for i in range(parts):
+                built+=[1,4*(wraps+2+i)]+([0,1] if i==0 else [1,0])
+            assert t=='x' and a==built,r[:2]
+            groups['choices'].append(expr('cl_graphics_budget_length_case',parts=parts,wraps=wraps,expected=err or ''))
         if op=='frame':
             _,k,v,err,mask=r
             id,msg=err[0] if err else ('','')

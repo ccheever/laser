@@ -1,0 +1,418 @@
+const assert = require("node:assert/strict")
+const fs = require("node:fs")
+const {execFileSync} = require("node:child_process")
+const cases = [
+  'component A:\n  action go:\n    /- write notes.remove(1)\n',
+  'component A:\n  action go:\n    /- hide(1)\n    show(2)\n',
+  'component A:\n  action go:\n    write notes.remove(1)\n',
+  'component A:\n  action go:\n    write result = notes.add(1)\n',
+  'component A:\n  action go:\n    write status = notes.put(value)\n    write notes.remove(key)\n',
+  'component A:\n  action go:\n    write notes.set(key, title="hi")\n',
+  'component A:\n  action go:\n    write notes.add(Note(title=draft))\n',
+  'component A:\n  action go:\n    /- write notes.put(1)\n    write notes.remove(2)\n',
+  'component A:\n  action go:\n    write notes.add(1)\n  action reset:\n    write other.remove(9)\n',
+  'component A:\n  action go:\n    write notes.wrong(1)\n',
+  'component A:\n  action go:\n    write notes.put\n',
+  'component A:\n  action go:\n    write done = notes remove(1)\n',
+  'component A:\n  action go:\n    write done = 1\n',
+  'component A:\n  action go:\n    write done = notes.add(1) then show()\n',
+  'component A:\n  action go:\n    write notes.remove(1)\n      else failed()\n',
+  'component A:\n  action go:\n    write notes.set(key, title: "hi")\n',
+  'component A:\n  view:\n    a\n',
+  'component A:\n  view:\n    a()\n',
+  'component A:\n  view:\n    a href="dest"\n',
+  'component A:\n  view:\n    a "hello"\n',
+  'component A:\n  view:\n    a:\n      text "hello"\n',
+  'component A:\n  view:\n    img\n    div\n    button\n',
+  'component A:\n  task ticker mount:\n    every(1000, tick)\n',
+  'component A:\n  task ticker mount:\n    every(1.5s, tick)\n  task first mount:\n    after(150ms, show)\n',
+  'component A:\n  task frameClock mount:\n    every(frame, tick)\n',
+  'component A:\n  task watch key=value:\n    change(tick)\n',
+  'component A:\n  task ticker when ready key=value:\n    every(step, tick, immediate=true, repeat=3)\n',
+  'component A:\n  task ticker when true:\n    after(50, done, delay=1)\n',
+  'component A:\n  /- task gone mount:\n    every(10, tick)\n  task live mount:\n    after(5, done)\n',
+  'component A:\n  task ticker:\n    every(1, tick)\n',
+  'component A:\n  task ticker mount:\n',
+  'component A:\n  task ticker mount:\n    every(1, tick)\n    after(2, done)\n',
+  'component A:\n  task ticker mount:\n    after(frame, tick)\n',
+  'component A:\n  task ticker mount:\n    every(1px, tick)\n',
+  'component A:\n  task ticker mount:\n    later(1, tick)\n',
+  'component A:\n  task ticker mount:\n    every(1 tick)\n',
+  'component A:\n  task ticker mount:\n    every(1, 2)\n',
+  'component A:\n  task ticker mount { every(10, tick) }\n',
+  'component A:\n  /- view:\n    div margin=\n  view:\n    div\n',
+  'component A:\n  /- provide:\n    x =\n  /- slot\n  view:\n    div\n',
+  'component A:\n  /- view:\n    div margin-bottom=-3\n  view:\n    text margin-top=7 "ok"\n',
+  '/- component A:\n  view:\n    text margin=0 margin-bottom=4 "skip"\n',
+  'component A:\n  props:\n  view:\n    div\n',
+  'component A:\n  props x: number\n',
+  'component A:\n  inject:\n  provide:\n',
+  'component A:\n  provide { x=3 }\n',
+  'component A:\n  view:\n    text testId="name" "Hi"\n',
+  'component A:\n  view:\n    text testId="name" greeting user.name\n',
+  'component A:\n  view:\n    text "one" x=2 "three" y=4\n',
+  'component A:\n  view:\n    input type="checkbox" switch\n',
+  'component A:\n  view:\n    input autofocus\n',
+  'component A:\n  view:\n    input autofocus=true\n',
+  'component A:\n  view:\n    iframe apple.allowsBackForwardNavigationGestures = true\n',
+  'component A:\n  view:\n    iframe\n      apple.foo="β" apple.bar=1\n',
+  'component A:\n  view:\n    div margin=-8 margin-top=-0.5 margin-bottom="auto"\n',
+  'component A:\n  view:\n    div margin-top=(open ? -14.5 : "auto")\n',
+  'component A:\n  view:\n    div margin-top=-8px\n',
+  'component A:\n  view:\n    div margin=3foo\n',
+  'component A:\r\n  view:\r\n    div margin="β" margin-bottom=1\r\n',
+  'component A:\n  view:\n    div margin=(\n      2 + 3\n    )\n',
+  '/- component A:\n  view:\n    div margin=4\ncomponent B:\n  view:\n    div margin=1\n',
+  'component A:\n  view:\n    if true:\n      div\n    else if false:\n      div\n',
+  'fn bad(x: number): number = x\n',
+  'fn bad -> number = 1\n',
+  'fn bad(x) -> number = 1\n',
+  'fn bad(x: number -> number = 1\n',
+  'fn bad(x: number, x: number) -> number = 1\n',
+  'fn bad() number = 1\n',
+  'fn bad() -> number { 1 }\n',
+  'fn bad() -> number:\n',
+  'fn bad() -> number 1\n',
+  'fn bad() -> number =\n',
+  'fn 1() -> number = 1\n',
+  'fn bad(1: number) -> number = 1\n',
+  'component A:\n  action 1:\n    let x = 1\n',
+  'component A:\n  action go(x, x):\n    let x = 1\n',
+  'component A:\n  action go() writes count:\n    let x = 1\n',
+  'component A:\n  action go(x y):\n    let x = 1\n',
+  'style Photo:\n  -exact-layout-transition="300ms ease"\n',
+  'style Card:\n  border-radius=16 padding=16 gap=10\n  background-color="blue"\n',
+  'style Card:\n  opacity=0.25 visible=true\n  top=-0.5 left=-0\n',
+  'style Card:\n  animation-timeline=Scroll\n  animationTimeline=Pop\n',
+  'style Card:\n  a=1; b=2\n',
+  'style Card:\n  /- x=1 y=2\n  x=3\n',
+  '/- style Card:\n  x=1\nstyle Card:\n  x=2\n',
+  'style A:\nstyle B:\n  x=1\n',
+  'style A:\n  x=1\nstyle A:\n  x=2\n',
+  'style Card:\n  width=3px\n',
+  'style Card:\n  width=3unknown\n',
+  'style Card:\n  color=broken\n',
+  'style Card:\n  color=rgb(1,2,3)\n',
+  'style Card:\n  color: "red"\n',
+  'style Card:\n  color\n',
+  'style A:\n  x=1 y=2 x=3\n',
+  'style A:\n  x=1\n  x=2\n  y=broken\n',
+  'style Card:\n  /- x=broken\n  x=1\n',
+  'style 9:\n  x=2\n',
+  'style A { x=2 }\n',
+  'keyframes Rise:\n  from opacity=0\n  12.5%, to opacity=1 scale=-0.5\n',
+  'keyframes Pulse:\n  from, TO color="blue"\n  50% x=-0.25\n',
+  'keyframes Zoom:\n  20%, 30% rotate="-2deg"\n  100% scale=0.25\n',
+  'keyframes A:\n  from\nkeyframes B:\n  to x=4\n',
+  '/- keyframes Discard:\n  from x=1\nkeyframes Discard:\n  to x=-8\n',
+  'keyframes A:\n  from color=rgb(1,2,3)\n',
+  'keyframes A:\n  from width=2px\n',
+  'keyframes A:\n  from width=2unknown\n',
+  'keyframes A:\n  from x=1 x=2\n',
+  'keyframes A:\n  to x=foo\n',
+  'keyframes A:\n  from x\n',
+  'keyframes A:\n  101% x=5\n',
+  'keyframes A:\n  wrong x=1\n',
+  'keyframes A:\n  to x=1\nkeyframes A:\n  to x=2\n',
+  'keyframes A:\n',
+  'keyframes 9:\n  from x=2\n',
+  'source read() -> string:\n  url "items"\n',
+  'source read(id: string, page: number) -> Item[]:\n  url "items"\n  header "Accept" "text/plain"\n  max-pages - 02\n',
+  'source item() as shape Item:\n  /- header "removed"\n  method GET\n',
+  'source read() as remote X3RS:\n  url "items"\n',
+  'source remotePage() as remote Wrong:\n  url "items"\n',
+  'source read() -> string:\n  url "test"\nsource read() -> number:\n  url "oops"\n',
+  'source read(x: string, x: number) -> Item:\n  url "test"\n',
+  'source read() -> Item:\n  url "test"\ncomponent App:\n  resource r = read()\n  view:\n    div\n',
+  'component App:\n  resource r = read("x")\n  view:\n    div\nsource read(x: string) -> Item:\n  url "path"\n',
+  'source read() -> string:\n  url = "test"\n',
+  'source read() -> string:\n',
+  'source items() -> number:\n  max-pages 0.50\n  format JSON\n  text "ß"\n',
+  '/- source read() -> string:\n  url "test"\nsource read() -> number:\n  url "real"\n',
+  'routes nav:\n  tab home "/"\n  notfound\n',
+  'routes nav\n  a "/a"\n    b "/b" split modalOnCompact Child\n  c "/c"\n',
+  'routes nav:\n  home "/home"\n  redirect "/old" -> home status=301\n',
+  'routes nav:\n  redirect "/old/:id: int" -> newer\n',
+  'routes nav:\n  post "/post/:id: uint" ?show:bool=true & count:int=-5\n',
+  'routes nav:\n  post "/post/:kind: Color/:id: string" ?order:Sort identity=Asc\n',
+  'routes nav:\n  post "/post" ?sort="ascending"\n    ?num:int=2\n',
+  'routes nav:\n  home "/" Home\n    when active else redirect login\n  login "/login"\n',
+  'routes nav title="bar":\n  home "/" name="Home"\n',
+  'routes nav:\n  home "/" split split\n',
+  'routes nav:\n  redirect "/old" home\n',
+  'routes nav:\n  home "a" modal fullscreen\n',
+  'routes nav:\n  broken\n',
+  'routes nav:\n  a "/"\nroutes other:\n  b "/b"\n',
+  '/- routes nav:\n  a "/"\nroutes other:\n  b "/b"\n',
+  'routes nav:\n  post "/post/:id: "\n',
+  'component Foo:\n  view:\n    if true:\n      div\n',
+  'component App:\n  view:\n    if flag:\n      text "yes"\n    else:\n      text "no"\n',
+  'component App:\n  view:\n    for row in rows key=row.id:\n      text row.name\n',
+  'component App:\n  view:\n    for row, i in rows key=row.id:\n      text i\n',
+  'component App:\n  view:\n    text "hi"\n      color="red"\n      opacity=0.5\n',
+  'component App:\n  state items: string[8] = []\n',
+  'component App:\n  derive n = match some(1) { case some(i) => i, case none => 0 }\n',
+  'component App:\n  mutation saved as shape bool\n  action go:\n    send saved = save()\n',
+  'component App:\n  mutation result as shape string queue\n',
+  'component App:\n  mutation result as shape string parallel refreshes a, b then done\n',
+  'component App:\n  mutation result as remote X3RS\n',
+  'component App:\n  mutation result\n',
+  'component App:\n  /- mutation saved as shape bool\n  mutation next as shape R\n',
+  'type Empty = {}\n',
+  'type User = {name: string, age: number}\n',
+  'type User = {id: Id<User, number>; tags: string[]; active: bool?}\n',
+  'type User = {\n  name: string\n  age: number\n}\n',
+  'type User = {/- ignored: number, name: string}\n',
+  'type User = {name: string, name: string}\n',
+  'type User = {age: number name: string}\n',
+  'type User = {age number}\n',
+  'type User = {age: list<number>}\n',
+  'type User = {age: number}\nfn name(x: User) -> number = x.age\n',
+  'enum Flag = On | Off\n',
+  'enum Fruit = Apple | Pear(size: number) | Banana\n',
+  'enum Either = Left(v: string) | Right(v: number)\n',
+  'enum Choice = A(x: number, y: string) | B\n',
+  'enum Choice = A(x: number, x: string) | B\n',
+  'enum Choice = A | A\n',
+  'enum Choice = A | second\n',
+  'enum Choice =\n  A\n  B(title: string)\n',
+  'enum Choice =\n  | One\n  /- Two\n  | Three\n',
+  '/- enum Choice = A | B\ntype Name = {value: string}\n',
+  'component App:\n  view:\n    text s.unknown()\n',
+  'fn bad(x: number) -> number = x +\n',
+  'component Item(title: string):\n  view:\n    text title\n',
+  'component Item(title: string, count: number,):\n  view:\n    column:\n      text title\n      text count\n',
+  'component Item:\n  props:\n    title: string\n  view:\n    text title\n',
+  'component Item(id: Id<User, number>):\n  props:\n    title: string\n    labels: string[]\n  view:\n    text title\n',
+  'component Item:\n  inject:\n    key: string\n  view:\n    text key\n',
+  'component App:\n  provide:\n    key = "a"\n    another\n  view:\n    Item()\n',
+  'component App:\n  /- props:\n    title: string\n  props:\n    age: number\n  view:\n    text age\n',
+  'component App:\n  view:\n    Item(title="hello")\ncomponent Item(title: string):\n  view:\n    text title\n',
+  'size 1200x800\nat "/"\nepoch now\nlocale "fr"\ntime-zone "UTC"\n',
+  'before data\nfresh\nseed 0\n',
+  'seed 1\nseed 2\n',
+  'size 1200x800\nsize 300x200\n',
+  'fresh\n/- fresh\n',
+  'prefer x a\nprefer y b\n',
+  'prefer x a\nprefer x b\n',
+  'prefer midi in "keys"\n',
+  'answer fetch "a" with 200\nanswer fetch "a" method GET with 200\n',
+  'answer fetch "a" method PUT with 200\nanswer fetch "a" method PUT with 200\n',
+  'answer fetch "a" with 200\nfail fetch "a"\n',
+  'fail fetch "a"\nfail fetch "b"\n',
+  'fail call "a" as unavailable times 1\nfail call "a" as unavailable times 1\n',
+  'fail call "a" as unavailable times 1\nfail call "b" as unavailable times 1\n',
+  'seed -1\n',
+  'epoch "invalid"\n',
+  'component A:\n  view:\n    div\ncomponent A:\n  view:\n    div\n',
+  'component A:\n  /- view:\n    text "disabled"\n  view:\n    div\n',
+  'component A:\n  /- state first = length(s)\n  state second = s.length\n',
+  'fn count(s: string) -> number = s.length\n',
+  'fn count(s: string) -> number = length(s)\n',
+  'fn count(s: string) -> number = length("abc")\n',
+  'fn count(s: string) -> number = length(s)\nfn length(s: string) -> number = 1\n',
+  'fn count(s: string) -> number = s.length\nfn length(s: string) -> number = 1\n',
+  'fn trim(s: string) -> string = s.trim()\n',
+  'fn name(s: string) -> string = s.trim()\n',
+  'fn name(s: string) -> string = trim(s)\n',
+  'fn name(s: string) -> string = includes(s, "x")\n',
+  'fn count(s: list<string>) -> number = length(s)\n',
+  'fn count(s: list<string>) -> number = s.length\nfn length(s: string) -> number = 1\n',
+  'component App:\n  derive n = s.length\n  view:\n    text s.trim()\n',
+  'component App:\n  action clear:\n    value = value.trim()\n',
+  'component App:\n  derive n = s.length\n  action length:\n    n = 0\n',
+  'component App:\n  derive n = length(s)\n  action length:\n    n = 0\n',
+  'component App:\n  derive n = length(s)\n  /- action length:\n    n = 0\n',
+  'component App:\n  state count = 0\n  action inc:\n    count = count + 1\n  view:\n    text count\n',
+  'component App:\n  state count: number = 0\n  derive double = count * 2\n  view:\n    text double\n',
+  'component App:\n  action update(x: number):\n    let y = x + 1\n    count = y\n',
+  'component App:\n  action init:\n    focus("field")\n',
+  'component App:\n  action inc:\n    if true:\n      count = 1\n    else:\n      count = 2\n',
+  'component Box:\n  slot\n  view:\n    children\n',
+  'component App:\n  action inc:\n    /- count = 1\n    count = 2\n',
+  'fn one() -> number = 1\n',
+  'fn mul(x: number, y: number) -> number = x * y\n',
+  'fn optional(x: number?) -> number? = x\n',
+  'fn generic(x: list<string>) -> string[] = x\n',
+  'fn id(x: Id<Foo, number>) -> Id<Foo, number> = x\n',
+  'fn shapeName() -> enum<"cat", "dog"> = "cat"\n',
+  'fn age(x: number) -> number:\n  let y = x + 1\n  y + 2\n',
+  'fn plus(x: number) -> number =\n  x + 2\n',
+  'fn yes() -> bool = true\ncomponent App:\n  view:\n    text "ok"\n',
+  'component App:\n  view:\n    div\n',
+  'component App:\n  view:\n    text "hi"\n',
+  'component App:\n  view:\n    text("Hello")\n',
+  'component MyView:\n  view:\n    column:\n      text "a"\n      text "b"\n',
+  'component Page:\n  view:\n    button("OK")\n',
+  'component A:\n  view:\n    Child()\ncomponent Child:\n  view:\n    empty\n',
+  'component A:\n  view:\n    Child(foo=1, bar)\n',
+  'component A:\n  view:\n    children\n',
+  'component A:\n  view:\n    div width=40 height=8\n',
+  'component A:\n  view:\n    div width=-40 height=-0.5\n',
+  'component A:\n  view:\n    div(width=- 1)\n',
+  'component A:\n  view:\n    div(width=-x)\n',
+  'component A:\n  view:\n    div(width=-(1 + 2))\n',
+  'component A:\n  view:\n    div(width=-8 + a)\n',
+  'component A:\n  view:\n    div(width=-0)\n',
+  'component A:\n  view:\n    div(width=3 + 4)\n',
+  'component A:\n  view:\n    text 3 + 4\n',
+  'component A:\n  view:\n    text "héllø"\n',
+  'component Empty:\n  view:\n',
+  'component A:\n  view:\n    img("x")\n',
+  'component A:\n  view:\n    a("home")\n',
+  'component A:\n  view:\n    text [1, 2, 3]\n',
+  "", ";\n", "# a comment\n", 'sound "one.wav"\n', 'font "A" = "face.ttf"\n',
+  'use A, B as C from "./module.contract"\n', 'use {A, B as C} from "pkg"\n',
+  'use {/- A, B as C} from "pkg"\n', 'use {} from "pkg"\n', 'use A from "./wrong.js"\n',
+  'use foo from x', 'use A', 'use {A from "missing"', 'use A as 9',
+  "timeline tick", "timeline tick\ntimeline tick", "/- timeline demo\ntimeline demo\n",
+  'test "MIDI"\n  tap midi "keys" 90 00 08\n  expect midi sent "synth" 90 00 08 at 0.5\n',
+  'sound', 'font "A"', 'test "x"\n  bad', "shape Abc", "bogus", "enum Old", 'sound "unclosed',
+  'timeline 7', 'sound "a" junk', "/- sound \"silent\"\nsound \"loud\"\n",
+]
+for(const body of [
+  "api.list(1, count=2) as shape Item[]", "read(x) with lang, time as shape Item",
+  "load() as shape Item transient", "load() as shape Item else fetch(x) keep when ready",
+  "get(item.id) for item in rows key=item.id as shape Item", "load() as shape Item keep when ready",
+  "load() as shape Item\\n  resource other = fetch(8) as shape Page else empty()",
+  "list() pages cursor:string next p => p.next limit 3 as shape Page",
+  "list() pages cursor:string next (p,prev) => p.next limit 4 as shape Page",
+  "load()", "api.list(1, count=2)", "read(x) with lang, time", "read() with lang when visible",
+  "load() as shape Item", "load() as shape Item[] else empty()", "load() else fetch(x)",
+  "load() transient", "load() keep when ready", "read() when ready as shape Item keep",
+  "get(item.id) for item in rows key=item.id", "get(item) for item in rows when test",
+  "load() for item in rows with lang", "load() else 1", "load", "load(1", "load() as shape string[]",
+  "list() pages cursor:string next p => p.next limit 3",
+  "list() pages cursor:string next (p,prev) => p.next limit 4",
+  "list() pages cursor:string next p => p.next limit 0",
+  "list() pages cursor:string next p => p.next limit 3 keep",
+  "load() with x, y as shape Item else another(x) keep when ready",
+  "load()\n  resource other = fetch(8) as shape Page else empty()",
+]) cases.push("component App:\n  resource result = "+body+"\n  view:\n    div\n")
+for (let n=0;n<40;n++) {
+  cases.push('use T'+n+' as Alias from "./x'+n+'.contract"\ntimeline t'+n+'\nsound "x'+n+'.wav"\n')
+  cases.push('timeline t'+n+'\ntimeline t'+n+'\n')
+}
+// Exercise every small Contract file under the pinned consumer tree,
+// including CLI and corpus inputs. File selection is independent of
+// the parser result and uses only the source byte length.
+const path=require("node:path")
+const contract=path.join(process.env.RUST_TREE,"contract")
+const fixtures=fs.readdirSync(contract,{recursive:true}).filter(p=>p.endsWith(".contract"))
+  .map(p=>path.join(contract,p)).filter(p=>fs.statSync(p).size<=480).sort()
+assert.ok(fixtures.length>=60)
+for(const file of fixtures) cases.push(fs.readFileSync(file,"utf8"))
+console.log(fixtures.length,"pinned Contract files in source suite")
+const expected=execFileSync("./oracle", {input:cases.join("\0")+"\0", encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(expected.length,cases.length)
+const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("source_tests.wasm"))).exports
+const heap=api.memory.grow(8)*65536
+const trace=[]
+function run(input,mode=0) {
+  const b=Buffer.from(input)
+  let data=Buffer.from(api.memory.buffer)
+  for(const [off,start,count] of [[0,512,b.length],[8,256,36],[16,4096,1024],[24,8192,32768],
+    [32,270336,4096],[40,286720,8192],[48,319488,4096],[56,335872,4096],
+    [64,368640,4096],[72,385024,4096]]) {
+    data.writeUInt32LE(heap+start,heap+off)
+    data.writeUInt32LE(count,heap+off+4)
+  }
+  assert.ok(b.length<=4096-512)
+  data.fill(0xa5,heap+256,heap+256+36*4)
+  data.fill(0x5a,heap+4096,heap+4096+1024)
+  b.copy(data,heap+512)
+  assert.equal(api.laser_cs_probe_source(heap,mode,heap+8,heap+16,heap+24,heap+32,heap+40,heap+48,heap+56,heap+64,heap+72,heap+128),0,input.toString())
+  data=Buffer.from(api.memory.buffer)
+  const status=data.readUInt32LE(heap+128)
+  const header=Buffer.alloc(8)
+  header.writeUInt32LE(mode)
+  header.writeUInt32LE(b.length,4)
+  trace.push(header,b,Buffer.from(data.subarray(heap+128,heap+132)),
+    Buffer.from(data.subarray(heap+256,heap+256+36*4)),
+    Buffer.from(data.subarray(heap+4096,heap+4096+1024)))
+  const s=new Uint32Array(api.memory.buffer,heap+256,36)
+  const word=(i,n)=>data.toString("utf8",heap+4096+i,heap+4096+i+n)
+  if(status===46) return [...s.slice(2,s[0]),word(0,s[1])].join(" ")
+  if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
+  if(status===44) return [...s.slice(0,7),word(0,s[7]),word(s[7],s[8])].join(" ")
+  if(status===43) return [...s.slice(0,9),s[9]?word(0,s[9]):"-"].join(" ")
+  if(status===0) return [0,...[0,1,2,3,23,6,7,8,9,10,34,35,11,22,16,21,17,18,24,27,29,30,14,15,33,4,5,19,20].map(i=>s[i]),s[31]?word(0,s[31]):"-",s[32],s[25],s[28]?word(512,s[28]).replaceAll("\n","\\n"):"-"].join(" ")
+  if(status===1) return [1,...s.slice(0,4),word(0,s[4]),word(s[4],s[5]).replaceAll("\n","\\n")].join(" ")
+  return [status,s[0],s[1]].join(" ")
+}
+let failures=0
+for(const [i,input] of cases.entries()) {
+  const actual=run(input)
+  if(actual!==expected[i] && ++failures<10) console.error({input,actual,expected:expected[i]})
+}
+assert.equal(failures,0)
+assert.match(run(Buffer.from([0xff])),/^3 /)
+assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 4163037119 0 1 0 0 0 0 - 0 0 -")
+assert.match(run('component Foo:\n  view:\n    match state:\n      div\n'),/^4 0 21$/)
+assert.match(run('timeline t',1),/^2 /)
+assert.match(run('timeline t',2),/^2 /)
+assert.match(run('timeline t',3),/^3 /)
+console.log(cases.length,"Wasm source projections matched pinned Rust, 6 refusal and component checks passed")
+
+const program='component App:\n  view:\n    Child()\ncomponent Child:\n  view:\n    column:\n      text "hey"\n'
+for(const mode of [4,5,6,7,8]) assert.match(run(program,mode),/^42 /)
+assert.match(run('component Foo:\n  view:\n    Foo()\n',4),/^4 /)
+console.log("6 source-to-expansion checks passed")
+
+const uses = [
+  'component App:\n  view:\n    Item(title="hello")\ncomponent Item(title: string):\n  view:\n    text title\n',
+  'component App:\n  view:\n    Item(title=old)\ncomponent Item(title: string):\n  view:\n    text title\n',
+  'component App:\n  view:\n    Item(title="blue")\ncomponent Item(title: string):\n  view:\n    div color=title\n',
+  'component App:\n  view:\n    Item(label="hello")\ncomponent Item(label: string):\n  view:\n    text label.trim()\n',
+  'component App:\n  view:\n    Item(label="abc")\ncomponent Item(label: string):\n  view:\n    text label + label\n',
+  'component App:\n  view:\n    Item(title="hey")\ncomponent Item(title: string):\n  view:\n    Leaf(name=title)\ncomponent Leaf(name: string):\n  view:\n    text name\n',
+  'component App:\n  view:\n    Item(title=none)\ncomponent Item(title: string?):\n  view:\n    text title\n',
+]
+for(const [mode,kind] of [[9,"full"],[10,"typed"]]) {
+  const values=execFileSync("./oracle",[kind],{input:uses.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+  assert.equal(values.length,uses.length)
+  for(const [i,input] of uses.entries()) assert.equal(run(input,mode),values[i],input)
+}
+console.log(2*uses.length,"expanded operand paths, spellings and spans matched Rust")
+
+const refusals=[
+  'component App:\n  view:\n    Unknown()\n    div\n    Other()\n',
+  'component App:\n  view:\n    App()\n',
+  'component App:\n  view:\n    Child()\n    Missing()\ncomponent Child:\n  view:\n    App()\n',
+  'component App:\n  view:\n    Child()\n    Child()\ncomponent Child:\n  view:\n    Unknown()\n',
+]
+const reports=execFileSync("./oracle",["errors"],{input:refusals.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(reports.length,refusals.length)
+let checks=0
+for(const [i,input] of refusals.entries()) {
+  for(const [j,message] of reports[i].split("|").entries()) {
+    assert.equal(run(input,11+j),message,input)
+    checks++
+  }
+}
+console.log(checks,"ordered expansion refusals matched Rust")
+
+const programs=[]
+for(let i=0;i<8;i++) programs.push(
+  'component App:\n  action run(x'+i+': number):\n    let y = x'+i+'\n    save(y)\n  action save(y: number):\n    let x'+i+' = y\n    count = x'+i+'\n')
+for(const [mode,kind] of [[20,"actions"],[21,"hygienic"]]) {
+  const values=execFileSync("./oracle",[kind],{input:programs.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+  assert.equal(values.length,programs.length)
+  for(const [i,input] of programs.entries()) assert.equal(run(input,mode),values[i],input)
+}
+console.log(2*programs.length,"expanded calls, parameters, locals and reads matched Rust")
+const leaf='component Leaf:\n  view:\n    text "ok"\n'
+const regionCases=[
+  'component App:\n  view:\n    if flag:\n      Leaf()\n',
+  'component App:\n  view:\n    if flag:\n      Leaf()\n    else:\n      Leaf()\n',
+  'component App:\n  view:\n    for row in rows key=row.id:\n      Leaf()\n',
+  'component App:\n  view:\n    for row, i in rows key=row.id:\n      if enabled:\n        Leaf()\n',
+  'component App:\n  view:\n    Block()\ncomponent Block:\n  view:\n    if flag:\n      for row in rows key=row.id:\n        Leaf()\n    else:\n      Leaf()\n',
+  'component App:\n  view:\n    Block(show=enabled)\ncomponent Block(show: bool):\n  view:\n    if show:\n      Leaf()\n',
+  'component App:\n  view:\n    column:\n      if first:\n        Leaf()\n      if second:\n        div\n      else:\n        Leaf()\n',
+].map(body=>body+leaf)
+const regions=execFileSync("./oracle",["regions"],{input:regionCases.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(regions.length,regionCases.length)
+for(const [i,input] of regionCases.entries()) assert.equal(run(input,22),regions[i],input)
+console.log(regions.length,"expanded region visits, operands and instances matched Rust")
+fs.writeFileSync("source.trace",Buffer.concat(trace))

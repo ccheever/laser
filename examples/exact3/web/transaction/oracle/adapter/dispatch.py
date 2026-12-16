@@ -41,15 +41,25 @@ def instrument(work):
     source=(work/'transaction.rs').read_text()
     def trace(m):
         name=m[2]
+        # Corrupt the returned scalar only after the real K call and receipt.
+        # A false navigation decision or empty result is valid ABI data.
+        replace=''
+        if name.startswith('web_transaction_files_'):
+            wrong='1-out_ret' if name.endswith('_nav') else '0'
+            replace=f'\n    if out_ret>=0 && crate::tx_replace("{name}") {{ return Ok({wrong}); }}'
         return (f'    if crate::tx_skip("{name}") {{ return Ok(Default::default()); }}\n'+m[1]+
             f'\n    static VISIT:std::sync::Once=std::sync::Once::new();\n'
-            f'    VISIT.call_once(|| crate::tx_visited("{name}"));')
+            f'    VISIT.call_once(|| crate::tx_visited("{name}"));'+replace)
     source,count=re.subn(r'(    let st = unsafe \{ laser_(web_\w+)\(.*?\n    LaserError::from_status\(st\)\?;)',trace,source)
     if not count: raise ValueError('No ABI calls instrumented')
     source+="""
 fn tx_skip(name:&str)->bool{
     static SKIP:std::sync::OnceLock<Option<String>>=std::sync::OnceLock::new();
     SKIP.get_or_init(||std::env::var("TX_SKIP_ENTRY").ok()).as_deref()==Some(name)
+}
+fn tx_replace(name:&str)->bool{
+    static REPLACE:std::sync::OnceLock<Option<String>>=std::sync::OnceLock::new();
+    REPLACE.get_or_init(||std::env::var("TX_REPLACE_ENTRY").ok()).as_deref()==Some(name)
 }
 fn tx_visited(name:&str){
     if let Some(dir)=std::env::var_os("TX_RECEIPTS"){
@@ -96,6 +106,27 @@ def audit(work,env,log,report):
     if code or not normal:raise ValueError('No calls from unchanged storefront control')
     verify(normal,required)
     verify(normal,controls.get('storefront',[]))
+    output=work/'r9-output'
+    def published(name):
+        d=destination(work,'r9-answer-'+(name or 'positive'))
+        if output.exists():shutil.rmtree(output)
+        p=subprocess.run(args,env=dict(env,TX_SKIP_ENTRY='',TX_REPLACE_ENTRY=name,
+            TX_RECEIPTS=str(d),EXACT_TX_SPLIT_OUT=str(output)),
+            stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        (work/(d.name+'.log')).write_bytes(p.stdout)
+        if name:verify(receipts(d),[name])
+        paths={p.relative_to(output):hashlib.sha256(p.read_bytes()).hexdigest()
+               for p in output.rglob('*') if p.is_file()}
+        return p.returncode,paths
+    rc,baseline=published('')
+    if rc or not baseline:raise AssertionError('No reference publication')
+    replaced={}
+    for entry in normal:
+        if not entry.startswith('web_transaction_files_'):continue
+        rc,files=published(entry)
+        if not rc and files==baseline:raise AssertionError('Undetected answer replacement '+entry)
+        replaced[entry]=dict(code=rc,different=files!=baseline)
+    report['answer_replacements_refused']=replaced
     refused={}
     for entry in normal:
         negative,entries=run('r9-negative-'+entry,entry)
@@ -105,6 +136,8 @@ def audit(work,env,log,report):
     # Exercise entries absent from the storefront using the original unit
     # and browser tests. Select only cases with confirmed positive receipts.
     cases=controls.get('extra',{})
+    if 'web_transaction_apply_write' in observed and 'web_transaction_apply_write' not in normal:
+        cases['web_transaction_apply_write']=['test','build_tx_split_browser_fixtures']
     for entry,(target,test) in cases.items():
         if target=='lib':
             args=[re.search(r'Running unittests src/lib.rs \((.*)\)',log)[1],'--exact',test]
@@ -116,5 +149,6 @@ def audit(work,env,log,report):
         negative,entries=run('r9-negative-'+entry,entry)
         if entry in entries:raise AssertionError('bypass left a receipt for '+entry)
         refused[entry]=negative
+    verify(list(refused),observed)
     report['dispatch']=dict(visited=observed,control=code,omissions_refused=refused,
         sites=int((work/'forwarding-sites').read_text()))

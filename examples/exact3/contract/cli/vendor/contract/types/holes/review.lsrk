@@ -1,0 +1,25 @@
+// Report codes index the public diagnostic ids in the adapter.
+// Input 0/1 compares assert/expect. Inference errors are already
+// supplied by the surrounding checker and take precedence.
+@export_abi
+pub fn ct_holes_review(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let op=p[0]
+	if op<2:
+		if p[1]!=0:
+			if p[3]!=0: return 0
+			if op==0: return ct_ag_msg(code: 1,fmt: b"cannot assert `$a` === `$b`: sides have different types",a:,b:,c:,d:,edit dst:)
+			return ct_ag_msg(code: 1,fmt: b"cannot expect `$a` === `$b`: sides have different types",a:,b:,c:,d:,edit dst:)
+		if p[2]==5 or p[2]==12: return 0
+		if op==0: return ct_ag_msg(code: 1,fmt: b"`assert` expects a `bool`, given `$a`",a:,b:,c:,d:,edit dst:)
+		return ct_ag_msg(code: 1,fmt: b"`expect` expects a `bool`, given `$a`",a:,b:,c:,d:,edit dst:)
+	if op==2: return ct_ag_msg(code: 2,fmt: b"component `$a` has no prop `$b`",a:,b:,c:,d:,edit dst:)
+	if op==3: return ct_ag_msg(code: 3,fmt: b"component `$a` has no action `$b`",a:,b:,c:,d:,edit dst:)
+	if op==4 or op==5:
+		if p[1]!=0 or p[2]==11 or p[3]!=0: return 0
+		if op==4: return ct_ag_msg(code: 4,fmt: b"`assert $a` is missing required prop `$b`",a:,b:,c:,d:,edit dst:)
+		return ct_ag_msg(code: 5,fmt: b"preview of `$a` is missing required prop `$b`",a:,b:,c:,d:,edit dst:)
+	if p[3]!=0: return 0
+	if op==8: return ct_ag_msg(code: 6,fmt: b"argument to `$a.$b` expects `$c`, got `$d`",a:,b:,c:,d:,edit dst:)
+	if p[2]==11: return 0
+	if op==6: return ct_ag_msg(code: 6,fmt: b"prop `$a.$b` expects `$c`, got `$d`",a:,b:,c:,d:,edit dst:)
+	return ct_ag_msg(code: 5,fmt: b"preview prop `$b` expects `$c`, given `$d`",a:,b:,c:,d:,edit dst:)

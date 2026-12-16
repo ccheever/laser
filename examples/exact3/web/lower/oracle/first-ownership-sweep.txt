@@ -32,3 +32,25 @@ kmutate: expr_alternatives.lsrk: 40 seeded, 35 refused, 0 timed out, 5 SURVIVED
   SURVIVED expr_alternatives.lsrk:129  `!=` -> `==`   if known!=0: return known
 kmutate: lowering.lsrk: 1915 possible faults, trying 8; unchanged copy passed in 22 s
 kmutate: lowering.lsrk: 8 seeded, 8 refused, 0 timed out, 0 SURVIVED
+kmutate: expr_alternatives.lsrk: 288 possible faults, trying 40; unchanged copy passed in 4 s
+kmutate: expr_alternatives.lsrk: 40 seeded, 38 refused, 1 timed out, 1 SURVIVED
+  SURVIVED expr_alternatives.lsrk:84  `size>=events.len` -> `false`   if size>=events.len: return -1
+expr_alternatives.lsrk line 65 flipping the path lookup timed out at 600 s.
+The original branch now checks that unresolved depth is bounded by the
+number of input nodes. A repeated unresolved key cannot grow indefinitely.
+The first alternative_fields seed accidentally removed the only use of
+the named operation, so laser test refused compilation with LSR0105
+(invoke operation accept in the body). The replacement negates the call
+to require a test failure on a well-formed mutant.
+kmutate: expr_alternatives.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED
+  SURVIVED expr_alternatives.lsrk:77  `path.len>=nodes.len/4` -> `false`   if path.len>=nodes.len/4: return -3
+  SURVIVED expr_alternatives.lsrk:126  `taken==0 and not stack.push(no)` -> `false`   if taken==0 and not stack.push(no): return false
+kmutate: finite_keys.lsrk: 8 seeded, 6 refused, 0 timed out, 2 SURVIVED
+  SURVIVED finite_keys.lsrk:39  `or` -> `and`   if rows.len%6!=0 or spans.len%2!=0 or rows.len/6!=spans.len/2: return -3
+  SURVIVED finite_keys.lsrk:69  `plan_sticky_failed(reader)` -> `false`   if plan_sticky_failed(reader):
+kmutate: witness_publish.lsrk: 8 seeded, 5 refused, 0 timed out, 3 SURVIVED
+  SURVIVED witness_publish.lsrk:3  `<` -> `<=`   if kept.len<slots.len/2 or spans.len<strings.len: return -1
+  SURVIVED witness_publish.lsrk:44  `<` -> `<=`   if size<0: return size
+  SURVIVED witness_publish.lsrk:48  `<` -> `<=`   if web_lower_put(edit dst:, pos: 0, s: digest)<0: return -1
+kmutate: witness_check.lsrk: 8 seeded, 7 refused, 0 timed out, 1 SURVIVED
+  SURVIVED witness_check.lsrk:101  `a>text.len or n>text.len-a or b>text.len or m>text.len-b` -> `true`   if a>text.len or n>text.len-a or b>text.len or m>text.len-b: return -3

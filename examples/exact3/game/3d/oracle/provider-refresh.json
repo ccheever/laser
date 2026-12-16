@@ -1,0 +1,190 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "arm64",
+  "joined_source_revision": "909cbbf41b",
+  "provider_revision": "03cc74283750b2001a8b4a514b5df1dc0ce1eae3",
+  "tested_manifest_sha256": "e728ddf6bba5fe8d173304b89a64e4ee37dd1030c042039fbe0390d6837cd830",
+  "refreshed_manifest_sha256": "348908e6761be192442e888808b5d1d2affdda2331f1743af492534934d164ee",
+  "tested_vendor_files": 383,
+  "refreshed_vendor_files": 413,
+  "updated": [
+    "vendor/game/core/content/content.lsrk",
+    "vendor/game/core/frames/copies.lsrk",
+    "vendor/game/core/frames/instances.lsrk",
+    "vendor/game/core/frames/machine.lsrk"
+  ],
+  "added": [
+    "vendor/game/core/content/native_owner.lsrk",
+    "vendor/game/core/content/roots.lsrk",
+    "vendor/game/core/frames/batch.lsrk",
+    "vendor/game/core/frames/field.lsrk",
+    "vendor/game/core/frames/staging.lsrk",
+    "vendor/game/core/history/arguments.lsrk",
+    "vendor/game/core/history/resources.lsrk",
+    "vendor/game/core/history/retries.lsrk",
+    "vendor/game/core/saves/staging.lsrk",
+    "vendor/game/core/schema/resource.lsrk",
+    "vendor/game/core/shared/argwire.lsrk",
+    "vendor/game/core/shared/argwire_test.lsrk",
+    "vendor/game/core/shared/calls.lsrk",
+    "vendor/game/core/shared/calls_test.lsrk",
+    "vendor/game/core/shared/instance.lsrk",
+    "vendor/game/core/shared/instance_test.lsrk",
+    "vendor/game/core/shared/pending.lsrk",
+    "vendor/game/core/shared/pending_test.lsrk",
+    "vendor/game/core/shared/presentation.lsrk",
+    "vendor/game/core/shared/presentation_test.lsrk",
+    "vendor/game/core/shared/rebuild.lsrk",
+    "vendor/game/core/shared/rebuild_test.lsrk",
+    "vendor/game/core/shared/registration.lsrk",
+    "vendor/game/core/shared/registration_test.lsrk",
+    "vendor/game/core/shared/typed.lsrk",
+    "vendor/game/core/shared/typed_test.lsrk",
+    "vendor/game/core/views/layer.lsrk",
+    "vendor/game/core/views/snapshot.lsrk",
+    "vendor/game/render-core/shared/callback_test.lsrk",
+    "vendor/game/render-core/shared/callbacks.lsrk"
+  ],
+  "identical_compiler_inputs": {
+    "values": {
+      "g3.lsrk": "d8f1f64c333358b6f5c4a385b714c2c2a5ffccf2c999a28e1a188cf3f6cebbd3",
+      "suite.lsrk": "dae8b8ec6b089e2a0cf46df6275b7888e6463ed4190d689c0ced0524139c562f"
+    },
+    "geometry": {
+      "g3.lsrk": "c7c5deddb9b75f32beebbde95b154d56fad2ee49acddd149147851d0d5fdb946",
+      "suite.lsrk": "10e919ac89c7ccb1ade77e3977367132a523ee611655841a5b2fe7516308102a"
+    },
+    "clusters": {
+      "g3.lsrk": "aecbaebdfd377c91e62ba61caab157aef04cd366fc8d05486e3ec4e437ea22a6",
+      "suite.lsrk": "4fb1bf912c922c778fc742c56f5f7fd09afdd0dab0f2e543cc90a09d0f575827"
+    },
+    "sky": {
+      "g3.lsrk": "9ac8fe1f35ee49021c7193cb8b6e46b212b1b78a55937610809f8d10fce71254",
+      "suite.lsrk": "da511f59cb304dadcd0514079827669b294e368ef545e37d75e1272153408f20"
+    },
+    "effects": {
+      "g3.lsrk": "81c0486a0480c784c061fa96fbc8408969f855322e9d61d57bb3b2afbd8f00ae",
+      "suite.lsrk": "100259a19f1dfb71f1b512fb8de65115be4e8b5ac44fecebd3658373ca93d872"
+    },
+    "sun": {
+      "g3.lsrk": "268fbe6c975ac5628101adfb29037e474d8803a82f370c7d4d23ff2ca2cb714f",
+      "suite.lsrk": "1358179bd1e5d27d5e5b0f46470cecd4c4c5c5ac97045252f4247917fdadfa25"
+    },
+    "visibility": {
+      "g3.lsrk": "540269be0597efa0ee58ec4613ec31a90e9e283b4512c781d94b78f8a84f1073",
+      "suite.lsrk": "f3b841cc891e94adebbe41205b125b1c57cc96b2d1ed22fffdaabb83799a3c3f"
+    },
+    "atlas": {
+      "g3.lsrk": "90e165cae4724ed2c44c6e3e67507ec05a5ede42c8e7b5666b77c7ec8dbb81e8",
+      "suite.lsrk": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398"
+    },
+    "models": {
+      "g3.lsrk": "dea23a9e3e6d6d34bafd4ec9639eb7137d9ddc07224fb006e57ba6997d7725e8",
+      "suite.lsrk": "31c50c96bae0a141e3929f83eeb37a132863e64a4af48671675c1bd3bdafdf38"
+    },
+    "maps": {
+      "g3.lsrk": "0e8b750076d518d02ccb2ee6d91f00bac2374377fe12df4e5072b18e3931cd80",
+      "suite.lsrk": "4794cc069dbdfded640936cddaaa5bb4f6a2b9faa698316b79c410191c7d8cdb"
+    },
+    "animation": {
+      "g3.lsrk": "f3dd8a0f1f25d5e348b016be922dd05129ceb95384928754d7f13dcefaf4762b",
+      "suite.lsrk": "eae171220245f47b1b26a9d2eefba0589e6ea3be26680a689b298af38f4c8713"
+    },
+    "sockets": {
+      "g3.lsrk": "7522c35f1a32d086b95fc511bfd70a4a80942409496043174d4f9bb6c8bba4f0",
+      "suite.lsrk": "f9a7827e62bd1b15db930db022d8ddd750330a460b1d5ded1ad2ca6d40660f69"
+    },
+    "producer": {
+      "g3.lsrk": "7903dab42e2ff24854cf9515493da9edd2895bb9a46f5f4df5b77609075e6ce5",
+      "suite.lsrk": "3da45c096673cbe680b297c19637d08a6ffa5ecf26617339b64171062b9022c4"
+    }
+  },
+  "archive_sha256": "38b461cf991dcdcd3d742329ad7934cf13b57970ea122d8b1983f4b18c3942a0",
+  "refreshed_handoff": {
+    "wasm_records": 91,
+    "files": 142,
+    "lines": 37373,
+    "groups": 13,
+    "lead": 6,
+    "published": {
+      "values": {
+        "files": 6,
+        "lines": 820
+      },
+      "geometry": {
+        "files": 7,
+        "lines": 2680
+      },
+      "clusters": {
+        "files": 22,
+        "lines": 3386
+      },
+      "sky": {
+        "files": 7,
+        "lines": 1937
+      },
+      "effects": {
+        "files": 6,
+        "lines": 3017
+      },
+      "sun": {
+        "files": 7,
+        "lines": 2143
+      },
+      "visibility": {
+        "files": 9,
+        "lines": 1631
+      },
+      "atlas": {
+        "files": 2,
+        "lines": 1826
+      },
+      "models": {
+        "files": 16,
+        "lines": 4822
+      },
+      "maps": {
+        "files": 12,
+        "lines": 3041
+      },
+      "animation": {
+        "files": 16,
+        "lines": 3976
+      },
+      "sockets": {
+        "files": 12,
+        "lines": 2974
+      },
+      "producer": {
+        "files": 20,
+        "lines": 5120
+      }
+    },
+    "vendor_files": 413,
+    "sha256": "a8554a6b0ed1e11a251645767d45c769cc68e98d27e10aa93a603a1a45d67520",
+    "fields": 502,
+    "records_tested": 91,
+    "cross_file_roundtrips": 91,
+    "cross_file_edits": 91,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "schema_commands": [
+    {
+      "command": "$LASER test schema.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build schema.lsrk --release --target=wasm32 --lean -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs laser_test_g3_schema_G3Span laser_test_g3_schema_G3Handle laser_test_g3_schema_G3Key laser_test_g3_schema_G3Progress laser_test_g3_schema_G3Request laser_test_g3_schema_G3Completion laser_test_g3_schema_G3Look laser_test_g3_schema_G3Delta laser_test_g3_schema_G3Write laser_test_g3_schema_G3Vec3 laser_test_g3_schema_G3Bounds laser_test_g3_schema_G3ShapeId laser_test_g3_schema_G3MaterialId laser_test_g3_schema_G3AlphaMode laser_test_g3_schema_G3Material laser_test_g3_schema_G3Override laser_test_g3_schema_G3Solid laser_test_g3_schema_G3Finish laser_test_g3_schema_G3Sun laser_test_g3_schema_G3Fill laser_test_g3_schema_G3Fog laser_test_g3_schema_G3Environment laser_test_g3_schema_G3ShadowQuality laser_test_g3_schema_G3Shadows laser_test_g3_schema_G3Vertex laser_test_g3_schema_G3Shape laser_test_g3_schema_G3Held laser_test_g3_schema_G3HeightfieldError laser_test_g3_schema_G3ShapeOrder laser_test_g3_schema_G3SurfacePattern laser_test_g3_schema_G3SurfaceEffect laser_test_g3_schema_G3GrowTrack laser_test_g3_schema_G3Atmosphere laser_test_g3_schema_G3CloudShadow laser_test_g3_schema_G3Lighting laser_test_g3_schema_G3SceneLighting laser_test_g3_schema_G3BouncePatch laser_test_g3_schema_G3DiffuseBounce laser_test_g3_schema_G3Glow laser_test_g3_schema_G3EnvironmentMap laser_test_g3_schema_G3EffectRow laser_test_g3_schema_G3ParticleShape laser_test_g3_schema_G3ParticleBlend laser_test_g3_schema_G3SpawnShape laser_test_g3_schema_G3Emitter3D laser_test_g3_schema_G3LiveEmitter laser_test_g3_schema_G3Particles3D laser_test_g3_schema_G3Lamp laser_test_g3_schema_G3Spot laser_test_g3_schema_G3LampRow laser_test_g3_schema_G3Light laser_test_g3_schema_G3ClusterBounds laser_test_g3_schema_G3ClusterCell laser_test_g3_schema_G3ClusterWork laser_test_g3_schema_G3ClusterFault laser_test_g3_schema_G3Fit laser_test_g3_schema_G3ShadowQualityFault laser_test_g3_schema_G3LampShadow laser_test_g3_schema_G3LocalShadows laser_test_g3_schema_G3LocalShadowWork laser_test_g3_schema_G3LocalShadowFault laser_test_g3_schema_G3TrackedLight laser_test_g3_schema_G3ShadowTile laser_test_g3_schema_G3ModelFx laser_test_g3_schema_G3ModelLook laser_test_g3_schema_G3ModelAssets laser_test_g3_schema_G3HeldModel laser_test_g3_schema_G3Pool laser_test_g3_schema_G3Attached laser_test_g3_schema_G3ModelArrival laser_test_g3_schema_G3ArrivalFault laser_test_g3_schema_G3Waiting laser_test_g3_schema_G3Animated laser_test_g3_schema_G3Animate laser_test_g3_schema_G3ClockPair laser_test_g3_schema_G3AnimationState laser_test_g3_schema_G3AnimationWork laser_test_g3_schema_G3AnimationModel laser_test_g3_schema_G3Instance laser_test_g3_schema_G3AnimationView laser_test_g3_schema_G3Upload laser_test_g3_schema_G3AtJoint laser_test_g3_schema_G3Host laser_test_g3_schema_G3Socket laser_test_g3_schema_G3SocketView laser_test_g3_schema_G3Solids laser_test_g3_schema_G3SolidsFault laser_test_g3_schema_G3Drawn laser_test_g3_schema_G3Draw laser_test_g3_schema_G3Batch laser_test_g3_schema_G3Reported",
+      "exit": 0
+    }
+  ]
+}

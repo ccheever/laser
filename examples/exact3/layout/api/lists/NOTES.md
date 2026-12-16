@@ -128,3 +128,17 @@ ABI changes for callers of the lists adapter calls:
 * A push at a chunk boundary onto a shared directory marks it held before
   refusing with status 6, as Rust does; the adapter publishes that before
   the panic so the unwinding drop retires the list.
+
+## Recorded ABI calls (round 4)
+
+With `LISTS_ABI_TRACE=<file>` the generated binding appends one record per
+K call: the entry, every argument (memories as slot loads, other slices
+sparse, scalars as varints), the result and FNV-1a digests of each edited
+slice and memory. Calls on a memory above 4,096 words, or on a slice above
+the replay's buffers, are left out and the memory's slot is dropped. A
+zero-length record starts a chunk in which every slot is empty, so each
+test of the replay starts from a chunk start. `LISTS_ABI_CAP` bounds the
+bytes kept per entry and process. `LISTS_GROWTH=<words>` makes the adapter
+grow its buffers by that many words instead of doubling, so allocations in
+K meet a full memory; only traced runs set it. The K side is generated from
+the `pub fn la_lists_*` signatures in probe, lane_abi and child_abi.

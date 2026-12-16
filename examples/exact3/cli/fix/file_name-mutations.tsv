@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+fix/file_name.lsrk	5	1	<=	<	refused	1	requires at<=dst.len
+fix/file_name.lsrk	8	1	not xcli_fix_file_save(edit file:,identity:,written:,edit dst:)	false	refused	0	if not xcli_fix_file_save(edit file:,identity:,written:,edit dst:): return xcli_fix_file_start(at:)
+fix/file_name.lsrk	8	1	not xcli_fix_file_save(edit file:,identity:,written:,edit dst:)	true	refused	0	if not xcli_fix_file_save(edit file:,identity:,written:,edit dst:): return xcli_fix_file_start(at:)
+fix/file_name.lsrk	8	1	not	(removed)	refused	1	if not xcli_fix_file_save(edit file:,identity:,written:,edit dst:): return xcli_fix_file_start(at:)

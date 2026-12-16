@@ -1,0 +1,14 @@
+// The native door receives only the access token and its expiry. Refresh
+// credentials and ID tokens never enter this projection.
+@export_abi
+pub fn oa_bundle(access: Slice[u8], expires: i64, edit dst: Slice[u8]) -> i64:
+  facets fuel
+  var p=oa_append(edit dst:, p: 0, value: b"{\x22accessToken\x22:")
+  if p>dst.len: return -1
+  let quoted=base_quote(s: access, edit dst: dst.tail_mut(p))
+  if quoted<0: return quoted
+  p=oa_append(edit dst:, p: p+as_u32(quoted), value: b",\x22expiresAtSecs\x22:")
+  if p>dst.len: return -1
+  let digits=base_digits(bits: as_u64(expires), is_signed: true, edit dst: dst.tail_mut(p))
+  if digits<0: return -1
+  return oa_size(oa_append(edit dst:, p: p+as_u32(digits), value: b"}"))

@@ -1,3 +1,4 @@
+layout	h.ordinal=next-base	h.ordinal=next
 name	return gd_fnv1a(name)	return gd_digest(name)
 format	format!=GS_FORMAT	format==GS_FORMAT
 rate	hz!=rate	hz==rate

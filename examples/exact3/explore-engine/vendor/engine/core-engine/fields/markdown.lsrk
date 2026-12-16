@@ -1,9 +1,23 @@
-// Match the piece builder's default atom-free mode. Read each materialized
-// text interval in order, including synthetic separators and list glyphs.
+// A single ASCII word cannot contain block or inline markup. Copy it
+// without materializing the reader's per-byte annotation columns.
+fn ce_fields_plain_word(s: Slice[u8]) -> bool:
+	for i in 0..<s.len:
+		let c=s[i]
+		if c>=97 and c<=122: continue
+		if c>=65 and c<=90: continue
+		if c<48 or c>57: return false
+	return true
+
+// The reader addresses u32 words, not bytes. On -1 retry with more
+// words (w[0] can give a minimum). On -3 grow only the output bytes.
 @export_abi
-pub fn ce_markdown_text(text: Slice[u8], edit w: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn ce_markdown_text(text: Slice[u8], edit w: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	let status=md_init(s:text,arg:b"",edit w:)
+	if ce_fields_plain_word(s:text):
+		if text.len>dst.len: return -3
+		for j in 0..<text.len: dst[j]=text[j]
+		return as_i64(text.len)
+	let status=md_init(op:7,s:text,arg:b"",edit w:)
 	if status!=0: return 0-as_i64(status)
 	let _=md_blocks(edit w:)
 	let _=md_figures(edit w:)
@@ -12,17 +26,48 @@ pub fn ce_markdown_text(text: Slice[u8], edit w: Slice[u8], edit dst: Slice[u8])
 
 // Stop before mutating a failed candidate. Flatten also needs room for
 // its piece index before any output bytes can be committed.
-fn ce_fields_markdown_finish(edit w: Slice[u8], edit dst: Slice[u8]) -> i64:
+fn ce_fields_markdown_finish(edit w: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	if w.read_u32_le(4*MD_ERR)!=0 or md_flatten(edit w:)!=0: return -1
-	let count=w.read_u32_le(4*MD_NP)
+	if w[MD_ERR]!=0 or md_flatten(edit w:)!=0: return -1
+	let count=w[MD_NP]
 	var used: u32=0
 	for i in 0..<count:
-		let p=w.read_u32_le(4*MD_PIECE)+i*MD_PS
-		let a=w.read_u32_le(4*p)
-		let b=w.read_u32_le(4*(p+1))
-		if b-a>dst.len-used: return -1
+		let p=w[MD_PIECE]+i*MD_PS
+		let a=w[p]
+		let b=w[p+1]
+		if b-a>dst.len-used: return -3
 		for j in a..<b:
-			dst[used]=as_u8(w.read_u32_le(4*j))
+			dst[used]=as_u8(w[j])
 			used+=1
 	return as_i64(used)
+
+// A complete literal or a single bold run can span any number of loans.
+// Inspect both ends before dropping delimiters. Each body page must
+// independently pass the same alphabet check.
+@export_abi
+pub fn ce_fields_markdown_edges(first, last: Slice[u8]) -> u32:
+	if first.len>=2 and last.len>=2 and first.eq_at(0,b"**") and last.eq_at(last.len-2,b"**"): return 2
+	return 0
+
+@export_abi
+pub fn ce_fields_markdown_literal(page: Slice[u8]) -> bool:
+	return ce_fields_plain_word(s:page)
+
+// Return a complete prefix of independent paragraphs. A blank line
+// terminates pending prose and list items. Do not cross a possible
+// fence, table or reference, whose scope may extend beyond this loan.
+// The next loan begins with a visible character.
+@export_abi
+pub fn ce_fields_markdown_cut(text: Slice[u8]) -> u32:
+	facets fuel
+	var cut: u32=0
+	for i in 0..<text.len:
+		let c=text[i]
+		if c==96 or c==126 or c==91 or c==124: break
+		if c!=10 or i==0 or text.len-i<3 or text[i+1]!=10: continue
+		let a=text[i-1]
+		let b=text[i+2]
+		if a<=32 or a>=128 or b<=32 or b>=128: continue
+		if not ((b>=65 and b<=90) or (b>=97 and b<=122) or b==42 or b==35): continue
+		cut=i
+	return cut

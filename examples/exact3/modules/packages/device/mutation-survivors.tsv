@@ -1,5 +1,4 @@
 file	line	column	was	became	source_sha256	reason
 wire.lsrk	50	51	false	true	247cf12dd4c13029421c033559735e67b8dc7717fdfdf23f73c3c98bdee9c10c	Only the upper flag changes. With hex false the decimal branch of Base base_padded writes ASCII 48 plus the remainder and never reads upper.
 lib.lsrk	55	10	<=	<	5cc1119f74f98cb1972f6962ebd05b34a73b7c224cd891bb93c58816d35299dd	The deadline is already u64::MAX. At equality now + 16 gives exactly that value.
-native.lsrk	10	13	>	>=	c06ce24052cc8acbf1036f8ade5b4a0de0ceab661c271fb8d1bf359be196f88e	When the two clocks are equal, returning incoming and returning now give the identical u64 value.
 wire.lsrk	81	35	false	true	247cf12dd4c13029421c033559735e67b8dc7717fdfdf23f73c3c98bdee9c10c	A fresh arena holds s.len bytes and the loop pushes exactly s.len single bytes. Every push succeeds. A failure to create the arena traps before either program reaches this branch.

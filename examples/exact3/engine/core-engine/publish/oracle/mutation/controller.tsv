@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publish.lsrk	15	1	>=	>	refused	12	if held[i]>=8589934592: return 4294967295
+publish.lsrk	16	1	>=	>	refused	19	if held[i]>=4294967296: n+=1
+publish.lsrk	20	1	>=	>	refused	14	if held[i]>=4294967296:
+publish.lsrk	27	1	and	or	refused	12	return windows and configured and whole==0 and removals and parents
+publish.lsrk	27	1	and	or	refused	15	return windows and configured and whole==0 and removals and parents
+publish.lsrk	27	1	and	or	refused	14	return windows and configured and whole==0 and removals and parents
+publish.lsrk	32	1	shown_session!=session	false	refused	17	if shown_session!=session: return 5
+publish.lsrk	39	1	not	(removed)	refused	13	if not receipt_ok or not scene_ok: return 13
+publish.lsrk	39	1	or	and	refused	16	if not receipt_ok or not scene_ok: return 13
+publish.lsrk	46	1	not	(removed)	refused	17	if not receipt_ok: return 0
+publish.lsrk	50	1	hosted	true	refused	12	if hosted: effects+=4
+publish.lsrk	50	1	hosted	false	refused	16	if hosted: effects+=4
+publish.lsrk	51	1	hosted and commands and matches	true	refused	16	if hosted and commands and matches: effects+=8
+publish.lsrk	51	1	and	or	refused	17	if hosted and commands and matches: effects+=8
+publish.lsrk	66	1	not	(removed)	refused	15	return based and scene and not navigation and not compare_text and not prior_navigation
+publish.lsrk	71	1	or	and	refused	12	if not changed or not last: return 0
+publish.lsrk	85	1	not	(removed)	refused	19	if not native:
+publish.lsrk	88	1	hosted	true	refused	14	if hosted:
+publish.lsrk	89	1	revision	true	refused	14	if revision: effects+=4
+publish.lsrk	90	1	commands	true	refused	17	if commands:
+publish.lsrk	105	1	leaving.len<previous.len or entering.len<next.len or counts.len<2	true	refused	12	if leaving.len<previous.len or entering.len<next.len or counts.len<2: return false
+publish.lsrk	105	1	leaving.len<previous.len or entering.len<next.len or counts.len<2	false	refused	13	if leaving.len<previous.len or entering.len<next.len or counts.len<2: return false
+publish.lsrk	105	1	<	<=	refused	15	if leaving.len<previous.len or entering.len<next.len or counts.len<2: return false
+publish.lsrk	105	1	<	<=	refused	13	if leaving.len<previous.len or entering.len<next.len or counts.len<2: return false
+publish.lsrk	110	1	or	and	refused	17	while i<previous.len or j<next.len:
+publish.lsrk	111	1	j==next.len or (i<previous.len and ce_publish_before(a:previous[i],b:next[j]))	true	refused	11	if j==next.len or (i<previous.len and ce_publish_before(a:previous[i],b:next[j])):
+publish.lsrk	137	1	last	true	refused	13	if last: return 2
+publish.lsrk	163	1	verdict!=0	false	refused	14	if verdict!=0: return verdict
+publish.lsrk	163	1	verdict!=0	true	refused	14	if verdict!=0: return verdict
+publish.lsrk	166	1	effects==0	true	refused	15	if effects==0: return 13
+publish.lsrk	166	1	effects==0	false	refused	17	if effects==0: return 13
+publish.lsrk	176	1	false	true	refused	14	if ordered.len<resolved.len or counts.len<3: return false
+publish.lsrk	189	1	<	<=	SURVIVED	15	if lo<n and ordered[lo]==key: continue
+publish.lsrk	191	1	j>lo	false	refused	15	while j>lo:
+publish.lsrk	212	1	counts.len<3	true	refused	14	if counts.len<3: return false
+publish.lsrk	217	1	>	>=	refused	13	if bytes>9223372036854775807: return false
+publish.lsrk	217	1	bytes>9223372036854775807	false	refused	14	if bytes>9223372036854775807: return false
+publish.lsrk	217	1	false	true	refused	13	if bytes>9223372036854775807: return false
+publish.lsrk	220	1	>	>=	refused	14	if entries>18446744073709551615-base: return false
+publish.lsrk	225	1	based and last	true	refused	16	else if based and last: counts[2]=1

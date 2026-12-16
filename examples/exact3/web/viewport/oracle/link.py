@@ -26,16 +26,16 @@ def install(work,root,capture):
         out.parent.mkdir(parents=True,exist_ok=True)
         if not out.exists() or out.read_text()!=code: out.write_text(code)
     def src(name): return (original/'src'/name).read_text()
-    bridge=read('bridge.rs')+read('facts.rs')
+    bridge=read('bridge.rs')+read('parts.rs')+read('facts.rs')
     if capture: bridge=bridge.replace('    // TRACE',read('trace.rs'))
-    else: bridge=bridge.replace(', oracle:impl FnOnce()->Result<String,String>','')
+    else: bridge=bridge.replace(', oracle:impl FnOnce()->Result<String,String>','').replace('&[],oracle)','&[])')
     if not capture:
         from dependencies import analysis_module
         analysis_module(write)
         bridge=bridge.replace('viewport_reads::{Reads,Constant}', 'viewport_reads::Constant')
         bridge+='\npub mod analysis;\npub use analysis::viewport_reads::Reads;\n'
-    shape=Path('oracle/vendor/web/shapes/bridge.rs').read_text()
-    write('src/vp/shape.rs','use super::k::producers as k;\n'+shape[shape.index('pub fn emit'):])
+    shape=Path('../shapes/oracle/adapter/bridge.rs').read_text()
+    write('src/vp/shape.rs','use super::k::producers as k;\n'+shape[shape.index('fn indirect('):])
     bridge+='\npub mod shape;\n'
     if not capture:
         timers=Path('../timers/oracle/adapter')
@@ -45,6 +45,8 @@ def install(work,root,capture):
         for name,module in [('common',common),('inputs',inputs),('time',wall)]:
             write('src/vp/'+name+'.rs',module)
         bridge+='\nmod inputs; mod common; pub mod time;\n'
+    shared=Path('../shared/adapter/plan_view.rs').resolve()
+    bridge+=f'\n#[path = r"{shared}"] pub mod plan_view;\n'
     write('src/vp.rs',bridge)
     write('src/lib.rs',src('lib.rs')+'\nmod vp;\n')
     build=(original/'build.rs').read_text().replace('fn main() {','''fn main() {
@@ -63,9 +65,17 @@ def install(work,root,capture):
     code=src('viewport_list.rs')
     for name in ['enabled','retained','adopt_rows','dom','preserve','finish']:
         code=swapped(code,name,capture)
+    deps=read('dependencies.rs')
+    if capture:
+        reference=code[code.index('    let mut codes ='):code.index('    let deps =')]
+        reference=reference.replace('let mut codes =','let mut expected =').replace('codes.extend','expected.extend').replace('navigation','pane_expected')
+        deps=deps.replace('// CHECK_INPUTS',reference+"""
+    assert_eq!(codes,expected);
+    assert_eq!(navigation,pane_expected);
+    assert_eq!(deps,crate::bindings::subtree_inputs(plan,expected,scope,pane_expected));""")
+    code=code[:code.index('    let mut codes =')]+deps+code[code.index('    let inputs = crate::shapes::inputs'):]
     if not capture:
         code=code.replace('if !retained(plan, id) {','let action=k::web_viewport_region_action(retained(plan,id),scope.flat).unwrap();\n    if action==0 {')
-        code=code[:code.index('    let mut codes =')]+read('dependencies.rs')+code[code.index('    let deps ='):]
         code=code.replace('let inputs = crate::shapes::inputs(plan, scope, deps);','''let env=crate::shapes::environment(plan,scope);
     let fields=deps.iter().chain(&env).map(String::as_str).collect::<Vec<_>>();
     let inputs=crate::vp::shape::emit(54,&[scope.flat as u32,deps.len() as u32],&fields);''')
@@ -78,13 +88,13 @@ def install(work,root,capture):
     emit(2,f,id,&compute,&inputs,&[])'''+code[b:]
     windows=read('windows.rs')
     if capture:
-        windows=windows.replace('// CHECK_REGION','assert_eq!(answer,crate::list_window::contains_region(plan,id));')
+        windows=windows.replace('// CHECK_REGION','for (id,row) in rows.into_iter().enumerate(){if mode==u32::MAX || mode==id as u32 {assert_eq!(row&2!=0,crate::list_window::contains_region(plan,id));}}')
         windows=windows.replace('// CHECK_CONTAINMENT','assert_eq!(answer,crate::list_window::containment(plan));')
     listing=glue('list')
     for name,args in [('enabled','plan'),('retained','plan,id')]:
-        marker='    k::web_viewport_'+name+'('
+        marker='    list_selection('
         if capture:
-            start=listing.index(marker)
+            start=listing.index(marker,listing.index("fn "+name+"("))
             end=listing.index('\n}',start)
             listing=listing[:start]+'    let result='+listing[start:end].strip()+';\n    assert_eq!(result,reference_'+name+'('+args+'));\n    result'+listing[end:]
     write('src/viewport_list.rs',code+'\n'+listing+windows)
@@ -94,7 +104,7 @@ def install(work,root,capture):
     if not capture:
         code=code[:code.index('    pub(super) fn named')]+'''
     pub(super) fn named(name:&str)->Option<Self>{
-        Self::ALL.get(usize::try_from(vp::k::web_viewport_field(name.as_bytes()).unwrap()).ok()?).copied()
+        Self::ALL.get(usize::try_from(vp::field(name)).ok()?).copied()
     }
 }
 '''
@@ -119,6 +129,10 @@ def install(work,root,capture):
         code=code.replace('use exact_plan_analysis::viewport_reads::Reads;', 'use crate::vp::Reads;')
         a=code.index('pub(crate) fn preserve_viewport_rows')
         code=code[:a]+read('restore.rs')+read('platforms.rs')+code[code.index('const PLATFORM_RUNTIME:',a):]
+    else:
+        code=swapped(code,'gated_viewport',True)
+        shared=read('platforms.rs')
+        code+=shared[:shared.index('fn shared_viewport')]+shared[shared.index('fn gated_viewport'):shared.index('fn declaration_reads')].replace('// CHECK_GATES','assert_eq!(result!=0,reference_gated_viewport(plan));')
     rows=glue('rows')
     if not capture: rows=rows.replace('crate::wall_time::','crate::vp::time::')
     write('src/viewport_rows.rs',code+'\n'+rows)

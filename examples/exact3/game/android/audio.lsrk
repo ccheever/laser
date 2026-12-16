@@ -1,0 +1,98 @@
+// One outstanding effect. Poll and resume use different continuations
+// because only a failed new open charges a retry.
+const ga_initial: u32=100
+const ga_max: u32=2000
+
+fn ga_sat(n: u64) -> u64:
+	if n==0xffffffffffffffff: return n
+	return n+1
+
+fn ga_failure(s: GaAudio) -> GaAudio:
+	var a=s
+	a.failures=ga_sat(a.failures)
+	a.retry=a.backoff
+	a.backoff=a.backoff*2
+	if a.backoff>ga_max: a.backoff=ga_max
+	a.request=15
+	return a
+
+@export_abi
+pub fn ga_delay(s: GaAudio) -> bool:
+	return not s.stopped and not s.disabled and s.foreground and not s.opened and s.retry!=0
+
+// op 0 init, 1 background, 2 foreground, 3 poll, 4 stop, 5 completion.
+// reply 0 success/connected, 1 failure/disconnected, 2 unavailable.
+// The host compares opaque Instants only on request 14.
+@export_abi
+pub fn ga_audio(s: GaAudio, op,reply: u32) -> GaAudio:
+	var a=s
+	a.request=0
+	if op==0:
+		return GaAudio(reconnects: 0, failures: 0, backoff: ga_initial, retry: 0, foreground: false, started: false, opened: false, stopped: false, disabled: false, request: 0)
+	if op==4:
+		a.stopped=true
+		a.foreground=false
+		a.request=1
+		return a
+	if a.stopped and op!=5: return a
+	if op==1 or op==2:
+		if a.foreground==(op==2): return a
+		a.foreground=op==2
+		if not a.foreground: a.request=2
+		else if a.opened: a.request=3
+		return a
+	if op==3:
+		if a.disabled: return a
+		if a.opened: a.request=4
+		else if a.foreground:
+			a.request=5
+			if a.retry!=0: a.request=14
+		return a
+
+	let step=s.request
+	if step==1:
+		if a.opened: a.request=6
+	else if step==2:
+		if a.started: a.request=7
+	else if step==3:
+		if reply==0 and not a.started: a.request=8
+	else if step==4:
+		if reply!=0: a.request=9
+	else if step==5:
+		if reply==2: a.disabled=true
+		else if reply!=0: return ga_failure(a)
+		else: a.request=10
+	else if step==6:
+		a.opened=false
+		a.started=false
+	else if step==7:
+		a.started=false
+	else if step==8: a.request=11
+	else if step==9: a.request=12
+	else if step==10:
+		if reply!=0: a.request=13
+		else: a.request=16
+	else if step==11:
+		if reply==0: a.started=true
+		else: a.request=1
+	else if step==12:
+		a.opened=false
+		a.started=false
+		a.reconnects=ga_sat(a.reconnects)
+		a.retry=0
+		a.backoff=ga_initial
+		if a.foreground: a.request=5
+	else if step==13: return ga_failure(a)
+	else if step==14:
+		if reply==0: a.request=5
+	else if step==16: a.request=17
+	else if step==17:
+		if reply==0:
+			a.started=true
+			a.opened=true
+			a.retry=0
+			a.backoff=ga_initial
+		else: a.request=18
+	else if step==18: a.request=19
+	else if step==19: return ga_failure(a)
+	return a

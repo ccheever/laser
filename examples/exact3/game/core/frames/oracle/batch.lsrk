@@ -1,0 +1,90 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new, gc_buffer_find
+from "boxes.lsrk" import GcLookLife, GcLookBox, gc_box_life
+from "equality.lsrk" import GcLookRule, gc_look_rule
+from "declaration.lsrk" import GcDeclaration, GcResolved, GcLookSlot, gc_decl_new
+from "batch.lsrk" import GcFramesPending, gc_frames_batch, gc_frames_drain
+
+fn gc_frames_idle() -> GcFramesPending:
+	return GcFramesPending(pending: 0, cursor: 0, failure: 1, published: false, added: 0, changed: 0)
+
+fn gc_frames_batch_trace(n: u32, expected: Slice[u8]) -> bool:
+	facets fuel
+	var pool=gc_buffer_new(3*n)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var bank: Arena[GcDeclaration]=arena_new(0)
+	var values: Arena[u64]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var life=gc_box_life(0)
+	var rule=gc_look_rule(kind: 0, armed: false)
+	var state=gc_frames_idle()
+	for i in 0..<n:
+		if not bank.push(gc_decl_new(owner: as_u64(i), look: 90)) or not values.push(0): return false
+	for j in 0..<5:
+		let pos=j*(3+2*n)
+		for i in 0..<n: values[i]=values.at(i)+as_u64(expected[pos])
+		let epoch=as_u64(j)+1
+		if gc_frames_batch(edit state:, edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit bank:, values:, edit trace:, epoch:)!=1: return false
+		if not state.published or state.pending!=0 or state.cursor!=0: return false
+		if state.added!=as_u32(expected[pos+1]) or state.changed!=as_u32(expected[pos+2]): return false
+		for i in 0..<n:
+			let row=slots.at(i)
+			if row.busy or row.born!=1 or row.owner!=as_u64(i): return false
+			if gc_buffer_find(edit rows:, token: row.current.token).value!=as_u64(expected[pos+3+i*2]): return false
+			var before: u64=0
+			if row.changed==epoch: before=gc_buffer_find(edit rows:, token: row.before.token).value
+			if before!=as_u64(expected[pos+4+i*2]): return false
+	return trace.len==0
+
+pub fn test_gc_frames_batch_interrupt() -> bool:
+	facets fuel
+	var pool=gc_buffer_new(12)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var bank: Arena[GcDeclaration]=arena_new(0)
+	var values: Arena[u64]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var life=gc_box_life(2)
+	var rule=gc_look_rule(kind: 4, armed: false)
+	var state=gc_frames_idle()
+	for i in 0..<3:
+		if not bank.push(gc_decl_new(owner: as_u64(i), look: 90)) or not values.push(as_u64(i)): return false
+	life.remaining=3
+	if gc_frames_batch(edit state:, edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit bank:, values:, edit trace:, epoch: 1)!=2: return false
+	if state.pending!=0 or state.published or state.failure!=2 or state.added!=0: return false
+	for i in 0..<rows.len:
+		if rows.at(i).claims!=0: return false
+	for i in 0..<slots.len:
+		if slots.at(i).busy or slots.at(i).born!=0: return false
+	life.armed=true
+	life.value=1
+	if gc_frames_batch(edit state:, edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit bank:, values:, edit trace:, epoch: 2)!=2: return false
+	if not state.published or state.pending!=3 or state.cursor!=1 or state.added!=3 or state.failure!=1: return false
+	if bank.at(1).value.token!=0 or bank.at(2).value.token==0: return false
+	if gc_frames_batch(edit state:, edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit bank:, values:, edit trace:, epoch: 3)!=3: return false
+	if gc_frames_drain(edit state:, edit pool:, edit rows:, edit slots:, edit life:, edit bank:, edit trace:)!=1: return false
+	for i in 0..<3:
+		if slots.at(i).changed!=2 or rows.at(i).claims!=1: return false
+	rule=gc_look_rule(kind: 2, armed: false)
+	values[0]=4
+	values[1]=4294967298
+	if gc_frames_batch(edit state:, edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit bank:, values:, edit trace:, epoch: 3)!=2: return false
+	if state.published or state.pending!=0 or state.failure!=2: return false
+	for i in 0..<3:
+		let row=slots.at(i)
+		if row.busy or row.changed!=2 or gc_buffer_find(edit rows:, token: row.current.token).value!=as_u64(i): return false
+	return true
+
+pub fn test_gc_frames_batch_empty() -> bool:
+	facets fuel
+	var pool=gc_buffer_new(0)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var bank: Arena[GcDeclaration]=arena_new(0)
+	var values: Arena[u64]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var life=gc_box_life(0)
+	var rule=gc_look_rule(kind: 0, armed: false)
+	var state=gc_frames_idle()
+	if gc_frames_batch(edit state:, edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit bank:, values:, edit trace:, epoch: 1)!=1: return false
+	return state.published and state.added==0 and state.changed==0 and state.pending==0 and state.cursor==0

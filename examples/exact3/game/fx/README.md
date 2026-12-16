@@ -18,10 +18,10 @@ is the dependent for integration.
 | Definition::{Particle,Trail,Framed}, Named::{new,checked}, effects! | Tagged named rows, fx_compile. The declaration site owns names, stable indices and frame references. |
 | Refusal | Status selects code, field and remedy. Caller supplies row name, declared and installation rates. |
 | Compiled::{reach,payload} | fx_reach, fx_payload. Compiled row owns q, m, slots, period, hz, longest and drawn rate. |
-| Build::default, Table::{build,build_with,rows,effect,trail,ring,trail_points} | fx_compile, fx_lookup and history constructors. Publish the ordered table only after every row succeeds. Restore depth belongs to the table. |
+| Build::default, Table::{build,build_with,rows,effect,trail,ring,trail_points} | FxStore.append_row, FxStore.lookup and history constructors. Publish the ordered table only after every row succeeds. Restore depth belongs to the table. |
 | Table::pack_regions | fx_request, fx_region and fx_complete own the cursor and offsets. Renderer supplies one resolved record per request. |
-| Constants::{new,deref}, Content::{regions,compile} for arrays, slices and constants, Prepared::into_parts | fx_stage, fx_compile, fx_install and fx_payload. Validated rows and matching bytes transfer together. Constant declarations need Rust const evaluation. |
-| Generation::{density_word,seed_word,payload,deadline} | fx_density, fx_seed, fx_look, fx_deadline. Owner address and ring locations are borrowed. |
+| Constants::{new,deref}, Content::{regions,compile} for arrays, slices and constants, Prepared::into_parts | fx_regions, FxStore.append_row and FxStore.publish. Installation selects fx_install or fx_compile and packs the bytes in K. Constant declarations need Rust const evaluation. |
+| Generation::{density_word,seed_word,payload,deadline} | fx_density, fx_seed, fx_look, FxStore.generation_deadline and fx_deadline. Owner address and ring locations are borrowed. |
 | Emit::{stream,burst,at,since,until,seed,earlier,phase,density,extent,scale,tint,layer,key,order_y}, Trail::{of,payload}, list | fx_emit, fx_generation_edit, fx_earlier, fx_trail_of and fx_trail. fx_component enumerates the two game/core types. |
 | Entry::payload, Restored::{Retained,Reset} | fx_entry and restore status. Each history controls validity, sample and break flags. |
 | Ring::{new,with_depth,capacity,earliest_restore,base,payload,entry,sample,sample_density,restore,birth,writes,visits,markers,reset_work} | FxStore.create_history, fx_sample, fx_restore, fx_birth, fx_pack and accessors. One history owns entries, markers, anchor, base, horizon, initialization and work counters. |
@@ -36,12 +36,12 @@ words. A trap discards unpublished work. The boundary never retries a trap.
 ## Runtime coverage
 
 Three source rows are partial. The stable Rust toolchain cannot call
-the native K exports from a const fn. The compiler reproduction and
-audit disposition are in AUDIT-RESPONSE.md.
+the native K exports from a const fn. See research.md for the current compiler results and
+AUDIT-RESPONSE.md for the earlier review.
 
 * Effect and TrailEffect builders, Constants::new and Named::checked
-  use generated Rust expressions even if called at run time. Dynamic
-  table materialization, reach and payload call compiled K. The last
+  use generated Rust expressions even if called at run time. Table
+  installation for both source kinds, reach and payload call native K. The last
   two methods lose const qualification.
 * Emit builders and Trail::of call compiled K. The adapter exposes
   these 16 public methods as runtime functions only.
@@ -91,21 +91,49 @@ Run `./check.sh build` before an isolated mutation sweep. The sweep
 reads three math fragments from the same work directory and writes
 the reports under `$CARGO_TARGET_DIR/fx-mutations/reports/`. To recheck
 a fresh report, pass its path to `python3 oracle/recheck.py`.
+oracle/sweeps/PINS records each file's compiler pin, source hash and
+input fingerprint. `python3 oracle/sweep_hash.py look.lsrk` computes a
+fresh fingerprint for the current checkout. The sweep input includes
+the whole K join, vendors, test sources, vectors and compiler pin.
+The reports are historical samples. Eleven files retain their Update 4
+sweeps and two owner files retain their first Update 7 sweeps. This
+audit resampled look and history. The default check independently runs
+all targeted edits on the current checkout.
 
 The default check compares every Unicode scalar in both cases against
 Rust, checks all vendored base files against the newest snapshot,
 generates a million shader and prefix inputs per entry point and
 attempts another 50,000 malformed UTF-8 compact calls. It compares
-the public const text implementation on the same strings and prefixes.
+the public const text implementation and runtime adapter on the same
+strings and prefixes. A separate generated test compares the native owner
+with Rust on 4,806 effect and trail inputs, including refusal details.
+It checks all published bytes, 801 reach components and 801 look inputs.
 A compiled declaration probe checks Rust constants against native K.
+The seed replay uses 588 Rust-derived rows, including overlapping bits
+in the effect ID and the low tick word, multiword ticks, both owner
+variants, raw keys and explicit seed zero.
+
+## Runtime attribution
+
+The check enumerates public runtime methods, trait implementations,
+history clones and the private frame validator. The same 92 probes in
+oracle/routes.rs run against the original crate and the installed
+adapter. Setup runs before each observation. For borrowed views, the
+probe observes the operation that fills the view and reads its result.
+For every named dependency the check counts entries in the generated
+native code and then changes that response in a disposable binding.
+The correct result must equal Rust and the changed result must differ
+or be refused. A separate executable per entry discards the adapter
+answer and returns the unmodified Rust observation. Each must fail.
+The check also installs Rust admission and frame validation directly
+into scratch copies. Both must match the value with zero native calls
+and fail the call check. Compilation errors cannot satisfy the controls.
+
 An additional Cargo example counts native motion entries across 180
-readings. A scratch adapter returning Rust answers must match every
-reading and fail the call count. A separate Cargo pass replaces runtime
-K calls with neutral
+readings. A separate Cargo pass replaces runtime K calls with neutral
 results in scratch. It requires a verdict for every FX test and a
-failure in the emitter history test. It restores
-the generated files afterwards. Cargo compilation errors cannot satisfy
-that check. Counts come from each test runner's output.
+failure in the emitter history test. It restores the generated files
+afterwards. Counts come from each test runner's output.
 
 The two example hosts call the scalar ABI
 in reading.lsrk. Import `reading(bytes)` from examples/reading_wasm.mjs
@@ -115,12 +143,16 @@ four fragments produced by the vendored K shader expander.
 
 ## State and failure boundaries
 
-* Each dynamic table has a native FxStore session. append_row validates,
-  reserves and appends 32 content and seven derived words. Failure drops
-  the unpublished session. Lookup checks the stored tag and bounds.
-  The caller keeps names, frame references and a Rust view for rows().
-  Constants keep their static cache. No dynamic compilation runs on
-  constant installation.
+* Each installed table has one native FxStore session. The K record
+  FxTableRow holds kind, frame count, longest lifetime and byte offset.
+  append_row validates the row and packs its 192 bytes in K. If either
+  arena fails to grow, K discards that row's bytes. A failed installation
+  drops the unpublished table. K checks IDs and kinds, resolves generation
+  deadlines, supplies frame counts and fills the result of into_parts.
+  Rust keeps an immutable boxed view for rows(), effect() and trail(),
+  including names and borrowed frame references. Constants retains the
+  declarations and seven timing words per row. Packing now happens at
+  installation. Installation reuses the declaration's interval calculation.
 * Each history has a separate FxStore arena. K computes the layout and
   owns all marker, anchor, horizon, work and restoration transitions.
   fx_change publishes a read image for shared borrows. The adapter
@@ -130,7 +162,10 @@ four fragments produced by the vendored K shader expander.
 * fx_trail_life computes the full u64 tick count even when the caller
   constructs a trail outside a validated table. A deadline must pass
   fx_deadline_valid before the host reads fx_last_tick. The adapter
-  turns an overflow refusal into the checked Rust panic. A frame run
+  uses the host addition to honor the build's overflow setting. With
+  checks disabled, fx_wrapped_tick returns the last sample, including
+  tick zero. The check tests both settings independently of debug
+  assertions and verifies the state after a caught panic. A frame run
   must fit u32 before the cursor uses it. K checks the row offset
   against the byte span before requesting a resolver call.
 * Inputs from the typed API satisfy the word counts in oracle/adapter/fields.rs.
@@ -150,11 +185,13 @@ four fragments produced by the vendored K shader expander.
   The standalone minify inclusion uses K at runtime. The 2D producer
   also needs the constant expression form.
 * Numeric vectors use exact words, including signed zeros. Invalid
-  nonfinite values are checked by refusal or transported as raw bits.
-  No test depends on the payload of an arithmetic NaN.
+  nonfinite inputs are checked by refusal and published bytes by value.
+  Arithmetic NaNs compare by class under R4. In a separate bitwise check,
+  reach returned 0x7fc00000 where Rust returned 0x7fceb244 on all three
+  axes for extent 0x7fceb244. The other 798 reach results matched by bits.
 
-The differential harness has 3,014 source lines under oracle/ outside
-adapter (Rust, Python, K, JS and shell). The adapter has 1,624 lines including
-1,526 Rust lines of declarations, macros, conversions, views and forwarding
-and 98 Python lines of const lowering. Counts exclude data, generated
+The differential harness has 4,104 source lines under oracle/ outside
+adapter (Rust, Python, K, JS and shell). The adapter has 1,613 lines including
+1,503 Rust lines of declarations, macros, conversions, views and forwarding
+and 110 Python lines of const lowering. Counts exclude data, generated
 bindings and the two example hosts. None of these counts is port credit.

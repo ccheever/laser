@@ -57,3 +57,20 @@ pub fn test_ce_routes_verbs() -> bool:
 		if i==7 and not rtIs(a:, s: b"dismiss", h: h.as_slice()): return false
 	let b=ce_routes_verb(op: 2, queries: 1, edit h: h.as_mut_slice())
 	return rtIs(a: b, s: b"replace_entity", h: h.as_slice())
+
+pub fn test_ce_routes_parent() -> bool:
+	var w: FixedArray[u64,13]=fixed_new()
+	w[0]=2
+	w[1]=1
+	w[2]=1
+	w[4]=1
+	w[7]=1
+	w[8]=6
+	w[9]=1
+	var h: FixedArray[u32,2048]=fixed_new()
+	if not rtInit(edit h: h.as_mut_slice()): return false
+	var c=CeRoutesCursor(word: 0, byte: 0, invalid: false)
+	let t=ce_routes_table(edit c:, src: w.as_slice(), bytes: b"x/d/d/:id", edit h: h.as_mut_slice())
+	if c.invalid or c.word!=13 or c.byte!=9 or h[5]!=0: return false
+	if rtParent(t:, i: 0, h: h.as_slice())!=RT_NONE: return false
+	return rtParent(t:, i: 1, h: h.as_slice())==0

@@ -20,3 +20,10 @@ pub fn test_g2_kinds() -> bool:
 					sync=sync>>8
 		if all!=0 or sync!=0: return false
 	return true
+
+fn g2_check_registration(s: Slice[u8]) -> bool:
+	var quad: FixedArray[u8, 48]=fixed_new()
+	if g2_registration(debug: false, faults: 0, edit quad: quad.as_mut_slice().take_mut(47))!=0xffffffff: return false
+	let mode=g2_registration(debug: g2_w(s:, i: 0)!=0, faults: g2_w(s:, i: 1), edit quad: quad.as_mut_slice())
+	if mode!=g2_w(s:, i: 2): return false
+	return quad.as_slice().eq_at(0,s.tail(12))

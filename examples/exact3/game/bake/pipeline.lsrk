@@ -1,0 +1,78 @@
+// Fields are the outstanding operation, frame, next probe and selected
+// probe. Failed requests are terminal. Nothing is published before 10.
+// 1 table, 2 make, 3 into_made, 4 shaders, 5 view, 6 post,
+// 7 frame and scan, 8 compute, 9 render, 10 finalize, 11 done.
+pub fn gb_capture(edit job:Slice[u64],frames:u64,probes:Slice[u64],compute,render,ok:bool) -> u32:
+	if job.len<4: return 0
+	let last=job[0]
+	if not ok or last>11:
+		job[0]=12
+		return 0
+	if last==11: return 11
+	if last<5:
+		job[0]=last+1
+		return as_u32(job[0])
+	if last==7:
+		job[1]+=1
+		job[2]=0
+	if last<8 and job[1]<frames:
+		for i in 0..<probes.len:
+			if as_u64(i)>=job[2] and probes[i]==job[1]:
+				job[3]=as_u64(i)
+				job[2]=as_u64(i)+1
+				job[0]=6
+				return 6
+		job[0]=7
+		return 7
+	if last<8 and compute:
+		job[0]=8
+		return 8
+	if last<9 and render:
+		job[0]=9
+		return 9
+	if last<10:
+		job[0]=10
+		return 10
+	job[0]=11
+	return 11
+
+// Low word is the count or offending index. The upper word reports
+// 1 no modules, 2 undeclared pipeline, 3 uncaptured selection, 4 bad loan.
+// Discard the unpublished index prefix on any refusal.
+pub fn gb_finalize(expected,modules:Slice[u8],layouts:Slice[u32],edit keep:Slice[u32]) -> u64:
+	if layouts.len==0: return 4294967296
+	if keep.len<layouts.len or modules.len%32!=0 or modules.len/32!=layouts.len or expected.len%32!=0: return 17179869184
+	var count:u32=0
+	for i in 0..<layouts.len:
+		if layouts[i]==0: continue
+		let tail=modules.tail(32*i)
+		if gb_missing(expected:tail.take(32),actual:expected,width:32)==0: return 8589934592+as_u64(i)
+		keep[count]=i
+		count+=1
+	for j in 0..<expected.len/32:
+		let tail=expected.tail(j*32)
+		let key=tail.take(32)
+		var found=false
+		for i in 0..<count:
+			if modules.eq_at(keep[i]*32,key):
+				found=true
+				break
+		if not found: return 12884901888+as_u64(j)
+	return as_u64(count)
+
+// Produce a module/layout request in source order. Caller supplies a
+// fresh zero cursor and consumes each request before advancing again.
+pub fn gb_bake(edit cursor:Slice[u32],counts:Slice[u32]) -> u32:
+	if cursor.len<3: return 0
+	var i=cursor[0]
+	for step in 0..<counts.len:
+		if i>=counts.len: break
+		if cursor[1]<counts[i]:
+			cursor[0]=i
+			cursor[2]=cursor[1]
+			cursor[1]+=1
+			return 1
+		i+=1
+		cursor[1]=0
+	cursor[0]=i
+	return 2

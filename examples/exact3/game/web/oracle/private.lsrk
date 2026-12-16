@@ -778,3 +778,450 @@ pub fn test_input_admission() -> bool:
 		if gw_input(completed: i, failed: false, stamp: 0, world: true)!=next: return false
 	if gw_input(completed: 3, failed: false, stamp: 0, world: false)!=5: return false
 	return gw_input(completed: 3, failed: false, stamp: 0x7ff8000000000000, world: true)==5
+
+pub fn test_sorted_rows() -> bool:
+	var rows: FixedArray[WebItem,3]=fixed_new()
+	let blank=rows[0]
+	let added=gw_enqueue(edit rows: rows.as_mut_slice(), stamp: 1, event: blank.event, device: blank.device, deferred: true)
+	if added!=2 or rows[2].stamp!=1 or rows[2].deferred!=1: return false
+	var item=blank
+	item.stamp=2
+	rows[0]=item
+	rows[1]=item
+	var times: FixedArray[u64,3]=fixed_new()
+	var order: FixedArray[u32,3]=fixed_new()
+	if gw_prepare(rows: rows.as_slice(), edit times: times.as_mut_slice(), edit order: order.as_mut_slice())!=3: return false
+	if order[0]!=2 or order[1]!=0 or order[2]!=1: return false
+	var s=WebDrive(ran: 0, consumed: 0, clamps: 0, current: 0)
+	if gw_drive(edit rows: rows.as_mut_slice(), order: order.as_slice(), edit state: s, ticks: 0, hz: 60, began: 0, paused: false, ready: true, tick: 5, ack: 0)!=4: return false
+	if s.current!=2 or s.consumed!=1: return false
+	if gw_drive(edit rows: rows.as_mut_slice(), order: order.as_slice(), edit state: s, ticks: 0, hz: 60, began: 0, paused: false, ready: true, tick: 5, ack: 4)!=3: return false
+	return s.consumed==1
+
+pub fn test_drive_ticks() -> bool:
+	var rows: FixedArray[WebItem,1]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var s=WebDrive(ran: 0, consumed: 0, clamps: 0, current: 0)
+	for i in 0..<4:
+		s.consumed=0
+		var item=rows[0]
+		item.device.op=i
+		rows[0]=item
+		let result=gw_drive(edit rows: rows.as_mut_slice(), order: order.as_slice(), edit state: s, ticks: 1, hz: 60, began: 0x408f400000000000, paused: false, ready: true, tick: 9, ack: 0)
+		if i==0 and (result!=1 or rows[0].event.tick!=9): return false
+		if i!=0 and result!=5: return false
+		if s.clamps!=as_u64(i)+1: return false
+	if gw_drive(edit rows: rows.as_mut_slice(), order: order.as_slice(), edit state: s, ticks: 1, hz: 60, began: 0, paused: false, ready: false, tick: 0, ack: 1)!=2: return false
+	if gw_drive(edit rows: rows.as_mut_slice(), order: order.as_slice(), edit state: s, ticks: 1, hz: 60, began: 0, paused: false, ready: false, tick: 0, ack: 2)!=0: return false
+	return s.ran==1
+
+pub fn test_queue_transfer() -> bool:
+	var rows: FixedArray[WebItem,2]=fixed_new()
+	var dst: FixedArray[WebItem,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var item=rows[0]
+	item.stamp=7
+	rows[0]=item
+	order[0]=1
+	if gw_suffix(rows: rows.as_slice(), edit order: order.as_mut_slice(), consumed: 3, edit dst: dst.as_mut_slice())!=GW_BAD: return false
+	if gw_suffix(rows: rows.as_slice(), edit order: order.as_mut_slice(), consumed: 2, edit dst: dst.as_mut_slice())!=0: return false
+	if gw_suffix(rows: rows.as_slice(), edit order: order.as_mut_slice(), consumed: 1, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0].stamp!=7 or order[0]!=0: return false
+	order[0]=2
+	var s=WebDrive(ran: 0, consumed: 0, clamps: 0, current: 0)
+	if gw_drive(edit rows: rows.as_mut_slice(), order: order.as_slice(), edit state: s, ticks: 0, hz: 0, began: 0, paused: false, ready: false, tick: 0, ack: 0)!=3: return false
+	return gw_suffix(rows: rows.as_slice(), edit order: order.as_mut_slice(), consumed: 0, edit dst: dst.as_mut_slice())==GW_BAD
+
+pub fn test_event_loan() -> bool:
+	var a: FixedArray[u8,62]=fixed_new()
+	a[0]=7
+	a[8]=3
+	a[9]=2
+	a[20]=128
+	let axis=gw_event(src: a.as_slice().take(25), contacts: false)
+	if axis.error!=0 or axis.a!=2147483648 or axis.b!=0 or axis.player!=3 or axis.tick!=7 or axis.name!=17: return false
+	a[9]=3
+	a[37]=1
+	a[38]=17
+	a[58]=13
+	let p=gw_event(src: a.as_slice(), contacts: false)
+	if p.error!=0 or p.point.ox!=17 or p.point.dz!=13 or p.point.ray!=1: return false
+	a[37]=0
+	let no=gw_event(src: a.as_slice().take(38), contacts: false)
+	if no.error!=0 or no.point.ray!=0: return false
+	a[38]=0
+	a[9]=7
+	let c=gw_event(src: a.as_slice().take(42), contacts: true)
+	if c.error!=0 or c.tag!=7: return false
+	let bad=gw_event(src: a.as_slice().take(42), contacts: false)
+	if bad.error!=7 or bad.at!=9 or bad.a!=7: return false
+	a[9]=6
+	a[20]=0
+	a[13]=9
+	a[21]=11
+	let v=gw_event(src: a.as_slice().take(29), contacts: false)
+	return v.error==0 and v.a==9 and v.b==11
+
+pub fn test_event_lengths() -> bool:
+	var a: FixedArray[u8,22]=fixed_new()
+	a[9]=5
+	a[17]=1
+	let m=gw_event(src: a.as_slice(), contacts: false)
+	if m.error!=0 or m.name!=17 or m.data!=21 or m.size!=1: return false
+	let bad=gw_event(src: a.as_slice().take(21), contacts: false)
+	if bad.error!=9 or bad.at!=17: return false
+	a[13]=10
+	let s=gw_event(src: a.as_slice(), contacts: false)
+	if s.error!=2 or s.at!=13: return false
+	a[9]=4
+	let t=gw_event(src: a.as_slice(), contacts: false)
+	if t.error!=9: return false
+	a[13]=5
+	let b=gw_event(src: a.as_slice(), contacts: false)
+	if b.error!=0 or b.size!=5 or b.data!=17: return false
+	for i in 0..<2:
+		a[9]=as_u8(i)
+		let text=gw_event(src: a.as_slice(), contacts: false)
+		if text.error!=0 or text.length!=5 or text.tag!=i: return false
+	a[13]=4
+	let tail=gw_event(src: a.as_slice(), contacts: false)
+	if tail.error!=8 or tail.at!=21: return false
+	let end=gw_event(src: b"", contacts: false)
+	return end.error==1 and end.at==0
+
+pub fn test_look_loan() -> bool:
+	var bytes: FixedArray[u8,45]=fixed_new()
+	if gw_look(b"")!=1 or gw_look(bytes.as_slice().take(20))!=0: return false
+	if gw_look(bytes.as_slice().take(21))!=85899345920+8: return false
+	bytes[16]=1
+	if gw_look(bytes.as_slice().take(20))!=68719476736+9: return false
+	if gw_look(bytes.as_slice().take(21))!=90194313216+1: return false
+	if gw_look(bytes.as_slice().take(44))!=0: return false
+	bytes[40]=1
+	if gw_look(bytes.as_slice().take(44))!=171798691840+2: return false
+	bytes[44]=255
+	return gw_look(bytes.as_slice())==171798691840+3
+
+pub fn test_frame_projection() -> bool:
+	var w: FixedArray[u32,136]=fixed_new()
+	var dst: FixedArray[u8,37]=fixed_new()
+	w[0]=136
+	w[1]=128
+	w[128]=130
+	w[129]=133
+	w[130]=1
+	w[131]=132
+	w[132]=23
+	w[133]=1
+	w[134]=17
+	let a=gw_encode(edit words: w.as_mut_slice(), edit dst: dst.as_mut_slice(), live: true, browser: true)
+	if a.length!=37 or a.arena!=1 or a.staged!=0 or dst[7]!=128 or dst[28]!=17: return false
+	let b=gw_encode(edit words: w.as_mut_slice(), edit dst: dst.as_mut_slice(), live: false, browser: false)
+	if b.length!=37 or dst[7]!=0: return false
+	let small=gw_encode(edit words: w.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(36), live: false, browser: false)
+	if small.length!=GW_BAD: return false
+	for i in 0..<6:
+		w[1]=128
+		w[128]=130
+		w[129]=133
+		w[130]=1
+		w[131]=132
+		if i==0: w[1]=136
+		if i==1: w[1]=135
+		if i==2: w[128]=136
+		if i==3: w[129]=136
+		if i==4: w[130]=6
+		if i==5: w[131]=136
+		let bad=gw_encode(edit words: w.as_mut_slice(), edit dst: dst.as_mut_slice(), live: false, browser: false)
+		if bad.length!=GW_BAD: return false
+	let short=gw_encode(edit words: w.as_mut_slice().take_mut(128), edit dst: dst.as_mut_slice(), live: false, browser: false)
+	return short.length==GW_BAD
+
+pub fn test_queue_plain() -> bool:
+	var rows: FixedArray[WebItem,2]=fixed_new()
+	var dst: FixedArray[WebItem,2]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var s=WebDrive(ran: 0, consumed: 0, clamps: 0, current: 0)
+	let empty=rows[0]
+	let slot=gw_enqueue(edit rows: rows.as_mut_slice(), stamp: 17, event: empty.event, device: empty.device, deferred: false)
+	if slot!=1 or rows[1].deferred!=0: return false
+	order[1]=1
+	if gw_drive(edit rows: rows.as_mut_slice(), order: order.as_slice(), edit state: s, ticks: 0, hz: 60, began: 0, paused: false, ready: false, tick: 99, ack: 0)!=1: return false
+	if rows[0].event.tick!=0: return false
+	if gw_suffix(rows: rows.as_slice(), edit order: order.as_mut_slice(), consumed: 0, edit dst: dst.as_mut_slice())!=2: return false
+	return dst[0].stamp==0 and dst[1].stamp==17
+
+pub fn test_event_unknown() -> bool:
+	var a: FixedArray[u8,42]=fixed_new()
+	a[9]=7
+	a[13]=2
+	let slot=gw_event(src: a.as_slice(), contacts: true)
+	if slot.error!=5 or slot.a!=2 or slot.at!=13: return false
+	a[13]=1
+	a[37]=4
+	let phase=gw_event(src: a.as_slice(), contacts: true)
+	if phase.error!=6 or phase.a!=4 or phase.at!=37: return false
+	a[37]=3
+	a[41]=2
+	let flag=gw_event(src: a.as_slice(), contacts: true)
+	return flag.error==4 and flag.at==41 and flag.a==0
+
+pub fn test_frame_stage() -> bool:
+	var w: FixedArray[u32,129]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	w[0]=129
+	w[1]=127
+	w[2]=23
+	w[127]=111
+	w[128]=120
+	w[110]=2
+	w[111]=2
+	w[112]=115
+	w[113]=116
+	w[115]=23
+	w[116]=4
+	w[117]=121
+	w[118]=123
+	let a=gw_encode(edit words: w.as_mut_slice(), edit dst: dst.as_mut_slice(), live: false, browser: false)
+	if a.length==GW_BAD or a.staged!=1 or a.arena!=0: return false
+	let b=gw_encode(edit words: w.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice(), live: true, browser: true)
+	return b.length==GW_BAD and b.staged==0 and b.arena==0
+
+pub fn test_physical_bytes() -> bool:
+	var a: FixedArray[u8,39]=fixed_new()
+	a[0]=1
+	a[4]=1
+	a[8]=65
+	a[9]=1
+	a[13]=1
+	a[17]=66
+	a[18]=1
+	a[22]=4
+	a[26]=1
+	a[30]=7
+	a[34]=1
+	a[36]=1
+	var rows: FixedArray[WebControl,6]=fixed_new()
+	for i in 0..<7:
+		if gw_sample(src: a.as_slice().take(38), start: as_u64(i), edit rows: rows.as_mut_slice())!=1536: return false
+		if i==0:
+			if rows[0].op!=1 or rows[0].first!=8 or rows[0].second!=1: return false
+			if rows[1].op!=2 or rows[1].first!=17 or rows[1].second!=1: return false
+			if rows[2].op!=3 or rows[2].first!=4: return false
+			if rows[3].op!=4 or rows[3].first!=7 or rows[3].second!=65537: return false
+			if rows[4].op!=5 or rows[4].first!=7 or rows[4].second!=0: return false
+		if i<6 and (rows[5-i].op!=5 or rows[5-i].second!=16): return false
+	a[22]=5
+	if gw_sample(src: a.as_slice().take(38), start: 0, edit rows: rows.as_mut_slice())!=10: return false
+	if gw_sample(src: a.as_slice(), start: 0, edit rows: rows.as_mut_slice())!=9736: return false
+	for i in 31..<38:
+		if gw_sample(src: a.as_slice().take(i), start: 0, edit rows: rows.as_mut_slice())!=as_u64(i)*256+1: return false
+	a[8]=255
+	if gw_sample(src: a.as_slice(), start: 0, edit rows: rows.as_mut_slice())!=1027: return false
+	a[4]=32
+	if gw_sample(src: a.as_slice(), start: 0, edit rows: rows.as_mut_slice())!=1026: return false
+	a[0]=36
+	if gw_sample(src: a.as_slice(), start: 0, edit rows: rows.as_mut_slice())!=9: return false
+	return gw_sample(src: b"", start: 0, edit rows: rows.as_mut_slice())==1
+
+pub fn test_digital_tags() -> bool:
+	var empty: FixedArray[WebDevice,1]=fixed_new()
+	var d=empty[0]
+	for i in 1..<16:
+		d.op=i
+		d.code=0
+		d.x=0
+		if gw_signal(d:, text: b"x")!=0: return false
+		d.code=17
+		let refusal=gw_signal(d:, text: b"\xff")
+		var want: u32=0
+		if i==1 or i==4: want=1
+		if i==2 or i==3: want=i
+		if i==13 or i==14: want=4
+		if refusal!=want: return false
+	d.op=14
+	d.code=5
+	d.x=0x80000000
+	if gw_signal(d:, text: b"")!=0: return false
+	d.x=0x7f800000
+	return gw_signal(d:, text: b"")==4
+
+pub fn test_sample_window() -> bool:
+	var a: FixedArray[u8,28]=fixed_new()
+	a[8]=1
+	a[12]=4
+	a[16]=1
+	a[20]=7
+	a[24]=3
+	var one: FixedArray[WebControl,1]=fixed_new()
+	if gw_sample(src: a.as_slice(), start: 0, edit rows: one.as_mut_slice())!=1024: return false
+	if one[0].op!=3 or one[0].first!=4: return false
+	if gw_sample(src: a.as_slice().take(13), start: 0, edit rows: one.as_mut_slice())!=3329: return false
+	if one[0].op!=3 or one[0].first!=4: return false
+	if gw_sample(src: a.as_slice(), start: 2, edit rows: one.as_mut_slice())!=1024: return false
+	return one[0].first==7 and one[0].op==5 and one[0].second==0
+
+pub fn test_snapshot_kinds() -> bool:
+	var a: FixedArray[WebEvent,1]=fixed_new()
+	var dst: FixedArray[u8,70]=fixed_new()
+	let pool=b"onetwo"
+	var e=a[0]
+	e.tick=3
+	e.player=7
+	e.name=0
+	e.length=3
+	e.data=3
+	e.size=3
+	e.a=1
+	e.b=0x80000000
+	e.point.x=5
+	e.point.y=6
+	e.point.width=7
+	e.point.height=8
+	e.point.view=9
+	e.point.phase=2
+	e.point.ox=10
+	e.point.oy=11
+	e.point.oz=12
+	e.point.dx=13
+	e.point.dy=14
+	e.point.dz=15
+	for i in 0..<8:
+		e.tag=i
+		if i==7: e.point.ray=1
+		a[0]=e
+		let n=gw_snapshot(rows: a.as_slice(), pool:, edit dst: dst.as_mut_slice())
+		if n==GW_BAD or dst[0]!=1: return false
+		let got=gw_event(src: dst.as_slice().take(n).tail(4), contacts: true)
+		if got.error!=0 or got.tick!=3 or got.player!=7 or got.tag!=i: return false
+		if i<=2 or i==5:
+			if got.length!=3 or not dst.as_slice().eq_at(got.name+4,b"one"): return false
+		if i==4 or i==5:
+			if got.size!=3 or not dst.as_slice().eq_at(got.data+4,b"two"): return false
+		if i==2 or i==6:
+			if got.a!=1 or got.b!=2147483648: return false
+		if i==3 or i==7:
+			let p=got.point
+			if p.x!=5 or p.y!=6 or p.width!=7 or p.height!=8 or p.view!=9 or p.phase!=2: return false
+			if i==3 and p.ray!=0: return false
+			if i==7:
+				if got.a!=1 or p.ray!=1 or p.ox!=10 or p.oy!=11 or p.oz!=12: return false
+				if p.dx!=13 or p.dy!=14 or p.dz!=15: return false
+	e.tag=8
+	a[0]=e
+	return gw_snapshot(rows: a.as_slice(), pool:, edit dst: dst.as_mut_slice())==GW_BAD
+
+pub fn test_snapshot_ranges() -> bool:
+	var rows: FixedArray[WebEvent,1]=fixed_new()
+	var dst: FixedArray[u8,26]=fixed_new()
+	var e=rows[0]
+	e.tag=5
+	e.name=1
+	e.data=1
+	rows[0]=e
+	if gw_snapshot(rows: rows.as_slice(), pool: b"x", edit dst: dst.as_mut_slice())!=25: return false
+	for i in 0..<4:
+		e.name=1
+		e.data=1
+		e.size=0
+		e.length=0
+		if i==0: e.name=2
+		if i==1: e.length=1
+		if i==2: e.data=2
+		if i==3: e.size=1
+		rows[0]=e
+		if gw_snapshot(rows: rows.as_slice(), pool: b"x", edit dst: dst.as_mut_slice())!=GW_BAD: return false
+	e.tag=2
+	e.a=0x7f800123
+	e.b=0x80000000
+	rows[0]=e
+	return gw_snapshot(rows: rows.as_slice(), pool: b"x", edit dst: dst.as_mut_slice())==GW_BAD
+
+pub fn test_host_store() -> bool:
+	var rows: FixedArray[WebHost,1]=fixed_new()
+	var pool: FixedArray[u8,19]=fixed_new()
+	if gw_store(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), used: 1, kind: 2, name: b"ab", data: b"x")!=20: return false
+	if rows[0].kind!=0 or pool[1]!=0: return false
+	if gw_store(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), used: 1, kind: 2, name: b"a", data: b"xy")!=19: return false
+	let r=rows[0]
+	if r.kind!=2 or r.name!=1 or r.length!=1 or r.payload!=2 or r.size!=2: return false
+	if not pool.as_slice().eq_at(1,b"axy"): return false
+	return gw_store(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), used: 0, kind: 1, name: b"b", data: b"123456789012345678") == 19
+
+pub fn test_host_credit() -> bool:
+	var rows: FixedArray[WebHost,1]=fixed_new()
+	var pool: FixedArray[u8,18]=fixed_new()
+	var dst: FixedArray[u8,31]=fixed_new()
+	var map: FixedArray[u8,9]=fixed_new()
+	var retry: FixedArray[u32,1]=fixed_new()
+	var s=WebPacket(held: 0, credit: 0, retry: 1, wake: 0, count: 0, used: 0)
+	let _=gw_store(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), used: 0, kind: 0, name: b"a", data: b"abc")
+	for i in 0..<3:
+		if i==1:
+			let _=gw_store(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), used: 0, kind: 3, name: b"a", data: b"")
+		if i==2:
+			let _=gw_store(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), used: 0, kind: 0, name: b"a", data: b"abc")
+			s.credit=262142
+			retry[0]=1
+		if not gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice(), edit state: s, edit dst: dst.as_mut_slice()): return false
+		if s.count!=1 or dst[0]!=1: return false
+		if i==0 and (s.credit!=3 or s.held!=9 or s.wake!=0 or s.used!=17 or dst[4]!=0 or s.retry!=0): return false
+		if i==1 and (s.credit!=0 or s.held!=0 or s.wake!=1 or s.used!=14 or dst[4]!=3): return false
+		if i==2:
+			if s.credit!=262142 or s.retry!=1 or retry[0]!=0 or s.used!=31: return false
+			if rows[0].kind!=4 or rows[0].size!=17 or dst[4]!=4 or not dst.as_slice().eq_at(23,b"<record>"): return false
+	return true
+
+pub fn test_host_guard() -> bool:
+	var rows: FixedArray[WebHost,1]=fixed_new()
+	var pool: FixedArray[u8,17]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	var map: FixedArray[u8,8]=fixed_new()
+	var retry: FixedArray[u32,1]=fixed_new()
+	for i in 0..<9:
+		var s=WebPacket(held: 0, credit: 0, retry: 0, wake: 0, count: 0, used: 0)
+		var r=WebHost(kind: 0, name: 17, length: 0, payload: 17, size: 0)
+		if i==0: r.name=18
+		if i==1: r.length=1
+		if i==2: r.payload=18
+		if i==3: r.size=1
+		if i==4: s.held=9
+		if i==5: s.held=1
+		if i==6: s.credit=262145
+		if i==7:
+			r.name=16
+			r.length=1
+		rows[0]=r
+		if gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice(), edit state: s, edit dst: dst.as_mut_slice()): return false
+	return true
+
+pub fn test_packet_boundaries() -> bool:
+	var rows: FixedArray[WebHost,1]=fixed_new()
+	var pool: FixedArray[u8,17]=fixed_new()
+	var dst: FixedArray[u8,30]=fixed_new()
+	var map: FixedArray[u8,8]=fixed_new()
+	var retry: FixedArray[u32,1]=fixed_new()
+	var s=WebPacket(held: 0, credit: 0, retry: 0, wake: 0, count: 0, used: 0)
+	rows[0]=WebHost(kind: 5, name: 17, length: 0, payload: 17, size: 0)
+	if gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice().take_mut(0), edit state: s, edit dst: dst.as_mut_slice()): return false
+	if not gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice(), edit state: s, edit dst: dst.as_mut_slice()): return false
+	if s.held!=0 or s.used!=13 or dst[4]!=5: return false
+	rows[0]=WebHost(kind: 2, name: 17, length: 0, payload: 0, size: 17)
+	if not gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice(), edit state: s, edit dst: dst.as_mut_slice()): return false
+	if s.held!=0 or s.used!=30: return false
+	rows[0]=WebHost(kind: 0, name: 0, length: 1, payload: 1, size: 1)
+	if gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice(), edit state: s, edit dst: dst.as_mut_slice()): return false
+	rows[0]=WebHost(kind: 0, name: 0, length: 0, payload: 0, size: 1)
+	s.held=8
+	s.credit=0
+	map[0]=1
+	return not gw_drain(edit rows: rows.as_mut_slice(), edit pool: pool.as_mut_slice(), edit map: map.as_mut_slice(), edit retry: retry.as_mut_slice(), edit state: s, edit dst: dst.as_mut_slice())
+
+pub fn test_public_output() -> bool:
+	let frame=WebFrame(arena: 11, staged: 1, length: 10)
+	let a=gw_public(frame:, poisoned: false, address: 4294967297, length: 4294967308, message: 4294967297)
+	if a.address!=4294967297 or a.length!=12 or a.diagnostic!=1 or a.arena!=11 or a.staged!=1: return false
+	let b=gw_public(frame:, poisoned: true, address: 17, length: 43, message: 19)
+	if b.address!=0 or b.length!=0 or b.diagnostic!=19 or b.arena!=0 or b.staged!=0: return false
+	let c=gw_public(frame:, poisoned: false, address: 0, length: 4294967295, message: 4294967296)
+	return c.address==0 and c.length==GW_BAD and c.diagnostic==0

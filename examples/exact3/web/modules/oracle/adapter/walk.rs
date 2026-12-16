@@ -113,7 +113,7 @@ fn bundle_app_web_dir(app: &Path, assets: &mut BTreeMap<String, Vec<u8>>) -> Res
             return Err("modules/web relative path error".into());
         }
         if let Some(bytes) = read {
-            assets.insert(std::mem::take(&mut asset), bytes);
+            crate::kw::publication::publish(assets, 0, &asset, &bytes);
         }
         if n > 0 {
             dst.truncate(n as usize);

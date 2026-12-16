@@ -1,0 +1,59 @@
+// Sort a permutation, leaving arbitrary-width payloads in their owner's
+// storage. Equal keys keep source order through the final index comparison.
+// Widths 1, 2, 5 denote owners, pairs, and three-word slot keys.
+// Mode 4 orders the same five-word slots by their numeric id.
+fn ps_before(keys: Slice[u64], width, a, b: u32) -> bool:
+	if width==4: return keys[a*5+3]<keys[b*5+3]
+	let i=a*width
+	let j=b*width
+	if keys[i]!=keys[j]: return keys[i]<keys[j]
+	if width>1 and keys[i+1]!=keys[j+1]: return keys[i+1]<keys[j+1]
+	if width==5 and keys[i+2]!=keys[j+2]: return keys[i+2]<keys[j+2]
+	return a<b
+
+fn ps_sift(keys: Slice[u64], width, start, n: u32, edit ids: Slice[u32]) -> u32:
+	facets fuel
+	var at=start
+	let v=ids[at]
+	while at<n/2:
+		var child=at*2+1
+		if child+1<n and ps_before(keys:, width:, a: ids[child], b: ids[child+1]): child=child+1
+		if not ps_before(keys:, width:, a: v, b: ids[child]): break
+		ids[at]=ids[child]
+		at=child
+	ids[at]=v
+	return at
+
+fn ps_sort(keys: Slice[u64], width: u32, edit ids: Slice[u32]) -> u32:
+	facets fuel
+	var stride=width
+	if width==4: stride=5
+	let n=keys.len/stride
+	for i in 0..<n: ids[i]=i
+	var parent=n/2
+	while parent>0:
+		parent=parent-1
+		let _=ps_sift(keys:, width:, start: parent, n:, edit ids:)
+	var end=n
+	while end>1:
+		end=end-1
+		let v=ids[0]
+		ids[0]=ids[end]
+		ids[end]=v
+		let _=ps_sift(keys:, width:, start: 0, n: end, edit ids:)
+	return n
+
+// Lower bound over opaque host rows. Pass the row at the requested
+// midpoint back as two numeric words. No temporary key vector is needed.
+// pos = [lo, hi, midpoint, first match or n].
+@export_abi
+pub fn ps_seek(low, high, a, b: u64, edit pos: Slice[u32]) -> bool:
+	let mid=pos[2]
+	if a<low or (a==low and b<high):
+		pos[0]=mid+1
+	else:
+		pos[1]=mid
+		if a==low and b==high: pos[3]=mid
+	let lo=pos[0]
+	pos[2]=lo+(pos[1]-lo)/2
+	return lo<pos[1]

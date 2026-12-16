@@ -15,3 +15,26 @@ def compare(run,oracle,w,capture=False):
     assert (oracle/'migration.jsonl').read_bytes()==result.encode()
     run.report['migration_cases']=len(result.splitlines())
     print('Migration',run.report['migration_cases'],flush=True)
+
+def controls(run,oracle,w):
+    src=(oracle/'migration_cases.rs').read_text()
+    first=src.index('        assert_eq!(')
+    last=src.index('        let root = r.cwd.join',first)
+    src=src[:first]+src[first:last].replace('assert_eq!(', 'let same = (').replace('),\n            (',') == (').replace('),\n            "{i}"\n        );','));')+'''        println!("{}",u32::from(!same));
+    }
+}
+'''
+    (w/'file_checks.rs').write_text(src)
+    s=(oracle/'adapter/migrate.rs').read_text()
+    start=s.index('                let span = k::xcli_files_select')
+    end=s.index('                let p = policy',start)
+    results={}
+    for name,pos in [('skip',start),('replace',end)]:
+        (w/'migrate.rs').write_text(s[:pos]+'                file = "different.contract";\n'+s[end:])
+        run.link(w/'file_checks.rs','file_checks','-L','.','-lstatic=manual')
+        answers=run.run(w/'file_checks').splitlines()
+        assert len(answers)==48 and answers.count('1')==6
+        results[name]=answers.count('1')
+    (w/'migrate.rs').write_text(s)
+    run.report['migration_controls']=results
+    print('File list controls',results,flush=True)

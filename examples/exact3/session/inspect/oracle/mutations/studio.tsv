@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+studio.lsrk	82	1	<	<=	refused	0	for i in 0..<src.len:
+studio.lsrk	87	1	depth==0	false	refused	1	if depth==0: return -2
+studio.lsrk	97	1	c==34 and not escape	true	refused	1	if c==34 and not escape: quoted=false
+studio.lsrk	106	1	>=	>	SURVIVED	1	if depth>=2147483647: return -1
+studio.lsrk	112	1	or	and	refused	1	if depth!=0 or quoted: return -2
+studio.lsrk	113	1	newline	false	refused	2	if newline:

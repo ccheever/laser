@@ -31,8 +31,39 @@ pub fn test_sr_budget_0() -> bool:
 	if not sr_budget_case_0(edit input: input.as_mut_slice(), edit dir: dir.as_mut_slice()): return false
 	return sr_budget_sweep(input: input.as_slice().take(16752), directory: dir.as_slice(), want: 15, span: 8192, edit dst: dst.as_mut_slice())
 
-// two records: Rust Store(2 rows, last 2, epoch 3, runs [], logs [5])
+// records, an empty unit, then a lost flush witness: Rust CannotRecover(LostFlushed)
 fn sr_budget_case_1(edit input: Slice[u8], edit dir: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<input.len:
+		input[i]=0
+	if not sr_budget_put(edit input: input, at: 0, bytes: b"\x45\x78\x42\x53\x0d\x0a\x1a\x00\x01\x00\x01\x00\xef\x07\x29\x90\x02\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x44\x9f\x46\xa5"): return false
+	if not sr_budget_put(edit input: input, at: 184, bytes: b"\x45\x78\x42\x53\x0d\x0a\x1a\x00\x01\x00\x01\x00\xef\x07\x29\x90\x01"): return false
+	if not sr_budget_put(edit input: input, at: 216, bytes: b"\x03"): return false
+	if not sr_budget_put(edit input: input, at: 228, bytes: b"\x01\x00\x00\x00\x00\x00\x00\x00\x81\x69\x6b\x7a"): return false
+	if not sr_budget_put(edit input: input, at: 368, bytes: b"\x45\x78\x42\x53\x0d\x0a\x1a\x00\x01\x00\x02\x0c\xa6\x60\x8d\xe9\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x3e\x87\xb4\x18"): return false
+	if not sr_budget_put(edit input: input, at: 4464, bytes: b"\x0a\x00\x00\x00\xf5\xff\xff\xff\x01"): return false
+	if not sr_budget_put(edit input: input, at: 4488, bytes: b"\x26\xfa\x51\x87\x02\x00\x02\x00\x00\x00\x6b\x61\x76\x31\xe4\x2c\x5e\xd9"): return false
+	if not sr_budget_put(edit input: input, at: 8560, bytes: b"\x0a\x00\x00\x00\xf5\xff\xff\xff\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\xe4\x2c\x5e\xd9\x02\x00\x02\x00\x00\x00\x6b\x62\x76\x32\x22\x34\x1e\x6f"): return false
+	if not sr_budget_put(edit input: input, at: 16752, bytes: b"\xc0\x0b\x00\x00\x3f\xf4\xff\xff\x05\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x34\x12\x00\x00\x02\x00\xb8\x0b\x00\x00\x7a\x7a"): return false
+	if not sr_budget_put(edit input: input, at: 19788, bytes: b"\x28\x32\x11\x21"): return false
+	dir[0]=0
+	dir[1]=184
+	dir[2]=1
+	dir[3]=184
+	dir[4]=5
+	dir[5]=20480
+	return true
+
+pub fn test_sr_budget_1() -> bool:
+	facets no_gc, fuel
+	var input: FixedArray[u8, 32768]=fixed_new()
+	var dir: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	if not sr_budget_case_1(edit input: input.as_mut_slice(), edit dir: dir.as_mut_slice()): return false
+	return sr_budget_sweep(input: input.as_slice().take(20848), directory: dir.as_slice(), want: 15, span: 8192, edit dst: dst.as_mut_slice())
+
+// two records: Rust Store(2 rows, last 2, epoch 3, runs [], logs [5])
+fn sr_budget_case_2(edit input: Slice[u8], edit dir: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	for i in 0..<input.len:
 		input[i]=0
@@ -52,16 +83,48 @@ fn sr_budget_case_1(edit input: Slice[u8], edit dir: Slice[u32]) -> bool:
 	dir[5]=12288
 	return true
 
-pub fn test_sr_budget_1() -> bool:
+pub fn test_sr_budget_2() -> bool:
 	facets no_gc, fuel
 	var input: FixedArray[u8, 16384]=fixed_new()
 	var dir: FixedArray[u32, 6]=fixed_new()
 	var dst: FixedArray[u8, 4096]=fixed_new()
-	if not sr_budget_case_1(edit input: input.as_mut_slice(), edit dir: dir.as_mut_slice()): return false
+	if not sr_budget_case_2(edit input: input.as_mut_slice(), edit dir: dir.as_mut_slice()): return false
+	return sr_budget_sweep(input: input.as_slice().take(12656), directory: dir.as_slice(), want: 1, span: 8192, edit dst: dst.as_mut_slice())
+
+// four records under a failed boundary claim: Rust Store(4 rows, last 4, epoch 3, runs [], logs [5])
+fn sr_budget_case_3(edit input: Slice[u8], edit dir: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<input.len:
+		input[i]=0
+	if not sr_budget_put(edit input: input, at: 0, bytes: b"\x45\x78\x42\x53\x0d\x0a\x1a\x00\x01\x00\x01\x00\xef\x07\x29\x90\x02\x00\x00\x00\x00\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x44\x9f\x46\xa5"): return false
+	if not sr_budget_put(edit input: input, at: 184, bytes: b"\x45\x78\x42\x53\x0d\x0a\x1a\x00\x01\x00\x01\x00\xef\x07\x29\x90\x01"): return false
+	if not sr_budget_put(edit input: input, at: 216, bytes: b"\x03"): return false
+	if not sr_budget_put(edit input: input, at: 228, bytes: b"\x01\x00\x00\x00\x00\x00\x00\x00\x81\x69\x6b\x7a"): return false
+	if not sr_budget_put(edit input: input, at: 368, bytes: b"\x45\x78\x42\x53\x0d\x0a\x1a\x00\x01\x00\x02\x0c\xa6\x60\x8d\xe9\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x3e\x87\xb4\x18"): return false
+	if not sr_budget_put(edit input: input, at: 4464, bytes: b"\x10\x00\x00\x00\xef\xff\xff\xff\x01"): return false
+	if not sr_budget_put(edit input: input, at: 4488, bytes: b"\x26\xfa\x51\x87\x02\x00\x08\x00\x00\x00\x6b\x61\x76\x76\x76\x76\x76\x76\x76\x76\xe9\x45\x78\xc7\x10\x00\x00\x00\xef\xff\xff\xff\x02"): return false
+	if not sr_budget_put(edit input: input, at: 4536, bytes: b"\xe9\x45\x78\xc7\x02\x00\x08\x00\x00\x00\x6b\x62\x76\x76\x76\x76\x76\x76\x76\x76\x37\xa4\x13\x0d\x10\x00\x00\x00\xef\xff\xff\xff\x03"): return false
+	if not sr_budget_put(edit input: input, at: 4584, bytes: b"\x37\xa4\x13\x0d\x02\x00\x08\x00\x00\x00\x6b\x63\x76\x76\x76\x76\x76\x76\x76\x76\xb9\x24\x33\xc9\x10\x00\x00\x00\xef\xff\xff\xff\x04"): return false
+	if not sr_budget_put(edit input: input, at: 4632, bytes: b"\xb9\x24\x33\xc9\x02\x00\x08\x00\x00\x00\x6b\x64\x76\x76\x76\x76\x76\x76\x76\x76\x82\x1f\xa6\x97"): return false
+	if not sr_budget_put(edit input: input, at: 8560, bytes: b"\xa0\x0f\x00\x00\x5f\xf0\xff\xff"): return false
+	dir[0]=0
+	dir[1]=184
+	dir[2]=1
+	dir[3]=184
+	dir[4]=5
+	dir[5]=12288
+	return true
+
+pub fn test_sr_budget_3() -> bool:
+	facets no_gc, fuel
+	var input: FixedArray[u8, 16384]=fixed_new()
+	var dir: FixedArray[u32, 6]=fixed_new()
+	var dst: FixedArray[u8, 4096]=fixed_new()
+	if not sr_budget_case_3(edit input: input.as_mut_slice(), edit dir: dir.as_mut_slice()): return false
 	return sr_budget_sweep(input: input.as_slice().take(12656), directory: dir.as_slice(), want: 1, span: 8192, edit dst: dst.as_mut_slice())
 
 // a run and a log: Rust Store(3 rows, last 2, epoch 3, runs [3], logs [5])
-fn sr_budget_case_2(edit input: Slice[u8], edit dir: Slice[u32]) -> bool:
+fn sr_budget_case_4(edit input: Slice[u8], edit dir: Slice[u32]) -> bool:
 	facets no_gc, fuel
 	for i in 0..<input.len:
 		input[i]=0
@@ -83,10 +146,10 @@ fn sr_budget_case_2(edit input: Slice[u8], edit dir: Slice[u32]) -> bool:
 	dir[7]=4138
 	return true
 
-pub fn test_sr_budget_2() -> bool:
+pub fn test_sr_budget_4() -> bool:
 	facets no_gc, fuel
 	var input: FixedArray[u8, 8192]=fixed_new()
 	var dir: FixedArray[u32, 8]=fixed_new()
 	var dst: FixedArray[u8, 4096]=fixed_new()
-	if not sr_budget_case_2(edit input: input.as_mut_slice(), edit dir: dir.as_mut_slice()): return false
+	if not sr_budget_case_4(edit input: input.as_mut_slice(), edit dir: dir.as_mut_slice()): return false
 	return sr_budget_sweep(input: input.as_slice().take(4667), directory: dir.as_slice(), want: 1, span: 8192, edit dst: dst.as_mut_slice())

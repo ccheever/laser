@@ -76,7 +76,7 @@ if stopped: return 4 => if true: return 4
 if x>=4294967295.0: return STYLE_BAD => if false: return STYLE_BAD
 if end<at or end>names.len: return STYLE_BAD => if end<=at or end>names.len: return STYLE_BAD
 if stack.len<3: return STYLE_BAD => if false: return STYLE_BAD
-if e[path]!=14: return STYLE_BAD-1 => if e[path]==14: return STYLE_BAD-1
+if e[bad]!=14: return STYLE_BAD-1 => if e[bad]==14: return STYLE_BAD-1
 if table==0 or e[table]>4: return pos => if table==0 or e[table]>=4: return pos
 if p==STYLE_BAD: return p\n\t\tdep=e[dep+11] => if p!=STYLE_BAD: return p\n\t\tdep=e[dep+11]
 if targets!=0 and e[targets]<=4: => if targets!=0 or e[targets]<=4:
@@ -129,8 +129,8 @@ if e[a]==6: return true => if false: return true
 if e[c]>4: return false => if e[c]>5: return false
 if e[e[n+1]]!=5: => if true:
 if e[n]==5: p=style_write(edit dst:, p:, s: b"]") => if false: p=style_write(edit dst:, p:, s: b"]")
-if rootbad and (e[path+7]==0 or text[e[path+5]]!=47): return STYLE_BAD => if false: return STYLE_BAD
-if e[path]!=14: return STYLE_BAD-1 => if false: return STYLE_BAD-1
+if rootbad and (e[path+7]==0 or text[e[path+5]]!=47): return path => if false: return path
+if e[path]!=14: return path => if false: return path
 if kind==10: return p => if false: return p
 if mag>0x7ff0000000000000: return style_write(edit dst:, p:, s: b"nan") => if false: return style_write(edit dst:, p:, s: b"nan")
 if whole: return style_write(edit dst:, p: q, s: b".0") => if false: return style_write(edit dst:, p: q, s: b".0")
@@ -144,3 +144,23 @@ else if b==10 and not ml: p=style_write => else if false: p=style_write
 else if b!=9 and (b<=31 or b==127): codes=true\n\tif bare => else if b!=9 and (b<31 or b==127): codes=true\n\tif bare
 if w.status!=0: return STYLE_BAD => if false: return STYLE_BAD
 if kind>=10 and kind<=13: return ec_toml_datetime => if true: return ec_toml_datetime
+edit text:)\n\t// Short event storage is not a refusal: the caller grows events.\n\tif count==-4294967297: return STYLE_BAD-6 => edit text:)\n\t// Short event storage is not a refusal: the caller grows events.\n\tif count==-4294967296: return STYLE_BAD-6
+if count==-4294967297: return STYLE_BAD-6\n\tif count<0:\n\t\tlet n=base_toml_diagnostic => if count==-4294967296: return STYLE_BAD-6\n\tif count<0:\n\t\tlet n=base_toml_diagnostic
+let n=base_toml_diagnostic(s:, events:, full: true, edit dst:) => let n=base_toml_diagnostic(s:, events:, full: false, edit dst:)
+if n>dst.len: return STYLE_BAD-3 => if n>dst.len+1: return STYLE_BAD-3
+if patch==0: return STYLE_BAD\n\tlet registry => if false: return STYLE_BAD\n\tlet registry
+if bad==0 or e[bad]!=14: return STYLE_BAD => if bad==0: return STYLE_BAD
+if q==STYLE_BAD: return STYLE_BAD-3\n\tvar p=ec_lossy => if false: return STYLE_BAD-3\n\tvar p=ec_lossy
+s: b": path contains invalid UTF-8 characters")\n\tif p==STYLE_BAD: return STYLE_BAD-3 => s: b": path contains invalid UTF-8 characters")\n\tif false: return STYLE_BAD-3
+return STYLE_BAD-7\n\tvar p: u32=0 => return STYLE_BAD\n\tvar p: u32=0
+if p==STYLE_BAD-5: return STYLE_BAD-3 => if p==STYLE_BAD-5: return STYLE_BAD
+p=style_write(edit dst:, p:, s: b"\xef\xbf\xbd") => p=style_write(edit dst:, p:, s: b"?")
+if bad==0: return p\n\t\t\tat+=bad => if bad==0: at+=1\n\t\t\tat+=bad
+at+=bad\n\treturn p => at+=1\n\treturn p
+p=style_copy(edit dst:, p:, s:, lo: at, hi: at+good) => p=style_copy(edit dst:, p:, s:, lo: at, hi: at+good-1)
+let rootbad=base_validate(root)!=as_u64(root.len)\n\tvar c=e[registry+10] => let rootbad=false\n\tvar c=e[registry+10]
+if n>dst.len: return STYLE_BAD-3\n\t\treturn n\n\tlet e=events => if n>=dst.len: return STYLE_BAD-3\n\t\treturn n\n\tlet e=events
+if registry==0 or e[registry]>4: return STYLE_BAD\n\tlet bad=ec_patch_bad => if registry==0 and e[registry]>4: return STYLE_BAD\n\tlet bad=ec_patch_bad
+if registry==0 or e[registry]>4: return STYLE_BAD\n\tlet bad=ec_patch_bad => if false: return STYLE_BAD\n\tlet bad=ec_patch_bad
+else if b!=9 and (b<=31 or b==127): codes=true\n\tvar encoding => else if b!=9 and (b<31 or b==127): codes=true\n\tvar encoding
+if p>=dst.len: return STYLE_BAD\n\tif d<10 => if p>dst.len: return STYLE_BAD\n\tif d<10

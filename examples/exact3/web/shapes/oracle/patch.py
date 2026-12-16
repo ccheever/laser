@@ -252,8 +252,9 @@ def rows(src,capture):
 def shapes(src,capture):
     path=src/'shapes.rs'
     s=path.read_text()
-    from column import column
+    from column import column,link_records
     s=column(s,capture)
+    if not capture: s=link_records(s)
     if not capture:
         s=section(s,'if !selected(plan) && !plan.facts.flat_view.get()', '\n}',lambda _: """let answer=crate::shapes_bridge::emit(61,&[selected(plan) as u32,plan.facts.flat_view.get() as u32,scoped as u32],&[&runtime]);
         if answer.starts_with('E'){Err(answer[1..].into())}else{Ok(answer[1..].into())}""")
@@ -270,7 +271,6 @@ def shapes(src,capture):
         if data.starts_with('E'){Err(data[1..].into())}else{Ok(data[1..].into())}"""
     s=section(s,'rows.iter().try_fold(runtime,','\n}',hooks)
     def groups(body):
-        # Keep the Rust candidate reader until binding graph facts are ported.
         start=body.index('let mut siblings:')
         stop=body.index('        for rows in siblings.')
         pre=body[:start]+"""let mut args=vec![1u32];
@@ -307,7 +307,7 @@ def shapes(src,capture):
         }
         crate::observe::record(62,&args,&fields,&answer);
         out"""
-        return pre+Path('oracle/adapter/sites.rs').read_text()
+        return body[:start]+Path('oracle/adapter/candidates.rs').read_text()+Path('oracle/adapter/sites.rs').read_text()
     if not capture:
         s=s.replace('sites: BTreeMap<usize, Site>', 'sites: Vec<(usize, Site)>')
         s=s.replace('self.sites.get(&id).copied()', 'self.sites.binary_search_by_key(&id, |row|row.0).ok().map(|i|self.sites[i].1)')

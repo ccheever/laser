@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+map/leases.lsrk	45	1	!=	==	refused	37	if lease.len!=7 or lease[1]==CLI_LOC_NONE or lease[5]>1: return CLI_LOC_NONE
+map/leases.lsrk	46	1	not	(removed)	refused	43	if not maps.push(CliSourceMap(sites: lease[0],sources: lease[1],snapshot_input: lease[2],graph_base: lease[3],event_streams: lease[4],wrote_notfound: as_u8(lease[5]),collection: lease[6])): return CLI_LOC_NONE
+map/leases.lsrk	70	1	<	<=	SURVIVED	42	if dst.len<1 or (dst.len-1)/5<table.count: return -1
+map/leases.lsrk	101	1	not cli_source_relocate(edit units:,table:,paths:)	true	refused	1	if not cli_source_relocate(edit units:,table:,paths:): return CLI_LOC_NONE

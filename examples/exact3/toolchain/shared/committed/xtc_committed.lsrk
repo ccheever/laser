@@ -1,0 +1,43 @@
+// Commit<F> is initially armed. Only a proven restoration disarms it.
+// A failed or uncertain exchange still invokes its selected operation.
+pub record XtcCommitted:
+	body: u32
+	slot: u32
+	armed: u32
+
+sum XtcCommitBody:
+	Noop
+	Cache
+
+pub fn xtc_committed_new(body,slot: u32) -> XtcCommitted:
+	requires body<=1 and slot>0
+	facets no_gc, fuel
+	return XtcCommitted(body:,slot:,armed: 1)
+
+pub fn xtc_committed_disarm(edit row: XtcCommitted) -> unit:
+	requires row.armed<=1
+	facets no_gc, fuel
+	row.armed=0
+
+fn xtc_committed_body(tag: u32) -> XtcCommitBody:
+	if tag==0: return XtcCommitBody.Noop
+	return XtcCommitBody.Cache
+
+fn xtc_committed_noop(slot: u32) -> u32:
+	return 0
+
+fn xtc_committed_cache(slot: u32) -> u32:
+	return slot
+
+fn xtc_committed_apply(edit row: XtcCommitted, commit: fn(u32) -> u32) -> u32:
+	facets no_gc, fuel
+	if row.armed==0: return 0
+	row.armed=0
+	return commit(row.slot)
+
+pub fn xtc_committed_drop(edit row: XtcCommitted) -> u32:
+	requires row.body<=1 and row.armed<=1
+	facets no_gc, fuel
+	match xtc_committed_body(row.body):
+		XtcCommitBody.Noop: return xtc_committed_apply(edit row:,commit: xtc_committed_noop)
+		XtcCommitBody.Cache: return xtc_committed_apply(edit row:,commit: xtc_committed_cache)

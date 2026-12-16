@@ -1,0 +1,86 @@
+source thing() as shape T
+fn f(x: A): B = x and not  x or flag
+fn g(): X = (ok) ? foo() : x
+expect a and b
+press(a or b)
+not
+obj?.and or obj.not and and=1 not: 3
+`before ${not x and `inner ${y or z}`}`
+`\${not x} ${} ${"x"}`
+===
+shape X { x: bool, y: string }
+shape Long: // t
+    field: string; // hi
+    // name
+    other: T
+
+enum State {
+ Up
+ Down
+}
+enum Other
+  // a
+  Here
+  There // x
+
+===
+component App {
+  view {
+    text("ok")
+    if ok {
+      text `yes`
+    } else if f {
+      text("no")
+    } // done
+  }
+}
+===
+style Foo
+  @media (prefers-reduced-motion: reduce) { x=3 }
+  @media(prefers-reduced-motion:reduce) {
+    x=4
+  }
+  else if x { a="a;"; b=`b//`; foo({a:1}); }
+===
+component App
+  state x = 1
+  resource result = source(
+    a
+  )
+    pages x
+  view
+    text(
+       "a"
+    ) { // ok
+      text "child"
+    }
+    text
+      color="red"
+===
+match a
+  case A:
+    f()
+  case B
+    g()
+derive x = match a {
+  A => a with {
+    field: true
+  }
+}
+===
+shape X {
+    n: string;
+
+}
+enum Foo // h
+  First;
+  Second
+===
+shape Invalid-Name
+   x
+enum Empty
+next x => x
+  state foo
+  y==x
+  /- a
+    b

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+witness_check.lsrk	28	1	c==0xffffffff	true	refused	8	if c==0xffffffff: return -2
+witness_check.lsrk	39	1	==	!=	refused	25	while shift!=0 and (c>>shift)==0: shift=shift-4
+witness_check.lsrk	43	1	==	!=	refused	17	if shift==0: break
+witness_check.lsrk	43	1	shift==0	false	refused	15	if shift==0: break
+witness_check.lsrk	47	1	p<0	true	refused	16	if p<0: return p
+witness_check.lsrk	58	1	i!=0	false	refused	9	if i!=0: p=web_lower_put(edit dst:, pos: p, s: b", ")
+witness_check.lsrk	65	1	p<0	true	refused	12	if p<0: return p
+witness_check.lsrk	101	1	a>text.len or n>text.len-a or b>text.len or m>text.len-b	true	refused	7	if a>text.len or n>text.len-a or b>text.len or m>text.len-b: return -3

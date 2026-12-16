@@ -1,0 +1,239 @@
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+const {instance:{exports:k}}=await WebAssembly.instantiate(fs.readFileSync('manual.wasm'))
+const base=k.memory.grow(2)*65536
+const m=Buffer.from(k.memory.buffer)
+let calls=0
+for(const name of Object.keys(k).filter(s=>s.startsWith('laser_test_xcli_'))){
+    assert.equal(k[name](base),0,name)
+    assert.equal(m[base],1,name)
+    calls++
+}
+assert.equal(calls,Number(process.argv[2]))
+function view(i,n){
+    const p=base+32+8*i
+    m.writeUInt32LE(start(i),p)
+    m.writeUInt32LE(n,p+4)
+    return p
+}
+const start=i=>base+512+8192*i
+for(const s of [Buffer.from([0xff]),Buffer.from('https://a.b'),Buffer.from('--token a'),Buffer.from('pwd=abcd'),Buffer.from('')]){
+    s.copy(m,start(0))
+    for(let room=0;room<=20;room++){
+        for(const [tmp,d,stats] of [[room,64,2],[64,room,2],[room,room,1]]){
+            for(const [i,n] of [[1,tmp],[2,d],[3,stats*4]])m[start(i)+n]=233
+            assert.equal(k.laser_xcli_redact(view(0,s.length),view(1,tmp),view(2,d),view(3,stats),base),0)
+            const n=s[0]===45?18:s[0]===112?14:s.length
+            assert.equal(Number(m.readBigInt64LE(base)),s[0]===255||stats<2?-2:Math.min(tmp,d)<n?-1:n)
+            for(const [i,n] of [[1,tmp],[2,d],[3,stats*4]])assert.equal(m[start(i)+n],233)
+            calls++
+        }
+        assert.equal(k.laser_xcli_repro_url(view(0,s.length),view(2,room),base),0)
+        assert.equal(Number(m.readBigInt64LE(base)),s[0]===255?-2:s[0]!==104?0:room<s.length?-1:s.length)
+        calls++
+    }
+}
+const names=['android','ios','linux','macos','tvos','watchos','web','windows',
+            'exact3-structural-v1','CONTRACT-SYNTAX','no app.contract found for --surface',
+            'read app.contract: ','app.contract','app.json']
+for(let i=0;i<=names.length;i++){
+    const n=names[i]?.length||1
+    for(const cap of [n-1,n,n+1]){
+        m[start(2)+cap]=244
+        assert.equal(k.laser_xcli_surface_text(i,view(2,cap),base),0)
+        assert.equal(Number(m.readBigInt64LE(base)),cap<n||i===names.length?-1:n)
+        assert.equal(m[start(2)+cap],244)
+        if(i<names.length&&cap>=n)assert.equal(m.toString('utf8',start(2),start(2)+n),names[i])
+        calls++
+    }
+}
+for(let op=0;op<=6;op++){
+    for(let size=0;size<=8;size++){
+        for(const [len,shift,ok] of [[5,0,1],[6,1,1],[6,0,0],[6,0,1]]){
+            m.fill(0,start(3),start(3)+24)
+            m.writeUInt32LE(op+shift,start(3))
+            for(let i=0;i<size;i++)m.writeUInt32LE(i+1,start(1)+4*i)
+            let expect=op+1
+            if(!ok&&op===1) expect=10
+            if(!ok&&op===2) expect=11
+            if(shift||len<6||op>4||op===3&&ok&&size%4) expect=0
+            assert.equal(k.laser_xcli_surface(op,ok,view(1,size),view(0,0),view(3,len),base),0)
+            assert.equal(m.readUInt32LE(base),expect)
+            if(expect===4&&ok&&size===8)assert.equal(m.readUInt32LE(start(3)+12),30)
+            calls++
+        }
+    }
+}
+const stale=Buffer.from('{"hosts":["ios"]}')
+stale.copy(m,start(0))
+m.writeUInt32LE(4,start(3))
+assert.equal(k.laser_xcli_surface(4,0,view(1,0),view(0,stale.length),view(3,6),base),0)
+assert.equal(m.readUInt32LE(start(3)+16),64)
+calls++
+
+
+function check32(expected,fn,...args){
+    assert.equal(fn(...args,base),0)
+    assert.equal(m.readUInt32LE(base),expected)
+    calls++
+}
+function put(i,s){
+    const b=Buffer.from(s)
+    b.copy(m,start(i))
+    return view(i,b.length)
+}
+function state(op,kind,len,shift){
+    m.writeUInt32LE(op+shift,start(3))
+    m.writeUInt32LE(kind,start(3)+4)
+    return view(3,len)
+}
+for(const ok of [0,1]){
+    for(const [len,shift] of [[2,0],[1,0],[2,1],[0,0]]){
+        for(let op=0;op<=20;op++){
+            for(let kind=0;kind<5;kind++){
+                let expect=0
+                if(len>=2&&!shift&&kind<4){
+                    if(op===0)expect=[1,9,10,10][kind]
+                    if(op>=1&&op<=3)expect=ok?(op===3?31:30):op+1
+                    if(op===4)expect=32
+                    if(op===9||op===19)expect=33+ok
+                    if(op>=10&&op<=18)expect=ok?34:op===18&&kind===2?33:op+1
+                }
+                check32(expect,k.laser_xcli_environment,op,ok,put(0,'never'),state(op,kind,len,shift))
+            }
+            for(const n of [15,16,17]){
+                const replies=[ok?2:1,ok&&n>=16?7:2,ok?3:10,ok?4:11,ok?5:12,9]
+                check32(len===2&&!shift?(replies[op]||0):0,k.laser_xcli_salt,op,ok,n,state(op,1,len,shift))
+            }
+            const paths=[1,ok?2:4,ok?4:3,4,ok?6:5]
+            check32(len>0&&!shift?(paths[op]||0):0,k.laser_xcli_project_key,op,ok,state(op,0,len,shift))
+        }
+    }
+}
+const labels=['EXACT3_FEEDBACK_CONFIG_DIR','XDG_CONFIG_HOME','HOME','.config','exact3-config',
+    'exact3','feedback.json','expo-feedback','salt','EXACT3_FEEDBACK',
+    'CI','GITHUB_ACTIONS','KUBERNETES_SERVICE_HOST','BUILDKITE','CIRCLECI','GITLAB_CI','EXACT3_SANDBOX',
+    '/.dockerenv','/run/.containerenv','EXACT3_AGENT_SANDBOX','create salt dir: ','getrandom failed: ',
+    'write salt: ','git','rev-parse','--git-common-dir','--show-toplevel','create feedback config dir: ',
+    'write feedback config: ','*']
+for(const [id,value] of labels.entries()){
+    for(const cap of [value.length-1,value.length]){
+        assert.equal(k.laser_xcli_identity_text(id,view(2,cap),base),0)
+        assert.equal(Number(m.readBigInt64LE(base)),cap<value.length?-1:cap)
+        if(cap===value.length)assert.equal(m.toString('utf8',start(2),start(2)+cap),value)
+        calls++
+    }
+}
+for(const [s,want] of [[' \t\n', ''],[' /abc ','/abc'],['\u2003π/.git\n','π/.git'],[Buffer.from([255]),null]]){
+    for(const ok of [0,1]){
+        for(const cap of [0,32]){
+            const n=want===null?-2:Buffer.byteLength(want)
+            assert.equal(k.laser_xcli_git(ok,put(0,s),view(2,cap),base),0)
+            assert.equal(Number(m.readBigInt64LE(base)),!ok?0:cap<n?-1:n)
+            if(ok&&n>0&&cap>=n)assert.equal(m.toString('utf8',start(2),start(2)+n),want)
+            calls++
+        }
+    }
+}
+const crypto=await import('node:crypto')
+const digest=s=>crypto.createHash('sha256').update(s).digest('hex')
+for(let op=0;op<=5;op++){
+    for(const n of [0,15,16,17,64]){
+        const data=Buffer.alloc(n,255)
+        const want=[data.toString('hex'),'ffffffff-ffff-4fff-bfff-ffffffffffff',digest(data),
+            digest(Buffer.concat([data,Buffer.from('|project')])).slice(0,12),digest('fallback-salt|project').slice(0,12),''][op]
+        const need=op===3?n+8:op===4?21:0
+        for(const tmp of new Set([0,Math.max(0,need-1),need,128])){
+            for(const cap of new Set([0,Math.max(0,want.length-1),want.length,256])){
+                const expected=op===5||op===1&&n!==16?-2:tmp<need||cap<want.length?-1:want.length
+                m[start(2)+cap]=251
+                assert.equal(k.laser_xcli_identity_bytes(op,put(0,data),put(1,'project'),view(3,tmp),view(2,cap),base),0)
+                assert.equal(Number(m.readBigInt64LE(base)),expected,JSON.stringify({n,op,cap,tmp}))
+                assert.equal(m[start(2)+cap],251)
+                if(expected>=0)assert.equal(m.toString('utf8',start(2),start(2)+want.length),want)
+                calls++
+            }
+        }
+    }
+}
+for(const t of [0n,951782400n,253402300799n]){
+    const iso=new Date(Number(t)*1000).toISOString().replace('.000','')
+    for(let cap=0;cap<=iso.length;cap++){
+        m[start(0)+cap]=174
+        assert.equal(k.laser_xcli_utc(t,view(0,cap),base),0)
+        assert.equal(Number(m.readBigInt64LE(base)),cap<iso.length?-1:iso.length)
+        if(cap===iso.length)assert.equal(m.toString('utf8',start(0),start(0)+cap),iso)
+        assert.equal(m[start(0)+cap],174)
+        calls++
+    }
+}
+for(const [n,op] of [[1,1],[2,2],[3,3],[4,4],[5,5]]){
+    for(const [size,shift] of [[3,0],[2,0],[3,1]]){
+        for(const [s,value] of [[' x ',1],['x',1],['..',0],['',0],[Buffer.from([255]),0]]){
+            for(const gap of [14399,14400,14401]){
+                for(const cap of [0,64]){
+                    const accepted=value&&(op===2||s==='x')
+                    let expect=op===3?(gap>14400?5:4):op===4?6:accepted?cap?3:0:op===1?2:5
+                    if(size<3||shift||op>4)expect=0
+                    m[start(4)+cap]=246
+                    check32(expect,k.laser_xcli_resume,op,1,0,BigInt(1+gap),1n,put(0,s),state(op,2,size,shift),view(4,cap))
+                    assert.equal(m[start(4)+cap],246)
+                }
+            }
+        }
+    }
+}
+for(const note of [0,1]){
+    for(const [n,count,room] of [[0,0,1],[1,2,1],[0,2,2],[1,2,2]]){
+        for(let cap=0;cap<=6;cap++){
+            for(const seq of [0,1,2]){
+                m.writeBigUInt64LE(8n,start(0))
+                const expect=!note&&(count!==n+1||room<count)?-2:cap<5||(!note&&seq===0)?-1:note?5:261
+                assert.equal(k.laser_xcli_ledger(note,0n,view(0,n),view(1,count),view(2,room),view(3,seq),view(4,cap),base),0)
+                assert.equal(Number(m.readBigInt64LE(base)),expect)
+                calls++
+            }
+        }
+    }
+}
+for(const [s,mode] of [['n-73',3],['r-2',4],['+',0],['n-+',2],['1x',0],[Buffer.from([255]),0]]){
+    assert.equal(k.laser_xcli_seq(put(0,s),mode,base),0)
+    assert.equal(m.readBigUInt64LE(base),0n)
+    calls++
+}
+for(const [i,s] of ['unrecovered_failure','retry_streak','diff_check','error_code','exact3','cli','diff-check'].entries()){
+    for(const cap of [s.length,s.length-1]){
+        assert.equal(k.laser_xcli_audit_word(i,view(2,cap),base),0)
+        assert.equal(Number(m.readBigInt64LE(base)),cap===s.length?cap:-1)
+        if(cap===s.length)assert.equal(m.toString('utf8',start(2),start(2)+cap),s)
+        calls++
+    }
+}
+for(const line of fs.readFileSync(new URL('./audit.jsonl',import.meta.url),'utf8').trim().split('\n')){
+    const [hex,[summary,receipts,events,count]]=JSON.parse(line)
+    const buf=Buffer.from(hex,'hex')
+    const cap=receipts.reduce((a,r)=>a+Buffer.byteLength(r.description),0)
+    const slots=23+count*11
+    const probe=(g,tmp,room,bytes,expected)=>{
+        m.fill(0xac,start(2),start(2)+1024)
+        m[start(3)+bytes]=99
+        assert.equal(k.laser_xcli_audit(put(0,g),view(1,tmp),view(2,room),view(3,bytes),base),0)
+        assert.equal(Number(m.readBigInt64LE(base)),expected)
+        assert.equal(m[start(3)+bytes],99)
+        assert.equal(m[start(2)+room*4],0xac)
+        calls++
+    }
+    probe(buf,256,slots,cap,cap)
+    assert.equal(m.readUInt32LE(start(2)),summary.totalReceipts)
+    assert.equal(m.readUInt32LE(start(2)+44),events.length)
+    probe(buf,256,slots-1,cap,-1)
+    if(cap)probe(buf,256,slots,cap-1,-1)
+    if(count)probe(buf,count-1,slots,cap,-1)
+    probe(buf.subarray(0,15),256,slots,cap,-2)
+    for(const at of [0,4,8]){
+        const bad=Buffer.from(buf)
+        bad.writeUInt32LE(0xffffffff,at)
+        probe(bad,256,slots,cap,-2)
+    }
+}
+console.log(calls)

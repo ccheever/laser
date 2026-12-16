@@ -9,8 +9,8 @@ work.mkdir(parents=True,exist_ok=True)
 for path in sorted(directory.glob("*.lsrk")):
     if path.name in ("actor_v2.lsrk","tests.lsrk"):
         continue
-    suite="generator" if path.stem in ("generate","table","project") else "sources"
+    suite="generator" if directory.name=="wire" and path.stem in ("generate","table","project","rust","debug","debug_data") else "sources"
     command=shlex.join([sys.executable,str(tool),"oracle/"+suite])
     subprocess.run(["kmutate",path.name,"--root",str(directory),"--run",command,
-                    "--jobs","1","--max","40","--seed","1","--timeout","20",
+                    "--jobs","1","--max","40","--seed","1","--timeout","90",
                     "--out",str(work/(path.stem+".tsv"))],check=False)

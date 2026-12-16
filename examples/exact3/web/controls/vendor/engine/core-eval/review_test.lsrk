@@ -1,0 +1,153 @@
+// Validation reaches this header only after a full, well-typed value walk.
+// The linked tests also carry the actual large string through the ABI.
+pub fn test_ce_validation_limit() -> bool:
+	let below=b"\x02\xff\xff\xff\x03"
+	let at=b"\x02\x00\x00\x00\x04"
+	let past=b"\x02\x01\x00\x00\x04"
+	if ce_checked_length(s: below, capture: false)!=0 or ce_checked_length(s: at, capture: false)!=0: return false
+	if ce_checked_length(s: past, capture: false)!=3: return false
+	return ce_checked_length(s: past, capture: true)==0
+
+pub fn test_ce_schema_controls() -> bool:
+	var input: FixedArray[u8, 3]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	input[0]=34
+	input[2]=34
+	for i in 0..<33:
+		input[1]=as_u8(i)
+		for mode in 0..<2:
+			var w=ce_writer(8)
+			let n=ce_json_str(s: input.as_slice(), at: 0, edit dst: dst.as_mut_slice(), edit w:, decode: mode!=0)
+			if i<32 and n!=CE_BAD: return false
+			if i==32 and n!=3: return false
+	var w=ce_writer(8)
+	if ce_json_str(s: b"\x22\\u001f\x22", at: 0, edit dst: dst.as_mut_slice(), edit w:, decode: true)!=8: return false
+	return w.pos==1 and dst[0]==31
+
+pub fn test_ce_iso_months() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let nov=b"\x0e\x03\x00\x00\x00\x02\x0a\x00\x00\x002023-11-30\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x03\x00\x00\x00iso"
+	let bad=b"\x0e\x03\x00\x00\x00\x02\x0a\x00\x00\x002023-11-31\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x03\x00\x00\x00iso"
+	if ce_format(f: 29, args: nov, data: b"", edit dst: dst.as_mut_slice())!=10: return false
+	if not ce_match(s: dst.as_slice(), t: b"2023-11-30", i: 0): return false
+	if ce_format(f: 29, args: bad, data: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if ce_iso(s: b"\x02\x0a\x00\x00\x002023-04-31", p: 0)!= -99999999: return false
+	if ce_iso(s: b"\x02\x0a\x00\x00\x002023-06-31", p: 0)!= -99999999: return false
+	return ce_iso(s: b"\x02\x0a\x00\x00\x002023-09-31", p: 0)== -99999999
+
+pub fn test_ce_quadratic_storage() -> bool:
+	// n=2 gives a triangular bound of 3. At equality the first suffix
+	// reaches the short loan. Below it the precheck rejects before writing.
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if ce_replace_all(s: b"ab", t: b"", repl: b"$'", limit: 3, edit dst: dst.as_mut_slice())!=CE_SPACE: return false
+	return ce_replace_all(s: b"ab", t: b"", repl: b"$'", limit: 2, edit dst: dst.as_mut_slice())==CE_LONG
+
+pub fn test_ce_wide_diagnostics() -> bool:
+	var e: FixedArray[u64, 12]=fixed_new()
+	var dst: FixedArray[u8, 192]=fixed_new()
+	e[0]=17
+	e[1]=4294967296
+	e[3]=0xffffffffffffffff
+	let plain=b"Arity { pc: 4294967296, expected: 18446744073709551615 }"
+	if ce_chain(e: e.as_slice().take(4), names: b"", text: b"", request: false, edit dst: dst.as_mut_slice())!=plain.len: return false
+	if not ce_match(s: dst.as_slice(), t: plain, i: 0): return false
+	if not ce_at(edit err: e.as_mut_slice(), reader: 3, id: 4294967296) or e[5]!=4294967296: return false
+	if not ce_asking(edit err: e.as_mut_slice(), question: 2, arg: 4294967297) or e[7]!=4294967297: return false
+	e[6]=0
+	e[7]=1
+	e[8]=6
+	e[9]=4294967297
+	let msg=b"Trap(Arity { pc: 4294967296, expected: 18446744073709551615 }) in resource \x22r\x22 argument 4294967298"
+	if ce_chain(e: e.as_slice(), names: b"r", text: b"", request: true, edit dst: dst.as_mut_slice())!=msg.len: return false
+	if not ce_match(s: dst.as_slice(), t: msg, i: 0): return false
+	if ce_argument_overflow(e: e.as_slice(), request: true): return false
+	e[9]=0xffffffffffffffff
+	if not ce_argument_overflow(e: e.as_slice(), request: true): return false
+	e[0]=25
+	return ce_argument_overflow(e: e.as_slice(), request: false)
+
+pub fn test_ce_wide_steps() -> bool:
+	var steps: FixedArray[u64, 3]=fixed_new()
+	var markers: FixedArray[u32, 1]=fixed_new()
+	var state: FixedArray[u64, 22]=fixed_new()
+	var mem: FixedArray[u32, 16]=fixed_new()
+	var h: FixedArray[u8, 32]=fixed_new()
+	var tmp: FixedArray[u8, 4]=fixed_new()
+	var aux: FixedArray[u32, 1]=fixed_new()
+	var txt: FixedArray[u8, 1]=fixed_new()
+	var schema: FixedArray[u8, 1]=fixed_new()
+	var plan: FixedArray[u8, 24]=fixed_new()
+	var positions: FixedArray[u64, 1]=fixed_new()
+	steps[0]=15
+	positions[0]=4294967296
+	if ce_mark_host(edit steps: steps.as_mut_slice(), positions: positions.as_slice(), wire: b"\x04\x25", markers: markers.as_slice())!=0: return false
+	if steps[0]!=65551: return false
+	steps[0]=15
+	steps[2]=positions[0]
+	state[1]=1
+	let code=ce_drive(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: txt.as_mut_slice(), edit schema: schema.as_mut_slice())
+	if code!=2 or state[10]!=4294967296: return false
+	state[0]=1
+	state[16]=161
+	if not ce_delegate(edit state: state.as_mut_slice(), token: 15, pc: 0xffffffffffffffff, operand: 0): return false
+	if state[21]!=0xffffffffffffffff: return false
+	return ce_marker_overflow(0xffffffffffffffff) and not ce_marker_overflow(0xfffffffffffffffe)
+
+pub fn test_ce_wide_destinations() -> bool:
+	var f=ce_frame(n: 1, limit: 2, depth: 0)
+	var mem: FixedArray[u32, 19]=fixed_new()
+	var steps: FixedArray[u64, 2]=fixed_new()
+	steps[0]=0x0000002a00000000
+	f.cp=19
+	f.next=1
+	mem[4]=1
+	mem[18]=1
+	if ce_callback_end(mem: mem.as_slice(), cp: f.cp)!=4294967297: return false
+	if ce_branch(edit f:, mem: mem.as_slice(), steps: steps.as_slice(), target: 4294967298)!=9: return false
+	if f.detail!=43 or f.next!=1: return false
+	if ce_branch(edit f:, mem: mem.as_slice(), steps: steps.as_slice(), target: 4294967296)!=0: return false
+	if f.next!=CE_BAD: return false
+	var h: FixedArray[u8, 8]=fixed_new()
+	var w=ce_writer(8)
+	f.op=14
+	return ce_expression(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 4294967296)==2
+
+pub fn test_ce_wire_overflow() -> bool:
+	var f=ce_frame(n: 1, limit: 2, depth: 0)
+	var steps: FixedArray[u64, 2]=fixed_new()
+	steps[0]=0xffffffff00000004
+	if not ce_wire(steps: steps.as_slice(), next: 1, edit f:) or f.detail!=0: return false
+	f.checked_wire=true
+	if ce_wire(steps: steps.as_slice(), next: 1, edit f:): return false
+	if not ce_wire(steps: steps.as_slice(), next: 0, edit f:) or f.detail!=4294967295: return false
+	steps[0]=0xfffffffe00000004
+	if not ce_wire(steps: steps.as_slice(), next: 1, edit f:) or f.detail!=4294967295: return false
+	return ce_handler(id: 4, call: false)==4 and ce_handler(id: 61, call: false)==CE_BAD and ce_table(13)==3
+
+pub fn test_ce_short_diagnostics() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var w=ce_writer(21)
+	if ce_debug_trap(edit dst: dst.as_mut_slice(), edit w:, code: 4, pc: 1, op: 15, detail: 0): return false
+	if w.err!=CE_LONG or w.pos!=20: return false
+	var e: FixedArray[u64, 4]=fixed_new()
+	e[0]=23
+	w=ce_writer(22)
+	if ce_debug_leaf(e: e.as_slice(), text: b"", edit dst: dst.as_mut_slice(), edit w:): return false
+	if w.err!=CE_LONG or w.pos!=19: return false
+	var small: FixedArray[u32, 7]=fixed_new()
+	small[0]=1
+	return ce_message(err: small.as_slice(), name: b"", text: b"", request: false, edit dst: dst.as_mut_slice())==CE_BAD
+
+pub fn test_ce_record_field() -> bool:
+	var f=ce_frame(n: 1, limit: 2, depth: 0)
+	var mem: FixedArray[u32, 8]=fixed_new()
+	var h: FixedArray[u8, 16]=fixed_new()
+	var steps: FixedArray[u64, 2]=fixed_new()
+	var w=ce_writer(16)
+	if not ce_put(edit dst: h.as_mut_slice(), edit w:, s: b"\x0d\x01\x00\x00\x00\x04"): return false
+	f.op=12
+	f.sp=1
+	if ce_expression(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)!=0: return false
+	if f.sp!=1 or mem[0]!=5: return false
+	mem[0]=0
+	return ce_expression(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 1)==8

@@ -596,7 +596,7 @@ vendored K files matched the corresponding game sources or base snapshot
 006. The run was on Linux x86-64. The macOS path has not been exercised
 in this lane.
 
-## Corrections after the two independent audits
+## Earlier corrections after the first two independent audits
 
 See [the response](AUDIT-RESPONSE.md) for reproductions and regression
 tests. These results supersede the measurements and counts above.
@@ -674,3 +674,186 @@ hashes agree between the full check and [standalone builds](oracle/standalone.js
 where recorded. The standalone run had both Rust source variables
 unset. The benchmark reused Cargo output. All three checks left the
 names, modes and contents of 49,122 archived files unchanged.
+
+## Audit follow-up on compiler 3214567e
+
+The latest Darwin audit of d2b7df027 confirmed the six complete
+sources and the earlier repairs. Its million generated requests and
+87 edge cases found no wrong result. The reviewer observed a native
+ASan initialization hang and ran a reduced check. The new evidence
+below comes from Linux x86-64. [The response](AUDIT-RESPONSE.md)
+maps the findings to the new checks.
+
+### Deciding whether Rust uses the K result
+
+A call counter and an injected failure both miss a caller that
+unwraps a K result but computes its own answer. The scratch binding
+now changes a successful return or an output buffer. Each probe runs
+one named Rust test in a fresh process. For quote it edits only the
+first byte, preserving the returned length. A test failure or a
+different public trace establishes that the result reached the caller.
+The check also seeds an adapter that discards K's output. Its exact
+match to the stock bytes after this intervention is the reason for
+rejecting it.
+
+The first version changed only the first call. Five mutations made
+no visible difference. For instance, the first array query measures
+the count with an empty buffer. Editing that buffer tests nothing.
+The revised probes target populated indices, the event channel bit,
+a successful hex decode, a mismatched save identity and an actual
+provider request. An additional Rust case records reset, a second
+snapshot without a sync, and sync after a step. On an adoption refusal
+the host indicates whether it read a saved identity. K computes the
+actual identity difference.
+
+### Drive and replay event output
+
+The public reference-counted log remains observable to Rust tests.
+The previous export cloned every entry and invoked the derived Rust
+codec on the assembled drive. The new path counts borrowed inputs,
+asks K for the pin, and streams the header, recorded inputs and pin
+without cloning the log. K uses the vendored Data writer to encode
+numeric fields, lengths and canonical floats. Its two span offsets
+tell the host where to insert borrowed variable-length fields. The
+70-byte workspace fits the largest fixed row, a recorded pointer
+with a ray. This avoids limiting the complete drive to a single u32
+slice. The replay frame comparison uses the plain event variant.
+
+The 30 wire vectors come from stock encoding. The guard cases also
+check a short loan and the last u32 length. Two initial mutations
+let a rejected length overwrite a prefix before the Data writer
+refused it. The tests now check the prefix on refusal. All 40 sampled
+changes to drive.lsrk were refused on repeat.
+
+Update 6 private function parameters select a concrete local K
+operation. A positive test of this form passed. The exported probes
+for a game and an observer both report LSR0105. The host still needs
+to bind caller-defined game types, runtime callback objects and the
+original Rc handles. Update 7 nested numeric arrays do not carry
+these types. Public Data implementations on the recorded Rust types
+remain available to external callers. The session, input, stdio and
+types rows retain partial status. The namespace has no executable
+body and remains untouched.
+
+### Paired codec measurement
+
+In [ten pairs](oracle/bench.csv) of 5,000 base64 encodes of 4,096
+bytes, the medians were 106.48 ms for Rust and 116.14 ms for K.
+The median of the within-pair differences favored K by 13.46 ms,
+with individual differences ranging from K finishing 45.16 ms
+earlier to 19.23 ms later. This run overlapped other builds and
+cannot establish a stable speed ranking. Both [memory probes](oracle/memory.csv)
+produced checksum 350,000 and peak RSS of 25,372 KiB. The process
+high-water mark can include the launcher.
+
+### Current evidence
+
+The [normal check](evidence.json) passed on the updated compiler in
+git archive e9541bd2d9. The 1,499 live Rust rows, 72 alternate owner
+rows, 132 replay tests, two guards, 196 named mutation failures and
+72 independent smoke probes are described in [the current results](AUDIT-RESPONSE.md#clean-archive-results-on-3214567e).
+The additional output probes caused 60 failing tests and 20 trace
+differences across 80 entries. The discarded quote control retained
+all 9,663 supplemental trace bytes after the quote byte changed.
+
+For the default per-file sweep I retained prior results at 91ed8193
+for the 14 unchanged modules. The new drive encoder, owner grouping,
+parser and diagnostic families each refused 40 changes on 3214567e.
+The [pin table](oracle/review-pins.tsv) records source digests and
+counts per module. The 72 smoke results are included in the 713 total.
+The four equivalent survivors have the same explanations as before.
+
+## Ownership pass on compiler 3214567e
+
+The starting point was de962c25a1 with origin/port/exact3 already
+merged at e8e8008207. I ran the entire check before changing the port.
+All fields of the evidence apart from the commands matched the prior
+run, including 132 tests, 196 named mutations, 72 independent probes
+and 80 bindings. The verified compiler and Rust versions were unchanged.
+
+### Boundaries moved
+
+| Original file | Work moved to K | Remaining Rust dependency |
+|---|---|---|
+| session/input.rs | PtContact, pointer packing and sorted projections, admission commit, ID length and coordinate diagnostics | Game-specific argument encoding through Data and the call into Sim |
+| stdio.rs | pt_report produces the playtest messages for recording, capsule comparison, reload, geometry and base64. It writes hash values and both identities directly and selects which descriptions fit | Live Sim, Recorder, Replay, Capsule, first_difference, producer metadata, external Debug and Display values and actual I/O |
+| types.rs | pt_name produces spans into the three K literals. PtValidation carries the requested budget or the reason. PtChannels selects the reads and outputs | Open provider and Data traits, public const mask operations |
+| session.rs | K retains event names and ticks in a contiguous queue. It tracks losses, compacts the live suffix, and drains typed PtEvent spans. The initial fact map serves both views until the first tick | The checkpoint's opaque game, adapter and Rc input log. The Rust fixtures inspect the allocation and replace the handle |
+| lib.rs | No executable body | Rust namespace including the generic OrderedMap re-export |
+
+Input, stdio, types and session remain partial. The namespace remains
+untouched. Each of the four new public K record types used at a boundary
+has a single declaration and a generated binding. PtContact takes and
+returns raw float bits. PtEvent supplies a start and end in the current
+loan. The host converts the resulting spans to strings before releasing
+storage. The queue retains at most 512 events. Its byte window plus the
+next append must fit the u32 ABI. A caller-defined game could violate
+that bound with extremely large event names.
+
+The typed input generator compares arm-specific signed zero behavior,
+finite values from seeded bit patterns, subnormals, infinities and
+NaNs. It checks bytes of the admitted inputs, point and bounds bits,
+error variants and text, and flick step and coordinate results. The
+scene generator substitutes those edge classes into each of the 16
+matrix elements and 20 vertex fields and checks four pixel queries
+per substitution. The test game supplies identical geometry to the two
+sessions. The replay helpers preserve the R4 rule for arithmetic NaNs.
+
+The initial contact sample left five survivors. New guards cover raw
+player and phase limits, and a short destination distinguishes an
+ignored name from a borrowed action. Four request changes survived
+because irrelevant press options, missing pointer y and the two
+longpress forms needed stronger checks. Three decision mutations
+changed unused template numbers. The constant messages now copy their
+literal bytes directly. Each of contacts, reports, request, decisions
+and queue refused all 40 final sampled changes. I preserved all other
+per-file samples and their compiler pins. Of 873 sampled changes, 869
+were refused. The four previous equivalents remain explained in
+[mutation-survivors.tsv](mutation-survivors.tsv).
+
+The first successful-output check for enqueue tried to increase the
+full first record from 20 bytes to 21. Rust ignores a truncate request
+above the current length. A shorter returned prefix tests actual use
+of that length. The adapter now checks the output upper bound as well.
+
+### New paired measurement
+
+The medians across the [ten pairs](oracle/bench.csv) were 136.76 ms
+for Rust and 137.42 ms for K. The median within-pair K minus Rust
+difference was 0.10 ms, with a range from −53.68 to 16.58 ms. These
+are measurements of base64 alone on a shared machine during other
+builds. Both fresh processes produced checksum 350,000 and peak RSS
+26,552 KiB in [the memory run](oracle/memory.csv). The measurements
+cannot isolate event storage or the cost of the new bindings.
+
+### Archive results at d52b0f10f4
+
+The [normal check](evidence.json), [standalone builds](oracle/standalone.json)
+and paired benchmark each preserved the names, bytes and modes of
+all 60,635 archived files. The check used fresh output directories.
+The benchmark reused Cargo output. Neither Rust tree variable was set
+for the standalone native and Wasm builds. The 243 vendor files still
+match their published sources.
+
+- Each target had 1,389 approved sites and 946 residuals. The same
+  compiler approved 1,285 sites before the changes. The implementation
+  also grew. All 23 rounding inputs matched.
+- All 141 tests and two guard tests passed on native optimized,
+  ASan/UBSan, Pilot and Wasm. The suite uses 1,499 Rust rows and
+  72 alternative owner rows across 45 families.
+- All 204 named changes failed specific tests. The 88 independent
+  smoke probes were refused. There were no invalidated runs.
+- The ten generated entry comparisons matched 10,010,000 times,
+  including 500,873 parser errors. Additional checks covered 7,508
+  floating-point cases, 1,296 pixel queries, 256 signed-zero bounds,
+  four long strings, two capacity panics and 30 codec boundaries.
+- All 19 original playtest tests and 16 dependent Drift tests passed.
+  All playtest tests and four Drift tests called K. The original cases
+  matched for 1,048 traced calls and 3,046,644 bytes. Another 42 calls
+  and 23,490 bytes matched in two supplemental cases.
+- The adapter now has 99 binding sites for 81 distinct entries. Each
+  forced skip failed. Changed successful results failed 60 tests and
+  changed 21 traces, including a test failure on a shortened event
+  record. Both quote bypass controls were detected. All 149 local
+  functions are statically reachable from both the runtime inventory
+  and the replay tests.

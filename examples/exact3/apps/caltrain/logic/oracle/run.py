@@ -1,0 +1,5 @@
+libs=libraries('exact-logic-abi','caltrain-data')
+shutil.copy(root/'oracle/main.rs',work)
+shutil.copy(rust/'apps/caltrain/logic/src/lib.rs',work/'reference.rs')
+if not (work/'adapter').exists(): (work/'adapter').symlink_to(root/'oracle/adapter')
+compare(libs,['exact_logic_abi','caltrain_data'],path=work/'main.rs')

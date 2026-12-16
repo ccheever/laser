@@ -967,3 +967,57 @@ pub fn duplicate_modules() {
         emit("invalid_sub", &d, root, 0, &[3]);
     }
 }
+
+// The two neighbouring f64s above 2^63 are 2048 apart. At the midpoint
+// Rust rounds to even. The very next u64 must keep its low bit until
+// conversion, even though the signed conversion uses half the value.
+pub fn rounding_and_paths() {
+    let mut m = module("limits");
+    m.request = "schema:limits".into();
+    m.options = vec![field("value", named("number"))];
+    for (mid, low) in [
+        ((1_u64 << 63) + 1024, 9_223_372_036_854_775_808.0_f64),
+        (u64::MAX - 1023, 18_446_744_073_709_549_568.0_f64),
+    ] {
+        let high = low.next_up();
+        for limit in [mid + 1, mid, mid - 1] {
+            for key in ["max", "min"] {
+                let wire = format!(r#"{{"kind":"number","{key}":{limit}}}"#);
+                m.substitute = format!(r#"{{"schemaWire":{{"value":{{"wire":{wire}}}}}}}"#);
+                // R01 and R02 also run alone with no out-of-range arguments.
+                if key == "max" && limit == mid + 1 {
+                    trial(
+                        &m,
+                        vec![
+                            vec![kw("value", Expr::Number(high, S))],
+                            vec![kw("value", Expr::Number(low, S))],
+                        ],
+                    );
+                }
+                trial(
+                    &m,
+                    [high, low, high.next_up(), low.next_down()]
+                        .into_iter()
+                        .map(|n| vec![kw("value", Expr::Number(n, S))])
+                        .collect(),
+                );
+            }
+        }
+    }
+
+    // Only a constructed syntax tree can supply the empty option name.
+    // The rewrite still needs to distinguish "[" from the full "[]" suffix.
+    let mut m = module("ask");
+    m.package = "@exact/language-model".into();
+    m.options = vec![field("", named("Tools"))];
+    for path in ["[", "[]"] {
+        m.substitute = format!(r#"{{"shapeNames":["{path}"]}}"#);
+        trial(
+            &m,
+            vec![
+                vec![kw("", list(vec![string("Props")]))],
+                vec![kw("", string("Props"))],
+            ],
+        );
+    }
+}

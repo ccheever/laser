@@ -1,0 +1,22 @@
+from "define.lsrk" import ts_insert, ts_define, ts_validate, ts_env_error
+fn test_short()->bool:
+  facets no_gc, fuel
+  var buf:FixedArray[u8,80]=fixed_new()
+  let first=b"\x01\x03\x00B\"v\""
+  if ts_validate(key:b"X",value:b"\xff")!= -3: return false
+  if ts_insert(data:first,key:b"C",value:b"v",edit dst:buf.as_mut_slice().take_mut(6))!= -4: return false
+  if ts_insert(data:first,key:b"A",value:b"v",edit dst:buf.as_mut_slice().take_mut(13))!= -4: return false
+  if ts_insert(data:first,key:b"A",value:b"v",edit dst:buf.as_mut_slice().take_mut(3))!= -4: return false
+  if ts_insert(data:first,key:b"A",value:b"v",edit dst:buf.as_mut_slice().take_mut(6))!= -4: return false
+  if ts_define(data:first,dev:false,edit dst:buf.as_mut_slice().take_mut(68))!= -4: return false
+  if ts_define(data:b"",dev:true,edit dst:buf.as_mut_slice().take_mut(42))!= -4: return false
+  if ts_define(data:b"",dev:false,edit dst:buf.as_mut_slice().take_mut(41))!= -4: return false
+  if ts_env_error(status:0,edit dst:buf.as_mut_slice())!=0: return false
+  return true
+
+fn test_error_capacity()->bool:
+  facets no_gc, fuel
+  var msg:FixedArray[u8,160]=fixed_new()
+  if ts_env_error(status:0,edit dst:msg.as_mut_slice())!=0: return false
+  if ts_env_error(status: -1,edit dst:msg.as_mut_slice().take_mut(1))!=0: return false
+  return ts_env_error(status: -2,edit dst:msg.as_mut_slice().take_mut(1))==0

@@ -1,0 +1,72 @@
+// A child list is ordered by installation. Removing one child
+// preserves its peers' order. The body itself precedes the list.
+pub record P3ChildLink:
+	root: u32
+	child: u32
+
+pub fn p3_child(root, child: u32) -> P3ChildLink:
+	return P3ChildLink(root:, child:)
+
+pub fn p3_child_append(edit links: Arena[P3ChildLink], link: P3ChildLink, limit: u32) -> bool:
+	if link.child>=limit or link.root>=limit: return false
+	return links.push(link)
+
+pub fn p3_child_next(links: Arena[P3ChildLink], start, root: u32) -> u32:
+	facets fuel
+	requires start<=links.len
+	for i in start..<links.len:
+		let link=links.at(i)
+		if link.root==root: return i
+	return links.len
+
+pub fn p3_child_remove(edit links: Arena[P3ChildLink], root, child: u32) -> u32:
+	facets fuel
+	let n=links.len
+	var kept: u32=0
+	for i in 0..<n:
+		let link=links.at(i)
+		if link.root==root and link.child==child: continue
+		links[kept]=link
+		kept=kept+1
+	for i in kept..<n: links.pop()
+	return n-kept
+
+// The physics/core owner lends Joint3D values by slot. The link
+// records the full joint key and both full endpoint keys.
+pub record P3JointLink:
+	entity: u64
+	first: u64
+	second: u64
+	slot: u32
+
+pub fn p3_joint(entity, first, second: u64, slot: u32) -> P3JointLink:
+	requires slot<0xffffffff
+	return P3JointLink(entity:, first:, second:, slot:)
+
+pub fn p3_joint_find(joints: Arena[P3JointLink], entity: u64) -> u32:
+	facets fuel
+	for i in 0..<joints.len:
+		let joint=joints.at(i)
+		if joint.entity==entity: return i
+	return joints.len
+
+pub fn p3_joint_store(edit joints: Arena[P3JointLink], link: P3JointLink, limit: u32) -> bool:
+	facets fuel
+	requires link.slot<0xffffffff
+	if link.first==link.second: return false
+	if (link.first>>32)>=as_u64(limit) or (link.second>>32)>=as_u64(limit): return false
+	let at=p3_joint_find(joints:, entity: link.entity)
+	if at==joints.len: return joints.push(link)
+	joints[at]=link
+	return true
+
+pub fn p3_joint_remove(edit joints: Arena[P3JointLink], entity: u64) -> bool:
+	facets fuel
+	let slot=p3_joint_find(joints:, entity:)
+	if slot==joints.len: return false
+	let n=joints.len
+	for i in (slot+1)..<n:
+		let next=joints.at(i)
+		joints[i-1]=next
+	joints.pop()
+	return true

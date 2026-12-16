@@ -1,0 +1,51 @@
+// Public literals also drive the adapter's Rust const declarations.
+const KS_SVG_LENGTH_DIAGNOSTIC: Slice[u8]=b"runtime-svg-length"
+const KS_SVG_LENGTH_NAMES: Slice[u8]=b"|px|in|cm|mm|pt|pc"
+const KS_SVG_LENGTH_ORIGIN: u32=0
+
+@export_abi
+fn ks_svg_attribute_kind(prop: u32) -> u32:
+	let spec=sc_length_spec(prop)
+	if spec==SC_NONE: return 0
+	return spec+1
+
+@export_abi
+fn ks_svg_to_dimension(percent: bool,bits: u32) -> KsDimension:
+	var d=ks_dimension_new()
+	d.tag=2
+	if percent: d.tag=3
+	d.aBits=bits
+	return d
+
+@export_abi
+fn ks_svg_prop(present: bool,s: Slice[u8],basis: f32) -> f32:
+	facets fuel
+	if not present: return 0.0
+	return ks_svg_resolve(d: ks_svg_length(s),extra: 0.0,basis:)
+
+// Modes 0..2 are x, y and diagonal. Mode 3 supplies a default
+// fraction. Mode 4 preserves absence. A result carries a status
+// above f32 bits. 1 publishes, 2 requests Dimension::resolve,
+// 3 requests Dimension::at_basis, 4 refuses an invalid transition.
+@export_abi
+fn ks_svg_view(mode,stage: u32,present: bool,width,height,basis,fraction: f32,value: KsDimension,answer: u32) -> u64:
+	if mode>4 or stage>2: return 0x400000000
+	if stage==2: return 0x100000000|as_u64(answer)
+	var b=basis
+	if mode==0: b=width
+	else if mode==1: b=height
+	else if mode==2: b=ks_svg_diagonal(width:,height:)
+	if present:
+		if value.tag>9: return 0x400000000
+		if value.tag==1: return 0x100000000
+		if value.tag==2: return 0x100000000|as_u64(value.aBits)
+		if value.tag==3 or value.tag==4:
+			var tag: u32=2
+			if value.tag==4: tag=7
+			return 0x100000000|as_u64(ks_rows_basis(tag:,a: value.aBits,b: value.bBits,basis: b,wide: 0))
+		if value.tag>=5:
+			if stage==0: return 0x200000000|as_u64(f32_to_bits(b))
+			return 0x300000000|as_u64(f32_to_bits(b))
+	if mode==4: return 0
+	if mode==3: return 0x100000000|as_u64(f32_to_bits(fraction*b))
+	return 0x100000000

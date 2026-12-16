@@ -1,0 +1,296 @@
+pub fn test_threshold_0() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4635681760191971328), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_1() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4635752128936148992), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==1 and f64_to_bits(found.limit)==4635681760191971328
+pub fn test_threshold_2() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4635681760191971329), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==1 and f64_to_bits(found.limit)==4635681760191971328
+pub fn test_threshold_3() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4635681760191971327), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_4() -> bool:
+	let pair=GmPair(present: 0, native: f64_from_bits(0), control: f64_from_bits(0))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==2 and f64_to_bits(found.limit)==0
+pub fn test_threshold_5() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4637089135075524608), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607407598781385933))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_6() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4637159503819702272), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607407598781385933))
+	return found.status==1 and f64_to_bits(found.limit)==4637089135075524608
+pub fn test_threshold_7() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4637089135075524609), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607407598781385933))
+	return found.status==1 and f64_to_bits(found.limit)==4637089135075524608
+pub fn test_threshold_8() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4637089135075524607), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607407598781385933))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_9() -> bool:
+	let pair=GmPair(present: 0, native: f64_from_bits(0), control: f64_from_bits(0))
+	let found=gm_judge(pair:, share: f64_from_bits(4607407598781385933))
+	return found.status==2 and f64_to_bits(found.limit)==0
+pub fn test_threshold_10() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4636737291354636288), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_11() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4636807660098813952), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==1 and f64_to_bits(found.limit)==4636737291354636288
+pub fn test_threshold_12() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4636737291354636289), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==1 and f64_to_bits(found.limit)==4636737291354636288
+pub fn test_threshold_13() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4636737291354636287), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_14() -> bool:
+	let pair=GmPair(present: 0, native: f64_from_bits(0), control: f64_from_bits(0))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==2 and f64_to_bits(found.limit)==0
+pub fn test_threshold_15() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4632233691727265792), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_16() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4632374429215621120), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==1 and f64_to_bits(found.limit)==4632233691727265792
+pub fn test_threshold_17() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4632233691727265793), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==1 and f64_to_bits(found.limit)==4632233691727265792
+pub fn test_threshold_18() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4632233691727265791), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_19() -> bool:
+	let pair=GmPair(present: 0, native: f64_from_bits(0), control: f64_from_bits(0))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==2 and f64_to_bits(found.limit)==0
+pub fn test_threshold_20() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4627730092099895296), control: f64_from_bits(4632233691727265792))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_21() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4628011567076605952), control: f64_from_bits(4632233691727265792))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==1 and f64_to_bits(found.limit)==4627730092099895296
+pub fn test_threshold_22() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4627730092099895297), control: f64_from_bits(4632233691727265792))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==1 and f64_to_bits(found.limit)==4627730092099895296
+pub fn test_threshold_23() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4627730092099895295), control: f64_from_bits(4632233691727265792))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_24() -> bool:
+	let pair=GmPair(present: 0, native: f64_from_bits(0), control: f64_from_bits(0))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==2 and f64_to_bits(found.limit)==0
+pub fn test_threshold_25() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4636737291354636288), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_26() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4636807660098813952), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==1 and f64_to_bits(found.limit)==4636737291354636288
+pub fn test_threshold_27() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4636737291354636289), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==1 and f64_to_bits(found.limit)==4636737291354636288
+pub fn test_threshold_28() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4636737291354636287), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_29() -> bool:
+	let pair=GmPair(present: 0, native: f64_from_bits(0), control: f64_from_bits(0))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==2 and f64_to_bits(found.limit)==0
+pub fn test_threshold_30() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4636737291354636288), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_31() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4636807660098813952), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==1 and f64_to_bits(found.limit)==4636737291354636288
+pub fn test_threshold_32() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4636737291354636289), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==1 and f64_to_bits(found.limit)==4636737291354636288
+pub fn test_threshold_33() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4636737291354636287), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_34() -> bool:
+	let pair=GmPair(present: 0, native: f64_from_bits(0), control: f64_from_bits(0))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==2 and f64_to_bits(found.limit)==0
+pub fn test_threshold_35() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4632233691727265792), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_36() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4632374429215621120), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==1 and f64_to_bits(found.limit)==4632233691727265792
+pub fn test_threshold_37() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4632233691727265793), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==1 and f64_to_bits(found.limit)==4632233691727265792
+pub fn test_threshold_38() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4632233691727265791), control: f64_from_bits(4636737291354636288))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_39() -> bool:
+	let pair=GmPair(present: 0, native: f64_from_bits(0), control: f64_from_bits(0))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==2 and f64_to_bits(found.limit)==0
+pub fn test_threshold_40() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(0), control: f64_from_bits(4607182418800017408))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==3 and f64_to_bits(found.limit)==0
+pub fn test_threshold_41() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4607182418800017408), control: f64_from_bits(0))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==3 and f64_to_bits(found.limit)==0
+pub fn test_threshold_42() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(13830554455654793216), control: f64_from_bits(4607182418800017408))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==3 and f64_to_bits(found.limit)==0
+pub fn test_threshold_43() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4607182418800017408), control: f64_from_bits(13830554455654793216))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==3 and f64_to_bits(found.limit)==0
+pub fn test_threshold_44() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(9221120237041090560), control: f64_from_bits(4607182418800017408))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==3 and f64_to_bits(found.limit)==0
+pub fn test_threshold_45() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4607182418800017408), control: f64_from_bits(9221120237041090560))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==3 and f64_to_bits(found.limit)==0
+pub fn test_threshold_46() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(9218868437227405312), control: f64_from_bits(4607182418800017408))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==3 and f64_to_bits(found.limit)==0
+pub fn test_threshold_47() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4607182418800017408), control: f64_from_bits(9218868437227405312))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==3 and f64_to_bits(found.limit)==0
+pub fn test_threshold_48() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(18442240474082181120), control: f64_from_bits(4607182418800017408))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==3 and f64_to_bits(found.limit)==0
+pub fn test_threshold_49() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4607182418800017408), control: f64_from_bits(18442240474082181120))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==3 and f64_to_bits(found.limit)==0
+pub fn test_threshold_50() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(0), control: f64_from_bits(4742674749203677184))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==3 and f64_to_bits(found.limit)==0
+pub fn test_threshold_51() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4691502797303054336), control: f64_from_bits(4747087727858548736))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_52() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4729454761290498048), control: f64_from_bits(4737894409540993024))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_53() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4744864067447947264), control: f64_from_bits(4729515489074610176))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==1 and f64_to_bits(found.limit)==4725011889447239680
+pub fn test_threshold_54() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4748085175263428608), control: f64_from_bits(4728960736703807488))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==1 and f64_to_bits(found.limit)==4728960736703807488
+pub fn test_threshold_55() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4747441589144518656), control: f64_from_bits(4748266651829403648))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==1 and f64_to_bits(found.limit)==4743763052202033152
+pub fn test_threshold_56() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4742103084107300864), control: f64_from_bits(4747407360295698432))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_57() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4750685775243247616), control: f64_from_bits(4721007552286949376))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==1 and f64_to_bits(found.limit)==4721007552286949376
+pub fn test_threshold_58() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4750240281937313792), control: f64_from_bits(4749503870370054144))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==1 and f64_to_bits(found.limit)==4748421850957715865
+pub fn test_threshold_59() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4751191028344553472), control: f64_from_bits(4749582730346364928))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==1 and f64_to_bits(found.limit)==4749582730346364928
+pub fn test_threshold_60() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4744125812859469824), control: f64_from_bits(4734959231441043456))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==1 and f64_to_bits(found.limit)==4730455631813672960
+pub fn test_threshold_61() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4738385049542459392), control: f64_from_bits(4732270517589901312))
+	let found=gm_judge(pair:, share: f64_from_bits(4607407598781385933))
+	return found.status==1 and f64_to_bits(found.limit)==4732670243013813863
+pub fn test_threshold_62() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4743092713711206400), control: f64_from_bits(4746867880673411072))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==1 and f64_to_bits(found.limit)==4742364281046040576
+pub fn test_threshold_63() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4735367708063825920), control: f64_from_bits(4746798688261636096))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_64() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4747684348967256064), control: f64_from_bits(4749356348892774400))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==1 and f64_to_bits(found.limit)==4744852749265403904
+pub fn test_threshold_65() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4736990545082056704), control: f64_from_bits(4750661844029407232))
+	let found=gm_judge(pair:, share: f64_from_bits(4607407598781385933))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_66() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4722196689278992384), control: f64_from_bits(4748097945256067072))
+	let found=gm_judge(pair:, share: f64_from_bits(4607407598781385933))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_67() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4740017584085139456), control: f64_from_bits(4748549542291439616))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_68() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4738506041413599232), control: f64_from_bits(4747291041365753856))
+	let found=gm_judge(pair:, share: f64_from_bits(4607407598781385933))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_69() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4736055132595159040), control: f64_from_bits(4743942771528695808))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_70() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4732019591541161984), control: f64_from_bits(4745240636637052928))
+	let found=gm_judge(pair:, share: f64_from_bits(4602678819172646912))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_71() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4734967340993609728), control: f64_from_bits(4749128038961119232))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_72() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4738678640311533568), control: f64_from_bits(4744839217727668224))
+	let found=gm_judge(pair:, share: f64_from_bits(4607182418800017408))
+	return found.status==0 and f64_to_bits(found.limit)==0
+pub fn test_threshold_73() -> bool:
+	let pair=GmPair(present: 1, native: f64_from_bits(4738471839548833792), control: f64_from_bits(4749250524772040704))
+	let found=gm_judge(pair:, share: f64_from_bits(4605831338911806259))
+	return found.status==0 and f64_to_bits(found.limit)==0

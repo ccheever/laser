@@ -37,17 +37,39 @@ fn dg_import(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8
 		i+=13
 	return root
 
-// Only the immutable DG_TABLE uses these bounded buffers at run time.
-// The separate build ABI receives growable backing storage from its caller.
+// The checked-in frames are dg_compile(16) of the immutable table.
+// Link them in caller storage. TOML parsing belongs to the build path.
 fn dg_catalog(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], table: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var events: FixedArray[u32,8192]=fixed_new()
-	var raw: FixedArray[u8,32768]=fixed_new()
-	let root=dg_import(edit p:, edit t:, edit b:, s: table, edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice())
-	return dg_rows(edit t:, b:, root:)
+	var r=dg_reader()
+	let budget=dg_part(s: table, edit r:)
+	if r.bad: return 0
+	let head=table.tail(as_u32(budget))
+	var number=dg_state()
+	let limit=dg_integer(edit p: number, s: head.take(dg_len(budget)), json: true)
+	if number.err!=0 or number.i!=dg_len(budget): return 0
+	let list=dg_add(edit p:, edit t:, parent: 0, key: 0, kind: 3, val: 0)
+	if list==0: return 0
+	t[list+7]=limit
+	if table.len>b.len-p.used:
+		let full=dg_fail(edit p:, code: 1)
+		return 0
+	let offset=p.used
+	for i in 0..<table.len:
+		b[offset+i]=table[i]
+	p.used+=table.len
+	while r.i<table.len:
+		let row=dg_add(edit p:, edit t:, parent: list, key: 0, kind: 4, val: 0)
+		if row==0: return 0
+		for slot in 7..<13:
+			let field=dg_part(s: table, edit r:)
+			if r.bad: return 0
+			t[row+slot]=field+as_u64(offset)
+	return list
 
 fn dg_build_request(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list, op: u32, s: Slice[u8], edit w: DgWriter, edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	if op==16: return dg_metadata(t:, b:, list:, edit w:, edit dst:)
 	if op==24: return dg_schedule(t:, b:, list:, edit w:, edit dst:)
 	if op==26: return dg_declarations(t:, b:, list:, edit w:, edit dst:)
 	if op==27: return dg_sources(t:, b:, list:, data: s, edit w:, edit dst:)

@@ -14,6 +14,7 @@ os.environ.update(TMPDIR=str(work.parent), K_WORK=str(work.parent), CARGO_TARGET
 # build.rs files. A shared target lets Cargo reuse one build script for both.
 if name=="wire":
     os.environ["CARGO_TARGET_DIR"]=str(work/"cargo-reference")
+subprocess.run([sys.executable,driver.parents[2]/"base/refresh.py","vendor/base"],check=True)
 if sys.argv[2:]==["k"]:
     sys.exit(subprocess.call(["bash","oracle/build.sh"]))
 os.environ["RUST_TREE"]=str(Path(os.environ["RUST_TREE"]).resolve())
@@ -37,6 +38,7 @@ def run(*args):
         (work/'failure.log').write_text(r.stdout)
         evidence['failure']=dict(command=[x.replace(str(driver),"$driver").replace(str(target),'$CARGO_TARGET_DIR') for x in cmd],output=r.stdout[-2000:].replace(str(driver),"$driver").replace(str(target),'$CARGO_TARGET_DIR'))
         if name=='op' and 'integrate.sh' in cmd[1]:
+            evidence['rejected_bypasses']=re.findall(r'^Rejected bypass of (\w+)',r.stdout,re.M)
             for mode in ['adapter','control']:
                 log=work/(mode+'.log')
                 if log.exists() and 'Rust control exit' in r.stdout:
@@ -57,6 +59,10 @@ def counts(module):
         result[target]=dict(approved=n,residual=data['lean_total_sites']-n)
     tests=json.loads((d/'tests.log').read_text())
     assert tests['ok'] and tests['passed'] and len(tests['arms'])==3
+    entry,=tests["entries"]
+    assert tests["test_report_version"]==2 and tests["entry_errors"]==0
+    assert entry["path"]==module+".lsrk" and entry["status"]=="complete"
+    assert len(entry["tests"])==tests["passed"] and all(t["status"]=="passed" for t in entry["tests"])
     result['tests']=tests['passed']
     result['arms']=tests['arms']
     if not (d/'wasm.log').exists():
@@ -97,6 +103,7 @@ evidence['rungs']['2']=dict(commands=commands,vectors=v.count(b'return false'),s
 publish()
 if Path('oracle/adapter/install.py').exists() or name=='stdlib':
     result=sub('integrate.sh',name)
+    evidence['rejected_bypasses']=re.findall(r'^Rejected bypass of (\w+)',result,re.M)
     (work/'integrated.log').write_text(result)
     suites=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',result)
     assert suites and all(int(v[1])==0 for v in suites)

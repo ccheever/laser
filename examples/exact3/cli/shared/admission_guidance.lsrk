@@ -1,0 +1,35 @@
+// The host provider returns two NUL-separated, nonempty strings.
+// A preview has no platform adviser. Absence leaves the fallback
+// advice available to the caller.
+pub record XcliAdmissionGuidance:
+	request: u32
+	first: u32
+	end: u32
+
+fn xc_guide_native(choice: u32) -> bool:
+	return choice==1
+
+fn xc_guide_choose(choice: u32,accept: fn(u32) -> bool) -> XcliAdmissionGuidance:
+	var request: u32=0
+	if accept(choice): request=1
+	return XcliAdmissionGuidance(request:,first: 0,end: 0)
+
+pub fn xcli_guidance_begin(preview: bool) -> XcliAdmissionGuidance:
+	var choice: u32=1
+	if preview: choice=0
+	return xc_guide_choose(choice:,accept: xc_guide_native)
+
+pub fn xcli_guidance_complete(edit s: XcliAdmissionGuidance,packet: Slice[u8]) -> bool:
+	requires s.request==1
+	facets fuel
+	if packet.len==0:
+		s.request=0
+		return true
+	for i in 0..<packet.len:
+		if packet[i]==0:
+			if i==0 or i+1==packet.len: return false
+			s.request=2
+			s.first=i+1
+			s.end=packet.len
+			return true
+	return false

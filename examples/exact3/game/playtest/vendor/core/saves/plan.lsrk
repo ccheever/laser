@@ -55,7 +55,7 @@ pub fn gc_saves_prepare(report, selected, typed, removed, equal_wire: bool, faul
 pub fn gc_saves_change(before, after: Slice[u8], compatible, removed: bool) -> bool:
 	if removed: return false
 	if not compatible or before.len!=after.len: return true
-	return not before.eq_at(0, after)
+	return not gc_saves_name(saved: before, current: after)
 
 // Resolve all saved resources before invoking any initializer. The first
 // refusal in wire order wins. IDs need not follow registration order.
@@ -127,11 +127,14 @@ pub fn gc_saves_restore(action, index: u32, ok: bool, columns, resources, names,
 		i=0
 	return GcSavesRestore(action: next, index: i)
 
-// Names are borrowed UTF-8 bytes from already decoded registrations.
-// Each completion advances one comparison or returns the matching index.
+// Compare borrowed byte spans, including UTF-8 capability names and
+// canonical descriptions. Dynamic needles require a byte loop (rule 01).
 @export_abi
 pub fn gc_saves_name(saved, current: Slice[u8]) -> bool:
-	return saved.len==current.len and saved.eq_at(0, current)
+	if saved.len!=current.len: return false
+	for i in 0..<saved.len:
+		if saved[i]!=current[i]: return false
+	return true
 
 // A live entry is the current resource id and an index into the typed
 // output table. Renaming moves the loan to the end. A typed replacement

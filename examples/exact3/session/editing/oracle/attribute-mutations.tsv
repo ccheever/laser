@@ -1,0 +1,49 @@
+file	line	class	was	became	result	seconds	source
+attribute.lsrk	8	1	>=	>	refused	8	requires rank>0 and name.len>=property.len
+attribute.lsrk	8	1	and	or	refused	20	requires rank>0 and name.len>=property.len
+attribute.lsrk	8	1	>	>=	refused	14	requires rank>0 and name.len>=property.len
+attribute.lsrk	10	1	lease.revision!=revision	true	refused	6	if lease.revision!=revision: return 4294967295
+attribute.lsrk	10	1	lease.revision!=revision	false	refused	11	if lease.revision!=revision: return 4294967295
+attribute.lsrk	10	1	!=	==	refused	12	if lease.revision!=revision: return 4294967295
+attribute.lsrk	10	3	4294967295	4294967294	refused	10	if lease.revision!=revision: return 4294967295
+attribute.lsrk	10	3	4294967295	4294967296	refused	1	if lease.revision!=revision: return 4294967295
+attribute.lsrk	11	1	!=	==	refused	9	if ses_files_tree(edit files:,rank:)!=lease.generation: return 4294967295
+attribute.lsrk	11	1	ses_files_tree(edit files:,rank:)!=lease.generation	true	refused	1	if ses_files_tree(edit files:,rank:)!=lease.generation: return 4294967295
+attribute.lsrk	11	1	ses_files_tree(edit files:,rank:)!=lease.generation	false	refused	0	if ses_files_tree(edit files:,rank:)!=lease.generation: return 4294967295
+attribute.lsrk	11	3	4294967295	4294967294	refused	8	if ses_files_tree(edit files:,rank:)!=lease.generation: return 4294967295
+attribute.lsrk	11	3	4294967295	4294967296	refused	1	if ses_files_tree(edit files:,rank:)!=lease.generation: return 4294967295
+attribute.lsrk	13	1	body==4294967295	false	refused	8	if body==4294967295: return 4294967295
+attribute.lsrk	13	1	body==4294967295	true	refused	11	if body==4294967295: return 4294967295
+attribute.lsrk	13	1	==	!=	refused	7	if body==4294967295: return 4294967295
+attribute.lsrk	13	3	4294967295	4294967294	refused	12	if body==4294967295: return 4294967295
+attribute.lsrk	13	3	4294967295	4294967294	refused	6	if body==4294967295: return 4294967295
+attribute.lsrk	13	3	4294967295	4294967296	refused	1	if body==4294967295: return 4294967295
+attribute.lsrk	15	1	!=	==	refused	8	if item.kind!=54 or item.tag!=0: return 4294967295
+attribute.lsrk	15	1	item.kind!=54 or item.tag!=0	true	refused	7	if item.kind!=54 or item.tag!=0: return 4294967295
+attribute.lsrk	15	1	!=	==	refused	6	if item.kind!=54 or item.tag!=0: return 4294967295
+attribute.lsrk	15	1	item.kind!=54 or item.tag!=0	false	refused	7	if item.kind!=54 or item.tag!=0: return 4294967295
+attribute.lsrk	15	1	or	and	refused	10	if item.kind!=54 or item.tag!=0: return 4294967295
+attribute.lsrk	15	3	0	1	refused	8	if item.kind!=54 or item.tag!=0: return 4294967295
+attribute.lsrk	15	3	54	55	refused	10	if item.kind!=54 or item.tag!=0: return 4294967295
+attribute.lsrk	15	3	4294967295	4294967296	refused	0	if item.kind!=54 or item.tag!=0: return 4294967295
+attribute.lsrk	15	3	54	53	refused	7	if item.kind!=54 or item.tag!=0: return 4294967295
+attribute.lsrk	17	1	or	and	refused	9	if head.line!=line or head.col!=col: return 4294967295
+attribute.lsrk	17	1	!=	==	refused	11	if head.line!=line or head.col!=col: return 4294967295
+attribute.lsrk	17	1	head.line!=line or head.col!=col	false	refused	11	if head.line!=line or head.col!=col: return 4294967295
+attribute.lsrk	17	1	head.line!=line or head.col!=col	true	refused	6	if head.line!=line or head.col!=col: return 4294967295
+attribute.lsrk	17	1	!=	==	refused	12	if head.line!=line or head.col!=col: return 4294967295
+attribute.lsrk	19	1	<	<=	refused	1	for index in 0..<limit:
+attribute.lsrk	21	1	id==4294967295	true	refused	9	if id==4294967295: break
+attribute.lsrk	21	1	==	!=	refused	10	if id==4294967295: break
+attribute.lsrk	21	1	id==4294967295	false	SURVIVED	16	if id==4294967295: break
+attribute.lsrk	21	3	4294967295	4294967294	SURVIVED	18	if id==4294967295: break
+attribute.lsrk	23	1	==	!=	refused	8	if attr.written==0: continue
+attribute.lsrk	23	1	attr.written==0	false	refused	7	if attr.written==0: continue
+attribute.lsrk	23	1	attr.written==0	true	refused	9	if attr.written==0: continue
+attribute.lsrk	25	1	n==property.len and name.eq_at(0,property)	true	refused	10	if n==property.len and name.eq_at(0,property): return id
+attribute.lsrk	25	1	and	or	refused	6	if n==property.len and name.eq_at(0,property): return id
+attribute.lsrk	25	1	==	!=	refused	9	if n==property.len and name.eq_at(0,property): return id
+attribute.lsrk	25	1	n==property.len and name.eq_at(0,property)	false	refused	7	if n==property.len and name.eq_at(0,property): return id
+attribute.lsrk	25	3	0	1	refused	10	if n==property.len and name.eq_at(0,property): return id
+attribute.lsrk	26	3	4294967295	4294967296	refused	0	return 4294967295
+attribute.lsrk	26	3	4294967295	4294967294	refused	9	return 4294967295

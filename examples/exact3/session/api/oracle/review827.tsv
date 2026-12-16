@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+format.lsrk	4	1	schema==55	true	refused	45	if schema==55: return 0
+format.lsrk	8	1	==	!=	refused	18	if schema==54: return 4
+format.lsrk	14	1	previous==0	true	refused	38	if previous==0:
+format.lsrk	15	1	length>4294967263	true	refused	29	if length>4294967263: return 0
+format.lsrk	30	1	not	(removed)	refused	39	if not canonical.push(0): return -4
+format.lsrk	38	1	used == -3	true	refused	30	if used == -3: return -4
+routing.lsrk	14	1	base_compare(a: key, b: b"Request")==0	false	refused	63	if base_compare(a: key, b: b"Request")==0: return 10
+routing.lsrk	18	1	base_compare(a: key, b: b"Range")==0	true	refused	52	if base_compare(a: key, b: b"Range")==0: return 34
+routing.lsrk	38	1	==	!=	refused	44	if base_compare(a: key, b: b"Settled")==0: return 71
+routing.lsrk	42	1	base_compare(a: key, b: b"ProvenanceExpired")==0	true	refused	58	if base_compare(a: key, b: b"ProvenanceExpired")==0: return 75
+routing.lsrk	46	1	==	!=	refused	71	if base_compare(a: key, b: b"Excluded")==0: return 79
+routing.lsrk	54	1	outbound	true	refused	38	if outbound: plan.kind=plan.kind|SA_OUTBOUND
+handles.lsrk	22	1	not dg_init(edit t: nodes)	false	refused	32	if not dg_init(edit t: nodes): return -3
+handles.lsrk	44	1	and	or	refused	26	if done and depth==0: return as_i64(written)
+handles.lsrk	69	1	==	!=	refused	22	if c==123 or c==91:
+handles.lsrk	69	1	c==123 or c==91	true	refused	23	if c==123 or c==91:
+handles.lsrk	108	1	event==3 and not used and row[end-3]!=63	false	refused	41	if event==3 and not used and row[end-3]!=63: return slot
+handles.lsrk	115	1	event==4	false	refused	28	if event==4: return slot
+schema.lsrk	50	1	id==23	true	refused	17	if id==23: return sa_member(s:, p:, row: b"test_id=01 property=01 value=00", edit v:, edit dst:)
+schema.lsrk	117	1	id==58	true	refused	1	if id==58: return sa_member(s:, p:, row: SA_ROW_58, edit v:, edit dst:)
+schema.lsrk	176	1	==	!=	refused	26	if id==86: return sa_member(s:, p:, row: b"target=01 offset?01", edit v:, edit dst:)
+schema.lsrk	190	1	id==93	false	refused	1	if id==93: return sa_member(s:, p:, row: b"target=01 property=01 value=09", edit v:, edit dst:)
+schema.lsrk	202	1	id==106	false	refused	58	if id==106: return sa_member(s:, p:, row: b"*A7", edit v:, edit dst:)
+schema.lsrk	204	1	id==108	true	refused	31	if id==108: return sa_member(s:, p:, row: b"|rebuilt=05 reused=05", edit v:, edit dst:)

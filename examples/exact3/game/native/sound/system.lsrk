@@ -1,0 +1,14 @@
+// Opening may block forever. Never join it in normal teardown.
+pub fn ns_system(opening,joins:bool) -> u32:
+	if not opening: return 1
+	if joins: return 2
+	return 0
+
+pub fn ns_pause_error(failed,kept:bool) -> bool:
+	return failed and not kept
+
+pub fn ns_platform(xrun,denied:bool) -> bool:
+	return not xrun and not denied
+
+pub fn ns_started(current,generation:u64,ok:bool) -> bool:
+	return not ok or current==generation

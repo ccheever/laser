@@ -55,3 +55,35 @@ pub fn test_web_styles_var_delimiter() -> bool:
 	if not web_styles_scan_case(text: b"var(-->a)", expected: reason, mask: 0, flags: 4): return false
 	if not web_styles_scan_case(text: b"var(-->--exact-keyboard-inset-bottom)", expected: reason, mask: 0, flags: 4): return false
 	return web_styles_scan_case(text: b"var(<!--a)", expected: reason, mask: 0, flags: 4)
+
+pub fn test_web_styles_fraction_boundary() -> bool:
+	facets fuel
+	if web_styles_decimal(s: b"5.", at: 0)!=1: return false
+	if web_styles_decimal(s: b"5.cqw", at: 0)!=1: return false
+	if web_styles_decimal(s: b"5.1cqw", at: 0)!=3: return false
+	if not web_styles_scan_case(text: b"5.%", expected: b"5.%", mask: 0, flags: 0): return false
+	if not web_styles_scan_case(text: b"5.1%", expected: b"5.1%", mask: 0, flags: 1): return false
+	if not web_styles_scan_case(text: b"5.cqw", expected: b"5.cqw", mask: 0, flags: 0): return false
+	return web_styles_scan_case(text: b"5.1cqw", expected: b"5.1cqw", mask: 0, flags: 2)
+
+pub fn test_web_styles_var_start() -> bool:
+	facets fuel
+	if web_styles_start(s: b"<!--", i: 0): return false
+	if not web_styles_start(s: b"--a", i: 0): return false
+	let reason=b"width: var() needs a custom property name"
+	if not web_styles_scan_case(text: b"var(<!--)", expected: reason, mask: 0, flags: 4): return false
+	return web_styles_scan_case(text: b"var(--exact-keyboard-inset-bottom)", expected: b"var(--exact-keyboard-inset-bottom)", mask: 1, flags: 0)
+
+pub fn test_web_styles_url_forbidden_bytes() -> bool:
+	facets fuel
+	if web_styles_url(s: b"'x')", at: 0).count!=0: return false
+	if web_styles_url(s: b"\"x\")", at: 0).count!=0: return false
+	if web_styles_url(s: b"x')", at: 0).count!=2: return false
+	if web_styles_url(s: b"x\")", at: 0).count!=2: return false
+	if web_styles_url(s: b"x()", at: 0).count!=2: return false
+	if web_styles_url(s: b"x\x7f)", at: 0).count!=2: return false
+	if web_styles_url(s: b"x\x1f)", at: 0).count!=2: return false
+	if web_styles_url(s: b"x )", at: 0).count!=1: return false
+	if web_styles_url(s: b"x\x00)", at: 0).count!=1: return false
+	if web_styles_url(s: b"x~)", at: 0).count!=1: return false
+	return web_styles_url(s: b"x\\')", at: 0).count==1

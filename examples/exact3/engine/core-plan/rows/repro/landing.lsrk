@@ -1,0 +1,3 @@
+// The region supplies a borrowed callback table for this landing.
+pub record PageProvider:
+	appended: fn(u32) -> bool

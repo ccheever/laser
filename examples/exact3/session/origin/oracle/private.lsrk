@@ -1,0 +1,297 @@
+fn ses_origin_response(q: SesRequest, status, payload: u32) -> SesCompletion:
+	return SesCompletion(session: q.session, epoch: q.epoch, serial: q.serial, status:, resource: q.resource, payload:, count: 0)
+
+fn ses_origin_step(edit q: SesRequest, payload, expected: u32) -> bool:
+	let c=ses_origin_response(q:, status: 0, payload:)
+	let before=q.serial
+	if not ses_origin_pump(edit q:, c:): return false
+	if q.op!=expected or q.serial!=before+1: return false
+	return not ses_origin_pump(edit q:, c:)
+
+@export_abi
+pub fn test_ses_origin_start() -> bool:
+	for i in 0..<4:
+		let parent=i>=2
+		let carrier=i%2==1
+		var q=ses_origin_launch(session: 10, epoch: 11, parent:, carried: carrier)
+		if q.serial!=1 or q.session!=10 or q.epoch!=11 or q.resource!=1 or q.capacity!=0: return false
+		if parent:
+			if q.op!=1: return false
+			if not ses_origin_step(edit q:, payload: 0, expected: 2): return false
+			if not ses_origin_step(edit q:, payload: 0, expected: 3): return false
+		if q.op!=3: return false
+		if not ses_origin_step(edit q:, payload: 0, expected: 4): return false
+		if not ses_origin_step(edit q:, payload: 0, expected: 5): return false
+		if ses_origin_step(edit q:, payload: 3, expected: 6): return false
+		if not ses_origin_step(edit q:, payload: 2, expected: 5): return false
+		if not ses_origin_step(edit q:, payload: 0, expected: 6): return false
+		if ses_origin_step(edit q:, payload: 2, expected: 7): return false
+		if not ses_origin_step(edit q:, payload: 0, expected: 5): return false
+		if not ses_origin_step(edit q:, payload: 1, expected: 6): return false
+		if not ses_origin_step(edit q:, payload: 1, expected: 7): return false
+		if carrier:
+			if not ses_origin_step(edit q:, payload: 0, expected: 9): return false
+		if not ses_origin_step(edit q:, payload: 0, expected: 8): return false
+		if not ses_origin_step(edit q:, payload: 0, expected: 10): return false
+		if not ses_origin_step(edit q:, payload: 0, expected: 0): return false
+		let after=ses_origin_response(q:, status: 0, payload: 0)
+		if ses_origin_pump(edit q:, c: after): return false
+	return true
+
+@export_abi
+pub fn test_ses_origin_wrong_completion() -> bool:
+	var q=ses_origin_launch(session: 0, epoch: 0, parent: false, carried: true)
+	for i in 0..<5:
+		var c=ses_origin_response(q:, status: 1, payload: 83)
+		if i==0: c.epoch=1
+		if i==1: c.session=1
+		if i==2: c.serial=0
+		if i==3: c.resource=0
+		if i==4: c.count=1
+		if ses_origin_pump(edit q:, c:): return false
+		if q.op!=3 or q.serial!=1 or q.payload!=1: return false
+	q.serial=18446744073709551615
+	let last=ses_origin_response(q:, status: 1, payload: 83)
+	if ses_origin_pump(edit q:, c: last): return false
+	q.serial=18446744073709551614
+	q.op=11
+	let err=ses_origin_response(q:, status: 1, payload: 83)
+	if ses_origin_pump(edit q:, c: err): return false
+	q.op=6
+	if not ses_origin_pump(edit q:, c: err): return false
+	return q.op==0 and q.payload==83 and q.serial==18446744073709551615
+
+@export_abi
+pub fn test_ses_origin_modes() -> bool:
+	if ses_origin_prepare(mode: 0, collection: true)!=1: return false
+	if ses_origin_prepare(mode: 1, collection: true)!=2: return false
+	if ses_origin_prepare(mode: 2, collection: true)!=3: return false
+	if ses_origin_prepare(mode: 2, collection: false)!=0: return false
+	if ses_origin_prepare(mode: 3, collection: true)!=0: return false
+	if ses_origin_start(sources: false, module: true)!=0: return false
+	if ses_origin_start(sources: false, module: false)!=0: return false
+	if ses_origin_start(sources: true, module: false)!=1: return false
+	if ses_origin_start(sources: true, module: true)!=2: return false
+	if ses_origin_wait(false)!=10000 or ses_origin_wait(true)!=120000: return false
+	if ses_origin_end(seconds: 1, nanos: 999999)!=1000: return false
+	if ses_origin_end(seconds: 0, nanos: 1000000)!=1: return false
+	if ses_origin_end(seconds: 18446744073709551615, nanos: 999999999)!=18446744073709551615: return false
+	if ses_origin_release(9) or not ses_origin_release(8): return false
+	return ses_origin_release(0)
+
+@export_abi
+pub fn test_ses_origin_paths() -> bool:
+	let start=SesTransportCursor(at: 0,phase: 0)
+	let empty=SesTransportRoot(left: start,right: start,pending: 0,retried: 0)
+	var scan=empty
+	if ses_origin_root(edit scan:, default_path: true, phase: 0, root: b"", path: b"", root_end: true, path_end: true)!=1: return false
+	if ses_origin_root(edit scan:, default_path: false, phase: 0, root: b"", path: b"", root_end: true, path_end: true)!=4: return false
+	if ses_origin_root(edit scan:, default_path: false, phase: 2, root: b"/a", path: b"/a", root_end: true, path_end: true)!=0: return false
+	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"/a", path: b"/ab", root_end: true, path_end: true)!=3: return false
+	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"/a", path: b"/ab", root_end: true, path_end: true)!=0: return false
+	scan=empty
+	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"/a", path: b"/a/b", root_end: true, path_end: true)!=1: return false
+	scan=empty
+	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"/ab", path: b"/a", root_end: true, path_end: false)!=2: return false
+	if scan.left.at!=3 or scan.right.at!=2: return false
+	if ses_origin_root(edit scan:, default_path: false, phase: 1, root: b"", path: b"b", root_end: true, path_end: true)!=1: return false
+	var dst: FixedArray[u8,4]=fixed_new()
+	if ses_origin_path(path: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_origin_path(path: b"a", edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_origin_path(path: b"/", edit dst: dst.as_mut_slice().take_mut(0))!= -1: return false
+	if ses_origin_path(path: b"/a/b", edit dst: dst.as_mut_slice().take_mut(2))!= -1: return false
+	if ses_origin_path(path: b"/a/b", edit dst: dst.as_mut_slice().take_mut(3))!= -1: return false
+	if ses_origin_path(path: b"/a/b", edit dst: dst.as_mut_slice())!=4: return false
+	if ses_origin_parent(b"")!=0 or ses_origin_parent(b"/ab/cd")!=3: return false
+	if ses_origin_identity(authored: b"", compiled: b"")!=1: return false
+	if ses_origin_identity(authored: b"a", compiled: b"")!=1: return false
+	if ses_origin_identity(authored: b"", compiled: b"a")!=1: return false
+	if ses_origin_identity(authored: b"a", compiled: b"b")!=2: return false
+	if ses_origin_identity(authored: b"aa", compiled: b"a")!=2: return false
+	if ses_origin_identity(authored: b"a", compiled: b"a")!=0: return false
+	var cursor: FixedArray[u32,1]=fixed_new()
+	if ses_origin_manifest(s: b"", edit cursor: cursor.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -1: return false
+	if ses_origin_manifest(s: b"\xff", edit cursor: cursor.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	return ses_origin_manifest(s: b"{\"app\":{\"id\":\"abcde\"}}", edit cursor: cursor.as_mut_slice(), edit dst: dst.as_mut_slice())== -1
+
+@export_abi
+pub fn test_ses_origin_host() -> bool:
+	var row=ses_origin_record(variants: 1, key: b"set_token", kind: 3)
+	if row.variant!=20 or ses_origin_host(row)!=4294967295: return false
+	if ses_origin_field(edit row:, key: b"name", kind: 1, width: 0): return false
+	if ses_origin_field(edit row:, key: b"value", kind: 1, width: 0): return false
+	if ses_origin_host(row)!=20: return false
+	if ses_origin_range(edit row:, key: b"bounds", index: 0, kind: 1): return false
+	if not ses_origin_field(edit row:, key: b"range", kind: 4, width: 2): return false
+	if not ses_origin_range(edit row:, key: b"", index: 0, kind: 1): return false
+	if not ses_origin_range(edit row:, key: b"", index: 1, kind: 2): return false
+	if ses_origin_range(edit row:, key: b"", index: 2, kind: 1): return false
+	if ses_origin_host(row)!=20: return false
+	row.step=3
+	if ses_origin_host(row)!=4294967295: return false
+	if ses_origin_field(edit row:, key: b"range", kind: 4, width: 3): return false
+	if ses_origin_field(edit row:, key: b"range", kind: 4, width: 1): return false
+	if ses_origin_host(row)!=4294967295: return false
+	if not ses_origin_field(edit row:, key: b"range", kind: 3, width: 2): return false
+	if not ses_origin_range(edit row:, key: b"step", index: 0, kind: 1): return false
+	if ses_origin_host(row)!=20: return false
+	if not ses_origin_range(edit row:, key: b"bounds", index: 0, kind: 2): return false
+	if ses_origin_host(row)!=4294967295: return false
+	let other=ses_origin_record(variants: 1, key: b"get_token", kind: 3)
+	let extra=ses_origin_record(variants: 2, key: b"set_token", kind: 3)
+	let short=ses_origin_record(variants: 1, key: b"set", kind: 3)
+	let array=ses_origin_record(variants: 1, key: b"set_style", kind: 4)
+	if other.variant!=0 or extra.variant!=0 or short.variant!=0 or array.variant!=0: return false
+	var style=ses_origin_record(variants: 1, key: b"set_style", kind: 3)
+	if ses_origin_field(edit row: style, key: b"test_id", kind: 1, width: 0): return false
+	if ses_origin_field(edit row: style, key: b"property", kind: 1, width: 0): return false
+	if ses_origin_host(style)!=4294967295: return false
+	if ses_origin_field(edit row: style, key: b"value", kind: 2, width: 0): return false
+	return ses_origin_host(style)==21
+
+@export_abi
+pub fn test_ses_origin_diagnostic() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	if ses_origin_error(s: b"", code: 19, cursor: 1, edit dst: buf.as_mut_slice())!= -2: return false
+	if ses_origin_error(s: b"", code: 36, cursor: 0, edit dst: buf.as_mut_slice())!= -2: return false
+	for i in 16..<36:
+		let n=ses_origin_error(s: b"\n [", code: i, cursor: 3, edit dst: buf.as_mut_slice())
+		if n<=19 or n>128: return false
+		if not buf.as_slice().eq_at(as_u32(n)-19,b" at line 2 column 2"): return false
+		if ses_origin_error(s: b"\n [", code: i, cursor: 3, edit dst: buf.as_mut_slice().take_mut(as_u32(n)-1))!= -1: return false
+		if ses_origin_error(s: b"\n [", code: i, cursor: 3, edit dst: buf.as_mut_slice().take_mut(as_u32(n)))!=n: return false
+	return true
+
+@export_abi
+pub fn test_ses_origin_admission() -> bool:
+	return not ses_origin_admit(fixed: true, op: 38, inner: 0) and ses_origin_admit(fixed: false, op: 38, inner: 0)
+
+@export_abi
+pub fn test_ses_origin_restart() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=ses_origin_message(tag: 24, name: b"", path: b"", id: b"", detail: b"", file: b"", generated: b"", edit dst: buf.as_mut_slice())
+	return n>0 and buf.as_slice().eq_at(0,b"an app with an origin collection does not reload in place yet; restart the session")
+
+@export_abi
+pub fn test_ses_origin_diagnostic_limits() -> bool:
+	var dst: FixedArray[u8,200]=fixed_new()
+	let empty=ses_origin_message(tag: 24, name: b"", path: b"", id: b"", detail: b"", file: b"", generated: b"", edit dst: dst.as_mut_slice().take_mut(0))
+	if empty==0 or empty>200: return false
+	let n=ses_origin_message(tag: 24, name: b"", path: b"", id: b"", detail: b"", file: b"", generated: b"", edit dst: dst.as_mut_slice().take_mut(as_u32(empty)))
+	if n!=empty: return false
+	if ses_origin_message(tag: 28, name: b"", path: b"", id: b"", detail: b"", file: b"", generated: b"", edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if ses_origin_message(tag: 1, name: b"\xff", path: b"", id: b"", detail: b"", file: b"", generated: b"", edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if ses_origin_message(tag: 1, name: b"", path: b"\xff", id: b"", detail: b"", file: b"", generated: b"", edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if ses_origin_message(tag: 1, name: b"", path: b"", id: b"\xff", detail: b"", file: b"", generated: b"", edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if ses_origin_message(tag: 1, name: b"", path: b"", id: b"", detail: b"\xff", file: b"", generated: b"", edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if ses_origin_message(tag: 1, name: b"", path: b"", id: b"", detail: b"", file: b"\xff", generated: b"", edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	if ses_origin_message(tag: 1, name: b"", path: b"", id: b"", detail: b"", file: b"", generated: b"\xff", edit dst: dst.as_mut_slice())!=18446744073709551615: return false
+	let m=ses_origin_message(tag: 6, name: b"N", path: b"P", id: b"", detail: b"D", file: b"", generated: b"", edit dst: dst.as_mut_slice())
+	return m==35 and dst.as_slice().eq_at(0,b"the collection `N` cannot open P: D")
+
+@export_abi
+pub fn test_ses_origin_directory() -> bool:
+	if ses_origin_lookup(op: 0, result: 0, leaf: true, path: b"")!=9: return false
+	if ses_origin_lookup(op: 0, result: 0, leaf: true, path: b".")!=9: return false
+	if ses_origin_lookup(op: 0, result: 0, leaf: true, path: b"/")!=30: return false
+	if ses_origin_lookup(op: 30, result: 0, leaf: true, path: b"")!=31: return false
+	if ses_origin_lookup(op: 30, result: 1, leaf: true, path: b"")!=0: return false
+	if ses_origin_lookup(op: 30, result: 2, leaf: true, path: b"")!=17: return false
+	if ses_origin_lookup(op: 30, result: 4, leaf: true, path: b"")!=18: return false
+	if ses_origin_lookup(op: 30, result: 5, leaf: true, path: b"")!=6: return false
+	if ses_origin_lookup(op: 31, result: 0, leaf: false, path: b"")!=33: return false
+	if ses_origin_lookup(op: 31, result: 3, leaf: true, path: b"")!=32: return false
+	if ses_origin_lookup(op: 31, result: 5, leaf: true, path: b"")!=6: return false
+	if ses_origin_lookup(op: 31, result: 4, leaf: true, path: b"")!=0: return false
+	if ses_origin_lookup(op: 32, result: 1, leaf: true, path: b"")!=0: return false
+	if ses_origin_lookup(op: 32, result: 0, leaf: true, path: b"")!=19: return false
+	if ses_origin_lookup(op: 32, result: 0, leaf: false, path: b"")!=20: return false
+	return ses_origin_lookup(op: 33, result: 0, leaf: true, path: b"")==6
+
+@export_abi
+pub fn test_ses_origin_walk() -> bool:
+	var walk=SesOriginWalk(op: 0, length: 0, leaf: 0)
+	var buf: FixedArray[u8,8]=fixed_new()
+	let path=b"/a//./b/"
+	if ses_origin_directory(edit walk:, kind: 0, path:, edit normalized: buf.as_mut_slice())!=30: return false
+	if ses_origin_directory(edit walk:, kind: 0, path:, edit normalized: buf.as_mut_slice())!=31: return false
+	if walk.length!=4 or not buf.as_slice().eq_at(0,b"/a/b"): return false
+	if ses_origin_directory(edit walk:, kind: 0, path:, edit normalized: buf.as_mut_slice())!=31: return false
+	if walk.length!=2 or walk.leaf!=0: return false
+	if ses_origin_directory(edit walk:, kind: 3, path:, edit normalized: buf.as_mut_slice())!=32: return false
+	if ses_origin_directory(edit walk:, kind: 0, path:, edit normalized: buf.as_mut_slice())!=20: return false
+	walk.op=31
+	if ses_origin_directory(edit walk:, kind: 0, path:, edit normalized: buf.as_mut_slice())!=31 or walk.length!=1: return false
+	if ses_origin_directory(edit walk:, kind: 0, path:, edit normalized: buf.as_mut_slice())!=0: return false
+	walk.op=0
+	if ses_origin_directory(edit walk:, kind: 0, path: b"/1234567", edit normalized: buf.as_mut_slice())!=30: return false
+	if ses_origin_directory(edit walk:, kind: 0, path: b"/1234567", edit normalized: buf.as_mut_slice())!=31 or walk.length!=8: return false
+	walk.length=9
+	return ses_origin_directory(edit walk:, kind: 0, path:, edit normalized: buf.as_mut_slice())==6
+
+@export_abi
+pub fn test_ses_origin_read() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	let doc=b"{\"app\":{\"id\":\"x\"}}"
+	let ok=ses_origin_read(status: 0, text: doc, compiled: b"x", edit buf: buf.as_mut_slice())
+	if ok.tag!=0 or ok.count!=0: return false
+	let conflict=ses_origin_read(status: 0, text: doc, compiled: b"y", edit buf: buf.as_mut_slice())
+	if conflict.tag!=16 or conflict.count!=1 or buf[0]!=120: return false
+	let absent=ses_origin_read(status: 1, text: doc, compiled: b"x", edit buf: buf.as_mut_slice())
+	if absent.tag!=1: return false
+	let failed=ses_origin_read(status: 2, text: b"", compiled: b"", edit buf: buf.as_mut_slice())
+	if failed.tag!=28: return false
+	let broken=ses_origin_read(status: 0, text: b"", compiled: b"", edit buf: buf.as_mut_slice())
+	if broken.tag!=26 or not buf.as_slice().eq_at(0,b"EOF while parsing a value at line 1 column 0"): return false
+	let invalid=ses_origin_read(status: 0, text: b"\xff", compiled: b"", edit buf: buf.as_mut_slice())
+	return invalid.tag==29
+
+@export_abi
+pub fn test_ses_origin_failed_start() -> bool:
+	for i in 1..<7:
+		var q=ses_origin_launch(session: 16, epoch: 17, parent: true, carried: true)
+		q.op=i
+		let c=ses_origin_response(q:, status: 2, payload: 100)
+		if not ses_origin_pump(edit q:, c:): return false
+		if q.op!=0 or q.serial!=2: return false
+		if i<=2 and q.payload!=6: return false
+		if i==3 and q.payload!=30: return false
+		if (i==4 or i==6) and q.payload!=31: return false
+		if i==5 and q.payload!=11: return false
+		if ses_origin_pump(edit q:, c:): return false
+	return true
+
+@export_abi
+pub fn test_ses_origin_observer() -> bool:
+	var no_app=ses_origin_observed(sources: false, registered: false, token: 1)
+	let missing=ses_origin_observed(sources: true, registered: false, token: 1)
+	let no_slot=ses_origin_observed(sources: true, registered: true, token: 0)
+	if no_app.action!=1 or missing.action!=2 or no_slot.action!=2: return false
+	if ses_origin_ready(edit opening: no_app, failed: true): return false
+	var start=ses_origin_observed(sources: true, registered: true, token: 9)
+	if start.action!=3 or start.slot!=9: return false
+	if ses_origin_observe(edit door: start)!=0: return false
+	if not ses_origin_ready(edit opening: start, failed: true): return false
+	if start.slot!=0 or start.action!=0: return false
+	if ses_origin_ready(edit opening: start, failed: true): return false
+	let dead=ses_origin_bind(edit opening: start)
+	if dead.slot!=0 or dead.action!=0: return false
+	var broken=SesOriginObserver(action: 3, slot: 0)
+	let bad=ses_origin_bind(edit opening: broken)
+	if bad.action!=0 or bad.slot!=0: return false
+	var wrong=SesOriginObserver(action: 1, slot: 7)
+	let refused=ses_origin_bind(edit opening: wrong)
+	if refused.action!=0 or refused.slot!=0: return false
+	var installed=SesOriginObserver(action: 4, slot: 0)
+	if not ses_origin_ready(edit opening: installed, failed: true): return false
+	if ses_origin_ready(edit opening: installed, failed: true): return false
+	var open=ses_origin_observed(sources: true, registered: true, token: 4294967295)
+	var door=ses_origin_bind(edit opening: open)
+	if door.slot!=4294967295 or door.action!=5 or open.action!=4 or open.slot!=0: return false
+	let repeated=ses_origin_bind(edit opening: open)
+	if repeated.action!=0: return false
+	if ses_origin_ready(edit opening: open, failed: false): return false
+	if ses_origin_ready(edit opening: open, failed: true): return false
+	if ses_origin_ready(edit opening: door, failed: true): return false
+	if ses_origin_observe(edit door:)!=4294967295: return false
+	return door.slot==0 and door.action==0 and ses_origin_observe(edit door:)==0

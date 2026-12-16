@@ -2,7 +2,7 @@
 import os
 import subprocess
 from pathlib import Path
-import re
+import parity
 import json
 import guards
 
@@ -78,14 +78,17 @@ for name, before, after in seeds:
         assert original in changed
         changed = changed.replace(original, guards.predicates(changed), 1)
     path.write_text(changed)
-    p = subprocess.run([os.environ['LASER'], 'test', path, '--target=native64'],
+    p = subprocess.run([os.environ['LASER'], 'test', path, '--target=native64', '--json'],
                        capture_output=True, text=True)
-    log = p.stdout+p.stderr
-    failure = re.search(r'FAIL (test_color_\w+): pilot=Ok\(0\).* 0 0.* 0 0',log)
-    if p.returncode and failure:
-        results[name] = failure.group(1)
-        print('Rejected',name,failure.group(1),flush=True)
+    report = parity.inspect(path, p.stdout)
+    witnesses = [f["test"] for f in report["failures"] if
+                 f["path"] == str(path) and f["pilot"] == "Ok(0)" and
+                 f["o3_success"] and f["checked_success"] and
+                 all(f[arm] == f["test"]+" 0 0" for arm in ("native-o3","native-asan-ubsan"))]
+    if p.returncode == 1 and not report["ok"] and witnesses:
+        results[name] = witnesses[0]
+        print("Rejected",name,witnesses[0],flush=True)
     else:
-        print('Unconfirmed',name,log[:400],flush=True)
+        print("Unconfirmed",name,p.stderr[:400],report["failures"][:1],flush=True)
 assert len(results) == len(seeds)
 (scratch/'mutations.json').write_text(json.dumps(results,indent=2))

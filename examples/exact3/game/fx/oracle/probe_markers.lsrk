@@ -1,0 +1,27 @@
+// The pinned Ring charges a marker only for a strictly newer displaced
+// sample. Retrying an identical unbroken sample must not charge a write.
+pub fn test_fx_markers() -> bool:
+	var h: FixedArray[u32, 124]=fixed_new()
+	if not fx_setup(edit h: h.as_mut_slice(), life: 1, depth: 0, points: 0, spacing: 0.0): return false
+	var a=FxEntry(tick: 0, source: 0, pose: gm_pose_identity(), density: 7, flags: 5)
+	if not fx_sample(edit h: h.as_mut_slice(), a:, local: false): return false
+	if not fx_sample(edit h: h.as_mut_slice(), a:, local: false): return false
+	if h[6]!=1 or h[10]!=1: return false
+	a.flags=7
+	if not fx_sample(edit h: h.as_mut_slice(), a:, local: false): return false
+	if h[6]!=2 or h[63]!=7: return false
+	a.flags=5
+	a.tick=1
+	a.source=1
+	if not fx_sample(edit h: h.as_mut_slice(), a:, local: false): return false
+	if h[6]!=2 or h[10]!=2: return false
+	if not fx_keep(edit h: h.as_mut_slice(), a:): return false
+	a.density=9
+	if fx_keep(edit h: h.as_mut_slice(), a:): return false
+	a.tick=0
+	if fx_keep(edit h: h.as_mut_slice(), a:): return false
+	if h[32]!=1 or h[46]!=7 or h[10]!=3: return false
+	a.tick=2
+	a.source=2
+	if not fx_keep(edit h: h.as_mut_slice(), a:): return false
+	return h[32]==2 and h[46]==9 and h[10]==4

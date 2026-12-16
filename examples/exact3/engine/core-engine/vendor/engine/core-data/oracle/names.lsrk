@@ -1,0 +1,23 @@
+pub fn test_cd_shared_schema_names() -> bool:
+	var types: FixedArray[u32, 6]=fixed_new()
+	var fields: FixedArray[u32, 4]=fixed_new()
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 10]=fixed_new()
+	offsets[1]=5
+	types[1]=1
+	fields[2]=1
+	let pool=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
+	var odd: FixedArray[u32, 1]=fixed_new()
+	if cd_schema_names(edit types: odd.as_mut_slice(), edit fields: fields.as_mut_slice(), offsets: offsets.as_slice(), pool:, edit names: dst.as_mut_slice())!=CD_NONE: return false
+	if cd_schema_names(edit types: types.as_mut_slice(), edit fields: odd.as_mut_slice(), offsets: offsets.as_slice(), pool:, edit names: dst.as_mut_slice())!=CD_NONE: return false
+	if cd_schema_names(edit types: types.as_mut_slice(), edit fields: fields.as_mut_slice(), offsets: offsets.as_slice(), pool:, edit names: dst.as_mut_slice())!=10: return false
+	if types[1]!=0 or fields[0]!=5 or fields[2]!=0 or dst[4]!=98 or dst[9]!=97: return false
+	if cd_schema_names(edit types: types.as_mut_slice(), edit fields: fields.as_mut_slice(), offsets: offsets.as_slice(), pool:, edit names: dst.as_mut_slice())!=CD_NONE: return false
+	fields[0]=1
+	offsets[1]=7
+	if cd_schema_names(edit types: types.as_mut_slice(), edit fields: fields.as_mut_slice(), offsets: offsets.as_slice(), pool:, edit names: dst.as_mut_slice())!=CD_NONE: return false
+	offsets[1]=6
+	if cd_schema_names(edit types: types.as_mut_slice(), edit fields: fields.as_mut_slice(), offsets: offsets.as_slice(), pool:, edit names: dst.as_mut_slice())!=CD_NONE: return false
+	offsets[1]=5
+	var short: FixedArray[u8, 9]=fixed_new()
+	return cd_schema_names(edit types: types.as_mut_slice(), edit fields: fields.as_mut_slice(), offsets: offsets.as_slice(), pool:, edit names: short.as_mut_slice())==CD_NONE

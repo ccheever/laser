@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publisher.lsrk	9	1	revision==0 or state[4]!=revision	true	refused	7	if revision==0 or state[4]!=revision: return 2
+publisher.lsrk	16	1	or	and	refused	11	if state.len!=6 or session==0 or generation==0: return false
+publisher.lsrk	31	1	generation!=0	false	refused	11	if generation!=0: state[1]=as_u64(generation)
+publisher.lsrk	36	1	and	or	refused	7	return state[3]!=0 and state[4]==0
+publisher.lsrk	74	1	not items and not sides and not removals	true	refused	11	if not items and not sides and not removals: return 0
+publisher.lsrk	86	1	or	and	refused	8	if state.len!=6 or candidate.len!=5: return false
+publisher.lsrk	101	1	state.len!=6 or candidate.len!=5	false	refused	6	if state.len!=6 or candidate.len!=5: return false
+publisher.lsrk	102	1	state[0]!=candidate[0] or state[1]!=candidate[1]	true	refused	6	if state[0]!=candidate[0] or state[1]!=candidate[1]: return false
+publisher.lsrk	105	1	!=	==	refused	6	if candidate[3]!=0: return false
+publisher.lsrk	115	1	not	(removed)	refused	6	if not read and not whole and count<64: return 0
+publisher.lsrk	115	1	not read and not whole and count<64	false	refused	6	if not read and not whole and count<64: return 0
+publisher.lsrk	136	1	result.len<4 or counts.len>result.len-4	false	refused	14	if result.len<4 or counts.len>result.len-4: return 3
+publisher.lsrk	137	1	roots>4294967295	true	refused	13	if roots>4294967295: return 1
+publisher.lsrk	141	1	<	<=	refused	0	for i in 0..<tables.len:
+publisher.lsrk	145	1	i<nodes	true	refused	11	if i<nodes:
+publisher.lsrk	150	1	bytes>4294967295 or n>4294967295	true	refused	12	if bytes>4294967295 or n>4294967295: return 2
+publisher.lsrk	194	1	!=	==	refused	6	if keys.len!=values.len or keys.len>rows.len/3: return 4294967295
+publisher.lsrk	194	1	>	>=	refused	6	if keys.len!=values.len or keys.len>rows.len/3: return 4294967295
+publisher.lsrk	198	1	not ce_publish_put(node:,row:,edit index:)	true	refused	6	if not ce_publish_put(node:,row:,edit index:): return 4294967295
+publisher.lsrk	209	1	<	<=	refused	0	for j in 0..<held.len:
+publisher.lsrk	225	1	<	<=	refused	7	if j<old.len and old[j]==fresh[j]:
+publisher.lsrk	241	1	false	true	refused	6	if previous[i]!=current[i]: return false
+publisher.lsrk	280	1	false	true	refused	12	if base_validate(s:bytes.tail(at).take(count))!=as_u64(count): return false
+publisher.lsrk	307	1	>	>=	refused	10	if meta[p+8]>as_u64(children.len-at): return false
+publisher.lsrk	309	1	not	(removed)	refused	6	if not words.push(meta[p+i]): return false
+publisher.lsrk	317	1	false	true	refused	7	if meta[p+9]>as_u64(text.len-at): return false
+publisher.lsrk	364	1	!=	==	refused	6	if row.payload!=0:
+publisher.lsrk	378	1	false	true	refused	11	indexed: bool=false
+publisher.lsrk	388	1	ce_publish_pack(meta:,children:,text:,edit words:)	true	refused	11	if ce_publish_pack(meta:,children:,text:,edit words:):
+publisher.lsrk	390	1	parts.push(part)	false	refused	6	if parts.push(part): return true
+publisher.lsrk	390	1	true	false	refused	9	if parts.push(part): return true
+publisher.lsrk	401	1	>=	>	refused	7	if i>=parts.len: return false
+publisher.lsrk	403	1	dst.len<p.stop-p.start	true	refused	6	if dst.len<p.stop-p.start: return false
+publisher.lsrk	409	1	==	!=	refused	9	if parts.len<2 or node==entry: return 0
+publisher.lsrk	409	1	<	<=	refused	7	if parts.len<2 or node==entry: return 0
+publisher.lsrk	413	1	true	false	refused	7	if not ce_publish_collect(parts:,words:,node:true,table:node,edit index:nodes): return 0
+publisher.lsrk	441	1	<	<=	refused	1	for i in 0..<pos:
+publisher.lsrk	448	1	<	<=	refused	0	for phase in 0..<2:
+publisher.lsrk	476	1	false	true	refused	6	if old.len!=9 or fresh.len!=9 or previous.len!=current.len: return false
+publisher.lsrk	479	1	not ce_publish_float_equal(a:old[i],b:fresh[i])	true	refused	6	if not ce_publish_float_equal(a:old[i],b:fresh[i]): return false

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+viewport_visibility.lsrk	8	1	!=	==	refused	11	if derives.len!=unsettled.len: return -3
+viewport_visibility.lsrk	14	1	<	<=	SURVIVED	8	if n<0: return 0
+viewport_visibility.lsrk	14	1	n<0	true	refused	8	if n<0: return 0
+viewport_visibility.lsrk	17	1	op==7	true	refused	10	if op==7:
+viewport_visibility.lsrk	19	1	or	and	refused	9	if id>=unsettled.len or unsettled[id]==0: return 0
+viewport_visibility.lsrk	20	1	!=	==	refused	11	else if op>5 and op!=40: return 0
+viewport_visibility.lsrk	27	1	not web_view_baked_arm(regions:,arms:,baked:,arm:)	false	refused	1	if not web_view_baked_arm(regions:,arms:,baked:,arm:): return 0
+viewport_visibility.lsrk	33	1	<	<=	refused	1	for i in 0..<nn:
+viewport_visibility.lsrk	37	1	or	and	refused	10	if first>marked.len or count>marked.len-first: return -3
+viewport_visibility.lsrk	37	1	first>marked.len or count>marked.len-first	true	refused	11	if first>marked.len or count>marked.len-first: return -3
+viewport_visibility.lsrk	40	1	!=	==	refused	9	var unsafe=node[7]!=0 or surfaces[i]!=0 or (node[0]!=tags[0] and node[0]!=tags[1])
+viewport_visibility.lsrk	40	1	or	and	refused	9	var unsafe=node[7]!=0 or surfaces[i]!=0 or (node[0]!=tags[0] and node[0]!=tags[1])
+viewport_visibility.lsrk	40	1	!=	==	refused	10	var unsafe=node[7]!=0 or surfaces[i]!=0 or (node[0]!=tags[0] and node[0]!=tags[1])
+viewport_visibility.lsrk	40	1	!=	==	refused	10	var unsafe=node[7]!=0 or surfaces[i]!=0 or (node[0]!=tags[0] and node[0]!=tags[1])
+viewport_visibility.lsrk	41	1	web_view_binding(nodes:,bindings:,site: i,kind: 0,id: tags[2])!=web_view_none()	false	refused	1	if web_view_binding(nodes:,bindings:,site: i,kind: 0,id: tags[2])!=web_view_none(): unsafe=true
+viewport_visibility.lsrk	41	1	true	false	refused	10	if web_view_binding(nodes:,bindings:,site: i,kind: 0,id: tags[2])!=web_view_none(): unsafe=true
+viewport_visibility.lsrk	42	1	<	<=	refused	1	for j in 0..<count:
+viewport_visibility.lsrk	43	1	unsafe	false	SURVIVED	9	if unsafe: break
+viewport_visibility.lsrk	46	1	!=	==	refused	9	if web_view_literal(bindings:,code: data,b:)!=web_view_none(): continue
+viewport_visibility.lsrk	46	1	web_view_literal(bindings:,code: data,b:)!=web_view_none()	false	refused	1	if web_view_literal(bindings:,code: data,b:)!=web_view_none(): continue
+viewport_visibility.lsrk	49	1	literal<0	true	refused	8	if literal<0: return literal
+viewport_visibility.lsrk	50	1	literal==0	false	refused	9	if literal==0: unsafe=true
+viewport_visibility.lsrk	52	1	unsafe	true	refused	9	if unsafe: sites[i*3+2]=1
+viewport_visibility.lsrk	58	1	<	<=	refused	2	for i in 0..<nr:
+viewport_visibility.lsrk	62	1	==	!=	SURVIVED	9	if component[i]==0: branches[at]=web_viewport_visible_arm(arm: r[2],regions:,arms:,baked:)
+viewport_visibility.lsrk	68	1	r[0]!=tags[3]	true	refused	9	if r[0]!=tags[3]: continue
+viewport_visibility.lsrk	69	1	<=	<	SURVIVED	11	if choices[i]<=8:
+viewport_visibility.lsrk	69	1	choices[i]<=8	true	SURVIVED	13	if choices[i]<=8:
+viewport_visibility.lsrk	87	1	!=	==	refused	8	if nodes.len%8!=0 or regions.len%10!=0 or bindings.len%5!=0: return -3
+viewport_visibility.lsrk	87	1	nodes.len%8!=0 or regions.len%10!=0 or bindings.len%5!=0	true	refused	8	if nodes.len%8!=0 or regions.len%10!=0 or bindings.len%5!=0: return -3
+viewport_visibility.lsrk	88	1	!=	==	refused	8	if surfaces.len!=nn or marked.len!=bindings.len/5 or tags.len!=4: return -3
+viewport_visibility.lsrk	89	1	!=	==	refused	9	if component.len!=nr or choices.len!=nr or baked.len!=nr: return -3
+viewport_visibility.lsrk	89	1	!=	==	refused	8	if component.len!=nr or choices.len!=nr or baked.len!=nr: return -3
+viewport_visibility.lsrk	90	1	or	and	SURVIVED	10	if sites.len!=nn*3 or branches.len!=nr*6 or owners.len!=arms.len: return -3
+viewport_visibility.lsrk	92	1	<	<=	refused	0	for i in 0..<owners.len: owners[i]=0
+viewport_visibility.lsrk	95	1	==	!=	refused	10	if arm==web_view_none(): continue
+viewport_visibility.lsrk	96	1	arm>=arms.len	true	refused	8	if arm>=arms.len: return -3
+viewport_visibility.lsrk	96	1	>=	>	refused	10	if arm>=arms.len: return -3
+viewport_visibility.lsrk	101	1	r!=0	false	SURVIVED	10	if r!=0: return r
+viewport_visibility.lsrk	101	1	r!=0	true	refused	9	if r!=0: return r

@@ -4,6 +4,9 @@ from pathlib import Path
 
 def stage_k(work, paths):
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    shared=Path('../shared/file_map.lsrk')
+    (work/shared.name).unlink(missing_ok=True)
+    shutil.copyfile(shared,work/shared.name)  # loader requires a regular sibling in scratch
     latest=max(Path('../../base/snapshot').glob('[0-9]*'))
     for file in Path('vendor/base').rglob('*.lsrk'):
         assert file.read_bytes()==(latest/file.name).read_bytes(),file
@@ -27,6 +30,6 @@ def stage_k(work, paths):
                 body.append(line)
     src=work/'weblower.lsrk'
     header=[f'from "{p}" import '+', '.join(names) for p,names in imports.items()
-            if p=='types.lsrk' or not any(path.endswith('/'+p) for path in paths)]
+            if p in ('types.lsrk','file_map.lsrk') or not any(path.endswith('/'+p) for path in paths)]
     src.write_text('\n'.join(header+body)+'\n')
     return src

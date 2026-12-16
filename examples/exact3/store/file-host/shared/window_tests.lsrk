@@ -1,0 +1,35 @@
+from "types.lsrk" import FhWitness
+from "window.lsrk" import witness_new, witness_observe, witness_complete
+@export_abi
+pub fn test_fh_window() -> bool:
+	var w=witness_new(counts: 9,seed: 7)
+	var c: FixedArray[u64, 4]=fixed_new()
+	if w.window!=0 or w.file!=0 or w.end!=0 or w.requests!=0 or w.maintained!=0 or w.paid!=0: return false
+	if witness_observe(edit w:,owes: true,file: 0,end: 0) or w.window!=1: return false
+	if not witness_observe(edit w:,owes: true,file: 0,end: 0): return false
+	w.requests=8
+	if witness_complete(edit w:,edit counts: c.as_mut_slice(),cause: 1,success: false) or c[1]!=0 or w.paid!=0: return false
+	if not witness_complete(edit w:,edit counts: c.as_mut_slice(),cause: 3,success: true) or c[3]!=1 or w.paid!=1: return false
+	if witness_observe(edit w:,owes: true,file: 0,end: 0) or w.requests!=8: return false
+	if witness_observe(edit w:,owes: true,file: 0,end: 4096) or w.requests!=0 or w.paid!=0: return false
+	if witness_observe(edit w:,owes: true,file: 1,end: 4096) or w.file!=1 or w.end!=4096: return false
+	if witness_observe(edit w:,owes: false,file: 1,end: 4096) or w.seed!=7 or w.counts!=9 or w.window!=0: return false
+	return witness_complete(edit w:,edit counts: c.as_mut_slice(),cause: 1,success: true) and c[1]==1 and w.paid==0
+
+@export_abi
+pub fn refuse_fh_witness_high(i: u32) -> bool:
+	var w=witness_new(counts: 9,seed: 7)
+	var c: FixedArray[u64, 4]=fixed_new()
+	return witness_complete(edit w:,edit counts: c.as_mut_slice(),cause: 4+i,success: false)
+
+@export_abi
+pub fn refuse_fh_witness_zero(i: u32) -> bool:
+	var w=witness_new(counts: 9,seed: 7)
+	var c: FixedArray[u64, 4]=fixed_new()
+	return witness_complete(edit w:,edit counts: c.as_mut_slice(),cause: i,success: false)
+
+@export_abi
+pub fn refuse_fh_witness_count(i: u32) -> bool:
+	var w=witness_new(counts: 9,seed: 7)
+	var c: FixedArray[u64, 3]=fixed_new()
+	return witness_complete(edit w:,edit counts: c.as_mut_slice(),cause: 1+i,success: false)

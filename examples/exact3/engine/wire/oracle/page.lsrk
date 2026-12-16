@@ -76,10 +76,10 @@ pub fn test_wire_flat_paths() -> bool:
 
 pub fn test_wire_invalid_fields() -> bool:
 	var dst: FixedArray[u8, 8192]=fixed_new()
-	if wire_fields(edit dst: dst.as_mut_slice(), at: 0, s: b"[\"f/u64\"]", start: 0, env: false, phase: 0)!=8192: return false
-	if wire_fields(edit dst: dst.as_mut_slice(), at: 0, s: b"[\"f: u64\"]", start: 0, env: false, phase: 0)!=8192: return false
-	if wire_fields(edit dst: dst.as_mut_slice(), at: 0, s: b"[\"f:u64!\"]", start: 0, env: false, phase: 0)!=8192: return false
-	return wire_render(s: b"\n[envelope]fields=[]\n[enum]", js: true, edit dst: dst.as_mut_slice())==0
+	if wire_probe_fields(edit dst: dst.as_mut_slice(), s: b"x=[\"f/u64\"]")!=8192: return false
+	if wire_probe_fields(edit dst: dst.as_mut_slice(), s: b"x=[\"f: u64\"]")!=8192: return false
+	if wire_probe_fields(edit dst: dst.as_mut_slice(), s: b"x=[\"f:u64!\"]")!=8192: return false
+	return wire_generate(s: b"\n[envelope]fields=[]\n[enum]", js: true, edit dst: dst.as_mut_slice())==0
 
 pub fn test_wire_table_delimiters() -> bool:
 	var buf: FixedArray[u8, 32]=fixed_new()
@@ -95,3 +95,62 @@ pub fn test_wire_projection_edges() -> bool:
 	if wire_project(s: b"protocol.version=\n", edit dst: buf.as_mut_slice())!=0: return false
 	let n=wire_project(s: b"enum-X=[]\n", edit dst: buf.as_mut_slice())
 	return n==wire_project(s: b"", edit dst: buf.as_mut_slice())
+
+fn wire_probe_fields(edit dst: Slice[u8], s: Slice[u8]) -> u32:
+	var e: FixedArray[u32, 128]=fixed_new()
+	var text: FixedArray[u8, 48]=fixed_new()
+	let n=base_toml_sorted(s:, edit events: e.as_mut_slice(), edit text: text.as_mut_slice())
+	if n<=0: return 0
+	return wire_fields(edit dst:, at: 0, e: e.as_slice(), s: text.as_slice(), start: 16, env: false, phase: 0)
+
+pub fn test_wire_generator() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	let n=wire_probe_fields(edit dst: dst.as_mut_slice(), s: b"x=['a:u64','b:text','c:bytes']")
+	return n==3 and dst[0]==56 and dst[1]==54 and dst[2]==55
+
+fn wire_source(table,expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 32000]=fixed_new()
+	let n=wire_sample(s: table, mode: 2, edit dst: dst.as_mut_slice())
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if dst[i]!=expected[i]: return false
+	return true
+
+pub fn test_wire_build_capacity() -> bool:
+	let s=b"protocol={version=2,max_payload=1,max_text=0,max_items=1,max_depth=1,max_alloc_bytes=0}\nenum.E=['A','B']\nenvelope.fields=[]\nmessage={}"
+	var e: FixedArray[u32, 512]=fixed_new()
+	var text: FixedArray[u8, 200]=fixed_new()
+	var order: FixedArray[u64, 2]=fixed_new()
+	var dst: FixedArray[u8, 8192]=fixed_new()
+	if wire_sample(s:, mode: 3, edit dst: dst.as_mut_slice())!=0: return false
+	if wire_generate_with(s:, mode: 1, edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit order: order.as_mut_slice().take_mut(1), edit dst: dst.as_mut_slice())!=0: return false
+	for mode in 0..<3:
+		let n=wire_generate_with(s:, mode:, edit events: e.as_mut_slice(), edit text: text.as_mut_slice(), edit order: order.as_mut_slice(), edit dst: dst.as_mut_slice())
+		if n==0 or n>=8192: return false
+		if wire_sample(s:, mode:, edit dst: dst.as_mut_slice().take_mut(n))!=0: return false
+		if wire_sample(s:, mode:, edit dst: dst.as_mut_slice().take_mut(n+1))!=n: return false
+		if wire_sample(s:, mode:, edit dst: dst.as_mut_slice().take_mut(1))!=0: return false
+	return true
+
+pub fn test_wire_build_names() -> bool:
+	var buf: FixedArray[u8, 12]=fixed_new()
+	let w=WireSpan(lo: 0, hi: 1)
+	if wire_json_key(edit dst: buf.as_mut_slice(), at: 12, s: b"A", w:, value: 1)!=12: return false
+	if wire_json_key(edit dst: buf.as_mut_slice(), at: 10, s: b"A", w:, value: 1)!=12: return false
+	if wire_json_key(edit dst: buf.as_mut_slice(), at: 1, s: b"A", w:, value: 1)!=6: return false
+	if wire_debug(edit dst: buf.as_mut_slice(), at: 8, s: b"\x01", w:)!=12: return false
+	if wire_debug(edit dst: buf.as_mut_slice(), at: 0, s: b"\x01", w:)!=7 or buf[4]!=49: return false
+	if wire_emit(edit dst: buf.as_mut_slice(), at: 13, s: b"")==0: return false
+	if wire_expand(edit dst: buf.as_mut_slice(), at: 11, s: b"x", w:, digit: 0, fmt: b" @")!=12: return false
+	return wire_expand(edit dst: buf.as_mut_slice(), at: 11, s: b"xy", w: WireSpan(lo: 0, hi: 2), digit: 0, fmt: b"@")==12
+
+pub fn test_wire_projection_types() -> bool:
+	var e: FixedArray[u32, 96]=fixed_new()
+	var text: FixedArray[u8, 48]=fixed_new()
+	var order: FixedArray[u64, 1]=fixed_new()
+	let n=base_toml_sorted(s: b"x=['a']", edit events: e.as_mut_slice(), edit text: text.as_mut_slice())
+	if n!=48: return false
+	if wire_table(e: e.as_slice(), node: 16) or wire_table(e: e.as_slice(), node: 0): return false
+	if wire_before(e: e.as_slice(), s: text.as_slice(), a: 32, b: 32): return false
+	if not wire_sink(e: e.as_slice(), s: text.as_slice(), edit order: order.as_mut_slice(), start: 0, n: 1): return false
+	return wire_json_key(edit dst: text.as_mut_slice(), at: 49, s: b"x", w: WireSpan(lo: 0, hi: 1), value: 1)==48

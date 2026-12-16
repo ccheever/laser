@@ -9,7 +9,7 @@ for (const [name, run] of Object.entries(api)) {
   if (!name.includes('test_ce_drawing_')) continue
   const bytes = new Uint8Array(api.memory.buffer)
   bytes[result] = 0
-  if (run(result) !== 0 || bytes[result] !== 1) throw Error(name)
+  if (run(result) !== 0 || new Uint8Array(api.memory.buffer)[result] !== 1) throw Error(name)
   count++
 }
 if (!count) throw Error("missing Wasm test exports")

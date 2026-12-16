@@ -7,7 +7,47 @@ fn literal(bytes:&[u8])->String {
         _ => format!("\\x{c:02x}")
     }).collect()
 }
+struct Effect {writes:Vec<()>,released:Vec<()>,cancelled:Vec<()>}
+
 fn main(){
+    use exact_scene::text::{AxisOffer,Measurement,StyledPlatform,ResolvedStyle,TextRun,Paragraph};
+    let mut index=0;
+    for size in [0.,-0.,f32::INFINITY,f32::NEG_INFINITY,f32::NAN,f32::from_bits(1),35.,40.,49.] {
+        let style=ResolvedStyle{font_size:size,..ResolvedStyle::initial()};
+        let runs=[TextRun::new("a",style),TextRun::new("b",ResolvedStyle::initial())];
+        for width in [AxisOffer::Definite(size),AxisOffer::MinContent,AxisOffer::MaxContent] {
+            for has in [false,true] {
+                let req=Measurement{runs:if has{&runs}else{&[]},paragraph:Paragraph::initial(style),
+                    width,height:AxisOffer::MaxContent,exclusions:&[],atoms:Default::default()};
+                let m=StyledPlatform::measure(&fixture::Fixed,&req);
+                let bits=size.to_bits();
+                println!(r#"pub fn test_ea_styled_{index}() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: {has}, first: f32_from_bits({bits}), definite: {}, offer: f32_from_bits({bits}))
+	return f32_to_bits(m.width)=={} and f32_to_bits(m.height)=={} and f32_to_bits(m.baseline)=={}
+"#,matches!(width,AxisOffer::Definite(_)),m.width.to_bits(),m.height.to_bits(),m.baseline.to_bits());
+                index+=1;
+            }
+        }
+    }
+    for i in 0..8 {
+        let turn=Effect{writes:vec![();i&1],released:vec![();i&2],cancelled:vec![();i&4]};
+        println!(r#"pub fn test_ea_effects_{i}() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: {}, released: {}, cancelled: {})
+	return ea_fixture_effects(rows.as_slice())=={}
+"#,turn.writes.len(),turn.released.len(),turn.cancelled.len(),effects(&turn));
+    }
+    println!("pub fn test_ea_fingerprints() -> bool:\n\tfacets no_gc, fuel\n\tvar bytes: FixedArray[u8,16]=fixed_new()");
+    println!("\tif ea_wanted_hex(hash: 1, edit dst: bytes.as_mut_slice().tail_mut(1)): return false");
+    for value in [0,1,u64::MAX,0x0123456789abcdef,0xfedcba9876543210,0x99999aab0f010203] {
+        let expected=wanted_hex(&serde_json::json!([null,null,null,value]));
+        println!(r#"	if not ea_wanted_hex(hash: {value}, edit dst: bytes.as_mut_slice()): return false
+	if base_compare(a: bytes.as_slice(), b: b"{expected}")!=0: return false"#);
+    }
+    println!("\treturn true\n");
+    flight::vectors();
     for (id,field) in private::Field::ALL.into_iter().enumerate(){
         let mut info=CapabilityInfo{ticket:1,session:8,generation:12,owner:17,kind:Kind::OneShot};
         field.alter(&mut info);

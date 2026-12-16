@@ -1,0 +1,53 @@
+// The job owns the typed slots. A fragment and a frame exchange
+// exclusive access by key. Only the current side may read a placement.
+// The 17-word external projection is refreshed on return to a fragment.
+pub record LaGridFlowKey:
+	job: u64
+	frame: u64
+	fragment: u32
+	index: u32
+	sequence: u64
+
+record LaGridFlowSlot:
+	key: LaGridFlowKey
+	on_frame: bool
+	value: LaOutOfFlow
+
+fn la_grid_flow_add(edit slots: Arena[LaGridFlowSlot], job: u64, fragment: u32, value: LaOutOfFlow) -> u32:
+	let index=slots.len
+	let key=LaGridFlowKey(job:, frame: 0, fragment:, index:, sequence: 0)
+	if not slots.push(LaGridFlowSlot(key:, on_frame: false, value:)): return 0xffffffff
+	return index
+
+fn la_grid_flow_lend(edit slots: Arena[LaGridFlowSlot], job,frame: u64, fragment,index: u32, edit key: LaGridFlowKey) -> bool:
+	if index>=slots.len: return false
+	var slot=slots.at(index)
+	if slot.on_frame or slot.key.job!=job or slot.key.fragment!=fragment or slot.key.sequence==0xffffffffffffffff: return false
+	key=LaGridFlowKey(job:, frame:, fragment:, index:, sequence: slot.key.sequence+1)
+	slot.key=key
+	slot.on_frame=true
+	slots[index]=slot
+	return true
+
+fn la_grid_flow_current(slots: Arena[LaGridFlowSlot], key: LaGridFlowKey) -> bool:
+	if key.index>=slots.len: return false
+	let slot=slots.at(key.index)
+	return slot.on_frame and slot.key.job==key.job and slot.key.frame==key.frame and slot.key.fragment==key.fragment and slot.key.sequence==key.sequence
+
+fn la_grid_flow_read(slots: Arena[LaGridFlowSlot], key: LaGridFlowKey, edit value: LaOutOfFlow) -> bool:
+	if not la_grid_flow_current(slots:, key:): return false
+	value=slots.at(key.index).value
+	return true
+
+// Move an edited value back, or use the original from la_grid_flow_read
+// on cancellation. A short projection keeps the frame's loan open.
+fn la_grid_flow_return(edit slots: Arena[LaGridFlowSlot], key: LaGridFlowKey, value: LaOutOfFlow, edit flows: Slice[u64]) -> bool:
+	if not la_grid_flow_current(slots:, key:): return false
+	var slot=slots.at(key.index)
+	let node=slot.value.node
+	if node.index!=value.node.index or node.generation!=value.node.generation: return false
+	if not la_session_store_flow(o: value, edit flows:, index: key.index): return false
+	slot.value=value
+	slot.on_frame=false
+	slots[key.index]=slot
+	return true

@@ -1,5 +1,5 @@
 {
-  "base_snapshot": "006",
+  "base_snapshot": "007",
   "base_sha256": {
     "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
     "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
@@ -25,21 +25,21 @@
     "approved": 0,
     "residual": 0,
     "store": {
-      "approved": 1316,
-      "residual": 740,
-      "sha256": "0c9ab8a1d42ac40a2ae294230ed83c5741653a2d5bb8f7eb23011e0c9e6e9d34",
+      "approved": 1323,
+      "residual": 753,
+      "sha256": "d467d48a174eb02f8da0bf38c901ba5d4bf90e2f795e38ee62d18db4cef52f71",
       "fields_sha256": "dd8d02185936efd4ef440afcf4cef9b71f410c6db2cf1a72456d2e86ff94e79a",
       "abi_checks": true
     },
     "schema": {
-      "approved": 1831,
-      "residual": 881,
+      "approved": 1833,
+      "residual": 879,
       "sha256": "8c2505f88c31f1cca2e6885a8a3b4e21b8df12330e81f4c5c268a58d38f86004",
       "abi_checks": true
     },
     "audit": {
       "owner": {
-        "unique_declarations": 204,
+        "unique_declarations": 205,
         "max_local_array_bytes": 1920
       },
       "schema": {
@@ -50,14 +50,14 @@
     "unicode_table_sha256": "643484309b67152723a4ade6b5d9cb27f5c741dfcc40f37accd3b917b01eb6db"
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "provenance": [
     "$EXACT3_PIN",
     "$K_PIN or $LASER_PIN",
     "rustc --version"
   ],
-  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust_lines": {
     "modules/door/src/bytes.rs": 73,
@@ -72,19 +72,20 @@
   },
   "rung2": {
     "commands": [
-      "rustc --edition=2021 -O $WORKout-8F9mg8/examples/exact3/modules/door/oracle/unicode.rs -o $WORK/unicode",
+      "rustc --edition=2021 -O $DOOR/oracle/unicode.rs -o $WORK/unicode",
       "$WORK/unicode",
       "cargo test --offline --locked -p exact-module-door -p exact-module-doubles --lib",
       "cargo rustc --offline --locked -p exact-module-door --release --example generated -- -Lnative=$WORK -lstatic=store -lstatic=dependency",
       "$CARGO_TARGET_DIR/release/examples/generated",
       "cargo run --offline --locked -p exact-module-door --release --example scaling",
       "cargo run --offline --locked -p exact-module-door -q --example vectors",
+      "cargo run --offline --locked -p exact-module-door -q --example ownership -- --predicate-probe",
       "cargo run --offline --locked -p exact-module-door -q --example ownership",
       "$LASER build $WORK/portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
-      "node $WORKout-8F9mg8/examples/exact3/modules/door/oracle/wasm.js portable.wasm",
+      "node $DOOR/oracle/wasm.js portable.wasm",
       "$LASER test $WORK/replay.lsrk --json",
       "$LASER build stateful.lsrk --release --lean --target=wasm32 -o stateful.wasm",
-      "node $WORKout-8F9mg8/examples/exact3/modules/door/oracle/wasm.js stateful.wasm",
+      "node $DOOR/oracle/wasm.js stateful.wasm",
       "$LASER test $WORK/seeds.lsrk --json",
       "$LASER test $WORK/faults.lsrk --json"
     ],
@@ -104,14 +105,14 @@
     },
     "wasm_passed": 73,
     "private_tests": 16,
-    "traces": 57,
-    "command_steps": 1765,
+    "traces": 62,
+    "command_steps": 1843,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 146,
+    "passed": 151,
     "refused": {
       "origin2 origin<=1": 1,
       "handles h.e!=2": 1,
@@ -152,11 +153,13 @@
       "nonbytes if ty.a!=5: return 1": 1,
       "generation if x[0]==0: return 0": 1,
       "integer_edges v.d>9223372036854775807": 1,
-      "private_views for i in 1..<limit:": 1
+      "private_views for i in 1..<limit:": 1,
+      "duplicate_over for j in 1..<r.len:": 1
     },
-    "observations": 1801,
-    "wasm_replay_passed": 146,
-    "mutation_controls": 40
+    "test_report_version": 2,
+    "observations": 1879,
+    "wasm_replay_passed": 151,
+    "mutation_controls": 41
   },
   "rung3": {
     "commands": [
@@ -164,11 +167,13 @@
       "cargo test --offline --locked --lib --no-fail-fast -p exact-module-door -p exact-module-doubles",
       "cargo test --offline --locked -p exact-module-door -p exact-module-doubles",
       "cargo run --offline --locked -p exact-module-door -q --example vectors",
+      "cargo run --offline --locked -p exact-module-door -q --example ownership -- --predicate-probe",
       "cargo run --offline --locked -p exact-module-door -q --example ownership",
       "cargo run --offline --locked -p exact-module-door --release --example scaling",
       "cargo test --offline --locked -p exact-module-door -p exact-module-doubles --lib -- --nocapture",
       "cargo run --offline --locked -p exact-module-door -q --example vectors",
       "cargo run --offline --locked -p exact-module-door -q --example ownership",
+      "DOOR_FLIP_PREDICATE=<empty,0,1> $CARGO_TARGET_DIR/debug/examples/ownership --predicate-probe",
       "DOOR_SKIP=<each runtime method> $CARGO_TARGET_DIR/debug/examples/{vectors,ownership}"
     ],
     "inverted_live_session_failures": [
@@ -232,9 +237,9 @@
     },
     "ownership_lines": 2593,
     "ownership_sha256": "1ec9647982cd38dfd2d5d18a8721ee1c4dea6f848c24367dc036bd0237adac78",
-    "matched_lines": 1983,
-    "full_values": 125,
-    "vector_sha256": "a1f03d5e39deb0e0ee6d725ac7c979f53bbbaaeeea4221e1cade12100a00542c",
+    "matched_lines": 2073,
+    "full_values": 132,
+    "vector_sha256": "2adb892752fc24f7e3183d9f117ed9d1f0e0cfe616477012145f5dded091981f",
     "scaling": {
       "columns": [
         "pairs",
@@ -270,6 +275,23 @@
           1311
         ]
       ]
+    },
+    "predicate_controls": {
+      "normal": {
+        "evaluator_returns": 2,
+        "accepted": 1,
+        "refused": 1
+      },
+      "flip_0": {
+        "evaluator_returns": 2,
+        "accepted": 2,
+        "refused": 0
+      },
+      "flip_1": {
+        "evaluator_returns": 2,
+        "accepted": 0,
+        "refused": 2
+      }
     },
     "individual_skips": {
       "AvailabilityState.is_callable": "ownership",

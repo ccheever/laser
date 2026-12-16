@@ -1,0 +1,14 @@
+// Row zero holds count and byte cursor in start and stop. Each remaining
+// row addresses a target, source and argument bytes, or a slot and value.
+pub record EeEffect:
+	start: u32
+	key_end: u32
+	value_end: u32
+	stop: u32
+
+pub record EeMetrics:
+	scalars: f64
+	seen: u32
+	width: f32
+	height: f32
+	baseline: f32

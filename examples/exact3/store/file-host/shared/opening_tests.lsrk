@@ -1,0 +1,19 @@
+from "opening.lsrk" import Opening, opening_new, opening_request, opening_result
+@export_abi
+pub fn test_fh_opening() -> bool:
+	var s=opening_new(tag: 3,no_retry: false)
+	if s.limit!=1 or s.retry!=0 or s.failed!=0 or s.closed!=0 or opening_request(s:)!=22: return false
+	if not opening_result(edit s:,exhausted: true,closed: 0) or s.retry!=1 or opening_request(s:)!=22: return false
+	if opening_result(edit s:,exhausted: true,closed: 9) or s.failed!=1 or s.closed!=9 or s.limit!=0: return false
+	s=opening_new(tag: 0,no_retry: true)
+	if opening_request(s:)!=105 or opening_result(edit s:,exhausted: true,closed: 0) or s.failed!=0: return false
+	s=opening_new(tag: 1,no_retry: false)
+	if opening_request(s:)!=2 or opening_result(edit s:,exhausted: false,closed: 8) or s.closed!=0: return false
+	if opening_request(s: opening_new(tag: 4,no_retry: false))!=100: return false
+	s=opening_new(tag: 2,no_retry: false)
+	return opening_request(s:)==21 and opening_result(edit s:,exhausted: true,closed: 0) and not opening_result(edit s:,exhausted: false,closed: 3) and s.closed==3 and s.failed==0
+
+@export_abi
+pub fn refuse_fh_opening(i: u32) -> bool:
+	let s=opening_new(tag: 5+i,no_retry: false)
+	return s.retry==0

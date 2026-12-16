@@ -1,0 +1,72 @@
+from "types.lsrk" import XtcVerifiedCatalog
+
+// Only the head page supplies the public identity. The last fetched
+// page alone determines whether there is another page to request.
+pub fn xtc_verified_new() -> XtcVerifiedCatalog:
+	return XtcVerifiedCatalog(domain: 0,channel: 0,target: 0,root_version: 0,head_sequence: 0,head_targets_sha256: 0,issued_at: 0,expires_at: 0,pages_fetched: 0,has_more_pages: 0,releases: 0)
+
+pub fn xtc_verified_bind(edit row: XtcVerifiedCatalog, root, head, issued, expires: u64, older: Slice[u8]) -> bool:
+	requires older.len>0 and older.len<=1024
+	facets no_gc, fuel
+	for i in 0..<older.len:
+		if older[i]>1: return false
+	row.domain=1
+	row.channel=2
+	row.target=3
+	row.head_targets_sha256=4
+	row.releases=5
+	row.root_version=root
+	row.head_sequence=head
+	row.issued_at=issued
+	row.expires_at=expires
+	row.pages_fetched=older.len
+	row.has_more_pages=as_u32(older[older.len-1])
+	return true
+
+fn xtc_verified_merge(seq: Slice[u64], src: Slice[u32], edit dst: Slice[u32], width: u32) -> unit:
+	facets no_gc, fuel
+	var base: u32=0
+	while base<src.len:
+		var mid=src.len
+		if width<src.len-base: mid=base+width
+		var end=src.len
+		if width<src.len-mid: end=mid+width
+		var left=base
+		var right=mid
+		for i in base..<end:
+			if right==end or (left<mid and seq[src[left]]>=seq[src[right]]):
+				dst[i]=src[left]
+				left+=1
+			else:
+				dst[i]=src[right]
+				right+=1
+		base=end
+
+// Public pins belong to the API owner. Order zero-based ordinals in
+// its flat page loan. Reverse pages, preserve their internal order,
+// then stably merge by descending sequence, including equal sequences.
+pub fn xtc_verified_order(row: XtcVerifiedCatalog, ends: Slice[u32], seq: Slice[u64], edit order: Slice[u32], edit tmp: Slice[u32]) -> bool:
+	requires row.pages_fetched==ends.len and order.len==seq.len and tmp.len==seq.len
+	facets no_gc, fuel
+	if row.releases!=5 or ends.len==0 or ends.len>1024: return false
+	var prev: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<=prev or ends[i]-prev>64: return false
+		prev=ends[i]
+	if prev!=seq.len: return false
+	var pos: u32=0
+	for i in 0..<ends.len:
+		let page=ends.len-1-i
+		var start: u32=0
+		if page>0: start=ends[page-1]
+		for j in start..<ends[page]:
+			order[pos]=j
+			pos+=1
+	var width: u32=1
+	while width<seq.len:
+		xtc_verified_merge(seq:,src: order,edit dst: tmp,width:)
+		width=width*2
+		// A final run covering the whole input copies the result back.
+		xtc_verified_merge(seq:,src: tmp,edit dst: order,width:)
+		width=width*2
+	return true

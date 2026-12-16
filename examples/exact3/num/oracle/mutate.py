@@ -1,5 +1,7 @@
 """Mutate only the implementation. Compilation failure never counts as refusal."""
 import csv
+import json
+from results import complete, validate
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
@@ -44,7 +46,7 @@ original = [
     ("c: 240|(c>>18)", "c: 241|(c>>18)"),
     ("lead==244 and b>=144", "lead==244 and b>=145"),
     ("c<55296 or c>=57344", "c<55297 or c>=57344"),
-    ("if c==after: skip=true", "if c==after: skip=false"),
+    ("if token==1: skip=true", "if token==1: skip=false"),
     ("next=next+2", "next=next+0"),
     ("end: at, left: cap-at, needed: pos", "end: 0, left: cap-at, needed: pos"),
 ]
@@ -64,6 +66,13 @@ audit = {
     "prefix-js": ("if not num_prefix(edit dst:, at:): return num_reject(cap: dst.len, at:)\n\tlet pos=num_float", "if at>dst.len: return num_reject(cap: dst.len, at:)\n\tlet pos=num_float"),
 }
 more = {
+    "plan-ordinal": ("slot=arg\n", "slot=0\n"),
+    "plan-missing": ("else if arg<argc:", "else if arg<=argc:"),
+    "plan-escape": ("end=i+1\n\t\telse if arg<argc:", "end=i\n\t\telse if arg<argc:"),
+    "plan-origin": ("i=i+2\n\t\tstart=i\n", "i=i+2\n\t\tstart=0\n"),
+    "plan-utf8": ("if not num_utf8(template): return num_reject(cap: rows.len", "if false: return num_reject(cap: rows.len"),
+    "plan-count": ("pos: as_u64(n)+1)", "pos: as_u64(n))"),
+
     "reject-fields": ("end: 0, left: cap, needed: 0, status: 2", "end: cap, left: 0, needed: 0, status: 2"),
     "segment-refusal-cursor": ("pos: 0, next: start, hole: false, status: 2", "pos: 0, next: 0, hole: false, status: 2"),
     "segment-origin": ("template.tail(start)", "template.tail(0)"),
@@ -95,7 +104,13 @@ def followups():
                 continue
             module = Path(file).read_text()
             lines = module.splitlines(keepends=True)
-            n = int(line)-1
+            # num_token now shares brace classification with the action plan.
+            # Relocate original Piece survivors while retaining the archived seed IDs.
+            if file == "piece.lsrk":
+                current = {48: 43, 52: 46, 80: 88, 82: 90}.get(int(line), int(line))
+            else:
+                current = int(line)
+            n = current-1
             # Two > tokens on this line. The mode 4 case already failed.
             if (file, n+1, was) == ("text.lsrk", 112, ">"):
                 was, became = "bits>4294967295", "bits>=4294967295"
@@ -106,6 +121,16 @@ def followups():
             lines[n] = lines[n].replace(was, "" if became == "(removed)" else became)
             yield f"sweep-{i}-{file[:-5]}-{line}", library.replace(module, "".join(lines))
     assert not equivalent
+    with open("oracle/plan-sweep.tsv") as f:
+        for file, line, was, became, result in list(csv.reader(f, delimiter="\t"))[1:]:
+            if result == "refused":
+                continue
+            module = Path(file).read_text()
+            lines = module.splitlines(keepends=True)
+            n = int(line)-1
+            assert library.count(module) == 1 and lines[n].count(was) == 1
+            lines[n] = lines[n].replace(was, became)
+            yield f"plan-sweep-{line}", library.replace(module, "".join(lines))
 
 
 def mutations():
@@ -120,12 +145,15 @@ def run(item):
     path = d/(name+".lsrk")
     wasm = d/(name+".wasm")
     path.write_text(mutated + src[len(library):])
-    p = subprocess.run([laser, "test", path, "--target=native64"], capture_output=True, text=True)
+    p = subprocess.run([laser, "test", path, "--target=native64", "--json"], capture_output=True, text=True)
+    report = json.loads(p.stdout)
     if p.returncode:
-        log = p.stdout + p.stderr
-        failure = next((line for line in log.splitlines() if "FAIL test_num_" in line), None)
-        assert failure, log
+        tests = complete(path, report)
+        failed = [t["name"] for t in tests if t["status"] == "failed"]
+        assert not report["ok"] and failed and len(failed) == report["failed"], (name, p.stderr)
+        failure = f"FAIL {failed[0]}: {len(failed)} failing tests"
     else:
+        validate(path, report)
         # The two decimal window mutants need the generated binary stream.
         path.write_text(mutated + (d/"tests.lsrk").read_text()[len(library):])
         subprocess.run([laser, "build", path, "--target=wasm32", "--lean", "--release", "-o", wasm],

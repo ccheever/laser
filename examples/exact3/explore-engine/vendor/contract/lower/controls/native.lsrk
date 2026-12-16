@@ -1,0 +1,236 @@
+// CL_NONE means the expression has a computed arm. Otherwise the
+// first bad literal handle wins. A zero result admits every leaf.
+fn cl_controls_literals(q: Slice[u8], v: u32, words: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=v
+  var bad: u32=0
+  while p<q.read_u32_le(v):
+    let k=as_u32(q[p+4])
+    if k==1:
+      if words.len>0 and bad==0 and not cl_controls_one(s: q.tail(p+9).take(q.read_u32_le(p+5)), words:): bad=p
+    else if k!=4 and k!=5:
+      return CL_NONE
+    p=cl_controls_child(q:, p: p)
+  return bad
+
+// Bit 0 allows empty, bit 1 allows content. Computed leaves count
+// as content here, as they do for a native title in the reference.
+fn cl_controls_empty(q: Slice[u8], v: u32) -> u32:
+  facets no_gc, fuel
+  var mask: u32=0
+  var p=v
+  while p<q.read_u32_le(v):
+    let k=as_u32(q[p+4])
+    if k==4 or k==5 or k==8:
+      p=cl_controls_child(q:, p: p)
+    else:
+      if k==6 or (k==1 and cl_controls_blank(q.tail(p+9).take(q.read_u32_le(p+5)))):
+        mask=mask|1
+      else:
+        mask=mask|2
+      p=q.read_u32_le(p)
+  return mask
+
+fn cl_controls_bad_attr(q: Slice[u8], list, frames, a: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let name=q.tail(a+9).take(q.read_u32_le(a+5))
+  let v=cl_controls_child(q:, p: a)
+  var code: u32=0
+  if cl_same(a: name, b: b"commandfor"):
+    let command=cl_controls_find(q:, list: list, names: b"command", last: false)
+    if command==0 or cl_controls_literals(q:, v: cl_controls_child(q:, p: command), words: b"close|show-modal|show-popover|toggle-popover")!=0: code=2
+  if cl_controls_one(s: name, words: b"href|action|swipeContent|swipeLeading|swipeTrailing|swipeIndicator|popover"): code=2
+  if cl_same(a: name, b: b"type") and not cl_controls_is(q:, p: a, words: b"button"): code=3
+  if cl_same(a: name, b: b"role") and cl_controls_literals(q:, v:, words: b"button|tab|radio|menuitem|menuitemcheckbox|menuitemradio")!=0: code=4
+  if cl_controls_one(s: name, words: b"backgroundMaterial|glassGroup|glassInteractive|-exact-glass-tint"): code=5
+  if cl_same(a: name, b: b"display") and cl_controls_literals(q:, v:, words: b"flex|none")!=0: code=6
+  if cl_controls_one(s: name, words: b"align-items|justify-content") and cl_controls_literals(q:, v:, words: b"center")!=0: code=7
+  if cl_same(a: name, b: b"flex-direction") and cl_controls_literals(q:, v:, words: b"row|column")!=0: code=8
+  if cl_same(a: name, b: b"buttonStyle"):
+    let bad=cl_controls_literals(q:, v:, words: CL_CONTROLS_BUTTON_STYLES)
+    if bad==CL_NONE:
+      code=10
+    else if bad!=0:
+      return cl_controls_reason(edit dst:, at: a, code: 9, x: q.tail(bad+9).take(q.read_u32_le(bad+5)), y: b"")
+  if code!=0: return cl_controls_reason(edit dst:, at: a, code:, x: name, y: b"")
+  let target=cl_controls_target(q:, a:)
+  let kind=cl_tags_kind(target)
+  var tmp: FixedArray[u8,256]=fixed_new()
+  if kind==0 or kind==5:
+    let n=cl_controls_rows(q:, a:, edit dst: tmp.as_mut_slice())
+    if n==CL_NONE: return CL_NONE
+    for i in 0..<n:
+      if not cl_controls_native_row(as_u32(tmp[i])): return cl_controls_reason(edit dst:, at: a, code: 11, x: name, y: b"")
+    if kind==0:
+      for i in 0..<n:
+        let row=tmp[i]
+        if row==76 or row==111 or row==142:
+          if cl_controls_literals(q:, v:, words: b"")!=0:
+            var why: u32=18
+            if row!=76: why=20
+            return cl_controls_reason(edit dst:, at: a, code: why, x: name, y: b"")
+          let err=cl_controls_motion(q:, frames:, a:, transition: row==76, edit dst:)
+          if err!=0: return err
+  if kind==3:
+    let n=cl_tags_entry(ordinal: target, edit dst: tmp.as_mut_slice())
+    if n==CL_NONE: return CL_NONE
+    let h=tmp.as_slice().take(n).tail(1)
+    if cl_same(a: h, b: b"toggle"):
+      if cl_same(a: name, b: b"toggle") and not cl_controls_find(q:, list: list, names: b"popover", last: false)!=0:
+        return cl_controls_error(edit dst:, at: a, fmt: b"lower-handler-tag\x00`toggle` fires at a popover as it opens or closes (HTML's `ToggleEvent`), never at the button that opens it, and this `button` has no `popover`, so its `toggle` would never run. Write `toggle=` on the element with `popover` (its `newState` says which way it went); to act when it is pressed, use `press`", x: b"", y: b"")
+    else if not cl_controls_one(s: h, words: b"press|focus|blur|focusin|focusout|keycapture|key|keyup|hover"):
+      return cl_controls_reason(edit dst:, at: a, code: 13, x: name, y: b"")
+  return 0
+
+// An animation name borrows its declaration's property sequence. The
+// native set occupies slots 0 through 3 in exact_motion::Property.
+fn cl_controls_keyframes(q, name: Slice[u8], frames: u32) -> bool:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"none"): return true
+  var p=cl_controls_child(q:, p: frames)
+  while p<q.read_u32_le(frames):
+    if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: name):
+      var prop=cl_controls_child(q:, p: p)
+      while prop<q.read_u32_le(p):
+        if as_u32(q[prop+4])>3: return false
+        prop=q.read_u32_le(prop)
+      return true
+    p=q.read_u32_le(p)
+  return false
+
+// Both grammars publish up to eight rows plus one scratch row. The
+// longer row holds 17 scalars and up to 64 pairs for linear easing.
+// Syntax errors defer to the owning motion row's validation.
+fn cl_controls_motion(q: Slice[u8], frames, a: u32, transition: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var rows: FixedArray[f64,1305]=fixed_new()
+  var meta: FixedArray[u32,9]=fixed_new()
+  var v=cl_controls_child(q:, p: a)
+  while v<q.read_u32_le(a):
+    if as_u32(q[v+4])==1:
+      let s=q.tail(v+9).take(q.read_u32_le(v+5))
+      var pos: u32=0
+      if transition:
+        let status=motion_transitions_parse(s:, edit dst: rows.as_mut_slice(), edit meta: meta.as_mut_slice())
+        if status==0:
+          for i in 0..<meta[2]:
+            if rows[pos]>3.0: return cl_controls_reason(edit dst:, at: a, code: 19, x: b"", y: b"")
+            pos+=11+2*motion_anim_index(rows[pos+10])
+      else:
+        let status=motion_animations_parse(s:, linked: true, edit rows: rows.as_mut_slice(), edit meta: meta.as_mut_slice())
+        if status==0:
+          for i in 0..<meta[7]:
+            let name=s.tail(motion_anim_index(rows[pos])).take(motion_anim_index(rows[pos+1]))
+            if not cl_controls_keyframes(q:, name:, frames:): return cl_controls_reason(edit dst:, at: a, code: 21, x: name, y: b"")
+            pos+=17+2*motion_anim_index(rows[pos+16])
+    v=cl_controls_child(q:, p: v)
+  return 0
+
+
+pub fn cl_controls_is_badge(q: Slice[u8], p: u32) -> bool:
+  facets no_gc, fuel
+  if as_u32(q[p+4])!=1 or cl_controls_one(s: q.tail(p+9).take(q.read_u32_le(p+5)), words: b"text|image|button|link|input|select|textarea"): return false
+  let kids=cl_controls_children(q:, node: p)
+  let first=cl_controls_child(q:, p: kids)
+  if first==q.read_u32_le(kids) or q.read_u32_le(first)!=q.read_u32_le(kids) or as_u32(q[first+4])!=1 or not cl_same(a: q.tail(first+9).take(q.read_u32_le(first+5)), b: b"text"): return false
+  let nested=cl_controls_children(q:, node: first)
+  return cl_controls_child(q:, p: nested)==q.read_u32_le(nested)
+
+fn cl_controls_symbol_role(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let table=CL_CONTROLS_SYMBOLS
+  var start: u32=0
+  while start<table.len:
+    var i=start
+    var same=true
+    while i<table.len and table[i]!=124:
+      if i-start>=s.len:
+        same=false
+      else:
+        var c=s[i-start]
+        if c==46 or c==95: c=45
+        if c!=table[i]: same=false
+      i+=1
+    if same and i-start==s.len: return true
+    start=i+1
+  return false
+
+fn cl_controls_symbol(q: Slice[u8], v, icons: u32) -> u32:
+  facets no_gc, fuel
+  if as_u32(q[v+4])==12:
+    if cl_controls_starts(s: q.tail(v+9).take(q.read_u32_le(v+5)), word: b"symbol:"): return 2
+    return 0
+  var p=v
+  var valid: u32=2
+  while p<q.read_u32_le(v):
+    if as_u32(q[p+4])==1:
+      if not cl_controls_starts(s: q.tail(p+9).take(q.read_u32_le(p+5)), word: b"symbol:"): return 0
+      let role=q.tail(p+9).take(q.read_u32_le(p+5)).tail(7)
+      if cl_controls_starts(s: role, word: b"sf/"):
+        if role.len==3: valid=1
+      else if not cl_controls_starts(s: role, word: b"icon|") and not cl_controls_symbol_role(role):
+        var i=cl_controls_child(q:, p: icons)
+        while i<q.read_u32_le(icons) and not cl_same(a: q.tail(i+9).take(q.read_u32_le(i+5)), b: role):
+          i=q.read_u32_le(i)
+        if i==q.read_u32_le(icons): valid=1
+    else if as_u32(q[p+4])!=4 and as_u32(q[p+4])!=5:
+      return 0
+    p=cl_controls_child(q:, p: p)
+  return valid
+
+fn cl_controls_face_row(q: Slice[u8], a: u32, image, symbol: bool) -> u32:
+  facets no_gc, fuel
+  let name=q.tail(a+9).take(q.read_u32_le(a+5))
+  if cl_controls_one(s: name, words: b"class|testId"): return 0
+  let target=cl_tags_attr(name)
+  if cl_tags_kind(target)==0:
+    var rows: FixedArray[u8,256]=fixed_new()
+    let n=cl_tags_entry(ordinal: target, edit dst: rows.as_mut_slice())
+    if n==CL_NONE: return CL_NONE
+    var good=true
+    for i in 1..<n:
+      let id=rows[i]
+      if id==64 or id==65: continue
+      if image:
+        if id!=86 and id!=162 and id!=163: good=false
+      else if id!=75 and id!=77 and id!=73 and id!=68:
+        good=false
+    if good: return 0
+  if image and cl_controls_one(s: name, words: b"width|height"):
+    if symbol: return 24
+    return 23
+  if cl_same(a: name, b: b"role") or cl_controls_starts(s: name, word: b"aria-"): return 25
+  if image and symbol and cl_same(a: name, b: b"color"): return 26
+  return 27
+
+fn cl_controls_face(q: Slice[u8], p, icons: u32, edit mask: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let tag=q.tail(p+9).take(q.read_u32_le(p+5))
+  let image=cl_same(a: tag, b: b"image")
+  if not image and not cl_same(a: tag, b: b"text"): return cl_controls_reason(edit dst:, at: p, code: 22, x: tag, y: b"")
+  let list=cl_controls_child(q:, p: p)
+  let pos=q.read_u32_le(list)
+  let kids=q.read_u32_le(pos)
+  let v=cl_controls_child(q:, p: pos)
+  var symbol: u32=0
+  if image and v<q.read_u32_le(pos): symbol=cl_controls_symbol(q:, v:, icons:)
+  var a=cl_controls_child(q:, p: list)
+  while a<q.read_u32_le(list):
+    if q[a+4]==4: return cl_controls_class_error(q:, a:, edit dst:)
+    let code=cl_controls_face_row(q:, a:, image:, symbol: symbol!=0)
+    if code==CL_NONE: return CL_NONE
+    if code==27: return cl_controls_reason(edit dst:, at: a, code:, x: tag, y: q.tail(a+9).take(q.read_u32_le(a+5)))
+    if code!=0: return cl_controls_reason(edit dst:, at: a, code:, x: q.tail(a+9).take(q.read_u32_le(a+5)), y: b"")
+    a=q.read_u32_le(a)
+  if cl_controls_child(q:, p: kids)<q.read_u32_le(kids): return cl_controls_reason(edit dst:, at: p, code: 28, x: tag, y: b"")
+  if image:
+    if symbol==0: return cl_controls_reason(edit dst:, at: p, code: 31, x: tag, y: b"")
+    if symbol==1: return cl_controls_reason(edit dst:, at: p, code: 32, x: tag, y: b"")
+    mask=2
+  else:
+    if v==q.read_u32_le(pos): return cl_controls_reason(edit dst:, at: p, code: 30, x: tag, y: b"")
+    let empty=cl_controls_empty(q:, v:)
+    if empty==1: return cl_controls_reason(edit dst:, at: p, code: 29, x: tag, y: b"")
+    mask=8
+    if empty==3: mask=9
+  return 0

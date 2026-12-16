@@ -1,0 +1,19 @@
+// Plan values arrive in the independent postorder ABI used by exact-plan.
+@export_abi
+fn ce_drawing_values(input, other: Slice[u8], compare: bool, edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	let v=plan_values_import(edit slots:,edit cells:,data:input)
+	if plan_value_tag(v)!=6: return PLAN_NONE
+	if compare:
+		let b=plan_values_import(edit slots:,edit cells:,data:other)
+		if plan_value_tag(b)!=6: return PLAN_NONE
+		if plan_value_eq(slots:,cells:,a:v,b:): return 1
+		return 0
+	var dst: Arena[u8]=arena_new(0)
+	if not plan_value_to_bytes(slots:,cells:,v:,edit dst:): return PLAN_NONE
+	let n=dst.len
+	if n<=output.len:
+		let copied=plan_writer_into_vec(edit dst:, edit result:output)
+	return n

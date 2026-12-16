@@ -1,0 +1,30 @@
+// The caller carries an opaque copy until finish. The live copy stays in
+// the host image, so a foreign finish can return the original ticket intact.
+pub record OaFlight:
+  session: u64
+  generation: u64
+  request: u64
+  serial: u64
+  epoch: u64
+
+@export_abi
+pub fn oa_begin_refresh(edit state: Slice[u64], session, generation, request: u64) -> u64:
+  if state.len<13: return 0
+  state[3]=state[3]+%1
+  state[4]=1
+  state[5]=session
+  state[6]=generation
+  state[7]=request
+  state[8]=state[3]
+  state[9]=state[0]
+  return state[3]
+
+@export_abi
+pub fn oa_ticket(edit state: Slice[u64], session, generation, request: u64, edit ticket: OaFlight) -> bool:
+  requires state.len>=13
+  ticket.serial=oa_begin_refresh(edit state:, session:, generation:, request:)
+  ticket.session=session
+  ticket.generation=generation
+  ticket.request=request
+  ticket.epoch=state[0]
+  return true

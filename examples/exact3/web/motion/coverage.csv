@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/motion/src/abi.rs,533,src,complete,3,abi.lsrk,K dispatches all 39 exports. C executes storage requests and returns pointers.
 web/motion/src/codec.rs,232,src,complete,3,codec.lsrk,K owns all codec decisions. Binding bypass rejects a pure Rust substitution.
-web/motion/src/lib.rs,500,src,complete,3,lib.lsrk session.lsrk spring.lsrk transitions.lsrk engine.lsrk holds.lsrk gesture.lsrk programs.lsrk contacts.lsrk relations.lsrk recognizers.lsrk diagnostics.lsrk,K owns session and gesture logic including clock and serial rules. Native host lends buffers and locks the shared cursor.
+web/motion/src/lib.rs,500,src,complete,3,lib.lsrk session.lsrk spring.lsrk transitions.lsrk engine.lsrk holds.lsrk gesture.lsrk programs.lsrk contacts.lsrk relations.lsrk recognizers.lsrk diagnostics.lsrk,K owns session and gesture logic including the node index and clock and serial rules. Native host lends buffers and locks the shared cursor. Each public method must complete its K operation.
 web/motion/src/tests.rs,562,test,replayed,3,oracle/replay.lsrk oracle/codec.lsrk oracle/node.lsrk oracle/abi.lsrk,Every original case replayed and run against native K. Web runtime tested with K Wasm.

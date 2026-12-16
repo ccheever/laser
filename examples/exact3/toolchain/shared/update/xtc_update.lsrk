@@ -1,0 +1,42 @@
+from "types.lsrk" import XtcUpdate
+
+pub fn xtc_update_make(status: u32, previous: u32, toolchain: u32, commit: u32, sequence: u64, head_age_seconds: u64, head_future_seconds: u64, head_age_warning: u32) -> XtcUpdate:
+	requires status<=2 and previous>=1 and toolchain>=1 and commit>=1 and head_age_warning<=1
+	return XtcUpdate(status:,previous:,toolchain:,commit:,sequence:,head_age_seconds:,head_future_seconds:,head_age_warning:)
+
+pub record XtcSavedReceipt:
+	sequence: u64
+	head_sha256: u32
+	dated: u32
+	signed_at: u64
+
+pub fn xtc_saved_receipt_make(sequence: u64, head_sha256: u32, dated: u32, signed_at: u64) -> XtcSavedReceipt:
+	requires head_sha256>=1 and dated<=1
+	return XtcSavedReceipt(sequence:,head_sha256:,dated:,signed_at:)
+
+pub record XtcSavedRelease:
+	applied: u32
+	verified: u32
+
+pub fn xtc_saved_release_make(applied: u32, verified: u32) -> XtcSavedRelease:
+	return XtcSavedRelease(applied:,verified:)
+
+// Both times are unsigned. Compute the difference only on its legal side.
+pub fn xtc_update_time(edit row: XtcUpdate,now,signed: u64) -> u32:
+	row.head_age_seconds=0
+	row.head_future_seconds=0
+	row.head_age_warning=0
+	if now>=signed:
+		row.head_age_seconds=now-signed
+		if row.head_age_seconds>259200: row.head_age_warning=1
+	else: row.head_future_seconds=signed-now
+	return row.head_age_warning
+
+pub fn xtc_update_applied(edit row: XtcUpdate) -> bool:
+	if row.status!=1: return false
+	row.status=2
+	return true
+
+pub fn xtc_saved_slot(row: XtcSavedRelease, verified: bool) -> u32:
+	if verified: return row.verified
+	return row.applied

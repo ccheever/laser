@@ -27,7 +27,7 @@ and checks the file-host and SQLite suites. Read coverage.csv for the
 scope of each claim. The other groups retain their Rust implementations
 during this check.
 
-* Lean approved 5 sites and retained 5 checks.
+* Lean approved 7 sites and retained 3 checks.
 * All three arms replayed 848 fixed and seeded vectors and 6 distinct observations. The generated comparison ran 1,000,000 inputs.
 * The check rejected 27 targeted changes and 3 skipped calls.
 * The independent kmutate sweep rejected 40 of 40 changes.

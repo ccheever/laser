@@ -1,0 +1,2 @@
+pub fn count(edit rows: Arena[u32]) -> u32:
+	return rows.len

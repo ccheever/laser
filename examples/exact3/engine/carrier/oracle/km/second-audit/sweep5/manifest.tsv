@@ -1,0 +1,61 @@
+file	line	class	was	became	result	seconds	source
+manifest.lsrk	7	1	and	or	refused	16	return (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122) or b==45 or b==95
+manifest.lsrk	7	1	and	or	refused	14	return (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122) or b==45 or b==95
+manifest.lsrk	11	1	>=	>	SURVIVED	20	if p>=dst.len: return STYLE_BAD
+manifest.lsrk	12	1	d<10	true	refused	11	if d<10: dst[p]=48+d
+manifest.lsrk	23	1	ml	true	refused	21	if ml: limit=2
+manifest.lsrk	26	1	b==34	true	refused	16	if b==34:
+manifest.lsrk	28	1	quotes>limit	false	refused	11	if quotes>limit:
+manifest.lsrk	34	1	==	!=	refused	15	if b==8: p=style_write(edit dst:, p:, s: b"\\b")
+manifest.lsrk	38	1	==	!=	refused	16	else if b==13: p=style_write(edit dst:, p:, s: b"\\r")
+manifest.lsrk	40	1	(b<=31 and b!=10) or b==127	true	refused	15	else if (b<=31 and b!=10) or b==127:
+manifest.lsrk	59	1	encoding>=2 and newline	true	refused	12	if encoding>=2 and newline: p=style_write(edit dst:, p:, s: b"\n")
+manifest.lsrk	60	1	encoding==1 or encoding==3	false	refused	17	if encoding==1 or encoding==3: p=style_write(edit dst:, p:, s:)
+manifest.lsrk	60	1	or	and	refused	21	if encoding==1 or encoding==3: p=style_write(edit dst:, p:, s:)
+manifest.lsrk	79	1	b==39	true	refused	20	if b==39:
+manifest.lsrk	89	1	b==92	true	refused	12	if b==92: escape=true
+manifest.lsrk	89	1	b==92	false	refused	14	if b==92: escape=true
+manifest.lsrk	90	1	b==10	false	refused	16	else if b==10: newline=true
+manifest.lsrk	91	1	<=	<	SURVIVED	14	else if b!=9 and (b<=31 or b==127): codes=true
+manifest.lsrk	91	1	true	false	refused	10	else if b!=9 and (b<=31 or b==127): codes=true
+manifest.lsrk	91	1	and	or	refused	17	else if b!=9 and (b<=31 or b==127): codes=true
+manifest.lsrk	94	1	and	or	refused	14	else if not codes and singles==0 and not newline: encoding=1
+manifest.lsrk	95	1	not codes and not escape and doubles<=2	true	refused	16	else if not codes and not escape and doubles<=2: encoding=2
+manifest.lsrk	96	1	not codes and singles<=2	true	refused	17	else if not codes and singles<=2: encoding=3
+manifest.lsrk	110	1	not	(removed)	refused	16	if not ec_bare(b): bare=false
+manifest.lsrk	110	1	not ec_bare(b)	false	refused	10	if not ec_bare(b): bare=false
+manifest.lsrk	110	1	false	true	refused	14	if not ec_bare(b): bare=false
+manifest.lsrk	111	1	true	false	refused	16	if b==39: single=true
+manifest.lsrk	113	1	b==92	false	refused	16	else if b==92: escape=true
+manifest.lsrk	116	1	not	(removed)	refused	14	if not codes and not escape and not double: return ec_toml_quoted(s:, encoding: 0, newline: false, edit dst:, pos:)
+manifest.lsrk	116	1	and	or	refused	19	if not codes and not escape and not double: return ec_toml_quoted(s:, encoding: 0, newline: false, edit dst:, pos:)
+manifest.lsrk	160	1	mag>0x7ff0000000000000	false	refused	20	if mag>0x7ff0000000000000: return style_write(edit dst:, p:, s: b"nan")
+manifest.lsrk	161	1	==	!=	refused	14	if mag==0:
+manifest.lsrk	166	1	!=	==	refused	14	if w.status!=0: return STYLE_BAD
+manifest.lsrk	172	1	whole	true	refused	14	if whole: return style_write(edit dst:, p: q, s: b".0")
+manifest.lsrk	194	1	>	>=	refused	13	while used>1 and digits[used-1]==48: used-=1
+manifest.lsrk	204	1	!=	==	refused	14	if kind!=11:
+manifest.lsrk	216	1	(time&0x80000000)==0	true	refused	14	if (time&0x80000000)==0: return p
+manifest.lsrk	219	1	offset>=1440	true	refused	15	if offset>=1440:
+manifest.lsrk	239	1	true	false	refused	13	let n=base_digits(bits:, is_signed: true, edit dst: dst.tail_mut(pos))
+manifest.lsrk	242	1	kind>=10 and kind<=13	true	refused	15	if kind>=10 and kind<=13: return ec_toml_datetime(e:, a:, edit dst:, pos:)
+manifest.lsrk	269	1	!=	==	refused	14	while c!=0:
+manifest.lsrk	269	1	c!=0	false	refused	14	while c!=0:
+manifest.lsrk	274	1	==	!=	refused	14	if rootbad and (e[path+7]==0 or text[e[path+5]]!=47): return path
+manifest.lsrk	292	1	==	!=	refused	17	if bad==0: return p
+manifest.lsrk	302	1	false	true	refused	16	var done=false
+manifest.lsrk	321	1	==	!=	refused	15	if e[n]==5: p=style_write(edit dst:, p:, s: b"]")
+manifest.lsrk	336	1	true	false	refused	21	if e[a]==6: return true
+manifest.lsrk	339	1	!=	==	refused	14	while c!=0:
+manifest.lsrk	350	1	and	or	refused	14	while c!=0 and not ec_toml_struct(e:, a: c): c=e[c+11]
+manifest.lsrk	360	1	e[e[up+1]]<=4	false	refused	20	if e[e[up+1]]<=4: depth+=1
+manifest.lsrk	371	1	e[e[at+1]]<=4	false	refused	14	if e[e[at+1]]<=4:
+manifest.lsrk	373	1	==	!=	refused	20	if keyed==level: found=at
+manifest.lsrk	388	1	c!=0	false	refused	14	while c!=0:
+manifest.lsrk	397	1	n!=registry and e[n+1]==registry	true	refused	17	if n!=registry and e[n+1]==registry: path=base_toml_get(events: e, text:, parent: n, key: b"path")
+manifest.lsrk	397	1	==	!=	refused	14	if n!=registry and e[n+1]==registry: path=base_toml_get(events: e, text:, parent: n, key: b"path")
+manifest.lsrk	405	1	p==STYLE_BAD-5	false	SURVIVED	20	if p==STYLE_BAD-5: return p
+manifest.lsrk	405	1	p==STYLE_BAD-5	true	refused	17	if p==STYLE_BAD-5: return p
+manifest.lsrk	424	1	e[n]<=4	false	refused	16	if e[n]<=4:
+manifest.lsrk	439	1	e[parent]<=4	false	refused	13	if e[parent]<=4: sibling=ec_toml_next_struct(e:, from: sibling)
+manifest.lsrk	444	1	p==STYLE_BAD	true	refused	14	if p==STYLE_BAD: return STYLE_BAD-3

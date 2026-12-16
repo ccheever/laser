@@ -503,3 +503,34 @@ pub fn test_ga_receipt_boundary() -> bool:
 	if ga_refused_same(a: w.as_slice(), b: w.as_slice(), x: b"a", y: b"ab"): return false
 	if ga_refused_same(a: w.as_slice().take(9), b: w.as_slice(), x: b"", y: b""): return false
 	return not ga_refused_same(a: w.as_slice(), b: w.as_slice().take(9), x: b"", y: b"")
+
+@export_abi
+pub fn test_ga_ledger_seed() -> bool:
+	var l: FixedArray[u64,4]=fixed_new()
+	var r: FixedArray[u64,4]=fixed_new()
+	let init=ga_ledger_init(edit state: l.as_mut_slice(), seed: 39)
+	let other=ga_ledger_init(edit state: r.as_mut_slice(), seed: 0)
+	let empty=r.as_slice().take(0)
+	return not ga_ledger_equal(left: l.as_slice(), right: r.as_slice(), a: empty, b: empty, last_a: empty, last_b: empty)
+
+@export_abi
+pub fn test_ga_silence_edge() -> bool:
+	var samples: FixedArray[f32,7]=fixed_new()
+	var f: FixedArray[u64,15]=fixed_new()
+	var e: FixedArray[u64,7]=fixed_new()
+	var buf: FixedArray[u8,96]=fixed_new()
+	e[0]=2
+	let none=e.as_slice().take(0)
+	let msg=b"audio mix was silent (peak=0.000001, -120.0 dBFS)"
+	for edge in 0..<3:
+		for j in 0..<7:
+			samples[j]=f32_from_bits(0x357fffff+edge)
+		for n in 1..<8:
+			let init=ga_facts(rate: 44100, samples: samples.as_slice().take(n), levels: none, onsets: none, dropped: 0, late: 0, edit dst: f.as_mut_slice())
+			if (f[8]!=0)!=(edge<2): return false
+			if edge==1:
+				let length=ga_finding(f: f.as_slice(), e: e.as_slice(), ordinal: 0, edit dst: buf.as_mut_slice())
+				if length!=msg.len: return false
+				for j in 0..<length:
+					if buf[j]!=msg[j]: return false
+	return true

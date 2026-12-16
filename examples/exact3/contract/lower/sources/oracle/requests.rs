@@ -1,6 +1,5 @@
 /// Inside the Rust reference module, so paging stays private.
 pub fn vectors() {
-    use crate::{Pack, packet};
     let mut cases = Vec::new();
     for line in served_lines() {
         let s = include_str!("products.contract")
@@ -181,7 +180,25 @@ pub fn vectors() {
         d.lines.push(make("pointer", vec![Quoted("".into())]));
         cases.push((d, vec![]));
     }
-    for (i, (mut d, params)) in cases.into_iter().enumerate() {
+    emit(cases);
+}
+
+pub fn header_boundaries() {
+    let mut cases = Vec::new();
+    for suffix in ["/", "0", "8", "9", ":", "@", "A", "Z", "[", "a", "z", "{"] {
+        let input = include_str!("products.contract").replace(
+            "collection items:",
+            &format!("  header \"X-Build-{suffix}\" \"v\"\ncollection items:"),
+        );
+        let file = contract_syntax::parse(&input).unwrap();
+        cases.push((file.sources[0].clone(), vec![]));
+    }
+    emit(cases);
+}
+
+fn emit(cases: Vec<(SourceDecl, Vec<Ty>)>) {
+    use crate::{Pack, packet};
+    for (mut d, params) in cases {
         for (j, line) in d.lines.iter_mut().enumerate() {
             line.span.line = 5 + crate::pack::count(j);
         }
@@ -248,7 +265,6 @@ pub fn vectors() {
                 }
             }
         }
-        let _ = i;
         packet(6, &p, &args, &a, &text);
     }
 }

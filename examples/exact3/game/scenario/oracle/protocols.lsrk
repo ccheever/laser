@@ -606,3 +606,11 @@ pub fn test_sc_protocol_header() -> bool:
 	if sc_header(name: b"a",why: b"xyz",refused: true,edit meta: meta.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=4: return false
 	if base_compare(a: bytes.as_slice(),b: b"axyz")!=0: return false
 	return sc_entry_tick(tag: 0,message: 12,cue: 7)==12 and sc_entry_tick(tag: 1,message: 12,cue: 7)==7
+
+@export_abi
+pub fn test_sc_resim_tick() -> bool:
+	let max: u64=18446744073709551615
+	if sc_resim_tick(start: 3,offset: 0)!=3: return false
+	if sc_resim_tick(start: max-1,offset: 1)!=max: return false
+	if sc_resim_tick(start: max-1,offset: 2)!=0: return false
+	return sc_resim_tick(start: max,offset: 2)==1

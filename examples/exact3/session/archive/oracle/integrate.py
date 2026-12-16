@@ -1,6 +1,7 @@
 """Install only the archive adapter in an independent scratch workspace."""
 import os, re, shutil, hashlib
 from pathlib import Path
+from probes import replacement
 
 def install(ws, work, abi):
     src=ws/"session/src/abandoned.rs"
@@ -38,11 +39,18 @@ def install(ws, work, abi):
         HIT.call_once(||if let Some(dir)=std::env::var_os("SES_HITS"){
             std::fs::write(std::path::Path::new(&dir).join("NAME"),"").unwrap();
         });
-    }''').replace("NAME",m[1])
+        if std::env::var("SES_REPLACE").as_deref()==Ok("NAME") && !std::thread::panicking() {
+            let previous = out_ret;
+            out_ret = REPLACEMENT;
+            if previous != out_ret {
+                std::fs::write(std::env::var_os("SES_SENTINEL").unwrap(),"NAME").unwrap();
+            }
+        }
+    }''').replace("NAME",m[1]).replace("REPLACEMENT",replacement(m[1]))
     code,n=re.subn(r"(?m)^    let st = unsafe \{ laser_(ses_archive_\w+)\(.*$",hit,(abi/"port.rs").read_text())
     assert n>0
     # Change only the measured lengths passed to K in a separate run of
-    # the existing oversized test. K must assign both typed slot routes.
+    # the existing oversized test. K must assign both paged routes.
     begin="    let st = unsafe { laser_ses_archive_route("
     assert code.count(begin)==1
     code=code.replace(begin, """    let (words,bytes)=if std::env::var_os("SES_MEASURE_PROBE").is_some() {
@@ -126,32 +134,53 @@ def skip_controls(ws,work,report):
     required=set(re.findall(r"k::(ses_archive_\w+)\(",Path("oracle/adapter/store.rs").read_text()))
     contract=set(Path("oracle/bindings.txt").read_text().split())
     assert contract and contract==required,contract.symmetric_difference(required)
-    assert required==set(report["exact-session"]["bindings"]),required.symmetric_difference(report["exact-session"]["bindings"])
-    rejected={}
-    for name in sorted(required):
-        case="oversized_newer_generation_does_not_return_older_spilled_generation"
-        if name.endswith(("_defaults","_expired_count","_disk_bytes","_ram_len","_check")):
-            case="ram_cap_and_16mib_disk_ring_enforce_bounds_provenance_expired_and_stale_generation"
-        if name.endswith(("_get_ram","_has_ram_ticket")):
-            case="answer_authorization_counts_held_and_archived_lookups"
-        with tempfile.TemporaryDirectory(dir=work) as tmp:
-            marker=Path(tmp)/"skip"
-            p=subprocess.run([exe,case],cwd=ws/"session",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
-                env=dict(os.environ,TMPDIR=tmp,SES_SKIP=name,SES_SENTINEL=str(marker)),timeout=60)
-            (work/(name+".log")).write_text(p.stdout)
-            assert marker.is_file() and marker.read_text()==name, (name,p.stdout[-500:])
-            leaked=bool(list(Path(tmp).glob("exact-abandoned-*")))
-            assert p.returncode!=0 or leaked,(name,p.stdout[-500:])
-            rejected[name]=dict(case=case,exit=p.returncode,leak=leaked)
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         case="oversized_newer_generation_does_not_return_older_spilled_generation"
+        hits=Path(tmp)/"calls"
+        hits.mkdir()
         p=subprocess.run([exe,case],cwd=ws/"session",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
-            env=dict(os.environ,TMPDIR=tmp,SES_MEASURE_PROBE=tmp),timeout=60)
+            env=dict(os.environ,TMPDIR=tmp,SES_MEASURE_PROBE=tmp,SES_HITS=str(hits)),timeout=60)
         routes=sorted(int(path.name) for path in Path(tmp).iterdir() if path.name.isdigit())
         assert p.returncode==0 and "1 passed" in p.stdout and routes==[0xfffffffe,0xffffffff],(routes,p.stdout[-1000:])
-        report["synthetic_sizes"]=dict(case=case,routes=routes,exit=p.returncode)
-    report["skip_rejected"]=rejected
-    print(len(rejected),"skipped bindings rejected",flush=True)
+        measured={x.name for x in hits.iterdir()}
+        report["synthetic_sizes"]=dict(case=case,routes=routes,exit=p.returncode,bindings=sorted(measured))
+    ordinary=set(report["exact-session"]["bindings"])
+    overflow={"ses_archive_plan","ses_archive_page","ses_archive_compact"}
+    assert required-overflow<=ordinary,required-overflow-ordinary
+    assert overflow<=measured,overflow-measured
+    assert required==ordinary|measured,required.symmetric_difference(ordinary|measured)
+    report["masked_replacements"]={}
+    for action,field in [("SES_SKIP","skip_rejected"),("SES_REPLACE","replacement_rejected")]:
+        rejected={}
+        for name in sorted(required):
+            case="oversized_newer_generation_does_not_return_older_spilled_generation"
+            if name.endswith(("_defaults","_expired_count","_disk_bytes","_ram_len","_check","_access","_window")):
+                case="ram_cap_and_16mib_disk_ring_enforce_bounds_provenance_expired_and_stale_generation"
+            if name.endswith(("_get_ram","_has_ram_ticket")):
+                case="answer_authorization_counts_held_and_archived_lookups"
+            with tempfile.TemporaryDirectory(dir=work) as tmp:
+                marker=Path(tmp)/"signal"
+                env=dict(os.environ,TMPDIR=tmp,SES_SENTINEL=str(marker))
+                env[action]=name
+                if name in overflow:
+                    env["SES_MEASURE_PROBE"]=tmp
+                p=subprocess.run([exe,case],cwd=ws/"session",text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                    env=env,timeout=180)
+                (work/(action+"-"+name+".log")).write_text(p.stdout)
+                assert marker.is_file() and marker.read_text()==name, (action,name,p.stdout[-500:])
+                leaked=bool(list(Path(tmp).glob("exact-abandoned-*")))
+                row=dict(case=case,exit=p.returncode,leak=leaked,synthetic=name in overflow)
+                if p.returncode!=0 or leaked:
+                    rejected[name]=row
+                else:
+                    # A held capability can already give the same stale
+                    # verdict as an archive hit. Require the exact getter
+                    # comparison in both modes for this masked result.
+                    assert (action,name)==("SES_REPLACE","ses_archive_get_ram"),(action,name,p.stdout[-500:])
+                    assert "1 passed" in p.stdout
+                    report["masked_replacements"][name]=row
+        report[field]=rejected
+        print(len(rejected),field,flush=True)
 
 def compare(ctrl,tested):
     tested["only_with_k"]=sorted(set(tested["failures"])-set(ctrl["failures"]))
@@ -171,4 +200,12 @@ def comparison(report):
         assert "inventory_sha256" in compare(ctrl,dict(ctrl,inventory_sha256="changed"))
     archive=report["rung3"]["exact-session"]
     ok=not any(changes.values()) and bool(archive["archive_passed"]) and bool(report["rung3"]["skip_rejected"])
+    integrated=report["rung3"]
+    masked=integrated["masked_replacements"]
+    ok=ok and set(integrated["skip_rejected"])==set(integrated["replacement_rejected"])|set(masked)
+    if masked:
+        assert set(masked)=={"ses_archive_get_ram"}
+        for route in ("ordinary","paged"):
+            controls=report["rung2"]["queries"][route]["controls"]["get_ram"]
+            assert controls["change"] and controls["rust"]
     return dict(ok=ok,changed=changes)

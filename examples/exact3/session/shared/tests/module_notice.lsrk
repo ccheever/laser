@@ -1,0 +1,16 @@
+pub fn test_ses_notice() -> bool:
+	var a=ses_notice_empty()
+	var dst: FixedArray[u32,1]=fixed_new()
+	if ses_notice_bind(edit slot: a,epoch: 0,ticket: 0,tag: 0,payload: 0): return false
+	for i in 0..<3:
+		if not ses_notice_bind(edit slot: a,epoch: 0,ticket: 3,tag: i,payload: i+1): return false
+		if ses_notice_bind(edit slot: a,epoch: 0,ticket: 5,tag: i,payload: 9): return false
+		if ses_notice_take(edit slot: a,epoch: 1,ticket: 3,edit payload: dst.as_mut_slice())!=0: return false
+		var ticket: u64=4
+		if i==0:
+			if ses_notice_take(edit slot: a,epoch: 0,ticket: 4,edit payload: dst.as_mut_slice())!=0: return false
+			ticket=3
+		if ses_notice_take(edit slot: a,epoch: 0,ticket:,edit payload: dst.as_mut_slice())!=i+1: return false
+		if dst[0]!=i+1 or a.payload!=0: return false
+		if ses_notice_take(edit slot: a,epoch: 0,ticket:,edit payload: dst.as_mut_slice())!=0: return false
+	return true

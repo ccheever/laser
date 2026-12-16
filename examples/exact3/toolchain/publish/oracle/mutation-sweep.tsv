@@ -47,3 +47,57 @@ publish/legs.lsrk	37	1	!=	==	refused	3	if not passed or status.len!=8 or not sta
 publish/legs.lsrk	42	1	commands[i]!=1	false	refused	3	if commands[i]!=1: return false
 publish/legs.lsrk	43	1	!=	==	refused	3	if commands.len==0 or order.len==0 or ranges.len%4!=0 or ranges.len/4!=order.len: return false
 publish/legs.lsrk	59	1	not xtc_leg_sink(data:,ranges:,start: 0,end: n,edit order:)	true	refused	3	if not xtc_leg_sink(data:,ranges:,start: 0,end: n,edit order:): return false
+publish/pages.lsrk	9	1	state.len!=3	true	refused	2	if state.len!=3: return 255
+publish/pages.lsrk	17	1	count!=state[2] or i>count	true	refused	3	if count!=state[2] or i>count: return 255
+publish/pages.lsrk	17	1	!=	==	refused	3	if count!=state[2] or i>count: return 255
+publish/pages.lsrk	17	1	or	and	refused	3	if count!=state[2] or i>count: return 255
+publish/pages.lsrk	20	1	xtc_pages_finish(edit job:,op:,index: i,ok:)==255	false	refused	0	if xtc_pages_finish(edit job:,op:,index: i,ok:)==255: return 255
+publish/pages.lsrk	20	1	xtc_pages_finish(edit job:,op:,index: i,ok:)==255	true	refused	0	if xtc_pages_finish(edit job:,op:,index: i,ok:)==255: return 255
+publish/reader.lsrk	7	1	dst.len!=64	true	refused	2	if dst.len!=64: return false
+publish/reader.lsrk	7	1	false	true	refused	2	if dst.len!=64: return false
+publish/reader.lsrk	7	1	!=	==	refused	3	if dst.len!=64: return false
+publish/reader.lsrk	7	1	dst.len!=64	false	refused	3	if dst.len!=64: return false
+publish/reader.lsrk	13	1	current.len!=64	false	refused	3	if current.len!=64: return 255
+publish/reader.lsrk	13	1	current.len!=64	true	refused	3	if current.len!=64: return 255
+publish/signer.lsrk	9	1	<	<=	refused	3	if state.len!=7 or note.len<64 or state[0]>8: return 255
+publish/signer.lsrk	26	1	==	!=	refused	3	if op == 11: return op+256*xtc_stage_copy(s: b"name the signing key file",edit dst: note)
+publish/signer.lsrk	28	1	op == 13	false	refused	3	if op == 13: return op+256*xtc_stage_copy(s: b"use the private key that matches the pinned public key",edit dst: note)
+publish/signer.lsrk	36	1	kind==1	true	refused	3	if kind==1: extra=8
+publish/signer.lsrk	44	1	kind==1	false	refused	3	if kind==1:
+publish/signer.lsrk	46	1	kind==2	true	refused	3	if kind==2:
+publish/receipt_install.lsrk	8	1	state.len!=4	false	refused	3	if state.len!=4: return 255
+publish/receipt_install.lsrk	14	1	!=	==	refused	3	if op>6 or state[1]!=row.trust or state[2]!=0: return 255
+publish/receipt_install.lsrk	15	1	==	!=	refused	3	if not trusted and (op==3 or op==4): return 255
+publish/receipt_install.lsrk	15	1	or	and	refused	3	if not trusted and (op==3 or op==4): return 255
+publish/receipt_install.lsrk	15	1	not trusted and (op==3 or op==4)	false	refused	3	if not trusted and (op==3 or op==4): return 255
+publish/receipt_install.lsrk	22	1	row.pending==1 or row.pending==3	true	refused	3	if row.pending==1 or row.pending==3: state[3]=384
+publish/trustledger.lsrk	8	1	!=	==	refused	3	if job.len!=5 or (present and not commit): return 255
+publish/trustledger.lsrk	12	1	<	<=	refused	0	for word in 1..<5:
+publish/trustledger.lsrk	16	1	>	>=	refused	4	if job[0]>8 or (not commit and job[0]>2): return 255
+publish/trustledger.lsrk	17	1	!=	==	refused	5	if job[1]!=row.floor or job[2]!=row.raw or job[3]!=0: return 255
+publish/trustledger.lsrk	20	1	xtc_trustledger_finish(edit row:,op: job[0],reply:)==255	true	refused	0	if xtc_trustledger_finish(edit row:,op: job[0],reply:)==255: return 255
+publish/trustledger.lsrk	20	1	==	!=	refused	4	if xtc_trustledger_finish(edit row:,op: job[0],reply:)==255: return 255
+publish/durable.lsrk	11	1	reply==0	true	refused	4	if reply==0:
+publish/durable.lsrk	13	1	reply==3	false	refused	4	else if reply==3:
+publish/durable.lsrk	18	1	>	>=	refused	4	if op<row.pending or op>row.pending+2: return 255
+publish/durable.lsrk	19	1	reply>2	false	refused	4	if reply>2: return 255
+publish/durable.lsrk	21	1	==	!=	refused	5	let _=xtc_durable_finish(edit row:,op:,ok: reply==1)
+publish/durable.lsrk	25	1	row.pending==4	true	refused	4	if row.pending==4: token[2]=384
+publish/headlog.lsrk	6	1	cursor.len!=2 or cursor[1]!=0	true	refused	4	if cursor.len!=2 or cursor[1]!=0: return false
+publish/headlog.lsrk	11	1	cursor[0]>count	true	refused	4	if cursor[0]>count: return false
+publish/headlog.lsrk	11	1	false	true	refused	4	if cursor[0]>count: return false
+publish/headlog.lsrk	13	1	not xtc_ledger_visit(edit row:,slot: cursor[0],commit:,key:)	false	refused	0	if not xtc_ledger_visit(edit row:,slot: cursor[0],commit:,key:): return false
+publish/headlog.lsrk	13	1	not xtc_ledger_visit(edit row:,slot: cursor[0],commit:,key:)	true	refused	0	if not xtc_ledger_visit(edit row:,slot: cursor[0],commit:,key:): return false
+publish/headlog.lsrk	13	1	not	(removed)	refused	4	if not xtc_ledger_visit(edit row:,slot: cursor[0],commit:,key:): return false
+publish/held.lsrk	6	1	or	and	refused	4	if kind<4 or kind>6 or reply>2: return 255
+publish/held.lsrk	6	1	kind<4 or kind>6 or reply>2	false	refused	4	if kind<4 or kind>6 or reply>2: return 255
+publish/held.lsrk	6	1	kind<4 or kind>6 or reply>2	true	refused	4	if kind<4 or kind>6 or reply>2: return 255
+publish/held.lsrk	6	1	or	and	refused	4	if kind<4 or kind>6 or reply>2: return 255
+publish/held.lsrk	6	1	>	>=	refused	4	if kind<4 or kind>6 or reply>2: return 255
+publish/held.lsrk	9	1	reply==0	false	refused	4	if reply==0: return op
+publish/staged.lsrk	8	1	op!=0	true	refused	4	if op!=0:
+publish/staged.lsrk	8	1	op!=0	false	refused	4	if op!=0:
+publish/staged.lsrk	9	1	op>3 or (op==3 and not seen)	true	refused	4	if op>3 or (op==3 and not seen): return 255
+publish/staged.lsrk	9	1	op>3 or (op==3 and not seen)	false	refused	4	if op>3 or (op==3 and not seen): return 255
+publish/staged.lsrk	9	1	not	(removed)	refused	4	if op>3 or (op==3 and not seen): return 255
+publish/staged.lsrk	9	1	and	or	refused	4	if op>3 or (op==3 and not seen): return 255

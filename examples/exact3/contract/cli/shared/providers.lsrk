@@ -1,0 +1,32 @@
+from "injectors.lsrk" import CliLinkBucket, CliComponentLink, cli_link_bind, cli_link_first
+
+// One cursor per injection query. The index is held immutably until
+// the cursor is finished, even while another key is traversed.
+pub record CliProviderCursor:
+	key: u32
+	link: u32
+	left: u32
+
+pub fn cli_provide(edit providers: Arena[CliLinkBucket], edit links: Arena[CliComponentLink], component: u32, names: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	requires component!=4294967295
+	for i in 0..<names.len:
+		if names[i]>=providers.len: return false
+	// A short row store aborts construction of this unpublished map.
+	for i in 0..<names.len:
+		if not cli_link_bind(edit keys: providers,edit links:,key: names[i],component:): return false
+	return true
+
+pub fn cli_provided_by(providers: Arena[CliLinkBucket], key: u32) -> CliProviderCursor:
+	let first=cli_link_first(providers,key)
+	var count: u32=0
+	if key<providers.len: count=providers.at(key).count
+	return CliProviderCursor(key: key,link: first,left: count)
+
+pub fn cli_provider_next(links: Arena[CliComponentLink], edit cursor: CliProviderCursor) -> u32:
+	if cursor.left==0 or cursor.link>=links.len: return 4294967295
+	let row=links.at(cursor.link)
+	if row.key!=cursor.key: return 4294967295
+	cursor.link=row.next
+	cursor.left-=1
+	return row.component

@@ -3,7 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
+from test_report import OPTIONS, validate as check_report
 import shutil
 import subprocess
 import sys
@@ -25,13 +25,18 @@ def test(work):
         return result.stdout
 
     laser=os.environ['LASER']
-    native=run(laser,'test','test.lsrk')
-    a,b=map(int,re.search(r'(\d+)/(\d+) passed',native).groups())
-    assert a and a==b
-    run(laser,'build','test.lsrk','--release','--lean','--target=wasm32','-o','tests.wasm')
-    wasm=int(run('node',root/'oracle/schedule/wasm.js'))
-    assert a==wasm
-    report.update(native=a, wasm=wasm, native_arms=3)
+    total=0
+    # The registration graph goes last. publish.py reuses its Wasm
+    # binary to check invalid calls against the exact build tested here.
+    for path in [*sorted(folder.glob('*_test.lsrk')), folder/'test.lsrk']:
+        a=check_report(run(laser,'test',path.name,*OPTIONS),path.name)
+        run(laser,'build',path.name,'--release','--lean','--target=wasm32','-o','tests.wasm')
+        wasm=int(run('node',root/'oracle/schedule/wasm.js'))
+        assert a==wasm
+        if path.name!='test.lsrk':
+            run('node',root/'shared'/path.name.replace('_test.lsrk','_edges.js'))
+        total+=a
+    report.update(native=total, wasm=total, native_arms=3)
     (work/'shared.json').write_text(json.dumps(report,indent=2)+'\n')
 
 if __name__=='__main__':

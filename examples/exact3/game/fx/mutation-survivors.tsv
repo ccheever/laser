@@ -3,8 +3,8 @@ admission.lsrk	110	17	true	false	Only strictly descending keys use the reverse s
 definition.lsrk	67	6	burst	false	A surviving burst has offset <= elapsed < period. Its quotient and the remainder borrow are both zero.
 effect.lsrk	119	16	>=	>	Birth 1 cannot round to 2^24 because interval < 2^24 and the preceding f32 is 2^24 - 1. Reaching equality later requires interval at least 65535.99, where the first candidate has relative error below 0.000008 including f32 rounding. The loop exits at birth 1.
 history.lsrk	14	6	>	>=	At equal ticks both saturating subtraction and the early return produce zero.
-history.lsrk	174	6	<=	<	At u32::MAX the integer is exact in i64 and f64. Rounding once to f32 gives the same bits.
-owner.lsrk	4	30	false	true	A mismatched image is never written. create_history already checks the length and change ignores this private boolean.
-owner.lsrk	21	98	false	true	The setup failure branch is unreachable after checking n != 0 and pushing exactly n words. fx_setup recomputes the same length from unchanged arguments.
+history.lsrk	162	8	>	>=	At equal horizons assigning old to horizon stores its existing value. No counter, elapsed tick or other state changes.
+owner.lsrk	5	30	false	true	A mismatched image is never written. create_history already checks the length and change ignores this private boolean.
+owner.lsrk	12	21	and	or	The only caller of fx_prepare_row checks both input lengths before the call and passes a fixed 192-byte array. All three conditions hold on every call, so weakening the private precondition changes no result.
 shader.lsrk	102	15	>=	>	Distinct token names cannot start at the same byte. If both are missing, the shared end sentinel fails the following comparison or final length check.
 shader.lsrk	102	23	>=	>	Distinct token names cannot start at the same byte. If both are missing, the shared end sentinel fails the following comparison or final length check.

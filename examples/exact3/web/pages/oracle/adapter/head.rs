@@ -28,7 +28,18 @@ pub(crate) fn helper(plan: &Plan, census: &Census) -> String {
     let on = enabled(plan);
     let title = crate::resource::quote(&census.title);
     let split = crate::routes::split::selected(plan);
-    text(|dst| k::web_head_emit(on, census.fragment.is_some(), split, title.as_bytes(), dst))
+    let result =
+        text(|dst| k::web_head_emit(on, census.fragment.is_some(), split, title.as_bytes(), dst));
+    if std::env::var_os("PAGES_HELPERS").is_some() {
+        use crate::pages_bridge::{hex, record};
+        record(format!(
+            "helper {on} {} {split} {} {}",
+            census.fragment.is_some(),
+            hex(&title),
+            hex(&result)
+        ));
+    }
+    result
 }
 pub(crate) fn patch_end(plan: &Plan, census: &Census) -> &'static str {
     if k::web_pages_patch_end(enabled(plan), census.fragment.is_some()).unwrap() {
@@ -68,6 +79,7 @@ pub(crate) struct KnownUrls {
     bytes: Vec<u8>,
     ends: Vec<u32>,
     state: [u64; 2],
+    index: Vec<u32>,
 }
 
 impl KnownUrls {
@@ -83,7 +95,9 @@ impl KnownUrls {
         limit: usize,
     ) -> Self {
         let static_urls = crate::static_pages::enumerated_urls(plan).unwrap_or_default();
-        let (bytes, ends) = pack(docs.iter().map(|p| p.0.as_str()));
+        // An empty ends vector cannot encode even an empty table.
+        // Preserve the failure for insert, whose Rust signature is fallible.
+        let (bytes, ends) = pack(docs.iter().map(|p| p.0.as_str())).unwrap_or_default();
         let flags: Vec<_> = docs
             .iter()
             .map(|(url, file)| {
@@ -96,6 +110,7 @@ impl KnownUrls {
         Self {
             bytes,
             ends,
+            index: Vec::new(),
             state: [count.into(), limit as u64],
         }
     }
@@ -106,13 +121,22 @@ impl KnownUrls {
     fn insert(&mut self, url: &str) -> Result<bool, String> {
         let len = self.bytes.len();
         let count = self.ends.len();
-        self.bytes.resize(len + url.len(), 0);
+        if count == 0 {
+            return Err(crate::pages_bridge::WIDTH.into());
+        }
+        crate::pages_bridge::end(count, 1)?;
+        self.bytes
+            .resize(crate::pages_bridge::end(len, url.len())? as usize, 0);
+        if self.index.len() <= count * 2 {
+            self.index = vec![0; count.next_power_of_two() * 2 + 1];
+        }
         self.ends.push(0);
         let r = k::web_pages_admit(
             url.as_bytes(),
             &mut self.bytes,
             &mut self.ends,
             &mut self.state,
+            &mut self.index,
         )
         .unwrap();
         if r == 1 {

@@ -15,6 +15,7 @@ impl DerefMut for Entry {
 impl Entry { const BACK_GUARDED:u32=1<<31; }
 include!(concat!(env!("RUST_TREE"),"/scene/src/presented_stack.rs"));
 
+#[cfg(not(compare_stack))]
 fn main(){
     let mut dst=std::fs::File::create("positions.bin").unwrap();
     let mut put=|x:u64|dst.write_all(&x.to_le_bytes()).unwrap();
@@ -43,4 +44,42 @@ fn main(){
             }
         }
     }
+}
+
+#[cfg(compare_stack)]
+include!(concat!(env!("TMPDIR"), "/abi/scene.rs"));
+
+#[cfg(compare_stack)]
+fn main() {
+    use std::time::Instant;
+    let roots = std::collections::BTreeSet::from([1]);
+    let mut checked = 0;
+    for n in [5000u64, 20000, 80000] {
+        let visits = (1..=n).map(|i| i*n).collect::<Vec<_>>();
+        let mut slots = vec![0; visits.len()];
+        let selected = PresentedStack { route: 9, visits: &visits, roots: &roots };
+        let mut steps = 0;
+        let start = Instant::now();
+        let index = selected.index_counted(|| steps += 1).unwrap();
+        let rust_time = start.elapsed();
+        let start = Instant::now();
+        let work = ffi::scene_positions(&visits, &mut slots).unwrap();
+        let k_time = start.elapsed();
+        assert_eq!(work, steps);
+        println!("{n} strided visits indexed by Rust in {rust_time:?}, K in {k_time:?}");
+        for &v in visits.iter().chain([0, n*n+1, u64::MAX].iter()) {
+            let mut e = Entry(exact_scene::Entry::new(v,1,0,42,0,1,0,0));
+            e.presented_stack = 7;
+            let mut count = 0;
+            let expected = e.select_indexed_counted(Some(&index), || count += 1);
+            let mut comparisons = [0];
+            let entry = e.order as u64 | (e.presented_stack as u64)<<32;
+            let got = ffi::scene_present(&visits, &slots, selected.route, true, false,
+                                         v, entry, &mut comparisons).unwrap();
+            assert_eq!((got as u32, (got>>32) as u32, comparisons[0]),
+                       (expected.order, expected.presented_stack, count), "n={n} visit={v}");
+            checked += 1;
+        }
+    }
+    println!("{checked} strided stack lookups and counts matched");
 }

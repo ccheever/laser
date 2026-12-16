@@ -1,22 +1,7 @@
-fn source_groups<'a>(
-    name:&'a str,
-    roots:&BTreeSet<PathBuf>,
-    owners:&BTreeSet<PathBuf>,
-)->impl Iterator<Item=&'a Path>{
-    let mut data=Vec::new();
-    let mut ends=Vec::new();
-    let mut flags=Vec::new();
-    let mut rows=Vec::new();
-    for path in Path::new(name).ancestors(){
-        let kind=u8::from(roots.contains(path))|u8::from(owners.contains(path))<<1;
-        if kind==0{continue}
-        data.extend_from_slice(path.as_os_str().as_encoded_bytes());
-        ends.push(u32::try_from(data.len()).unwrap());
-        flags.push(kind);
-        rows.push(path);
-    }
-    let pair=ci::at_catalogue_scope(name.as_bytes(),&data,&ends,&flags).unwrap();
-    [pair as u32,(pair>>32) as u32].into_iter().filter(|i|*i!=0).map(move|i|rows[i as usize-1])
+fn source_groups<'a>(name:&str,sources:&'a SourceMap)->impl Iterator<Item=&'a Path>{
+    let pair=ci::at_catalogue_scope(name.as_bytes(),&sources.raw,&sources.ends,&sources.flags).unwrap();
+    [pair as u32,(pair>>32) as u32].into_iter().filter(|i|*i!=0)
+        .map(move|i|sources.paths[i as usize-1].as_path())
 }
 
 // Serialize each field once in Cargo order. The K caller builds its

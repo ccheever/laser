@@ -352,3 +352,44 @@ pub fn gc_look_rows_work(comparisons, decodes: u64, probes: u32, decode: bool) -
 	var work=GcLookRows(count: 0, used: 0, comparisons: comparisons+as_u64(probes), decodes:)
 	if decode: work.decodes=work.decodes+1
 	return work
+
+// An open game's decoder is selected one row at a time. A later bad
+// spelling must not suppress a prior decoder's observable effects.
+pub record GcContentRowRequest:
+	action: u32
+	reader: u32
+	first: u32
+	count: u32
+	name: u32
+	size: u32
+
+@export_abi
+pub fn gc_content_part_next(edit part: GcLookPart, entries: Slice[u64], bytes: Slice[u8], ids: Slice[u64]) -> GcContentRowRequest:
+	facets fuel
+	var r=GcContentRowRequest(action: 2, reader: GC_CONTENT_NONE, first: 0, count: 0, name: 0, size: 0)
+	if part.code!=0 or part.count>entries.len/4 or part.decoded>part.count: return r
+	if part.decoded==part.count:
+		r.action=0
+		return r
+	let j=part.decoded*4
+	let row=entries[j]
+	let key=entries[j+1]
+	let value=entries[j+2]
+	let spelling=entries[j+3]
+	let last_row=part.row
+	let last_key=part.key
+	part.row=row
+	part.key=key
+	part.code=753
+	r.first=as_u32(value)
+	r.count=as_u32(value>>32)
+	r.name=as_u32(spelling)
+	r.size=as_u32(spelling>>32)
+	if r.first>bytes.len or r.count>bytes.len-r.first: return r
+	if r.name>bytes.len or r.size>bytes.len-r.name: return r
+	r.reader=gc_content_reader(ids:, row:, key:, last_row:, last_key:, spelling: bytes.tail(r.name).take(r.size), first: j==0)
+	if r.reader==GC_CONTENT_NONE: return r
+	r.action=1
+	part.code=0
+	part.decoded=part.decoded+1
+	return r

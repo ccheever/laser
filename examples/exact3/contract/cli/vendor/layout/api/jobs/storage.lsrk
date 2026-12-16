@@ -1,0 +1,82 @@
+from "pages.lsrk" import LaPageSlot, la_value_grow, la_value_read, la_value_exchange
+from "cache.lsrk" import LaCacheClock, LaCacheLease, la_cache_clock, la_cache_lease, la_cache_reserve, la_cache_find, la_cache_exchange
+from "bookmarks.lsrk" import LaSavedBookmark, la_saved_new, la_saved_find, la_saved_reserve, la_saved_exchange, la_saved_dirty
+from "patches.lsrk" import LaPatchRow, la_patch_find, la_patch_reserve, la_patch_publish
+from "memos.lsrk" import LaMemoCell, LaMemoHeight, la_memo_reserve, la_memo_new, la_memo_find, la_memo_exchange
+
+// The transaction directory lends a slot. A successful replacement or
+// take returns both old holds, even when their handles are zero.
+fn la_live_root(edit pages: Arena[LaPageSlot], edit words: Arena[u64], slot: u32, node: u64, op: u32, edit triple: Slice[u64]) -> u32:
+	requires triple.len==3
+	if op>2: return 0
+	if op==0:
+		if la_value_read(slots: pages, words:, slot:, lo: node, hi: 0, edit dst: triple): return 1
+		return 0
+	if op==1 and slot==pages.len:
+		if not la_value_grow(edit slots: pages, edit words:, width: 3): return 0
+	return la_value_exchange(edit slots: pages, edit words:, slot:, lo: node, hi: 0, take: op==2, edit value: triple)
+
+// A directory retry leaves one spare. Reuse that reservation on the
+// next attempt. No lookup publishes a placeholder cache value.
+fn la_live_cache_for(edit meta: Slice[u64], edit pool: Slice[u64], edit pages: Arena[LaPageSlot], edit words: Arena[u64], node: LaNodeKey, edit fresh: u32) -> u64:
+	let prior=la_pages_get_or_insert_with(meta:, pool:, key: la_node_key_page_key_slot(node))
+	if prior!=LA_PAGE_MAKE: return prior
+	if fresh>pages.len: return LA_PAGE_LIMIT
+	if fresh==pages.len and not la_cache_reserve(edit slots: pages, edit words:): return LA_PAGE_LIMIT
+	let answer=la_pages_cache_for(edit meta:, edit pool:, node:, fresh:)
+	if (answer>>32)==1: fresh+=1
+	return answer
+
+fn la_live_hit(pages: Arena[LaPageSlot], words: Arena[u64], edit loan: LaCacheLease, key: LaFragmentKey, solver,kind: u32, edit obs: Slice[u64]) -> LaGraphHit:
+	requires obs.len==74
+	var data: FixedArray[u64, 132]=fixed_new()
+	if not la_cache_find(slots: pages, words:, edit loan:, edit data: data.as_mut_slice(), edit obs:):
+		return LaGraphHit(present: false, fragment: 0, proof: 0)
+	return la_node_cache_lookup(data: data.as_slice(), solver:, kind:, key:)
+
+fn la_live_publish(edit pages: Arena[LaPageSlot], edit words: Arena[u64], edit clock: LaCacheClock, edit loan: LaCacheLease, observed: bool, edit data: Slice[u64], edit obs: Slice[u64]) -> u32:
+	requires data.len==132 and obs.len==74
+	return la_cache_exchange(edit slots: pages, edit words:, edit clock:, edit loan:, take: false, observed:, edit data:, edit obs:)
+
+fn la_live_patch(rows: Arena[LaPatchRow], slot: u32, node: u64, obs: Slice[u64]) -> LaOptionalId:
+	requires obs.len==74
+	if la_patch_find(rows:, slot:, node:): return LaOptionalId(present: true, id: rows.at(slot).fragment)
+	return LaOptionalId(present: obs[13]!=0, id: as_u32(obs[13]))
+
+fn la_live_keep(edit pages: Arena[LaPageSlot], edit words: Arena[u64], slot: u32, node: u64, kept: bool, edit mark: LaSavedBookmark) -> u32:
+	if not kept: return 0
+	if slot==pages.len and not la_saved_reserve(edit slots: pages, edit words:): return 0
+	return la_saved_exchange(edit slots: pages, edit words:, slot:, node:, take: false, edit mark:)
+
+fn la_live_memo(rows: Arena[LaMemoCell], slot: u32, node,epoch,env: u64, known: LaBasis, reuse,direct: bool) -> LaLeafHit:
+	var c=la_memo_new(node:, epoch:, env:)
+	if not la_memo_find(rows:, slot:, node:, epoch:, env:, edit cell: c): return la_leaf_miss()
+	let value=LaLeafMemo(epoch:, env:, min_w: c.minimum, max_w: c.maximum, nat_h: c.natural.height, nat_baseline: c.natural.baseline, nat_block_cap: c.natural.cap, last_w: c.width, last_h: c.last.height, last_baseline: c.last.baseline, last_block_cap: c.last.cap)
+	return la_leaf_memo_lookup(slot: LaLeafCache(present: true, value:, dirty: false), epoch:, env:, known:, reuse:, direct:)
+
+fn la_live_measured(edit rows: Arena[LaMemoCell], slot: u32, node: u64, edit cache: LaLeafCache) -> bool:
+	if not cache.dirty or not cache.present: return false
+	if slot==rows.len and not la_memo_reserve(edit rows:): return false
+	let v=cache.value
+	var cell=LaMemoCell(node:, epoch: v.epoch, env: v.env, minimum: v.min_w, maximum: v.max_w, natural: LaMemoHeight(height: v.nat_h, baseline: v.nat_baseline, cap: v.nat_block_cap), width: v.last_w, last: LaMemoHeight(height: v.last_h, baseline: v.last_baseline, cap: v.last_block_cap), live: 1)
+	if la_memo_exchange(edit rows:, slot:, node:, take: false, edit cell:)==0: return false
+	cache.dirty=false
+	return true
+
+fn la_live_lease(session,generation,node: u64, slot: u32) -> LaCacheLease:
+	return la_cache_lease(clock: la_cache_clock(session:, generation:), node:, slot:)
+
+fn la_live_bookmark(pages: Arena[LaPageSlot], words: Arena[u64], slot: u32, node: u64, prev: u32, edit range: Slice[u64]) -> bool:
+	var mark=la_saved_new(fragment: 0, serial: 0)
+	if not la_saved_find(slots: pages, words:, slot:, node:, edit mark:) or mark.fragment!=prev: return false
+	range[0]=mark.first
+	range[1]=mark.end
+	range[2]=as_u64(mark.overlay)
+	return true
+
+fn la_live_dirty(edit pages: Arena[LaPageSlot], edit words: Arena[u64], slot: u32, node,first,end: u64) -> bool:
+	return la_saved_dirty(edit slots: pages, edit words:, slot:, node:, first:, end:)
+
+fn la_live_replace_patch(edit rows: Arena[LaPatchRow], slot: u32, node: u64, fragment: u32, edit old: Slice[u32]) -> u32:
+	if slot==rows.len and not la_patch_reserve(edit rows:): return 0
+	return la_patch_publish(edit rows:, slot:, node:, fragment:, edit reply: old)

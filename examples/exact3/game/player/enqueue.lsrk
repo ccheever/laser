@@ -1,0 +1,13 @@
+from "transport.lsrk" import PlyRing
+// The allocator lends the expanded byte prefix. Only publish a packet
+// when admission, metadata and the payload all fit the loan.
+@export_abi
+pub fn ply_enqueue(q: PlyRing, edit meta: Slice[u64], edit data: Slice[u8], used: u32, arrived: u64, src: Slice[u8]) -> PlyRing:
+	let next=ply_admit(q:, bytes: as_u64(src.len), commands: 0)
+	if next.status!=0: return next
+	let end=ply_packet_write(edit meta:, edit data:, index: q.count, start: used, arrived:, src:)
+	if end==0:
+		var refused=q
+		refused.status=3
+		return refused
+	return next

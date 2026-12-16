@@ -8,6 +8,11 @@ fn main() {
     #[cfg(bridge_checks)]
     {
         bridge::check_limits();
+        for len in [4095, 4096, 4097, 32768] {
+            let s = format!("\"{}\"", "x".repeat(len - 2));
+            assert_eq!(bridge::emit(67, &[], &[&s]), format!("S{s}"));
+            assert_eq!(bridge::emit(67, &[], &[&format!("{s}x")]), "X");
+        }
         // Cross the actual switch and a fragment boundary, with a NUL
         // handle embedded in the payload. Expansion must be single pass.
         let mut name = "x".repeat(1024 * 1024 - 2);

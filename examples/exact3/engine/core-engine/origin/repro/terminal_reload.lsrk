@@ -1,0 +1,6 @@
+pub record Candidate:
+	session:u32
+
+@export_abi
+pub fn stage(edit slots:Arena[Candidate], session:u32) -> bool:
+	return slots.push(Candidate(session:))

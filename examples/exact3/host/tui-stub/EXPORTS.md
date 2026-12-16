@@ -6,6 +6,18 @@ and message descriptors remain in types.lsrk. New records have distinct
 names. Each caller owns its arenas and keeps both arenas alive for the
 duration of any use of their rows. An index is local to that pair.
 
+## Live reload consumers
+
+reload/retire.lsrk and reload/boot.lsrk use the callback request functions
+for ReloadHook and TimerHooks. The holder detaches roots before reentry.
+reload/retain.lsrk builds TuiReloadDiagnosticRow over text spans. Its
+published ABI loan holds seven u32 words and UTF-8 bytes. The words are
+the presence mask, line, column and exclusive ends for file, id, message
+and fix. Mask bits 0 through 3 indicate file, line, column and fix.
+A failed copy leaves prior output intact. The status owner retires the
+loan on replacement or session close. No new fields in types.lsrk are
+needed to consume these rows.
+
 ## shared/text.lsrk
 
 * TuiText holds role, start and count as u32 in this order. A role is

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/start_counter.lsrk	10	1	counting	true	refused	2	if counting: c.enabled=1
+shared/start_counter.lsrk	15	1	==	!=	refused	3	if not started or c.enabled==0: return false
+shared/start_counter.lsrk	15	1	not started or c.enabled==0	false	refused	2	if not started or c.enabled==0: return false
+shared/start_counter.lsrk	16	1	and	or	refused	2	if c.value==18446744073709551615 or (c.narrow==1 and c.value==4294967295):
+shared/start_counter.lsrk	16	1	c.value==18446744073709551615 or (c.narrow==1 and c.value==4294967295)	true	refused	2	if c.value==18446744073709551615 or (c.narrow==1 and c.value==4294967295):
+shared/start_counter.lsrk	16	1	c.value==18446744073709551615 or (c.narrow==1 and c.value==4294967295)	false	refused	2	if c.value==18446744073709551615 or (c.narrow==1 and c.value==4294967295):
+shared/start_counter.lsrk	16	1	==	!=	refused	3	if c.value==18446744073709551615 or (c.narrow==1 and c.value==4294967295):
+shared/start_counter.lsrk	20	1	true	false	refused	2	return true

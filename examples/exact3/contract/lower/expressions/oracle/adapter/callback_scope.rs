@@ -32,9 +32,8 @@ fn callback_call(l:&mut Lowerer<'_>,asm:&mut Asm,tag:u32,direction:u32,
     asm.each_item(Opcode::from_wire(u8::try_from(op).unwrap()).unwrap(),end);
     *locals=u16::try_from(inside).unwrap();
     let item=match &listed {Ty::List(item)|Ty::BoundedList(item,_) => (**item).clone(), _=>Ty::Unknown};
-    let mut inner=scope.clone();
-    inner.push(params.iter().zip([item,Ty::Number]).enumerate().map(|(i,(p,t))|
-        (p.clone(),Ref::Local(base+u32::try_from(i).unwrap()),t)).collect());
+    let (inner,cursor)=bind(scope,base,2,false,params.iter().cloned().zip([item,Ty::Number]).collect());
+    assert_eq!(cursor,*locals);
     let result=compile(l,asm,body,&inner,locals);
     *locals-=u16::try_from(inside-exit).unwrap();
     let result=result?;

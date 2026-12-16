@@ -1,0 +1,39 @@
+file	line	class	was	became	result	seconds	source
+shared/exchanges.lsrk	8	3	0	1	refused	4	return AhExchangeBuffer(words:2,queued:0)
+shared/exchanges.lsrk	8	3	2	1	refused	1	return AhExchangeBuffer(words:2,queued:0)
+shared/exchanges.lsrk	8	3	2	3	refused	1	return AhExchangeBuffer(words:2,queued:0)
+shared/exchanges.lsrk	11	1	count>1431655763	true	refused	1	if count>1431655763: return 0xffffffffffffffff
+shared/exchanges.lsrk	11	1	count>1431655763	false	refused	2	if count>1431655763: return 0xffffffffffffffff
+shared/exchanges.lsrk	11	1	>	>=	refused	2	if count>1431655763: return 0xffffffffffffffff
+shared/exchanges.lsrk	11	3	1431655763	1431655762	refused	1	if count>1431655763: return 0xffffffffffffffff
+shared/exchanges.lsrk	11	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if count>1431655763: return 0xffffffffffffffff
+shared/exchanges.lsrk	11	3	1431655763	1431655764	refused	1	if count>1431655763: return 0xffffffffffffffff
+shared/exchanges.lsrk	11	3	0xffffffffffffffff	0x10000000000000000	refused	0	if count>1431655763: return 0xffffffffffffffff
+shared/exchanges.lsrk	12	2	+	-	refused	1	return 5+3*count
+shared/exchanges.lsrk	12	3	3	2	refused	1	return 5+3*count
+shared/exchanges.lsrk	12	3	3	4	refused	1	return 5+3*count
+shared/exchanges.lsrk	12	3	5	6	refused	3	return 5+3*count
+shared/exchanges.lsrk	12	3	5	4	refused	1	return 5+3*count
+shared/exchanges.lsrk	15	1	start	true	refused	1	if start: return as_u64(s.words)+3
+shared/exchanges.lsrk	15	1	start	false	refused	1	if start: return as_u64(s.words)+3
+shared/exchanges.lsrk	15	2	+	-	refused	1	if start: return as_u64(s.words)+3
+shared/exchanges.lsrk	15	3	3	4	refused	1	if start: return as_u64(s.words)+3
+shared/exchanges.lsrk	15	3	3	2	refused	1	if start: return as_u64(s.words)+3
+shared/exchanges.lsrk	19	1	<=	<	refused	1	requires s.words<=0xfffffffc
+shared/exchanges.lsrk	19	3	0xfffffffc	0xfffffffb	refused	1	requires s.words<=0xfffffffc
+shared/exchanges.lsrk	19	3	0xfffffffc	0xfffffffd	SURVIVED	1	requires s.words<=0xfffffffc
+shared/exchanges.lsrk	20	1	status>2	true	refused	1	if status>2: return false
+shared/exchanges.lsrk	20	1	false	true	refused	1	if status>2: return false
+shared/exchanges.lsrk	20	1	>	>=	refused	1	if status>2: return false
+shared/exchanges.lsrk	20	1	status>2	false	refused	1	if status>2: return false
+shared/exchanges.lsrk	20	3	2	3	refused	3	if status>2: return false
+shared/exchanges.lsrk	20	3	2	1	refused	1	if status>2: return false
+shared/exchanges.lsrk	21	3	3	4	refused	1	s.words+=3
+shared/exchanges.lsrk	21	3	3	2	refused	1	s.words+=3
+shared/exchanges.lsrk	22	1	status!=0	false	refused	1	if status!=0: s.queued+=1
+shared/exchanges.lsrk	22	1	!=	==	refused	1	if status!=0: s.queued+=1
+shared/exchanges.lsrk	22	1	status!=0	true	refused	1	if status!=0: s.queued+=1
+shared/exchanges.lsrk	22	3	1	2	refused	1	if status!=0: s.queued+=1
+shared/exchanges.lsrk	22	3	1	0	refused	2	if status!=0: s.queued+=1
+shared/exchanges.lsrk	22	3	0	1	refused	1	if status!=0: s.queued+=1
+shared/exchanges.lsrk	23	1	true	false	refused	1	return true

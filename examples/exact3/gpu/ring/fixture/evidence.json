@@ -1,0 +1,203 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "package": "exact-gpu-ring-fixture",
+  "tools": {
+    "commands": [
+      "rustc --version",
+      "$LASER --version"
+    ]
+  },
+  "source_sha256": "67f278c22e61fb7219df69295eb320c4886495f9bd30615fb265412001522068",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rung2": {
+    "commands": [
+      "cargo run --quiet --offline --locked --manifest-path $JOB/gpu/ring/fixture/Cargo.toml --example vectors",
+      "$LASER test $JOB/tests.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000"
+    ],
+    "oracle_sha256": "50523491a748a58de665893cc9b0703a528019c874efbb4553f9c26423f3cd46",
+    "tests": 34,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "generated_per_entry": 1000000
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $JOB/port.lsrk --target=native64 --lean --json",
+      "$LASER build $JOB/port.lsrk --target=native64 --release --lean --emit-abi $JOB/abi --static-lib $JOB/abi/libport.a"
+    ],
+    "approved": 1116,
+    "residual": 1455
+  },
+  "wasm32": {
+    "commands": [
+      "rustc -vV",
+      "clang -dumpversion",
+      "$LASER build $JOB/tests.lsrk --target=wasm32 --lean --release --wasm-ld-arg=-zstack-size=4194304 -o $JOB/port.wasm",
+      "clang --target=wasm32 -ffreestanding -fno-strict-aliasing -ffp-contract=off -fno-fast-math -DLASER_FREESTANDING -ffunction-sections -fdata-sections -O3 -c $JOB/port.c -o $JOB/port.o",
+      "node oracle/wasm.js $JOB/port.wasm",
+      "cargo rustc --offline --locked --manifest-path $JOB/gpu/ring/fixture/Cargo.toml --example exact_gpu_ring_fixture_generate -- -Copt-level=3 -Lnative=$JOB/abi -lstatic=port",
+      "$CARGO_TARGET_DIR/debug/examples/exact_gpu_ring_fixture_generate"
+    ],
+    "passed": 34
+  },
+  "integration": {
+    "commands": [
+      "cargo run --quiet --offline --locked --manifest-path $JOB/gpu/ring/fixture/Cargo.toml --example vectors",
+      "cargo test --offline --locked --manifest-path $JOB/gpu/ring/fixture/Cargo.toml --lib",
+      "cargo rustc --offline --locked --manifest-path $JOB/gpu/ring/fixture/Cargo.toml --lib --target wasm32-unknown-unknown -- -Clink-arg=$JOB/port.o",
+      "node oracle/session.js $CARGO_TARGET_DIR/wasm32-unknown-unknown/debug/exact_gpu_ring_fixture.wasm",
+      "cargo test --offline --locked --manifest-path $JOB/gpu/ring/fixture/Cargo.toml -p exact-gpu-metal --lib -- --test-threads=1",
+      "cargo test --offline --locked --manifest-path $JOB/gpu/ring/fixture/Cargo.toml -p exact-gpu-metal --lib validate:: -- --test-threads=1",
+      "cargo test --offline --locked --manifest-path $JOB/gpu/ring/fixture/Cargo.toml -p exact-gpu-metal --lib stable_draw_state_checks_once_per_pass"
+    ],
+    "adapter_vectors": 34,
+    "own_tests": 0,
+    "wasm_session": "5 submissions",
+    "metal_build_failure": "exit status: 72): xcrun: error: unable to find utility \"metal\", not a developer tool or in PATH",
+    "metal_scope": "isolated validation and serves tests",
+    "dependent_tests": 8,
+    "skip_refused": true
+  },
+  "mutations": {
+    "commands": [
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay",
+      "$LASER run $JOB/fault.lsrk --entry replay"
+    ],
+    "rejected": [
+      [
+        "text: b\"oops\"",
+        "text: b\"ooPs\"",
+        "test_case_8"
+      ],
+      [
+        "if kind>17: return 0",
+        "if kind>16: return 0",
+        "test_case_17"
+      ],
+      [
+        "if kind==15: p=wf_payload",
+        "if kind==14: p=wf_payload",
+        "test_case_13"
+      ],
+      [
+        "count+k*2",
+        "count+k*3",
+        "test_case_15"
+      ],
+      [
+        "w[d+1]=6",
+        "w[d+1]=7",
+        "test_case_10"
+      ],
+      [
+        "w[d+3]=gd_SampleCount_Four",
+        "w[d+3]=gd_SampleCount_One",
+        "test_case_11"
+      ],
+      [
+        "w[pipeline+7]=gd_Topology_TriangleList",
+        "w[pipeline+7]=gd_Topology_TriangleStrip",
+        "test_case_12"
+      ],
+      [
+        "if commit==0: return gd_cancel",
+        "if commit!=0: return gd_cancel",
+        "test_transaction"
+      ],
+      [
+        "attach: attached!=0",
+        "attach: attached==0",
+        "test_attach_0"
+      ],
+      [
+        "w[6]=bits",
+        "w[6]=0",
+        "test_transaction"
+      ],
+      [
+        "w[63]=4096",
+        "w[63]=4095",
+        "test_case_17"
+      ],
+      [
+        "w[64]=1",
+        "w[64]=0",
+        "test_case_0"
+      ],
+      [
+        "x: id)",
+        "x: 0)",
+        "test_transaction"
+      ],
+      [
+        "phase!=0 and w[0]!=before",
+        "phase==0 and w[0]!=before",
+        "test_grow_and_retry"
+      ],
+      [
+        "phase!=0 and w[0]!=before",
+        "phase!=0 and w[0]==before",
+        "test_grow_and_retry"
+      ],
+      [
+        "phase!=0 and w[0]!=before",
+        "false",
+        "test_grow_and_retry"
+      ],
+      [
+        "native: false, runs: true, web:)",
+        "native: false, runs: false, web:)",
+        "test_grow_and_retry"
+      ],
+      [
+        "code==112 or code==1010",
+        "false",
+        "test_grow_and_retry"
+      ],
+      [
+        "code==112 or code==1010",
+        "code==112 and code==1010",
+        "test_grow_and_retry"
+      ],
+      [
+        "dst.len<52+n",
+        "dst.len<=52+n",
+        "test_refusal_capacity"
+      ]
+    ],
+    "sweep": {
+      "commands": [
+        "kmutate case.lsrk --root . --seed 17 --run './check.sh replay'",
+        "kmutate indexed.lsrk --root . --seed 17 --run './check.sh replay'",
+        "kmutate session.lsrk --root . --seed 17 --run './check.sh replay'"
+      ],
+      "sampled": 120,
+      "initial_survivors": 12,
+      "log_sha256": "e67f8218ce52b9603a13955c6f93c5672450a2b309a34f2f6d2452bb1d96996f"
+    }
+  }
+}

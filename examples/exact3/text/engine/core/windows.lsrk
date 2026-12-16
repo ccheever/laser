@@ -1,0 +1,231 @@
+// Borrow at most one bounded byte window. Byte positions never narrow to
+// a slice index. Advance returns 0 for end, 1 for a checkpoint, 2 for CJ
+// strictness or 3 for another loan. Only complete rows become visible.
+pub record TeTextWindow:
+	total: u64
+	at: u64
+	mode: u32
+	stride: u32
+	written: u32
+	phase: u32
+	pending: u32
+	previous_cr: u32
+	first: u32
+	second: u32
+	tail: u32
+	first_at: u64
+	second_at: u64
+	tail_at: u64
+	tokens: u64
+	gathered: u64
+	room: u64
+
+fn te_window_width(mode: u32) -> u32:
+	var stride: u32=1
+	if mode==3: stride=8
+	if mode==4: stride=2
+	return stride
+
+@export_abi
+pub fn te_window_open(total: u64, mode: u32) -> TeTextWindow:
+	let stride=te_window_width(mode)
+	var phase: u32=2
+	if mode==1: phase=0
+	return TeTextWindow(total:, at: 0, mode:, stride:, written: 0, phase:, pending: 0, previous_cr: 0, first: TE_ABSENT, second: TE_ABSENT, tail: TE_ABSENT, first_at: 0, second_at: 0, tail_at: 0, tokens: 0, gathered: 0, room: 0)
+
+// Check a full word at a time. A partial final word never overreads.
+fn te_window_plain(bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while bytes.len-i>=8:
+		if (bytes.read_u64_le(i)&0x8080808080808080)!=0: return false
+		i+=8
+	while i<bytes.len:
+		if bytes[i]>=128: return false
+		i+=1
+	return true
+
+// In ASCII each byte fits seven bits. XOR with CR then add 127 per
+// lane. A clear high bit marks a match. The sum cannot carry between
+// bytes, including at a window boundary. Stop before the matching word.
+fn te_window_plain_run(bytes: Slice[u8], start, limit: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	while limit-n>=8:
+		let diff=bytes.read_u64_le(start+n)^0x0d0d0d0d0d0d0d0d
+		let lanes=(diff&0x7f7f7f7f7f7f7f7f)+0x7f7f7f7f7f7f7f7f
+		if (lanes&0x8080808080808080)!=0x8080808080808080: break
+		n+=8
+	return n
+
+// Classify the whole stream before choosing ASCII chunk charging.
+fn te_window_ascii(edit job: TeTextWindow, bytes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not te_window_plain(bytes):
+		job.phase=2
+		let rewind=job.at!=0
+		job.at=0
+		return rewind
+	if as_u64(bytes.len)<job.total-job.at:
+		job.at+=as_u64(bytes.len)
+		return true
+	let rewind=job.at!=0
+	job.at=0
+	job.phase=1
+	job.room=job.total+1
+	return rewind
+
+fn te_window_history(state: TeBreakState, edit dst: Slice[u64], at: u32) -> bool:
+	var words: FixedArray[u32,3]=fixed_new()
+	let saved=te_lb_write(state:, edit dst: words.as_mut_slice(), at: 0)
+	for i in 0..<3: dst[at+i]=as_u64(words[i])
+	return saved
+
+// A completed token has two complete successors, or the input is closed.
+fn te_window_emit(edit job: TeTextWindow, edit state: TeBreakState, edit dst: Slice[u64]) -> bool:
+	let right=te_lb_unpack(job.first)
+	let end=job.first==TE_ABSENT
+	let emit=end or te_break_allows(state:, right:, next: te_lb_unpack(job.second), after: te_lb_unpack(job.tail))
+	let initial=state
+	if not end:
+		let advanced=te_break_push(edit state:, token: right)
+	if emit:
+		let p=job.written
+		dst[p]=job.first_at
+		if end: dst[p]=job.total
+		if job.mode==3:
+			dst[p+1]=as_u64(te_flag(te_mandatory(initial.last_cls)))
+			let before=te_window_history(state: initial, edit dst:, at: p+2)
+			let after=te_window_history(state:, edit dst:, at: p+5)
+		job.written+=job.stride
+	job.first=job.second
+	job.first_at=job.second_at
+	job.second=job.tail
+	job.second_at=job.tail_at
+	job.tail=TE_ABSENT
+	return emit
+
+fn te_window_token(edit job: TeTextWindow, edit state: TeBreakState, cp: u32, strict: bool, edit dst: Slice[u64]) -> bool:
+	var last=te_lb_unpack(job.tail)
+	let token=te_token(byte: 0, cp:, strict:)
+	let fresh=te_push_token(edit last:, token:)
+	if fresh:
+		if job.mode==4:
+			if job.tail!=TE_ABSENT:
+				dst[job.written]=job.tail_at
+				dst[job.written+1]=as_u64(job.tail)
+				job.written+=2
+			job.tokens+=1
+		else if job.first!=TE_ABSENT:
+			let emitted=te_window_emit(edit job:, edit state:, edit dst:)
+		else:
+			job.first=job.second
+			job.first_at=job.second_at
+			job.second=job.tail
+			job.second_at=job.tail_at
+		job.tail_at=job.at
+	job.tail=te_lb_pack(cp: last.cp, cls: last.cls, zwj: last.zwj_end)
+	return fresh
+
+fn te_window_end(edit job: TeTextWindow, edit state: TeBreakState, edit work: TeWork, edit dst: Slice[u64]) -> i32:
+	facets no_gc, fuel
+	if job.mode==4:
+		if job.tail!=TE_ABSENT:
+			if dst.len-job.written<2: return 3
+			dst[job.written]=job.tail_at
+			dst[job.written+1]=as_u64(job.tail)
+			job.written+=2
+			job.tail=TE_ABSENT
+		if work.scheduled!=0:
+			var parts: u64=1
+			if job.tokens>0: parts=(job.tokens-1)/256+1
+			while job.gathered<parts:
+				job.gathered+=1
+				if te_work_due(edit work:): return 1
+	else if job.mode==1:
+		if job.written==dst.len: return 3
+		dst[job.written]=job.total
+		job.written+=1
+	else:
+		// Each iteration consumes exactly one of the three queue slots.
+		for slot in 0..<3:
+			if job.first==TE_ABSENT and job.second==TE_ABSENT and job.tail==TE_ABSENT: break
+			if dst.len-job.written<job.stride: return 3
+			if job.first!=TE_ABSENT:
+				let emitted=te_window_emit(edit job:, edit state:, edit dst:)
+			else:
+				job.first=job.second
+				job.first_at=job.second_at
+				job.second=job.tail
+				job.second_at=job.tail_at
+				job.tail=TE_ABSENT
+		if dst.len-job.written<job.stride: return 3
+		if job.first!=TE_ABSENT or job.second!=TE_ABSENT or job.tail!=TE_ABSENT: return -3
+		let terminal=te_window_emit(edit job:, edit state:, edit dst:)
+	job.phase=3
+	return 0
+
+@export_abi
+pub fn te_window_step(edit job: TeTextWindow, edit grapheme: TeGraphemeState, edit state: TeBreakState, edit work: TeWork, bytes: Slice[u8], strict: bool, edit dst: Slice[u64]) -> i32:
+	facets no_gc, fuel
+	if job.total>0x7fffffffffffffff: return -3
+	if job.phase>=3 or job.mode==0 or job.mode>4 or job.at>job.total: return -3
+	if job.stride!=te_window_width(job.mode) or dst.len<job.stride: return -2
+	let left=job.total-job.at
+	let final=as_u64(bytes.len)==left
+	if as_u64(bytes.len)>left or (not final and bytes.len<4): return -3
+	job.written=0
+	if job.phase==0 and te_window_ascii(edit job:, bytes:): return 3
+	var i: u32=0
+	while i<bytes.len:
+		if dst.len-job.written<job.stride: return 3
+		if job.phase==1:
+			if job.pending==0:
+				var n: u32=256
+				if job.total-job.at<256: n=as_u32(job.total-job.at)
+				job.pending=n
+				if te_work_due_chunk(edit work:, n:): return 1
+			if job.previous_cr!=1 and job.pending>=8:
+				var limit=job.pending
+				if bytes.len-i<limit: limit=bytes.len-i
+				if dst.len-job.written<limit: limit=dst.len-job.written
+				let run=te_window_plain_run(bytes:, start: i, limit:)
+				if run>0:
+					let base=job.at
+					let start_at=job.written
+					for k in 0..<run: dst[start_at+k]=base+as_u64(k)
+					job.pending-=run
+					job.written+=run
+					job.at+=as_u64(run)
+					i+=run
+					continue
+			if bytes[i]!=10 or job.previous_cr==0:
+				dst[job.written]=job.at
+				job.written+=1
+			job.previous_cr=as_u32(bytes[i]==13)
+			job.pending-=1
+			job.at+=1
+			i+=1
+			continue
+		if not final and bytes.len-i<4: return 3
+		let decoded=base_scalar(s: bytes, at: i)
+		let cp=as_u32(decoded)
+		if cp==0xffffffff: return -1
+		if job.pending==0 and (job.mode==1 or job.mode==4):
+			job.pending=1
+			if te_work_due(edit work:): return 1
+		if job.mode==1:
+			if te_grapheme_advance(edit state: grapheme, cp:):
+				dst[job.written]=job.at
+				job.written+=1
+		else:
+			if job.mode==4 and job.pending==1 and tt_line_break_class(cp)==TT_LB_CJ:
+				job.pending=2
+				return 2
+			let fresh=te_window_token(edit job:, edit state:, cp:, strict: job.mode!=4 or strict, edit dst:)
+		job.pending=0
+		let next=as_u32(decoded>>32)
+		job.at+=as_u64(next-i)
+		i=next
+	if job.at<job.total: return 3
+	return te_window_end(edit job:, edit state:, edit work:, edit dst:)

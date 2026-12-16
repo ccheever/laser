@@ -27,6 +27,15 @@ pub fn emit(root: &Path) {
         "<full-backup-content></full-backup-content><exclude path='exact_secrets' domain='file'/>"
             .into(),
     );
+    for attrs in [
+        r#"domain="file" domain="x" path="exact_secrets""#,
+        r#"domain="x" domain="file" path="exact_secrets""#,
+        r#"domain="sharedpref" domain="file" path="exact_secrets""#,
+        r#"path="exact_secrets" path="x" domain="file""#,
+        r#"path="x" path="exact_secrets" domain="file""#,
+    ] {
+        xml.push(format!("<full-backup-content><exclude {attrs}/></full-backup-content>"));
+    }
     for (i, s) in xml.iter().enumerate() {
         let code = match verify_android_backup_exclusion(s) {
             Ok(()) => 0,

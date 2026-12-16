@@ -1,0 +1,24 @@
+file	line	class	was	became	result
+pair.lsrk	11	3	0	1	refused
+pair.lsrk	12	3	0	1	refused
+pair.lsrk	15	1	not	(removed)	refused
+pair.lsrk	15	1	not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: a, key: left)	false	refused
+pair.lsrk	15	1	not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: a, key: left)	true	refused
+pair.lsrk	15	3	0	1	refused
+pair.lsrk	16	1	not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: b, key: right)	true	refused
+pair.lsrk	16	1	not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: b, key: right)	false	refused
+pair.lsrk	16	1	not	(removed)	refused
+pair.lsrk	16	3	0	1	refused
+pair.lsrk	18	1	not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: b)	true	refused
+pair.lsrk	18	1	not	(removed)	refused
+pair.lsrk	18	1	not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: b)	false	refused
+pair.lsrk	18	3	0	1	SURVIVED
+pair.lsrk	19	1	not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: a)	true	refused
+pair.lsrk	19	1	not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: a)	false	refused
+pair.lsrk	19	1	not	(removed)	refused
+pair.lsrk	19	3	0	1	SURVIVED
+pair.lsrk	20	1	!=	==	refused
+pair.lsrk	20	1	pool.used!=0	true	refused
+pair.lsrk	20	1	pool.used!=0	false	SURVIVED
+pair.lsrk	20	3	0	1	SURVIVED
+pair.lsrk	20	3	0	1	refused

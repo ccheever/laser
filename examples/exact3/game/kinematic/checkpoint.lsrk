@@ -1,0 +1,7 @@
+pub record KinMark:
+	since: u64
+	bodies: u64
+	seeds: u64
+	valid: u32
+	pairs: u32
+	seen: u32

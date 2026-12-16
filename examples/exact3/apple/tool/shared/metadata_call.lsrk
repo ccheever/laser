@@ -1,0 +1,47 @@
+// One callback per discovery job. Only the live provider dispatches
+// cargo metadata. Recorded providers lend an existing result slot.
+// Route and phase are private to this job, not OS operation numbers.
+pub record AtMetadataCall:
+	generation: u64
+	recipe: u32
+	loader: u32
+	provider: u32
+	phase: u32
+	value: u32
+
+sum AtMetadataRoute:
+	Cargo
+	Recorded
+
+fn at_metadata_route(provider: u32) -> AtMetadataRoute:
+	if provider==0: return AtMetadataRoute.Cargo
+	return AtMetadataRoute.Recorded
+
+pub fn at_metadata_call_new(generation: u64, recipe, loader: u32, recorded, bypass: bool) -> AtMetadataCall:
+	requires recipe!=4294967295
+	requires loader!=4294967295
+	var provider: u32=0
+	if recorded: provider=1
+	var phase: u32=0
+	if bypass: phase=4
+	return AtMetadataCall(generation:, recipe:, loader:, provider:, phase:, value: 4294967295)
+
+// Return 1 for the live resolver, 2 for a recording and 0 when no
+// callback may run. A retry cannot spend the same FnOnce twice.
+pub fn at_metadata_call_take(edit call: AtMetadataCall) -> u32:
+	if call.provider>1: return 0
+	if call.phase!=0: return 0
+	call.phase=1
+	match at_metadata_route(provider: call.provider):
+		AtMetadataRoute.Cargo: return 1
+		AtMetadataRoute.Recorded: return 2
+
+// A completion lends either a metadata slot (phase 2) or an error
+// slot (phase 3). The caller supplies the corresponding arena length.
+pub fn at_metadata_call_finish(edit call: AtMetadataCall, generation: u64, recipe, loader, value, length: u32, failed: bool) -> bool:
+	if call.phase!=1 or call.generation!=generation: return false
+	if call.recipe!=recipe or call.loader!=loader or value>=length: return false
+	call.value=value
+	call.phase=2
+	if failed: call.phase=3
+	return true

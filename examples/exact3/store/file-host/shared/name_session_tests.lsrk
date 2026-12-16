@@ -1,0 +1,29 @@
+from "types.lsrk" import FhNames
+from "name_session.lsrk" import NameSession, names_open, names_find, names_insert, names_publish
+from "name_journal.lsrk" import NameRow, NameJournal, name_removed
+
+@export_abi
+pub fn test_fh_name_session() -> bool:
+	facets fuel
+	var table: Arena[NameSession]=arena_new(0)
+	var a=names_open(dir: 0,events: 11,trace: 12,fault: 13,draws: 14)
+	let b=names_open(dir: 4294967295,events: 11,trace: 12,fault: 13,draws: 14)
+	if a.control.stopped!=0 or a.control.armed!=0 or a.control.failed!=0 or a.control.made!=0: return false
+	if a.control.at_limit!=0 or a.control.io!=0 or a.control.reads!=0: return false
+	if a.control.events!=11 or a.control.trace!=12 or a.control.fault!=13 or a.control.draws!=14: return false
+	if not names_insert(edit table:,row: a) or not names_insert(edit table:,row: b): return false
+	if names_insert(edit table:,row: a): return false
+	if names_find(table:,dir: 0)!=0 or names_find(table:,dir: b.dir)!=1 or names_find(table:,dir: 3)!=2: return false
+	if names_publish(edit table:,index: 1,row: a) or names_publish(edit table:,index: 2,row: b): return false
+	var data: FixedArray[u8, 4]=fixed_new()
+	var journal=a.journal
+	if not name_removed(edit s: journal,edit data: data.as_mut_slice(),path: b"r1",length: 9): return false
+	a.journal=journal
+	a.control.stopped=4
+	if not names_publish(edit table:,index: 0,row: a): return false
+	let saved=table.at(0)
+	if saved.journal.used!=2 or saved.journal.first.length!=9 or saved.control.stopped!=4: return false
+	a.control.stopped=0
+	if names_publish(edit table:,index: 0,row: a): return false
+	let other=table.at(1)
+	return other.control.stopped==0 and other.journal.count==0

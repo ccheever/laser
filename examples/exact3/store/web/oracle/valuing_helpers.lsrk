@@ -1,0 +1,144 @@
+from "io.lsrk" import SwIo, sw_io_new, sw_io_answer
+from "pointer.lsrk" import SwPointer, sw_pointer_encode
+
+// Helpers of the values turn tests. A test plays the host: it checks
+// each row K asks for, field by field, and answers it.
+
+// An asked row with exactly these fields.
+fn sw_tv_asked(r: SwIo, op, file: u32, offset, length: u64, tag, count: u32) -> bool:
+	return r.state==1 and r.op==op and r.file==file and r.offset==offset and r.length==length and r.tag==tag and r.count==count
+
+// An end, its row free.
+fn sw_tv_ended(r: SwIo, op, tag: u32, offset, length: u64) -> bool:
+	return r.state==0 and r.op==op and r.tag==tag and r.offset==offset and r.length==length and r.answer==0 and r.count==0
+
+fn sw_tv_answer(edit r: SwIo, state: u32, answer: u64) -> bool:
+	return sw_io_answer(edit r:, state:, answer:)
+
+// Writes a pointer's 20 bytes at slot `at` of a run of slots.
+fn sw_tv_put(edit b: Slice[u8], at, file: u32, offset: u64, length, sum: u32) -> bool:
+	if b.len<(at+1)*20: return false
+	return sw_pointer_encode(p: SwPointer(file:, offset:, length:, checksum: sum), edit b: b.tail_mut(at*20).take_mut(20))
+
+// Four pointers: two in one extent of file 2, one alone in file 3 and
+// one with no extent. Extent 0 holds values 0 and 2, extent 1 value 1.
+fn sw_tv_four(edit b: Slice[u8], edit ext: Slice[u64], edit order: Slice[u32], edit places: Slice[u64]) -> bool:
+	if b.len!=80 or ext.len!=8 or order.len!=3 or places.len!=8: return false
+	if not sw_tv_put(edit b:, at: 0, file: 2, offset: 4096, length: 20, sum: 11): return false
+	if not sw_tv_put(edit b:, at: 1, file: 3, offset: 8192, length: 10, sum: 12): return false
+	if not sw_tv_put(edit b:, at: 2, file: 2, offset: 4116, length: 10, sum: 13): return false
+	if not sw_tv_put(edit b:, at: 3, file: 9, offset: 4096, length: 5, sum: 14): return false
+	ext[0]=2
+	ext[1]=4096
+	ext[2]=30
+	ext[3]=2
+	ext[4]=3
+	ext[5]=8192
+	ext[6]=10
+	ext[7]=1
+	order[0]=0
+	order[1]=2
+	order[2]=1
+	places[0]=1
+	places[1]=0
+	places[2]=2
+	places[3]=0
+	places[4]=1
+	places[5]=20
+	places[6]=0
+	places[7]=0
+	return true
+
+// One gather turn with the pointer K names at word 4.
+fn sw_tv_gather(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], order: Slice[u32], places: Slice[u64], edit outcomes: Slice[u32], b: Slice[u8]) -> u32:
+	if s[4]<4: return sw_value_gather(edit s:, edit r:, ext:, order:, places:, edit outcomes:, pointer: b.tail(s[4]*20).take(20))
+	return sw_value_gather(edit s:, edit r:, ext:, order:, places:, edit outcomes:, pointer: b.take(0))
+
+// Answers a gather's final value: counted, then checked when asked.
+fn sw_tv_lent(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], order: Slice[u32], places: Slice[u64], edit outcomes: Slice[u32], b: Slice[u8], at, length, sum: u32) -> bool:
+	if not sw_tv_asked(r:, op: 4, file: 0, offset: 0, length: 0, tag: at, count: 2): return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 0): return false
+	if sw_tv_gather(edit s:, edit r:, ext:, order:, places:, edit outcomes:, b:)!=5: return false
+	if not sw_tv_asked(r:, op: 5, file: 0, offset: 0, length: as_u64(length), tag: at, count: 1): return false
+	return sw_tv_answer(edit r:, state: 2, answer: as_u64(sum))
+
+// A window turn for value `at` of the four.
+fn sw_tv_window(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], places: Slice[u64], edit held: Slice[u32], b: Slice[u8], at: u32) -> u32:
+	return sw_value_window(edit s:, edit r:, ext:, places:, edit held:, pointer: b.tail(at*20).take(20), at:)
+
+// Reads extent 0 of the four into a window and lends value `at`.
+fn sw_tv_load(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], places: Slice[u64], edit held: Slice[u32], b: Slice[u8], at: u32) -> bool:
+	if sw_tv_window(edit s:, edit r:, ext:, places:, edit held:, b:, at:)!=1: return false
+	if not sw_tv_asked(r:, op: 1, file: 2, offset: 0, length: 0, tag: 0, count: 0): return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 0): return false
+	if sw_tv_window(edit s:, edit r:, ext:, places:, edit held:, b:, at:)!=8: return false
+	if not sw_tv_asked(r:, op: 8, file: 2, offset: 4096, length: 30, tag: 0, count: 0): return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 0): return false
+	if sw_tv_window(edit s:, edit r:, ext:, places:, edit held:, b:, at:)!=4: return false
+	if not sw_tv_asked(r:, op: 4, file: 0, offset: 0, length: 30, tag: 0, count: 0): return false
+	return sw_tv_answer(edit r:, state: 2, answer: 0)
+
+// A get of the pointer `b` up to its read: check, then read.
+fn sw_tv_got(edit s: Slice[u32], edit r: SwIo, b: Slice[u8]) -> bool:
+	if sw_value_get(edit s:, edit r:, pointer: b, listed: true, end: 8192)!=1: return false
+	if not sw_tv_asked(r:, op: 1, file: 2, offset: 0, length: 0, tag: 0, count: 0): return false
+	if not sw_tv_answer(edit r:, state: 2, answer: 0): return false
+	if sw_value_get(edit s:, edit r:, pointer: b, listed: true, end: 8192)!=2: return false
+	return sw_tv_asked(r:, op: 2, file: 2, offset: 4096, length: 20, tag: 0, count: 1)
+
+// A change of `bytes` to file 4 at key "k" up to its staging.
+fn sw_tv_staged(edit s: Slice[u32], edit r: SwIo, bytes: i64) -> bool:
+	if sw_value_change(edit s:, edit r:, key: b"k", through: b"k", limited: true, file: 4, bytes:, valid: false, referenced: 0)!=12: return false
+	if not sw_tv_asked(r:, op: 12, file: 4, offset: 0, length: 0, tag: 0, count: 0): return false
+	return sw_tv_answer(edit r:, state: 2, answer: 0)
+
+// Four values in two extents of two, each 40 bytes: values 0 and 2 in
+// extent 0 of file 2, values 1 and 3 in extent 1 of file 3.
+fn sw_tv_pairs(edit b: Slice[u8], edit ext: Slice[u64], edit places: Slice[u64]) -> bool:
+	if b.len!=80 or ext.len!=8 or places.len!=8: return false
+	if not sw_tv_put(edit b:, at: 0, file: 2, offset: 4096, length: 20, sum: 11): return false
+	if not sw_tv_put(edit b:, at: 1, file: 3, offset: 8192, length: 20, sum: 12): return false
+	if not sw_tv_put(edit b:, at: 2, file: 2, offset: 4116, length: 10, sum: 13): return false
+	if not sw_tv_put(edit b:, at: 3, file: 3, offset: 8212, length: 20, sum: 14): return false
+	ext[0]=2
+	ext[1]=4096
+	ext[2]=40
+	ext[3]=2
+	ext[4]=3
+	ext[5]=8192
+	ext[6]=40
+	ext[7]=2
+	places[0]=1
+	places[1]=0
+	places[2]=2
+	places[3]=0
+	places[4]=1
+	places[5]=20
+	places[6]=2
+	places[7]=20
+	return true
+
+// One window turn that asks `op` with these fields, then its answer.
+fn sw_tv_wturn(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], places: Slice[u64], edit held: Slice[u32], b: Slice[u8], at, op, file: u32, offset, length: u64, tag, count, state: u32, answer: u64) -> bool:
+	if sw_tv_window(edit s:, edit r:, ext:, places:, edit held:, b:, at:)!=op: return false
+	if not sw_tv_asked(r:, op:, file:, offset:, length:, tag:, count:): return false
+	return sw_tv_answer(edit r:, state:, answer:)
+
+// Three extents: the four values, then value 3 alone in extent 2 of
+// file 5, 20 bytes at 12288.
+fn sw_tv_three(edit b: Slice[u8], edit ext: Slice[u64], edit order: Slice[u32], edit places: Slice[u64]) -> bool:
+	if b.len!=80 or ext.len!=12 or order.len!=3 or places.len!=8: return false
+	if not sw_tv_four(edit b:, edit ext: ext.take_mut(8), edit order:, edit places:): return false
+	if not sw_tv_put(edit b:, at: 3, file: 5, offset: 12288, length: 20, sum: 15): return false
+	ext[8]=5
+	ext[9]=12288
+	ext[10]=20
+	ext[11]=1
+	places[6]=3
+	return true
+
+// One gather turn that asks `op` with these fields, then its answer.
+fn sw_tv_gturn(edit s: Slice[u32], edit r: SwIo, ext: Slice[u64], order: Slice[u32], places: Slice[u64], edit outcomes: Slice[u32], b: Slice[u8], op, file: u32, offset, length: u64, tag, count, state: u32) -> bool:
+	if sw_tv_gather(edit s:, edit r:, ext:, order:, places:, edit outcomes:, b:)!=op: return false
+	if not sw_tv_asked(r:, op:, file:, offset:, length:, tag:, count:): return false
+	return sw_tv_answer(edit r:, state:, answer: 0)

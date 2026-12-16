@@ -70,3 +70,12 @@ pub fn mac_clipboard(required, origin: bool) -> u32:
 	if not required: return 0
 	if origin: return 1
 	return 2
+
+// Motion flag, key, message and guidance for each presentation request.
+@export_abi
+pub fn mac_refusal(tag: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if tag==1: return mac_append(edit dst:,n:0,value:b"0\x00host.macos.pull-to-refresh\x00macOS native host does not yet present pull-to-refresh (`refresh=` / `refreshing=`)\x00remove `refresh=`/`refreshing=` on macOS or target iOS")
+	if tag==2: return mac_append(edit dst:,n:0,value:b"1\x00host.macos.press-feedback\x00macOS native host does not yet present tactile press feedback (`Table::PressFeedback`)\x00remove press-feedback styles (`-exact-press-opacity` / `:active` scale/opacity/background) or target iOS")
+	if tag==3: return mac_append(edit dst:,n:0,value:b"1\x00host.macos.keyframe-animations\x00macOS native host supports only opacity tracks in CSS keyframe animations (`Table::KeyframeAnim`)\x00use opacity keyframes with fixed timing choices or target iOS")
+	return 0

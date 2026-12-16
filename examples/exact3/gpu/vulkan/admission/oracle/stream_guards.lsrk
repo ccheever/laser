@@ -1,0 +1,16 @@
+pub fn test_admission_scan_limits() -> bool:
+	facets fuel
+	var q: FixedArray[u64,10]=fixed_new()
+	if gv_admission_scan(edit q: q.as_mut_slice().take_mut(2))!=3: return false
+	if gv_admission_scan(edit q: q.as_mut_slice())!=3: return false
+	q[2]=1
+	if gv_admission_scan(edit q: q.as_mut_slice())!=3: return false
+	q[2]=0
+	q[1]=4294967305
+	if gv_admission_scan(edit q: q.as_mut_slice().take_mut(9))!=3: return false
+	q[2]=4294967296
+	q[3]=458752
+	if gv_admission_scan(edit q: q.as_mut_slice())!=2 or q[2]!=4294967303: return false
+	q[3]=131089
+	q[4]=4434
+	return gv_admission_scan(edit q: q.as_mut_slice().take_mut(5))==1

@@ -1,0 +1,23 @@
+from "types.lsrk" import FhDirectory
+from "directory_owner.lsrk" import directory_new, directory_configure, directory_native
+@export_abi
+pub fn test_fh_directory_owner() -> bool:
+	var d=directory_new(options: 5,config: 9,unguarded: false)
+	let u=directory_new(options: 6,config: 1,unguarded: true)
+	if d.options!=5 or d.config!=9 or d.guarded!=1 or u.guarded!=0 or d.partition_lo!=0 or d.partition_hi!=0: return false
+	if d.draws!=0 or d.descriptors!=32 or d.descriptor_seed!=0 or d.exhaustion!=4294967295 or d.trace!=4294967295: return false
+	return directory_configure(edit d:,options: 7,config: 2) and d.options==7 and d.config==2 and directory_native(format: 2) and not directory_native(format: 1)
+
+@export_abi
+pub fn refuse_fh_native(i: u32) -> bool:
+	return directory_native(format: i)
+
+@export_abi
+pub fn refuse_fh_options(i: u32) -> bool:
+	var d=directory_new(options: 5,config: 9,unguarded: false)
+	return directory_configure(edit d:,options: 4294967295-i,config: 0)
+
+@export_abi
+pub fn refuse_fh_config(i: u32) -> bool:
+	var d=directory_new(options: 5,config: 9,unguarded: false)
+	return directory_configure(edit d:,options: 0,config: 4294967295-i)

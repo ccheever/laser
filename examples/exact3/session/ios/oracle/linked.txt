@@ -2,86 +2,75 @@ pub fn test_ios_lease_0() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,128]=fixed_new()
 	var diag: FixedArray[u8,128]=fixed_new()
-	var tape: FixedArray[u32,64]=fixed_new()
-	let n=ios_lease_json(s: b"\x6e\x75\x6c\x6c", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	let n=ios_lease_json(s: b"\x6e\x75\x6c\x6c", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
 	if n!=5: return false
-	if ios_lease_json(s: b"", at: as_u32(n), finish: true, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())!=6: return false
+	if ios_lease_json(s: b"", at: as_u32(n), finish: true, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())!=6: return false
 	return dst.as_slice().eq_at(0,b"\x5b\x6e\x75\x6c\x6c\x5d")
 pub fn test_ios_lease_1() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,128]=fixed_new()
 	var diag: FixedArray[u8,128]=fixed_new()
-	var tape: FixedArray[u32,64]=fixed_new()
-	let n=ios_lease_json(s: b"\x7b\x7d", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	let n=ios_lease_json(s: b"\x7b\x7d", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
 	if n!=3: return false
-	if ios_lease_json(s: b"", at: as_u32(n), finish: true, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())!=4: return false
+	if ios_lease_json(s: b"", at: as_u32(n), finish: true, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())!=4: return false
 	return dst.as_slice().eq_at(0,b"\x5b\x7b\x7d\x5d")
 pub fn test_ios_lease_2() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,128]=fixed_new()
 	var diag: FixedArray[u8,128]=fixed_new()
-	var tape: FixedArray[u32,64]=fixed_new()
-	let n=ios_lease_json(s: b"\x7b\x22\x7a\x22\x3a\x30\x2c\x22\x61\x22\x3a\x5b\x6e\x75\x6c\x6c\x2c\x74\x72\x75\x65\x5d\x7d", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	let n=ios_lease_json(s: b"\x7b\x22\x7a\x22\x3a\x30\x2c\x22\x61\x22\x3a\x5b\x6e\x75\x6c\x6c\x2c\x74\x72\x75\x65\x5d\x7d", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
 	if n!=24: return false
-	if ios_lease_json(s: b"", at: as_u32(n), finish: true, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())!=25: return false
+	if ios_lease_json(s: b"", at: as_u32(n), finish: true, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())!=25: return false
 	return dst.as_slice().eq_at(0,b"\x5b\x7b\x22\x61\x22\x3a\x5b\x6e\x75\x6c\x6c\x2c\x74\x72\x75\x65\x5d\x2c\x22\x7a\x22\x3a\x30\x7d\x5d")
 pub fn test_ios_lease_3() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,128]=fixed_new()
 	var diag: FixedArray[u8,128]=fixed_new()
-	var tape: FixedArray[u32,64]=fixed_new()
-	let n=ios_lease_json(s: b"\x31\x30\x2e\x30", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	let n=ios_lease_json(s: b"\x31\x30\x2e\x30", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
 	if n!=5: return false
-	if ios_lease_json(s: b"", at: as_u32(n), finish: true, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())!=6: return false
+	if ios_lease_json(s: b"", at: as_u32(n), finish: true, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())!=6: return false
 	return dst.as_slice().eq_at(0,b"\x5b\x31\x30\x2e\x30\x5d")
 pub fn test_ios_lease_4() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,128]=fixed_new()
 	var diag: FixedArray[u8,128]=fixed_new()
-	var tape: FixedArray[u32,64]=fixed_new()
-	let n=ios_lease_json(s: b"\x7b", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	let n=ios_lease_json(s: b"\x7b", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
 	return n==-48 and diag.as_slice().eq_at(0,b"\x45\x4f\x46\x20\x77\x68\x69\x6c\x65\x20\x70\x61\x72\x73\x69\x6e\x67\x20\x61\x6e\x20\x6f\x62\x6a\x65\x63\x74\x20\x61\x74\x20\x6c\x69\x6e\x65\x20\x31\x20\x63\x6f\x6c\x75\x6d\x6e\x20\x31")
 pub fn test_ios_lease_5() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,128]=fixed_new()
 	var diag: FixedArray[u8,128]=fixed_new()
-	var tape: FixedArray[u32,64]=fixed_new()
-	let n=ios_lease_json(s: b"\x5b", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	let n=ios_lease_json(s: b"\x5b", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
 	return n==-45 and diag.as_slice().eq_at(0,b"\x45\x4f\x46\x20\x77\x68\x69\x6c\x65\x20\x70\x61\x72\x73\x69\x6e\x67\x20\x61\x20\x6c\x69\x73\x74\x20\x61\x74\x20\x6c\x69\x6e\x65\x20\x31\x20\x63\x6f\x6c\x75\x6d\x6e\x20\x31")
 pub fn test_ios_lease_6() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,128]=fixed_new()
 	var diag: FixedArray[u8,128]=fixed_new()
-	var tape: FixedArray[u32,64]=fixed_new()
-	let n=ios_lease_json(s: b"\x22\x5c\x75\x44\x43\x30\x30\x22", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	let n=ios_lease_json(s: b"\x22\x5c\x75\x44\x43\x30\x30\x22", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
 	return n==-57 and diag.as_slice().eq_at(0,b"\x6c\x6f\x6e\x65\x20\x6c\x65\x61\x64\x69\x6e\x67\x20\x73\x75\x72\x72\x6f\x67\x61\x74\x65\x20\x69\x6e\x20\x68\x65\x78\x20\x65\x73\x63\x61\x70\x65\x20\x61\x74\x20\x6c\x69\x6e\x65\x20\x31\x20\x63\x6f\x6c\x75\x6d\x6e\x20\x37")
 pub fn test_ios_lease_7() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,128]=fixed_new()
 	var diag: FixedArray[u8,128]=fixed_new()
-	var tape: FixedArray[u32,64]=fixed_new()
-	let n=ios_lease_json(s: b"\x78", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	let n=ios_lease_json(s: b"\x78", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
 	return n==-35 and diag.as_slice().eq_at(0,b"\x65\x78\x70\x65\x63\x74\x65\x64\x20\x76\x61\x6c\x75\x65\x20\x61\x74\x20\x6c\x69\x6e\x65\x20\x31\x20\x63\x6f\x6c\x75\x6d\x6e\x20\x31")
 pub fn test_ios_lease_8() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,128]=fixed_new()
 	var diag: FixedArray[u8,128]=fixed_new()
-	var tape: FixedArray[u32,64]=fixed_new()
-	let n=ios_lease_json(s: b"\x5b\x31\x2c\x5d", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	let n=ios_lease_json(s: b"\x5b\x31\x2c\x5d", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
 	return n==-35 and diag.as_slice().eq_at(0,b"\x74\x72\x61\x69\x6c\x69\x6e\x67\x20\x63\x6f\x6d\x6d\x61\x20\x61\x74\x20\x6c\x69\x6e\x65\x20\x31\x20\x63\x6f\x6c\x75\x6d\x6e\x20\x34")
 pub fn test_ios_lease_9() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,128]=fixed_new()
 	var diag: FixedArray[u8,128]=fixed_new()
-	var tape: FixedArray[u32,64]=fixed_new()
-	let n=ios_lease_json(s: b"\x31\x65\x39\x39\x39\x39", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	let n=ios_lease_json(s: b"\x31\x65\x39\x39\x39\x39", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
 	return n==-40 and diag.as_slice().eq_at(0,b"\x6e\x75\x6d\x62\x65\x72\x20\x6f\x75\x74\x20\x6f\x66\x20\x72\x61\x6e\x67\x65\x20\x61\x74\x20\x6c\x69\x6e\x65\x20\x31\x20\x63\x6f\x6c\x75\x6d\x6e\x20\x36")
 pub fn test_ios_lease_10() -> bool:
 	facets fuel
 	var dst: FixedArray[u8,128]=fixed_new()
 	var diag: FixedArray[u8,128]=fixed_new()
-	var tape: FixedArray[u32,64]=fixed_new()
-	let n=ios_lease_json(s: b"\x74\x72\x75\x65\x0a\x20\x20\x3f", at: 0, finish: false, edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
+	let n=ios_lease_json(s: b"\x74\x72\x75\x65\x0a\x20\x20\x3f", at: 0, finish: false, edit dst: dst.as_mut_slice(), edit diagnostic: diag.as_mut_slice())
 	return n==-40 and diag.as_slice().eq_at(0,b"\x74\x72\x61\x69\x6c\x69\x6e\x67\x20\x63\x68\x61\x72\x61\x63\x74\x65\x72\x73\x20\x61\x74\x20\x6c\x69\x6e\x65\x20\x32\x20\x63\x6f\x6c\x75\x6d\x6e\x20\x33")
 pub fn test_ios_response_0() -> bool:
 	facets fuel

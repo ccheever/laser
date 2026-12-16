@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-cache.lsrk	15	1	<	<=	refused	4	if state.len<3: return 0
+cache.lsrk	15	1	state.len<3	false	refused	2	if state.len<3: return 0
 cache.lsrk	20	1	keys[pos+i]!=key[i]	false	refused	4	if keys[pos+i]!=key[i]: return false
-cache.lsrk	20	1	!=	==	refused	3	if keys[pos+i]!=key[i]: return false
-cache.lsrk	41	1	room<k.size	true	refused	3	if room<k.size: return 0
-cache.lsrk	42	1	state[2]==JC_CAP	true	refused	3	if state[2]==JC_CAP:
-cache.lsrk	42	1	state[2]==JC_CAP	false	refused	3	if state[2]==JC_CAP:
-cache.lsrk	59	1	state[0]==0	false	refused	3	if state[0]==0: state[1]+=1
-cache.lsrk	67	1	state.len<836 or table.len<2	true	refused	4	if state.len<836 or table.len<2: return 7
-cache.lsrk	67	1	or	and	refused	4	if state.len<836 or table.len<2: return 7
-cache.lsrk	67	1	<	<=	refused	3	if state.len<836 or table.len<2: return 7
-cache.lsrk	69	1	k.error!=0	true	refused	4	if k.error!=0: return k.error
-cache.lsrk	69	1	k.error!=0	false	refused	3	if k.error!=0: return k.error
-cache.lsrk	69	1	!=	==	refused	5	if k.error!=0: return k.error
-cache.lsrk	73	1	state[at+1]!=k.size or state[at+2]!=option	false	refused	4	if state[at+1]!=k.size or state[at+2]!=option: continue
-cache.lsrk	77	1	!=	==	refused	3	if status!=0: return status
-cache.lsrk	80	1	slot==0	false	refused	4	if slot==0: return 7
-cache.lsrk	81	1	!=	==	refused	5	var first=(data.flags&512)!=0
-cache.lsrk	82	1	==	!=	refused	5	var upper=(data.flags&1536)==1536
-cache.lsrk	84	1	<	<=	refused	1	for i in 0..<size:
-cache.lsrk	88	1	<=	<	refused	2	if i+9<=size and (key.eq_at(i,b"-kf-lower") or key.eq_at(i,b"-kf-false")):
-cache.lsrk	88	1	or	and	refused	2	if i+9<=size and (key.eq_at(i,b"-kf-lower") or key.eq_at(i,b"-kf-false")):
-cache.lsrk	88	1	i+9<=size and (key.eq_at(i,b"-kf-lower") or key.eq_at(i,b"-kf-false"))	false	refused	3	if i+9<=size and (key.eq_at(i,b"-kf-lower") or key.eq_at(i,b"-kf-false")):
-cache.lsrk	88	1	i+9<=size and (key.eq_at(i,b"-kf-lower") or key.eq_at(i,b"-kf-false"))	true	refused	2	if i+9<=size and (key.eq_at(i,b"-kf-lower") or key.eq_at(i,b"-kf-false")):
-cache.lsrk	91	1	first	true	refused	3	if first: state[slot+3]+=4
-cache.lsrk	91	1	first	false	refused	3	if first: state[slot+3]+=4
-cache.lsrk	99	1	>	>=	refused	3	if status>3: return 4
+cache.lsrk	20	1	!=	==	refused	1	if keys[pos+i]!=key[i]: return false
+cache.lsrk	42	1	state[2]==JC_CAP	true	refused	2	if state[2]==JC_CAP:
+cache.lsrk	42	1	state[2]==JC_CAP	false	refused	2	if state[2]==JC_CAP:
+cache.lsrk	47	1	<	<=	refused	1	for i in 0..<size:
+cache.lsrk	67	1	<	<=	refused	4	if state.len<836 or table.len<2: return 7
+cache.lsrk	69	1	!=	==	refused	1	if k.error!=0: return k.error
+cache.lsrk	73	1	state[at+1]!=k.size or state[at+2]!=option	false	refused	3	if state[at+1]!=k.size or state[at+2]!=option: continue
+cache.lsrk	73	1	!=	==	refused	2	if state[at+1]!=k.size or state[at+2]!=option: continue
+cache.lsrk	73	1	!=	==	refused	2	if state[at+1]!=k.size or state[at+2]!=option: continue
+cache.lsrk	74	1	jc_hit(keys:, key:, pos: state[at], len: k.size)	true	refused	2	if jc_hit(keys:, key:, pos: state[at], len: k.size): return 16+at
+cache.lsrk	77	1	status!=0	false	refused	2	if status!=0: return status
+cache.lsrk	82	1	==	!=	refused	3	var upper=(data.flags&1536)==1536
+cache.lsrk	85	1	<=	<	refused	2	if i+9<=size and key.eq_at(i,b"-kf-upper"):
+cache.lsrk	88	1	i+9<=size and (key.eq_at(i,b"-kf-lower") or key.eq_at(i,b"-kf-false"))	true	refused	3	if i+9<=size and (key.eq_at(i,b"-kf-lower") or key.eq_at(i,b"-kf-false")):
+cache.lsrk	88	1	and	or	refused	2	if i+9<=size and (key.eq_at(i,b"-kf-lower") or key.eq_at(i,b"-kf-false")):
+cache.lsrk	92	1	upper	false	refused	2	if upper: state[slot+3]+=2
+cache.lsrk	92	1	upper	true	refused	2	if upper: state[slot+3]+=2
 cache.lsrk	99	1	status>3	true	refused	2	if status>3: return 4
-cache.lsrk	107	1	slot<20 or slot>=852	true	refused	4	if slot<20 or slot>=852: return 4
-cache.lsrk	107	1	<	<=	refused	2	if slot<20 or slot>=852: return 4
-cache.lsrk	109	1	>=	>	refused	5	if state.len<836 or (at-4)%JC_WIDTH!=0 or (at-4)/JC_WIDTH>=state[2]: return 4
-cache.lsrk	109	1	!=	==	refused	4	if state.len<836 or (at-4)%JC_WIDTH!=0 or (at-4)/JC_WIDTH>=state[2]: return 4
-cache.lsrk	109	1	state.len<836 or (at-4)%JC_WIDTH!=0 or (at-4)/JC_WIDTH>=state[2]	true	refused	3	if state.len<836 or (at-4)%JC_WIDTH!=0 or (at-4)/JC_WIDTH>=state[2]: return 4
-cache.lsrk	114	1	!=	==	refused	2	let upper=(state[at+3]&2)!=0
-cache.lsrk	116	1	>	>=	refused	3	if a.len-skip>64 or other.len-skip>64:
-cache.lsrk	119	1	!=	==	refused	3	if l!=0 and r!=0 and l!=r:
-cache.lsrk	120	1	<	<=	SURVIVED	3	if l<r: return 1
-cache.lsrk	123	1	ca>chars.len	true	refused	3	if ca>chars.len: return 5
-cache.lsrk	125	1	na>left.len	true	refused	3	if na>left.len: return 6
+cache.lsrk	107	1	slot<20 or slot>=852	false	refused	2	if slot<20 or slot>=852: return 4
+cache.lsrk	107	1	slot<20 or slot>=852	true	refused	1	if slot<20 or slot>=852: return 4
+cache.lsrk	107	1	<	<=	refused	1	if slot<20 or slot>=852: return 4
+cache.lsrk	109	1	or	and	refused	2	if state.len<836 or (at-4)%JC_WIDTH!=0 or (at-4)/JC_WIDTH>=state[2]: return 4
+cache.lsrk	112	1	!=	==	refused	2	let numeric=(state[at+3]&1)!=0
+cache.lsrk	116	1	a.len-skip>64 or other.len-skip>64	true	refused	5	if a.len-skip>64 or other.len-skip>64:
+cache.lsrk	116	1	a.len-skip>64 or other.len-skip>64	false	refused	2	if a.len-skip>64 or other.len-skip>64:
+cache.lsrk	119	1	!=	==	refused	2	if l!=0 and r!=0 and l!=r:
+cache.lsrk	119	1	and	or	refused	3	if l!=0 and r!=0 and l!=r:
+cache.lsrk	119	1	!=	==	refused	1	if l!=0 and r!=0 and l!=r:
+cache.lsrk	119	1	l!=0 and r!=0 and l!=r	true	refused	2	if l!=0 and r!=0 and l!=r:
+cache.lsrk	119	1	and	or	refused	2	if l!=0 and r!=0 and l!=r:
+cache.lsrk	120	1	<	<=	SURVIVED	1	if l<r: return 1
+cache.lsrk	120	1	l<r	true	refused	1	if l<r: return 1
 cache.lsrk	125	1	>	>=	refused	3	if na>left.len: return 6
-cache.lsrk	129	1	nb>right.len	false	refused	2	if nb>right.len: return 7
+cache.lsrk	130	1	!=	==	refused	2	return jc_order(a: left, na:, b: right, nb:, strength: state[at+2]&3, backwards: (data.flags&128)!=0)
+cache.lsrk	139	1	==	!=	refused	2	if previous==0xffffffffffffffff and jc_builds(state)==0:
+cache.lsrk	148	1	jc_builds(state)!=0xffffffffffffffff	true	refused	2	if jc_builds(state)!=0xffffffffffffffff: return false
+cache.lsrk	148	1	!=	==	refused	1	if jc_builds(state)!=0xffffffffffffffff: return false
+cache.lsrk	151	1	true	false	refused	2	return true

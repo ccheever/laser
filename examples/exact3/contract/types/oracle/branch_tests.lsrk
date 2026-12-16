@@ -1,0 +1,58 @@
+// Private continuation state. A rejected reply must leave every word
+// available for retry. Exhaust the adjacent service and type codes.
+fn ct_branch_probe(op, depth, parent, reply, expected, after, saved, size: u32) -> bool:
+	var s:FixedArray[u32,4]=fixed_new()
+	s[0]=depth
+	s[1]=op
+	s[2]=parent
+	s[3]=71
+	let answer=ct_branch_step(edit stack: s.as_mut_slice().take_mut(size),reply:)
+	if answer!=expected or s[0]!=after or s[2]!=saved or s[3]!=71: return false
+	if answer==0 or answer==4294967295: return s[1]==op
+	return s[1]==answer
+
+@export_abi
+pub fn test_ct_branch_protocol() -> bool:
+	for tag in 0..<6:
+		var child:u32=0
+		if tag<=2: child=tag+1
+		if tag==3: child=8
+		if tag==4: child=10
+		if not ct_branch_probe(op: 0,depth: 0,parent: 61,reply: tag,expected: child,after: 0,saved: 61,size: 2): return false
+		for op in 4..<11:
+			if child!=0:
+				if not ct_branch_probe(op:,depth: 0,parent: 61,reply: tag,expected: 4294967295,after: 0,saved: 61,size: 2): return false
+				if not ct_branch_probe(op:,depth: 0,parent: 61,reply: tag,expected: child,after: 1,saved: op,size: 3): return false
+			else:
+				if not ct_branch_probe(op:,depth: 0,parent: 61,reply: tag,expected: 0,after: 0,saved: 61,size: 3): return false
+	for code in 0..<14:
+		var cond:u32=15
+		var subject:u32=16
+		if code==5: cond=4
+		if code==7: subject=5
+		if code==13:
+			cond=0
+			subject=0
+		if not ct_branch_probe(op: 2,depth: 0,parent: 0,reply: code,expected: cond,after: 0,saved: 0,size: 2): return false
+		if not ct_branch_probe(op: 3,depth: 0,parent: 0,reply: code,expected: subject,after: 0,saved: 0,size: 2): return false
+	for op in 1..<22:
+		if op>=2 and op<=10: continue
+		for reply in 0..<3:
+			var expect:u32=0
+			if reply==0:
+				if op==1 or op==11 or op==14: expect=19
+				if op==12: expect=17
+				if op==13: expect=18
+				if op==19: expect=20
+			if reply==1:
+				if op==12: expect=14
+				if op==13: expect=19
+			if not ct_branch_probe(op:,depth: 0,parent: 0,reply:,expected: expect,after: 0,saved: 0,size: 2): return false
+	let resumes=b"\x00\x06\x07\x0c\x0d\x09\x13\x0b\x00"
+	for i in 0..<resumes.len:
+		let parent=i+3
+		let expect=as_u32(resumes[i])
+		if not ct_branch_probe(op: 19,depth: 1,parent:,reply: 0,expected: expect,after: as_u32(expect==0),saved: parent,size: 3): return false
+	if not ct_branch_probe(op: 0,depth: 0,parent: 0,reply: 1,expected: 0,after: 0,saved: 0,size: 1): return false
+	if not ct_branch_probe(op: 1,depth: 2,parent: 4,reply: 0,expected: 0,after: 2,saved: 4,size: 3): return false
+	return ct_branch_probe(op: 0,depth: 1,parent: 4,reply: 1,expected: 0,after: 1,saved: 4,size: 3)

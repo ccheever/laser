@@ -1,0 +1,501 @@
+file	line	class	was	became	result	seconds	source
+decode.lsrk	17	1	==	!=	refused	10	return n==name.len and dst.eq_at(at,name)
+decode.lsrk	17	1	and	or	refused	10	return n==name.len and dst.eq_at(at,name)
+decode.lsrk	21	1	"lo_units_decode_is(dst:, at:, n:, name: b""whole_tables"")"	true	refused	7	"if lo_units_decode_is(dst:, at:, n:, name: b""whole_tables""): return 64"
+decode.lsrk	21	1	"lo_units_decode_is(dst:, at:, n:, name: b""whole_tables"")"	false	refused	14	"if lo_units_decode_is(dst:, at:, n:, name: b""whole_tables""): return 64"
+decode.lsrk	22	1	"lo_units_decode_is(dst:, at:, n:, name: b""cargo_inputs"")"	true	refused	17	"if lo_units_decode_is(dst:, at:, n:, name: b""cargo_inputs""): return 65"
+decode.lsrk	22	1	"lo_units_decode_is(dst:, at:, n:, name: b""cargo_inputs"")"	false	refused	20	"if lo_units_decode_is(dst:, at:, n:, name: b""cargo_inputs""): return 65"
+decode.lsrk	23	1	"lo_units_decode_is(dst:, at:, n:, name: b""quiet"")"	true	refused	9	"if lo_units_decode_is(dst:, at:, n:, name: b""quiet""): return 66"
+decode.lsrk	23	1	"lo_units_decode_is(dst:, at:, n:, name: b""quiet"")"	false	refused	15	"if lo_units_decode_is(dst:, at:, n:, name: b""quiet""): return 66"
+decode.lsrk	24	1	"lo_units_decode_is(dst:, at:, n:, name: b""daily"")"	false	refused	9	"if lo_units_decode_is(dst:, at:, n:, name: b""daily""): return 67"
+decode.lsrk	24	1	"lo_units_decode_is(dst:, at:, n:, name: b""daily"")"	true	refused	9	"if lo_units_decode_is(dst:, at:, n:, name: b""daily""): return 67"
+decode.lsrk	25	1	"lo_units_decode_is(dst:, at:, n:, name: b""warm"")"	false	refused	8	"if lo_units_decode_is(dst:, at:, n:, name: b""warm""): return 68"
+decode.lsrk	25	1	"lo_units_decode_is(dst:, at:, n:, name: b""warm"")"	true	refused	14	"if lo_units_decode_is(dst:, at:, n:, name: b""warm""): return 68"
+decode.lsrk	26	1	"lo_units_decode_is(dst:, at:, n:, name: b""block_on_dependency_change"")"	true	refused	7	"if lo_units_decode_is(dst:, at:, n:, name: b""block_on_dependency_change""): return 69"
+decode.lsrk	26	1	"lo_units_decode_is(dst:, at:, n:, name: b""block_on_dependency_change"")"	false	refused	11	"if lo_units_decode_is(dst:, at:, n:, name: b""block_on_dependency_change""): return 69"
+decode.lsrk	27	1	"lo_units_decode_is(dst:, at:, n:, name: b""check"")"	true	refused	6	"if lo_units_decode_is(dst:, at:, n:, name: b""check""): return 2"
+decode.lsrk	27	1	"lo_units_decode_is(dst:, at:, n:, name: b""check"")"	false	refused	10	"if lo_units_decode_is(dst:, at:, n:, name: b""check""): return 2"
+decode.lsrk	28	1	"lo_units_decode_is(dst:, at:, n:, name: b""prepare"")"	false	refused	7	"if lo_units_decode_is(dst:, at:, n:, name: b""prepare""): return 3"
+decode.lsrk	28	1	"lo_units_decode_is(dst:, at:, n:, name: b""prepare"")"	true	refused	12	"if lo_units_decode_is(dst:, at:, n:, name: b""prepare""): return 3"
+decode.lsrk	29	1	"lo_units_decode_is(dst:, at:, n:, name: b""build_prepare"")"	false	refused	8	"if lo_units_decode_is(dst:, at:, n:, name: b""build_prepare""): return 4"
+decode.lsrk	29	1	"lo_units_decode_is(dst:, at:, n:, name: b""build_prepare"")"	true	refused	13	"if lo_units_decode_is(dst:, at:, n:, name: b""build_prepare""): return 4"
+decode.lsrk	30	1	"lo_units_decode_is(dst:, at:, n:, name: b""tool_build"")"	false	refused	10	"if lo_units_decode_is(dst:, at:, n:, name: b""tool_build""): return 5"
+decode.lsrk	30	1	"lo_units_decode_is(dst:, at:, n:, name: b""tool_build"")"	true	refused	12	"if lo_units_decode_is(dst:, at:, n:, name: b""tool_build""): return 5"
+decode.lsrk	31	1	"lo_units_decode_is(dst:, at:, n:, name: b""hourly_seconds"")"	false	refused	8	"if lo_units_decode_is(dst:, at:, n:, name: b""hourly_seconds""): return 6"
+decode.lsrk	31	1	"lo_units_decode_is(dst:, at:, n:, name: b""hourly_seconds"")"	true	refused	11	"if lo_units_decode_is(dst:, at:, n:, name: b""hourly_seconds""): return 6"
+decode.lsrk	32	1	"lo_units_decode_is(dst:, at:, n:, name: b""budget_ms"")"	false	refused	7	"if lo_units_decode_is(dst:, at:, n:, name: b""budget_ms""): return 7"
+decode.lsrk	32	1	"lo_units_decode_is(dst:, at:, n:, name: b""budget_ms"")"	true	refused	23	"if lo_units_decode_is(dst:, at:, n:, name: b""budget_ms""): return 7"
+decode.lsrk	33	1	"lo_units_decode_is(dst:, at:, n:, name: b""linux_budget_ms"")"	true	refused	6	"if lo_units_decode_is(dst:, at:, n:, name: b""linux_budget_ms""): return 8"
+decode.lsrk	33	1	"lo_units_decode_is(dst:, at:, n:, name: b""linux_budget_ms"")"	false	refused	12	"if lo_units_decode_is(dst:, at:, n:, name: b""linux_budget_ms""): return 8"
+decode.lsrk	34	1	"lo_units_decode_is(dst:, at:, n:, name: b""measured_ms"")"	false	refused	9	"if lo_units_decode_is(dst:, at:, n:, name: b""measured_ms""): return 9"
+decode.lsrk	34	1	"lo_units_decode_is(dst:, at:, n:, name: b""measured_ms"")"	true	refused	10	"if lo_units_decode_is(dst:, at:, n:, name: b""measured_ms""): return 9"
+decode.lsrk	35	1	"lo_units_decode_is(dst:, at:, n:, name: b""readings_ms"")"	false	refused	10	"if lo_units_decode_is(dst:, at:, n:, name: b""readings_ms""): return 10"
+decode.lsrk	35	1	"lo_units_decode_is(dst:, at:, n:, name: b""readings_ms"")"	true	refused	11	"if lo_units_decode_is(dst:, at:, n:, name: b""readings_ms""): return 10"
+decode.lsrk	36	1	"lo_units_decode_is(dst:, at:, n:, name: b""max_format_files"")"	false	refused	10	"if lo_units_decode_is(dst:, at:, n:, name: b""max_format_files""): return 11"
+decode.lsrk	36	1	"lo_units_decode_is(dst:, at:, n:, name: b""max_format_files"")"	true	refused	6	"if lo_units_decode_is(dst:, at:, n:, name: b""max_format_files""): return 11"
+decode.lsrk	37	1	"lo_units_decode_is(dst:, at:, n:, name: b""platform"")"	true	refused	18	"if lo_units_decode_is(dst:, at:, n:, name: b""platform""): return 12"
+decode.lsrk	37	1	"lo_units_decode_is(dst:, at:, n:, name: b""platform"")"	false	refused	29	"if lo_units_decode_is(dst:, at:, n:, name: b""platform""): return 12"
+decode.lsrk	38	1	"lo_units_decode_is(dst:, at:, n:, name: b""publishes"")"	true	refused	7	"if lo_units_decode_is(dst:, at:, n:, name: b""publishes""): return 13"
+decode.lsrk	38	1	"lo_units_decode_is(dst:, at:, n:, name: b""publishes"")"	false	refused	15	"if lo_units_decode_is(dst:, at:, n:, name: b""publishes""): return 13"
+decode.lsrk	39	1	"lo_units_decode_is(dst:, at:, n:, name: b""simulator_slots"")"	true	refused	9	"if lo_units_decode_is(dst:, at:, n:, name: b""simulator_slots""): return 14"
+decode.lsrk	39	1	"lo_units_decode_is(dst:, at:, n:, name: b""simulator_slots"")"	false	refused	18	"if lo_units_decode_is(dst:, at:, n:, name: b""simulator_slots""): return 14"
+decode.lsrk	40	1	"lo_units_decode_is(dst:, at:, n:, name: b""builds"")"	true	refused	6	"if lo_units_decode_is(dst:, at:, n:, name: b""builds""): return 15"
+decode.lsrk	40	1	"lo_units_decode_is(dst:, at:, n:, name: b""builds"")"	false	refused	10	"if lo_units_decode_is(dst:, at:, n:, name: b""builds""): return 15"
+decode.lsrk	41	1	"lo_units_decode_is(dst:, at:, n:, name: b""gate"")"	false	refused	12	"if lo_units_decode_is(dst:, at:, n:, name: b""gate""): return 16"
+decode.lsrk	41	1	"lo_units_decode_is(dst:, at:, n:, name: b""gate"")"	true	refused	12	"if lo_units_decode_is(dst:, at:, n:, name: b""gate""): return 16"
+decode.lsrk	42	1	"lo_units_decode_is(dst:, at:, n:, name: b""unavailable_exit"")"	false	refused	10	"if lo_units_decode_is(dst:, at:, n:, name: b""unavailable_exit""): return 17"
+decode.lsrk	42	1	"lo_units_decode_is(dst:, at:, n:, name: b""unavailable_exit"")"	true	refused	11	"if lo_units_decode_is(dst:, at:, n:, name: b""unavailable_exit""): return 17"
+decode.lsrk	43	1	"lo_units_decode_is(dst:, at:, n:, name: b""awaited"")"	true	refused	7	"if lo_units_decode_is(dst:, at:, n:, name: b""awaited""): return 18"
+decode.lsrk	43	1	"lo_units_decode_is(dst:, at:, n:, name: b""awaited"")"	false	refused	20	"if lo_units_decode_is(dst:, at:, n:, name: b""awaited""): return 18"
+decode.lsrk	44	1	"lo_units_decode_is(dst:, at:, n:, name: b""package"")"	true	refused	8	"if lo_units_decode_is(dst:, at:, n:, name: b""package""): return 21"
+decode.lsrk	44	1	"lo_units_decode_is(dst:, at:, n:, name: b""package"")"	false	refused	23	"if lo_units_decode_is(dst:, at:, n:, name: b""package""): return 21"
+decode.lsrk	45	1	"lo_units_decode_is(dst:, at:, n:, name: b""exclusive"")"	false	refused	9	"if lo_units_decode_is(dst:, at:, n:, name: b""exclusive""): return 22"
+decode.lsrk	45	1	"lo_units_decode_is(dst:, at:, n:, name: b""exclusive"")"	true	refused	10	"if lo_units_decode_is(dst:, at:, n:, name: b""exclusive""): return 22"
+decode.lsrk	46	1	"lo_units_decode_is(dst:, at:, n:, name: b""prebuilt"")"	true	refused	15	"if lo_units_decode_is(dst:, at:, n:, name: b""prebuilt""): return 23"
+decode.lsrk	46	1	"lo_units_decode_is(dst:, at:, n:, name: b""prebuilt"")"	false	refused	10	"if lo_units_decode_is(dst:, at:, n:, name: b""prebuilt""): return 23"
+decode.lsrk	47	1	"lo_units_decode_is(dst:, at:, n:, name: b""paths"")"	false	refused	15	"if lo_units_decode_is(dst:, at:, n:, name: b""paths""): return 24"
+decode.lsrk	47	1	"lo_units_decode_is(dst:, at:, n:, name: b""paths"")"	true	refused	17	"if lo_units_decode_is(dst:, at:, n:, name: b""paths""): return 24"
+decode.lsrk	48	1	"lo_units_decode_is(dst:, at:, n:, name: b""requires"")"	false	refused	11	"if lo_units_decode_is(dst:, at:, n:, name: b""requires""): return 25"
+decode.lsrk	48	1	"lo_units_decode_is(dst:, at:, n:, name: b""requires"")"	true	SURVIVED	25	"if lo_units_decode_is(dst:, at:, n:, name: b""requires""): return 25"
+decode.lsrk	52	2	+	-	refused	15	let kind=rows[r+3]
+decode.lsrk	53	1	kind==14	false	refused	9	if kind==14: return (as_u64(rows[r+4])<<32)|as_u64(rows[r+5])
+decode.lsrk	53	1	kind==14	true	refused	5	if kind==14: return (as_u64(rows[r+4])<<32)|as_u64(rows[r+5])
+decode.lsrk	53	1	==	!=	refused	14	if kind==14: return (as_u64(rows[r+4])<<32)|as_u64(rows[r+5])
+decode.lsrk	53	2	<<	>>	refused	14	if kind==14: return (as_u64(rows[r+4])<<32)|as_u64(rows[r+5])
+decode.lsrk	53	2	+	-	refused	14	if kind==14: return (as_u64(rows[r+4])<<32)|as_u64(rows[r+5])
+decode.lsrk	53	2	|	&	refused	12	if kind==14: return (as_u64(rows[r+4])<<32)|as_u64(rows[r+5])
+decode.lsrk	53	2	+	-	refused	8	if kind==14: return (as_u64(rows[r+4])<<32)|as_u64(rows[r+5])
+decode.lsrk	54	2	<<	>>	refused	16	return as_u64(rows[r+4])|(as_u64(rows[r+5])<<32)
+decode.lsrk	54	2	+	-	refused	14	return as_u64(rows[r+4])|(as_u64(rows[r+5])<<32)
+decode.lsrk	54	2	+	-	refused	14	return as_u64(rows[r+4])|(as_u64(rows[r+5])<<32)
+decode.lsrk	54	2	|	&	refused	9	return as_u64(rows[r+4])|(as_u64(rows[r+5])<<32)
+decode.lsrk	62	1	<=	<	SURVIVED	17	while i+10<=used:
+decode.lsrk	62	1	i+10<=used	false	refused	19	while i+10<=used:
+decode.lsrk	62	2	+	-	refused	11	while i+10<=used:
+decode.lsrk	63	1	rows[i]==r	false	refused	9	if rows[i]==r:
+decode.lsrk	63	1	==	!=	refused	10	if rows[i]==r:
+decode.lsrk	63	1	rows[i]==r	true	refused	18	if rows[i]==r:
+decode.lsrk	64	1	next>=unit.len	true	refused	14	if next>=unit.len: return 0xffffffffffffffff
+decode.lsrk	64	1	next>=unit.len	false	refused	19	if next>=unit.len: return 0xffffffffffffffff
+decode.lsrk	64	1	>=	>	refused	18	if next>=unit.len: return 0xffffffffffffffff
+decode.lsrk	68	2	<<	>>	refused	15	return (as_u64(start-LO_UNITS_DECODE_HEAD)<<32)|as_u64(next-start)
+decode.lsrk	68	2	-	+	refused	11	return (as_u64(start-LO_UNITS_DECODE_HEAD)<<32)|as_u64(next-start)
+decode.lsrk	68	2	|	&	refused	11	return (as_u64(start-LO_UNITS_DECODE_HEAD)<<32)|as_u64(next-start)
+decode.lsrk	68	2	-	+	refused	9	return (as_u64(start-LO_UNITS_DECODE_HEAD)<<32)|as_u64(next-start)
+decode.lsrk	72	1	<	<=	SURVIVED	16	if unit.len<LO_UNITS_DECODE_HEAD: return 0
+decode.lsrk	72	1	unit.len<LO_UNITS_DECODE_HEAD	true	refused	19	if unit.len<LO_UNITS_DECODE_HEAD: return 0
+decode.lsrk	72	1	unit.len<LO_UNITS_DECODE_HEAD	false	refused	20	if unit.len<LO_UNITS_DECODE_HEAD: return 0
+decode.lsrk	73	1	<	<=	refused	0	for i in 0..<LO_UNITS_DECODE_HEAD:
+decode.lsrk	79	1	r+10<=used	false	refused	8	while r+10<=used:
+decode.lsrk	79	1	<=	<	refused	22	while r+10<=used:
+decode.lsrk	79	2	+	-	refused	8	while r+10<=used:
+decode.lsrk	81	1	==	!=	refused	11	if parent==0:
+decode.lsrk	81	1	parent==0	true	refused	16	if parent==0:
+decode.lsrk	81	1	parent==0	false	refused	13	if parent==0:
+decode.lsrk	82	2	+	-	refused	11	let slot=lo_units_decode_slot(dst:, at: rows[r+1], n: rows[r+2])
+decode.lsrk	82	2	+	-	refused	9	let slot=lo_units_decode_slot(dst:, at: rows[r+1], n: rows[r+2])
+decode.lsrk	83	2	+	-	SURVIVED	19	let kind=rows[r+3]
+decode.lsrk	84	1	slot>=64	false	refused	10	if slot>=64:
+decode.lsrk	84	1	>=	>	refused	14	if slot>=64:
+decode.lsrk	84	1	slot>=64	true	refused	10	if slot>=64:
+decode.lsrk	85	1	!=	==	refused	10	if rows[r+4]!=0: flags=flags|(as_u64(1)<<as_u64(slot-64))
+decode.lsrk	85	1	rows[r+4]!=0	false	refused	10	if rows[r+4]!=0: flags=flags|(as_u64(1)<<as_u64(slot-64))
+decode.lsrk	85	1	rows[r+4]!=0	true	refused	16	if rows[r+4]!=0: flags=flags|(as_u64(1)<<as_u64(slot-64))
+decode.lsrk	85	2	|	&	refused	14	if rows[r+4]!=0: flags=flags|(as_u64(1)<<as_u64(slot-64))
+decode.lsrk	85	2	-	+	SURVIVED	28	if rows[r+4]!=0: flags=flags|(as_u64(1)<<as_u64(slot-64))
+decode.lsrk	85	2	<<	>>	refused	10	if rows[r+4]!=0: flags=flags|(as_u64(1)<<as_u64(slot-64))
+decode.lsrk	86	1	slot==18	true	refused	9	else if slot==18:
+decode.lsrk	86	1	slot==18	false	refused	16	else if slot==18:
+decode.lsrk	86	1	==	!=	refused	19	else if slot==18:
+decode.lsrk	87	2	<<	>>	refused	19	present=present|(as_u64(1)<<18)
+decode.lsrk	87	2	|	&	refused	32	present=present|(as_u64(1)<<18)
+decode.lsrk	89	1	<=	<	SURVIVED	17	while c+10<=used:
+decode.lsrk	89	1	c+10<=used	false	refused	20	while c+10<=used:
+decode.lsrk	89	2	+	-	refused	15	while c+10<=used:
+decode.lsrk	90	1	rows[c]==r	true	refused	14	if rows[c]==r:
+decode.lsrk	90	1	==	!=	refused	21	if rows[c]==r:
+decode.lsrk	90	1	rows[c]==r	false	refused	19	if rows[c]==r:
+decode.lsrk	92	1	"lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""reason"")"	false	refused	15	"if lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""reason""): at=18"
+decode.lsrk	92	1	"lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""reason"")"	true	refused	12	"if lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""reason""): at=18"
+decode.lsrk	92	2	+	-	refused	16	"if lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""reason""): at=18"
+decode.lsrk	92	2	+	-	refused	20	"if lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""reason""): at=18"
+decode.lsrk	93	1	"lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""diagnostic"")"	true	refused	14	"else if lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""diagnostic""): at=20"
+decode.lsrk	93	1	"lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""diagnostic"")"	false	refused	9	"else if lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""diagnostic""): at=20"
+decode.lsrk	93	2	+	-	refused	28	"else if lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""diagnostic""): at=20"
+decode.lsrk	93	2	+	-	refused	16	"else if lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""diagnostic""): at=20"
+decode.lsrk	94	1	"not lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""until"")"	false	SURVIVED	14	"else if not lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""until""): return LO_UNITS_DECODE_BROKEN"
+decode.lsrk	94	1	not	(removed)	refused	24	"else if not lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""until""): return LO_UNITS_DECODE_BROKEN"
+decode.lsrk	94	1	"not lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""until"")"	true	refused	20	"else if not lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""until""): return LO_UNITS_DECODE_BROKEN"
+decode.lsrk	94	2	+	-	refused	16	"else if not lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""until""): return LO_UNITS_DECODE_BROKEN"
+decode.lsrk	94	2	+	-	refused	14	"else if not lo_units_decode_is(dst:, at: rows[c+1], n: rows[c+2], name: b""until""): return LO_UNITS_DECODE_BROKEN"
+decode.lsrk	96	1	at==20	false	refused	18	if at==20: present=present|(as_u64(1)<<20)
+decode.lsrk	96	1	at==20	true	refused	11	if at==20: present=present|(as_u64(1)<<20)
+decode.lsrk	96	1	==	!=	refused	26	if at==20: present=present|(as_u64(1)<<20)
+decode.lsrk	96	2	<<	>>	refused	15	if at==20: present=present|(as_u64(1)<<20)
+decode.lsrk	96	2	|	&	refused	15	if at==20: present=present|(as_u64(1)<<20)
+decode.lsrk	98	1	>=	>	refused	8	else if slot==10 or slot>=22:
+decode.lsrk	98	1	slot==10 or slot>=22	true	refused	10	else if slot==10 or slot>=22:
+decode.lsrk	98	1	==	!=	refused	13	else if slot==10 or slot>=22:
+decode.lsrk	98	1	or	and	refused	16	else if slot==10 or slot>=22:
+decode.lsrk	98	1	slot==10 or slot>=22	false	refused	15	else if slot==10 or slot>=22:
+decode.lsrk	100	1	range==0xffffffffffffffff	false	refused	16	if range==0xffffffffffffffff: return 0
+decode.lsrk	100	1	==	!=	refused	12	if range==0xffffffffffffffff: return 0
+decode.lsrk	100	1	range==0xffffffffffffffff	true	refused	15	if range==0xffffffffffffffff: return 0
+decode.lsrk	102	1	slot==10	false	refused	12	if slot==10: present=present|(as_u64(1)<<10)
+decode.lsrk	102	1	==	!=	refused	8	if slot==10: present=present|(as_u64(1)<<10)
+decode.lsrk	102	1	slot==10	true	refused	12	if slot==10: present=present|(as_u64(1)<<10)
+decode.lsrk	102	2	|	&	refused	11	if slot==10: present=present|(as_u64(1)<<10)
+decode.lsrk	102	2	<<	>>	refused	10	if slot==10: present=present|(as_u64(1)<<10)
+decode.lsrk	103	1	==	!=	refused	10	else if slot==12:
+decode.lsrk	103	1	slot==12	false	refused	15	else if slot==12:
+decode.lsrk	103	1	slot==12	true	refused	16	else if slot==12:
+decode.lsrk	105	2	|	&	refused	19	present=present|(as_u64(1)<<12)
+decode.lsrk	105	2	<<	>>	refused	10	present=present|(as_u64(1)<<12)
+decode.lsrk	106	1	"rows[r+5]==5 and dst.eq_at(rows[r+4],b""linux"")"	false	refused	7	"if rows[r+5]==5 and dst.eq_at(rows[r+4],b""linux""): unit[12]=0"
+decode.lsrk	106	1	"rows[r+5]==5 and dst.eq_at(rows[r+4],b""linux"")"	true	refused	11	"if rows[r+5]==5 and dst.eq_at(rows[r+4],b""linux""): unit[12]=0"
+decode.lsrk	106	1	==	!=	refused	15	"if rows[r+5]==5 and dst.eq_at(rows[r+4],b""linux""): unit[12]=0"
+decode.lsrk	106	1	and	or	refused	11	"if rows[r+5]==5 and dst.eq_at(rows[r+4],b""linux""): unit[12]=0"
+decode.lsrk	106	2	+	-	refused	9	"if rows[r+5]==5 and dst.eq_at(rows[r+4],b""linux""): unit[12]=0"
+decode.lsrk	106	2	+	-	refused	10	"if rows[r+5]==5 and dst.eq_at(rows[r+4],b""linux""): unit[12]=0"
+decode.lsrk	108	1	>=	>	refused	10	else if slot>=2:
+decode.lsrk	108	1	slot>=2	false	refused	17	else if slot>=2:
+decode.lsrk	108	1	slot>=2	true	SURVIVED	22	else if slot>=2:
+decode.lsrk	109	1	kind==5 or kind==1	false	SURVIVED	17	if kind==5 or kind==1: return LO_UNITS_DECODE_BROKEN
+decode.lsrk	109	1	kind==5 or kind==1	true	refused	6	if kind==5 or kind==1: return LO_UNITS_DECODE_BROKEN
+decode.lsrk	109	1	==	!=	refused	10	if kind==5 or kind==1: return LO_UNITS_DECODE_BROKEN
+decode.lsrk	109	1	==	!=	refused	17	if kind==5 or kind==1: return LO_UNITS_DECODE_BROKEN
+decode.lsrk	109	1	or	and	SURVIVED	40	if kind==5 or kind==1: return LO_UNITS_DECODE_BROKEN
+decode.lsrk	110	2	|	&	refused	9	present=present|(as_u64(1)<<as_u64(slot))
+decode.lsrk	110	2	<<	>>	refused	9	present=present|(as_u64(1)<<as_u64(slot))
+decode.lsrk	115	1	!=	==	refused	9	"if base_toml_get(events:, text:, parent: 0, key: b""requires"")!=0: flags=flags|(64)"
+decode.lsrk	115	1	"base_toml_get(events:, text:, parent: 0, key: b""requires"")!=0"	false	refused	10	"if base_toml_get(events:, text:, parent: 0, key: b""requires"")!=0: flags=flags|(64)"
+decode.lsrk	115	1	"base_toml_get(events:, text:, parent: 0, key: b""requires"")!=0"	true	refused	17	"if base_toml_get(events:, text:, parent: 0, key: b""requires"")!=0: flags=flags|(64)"
+decode.lsrk	115	2	|	&	refused	9	"if base_toml_get(events:, text:, parent: 0, key: b""requires"")!=0: flags=flags|(64)"
+decode.lsrk	121	1	true	false	refused	14	"if message.len>=14 and message.eq_at(0,b""unknown field ""): return true"
+decode.lsrk	121	1	and	or	refused	13	"if message.len>=14 and message.eq_at(0,b""unknown field ""): return true"
+decode.lsrk	121	1	>=	>	SURVIVED	18	"if message.len>=14 and message.eq_at(0,b""unknown field ""): return true"
+decode.lsrk	121	1	"message.len>=14 and message.eq_at(0,b""unknown field "")"	true	refused	24	"if message.len>=14 and message.eq_at(0,b""unknown field ""): return true"
+decode.lsrk	121	1	"message.len>=14 and message.eq_at(0,b""unknown field "")"	false	refused	16	"if message.len>=14 and message.eq_at(0,b""unknown field ""): return true"
+decode.lsrk	122	1	>=	>	SURVIVED	12	"return message.len>=16 and message.eq_at(0,b""unknown variant "")"
+decode.lsrk	122	1	and	or	refused	15	"return message.len>=16 and message.eq_at(0,b""unknown variant "")"
+decode.lsrk	129	2	+	-	refused	24	let p=16+file.len
+decode.lsrk	133	2	+	-	refused	17	var end=p+n
+decode.lsrk	134	1	lo_units_decode_extension(message: dst.tail(p+start).take(n-start))	true	refused	25	if lo_units_decode_extension(message: dst.tail(p+start).take(n-start)):
+decode.lsrk	134	1	lo_units_decode_extension(message: dst.tail(p+start).take(n-start))	false	refused	25	if lo_units_decode_extension(message: dst.tail(p+start).take(n-start)):
+decode.lsrk	134	2	-	+	refused	29	if lo_units_decode_extension(message: dst.tail(p+start).take(n-start)):
+decode.lsrk	134	2	+	-	refused	18	if lo_units_decode_extension(message: dst.tail(p+start).take(n-start)):
+decode.lsrk	135	1	>	>=	SURVIVED	37	while end>p:
+decode.lsrk	135	1	end>p	false	refused	29	while end>p:
+decode.lsrk	136	2	-	+	refused	17	let c=dst[end-1]
+decode.lsrk	137	1	!=	==	refused	14	if c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12: break
+decode.lsrk	137	1	and	or	refused	12	if c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12: break
+decode.lsrk	137	1	and	or	refused	16	if c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12: break
+decode.lsrk	137	1	!=	==	refused	14	if c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12: break
+decode.lsrk	137	1	c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12	false	refused	23	if c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12: break
+decode.lsrk	137	1	!=	==	refused	18	if c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12: break
+decode.lsrk	137	1	!=	==	refused	19	if c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12: break
+decode.lsrk	137	1	!=	==	refused	17	if c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12: break
+decode.lsrk	137	1	c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12	true	refused	32	if c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12: break
+decode.lsrk	137	1	!=	==	refused	27	if c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12: break
+decode.lsrk	137	1	and	or	refused	32	if c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12: break
+decode.lsrk	137	1	and	or	refused	37	if c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12: break
+decode.lsrk	137	1	and	or	refused	28	if c!=32 and c!=9 and c!=10 and c!=13 and c!=11 and c!=12: break
+decode.lsrk	139	1	as_u64(end)+1+as_u64(extension.len)>as_u64(dst.len)	true	refused	15	if as_u64(end)+1+as_u64(extension.len)>as_u64(dst.len): return 0
+decode.lsrk	139	1	as_u64(end)+1+as_u64(extension.len)>as_u64(dst.len)	false	refused	25	if as_u64(end)+1+as_u64(extension.len)>as_u64(dst.len): return 0
+decode.lsrk	139	1	>	>=	SURVIVED	40	if as_u64(end)+1+as_u64(extension.len)>as_u64(dst.len): return 0
+decode.lsrk	139	2	+	-	refused	28	if as_u64(end)+1+as_u64(extension.len)>as_u64(dst.len): return 0
+decode.lsrk	139	2	+	-	refused	16	if as_u64(end)+1+as_u64(extension.len)>as_u64(dst.len): return 0
+decode.lsrk	142	2	-	+	refused	0	return -as_i64(end)
+decode.lsrk	148	2	<<	>>	refused	25	let bits=as_u64(e[c+8])|(as_u64(e[c+9])<<32)
+decode.lsrk	148	2	|	&	refused	18	let bits=as_u64(e[c+8])|(as_u64(e[c+9])<<32)
+decode.lsrk	148	2	+	-	refused	16	let bits=as_u64(e[c+8])|(as_u64(e[c+9])<<32)
+decode.lsrk	148	2	+	-	refused	15	let bits=as_u64(e[c+8])|(as_u64(e[c+9])<<32)
+decode.lsrk	149	1	kind==5 or kind==6	false	refused	13	"if kind==5 or kind==6: return base_toml_write(edit dst:, at:, src: b""sequence"")"
+decode.lsrk	149	1	or	and	refused	13	"if kind==5 or kind==6: return base_toml_write(edit dst:, at:, src: b""sequence"")"
+decode.lsrk	149	1	kind==5 or kind==6	true	refused	21	"if kind==5 or kind==6: return base_toml_write(edit dst:, at:, src: b""sequence"")"
+decode.lsrk	149	1	==	!=	refused	23	"if kind==5 or kind==6: return base_toml_write(edit dst:, at:, src: b""sequence"")"
+decode.lsrk	149	1	==	!=	refused	24	"if kind==5 or kind==6: return base_toml_write(edit dst:, at:, src: b""sequence"")"
+decode.lsrk	150	1	==	!=	refused	15	if kind==9:
+decode.lsrk	150	1	kind==9	false	refused	16	if kind==9:
+decode.lsrk	150	1	kind==9	true	refused	27	if kind==9:
+decode.lsrk	151	1	bits!=0	false	refused	12	"if bits!=0: return base_toml_write(edit dst:, at:, src: b""boolean `true`"")"
+decode.lsrk	151	1	bits!=0	true	SURVIVED	16	"if bits!=0: return base_toml_write(edit dst:, at:, src: b""boolean `true`"")"
+decode.lsrk	151	1	!=	==	refused	18	"if bits!=0: return base_toml_write(edit dst:, at:, src: b""boolean `true`"")"
+decode.lsrk	153	1	!=	==	refused	16	"if kind!=7 and kind!=8: return base_toml_write(edit dst:, at:, src: b""map"")"
+decode.lsrk	153	1	and	or	refused	17	"if kind!=7 and kind!=8: return base_toml_write(edit dst:, at:, src: b""map"")"
+decode.lsrk	153	1	!=	==	refused	24	"if kind!=7 and kind!=8: return base_toml_write(edit dst:, at:, src: b""map"")"
+decode.lsrk	153	1	kind!=7 and kind!=8	false	refused	32	"if kind!=7 and kind!=8: return base_toml_write(edit dst:, at:, src: b""map"")"
+decode.lsrk	153	1	kind!=7 and kind!=8	true	refused	23	"if kind!=7 and kind!=8: return base_toml_write(edit dst:, at:, src: b""map"")"
+decode.lsrk	156	1	false	true	refused	12	if kind==8: len=base_display(bits:, single: false, json: false, edit dst: buf.as_mut_slice())
+decode.lsrk	156	1	kind==8	true	refused	21	if kind==8: len=base_display(bits:, single: false, json: false, edit dst: buf.as_mut_slice())
+decode.lsrk	156	1	kind==8	false	refused	17	if kind==8: len=base_display(bits:, single: false, json: false, edit dst: buf.as_mut_slice())
+decode.lsrk	156	1	false	true	refused	22	if kind==8: len=base_display(bits:, single: false, json: false, edit dst: buf.as_mut_slice())
+decode.lsrk	156	1	==	!=	refused	40	if kind==8: len=base_display(bits:, single: false, json: false, edit dst: buf.as_mut_slice())
+decode.lsrk	157	1	true	false	refused	26	else: len=base_digits(bits:, is_signed: true, edit dst: buf.as_mut_slice())
+decode.lsrk	160	1	kind==8	true	refused	15	"if kind==8: i=base_toml_write(edit dst:, at: i, src: b""floating point `"")"
+decode.lsrk	160	1	kind==8	false	refused	10	"if kind==8: i=base_toml_write(edit dst:, at: i, src: b""floating point `"")"
+decode.lsrk	160	1	==	!=	refused	15	"if kind==8: i=base_toml_write(edit dst:, at: i, src: b""floating point `"")"
+decode.lsrk	163	1	>	>=	SURVIVED	15	if kind==8 and n>0 and buf[n-1]>=48 and buf[n-1]<=57:
+decode.lsrk	163	1	==	!=	refused	11	if kind==8 and n>0 and buf[n-1]>=48 and buf[n-1]<=57:
+decode.lsrk	163	1	kind==8 and n>0 and buf[n-1]>=48 and buf[n-1]<=57	true	refused	20	if kind==8 and n>0 and buf[n-1]>=48 and buf[n-1]<=57:
+decode.lsrk	163	1	>=	>	refused	19	if kind==8 and n>0 and buf[n-1]>=48 and buf[n-1]<=57:
+decode.lsrk	163	1	and	or	refused	20	if kind==8 and n>0 and buf[n-1]>=48 and buf[n-1]<=57:
+decode.lsrk	163	1	and	or	refused	47	if kind==8 and n>0 and buf[n-1]>=48 and buf[n-1]<=57:
+decode.lsrk	163	1	kind==8 and n>0 and buf[n-1]>=48 and buf[n-1]<=57	false	refused	26	if kind==8 and n>0 and buf[n-1]>=48 and buf[n-1]<=57:
+decode.lsrk	163	1	and	or	refused	25	if kind==8 and n>0 and buf[n-1]>=48 and buf[n-1]<=57:
+decode.lsrk	163	1	<=	<	SURVIVED	29	if kind==8 and n>0 and buf[n-1]>=48 and buf[n-1]<=57:
+decode.lsrk	163	2	-	+	refused	24	if kind==8 and n>0 and buf[n-1]>=48 and buf[n-1]<=57:
+decode.lsrk	163	2	-	+	SURVIVED	21	if kind==8 and n>0 and buf[n-1]>=48 and buf[n-1]<=57:
+decode.lsrk	164	1	false	true	refused	30	var point=false
+decode.lsrk	165	1	<	<=	refused	0	for j in 0..<n:
+decode.lsrk	166	1	buf[j]==46	false	refused	15	if buf[j]==46: point=true
+decode.lsrk	166	1	buf[j]==46	true	refused	13	if buf[j]==46: point=true
+decode.lsrk	166	1	==	!=	refused	11	if buf[j]==46: point=true
+decode.lsrk	166	1	true	false	refused	12	if buf[j]==46: point=true
+decode.lsrk	167	1	not point	false	refused	13	"if not point: i=base_toml_write(edit dst:, at: i, src: b"".0"")"
+decode.lsrk	167	1	not	(removed)	refused	20	"if not point: i=base_toml_write(edit dst:, at: i, src: b"".0"")"
+decode.lsrk	167	1	not point	true	refused	21	"if not point: i=base_toml_write(edit dst:, at: i, src: b"".0"")"
+decode.lsrk	176	2	+	-	refused	14	var c=e[n+10]
+decode.lsrk	177	1	<	<=	refused	0	for i in 0..<3:
+decode.lsrk	178	1	c==0	true	refused	15	if c==0:
+decode.lsrk	178	1	==	!=	refused	19	if c==0:
+decode.lsrk	178	1	c==0	false	refused	35	if c==0:
+decode.lsrk	179	2	+	-	SURVIVED	19	let ctx=base_toml_context(s:, start: e[n+5], width: e[n+6]-e[n+5], edit dst: dst.tail_mut(tail))
+decode.lsrk	179	2	+	-	refused	16	let ctx=base_toml_context(s:, start: e[n+5], width: e[n+6]-e[n+5], edit dst: dst.tail_mut(tail))
+decode.lsrk	179	2	-	+	SURVIVED	21	let ctx=base_toml_context(s:, start: e[n+5], width: e[n+6]-e[n+5], edit dst: dst.tail_mut(tail))
+decode.lsrk	179	2	+	-	refused	17	let ctx=base_toml_context(s:, start: e[n+5], width: e[n+6]-e[n+5], edit dst: dst.tail_mut(tail))
+decode.lsrk	180	2	+	-	refused	17	"var at=base_toml_write(edit dst:, at: tail+ctx, src: b""invalid length "")"
+decode.lsrk	182	1	false	true	SURVIVED	16	let k=base_digits(bits: as_u64(i), is_signed: false, edit dst: digits.as_mut_slice())
+decode.lsrk	185	2	-	+	refused	17	return at-tail
+decode.lsrk	186	1	e[c]!=14	false	refused	11	if e[c]!=14:
+decode.lsrk	186	1	e[c]!=14	true	refused	17	if e[c]!=14:
+decode.lsrk	186	1	!=	==	refused	28	if e[c]!=14:
+decode.lsrk	187	2	-	+	refused	30	let ctx=base_toml_context(s:, start: e[c+5], width: e[c+6]-e[c+5], edit dst: dst.tail_mut(tail))
+decode.lsrk	187	2	+	-	refused	18	let ctx=base_toml_context(s:, start: e[c+5], width: e[c+6]-e[c+5], edit dst: dst.tail_mut(tail))
+decode.lsrk	187	2	+	-	refused	16	let ctx=base_toml_context(s:, start: e[c+5], width: e[c+6]-e[c+5], edit dst: dst.tail_mut(tail))
+decode.lsrk	187	2	+	-	refused	15	let ctx=base_toml_context(s:, start: e[c+5], width: e[c+6]-e[c+5], edit dst: dst.tail_mut(tail))
+decode.lsrk	188	2	+	-	refused	15	"var at=base_toml_write(edit dst:, at: tail+ctx, src: b""invalid type: "")"
+decode.lsrk	191	2	-	+	refused	17	return at-tail
+decode.lsrk	193	2	+	-	refused	18	c=e[c+11]
+decode.lsrk	197	1	>=	>	SURVIVED	18	return n>=ending.len and dst.eq_at(n-ending.len,ending)
+decode.lsrk	197	1	and	or	refused	39	return n>=ending.len and dst.eq_at(n-ending.len,ending)
+decode.lsrk	197	2	-	+	refused	15	return n>=ending.len and dst.eq_at(n-ending.len,ending)
+decode.lsrk	200	1	and	or	refused	15	return dst.len>=word.len and dst.eq_at(0,word)
+decode.lsrk	200	1	>=	>	SURVIVED	16	return dst.len>=word.len and dst.eq_at(0,word)
+decode.lsrk	206	1	node==0 or e[node]>4	true	refused	21	if node==0 or e[node]>4: return 0
+decode.lsrk	206	1	>	>=	refused	21	if node==0 or e[node]>4: return 0
+decode.lsrk	206	1	node==0 or e[node]>4	false	SURVIVED	16	if node==0 or e[node]>4: return 0
+decode.lsrk	206	1	or	and	SURVIVED	17	if node==0 or e[node]>4: return 0
+decode.lsrk	206	1	==	!=	refused	30	if node==0 or e[node]>4: return 0
+decode.lsrk	207	2	+	-	refused	22	let c=e[node+10]
+decode.lsrk	208	1	c==0 or e[c+11]!=0	false	SURVIVED	20	if c==0 or e[c+11]!=0: return 0
+decode.lsrk	208	1	or	and	SURVIVED	18	if c==0 or e[c+11]!=0: return 0
+decode.lsrk	208	1	!=	==	refused	11	if c==0 or e[c+11]!=0: return 0
+decode.lsrk	208	1	==	!=	refused	22	if c==0 or e[c+11]!=0: return 0
+decode.lsrk	208	1	c==0 or e[c+11]!=0	true	refused	27	if c==0 or e[c+11]!=0: return 0
+decode.lsrk	208	2	+	-	refused	18	if c==0 or e[c+11]!=0: return 0
+decode.lsrk	209	2	+	-	refused	17	let key=text.tail(e[c+2]).take(e[c+4])
+decode.lsrk	209	2	+	-	refused	16	let key=text.tail(e[c+2]).take(e[c+4])
+decode.lsrk	210	1	not	(removed)	refused	16	"if key.len!=5 or not (key.eq_at(0,b""linux"") or key.eq_at(0,b""macos"")): return 0"
+decode.lsrk	210	1	!=	==	refused	15	"if key.len!=5 or not (key.eq_at(0,b""linux"") or key.eq_at(0,b""macos"")): return 0"
+decode.lsrk	210	1	"key.len!=5 or not (key.eq_at(0,b""linux"") or key.eq_at(0,b""macos""))"	true	refused	14	"if key.len!=5 or not (key.eq_at(0,b""linux"") or key.eq_at(0,b""macos"")): return 0"
+decode.lsrk	210	1	or	and	refused	12	"if key.len!=5 or not (key.eq_at(0,b""linux"") or key.eq_at(0,b""macos"")): return 0"
+decode.lsrk	210	1	or	and	refused	21	"if key.len!=5 or not (key.eq_at(0,b""linux"") or key.eq_at(0,b""macos"")): return 0"
+decode.lsrk	210	1	"key.len!=5 or not (key.eq_at(0,b""linux"") or key.eq_at(0,b""macos""))"	false	refused	25	"if key.len!=5 or not (key.eq_at(0,b""linux"") or key.eq_at(0,b""macos"")): return 0"
+decode.lsrk	212	1	tag<=6 and e[c+8]==0	false	refused	16	if tag<=6 and e[c+8]==0: return 0
+decode.lsrk	212	1	==	!=	refused	12	if tag<=6 and e[c+8]==0: return 0
+decode.lsrk	212	1	and	or	refused	20	if tag<=6 and e[c+8]==0: return 0
+decode.lsrk	212	1	tag<=6 and e[c+8]==0	true	refused	42	if tag<=6 and e[c+8]==0: return 0
+decode.lsrk	212	1	<=	<	SURVIVED	18	if tag<=6 and e[c+8]==0: return 0
+decode.lsrk	212	2	+	-	refused	21	if tag<=6 and e[c+8]==0: return 0
+decode.lsrk	219	2	+	-	refused	23	let ctx=base_toml_context(s:, start: e[c+5], width: e[c+6]-e[c+5], edit dst: dst.tail_mut(tail))
+decode.lsrk	219	2	+	-	refused	20	let ctx=base_toml_context(s:, start: e[c+5], width: e[c+6]-e[c+5], edit dst: dst.tail_mut(tail))
+decode.lsrk	219	2	+	-	refused	17	let ctx=base_toml_context(s:, start: e[c+5], width: e[c+6]-e[c+5], edit dst: dst.tail_mut(tail))
+decode.lsrk	219	2	-	+	refused	16	let ctx=base_toml_context(s:, start: e[c+5], width: e[c+6]-e[c+5], edit dst: dst.tail_mut(tail))
+decode.lsrk	220	2	+	-	refused	18	var at=tail+ctx
+decode.lsrk	222	1	<=	<	refused	15	"if tag<=4: at=base_toml_write(edit dst:, at:, src: b""expected empty table"")"
+decode.lsrk	222	1	tag<=4	false	refused	15	"if tag<=4: at=base_toml_write(edit dst:, at:, src: b""expected empty table"")"
+decode.lsrk	222	1	tag<=4	true	refused	24	"if tag<=4: at=base_toml_write(edit dst:, at:, src: b""expected empty table"")"
+decode.lsrk	223	1	tag<=6	true	refused	15	"else if tag<=6: at=base_toml_write(edit dst:, at:, src: b""expected empty array"")"
+decode.lsrk	223	1	<=	<	SURVIVED	18	"else if tag<=6: at=base_toml_write(edit dst:, at:, src: b""expected empty array"")"
+decode.lsrk	223	1	tag<=6	false	refused	23	"else if tag<=6: at=base_toml_write(edit dst:, at:, src: b""expected empty array"")"
+decode.lsrk	226	1	tag==14	true	refused	11	"if tag==14: at=base_toml_write(edit dst:, at:, src: b""string"")"
+decode.lsrk	226	1	==	!=	refused	14	"if tag==14: at=base_toml_write(edit dst:, at:, src: b""string"")"
+decode.lsrk	226	1	tag==14	false	refused	23	"if tag==14: at=base_toml_write(edit dst:, at:, src: b""string"")"
+decode.lsrk	227	1	==	!=	refused	12	"else if tag==7: at=base_toml_write(edit dst:, at:, src: b""integer"")"
+decode.lsrk	227	1	tag==7	false	refused	18	"else if tag==7: at=base_toml_write(edit dst:, at:, src: b""integer"")"
+decode.lsrk	227	1	tag==7	true	refused	36	"else if tag==7: at=base_toml_write(edit dst:, at:, src: b""integer"")"
+decode.lsrk	228	1	==	!=	refused	18	"else if tag==8: at=base_toml_write(edit dst:, at:, src: b""float"")"
+decode.lsrk	228	1	tag==8	false	refused	21	"else if tag==8: at=base_toml_write(edit dst:, at:, src: b""float"")"
+decode.lsrk	228	1	tag==8	true	refused	29	"else if tag==8: at=base_toml_write(edit dst:, at:, src: b""float"")"
+decode.lsrk	229	1	tag==9	true	refused	16	"else if tag==9: at=base_toml_write(edit dst:, at:, src: b""boolean"")"
+decode.lsrk	229	1	tag==9	false	refused	21	"else if tag==9: at=base_toml_write(edit dst:, at:, src: b""boolean"")"
+decode.lsrk	229	1	==	!=	refused	30	"else if tag==9: at=base_toml_write(edit dst:, at:, src: b""boolean"")"
+decode.lsrk	232	2	-	+	refused	27	return at-tail
+decode.lsrk	240	2	-	+	refused	17	let body=m-start
+decode.lsrk	241	1	as_u64(tail)+as_u64(need)+as_u64(body)>as_u64(dst.len)	true	refused	24	if as_u64(tail)+as_u64(need)+as_u64(body)>as_u64(dst.len): return 0xffffffffffffffff
+decode.lsrk	241	1	as_u64(tail)+as_u64(need)+as_u64(body)>as_u64(dst.len)	false	SURVIVED	13	if as_u64(tail)+as_u64(need)+as_u64(body)>as_u64(dst.len): return 0xffffffffffffffff
+decode.lsrk	241	1	>	>=	SURVIVED	30	if as_u64(tail)+as_u64(need)+as_u64(body)>as_u64(dst.len): return 0xffffffffffffffff
+decode.lsrk	241	2	+	-	SURVIVED	23	if as_u64(tail)+as_u64(need)+as_u64(body)>as_u64(dst.len): return 0xffffffffffffffff
+decode.lsrk	241	2	+	-	refused	17	if as_u64(tail)+as_u64(need)+as_u64(body)>as_u64(dst.len): return 0xffffffffffffffff
+decode.lsrk	242	1	need>start	false	refused	15	if need>start:
+decode.lsrk	242	1	>	>=	SURVIVED	15	if need>start:
+decode.lsrk	242	1	need>start	true	refused	17	if need>start:
+decode.lsrk	244	1	>	>=	refused	18	while j>0:
+decode.lsrk	244	1	j>0	false	refused	15	while j>0:
+decode.lsrk	246	2	+	-	refused	21	dst[tail+need+j]=dst[tail+start+j]
+decode.lsrk	246	2	+	-	refused	20	dst[tail+need+j]=dst[tail+start+j]
+decode.lsrk	246	2	+	-	refused	20	dst[tail+need+j]=dst[tail+start+j]
+decode.lsrk	246	2	+	-	refused	18	dst[tail+need+j]=dst[tail+start+j]
+decode.lsrk	248	1	<	<=	refused	0	for j in 0..<body:
+decode.lsrk	249	2	+	-	refused	23	dst[tail+need+j]=dst[tail+start+j]
+decode.lsrk	249	2	+	-	refused	27	dst[tail+need+j]=dst[tail+start+j]
+decode.lsrk	249	2	+	-	refused	24	dst[tail+need+j]=dst[tail+start+j]
+decode.lsrk	249	2	+	-	refused	21	dst[tail+need+j]=dst[tail+start+j]
+decode.lsrk	251	2	<<	>>	refused	35	return (as_u64(written)<<32)|as_u64(written+body)
+decode.lsrk	251	2	+	-	refused	23	return (as_u64(written)<<32)|as_u64(written+body)
+decode.lsrk	251	2	|	&	refused	34	return (as_u64(written)<<32)|as_u64(written+body)
+decode.lsrk	258	1	<=	<	SURVIVED	21	while r+10<=used:
+decode.lsrk	258	1	r+10<=used	false	refused	25	while r+10<=used:
+decode.lsrk	258	2	+	-	refused	15	while r+10<=used:
+decode.lsrk	259	1	rows[r+1]+rows[r+2]>end	true	SURVIVED	18	if rows[r+1]+rows[r+2]>end: end=rows[r+1]+rows[r+2]
+decode.lsrk	259	1	>	>=	SURVIVED	18	if rows[r+1]+rows[r+2]>end: end=rows[r+1]+rows[r+2]
+decode.lsrk	259	1	rows[r+1]+rows[r+2]>end	false	SURVIVED	17	if rows[r+1]+rows[r+2]>end: end=rows[r+1]+rows[r+2]
+decode.lsrk	259	2	+	-	SURVIVED	22	if rows[r+1]+rows[r+2]>end: end=rows[r+1]+rows[r+2]
+decode.lsrk	259	2	+	-	refused	19	if rows[r+1]+rows[r+2]>end: end=rows[r+1]+rows[r+2]
+decode.lsrk	259	2	+	-	refused	17	if rows[r+1]+rows[r+2]>end: end=rows[r+1]+rows[r+2]
+decode.lsrk	259	2	+	-	SURVIVED	28	if rows[r+1]+rows[r+2]>end: end=rows[r+1]+rows[r+2]
+decode.lsrk	259	2	+	-	refused	14	if rows[r+1]+rows[r+2]>end: end=rows[r+1]+rows[r+2]
+decode.lsrk	259	2	+	-	refused	15	if rows[r+1]+rows[r+2]>end: end=rows[r+1]+rows[r+2]
+decode.lsrk	260	1	and	or	SURVIVED	15	if rows[r+3]==14 and rows[r+4]+rows[r+5]>end: end=rows[r+4]+rows[r+5]
+decode.lsrk	260	1	rows[r+3]==14 and rows[r+4]+rows[r+5]>end	true	refused	16	if rows[r+3]==14 and rows[r+4]+rows[r+5]>end: end=rows[r+4]+rows[r+5]
+decode.lsrk	260	1	==	!=	SURVIVED	24	if rows[r+3]==14 and rows[r+4]+rows[r+5]>end: end=rows[r+4]+rows[r+5]
+decode.lsrk	260	1	rows[r+3]==14 and rows[r+4]+rows[r+5]>end	false	SURVIVED	31	if rows[r+3]==14 and rows[r+4]+rows[r+5]>end: end=rows[r+4]+rows[r+5]
+decode.lsrk	260	1	>	>=	SURVIVED	35	if rows[r+3]==14 and rows[r+4]+rows[r+5]>end: end=rows[r+4]+rows[r+5]
+decode.lsrk	260	2	+	-	refused	19	if rows[r+3]==14 and rows[r+4]+rows[r+5]>end: end=rows[r+4]+rows[r+5]
+decode.lsrk	260	2	+	-	SURVIVED	21	if rows[r+3]==14 and rows[r+4]+rows[r+5]>end: end=rows[r+4]+rows[r+5]
+decode.lsrk	260	2	+	-	SURVIVED	21	if rows[r+3]==14 and rows[r+4]+rows[r+5]>end: end=rows[r+4]+rows[r+5]
+decode.lsrk	260	2	+	-	SURVIVED	22	if rows[r+3]==14 and rows[r+4]+rows[r+5]>end: end=rows[r+4]+rows[r+5]
+decode.lsrk	260	2	+	-	SURVIVED	19	if rows[r+3]==14 and rows[r+4]+rows[r+5]>end: end=rows[r+4]+rows[r+5]
+decode.lsrk	260	2	+	-	SURVIVED	20	if rows[r+3]==14 and rows[r+4]+rows[r+5]>end: end=rows[r+4]+rows[r+5]
+decode.lsrk	260	2	+	-	SURVIVED	16	if rows[r+3]==14 and rows[r+4]+rows[r+5]>end: end=rows[r+4]+rows[r+5]
+decode.lsrk	270	2	+	-	refused	10	let p=16+as_u64(file.len)
+decode.lsrk	273	1	p>as_u64(dst.len) or rows.len<10	false	refused	16	if p>as_u64(dst.len) or rows.len<10: return 0
+decode.lsrk	273	1	>	>=	SURVIVED	19	if p>as_u64(dst.len) or rows.len<10: return 0
+decode.lsrk	273	1	<	<=	SURVIVED	21	if p>as_u64(dst.len) or rows.len<10: return 0
+decode.lsrk	273	1	p>as_u64(dst.len) or rows.len<10	true	refused	21	if p>as_u64(dst.len) or rows.len<10: return 0
+decode.lsrk	273	1	or	and	refused	21	if p>as_u64(dst.len) or rows.len<10: return 0
+decode.lsrk	276	1	==	!=	refused	16	if read==-4294967297: return 0
+decode.lsrk	276	1	read==-4294967297	true	refused	18	if read==-4294967297: return 0
+decode.lsrk	276	1	read==-4294967297	false	refused	12	if read==-4294967297: return 0
+decode.lsrk	277	1	read<0	true	refused	6	if read<0:
+decode.lsrk	277	1	read<0	false	refused	27	if read<0:
+decode.lsrk	277	1	<	<=	SURVIVED	29	if read<0:
+decode.lsrk	278	1	true	false	refused	11	let n=base_toml_diagnostic(s:, events:, full: true, edit dst: dst.tail_mut(tail))
+decode.lsrk	279	1	n>dst.len-tail	false	refused	10	if n>dst.len-tail: return 0
+decode.lsrk	279	1	n>dst.len-tail	true	refused	42	if n>dst.len-tail: return 0
+decode.lsrk	279	1	>	>=	SURVIVED	29	if n>dst.len-tail: return 0
+decode.lsrk	279	2	-	+	refused	21	if n>dst.len-tail: return 0
+decode.lsrk	286	1	bad!=0	true	refused	6	"if bad!=0: events[base_toml_get(events: events.take(size), text:, parent: 0, key: b""platform"")]=7"
+decode.lsrk	286	1	bad!=0	false	refused	19	"if bad!=0: events[base_toml_get(events: events.take(size), text:, parent: 0, key: b""platform"")]=7"
+decode.lsrk	286	1	!=	==	refused	12	"if bad!=0: events[base_toml_get(events: events.take(size), text:, parent: 0, key: b""platform"")]=7"
+decode.lsrk	288	1	==	!=	refused	22	if projected==0: return 0
+decode.lsrk	288	1	projected==0	false	refused	9	if projected==0: return 0
+decode.lsrk	288	1	projected==0	true	refused	40	if projected==0: return 0
+decode.lsrk	290	1	false	true	refused	11	var sequence=false
+decode.lsrk	291	1	projected<0	true	refused	21	if projected<0:
+decode.lsrk	291	1	projected<0	false	refused	12	if projected<0:
+decode.lsrk	291	1	<	<=	SURVIVED	22	if projected<0:
+decode.lsrk	293	1	n+p>as_u64(dst.len)	false	SURVIVED	19	if n+p>as_u64(dst.len): return 0
+decode.lsrk	293	1	>	>=	SURVIVED	23	if n+p>as_u64(dst.len): return 0
+decode.lsrk	293	1	n+p>as_u64(dst.len)	true	refused	47	if n+p>as_u64(dst.len): return 0
+decode.lsrk	293	2	+	-	SURVIVED	21	if n+p>as_u64(dst.len): return 0
+decode.lsrk	295	1	and	or	refused	12	"if node!=0 and (events[node]==5 or events[node]==6) and lo_units_decode_message(dst:, n: as_u32(n), ending: b""invalid type: sequence, expected struct Awaited\n""):"
+decode.lsrk	295	1	==	!=	refused	14	"if node!=0 and (events[node]==5 or events[node]==6) and lo_units_decode_message(dst:, n: as_u32(n), ending: b""invalid type: sequence, expected struct Awaited\n""):"
+decode.lsrk	295	1	or	and	refused	16	"if node!=0 and (events[node]==5 or events[node]==6) and lo_units_decode_message(dst:, n: as_u32(n), ending: b""invalid type: sequence, expected struct Awaited\n""):"
+decode.lsrk	295	1	and	or	SURVIVED	51	"if node!=0 and (events[node]==5 or events[node]==6) and lo_units_decode_message(dst:, n: as_u32(n), ending: b""invalid type: sequence, expected struct Awaited\n""):"
+decode.lsrk	295	1	"node!=0 and (events[node]==5 or events[node]==6) and lo_units_decode_message(dst:, n: as_u32(n), ending: b""invalid type: sequence, expected struct Awaited\n"")"	true	refused	21	"if node!=0 and (events[node]==5 or events[node]==6) and lo_units_decode_message(dst:, n: as_u32(n), ending: b""invalid type: sequence, expected struct Awaited\n""):"
+decode.lsrk	295	1	!=	==	refused	20	"if node!=0 and (events[node]==5 or events[node]==6) and lo_units_decode_message(dst:, n: as_u32(n), ending: b""invalid type: sequence, expected struct Awaited\n""):"
+decode.lsrk	295	1	"node!=0 and (events[node]==5 or events[node]==6) and lo_units_decode_message(dst:, n: as_u32(n), ending: b""invalid type: sequence, expected struct Awaited\n"")"	false	refused	21	"if node!=0 and (events[node]==5 or events[node]==6) and lo_units_decode_message(dst:, n: as_u32(n), ending: b""invalid type: sequence, expected struct Awaited\n""):"
+decode.lsrk	295	1	==	!=	refused	30	"if node!=0 and (events[node]==5 or events[node]==6) and lo_units_decode_message(dst:, n: as_u32(n), ending: b""invalid type: sequence, expected struct Awaited\n""):"
+decode.lsrk	297	1	m!=0	false	refused	15	if m!=0:
+decode.lsrk	297	1	!=	==	refused	15	if m!=0:
+decode.lsrk	297	1	m!=0	true	refused	23	if m!=0:
+decode.lsrk	298	1	>	>=	SURVIVED	14	if as_u64(m)+p>as_u64(dst.len): return 0
+decode.lsrk	298	1	as_u64(m)+p>as_u64(dst.len)	true	refused	16	if as_u64(m)+p>as_u64(dst.len): return 0
+decode.lsrk	298	1	as_u64(m)+p>as_u64(dst.len)	false	refused	21	if as_u64(m)+p>as_u64(dst.len): return 0
+decode.lsrk	298	2	+	-	refused	15	if as_u64(m)+p>as_u64(dst.len): return 0
+decode.lsrk	302	1	<=	<	SURVIVED	19	if removed<=0: return LO_UNITS_DECODE_BROKEN
+decode.lsrk	302	1	removed<=0	false	SURVIVED	19	if removed<=0: return LO_UNITS_DECODE_BROKEN
+decode.lsrk	302	1	removed<=0	true	refused	26	if removed<=0: return LO_UNITS_DECODE_BROKEN
+decode.lsrk	303	1	true	false	refused	28	sequence=true
+decode.lsrk	305	1	projected==0	true	refused	27	if projected==0: return 0
+decode.lsrk	305	1	projected==0	false	refused	13	if projected==0: return 0
+decode.lsrk	305	1	==	!=	refused	20	if projected==0: return 0
+decode.lsrk	306	1	<	<=	SURVIVED	11	if projected<0:
+decode.lsrk	306	1	projected<0	false	refused	14	if projected<0:
+decode.lsrk	306	1	projected<0	true	refused	26	if projected<0:
+decode.lsrk	309	1	n+p>as_u64(dst.len)	false	refused	15	if n+p>as_u64(dst.len): return 0
+decode.lsrk	309	1	n+p>as_u64(dst.len)	true	refused	24	if n+p>as_u64(dst.len): return 0
+decode.lsrk	309	1	>	>=	SURVIVED	16	if n+p>as_u64(dst.len): return 0
+decode.lsrk	309	2	+	-	refused	17	if n+p>as_u64(dst.len): return 0
+decode.lsrk	311	1	i>0	false	refused	13	while i>0:
+decode.lsrk	311	1	>	>=	refused	15	while i>0:
+decode.lsrk	313	2	+	-	refused	14	dst[tail+i]=dst[i]
+decode.lsrk	316	1	"bad!=0 and lo_units_decode_message(dst: dst.tail(tail), n: m, ending: b""wanted string or table\n"")"	false	refused	18	"if bad!=0 and lo_units_decode_message(dst: dst.tail(tail), n: m, ending: b""wanted string or table\n""):"
+decode.lsrk	316	1	and	or	refused	13	"if bad!=0 and lo_units_decode_message(dst: dst.tail(tail), n: m, ending: b""wanted string or table\n""):"
+decode.lsrk	316	1	"bad!=0 and lo_units_decode_message(dst: dst.tail(tail), n: m, ending: b""wanted string or table\n"")"	true	refused	15	"if bad!=0 and lo_units_decode_message(dst: dst.tail(tail), n: m, ending: b""wanted string or table\n""):"
+decode.lsrk	316	1	!=	==	refused	10	"if bad!=0 and lo_units_decode_message(dst: dst.tail(tail), n: m, ending: b""wanted string or table\n""):"
+decode.lsrk	319	1	as_u64(w)+p>as_u64(dst.len)	false	refused	16	if as_u64(w)+p>as_u64(dst.len): return 0
+decode.lsrk	319	1	>	>=	SURVIVED	34	if as_u64(w)+p>as_u64(dst.len): return 0
+decode.lsrk	319	1	as_u64(w)+p>as_u64(dst.len)	true	refused	32	if as_u64(w)+p>as_u64(dst.len): return 0
+decode.lsrk	319	2	+	-	refused	16	if as_u64(w)+p>as_u64(dst.len): return 0
+decode.lsrk	321	1	==	!=	refused	14	if rows[2]==1:
+decode.lsrk	321	1	rows[2]==1	true	SURVIVED	25	if rows[2]==1:
+decode.lsrk	321	1	rows[2]==1	false	refused	24	if rows[2]==1:
+decode.lsrk	322	2	-	+	refused	16	start=base_toml_context(s:, start: rows[0], width: rows[1]-rows[0], edit dst: dst.tail_mut(tail))
+decode.lsrk	326	1	and	or	refused	15	"if node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b""unknown variant ""):"
+decode.lsrk	326	1	and	or	refused	18	"if node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b""unknown variant ""):"
+decode.lsrk	326	1	"node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b""unknown variant "")"	true	refused	10	"if node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b""unknown variant ""):"
+decode.lsrk	326	1	!=	==	refused	19	"if node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b""unknown variant ""):"
+decode.lsrk	326	1	and	or	refused	23	"if node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b""unknown variant ""):"
+decode.lsrk	326	1	"node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b""unknown variant "")"	false	refused	20	"if node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b""unknown variant ""):"
+decode.lsrk	326	1	<=	<	refused	21	"if node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b""unknown variant ""):"
+decode.lsrk	326	1	!=	==	refused	39	"if node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b""unknown variant ""):"
+decode.lsrk	326	2	-	+	refused	24	"if node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b""unknown variant ""):"
+decode.lsrk	326	2	+	-	refused	18	"if node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b""unknown variant ""):"
+decode.lsrk	326	2	+	-	SURVIVED	20	"if node!=0 and events[node]<=4 and events[node+10]!=0 and lo_units_decode_prefix(dst: dst.tail(tail+start).take(m-start), word: b""unknown variant ""):"
+decode.lsrk	328	2	+	-	refused	17	let c=events[node+10]
+decode.lsrk	329	2	-	+	refused	20	let moved=lo_units_decode_reframe(s:, k: events[c+2], width: events[c+3]-events[c+2], tail:, start:, m:, edit dst:)
+decode.lsrk	329	2	+	-	refused	17	let moved=lo_units_decode_reframe(s:, k: events[c+2], width: events[c+3]-events[c+2], tail:, start:, m:, edit dst:)
+decode.lsrk	329	2	+	-	refused	17	let moved=lo_units_decode_reframe(s:, k: events[c+2], width: events[c+3]-events[c+2], tail:, start:, m:, edit dst:)
+decode.lsrk	329	2	+	-	refused	16	let moved=lo_units_decode_reframe(s:, k: events[c+2], width: events[c+3]-events[c+2], tail:, start:, m:, edit dst:)
+decode.lsrk	330	1	moved==0xffffffffffffffff	false	SURVIVED	19	if moved==0xffffffffffffffff: return 0
+decode.lsrk	330	1	moved==0xffffffffffffffff	true	refused	25	if moved==0xffffffffffffffff: return 0
+decode.lsrk	330	1	==	!=	refused	18	if moved==0xffffffffffffffff: return 0
+decode.lsrk	331	2	>>	<<	refused	19	start=as_u32(moved>>32)
+decode.lsrk	336	1	not	(removed)	refused	10	if count<=0 or not sequence: return count
+decode.lsrk	336	1	<=	<	refused	14	if count<=0 or not sequence: return count
+decode.lsrk	336	1	count<=0 or not sequence	false	refused	8	if count<=0 or not sequence: return count
+decode.lsrk	336	1	or	and	refused	16	if count<=0 or not sequence: return count
+decode.lsrk	336	1	count<=0 or not sequence	true	refused	22	if count<=0 or not sequence: return count
+decode.lsrk	339	1	<	<=	refused	0	for i in 0..<3:
+decode.lsrk	341	2	+	-	refused	16	let start=events[c+5]
+decode.lsrk	342	2	+	-	refused	15	let n=events[c+7]
+decode.lsrk	343	1	>	>=	SURVIVED	17	if start>text.len or n>text.len-start: return LO_UNITS_DECODE_BROKEN
+decode.lsrk	343	1	>	>=	SURVIVED	15	if start>text.len or n>text.len-start: return LO_UNITS_DECODE_BROKEN
+decode.lsrk	343	1	start>text.len or n>text.len-start	false	SURVIVED	15	if start>text.len or n>text.len-start: return LO_UNITS_DECODE_BROKEN
+decode.lsrk	343	1	or	and	SURVIVED	16	if start>text.len or n>text.len-start: return LO_UNITS_DECODE_BROKEN
+decode.lsrk	343	1	start>text.len or n>text.len-start	true	refused	17	if start>text.len or n>text.len-start: return LO_UNITS_DECODE_BROKEN
+decode.lsrk	343	2	-	+	SURVIVED	21	if start>text.len or n>text.len-start: return LO_UNITS_DECODE_BROKEN
+decode.lsrk	344	1	as_u64(at)+as_u64(n)>as_u64(dst.len)	true	refused	17	if as_u64(at)+as_u64(n)>as_u64(dst.len): return 0
+decode.lsrk	344	1	as_u64(at)+as_u64(n)>as_u64(dst.len)	false	refused	20	if as_u64(at)+as_u64(n)>as_u64(dst.len): return 0
+decode.lsrk	344	1	>	>=	SURVIVED	20	if as_u64(at)+as_u64(n)>as_u64(dst.len): return 0
+decode.lsrk	344	2	+	-	refused	20	if as_u64(at)+as_u64(n)>as_u64(dst.len): return 0
+decode.lsrk	345	2	+	-	refused	24	unit[18+i]=(as_u64(at)<<32)|as_u64(n)
+decode.lsrk	345	2	<<	>>	refused	23	unit[18+i]=(as_u64(at)<<32)|as_u64(n)
+decode.lsrk	345	2	|	&	refused	18	unit[18+i]=(as_u64(at)<<32)|as_u64(n)
+decode.lsrk	347	2	<<	>>	refused	20	unit[1]=unit[1]|(as_u64(1)<<18)|(as_u64(1)<<20)
+decode.lsrk	347	2	<<	>>	refused	17	unit[1]=unit[1]|(as_u64(1)<<18)|(as_u64(1)<<20)
+decode.lsrk	347	2	|	&	refused	20	unit[1]=unit[1]|(as_u64(1)<<18)|(as_u64(1)<<20)
+decode.lsrk	347	2	|	&	refused	15	unit[1]=unit[1]|(as_u64(1)<<18)|(as_u64(1)<<20)

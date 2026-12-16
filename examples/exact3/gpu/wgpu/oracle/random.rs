@@ -212,6 +212,15 @@ fn seeded_comparisons() {
             1 => 0x3f800000,
             _ => 0x3d000000 | (next() as u32 & 0x03ffffff),
         };
+        let edges = [0, 0x80000000, 0x7f800000, 0xff800000, 0x7fc12345, 1];
+        let bits = edges.get(i as usize).copied().unwrap_or(bits);
+        for zero in [false, true] {
+            let slope = f32::from_bits(bits);
+            let expected = if zero { 0.0 } else { slope };
+            let pair = crate::k::wg_bias(start as u32, bits, zero).unwrap();
+            assert_eq!(pair as u32, expected.to_bits());
+            assert_eq!((pair >> 32) as u32, if zero { 0 } else { start as u32 });
+        }
         let want = ticks_to_nanos(start, end, f32::from_bits(bits));
         let got = (crate::k::wg_ticks(start, end, bits, true).unwrap() != 0)
             .then(|| crate::k::wg_ticks(start, end, bits, false).unwrap());
@@ -244,6 +253,7 @@ fn seeded_comparisons() {
             quoted += 1;
         }
     }
+    generated_queue(samples as usize);
     println!("RANDOM {samples} {accepted} {quoted} {formatted}");
 }
 
@@ -295,7 +305,36 @@ fn generated_span(mut x: u64, i: u32) {
         want,
         "batch {tags:?} {at}"
     );
+    let mut jobs=[crate::k::WgPipeline::default();24];
+    let n=crate::k::wg_pipelines(tags,&mut jobs).unwrap();
+    assert!(jobs[..n as usize].iter().map(|row|row.command as usize)
+        .eq(tags.iter().enumerate().filter_map(|(i,&t)|(t==8).then_some(i))), "pipeline jobs {tags:?}");
+    let available=(x%10) as u32;
+    let workers=crate::k::wg_workers(n,available,false).unwrap();
+    if n>1 {
+        assert_eq!(workers,available.clamp(2,6).min(n));
+        let width=crate::k::wg_chunk(n,workers).unwrap();
+        let mut first=0;
+        for chunk in jobs[..n as usize].chunks(n.div_ceil(workers) as usize) {
+            let end=crate::k::wg_worker_end(n,first,width).unwrap();
+            assert_eq!(end-first,chunk.len() as u32,"worker partition {tags:?}");
+            first=end;
+        }
+        assert_eq!(first,n);
+    }
     let limit = (x % 12) as u32;
+    let mut original=OriginalQueries {capacity:limit, passes:vec![], overflow:vec![]};
+    let mut rows=[crate::k::WgPass::default();24];
+    let mut counts=[0;2];
+    for (j, &tag) in tags.iter().enumerate() {
+        if !matches!(tag,12|32) {continue}
+        let id=(x as u32).wrapping_add(j as u32);
+        let slot=original.alloc(id).unwrap_or(u32::MAX);
+        assert!(crate::k::wg_record_pass(&mut rows,&mut counts,id,slot).unwrap());
+    }
+    assert_eq!(counts[0] as usize,original.passes.len());
+    assert!(rows[..counts[1] as usize].iter().map(|row|row.id)
+            .eq(original.passes.iter().chain(&original.overflow).copied()),"queries {tags:?} {limit}");
     let enabled = i % 7 != 0;
     let drop_queries = i % 11 == 0;
     let queries = tags
@@ -366,4 +405,44 @@ fn generated_directory<const N: usize>(mut x: u64, i: u32) {
         keys.as_flattened(),
         "changed bytes {i} {key:?} {remove} {space}"
     );
+}
+
+// Use the original VecDeque operations as a reference. Repeated IDs have
+// distinct payloads so a correct ID cannot mask a stale physical slot.
+fn generated_queue(trials: usize) {
+    use crate::k;
+    let mut expected = std::collections::VecDeque::new();
+    let mut state = [0; 11];
+    let mut rows = Vec::new();
+    let mut slots = Vec::new();
+    let mut x = 0x4a30b7a8u32;
+    k::wg_open(&mut state, 1, 0).unwrap();
+    for payload in 0..trials {
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        if x % 17 == 0 {
+            expected.make_contiguous().reverse();
+            k::wg_reverse(&mut rows, state[8] as _, state[7] as _).unwrap();
+        } else if x & 1 == 0 && expected.len() < 64 {
+            let id = (x % 13) as u64;
+            k::wg_stage(&mut state, true).unwrap();
+            if k::wg_start(&mut state, &mut rows, id, false).unwrap() == 3 {
+                let n = k::wg_compact(&mut state, &mut rows).unwrap() as usize;
+                if n == rows.len() {
+                    rows.push(Default::default());
+                    slots.push(None);
+                }
+                assert_eq!(k::wg_start(&mut state, &mut rows, id, false).unwrap(), 1);
+            }
+            assert!(slots[state[10] as usize].replace(payload).is_none(), "occupied {payload}");
+            expected.push_back((id, payload));
+            k::wg_stage(&mut state, false).unwrap();
+        } else {
+            let got = k::wg_next(&mut state, &rows, false).unwrap();
+            let item = (got != u32::MAX).then(|| (state[3], slots[state[10] as usize].take().unwrap()));
+            assert_eq!(item, expected.pop_front(), "queue trace {payload}");
+        }
+        assert_eq!(expected.len(), state[7] as usize);
+    }
 }

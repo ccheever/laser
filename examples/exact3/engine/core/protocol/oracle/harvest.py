@@ -20,7 +20,15 @@ required_calls=[("exact-core-plan","core_protocol_reserve")]
 focus_keys.update({"reserve":["clocks","outcomes"],"identity":["admission","traffic"],"tickets":["admission","traffic"]})
 native_cases+=["maximum","abort","scratch","inverses"]
 focus_keys.update({"scratch":["scratch","steps"],"journal":["inverses","steps"],"rollback":["abort"]})
-required+=["core_journal_work","core_journal_first","core_scratch_trim"]
+required+=["core_journal_work","core_scratch_trim"]
+# The journal's log (../../shared/journal.lsrk) and the rest of journal.rs.
+required+=["core_journal_begin","core_journal_scope","core_journal_first_touch","core_journal_note",
+           "core_journal_undo","core_journal_touched","core_scratch_left","core_scratch_splice",
+           "core_paged_len","core_paged_grows","core_paged_shrinks","core_paged_keep","core_paged_last",
+           "core_protocol_finish"]
+focus_keys["journal"]+=["log","paged","pages"]
+focus_keys["scratch"]+=["resets","pages"]
+focus_keys["reserve"]+=["pages"]
 
 def schedules(base,group,run):
     import json

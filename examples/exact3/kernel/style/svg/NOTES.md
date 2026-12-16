@@ -67,3 +67,22 @@ absolute arguments and the cumulative segment count.
 ks_svg_points writes coordinate pairs and returns a point count.
 All ones on any of the three asks for larger storage. Discard
 tentative output before retrying.
+
+## Lengths and viewport coordinates
+
+The schema's sc_length_spec maps a raw PropId to a list flag and
+marker keyword family. The adapter exposes those selected static
+strings. Constants for user units, zero and the diagnostic are
+projected at build time from the corresponding K definitions.
+A typed Length converts through ks_svg_to_dimension. ks_svg_prop
+retains the difference between absent and empty input.
+
+ks_svg_view chooses width, height, normalized diagonal or the
+supplied basis. Pass stage 0 and a KsDimension projection. A zero
+status preserves absence. A status of 1 publishes the raw f32
+bits. On 2, call Dimension::resolve with the current environment
+and submit its projection at stage 1. On 3, ask the remaining
+dimension for its value at the specified basis and submit its bits
+at stage 2. A 4 means invalid protocol. The input owner keeps the
+dimension and environment through the last request. Simple lengths
+and percentages use the same K basis arithmetic as the CSS rows.

@@ -117,9 +117,55 @@ fn main() {
             &mut dst,
         )
         .unwrap();
-        assert!(chunks::took("web_missing_session_helpers"), "skipped K on case {i}");
+        assert!(
+            chunks::took("web_missing_session_helpers"),
+            "skipped K on case {i}"
+        );
         assert_eq!(rc, missing.len() as i64, "{body} {missing}");
         assert_eq!(&dst[..rc as usize], missing.as_bytes(), "{body}");
+        // A separate general-module corpus exercises the bridge on valid
+        // syntax outside the fragment and on Oxc diagnostics.
+        let module = match i % 8 {
+            0 => format!("function f({x}){{let π=0,a;function h(){{a++}}}}"),
+            1 => format!("class A {{ *f({x}){{let π,z;yield π++}} }}"),
+            2 => format!("const {x}=()=>0"),
+            3 => format!("function f({x}){{"),
+            4 => format!("function s({{a: π}},[z]){{let {x}=1}}"),
+            _ => session.clone(),
+        };
+        let candidate = match (seed >> 12) & 7 {
+            0 => "async()=>{await foo(π); return {π,z}}",
+            1 => "()=>{({π}=obj)}",
+            2 => "()=>{let $c=2;return π}",
+            3 => "()=>{",
+            4 => r"()=>({\u03c0,z,a})",
+            5 => "()=>{class C{#x=π}return C}",
+            _ => body,
+        };
+        let batch = BTreeMap::from([
+            ("a".to_string(), candidate.to_string()),
+            ("β".to_string(), format!("()=>[π++,z,{x}]")),
+        ]);
+        assert_eq!(
+            adapted::session_names(&module),
+            reference::session_names(&module),
+            "session {i}"
+        );
+        assert!(chunks::took("web_chunks_resolve"));
+        assert_eq!(
+            adapted::close_templates(&batch, &module),
+            reference::close_templates(&batch, &module),
+            "templates {i}"
+        );
+        assert!(chunks::took("web_chunks_resolve"));
+        let required = ["z", "π", "a", "obj", "π", x.as_str()];
+        let query = format!("{candidate};{x}()");
+        assert_eq!(
+            adapted::missing_session_helpers(&query, &required),
+            reference::missing_session_helpers(&query, &required),
+            "helpers {i}"
+        );
+        assert!(chunks::took("web_chunks_resolve"));
         done += 1;
     }
     println!("{done}");

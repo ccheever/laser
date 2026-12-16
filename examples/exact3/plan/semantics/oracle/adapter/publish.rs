@@ -41,19 +41,26 @@ fn code_error([kind, at, name, word]: [u64; 4]) -> CodeError {
 }
 
 pub(super) fn redecode(p: &Plan) -> Result<Plan, PlanError> {
-    let data = image(p, false).0;
-    let mut scratch = vec![0; data.len()];
+    let (fields, rows, text) = columns(p);
+    let present = presence(p);
+    let mut scratch = vec![0; rows.len()];
     let mut counts = [0; table_id::COUNT];
-    let mut lengths = vec![0; p.strings.len()];
+    let mut offsets = vec![0; p.strings.len()];
     let mut w = [0; 12];
-    let mut cells = vec![0; data.len()];
-    let mut raw = vec![0; data.len()];
+    let mut cells = vec![0; rows.len()];
+    // columns includes three prefixed labels. The output labels omit
+    // their offsets and the K string pool retains its prefixes.
+    let mut raw = vec![0; text.len() - 12 + p.data.len() + p.code.len()];
     let tag = ffi::plan_semantics_redecode(
-        &data,
-        p.surface.as_bytes(),
+        &fields,
+        &rows,
+        &text,
+        &p.data,
+        &p.code,
+        &present,
         &mut scratch,
         &mut counts,
-        &mut lengths,
+        &mut offsets,
         &mut w,
         &mut cells,
         &mut raw,
@@ -63,6 +70,12 @@ pub(super) fn redecode(p: &Plan) -> Result<Plan, PlanError> {
     // surfaces and semantic errors are still observable here.
     if tag != 0 {
         use PlanError::*;
+        if tag == 38 {
+            panic!(
+                "table `{}` exceeds Format-7 24-bit row limit",
+                table_id::name(w[0] as u8)
+            );
+        }
         let table = label(w[0]);
         let field = || field_name(table, w[2]).unwrap();
         let row = w[1] as u32;
@@ -71,8 +84,7 @@ pub(super) fn redecode(p: &Plan) -> Result<Plan, PlanError> {
                 plan: if w[3] >> 32 == 0 {
                     "gui".into()
                 } else {
-                    let start = w[3] as u32 as usize;
-                    String::from_utf8(data[start..start + (w[3] >> 32) as usize].to_vec()).unwrap()
+                    p.surface.clone()
                 },
                 host: if w[4] == 1 { "terminal" } else { "gui" },
             },
@@ -120,14 +132,70 @@ pub(super) fn redecode(p: &Plan) -> Result<Plan, PlanError> {
         code: Cow::Owned(take(w[10]).to_vec()),
         ..Plan::default()
     };
-    let mut pool = Vec::new();
-    let mut at = Vec::with_capacity(lengths.len());
-    for n in lengths {
-        pool.extend(n.to_le_bytes());
-        at.push(u32::try_from(pool.len()).unwrap());
-        pool.extend(take(n.into()));
-    }
-    plan.strings = crate::pool::Strings::from_semantics(pool, at);
+    plan.strings = crate::pool::Strings::from_semantics(rest.to_vec(), offsets);
     publish(&mut plan, &counts, &cells[..w[11] as usize]);
     Ok(plan)
+}
+
+pub(super) fn design<'a>(p: &Plan, next: &'a Plan) -> Option<Cow<'a, Plan>> {
+    let (fields, rows, text) = columns(p);
+    let (other, rows2, text2) = columns(next);
+    let mut left = vec![0; p.strings.len()];
+    let mut right = vec![0; next.strings.len()];
+    let mut ids = vec![0; p.theme.len() + p.theme_slices.len()];
+    let mut sources = vec![0; next.theme.len() + next.theme_slices.len()];
+    let mut picks = vec![0; left.len() + ids.len()];
+    let mut mapped = vec![0; ids.len()];
+    let mut offsets = vec![0; picks.len()];
+    let mut pool = vec![0; text.len() + text2.len()];
+    let mut size = [0; 2];
+    let present = presence(p);
+    let present2 = presence(next);
+    loop {
+        let status = ffi::plan_semantics_design(
+            &fields,
+            &rows,
+            &text,
+            &p.data,
+            &p.code,
+            &present,
+            &other,
+            &rows2,
+            &text2,
+            &next.data,
+            &next.code,
+            &present2,
+            &mut left,
+            &mut right,
+            &mut ids,
+            &mut sources,
+            &mut picks,
+            &mut mapped,
+            &mut offsets,
+            &mut size,
+            &mut pool,
+        )
+        .unwrap();
+        match status {
+            0 => return None,
+            1 => return Some(Cow::Borrowed(next)),
+            2 => break,
+            3 if (size[0] as usize) > pool.len() => pool.resize(size[0] as usize, 0),
+            _ => panic!("design refusal {status}"),
+        }
+    }
+    pool.truncate(size[0] as usize);
+    offsets.truncate(size[1] as usize);
+    let mut live = p.clone();
+    live.strings = crate::pool::Strings::from_semantics(pool, offsets);
+    for (field, id) in live
+        .theme
+        .iter_mut()
+        .map(|r| &mut r.value)
+        .chain(live.theme_slices.iter_mut().map(|r| &mut r.value))
+        .zip(mapped)
+    {
+        *field = StrId(id);
+    }
+    Some(Cow::Owned(live))
 }

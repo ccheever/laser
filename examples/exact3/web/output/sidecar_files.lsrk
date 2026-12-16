@@ -1,0 +1,35 @@
+// The Contract result precedes any path check. On refusal the packet
+// carries message and repair. On success return the entire stored map.
+@export_abi
+pub fn web_output_agent_map(flat, assets: Slice[u8], ends: Slice[u32], failed: bool, payload: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if failed:
+		return web_output_agent_packet(names: assets, ends:, failed:, payload:, edit meta:, edit dst:)
+	var index: Arena[WebFile]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	if not web_files_load(edit index:, edit bytes: pool, flat:): return -3
+	if not web_output_valid_files(index:, pool: pool.as_slice()): return -2
+	// File keys precede all authored assets. Hand only the first
+	// colliding spelling to the diagnostic writer.
+	var folded: FixedArray[u8,28]=fixed_new()
+	var limit: FixedArray[u32,1]=fixed_new()
+	for i in 0..<web_files_count(index:):
+		let row=index[i]
+		let name=pool.as_slice().tail(row.path).take(row.path_len)
+		let size=web_output_folded(name:, edit dst: folded.as_mut_slice())
+		if size==as_i64(WEB_OUTPUT_SIDECAR.len) and folded.as_slice().eq_at(0,WEB_OUTPUT_SIDECAR):
+			limit[0]=name.len
+			return web_output_agent_packet(names: name, ends: limit.as_slice(), failed:, payload:, edit meta:, edit dst:)
+	var status: FixedArray[u32,2]=fixed_new()
+	let n=web_output_agent_packet(names: assets, ends:, failed:, payload:, edit meta: status.as_mut_slice(), edit dst:)
+	if n<0: return n
+	if meta.len<2: return -1
+	var used=n
+	if status[0]==0:
+		if web_files_insert(edit index:, edit bytes: pool, path: dst.take(status[1]), content: payload)==web_files_none(): return -3
+		if web_files_stored_len(index:)>as_u64(dst.len): return -1
+		used=web_files_store(index:, bytes: pool, edit dst:)
+		if used<0: return used
+	meta[0]=status[0]
+	meta[1]=status[1]
+	return used

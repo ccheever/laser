@@ -4,6 +4,10 @@ export K_ABI="$TMPDIR/$name"
 driver="$EXACT3_DIR/engine/wire/oracle"
 src=$PWD
 cd "$K_ABI"
+pkgpath=$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[1],os.environ["EXACT3_DIR"]))' "$src")
+if [ -f "$src/oracle/reach.rs" ]; then
+  (cd ref && python3 "$driver/reach.py" control "$name" "$pkgpath")
+fi
 clang -O3 -ffp-contract=off -std=c11 -c "$name.c" -o "$name.o"
 llvm-ar rcsD "libk$name.a" "$name.o"
 if [ "$name" = op ]; then
@@ -53,6 +57,9 @@ fn main() {
 }
 RS
 cargo metadata --offline --format-version 1 > metadata.json
+if [ -f "$src/oracle/reach.rs" ]; then
+  python3 "$driver/reach.py" adapter "$name" "$pkg"
+fi
 if [ "$name" = op ]; then
   bash "$src/oracle/adapter/audit.sh"
 else

@@ -149,6 +149,11 @@ pub fn cases() {
             (Jump, 6),
         ],
     ];
+    // With frame zero seeded, LoadIndex carries the frame in the
+    // exclusion walk and the clean vertex in the address walk.
+    for op in [LoadItem, LoadIndex, LoadBound] {
+        cases.push(vec![(op, 0)]);
+    }
     for op in [Some, Unwrap, Field, Neg, Not] {
         cases.push(vec![(LoadSlot, 0), (op, 0)]);
     }
@@ -179,7 +184,12 @@ pub fn cases() {
                 outer_arms: vec![],
                 actions: vec![],
             };
-            let mut program = vec![5, 5, 5, 5, 61, 0, 0, 5, 0];
+            let frame = if matches!(case[0].0, LoadItem | LoadIndex | LoadBound) {
+                0
+            } else {
+                5
+            };
+            let mut program = vec![5, 5, 5, 5, 61, 0, 0, frame, 0];
             let mut code = Vec::new();
             for (pc, &(op, id)) in case.iter().enumerate() {
                 let args = match op {
@@ -196,7 +206,7 @@ pub fn cases() {
                 program.extend([op as u32, pc as u32, first as u32, aux as u32, 0]);
             }
             program.extend([62, 0, 4, 0, 0]);
-            let result = graph.code(&p, code, 0, 5, std::option::Option::None);
+            let result = graph.code(&p, code, 0, frame as usize, std::option::Option::None);
             let mut marks = [0u8; 5];
             let n = super::web_visit_writes(carried as u8, 6, &program, &[0], &[0], &mut marks)
                 .unwrap();

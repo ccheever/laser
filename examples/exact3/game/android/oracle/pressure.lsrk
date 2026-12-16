@@ -1,0 +1,15 @@
+pub fn test_ga_pressure() -> bool:
+	facets fuel
+	let data=ga_pressure_data
+	var state=GaPressure(memory: 3, thermal: 1, api: 0)
+	for i in 0..<data.len/13:
+		let p=i*13
+		let api=data.read_u32_le(p)
+		let v=as_i32(data.read_u32_le(p+4))
+		let op=as_u32(data[p+8])
+		if op==0: state=GaPressure(memory: 3, thermal: 1, api:)
+		state=ga_pressure(state:, op:, value: v)
+		if state.api!=api or state.memory!=as_u32(data[p+9]) or state.thermal!=as_u32(data[p+10]): return false
+		if ga_trim(level: v, api:)!=as_u32(data[p+11]): return false
+		if ga_thermal(v)!=as_u32(data[p+12]): return false
+	return data.len>0 and data.len%13==0

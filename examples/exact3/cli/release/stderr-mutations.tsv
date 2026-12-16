@@ -1,0 +1,8 @@
+file	line	class	was	became	result	seconds	source
+release/stderr.lsrk	8	1	n<0	true	refused	9	if n<0: return -1
+release/stderr.lsrk	8	1	n<0	false	refused	10	if n<0: return -1
+release/stderr.lsrk	8	1	<	<=	refused	12	if n<0: return -1
+release/stderr.lsrk	8	2	-	+	refused	1	if n<0: return -1
+release/stderr.lsrk	8	3	1	0	refused	8	if n<0: return -1
+release/stderr.lsrk	8	3	0	1	refused	9	if n<0: return -1
+release/stderr.lsrk	8	3	1	2	refused	9	if n<0: return -1

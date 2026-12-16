@@ -1,0 +1,61 @@
+// A quoted short name and a segment in a qualified name have different
+// delimiters. Compare complete fields, including both delimiters.
+fn cli_fe_named(message,name: Slice[u8], component: bool) -> bool:
+	if message.len<2 or name.len>message.len-2: return false
+	for i in 0..<message.len-name.len-1:
+		let a=message[i]
+		let b=message[i+1+name.len]
+		if (a==96 and b==96) or (component and a==35 and b==46) or (not component and a==46 and b==96):
+			if cli_fe_same(a: message.tail(i+1).take(name.len),b: name): return true
+	return false
+
+fn cli_fe_hint(data: Slice[u8], ours: Slice[u32], key,msg: u32) -> bool:
+	let id=data.tail(key+4).take(cli_fe_read(s: data,i: key))
+	if not cli_fe_same(a: id,b: b"forma-param-unused") and not cli_fe_same(a: id,b: b"forma-param-unknown"): return false
+	let message=data.tail(msg+4).take(cli_fe_read(s: data,i: msg))
+	for i in 0..<ours.len/2:
+		let c=ours[i*2]
+		let n=ours[i*2+1]
+		if cli_fe_named(message:,name: data.tail(n+4).take(cli_fe_read(s: data,i: n)),component: false) and cli_fe_named(message:,name: data.tail(c+4).take(cli_fe_read(s: data,i: c)),component: true): return true
+	return false
+
+// The path compiler supplies resolved primary files, not its private
+// Sources. Index each loaned path with its matching span for this batch.
+@export_abi
+pub fn cli_fe_diagnostics(data: Slice[u8], input,ours: Slice[u32],edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if input.len%7!=0 or ours.len%2!=0: return -2
+	let count=input.len/7
+	if dst.len==0 or (dst.len-1)/5<count: return -1
+	for i in 0..<ours.len:
+		if not cli_fe_blob_ok(data:,id: ours[i]): return -2
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows:,limit: count)
+	var spans: Arena[CliSpan]=arena_new(0)
+	var related: Arena[CliRelatedLocation]=arena_new(0)
+	var lists: Arena[CliRange]=arena_new(0)
+	if not lists.push(CliRange(start: 0,end: 0)): return -3
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	for i in 0..<count:
+		let p=7*i
+		for j in 0..<4:
+			if not cli_fe_blob_ok(data:,id: input[p+j]): return -2
+		if not cli_source_append(edit units:,edit table:,unit: CliSourceUnit(path: input[p+3],origin: 0,home: 0,digest: i,text: i)): return -3
+		if not spans.push(CliSpan(line: input[p+4],col: input[p+5],end_col: input[p+6],source_id: i,expression: CLI_FE_NONE)): return -3
+		var error=cli_diagnostic(phase: input[p],id: input[p+1],message: input[p+2],span: i,file: CLI_FE_NONE,related: 0)
+		if not cli_source_resolve(units:,table:,spans:,lists:,edit related:,edit error:): return -2
+		if not cli_diagnostic_push(edit rows:,batch:,row: error): return -3
+	dst[0]=0
+	var item: FixedArray[u32,6]=fixed_new()
+	for i in 0..<count:
+		if not cli_diagnostic_write(rows:,batch:,index: i,edit dst: item.as_mut_slice()): return -2
+		let span=spans.at(item[3])
+		let p=1+5*i
+		dst[p]=item[4]
+		dst[p+1]=item[1]
+		dst[p+2]=item[2]
+		dst[p+3]=span.line
+		dst[p+4]=span.col
+		if cli_fe_hint(data:,ours:,key: item[1],msg: item[2]): dst[0]=1
+	return as_i64(count)*5+1

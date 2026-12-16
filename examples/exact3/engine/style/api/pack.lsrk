@@ -1,0 +1,98 @@
+from "records.lsrk" import StyleCell
+
+fn style_tag(edit dst: Slice[u8], p,tag: u32) -> u32:
+	if tag==2: return style_write(edit dst:, p:, s: b"\"token\"")
+	if tag==8: return style_write(edit dst:, p:, s: b"\"authored\"")
+	if tag==9: return style_write(edit dst:, p:, s: b"\"shared\"")
+	if tag==10: return style_write(edit dst:, p:, s: b"\"omitted\"")
+	if tag==11: return style_write(edit dst:, p:, s: b"\"inherited\"")
+	if tag==12: return style_write(edit dst:, p:, s: b"\"default\"")
+	if tag==13: return style_write(edit dst:, p:, s: b"\"condition\"")
+	if tag==14: return style_write(edit dst:, p:, s: b"\"state\"")
+	if tag==15: return style_write(edit dst:, p:, s: b"\"mode\"")
+	return style_write(edit dst:, p:, s: b"\"component_default\"")
+
+fn style_key(edit dst: Slice[u8], p,tag,index: u32) -> u32:
+	var row=tag
+	if row==16: row=8
+	var lo=style_begin(row)
+	var field: u32=0
+	while lo<STYLE_SCHEMA.len:
+		var j=lo
+		while j<STYLE_SCHEMA.len and STYLE_SCHEMA[j]!=32 and STYLE_SCHEMA[j]!=124: j+=1
+		if field==index:
+			var q=style_write(edit dst:, p:, s: b"\"")
+			q=style_copy(edit dst:, p: q, s: STYLE_SCHEMA, lo: lo+1, hi: j)
+			return style_write(edit dst:, p: q, s: b"\":")
+		if j==STYLE_SCHEMA.len or STYLE_SCHEMA[j]==124: break
+		lo=j+1
+		field+=1
+	return STYLE_BAD
+
+fn style_leaf(edit dst: Slice[u8], p: u32, cell: StyleCell, text: Slice[u8]) -> u32:
+	if cell.tag==17:
+		if cell.start>text.len or cell.size>text.len-cell.start or p>dst.len: return STYLE_BAD
+		let count=base_quote(s: text.tail(cell.start).take(cell.size), edit dst: dst.tail_mut(p))
+		if count<0: return STYLE_BAD
+		return p+as_u32(count)
+	if cell.tag==18:
+		var digits: FixedArray[u8, 20]=fixed_new()
+		var x=cell.value
+		var start: u32=20
+		for j in 0..<20:
+			start-=1
+			digits[start]=as_u8(x%10+48)
+			x=x/10
+			if x==0: break
+		return style_write(edit dst:, p:, s: digits.as_slice().tail(start))
+	if cell.tag==3:
+		if cell.value==0: return style_write(edit dst:, p:, s: b"\"platform\"")
+		return style_write(edit dst:, p:, s: b"\"css\"")
+	if cell.tag==19:
+		if cell.value==0: return style_write(edit dst:, p:, s: b"false")
+		return style_write(edit dst:, p:, s: b"true")
+	return style_write(edit dst:, p:, s: b"null")
+
+// Consume one typed value in preorder. Two caller words per open row
+// keep the parent index and the number of direct children consumed.
+@export_abi
+fn style_pack(rows: Slice[StyleCell], count: u32, text: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> u32:
+	var depth: u32=0
+	var p: u32=0
+	if count>rows.len: return 0
+	for i in 0..<count:
+		let cell=rows[i]
+		let tag=cell.tag
+		if tag>20 or tag==6: return 0
+		var omit=false
+		if depth>0:
+			let parent=rows[stack[depth-2]]
+			var index=stack[depth-1]
+			stack[depth-1]=index+1
+			if style_tagged(parent.tag): index+=1
+			omit=parent.tag==1 and index==4 and tag==20
+			if not omit and index>0: p=style_write(edit dst:, p:, s: b",")
+			if not omit and parent.tag!=0: p=style_key(edit dst:, p:, tag: parent.tag, index:)
+		else if i!=0: return 0
+		if tag==3 or tag>=17:
+			if cell.count!=0: return 0
+			if not omit: p=style_leaf(edit dst:, p:, cell:, text:)
+		else:
+			if stack.len-depth<2: return 0
+			stack[depth]=i
+			stack[depth+1]=0
+			depth+=2
+			if tag==0: p=style_write(edit dst:, p:, s: b"[")
+			else: p=style_write(edit dst:, p:, s: b"{")
+			if style_tagged(tag):
+				p=style_write(edit dst:, p:, s: b"\"kind\":")
+				p=style_tag(edit dst:, p:, tag:)
+		while depth>0:
+			let parent=rows[stack[depth-2]]
+			if stack[depth-1]!=parent.count: break
+			if parent.tag==0: p=style_write(edit dst:, p:, s: b"]")
+			else: p=style_write(edit dst:, p:, s: b"}")
+			depth-=2
+		if p==STYLE_BAD: return 0
+	if depth!=0: return 0
+	return p

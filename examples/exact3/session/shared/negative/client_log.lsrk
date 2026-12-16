@@ -1,0 +1,11 @@
+from "client_log.lsrk" import SesClientLog, SesClientPage, ses_log_find, ses_log_publish, ses_log_page
+pub fn test_invalid_log_find() -> bool:
+	var pages: FixedArray[SesClientPage,1]=fixed_new()
+	return ses_log_find(log: SesClientLog(count: 0,pages: 2),pages: pages.as_slice(),ordinal: 0)==0
+pub fn test_invalid_log_publish() -> bool:
+	var pages: FixedArray[SesClientPage,1]=fixed_new()
+	var log=SesClientLog(count: 0,pages: 2)
+	return ses_log_publish(edit log:,edit pages: pages.as_mut_slice(),expected: 0,page: 0,size: 0,words: 3,space: 1)
+pub fn test_invalid_log_page() -> bool:
+	var pages: FixedArray[SesClientPage,1]=fixed_new()
+	return ses_log_page(log: SesClientLog(count: 0,pages: 2),edit pages: pages.as_mut_slice(),size: 0,words: 0,space: 1)==0

@@ -1,0 +1,102 @@
+from "payload_row.lsrk" import CeDrawPart, CeDrawGradient
+
+// K retains postorder identity and arguments (1,2), ordered argument
+// names (3) and draw lists (4). A kind 5 row records a frame request.
+owner CeDrawPayload:
+	parts: Arena[CeDrawPart]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	gradients: Arena[CeDrawGradient]=arena_new(0)
+
+	fn append(slot, kind: u32, data: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if slot==0 or kind==0 or kind>5: return false
+		let first=bytes.len
+		if data.len>4294967295-first: return false
+		for i in 0..<data.len:
+			if not bytes.push(data[i]):
+				while bytes.len>first: bytes.pop()
+				return false
+		if parts.push(CeDrawPart(slot:,kind:,first:,size:data.len)): return true
+		while bytes.len>first: bytes.pop()
+		return false
+
+	// Compact in source order. No borrow of a returned object points
+	// inside the arena. All reads transfer into caller-owned output.
+	fn discard(slot: u32, lists_only: bool) -> u32:
+		facets no_gc, fuel
+		var used: u32=0
+		var dst: u32=0
+		let count=parts.len
+		for i in 0..<count:
+			let row=parts.at(i)
+			if row.slot==slot and (not lists_only or row.kind>=4): continue
+			if row.first!=dst:
+				for j in 0..<row.size:
+					bytes[dst+j]=bytes.at(row.first+j)
+			parts[used]=CeDrawPart(slot:row.slot,kind:row.kind,first:dst,size:row.size)
+			used+=1
+			dst+=row.size
+		while bytes.len>dst: bytes.pop()
+		while parts.len>used: parts.pop()
+		return count-used
+
+	fn extent(slot, kind: u32) -> u32:
+		facets no_gc, fuel
+		var n: u32=0
+		for i in 0..<parts.len:
+			let row=parts.at(i)
+			if row.slot==slot and row.kind==kind: n+=1
+		return n
+
+	fn read_part(slot, kind, index: u32, edit dst: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		var seen: u32=0
+		for i in 0..<parts.len:
+			let row=parts.at(i)
+			if row.slot!=slot or row.kind!=kind: continue
+			if seen==index:
+				if row.size<=dst.len:
+					for j in 0..<row.size:
+						dst[j]=bytes.at(row.first+j)
+				return as_u64(row.size)
+			seen+=1
+		return 4294967296
+
+	fn set_gradients(slot:u32, ids: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if slot==0: return false
+		let before=gradients.len
+		for i in 0..<ids.len:
+			if not gradients.push(CeDrawGradient(slot:,id:ids[i])):
+				while gradients.len>before: gradients.pop()
+				return false
+		var used:u32=0
+		let n=gradients.len
+		for i in 0..<n:
+			let g=gradients.at(i)
+			if i<before and g.slot==slot: continue
+			gradients[used]=g
+			used+=1
+		while gradients.len>used: gradients.pop()
+		return true
+
+	fn get_gradients(slot:u32, edit dst: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		var n:u32=0
+		for i in 0..<gradients.len:
+			let g=gradients.at(i)
+			if g.slot!=slot: continue
+			if n<dst.len: dst[n]=g.id
+			n+=1
+		return n
+
+	fn describe(error: Slice[u8], edit dst: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		let prefix=b"invalid canvas list: malformed canvas list: "
+		let n=as_u64(prefix.len)+as_u64(error.len)
+		if n>as_u64(dst.len): return n
+		for i in 0..<prefix.len:
+			dst[i]=prefix[i]
+		for i in 0..<error.len:
+			dst[prefix.len+i]=error[i]
+		return n

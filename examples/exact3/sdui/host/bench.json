@@ -1,5 +1,5 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
@@ -39,8 +39,8 @@
         "command": "$LASER build host.lsrk --release --lean --target=native64 --emit-abi abi --static-lib abi/libhost.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 2150,
-        "residual": 1800
+        "approved": 2188,
+        "residual": 1868
       }
     ],
     "bench": [
@@ -55,13 +55,13 @@
         "exit": 0,
         "columns": "calls rust_ns k_ns checksum",
         "samples": [
-          "pair 1000000 633792 1619125 4200000",
-          "pair 1000000 634750 1717000 4200000",
-          "pair 1000000 625208 1723584 4200000",
-          "pair 1000000 651959 1550917 4200000",
-          "pair 1000000 655542 1575208 4200000",
-          "pair 1000000 674084 1725959 4200000",
-          "pair 1000000 633250 1543708 4200000"
+          "pair 1000000 602583 1485042 4200000",
+          "pair 1000000 602667 1464083 4200000",
+          "pair 1000000 604166 1473000 4200000",
+          "pair 1000000 636000 1498792 4200000",
+          "pair 1000000 612292 1466416 4200000",
+          "pair 1000000 614208 1552542 4200000",
+          "pair 1000000 789750 1505833 4200000"
         ],
         "workload": "role lookup",
         "heap_bytes_per_lookup": 0
@@ -70,8 +70,8 @@
   },
   "passed": true,
   "sha256": {
-    "host.lsrk": "05c1ba34c31a315f9c708948fa89b81021d52247e34d2eb81fac0ecc17d04e12",
-    "suite.lsrk": "98089f74f417c7f5dbbad092e4fcd7a6f42e1033428a3153941750f80f7beb41",
+    "host.lsrk": "a01c19d7df3d6ad88900a43a7b867ff2d95b1d45011028a3f9383b8b52bd5850",
+    "suite.lsrk": "bb3fbb77c6e1ad1c7f29e03095fc757c47dd669bf1be71e8b824cf5b0ac1bbd9",
     "edges.lsrk": "3d3cc4a3a154b686f224b94fb0f95b73fa8b528d3c8da795803967ef4c33352c"
   }
 }

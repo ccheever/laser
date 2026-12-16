@@ -4,20 +4,11 @@ env = os.environ
 work = Path(env["CARGO_TARGET_DIR"]).resolve() / "at_haptics"
 work.mkdir(parents=True, exist_ok=True)
 tree = work / "tree"
-root = Path(env["RUST_TREE"]).resolve()
+root = Path(env["RUST_TREE"]).resolve() if env.get("RUST_TREE") else None
 tool = tree / "apple/tool"
 laser = env["LASER"]
-native = env.copy()
-if sys.platform=="darwin":
-    sdk = Path(sp.check_output(["xcrun","--show-sdk-path"],text=True).strip()).parent / "MacOSX26.sdk"
-    if not sdk.exists():
-        pkg="com.apple.pkg.CLTools_SDK_macOS_LMOS"
-        def pkgutil(flag):
-            return sp.run(["pkgutil",flag,pkg],capture_output=True,text=True).stdout.splitlines()
-        location=next((v.split(": ",1)[1] for v in pkgutil("--pkg-info") if v.startswith("location: ")),"")
-        relative=next((v for v in pkgutil("--files") if re.search(r"SDKs/MacOSX26[.0-9]*\.sdk$",v)),"")
-        if location and relative: sdk=Path(location)/relative
-    if sdk.exists(): native["SDKROOT"]=str(sdk)
+from toolchain import linker_env
+native=env.copy() if "build" in sys.argv or "bench" in sys.argv or "KMUTATE_ROOT" in env else linker_env(work,env)
 evidence = dict(host=platform.platform(), compiler=sp.check_output([laser,"--version"],text=True).strip(),
                 rustc=sp.check_output(["rustc","--version"],text=True).strip(),
                 exact3_pin=env["EXACT3_PIN"], compiler_pin=env["K_PIN"], checks=[])
@@ -29,7 +20,7 @@ def run(cmd, name, cwd=work, expected=True):
     row=dict(command=" ".join(map(str,cmd)).replace(laser,"laser").replace(str(work),"$WORK").replace(str(Path.cwd()),".").replace(env["CARGO_TARGET_DIR"],"$TARGET"),
              exit=proc.returncode)
     row["step"]=name
-    row["rung"]=1 if name=="lean" else 3 if name in ("stock","scoped","playback","dependent","dependent_all","library","probe_build","probes","bypass_build") or name.startswith(("skip_","observe_")) else 2
+    row["rung"]=1 if name=="lean" else 3 if name in ("stock","scoped","playback","dependent","dependent_all","library","probe_build","probes","bypass_build") or name.startswith(("skip_","observe_","alter_")) else 2
     evidence["checks"].append(row)
     if expected is not None and (proc.returncode==0)!=expected:
         row["output"]=proc.stdout[-2200:].replace(str(work),"$WORK").replace(str(Path.cwd()),".").replace(env["CARGO_TARGET_DIR"],"$TARGET")
@@ -111,13 +102,14 @@ def case(v):
 
 def assemble():
     declaration=next(line for line in Path("vendor/plan/sources.lsrk").read_text().splitlines() if line.startswith("const PLAN_HAPTIC_KINDS:"))
-    assert declaration.replace("PLAN_HAPTIC_KINDS","AT_HAPTICS_KINDS") in Path("select.lsrk").read_text().splitlines()
+    assert declaration in Path("../vendor/plan/semantics/sources.lsrk").read_text().splitlines()
     snapshot=sorted(Path("../../../base/snapshot").iterdir())[-1]
     for path in Path("vendor/base").glob("*.lsrk"):
         assert (snapshot/path.name).read_bytes()==path.read_bytes()
         shutil.copyfile(path,work/path.name)
     evidence["base"]=snapshot.name
     print("base",snapshot.name,flush=True)
+    if "build" in sys.argv: return "\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
     run(["rustc","--edition=2021","-O",Path("oracle/unicode.rs").resolve(),"-o","unicode"],"unicode_compile")
     table,_=run(["./unicode"],"unicode")
     assert table==Path("escapes.lsrk").read_text()
@@ -130,17 +122,25 @@ def build(source):
     print("Lean",a,b-a,flush=True)
 def test_source(vectors):
     tests="".join(f"\npub fn test_{v[0]}_{i}() -> bool:\n\tfacets no_gc, fuel\n\t{case(v)}\n" for i,v in enumerate(vectors))
-    return tests+"\n"+Path("oracle/private.lsrk").read_text()
+    return "\npub fn test_haptics_unicode_end() -> bool:\n\tfacets no_gc, fuel\n\treturn not at_haptics_escape(0x110000)\n"+tests+"\n"+Path("oracle/private.lsrk").read_text()+"\n"+Path("oracle/boundaries.lsrk").read_text()
+def native_tests(run,path,name,total):
+    log,row=run([laser,"test",path,"--json","--native-timeout-ms","3600000"],name)
+    report=json.loads(log)
+    assert report["test_report_version"]==2 and report["ok"] and not report["entry_errors"]
+    entry,=report["entries"]
+    assert entry["status"]=="complete" and entry["path"]==path and not entry["error"]
+    assert len(entry["tests"])==report["passed"]==total and all(t["status"]=="passed" for t in entry["tests"])
+    assert report["arms"]==["native-o3","native-asan-ubsan","pilot"]
+    row.update(passed=report["passed"],arms=report["arms"],status=entry["status"])
+    print(path,report["passed"],report["arms"],flush=True)
+
 def replay(source,vectors):
     from typed import typed_tests
     from precision import precision_tests
     tests=test_source(vectors)+typed_tests(vectors,lit)+precision_tests(lit)
     total=tests.count("pub fn test_")
     (work/"replay.lsrk").write_text(source+tests)
-    log,row=run([laser,"test","replay.lsrk"],"replay")
-    print(log[-500:],flush=True)
-    row["passed"]=int(re.search(r"(\d+)/\d+ passed",log)[1])
-    assert "3-arm parity" in log and row["passed"]==total
+    native_tests(run,"replay.lsrk","replay",total)
     log,row=run([laser,"build","replay.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm"],"wasm")
     a,b=map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
     row.update(approved=a,residual=b-a)
@@ -152,24 +152,37 @@ def main():
     evidence["joined_sha256"]=hashlib.sha256(source.encode()).hexdigest()
     from integrate import stamp
     build(source+"\n"+stamp()+"\n"+Path("oracle/probe.lsrk").read_text())
+    if "build" in sys.argv: return
     from compare import compare
     if "bench" in sys.argv: return compare(work,root,run,True)
     replay(source,harvest())
     from playback import playback
-    playback(work,root,source,lit,run)
+    playback(work,root,source,lit,run,native_tests)
     evidence["vectors_sha256"]=hashlib.sha256(Path("oracle/vectors.jsonl").read_bytes()).hexdigest()
     compare(work,root,run,False)
+    replayed=next(r["passed"] for r in evidence["checks"] if r["step"]=="wasm_run")
+    log,row=run(["node",Path("oracle/wasm.js").resolve(),"suite.wasm",str(replayed),work],"generated_wasm")
+    for kind in ("ahap","manifest"):
+        row[kind]=int(re.search(kind+r" (\d+) generated samples",log)[1])
+    row["typed"]=row["manifest"]
+    print(log,flush=True)
     from integrate import suites,stock,bypass
     (tool/"build.rs").unlink(missing_ok=True)
     stock(tree,root,run)
+    if sys.platform!="darwin":
+        evidence["not_run"]=["macOS playback", "K-driven Swift probes", "macOS integration targets"]
     passed=suites(work,tree,root,run)
     bypass(work,tree,root,run)
-    from mutate import retained_audit,explicit
+    from mutate import audit,explicit
     explicit(work,run)
     os.environ["TMPDIR"]=str(work)
-    audits=retained_audit(work,run,evidence,[Path(p).stem for p in Path("order").read_text().splitlines() if not p.startswith("vendor/")])
-    if not passed or any(r["seeded"]!=r["refused"] for r in audits.values()): raise SystemExit(1)
+    audits=audit(work,run,[Path(p).stem for p in Path("order").read_text().splitlines() if not p.startswith("vendor/")])
+    if not passed or any(r["timeout"] or r["unexplained"] for r in audits.values()): raise SystemExit(1)
 if __name__=="__main__":
+    # The parent tool join invokes this Python entry point directly.
+    if "build" not in sys.argv and "bench" not in sys.argv:
+        sp.run([sys.executable,"-B","oracle/storage.py"],check=True)
+        if "storage" in sys.argv: raise SystemExit(0)
     try: main()
     finally:
-        if "bench" not in sys.argv: Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+        if "bench" not in sys.argv: (work/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")

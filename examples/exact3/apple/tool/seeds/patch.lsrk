@@ -80,9 +80,81 @@ record AtSeedsHits:
 	offset: u32
 	count: u64
 
+// Two-Way string matching. The rightmost of the two maximal suffixes
+// gives a critical cut. Compare the right half first. On periodic input
+// remember the overlap so a shift never rescans the known prefix.
+record AtSeedsFactor:
+	cut: u32
+	period: u32
+
+fn at_seeds_suffix(s: Slice[u8], reverse: bool) -> AtSeedsFactor:
+	facets fuel
+	var cut: u32=0
+	var candidate: u32=1
+	var same: u32=0
+	var period: u32=1
+	while same<s.len-candidate:
+		let a=s[cut+same]
+		let b=s[candidate+same]
+		if a==b:
+			same+=1
+			if same==period:
+				candidate+=period
+				same=0
+		else if (a>b)!=reverse:
+			candidate+=same+1
+			period=candidate-cut
+			same=0
+		else:
+			cut=candidate
+			candidate+=1
+			same=0
+			period=1
+	return AtSeedsFactor(cut:, period:)
+
+fn at_seeds_long(s, needle: Slice[u8]) -> AtSeedsHits:
+	facets fuel
+	var factor=at_seeds_suffix(s: needle, reverse: false)
+	let other=at_seeds_suffix(s: needle, reverse: true)
+	if other.cut>factor.cut: factor=other
+	let cut=factor.cut
+	let width=needle.len
+	var shift=factor.period
+	var overlap: u32=0
+	if shift<=width-cut and needle.eq_at(shift,needle.take(cut)):
+		overlap=width-shift
+	else:
+		shift=width-cut+1
+		if cut>shift: shift=cut
+	var hits=AtSeedsHits(offset: 0, count: 0)
+	var i: u32=0
+	var known: u32=0
+	while width<=s.len-i:
+		var j=cut
+		if known>j: j=known
+		while j<width and needle[j]==s[i+j]:
+			j+=1
+		if j<width:
+			i+=j-cut+1
+			known=0
+			continue
+		j=cut
+		while j>known and needle[j-1]==s[i+j-1]:
+			j-=1
+		if j<=known:
+			hits.offset=i
+			hits.count+=1
+			i+=width
+			known=0
+		else:
+			i+=shift
+			known=overlap
+	return hits
+
 fn at_seeds_scan(s, needle: Slice[u8]) -> AtSeedsHits:
 	facets fuel
 	var hits=AtSeedsHits(offset: 0, count: 0)
+	if needle.len>16 and needle.len<=s.len: return at_seeds_long(s:, needle:)
 	if needle.len==0:
 		hits.count=1
 		for i in 0..<s.len:

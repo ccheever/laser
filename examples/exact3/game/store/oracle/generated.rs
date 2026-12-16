@@ -93,7 +93,7 @@ macro_rules! decoder {
                         // mask identifies rows of this exact kind throughout encoding.
                         unsafe {
                             for row in kind.present(ptr) {
-                                w.u32((p * kind.rows + row) as u32);
+                                w.u32((p * kind.page_rows() + row) as u32);
                                 kind.encode_row(ptr, row, &mut w);
                             }
                         }
@@ -104,6 +104,11 @@ macro_rules! decoder {
             }
         }
     };
+}
+impl original::Kind {
+    fn page_rows(&self) -> usize {
+        self.rows
+    }
 }
 decoder!(stock, original);
 decoder!(adapted, native_page);

@@ -36,7 +36,9 @@ lib=lib[:lib.index('    fn set_volume')]+'''
             self.mix=k::ply_mix(&self.mix,&self.fifo,&mut self.output,&mut self.counts,
                 self.rate,self.paused!=0 || self.refused.is_some(),resumed).unwrap();
             if (self.mix.frame as usize)<frames {
-                self.fifo.drain(..self.mix.head as usize);
+                let kept=k::ply_compact(&mut self.fifo,self.mix.head).unwrap() as usize;
+                assert!(kept<=self.fifo.len());
+                self.fifo.truncate(kept);
                 self.mix.head=0;
                 self.produce();
                 resumed=true;
@@ -85,9 +87,9 @@ lib=lib[:lib.index('    fn set_volume')]+'''
 lib=edit(lib,'Tick(self.next)','Tick(self.clock.next)')
 lib=edit(lib,'        self.add(Count::Ticks, to - self.next);\n        self.next = to;','')
 lib=lib[:lib.index('        self.add(Count::Starts')]+'''        let from=self.fifo.len();
-        self.fifo.extend_from_slice(&self.out.samples[..samples]);
-        k::ply_ramp(&mut self.fifo[from..],self.clock.fade,true).unwrap();
-        self.clock=k::ply_tick(&self.clock,&mut self.counts,starts,drops as u64,late as u64,repeated as u64).unwrap();
+        self.fifo.resize(from+samples,0.0);
+        self.clock=k::ply_feed(&self.clock,&self.out.samples[..samples],&mut self.fifo[from..],
+            &mut self.counts,starts,drops as u64,late as u64,repeated as u64).unwrap();
         true
     }
 }

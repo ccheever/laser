@@ -1,0 +1,25 @@
+// The public ABI exposes editable bool fields and opaque callback slots.
+// Snapshot them on entry. Publish the eight logical fields together.
+@export_abi
+pub fn apple_registry_read(fields: Slice[u8]) -> u32:
+	if fields.len!=10: return 0
+	var flags: u32=0
+	for i in 0..<10:
+		if fields[i]!=0: flags=flags | (as_u32(1)<<i)
+	return flags
+
+@export_abi
+pub fn apple_registry_write(flags: u32, edit fields: Slice[u8]) -> bool:
+	if fields.len<8: return false
+	for i in 0..<8:
+		fields[i]=as_u8((flags>>i)&1)
+	return true
+
+// The two callback slots are physical capabilities. A selector replaces
+// them only on request. Android has neither row matching nor settings.
+@export_abi
+pub fn apple_registry_hook(install: u32, android: bool) -> u32:
+	if android: return 0
+	if install==2: return apple_shared_hook_row_pairs()
+	if install==3: return apple_shared_hook_settings()
+	return 0

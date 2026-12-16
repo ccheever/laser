@@ -1,0 +1,57 @@
+from "cli_rows.lsrk" import cl_cli_row_styles
+from "atom_ops.lsrk" import cl_styles_atom_style, cl_styles_atom_store
+from "linked.lsrk" import KsStyleValue, KsStyleLink, ks_style_validate, ks_style_value_new, ks_style_value_set, ks_style_css
+
+// Test the handoff for a literal after theme and metric substitution.
+// Keep the original payload in the atom store even when the kernel
+// renders another CSS spelling. Rejection must publish no paint rows.
+fn cl_linked_atom(attr, text, css: Slice[u8], count, status: u32) -> bool:
+  facets fuel
+  var plan: FixedArray[u64,10]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let probe=cl_styles_atom_style(name: b"mention", attr:, value: text, literal: true, edit plan: plan.as_mut_slice(), edit dst: dst.as_mut_slice())
+  if (probe>>32)!=2 or as_u32(probe)!=text.len or plan[3]!=as_u64(count): return false
+  let payload=dst.as_slice().take(as_u32(probe))
+  if not payload.eq_at(0,text): return false
+  var tree: FixedArray[u32,3]=fixed_new()
+  tree[0]=1
+  tree[2]=payload.len
+  var ids: FixedArray[u8,4]=fixed_new()
+  let name=attr.tail(as_u32(plan[1]))
+  if cl_cli_row_styles(name:, text: payload, nodes: tree.as_slice(), edit ids: ids.as_mut_slice())!=count: return false
+  var v=ks_style_value_new()
+  if not ks_style_value_set(edit value: v, tag: 1, bits: 0, text: 1, x: 0, y: 0): return false
+  var motion: FixedArray[f64,1305]=fixed_new()
+  var output: FixedArray[u8,64]=fixed_new()
+  var reply: u32=1
+  for i in 0..<count:
+    let id=as_u32(ids[i])
+    if as_u64(id)!=plan[2]+as_u64(i): return false
+    let link=ks_style_validate(id:, value: v, text: payload, linked: true, edit motion: motion.as_mut_slice())
+    if link.style!=id or link.status!=status: return false
+    if link.status!=0:
+      reply=2
+      break
+    if ks_style_css(value: link, text: payload, edit dst: output.as_mut_slice())!=as_u64(css.len): return false
+    if not output.as_slice().eq_at(0,css): return false
+  var state: FixedArray[u64,29]=fixed_new()
+  var arena: FixedArray[u8,64]=fixed_new()
+  if not cl_styles_atom_store(plan: plan.as_slice(), payload:, span: 2, reply:, edit state: state.as_mut_slice(), edit arena: arena.as_mut_slice()): return false
+  if status!=0: return state[0]==0 and state[1]==0
+  if state[0]!=as_u64(text.len) or state[1]!=as_u64(count) or not arena.as_slice().eq_at(0,text): return false
+  for i in 0..<count:
+    let at=13+4*i
+    if state[at]!=plan[0] or state[at+1]!=as_u64(ids[i]) or state[at+2]!=1 or state[at+3]!=(as_u64(text.len)<<32): return false
+  return true
+
+pub fn test_cl_linked_atom_color() -> bool:
+  facets fuel
+  return cl_linked_atom(attr: b":hover color", text: b"#0000", css: b"#00000000", count: 1, status: 0)
+
+pub fn test_cl_linked_atom_sides() -> bool:
+  facets fuel
+  return cl_linked_atom(attr: b"border-color", text: b"red", css: b"#ff0000ff", count: 4, status: 0)
+
+pub fn test_cl_linked_atom_refusal() -> bool:
+  facets fuel
+  return cl_linked_atom(attr: b"background-color", text: b"#zzzzzz", css: b"", count: 1, status: 4)

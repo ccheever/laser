@@ -1,0 +1,53 @@
+// One header per invocation. A nested measurement uses its own header
+// while the platform is answering the outer request.
+pub record AhParagraphCall:
+	phase: u32
+	style: u32
+	width: u32
+	spans: u32
+	length: u32
+	capacity: u32
+
+pub fn ah_paragraph_create(style: u32,key: Slice[u8]) -> AhParagraphCall:
+	requires key.len>=32
+	let n=key.read_u32_le(28)
+	var phase: u32=1
+	var spans: u32=0
+	if n>key.len-32 or style>1: phase=0
+	else: spans=32+n
+	return AhParagraphCall(phase:,style:,width:key.read_u32_le(24),spans:,length:key.len,capacity:0)
+
+pub fn ah_paragraph_find(call: AhParagraphCall) -> u32:
+	if call.phase>4: return 0
+	return call.phase
+
+sum AhMeasureStep:
+	Lookup
+	Platform
+	Store
+
+fn ah_measure_step(op: u32) -> AhMeasureStep:
+	requires op>=1
+	requires op<=3
+	if op==1: return AhMeasureStep.Lookup
+	if op==2: return AhMeasureStep.Platform
+	return AhMeasureStep.Store
+
+// Refuse a stale completion. A hit is already final. A miss first
+// releases the cache, then asks the platform for the actual metrics.
+pub fn ah_paragraph_reply(edit call: AhParagraphCall,op: u32,status: i32,used: u32) -> u32:
+	requires op>=1
+	requires op<=3
+	if call.phase!=op: return 0
+	call.phase=0
+	match ah_measure_step(op:):
+		AhMeasureStep.Lookup:
+			if status==1: call.phase=4
+			if status==0: call.phase=2
+		AhMeasureStep.Platform:
+			if status==1 and used<=0xffffffff-call.length:
+				call.capacity=used+call.length
+				call.phase=3
+		AhMeasureStep.Store:
+			if status==1: call.phase=4
+	return call.phase

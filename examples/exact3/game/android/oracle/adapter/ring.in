@@ -1,0 +1,105 @@
+use crate::k::{GaHistory, GaReading};
+struct Ring<T> {
+    slots: Vec<GaReading>,
+    history: GaHistory,
+    decode: Option<fn(GaReading) -> T>,
+}
+pub(crate) trait Sample: Copy {
+    fn packet(self) -> GaReading;
+    fn unpack(row: GaReading) -> Self;
+}
+impl Sample for FrameReading {
+    fn packet(self) -> GaReading {
+        GaReading {
+            index: self.index,
+            elapsed: self.frame_ns,
+            extra: self.through_submit_ns,
+            present: self.picture as u32,
+        }
+    }
+    fn unpack(row: GaReading) -> Self {
+        Self {
+            index: row.index,
+            frame_ns: row.elapsed,
+            through_submit_ns: row.extra,
+            picture: row.present != 0,
+        }
+    }
+}
+#[cfg(any(feature = "readings", all(test, target_os = "linux")))]
+impl Sample for exact_game_hosted::TickSample {
+    fn packet(self) -> GaReading {
+        GaReading {
+            index: self.tick_index,
+            elapsed: self.duration_ns,
+            extra: self.hash.unwrap_or_default(),
+            present: self.hash.is_some() as u32,
+        }
+    }
+    fn unpack(row: GaReading) -> Self {
+        Self {
+            tick_index: row.index,
+            duration_ns: row.elapsed,
+            hash: (row.present != 0).then_some(row.extra),
+        }
+    }
+}
+impl<T: Copy> Readings<T> {
+    pub fn new(capacity: usize) -> Self {
+        let n = crate::k::ga_ring(capacity as u64, 0).unwrap().capacity;
+        Self(Rc::new(RefCell::new(Ring {
+            slots: Vec::with_capacity(n as usize),
+            history: GaHistory {
+                wrapped: false,
+                capacity: n,
+                written: 0,
+            },
+            decode: None,
+        })))
+    }
+    pub fn kept(&self) -> Vec<T> {
+        let r = self.0.borrow();
+        let Some(decode) = r.decode else {
+            return Vec::new();
+        };
+        let mut out = vec![GaReading::default(); r.slots.len()];
+        let n = crate::k::ga_snapshot(&r.history, &r.slots, &mut out).unwrap();
+        out.into_iter().take(n as usize).map(decode).collect()
+    }
+    pub fn counts(&self) -> (u64, u64) {
+        let r = self.0.borrow();
+        let n = r.history.written;
+        (n, crate::k::ga_lost(&r.history).unwrap())
+    }
+    #[cfg(debug_assertions)]
+    pub fn writes(&self) -> u64 {
+        self.0.borrow().history.written
+    }
+}
+impl<T: Sample> Readings<T> {
+    #[doc(hidden)]
+    pub fn push(&self, reading: T) {
+        self.append(reading, false)
+    }
+    pub(crate) fn append(&self, reading: T, hashes: bool) {
+        let mut r = self.0.borrow_mut();
+        let Ring {
+            slots,
+            history,
+            decode,
+        } = &mut *r;
+        *decode = Some(T::unpack);
+        loop {
+            match crate::k::ga_record(history, slots, &reading.packet(), hashes).unwrap() {
+                0 | 1 => break,
+                2 => slots.push(Default::default()),
+                3 => {
+                    history.written += 1;
+                    history.wrapped = true;
+                    break;
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+}

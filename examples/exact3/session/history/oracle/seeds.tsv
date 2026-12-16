@@ -1,0 +1,48 @@
+entry.tag<=1	entry.tag<1
+entry.tag==0	entry.tag==1
+if argument:	if not argument:
+tag: 2, payload: 0	tag: 2, payload: op
+rank>=nodes.len	rank>nodes.len
+response==1	response==3
+if not frame:	if frame:
+if covered:	if not covered:
+v=left+w/2.0	v=left+w/3.0
+v=top+h/2.0	v=top+h/3.0
+v=top+f32_to_f64(offset)	v=top-f32_to_f64(offset)
+verdict==15 or verdict==21	verdict==16 or verdict==21
+delivery and ticket==candidate	delivery and ticket!=candidate
+owner==0	owner!=0
+if not saved:	if saved:
+next>turns	next>=turns
+is_verdict and model_delivered	is_verdict or model_delivered
+if range==1: break	if range==0: break
+inclusive and t==at	inclusive and t!=at
+if kind==11: continue	if kind!=11: continue
+verdict==15 or verdict==16	verdict==15 and verdict==16
+if cause==4 or event==5	if cause==4 and event==5
+if held: return SesResult	if not held: return SesResult
+if retained: return -1	if retained: return 0
+if resource: return 0	if resource: return 1
+if mark<0:	if mark>=0:
+if q.tag==2 and shown	if q.tag==1 and shown
+if archive==2: return 5	if archive==1: return 5
+if collision: return 2	if collision: return 1
+present and named and	present and not named and
+turn==mounted and not	turn!=mounted and not
+previous==1 and old	previous==2 and old
+if r.issue==0 and f.id==ticket	if r.issue!=0 and f.id==ticket
+if header.id==1:	if header.id==0:
+else if replacement:	else if not replacement:
+if header.id!=3:	if header.id==3:
+writes[first-1].rank==rank	writes[first-1].rank!=rank
+if action==2: return SesResult	if action==1: return SesResult
+if n==picks.len:	if n>picks.len:
+if row.ticket!=key or row.origin!=0:	if row.ticket!=key:
+if kind==17:	if kind==18:
+if cp==0: esc=48	if cp==0: esc=49
+if step.phase!=0 or slot==0:	if step.phase!=0:
+delivery: t.delivery!=0	delivery: true
+if found.payload==nodes.len:	if found.payload!=nodes.len:
+if phase==4 and reply.response==0	if phase==4 and reply.response!=0
+place=selected.tag+1	place=selected.tag
+if arrival: time=slot	if not arrival: time=slot

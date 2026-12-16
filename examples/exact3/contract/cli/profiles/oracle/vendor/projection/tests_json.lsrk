@@ -26,6 +26,8 @@ fn cli_json_row(rows: Slice[u32], id: u32) -> CliStoreRow:
 // The list mode fixes the element type. No list element chooses its own
 // interpretation, even when the numeric ID is valid for two row stores.
 fn cli_json_element(mode: u32) -> u32:
+	if mode==67: return 68
+	if mode==70: return 74
 	if mode==84: return 116
 	if mode==80: return 112
 	if mode==83: return 115
@@ -74,6 +76,10 @@ fn cli_json_walk(root, role: u32, bytes: Slice[u8], edges, rows: Slice[u32], cel
 			if v.pos!=0:
 				dst[at]=44
 				at+=1
+				if mode==67 or mode==70:
+					if at==dst.len: return -1
+					dst[at]=32
+					at+=1
 			let index=start+v.pos
 			v.pos+=1
 			stack[top]=v
@@ -82,10 +88,13 @@ fn cli_json_walk(root, role: u32, bytes: Slice[u8], edges, rows: Slice[u32], cel
 			else:
 				if not stack.push(CliJsonVisit(id: edges[index], mode: child, pos: 0)): return -1
 			continue
-		if mode==115 or mode==114 or mode==113 or mode==119:
+		if mode==115 or mode==114 or mode==113 or mode==119 or mode==74:
 			if r.kind!=0 or r.tag!=0 or start>bytes.len or count>bytes.len-start: return -2
 			let text=bytes.tail(start).take(count)
-			if mode==119:
+			if mode==74:
+				let result=cli_projection_debug_string(text:, edit dst:, edit at:)
+				if result<0: return result
+			else if mode==119:
 				if base_validate(text)!=as_u64(count): return -2
 				if not cli_json_put(s: text, edit dst:, edit at:): return -1
 			else:
@@ -118,7 +127,9 @@ fn cli_json_walk(root, role: u32, bytes: Slice[u8], edges, rows: Slice[u32], cel
 			if index>=count: return -2
 			let value=cells[start+index]
 			if op==37:
-				let written=base_display(bits: value, single: false, json: false, edit dst: dst.tail_mut(at))
+				var written: i64=0
+				if mode==68: written=cli_projection_debug_number(raw: value, edit dst: dst.tail_mut(at))
+				else: written=base_display(bits: value, single: false, json: false, edit dst: dst.tail_mut(at))
 				if written<0: return written
 				at+=as_u32(written)
 				continue

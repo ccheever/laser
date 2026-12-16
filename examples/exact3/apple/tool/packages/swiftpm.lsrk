@@ -1,0 +1,73 @@
+// One SwiftPM build uses the same invocation for compilation and product
+// lookup. Resolve library arguments and resource destinations in K.
+fn at_packages_swift_args(mode: u8, s: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	if mode<=1:
+		if at_packages_fields(s:, start: 0)!=3: return false
+		let triple=ms_end(s:, p: 0)
+		let _=at_packages_piece(edit dst:, edit n:, v: b"swift")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"build")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"--package-path")
+		let _=at_packages_append(edit dst:, edit n:, v: s.take(triple))
+		let _=at_packages_piece(edit dst:, edit n:, v: b"--configuration")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"release")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"--disable-automatic-resolution")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"--product")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"ExactAppSDK")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"--triple")
+		let sdk=ms_end(s:, p: triple)
+		let _=at_packages_append(edit dst:, edit n:, v: s.tail(triple).take(sdk-triple))
+		let _=at_packages_piece(edit dst:, edit n:, v: b"--sdk")
+		let _=at_packages_append(edit dst:, edit n:, v: s.tail(sdk))
+		if mode==1:
+			let _=at_packages_piece(edit dst:, edit n:, v: b"--show-bin-path")
+		return true
+	if mode<=3:
+		let _=at_packages_piece(edit dst:, edit n:, v: b"-I")
+		let _=at_packages_piece(edit dst:, edit n:, v: s)
+		if mode==3:
+			let _=at_packages_piece(edit dst:, edit n:, v: b"-I")
+			let _=at_packages_target(dir: s, prefix: b"", name: b"Modules", suffix: b"", edit dst:, edit n:)
+		return true
+	if mode!=5: return false
+	var p=ms_end(s:, p: 0)
+	if p==0: return false
+	let dir=s.tail(4).take(p-4)
+	while p<s.len:
+		let next=ms_end(s:, p:)
+		if next==0: return false
+		let path=s.tail(p+4).take(next-p-4)
+		let leaf=at_packages_leaf(s: path, end: path.len)
+		if leaf==path.len: return false
+		let _=at_packages_piece(edit dst:, edit n:, v: path)
+		let _=at_packages_target(dir:, prefix: b"", name: path.tail(leaf), suffix: b"", edit dst:, edit n:)
+		p=next
+	return true
+
+fn at_packages_lock_action(s: Slice[u8]) -> u8:
+	requires s.len==3
+	if s[0]!=0: return 1
+	if s[1]!=0: return 2
+	if s[2]!=0: return 3
+	return 0
+
+@export_abi
+pub fn at_packages_swiftpm(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode==4: return at_packages_join_leaf(s:, leaf: b"libExactAppSDK.a", edit dst:)
+	if mode==6:
+		if s.len!=3: return AT_PACKAGES_INVALID
+		if dst.len==0: return -1
+		dst[0]=at_packages_lock_action(s)
+		return 1
+	if mode==7: return at_packages_join_leaf(s:, leaf: b"AppSDK", edit dst:)
+	if mode==8: return at_packages_join_leaf(s:, leaf: b"Sources/ExactAppSDK", edit dst:)
+	if mode==9: return at_packages_join_leaf(s:, leaf: b"Package.resolved", edit dst:)
+	if mode==10: return at_packages_join_leaf(s:, leaf: b"Modules", edit dst:)
+	if mode==11: return at_packages_parts(a: b"enum ExactAppSDK {}\n", b: b"", c: b"", edit dst:)
+	var size: u64=0
+	if not at_packages_swift_args(mode:, s:, edit dst: dst.take_mut(0), edit n: size): return AT_PACKAGES_INVALID
+	if size>as_u64(dst.len): return -as_i64(size)
+	var n: u64=0
+	let _=at_packages_swift_args(mode:, s:, edit dst:, edit n:)
+	return as_i64(n)

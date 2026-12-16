@@ -1,67 +1,68 @@
 seam	kind	rows waiting	lines waiting	state
 page::Table row loan	storage	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/column/codec.rs,game/store/src/staged.rs,game/store/src/guard.rs,game/store/src/holds.rs,game/store/src/column/derive.rs,game/store/src/pages.rs,game/store/src/watch.rs,game/store/src/dense.rs,game/store/src/lending.rs,game/store/src/query.rs,game/store/src/paged.rs,game/store/src/paged_cursor.rs	6472	adopted
-game/core · PreparedMap<K,V>	map	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/present/scopes.rs,game/core/src/tests/present_prepare.rs,game/core/src/tests/scope_turns.rs	4197	open
+game/core · PreparedMap<K,V>	map	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/present/scopes.rs,game/core/src/tests/present_prepare.rs,game/core/src/tests/scope_turns.rs	4197	published
 page::Slot backing	payload	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/staged.rs,game/store/src/column/derive.rs,game/store/src/paged.rs	3768	published
-page::Kind registration	object	game/store/src/component.rs,game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/column_stats.rs,game/store/src/capture.rs,game/store/src/column/codec.rs,game/store/src/staged.rs,game/store/src/watch.rs	3627	open
-page::RowKind.copy_page	callback	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/paged.rs,game/store/src/staged.rs	3574	open
-game/core · Capture / Column	object	game/core/src/checkpoints.rs,game/core/src/save.rs,game/core/src/save/autosave.rs,game/core/tests/cow_paging_020.rs,game/core/tests/declarations.rs,game/core/tests/dense.rs,game/core/tests/miri.rs	3532	open
-game/core · Staged / Kind	object	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/src/world.rs,game/core/tests/data.rs,game/core/tests/dense.rs	3359	open
-game/core · Fetch / Query / Holds	object	game/core/src/engine.rs,game/core/src/present/driver.rs,game/core/src/read.rs,game/core/src/world.rs,game/core/tests/dense.rs,game/core/tests/dense/twins.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	3225	open
-page::RowKind.drop_row	callback	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/staged.rs	2943	open
-column::Shared	object	game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/staged.rs,game/store/src/column/marks.rs,game/store/src/marks.rs,game/store/src/watch.rs	2937	open
-component::Listed	object	game/store/src/component.rs,game/store/src/lib.rs,game/store/src/column.rs,game/store/src/query.rs	2907	open
-holds::Shape	object	game/store/src/holds.rs,game/store/src/query.rs,game/store/src/column.rs,game/store/src/guard.rs,game/store/src/pages.rs,game/store/src/dense.rs	2902	open
-work::Inner	object	game/store/src/work.rs,game/store/src/lib.rs,game/store/src/column.rs,game/store/src/paged.rs	2879	open
-game/core · Marks / ChangedPages	object	game/core/src/engine.rs,game/core/src/present/targets.rs,game/core/src/read.rs,game/core/tests/dense.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	2648	open
-game/core · Work / PresentWork	object	game/core/src/present.rs,game/core/src/present/targets.rs,game/core/src/tests/instance_edits.rs,game/core/src/tests/present_table.rs,game/core/tests/cow_paging_020.rs,game/core/tests/gather.rs,game/core/tests/present_cost.rs	2353	open
-holds::Conflict	object	game/store/src/holds.rs,game/store/src/refusal.rs,game/store/src/column.rs,game/store/src/query.rs	2240	open
-capture::Capture	object	game/store/src/capture.rs,game/store/src/column.rs,game/store/src/lib.rs	2068	open
-column::Side	storage	game/store/src/column.rs,game/store/src/column/codec.rs,game/store/src/column/marks.rs,game/store/src/marks.rs,game/store/src/column/derive.rs,game/store/src/dense.rs	2063	open
-page::Codec.encode	callback	game/store/src/page.rs,game/store/src/column/codec.rs,game/store/src/watch.rs,game/store/src/paged.rs,game/store/src/paged_difference.rs	1897	open
-watch::Watching	map	game/store/src/watch.rs,game/store/src/guard.rs,game/store/src/column.rs,game/store/src/column/derive.rs,game/store/src/dense.rs	1816	open
-page::Codec.decode	callback	game/store/src/page.rs,game/store/src/capture.rs,game/store/src/staged.rs,game/store/src/paged.rs	1801	open
-page::Codec.shape	callback	game/store/src/page.rs,game/store/src/watch.rs,game/store/src/paged.rs,game/store/src/paged_difference.rs	1642	open
-query::Fetch.item	callback	game/store/src/query.rs,game/store/src/dense.rs,game/store/src/reduce.rs,game/store/src/lending.rs	1558	open
-dense::Dense.slices	callback	game/store/src/dense.rs,game/store/src/query.rs	1368	open
-Store.bases	map	game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/component.rs	1316	open
-watch::Wrote	payload	game/store/src/watch.rs,game/store/src/column.rs,game/store/src/guard.rs	1272	open
-holds::At	payload	game/store/src/holds.rs,game/store/src/refusal.rs,game/store/src/guard.rs,game/store/src/watch.rs,game/store/src/work.rs	1233	open
-query::Query.for_each_entity	callback	game/store/src/query.rs,game/store/src/lending.rs,game/store/src/reduce.rs	1208	open
-column_stats::ColumnCounters	storage	game/store/src/column_stats.rs,game/store/src/column.rs,game/store/src/column/codec.rs	1191	open
-capture::Replaced	storage	game/store/src/capture.rs,game/store/src/column.rs	1163	open
-Bundle.insert	callback	game/store/src/lib.rs,game/store/src/staged.rs	1133	open
-staged::Staged	storage	game/store/src/staged.rs,game/store/src/lib.rs	1133	open
+page::Kind registration	object	game/store/src/component.rs,game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/column_stats.rs,game/store/src/capture.rs,game/store/src/column/codec.rs,game/store/src/staged.rs,game/store/src/watch.rs	3627	adopted
+page::RowKind.copy_page	callback	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/paged.rs,game/store/src/staged.rs	3574	adopted
+game/core · Capture / Column	object	game/core/src/checkpoints.rs,game/core/src/hier.rs,game/core/src/save.rs,game/core/tests/cow_paging_020.rs,game/core/tests/declarations.rs,game/core/tests/dense.rs,game/core/tests/miri.rs	3489	published
+game/core · Staged / Kind	object	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/src/world.rs,game/core/tests/data.rs,game/core/tests/dense.rs	3359	published
+page::RowKind.drop_row	callback	game/store/src/page.rs,game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/staged.rs	2943	adopted
+column::Shared	object	game/store/src/column.rs,game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/staged.rs,game/store/src/column/marks.rs,game/store/src/marks.rs,game/store/src/watch.rs	2937	published
+component::Listed	object	game/store/src/component.rs,game/store/src/lib.rs,game/store/src/column.rs,game/store/src/query.rs	2907	published
+holds::Shape	object	game/store/src/holds.rs,game/store/src/query.rs,game/store/src/column.rs,game/store/src/guard.rs,game/store/src/pages.rs,game/store/src/dense.rs	2902	published
+work::Inner	object	game/store/src/work.rs,game/store/src/lib.rs,game/store/src/column.rs,game/store/src/paged.rs	2879	published
+game/core · Fetch / Query / Holds	object	game/core/src/engine.rs,game/core/src/present/driver.rs,game/core/src/world.rs,game/core/tests/dense.rs,game/core/tests/dense/twins.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	2799	published
+holds::Conflict	object	game/store/src/holds.rs,game/store/src/refusal.rs,game/store/src/column.rs,game/store/src/query.rs	2240	published
+game/core · Marks / ChangedPages	object	game/core/src/engine.rs,game/core/src/present/targets.rs,game/core/tests/dense.rs,game/core/tests/gather.rs,game/core/tests/present_fixes.rs	2222	published
+game/core · Work / PresentWork	object	game/core/src/present.rs,game/core/src/present/targets.rs,game/core/src/tests/present_table.rs,game/core/tests/cow_paging_020.rs,game/core/tests/gather.rs,game/core/tests/present_cost.rs	2162	published
+capture::Capture	object	game/store/src/capture.rs,game/store/src/column.rs,game/store/src/lib.rs	2068	published
+column::Side	storage	game/store/src/column.rs,game/store/src/column/codec.rs,game/store/src/column/marks.rs,game/store/src/marks.rs,game/store/src/column/derive.rs,game/store/src/dense.rs	2063	published
+page::Codec.encode	callback	game/store/src/page.rs,game/store/src/column/codec.rs,game/store/src/watch.rs,game/store/src/paged.rs,game/store/src/paged_difference.rs	1897	published
+watch::Watching	map	game/store/src/watch.rs,game/store/src/guard.rs,game/store/src/column.rs,game/store/src/column/derive.rs,game/store/src/dense.rs	1816	published
+page::Codec.decode	callback	game/store/src/page.rs,game/store/src/capture.rs,game/store/src/staged.rs,game/store/src/paged.rs	1801	published
+page::Codec.shape	callback	game/store/src/page.rs,game/store/src/watch.rs,game/store/src/paged.rs,game/store/src/paged_difference.rs	1642	published
+query::Fetch.item	callback	game/store/src/query.rs,game/store/src/dense.rs,game/store/src/reduce.rs,game/store/src/lending.rs	1558	published
+dense::Dense.slices	callback	game/store/src/dense.rs,game/store/src/query.rs	1368	published
+Store.bases	map	game/store/src/lib.rs,game/store/src/capture.rs,game/store/src/component.rs	1316	published
+watch::Wrote	payload	game/store/src/watch.rs,game/store/src/column.rs,game/store/src/guard.rs	1272	published
+holds::At	payload	game/store/src/holds.rs,game/store/src/refusal.rs,game/store/src/guard.rs,game/store/src/watch.rs,game/store/src/work.rs	1233	published
+query::Query.for_each_entity	callback	game/store/src/query.rs,game/store/src/lending.rs,game/store/src/reduce.rs	1208	published
+column_stats::ColumnCounters	storage	game/store/src/column_stats.rs,game/store/src/column.rs,game/store/src/column/codec.rs	1191	adopted
+capture::Replaced	storage	game/store/src/capture.rs,game/store/src/column.rs	1163	published
+Bundle.insert	callback	game/store/src/lib.rs,game/store/src/staged.rs	1133	published
+staged::Staged	storage	game/store/src/staged.rs,game/store/src/lib.rs	1133	published
 K::Ord.cmp	callback	game/store/src/indexed.rs,game/store/src/indexed/bands.rs,game/store/src/prepared.rs,game/store/src/staging.rs	1106	open
 T::Drop.drop	callback	game/store/src/indexed.rs,game/store/src/prepared.rs,game/store/src/staging.rs,game/store/src/sparse.rs	1091	open
 K::Clone.clone	callback	game/store/src/prepared.rs,game/store/src/indexed.rs,game/store/src/indexed/bands.rs,game/store/src/sparse.rs	1053	open
-query::ReadObserver.column	callback	game/store/src/query.rs	1018	open
-indexed::Indexed.values	storage	game/store/src/indexed.rs,game/store/src/indexed/bands.rs,game/store/src/prepared.rs	936	open
-prepared::PreparedMap	map	game/store/src/prepared.rs,game/store/src/indexed.rs,game/store/src/indexed/bands.rs	936	open
-prepared::PreparedMap.assign	callback	game/store/src/prepared.rs,game/store/src/indexed.rs,game/store/src/indexed/bands.rs	936	open
-paged::Node	storage	game/store/src/paged.rs,game/store/src/paged_difference.rs	750	open
+query::ReadObserver.column	callback	game/store/src/query.rs	1018	published
+indexed::Indexed.values	storage	game/store/src/indexed.rs,game/store/src/indexed/bands.rs,game/store/src/prepared.rs	936	published
+prepared::PreparedMap	map	game/store/src/prepared.rs,game/store/src/indexed.rs,game/store/src/indexed/bands.rs	936	published
+prepared::PreparedMap.assign	callback	game/store/src/prepared.rs,game/store/src/indexed.rs,game/store/src/indexed/bands.rs	936	published
+paged::Node	storage	game/store/src/paged.rs,game/store/src/paged_difference.rs	750	published
 paged::Walk.visit	callback	game/store/src/paged.rs,game/store/src/paged_difference.rs	750	open
-paged::PagedMut	object	game/store/src/paged.rs	631	open
-Page.for_each_run	callback	game/store/src/pages.rs,game/store/src/dense.rs	625	open
-column::Marked	object	game/store/src/column/marks.rs,game/store/src/marks.rs,game/store/src/column/derive.rs	590	open
-work::Tie	payload	game/store/src/work.rs,game/store/src/reduce.rs	577	open
+paged::PagedMut	object	game/store/src/paged.rs	631	published
+Page.for_each_run	callback	game/store/src/pages.rs,game/store/src/dense.rs	625	published
+column::Marked	object	game/store/src/column/marks.rs,game/store/src/marks.rs,game/store/src/column/derive.rs	590	published
+work::Tie	payload	game/store/src/work.rs,game/store/src/reduce.rs	577	published
 indexed::Key.write	callback	game/store/src/indexed.rs,game/store/src/indexed/bands.rs	514	open
-indexed::Bands	map	game/store/src/indexed.rs,game/store/src/indexed/bands.rs	514	open
+indexed::Bands	map	game/store/src/indexed.rs,game/store/src/indexed/bands.rs	514	published
 indexed::Bands.key	callback	game/store/src/indexed.rs,game/store/src/indexed/bands.rs	514	open
-marks::MergePages	object	game/store/src/marks.rs,game/store/src/pages.rs	485	open
-marks::MergeMarked	object	game/store/src/marks.rs,game/store/src/column/derive.rs	404	open
+marks::MergePages	object	game/store/src/marks.rs,game/store/src/pages.rs	485	published
+marks::MergeMarked	object	game/store/src/marks.rs,game/store/src/column/derive.rs	404	published
 indexed::Indexed.find	callback	game/store/src/indexed.rs	382	open
 indexed::Indexed.found	callback	game/store/src/indexed.rs	382	open
-column_stats::ColumnStats	payload	game/store/src/column_stats.rs,game/store/src/column/codec.rs	323	open
+column_stats::ColumnStats	payload	game/store/src/column_stats.rs,game/store/src/column/codec.rs	323	adopted
 Column.derive_whole.test	callback	game/store/src/column/derive.rs	194	open
 Column.derive_whole.copy	callback	game/store/src/column/derive.rs	194	open
-staging::Staging	storage	game/store/src/staging.rs	170	open
+staging::Staging	storage	game/store/src/staging.rs	170	published
 staging::Staging.live	callback	game/store/src/staging.rs	170	open
 staging::Staging.remap	callback	game/store/src/staging.rs	170	open
 staging::Staging.count	callback	game/store/src/staging.rs	170	open
 staging::Staging.key	callback	game/store/src/staging.rs	170	open
 staging::Staging.kept	callback	game/store/src/staging.rs	170	open
 guard::Mut.set_if_neq	callback	game/store/src/guard.rs	159	open
-paged_difference::PagedDifference.field	payload	game/store/src/paged_difference.rs	119	open
-sparse::Page	storage	game/store/src/sparse.rs	117	open
+paged_difference::PagedDifference.field	payload	game/store/src/paged_difference.rs	119	published
+sparse::Page	storage	game/store/src/sparse.rs	117	published
 Query.best.key	callback	game/store/src/reduce.rs	102	open
 Query.nearest.position	callback	game/store/src/reduce.rs	102	open
+game/render-core · Component::LISTED	object	game/render-core/src/looks.rs	16	published

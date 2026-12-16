@@ -253,3 +253,71 @@ fn audit_messages() -> bool:
 	if not ply_compare_message(kind: 4, rate: 8000, detail: b"error", expected: b"failed to open audio player at 8000 Hz: error"): return false
 	var dst: FixedArray[u8, 64]=fixed_new()
 	return ply_message(kind: 5, rate: 0, detail: b"", edit dst: dst.as_mut_slice())==4294967295
+
+fn audit_packets() -> bool:
+	let q=ply_queue(cap: 1)
+	if ply_storage_bytes(q:)!=65536 or ply_storage_bytes(q: ply_queue(cap: 32))!=2097152: return false
+	var meta: FixedArray[u64, 3]=fixed_new()
+	var data: FixedArray[u8, 4]=fixed_new()
+	var dst: FixedArray[u8, 3]=fixed_new()
+	if ply_store(q:, edit meta: meta.as_mut_slice().take_mut(2), edit data: data.as_mut_slice(), arrived: 1, src: b"a").status!=3: return false
+	if ply_store(q:, edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), arrived: 1, src: b"abcde").status!=3: return false
+	if ply_store(q:, edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), arrived: 1, src: b"").status!=1: return false
+	let first=ply_store(q:, edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), arrived: 17, src: b"abcd")
+	if first.count!=1 or meta[0]!=17 or meta[1]!=4 or data[0]!=97 or data[3]!=100: return false
+	let full=ply_store(q: first, edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), arrived: 7, src: b"ef")
+	if full.status!=3 or data[0]!=97 or meta[0]!=17: return false
+	if ply_fetch(src: data.as_slice(), index: 32, edit dst: dst.as_mut_slice()): return false
+	if ply_fetch(src: data.as_slice(), index: 1, edit dst: dst.as_mut_slice()): return false
+	if not ply_fetch(src: data.as_slice(), index: 0, edit dst: dst.as_mut_slice()) or dst[0]!=97 or dst[2]!=99: return false
+	if ply_transfer(src: data.as_slice(), start: 2, edit dst: dst.as_mut_slice()): return false
+	return ply_transfer(src: data.as_slice(), start: 1, edit dst: dst.as_mut_slice()) and dst[0]==98 and dst[2]==100
+
+fn audit_packet_offsets() -> bool:
+	var meta: FixedArray[u64, 96]=fixed_new()
+	var data: FixedArray[u8, 1]=fixed_new()
+	let many=ply_queue(cap: 32)
+	let first=ply_store(q: many, edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), arrived: 5, src: b"A")
+	if first.count!=1 or data[0]!=65: return false
+	if ply_offset(index: 31, bytes: 65536, room: 2097152)!=2031616: return false
+	if ply_offset(index: 32, bytes: 1, room: 4294967295)!=4294967295: return false
+	if ply_offset(index: 31, bytes: 65537, room: 4294967295)!=4294967295: return false
+	if ply_offset(index: 31, bytes: 65536, room: 2097151)!=4294967295: return false
+	if ply_offset(index: 1, bytes: 0, room: 65536)!=65536: return false
+	return ply_transfer(src: b"x", start: 1, edit dst: data.as_mut_slice().take_mut(0))
+
+fn audit_packet_lending() -> bool:
+	var over: FixedArray[u8, 65537]=fixed_new()
+	var dst: FixedArray[u8, 65537]=fixed_new()
+	return not ply_fetch(src: over.as_slice(), index: 0, edit dst: dst.as_mut_slice())
+
+fn audit_fifo() -> bool:
+	var src: FixedArray[f32, 6]=fixed_new()
+	var dst: FixedArray[f32, 6]=fixed_new()
+	var counts: FixedArray[u64, 12]=fixed_new()
+	for i in 0..<6:
+		src[i]=f64_to_f32(u32_to_f64(i+1))
+	var c=ply_player_new(rate: 48000, hz: 60, delay: 2)
+	c.amount=3
+	c.fade=2
+	let after=ply_feed(c:, src: src.as_slice(), edit dst: dst.as_mut_slice(), edit counts: counts.as_mut_slice(), starts: 2, drops: 4, late: 1, repeated: 9)
+	if after.next!=c.next+3 or after.fade!=0 or counts[1]!=3 or counts[9]!=2 or counts[10]!=4 or counts[4]!=1 or counts[11]!=9: return false
+	if f32_to_bits(dst[0])!=0 or f32_to_bits(dst[2])!=0x3fc00000 or f32_to_bits(dst[5])!=0x40c00000: return false
+	if ply_compact(edit fifo: dst.as_mut_slice(), head: 0)!=6 or f32_to_bits(dst[5])!=0x40c00000: return false
+	if ply_compact(edit fifo: dst.as_mut_slice(), head: 2)!=4 or f32_to_bits(dst[0])!=0x3fc00000 or f32_to_bits(dst[3])!=0x40c00000: return false
+	return ply_compact(edit fifo: dst.as_mut_slice(), head: 6)==0
+
+fn audit_enqueue() -> bool:
+	let q=ply_queue(cap: 2)
+	var meta: FixedArray[u64, 6]=fixed_new()
+	var data: FixedArray[u8, 5]=fixed_new()
+	let empty=ply_enqueue(q:, edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), used: 0, arrived: 8, src: b"")
+	if empty.status!=1 or empty.count!=0: return false
+	let first=ply_enqueue(q:, edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), used: 0, arrived: 8, src: b"ABC")
+	if first.status!=0 or first.count!=1 or meta[0]!=8 or meta[2]!=3: return false
+	let short=ply_enqueue(q: first, edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), used: 3, arrived: 10, src: b"def")
+	if short.status!=3 or short.count!=1 or data[3]!=0 or meta[3]!=0: return false
+	let second=ply_enqueue(q: first, edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), used: 3, arrived: 9, src: b"de")
+	if second.count!=2 or meta[3]!=9 or meta[4]!=3 or meta[5]!=5 or data[0]!=65 or data[4]!=101: return false
+	let full=ply_enqueue(q: second, edit meta: meta.as_mut_slice(), edit data: data.as_mut_slice(), used: 5, arrived: 1, src: b"x")
+	return full.status==3 and full.dropped==1 and full.count==2 and data[4]==101

@@ -4,11 +4,12 @@ Both reviews verified the claimed files. The public timer takes
 nonnegative durations. The direct K slice helper can also receive
 negative zero, which exposed a signed-zero discrepancy in E5.
 
-The new timer test failed before the correction. It passes both orders
-of signed zeros to gb_least and compares the result bits. The fold now
-selects the incoming value on equality. Reverting to strict comparison
-fails the timer replay. Empty input still returns positive infinity.
-The test also checks the original empty-fold mutation B1.
+A later runtime comparison corrected the second hand-written expectation.
+On this arm64 host the pinned Rust fold returns negative zero for both
+orders of signed zero. The K fold now agrees. Two independent mutations
+exercise the two orders. The generated Rust probe compares all pairs
+from a set including both zeros, both infinities, NaN and a subnormal.
+The original empty-fold mutation B1 remains in the replay.
 
 The M11 edit to gb_matches is equivalent. With one_in equal to one,
 the remainder of every scrambled index is zero. See the explanation

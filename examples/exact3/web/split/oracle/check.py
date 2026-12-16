@@ -1,5 +1,6 @@
-import json, os, platform, re, shlex, shutil, subprocess, sys
+import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
+from entries import complete
 
 env = os.environ
 work = Path(env['TMPDIR'])
@@ -22,7 +23,10 @@ def run(*cmd, **opts):
     stage['commands'].append(desc)
     p = subprocess.run(cmd, capture_output=True, text=True, **opts)
     if p.returncode:
-        raise RuntimeError(clean(p.stdout[-1800:]+p.stderr[-1800:]))
+        details=p.stdout[-1800:]
+        if p.stdout.startswith('{'):
+            details=p.stdout[:1800]
+        raise RuntimeError(clean(details+p.stderr[-1800:]))
     return p.stdout
 
 def literal(s):
@@ -37,9 +41,9 @@ def stage_k():
     vendored=sorted(Path('vendor/base').glob('*/*.lsrk'))
     assert vendored
     for p in vendored:
-        assert p.parent.name==newest, (p,newest)
-        print('base snapshot',p.parent.name,p.name,flush=True)
-        assert p.read_bytes()==(parent.parent/'base/snapshot'/p.parent.name/p.name).read_bytes()
+        current=parent.parent/'base/snapshot'/newest/p.name
+        assert p.read_bytes()==current.read_bytes(), (p,'differs from',current)
+        print('base snapshot',newest,p.name,flush=True)
         shutil.copyfile(p,work/p.name)
     code = '\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
     lines=code.splitlines()
@@ -51,6 +55,11 @@ def stage_k():
         fixed_arrays=code.count('FixedArray['))
     src = work/'websplit.lsrk'
     src.write_text(code)
+    # Hash what we actually hand to the compiler, independently of cache logs.
+    stage['source_sha256']=hashlib.sha256(src.read_bytes()).hexdigest()
+    stage['implementation_sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+                                    for p in sorted(Path('.').glob('*.lsrk'))}
+    print('staged K sha256',stage['source_sha256'],flush=True)
     return src
 
 def harvest():
@@ -60,7 +69,15 @@ def harvest():
     source=(root/'web/src/regions/data_split.rs').read_text()
     body=source[source.index('fn runtime('):source.index('\n}',source.index('fn runtime('))+2]
     (work/'reference.rs').write_text(body+'\n')
-    if mode=='bench': return
+    if mode in ('bench','selector-cost'): return
+    parent=Path(env.get('WEB_PARENT','..')).resolve()
+    oracle=work/'map.rs'
+    oracle.write_text('mod host {\n'+(parent/'shared/adapter/file_map.rs').read_text()+'\n}\n'+Path('oracle/map.rs').read_text())
+    run('rustc','--edition=2021','-O',oracle,'-o',work/'map')
+    files=run(work/'map')
+    paths=Path('oracle/files.tsv')
+    if mode=='harvest': paths.write_text(files)
+    assert files==paths.read_text()
     oracle=work/'oracle.rs'
     oracle.write_text(body+'\n'+Path('oracle/runtime.rs').read_text())
     run('rustc','--edition=2021','-O',oracle,'-o',work/'harvest')
@@ -87,7 +104,9 @@ pub fn test_web_split_runtime_{i}() -> bool:
 """
     path=work/'replay.lsrk'
     path.write_text(src.read_text()+'\n'+tests)
+    stage['replay_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
     result=json.loads(run(laser,'test',path,'--json'))
+    stage['complete_tests']=complete(result,path)
     print(result['passed'], result['arms'])
     assert result['ok'] and result['passed']==tests.count('pub fn test_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
@@ -108,6 +127,9 @@ def main():
         a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
         stage[target]=dict(approved=a,residual=t-a)
     stage=ev['rung2']=dict(commands=[])
+    if mode=='selector-cost':
+        import selector_cost
+        return selector_cost.measure(ev)
     if mode=='bench':
         run('rustc','--edition=2021','-O','oracle/bench.rs','-L',work,'-lstatic=websplit','-o',work/'bench',
             env=dict(env,BINDINGS=str(work/'websplit.rs'),REFERENCE=str(work/'reference.rs')))
@@ -123,6 +145,11 @@ def main():
                     peak_rss_bytes=rss.ru_maxrss*(1 if sys.platform=='darwin' else 1024),host=ev['host'])
         print(sample)
         Path('baseline.json').write_text(json.dumps(sample,indent=2)+'\n')
+        import scale
+        files=scale.map_measure(run,work,ev)
+        Path('file-cost.json').write_text(json.dumps(files,indent=2)+'\n')
+        census=scale.measure(work,ev)
+        Path('scale.json').write_text(json.dumps(census,indent=2)+'\n')
         return
     replay(src)
     stage['wasm_abi_calls']=int(run('node','oracle/wasm.mjs',work/'websplit.wasm'))
@@ -151,7 +178,7 @@ def main():
         audit=pool.submit(report.audit,run)
         results=report.integrate.integrated()
         report.attach(ev,results,report.comparison.baseline())
-        stage['mutations']=audit.result()
+        stage.update(audit.result())
     if ev['failures']: raise SystemExit(1)
 
 try:

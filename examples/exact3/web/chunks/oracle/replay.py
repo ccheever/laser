@@ -125,3 +125,25 @@ def closures():
     print(f"\treturn web_chunks_ceiling({literal(bytes.fromhex(Path('oracle/ceiling.txt').read_text()))})")
     print("pub fn test_web_chunks_ceiling() -> bool:")
     print(f"\treturn web_chunks_ceiling({literal(Path('chunk_api.lsrk').read_bytes())})")
+
+def semantic():
+    import json
+    print(Path("oracle/semantic.lsrk").read_text())
+    for i,line in enumerate(Path("oracle/semantic.txt").read_text().splitlines()):
+        op,data,rows,rc,text,index=json.loads(line)
+        size=len(text.encode())
+        print(f"pub fn test_web_chunks_resolve_{op}_{i}() -> bool:")
+        print(f"\tlet store={literal(data.encode())}")
+        print(f"\tvar rows: FixedArray[u32,{len(rows)}]=fixed_new()")
+        for j,v in enumerate(rows):
+            if v: print(f"\trows[{j}]={v}")
+        print(f"\tvar dst: FixedArray[u8,{max(1,size)}]=fixed_new()")
+        print(f"\tvar ends: FixedArray[u32,{1+index[0] if index else 1}]=fixed_new()")
+        call=f"web_chunks_resolve(op: {op}, store:, rows: rows.as_slice(), edit dst: dst.as_mut_slice()"
+        tail=", edit ends: ends.as_mut_slice()"
+        if index: print(f"\tif {call}{tail}.take_mut({index[0]}))!=-1: return false")
+        if size: print(f"\tif {call}.take_mut({size-1}){tail})!=-1: return false")
+        print(f"\tif {call}{tail})!={rc}: return false")
+        if rc>=0:
+            for j,v in enumerate(index):print(f"\tif ends[{j}]!={v}: return false")
+        print(f"\treturn dst.as_slice().eq_at(0,{literal(text.encode())})")

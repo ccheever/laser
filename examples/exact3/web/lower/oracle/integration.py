@@ -6,6 +6,11 @@ from collections import Counter
 adapter=Path('oracle/adapter')
 
 
+def shared_module(name):
+    path=(Path('../shared/adapter')/(name+'.rs')).resolve(strict=True)
+    return f'#[allow(dead_code)] #[path={json.dumps(str(path))}] mod {name};\n'
+
+
 def patch(tree,rust):
     src=tree/'web/src'
     def read(name):
@@ -32,12 +37,12 @@ def patch(tree,rust):
     w=w[:w.index('fn build_witness_with_digest(')]+(adapter/'publish.rs').read_text()+(adapter/'witness.rs').read_text()+w[w.index('/// Validate a build-time'):]
     w=w[:w.index('    let actual_artifact =')]+(adapter/'validate_plan.rs').read_text()+(adapter/'validate.rs').read_text()
     (src/'witness.rs').write_text(w[:w.index('/// Deterministic')]+w[w.index('#[derive'):w.index('fn sha256_hex')]+
-        (adapter/'files.rs').read_text()+w[w.index('/// Build a Stage 3'):])
+        shared_module('file_map')+(adapter/'files.rs').read_text()+w[w.index('/// Build a Stage 3'):])
     l=read('lowering.rs')
     l=l[:l.index('    fn known_value')]+l[l.index('    pub fn js('):]
     l=l[:l.index('fn call(plan:')]+(adapter/'fold.rs').read_text()+(adapter/'lower_call.rs').read_text()+l[l.index('fn lower_at('):]
     (src/'lowering.rs').write_text(l[:l.index('fn scalar_slot')]+
-        (adapter/'reasons.rs').read_text()+(adapter/'closure.rs').read_text()+(adapter/'walk.rs').read_text()+
+        (adapter/'reasons.rs').read_text()+(adapter/'closure.rs').read_text()+shared_module('plan_view')+(adapter/'walk.rs').read_text()+
         l[l.index('#[derive(Clone, Default)]'):])
     f=read('expr_finite.rs')
     f=f[:f.index('fn checked_number(')]+f[f.index('fn numeric_css('):]

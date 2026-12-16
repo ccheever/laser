@@ -39,5 +39,6 @@ def save_cases(root, work, report, entries):
             test = Path(os.environ['RUST_TREE']) / 'toolchain/tests/pack_test.py'
             data['pack_test_sha256'] = hashlib.sha256(test.read_bytes()).hexdigest()
             data['pack_suite'] = dict(total=int(count[1]), skipped=int(skipped[1]) if skipped else 0)
-        path = root / group / 'oracle/case-replay.json'
+        path = root / 'oracle/rechecks' / group / 'case-replay.json'
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, indent=2) + '\n')

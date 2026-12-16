@@ -1,24 +1,25 @@
-from "mutation_rows.lsrk" import WebMutationCode, WebMutationWrite, WebMutationBucket
+from "mutation_rows.lsrk" import WebMutationWrite, WebMutationBucket
+from "plan_view.lsrk" import web_view_str_is
 
-// Plan strings precede app exports in one borrowed string pool. Check
-// actual UTF-8 bytes, since distinct ids can name the same source.
-fn web_mutation_exported(names: Slice[u8], ends: Slice[u32], strings, source: u32) -> bool:
-	if source>=strings or strings>=ends.len: return false
+// Keep app exports separate from plan storage. Two ids may denote the
+// same source, so compare each export against the referenced bytes.
+fn web_mutation_exported(strs: Slice[u32], text, names: Slice[u8], ends: Slice[u32], source: u32) -> bool:
 	var start: u32=0
-	if source!=0: start=ends[source-1]
-	let name=names.tail(start).take(ends[source]-start)
-	var p=ends[strings-1]
-	for j in strings..<ends.len:
-		if ends[j]-p==name.len and names.eq_at(p,name): return true
-		p=ends[j]
+	for j in 0..<ends.len:
+		let want=names.tail(start).take(ends[j]-start)
+		if web_view_str_is(strs:, text:, id: source, want:): return true
+		start=ends[j]
 	return false
 
 // Keep action-local state until every instruction has decoded. A late
 // decode error takes precedence over an earlier mixed assignment.
 @export_abi
-pub fn web_mutation_actions(code: Slice[u8], actions: Slice[WebMutationCode], writes: Slice[WebMutationWrite], names: Slice[u8], ends: Slice[u32], strings: u32, edit error: Slice[u8]) -> i64:
+pub fn web_mutation_actions(code: Slice[u8], actions: Slice[u32], writes: Slice[WebMutationWrite], strs: Slice[u32], text, names: Slice[u8], ends: Slice[u32], edit error: Slice[u8]) -> i64:
 	facets fuel
-	if strings>ends.len: return -3
+	if actions.len%5!=0 or strs.len%2!=0: return -3
+	for i in 0..<strs.len/2:
+		let off=strs[2*i]
+		if off>text.len or strs[2*i+1]>text.len-off: return -3
 	var prev: u32=0
 	for i in 0..<ends.len:
 		if ends[i]<prev or ends[i]>names.len: return -3
@@ -28,10 +29,11 @@ pub fn web_mutation_actions(code: Slice[u8], actions: Slice[WebMutationCode], wr
 	if not web_mutation_write_index(writes:, count: writes.len, edit buckets:): return -1
 	var cols: FixedArray[u64, 6]=fixed_new()
 	var result: i64=0
-	for i in 0..<actions.len:
-		let row=actions[i]
-		if row.offset>code.len or row.length>code.len-row.offset: return -3
-		let data=code.tail(row.offset).take(row.length)
+	for i in 0..<actions.len/5:
+		let off=actions[i*5+3]
+		let length=actions[i*5+4]
+		if off>code.len or length>code.len-off: return -3
+		let data=code.tail(off).take(length)
 		var sends=false
 		var stores=false
 		var app=false
@@ -45,12 +47,34 @@ pub fn web_mutation_actions(code: Slice[u8], actions: Slice[WebMutationCode], wr
 				return -100-n
 			if cols[1]==41:
 				sends=true
-				if web_mutation_exported(names:, ends:, strings:, source: as_u32(cols[3])): app=true
+				if web_mutation_exported(strs:, text:, names:, ends:, source: as_u32(cols[3])): app=true
 			else if cols[1]==34:
 				if web_mutation_write_position(buckets:, key: as_u32(cols[2]))!=0: stores=true
-			pc=as_u32(cols[0])
+			let next=as_u32(cols[0])
+			if next<=pc or next>data.len: return -3
+			pc=next
 		if sends:
 			if stores: return -33
 			if app: result=3
 			else if result==0: result=1
 	return result
+
+// Resolve the first request in fetch, resource, mutation order. Source
+// and slot ids refer to the same generation as the shared string table.
+@export_abi
+pub fn web_mutation_first_request(fetches, sources, resources, mutations, slots, strs: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if resources.len%7!=0 or strs.len%2!=0: return -3
+	var id: u32=0
+	if fetches.len!=0:
+		if fetches[0]>=sources.len: return -3
+		id=sources[fetches[0]]
+	else if resources.len!=0: id=resources[0]
+	else if mutations.len!=0:
+		if mutations[0]>=slots.len: return -3
+		id=slots[mutations[0]]
+	else: return 0
+	if id>=strs.len/2: return -3
+	let off=strs[id*2]
+	let size=strs[id*2+1]
+	if off>text.len or size>text.len-off: return -3
+	return web_mutation_local_rows(present: 1, fetch: text.tail(off).take(size), resource: b"", mutation: b"", edit dst:)

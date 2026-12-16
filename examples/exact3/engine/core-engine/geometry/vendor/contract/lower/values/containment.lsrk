@@ -1,0 +1,121 @@
+// Wire status in the high word. Zero accepts unchanged, 1 replaces
+// the string, 2 refuses, 3 asks ColumnWidth, 4 asks ContainIntrinsicHeight.
+// A request borrows the candidate in dst. Pass 1 for accepted, 2 for refused.
+fn cl_values_height_result(tag, n: u32) -> u64:
+  if n==CL_NONE: return CL_LOCALES_FULL
+  return cl_values_range(a: tag, b: n)
+
+fn cl_values_height_error(name, raw, detail, fmt: Slice[u8], edit dst: Slice[u8]) -> u64:
+  let n=cl_values_fmt(edit dst:, fmt:, a: name, b: raw, c: detail)
+  return cl_values_height_result(tag: 2, n:)
+
+fn cl_values_wide(s: Slice[u8]) -> bool:
+  return sc_ci(a: s, b: b"inherit") or sc_ci(a: s, b: b"initial") or sc_ci(a: s, b: b"revert") or sc_ci(a: s, b: b"revert-layer")
+
+@export_abi
+pub fn cl_containment_visibility(name, raw: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(raw): return CL_TAGS_BAD
+  if kind==0: return 0
+  if kind!=1:
+    return cl_values_height_error(name:, raw:, detail: b"", fmt: b"`\x01` takes a literal `\x22visible\x22` or `\x22auto\x22` (or a choice of literals); non-literal expressions are not supported", edit dst:)
+  let t=cl_values_trim(raw)
+  let word=raw.take(as_u32(t)).tail(as_u32(t>>32))
+  if sc_ci(a: word, b: b"hidden"):
+    return cl_values_height_error(name:, raw:, detail: word, fmt: b"`\x01=\x22\x03\x22` is not implemented: it removes content from find-in-page and the accessibility tree. Write one of visible, auto", edit dst:)
+  if cl_values_wide(word):
+    return cl_values_height_error(name:, raw:, detail: word, fmt: b"`\x01=\x22\x02\x22`: `\x01` does not take CSS-wide keywords like `\x03` here; write `visible` or `auto`", edit dst:)
+  return 0
+
+fn cl_values_px(s: Slice[u8]) -> u32:
+  if s.len<2 or not sc_ci(a: s.tail(s.len-2), b: b"px"): return 0
+  let number=s.take(s.len-2)
+  if not cl_intersect_css_number(number): return 0
+  let parsed=num_parse_f64(number)
+  if parsed.status!=0: return 0
+  let x=f64_from_bits(parsed.bits)
+  if not sc_finite(f64_to_f32(x)): return 0
+  if x<0.0: return 2
+  return 1
+
+fn cl_values_height_text(name, raw: Slice[u8], probe: u32, edit dst: Slice[u8]) -> u64:
+  let t=cl_values_trim(raw)
+  let word=raw.take(as_u32(t)).tail(as_u32(t>>32))
+  if word.len==0:
+    return cl_values_height_error(name:, raw:, detail: word, fmt: b"`\x01=\x22\x02\x22` is empty: expected `none` or `auto <n>px` (for example `\x22auto 36px\x22`)", edit dst:)
+  if sc_ci(a: word, b: b"unset"):
+    return cl_values_height_result(tag: 1, n: cl_put(edit dst:, pos: 0, part: b"unset"))
+  if cl_values_wide(word):
+    return cl_values_height_error(name:, raw:, detail: word, fmt: b"`\x01=\x22\x02\x22`: `\x01` does not take CSS-wide keywords like `\x03` here; write `none` or `auto <n>px`", edit dst:)
+  if sc_ci(a: word, b: b"none"):
+    return cl_values_height_result(tag: 1, n: cl_put(edit dst:, pos: 0, part: b"auto"))
+  if sc_ci(a: word, b: b"auto"):
+    return cl_values_height_error(name:, raw:, detail: word, fmt: b"`\x01=\x22\x02\x22`: write `auto <n>px` (for example `\x22auto 36px\x22`) or `none`; `auto` alone needs a pixel fallback height", edit dst:)
+  let prefix=word.len>4 and sc_ci(a: word.take(4), b: b"auto") and sc_space(word[4])
+  var offset: u32=0
+  if prefix:
+    offset=4
+    while offset<word.len and sc_space(word[offset]): offset+=1
+  let s=word.tail(offset)
+  if prefix and (s.len==0 or sc_ci(a: s, b: b"auto") or sc_ci(a: s, b: b"none") or sc_ci(a: s, b: b"unset") or cl_values_wide(s)):
+    return cl_values_height_error(name:, raw:, detail: word, fmt: b"`\x01=\x22\x02\x22`: expected a non-negative pixel length after `auto` (`auto <n>px`, for example `\x22auto 36px\x22`), or `none`", edit dst:)
+  if cl_values_top_space(s):
+    return cl_values_height_error(name:, raw:, detail: word, fmt: b"`\x01=\x22\x02\x22`: write one value, `none` or `auto <n>px`; no two-value spelling is admitted", edit dst:)
+  let px=cl_values_px(s)
+  if px==1:
+    if s.len>dst.len: return CL_LOCALES_FULL
+    for i in 0..<s.len:
+      dst[i]=sc_lower(s[i])
+    if probe==0: return cl_values_height_result(tag: 4, n: s.len)
+    if probe==1:
+      if prefix: return cl_values_height_result(tag: 1, n: s.len)
+      return cl_values_height_error(name:, raw:, detail: word, fmt: b"`\x01=\x22\x02\x22`: write `auto \x03` (`auto <n>px`) or `none`; without `auto` a browser forgets a row's real height and a reloaded page restores its scroll position wrongly", edit dst:)
+  if prefix:
+    if px==2:
+      return cl_values_height_error(name:, raw:, detail: word, fmt: b"`\x01=\x22\x02\x22`: fallback height must be non-negative; write `auto <n>px` or `none`", edit dst:)
+    return cl_values_height_error(name:, raw:, detail: word, fmt: b"`\x01=\x22\x02\x22`: fallback height takes pixels only; write `auto <n>px` (for example `\x22auto 36px\x22`) or `none`", edit dst:)
+  if probe<3:
+    return cl_values_height_result(tag: 3, n: cl_put(edit dst:, pos: 0, part: word))
+  if probe==3:
+    return cl_values_height_error(name:, raw:, detail: word, fmt: b"`\x01=\x22\x02\x22`: write `auto <n>px` or `none`; without `auto` a browser forgets a row's real height and a reloaded page restores its scroll position wrongly, and only pixel lengths are admitted", edit dst:)
+  return cl_values_height_error(name:, raw:, detail: word, fmt: b"`\x01=\x22\x02\x22` is not a valid `\x01`: expected `none` or `auto <n>px` (for example `\x22auto 36px\x22`)", edit dst:)
+
+@export_abi
+pub fn cl_containment_leaf(name, raw: Slice[u8], kind: u32, bits: u64, probe: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(raw) or probe>4: return CL_TAGS_BAD
+  if kind==0: return 0
+  if kind==1: return cl_values_height_text(name:, raw:, probe:, edit dst:)
+  if kind==2 or kind==3:
+    if kind==2: return cl_values_height_error(name:, raw: b"false", detail: b"", fmt: b"`\x01=\x02` \xe2\x80\x94 a style value is a string (`\x22none\x22` or `\x22auto <n>px\x22`), not a bool", edit dst:)
+    return cl_values_height_error(name:, raw: b"true", detail: b"", fmt: b"`\x01=\x02` \xe2\x80\x94 a style value is a string (`\x22none\x22` or `\x22auto <n>px\x22`), not a bool", edit dst:)
+  if kind==4:
+    var buf: FixedArray[u8,384]=fixed_new()
+    let n=cl_values_number(bits:, edit dst: buf.as_mut_slice())
+    if n==CL_NONE: return CL_TAGS_BAD
+    let number=buf.as_slice().take(n)
+    if f64_from_bits(bits)<0.0:
+      return cl_values_height_error(name:, raw: number, detail: b"", fmt: b"`\x01=\x02`: write `none` or `auto <n>px` with a non-negative pixel length", edit dst:)
+    return cl_values_height_error(name:, raw: number, detail: b"", fmt: b"`\x01=\x02`: write `auto \x02px` (`auto <n>px`) or `none`; without `auto` a browser forgets a row's real height and a reloaded page restores its scroll position wrongly", edit dst:)
+  return cl_values_height_error(name:, raw:, detail: b"", fmt: b"`\x01` takes a literal `none` or `auto <n>px` (or a choice of literals); non-literal expressions are not supported", edit dst:)
+
+// Preorder overlay. The job retains condition, subject and initializer;
+// result ordinals preserve branch-specific spans and rewrite locations.
+@export_abi
+pub fn cl_containment(kinds: Slice[u8], edit leaves: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var need: u32=1
+  var n: u32=0
+  for i in 0..<kinds.len:
+    if need==0: return CL_NONE
+    need-=1
+    if kinds[i]==7 or kinds[i]==8:
+      need+=2
+    else if kinds[i]==9:
+      need+=1
+    else:
+      if kinds[i]>6 or n>=leaves.len: return CL_NONE
+      leaves[n]=i
+      n+=1
+  if need!=0: return CL_NONE
+  return n

@@ -1,0 +1,41 @@
+fn cp_tabs_check_mounted(input, expected: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[u32,INPUT_WORDS]=fixed_new()
+	var dst: FixedArray[u32,OUTPUT_WORDS]=fixed_new()
+	let n=input.len/4
+	for i in 0..<n:
+		a[i]=input.read_u32_le(4*i)
+	let view=a.as_slice().take(n)
+	let count=cp_tabs_order(nodes: view.tail(3).take(a[2]), rendered: view.tail(3+a[2]), parent: a[0], first: a[1], edit steps: dst.as_mut_slice())
+	if count!=expected.len/8: return false
+	for i in 0..<count*2:
+		if dst[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+@export_abi
+pub fn test_cp_tabs_mounted_edges() -> u32:
+	facets fuel
+	var a: FixedArray[u32,15]=fixed_new()
+	var skip: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u32,12]=fixed_new()
+	for i in 0..<5:
+		a[3*i]=i
+		if i!=0: a[3*i+1]=1
+	a[5]=5
+	a[8]=1
+	a[11]=3
+	a[14]=4
+	skip[0]=3
+	let count=cp_tabs_order(nodes: a.as_slice(), rendered: skip.as_slice(), parent: 0, first: 1, edit steps: dst.as_mut_slice())
+	if count!=5: return 1
+	if dst[0]!=1 or dst[1]!=0 or dst[2]!=3 or dst[3]!=1: return 2
+	if dst[4]!=0 or dst[5]!=1 or dst[6]!=5 or dst[8]!=2: return 3
+	if cp_tabs_order(nodes: a.as_slice(), rendered: skip.as_slice(), parent: 0, first: 5, edit steps: dst.as_mut_slice().take_mut(9))!=4294967295: return 4
+	if cp_tabs_order(nodes: a.as_slice(), rendered: skip.as_slice(), parent: 0, first: 5, edit steps: dst.as_mut_slice().take_mut(10))!=5: return 5
+	if dst[8]!=0 or dst[9]!=1: return 6
+	if cp_tabs_order(nodes: a.as_slice(), rendered: skip.as_slice(), parent: 0, first: 1, edit steps: dst.as_mut_slice().take_mut(0))!=4294967295: return 9
+	a[4]=2
+	if cp_tabs_order(nodes: a.as_slice(), rendered: skip.as_slice(), parent: 0, first: 1, edit steps: dst.as_mut_slice())!=4294967295: return 7
+	a[3]=0
+	if cp_tabs_order(nodes: a.as_slice(), rendered: skip.as_slice(), parent: 0, first: 1, edit steps: dst.as_mut_slice())!=4294967295: return 8
+	return 0

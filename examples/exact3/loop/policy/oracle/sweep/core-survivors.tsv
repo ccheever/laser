@@ -1,0 +1,2 @@
+file	line	was	became	reason
+transition.lsrk	101	len==LO_POLICY_NONE	false	The reader rejects raw.len < before.len. Each retired name is taken once from a distinct path string in before. UTF-8 bytes 0 through 2 have to be escaped in the TOML source, costing more than their two-byte framing, and the quotes alone cover the trailing NUL. The total therefore fits raw on every successful parse. Keep the defensive guard. test_lo_policy_retirement_capacity directly checks every short loan after parsing.

@@ -27,6 +27,7 @@ fn main() {
     walks();
     scripted();
     cursors();
+    extremes();
     ex_ops();
     examples();
     commands();
@@ -115,8 +116,10 @@ fn examples() {
                 b.dirty
             );
         }
-        for (cols, rows) in [(80, 20), (64, 14), (10, 4)] {
-            let v = VimHost::new(Buffer::from_text(s, None), cols, rows).unwrap();
+        for (cols, rows) in [(80, 20), (64, 14), (10, 4), (9, 3), (1, 2), (0, 0)] {
+            let mut v = VimHost::new(Buffer::from_text(s, None), cols, rows).unwrap();
+            // Public fields may hold sizes below the constructor's minimum.
+            (v.view_cols, v.view_rows) = (cols, rows);
             let mut bytes = vec![];
             encode(&v.build_frame(), &mut bytes);
             let hash = bytes
@@ -365,8 +368,11 @@ fn walks() {
     let mut seed = 7u32;
     let mut tops = std::collections::BTreeSet::new();
     for (t, text) in texts.iter().enumerate() {
-        for (cols, rows) in [(80, 20), (24, 7), (10, 4)] {
+        // The last three set the public view fields below the minimum the
+        // constructor and on_resize allow.
+        for (cols, rows) in [(80, 20), (24, 7), (10, 4), (9, 3), (12, 2), (5, 0)] {
             let mut v = VimHost::new(Buffer::from_text(text, None), cols, rows).unwrap();
+            (v.view_cols, v.view_rows) = (cols, rows);
             // A fixed scroll down and back up, then a seeded walk.
             let fixed = ["Shift+G", "g", "g", "Shift+G", "k", "PageUp", "k", "g", "g", "Control+d", "j", "v", "j", "Escape", "Shift+V", "k", "Escape"];
             for step in 0..48 + fixed.len() {
@@ -483,11 +489,12 @@ fn cursors() {
         for key in keys {
             v.process_key(key)
         }
-        for shift in [false, true] {
-            if shift {
-                // Public fields allow a first visible row past the cursor.
-                v.top_row = v.modal.row + 3;
-            }
+        let (top, rows) = (v.top_row, v.view_rows);
+        for shift in 0..6 {
+            // Public fields allow a first visible row past the cursor or
+            // far above it, and fewer rows than the constructor allows.
+            v.top_row = [top, v.modal.row + 3, 0, 0, 0, 0][shift];
+            v.view_rows = [rows, rows, rows, 3, 2, 0][shift];
             let m = &v.modal;
             let camera = [
                 m.row, m.col, m.anchor_row, m.anchor_col, m.help as usize, v.top_row,
@@ -500,6 +507,86 @@ fn cursors() {
                 "vim_cursorcase(cam: b\"{}\",mode: b\"{}\",cmd: b\"{}\",expected: 0x{cursor:x})",
                 le(camera), esc(&m.mode), esc(&m.cmd)
             );
+        }
+    }
+}
+
+// Public fields at the top of the u32 range the adapter accepts (audit F3).
+// Rust answers in usize; K must give the same cursor, frame and scroll, and a
+// key from such a state must reach the same next state, or panic in both.
+fn extremes() {
+    use exact_terminal::CallHandler;
+    use exact_vim::{buffer::Buffer, VimHost};
+    const M: usize = u32::MAX as usize;
+    let le = |xs: [usize; 10]| -> String {
+        xs.iter()
+            .flat_map(|x| (*x as u32).to_le_bytes())
+            .map(|b| format!("\\x{b:02x}"))
+            .collect()
+    };
+    let fields = [
+        (M, 0, 0, 0, 0),
+        (0, M, 0, 0, 0),
+        (M, M, M, M, 0),
+        (M - 1, M - 1, 0, 0, M - 5),
+        (M, 3, 0, 0, M),
+        (2, M, 2, 0, 0),
+        (M, 0, 0, 0, M - 1),
+        (1, M - 2, 1, 0, 0),
+        (M, M, 0, 0, M),
+        (0, 0, M, M, M),
+        (M - 30, 1, 0, 0, M - 40),
+    ];
+    for (i, &(row, col, arow, acol, top)) in fields.iter().enumerate() {
+        for mode in ["normal", "visual", "visual_line", "command"] {
+            for (cols, rows) in [(80, 24), (10, 4), (9, 3)] {
+                let fresh = || {
+                    let mut v = VimHost::new(Buffer::from_text("alpha\nbeta\ngamma", None), cols, rows).unwrap();
+                    (v.view_cols, v.view_rows) = (cols, rows);
+                    (v.modal.row, v.modal.col, v.modal.anchor_row, v.modal.anchor_col) = (row, col, arow, acol);
+                    v.top_row = top;
+                    v.modal.mode = mode.into();
+                    if mode == "command" {
+                        v.modal.cmd = "w".into();
+                    }
+                    v
+                };
+                let v = fresh();
+                let m = &v.modal;
+                let camera = [
+                    m.row, m.col, m.anchor_row, m.anchor_col, m.help as usize, v.top_row,
+                    v.view_cols, v.view_rows, v.buffer.lines.len(), v.buffer.dirty as usize,
+                ];
+                let cursor = v.cursor_override().map_or(u64::MAX, |(x, y)| ((x as u64) << 32) | y as u64);
+                println!(
+                    "vim_cursorcase(cam: b\"{}\",mode: b\"{}\",cmd: b\"{}\",expected: 0x{cursor:x})",
+                    le(camera), esc(&m.mode), esc(&m.cmd)
+                );
+                state(&v);
+                let mut r = fresh();
+                let before = r.top_row;
+                r.on_resize(cols, rows);
+                println!("vim_top(top: {before},row: {},rows: {})=={}", r.modal.row, r.view_rows, r.top_row);
+                if (cols, rows) != (80, 24) {
+                    continue;
+                }
+                let keys: &[&str] = match i % 3 {
+                    0 => &["l", "j", "Escape"],
+                    1 => &["k", "h", "x"],
+                    _ => &["Shift+G", "$", "i"],
+                };
+                for key in keys {
+                    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        let mut k = fresh();
+                        k.process_key(key);
+                        k
+                    }));
+                    match outcome {
+                        Ok(k) => state(&k),
+                        Err(_) => println!("true"),
+                    }
+                }
+            }
         }
     }
 }
@@ -592,6 +679,12 @@ fn edit_scripts() {
         ("abc", vec![(1, 0, 0, 0, 0, 0, "PQ"), (4, 0, 3, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (12, 0, 0, 0, 0, 0, ""), (12, 0, 0, 0, 0, 0, "")]),
         ("ab", vec![(13, 0, 0, 0, 0, 0, "\n"), (10, 0, 1, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (12, 0, 0, 0, 0, 0, "")]),
         ("ab", vec![(13, 0, 0, 0, 0, 0, "\nc"), (10, 0, 1, 0, 0, 1, ""), (14, 0, 0, 0, 0, 0, "z"), (11, 0, 0, 0, 0, 0, "")]),
+        // Audit F4: undo and redo after a public edit splits a character,
+        // then the line is restored and the call repeated.
+        ("ab", vec![(1, 0, 1, 0, 0, 0, "Z"), (14, 0, 0, 0, 0, 0, "é"), (11, 0, 0, 0, 0, 0, ""), (14, 0, 0, 0, 0, 0, "aZb"), (11, 0, 0, 0, 0, 0, ""), (12, 0, 0, 0, 0, 0, "")]),
+        ("a", vec![(1, 0, 1, 0, 0, 0, "b"), (11, 0, 0, 0, 0, 0, ""), (14, 0, 0, 0, 0, 0, "é"), (12, 0, 0, 0, 0, 0, ""), (14, 0, 0, 0, 0, 0, "a"), (12, 0, 0, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, "")]),
+        ("ab\ncd", vec![(1, 0, 0, 0, 0, 0, "X"), (1, 1, 0, 0, 0, 0, "Y"), (2, 0, 1, 0, 0, 0, ""), (17, 0, 0, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (14, 0, 0, 0, 0, 0, "Xab"), (14, 1, 0, 0, 0, 0, "Ycd"), (11, 0, 0, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (12, 0, 0, 0, 0, 0, "")]),
+        ("ab\ncd\nef", vec![(3, 1, 0, 0, 0, 0, ""), (3, 1, 0, 0, 0, 0, ""), (15, 0, 0, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (11, 0, 0, 0, 0, 0, ""), (12, 0, 0, 0, 0, 0, ""), (12, 0, 0, 0, 0, 0, "")]),
         ("ab\ncd\nef", vec![(8, 0, 1, 2, 1, 0, ""), (8, 0, 1, 2, 1, 1, ""), (8, 1, 0, 1, 1, 0, ""), (8, 2, 0, 0, 1, 1, ""), (8, 5, 0, 9, 0, 0, "")]),
     ];
     let mut skipped = 0;
@@ -678,16 +771,18 @@ fn edit_scripts() {
                 }
                 out
             }));
-            // Op | 0x80 marks a call on which Rust panics. K must refuse it
-            // and the script continues from the state before the call.
-            let Ok(mut out) = step else {
-                skipped += 1;
-                ops.extend([op as u8 | 0x80, row as u8, col as u8, er as u8, ec as u8, flag as u8, text.len() as u8]);
-                ops.extend(text.as_bytes());
-                continue;
+            // Op | 0x80 marks a call on which Rust panics. K must refuse it,
+            // and the script continues from the state the panic left: undo
+            // and redo have popped their entry before apply_delta panics.
+            let (mut out, panicked) = match step {
+                Ok(out) => (out, 0),
+                Err(_) => {
+                    skipped += 1;
+                    (vec![], 0x80)
+                }
             };
             b = trial;
-            ops.extend([op as u8, row as u8, col as u8, er as u8, ec as u8, flag as u8, text.len() as u8]);
+            ops.extend([op as u8 | panicked, row as u8, col as u8, er as u8, ec as u8, flag as u8, text.len() as u8]);
             ops.extend(text.as_bytes());
             out.push(b.dirty as u8);
             out.push(b.register.linewise as u8);

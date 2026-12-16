@@ -1,0 +1,124 @@
+// Lookup-only operations 30..36 and reporting operations 20..26 use the
+// same namespace ordinals. The latter append every unseen occurrence.
+fn cs_sc_name(job: CsScopeJob,bound: Arena[u64],table: Slice[u32],edit rows: Slice[u32],edit cells: Slice[u64],edit ranges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32],roster: bool) -> bool:
+  let op=job.op
+  if op==CS_SC_PLACEHOLDER: return true
+  if op==CS_SC_ACTION:
+    for i in 0..<table.len/4:
+      if table[i*4]==1 and cs_sc_word(id:table[i*4+1],ranges:,buf:,word:b"action"):
+        let shape=table[i*4+2]
+        if cs_sc_has(ns:16,key:shape,table:,ranges:,buf:):
+          rows[4*job.id+1]=2
+          cells[cs_walk_start(id:job.id,rows:)]=as_u64(shape)
+        break
+    return true
+  let key=as_u32(cells[job.id])
+  if key==CS_NONE: return true
+  var to=CS_NONE
+  if op>=30:
+    to=cs_sc_lookup(ns:op-30,key:,table:,ranges:,buf:)
+  else if op>=20:
+    to=cs_sc_resolve(kind:op-20,key:,span:job.aux,table:,ranges:,buf:,edit p:,edit log:)
+  else if op==CS_SC_SOURCE or op==CS_SC_COMMAND or op==CS_SC_SHAPE:
+    let candidate=cs_sc_lookup(ns:1,key:,table:,ranges:,buf:)
+    var ns=17
+    if op==CS_SC_SHAPE: ns=16
+    if cs_sc_has(ns:,key:candidate,table:,ranges:,buf:): to=candidate
+  else if op==CS_SC_NAMED:
+    to=cs_sc_named(key:,span:job.aux,table:,edit ranges:,edit buf:,edit p:,edit log:)
+  else if op==CS_SC_DATA:
+    to=cs_sc_data(key:,span:job.aux,bound:,table:,ranges:,buf:,edit p:,edit log:)
+  else if op==CS_SC_CALL:
+    to=cs_sc_call(key:,span:job.aux,roster:,bound:,table:,ranges:,buf:,edit p:,edit log:)
+  if to!=CS_NONE: cells[job.id]=as_u64(to)
+  return true
+
+fn cs_sc_cmp(a,b: u32,ranges: Slice[u32],buf: Slice[u8]) -> i32:
+  let left=buf.tail(ranges[2*a]).take(cs_walk_len(id:a,ranges:))
+  let right=buf.tail(ranges[2*b]).take(cs_walk_len(id:b,ranges:))
+  return base_compare(a:left,b:right)
+
+fn cs_sc_order(a,b: u32,rows: Slice[u32],cells: Slice[u64],ranges: Slice[u32],buf: Slice[u8]) -> i32:
+  let k=rows[4*a]
+  let x=cs_sc_get(id:a,n:0,rows:,cells:)
+  let y=cs_sc_get(id:b,n:0,rows:,cells:)
+  if k!=187 and k!=189: return cs_sc_cmp(a:x,b:y,ranges:,buf:)
+  let first=cs_sc_cmp(a:cs_sc_get(id:x,n:0,rows:,cells:),b:cs_sc_get(id:y,n:0,rows:,cells:),ranges:,buf:)
+  if first!=0: return first
+  return cs_sc_cmp(a:cs_sc_get(id:x,n:1,rows:,cells:),b:cs_sc_get(id:y,n:1,rows:,cells:),ranges:,buf:)
+
+// Insert into the already sorted prefix, overwriting an equal pair.
+// Preserve the loader's iteration order for last-write-wins collisions.
+fn cs_sc_rekey(list: u32,rows: Slice[u32],cells: Slice[u64],edit ranges: Slice[u32],edit edges: Slice[u32],buf: Slice[u8]) -> unit:
+  facets fuel
+  let start=ranges[2*list]
+  let end=ranges[2*list+1]
+  var used=start
+  for i in start..<end:
+    let item=edges[i]
+    var j=used
+    while j>start and cs_sc_order(a:edges[j-1],b:item,rows:,cells:,ranges:,buf:)>0: j-=1
+    if j>start and cs_sc_order(a:edges[j-1],b:item,rows:,cells:,ranges:,buf:)==0:
+      edges[j-1]=item
+    else:
+      var k=used
+      while k>j:
+        edges[k]=edges[k-1]
+        k-=1
+      edges[j]=item
+      used+=1
+  ranges[2*list+1]=used
+  return
+
+fn cs_sc_roster_key(job: CsScopeJob,rows: Slice[u32],cells: Slice[u64],table,ranges: Slice[u32],buf: Slice[u8]) -> u32:
+  if job.op==CS_SC_CALL: return as_u32(cells[job.id])
+  if job.op!=CS_SC_PAGES: return CS_NONE
+  let name=cs_sc_get(id:job.id,n:0,rows:,cells:)
+  if not cs_sc_word(id:name,ranges:,buf:,word:b"pages"): return CS_NONE
+  let expr=cs_sc_get(id:job.id,n:1,rows:,cells:)
+  if cs_walk_tag(id:expr,rows:)!=10: return CS_NONE
+  let key=cs_sc_get(id:expr,n:0,rows:,cells:)
+  if cs_sc_has(ns:1,key:,table:,ranges:,buf:): return CS_NONE
+  return key
+
+// A missing callback answer suspends the pass. Replay from the original
+// generation with the caller's replies. No host effect is repeated.
+@export_abi
+pub fn cs_rescope(root: u32,table: Slice[u32],ask: bool,replies: Slice[u8],edit rows: Slice[u32],edit cells: Slice[u64],edit ranges: Slice[u32],edit edges: Slice[u32],edit buf: Slice[u8],edit meta: Slice[u32],edit log: Slice[u32]) -> u32:
+  facets fuel
+  var p=cs_sc_begin(meta:,mode:2)
+  let vn=cs_sc_vn(root:,rows:,cells:)
+  var jobs: Arena[CsScopeJob]=arena_new(0)
+  var bound: Arena[u64]=arena_new(0)
+  var calls=0
+  if not cs_sc_queue(edit jobs:,op:0,id:root,aux:0): return CS_NONE
+  while jobs.len>0:
+    var job=jobs[jobs.len-1]
+    jobs.pop()
+    let op=job.op
+    var roster=false
+    if ask:
+      let key=cs_sc_roster_key(job:,rows:,cells:,table:,ranges:,buf:)
+      if key!=CS_NONE:
+        if calls==replies.len:
+          meta[3]=key
+          return 4
+        roster=replies[calls]!=0
+        calls+=1
+        if op==CS_SC_PAGES and roster: job.aux=1
+    if cs_sc_is_binding(op):
+      if not cs_sc_binding(job:,edit p:,edit log:,edit bound:,rows:,cells:,ranges:,buf:): return CS_NONE
+    else if cs_sc_is_name(op):
+      if not cs_sc_name(job:,bound:,table:,edit rows:,edit cells:,edit ranges:,edit buf:,edit p:,edit log:,roster:): return CS_NONE
+    else if op==CS_SC_REKEY:
+      cs_sc_rekey(list:job.id,rows:,cells:,edit ranges:,edit edges:,buf:)
+    else:
+      if op==CS_SC_ANIM or op==CS_SC_NAMES:
+        if not cs_sc_animation(id:job.id,short:op==CS_SC_ANIM,rows:,edit cells:,table:,edit ranges:,edges:,edit buf:,edit p:,edit log:): return CS_NONE
+      if op==CS_SC_CLOCK:
+        if not cs_sc_timeline(id:job.id,bound:,rows:,edit cells:,table:,edit ranges:,edges:,edit buf:,edit p:,edit log:): return CS_NONE
+      let base=jobs.len
+      if not cs_sc_schedule(job:,root:,vn:,mode:2,edit jobs:,rows:,cells:,ranges:,edges:,table:,buf:): return CS_NONE
+      cs_sc_reverse(edit jobs:,base:)
+    if p.status!=0: break
+  return cs_sc_finish(p:,edit meta:)

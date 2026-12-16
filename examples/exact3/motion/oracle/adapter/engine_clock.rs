@@ -3,8 +3,7 @@ use super::{k, Engine, Set, Table};
 #[derive(Debug, Default)]
 pub(super) struct Clocks {
     of: Table<u64, String>,
-    // One row per named origin, including the optional pending time.
-    origins: Vec<(String, f64, Option<f64>)>,
+    origins: Origins,
     joining: Table<u64, Joining>,
     held: bool,
 }
@@ -18,19 +17,39 @@ impl Clocks {
     pub(super) fn names(&self, node: u64) -> bool {
         self.of.contains_key(&node) || self.joining.contains_key(&node)
     }
-    fn find(&self, name: &str) -> (usize, bool) {
-        let mut text = Vec::new();
-        let ends: Vec<_> = self
-            .origins
-            .iter()
-            .map(|(s, ..)| {
-                text.extend(s.as_bytes());
-                u32::try_from(text.len()).unwrap()
-            })
-            .collect();
-        let pos = k::motion_clock_find(name.as_bytes(), &text, &ends).unwrap();
-        assert_ne!(pos.first, u32::MAX);
-        (pos.first as usize, pos.count == 1)
+}
+
+// No name offsets, origin times or pending state are interpreted here.
+#[derive(Debug, Default)]
+struct Origins {
+    text: Vec<u8>,
+    words: Vec<u64>,
+}
+impl Origins {
+    fn find(&self, name: &str) -> k::MotionClockPosition {
+        let pos = k::motion_clock_find(name.as_bytes(), &self.text, &self.words).unwrap();
+        assert_ne!(pos.index, u32::MAX);
+        pos
+    }
+    fn apply(&mut self, name: &str, now: f64, action: u32) {
+        loop {
+            let result = k::motion_clock_apply(
+                name.as_bytes(),
+                now,
+                action,
+                &mut self.text,
+                &mut self.words,
+            )
+            .unwrap();
+            match result.code {
+                1 => return,
+                2 => {
+                    self.text.resize(result.bytes as usize, 0);
+                    self.words.resize(result.words as usize, 0);
+                }
+                _ => panic!("invalid or exhausted clock storage"),
+            }
+        }
     }
 }
 impl Engine {
@@ -113,18 +132,15 @@ impl Engine {
                     .unwrap()
                 })
             });
-            let (i, found) = self.clocks.find(name);
-            let pending = found && self.clocks.origins[i].2.is_some();
-            let action =
-                k::motion_engine_join_clocks(busy, found, pending, self.start_on_frame).unwrap();
-            if action != 0 {
-                let row = (name.clone(), now, (action == 2).then_some(now));
-                if found {
-                    self.clocks.origins[i] = row;
-                } else {
-                    self.clocks.origins.insert(i, row);
-                }
-            }
+            let position = self.clocks.origins.find(name);
+            let action = k::motion_engine_join_clocks(
+                busy,
+                position.found,
+                position.value.pending,
+                self.start_on_frame,
+            )
+            .unwrap();
+            self.clocks.origins.apply(name, now, action);
         }
         for &node in joining.keys() {
             let Some(name) = self.clocks.of.get(&node) else {
@@ -135,11 +151,13 @@ impl Engine {
             {
                 continue;
             }
-            let (i, found) = self.clocks.find(name);
-            if !found {
+            let position = self.clocks.origins.find(name);
+            if !position.found {
                 continue;
             }
-            let (_, origin, waits) = self.clocks.origins[i];
+            let k::MotionClockOrigin {
+                origin, pending, ..
+            } = position.value;
             let j = &joining[&node];
             let Some(plays) = self.animations.get_mut(&node) else {
                 continue;
@@ -151,7 +169,7 @@ impl Engine {
                 let start = k::motion_clock_join_play(
                     picked,
                     p.hold.is_some(),
-                    waits.is_some(),
+                    pending,
                     p.local(now),
                     a.end_time(),
                     a.duration,
@@ -162,8 +180,8 @@ impl Engine {
                 .unwrap();
                 if start.present {
                     p.start = start.value;
-                    p.clock_wait = waits.is_some();
-                    p.pending = waits.map(|_| now);
+                    p.clock_wait = pending;
+                    p.pending = pending.then_some(now);
                     for prop in a.keyframes.properties() {
                         self.dirty.insert((node, prop));
                     }
@@ -214,28 +232,23 @@ impl Engine {
         }
     }
     pub(super) fn clock_origin(&self, node: u64) -> Option<f64> {
-        let (i, found) = self.clocks.find(self.animation_clock(node)?);
-        if !found {
+        let position = self.clocks.origins.find(self.animation_clock(node)?);
+        if !position.found {
             return None;
         }
-        let (_, time, wait) = self.clocks.origins[i];
-        let answer =
-            k::motion_clock_origin(self.timeline_bound(node), wait.is_some(), time).unwrap();
+        let answer = k::motion_clock_origin(
+            self.timeline_bound(node),
+            position.value.pending,
+            position.value.origin,
+        )
+        .unwrap();
         answer.present.then_some(answer.value)
     }
     pub(super) fn clock_pending(&self) -> bool {
-        self.clocks.origins.iter().any(|r| r.2.is_some())
+        k::motion_clock_pending(&self.clocks.origins.words).unwrap()
     }
     pub(super) fn start_clocks(&mut self, frame: f64, all: bool) {
-        for (_, origin, pending) in &mut self.clocks.origins {
-            if let Some(begin) = *pending {
-                let update = k::motion_clock_start(frame, all, begin, *origin).unwrap();
-                if update.present {
-                    *origin = update.value;
-                    *pending = None;
-                }
-            }
-        }
+        assert!(k::motion_clock_start(frame, all, &mut self.clocks.origins.words).unwrap());
     }
     pub(super) fn forget_clock(&mut self, node: u64) {
         self.clocks.of.remove(&node);

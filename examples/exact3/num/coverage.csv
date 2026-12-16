@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 num/src/date.rs,41,src,complete,3,records.lsrk date.lsrk,801005 days plus 19 names
-num/src/js.rs,195,src,complete,3,records.lsrk js.lsrk digits.lsrk text.lsrk utf8.lsrk vendor/base/002/text.lsrk js_tests.lsrk,All 17 literals and 20000 seeded values through both APIs
+num/src/js.rs,195,src,complete,3,records.lsrk js.lsrk digits.lsrk text.lsrk utf8.lsrk vendor/base/007/text.lsrk js_tests.lsrk,All 17 literals and 20000 seeded values through both APIs
 num/src/lib.rs,566,src,complete,3,records.lsrk decimal.lsrk writer.lsrk lib.lsrk digits.lsrk,Fixed limb arithmetic plus all parser and CSS entry points
-num/src/piece.rs,155,src,partial,3,records.lsrk piece.lsrk utf8.lsrk vendor/base/002/text.lsrk writer.lsrk text.lsrk,K renders built-ins and scans templates. Rust dispatches open Piece callbacks on the destination
+num/src/piece.rs,155,src,partial,3,records.lsrk piece.lsrk utf8.lsrk vendor/base/007/text.lsrk writer.lsrk text.lsrk,K renders built-ins and plans exact append ranges and checked argument slots. Rust invokes the open Piece::push_to on the caller String
 num/src/piece_tests.rs,128,test,replayed,3,piece_tests.lsrk oracle/replay.lsrk,All three groups and full seeded sweeps
 num/src/tests.rs,383,test,replayed,3,tests.lsrk oracle/replay.lsrk,All nine groups including full seeded sweeps
 num/src/text.rs,495,src,complete,3,records.lsrk digits.lsrk text.lsrk writer.lsrk,Shortest fixed exponential and debug layouts

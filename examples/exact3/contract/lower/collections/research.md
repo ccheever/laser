@@ -1,5 +1,186 @@
 # Collection lowering experiment
 
+## Code admission and style evaluation
+
+The live Rust builder can resume an existing code pool with an empty
+body index. Searching that byte prefix for a match would produce
+incorrect offsets. The projection lends the actual interned spans,
+and the shared Plan builder rehashes them on each synchronous call.
+The adapter installs K's result, appending bytes only at the old end.
+The cost of copying and rehashing the full index grows with the plan.
+The long-lived lowering job should retain its arenas and links across
+calls. The private binding builder likewise belongs in the shared
+job when the enclosing node can attach a PlanRange directly.
+
+The origin writer must keep the original insertion positions for
+branch targets. The provider passes its unfinished byte prefix, each
+label's offset plus one (zero if unplaced), and patch pairs. Shared
+Plan appends Record, patches the labels and emits one Return. The
+differential uses a forward jump over each kind of instruction and
+compares the entire result with Asm::finish, both with and without
+an index entry for an identical body.
+
+The style differential found two traps. At seed c077ec7116c, case 2,
+a depth-limited theme left space.xl in a substituted calc. A second
+lookup in the kernel evaluator returned 92.2px where Rust returned
+None. K now detects residual whole names before folding. Across all
+five hosts the initial lookup also returned 0px for terminal radius.sm,
+radius.md, radius.lg and radius.full. The Rust scale table gives 0ch.
+K selects cells for all successful terminal lookups. The unchanged
+kernel bundle was generated with the value, resolve, scale and shadows
+entries together. Status 9 requests the codec for the original value.
+The provider still handles mixed and relative lengths, hairlines,
+recursive theme callbacks and diagnostic rendering.
+
+## Attribute selection after the standalone audit
+
+The two Rust paths disagree on purpose when a spelling occurs twice.
+Collection lookup uses the first match. Origin pitch searches from the
+end and only then asks for a numeric literal. Filtering for numbers
+before selecting the attribute would incorrectly retain an earlier
+estimate. The K selector works on symbols assigned by cl_col_symbols.
+Its last input is the query. A hit returns its one-based ordinal and a
+miss returns the query's ordinal. This also distinguishes a query with
+no attributes from a malformed call without a query.
+
+The comparison generates one million sequences with zero to 31
+attributes. It compares both directions to Rust position and rposition
+on each sequence. The K replay covers missing queries, empty lists,
+missing names, adjacent and separated duplicates, and a final hit.
+All 18 mutations offered by kmutate for selection.lsrk were refused.
+The earlier sixteen modules retain their original samples and pins.
+The two Rust adapters also use the existing shared document reader for
+numeric literals in margin checks, points and origin pitch. The compiler
+and storage model are unchanged. The earlier performance samples cover
+only the port diagnostic.
+
+## Checked syntax, types and lowering on 3214567e
+
+The syntax lease distinguishes the node, its place in the use index
+and each visit under a scope. In the repeated-attribute test, two
+attributes share a unary expression. The index visits it twice.
+The literal reader follows each unary minus and flips the sign bit.
+Logical negation leaves the value nonnumeric. A single-function
+lookup selects the expression returned by cs_function_body. The Rust
+bridge converts the resulting node ID back into a borrowed declaration.
+It generates the argument converters from the K syntax schema and
+lends either the file's functions or an ordered list under a style.
+The slice projection has no original parent, authored expansion map
+or private expression extent.
+
+Lexical names are interned together with the query. A frame's first matching
+declaration wins and only a region increases the item distance. A
+collection member can use its checked field directly when the owner
+is the current item and the site has no write result. The bridge
+uses the general inference engine for other expressions. Type loans
+carry one row per constructor and place nested types before the parent.
+The field and write paths keep spelling identity across both arguments
+to the conversion. The destination carrier alone cannot decide whether
+to emit ToString. One million generated cases each cover lexical lookup,
+key types, fields and directional conversion.
+
+One lowerer allocates a generation. Each complete body borrows a private
+job region under that generation. K emits a pending body, the Plan
+builder interns the bytes, and K checks its completion against the
+receipt. The synchronous bridge reconstructs a one-body job to admit
+the code ID. The private arenas end at the call boundary. This does
+not supply a persistent job with an active assembler, type inference,
+site storage, paging or final publication. Those requests are in
+[NOTES.md](NOTES.md). The earlier diagnostic measurements do not
+measure the cost of serializing these loans.
+
+The standalone join stages the parent's checked modules and services.
+Where two files import one record, the join combines their import lists
+in source order. The focused mutation join also needs ClJob and ClTyping
+via ClCheckedJob. CtCheckedExpr is needed only when used by the selected
+test. In the inherited-style module, only the partition entry needs
+external linkage. Keeping its helpers private avoids duplicate native
+base functions.
+
+### Sampled faults in this revision
+
+The sweeps used seed 13 and 40 samples per edited production file.
+The stored samples retain the probe outcomes before targeted replays.
+
+| File | Rejected by probe | Rejected by extra test | Equivalent |
+|---|---:|---:|---:|
+| session | 40 | 0 | 0 |
+| bodies | 36 | 0 | 4 |
+| arguments | 37 | 1 | 2 |
+| loans | 40 | 0 | 0 |
+| document_view | 35 | 4 | 1 |
+| field_facts | 37 | 1 | 2 |
+| Total | 225 | 6 | 9 |
+
+The additional checks in oracle/refused.py cover generation zero in
+both a field table and a coercion, logical negation of a number, a
+file with attributes and no function, repeated style references and
+allocation failure during a function visit. The same script retains
+the forced failures for the margin and write parent guards. The write
+parent guard was in the previous sample. See mutation-survivors.tsv
+for the equivalent outcomes. In particular, the leave operation changes
+private state after successful admission. Only the cleared pending word
+and type ID escape, so a client cannot distinguish a skipped leave.
+A persistent entry job must preserve that operation.
+
+Across the sixteen current production file samples there are 640
+attempts, 618 initial refusals, 21 initial survivors and one historical
+timeout. Seven of the 21 have a separate refusing test. The equivalence
+table also retains findings from older samples of unchanged files.
+
+## Earlier shared services on 335a4d45
+
+Two commits, aa63bb5e89 and fabb3d5d29, adopt the implementations
+in lower/shared. session.lsrk and margin.lsrk borrow syntax ordinals,
+UTF-8 and spans. The class store receives raw, kept and omitted ranges
+for each declaration. The name lookup picks the last bound class,
+then skips kept attributes overridden inline. Function lookup uses
+the paired prefix of declarations and shared expressions. A missing
+pair leaves the margin template intact. The mode width comes from
+the K store. A short tuple uses its default. The former private Rust
+cache of mode tables is gone. Rebuilding the projection per host may
+cost more than retaining one generation.
+
+bodies.lsrk and arguments.lsrk distinguish a complete checked body
+from a fragment. A complete body includes Return. The builder interns
+its bytes before K accepts the resulting offset. A fragment goes
+straight into the current Asm and retains the caller's labels, local
+state and carrier check. Field identity comes from the write's visit. The diagnostic uses the span
+of the expression at the returned ordinal. Each call uses scoped
+handles within fresh private arenas. Sharing a persistent generation
+requires the entry job and the missing checked projector in NOTES.md.
+
+The standalone checks use the lead's staging functions for bindings
+and expression code. The emitter closure excludes unrelated duplicate
+base definitions. The class store comes from styles, with its byte
+helpers and the tags sentinel. No shared record is redefined. The
+ordinary, account and paged Plan writers exist. All need a typed Plan
+from the same job. The hosted overlay adds a byte append method to
+Asm and exposes the builder's existing intern operation for completed
+K bodies. Neither edit touches the reference checkout. The timings
+below predate this change and measure only the port diagnostic.
+
+### Faults with the shared services
+
+The new production files each have 40 samples on compiler 3214567e.
+The initial sweep rejected 151 and left nine. Line 13 in margin.lsrk
+and line 16 in arguments.lsrk both check the first allocation. With
+no identifiers or no arguments, a failed parent allocation would
+otherwise go unobserved. oracle/refused.py changes the occurrence
+provider in scratch to reject that first insertion. The unchanged
+callers pass 2/2 on all arms. Bypassing either guard reduces the
+result to 1/2 with the corresponding named failure. This tests the
+callers under refusal and does not simulate system memory pressure.
+The other seven changes are documented in mutation-survivors.tsv.
+The 261-second session sample includes a scheduling pause after its
+child exited while Cargo occupied two workers.
+
+The historical raw results remain in oracle/mutations.tsv. Across
+520 attempts there are 506 initial refusals, 13 initial survivors
+including the two now caught by the forced failure and one earlier
+timeout. Tests targeting individual mutations from previous runs
+remain in the suite. The input pins stay with the sampled files.
+
 ## Target without a collection port
 
 The first projection uses the foundation byte and diagnostic layout.

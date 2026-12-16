@@ -35,6 +35,9 @@ def prepare(w,rust,run):
         a='requests' if file=='route_requests' else 'routes'
         body+='\nuse crate::routing_abi as k;\n'+Path('oracle/adapter',a+'.rs').read_text()
         if file=='route_requests':
+            shutil.copyfile('../shared/adapter/plan_view.rs',out/'routing_view.rs')
+            body+='\n#[path="routing_view.rs"] mod routing_view;\n'
+            body+=Path('oracle/adapter/resolve.rs').read_text()
             body+=Path('oracle/adapter/terms.rs').read_text()+Path('oracle/adapter/launch.rs').read_text()
         if file=='routes':
             body=body[:body.index('    let root = format!("r.querySelector')]+body[body.index('    let frames ='):body.index('    let pane = match frames')]+body[body.index('    let overlay = plan.nodes'):]
@@ -42,11 +45,11 @@ def prepare(w,rust,run):
             start=body.index('    if !plan.nodes.iter().any(|node| entry_frame')
             end=body.index('\n}',start)+2
             body=body[:start]+Path('oracle/adapter/session.rs').read_text()+body[end:]
-            for name in 'multiple_roots entry_frame literal_documents documents admit commit_call input expanded joined_fact enabled stateful activated repeat_page_gates wrap_direct_handlers commit_blurs visit_state visit_runtime varies lowered_inputs'.split():
+            for name in 'record_key url_row multiple_roots entry_frame literal_documents documents admit commit_call input expanded joined_fact enabled stateful activated repeat_page_gates wrap_direct_handlers commit_blurs visit_state visit_runtime varies lowered_inputs'.split():
                 body=replace_function(body,name)
             body+=Path('oracle/adapter/facts.rs').read_text()
             from bridge import script,tables
-            body=tables(script(body))+Path('oracle/adapter/publication.rs').read_text()
+            body=tables(script(body))+Path('oracle/adapter/rows.rs').read_text()+Path('oracle/adapter/publication.rs').read_text()
             file='routing_linked'
         (out/(file+'.rs')).write_text(body)
     from boundary import instrument
@@ -57,6 +60,9 @@ def prepare(w,rust,run):
     return tree
 
 def integrate(w,rust,run,stage,clean,full):
+    from seam_faults import ENTRIES, replace_answers
+    if full:
+        replace_answers(w,run,stage)
     tree=prepare(w,rust,run)
     trace=w/'trace.tsv'
     trace.write_text('')
@@ -96,6 +102,9 @@ def integrate(w,rust,run,stage,clean,full):
             calls[line.split('\t')[-2]]+=1
         assert any(k.startswith('web_') for k in calls) or not counts, key
         stage[key]=dict(counts,exit=code,calls=dict(calls))
+        if key=='routing' and counts:
+            missing=[name for name in ENTRIES if not calls[name]]
+            if missing:raise RuntimeError('no linked completion for '+str(missing))
         if key=='web' and counts:
             from reach import library
             stage[key]['no_routing_call']=library(text,trace)

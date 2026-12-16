@@ -24,6 +24,24 @@ impl Rng {
         }
     }
 }
+fn validate_window(
+    s: &str,
+    role: u32,
+    tmp: &mut [u8],
+    decoded: &mut [u8],
+    mapped: &mut [u8],
+) -> bool {
+    let n = ffi::oa_validation_room(s.as_bytes(), role).unwrap() as usize;
+    n != 0
+        && ffi::oa_validate_url(
+            s.as_bytes(),
+            role,
+            &mut tmp[..n],
+            &mut decoded[..n],
+            &mut mapped[..n],
+        )
+        .unwrap()
+}
 fn main() {
     let mut r = Rng(0xd14a_6775_bc93_9919);
     let mut tmp = vec![0; 4096];
@@ -43,7 +61,7 @@ fn main() {
         callback_uri: "abc:/x".into(),
         access_secret: "secret".into(),
     };
-    let mut done = [0u32; 6];
+    let mut done = [0u32; 7];
     for i in 0..1_000_000 {
         let val = r.word();
         let key = r.one(&[
@@ -148,6 +166,11 @@ fn main() {
         ]);
         let s = format!("{scheme}:{path}?{query}={val}");
         let rust = callback_scheme(&s).ok();
+        assert_eq!(
+            rust.is_some(),
+            validate_window(&s, 3, &mut tmp, &mut decoded, &mut mapped),
+            "callback window {i} {s}"
+        );
         let n = ffi::oa_url(s.as_bytes(), 3, &mut tmp).unwrap() as usize;
         let k = (n != 0).then(|| std::str::from_utf8(&tmp[..n]).unwrap().to_owned());
         assert_eq!(rust, k, "scheme {i} {s}");
@@ -201,6 +224,11 @@ fn main() {
         let old = std::mem::replace(field, s.clone());
         let result = cfg.validate();
         let rust = result.is_ok();
+        assert_eq!(
+            rust,
+            validate_window(&s, role, &mut tmp, &mut decoded, &mut mapped),
+            "endpoint window {i} {role} {s}"
+        );
         let tag = ffi::oa_config(
             cfg.issuer.as_bytes(),
             cfg.authorization_endpoint.as_bytes(),
@@ -276,7 +304,8 @@ fn main() {
         assert_eq!(rust, k, "record {i} {raw}");
         done[4] += 1;
     }
-    done[5] = callbacks(&mut r, cfg);
+    done[5] = callbacks(&mut r, cfg.clone());
+    done[6] = scopes(&mut r, cfg);
     println!("{done:?}");
 }
 
@@ -391,4 +420,77 @@ fn callbacks(r: &mut Rng, mut cfg: AuthConfig) -> u32 {
         n += 1;
     }
     n
+}
+
+// Compare the emitted form suffix with the public Rust controller. The
+// varying state and challenge precede this field and need no substitution.
+fn scopes(r: &mut Rng, mut cfg: AuthConfig) -> u32 {
+    use exact_auth_oauth::{AuthSessionController, TokenTransport};
+    struct Unused;
+    impl TokenTransport for Unused {
+        fn exchange(&self, _: &url::Url, _: &str) -> Result<TokenResponse, AuthError> {
+            unreachable!()
+        }
+    }
+    let store = OAuthMemoryStore::new();
+    let mut compared = 0;
+    let mut dst = [0; 1024];
+    for i in 0..1_000_000 {
+        cfg.scopes.clear();
+        for _ in 0..(r.word() % 5) {
+            let a = r.one(&["", "user", "A", "日", "%", "x+y", "💬", "é"]);
+            let b = r.one(&[
+                "", " ", "\u{a0}", "\u{7f}", "\0", "\n", ":", "~", "*", "&", "+", "=", "?", "/",
+                "-", ".",
+            ]);
+            cfg.scopes.push(format!("{a}{b}{}", r.word()));
+        }
+        if i % 31 == 0 {
+            cfg.scopes.push(String::new());
+        }
+        let rust = AuthSessionController::new(cfg.clone(), &store, Unused);
+        let valid = cfg
+            .scopes
+            .iter()
+            .all(|s| ffi::oa_piece(s.as_bytes(), 6, 1).unwrap() == 2);
+        assert_eq!(valid, rust.is_ok(), "scope validation {i} {:?}", cfg.scopes);
+        match rust {
+            Ok(mut live) => {
+                let url = live.begin_sign_in().unwrap().authorize_url;
+                let expected = &url[url.find("&scope=").unwrap_or(url.len())..];
+                let mut stream = ffi::OaScopeStream::default();
+                for value in &cfg.scopes {
+                    for (j, part) in value.as_bytes().chunks(1 + r.word() % 9).enumerate() {
+                        let start = stream.written as usize;
+                        let size = ffi::oa_scope_room(part.len() as u64).unwrap() as usize;
+                        assert!(ffi::oa_scope_part(
+                            part,
+                            j == 0,
+                            &mut stream,
+                            &mut dst[start..start + size]
+                        )
+                        .unwrap());
+                    }
+                }
+                assert_eq!(
+                    expected.as_bytes(),
+                    &dst[..stream.written as usize],
+                    "scope bytes {i} {:?}",
+                    cfg.scopes
+                );
+            }
+            Err(AuthError::InvalidConfig(help)) => {
+                let n = ffi::oa_help(6, &mut dst).unwrap() as usize;
+                assert_eq!(
+                    help.as_bytes(),
+                    &dst[..n],
+                    "scope error {i} {:?}",
+                    cfg.scopes
+                );
+            }
+            Err(e) => panic!("scope {i} {:?} {e:?}", cfg.scopes),
+        }
+        compared += 1;
+    }
+    compared
 }

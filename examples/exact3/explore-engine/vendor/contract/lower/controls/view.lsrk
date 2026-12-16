@@ -1,0 +1,107 @@
+// The job lends a preorder forest. Each row has an exclusive byte end,
+// a kind, a byte length and UTF-8 text. Its children fill the rest.
+// Root offset 0 doubles as the absent attribute handle.
+fn cl_controls_child(q: Slice[u8], p: u32) -> u32:
+  return p+9+q.read_u32_le(p+5)
+
+fn cl_controls_value(q: Slice[u8], p: u32) -> u32:
+  if p==0: return 0
+  return cl_controls_child(q:, p: p)
+
+fn cl_controls_starts(s, word: Slice[u8]) -> bool:
+  return s.len>=word.len and s.eq_at(0,word)
+
+fn cl_controls_ends(s, word: Slice[u8]) -> bool:
+  return s.len>=word.len and s.eq_at(s.len-word.len,word)
+
+fn cl_controls_one(s, words: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var start: u32=0
+  for i in 0..<words.len:
+    if words[i]==124:
+      if s.len==i-start and words.eq_at(start,s): return true
+      start=i+1
+  return s.len==words.len-start and words.eq_at(start,s)
+
+fn cl_controls_fold(s, words: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  while i<words.len:
+    let start=i
+    var same=true
+    while i<words.len and words[i]!=124:
+      if i-start>=s.len or cl_style_lower(s[i-start])!=words[i]: same=false
+      i+=1
+    if same and i-start==s.len: return true
+    if i<words.len: i+=1
+  return false
+
+fn cl_controls_find(q: Slice[u8], list: u32, names: Slice[u8], last: bool) -> u32:
+  facets no_gc, fuel
+  var p=cl_controls_child(q:, p: list)
+  var found: u32=0
+  while p<q.read_u32_le(list):
+    if cl_controls_one(s: q.tail(p+9).take(q.read_u32_le(p+5)), words: names):
+      if not last: return p
+      found=p
+    p=q.read_u32_le(p)
+  return found
+
+fn cl_controls_is(q: Slice[u8], p: u32, words: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if p==0: return false
+  let v=cl_controls_child(q:, p: p)
+  return as_u32(q[v+4])==1 and cl_controls_one(s: q.tail(v+9).take(q.read_u32_le(v+5)), words:)
+
+fn cl_controls_blank(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return as_u32(cl_tags_trim(s)>>32)==s.len
+
+fn cl_controls_reply(edit dst: Slice[u8], code: u32) -> u32:
+  if dst.len==0: return CL_NONE
+  dst[0]=as_u8(code)
+  return 1
+
+fn cl_controls_write(edit dst: Slice[u8], pos, word: u32) -> u32:
+  if pos>dst.len or dst.len-pos<4: return CL_NONE
+  for i in 0..<4:
+    dst[pos+i]=as_u8(word>>(i*8))
+  return pos+4
+
+// Templates use byte 1 and 2 as substitutions. Do not rescan inserted
+// bytes. Values and diagnostic text may contain embedded NULs.
+fn cl_controls_format(edit dst: Slice[u8], pos: u32, fmt, x, y: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=pos
+  for i in 0..<fmt.len:
+    if fmt[i]==1:
+      n=cl_put(edit dst:, pos: n, part: x)
+    else if fmt[i]==2:
+      n=cl_put(edit dst:, pos: n, part: y)
+    else:
+      if n>=dst.len: return CL_NONE
+      dst[n]=fmt[i]
+      n+=1
+  return n
+
+fn cl_controls_error(edit dst: Slice[u8], at: u32, fmt, x, y: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if dst.len<5: return CL_NONE
+  dst[0]=255
+  let pos=cl_controls_write(edit dst:, pos: 1, word: at)
+  return cl_controls_format(edit dst:, pos:, fmt:, x:, y:)
+
+fn cl_controls_reserved(q: Slice[u8], list: u32, name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=cl_controls_child(q:, p: list)
+  while p<q.read_u32_le(list):
+    if as_u32(q[p+4])==1 and cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: name): return p
+    p=q.read_u32_le(p)
+  return 0
+
+// Class expansion can fail. The producer's error is observable only
+// when this element participates in a check that requests its class.
+fn cl_controls_class_error(q: Slice[u8], a: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let v=cl_controls_child(q:, p: a)
+  return cl_controls_error(edit dst:, at: a, fmt: b"\x01\x00\x02", x: q.tail(a+9).take(q.read_u32_le(a+5)), y: q.tail(v+9).take(q.read_u32_le(v+5)))

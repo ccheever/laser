@@ -21,7 +21,7 @@ def run(*args, cwd=tmp, fail=False):
 def samples():
     text=P('oracle/samples.tsv').read_text()
     table=dict(Accepted=0,AppRefused=16,OwnerGone=8,Dropped=4,CommitRefused=15,Cancelled=14)
-    out=['pub fn test_ce_data_samples() -> bool:', '\tvar a: FixedArray[u64,7]=fixed_new()']
+    out=['pub fn test_ce_data_samples() -> bool:', '\tvar a: FixedArray[u64,10]=fixed_new()']
     for row in text.splitlines():
         i,t,s,ok,m,v,ticket,seq,n=row.split()
         out.append(f'\tif not ce_data_replay_sample(edit rows: a.as_mut_slice(), i: {i}, t: {t}, s: {s}, ok: {ok}, mode: {m}, verdict: {table[v]}, ticket: {ticket}, seq: {seq}, changed: {n}): return false')
@@ -42,21 +42,40 @@ def program(subject=None):
     required={'support/haptic.lsrk','support/fire.lsrk',str(subject)+'.lsrk'}
     if subject in ('header_rows','header_batch'):
         required.update(('support/headers.lsrk','kept.lsrk','header_rows.lsrk','header_batch.lsrk'))
-    if subject=='surface': required.add('facts.lsrk')
+    if subject in ('surface','paths'): required.add('facts.lsrk')
     paths=[P(p) for p in P('join.list').read_text().splitlines() if not subject or p in required]
     modules='\n'.join(p.read_text() for p in paths)
     # The lead resolves imports once in the joined archive. Use the same
     # declarations for the isolated replay and in each mutation copy.
-    types=(state.parents[2]/'types.lsrk').read_text()
-    for name in sorted(set(re.findall(r'^from "types.lsrk" import (\w+)$',modules,re.M))):
-        start=types.index('pub record '+name+':')
-        external+=types[start:types.index('\n\n',start)]+'\n'
-    modules=modules.replace('from "header_rows.lsrk" import ce_data_header_spans','')
-    return external+'\n'+re.sub(r'^from "types.lsrk" import \w+$','',modules,flags=re.M)
+    engine=state.parents[2]
+    imports=re.findall(r'^from "\.\./shared/(\w+\.lsrk)" import',modules,re.M)
+    providers=[]
+    for name in dict.fromkeys(imports):
+        provider=(engine/'shared'/name).read_text()
+        # As in the lead join, only the callers of arena loans are exported.
+        providers.append(re.sub(r'^pub (fn .*Arena\[)',r'\1',provider,flags=re.M))
+    if 'services.lsrk' in imports:
+        owner=(engine/'state/state.lsrk').read_text()
+        start=owner.index('fn ce_publication_new(')
+        providers.append(owner[start:owner.index('\n\n',start)])
+    if 'journal_store.lsrk' in imports:
+        journal=(engine/'state/journal.lsrk').read_text()
+        providers.append(journal[journal.index('const CE_STATE_TURN_WORDS:'):journal.index('// Fill a candidate batch')])
+    modules='\n'.join(providers+[modules])
+    types=(engine/'types.lsrk').read_text()
+    for block in types.split('\n\n'):
+        name=re.search(r'^pub record (\w+):',block,re.M)
+        if name and re.search(r'\b'+name[1]+r'\b',modules):
+            external+=block+'\n'
+    return external+'\n'+re.sub(r'^from "[^"]+" import .+$','',modules,flags=re.M)
 
 def probe(body, fail=False):
     (tmp/'probe.lsrk').write_text(body)
     result=json.loads(run(laser,'test','probe.lsrk','--json',fail=fail))
+    assert result['test_report_version']==2 and not result['entry_errors'],result
+    entry,=result['entries']
+    assert entry['path']=='probe.lsrk' and entry['status']=='complete' and entry['tests'],entry
+    assert all(t['status'] in ('passed','failed') for t in entry['tests']),entry
     if fail:
         assert result['failed'] and not result['fuel_exhausted'],result
     else:
@@ -71,22 +90,30 @@ def build(body):
         report[arch]=dict(approved=b['lean_approved'],residual=b['lean_total']-b['lean_approved'])
     assert env['K_PIN'][:12] in (tmp/'abi/data.rs').read_text()
 
-def main():
-    subject=env.get('CE_SUBJECT') if 'mutant' in sys.argv else None
-    body=program(subject)
+def replays(subject):
     by_file={'subscriptions':P('oracle/sample_tests.lsrk').read_text()+'\n'+samples(),'ibex_carrier':traces.carrier(report)}
-    for f in ('facts','kept','clock','replies','delivery','authority','visits','surface'):
+    for f in ('facts','kept','clock','replies','delivery','authority','visits','surface','conditional_map','paths','turns'):
         path=P('oracle/'+f+'_tests.lsrk')
         if path.exists(): by_file[f]=path.read_text()
     for module in ('header_batch','header_rows'):
         by_file[module]=P('oracle/headers_tests.lsrk').read_text()
     if subject:
         if subject=='facts': by_file[subject]+=live.tests(report).split('\tif not ce_data_replay_sample')[0]+'\treturn true\n'
+    return by_file
+
+def main():
+    subject=env.get('CE_SUBJECT') if 'mutant' in sys.argv else None
+    body=program(subject)
+    by_file=replays(subject)
+    if subject:
         probe(body+by_file[subject])
         return
     tests='\n'.join(dict.fromkeys(by_file.values()))+'\n'+live.tests(report)+P('oracle/header_tests.lsrk').read_text()+capture.tests(report)
     report['rustc']=run('rustc','--version').strip()
     build(body)
+    if 'k-only' in sys.argv:
+        print(report['native64'],report['wasm32'])
+        return
     for f in [src/'data/subscriptions.rs',P('oracle/samples.rs'),P('oracle/bench.rs')]:
         shutil.copy(f,tmp)
     if 'bench' in sys.argv:
@@ -110,6 +137,7 @@ def main():
     report['host_update']=refusal.split('LSR0105')[-1].strip()
     compare.compare(tmp,rust,run,report)
     rows.check(tmp,laser,run,report)
+    rows.shared(tmp,laser,run,report,program)
     run('rustc','--edition=2021','-O','samples.rs')
     assert run('./samples')==P('oracle/samples.tsv').read_text()
     for f in [src/'ibex_carrier.rs',P('oracle/carrier.rs')]:
@@ -121,12 +149,21 @@ def main():
     run(laser,'build','probe.lsrk','--lean','--release','--target=wasm32','-o','probe.wasm')
     report['wasm_tests']=int(run('node',P('../oracle/wasm_test.js').resolve(),'probe.wasm'))
     assert report['wasm_tests']==result['passed']
-    mutations.check(report,program,by_file,probe)
-    join.assemble(tmp,report)
+    mutations.check(report,program,by_file,probe,replays)
+    print(report['replay'],report['native64'],report['wasm32'],report['generated'],flush=True)
+    join.assemble(tmp,report,False)
+    report['integration_status']='running'
+    P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     integrate.exercise(tmp,rust,report)
+    report['integration_status']='complete'
     report['rung3']='blocked by stock contract, scene mirror and native development failures'
     print(report['rung3'])
-    P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    # Keep the independent results if another group blocks the full graph.
+    # An assembly failure still fails this command.
+    try:
+        join.assemble(tmp,report,True)
+    finally:
+        P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     print(report['replay'],report['native64'],report['wasm32'])
 if __name__=='__main__':
     main()

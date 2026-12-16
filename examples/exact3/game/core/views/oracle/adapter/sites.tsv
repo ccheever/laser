@@ -25,3 +25,15 @@ view.rs	gc_views_live_transfer	1
 sim/presentation.rs	gc_views_visit_next	3
 hier.rs	gc_tree_tick	1
 hier.rs	gc_tree_report	1
+looks.rs	layer_put	1
+looks.rs	layer_finish	1
+looks.rs	snapshot_acquire	1
+looks.rs	snapshot_retire	1
+looks.rs	layer_instance	1
+looks.rs	layer_read	1
+looks.rs	gc_owner_ordered_ordinal	1
+view.rs	scene_resize	1
+sim/presentation.rs	scene_present	1
+looks.rs	snapshot_capture	1
+looks.rs	snapshot_resume	1
+looks.rs	gc_views_difference	1

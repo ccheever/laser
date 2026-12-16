@@ -1,0 +1,43 @@
+from "shared.lsrk" import CliCompileSession, CliCompileCx, CliActivePolicy, CliWorkspacePolicy, CliRequest, CliCompletion, CliResult
+from "session_state.lsrk" import cli_session_enter, cli_session_leave
+from "session_callbacks.lsrk" import cli_session_resume
+
+// Keep the request and context together until the final continuation.
+// A stale completion leaves the same context live for the real reply.
+pub record CliSessionCall:
+	request: CliRequest
+	context: CliCompileCx
+	active_first: u32
+	open: bool
+
+pub fn cli_call_new(request: CliRequest, cx: CliCompileCx) -> CliSessionCall:
+	return CliSessionCall(request: request,context: cx,active_first: 0,open: false)
+
+pub fn cli_call_open(edit call: CliSessionCall, session: CliCompileSession, policies: Arena[CliWorkspacePolicy], edit active: Arena[CliActivePolicy], request: CliRequest) -> bool:
+	facets no_gc
+	if call.open or request.op<21 or request.op>34: return false
+	var cx=call.context
+	let first=active.len
+	if not cli_session_enter(session:,policies:,edit active:,edit cx:): return false
+	call=CliSessionCall(request: request,context: cx,active_first: first,open: true)
+	return true
+
+pub fn cli_call_resume(edit call: CliSessionCall, edit session: CliCompileSession, edit active: Arena[CliActivePolicy], reply: CliCompletion) -> CliResult:
+	let stale=CliResult(status: 6,value: 4294967295,progress: 0,remaining: 0)
+	if not call.open: return stale
+	var req=call.request
+	let result=cli_session_resume(edit req:,reply:)
+	if result.status==6: return stale
+	let cx=call.context
+	let held=cx.policy!=4294967295
+	if held:
+		if cx.policy!=call.active_first or cx.policy>=active.len or active.len-cx.policy!=1: return stale
+	else if active.len!=call.active_first: return stale
+	if result.status==4:
+		call.request=req
+		return result
+	if result.status!=5 and not cli_session_leave(edit session:,cx:): return stale
+	if held: active.pop()
+	call.request=req
+	call.open=false
+	return result

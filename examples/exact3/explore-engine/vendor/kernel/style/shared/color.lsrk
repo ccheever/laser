@@ -1,0 +1,52 @@
+// Seven ColorValue variants. The packed word holds two RGBA words,
+// one registry ID, or three raw i16 lanes followed by alpha.
+pub record KsPackedColor:
+	tag: u32
+	bits: u64
+
+pub record KsColorTable:
+	count: u32
+
+pub fn ks_color_table() -> KsColorTable:
+	return KsColorTable(count: 0)
+
+pub fn ks_color_pack(tag,a,b,c,d: u32) -> KsPackedColor:
+	let bad=KsPackedColor(tag: 7,bits: 0)
+	if tag>6: return bad
+	var bits=as_u64(a)
+	if tag==1:
+		bits=bits|(as_u64(b)<<32)
+	else if tag==5:
+		if (a|b|c)>65535 or d>255: return bad
+		bits=bits|(as_u64(b)<<16)|(as_u64(c)<<32)|(as_u64(d)<<48)
+	else if tag!=0:
+		if a>65535 or (tag==2 and a>255): return bad
+	return KsPackedColor(tag:,bits:)
+
+pub fn ks_color_valid(value: KsPackedColor) -> bool:
+	if value.tag==0: return value.bits<=0xffffffff
+	if value.tag==1: return true
+	if value.tag==2: return value.bits<=255
+	if value.tag==5: return value.bits<0x100000000000000
+	return value.tag<7 and value.bits<=65535
+
+// Appending at count and replacing below count are the only edits.
+// A failed edit leaves both columns and their live prefix intact.
+pub fn ks_color_set(edit table: KsColorTable,edit tags: Slice[u32],edit payloads: Slice[u64],at: u32,value: KsPackedColor) -> bool:
+	requires tags.len==payloads.len and table.count<=tags.len
+	if at>table.count or at>=tags.len or not ks_color_valid(value): return false
+	tags[at]=value.tag
+	payloads[at]=value.bits
+	if at==table.count: table.count+=1
+	return true
+
+pub fn ks_color_get(table: KsColorTable,tags: Slice[u32],payloads: Slice[u64],at: u32) -> KsPackedColor:
+	requires tags.len==payloads.len and table.count<=tags.len
+	if at>=table.count: return KsPackedColor(tag: 7,bits: 0)
+	return KsPackedColor(tag: tags[at],bits: payloads[at])
+
+pub fn ks_color_find(table: KsColorTable,tags: Slice[u32],payloads: Slice[u64],value: KsPackedColor) -> u32:
+	requires tags.len==payloads.len and table.count<=tags.len
+	for i in 0..<table.count:
+		if tags[i]==value.tag and payloads[i]==value.bits: return i
+	return table.count

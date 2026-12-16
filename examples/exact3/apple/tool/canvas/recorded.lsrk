@@ -1,0 +1,93 @@
+// Each single digit in these templates names an operand. A record has
+// at most six. Color components are normalized after UIKit validation.
+fn at_canvas_render(pattern: Slice[u8], values: Slice[u64], edit dst: Slice[u8], start: u64) -> u64:
+	facets no_gc, fuel
+	var pos=start
+	for i in 0..<pattern.len:
+		let c=as_u32(pattern[i])
+		if c>=48 and c<=53:
+			pos=num_float(edit dst:, pos:, bits: values[c-48], mode: 4, frac: 0)
+		else: pos=num_byte(edit dst:, pos:, c:)
+	return pos
+
+fn at_canvas_command(op: u32, values: Slice[u64], edit dst: Slice[u8], start: u64) -> u64:
+	facets no_gc, fuel
+	if op==4: return at_canvas_render(pattern: b".setTransform(CGAffineTransform(a: 0, b: 1, c: 2, d: 3, tx: 4, ty: 5))", values:, edit dst:, start:)
+	if op==10 or op==12:
+		var rgba: FixedArray[u64, 4]=fixed_new()
+		for i in 0..<3:
+			rgba[i]=f64_to_bits(f64_from_bits(values[i])/255.0)
+		rgba[3]=values[3]
+		var p=start
+		if op==10: p=num_bytes(edit dst:, pos: p, s: b".fillColor")
+		else: p=num_bytes(edit dst:, pos: p, s: b".strokeColor")
+		return at_canvas_render(pattern: b"(CGColor(srgbRed: 0, green: 1, blue: 2, alpha: 3))", values: rgba.as_slice(), edit dst:, start: p)
+	if op==14: return at_canvas_render(pattern: b".lineWidth(0)", values:, edit dst:, start:)
+	if op==40: return num_bytes(edit dst:, pos: start, s: b".beginPath")
+	if op==41: return at_canvas_render(pattern: b".move(CGPoint(x: 0, y: 1))", values:, edit dst:, start:)
+	if op==42: return at_canvas_render(pattern: b".line(CGPoint(x: 0, y: 1))", values:, edit dst:, start:)
+	if op==43: return at_canvas_render(pattern: b".quad(control: CGPoint(x: 0, y: 1), end: CGPoint(x: 2, y: 3))", values:, edit dst:, start:)
+	if op==44: return at_canvas_render(pattern: b".cubic(first: CGPoint(x: 0, y: 1), second: CGPoint(x: 2, y: 3), end: CGPoint(x: 4, y: 5))", values:, edit dst:, start:)
+	if op==45: return num_bytes(edit dst:, pos: start, s: b".closePath")
+	if op==50:
+		if f64_from_bits(values[0])==0.0: return num_bytes(edit dst:, pos: start, s: b".fill(.winding)")
+		return num_bytes(edit dst:, pos: start, s: b".fill(.evenOdd)")
+	if op==51: return num_bytes(edit dst:, pos: start, s: b".stroke")
+	var pos=start
+	if op==53: pos=num_bytes(edit dst:, pos:, s: b".fillRect")
+	else if op==54: pos=num_bytes(edit dst:, pos:, s: b".strokeRect")
+	else: pos=num_bytes(edit dst:, pos:, s: b".clearRect")
+	return at_canvas_render(pattern: b"(CGRect(x: 0, y: 1, width: 2, height: 3))", values:, edit dst:, start: pos)
+
+fn at_canvas_refuse(op, status: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var pos=num_bytes(edit dst:, pos: 0, s: b"!UIKit Canvas refuses ")
+	pos=at_canvas_name(edit dst:, pos:, op:)
+	if status==1: return num_bytes(edit dst:, pos:, s: b": record only supported Canvas 2D commands")
+	if status==2: return num_bytes(edit dst:, pos:, s: b": record finite operands")
+	if status==3: return num_bytes(edit dst:, pos:, s: b": record an invertible matrix")
+	if status==4: return num_bytes(edit dst:, pos:, s: b": record an sRGB color with channels in 0\xe2\x80\x93255 and alpha in 0\xe2\x80\x931")
+	if status==5: return num_bytes(edit dst:, pos:, s: b": record a positive line width")
+	return num_bytes(edit dst:, pos:, s: b": record a nonzero or evenodd fill rule")
+
+fn at_canvas_sealed(n: u64) -> bool:
+	return n<=canvas_SEAL_BYTES
+
+// A private output window is published only on a positive return.
+// '!' precedes a diagnostic. '+' precedes NUL-terminated Swift strings.
+// Validate all boundaries before reporting even the first unsupported op.
+@export_abi
+pub fn at_recorded_canvas_commands(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not at_canvas_sealed(as_u64(s.len)):
+		let size=num_bytes(edit dst:, pos: 0, s: b"!UIKit Canvas list exceeds one recording; supply a sealed list")
+		return at_canvas_size(pos: size, cap: dst.len)
+	var unused: FixedArray[u32, 1]=fixed_new()
+	var ignored: FixedArray[u32, 1]=fixed_new()
+	var bad: u32=0
+	let result=as_u32(canvas_walk(s:, check_ids: false, edit ids: unused.as_mut_slice(), initial: 0, capture: false, edit offsets: ignored.as_mut_slice(), edit bad:))
+	if (result&0x80000000)!=0:
+		var msg: FixedArray[u8, 128]=fixed_new()
+		let n=canvas_list_error(s:, at: bad, status: result&0x7fffffff, edit dst: msg.as_mut_slice())
+		let prefix=num_bytes(edit dst:, pos: 0, s: b"!malformed canvas list: ")
+		let end=num_bytes(edit dst:, pos: prefix, s: msg.as_slice().take(as_u32(n)))
+		return at_canvas_size(pos: end, cap: dst.len)
+	var values: FixedArray[u64, 6]=fixed_new()
+	var at: u32=8
+	var pos=num_byte(edit dst:, pos: 0, c: 43)
+	for i in 0..<result:
+		let op=s.read_u32_le(at)
+		let n=s.read_u32_le(at+4)
+		at+=8
+		// Variable arity and longer records are all unsupported.
+		if n>6: return at_canvas_size(pos: at_canvas_refuse(op:, status: 1, edit dst:), cap: dst.len)
+		for j in 0..<n:
+			values[j]=canvas_bits(s:, at: at+j*8)
+		let status=apple_canvas_validate(op:, args: values.as_slice().take(n))
+		if status!=0:
+			let err=at_canvas_refuse(op:, status:, edit dst:)
+			return at_canvas_size(pos: err, cap: dst.len)
+		pos=at_canvas_command(op:, values: values.as_slice().take(n), edit dst:, start: pos)
+		pos=num_byte(edit dst:, pos:, c: 0)
+		at+=n*8
+	return at_canvas_size(pos:, cap: dst.len)

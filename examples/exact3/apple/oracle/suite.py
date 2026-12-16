@@ -9,7 +9,7 @@ def execute(root,work,laser,run,record,data):
         record['vectors'][key]=record['vectors'].get(key,0)+1
     record['owner_assertions']=native.check_owner(work,laser,data,run)
     labelled={'portable':replay.source(data),
-              'admission':join.admission()+'\n'+replay.tests(data,['admit'])+'\n'+join.read('oracle/admission_private')}
+              'admission':join.admission()+'\n'+replay.tests(data,['admit'])+'\n'+join.read('oracle/admission_private')+'\n'+replay.diagnostics()}
     for name,source in labelled.items():
         path=work/(name+'_tests.lsrk')
         path.write_text(source)
@@ -34,6 +34,7 @@ def execute(root,work,laser,run,record,data):
         ('seek','pool:, kind: 4, cursor: 0','pool:, kind: 3, cursor: 0'),
         ('skip','return (flags & 32)==0','return (flags & 32)!=0'),
         ('revision','if array>last:', 'if array>=last:'),
+        ('revision','loan[1]=catalogue[at+1]', 'loan[1]=catalogue[at]'),
         ('header','if live: return 1','if live: return 0'),
         ('name','index>=3 and index<13','index>3 and index<13'),
         ('turn','if row.seen==0:', 'if row.seen==1:'),

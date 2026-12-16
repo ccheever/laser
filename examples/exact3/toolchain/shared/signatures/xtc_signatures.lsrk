@@ -1,0 +1,59 @@
+// Each key is a 64-byte public key ID. The sorted index stores one-based
+// rows in the caller's key and signature tables. No signing keys are held.
+pub record XtcSignatureIndex:
+	count: u32
+
+pub fn xtc_signatures_new() -> XtcSignatureIndex:
+	return XtcSignatureIndex(count: 0)
+
+fn xtc_signature_lower(row: XtcSignatureIndex, order: Slice[u32], keys, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=row.count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let id=order[mid]
+		if id==0 or id>keys.len/64: return 0xffffffff
+		let offset=(id-1)*64
+		var less=false
+		for i in 0..<64:
+			if keys[offset+i]!=key[i]:
+				less=keys[offset+i]<key[i]
+				break
+		if less: lo=mid+1
+		else: hi=mid
+	return lo
+
+pub fn xtc_signature_find(row: XtcSignatureIndex, order: Slice[u32], keys, key: Slice[u8]) -> u32:
+	requires row.count<=order.len and key.len==64
+	facets no_gc, fuel
+	if keys.len%64!=0: return 0xffffffff
+	let i=xtc_signature_lower(row:,order:,keys:,key:)
+	if i==0xffffffff: return i
+	if i==row.count: return 0
+	let id=order[i]
+	if keys.eq_at((id-1)*64,key): return id
+	return 0
+
+// Return the previous row or zero for a new key. With replace=false
+// the first occurrence wins. Refuse malformed or full tables before edits.
+pub fn xtc_signature_put(edit row: XtcSignatureIndex, edit order: Slice[u32], keys: Slice[u8], id: u32, replace: bool) -> u32:
+	requires row.count<=order.len and id>0
+	facets no_gc, fuel
+	if keys.len%64!=0 or id>keys.len/64: return 0xffffffff
+	let key=keys.tail((id-1)*64).take(64)
+	let i=xtc_signature_lower(row:,order:,keys:,key:)
+	if i==0xffffffff: return i
+	if i<row.count:
+		let prev=order[i]
+		if keys.eq_at((prev-1)*64,key):
+			if replace: order[i]=id
+			return prev
+	if row.count==order.len: return 0xffffffff
+	var j=row.count
+	while j>i:
+		order[j]=order[j-1]
+		j-=1
+	order[i]=id
+	row.count+=1
+	return 0

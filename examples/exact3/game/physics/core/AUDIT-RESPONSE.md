@@ -1,11 +1,88 @@
 # Physics core audit response
 
-This response covers both independent reports against the earlier checkout.
-The main fixes are in `c8a3226b9` and `721db9301`. Commits `5832b7316`
-and `ac8cf7d93` refine the checks. The latest compiler is 335a4d45.
-[Coverage](coverage.csv) limits each partial claim to the operations named
-in its row. [Evidence](evidence.json) records the compiler, Rust pin, host,
-test commands and results.
+The latest review confirmed the coverage table with gaps in sign handling
+and the base check. Commits `e5deb0fb36` and `f2bfc1d7c7` address those
+findings. Commit `e6c6785849` moves additional work from Rust into K.
+[Coverage](coverage.csv) names the remaining Rust work in each partial row.
+The [evidence](evidence.json) records compiler and reference pins.
+
+## Finding 1 · quaternion sign
+
+The first nonzero coordinate in w, x, y, z order determines the sign.
+The prior corpus lacked a nonzero y or z with both w and x zero. With w and x zero,
+y = 0.6 and z = −0.6, reading z instead of y reverses the answer. With
+only z = −0.6, reading y twice omits the required reversal. The original K
+gave the right answers. The old tests accepted both wrong programs.
+
+[The Rust generator](oracle/vectors.rs) now includes nine additional
+quaternions, nine poses and six axis rotations around the two half-angle
+thresholds. [The regression gate](oracle/audit-regressions.tsv) requires
+both Y10 and Y25 to fail independently in math and through tier pose
+comparison. The [native differential](oracle/edges.rs) also checks all
+28,561 combinations of 13 component values, including both signs of zero.
+Public tests in [entries.rs](oracle/entries.rs) inspect result bits after
+the adapter. The [fault injector](oracle/bypass.py) also checks that the
+adapter exposes altered successful K returns at six operations.
+
+Y14 has a direct collapsed-y, varying-z test and Y6 a private NaN test.
+Both edits now fail the regression gate. Y20 and Y21 are listed in
+[the equivalence table](mutation-survivors.tsv). A zero gravity component
+returns before the comparison. At the two exact half-angle thresholds
+the binary32 sine equals its argument and the cosine rounds to one.
+
+## Finding 2 · target-specific extrema
+
+Before the fix the actual K Wasm exports failed 12 of 24 new inputs
+against the [Rust wasm32 build](oracle/target.rs). Contact bias returned
+0x00000000 for 0x80000000. The lower bound of the all-negative-zero
+to all-positive-zero region returned 0x80000000 for 0x00000000.
+The [target vectors](oracle/target-vectors.json) store input and result
+words. Their generator is the stock Rust crate compiled for Wasm.
+
+[The join](oracle/join.py) now takes the emitted target. Clang supplies
+the native triple. Wasm always uses wasm32-unknown-unknown. Both the
+runtime and full inventory select IEEE zero ties for AArch64 and the
+second operand for x86-64 and Wasm. Unknown targets fail the build.
+[The export check](oracle/target.mjs) recomputes the Rust answers and
+checks the compiled K library on eight bias and sixteen request cases.
+All 24 now pass. The native differential ran on macOS ARM64. Linux
+x86-64 remains untested here. This restores the math row to complete.
+
+## Finding 3 · base and checkout
+
+The first check reproduced `expected snapshot 007, found 006`. The four
+files were byte-identical. I refreshed the marker and detached digest
+lock and copied the 325 game dependency files from the integration tree.
+[The base check](oracle/base.py) runs the published comparison and verifies
+the detached lock. A newer snapshot with identical bytes is reported
+without blocking the check. Changed bytes still fail. The detached build
+requires no Rust source.
+
+## Additional partial work · Owed
+
+[Owed](owed.lsrk) now owns canonical reads, skips, writes, checkpoint
+copies and the choice of an evolved record cursor. An empty save is a
+default value. An empty direct record is truncated. Byte 255 starts a
+version only in the outer save. The default direct encoding takes nine
+bytes. [The adapter](oracle/adapter/owed.rs) no longer derives Data or
+Clone. Its Rust responsibilities include backing storage, reflection,
+the generic evolved layout cursor and private tier invalidation.
+The row stays partial. [One million direct records](oracle/decoder.rs)
+match stock, including 452,764 successes and 547,236 refusals.
+The public probe also checks an evolved layout, nonzero reader offsets,
+skip, clone independence and error positions.
+
+The sampled sweep covers 26 implementation files. The input fingerprints
+changed for math, wide, request, tier_inputs and owed. Those five use
+3214567e, with the other 21 retaining their 335a4d45 results. The
+[per-file receipts](oracle/audit.json) record 935 refusals and 16
+equivalent mutations in 951 trials. The default check validates retained
+receipts and sweeps any changed inputs.
+
+## Earlier independent reports
+
+The following sections record the prior two rounds and their original
+compiler pins. Current figures and checks are above and in [research](research.md).
 
 ## Batch reuse and overfill · both reports, finding 1
 
@@ -123,7 +200,7 @@ and formats the output. The other ten partial rows still name their
 typed Rust dependencies, including the Owed derive and live solver
 operations. No multi-gigabyte allocation was used to test the width limit.
 
-## Final verification
+## Prior verification on 335a4d45
 
 The ordinary check and detached K-only build passed at 335a4d45.
 The two archived runs agreed on all 286 faulted runtime paths. The
@@ -134,3 +211,14 @@ were rejected. The extended check retained exit 101 for three
 failures](oracle/drawn.json). The unmodified reference and adapter
 agreed on every test outcome and failure assertion. The latest
 [timings and counts](research.md) include the slower adapter runs.
+
+## Current verification on 3214567e
+
+The ordinary gate passed with the version 2 test report checks. The
+[extended comparison](research.md#extended-comparison-on-3214567e)
+retained exit 101. The three default and three kept-scene failures had
+identical assertions on stock Rust and the K adapter. The two archives
+agreed on all 1,200 post-step hashes and 290 individual bypass results.
+All six successful-result corruptions were detected. The K-only archive
+built both targets without a Rust tree. Each of the 14 outstanding source
+blockers still reproduced on this compiler.

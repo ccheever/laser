@@ -16,3 +16,8 @@ detail-capacity	dst.len<160 or detail.len>dst.len-160	dst.len<160 and detail.len
 detail-text	detail.len>dst.len-160 or not gd_utf8(detail)	detail.len>dst.len-160 and not gd_utf8(detail)
 unknown-code	if code==107: return	if true: return
 accept-version-three	v<3 or v>5	v<=3 or v>5
+registration_tag	if tag!=2: return false	if tag==2: return false
+registration_count	if count!=6: return false	if count!=5: return false
+registration_code	code.eq_at(0,b"E0138")	code.eq_at(0,b"E0137")
+registration_identity	needle: b"identity"	needle: b"dentity"
+registration_list	needle: b"list"	needle: b"lis"

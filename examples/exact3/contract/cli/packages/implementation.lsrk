@@ -1,0 +1,54 @@
+fn cli_group_members(edit d: Slice[u64], b: Slice[u8], obj: u32, group: Slice[u8]) -> u32:
+	facets fuel
+	let groups=cli_pkg_field(d:, b:, obj:, key: b"groups", tag: 3)
+	let members=cli_m_lookup(d:, b:, obj: groups, key: group)
+	let tag=cli_m_tag(d:, id: members)
+	let values=cli_m_json(edit d:, event: 1)
+	if tag!=1 and tag!=3: return values
+	for i in 0..<cli_m_len(d:, id: members):
+		var member=cli_m_get(d:, id: members, i:)
+		if tag==3: member=cli_m_get(d:, id: member, i: 1)
+		if cli_m_tag(d:, id: member)!=0:
+			member=cli_pkg_field(d:, b:, obj: member, key: b"over", tag: 0)
+		if member!=CLI_M_NONE: cli_m_push(edit d:, id: values, value: member)
+	return values
+
+// Declared names are supplied in file order after module and member expansion.
+fn cli_groups(edit d: Slice[u64], edit b: Slice[u8], obj, declared: u32) -> u32:
+	facets fuel
+	let groups=cli_pkg_field(d:, b:, obj:, key: b"groups", tag: 3)
+	for i in 0..<cli_m_len(d:, id: groups):
+		let pair=cli_m_get(d:, id: groups, i:)
+		let group=cli_m_get(d:, id: pair, i: 0)
+		let members=cli_m_get(d:, id: pair, i: 1)
+		let tag=cli_m_tag(d:, id: members)
+		if tag!=1 and tag!=3:
+			return cli_pkg_bad(edit d:, edit b:, before: b"group `", name: group, after: b"` is a list of names or an object")
+		for j in 0..<cli_m_len(d:, id: members):
+			var of=cli_m_get(d:, id: members, i: j)
+			var member=cli_pkg_as(d:, id: of, tag: 0)
+			if tag==3:
+				member=cli_m_get(d:, id: of, i: 0)
+				of=cli_m_get(d:, id: of, i: 1)
+			var name=cli_pkg_as(d:, id: of, tag: 0)
+			if cli_m_tag(d:, id: of)==3:
+				let over=cli_m_lookup(d:, b:, obj: of, key: b"over")
+				let field=cli_m_lookup(d:, b:, obj: of, key: b"field")
+				let source=cli_pkg_as(d:, id: over, tag: 0)
+				// Indexing a missing Map key panics. Rust evaluates the
+				// field operand only after the name has been declared.
+				if over==CLI_M_NONE or (field==CLI_M_NONE and cli_m_has(d:, b:, items: declared, name: source)):
+					d[6]=2
+					return cli_pkg_bad(edit d:, edit b:, before: b"no entry found for key", name: CLI_M_NONE, after: b"")
+				if cli_m_tag(d:, id: field)==0: name=source
+			if name==CLI_M_NONE or not cli_m_has(d:, b:, items: declared, name:):
+				let mark=cli_m_mark(d:)
+				cli_m_put(edit d:, edit b:, word: b"group `")
+				cli_m_copy(edit d:, edit b:, id: group)
+				cli_m_put(edit d:, edit b:, word: b"`'s `")
+				cli_m_copy(edit d:, edit b:, id: member)
+				cli_m_put(edit d:, edit b:, word: b"` is a declared name, or {\"over\": a source, \"field\"}")
+				let error=cli_m_finish(edit d:, start: mark)
+				d[4]=as_u64(error)
+				return CLI_M_NONE
+	return cli_m_text(edit d:, edit b:, word: b"")

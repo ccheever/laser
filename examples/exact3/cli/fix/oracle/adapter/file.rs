@@ -52,36 +52,60 @@ pub fn io_detail(error: &io::Error) -> String {
     String::from_utf8(dst).unwrap()
 }
 
-fn outcome(s: &[u64], bytes: &[u8]) -> Outcome {
-    let value = String::from_utf8(bytes[..s[1] as usize].to_vec()).unwrap();
-    match s[2] {
-        0 => Outcome::Applied(Written {
-            revision: value,
-            bytes: s[5],
-        }),
-        1 => Outcome::WouldApply(Written {
-            revision: value,
-            bytes: s[5],
-        }),
-        tag @ (2 | 3) => {
-            let id = match s[3] {
-                1 => ids::FIX_IO_FAILED,
-                2 => ids::FIX_STALE_REVISION,
-                3 => ids::FIX_EDIT_INVALID,
-                _ => unreachable!(),
-            };
-            let r = Reason { id, detail: value };
-            if tag == 2 {
-                Outcome::Skipped(r)
-            } else {
-                Outcome::Failed(r)
-            }
+pub(super) struct Results {
+    pub(super) state: k::XcliFixResults,
+    table: Vec<u32>,
+    data: Vec<u8>,
+}
+
+impl Results {
+    pub(super) fn new(groups: usize) -> Self {
+        Self {
+            state: k::xcli_outcome_open().unwrap(),
+            table: vec![0; groups * 6],
+            data: Vec::new(),
         }
-        _ => unreachable!(),
+    }
+
+    fn save(&mut self, state:&[u64], bytes:&[u8]) {
+        self.data.resize(self.data.len()+state[1] as usize,0);
+        assert!(k::xcli_outcome_save(&mut self.state,state,bytes,&mut self.table,&mut self.data).unwrap());
+    }
+
+    pub(super) fn read(&self, row:k::XcliFixItem, tail:&[u8]) -> Outcome {
+        let result=k::xcli_outcome_get(self.state,&self.table,row,tail).unwrap();
+        let data=if result.id==4 { tail } else { &self.data[..] };
+        let start=result.start as usize;
+        let value=String::from_utf8(data[start..start+result.size as usize].to_vec()).unwrap();
+        match result.tag {
+            0 | 1 => {
+                let bytes=u64::from(result.low) | (u64::from(result.high)<<32);
+                let w=Written {revision:value,bytes};
+                if result.tag==0 { Outcome::Applied(w) } else { Outcome::WouldApply(w) }
+            }
+            2 | 3 => {
+                let id=match result.id {
+                    1 => ids::FIX_IO_FAILED,
+                    2 => ids::FIX_STALE_REVISION,
+                    3 => ids::FIX_EDIT_INVALID,
+                    4 => ids::FIX_NOT_MACHINE_APPLICABLE,
+                    _ => unreachable!(),
+                };
+                let r=Reason {id,detail:value};
+                if result.tag==2 { Outcome::Skipped(r) } else { Outcome::Failed(r) }
+            }
+            _ => unreachable!(),
+        }
     }
 }
 
 pub fn decide(path: &Path, edits: &[&FileEdit], dry_run: bool) -> Outcome {
+    let mut files=Results::new(1);
+    decide_into(path,edits,dry_run,&mut files);
+    files.read(k::XcliFixItem {ask:0,group:1,detail:0},&[])
+}
+
+pub(super) fn decide_into(path: &Path, edits: &[&FileEdit], dry_run: bool, files:&mut Results) {
     let input = encode(edits);
     let mut t = vec![0; 128];
     let mut pool = vec![0; 256];
@@ -118,7 +142,7 @@ pub fn decide(path: &Path, edits: &[&FileEdit], dry_run: bool) -> Outcome {
         status = 0;
         description.clear();
         let reply = match op {
-            0 => return outcome(&state, &dst),
+            0 => return files.save(&state,&dst),
             1 => fs::symlink_metadata(path)
                 .map(|m| {
                     ty = kind(m.file_type());

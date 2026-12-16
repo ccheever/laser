@@ -1,0 +1,55 @@
+// Both launch and later clock switches interpret all nonzero words as held.
+@export_abi
+pub fn gaw_held(word: u32) -> bool:
+	return word!=0
+
+// The host reserves storage. Growth publishes only after clearing the
+// previously inaccessible suffix. A shrink leaves every retained byte.
+@export_abi
+pub fn gaw_resize(old: u32, edit bytes: Slice[u8]) -> u32:
+	if old<bytes.len:
+		for i in old..<bytes.len: bytes[i]=0
+	return bytes.len
+
+@export_abi
+pub fn gaw_mixer() -> u32:
+	return ply_bank(plain: false, seeded: false, failed: false)
+
+@export_abi
+pub fn gaw_plain() -> u32:
+	return ply_bank(plain: true, seeded: false, failed: false)
+
+@export_abi
+pub fn gaw_pause(bits: u32) -> u32:
+	return bits
+
+@export_abi
+pub fn gaw_volume(failed: bool) -> u32:
+	if failed: return 1
+	return 0
+
+@export_abi
+pub fn gaw_count(counts: Slice[u64], which: u32) -> u64:
+	if which>=counts.len: return 18446744073709551615
+	return counts[which]
+
+@export_abi
+pub fn gaw_words(keys: u32) -> u32:
+	return 5*keys
+
+@export_abi
+pub fn gaw_length(receipt: Slice[u8]) -> u32:
+	return receipt.len
+
+// The web ABI narrows host lengths before computing word counts.
+// Return one beyond the u32 domain when checked multiplication fails.
+@export_abi
+pub fn gaw_abi_len(length: u64) -> u32:
+	return as_u32(length&4294967295)
+
+@export_abi
+pub fn gaw_ledger(length: u64, checked: bool) -> u64:
+	let keys=gaw_abi_len(length)
+	if keys<=858993459: return as_u64(gaw_words(keys))
+	if checked: return 4294967296
+	return (as_u64(keys)*5)&4294967295

@@ -1,0 +1,57 @@
+
+fn cp_data_probe_url(pattern, orig, fragment: Slice[u8], same, accepts: bool, wanted: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	let n=cp_data_redirect_url(pattern:, orig:, fragment:, same:, accepts:, edit dst: buf.as_mut_slice())
+	return n==wanted.len and buf.as_slice().eq_at(0,wanted)
+
+fn cp_data_probe_depth(depth: u32) -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u32,264]=fixed_new()
+	for i in 0..<depth:
+		t[i*4]=5
+		t[i*4+1]=i+1
+	return cp_data_types_compatible(old: t.as_slice(), fields: t.as_slice(), fresh: t.as_slice(), names: t.as_slice(), left: 0, right: 0)
+
+fn cp_data_probe_show(n: u32, same, landed: bool) -> u32:
+	facets no_gc
+	let shown=cp_session_data_show(select: 2048, resource: true, answer_list: true, held_list: true, landing: true, same_resource: true, same_held: true, same_reply: same)
+	if landed!=shown: return CP_DATA_NONE
+	if not shown and cp_session_data_rested(data: true, select: 2048, record_value: true): return 0
+	return 1
+
+// The fixture's provider charges one record each for answer, Then and
+// Queue. Slot 1 holds the answer and slot 0 is n. A fresh head
+// consumes one waiting item.
+fn cp_data_probe_delivery(count, budget: u32, committed: bool, refused, due, waiting, now: u32, writes: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let receipt=cp_session_data_receipt(ok: budget!=0, outcome: budget!=0, consumed: budget!=0, attempted: false, recovered: false)
+	if committed!=(receipt==1): return false
+	if receipt==0: return refused==0 and now==0 and writes.len==0 and due==0 and waiting==count-1
+	if now!=35: return false
+	var left=budget-1
+	var error: u32=0
+	var armed: u32=0
+	var queued=count-1
+	var changed=false
+	for i in 0..<2:
+		let cmd=cp_data_deliver(i)
+		if cmd!=cp_data_step(i): return false
+		if left==0:
+			error=cp_data_refuse(due: i, refused: false)
+			if cp_data_rearm(due: i, error: 1): armed=1
+			else: armed=2
+			break
+		left-=1
+		if cmd==1: changed=true
+		if cmd==2: queued-=1
+	if error!=refused or armed!=due or queued!=waiting: return false
+	if not changed: return writes.len==1 and writes[0]==1
+	var slots: FixedArray[u32,2]=fixed_new()
+	slots[0]=1
+	slots[1]=0
+	let n=cp_data_writes(edit slots: slots.as_mut_slice(), extra: 1)
+	if writes.len!=n: return false
+	for i in 0..<n:
+		if as_u32(writes[i])!=slots[i]: return false
+	return true

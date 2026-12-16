@@ -1,0 +1,54 @@
+// The first triangle is the xy unit triangle. Both ends are in front.
+// The probe checks a maximum loan limit without allocating that many
+// records. Rounded contacts don't require a polygon buffer.
+@export_abi
+fn p3_budget_probe(mode, limit: u32) -> u32:
+	facets fuel
+	if mode==7:
+		var patch=p3_convex_empty(gm_v3_z())
+		patch.count=limit
+		return p3_patch_capture(p: patch, a: 1, b: 2, ai: 0, bi: 0).count
+	if mode==8:
+		var row=p3_patch_create(a: 1, b: 2, ai: 0, bi: 0, nx: 0.0, ny: 0.0, nz: 1.0)
+		row.count=limit
+		if p3_patch_nearest(row:).found: return 1
+		return 0
+	var src: FixedArray[u32, 14]=fixed_new()
+	var table: FixedArray[u32, 57]=fixed_new()
+	var tmp: FixedArray[u32, 6]=fixed_new()
+	src[0]=3
+	src[1]=1
+	src[5]=0x3f800000
+	src[9]=0x3f800000
+	src[12]=1
+	src[13]=2
+	if p3_mesh_seal(src: src.as_slice(), edit s: table.as_mut_slice(), edit tmp: tmp.as_mut_slice())!=0: return 127
+	let blank=gm_v3_zero()
+	var mesh=P3ConvexFrame(tag: 4, radius: 0.0, half: blank, centre: blank, x: gm_v3_x(), y: gm_v3_y(), z: gm_v3_z())
+	var ball=mesh
+	ball.tag=1
+	ball.radius=0.25
+	ball.centre=GMV3(x: 0.25, y: 0.25, z: 0.125)
+	let request=P3GeoMeshRequest(cluster: 0, last: blank, slop: 0.01, side: blank, has_side: false, travel: P3GeoTravel(present: false, a: blank, b: blank), seed: false)
+	let s=table.as_slice()
+	let points=s.take(0)
+	var scratch=p3_scratch_create(key: 1, limit: 0)
+	scratch.limit=limit
+	if mode==0:
+		return p3_owned_contact(a: ball, sa: points, b: ball, sb: points, last: blank, cap: 32, handicap: false, single: false, limit:).status
+	if mode==1:
+		return p3_owned_mesh_contact(frame: mesh, s:, shape: ball, points:, request:, edit scratch:).status
+	if mode==3:
+		return p3_part_contact(a: ball, sa: points, ai: 0, b: mesh, sb: s, bi: 0, request:, cap: 32, handicap: false, single: false, edit scratch:).status
+	if mode==4 or mode==5:
+		mesh.tag=0
+		ball.tag=0
+		if mode==4: ball.tag=limit
+		if mode==5: mesh.tag=limit
+		return p3_part_contact(a: ball, sa: points, ai: 0, b: mesh, sb: s, bi: 0, request:, cap: 32, handicap: false, single: false, edit scratch:).status
+	if mode==6:
+		let result=p3_part_contact(a: ball, sa: points, ai: 0, b: mesh, sb: s, bi: 1, request:, cap: 32, handicap: false, single: false, edit scratch:)
+		if result.status!=7: return 128
+		if f32_to_bits(result.patch.n.x)!=0: return 129
+		return 0
+	return p3_owned_source_contact(reverse: false, frame: mesh, s:, shape: ball, points:, request:, edit scratch:).status

@@ -1,0 +1,105 @@
+use super::*;
+
+impl Encoder {
+    pub(super) fn legacy_barriers(
+        &self,
+        buffers: &[vk::BufferMemoryBarrier2<'_>],
+        images: &[vk::ImageMemoryBarrier2<'_>],
+    ) -> u64 {
+        let mut q = vec![(buffers.len() + images.len()) as u64, 0];
+        let mut append = |s: vk::PipelineStageFlags2,
+                          a: vk::AccessFlags2,
+                          d: vk::PipelineStageFlags2,
+                          b: vk::AccessFlags2,
+                          i: usize| {
+            q.extend([s.as_raw(), a.as_raw(), d.as_raw(), b.as_raw(), i as u64, 0]);
+        };
+        for (i, b) in buffers.iter().enumerate() {
+            append(
+                b.src_stage_mask,
+                b.src_access_mask,
+                b.dst_stage_mask,
+                b.dst_access_mask,
+                i,
+            )
+        }
+        for (i, b) in images.iter().enumerate() {
+            append(
+                b.src_stage_mask,
+                b.src_access_mask,
+                b.dst_stage_mask,
+                b.dst_access_mask,
+                i + buffers.len(),
+            )
+        }
+        use ash::vk::Handle;
+        let trailer = q.len();
+        q.extend([self.cmd.as_raw(), buffers.len() as u64, 0]);
+        match laser::gv_access_legacy(&mut q).unwrap() {
+            0 => {}
+            1 => panic!("unlowered Vulkan stage"),
+            2 => panic!("unlowered Vulkan access"),
+            _ => unreachable!(),
+        }
+        let cmd = vk::CommandBuffer::from_raw(q[trailer + 2]);
+        let mut start = 0;
+        while start < q[0] as usize {
+            let first = &q[2 + start * 6..];
+            let end = (first[5] / 2) as usize;
+            let (src, dst) = (first[0] as u32, first[2] as u32);
+            let mut bs = vec![];
+            let mut ims = vec![];
+            for r in q[2 + start * 6..2 + end * 6].chunks_exact(6) {
+                let i = r[4] as usize;
+                let a = vk::AccessFlags::from_raw(r[1] as u32);
+                let d = vk::AccessFlags::from_raw(r[3] as u32);
+                if r[5] & 1 == 0 {
+                    let b = &buffers[i];
+                    bs.push(
+                        vk::BufferMemoryBarrier::default()
+                            .src_access_mask(a)
+                            .dst_access_mask(d)
+                            .src_queue_family_index(b.src_queue_family_index)
+                            .dst_queue_family_index(b.dst_queue_family_index)
+                            .buffer(b.buffer)
+                            .offset(b.offset)
+                            .size(b.size),
+                    );
+                } else {
+                    let b = &images[i];
+                    ims.push(
+                        vk::ImageMemoryBarrier::default()
+                            .src_access_mask(a)
+                            .dst_access_mask(d)
+                            .src_queue_family_index(b.src_queue_family_index)
+                            .dst_queue_family_index(b.dst_queue_family_index)
+                            .image(b.image)
+                            .old_layout(b.old_layout)
+                            .new_layout(b.new_layout)
+                            .subresource_range(b.subresource_range),
+                    );
+                }
+            }
+            start = end;
+            #[cfg(test)]
+            self.cx
+                .trace
+                .borrow_mut()
+                .lowered(src, dst, &mut bs, &mut ims);
+            native!(self.cx, Barrier);
+            // SAFETY: K supplied a batch of the original live barriers outside the pass.
+            unsafe {
+                self.cx.raw.cmd_pipeline_barrier(
+                    cmd,
+                    vk::PipelineStageFlags::from_raw(src),
+                    vk::PipelineStageFlags::from_raw(dst),
+                    vk::DependencyFlags::empty(),
+                    &[],
+                    &bs,
+                    &ims,
+                );
+            }
+        }
+        q[1]
+    }
+}

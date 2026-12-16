@@ -1,0 +1,14 @@
+fn tui_face_case(flags: u32,expected: Slice[u8]) -> bool:
+	facets fuel
+	let unix=(flags&1)!=0
+	let dev=(flags&2)!=0
+	let builder=(flags&4)!=0
+	var outbox: FixedArray[u8, 768]=fixed_new()
+	let n=tui_facade(unix:,dev:,builder:,edit dst: outbox.as_mut_slice().take_mut(0))
+	if n!=expected.len: return false
+	if tui_facade(unix:,dev:,builder:,edit dst: outbox.as_mut_slice().take_mut(n-1))!=n: return false
+	if outbox[n-1]!=0: return false
+	if tui_facade(unix:,dev:,builder:,edit dst: outbox.as_mut_slice().take_mut(n))!=n: return false
+	for i in 0..<n:
+		if expected[i]!=outbox[i]: return false
+	return true

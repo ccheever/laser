@@ -1,0 +1,50 @@
+// Existing two-word fixtures exercise the native cursor.
+fn ad_scan(edit cursor: Slice[u32], total: u32, present: bool, name, value: Slice[u8], sealed: bool, handle: Slice[u8]) -> u32:
+	facets fuel
+	if cursor.len!=2: return 3
+	var job=AdNames(row: as_u64(cursor[0]), pos: 0, phase: cursor[1])
+	let op=ad_classify(edit cursor: job, total: as_u64(total), present:, name:, value:, sealed:, handle:)
+	cursor[0]=as_u32(job.row)
+	cursor[1]=job.phase
+	return op
+
+pub fn test_ad_header_count() -> bool:
+	var j=AdNames(row: 4294967295, pos: 0, phase: 0)
+	let n=ad_classify(edit cursor: j, total: 4294967296, present: true, name: b"Cookie", value: b"", sealed: false, handle: b"")
+	return n==0 and j.row==4294967296 and j.phase==1 and ad_drain(busy: false, count: 4294967296)
+
+fn ad_match(edit j: AdNames, count, size, other: u64, a, b: Slice[u8]) -> u32:
+	facets fuel
+	return ad_grant(edit job: j, count:, size:, peer_size: other, part: a, peer: b)
+
+pub fn test_ad_grant_windows() -> bool:
+	var j=AdNames(row: 7, pos: 8, phase: 0)
+	if ad_match(edit j:, count: 2, size: 2, other: 0, a: b"", b: b"")!=1 or j.row!=0 or j.pos!=0 or j.phase!=1: return false
+	if ad_match(edit j:, count: 2, size: 2, other: 1, a: b"a", b: b"a")!=1 or j.row!=1: return false
+	if ad_match(edit j:, count: 2, size: 2, other: 2, a: b"a", b: b"a")!=1 or j.pos!=1: return false
+	if ad_match(edit j:, count: 2, size: 2, other: 2, a: b"b", b: b"b")!=2 or j.pos!=0 or j.phase!=2: return false
+	if ad_match(edit j:, count: 2, size: 2, other: 2, a: b"a", b: b"a")!=2 or j.pos!=1: return false
+	if ad_match(edit j:, count: 2, size: 2, other: 2, a: b"b", b: b"b")!=4: return false
+	j.pos=0
+	if ad_match(edit j:, count: 2, size: 2, other: 2, a: b"aa", b: b"ab")!=5: return false
+	if ad_match(edit j:, count: 2, size: 2, other: 3, a: b"aa", b: b"aa")!=5: return false
+	j.phase=1
+	if ad_match(edit j:, count: 2, size: 2, other: 2, a: b"aa", b: b"ab")!=3 or j.row!=2: return false
+	return ad_match(edit j:, count: 2, size: 2, other: 2, a: b"aa", b: b"aa")==6
+
+pub fn test_ad_grant_boundary() -> bool:
+	var j=AdNames(row: 0, pos: 0, phase: 0)
+	if ad_match(edit j:, count: 0, size: 0, other: 0, a: b"", b: b"")!=3: return false
+	if ad_match(edit j:, count: 1, size: 0, other: 0, a: b"", b: b"")!=2: return false
+	if ad_match(edit j:, count: 1, size: 0, other: 0, a: b"", b: b"")!=4: return false
+	j.phase=3
+	if ad_match(edit j:, count: 1, size: 0, other: 0, a: b"", b: b"")!=6: return false
+	j.phase=1
+	if ad_match(edit j:, count: 1, size: 1, other: 1, a: b"", b: b"")!=6: return false
+	if ad_match(edit j:, count: 1, size: 1, other: 1, a: b"ab", b: b"ab")!=6: return false
+	if ad_match(edit j:, count: 1, size: 1, other: 1, a: b"a", b: b"ab")!=6: return false
+	j.pos=4294967295
+	if ad_match(edit j:, count: 1, size: 1, other: 1, a: b"a", b: b"a")!=6: return false
+	j.row=4294967295
+	let op=ad_match(edit j:, count: 4294967296, size: 4294967296, other: 4294967296, a: b"a", b: b"a")
+	return op==2 and j.pos==0 and j.phase==2

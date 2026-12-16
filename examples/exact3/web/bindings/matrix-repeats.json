@@ -1,9 +1,9 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "sha256": "7016932c7536a23aa762170406c15ddd77ebea289bd9e01b2f84ac9f05317178",
+  "sha256": "ea3e7810f6a6b143f410f7aa84a8b53202ce9dd188b826e11e11b2b1914a251a",
   "linked": {
     "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test bindings_matrix_probe -- --exact bindings_matrix_pair --nocapture",
     "exit": 0,
@@ -63,13 +63,13 @@
   },
   "stock": {
     "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --manifest-path $TMPDIR/reference/Cargo.toml -p exact-static-web --test bindings_matrix_probe -- --exact bindings_matrix_pair --nocapture",
-    "exit": 1,
-    "passed": 99,
+    "exit": 0,
+    "passed": 100,
     "trials": [
       {
-        "exit": 101,
-        "passed": 9,
-        "output": "    Blocking waiting for file lock on package cache\n    Blocking waiting for file lock on package cache\n    Blocking waiting for file lock on package cache\n   Compiling ring v0.17.14\n   Compiling exact-trust v0.1.0 ($TMPDIR/reference/trust)\n   Compiling exact-delivery v0.1.0 ($TMPDIR/reference/delivery)\n   Compiling exact-static-web v0.1.0 ($TMPDIR/reference/web)\n    Finished `test` profile [unoptimized] target(s) in 1m 00s\n     Running tests/bindings_matrix_probe.rs ($TMPDIR/test/debug/build/exact-static-web/d9931e0a131c4c92/out/bindings_matrix_probe-d9931e0a131c4c92)\n\nrunning 1 test\nstep 5 returned [Diagnostic { id: \"web.static-required\", class: Finding, severity: Error, message: \"Style(BadColor { style: TextColor })\", range: Some(Range { file: \"app/app.contract\", start: 419, end: 424, line: 16, column: 20 }), lost: Some(\"No site is published.\"), expected: None, actual: Some(\"style `color` (binding:21)\"), related: [], host_fact: Some(HostFact { host: \"web\", fact: \"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.\" }), fixes: [Fix { title: \"Remove the named requirement or add its web lowering\", applicability: None, action: Command { argv: [\"exact\", \"--static-web\", \"build\", \"APP\", \"--out\", \"DIRECTORY\"] } }], doc: \"web/README.md#refusals\", consequences: [] }]\nPAIR 9/10\n\nthread 'bindings_matrix_pair' (1034569617) panicked at web/tests/bindings_matrix_probe.rs:554:5:\nassertion `left == right` failed\n  left: 9\n right: 10\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\ntest bindings_matrix_pair ... FAILED\n\nfailures:\n\nfailures:\n    bindings_matrix_pair\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 2.58s\n\nerror: test failed, to rerun pass `-p exact-static-web --test bindings_matrix_probe`"
+        "exit": 0,
+        "passed": 10,
+        "output": "PAIR 10/10"
       },
       {
         "exit": 0,

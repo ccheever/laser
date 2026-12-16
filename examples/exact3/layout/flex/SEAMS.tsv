@@ -1,4 +1,4 @@
 seam	kind	rows waiting	lines waiting	state
-distribution::Target	storage	layout/flex/src/distribution.rs,layout/flex/src/fast_path.rs,layout/flex/src/layout.rs,layout/flex/src/layout/cold.rs	2821	published
-FlexExtras::pending_oof	storage	layout/flex/src/layout.rs,layout/flex/src/layout/cold.rs	2064	open
-FlexFrame::children	callback	layout/flex/src/lib.rs	287	open
+distribution::Target	storage	layout/flex/src/distribution.rs,layout/flex/src/fast_path.rs,layout/flex/src/layout.rs,layout/flex/src/layout/cold.rs	2821	adopted
+FlexExtras::pending_oof	storage	layout/flex/src/layout.rs,layout/flex/src/layout/cold.rs	2064	adopted
+FlexFrame::children	callback	layout/flex/src/lib.rs	287	adopted

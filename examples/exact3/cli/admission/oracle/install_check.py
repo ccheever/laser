@@ -22,16 +22,47 @@ def install(oracle,target,with_sites=False):
     target.write_text(text)
     overlay=target.with_name('check_overlays.rs')
     text=overlay.read_text()
-    overlay.write_text(text[:text.index('pub(super) fn read(')]+(adapter/'overlays.rs').read_text())
+    vendor=oracle.parent/'vendor/session'
+    def loan(name):
+        return (vendor/name).read_text().replace('use session_bindings::ffi as k;', 'use crate::bridge::library as k;')
+    keys='mod keys { use std::{fs,io,path::{Path,PathBuf}};\n'+loan('keys.rs')+'\n}\n'
+    views=loan('views.rs').split('#[derive(Default)]\npub(crate) struct Observations')[0]
+    overlay.write_text(text[:text.index('pub(super) fn read(')]+keys+'use std::sync::Arc;\n'+
+                       views+(adapter/'overlays.rs').read_text())
     if not with_sites: return
     admit=target.with_name('check_admit.rs')
     text=admit.read_text()
+    alias='pub(super) type Sites = BTreeMap<String, BTreeSet<AdmissionSite>>;'
+    assert text.count(alias)==1
+    text=text.replace(alias,(adapter/'site_map.rs').read_text())
     a=text.index('/// A target may supply')
     b=text.index('\n}',text.index('fn prop_id_by_key(',a))+2
     projection=(oracle.parent/'vendor/bytecode/tables.rs').read_text()
-    bodies='\n'.join((adapter/(name+'.rs')).read_text() for name in ['admit','context','paths'])
+    bodies='\n'.join((adapter/(name+'.rs')).read_text() for name in ['admit','context','paths','guidance'])
     admit.write_text(text[:a]+'mod cli_projection {\nextern crate alloc;\n'+projection+'}\n'+bodies+text[b:])
     install_report(oracle,target)
+    source=target.read_text()
+    a=source.index('                admission_sites\n')
+    b=source.index('                    .insert(id);',a)+len('                    .insert(id);')
+    source=source[:a]+'                admission_sites.add(&key, Some(id));'+source[b:]
+    a=source.index('                    |k| {',source.index('admit::push_admission_missing('))
+    b=source.index('                    &mut findings,',a)
+    assert 'exact_macos::format_refusal_guidance(k).1' in source[a:b]
+    source=source[:a]+'                    |key| admit::platform_guidance(key,preview),\n'+source[b:]
+    source=source.replace('Some(text) => session.check_path_source(&path, &text),','''Some(text) => check_provider("",true,|op,flags|{
+                assert_eq!((op,flags),(34,0));
+                let report=session.check_path_source(&path,&text);
+                let refused=!report.ok;
+                (report,refused)
+            }),''')
+    source=source.replace('let compiled = session.check_target(&path, platform, &mut report.files);','''let compiled = check_provider(host,false,|op,flags|{
+                assert!(matches!((op,flags),(25,3)|(25,7)));
+                let value=session.check_target(&path, platform, &mut report.files);
+                let refused=value.is_err();
+                (value,refused)
+            });''')
+    tests=source.index('#[cfg(test)]')
+    target.write_text(source[:tests]+(adapter/'session.rs').read_text()+'\n'+source[tests:])
 
 def install_report(oracle,target):
     source=target.read_text()

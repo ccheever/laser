@@ -47,7 +47,7 @@ def modules(work,run,libs,capture):
     run('rustc','oracle/modules.rs','--edition=2021',*libs,'-o',work/'modules')
     rows=run(work/'modules')
     if capture:
-        Path('oracle/modules.tsv').write_text(rows)
+        (work/'modules.tsv').write_text(rows)
     assert rows==Path('oracle/modules.tsv').read_text()
 
 def bundle_tests(stage):

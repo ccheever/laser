@@ -1,20 +1,20 @@
 {
   "inputs": {
-    "replay": "73314391326461d67fb9d5ae5f70fd42d14660f5cfbc39bc4fd4d7117df2c6b7",
+    "replay": "beb35160c9e98a887b555e3816555f68e8cade0d3b594beb67e50a1baac7f419",
     "files": {
       "mesh/oracle/codec.lsrk": "9a850a687db04e08a0635e074a3c48dc2737821aa576a9ea8194198535ebfdce",
-      "mesh/oracle/features.lsrk": "8d10416f387dcb7c2786f8b65bc69a2cd4b2e69e6d6de93d862cf4eb51294b7c",
+      "mesh/oracle/features.lsrk": "71a1843540664809a91ee65f94e90f209cebf66ce44999cc0aeb609280252f2e",
       "mesh/oracle/replay.lsrk": "b2cd84eb046c411d6fd904c6ef97ddd43375db7f99051f0e8ae74c15f1dc196d",
-      "mesh/oracle/mutations.tsv": "198a29b2cfcec35bc2c1ecd2b193576cef8ea01ca35a3c9f68154dfa8b069aae",
+      "mesh/oracle/mutations.tsv": "fb0ddeb805511b77cc6e9823f1169759afe80acdaee40fa18ea138f57d38e2b4",
       "mesh/oracle/tables.txt": "5b7f7e3b75102b89f4105a8bc47c00ae758bbc01c93fd3423cee97c4755014cf",
       "mesh/oracle/features.txt": "4598bba2357ccc9723f78dfb963170b90f5fc8873bede568b27cc3f984b54b3e",
       "mesh/oracle/codec.hex": "1b8e63abad2c7ceea3ae3be75ed122e9de5650391ae0be91efce6b76f27a4575",
       "mesh/oracle/replay.mjs": "c5bd29e4b7889aabc0b50f6a623c66e6db28798fb87fb2218bf860fa7012f8cf"
     }
   },
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "production": "1a333dd8f5883d67cef88735dfbeef440eea87dae47753eae29dedd3f25761ed",
+  "production": "35699e5afe344596e788b7789a46d3933a2de9f0d2918e9f996a79b297e245a0",
   "rejected": [
     "normal",
     "finite",
@@ -104,6 +104,8 @@
     "skip_stride",
     "skip_backwards",
     "skip_triangle",
-    "skip_progress"
+    "skip_progress",
+    "topology",
+    "admission_abi"
   ]
 }

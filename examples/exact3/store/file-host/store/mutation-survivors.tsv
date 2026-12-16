@@ -1,2 +1,3 @@
 file	line	was	became	equivalence
 store/store.lsrk	55	>=	>	At equality limit minus used is zero, the same value as the saturated return.
+store/held.lsrk	13	18446744073709551615	18446744073709551614	The lower ceiling sends the exact u64 maximum to the saturation return. The value is identical.

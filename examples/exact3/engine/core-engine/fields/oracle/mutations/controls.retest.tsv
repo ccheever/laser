@@ -1,0 +1,5 @@
+file	line	column	was	became	result
+controls.lsrk	35	14	and	or	refused
+controls.lsrk	70	43	true	false	refused
+controls.lsrk	71	5	x!=x	false	accepted
+controls.lsrk	72	47	true	false	refused

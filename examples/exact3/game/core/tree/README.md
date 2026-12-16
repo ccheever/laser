@@ -4,19 +4,19 @@ The [group ledger](coverage.csv) distinguishes implemented behavior from the tar
 
 | Rust in game/core | K interface | State and publication |
 |---|---|---|
-| Links, InHierarchy | GcTreeLinks, gc_tree_place | Tree keeps parent, previous, next, first and last in attachment order. An empty row is absent. Derived membership marks follow placement. |
+| Links, InHierarchy | GcTreeLinks, gc_tree_place, gc_tree_encode | Tree keeps parent, previous, next, first and last in attachment order. An empty row is absent. Derived membership marks follow placement. K writes each row's saved bytes; the derived decode, skip, shape and about stay in Rust. |
 | WorldMatrix, Rebuild for WorldPose, WorldMatrix, InHierarchy | GcPoseAffine, gc_pose_affine_columns, gc_tree_rebuild | Tree walks from roots. Pose provides value arithmetic. The store holds only parented derived poses and matrices for shear. |
 | ParentRefused (Dead, ItsOwnParent, Cycle, Singular, NotFinite) | GcParentRefused, gc_tree_message | Caller gets reason and offending handles. Rejection publishes no transform, links or break. |
 | LinkRule (Dead, NotReciprocal, NotAnEnd, NotInItsParentsList, Cycle) | GcLinkRule, gc_tree_message | Validation reports the first offending row and any dead handle before load commits. |
 | HierFault, HierWork | GcHierFault, GcHierWork | Simulation owns the development bit mask in declaration order and eight u64 counters. |
 | Hier, fault, inject, count, work, reset, resume | gc_tree_fault, gc_tree_inject, gc_tree_count, gc_tree_work, gc_tree_reset, gc_tree_resume | Tree owns requests and reusable scratch. Resume releases pending changes. |
-| Epochs, start_over | gc_tree_start_over, gc_tree_epoch, gc_tree_apply_breaks | Presentation keeps per-index serials, reset revision and pending breaks outside saves. K decides whether a restart clears them (the owner truncates its Vec) and writes the one slot the owner lends for a break. |
+| Epochs, start_over | gc_tree_start_over, gc_tree_epoch_slot, gc_tree_epoch, gc_tree_apply_breaks | Presentation keeps per-index serials, reset revision and pending breaks outside saves. K decides whether a restart clears them (the owner truncates its Vec), chooses the length the table must reach and the slot a break writes, and writes the one slot the owner lends. |
 | World::set_parent, set_parent_keep_world | gc_world_set_parent, gc_world_set_parent_keep_world | Tree checks life, cycle and unchanged parent before any inverse, then publishes edits and queues a break. |
 | World::parent, children, descendants | gc_world_parent, gc_world_children, gc_world_descendants | Borrowed link reads. Depth first excludes the starting entity. Every handle carries a presence bit. |
 | Children, Iterator::next, DoubleEndedIterator::next_back | GcChildren, gc_tree_next, gc_tree_next_back | Cursor owns both remaining ends and their presence. Neither operation retains a loan. |
 | World::forge_links | gc_world_forge_links | Development replacement through the same row writer. |
 | Read::parent, children, descendants | gc_read_parent, gc_read_children, gc_read_descendants | Reads records a row dependency for parent and a column dependency for iteration. |
-| Read::pose_epoch, epochs_start_over | gc_read_pose_epoch, gc_read_epochs_start_over | Epoch and life dependencies for an index, reset for the strict revision test. |
+| Read::pose_epoch, epochs_start_over | gc_read_epoch_slot, gc_read_pose_epoch, gc_read_epochs_start_over | Epoch and life dependencies for an index, reset for the strict revision test. K decides whether a live entity's slot lies inside the table; the owner lends that slot or nothing. |
 | World::pose_now | gc_world_pose_now | Tree folds current local transforms up to the root. No value without a local. |
 | Read::poses_marked | gc_read_poses_marked | Store lends ordered presence marks. Reads observes WorldPose and lives. |
 | collect, seeded_exit, place, union | gc_tree_collect, gc_tree_seeded_exit, gc_tree_place, gc_tree_union | Tree owns dirty indices, sorted merge cursors, comparison charges and placement effects. |
@@ -66,7 +66,9 @@ gc_tree_root), and only K's own World specialization, which stores live
 handles alone, reads the all-ones word as absence. On load, dead-link
 masks distinguish a forged all-ones handle from absence while an earlier
 row checks a neighbor. Rust's epochs can reach index u32::MAX for a
-forged descendant; the owner lends the one slot, not the whole vector. If a saved owner is
+forged descendant; K chooses the slot and the length the table must
+reach, and the owner resizes and lends that one slot, not the whole
+vector. If a saved owner is
 missing, K returns rule 7 before checking the relation and the adapter
 raises the original store-invariant panic. The normal store admits only
 live owners. The u32 ABI checks scalar counts and loan lengths before
@@ -96,7 +98,9 @@ Bun are needed for the full check.
 
 * `./check.sh build` needs no Rust checkout. It verifies and builds the
   production join on native64 and wasm32. The order is base/join,
-  base/data.join, world/join, pose/join, then [join](join).
+  base/data.join, the shared look buffer (which the World's Shown
+  publisher borrows, joined with its exports private as the world group
+  joins it), world/join, pose/join, then [join](join).
 * `./check.sh` regenerates the vectors, checks the committed bytes,
   compares the complete hierarchy test list in both runs and exercises
   the native library via the unchanged core and camera tests. It writes
@@ -109,6 +113,13 @@ Bun are needed for the full check.
   It compares public reads and all 19 load vectors against both crates.
   Each ABI entry needs a successful call and a separate test that skips it. The
   receipt distinguishes a changed result from a missing call.
+  The compiler `laser --version` reports must equal K_PIN, and
+  LASER_PIN and `$KPORT/compiler-pin` wherever they exist, at the start
+  and again at the end; the receipt lists the sources compared. Every
+  `laser test` call reads the JSON report and requires exit status 0,
+  `ok`, the one entry asked for `complete` and every test run (an
+  `invalidated` entry is a failure), or, for the mutant file, exactly
+  the seeded mutants failed.
 * `./check.sh replay` stops after writing replay.json in the printed
   work directory. It omits the integration overlay and leaves the
   checked-in receipt alone.
@@ -148,13 +159,13 @@ oracle, checks and unchanged dependency snapshots earn no coverage.
 
 | Files | Lines |
 |---|---:|
-| Tree K including the private index declaration | 1,609 |
+| Tree K including the private index declaration | 1,664 |
 | Vendored game/data and game/math snapshots | 1,395 |
-| Rust harness and benchmark in oracle | 732 |
-| Private K probes and vector drivers in oracle | 1,227 |
-| Python, Node and shell harness including check.sh | 630 |
+| Rust harness and benchmark in oracle | 759 |
+| Private K probes and vector drivers in oracle | 1,449 |
+| Python, Node and shell harness including check.sh | 702 |
 | Rust transport and generic store drivers in oracle/adapter | 1,038 |
-| Python overlay and integration runner in oracle/adapter | 466 |
+| Python overlay and integration runner in oracle/adapter | 522 |
 
 [Research](research.md) records the cases, mutation sample, failures
 and limits of the timing comparison. The raw sample in
@@ -164,5 +175,11 @@ probes. [oracle/sample3.tsv](oracle/sample3.tsv) records the compiler update swe
 335a4d45: 30 faults in each of ten files, 68 accepted by the replay of
 that day. Each is now refused by a Rust-recorded vector or a K test, or
 listed with the reason it is the same program in
-[mutation-survivors.tsv](mutation-survivors.tsv). The check repeats every
-fault of the three samples that is not listed there.
+[mutation-survivors.tsv](mutation-survivors.tsv).
+[oracle/sample5.tsv](oracle/sample5.tsv) records the third audit's
+sweep on 3214567e (seed 1) of the files that round edited: api.lsrk,
+roots.lsrk, and hier.lsrk twice, before and after its two new functions
+moved to the end of the file. [oracle/sample6.tsv](oracle/sample6.tsv)
+is a second api.lsrk sweep with seed 2. The check repeats every
+accepted fault of the five samples that is not listed as the same
+program.

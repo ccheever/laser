@@ -44,6 +44,12 @@ fn main() {
         println!("{:?},", std::str::from_utf8(&key[..n as usize]).unwrap());
     }
     println!("];");
+    println!("pub(crate) const AST_IO_CODES:[&str;6]=[");
+    for index in 0..6 {
+        let n = ast::ast_io_label(index, &mut key).unwrap();
+        println!("{:?},", std::str::from_utf8(&key[..n as usize]).unwrap());
+    }
+    println!("];");
     println!("const IMPACT_NAMES:[&str;6]=[");
     for tag in 1..=6 {
         let n = ast::ast_impact_encode(tag, &mut key).unwrap() as usize;

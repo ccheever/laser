@@ -1,27 +1,28 @@
-file	seeded	refused	timeout	survived
-authority.lsrk	1	1	0	0
-canvas_performance.lsrk	40	40	0	0
-code.lsrk	36	36	0	0
-common.lsrk	40	39	0	1
-decode.lsrk	40	39	0	1
-delivery.lsrk	40	39	0	1
-device.lsrk	40	39	0	1
-device_table.lsrk	2	2	0	0
-format.lsrk	19	13	0	6
-layout.lsrk	0	0	0	0
-lib.lsrk	40	40	0	0
-media.lsrk	40	39	0	1
-page.lsrk	40	39	0	1
-plan.lsrk	40	40	0	0
-reader.lsrk	40	39	0	1
-row_deps.lsrk	40	37	0	3
-rows.lsrk	40	39	0	1
-scans.lsrk	40	39	0	1
-space.lsrk	40	39	0	1
-strings.lsrk	40	40	0	0
-surface_record.lsrk	40	39	0	1
-tools.lsrk	40	39	0	1
-types.lsrk	0	0	0	0
-values.lsrk	40	40	0	0
-viewport.lsrk	40	40	0	0
-viewport_reads.lsrk	40	40	0	0
+file	seeded	refused	timeout	survived	compiler_pin
+authority.lsrk	1	1	0	0	3214567e49a7c269f30b969994aa3e2fde1541a2
+canvas_performance.lsrk	40	40	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+code.lsrk	36	36	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+common.lsrk	40	39	0	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+decode.lsrk	40	39	0	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+delivery.lsrk	40	39	0	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+device.lsrk	40	39	0	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+device_table.lsrk	2	2	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+format.lsrk	19	13	0	6	91ed8193ec878057442a32463ff2c33e4a7b57be
+layout.lsrk	0	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+lib.lsrk	40	40	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+linked.lsrk	3	3	0	0	3214567e49a7c269f30b969994aa3e2fde1541a2
+media.lsrk	40	39	0	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+page.lsrk	40	39	0	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+plan.lsrk	40	40	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+reader.lsrk	40	39	0	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+row_deps.lsrk	40	37	0	3	91ed8193ec878057442a32463ff2c33e4a7b57be
+rows.lsrk	40	39	0	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+scans.lsrk	40	39	0	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+space.lsrk	40	39	0	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+strings.lsrk	40	40	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+surface_record.lsrk	40	39	0	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+tools.lsrk	40	39	0	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+types.lsrk	0	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+values.lsrk	40	40	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+viewport.lsrk	40	40	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+viewport_reads.lsrk	40	40	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be

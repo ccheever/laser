@@ -13,3 +13,9 @@ def source():
 if __name__ == '__main__':
     import sys
     Path(sys.argv[1], 'clock_reads.lsrk').write_text(source())
+
+
+def drive():
+    code = Path('engine/clock.lsrk').read_text()
+    start = code.index('fn ce_clock_next(')
+    return code[start:code.index('\n\n', start)] + '\n'

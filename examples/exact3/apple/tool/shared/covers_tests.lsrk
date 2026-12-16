@@ -1,0 +1,50 @@
+from "types.lsrk" import AtSpan
+from "cargo_metadata.lsrk" import AtCargoRange
+from "input_paths.lsrk" import AtInputPath
+from "covered_inputs.lsrk" import AtCoveredInput
+from "snapshot_rows.lsrk" import AtWatchedInput
+from "exempt_roots.lsrk" import AtExemptRoot
+from "audit_paths.lsrk" import AtAuditPath, at_audit_path_new, at_audit_known, at_audit_exempt, at_audit_path_check
+
+@export_abi
+pub fn test_at_audit_known() -> bool:
+	facets fuel
+	var common: Arena[AtInputPath]=arena_new(0)
+	var files: Arena[AtWatchedInput]=arena_new(0)
+	var edges: Arena[AtCoveredInput]=arena_new(0)
+	var roots: Arena[u32]=arena_new(0)
+	let last: u32=4294967294
+	let missing: u32=4294967295
+	let key=AtSpan(start: 0, length: 1)
+	let package=AtCargoRange(first: 1, count: 1)
+	var row=at_audit_path_new(path: last, key:, package:)
+	if not roots.push(1) or not roots.push(2): return false
+	if not common.push(AtInputPath(path: last)): return false
+	if not at_audit_known(row:, common:, files:, edges:, roots:): return false
+	row.path=3
+	if at_audit_known(row:, common:, files:, edges:, roots:): return false
+	if not files.push(AtWatchedInput(path: 3, state: 0)): return false
+	if not files.push(AtWatchedInput(path: 4, state: missing)): return false
+	if not edges.push(AtCoveredInput(path: 3, root: 1)): return false
+	if at_audit_known(row:, common:, files:, edges:, roots:): return false
+	if not edges.push(AtCoveredInput(path: 3, root: 2)): return false
+	if not at_audit_known(row:, common:, files:, edges:, roots:): return false
+	row.path=4
+	if not edges.push(AtCoveredInput(path: 4, root: 2)): return false
+	if at_audit_known(row:, common:, files:, edges:, roots:): return false
+	var bytes: Arena[u8]=arena_new(0)
+	var exempt: Arena[AtExemptRoot]=arena_new(0)
+	if not bytes.push(1) or not exempt.push(AtExemptRoot(path: 1, key:)): return false
+	if at_audit_exempt(row:, exempt:, bytes:, canonical: key, resolved: false)!=missing: return false
+	return at_audit_exempt(row:, exempt:, bytes:, canonical: key, resolved: true)==0
+
+@export_abi
+pub fn test_at_audit_priority() -> bool:
+	let none: u32=4294967295
+	if at_audit_path_check(known: true, exempt: 0, unresolved: true, inside: true, canonical_inside: true, directory: true, link: false)!=2: return false
+	if at_audit_path_check(known: true, exempt: none, unresolved: false, inside: false, canonical_inside: false, directory: false, link: false)!=0: return false
+	if at_audit_path_check(known: false, exempt: 4294967294, unresolved: false, inside: false, canonical_inside: false, directory: false, link: false)!=0: return false
+	if at_audit_path_check(known: false, exempt: none, unresolved: false, inside: true, canonical_inside: true, directory: false, link: false)!=0: return false
+	if at_audit_path_check(known: false, exempt: none, unresolved: false, inside: false, canonical_inside: true, directory: true, link: false)!=1: return false
+	if at_audit_path_check(known: false, exempt: none, unresolved: false, inside: true, canonical_inside: false, directory: true, link: true)!=3: return false
+	return at_audit_path_check(known: false, exempt: none, unresolved: false, inside: false, canonical_inside: false, directory: false, link: false)==3

@@ -1,13 +1,28 @@
 use crate::gc;
 
 pub(super) fn checked(r: gc::GDReader) -> Result<gc::GDReader, DecodeError> {
-    let at = r.at as usize;
     match r.code {
-        0 => Ok(r),
+        0..=2 => decode_status(r.code, r.at, r.why).map(|_| r),
+        5 => Err(DecodeError::UnknownVariant {
+            ty: r.ty,
+            tag: r.tag,
+        }),
+        6 => Err(DecodeError::TooLong {
+            capacity: r.at as usize,
+            len: r.why as usize,
+        }),
+        code => panic!("delivery status {code}"),
+    }
+}
+
+fn decode_status(code: u32, at: u32, why: u32) -> Result<(), DecodeError> {
+    let at = at as usize;
+    match code {
+        0 => Ok(()),
         1 => Err(DecodeError::End { at }),
         2 => Err(DecodeError::Invalid {
             at,
-            what: match r.why {
+            what: match why {
                 1 => "a bool",
                 2 => "a length within the bytes",
                 3 => "a count within the bytes",
@@ -17,15 +32,7 @@ pub(super) fn checked(r: gc::GDReader) -> Result<gc::GDReader, DecodeError> {
                 _ => "valid shape",
             },
         }),
-        5 => Err(DecodeError::UnknownVariant {
-            ty: r.ty,
-            tag: r.tag,
-        }),
-        6 => Err(DecodeError::TooLong {
-            capacity: at,
-            len: r.why as usize,
-        }),
-        code => panic!("delivery status {code}"),
+        code => panic!("delivery decode status {code}"),
     }
 }
 
@@ -80,20 +87,10 @@ fn project_cues(src: &[u8], count: u32) -> Vec<Cue> {
 }
 
 impl Stream {
-    fn reserve(&mut self, s: gc::GcOutbox) {
-        self.data.resize(s.bytes as usize, 0);
-        self.rows.resize(s.rows as usize, 0);
-    }
     fn bytes(&self, count: u32, end: u32) -> Vec<u8> {
         let mut dst = vec![0; end as usize + 4];
         assert!(gc::gc_delivery_list(&self.data, count, end, &mut dst).unwrap());
         dst
-    }
-    fn snapshot(&self, count: u32, end: u32) -> Self {
-        Self {
-            data: self.data[..end as usize].to_vec(),
-            rows: self.rows[..count as usize].to_vec(),
-        }
     }
     fn open(src: &[u8], cue: bool) -> Result<(Self, gc::GDReader), DecodeError> {
         let mut stream = Self::default();
@@ -107,78 +104,121 @@ impl Stream {
     }
 }
 
-#[derive(Debug)]
-pub(crate) struct Outbox {
+// Short-lived exchange buffers for the portable K entry points. The
+// session owns all live state, including the row index and cue cache.
+struct Image {
     s: gc::GcOutbox,
     m: Stream,
     c: Stream,
-    slots: Vec<u32>,
 }
 
-impl std::ops::Deref for Outbox {
-    type Target = gc::GcOutbox;
-    fn deref(&self) -> &Self::Target {
-        &self.s
+pub(crate) struct Outbox(std::cell::RefCell<crate::pending::host::Session>);
+
+impl std::fmt::Debug for Outbox {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Outbox")
+            .field("messages", &self.messages())
+            .field("cues", &self.cues())
+            .field("digest", &self.digest())
+            .finish()
     }
 }
 
 impl Default for Outbox {
     fn default() -> Self {
-        Self {
-            s: gc::gc_outbox_new().unwrap(),
-            m: Stream::default(),
-            c: Stream::default(),
-            slots: vec![],
-        }
+        let mut session = crate::pending::host::Session::new(1).unwrap();
+        session.create(0).unwrap();
+        assert!(session.r#start(0).unwrap());
+        Self(std::cell::RefCell::new(session))
     }
 }
 
 impl Clone for Outbox {
     fn clone(&self) -> Self {
-        let s = gc::gc_outbox_snapshot(&self.s).unwrap();
-        Self {
-            s,
-            m: self.m.snapshot(s.messages, s.message_end),
-            c: self.c.snapshot(s.cues, s.cue_end),
-            slots: vec![],
-        }
+        let mut image = self.image();
+        image.s = gc::gc_outbox_snapshot(&image.s).unwrap();
+        Self::from_image(image)
     }
 }
+
 impl PartialEq for Outbox {
     fn eq(&self, b: &Self) -> bool {
-        gc::gc_outbox_equal(
-            &self.s,
-            &b.s,
-            &self.m.data,
-            &self.c.data,
-            &b.m.data,
-            &b.c.data,
-        )
-        .unwrap()
+        let a = self.image();
+        let b = b.image();
+        gc::gc_outbox_equal(&a.s, &b.s, &a.m.data, &a.c.data, &b.m.data, &b.c.data).unwrap()
     }
 }
 impl Eq for Outbox {}
 
 impl Outbox {
-    pub fn message(&mut self, message: Message) {
-        loop {
-            let r = gc::gc_outbox_message(
-                &self.s,
-                &mut self.m.data,
-                &mut self.m.rows,
-                message.tick.0,
-                message.topic.as_bytes(),
-                &message.payload,
-            )
-            .unwrap();
-            if r.status != 1 {
-                assert_eq!(r.status, 0);
-                self.s = r;
-                return;
-            }
-            self.m.reserve(r);
+    pub fn digest(&self) -> u64 {
+        self.0.borrow_mut().r#digest(0).unwrap()
+    }
+
+    fn image(&self) -> Image {
+        let mut host = self.0.borrow_mut();
+        let mut words = [0; 5];
+        assert!(host.r#describe(0, &mut words).unwrap());
+        let mut s = gc::gc_outbox_new().unwrap();
+        s.digest = words[0];
+        s.messages = words[1] as u32;
+        s.cues = words[2] as u32;
+        s.message_end = words[3] as u32;
+        s.cue_end = words[4] as u32;
+        let mut read = |cue, count, end| {
+            let mut data = vec![0; end];
+            let mut rows = vec![0; count];
+            assert!(host.r#read(0, cue, &mut data, &mut rows).unwrap());
+            Stream { data, rows }
+        };
+        Image {
+            s,
+            m: read(false, s.messages as usize, s.message_end as usize),
+            c: read(true, s.cues as usize, s.cue_end as usize),
         }
     }
+
+    fn install(&mut self, Image { s, m, c }: Image) {
+        let host = self.0.get_mut();
+        assert!(host
+            .r#install(
+                0,
+                false,
+                &m.data[..s.message_end as usize],
+                &m.rows[..s.messages as usize],
+                s.digest
+            )
+            .unwrap());
+        assert!(host
+            .r#install(
+                0,
+                true,
+                &c.data[..s.cue_end as usize],
+                &c.rows[..s.cues as usize],
+                s.digest
+            )
+            .unwrap());
+    }
+
+    fn from_image(image: Image) -> Self {
+        let mut out = Self::default();
+        out.install(image);
+        out
+    }
+
+    pub fn message(&mut self, message: Message) {
+        assert!(self
+            .0
+            .get_mut()
+            .r#message(
+                0,
+                message.tick.0,
+                message.topic.as_bytes(),
+                &message.payload
+            )
+            .unwrap());
+    }
+
     pub fn cue(
         &mut self,
         (tick, kind, source): (Tick, u64, Option<Entity>),
@@ -186,12 +226,12 @@ impl Outbox {
         ((scan, search), steps): ((bool, bool), &mut u64),
     ) -> CueKey {
         let entity = source.unwrap_or_default();
-        loop {
-            let r = gc::gc_outbox_cue(
-                &self.s,
-                &mut self.c.data,
-                &mut self.c.rows,
-                &mut self.slots,
+        let mut reply = [0; 2];
+        assert!(self
+            .0
+            .get_mut()
+            .r#cue(
+                0,
                 tick.0,
                 kind,
                 source.is_some(),
@@ -201,84 +241,79 @@ impl Outbox {
                 cfg!(debug_assertions),
                 scan,
                 search,
+                &mut reply
             )
-            .unwrap();
-            if r.status != 1 {
-                assert_eq!(r.status, 0);
-                self.s = r;
-                *steps += r.steps;
-                return CueKey {
-                    tick,
-                    kind,
-                    source,
-                    n: r.n,
-                };
-            }
-            self.c.reserve(r);
-            self.slots.resize(r.slots as usize, 0);
+            .unwrap());
+        *steps += reply[1];
+        CueKey {
+            tick,
+            kind,
+            source,
+            n: reply[0] as u32,
         }
     }
     pub fn take(&mut self, confirmed: u64) -> (Vec<Message>, Vec<Cue>) {
+        let mut image = self.image();
         let cut = gc::gc_outbox_confirmed(
-            &self.s,
-            &self.m.data,
-            &self.c.data,
-            &self.m.rows,
-            &self.c.rows,
+            &image.s,
+            &image.m.data,
+            &image.c.data,
+            &image.m.rows,
+            &image.c.rows,
             confirmed,
             false,
         )
         .unwrap();
         let mut m = vec![0; cut.message_bytes as usize + 4];
         let mut c = vec![0; cut.cue_bytes as usize + 4];
-        self.s = gc::gc_outbox_take(
-            &self.s,
-            &mut self.m.data,
-            &mut self.c.data,
-            &mut self.m.rows,
-            &mut self.c.rows,
+        image.s = gc::gc_outbox_take(
+            &image.s,
+            &mut image.m.data,
+            &mut image.c.data,
+            &mut image.m.rows,
+            &mut image.c.rows,
             confirmed,
             &mut m,
             &mut c,
         )
         .unwrap();
-        assert_eq!(self.s.status, 0);
+        assert_eq!(image.s.status, 0);
+        self.install(image);
         (
             project_messages(&m, cut.messages),
             project_cues(&c, cut.cues),
         )
     }
     pub fn discard(&mut self, confirmed: u64) {
-        self.s = gc::gc_outbox_discard(
-            &self.s,
-            &mut self.m.data,
-            &mut self.c.data,
-            &mut self.m.rows,
-            &mut self.c.rows,
+        let mut image = self.image();
+        image.s = gc::gc_outbox_discard(
+            &image.s,
+            &mut image.m.data,
+            &mut image.c.data,
+            &mut image.m.rows,
+            &mut image.c.rows,
             confirmed,
         )
         .unwrap();
+        self.install(image);
     }
     pub fn messages(&self) -> Vec<Message> {
+        let image = self.image();
         project_messages(
-            &self.m.bytes(self.s.messages, self.s.message_end),
-            self.s.messages,
+            &image.m.bytes(image.s.messages, image.s.message_end),
+            image.s.messages,
         )
     }
     pub fn cues(&self) -> Vec<Cue> {
-        project_cues(&self.c.bytes(self.s.cues, self.s.cue_end), self.s.cues)
+        let image = self.image();
+        project_cues(&image.c.bytes(image.s.cues, image.s.cue_end), image.s.cues)
     }
     pub fn open(&mut self, messages: &[u8], cues: &[u8], digest: u64) -> Result<(), DecodeError> {
         let (m, mr) = Stream::open(messages, false)?;
         let (c, cr) = Stream::open(cues, true)?;
         let s = gc::gc_outbox_open(&mr, &cr, digest).unwrap();
         assert_eq!(s.status, 0);
-        *self = Self {
-            s,
-            m,
-            c,
-            slots: vec![],
-        };
+        *self = Self::from_image(Image { s, m, c });
         Ok(())
     }
 }

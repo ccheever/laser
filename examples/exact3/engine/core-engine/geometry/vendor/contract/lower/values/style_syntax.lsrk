@@ -1,0 +1,114 @@
+const CL_VALUES_FAMILIES: Slice[u8]=b"\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x2b\x2c\x2d\x2e\x58\x59\x5a\x5b\x35\x36\x37\x38\x18\x19\x1a\x1b\xc2\xc3\xc4\xc5\xcf\xd0\xd1\xd2\x31\x32\x33\x34\xe5\xe6\xe7\xe8"
+const CL_VALUES_PAIRS: Slice[u8]=b"\x1c\x1d\x21\x22\x4e\x4f\x09\x07\x06\x08\x0d\x0b\x0a\x0c"
+
+@export_abi
+pub fn cl_values_four_sided(rows: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if rows.len==4:
+    for i in 0..<10:
+      if CL_VALUES_FAMILIES.eq_at(i*4,rows): return true
+  if rows.len==2:
+    for i in 0..<7:
+      if CL_VALUES_PAIRS.eq_at(i*2,rows): return true
+  return false
+
+fn cl_values_row_kind(id: u32) -> u32:
+  if id==67: return 3
+  if id==76 or id==111 or id==142 or id==143: return 4
+  if id==37 or id==38: return 5
+  if id==253: return 6
+  if id==252: return 7
+  if id==211: return 8
+  if id==173 or id==174: return 9
+  if sc_codec(sc_row(key: b"styles", i: id))==42: return 10
+  return 0
+
+@export_abi
+pub fn cl_values_row_syntax(rows: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if rows.len==1: return cl_values_row_kind(as_u32(rows[0]))
+  if cl_values_four_sided(rows): return 2
+  var best: u32=11
+  for i in 0..<rows.len:
+    let id=as_u32(rows[i])
+    var rank=cl_values_row_kind(id)
+    if rank==0 or rank==3 or rank==6 or rank==8:
+      if sc_codec(sc_row(key: b"styles", i: id))!=42: continue
+      rank=10
+    if rank<best: best=rank
+  if best==11: return 0
+  return best
+
+@export_abi
+pub fn cl_values_style_syntax(target: u32, rows: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if target==4 or target==5: return 1
+  if target==0: return cl_values_row_syntax(rows)
+  return 0
+
+fn cl_values_alpha(c: u8) -> bool:
+  return (c>=65 and c<=90) or (c>=97 and c<=122)
+
+// Return the next possible measure token as a half-open range. A digit or
+// dot immediately before an identifier makes it the unit of a number.
+@export_abi
+pub fn cl_values_grid_word(text: Slice[u8], start: u32) -> u64:
+  facets no_gc, fuel
+  if start>text.len or not cl_text(text): return CL_TAGS_BAD
+  var i=start
+  while i<text.len:
+    if not cl_values_alpha(text[i]):
+      i+=1
+      continue
+    let a=i
+    i+=1
+    while i<text.len:
+      let c=text[i]
+      if not cl_values_alpha(c) and not sc_digit(c) and c!=45 and c!=95 and c!=46: break
+      i+=1
+    if a>0 and (sc_digit(text[a-1]) or text[a-1]==46): continue
+    return cl_values_range(a:, b: i)
+  return cl_values_range(a: text.len, b: text.len)
+
+// Feed the theme's measure_written replies in word order. Each reply
+// is kind (1 length), count, first value byte length and UTF-8 bytes.
+@export_abi
+pub fn cl_values_grid_tokens(text, replies: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var i: u32=0
+  var p: u32=0
+  var n: u32=0
+  var changed: u32=0
+  while true:
+    let pair=cl_values_grid_word(text:, start: i)
+    if pair==CL_TAGS_BAD: return CL_TAGS_BAD
+    let a=as_u32(pair>>32)
+    let b=as_u32(pair)
+    n=cl_put(edit dst:, pos: n, part: text.take(a).tail(i))
+    if a==b: break
+    if replies.len-p<9: return CL_TAGS_BAD
+    let take_it=replies[p]==1 and replies.read_u32_le(p+1)==1
+    let size=replies.read_u32_le(p+5)
+    p+=9
+    if size>replies.len-p: return CL_TAGS_BAD
+    let value=replies.tail(p).take(size)
+    if not cl_text(value): return CL_TAGS_BAD
+    if take_it:
+      n=cl_put(edit dst:, pos: n, part: value)
+      changed=1
+    else:
+      n=cl_put(edit dst:, pos: n, part: text.take(b).tail(a))
+    p+=size
+    i=b
+  if p!=replies.len: return CL_TAGS_BAD
+  if n==CL_NONE: return CL_LOCALES_FULL
+  return cl_values_range(a: changed, b: n)
+
+// Gap replies from keyframes::computed_string in style_results order.
+// A caller checks the selected literal before requesting another index.
+@export_abi
+pub fn cl_values_check_gap_results(replies: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  for i in start..<replies.len:
+    if replies[i]!=0: return i
+  return CL_NONE

@@ -135,7 +135,7 @@ and ULP distance. The platform totals include both harvested vectors and
 the generated native checks.
 
 Both build modes compare vendored base and libm files against snapshot
-006 under `../base/snapshot`. Keep that sibling directory when extracting
+007 under `../base/snapshot`. Keep that sibling directory when extracting
 an archive. Library builds need no reference source.
 
 ## Record tape

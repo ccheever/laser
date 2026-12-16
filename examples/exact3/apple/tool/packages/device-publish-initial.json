@@ -1,0 +1,62 @@
+{
+  "envelope": 1,
+  "verb": "prebuild",
+  "verdict": "internal",
+  "exit_code": 4,
+  "result": null,
+  "findings": [
+    {
+      "id": "cli.internal",
+      "class": "internal",
+      "severity": "error",
+      "message": "the archive source list changed; rerun its publisher",
+      "range": null,
+      "lost": "The operation stopped on a defect in the tool or its sources.",
+      "expected": null,
+      "actual": null,
+      "related": [],
+      "host_fact": null,
+      "fixes": [
+        {
+          "title": "Report the defect with this command and its envelope",
+          "applicability": "none",
+          "action": {
+            "kind": "command",
+            "argv": [
+              "$TARGET/debug/exact-apple-tool",
+              "prebuild",
+              "device"
+            ]
+          }
+        }
+      ],
+      "doc": "diag/REFERENCE.md#cli.internal",
+      "consequences": []
+    }
+  ],
+  "next": [
+    {
+      "argv": [
+        "$TARGET/debug/exact-apple-tool",
+        "prebuild",
+        "device"
+      ],
+      "why": "Report the defect with this command and its envelope",
+      "applicability": "none"
+    }
+  ],
+  "artifacts": [],
+  "receipt": {
+    "tool": "exact-apple-tool",
+    "version": "0.1.0",
+    "argv": [
+      "$TARGET/debug/exact-apple-tool",
+      "prebuild",
+      "device"
+    ],
+    "input": {
+      "host": "ios"
+    },
+    "elapsed_ms": 5573902
+  }
+}

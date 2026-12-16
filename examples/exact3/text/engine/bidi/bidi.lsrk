@@ -42,3 +42,19 @@ pub fn te_checkpoint_compatible(a, b: Slice[u32]) -> bool:
 	for i in 0..<4:
 		if a[i]!=b[i]: return false
 	return true
+
+@export_abi
+pub fn te_bidi_level(base: u8, empty: bool, level: u8) -> u8:
+	if empty: return base
+	return level
+
+// Bit 0 releases classes, bit 1 checkpoints, bit 2 levels and originals.
+@export_abi
+pub fn te_bidi_compact(base: u8, keep, uniform: bool, levels: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var mask: u32=1
+	if not keep: mask=3
+	if not uniform or base!=0: return mask
+	for i in 0..<levels.len:
+		if levels[i]!=0: return mask
+	return mask|4

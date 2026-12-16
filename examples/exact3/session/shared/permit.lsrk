@@ -1,0 +1,23 @@
+// Access the cell under one host atomic update or lock. A reused cell
+// has a new generation, so a predecessor cannot claim its successor.
+pub record SesPermit:
+	generation: u64
+	state: u32
+	live: u32
+
+pub fn ses_permit_new(generation: u64) -> SesPermit:
+	return SesPermit(generation:,state: 0,live: 1)
+
+pub fn ses_permit_claim(edit p: SesPermit, generation: u64, next: u32) -> bool:
+	requires next==1 or next==2
+	if p.generation!=generation or p.live==0 or p.state!=0: return false
+	p.state=next
+	return true
+
+pub fn ses_permit_superseded(p: SesPermit, generation: u64) -> bool:
+	return p.live==1 and p.generation==generation and p.state==1
+
+pub fn ses_permit_drop(edit p: SesPermit, generation: u64) -> bool:
+	if p.generation!=generation or p.live==0: return false
+	p.live=0
+	return true

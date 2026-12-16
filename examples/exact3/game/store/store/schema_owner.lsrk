@@ -1,0 +1,68 @@
+from "fields.lsrk" import GsBase
+from "listed.lsrk" import GsListed
+from "listed.lsrk" import GsListedQuery
+from "listed.lsrk" import gs_listed_register
+from "listed.lsrk" import gs_listed_query
+
+// One schema per session. A capture shares its session without copying any
+// declarations. Numeric keys are owner-relative, never host addresses.
+owner GsSchema:
+	bases: Arena[GsBase]=arena_new(0)
+	members: Arena[GsListedQuery]=arena_new(0)
+	keys: Arena[u32]=arena_new(0)
+	columns: u32=0
+	remaining: u32=0
+
+	fn gs_schema_list(list: u64, count: u32) -> bool:
+		facets no_gc
+		if remaining!=0 or count>4294967295-columns: return false
+		if not bases.push(GsBase(list:, base: columns)): return false
+		remaining=count
+		return true
+
+	fn gs_schema_member(id: u64, class: u32) -> bool:
+		facets no_gc, fuel
+		if remaining==0 or class>1: return false
+		let base=bases.at(bases.len-1)
+		let member=GsListed(schema: 1, type_key: as_u64(columns)+1, list: base.list, id:, index: columns-base.base, class:)
+		// Rust permits duplicate lists and ids. These cannot supply unique
+		// declaration keys. Preserve first-base lookup and the typed witness.
+		var alias=false
+		for i in 0..<(bases.len-1):
+			if bases.at(i).list==base.list: alias=true
+		for i in 0..<members.len:
+			if members.at(i).member.id==id: alias=true
+		var ordinal: u32=4294967295
+		if not alias:
+			ordinal=members.len
+		if not keys.push(ordinal): return false
+		if not alias:
+			var pair: FixedArray[u64,2]=fixed_new()
+			pair[0]=base.list
+			pair[1]=as_u64(base.base)
+			if not gs_listed_register(edit rows: members, member:, bases: pair.as_slice()):
+				keys.pop()
+				return false
+		columns+=1
+		remaining-=1
+		return true
+
+	// Bit 32 selects a bound absolute slot. Otherwise add the component
+	// index to the returned base with gs_listed_slot. The caller checks
+	// the concrete TypeId. An absent list differs from an unknown member.
+	fn gs_schema_base(list: u64, index: u32) -> u64:
+		facets no_gc, fuel
+		if remaining!=0: return 18446744073709551615
+		for i in 0..<bases.len:
+			let base=bases.at(i)
+			if base.list==list:
+				// Preserve the host's order of overflow and mismatch checks.
+				if index>=columns-base.base: return as_u64(base.base)
+				let ordinal=keys.at(base.base+index)
+				if ordinal==4294967295: return as_u64(base.base)
+				let member=members.at(ordinal).member
+				if member.list!=list: return as_u64(base.base)
+				var query=GsListedQuery(member:, slot: 0)
+				if not gs_listed_query(edit rows: members, schema: 1, member:, edit bound: query): return 18446744073709551615
+				return 4294967296+as_u64(query.slot)
+		return 18446744073709551615

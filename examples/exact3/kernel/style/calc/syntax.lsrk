@@ -1,3 +1,5 @@
+from "types.lsrk" import KsCalcState
+
 // Terminal decoding is independent of the cssparser token carrier.
 @export_abi
 fn ks_calc_unit(s: Slice[u8]) -> u32:
@@ -85,3 +87,11 @@ fn ks_calc_next(last: u64,wide: bool) -> u64:
 fn ks_calc_unlink(current,retiring: u64) -> u32:
 	if current==retiring and current!=0: return 3
 	return 1
+
+// Keep the owner-only operands out of ordinary length trees. Mode four
+// substitutes zero for keyboard and the local edge for a region.
+@export_abi
+fn ks_calc_owner_mode(bindKeyboard: bool) -> u32:
+	var state=KsCalcState(values: 0,limited: 1,mode: 4,ownerRead: 0,comparisons: 0)
+	if bindKeyboard: state.mode=3
+	return state.mode

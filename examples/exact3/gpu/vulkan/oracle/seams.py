@@ -1,7 +1,6 @@
 """Build the shared K graph as imported modules and execute its public tests."""
 from pathlib import Path
 import csv,json,os,re,shutil,subprocess,hashlib
-from seam_sweep import campaign
 root=Path(__file__).resolve().parents[1]
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def inventory():
@@ -32,6 +31,7 @@ def stage(folder):
     return '\n'.join(imports)+'\n'
 
 def check():
+    from seam_sweep import campaign
     names=inventory()
     folder=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'vulkan_seams'
     folder.mkdir(exist_ok=True)
@@ -61,6 +61,8 @@ def check():
         return r.stdout
     laser=os.environ['LASER']
     result=json.loads(run([laser,'test','verify.lsrk','--json'],'native'))
+    import laser_report
+    laser_report.check(result,'verify.lsrk')
     assert result['ok'] and len(result['arms'])==3 and result['passed']==source.count('pub fn test_')
     log=run([laser,'build','verify.lsrk','--target=wasm32','--release','--lean'],'wasm')
     wasm=int(run(['node','wasm.cjs','verify.wasm'],'node'))

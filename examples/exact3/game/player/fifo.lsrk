@@ -1,0 +1,19 @@
+from "transport.lsrk" import PlyClock
+// The host adjusts Vec lengths after compaction and before a new batch.
+// K moves the actual samples and applies the ramp before advancing time.
+@export_abi
+pub fn ply_compact(edit fifo: Slice[f32], head: u32) -> u32:
+	requires head<=fifo.len
+	let kept=fifo.len-head
+	for i in 0..<kept:
+		fifo[i]=fifo.at(i+head)
+	return kept
+
+@export_abi
+pub fn ply_feed(c: PlyClock, src: Slice[f32], edit dst: Slice[f32], edit counts: Slice[u64], starts, drops, late, repeated: u64) -> PlyClock:
+	requires src.len==dst.len
+	requires counts.len>=12
+	for i in 0..<src.len:
+		dst[i]=src.at(i)
+	let faded=ply_ramp(edit data: dst, limit: c.fade, rising: true)
+	return ply_tick(c:, edit counts:, starts:, drops:, late:, repeated:)

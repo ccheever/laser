@@ -1,14 +1,14 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 auth/door/src/account.rs,57,src,complete,3,account.lsrk,K selects ordered fields and visibility and emits values and first errors. Rust lends typed plan slots and executes requested Value constructors.
-auth/door/src/door.rs,1076,src,partial,3,door.lsrk kept.lsrk product.lsrk,K owns routing and lifecycle decisions. Rust retains Stage payloads and engine queues and executes clock and Unix file operations. Non-Unix path is Rust. Packed source names have u32 limits.
-auth/door/src/fence.rs,253,src,partial,3,fence.lsrk,K selects guards and publication. Rust retains Arc and atomic liveness and forwards store calls and leased callbacks.
+auth/door/src/door.rs,1076,src,partial,3,door.lsrk types.lsrk kept.lsrk product.lsrk,K owns the revision record and contention and stable queue compaction. Rust retains the mutably borrowed engine and stage payloads and executes Instant and Unix file operations. Source packets still have u32 limits.
+auth/door/src/fence.rs,253,src,complete,3,fence.lsrk types.lsrk,"K owns the opening stamp, store epoch, eligibility, once-only callback, publication and refusal. Rust lends caller capabilities, loads AtomicU64 and performs Committed, engine, writer and Store operations."
 auth/door/src/headers.rs,155,src,complete,3,headers.lsrk,K owns list and byte cursors and draft growth and substitution and first refusals. Rust lends UTF-8 storage and runs the requested grants and reads.
-auth/door/src/lib.rs,29,src,adapter,3,oracle/adapter/install.py,Unchanged public reexports over the linked host adapter.
+auth/door/src/lib.rs,29,src,adapter,3,oracle/adapter/install.py,The Rust facade only declares modules and reexports public types and traits. K cannot reexport those external identities. No executable bodies.
 auth/door/src/product.rs,74,src,complete,3,product.lsrk,K selects the launch path and owns opener state including session and epoch and viewport bits and publication. Rust invokes opaque factories and engine operations.
-auth/door/src/refresh.rs,504,src,partial,3,refresh.lsrk,K controls tickets and retry and cancellation. Rust owns parked payloads and worker queues and compares Instants and performs atomics.
-auth/door/src/shared.rs,257,src,partial,3,shared.lsrk,K selects reservations and pending batches. Rust retains mutexes and typed pending queues and backend operations. Batch counts fit u32.
-auth/door/src/sign_in.rs,448,src,partial,3,sign_in.lsrk,K controls sequence and callback phases. Rust retains typed attempts and URLs and runs controller callbacks and reads the clock.
-auth/door/src/work.rs,249,src,partial,3,work.lsrk,K classifies headers and routes work. Rust owns work payloads and typed readers and executes the carrier callback. Scans and packed grants have u32 limits.
+auth/door/src/refresh.rs,504,src,partial,3,refresh.lsrk types.lsrk,K stores and detaches the issued ticket and checks both typed completions. Rust retains Weak worker lifetime and parked engine values and executes Instant and atomic operations.
+auth/door/src/shared.rs,257,src,partial,3,shared.lsrk types.lsrk,K owns the typed reservation and a wide pending cursor and decides allocation and retries. Rust retains the cross-thread Mutex and non-Copy backend flight handles and invokes leased operations.
+auth/door/src/sign_in.rs,448,src,partial,3,sign_in.lsrk types.lsrk,K issues and compares typed tickets and controls the deferred slot. Rust retains the Rc mailbox across controller callbacks and supplies URL transport and SystemTime.
+auth/door/src/work.rs,249,src,partial,3,work.lsrk types.lsrk door.lsrk,"K scans grant names in windows, selects the reader, classifies headers and compacts work. Rust retains borrowed outgoing payloads and Debug and runs the leased carrier. Classification still takes individual u32 slices."
 auth/door/tests/account.rs,274,test,replayed,3,door.lsrk account.lsrk product.lsrk,Every named case entered K in the unmodified linked suite. See oracle/exact-auth-door.tsv.
 auth/door/tests/links.rs,210,test,untouched,0,,Five manifest-only assertions. No runtime call.
 auth/door/tests/refresh.rs,1161,test,replayed,3,door.lsrk refresh.lsrk work.lsrk shared.lsrk,Every named case entered K in the unmodified linked suite. See oracle/exact-auth-door.tsv.

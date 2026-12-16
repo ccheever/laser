@@ -1,0 +1,131 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commit": "a13882479",
+  "command": "python3 -u oracle/km.py",
+  "extra_equivalences": 5,
+  "inputs": {
+    "tests.lsrk": "e5b27179d67d6243c64ba0e06639f4d669f0fd7e2c03488f817cc6df69dc1b43",
+    "api_tests.lsrk": "e5c00a5e8e6ac2dc0d5f567ceb710d1a5dfefa33beafa8fc8eaa5eee5f6d3528",
+    "audit_tests.lsrk": "2cd289f97b9cd91b93378f2d6818ba2d642ac07c2432e4d6a956b10fa74a7067",
+    "guard_tests.lsrk": "43d8cb30a0a42b387cc9c971145d959399879371c38a41c3025c9f59fd08f678",
+    "oracle/join.py": "0e3708455cb294b786cee97f263308d2f54076f2d6a9c4505601689091a5e269",
+    "oracle/fault.py": "f12ef35f4b3d21195d89fbd88ce96d618f784eb8a4b77959a58d29547fddce79",
+    "oracle/response.c": "92a51679cbe4db9655a37194aaea391a09f9f1c627995bb6f4a061aac2a2546b",
+    "oracle/replay.lsrk": "2d5243f352642d80442cc1b4541eda778e15c3d8e5219cffbc0edef3b28b4c06",
+    "oracle/receipts.gz": "44265b7ef5263f2a97f481c18b01a3842a417504c87eacd6ef6e0c5183623c19",
+    "oracle/cases.jsonl": "1c4c656ff95fdfedb7374c301a349fc9cae614c699e8a6be73b0a27f80d8cd9e",
+    "oracle/fatal.jsonl": "d6aee38acbdfdb778bd3a12b9c84677a473e09a6315a4caedee9d008376ed559",
+    "directory_walk_tests.lsrk": "8caf471157c1c14655b211842bd601a129cef12c864eb5a344ece44cc0b32a8f",
+    "terminal_tests.lsrk": "30da6cfab957fdba097c40ff50ee2f2c1d189d6f710b636c45233a4bb1a4da17",
+    "completion_tests.lsrk": "1eb620338714b698b245bcae09476913068b4b815ea2fa86709e1a079af3793c",
+    "oracle/shared.sh": "5fd19e9460fc839e820110453fac66528554e427103e4e7e162537138e5d7f9a",
+    "oracle/row_probe.lsrk": "2f3841b8449be27fa9a99fa975d80e389ad3cc758bd91dee666a83f41b44b775",
+    "pin_tests.lsrk": "6b4fd554cac49af838b97408f297320f82a4d211837ba264c45e92e168078c7e"
+  },
+  "files": {
+    "types.lsrk": {
+      "sha256": "8a6e50b886984fcf5c425df924343575e35c28ea781105199b3931e9d8606fb4",
+      "seeded": 0,
+      "refused": 0,
+      "timed_out": 0,
+      "survived": 0
+    },
+    "guard.lsrk": {
+      "sha256": "acfd87a0f776a8b5589f1c40d4c439c63c90ddb903db37e32832bbc3a82180a0",
+      "seeded": 40,
+      "refused": 38,
+      "timed_out": 0,
+      "survived": 2
+    },
+    "bytes.lsrk": {
+      "sha256": "8e5855e672994db40a0f507904127e8d0b1a08ab6a185393b10031e0535e38d8",
+      "seeded": 40,
+      "refused": 40,
+      "timed_out": 0,
+      "survived": 0
+    },
+    "codec.lsrk": {
+      "sha256": "8f6380d9d3ed009917c94154158df7fa7152befd86e5acc68fb1cd96bff12259",
+      "seeded": 40,
+      "refused": 37,
+      "timed_out": 0,
+      "survived": 3
+    },
+    "json.lsrk": {
+      "sha256": "29734f888639800eb7e28fe42d0af3b9f26ab630f53387924b0719ff8c7293db",
+      "seeded": 40,
+      "refused": 39,
+      "timed_out": 0,
+      "survived": 1
+    },
+    "publish.lsrk": {
+      "sha256": "47db170c1ca7fd0a679d9949a7e2c120110194aafd9e7584cbaf13ae96de32e7",
+      "seeded": 40,
+      "refused": 40,
+      "timed_out": 0,
+      "survived": 0
+    },
+    "reply.lsrk": {
+      "sha256": "6d00bc9a366762c98ca5025cb61c56f6f424b4925bc9b72772712b7626c5e152",
+      "seeded": 40,
+      "refused": 40,
+      "timed_out": 0,
+      "survived": 0
+    },
+    "retain.lsrk": {
+      "sha256": "4d1be81c66e62697368bd8ae99c6565112b181852762a36906c5985063de7f87",
+      "seeded": 40,
+      "refused": 39,
+      "timed_out": 0,
+      "survived": 1
+    },
+    "main.lsrk": {
+      "sha256": "4797969965c863f68f7a9c8863d0cb291dac3e3bbb3fb6f6b8a875d6771d021b",
+      "seeded": 40,
+      "refused": 38,
+      "timed_out": 0,
+      "survived": 2
+    },
+    "api.lsrk": {
+      "sha256": "38f353abb091e0f7105a11687cd44f5acc18ad691d77a6995e1d63ebac0d244c",
+      "seeded": 40,
+      "refused": 40,
+      "timed_out": 0,
+      "survived": 0
+    },
+    "shared/fs_directory.lsrk": {
+      "sha256": "5fee99f17a5e14e81e1242149f896a9860f9463588054a54a8e891258bdf1049",
+      "seeded": 40,
+      "refused": 40,
+      "timed_out": 0,
+      "survived": 0,
+      "commit": "da104568c7"
+    },
+    "terminal.lsrk": {
+      "sha256": "aa9b1217b036414c283b534502d3f5a6ce371ce73cd09808d18687186ed888b1",
+      "seeded": 29,
+      "refused": 28,
+      "timed_out": 0,
+      "survived": 1,
+      "commit": "da104568c7"
+    },
+    "completion.lsrk": {
+      "sha256": "9eeab8222f2c30193e0ba9acf78e2ae210d1734582f38aec3adb28cafb2795ff",
+      "seeded": 14,
+      "refused": 14,
+      "timed_out": 0,
+      "survived": 0,
+      "commit": "da104568c7"
+    },
+    "shared/fs_pins.lsrk": {
+      "sha256": "64b24669913ef60be5b09fbc7e8f7b147f97d8ab727a3ef6b3dae4759c2f8e3e",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "commit": "6c405ff2b5",
+      "timed_out": 0,
+      "seeded": 40,
+      "refused": 39,
+      "survived": 1
+    }
+  }
+}

@@ -25,7 +25,7 @@ function decode(file, source, room) {
   f.copy(b, heads[0]+8); s.copy(b, heads[1]+8)
   assert.equal(api.laser_lo_units_decode(...heads, base), 0)
   const result = b.readBigInt64LE(base)
-  return {result, b, dst: heads[5]+8, unit: heads[6]+8}
+  return {result, b, heads, dst: heads[5]+8, unit: heads[6]+8}
 }
 function word(b, unit, i) { return b.readBigUInt64LE(unit+8*i) }
 function canonical({result, b, dst, unit}) {
@@ -55,8 +55,9 @@ function canonical({result, b, dst, unit}) {
     exclusive: list(22, text), prebuilt: list(23, text), paths: list(24, text), requires: list(25, text),
   }
 }
+const AWAITED_ARRAY = /(^|\n)[ \t]*(awaited[ \t]*=[ \t]*\[|\[\[[ \t]*awaited[ \t]*\]\])/
 const seen = new Set()
-let calls = 0, retries = 0, least = 0, numbers = 0
+let calls = 0, retries = 0, least = 0, numbers = 0, dense = 0, tight = 0, slack = 0
 const deferred = []
 const NUMBERS = 'loop/tables/units/numbers.toml'
 for (const file of process.argv.slice(3)) {
@@ -97,9 +98,40 @@ for (const file of process.argv.slice(3)) {
       }
       assert.deepEqual(canonical(decode(name, source, {...full, [key]: hi})), expected, `${name}: least ${key} ${hi}`)
       if (hi > 0) assert.equal(decode(name, source, {...full, [key]: hi-1}).result, 0n, `${name}: ${key} ${hi-1}`)
+      // The least loan is tight: the call writes its last element. Three
+      // floors are documented: 10 row words before the reader runs, the
+      // refusal prefix of 16+file.len dst bytes, and, for an awaited array,
+      // room to prefix the projection's refusal of the sequence before the
+      // sequence is read (line 293 of decode.lsrk). The text loan is the
+      // reader's s.len and is not checked here.
+      if (hi > 0 && key !== 'text') {
+        const r = decode(name, source, {...full, [key]: hi})
+        const w = {events: 4, rows: 4, dst: 1, unit: 8}[key]
+        const p = r.heads[{events: 2, rows: 4, dst: 5, unit: 6}[key]]+8+(hi-1)*w
+        const floor = (key === 'rows' && hi === 10) || (key === 'dst' && hi === 16+Buffer.byteLength(name))
+        const array = key === 'dst' && AWAITED_ARRAY.test(source)
+        if (r.b.subarray(p, p+w).every(x => x === 0xcd)) {
+          assert(floor || array, `${name}: least ${key} ${hi} is not tight`)
+          slack++
+        } else tight++
+      }
       least++
+      // Every dst and rows loan below the least asks for a retry without
+      // writing past the loan, and a few above it give the same answer.
+      // Every fourth vector, and every one that rewrites dst after the
+      // projection: a platform variant or an awaited value.
+      if ((key === 'dst' || key === 'rows') && (calls % 4 === 0 || /platform|awaited/.test(source))) {
+        for (let size = 0; size < hi; ++size) {
+          assert.equal(decode(name, source, {...full, [key]: size}).result, 0n, `${name}: dense ${key} ${size}`)
+          dense++
+        }
+        for (const extra of [1, 2, 3, 7, 64]) {
+          assert.deepEqual(canonical(decode(name, source, {...full, [key]: hi+extra})), expected, `${name}: ${key} ${hi}+${extra}`)
+          dense++
+        }
+      }
     }
   }
 }
-console.log(calls, retries, least, numbers, deferred.length)
+console.log(calls, retries, least, numbers, deferred.length, dense, tight, slack)
 console.log(JSON.stringify(deferred))

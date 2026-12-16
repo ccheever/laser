@@ -1,0 +1,73 @@
+Isolated mechanism_matrix controls at the same Exact3 pin as evidence.json.
+Each binary was run with --exact every_mechanism_and_pair_publishes --nocapture.
+The host denied network access. Both used RUST_TEST_THREADS=2.
+Linked used the debug=0 test binary from the full suite with a separate routing trace.
+Stock used the frozen tree with its default test profile (cargo test --offline --locked
+-p exact-static-web --test mechanism_matrix). These are correctness controls only.
+Order was linked, stock, stock, linked, linked, stock. The last four used copies of
+the same test binaries. See web.txt and stock-web.txt for full-suite runs.
+
+linked 1
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+MATRIX mechanisms=73 pairs=2628 accepted=2693/2701 documents=6484 wall_ms=321267
+
+thread 'every_mechanism_and_pair_publishes' (1047177144) panicked at web/tests/mechanism_matrix.rs:208:5:
+assertion `left == right` failed: trapping-derive+design-mode: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "Style(BadColor { style: TextColor })", range: Some(Range { file: "app/app.contract", start: 198, end: 203, line: 10, column: 20 }), lost: Some("No site is published."), expected: None, actual: Some("style `color` (binding:6)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 2700
+ right: 2701
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test every_mechanism_and_pair_publishes ... FAILED
+
+failures:
+
+failures:
+    every_mechanism_and_pair_publishes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 321.30s
+
+stock 1
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=242380
+test every_mechanism_and_pair_publishes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 242.40s
+
+stock 2
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+MATRIX mechanisms=73 pairs=2628 accepted=2692/2701 documents=6480 wall_ms=163714
+
+thread 'every_mechanism_and_pair_publishes' (1047992949) panicked at web/tests/mechanism_matrix.rs:208:5:
+assertion `left == right` failed: modal-command+design-mode: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "Style(BadColor { style: TextColor })", range: Some(Range { file: "app/app.contract", start: 205, end: 210, line: 10, column: 20 }), lost: Some("No site is published."), expected: None, actual: Some("style `color` (binding:14)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+owned-state+design-mode: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "Style(BadColor { style: TextColor })", range: Some(Range { file: "app/app.contract", start: 419, end: 424, line: 16, column: 20 }), lost: Some("No site is published."), expected: None, actual: Some("style `color` (binding:21)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 2699
+ right: 2701
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test every_mechanism_and_pair_publishes ... FAILED
+
+failures:
+
+failures:
+    every_mechanism_and_pair_publishes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 163.72s
+
+linked 2
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=235086
+test every_mechanism_and_pair_publishes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 235.10s
+
+linked 3
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=358208
+test every_mechanism_and_pair_publishes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 358.25s
+
+stock 3
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=211081
+test every_mechanism_and_pair_publishes ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 211.09s

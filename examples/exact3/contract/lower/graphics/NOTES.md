@@ -19,8 +19,33 @@ syntax for the next lowering stage.
 The motion paths also reach params' folded tokens, values' edit clauses
 and foundation's renamed-token table. The aggregate can resolve them
 after concatenation. Keep those sources in the joined build. All nine
-local base files match snapshot 006. Run with a 256 KiB Wasm test stack
+local base files match snapshot 007. Run with a 256 KiB Wasm test stack
 for local keyframe test arrays. Production accepts that storage by loan.
+
+### Keyframe requests at svg.rs 419 and 459
+
+Line 419 needs no graphics change. The adapter calls
+`crate::keyframes::constant` and passes K only its folded text and a
+constant bit. In the joined crate that call goes through the styles
+fold service. Supply the index lookup with source 0 there, and every
+keyframe declaration gets it.
+
+Line 459 is not done, because no K intern pool exists. `cl_svg_frame_attr`
+still reads the byte projection of `self.theme` through
+`cl_styles_tokens`. `cl_theme_find` matches interned word IDs, but the K
+splitter yields component bytes. The shared modules hold no byte-to-ID
+pool that K can query. The smallest change that makes K own the lookup:
+
+    pub fn cl_pool_find(pool: ClPool, bytes: Arena[u8], spans: Arena[u32], word: Slice[u8]) -> u32
+    pub fn cl_pool_text(pool: ClPool, bytes: Arena[u8], spans: Arena[u32], id: u32, edit dst: Slice[u8]) -> u32
+
+The job would hold these arenas with the `ClThemeStore` in one generation.
+Graphics then replaces the theme bytes in `cl_svg_frames` with the store,
+its two arenas and the pool. It finds each nonempty component, refuses
+when `cl_theme_count` is positive and copies `cl_theme_value` with mode
+4294967295. The splitter and the diagnostic text stay unchanged. Until a
+pool lands, the byte projection keeps current behaviour. 2,684 vectors
+cover it.
 
 ## Standalone audit
 

@@ -130,6 +130,18 @@ fn shapes_extra_generated() {
     let base = url::Url::parse("https://markup.invalid/").unwrap();
     for i in 0..1_000_000 {
         let s = document(i, &mut seed);
+        let compare = |op, args: &[u32], fields: &[&str], want: &str| {
+            assert_eq!(crate::shapes_bridge::emit(op,args,fields),want,"op {op} case {i}");
+        };
+        shape_plan_case(i as u32, compare);
+        let raw = match i%5 {
+            0 => serde_json::to_string(&s).unwrap(),
+            1 => format!(r#"{{"z":{i},"a":[false,null],"z":{}}}"#,i+1),
+            2 => format!("-{i}.75e-3"),
+            3 => format!("[{i},]"),
+            _ => format!("[{i},true,{{}}]"),
+        };
+        shape_values(i as u32,&raw,compare);
         let trial = std::panic::catch_unwind(|| compare_doc(&s, i));
         assert!(trial.is_ok(), "first difference {i} source {s:?}");
         let raw = [

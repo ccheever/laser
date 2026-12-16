@@ -1,0 +1,48 @@
+fn cl_controls_surface(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var start: u32=0
+  let split=cs_state_of(name)
+  if split!=CL_NONE: start=split+1
+  let row=name.tail(start)
+  if cl_controls_starts(s: row, word: b"background"): return not cl_controls_one(s: row, words: b"background-clip|background-attachment")
+  return cl_same(a: row, b: b"box-shadow") or (cl_controls_starts(s: row, word: b"border") and not cl_controls_ends(s: row, word: b"radius"))
+
+fn cl_controls_authored(q: Slice[u8], list: u32) -> bool:
+  facets no_gc, fuel
+  var p=cl_controls_child(q:, p: list)
+  while p<q.read_u32_le(list):
+    if as_u32(q[p+4])==1 and cl_controls_surface(q.tail(p+9).take(q.read_u32_le(p+5))): return true
+    p=q.read_u32_le(p)
+  return false
+
+pub fn cl_popover_surface_check_authored(q: Slice[u8], list: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let p=cl_controls_reserved(q:, list:, name: b"defaultSurface")
+  if p==0: return 0
+  return cl_controls_error(edit dst:, at: p, fmt: b"lower-default-surface\x00`defaultSurface` is the compiler's: a `popover` whose author writes no background, border or shadow gets the platform's surface. Write a surface of your own to replace it", x: b"", y: b"")
+
+// The style provider lends the named class rows in lookup order.
+// Mask bits correspond to the yes and no arms. Equal arms fold.
+pub fn cl_popover_surface_implied(q: Slice[u8], list, classes: u32) -> u32:
+  facets no_gc, fuel
+  if not cl_controls_find(q:, list: list, names: b"popover", last: false)!=0 or cl_controls_authored(q:, list:): return 0
+  var p=cl_controls_child(q:, p: list)
+  while p<q.read_u32_le(list):
+    if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"role") and cl_controls_is(q:, p: p, words: b"menu"): return 0
+    p=q.read_u32_le(p)
+  let a=cl_controls_find(q:, list: list, names: b"class", last: false)
+  if a==0: return 3
+  let v=cl_controls_child(q:, p: a)
+  let first=cl_controls_child(q:, p: classes)
+  if as_u32(q[v+4])!=2 and as_u32(q[v+4])!=4: return 3
+  if as_u32(q[v+4])==4:
+    let left=cl_controls_child(q:, p: v)
+    let right=q.read_u32_le(left)
+    if as_u32(q[left+4])!=2 or as_u32(q[right+4])!=2: return 4
+  let yes=not cl_controls_authored(q:, list: first)
+  var no=yes
+  if as_u32(q[v+4])==4: no=not cl_controls_authored(q:, list: q.read_u32_le(first))
+  if yes and no: return 3
+  if yes: return 1
+  if no: return 2
+  return 0

@@ -1,3 +1,4 @@
+from "type_rows.lsrk" import ct_type_decode
 from "shared.lsrk" import CtSurfaceArguments
 from "text.lsrk" import base_compare
 
@@ -92,3 +93,17 @@ pub fn ct_surface_equal(left: Slice[u32], a: Slice[u8], right: Slice[u32], b: Sl
 		if n!=right[at+7] or x>left[1] or n>left[1]-x or y>right[1] or n>right[1]-y: return false
 		if base_compare(a: a.tail(x).take(n), b: b.tail(y).take(n))!=0: return false
 	return true
+
+// Project only the selected canonical payload. A disputed or absent
+// key has no readable rows, including through this lower-level entry.
+@export_abi
+pub fn ct_surface_types(w, key: Slice[u32], data: Slice[u8], edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not ct_surface_valid(w) or key.len!=5 or w[1]>data.len: return 4294967295
+	let pos=ct_surface_position(w:, key:)
+	if pos==2+8*w[0] or ct_surface_compare(w:, at: pos, key:)!=0: return 4294967295
+	if w[pos+5]==CT_SURFACE_NONE: return 4294967295
+	let start=w[pos+6]
+	let length=w[pos+7]
+	if start>w[1] or length>w[1]-start: return 4294967295
+	return ct_type_decode(data:, start:, length:, edit rows:)

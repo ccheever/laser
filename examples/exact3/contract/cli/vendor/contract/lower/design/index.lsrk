@@ -1,0 +1,64 @@
+// Each four-word bucket stores one plus the ordinal, spelling start,
+// length and namespace. Normalized roles use the schema ID as the
+// namespace. Only spelling keys compare their bytes after a hash hit.
+fn cl_design_tag(pool: Slice[u8], r: ClRange, mode: u8) -> u32:
+  if mode!=1: return as_u32(mode)
+  let word=pool.tail(r.start).take(r.length)
+  let role=cl_design_role(input: word,bare: word.len>0 and word[0]!=45)
+  if role==CL_NONE: return 0
+  return role+16
+
+fn cl_design_bucket(pool: Slice[u8], r: ClRange, tag: u32, table: Slice[u32]) -> u32:
+  let cap=table.len/4
+  if cap==0: return CL_NONE
+  var h=tag^2166136261
+  if tag<16:
+    for j in 0..<r.length:
+      h=(h^as_u32(pool[r.start+j]))*%16777619
+  var pos=h%cap
+  for step in 0..<cap:
+    let p=4*pos
+    if table[p]==0: return p
+    if table[p+3]==tag:
+      if tag>=16: return p
+      if table[p+2]==r.length and pool.eq_at(table[p+1],pool.tail(r.start).take(r.length)): return p
+    pos+=1
+    if pos==cap: pos=0
+  return CL_NONE
+
+fn cl_design_item(pool: Slice[u8], r: ClRange, tag, next: u32, edit table: Slice[u32]) -> u32:
+  requires next<4294967295
+  let p=cl_design_bucket(pool:, r:, tag:, table:)
+  if p==CL_NONE: return CL_NONE
+  if table[p]==0:
+    table[p]=next+1
+    table[p+1]=r.start
+    table[p+2]=r.length
+    table[p+3]=tag
+  return table[p]-1
+
+// The job lends a byte pool and empty storage. Return a dense key for
+// each occurrence and the first source ordinal for each distinct key.
+// Modes 2 and 3 separate strict and loose literals with equal text.
+@export_abi
+pub fn cl_theme_keys(pool: Slice[u8], ends: Slice[u32], modes: Slice[u8], edit table, edit keys, edit first: Slice[u32]) -> u32:
+  if ends.len!=modes.len or keys.len<ends.len: return CL_NONE
+  table.fill(0,table.len,0)
+  var count: u32=0
+  var start: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>pool.len or modes[i]>3: return CL_NONE
+    let r=ClRange(start:,length: end-start)
+    if not cl_text(pool.tail(start).take(r.length)): return CL_NONE
+    let tag=cl_design_tag(pool:,r:,mode: modes[i])
+    let key=cl_design_item(pool:,r:,tag:,next: count,edit table:)
+    if key==CL_NONE: return CL_NONE
+    if key==count:
+      if count>=first.len: return CL_NONE
+      first[count]=i
+      count+=1
+    keys[i]=key
+    start=end
+  if start!=pool.len: return CL_NONE
+  return count

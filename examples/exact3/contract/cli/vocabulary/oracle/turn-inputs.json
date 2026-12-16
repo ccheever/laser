@@ -1,0 +1,55 @@
+{
+  "docs::content_design_readout_has_no_width_ceiling_warning": {
+    "warned": 1
+  },
+  "docs::every_contract_example_in_the_guides_compiles_and_every_test_parses": {
+    "source_all": 48,
+    "warned": 48
+  },
+  "docs::every_pattern_compiles_with_expected_diagnostics": {
+    "path_all": 7,
+    "warned": 7
+  },
+  "docs::every_split_app_in_the_guides_compiles_assembled": {
+    "source_all": 1
+  },
+  "docs::the_long_list_recipe_appends_pages_and_stops_at_the_last": {
+    "text": 1
+  },
+  "docs::the_paging_columns_recipe_ignores_leave_and_loads_until_the_last_page": {
+    "text": 1
+  },
+  "supplemental": {
+    "path_all": 2,
+    "source_all": 2,
+    "text": 49,
+    "warned": 2
+  },
+  "vocab::an_empty_symbol_name_is_no_symbol": {
+    "text": 2
+  },
+  "vocab::an_iframe_takes_a_frame_name": {
+    "text": 5
+  },
+  "vocab::entries::compiler_attributes_answer_in_text_json_and_listings": {
+    "text": 2
+  },
+  "vocab::entries::headings_answer_in_text_json_and_listings": {
+    "text": 10
+  },
+  "vocab::entries::listed_keywords_compile_and_refused_ones_are_named": {
+    "text": 24
+  },
+  "vocab::every_concepts_code_compiles_and_its_names_are_its_own": {
+    "source_all": 34
+  },
+  "vocab::every_content_part_ends_with_one_working_call": {
+    "warned": 9
+  },
+  "vocab::every_function_has_rows_and_every_written_example_holds": {
+    "text": 1
+  },
+  "vocab::symbol_lists_the_roles": {
+    "text": 2
+  }
+}

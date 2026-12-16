@@ -1,0 +1,58 @@
+// One selection. The caller holds foreign service handles until a terminal
+// step. Steps 1..11 request work. A failed operation never falls back.
+pub record XcliHostPackSelection:
+	step: u32
+	stamp: bool
+	simulator: bool
+	explicit: bool
+	pinned: bool
+	parent: bool
+	commit: bool
+	rebuilt: bool
+
+pub fn xcli_host_start(stamp,simulator,explicit: bool) -> XcliHostPackSelection:
+	var step: u32=1
+	if explicit and not stamp: step=6
+	return XcliHostPackSelection(step:,stamp:,simulator:,explicit:,pinned: false,parent: false,commit: false,rebuilt: false)
+
+pub fn xcli_host_part(s: XcliHostPackSelection) -> u32:
+	if s.simulator: return 3
+	return 2
+
+// success reports provider errors. found is the requested option,
+// parent applies to the root and fetched counts installed archive bytes.
+pub fn xcli_host_advance(edit s: XcliHostPackSelection, success,found,parent: bool, fetched: u64) -> unit:
+	requires s.step>=1 and s.step<=11
+	if not success:
+		s.step=18
+		return
+	if s.step==1:
+		s.parent=parent
+		if found: s.step=2
+		else if s.explicit: s.step=14
+		else if s.stamp: s.step=16
+		else: s.step=12
+	else if s.step==2:
+		s.commit=s.stamp
+		if s.explicit: s.step=14
+		else: s.step=3
+	else if s.step==3:
+		s.pinned=found
+		if s.stamp: s.step=8
+		else: s.step=4
+	else if s.step==4:
+		if found: s.step=7
+		else if s.pinned and s.parent: s.step=5
+		else: s.step=12
+	else if s.step==5:
+		if found: s.step=7
+		else: s.step=12
+	else if s.step==6 or s.step==7: s.step=13
+	else if s.step==8: s.step=9
+	else if s.step==9: s.step=10
+	else if s.step==10:
+		if found:
+			s.rebuilt=fetched>0
+			s.step=11
+		else: s.step=17
+	else: s.step=15

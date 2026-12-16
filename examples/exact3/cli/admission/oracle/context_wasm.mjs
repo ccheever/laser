@@ -61,5 +61,7 @@ export async function contextCalls() {
     }
     check(k.laser_xcli_style_edges(dest))
     assert.equal(memory()[dest],1)
+    check(k.laser_xcli_context_edges(dest))
+    assert.equal(memory()[dest],1)
     return calls
 }

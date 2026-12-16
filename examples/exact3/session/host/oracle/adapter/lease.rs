@@ -20,7 +20,8 @@ fn encode(row: &Stored) -> Vec<u8> {
         )
         .unwrap();
         if n == -1 {
-            bytes.resize(bytes.len() * 2, 0);
+            assert!(bytes.len() < u32::MAX as usize, "K output exceeds one loan");
+            bytes.resize((bytes.len() * 2).min(u32::MAX as usize), 0);
             continue;
         }
         assert!(n >= 0);

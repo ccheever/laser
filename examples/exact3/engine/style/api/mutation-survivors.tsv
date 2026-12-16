@@ -11,3 +11,4 @@ records.lsrk	107	0	1	base_quote has no zero or one byte success.
 style.lsrk	73	>=	>	At the starting level stack[level] is end. The earlier i>=end break already took that path.
 style.lsrk	99	>=	>	Every aggregate at this depth has already been rejected by the enclosing tagged content check.
 vendor/base/radix.lsrk	6	<=102	<=103	Audit mutation. The single extra input gives 103 minus 87, the invalid sentinel 16.
+unpack.lsrk	77	n==0 or n==STYLE_BAD or n>buf.len	false	Empty input fails style_parse. STYLE_BAD exceeds the widened tape bound. Canonical input is already compact so reparsing needs all n buffer bytes.

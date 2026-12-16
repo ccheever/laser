@@ -2,7 +2,7 @@ pub fn parse_reorder_drop_payload(raw: &str) -> Option<ReorderDropPayload> {
     let mut dst = [0; REORDER_DROP_MAX_PAYLOAD_BYTES];
     let mut ends = [0; 5];
     match scene_k::ffi::scene_parse_reorder_drop_payload(raw.as_bytes(), &mut dst, &mut ends) {
-        Ok(0) | Err(scene_k::ffi::LaserError::OverflowTrap) => return None,
+        Ok(0) => return None,
         Ok(1) => (),
         other => panic!("unexpected K status {other:?}"),
     }

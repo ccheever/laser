@@ -1,0 +1,1647 @@
+[
+  {
+    "file": "shared/core/banks.lsrk",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "0d21f4768ad7fe33d243876f2697b64b3ea86b50ee4c225d90a956b49fda5a63",
+    "client_sha256": "be00308cfc128b8d850f9a618061031d6de085c454a8b9cb2927581aee30a95e",
+    "seed": 1,
+    "seeded": 40,
+    "refused_initially": 36,
+    "refused": 40,
+    "edits": [
+      {
+        "line": 42,
+        "was": ">",
+        "became": ">=",
+        "initial": "refused"
+      },
+      {
+        "line": 42,
+        "was": "false",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 45,
+        "was": "true",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 52,
+        "was": "true",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 60,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 60,
+        "was": "a.second!=b.second",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 66,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 67,
+        "was": "a.length!=b.length",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 76,
+        "was": "gs_key_before(a: row.key, b: key, pool:)",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 87,
+        "was": "planned and state.editing!=0 and state.epoch==epoch",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 87,
+        "was": "planned and state.editing!=0 and state.epoch==epoch",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 90,
+        "was": "count>cells.len/3",
+        "became": "false",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 90,
+        "was": ">",
+        "became": ">=",
+        "initial": "refused"
+      },
+      {
+        "line": 101,
+        "was": "i<count",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 104,
+        "was": "op.remove==1",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 105,
+        "was": "not found",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 105,
+        "was": "not",
+        "became": "(removed)",
+        "initial": "refused"
+      },
+      {
+        "line": 110,
+        "was": "found",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 113,
+        "was": "count>=cells.len/3",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 113,
+        "was": ">=",
+        "became": ">",
+        "initial": "refused"
+      },
+      {
+        "line": 114,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      },
+      {
+        "line": 122,
+        "was": "state.editing!=0",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 124,
+        "was": "false",
+        "became": "true",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 129,
+        "was": "rebuild!=0",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 130,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      },
+      {
+        "line": 139,
+        "was": "false",
+        "became": "true",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 139,
+        "was": ">",
+        "became": ">=",
+        "initial": "refused"
+      },
+      {
+        "line": 139,
+        "was": "n>room",
+        "became": "false",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 141,
+        "was": "state.staged!=state.held",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 148,
+        "was": "state.editing==0 or state.epoch!=epoch",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 157,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 166,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      },
+      {
+        "line": 174,
+        "was": "false",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 176,
+        "was": "n>state.peak",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 177,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      },
+      {
+        "line": 177,
+        "was": "state.logged<capacity",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 181,
+        "was": "true",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 185,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 185,
+        "was": "false",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 191,
+        "was": "true",
+        "became": "false",
+        "initial": "refused"
+      }
+    ]
+  },
+  {
+    "file": "shared/core/versions.lsrk",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "e1d9591782e2762b5d434e954eebca98a17427bab3c3cb6aea42c3eba37954b0",
+    "client_sha256": "dba463a7555645db4476d504712fc67fab9583a30a411820746135fc43728b51",
+    "seed": 1,
+    "seeded": 40,
+    "refused_initially": 32,
+    "refused": 39,
+    "edits": [
+      {
+        "line": 45,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 45,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 65,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 65,
+        "was": "page.refs!=1 or page.version==18446744073709551615",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 65,
+        "was": "or",
+        "became": "and",
+        "initial": "refused"
+      },
+      {
+        "line": 74,
+        "was": ">=",
+        "became": ">",
+        "initial": "SURVIVED",
+        "remaining": "An exhausted run returns first equal to the page width and count zero. At equality a zero-trip scan computes the identical pair."
+      },
+      {
+        "line": 74,
+        "was": ">",
+        "became": ">=",
+        "initial": "refused"
+      },
+      {
+        "line": 76,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      },
+      {
+        "line": 80,
+        "was": "first==page.rows",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 80,
+        "was": "first==page.rows",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 88,
+        "was": "false",
+        "became": "true",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 88,
+        "was": ">",
+        "became": ">=",
+        "initial": "refused"
+      },
+      {
+        "line": 90,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      },
+      {
+        "line": 94,
+        "was": "node.refs==0 or as_u64(node.column)>as_u64(state.components)+1",
+        "became": "false",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 96,
+        "was": "<=",
+        "became": "<",
+        "initial": "refused"
+      },
+      {
+        "line": 104,
+        "was": "not",
+        "became": "(removed)",
+        "initial": "refused"
+      },
+      {
+        "line": 107,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      },
+      {
+        "line": 126,
+        "was": "not gs_capture_valid(state:, edit links:, edit pages:)",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 133,
+        "was": "true",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 136,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 136,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 136,
+        "was": "and",
+        "became": "or",
+        "initial": "refused"
+      },
+      {
+        "line": 136,
+        "was": "and",
+        "became": "or",
+        "initial": "refused"
+      },
+      {
+        "line": 136,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 136,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 143,
+        "was": "live.schema!=candidate.schema or live.components!=candidate.components or live.revision==denied",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 144,
+        "was": "not gs_capture_valid(state: live, edit links:, edit pages:)",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 146,
+        "was": "live.count!=0 and candidate.count!=0 and live.first<candidate.first+candidate.count and candidate.first<live.first+live.count",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 146,
+        "was": "!=",
+        "became": "==",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1,
+          1
+        ]
+      },
+      {
+        "line": 146,
+        "was": "and",
+        "became": "or",
+        "initial": "refused"
+      },
+      {
+        "line": 146,
+        "was": "!=",
+        "became": "==",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1,
+          1
+        ]
+      },
+      {
+        "line": 155,
+        "was": "j==candidate.count",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 155,
+        "was": "j==candidate.count",
+        "became": "false",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 155,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 165,
+        "was": "or",
+        "became": "and",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 166,
+        "was": "a.column<live.components and not gs_version_equal(a:, b:)",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 166,
+        "was": "a.column<live.components and not gs_version_equal(a:, b:)",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 168,
+        "was": "a.column<live.components",
+        "became": "false",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 171,
+        "was": "<=",
+        "became": "<",
+        "initial": "refused"
+      },
+      {
+        "line": 172,
+        "was": "<=",
+        "became": "<",
+        "initial": "refused"
+      }
+    ]
+  },
+  {
+    "file": "shared/core/detached.lsrk",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "49559336a3b463066d0712201093b5d6e044f9f8f2d74c3028f3318a55046f77",
+    "client_sha256": "018880a89ec756699e277cb6ae2d1a0375af476bd430eefff511c59472378934",
+    "seed": 1,
+    "seeded": 40,
+    "refused_initially": 32,
+    "refused": 40,
+    "edits": [
+      {
+        "line": 50,
+        "was": "tag==1",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 53,
+        "was": "tag==4",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 53,
+        "was": "tag==4",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 63,
+        "was": "data.len!=0",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 63,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 67,
+        "was": "data.len!=4",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 70,
+        "was": "data.len!=8",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 70,
+        "was": "data.len!=8",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 73,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 83,
+        "was": "state.open!=1 or state.owner!=owner or ordinal>=state.count",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 83,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 84,
+        "was": "false",
+        "became": "true",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 84,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 84,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 84,
+        "was": "registration.class!=0 or registration.codec!=1 or registration.id!=page.kind",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 85,
+        "was": "page.rows!=registration.rows or page.refs!=1 or row>=page.rows",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 85,
+        "was": "or",
+        "became": "and",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1,
+          2
+        ]
+      },
+      {
+        "line": 85,
+        "was": "or",
+        "became": "and",
+        "initial": "refused"
+      },
+      {
+        "line": 85,
+        "was": ">=",
+        "became": ">",
+        "initial": "refused"
+      },
+      {
+        "line": 86,
+        "was": "value.present!=1 or consumed!=length",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 86,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 90,
+        "was": "false",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 91,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 91,
+        "was": "and",
+        "became": "or",
+        "initial": "refused"
+      },
+      {
+        "line": 91,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 91,
+        "was": "old.ordinal==ordinal and old.column==page.column",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 92,
+        "was": "==",
+        "became": "!=",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          2,
+          1
+        ]
+      },
+      {
+        "line": 95,
+        "was": "not",
+        "became": "(removed)",
+        "initial": "refused"
+      },
+      {
+        "line": 95,
+        "was": "false",
+        "became": "true",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 100,
+        "was": "true",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 103,
+        "was": "state.open!=1 or owner!=state.owner",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 108,
+        "was": "true",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 114,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      },
+      {
+        "line": 116,
+        "was": "op.id>=pages.len",
+        "became": "false",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 118,
+        "was": "false",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 119,
+        "was": "or",
+        "became": "and",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1,
+          1
+        ]
+      },
+      {
+        "line": 119,
+        "was": ">=",
+        "became": ">",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 119,
+        "was": "op.row>=p.rows or p.start>values.len or p.rows>values.len-p.start",
+        "became": "false",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 120,
+        "was": "values.at(p.start+op.row).present!=0 or p.version==18446744073709551615",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 121,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      }
+    ]
+  },
+  {
+    "file": "shared/core/fetch.lsrk",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "f1ab3f233ac61d5d4612fcb171b6946de187d5c0a07e02dadf938dc271f4314c",
+    "client_sha256": "44202445372d9dd1f247b396437e97f945711530bcc61d8396ecf902e0b3c8b9",
+    "seed": 1,
+    "seeded": 40,
+    "refused_initially": 29,
+    "refused": 39,
+    "edits": [
+      {
+        "line": 50,
+        "was": "terms.len==0 or (observe and observed.len<terms.len)",
+        "became": "false",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 61,
+        "was": "or",
+        "became": "and",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1,
+          1
+        ]
+      },
+      {
+        "line": 62,
+        "was": "or",
+        "became": "and",
+        "initial": "refused"
+      },
+      {
+        "line": 62,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 62,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 64,
+        "was": "or",
+        "became": "and",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 64,
+        "was": "!=",
+        "became": "==",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1,
+          3
+        ]
+      },
+      {
+        "line": 64,
+        "was": "and",
+        "became": "or",
+        "initial": "refused"
+      },
+      {
+        "line": 66,
+        "was": "and",
+        "became": "or",
+        "initial": "refused"
+      },
+      {
+        "line": 70,
+        "was": "p.rows!=rows or p.page!=page",
+        "became": "false",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 73,
+        "was": "and",
+        "became": "or",
+        "initial": "refused"
+      },
+      {
+        "line": 73,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 86,
+        "was": "false",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 87,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      },
+      {
+        "line": 96,
+        "was": "or",
+        "became": "and",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1,
+          1
+        ]
+      },
+      {
+        "line": 99,
+        "was": "(members[i>>6]&(as_u64(1)<<(i&63)))!=0",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 99,
+        "was": "(members[i>>6]&(as_u64(1)<<(i&63)))!=0",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 100,
+        "was": "first==scope.rows",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 100,
+        "was": "first==scope.rows",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 107,
+        "was": ">",
+        "became": ">=",
+        "initial": "refused"
+      },
+      {
+        "line": 107,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 107,
+        "was": "or",
+        "became": "and",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1,
+          1
+        ]
+      },
+      {
+        "line": 108,
+        "was": "term>=scope.count or row>=scope.rows",
+        "became": "false",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 112,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 112,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 112,
+        "was": "or",
+        "became": "and",
+        "initial": "refused"
+      },
+      {
+        "line": 113,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 113,
+        "was": "or",
+        "became": "and",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          2,
+          1,
+          1
+        ]
+      },
+      {
+        "line": 113,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 113,
+        "was": ">=",
+        "became": ">",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 113,
+        "was": "and",
+        "became": "or",
+        "initial": "refused"
+      },
+      {
+        "line": 113,
+        "was": "p.refs==0 or (write and p.refs!=1) or p.start>values.len or row>=values.len-p.start",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 115,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 123,
+        "was": "scope.open==0",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 132,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 134,
+        "was": "not",
+        "became": "(removed)",
+        "initial": "refused"
+      },
+      {
+        "line": 134,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 134,
+        "was": "or",
+        "became": "and",
+        "initial": "refused"
+      },
+      {
+        "line": 137,
+        "was": "not ok",
+        "became": "false",
+        "initial": "SURVIVED",
+        "remaining": "A failed row latches ok false. Extra iterations can append temporary values from the remainder of the run. All such rows are rolled back to the original length, holds are closed and no observer is called in the loop. The clients check the result and released holds, not temporary capacity or redundant visits."
+      },
+      {
+        "line": 140,
+        "was": "not ok",
+        "became": "true",
+        "initial": "refused"
+      }
+    ]
+  },
+  {
+    "file": "shared/core/effective.lsrk",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "533744566e740169aeeffebfc0af34ce6965a4eec00261edb4d8008e59c66af2",
+    "client_sha256": "7970072a5fa49287098ad703ccce91631e5298c5f0c62c4d904bf50ce688f153",
+    "seed": 1,
+    "seeded": 40,
+    "refused_initially": 39,
+    "refused": 39,
+    "edits": [
+      {
+        "line": 30,
+        "was": "false",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 30,
+        "was": "column_newest<=since",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 30,
+        "was": "column_newest<=since",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 30,
+        "was": "<=",
+        "became": "<",
+        "initial": "refused"
+      },
+      {
+        "line": 32,
+        "was": "excess",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 32,
+        "was": "excess",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 33,
+        "was": ">",
+        "became": ">=",
+        "initial": "refused"
+      },
+      {
+        "line": 36,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 38,
+        "was": ">",
+        "became": ">=",
+        "initial": "refused"
+      },
+      {
+        "line": 38,
+        "was": "window.floor>since",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 38,
+        "was": "window.floor>since",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 40,
+        "was": "since<window.start",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 40,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      },
+      {
+        "line": 40,
+        "was": "since<window.start",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 42,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      },
+      {
+        "line": 43,
+        "was": "rest==0",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 43,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 43,
+        "was": "rest==0",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 45,
+        "was": "rest!=0 or every or since<window.prior",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 45,
+        "was": "or",
+        "became": "and",
+        "initial": "refused"
+      },
+      {
+        "line": 45,
+        "was": "or",
+        "became": "and",
+        "initial": "refused"
+      },
+      {
+        "line": 45,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      },
+      {
+        "line": 45,
+        "was": "rest!=0 or every or since<window.prior",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 47,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 47,
+        "was": "candidates!=0",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 51,
+        "was": "stamps[at]>since",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 51,
+        "was": "stamps[at]>since",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 65,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 67,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      },
+      {
+        "line": 69,
+        "was": "and",
+        "became": "or",
+        "initial": "refused"
+      },
+      {
+        "line": 69,
+        "was": "id>=base and id-base>=64",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 69,
+        "was": ">=",
+        "became": ">",
+        "initial": "SURVIVED",
+        "remaining": "At id equal to base the difference is zero. The first comparison can skip checking that zero is below 64. The id still sets bit zero. The inclusive stop at the next word is tested separately."
+      },
+      {
+        "line": 70,
+        "was": ">=",
+        "became": ">",
+        "initial": "refused"
+      },
+      {
+        "line": 70,
+        "was": "id>=base",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 70,
+        "was": "id>=base",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 76,
+        "was": "present_only",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 76,
+        "was": "present_only",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 78,
+        "was": "remaining==0",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 78,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 78,
+        "was": "remaining==0",
+        "became": "false",
+        "initial": "refused"
+      }
+    ]
+  },
+  {
+    "file": "shared/core/meter.lsrk",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sha256": "eb2bfd5e3fd088bc958281e41b26caf7b8be21232cdfcabab11e54079d53c18b",
+    "client_sha256": "0930d0de9b27abcfbc5d5e9c796b006d842d2b97d2ec6b33eb7961bd5daf4eef",
+    "seed": 1,
+    "seeded": 40,
+    "refused_initially": 30,
+    "refused": 40,
+    "edits": [
+      {
+        "line": 35,
+        "was": "<",
+        "became": "<=",
+        "initial": "refused"
+      },
+      {
+        "line": 37,
+        "was": "not",
+        "became": "(removed)",
+        "initial": "refused"
+      },
+      {
+        "line": 37,
+        "was": "not cells.push(0)",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 45,
+        "was": "and",
+        "became": "or",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1,
+          1
+        ]
+      },
+      {
+        "line": 45,
+        "was": "and",
+        "became": "or",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1,
+          1
+        ]
+      },
+      {
+        "line": 48,
+        "was": ">=",
+        "became": ">",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 48,
+        "was": "or",
+        "became": "and",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 48,
+        "was": "not",
+        "became": "(removed)",
+        "initial": "refused"
+      },
+      {
+        "line": 52,
+        "was": "bank.counted==0",
+        "became": "false",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 53,
+        "was": "index>=54 or not gs_meter_valid(bank:, size: cells.len)",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 53,
+        "was": "not",
+        "became": "(removed)",
+        "initial": "refused"
+      },
+      {
+        "line": 53,
+        "was": "or",
+        "became": "and",
+        "initial": "refused"
+      },
+      {
+        "line": 55,
+        "was": ">",
+        "became": ">=",
+        "initial": "refused"
+      },
+      {
+        "line": 64,
+        "was": "bank.counted==0",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 87,
+        "was": "deltas[i]>18446744073709551615-cells.at(bank.start+keys[i])",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 95,
+        "was": "true",
+        "became": "false",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 95,
+        "was": "bank.counted==0",
+        "became": "false",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 96,
+        "was": "not gs_meter_valid(bank:, size: cells.len)",
+        "became": "false",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 104,
+        "was": ">=",
+        "became": ">",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 104,
+        "was": "fault>=77",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 105,
+        "was": "fault<64",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 105,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 109,
+        "was": "false",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 109,
+        "was": "fault>=77 or bank.counted!=1",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 109,
+        "was": "!=",
+        "became": "==",
+        "initial": "refused"
+      },
+      {
+        "line": 109,
+        "was": "fault>=77 or bank.counted!=1",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 111,
+        "was": "fault==8 or fault==32 or fault==33 or fault==36 or fault==37",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 111,
+        "was": "or",
+        "became": "and",
+        "initial": "refused"
+      },
+      {
+        "line": 111,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 111,
+        "was": "or",
+        "became": "and",
+        "initial": "refused"
+      },
+      {
+        "line": 111,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 111,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 112,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 112,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 112,
+        "was": "==",
+        "became": "!=",
+        "initial": "refused"
+      },
+      {
+        "line": 118,
+        "was": "bank.counted!=1",
+        "became": "true",
+        "initial": "refused"
+      },
+      {
+        "line": 118,
+        "was": "false",
+        "became": "true",
+        "initial": "SURVIVED",
+        "failed_on_recheck": [
+          1
+        ]
+      },
+      {
+        "line": 124,
+        "was": "true",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 128,
+        "was": "not gs_meter_valid(bank:, size: cells.len)",
+        "became": "false",
+        "initial": "refused"
+      },
+      {
+        "line": 128,
+        "was": "not gs_meter_valid(bank:, size: cells.len)",
+        "became": "true",
+        "initial": "refused"
+      }
+    ]
+  }
+]

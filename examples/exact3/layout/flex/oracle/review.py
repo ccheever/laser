@@ -27,7 +27,7 @@ def test(code, funcs, name, negative=False):
         assert result.returncode and not summary["ok"] and summary["failed"] > 0, name
     else:
         assert summary["ok"] and summary["passed"] == len(funcs)
-        print(name, summary)
+        print(name, {k:v for k,v in summary.items() if k!="entries"})
     return summary
 
 
@@ -59,11 +59,14 @@ def mutate_axes(code, data):
 
 
 def wasm(code, counts):
-    work=OUT
-    if "frame" in counts:
-        work=OUT/"frame-probe"
+    work = OUT
+    log = "probe.log"
+    if len(counts)==1:
+        name = next(iter(counts))
+        work = OUT/(name+"-probe")
+        log = name+"-probe.log"
         work.mkdir(exist_ok=True)
-        (work/"frame.bin").write_bytes((OUT/"frame.bin").read_bytes())
+        (work/(name+".bin")).write_bytes((OUT/(name+".bin")).read_bytes())
     (work / "probe.lsrk").write_text(code)
     exports = [arg for name in counts for arg in ["--wasm-export", "laser_fx_replay_" + name]]
     if "frame" in counts:
@@ -95,7 +98,7 @@ def wasm(code, counts):
         for name in ("axis_sides", "sides", "sides_contract", "physical", "cross_style"):
             exports.extend(["--wasm-export", "laser_fx_" + name])
     run(LASER, "build", "probe.lsrk", "--target=wasm32", "--release", "--lean",
-        *exports, "--wasm-ld-arg", "--export=__heap_base", "-o", "probe.wasm", cwd=work,log="frame-probe.log" if work!=OUT else "probe.log")
+        *exports, "--wasm-ld-arg", "--export=__heap_base", "-o", "probe.wasm", cwd=work,log=log)
     print(run("node", HERE / "oracle/wasm.mjs", *(f"{k}={n}" for k, n in counts.items()),cwd=work).stdout)
 
 

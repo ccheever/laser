@@ -1,0 +1,40 @@
+@export_abi
+pub fn test_cl_design_rows_lend() -> bool:
+  var job=cl_checked_open(generation: 8, checked: 1, syntax: 2, shapes: 3, lowerer: 4, builder: 5, sites: 6, options: 7)
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var owner=cl_scan_open(generation: 8)
+  var scans: Arena[ClRetainedScan]=arena_new(0)
+  var capture=ClLowerCapture(icon_paths: 2, retention: 3, synthetic_candidates: 4, rows: CL_NONE, left: CL_NONE, design_scan: CL_NONE)
+  var empty: FixedArray[u32,1]=fixed_new()
+  let frame=cl_locals_push(edit frames:,edit names:,generation: 8,parent: CL_NONE,scope: 4,base: 0,mode: 0,motion: false,pairs: empty.as_slice().take(0))
+  let region=cl_checked_enter(edit state: job,edit regions:,frames:,generation: 8,owner_id: 3,assembler: 5,frame:)
+  if region!=0: return false
+  let typing=regions.at(region).typing
+  for i in 0..<2:
+    let ticket=1+as_u64(i)
+    let bound=10+i
+    if cl_scan_request(edit state: owner,edit rows: scans,generation: 8,keep: true,stop: false,declared: 1,views: 2,carried: 3)!=13-2*i: return false
+    if cl_scan_bind(edit state: owner,edit rows: scans,edit capture:,generation: 8,ticket:,typing:,read: 5,grouped: 6+i,left: 7,bound:)!=0: return false
+    if cl_rows_lend(job:,regions:,owner:,scans:,capture:,generation: 8,ticket:,region:,bound:)!=6: return false
+    if cl_rows_lend(job:,regions:,owner:,scans:,capture:,generation: 8,ticket: ticket-1,region:,bound:)!=CL_NONE: return false
+    if cl_rows_lend(job:,regions:,owner:,scans:,capture:,generation: 8,ticket:,region:,bound: 0)!=CL_NONE: return false
+    if cl_rows_lend(job:,regions:,owner:,scans:,capture:,generation: 7,ticket:,region:,bound:)!=CL_NONE: return false
+    var pending=owner
+    pending.offer=CL_NONE
+    if cl_rows_lend(job:,regions:,owner: pending,scans:,capture:,generation: 8,ticket:,region:,bound:)!=CL_NONE: return false
+    let saved=capture
+    for j in 0..<3:
+      if j==0: capture.rows=9
+      if j==1: capture.left=8
+      if j==2: capture.design_scan=1
+      if cl_rows_lend(job:,regions:,owner:,scans:,capture:,generation: 8,ticket:,region:,bound:)!=CL_NONE: return false
+      capture=saved
+  let inner=cl_locals_push(edit frames:,edit names:,generation: 8,parent: frame,scope: 5,base: 0,mode: 0,motion: false,pairs: empty.as_slice().take(0))
+  let child=cl_checked_enter(edit state: job,edit regions:,frames:,generation: 8,owner_id: 4,assembler: 6,frame: inner)
+  for i in 0..<2:
+    if cl_rows_lend(job:,regions:,owner:,scans:,capture:,generation: 8,ticket: 2,region: i,bound: 11)!=CL_NONE: return false
+  if not cl_checked_leave(edit state: job,regions:,generation: 8,region: child): return false
+  if not cl_scan_drop(edit state: owner,edit rows: scans,generation: 8,ticket: 2): return false
+  return cl_rows_lend(job:,regions:,owner:,scans:,capture:,generation: 8,ticket: 2,region:,bound: 11)==CL_NONE

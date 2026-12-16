@@ -1,0 +1,83 @@
+from "table.lsrk" import base_map64
+
+// A private index per generation and purpose. A key combines an
+// instance (or file) with a canonical span (or class name). One
+// bucket preserves distinct (owner, expression) pairs in encounter
+// order. Store the first original occurrence even after expansion.
+pub record ClExpansionOwner:
+  generation: u64
+  context: u32
+  subject: u32
+  owner_id: u32
+  expression: u32
+  original: u32
+  next: u32
+
+fn cl_expansion_key(context, subject: u32) -> u64:
+  return (as_u64(context)<<32)|as_u64(subject)
+
+pub fn cl_expansion_find(rows: Arena[ClExpansionOwner], edit slots: Slice[u64], generation: u64, context, subject: u32) -> u32:
+  facets fuel
+  let key=cl_expansion_key(context:, subject:)
+  let hit=base_map64(edit slots:, key:, op: 0, value: 0)
+  let id=as_u32(hit)
+  if (hit>>32)!=1 or id>=rows.len: return 4294967295
+  let row=rows.at(id)
+  if row.generation!=generation or row.context!=context or row.subject!=subject: return 4294967295
+  return id
+
+// A name-only use has an absent expression. For a thunk, expression
+// is a structural equality class from the syntax owner. The first
+// occurrence is the stable answer for equivalent declarations.
+pub fn cl_expansion_add(edit rows: Arena[ClExpansionOwner], edit slots: Slice[u64], generation: u64, context, subject, owner_id, expression, original: u32) -> u32:
+  facets fuel
+  requires subject<4294967295 and owner_id<4294967295 and original<4294967295
+  let id=rows.len
+  if id!=0 and rows.at(0).generation!=generation: return 4294967295
+  let key=cl_expansion_key(context:, subject:)
+  let hit=base_map64(edit slots:, key:, op: 0, value: 0)
+  var tail: u32=4294967295
+  if hit!=0:
+    if (hit>>32)!=1: return 4294967295
+    tail=as_u32(hit)
+    while true:
+      if tail>=id: return 4294967295
+      let row=rows.at(tail)
+      if row.context!=context or row.subject!=subject: return 4294967295
+      if row.owner_id==owner_id and row.expression==expression: return tail
+      if row.next==4294967295: break
+      if row.next<=tail: return 4294967295
+      tail=row.next
+  let link=ClExpansionOwner(generation:, context:, subject:, owner_id:, expression:, original:, next: 4294967295)
+  if not rows.push(link): return 4294967295
+  if tail==4294967295:
+    if base_map64(edit slots:, key:, op: 1, value: id)!=0x200000000:
+      rows.pop()
+      return 4294967295
+  else:
+    var prior=rows.at(tail)
+    prior.next=id
+    rows[tail]=prior
+  return id
+
+// For class owners every expression is absent. Distinct components
+// then produce distinct links and a sole link has a unique owner.
+pub fn cl_expansion_sole(rows: Arena[ClExpansionOwner], edit slots: Slice[u64], generation: u64, context, subject: u32) -> u32:
+  facets fuel
+  let id=cl_expansion_find(rows:, edit slots:, generation:, context:, subject:)
+  if id==4294967295: return id
+  let first=rows.at(id)
+  if first.next!=4294967295: return 4294967295
+  return first.owner_id
+
+// Original literal spans are file-wide across components and members.
+// The expression visitor supplies the spans mentioning var( in value
+// position, and separately those in any let initializer.
+pub fn cl_expansion_carried(rows: Arena[ClExpansionOwner], edit slots: Slice[u64], generation: u64, file: u32, style: bool, mentions, initializers: Slice[u32]) -> bool:
+  facets fuel
+  if not style or (rows.len!=0 and rows.at(0).generation!=generation): return false
+  for i in 0..<initializers.len:
+    if cl_expansion_find(rows:, edit slots:, generation:, context: file, subject: initializers[i])==4294967295: return false
+  for i in 0..<mentions.len:
+    if cl_expansion_find(rows:, edit slots:, generation:, context: file, subject: mentions[i])==4294967295: return true
+  return false

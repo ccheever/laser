@@ -1,5 +1,26 @@
-from "types.lsrk" import WebPrepared, WebMeasure
+// A single file, a receipt and either a successful or a failed rename.
+// Replies stand in for the filesystem, never for the output decisions.
+fn web_publication_test_rename(failed: bool) -> bool:
+	var attempt=web_build(WebBuild(app: 1, destination: 2, development: 0, fragment: 0))
+	var census=web_publication_test_census(refused: 0, regions: 1)
+	if web_publication_finish(edit job: attempt, edit census:, draft: web_publication_test_draft(), literal: false, failed: false)!=2: return false
+	var job: FixedArray[u64,8]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	var status=web_output_write(epoch: 8, flags: b"\x01", receipt: true, raw: true, cancel: false, reply: reply.as_slice().take(0), edit job: job.as_mut_slice())
+	let ops=b"\x01\x02\x03\x04\x05\x06\x0a\x0b\x0c\x0d\x0e"
+	for i in 0..<ops.len:
+		if i==9 and not failed: break
+		if status!=3 or job[2]!=as_u64(ops[i]): return false
+		reply[0]=job[0]
+		reply[1]=8
+		reply[2]=job[7]
+		reply[3]=0
+		if failed and job[2]==12: reply[3]=1
+		reply[4]=1
+		status=web_output_write(epoch: 8, flags: b"\x01", receipt: true, raw: true, cancel: false, reply: reply.as_slice(), edit job: job.as_mut_slice())
+	if not web_publication_publish(edit job: attempt, success: status==0): return false
+	if failed: return status==5 and job[5]==0 and attempt.wasm==0 and attempt.assets==0
+	return status==0 and job[5]==1 and attempt.wasm==7 and attempt.assets==5
 
-// Publication consumes an outcome handle once, after staged delivery.
-pub fn web_publication_need_output(destination: u32, draft: WebPrepared, measure: WebMeasure) -> u32:
-	return web_output_write(destination:, draft:, measure:)
+pub fn test_web_publication_output() -> bool:
+	return web_publication_test_rename(false) and web_publication_test_rename(true)

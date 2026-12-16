@@ -1,12 +1,14 @@
 """Additional native diagnostics. Record successful planar ABI calls by Rust case."""
 import hashlib,json,os,re
-from contact_tests import install,test_flags
-from overlay import copy_source,game,s
+from contact_tests import install
+from pathlib import Path
+from overlay import trace_workspace,game,s
 from results import counts
 
 def trace(run):
     # Instrument only scratch output. No changes to K or test files.
-    src=copy_source('calls')
+    ws=trace_workspace()
+    src=ws/'game/physics/2d/src'
     install(src,True,True)
     abi=(s/'abi/p2.rs').read_text()
     names=[]
@@ -50,30 +52,43 @@ pub extern "C" fn p2_trace_success(index:u32) {
     (s/'observe.rs').write_text(code)
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name=p2_bridge','observe.rs',
         '-O','-L.','-lstatic=p2','-o','libp2_bridge.rlib')
-    _,flags=test_flags()
-    # Use unoptimized Rust with overflow and debug checks.
-    flags[4]='-Copt-level=0'
-    env=dict(os.environ,CARGO_PKG_NAME='exact-game-physics-2d',CARGO_MANIFEST_DIR=str(src.parent))
+    # Let Cargo link the complete test graph, including proc macros on
+    # macOS. No pre-existing stock artifacts or guessed directories.
+    tests=[]
+    for file in sorted((src.parent/'tests').rglob('*')):
+        if file.is_file():
+            assert file.read_bytes()==(game/'physics/2d'/file.relative_to(src.parent)).read_bytes()
+        if file.parent==src.parent/'tests' and file.suffix=='.rs' and file.stem not in (
+                'continuation','stacks','retained_allocation','benchmark','drawn'):
+            tests.append(file.stem)
+    env=dict(os.environ,CARGO_TARGET_DIR=str(s/'trace-target'),CARGO_PROFILE_TEST_OPT_LEVEL='0')
+    env['RUSTFLAGS']=env['RUSTDOCFLAGS']=f'-Ldependency={s} --extern p2_bridge={s}/libp2_bridge.rlib'
+    args=[arg for name in tests for arg in ('--test',name)]
+    build=run('cargo','test','--offline','--locked','--no-run','-p','exact-game-physics-2d',
+              '--message-format=json-render-diagnostics','--lib',*args,cwd=ws/'game',env=env)
+    binaries={}
+    for line in build.splitlines():
+        item=json.loads(line)
+        if item['reason']=='compiler-artifact' and item.get('executable') and item['profile']['test']:
+            name=item['target']['name']
+            assert name not in binaries
+            binaries[name]=Path(item['executable'])
+    unit=binaries.pop('exact_game_physics_2d')
+    assert set(binaries)==set(tests)
+    binaries.update(unit=unit,extra_unit=unit)
     result={'command':'./check.sh trace','source_sha256':hashlib.sha256((s/'p2.lsrk').read_bytes()).hexdigest(),'cases':{},'bindings':{}}
     def observe(name,filters):
-        log=run(s/name,'--test-threads=2','--show-output',*filters,negative=True)
+        log=run(binaries[name],'--test-threads=2','--show-output',*filters,negative=True)
         (s/(name+'.log')).write_text(log)
         result['cases'][name],result['bindings'][name]=parse(name,log)
-    run(*flags,src/'lib.rs','-o','unit',env=env)
     observe('unit',[])
-    (s/'unit').rename(s/'extra_unit')
+    check_cases(result['bindings'],only='unit')
     observe('extra_unit',['--ignored','geometry_corpus::','assembly::','publication_tests::','sequence_tests::','work_laws::','restore_contract::'])
-    flags[3]='--crate-type=rlib'
-    library=s/'libexact_game_physics_2d.rlib'
-    run(*flags,src/'lib.rs','-o',library,env=env)
-    flags=flags[:2]+['--test']+flags[4:]+['-L','dependency=.','--extern','exact_game_physics_2d='+str(library)]
-    for file in sorted((src.parent/'tests').glob('*.rs')):
-        if file.stem in ('continuation','stacks','retained_allocation','benchmark','drawn'):continue
-        assert file.read_bytes()==(game/'physics/2d/tests'/file.name).read_bytes()
-        run(*flags,file,'-o',file.stem,env=env)
-        observe(file.stem,['--include-ignored'])
+    for name in tests:
+        observe(name,['--include-ignored'])
     reached={op for suite in result['cases'].values() for _,ops in suite.values() for op in ops}
     assert reached==set(names),sorted(set(names)-reached)
+    check_direct(result['bindings'])
     (s/'calls.json').write_text(json.dumps(result,indent=2)+'\n')
     if any(status=='FAILED' for cases in result['cases'].values() for status,_ in cases.values()):
         raise SystemExit(1)
@@ -96,3 +111,19 @@ def parse(name,log):
     print(name,c['counts'],'with calls',sum(map(bool,hits.values())),flush=True)
     return ({key:[cases[key],sorted(v)] for key,v in sorted(hits.items())},
             {key:sorted(v) for key,v in sorted(direct.items())})
+
+def check_direct(bindings):
+    # A call nested in another K function is not evidence that the
+    # corresponding Rust method went through its ABI entry.
+    expected=json.loads(Path('oracle/direct.json').read_text())
+    direct={op for cases in bindings.values() for ops in cases.values() for op in ops}
+    missing=set(expected['operations'])-direct
+    assert not missing,('missing direct K calls',sorted(missing))
+    check_cases(bindings)
+
+def check_cases(bindings,only=None):
+    expected=json.loads(Path('oracle/direct.json').read_text())
+    for suite,case,operations in expected['cases']:
+        if only and suite!=only:continue
+        absent=set(operations)-set(bindings[suite][case])
+        assert not absent,('missing direct K calls',suite,case,sorted(absent))

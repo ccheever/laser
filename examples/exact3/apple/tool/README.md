@@ -11,13 +11,11 @@ The [catalogue interface](catalogue/README.md) covers all eight store, archive, 
 
 ## Running the joined check
 
-The [diagnostics](diagnostics/README.md) and [symbols](symbols/README.md)
-slices join controls and selection. The latest successful
-[merge check](merge-check.json) records all four commands. The
-[subsequent failure](merge-failures.json) preserves the diagnostics
-exit on 136 sources. See REPORT.md for the Swift ceiling and SDK results.
-The [catalogue inputs](catalogue_inputs/README.md) interface has no
-production unit yet. The joined source normalizes pairs
+The native and Wasm graphs include every landed implementation in
+manifest order. The [store adoption check](joined-store-lifecycle.json)
+covers 12 groups with 341 sources, five Wasm calls and seven scoped
+Rust filters. See REPORT.md for subsequent checks, the Swift ceiling
+and failures in standalone group runners. The joined source normalizes pairs
 of leading spaces to tabs in scratch. The original imports, vendor files
 and the shared record layout stay with their owners. New group failures
 stay nonzero. When the group writes fresh integration evidence the
@@ -82,11 +80,22 @@ to the lane scratch directory when configured. The checks also need Python 3, No
 
 | Command | What it checks |
 | --- | --- |
-| ./check.sh build | Verifies record imports, joins all landed groups in manifest order, invokes each group's build and runs all three lead groups' native and Wasm replays with Lean. |
-| ./check.sh joined | Rebuilds the native archive and shared records, reruns the three lead replays, runs the other landed checkers and tests the joined adapters. Writes joined-merge.json under AT_WORK. |
+| ./check.sh targets | Verifies the shared record and recipe cases and builds and exercises the native and Wasm graph without launching the separate group suites. Writes joined-targets.json under AT_WORK. |
+| ./check.sh build | Verifies record imports, joins all landed groups in manifest order, invokes each group's build and runs the controls, selection and catalogue native and Wasm replays with Lean. |
+| ./check.sh joined | Rebuilds the native archive and shared records, reruns the controls, selection and catalogue replays, runs the other landed checkers and tests the joined adapters. Writes joined-merge.json under AT_WORK. |
 | ./check.sh | Runs every landed checker, records [controls](evidence.json) and [selection](selection/evidence.json) evidence, verifies run-time adapter calls and runs Apple tool and macOS library tests on the [joined archive](joined.json). |
 | ./check.sh integrate | Adds the broader controls-overlay Apple tool library run, with the PID 1 test excluded. On macOS it also runs date_picker, exact-session-ios library tests and the full default exact-macos suite. Writes integration.json and exits nonzero on a failing suite. |
 | ./check.sh bench | Prints raw alternating pairs and summary statistics for the gesture predicate. |
+
+For a local incremental `./check.sh targets`, set `AT_PREVIOUS_TARGETS` to
+the previous successful targets run’s separate `AT_WORK` directory. A
+matching standalone native test report is checked again for its digest,
+file, three arms, count and outcomes. Changing the compiler, checker,
+driver, platform, relevant build settings, K sources or tests requires a
+fresh run. Each interface result records `native_reused`. All Wasm tests,
+record checks, vector probes and both joined builds always run again.
+Omit the variable for a fresh targets check. Other modes and mutation
+sweeps ignore it.
 
 Only the constant C header comes from a build-time call to K. The
 runtime Rust adapter copies the event column of a borrowed plan and

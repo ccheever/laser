@@ -1,0 +1,4 @@
+from "start_counter.lsrk" import SesStartCounter, ses_counter_new, ses_counter_read
+pub fn test_disabled_counter() -> bool:
+	let a=ses_counter_new(counting: false,narrow: false)
+	return ses_counter_read(c: a)==0

@@ -1,0 +1,10 @@
+@export_abi
+pub fn test_cl_padding_malformed_cursor() -> bool:
+	facets fuel
+	var s: FixedArray[u32,3]=fixed_new()
+	if cl_padding_step(id: 6,code: b"",reply: 0,edit state: s.as_mut_slice().take_mut(2))!=CE_BAD: return false
+	s[0]=1
+	if cl_padding_step(id: 6,code: b"",reply: 0,edit state: s.as_mut_slice())!=CE_BAD: return false
+	s[0]=0
+	s[2]=3
+	return cl_padding_step(id: 6,code: b"",reply: 0,edit state: s.as_mut_slice())==CE_BAD

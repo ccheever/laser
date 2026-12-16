@@ -44,12 +44,16 @@ def install(base):
     let path=crate::xtc_storage::keep_name(app,4,std::time::Duration::ZERO);
     let Ok(Some(read))=crate::xtc_storage::drive(CWD,&path,9,0,"","",|_,_|{}) else {return false};
     let (a,b)=(origin.as_bytes(),cache.as_os_str().as_bytes());
-    let mut scratch=vec![0;crate::xtc::xtc_local_record_bound(a,b).unwrap() as usize];
+    let mut scratch=vec![0;crate::xtc::xtc_local_record_bound(a,b).unwrap().min(u32::MAX as u64) as usize];
     crate::xtc::xtc_local_checked(a,b,&read.bytes,&mut scratch).unwrap()''')
+    assert s.count('pub struct Places(Vec<Place>);')==1
+    s=s.replace('pub struct Places(Vec<Place>);','pub struct Places(crate::xtc_resolver::Locations);')
+    s=s.replace('type Place = (PathBuf, Option<(u64, u64)>);','')
+    s=replace(s,'path','        self.0.path(index)')
     s=replace(s,'confirm','''        crate::xtc_storage::observe();
         crate::xtc_resolver::recheck(&self.0,None)''')
     s=replace(s,'holds','''        crate::xtc_storage::observe();
-        crate::xtc_resolver::recheck(std::slice::from_ref(&self.0[index]),Some(held))''')
+        crate::xtc_resolver::recheck(&self.0,Some((index,held)))''')
     s=replace(s,'resolve_cache','    crate::xtc_resolver::resolve(path)')
     s=replace(s,'entered','    crate::xtc_resolver::entered(spelt)')
     s=replace(s,'separate','''    crate::xtc_storage::observe();
@@ -70,21 +74,23 @@ def install(base):
     s=replace(s,'unread','    difference(&path.to_string_lossy(),&e.to_string(),6)')
     s=replace(s,'listed','    cache_listed(files,manifest)')
     s=replace(s,'without_archive','    cache_admit(root,hash,target)')
+    s=replace(s,'private_dir','''    let mut j = [0;20];
+    assert_eq!(crate::xtc::xtc_cache_install(0,0,false,false,false,&[],&[],&mut j,&[]).unwrap(),3);
+    let mut builder = DirBuilder::new();
+    builder.mode(j[6] as u32);
+    builder''')
     s=replace(s,'write_private','''    crate::xtc_storage::install(3,path,path,"",bytes,false,false,false).map(|_|())''')
     s=replace(s,'write_files','    unreachable!("K owns payload installation order")')
     s=replace(s,'write_tree','    cache_write_tree(root,hash,archive_bytes,files)')
     s=replace(s,'stage','''    crate::xtc_storage::install(0,cache,cache,hash,&[],false,false,false).map(|x|x.1)''')
     s=replace(s,'publish','''    crate::xtc_storage::install(1,stage,directory,"",&[],false,false,false).map(|x|x.0)''')
-    s=replace(s,'restamp','''    let marker=serde_json::to_vec(&complete).map_err(io)?;
+    s=replace(s,'restamp','''    let marker=marker_encode(&complete);
     crate::xtc_storage::install(2,root.parent().expect("in a cache"),root,&complete.hash,&marker,held,durable,false).map(|_|())''')
-    start=s.index('    let kept = |s: &Stamp|')
-    end=s.index('\n}',start)
-    s=s[:start]+'''    Ok(crate::xtc::xtc_cache_fast(marker.hash.as_bytes(),hash.as_bytes(),&stamp_words(&marker.files),&stamp_words(&files)).unwrap())'''+s[end:]
+    s=replace(s,'fast','    cache_fast_table(root,hash)')
     s=replace(s,'stamps','''    assert_eq!(root,dir);
     cache_walk(root,false,files)''')
     s=replace(s,'sweep','    cache_walk(cache,true,&mut BTreeMap::new())')
     s=replace(s,'read_marker','    cache_read_marker(root)')
-    s=s.replace('serde_json::to_vec(&complete).map_err(io)?','marker_encode(&complete)')
     s=s.replace('serde_json::from_slice(&read).map_err(|_| refuse(', 'marker_decode(&read).ok_or_else(|| refuse(')
     s=s.replace('#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]','#[derive(Debug, PartialEq, Eq)]')
     s=s.replace('#[derive(Serialize, Deserialize)]','').replace('#[serde(default)]','')

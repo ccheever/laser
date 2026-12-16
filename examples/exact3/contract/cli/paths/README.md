@@ -42,20 +42,37 @@ crate check. Build products and raw logs go to the cli-paths subdirectory
 of CARGO_TARGET_DIR. The harness regenerates the committed transcripts,
 verifies the K modules with Lean, replays in all three K builds, and
 compares native adapters with the pinned Rust modules. The CLI itself
-requires Unix. The group has no separate browser target.
+requires Unix. The portable K replay suites also run as wasm32
+exports under Node. Each suite uses the same generated input as the
+native test and the driver checks every export and the total count.
+Filesystem effects and the Rust comparison still run on the host.
 
 K validates segments, normalizes paths, selects canonicalization requests,
 scrubs root names, and folds the lexical paths used by watchers. The read
 state machine takes immutable path and credit inputs. State word 4 is
-the resulting charge, even on a failed text conversion. The walk owns
-the depth stack, visited and emitted counts, truncation, prefix restoration
-and heap sort over stored byte ranges. The host retains directory handles
-and name batches until K asks to close them. All other scratch loans are
-private to a call and discarded on return. The adapter on Linux now
-drives the filesystem port with its original effect and completion
-log. Its only source change is a relative include for generated
-bindings. The reference keeps Rust Directory. The script checks
-for a nonempty trace when the K adapter runs on the real fixtures.
+the resulting charge, even on a failed text conversion. For a successful new workspace
+the canonical directory must have opened before state words 3 and 6
+publish the file and total limits. The driver uses policy_config.lsrk
+and active_policy.lsrk from shared for setup and budget consumption.
+K selects a captured or on-disk diagnostic input from an explicit
+presence bit. Empty captures take the same containment and credit
+checks as other captures. The K traversal owns depth, visited and
+emitted counts, truncation, prefix restoration and heap sort over
+stored byte ranges. The filesystem owner's
+[Directory module](../vendor/filesystem/shared/fs_directory.lsrk) owns
+descriptor transfers, the packed name batches and the request tickets.
+The adapter passes the already opened root as the first completion.
+Each child borrows only the suffix beyond its parent's name table.
+K selects a single file name by index. Closing a directory consumes
+its ticket even on error.
+
+The Linux host adapter uses the owner's original effect and completion
+log, with a relative include for generated bindings. The additional
+[walk driver](oracle/adapter/directory/walk.rs) supplies resizable
+backing and executes the requested calls. The reference keeps Rust
+Directory. The live comparison requires a nonempty trace. It also
+challenges both the diagnostic source and traversal calls by skipping
+them, then substituting their results in a separate run.
 
 The virtual host tests replay a scripted Directory in each arm. The
 separate live check compares the actual dependency on disk. It covers
@@ -127,13 +144,24 @@ and place the test executable inside the scratch checkout.
 
 ## Dependency boundaries
 
-missing.lsrk supplies cx::missing_file_key until the session group
-owns it. The original Unix path, canonical parent and state belong
+shared/missing_key.lsrk calls cli_cx_key_step in session/cx_keys.lsrk.
+The driver stages the shared implementation as missing.lsrk. The
+older paths/missing.lsrk is only an independent comparison for the
+session group's path_join until that group retires the comparison.
+The original Unix path, canonical parent and state belong
 to one lookup. K requests a symlink-aware stat, canonicalizes only
 the parent of an absent leaf with a name, verifies the directory and
 publishes the key. An unpublished key is discarded. The mock changes
 only OS replies to the pinned private Rust function. Real resolution
 uses the same K and live requests.
+
+For a virtual file, overlay_lookup.lsrk borrows the ordered path bytes
+and end offsets. It interns the keys in K, retains the original text
+ordinal and calls cli_resolve_held from shared/resolve_inputs.lsrk.
+The component walk preserves an initial relative dot and parent
+segments. The session, overlay and active-policy records come from
+the frozen shared types and shared/{context,overlays,resolve_inputs}.
+The adapter no longer answers membership with BTreeMap::contains_key.
 
 oracle/local_schema.py joins the published module schema with the
 current vendored base and syntax inputs. The upstream ms_materialize

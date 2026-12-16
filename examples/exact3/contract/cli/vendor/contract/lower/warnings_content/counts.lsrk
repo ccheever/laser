@@ -1,3 +1,5 @@
+from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_begin, cl_occ_add, cl_occ_find, cl_occ_infer, cl_occ_clear
+
 // A literal equal to one or two has exactly one binary64 representation.
 // Do not round or canonicalize any other payload, including NaNs.
 fn cl_wc_integer(t:Slice[u8],p:u32) -> u32:
@@ -205,16 +207,65 @@ pub fn cl_warnings_count_plan(t:Slice[u8],edit dst:Slice[u32]) -> u32:
   if not cl_wc_request(edit dst:,edit used:,kind:0,p:0): return CL_WC_FULL
   return used
 
-fn cl_wc_candidate(t:Slice[u8],p:u32) -> u32:
+// The first visit inside a frame names its scope. A sibling may have
+// the same coordinates or owner but it never reuses this scope ID.
+record ClWcActiveScope:
+  stop: u32
+  id: u32
+
+// Input is validated preorder. Include even skipped subtrees so that
+// visit IDs stay aligned. The syntax handle is a byte offset in this job.
+fn cl_wc_count_index(t:Slice[u8],edit visits:Arena[ClOccurrence],edit memo:ClInference) -> u32:
   facets no_gc, fuel
+  var scopes:Arena[ClWcActiveScope]=arena_new(0)
+  var depth:u32=0
+  var previous:u32=0
+  var p:u32=0
+  while p<t.len:
+    let id=t.read_u32_le(p+16)
+    var parent=CL_WC_BAD
+    if p!=0:
+      parent=t.read_u32_le(t.read_u32_le(p+4)+16)
+      while depth>0 and p>=scopes.at(depth-1).stop: depth-=1
+      let frame=cl_wc_frame(t:,p:,previous:)
+      if frame.kind!=0:
+        let entered=ClWcActiveScope(stop:frame.stop,id:)
+        if depth==scopes.len:
+          if not scopes.push(entered): return CL_WC_FULL
+        else: scopes[depth]=entered
+        depth+=1
+    var scope:u32=0
+    if depth!=0: scope=scopes.at(depth-1).id
+    let added=cl_occ_add(edit rows:visits,generation:memo.generation,node:p,parent:,scope:)
+    if added==CL_WC_BAD: return CL_WC_FULL
+    if added!=id: return CL_WC_BAD
+    // Cache only the proof requested by counts.rs (Ok(Ty::Number)).
+    // Type handle zero proves Number. A negative reply records failure
+    // to prove Number. Missing replies remain absent until demanded.
+    if t[p+20]==54 and t[p+37]!=0 and cl_wc_hole_type(t:,p:)==2:
+      var proof=CL_WC_BAD
+      if t[p+37]==1: proof=0
+      if not cl_occ_infer(edit rows:visits,edit memo:,scope:,id:,type_id:proof): return CL_WC_BAD
+    previous=p
+    p=cl_wc_first(t:,p:)
+  return 0
+
+fn cl_wc_candidate(t:Slice[u8],p:u32,visits:Arena[ClOccurrence],generation:u64) -> u32:
+  facets no_gc, fuel
+  let template=t.read_u32_le(p+16)
+  let scope=visits.at(template).scope
   var i=cl_wc_first(t:,p:)
   while i<t.read_u32_le(p):
     if cl_wc_plural_pair(t:,p:i):
-      let ty=cl_wc_hole_type(t:,p:i)
-      if ty==1: return i
+      let id=t.read_u32_le(i+16)
+      if cl_occ_find(rows:visits,generation:,scope:,id:)==CL_WC_BAD: return CL_WC_BAD
+      let row=visits.at(id)
+      if row.parent!=template: return CL_WC_BAD
+      let ty=cl_wc_hole_type(t:,p:row.node)
+      if ty==1: return row.node
       if ty==2:
-        if t[i+37]==1: return i
-        if t[i+37]!=2: return CL_WC_BAD
+        if row.inference==0: return CL_WC_BAD
+        if row.inference==2 and row.inferred_type==0: return row.node
     i=t.read_u32_le(i)
   return 0
 
@@ -237,14 +288,13 @@ fn cl_wc_queue(t:Slice[u8],p,x:u32,edit hits:Arena[u32]) -> bool:
   hits[rank]=x
   return true
 
-pub fn cl_warnings_counts(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+fn cl_wc_count_emit(t:Slice[u8],visits:Arena[ClOccurrence],generation:u64,edit dst:Slice[u8]) -> u32:
   facets no_gc, fuel
-  if not cl_wc_validate(t:,counts:true): return CL_WC_BAD
   var hits:Arena[u32]=arena_new(0)
   var p=cl_wc_first(t:,p:0)
   while p<t.len:
     if t[p+20]==53:
-      let x=cl_wc_candidate(t:,p:)
+      let x=cl_wc_candidate(t:,p:,visits:,generation:)
       if x==CL_WC_BAD: return CL_WC_BAD
       if x!=0 and not cl_wc_queue(t:,p:,x:,edit hits:): return CL_WC_FULL
     p=cl_wc_count_advance(t:,p:)
@@ -265,3 +315,18 @@ pub fn cl_warnings_counts(t:Slice[u8],edit dst:Slice[u8]) -> u32:
     cl_wc_finish(edit dst:,start:,n:)
     if n>=CL_WC_FULL: return n
   return n
+
+// Single outer exit, including failed lookups and short output buffers.
+fn cl_wc_count_run(t:Slice[u8],edit visits:Arena[ClOccurrence],edit memo:ClInference,edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var result=cl_wc_count_index(t:,edit visits:,edit memo:)
+  if result==0: result=cl_wc_count_emit(t:,visits:,generation:memo.generation,edit dst:)
+  if not cl_occ_clear(edit rows:visits,edit memo:) or memo.head!=CL_WC_BAD: return CL_WC_BAD
+  return result
+
+pub fn cl_warnings_counts(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_validate(t:,counts:true): return CL_WC_BAD
+  var visits:Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation:0)
+  return cl_wc_count_run(t:,edit visits:,edit memo:,edit dst:)

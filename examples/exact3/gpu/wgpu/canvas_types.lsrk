@@ -1,0 +1,10 @@
+// Configuration dictionary in the host maps each ordinal to a wgpu enum.
+pub record WgCanvas:
+	width: u32
+	height: u32
+	usage: u32
+	latency: u32
+	format: u32
+	mode: u32
+	alpha: u32
+	space: u32

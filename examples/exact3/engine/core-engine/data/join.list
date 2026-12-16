@@ -2,9 +2,11 @@ subscriptions.lsrk
 ibex_carrier.lsrk
 support/haptic.lsrk
 facts.lsrk
+paths.lsrk
 clock.lsrk
 replies.lsrk
 kept.lsrk
+conditional_map.lsrk
 delivery.lsrk
 authority.lsrk
 support/headers.lsrk
@@ -13,3 +15,4 @@ visits.lsrk
 surface.lsrk
 header_rows.lsrk
 header_batch.lsrk
+turns.lsrk

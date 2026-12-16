@@ -1,3 +1,6 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
+from "bindings.lsrk" import ClBindingBatch, cl_bind_begin, cl_bind_push, cl_bind_read
+
 // ASCII grammar over UTF-8. Every dash must start another segment.
 @export_abi
 pub fn cl_dataset_is_word(word: Slice[u8]) -> bool:
@@ -25,6 +28,7 @@ fn cl_dataset_under(word, prefix: Slice[u8]) -> bool:
 @export_abi
 pub fn cl_dataset_reserved(word: Slice[u8]) -> bool:
   facets no_gc, fuel
+  if not cl_text(word): return false
   if cl_dataset_under(word:, prefix: b"exact"): return true
   if cl_dataset_under(word:, prefix: b"bitmap"): return true
   if cl_dataset_under(word:, prefix: b"symbol"): return true
@@ -76,6 +80,7 @@ fn cl_dataset_walk(hatch: bool, text: Slice[u8], roots, edges, nodes, attrs: Sli
       var end=attrs[p+1]
       if start>end or end>text.len: return CL_NONE
       let name=text.tail(start).take(end-start)
+      if not cl_text(name): return CL_NONE
       if hatch:
         if attrs[p+4]!=1 or not cl_same(a: name, b: b"hatch"): continue
         start=attrs[p+2]
@@ -187,3 +192,20 @@ pub fn cl_dataset_part_value(property, value: Slice[u8], shadow_ok, transition_o
   if cl_same(a: property, b: b"border-width") or cl_same(a: property, b: b"border-radius"): return cl_dataset_pixels(value)
   if cl_same(a: property, b: b"height") or cl_same(a: property, b: b"width"): return cl_dataset_pixels(value)
   return false
+
+// Dataset is property 219 at this pin. The builder admits a code range
+// before publication. Only a successful read lends a complete Plan row.
+fn cl_dataset_attach(edit batch: ClBindingBatch, edit cells: Arena[u64], generation: u64, offset, length: u32, written: bool, limit: u32) -> bool:
+  facets fuel
+  if length>CL_NONE-offset: return false
+  return cl_bind_push(edit batch:, edit cells:, generation:, kind: 0, id: 219, offset:, length:, written:, limit:)
+
+@export_abi
+pub fn cl_dataset_publish(offset, length, written, limit: u32, edit row: Slice[u32]) -> bool:
+  facets fuel
+  if written>1 or row.len<5: return false
+  var cells: Arena[u64]=arena_new(0)
+  let generation=as_u64(offset)<<32|as_u64(length)
+  var batch=cl_bind_begin(generation:)
+  if not cl_dataset_attach(edit batch:, edit cells:, generation:, offset:, length:, written: written==1, limit:): return false
+  return cl_bind_read(batch:, cells:, generation:, index: 0, edit row:)

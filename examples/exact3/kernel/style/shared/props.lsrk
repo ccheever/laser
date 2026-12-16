@@ -1,0 +1,87 @@
+// A StyleProps snapshot uses StyleId bit order. The first eight words
+// are its set and written masks. Each row then holds a typed reference
+// and the raw value. A missing projection has a reserved all-ones tag.
+// A projected default can be read even with both mask bits clear.
+pub record KsPropertySnapshot:
+	width: u32
+	count: u32
+
+pub record KsStoredProperty:
+	tag: u32
+	handle: u32
+	bits: u64
+	flags: u32
+
+pub fn ks_props_new(width: u32,edit data: Slice[u64]) -> KsPropertySnapshot:
+	requires width<=256 and data.len>=8+width*2
+	for j in 0..<8:
+		data[j]=0
+	for i in 0..<width:
+		data[8+2*i]=0xffffffff
+		data[9+2*i]=0
+	return KsPropertySnapshot(width:,count: 0)
+
+fn ks_props_missing() -> KsStoredProperty:
+	return KsStoredProperty(tag: 0xffffffff,handle: 0,bits: 0,flags: 0)
+
+fn ks_props_flags(data: Slice[u64],id: u32) -> u32:
+	let word=id>>6
+	let shift=id&63
+	let present=as_u32((data[word]>>shift)&1)
+	let written=as_u32((data[4+word]>>shift)&1)
+	return present|(written<<1)
+
+pub fn ks_props_find(table: KsPropertySnapshot,data: Slice[u64],id: u32) -> KsStoredProperty:
+	requires table.width<=256 and data.len>=8+table.width*2
+	if id>=table.width: return ks_props_missing()
+	let key=data[8+2*id]
+	return KsStoredProperty(tag: as_u32(key),handle: as_u32(key>>32),bits: data[9+2*id],flags: ks_props_flags(data:,id:))
+
+fn ks_props_bit(edit data: Slice[u64],word,shift: u32,on: bool) -> bool:
+	let old=data[word]
+	let bit: u64=1<<shift
+	if on: data[word]=old|bit
+	else: data[word]=old&(~bit)
+	return true
+
+pub fn ks_props_set(edit table: KsPropertySnapshot,edit data: Slice[u64],id: u32,value: KsStoredProperty) -> bool:
+	requires table.width<=256 and data.len>=8+table.width*2
+	if id>=table.width or value.tag==0xffffffff or value.flags>3: return false
+	let index=8+2*id
+	if as_u32(data[index])==0xffffffff: table.count+=1
+	data[index]=as_u64(value.tag)|(as_u64(value.handle)<<32)
+	data[index+1]=value.bits
+	let word=id>>6
+	let shift=id&63
+	if not ks_props_bit(edit data:,word:,shift:,on: (value.flags&1)!=0): return false
+	return ks_props_bit(edit data:,word: word+4,shift:,on: (value.flags&2)!=0)
+
+pub fn ks_props_remove(edit table: KsPropertySnapshot,edit data: Slice[u64],id: u32) -> bool:
+	requires table.width<=256 and data.len>=8+table.width*2
+	if id>=table.width: return false
+	let index=8+2*id
+	if as_u32(data[index])==0xffffffff: return false
+	data[index]=0xffffffff
+	data[index+1]=0
+	table.count-=1
+	let word=id>>6
+	let shift=id&63
+	if not ks_props_bit(edit data:,word:,shift:,on: false): return false
+	return ks_props_bit(edit data:,word: word+4,shift:,on: false)
+
+// Return the first projected id at or after start with every requested
+// flag, or width. Zero includes default values. Two includes CSS unset.
+pub fn ks_props_next(table: KsPropertySnapshot,data: Slice[u64],start,flags: u32) -> u32:
+	requires table.width<=256 and data.len>=8+table.width*2
+	for i in start..<table.width:
+		if as_u32(data[8+2*i])==0xffffffff: continue
+		if (ks_props_flags(data:,id: i)&flags)==flags: return i
+	return table.width
+
+// Copy a complete reference snapshot into independent storage. The two
+// snapshots share the immutable payload owners until both readers end.
+pub fn ks_props_clone(table: KsPropertySnapshot,data: Slice[u64],edit dst: Slice[u64]) -> KsPropertySnapshot:
+	requires table.width<=256 and data.len>=8+table.width*2 and dst.len>=8+table.width*2
+	for i in 0..<(8+2*table.width):
+		dst[i]=data[i]
+	return table

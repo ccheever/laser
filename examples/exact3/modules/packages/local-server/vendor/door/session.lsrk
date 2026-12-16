@@ -42,7 +42,9 @@ fn door_admit(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
 	let result=r.at(0)
 	var lease=result.a
 	if admitted==3: lease=0
-	let context=DoorRow(t: 93,a: s.a,b: s.b,c: x[3],d: x[4],e: x[5],f: x[6],g: x[8],h: x[9])
+	// The low three bits select the origin. Preserve both optional
+	// discriminants, including Some(0), after admission.
+	let context=DoorRow(t: 93,a: s.a,b: s.b,c: x[3],d: x[4]+8*x[10],e: x[5],f: x[6],g: x[8],h: x[9])
 	let ctx=door_put(edit r:,v: context)
 	var durable: u64=0
 	if op.e!=0:
@@ -50,6 +52,9 @@ fn door_admit(edit r: Arena[DoorRow], x: Slice[u64]) -> u64:
 		durable=s.h
 		r[1]=s
 		let issued=door_event(edit r:,kind: 11,id: durable,pkg:,name:,detail: op.e)
+		let issue=as_u32(issued)
+		let request=s.f
+		r[issue].f=request
 	let pending=DoorRow(t: 92,a: s.f,b: as_u64(index),c: x[2],d: lease,e: as_u64(ctx),f: durable,g: pkg,h: name)
 	let record_call=door_put(edit r:,v: pending)
 	let sent=door_event(edit r:,kind: 1,id: s.f,pkg:,name:,detail: binding.c+4*door_bit(admitted==2))
@@ -114,6 +119,13 @@ fn door_callback(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	let s=r.at(1)
 	let valid=s.e==0 and s.a==x[1] and s.b==x[2] and p!=0 and door_first(r:,t: 58,a: x[0])==0
 	let event=door_event(edit r:,kind: 6-door_bit(valid),id: x[0],pkg: x[1],name: x[3],detail: x[2])
+	let index=as_u32(event)
+	let caller=x[4]
+	let lease=x[5]
+	let present=x[6]
+	r[index].f=caller
+	r[index].g=lease
+	r[index].h=present
 	return door_bit(valid)
 
 fn door_activation(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:

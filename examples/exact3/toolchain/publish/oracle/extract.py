@@ -10,7 +10,7 @@ def extract(src):
     ledger=read('ledger')
     floor=read('trust_ledger')
     q=read('qualification')
-    s=body(p,'refusal')+body(p,'parse_positive_canonical_u64')+body(p,'parse_freshness')
+    s=body(p,'refusal')+body(p,'io')+body(p,'parse_positive_canonical_u64')+body(p,'parse_freshness')
     s+=body(ledger[ledger.index('fn next_sequence(sequence:'):],'next_sequence')+body(read('backup'),'domain_channel_sha256')+body(q,'hex')
     s+=q[q.index('#[derive(Clone, Copy'):q.index('#[derive(Deserialize)]')]
     s+=q[q.index('#[derive(Deserialize)]\nstruct Command'):q.index('fn hex(')]

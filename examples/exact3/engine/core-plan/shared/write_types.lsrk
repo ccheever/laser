@@ -1,0 +1,8 @@
+// Plan and state are immutable loans for this invocation. A failed
+// callback keeps its original ActionError loan alongside the refusal.
+pub record CpWriteCall:
+	plan: u32
+	state: u32
+	producer: u32
+	phase: u32
+	error: u32

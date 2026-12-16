@@ -1,0 +1,14 @@
+pub fn test_ses_counter() -> bool:
+	var a=ses_counter_new(counting: false,narrow: false)
+	if ses_counter_commit(edit c: a,started: true) or a.value!=0: return false
+	a=ses_counter_new(counting: true,narrow: false)
+	if ses_counter_commit(edit c: a,started: false) or ses_counter_read(c: a)!=0: return false
+	if not ses_counter_commit(edit c: a,started: true) or ses_counter_read(c: a)!=1: return false
+	a.value=4294967295
+	if not ses_counter_commit(edit c: a,started: true) or ses_counter_read(c: a)!=4294967296: return false
+	a.value=18446744073709551615
+	if not ses_counter_commit(edit c: a,started: true) or ses_counter_read(c: a)!=0: return false
+	var b=ses_counter_new(counting: true,narrow: true)
+	b.value=4294967294
+	if not ses_counter_commit(edit c: b,started: true) or ses_counter_read(c: b)!=4294967295: return false
+	return ses_counter_commit(edit c: b,started: true) and ses_counter_read(c: b)==0

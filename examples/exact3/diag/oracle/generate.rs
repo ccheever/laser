@@ -1,3 +1,13 @@
+mod typed {
+    use exact_diag::{
+        Action, Applicability, Class, Diagnostic, FileEdit, Fix, HostFact, Range, Related,
+        Replacement, Severity,
+    };
+    mod wire {
+        include!(concat!(env!("PORT_DIR"), "/oracle/adapter/typed.rs"));
+    }
+    pub use wire::{encode, receive};
+}
 use reference::{EditError, PlannedFile};
 include!("wire.rs");
 
@@ -76,6 +86,18 @@ fn generated() {
             259 => b"\n",
             _ => &random[off..off + len],
         };
+        // A completed request must leave exactly the new requests
+        // followed by the old tail, including binary path bytes.
+        let mut pending = vec![1 + (i % 2) as u8];
+        part(&mut pending, bytes);
+        let issued = &bytes[..bytes.len() / 2];
+        let tail = &bytes[bytes.len() / 2..];
+        pending.extend(tail);
+        let n = k::dg_queue(44, &pending, issued, &mut dst).unwrap();
+        assert_eq!(n as usize, bytes.len(), "queue {i} {pending:?}");
+        assert_eq!(&dst[..bytes.len()], bytes);
+        let n = k::dg_queue(45, &[], bytes, &mut dst).unwrap();
+        assert_eq!((n, dst[0]), (1, u8::from(!bytes.is_empty())));
         let mut text = i.to_string();
         for _ in 0..pick(16) {
             text.push_str(tokens[pick(tokens.len())]);
@@ -140,6 +162,13 @@ fn generated() {
             n as usize == want.len() && dst.starts_with(&want),
             "codec {i} {json:?} {n}"
         );
+        let frame = typed::encode(&d);
+        let n = k::dg_typed(5, valid.as_bytes(), &[], &mut t, &mut b, &mut dst).unwrap();
+        assert_eq!(n as usize, frame.len());
+        assert_eq!(&dst[..n as usize], frame);
+        assert_eq!(typed::receive::<Diagnostic>(&dst[..n as usize]), d);
+        let n = k::dg_typed(3, &frame, &[], &mut t, &mut b, &mut dst).unwrap();
+        assert_eq!(&dst[..n as usize], reference::render(&d).as_bytes());
         let mut run = |op, s: &[u8], aux: &[u8], expected: &[u8]| {
             let n = k::dg_run(op, s, aux, &mut t, &mut b, &mut dst).unwrap();
             let length = if op == 5 && expected.is_empty() {
@@ -325,6 +354,8 @@ fn generated() {
             *count += 1;
         }
     }
+    println!("{} queue comparisons matched", counts[0]);
+    println!("{} typed transport comparisons matched", counts[0]);
     for (label, n) in [
         "Range::in_text",
         "revision",

@@ -1,0 +1,67 @@
+// Engine request codes. A synchronous completion is consumed before any
+// further request. 1 run, 2 image after run, 3 step, 4 image after step,
+// 5 print, 6 publish task failure, 0 publish original end.
+@export_abi
+pub fn t262_realm(step: u32,retired,images,trapped,completed,failed: bool) -> u32:
+	if step==0: return 1
+	if step==1 and (trapped or retired): return 0
+	if step==1 and images: return 2
+	if step<=2: return 3
+	if step==3 and images: return t262_checkpoint(retired)
+	if step<=4 and not retired: return 5
+	if step<=5 and completed and failed: return 6
+	return 0
+
+@export_abi
+pub fn t262_kind(modu,strict: bool) -> u32:
+	if modu: return 4
+	if strict: return 2
+	return 1
+
+// Static reference discovery is only needed if execution is reachable.
+@export_abi
+pub fn t262_scan(phase: u32,empty: bool) -> bool:
+	return not empty and (phase==0 or phase==3)
+
+@export_abi
+pub fn t262_prefix(path,prefix: Slice[u8]) -> bool:
+	return t262_at(s:path,p:0,word:prefix)
+
+// A retired realm cannot supply an image. The later print request
+// observes retirement independently, just as after a completed checkpoint.
+fn t262_checkpoint(retired: bool) -> u32:
+	if retired: return 7
+	return 4
+
+// Only consult the VM after a call whose continuation depends on it.
+@export_abi
+pub fn t262_poll(step: u32,trapped: bool) -> bool:
+	return step==3 or step==4 or (step==1 and not trapped)
+
+@export_abi
+pub fn t262_reference(global: bool,name,data: Slice[u8],ends: Slice[u32]) -> u32:
+	if not global: return ends.len
+	return t262_lookup(data:,ends:,name:)
+
+@export_abi
+pub fn t262_image_same(a,b: Slice[u8]) -> bool:
+	return t262_eq(a:,b:)
+
+@export_abi
+pub fn t262_call_text(event: u32,code,text: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if event==0: return t262_put(edit dst:,pos:0,s:b"run left pending")
+	if event==1: return t262_put(edit dst:,pos:0,s:b"run")
+	if event==5: return t262_put(edit dst:,pos:0,s:b"printed")
+	if event==6: return t262_put(edit dst:,pos:0,s:b"the restored realm encodes a different image")
+	var n: u32=0
+	if event==2: n=t262_put(edit dst:,pos:0,s:b"image after the run: ")
+	if event==4: n=t262_put(edit dst:,pos:0,s:b"image after the task: ")
+	if event==7: n=t262_put(edit dst:,pos:0,s:b"snapshot ")
+	if event==8: n=t262_put(edit dst:,pos:0,s:b"restore ")
+	if event==9: n=t262_put(edit dst:,pos:0,s:b"re-snapshot ")
+	if event==10: n=t262_put(edit dst:,pos:0,s:b"panic: ")
+	if n==0: return 0xffffffff
+	if event>=7 and event<=9:
+		n=t262_put(edit dst:,pos:n,s:code)
+		n=t262_put(edit dst:,pos:n,s:b": ")
+	return t262_put(edit dst:,pos:n,s:text)

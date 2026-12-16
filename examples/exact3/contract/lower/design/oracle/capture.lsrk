@@ -8,3 +8,24 @@ pub fn test_cl_design_capture() -> bool:
   if cl_theme_retained_job(stop: false, offer: old.as_slice(), prior: b"xy", current: b"x", edit capture: dst.as_mut_slice())!=13: return false
   if cl_theme_retained_job(stop: false, offer: old.as_slice(), prior: b"x", current: b"y", edit capture: dst.as_mut_slice())!=13: return false
   return dst[0]==2 and dst[1]==2 and dst[2]==2
+
+pub fn test_cl_design_cancel_bind() -> bool:
+  facets fuel
+  var offer: FixedArray[u32,5]=fixed_new()
+  var slots: FixedArray[u32,6]=fixed_new()
+  var result: FixedArray[u32,3]=fixed_new()
+  var bad_slots: FixedArray[u64,1]=fixed_new()
+  var attr: FixedArray[u32,4]=fixed_new()
+  if cl_theme_retained_inputs(generation: 1,file: 0,stop: false,offer: offer.as_slice(),prior: b"",current: b"",old: attr.as_slice(),live: attr.as_slice(),edit slots: bad_slots.as_mut_slice(),edit capture: slots.as_mut_slice())!=CL_NONE: return false
+  result[0]=99
+  slots[0]=1
+  offer[3]=1
+  offer[4]=1
+  if cl_theme_commit_scan(generation: 1,stop: true,request: 3,bound: CL_NONE,offer: offer.as_slice(),intent: slots.as_slice(),edit published: result.as_mut_slice())!=CL_NONE: return false
+  if cl_theme_commit_scan(generation: 1,stop: true,request: 5,bound: 0,offer: offer.as_slice(),intent: slots.as_slice(),edit published: result.as_mut_slice())!=CL_NONE: return false
+  if cl_theme_commit_scan(generation: 1,stop: true,request: 3,bound: 0,offer: offer.as_slice(),intent: slots.as_slice().take(5),edit published: result.as_mut_slice())!=CL_NONE: return false
+  if cl_theme_commit_scan(generation: 1,stop: true,request: 3,bound: 0,offer: offer.as_slice(),intent: slots.as_slice(),edit published: result.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_theme_commit_scan(generation: 1,stop: true,request: 3,bound: 0,offer: offer.as_slice().take(4),intent: slots.as_slice(),edit published: result.as_mut_slice())!=CL_NONE: return false
+  slots[2]=1
+  if cl_theme_commit_scan(generation: 1,stop: true,request: 3,bound: 0,offer: offer.as_slice(),intent: slots.as_slice(),edit published: result.as_mut_slice())!=CL_NONE: return false
+  return result[0]==99

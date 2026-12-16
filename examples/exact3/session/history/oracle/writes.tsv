@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+writes.lsrk	20	3	0	1	refused	7	var previous: u32=0
+writes.lsrk	21	1	>	>=	refused	6	while end>0:
+writes.lsrk	21	1	end>0	false	refused	6	while end>0:
+writes.lsrk	21	3	0	1	refused	7	while end>0:
+writes.lsrk	22	2	-	+	refused	7	var first=end-1
+writes.lsrk	22	3	1	0	refused	7	var first=end-1
+writes.lsrk	22	3	1	2	refused	7	var first=end-1
+writes.lsrk	24	1	and	or	refused	5	while first>0 and writes[first-1].rank==rank:
+writes.lsrk	24	1	first>0 and writes[first-1].rank==rank	false	refused	6	while first>0 and writes[first-1].rank==rank:
+writes.lsrk	24	1	==	!=	refused	5	while first>0 and writes[first-1].rank==rank:
+writes.lsrk	24	1	>	>=	refused	6	while first>0 and writes[first-1].rank==rank:
+writes.lsrk	24	2	-	+	refused	6	while first>0 and writes[first-1].rank==rank:
+writes.lsrk	24	3	0	1	refused	7	while first>0 and writes[first-1].rank==rank:
+writes.lsrk	25	2	-	+	refused	7	first=first-1
+writes.lsrk	25	3	1	0	timeout	30	first=first-1
+writes.lsrk	25	3	1	2	refused	7	first=first-1
+writes.lsrk	26	1	<	<=	refused	2	for i in first..<end:
+writes.lsrk	29	1	!=	==	refused	7	let action=ses_history_write(path:,slot:,old: w.old!=0,previous:)
+writes.lsrk	30	1	action==0	false	refused	8	if action==0: continue
+writes.lsrk	30	1	action==0	true	refused	4	if action==0: continue
+writes.lsrk	30	1	==	!=	refused	6	if action==0: continue
+writes.lsrk	30	3	0	1	refused	7	if action==0: continue
+writes.lsrk	31	1	n==picks.len	true	refused	6	if n==picks.len: return SesResult(tag: 4,payload: n)
+writes.lsrk	31	1	n==picks.len	false	refused	6	if n==picks.len: return SesResult(tag: 4,payload: n)
+writes.lsrk	31	1	==	!=	refused	7	if n==picks.len: return SesResult(tag: 4,payload: n)
+writes.lsrk	33	3	1	0	refused	7	n+=1
+writes.lsrk	35	1	action==2	true	refused	4	if action==2: return SesResult(tag: 2,payload: n)
+writes.lsrk	35	1	action==2	false	refused	7	if action==2: return SesResult(tag: 2,payload: n)
+writes.lsrk	35	1	==	!=	refused	6	if action==2: return SesResult(tag: 2,payload: n)
+writes.lsrk	35	3	2	1	refused	7	if action==2: return SesResult(tag: 2,payload: n)
+writes.lsrk	35	3	2	3	refused	6	if action==2: return SesResult(tag: 2,payload: n)
+writes.lsrk	35	3	2	1	refused	7	if action==2: return SesResult(tag: 2,payload: n)
+writes.lsrk	37	1	n>0	false	refused	6	if n>0: return SesResult(tag: 1,payload: n)
+writes.lsrk	37	1	>	>=	refused	6	if n>0: return SesResult(tag: 1,payload: n)
+writes.lsrk	37	1	n>0	true	refused	7	if n>0: return SesResult(tag: 1,payload: n)
+writes.lsrk	37	3	1	0	refused	8	if n>0: return SesResult(tag: 1,payload: n)
+writes.lsrk	37	3	1	2	refused	6	if n>0: return SesResult(tag: 1,payload: n)
+writes.lsrk	38	1	declared	true	refused	6	if declared: return SesResult(tag: 0,payload: 0)
+writes.lsrk	38	1	declared	false	refused	5	if declared: return SesResult(tag: 0,payload: 0)
+writes.lsrk	39	3	0	1	refused	7	return SesResult(tag: 3,payload: 0)

@@ -31,3 +31,34 @@ are web's queries over them.
 | `web_view_prop_is(nodes, bindings, strs, code, text, site, id, want) -> bool` | A node's property literal equals `want`. |
 | `web_view_baked_arm(regions, arms, baked, arm) -> bool` | `Plan::baked_arm` given each region's baked ordinal. |
 | `web_view_first_region(regions, arms, baked, component, parent, arm) -> u32` | The first region of `Plan::children(parent, arm)`. |
+
+## shared/file_map.lsrk
+
+Web's publication file map (`BTreeMap<String, Vec<u8>>`) held in K. The
+root that owns the storage declares `var index: Arena[WebFile]=arena_new()`
+and `var bytes: Arena[u8]=arena_new()` and lends both to each call. Rows
+stay in ascending byte order of path and a path occurs once. Contents are
+opaque bytes, and the byte arena only grows. A Wasm export cannot take an
+arena, so a group's exported root converts a flat list at its boundary
+(`web_files_load` and `web_files_store`; shared/adapter/file_map.rs
+`flat` and `unflat` on the host). This file joins as a side module, as a
+vendored module does, never as part of a root.
+
+| Record or function | Answers |
+| --- | --- |
+| `pub record WebFile: path, path_len, body, body_len: u32` | One file's path and content spans in the byte arena. |
+| `web_files_none() -> u32` | The absent row. |
+| `web_files_count(index) -> u32` | `len`. |
+| `web_files_valid(index, bytes) -> bool` | Every span is inside the byte arena and paths strictly ascend. |
+| `web_files_lower(index, bytes, path) -> u32` | The first row whose path is not below `path`. |
+| `web_files_find(index, bytes, path) -> u32` | `get` and `contains_key`: the row for `path`, or none. |
+| `web_files_insert(edit index, edit bytes, path, content) -> u32` | `insert`, replacing earlier content. Returns the row, or none when storage refuses; the rows are then unchanged. |
+| `web_files_remove(edit index, bytes, path) -> bool` | `remove`. |
+| `web_files_splice(edit index, edit bytes, r, at, remove, insert) -> bool` | An edit through `get_mut`: `content[at..at+remove]` becomes `insert`. |
+| `web_files_path_len`, `web_files_content_len(index, r) -> u32` | Span lengths, or none for no row. |
+| `web_files_path_ends_with(index, bytes, r, suffix) -> bool` | `name.ends_with(suffix)`. |
+| `web_files_content_is(index, bytes, r, want) -> bool` | The content equals `want`. |
+| `web_files_content_rfind(index, bytes, r, needle) -> u32` | `str::rfind` on the content, or none. |
+| `web_files_load(edit index, edit bytes, flat) -> bool` | Inserts a flat list in order, so a later path wins (`extend`, `append`). |
+| `web_files_store(index, bytes, edit dst) -> i64` | Writes the flat list in map order: the byte count, -1 when `dst` is short, -2 for a span outside the arena. |
+| `web_files_stored_len(index) -> u64` | The size `web_files_store` needs. |

@@ -1,0 +1,226 @@
+from "tree.lsrk" import LaTreeSlot, la_slot_key, la_slot_writable, la_slot_insert, la_slot_take, la_slot_restore
+from "styles.lsrk" import LaStyleHold, la_style_empty, la_style_capture, la_style_exchange, la_style_retire
+
+fn la_tree_ticket(m: Slice[u64], key: LaNodeKey) -> LaTreeSlot:
+	return la_slot_key(identity: m[4], turn: m[0], index: key.index, generation: key.generation)
+
+fn la_tree_claim(edit m: Slice[u64], edit row: Slice[u64]) -> LaOptionalNode:
+	var ticket=la_slot_key(identity: m[4], turn: m[0], index: 0, generation: 0)
+	if not la_slot_insert(edit m:, edit row:, edit key: ticket): return la_tree_none()
+	return LaOptionalNode(present: true, node: LaNodeKey(index: ticket.index, generation: ticket.generation))
+
+fn la_tree_transfer(edit m: Slice[u64], key: LaNodeKey, undo, grew: bool, edit row: Slice[u64]) -> bool:
+	var ticket=la_tree_ticket(m:, key:)
+	if grew: ticket.grew=1
+	return la_slot_take(edit m:, key: ticket, undo_insert: undo, edit saved: row)
+
+fn la_tree_recover(edit m: Slice[u64], key: LaNodeKey, edit row: Slice[u64]) -> bool:
+	let ticket=la_tree_ticket(m:, key:)
+	return la_slot_restore(edit m:, key: ticket, edit saved: row)
+
+// Stable directory for the stock job. The host supplies typed views in
+// the order requested by the returned key. No host free stack is needed.
+@export_abi
+pub fn la_tree_issue(edit m: Slice[u64], turn: u64, parent: u32, edit result: Slice[u32]) -> bool:
+	if m.len<24 or result.len<3: return false
+	m[0]=turn
+	var row: FixedArray[u64, 56]=fixed_new()
+	row[2]=as_u64(parent)
+	var ticket=la_slot_key(identity: m[4], turn:, index: 0, generation: 0)
+	if not la_slot_insert(edit m:, edit row: row.as_mut_slice(), edit key: ticket): return false
+	result[0]=ticket.index
+	result[1]=ticket.generation
+	result[2]=ticket.grew
+	return true
+
+@export_abi
+pub fn la_tree_withdraw(edit m: Slice[u64], index,generation: u32, undo,grew: bool, edit row: Slice[u64]) -> bool:
+	if m.len<24 or row.len!=56: return false
+	let key=LaNodeKey(index:, generation:)
+	if not la_slot_writable(m:, key: la_tree_ticket(m:, key:)): return false
+	return la_tree_transfer(edit m:, key:, undo:, grew:, edit row:)
+
+@export_abi
+pub fn la_tree_reinstate(edit m: Slice[u64], index,generation: u32, edit row: Slice[u64]) -> bool:
+	if m.len<24 or row.len!=56: return false
+	return la_tree_recover(edit m:, key: LaNodeKey(index:, generation:), edit row:)
+
+// Count and write the stack in insertion order, with the head last.
+@export_abi
+pub fn la_tree_free_stack(m: Slice[u64], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if m.len==0: return 0
+	var head=m[2]
+	var n: u32=0
+	while head!=0:
+		if head>m[1] or n>=dst.len: return LA_TREE_NONE
+		let i=as_u32(head-1)
+		dst[n]=i
+		head=m[la_tree_row(i)+2]
+		n=n+1
+	for j in 0..<n/2:
+		let other=n-1-j
+		let item=dst[j]
+		dst[j]=dst[other]
+		dst[other]=item
+	return n
+
+@export_abi
+pub fn la_tree_overflow(first,second: u32) -> u32:
+	let pair=la_tree_computed(LaIndexPair(first:, second:))
+	return 0x10000|(pair.second<<8)|pair.first
+
+// Retain all three holds together. The transaction codec uses fields
+// 4..9 of the existing log entry and owns the exclusive tree loan.
+fn la_tree_capture_fields(m: Slice[u64], edit h: Slice[u64], key: LaNodeKey) -> LaNodeFieldsSnapshot:
+	facets fuel
+	let r=la_tree_row(key.index)
+	var held=la_style_empty()
+	let live=la_style_capture(m:, edit h:, key: la_tree_ticket(m:, key:), edit held:)
+	return LaNodeFieldsSnapshot(key:, live:, style: held.box_id, text_style: held.text_id, text: held.bytes, length: held.length, version: held.version, class: held.class, limit: as_u32(m[r+11]), epoch: m[r+3], style_epoch: m[r+4], leaf: la_layout_tree_leaf_source(m:, node: key))
+
+fn la_tree_held(snap: LaNodeFieldsSnapshot, ticket: LaTreeSlot) -> LaStyleHold:
+	return LaStyleHold(key: ticket, box_id: snap.style, text_id: snap.text_style, bytes: snap.text, length: snap.length, version: snap.version, class: snap.class, retiring: 0)
+
+fn la_tree_retire_hold(edit h: Slice[u64], edit held: LaStyleHold) -> bool:
+	facets fuel
+	let identity=held.key.identity
+	while held.box_id!=0:
+		let id=la_style_retire(edit saved: held, identity:)
+		if id==0: return false
+		let _=la_tree_drop(edit h:, id:)
+	return true
+
+fn la_tree_release_fields(edit h: Slice[u64], edit snap: LaNodeFieldsSnapshot) -> bool:
+	facets fuel
+	if not snap.live: return false
+	// A discard has only the transaction's private heap and no live row.
+	let key=la_slot_key(identity: 0, turn: 0, index: snap.key.index, generation: snap.key.generation)
+	var held=la_tree_held(snap:, ticket: key)
+	if not la_tree_retire_hold(edit h:, edit held:): return false
+	snap.live=false
+	return true
+
+fn la_tree_exchange_fields(edit m: Slice[u64], edit h: Slice[u64], snap: LaNodeFieldsSnapshot) -> bool:
+	facets fuel
+	var held=la_tree_held(snap:, ticket: la_tree_ticket(m:, key: snap.key))
+	if not la_style_exchange(edit m:, h:, edit saved: held): return false
+	return la_tree_retire_hold(edit h:, edit held:)
+
+// A typed view stays with the host. A snapshot holds only K block IDs.
+// Prepare each immutable block once, until a write unlinks that field.
+@export_abi
+pub fn la_tree_prepare_fields(edit m: Slice[u64], edit h: Slice[u64], index,generation: u32, data: Slice[u32], text: Slice[u8], version: u64) -> bool:
+	facets fuel
+	if m.len<24 or h.len<2 or data.len<10: return false
+	let key=LaNodeKey(index:, generation:)
+	if not la_slot_writable(m:, key: la_tree_ticket(m:, key:)): return false
+	if text.len!=0 and version==0: return false
+	if h[0]==0: h[0]=2
+	let r=la_tree_row(index)
+	if m[r+5]==0:
+		var s=la_box_style_default()
+		s.display=data[0]
+		s.writing=LaWriting(mode: data[1], direction: data[2])
+		s.overflow=LaIndexPair(first: data[3], second: data[4])
+		s.flex_grow=f32_from_bits(data[5])
+		s.flex_shrink=f32_from_bits(data[6])
+		let id=la_tree_share_style(edit m:, edit h:, style: s)
+		if id==0: return false
+		m[r+5]=as_u64(id)
+	if m[r+6]==0:
+		var t=la_tree_init_text_style()
+		t.white_space=data[7]
+		t.line_break=data[8]
+		t.word_break=data[9]
+		let id=la_tree_alloc(edit h:, words: LA_TREE_TEXT_STYLE_WORDS)
+		if id==0: return false
+		let _=la_tree_write_text_style(edit m: h, at: id, v: t)
+		m[r+6]=as_u64(id)
+	if m[r+7]==0 and text.len!=0:
+		let id=la_tree_freeze_text(edit h:, text:)
+		if id==0: return false
+		m[r+7]=as_u64(id)
+		m[r+8]=as_u64(text.len)
+		m[r+9]=version
+		m[r+10]=la_tree_classify_stored(text)&0xffffffff
+	return true
+
+// Return the ID of the typed view to preserve if another hold exists.
+// Use the high word to distinguish success with no hold from failure.
+@export_abi
+pub fn la_tree_unlink_field(edit m: Slice[u64], edit h: Slice[u64], index,generation,field: u32) -> u64:
+	facets fuel
+	if m.len<24 or field>2: return 0
+	let key=LaNodeKey(index:, generation:)
+	if not la_slot_writable(m:, key: la_tree_ticket(m:, key:)): return 0
+	let r=la_tree_row(index)
+	let id=as_u32(m[r+5+field])
+	var result: u64=0x100000000
+	if id==0: return result
+	if h[id-1]>1: result=result+as_u64(id)
+	let _=la_tree_drop(edit h:, id:)
+	m[r+5+field]=0
+	if field==2:
+		m[r+8]=0
+		m[r+9]=0
+		m[r+10]=0
+	return result
+
+fn la_tree_wire_hold(edit dst: Slice[u64], v: LaStyleHold) -> bool:
+	if dst.len!=9: return false
+	dst[0]=v.key.identity
+	dst[1]=v.key.turn
+	dst[2]=(as_u64(v.key.generation)<<32)|as_u64(v.key.index)
+	dst[3]=as_u64(v.box_id)
+	dst[4]=as_u64(v.text_id)
+	dst[5]=as_u64(v.bytes)
+	dst[6]=as_u64(v.length)
+	dst[7]=v.version
+	dst[8]=as_u64(v.class)
+	return true
+
+fn la_tree_unwire_hold(src: Slice[u64]) -> LaStyleHold:
+	let key=la_slot_key(identity: src[0], turn: src[1], index: as_u32(src[2]), generation: as_u32(src[2]>>32))
+	return LaStyleHold(key:, box_id: as_u32(src[3]), text_id: as_u32(src[4]), bytes: as_u32(src[5]), length: as_u32(src[6]), version: src[7], class: as_u32(src[8]), retiring: 0)
+
+@export_abi
+pub fn la_tree_capture_hold(m: Slice[u64], edit h: Slice[u64], index,generation: u32, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if m.len<24 or dst.len!=9 or dst[3]!=0: return false
+	var held=la_style_empty()
+	let key=la_tree_ticket(m:, key: LaNodeKey(index:, generation:))
+	if not la_style_capture(m:, edit h:, key:, edit held:): return false
+	return la_tree_wire_hold(edit dst:, v: held)
+
+// Return the three view IDs to move out of the host's saved view table.
+// Equal IDs require no move. The ticket now owns the displaced blocks.
+@export_abi
+pub fn la_tree_exchange_hold(edit m: Slice[u64], h: Slice[u64], index,generation: u32, edit wire: Slice[u64], edit views: Slice[u32]) -> bool:
+	facets fuel
+	if m.len<24 or wire.len!=9 or views.len!=3: return false
+	var saved=la_tree_unwire_hold(wire)
+	if saved.key.index!=index or saved.key.generation!=generation: return false
+	if not la_style_exchange(edit m:, h:, edit saved:): return false
+	for i in 0..<3:
+		views[i]=as_u32(wire[3+i])
+	let ok=la_tree_wire_hold(edit dst: wire, v: saved)
+	for i in 0..<3:
+		if views[i]==as_u32(wire[3+i]): views[i]=0
+		else:
+			if views[i]==0: views[i]=LA_TREE_NONE
+	return ok
+
+@export_abi
+pub fn la_tree_release_hold(edit h: Slice[u64], identity: u64, edit wire: Slice[u64], edit views: Slice[u32]) -> bool:
+	facets fuel
+	if wire.len!=9 or views.len!=3 or wire[0]!=identity or wire[3]==0: return false
+	var held=la_tree_unwire_hold(wire)
+	for i in 0..<3:
+		views[i]=0
+		if held.box_id!=0:
+			let id=la_style_retire(edit saved: held, identity:)
+			if id==0: return false
+			if h[id-1]==1: views[i]=id
+			let _=la_tree_drop(edit h:, id:)
+	return la_tree_wire_hold(edit dst: wire, v: held)

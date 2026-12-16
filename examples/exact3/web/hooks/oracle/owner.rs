@@ -246,6 +246,7 @@ fn main() {
     ];
     let ids = [0, 17, u32::MAX];
     let mut view = Vec::new();
+    let (mut checks,mut supplemental)=(0,0);
     for i in 0..1_000_000usize {
         let seed = next();
         let doc = (seed >> 10) as u32 & 511;
@@ -299,6 +300,7 @@ fn main() {
             .bits
             .map(|bits| if bits & 64 == 0 { 0 } else { bits as u8 & 7 });
         assert_eq!(k::web_hooks_retain_focus(&focus).unwrap(), retain_focus(&p));
+        checks += 1;
         let node = &p.nodes[0];
         let f = p.bits[0];
         assert_eq!(
@@ -313,6 +315,7 @@ fn main() {
             .unwrap(),
             readonly(&p, 0, node)
         );
+        checks += 1;
         let mut sites = [0; 14];
         view.clear();
         for (j, n) in p.view_nodes() {
@@ -365,6 +368,7 @@ fn main() {
             &d[result[2] as usize..n as usize],
             h.gesture_keys.as_bytes()
         );
+        checks += 1;
         let f = next() & 0x7ffff;
         let shaped = seed & 1 != 0;
         let extended = p
@@ -373,16 +377,19 @@ fn main() {
             .map(|h| active::events::extended(h.event) as u8);
         let n = k::web_hooks_action(f, shaped, p.multiple, &extended, &mut d).unwrap();
         assert_eq!(&d[..n as usize], cold(f).bind_action(&p, shaped).as_bytes());
+        checks += 1;
         if i < 8192 {
             let mask = next() & ((1 << 44) - 1);
             let mut row = hot(mask);
             row.reader = h.reader;
             batch(&row, mask, reader, shaped, &mut d);
+            supplemental+=1;
             patch(&p, mask, seed & 8 != 0, shaped, &mut d);
+            supplemental+=1;
         }
     }
-    println!("generated plan+action+focus+readonly comparisons=4000000");
-    println!("generated batch+page comparisons=16384");
+    println!("generated plan+action+focus+readonly comparisons={checks}");
+    println!("generated batch+page comparisons={supplemental}");
 }
 
 fn batch(h: &Hooks, f: u64, reader: u64, conditional: bool, d: &mut [u8]) {

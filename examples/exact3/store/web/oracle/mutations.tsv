@@ -296,12 +296,12 @@ runpoints	point_limit	size<=4096 or (c[3]==at	size<=4097 or (c[3]==at
 runpoints	point_group	sa_compare(a: key, b: next)<0	sa_compare(a: key, b: next)<=0
 runpoints	point_match	if hit: c[5]=1	if not hit: c[5]=1
 runpoints	point_duplicate	c[3]==at and sa_compare(a: key, b: first)==0	c[3]==at and sa_compare(a: key, b: first)!=0
-runcache	cache_hit	rows[at+2]=1	rows[at+2]=0
-runcache	cache_size	if insert: size=as_u64(length)+4	if insert: size=as_u64(length)+3
-runcache	cache_order	if rows[at]<offset:	if rows[at]>offset:
-runcache	cache_hand	if as_u64(index)<=s[1]: s[1]+=1	if as_u64(index)<s[1]: s[1]+=1
-runcache	cache_drop	if rows[at+2]==0:	if rows[at+2]!=0:
-runcache	cache_limit	s[4]=limit	s[4]=limit+1
+runcache	cache_hit	or not sw_pins_use(h:, edit t:, i:): return SW_NONE	or not sw_pins_use(h:, edit t:, i: 0): return SW_NONE
+runcache	cache_size	bytes: as_u64(length)+4, limit:)	bytes: as_u64(length)+3, limit:)
+runcache	cache_find	let i=sw_pins_find(h:, t:, file: 0, offset:)	let i=sw_pins_find(h:, t:, file: 0, offset: offset+1)
+runcache	cache_file	return sw_pins_clock(edit h:, edit t:, file: 0,	return sw_pins_clock(edit h:, edit t:, file: 1,
+runcache	cache_drop	if not insert: return sw_pins_trim(	if insert: return sw_pins_trim(
+runcache	cache_limit	return sw_pins_limit(edit h:, limit:)	return sw_pins_limit(edit h:, limit: limit/2)
 runbound	index_growth	width=18+key	width=19+key
 runbound	index_minimum	if entries%fit!=0 or pages==0: pages+=1	if entries%fit!=0 or pages==0: pages+=2
 runfits	block_limit	as_u64(value)+10<=4096	as_u64(value)+10<4096
@@ -1357,15 +1357,15 @@ mvplan	victimEnd	if not finish and file!=named	if file!=named
 mvplan	victimOne	if estimate:	if not estimate:
 mvplan	victimValue	value: as_u64(bytes)	value: as_u64(bytes)+12345
 mccopy	transferInline	if not pointer: return 0	if pointer: return 0
-mccopy	transferInvalid	.take_mut(4)): return 2	.take_mut(4)): return 0
-mccopy	transferOther	s[2]!=as_u64(victim)	s[2]==as_u64(victim)
+mccopy	transferInvalid	edit p:): return 2	edit p:): return 0
+mccopy	transferOther	p.file!=victim	p.file==victim
 mccopy	transferStopped	or s[0]!=0: return 0	or s[0]==0: return 0
-mccopy	transferBudget	s[4]>stop-total	s[4]>=stop-total
+mccopy	transferBudget	as_u64(p.length)>stop-total	as_u64(p.length)>=stop-total
 mccopy	transferLarge	total!=0 and (total>stop	true and (total>stop
 mccopy	transferLatch	s[0]=1	s[0]=0
-mccopy	transferChecksum	sum: as_u32(s[5])	sum: as_u32(s[4])
-mccopy	transferSource	s[6]=s[2]	s[6]=s[3]
-mccopy	transferTarget	s[7]=as_u64(file)	s[7]=s[2]
+mccopy	transferChecksum	checksum: p.checksum)	checksum: p.length)
+mccopy	transferSource	s[2]=as_u64(p.file)	s[2]=as_u64(file)
+mccopy	transferTarget	s[3]=as_u64(file)	s[3]=as_u64(p.file)
 mccopy	transferCount	s[1]+=1	s[1]+=2
 mccopy	transferKeep	s[1]!=0 or unconfirmed	s[1]==0 or unconfirmed
 walkturn	walkFinishTop	flag: SW_WALK_FINISHING): return sw_walking_at(edit s:, at: SW_WALK_FINISH	flag: SW_WALK_DELETE): return sw_walking_at(edit s:, at: SW_WALK_FINISH

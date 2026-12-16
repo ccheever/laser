@@ -1,17 +1,18 @@
 # Apple integration notes
 
-The frozen record file and all published file assignments remain unchanged.
-The lead took snapshot at 3cfe80602 and subsequently claimed text, calls,
-contracts, canvas, window and session in separate commits. The gestures
-directory arrived during the merge of 49a000de2 and stays with that lane.
-Its ledger and implementation stay with that writer. The historical local
-comparison at 46a6f9f4b has no weight in the live ledger.
+The frozen record file and the 47 path assignments are unchanged.
+Commit ba7a3ec489 opened every group except lead. The lead resumed
+snapshot in 3be651feae. Each existing group
+directory has its own ledger and check. Use that work when taking a group.
+The lead runs the combined tests in scratch. Only a group writer updates
+that group's implementation or report.
 
 ## Current handoff
 
-Use the sections below for the merged tree at 549c1a092f and compiler
-335a4d45. The session controller is the first live consumer. The other
-interfaces are ready for the groups listed in [SEAMS.tsv](SEAMS.tsv).
+Use the sections below for the merged tree at aa4e82d684 and compiler
+3214567e. The session controller, registry and gesture store consume
+nine interfaces in [SEAMS.tsv](SEAMS.tsv). The waiting counts retain a
+partial path until its whole obligation is covered.
 Select only the symbols used by a given client. Import nested records
 from their defining file. The [test clients](shared/tests) show the
 exact calling convention.
@@ -24,21 +25,18 @@ Use [EXPORTS.md](EXPORTS.md) for signatures and [NEEDS.md](NEEDS.md) for provide
 
 ## Lead
 
-### hooks
+### Registry hooks
 
-Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants select the host effect. Begin checks the input span. Finish consumes only a matching operation, session, generation and ticket.
+The lead imports the row-pair and settings operation tags from
+[shared/hooks.lsrk](shared/hooks.lsrk) into the K dispatch code. These
+two selectors are synchronous. Their native pointers stay in the public
+registry. Pending engine and settings consumers remain listed separately.
 
-`apple_shared_hook_settings`, `apple_shared_hook_row_pairs`, `apple_shared_hook_begin`, `apple_shared_hook_finish`.
+### Revision reader
 
-- `apple/src/links.rs` (292) — `Registry.settings`, `Registry.row_pairs`
-
-### revisions
-
-Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and generation. A release consumes the loan. Replace the held scene and its rows together.
-
-`apple_shared_revision_find`, `apple_shared_revision_lend`, `apple_shared_revision_live`, `apple_shared_revision_drop`.
-
-- `apple/src/revision.rs` (31) — `RevisionLoan`
+The C reader now selects descriptor pairs in `revision.lsrk`. It borrows
+the provider's live scene. Session retention and acknowledgement are
+separate operations in [shared/revisions.lsrk](shared/revisions.lsrk).
 
 ## Snapshot
 
@@ -69,9 +67,42 @@ Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and
 
 ## Gestures
 
-At operation 310 collect each validated row with `apple_shared_reorder_collect` into `Arena[AppleVisited]` and an owned byte arena. Resolve the node and role with `apple_shared_reorder_find`, take the split from `apple_shared_reorder_id`, and call `apple_shared_reorder_clear` after descriptor projection. Keep the original visitor ABI and node zero. The gestures lane owns its adapter and ledger.
+**Decision on the typed batch request at aa4e82d684.** Keep
+`AppleGestureLoan` unchanged. The provider must lend the original
+`&[GestureProgramEvent]`, including string-bearing commits, from publication
+until the next publish or drop. Continue using the zero-based IDs for K
+queue and visitor operations. Do not turn those IDs into addresses or keep
+the visitor's borrowed bytes after callback return. The [motion request](NEEDS.md)
+is still open. Its private sum and per-variant records in motion/types.lsrk
+do not expose a contiguous borrowed Rust slice. I built
+[the numeric reproducer](gestures/repro/event_loan.lsrk) on 3214567e.
+The compiler rejected line 8 with `a borrowed slice cannot escape an owner method`.
+Keep the typed batch loan and foreign callbacks in the provider facade and
+the row partial until the provider and owner ABI can supply that view.
+The full image test build still hits the same seven stock diagnostics.
+The separate image consumer and both visitor tests passed with all nine
+adapters in the joined profile. No change to the frozen records is needed.
 
-At 549c1a092f the group already owns the two pending queues in `AppleGestureStore`. Keep that owner and its queue operations. For the remaining `last_events` projection, stage `shared/queues.lsrk` unchanged under the sibling filename `gesture_loans.lsrk` to avoid the local filename. In `record_events` use `apple_shared_gesture_record` with the provider’s typed loan IDs. Read by `apple_shared_gesture_at` until the next record or detach. The batch helper also models tags 5 and 6 for clients without a pending store. Do not enqueue a second copy in the live gesture facade. A borrowed typed Rust event slice still depends on exact-motion.
+The gesture adapter now uses the shared tags for haptic emission and
+reorder visits. It passes the real row callback to the host visitor.
+Each callback calls `collect_row`, which checks the nine fields and UTF-8,
+then calls `apple_shared_reorder_collect` with owned row and byte arenas.
+The K owner plans visits, projects IDs and clears both arenas. The host
+still lends the C pointers and invokes the callbacks. Keep the visitor
+ABI and node zero. The gesture lane owns its implementation and ledger.
+
+`AppleGestureStore.publish_loans` imports the shared queue module as
+`gesture_loans.lsrk`. It tags event references to avoid enqueuing cues
+or commits a second time. `loan_id` reads the captured event index. The
+typed event slice and the motion invocation remain in the host facade.
+
+Run the root check to include the lead's additional tests. In the first
+24-per-file sample, two exact-capacity comparisons, a success reply, two
+viewport conditions, an incomplete row and a failed arena push survived.
+The extra client tests both full queues, the publication count, invalid
+viewport input and a partial row with an untouched output. The Wasm
+client checks a 65,537-byte payload, then limits the allocator to one
+page and requires a smaller retry on the same node to succeed.
 
 ### hooks
 
@@ -478,7 +509,7 @@ Import from [shared/windows.lsrk](shared/windows.lsrk). Own URL, target and navi
 
 No shared storage import. Keep the source checks against the pinned files. The Swift limits remain visible on both runs.
 
-## Shared storage on 335a4d45
+## Shared storage on 3214567e
 
 See SEAMS.tsv and shared/waiting.tsv for every affected path. Copy the named
 shared module and the frozen types.lsrk unchanged into the same scratch
@@ -493,7 +524,7 @@ the caller and its Rust comparison use it.
 | calls | calls, completions, hooks, jobs, mailbox, notices, revisions, sessions, wakes |
 | canvas | frames, hooks, labels, retirements, revisions, sessions, wakes |
 | gestures | hooks, queues, reorder |
-| lead | hooks, revisions |
+| lead | hooks |
 | session | calls, exchanges, frames, hooks, labels, reorder, revisions, sessions, wakes, windows |
 | snapshot | hooks, reorder, revisions |
 | text | hooks, labels, revisions, sessions |

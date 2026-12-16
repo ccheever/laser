@@ -247,3 +247,18 @@ pub fn sh_walk(done,rc: u32,graph,visible: bool,t: Slice[u32],edit flags: Slice[
 				j[8]=i
 				return 2
 	return 0
+
+// The wire graph has one operations word, then pairs of tag and payload
+// for cells and calculations, followed by series. Keep the entire image
+// for rollback. Only cells participate in change detection.
+pub fn sh_checkpoint(cells: u32,state: Slice[u64],live: Slice[u8],edit words: Slice[u64],edit data: Slice[u8],edit rows: Slice[u64]) -> SwTurn:
+	requires cells<=rows.len/3
+	let old=SwTurn(err: 0,changed: false,words: state.len,bytes: live.len)
+	if state.len==0 or cells>(state.len-1)/2: return sw_revoke(old:,err: 3)
+	let saved=sw_snapshot(old:,state:,live:,edit words:,edit data:)
+	if saved.err!=0: return saved
+	for i in 0..<cells:
+		rows[i*3]=0
+		rows[i*3+1]=state[i*2+1]
+		rows[i*3+2]=state[i*2+2]
+	return saved

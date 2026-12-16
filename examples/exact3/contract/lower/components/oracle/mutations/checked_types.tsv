@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+checked_types.lsrk	12	1	<	<=	refused	11	if generation==0 or rows.len%4!=0 or types.len<3: return 5
+checked_types.lsrk	12	1	!=	==	refused	12	if generation==0 or rows.len%4!=0 or types.len<3: return 5
+checked_types.lsrk	14	1	<	<=	refused	7	if ids.len/2<rows.len/4: return 2
+checked_types.lsrk	14	1	ids.len/2<rows.len/4	false	refused	16	if ids.len/2<rows.len/4: return 2
+checked_types.lsrk	21	1	or	and	refused	9	if end<start or end>items.len: return 5
+checked_types.lsrk	21	1	<	<=	refused	11	if end<start or end>items.len: return 5
+checked_types.lsrk	21	1	end<start or end>items.len	false	refused	13	if end<start or end>items.len: return 5
+checked_types.lsrk	24	1	tag>=7 and tag<=9	false	refused	5	if tag>=7 and tag<=9:
+checked_types.lsrk	24	1	>=	>	refused	14	if tag>=7 and tag<=9:
+checked_types.lsrk	24	1	tag>=7 and tag<=9	true	refused	15	if tag>=7 and tag<=9:
+checked_types.lsrk	25	1	first>=i	true	refused	8	if first>=i: return 5
+checked_types.lsrk	25	1	first>=i	false	refused	14	if first>=i: return 5
+checked_types.lsrk	28	1	==	!=	refused	11	if tag==11:
+checked_types.lsrk	28	1	tag==11	true	refused	16	if tag==11:
+checked_types.lsrk	33	1	child>=i	false	refused	15	if child>=i: return 5
+checked_types.lsrk	33	1	child>=i	true	refused	10	if child>=i: return 5
+checked_types.lsrk	33	1	>=	>	refused	15	if child>=i: return 5
+checked_types.lsrk	34	1	==	!=	refused	12	if (ids[2*child+1]&1)==0: flags=flags&6
+checked_types.lsrk	37	1	==	!=	refused	13	if ty==CL_NONE: return 2
+checked_types.lsrk	38	1	>=	>	refused	5	if ty>=4294967293: return 5
+checked_types.lsrk	42	1	start!=items.len	false	refused	21	if start!=items.len: return 5
+checked_types.lsrk	42	1	!=	==	refused	9	if start!=items.len: return 5
+checked_types.lsrk	50	1	generation==0 or types.len<3 or authored==CL_NONE or expanded==CL_NONE	false	refused	7	if generation==0 or types.len<3 or authored==CL_NONE or expanded==CL_NONE: return 3
+checked_types.lsrk	50	1	<	<=	refused	13	if generation==0 or types.len<3 or authored==CL_NONE or expanded==CL_NONE: return 3
+checked_types.lsrk	50	1	==	!=	refused	9	if generation==0 or types.len<3 or authored==CL_NONE or expanded==CL_NONE: return 3
+checked_types.lsrk	50	1	==	!=	refused	14	if generation==0 or types.len<3 or authored==CL_NONE or expanded==CL_NONE: return 3
+checked_types.lsrk	53	1	not ct_checked_create(edit file: file.as_mut_slice(),generation:,authored:,expanded:,types: 0)	false	refused	13	if not ct_checked_create(edit file: file.as_mut_slice(),generation:,authored:,expanded:,types: 0): return 3
+checked_types.lsrk	53	1	not ct_checked_create(edit file: file.as_mut_slice(),generation:,authored:,expanded:,types: 0)	true	refused	12	if not ct_checked_create(edit file: file.as_mut_slice(),generation:,authored:,expanded:,types: 0): return 3
+checked_types.lsrk	53	1	not	(removed)	refused	8	if not ct_checked_create(edit file: file.as_mut_slice(),generation:,authored:,expanded:,types: 0): return 3
+checked_types.lsrk	55	1	not	(removed)	refused	10	if not ct_checked_edit(edit file: file.as_mut_slice(),edit entries: entries.as_mut_slice(),generation:,row:): return 3
+checked_types.lsrk	55	1	not ct_checked_edit(edit file: file.as_mut_slice(),edit entries: entries.as_mut_slice(),generation:,row:)	false	refused	10	if not ct_checked_edit(edit file: file.as_mut_slice(),edit entries: entries.as_mut_slice(),generation:,row:): return 3
+checked_types.lsrk	56	1	not	(removed)	refused	10	if not ct_checked_seal(edit file: file.as_mut_slice(),generation:): return 3
+checked_types.lsrk	56	1	not ct_checked_seal(edit file: file.as_mut_slice(),generation:)	true	refused	15	if not ct_checked_seal(edit file: file.as_mut_slice(),generation:): return 3
+checked_types.lsrk	57	1	not	(removed)	refused	6	if not cl_facts_match(file: file.as_slice(),generation:,syntax: authored,expanded:,types: 0): return 3
+checked_types.lsrk	59	1	lease.expressions!=1	true	refused	20	if lease.expressions!=1: return 3
+checked_types.lsrk	59	1	lease.expressions!=1	false	SURVIVED	12	if lease.expressions!=1: return 3
+checked_types.lsrk	61	1	entry.span!=span or entry.expanded!=expanded	true	refused	8	if entry.span!=span or entry.expanded!=expanded: return 3
+checked_types.lsrk	61	1	entry.span!=span or entry.expanded!=expanded	false	SURVIVED	15	if entry.span!=span or entry.expanded!=expanded: return 3
+checked_types.lsrk	63	1	ty.status==3	false	SURVIVED	13	if ty.status==3: return 3
+checked_types.lsrk	63	1	==	!=	refused	9	if ty.status==3: return 3

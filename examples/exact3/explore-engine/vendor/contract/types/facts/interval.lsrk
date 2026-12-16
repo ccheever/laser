@@ -1,0 +1,165 @@
+// The bounds are IEEE binary64 bits. Equality of facts observes the
+// signs of zero, while a guard comparing numbers sees equal zeros.
+const CT_FA_INF: u64=0x7ff0000000000000
+const CT_FA_NEG: u64=0x8000000000000000
+
+fn ct_fa_bits(p: Slice[u32],i: u32) -> u64:
+	return as_u64(p[i])|(as_u64(p[i+1])<<32)
+
+fn ct_fa_get(p: Slice[u32],i: u32) -> CtInterval:
+	return CtInterval(lo: ct_fa_bits(p:,i: i+1),hi: ct_fa_bits(p:,i: i+3),not_nan: p[i]&1)
+
+fn ct_fa_top() -> CtInterval:
+	return CtInterval(lo: 0xfff0000000000000,hi: CT_FA_INF,not_nan: 0)
+
+fn ct_fa_range(lo,hi: u64) -> CtInterval:
+	if not (f64_from_bits(lo)<=f64_from_bits(hi)): return ct_fa_top()
+	return CtInterval(lo:,hi:,not_nan: 1)
+
+fn ct_fa_point(bits: u64) -> CtInterval:
+	return ct_fa_range(lo: bits,hi: bits)
+
+fn ct_fa_finite(x: CtInterval) -> bool:
+	return x.not_nan!=0 and plan_values_finite(bits: x.lo) and plan_values_finite(bits: x.hi)
+
+fn ct_fa_finite_any() -> CtInterval:
+	return CtInterval(lo: 0xffefffffffffffff,hi: 0x7fefffffffffffff,not_nan: 1)
+
+fn ct_fa_min(x,y: u64) -> u64:
+	if f64_from_bits(y)==f64_from_bits(x): return x|y
+	if f64_from_bits(y)<f64_from_bits(x): return y
+	return x
+
+fn ct_fa_max(x,y: u64) -> u64:
+	if f64_from_bits(y)==f64_from_bits(x): return x&y
+	if f64_from_bits(y)>f64_from_bits(x): return y
+	return x
+
+fn ct_fa_cross(x: CtInterval) -> bool:
+	return f64_from_bits(x.lo)<=0.0 and f64_from_bits(x.hi)>=0.0
+
+fn ct_fa_step(bits: u64,up: bool) -> u64:
+	if not plan_values_finite(bits:): return bits
+	if base_fabs(x: bits)==0:
+		if up: return 1
+		return 0x8000000000000001
+	if (bits<CT_FA_NEG)==up: return bits+1
+	return bits-1
+
+fn ct_fa_exact(bits: u64,limit: f64) -> bool:
+	return f64_from_bits(base_fabs(x: bits))<=limit and base_trunc(x: bits)==bits
+
+fn ct_fa_sum(x,y: u64,up: bool) -> u64:
+	let result=f64_to_bits(f64_from_bits(x)+f64_from_bits(y))
+	let limit: f64=4503599627370496.0
+	if ct_fa_exact(bits: x,limit:) and ct_fa_exact(bits: y,limit:): return result
+	return ct_fa_step(bits: result,up:)
+
+fn ct_fa_enclose(lo,hi: u64) -> CtInterval:
+	if not plan_values_finite(bits: lo) or not plan_values_finite(bits: hi): return ct_fa_top()
+	return ct_fa_range(lo:,hi:)
+
+// Multiplication and division need all four corners. Only products
+// of small integers may omit the two outward rounding steps.
+fn ct_fa_corners(x,y: CtInterval,divide: bool) -> CtInterval:
+	var lo=CT_FA_INF
+	var hi=CT_FA_NEG|CT_FA_INF
+	for i in 0..<4:
+		var u=x.lo
+		var v=y.lo
+		if i>=2: u=x.hi
+		if i%2!=0: v=y.hi
+		let a=f64_from_bits(u)
+		let b=f64_from_bits(v)
+		var value: u64=0
+		if divide: value=f64_to_bits(a/b)
+		else: value=f64_to_bits(a*b)
+		if not plan_values_finite(bits: value): return ct_fa_top()
+		let limit: f64=67108864.0
+		if not divide and ct_fa_exact(bits: u,limit:) and ct_fa_exact(bits: v,limit:):
+			lo=ct_fa_min(x: lo,y: value)
+			hi=ct_fa_max(x: hi,y: value)
+		else:
+			lo=ct_fa_min(x: lo,y: ct_fa_step(bits: value,up: false))
+			hi=ct_fa_max(x: hi,y: ct_fa_step(bits: value,up: true))
+	return ct_fa_enclose(lo:,hi:)
+
+fn ct_fa_arithmetic(op: u32,x,y: CtInterval) -> CtInterval:
+	if not ct_fa_finite(x:) or not ct_fa_finite(x: y): return ct_fa_top()
+	if op==6 or op==7:
+		var a=y.lo
+		var b=y.hi
+		if op==7:
+			a=y.hi^CT_FA_NEG
+			b=y.lo^CT_FA_NEG
+		return ct_fa_enclose(lo: ct_fa_sum(x: x.lo,y: a,up: false),hi: ct_fa_sum(x: x.hi,y: b,up: true))
+	if op!=8 and ct_fa_cross(x: y): return ct_fa_top()
+	if op!=10: return ct_fa_corners(x:,y:,divide: op==9)
+	let m=ct_fa_max(x: base_fabs(x: y.lo),y: base_fabs(x: y.hi))
+	if f64_from_bits(x.lo)>=0.0: return ct_fa_range(lo: 0,hi: ct_fa_min(x: x.hi,y: m))
+	if f64_from_bits(x.hi)<=0.0: return ct_fa_range(lo: ct_fa_max(x: x.lo,y: m|CT_FA_NEG),hi: 0)
+	return ct_fa_range(lo: m|CT_FA_NEG,hi: m)
+
+fn ct_fa_unary(op: u32,x: CtInterval) -> CtInterval:
+	if x.not_nan==0: return ct_fa_top()
+	if op==5: return CtInterval(lo: x.hi^CT_FA_NEG,hi: x.lo^CT_FA_NEG,not_nan: 1)
+	if op==13:
+		let a=base_fabs(x: x.lo)
+		let b=base_fabs(x: x.hi)
+		var lo=ct_fa_min(x: a,y: b)
+		if ct_fa_cross(x:): lo=0
+		return ct_fa_range(lo:,hi: ct_fa_max(x: a,y: b))
+	if not ct_fa_finite(x:): return ct_fa_top()
+	if op==14: return ct_fa_range(lo: base_floor(x: x.lo),hi: base_floor(x: x.hi))
+	if op==15: return ct_fa_range(lo: base_ceil(x: x.lo),hi: base_ceil(x: x.hi))
+	return ct_fa_range(lo: stdlib_round(bits: x.lo),hi: stdlib_round(bits: x.hi))
+
+fn ct_fa_combine(op: u32,x,y: CtInterval) -> CtInterval:
+	if x.not_nan==0 or y.not_nan==0: return ct_fa_top()
+	var lo=ct_fa_min(x: x.lo,y: y.lo)
+	var hi=ct_fa_max(x: x.hi,y: y.hi)
+	if op==11: hi=ct_fa_min(x: x.hi,y: y.hi)
+	if op==12: lo=ct_fa_max(x: x.lo,y: y.lo)
+	return CtInterval(lo:,hi:,not_nan: 1)
+
+fn ct_fa_value(op,param: u32,x,y: CtInterval) -> CtInterval:
+	if op==0 or op==25: return ct_fa_top()
+	if op==23:
+		if param==3: return ct_fa_finite_any()
+		return ct_fa_top()
+	if op==1: return ct_fa_finite_any()
+	if op==2: return ct_fa_point(bits: x.lo)
+	if op==22 and param==2: return ct_fa_top()
+	if op==3 or op==22: return ct_fa_range(lo: x.lo,hi: x.hi)
+	if op==17 or op==18:
+		let bits=ct_fa_step(bits: x.lo,up: op==18)
+		return CtInterval(lo: bits,hi: bits,not_nan: 1)
+	if op==5 or (op>=13 and op<=16): return ct_fa_unary(op:,x:)
+	if op>=6 and op<=10: return ct_fa_arithmetic(op:,x:,y:)
+	return ct_fa_combine(op:,x:,y:)
+
+fn ct_fa_write(n: u32,bits: u64,edit dst: Slice[u8]) -> u32:
+	let pos=ct_ca_selector(n:,k: as_u32(bits&0xffffffff),edit dst:)
+	return ct_ca_selector(n: pos,k: as_u32(bits>>32),edit dst:)
+
+@export_abi
+pub fn ct_facts_interval(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let op=p[0]
+	let x=ct_fa_get(p:,i: 1)
+	let y=ct_fa_get(p:,i: 6)
+	if op==19:
+		if ct_fa_finite(x:): return 0x100000000
+		return 0
+	if op==20:
+		if x.lo==y.lo and x.hi==y.hi and x.not_nan==y.not_nan: return 0x100000000
+		return 0
+	let param=p[1]>>1
+	var seq: u32=0
+	if param==(p[6]>>1): seq=param
+	if op==21: return ct_ag_result(code: seq,n: 0)
+	if op!=24: seq=0
+	if op==22 and param==2: seq=2
+	let value=ct_fa_value(op:,param:,x:,y:)
+	let n=ct_fa_write(n: 0,bits: value.lo,edit dst:)
+	let end=ct_fa_write(n:,bits: value.hi,edit dst:)
+	return ct_ag_result(code: value.not_nan|(seq<<1),n: end)

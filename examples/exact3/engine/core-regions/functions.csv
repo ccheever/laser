@@ -3,7 +3,7 @@ components.lsrk,cr_path_bucket,1,,
 components.lsrk,cr_outlets,2,,scopes_1
 components.lsrk,cr_component_scopes,3,exact-core-products exact-core-plan app-modules,scopes_3
 components.lsrk,cr_component_fills,2,app-modules,scopes_3
-template.lsrk,cr_decimal,3,exact-core-regions,template
+template.lsrk,cr_decimal,3,exact-core-regions exact-core-products exact-core-plan app-modules,template
 template.lsrk,cr_address,3,exact-core-regions exact-core-products exact-core-plan app-modules,refusal template
 template.lsrk,cr_next,3,exact-core-plan app-modules,template
 delivered.lsrk,cr_resource,3,exact-core-products exact-core-plan app-modules,roster
@@ -66,7 +66,7 @@ matching.lsrk,cr_payload,3,exact-core-products exact-core-plan app-modules,
 matching.lsrk,cr_cut,2,exact-core-plan app-modules,cut_max decisions scopes_frame
 matching.lsrk,cr_prop,3,exact-core-products exact-core-plan,scopes_frame
 matching.lsrk,cr_text,3,exact-core-products exact-core-plan,scopes_frame
-matching.lsrk,cr_visit,3,exact-core-products exact-core-plan,visit_order
+matching.lsrk,cr_visit,3,exact-core-products exact-core-plan app-modules,visit_order
 matching.lsrk,cr_slot,3,exact-core-products exact-core-plan,visit_order
 matching.lsrk,cr_outside,3,exact-core-products exact-core-plan app-modules,
 walk.lsrk,cr_walk,3,exact-core-products exact-core-plan app-modules,walk_stack
@@ -84,3 +84,11 @@ forest.lsrk,cr_binding,2,exact-core-products exact-core-plan app-modules,decisio
 forest.lsrk,cr_fill,2,exact-core-products exact-core-plan app-modules,decisions
 forest.lsrk,cr_enclosing,3,exact-core-plan,
 forest.lsrk,cr_check_style,3,exact-core-plan,
+initializers.lsrk,cr_schedule,3,exact-core-products exact-core-plan app-modules,schedule_3 schedule_5
+memo.lsrk,cr_cached,3,exact-core-products app-modules,memo_rows
+memo.lsrk,cr_freeze,3,exact-core-products app-modules,memo_rows
+memo.lsrk,cr_publish,3,exact-core-products exact-core-plan app-modules,memo_rows
+memo.lsrk,cr_stage,3,exact-core-plan app-modules,live_slots
+memo.lsrk,cr_locate,3,exact-core-products exact-core-plan app-modules,live_slots
+gate_state.lsrk,cr_debit,3,exact-core-products exact-core-plan app-modules,debits
+gate_state.lsrk,cr_gate_walk,3,exact-core-products exact-core-plan app-modules,mut_gate_state

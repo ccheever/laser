@@ -1,0 +1,25 @@
+@export_abi
+pub fn test_cp_admission_advice() -> u32:
+  if cp_admission_advice(select:0,repair:0,key:b"node.List")!=9223372036854775808: return 1
+  if cp_admission_advice(select:0,repair:1,key:b"node.Lists")!=0: return 2
+  if cp_admission_advice(select:256,repair:0,key:b"node.List")!=0: return 3
+  if cp_admission_advice(select:256,repair:0,key:b"list.window-slot")!=1: return 4
+  if cp_admission_advice(select:256,repair:1,key:b"list.window-unlinked")!=2: return 5
+  if cp_admission_advice(select:256,repair:32,key:b"value.prop.reachMargin")!=4294967296: return 6
+  if cp_admission_advice(select:256,repair:33,key:b"")!=0: return 7
+  if cp_require_supported(loan:42,missing:0)!=42: return 8
+  if cp_require_supported(loan:42,missing:1)!=0: return 9
+  var dst:FixedArray[u8,50]=fixed_new()
+  var short:FixedArray[u8,49]=fixed_new()
+  if cp_admission_list_entry(edit dst:short.as_mut_slice())!=4294967295: return 10
+  if cp_admission_list_entry(edit dst:dst.as_mut_slice())!=50: return 11
+  if not dst.as_slice().eq_at(0,b". Regenerate the product links with the list entry"): return 12
+  if cp_admission_boot_refused(layout:true,detail:b"layout.key",edit dst:dst.as_mut_slice())!=10: return 13
+  if not dst.as_slice().eq_at(0,b"layout.key"): return 14
+  if cp_admission_boot_refused(layout:false,detail:b"Fault",edit dst:dst.as_mut_slice())!=24: return 15
+  if not dst.as_slice().eq_at(0,b"core boot refused: Fault"): return 16
+  var tiny:FixedArray[u8,18]=fixed_new()
+  if cp_admission_boot_refused(layout:false,detail:b"",edit dst:tiny.as_mut_slice())!=4294967295: return 17
+  if cp_admission_boot_refused(layout:true,detail:b"0123456789012345678",edit dst:tiny.as_mut_slice())!=4294967295: return 18
+  if cp_admission_boot_refused(layout:true,detail:b"012345678901234567",edit dst:tiny.as_mut_slice())!=18: return 19
+  return 0

@@ -200,3 +200,90 @@ times Rust on staging (0.26–2.79). The staging Rust control interval
 was also wide at 0.46–2.26. Shared process RSS peaked at 4,341,760
 bytes. Retain shipping Rust. The prior raw sample is in bench.json at
 5d5ea4350. No proposed language change or new compiler blocker.
+
+## Independent audit and Update 7
+
+[observed] The independent audit reproduced every earlier portable
+count on x86-64 Linux. It reported no differing answers across 49
+edge cases and two million generated inputs. It found that an exact
+refusal could stall a mutant instead of failing an assertion. See
+[the response](AUDIT-RESPONSE.md) for the new evidence. Code and tests
+now import the current snapshot 007 text. Its bytes match the previous
+copy. The lead's table has caught up to the four rung 2 rows.
+
+[observed] A one-byte-short check cannot tell whether the operation
+also rejects a precisely sized destination. The new exact-size test
+isolates M3 before a host call. The same principle exposed the final
+read block. The old growth step asked for 32 KiB past the cursor even
+when just one byte was missing. The new state machine caps the loan,
+then asks for the next byte at a u64 position. The direct test first
+failed at that growth request, then passed across the boundary. A zero
+read and a byte read have different continuations.
+
+[observed] A direct u64 subscript gave LSR0105. Window-local u32
+offsets and a persistent u64 cursor preserve the portable interface.
+The host retains public strings, lends contiguous pages and carries
+out the exact moves specified by K. A paged edit reuses the existing
+comparison, matcher and Debug primitives. Crossing a boundary costs
+an extra call and the comparison path may revisit bytes within a
+needle's width of a seam. The matcher keeps enough suffix to find a
+split anchor and discards starts inside the previous match. The job
+also supports a needle larger than its own loan. That slow path can
+rescan a long prefix per candidate. Its extreme-size performance has
+not been measured. The new tests run the same state transitions with
+4–22 byte loans and a 31-byte staging threshold. They exercise offsets
+above u32::MAX separately. A separate [large-input run](large.json)
+used a real 4 GiB retired name, a six-byte match at offset 2^32 and
+a sparse file with 4 GiB + 1 bytes of valid NUL text. K and Rust
+agreed on the entire 4,294,967,299-byte result and the 90-byte
+missing-anchor error. Peak RSS of 12,887,719,936 bytes includes
+the input and both owned answers. It cannot separate allocation costs
+or establish behavior under allocation failure.
+
+[observed] The contiguous K program keeps one caller-owned edit buffer.
+The native large-value path additionally needs a 9-word job, an
+owned result, up to 655,488 bytes of quoting scratch at the default
+page size, and the diagnostic if any. An oversized registry can incur
+a failed packing attempt first. Name queries use five words and lend
+borrowed slices even for large names. Numbered cells, re-entry and
+separate UTF-8 tail handling are the largest authoring costs. Keep
+these library protocols local while the shared ABI uses fixed-width
+loans. An additional language feature is unnecessary for this result.
+There is no proposed language change or sub-RFC. The lane prohibits
+reviewer processes. The Astra 6.3, Fable and Neon seats remain open.
+
+### Performance assessment after the audit
+
+[observed] The [paired release results](bench.json) on the current
+compiler include two warmups, eleven measured rotations, repeated
+Rust controls and 4,000 resamples. The original Rust file is compiled
+directly with its locked serde versions in the comparison executable.
+Its standalone error carrier is a String. It omits the outer Exact3
+error wrapper. This matters in the new zero-match stress comparison.
+Both implementations check the full text and return owned data. The
+prepared case uses an already available immutable table on each side.
+The Rust free function includes registry parsing. The integrated case
+includes directory handling, reads, writes and byte verification. None
+of these measurements is a complete Apple build.
+
+| Sample | Median paired K/Rust | 95% bootstrap interval | Rust repeat/Rust |
+| --- | ---: | ---: | ---: |
+| Head.swift All, reused registry | 3.546 | 3.490–3.600 | 0.979 |
+| Head.swift All, Rust free function | 0.059 | 0.054–0.059 | Same prepared control |
+| Development staging | 0.689 | 0.490–0.787 | 0.860 |
+| Repeated prefix, 256 KiB and 1 KiB | 1.942 | 1.936–2.118 | 1.002 |
+| Repeated prefix, 1 MiB and 4 KiB | 2.004 | 1.875–3.019 | 1.004 |
+| Repeated prefix, 2 MiB and 8 KiB | 1.878 | 1.871–1.890 | 1.000 |
+
+[observed] The long-needle comparison now grows roughly with the
+source. At 2 MiB the median times on this host were 2.74 ms and
+1.45 ms. The audit's earlier 922 ms and 30 ms were measured on
+a different machine. A cross-host speedup ratio would be misleading.
+Peak resident memory was 17,252,352 bytes for the whole process,
+including the additional stress cases. This cannot identify each
+implementation's allocation cost. The earlier staging interval crossed
+one and this run's Rust control spans 0.762–1.115. Keep shipping Rust.
+The prepared case and the long-anchor results independently fail the
+adoption rule. A separate integrated profile should isolate the table
+walk, full-frame checks, copy costs and file operations before changing
+the hot path.

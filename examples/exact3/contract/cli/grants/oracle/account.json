@@ -1,0 +1,276 @@
+{
+  "refused_account_build_preserves_existing_output": [
+    {
+      "argv": [
+        "build",
+        "--json",
+        "-o",
+        "$PLAN",
+        "$APP/app.contract"
+      ],
+      "before": [
+        112,
+        114,
+        101,
+        118,
+        105,
+        111,
+        117,
+        115,
+        32,
+        98,
+        117,
+        105,
+        108,
+        100
+      ],
+      "driver_missing": false,
+      "exit": 1,
+      "manifest": "{\n  \"name\": \"Notebook\",\n  \"app\": { \"id\": \"com.exact.notebook\", \"name\": \"Notebook\" },\n  \"auth\": {\n    \"kind\": \"oauth2-pkce\",\n    \"issuer\": \"http://127.0.0.1:8787\",\n    \"authorizationEndpoint\": \"http://127.0.0.1:8787/oauth/authorize\",\n    \"tokenEndpoint\": \"http://127.0.0.1:8787/oauth/token\",\n    \"clientId\": \"notebook-ios\",\n    \"scopes\": [\"openid\", \"profile\"],\n    \"callback\": \"com.exact.notebook:/oauth\",\n    \"secret\": \"auth.access_token\"\n  }\n}\n",
+      "map": false,
+      "published": true,
+      "source": "type Note = {\n  id: string,\n  title: string,\n}\n\ntype Account = {\n  state: string,\n  subject: string,\n  error: string,\n}\n\ntype AuthOutcome = {\n  ok: bool,\n  code: string,\n  message: string,\n  retryable: bool,\n}\n\ntype Profile = {\n  subject: string,\n}\n\nsource whoAmI() -> Profile:\n  url \"http://127.0.0.1:8787/api/me\"\n  header \"Authorization\" \"Bearer {secret:auth.access_token}\"\n\ncollection notes: Note key id origin:\n  order (id)\n  partition account keep-sealed\n\ncomponent Notebook:\n  resource account = exactAccount() as shape Account\n  resource profile = whoAmI() when account.state == \"signed-in\" as shape Profile else empty(subject=\"\")\n  mutation signInAttempt as shape AuthOutcome\n  mutation signOutAttempt as shape AuthOutcome\n  action signIn:\n    send signInAttempt = exactSignIn()\n  action signOut:\n    send signOutAttempt = exactSignOut()\n  view:\n    column:\n      if account.state == \"signed-in\" && current(profile) && profile.subject == account.subject:\n        text profile.subject\n      button \"Sign in\" press=signIn\n      button \"Sign out\" press=signOut\n      list virtualized=true height=384 estimated-item-height=48:\n        for note in notes:\n          row height=48:\n            text note.title\n\nunsupported declaration\n",
+      "stderr": "",
+      "stdout": "[{\"col\":1,\"end_col\":12,\"file\":\"$APP/app.contract\",\"id\":\"syntax-expected-declaration\",\"line\":51,\"message\":\"expected `routes`, `font`, `sound`, `type`, `enum`, `data`, `style`, `decoration`, `atom`, `keyframes`, `timeline`, `color-profile`, `theme`, `fn`, `source`, `use`, `component`, or `members`, found `unsupported`\",\"related\":[],\"severity\":\"error\"},{\"col\":1,\"end_col\":11,\"file\":\"$APP/app.contract\",\"id\":\"lower-collection-port\",\"line\":27,\"message\":\"this target cannot open the origin collection `notes`\",\"related\":[],\"severity\":\"error\"}]\n",
+      "ts": null,
+      "unchanged": true,
+      "watch": null
+    }
+  ],
+  "explicit_web_target_refuses_account_collection_before_publication": [
+    {
+      "argv": [
+        "build",
+        "--target",
+        "web",
+        "--map",
+        "-o",
+        "$PLAN",
+        "$APP/app.contract"
+      ],
+      "before": null,
+      "driver_missing": false,
+      "exit": 1,
+      "manifest": "{\n  \"name\": \"Notebook\",\n  \"app\": { \"id\": \"com.exact.notebook\", \"name\": \"Notebook\" },\n  \"auth\": {\n    \"kind\": \"oauth2-pkce\",\n    \"issuer\": \"http://127.0.0.1:8787\",\n    \"authorizationEndpoint\": \"http://127.0.0.1:8787/oauth/authorize\",\n    \"tokenEndpoint\": \"http://127.0.0.1:8787/oauth/token\",\n    \"clientId\": \"notebook-ios\",\n    \"scopes\": [\"openid\", \"profile\"],\n    \"callback\": \"com.exact.notebook:/oauth\",\n    \"secret\": \"auth.access_token\"\n  }\n}\n",
+      "map": false,
+      "published": false,
+      "source": "type Note = {\n  id: string,\n  title: string,\n}\n\ntype Account = {\n  state: string,\n  subject: string,\n  error: string,\n}\n\ntype AuthOutcome = {\n  ok: bool,\n  code: string,\n  message: string,\n  retryable: bool,\n}\n\ntype Profile = {\n  subject: string,\n}\n\nsource whoAmI() -> Profile:\n  url \"http://127.0.0.1:8787/api/me\"\n  header \"Authorization\" \"Bearer {secret:auth.access_token}\"\n\ncollection notes: Note key id origin:\n  order (id)\n  partition account keep-sealed\n\ncomponent Notebook:\n  resource account = exactAccount() as shape Account\n  resource profile = whoAmI() when account.state == \"signed-in\" as shape Profile else empty(subject=\"\")\n  mutation signInAttempt as shape AuthOutcome\n  mutation signOutAttempt as shape AuthOutcome\n  action signIn:\n    send signInAttempt = exactSignIn()\n  action signOut:\n    send signOutAttempt = exactSignOut()\n  view:\n    column:\n      if account.state == \"signed-in\" && current(profile) && profile.subject == account.subject:\n        text profile.subject\n      button \"Sign in\" press=signIn\n      button \"Sign out\" press=signOut\n      list virtualized=true height=384 estimated-item-height=48:\n        for note in notes:\n          row height=48:\n            text note.title\n",
+      "stderr": "$APP/app.contract:27:1 [lower-collection-port] this target cannot open the origin collection `notes`\n 27 | collection notes: Note key id origin:\n    | ^^^^^^^^^^\n",
+      "stdout": "",
+      "ts": null,
+      "unchanged": true,
+      "watch": null
+    }
+  ],
+  "explicit_web_target_refuses_an_account_without_a_collection": [
+    {
+      "argv": [
+        "build",
+        "--target",
+        "web",
+        "-o",
+        "$PLAN",
+        "$APP/app.contract"
+      ],
+      "before": null,
+      "driver_missing": false,
+      "exit": 1,
+      "manifest": "{\n  \"name\": \"Notebook\",\n  \"app\": { \"id\": \"com.exact.notebook\", \"name\": \"Notebook\" },\n  \"auth\": {\n    \"kind\": \"oauth2-pkce\",\n    \"issuer\": \"http://127.0.0.1:8787\",\n    \"authorizationEndpoint\": \"http://127.0.0.1:8787/oauth/authorize\",\n    \"tokenEndpoint\": \"http://127.0.0.1:8787/oauth/token\",\n    \"clientId\": \"notebook-ios\",\n    \"scopes\": [\"openid\", \"profile\"],\n    \"callback\": \"com.exact.notebook:/oauth\",\n    \"secret\": \"auth.access_token\"\n  }\n}\n",
+      "map": false,
+      "published": false,
+      "source": "type Account = {\n  state: string,\n}\ncomponent App:\n  resource account = exactAccount() as shape Account\n  view:\n    text account.state\n",
+      "stderr": "$APP/app.contract:0:0 [target-account-unsupported] `auth`: account sign-in is not yet supported on the web target. Add `auth.web` with kind `cookie-session` and same-origin `session`, `signIn` and `signOut` paths, remove the account declaration, or build for a native host\n",
+      "stdout": "",
+      "ts": null,
+      "unchanged": true,
+      "watch": null
+    },
+    {
+      "argv": [
+        "build",
+        "--target",
+        "web",
+        "-o",
+        "$PLAN",
+        "$APP/app.contract"
+      ],
+      "before": null,
+      "driver_missing": false,
+      "exit": 0,
+      "manifest": null,
+      "map": false,
+      "published": true,
+      "source": "component App\n  view\n    text \"Hello\"\n",
+      "stderr": "",
+      "stdout": "$APP/app.contract: 0 slots, 0 derives, 0 resources, 0 actions, 1 nodes, 0 regions, 236 bytes\n  own plan code by component (shared bodies counted per use): App: 8 B (1 instance)\n",
+      "ts": null,
+      "unchanged": false,
+      "watch": null
+    }
+  ],
+  "a_web_entry_build_refuses_a_pkce_manifest_before_writing": [
+    {
+      "argv": [
+        "build",
+        "--entry",
+        "watch",
+        "--target",
+        "web",
+        "--json",
+        "-o",
+        "$PLAN",
+        "$APP/app.contract"
+      ],
+      "before": null,
+      "driver_missing": false,
+      "exit": 1,
+      "manifest": "{\"app\":{\"id\":\"com.exact.notebook\",\"name\":\"Notebook\"},\"auth\":{\"authorizationEndpoint\":\"http://127.0.0.1:8787/oauth/authorize\",\"callback\":\"com.exact.notebook:/oauth\",\"clientId\":\"notebook-ios\",\"issuer\":\"http://127.0.0.1:8787\",\"kind\":\"oauth2-pkce\",\"scopes\":[\"openid\",\"profile\"],\"secret\":\"auth.access_token\",\"tokenEndpoint\":\"http://127.0.0.1:8787/oauth/token\"},\"name\":\"Notebook\",\"watch\":{\"component\":\"App\",\"source\":\"watch.contract\"}}",
+      "map": false,
+      "published": false,
+      "source": "component App\n  view\n    text \"app\"\n",
+      "stderr": "",
+      "stdout": "[{\"col\":0,\"end_col\":0,\"file\":\"$APP/watch.contract\",\"id\":\"target-account-unsupported\",\"line\":0,\"message\":\"`auth`: account sign-in is not yet supported on the web target. Add `auth.web` with kind `cookie-session` and same-origin `session`, `signIn` and `signOut` paths, remove the account declaration, or build for a native host\",\"related\":[],\"severity\":\"error\"}]\n",
+      "ts": null,
+      "unchanged": true,
+      "watch": "component App\n  view\n    text \"watch\"\n"
+    },
+    {
+      "argv": [
+        "build",
+        "--entry",
+        "watch",
+        "--target",
+        "ios",
+        "--json",
+        "-o",
+        "$PLAN",
+        "$APP/app.contract"
+      ],
+      "before": null,
+      "driver_missing": false,
+      "exit": 0,
+      "manifest": "{\"app\":{\"id\":\"com.exact.notebook\",\"name\":\"Notebook\"},\"auth\":{\"authorizationEndpoint\":\"http://127.0.0.1:8787/oauth/authorize\",\"callback\":\"com.exact.notebook:/oauth\",\"clientId\":\"notebook-ios\",\"issuer\":\"http://127.0.0.1:8787\",\"kind\":\"oauth2-pkce\",\"scopes\":[\"openid\",\"profile\"],\"secret\":\"auth.access_token\",\"tokenEndpoint\":\"http://127.0.0.1:8787/oauth/token\"},\"name\":\"Notebook\",\"watch\":{\"component\":\"App\",\"source\":\"watch.contract\"}}",
+      "map": false,
+      "published": true,
+      "source": "component App\n  view\n    text \"app\"\n",
+      "stderr": "",
+      "stdout": "[]\n",
+      "ts": null,
+      "unchanged": false,
+      "watch": "component App\n  view\n    text \"watch\"\n"
+    }
+  ],
+  "ios_cli_build_refuses_collections_before_publication": [
+    {
+      "argv": [
+        "build",
+        "--target",
+        "ios",
+        "-o",
+        "$PLAN",
+        "$APP/app.contract"
+      ],
+      "before": null,
+      "driver_missing": false,
+      "exit": 1,
+      "manifest": "{\n  \"name\": \"Products\",\n  \"app\": {\n    \"id\": \"dev.exact.products\",\n    \"name\": \"Products\"\n  }\n}\n",
+      "map": false,
+      "published": false,
+      "source": "type Product = {\n  id: number,\n  title: string,\n}\nsource products() -> Product[]:\n  url \"https://products.example/items\"\ncollection items: Product key id from products():\n  order (id)\ncomponent Products:\n  view:\n    column:\n      if pending(items):\n        text \"Asking\" testId=\"pending\"\n      if current(items):\n        text \"Ready\" testId=\"ready\"\n      match failure(items):\n        some(f):\n          column role=\"alert\" testId=\"failure\":\n            text f.code testId=\"failure-code\"\n            text f.message testId=\"failure-message\"\n        none:\n          text \"No failure\" testId=\"no-failure\"\n      list virtualized=true height=384 estimated-item-height=48 testId=\"items\":\n        for item in items:\n          row height=48 testId=`row-${item.id}`:\n            text item.title\n",
+      "stderr": "$APP/app.contract:7:1 [lower-collection-port] this target cannot open the origin collection `items`\n 7 | collection items: Product key id from products():\n   | ^^^^^^^^^^\n",
+      "stdout": "",
+      "ts": null,
+      "unchanged": true,
+      "watch": null
+    },
+    {
+      "argv": [
+        "build",
+        "--target",
+        "ios",
+        "-o",
+        "$PLAN",
+        "$APP/app.contract"
+      ],
+      "before": null,
+      "driver_missing": false,
+      "exit": 1,
+      "manifest": "{\n  \"name\": \"Notebook\",\n  \"short_name\": \"Notebook\",\n  \"id\": \"com.exact.notebook\",\n  \"start_url\": \"/\",\n  \"display\": \"standalone\",\n  \"theme_color\": \"#ffffff\",\n  \"background_color\": \"#ffffff\",\n  \"app\": {\n    \"id\": \"com.exact.notebook\",\n    \"name\": \"Notebook\"\n  },\n  \"host\": {\n    \"ios\": {\n      \"minimumOS\": \"17.0\",\n      \"deviceFamily\": [\n        \"iphone\",\n        \"ipad\"\n      ]\n    },\n    \"macos\": {\n      \"minimumOS\": \"14.0\",\n      \"window\": {\n        \"width\": 402,\n        \"height\": 700,\n        \"minWidth\": 320,\n        \"minHeight\": 420\n      }\n    }\n  },\n  \"deploy\": {\n    \"store\": {\n      \"macos\": \"0\",\n      \"ios\": \"0\"\n    }\n  }\n}\n",
+      "map": false,
+      "published": false,
+      "source": "// Notebook: notes kept on the device in a declared collection (LLP 1172.026.006). A field\n// and a button add a note; a row opens it, and its title is edited and saved by its key.\n// The list shows the most recently added or saved note first.\n\ntype Note = {\n  id: string,\n  title: string,\n  updatedAt: number,\n}\n\ncollection notes: Note key id origin:\n  order (updatedAt desc)\n\ntype Clock = {\n  epochAtZero: number,\n}\n\ncomponent Notebook:\n  state draft = \"\"\n  state opened = \"\"\n  state title = \"\"\n  resource wall = exactTime() as shape Clock\n  derive addWhy = match failure(added) { case some(f) => f.message, case none => \"\" }\n  derive saveWhy = match failure(saved) { case some(f) => f.message, case none => \"\" }\n  action typeDraft(v: string):\n    draft = v\n  action add:\n    write added = notes.add(Note(title=draft, updatedAt=(wall.epochAtZero + performanceNow())))\n  action open(n: Note):\n    opened = n.id\n    title = n.title\n  action typeTitle(v: string):\n    title = v\n  action save:\n    write saved = notes.put(Note(id=opened, title=title, updatedAt=(wall.epochAtZero + performanceNow())))\n  action done:\n    opened = \"\"\n  view:\n    column gap=8:\n      if failed(notes):\n        text \"Notes are unavailable.\" role=\"status\" testId=\"unavailable\"\n      if !pending(notes) && opened == \"\":\n        input value=draft input=typeDraft aria-label=\"New note\" testId=\"draft\"\n        button \"Add note\" press=add testId=\"add\"\n        if pending(added):\n          text \"Adding…\" role=\"status\" testId=\"adding\"\n        if failed(added):\n          text `The note couldn't be added: ${addWhy}` role=\"status\" testId=\"add-failed\"\n      if opened != \"\":\n        input value=title input=typeTitle aria-label=\"Title\" testId=\"title\"\n        button \"Save\" press=save testId=\"save\"\n        button \"Done\" press=done testId=\"done\"\n        if pending(saved):\n          text \"Saving…\" role=\"status\" testId=\"saving\"\n        if failed(saved):\n          text `The note couldn't be saved: ${saveWhy}` role=\"status\" testId=\"save-failed\"\n      list virtualized=true height=384 estimated-item-height=48 testId=\"notes\":\n        for n in notes:\n          row height=48 testId=`row-${n.id}`:\n            button press=open(n) appearance=\"none\" testId=`open-${n.title}`:\n              text n.title\n",
+      "stderr": "$APP/app.contract:11:1 [lower-collection-port] this target cannot open the origin collection `notes`\n 11 | collection notes: Note key id origin:\n    | ^^^^^^^^^^\n",
+      "stdout": "",
+      "ts": null,
+      "unchanged": true,
+      "watch": null
+    }
+  ],
+  "ios_cli_build_reports_a_bare_aria_level_as_a_lowering_warning": [
+    {
+      "argv": [
+        "build",
+        "--target",
+        "ios",
+        "-o",
+        "$PLAN",
+        "$APP/app.contract"
+      ],
+      "before": null,
+      "driver_missing": false,
+      "exit": 0,
+      "manifest": null,
+      "map": false,
+      "published": true,
+      "source": "component App\n  view\n    text \"Results\" aria-level=2\n",
+      "stderr": "$APP/app.contract:3:20 warning [lower-level-without-heading] `aria-level` on a `text` with no `role=\"heading\"` does not make a heading: a screen reader is not told it is one on any platform, it gets no heading style, and the iOS navigation bar does not take it for the screen's title. Write the role beside it: `text \"Results\" role=\"heading\" aria-level=2`\n 3 |     text \"Results\" aria-level=2\n   |                    ^^^^^^^^^^\n",
+      "stdout": "$APP/app.contract: 0 slots, 0 derives, 0 resources, 0 actions, 1 nodes, 0 regions, 260 bytes\n  own plan code by component (shared bodies counted per use): App: 18 B (1 instance)\n",
+      "ts": null,
+      "unchanged": false,
+      "watch": null
+    }
+  ],
+  "typescript_build_bundles_only_app_exports": [
+    {
+      "argv": [
+        "build",
+        "-o",
+        "$PLAN",
+        "$APP/app.contract"
+      ],
+      "before": null,
+      "driver_missing": true,
+      "exit": 1,
+      "manifest": "{\n  \"name\": \"Notebook\",\n  \"app\": { \"id\": \"com.exact.notebook\", \"name\": \"Notebook\" },\n  \"auth\": {\n    \"kind\": \"oauth2-pkce\",\n    \"issuer\": \"http://127.0.0.1:8787\",\n    \"authorizationEndpoint\": \"http://127.0.0.1:8787/oauth/authorize\",\n    \"tokenEndpoint\": \"http://127.0.0.1:8787/oauth/token\",\n    \"clientId\": \"notebook-ios\",\n    \"scopes\": [\"openid\", \"profile\"],\n    \"callback\": \"com.exact.notebook:/oauth\",\n    \"secret\": \"auth.access_token\"\n  }\n}\n",
+      "map": false,
+      "published": false,
+      "source": "type Account = {\n  state: string,\n}\ntype Outcome = {\n  ok: bool,\n}\ncomponent App:\n  resource account = exactAccount() as shape Account\n  resource own = appSource() as shape Account\n  mutation outcome as shape Outcome\n  action signIn:\n    send outcome = exactSignIn()\n  view:\n    text account.state + own.state\n",
+      "stderr": "$APP/app.ts:0:0 [contract-ts-tools-missing] TypeScript native driver unavailable; set `EXACT_TS_TOOLS_DIR` to the directory containing bin/exact-ts-build\n",
+      "stdout": "",
+      "ts": "export const appSource = () => ({state: 'local'});\n",
+      "unchanged": true,
+      "watch": null
+    },
+    {
+      "argv": [
+        "build",
+        "-o",
+        "$PLAN",
+        "--dev",
+        "$APP/app.contract"
+      ],
+      "before": null,
+      "driver_missing": true,
+      "exit": 1,
+      "manifest": "{\n  \"name\": \"Notebook\",\n  \"app\": { \"id\": \"com.exact.notebook\", \"name\": \"Notebook\" },\n  \"auth\": {\n    \"kind\": \"oauth2-pkce\",\n    \"issuer\": \"http://127.0.0.1:8787\",\n    \"authorizationEndpoint\": \"http://127.0.0.1:8787/oauth/authorize\",\n    \"tokenEndpoint\": \"http://127.0.0.1:8787/oauth/token\",\n    \"clientId\": \"notebook-ios\",\n    \"scopes\": [\"openid\", \"profile\"],\n    \"callback\": \"com.exact.notebook:/oauth\",\n    \"secret\": \"auth.access_token\"\n  }\n}\n",
+      "map": false,
+      "published": false,
+      "source": "type Account = {\n  state: string,\n}\ntype Outcome = {\n  ok: bool,\n}\ncomponent App:\n  resource account = exactAccount() as shape Account\n  resource own = appSource() as shape Account\n  mutation outcome as shape Outcome\n  action signIn:\n    send outcome = exactSignIn()\n  view:\n    text account.state + own.state\n",
+      "stderr": "$APP/app.ts:0:0 [contract-ts-tools-missing] TypeScript native driver unavailable; set `EXACT_TS_TOOLS_DIR` to the directory containing bin/exact-ts-build\n",
+      "stdout": "",
+      "ts": "export const appSource = () => ({state: 'local'});\n",
+      "unchanged": true,
+      "watch": null
+    }
+  ]
+}

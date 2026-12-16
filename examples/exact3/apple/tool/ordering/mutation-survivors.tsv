@@ -1,4 +1,4 @@
 file	line	was	became	reason
-map.lsrk	100	<	<=	Only changes trimming of a terminal CR on the final unterminated line. A header cannot affect any subsequent rows there. A symbol's trailing CR is already trimmed, and all other fields either end before that CR or lack the required delimiters.
+map.lsrk	160	i==data.len and not last	false	When this first break would fire, eof is true. The three intervening branches all require not eof. The identical second guard breaks without reading data or changing the state.
 args.lsrk	42	n<0	false	On refusal n is -22. Its high 32 bits are all ones, so OR with the shifted limit still yields -22. Nonnegative lengths take the same path. The 21-byte test checks this refusal.
 oracle/manifest.lsrk	178	<	<=	The only changed case has zero world entries. Both the success and diagnostic buffers are empty for an absent or empty map. Both comparisons use exactly those same zero bytes.

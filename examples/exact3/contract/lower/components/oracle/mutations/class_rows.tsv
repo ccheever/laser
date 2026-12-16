@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+class_rows.lsrk	12	1	declarations.len%3!=0	true	refused	14	if declarations.len%3!=0: return CL_NONE
+class_rows.lsrk	21	1	or	and	refused	15	if span==CL_NONE or end<start or end>attributes.len: return CL_NONE
+class_rows.lsrk	21	1	or	and	refused	11	if span==CL_NONE or end<start or end>attributes.len: return CL_NONE
+class_rows.lsrk	21	1	span==CL_NONE or end<start or end>attributes.len	false	refused	40	if span==CL_NONE or end<start or end>attributes.len: return CL_NONE
+class_rows.lsrk	21	1	>	>=	refused	7	if span==CL_NONE or end<start or end>attributes.len: return CL_NONE
+class_rows.lsrk	21	1	<	<=	refused	23	if span==CL_NONE or end<start or end>attributes.len: return CL_NONE
+class_rows.lsrk	21	1	==	!=	refused	14	if span==CL_NONE or end<start or end>attributes.len: return CL_NONE
+class_rows.lsrk	24	1	not cl_classes_bind(sources:,edit slots:,generation:,handle: name,id:)	false	refused	0	if not cl_classes_bind(sources:,edit slots:,generation:,handle: name,id:): return CL_NONE
+class_rows.lsrk	24	1	not cl_classes_bind(sources:,edit slots:,generation:,handle: name,id:)	true	refused	0	if not cl_classes_bind(sources:,edit slots:,generation:,handle: name,id:): return CL_NONE
+class_rows.lsrk	26	1	!=	==	refused	12	if start!=attributes.len: return CL_NONE
+class_rows.lsrk	26	1	start!=attributes.len	true	refused	13	if start!=attributes.len: return CL_NONE
+class_rows.lsrk	28	1	current==CL_NONE	true	refused	8	if current==CL_NONE: return 0
+class_rows.lsrk	28	1	current==CL_NONE	false	refused	10	if current==CL_NONE: return 0
+class_rows.lsrk	29	1	==	!=	refused	14	if dst.len==0: return CL_NONE
+class_rows.lsrk	29	1	dst.len==0	false	refused	22	if dst.len==0: return CL_NONE
+class_rows.lsrk	29	1	dst.len==0	true	refused	22	if dst.len==0: return CL_NONE
+class_rows.lsrk	34	1	attr==CL_NONE	false	refused	9	if attr==CL_NONE: break
+class_rows.lsrk	34	1	==	!=	refused	14	if attr==CL_NONE: break
+class_rows.lsrk	34	1	attr==CL_NONE	true	refused	27	if attr==CL_NONE: break
+class_rows.lsrk	35	1	used>=dst.len	false	refused	15	if used>=dst.len: return CL_NONE
+class_rows.lsrk	35	1	used>=dst.len	true	refused	19	if used>=dst.len: return CL_NONE
+class_rows.lsrk	46	1	events.len%2!=0 or events.len/2!=spans.len	false	refused	12	if events.len%2!=0 or events.len/2!=spans.len: return CL_NONE
+class_rows.lsrk	46	1	!=	==	refused	15	if events.len%2!=0 or events.len/2!=spans.len: return CL_NONE
+class_rows.lsrk	46	1	!=	==	refused	14	if events.len%2!=0 or events.len/2!=spans.len: return CL_NONE
+class_rows.lsrk	49	1	<	<=	refused	0	for j in 0..<slots.len: slots[j]=0
+class_rows.lsrk	51	1	<	<=	refused	0	for i in 0..<spans.len:
+class_rows.lsrk	54	1	or	and	refused	30	if scope>6 or node>=names.len or spans[i]==CL_NONE: return CL_NONE
+class_rows.lsrk	54	1	or	and	refused	18	if scope>6 or node>=names.len or spans[i]==CL_NONE: return CL_NONE
+class_rows.lsrk	54	1	>	>=	refused	11	if scope>6 or node>=names.len or spans[i]==CL_NONE: return CL_NONE
+class_rows.lsrk	54	1	>=	>	refused	19	if scope>6 or node>=names.len or spans[i]==CL_NONE: return CL_NONE
+class_rows.lsrk	54	1	scope>6 or node>=names.len or spans[i]==CL_NONE	false	refused	35	if scope>6 or node>=names.len or spans[i]==CL_NONE: return CL_NONE
+class_rows.lsrk	56	1	==	!=	refused	10	if cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE: return CL_NONE
+class_rows.lsrk	56	1	cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE	true	refused	0	if cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE: return CL_NONE
+class_rows.lsrk	59	1	name==CL_NONE	true	refused	22	if name==CL_NONE: return CL_NONE
+class_rows.lsrk	59	1	name==CL_NONE	false	refused	31	if name==CL_NONE: return CL_NONE
+class_rows.lsrk	62	1	seen.at(link).original!=id	false	refused	9	if seen.at(link).original!=id: continue
+class_rows.lsrk	62	1	!=	==	refused	16	if seen.at(link).original!=id: continue
+class_rows.lsrk	63	1	used>=dst.len/2	false	refused	31	if used>=dst.len/2: return CL_NONE
+class_rows.lsrk	63	1	>=	>	refused	22	if used>=dst.len/2: return CL_NONE
+class_rows.lsrk	63	1	used>=dst.len/2	true	refused	14	if used>=dst.len/2: return CL_NONE

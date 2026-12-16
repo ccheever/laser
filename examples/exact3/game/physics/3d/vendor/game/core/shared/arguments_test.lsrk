@@ -1,0 +1,132 @@
+from "arguments.lsrk" import GcQueuedArgs, GcArgumentState, GcArgumentPreview, gc_args_new, gc_args_insert, gc_args_at, gc_args_preview, gc_args_admit, gc_args_copy
+
+pub fn test_gc_args_order() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	var state=gc_args_new(value: 13, paused: false, limit: 3)
+	if gc_args_insert(edit state:, edit rows:, now: 1, tick: 0, value: 7, paused: false)!=4294967295: return false
+	if gc_args_insert(edit state:, edit rows:, now: 1, tick: 3, value: 10, paused: false)!=0: return false
+	if gc_args_insert(edit state:, edit rows:, now: 1, tick: 1, value: 20, paused: true)!=0: return false
+	if gc_args_insert(edit state:, edit rows:, now: 1, tick: 3, value: 30, paused: false)!=2: return false
+	if gc_args_insert(edit state:, edit rows:, now: 1, tick: 2, value: 40, paused: false)!=4294967295: return false
+	var result=state.setup
+	if result.tick!=0 or state.current.tick!=0: return false
+	if not gc_args_at(state:, edit rows:, index: 1, edit result:): return false
+	if result.value!=10 or result.tick!=3: return false
+	if gc_args_admit(edit state:, edit rows:, now: 1, due: 1): return false
+	if gc_args_admit(edit state:, edit rows:, now: 3, due: 2): return false
+	if state.count!=3 or state.current.value!=13: return false
+	let plan=gc_args_preview(state:, edit rows:, now: 3, folded: false)
+	if plan.paused or not plan.folded or plan.due!=3: return false
+	if not gc_args_admit(edit state:, edit rows:, now: 3, due: 3): return false
+	if state.count!=0 or state.current.value!=30 or state.setup.value!=13: return false
+	if gc_args_insert(edit state:, edit rows:, now: 4, tick: 4, value: 40, paused: false)!=0: return false
+	if gc_args_at(state:, edit rows:, index: 1, edit result:): return false
+	if result.value!=10: return false
+	if not gc_args_at(state:, edit rows:, index: 0, edit result:): return false
+	let latest=gc_args_preview(state:, edit rows:, now: 4, folded: false)
+	return rows.len==3 and result.value==40 and not latest.folded
+
+pub fn test_gc_args_copy() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	var spare: Arena[GcQueuedArgs]=arena_new(0)
+	var small: Arena[GcQueuedArgs]=arena_new(1)
+	var state=gc_args_new(value: 2, paused: true, limit: 3)
+	var target: GcArgumentState=gc_args_new(value: 41, paused: false, limit: 1)
+	if gc_args_insert(edit state:, edit rows:, now: 0, tick: 0, value: 3, paused: false)!=0: return false
+	if gc_args_insert(edit state:, edit rows:, now: 0, tick: 4, value: 4, paused: false)!=1: return false
+	if gc_args_copy(source: state, edit rows:, edit target:, edit spare:): return false
+	if target.setup.value!=41 or target.count!=0: return false
+	target.limit=2
+	if gc_args_copy(source: state, edit rows:, edit target:, edit spare: small): return false
+	if target.setup.value!=41 or target.count!=0: return false
+	if not gc_args_copy(source: state, edit rows:, edit target:, edit spare:): return false
+	let plan: GcArgumentPreview=gc_args_preview(state: target, edit rows: spare, now: 0, folded: false)
+	if plan.paused or not plan.folded or plan.due!=1: return false
+	if not gc_args_admit(edit state: target, edit rows: spare, now: 0, due: 1): return false
+	if target.current.value!=3 or target.current.paused or not target.setup.paused: return false
+	if target.count!=1 or target.limit!=2 or target.setup.value!=2: return false
+	var result=target.current
+	if not gc_args_at(state: target, edit rows: spare, index: 0, edit result:): return false
+	if result.tick!=4: return false
+	if state.count!=2 or state.current.value!=2: return false
+	if not gc_args_copy(source: target, edit rows: spare, edit target: state, edit spare: rows): return false
+	if state.count!=1 or state.current.value!=3 or state.limit!=3: return false
+	result=state.current
+	if not gc_args_at(state:, edit rows:, index: 0, edit result:): return false
+	return result.value==4
+
+pub fn test_gc_args_exhaustion() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[GcQueuedArgs]=arena_new(1)
+	var state=gc_args_new(value: 0, paused: false, limit: 1)
+	if gc_args_insert(edit state:, edit rows:, now: 0, tick: 0, value: 7, paused: false)!=4294967295: return false
+	if state.count!=0 or rows.len!=0: return false
+	let plan=gc_args_preview(state:, edit rows:, now: 0, folded: true)
+	return plan.folded and not plan.paused and plan.due==0
+
+// Observe the same game as oracle/base/arguments.rs. The two detached
+// copies exercise the decoded state required by open and load. This
+// does not test a wire decoder.
+fn gc_args_observe(state: GcArgumentState, edit rows: Arena[GcQueuedArgs], tick: u64, edit dst: Slice[u64], offset: u32) -> bool:
+	facets no_gc, fuel
+	if offset>dst.len or dst.len-offset<4: return false
+	let plan=gc_args_preview(state:, edit rows:, now: tick, folded: false)
+	dst[offset]=tick
+	dst[offset+1]=state.setup.value
+	dst[offset+2]=0
+	if tick!=0: dst[offset+2]=state.current.value
+	dst[offset+3]=0
+	if plan.paused: dst[offset+3]=1
+	return true
+
+fn gc_args_resume(edit state: GcArgumentState, edit rows: Arena[GcQueuedArgs], edit dst: Slice[u64], offset: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<3:
+		let now=as_u64(i)+1
+		let plan=gc_args_preview(state:, edit rows:, now:, folded: false)
+		if not gc_args_admit(edit state:, edit rows:, now:, due: plan.due): return false
+		if not gc_args_observe(state:, edit rows:, tick: now+1, edit dst:, offset: offset+4*i): return false
+	return state.count==0
+
+@export_abi
+pub fn gc_args_trace(seed: u64, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	requires dst.len==48
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	var state=gc_args_new(value: seed, paused: false, limit: 4)
+	if gc_args_insert(edit state:, edit rows:, now: 0, tick: 3, value: 10, paused: false)!=0: return false
+	if gc_args_insert(edit state:, edit rows:, now: 0, tick: 1, value: 20, paused: true)!=0: return false
+	if gc_args_insert(edit state:, edit rows:, now: 0, tick: 3, value: 30, paused: false)!=2: return false
+	if not gc_args_observe(state:, edit rows:, tick: 0, edit dst:, offset: 0): return false
+	if not gc_args_admit(edit state:, edit rows:, now: 0, due: 0): return false
+	if gc_args_admit(edit state:, edit rows:, now: 1, due: 1): return false
+	if not gc_args_observe(state:, edit rows:, tick: 1, edit dst:, offset: 4): return false
+	if gc_args_insert(edit state:, edit rows:, now: 1, tick: 1, value: seed^7, paused: false)!=1: return false
+	if not gc_args_observe(state:, edit rows:, tick: 1, edit dst:, offset: 8): return false
+	var a: Arena[GcQueuedArgs]=arena_new(0)
+	var b: Arena[GcQueuedArgs]=arena_new(0)
+	var opened=gc_args_new(value: 0, paused: false, limit: 4)
+	var loaded=gc_args_new(value: 0, paused: false, limit: 4)
+	if not gc_args_copy(source: state, edit rows:, edit target: opened, edit spare: a): return false
+	if not gc_args_copy(source: state, edit rows:, edit target: loaded, edit spare: b): return false
+	if not gc_args_resume(edit state:, edit rows:, edit dst:, offset: 12): return false
+	if not gc_args_resume(edit state: opened, edit rows: a, edit dst:, offset: 24): return false
+	return gc_args_resume(edit state: loaded, edit rows: b, edit dst:, offset: 36)
+
+fn gc_args_check(seed, expected: u64) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 48]=fixed_new()
+	if not gc_args_trace(seed:, edit dst: words.as_mut_slice()): return false
+	var hash: u64=0
+	for i in 0..<48: hash=hash*%31+%words[i]
+	return hash==expected
+
+pub fn test_gc_args_rust() -> bool:
+	facets no_gc, fuel
+	if not gc_args_check(seed: 0, expected: 1718563984012757952): return false
+	if not gc_args_check(seed: 1, expected: 7855977442857665360): return false
+	if not gc_args_check(seed: 9223372036854775808, expected: 1718563984012757952): return false
+	if not gc_args_check(seed: 18446744073709551615, expected: 9530884035754061968): return false
+	return true

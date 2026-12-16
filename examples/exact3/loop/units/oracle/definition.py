@@ -118,7 +118,7 @@ def faults(run,laser,path):
     parts=[Path(stem+'.lsrk').read_text() for stem in sources]
     parts[2]=parts[2][parts[2].index('// The table'):]
     parts[4]=parts[4][parts[4].index('// The caller'):parts[4].index('fn lo_units_allowed')]
-    source='from "text.lsrk" import base_scalar, base_whitespace\n'+''.join(parts)
+    source='from "base.lsrk" import base_scalar, base_whitespace\n'+''.join(parts)
     changes={
         'path': ('path[0]==47','path[0]!=47'),
         'dot': ('path[1]==47','path[1]!=47'),

@@ -1,4 +1,4 @@
-    Finished `test` profile [unoptimized] target(s) in 32.96s
+    Finished `test` profile [unoptimized] target(s) in 48.12s
      Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9)
 
 running 21 tests
@@ -28,7 +28,7 @@ failures:
 
 ---- app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases stdout ----
 
-thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (4008419) panicked at web/src/app_data_esm.rs:1271:6:
+thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (2660040) panicked at web/src/app_data_esm.rs:1271:6:
 called `Result::unwrap()` on an `Err` value: "missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -36,7 +36,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases
 
-test result: FAILED. 13 passed; 1 failed; 7 ignored; 0 measured; 551 filtered out; finished in 13.65s
+test result: FAILED. 13 passed; 1 failed; 7 ignored; 0 measured; 551 filtered out; finished in 10.54s
 
 error: test failed, to rerun pass `-p exact-static-web --lib`
 error: 1 target failed:

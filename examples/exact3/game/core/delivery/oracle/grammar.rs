@@ -4,11 +4,14 @@ use data::{DecodeError, Seq, Str};
 use exact_game_core::{data, Cue, CueKey, Data, Entity, Message, Tick};
 include!("caps.rs");
 include!("deep.rs");
+mod pending {
+    include!(env!("GC_PENDING"));
+}
 mod gc {
     include!(env!("GC_ABI"));
 }
-mod lz;
 mod cursor;
+mod lz;
 mod bridge {
     include!(env!("GC_LZ"));
     pub fn hostile() {
@@ -295,7 +298,10 @@ fn main() {
             "words {i} {name:?}"
         );
         let field = cursor::compare(&mut fields, i);
-        for (j, ok) in [k, m, c, t, t, valid, valid, field, field].into_iter().enumerate() {
+        for (j, ok) in [k, m, c, t, t, valid, valid, field, field]
+            .into_iter()
+            .enumerate()
+        {
             counts[j][ok as usize] += 1;
         }
     }

@@ -1,0 +1,17 @@
+from "migration_files.lsrk" import XcliMigrationFiles, XcliMigrationFile, xcli_migration_empty, xcli_migration_add, xcli_migration_at
+
+@export_abi
+pub fn xcli_files_begin() -> XcliMigrationFiles:
+	return xcli_migration_empty()
+
+@export_abi
+pub fn xcli_files_push(edit files: XcliMigrationFiles,edit ends: Slice[u32],edit store: Slice[u8],name: Slice[u8]) -> bool:
+	requires files.used<=store.len
+	requires files.count<=ends.len
+	facets fuel
+	return xcli_migration_add(edit files:,edit ends:,edit store:,name:)
+
+@export_abi
+pub fn xcli_files_select(files: XcliMigrationFiles,ends: Slice[u32],index: u32) -> XcliMigrationFile:
+	requires files.count<=ends.len
+	return xcli_migration_at(files:,ends:,index:)

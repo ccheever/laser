@@ -19,10 +19,11 @@ def blur(src,replace):
 def raster(src,replace):
     file=src/'raster.rs'
     replace(file,'pub fn at(', 'gp_k::gp_row_at(self.x,x,&self.bytes).unwrap()')
-    replace(file,'pub fn coverage(','''let (mut lo,mut hi)=(0u32,u32::try_from(self.spans.len()).unwrap());
-        while lo<hi {
-            let s=&self.spans[(lo+(hi-lo)/2) as usize];
-            let next=gp_k::gp_lookup_step(lo,hi,x,y,s.x,s.y,s.width).unwrap();
-            (lo,hi)=((next>>32) as u32,next as u32);
+    replace(file,'pub fn coverage(','''let mut cursor=gp_k::gp_Search::default();
+        assert!(gp_k::gp_lookup_start(self.spans.len() as u64,&mut cursor).unwrap());
+        let checked=cfg!(painter_overflow_checks) || (cfg!(debug_assertions) && !cfg!(painter_wrapping));
+        while cursor.size!=0 {
+            let s=&self.spans[cursor.index as usize];
+            assert!(gp_k::gp_lookup_step(&mut cursor,x,y,s.x,s.y,s.width,checked).unwrap(),"attempt to add with overflow");
         }
-        self.spans.get(lo as usize).map_or(0, |s|gp_k::gp_lookup_byte(x,y,s.x,s.y,&s.bytes).unwrap())''')
+        self.spans.get(cursor.index as usize).map_or(0, |s|gp_k::gp_lookup_byte(x,y,s.x,s.y,&s.bytes).unwrap())''')

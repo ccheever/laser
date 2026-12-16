@@ -1,0 +1,51 @@
+// Seed and sample requests tolerate a rejected engine advance.
+// Scale and observed style stop at the first refused operation.
+pub record AhGestureDrive:
+	mode: u32
+	op: u32
+
+sum AhDriveStep:
+	Advance
+	Transition
+	Observe
+	Frame
+	Stop
+
+fn ah_drive_step(op: u32) -> AhDriveStep:
+	if op==1: return AhDriveStep.Advance
+	if op==2: return AhDriveStep.Transition
+	if op==3: return AhDriveStep.Observe
+	if op==4: return AhDriveStep.Frame
+	return AhDriveStep.Stop
+
+pub fn ah_drive_create(mode: u32) -> AhGestureDrive:
+	if mode==0 or mode>4: return AhGestureDrive(mode:0,op:0)
+	return AhGestureDrive(mode:,op:1)
+
+pub fn ah_drive_find(s: AhGestureDrive) -> u32:
+	return s.op
+
+fn ah_drive_accept(mode: u32) -> bool:
+	return mode==1 or mode==4
+
+fn ah_drive_next(s: AhGestureDrive,ok: bool,accept: fn(u32) -> bool) -> u32:
+	requires s.mode<=4
+	if s.mode==0: return 0
+	match ah_drive_step(op:s.op):
+		AhDriveStep.Advance:
+			if not ok and not accept(s.mode): return 0
+			if s.mode==2: return 2
+			if s.mode==4: return 4
+			return 3
+		AhDriveStep.Transition:
+			if s.mode==2 and ok: return 3
+			return 0
+		AhDriveStep.Observe:
+			if s.mode!=4 and (ok or s.mode==1): return 4
+			return 0
+		AhDriveStep.Frame: return 5
+		AhDriveStep.Stop: return 0
+
+pub fn ah_drive_reply(edit s: AhGestureDrive,ok: bool) -> unit:
+	requires s.mode<=4
+	s.op=ah_drive_next(s:,ok:,accept:ah_drive_accept)

@@ -1,0 +1,137 @@
+// Full scene role ordinals with a non-null UIKit column. Menu roles
+// additionally require a proved placement. Native control roles cannot
+// be borrowed from another control in the same plan.
+fn at_admission_presented(role,native_role: u32, menu: bool) -> bool:
+	if role==18 or role==70 or role==77: return role==native_role
+	if role==47 or role==49 or role==50: return menu
+	if role<=8 or role==37 or role==39 or role==41: return true
+	if role>=57 and role<=59: return true
+	return role==69 or role==72 or role==78 or role==80 or role==81
+
+fn at_admission_role_name(role: u32) -> u32:
+	facets fuel
+	var n: u32=0
+	for j in 0..<SCENE_ROLES.len:
+		if n==role: return j
+		if SCENE_ROLES[j]==32: n+=1
+	return SCENE_ROLES.len
+
+fn at_admission_role(p: Slice[u8], id,role,native_role: u32, menu: bool, edit rows: Arena[AtIosAdmissionRefusal], edit nodes: Arena[AtAdmissionNode], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	for j in 0..<at_admission_count(p:, b: role):
+		let at=at_admission_word(p:, b: role, j:)
+		let raw=p.tail(at+4).take(p.read_u32_le(at))
+		let r=scene_authored(value: raw, images: true)
+		if r==60 and (p.read_u32_le(8)&2)!=0: continue
+		if r==0xfffffffe or at_admission_presented(role: r, native_role:, menu:): continue
+		if r==AT_ADMISSION_NONE:
+			let key=at_admission_text(edit buf:, s: b"host.ios.invalid-role")
+			let message=buf.len
+			let a=b"iOS (UIKit) refuses invalid `role=\""
+			let b=b"\"`: role `"
+			let c=b"` is not in scene/tables/scene.json; add it there"
+			at_admission_put(edit buf:, n: a.len+b.len+c.len+2*raw.len)
+			at_admission_add(edit buf:, s: a)
+			at_admission_add(edit buf:, s: raw)
+			at_admission_add(edit buf:, s: b)
+			at_admission_add(edit buf:, s: raw)
+			at_admission_add(edit buf:, s: c)
+			let guidance=at_admission_text(edit buf:, s: b"use a valid UIKit-presented role from `scene/tables/scene.json`")
+			if not at_admission_refuse(edit rows:, edit nodes:, text: buf, id:, key:, message:, guidance:): return false
+		else:
+			let start=at_admission_role_name(role: r)
+			let end=at_admission_end(start:)
+			let names=SCENE_ROLES
+			let name=names.tail(start).take(end-start)
+			let key=at_admission_join(edit buf:, a: b"host.ios.unpresented-role.", b: name, c: b"")
+			let message=at_admission_join(edit buf:, a: b"iOS (UIKit) does not present `role=\"", b: name, c: b"\"` (see `scene/tables/scene.json`)")
+			let guidance=at_admission_join(edit buf:, a: b"remove `role=\"", b: name, c: b"\"` or use a UIKit-presented role from `scene/tables/scene.json`")
+			if not at_admission_refuse(edit rows:, edit nodes:, text: buf, id:, key:, message:, guidance:): return false
+	if at_admission_closed(p:, b: role): return true
+	let key=at_admission_text(edit buf:, s: b"host.ios.unproven-role")
+	let message=at_admission_text(edit buf:, s: b"iOS (UIKit) requires a closed set of known `role` values at admission")
+	let guidance=at_admission_text(edit buf:, s: b"use a literal or closed conditional of UIKit-presented roles from `scene/tables/scene.json`")
+	return at_admission_refuse(edit rows:, edit nodes:, text: buf, id:, key:, message:, guidance:)
+
+fn at_admission_bad_control(name: Slice[u8], id: u32, edit rows: Arena[AtIosAdmissionRefusal], edit nodes: Arena[AtAdmissionNode], edit buf: Arena[u8]) -> bool:
+	let key=at_admission_join(edit buf:, a: b"host.ios.unpresented-control.", b: name, c: b"")
+	let message=at_admission_join(edit buf:, a: b"iOS (UIKit) does not yet present native `", b: name, c: b"` form controls")
+	let guidance=at_admission_text(edit buf:, s: b"use a styled pressable toggle/control or target `macos` / `web`")
+	return at_admission_refuse(edit rows:, edit nodes:, text: buf, id:, key:, message:, guidance:)
+
+// A refusal suppresses the role check only at the affected control.
+// The catalogue snapshot excludes rows added during this traversal.
+fn at_admission_nodes(p,controls: Slice[u8], menu: Arena[u8], edit rows: Arena[AtIosAdmissionRefusal], edit nodes: Arena[AtAdmissionNode], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	let catalogue=nodes.len
+	for id in 0..<p.read_u32_le(0):
+		let role=at_admission_last(p:, id:, prop: 21)
+		var refused=false
+		var native_role=AT_ADMISSION_NONE
+		if at_admission_type(p:, id:)==8:
+			for i in 0..<catalogue:
+				if nodes.at(i).id==id: refused=true
+			if not refused:
+				let state=at_admission_control(p:, controls:, id:, role:, edit native_role:, edit rows:, edit nodes:, edit buf:)
+				if state==2: return false
+				refused=state==1
+		let accepted=menu.at(id)!=0
+		if not refused and role!=AT_ADMISSION_NONE:
+			if not at_admission_role(p:, id:, role:, native_role:, menu: accepted, edit rows:, edit nodes:, edit buf:): return false
+		if at_admission_popover(p:, id:, menu: accepted):
+			let key=at_admission_text(edit buf:, s: b"host.ios.unpresented-popover")
+			let message=at_admission_text(edit buf:, s: b"UIKit presents popovers only as alert dialogs or supported navigation bar and link menus")
+			let guidance=at_admission_text(edit buf:, s: b"use a `<dialog>` with `command=\"show-modal\"` / `\"close\"` or a native `<select>` menu")
+			if not at_admission_refuse(edit rows:, edit nodes:, text: buf, id:, key:, message:, guidance:): return false
+	return true
+
+fn at_admission_end(start: u32) -> u32:
+	facets fuel
+	var end=start
+	while end<SCENE_ROLES.len and SCENE_ROLES[end]!=32: end+=1
+	return end
+
+fn at_admission_control(p,controls: Slice[u8], id,role: u32, edit native_role: u32, edit rows: Arena[AtIosAdmissionRefusal], edit nodes: Arena[AtAdmissionNode], edit buf: Arena[u8]) -> u32:
+	facets fuel
+	var refused=false
+	let value=at_admission_has(p:, id:, prop: 17) or at_admission_has(p:, id:, prop: 274)
+	let toggle=at_admission_all(p:, b: role, rule: 3, other: 0)
+	let tb=at_admission_last(p:, id:, prop: 15)
+	var bad=AT_ADMISSION_NONE
+	var time=false
+	for i in 0..<at_admission_count(p:, b: tb):
+		let at=at_admission_word(p:, b: tb, j: i)
+		let kind=p.tail(at+4).take(p.read_u32_le(at))
+		var k=sc_control(node: 8, kind:, role: b"", has_value: value)
+		if toggle: k=sc_control(node: 8, kind:, role: b"switch", has_value: value)
+		var ok=k>=9 and k<=11
+		if k==1:
+			native_role=77
+			ok=controls[2]!=0
+		if k==4:
+			native_role=18
+			ok=controls[0]!=0
+		if k==5:
+			native_role=70
+			ok=controls[1]!=0
+		if k==6 or k==7:
+			native_role=0
+			if k==7: time=true
+			ok=controls[3]!=0
+		if not ok and bad==AT_ADMISSION_NONE: bad=at
+	if bad!=AT_ADMISSION_NONE or not at_admission_all(p:, b: tb, rule: 0, other: 0):
+		refused=true
+		if toggle:
+			if not at_admission_bad_control(name: b"Switch", id:, edit rows:, edit nodes:, edit buf:): return 2
+		else if bad==AT_ADMISSION_NONE:
+			if not at_admission_bad_control(name: b"checkbox", id:, edit rows:, edit nodes:, edit buf:): return 2
+		else:
+			if not at_admission_bad_control(name: p.tail(bad+4).take(p.read_u32_le(bad)), id:, edit rows:, edit nodes:, edit buf:): return 2
+	else if time and not at_admission_minute_picker(p:, id:):
+		refused=true
+		let key=at_admission_text(edit buf:, s: b"host.ios.time-precision")
+		let message=at_admission_text(edit buf:, s: b"UIKit time inputs use minute precision and same-day bounds")
+		let guidance=at_admission_text(edit buf:, s: b"use HH:mm, omit step, and specify constant min and max in chronological order")
+		if not at_admission_refuse(edit rows:, edit nodes:, text: buf, id:, key:, message:, guidance:): return 2
+	if refused: return 1
+	return 0

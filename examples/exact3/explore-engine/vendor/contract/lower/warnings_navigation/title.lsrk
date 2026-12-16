@@ -1,0 +1,131 @@
+fn cl_wn_pos(w:Slice[u32], i:u32) -> u32:
+  facets fuel
+  var e=cl_wn_first(w:, i:i)
+  while w[e]==20:
+    e=cl_wn_next(w:, i:e)
+  if w[e]<30: return 0
+  return e
+
+fn cl_wn_words(w:Slice[u32], i:u32) -> bool:
+  facets fuel
+  if w[i]==30: return true
+  if w[i]!=42: return false
+  var part=cl_wn_first(w:, i:i)
+  while part!=0:
+    if w[part]!=47: return false
+    part=cl_wn_next(w:, i:part)
+  return true
+
+fn cl_wn_normalize(w: Slice[u32], t: Slice[u8], i:u32, edit dst:Arena[u8]) -> bool:
+  facets fuel
+  var x=i
+  if w[i]==42: x+=12
+  var gap=false
+  while x<w[i+1]:
+    let s=t.tail(w[x+3]).take(w[x+4])
+    var j:u32=0
+    while j<s.len:
+      let pair=base_scalar(s:, at:j)
+      let end=as_u32(pair>>32)
+      if base_whitespace(as_u32(pair)):
+        gap=dst.len>0
+      else:
+        if gap and not dst.push(32): return false
+        gap=false
+        for k in j..<end:
+          if not dst.push(s[k]): return false
+      j=end
+    x+=12
+  return true
+
+fn cl_wn_equal_expr(w: Slice[u32], t: Slice[u8], a,b:u32, simple:bool) -> bool:
+  facets fuel
+  if a==0 or b==0 or w[a+1]-a!=w[b+1]-b: return false
+  var i=a
+  while i<w[a+1]:
+    let j=b+(i-a)
+    let k=w[i]
+    if simple and k>41: return false
+    if k!=w[j] or w[i+1]-i!=w[j+1]-j or not cl_wn_same(w:, t:, a:i, b:j): return false
+    if k==32:
+      let x=f64_from_bits((as_u64(w[i+6])<<32)|as_u64(w[i+5]))
+      let y=f64_from_bits((as_u64(w[j+6])<<32)|as_u64(w[j+5]))
+      if x!=y: return false
+    i+=12
+  return true
+
+fn cl_wn_title_emit(w: Slice[u32], t: Slice[u8], title,i:u32, words:bool, text:Slice[u8], edit d: Slice[u8], edit r: Slice[u32], count:u32) -> u32:
+  let level=cl_wn_get(w:, t:, i:title, key:b"aria-level")
+  var p=cl_wn_begin(w:, i:, id:b"lower-title-twice", edit d:, edit r:, count:)
+  p=cl_put(edit dst:d, pos:p, part:b"this heading says ")
+  if words:
+    p=cl_put(edit dst:d, pos:p, part:b"\x22")
+    p=cl_put(edit dst:d, pos:p, part:text)
+    p=cl_put(edit dst:d, pos:p, part:b"\x22")
+  else:
+    p=cl_put(edit dst:d, pos:p, part:b"the same value")
+  p=cl_put(edit dst:d, pos:p, part:b", as the route's `header` heading does, so the title shows twice: on iOS ")
+  if cl_wn_lit(w:, t:, i:title, key:b"aria-level", val:b"1") or (w[level]==32 and w[level+5]==0 and w[level+6]==1072693248):
+    p=cl_put(edit dst:d, pos:p, part:b"once large in the navigation bar")
+  else:
+    p=cl_put(edit dst:d, pos:p, part:b"once in the navigation bar")
+  p=cl_put(edit dst:d, pos:p, part:b" and once in the page, and on the web just under the header that says it. Drop this heading, or make it say something else (a section's own name, \x22Results\x22) \xe2\x80\x94 the bar's title already names the screen (docs/recipes/navigation-stack.md)")
+  return cl_wn_end(edit r:, count:, pos:p)
+
+// A heading passes only the rest of its current branch. After each
+// branch resume at the next sibling of the enclosing choice.
+fn cl_warnings_title_twice(w: Slice[u32], t: Slice[u8], title,header,list:u32, edit d: Slice[u8], edit r: Slice[u32], start:u32) -> u32:
+  facets fuel
+  let e=cl_wn_pos(w:, i:title)
+  if e==0: return start
+  var text:Arena[u8]=arena_new(0)
+  let words=cl_wn_words(w:, i:e)
+  if words and not cl_wn_normalize(w:, t:, i:e, edit dst:text): return CL_NONE
+  var count=start
+  var cur=header
+  while cur!=0:
+    let parent=w[cur+2]
+    var i=w[cur+1]
+    while i<w[parent+1]:
+      if w[i]==1:
+        if cl_wn_hidden(w:, t:, i:) or cl_wn_has(w:, t:, i:i, key:b"popover") or cl_wn_has(w:, t:, i:i, key:b"navigationKey") or cl_wn_eq(w:, t:, i:i, s:b"dialog"):
+          i=w[i+1]
+          continue
+        if cl_wn_eq(w:, t:, i:i, s:b"text") and cl_wn_lit(w:, t:, i:i, key:b"role", val:b"heading"):
+          var scope=w[parent+1]
+          var bound=false
+          var section=false
+          var at=w[i+2]
+          while at!=parent:
+            if w[at]==15:
+              let owner=w[at+2]
+              if w[owner]!=1 and w[owner]!=5:
+                if w[at+1]<scope: scope=w[at+1]
+                if w[at+5]!=0: bound=true
+            if w[at]==1 and cl_wn_eq(w:, t:, i:at, s:b"section"): section=true
+            at=w[at+2]
+          let other=cl_wn_pos(w:, i:)
+          if not section and other!=0:
+            var same=false
+            if words and cl_wn_words(w:, i:other):
+              var trial:Arena[u8]=arena_new(0)
+              if not cl_wn_normalize(w:, t:, i:other, edit dst:trial): return CL_NONE
+              same=cl_same(a:text.as_slice(), b:trial.as_slice())
+            if not words and not bound:
+              same=cl_wn_equal_expr(w:, t:, a:e, b:other, simple:false)
+            if same:
+              count=cl_wn_title_emit(w:, t:, title:, i:, words:, text:text.as_slice(), edit d:, edit r:, count:)
+          if scope==w[parent+1]:
+            // Equal physical ends can belong to distinct lists.
+            var ancestor=w[i+2]
+            var conditional=false
+            while ancestor!=parent:
+              if w[ancestor]==15 and w[w[ancestor+2]]!=1 and w[w[ancestor+2]]!=5: conditional=true
+              ancestor=w[ancestor+2]
+            if not conditional: return count
+          i=scope
+          continue
+      i+=12
+    if parent==list: break
+    cur=w[parent+2]
+  return count

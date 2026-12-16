@@ -250,10 +250,9 @@ def install(lower,capture=False,probes=False):
     wrap('controls','check_material_placement',16,packet('tag','kind as u8','if kind.scrolls_by_default()||crate::overflow::Overflow::of(attrs,"visible").may_scroll(){"1"}else{"0"}'))
     wrap('controls','check_link_interactions',17,packet('tag','kind as u8'))
     if not capture:
-        replace('controls','accept_tokens','''let mut bytes=vec![0;list.len()]; let n=cl_ffi::ffi::cl_controls_accept_tokens(list.as_bytes(),&mut bytes).unwrap() as usize;
-        if n==0{return vec![]}
-        bytes[..n].split(|b|*b==44).map(crate::controls_wire::text).collect()''')
-        replace('controls','media_accept','cl_ffi::ffi::cl_controls_media_accept(token.as_bytes()).unwrap()')
+        wire+=(here/'windows.rs').read_text()
+        replace('controls','accept_tokens','crate::controls_wire::tokens(list)')
+        replace('controls','media_accept','crate::controls_wire::media(token)')
     if not capture:
         import sys
         sys.path.insert(0,str(here))

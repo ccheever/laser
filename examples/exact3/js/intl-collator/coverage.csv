@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-js/intl-collator/src/lib.rs,124,src,complete,3,blob.lsrk types.lsrk key.lsrk trie.lsrk context.lsrk numeric.lsrk elements.lsrk cache.lsrk errors.lsrk,K loads the catalogue and owns FIFO and comparison. Host lends growable storage.
+js/intl-collator/src/lib.rs,124,src,partial,3,blob.lsrk types.lsrk key.lsrk trie.lsrk context.lsrk numeric.lsrk elements.lsrk cache.lsrk errors.lsrk,H1 fixed in lane checks. Partial pending the coordinator freeze check. K loads the catalogue and owns FIFO and comparison. Host lends growable storage.

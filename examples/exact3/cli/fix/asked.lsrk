@@ -1,0 +1,17 @@
+from "fix_asked.lsrk" import XcliFixAsks, xcli_asks_open, XcliFixAsked, xcli_asks_get, xcli_asks_bind
+
+@export_abi
+pub fn xcli_asked_open(order: Slice[u8],edit groups: Slice[u8]) -> XcliFixAsks:
+	return xcli_asks_open(order:,edit groups:)
+
+@export_abi
+pub fn xcli_asked_get(s: XcliFixAsks,order: Slice[u8],files: Slice[u32],index: u32) -> XcliFixAsked:
+	requires s.bound<=files.len
+	return xcli_asks_get(s:,order:,files:,index:)
+
+@export_abi
+pub fn xcli_asked_bind(edit s: XcliFixAsks,order,names: Slice[u8],at: u32,edit files: Slice[u32],edit groups: Slice[u8]) -> bool:
+	requires s.bound<=files.len
+	requires s.used<=groups.len
+	facets fuel
+	return xcli_asks_bind(edit s:,order:,names:,at:,edit files:,edit groups:)

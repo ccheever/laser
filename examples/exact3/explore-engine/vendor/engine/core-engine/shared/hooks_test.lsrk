@@ -1,0 +1,92 @@
+from "types.lsrk" import CeEngine, CeLifecycle, CeCoreDrawing, CeQueuedInput, CeClockState, CeClockArm, CeTurnLog, CeSpan
+from "posted.lsrk" import CeInputRing, ce_ring_new, ce_ring_append, ce_ring_remove
+from "shell.lsrk" import ce_shell_add, ce_shell_new
+from "journal_store.lsrk" import CeTurnStore, ce_turn_store, ce_turn_append
+from "hooks.lsrk" import CeLifecycleTarget, CeLifecycleBorrow, ce_hook_core, ce_hook_drawing, ce_hook_read, ce_hook_resize
+
+fn ce_hook_life(id: u32) -> CeLifecycle:
+	return CeLifecycle(engine:id,publisher:2,records:3,posted_viewport:4)
+
+fn ce_hook_draw(id: u32) -> CeCoreDrawing:
+	return CeCoreDrawing(engine:id,records:8,resources:9,flight:10)
+
+@export_abi
+fn test_ce_hook_resize() -> bool:
+	let core=ce_hook_core(ce_hook_life(1))
+	let draw=ce_hook_drawing(owner:ce_hook_life(7),drawing:ce_hook_draw(1))
+	if core.drawing!=0 or draw.drawing!=7 or draw.owner.engine!=1 or core.owner.engine!=1: return false
+	if draw.owner.publisher!=2 or draw.owner.records!=3 or draw.owner.posted_viewport!=4: return false
+	if ce_hook_resize(target:core,prior:0,accepted:false)!=1: return false
+	if ce_hook_resize(target:draw,prior:0,accepted:true)!=1: return false
+	if ce_hook_resize(target:draw,prior:1,accepted:true)!=2: return false
+	if ce_hook_resize(target:draw,prior:1,accepted:false)!=0: return false
+	if ce_hook_resize(target:core,prior:1,accepted:true)!=0: return false
+	return ce_hook_resize(target:draw,prior:2,accepted:true)==0
+
+@export_abi
+fn test_ce_hook_borrow() -> bool:
+	var engines: Arena[CeEngine]=arena_new(0)
+	let shell=ce_shell_new(id:4294967297,plan:1,links:2,admitted:3,queue:4,fences:0,receiver:0,epoch:0,window:8,host:9,log:10,timing:11,view:12,calls:0,modules:0,inspection:0)
+	if not ce_shell_add(edit engines:,shell:): return false
+	let core=ce_hook_core(ce_hook_life(1))
+	let draw=ce_hook_drawing(owner:ce_hook_life(1),drawing:ce_hook_draw(1))
+	var rows: Arena[CeQueuedInput]=arena_new(0)
+	var ring=ce_ring_new()
+	var arm=CeClockArm(serial:0,active:0,selected:0,mode:0,uncaptured_live:0,before_open:0,last_arrival:0,turn_sample:0,present:0)
+	var clock=CeClockState(clock:0,boot_clock:0,arm:1)
+	var turns=ce_turn_store(turns:1,refused:2)
+	let empty=ce_hook_read(target:core,edit engines:,ring:,edit rows:,clock:,arm:,turns:,start:0)
+	if empty.session!=4294967297 or empty.posted!=0 or empty.selected!=0 or empty.wake!=0 or empty.turns.count!=0: return false
+	var item=CeQueuedInput(arrival_ms:0,event:1,present:0,secure:0,captured:0,wake:11,arrival:0,order:0,worker_ms:0)
+	if ce_ring_append(edit ring:,edit rows:,item:)!=1: return false
+	item.wake=17
+	if ce_ring_append(edit ring:,edit rows:,item:)!=2: return false
+	var handles: Arena[u32]=arena_new(0)
+	for i in 1..<4:
+		if not ce_turn_append(edit store:turns,edit rows:handles,handle:i): return false
+	arm.selected=1
+	let first=ce_hook_read(target:draw,edit engines:,ring:,edit rows:,clock:,arm:,turns:,start:1)
+	if first.posted!=2 or first.wake!=11 or first.selected!=1 or first.turns.first!=1 or first.turns.count!=2: return false
+	arm.selected=0
+	clock.clock=8
+	let removed=ce_ring_remove(edit ring:,edit rows:)
+	if removed.wake!=11: return false
+	let next=ce_hook_read(target:core,edit engines:,ring:,edit rows:,clock:,arm:,turns:,start:3)
+	return next.wake==17 and next.posted==1 and next.selected==1 and next.turns.count==0
+
+@export_abi
+fn ce_probe_hook_contract(op: u32) -> u32:
+	if op==0:
+		let core=ce_hook_core(ce_hook_life(0))
+		return core.drawing
+	if op==1:
+		let draw=ce_hook_drawing(owner:ce_hook_life(0),drawing:ce_hook_draw(1))
+		return draw.drawing
+	if op==2:
+		let draw=ce_hook_drawing(owner:ce_hook_life(1),drawing:ce_hook_draw(0))
+		return draw.drawing
+	let core=ce_hook_core(ce_hook_life(1))
+	return ce_hook_resize(target:core,prior:3,accepted:false)
+
+@export_abi
+fn ce_probe_hook_ring(head, count, slots: u32) -> u32:
+	var engines: Arena[CeEngine]=arena_new(0)
+	let shell=ce_shell_new(id:0,plan:1,links:2,admitted:3,queue:4,fences:0,receiver:0,epoch:0,window:8,host:9,log:10,timing:11,view:12,calls:0,modules:0,inspection:0)
+	if not ce_shell_add(edit engines:,shell:): return 99
+	let core=ce_hook_core(ce_hook_life(1))
+	var rows: Arena[CeQueuedInput]=arena_new(0)
+	var ring=ce_ring_new()
+	let arm=CeClockArm(serial:0,active:0,selected:0,mode:0,uncaptured_live:0,before_open:0,last_arrival:0,turn_sample:0,present:0)
+	let clock=CeClockState(clock:0,boot_clock:0,arm:1)
+	let turns=ce_turn_store(turns:1,refused:2)
+	for i in 0..<slots:
+		let item=CeQueuedInput(arrival_ms:0,event:i+1,present:0,secure:0,captured:0,wake:i+1,arrival:0,order:0,worker_ms:0)
+		if ce_ring_append(edit ring:,edit rows:,item:)!=i+1: return 99
+	ring.head=head
+	ring.count=count
+	let r=ce_hook_read(target:core,edit engines:,ring:,edit rows:,clock:,arm:,turns:,start:0)
+	return r.wake
+
+@export_abi
+fn test_ce_hook_full() -> bool:
+	return ce_probe_hook_ring(head:15,count:16,slots:16)==16

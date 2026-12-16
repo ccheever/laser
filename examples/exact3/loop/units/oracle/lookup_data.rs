@@ -7,9 +7,3 @@ fn lo_spans<'a>(items: impl IntoIterator<Item = &'a String>) -> (Vec<u64>, Vec<u
     }
     (keys, text)
 }
-
-fn lo_directories(catalog: &Units) -> Vec<(&String, &String)> {
-    let mut rows: Vec<_> = catalog.owner_by_directory.iter().collect();
-    rows.sort_unstable();
-    rows
-}

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+capture.lsrk	8	1	rank>=entries.len or tag>2 or operation>3 or source>2	true	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	1	>	>=	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	1	or	and	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	1	false	true	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	1	rank>=entries.len or tag>2 or operation>3 or source>2	false	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	1	or	and	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	1	>	>=	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	1	or	and	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	1	>=	>	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	1	>	>=	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	3	2	3	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	3	3	4	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	3	2	1	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	3	2	3	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	3	2	1	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	8	3	3	2	refused	2	if rank>=entries.len or tag>2 or operation>3 or source>2: return false
+capture.lsrk	9	2	+	-	refused	2	let slot=rank+1
+capture.lsrk	9	3	1	2	refused	2	let slot=rank+1
+capture.lsrk	9	3	1	0	refused	2	let slot=rank+1
+capture.lsrk	10	3	0	1	refused	2	var time: u32=0
+capture.lsrk	11	1	arrival	true	refused	2	if arrival: time=slot
+capture.lsrk	11	1	arrival	false	refused	2	if arrival: time=slot
+capture.lsrk	12	3	0	1	refused	2	var edit_slot: u32=0
+capture.lsrk	13	1	change	false	refused	2	if change: edit_slot=slot
+capture.lsrk	13	1	change	true	refused	2	if change: edit_slot=slot
+capture.lsrk	14	3	0	1	refused	2	var place: u32=0
+capture.lsrk	15	1	source!=0	true	refused	2	if source!=0:
+capture.lsrk	15	1	source!=0	false	refused	2	if source!=0:
+capture.lsrk	15	1	!=	==	refused	2	if source!=0:
+capture.lsrk	15	3	0	1	refused	2	if source!=0:
+capture.lsrk	16	1	==	!=	refused	2	let selected=ses_history_source(argument: source==2,payload: slot)
+capture.lsrk	16	3	2	1	refused	2	let selected=ses_history_source(argument: source==2,payload: slot)
+capture.lsrk	16	3	2	3	refused	3	let selected=ses_history_source(argument: source==2,payload: slot)
+capture.lsrk	17	2	+	-	refused	2	place=selected.tag+1
+capture.lsrk	17	3	1	0	refused	2	place=selected.tag+1
+capture.lsrk	17	3	1	2	refused	2	place=selected.tag+1
+capture.lsrk	18	2	+	-	refused	2	entries[rank]=ses_between_new(turn:,tag:,op: operation+1,arrival: time,change: edit_slot,source: place)
+capture.lsrk	18	3	1	2	refused	2	entries[rank]=ses_between_new(turn:,tag:,op: operation+1,arrival: time,change: edit_slot,source: place)
+capture.lsrk	18	3	1	0	refused	2	entries[rank]=ses_between_new(turn:,tag:,op: operation+1,arrival: time,change: edit_slot,source: place)
+capture.lsrk	19	1	true	false	refused	2	return true

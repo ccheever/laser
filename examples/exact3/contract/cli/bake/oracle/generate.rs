@@ -310,6 +310,7 @@ pub fn run(count: usize) {
     .unwrap();
     let mut publication = bake::BakedSession::boot(compile(DEFAULT_APP), NoData, Default::default()).unwrap();
     let mut memo=memo_session();
+    let mut seams=memo_session();
     let mut env = Env::default();
     let mut variants = std::collections::BTreeSet::new();
     for i in 0..count {
@@ -328,7 +329,12 @@ pub fn run(count: usize) {
         };
         vary_shape(&mut midi, &original.0, &mid, x, y);
         vary_shape(&mut act, &original.1, &aid, y, x);
+        bake::lease_case(&mut memo,x,(i%3) as u32,part(y,3));
         bake::memo_case(&mut memo,x,y%11);
+        bake::batch_case(x,y,(i%5) as u32);
+        bake::turn_case(&mut seams,x,y,3+(i%10) as u32);
+        bake::live_case(&mut seams,x,y,(i%11) as u32);
+        bake::projection_case(&mut seams,x,y,(i%8) as u32);
         bake::catalog_case(&mut publication,&midi,x,y);
         shape("midi", &midi, midi::shape(&midi));
         shape("activities", &act, activities::shape(&act));
@@ -385,6 +391,8 @@ pub fn run(count: usize) {
             bake::generated_walk(&mut session,z.to_bits(),w.to_bits(),true);
             let a=edge64[i%8];
             let b=edge64[i/8];
+            for op in 0..3{bake::settings(&mut seams,op,a,b);}
+            bake::projection_case(&mut seams,z.to_bits(),w.to_bits(),6);
             let mut view=Viewport::sized(a,b);
             view.device_pixel_ratio=Some(a);
             view.keyboard_height=b;

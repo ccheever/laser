@@ -1,0 +1,5 @@
+from "scenario.lsrk" import CliScenarioCell
+
+@export_abi
+pub fn cli_probe_allowed(cells: Slice[CliScenarioCell]) -> bool:
+	return cells.len!=0 and cells[0].allowed

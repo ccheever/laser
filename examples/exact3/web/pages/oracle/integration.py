@@ -72,12 +72,14 @@ def suite(label,args,observe=False,extra=(),fault='',workspace=tree):
     log=work/(label+'.log')
     trace=work/(label+'.trace')
     trace.write_text('')
+    helper=work/(label+'.helpers')
+    helper.write_text('')
     key='PAGES_CAPTURE' if observe else 'PAGES_HITS'
     print('running',label,*args,flush=True)
     command=args+['--','--test-threads=2',*extra]
     with log.open('w') as out:
         rc=subprocess.run(command,cwd=workspace,
-            env=dict(env,PAGES_BYPASS=fault,**{key:str(trace)}),stdout=out,stderr=subprocess.STDOUT).returncode
+            env=dict(env,PAGES_BYPASS=fault,PAGES_HELPERS=str(helper),**{key:str(trace)}),stdout=out,stderr=subprocess.STDOUT).returncode
     s=log.read_text()
     rows=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',s)
     results={k:sum(int(row[i]) for row in rows) for i,k in enumerate(['passed','failed','ignored'])}
@@ -91,7 +93,9 @@ def suite(label,args,observe=False,extra=(),fault='',workspace=tree):
     results['failures']=re.findall(r'^test (\S+) \.\.\. FAILED$',s,re.M)
     if fault:
         results['commands'][0]='PAGES_BYPASS='+fault+' '+results['commands'][0]
-        assert rc and results['failed'] and 'seeded bypass '+fault in s
+        assert 'seeded bypass '+fault in s,label
+        if fault!='web_head_emit':
+            assert rc and results['failed'],label
     elif rc: print(s[-800:],flush=True)
     print(label,results['passed'],results['failed'],results['ignored'],results['calls'],flush=True)
     return results

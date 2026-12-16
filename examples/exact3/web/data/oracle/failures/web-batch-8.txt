@@ -6,6 +6,12 @@ warning: unused import: `exact_plan::bytecode::instructions`
   |
   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 
+warning: unused imports: `active` and `plan as web_plan`
+ --> web/src/app_data_rust_plan.rs:4:13
+  |
+4 | use crate::{active, plan as web_plan};
+  |             ^^^^^^  ^^^^^^^^^^^^^^^^
+
 warning: unused imports: `Opcode` and `Stdlib`
  --> web/src/app_data_rust_plan.rs:6:40
   |
@@ -56,25 +62,25 @@ warning: function `mark` is never used
 43 | pub(crate) fn mark(b: &mut PlanBuilder, selected: &[bool]) -> Vec<(usize, Code)> {
    |               ^^^^
 
-warning: `exact-static-web` (lib) generated 9 warnings (run `cargo fix --lib -p exact-static-web` to apply 4 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 1m 37s
+warning: `exact-static-web` (lib) generated 10 warnings (run `cargo fix --lib -p exact-static-web` to apply 5 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 1m 25s
      Running tests/llp1184_web_p2.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7b24d7410bca2881/out/llp1184_web_p2-7b24d7410bca2881)
 
 running 9 tests
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.37s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.71s
 
      Running tests/mechanism_matrix.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/517a4362bfc52d88/out/mechanism_matrix-517a4362bfc52d88)
 
 running 10 tests
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4022.48s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3238.90s
 
      Running tests/modal_derive.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/e48054b5fa7b1ba2/out/modal_derive-e48054b5fa7b1ba2)
 
 running 2 tests
 
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.74s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.10s
 
      Running tests/mode_pins.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/c54e1747f8fe1dd3/out/mode_pins-c54e1747f8fe1dd3)
 
@@ -91,7 +97,7 @@ failures:
 
 ---- changing_modes_refuse_incompatible_binding_shapes_by_name stdout ----
 
-thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (4073176) panicked at web/tests/mode_pins.rs:749:5:
+thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (2634584) panicked at web/tests/mode_pins.rs:749:5:
 0/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
 0/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
 1/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
@@ -106,12 +112,12 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- inherited_rows_awaiting_live_pin_projection_are_named stdout ----
 
-thread 'inherited_rows_awaiting_live_pin_projection_are_named' (4074422) panicked at web/tests/mode_pins.rs:1190:69:
+thread 'inherited_rows_awaiting_live_pin_projection_are_named' (2634609) panicked at web/tests/mode_pins.rs:1190:69:
 called `Result::unwrap()` on an `Err` value: "implement missing format-7 constructs: {\"style.caret_color\": 1}"
 
 ---- mode_delivery_is_selected_by_computed_pins_across_region_arms stdout ----
 
-thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (4074454) panicked at web/tests/mode_pins.rs:1000:5:
+thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (2634616) panicked at web/tests/mode_pins.rs:1000:5:
 selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b
 selection-axes-true: 38032 bytes, digest 2f50e3ada40bad3a868c7e9a8ee82630e86ac1dc4290b733d0e629d42c0c5354, expected f2ebd2767858cbaa9d2351dbefce870a41891c6309e302b16717656abed101f4
 selection-literal-false: 1199 bytes, digest 6ae763d61cf36f681fc759009e0c0d854fccca03db0d3bf6b40bc2efa7b5ecea, expected 5fb76fa4426f50f76f39f7a5da3f1180bf193225ea07cf9ba8eaca7e3a330fa7
@@ -120,7 +126,7 @@ selection-mixed-false: 6497 bytes, digest 45843d4c82cbfdc61dcaf842cb2a0d82e55a29
 
 ---- repairs::total_pin_publications stdout ----
 
-thread 'repairs::total_pin_publications' (4074555) panicked at web/tests/mode-pins/repairs.rs:108:5:
+thread 'repairs::total_pin_publications' (2634846) panicked at web/tests/mode-pins/repairs.rs:108:5:
 total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
 total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
 total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
@@ -128,12 +134,12 @@ total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d1
 
 ---- seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check stdout ----
 
-thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' (4074676) panicked at web/tests/mode_pins.rs:111:40:
+thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' (2634998) panicked at web/tests/mode_pins.rs:111:40:
 called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  class=\"e0\""
 
 ---- static_mode_pins_fold_to_the_engines_css_without_release_script stdout ----
 
-thread 'static_mode_pins_fold_to_the_engines_css_without_release_script' (4074679) panicked at web/tests/mode_pins.rs:90:40:
+thread 'static_mode_pins_fold_to_the_engines_css_without_release_script' (2635008) panicked at web/tests/mode_pins.rs:90:40:
 called `Result::unwrap()` on an `Err` value: "reader needs row-gap:8px; in  style=\"flex-direction:column;gap:8px;display:flex;\""
 
 ---- window::window_mode_script_bytes stdout ----
@@ -151,7 +157,7 @@ window document fixture=changing-pin development=false brotli=[2426, 2939] delta
 window script fixture=changing-pin development=true literal=(43901, 11884) dynamic=(38861, 10493) brotli_delta=-1391
 window document fixture=changing-pin development=true brotli=[12102, 10714] delta=-1388
 
-thread 'window::window_mode_script_bytes' (4074766) panicked at web/tests/mode-pins/window.rs:120:5:
+thread 'window::window_mode_script_bytes' (2635098) panicked at web/tests/mode-pins/window.rs:120:5:
 window-mode script exceeds its Brotli allowance: [("static", false, "document", 279, 271), ("controls", false, "script", 526, 524), ("changing-pin", false, "document", 513, 505)]
 
 
@@ -164,7 +170,7 @@ failures:
     static_mode_pins_fold_to_the_engines_css_without_release_script
     window::window_mode_script_bytes
 
-test result: FAILED. 2 passed; 7 failed; 32 ignored; 0 measured; 0 filtered out; finished in 34.47s
+test result: FAILED. 2 passed; 7 failed; 32 ignored; 0 measured; 0 filtered out; finished in 3.44s
 
 error: test failed, to rerun pass `-p exact-static-web --test mode_pins`
 error: 1 target failed:

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/fix_file.lsrk	15	2	+	-	refused	3	dst[at+2]=as_u8(name.len>>16)
+shared/fix_file.lsrk	16	2	+	-	refused	3	dst[at+3]=as_u8(name.len>>24)
+shared/fix_file.lsrk	16	2	>>	<<	refused	2	dst[at+3]=as_u8(name.len>>24)
+shared/fix_file.lsrk	17	1	<	<=	refused	0	for i in 0..<name.len: dst[at+4+i]=name[i]
+shared/fix_file.lsrk	17	2	+	-	refused	5	for i in 0..<name.len: dst[at+4+i]=name[i]
+shared/fix_file.lsrk	17	2	+	-	refused	2	for i in 0..<name.len: dst[at+4+i]=name[i]
+shared/fix_file.lsrk	20	1	<=	<	refused	2	requires file.end<=dst.len
+shared/fix_file.lsrk	23	1	false	true	refused	3	if dst.len-at<8: return false
+shared/fix_file.lsrk	23	1	dst.len-at<8	true	refused	2	if dst.len-at<8: return false
+shared/fix_file.lsrk	23	1	dst.len-at<8	false	refused	3	if dst.len-at<8: return false
+shared/fix_file.lsrk	23	1	<	<=	refused	3	if dst.len-at<8: return false
+shared/fix_file.lsrk	23	2	-	+	refused	4	if dst.len-at<8: return false
+shared/fix_file.lsrk	24	2	-	+	refused	2	let room=dst.len-at-8
+shared/fix_file.lsrk	24	2	-	+	refused	5	let room=dst.len-at-8
+shared/fix_file.lsrk	25	1	identity.len>room or written.len>room-identity.len	false	refused	2	if identity.len>room or written.len>room-identity.len: return false
+shared/fix_file.lsrk	25	1	false	true	refused	2	if identity.len>room or written.len>room-identity.len: return false
+shared/fix_file.lsrk	25	1	>	>=	refused	3	if identity.len>room or written.len>room-identity.len: return false
+shared/fix_file.lsrk	25	1	or	and	refused	2	if identity.len>room or written.len>room-identity.len: return false
+shared/fix_file.lsrk	25	1	identity.len>room or written.len>room-identity.len	true	refused	2	if identity.len>room or written.len>room-identity.len: return false
+shared/fix_file.lsrk	25	1	>	>=	refused	3	if identity.len>room or written.len>room-identity.len: return false
+shared/fix_file.lsrk	25	2	-	+	refused	3	if identity.len>room or written.len>room-identity.len: return false
+shared/fix_file.lsrk	26	2	+	-	refused	7	let second=at+4+identity.len
+shared/fix_file.lsrk	31	2	+	-	refused	4	file.end=second+4+written.len
+shared/fix_file.lsrk	31	2	+	-	refused	3	file.end=second+4+written.len
+shared/fix_file.lsrk	32	1	true	false	refused	3	return true
+shared/fix_file.lsrk	36	1	or	and	refused	2	if at>data.len or data.len-at<8: return empty
+shared/fix_file.lsrk	36	1	>	>=	SURVIVED	3	if at>data.len or data.len-at<8: return empty
+shared/fix_file.lsrk	36	1	at>data.len or data.len-at<8	false	refused	3	if at>data.len or data.len-at<8: return empty
+shared/fix_file.lsrk	36	1	<	<=	refused	5	if at>data.len or data.len-at<8: return empty
+shared/fix_file.lsrk	36	1	at>data.len or data.len-at<8	true	refused	3	if at>data.len or data.len-at<8: return empty
+shared/fix_file.lsrk	38	1	n>data.len-at-8	true	refused	2	if n>data.len-at-8: return empty
+shared/fix_file.lsrk	38	1	n>data.len-at-8	false	refused	1	if n>data.len-at-8: return empty
+shared/fix_file.lsrk	38	1	>	>=	refused	3	if n>data.len-at-8: return empty
+shared/fix_file.lsrk	38	2	-	+	refused	2	if n>data.len-at-8: return empty
+shared/fix_file.lsrk	38	2	-	+	refused	4	if n>data.len-at-8: return empty
+shared/fix_file.lsrk	39	2	+	-	refused	3	let second=at+4+n
+shared/fix_file.lsrk	41	1	m>data.len-second-4	false	refused	2	if m>data.len-second-4: return empty
+shared/fix_file.lsrk	41	1	m>data.len-second-4	true	refused	2	if m>data.len-second-4: return empty
+shared/fix_file.lsrk	41	1	>	>=	refused	7	if m>data.len-second-4: return empty
+shared/fix_file.lsrk	42	2	+	-	refused	3	return XcliFixFile(identity: at,written: second,end: second+4+m)

@@ -1,0 +1,167 @@
+from "admission.lsrk" import ts_admission, ts_segment
+fn test_flow0()->bool:
+  facets no_gc, fuel
+  var r:FixedArray[u32,5]=fixed_new()
+  r[0]=0
+  r[1]=0
+  var job:FixedArray[u32,7]=fixed_new()
+  var state:FixedArray[u32,24]=fixed_new()
+  var tokens:FixedArray[u32,4096]=fixed_new()
+  var cooked:FixedArray[u8,1024]=fixed_new()
+  var report:FixedArray[u8,2048]=fixed_new()
+  var dst:FixedArray[u8,1024]=fixed_new()
+  let status=ts_admission(s:b"",rows:r.as_slice().take(0),grants:0,edit job:job.as_mut_slice(),edit state:state.as_mut_slice(),edit tokens:tokens.as_mut_slice(),edit cooked:cooked.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if status!=0 or job[0]!=0 or job[1]!=0 or job[2]!=0 or job[3]!=0: return false
+  return dst.as_slice().eq_at(0,b"")
+fn test_flow1()->bool:
+  facets no_gc, fuel
+  var r:FixedArray[u32,5]=fixed_new()
+  r[0]=12
+  r[1]=0
+  var job:FixedArray[u32,7]=fixed_new()
+  var state:FixedArray[u32,24]=fixed_new()
+  var tokens:FixedArray[u32,4096]=fixed_new()
+  var cooked:FixedArray[u8,1024]=fixed_new()
+  var report:FixedArray[u8,2048]=fixed_new()
+  var dst:FixedArray[u8,1024]=fixed_new()
+  let status=ts_admission(s:b"const v = 1;",rows:r.as_slice().take(5),grants:0,edit job:job.as_mut_slice(),edit state:state.as_mut_slice(),edit tokens:tokens.as_mut_slice(),edit cooked:cooked.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if status!=0 or job[0]!=1 or job[1]!=12 or job[2]!=1 or job[3]!=12: return false
+  return dst.as_slice().eq_at(0,b"const v = 1;")
+fn test_flow2()->bool:
+  facets no_gc, fuel
+  var r:FixedArray[u32,5]=fixed_new()
+  r[0]=6
+  r[1]=0
+  var job:FixedArray[u32,7]=fixed_new()
+  var state:FixedArray[u32,24]=fixed_new()
+  var tokens:FixedArray[u32,4096]=fixed_new()
+  var cooked:FixedArray[u8,1024]=fixed_new()
+  var report:FixedArray[u8,2048]=fixed_new()
+  var dst:FixedArray[u8,1024]=fixed_new()
+  let status=ts_admission(s:b"window",rows:r.as_slice().take(5),grants:0,edit job:job.as_mut_slice(),edit state:state.as_mut_slice(),edit tokens:tokens.as_mut_slice(),edit cooked:cooked.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if status!=6 or job[5]!=0 or job[6]!=1: return false
+  if report.as_slice().read_u32_le(job[4]+20)!=6: return false
+  return report.as_slice().eq_at(job[4]+28,b"window")
+fn test_flow3()->bool:
+  facets no_gc, fuel
+  var r:FixedArray[u32,5]=fixed_new()
+  r[0]=42
+  r[1]=1
+  var job:FixedArray[u32,7]=fixed_new()
+  var state:FixedArray[u32,24]=fixed_new()
+  var tokens:FixedArray[u32,4096]=fixed_new()
+  var cooked:FixedArray[u8,1024]=fixed_new()
+  var report:FixedArray[u8,2048]=fixed_new()
+  var dst:FixedArray[u8,1024]=fixed_new()
+  let status=ts_admission(s:b"function f(){ return window.innerWidth; }\x0a",rows:r.as_slice().take(5),grants:0,edit job:job.as_mut_slice(),edit state:state.as_mut_slice(),edit tokens:tokens.as_mut_slice(),edit cooked:cooked.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if status!=0 or job[0]!=1 or job[1]!=42 or job[2]!=1 or job[3]!=92: return false
+  return dst.as_slice().eq_at(0,b"function f(){ return (()=>{throw new ExactForbiddenGlobalError(\x22window\x22);})().innerWidth; }\x0a")
+fn test_flow4()->bool:
+  facets no_gc, fuel
+  var r:FixedArray[u32,5]=fixed_new()
+  r[0]=24
+  r[1]=1
+  var job:FixedArray[u32,7]=fixed_new()
+  var state:FixedArray[u32,24]=fixed_new()
+  var tokens:FixedArray[u32,4096]=fixed_new()
+  var cooked:FixedArray[u8,1024]=fixed_new()
+  var report:FixedArray[u8,2048]=fixed_new()
+  var dst:FixedArray[u8,1024]=fixed_new()
+  let status=ts_admission(s:b"const w=window.location;",rows:r.as_slice().take(5),grants:0,edit job:job.as_mut_slice(),edit state:state.as_mut_slice(),edit tokens:tokens.as_mut_slice(),edit cooked:cooked.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if status!=6 or job[5]!=1 or job[6]!=1: return false
+  if report.as_slice().read_u32_le(job[4]+20)!=6: return false
+  return report.as_slice().eq_at(job[4]+28,b"window")
+fn test_flow5()->bool:
+  facets no_gc, fuel
+  var r:FixedArray[u32,5]=fixed_new()
+  r[0]=43
+  r[1]=0
+  var job:FixedArray[u32,7]=fixed_new()
+  var state:FixedArray[u32,24]=fixed_new()
+  var tokens:FixedArray[u32,4096]=fixed_new()
+  var cooked:FixedArray[u8,1024]=fixed_new()
+  var report:FixedArray[u8,2048]=fixed_new()
+  var dst:FixedArray[u8,1024]=fixed_new()
+  let status=ts_admission(s:b"export function pick(k) { return map[k]; }\x0a",rows:r.as_slice().take(5),grants:0,edit job:job.as_mut_slice(),edit state:state.as_mut_slice(),edit tokens:tokens.as_mut_slice(),edit cooked:cooked.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if status!=6 or job[5]!=0 or job[6]!=1: return false
+  if report.as_slice().read_u32_le(job[4]+20)!=11: return false
+  return report.as_slice().eq_at(job[4]+28,b"[<dynamic>]")
+fn test_flow6()->bool:
+  facets no_gc, fuel
+  var r:FixedArray[u32,5]=fixed_new()
+  r[0]=56
+  r[1]=0
+  var job:FixedArray[u32,7]=fixed_new()
+  var state:FixedArray[u32,24]=fixed_new()
+  var tokens:FixedArray[u32,4096]=fixed_new()
+  var cooked:FixedArray[u8,1024]=fixed_new()
+  var report:FixedArray[u8,2048]=fixed_new()
+  var dst:FixedArray[u8,1024]=fixed_new()
+  let status=ts_admission(s:b"export const f = () => typeof navigator !== 'undefined';",rows:r.as_slice().take(5),grants:0,edit job:job.as_mut_slice(),edit state:state.as_mut_slice(),edit tokens:tokens.as_mut_slice(),edit cooked:cooked.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if status!=0 or job[0]!=1 or job[1]!=56 or job[2]!=1 or job[3]!=56: return false
+  return dst.as_slice().eq_at(0,b"export const f = () => typeof navigator !== 'undefined';")
+fn test_flow7()->bool:
+  facets no_gc, fuel
+  var r:FixedArray[u32,5]=fixed_new()
+  r[0]=18
+  r[1]=0
+  var job:FixedArray[u32,7]=fixed_new()
+  var state:FixedArray[u32,24]=fixed_new()
+  var tokens:FixedArray[u32,4096]=fixed_new()
+  var cooked:FixedArray[u8,1024]=fixed_new()
+  var report:FixedArray[u8,2048]=fixed_new()
+  var dst:FixedArray[u8,1024]=fixed_new()
+  let status=ts_admission(s:b"process.env.SECRET",rows:r.as_slice().take(5),grants:0,edit job:job.as_mut_slice(),edit state:state.as_mut_slice(),edit tokens:tokens.as_mut_slice(),edit cooked:cooked.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if status!=6 or job[5]!=0 or job[6]!=1: return false
+  if report.as_slice().read_u32_le(job[4]+20)!=7: return false
+  return report.as_slice().eq_at(job[4]+28,b"process")
+fn test_flow8()->bool:
+  facets no_gc, fuel
+  var r:FixedArray[u32,5]=fixed_new()
+  r[0]=13
+  r[1]=0
+  var job:FixedArray[u32,7]=fixed_new()
+  var state:FixedArray[u32,24]=fixed_new()
+  var tokens:FixedArray[u32,4096]=fixed_new()
+  var cooked:FixedArray[u8,1024]=fixed_new()
+  var report:FixedArray[u8,2048]=fixed_new()
+  var dst:FixedArray[u8,1024]=fixed_new()
+  let status=ts_admission(s:b"document.body",rows:r.as_slice().take(5),grants:0,edit job:job.as_mut_slice(),edit state:state.as_mut_slice(),edit tokens:tokens.as_mut_slice(),edit cooked:cooked.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if status!=6 or job[5]!=0 or job[6]!=1: return false
+  if report.as_slice().read_u32_le(job[4]+20)!=8: return false
+  return report.as_slice().eq_at(job[4]+28,b"document")
+fn test_flow9()->bool:
+  facets no_gc, fuel
+  var r:FixedArray[u32,5]=fixed_new()
+  r[0]=26
+  r[1]=1
+  var job:FixedArray[u32,7]=fixed_new()
+  var state:FixedArray[u32,24]=fixed_new()
+  var tokens:FixedArray[u32,4096]=fixed_new()
+  var cooked:FixedArray[u8,1024]=fixed_new()
+  var report:FixedArray[u8,2048]=fixed_new()
+  var dst:FixedArray[u8,1024]=fixed_new()
+  let status=ts_admission(s:b"function f(){return self;}",rows:r.as_slice().take(5),grants:0,edit job:job.as_mut_slice(),edit state:state.as_mut_slice(),edit tokens:tokens.as_mut_slice(),edit cooked:cooked.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if status!=0 or job[0]!=1 or job[1]!=26 or job[2]!=1 or job[3]!=76: return false
+  return dst.as_slice().eq_at(0,b"function f(){return (()=>{throw new ExactForbiddenGlobalError(\x22self\x22);})();}")
+fn test_flow10()->bool:
+  facets no_gc, fuel
+  var r:FixedArray[u32,5]=fixed_new()
+  r[0]=42
+  r[1]=0
+  var job:FixedArray[u32,7]=fixed_new()
+  var state:FixedArray[u32,24]=fixed_new()
+  var tokens:FixedArray[u32,4096]=fixed_new()
+  var cooked:FixedArray[u8,1024]=fixed_new()
+  var report:FixedArray[u8,2048]=fixed_new()
+  var dst:FixedArray[u8,1024]=fixed_new()
+  let status=ts_admission(s:b"globalThis.Intl.DateTimeFormat().format(1)",rows:r.as_slice().take(5),grants:0,edit job:job.as_mut_slice(),edit state:state.as_mut_slice(),edit tokens:tokens.as_mut_slice(),edit cooked:cooked.as_mut_slice(),edit report:report.as_mut_slice(),edit dst:dst.as_mut_slice())
+  if status!=6 or job[5]!=0 or job[6]!=1: return false
+  if report.as_slice().read_u32_le(job[4]+20)!=15: return false
+  return report.as_slice().eq_at(job[4]+28,b"globalThis.Intl")
+fn test_segment_end()->bool:
+  facets no_gc, fuel
+  var rows:FixedArray[u32,15]=fixed_new()
+  rows[11]=1
+  if ts_segment(rows:rows.as_slice(),start:0)!=2: return false
+  return ts_segment(rows:rows.as_slice(),start:2)==3

@@ -1,0 +1,13 @@
+{
+  "name": "audit_agent_manifest",
+  "cwd": "$WORK/faults/agent_manifest",
+  "command": "kmutate agent_manifest.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/agent_manifest-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 arena_wasm.py agent_manifest'",
+  "exit": 1,
+  "inputs_sha256": "88f5ec34f5f24b0357503fd9616989b280c205f48958122b503c555359d504af",
+  "table_sha256": "6835c073aed54117730f73b1fe085119b88c19b863844a1cb898fb105dd85d69",
+  "possible": 497,
+  "seeded": 40,
+  "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+  "replay_sha256": "238fac7bfed0516397d9ac4bf8c14ffe716c763455bf2cb963654f677f56b168"
+}

@@ -229,3 +229,163 @@ including M1_tie, M4_fcut and N1_ledger_clear. The supplemental
 no fuel exhaustion. `python3 oracle/entries.py` reported 215 local
 functions reached. All 118 archived crate files retained their
 original hashes. See [the archive run](research.md#update-5-archive-run).
+
+## Round 4
+
+The round-4 audit (`$LANE_ROOT/AUDIT.md`) refuted the port under R12.
+Each finding below names the change and the check that now covers it.
+Counts come from the final `./check.sh` on compiler `3214567e`
+(update 7). They are listed under [Final reproduction on update 7](#final-reproduction-on-update-7).
+
+### F1. Large inputs: K now answers where Rust answers
+
+The wire and bank paths no longer lend K the whole input, and no
+length passes through a `u32`. Following the steer, K takes the input
+in parts and its workspace grows with what it decodes.
+
+* **Batch decode** (`ga_wire_begin`, `ga_wire_read`, `wire.lsrk`). K
+  keeps a 24-word state with u64 offsets. It asks the host for the
+  next window, given as a start and a length, and for a number of
+  command rows. The host lends exactly that range. K decodes a command
+  only when the window holds all of it (the longest command is 100
+  bytes) or reaches the end of the input. So offsets, refusals and
+  receipts equal a decode of the whole input. Rows are cleared before
+  each read. The adapter (`oracle/adapter/wire.rs`) lends 100-byte
+  windows that advance 4 commands at a time in the tests. K sizes no
+  workspace from the input length, so a refusal at offset 0 allocates
+  nothing beyond one window.
+* **Batch encode** (`ga_wire_write`). K writes commands into a lent
+  window and reports how many bytes it filled. The `count` header is
+  written from a u64 count. A batch of more than 2^32-1 commands is
+  refused as stage 4. The adapter turns stage 4 into the panic text
+  stock Rust gives there (`a length fits in 32 bits:
+  TryFromIntError(())`). The old 112-bytes-per-command reservation is
+  gone.
+* **Bank decode** (`ga_bank_begin`, `ga_bank_step`, `sound.lsrk`). The
+  same window protocol, with a 64-byte minimum window. A sound row
+  records the u64 offset and length of its samples, so the 4 GiB
+  sample blobs are never lent to K during the decode. A name longer
+  than one window is hashed in parts (`ga_named_part`). A full row
+  buffer rolls back to the last whole sound.
+* **Bank encode** (`ga_bank_write_begin`, `ga_bank_write`). The encoder
+  is a staged writer that copies names and samples in parts. A section
+  length above 32 bits is refused as stage 7, which the adapter maps
+  to stock's panic text.
+* **Registration and keys.** `ga_register` checks room with u64 name
+  and sample lengths (`ga_bank_room` gives the row and byte sizes
+  first). Names and samples are copied in parts through
+  `ga_bank_text` and `ga_bank_samples`. `VoiceKey::of` for instances
+  hashes the key in 1 GiB parts (`ga_key_begin`, `ga_key_part`,
+  `ga_key_end`).
+
+Covering checks:
+
+* `oracle/large.sh` runs `oracle/large.rs` against stock and against
+  the K overlay and requires identical output with no `PANIC`. It
+  covers the three audit sizes and their neighbours: `decode` and
+  `decode_into` at 1,744,830,450 and 1,744,830,451 bytes, 2^32-1 and
+  2^32 bytes; `Audio::decode` and `decode_plain` at 2^32-1 and 2^32
+  bytes; `encode` of 38,347,921 and 38,347,922 `Silence` commands
+  (length and hash). It also covers banks whose refusal sits beyond
+  2^32 (a far kind, bank, plain and trailing byte), names of
+  4 GiB + 2 bytes for a sound and a bus, sample blobs around 2^19 and
+  1.5M samples, and stream round trips of 0 to 2,000,000 commands.
+* `oracle/windows.lsrk` (`test_ga_wire_windows`, `_window_refusals`,
+  `_window_writes`, `_window_guards`) and `oracle/banks.lsrk`
+  (`test_ga_bank_windows`, `_window_refusals`, `_window_rows`,
+  `_window_skip`, `_window_writes`) run on all three arms and in
+  Wasm. They decode every vector at every window from the minimum up
+  and every row budget, and require the same answer as a whole
+  decode. `_window_skip` refuses a bank at offset 4,294,967,317.
+* `oracle/generated.sh` drives the one million generated inputs per
+  parser entry through the window path with small windows.
+* New targeted mutants in `oracle/mutate.py`: `largest`,
+  `window_floor`, `row_clear`, `fields`, `skip`, `long_name`,
+  `copy_room` and `pcm`.
+
+Two rows stay partial because other buffers are still lent as one
+slice with a u32 length. In each case Rust answers and the binding
+panics. The audit tested neither.
+
+* `mixer.rs`: `Audio::render` lends the whole bank data to
+  `ga_render_finish`, so a bank holding 4 GiB or more of names and
+  samples is refused. So is a mixer queue of 134,217,728 or more
+  commands (32 words each), and `make_room` or a render that needs
+  more than 2^32−1 elements in any buffer.
+* `sound.rs`: the bus and sound row arrays are one slice each, 24
+  words a row. A bank of 178,956,971 or more buses or sounds is
+  refused. Rust would answer after a linear duplicate scan for each
+  sound, about 1.6·10^16 comparisons, which I did not run.
+
+### F2. K1 and K6
+
+* K1 (ledger equality ignores the seed): `test_ga_ledger_seed`
+  (`oracle/audit.lsrk`) compares a seeded ledger with a new one and
+  expects them unequal. `oracle/round3.rs` `seed_and_silence` checks
+  `Ledger::seeded(Fault::LedgerAliasesSource) != Ledger::new()` on
+  stock and the overlay. Targeted mutant `K1` (`ga_ledger_equal`, `0..<3` to `0..<2`) is refused.
+* K6 (silence at the threshold): `test_ga_silence_edge` renders 2^-20
+  at lengths 1, 2, 3, 4 and 7 with no bus levels. It expects `silent`
+  and the `peak=0.000001, -120.0 dBFS` finding. Mutant `K6` (`peak>=ga_silent`)
+  is refused.
+
+### F3. The bypass control now shows K's answer is used
+
+`oracle/bypass.py` keeps its two existing faults for every adapter
+entry: the call is skipped, or it returns an injected error. It adds a
+third, the answer fault. Before the adapter returns K's answer, the
+fault perturbs it. Integers are XORed with 1, booleans negated, f32
+bits XORed with `0x4000_0000`, records field by field, and every
+element of each `&mut` slice. The check requires the Rust tests or
+the comparison clients to fail for every entry under each fault.
+B7 calls `ga_ratio` and returns Rust's ratio. Under that adapter the
+perturbed ratio reaches no caller, so the answer fault for `ga_ratio`
+passes the tests and `bypass.py` raises `Adapter answers that ignore
+K`. I reasoned this from the code and did not reseed B7.
+`oracle/round3.rs` adds `gain_answer` and `pitch_answer`, which check
+`to_f32` bit for bit, so a perturbed ratio fails a test.
+
+The first run of the answer fault found six entries whose perturbed
+answers passed every test. In each case the adapter used K's answer,
+but no test checked it exactly:
+
+* `ga_crossings`, `ga_impact_defaults`, `ga_offset`, `ga_receipt`:
+  `oracle/round3.rs` now has `modal_answers` (the default duration and
+  rate, and the crossing rate of an alternating signal and of a
+  synthesized impact, bit for bit) and `refusal_answers` (the
+  `batch_refused` text with its offset, and the receipt bytes). The
+  expected values were read from stock, and `round3.sh` runs these
+  tests against stock as well.
+* `ga_ring_request`, `ga_queue_room`: both answers are sizes the host
+  allocates. Flipping the low bit makes an even size one larger, which
+  is harmless storage. A second mode now applies to entries that pass
+  the flip: integers step down by one. The ring bind then refuses
+  `2*cap-1` floats, and `ga_push` refuses a queue one word short. Both
+  entries are refused in that mode. `bypass/answers` records the mode
+  for each entry.
+
+### F4. Base directory name
+
+`oracle/base.py` no longer requires the vendored directory to be named
+after the newest snapshot. It compares bytes. The vendored copies
+moved to `vendor/base/007/` and are byte-identical to
+`examples/exact3/base/snapshot/007` (R13). From a crate-only export the
+check falls back to the locked SHA-256 in `oracle/base.sha256`.
+
+### F5. The web package
+
+`coverage.csv` now has rows for `web/src/lib.rs`, `web/src/exports.rs`,
+`web/examples/mixer.rs` and `web/examples/mixer_plain.rs`. They are
+`untouched` at rung 0. The `wasm-bindgen` exports wrap the Rust audio
+crate for the browser. Porting them needs a Wasm host binding that this
+lane does not have. `check.py` counts every `.rs` file under
+`rust/game/audio`, so the four files now count against 28 rows.
+
+### Mutation sweep on update 7
+
+I edited `wire.lsrk`, `sound.lsrk`, `lib.lsrk`, `command.lsrk`,
+`ledger.lsrk` (its test vectors) and `facts.lsrk` (its test vectors).
+Each was swept again with `kmutate` under pin `3214567e`, running
+`oracle/seed.sh` in its copy. The other K files keep their recorded
+rows in `oracle/sweep.tsv` with the pin they ran under. Survivors are
+listed in `mutation-survivors.tsv`, or a vector was added for them.

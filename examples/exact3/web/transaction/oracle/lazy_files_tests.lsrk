@@ -1,0 +1,80 @@
+fn web_transaction_test_lazy(flat,names: Slice[u8],ends: Slice[u32],slots: u32,edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var ids: FixedArray[u32,3]=fixed_new()
+	var stops: FixedArray[u32,3]=fixed_new()
+	var rows: FixedArray[u32,12]=fixed_new()
+	var info: FixedArray[u32,9]=fixed_new()
+	var leaders: FixedArray[u32,3]=fixed_new()
+	var draft: FixedArray[u8,64]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	return web_transaction_files_lazy(flat:,names:,ends:,resources: false,routed: false,plan: b"",edit selected: ids.as_mut_slice().take_mut(slots),edit stops: stops.as_mut_slice(),edit info: info.as_mut_slice(),edit leaders: leaders.as_mut_slice(),edit rows: rows.as_mut_slice(),edit draft: draft.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst:)
+
+pub fn test_web_transaction_lazy_files_invalid() -> bool:
+	facets fuel
+	let file=b"\x01\x00\x00\x00a\x01\x00\x00\x00\xff"
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	var dst: FixedArray[u8,10]=fixed_new()
+	if web_transaction_test_lazy(flat: file,names: b"ab",ends: ends.as_slice(),slots: 2,edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(0,file): return false
+	if web_transaction_test_lazy(flat: file,names: b"ab",ends: ends.as_slice(),slots: 1,edit dst: dst.as_mut_slice())!=-1: return false
+	if web_transaction_test_lazy(flat: file,names: b"ab",ends: ends.as_slice(),slots: 2,edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if web_transaction_test_lazy(flat: file,names: b"xy",ends: ends.as_slice(),slots: 2,edit dst: dst.as_mut_slice().take_mut(9))!=-1: return false
+	if web_transaction_test_lazy(flat: file,names: b"ba",ends: ends.as_slice(),slots: 2,edit dst: dst.as_mut_slice())!=-3: return false
+	if web_transaction_test_lazy(flat: file,names: b"aa",ends: ends.as_slice(),slots: 2,edit dst: dst.as_mut_slice())!=-3: return false
+	if web_transaction_test_lazy(flat: file,names: b"abc",ends: ends.as_slice(),slots: 2,edit dst: dst.as_mut_slice())!=-3: return false
+	if web_transaction_test_lazy(flat: file,names: b"a",ends: ends.as_slice(),slots: 2,edit dst: dst.as_mut_slice())!=-3: return false
+	if web_transaction_test_lazy(flat: file,names: b"a\xff",ends: ends.as_slice(),slots: 2,edit dst: dst.as_mut_slice())!=-2: return false
+	if web_transaction_test_lazy(flat: file.take(9),names: b"ab",ends: ends.as_slice(),slots: 2,edit dst: dst.as_mut_slice())!=-3: return false
+	ends[1]=0
+	if web_transaction_test_lazy(flat: file,names: b"ab",ends: ends.as_slice(),slots: 2,edit dst: dst.as_mut_slice())!=-3: return false
+	return web_transaction_test_lazy(flat: b"",names: b"",ends: ends.as_slice().take(0),slots: 0,edit dst: dst.as_mut_slice().take_mut(0))==0
+
+pub fn test_web_transaction_lazy_files_shared() -> bool:
+	facets fuel
+	var input: Arena[u8]=arena_new(0)
+	var draft: Arena[u8]=arena_new(0)
+	var tmp: Arena[u8]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	for j in 0..<52000:
+		if not input.push(0) or not draft.push(0) or not tmp.push(0) or not dst.push(0): return false
+	if not web_transaction_batch_fixture(edit docs: tmp.as_mut_slice()): return false
+	var index: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if web_files_insert(edit index:,edit bytes:,path: b"z",content: tmp.as_slice().take(24114))!=0: return false
+	if web_files_insert(edit index:,edit bytes:,path: b"s",content: tmp.as_slice().take(24114))!=0: return false
+	if web_files_insert(edit index:,edit bytes:,path: b"a",content: b"\xff")!=0: return false
+	let size=web_files_store(index:,bytes:,edit dst: input.as_mut_slice())
+	if size!=48256: return false
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	ends[2]=3
+	var ids: FixedArray[u32,3]=fixed_new()
+	var stops: FixedArray[u32,3]=fixed_new()
+	var rows: FixedArray[u32,12]=fixed_new()
+	var info: FixedArray[u32,9]=fixed_new()
+	var leaders: FixedArray[u32,3]=fixed_new()
+	let n=web_transaction_files_lazy(flat: input.as_slice().take(as_u32(size)),names: b"msz",ends: ends.as_slice(),resources: false,routed: false,plan: b"",edit selected: ids.as_mut_slice(),edit stops: stops.as_mut_slice(),edit info: info.as_mut_slice(),edit leaders: leaders.as_mut_slice(),edit rows: rows.as_mut_slice(),edit draft: draft.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if n<=0 or ids[0]!=1 or ids[1]!=2 or stops[0]!=24114 or stops[1]!=48228: return false
+	var result_index: Arena[WebFile]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	if not web_files_load(edit index: result_index,edit bytes: pool,flat: dst.as_slice().take(as_u32(n))): return false
+	if result_index.len!=4 or pool[result_index[0].body]!=255: return false
+	if result_index[1].path_len!=54 or result_index[1].body_len<24000 or not pool.as_slice().eq_at(result_index[1].path,b"regions/"): return false
+	if result_index[2].body_len>=24114 or result_index[3].body_len!=result_index[2].body_len: return false
+	return pool.as_slice().eq_at(result_index[3].body,pool.as_slice().tail(result_index[2].body).take(result_index[2].body_len))
+
+// One byte fits the key but cannot fit the replacement body. A failed
+// insertion must refuse the whole draft even though the key was appended.
+pub fn test_web_transaction_lazy_files_budget() -> bool:
+	facets fuel
+	var index: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(1)
+	var ends: FixedArray[u32,1]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	ends[0]=1
+	rows[2]=1
+	if web_transaction_files_apply(edit index:,edit bytes:,names: b"p",ends: ends.as_slice(),selected: ids.as_slice(),rows: rows.as_slice(),draft: b"v"): return false
+	return index.len==0

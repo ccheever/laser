@@ -1,0 +1,140 @@
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "design.lsrk" import forma_design_value, forma_design_select
+from "folding.lsrk" import FormaFoldings, forma_folds_finish
+
+// A table head points into this loan. Each frame contains the next
+// sibling, source, original row, value row and effective value line,
+// followed by a regular syntax record. Its line is the name's line.
+fn forma_mat_word(edit dst: Slice[u8],p,v: u32) -> u32:
+	requires p+4<=dst.len
+	dst[p]=as_u8(v)
+	dst[p+1]=as_u8(v>>8)
+	dst[p+2]=as_u8(v>>16)
+	dst[p+3]=as_u8(v>>24)
+	return p+4
+
+fn forma_mat_copy(edit dst: Slice[u8],p: u32,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<s.len:
+		dst[p+i]=s[i]
+	return p+s.len
+
+fn forma_mat_header(edit dst: Slice[u8],p,source,row,value,line,n,tag,decl,col: u32) -> u32:
+	let a=forma_mat_word(edit dst:,p:,v: 0)
+	let b=forma_mat_word(edit dst:,p: a,v: source)
+	let c=forma_mat_word(edit dst:,p: b,v: row)
+	let d=forma_mat_word(edit dst:,p: c,v: value)
+	let e=forma_mat_word(edit dst:,p: d,v: line)
+	let f=forma_mat_word(edit dst:,p: e,v: n)
+	let g=forma_mat_word(edit dst:,p: f,v: tag)
+	let h=forma_mat_word(edit dst:,p: g,v: decl)
+	return forma_mat_word(edit dst:,p: h,v: col)
+
+fn forma_mat_row(data: Slice[u8],row,value,tag,band,p: u32,edit dst: Slice[u8]) -> u32:
+	let size=data.read_u32_le(row+20)
+	let limit=row+20+size
+	var a=limit
+	var b=limit
+	var v: u32=0
+	var len: u32=0
+	if row!=value:
+		a=forma_design_value(data:,row:)
+		b=a+8+data.read_u32_le(a+4)
+		v=forma_design_value(data:,row: value)
+		len=8+data.read_u32_le(v+4)
+	let n=as_u64(size-(b-a))+as_u64(len)
+	if n+20>as_u64(dst.len-p): return 0
+	let name_line=data.read_u32_le(row+28)
+	let value_line=data.read_u32_le(value+28)
+	if band>0xffffffff-name_line or band>0xffffffff-value_line: return 0
+	let start=forma_mat_header(edit dst:,p:,source: data.read_u32_le(row+4),row:,value:,line: value_line+band,n: as_u32(n),tag:,decl: name_line+band,col: data.read_u32_le(row+32))
+	let end=forma_mat_copy(edit dst:,p: start,s: data.tail(row+36).take(a-row-36))
+	if row==value: return end
+	let next=forma_mat_copy(edit dst:,p: end,s: data.tail(v).take(len))
+	return forma_mat_copy(edit dst:,p: next,s: data.tail(b).take(limit-b))
+
+// Read every dial, even when selecting a param removed its only use.
+fn forma_mat_dial(data,stem: Slice[u8],row,k,p: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,10]=fixed_new()
+	var start: u32=10
+	var x=k
+	for i in 0..<10:
+		start-=1
+		digits[start]=as_u8(48+x%10)
+		x=x/10
+		if x==0: break
+	let val=data.tail(row+40).take(data.read_u32_le(row+36))
+	let len=as_u64(stem.len)+5+as_u64(10-start)
+	let n=32+len+as_u64(val.len)
+	if n+20>as_u64(dst.len-p): return 0
+	let line=0xffffffff-k
+	let a=forma_mat_header(edit dst:,p:,source: data.read_u32_le(row+4),row: 0,value: row,line:,n: as_u32(n),tag: 4,decl: line,col: 1)
+	let b=forma_mat_word(edit dst:,p: a,v: as_u32(len))
+	let c=forma_mat_copy(edit dst:,p: b,s: stem)
+	let d=forma_mat_copy(edit dst:,p: c,s: b".dial")
+	let e=forma_mat_copy(edit dst:,p: d,s: digits.as_slice().tail(start))
+	let f=forma_mat_word(edit dst:,p: e,v: 0xffffffff)
+	let g=forma_mat_word(edit dst:,p: f,v: 1)
+	let h=forma_mat_word(edit dst:,p: g,v: val.len)
+	return forma_mat_copy(edit dst:,p: h,s: val)
+
+// Use only complete merged data through book.end and probe handles
+// from that same book. A nonempty stem requests synthetic dial readers.
+// On failure no handle is published and the prior prefix stays valid.
+pub fn forma_materialize(data: Slice[u8],chosen: Slice[u32],stem: Slice[u8],at: u32,edit dst: Slice[u8],edit designs: Arena[FormaDesign]) -> u32:
+	facets fuel
+	if at==0 or at>dst.len: return 0
+	var heads: FixedArray[u32,9]=fixed_new()
+	var last: FixedArray[u32,9]=fixed_new()
+	var end=at
+	var i: u32=4
+	while i<data.len:
+		let row=i
+		i=data.read_u32_le(row)
+		let tag=data.read_u32_le(row+24)
+		let band=data.read_u32_le(row+8)
+		if band!=0 and tag!=4 and tag!=5:
+			if tag!=11: continue
+			let parent=data.read_u32_le(data.read_u32_le(row+12)+24)
+			if parent!=4 and parent!=5: continue
+		let value=forma_design_select(data:,row:,chosen:)
+		if value==0: continue
+		let p=end
+		end=forma_mat_row(data:,row:,value:,tag:,band:,p:,edit dst:)
+		if end==0: return 0
+		if tag>8: continue
+		if heads[tag]==0: heads[tag]=p
+		else:
+			let link=forma_mat_word(edit dst:,p: last[tag],v: p)
+		last[tag]=p
+	if stem.len!=0:
+		var dial=heads[3]
+		var k: u32=0
+		while dial!=0:
+			let row=dst.read_u32_le(dial+8)
+			let p=end
+			end=forma_mat_dial(data:,stem:,row:,k:,p:,edit dst:)
+			if end==0: return 0
+			if heads[4]==0: heads[4]=p
+			else:
+				let link=forma_mat_word(edit dst:,p: last[4],v: p)
+			last[4]=p
+			dial=dst.read_u32_le(dial)
+			k+=1
+	let design=FormaDesign(name: heads[1],axes: heads[2],dials: heads[3],tokens: heads[4],exports: heads[7],icons: heads[5],components: heads[8],params: heads[6])
+	if not designs.push(design): return 0
+	return end
+
+// Complete the check_design callback for this materialized design.
+// A refusal seals the diagnostic list without publishing a Folding.
+// If the arena cannot grow, leave the open result intact for retry.
+pub fn forma_probe_fold(designs: Arena[FormaDesign],design,probe,warnings,fallbacks,dials: u32,edit book: FormaFoldings,edit dst: Slice[u8],edit folds: Arena[FormaFolding]) -> u32:
+	requires book.end<=dst.len
+	let h=book.active
+	if h==0 or design>=designs.len: return 0
+	if dst.read_u32_le(h+4)!=design or dst.read_u32_le(h+8)!=probe: return 0
+	if book.errors==0:
+		let fold=FormaFolding(design:,tokens: h,icons: h,tuples: dst.read_u32_le(h+12),warnings:,fallbacks:,dials:)
+		if not folds.push(fold): return 0
+	return forma_folds_finish(edit book:,edit dst:)

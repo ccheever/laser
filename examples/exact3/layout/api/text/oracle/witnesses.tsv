@@ -68,3 +68,54 @@ lines.lsrk	201	<	<=	contract_glyph
 lines.lsrk	209	<	<=	contract_text
 lines.lsrk	216	<	<=	contract_atomic
 paragraph.lsrk	140	need>slots[id+2]	need>=slots[id+2]	exact_fit_cache
+shaper.lsrk	261	0..<4	0..<3	context_order
+shaper.lsrk	138	start or	start and	shape_limits
+shaper.lsrk	138	end or	end and	shape_limits
+shaper.lsrk	148	n>words	n>=words	shape_limits
+shaper.lsrk	148	n>flags	n>=flags	shape_limits
+shaper.lsrk	270	<=	<	window_end
+oracle/shape_abi.lsrk	94	==	!=	abi_selection
+oracle/shape_abi.lsrk	137	req.context.start>req.target.start or req.target.end>req.context.end or req.context.end>text.len	false	abi_windows
+oracle/shape_abi.lsrk	137	context.start>	context.start>=	abi_windows
+oracle/shape_abi.lsrk	137	target.end>	target.end>=	abi_windows
+oracle/shape_abi.lsrk	137	context.end>	context.end>=	abi_windows
+oracle/shape_abi.lsrk	138	not la_text_range(store: text, p: req.paragraph, r: req.target)	false	abi_windows
+oracle/shape_abi.lsrk	141	rtl	false	abi_windows
+oracle/shape_abi.lsrk	154	op==9 or op==17	true	abi_selection
+oracle/shape_abi.lsrk	179	not 		abi_paragraph
+oracle/shape_abi.lsrk	181	shared	true	abi_paragraph
+oracle/shape_abi.lsrk	183	not 		abi_paragraph
+oracle/shape_abi.lsrk	224	b!=0	false	abi_selection
+oracle/shape_abi.lsrk	242	==	!=	abi_defaults
+oracle/shape_abi.lsrk	243	==	!=	abi_defaults
+oracle/shape_abi.lsrk	244	==	!=	abi_defaults
+oracle/line_abi.lsrk	16	op==0	false	abi_hash
+oracle/line_abi.lsrk	26	op==2	false	abi_credit
+oracle/line_abi.lsrk	28	op==3	false	abi_hash
+oracle/line_abi.lsrk	81	op==1	false	abi_table
+oracle/line_abi.lsrk	85	op==2	false	abi_table
+oracle/line_abi.lsrk	94	op==8	true	abi_table
+oracle/line_abi.lsrk	94	op==8	false	abi_table
+oracle/line_abi.lsrk	97	op==6	false	abi_table
+oracle/line_abi.lsrk	97	==	!=	abi_table
+oracle/line_abi.lsrk	98	op==7	false	abi_table
+oracle/line_abi.lsrk	116	true	false	abi_values
+oracle/line_abi.lsrk	117	op==1	false	abi_values
+oracle/line_abi.lsrk	118	op==2	false	abi_values
+oracle/line_abi.lsrk	127	==	!=	abi_values
+oracle/line_abi.lsrk	129	!=	==	abi_values
+oracle/line_abi.lsrk	132	==	!=	abi_values
+oracle/line_abi.lsrk	132	op==5	true	abi_values
+oracle/line_abi.lsrk	135	false	true	abi_values
+oracle/adapter_ops.lsrk	5	and	or	contract_credit
+oracle/adapter_ops.lsrk	24	and	or	contract_order
+oracle/adapter_ops.lsrk	34	>=4 and	>=4 or	contract_validate
+oracle/adapter_ops.lsrk	34	14 and	14 or	contract_validate
+oracle/line_abi.lsrk	165	==	!=	make_handle
+oracle/line_abi.lsrk	189	op==2	true	cache_abi
+oracle/delivery.lsrk	35	and	or	bad_reply
+oracle/delivery.lsrk	43	v.len>=	v.len>	small_window
+oracle/delivery.lsrk	43	dst.len>=	dst.len>	small_window
+oracle/delivery.lsrk	54	n!=0	true	small_window
+oracle/delivery.lsrk	58	v[15]==0	true	small_window
+oracle/delivery.lsrk	60	not digest.valid	false	small_window

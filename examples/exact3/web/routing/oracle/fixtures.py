@@ -13,9 +13,9 @@ def collect(w,rust,run,mode):
             if f.endswith(('.rlib','.dylib','.so')):
                 paths.add(str(Path(f).parent))
                 name=r['target']['name']
-                if name in ['exact_static_web','exact_plan','contract','serde_json']:
+                if name in ['exact_static_web','exact_plan','contract','serde_json','exact_location','exact_route']:
                     deps[name]=f
-    assert len(deps)==4
+    assert len(deps)==6
     args=[a for d in sorted(paths) for a in ('-L',d)]
     for name,f in deps.items():args.extend(['--extern',name+'='+f])
     (w/'args').write_text('\n'.join(args)+'\n')

@@ -1,0 +1,5 @@
+from "inherit.lsrk" import ks_storage_inherited_id
+
+@export_abi
+pub fn test_ks_invalid_storage_id() -> bool:
+	return ks_storage_inherited_id(i: 63)==0

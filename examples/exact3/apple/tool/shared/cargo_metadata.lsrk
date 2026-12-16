@@ -1,0 +1,60 @@
+// A range indexes one typed job arena. Indices remain valid until
+// the complete metadata job is discarded, including unpublished rows.
+pub record AtCargoRange:
+	first: u32
+	count: u32
+
+pub record AtCargoMetadata:
+	packages: AtCargoRange
+	resolve: u32
+	members: AtCargoRange
+
+pub fn at_cargo_range(first, count: u32) -> AtCargoRange:
+	return AtCargoRange(first:, count:)
+
+pub fn at_cargo_fits(range: AtCargoRange, length: u32) -> bool:
+	return range.first<=length and range.count<=length-range.first
+
+pub fn at_cargo_slot(range: AtCargoRange, length, index: u32) -> u32:
+	if not at_cargo_fits(range:, length:) or index>=range.count: return 4294967295
+	return range.first+index
+
+pub fn at_metadata_new(packages: AtCargoRange, resolve, first_member: u32) -> AtCargoMetadata:
+	requires resolve!=4294967295
+	return AtCargoMetadata(packages:, resolve:, members: AtCargoRange(first: first_member, count: 0))
+
+// Workspace membership is queried by interned package ID. No route
+// reads iteration order from the original workspace_members set.
+pub fn at_metadata_member(metadata: AtCargoMetadata, members: Arena[u32], id: u32) -> bool:
+	facets no_gc, fuel
+	requires id!=4294967295
+	let r=metadata.members
+	if not at_cargo_fits(range: r, length: members.len): return false
+	for i in 0..<r.count:
+		if members.at(r.first+i)==id: return true
+	return false
+
+pub fn at_metadata_include(edit metadata: AtCargoMetadata, edit members: Arena[u32], id: u32) -> bool:
+	facets fuel
+	requires id!=4294967295
+	let r=metadata.members
+	if not at_cargo_fits(range: r, length: members.len): return false
+	if at_metadata_member(metadata:, members:, id:): return true
+	if r.first+r.count!=members.len: return false
+	let appended=members.push(id)
+	metadata.members=AtCargoRange(first: r.first, count: members.len-r.first)
+	return appended
+
+pub fn at_metadata_find(rows: Arena[AtCargoMetadata], resolve: u32) -> u32:
+	facets no_gc, fuel
+	requires resolve!=4294967295
+	for i in 0..<rows.len:
+		if rows.at(i).resolve==resolve: return i
+	return 4294967295
+
+pub fn at_metadata_publish(edit rows: Arena[AtCargoMetadata], metadata: AtCargoMetadata, packages, resolves, members: u32) -> bool:
+	facets fuel
+	if metadata.resolve>=resolves: return false
+	if not at_cargo_fits(range: metadata.packages, length: packages): return false
+	if not at_cargo_fits(range: metadata.members, length: members): return false
+	return rows.push(metadata)

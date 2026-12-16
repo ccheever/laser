@@ -132,7 +132,13 @@ path="web_pages_k.rs"
     records=Path('../records/oracle/adapter')
     code=(records/'diagnostic.rs').read_text()+(records/'carrier.rs').read_text()
     (src/'pages_records.rs').write_text(code.replace('web_records_k::ffi','web_pages_k::records::ffi'))
-    (src/'pages_bridge.rs').write_text(part('pages_bridge'))
+    # Match each helper result against the instrumented stock build.
+    # The linked code sees no answers. Only the observer writes a trace.
+    observer=Path('oracle/observe.rs').read_text().replace('PAGES_CAPTURE','PAGES_HELPERS')
+    (src/'pages_bridge.rs').write_text(part('pages_bridge')+'\n'+observer)
+    shutil.copyfile('../shared/adapter/file_map.rs',src/'pages_files.rs')
+    with (src/'lib.rs').open('a') as f:
+        f.write('mod pages_files;\n')
     (src/'static_pages.rs').write_text(part('static_pages'))
     # Use only the sibling reader interface needed by pages. Keep the
     # reference capture on the original Rust URL analyzer.

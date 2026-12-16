@@ -60,15 +60,16 @@ arity, payload errors and progress are in K. Only failures request the
 type display pool. The adapter still gets the action map, expression
 compiler and diagnostic argument inference from the live Rust scope.
 
-## Latest measurements
+## Workload and measurements
 
-The current replay has 969 observations. The private observer visits a
+The current replay has 1,523 observations. The private observer visits a
 real checked scope established by the reorderdrop regression and also
 uses constructed inputs. The largest sets are 240 arity decisions,
-193 table content results, 88 scroll cases, 78 inherited style orders
+229 table content results, 96 tab trees, 88 scroll cases, 78 inherited style orders
 and 77 navigation cases. The bytecode comparisons cover 28 conditions
 and five binding loads. Thirteen transfer cases compare the publication
-prefix and error location together. Six subject cases cover string
+prefix and error location together. Eight more compare Plan rows
+for typed list transfers and failed compilation prefixes. Six subject cases cover string
 success, unsupported types and missing outcome references.
 
 The table and scroll implementations use the parent's tags projection,
@@ -81,10 +82,10 @@ and caller-owned edit loans for compact transactional results. Capacity
 failure abandons the current output. All calls are synchronous. There
 is no host cancellation protocol inside this group.
 
-The benchmark uses six alternating pairs with uninstrumented bindings.
-For 900,000 classifications the medians were 1,687,238 ns for Rust and
-4,241,597.5 ns for K. Each invocation selected exactly 300,000 names.
-Peak process RSS was 24,328 KiB in both arms. The launcher contributes
+The earlier benchmark uses six alternating pairs with uninstrumented bindings.
+For 900,000 classifications the medians were 1,857,964 ns for Rust and
+9,166,766 ns for K. Each invocation selected exactly 300,000 names.
+Peak process RSS was 24,024 KiB in both arms. The launcher contributes
 to RSS and scheduling noise is visible in the raw pairs. This measures
 one predicate including the ABI crossing. It gives no estimate of the
 integrated lowerer's cost.
@@ -132,14 +133,13 @@ differ. The former contains a COLOR_RIGHT_TIE case. Neither is used in
 this group's replay. The parent result predates the final edits, so
 the current aggregate remains unverified.
 
-## Final check on 335a4d45
+## Preflight on 335a4d45
 
-The group check passed with 141 tests on each of optimized native,
-sanitized native, Pilot and wasm32. Lean certified 1,338 sites and
+Before these edits 141 tests passed on optimized native, sanitized
+native, Pilot and wasm32. Lean certified 1,338 sites and
 retained 456 checks. The combined fault run refused 25 changes across
-the named families. All 56 independent sampled mutations were refused
-with no timeouts. [mutation-audit.tsv](mutation-audit.tsv) contains
-the individual edits. No sampled survivors remain.
+the named families. The preflight retained all 56 recorded
+mutations at the same pin.
 
 The stock lower suite passed 205 cases and the explicit operand limits
 run passed the other three. All 25 exact-core-eval tests passed. The
@@ -149,3 +149,354 @@ and detected all 37 individual bypasses. The two complete rows account
 for 501 Rust lines. The four partial rows account for 3,020 Rust lines
 with integrated behavior, still blocked at the producer boundaries
 listed above. No higher rung is claimed.
+
+## Update 6 implementation
+
+The first pass replaced the route query set with a stable merge of
+UTF-8 stream offsets in K. The result retains the first spelling and
+drops duplicate names. A fresh Plan supplies the reference order,
+including non-ASCII and prefix keys. K computes the redirect map and
+split settings. Widths use the IEEE exponent and mantissa to reproduce
+Rust's saturating casts. All four numeric fields cycle through both
+zeros, both infinities, a NaN, a subnormal, fractions and the u32
+boundary. The tab visitor stores private occurrence records and panel
+indices in arenas. The adapter supplies the ordered syntax projection.
+
+The guard extension resolves named redirects before asking for the
+predicate code. The code must exist before a duplicate can be skipped.
+Two conditions can intern to one range. K walks the parent chain,
+then compares target, offset and length in emission order. Resource
+names resolve to the first matching Plan row. A scan in Plan order
+therefore publishes unique ascending indices without an adapter sort.
+Seventeen reference rows exercise duplicate conditions, an excluded
+destination, an unknown destination, absent guards and shared ancestors.
+The pending and resource checks also have private state tests.
+
+K now imports ClMatchSubject and ClArmBindingSource from the parent.
+It selects the payload source and the field ordinal, emits the ordered
+region requests and counts reads by name with shadowing. Cases include
+48 binding resolutions, 12 read streams and ten region schedules.
+The child visit itself still needs an active checked scope and builder.
+
+For attributes the template projection preserves every source part,
+including raw numeric bits. The K reader rejects a literal at sign,
+trims Unicode space at the edges, splits the body on ASCII whitespace
+and calls base_float at single precision. Its result specifies the
+original expression ordinal or the exact widened f64 bits. In addition
+to 46 small vectors, seed 0x9e3779b9 drives one million Rust and K
+calls, including a long underflowing decimal and malformed inputs.
+The harness checks each accept or decline, source position and numeric
+result bits, followed by end of file. Both splice positions also have
+explicit signed zeros, infinities, NaN and subnormals. Nine list type
+combinations check drag refusal, emitted code and local depth.
+Thirty-three cases exercise the property rewrites, checking the actual
+interned code or error and its span.
+
+The action index accepts an unordered input, probes boundedly and
+searches the sorted lifted property pairs only on a component miss.
+Thirty observations use growing maps with hits, misses and aliases.
+The signature operation now calls the payload checker only after arity
+succeeds. The adapter borrows the type tape projection from the types
+algebra oracle. Five bound calls compare the emitted argument ranges
+to compiled string and none literals. Named-argument refusals at either ordinal
+leave the previously published list unchanged. The vendored
+ct_ag_display renders unsupported match subject types, attribute
+types and the complete types used in handler messages. The Rust job
+still supplies inferred types and expression code. These integrations
+exercise partial files through the group library. No ledger row was
+promoted on the strength of a projected operation.
+
+## Checks that exposed gaps
+
+* Route multiplication assignment gave `invalid assignment target`
+  and a shift comparison gave `LSR0010`. Explicit assignment and
+  unsigned operands compiled. The drag build gave `LSR0105` for the
+  second output slice. Both buffers now declare their own edit loan.
+* The first geometry sweep reported `7 refused, 0 timed out, 1 SURVIVED`
+  at `if not second`. The two stages could trade places without changing
+  the final refusal. Separate checks now distinguish the stage where
+  src and alt fail.
+* A handler mutant reset every collision to bucket zero. Its original
+  loop failed to terminate, so that run was stopped and discarded.
+  The bounded version first reported `4 refused, 0 timed out, 4 SURVIVED`.
+  New checks cover zero remaining payload, malformed lifted maps,
+  local precedence and invalid arity inputs. The first attempt to
+  load mutation pins during initial setup reported `FileNotFoundError`.
+  The committed manifest now ties each verified sample to the input
+  and audit digests, including each compiler pin.
+* The guard extension's first route sample reported
+  `6 refused, 0 timed out, 2 SURVIVED`. Added short-buffer, malformed
+  UTF-8, stream and tree checks. Both the route and handler reruns
+  refused all eight samples. The fresh property calls changed the
+  string IDs in 28 pattern vectors. The match sample was repeated
+  against those inputs. The three unchanged modules retain their
+  original sample rows.
+
+## Earlier check on 335a4d45
+
+The 1,311 observations produced 205 tests including the private-state
+checks and four repros. All 205 passed on optimized native, forced
+ASan/UBSan, Pilot and wasm32. Lean certified 1,689 of 2,397 sites.
+The remaining 708 checks stay in the executable. The combined run
+detected all 38 seeded faults by test family. The independent audit
+records 56 refusals in 56 samples with no timeouts. Its 24 original
+rows for shared, tables and scroll bounds match the preflight byte
+for byte. See [mutation-audit.tsv](mutation-audit.tsv) and the pins
+in [mutation-pins.json](mutation-pins.json).
+
+The unmodified stock suites passed 205 default contract-lower tests,
+three explicit operand-limit tests and 25 exact-core-eval tests.
+They called 31, 16 and 12 distinct group exports respectively. The
+supplemental control reached all 48. All 48 separate bypasses changed
+observations or failed the supplemental tests. Both the Rust reference
+and the K control completed the million-case geometry comparison.
+All counts, pins, hashes, stored vectors, samples, runtime bypass logs
+and six source row sizes were cross-checked against the generated
+files. The parent color conflict remains outside this result.
+
+## Audit preparation
+
+I reran the original full comparison from a clean archive at 901e67708e.
+The run on 335a4d45 reproduced the 205-test result above. During this
+work the environment and integration branch moved to 3214567e49.
+Both the tool output and the environment pin must agree. Each run
+also checks the vendor/base files against the published snapshots
+and compares the six source lengths with the pinned Rust checkout.
+The six unchecked invariants in the parent findings belong to two
+vendored route copies. There are no f32 arithmetic literals here.
+
+The original table projection erased the distinction between an
+absent parent and a present empty name. A parent refusal then named
+the wrong element. K now takes a presence bit and checks the parent
+before inspecting a malformed span attribute. Four new parent vectors
+and 36 content vectors cover mixed failures, signed zero, subnormal,
+infinite and NaN inputs. Geometry results compare NaNs by class and
+other values by bits. The K-only tests try all 256 stream tag bytes,
+malformed UTF-8, a maximum declared extent and short output buffers.
+
+The controls group now supplies the placeholder reason. K calls it
+after the text box shorthand gate and before the remaining tag checks.
+Nine vectors cover missing, empty and named controls and the permitted
+and refused tag combinations. Transfer validation fills a queue of
+at most seven distinct schema positions. Rust compiles only the
+admitted fields in order. K emits the successful prefix into a local
+Plan arena via the shared binding batch. The caller copies those rows
+before returning a later compilation or field error. An earlier
+compiler error takes priority over a later unknown field. Eight
+observations compare both written states and the exact code ranges.
+
+The first replay during the transfer edit reported
+`FAIL test_cl_attributes_transfer_8` with the previous projection.
+The old sentinel for a positional argument was a named question mark.
+The fixture now uses the opaque kind, in agreement with the adapter.
+The first new attribute mutation sample reported
+`6 refused, 0 timed out, 2 SURVIVED`. A changed queue guard accepted
+a malformed extent and a schema bounds check accepted equality.
+The new batch tests include one- and two-word headers, odd code
+lengths, zero and short prefixes, seven and eight fields and equal
+and out-of-range schema indices. The rerun refused all eight.
+
+The shared typed service handles an already checked occurrence.
+It requires the active scope, type and builder identity. The missing
+element and entry visitors still prevent end-to-end K ownership.
+See NOTES.md and the four K repros for the values being requested.
+At e8e8008207 the combined check stops at
+`ValueError: unreviewed vendor difference` for the controls and root
+copies of vendor/color/common.lsrk. The group join needs neither.
+
+## Earlier clean archive on Update 7
+
+The tests use one joined suite file per invocation. Both native runs,
+Pilot and Wasm passed all 217 tests with `RUST_TREE` unset on Linux
+x86-64. An additional `laser test suite.lsrk --json` reported version
+2, one complete entry, 217 passed and no entry errors. The full
+and Rust-free runs generated byte-identical K libraries, test sources
+and fault sources. Lean approved 1,801 of 2,565 sites. The remaining
+764 checks execute at runtime. The previous total covered a smaller
+join without the new provider calls.
+
+Both builds detected the 41 seeded changes by family in the combined
+fault run. The separate kmutate ledger holds eight edits per module.
+Tables and attributes account for 16 fresh refusals on 3214567e49.
+The other 40 rows retain their 335a4d45 pin and test fingerprints.
+None timed out or survived the final sample. The benchmark ran during
+other checks on a shared machine. Both timing and peak process RSS
+include measurement noise. No macOS host was available for this run.
+
+The complete group check ran from a read-only copy of the attributes
+directory in a git archive of 11ec93aa63. Its file hashes and file list
+were unchanged after the run. The Rust suite passed 205 default tests
+and three explicit operand-limit tests. The dependent exact-core-eval
+suite passed 25. These runs reached 31, 16 and 12 distinct exports
+respectively. The extra control matched all 1,368 observations and
+one million generated inputs. All 49 individual bypasses changed a
+result or failed a probe. No claim is made for live path compilation
+or the isolated guard helper from their local tests. The runtime
+guard schedule and row writer are separate functions.
+
+## Published lower services
+
+After merging 03cc742837 I worked down the four partial files by
+line count. The current parent alias list accepts the color sources.
+The standalone join selects reachable declarations from the same
+shared records, checked modules, expression helpers and Plan rows.
+The full group still has six files in the Rust ledger. A successful
+individual provider call does not close an unfinished visitor.
+
+* Routes now pass raw child lists to ClViewRow. K computes ancestry,
+  sealed subtree bounds and tab membership on the 96 existing trees.
+  The live path loop requests conversion, encoding and concatenation
+  from K for each expanded part. Twelve observations check these flags.
+  The caller still expands the arguments and owns the live assembler.
+* The let scan uses the shared walk's named locals and resolution
+  against a captured name. Its syntactic type is Unknown. Installing
+  actual arm derives as locals would change both the opcode and frame
+  width. The first match sample gave 5 refused and 3 survivors. New
+  enum extent cases cover the count index, overflow and short reply.
+* The 72 target cases use the valued attribute table. Ten observations
+  compare ordinary Plan rows and eight cover conversions. The initial
+  unchanged sample failed on the assumed aria-expanded result. The
+  tests now distinguish it from aria-pressed. Two redundant conditions
+  duplicated an earlier word count bound and the failed message lookup.
+  After their removal one mutation still survived on an invalid drag
+  tag. The new malformed input case detects that change.
+* The eleven handler cases compare the admitted bytes of numbers,
+  strings, booleans and none, including the exact payload bits of a
+  NaN literal. The initial join lacked the transitive cl_expr_constant
+  and cl_expr_zero helpers. The new join includes the expression
+  sources and base table. Lean reported `Lean cutpoint check failed`
+  on the admission loop. Moving that loop to cl_handlers_admitted
+  preserved the length, extent and byte checks. Cargo reported E0599
+  for attribute_body after reusing a stock Plan build. The integrated
+  build now has its own target directory. The first handler sweep gave
+  `7 refused, 0 timed out, 1 SURVIVED`. Its replacement accepted a
+  display range starting at a UTF-8 continuation byte inside a valid
+  pool. The regression uses that precise split. The rerun refused all
+  eight changes.
+
+At baa3b792b2 the parent joined 553 files with the reviewed aliases.
+The separate combined source passed `laser verify combined.lsrk --lean`
+with 31,833 of 50,111 sites certified and 18,278 runtime checks.
+This run did not exercise the other groups' Rust adapters. The
+standalone Rust-free JSON run reported test report version 2,
+one complete entry, 244 passed, zero entry errors and no fuel
+exhaustion. The repository checks passed, including 22 cap tests,
+issue formatting and LLP references.
+
+The read-only archive of baa3b792b2 passed the full group check
+on Linux x86-64. The K-only and integrated runs produced identical
+library, suite, fault and Wasm sources. Each passed 244 tests on
+optimized native, ASan/UBSan, Pilot and Wasm. Lean approved 2,264
+of 3,266 sites and retained 1,002 runtime checks. The combined
+fault run detected all 49 families. We sampled eight edits in each
+of the four changed files at seed 1153. All 32 were refused without
+timeout. The 24 entries for the three unchanged files are identical
+to ce8ffc978a.
+
+The stock lower suite passed 205 tests. All three ignored operand
+limit tests passed when requested separately. The exact-core-eval
+suite passed 25. The three runs reached 37, 19 and 12 distinct K entry
+points in that order. The extra integrated control matched all
+1,481 ordered observations and one million generated geometry cases.
+All 55 individual skips changed an answer or failed a probe.
+These results cover the implemented calls. The four files still
+require the live job operations in NOTES.md. No macOS host was
+available.
+
+
+## Plan admission and region publication at aa4e82d684
+
+The parent selects builder declarations using the imports of
+shared/admission.lsrk. I used the same selector after resolving the
+standalone join's existing aliases. The initial call on the unmerged
+prefix reported `AssertionError: PLAN_NONE`. The current 589-file
+parent includes plan_builder_code and plan_builder_bindings. Its
+flattened source does not include plan_builder_new, plan_builder_region,
+plan_builder_node or plan_builder_route_guard_full. These functions
+exist in the published Plan source. NOTES.md requests the specific
+inputs and entry points needed to use them on the active job.
+
+* Routes emit PlanAsm bytes for string loads, conversion, segment or
+  query encoding and concatenation. The surrounding assembler keeps
+  branch positions. Twelve new observations compare exact fragments.
+  Guard publication reads back the K-selected target and PlanCode.
+  The first sample returned 6 refused and 2 survivors. Invalid UTF-8,
+  an unequal comparison and each malformed guard stream now exercise
+  the two missed conditions.
+* The match arm visitor follows a kind 2 ClRegionReceipt. Each reply
+  records a completed action and its handle. Reconstructing the receipt
+  checks at most six replies and never reissues a completed effect. The
+  region and arm tuple becomes available only on action zero. A failed
+  child aborts this receipt and the enclosing job must discard its
+  Rust Plan. K emits the nonbranch pattern and binding instructions
+  through PlanAsm. The host assembler keeps labels across child calls.
+  The first sample returned 7 refused and 1 survivor. The added test
+  passes both forms of the mutation subject at the reference limit.
+* For ordinary rows and successful transfer prefixes, K takes the
+  smallest containing code window and builds one ClBindingBatch. It
+  calls cl_admit_bindings once and reads PlanBindingsRow values from
+  the returned range. The private destination initializes just the
+  binding table. The element builder still owns attachment. The
+  drag loop patches a local label against the active program counter.
+  The first fixture assumed the bool instruction occupied one byte.
+  The Rust observation showed a two-byte prefix. The test now obtains
+  its start from Asm::position and compares all eight fragments at
+  zero and nonzero offsets. The first attribute sample returned 7
+  refused and 1 survivor on a head field. Rebinding the name in the
+  new test produced `LSR1013`. Taking a fresh view from a byte pool
+  fixed the test. The next sample refused all eight.
+* The handler uses cl_admit_pending once per closed literal. The Plan
+  code pool and active body ranges are distinct. A resumed builder
+  can have bytes without an index entry. Its first matching body must
+  append. The integrated adapter mirrors that result into the host
+  pool and index while the unmodified handler oracle uses public Code
+  values. A first attempt to read an additional method on the stock
+  Plan failed with `E0599: no method named attribute_index`. The
+  private accessor now exists only in the adapter. Eleven original
+  regression observations remain and a fresh builder contributes 22
+  more by compiling the same set twice. These check bytes, lengths
+  and exact offsets on insertion and reuse. K stages the completed
+  event in PlanHandlersRow and its ordered PlanArgsRow range. The
+  first sample gave 5 refused and 3 survivors. New tests reject
+  malformed toggle inputs, duplicate action names and an invalid
+  argument count at the signature boundary.
+
+The projection reconstructs the body index on every literal call.
+Its work scales with the current pool and index sizes. A persistent
+job can retain these stores. The older is_div benchmark measures
+neither this cost nor whole-program performance.
+
+The first archive reported `invalid native K module name: publication-fault.lsrk`.
+The driver now uses publication_fault.lsrk. The eight additional
+faults run separately from the original 49 so earlier changes to
+the same tests cannot mask the new edits.
+
+Lean verified the combined 589-file source, certifying 32,987 of
+52,376 sites with 19,389 runtime checks. The combined verification
+used 38bc32adeb. The driver's subsequent filename correction changed
+no K source. This checks the aggregate library only. Runtime results
+below use the attributes adapter. The Rust-free JSON report (version 2)
+recorded one complete entry, 261 tests passed, zero entry errors and
+no fuel exhaustion. The repository checks passed, including 22 cap
+tests, issue formatting and LLP references.
+
+The full check passed from a read-only archive of e08c90f132 on
+Linux x86-64. The file list and hashes stayed unchanged. The full
+and Rust-free checks generated byte-identical K sources for the
+library, replay, both fault runs and Wasm. Each run passed 261 tests
+on optimized native, ASan/UBSan, Pilot and Wasm. Lean approved 2,461
+of 3,555 sites and retained 1,094 runtime checks. Both runs detected
+all 49 original seeded faults and all eight new Plan faults.
+
+The four edited modules each rejected eight sampled mutations at
+seed 1153 without timeouts. The 24 records for shared.lsrk,
+scroll_bounds.lsrk and tables.lsrk match aa4e82d684 exactly.
+The Rust suite passed 205 default contract-lower tests, all three
+explicit operand-limit tests and 25 exact-core-eval tests. They
+reached 41, 20 and 12 distinct K exports respectively.
+
+The observation control matched all 1,523 ordered results and one
+million generated geometry cases. All 60 individual export skips
+changed an answer or failed a probe. The observer uses selected
+regression inputs and constructed cases. The stock suites ran
+separately. No macOS host was available.

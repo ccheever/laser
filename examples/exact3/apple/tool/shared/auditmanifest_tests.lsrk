@@ -1,0 +1,24 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName
+from "audit_manifests.lsrk" import at_audit_manifest_put, at_audit_manifest_find
+
+@export_abi
+pub fn test_at_audit_manifests() -> bool:
+	facets fuel
+	var rows: Arena[AtInputName]=arena_new(0)
+	var keys: Arena[u8]=arena_new(0)
+	if at_audit_manifest_find(rows:, keys:, id: b"pkg")!=4294967295: return false
+	if at_audit_manifest_put(edit rows:, edit keys:, id: b"pkg", directory: 2, directories: 2, capacity: 9): return false
+	if keys.len!=0 or rows.len!=0: return false
+	if not at_audit_manifest_put(edit rows:, edit keys:, id: b"pkg", directory: 1, directories: 2, capacity: 9): return false
+	if at_audit_manifest_find(rows:, keys:, id: b"pkg")!=1: return false
+	if at_audit_manifest_find(rows:, keys:, id: b"p")!=4294967295: return false
+	if at_audit_manifest_find(rows:, keys:, id: b"pkG")!=4294967295: return false
+	if not at_audit_manifest_put(edit rows:, edit keys:, id: b"pkd", directory: 2, directories: 3, capacity: 9): return false
+	if not at_audit_manifest_put(edit rows:, edit keys:, id: b"", directory: 3, directories: 4, capacity: 9): return false
+	if not at_audit_manifest_put(edit rows:, edit keys:, id: b"pkg", directory: 0, directories: 4, capacity: 9): return false
+	if rows.len!=3 or rows.at(2).key.start!=0 or keys.len!=9: return false
+	if at_audit_manifest_find(rows:, keys:, id: b"pkd")!=2 or at_audit_manifest_find(rows:, keys:, id: b"pkg")!=0: return false
+	if at_audit_manifest_put(edit rows:, edit keys:, id: b"a", directory: 0, directories: 1, capacity: 9): return false
+	if rows.len!=3 or keys.len!=9: return false
+	return at_audit_manifest_find(rows:, keys:, id: b"")==3 and at_audit_manifest_find(rows:, keys:, id: b"xkg")==4294967295

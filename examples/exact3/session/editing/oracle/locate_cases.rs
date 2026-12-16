@@ -1,0 +1,173 @@
+#[cfg(not(adapted))]
+include!("removal_input.rs");
+use exact_session::edit::compile_refusal;
+use exact_session_host::selection::SourceIdentity;
+include!("location_types.rs");
+#[cfg(not(adapted))]
+include!("stock_locate.rs");
+#[cfg(adapted)]
+include!("locate_adapter.rs");
+
+fn location_case(text: &str, id: &str, property: &str, next: &str, variant: &str) {
+    let dir = tempfile::tempdir().unwrap();
+    let app = dir.path().canonicalize().unwrap();
+    let entry = app.join("app.contract");
+    let file = "app.contract".to_owned();
+    let mut overlays = vec![];
+    if variant == "invalid" {
+        std::fs::write(&entry, [255]).unwrap();
+    } else if variant == "overlay" {
+        std::fs::write(&entry, "bad").unwrap();
+        overlays.push((entry.clone(), text.to_owned()));
+    } else {
+        std::fs::write(&entry, text).unwrap();
+    }
+    let mut mapped = None;
+    let mut physical = None;
+    let mut current_revision = None;
+    let mut source = None;
+    let mut caller = None;
+    let mut target = StyleTarget::from(id);
+    let mut revision = None;
+    if matches!(
+        variant,
+        "held" | "revision" | "moved" | "missing" | "spelling"
+    ) {
+        let graph = Sources::read(&app).unwrap();
+        let start = if variant == "moved" {
+            1
+        } else {
+            text.find("text ").unwrap() as u32
+        };
+        let name = if variant == "missing" {
+            "other.contract".into()
+        } else {
+            file.clone()
+        };
+        source = Some(Place {
+            file: name,
+            start,
+            end: start + 4,
+        });
+        current_revision = graph.file_revision(&file).map(str::to_owned);
+        revision = match variant {
+            "missing" => None,
+            "revision" => Some("outdated".into()),
+            _ => Some(graph.file_revision(&file).unwrap().to_owned()),
+        };
+        if variant == "spelling" {
+            target.expect = Some("stale")
+        }
+    }
+    if variant.starts_with("mounted") {
+        let graph = Sources::read(&app).unwrap();
+        let (plan, map) = contract::compile_path_mapped(&entry).unwrap();
+        let views = UseViews::new(&plan);
+        let view = views
+            .nodes()
+            .find(|v| v.use_id.is_some() && v.test_id().as_deref() == Some(id))
+            .unwrap();
+        let index = view.node.0 as usize;
+        let call = view.use_id.unwrap();
+        target.component = Some((index, call));
+        let at = |(_, (a, b)): (&Path, (Span, Span))| {
+            let r = byte_range(text, a, b);
+            Place {
+                file: file.clone(),
+                start: r.start as u32,
+                end: r.end as u32,
+            }
+        };
+        let mut declaration = at(map.node(index).unwrap());
+        let mut use_at = at(map.component_use(call).unwrap());
+        let current = graph.file_revision(&file).unwrap().to_owned();
+        mapped = Some(declaration.clone());
+        physical = Some(use_at.clone());
+        current_revision = Some(current.clone());
+        if variant == "mounted-node" || variant == "mounted-both" {
+            declaration.end += 1
+        }
+        if variant == "mounted-call" || variant == "mounted-both" {
+            use_at.start += 1
+        }
+        if variant == "mounted-file" {
+            use_at.file = "other.contract".into()
+        }
+        source = Some(declaration);
+        revision = Some(current.clone());
+        caller = Some(SourceIdentity {
+            place: use_at,
+            revision: if variant == "mounted-revision" {
+                "outdated".into()
+            } else {
+                current
+            },
+            slice: None,
+        });
+    }
+    target.place = source.as_ref();
+    target.revision = revision.as_deref();
+    target.call = caller.as_ref();
+    let span = |r: &Place| serde_json::json!([r.file, r.start, r.end]);
+    let resolution = source.as_ref().and_then(|held| {
+        let file = contract_syntax::parse(text).ok()?;
+        let head = declaration_at(text, &file, held)?;
+        Some(edit_span_words(head))
+    });
+    let property_rows = if matches!(variant, "plain" | "written" | "overlay") {
+        let f = contract_syntax::parse(text).unwrap();
+        let rows = EditRemoval::new(&f);
+        let at = test_ids(&f).next().unwrap().0;
+        Some(serde_json::json!([
+            rows.nodes,
+            rows.attrs,
+            rows.names,
+            edit_span_words(at)
+        ]))
+    } else {
+        None
+    };
+    let input = serde_json::json!([
+        variant,
+        text,
+        id,
+        property,
+        next,
+        source.as_ref().map(span),
+        caller.as_ref().map(|c| span(&c.place)),
+        target.expect,
+        revision,
+        current_revision,
+        caller.as_ref().map(|c| &c.revision),
+        mapped.as_ref().map(span),
+        physical.as_ref().map(span),
+        resolution,
+        property_rows
+    ]);
+    let answer = match locate_in_with(&app, target, property, next, &overlays, None, None) {
+        Ok(edit) => serde_json::json!([
+            1,
+            edit.path.strip_prefix(&app).unwrap(),
+            edit.before,
+            edit.after,
+            edit.diff,
+            edit_span_words(edit.at),
+            edit.cut.start,
+            edit.cut.end,
+            edit.argument_replacement,
+            edit.declaration.as_ref().map(span),
+            edit.entry.strip_prefix(&app).unwrap(),
+            edit.overlays.len()
+        ]),
+        Err(why) => {
+            let diag = why.diagnostic();
+            serde_json::json!([
+                2,
+                why.message().replace(app.to_str().unwrap(), "<app>"),
+                diag.id,
+                diag.range.as_ref().map(|r| [r.start, r.end])
+            ])
+        }
+    };
+    println!("{}", serde_json::json!(["locate", input, answer]));
+}

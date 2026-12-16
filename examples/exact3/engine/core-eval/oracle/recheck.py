@@ -17,7 +17,7 @@ def replay(file, offset, old, new):
         dest = Path(tmp) / 'copy'
         shutil.copytree('.', dest)
         (dest / file).write_text(source[:offset] + new + source[offset + len(old):])
-        suite = 'redirect' if file == 'redirect.lsrk' else 'core'
+        suite = {'redirect.lsrk': 'redirect', 'shared_api.lsrk': 'shared'}.get(file, 'core')
         result = subprocess.run([sys.executable, 'oracle/km.py', suite], cwd=dest,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     for line in result.stdout.splitlines():

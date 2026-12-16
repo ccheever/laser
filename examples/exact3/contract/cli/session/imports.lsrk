@@ -1,5 +1,20 @@
 from "digest.lsrk" import base_sha256
 from "text.lsrk" import base_validate, base_compare
-from "shared.lsrk" import CliFileLoad, CliRange, CliStore, CliCacheStats, CliCompileCx, CliCompileSession, CliRetentionState, CliKept, CliCheck, CliRetained, CliRequest, CliCompletion, CliResult
+from "shared.lsrk" import CliFileLoad, CliRange, CliStore, CliCacheStats, CliCompileCx, CliCompileSession, CliRetentionState, CliKept, CliCheck, CliRetained, CliRequest, CliCompletion, CliResult, CliActivePolicy, CliWorkspacePolicy, CliCompileError
 from "overlay_rows.lsrk" import cli_overlay_open_pair
 from "root.lsrk" import cli_parent, cli_end
+from "context.lsrk" import CliOverlay, CliDesignOverlay, cli_context_empty, cli_overlay_set, cli_contract_text, cli_design_set, cli_design_text, cli_advance_design_text, cli_verification_edit
+from "bulk.lsrk" import CliOverlayInput, cli_overlays_replace
+from "session_state.lsrk" import cli_session_new, cli_session_policy, cli_session_contract, cli_session_design
+from "session_callbacks.lsrk" import cli_session_resume
+from "with_context.lsrk" import CliSessionCall, cli_call_new, cli_call_open, cli_call_resume
+from "policy_config.lsrk" import cli_policy_find
+from "compile_call.lsrk" import CliCompileCall, CliRankedWarning, cli_compile_begin, cli_compile_resume, cli_compile_warnings
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
+from "retention.lsrk" import cli_retention_begin, cli_retention_paths, cli_retention_verify, cli_retention_refused, cli_retention_return, cli_retention_publish
+from "shared.lsrk" import CliSessionCache, CliCachedFileUnit
+from "cache_tables.lsrk" import CliCacheValue, cli_cache_owner, cli_cache_file, cli_cache_handle, cli_cache_find, cli_cache_reserve, cli_cache_apply, cli_cache_release
+from "active_policy.lsrk" import CliReadAllowance, cli_policy_request, cli_policy_charge
+from "kept_rows.lsrk" import CliKeptCapture, cli_kept_capture, cli_kept_checked, cli_kept_save, cli_kept_reuse
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_ast_empty, cs_file_publish
+from "checked.lsrk" import ct_checked_create, ct_checked_seal, ct_checked_release

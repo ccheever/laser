@@ -1,0 +1,1300 @@
+crate	kind	seam	shape	request	Rust path	lines	status	owner files for 25	coverage kind
+apple/tool	callback	catalogue::ResidentInputs::hold(waiting)	argument	15	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	callback	catalogue::compile_resident_with(export)	argument	15	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	callback	catalogue::publish_with_compiler(compile)	argument	15	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	callback	catalogue_audit::check_compiler_inputs(covers)	argument	15	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	map	catalogue::ReadFiles::configured(keyed)	index	-	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	map	interactive::installed_on(udids)	index	-	apple/tool/src/interactive.rs	591	partial	-	src
+apple/tool	map	interactive::read_pool_udids(pool)	index	-	apple/tool/src/interactive.rs	591	partial	-	src
+apple/tool	map	native_views::local::Packages::callbacks	table	25	apple/tool/src/build/native_views/local.rs	1017	partial	-	src
+apple/tool	map	native_views::local::Packages::purposes	table	25	apple/tool/src/build/native_views/local.rs	1017	partial	-	src
+apple/tool	map	native_views::local::Packages::routes	table	25	apple/tool/src/build/native_views/local.rs	1017	partial	-	src
+apple/tool	map	native_views::sdk::Graph::bundles	table	25	apple/tool/src/build/native_views/sdk.rs	229	partial	-	src
+apple/tool	map	native_views::sdk::Graph::frameworks	table	25	apple/tool/src/build/native_views/frameworks.rs	296	partial	-	src
+apple/tool	map	native_views::sdk::Graph::frameworks	table	25	apple/tool/src/build/native_views/sdk.rs	229	partial	-	src
+apple/tool	map	native_views::sdk::Graph::packages	table	25	apple/tool/src/build/native_views/sdk.rs	229	partial	-	src
+apple/tool	object	catalogue::DirWatch	host	17	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	object	catalogue::ReadFiles	owner	25	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	object	catalogue::ResidentInputs	owner	25	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	object	catalogue::root_manifest_input(workspace)	owner	25	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	object	catalogue_recipe_runner::run(queue)	owner	25	apple/tool/src/build/catalogue_recipe_runner.rs	106	partial	-	src
+apple/tool	object	devices::command(std::process::Command)	host	17	apple/tool/src/interactive.rs	591	partial	-	src
+apple/tool	object	devices::command(std::process::Command)	host	17	apple/tool/src/simulator.rs	784	partial	-	src
+apple/tool	object	native_views::frameworks::Framework	view	10	apple/tool/src/build/native_views/frameworks.rs	296	partial	-	src
+apple/tool	object	native_views::local::Build	view	10	apple/tool/src/build/native_views/local.rs	1017	partial	-	src
+apple/tool	object	native_views::local::Build	view	10	apple/tool/src/build/native_views/sdk.rs	229	partial	-	src
+apple/tool	object	native_views::local::Packages	value	-	apple/tool/src/build/native_views.rs	326	complete	-	src
+apple/tool	object	native_views::local::Packages	value	-	apple/tool/src/build/native_views/local.rs	1017	partial	-	src
+apple/tool	object	native_views::sdk::Graph	owner	25	apple/tool/src/build/native_views/local.rs	1017	partial	-	src
+apple/tool	object	native_views::sdk::Graph	owner	25	apple/tool/src/build/native_views/sdk.rs	229	partial	-	src
+apple/tool	object	simulator::Events	host	17	apple/tool/src/simulator.rs	784	partial	-	src
+apple/tool	object	simulator::Simulator	host	17	apple/tool/src/simulator.rs	784	partial	-	src
+apple/tool	object	simulator::SimulatorPin	view	10	apple/tool/src/simulator.rs	784	partial	-	src
+apple/tool	payload	catalogue::DeviceWrapper	value	-	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	payload	catalogue::cargo_messages(Value)	variant	14	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	payload	catalogue::host_artifacts(outputs)	value	-	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	payload	catalogue_inputs::locked_packages(projected_record)	value	-	apple/tool/src/build/catalogue_inputs.rs	1487	partial	-	src
+apple/tool	payload	devices::inventory(serde_json::Value)	variant	14	apple/tool/src/interactive.rs	591	partial	-	src
+apple/tool	payload	devices::inventory(serde_json::Value)	variant	14	apple/tool/src/simulator.rs	784	partial	-	src
+apple/tool	payload	interactive::HumanSimulator	value	-	apple/tool/src/interactive.rs	591	partial	-	src
+apple/tool	payload	interactive::Selection	variant	14	apple/tool/src/interactive.rs	591	partial	-	src
+apple/tool	payload	native_views::calls::Operation	value	-	apple/tool/src/build/native_views/local.rs	1017	partial	-	src
+apple/tool	payload	native_views::local::Provider	value	-	apple/tool/src/build/native_views/local.rs	1017	partial	-	src
+apple/tool	payload	native_views::schema(ModuleSchema)	value	-	apple/tool/src/build/native_views/local.rs	1017	partial	-	src
+apple/tool	payload	native_views::select(Plan)	value	-	apple/tool/src/build/native_views.rs	326	complete	-	src
+apple/tool	payload	native_views::select(Plan)	value	-	apple/tool/src/build/native_views/local.rs	1017	partial	-	src
+apple/tool	payload	native_views::select(Target)	value	-	apple/tool/src/build/native_views.rs	326	complete	-	src
+apple/tool	payload	native_views::select(Target)	value	-	apple/tool/src/build/native_views/local.rs	1017	partial	-	src
+apple/tool	payload	simulator::Seen	value	-	apple/tool/src/simulator.rs	784	partial	-	src
+apple/tool	payload	simulator::leases(Value)	variant	14	apple/tool/src/simulator.rs	784	partial	-	src
+apple/tool	storage	catalogue::ReadFiles::cargo_home_configs	owner	25	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	storage	catalogue::WatchedDir	owner	25	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	storage	catalogue::WatchedSymlink	owner	25	apple/tool/src/build/catalogue.rs	1439	partial	-	src
+apple/tool	storage	interactive::list_available(candidates)	arena	05	apple/tool/src/interactive.rs	591	partial	-	src
+apple/tool	storage	native_views::reuse(cache_flags)	value	-	apple/tool/src/build/native_views/reuse.rs	239	complete	-	src
+apple/tool	storage	native_views::reuse(host)	owner	25	apple/tool/src/build/native_views/reuse.rs	239	complete	-	src
+apple/tool	storage	native_views::sdk::entries(paths)	owner	25	apple/tool/src/build/native_views/sdk.rs	229	partial	-	src
+apple/tool	storage	native_views::walk_swift(sources)	arena	05	apple/tool/src/build/native_views.rs	326	complete	-	src
+apple/tool	storage	simulator::claim_lease(File)	host	17	apple/tool/src/simulator.rs	784	partial	-	src
+apple/tool	storage	simulator::wait_for_simctl(Child)	host	17	apple/tool/src/simulator.rs	784	partial	-	src
+cli	callback	check::refuse	argument	15	cli/src/ops/check.rs	417	partial	-	src
+cli	map	fix::decide_by_file	index	-	cli/src/ops/fix.rs	227	partial	-	src
+cli	object	contract::CompileSession	owner	25	cli/src/ops/check.rs	417	partial	-	src
+cli	object	contract::CompileSession	owner	25	cli/src/ops/check_overlays.rs	37	partial	-	src
+cli	object	contract::CompileSession	owner	25	cli/src/ops/release.rs	1156	partial	-	src
+cli	payload	build::table_parse_error	variant	14	cli/build.rs	343	partial	-	build
+cli	payload	build_why::receipt_lookup	value	-	cli/src/build_why.rs	52	partial	-	src
+cli	payload	check::admission_plan	value	-	cli/src/ops/check.rs	417	partial	-	src
+cli	payload	check_overlays::Buffer	value	-	cli/src/ops/check_overlays.rs	37	partial	-	src
+cli	payload	fix::Records	value	-	cli/src/ops/fix.rs	227	partial	-	src
+cli	payload	fix::model::Counts	value	-	cli/src/ops/fix/model.rs	364	partial	-	src
+cli	payload	fix::model::Outcome	variant	14	cli/src/ops/fix.rs	227	partial	-	src
+cli	payload	fix::model::Outcome	variant	14	cli/src/ops/fix/model.rs	364	partial	-	src
+cli	payload	fix::model::Reason	variant	14	cli/src/ops/fix.rs	227	partial	-	src
+cli	payload	fix::model::Reason	variant	14	cli/src/ops/fix/model.rs	364	partial	-	src
+cli	payload	fix::model::Written	value	-	cli/src/ops/fix.rs	227	partial	-	src
+cli	payload	fix::model::Written	value	-	cli/src/ops/fix/model.rs	364	partial	-	src
+cli	payload	fmt::format_completion	value	-	cli/src/ops/fmt.rs	168	partial	-	src
+cli	payload	module::inspection_receipt	value	-	cli/src/ops/module.rs	223	partial	-	src
+cli	payload	module::manifest_error	variant	14	cli/src/ops/module.rs	223	partial	-	src
+cli	payload	release::fault_and_archive	value	-	cli/src/ops/release.rs	1156	partial	-	src
+cli	payload	schema::parse_failure	variant	14	cli/src/schema.rs	123	partial	-	src
+cli	payload	update::provider_success	value	-	cli/src/ops/update.rs	130	partial	-	src
+cli	storage	check::diagnostic_edits	arena	05	cli/src/ops/check.rs	417	partial	-	src
+cli	storage	check::report_accumulator	arena	05	cli/src/ops/check.rs	417	partial	-	src
+cli	storage	check_overlays::BufferSet	owner	25	cli/src/ops/check_overlays.rs	37	partial	-	src
+cli	storage	fix::model::Item	value	-	cli/src/ops/fix.rs	227	partial	-	src
+cli	storage	fix::model::Item	value	-	cli/src/ops/fix/model.rs	364	partial	-	src
+cli	storage	fix::model::Row	value	-	cli/src/ops/fix/model.rs	364	partial	-	src
+cli	storage	verify::session_replays	owner	25	cli/src/ops/verify.rs	91	partial	-	src
+contract/cli	callback	manifest::auth::check_build	call	17	contract/cli/src/reach.rs	245	partial	-	src
+contract/cli	callback	native::hatch_rows	call	17	contract/cli/src/reach.rs	245	partial	-	src
+contract/cli	map	TreeBuilder::index	index	-	contract/cli/src/bake/tree.rs	419	partial	-	src
+contract/cli	map	selection_sites::LineStarts	index	-	contract/cli/src/selection_sites.rs	333	partial	-	src
+contract/cli	payload	Manifest	value	-	contract/cli/src/reach.rs	245	partial	-	src
+contract/cli	payload	compile_path_terminal	value	-	host/tui-stub/src/bin/exact_tui_build.rs	633	partial	-	src
+contract/cli	payload	compile_path_terminal	value	-	host/tui-stub/src/supervisor.rs	1256	partial	-	src
+contract/lower	callback	Check::warnings emit	argument	15	contract/lower/src/termination.rs	1106	partial	-	src
+contract/lower	callback	FinalizeAccount	argument	15	contract/lower/src/origin.rs	781	partial	-	src
+contract/lower	callback	Lowerer asset reads and output publication	call	17	contract/lower/src/bundled.rs	290	partial	-	src
+contract/lower	callback	Lowerer asset reads and output publication	call	17	contract/lower/src/fonts.rs	526	partial	-	src
+contract/lower	callback	Lowerer asset reads and output publication	call	17	contract/lower/src/icons.rs	513	partial	-	src
+contract/lower	callback	Lowerer asset reads and output publication	call	17	contract/lower/src/sounds.rs	228	partial	-	src
+contract/lower	callback	Lowerer build rule rendering	call	17	contract/lower/build.rs	311	partial	-	build
+contract/lower	callback	Lowerer dataset plan writers	call	17	contract/lower/src/dataset.rs	761	partial	-	src
+contract/lower	callback	Lowerer editor grammar stages	call	17	contract/lower/src/editor_grammar.rs	310	partial	-	src
+contract/lower	callback	Lowerer layout and style host traversal	call	17	contract/lower/src/anatomy/slot.rs	663	partial	-	src
+contract/lower	callback	Lowerer layout and style host traversal	call	17	contract/lower/src/style_hosts.rs	155	partial	-	src
+contract/lower	callback	Lowerer package component naming	call	17	contract/lower/src/anatomy.rs	796	partial	-	src
+contract/lower	callback	Lowerer package component naming	call	17	contract/lower/src/anatomy/platform.rs	597	partial	-	src
+contract/lower	callback	Lowerer package component naming	call	17	contract/lower/src/components.rs	1455	partial	-	src
+contract/lower	callback	Lowerer route path and guard compilation	call	17	contract/lower/src/routes.rs	1327	partial	-	src
+contract/lower	callback	Lowerer row diagnostic and font checks	call	17	contract/lower/src/fonts.rs	526	partial	-	src
+contract/lower	callback	Lowerer row diagnostic and font checks	call	17	contract/lower/src/theme/rows.rs	1211	partial	-	src
+contract/lower	callback	Lowerer row diagnostic and font checks	call	17	contract/lower/src/theme/scan.rs	1303	partial	-	src
+contract/lower	callback	Lowerer shape and expression equality	call	17	contract/lower/src/components.rs	1455	partial	-	src
+contract/lower	callback	Lowerer shape and expression equality	call	17	contract/lower/src/components_frames.rs	772	partial	-	src
+contract/lower	callback	Lowerer shape and expression equality	call	17	contract/lower/src/sharing.rs	806	partial	-	src
+contract/lower	callback	Lowerer vocabulary hints and tag naming	call	17	contract/lower/src/style_hosts.rs	155	partial	-	src
+contract/lower	callback	Lowerer vocabulary hints and tag naming	call	17	contract/lower/src/vocab.rs	538	partial	-	src
+contract/lower	callback	Scope component lookup and inference	call	17	contract/lower/src/components.rs	1455	partial	-	src
+contract/lower	callback	Scope component lookup and inference	call	17	contract/lower/src/handlers.rs	172	partial	-	src
+contract/lower	callback	Scope component lookup and inference	call	17	contract/lower/src/match_view.rs	831	partial	-	src
+contract/lower	callback	Scope component lookup and inference	call	17	contract/lower/src/theme/scan.rs	1303	partial	-	src
+contract/lower	callback	Scope component lookup and inference	call	17	contract/lower/src/warnings/counts.rs	481	partial	-	src
+contract/lower	callback	Style property and motion parser	call	17	contract/lower/src/dataset.rs	761	partial	-	src
+contract/lower	callback	Theme role or color conversion	call	17	contract/lower/src/theme.rs	1227	partial	-	src
+contract/lower	callback	Theme role or color conversion	call	17	contract/lower/src/theme/bind.rs	459	partial	-	src
+contract/lower	callback	Theme role or color conversion	call	17	contract/lower/src/theme/scan.rs	1303	partial	-	src
+contract/lower	callback	class declaration diagnostic hints	call	17	contract/lower/src/class.rs	437	partial	-	src
+contract/lower	callback	motion token substitution visitor	argument	15	contract/lower/src/motion.rs	506	partial	-	src
+contract/lower	callback	origin::write_bound named	argument	15	contract/lower/src/origin.rs	781	partial	-	src
+contract/lower	callback	params::rewrite::Visit and source_parts	argument	15	contract/lower/src/params/rewrite.rs	950	partial	-	src
+contract/lower	callback	params::rewrite_component scoped naming	argument	15	contract/lower/src/params/rewrite.rs	950	partial	-	src
+contract/lower	callback	var_tokens::rewrite_element_attrs writer	argument	15	contract/lower/src/var_tokens.rs	1013	partial	-	src
+contract/lower	map	FileTokens.parsed and own literals	index	-	contract/lower/src/var_tokens.rs	1013	partial	-	src
+contract/lower	map	Lowerer declared icon and font identities	table	25	contract/lower/src/fonts.rs	526	partial	-	src
+contract/lower	map	Lowerer declared icon and font identities	table	25	contract/lower/src/icons.rs	513	partial	-	src
+contract/lower	map	Lowerer declared icon and font identities	table	25	contract/lower/src/theme/retained.rs	67	partial	-	src
+contract/lower	map	Lowerer declared icon and font identities	table	25	contract/lower/src/theme/rows.rs	1211	partial	-	src
+contract/lower	map	Lowerer icon names, used sources and refused targets	index	-	contract/lower/src/bundled.rs	290	partial	-	src
+contract/lower	map	Lowerer icon names, used sources and refused targets	index	-	contract/lower/src/icon_svg.rs	838	partial	-	src
+contract/lower	map	Lowerer icon names, used sources and refused targets	index	-	contract/lower/src/icons.rs	513	partial	-	src
+contract/lower	map	Lowerer keyframes and motion names	index	-	contract/lower/src/motion.rs	506	partial	-	src
+contract/lower	map	Tokens.names and row kind candidates	index	-	contract/lower/src/var_tokens.rs	1013	partial	-	src
+contract/lower	object	Expanded, Instance and Thunk	view	10	contract/lower/src/anatomy.rs	796	partial	-	src
+contract/lower	object	Expanded, Instance and Thunk	view	10	contract/lower/src/anatomy/library.rs	1141	partial	-	src
+contract/lower	object	Expanded, Instance and Thunk	view	10	contract/lower/src/anatomy/platform.rs	597	partial	-	src
+contract/lower	object	Expanded, Instance and Thunk	view	10	contract/lower/src/anatomy/slot.rs	663	partial	-	src
+contract/lower	object	Expanded, Instance and Thunk	view	10	contract/lower/src/components.rs	1455	partial	-	src
+contract/lower	object	Expanded, Instance and Thunk	view	10	contract/lower/src/components_frames.rs	772	partial	-	src
+contract/lower	object	Expanded, Instance and Thunk	view	10	contract/lower/src/params/rewrite.rs	950	partial	-	src
+contract/lower	object	Expanded, Instance and Thunk	view	10	contract/lower/src/sharing.rs	806	partial	-	src
+contract/lower	object	Expanded, Instance and Thunk	view	10	contract/lower/src/theme/retained.rs	67	partial	-	src
+contract/lower	object	Expanded, Instance and Thunk	view	10	contract/lower/src/theme/scan.rs	1303	partial	-	src
+contract/lower	object	Expanded, Instance and Thunk	view	10	contract/lower/src/var_tokens.rs	1013	partial	-	src
+contract/lower	object	params::Folded override probes	owner	25	contract/lower/src/params.rs	1043	partial	-	src
+contract/lower	payload	CollectionPlan	value	-	contract/lower/src/origin.rs	781	partial	-	src
+contract/lower	payload	Lowerer element targets and control roles	value	-	contract/lower/src/attrs.rs	690	partial	-	src
+contract/lower	payload	Lowerer element targets and control roles	value	-	contract/lower/src/handlers.rs	172	partial	-	src
+contract/lower	payload	ParamToken metadata and written ranges	view	10	contract/lower/src/params.rs	1043	partial	-	src
+contract/lower	payload	collection diagnostic arguments	value	-	contract/lower/src/collection.rs	912	partial	-	src
+contract/lower	payload	motion::Site publication	value	-	contract/lower/src/motion.rs	506	partial	-	src
+contract/lower	storage	Asset byte and row windows	view	10	contract/lower/src/bundled.rs	290	partial	-	src
+contract/lower	storage	Asset byte and row windows	view	10	contract/lower/src/color_profile.rs	54	complete	-	src
+contract/lower	storage	Asset byte and row windows	view	10	contract/lower/src/fonts.rs	526	partial	-	src
+contract/lower	storage	Asset byte and row windows	view	10	contract/lower/src/icon_svg.rs	838	partial	-	src
+contract/lower	storage	Asset byte and row windows	view	10	contract/lower/src/icons.rs	513	partial	-	src
+contract/lower	storage	Asset byte and row windows	view	10	contract/lower/src/images.rs	206	complete	-	src
+contract/lower	storage	Asset byte and row windows	view	10	contract/lower/src/sounds.rs	228	partial	-	src
+contract/lower	storage	AtomStyle paint and measure rows	arena	05	contract/lower/src/atoms/style.rs	346	partial	-	src
+contract/lower	storage	Folded state source choices	value	-	contract/lower/src/states.rs	807	partial	-	src
+contract/lower	storage	LowerCx.scale_declared and by_column	owner	25	contract/lower/src/scale.rs	209	partial	-	src
+contract/lower	storage	LowerCx.scale_declared and by_column	owner	25	contract/lower/src/theme/bind.rs	459	partial	-	src
+contract/lower	storage	OriginState reads writes and draft type cache	owner	25	contract/lower/src/origin.rs	781	partial	-	src
+contract/syntax	callback	coordinate_hasher	trait	16	contract/syntax/src/lib.rs	369	partial	-	src
+contract/syntax	callback	debug_formatter	trait	16	contract/syntax/src/lib.rs	369	partial	-	src
+contract/syntax	callback	discarding	argument	15	contract/syntax/src/parser.rs	1430	partial	-	src
+contract/syntax	callback	discarding	argument	15	contract/syntax/src/parser/blocks.rs	412	partial	-	src
+contract/syntax	map	collection_writes	index	-	contract/syntax/src/parser.rs	1430	partial	-	src
+contract/syntax	object	span_constructor	value	-	contract/syntax/src/lib.rs	369	partial	-	src
+contract/syntax	storage	pending_calls	owner	25	contract/syntax/src/parser.rs	1430	partial	-	src
+contract/syntax	storage	pending_calls	owner	25	contract/syntax/src/parser/blocks.rs	412	partial	-	src
+contract/syntax	storage	source_lines	arena	05	contract/syntax/src/parser.rs	1430	partial	-	src
+contract/syntax	storage	source_lines	arena	05	contract/syntax/src/parser/migration.rs	315	complete	-	src
+engine/core	callback	Keyed caller closures and generic values	argument	15	engine/core/src/keyed/instances.rs	429	untouched	-	src
+engine/core	callback	Keyed caller closures and generic values	argument	15	engine/core/src/keyed/replace.rs	155	partial	-	src
+engine/core	callback	Keyed caller closures and generic values	argument	15	engine/core/src/keyed/tree.rs	479	untouched	-	src
+engine/core	callback	Poison ledger	call	17	engine/core/src/sub_arena.rs	976	partial	-	src
+engine/core	callback	Product link callbacks: Baked literals and the number formatter	trait	16	engine/core/src/scene_delta_columns.rs	228	partial	-	src
+engine/core	callback	Product link callbacks: Baked literals and the number formatter	trait	16	engine/core/src/style_ir/literal.rs	675	partial	-	src
+engine/core	map	Inheritance chain heads by input mask	table	25	engine/core/src/layout_seam/inheritance.rs	100	partial	-	src
+engine/core	map	Slot usage map	table	25	engine/core/src/sub_arena.rs	976	partial	-	src
+engine/core	object	CoreSession composition	owner	25	engine/core/src/document.rs	132	partial	-	src
+engine/core	object	CoreSession composition	owner	25	engine/core/src/lib.rs	1418	partial	-	src
+engine/core	object	CoreSession composition	owner	25	engine/core/src/stepped.rs	644	partial	-	src
+engine/core	object	CoreSession composition	owner	25	engine/core/src/window.rs	239	partial	-	src
+engine/core	object	CoreSession composition	owner	25	engine/core/tests/door_schedules.rs	342	partial	-	test
+engine/core	object	CoreSession composition	owner	25	engine/core/tests/door_schedules/subject.rs	392	partial	-	test
+engine/core	object	CoreSession composition	owner	25	engine/core/tests/layout_seam/font_range.rs	544	partial	-	test
+engine/core	object	CoreSession composition	owner	25	engine/core/tests/layout_seam/limits.rs	149	partial	-	test
+engine/core	object	CoreSession composition	owner	25	engine/core/tests/shipped_ir.rs	765	partial	-	test
+engine/core	object	Inline insets and environment samples	value	-	engine/core/src/layout_seam/env.rs	351	partial	-	src
+engine/core	object	Inline insets and environment samples	value	-	engine/core/src/layout_seam/insets.rs	294	untouched	-	src
+engine/core	object	Layout driver and text measurer	host	17	engine/core/src/layout_seam/driver.rs	381	partial	-	src
+engine/core	object	Layout driver and text measurer	host	17	engine/core/src/layout_seam/points.rs	307	partial	-	src
+engine/core	object	Layout driver and text measurer	host	17	engine/core/src/layout_seam/runs.rs	207	partial	-	src
+engine/core	object	Layout driver and text measurer	host	17	engine/core/src/layout_seam/session.rs	815	partial	-	src
+engine/core	object	TxnJournal undo log and preimages	owner	25	engine/core/src/demand.rs	496	partial	-	src
+engine/core	object	TxnJournal undo log and preimages	owner	25	engine/core/src/door.rs	474	partial	-	src
+engine/core	object	TxnJournal undo log and preimages	owner	25	engine/core/src/journal.rs	875	partial	-	src
+engine/core	object	TxnJournal undo log and preimages	owner	25	engine/core/src/layout_seam.rs	1485	partial	-	src
+engine/core	object	TxnJournal undo log and preimages	owner	25	engine/core/src/slot.rs	343	partial	engine/core/lead/column.lsrk	src
+engine/core	object	TxnJournal undo log and preimages	owner	25	engine/core/src/sub_arena.rs	976	partial	-	src
+engine/core	payload	Demand boundary values: CellId, DemandValue, Expr, RootKind, Bindings<T>	generic	16	engine/core/src/demand.rs	496	partial	-	src
+engine/core	payload	Demand boundary values: CellId, DemandValue, Expr, RootKind, Bindings<T>	generic	16	engine/core/src/demand/bindings.rs	306	partial	-	src
+engine/core	payload	Demand boundary values: CellId, DemandValue, Expr, RootKind, Bindings<T>	generic	16	engine/core/src/demand/phases.rs	596	partial	-	src
+engine/core	payload	Text: Handle<String>, keys and names over Rust strings	view	10	engine/core/src/demand/phases.rs	596	partial	-	src
+engine/core	payload	Text: Handle<String>, keys and names over Rust strings	view	10	engine/core/src/keyed.rs	675	partial	-	src
+engine/core	payload	Text: Handle<String>, keys and names over Rust strings	view	10	engine/core/src/keyed/replace.rs	155	partial	-	src
+engine/core	payload	Text: Handle<String>, keys and names over Rust strings	view	10	engine/core/src/keyed/text.rs	158	untouched	-	src
+engine/core	payload	Text: Handle<String>, keys and names over Rust strings	view	10	engine/core/src/scene_delta_columns.rs	228	partial	-	src
+engine/core	payload	Text: Handle<String>, keys and names over Rust strings	view	10	engine/core/src/scene_delta_properties.rs	670	partial	-	src
+engine/core	payload	Text: Handle<String>, keys and names over Rust strings	view	10	engine/core/src/scene_names.rs	540	untouched	-	src
+engine/core	payload	Text: Handle<String>, keys and names over Rust strings	view	10	engine/core/src/scene_names/navigation.rs	273	untouched	-	src
+engine/core	storage	Keyed rows, fields and session glue	owner	25	engine/core/src/keyed.rs	675	partial	-	src
+engine/core	storage	Keyed rows, fields and session glue	owner	25	engine/core/src/keyed/children.rs	282	untouched	-	src
+engine/core	storage	Keyed rows, fields and session glue	owner	25	engine/core/src/keyed/text.rs	158	untouched	-	src
+engine/core	storage	Order tree page accounting and the allocator	owner	25	engine/core/src/order_tree.rs	622	partial	-	src
+engine/core	storage	Order tree page accounting and the allocator	owner	25	engine/core/src/order_tree/storage.rs	700	partial	-	src
+engine/core	storage	Pooled typed rows: Pool<T>, Handle<T>, Directory<T>, Ordered<K,V>	generic	16	engine/core/src/codec.rs	509	partial	-	src
+engine/core	storage	Pooled typed rows: Pool<T>, Handle<T>, Directory<T>, Ordered<K,V>	generic	16	engine/core/src/directory.rs	325	partial	-	src
+engine/core	storage	Pooled typed rows: Pool<T>, Handle<T>, Directory<T>, Ordered<K,V>	generic	16	engine/core/src/ordered.rs	396	partial	-	src
+engine/core	storage	Pooled typed rows: Pool<T>, Handle<T>, Directory<T>, Ordered<K,V>	generic	16	engine/core/src/scene_delta.rs	1411	partial	-	src
+engine/core	storage	Pooled typed rows: Pool<T>, Handle<T>, Directory<T>, Ordered<K,V>	generic	16	engine/core/src/scene_delta_styles.rs	269	partial	-	src
+engine/core	storage	Pooled typed rows: Pool<T>, Handle<T>, Directory<T>, Ordered<K,V>	generic	16	engine/core/src/shared.rs	232	partial	-	src
+engine/core	storage	Pooled typed rows: Pool<T>, Handle<T>, Directory<T>, Ordered<K,V>	generic	16	engine/core/src/splices.rs	533	partial	-	src
+engine/core	storage	Style token store	owner	25	engine/core/src/style_ir/tokens.rs	100	partial	-	src
+engine/core	storage	Style token store	owner	25	engine/core/src/style_ir/typography.rs	189	partial	-	src
+engine/core	storage	VM output and caller-supplied storage	arena	05	engine/core/examples/text_plan_size.rs	18	partial	-	example
+engine/core	storage	VM output and caller-supplied storage	arena	05	engine/core/src/vm.rs	95	partial	-	src
+engine/core	storage	VM output and caller-supplied storage	arena	05	engine/core/src/vm/dispatch.rs	152	partial	-	src
+engine/core	storage	VM output and caller-supplied storage	arena	05	engine/core/src/vm/layout.rs	280	partial	-	src
+engine/core	storage	VM output and caller-supplied storage	arena	05	engine/core/tests/support/interim_plan.rs	3	partial	-	test
+engine/core-engine	callback	exact_core::layout_seam::LayoutRetirement	slot	72	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	callback	exact_core_eval::Scope	call	17	engine/core-engine/src/style_snapshot/mod.rs	1353	partial	-	src
+engine/core-engine	callback	exact_core_eval::run	call	17	engine/core-engine/src/style_snapshot/builder.rs	488	partial	-	src
+engine/core-engine	callback	exact_core_eval::run	call	17	engine/core-engine/src/style_snapshot/mod.rs	1353	partial	-	src
+engine/core-engine	callback	exact_core_plan::RootSettings	trait	16	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	callback	exact_core_plan::Session.due	call	17	engine/core-engine/src/data.rs	1495	partial	-	src
+engine/core-engine	callback	exact_core_plan::Session.set_intrinsic_sizes	call	17	engine/core-engine/src/image_sizes.rs	674	partial	-	src
+engine/core-engine	callback	exact_core_plan::Session.update_host_facts	call	17	engine/core-engine/src/data.rs	1495	partial	-	src
+engine/core-engine	callback	exact_engine_api::Engine	trait	16	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	callback	exact_engine_api::Engine	trait	16	engine/core-engine/src/lifecycle.rs	554	partial	-	src
+engine/core-engine	callback	exact_plan::Plan.binding	call	17	engine/core-engine/src/border.rs	441	partial	-	src
+engine/core-engine	callback	exact_plan::Plan.binding	call	17	engine/core-engine/src/stacking.rs	240	partial	-	src
+engine/core-engine	callback	exact_plan::Plan.str	call	17	engine/core-engine/src/border.rs	441	partial	-	src
+engine/core-engine	callback	exact_plan::Plan.str	call	17	engine/core-engine/src/draw_records.rs	518	partial	-	src
+engine/core-engine	callback	exact_plan::Plan.str	call	17	engine/core-engine/src/host_commands.rs	326	partial	-	src
+engine/core-engine	callback	exact_plan_kernel_helpers::bridge::prop_value	call	17	engine/core-engine/src/style_snapshot/builder.rs	488	partial	-	src
+engine/core-engine	callback	exact_plan_kernel_helpers::bridge::set_binding_style	call	17	engine/core-engine/src/style_snapshot/builder.rs	488	partial	-	src
+engine/core-engine	callback	exact_plan_kernel_helpers::bridge::theme_table_at	call	17	engine/core-engine/src/style_snapshot/builder.rs	488	partial	-	src
+engine/core-engine	callback	exact_scene::text::StyledPlatform	trait	16	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	map	exact_core::scene_names::NodeNumbers	table	25	engine/core-engine/src/drawing.rs	1148	partial	engine/core-engine/drawing/retained/head.lsrk,engine/core-engine/drawing/retained/payload.lsrk,engine/core-engine/drawing/retained/roster.lsrk	src
+engine/core-engine	map	exact_core::scene_names::NodeNumbers	table	25	engine/core-engine/src/host_commands.rs	326	partial	engine/core-engine/input/command_store.lsrk,engine/core-engine/input/storage.lsrk	src
+engine/core-engine	map	exact_core::scene_names::NodeNumbers	table	25	engine/core-engine/src/image_sizes.rs	674	partial	engine/core-engine/projection/intrinsics.lsrk,engine/core-engine/projection/ledger.lsrk	src
+engine/core-engine	map	exact_core::scene_names::NodeNumbers	table	25	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	map	exact_core::scene_names::NodeNumbers	table	25	engine/core-engine/src/publication.rs	1497	partial	engine/core-engine/projection/ledger.lsrk	src
+engine/core-engine	map	exact_core::scene_names::NodeNumbers	table	25	engine/core-engine/src/publication/structure.rs	1372	partial	engine/core-engine/projection/ledger.lsrk	src
+engine/core-engine	map	exact_core::scene_names::NodeNumbers	table	25	engine/core-engine/src/publish.rs	620	partial	engine/core-engine/publish/publish.lsrk	src
+engine/core-engine	map	exact_core::scene_names::NodeNumbers	table	25	engine/core-engine/src/publisher.rs	703	partial	engine/core-engine/publish/publisher.lsrk	src
+engine/core-engine	map	exact_core::scene_names::PublishedRows	table	25	engine/core-engine/src/host_commands.rs	326	partial	engine/core-engine/input/command_store.lsrk,engine/core-engine/input/storage.lsrk	src
+engine/core-engine	map	exact_core::scene_names::PublishedRows	table	25	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	map	exact_core::scene_names::PublishedRows	table	25	engine/core-engine/src/publication.rs	1497	partial	engine/core-engine/projection/ledger.lsrk	src
+engine/core-engine	map	exact_core::scene_names::PublishedRows	table	25	engine/core-engine/src/publication/structure.rs	1372	partial	engine/core-engine/projection/ledger.lsrk	src
+engine/core-engine	map	exact_core::scene_names::PublishedRows	table	25	engine/core-engine/src/publish.rs	620	partial	engine/core-engine/publish/publish.lsrk	src
+engine/core-engine	map	exact_core::scene_names::PublishedRows	table	25	engine/core-engine/src/publisher.rs	703	partial	engine/core-engine/publish/publisher.lsrk	src
+engine/core-engine	map	exact_core::scene_names::StagedNumbers	table	25	engine/core-engine/src/publication/structure.rs	1372	partial	engine/core-engine/projection/ledger.lsrk	src
+engine/core-engine	map	exact_core::scene_names::StagedNumbers	table	25	engine/core-engine/src/publish.rs	620	partial	engine/core-engine/publish/publish.lsrk	src
+engine/core-engine	map	exact_core_data::kept::KeptImage	table	25	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	map	exact_scene::Sides	table	25	engine/core-engine/src/border.rs	441	partial	-	src
+engine/core-engine	map	exact_scene::Sides	table	25	engine/core-engine/src/publication.rs	1497	partial	engine/core-engine/projection/ledger.lsrk	src
+engine/core-engine	map	exact_scene::Sides	table	25	engine/core-engine/src/publication/structure.rs	1372	partial	engine/core-engine/projection/ledger.lsrk	src
+engine/core-engine	map	exact_scene::Sides	table	25	engine/core-engine/src/publish.rs	620	partial	engine/core-engine/publish/publish.lsrk	src
+engine/core-engine	map	exact_scene::Sides	table	25	engine/core-engine/src/publisher.rs	703	partial	engine/core-engine/publish/publisher.lsrk	src
+engine/core-engine	map	exact_scene::Sides	table	25	engine/core-engine/src/stacking.rs	240	partial	-	src
+engine/core-engine	object	exact_core::scene_delta::ReaderProjection	owner	25	engine/core-engine/src/development/mod.rs	1266	partial	-	src
+engine/core-engine	object	exact_core::scene_delta::ReaderProjection	owner	25	engine/core-engine/src/drawing.rs	1148	partial	engine/core-engine/drawing/retained/head.lsrk,engine/core-engine/drawing/retained/payload.lsrk,engine/core-engine/drawing/retained/roster.lsrk	src
+engine/core-engine	object	exact_core::scene_delta::ReaderProjection	owner	25	engine/core-engine/src/host_commands.rs	326	partial	engine/core-engine/input/command_store.lsrk,engine/core-engine/input/storage.lsrk	src
+engine/core-engine	object	exact_core::scene_delta::ReaderProjection	owner	25	engine/core-engine/src/image_sizes.rs	674	partial	engine/core-engine/projection/intrinsics.lsrk,engine/core-engine/projection/ledger.lsrk	src
+engine/core-engine	object	exact_core::scene_delta::ReaderProjection	owner	25	engine/core-engine/src/input.rs	1496	partial	engine/core-engine/input/command_store.lsrk,engine/core-engine/input/storage.lsrk	src
+engine/core-engine	object	exact_core::scene_delta::ReaderProjection	owner	25	engine/core-engine/src/origin_hooks.rs	716	partial	-	src
+engine/core-engine	object	exact_core::scene_delta::ReaderProjection	owner	25	engine/core-engine/src/publication.rs	1497	partial	engine/core-engine/projection/ledger.lsrk	src
+engine/core-engine	object	exact_core::scene_delta::ReaderProjection	owner	25	engine/core-engine/src/publication/structure.rs	1372	partial	engine/core-engine/projection/ledger.lsrk	src
+engine/core-engine	object	exact_core::scene_delta::ReaderProjection	owner	25	engine/core-engine/src/reorder.rs	563	partial	-	src
+engine/core-engine	object	exact_core::scene_delta::ReaderProjection	owner	25	engine/core-engine/src/submit.rs	880	partial	engine/core-engine/input/holds.lsrk,engine/core-engine/input/storage.lsrk	src
+engine/core-engine	object	exact_core::style_ir::BorderGrid	value	-	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	object	exact_core_plan::Admitted	generic	16	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	object	exact_core_plan::Links	owner	25	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/data.rs	1495	partial	-	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/development/mod.rs	1266	partial	-	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/drawing.rs	1148	partial	engine/core-engine/drawing/retained/head.lsrk,engine/core-engine/drawing/retained/payload.lsrk,engine/core-engine/drawing/retained/roster.lsrk	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/host_commands.rs	326	partial	engine/core-engine/input/command_store.lsrk,engine/core-engine/input/storage.lsrk	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/image_sizes.rs	674	partial	engine/core-engine/projection/intrinsics.lsrk,engine/core-engine/projection/ledger.lsrk	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/input.rs	1496	partial	engine/core-engine/input/command_store.lsrk,engine/core-engine/input/storage.lsrk	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/input_scroll.rs	563	partial	engine/core-engine/input/holds.lsrk,engine/core-engine/input/storage.lsrk	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/origin_hooks.rs	716	partial	-	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/publish.rs	620	partial	engine/core-engine/publish/publish.lsrk	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/reorder.rs	563	partial	-	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/routing.rs	883	complete	-	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/submit.rs	880	partial	engine/core-engine/input/holds.lsrk,engine/core-engine/input/storage.lsrk	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/terminal_companion.rs	684	partial	-	src
+engine/core-engine	object	exact_core_plan::Session	owner	25	engine/core-engine/src/terminal_reload.rs	150	partial	-	src
+engine/core-engine	object	exact_core_plan::host_facts::HostFacts	value	-	engine/core-engine/src/data.rs	1495	partial	-	src
+engine/core-engine	object	exact_core_plan::paint::Reader	view	10	engine/core-engine/src/border.rs	441	partial	-	src
+engine/core-engine	object	exact_core_plan::paint::Reader	view	10	engine/core-engine/src/image_sizes.rs	674	partial	-	src
+engine/core-engine	object	exact_core_plan::paint::Reader	view	10	engine/core-engine/src/publication.rs	1497	partial	-	src
+engine/core-engine	object	exact_core_plan::paint::Reader	view	10	engine/core-engine/src/stacking.rs	240	partial	-	src
+engine/core-engine	object	exact_core_route::Routes	owner	25	engine/core-engine/src/input.rs	1496	partial	engine/core-engine/input/command_store.lsrk,engine/core-engine/input/storage.lsrk	src
+engine/core-engine	object	exact_core_route::Routes	owner	25	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	object	exact_core_route::Routes	owner	25	engine/core-engine/src/routing.rs	883	complete	-	src
+engine/core-engine	object	exact_engine_api::reply_authority::ReplyEpoch	value	-	engine/core-engine/src/input.rs	1496	partial	-	src
+engine/core-engine	object	exact_engine_api::reply_authority::ReplyEpoch	value	-	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	object	exact_engine_api::reply_authority::ReplyEpoch	value	-	engine/core-engine/src/submit.rs	880	partial	-	src
+engine/core-engine	object	exact_kernel_style::StyleProps	value	-	engine/core-engine/src/style_snapshot/builder.rs	488	partial	-	src
+engine/core-engine	object	exact_kernel_style::style_tree::StyleTree	owner	25	engine/core-engine/src/style_snapshot/mod.rs	1353	partial	engine/core-engine/snapshot/mount.lsrk	src
+engine/core-engine	object	exact_plan_kernel_helpers::bridge::KeyframesTable	owner	25	engine/core-engine/src/style_snapshot/builder.rs	488	partial	engine/core-engine/snapshot/mount.lsrk	src
+engine/core-engine	object	exact_scene::Snapshot	owner	25	engine/core-engine/src/input.rs	1496	partial	engine/core-engine/input/command_store.lsrk,engine/core-engine/input/storage.lsrk	src
+engine/core-engine	object	exact_scene::Snapshot	owner	25	engine/core-engine/src/publish.rs	620	partial	engine/core-engine/publish/publish.lsrk	src
+engine/core-engine	object	exact_scene::Snapshot	owner	25	engine/core-engine/src/publisher.rs	703	partial	engine/core-engine/publish/publisher.lsrk	src
+engine/core-engine	object	exact_scene::Snapshot	owner	25	engine/core-engine/src/submit.rs	880	partial	engine/core-engine/input/holds.lsrk,engine/core-engine/input/storage.lsrk	src
+engine/core-engine	object	exact_scene::Snapshot	owner	25	engine/core-engine/src/terminal_companion.rs	684	partial	-	src
+engine/core-engine	object	exact_scene::Tables	owner	25	engine/core-engine/src/drawing.rs	1148	partial	engine/core-engine/drawing/retained/head.lsrk,engine/core-engine/drawing/retained/payload.lsrk,engine/core-engine/drawing/retained/roster.lsrk	src
+engine/core-engine	object	exact_scene::Tables	owner	25	engine/core-engine/src/publication.rs	1497	partial	engine/core-engine/projection/ledger.lsrk	src
+engine/core-engine	object	exact_scene::Tables	owner	25	engine/core-engine/src/publication/structure.rs	1372	partial	engine/core-engine/projection/ledger.lsrk	src
+engine/core-engine	object	exact_scene::Tables	owner	25	engine/core-engine/src/publish.rs	620	partial	engine/core-engine/publish/publish.lsrk	src
+engine/core-engine	object	exact_scene::Tables	owner	25	engine/core-engine/src/publisher.rs	703	partial	engine/core-engine/publish/publisher.lsrk	src
+engine/core-engine	object	exact_scene::Tables	owner	25	engine/core-engine/src/stacking.rs	240	partial	-	src
+engine/core-engine	object	exact_scene::Tables	owner	25	engine/core-engine/src/terminal_companion.rs	684	partial	-	src
+engine/core-engine	payload	exact_core::scene_delta::PendingChange	variant	14	engine/core-engine/src/publication.rs	1497	partial	-	src
+engine/core-engine	payload	exact_core::scene_delta::PendingChange	variant	14	engine/core-engine/src/publication/structure.rs	1372	partial	-	src
+engine/core-engine	payload	exact_core::scene_delta::PendingChange	variant	14	engine/core-engine/src/publish.rs	620	partial	-	src
+engine/core-engine	payload	exact_core::scene_delta::TextNode	value	-	engine/core-engine/src/border.rs	441	partial	-	src
+engine/core-engine	payload	exact_core::scene_delta::TextNode	value	-	engine/core-engine/src/stacking.rs	240	partial	-	src
+engine/core-engine	payload	exact_core::scene_names::HostRow	value	-	engine/core-engine/src/publication.rs	1497	partial	-	src
+engine/core-engine	payload	exact_core::scene_names::HostRow	value	-	engine/core-engine/src/publication/structure.rs	1372	partial	-	src
+engine/core-engine	payload	exact_core_plan::Site	value	-	engine/core-engine/src/publication.rs	1497	partial	-	src
+engine/core-engine	payload	exact_core_plan::Site	value	-	engine/core-engine/src/publication/structure.rs	1372	partial	-	src
+engine/core-engine	payload	exact_core_plan::paint::PaintInputs	view	10	engine/core-engine/src/border.rs	441	partial	-	src
+engine/core-engine	payload	exact_core_plan::paint::PaintInputs	view	10	engine/core-engine/src/stacking.rs	240	partial	-	src
+engine/core-engine	payload	exact_engine_api::ArmedDeadline	value	-	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	payload	exact_engine_api::ArmedDeadline	value	-	engine/core-engine/src/lifecycle.rs	554	partial	-	src
+engine/core-engine	payload	exact_engine_api::Arrival	variant	14	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	payload	exact_engine_api::Arrival	variant	14	engine/core-engine/src/lifecycle.rs	554	partial	-	src
+engine/core-engine	payload	exact_engine_api::DialogCommand	variant	14	engine/core-engine/src/input.rs	1496	partial	-	src
+engine/core-engine	payload	exact_engine_api::DialogCommand	variant	14	engine/core-engine/src/publish.rs	620	partial	-	src
+engine/core-engine	payload	exact_engine_api::DrawIdentity	value	-	engine/core-engine/src/draw_records.rs	518	partial	-	src
+engine/core-engine	payload	exact_engine_api::DrawIdentity	value	-	engine/core-engine/src/drawing.rs	1148	partial	-	src
+engine/core-engine	payload	exact_engine_api::DrawList	value	-	engine/core-engine/src/draw_records.rs	518	partial	-	src
+engine/core-engine	payload	exact_engine_api::DrawList	value	-	engine/core-engine/src/drawing.rs	1148	partial	-	src
+engine/core-engine	payload	exact_engine_api::DrawRequest	generic	16	engine/core-engine/src/draw_records.rs	518	partial	-	src
+engine/core-engine	payload	exact_engine_api::DrawRequest	generic	16	engine/core-engine/src/drawing.rs	1148	partial	-	src
+engine/core-engine	payload	exact_engine_api::Event	variant	14	engine/core-engine/src/input.rs	1496	partial	-	src
+engine/core-engine	payload	exact_engine_api::Event	variant	14	engine/core-engine/src/input_scroll.rs	563	partial	-	src
+engine/core-engine	payload	exact_engine_api::Event	variant	14	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	payload	exact_engine_api::Event	variant	14	engine/core-engine/src/lifecycle.rs	554	partial	-	src
+engine/core-engine	payload	exact_engine_api::Event	variant	14	engine/core-engine/src/routing.rs	883	complete	-	src
+engine/core-engine	payload	exact_engine_api::SessionRecord	value	-	engine/core-engine/src/lifecycle.rs	554	partial	-	src
+engine/core-engine	payload	exact_engine_api::Turn	generic	16	engine/core-engine/src/data.rs	1495	partial	-	src
+engine/core-engine	payload	exact_engine_api::Turn	generic	16	engine/core-engine/src/development/mod.rs	1266	partial	-	src
+engine/core-engine	payload	exact_engine_api::Turn	generic	16	engine/core-engine/src/input.rs	1496	partial	-	src
+engine/core-engine	payload	exact_engine_api::Turn	generic	16	engine/core-engine/src/input_scroll.rs	563	partial	-	src
+engine/core-engine	payload	exact_engine_api::Turn	generic	16	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	payload	exact_engine_api::Turn	generic	16	engine/core-engine/src/lifecycle.rs	554	partial	-	src
+engine/core-engine	payload	exact_engine_api::Turn	generic	16	engine/core-engine/src/origin_hooks.rs	716	partial	-	src
+engine/core-engine	payload	exact_engine_api::Turn	generic	16	engine/core-engine/src/routing.rs	883	complete	-	src
+engine/core-engine	payload	exact_engine_api::reply_authority::ReplyStamp	value	-	engine/core-engine/src/lib.rs	1374	partial	-	src
+engine/core-engine	payload	exact_engine_api::reply_authority::ReplyStamp	value	-	engine/core-engine/src/lifecycle.rs	554	partial	-	src
+engine/core-engine	payload	exact_image_api::ImageSize	value	-	engine/core-engine/src/image_sizes.rs	674	partial	-	src
+engine/core-engine	payload	exact_kernel_style::style_tree::StyleOp	variant	14	engine/core-engine/src/style_snapshot/builder.rs	488	partial	-	src
+engine/core-engine	payload	exact_kernel_style::style_tree::StyleOp	variant	14	engine/core-engine/src/style_snapshot/mod.rs	1353	partial	-	src
+engine/core-engine	payload	exact_plan::Value	variant	14	engine/core-engine/src/development/mod.rs	1266	partial	-	src
+engine/core-engine	payload	exact_plan::Value	variant	14	engine/core-engine/src/draw_records.rs	518	partial	-	src
+engine/core-engine	payload	exact_plan::Value	variant	14	engine/core-engine/src/drawing.rs	1148	partial	-	src
+engine/core-engine	payload	exact_plan::Value	variant	14	engine/core-engine/src/host_commands.rs	326	partial	-	src
+engine/core-engine	payload	exact_plan::Value	variant	14	engine/core-engine/src/input.rs	1496	partial	-	src
+engine/core-engine	payload	exact_plan::Value	variant	14	engine/core-engine/src/input_scroll.rs	563	partial	-	src
+engine/core-engine	payload	exact_plan::Value	variant	14	engine/core-engine/src/origin_hooks.rs	716	partial	-	src
+engine/core-engine	payload	exact_plan::Value	variant	14	engine/core-engine/src/reorder.rs	563	partial	-	src
+engine/core-engine	payload	exact_plan::Value	variant	14	engine/core-engine/src/style_snapshot/builder.rs	488	partial	-	src
+engine/core-engine	payload	exact_plan::Value	variant	14	engine/core-engine/src/style_snapshot/mod.rs	1353	partial	-	src
+engine/core-engine	payload	exact_plan::Value	variant	14	engine/core-engine/src/submit.rs	880	partial	-	src
+engine/core-engine	payload	exact_plan::Value	variant	14	engine/core-engine/src/terminal_reload.rs	150	partial	-	src
+engine/core-engine	payload	exact_scene::Acknowledgement	variant	14	engine/core-engine/src/drawing.rs	1148	partial	-	src
+engine/core-engine	payload	exact_scene::Acknowledgement	variant	14	engine/core-engine/src/input.rs	1496	partial	-	src
+engine/core-engine	payload	exact_scene::Acknowledgement	variant	14	engine/core-engine/src/publish.rs	620	partial	-	src
+engine/core-engine	payload	exact_scene::Acknowledgement	variant	14	engine/core-engine/src/publisher.rs	703	partial	-	src
+engine/core-engine	payload	exact_scene::Header	value	-	engine/core-engine/src/drawing.rs	1148	partial	-	src
+engine/core-engine	payload	exact_scene::Revision	value	-	engine/core-engine/src/drawing.rs	1148	partial	-	src
+engine/core-engine	payload	exact_scene::Revision	value	-	engine/core-engine/src/publish.rs	620	partial	-	src
+engine/core-engine	payload	exact_scene::Revision	value	-	engine/core-engine/src/publisher.rs	703	partial	-	src
+engine/core-plan	callback	Live time core and name effects	call	17	engine/core-plan/src/live_time.rs	558	partial	-	src
+engine/core-plan	callback	Repeated bound_edges dispatch	call	17	engine/core-plan/src/links.rs	548	partial	-	src
+engine/core-plan	object	KeptLinks occurrence downcast	owner	25	engine/core-plan/src/links.rs	548	partial	engine/core-plan/links/plan_store.lsrk	src
+engine/core-plan	payload	RegionChange rows and reader set	variant	14	engine/core-plan/src/state.rs	1458	partial	-	src
+engine/core-plan	payload	RegionChange rows and reader set	variant	14	engine/core-plan/src/state/settlement.rs	969	partial	-	src
+engine/core-plan	payload	TimeContext carrier and comparisons	value	-	engine/core-plan/src/live_time.rs	558	partial	-	src
+engine/core-plan	payload	TimeContext carrier and comparisons	value	-	engine/core-plan/src/state/turns.rs	603	partial	-	src
+engine/core-plan	payload	Timer boot ActionError diagnostic	variant	14	engine/core-plan/src/state/timers.rs	515	partial	-	src
+engine/core-plan	storage	Prepared candidate and effect storage	owner	25	engine/core-plan/src/state.rs	1458	partial	engine/core-plan/session/live_owner.lsrk,engine/core-plan/session/owner.lsrk,engine/core-plan/session/timer_owner.lsrk	src
+engine/core-plan	storage	Prepared candidate and effect storage	owner	25	engine/core-plan/src/state/settlement.rs	969	partial	engine/core-plan/session/live_owner.lsrk,engine/core-plan/session/owner.lsrk,engine/core-plan/session/timer_owner.lsrk	src
+game/core	callback	authoring::Listing / Authored reflection	trait	16	game/core/src/authoring.rs	659	partial	-	src
+game/core	callback	authoring::Listing / Authored reflection	trait	16	game/core/src/look_read.rs	112	partial	-	src
+game/core	callback	authoring::Listing / Authored reflection	trait	16	game/core/src/look_rows.rs	312	partial	-	src
+game/core	callback	authoring::Listing / Authored reflection	trait	16	game/core/src/save/adopt.rs	137	partial	-	src
+game/core	callback	content::ContentOps.Load / Prepare	slot	72	game/core/src/content.rs	670	partial	-	src
+game/core	callback	content::ContentOps.Load / Prepare	slot	72	game/core/src/save.rs	956	partial	-	src
+game/core	callback	content::Initialised	slot	72	game/core/src/content.rs	670	partial	-	src
+game/core	callback	content::Initialised	slot	72	game/core/src/sim.rs	868	partial	-	src
+game/core	callback	content::Make	slot	72	game/core/src/content.rs	670	partial	-	src
+game/core	callback	content::Make	slot	72	game/core/src/save.rs	956	partial	-	src
+game/core	callback	content::Make	slot	72	game/core/src/sim.rs	868	partial	-	src
+game/core	callback	content::SuppliedOps.CheckSource	slot	72	game/core/src/content.rs	670	partial	-	src
+game/core	callback	content::SuppliedOps.CheckSource	slot	72	game/core/src/sim.rs	868	partial	-	src
+game/core	callback	game/derive::Data derive	macro	-	game/core/src/authoring.rs	659	partial	-	src
+game/core	callback	game/derive::Data derive	macro	-	game/core/src/hier.rs	819	partial	-	src
+game/core	callback	game/derive::Data derive	macro	-	game/core/src/input.rs	1212	partial	-	src
+game/core	callback	game/derive::Data derive	macro	-	game/core/src/outbox.rs	289	partial	-	src
+game/core	callback	game/derive::Data derive	macro	-	game/core/src/registry.rs	1048	partial	-	src
+game/core	callback	game/derive::Data derive	macro	-	game/core/src/sim/types.rs	181	partial	-	src
+game/core	callback	look_rows::Decode	slot	72	game/core/src/look_read.rs	112	partial	-	src
+game/core	callback	look_rows::Decode	slot	72	game/core/src/look_rows.rs	312	partial	-	src
+game/core	callback	looks::Projection	trait	16	game/core/src/looks.rs	1221	partial	-	src
+game/core	callback	looks::Projection	trait	16	game/core/src/present.rs	784	partial	-	src
+game/core	callback	looks::Projection	trait	16	game/core/src/present/publish.rs	400	partial	-	src
+game/core	callback	looks::Projection	trait	16	game/core/src/publish.rs	508	partial	-	src
+game/core	callback	looks::TrackValue	trait	16	game/core/src/looks.rs	1221	partial	-	src
+game/core	callback	outbox::typed decode	argument	15	game/core/src/outbox.rs	289	partial	-	src
+game/core	callback	paged::PagedHash	slot	72	game/core/src/engine.rs	381	partial	-	src
+game/core	callback	paged::PagedHash	slot	72	game/core/src/paged.rs	555	partial	-	src
+game/core	callback	paged::PagedHash	slot	72	game/core/src/resources.rs	433	partial	-	src
+game/core	callback	paged::PagedHash	slot	72	game/core/tests/cow_paging_020.rs	303	partial	-	test
+game/core	callback	paged_index::Ord comparisons	trait	16	game/core/src/paged.rs	555	partial	-	src
+game/core	callback	paged_index::Ord comparisons	trait	16	game/core/src/paged_index.rs	478	partial	-	src
+game/core	callback	paged_index::Ord comparisons	trait	16	game/core/tests/cow_paging_020.rs	303	partial	-	test
+game/core	callback	present::Wake	slot	72	game/core/src/present.rs	784	partial	-	src
+game/core	callback	present::Wake	slot	72	game/core/src/present/scopes.rs	483	partial	-	src
+game/core	callback	present::Wake	slot	72	game/core/src/present/targets.rs	218	partial	-	src
+game/core	callback	present::Wake	slot	72	game/core/tests/gather.rs	593	partial	-	test
+game/core	callback	present::shared fold body	argument	15	game/core/src/present.rs	784	partial	-	src
+game/core	callback	present::shared fold body	argument	15	game/core/tests/present_fixes.rs	497	partial	-	test
+game/core	callback	registry::ColumnEntry.kind	slot	72	game/core/src/registry.rs	1048	partial	-	src
+game/core	callback	registry::ColumnEntry.kind	slot	72	game/core/src/save.rs	956	partial	-	src
+game/core	callback	registry::ColumnEntry.kind	slot	72	game/core/src/staged.rs	109	partial	-	src
+game/core	callback	registry::ColumnEntry.kind	slot	72	game/core/tests/data.rs	327	partial	-	test
+game/core	callback	registry::ColumnEntry.kind	slot	72	game/core/tests/dense.rs	530	partial	-	test
+game/core	callback	registry::GameBundle / GameQuery	trait	16	game/core/src/engine.rs	381	partial	-	src
+game/core	callback	registry::GameBundle / GameQuery	trait	16	game/core/src/world.rs	388	partial	-	src
+game/core	callback	registry::GameBundle / GameQuery	trait	16	game/core/tests/dense.rs	530	partial	-	test
+game/core	callback	registry::GameBundle / GameQuery	trait	16	game/core/tests/dense/twins.rs	173	partial	-	test
+game/core	callback	registry::ResourceEntry.decode	slot	72	game/core/src/registry.rs	1048	partial	-	src
+game/core	callback	registry::ResourceEntry.decode	slot	72	game/core/src/resources.rs	433	partial	-	src
+game/core	callback	registry::ResourceEntry.decode	slot	72	game/core/src/save.rs	956	partial	-	src
+game/core	callback	registry::ResourceEntry.decode	slot	72	game/core/tests/data.rs	327	partial	-	test
+game/core	callback	registry::ResourceEntry.shape / about	slot	72	game/core/src/authoring.rs	659	partial	-	src
+game/core	callback	registry::ResourceEntry.shape / about	slot	72	game/core/src/registry.rs	1048	partial	-	src
+game/core	callback	registry::ResourceEntry.shape / about	slot	72	game/core/src/save/migration.rs	914	partial	-	src
+game/core	callback	resources::AnyResource::clone_rc / encode	trait	16	game/core/src/checkpoints.rs	292	partial	-	src
+game/core	callback	resources::AnyResource::clone_rc / encode	trait	16	game/core/src/resources.rs	433	partial	-	src
+game/core	callback	resources::AnyResource::clone_rc / encode	trait	16	game/core/src/save.rs	956	partial	-	src
+game/core	callback	resources::AnyResource::clone_rc / encode	trait	16	game/core/tests/edges.rs	1017	partial	-	test
+game/core	callback	save::migration::LoadHook	slot	72	game/core/src/save.rs	956	partial	-	src
+game/core	callback	save::migration::LoadHook	slot	72	game/core/src/save/migration.rs	914	partial	-	src
+game/core	callback	save::migration::LoadHook	slot	72	game/core/src/sim.rs	868	partial	-	src
+game/core	callback	save::migration::Prepare / PrepareLoad	slot	72	game/core/src/save.rs	956	partial	-	src
+game/core	callback	save::migration::Prepare / PrepareLoad	slot	72	game/core/src/save/migration.rs	914	partial	-	src
+game/core	callback	scratch::Scratch proof body	trait	16	game/core/src/scratch.rs	173	partial	-	src
+game/core	callback	scratch::Scratch proof body	trait	16	game/core/tests/scratch.rs	177	partial	-	test
+game/core	callback	sim::Calls.look_bake	slot	72	game/core/src/authoring.rs	659	partial	-	src
+game/core	callback	sim::Calls.look_bake	slot	72	game/core/src/look_read.rs	112	partial	-	src
+game/core	callback	sim::Calls.look_bake	slot	72	game/core/src/sim.rs	868	partial	-	src
+game/core	callback	staged::saved row decoder	slot	72	game/core/src/registry.rs	1048	partial	-	src
+game/core	callback	staged::saved row decoder	slot	72	game/core/src/staged.rs	109	partial	-	src
+game/core	callback	staged::saved row decoder	slot	72	game/core/src/world.rs	388	partial	-	src
+game/core	callback	view::RigSlot	trait	16	game/core/src/sim/presentation.rs	157	partial	-	src
+game/core	callback	view::RigSlot	trait	16	game/core/src/view.rs	1217	partial	-	src
+game/core	callback	view::RigSlot	trait	16	game/core/tests/poison.rs	628	partial	-	test
+game/core	map	paged_index::Node<K> tickets	generic	16	game/core/src/paged.rs	555	partial	-	src
+game/core	map	paged_index::Node<K> tickets	generic	16	game/core/src/paged_index.rs	478	partial	-	src
+game/core	map	paged_index::Node<K> tickets	generic	16	game/core/tests/miri.rs	234	partial	-	test
+game/core	map	present::Run declaration index	table	25	game/core/src/present.rs	784	partial	-	src
+game/core	map	present::Run declaration index	table	25	game/core/src/present/publish.rs	400	partial	-	src
+game/core	map	present::Run declaration index	table	25	game/core/src/tests/scope_turns.rs	397	partial	-	test
+game/core	map	present::Run declaration index	table	25	game/core/tests/present_fixes.rs	497	partial	-	test
+game/core	map	publish::shape directory	table	25	game/core/src/authoring.rs	659	partial	-	src
+game/core	map	publish::shape directory	table	25	game/core/src/publish.rs	508	partial	-	src
+game/core	map	save::migration::Migrations / Plan	table	25	game/core/src/save.rs	956	partial	-	src
+game/core	map	save::migration::Migrations / Plan	table	25	game/core/src/save/migration.rs	914	partial	-	src
+game/core	object	authoring::Description / Node / Asset	generic	16	game/core/src/authoring.rs	659	partial	-	src
+game/core	object	authoring::Description / Node / Asset	generic	16	game/core/src/save/adopt.rs	137	partial	-	src
+game/core	object	authoring::Description / Node / Asset	generic	16	game/core/src/sim/types.rs	181	partial	-	src
+game/core	object	save::Parsed typed provider	view	10	game/core/src/save.rs	956	partial	-	src
+game/core	object	save::Parsed typed provider	view	10	game/core/src/save/adopt.rs	137	partial	-	src
+game/core	object	save::Parsed typed provider	view	10	game/core/tests/data.rs	327	partial	-	test
+game/core	object	save::Parsed typed provider	view	10	game/core/tests/dense.rs	530	partial	-	test
+game/core	object	save::Parsed typed provider	view	10	game/core/tests/edges.rs	1017	partial	-	test
+game/core	object	view::AnchorRevision	value	-	game/core/src/view.rs	1217	partial	-	src
+game/core	payload	content::sealed roots	value	-	game/core/src/checkpoints.rs	292	partial	-	src
+game/core	payload	content::sealed roots	value	-	game/core/src/content.rs	670	partial	-	src
+game/core	payload	content::sealed roots	value	-	game/core/src/save.rs	956	partial	-	src
+game/core	payload	content::sealed roots	value	-	game/core/src/sim.rs	868	partial	-	src
+game/core	payload	look_rows::Held / LookRows	view	10	game/core/src/look_read.rs	112	partial	-	src
+game/core	payload	look_rows::Held / LookRows	view	10	game/core/src/look_rows.rs	312	partial	-	src
+game/core	payload	look_rows::Held / LookRows	view	10	game/core/src/present.rs	784	partial	-	src
+game/core	payload	look_rows::Held / LookRows	view	10	game/core/src/sim/presentation.rs	157	partial	-	src
+game/core	payload	look_rows::Held / LookRows	view	10	game/core/src/view.rs	1217	partial	-	src
+game/core	payload	save::adopt candidate and report	value	-	game/core/src/save/adopt.rs	137	partial	-	src
+game/core	payload	scratch::Slot.value	generic	16	game/core/src/scratch.rs	173	partial	-	src
+game/core	payload	scratch::Slot.value	generic	16	game/core/src/world.rs	388	partial	-	src
+game/core	payload	scratch::Slot.value	generic	16	game/core/tests/scratch.rs	177	partial	-	test
+game/core	payload	sim::Identity / provider metadata	value	-	game/core/src/save.rs	956	partial	-	src
+game/core	payload	sim::Identity / provider metadata	value	-	game/core/src/save/adopt.rs	137	partial	-	src
+game/core	payload	sim::Identity / provider metadata	value	-	game/core/src/sim/types.rs	181	partial	-	src
+game/core	storage	checkpoints::Checkpoint roots	owner	25	game/core/src/checkpoints.rs	292	partial	-	src
+game/core	storage	checkpoints::Checkpoint roots	owner	25	game/core/src/tests/scope_turns.rs	397	partial	-	test
+game/core	storage	checkpoints::Checkpoint roots	owner	25	game/core/tests/cow_paging_020.rs	303	partial	-	test
+game/core	storage	checkpoints::Checkpoint roots	owner	25	game/core/tests/dense.rs	530	partial	-	test
+game/core	storage	checkpoints::Checkpoint roots	owner	25	game/core/tests/miri.rs	234	partial	-	test
+game/core	storage	checkpoints::Checkpoint roots	owner	25	game/core/tests/scratch.rs	177	partial	-	test
+game/core	storage	engine::effective mark cache	owner	25	game/core/src/engine.rs	381	partial	-	src
+game/core	storage	engine::effective mark cache	owner	25	game/core/src/present/targets.rs	218	partial	-	src
+game/core	storage	engine::effective mark cache	owner	25	game/core/tests/dense.rs	530	partial	-	test
+game/core	storage	engine::effective mark cache	owner	25	game/core/tests/gather.rs	593	partial	-	test
+game/core	storage	input::Input held and edge vectors	owner	25	game/core/src/input.rs	1212	partial	-	src
+game/core	storage	input::Input held and edge vectors	owner	25	game/core/tests/edges.rs	1017	partial	-	test
+game/core	storage	input::contacts::Anchors	owner	25	game/core/src/input.rs	1212	partial	-	src
+game/core	storage	input::contacts::Anchors	owner	25	game/core/src/input/contacts.rs	147	partial	-	src
+game/core	storage	input::contacts::Anchors	owner	25	game/core/src/save.rs	956	partial	-	src
+game/core	storage	outbox::Message / Cue backing	owner	25	game/core/src/outbox.rs	289	partial	game/core/delivery/pending.lsrk	src
+game/core	storage	outbox::Message / Cue backing	owner	25	game/core/src/sim.rs	868	partial	-	src
+game/core	storage	outbox::Message / Cue backing	owner	25	game/core/tests/edges.rs	1017	partial	-	test
+game/core	storage	paged::typed block bindings	generic	16	game/core/src/paged.rs	555	partial	-	src
+game/core	storage	paged::typed block bindings	generic	16	game/core/src/paged_index.rs	478	partial	-	src
+game/core	storage	paged::typed block bindings	generic	16	game/core/tests/cow_paging_020.rs	303	partial	-	test
+game/core	storage	paged::typed block bindings	generic	16	game/core/tests/miri.rs	234	partial	-	test
+game/core	storage	present::PendingBreaks	owner	25	game/core/src/present.rs	784	partial	-	src
+game/core	storage	present::PendingBreaks	owner	25	game/core/src/present/driver.rs	234	partial	-	src
+game/core	storage	present::PendingBreaks	owner	25	game/core/src/sim/presentation.rs	157	partial	game/core/views/scene.lsrk,game/core/views/snapshot.lsrk	src
+game/core	storage	present::PendingBreaks	owner	25	game/core/src/tests/present_prepare.rs	906	partial	-	test
+game/core	storage	present::ScopeTable	owner	25	game/core/src/present/scopes.rs	483	partial	-	src
+game/core	storage	present::ScopeTable	owner	25	game/core/src/tests/present_table.rs	132	partial	-	test
+game/core	storage	present::ScopeTable	owner	25	game/core/src/tests/scope_turns.rs	397	partial	-	test
+game/core	storage	read::Dependencies / Recorder	owner	25	game/core/src/look_read.rs	112	partial	-	src
+game/core	storage	read::Dependencies / Recorder	owner	25	game/core/src/present/driver.rs	234	partial	-	src
+game/core	storage	read::Dependencies / Recorder	owner	25	game/core/src/present/scopes.rs	483	partial	-	src
+game/core	storage	read::Dependencies / Recorder	owner	25	game/core/src/tests/present_prepare.rs	906	partial	-	test
+game/core	storage	read::Dependencies / Recorder	owner	25	game/core/tests/declarations.rs	352	partial	-	test
+game/core	storage	read::Dependencies / Recorder	owner	25	game/core/tests/present_fixes.rs	497	partial	-	test
+game/core	storage	resources::ResourceCapture	owner	25	game/core/src/checkpoints.rs	292	partial	-	src
+game/core	storage	resources::ResourceCapture	owner	25	game/core/src/content.rs	670	partial	game/core/content/native_owner.lsrk	src
+game/core	storage	resources::ResourceCapture	owner	25	game/core/src/resources.rs	433	partial	-	src
+game/core	storage	resources::ResourceCapture	owner	25	game/core/tests/declarations.rs	352	partial	-	test
+game/core	storage	save::segmented section cursor	view	10	game/core/src/save.rs	956	partial	-	src
+game/core	storage	view::View overlay root	owner	25	game/core/src/sim/presentation.rs	157	partial	game/core/views/scene.lsrk,game/core/views/snapshot.lsrk	src
+game/core	storage	view::View overlay root	owner	25	game/core/src/view.rs	1217	partial	game/core/views/layer.lsrk,game/core/views/scene.lsrk	src
+game/core	storage	view::View overlay root	owner	25	game/core/tests/poison.rs	628	partial	-	test
+game/physics/3d	callback	Drift.retained_faces	argument	15	game/physics/3d/src/ccd.rs	740	partial	-	src
+game/physics/3d	callback	Drift.retained_faces	argument	15	game/physics/3d/src/commit.rs	353	partial	-	src
+game/physics/3d	callback	Index.clusters	trait	16	game/physics/3d/src/mesh_windows.rs	229	partial	-	src
+game/physics/3d	callback	Index.read	trait	16	game/physics/3d/src/geometry/mesh_window.rs	40	partial	-	src
+game/physics/3d	callback	Index.read	trait	16	game/physics/3d/src/mesh_windows.rs	229	partial	-	src
+game/physics/3d	callback	Physics3D.kernel	call	17	game/physics/3d/src/lib.rs	288	partial	-	src
+game/physics/3d	callback	Physics3D.kernel	call	17	game/physics/3d/src/mesh_windows.rs	229	partial	-	src
+game/physics/3d	callback	Physics3D.kernel	call	17	game/physics/3d/src/step.rs	1063	partial	-	src
+game/physics/3d	callback	Shadow.group.scalar	argument	15	game/physics/3d/src/solver.rs	1198	partial	-	src
+game/physics/3d	callback	Shadow.group.scalar	argument	15	game/physics/3d/src/solver/lanes/check.rs	328	partial	-	src
+game/physics/3d	callback	TriMesh3D.query_triangles.visit	argument	15	game/physics/3d/src/geometry/mesh.rs	1155	partial	-	src
+game/physics/3d	callback	TriMesh3D.query_triangles.visit	argument	15	game/physics/3d/src/geometry/query_shapes.rs	109	partial	-	src
+game/physics/3d	callback	plane_time.error	argument	15	game/physics/3d/src/ccd/search.rs	738	partial	-	src
+game/physics/3d	callback	query_parts.visit	argument	15	game/physics/3d/src/geometry/query_shapes.rs	109	partial	-	src
+game/physics/3d	callback	shadow_axes.visit	argument	15	game/physics/3d/src/geometry/mesh.rs	1155	partial	-	src
+game/physics/3d	callback	turning_advance.end_at	argument	15	game/physics/3d/src/ccd/search.rs	738	partial	-	src
+game/physics/3d	callback	turning_advance.end_at	argument	15	game/physics/3d/src/ccd/trajectory.rs	336	partial	-	src
+game/physics/3d	map	Buffers.slot	table	25	game/physics/3d/src/step.rs	1063	partial	-	src
+game/physics/3d	map	Derived.known	table	25	game/physics/3d/src/broadphase.rs	1092	partial	-	src
+game/physics/3d	object	Buffers	owner	25	game/physics/3d/src/lib.rs	288	partial	-	src
+game/physics/3d	object	Buffers	owner	25	game/physics/3d/src/step.rs	1063	partial	-	src
+game/physics/3d	object	Fields	generic	16	game/physics/3d/src/mesh_windows.rs	229	partial	-	src
+game/physics/3d	object	SolverScratch.shadow	owner	25	game/physics/3d/src/solver.rs	1198	partial	-	src
+game/physics/3d	object	SolverScratch.shadow	owner	25	game/physics/3d/src/solver/lanes/check.rs	328	partial	-	src
+game/physics/3d	object	SweepCache	owner	25	game/physics/3d/src/ccd/search.rs	738	partial	-	src
+game/physics/3d	object	SweepCache	owner	25	game/physics/3d/src/ccd/trajectory.rs	336	partial	-	src
+game/physics/3d	payload	Event	variant	14	game/physics/3d/src/ccd.rs	740	partial	-	src
+game/physics/3d	payload	Event	variant	14	game/physics/3d/src/ccd/search.rs	738	partial	-	src
+game/physics/3d	payload	Group	value	-	game/physics/3d/src/solver.rs	1198	partial	-	src
+game/physics/3d	payload	Group	value	-	game/physics/3d/src/solver/lanes/check.rs	328	partial	-	src
+game/physics/3d	payload	Op	variant	14	game/physics/3d/src/solver.rs	1198	partial	-	src
+game/physics/3d	payload	Op	variant	14	game/physics/3d/src/solver/lanes/check.rs	328	partial	-	src
+game/physics/3d	storage	Buffers.cold_keys	arena	05	game/physics/3d/src/step.rs	1063	partial	-	src
+game/physics/3d	storage	Buffers.frontier	arena	05	game/physics/3d/src/step.rs	1063	partial	-	src
+game/physics/3d	storage	Drift.discovered	owner	25	game/physics/3d/src/ccd.rs	740	partial	-	src
+game/physics/3d	storage	Drift.discovered	owner	25	game/physics/3d/src/step.rs	1063	partial	-	src
+game/physics/3d	storage	Drift.flight	owner	25	game/physics/3d/src/ccd.rs	740	partial	-	src
+game/physics/3d	storage	Drift.flight	owner	25	game/physics/3d/src/ccd/search.rs	738	partial	-	src
+game/physics/3d	storage	Drift.flight	owner	25	game/physics/3d/src/ccd/trajectory.rs	336	partial	-	src
+game/physics/3d	storage	Drift.impacts	owner	25	game/physics/3d/src/ccd.rs	740	partial	-	src
+game/physics/3d	storage	Drift.impacts	owner	25	game/physics/3d/src/commit.rs	353	partial	-	src
+game/physics/3d	storage	Drift.uncertified	owner	25	game/physics/3d/src/ccd.rs	740	partial	-	src
+game/physics/3d	storage	Fields.cold_parts	owner	25	game/physics/3d/src/mesh_windows.rs	229	partial	-	src
+game/physics/3d	storage	Fields.cold_parts	owner	25	game/physics/3d/src/step.rs	1063	partial	-	src
+game/physics/3d	storage	Fields.extra	owner	25	game/physics/3d/src/mesh_windows.rs	229	partial	-	src
+game/physics/3d	storage	Fields.extra	owner	25	game/physics/3d/src/step.rs	1063	partial	-	src
+game/physics/3d	storage	Names	owner	25	game/physics/3d/src/source_geometry.rs	131	partial	-	src
+game/physics/3d	storage	Physics3D.state	owner	25	game/physics/3d/src/lib.rs	288	partial	-	src
+game/physics/3d	storage	Physics3D.state	owner	25	game/physics/3d/src/step.rs	1063	partial	-	src
+game/physics/3d	storage	SolverScratch.batches	arena	05	game/physics/3d/src/solver.rs	1198	partial	-	src
+game/physics/3d	storage	SolverScratch.order	arena	05	game/physics/3d/src/solver.rs	1198	partial	-	src
+game/physics/3d	storage	SolverScratch.packs	arena	05	game/physics/3d/src/solver.rs	1198	partial	-	src
+game/physics/3d	storage	SolverScratch.packs	arena	05	game/physics/3d/src/solver/lanes/check.rs	328	partial	-	src
+game/physics/3d	storage	SolverScratch.poses	arena	05	game/physics/3d/src/solver.rs	1198	partial	-	src
+game/physics/3d	storage	SolverScratch.scalar_points	arena	05	game/physics/3d/src/solver.rs	1198	partial	-	src
+game/physics/3d	storage	SolverScratch.scalar_points	arena	05	game/physics/3d/src/solver/lanes/check.rs	328	partial	-	src
+game/physics/3d	storage	SolverScratch.vels	arena	05	game/physics/3d/src/solver.rs	1198	partial	-	src
+game/physics/3d	storage	TriMesh3D.incident	owner	25	game/physics/3d/src/geometry/mesh.rs	1155	partial	-	src
+game/physics/3d	storage	TriMesh3D.incident	owner	25	game/physics/3d/src/geometry/mod.rs	755	partial	-	src
+game/physics/3d	storage	TriMesh3D.incident	owner	25	game/physics/3d/src/geometry/source_mesh.rs	157	partial	-	src
+game/render-core	callback	arrival::Waits	trait	16	game/render-core/src/arrival.rs	502	partial	-	src
+game/render-core	callback	arrival::Waits	trait	16	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	callback	arrival::Waits	trait	16	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	callback	baked::shader_baked_or!	macro	-	game/render-core/src/baked.rs	33	partial	-	src
+game/render-core	callback	batch::TargetFilter	slot	72	game/render-core/src/batch.rs	290	partial	-	src
+game/render-core	callback	batch::TargetFilter	slot	72	game/render-core/src/counted.rs	263	partial	-	src
+game/render-core	callback	batch::TargetFilter	slot	72	game/render-core/src/frame/plan.rs	280	partial	-	src
+game/render-core	callback	batch::TargetFilter	slot	72	game/render-core/src/phases.rs	793	partial	-	src
+game/render-core	callback	buffers::Step	slot	72	game/render-core/src/buffers.rs	259	partial	-	src
+game/render-core	callback	buffers::Step	slot	72	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	callback	buffers::Step	slot	72	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	callback	clip::ClipHooks	slot	72	game/render-core/src/clip.rs	329	partial	-	src
+game/render-core	callback	clip::ClipHooks	slot	72	game/render-core/src/gpu/emit.rs	215	partial	-	src
+game/render-core	callback	clip::ClipHooks	slot	72	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	callback	frame::PlainFrame	call	17	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	callback	frame::PlainFrame	call	17	game/render-core/src/phases.rs	793	partial	-	src
+game/render-core	callback	frame::PlainFrame	call	17	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	callback	game_data::Data::shape	trait	16	game/render-core/src/snippet.rs	309	partial	-	src
+game/render-core	callback	gpu::msaa::Ops	slot	72	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	callback	gpu::msaa::Ops	slot	72	game/render-core/src/gpu.rs	860	partial	-	src
+game/render-core	callback	gpu::msaa::Ops	slot	72	game/render-core/src/gpu/msaa.rs	365	partial	-	src
+game/render-core	callback	order::Observer	trait	16	game/render-core/src/order.rs	374	partial	-	src
+game/render-core	callback	order::Observer	trait	16	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	callback	order::Observer	trait	16	game/render-core/src/records/seams.rs	165	partial	-	src
+game/render-core	callback	order::Observer	trait	16	game/render-core/src/spatial.rs	543	partial	-	src
+game/render-core	callback	order::Observer	trait	16	game/render-core/src/spatial/store.rs	147	partial	-	src
+game/render-core	callback	phases::Admit	slot	72	game/render-core/src/buffers.rs	259	partial	-	src
+game/render-core	callback	phases::Admit	slot	72	game/render-core/src/phases.rs	793	partial	-	src
+game/render-core	callback	phases::Admit	slot	72	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	callback	phases::Admit	slot	72	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	callback	phases::Blended	trait	16	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	callback	phases::Blended	trait	16	game/render-core/src/phases.rs	793	partial	-	src
+game/render-core	callback	phases::Blended	trait	16	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	callback	phases::SpatialSort	slot	72	game/render-core/src/phases.rs	793	partial	-	src
+game/render-core	callback	phases::SpatialSort	slot	72	game/render-core/src/spatial.rs	543	partial	-	src
+game/render-core	callback	pixel::PixelHook	trait	16	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	callback	pixel::PixelHook	trait	16	game/render-core/src/pixel.rs	641	partial	-	src
+game/render-core	callback	pixel::PixelHook	trait	16	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	callback	pixel::PixelHook	trait	16	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	callback	poses::RunHooks	slot	72	game/render-core/src/poses.rs	839	partial	-	src
+game/render-core	callback	producer::RestartCursor	trait	16	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	callback	producer::RestartCursor	trait	16	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	callback	producer::RestartCursor	trait	16	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	callback	producer::RestartCursor	trait	16	game/render-core/src/renderer/world.rs	555	partial	-	src
+game/render-core	callback	records::GeometryViews	trait	16	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	callback	records::GeometryViews	trait	16	game/render-core/src/records/geometry.rs	440	partial	-	src
+game/render-core	callback	records::GeometryViews	trait	16	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	callback	records::OrderHooks	slot	72	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	callback	records::OrderHooks	slot	72	game/render-core/src/records/seams.rs	165	partial	-	src
+game/render-core	callback	records::OrderHooks	slot	72	game/render-core/src/spatial/store.rs	147	partial	-	src
+game/render-core	callback	records::PoseOrder	slot	72	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	callback	records::PoseOrder	slot	72	game/render-core/src/producer/registrar.rs	420	partial	-	src
+game/render-core	callback	records::PoseOrder	slot	72	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	callback	records::PoseOrder	slot	72	game/render-core/src/records/seams.rs	165	partial	-	src
+game/render-core	callback	records::PoseOrder	slot	72	game/render-core/src/renderer/pose_map.rs	158	partial	-	src
+game/render-core	callback	records::SeamRecords	trait	16	game/render-core/src/counted.rs	263	partial	-	src
+game/render-core	callback	records::SeamRecords	trait	16	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	callback	records::SeamRecords	trait	16	game/render-core/src/records/seams.rs	165	partial	-	src
+game/render-core	callback	refusal::Refusal::panic	panic	38	game/render-core/src/frame/plan.rs	280	partial	-	src
+game/render-core	callback	refusal::Refusal::panic	panic	38	game/render-core/src/refusal.rs	181	partial	-	src
+game/render-core	callback	refusal::Refusal::write	trait	16	game/render-core/src/refusal.rs	181	partial	-	src
+game/render-core	callback	renderer::NotifyPose	slot	72	game/render-core/src/renderer/pose_map.rs	158	partial	-	src
+game/render-core	callback	renderer::NotifyPose	slot	72	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	callback	renderer::NotifyPose	slot	72	game/render-core/src/renderer/world.rs	555	partial	-	src
+game/render-core	callback	renderer::Renderer::add	argument	15	game/render-core/src/adding.rs	61	partial	-	src
+game/render-core	callback	renderer::Renderer::add	argument	15	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	callback	renderer::Renderer::add	argument	15	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	callback	renderer::Seated::drop	trait	16	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	callback	spatial::Hooks	slot	72	game/render-core/src/phases.rs	793	partial	-	src
+game/render-core	callback	spatial::Hooks	slot	72	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	callback	spatial::Hooks	slot	72	game/render-core/src/spatial.rs	543	partial	-	src
+game/render-core	callback	spatial::Hooks	slot	72	game/render-core/src/spatial/store.rs	147	partial	-	src
+game/render-core	callback	zero_base::PrepareFn	slot	72	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	callback	zero_base::PrepareFn	slot	72	game/render-core/src/zero_base.rs	141	partial	-	src
+game/render-core	map	arrival::Waiting	table	25	game/render-core/src/arrival.rs	502	partial	-	src
+game/render-core	map	arrival::Waiting	table	25	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	map	arrival::Waiting	table	25	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	map	buffers::ViewBuffers	table	25	game/render-core/src/buffers.rs	259	partial	-	src
+game/render-core	map	clip::ClipTable	table	25	game/render-core/src/clip.rs	329	partial	-	src
+game/render-core	map	clip::ClipTable	table	25	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	map	clip::ClipTable	table	25	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	map	gpu::Attachments	table	25	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	map	gpu::Attachments	table	25	game/render-core/src/gpu.rs	860	partial	-	src
+game/render-core	map	gpu::Attachments	table	25	game/render-core/src/gpu/msaa.rs	365	partial	-	src
+game/render-core	map	gpu::Attachments	table	25	game/render-core/src/pixel.rs	641	partial	-	src
+game/render-core	map	gpu::Inputs	table	25	game/render-core/src/gpu.rs	860	partial	-	src
+game/render-core	map	gpu::Inputs	table	25	game/render-core/src/gpu/named.rs	330	partial	-	src
+game/render-core	map	gpu::Inputs	table	25	game/render-core/src/gpu/pipelines.rs	455	partial	-	src
+game/render-core	map	gpu::Msaa	table	25	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	map	gpu::Msaa	table	25	game/render-core/src/gpu.rs	860	partial	-	src
+game/render-core	map	gpu::Msaa	table	25	game/render-core/src/gpu/msaa.rs	365	partial	-	src
+game/render-core	map	gpu::Msaa	table	25	game/render-core/src/phases.rs	793	partial	-	src
+game/render-core	map	gpu::NamedTargets	table	25	game/render-core/src/frame/plan.rs	280	partial	-	src
+game/render-core	map	gpu::NamedTargets	table	25	game/render-core/src/gpu.rs	860	partial	-	src
+game/render-core	map	gpu::NamedTargets	table	25	game/render-core/src/gpu/named.rs	330	partial	-	src
+game/render-core	map	gpu::NamedTargets	table	25	game/render-core/src/pixel.rs	641	partial	-	src
+game/render-core	map	gpu::NamedTargets	table	25	game/render-core/src/post.rs	228	partial	-	src
+game/render-core	map	gpu::Target	table	25	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	map	gpu::Target	table	25	game/render-core/src/gpu.rs	860	partial	-	src
+game/render-core	map	gpu::Target	table	25	game/render-core/src/gpu/msaa.rs	365	partial	-	src
+game/render-core	map	keys::ShaderKeys	table	25	game/render-core/src/keyed.rs	189	partial	-	src
+game/render-core	map	keys::ShaderKeys	table	25	game/render-core/src/keys.rs	216	partial	-	src
+game/render-core	map	keys::ShaderKeys	table	25	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	map	order::List	index	-	game/render-core/src/order.rs	374	partial	-	src
+game/render-core	map	order::List	index	-	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	map	order::List	index	-	game/render-core/src/spatial.rs	543	partial	-	src
+game/render-core	map	order::List	index	-	game/render-core/src/spatial/store.rs	147	partial	-	src
+game/render-core	map	pixel::PixelRuntime	table	25	game/render-core/src/pixel.rs	641	partial	-	src
+game/render-core	map	poses::Instances	table	25	game/render-core/src/poses.rs	839	partial	-	src
+game/render-core	map	poses::Instances	table	25	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	map	poses::Instances	table	25	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	map	poses::Instances	table	25	game/render-core/src/records/seams.rs	165	partial	-	src
+game/render-core	map	records::Key	index	-	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	map	records::Key	index	-	game/render-core/src/records/seams.rs	165	partial	-	src
+game/render-core	map	records::Key	index	-	game/render-core/src/spatial/store.rs	147	partial	-	src
+game/render-core	map	records::Users	table	25	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	map	records::Users	table	25	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	map	records::Users	table	25	game/render-core/src/records/geometry.rs	440	partial	-	src
+game/render-core	map	records::WorldUsers	table	25	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	map	records::WorldUsers	table	25	game/render-core/src/records/geometry.rs	440	partial	-	src
+game/render-core	map	records::WorldUsers	table	25	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	map	renderer::PoseMap	table	25	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	map	renderer::PoseMap	table	25	game/render-core/src/renderer/pose_map.rs	158	partial	-	src
+game/render-core	map	renderer::PoseMap	table	25	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	map	renderer::PoseMap	table	25	game/render-core/src/renderer/world.rs	555	partial	-	src
+game/render-core	map	renderer::known	table	25	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	map	renderer::known	table	25	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	map	renderer::known	table	25	game/render-core/src/renderer/world.rs	555	partial	-	src
+game/render-core	object	game_core::Sim	owner	25	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	object	game_core::Sim	owner	25	game/render-core/src/frame/report.rs	305	partial	-	src
+game/render-core	object	game_core::Sim	owner	25	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	object	game_core::Sim	owner	25	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	object	game_core::Sim	owner	25	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	object	game_core::Sim	owner	25	game/render-core/src/renderer/world.rs	555	partial	-	src
+game/render-core	object	game_core::Sim	owner	25	game/render-core/src/report.rs	252	partial	-	src
+game/render-core	object	game_store::Component::LISTED	trait	16	game/render-core/src/looks.rs	16	partial	-	src
+game/render-core	object	gpu::Emit	view	10	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	object	gpu::Emit	view	10	game/render-core/src/gpu/emit.rs	215	partial	-	src
+game/render-core	object	gpu::Emit	view	10	game/render-core/src/phases.rs	793	partial	-	src
+game/render-core	object	keys::TableBuilder	owner	25	game/render-core/src/keyed.rs	189	partial	-	src
+game/render-core	object	keys::TableBuilder	owner	25	game/render-core/src/keys.rs	216	partial	-	src
+game/render-core	object	lib::public_reexports	reexport	-	game/render-core/src/lib.rs	140	partial	-	src
+game/render-core	object	producer::Changes	view	10	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	object	producer::Changes	view	10	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	object	producer::Changes	view	10	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	object	producer::Records	view	10	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	object	producer::Records	view	10	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	object	producer::Records	view	10	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	object	producer::Records	view	10	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	payload	arrival::RetainedDraw	value	-	game/render-core/src/arrival.rs	502	partial	-	src
+game/render-core	payload	arrival::RetainedDraw	value	-	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	payload	arrival::Waiting::Rc	value	-	game/render-core/src/arrival.rs	502	partial	-	src
+game/render-core	payload	arrival::Waiting::Rc	value	-	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	payload	frame::Facts	value	-	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	payload	frame::Facts	value	-	game/render-core/src/frame/report.rs	305	partial	-	src
+game/render-core	payload	game_core::Camera	value	-	game/render-core/src/buffers.rs	259	partial	-	src
+game/render-core	payload	game_core::Camera	value	-	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	payload	game_core::Camera	value	-	game/render-core/src/frame/report.rs	305	partial	-	src
+game/render-core	payload	game_core::Camera	value	-	game/render-core/src/pixel.rs	641	partial	-	src
+game/render-core	payload	game_core::Camera	value	-	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	payload	game_core::Camera	value	-	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	payload	game_core::Camera	value	-	game/render-core/src/renderer/world.rs	555	partial	-	src
+game/render-core	payload	game_core::LookChange	view	10	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	payload	game_core::LookChange	view	10	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	payload	game_core::LookChange	view	10	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	payload	game_core::LookChange	view	10	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	payload	game_core::LookChange	view	10	game/render-core/src/renderer/world.rs	555	partial	-	src
+game/render-core	payload	game_core::LookChange	view	10	game/render-core/src/rows.rs	65	partial	-	src
+game/render-core	payload	game_core::Owner	variant	14	game/render-core/src/order.rs	374	partial	-	src
+game/render-core	payload	game_core::Owner	variant	14	game/render-core/src/poses.rs	839	partial	-	src
+game/render-core	payload	game_core::Owner	variant	14	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	payload	game_core::Owner	variant	14	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	payload	game_core::Owner	variant	14	game/render-core/src/records/seams.rs	165	partial	-	src
+game/render-core	payload	game_core::Owner	variant	14	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	payload	game_core::Owner	variant	14	game/render-core/src/renderer/pose_map.rs	158	partial	-	src
+game/render-core	payload	game_core::Owner	variant	14	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	payload	game_core::Owner	variant	14	game/render-core/src/renderer/world.rs	555	partial	-	src
+game/render-core	payload	game_core::Owner	variant	14	game/render-core/src/report.rs	252	partial	-	src
+game/render-core	payload	game_core::Owner	variant	14	game/render-core/src/rows.rs	65	partial	-	src
+game/render-core	payload	game_core::Owner	variant	14	game/render-core/src/spatial.rs	543	partial	-	src
+game/render-core	payload	game_core::Owner	variant	14	game/render-core/src/spatial/store.rs	147	partial	-	src
+game/render-core	payload	gpu::Image	value	-	game/render-core/src/gpu.rs	860	partial	-	src
+game/render-core	payload	gpu::Image	value	-	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	payload	gpu::Image	value	-	game/render-core/src/producer/registrar.rs	420	partial	-	src
+game/render-core	payload	gpu_device::Command	variant	14	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	payload	gpu_device::Command	variant	14	game/render-core/src/gpu.rs	860	partial	-	src
+game/render-core	payload	gpu_device::Command	variant	14	game/render-core/src/gpu/emit.rs	215	partial	-	src
+game/render-core	payload	gpu_device::Command	variant	14	game/render-core/src/gpu/named.rs	330	partial	-	src
+game/render-core	payload	gpu_device::Command	variant	14	game/render-core/src/gpu/pipelines.rs	455	partial	-	src
+game/render-core	payload	gpu_device::Command	variant	14	game/render-core/src/layers.rs	388	partial	-	src
+game/render-core	payload	gpu_device::Command	variant	14	game/render-core/src/pixel.rs	641	partial	-	src
+game/render-core	payload	gpu_device::Command	variant	14	game/render-core/src/zero_base.rs	141	partial	-	src
+game/render-core	payload	gpu_device::Handle	value	-	game/render-core/src/buffers.rs	259	partial	-	src
+game/render-core	payload	gpu_device::Handle	value	-	game/render-core/src/frame.rs	852	partial	-	src
+game/render-core	payload	gpu_device::Handle	value	-	game/render-core/src/gpu.rs	860	partial	-	src
+game/render-core	payload	gpu_device::Handle	value	-	game/render-core/src/gpu/emit.rs	215	partial	-	src
+game/render-core	payload	gpu_device::Handle	value	-	game/render-core/src/gpu/msaa.rs	365	partial	-	src
+game/render-core	payload	gpu_device::Handle	value	-	game/render-core/src/gpu/named.rs	330	partial	-	src
+game/render-core	payload	gpu_device::Handle	value	-	game/render-core/src/gpu/pipelines.rs	455	partial	-	src
+game/render-core	payload	gpu_device::Handle	value	-	game/render-core/src/layers.rs	388	partial	-	src
+game/render-core	payload	gpu_device::Handle	value	-	game/render-core/src/phases.rs	793	partial	-	src
+game/render-core	payload	gpu_device::Handle	value	-	game/render-core/src/pixel.rs	641	partial	-	src
+game/render-core	payload	gpu_device::Handle	value	-	game/render-core/src/zero_base.rs	141	partial	-	src
+game/render-core	payload	gpu_device::ShaderKey	value	-	game/render-core/src/gpu/pipelines.rs	455	partial	-	src
+game/render-core	payload	gpu_device::ShaderKey	value	-	game/render-core/src/keyed.rs	189	partial	-	src
+game/render-core	payload	gpu_device::ShaderKey	value	-	game/render-core/src/pixel.rs	641	partial	-	src
+game/render-core	payload	gpu_device::ShaderKey	value	-	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	payload	keys::Selection	value	-	game/render-core/src/keyed.rs	189	partial	-	src
+game/render-core	payload	keys::Selection	value	-	game/render-core/src/keys.rs	216	partial	-	src
+game/render-core	payload	keys::Selection	value	-	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	payload	keys::Selection	value	-	game/render-core/src/producer/registrar.rs	420	partial	-	src
+game/render-core	payload	keys::Selection	value	-	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	payload	order::Entry	value	-	game/render-core/src/order.rs	374	partial	-	src
+game/render-core	payload	order::Entry	value	-	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	payload	order::Entry	value	-	game/render-core/src/records/seams.rs	165	partial	-	src
+game/render-core	payload	order::Entry	value	-	game/render-core/src/spatial.rs	543	partial	-	src
+game/render-core	payload	order::Entry	value	-	game/render-core/src/spatial/store.rs	147	partial	-	src
+game/render-core	payload	producer::Array	value	-	game/render-core/src/gpu.rs	860	partial	-	src
+game/render-core	payload	producer::Array	value	-	game/render-core/src/layers.rs	388	partial	-	src
+game/render-core	payload	producer::Array	value	-	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	payload	producer::Array	value	-	game/render-core/src/producer/registrar.rs	420	partial	-	src
+game/render-core	payload	producer::Array	value	-	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	payload	producer::PayloadId	value	-	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	payload	producer::PayloadId	value	-	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	payload	producer::PayloadId	value	-	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	payload	producer::PoseRange	value	-	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	payload	producer::PoseRange	value	-	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	payload	producer::PoseRange	value	-	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	payload	producer::PoseRange	value	-	game/render-core/src/report.rs	252	partial	-	src
+game/render-core	payload	records::Row	value	-	game/render-core/src/frame/report.rs	305	partial	-	src
+game/render-core	payload	records::Row	value	-	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	payload	records::Row	value	-	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	payload	records::Row	value	-	game/render-core/src/records/seams.rs	165	partial	-	src
+game/render-core	payload	records::Row	value	-	game/render-core/src/report.rs	252	partial	-	src
+game/render-core	payload	records::Row	value	-	game/render-core/src/spatial/store.rs	147	partial	-	src
+game/render-core	payload	renderer::PoseUser	value	-	game/render-core/src/renderer/pose_map.rs	158	partial	-	src
+game/render-core	payload	renderer::PoseUser	value	-	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	payload	report::Posed	view	10	game/render-core/src/frame/report.rs	305	partial	-	src
+game/render-core	payload	report::Posed	view	10	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	payload	report::Posed	view	10	game/render-core/src/report.rs	252	partial	-	src
+game/render-core	payload	rows::LookRow	variant	14	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	payload	rows::LookRow	variant	14	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	payload	rows::LookRow	variant	14	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	payload	rows::LookRow	variant	14	game/render-core/src/renderer/world.rs	555	partial	-	src
+game/render-core	payload	rows::LookRow	variant	14	game/render-core/src/rows.rs	65	partial	-	src
+game/render-core	storage	counted::Counts	arena	05	game/render-core/src/counted.rs	263	partial	-	src
+game/render-core	storage	counted::Counts	arena	05	game/render-core/src/records/seams.rs	165	partial	-	src
+game/render-core	storage	game_data::SortScratch	arena	05	game/render-core/src/phases.rs	793	partial	-	src
+game/render-core	storage	game_data::SortScratch	arena	05	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	storage	game_data::SortScratch	arena	05	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	storage	game_data::SortScratch	arena	05	game/render-core/src/renderer/world.rs	555	partial	-	src
+game/render-core	storage	gpu::PendingPipeline	owner	25	game/render-core/src/gpu.rs	860	partial	-	src
+game/render-core	storage	gpu::PendingPipeline	owner	25	game/render-core/src/gpu/pipelines.rs	455	partial	-	src
+game/render-core	storage	gpu::PipelineVariants	owner	25	game/render-core/src/gpu.rs	860	partial	-	src
+game/render-core	storage	gpu::PipelineVariants	owner	25	game/render-core/src/gpu/emit.rs	215	partial	-	src
+game/render-core	storage	gpu::PipelineVariants	owner	25	game/render-core/src/gpu/pipelines.rs	455	partial	-	src
+game/render-core	storage	keyed::PreparedKeys	owner	25	game/render-core/src/keyed.rs	189	partial	-	src
+game/render-core	storage	keyed::PreparedKeys	owner	25	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	storage	layers::LayerWrite	arena	05	game/render-core/src/gpu.rs	860	partial	-	src
+game/render-core	storage	layers::LayerWrite	arena	05	game/render-core/src/layers.rs	388	partial	-	src
+game/render-core	storage	layers::LayerWrite	arena	05	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	storage	order::Chunks	arena	05	game/render-core/src/order.rs	374	partial	-	src
+game/render-core	storage	order::Chunks	arena	05	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	storage	order::Chunks	arena	05	game/render-core/src/spatial.rs	543	partial	-	src
+game/render-core	storage	order::Chunks	arena	05	game/render-core/src/spatial/store.rs	147	partial	-	src
+game/render-core	storage	phases::Order	arena	05	game/render-core/src/phases.rs	793	partial	-	src
+game/render-core	storage	poses::Generations	owner	25	game/render-core/src/poses.rs	839	partial	-	src
+game/render-core	storage	poses::Generations	owner	25	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	storage	poses::Generations	owner	25	game/render-core/src/renderer/world.rs	555	partial	-	src
+game/render-core	storage	producer::Initial	owner	25	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	storage	producer::Initial	owner	25	game/render-core/src/producer/registrar.rs	420	partial	-	src
+game/render-core	storage	producer::Initial	owner	25	game/render-core/src/renderer.rs	708	partial	-	src
+game/render-core	storage	producer::StepPipelines	owner	25	game/render-core/src/frame/plan.rs	280	partial	-	src
+game/render-core	storage	producer::StepPipelines	owner	25	game/render-core/src/gpu/named.rs	330	partial	-	src
+game/render-core	storage	producer::StepPipelines	owner	25	game/render-core/src/gpu/pipelines.rs	455	partial	-	src
+game/render-core	storage	producer::StepPipelines	owner	25	game/render-core/src/producer.rs	514	partial	-	src
+game/render-core	storage	records::OwnerChange	value	-	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	storage	records::OwnerChange	value	-	game/render-core/src/records/seams.rs	165	partial	-	src
+game/render-core	storage	records::OwnerChange	value	-	game/render-core/src/renderer/pose_map.rs	158	partial	-	src
+game/render-core	storage	records::OwnerChange	value	-	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	storage	report::Placed	arena	05	game/render-core/src/frame/report.rs	305	partial	-	src
+game/render-core	storage	report::Placed	arena	05	game/render-core/src/report.rs	252	partial	-	src
+game/render-core	storage	report::Reported	arena	05	game/render-core/src/frame/report.rs	305	partial	-	src
+game/render-core	storage	report::Reported	arena	05	game/render-core/src/report.rs	252	partial	-	src
+game/render-core	storage	rows::Rows	arena	05	game/render-core/src/producer/sync.rs	649	partial	-	src
+game/render-core	storage	rows::Rows	arena	05	game/render-core/src/renderer/sync.rs	646	partial	-	src
+game/render-core	storage	rows::Rows	arena	05	game/render-core/src/renderer/world.rs	555	partial	-	src
+game/render-core	storage	rows::Rows	arena	05	game/render-core/src/rows.rs	65	partial	-	src
+game/render-core	storage	snippet::ShaderSnippet	owner	25	game/render-core/src/snippet.rs	309	partial	-	src
+game/render-core	storage	spatial::Boxes	arena	05	game/render-core/src/spatial.rs	543	partial	-	src
+game/render-core	storage	spatial::Boxes	arena	05	game/render-core/src/spatial/store.rs	147	partial	-	src
+game/render-core	storage	spatial::Pending	owner	25	game/render-core/src/records.rs	909	partial	-	src
+game/render-core	storage	spatial::Pending	owner	25	game/render-core/src/spatial.rs	543	partial	-	src
+game/render-core	storage	spatial::Pending	owner	25	game/render-core/src/spatial/store.rs	147	partial	-	src
+game/render-core	storage	zero_base::ZeroBase	owner	25	game/render-core/src/gpu.rs	860	partial	-	src
+game/render-core	storage	zero_base::ZeroBase	owner	25	game/render-core/src/gpu/emit.rs	215	partial	-	src
+game/render-core	storage	zero_base::ZeroBase	owner	25	game/render-core/src/zero_base.rs	141	partial	-	src
+game/store	callback	Column.derive_whole.copy	argument	15	game/store/src/column/derive.rs	194	partial	-	src
+game/store	callback	Column.derive_whole.test	argument	15	game/store/src/column/derive.rs	194	partial	-	src
+game/store	callback	K::Clone.clone	trait	16	game/store/src/indexed.rs	382	partial	-	src
+game/store	callback	K::Clone.clone	trait	16	game/store/src/indexed/bands.rs	132	partial	-	src
+game/store	callback	K::Clone.clone	trait	16	game/store/src/prepared.rs	422	partial	-	src
+game/store	callback	K::Clone.clone	trait	16	game/store/src/sparse.rs	117	partial	-	src
+game/store	callback	K::Ord.cmp	trait	16	game/store/src/indexed.rs	382	partial	-	src
+game/store	callback	K::Ord.cmp	trait	16	game/store/src/indexed/bands.rs	132	partial	-	src
+game/store	callback	K::Ord.cmp	trait	16	game/store/src/prepared.rs	422	partial	-	src
+game/store	callback	K::Ord.cmp	trait	16	game/store/src/staging.rs	170	partial	-	src
+game/store	callback	Query.best.key	argument	15	game/store/src/reduce.rs	102	partial	-	src
+game/store	callback	Query.nearest.position	argument	15	game/store/src/reduce.rs	102	partial	-	src
+game/store	callback	T::Drop.drop	trait	16	game/store/src/indexed.rs	382	partial	-	src
+game/store	callback	T::Drop.drop	trait	16	game/store/src/prepared.rs	422	partial	-	src
+game/store	callback	T::Drop.drop	trait	16	game/store/src/sparse.rs	117	partial	-	src
+game/store	callback	T::Drop.drop	trait	16	game/store/src/staging.rs	170	partial	-	src
+game/store	callback	guard::Mut.set_if_neq	trait	16	game/store/src/guard.rs	159	partial	-	src
+game/store	callback	indexed::Bands.key	trait	16	game/store/src/indexed.rs	382	partial	-	src
+game/store	callback	indexed::Bands.key	trait	16	game/store/src/indexed/bands.rs	132	partial	-	src
+game/store	callback	indexed::Indexed.find	argument	15	game/store/src/indexed.rs	382	partial	-	src
+game/store	callback	indexed::Indexed.found	argument	15	game/store/src/indexed.rs	382	partial	-	src
+game/store	callback	indexed::Key.write	trait	16	game/store/src/indexed.rs	382	partial	-	src
+game/store	callback	indexed::Key.write	trait	16	game/store/src/indexed/bands.rs	132	partial	-	src
+game/store	callback	paged::Walk.visit	argument	15	game/store/src/paged.rs	631	partial	-	src
+game/store	callback	paged::Walk.visit	argument	15	game/store/src/paged_difference.rs	119	partial	-	src
+game/store	callback	staging::Staging.count	argument	15	game/store/src/staging.rs	170	partial	-	src
+game/store	callback	staging::Staging.kept	argument	15	game/store/src/staging.rs	170	partial	-	src
+game/store	callback	staging::Staging.key	argument	15	game/store/src/staging.rs	170	partial	-	src
+game/store	callback	staging::Staging.live	argument	15	game/store/src/staging.rs	170	partial	-	src
+game/store	callback	staging::Staging.remap	argument	15	game/store/src/staging.rs	170	partial	-	src
+kernel/style	callback	AnimationRange::resolver	argument	15	kernel/style/src/timeline/range.rs	288	partial	-	src
+kernel/style	callback	ColorValue::fallback	call	17	kernel/style/src/style.rs	1088	partial	-	src
+kernel/style	callback	ColorValue::fallback	call	17	kernel/style/src/style/border.rs	344	partial	-	src
+kernel/style	callback	ColorValue::fallback	call	17	kernel/style/src/style/profiled.rs	129	partial	-	src
+kernel/style	callback	ColorValue::fallback	call	17	kernel/style/src/style/roles.rs	1444	partial	-	src
+kernel/style	callback	ColorValue::fallback	call	17	kernel/style/src/style/wide.rs	217	partial	-	src
+kernel/style	callback	ColorValue::fallback	call	17	kernel/style/src/svg/mod.rs	304	partial	-	src
+kernel/style	callback	ColorValue::parse_light_dark	call	17	kernel/style/src/gradient.rs	1180	partial	-	src
+kernel/style	callback	ColorValue::parse_light_dark	call	17	kernel/style/src/style.rs	1088	partial	-	src
+kernel/style	callback	ColorValue::parse_light_dark	call	17	kernel/style/src/style/roles.rs	1444	partial	-	src
+kernel/style	callback	ColorValue::parse_light_dark	call	17	kernel/style/src/style/shadow.rs	396	partial	-	src
+kernel/style	callback	ColorValue::parse_light_dark	call	17	kernel/style/src/style/stroke.rs	102	partial	-	src
+kernel/style	callback	ColorValue::parse_light_dark	call	17	kernel/style/src/style/symbols.rs	108	partial	-	src
+kernel/style	callback	ColorValue::parse_light_dark	call	17	kernel/style/src/style/theme.rs	495	partial	-	src
+kernel/style	callback	ColorValue::parse_light_dark	call	17	kernel/style/src/svg/filter.rs	274	partial	-	src
+kernel/style	callback	ColorValue::parse_light_dark	call	17	kernel/style/src/svg/mod.rs	304	partial	-	src
+kernel/style	callback	ColorValue::reference_css	call	17	kernel/style/src/gradient.rs	1180	partial	-	src
+kernel/style	callback	ColorValue::reference_css	call	17	kernel/style/src/row_json.rs	196	partial	-	src
+kernel/style	callback	ColorValue::reference_css	call	17	kernel/style/src/style/roles.rs	1444	partial	-	src
+kernel/style	callback	ColorValue::reference_css	call	17	kernel/style/src/style/shadow.rs	396	partial	-	src
+kernel/style	callback	ColorValue::reference_css	call	17	kernel/style/src/style/symbols.rs	108	partial	-	src
+kernel/style	callback	ColorValue::reference_css	call	17	kernel/style/src/svg/filter.rs	274	partial	-	src
+kernel/style	callback	ColorValue::reference_css	call	17	kernel/style/src/svg/mod.rs	304	partial	-	src
+kernel/style	callback	ColorValue::reference_css	call	17	kernel/style/src/wire/codec.rs	1080	partial	-	src
+kernel/style	callback	ColorValue::resolve	call	17	kernel/style/src/gradient.rs	1180	partial	-	src
+kernel/style	callback	ColorValue::resolve	call	17	kernel/style/src/style.rs	1088	partial	-	src
+kernel/style	callback	ColorValue::resolve	call	17	kernel/style/src/style/border.rs	344	partial	-	src
+kernel/style	callback	ColorValue::resolve	call	17	kernel/style/src/style/roles.rs	1444	partial	-	src
+kernel/style	callback	ColorValue::resolve	call	17	kernel/style/src/svg/mod.rs	304	partial	-	src
+kernel/style	callback	ColorValue::wire_text	call	17	kernel/style/src/gradient.rs	1180	partial	-	src
+kernel/style	callback	ColorValue::wire_text	call	17	kernel/style/src/style/roles.rs	1444	partial	-	src
+kernel/style	callback	ColorValue::wire_text	call	17	kernel/style/src/style/shadow.rs	396	partial	-	src
+kernel/style	callback	ColorValue::wire_text	call	17	kernel/style/src/style/symbols.rs	108	partial	-	src
+kernel/style	callback	ColorValue::wire_text	call	17	kernel/style/src/svg/filter.rs	274	partial	-	src
+kernel/style	callback	ColorValue::wire_text	call	17	kernel/style/src/svg/mod.rs	304	partial	-	src
+kernel/style	callback	ColorValue::wire_text	call	17	kernel/style/src/wire/codec.rs	1080	partial	-	src
+kernel/style	callback	Env::Hooks	slot	72	kernel/style/src/style.rs	1088	partial	-	src
+kernel/style	callback	Env::Hooks	slot	72	kernel/style/src/style/css.rs	164	partial	-	src
+kernel/style	callback	Env::Hooks	slot	72	kernel/style/src/style/env.rs	937	partial	-	src
+kernel/style	callback	Env::Hooks	slot	72	kernel/style/src/wire/codec.rs	1080	partial	-	src
+kernel/style	callback	Env::region_substitution	argument	15	kernel/style/src/style.rs	1088	partial	-	src
+kernel/style	callback	Env::region_substitution	argument	15	kernel/style/src/style/env.rs	937	partial	-	src
+kernel/style	callback	Env::region_substitution	argument	15	kernel/style/src/svg/length.rs	176	partial	-	src
+kernel/style	callback	Env::region_substitution	argument	15	kernel/style/src/svg/shape.rs	177	partial	-	src
+kernel/style	callback	Env::root_font_readers	slot	72	kernel/style/src/style/env.rs	937	partial	-	src
+kernel/style	callback	Env::root_font_readers	slot	72	kernel/style/src/style/grid.rs	1222	partial	-	src
+kernel/style	callback	RangeName::opposite_zero	call	17	kernel/style/src/timeline/range.rs	288	partial	-	src
+kernel/style	callback	RowValue::nested_finite	call	17	kernel/style/src/style.rs	1088	partial	-	src
+kernel/style	callback	RowValue::nested_finite	call	17	kernel/style/src/style/finite.rs	50	partial	-	src
+kernel/style	callback	RowValue::nested_finite	call	17	kernel/style/src/style/grid.rs	1222	partial	-	src
+kernel/style	callback	RowValue::nested_finite	call	17	kernel/style/src/svg/transform.rs	137	partial	-	src
+kernel/style	callback	StyleProps::row_projection	call	17	kernel/style/src/generated.rs	32	partial	-	src
+kernel/style	callback	StyleProps::row_projection	call	17	kernel/style/src/mono_text.rs	537	partial	-	src
+kernel/style	callback	StyleProps::row_projection	call	17	kernel/style/src/row_json.rs	196	partial	-	src
+kernel/style	callback	StyleProps::row_projection	call	17	kernel/style/src/style/env.rs	937	partial	-	src
+kernel/style	callback	StyleProps::row_projection	call	17	kernel/style/src/style/finite.rs	50	partial	-	src
+kernel/style	callback	StyleProps::row_projection	call	17	kernel/style/src/style/grid.rs	1222	partial	-	src
+kernel/style	callback	StyleProps::row_projection	call	17	kernel/style/src/style/relative.rs	995	partial	-	src
+kernel/style	callback	StyleProps::row_projection	call	17	kernel/style/src/style/wide/marks.rs	197	partial	-	src
+kernel/style	callback	StyleProps::row_projection	call	17	kernel/style/src/style_tree.rs	1052	partial	-	src
+kernel/style	callback	StyleProps::set_resolved	call	17	kernel/style/src/generated.rs	32	partial	-	src
+kernel/style	callback	StyleProps::set_resolved	call	17	kernel/style/src/style/relative.rs	995	partial	-	src
+kernel/style	callback	StyleProps::set_resolved	call	17	kernel/style/src/style_tree.rs	1052	partial	-	src
+kernel/style	callback	StyleProps::typed_equality	trait	16	kernel/style/src/generated.rs	32	partial	-	src
+kernel/style	callback	StyleTree::control_start	call	17	kernel/style/src/style_tree.rs	1052	partial	-	src
+kernel/style	callback	backdrop::Parse	slot	72	kernel/style/src/style/backdrop.rs	215	partial	-	src
+kernel/style	callback	border::color_publication	call	17	kernel/style/src/style/border.rs	344	partial	-	src
+kernel/style	callback	border::color_publication	call	17	kernel/style/src/style/profiled.rs	129	partial	-	src
+kernel/style	callback	border::color_publication	call	17	kernel/style/src/style/wide.rs	217	partial	-	src
+kernel/style	callback	build::file_requests	call	17	kernel/style/build.rs	452	partial	-	build
+kernel/style	callback	calc::canonical_reparse	call	17	kernel/style/src/style/calc/wire.rs	224	partial	-	src
+kernel/style	callback	calc::canonical_reparse	call	17	kernel/style/src/style/grid.rs	1222	partial	-	src
+kernel/style	callback	calc::canonical_reparse	call	17	kernel/style/src/style/grid/parse.rs	220	partial	-	src
+kernel/style	callback	calc::environment_lookup	argument	15	kernel/style/src/style/calc/mod.rs	769	partial	-	src
+kernel/style	callback	calc::environment_lookup	argument	15	kernel/style/src/style/calc/substitute.rs	150	partial	-	src
+kernel/style	callback	calc::environment_lookup	argument	15	kernel/style/src/style/env.rs	937	partial	-	src
+kernel/style	callback	calc::expression_lookup	argument	15	kernel/style/src/style/cells.rs	238	partial	-	src
+kernel/style	callback	calc::expression_lookup	argument	15	kernel/style/src/style/grid/parse.rs	220	partial	-	src
+kernel/style	callback	calc::expression_lookup	argument	15	kernel/style/src/style/relative.rs	995	partial	-	src
+kernel/style	callback	calc::expression_lookup	argument	15	kernel/style/src/style/relative/wire.rs	206	partial	-	src
+kernel/style	callback	calc::expression_lookup	argument	15	kernel/style/src/style/scale.rs	796	partial	-	src
+kernel/style	callback	calc::expression_lookup	argument	15	kernel/style/src/wire/codec.rs	1080	partial	-	src
+kernel/style	callback	calc::parse_dimension	call	17	kernel/style/src/style/calc/mod.rs	769	partial	-	src
+kernel/style	callback	calc::parse_dimension	call	17	kernel/style/src/style/calc/owner.rs	24	partial	-	src
+kernel/style	callback	calc::parse_dimension	call	17	kernel/style/src/style/calc/parse.rs	910	partial	-	src
+kernel/style	callback	calc::parse_dimension	call	17	kernel/style/src/style/calc/substitute.rs	150	partial	-	src
+kernel/style	callback	calc::parse_dimension	call	17	kernel/style/src/style/calc/wire.rs	224	partial	-	src
+kernel/style	callback	calc::parse_dimension	call	17	kernel/style/src/style/grid/parse.rs	220	partial	-	src
+kernel/style	callback	calc::parse_dimension	call	17	kernel/style/src/style/relative.rs	995	partial	-	src
+kernel/style	callback	calc::parse_dimension	call	17	kernel/style/src/style/scale.rs	796	partial	-	src
+kernel/style	callback	calc::substitution	argument	15	kernel/style/src/style.rs	1088	partial	-	src
+kernel/style	callback	calc::substitution	argument	15	kernel/style/src/style/calc/mod.rs	769	partial	-	src
+kernel/style	callback	calc::substitution	argument	15	kernel/style/src/style/calc/substitute.rs	150	partial	-	src
+kernel/style	callback	calc::substitution	argument	15	kernel/style/src/style/env.rs	937	partial	-	src
+kernel/style	callback	control::metric_lookup	argument	15	kernel/style/src/control.rs	180	partial	-	src
+kernel/style	callback	control::metric_lookup	argument	15	kernel/style/src/style/metrics.rs	476	partial	-	src
+kernel/style	callback	corner::LINKED	slot	72	kernel/style/src/corner.rs	325	partial	-	src
+kernel/style	callback	effects::grammar_link	call	17	kernel/style/src/clip.rs	219	partial	-	src
+kernel/style	callback	effects::grammar_link	call	17	kernel/style/src/style/effects.rs	48	partial	-	src
+kernel/style	callback	effects::grammar_link	call	17	kernel/style/src/svg/filter.rs	274	partial	-	src
+kernel/style	callback	effects::picker	argument	15	kernel/style/src/clip.rs	219	partial	-	src
+kernel/style	callback	effects::picker	argument	15	kernel/style/src/style/effects.rs	48	partial	-	src
+kernel/style	callback	effects::picker	argument	15	kernel/style/src/svg/filter.rs	274	partial	-	src
+kernel/style	callback	fmt::Arguments	call	17	kernel/style/src/lib.rs	67	partial	-	src
+kernel/style	callback	gradient::LINKED	slot	72	kernel/style/src/gradient.rs	1180	partial	-	src
+kernel/style	callback	gradient::interpolated_with	argument	15	kernel/style/src/gradient.rs	1180	partial	-	src
+kernel/style	callback	gradient::resolved_with	argument	15	kernel/style/src/gradient.rs	1180	partial	-	src
+kernel/style	callback	gradient::resolved_with	argument	15	kernel/style/src/gradient/placed.rs	146	partial	-	src
+kernel/style	callback	grid::Parsers	slot	72	kernel/style/src/style.rs	1088	partial	-	src
+kernel/style	callback	grid::Parsers	slot	72	kernel/style/src/style/grid.rs	1222	partial	-	src
+kernel/style	callback	grid::check_decode	call	17	kernel/style/src/style.rs	1088	partial	-	src
+kernel/style	callback	grid::check_decode	call	17	kernel/style/src/style/grid.rs	1222	partial	-	src
+kernel/style	callback	grid::check_decode	call	17	kernel/style/src/wire/codec.rs	1080	partial	-	src
+kernel/style	callback	grid::check_encode	call	17	kernel/style/src/style.rs	1088	partial	-	src
+kernel/style	callback	grid::check_encode	call	17	kernel/style/src/style/grid.rs	1222	partial	-	src
+kernel/style	callback	grid::check_encode	call	17	kernel/style/src/wire/codec.rs	1080	partial	-	src
+kernel/style	callback	intern::Eq	trait	16	kernel/style/src/style/intern.rs	137	partial	-	src
+kernel/style	callback	intern::Hash	trait	16	kernel/style/src/style/intern.rs	137	partial	-	src
+kernel/style	callback	intern::Weak_upgrade	weak	65	kernel/style/src/style/calc/mod.rs	769	partial	-	src
+kernel/style	callback	intern::Weak_upgrade	weak	65	kernel/style/src/style/intern.rs	137	partial	-	src
+kernel/style	callback	metrics::override	argument	15	kernel/style/src/style/metrics.rs	476	partial	-	src
+kernel/style	callback	metrics::override	argument	15	kernel/style/src/style/roles.rs	1444	partial	-	src
+kernel/style	callback	mono_text::FromStyleRows	trait	16	kernel/style/src/mono_text.rs	537	partial	-	src
+kernel/style	callback	relative::unit_px	call	17	kernel/style/src/style/relative.rs	995	partial	-	src
+kernel/style	callback	relative::unit_px	call	17	kernel/style/src/style_tree.rs	1052	partial	-	src
+kernel/style	callback	roles::theme_css	call	17	kernel/style/src/gradient.rs	1180	partial	-	src
+kernel/style	callback	roles::theme_css	call	17	kernel/style/src/style/roles.rs	1444	partial	-	src
+kernel/style	callback	roles::unbound	call	17	kernel/style/src/style/roles/session.rs	257	partial	-	src
+kernel/style	callback	scale::substitute	argument	15	kernel/style/src/style/scale.rs	796	partial	-	src
+kernel/style	callback	scale::substitute	argument	15	kernel/style/src/style/theme.rs	495	partial	-	src
+kernel/style	callback	shadow::Parsers	slot	72	kernel/style/src/style/shadow.rs	396	partial	-	src
+kernel/style	callback	space::Parsers	slot	72	kernel/style/src/style/space.rs	333	partial	-	src
+kernel/style	callback	stderr::lock_and_write	call	17	kernel/style/src/lib.rs	67	partial	-	src
+kernel/style	callback	stroke::Parse	slot	72	kernel/style/src/style/stroke.rs	102	partial	-	src
+kernel/style	callback	svg::dash_scale	call	17	kernel/style/src/svg/shape.rs	177	partial	-	src
+kernel/style	callback	svg::resolve_property	call	17	kernel/style/src/svg/length.rs	176	partial	-	src
+kernel/style	callback	svg::resolve_property	call	17	kernel/style/src/svg/shape.rs	177	partial	-	src
+kernel/style	callback	symbols::LINKED	slot	72	kernel/style/src/style/symbols.rs	108	partial	-	src
+kernel/style	callback	theme::measurement	argument	15	kernel/style/src/style/scale.rs	796	partial	-	src
+kernel/style	callback	theme::measurement	argument	15	kernel/style/src/style/theme.rs	495	partial	-	src
+kernel/style	callback	theme::recorded	call	17	kernel/style/src/style/theme.rs	495	partial	-	src
+kernel/style	callback	timeline::Grammar	argument	15	kernel/style/src/timeline.rs	481	partial	-	src
+kernel/style	callback	timeline::Grammar	argument	15	kernel/style/src/timeline/range.rs	288	partial	-	src
+kernel/style	callback	timeline::Grammar	argument	15	kernel/style/src/timeline/scroll.rs	214	partial	-	src
+kernel/style	callback	typeface::stack_lookup	argument	15	kernel/style/src/style/theme/typeface.rs	262	partial	-	src
+kernel/style	callback	wide::Lookup	argument	15	kernel/style/src/gradient.rs	1180	partial	-	src
+kernel/style	callback	wide::Lookup	argument	15	kernel/style/src/gradient/placed.rs	146	partial	-	src
+kernel/style	callback	wide::Lookup	argument	15	kernel/style/src/style/wide.rs	217	partial	-	src
+kernel/style	callback	wide::Settle	trait	16	kernel/style/src/style/wide/marks.rs	197	partial	-	src
+kernel/style	callback	wide::available	call	17	kernel/style/src/style/wide.rs	217	partial	-	src
+kernel/style	callback	wire::motion_validation	call	17	kernel/style/src/wire/animation.rs	153	partial	-	src
+kernel/style	callback	wire::motion_validation	call	17	kernel/style/src/wire/codec.rs	1080	partial	-	src
+kernel/style	callback	wire::parse_color	call	17	kernel/style/src/style/profiled.rs	129	partial	-	src
+kernel/style	callback	wire::parse_color	call	17	kernel/style/src/style/roles.rs	1444	partial	-	src
+kernel/style	callback	wire::parse_color	call	17	kernel/style/src/style/wide.rs	217	partial	-	src
+kernel/style	callback	wire::parse_color	call	17	kernel/style/src/wire/codec.rs	1080	partial	-	src
+kernel/style	callback	wire::patch_reserved_bits	call	17	kernel/style/src/wire/codec.rs	1080	partial	-	src
+kernel/style	object	cssparser::Parser	host	17	kernel/style/src/style/calc/owner.rs	24	partial	-	src
+kernel/style	object	cssparser::Parser	host	17	kernel/style/src/style/calc/parse.rs	910	partial	-	src
+kernel/style	object	cssparser::Parser	host	17	kernel/style/src/style/calc/substitute.rs	150	partial	-	src
+kernel/style	object	cssparser::Parser	host	17	kernel/style/src/style/calc/wire.rs	224	partial	-	src
+kernel/style	object	cssparser::Parser	host	17	kernel/style/src/style/css.rs	164	partial	-	src
+kernel/style	object	cssparser::Parser	host	17	kernel/style/src/style/env.rs	937	partial	-	src
+kernel/style	object	cssparser::Parser	host	17	kernel/style/src/style/grid/parse.rs	220	partial	-	src
+kernel/style	object	exact_schema::Schema	owner	25	kernel/style/build.rs	452	partial	-	build
+kernel/style	object	exact_schema::vocabulary	value	-	kernel/style/src/generated.rs	32	partial	-	src
+kernel/style	object	exact_schema::vocabulary	value	-	kernel/style/src/lib.rs	67	partial	-	src
+kernel/style	payload	exact_color::Interpolation	value	-	kernel/style/src/gradient.rs	1180	partial	-	src
+kernel/style	payload	exact_color::Interpolation	value	-	kernel/style/src/gradient/placed.rs	146	partial	-	src
+kernel/style	payload	exact_color::Wide	value	-	kernel/style/src/gradient.rs	1180	partial	-	src
+kernel/style	payload	exact_color::Wide	value	-	kernel/style/src/style/border.rs	344	partial	-	src
+kernel/style	payload	exact_color::Wide	value	-	kernel/style/src/style/wide.rs	217	partial	-	src
+kernel/style	payload	exact_motion::TimingFunction	variant	14	kernel/style/src/wire/animation.rs	153	partial	-	src
+kernel/style	payload	exact_motion::TimingFunction	variant	14	kernel/style/src/wire/codec.rs	1080	partial	-	src
+kernel/style	payload	exact_motion::Value	variant	14	kernel/style/src/wire/animation.rs	153	partial	-	src
+kernel/style	payload	exact_schema::FontFeatures	value	-	kernel/style/src/style.rs	1088	partial	-	src
+kernel/style	payload	exact_schema::FontFeatures	value	-	kernel/style/src/style/features.rs	3	partial	-	src
+kernel/style	payload	exact_schema::FontVariations	value	-	kernel/style/src/style.rs	1088	partial	-	src
+kernel/style	payload	exact_schema::FontVariations	value	-	kernel/style/src/style/variations.rs	3	partial	-	src
+kernel/style	payload	exact_schema::Metric	value	-	kernel/style/src/control.rs	180	partial	-	src
+kernel/style	payload	exact_schema::Metric	value	-	kernel/style/src/style/metrics.rs	476	partial	-	src
+kernel/style	payload	exact_schema::Metric	value	-	kernel/style/src/style/relative.rs	995	partial	-	src
+kernel/style	payload	exact_schema::Metric	value	-	kernel/style/src/style_tree.rs	1052	partial	-	src
+kernel/style	payload	exact_schema::NodeType	value	-	kernel/style/src/control.rs	180	partial	-	src
+kernel/style	payload	exact_schema::NodeType	value	-	kernel/style/src/style_tree.rs	1052	partial	-	src
+kernel/style	payload	exact_schema::NodeType	value	-	kernel/style/src/svg/shape.rs	177	partial	-	src
+kernel/style	payload	exact_schema::PropId	value	-	kernel/style/src/control.rs	180	partial	-	src
+kernel/style	payload	exact_schema::PropId	value	-	kernel/style/src/props.rs	261	partial	-	src
+kernel/style	payload	exact_schema::PropId	value	-	kernel/style/src/style_tree.rs	1052	partial	-	src
+kernel/style	payload	exact_schema::PropId	value	-	kernel/style/src/svg/shape.rs	177	partial	-	src
+kernel/style	payload	exact_schema::ScaleCell	value	-	kernel/style/src/style/scale.rs	796	partial	-	src
+kernel/style	payload	exact_schema::ScaleSource	variant	14	kernel/style/src/style/scale.rs	796	partial	-	src
+kernel/style	payload	exact_schema::ScaleValue	value	-	kernel/style/src/style/scale.rs	796	partial	-	src
+kernel/style	payload	exact_schema::SnapAlign	value	-	kernel/style/src/style/snap.rs	45	partial	-	src
+kernel/style	payload	exact_schema::StyleId	value	-	kernel/style/src/generated.rs	32	partial	-	src
+kernel/style	payload	exact_schema::StyleId	value	-	kernel/style/src/mono_text.rs	537	partial	-	src
+kernel/style	payload	exact_schema::StyleId	value	-	kernel/style/src/style/env.rs	937	partial	-	src
+kernel/style	payload	exact_schema::StyleId	value	-	kernel/style/src/style/grid.rs	1222	partial	-	src
+kernel/style	payload	exact_schema::StyleId	value	-	kernel/style/src/style/relative.rs	995	partial	-	src
+kernel/style	payload	exact_schema::StyleId	value	-	kernel/style/src/style/wide/marks.rs	197	partial	-	src
+kernel/style	payload	exact_schema::StyleId	value	-	kernel/style/src/style_tree.rs	1052	partial	-	src
+kernel/style	payload	exact_schema::StyleMask	value	-	kernel/style/src/generated.rs	32	partial	-	src
+kernel/style	payload	exact_schema::StyleMask	value	-	kernel/style/src/mono_text.rs	537	partial	-	src
+kernel/style	payload	exact_schema::StyleMask	value	-	kernel/style/src/style/env.rs	937	partial	-	src
+kernel/style	payload	exact_schema::StyleMask	value	-	kernel/style/src/style/finite.rs	50	partial	-	src
+kernel/style	payload	exact_schema::StyleMask	value	-	kernel/style/src/style/grid.rs	1222	partial	-	src
+kernel/style	payload	exact_schema::StyleMask	value	-	kernel/style/src/style/wide/marks.rs	197	partial	-	src
+kernel/style	payload	exact_schema::StyleMask	value	-	kernel/style/src/style_tree.rs	1052	partial	-	src
+kernel/style	payload	exact_schema::text::Paragraph	value	-	kernel/style/src/mono_text.rs	537	partial	-	src
+kernel/style	payload	exact_schema::text::TextRun	value	-	kernel/style/src/mono_text.rs	537	partial	-	src
+kernel/style	payload	exact_schema::text::TextStyle	value	-	kernel/style/src/mono_text.rs	537	partial	-	src
+kernel/style	payload	exact_svg_parse::Affine	value	-	kernel/style/src/svg/shape.rs	177	partial	-	src
+kernel/style	payload	exact_svg_parse::Affine	value	-	kernel/style/src/svg/transform.rs	137	partial	-	src
+kernel/style	payload	exact_svg_parse::TransformList	value	-	kernel/style/src/style/finite.rs	50	partial	-	src
+kernel/style	payload	exact_svg_parse::TransformList	value	-	kernel/style/src/svg/transform.rs	137	partial	-	src
+kernel/style	payload	exact_svg_parse::ViewBox	value	-	kernel/style/src/svg/shape.rs	177	partial	-	src
+kernel/style	payload	serde_json::Error	value	-	kernel/style/build.rs	452	partial	-	build
+kernel/style	storage	exact_motion::Animations	owner	25	kernel/style/src/style.rs	1088	partial	-	src
+kernel/style	storage	exact_motion::Animations	owner	25	kernel/style/src/style/finite.rs	50	partial	-	src
+kernel/style	storage	exact_motion::Animations	owner	25	kernel/style/src/wire/animation.rs	153	partial	-	src
+kernel/style	storage	exact_motion::Animations	owner	25	kernel/style/src/wire/codec.rs	1080	partial	-	src
+kernel/style	storage	exact_motion::Keyframes	owner	25	kernel/style/src/wire/animation.rs	153	partial	-	src
+kernel/style	storage	exact_motion::Transitions	owner	25	kernel/style/src/row_json.rs	196	partial	-	src
+kernel/style	storage	exact_motion::Transitions	owner	25	kernel/style/src/style.rs	1088	partial	-	src
+kernel/style	storage	exact_motion::Transitions	owner	25	kernel/style/src/style/finite.rs	50	partial	-	src
+kernel/style	storage	exact_motion::Transitions	owner	25	kernel/style/src/wire/codec.rs	1080	partial	-	src
+kernel/style	storage	exact_schema::ScaleRow	arena	05	kernel/style/src/style/scale.rs	796	partial	-	src
+kernel/style	storage	exact_svg_parse::Path	owner	25	kernel/style/src/clip.rs	219	partial	-	src
+kernel/style	storage	exact_svg_parse::Path	owner	25	kernel/style/src/corner.rs	325	partial	-	src
+kernel/style	storage	exact_svg_parse::Path	owner	25	kernel/style/src/svg/shape.rs	177	partial	-	src
+kernel/style	storage	smol_str::SmolStr	value	-	kernel/style/src/props.rs	261	partial	-	src
+layout/flex	callback	FlexFrame::children	argument	15	layout/flex/src/lib.rs	287	partial	-	src
+loop	callback	Processor query failure from dispatch hourly.rs	call	17	loop/src/hourly/schedule_tests.rs	453	untouched	-	test
+loop	callback	receipt::partial and receipt reads passed as callbacks	argument	15	loop/src/units/table_checks.rs	259	partial	-	src
+loop	object	Child group guards and BlockingEnvironment tool setup held by the host	host	17	loop/src/process.rs	850	partial	-	src
+loop	object	Child group guards and BlockingEnvironment tool setup held by the host	host	17	loop/tests/support/mod.rs	122	replayed	-	test
+loop	object	Interrupts: signal registrations, tokens and cleanup held by Rust	host	17	loop/src/process.rs	850	partial	-	src
+loop	object	Shell steps parser (shlex) supplying parsed steps	host	17	loop/src/units/game_scope.rs	193	partial	-	src
+loop	object	Shell steps parser (shlex) supplying parsed steps	host	17	loop/src/units/table_checks.rs	259	partial	-	src
+loop	object	game_scope::Scope acquisition and gathered blocking rows	host	17	loop/src/units/game_scope.rs	193	partial	-	src
+loop	object	game_scope::Scope acquisition and gathered blocking rows	host	17	loop/src/units/table_checks.rs	259	partial	-	src
+loop	payload	Artifact keys: sha2 digest over unit inputs	value	-	loop/src/units.rs	1122	partial	-	src
+loop	payload	Cargo metadata Package decoded from JSON by Rust	variant	14	loop/src/units/game_scope.rs	193	partial	-	src
+loop	payload	Old browser limit record decode from dispatch hourly.rs	value	-	loop/src/hourly/pool_tests.rs	268	untouched	-	test
+loop	payload	Process Output and LoOutput table (shared result rows still pending)	value	-	loop/src/process.rs	850	partial	-	src
+loop	payload	Process Output and LoOutput table (shared result rows still pending)	value	-	loop/src/process_tests.rs	315	replayed	-	test
+loop	payload	read_json Holder and error (path, message, line, column) from inventory	variant	14	loop/src/lease.rs	74	partial	-	src
+plan	object	Schema	owner	25	plan/build.rs	936	complete	-	build
+plan	storage	WriteSites	arena	05	plan/src/collection/write_sites.rs	109	partial	-	src
+store/web	callback	EntryVisitor visitor calls	argument	15	store/web/src/native/runs/read.rs	1052	partial	-	src
+store/web	callback	EntryVisitor visitor calls	argument	15	store/web/src/run.rs	1022	partial	-	src
+store/web	callback	Instructions CPU features and CRC instructions	call	17	store/web/src/format.rs	285	partial	-	src
+store/web	callback	Instructions CPU features and CRC instructions	call	17	store/web/src/format/native.rs	141	partial	-	src
+store/web	callback	Instructions CPU features and CRC instructions	call	17	store/web/src/native/mod.rs	810	partial	-	src
+store/web	callback	Instructions CPU features and CRC instructions	call	17	store/web/src/run/levels.rs	640	partial	-	src
+store/web	callback	Pages and placement callbacks	trait	16	store/web/src/native/parts/table.rs	735	partial	-	src
+store/web	callback	Pages and placement callbacks	trait	16	store/web/src/native/runs/clean.rs	275	partial	-	src
+store/web	callback	Pages and placement callbacks	trait	16	store/web/src/native/runs/list.rs	495	partial	-	src
+store/web	map	Named file maps and session tables	table	25	store/web/src/lib.rs	1297	partial	-	src
+store/web	map	Named file maps and session tables	table	25	store/web/src/native/runs/mod.rs	1380	partial	-	src
+store/web	map	Named file maps and session tables	table	25	store/web/src/native/runs/relocate.rs	806	partial	-	src
+store/web	object	Writer and Encoder part writer	owner	25	store/web/src/native/runs/hold.rs	1076	partial	-	src
+store/web	object	Writer and Encoder part writer	owner	25	store/web/src/native/runs/relocate.rs	806	partial	-	src
+store/web	object	Writer and Encoder part writer	owner	25	store/web/src/native/runs/slice.rs	304	partial	-	src
+store/web	object	Writer and Encoder part writer	owner	25	store/web/src/native/runs/walk.rs	493	partial	-	src
+store/web	object	Writer and Encoder part writer	owner	25	store/web/src/native/runs/write.rs	1066	partial	-	src
+store/web	payload	Counts observation projections and capacities	value	-	store/web/src/native/parts/table.rs	735	partial	-	src
+store/web	payload	Counts observation projections and capacities	value	-	store/web/src/native/runs/mod.rs	1380	partial	-	src
+store/web	storage	Decoded and Tree page vectors of children and keys	arena	05	store/web/src/native/parts/table.rs	735	partial	-	src
+store/web	storage	Decoded and Tree page vectors of children and keys	arena	05	store/web/src/native/runs/list.rs	495	partial	-	src
+store/web	storage	Held and RowsOfPart row vectors	arena	05	store/web/src/native/runs/read.rs	1052	partial	-	src
+store/web	storage	Held and RowsOfPart row vectors	arena	05	store/web/src/native/runs/read/chain.rs	373	partial	-	src
+store/web	storage	Held and RowsOfPart row vectors	arena	05	store/web/src/native/runs/walk.rs	493	partial	-	src
+store/web	storage	Queue and Holder byte buffers	arena	05	store/web/src/native/runs/hold.rs	1076	partial	-	src
+store/web	storage	Queue and Holder byte buffers	arena	05	store/web/src/native/runs/write.rs	1066	partial	-	src
+store/web	storage	Queue and Holder byte buffers	arena	05	store/web/src/run.rs	1022	partial	-	src
+store/web	storage	Queue and Holder byte buffers	arena	05	store/web/src/run/build.rs	458	partial	-	build
+store/web	storage	Selector result storage and thread-local cell	owner	25	store/web/src/native/mod.rs	810	partial	-	src
+store/web	storage	Wide CRC table allocation, spans and table handles	owner	25	store/web/src/format.rs	285	partial	-	src
+store/web	storage	Wide CRC table allocation, spans and table handles	owner	25	store/web/src/run/levels.rs	640	partial	-	src
+web	callback	expr-eval	call	17	web/src/binding-styles.rs	306	partial	-	src
+web	callback	expr-eval	call	17	web/src/binding_elide.rs	537	partial	-	src
+web	callback	expr-eval	call	17	web/src/destructive.rs	120	partial	-	src
+web	callback	expr-eval	call	17	web/src/expr.rs	1478	partial	-	src
+web	callback	expr-eval	call	17	web/src/expr_alternatives.rs	280	partial	-	src
+web	callback	expr-eval	call	17	web/src/expr_analysis.rs	110	partial	-	src
+web	callback	expr-eval	call	17	web/src/expr_finite.rs	484	partial	-	src
+web	callback	expr-eval	call	17	web/src/expr_print.rs	481	partial	-	src
+web	callback	expr-eval	call	17	web/src/focus.rs	200	partial	-	src
+web	callback	expr-eval	call	17	web/src/grouped.rs	807	partial	-	src
+web	callback	expr-eval	call	17	web/src/height_drag.rs	394	partial	-	src
+web	callback	expr-eval	call	17	web/src/list_hint.rs	421	partial	-	src
+web	callback	expr-eval	call	17	web/src/lowering.rs	704	partial	-	src
+web	callback	expr-eval	call	17	web/src/markup.rs	297	partial	-	src
+web	callback	expr-eval	call	17	web/src/native_route.rs	902	partial	-	src
+web	callback	expr-eval	call	17	web/src/regions.rs	759	partial	-	src
+web	callback	expr-eval	call	17	web/src/regions/name_guards.rs	209	partial	-	src
+web	callback	expr-eval	call	17	web/src/scalar_region.rs	315	partial	-	src
+web	callback	expr-eval	call	17	web/src/viewport_rows.rs	794	partial	-	src
+web	callback	expr-eval	call	17	web/src/witness.rs	173	partial	-	src
+web	callback	host-io	call	17	web/src/app_data_esm.rs	1330	partial	-	src
+web	callback	host-io	call	17	web/src/app_data_rust.rs	153	partial	-	src
+web	callback	host-io	call	17	web/src/build_record.rs	256	partial	-	src
+web	callback	host-io	call	17	web/src/drawing.rs	280	partial	-	src
+web	callback	host-io	call	17	web/src/modules.rs	746	partial	-	src
+web	callback	host-io	call	17	web/src/modules/local.rs	239	partial	-	src
+web	callback	host-io	call	17	web/src/output_measure.rs	116	partial	-	src
+web	callback	host-io	call	17	web/src/tokens.rs	1110	partial	-	src
+web	callback	host-io	call	17	web/src/world_bundle.rs	223	partial	-	src
+web	map	census-maps	index	-	web/src/active.rs	1029	partial	-	src
+web	map	census-maps	index	-	web/src/admission.rs	501	partial	-	src
+web	map	census-maps	index	-	web/src/census.rs	552	partial	-	src
+web	map	census-maps	index	-	web/src/live_replies.rs	183	partial	-	src
+web	map	census-maps	index	-	web/src/mutation.rs	1500	partial	-	src
+web	map	census-maps	index	-	web/src/regions/data_split.rs	370	partial	-	src
+web	map	census-maps	index	-	web/src/resource.rs	1498	partial	-	src
+web	map	census-maps	index	-	web/src/viewport_list.rs	346	partial	-	src
+web	object	brotli	host	17	web/src/output_measure.rs	116	partial	-	src
+web	object	brotli	host	17	web/src/sdui.rs	956	partial	-	src
+web	object	brotli	host	17	web/src/sdui/stream.rs	426	partial	-	src
+web	object	brotli	host	17	web/src/sdui/webview.rs	128	partial	-	src
+web	object	contract-session	host	17	web/src/admission.rs	501	partial	-	src
+web	object	contract-session	host	17	web/src/app_data.rs	402	partial	-	src
+web	object	contract-session	host	17	web/src/app_data_types.rs	72	partial	-	src
+web	object	contract-session	host	17	web/src/binding-stops.rs	361	partial	-	src
+web	object	contract-session	host	17	web/src/drawing_layout.rs	524	partial	-	src
+web	object	contract-session	host	17	web/src/list_hint.rs	421	partial	-	src
+web	object	contract-session	host	17	web/src/live_replies.rs	183	partial	-	src
+web	object	contract-session	host	17	web/src/tokens.rs	1110	partial	-	src
+web	object	engine	host	17	web/src/head.rs	517	partial	-	src
+web	object	engine	host	17	web/src/native_route.rs	902	partial	-	src
+web	object	engine	host	17	web/src/plan.rs	703	partial	-	src
+web	object	engine	host	17	web/src/snapshot.rs	173	partial	-	src
+web	object	js-ast	owner	25	web/src/app_data_esm.rs	1330	partial	-	src
+web	object	js-ast	owner	25	web/src/binding-members.rs	329	partial	-	src
+web	object	js-ast	owner	25	web/src/chunk_closure.rs	183	partial	-	src
+web	object	js-ast	owner	25	web/src/regions/data_arms.rs	358	partial	-	src
+web	object	js-ast	owner	25	web/src/regions/data_library.rs	539	partial	-	src
+web	object	wasm-parse	host	17	web/src/drawing_module.rs	260	partial	-	src
+web	object	wasm-parse	host	17	web/src/motion.rs	299	partial	-	src
+web	object	write-graph	owner	25	web/src/address_check.rs	174	partial	-	src
+web	object	write-graph	owner	25	web/src/visit_writes.rs	733	partial	-	src
+web	payload	style-parts	value	-	web/src/binding-styles.rs	306	partial	-	src
+web	payload	style-parts	value	-	web/src/viewport_pointer.rs	515	partial	-	src
+web	storage	version-sets	owner	25	web/src/bindings.rs	1494	partial	-	src
+web	storage	world-state	owner	25	web/src/preview.rs	210	partial	-	src
+web	storage	world-state	owner	25	web/src/world.rs	530	partial	-	src

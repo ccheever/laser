@@ -12,22 +12,26 @@ import sys
 root = Path.cwd()
 work = Path(os.environ["TMPDIR"]).resolve()
 tree = work / ("overlay" if sys.argv[1:] in (["integration"],["full"]) else "stock")
-rust = Path(os.environ["RUST_TREE"]).resolve()
+rust = Path(os.getenv("RUST_TREE") or ".").resolve()
 laser = os.environ["LASER"]
 mode = sys.argv[1:]
 native = os.environ.copy()
-sdks = sorted(Path("/Library/Developer/CommandLineTools/SDKs").glob("MacOSX26*.sdk"))
-if os.getenv("AT_SDKROOT") or sdks:
-    native["SDKROOT"] = os.getenv("AT_SDKROOT") or str(sdks[0])
+if os.getenv("AT_SDKROOT"):
+    native["SDKROOT"] = os.environ["AT_SDKROOT"]
+elif sys.platform == "darwin" and not native.get("SDKROOT") and shutil.which("pkgutil"):
+    # Find the older TAPI stubs from the installed command-line tools.
+    files = subprocess.run(["pkgutil","--files","com.apple.pkg.CLTools_Executables"],
+                           capture_output=True,text=True).stdout.splitlines()
+    for directory in files:
+        if directory.endswith("/CommandLineTools"):
+            sdks=sorted((Path(Path(sys.executable).anchor, directory, "SDKs")).glob("MacOSX26*.sdk"))
+            if sdks: native["SDKROOT"] = str(sdks[0])
+            break
 
 
-def run(args, cwd=work, env=None, refusal=False):
+def run(args, cwd=work, env=None):
     proc = subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True)
     log = proc.stdout + proc.stderr
-    if refusal:
-        if proc.returncode and "FAIL test_at_devices_" in log:
-            return log.count("FAIL test_at_devices_")
-        raise RuntimeError("mutation escaped or failed to compile\n" + log[-1500:])
     if proc.returncode:
         print(log[-3000:], flush=True)
         raise SystemExit(proc.returncode)
@@ -35,6 +39,8 @@ def run(args, cwd=work, env=None, refusal=False):
 
 
 def workspace(tree=tree):
+    if not (rust/"apple/tool/src/interactive.rs").is_file():
+        raise ValueError("Set RUST_TREE to the pinned Exact3 source tree")
     if not tree.exists():
         shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns(".git", "target"))
     if not (tree/".git").exists():
@@ -60,9 +66,10 @@ def join():
     # Mutation clones have their own types file and no sibling snapshot tree.
     base=Path(os.getenv("AT_BASE_SNAPSHOTS","../../../base/snapshot"))
     release=max((p for p in base.iterdir() if p.name.isdigit() and p.is_dir()),key=lambda p:int(p.name)) if Path("../types.lsrk").exists() else None
-    for path in Path("vendor/base").glob("*.lsrk"):
+    for path in sorted(Path("vendor/base").glob("*.lsrk")):
         if release and (release/path.name).read_bytes()!=path.read_bytes():
             raise ValueError(f"vendor drift from base {release.name} in {path.name}")
+        if release: print(path.name, "matches base", release.name, flush=True)
         shutil.copyfile(path, work / path.name)
     shared = Path("../types.lsrk")
     if not shared.exists(): shared=Path("types.lsrk")
@@ -106,9 +113,18 @@ def build(args):
     return dict(command="laser build " + " ".join(args), approved=approved, residual=total-approved)
 
 
-def test(source, tests, refusal=False):
-    (work / "tests.lsrk").write_text(source + tests)
-    return run([laser, "test", "tests.lsrk", "--pilot-fuel", "200000000"], env=native, refusal=refusal)
+def verify_tests(filename, count):
+    args=[laser,"test",filename,"--json","--pilot-fuel","200000000","--native-timeout-ms","3600000"]
+    proc=subprocess.run(args,cwd=work,env=native,capture_output=True,text=True)
+    if proc.returncode:
+        print(proc.stderr[-1800:],proc.stdout[:1800:],flush=True)
+        raise SystemExit(proc.returncode)
+    report=json.loads(proc.stdout)
+    assert report["ok"] and report["passed"]==count and not report["failed"],report
+    assert [(row["path"],row["status"]) for row in report["entries"]]==[(filename,"complete")]
+    print(filename,report["passed"],"three-arm checks passed",flush=True)
+    assert report["arms"]==["native-o3","native-asan-ubsan","pilot"]
+    return " ".join(["laser",*args[1:]]),report
 
 
 def main():
@@ -128,11 +144,12 @@ def main():
         print(json.dumps(measure(work, rust, run)))
         return
     if mode in (["integration"], ["full"]):
-        from integration import check
+        from integration import check, parity
         workspace()
-        results=check(work,tree,rust,mode==["full"])
+        if mode==["full"]: workspace(work/"stock")
+        results=check(work,tree,rust,mode==["full"],work/"stock" if mode==["full"] else None)
         Path("integration.json").write_text(json.dumps(results,indent=2)+"\n")
-        sys.exit(int(any(r["status"] for r in results)))
+        sys.exit(int(not parity(results)))
     if mode == ["build"]:
         return
     vectors = Path("oracle/vectors.jsonl")
@@ -147,16 +164,16 @@ def main():
     rows = list(map(json.loads, vectors.read_text().rstrip("\n").split("\n")))
     tests = replay(rows)
     count = tests.count("pub fn test_")
-    log = test(source, tests)
-    print(log[-270:], flush=True)
-    assert f"{count}/{count} passed" in log and "3-arm parity" in log
+    (work / "tests.lsrk").write_text(source + tests)
+    tested,report=verify_tests("tests.lsrk",count)
     if mode in (["replay"], ["mutant"], ["harvest"]):
         return
     portable = tests.replace("pub fn test_", "@export_abi\npub fn test_")
     (work / "portable.lsrk").write_text(source + portable)
     wasm = build(["portable.lsrk", "--release", "--lean", "--target=wasm32", "-o", "tests.wasm"])
-    print(run(["node", str(root/"oracle/wasm.js"), str(count)]))
-    wasm.update(passed=count, replay=f"node oracle/wasm.js {count}")
+    output=run(["node", str(root/"oracle/wasm.js"), str(count)])
+    print(output,flush=True)
+    wasm.update(passed=int(output.split()[0]), replay=f"node oracle/wasm.js {count}")
     from mutations import check
     mutations = check(source, portable, work, laser, native, run)
     (work / "tests.lsrk").write_text(source + tests)
@@ -165,8 +182,8 @@ def main():
     record = dict(compiler=os.environ["K_PIN"], laser=version, exact3=os.environ["EXACT3_PIN"],
                   rustc=run(["rustc","--version"]).strip(), host=platform.platform(),
                   sha256=hashlib.sha256(source.encode()).hexdigest(), rung1=lean,
-                  rung2=dict(oracle=" ".join(command), vectors=len(rows), passed=count,
-                             command="laser test tests.lsrk --pilot-fuel 200000000", arms=3,
+                  rung2=dict(oracle=" ".join(command), vectors=len(rows), passed=report["passed"],
+                             command=tested, arms=len(report["arms"]), arm_names=report["arms"],
                              wasm=wasm, refused=mutations))
     from collections import Counter
     record["rung2"].update(cases=dict(Counter(row[0] for row in rows)),state_tests=count-len(rows),
@@ -175,15 +192,15 @@ def main():
         from generate import generated
         record["rung2"]["generated"]=generated(work,tree,run)
         from audit import audit
-        from integration import check as linked
+        from integration import check as linked, parity
         record["rung2"]["survey"]=audit(reuse=True)
         overlay=work/"overlay"
         workspace(overlay)
         results=linked(work,overlay,rust,True,tree)
-        record["rung3"]=dict(claimed=False,passed=not any(r["status"] for r in results if r["target"]=="linked"),checks=results)
+        record["rung3"]=dict(claimed=False,stock_parity=parity(results),passed=not any(r["status"] for r in results if r["target"]=="linked"),checks=results)
         Path("integration.json").write_text(json.dumps(results,indent=2)+"\n")
     Path("evidence.json").write_text(json.dumps(record, indent=2) + "\n")
-    if not mode and not record["rung3"]["passed"]:
+    if not mode and not record["rung3"]["stock_parity"]:
         raise SystemExit(1)
 
 

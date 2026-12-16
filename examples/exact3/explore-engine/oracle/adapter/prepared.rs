@@ -70,18 +70,14 @@ impl Prepared {
         &self.plan
     }
     pub fn source(app: Fixture) -> &'static str {
-        let mut buf = [0; 4096];
-        let n = ee_source(app as u32, &mut buf).unwrap();
-        SOURCES
-            .into_iter()
-            .find(|s| s.as_bytes() == &buf[..n as usize])
-            .unwrap()
+        let span = ee_source_span(app as _, SOURCES.as_bytes()).unwrap();
+        assert_ne!(span, 0);
+        &SOURCES[(span >> 32) as usize..][..span as u32 as usize]
     }
     pub fn compile(app: Fixture) -> Result<Self, String> {
         let plan = compile_plan(app, None).map_err(|e| {
-            let name = format!("{app:?}");
-            let mut dst = vec![0; name.len() + e.len() + 2];
-            let n = ee_compile_error(name.as_bytes(), e.as_bytes(), &mut dst).unwrap();
+            let mut dst = vec![0; 34 + e.len()];
+            let n = ee_fixture_error(app as _, e.as_bytes(), &mut dst).unwrap();
             dst.truncate(n as usize);
             String::from_utf8(dst).unwrap()
         })?;
@@ -131,24 +127,28 @@ fn decode(text: &str) -> Result<Schedule, String> {
 
 pub fn catalogue_replays() -> Result<Vec<(String, HostPolicy, Schedule, Schedule)>, String> {
     let mut result = vec![];
+    let mut dst = vec![0; 256];
+    let mut fields = [0; 4];
     for row in 0.. {
-        let read = |field| {
-            let mut dst = [0; 1024];
-            let n = ee_catalogue(row, field, &mut dst).unwrap();
-            String::from_utf8(dst[..n as usize].to_vec()).unwrap()
-        };
-        let name = read(0);
-        if name.is_empty() {
-            break;
+        loop {
+            match ee_replay_row(row, &mut fields, &mut dst).unwrap() {
+                0 => return Ok(result),
+                1 => dst.resize(dst.len() * 2, 0),
+                2 => break,
+                _ => return Err(policy(2)),
+            }
         }
+        let text = std::str::from_utf8(&dst[..fields[3] as usize]).unwrap();
+        let (name, body) = text.split_at(fields[1] as usize);
+        let (schedule, control) = body.split_at((fields[2] - fields[1]) as usize);
         result.push((
-            name,
-            HostPolicy::parse(&read(1))?,
-            decode(&read(2))?,
-            decode(&read(3))?,
+            name.to_owned(),
+            [HostPolicy::Discard, HostPolicy::Keep][fields[0] as usize],
+            decode(schedule)?,
+            decode(control)?,
         ));
     }
-    Ok(result)
+    unreachable!()
 }
 pub fn schedules(prepared: &Prepared, bound: usize) -> Vec<Schedule> {
     let mut dst = vec![0; 65536];
@@ -173,18 +173,22 @@ pub fn schedules(prepared: &Prepared, bound: usize) -> Vec<Schedule> {
         }
     };
     let mut result = vec![];
-    let mut p = 1 + dst[0] as usize * 6;
-    while p < end {
-        let next = p + 1 + dst[p] as usize * 6;
+    let mut p = 0;
+    loop {
+        let span = ee_schedule_span(&dst[..end], p).unwrap();
+        if span == 0 {
+            break;
+        }
+        let start = (span >> 32) as usize;
+        p = span as u32;
         result.push(Schedule {
             scenario: prepared.subject_id(),
             seed: 0,
-            commands: dst[p + 1..next]
+            commands: dst[start..p as usize]
                 .chunks_exact(6)
                 .map(|v| unpack(v, &[]))
                 .collect(),
         });
-        p = next;
     }
     result
 }
@@ -258,7 +262,7 @@ fn unpack(row: &[u64], images: &[DurableState]) -> Command {
 }
 
 // Return a static borrow of the selected immutable K bytes.
-const SOURCES: [&str; 10] = [
+const SOURCES: &str = concat!(
     include_str!("../apps/counter.contract"),
     include_str!("../apps/durable-ordered.contract"),
     include_str!("../apps/durable.contract"),
@@ -269,7 +273,7 @@ const SOURCES: [&str; 10] = [
     include_str!("../apps/subscription.contract"),
     include_str!("../apps/timer.contract"),
     include_str!("../apps/unrecoverable.contract"),
-];
+);
 
 pub(crate) fn compile_plan(
     app: Fixture,

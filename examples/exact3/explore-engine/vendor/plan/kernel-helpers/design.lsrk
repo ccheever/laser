@@ -297,7 +297,7 @@ pub fn kh_edit_parse(s: Slice[u8], edit j: Slice[u32], edit d: Slice[u8], edit d
 	if d.len<s.len or j.len/12<s.len+2: return KH_NO
 	if not base_accept(s): return 0
 	var doc=gr_doc()
-	let root=gr_json(s:,edit j:,edit d:,edit doc:)
+	let root=kh_json(s:,edit j:,edit d:,edit doc:)
 	if root==0 or j[root]!=1: return 0
 	let kind=gr_field(j:,d:,i:root,key:b"kind")
 	let batch=gr_value_eq(j:,d:,i:kind,s:b"forma-batch")

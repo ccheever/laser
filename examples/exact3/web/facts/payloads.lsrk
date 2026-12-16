@@ -1,22 +1,18 @@
+from "plan_view.lsrk" import web_view_valid, web_view_up, web_view_binding, web_view_event, web_view_handler, web_view_parameter, web_view_prop_is, web_view_first_region
+
 // Browser-supplied handler values that can carry a credential
 // (web/src/address_payloads.rs). K walks the plan and returns the edges
 // the visit_writes graph adds; the graph and its expression values stay
 // with their owner.
 //
-// Tables, passed in this order everywhere:
-//   nodes     9 words: parent, arm, node type, first binding, binding
-//             count, first handler, handler count, windowed scroll (0/1),
-//             first region at (node, its arm) or PLAN_NONE
-//   arms      region of each arm
-//   regions   3 words: parent, arm, first arm
-//   bindings  4 words: kind (0 prop), id, code offset, code length
-//   handlers  3 words: event, action, argument count
-//   actions   parameter count of each action
-//   events    2 words per EventKind ordinal: lowered (0/1), carried
-//   inputs    handlers the release presents as presses (route inputs)
-//   strs      (offset, length) of each plan string in text
-//   code      the plan's code pool; text the string bytes
-const WP_PRESS: u32=0
+// The plan arrives as web's shared view (../shared/plan_view.lsrk:
+// nodes, regions, arms, bindings, handlers, actions, strs, code, text).
+// The other inputs:
+//   events     2 words per EventKind ordinal: lowered (0/1), carried
+//   inputs     handlers the release presents as presses (route inputs)
+//   windowed   1 word per node: list_window's pitch is a scroll window
+//   baked      1 word per region: its baked arm ordinal or PLAN_NONE
+//   component  1 byte per region: a component region (not a child)
 const WP_CHANGE: u32=1
 const WP_KEY: u32=5
 const WP_NAVIGATE: u32=13
@@ -51,103 +47,18 @@ fn wp_keyboard(event: u32) -> bool:
 	facets no_gc
 	return event==WP_KEY or event==WP_KEYUP or event==WP_KEYCAPTURE
 
-// The handler's event as Plan::handler reports it.
-fn wp_event(handlers, inputs: Slice[u32], h: u32) -> u32:
-	facets no_gc, fuel
-	let n=inputs.len
-	for i in 0..<n:
-		if inputs[i]==h: return WP_PRESS
-	return handlers[h*3]
-
-// The action parameter a browser value fills: the handler's authored
-// arguments come first. PLAN_NONE when the action has no such parameter.
-fn wp_param(handlers, actions: Slice[u32], h, offset: u32) -> u32:
-	facets no_gc
-	let action=handlers[h*3+1]
-	if action>=actions.len: return PLAN_NONE
-	let p=handlers[h*3+2]+offset
-	if p<actions[action]: return p
-	return PLAN_NONE
-
-// bindings::containing_node of the node's parent and arm.
-fn wp_container(nodes, arms, regions: Slice[u32], site: u32) -> u32:
-	facets no_gc, fuel
-	var parent=nodes[site*9]
-	var arm=nodes[site*9+1]
-	let bound=regions.len/3+1
-	for i in 0..<bound:
-		if parent!=PLAN_NONE: return parent
-		if arm==PLAN_NONE or arm>=arms.len: return PLAN_NONE
-		let region=arms[arm]
-		if region>=regions.len/3: return PLAN_NONE
-		parent=regions[region*3]
-		arm=regions[region*3+1]
-	return parent
-
-// props::binding: the node's first property binding with this id.
-fn wp_binding(nodes, bindings: Slice[u32], site, prop: u32) -> u32:
-	facets no_gc, fuel
-	let first=nodes[site*9+3]
-	let count=nodes[site*9+4]
-	for i in 0..<count:
-		let b=(first+i)*4
-		if bindings[b]==0 and bindings[b+1]==prop: return first+i
-	return PLAN_NONE
-
-// routes::split::literal_value of the property's binding compared with
-// want: the code is exactly Str(id), Return.
-fn wp_literal_is(nodes, bindings, strs: Slice[u32], code, text: Slice[u8], site, prop: u32, want: Slice[u8]) -> bool:
-	facets no_gc, fuel
-	let b=wp_binding(nodes:, bindings:, site:, prop:)
-	if b==PLAN_NONE: return false
-	let off=bindings[b*4+2]
-	let len=bindings[b*4+3]
-	if len!=6 or off>code.len or 6>code.len-off: return false
-	if code[off]!=2 or code[off+5]!=40: return false
-	let id=as_u32(code[off+1])|(as_u32(code[off+2])<<8)|(as_u32(code[off+3])<<16)|(as_u32(code[off+4])<<24)
-	if id>=strs.len/2: return false
-	let so=strs[id*2]
-	let sl=strs[id*2+1]
-	if so>text.len or sl>text.len-so or sl!=want.len: return false
-	return text.tail(so).take(sl).eq_at(0, want)
-
 // address_payloads::has_credential_events over the raw handler events.
 @export_abi
 pub fn web_address_credential_events(handlers, actions, events: Slice[u32]) -> bool:
 	facets no_gc, fuel
-	let n=handlers.len/3
+	let n=handlers.len/4
 	for h in 0..<n:
-		let event=handlers[h*3]
+		let event=handlers[h*4]
 		if event<events.len/2 and events[event*2]==1:
 			let carried=events[event*2+1]
 			if carried==WP_TEXT or carried==WP_CONTROL or carried==WP_KEYED:
-				if wp_param(handlers:, actions:, h:, offset: 0)!=PLAN_NONE: return true
+				if web_view_parameter(handlers:, actions:, h:, offset: 0)!=PLAN_NONE: return true
 	return false
-
-// Every reference in the tables lands inside its table, so the walks
-// below read in bounds.
-fn wp_valid(nodes, arms, regions, bindings, handlers, actions: Slice[u32], with_bindings: bool) -> bool:
-	facets no_gc, fuel
-	let count=nodes.len/9
-	let nb=bindings.len/4
-	let nh=handlers.len/3
-	let na=arms.len
-	let nr=regions.len/3
-	for s in 0..<count:
-		let at=s*9
-		if nodes[at]!=PLAN_NONE and nodes[at]>=count: return false
-		if nodes[at+1]!=PLAN_NONE and nodes[at+1]>=na: return false
-		if with_bindings and (nodes[at+3]>nb or nodes[at+4]>nb-nodes[at+3]): return false
-		if nodes[at+5]>nh or nodes[at+6]>nh-nodes[at+5]: return false
-		if nodes[at+8]!=PLAN_NONE and nodes[at+8]>=nr: return false
-	for a in 0..<na:
-		if arms[a]>=nr: return false
-	for r in 0..<nr:
-		if regions[r*3]!=PLAN_NONE and regions[r*3]>=count: return false
-		if regions[r*3+1]!=PLAN_NONE and regions[r*3+1]>=na: return false
-	for h in 0..<nh:
-		if handlers[h*3+1]>=actions.len: return false
-	return true
 
 fn wp_put(edit dst: Slice[u32], at: u32, a, b: u32) -> u32:
 	facets no_gc
@@ -161,10 +72,10 @@ fn wp_put(edit dst: Slice[u32], at: u32, a, b: u32) -> u32:
 // containers. Receivers are input, change and keyboard handlers; a keyboard
 // handler also fills the parameter after the value. Returns words or -1.
 @export_abi
-pub fn web_address_seeds(fields, nodes, arms, regions, handlers, actions, inputs: Slice[u32], edit dst: Slice[u32]) -> i64:
+pub fn web_address_seeds(fields, nodes, regions, arms, bindings, handlers, actions, inputs: Slice[u32], edit dst: Slice[u32]) -> i64:
 	facets no_gc, fuel
-	if not wp_valid(nodes:, arms:, regions:, bindings: nodes.take(0), handlers:, actions:, with_bindings: false): return -1
-	let count=nodes.len/9
+	if not web_view_valid(nodes:, regions:, arms:, bindings:, handlers:, actions:): return -1
+	let count=nodes.len/8
 	let nf=fields.len
 	var at: u32=0
 	for f in 0..<nf:
@@ -176,23 +87,22 @@ pub fn web_address_seeds(fields, nodes, arms, regions, handlers, actions, inputs
 		var site=target
 		for step in 0..<count:
 			if site==PLAN_NONE: break
-			let first=nodes[site*9+5]
-			let hn=nodes[site*9+6]
+			let first=nodes[site*8+6]
+			let hn=nodes[site*8+7]
 			for i in 0..<hn:
 				let h=first+i
-				if h>=handlers.len/3: return -1
-				let e=wp_event(handlers:, inputs:, h:)
+				let e=web_view_event(handlers:, inputs:, h:)
 				if e==WP_INPUT or e==WP_CHANGE or wp_keyboard(e):
-					let p=wp_param(handlers:, actions:, h:, offset: 0)
+					let p=web_view_parameter(handlers:, actions:, h:, offset: 0)
 					if p!=PLAN_NONE:
-						at=wp_put(edit dst:, at:, a: handlers[h*3+1], b: p)
+						at=wp_put(edit dst:, at:, a: handlers[h*4+1], b: p)
 						if at==PLAN_NONE: return -1
 					if wp_keyboard(e):
-						let d=wp_param(handlers:, actions:, h:, offset: 1)
+						let d=web_view_parameter(handlers:, actions:, h:, offset: 1)
 						if d!=PLAN_NONE:
-							at=wp_put(edit dst:, at:, a: handlers[h*3+1], b: d)
+							at=wp_put(edit dst:, at:, a: handlers[h*4+1], b: d)
 							if at==PLAN_NONE: return -1
-			site=wp_container(nodes:, arms:, regions:, site:)
+			site=web_view_up(nodes:, regions:, arms:, site:)
 		if at==start+2:
 			at=start
 		else:
@@ -210,24 +120,15 @@ fn wp_emit(edit dst: Slice[u32], at, tag, site, ref, action, param: u32) -> u32:
 	dst[at+4]=param
 	return at+5
 
-// The first navigate handler of a node, or PLAN_NONE.
-fn wp_navigate(nodes, handlers, inputs: Slice[u32], site: u32) -> u32:
-	facets no_gc, fuel
-	let first=nodes[site*9+5]
-	let hn=nodes[site*9+6]
-	for i in 0..<hn:
-		if wp_event(handlers:, inputs:, h: first+i)==WP_NAVIGATE: return first+i
-	return PLAN_NONE
-
 // shown for one control: the receivers of input and change along the path
 // fill the parameter from the control's shown properties and its options.
-fn wp_shown(target: u32, nodes, arms, regions, bindings, handlers, actions, events, inputs, strs: Slice[u32], code, text: Slice[u8], select: Slice[u32], edit dst: Slice[u32], start: u32) -> u32:
+fn wp_shown(target: u32, nodes, regions, arms, bindings, handlers, actions, strs: Slice[u32], code, text: Slice[u8], events, inputs, select: Slice[u32], edit dst: Slice[u32], start: u32) -> u32:
 	facets no_gc, fuel
-	let count=nodes.len/9
+	let count=nodes.len/8
 	var at=start
-	let checkbox=wp_literal_is(nodes:, bindings:, strs:, code:, text:, site: target, prop: WP_PROP_TYPE, want: b"checkbox")
-	let switch=wp_literal_is(nodes:, bindings:, strs:, code:, text:, site: target, prop: WP_PROP_TYPE, want: b"switch")
-	let range=wp_literal_is(nodes:, bindings:, strs:, code:, text:, site: target, prop: WP_PROP_TYPE, want: b"range")
+	let checkbox=web_view_prop_is(nodes:, bindings:, strs:, code:, text:, site: target, id: WP_PROP_TYPE, want: b"checkbox")
+	let switch=web_view_prop_is(nodes:, bindings:, strs:, code:, text:, site: target, id: WP_PROP_TYPE, want: b"switch")
+	let range=web_view_prop_is(nodes:, bindings:, strs:, code:, text:, site: target, id: WP_PROP_TYPE, want: b"range")
 	var props: FixedArray[u32,4]=fixed_new()
 	for round in 0..<2:
 		var event=WP_INPUT
@@ -238,15 +139,15 @@ fn wp_shown(target: u32, nodes, arms, regions, bindings, handlers, actions, even
 			var site=target
 			for step in 0..<count:
 				if site==PLAN_NONE: break
-				let first=nodes[site*9+5]
-				let hn=nodes[site*9+6]
+				let first=nodes[site*8+6]
+				let hn=nodes[site*8+7]
 				for i in 0..<hn:
 					let h=first+i
-					if wp_event(handlers:, inputs:, h:)==event:
-						let p=wp_param(handlers:, actions:, h:, offset: 0)
+					if web_view_event(handlers:, inputs:, h:)==event:
+						let p=web_view_parameter(handlers:, actions:, h:, offset: 0)
 						if p!=PLAN_NONE:
 							var carried=lowered
-							if site==target and nodes[target*9+2]==WP_NODE_CONTROL and (carried==WP_TEXT or carried==WP_CONTROL):
+							if site==target and nodes[target*8]==WP_NODE_CONTROL and (carried==WP_TEXT or carried==WP_CONTROL):
 								carried=WP_TEXT
 								if checkbox: carried=WP_CHECKED
 								if range: carried=WP_NUMBER
@@ -264,86 +165,85 @@ fn wp_shown(target: u32, nodes, arms, regions, bindings, handlers, actions, even
 								props[0]=WP_PROP_VALUE
 								n=1
 							for k in 0..<n:
-								let b=wp_binding(nodes:, bindings:, site: target, prop: props[k])
+								let b=web_view_binding(nodes:, bindings:, site: target, kind: 0, id: props[k])
 								if b!=PLAN_NONE:
-									at=wp_emit(edit dst:, at:, tag: 0, site: target, ref: b, action: handlers[h*3+1], param: p)
+									at=wp_emit(edit dst:, at:, tag: 0, site: target, ref: b, action: handlers[h*4+1], param: p)
 									if at==PLAN_NONE: return PLAN_NONE
 							for o in 0..<count:
 								if select[o]==target:
-									var b=wp_binding(nodes:, bindings:, site: o, prop: WP_PROP_VALUE)
-									if b==PLAN_NONE: b=wp_binding(nodes:, bindings:, site: o, prop: WP_PROP_TEXT)
+									var b=web_view_binding(nodes:, bindings:, site: o, kind: 0, id: WP_PROP_VALUE)
+									if b==PLAN_NONE: b=web_view_binding(nodes:, bindings:, site: o, kind: 0, id: WP_PROP_TEXT)
 									if b!=PLAN_NONE:
-										at=wp_emit(edit dst:, at:, tag: 0, site: o, ref: b, action: handlers[h*3+1], param: p)
+										at=wp_emit(edit dst:, at:, tag: 0, site: o, ref: b, action: handlers[h*4+1], param: p)
 										if at==PLAN_NONE: return PLAN_NONE
-				site=wp_container(nodes:, arms:, regions:, site:)
+				site=web_view_up(nodes:, regions:, arms:, site:)
 	return at
 
 // address_payloads::attach. Writes 5-word requests in the order the Rust
 // pass applies them: tag 1 scroll key (site, region, action, parameter) in
 // the first pass, then tag 0 connect (site, binding, action, parameter).
 // select is scratch with one word per node. -1 when dst or select is
-// short or a table reference is outside its table; -2 when a windowed
-// scroll record has no keyed list.
+// short or a table is malformed; -2 when a windowed scroll record has no
+// keyed list.
 @export_abi
-pub fn web_address_attach(nodes, arms, regions, bindings, handlers, actions, events, inputs, strs: Slice[u32], code, text: Slice[u8], edit select: Slice[u32], edit dst: Slice[u32]) -> i64:
+pub fn web_address_attach(nodes, regions, arms, bindings, handlers, actions, strs: Slice[u32], code, text: Slice[u8], events, inputs, windowed, baked: Slice[u32], component: Slice[u8], edit select: Slice[u32], edit dst: Slice[u32]) -> i64:
 	facets no_gc, fuel
-	if not wp_valid(nodes:, arms:, regions:, bindings:, handlers:, actions:, with_bindings: true): return -1
-	let count=nodes.len/9
-	if select.len<count: return -1
+	if not web_view_valid(nodes:, regions:, arms:, bindings:, handlers:, actions:): return -1
+	let count=nodes.len/8
+	if select.len<count or windowed.len!=count or baked.len!=regions.len/10 or component.len!=regions.len/10: return -1
 	var at: u32=0
 	var navigation=false
 	for site in 0..<count:
 		select[site]=PLAN_NONE
-		if wp_literal_is(nodes:, bindings:, strs:, code:, text:, site:, prop: WP_PROP_TAG, want: b"option"):
-			var up=wp_container(nodes:, arms:, regions:, site:)
+		if web_view_prop_is(nodes:, bindings:, strs:, code:, text:, site:, id: WP_PROP_TAG, want: b"option"):
+			var up=web_view_up(nodes:, regions:, arms:, site:)
 			for step in 0..<count:
 				if up==PLAN_NONE: break
-				if wp_literal_is(nodes:, bindings:, strs:, code:, text:, site: up, prop: WP_PROP_TYPE, want: b"select"):
+				if web_view_prop_is(nodes:, bindings:, strs:, code:, text:, site: up, id: WP_PROP_TYPE, want: b"select"):
 					select[site]=up
 					break
-				up=wp_container(nodes:, arms:, regions:, site: up)
-		let nav=wp_navigate(nodes:, handlers:, inputs:, site:)
-		if nav!=PLAN_NONE and wp_param(handlers:, actions:, h: nav, offset: 0)!=PLAN_NONE: navigation=true
-		let first=nodes[site*9+5]
-		let hn=nodes[site*9+6]
-		if first>handlers.len/3 or hn>handlers.len/3-first: return -1
+				up=web_view_up(nodes:, regions:, arms:, site: up)
+		let nav=web_view_handler(nodes:, handlers:, inputs:, site:, event: WP_NAVIGATE)
+		if nav!=PLAN_NONE and web_view_parameter(handlers:, actions:, h: nav, offset: 0)!=PLAN_NONE: navigation=true
+		let first=nodes[site*8+6]
+		let hn=nodes[site*8+7]
 		for i in 0..<hn:
 			let h=first+i
-			let e=wp_event(handlers:, inputs:, h:)
+			let e=web_view_event(handlers:, inputs:, h:)
 			if e<events.len/2 and events[e*2]==1 and events[e*2+1]==WP_SCROLL:
-				let p=wp_param(handlers:, actions:, h:, offset: 2)
-				if p!=PLAN_NONE and nodes[site*9+7]==1:
-					let region=nodes[site*9+8]
+				let p=web_view_parameter(handlers:, actions:, h:, offset: 2)
+				if p!=PLAN_NONE and windowed[site]==1:
+					let region=web_view_first_region(regions:, arms:, baked:, component:, parent: site, arm: nodes[site*8+2])
 					if region==PLAN_NONE: return -2
-					at=wp_emit(edit dst:, at:, tag: 1, site:, ref: region, action: handlers[h*3+1], param: p)
+					at=wp_emit(edit dst:, at:, tag: 1, site:, ref: region, action: handlers[h*4+1], param: p)
 					if at==PLAN_NONE: return -1
 	for target in 0..<count:
-		if web_address_control(node_type: nodes[target*9+2]):
-			at=wp_shown(target:, nodes:, arms:, regions:, bindings:, handlers:, actions:, events:, inputs:, strs:, code:, text:, select: select.take(count), edit dst:, start: at)
+		if web_address_control(node_type: nodes[target*8]):
+			at=wp_shown(target:, nodes:, regions:, arms:, bindings:, handlers:, actions:, strs:, code:, text:, events:, inputs:, select: select.take(count), edit dst:, start: at)
 			if at==PLAN_NONE: return -1
 		if navigation:
-			let href=wp_binding(nodes:, bindings:, site: target, prop: WP_PROP_HREF)
+			let href=web_view_binding(nodes:, bindings:, site: target, kind: 0, id: WP_PROP_HREF)
 			if href!=PLAN_NONE:
 				// The nearest navigate handler on the path owns the link.
 				var owner=PLAN_NONE
 				var site=target
 				for step in 0..<count:
 					if site==PLAN_NONE: break
-					owner=wp_navigate(nodes:, handlers:, inputs:, site:)
+					owner=web_view_handler(nodes:, handlers:, inputs:, site:, event: WP_NAVIGATE)
 					if owner!=PLAN_NONE: break
-					site=wp_container(nodes:, arms:, regions:, site:)
+					site=web_view_up(nodes:, regions:, arms:, site:)
 				if owner!=PLAN_NONE:
-					let p=wp_param(handlers:, actions:, h: owner, offset: 0)
+					let p=web_view_parameter(handlers:, actions:, h: owner, offset: 0)
 					if p!=PLAN_NONE:
-						at=wp_emit(edit dst:, at:, tag: 0, site: target, ref: href, action: handlers[owner*3+1], param: p)
+						at=wp_emit(edit dst:, at:, tag: 0, site: target, ref: href, action: handlers[owner*4+1], param: p)
 						if at==PLAN_NONE: return -1
 				else:
 					// An unowned link uses every live navigation handler.
 					for s in 0..<count:
-						let nav=wp_navigate(nodes:, handlers:, inputs:, site: s)
+						let nav=web_view_handler(nodes:, handlers:, inputs:, site: s, event: WP_NAVIGATE)
 						if nav!=PLAN_NONE:
-							let p=wp_param(handlers:, actions:, h: nav, offset: 0)
+							let p=web_view_parameter(handlers:, actions:, h: nav, offset: 0)
 							if p!=PLAN_NONE:
-								at=wp_emit(edit dst:, at:, tag: 0, site: target, ref: href, action: handlers[nav*3+1], param: p)
+								at=wp_emit(edit dst:, at:, tag: 0, site: target, ref: href, action: handlers[nav*4+1], param: p)
 								if at==PLAN_NONE: return -1
 	return as_i64(at)

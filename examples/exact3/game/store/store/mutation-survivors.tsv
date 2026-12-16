@@ -1,0 +1,6 @@
+file	line	was	became	reason
+store/access.lsrk	39	<	<=	When page equals first both branches return that identical value.
+store/allocator.lsrk	32	<	<=	At equality the assignment stores the existing lowest index.
+store/bytes_owner.lsrk	95	not gs_slot_find(edit bytes:, slot:, row:)	false	gs_slot_read repeats the same pure presence test before any copy. Both paths refuse an absent row without touching dst, including a length mismatch.
+store/state.lsrk	67	gs_loan_write(loan:)!=1	false	gs_loan_open just made a fresh one-row loan with checked width and end. gs_loan_write must return 1 and gs_loan_publish tests that same condition again.
+store/state.lsrk	69	not gs_loan_publish(edit loan:, edit marks: unused.as_mut_slice(), track: false)	false	The checked fresh loan always publishes. With tracking disabled only the local ready field changes and the returned row is unchanged. The real stamp is applied by gs_column_mark.

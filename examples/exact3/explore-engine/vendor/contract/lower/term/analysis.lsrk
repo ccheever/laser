@@ -185,7 +185,7 @@ fn cl_term_analyze(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Sli
   if not cl_term_states(edit m:, p:, text:, code:): return false
   if not cl_term_solve(edit m:): return false
   if m[34]!=0:
-    let _=cl_term_expected(edit m:, p:)
+    cl_term_expected(edit m:, p:)
   return cl_term_publish(edit m:, p:)
 
 @export_abi

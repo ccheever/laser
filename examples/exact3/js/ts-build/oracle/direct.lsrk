@@ -1,0 +1,276 @@
+from "sourcemap.lsrk" import ts_map
+fn test_source0()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:3,\x22sources\x22:[\x22app.ts\x22],\x22mappings\x22:\x22AAAA\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return ok and rows[0]==6 and rows[1]==0 and rows[2]==1 and rows[3]==1 and rows[4]==1
+fn test_source1()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22sources\x22:[],\x22version\x22:3,\x22mappings\x22:\x22\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return ok and rows[0]==6 and rows[1]==0 and rows[2]==0 and rows[3]==0 and rows[4]==0
+fn test_source2()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:3,\x22sources\x22:[\x22app.ts\x22],\x22names\x22:[\x22x\x22],\x22mappings\x22:\x22AAIAA\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return ok and rows[0]==6 and rows[1]==0 and rows[2]==1 and rows[3]==5 and rows[4]==1
+fn test_source3()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22\x5cu0076ersion\x22:3,\x22sources\x22:[\x22app\x5cu002ets\x22],\x22extra\x22:[0,null],\x22mappings\x22:\x22AAIA\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return ok and rows[0]==6 and rows[1]==0 and rows[2]==1 and rows[3]==5 and rows[4]==1
+fn test_source4()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"[3,[\x22app.ts\x22],[],\x22AAAA\x22]",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return ok and rows[0]==6 and rows[1]==0 and rows[2]==1 and rows[3]==1 and rows[4]==1
+fn test_source5()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"[3,[\x22app.ts\x22],[],\x22AAAA\x22,0]",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source6()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:3,\x22version\x22:3,\x22sources\x22:[],\x22mappings\x22:\x22\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source7()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:3,\x22sources\x22:[],\x22mappings\x22:\x22AAAA\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source8()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:3,\x22sources\x22:[\x22app.ts\x22],\x22mappings\x22:\x22AAAAA\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source9()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:3,\x22sources\x22:[1],\x22mappings\x22:\x22\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source10()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:3,\x22sources\x22:[\x22a\x22],\x22mappings\x22:\x22\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source11()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:3,\x22sources\x22:[],\x22names\x22:null,\x22mappings\x22:\x22\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source12()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:3,\x22mappings\x22:\x22\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source13()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:3,\x22sources\x22:[]}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source14()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"null",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source15()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source16()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source17()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:3,\x22sources\x22:[\x22app.ts\x22],\x22mappings\x22:\x22AAAA\x22}x",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source18()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:2,\x22sources\x22:[\x22app.ts\x22],\x22mappings\x22:\x22AAAA\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source19()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:4,\x22sources\x22:[\x22app.ts\x22],\x22mappings\x22:\x22AAAA\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source20()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:-1,\x22sources\x22:[\x22app.ts\x22],\x22mappings\x22:\x22AAAA\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source21()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:3.0,\x22sources\x22:[\x22app.ts\x22],\x22mappings\x22:\x22AAAA\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source22()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:4294967299,\x22sources\x22:[\x22app.ts\x22],\x22mappings\x22:\x22AAAA\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source23()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:null,\x22sources\x22:[\x22app.ts\x22],\x22mappings\x22:\x22AAAA\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok
+fn test_source24()->bool:
+  facets no_gc, fuel
+  var ends:FixedArray[u32,1]=fixed_new()
+  ends[0]=6
+  var tmp:FixedArray[u8,256]=fixed_new()
+  var mappings:FixedArray[u8,256]=fixed_new()
+  var sources:FixedArray[u32,32]=fixed_new()
+  var files:FixedArray[u32,32]=fixed_new()
+  var rows:FixedArray[u32,5]=fixed_new()
+  let ok=ts_map(s:b"{\x22version\x22:\x223\x22,\x22sources\x22:[\x22app.ts\x22],\x22mappings\x22:\x22AAAA\x22}",bundle:b"window",paths:b"app.ts",ends:ends.as_slice(),edit tmp:tmp.as_mut_slice(),edit mappings:mappings.as_mut_slice(),edit sources:sources.as_mut_slice(),edit files:files.as_mut_slice(),edit rows:rows.as_mut_slice())
+  return not ok

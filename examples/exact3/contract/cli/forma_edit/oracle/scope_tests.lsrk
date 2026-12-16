@@ -1,0 +1,24 @@
+pub fn test_cli_fe_scope_aliases() -> bool:
+	var keys: FixedArray[u32,4]=fixed_new()
+	var result: FixedArray[u32,7]=fixed_new()
+	keys[0]=2
+	keys[1]=1
+	keys[2]=1
+	keys[3]=3
+	if cli_fe_scope(keys: keys.as_slice(),key: 1,raw: 2,design: 4,replay: 4,cache: 9,edit result: result.as_mut_slice())!=7: return false
+	if result[0]!=1 or result[1]!=1 or result[2]!=9 or result[3]!=0 or result[4]!=1 or result[5]!=1 or result[6]!=1: return false
+	if cli_fe_scope(keys: keys.as_slice(),key: 7,raw: 2,design: 4,replay: CLI_FE_NONE,cache: 9,edit result: result.as_mut_slice())!=7: return false
+	if result[0]!=0 or result[1]!=0: return false
+	if cli_fe_scope(keys: keys.as_slice(),key: 1,raw: 2,design: 4,replay: 7,cache: 9,edit result: result.as_mut_slice())!=-4: return false
+	if cli_fe_scope_return(cache: 7,borrowed: 8,design: 0)!=-2 or cli_fe_scope_return(cache: 7,borrowed: 7,design: 3)!=4: return false
+	return cli_fe_scope_return(cache: CLI_FE_NONE,borrowed: 7,design: 0)==-2
+
+pub fn test_cli_fe_scope_limits() -> bool:
+	var keys: FixedArray[u32,2]=fixed_new()
+	var result: FixedArray[u32,5]=fixed_new()
+	if cli_fe_scope(keys: keys.as_slice().take(1),key: 0,raw: 0,design: 0,replay: 0,cache: 0,edit result: result.as_mut_slice())!=-2: return false
+	if cli_fe_scope(keys: keys.as_slice(),key: 0,raw: 0,design: 0,replay: 0,cache: CLI_FE_NONE,edit result: result.as_mut_slice())!=-2: return false
+	for n in 0..<5:
+		if cli_fe_scope(keys: keys.as_slice(),key: 0,raw: 0,design: 0,replay: 0,cache: 0,edit result: result.as_mut_slice().take_mut(n))!=-1: return false
+	keys[1]=CLI_FE_NONE
+	return cli_fe_scope(keys: keys.as_slice(),key: 0,raw: 0,design: 0,replay: 0,cache: 0,edit result: result.as_mut_slice())==-2

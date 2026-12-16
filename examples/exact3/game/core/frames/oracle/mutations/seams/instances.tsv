@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+instances.lsrk	27	1	spare.len!=start or start%2!=0	true	refused
+instances.lsrk	27	1	or	and	refused
+instances.lsrk	27	1	!=	==	refused
+instances.lsrk	28	1	>	>=	refused
+instances.lsrk	32	1	count>0	true	refused
+instances.lsrk	37	1	false	true	refused
+instances.lsrk	37	1	held.owner>=start/2	true	refused
+instances.lsrk	42	1	kind==0	false	refused
+instances.lsrk	49	1	lo==hi	true	refused
+instances.lsrk	49	1	lo==hi	false	refused
+instances.lsrk	49	1	==	!=	refused
+instances.lsrk	58	1	not	(removed)	refused
+instances.lsrk	58	1	not rows.push(GcFramesPiece(owner:, kind:, value: amount, before: 0, changed: false))	false	refused
+instances.lsrk	68	1	not duplicate.push(rows.at(i).owner)	true	refused
+instances.lsrk	68	1	not	(removed)	refused
+instances.lsrk	74	1	!=	==	refused
+instances.lsrk	74	1	>	>=	refused
+instances.lsrk	74	1	false	true	refused
+instances.lsrk	83	1	!=	==	refused
+instances.lsrk	87	1	not	(removed)	refused
+instances.lsrk	88	1	false	true	SURVIVED
+instances.lsrk	89	1	not	(removed)	refused
+instances.lsrk	89	1	not bank.push(decl)	true	refused
+instances.lsrk	98	1	gc_frames_stage_word(edit pool:, edit rows: buffers, edit slots:, edit decl:, edit work: probes, bits:)!=1	true	refused
+instances.lsrk	98	1	false	true	SURVIVED
+instances.lsrk	103	1	<	<=	refused
+instances.lsrk	105	1	==	!=	refused
+instances.lsrk	108	1	i>0	true	refused
+instances.lsrk	108	1	>	>=	refused
+instances.lsrk	111	1	spare.at(i-1)!=spare.at(i)	false	refused
+instances.lsrk	114	1	and	or	SURVIVED
+instances.lsrk	114	1	==	!=	SURVIVED
+instances.lsrk	114	1	==	!=	SURVIVED
+instances.lsrk	116	1	prior.owner>=row.owner	true	refused
+instances.lsrk	118	1	false	true	SURVIVED
+instances.lsrk	124	1	!=	==	refused
+instances.lsrk	124	1	!=	==	refused
+instances.lsrk	130	1	decl.hint.changed or seed==3	true	refused
+instances.lsrk	133	1	gc_decl_clear(edit pool:, edit rows: buffers, edit slots:, edit life:, edit decl:, edit trace: drops)!=1	true	refused
+instances.lsrk	133	1	!=	==	refused

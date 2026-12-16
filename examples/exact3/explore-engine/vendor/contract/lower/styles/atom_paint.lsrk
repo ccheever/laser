@@ -1,0 +1,82 @@
+// Each selected paint state carries a counted local name, a state
+// tag and a counted literal stream. Compose and sort the actual keys
+// before emitting the object. Later duplicate keys replace only rows.
+fn cl_atom_paint_key(name: Slice[u8], tag, p: u32, edit keys: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var suffix: u32=0
+  if tag==1: suffix=6
+  if tag==2: suffix=8
+  if name.len>CL_NONE-suffix: return CL_NONE
+  var cursor: FixedArray[u32,2]=fixed_new()
+  cursor[0]=p
+  if not base_write_le(edit dst: keys, edit state: cursor.as_mut_slice(), x: as_u64(name.len+suffix), n: 4): return CL_NONE
+  if not base_append(s: name, edit dst: keys, edit state: cursor.as_mut_slice()): return CL_NONE
+  if tag==1: return cl_put(edit dst: keys, pos: cursor[0], part: b":hover")
+  if tag==2: return cl_put(edit dst: keys, pos: cursor[0], part: b":checked")
+  return cursor[0]
+
+// A slot holds the qualified key offset and the corresponding input
+// row offset. Equal keys replace a slot without growing the index.
+fn cl_atom_paint_insert(keys: Slice[u8], offset, value: u32, edit plan: Arena[u64]) -> bool:
+  facets no_gc, fuel
+  let name=keys.tail(offset+4).take(keys.read_u32_le(offset))
+  let entry=(as_u64(value)<<32)|as_u64(offset)
+  var low: u32=0
+  var high=plan.len
+  while low<high:
+    let mid=low+(high-low)/2
+    let pos=as_u32(plan.at(mid))
+    let order=base_compare(a: keys.tail(pos+4).take(keys.read_u32_le(pos)), b: name)
+    if order==0:
+      plan[mid]=entry
+      return true
+    if order<0: low=mid+1
+    else: high=mid
+  var last=plan.len
+  if not plan.push(entry): return false
+  while last>low:
+    let previous=plan.at(last-1)
+    plan[last]=previous
+    last-=1
+  plan[low]=entry
+  return true
+
+fn cl_atom_paint_emit(input, keys: Slice[u8], plan: Arena[u64], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var cursor: FixedArray[u32,2]=fixed_new()
+  for i in 0..<plan.len:
+    let slot=plan.at(i)
+    let at=as_u32(slot)
+    let value=as_u32(slot>>32)
+    let key=keys.tail(at).take(4+keys.read_u32_le(at))
+    let body=input.tail(value).take(4+input.read_u32_le(value))
+    if not base_append(s: key, edit dst:, edit state: cursor.as_mut_slice()): return CL_NONE
+    if not base_append(s: body, edit dst:, edit state: cursor.as_mut_slice()): return CL_NONE
+  return cursor[0]
+
+@export_abi
+pub fn cl_styles_atom_paint(input: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var plan: Arena[u64]=arena_new(0)
+  var keys: Arena[u8]=arena_new(0)
+  var p: u32=0
+  var q: u32=0
+  while p<input.len:
+    if input.len-p<9: return CL_NONE
+    let size=input.read_u32_le(p)
+    if size>input.len-p-9: return CL_NONE
+    let name=input.tail(p+4).take(size)
+    let tag=as_u32(input[p+4+size])
+    if tag>2 or not cl_text(name): return CL_NONE
+    p+=5+size
+    let count=input.read_u32_le(p)
+    if count>input.len-p-4: return CL_NONE
+    if q>CL_NONE-12 or size>CL_NONE-12-q: return CL_NONE
+    while keys.len<q+12+size:
+      if not keys.push(0): return CL_NONE
+    let end=cl_atom_paint_key(name:, tag:, p: q, edit keys: keys.as_mut_slice())
+    if end==CL_NONE: return CL_NONE
+    if not cl_atom_paint_insert(keys: keys.as_slice().take(end), offset: q, value: p, edit plan:): return CL_NONE
+    q=end
+    p+=4+count
+  return cl_atom_paint_emit(input:, keys: keys.as_slice().take(q), plan:, edit dst:)

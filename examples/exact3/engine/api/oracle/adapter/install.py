@@ -75,6 +75,12 @@ lock=lock[:at]+lock[at:].replace(' "exact-core-engine",',' "exact-collection-doo
 (root/'Cargo.lock').write_text(lock[:at]+' "ea-k",\n'+lock[at:]+f'\n[[package]]\nname = "ea-k"\nversion = "{version}"\n')
 
 lib = (stock/'lib.rs').read_text()
+# Remove the private untagged derive and the conversions used by it.
+start=lib.index('#[derive(Clone, Copy, Serialize, Deserialize)]\n#[serde(try_from = "ArrivalRecord"')
+lib=lib[:start]+'#[derive(Clone, Copy)]\n'+lib[lib.index('pub struct Arrival',start):]
+lib=lib[:lib.index('#[derive(Serialize, Deserialize)]\n#[serde(untagged)]')]+lib[lib.index('impl Arrival {'):]
+lib=lib[:lib.index('impl TryFrom<ArrivalRecord>')]+lib[lib.index('impl From<Arrival> for f64'):]
+lib+=Path('oracle/adapter/clock.rs').read_text()
 lib = splice(lib,'fn try_from(ms: f64)',"""
     let bits=ea_k::ea_checked_reading(ms.to_bits()).unwrap();
     let ingress_bits=NonZeroU64::new(bits).ok_or("supply a finite reading on the session clock")?;
@@ -197,6 +203,10 @@ view=splice(view,'pub fn layout_env(', """
     LayoutEnv{safe_area:[top,right,bottom,left],viewport:[s.width,s.height],
         keyboard_height:s.keyboard_height,fold:s.fold,regions:s.regions}
 """)
+messages=re.findall(r'if code==(\d+): return ea_copy\(src: b("[^"]+"), edit dst:\)',Path('viewport.lsrk').read_text())
+assert [int(i) for i,_ in messages]==list(range(1,12))
+view+='\nconst EA_MESSAGES:[&str;11]=['+','.join(text for _,text in messages)+'];\n'
+view+=Path('oracle/view_fields.rs').read_text()
 view += (Path(__file__).parent/'viewport.rs').read_text()
 for part,ty in enumerate(['ViewportSample','ViewportFold','LayoutRegions']):
     val=['*self','ViewportSample{fold:*self,..Default::default()}','ViewportSample{regions:*self,..Default::default()}'][part]
@@ -240,21 +250,10 @@ draw=splice(draw,'pub fn new(incarnation:', """
     Self{incarnation:DrawStamp(w[0]),shown}
 """)
 draw=splice(draw,'pub fn advance(', """
-    static SERIAL: std::sync::Mutex<u64>=std::sync::Mutex::new(0);
-    let mut guard=None;
-    let mut words=[0;2];
-    let mut done=0;
-    loop {
-        done=ea_k::ea_draw_step(self.0,done,&mut words).unwrap();
-        match done {
-            0=>break,
-            1=>{let serial=SERIAL.lock().unwrap();words[0]=*serial;guard=Some(serial);}
-            3=>{*guard.take().unwrap()=words[0];}
-            4=>drop(guard.take()),
-            _=>panic!("drawing identity space exhausted")
-        }
-    }
-    DrawIncarnation{session:self.0,stamp:DrawStamp(words[1])}
+    static SERIAL:std::sync::Mutex<ea_k::EaSerial>=std::sync::Mutex::new(ea_k::EaSerial{value:0});
+    let stamp=ea_k::ea_reserve(&mut *SERIAL.lock().unwrap()).unwrap();
+    assert_ne!(stamp,0,"drawing identity space exhausted");
+    DrawIncarnation{session:self.0,stamp:DrawStamp(stamp)}
 """)
 draw=splice(draw,'fn eq(', 'ea_k::ea_stamp_equal(self.0,other.0).unwrap()')
 draw=splice(draw,'pub fn for_incarnation(', """

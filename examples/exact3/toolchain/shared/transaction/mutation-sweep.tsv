@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/transaction/xtc_transaction.lsrk	24	1	>=	>	refused	1	requires kind>=1 and kind<=10 and object>=1 and result<=2
+shared/transaction/xtc_transaction.lsrk	40	1	>=	>	refused	1	requires domain>=1 and channel>=1 and root_text>=1 and targets_sha256>=1
+shared/transaction/xtc_transaction.lsrk	47	1	!=	==	refused	2	if row.result!=0 or kind!=row.kind or object!=row.object or ticket!=row.ticket: return false
+shared/transaction/xtc_transaction.lsrk	54	1	row.timestamp_floor_keys==0	false	refused	1	if row.timestamp_floor_keys==0: return count==0
+shared/transaction/xtc_transaction.lsrk	54	1	==	!=	refused	2	if row.timestamp_floor_keys==0: return count==0
+shared/transaction/xtc_transaction.lsrk	55	1	!=	==	refused	1	return valid and count<=32 and (count!=0 or row.timestamp_seq_floor==0)

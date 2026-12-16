@@ -1,0 +1,28 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "attempts": [
+    {
+      "stage": "exact-cli with the joined library",
+      "output": [
+        "= note: rust-lld: error: undefined symbol: laser_ses_edit_image",
+        "rust-lld: error: undefined symbol: laser_ses_edit_writer",
+        "rust-lld: error: undefined symbol: laser_ses_edit_capacity",
+        "rust-lld: error: undefined symbol: laser_ses_edit_resource",
+        "error: could not compile `exact-cli` (bin \"exact\") due to 1 previous error"
+      ]
+    },
+    {
+      "stage": "exact-cli with the joined library",
+      "output": [
+        "= note: rust-lld: error: undefined symbol: laser_ses_edit_image",
+        "rust-lld: error: undefined symbol: laser_ses_edit_writer",
+        "rust-lld: error: undefined symbol: laser_ses_edit_capacity",
+        "rust-lld: error: undefined symbol: laser_ses_edit_resource",
+        "rust-lld: error: undefined symbol: laser_ses_sources_path_add",
+        "rust-lld: error: undefined symbol: laser_ses_sources_path_rank",
+        "error: could not compile `exact-cli` (bin \"exact\") due to 1 previous error"
+      ]
+    }
+  ]
+}

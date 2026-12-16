@@ -1,0 +1,62 @@
+@export_abi
+pub fn cp_styles_href(word:Slice[u8], native:bool) -> bool:
+	if base_validate(word)!=as_u64(word.len): return false
+	if word.len==0: return true
+	if word[0]==35 and not native: return true
+	if word[0]==47 and (word.len==1 or word[1]!=47): return true
+	for i in 0..<word.len:
+		let c=word[i]
+		if c==58: return i!=0
+		if c>=65 and c<=90: continue
+		if c>=97 and c<=122: continue
+		if i==0: return false
+		if c>=48 and c<=57: continue
+		if c!=43 and c!=45 and c!=46: return false
+	return false
+
+@export_abi
+pub fn cp_styles_with_support(hidden,paint,session:bool, resources:Slice[u32]) -> u32:
+	if hidden: return 1
+	if paint: return 2
+	if session: return 3
+	for i in 0..<resources.len:
+		let kind=resources[i]
+		if kind>4: return 8
+		if kind!=0: return kind+3
+	return 0
+
+// Binding tags 3, 4, 5 denote ordinary, linked and cleared styles.
+@export_abi
+pub fn cp_linked_declaration(style,known,literal:bool, tag:u32) -> u32:
+	if not style or not known or not literal: return 0
+	if tag==4: return 1
+	if tag==5: return 2
+	return 0
+
+@export_abi
+pub fn cp_linked_literal(tag:u32) -> bool:
+	return tag==1
+
+@export_abi
+pub fn cp_names_text_style(font,literal:bool, tag:u32, named,linked,alternatives:bool) -> bool:
+	if not font: return false
+	if literal: return (tag==3 or tag==4) and named
+	return linked and alternatives
+
+// Nodes have a packed parent, order and arm presence. The fourth
+// argument is separate so a failed filter never publishes an order.
+@export_abi
+pub fn cp_mount_order(nodes,span:Slice[u64], edit filtered:Slice[u64], edit work:Slice[u64], edit order:Slice[u64], edit res:Slice[u64]) -> u32:
+	if nodes.len%3!=0 or filtered.len<nodes.len: return CORE_OUT_OF_BOUNDS
+	let n=nodes.len/3
+	var size:u32=0
+	for i in 0..<n:
+		let j=i*3
+		if nodes[j]>as_u64(n) or nodes[j+1]>0xffffffff or nodes[j+2]>1: return CORE_INVALID_PLAN
+		if nodes[j+2]==1: continue
+		filtered[size]=as_u64(i)
+		filtered[size+1]=nodes[j]
+		filtered[size+2]=nodes[j+1]
+		size+=3
+	let rows=filtered.take(size)
+	return core_keyed_schedule(nodes:rows,span:,edit work:,edit order:,edit res:)

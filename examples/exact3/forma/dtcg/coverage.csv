@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/import/dtcg.rs,945,src,untouched,0,,dtcg
+forma/src/import/dtcg.rs,945,src,partial,1,names.lsrk pointers.lsrk extend.lsrk merge.lsrk,"Reader names, kind mapping, pointer and alias resolution, token shape and group inheritance. Differential slice only."
 forma/src/import/dtcg/kinds.rs,492,src,untouched,0,,dtcg
 forma/src/import/dtcg/pen.rs,804,src,untouched,0,,dtcg
 forma/src/import/dtcg/plan.rs,547,src,untouched,0,,dtcg

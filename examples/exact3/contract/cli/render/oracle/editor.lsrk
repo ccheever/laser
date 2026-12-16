@@ -1,0 +1,76 @@
+from "context.lsrk" import CliOverlay, cli_overlay_set, cli_held_contract_text
+from "excerpt.lsrk" import cli_excerpt
+
+// Only the argument grammar exercised by unsaved.rs. The two path IDs
+// are interned in the fixture. A name can itself be spelled "--stdin".
+fn cli_fixture_target(args: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	var held: u32=0
+	var name=false
+	var member=false
+	var entry=false
+	for i in 0..<args.len:
+		if args[i]!=0: continue
+		let arg=args.tail(start).take(i-start)
+		start=i+1
+		if name:
+			name=false
+			continue
+		if member:
+			if arg.len!=16 or not arg.eq_at(0,b"lib/row.contract"): return 3
+			member=false
+			held=2
+			continue
+		if arg.len==6 and arg.eq_at(0,b"--name"): name=true
+		if arg.len==7 and arg.eq_at(0,b"--entry"): entry=true
+		if arg.len==7 and arg.eq_at(0,b"--stdin"):
+			if held!=0: return 3
+			held=1
+		if arg.len==10 and arg.eq_at(0,b"--stdin-as"):
+			if held!=0: return 3
+			member=true
+	if member or name or (held!=0 and entry): return 3
+	return held
+
+fn cli_fixture_quote(text, expected: Slice[u8], phase, line, col, end_col: u32) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	if cli_excerpt(has_file: true,line:,col:,end_col:,phase: 0,text: b"",edit dst: dst.as_mut_slice())!=-4: return false
+	if phase==3:
+		if cli_excerpt(has_file: true,line:,col:,end_col:,phase: 1,text: b"",edit dst: dst.as_mut_slice())!=-5: return false
+	let n=cli_excerpt(has_file: true,line:,col:,end_col:,phase:,text:,edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn cli_fixture_editor(args, app, row, input, replies: Slice[u8], target, status: u32) -> bool:
+	facets no_gc, fuel
+	let held=cli_fixture_target(args)
+	if held==3: return status==2 and replies.len==0
+	if held!=target or status>1 or replies.len==0: return false
+	var overlays: Arena[CliOverlay]=arena_new(0)
+	if held!=0:
+		if not cli_overlay_set(edit overlays:,store: 0,raw: held,key: held,text: 0): return false
+	var at: u32=0
+	var refused=false
+	while at<replies.len:
+		let header=replies.tail(at)
+		if header.len<20: return false
+		let tag=header.read_u32_le(0)
+		let line=header.read_u32_le(4)
+		let col=header.read_u32_le(8)
+		let end_col=header.read_u32_le(12)
+		let size=header.read_u32_le(16)
+		at+=20
+		if size>replies.len-at: return false
+		let expected=replies.tail(at).take(size)
+		at+=size
+		if tag>=2: refused=true
+		let key=(tag%2)+1
+		let hit=cli_held_contract_text(overlays:,store: 0,key:)
+		if hit==0:
+			if not cli_fixture_quote(text: input,expected:,phase: 2,line:,col:,end_col:): return false
+		else if key==1:
+			if not cli_fixture_quote(text: app,expected:,phase: 3,line:,col:,end_col:): return false
+		else:
+			if not cli_fixture_quote(text: row,expected:,phase: 3,line:,col:,end_col:): return false
+	return refused==(status==1)

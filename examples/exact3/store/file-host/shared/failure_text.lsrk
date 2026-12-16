@@ -1,0 +1,42 @@
+// The control word returned by fh_names_state reserves two independent
+// payloads. Tag 5 is access denied. Other stop causes become host errors.
+pub record FailureText:
+	first: u32
+	first_bytes: u32
+	stop: u32
+	stop_bytes: u32
+
+pub fn failure_empty() -> FailureText:
+	return FailureText(first: 0,first_bytes: 0,stop: 0,stop_bytes: 0)
+
+pub fn failure_save(edit state: FailureText, edit first: Slice[u8], edit stop: Slice[u8], flags: u32, kind: u32, text: Slice[u8]) -> bool:
+	requires flags<=3 and kind!=0
+	facets fuel
+	let prefix=b"the native writer stopped after a failed file operation ("
+	let suffix=b"); reopen the store"
+	let save_first=flags%2==1 and state.first==0
+	let save_stop=flags>=2 and state.stop==0
+	if save_first and text.len>first.len: return false
+	if save_stop and as_u64(prefix.len)+as_u64(text.len)+as_u64(suffix.len)>as_u64(stop.len): return false
+	if save_first:
+		for i in 0..<text.len:
+			first[i]=text[i]
+		state.first=kind
+		state.first_bytes=text.len
+	if save_stop:
+		for i in 0..<prefix.len:
+			stop[i]=prefix[i]
+		for i in 0..<text.len:
+			stop[prefix.len+i]=text[i]
+		for i in 0..<suffix.len:
+			stop[prefix.len+text.len+i]=suffix[i]
+		state.stop=4
+		if kind==5: state.stop=5
+		state.stop_bytes=prefix.len+text.len+suffix.len
+	return true
+
+pub fn failure_reset(edit state: FailureText) -> bool:
+	if state.stop!=0: return false
+	state.first=0
+	state.first_bytes=0
+	return true

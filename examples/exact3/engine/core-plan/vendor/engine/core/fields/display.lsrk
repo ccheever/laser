@@ -1,0 +1,211 @@
+// Field bindings and the fields a displayed node interprets
+// (src/scene_delta_properties.rs). The session performs the writes a
+// publication plan names; K decides which writes a binding makes.
+const CORE_STRING_TEST_ID: u32=0
+const CORE_STRING_SEMANTIC_TAG: u32=1
+const CORE_STRING_ROLE_TOKENS: u32=6
+const CORE_STRING_IMAGE_SOURCE: u32=10
+
+// scene_delta::Field tags in declaration order.
+const CORE_FIELD_HOST_STYLE: u32=0
+const CORE_FIELD_BORDER: u32=1
+const CORE_FIELD_TEXT: u32=2
+const CORE_FIELD_ROLE: u32=3
+const CORE_FIELD_HEADING: u32=4
+const CORE_FIELD_STYLE: u32=5
+const CORE_FIELD_STRING: u32=6
+const CORE_FIELD_COLUMN: u32=7
+const CORE_OPERAND_ABSENT: u32=5
+
+// The first write of a publication.
+const CORE_PUBLISH_MISMATCH: u32=0
+const CORE_PUBLISH_HOST_PAINT: u32=1
+const CORE_PUBLISH_HEADING: u32=2
+const CORE_PUBLISH_STYLE: u32=3
+const CORE_PUBLISH_STYLE_CLEAR: u32=4
+const CORE_PUBLISH_TEXT: u32=5
+const CORE_PUBLISH_STRING: u32=6
+const CORE_PUBLISH_ROLE: u32=7
+const CORE_PUBLISH_CLEAR_HEADING: u32=8
+const CORE_PUBLISH_CLEAR_STRING: u32=9
+
+// The name index change after an accepted write.
+const CORE_NAMES_NONE: u32=0
+const CORE_NAMES_SHOW: u32=1
+const CORE_NAMES_RENAME: u32=2
+const CORE_NAMES_UNNAME: u32=3
+
+// Properties::navigation_mode: 3 is a type mismatch.
+@export_abi
+pub fn core_fields_navigation_mode(text: Slice[u8]) -> u32:
+	facets no_gc
+	if text.len==4 and text.eq_at(0,b"auto"): return 0
+	if text.len==4 and text.eq_at(0,b"none"): return 1
+	if text.len==11 and text.eq_at(0,b"transparent"): return 2
+	return 3
+
+// Field::border: the property byte (property id with the written bit at
+// 7) of a bound border width or style side, or all ones for no field.
+@export_abi
+pub fn core_field_border(property: u32, written: bool) -> u32:
+	facets no_gc
+	if property<36 or property>43: return CORE_FIELDS_ABSENT
+	var bits=property
+	if written: bits=bits|128
+	return bits
+
+// A refused text or lookup-name binding clears the value.
+@export_abi
+pub fn core_field_unsets_on_refusal(tag, kind: u32) -> bool:
+	facets no_gc
+	return tag==CORE_FIELD_TEXT or (tag==CORE_FIELD_STRING and kind==CORE_STRING_TEST_ID)
+
+// str::trim().is_empty(): every scalar is Unicode White_Space.
+@export_abi
+pub fn core_field_blank(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<text.len:
+		let next=base_scalar(s: text, at:)
+		if as_u32(next)==0xffffffff: return false
+		if not base_whitespace(as_u32(next)): return false
+		at=as_u32(next>>32)
+	return true
+
+fn core_field_ascii_space(b: u8) -> bool:
+	facets no_gc
+	return b==32 or b==9 or b==10 or b==12 or b==13
+
+fn core_field_lower(b: u8) -> u8:
+	facets no_gc
+	if b>=65 and b<=90: return b+32
+	return b
+
+fn core_field_token_equal(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if core_field_lower(a[i])!=core_field_lower(b[i]): return false
+	return true
+
+// The role a role binding's token list names: the first ASCII-whitespace
+// word, in order, equal ignoring ASCII case to a product token, which is
+// the first such token in table order. The table holds rows of u32 role,
+// u32 length and the token's bytes. Bit 32 says a role was found; bit 33
+// reports a malformed table.
+@export_abi
+pub fn core_field_role(text, roles: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<text.len:
+		while at<text.len and core_field_ascii_space(text[at]):
+			at+=1
+		var end=at
+		while end<text.len and not core_field_ascii_space(text[end]):
+			end+=1
+		if end>at:
+			let word=text.tail(at).take(end-at)
+			var pos: u32=0
+			while pos<roles.len:
+				if roles.len-pos<8: return 1<<33
+				let role=roles.read_u32_le(pos)
+				let len=roles.read_u32_le(pos+4)
+				if len>roles.len-pos-8: return 1<<33
+				if core_field_token_equal(a: roles.tail(pos+8).take(len), b: word): return (1<<32)|as_u64(role)
+				pos+=8+len
+		at=end
+	return 0
+
+// Field::publish_selected. The first write (low byte), the name index
+// change after it (second byte), and bit 16 when a bound border edge also
+// writes its style choice. Operand tags follow columns.lsrk; 5 is absent.
+// A role binding's text, absent or blank, clears its tokens and role.
+@export_abi
+pub fn core_field_publish(tag, kind, operand: u32, styles: bool) -> u32:
+	facets no_gc
+	var field=tag
+	var edge: u32=0
+	if tag==CORE_FIELD_BORDER and styles:
+		field=CORE_FIELD_STYLE
+		edge=65536
+	let text=operand==CORE_OPERAND_TEXT
+	let absent=operand==CORE_OPERAND_ABSENT
+	var first=CORE_PUBLISH_MISMATCH
+	if field==CORE_FIELD_HOST_STYLE and styles and not absent:
+		if operand==CORE_OPERAND_NUMBER or text: first=CORE_PUBLISH_HOST_PAINT
+	else:
+		if field==CORE_FIELD_STYLE and styles:
+			if absent:
+				first=CORE_PUBLISH_STYLE_CLEAR
+			else:
+				if operand==CORE_OPERAND_NUMBER or operand==CORE_OPERAND_BOOL or text: first=CORE_PUBLISH_STYLE
+		else:
+			if field==CORE_FIELD_HEADING and operand==CORE_OPERAND_LEVEL: first=CORE_PUBLISH_HEADING
+			if field==CORE_FIELD_HEADING and absent: first=CORE_PUBLISH_CLEAR_HEADING
+			if field==CORE_FIELD_TEXT and (text or absent): first=CORE_PUBLISH_TEXT
+			if field==CORE_FIELD_ROLE and (text or absent): first=CORE_PUBLISH_ROLE
+			if field==CORE_FIELD_STRING and text: first=CORE_PUBLISH_STRING
+			if field==CORE_FIELD_STRING and absent: first=CORE_PUBLISH_CLEAR_STRING
+	if first==CORE_PUBLISH_MISMATCH: return CORE_PUBLISH_MISMATCH
+	var names=CORE_NAMES_NONE
+	if field==CORE_FIELD_TEXT: names=CORE_NAMES_SHOW
+	if field==CORE_FIELD_STRING and kind==CORE_STRING_TEST_ID:
+		if text: names=CORE_NAMES_RENAME
+		if absent: names=CORE_NAMES_UNNAME
+	return first|(names<<8)|edge
+
+// DisplayFields::authored_role: bit 32 says a role is shown.
+@export_abi
+pub fn core_fields_authored_role(has_role: bool, role, default: u32, labelled, decorative: bool, none: u32) -> u64:
+	facets no_gc
+	if decorative and (not has_role or role==default) and not labelled: return (1<<32)|as_u64(none)
+	if has_role and role!=default: return (1<<32)|as_u64(role)
+	return 0
+
+// TextNode::image: the source's kind (0 web, 1 bundled, 2 symbol) in the
+// low byte and, for a symbol, the offset of its name in the second; all
+// ones where the node has no image source.
+@export_abi
+pub fn core_fields_image_kind(record: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let span=core_fields_string(record:, kind: CORE_STRING_IMAGE_SOURCE)
+	if span==18446744073709551615: return CORE_FIELDS_ABSENT
+	let source=record.tail(as_u32(span)).take(as_u32(span>>32))
+	if source.len>=7 and source.eq_at(0,b"symbol:"): return 2|(7<<8)
+	if source.len>=8 and source.eq_at(0,b"https://"): return 0
+	if source.len>=7 and source.eq_at(0,b"http://"): return 0
+	return 1
+
+// TextNode::paint_position_for. Bit 0 says a position is painted, bit 1
+// the layout's relative flag and bit 2 the host policy.
+@export_abi
+pub fn core_fields_paint_position(record: Slice[u8], laid_out, parent, sticky, relative, host_policy, authored_tag: bool) -> u32:
+	facets no_gc, fuel
+	if not laid_out or not parent: return 0
+	if authored_tag:
+		let tag=core_fields_string(record:, kind: CORE_STRING_SEMANTIC_TAG)
+		if tag!=18446744073709551615 and (tag>>32)==6 and record.tail(as_u32(tag)).take(6).eq_at(0,b"dialog"): return 0
+	var policy=false
+	if not sticky:
+		if host_policy:
+			policy=true
+		else:
+			let source=core_fields_string(record:, kind: CORE_STRING_IMAGE_SOURCE)
+			if source!=18446744073709551615 and (source>>32)>=7 and record.tail(as_u32(source)).take(7).eq_at(0,b"symbol:"): policy=true
+	if not relative and not policy: return 0
+	var bits: u32=1
+	if relative: bits=bits|2
+	if policy: bits=bits|4
+	return bits
+
+// display_fields' heading: present when the role tokens are exactly
+// "heading", at the node's level or 2. Bit 32 says present.
+@export_abi
+pub fn core_fields_heading(record: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let tokens=core_fields_string(record:, kind: CORE_STRING_ROLE_TOKENS)
+	if tokens==18446744073709551615 or (tokens>>32)!=7: return 0
+	if not record.tail(as_u32(tokens)).take(7).eq_at(0,b"heading"): return 0
+	let level=core_fields_word(record:, part: CORE_FIELDS_LEVEL)
+	if level==0: return (1<<32)|2
+	return level

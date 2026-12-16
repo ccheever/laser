@@ -1,0 +1,197 @@
+// Counts at the start of the choice are restored before every arm.
+// The join takes each maximum independently. Repeated and duplicate
+// errors retain their own first occurrence for Rust's priority order.
+record ClControlsChoice:
+  end: u32
+  next: u32
+  fields: u32
+  actions: u32
+  cancels: u32
+  max_fields: u32
+  max_actions: u32
+  max_cancels: u32
+
+record ClControlsShape:
+  first: u32
+  duplicate: u32
+  repeated: u32
+  cancel: u32
+  invalid: u32
+  reason: u32
+  words: u32
+  repeats: u32
+  actions: u32
+  cancels: u32
+
+fn cl_controls_hides(q: Slice[u8], list, id: u32, target, action, hide: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let row=cl_controls_find(q:, list:, names: target, last: true)
+  if row==0: return false
+  let to=cl_controls_child(q:, p: row)
+  if as_u32(q[to+4])!=1: return true
+  let how=cl_controls_find(q:, list:, names: action, last: true)
+  if how==0: return false
+  let v=cl_controls_child(q:, p: how)
+  if as_u32(q[v+4])!=1: return true
+  return cl_same(a: q.tail(to+9).take(q.read_u32_le(to+5)), b: q.tail(id+9).take(q.read_u32_le(id+5))) and cl_same(a: q.tail(v+9).take(q.read_u32_le(v+5)), b: hide)
+
+fn cl_controls_shape(q: Slice[u8], nodes, id: u32, dialog: bool, edit shape: ClControlsShape) -> bool:
+  facets no_gc, fuel
+  var choices: Arena[ClControlsChoice]=arena_new(0)
+  var p=cl_controls_child(q:, p: nodes)
+  var repeat_end: u32=0
+  var fields: u32=0
+  var actions: u32=0
+  var cancels: u32=0
+  while p<q.read_u32_le(nodes) or choices.len!=0:
+    if choices.len>0:
+      let top=choices.len-1
+      var f=choices.at(top)
+      if p==f.next:
+        if fields>f.max_fields: f.max_fields=fields
+        if actions>f.max_actions: f.max_actions=actions
+        if cancels>f.max_cancels: f.max_cancels=cancels
+        if p==f.end:
+          fields=f.max_fields
+          actions=f.max_actions
+          cancels=f.max_cancels
+          choices.pop()
+          continue
+        fields=f.fields
+        actions=f.actions
+        cancels=f.cancels
+        f.next=q.read_u32_le(p)
+        choices[top]=f
+        p=cl_controls_child(q:, p: p)
+        continue
+    let kind=as_u32(q[p+4])
+    let end=q.read_u32_le(p)
+    if kind==0 or (kind>=5 and kind<=8):
+      if kind==8 and end>repeat_end: repeat_end=end
+      p=cl_controls_child(q:, p: p)
+      continue
+    if kind>=2 and kind<=4:
+      let arm=cl_controls_child(q:, p: p)
+      if arm<end:
+        let frame=ClControlsChoice(end:, next: q.read_u32_le(arm), fields:, actions:, cancels:, max_fields: 0, max_actions: 0, max_cancels: 0)
+        if not choices.push(frame): return false
+        p=cl_controls_child(q:, p: arm)
+      else:
+        p=end
+      continue
+    if kind==1:
+      let tag=q.tail(p+9).take(q.read_u32_le(p+5))
+      let list=cl_controls_child(q:, p: p)
+      let ty=cl_controls_literal(q:, list:, name: b"type")
+      var why: u32=0
+      if cl_same(a: tag, b: b"text"):
+        shape.words+=1
+      else if cl_same(a: tag, b: b"input") and (ty==0 or cl_controls_one(s: q.tail(ty+9).take(q.read_u32_le(ty+5)), words: b"text|email|password|url|search|tel|number")):
+        shape.words+=1
+        if shape.first==0: shape.first=p
+        if p<repeat_end and shape.repeated==0: shape.repeated=p
+        if fields>0 and shape.duplicate==0: shape.duplicate=p
+        fields+=1
+      else if cl_same(a: tag, b: b"button"):
+        if p<repeat_end: shape.repeats=1
+        var hides=true
+        if id!=0:
+          if dialog:
+            hides=cl_controls_hides(q:, list:, id:, target: b"commandfor", action: b"command", hide: b"close")
+          else:
+            hides=cl_controls_hides(q:, list:, id:, target: b"popovertarget", action: b"popovertargetaction", hide: b"hide")
+        if cl_controls_find(q:, list: list, names: b"press", last: false)!=0:
+          actions+=1
+          if not hides: why=1
+        else:
+          if not hides: why=2
+          else if p<repeat_end: why=3
+          if cancels!=0 and shape.cancel==0: shape.cancel=p
+          cancels+=1
+      else:
+        why=4
+      if why!=0 and shape.invalid==0:
+        shape.invalid=p
+        shape.reason=why
+    p=end
+  shape.actions=actions
+  shape.cancels=cancels
+  return true
+
+fn cl_controls_closedby(q: Slice[u8], list, id: u32, alert: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let v=cl_controls_literal(q:, list:, name: b"closedby")
+  if v==0 or cl_same(a: q.tail(v+9).take(q.read_u32_le(v+5)), b: b"any") or (alert and cl_same(a: q.tail(v+9).take(q.read_u32_le(v+5)), b: b"closerequest")): return 0
+  let n=cl_controls_error(edit dst:, at: 0, fmt: b"lower-alertdialog\x00alertdialog `dialog` `\x01` cannot take `closedby=\"\x02\"`: ", x: q.tail(id+9).take(q.read_u32_le(id+5)), y: q.tail(v+9).take(q.read_u32_le(v+5)))
+  if not alert:
+    return cl_put(edit dst:, pos: n, part: b"with no explanatory text, no cancel, more than three buttons or a button under `for` it is the platform's chooser (an action sheet, a menu), which a tap outside dismisses, so it is `closedby=\"any\"` (leave it unwritten)")
+  if cl_same(a: q.tail(v+9).take(q.read_u32_le(v+5)), b: b"none"):
+    return cl_put(edit dst:, pos: n, part: b"an alert always has its cancel, which Escape and Back press, so it is `closedby=\"closerequest\"` (leave it unwritten: a tap outside does nothing), or `closedby=\"any\"` for the platform's dismissible form, an action sheet or a light-dismiss dialog")
+  return cl_put(edit dst:, pos: n, part: b"an alert's is `closerequest` (leave it unwritten: Escape and Back cancel it, a tap outside does nothing) or `any`, the platform's dismissible form")
+
+fn cl_controls_how(edit dst: Slice[u8], n: u32, dialog: bool, id: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if dialog: return cl_controls_format(edit dst:, pos: n, fmt: b"`commandfor=\"\x01\" command=\"close\"`", x: id, y: b"")
+  return cl_controls_format(edit dst:, pos: n, fmt: b"`popovertarget=\"\x01\" popovertargetaction=\"hide\"`", x: id, y: b"")
+
+fn cl_controls_confirmation(q: Slice[u8], p, reason: u32, id: Slice[u8], dialog: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if reason==7:
+    var at=cl_controls_error(edit dst:, at: 0, fmt: b"lower-alertdialog\x00alertdialog `\x01` has no action: give it a `button` with `press` and ", x: id, y: b"")
+    at=cl_controls_how(edit dst:, n: at, dialog:, id:)
+    return cl_put(edit dst:, pos: at, part: b", or make it an alert that tells, with explanatory `text` and its one closing `button`")
+  var n=cl_controls_error(edit dst:, at: p, fmt: b"lower-alertdialog\x00alertdialog `\x01` cannot be presented as a native confirmation: ", x: id, y: b"")
+  if reason==1:
+    n=cl_put(edit dst:, pos: n, part: b"this action's `press` does not also hide it (")
+    n=cl_controls_how(edit dst:, n:, dialog:, id:)
+    n=cl_put(edit dst:, pos: n, part: b")")
+  if reason==2: n=cl_put(edit dst:, pos: n, part: b"this `button` has no `press` and does not hide it, so it is neither an action nor the cancel")
+  if reason==3: n=cl_put(edit dst:, pos: n, part: b"a cancel inside `for` can repeat, and there is at most one")
+  if reason==4:
+    n=cl_controls_format(edit dst:, pos: n, fmt: b"a `\x01` row is not text, an action or the cancel; a modal you lay out yourself is a sheet, a route with `navigationPresentation=\"modal\"` (docs/recipes/navigation-stack.md)", x: q.tail(p+9).take(q.read_u32_le(p+5)), y: b"")
+  if reason==5: n=cl_put(edit dst:, pos: n, part: b"a second cancel; there is at most one")
+  if reason==6: n=cl_put(edit dst:, pos: n, part: b"a text field belongs to the alert's shape, a prompt: with it one cancel and at most three buttons in all, none under `for`")
+  n=cl_put(edit dst:, pos: n, part: b". Its rows are text, text fields (`input`), actions (a `button` with `press` and ")
+  n=cl_controls_how(edit dst:, n:, dialog:, id:)
+  n=cl_put(edit dst:, pos: n, part: b") and at most one cancel (a `button` without `press`, with ")
+  n=cl_controls_how(edit dst:, n:, dialog:, id:)
+  return cl_put(edit dst:, pos: n, part: b")")
+
+pub fn cl_menus_check_menu_shapes(q: Slice[u8], list, nodes: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if nodes==q.len and cl_same(a: q.tail(9).take(q.read_u32_le(5)), b: b"hr"): return cl_controls_reply(edit dst:, code: 2)
+  if cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"hr") and nodes<q.len and cl_controls_child(q:, p: nodes)!=q.read_u32_le(nodes):
+    let child=cl_controls_child(q:, p: nodes)
+    return cl_controls_error(edit dst:, at: child, fmt: b"lower-void\x00`hr` is a void element, HTML's separator: it takes no children", x: b"", y: b"")
+  let dialog=cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"dialog")
+  let role=cl_controls_find(q:, list: list, names: b"role", last: true)
+  if not cl_controls_is(q:, p: role, words: b"alertdialog") or (not dialog and not cl_controls_find(q:, list: list, names: b"popover", last: false)!=0): return cl_controls_reply(edit dst:, code: 0)
+  if nodes==q.len: return cl_controls_reply(edit dst:, code: 2)
+  let id=cl_controls_literal(q:, list:, name: b"id")
+  var shape=ClControlsShape(first: 0, duplicate: 0, repeated: 0, cancel: 0, invalid: 0, reason: 0, words: 0, repeats: 0, actions: 0, cancels: 0)
+  if not cl_controls_shape(q:, nodes:, id:, dialog:, edit shape:): return CL_NONE
+  let repeated=shape.repeated
+  let duplicate=shape.duplicate
+  if repeated!=0:
+    return cl_controls_error(edit dst:, at: repeated, fmt: b"lower-alertdialog\x00alertdialog has a text field inside `for`, which can repeat, and a prompt has one", x: b"", y: b"")
+  if duplicate!=0:
+    return cl_controls_error(edit dst:, at: duplicate, fmt: b"lower-alertdialog\x00alertdialog has a second text field; a prompt asks one thing (one `input`, or one on each arm of an `if` or `match`)", x: b"", y: b"")
+  let alert=shape.repeats==0 and shape.words>0 and shape.cancels==1 and shape.actions<=2
+  if id!=0:
+    if dialog:
+      let closed=cl_controls_closedby(q:, list:, id:, alert:, edit dst:)
+      if closed!=0: return closed
+    var p=shape.invalid
+    var reason=shape.reason
+    if reason==0:
+      if shape.cancel!=0:
+        p=shape.cancel
+        reason=5
+      else if shape.first!=0 and not alert:
+        p=shape.first
+        reason=6
+      else if shape.actions==0 and (not alert or shape.first!=0):
+        reason=7
+    if reason!=0: return cl_controls_confirmation(q:, p:, reason:, id: q.tail(id+9).take(q.read_u32_le(id+5)), dialog:, edit dst:)
+  if alert: return cl_controls_reply(edit dst:, code: 1)
+  return cl_controls_reply(edit dst:, code: 0)

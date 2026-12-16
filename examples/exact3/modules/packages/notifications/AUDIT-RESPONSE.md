@@ -1,6 +1,28 @@
 # notifications audit response
 
-## N1–N6 and live state
+## Round 2
+
+The reviewer verified the four rows and refused N7–N9. The core now keeps the exact action strings produced by nt_action in an nt_table queue. nt_batch and the vendored door stream code control admission, closure and whole-batch delivery. The Rust adapter turns the returned fields into public strings. packed_action_batches covers a full queue, repeated drains, reuse and closure. Silent wakes and door calls still lend arbitrary JSON and typed results. The three platform source checks and two ignored Swift cases retain their earlier status.
+
+## Update 7
+
+The host imports the same DbBinding rows and binary search as doubles. K selects slots and compacts them on cancellation. A million generated edits compare scheduled IDs and cancellation results with stock Rust. nt_enqueue uses a trial door header while it writes an action or silent wake. Only a complete record advances the visible byte count. nt_take releases a whole batch. Silent wakes lend only their arbitrary JSON data field. Borrowed action slices, schema projections, live ModuleDoor calls and host formatting still use Rust.
+
+Three source-only fixture tests also run in a separate module. The harvest step extracts the original bodies and redirects their searches through base_find on the original manifest, Swift and Kotlin text. Each result is compared with Rust. All three copies fail when that K search is skipped. The two ignored Swift cases still fail to compile against the stock source.
+
+## Current verification
+
+After the archive run one extra end-of-file newline was removed. The normalized K input and Python syntax tree were checked for exact agreement.
+
+The read-only archive at 5c3402ca53 built native64 and wasm32 without a Rust tree. The full check and benchmark used Laser 3214567e, snapshot 007 and rustc 1.100.1 on macOS arm64. All 178 Rust vectors and 23 private tests passed on optimized native, native ASan and UBSan, Pilot and Wasm. The check refused 30 directed faults and 22 bypasses. All 12 enabled crate tests and 10 dependent tests passed. The seeded release comparison checked 6,112,064 cases.
+
+The runner compares the 33 expected adapter call sites with oracle/calls.txt before building. Deleting each site separately in a scratch copy triggered the inventory check. The live bypass trial also forces a default return at each selected ABI entry or dispatch code. Directed mutations require a failed test in a complete compiler report. An entry error cannot count as a refusal.
+
+Each row in oracle/kmutate-pins.tsv records the pin and source and replay hashes for its sample. Unchanged files retained their previous results. The ledger records 195 refusals, 0 timeouts and 5 equivalents. See mutation-survivors.tsv for the reasons.
+
+## Round 1
+
+### N1–N6 and live state
 
 N6 previously required the scalar comparison. test_nt_trim_next_line now checks 132, 133 and 134 and the check injects a whitespace fault. N1, N3, N4 and N5 are covered by queue, rank, reminder ID and trim cases. N2 is equivalent on a sorted unique map. An equal old pair is dropped either way. Inserting before the next larger key or at the end yields the same sequence. The private tests exercise insertion, replacement and removal.
 
@@ -8,12 +30,6 @@ K table images now own channel and delivery membership, subscription presence, r
 
 Both source rows stay partial. Three tests inspect platform source only. Two ignored Swift cases fail on the stock fixture and adapter at ExactNotifications.swift line 72 because Some is unresolved. See oracle/swiftstock.log and oracle/swift.log. The test rows therefore remain partial and untouched respectively.
 
-## F3. Compiler identity and clean replay
+### F3. Compiler identity
 
-oracle/run.py checks the git revision printed by the actual Laser executable against the selected pin, records its full version and SHA-256 and rechecks identity before publishing results. Setting K_PIN to 91ed8193ec878057442a32463ff2c33e4a7b57be with the new binary made ./check.sh k exit 1 with “compiler pin mismatch”.
-
-The read-only archive at 596f6c0a4 built native64 and wasm32 with no Rust tree supplied. The full check and benchmark used Laser 335a4d45, snapshot 006 and Rust 1.100.1 on macOS arm64. The reviewer ran the previous revision on Linux x86-64. The current run checks 178 Rust vectors and 21 private tests on optimized native, native ASan and UBSan, Pilot and Wasm. It refused 30 directed faults and 18 bypasses. All 12 enabled crate tests and 10 dependent tests passed. The release comparison checked 5,112,064 cases.
-
-kmutate sampled 160 changes across 5 implementation files with seed 1 and up to 40 per file. The copied tree ran the committed vectors and private tests in Wasm. New private witnesses ran against isolated copies of surviving functions and their callers with an unchanged control. oracle/kmutate.tsv records 159 refusals, 0 timeouts and 1 equivalents. mutation-survivors.tsv gives each equivalence argument.
-
-The ABI uses u32 slice lengths on both targets. Length conversions are checked. A field or packed image above that limit cannot cross this interface. The audit inferred that limit and this pass did not allocate a 4 GiB case.
+oracle/run.py checks the git revision reported by Laser against the selected pin and records both the complete version and binary SHA-256. It checks again before publishing. Setting K_PIN to the previous revision made ./check.sh k exit 1 with “compiler pin mismatch”. Slice lengths remain u32 on both targets.

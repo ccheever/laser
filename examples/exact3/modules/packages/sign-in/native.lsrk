@@ -5,35 +5,93 @@ fn si_quote(edit dst: Slice[u8], at: u32, s: Slice[u8]) -> u32:
 	if n<0: return 4294967295
 	return at+as_u32(n)
 
-// A revocation set is a concatenation of length-prefixed user names.
-// Rebuild into a disjoint loan. A failed insertion keeps the prior set.
-@export_abi
-pub fn si_revocations(op: u32, users, id: Slice[u8], edit dst: Slice[u8]) -> u32:
+// The host lends zero-initialized words and may grow the loan on SHORT.
+// Header [end, free head, free count, reserved], root at word 4.
+// Each node is [byte | terminal bit, first child, sibling, parent].
+// A sibling list has at most 256 entries regardless of population.
+fn si_link(users: Slice[u32], parent, key: u32) -> u32:
 	facets no_gc, fuel
-	if op==3: return 0
-	if base_validate(id)!=as_u64(id.len): return 4294967294
-	let at=si_member(data: users, id:)
-	if op==0:
-		if at<users.len: return 1
+	var link=parent+1
+	while users[link]!=0:
+		let child=users[link]
+		if (users[child]&255)==key: break
+		link=child+2
+	return link
+
+fn si_revoked(users: Slice[u32], id: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if users.len<8 or users[0]==0: return false
+	var node: u32=4
+	for i in 0..<id.len:
+		let link=si_link(users:, parent: node, key: as_u32(id[i]))
+		node=users[link]
+		if node==0: return false
+	return users[node]>=256
+
+@export_abi
+pub fn si_revocations(op: u32, edit users: Slice[u32], id: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if op==3:
+		if users.len!=0: users[0]=0
 		return 0
-	if op==2 and at<users.len:
-		let n=si_put(edit dst:, at: 0, v: users.take(at))
-		return si_put(edit dst:, at: n, v: users.tail(ms_end(s: users, p: at)))
-	let n=si_put(edit dst:, at: 0, v: users)
-	if op!=1 or at<users.len: return n
-	if n>dst.len or dst.len-n<4: return 4294967295
-	for i in 0..<4: dst[n+i]=as_u8(id.len>>(i*8))
-	return si_put(edit dst:, at: n+4, v: id)
+	if base_validate(id)!=as_u64(id.len): return 4294967294
+	if op==0:
+		if si_revoked(users:, id:): return 1
+		return 0
+	if users.len<8: return 4294967295
+	if users[0]==0:
+		if op==2: return 0
+		if id.len>(users.len-8)/4: return 4294967295
+		for i in 1..<8: users[i]=0
+		users[0]=8
+	var node: u32=4
+	var at: u32=0
+	while at<id.len:
+		let link=si_link(users:, parent: node, key: as_u32(id[at]))
+		if users[link]==0: break
+		node=users[link]
+		at+=1
+	if op==2:
+		if at!=id.len: return 0
+		users[node]=users[node]&255
+		while node!=4 and users[node]<256 and users[node+1]==0:
+			let parent=users[node+3]
+			let link=si_link(users:, parent:, key: users[node])
+			users[link]=users[node+2]
+			users[node+2]=users[1]
+			users[1]=node
+			users[2]+=1
+			node=parent
+		return 0
+	// Reserve the entire missing suffix before changing any links.
+	if id.len-at>users[2]+(users.len-users[0])/4: return 4294967295
+	while at<id.len:
+		var child=users[1]
+		if child==0:
+			child=users[0]
+			users[0]+=4
+		else:
+			users[1]=users[child+2]
+			users[2]-=1
+		users[child]=as_u32(id[at])
+		users[child+1]=0
+		users[child+2]=users[node+1]
+		users[child+3]=node
+		users[node+1]=child
+		node=child
+		at+=1
+	users[node]=users[node]|256
+	return 0
 
 // The door cancels a queued sheet. A credential read consults revocation
 // before calling the provider. The remaining two actions select the sheet.
 @export_abi
-pub fn si_dispatch(op: u32, queued: bool, users, id: Slice[u8]) -> u32:
+pub fn si_dispatch(op: u32, queued: bool, users: Slice[u32], id: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if queued:
 		if op==1: return 6
 		return 5
-	if op==2 and si_member(data: users, id:)<users.len: return 3
+	if op==2 and si_revoked(users:, id:): return 3
 	return op
 
 @export_abi
@@ -131,7 +189,7 @@ pub fn si_door(op: u32, active, foreground: bool, edit args: Slice[u32]) -> bool
 // Request 1 admits through the Door. Only a successful provider result may
 // publish a value. A failed error notification preserves the provider error.
 @export_abi
-pub fn si_host(edit frame: Slice[u32], op, completion, error: u32, users, arg: Slice[u8]) -> u32:
+pub fn si_host(edit frame: Slice[u32], op, completion, error: u32, users: Slice[u32], arg: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if frame.len<3: return 0
 	let previous=frame[0]

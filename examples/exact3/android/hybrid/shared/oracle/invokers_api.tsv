@@ -1,0 +1,22 @@
+file	line	class	was	became	result	seconds	source
+shared/invokers_api.lsrk	5	1	st.len==0 or st[0]>bank.len	true	refused	1	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/invokers_api.lsrk	5	1	st.len==0 or st[0]>bank.len	false	refused	1	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/invokers_api.lsrk	5	1	or	and	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/invokers_api.lsrk	5	1	==	!=	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/invokers_api.lsrk	5	1	>	>=	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/invokers_api.lsrk	5	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/invokers_api.lsrk	5	3	0	1	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/invokers_api.lsrk	5	3	0	1	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/invokers_api.lsrk	5	3	0xffffffffffffffff	0xfffffffffffffffe	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/invokers_api.lsrk	6	3	0	1	refused	0	var s=AhInvokerQueue(count:st[0])
+shared/invokers_api.lsrk	8	3	0	1	refused	0	st[0]=s.count
+shared/invokers_api.lsrk	14	1	false	true	SURVIVED	0	return ah_invokers_take(edit s:,space:,detach:false)
+shared/invokers_api.lsrk	18	1	st.len==0	true	refused	1	if st.len==0: return 0xffffffff
+shared/invokers_api.lsrk	18	1	st.len==0	false	refused	0	if st.len==0: return 0xffffffff
+shared/invokers_api.lsrk	18	1	==	!=	refused	0	if st.len==0: return 0xffffffff
+shared/invokers_api.lsrk	18	3	0xffffffff	0xfffffffe	refused	0	if st.len==0: return 0xffffffff
+shared/invokers_api.lsrk	18	3	0	1	refused	0	if st.len==0: return 0xffffffff
+shared/invokers_api.lsrk	18	3	0xffffffff	0x100000000	refused	0	if st.len==0: return 0xffffffff
+shared/invokers_api.lsrk	19	3	0	1	refused	0	var s=AhInvokerQueue(count:st[0])
+shared/invokers_api.lsrk	20	1	true	false	refused	0	let n=ah_invokers_take(edit s:,space:,detach:true)
+shared/invokers_api.lsrk	21	3	0	1	refused	0	st[0]=s.count

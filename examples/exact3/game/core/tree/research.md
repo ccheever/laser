@@ -574,3 +574,58 @@ lines until the edit is unique in its function.
 that no test exercised: how std sizes an allocation, and what an
 invalid handle's bits look like. Recording such facts as vectors
 (capacity, forged reads) is cheaper than finding them by review.
+
+## Third audit round on 3214567e
+
+The third audit (`549c1a09`, VERIFIED WITH GAPS) found no wrong answer.
+It found two gaps in the evidence, an adapter-side choice, and three
+mutants of its own that the replay accepted. The responses are in
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md). This section records what the
+round taught.
+
+[observed] **A specialization can hide the state it does not keep.** K's
+own World stores five handle words a row and derives presence from the
+sentinel, which is sound for the handles it stores. Every presence bit
+that only the Rust adapter keeps was therefore invisible to the Rung 2
+replay. The audit's mutant that dropped the new prev's bit on attach
+passed all 168 replay tests, and 11 of 88 Rust tests failed on it. The
+replay now runs a shadow table beside the World: the adapter's splice,
+patch for patch, keeping presence. The shadow must equal the World after
+every recorded edit. The same mutant now fails both Rust-recorded traces.
+
+[observed] **Equivalent integrated, distinct in the kernel.** The audit
+judged b3 equivalent by reading: a forged front never has a row, so
+Rust's `links(F).next` is `None`. The K kernel is given `next` as data,
+though, and its contract is `Children::next` on any input. A K-level
+vector now holds that contract, and the integrated reading stays true.
+
+[observed] **Inserting code renumbers the sample.** kmutate names faults
+by line. Two new functions placed mid-file moved a sampled line whose
+text occurs twice, and the check could no longer place it. Appending
+new functions keeps earlier samples exact. The sweep of the edited file
+was rerun on its committed layout.
+
+[observed] **An added test may pick the wrong boundary.** My first
+epoch-slot test used index 2 of a table of 3, where `index+1` equals the
+length. So it could not tell growth from keeping the length, and kmutate
+showed it.
+
+[observed] **`laser test` reports are data.** Update 7 runs every named
+file and reports entry errors with `failed` left at 0. The check now
+reads the JSON report: one complete entry, every test run, and exit
+status and `ok` that agree. A mutant that hangs is refused once its
+entry is `invalidated` (shown with a two-minute native timeout).
+
+[observed] **K writes the saved bytes of Links.** `gc_tree_encode`
+replaces the derive's encode. The derive stays on a private mirror with
+the same name and fields for decode, skip, shape and about. The decode
+runs the data crate's `Cursor` plan over the save header
+(`game/data/src/slots.rs`), which belongs to another crate's port. K
+already reads the planned fields for validation (`gc_tree_decode`), but
+the plan that orders them stays in Rust. Seventy-five Rust-recorded
+rows (every distinct row of the forged scenes) pin the bytes, and every
+save in Rung 3 and the probe now runs through K.
+
+[inferred] Each gap this round was in what a stage could observe, not
+in what K computed. Each stage's observable state should be listed
+against the decisions it is meant to guard.

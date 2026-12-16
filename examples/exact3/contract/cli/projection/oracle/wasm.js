@@ -161,4 +161,55 @@ for(const [n,h] of [[0,20],[4,6],[4,14]]) {
   assert.equal(call('resolved_node_literal_value',p,slice(b),view,0,b.length,
     slice(new BigUint64Array(n),8),slice(new Uint32Array(2),4),slice(Buffer.alloc(h))),-1n)
 }
-console.log(JSON.stringify({calls}))
+// A short view must be refused before its count is used as a loop bound.
+reset()
+const shortView=slice([0,0],4)
+assert.equal(call('resolved_node_argument_alias',slice(Array(12).fill(12),4),slice([]),shortView,0,0,slice([0,0,0,0],4)),-2n)
+function literal(words,code,node,off){
+  reset()
+  const heap=slice(Buffer.alloc(128))
+  const v=call('resolved_node_literal_value',slice(words,4),slice(code),slice(node,4),off,code.length-off,
+    slice(new BigUint64Array(128),8),slice(new Uint32Array(128),4),heap)
+  return [...bytes(heap,Number(v>>32n),Number(v&0xffffffffn))]
+}
+// One boolean field, then an unknown type ID. Do not read a missing row.
+const types=[...Array(11).fill(12),13,1]
+assert.deepEqual(literal(types,[1,1,13,0,0,0,0,40],[0,none,0],0),[7,1,0,0,0,1,1])
+assert.deepEqual(literal(types,[1,1,13,1,0,0,0,40],[0,none,0],0),[])
+// Resolve two props back to back. If the second name is outside the
+// string table the first result must never stand in for the second.
+const [props,program,callId]=lines('aliases')[0].map(x=>JSON.parse(x))
+const start=program.length
+program.push(7,0,0,0,0,36,7,1,0,0,0,40)
+assert.ok(literal(props,program,[0,callId,0],start).length>0)
+props[props[7]+5]=none
+assert.deepEqual(literal(props,program,[0,callId,0],start),[])
+// Both a missing component and a missing definition arm are malformed.
+for(const bad of [props[4],props[3]]){
+  reset()
+  const changed=props.slice()
+  changed[bad]=none
+  assert.equal(call('use_views_nodes',slice(changed,4),slice(new Uint32Array(1024),4)),-2n)
+}
+// Replay the Rust limits directly through the production ABI. Do this
+// independently of the native runner and the separate Pilot fixtures.
+let limits=0
+for(const line of lines('limits')){
+  reset()
+  const [words,code,rows,off,n,alias,value]=line.map(x=>JSON.parse(x))
+  const plan=slice(words,4), b=slice(code), node=slice(rows,4)
+  const result=slice(new Uint32Array(4),4)
+  const a=call('resolved_node_argument_alias',plan,b,node,off,n,result)
+  assert.equal(a,alias.length?4n:0n,'alias limit '+limits)
+  if(alias.length){
+    const [start,len,offset,length]=new Uint32Array(w.memory.buffer,result+8,4)
+    assert.deepEqual([offset,length,...code.slice(start,start+len)],alias)
+  }
+  const steps=slice(new BigUint64Array(2048),8), mem=slice(new Uint32Array(1024),4), h=slice(Buffer.alloc(8192))
+  const got=call('resolved_node_literal_value',plan,b,node,off,n,steps,mem,h)
+  assert.equal(Number(got>>32n),value.length,'derive limit '+limits)
+  assert.deepEqual(bytes(h,value.length,Number(got&0xffffffffn)),Buffer.from(value))
+  limits++
+}
+assert.ok(limits)
+console.log(JSON.stringify({calls,limits}))

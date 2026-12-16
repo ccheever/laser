@@ -1,0 +1,38 @@
+fn lo_policy_test_sequence(s, msg: Slice[u8], bytes: u32) -> bool:
+	facets no_gc, fuel
+	var events: FixedArray[u32,512]=fixed_new()
+	var raw: FixedArray[u8,256]=fixed_new()
+	var rows: FixedArray[u32,512]=fixed_new()
+	var buf: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var t: FixedArray[u64,32]=fixed_new()
+	let code=lo_policy_parse(s:, edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice().take_mut(bytes), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice(), edit table: t.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if bytes==s.len: return code==~as_u64(0)
+	if msg.len!=0: return code==4294967296+as_u64(msg.len) and dst.as_slice().eq_at(0,msg)
+	if code!=0 or t[0]!=2 or t[1]!=1 or t[6]!=1 or t[7]!=0: return false
+	if not raw.as_slice().eq_at(as_u32(t[2]>>32),b"a"): return false
+	if not raw.as_slice().eq_at(as_u32(t[4]>>32),b"x"): return false
+	if not raw.as_slice().eq_at(as_u32(t[8]>>32),b"f"): return false
+	if not raw.as_slice().eq_at(as_u32(t[9]>>32),b"array"): return false
+	return raw.as_slice().eq_at(as_u32(t[10]>>32),b"key")
+
+pub fn test_lo_policy_sequences() -> bool:
+	facets no_gc, fuel
+	let s=b"owner=[['a','x',true,1],['b','y']]\nshared=[['f','array','key']]"
+	if not lo_policy_test_sequence(s:, msg: b"", bytes: s.len): return false
+	if not lo_policy_test_sequence(s:, msg: b"", bytes: s.len+26): return false
+	if not lo_policy_test_sequence(s: b"owner=[[0]]", msg: b"table-schema: owners.toml: TOML parse error at line 1, column 9\n  |\n1 | owner=[[0]]\n  |         ^\ninvalid type: integer `0`, expected a string\n", bytes: 256): return false
+	if not lo_policy_test_sequence(s: b"owner=[[]]", msg: b"table-schema: owners.toml: TOML parse error at line 1, column 8\n  |\n1 | owner=[[]]\n  |        ^^\ninvalid length 0, expected struct Owner with 3 elements\n", bytes: 256): return false
+	return lo_policy_test_sequence(s: b"owner=[]\nshared=[['f']]", msg: b"table-schema: owners.toml: TOML parse error at line 2, column 9\n  |\n2 | shared=[['f']]\n  |         ^^^^^\ninvalid length 1, expected struct Shared with 3 elements\n", bytes: 256)
+
+pub fn test_lo_policy_not_a_list() -> bool:
+	facets no_gc, fuel
+	var events: FixedArray[u32,256]=fixed_new()
+	var raw: FixedArray[u8,128]=fixed_new()
+	let s=b"owner={a=[1]}"
+	let parsed=base_toml(s:, edit events: events.as_mut_slice(), edit text: raw.as_mut_slice())
+	if parsed<0: return false
+	let id=base_toml_get(events: events.as_slice(), text: raw.as_slice(), parent: 0, key: b"owner")
+	let child=events[id+10]
+	if lo_policy_sequence(edit e: events.as_mut_slice(), edit raw: raw.as_mut_slice(), pos: s.len, list: id, shared: false)!=0: return false
+	return events[child]==5

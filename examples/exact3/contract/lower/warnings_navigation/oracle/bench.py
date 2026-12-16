@@ -18,7 +18,7 @@ def measure(tree,flags,run):
         for mode in (['rust','k','pack'] if i%2==0 else ['pack','k','rust']):
             mac=sys.platform=='darwin'
             args=['-l'] if mac else ['-f','%M maximum resident set size']
-            out=run(f'time-{mode}-{i}','/usr/bin/time',*args,'./bench',mode)
+            out=run(f'time-{mode}-{i}','time',*args,'./bench',mode)
             n,ns=map(int,re.search(r'^'+mode+r' (\d+) (\d+)',out,re.M).groups())
             rss=int(re.search(r'(\d+)\s+maximum resident set size',out)[1])
             sample[mode]=dict(ns=ns,iterations=n,rss_bytes=rss if mac else rss*1024)

@@ -1,0 +1,15 @@
+from "xtc_signatures.lsrk" import XtcSignatureIndex, xtc_signatures_new, xtc_signature_put
+
+// One-based ranks preserve the original signing order while placing
+// each retained signature in its lexicographic output position.
+@export_abi
+pub fn xtc_catalog_keys(keys: Slice[u8], last: bool, edit order: Slice[u32], edit ranks: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if keys.len%64!=0 or keys.len/64!=order.len or order.len!=ranks.len: return 0xffffffff
+	var row=xtc_signatures_new()
+	for i in 0..<order.len:
+		ranks[i]=0
+		if xtc_signature_put(edit row:,edit order:,keys:,id: i+1,replace: last)==0xffffffff: return 0xffffffff
+	for i in 0..<row.count:
+		ranks[order[i]-1]=i+1
+	return row.count

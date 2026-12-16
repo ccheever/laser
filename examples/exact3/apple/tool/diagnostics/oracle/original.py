@@ -4,7 +4,7 @@ import json
 import os
 import re
 
-def run():
+def run(native):
     import check
     import verify
     paths=Path("order").read_text().splitlines()
@@ -13,7 +13,9 @@ def run():
     source=re.sub(r"^(?:  )+",lambda m:"\t"*(len(m[0])//2),source,flags=re.M)
     rows=list(map(json.loads,Path("oracle/vectors.jsonl").read_text().splitlines()))
     tests=check.replay(rows)+"\n"+check.unit_tests()+check.probes()
-    return verify.negative(source,tests,check.native)
+    # The caller's environment carries the probed SDK and sanitizer shim.
+    return verify.negative(source,tests,native)
 
 if __name__=="__main__":
-    print(run())
+    import check
+    print(run(check.native))

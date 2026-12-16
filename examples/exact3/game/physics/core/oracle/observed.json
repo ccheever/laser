@@ -11,8 +11,8 @@
     "-o",
     "$S/observe/libpc_bridge.rlib"
   ],
-  "source_sha256": "e49bdefb45121d50ee5a2c520da572f65b57e531e4b8bed226640bbfd3ad1164",
-  "exports": 191,
+  "source_sha256": "a3e17c5812dd6b0a022f9ab075d246017a80d7f581c58cf95725b18d9c1b238e",
+  "exports": 195,
   "SWEEP_CASES": "0,1,2,3,4,5,6,7,8,9,10,11",
   "core": {
     "command": [
@@ -1450,6 +1450,7 @@
         "pc_motion",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_read_saved",
         "pc_register",
@@ -1705,6 +1706,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_read_saved",
         "pc_register",
@@ -1792,6 +1794,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -2033,6 +2036,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_read_saved",
         "pc_register",
@@ -2110,6 +2114,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_read_saved",
@@ -2325,6 +2330,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_read_saved",
         "pc_register",
@@ -2642,6 +2648,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_read_saved",
         "pc_register",
@@ -3217,6 +3224,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -3332,6 +3340,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -3457,6 +3466,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -3587,6 +3597,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -3719,6 +3730,7 @@
         "pc_motion",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -3830,6 +3842,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -3955,6 +3968,7 @@
         "pc_motion",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -4338,6 +4352,7 @@
         "pc_movers",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_push_request",
@@ -4444,6 +4459,7 @@
         "pc_movers",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_owes_impact",
         "pc_pair_new",
@@ -4600,6 +4616,7 @@
         "pc_movers",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_pair_new",
@@ -4956,6 +4973,8 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_copy",
+        "pc_owed_evolved",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_pair_new",
@@ -5359,6 +5378,8 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_copy",
+        "pc_owed_evolved",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_pair_new",
@@ -5453,6 +5474,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_copy",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_point_to_vec",
@@ -5525,6 +5547,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_point_add",
         "pc_point_from",
@@ -5667,6 +5690,8 @@
         "pc_movers",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_copy",
+        "pc_owed_evolved",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_pair_new",
@@ -5805,6 +5830,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_pair_new",
@@ -5913,6 +5939,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_point_add",
@@ -6050,6 +6077,8 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_copy",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_owes_impact",
         "pc_pair_new",
@@ -6427,6 +6456,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_copy",
         "pc_owed_space",
         "pc_owes_impact",
         "pc_pair_new",
@@ -6547,6 +6577,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_copy",
         "pc_owed_space",
         "pc_owes_impact",
         "pc_pair_new",
@@ -6649,6 +6680,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -6726,10 +6758,13 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_encode",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_read_saved",
         "pc_register",
         "pc_resource_request",
+        "pc_retained",
         "pc_rigid_default",
         "pc_row_decode",
         "pc_row_decode.11",
@@ -7023,6 +7058,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_owes_impact",
         "pc_pair_new",
@@ -7108,6 +7144,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_owes_impact",
         "pc_pair_new",
@@ -9031,6 +9068,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -10101,6 +10139,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -10191,6 +10230,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -10803,6 +10843,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_read_saved",
         "pc_register",
@@ -10894,6 +10935,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -10998,6 +11040,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -11097,6 +11140,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -11196,6 +11240,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -11947,6 +11992,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_owes_impact",
         "pc_pair_new",
@@ -12898,6 +12944,7 @@
         "pc_motion",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_point_from",
         "pc_point_length",
@@ -13166,6 +13213,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_point_from",
         "pc_point_length",
@@ -13256,6 +13304,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_point_from",
@@ -13508,6 +13557,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_point_from",
         "pc_point_length",
@@ -13588,6 +13638,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_point_from",
@@ -13810,6 +13861,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_point_from",
         "pc_point_length",
@@ -14122,6 +14174,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_read_saved",
         "pc_register",
@@ -14670,6 +14723,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_point_from",
@@ -14784,6 +14838,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_point_add",
@@ -14909,6 +14964,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_point_add",
@@ -15038,6 +15094,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_point_add",
@@ -15169,6 +15226,7 @@
         "pc_motion",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_point_add",
@@ -15283,6 +15341,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_point_add",
@@ -15408,6 +15467,7 @@
         "pc_motion",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_point_add",
@@ -15807,6 +15867,7 @@
         "pc_movers",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_point_add",
@@ -15916,6 +15977,7 @@
         "pc_movers",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_owes_impact",
         "pc_pair_new",
@@ -16072,6 +16134,7 @@
         "pc_movers",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_pair_new",
@@ -16457,6 +16520,8 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_copy",
+        "pc_owed_evolved",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_pair_new",
@@ -17018,6 +17083,8 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_copy",
+        "pc_owed_evolved",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_pair_new",
@@ -17118,6 +17185,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_copy",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_point_from",
@@ -17194,6 +17262,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_point_add",
         "pc_point_from",
@@ -17337,6 +17406,8 @@
         "pc_movers",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_copy",
+        "pc_owed_evolved",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_pair_new",
@@ -17489,6 +17560,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_pair_new",
@@ -17605,6 +17677,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_restore",
         "pc_owed_space",
         "pc_point_add",
@@ -17742,6 +17815,8 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_copy",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_owes_impact",
         "pc_pair_new",
@@ -18101,6 +18176,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_copy",
         "pc_owed_space",
         "pc_owes_impact",
         "pc_pair_new",
@@ -18215,6 +18291,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_copy",
         "pc_owed_space",
         "pc_owes_impact",
         "pc_pair_new",
@@ -18319,6 +18396,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_point_add",
@@ -18400,10 +18478,13 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_encode",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_read_saved",
         "pc_register",
         "pc_resource_request",
+        "pc_retained",
         "pc_rigid_default",
         "pc_row_decode",
         "pc_row_decode.10",
@@ -18694,6 +18775,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_owes_impact",
         "pc_pair_new",
@@ -18777,6 +18859,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_owes_impact",
         "pc_pair_new",
@@ -20709,6 +20792,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -21756,6 +21840,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -21848,6 +21933,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_read_saved",
@@ -22444,6 +22530,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_read_saved",
         "pc_register",
@@ -22532,6 +22619,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_point_add",
@@ -22638,6 +22726,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_point_add",
@@ -22739,6 +22828,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_point_add",
@@ -22840,6 +22930,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_pair_new",
         "pc_point_from",
@@ -23576,6 +23667,7 @@
         "pc_math.9",
         "pc_observation",
         "pc_owed_accept_request",
+        "pc_owed_evolved",
         "pc_owed_space",
         "pc_owes_impact",
         "pc_pair_new",
@@ -23674,10 +23766,6 @@
       "$S/observe/profile"
     ],
     "calls": {
-      "terminal_probes": [
-        "pc_end_begin",
-        "pc_end_step"
-      ],
       "partition": [
         "pc_accounted",
         "pc_check_pile",
@@ -23688,6 +23776,10 @@
         "pc_profile_record",
         "pc_profile_relax",
         "pc_profile_request"
+      ],
+      "terminal_probes": [
+        "pc_end_begin",
+        "pc_end_step"
       ]
     },
     "totals": [
@@ -23732,6 +23824,14 @@
         "pc_nearest",
         "pc_query_work",
         "pc_sweep"
+      ],
+      "direct_owed": [
+        "pc_owed_copy",
+        "pc_owed_decode",
+        "pc_owed_encode",
+        "pc_owed_evolved",
+        "pc_read_saved",
+        "pc_retained"
       ],
       "entry_boundaries": [
         "pc_batch_empty",
@@ -23906,7 +24006,7 @@
       ]
     },
     "totals": [
-      11,
+      12,
       0,
       0
     ],
@@ -23917,6 +24017,10 @@
       ],
       [
         "direct_geometry",
+        "ok"
+      ],
+      [
+        "direct_owed",
         "ok"
       ],
       [
@@ -23957,6 +24061,56 @@
       ]
     ],
     "failures": []
+  },
+  "flipped": {
+    "pc_math.4": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations"
+      ],
+      "exit": 101
+    },
+    "pc_math.5": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations"
+      ],
+      "exit": 101
+    },
+    "pc_math.18": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "math_operations"
+      ],
+      "exit": 101
+    },
+    "pc_lanes.44": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations"
+      ],
+      "exit": 101
+    },
+    "pc_lanes.50": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "lane_operations"
+      ],
+      "exit": 101
+    },
+    "pc_request_finish": {
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "query_edges"
+      ],
+      "exit": 101
+    }
   },
   "bypasses": {
     "pc_accounted": {
@@ -25209,12 +25363,52 @@
       ],
       "exit": 101
     },
+    "pc_owed_copy": {
+      "package": "entries",
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "direct_owed",
+        "--include-ignored"
+      ],
+      "exit": 101
+    },
+    "pc_owed_decode": {
+      "package": "entries",
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "direct_owed",
+        "--include-ignored"
+      ],
+      "exit": 101
+    },
+    "pc_owed_encode": {
+      "package": "entries",
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "direct_owed",
+        "--include-ignored"
+      ],
+      "exit": 101
+    },
+    "pc_owed_evolved": {
+      "package": "entries",
+      "command": [
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
+        "--exact",
+        "direct_owed",
+        "--include-ignored"
+      ],
+      "exit": 101
+    },
     "pc_owed_restore": {
       "package": "2d",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-2d/4ee6d9bac4653ac2/out/exact_game_physics_2d-4ee6d9bac4653ac2",
+        "$S/observe/target/debug/build/exact-game-physics-2d/ea39dab3026b1bc4/out/authoring-ea39dab3026b1bc4",
         "--exact",
-        "query_api::tests::refused_index_refresh_leaves_the_step_retry_unchanged",
+        "authoring::authoring_work_is_bounded_by_the_edited_assembly",
         "--include-ignored"
       ],
       "exit": 101
@@ -25630,11 +25824,11 @@
       "exit": 101
     },
     "pc_read_saved": {
-      "package": "3d",
+      "package": "entries",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/0e3ce9d092e85ddd/out/save_layout-0e3ce9d092e85ddd",
+        "$S/observe/target/debug/build/exact-game-physics-core/07c77a8aa0f03828/out/pc_entries-07c77a8aa0f03828",
         "--exact",
-        "shared::a_save_of_an_unknown_layout_version_is_refused_by_name",
+        "direct_owed",
         "--include-ignored"
       ],
       "exit": 101
@@ -25812,9 +26006,9 @@
     "pc_row_decode.10": {
       "package": "3d",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/0e3ce9d092e85ddd/out/save_layout-0e3ce9d092e85ddd",
+        "$S/observe/target/debug/build/exact-game-physics-3d/a9a8d96277ece44a/out/swept_rest-a9a8d96277ece44a",
         "--exact",
-        "shared::a_save_of_an_unknown_layout_version_is_refused_by_name",
+        "cases::scenarios::a_stationary_box_keeps_sleepers_out_of_its_pairs",
         "--include-ignored"
       ],
       "exit": 101
@@ -26022,9 +26216,9 @@
     "pc_row_decode.3": {
       "package": "2d",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-2d/8177b51a5340939c/out/save_layout-8177b51a5340939c",
+        "$S/observe/target/debug/build/exact-game-physics-2d/983c72f3f186bc81/out/swept_rest-983c72f3f186bc81",
         "--exact",
-        "shared::a_save_of_an_unknown_layout_version_is_refused_by_name",
+        "cases::scenarios::a_stationary_box_keeps_sleepers_out_of_its_pairs",
         "--include-ignored"
       ],
       "exit": 101
@@ -26062,9 +26256,9 @@
     "pc_row_decode.4": {
       "package": "3d",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-3d/0e3ce9d092e85ddd/out/save_layout-0e3ce9d092e85ddd",
+        "$S/observe/target/debug/build/exact-game-physics-3d/a9a8d96277ece44a/out/swept_rest-a9a8d96277ece44a",
         "--exact",
-        "shared::a_save_of_an_unknown_layout_version_is_refused_by_name",
+        "cases::scenarios::a_stationary_box_keeps_sleepers_out_of_its_pairs",
         "--include-ignored"
       ],
       "exit": 101
@@ -26112,9 +26306,9 @@
     "pc_row_decode.9": {
       "package": "2d",
       "command": [
-        "$S/observe/target/debug/build/exact-game-physics-2d/8177b51a5340939c/out/save_layout-8177b51a5340939c",
+        "$S/observe/target/debug/build/exact-game-physics-2d/983c72f3f186bc81/out/swept_rest-983c72f3f186bc81",
         "--exact",
-        "shared::a_save_of_an_unknown_layout_version_is_refused_by_name",
+        "cases::scenarios::a_stationary_box_keeps_sleepers_out_of_its_pairs",
         "--include-ignored"
       ],
       "exit": 101

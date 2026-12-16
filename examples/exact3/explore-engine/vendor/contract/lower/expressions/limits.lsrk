@@ -1,0 +1,35 @@
+// Typed refusals cross the ABI together with the original wide count.
+// K returns the byte count, or CL_NONE for an invalid request or short
+// destination. The caller keeps the original diagnostic span.
+@export_abi
+pub fn cl_expr_limit_message(kind: u32, count: u64, field: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if kind==3: return cl_local_limit(edit dst:)
+  if kind==4: return cl_put(edit dst:, pos: 0, part: b"the direction of `sortBy` is `\"asc\"` or `\"desc\"`")
+  if kind>2 or not cl_text(field): return CL_NONE
+  var pos: u32=0
+  if kind==0:
+    pos=cl_put(edit dst:, pos:, part: b"field `")
+    pos=cl_put(edit dst:, pos:, part: field)
+    pos=cl_put(edit dst:, pos:, part: b"` is at index ")
+  else if kind==1:
+    pos=cl_put(edit dst:, pos:, part: b"this lists ")
+  else:
+    pos=cl_put(edit dst:, pos:, part: b"this passes ")
+  if pos==CL_NONE: return CL_NONE
+  let end=base_padded(x: count, hex: false, upper: false, width: 0, at: pos, edit dst:)
+  if end<0: return CL_NONE
+  pos=as_u32(end)
+  if kind==0: return cl_put(edit dst:, pos:, part: b" of its record, past 65535, the last a field read addresses: move it and the fields after it into a nested shape")
+  if kind==1: return cl_put(edit dst:, pos:, part: b" members, past the 4294967295 one instruction carries: build the list from data instead")
+  return cl_put(edit dst:, pos:, part: b" arguments, past the 65535 one instruction carries: pass a record or a list instead")
+
+// These are checked compiler invariants, not authored operand errors.
+// A missing lookup uses u64::MAX. Refuse the invalid index before any
+// narrowing. Tag 1 slot, 2 effects receiver, 3 resource, 4 send target.
+@export_abi
+pub fn cl_expr_checked_target(kind: u32, index, count: u64) -> u64:
+  if kind==0 or kind>4: return 0x500000000
+  if count>4294967295: return 0x500000000
+  if index>=count: return as_u64(kind)<<32
+  return index

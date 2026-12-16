@@ -1,0 +1,76 @@
+@export_abi
+pub fn test_apple_styled_refusal() -> bool:
+	facets fuel
+	var spans: Arena[AppleSpan]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var words: Arena[u32]=arena_new(0)
+	var short: Arena[u32]=arena_new(71)
+	var s: FixedArray[u32, 26]=fixed_new()
+	var req=AppleMeasure(callback: 1, runs: 0, count: 0, width_kind: 1, width: 0, height_kind: 2, height: 0, paragraph: 0)
+	if apple_measure(edit request: req, edit spans:, edit data:, edit words:, text: b"\xff", row: s.as_slice().take(14), strut: false): return false
+	if apple_measure(edit request: req, edit spans:, edit data:, edit words:, text: b"x", row: s.as_slice().take(13), strut: false): return false
+	if apple_measure(edit request: req, edit spans:, edit data:, edit words:, text: b"x", row: s.as_slice().take(15), strut: false): return false
+	if apple_measure(edit request: req, edit spans:, edit data:, edit words:, text: b"x", row: s.as_slice(), strut: true): return false
+	if apple_measure(edit request: req, edit spans:, edit data:, edit words:, text: b"", row: s.as_slice().take(25), strut: true): return false
+	if apple_measure(edit request: req, edit spans:, edit data:, edit words: short, text: b"x", row: s.as_slice().take(14), strut: false): return false
+	if words.len!=0 or short.len!=0 or spans.len!=0 or data.len!=0 or req.count!=0: return false
+	if not apple_measure(edit request: req, edit spans:, edit data:, edit words:, text: b"", row: s.as_slice(), strut: true): return false
+	var dst: FixedArray[u32, 28]=fixed_new()
+	var b: FixedArray[u8, 12]=fixed_new()
+	var m: FixedArray[u32, 3]=fixed_new()
+	if apple_text_publish(request: req, words:, data:, edit rows: dst.as_mut_slice().take_mut(27), edit bytes: b.as_mut_slice(), edit metrics: m.as_mut_slice()): return false
+	if apple_text_publish(request: req, words:, data:, edit rows: dst.as_mut_slice(), edit bytes: b.as_mut_slice().take_mut(11), edit metrics: m.as_mut_slice()): return false
+	if apple_text_publish(request: req, words:, data:, edit rows: dst.as_mut_slice(), edit bytes: b.as_mut_slice(), edit metrics: m.as_mut_slice().take_mut(2)): return false
+	return b[0]==0 and m[0]==0 and dst[13]==0 and apple_text_publish(request: req, words:, data:, edit rows: dst.as_mut_slice(), edit bytes: b.as_mut_slice(), edit metrics: m.as_mut_slice())
+
+@export_abi
+pub fn test_apple_cache_refusal() -> bool:
+	facets fuel
+	var rows: Arena[AppleLabel]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var keys: Arena[u32]=arena_new(299)
+	var ok: Arena[u32]=arena_new(300)
+	var answers: Arena[AppleMetrics]=arena_new(0)
+	var key: FixedArray[u32, 26]=fixed_new()
+	var m=AppleMetrics(width: 1, height: 2, baseline: 3)
+	if apple_text_commit(edit rows:, edit data:, edit answers:, edit keys:, text: b"x", key: key.as_slice(), offer: 1, width: 0, answer: m): return false
+	if keys.len!=0: return false
+	if apple_text_commit(edit rows:, edit data:, edit answers:, edit keys: ok, text: b"x", key: key.as_slice(), offer: 3, width: 0, answer: m): return false
+	if apple_text_commit(edit rows:, edit data:, edit answers:, edit keys: ok, text: b"x", key: key.as_slice().take(25), offer: 1, width: 0, answer: m): return false
+	if apple_text_commit(edit rows:, edit data:, edit answers:, edit keys: ok, text: b"\xff", key: key.as_slice(), offer: 1, width: 0, answer: m): return false
+	m.height=0x7f800000
+	if apple_text_commit(edit rows:, edit data:, edit answers:, edit keys: ok, text: b"x", key: key.as_slice(), offer: 1, width: 0, answer: m): return false
+	if rows.len!=0 or ok.len!=0 or answers.len!=0 or data.len!=0: return false
+	m.height=2
+	if not apple_text_commit(edit rows:, edit data:, edit answers:, edit keys: ok, text: b"x", key: key.as_slice(), offer: 1, width: 0, answer: m): return false
+	var dst: FixedArray[u32, 3]=fixed_new()
+	if apple_text_hit(rows:, data:, answers:, keys: ok, text: b"x", key: key.as_slice(), offer: 1, width: 0, edit dst: dst.as_mut_slice().take_mut(2)): return false
+	if apple_text_hit(rows:, data:, answers:, keys: ok, text: b"y", key: key.as_slice(), offer: 1, width: 0, edit dst: dst.as_mut_slice()): return false
+	key[1]=2147483648
+	if apple_text_hit(rows:, data:, answers:, keys: ok, text: b"x", key: key.as_slice(), offer: 1, width: 0, edit dst: dst.as_mut_slice()): return false
+	key[1]=0
+	key[0]=2147483648
+	key[3]=2147483648
+	key[7]=2147483648
+	key[8]=2147483648
+	key[22]=2147483648
+	return apple_text_hit(rows:, data:, answers:, keys: ok, text: b"x", key: key.as_slice(), offer: 1, width: 0, edit dst: dst.as_mut_slice())
+
+@export_abi
+pub fn test_apple_style_budget() -> bool:
+	facets fuel
+	var req=AppleMeasure(callback: 1, runs: 0, count: 0, width_kind: 1, width: 0, height_kind: 2, height: 0, paragraph: 0)
+	var spans: Arena[AppleSpan]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var s: FixedArray[u32, 26]=fixed_new()
+	for k in 1..<18:
+		if not apple_text_short_words(edit req:, edit spans:, edit data:, s: s.as_slice().take(14), cap: k*4): return false
+	return true
+
+fn apple_text_short_words(edit req: AppleMeasure, edit spans: Arena[AppleSpan], edit data: Arena[u8], s: Slice[u32], cap: u32) -> bool:
+	facets fuel
+	var w: Arena[u32]=arena_new(cap)
+	if apple_measure(edit request: req, edit spans:, edit data:, edit words: w, text: b"x", row: s, strut: false): return false
+	if w.len!=0 or data.len!=0 or spans.len!=0 or req.count!=0: return false
+	var first: Arena[u32]=arena_new(1)
+	return not apple_text_css(edit data:, edit words: first, pairs: s.take(0), axes: true)

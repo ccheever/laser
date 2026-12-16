@@ -92,3 +92,20 @@ fn web_records_member(s: Slice[u8], t: Arena[WebRecordsToken], obj, index: u32, 
 		i=item.next
 		field+=1
 	return 0
+
+// An absent optional field and a duplicate both have no unique lookup.
+// A struct visitor must reject the duplicate at the second key.
+fn web_records_duplicate(s: Slice[u8], t: Arena[WebRecordsToken], obj: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let parent=t.at(obj)
+	if parent.tag!=3: return 0
+	var i=obj+1
+	var seen=false
+	while i<parent.next:
+		let field=t.at(i)
+		if web_records_matches(s:,token: field,key:):
+			if seen: return field.end
+			seen=true
+		let value=t.at(i+1)
+		i=value.next
+	return 0

@@ -1,31 +1,29 @@
 file	line	was	became	reason
 flow.lsrk	64	<	<=	The enclosing x!=y guard excludes equality, so < and <= agree.
-vendor/base/text.lsrk	6	>=	>	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	8	>	>=	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	9	a.len<b.len	true	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	42	n==ends.len	true	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	42	n==ends.len	false	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	50	<=	<	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	50	and	or	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	51	and	or	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	51	not upper and x>=65 and x<=90	true	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	80	at<s.len	false	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	82	==	!=	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	103	lo==0	true	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	114	<	<=	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	144	base_validate(s)!=as_u64(s.len)	true	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	144	!=	==	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	147	false	true	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	148	at<s.len	false	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	159	j>0 and (not mapped or x==0)	true	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	160	not upper and c==931 and before and not base_follow(s:, start: at)	false	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	162	end==n	true	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	162	==	!=	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	165	==	!=	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	172	base_split(s: b"::", sep: 58, edit ends: ends.as_mut_slice())!=3 or ends[1]!=1	false	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	172	base_split(s: b"::", sep: 58, edit ends: ends.as_mut_slice())!=3 or ends[1]!=1	true	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	173	!=	==	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	176	false	true	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	176	!=	==	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	177	!=	==	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
-vendor/base/text.lsrk	177	base_validate(b"\xed\xa0\x80")!=0x100000000	true	Outside base_scalar and base_emit. join.py excludes this function, so the joined program is byte-identical.
+paragraph.lsrk	122	>	>=	Kind 3 returns TYPESET_RESOLVE before either comparison.
+paragraph.lsrk	202	<	<=	The sole caller enters only on STORE, where count is strictly below the lent length.
+vendor/base/text.lsrk	6	>=	>	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	7	a[i]<b[i]	true	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	22	!=	==	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	25	same	false	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	34	s[i]==sep	false	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	35	n==ends.len	false	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	46	upper and x>=97 and x<=122	true	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	47	>=	>	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	95	<	<=	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	97	<=	<	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	97	base_word24(data:, i: mid*stride)<=x	false	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	101	lo==0	false	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	101	lo==0	true	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	106	(base_flags(x)&128)==0	true	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	116	==	!=	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	147	at<s.len	false	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	159	==	!=	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	159	>	>=	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	160	==	!=	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	172	<=	<	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	210	!=	==	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	217	<=	<	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	217	>	>=	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	219	==	!=	Outside base_scalar and base_emit. The production join excludes this function.
+vendor/base/text.lsrk	223	upper	false	Outside base_scalar and base_emit. The production join excludes this function.

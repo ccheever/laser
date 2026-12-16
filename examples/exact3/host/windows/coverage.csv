@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 host/windows/src/lib.rs,62,src,complete,2,dispatch.lsrk,K orders dispatch. Rust retains display resources and runs requested host calls. Four tests require native K returns. No dependent.
 host/windows/src/main.rs,22,src,complete,2,main.lsrk,K orders startup and formats refusals. Rust reads the file and invokes exact-plan. Windows launch completion simulated. Seven startup traces require K returns.
-host/windows/src/win32.rs,324,src,untouched,0,,System window procedure and native platform interface. See repro/window_callback.lsrk.
+host/windows/src/win32.rs,324,src,complete,2,win32.lsrk,K owns message decoding and pump order through presentation and cleanup. Rust calls OLE User32 GDI clocks threads channels and display. Scripted imports on Linux. No dependent.
 host/windows/tests/window.rs,113,test,replayed,2,dispatch.lsrk,Public traces of all four cases. Display payloads remain on host.

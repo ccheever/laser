@@ -2,33 +2,81 @@
 // switched to a module. Rows are pairs of UTF-8 spans, in three runs:
 // route -> chunk path, route -> pattern, and document -> route.
 // Sort by key in each run. A later duplicate replaces an earlier row.
-fn web_split_catalog(store: Slice[u8], rows: Slice[u32], first, end: u32, edit order: Slice[u32]) -> i64:
+// Order the four-word key/value rows by key, breaking ties by original
+// offset. A max heap bounds reverse order and repeated keys to O(n log n)
+// comparisons without recursion or a second array. Ascending runs skip it.
+fn web_split_key_cmp(store: Slice[u8], rows: Slice[u32], a, b: u32) -> i32:
 	facets no_gc, fuel
+	return base_compare(a: store.tail(rows[a]).take(rows[a+1]), b: store.tail(rows[b]).take(rows[b+1]))
+
+fn web_split_before(store: Slice[u8], rows: Slice[u32], a, b: u32) -> bool:
+	facets no_gc, fuel
+	let cmp=web_split_key_cmp(store:, rows:, a:, b:)
+	return cmp<0 or (cmp==0 and a<b)
+
+fn web_split_sift(store: Slice[u8], rows: Slice[u32], start, size: u32, edit order: Slice[u32]) -> unit:
+	facets no_gc, fuel
+	var pos=start
+	let item=order[pos]
+	while pos<size/2:
+		var child=pos*2+1
+		if child+1<size and web_split_before(store:, rows:, a: order[child], b: order[child+1]): child+=1
+		if not web_split_before(store:, rows:, a: item, b: order[child]): break
+		order[pos]=order[child]
+		pos=child
+	order[pos]=item
+	return
+
+fn web_split_sort(store: Slice[u8], rows: Slice[u32], first: u32, edit order: Slice[u32]) -> unit:
+	facets no_gc, fuel
+	let n=order.len
+	var sorted=true
+	for i in 0..<n:
+		let p=(first+i)*4
+		order[i]=p
+		if sorted and i>0 and web_split_key_cmp(store:, rows:, a: p-4, b: p)>0: sorted=false
+	if sorted: return
+	for i in 0..<n/2:
+		web_split_sift(store:, rows:, start: n/2-1-i, size: n, edit order:)
+	for i in 1..<n:
+		let last=n-i
+		let top=order[0]
+		order[0]=order[last]
+		order[last]=top
+		web_split_sift(store:, rows:, start: 0, size: last, edit order:)
+	return
+
+fn web_split_valid_pairs(store: Slice[u8], rows: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<rows.len/2:
+		if not web_split_span(store:, start: rows[2*i], count: rows[2*i+1]): return false
+	return true
+
+// The order slice is one of the three disjoint runs in the census.
+// Keep the last value of each equal-key run, as Rust's BTreeMap does.
+fn web_split_catalog(store: Slice[u8], rows: Slice[u32], first: u32, edit order: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	web_split_sort(store:, rows:, first:, edit order:)
 	var used: u32=0
-	for i in first..<end:
-		let p=i*4
-		if not web_split_span(store:, start: rows[p], count: rows[p+1]): return -2
-		if not web_split_span(store:, start: rows[p+2], count: rows[p+3]): return -2
-		let key=store.tail(rows[p]).take(rows[p+1])
-		var lo: u32=0
-		var hi=used
-		while lo<hi:
-			let mid=lo+(hi-lo)/2
-			let q=order[mid]
-			if base_compare(a: key, b: store.tail(rows[q]).take(rows[q+1]))>0: lo=mid+1
-			else: hi=mid
-		if lo<used:
-			let q=order[lo]
-			if rows[q+1]==key.len and store.eq_at(rows[q],key):
-				order[lo]=p
-				continue
-		var j=used
-		while j>lo:
-			order[j]=order[j-1]
-			j=j-1
-		order[lo]=p
+	for i in 0..<order.len:
+		let p=order[i]
+		if i+1<order.len and web_split_key_cmp(store:, rows:, a: p, b: order[i+1])==0: continue
+		order[used]=p
 		used+=1
-	return as_i64(used)
+	return used
+
+fn web_split_template(store: Slice[u8], rows, urls: Slice[u32], key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=urls.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let q=urls[mid]
+		let cmp=base_compare(a: store.tail(rows[q]).take(rows[q+1]), b: key)
+		if cmp==0: return q
+		if cmp<0: lo=mid+1
+		else: hi=mid
+	return WEB_SPLIT_NONE
 
 fn web_split_url(path: Slice[u8], edit dst: Slice[u8], edit pos: u32) -> bool:
 	facets no_gc, fuel
@@ -55,12 +103,7 @@ fn web_split_members(store: Slice[u8], rows, order, urls: Slice[u32], kind: u32,
 		else if kind==1:
 			if not web_split_quote(s: value, edit dst:, edit pos:): return -1
 		else:
-			var target=WEB_SPLIT_NONE
-			for j in 0..<urls.len:
-				let q=urls[j]
-				if rows[q+1]==value.len and store.eq_at(rows[q],value):
-					target=q
-					break
+			let target=web_split_template(store:, rows:, urls:, key: value)
 			if target==WEB_SPLIT_NONE: return -3
 			if not web_split_put(edit dst:, edit pos:, text: b"{\"press\":false,\"route\":"): return -1
 			if not web_split_quote(s: value, edit dst:, edit pos:): return -1
@@ -77,21 +120,19 @@ pub fn web_split_census(store, runtime: Slice[u8], rows: Slice[u32], templates, 
 	if templates+patterns==n: return 0
 	if order.len<n: return -1
 	if base_validate(runtime)!=as_u64(runtime.len): return -2
-	let a=web_split_catalog(store:, rows:, first: 0, end: templates, edit order: order.take_mut(templates))
-	if a<0: return a
-	let b=web_split_catalog(store:, rows:, first: templates, end: templates+patterns, edit order: order.tail_mut(templates).take_mut(patterns))
-	if b<0: return b
-	let c=web_split_catalog(store:, rows:, first: templates+patterns, end: n, edit order: order.tail_mut(templates+patterns))
-	if c<0: return c
+	if not web_split_valid_pairs(store:, rows:): return -2
+	let a=web_split_catalog(store:, rows:, first: 0, edit order: order.take_mut(templates))
+	let b=web_split_catalog(store:, rows:, first: templates, edit order: order.tail_mut(templates).take_mut(patterns))
+	let c=web_split_catalog(store:, rows:, first: templates+patterns, edit order: order.tail_mut(templates+patterns).take_mut(n-templates-patterns))
 	var pos: u32=0
 	if not web_split_put(edit dst:, edit pos:, text: b"{\"continuation\":"): return -1
 	if not web_split_url(path: runtime, edit dst:, edit pos:): return -1
 	if not web_split_put(edit dst:, edit pos:, text: b",\"data\":true,\"entries\":{"): return -1
-	let urls=order.take(as_u32(a))
-	let e=web_split_members(store:, rows:, order: order.tail(templates+patterns).take(as_u32(c)), urls:, kind: 2, edit dst:, edit pos:)
+	let urls=order.take(a)
+	let e=web_split_members(store:, rows:, order: order.tail(templates+patterns).take(c), urls:, kind: 2, edit dst:, edit pos:)
 	if e<0: return e
 	if not web_split_put(edit dst:, edit pos:, text: b"},\"patterns\":{"): return -1
-	let p=web_split_members(store:, rows:, order: order.tail(templates).take(as_u32(b)), urls:, kind: 1, edit dst:, edit pos:)
+	let p=web_split_members(store:, rows:, order: order.tail(templates).take(b), urls:, kind: 1, edit dst:, edit pos:)
 	if p<0: return p
 	if not web_split_put(edit dst:, edit pos:, text: b"},\"press\":null,\"shared_url\":null,\"templates\":{"): return -1
 	let t=web_split_members(store:, rows:, order: urls, urls:, kind: 0, edit dst:, edit pos:)

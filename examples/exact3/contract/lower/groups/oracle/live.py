@@ -21,7 +21,7 @@ def check():
     bridge=src/'group_bridge.rs'
     source=bridge.read_text()
     capture=(here/'record.rs').read_text().split('pub(crate) fn selected')[0]
-    source=source.replace('query(op,w).0}', 'let r=query(op,w).0;capture(op,w,r,&[]);r}')
+    source=source.replace('    /* scalar observation */ r\n}', '    capture(op,w,r,&[]);r}')
     source=source.replace('v.truncate(n as usize);','v.truncate(n as usize);capture(op,w,n,&v);')
     bridge.write_text(source+'\n'+capture)
     folder=work/'replies'
@@ -52,6 +52,7 @@ def check():
     assert seen and not extra,extra
     print('Checked',len(seen),'replies from',len(ops),'operations, extra projections',len(extra))
     digest=hashlib.sha256(''.join(f'{op} {x}\n' for op,x in sorted(seen)).encode()).hexdigest()
+    (library/'live.sha256').write_text(digest+'\n')
     assert digest==(here/'live.sha256').read_text().strip(),'the live operation/input set changed'
     assert totals==[cases.count('#[test]'),0,0],totals
     return dict(totals=totals,checked=len(seen),operations=ops,additional=len(extra),inputs_sha256=digest)

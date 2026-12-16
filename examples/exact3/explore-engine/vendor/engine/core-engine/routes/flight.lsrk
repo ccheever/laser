@@ -1,0 +1,94 @@
+from "flight_row.lsrk" import CeRoutesFlight
+from "dialogs.lsrk" import ce_select_dialog_commands, ce_routes_command, ce_routes_clear_open, ce_routes_discard_replay, ce_routes_lookup, ce_routes_resolve, ce_routes_bind, ce_acknowledge_dialogs, ce_routes_pending, ce_has_pending_dialog_show, ce_take_companion_dialog_commands
+
+@export_abi
+pub fn ce_routes_select_dialog(required, attached, session: bool, edit state: CeRoutesFlight) -> u32:
+	let actions=ce_select_dialog_commands(required:, attached:, session:)
+	state.selected=(actions&1)!=0
+	return actions
+
+fn ce_routes_unbind(edit state: CeRoutesFlight) -> unit:
+	state.flying=0
+	state.active=false
+	state.session=0
+	state.revision=0
+	state.generation=0
+
+@export_abi
+pub fn ce_routes_release_dialog(open: bool, edit state: CeRoutesFlight) -> u32:
+	var mask=ce_routes_discard_replay(state.selected)
+	if open: mask=ce_routes_clear_open()
+	if mask==0: return 0
+	state.names=0
+	state.pending=0
+	ce_routes_unbind(edit state:)
+	return mask
+
+@export_abi
+pub fn ce_routes_enqueue_dialog(name: Slice[u8], id: u32, edit state: CeRoutesFlight, edit ids: Slice[u64]) -> bool:
+	let action=ce_routes_command(name)
+	if not state.selected or action==0 or id==0: return true
+	if state.names>=ids.len: return false
+	ids[state.names]=(as_u64(action)<<32)|as_u64(id)
+	state.names+=1
+	return true
+
+// The session can disappear before resolution. Drop names but leave
+// already resolved commands alone. An unselected queue stays intact.
+@export_abi
+pub fn ce_routes_need_reader(session: bool, edit state: CeRoutesFlight) -> bool:
+	if not state.selected or state.names==0: return false
+	if session: return true
+	state.names=0
+	return false
+
+@export_abi
+pub fn ce_routes_dispatch(rows, children, roots, presented: Slice[u32], edit stack: Slice[u32], edit ids: Slice[u64], edit found: Slice[u32], edit pending: Slice[u64], edit state: CeRoutesFlight) -> bool:
+	if state.names>ids.len or state.names>found.len: return false
+	if state.pending>pending.len or state.names>pending.len-state.pending: return false
+	if not ce_routes_lookup(rows:, children:, roots:, edit stack:, edit commands: ids.take_mut(state.names), edit found:): return false
+	let n=ce_routes_resolve(presented:, commands: ids.take(state.names), found: found.take(state.names), prior: state.pending, edit pending:)
+	if n==4294967295: return false
+	state.pending=n
+	state.names=0
+	return true
+
+@export_abi
+pub fn ce_routes_dialog_count(state: CeRoutesFlight, op: u32) -> u64:
+	return ce_routes_pending(selected: state.selected, names: state.names, count: state.pending, op:)
+
+@export_abi
+pub fn ce_routes_showing(state: CeRoutesFlight, ids, pending, flight: Slice[u64]) -> bool:
+	if state.names>ids.len or state.pending>pending.len or state.flying>flight.len: return false
+	return ce_has_pending_dialog_show(ids.take(state.names)) or ce_has_pending_dialog_show(pending.take(state.pending)) or ce_has_pending_dialog_show(flight.take(state.flying))
+
+fn ce_routes_drain(pending: Slice[u64], edit dst: Slice[u64], edit state: CeRoutesFlight) -> bool:
+	requires state.pending<=pending.len
+	if not ce_take_companion_dialog_commands(pending: pending.take(state.pending), edit dst:): return false
+	state.pending=0
+	return true
+
+// A bind replaces an old flight. A companion take only drains pending.
+@export_abi
+pub fn ce_routes_deliver(bind, present: bool, session, revision: u64, generation: u32, pending: Slice[u64], edit dst: Slice[u64], edit state: CeRoutesFlight) -> bool:
+	if bind and not ce_routes_bind(selected: state.selected, revision: present): return true
+	let n=state.pending
+	if n>pending.len or not ce_routes_drain(pending:, edit dst:, edit state:): return false
+	if bind:
+		state.active=true
+		state.session=session
+		state.revision=revision
+		state.generation=generation
+		state.flying=n
+	return true
+
+// 0 refused acknowledgement, 1 stale, 2 consumed, 3 short loan.
+@export_abi
+pub fn ce_routes_receive(accepted, emit: bool, session, revision: u64, generation: u32, flight: Slice[u64], edit dst: Slice[u64], edit state: CeRoutesFlight) -> u32:
+	let action=ce_acknowledge_dialogs(accepted:, flight: state.active, session:, revision:, generation:, other: state.session, serial: state.revision, epoch: state.generation)
+	if action!=2: return action
+	if emit:
+		if state.flying>flight.len: return 3
+		if not ce_take_companion_dialog_commands(pending: flight.take(state.flying), edit dst:): return 3
+	ce_routes_unbind(edit state:)
+	return 2

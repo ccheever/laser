@@ -1,0 +1,121 @@
+from "types.lsrk" import CpSavedPane
+from "pane_types.lsrk" import CpPaneRow, CpPaneStyleState
+
+pub fn cp_pane_empty() -> CpPaneStyleState:
+	facets no_gc
+	return CpPaneStyleState(saved: 0, groups: 0, staging: false)
+
+pub fn cp_pane_blank() -> CpSavedPane:
+	facets no_gc
+	return CpSavedPane(props: 0, bounds: 0, compact_width: 0, owner: 0, clearance: 0, intrinsic_height: 0)
+
+// The core's packed id has generation in the high word. Rust
+// derives Ord from the opposite field order.
+pub fn cp_pane_key(slot: u64) -> u64:
+	facets no_gc
+	return (slot<<32)|(slot>>32)
+
+fn cp_pane_lower(rows: Arena[CpPaneRow], first, end: u32, key: u64) -> u32:
+	facets no_gc, fuel
+	var lo=first
+	var hi=end
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows.at(mid).key<key: lo=mid+1
+		else: hi=mid
+	return lo
+
+pub fn cp_pane_find(state: CpPaneStyleState, rows: Arena[CpPaneRow], slot: u64) -> u32:
+	facets no_gc, fuel
+	let key=cp_pane_key(slot)
+	let at=cp_pane_lower(rows:, first: 0, end: state.saved, key:)
+	if at==state.saved or rows.at(at).key!=key: return ~0
+	return at
+
+pub fn cp_pane_bounds(state: CpPaneStyleState, rows: Arena[CpPaneRow], group: u32) -> u64:
+	facets no_gc, fuel
+	let key=as_u64(group)
+	let at=cp_pane_lower(rows:, first: state.saved, end: rows.len, key:)
+	if at==rows.len or rows.at(at).key!=key: return 0
+	return rows.at(at).modal
+
+// Snapshot both maps into an empty bank before a fallible layout
+// turn. The session pins all referenced style loans across the call.
+pub fn cp_pane_begin(edit state: CpPaneStyleState, rows: Arena[CpPaneRow], edit backup: Arena[CpPaneRow]) -> bool:
+	facets no_gc, fuel
+	if state.staging or backup.len!=0: return false
+	if as_u64(state.saved)+as_u64(state.groups)!=as_u64(rows.len): return false
+	for i in 0..<rows.len:
+		if not backup.push(rows.at(i)):
+			while backup.len!=0:
+				backup.pop()
+			return false
+	state.staging=true
+	return true
+
+fn cp_pane_update(edit rows: Arena[CpPaneRow], at, end: u32, row: CpPaneRow, keep: bool) -> bool:
+	facets no_gc, fuel
+	let found=at<end and rows.at(at).key==row.key
+	if not keep:
+		if not found: return true
+		var dst=at
+		while dst<rows.len-1:
+			let next=rows.at(dst+1)
+			rows[dst]=next
+			dst+=1
+		rows.pop()
+		return true
+	if not found:
+		if not rows.push(row): return false
+		var pos=rows.len-1
+		while pos>at:
+			let previous=rows.at(pos-1)
+			rows[pos]=previous
+			pos-=1
+	rows[at]=row
+	return true
+
+// A missing container withdraws the saved row. Presence is
+// independent of any specific property or compact width value.
+pub fn cp_pane_save(edit state: CpPaneStyleState, edit rows: Arena[CpPaneRow], slot: u64, pane: CpSavedPane, present: bool) -> bool:
+	facets no_gc, fuel
+	if not state.staging or pane.intrinsic_height>1: return false
+	let key=cp_pane_key(slot)
+	let at=cp_pane_lower(rows:, first: 0, end: state.saved, key:)
+	let row=CpPaneRow(key:, pane:, modal: 0)
+	if not cp_pane_update(edit rows:, at:, end: state.saved, row:, keep: present): return false
+	state.saved=rows.len-state.groups
+	return true
+
+// The bounds come from the validated pair returned by cp_session_bounds.
+// Width and height must be positive signed layout units. Zero removes.
+pub fn cp_pane_modal(edit state: CpPaneStyleState, edit rows: Arena[CpPaneRow], group: u32, pair: u64) -> bool:
+	facets no_gc, fuel
+	if not state.staging or group==0: return false
+	if pair!=0:
+		let w=as_u32(pair>>32)
+		let h=as_u32(pair)
+		if w==0 or h==0 or w>2147483647 or h>2147483647: return false
+	let key=as_u64(group)
+	let end=rows.len
+	let at=cp_pane_lower(rows:, first: state.saved, end:, key:)
+	let row=CpPaneRow(key:, pane: cp_pane_blank(), modal: pair)
+	if not cp_pane_update(edit rows:, at:, end:, row:, keep: pair!=0): return false
+	state.groups=rows.len-state.saved
+	return true
+
+// Finish before releasing loans. To roll back, use the backup as
+// the new live arena and pass the failed candidate as discarded.
+// On success retain the candidate and discard the backup.
+pub fn cp_pane_finish(edit state: CpPaneStyleState, live: Arena[CpPaneRow], edit discarded: Arena[CpPaneRow], accepted: bool) -> bool:
+	facets no_gc, fuel
+	if not state.staging: return false
+	if not accepted:
+		var saved: u32=0
+		while saved<live.len and live.at(saved).modal==0: saved+=1
+		state.saved=saved
+		state.groups=live.len-saved
+	while discarded.len!=0:
+		discarded.pop()
+	state.staging=false
+	return true

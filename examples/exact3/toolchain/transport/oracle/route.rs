@@ -1,11 +1,10 @@
 fn xtc_object(&self, kind: u32, value: &str, amount: Option<u64>) -> Result<Option<Vec<u8>>> {
-    let label = ["head", "", "", "trust", "catalog", "record", "archive"][kind as usize];
     crate::xtc_transport::route(
         kind,
         value,
         matches!(self, Self::Url(_)),
         amount,
-        |op, name, limit, missing, bounds, exact| match (op, self) {
+        |op, name, label, limit, missing, bounds, exact| match (op, self) {
             (1, Self::Directory(directory)) => {
                 let path = PathBuf::from(name);
                 directory

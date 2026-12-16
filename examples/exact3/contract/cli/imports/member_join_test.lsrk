@@ -1,0 +1,55 @@
+pub fn test_cli_member_join_loan() -> bool:
+	var code: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,300]=fixed_new()
+	code[0]=77
+	if cli_standalone_members(has_line: true,has_block: true,path: b"x",component: b"A",edit code: code.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(0))!= -1: return false
+	if code[0]!=77: return false
+	if cli_standalone_members(has_line: true,has_block: true,path: b"x",component: b"A",edit code: code.as_mut_slice(),edit dst: dst.as_mut_slice())<=0: return false
+	if code[0]!=1 or not dst.as_slice().eq_at(0,b"`members \"x\"`"): return false
+	if cli_standalone_members(has_line: false,has_block: true,path: b"",component: b"A",edit code: code.as_mut_slice(),edit dst: dst.as_mut_slice())<=0: return false
+	if code[0]!=2 or not dst.as_slice().eq_at(0,b"no `members"): return false
+	if cli_standalone_members(has_line: false,has_block: false,path: b"",component: b"",edit code: code.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	return code[0]==0
+
+pub fn test_cli_member_join_order() -> bool:
+	var lines: FixedArray[u32,4]=fixed_new()
+	var order: FixedArray[u32,4]=fixed_new()
+	lines[0]=1
+	lines[1]=3
+	lines[2]=2
+	lines[3]=3
+	if cli_splice_members(lines: lines.as_slice(),edit order: order.as_mut_slice().take_mut(3)): return false
+	if not cli_splice_members(lines: lines.as_slice(),edit order: order.as_mut_slice()): return false
+	if order[0]!=1 or order[1]!=3 or order[2]!=2 or order[3]!=0: return false
+	var ends: FixedArray[u32,3]=fixed_new()
+	var props: FixedArray[u32,1]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	ends[2]=4
+	props[0]=3
+	if cli_member_outer(skip: 1,ends: ends.as_slice(),names: lines.as_slice(),props: props.as_slice(),edit result: order.as_mut_slice())!=2: return false
+	if order[0]!=0 or order[1]!=2: return false
+	if cli_member_outer(skip: 1,ends: ends.as_slice(),names: lines.as_slice(),props: props.as_slice(),edit result: order.as_mut_slice().take_mut(1))!= -1: return false
+	if cli_member_outer(skip: 3,ends: ends.as_slice(),names: lines.as_slice(),props: props.as_slice(),edit result: order.as_mut_slice())!= -2: return false
+	ends[2]=3
+	return cli_member_outer(skip: 1,ends: ends.as_slice(),names: lines.as_slice(),props: props.as_slice(),edit result: order.as_mut_slice())== -2
+
+pub fn test_cli_member_syntax_owner() -> bool:
+	var cuts: FixedArray[u32,8]=fixed_new()
+	var host: FixedArray[u32,2]=fixed_new()
+	var block: FixedArray[u32,1]=fixed_new()
+	var h: FixedArray[u32,8]=fixed_new()
+	var b: FixedArray[u32,8]=fixed_new()
+	var output: FixedArray[u32,3]=fixed_new()
+	var ends: FixedArray[u32,8]=fixed_new()
+	host[0]=1
+	host[1]=3
+	block[0]=2
+	cuts[0]=1
+	for i in 0..<8:
+		h[i]=2
+		b[i]=1
+	if not cs_splice(host: host.as_slice(),host_ends: h.as_slice(),at: cuts.as_slice(),block: block.as_slice(),block_ends: b.as_slice(),edit dst: output.as_mut_slice(),edit ends: ends.as_mut_slice()): return false
+	if output[0]!=1 or output[1]!=2 or output[2]!=3 or ends[7]!=3: return false
+	cuts[0]=3
+	return not cs_splice(host: host.as_slice(),host_ends: h.as_slice(),at: cuts.as_slice(),block: block.as_slice(),block_ends: b.as_slice(),edit dst: output.as_mut_slice(),edit ends: ends.as_mut_slice())

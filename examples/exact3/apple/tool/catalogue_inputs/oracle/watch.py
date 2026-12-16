@@ -14,7 +14,14 @@ def load(text):
         ("Result<Option<&'a PathBuf>>","Result<Option<&'a Path>>"),
         ("let after = file_state(file, self.files[file].as_ref())", """let before = self.files.get(file);
             let after = file_state(file, before.map(|s| s.len() == 16))"""),
-        ("if after != self.files[file] {","if !ci::at_catalogue_snapshot(before.unwrap_or_default(), &at_ci_observation(&after)).unwrap() {"),
+        ("if after != self.files[file] {","""let slot=self.files.rows[self.files.lookup(file) as usize-1].slot;
+            let changed=ci::at_catalogue_changed(slot,&self.files.files,before.unwrap_or_default(),&at_ci_observation(&after)).unwrap();
+            if changed==0 {return Err("invalid snapshot state".into());}
+            if changed==2 {"""),
+        ("#[derive(Default)]\npub(super) struct Snapshot {","pub(super) struct Snapshot {\n    row: [ci::AtSnapshot;1],\n    generation: u64,"),
+        ("listing: Option<(Vec<String>, String)>,","listings: Vec<(Vec<String>, String)>,"),
+        ("if let Some((args, before)) = &self.listing {","if let Some((args, before)) = self.listings.get(self.row[0].listing as usize) {"),
+        ("snapshot.listing = Some(listing);","snapshot.set_listing(listing);"),
         ('self.files.keys()', 'self.files.keys(false)'),
         ('self.changed(self.files.keys(false))?.cloned()', 'self.changed(self.files.keys(false))?.map(Path::to_owned)'),
         ('(self.files.iter()).filter_map(|(path, state)| state.as_ref().map(|_| path.as_path()))','self.files.keys(true)'),

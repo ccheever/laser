@@ -163,7 +163,8 @@ names=re.findall(r'^(?:pub )?(?:fn|record|const) (\w+)',prefix+body,re.M)
 assert len(names)==len(set(names)),[name for name in set(names) if names.count(name)>1]
 source=import_records(prefix+body)
 shutil.copy(root.parent/'types.lsrk',work/'types.lsrk')
-(work/'expressions.lsrk').write_text(source)
+from services import stage,test_visits,mutations as visit_mutations
+graph=stage(root,work,source)
 stored=oracle/'vectors.tsv'
 if mode in [['full'],['harvest'],['core'],['bench']]:
     data,command_line,flags=rust()
@@ -173,7 +174,7 @@ if mode in [['full'],['harvest'],['core'],['bench']]:
     assert data==stored.read_text(), 'Rust vector drift. Inspect harvest.log'
 tests,counts=replay(stored.read_text())
 (work/'parity.lsrk').write_text(prefix+body+'\n'+tests)
-from mutate import sample,shapes,static,assertions,tagged,statements,extra
+from mutate import shapes,static,assertions,tagged,statements
 if mode==['statements']:
     print(statements(root,work,tests,parts,library(extra=['table'])+'\n'))
     sys.exit(0)
@@ -190,24 +191,19 @@ if mode==['shapes']:
     print(shapes(root,work,tests))
     sys.exit(0)
 if mode==['mutate']:
-    results=sample(root,work,parts,library(extra=['table'])+'\n',tests)
-    results['stmts.lsrk_default']=statements(root,work,tests,parts,library(extra=['table'])+'\n')
-    results['tagged_enums.lsrk_default']=tagged(root,work,tests,parts,library(extra=['table'])+'\n')
-    results['asserts.lsrk_default']=assertions(root,work,tests)
-    results['static_data.lsrk_default']=static(root,work,tests,parts,library(extra=['table'])+'\n')
-    results['shape_types.lsrk_default']=shapes(root,work,tests)
-    for stem in ('expr','callbacks','commands','templates','limits','callback_scope'):
-        results[stem+'.lsrk_default']=extra(root,work,tests,parts,library(extra=['table'])+'\n',stem)
-    assert {p for p in parts if not p.startswith('vendor/')}=={p[:-8] for p in results if p.endswith('_default')}
+    results=visit_mutations(root,work,graph)
     (work/'results.json').write_text(json.dumps(results))
     sys.exit(0)
 log=run('parity',laser,'test','parity.lsrk')
 print(log[-240:],flush=True)
 passed,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
 assert total==passed>0
+visit_count,visit_commands=test_visits(root,work,laser,run,mode!=['replay'])
 if mode==['replay']: sys.exit(0)
-native='build expressions.lsrk --release --lean --static-lib libexpressions.a --emit-abi abi'
-run('native',laser,*native.split())
+native='build visits.lsrk --release --lean --static-lib libexpressions.a --emit-abi abi'
+native_log=run('native',laser,*native.split())
+if env.get('K_PIN'):
+    assert env['K_PIN'][:12] in (work/'abi/visits.rs').read_text().splitlines()[0]
 from adapter.run import integrate,bench
 if mode==['bench']:
     bench(work,run,flags)
@@ -220,8 +216,9 @@ if mode!=['k-only']:
     print(generated,flush=True)
     accepted,refused=map(int,re.search(r'(\d+) accepted, (\d+) refused',generated).groups())
     assert accepted+refused==1_000_000
-verify=run('verify',laser,'verify','expressions.lsrk','--lean')
-approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
+verify=run('verify',laser,'verify','visits.lsrk','--lean')
+assert 'LEAN CHECKED' in verify
+approved,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',native_log).groups())
 suite=(prefix+body+'\n'+tests).replace('pub fn test_cl_expressions_', '@export_abi\npub fn test_cl_expressions_')
 (work/'suite.lsrk').write_text(suite)
 wasm=['build','suite.lsrk','--release','--lean','--target=wasm32']
@@ -269,10 +266,10 @@ finally:
 ev=dict(base_snapshot=snapshot.name,base_checked=modules,unique_declarations=len(names),host=platform.platform(),pins=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN']),
         rust=run('rust','rustc','--version').strip(),
         compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
-        source_sha256=hashlib.sha256(source.encode()).hexdigest(),
+        source_sha256=graph['expressions.lsrk'],modules_sha256=graph,
         vectors_sha256=hashlib.sha256(stored.read_bytes()).hexdigest(),
-        rung1=dict(commands=['laser '+native,'laser verify expressions.lsrk --lean'],approved=approved,residual=sites-approved),
-        rung2=dict(commands=[command_line,'rustc -O harvest.rs && ./harvest','laser test parity.lsrk','laser test fault.lsrk','laser '+' '.join(wasm),'node oracle/wasm.js '+str(total)],vectors=counts,tests=passed,wasm_tests=total,mutations_refused=len(faults)))
+        rung1=dict(commands=['laser '+native,'laser verify visits.lsrk --lean'],approved=approved,residual=sites-approved),
+        rung2=dict(commands=[command_line,'rustc -O harvest.rs && ./harvest','laser test parity.lsrk',*visit_commands,'laser test fault.lsrk','laser '+' '.join(wasm),'node oracle/wasm.js '+str(total)],vectors=counts,tests=passed+visit_count,wasm_tests=total+visit_count,visits_tests=visit_count,mutations_refused=len(faults)))
 ev['rung2']['generated_static_values']=dict(command='rustc -O oracle/generated.rs && ./generated',seed=1243,accepted=accepted,refused=refused)
 print(ev['rung1'],counts,flush=True)
 if mode==['full']:
@@ -280,6 +277,8 @@ if mode==['full']:
     assert result==0,'unaccounted mutations'
     ev['rung2']['kmutate']=json.loads((work/'samples/results.json').read_text())
     ev['rung2']['commands'].append('./check.sh mutate')
+    prior=json.loads((oracle/'prior-mutations.json').read_text())
+    ev['rung2']['retained_mutations']=dict(commit=prior['commit'],compiler=prior['compiler'],samples=list(prior['results']))
 report=json.dumps(ev,indent=2)+'\n'
 (work/'evidence.json').write_text(report)
 print('Evidence:',work/'evidence.json')

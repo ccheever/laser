@@ -1,0 +1,8 @@
+#!/usr/bin/env python3
+"""Use the SDK's native linker when clang is linking macOS test arms."""
+import os,sys
+args=sys.argv[1:]
+if not any('wasm' in a for a in args if a.startswith('--target=')) and 'wasm32' not in args:
+    args=['-fuse-ld='+os.environ['WEB_NATIVE_LD'] if a=='-fuse-ld=lld' else a for a in args]
+cc=os.environ['WEB_NATIVE_CC']
+os.execv(cc,[cc,*args])

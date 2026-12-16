@@ -13,17 +13,13 @@ let empty=IdentifierRows::default();
 let old=held.map_or(&empty,Arc::as_ref);
 let mut fresh=IdentifierRows::default();
 self.stamp=engine.test_identifiers(None, |slot,id,name| {
-    fresh.text.push_str(name);
-    fresh.entries.push((slot,id,fresh.text.len()));
+    fresh.push(slot,id,name);
 });
-let packet=|r:&IdentifierRows|r.entries.iter().flat_map(|&(s,id,end)|[s,id,u32::try_from(end).unwrap()]).collect::<Vec<_>>();
-let matched=crate::k::ai_prefix(&packet(old),&packet(&fresh),old.text.as_bytes(),fresh.text.as_bytes()).unwrap();
 let previous=visible.and_then(|frame|frame.stamp);
 let same=self.stamp.map(|s|s.0)==previous.map(|s|s.0);
-self.rows=match crate::k::ai_projection(u32::try_from(fresh.entries.len()).unwrap(),u32::try_from(old.entries.len()).unwrap(),matched,same).unwrap(){
+self.rows=match crate::k::ai_project_names(&old.entries,&fresh.entries,&old.text,&fresh.text,same).unwrap(){
     0=>None,
-    1=>Some(Arc::new(fresh)),
-    2=>Some(Arc::new(old.prefix(usize::try_from(matched).unwrap()))),
+    1|2=>Some(Arc::new(fresh)),
     3=>{self.stamp=previous;held.cloned()}
     4=>held.cloned(),
     _=>unreachable!()
@@ -54,14 +50,14 @@ let session=&mut *raw.cast::<WorkerSession>();
 let Some(worker)=&session.worker else {return 0};
 let result=worker.set_text_scale(scale);
 let status=crate::k::ai_window(result.is_ok(),matches!(result,Err(Verdict::QueueFull)),false).unwrap();
-if status==0 {session.error=format!("text scale refused ({:?})",result.unwrap_err())}
+if status==0 {session.error=crate::session_k::diagnostic(9,result.unwrap_err())}
 status
 // @exact_worker_window_page
 let session=&mut *raw.cast::<WorkerSession>();
 let Some(worker)=&session.worker else {return 0};
 let result=worker.set_window_page(focused,kept,restores);
 let status=crate::k::ai_window(result.is_ok(),matches!(result,Err(Verdict::QueueFull)),false).unwrap();
-if status==0 {session.error=format!("window page refused ({:?})",result.unwrap_err())}
+if status==0 {session.error=crate::session_k::diagnostic(10,result.unwrap_err())}
 status
 // @exact_worker_resize_with_insets
 let session=&mut *raw.cast::<WorkerSession>();
@@ -70,15 +66,15 @@ let result=worker.resize_with_insets(Viewport{width,height,font},insets);
 let status=crate::k::ai_window(result.is_ok(),matches!(result,Err(Verdict::QueueFull)),true).unwrap();
 match status {
     1=>session.viewport_height=crate::k::ai_height(f64::from(height)).unwrap(),
-    -1=>session.error=format!("viewport update refused ({:?})",result.unwrap_err()),
+    -1=>session.error=crate::session_k::diagnostic(11,result.unwrap_err()),
     -2=>{},
     _=>unreachable!(),
 }
 status
 // @exact_worker_field_settled
 let s=&*raw.cast::<WorkerSession>();
-let edit=s.edits.get(&node);
-crate::k::ai_field_settled(edit.is_some(),edit.map_or(0,|v|v.0),generation).unwrap()
+let edit=s.edits.row(node);
+crate::k::ai_field_settled(edit.is_some(),edit.map_or(0,|v|u32::try_from(v.generation).unwrap()),generation).unwrap()
 // @exact_worker_identifiers
 let s=&*raw.cast::<WorkerSession>();
 let frame=s.meta.0.lock().unwrap().appkit.visible.clone();

@@ -411,6 +411,8 @@ pub fn test_lx_compile() -> bool:
   if not output.as_slice().eq_at(0,expected): return false
   if lx_bdf_bits(s: b"+a",x: 0)!=2560 or lx_bdf_bits(s: b"+",x: 0)!=65536: return false
   if lx_build_step(done: 0,success: true,result: 0)!=1: return false
+  if lx_build_step(done: 1,success: true,result: 0)!=2: return false
+  if lx_build_step(done: 4,success: true,result: 0)!=3 or lx_build_step(done: 5,success: true,result: 0)!=3: return false
   if lx_build_step(done: 2,success: false,result: 0)!=102: return false
   if lx_build_step(done: 3,success: true,result: 0)!=6: return false
   if lx_build_step(done: 3,success: true,result: 4294967296)!=4: return false
@@ -801,10 +803,30 @@ pub fn test_lx_scaled_limit() -> bool:
 // One font through the build compiler: the emitted source or the exact
 // refusal text the stock build script panics with (oracle/fonts.txt).
 fn lx_test_font(src: Slice[u8],ok: bool,expected: Slice[u8]) -> bool:
+  return lx_test_font_cap(src:,limit: 0xffffffff,ok:,expected:)
+
+fn lx_test_font_cap(src: Slice[u8],limit: u64,ok: bool,expected: Slice[u8]) -> bool:
   facets fuel
+  // Start with empty loans and grow each to exactly what K asks for, as
+  // the build driver does, so a write past a requested size traps.
   var table: FixedArray[u32,512]=fixed_new()
   var text: FixedArray[u8,4096]=fixed_new()
-  let status=lx_compile_font(src:,edit table: table.as_mut_slice(),edit dst: text.as_mut_slice())
+  var words: u32=0
+  var bytes: u32=0
+  var status: u64=0
+  var tries: u32=0
+  while tries<16:
+    tries+=1
+    if limit==0xffffffff: status=lx_compile_font(src:,edit table: table.as_mut_slice().take_mut(words),edit dst: text.as_mut_slice().take_mut(bytes))
+    else: status=lx_compile_font_within(src:,limit:,edit table: table.as_mut_slice().take_mut(words),edit dst: text.as_mut_slice().take_mut(bytes))
+    let need=as_u32(status)
+    if (status>>32)==1:
+      if need>512 or need<=words: return false
+      words=need
+    else if (status>>32)==2:
+      if need>4096 or need<=bytes: return false
+      bytes=need
+    else: tries=16
   let tag=status>>32
   if tag==1 or tag==2: return false
   let n=as_u32(status)
@@ -819,3 +841,19 @@ pub fn test_lx_panel_shape() -> bool:
   var t: FixedArray[u32,64]=fixed_new()
   let one=lx_bdf_scan(src: b"FONT_ASCENT 13\nFONT_DESCENT 5\nENCODING 32\nBITMAP\nENDCHAR",panel: true,edit table: t.as_mut_slice())
   return one==38654705670
+
+pub fn test_lx_font_over_4gib() -> bool:
+  // One glyph of 2^31-1 rows prints about 6.4 GB. Stock Rust writes it;
+  // K refuses after every check Rust makes, keeps no rows and asks for
+  // no larger loan (audit H2). The second font is the audit's input.
+  facets fuel
+  let message=b"the glyph table is larger than 4 GiB (4294967295 bytes), the most this port writes"
+  if not lx_test_font(src: b"FONT_ASCENT 2147483647\nBITMAP\nFONT_ASCENT 1\nENDCHAR\n",ok: false,expected: message): return false
+  if not lx_test_font(src: b"0cA24339\nFONT_ASCENT 2147483647\x0c-2\nBITMAP\nBITMAP\x0c0\x0c11\nBBX  15 -3\x0c16 18\nFONT_ASCENT\x0c1\nENDCHAR\nC\n",ok: false,expected: message): return false
+  // Rust's own refusals still come first: a later bad line, no glyph.
+  if not lx_test_font(src: b"FONT_ASCENT 2147483647\nBITMAP\nENDCHAR\nDWIDTH x\n",ok: false,expected: b"fonts/born2bsportyv2-16.bdf:4: `DWIDTH` needs a number"): return false
+  if not lx_test_font(src: b"FONT_ASCENT 2147483647\nBITMAP\n",ok: false,expected: b"the font has a glyph"): return false
+  // A limit past u32 is refused, not truncated.
+  var table: FixedArray[u32,64]=fixed_new()
+  var text: FixedArray[u8,256]=fixed_new()
+  return lx_compile_font_within(src: b"ENDCHAR",limit: 0x100000000,edit table: table.as_mut_slice(),edit dst: text.as_mut_slice())==42949672960

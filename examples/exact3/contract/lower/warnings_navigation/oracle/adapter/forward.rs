@@ -13,10 +13,12 @@ fn call(op: u32, a: &Tree) -> (Vec<u8>, Vec<u32>) {
         let mut rows = vec![0; size / 4];
         let n = wn_ffi::cl_warnings_navigation(&a.w, &a.t, op, &mut bytes, &mut rows).unwrap();
         if n == u32::MAX {
-            size = size.checked_mul(2).unwrap();
+            size = size.checked_mul(2).filter(|&n| u32::try_from(n).is_ok())
+                .expect("navigation output exceeds u32");
             continue;
         }
-        assert_ne!(n, u32::MAX - 1);
+        assert_ne!(n, u32::MAX - 1, "invalid warning input");
+        assert!(n as usize <= rows.len() / 9);
         rows.truncate(n as usize * 9);
         if let Ok(file) = std::env::var("WN_TRACE") {
             std::fs::OpenOptions::new()
@@ -24,7 +26,7 @@ fn call(op: u32, a: &Tree) -> (Vec<u8>, Vec<u32>) {
                 .create(true)
                 .open(file)
                 .unwrap()
-                .write_all(&[op as u8])
+                .write_all(&[u8::try_from(op).unwrap()])
                 .unwrap();
         }
         return (bytes, rows);

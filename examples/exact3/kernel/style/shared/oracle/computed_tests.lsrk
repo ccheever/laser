@@ -1,0 +1,163 @@
+from "api.lsrk" import KsTreeBatch, ks_style_tree_new, ks_style_tree_apply, ks_style_node_ref_value, ks_style_node_ref_set, ks_style_node_ref_lend, ks_style_node_ref_find, ks_style_node_ref_computed_row, ks_style_node_ref_layout
+
+fn ks_cc_ref(node,property: u32) -> u32:
+	return ks_style_node_ref_computed_row(node:,property:)
+
+fn ks_cc_chain(rows: Slice[u32],mask,doc: u32) -> u32:
+	facets fuel
+	var nodes: FixedArray[u64,6]=fixed_new()
+	nodes[3]=1
+	nodes[5]=2
+	var t=ks_style_tree_new()
+	t.nodes=3
+	return ks_style_node_ref_lend(tree: t,nodes: nodes.as_slice(),rows:,slot: 3,documentMask: mask,document: doc)
+
+@export_abi
+pub fn test_computed_bits() -> bool:
+	let both=ks_style_node_ref_value(direction: 1,fontSizeBits: f32_to_bits(13.75))
+	if ks_cc_ref(node: both,property: 42)!=1 or ks_cc_ref(node: both,property: 64)!=f32_to_bits(13.75): return false
+	if ks_cc_ref(node: both,property: 41)!=0xffffffff: return false
+	if ks_cc_ref(node: 0xffffffff,property: 42)!=0xffffffff: return false
+	if ks_style_node_ref_value(direction: 2,fontSizeBits: 0)!=0xffffffff: return false
+	if ks_style_node_ref_value(direction: 0,fontSizeBits: 0x7f800000)!=0xffffffff: return false
+	if ks_style_node_ref_value(direction: 0,fontSizeBits: 0x7fc00001)!=0xffffffff: return false
+	if ks_style_node_ref_value(direction: 1,fontSizeBits: 0xbf800000)!=0xffffffff: return false
+	let last=ks_style_node_ref_value(direction: 1,fontSizeBits: 0x7f7fffff)
+	if ks_cc_ref(node: last,property: 64)!=0x7f7fffff: return false
+	let z=ks_style_node_ref_value(direction: 1,fontSizeBits: 0x80000000)
+	return z==0xff800000 and ks_cc_ref(node: z,property: 64)==0x80000000 and ks_cc_ref(node: 0,property: 64)==0
+
+@export_abi
+pub fn test_computed_cascade() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,12]=fixed_new()
+	let a=ks_style_node_ref_value(direction: 1,fontSizeBits: f32_to_bits(20.0))
+	let b=f32_to_bits(12.0)
+	let c=f32_to_bits(7.0)
+	if not ks_style_node_ref_set(edit rows: rows.as_mut_slice(),slot: 1,own: 3,written: 3,starts: 3,bare: 3,local: a,platform: b,text: b): return false
+	if not ks_style_node_ref_set(edit rows: rows.as_mut_slice(),slot: 2,own: 2,written: 0,starts: 0,bare: 3,local: b,platform: b,text: b): return false
+	if not ks_style_node_ref_set(edit rows: rows.as_mut_slice(),slot: 3,own: 0,written: 2,starts: 2,bare: 0,local: c,platform: c,text: c): return false
+	if rows[0]!=255 or rows[4]!=194 or rows[8]!=40: return false
+	let first=ks_cc_chain(rows: rows.as_slice(),mask: 3,doc: c)
+	if ks_cc_ref(node: first,property: 42)!=1 or ks_cc_ref(node: first,property: 64)!=b: return false
+	rows[8]=32
+	let second=ks_cc_chain(rows: rows.as_slice(),mask: 3,doc: 0)
+	if second!=(0x80000000|c): return false
+	rows[8]=3
+	if ks_cc_chain(rows: rows.as_slice(),mask: 0,doc: 0)!=c: return false
+	return ks_cc_ref(node: first,property: 64)==b
+
+@export_abi
+pub fn test_computed_bare_text() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,12]=fixed_new()
+	rows[7]=f32_to_bits(11.0)
+	rows[4]=128
+	rows[9]=f32_to_bits(16.0)
+	rows[11]=f32_to_bits(22.0)
+	rows[8]=128
+	let doc=ks_style_node_ref_value(direction: 1,fontSizeBits: f32_to_bits(19.0))
+	if ks_cc_chain(rows: rows.as_slice(),mask: 3,doc:)!=(0x80000000|rows[11]): return false
+	rows[8]=136
+	if ks_cc_chain(rows: rows.as_slice(),mask: 0,doc:)!=rows[7]: return false
+	rows[4]=0
+	if ks_cc_chain(rows: rows.as_slice(),mask: 3,doc:)!=doc: return false
+	if ks_cc_chain(rows: rows.as_slice(),mask: 0,doc:)!=rows[9]: return false
+	rows[0]=3
+	rows[1]=0
+	rows[8]=128
+	return ks_cc_chain(rows: rows.as_slice(),mask: 3,doc:)==0
+
+@export_abi
+pub fn test_computed_layout() -> bool:
+	var bytes: FixedArray[u8,48]=fixed_new()
+	for i in 0..<48: bytes[i]=88
+	let v=ks_style_node_ref_value(direction: 1,fontSizeBits: 0x41234567)
+	if ks_style_node_ref_layout(node: v,edit header: bytes.as_mut_slice().take_mut(47))!=0xffffffff: return false
+	if ks_style_node_ref_layout(node: 0x7f800001,edit header: bytes.as_mut_slice())!=0xffffffff: return false
+	if bytes.as_slice().read_u32_le(12)!=0x58585858: return false
+	if ks_style_node_ref_layout(node: v,edit header: bytes.as_mut_slice())!=1: return false
+	if bytes.as_slice().read_u32_le(12)!=0x41234567: return false
+	for i in 0..<48:
+		if (i<12 or i>15) and bytes[i]!=88: return false
+	return true
+
+@export_abi
+pub fn test_computed_edit() -> bool:
+	var r: FixedArray[u32,4]=fixed_new()
+	if not ks_style_node_ref_set(edit rows: r.as_mut_slice(),slot: 1,own: 3,written: 2,starts: 1,bare: 0,local: 1,platform: 2,text: 3): return false
+	if ks_style_node_ref_set(edit rows: r.as_mut_slice(),slot: 0,own: 0,written: 0,starts: 0,bare: 0,local: 0,platform: 0,text: 0): return false
+	if ks_style_node_ref_set(edit rows: r.as_mut_slice(),slot: 2,own: 0,written: 0,starts: 0,bare: 0,local: 0,platform: 0,text: 0): return false
+	if ks_style_node_ref_set(edit rows: r.as_mut_slice(),slot: 1,own: 4,written: 0,starts: 0,bare: 0,local: 0,platform: 0,text: 0): return false
+	if ks_style_node_ref_set(edit rows: r.as_mut_slice(),slot: 1,own: 0,written: 0,starts: 0,bare: 0,local: 0xffffffff,platform: 0,text: 0): return false
+	if ks_style_node_ref_set(edit rows: r.as_mut_slice(),slot: 1,own: 0,written: 0,starts: 0,bare: 0,local: 0,platform: 0xffffffff,text: 0): return false
+	if ks_style_node_ref_set(edit rows: r.as_mut_slice(),slot: 1,own: 0,written: 0,starts: 0,bare: 0,local: 0,platform: 0,text: 0xffffffff): return false
+	return r[0]==27 and r[1]==1 and r[2]==2 and r[3]==3
+
+@export_abi
+pub fn test_computed_invalid() -> bool:
+	facets fuel
+	var r: FixedArray[u32,4]=fixed_new()
+	var n: FixedArray[u64,2]=fixed_new()
+	var t=ks_style_tree_new()
+	t.nodes=1
+	if ks_style_node_ref_lend(tree: t,nodes: n.as_slice(),rows: r.as_slice(),slot: 0,documentMask: 0,document: 0)!=0xffffffff: return false
+	if ks_style_node_ref_lend(tree: t,nodes: n.as_slice(),rows: r.as_slice(),slot: 2,documentMask: 0,document: 0)!=0xffffffff: return false
+	if ks_style_node_ref_lend(tree: t,nodes: n.as_slice().take(1),rows: r.as_slice(),slot: 1,documentMask: 0,document: 0)!=0xffffffff: return false
+	if ks_style_node_ref_lend(tree: t,nodes: n.as_slice(),rows: r.as_slice().take(3),slot: 1,documentMask: 0,document: 0)!=0xffffffff: return false
+	if ks_style_node_ref_lend(tree: t,nodes: n.as_slice(),rows: r.as_slice(),slot: 1,documentMask: 4,document: 0)!=0xffffffff: return false
+	if ks_style_node_ref_lend(tree: t,nodes: n.as_slice(),rows: r.as_slice(),slot: 1,documentMask: 0,document: 0xffffffff)!=0xffffffff: return false
+	r[0]=256
+	if ks_style_node_ref_lend(tree: t,nodes: n.as_slice(),rows: r.as_slice(),slot: 1,documentMask: 0,document: 0)!=0xffffffff: return false
+	r[0]=0
+	n[1]=1
+	if ks_style_node_ref_lend(tree: t,nodes: n.as_slice(),rows: r.as_slice(),slot: 1,documentMask: 0,document: 0)!=0xffffffff: return false
+	t.status=6
+	n[1]=0
+	return ks_style_node_ref_lend(tree: t,nodes: n.as_slice(),rows: r.as_slice(),slot: 1,documentMask: 0,document: 0)==0xffffffff
+
+@export_abi
+pub fn test_computed_graph() -> bool:
+	facets fuel
+	var old: FixedArray[u64,1]=fixed_new()
+	var prev: FixedArray[u32,1]=fixed_new()
+	var ops: FixedArray[u32,24]=fixed_new()
+	var nodes: FixedArray[u64,4]=fixed_new()
+	var index: FixedArray[u64,4]=fixed_new()
+	var roots: FixedArray[u32,2]=fixed_new()
+	var edges: FixedArray[u32,2]=fixed_new()
+	var actions: FixedArray[u64,3]=fixed_new()
+	var kids: FixedArray[u32,1]=fixed_new()
+	kids[0]=75
+	ops[1]=99
+	ops[9]=75
+	ops[16]=3
+	ops[17]=99
+	ops[23]=1
+	let tree=ks_style_tree_apply(before: ks_style_tree_new(),oldNodes: old.as_slice(),oldEdges: prev.as_slice(),oldRoots: prev.as_slice(),ops: ops.as_slice(),children: kids.as_slice(),edit nodes: nodes.as_mut_slice(),edit index: index.as_mut_slice(),edit edges: edges.as_mut_slice(),edit roots: roots.as_mut_slice(),edit actions: actions.as_mut_slice())
+	if tree.status!=0: return false
+	var rows: FixedArray[u32,8]=fixed_new()
+	rows[0]=3
+	rows[1]=ks_style_node_ref_value(direction: 1,fontSizeBits: f32_to_bits(21.5))
+	let ref=ks_style_node_ref_find(tree:,nodes: nodes.as_slice(),index: index.as_slice(),rows: rows.as_slice(),id: 75,documentMask: 0,document: 0)
+	if ref!=rows[1]: return false
+	return ks_style_node_ref_find(tree:,nodes: nodes.as_slice(),index: index.as_slice(),rows: rows.as_slice(),id: 7,documentMask: 0,document: 0)==0xffffffff
+
+@export_abi
+pub fn test_computed_parent_prefix() -> bool:
+	facets fuel
+	var t=ks_style_tree_new()
+	t.nodes=2
+	var nodes: FixedArray[u64,6]=fixed_new()
+	var rows: FixedArray[u32,12]=fixed_new()
+	// Staged spare capacity must never become a live parent.
+	nodes[1]=3
+	rows[8]=3
+	rows[9]=f32_to_bits(33.0)
+	if ks_style_node_ref_lend(tree: t,nodes: nodes.as_slice(),rows: rows.as_slice(),slot: 1,documentMask: 0,document: 0)!=0xffffffff: return false
+	// Do not enter the fallback pass after a cycle.
+	t.nodes=1
+	nodes[1]=1
+	rows[0]=192
+	rows[3]=f32_to_bits(18.0)
+	return ks_style_node_ref_lend(tree: t,nodes: nodes.as_slice(),rows: rows.as_slice(),slot: 1,documentMask: 0,document: 0)==0xffffffff

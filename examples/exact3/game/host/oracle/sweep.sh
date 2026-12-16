@@ -4,7 +4,7 @@
 set -euo pipefail
 out=$(mktemp -d "${TMPDIR:?}/sweep.XXXXXXXX")
 trap 'rm -rf "$out"' EXIT
-cat vendor/base/text.lsrk types.lsrk placement.lsrk view.lsrk scale.lsrk anchors.lsrk bytes.lsrk queue.lsrk record.lsrk interface.lsrk \
+cat vendor/base/text.lsrk types.lsrk audio.lsrk placement.lsrk view.lsrk scale.lsrk anchors.lsrk bytes.lsrk queue.lsrk record.lsrk interface.lsrk \
     oracle/{ledger,replay,player}.lsrk tests/*.lsrk > "$out/replay.lsrk"
 gzip -dc oracle/vectors.gz > "$out/answers"
 cd "$out"

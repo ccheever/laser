@@ -1,5 +1,28 @@
 pub(super) fn checks() {
     use std::panic::catch_unwind;
+    // Observe ordered lookup and replacement on the actual private store.
+    for seed in 1..=16u32 {
+        let mut hud = ScreenHud::new();
+        let mut random = seed;
+        let mut trace = Vec::new();
+        for _ in 0..24 {
+            random = random.wrapping_mul(1664525).wrapping_add(1013904223);
+            let word = random >> 16;
+            let view = (word & 1 != 0).then_some(ViewId(u32::MAX));
+            let slot = ((word >> 1) & 1) as u8;
+            let bytes = if word & 4 == 0 { b"ab" } else { b"ac" };
+            let owner = Owner::Instance { scope: (1,2), key: bytes.as_slice().into() };
+            let parts = (word >> 3) & 1;
+            let clip = (word & 16 != 0).then_some([word, 0, 0, 0]);
+            let pos = hud.find_held(view,&owner,slot).unwrap_or(hud.held.len());
+            hud.update_held(view,&owner,slot,parts,clip);
+            trace.extend([word,pos as u32,hud.held.len() as u32]);
+            for held in &hud.held {
+                trace.extend([held.parts,held.clip.unwrap_or_default()[0]]);
+            }
+        }
+        crate::row("heldpool",&trace);
+    }
     for slot in 0..=u8::MAX {
         crate::row("hudbase", &[slot.into(), ScreenHud::base_part(slot)]);
     }

@@ -1,0 +1,4 @@
+file	line	change	reason
+aaudio.lsrk	43	<= to <	At zero frames the fallthrough returns zero samples too. No pull is issued.
+errors.lsrk	10	11 to 12	Every signed 32-bit decimal including its sign fits eleven bytes. Only the returned prefix reaches the output.
+stream.lsrk	7	3 to 4	The open step uses only the first three slots and never reads the fourth.

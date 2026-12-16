@@ -8,27 +8,28 @@ vendor/base/radix.lsrk	52	>	>=	1	At the end there is no room for even one digit.
 vendor/base/pull.lsrk	167	<	<=	1	The preceding low surrogate rejection already excludes 56320.
 vendor/base/ignore.lsrk	61	start>s.len	false	1	For a start beyond the end, base_skip_ws does no iterations and returns s.len. The next check returns -2 before reading a byte.
 vendor/base/ignore.lsrk	61	>	>=	1	Starting at the end leaves the cursor there after whitespace. The next check already returns -2.
-arrival.lsrk	33	or	and	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
-arrival.lsrk	33	0	1	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
-arrival.lsrk	33	0	1	2	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
-arrival.lsrk	35	or	and	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
-arrival.lsrk	35	0	1	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
-arrival.lsrk	35	0	1	2	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	29	or	and	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	29	0	1	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	29	0	1	2	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	31	or	and	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	31	0	1	1	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
+arrival.lsrk	31	0	1	2	Zero denotes absence and 1 cannot encode a finite reading. In a mixed pair the complemented absent word is NaN and compares unequal. Two absent words still use the equality branch.
 drawing.lsrk	115	<	<=	1	A successful field emits a nonempty number or null. Failure is negative and zero is impossible.
 scene.lsrk	21	701	702	1	Two fields of at most 350 bytes plus a separator fit 701. The extra byte never contributes to the output slice.
+collections.lsrk	144	reply	true	1	The operation and reply helpers both return the same tag for 0 through 4 and u32::MAX otherwise. Neither reads the payload.
 images.lsrk	135	false	true	1	The u32 generation widens to u64 with bit 63 clear. Signed and unsigned base_digits take identical paths.
 vendor/location/store.lsrk	63	<=	<	1	When end equals i the following allocation has length zero and the copy loop has no iterations.
 dependencies.lsrk	10	arena[1]!=0	false	1	loc_lit can only latch the capacity flag in slot 1. After failure all allocations stay disabled and the following check returns -1 before writing output.
 dependencies.lsrk	10	1	2	1	loc_lit can only latch the capacity flag in slot 1. After failure all allocations stay disabled and the following check returns -1 before writing output.
 vendor/collection/lib.lsrk	102	s[i]>=128	true	1	The prefix contains only ASCII. Validating the whole slice at the first iteration and validating from the first high byte recognize the same UTF-8.
-wire.lsrk	103	unit_bits==0	false	1	Zero gives at=0 and code=0. The next branch rejects because the string has at least two bytes.
-wire.lsrk	130	end== -1	true	1	An unconditional retry repeats the same base_ignore on the same bytes with enough scratch. It changes work and storage, with identical acceptance given available memory.
-wire.lsrk	131	<	<=	1	A complete value consumes at least one byte. base_ignore started at zero returns a positive end or a negative error.
-wire.lsrk	153	>=	>	1	An empty key matches no field name. Its lookup returns the initial value 255.
+wire.lsrk	138	not seq and s[at]!=123	false	1	A validated scalar has no member keys. Numbers and literals lack quotes. A JSON string has no unescaped interior closing quote for even one key followed by a value. Every supported schema requires at least one member.
+wire.lsrk	160	<	<=	1	Field is a sequence index strictly below count, a known key index strictly below count, or the sentinel 255. Counts are at most seven.
+wire.lsrk	165	or	and	1	The prevalidated last value is followed by the closer. Falling through advances once beyond that closer and skips trailing whitespace to the end.
+wire.lsrk	165	at>=s.len or s[at]!=44	false	1	The branch only breaks at the closing delimiter of the validated container. The next loop pass advances past it to the end and breaks before reading a field.
 wire.lsrk	165	>=	>	1	After a value inside a validated container the next nonspace byte is a comma or a closer strictly before the end.
-oracle/census.lsrk	21	<=	<	1	Equality already marked the variant as a duplicate. Continuing the search does not write offsets or insert another copy.
-oracle/census.lsrk	38	<	<=	1	The separator copy returns two on success and minus one on insufficient space.
-oracle/census.lsrk	41	<	<=	1	Every copied name includes a terminator. Even an empty name copies one byte, so the result cannot be zero.
+oracle/census.lsrk	22	<=	<	1	Equality already marked the variant as a duplicate. Continuing the search does not write offsets or insert another copy.
+oracle/census.lsrk	40	<	<=	1	The separator copy returns two on success and minus one on insufficient space.
+oracle/census.lsrk	43	<	<=	1	Every copied name includes a terminator. Even an empty name copies one byte, so the result cannot be zero.
 oracle/fixtures.lsrk	30	false	true	1	The unsigned byte is at most 255. Its u64 sign bit is always clear, so both modes render the same positive digits or zero.
 oracle/fixtures.lsrk	31	<	<=	1	The fixed response prefix has nine bytes. Copying it returns nine or minus one.
 oracle/fixtures.lsrk	32	false	true	1	Zero extension from u8 always clears bit 63. The signed mode only changes output when this bit is set.

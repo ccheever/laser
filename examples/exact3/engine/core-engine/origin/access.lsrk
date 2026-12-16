@@ -1,0 +1,137 @@
+from "types.lsrk" import CeEngine, CeSpan, CeTurnLog
+from "../shared/journal_store.lsrk" import CeTurnStore, ce_turn_store, ce_turn_suffix, ce_turn_discard
+from "../data/turns.lsrk" import ce_data_turn_append, ce_data_turn_get, ce_data_turn_index
+
+@export_abi
+pub fn ce_session(engine:CeEngine) -> u64:
+	return engine.session_id
+
+@export_abi
+pub fn ce_is_open(engine:CeEngine) -> bool:
+	return engine.session!=0
+
+@export_abi
+pub fn ce_plan(engine:CeEngine) -> u32:
+	return engine.plan
+
+// Query the declaration stream in plan order. Names are borrowed from
+// the plan. A fetch or module has its own carrier.
+@export_abi
+pub fn ce_own_app_sources(name:Slice[u8], fetch,module:bool) -> bool:
+	if fetch or module or base_validate(name)!=as_u64(name.len): return false
+	return not plan_host_owned_source(name)
+
+@export_abi
+pub fn ce_has_app_sources(name:Slice[u8], fetch,module:bool) -> bool:
+	return ce_own_app_sources(name:,fetch:,module:)
+
+// 0 ended, 1 continue scanning, 2 invoke first matching declaration,
+// 3 unknown action. The end marker is separate from an empty name.
+@export_abi
+pub fn ce_act_by_name(opened,present:bool, sought,candidate:Slice[u8]) -> u32:
+	if not opened: return 0
+	if not present or base_validate(sought)!=as_u64(sought.len): return 3
+	if sought.len==candidate.len and candidate.eq_at(0,sought): return 2
+	return 1
+
+// Session request tags. The session owns resolution of typed values,
+// failed resources, and the lifetime of the journal buffer.
+@export_abi
+pub fn ce_slot_by_name(opened:bool) -> u32:
+	if opened: return 1
+	return 0
+
+@export_abi
+pub fn ce_derive_by_name(opened:bool) -> u32:
+	if opened: return 2
+	return 0
+
+@export_abi
+pub fn ce_resource_by_name(opened:bool) -> u32:
+	if opened: return 3
+	return 0
+
+@export_abi
+pub fn ce_failed_resources(opened:bool) -> u32:
+	if opened: return 4
+	return 0
+
+@export_abi
+pub fn ce_push_log(opened:bool) -> u32:
+	if opened: return 5
+	return 0
+
+// The API lends contiguous Turn payloads. A live handle is the current
+// one-based position in that loan. The journal's index stays absolute.
+@export_abi
+pub fn ce_origin_store() -> CeTurnStore:
+	return ce_turn_store(turns:1,refused:1)
+
+@export_abi
+pub fn ce_origin_append(edit store:CeTurnStore, edit handles:Slice[u32], index:u64) -> u64:
+	if store.count>=handles.len: return 4294967296
+	if store.log.forgotten>=18446744073709551615-as_u64(store.count): return 8589934592
+	let handle=store.count+1
+	return as_u64(ce_data_turn_append(edit store:,edit handles:,index:,handle:))
+
+// The shared arena spans one invocation. Compact the caller's column
+// only when every released handle fits. A short loan leaves both columns intact.
+@export_abi
+pub fn ce_origin_discard(edit store:CeTurnStore, edit handles:Slice[u32], before:u64, edit released:Slice[u32]) -> u32:
+	requires store.count<=handles.len
+	if before<=store.log.forgotten or store.count<2: return 0
+	var rows:Arena[u32]=arena_new(0)
+	let n=store.count
+	for i in 0..<n:
+		if handles[i]!=i+1 or not rows.push(handles[i]): return 4294967295
+	let drop=ce_turn_discard(edit store:,edit rows:,before:,edit released:)
+	if drop>released.len: return drop
+	for i in 0..<store.count:
+		handles[i]=rows.at(i)-drop
+	for i in store.count..<n:
+		handles[i]=0
+	return drop
+
+@export_abi
+pub fn ce_call_turns(store:CeTurnStore, handles:Slice[u32], start:u64) -> CeSpan:
+	requires store.count<=handles.len
+	let span=ce_turn_suffix(forgotten:store.log.forgotten,count:store.count,start:)
+	if span.count==0: return span
+	if handles[span.first]!=span.first+1: return CeSpan(first:0,count:0)
+	return span
+
+@export_abi
+pub fn ce_call_turn_heads(store:CeTurnStore, handles:Slice[u32], start:u64) -> CeSpan:
+	requires store.count<=handles.len
+	return ce_call_turns(store:,handles:,start:)
+
+@export_abi
+pub fn ce_latest_turn(store:CeTurnStore, handles:Slice[u32]) -> CeSpan:
+	requires store.count<=handles.len
+	if store.count==0: return CeSpan(first:0,count:0)
+	let index=ce_data_turn_index(store)-1
+	let handle=ce_data_turn_get(store:,handles:,index:)
+	if handle!=store.count: return CeSpan(first:0,count:0)
+	return CeSpan(first:handle-1,count:1)
+
+@export_abi
+pub fn ce_call_refusal(found:bool, handle:u32) -> u32:
+	if found: return handle
+	return 0
+
+@export_abi
+pub fn ce_take_ticket_visits(edit visits:u64, edit keep:bool, seed:bool) -> u64:
+	let value=visits
+	visits=0
+	keep=seed
+	return value
+
+@export_abi
+pub fn ce_scene_generation(generation:u32) -> u32:
+	return generation
+
+// 1 append the supplied delivery with no writes, then return its verdict.
+@export_abi
+pub fn ce_record_external_delivery(appended:bool,verdict:u32) -> u64:
+	if appended: return as_u64(verdict)
+	return (as_u64(1)<<32)|as_u64(verdict)

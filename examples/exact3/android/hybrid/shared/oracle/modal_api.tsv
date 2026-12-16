@@ -1,0 +1,22 @@
+file	line	class	was	became	result	seconds	source
+shared/modal_api.lsrk	5	1	count>space/2	true	refused	1	if count>space/2: return 0xffffffff
+shared/modal_api.lsrk	5	1	count>space/2	false	refused	1	if count>space/2: return 0xffffffff
+shared/modal_api.lsrk	5	1	>	>=	refused	1	if count>space/2: return 0xffffffff
+shared/modal_api.lsrk	5	3	0xffffffff	0x100000000	refused	0	if count>space/2: return 0xffffffff
+shared/modal_api.lsrk	5	3	2	3	refused	1	if count>space/2: return 0xffffffff
+shared/modal_api.lsrk	5	3	2	1	refused	1	if count>space/2: return 0xffffffff
+shared/modal_api.lsrk	5	3	0xffffffff	0xfffffffe	refused	1	if count>space/2: return 0xffffffff
+shared/modal_api.lsrk	6	3	2	1	refused	1	return 2*count
+shared/modal_api.lsrk	6	3	2	3	refused	1	return 2*count
+shared/modal_api.lsrk	11	1	st.len==0 or st[0]>bank.len	true	refused	1	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/modal_api.lsrk	11	1	or	and	refused	1	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/modal_api.lsrk	11	1	>	>=	refused	1	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/modal_api.lsrk	11	1	==	!=	refused	1	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/modal_api.lsrk	11	1	st.len==0 or st[0]>bank.len	false	refused	1	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/modal_api.lsrk	11	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/modal_api.lsrk	11	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/modal_api.lsrk	11	3	0	1	refused	1	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/modal_api.lsrk	11	3	0	1	refused	1	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/modal_api.lsrk	12	3	0	1	refused	1	var s=AhDialogStack(count:st[0])
+shared/modal_api.lsrk	14	3	0	1	refused	1	st[0]=s.count
+shared/modal_api.lsrk	19	1	<=	<	refused	1	requires count<=bank.len

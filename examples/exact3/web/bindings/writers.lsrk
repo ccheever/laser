@@ -1,0 +1,142 @@
+// Dense slot ids avoid two ordered containers. The first pass counts
+// writers in instruction order. Prefix offsets then group them by slot.
+record WebBindingsLength:
+	delivered: u32
+	selected: u32
+	count: u32
+	next: u32
+
+record WebBindingsStore:
+	slot: u32
+	action: u32
+	pc: u32
+
+fn web_bindings_action(data: Slice[u8], action: u32, edit slots: Arena[WebBindingsLength], edit events: Arena[WebBindingsStore]) -> i64:
+	facets fuel
+	var r=plan_reader_new()
+	while r.pos<data.len:
+		let pc=r.pos
+		let ins=plan_bytecode_instructions(edit r:, data:)
+		if plan_sticky_failed(r): return -2
+		if ins.op!=34: continue
+		let id=as_u32(ins.arg0)
+		if id>=slots.len: continue
+		var row=slots.at(id)
+		if row.selected==0: continue
+		if not events.push(WebBindingsStore(slot: id, action:, pc:)): return -1
+		row.count+=1
+		slots[id]=row
+	return 0
+
+fn web_bindings_length_slots(code, flags: Slice[u8], delivered, bindings: Slice[u32], edit slots: Arena[WebBindingsLength]) -> i64:
+	facets fuel
+	for i in 0..<flags.len:
+		if not slots.push(WebBindingsLength(delivered: 0, selected: 0, count: 0, next: 0)): return -1
+	for i in 0..<delivered.len:
+		let id=delivered[i]
+		if id>=slots.len: return -2
+		var row=slots.at(id)
+		row.delivered=1
+		slots[id]=row
+	var live: u32=0
+	for i in 0..<bindings.len/3:
+		let k=i*3
+		if bindings[k]==0: continue
+		let at=bindings[k+1]
+		let size=bindings[k+2]
+		if at>code.len or size>code.len-at: return -2
+		let word=web_bindings_direct_read(data: code.tail(at).take(size))
+		if (word>>32)!=7: continue
+		let id=as_u32(word)
+		if id>=slots.len: return -2
+		var row=slots.at(id)
+		if row.selected!=0 or (flags[id]&2)!=0: continue
+		if row.delivered==0 and (flags[id]&1)==0: continue
+		row.selected=1
+		slots[id]=row
+		live+=1
+	return as_i64(live)
+
+fn web_bindings_actions(code: Slice[u8], actions, writes: Slice[u32], edit slots: Arena[WebBindingsLength], edit events: Arena[WebBindingsStore]) -> i64:
+	facets fuel
+	var start: u32=0
+	for i in 0..<actions.len/3:
+		let k=i*3
+		let end=actions[k+2]
+		if end<start or end>writes.len: return -2
+		var relevant=false
+		for j in start..<end:
+			let id=writes[j]
+			if id<slots.len and slots.at(id).selected!=0: relevant=true
+		start=end
+		if not relevant: continue
+		let at=actions[k]
+		let size=actions[k+1]
+		if at>code.len or size>code.len-at: return -2
+		let status=web_bindings_action(data: code.tail(at).take(size), action: i, edit slots:, edit events:)
+		if status!=0: return status
+	if start!=writes.len: return -2
+	return 0
+
+// Bindings are length, offset, size. Actions are offset, size and
+// exclusive write end. Result groups are id, delivery, writer count,
+// then (action << 32 | pc) for each writer, in original source order.
+@export_abi
+pub fn web_bindings_writers(code, flags: Slice[u8], delivered, bindings, actions, writes: Slice[u32], edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if bindings.len%3!=0 or actions.len%3!=0: return -2
+	var slots: Arena[WebBindingsLength]=arena_new(0)
+	let live=web_bindings_length_slots(code:, flags:, delivered:, bindings:, edit slots:)
+	if live<=0: return live
+	var events: Arena[WebBindingsStore]=arena_new(0)
+	let status=web_bindings_actions(code:, actions:, writes:, edit slots:, edit events:)
+	if status!=0: return status
+	if as_u64(live)*3+as_u64(events.len)>as_u64(dst.len): return -1
+	var n: u32=0
+	for id in 0..<slots.len:
+		var row=slots.at(id)
+		if row.selected==0: continue
+		dst[n]=as_u64(id)
+		dst[n+1]=as_u64(row.delivered)
+		dst[n+2]=as_u64(row.count)
+		row.next=n+3
+		slots[id]=row
+		n=row.next+row.count
+	for i in 0..<events.len:
+		let event=events.at(i)
+		var row=slots.at(event.slot)
+		dst[row.next]=(as_u64(event.action)<<32)|as_u64(event.pc)
+		row.next+=1
+		slots[event.slot]=row
+	return as_i64(n)
+
+// A proof row is (slot, refusal, start, end). The writer index publishes
+// rows in ascending slot order. Keep payloads as raw IEEE words.
+@export_abi
+pub fn web_bindings_stop_lookup(data: Slice[u8], continuous: bool, numeric: Slice[u8], rows: Slice[u32], values: Slice[u64], edit dst: Slice[u64]) -> i32:
+	facets fuel
+	if rows.len%4!=0: return -8
+	let word=web_bindings_direct_read(data:)
+	let slot=as_u32(word)
+	if (word>>32)==9 and slot<numeric.len and numeric[slot]!=0: return -3
+	if (word>>32)!=7: return 0
+	var lo: u32=0
+	var hi=rows.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let k=mid*4
+		if rows[k]<slot:
+			lo=mid+1
+		else if rows[k]>slot:
+			hi=mid
+		else:
+			let err=rows[k+1]
+			if err>7: return -8
+			if err!=0: return web_bindings_stop_filter(result: 0-as_i32(err), continuous:)
+			let start=rows[k+2]
+			let end=rows[k+3]
+			if end<=start or end>values.len or end-start>16: return -8
+			if end-start>dst.len: return -9
+			for i in start..<end: dst[i-start]=values[i]
+			return as_i32(end-start)
+	return 0

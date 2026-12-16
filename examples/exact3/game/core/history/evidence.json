@@ -1,52 +1,88 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "laser_sha256": "f6fc6201a7929e4bb081d61aedc31f8ed9d14e48a2cbc25bdbbf844c15048cb4",
-  "source": "e255fc294cb8de6b26ca71329ba17b6d31d680904a178fba3c0dc7c78e091a05",
+  "sdk": null,
+  "wire_sha256": "41748ad3dda93f1680f93d635cd5d569b7df469ecb8120da71b1e04208e39d72",
+  "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "source": "f8f7638b7820519ac955c6c0f74122ce8e78652533c1d7b955a67aefe1c5a51a",
   "rung1": {
     "command": "laser verify --lean and laser build --lean --release",
     "targets": {
       "native64": {
-        "approved": 460,
-        "residual": 199
+        "approved": 919,
+        "residual": 534
       },
       "wasm32": {
-        "approved": 460,
-        "residual": 199
+        "approved": 919,
+        "residual": 534
       }
     }
   },
   "rung2": {
     "command": "./check.sh (cargo build --offline --locked --release, rustc -O, laser test, node wasm.mjs and wasm-replay.mjs)",
-    "tests": 184,
-    "vectors": 151,
-    "wasm": 184,
+    "tests": 234,
+    "vectors": 180,
+    "wasm": 234,
     "wasm_physics": 26,
-    "mutants": 33,
+    "mutants": 52,
     "edges": {
-      "tests": 13,
-      "wasm": 13,
-      "mutants": 2,
+      "tests": 35,
+      "wasm": 35,
+      "mutants": 8,
       "command": "./check.sh edges"
     },
-    "generated_per_entry": 1000000
+    "large_action_bytes": "4294967382",
+    "overflow_modes": {
+      "overflow=yes,debug=yes": 24,
+      "overflow=yes,debug=no": 24,
+      "overflow=no,debug=yes": 24,
+      "overflow=no,debug=no": 24
+    },
+    "generated_entries": [
+      "identity_read",
+      "identity_write",
+      "signed_arg",
+      "display",
+      "cap_read",
+      "fragment",
+      "decode_unit",
+      "encode_unit",
+      "decode_bool",
+      "encode_bool",
+      "decode_u32",
+      "encode_u32",
+      "decode_u64",
+      "encode_u64",
+      "decode_f32",
+      "encode_f32",
+      "decode_f64",
+      "encode_f64"
+    ],
+    "generated_per_entry": 1000000,
+    "imports": 269
   },
   "rung3": {
     "physics": 26,
     "command": "cargo test --offline --locked -p <package> in adapter scratch copy",
     "content": "Content wasm32 probe passed 1",
+    "required_entries": 24,
     "bypasses_rejected": [
       "gc_history_admit",
       "gc_history_apply_next",
       "gc_history_charge",
+      "gc_history_decode",
       "gc_history_delivery_gate",
       "gc_history_display",
+      "gc_history_display_piece",
       "gc_history_effect",
+      "gc_history_encode",
       "gc_history_equal",
+      "gc_history_fragment",
       "gc_history_frame",
       "gc_history_keep_input",
+      "gc_history_preview",
       "gc_history_publish",
       "gc_history_restore_check",
       "gc_history_restore_input",
@@ -60,11 +96,13 @@
     ],
     "exact-game-core": {
       "passed": 887,
-      "ignored": 19
+      "ignored": 19,
+      "failed": []
     },
     "exact-game-drift": {
       "passed": 16,
-      "ignored": 0
+      "ignored": 0,
+      "failed": []
     },
     "edges": 24,
     "poison": 14,

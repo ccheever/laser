@@ -68,18 +68,21 @@ fn adapter_uses_results() {
     text_reply!(9, entry.explain());
     text_reply!(17, catalog::show_files(entry.input));
     text_reply!(18, id.doc());
-    // The ordinary probe interns PossiblyWrong in a separate slot.
-    text_reply!(19, Applicability::None.describe());
+    let alternate = crate::run(19, &[1], &[]).unwrap();
+    substitute(19, 0, &alternate);
+    assert_eq!(Applicability::None.describe(), "machine-applicable");
     substitute(20, 0, b"1");
     assert_eq!(
         catalog::find(catalog::ENTRIES[0].id.name).unwrap().id.name,
         catalog::ENTRIES[1].id.name
     );
     let wire = b"U\x01\0\0\0f\x05\0\0\0probe";
-    let expected = || vec![EditError::Unreadable {
-        file: "f".into(),
-        error: "probe".into(),
-    }];
+    let expected = || {
+        vec![EditError::Unreadable {
+            file: "f".into(),
+            error: "probe".into(),
+        }]
+    };
     substitute(13, 0, wire);
     assert_eq!(crate::plan_file("f", b"x", &[&file]), Err(expected()));
     substitute(12, 0, b"\x01\0\0\0z");

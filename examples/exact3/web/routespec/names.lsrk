@@ -1,37 +1,52 @@
 from "text.lsrk" import base_compare
 
 // Names are slices of the caller's text. Only the index is allocated.
-fn web_routespec_add_name(d: Slice[u8], edit names: Arena[WebSpan], start, count: u32, unique: bool) -> bool:
+// A bucket holds a one-based index. Chains preserve insertion order
+// in the output, including repetitions in the original shared list.
+fn web_routespec_add_name(d: Slice[u8], edit names: Arena[WebSpan], edit buckets: Arena[u32], edit links: Arena[u32], start, count: u32, unique: bool) -> bool:
 	facets no_gc, fuel
+	let name=d.tail(start).take(count)
+	var hash: u64=0
+	for i in 0..<count: hash=(hash*257+as_u64(name[i]))&4294967295
+	let slot=as_u32(hash%as_u64(buckets.len))
+	let head=buckets.at(slot)
 	if unique:
-		for j in 0..<names.len:
-			let item=names.at(j)
-			if item.count==count and d.eq_at(item.start,d.tail(start).take(count)): return true
-	return names.push(WebSpan(start:, count:))
+		var j=head
+		while j!=0:
+			let item=names.at(j-1)
+			if item.count==count and d.eq_at(item.start,name): return true
+			j=links.at(j-1)
+	if not links.push(head) or not names.push(WebSpan(start:, count:)): return false
+	buckets[slot]=names.len
+	return true
 
 fn web_routespec_collect(d: Slice[u8], rows: Arena[WebRoutespecRow], mode: u32, edit names: Arena[WebSpan]) -> bool:
 	facets no_gc, fuel
+	var buckets: Arena[u32]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	for i in 0..<rows.len:
+		if not buckets.push(0): return false
 	if mode==1 or mode==3:
 		for j in 0..<rows.len:
 			let q=rows.at(j)
-			if q.tag==4 and not web_routespec_add_name(d:, edit names:, start: q.a, count: q.b-q.a, unique: false): return false
+			if q.tag==4 and not web_routespec_add_name(d:, edit names:, edit buckets:, edit links:, start: q.a, count: q.b-q.a, unique: false): return false
 		if mode==3: return true
+		// In the compiled spec the query rows follow their owner in
+		// route order. This avoids scanning all rows once per route.
+		for i in 0..<rows.len:
+			let q=rows.at(i)
+			if q.tag==3 and not web_routespec_add_name(d:, edit names:, edit buckets:, edit links:, start: q.a, count: q.b-q.a, unique: true): return false
+		return true
 	for j in 0..<rows.len:
 		let r=rows.at(j)
 		if r.tag!=1: continue
-		if mode==1:
-			for i in 0..<rows.len:
-				let q=rows.at(i)
-				if q.tag==3 and q.x==r.x:
-					if not web_routespec_add_name(d:, edit names:, start: q.a, count: q.b-q.a, unique: true): return false
-			continue
 		if mode==0 and (r.z&2)!=0: continue
 		let s=d.tail(r.b).take(r.c-r.b)
 		var p: u32=0
 		while p<s.len:
 			let part=web_routespec_segment(s:, start: p, delim: 47)
 			if s[p]==58:
-				if not web_routespec_add_name(d:, edit names:, start: r.b+p+1, count: part.count-1, unique: true): return false
+				if not web_routespec_add_name(d:, edit names:, edit buckets:, edit links:, start: r.b+p+1, count: part.count-1, unique: true): return false
 			p+=part.count+1
 	return true
 

@@ -21,6 +21,12 @@ fn rc_replay_camera(v: Slice[u8]) -> bool:
 			let expected=row.read_u32_le(216+4*i)
 			if i>=16 and i<22 and m[i]!=expected: return false
 			if not rc_words_equal(a: m[i],b: expected): return false
+		if req[30]==0x3f800000 and req[33]==0:
+			var h=RcViewMath(matrix: 0,width: 0,height: 0,phase: 0,pixel: 1)
+			if rc_view_math_of(camera: req.as_slice().take(15),width: req[31],height: req[32],matrix: 7,edit words: m.as_mut_slice(),edit header: h)!=0: return false
+			if h.matrix!=7 or h.width!=req[31] or h.height!=req[32] or h.phase!=req[30] or h.pixel!=0: return false
+			for j in 0..<26:
+				if not rc_words_equal(a: m[j],b: row.read_u32_le(216+4*j)): return false
 		pos+=320
 	return true
 
@@ -43,6 +49,17 @@ fn rc_replay_point(v: Slice[u8]) -> bool:
 			for i in 0..<6:
 				if i>=3 and q[8]==0: break
 				if not rc_words_equal(a: d[i],b: row.read_u32_le(144+4*i)): return false
+		if q[8]==1:
+			for mode in 2..<4:
+				q[8]=mode
+				for j in 3..<6:
+					d[j]=0x55555555
+				if rc_view_project(m: m.as_slice(),query: q.as_slice(),edit dst: d.as_mut_slice())!=code: return false
+				for k in 3..<6:
+					if d[k]!=0x55555555: return false
+				if code==0:
+					for i in 0..<3:
+						if not rc_words_equal(a: d[i],b: row.read_u32_le(144+12*(mode-2)+4*i)): return false
 		pos+=168
 	return true
 
@@ -71,6 +88,8 @@ pub fn test_rc_view_guards() -> bool:
 	req[26]=0x3f800000
 	req[31]=1
 	req[32]=1
+	if rc_axis(edit m: m.as_mut_slice().take_mut(15),r: 0,axis: p,t: p,scale: zero,offset: zero): return false
+	if rc_axis(edit m: m.as_mut_slice(),r: 4,axis: p,t: p,scale: zero,offset: zero): return false
 	if rc_lens_error(c: req.as_slice().take(14))!=1: return false
 	req[10]=2
 	if rc_lens_error(c: req.as_slice())!=1: return false
@@ -119,26 +138,27 @@ fn rc_replay_tag(v: Slice[u8]) -> bool:
 		if not rc_fault_active(lo:,hi:,tag: i,enabled: true): return false
 		if rc_fault_active(lo:,hi:,tag: i,enabled: false): return false
 		if rc_fault_active(lo: hi,hi: lo,tag: i,enabled: true): return false
+		if not rc_fault_selected(lo:,hi:,fault: RcRenderFault(tag: i+1),enabled: true): return false
+		if rc_fault_selected(lo:,hi:,fault: RcRenderFault(tag: 0),enabled: true): return false
 		pos+=24
 	return rc_fault_bit(tag: 125,word: 1)==0 and rc_fault_bit(tag: 126,word: 1)==0
 
 fn rc_check_part(v: Slice[u8], pos, tag: u32, bits: u64, bytes: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var dst: FixedArray[u8,24]=fixed_new()
-	let result=rc_receipt_part(tag:,bits:,bytes:,edit dst: dst.as_mut_slice())
-	let n=as_u32(result)
-	let boundary=as_u32(result>>32)
+	let size=as_u64(bytes.len)
+	let result=rc_receipt_part(tag:,bits:,size:,edit dst: dst.as_mut_slice())
+	let n=result&255
 	if n==0 or n>24: return 0xffffffff
-	if tag==3 or tag==6:
-		if boundary!=5: return 0xffffffff
-	else:
-		if boundary!=0: return 0xffffffff
+	if (result>255)!=(tag==0 or tag==5 or tag==3 or tag==6): return 0xffffffff
 	for i in 0..<n:
-		if pos>v.len or i>=v.len/4-pos: return 0xffffffff
+		if pos>v.len/4 or i>=v.len/4-pos: return 0xffffffff
 		if as_u32(dst[i])!=v.read_u32_le(4*(pos+i)): return 0xffffffff
-	if rc_receipt_part(tag:,bits:,bytes:,edit dst: dst.as_mut_slice().take_mut(n-1))!=0: return 0xffffffff
-	if rc_receipt_part(tag:,bits:,bytes:,edit dst: dst.as_mut_slice().take_mut(n))!=result: return 0xffffffff
-	return pos+n
+	for j in 0..<bytes.len:
+		if as_u32(bytes[j])!=v.read_u32_le(4*(pos+n+j)): return 0xffffffff
+	if rc_receipt_part(tag:,bits:,size:,edit dst: dst.as_mut_slice().take_mut(n-1))!=0: return 0xffffffff
+	if rc_receipt_part(tag:,bits:,size:,edit dst: dst.as_mut_slice().take_mut(n))!=result: return 0xffffffff
+	return pos+n+bytes.len
 
 fn rc_replay_receipt(v: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -190,7 +210,8 @@ fn rc_replay_formats(v: Slice[u8]) -> bool:
 	while pos<v.len:
 		let r=v.tail(pos)
 		let tag=r.read_u32_le(0)
-		if tag!=r.read_u32_le(4): return false
+		if rc_layout(tag: 1536+tag,edit dst: name.as_mut_slice())!=1: return false
+		if as_u32(name[0])!=r.read_u32_le(4): return false
 		let n=rc_layout(tag:,edit dst: name.as_mut_slice())
 		if n!=r.read_u32_le(8) or n>9: return false
 		for i in 0..<n:
@@ -211,3 +232,136 @@ fn rc_replay_flip(v: Slice[u8]) -> bool:
 			if not rc_words_equal(a: m[i],b: row.read_u32_le(68+4*i)): return false
 		p+=132
 	return not rc_mirrored(edit m: m.as_mut_slice().take_mut(15),flip: true)
+
+fn rc_replay_list(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,9]=fixed_new()
+	var text: FixedArray[u8,96]=fixed_new()
+	for i in 0..<9:
+		h[i]=0x55555555
+	let n=rc_list(delivery: false,edit header: h.as_mut_slice(),edit names: text.as_mut_slice())
+	if n==0 or n>96 or n+11!=v.len/4: return false
+	if h[0]!=v.read_u64_le(0) or h[1]!=v.read_u64_le(8): return false
+	for i in 2..<9:
+		if h[i]!=as_u64(v.read_u32_le(8+4*i)): return false
+	for i in 0..<n:
+		if as_u32(text[i])!=v.read_u32_le(44+4*i): return false
+	if rc_list(delivery: false,edit header: h.as_mut_slice(),edit names: text.as_mut_slice().take_mut(n-1))!=0: return false
+	if rc_list(delivery: true,edit header: h.as_mut_slice().take_mut(8),edit names: text.as_mut_slice())!=0: return false
+	if rc_list(delivery: true,edit header: h.as_mut_slice(),edit names: text.as_mut_slice().take_mut(2))!=2: return false
+	return text[0]==0 and text[1]==0
+
+pub fn test_rc_values_invalid_tags() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[u32,39]=fixed_new()
+	var m: FixedArray[u32,26]=fixed_new()
+	var q: FixedArray[u32,9]=fixed_new()
+	var h=RcViewMath(matrix: 9,width: 1,height: 1,phase: 0,pixel: 1)
+	if rc_view_math_of(camera: src.as_slice().take(14),width: 1,height: 1,matrix: 1,edit words: m.as_mut_slice(),edit header: h)!=1: return false
+	if rc_view_math_of(camera: src.as_slice(),width: 1,height: 1,matrix: 1,edit words: m.as_mut_slice(),edit header: h)!=2 or h.matrix!=9: return false
+	src[11]=0x3f800000
+	src[26]=src[11]
+	src[31]=1
+	src[32]=1
+	for i in 33..<39:
+		if i==34 or i==35: continue
+		src[i]=2
+		if i==33: src[i]=3
+		if i==38: src[i]=5
+		if rc_view_build(src: src.as_slice(),edit m: m.as_mut_slice())!=1: return false
+		src[i]=0
+	q[8]=4
+	if rc_view_project(m: m.as_slice(),query: q.as_slice(),edit dst: src.as_mut_slice())!=2: return false
+	q[8]=0
+	q[7]=2
+	if rc_view_project(m: m.as_slice(),query: q.as_slice(),edit dst: src.as_mut_slice())!=2: return false
+	q[7]=0
+	m[25]=2
+	return rc_view_project(m: m.as_slice(),query: q.as_slice(),edit dst: src.as_mut_slice())==2
+
+fn rc_values_expected_code(r: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var code: u32=0
+	for j in 1..<5:
+		code=code*10+(r.read_u32_le(start+4*j)-48)
+	return code
+
+fn rc_values_diagnostic_row(r: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var tags: FixedArray[u8,7]=fixed_new()
+	var words: FixedArray[u64,7]=fixed_new()
+	var text: FixedArray[u8,512]=fixed_new()
+	let id=r.read_u32_le(0)
+	let count=r.read_u32_le(4)
+	if count>7: return 0
+	for j in 0..<count:
+		tags[j]=as_u8(r.read_u32_le(8+j*12))
+		words[j]=r.read_u64_le(12+j*12)
+	let start=12+count*12
+	let size=r.read_u32_le(start-4)
+	let bits=words.as_slice().take(count)
+	var header=RcRefusal(code: 0,first: 0,count: 0)
+	if rc_refusal_span(id:,first: 99,tags: tags.as_slice().take(count),edit header:,edit row: text.as_mut_slice())==0: return 0
+	if header.first!=99 or header.count!=count: return 0
+	if rc_values_expected_code(r:,start:)!=header.code: return 0
+	let n=rc_refusal(id:,tags: tags.as_slice().take(count),bits:,delivery: false,edit dst: text.as_mut_slice().take_mut(size))
+	if n!=size or n<5: return 0
+	for i in 0..<n:
+		if as_u32(text[i])!=r.read_u32_le(start+4*i): return 0
+	if rc_refusal(id:,tags: tags.as_slice().take(count),bits:,delivery: false,edit dst: text.as_mut_slice().take_mut(size-1))!=0: return 0
+	if rc_refusal(id:,tags: tags.as_slice().take(count),bits:,delivery: true,edit dst: text.as_mut_slice().take_mut(5))!=5: return 0
+	for k in 0..<5:
+		if as_u32(text[k])!=r.read_u32_le(start+4*k): return 0
+	if count>0:
+		tags[count-1]=7
+		if rc_refusal(id:,tags: tags.as_slice().take(count),bits:,delivery: true,edit dst: text.as_mut_slice())!=0: return 0
+	return start+4*n
+
+fn rc_replay_diagnostic(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<v.len:
+		let n=rc_values_diagnostic_row(r: v.tail(pos))
+		if n==0 or n>v.len-pos: return false
+		pos+=n
+	return true
+
+pub fn test_rc_values_receipt_limits() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,9]=fixed_new()
+	var bits: FixedArray[u64,8]=fixed_new()
+	if rc_refusal(id: 74,tags: b"",bits: bits.as_slice().take(0),delivery: true,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_refusal(id: 1,tags: b"",bits: bits.as_slice().take(1),delivery: true,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_refusal(id: 1,tags: b"",bits: bits.as_slice().take(0),delivery: true,edit dst: dst.as_mut_slice().take_mut(4))!=0: return false
+	if rc_refusal(id: 1,tags: b"12345678",bits: bits.as_slice(),delivery: true,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_refusal(id: 0,tags: b"",bits: bits.as_slice().take(0),delivery: true,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_values_hex(value: 16,edit dst: dst.as_mut_slice().take_mut(3))!=0: return false
+	if rc_receipt_part(tag: 8,bits: 0,size: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if rc_receipt_part(tag: 7,bits: 0x7ff8000000000001,size: 0,edit dst: dst.as_mut_slice())!=9: return false
+	if dst[0]!=7 or dst.as_slice().read_u64_le(1)!=0x7ff8000000000001: return false
+	for tag in 3..<7:
+		if tag!=3 and tag!=6: continue
+		for offset in 0..<3:
+			let size=as_u64(0xffffffff)+as_u64(offset)
+			if rc_receipt_part(tag:,bits: 0,size:,edit dst: dst.as_mut_slice())!=261: return false
+			if as_u32(dst[0])!=tag or as_u64(dst.as_slice().read_u32_le(1))!=(size&0xffffffff): return false
+	if rc_receipt_part(tag: 3,bits: 0,size: 4294967297,edit dst: dst.as_mut_slice())!=261: return false
+	return dst[0]==3 and dst.as_slice().read_u32_le(1)==1
+
+pub fn test_rc_values_layout_boundaries() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,320]=fixed_new()
+	if rc_layout(tag: 1280,edit dst: b.as_mut_slice())!=2 or not b.as_slice().eq_at(0,b"[]"): return false
+	if rc_layout(tag: 1028,edit dst: b.as_mut_slice())!=8 or not b.as_slice().eq_at(0,b"[Uint32]"): return false
+	if rc_layout(tag: 513,edit dst: b.as_mut_slice())!=10 or not b.as_slice().eq_at(0,b"[Float32x2"): return false
+	if rc_layout(tag: 258,edit dst: b.as_mut_slice())!=11 or not b.as_slice().eq_at(0,b", Float32x3"): return false
+	if rc_layout(tag: 771,edit dst: b.as_mut_slice().take_mut(12))!=12 or not b.as_slice().eq_at(0,b", Float32x4]"): return false
+	for i in 0..<12:
+		if rc_layout(tag: 771,edit dst: b.as_mut_slice().take_mut(i))!=0xffffffff: return false
+	if rc_layout(tag: 1281,edit dst: b.as_mut_slice())!=0xffffffff: return false
+	if rc_layout(tag: 1792,edit dst: b.as_mut_slice())!=0xffffffff: return false
+	var h=RcRefusal(code: 99,first: 0,count: 0)
+	if rc_refusal_span(id: 0,first: 0xfffffffc,tags: b"\x01\x01\x01\x01",edit header: h,edit row: b.as_mut_slice())!=0: return false
+	if h.code!=99: return false
+	if rc_refusal_span(id: 0,first: 0xfffffffb,tags: b"\x01\x01\x01\x01",edit header: h,edit row: b.as_mut_slice())==0: return false
+	return h.code==612 and h.count==4 and h.first==0xfffffffb

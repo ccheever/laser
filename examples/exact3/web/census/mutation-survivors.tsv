@@ -1,11 +1,22 @@
 file	line	class	was	became	reason
 common.lsrk	20	3	10	11	Every u32 fits in ten decimal digits. Only the initialized prefix is appended.
 common.lsrk	21	1	false	true	The zero extension of a u32 always clears the sign bit of the u64 passed to base_digits.
-census.lsrk	60	3	2	3	Either split chooses a point in the half-open interval. Comparisons discard the same side and strictly shrink it.
-census.lsrk	77	3	0	1	The first class overwrites first before the only read of first.
-census.lsrk	77	3	0	1	The first class overwrites length before the only read of length.
-census.lsrk	104	3	3	4	Both are conflict tags. Only zero, one and two are distinguished and no transition converts a conflict into another state.
-census.lsrk	163	1	<	<=	The first error already appended a nonempty prefix or returned a negative length. Zero cannot reach this check.
-census.lsrk	163	1	pos<0	false	All later appends propagate a negative length unchanged. A negative result discards all scratch marks.
-census.lsrk	163	3	0	1	The first error already appended a nonempty prefix or returned a negative length. Zero cannot reach this check.
-entries.lsrk	24	1	<	<=	The preceding equality case already returned. Less than and less than or equal therefore take the same branch.
+census.lsrk	62	3	0	1	The first class overwrites first before the only read of first.
+census.lsrk	62	3	0	1	The first class overwrites length before the only read of length.
+census.lsrk	83	3	3	4	Both are conflict tags. Only zero, one and two are distinguished and no transition converts a conflict into another state.
+census.lsrk	149	1	<	<=	The first error already appended a nonempty prefix or returned a negative length. Zero cannot reach this check.
+census.lsrk	149	1	pos<0	false	All later appends propagate a negative length unchanged. A negative result discards all scratch marks.
+census.lsrk	149	3	0	1	The first error already appended a nonempty prefix or returned a negative length. Zero cannot reach this check.
+issue.lsrk	66	1	<	<=	Zero never reaches this check. An absent range or label returns early. A present range has positive length, a quoted label has at least two bytes and the two remaining payloads are nonempty constants. Errors are negative.
+admission.lsrk	25	3	1	2	The visited test uses zero versus nonzero exclusively. Either value marks exactly the same row visited.
+admission.lsrk	29	3	1	0	The preceding pop releases a slot. No other push intervenes, so this first replacement never requires another slot.
+admission.lsrk	29	3	1	2	A pop leaves space for this first push, including when the caller supplied a limited arena.
+admission.lsrk	174	1	relative<0	false	The only negative relative offset is -1. Even if display succeeds the packed OR with its all-ones extension is still -1.
+admission.lsrk	176	1	display<0	false	Matching the root implies matching its parent. Exact URIs additionally have display offset zero.
+admission.lsrk	176	3	1	0	The display lookup cannot fail after a successful match on the more specific root.
+admission.lsrk	176	3	1	2	The parent matches whenever the root does. Its negative branch is unreachable.
+data.lsrk	10	1	<	<=	The two production tables start with a pipe. Every key that reaches the lookup begins with a lowercase letter, so the first match cannot start at offset zero.
+diagnostics.lsrk	64	1	<	<=	On equality the maximum is already the incoming byte count. Writing the same count leaves the state unchanged.
+entries.lsrk	31	1	>	>=	Clamping end to rows.len when it already equals rows.len stores the same integer.
+entries.lsrk	32	1	>	>=	Equal boundary keys delimit two ordered runs. The stable merge takes every left tie first, producing the same sequence as skipping this merge.
+entries.lsrk	122	1	<	<=	When count is zero the reader left rows empty. No ordinals are written and both paths return zero.

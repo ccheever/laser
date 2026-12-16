@@ -9,3 +9,25 @@ fn gn_trace_output(flags, refused: u32, expected: u64, status: u32) -> bool:
 		trace=trace*16+as_u64(next)
 		previous=next
 	return false
+
+pub fn test_gn_rectangle_boundaries() -> bool:
+	var rect: FixedArray[u32, 5]=fixed_new()
+	rect[0]=0x80000000
+	rect[1]=0
+	rect[2]=1
+	rect[3]=1
+	if not gn_visible(width: 1,height: 1,rect: rect.as_slice().take(4)): return false
+	if gn_visible(width: 1,height: 1,rect: rect.as_slice().take(3)): return false
+	if gn_visible(width: 1,height: 1,rect: rect.as_slice()): return false
+	if gn_visible(width: 0,height: 1,rect: rect.as_slice().take(4)): return false
+	if gn_visible(width: 1,height: 0,rect: rect.as_slice().take(4)): return false
+	for i in 0..<4:
+		let saved=rect[i]
+		rect[i]=0x7fc00001
+		if gn_visible(width: 1,height: 1,rect: rect.as_slice().take(4)): return false
+		rect[i]=0x7f800000
+		if gn_visible(width: 1,height: 1,rect: rect.as_slice().take(4)): return false
+		rect[i]=0xff800000
+		if gn_visible(width: 1,height: 1,rect: rect.as_slice().take(4)): return false
+		rect[i]=saved
+	return true

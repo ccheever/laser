@@ -1,0 +1,4 @@
+file	line	was	became	reason
+load.lsrk	10	dst.len<64	false	base_hex repeats the required two output bytes per digest byte check before writing. Removing this early exit adds hashing work but returns the same -1 and writes nothing.
+sources.lsrk	55	<	<=	The graph mode reaches stages 1 2 3 15 16 17 and 0 only. Stage 4 is the collection check in the full and partial modes outside this branch.
+walk.lsrk	62	false	true	The three read selectors only distinguish miss codes 0 4 5 6. All consume the supplied document. A hit or cycle returns before these flags are read. This applies to both sampled flips.

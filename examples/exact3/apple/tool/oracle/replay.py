@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import native_report
 import tempfile
 
 SOURCES = ["append", "gesture_hooks", "control_hooks"]
@@ -77,4 +78,4 @@ if __name__ == "__main__":
         env = os.environ.copy()
         if env.get("AT_SDKROOT"):
             env["SDKROOT"] = env["AT_SDKROOT"]
-        subprocess.run([env["LASER"], "test", str(path)], env=env, check=True)
+        native_report.run(folder, env, path.name)

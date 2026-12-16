@@ -24,6 +24,65 @@ fn web_bindings_constant_next(code: Slice[u8], slots, derives, top: u32, edit cu
 		if not web_bindings_constant_allowed(op:, arg:): return CE_BAD
 	return 0
 
+// A floating-point operation can canonicalize a NaN. Preserve an operand's
+// sign and payload in the wire value and quiet a signaling NaN first, as
+// in the arm64 Rust oracle. A zero result delegates to the core evaluator.
+fn web_bindings_nan(a, b: u64) -> u64:
+	let quiet: u64=0x8000000000000
+	let x=a&CE_ABS
+	let y=b&CE_ABS
+	if x>CE_INF and x<CE_NAN: return a|quiet
+	if y>CE_INF and y<CE_NAN: return b|quiet
+	if x>CE_INF: return a
+	if y>CE_INF: return b
+	return 0
+
+// ConstantScope has no host suspension. Use the engine's frame, callbacks,
+// stack and arithmetic directly so even a nested map sees the same bits.
+fn web_bindings_constant_step(steps: Slice[u64], plan: Slice[u8], edit f: CeFrame, edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter, edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8]) -> u32:
+	facets fuel
+	while true:
+		if f.cp>f.limit*2 and as_u64(f.next)==ce_callback_end(mem:, cp: f.cp):
+			let resumed=ce_resume(edit f:, edit mem:, edit h:, edit w:, steps:)
+			if resumed!=0: return resumed
+			continue
+		if f.next>=f.end: return 20
+		let head=steps[f.next*2]
+		var arg=steps[f.next*2+1]
+		let op=as_u32(head)&255
+		f.pc=head>>32
+		f.op=op
+		f.detail=as_u32(arg)
+		f.next+=1
+		if op==40:
+			if f.cp!=f.limit*2: return 1
+			f.detail=0
+			if f.sp!=0: f.detail=mem[f.sp-1]
+			return 0
+		if op==2 or op==6 or op==7: return 100+op
+		var err: u32=0
+		if op==37 or op==38 or op==39 or op==48 or op==49:
+			err=ce_callback(edit f:, edit mem:, edit h:, edit w:, steps:, arg:)
+		else if op==33:
+			err=ce_call(plan:, edit f:, edit mem:, edit h:, edit w:, edit tmp:, edit aux:, edit text:, edit schema:, id: (as_u32(head)>>8)&255, arity: as_u32(arg))
+		else:
+			if op==13:
+				if arg>=as_u64(plan.read_u32_le(12)) or arg>=as_u64((plan.len-24)/4): return 1
+				arg=as_u64(plan.read_u32_le(24+as_u32(arg)*4))
+			if op>=15 and op<=19 and f.sp-f.base>=2:
+				let a=mem[f.sp-2]
+				let b=mem[f.sp-1]
+				if h[a]==0 and h[b]==0:
+					let bits=web_bindings_nan(a: h.read_u64_le(a+1), b: h.read_u64_le(b+1))
+					if bits!=0:
+						f.sp-=2
+						let pushed=ce_push_number(edit f:, edit mem:, edit h:, edit w:, bits:)
+						if pushed!=0: return pushed
+						continue
+			err=ce_expression(edit f:, edit mem:, edit h:, edit w:, steps:, arg:)
+		if err!=0: return err
+	return 20
+
 // The only admissible scope replies are strings, slots and settled derives.
 // A return of zero means None. A negative length asks for more loaned storage.
 fn web_bindings_constant_run(code, plan: Slice[u8], rows, memo: Slice[u32], cache: Slice[u8], edit steps: Slice[u64], edit mem: Slice[u32], edit heap: Slice[u8], edit tmp: Slice[u8], edit aux: Slice[u32], edit text: Slice[u8], edit schema: Slice[u8], edit answer: Slice[u32]) -> i64:
@@ -33,39 +92,37 @@ fn web_bindings_constant_run(code, plan: Slice[u8], rows, memo: Slice[u32], cach
 	if (n>>32)!=0: return 0
 	let slots=plan.read_u32_le(4)
 	let first=1+slots+plan.read_u32_le(8)
-	var state: FixedArray[u64,17]=fixed_new()
-	state[1]=n
-	var reply: u32=0
-	var end: u32=0
-	var literal=false
+	var f=ce_frame(n: as_u32(n), limit: mem.len/4, depth: 0)
+	var w=ce_writer(4294967295)
+	if ce_init(edit h: heap, edit w:, edit mem:, edit f:, locals: b"")!=0: return -1
 	while true:
-		var status: u32=0
-		if literal:
-			status=ce_drive(steps:, plan:, reply: plan.take(end).tail(reply), edit state: state.as_mut_slice(), edit mem:, edit h: heap, edit tmp:, edit aux:, edit text:, edit schema:)
-		else:
-			status=ce_drive(steps:, plan:, reply: cache.take(end).tail(reply), edit state: state.as_mut_slice(), edit mem:, edit h: heap, edit tmp:, edit aux:, edit text:, edit schema:)
+		let status=web_bindings_constant_step(steps:, plan:, edit f:, edit mem:, edit h: heap, edit w:, edit tmp:, edit aux:, edit text:, edit schema:)
 		if status==CE_SPACE or status==CE_WORDS: return -1
-		let id=as_u32(state[12])
+		let id=f.detail
 		if status==0:
-			if state[13]<=state[12] or state[13]>as_u64(heap.len): return 0
+			let end=ce_end(s: heap, at: id)
+			if end==CE_BAD or end<=id: return 0
 			answer[0]=id
-			return as_i64(state[13]-state[12])
-		literal=status==102
-		if literal:
+			return as_i64(end-id)
+		var accepted: u32=0
+		if status==102:
 			if id>=plan.read_u32_le(0): return 0
 			let pos=(first+id)*3
-			reply=rows[pos]
+			let reply=rows[pos]
 			if reply>plan.len or rows[pos+1]>plan.len-reply: return 0
 			if rows[pos+1]<5: return 0
-			end=reply+rows[pos+1]
+			accepted=ce_accept(edit f:, edit mem:, edit h: heap, edit w:, reply: plan.tail(reply).take(rows[pos+1]))
 		else:
 			var key: u32=0
 			if status==106 and id<slots: key=id+1
 			if status==107 and id<plan.read_u32_le(8): key=1+slots+id
 			if key==0 or rows[3*key+2]!=1 or memo[key]==0: return 0
-			reply=memo[key]-1
-			end=ce_end(s: cache, at: reply)
+			let reply=memo[key]-1
+			let end=ce_end(s: cache, at: reply)
 			if end==CE_BAD: return 0
+			accepted=ce_accept(edit f:, edit mem:, edit h: heap, edit w:, reply: cache.take(end).tail(reply))
+		if accepted==CE_SPACE or accepted==CE_WORDS: return -1
+		if accepted!=0: return 0
 	return 0
 
 fn web_bindings_active_body(rows, frames: Slice[u32], next: u32) -> bool:

@@ -1,8 +1,40 @@
 // Each listener retains one owner. Reporting cancellations drains only
 // pending notifications. Retired tickets continue to reject late replies.
+pub record DevIssued:
+  ticket: u64
+  session_id: u64
+  generation: u64
+  holder: u64
+  kind: u64
+
 owner TicketHistory:
+  issued: Arena[DevIssued]=arena_new(0)
   ended: Arena[u64]=arena_new(0)
   pending: Arena[u64]=arena_new(0)
+
+  // Row i corresponds to the unforgeable engine object in host slot i.
+  fn issue(info: Slice[u64]) -> bool:
+    facets no_gc
+    if info.len!=5: return false
+    return issued.push(DevIssued(ticket: info[0],session_id: info[1],generation: info[2],holder: info[3],kind: info[4]))
+
+  // Low bits carry the classification. The high word is the actual
+  // visit count, also the one-based object slot on an exact match.
+  fn locate(wanted: Slice[u64]) -> u64:
+    facets no_gc, fuel
+    if wanted.len!=5: return 0
+    var state: u32=0
+    var row: FixedArray[u64,5]=fixed_new()
+    for i in 0..<issued.len:
+      let item=issued.at(i)
+      row[0]=item.ticket
+      row[1]=item.session_id
+      row[2]=item.generation
+      row[3]=item.holder
+      row[4]=item.kind
+      state=dev_candidate(previous: state,wanted:,issued: row.as_slice())
+      if state==2: return ((as_u64(i)+1)<<32)|2
+    return (as_u64(issued.len)<<32)|as_u64(state)
 
   fn cancellations(tickets: Slice[u64]) -> bool:
     facets no_gc, fuel

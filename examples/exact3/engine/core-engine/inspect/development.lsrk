@@ -1,0 +1,160 @@
+// Look up a declaration directly on the immutable publication. Keys are
+// decoded before comparison. A later duplicate replaces the whole value.
+fn ce_inspect_eq(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+@export_abi
+pub fn ce_declared(json: Slice[u8], kind: u8, name: Slice[u8], edit file: Slice[u8], edit place: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if place.len<2 or file.len<json.len: return -1
+	if kind>2 or base_validate(name)!=as_u64(name.len): return -2
+	var st: FixedArray[u32,135]=fixed_new()
+	var after: FixedArray[u32,1]=fixed_new()
+	var section=false
+	var entry=false
+	var field: u32=0
+	var path=json.len
+	var line: u32=0
+	var col: u32=0
+	while true:
+		let event=base_pull(s:json,edit state:st.as_mut_slice())
+		if event>=16: return -2
+		if event==0: break
+		let depth=st[1]
+		if event==5:
+			let n=base_unquote(s:json,start:st[3],edit next:after.as_mut_slice(),edit dst:file)
+			if n<0: return -2
+			let key=file.take(as_u32(n))
+			if depth==1:
+				section=(kind==0 and ce_inspect_eq(a:key,b:b"slots")) or (kind==1 and ce_inspect_eq(a:key,b:b"resources")) or (kind==2 and ce_inspect_eq(a:key,b:b"actions"))
+				entry=false
+				if section: path=json.len
+			if depth==2 and section:
+				entry=ce_inspect_eq(a:key,b:name)
+				if entry:
+					path=json.len
+					line=0
+					col=0
+			if depth==3 and entry:
+				field=0
+				if ce_inspect_eq(a:key,b:b"file"):
+					field=1
+					path=json.len
+				if ce_inspect_eq(a:key,b:b"line"):
+					field=2
+					line=0
+				if ce_inspect_eq(a:key,b:b"col"):
+					field=3
+					col=0
+			continue
+		if depth==3 and entry:
+			if field==1 and event==6: path=st[3]
+			if field==2 and event==9: line=st[5]
+			if field==3 and event==9: col=st[5]
+		field=0
+	if path==json.len: return -2
+	place[0]=line
+	place[1]=col
+	return base_unquote(s:json,start:path,edit next:after.as_mut_slice(),edit dst:file)
+
+@export_abi
+pub fn ce_source_place(text: Slice[u8], start: u32) -> u64:
+	facets no_gc, fuel
+	if start>text.len or base_validate(text)!=as_u64(text.len): return 0
+	if start<text.len and (text[start]&192)==128: return 0
+	var line: u32=1
+	var col: u32=1
+	for i in 0..<start:
+		if text[i]==10:
+			line+=1
+			col=1
+		else: col+=1
+	return (as_u64(line)<<32)|as_u64(col)
+
+@export_abi
+pub fn ce_check_contract_revision(present: bool, current, expected: Slice[u8]) -> bool:
+	return present and base_validate(current)==as_u64(current.len) and ce_inspect_eq(a:current,b:expected)
+
+// Each /position is ignored. A :length:identity is a byte window, so
+// a boundary in a multi-byte code point invalidates the entire address.
+fn ce_inspect_digits(s: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var i=pos
+	while i<s.len and s[i]>=48 and s[i]<=57: i+=1
+	return i
+
+fn ce_inspect_decimal(s: Slice[u8], start, stop: u32) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	for i in start..<stop:
+		n=n*10+(as_u64(s[i])-48)
+		if n>4294967295: return 4294967296
+	return n
+
+fn ce_inspect_format(identity: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p: u32=0
+	if identity.len>1 and identity[0]==100:
+		let stop=ce_inspect_digits(s:identity,pos:1)
+		if stop>1 and stop<identity.len and identity[stop]==58: p=stop+1
+	if identity.len-p>=2 and identity[p+1]==58:
+		let tag=identity[p]
+		let payload=identity.tail(p+2)
+		if tag==115: return base_quote(s:payload,edit dst:)
+		if tag==110:
+			let parsed=num_parse_f64(payload)
+			if parsed.status==0:
+				var bits=parsed.bits
+				if bits==0x8000000000000000: bits=0
+				let w=num_format(edit dst:,bits:,mode:0,frac:0)
+				if w.status!=0: return -1
+				return as_i64(w.end)
+		if tag==98 or tag==110: p+=2
+	let n=identity.len-p
+	if n>dst.len: return -1
+	for i in 0..<n: dst[i]=identity[p+i]
+	return as_i64(n)
+
+// Publish the number of keys as the result. Ends delimit their UTF-8
+// data. The use word stores id+1 so both zero and u32::MAX survive.
+@export_abi
+pub fn ce_inspect_keys(address: Slice[u8], edit keys: Slice[u8], edit ends: Slice[u32], edit instance: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if instance.len==0: return -1
+	if base_validate(address)!=as_u64(address.len): return -2
+	var i: u32=0
+	var count: u32=0
+	var pos: u32=0
+	var caller: u64=0
+	while i<address.len:
+		let tag=address[i]
+		i+=1
+		if tag==47:
+			let stop=ce_inspect_digits(s:address,pos:i)
+			if stop==i: return -2
+			i=stop
+			continue
+		if tag!=58: return -2
+		if i<address.len and address[i]==43: i+=1
+		let end=ce_inspect_digits(s:address,pos:i)
+		if end==i or end==address.len or address[end]!=58: return -2
+		let n=ce_inspect_decimal(s:address,start:i,stop:end)
+		i=end+1
+		if n>as_u64(address.len-i): return -2
+		let id=address.tail(i).take(as_u32(n))
+		i+=as_u32(n)
+		if i<address.len and (address[i]&192)==128: return -2
+		if id.len>1 and id[0]==117 and ce_inspect_digits(s:id,pos:1)==id.len:
+			let value=ce_inspect_decimal(s:id,start:1,stop:id.len)
+			caller=0
+			if value<=4294967295: caller=value+1
+			continue
+		if ce_inspect_digits(s:id,pos:0)==id.len: continue
+		if count==ends.len: return -1
+		let size=ce_inspect_format(identity:id,edit dst:keys.tail_mut(pos))
+		if size<0: return -1
+		pos+=as_u32(size)
+		ends[count]=pos
+		count+=1
+	instance[0]=caller
+	return as_i64(count)

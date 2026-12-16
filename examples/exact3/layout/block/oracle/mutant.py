@@ -14,7 +14,7 @@ scratch=Path.cwd()/".mutant"
 scratch.mkdir(exist_ok=True)
 os.environ["TMPDIR"]=str(scratch)
 sys.path.insert(0,"geometry/oracle")
-from run import join, laser, production
+from run import join, laser, laser_tests, production
 import frame_check
 import trim_check
 import vertical_check
@@ -36,7 +36,7 @@ def compile_wasm(source):
 def tests(source):
     path=scratch/"test.lsrk"
     path.write_text(source)
-    check(laser,"test",path,"--json")
+    laser_tests(path)
 
 
 def bands(name):

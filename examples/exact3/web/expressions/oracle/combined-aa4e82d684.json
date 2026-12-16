@@ -1,0 +1,57 @@
+{
+  "commands": [
+    "./check.sh combined",
+    "$LASER test $TMPDIR/webjoin/paint_tests.lsrk --native-timeout-ms 3600000 --json"
+  ],
+  "groups": [
+    "sanitize",
+    "facts",
+    "edits",
+    "lower",
+    "active",
+    "expressions"
+  ],
+  "active_sources": [
+    "vendor/plan/types",
+    "vendor/plan/entry",
+    "vendor/plan/reader",
+    "vendor/plan/code/layout",
+    "vendor/plan/code/decode",
+    "auth::web_active_index",
+    "walk"
+  ],
+  "native64": {
+    "approved": 7021,
+    "residual": 3678,
+    "release_build": true
+  },
+  "wasm32": {
+    "approved": 7021,
+    "residual": 3678,
+    "release_build": true
+  },
+  "wasm_replay": {
+    "calls": 3277,
+    "bytes": 742656
+  },
+  "paint": {
+    "ok": true,
+    "passed": 185,
+    "failed": 0,
+    "pilot_fuel": 5000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 72433.793,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "cases": 184,
+    "peer_tests": [
+      "test_ce_order"
+    ]
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "crate": "game/android/surface",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    [
+      "$LASER --version",
+      0
+    ],
+    [
+      "rustc --version",
+      0
+    ],
+    [
+      "$LASER build $WORK/surface.lsrk --release --lean --emit-abi $WORK/abi",
+      0
+    ],
+    [
+      "llvm-ar rcs $WORK/libtinysurface.a $WORK/port.o",
+      0
+    ],
+    [
+      "$LASER build $WORK/surface.lsrk --release --lean --target=wasm32 -o $WORK/surface.wasm",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/harvest.rs -o $WORK/oracle",
+      0
+    ],
+    [
+      "$WORK/oracle",
+      0
+    ],
+    [
+      "$LASER build $WORK/vectors.lsrk --release --lean --target=wasm32 -o $WORK/vectors.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/vectors.wasm",
+      0
+    ],
+    [
+      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000",
+      0
+    ],
+    [
+      "$LASER build $WORK/fault0.lsrk --release --lean --target=wasm32 -o $WORK/fault0.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault0.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault1.lsrk --release --lean --target=wasm32 -o $WORK/fault1.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault1.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault2.lsrk --release --lean --target=wasm32 -o $WORK/fault2.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault2.wasm",
+      1
+    ],
+    [
+      "$LASER build $WORK/fault3.lsrk --release --lean --target=wasm32 -o $WORK/fault3.wasm",
+      0
+    ],
+    [
+      "node $DRIVER/replay.mjs $WORK/fault3.wasm",
+      1
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/adapter/table.rs -o $WORK/table -L native=$WORK -l static=tinysurface",
+      0
+    ],
+    [
+      "$WORK/table",
+      0
+    ],
+    [
+      "$LASER --version",
+      0
+    ],
+    [
+      "rustc --version",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/controls/table.rs -o $WORK/controls/table -L native=$WORK -l static=tinysurface",
+      0
+    ],
+    [
+      "TINY_SITE= $WORK/controls/table",
+      0
+    ],
+    [
+      "TINY_SITE=gas_game_0 $WORK/controls/table",
+      0
+    ],
+    [
+      "TINY_SITE=gas_game_0 TINY_RESTORE=1 $WORK/controls/table",
+      0
+    ],
+    [
+      "TINY_SITE=gas_name_1 $WORK/controls/table",
+      0
+    ],
+    [
+      "TINY_SITE=gas_name_1 TINY_RESTORE=1 $WORK/controls/table",
+      0
+    ]
+  ],
+  "counts": {
+    "lean_approved": 5,
+    "sites": 5,
+    "residual": 0,
+    "vector_bytes": 12526,
+    "wasm": 10,
+    "laser_test": 10,
+    "refused_mutations": 4,
+    "registry_comparison": 1,
+    "rust_passed": 0,
+    "rust_ignored": 0,
+    "adapter_entries": 2,
+    "correct_answer_bypasses_refused": 2
+  },
+  "tests": {},
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "laser_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "vector_sha256": "bcb65514074e2e3ad54d4b0dec8b98c1c4d8e2ac24c2d68428829c44fe6b6277",
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "platform": "Android target unavailable. Registry constant evaluated with tagged factory types.",
+  "controlled_sites": [
+    "table/gas_game_0",
+    "table/gas_name_1"
+  ]
+}

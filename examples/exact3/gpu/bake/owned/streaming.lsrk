@@ -1,0 +1,77 @@
+// A segmented loan starts on an instruction boundary. SPIR-V has a
+// 16-bit word count, so no single instruction needs a wide loan.
+owner WordStream:
+	vectors: Arena[u32]=arena_new(0)
+	ones: Arena[u32]=arena_new(0)
+	sint: u32=0
+	uint: u32=0
+	one: u32=0
+	insert: u64=0
+	pos: u64=5
+	fresh: u32=0
+
+	fn gb_begin(bound: u32) -> bool:
+		facets no_gc
+		if fresh!=0 or bound==0: return false
+		fresh=bound
+		return true
+
+	fn gb_feed(edit words: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		if fresh==0 or words.len==0: return 0
+		let size=words[0]>>16
+		let op=words[0]&65535
+		if size==0 or size>words.len: return 0
+		if size==4:
+			let a=words[1]
+			let b=words[2]
+			let c=words[3]
+			if op==21 and b==32:
+				if c==1: sint=a
+				if c==0: uint=a
+			if op==23 and b==uint and uint!=0:
+				if not vectors.push(a): return 0
+			if op==43 and c==1:
+				if a==sint and sint!=0:
+					if not ones.push(b): return 0
+				else if a==uint and uint!=0:
+					one=b
+		if op==44 and size>=3 and gb_member(ids: vectors, value: words[1]):
+			var all=true
+			for i in 3..<size:
+				if not gb_member(ids: ones, value: words[i]): all=false
+			if all:
+				if one==0:
+					if fresh==4294967295: return 0
+					one=fresh
+					insert=pos
+				for i in 3..<size:
+					words[i]=one
+		pos+=as_u64(size)
+		return size
+
+	fn gb_end(edit header: Slice[u32]) -> u64:
+		facets no_gc
+		if header.len!=5 or header[3]!=fresh: return 18446744073709551615
+		if insert!=0: header[3]=fresh+1
+		return insert
+
+	// The host lends ranges in reverse order with four extra words.
+	fn gb_shift(edit words: Slice[u32], first: bool) -> bool:
+		facets no_gc, fuel
+		if insert==0 or words.len<4: return false
+		for i in 0..<words.len-4:
+			let j=words.len-1-i
+			words[j]=words[j-4]
+		if first:
+			words[0]=262187
+			words[1]=uint
+			words[2]=fresh
+			words[3]=1
+		return true
+
+fn gb_member(ids: Arena[u32], value: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<ids.len:
+		if ids[i]==value: return true
+	return false

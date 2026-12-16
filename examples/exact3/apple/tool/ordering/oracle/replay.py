@@ -31,10 +31,19 @@ def library():
     (work/"ordering.lsrk").write_text(production())
     return compiled("ordering","--static-lib","libordering.a","--emit-abi","abi")
 
+def complete(status,name):
+    assert status["test_report_version"]==2 and not status["entry_errors"]
+    entry,=status["entries"]
+    assert entry["path"]==name+".lsrk" and entry["status"]=="complete" and not entry["error"]
+    assert all(t["status"] in ("passed","failed") for t in entry["tests"])
+    return entry["tests"]
+
 def native(name,body):
     (work/(name+".lsrk")).write_text(body)
     status=json.loads(run(laser,"test",name+".lsrk","--json","--pilot-fuel","50000000",log=name+".test"))
-    count=len(re.findall(r"^(?:pub )?fn test_",body,re.M))
+    names=re.findall(r"^(?:pub )?fn (test_\w+)",body,re.M)
+    assert sorted(t["name"] for t in complete(status,name) if t["status"]=="passed")==sorted(names)
+    count=len(names)
     assert count and status["ok"] and status["passed"]==count and status["failed"]==0 and status["fuel_exhausted"]==0
     assert status["arms"]==["native-o3","native-asan-ubsan","pilot"]
     del status["elapsed_ms"]
@@ -49,7 +58,7 @@ def portable(name,body,count):
     return dict(build=result,command=commands[-1],passed=int(out.split()[0]))
 
 def cases():
-    return production()+"\n".join(Path("oracle/"+p+".lsrk").read_text() for p in ["private","frames","stage_tests","vectors"])
+    return production()+"\n".join(Path("oracle/"+p+".lsrk").read_text() for p in ["private","frames","stage_tests","vectors","map_tests"])
 
 def replay(name,body):
     status=native(name,body)

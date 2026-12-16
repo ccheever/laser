@@ -1,0 +1,25 @@
+pub fn test_efs_private_utf16_edges() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,4]=fixed_new()
+	if efs_win_decode(units: b"\xff\xdb\xff\xdf",edit dst: buf.as_mut_slice())!=4: return false
+	if not gr_eq(a: buf.as_slice(),b: b"\xf4\x8f\xbf\xbf"): return false
+	if efs_win_decode(units: b"\xff\xdb\x00\xe0",edit dst: buf.as_mut_slice())!=gr_NONE: return false
+	if efs_win_decode(units: b"\x00\xd8\xff\xdb",edit dst: buf.as_mut_slice())!=gr_NONE: return false
+	if efs_win_decode(units: b"\x00\xd8\x00\xdc",edit dst: buf.as_mut_slice())!=4: return false
+	return gr_eq(a: buf.as_slice(),b: b"\xf0\x90\x80\x80")
+
+pub fn test_efs_private_swapped_document() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,16]=fixed_new()
+	text[0]=33
+	if efs_located(dev: 7,ino: 9,held_dev: 7,held_ino: 8,base: b"/dir",relative: b"f.txt",edit dst: text.as_mut_slice())!=0: return false
+	if efs_located(dev: 6,ino: 8,held_dev: 7,held_ino: 8,base: b"/dir",relative: b"f.txt",edit dst: text.as_mut_slice())!=0: return false
+	if text[0]!=33: return false
+	return efs_located(dev: 7,ino: 8,held_dev: 7,held_ino: 8,base: b"/dir",relative: b"f.txt",edit dst: text.as_mut_slice())==10
+
+pub fn test_efs_private_doc_notdir() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,64]=fixed_new()
+	let kind=efs_document_error(kind: 7,detail: b"Not a directory")
+	let n=efs_guest(kind:,path: b"doc:/dir/f.txt",edit dst: text.as_mut_slice())
+	return gr_eq(a: text.as_slice().take(n),b: b"document ENOTDIR: doc:/dir/f.txt")

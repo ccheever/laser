@@ -45,7 +45,7 @@ The first adapter build gave E0463, can't find crate for exact_core_layout
 in engine/core-link/src/grid.rs. Passing -Ldependency for the generated
 rlib to downstream crates fixed this build failure.
 
-## Remaining implementation boundaries at 335a4d45
+## Remaining implementation boundaries at 3214567e
 
 K now owns the template directory, select protocol, reservation versions,
 tagged undo records and edit protocol. There is no remaining compiler
@@ -71,7 +71,7 @@ could proceed independently of the missing operation.
 | [modal.rs](repro/modal.lsrk) | 356–389 | 399/433 (92.1%) | L148 must replace a shared style with turn rollback. See api/src/incremental.rs:655. |
 | [observations.rs](repro/observations.lsrk) | 185, 192, 344–350 | 590/599 (98.5%) | L47 must retrieve the committed fragment for an observed owner. See api/src/incremental.rs:1218. |
 | [state.rs](repro/state.lsrk) | 40–41, 134, 185–186 | 197/202 (97.5%) | L148 must serialize accepted job state for rollback comparison. See api/src/incremental/state.rs:22. |
-| [table.rs](repro/table.lsrk) | 653–799, 1275–1295 | 1146/1314 (87.2%) | L840 must reparent an ordered child with journal and invalidation. See api/src/incremental.rs:780. |
+| [table.rs](repro/table.lsrk) | 39–46, 276–297, 653–799, 1275–1295 | 1116/1314 (84.9%) | L840 must reparent an ordered child with journal and invalidation. See api/src/incremental.rs:780. |
 | [terminal.rs](repro/terminal.lsrk) | 16–130 | 163/278 (58.6%) | L276 must forward a synchronous flush into a K layout driver. See core/src/layout_seam/driver.rs:336. |
 | [unmount.rs](repro/unmount.lsrk) | 7–8, 84 | 157/160 (98.1%) | L70 must step job removal with the undo journal and orphan progress. See api/src/incremental.rs:873. |
 
@@ -248,3 +248,75 @@ The check rejected that sweep. A separate retry under the same
 60-second per-fault limit refused all 40. The first two attempts at
 the repository-wide npm check also exceeded their shared 60-second
 budget after the initial budget scan succeeded.
+
+A third npm run passed budgets, caps tests and issues, then timed
+out during reference checking at 60.02 seconds. Running the four
+commands in scripts/check.mjs individually completed. There were
+22 passing caps tests, no issue errors and no bad or unchecked
+references among 2,233 references in 54,199 files.
+
+The discarded mixed run also reported E0433 from rustdoc at the
+two generated session fields in inline.rs and leaf.rs. A static
+library search path alone did not supply `cl_abi` to rustdoc. Passing
+the same rlib with `--extern` fixed both references. In the clean
+comparison, all 13 core-layout targets including doc tests matched
+and the output contained no capture markers or compiler errors.
+The four stock and mixed packages matched by target count, failures,
+ignored tests and passes. The original five failing tests remain.
+
+The final unchanged `npm run check` passed all four checks together
+in 32.94 seconds, within the original 60-second budget.
+
+
+## Update 7 verification incidents
+
+The first replay with report version 2 completed every test, then the
+Python 3.9 harness rejected a missing zero count. It compared a Counter
+with no failed items against a Counter with an explicit zero. Removing
+zero entries before comparing the counters fixed the harness. The
+entry must still be complete and every named test must run. The first
+targeted run stopped at the new duplicate reservation condition. The
+two text comparisons now have distinct mutation sites.
+
+The first four data challenges for short edits, viewport keys, text
+work and undo transfer provoked unrelated panics in the recorder.
+They are invalid as data evidence. The new challenges preserve an
+existing previous value for the edit, change the viewport only in the
+root metadata probe, alter the summary decision and perturb a payload
+in the typed undo trace. Every changed-answer run must exit normally.
+The old bridge passed the independent width override. The revised
+bridge reported `AssertionError: ('ignored K answer', 'cl_select_measure')`
+on the same scratch substitution.
+
+The local table accessor initially failed with E0599 for begin, mount
+and rollback because LayoutDriver was outside its scope. Importing the
+trait in the recorder fixed those three compile errors. The two table
+decisions use existing scalar ABI values. The solver operation at
+table.rs line 840 still needs a live transactional job.
+
+The legal page count follows from the 64-bit key split. The string
+loans were exercised across many small, deliberately misaligned slices.
+No 4 GiB string or billion-node map was allocated on the shared host.
+The probes cannot establish allocator behavior at those sizes.
+
+The local kmutate executable changed at 18:55 Pacific. This invalidated
+the previous local fingerprints. The coordinator then capped sweeps
+at two jobs. I stopped this lane's sweep scheduler before it could
+increase concurrency. The containing command ended with
+`oracle/sweep.py died with <Signals.SIGTERM: 15>`. Its independent
+package comparisons and 262 targeted tests finished. I restarted
+the gate with the two-job limit. It requires a complete local log
+for every resumed file. A clean checkout starts without those logs.
+
+The combined repository check exceeded its 60-second limit four times.
+The fourth run passed budgets, caps and issue format and ended with
+
+    LLP references and metadata: spawnSync python3 ETIMEDOUT
+    Gate exceeded its 60-second budget.
+    2 check(s) failed in 60.01s.
+
+Running the same commands separately on the merged checkout passed
+all seven budget categories, all 22 caps tests, issue format and
+2,371 references in 337 LLP documents across 66,341 files. There
+were zero errors and zero unchecked references. The time limit and
+repository checks are unchanged.

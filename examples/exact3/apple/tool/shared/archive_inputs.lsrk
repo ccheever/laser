@@ -1,0 +1,36 @@
+from "cargo_metadata.lsrk" import AtCargoRange, at_cargo_fits
+
+// Immutable loans into one discovery job. roots and watch address
+// sorted unique path IDs in separate arenas. listing addresses the
+// captured (git arguments, scoped names) pair, including empty names.
+pub record AtArchiveInputs:
+	hash: u32
+	roots: AtCargoRange
+	watch: AtCargoRange
+	listing: u32
+
+pub fn at_archive_inputs_new(hash: u32, roots, watch: AtCargoRange) -> AtArchiveInputs:
+	requires hash!=4294967295
+	return AtArchiveInputs(hash:, roots:, watch:, listing: 4294967295)
+
+pub fn at_archive_inputs_scope(edit row: AtArchiveInputs, paths, listing: u32) -> bool:
+	if paths==0:
+		row.listing=4294967295
+		return true
+	if listing==4294967295: return false
+	row.listing=listing
+	return true
+
+pub fn at_archive_inputs_publish(edit rows: Arena[AtArchiveInputs], row: AtArchiveInputs, roots, watch, listings: u32) -> bool:
+	facets fuel
+	if not at_cargo_fits(range: row.roots, length: roots): return false
+	if not at_cargo_fits(range: row.watch, length: watch): return false
+	if row.listing!=4294967295 and row.listing>=listings: return false
+	return rows.push(row)
+
+pub fn at_archive_inputs_find(rows: Arena[AtArchiveInputs], hash: u32) -> u32:
+	facets no_gc, fuel
+	requires hash!=4294967295
+	for i in 0..<rows.len:
+		if rows.at(i).hash==hash: return i
+	return 4294967295

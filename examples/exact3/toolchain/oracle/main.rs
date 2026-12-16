@@ -1,6 +1,7 @@
 mod bridge;
 mod directories;
 mod generated;
+mod loan;
 mod unicode;
 use exact_toolchain::component_entry;
 use std::{fs, path::Path};
@@ -387,6 +388,10 @@ fn reference(kind: u32, path: &str, b: &[u8]) -> Result<()> {
 
 fn main() {
     if let Some(mode) = std::env::args().nth(1) {
+        if mode == "loan" {
+            loan::compare();
+            return;
+        }
         if mode == "unicode" {
             unicode::compare();
             return;

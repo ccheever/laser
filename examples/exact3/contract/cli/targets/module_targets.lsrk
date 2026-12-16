@@ -1,0 +1,20 @@
+const CLI_ADMISSION_SUFFIX: Slice[u8]=b".admission.json"
+
+fn cli_targets_size(size, room: u32) -> i64:
+	if size>4294967295-CLI_ADMISSION_SUFFIX.len: return -3
+	if size+CLI_ADMISSION_SUFFIX.len>room: return -1
+	return as_i64(size+CLI_ADMISSION_SUFFIX.len)
+
+// Plan paths are opaque OS bytes. Append even after an existing extension.
+@export_abi
+pub fn cli_package_admission_path(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let suffix=CLI_ADMISSION_SUFFIX
+	let size=cli_targets_size(size: path.len,room: dst.len)
+	if size<0: return size
+	let end=as_u32(size)
+	for i in 0..<path.len:
+		dst[i]=path[i]
+	for i in 0..<suffix.len:
+		dst[path.len+i]=suffix[i]
+	return as_i64(end)

@@ -109,3 +109,23 @@ pub fn g2_sprite_batch(key: u64, picture: u32, per_binding: bool) -> u64:
 	let tag=picture&15
 	if per_binding and tag>10: return key|(as_u64(tag-10)<<46)
 	return key
+
+// The renderer compares the opaque ids requested by g2_seek. A single
+// loan then edits every byte in the affected run, in PayloadId order.
+// Insertion includes one spare row. Erasure returns a shorter prefix.
+@export_abi
+pub fn g2_cache_edit(action, index: u32, payload: Slice[u8], edit rows: Slice[u8]) -> u32:
+	facets fuel
+	if rows.len%48!=0 or index>=rows.len/48: return 0xffffffff
+	let at=index*48
+	let after=at+48
+	if action==6 or action==7:
+		if payload.len!=0: return 0xffffffff
+		for i in after..<rows.len: rows[i-48]=rows[i]
+		return rows.len/48-1
+	if (action!=4 and action!=5) or payload.len!=48: return 0xffffffff
+	if action==4:
+		for i in 0..<rows.len-after:
+			rows[rows.len-1-i]=rows[rows.len-49-i]
+	for i in 0..<48: rows[at+i]=payload[i]
+	return rows.len/48

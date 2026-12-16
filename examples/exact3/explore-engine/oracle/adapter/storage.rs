@@ -1,6 +1,6 @@
 // Typed views for the tests that inspect or clear private state.
 use crate::ffi::*;
-use exact_model::{State, Verdict};
+use exact_model::Verdict;
 
 pub(crate) struct Posts(pub Vec<u64>);
 impl Posts {
@@ -60,20 +60,19 @@ impl Settled {
     }
 }
 
-pub(crate) fn turn(state: &mut State, writes: &[(u16, i64)], v: Verdict, revision: &mut u64) {
-    let old = crate::slots(state);
-    let pairs: Vec<_> = writes
-        .iter()
-        .flat_map(|&(k, v)| [k as u64, v as u64])
-        .collect();
-    let mut fresh = vec![0; old.len() + pairs.len()];
-    let n = ee_turn(&old, &pairs, v as _, &mut fresh).unwrap();
+pub(crate) fn turn(state: &mut Vec<u64>, pairs: &[u64], v: Verdict, revision: &mut u64) {
+    let mut fresh = vec![0; state.len() + pairs.len()];
+    let n = ee_apply_turn(
+        state,
+        pairs,
+        v as _,
+        &mut fresh,
+        std::slice::from_mut(revision),
+    )
+    .unwrap();
+    assert_ne!(n, u32::MAX);
     fresh.truncate(n as usize);
-    *revision = ee_revision(*revision, 0, &old, &fresh).unwrap();
-    *state = fresh
-        .chunks_exact(2)
-        .map(|r| (r[0] as u16, r[1] as i64))
-        .collect()
+    *state = fresh;
 }
 
 // The provider owns opaque, potentially non-Copy Rust capabilities.
@@ -162,4 +161,39 @@ impl<T> Bindings<T> {
             self.slots[i] = work
         }
     }
+}
+
+#[derive(Default, Debug)]
+pub(crate) struct Senders(pub [u64; 3]);
+impl Senders {
+    pub fn ids(&self) -> &[u64] {
+        &self.0[1..][..self.0[0] as usize]
+    }
+}
+#[cfg(test)]
+impl PartialEq<[u64; 2]> for Senders {
+    fn eq(&self, other: &[u64; 2]) -> bool {
+        self.ids() == other
+    }
+}
+
+pub(crate) struct History(pub Vec<u64>);
+impl Default for History {
+    fn default() -> Self {
+        Self(vec![0; 9])
+    }
+}
+impl History {
+    pub fn push(&mut self, record: exact_model::Record) {
+        if self.0[0] as usize == (self.0.len() - 1) / 2 {
+            self.0.resize(self.0.len() * 2 - 1, 0)
+        }
+        assert!(ee_commit(&mut self.0, record.index, record.verdict as _).unwrap())
+    }
+}
+pub(crate) fn problem(missing: &[u64]) -> String {
+    let mut dst = vec![0; 64 + 22 * missing.len()];
+    let len = ee_problem(missing, &mut dst).unwrap();
+    dst.truncate(len as usize);
+    String::from_utf8(dst).unwrap()
 }

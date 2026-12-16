@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mounts.lsrk	9	1	<	<=	refused	0	for i in 0..<slots.len:
+mounts.lsrk	14	1	lo>=hi	false	refused	3	if lo>=hi: break
+mounts.lsrk	18	1	lo<n and slots[lo]==key	true	refused	2	if lo<n and slots[lo]==key: continue
+mounts.lsrk	18	1	and	or	refused	2	if lo<n and slots[lo]==key: continue
+mounts.lsrk	18	1	lo<n and slots[lo]==key	false	refused	2	if lo<n and slots[lo]==key: continue
+mounts.lsrk	19	1	<	<=	refused	0	for step in 0..<n-lo:
+mounts.lsrk	30	1	pair.len<2	false	refused	2	if pair.len<2: return 2
+mounts.lsrk	30	1	<	<=	refused	3	if pair.len<2: return 2
+mounts.lsrk	30	1	pair.len<2	true	refused	2	if pair.len<2: return 2
+mounts.lsrk	31	1	<	<=	refused	3	if held.len<2: return 0
+mounts.lsrk	31	1	held.len<2	false	refused	3	if held.len<2: return 0
+mounts.lsrk	32	1	<	<=	refused	2	if not fresh and cache.count<2: return 0
+mounts.lsrk	32	1	not fresh and cache.count<2	false	refused	3	if not fresh and cache.count<2: return 0
+mounts.lsrk	32	1	and	or	refused	3	if not fresh and cache.count<2: return 0
+mounts.lsrk	33	1	fresh	true	refused	3	if fresh:
+mounts.lsrk	49	1	fresh	false	refused	3	if fresh:
+mounts.lsrk	49	1	fresh	true	refused	2	if fresh:
+mounts.lsrk	50	1	not	(removed)	refused	2	if not available: return 1
+mounts.lsrk	50	1	not available	false	refused	3	if not available: return 1
+mounts.lsrk	50	1	not available	true	refused	2	if not available: return 1
+mounts.lsrk	52	1	or	and	refused	3	if count>held.len or count>loaded.len: return 3
+mounts.lsrk	52	1	count>held.len or count>loaded.len	false	refused	3	if count>held.len or count>loaded.len: return 3
+mounts.lsrk	52	1	count>held.len or count>loaded.len	true	refused	2	if count>held.len or count>loaded.len: return 3
+mounts.lsrk	52	1	>	>=	refused	3	if count>held.len or count>loaded.len: return 3
+mounts.lsrk	53	1	fresh	false	refused	3	if fresh:
+mounts.lsrk	54	1	and	or	refused	3	if held.len>3 and moved.len<=held.len-3 and nodes.len<held.len-3-moved.len: return 3
+mounts.lsrk	54	1	<=	<	SURVIVED	2	if held.len>3 and moved.len<=held.len-3 and nodes.len<held.len-3-moved.len: return 3
+mounts.lsrk	54	1	>	>=	SURVIVED	2	if held.len>3 and moved.len<=held.len-3 and nodes.len<held.len-3-moved.len: return 3
+mounts.lsrk	54	1	and	or	refused	4	if held.len>3 and moved.len<=held.len-3 and nodes.len<held.len-3-moved.len: return 3
+mounts.lsrk	54	1	held.len>3 and moved.len<=held.len-3 and nodes.len<held.len-3-moved.len	true	refused	3	if held.len>3 and moved.len<=held.len-3 and nodes.len<held.len-3-moved.len: return 3
+mounts.lsrk	55	1	not	(removed)	refused	3	if not ce_routes_hold(moved:, nodes:, edit held:): return 3
+mounts.lsrk	59	1	not ce_cover_save(edit cache:,edit held:store,words:held.take(count))	false	refused	3	if not ce_cover_save(edit cache:,edit held:store,words:held.take(count)): return 3
+mounts.lsrk	63	1	offset==0	true	refused	3	if offset==0: return 2
+mounts.lsrk	64	1	<	<=	refused	0	for i in 0..<path.len:
+mounts.lsrk	65	1	ce_routes_contains(nodes: words.tail(offset), key: path[i])	false	refused	3	if ce_routes_contains(nodes: words.tail(offset), key: path[i]): return 1
+mounts.lsrk	65	1	ce_routes_contains(nodes: words.tail(offset), key: path[i])	true	refused	3	if ce_routes_contains(nodes: words.tail(offset), key: path[i]): return 1
+mounts.lsrk	73	1	<	<=	refused	1	for i in 0..<path.len/2:
+mounts.lsrk	74	1	path[2*i+1]!=0	false	refused	3	if path[2*i+1]!=0:
+mounts.lsrk	74	1	!=	==	refused	2	if path[2*i+1]!=0:
+mounts.lsrk	74	1	path[2*i+1]!=0	true	refused	3	if path[2*i+1]!=0:

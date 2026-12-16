@@ -1,4 +1,95 @@
+// Index authored roles once, keeping the final value for each node.
+// The packed removal key stores generation in the high word.
+fn aim_pair_rows(edit nodes: Slice[u32], roles: Slice[u32], base: u32, tables: Slice[u32], keys: Slice[u64], node_table: u32, edit removed: Slice[u32]) -> u32:
+	facets fuel
+	if nodes.len%7!=0 or roles.len%2!=0: return 0xffffffff
+	if tables.len!=keys.len or removed.len<keys.len: return 0xffffffff
+	var index: Arena[AimDimension]=arena_new(0)
+	var slots_by_id: Arena[u32]=arena_new(0)
+	for i in 0..<roles.len/2:
+		let pos=i*2
+		if not aim_size_map(edit rows: index,edit slots: slots_by_id,node: roles[pos],dims: as_u64(roles[pos+1]),clear: false): return 0xffffffff
+	for i in 0..<nodes.len/7:
+		let pos=i*7
+		let at=aim_find(rows: index,slots: slots_by_id,node: nodes[pos])
+		var role: u32=0xffffffff
+		if at<index.len:
+			let row=index.at(at)
+			role=as_u32(row.dims)
+		nodes[pos+4]=role
+		if nodes[pos+5]>0xffffffff-base: return 0xffffffff
+		nodes[pos+5]+=base
+	var n: u32=0
+	for i in 0..<keys.len:
+		if tables[i]!=node_table: continue
+		removed[n]=as_u32(keys[i])
+		n+=1
+	return n
+
+record AimHeld:
+	live: bool
+	envelope: AimEnvelope
+	event: EaEvent
+
+fn aim_hold(w: Slice[u64], first, depth, offset, size: u32) -> AimHeld:
+	requires w.len==23
+	let dest=AppleTarget(revision: w[3],node: as_u32(w[4]),generation: as_u32(w[5]))
+	let spans=AppleSpan(start: first,len: depth)
+	let envelope=AimEnvelope(shown: w[0]!=0,session: w[1],generation: w[2],target: dest,layers: spans)
+	let target=EaTarget(revision: w[8],node: as_u32(w[9]),generation: as_u32(w[10]))
+	let range=EaRange(start: offset,count: size)
+	let capture=EaCaptured(tag: as_u32(w[7]),target:,kind: as_u32(w[11]),request: w[12],value: range,secure_at_capture: w[6]!=0)
+	let motion=EaScrollMotion(tag: as_u32(w[11]),amount: f64_from_bits(w[12]))
+	let position=EaScrollPosition(offset: f64_from_bits(w[14]),maximum: f64_from_bits(w[15]))
+	let observation=EaObservation(session: w[16],revision: w[8],generation: as_u32(w[10]),node: as_u32(w[9]),node_generation: as_u32(w[17]),interaction: as_u32(w[18]),kind: as_u32(w[11]),phase: as_u32(w[19]),value_offset: as_u32(w[20]),value_count: as_u32(w[21]))
+	let event=EaEvent(capture:,modal_root_visit: w[12],motion:,has_position: w[13]!=0,position:,has_interval: w[22]!=0,by_ms: f64_from_bits(w[12]),observation:,input: first)
+	return AimHeld(live: true,envelope:,event:)
+
+fn aim_head(row: AimHeld, edit w: Slice[u64]) -> bool:
+	requires w.len==25
+	let a=row.envelope
+	let e=row.event
+	let c=e.capture
+	let r=e.observation
+	w[0]=as_u64(a.shown)
+	w[1]=a.session
+	w[2]=a.generation
+	w[3]=a.target.revision
+	w[4]=as_u64(a.target.node)
+	w[5]=as_u64(a.target.generation)
+	w[6]=as_u64(c.secure_at_capture)
+	w[7]=as_u64(c.tag)
+	w[8]=c.target.revision
+	w[9]=as_u64(c.target.node)
+	w[10]=as_u64(c.target.generation)
+	w[11]=as_u64(c.kind)
+	w[12]=c.request
+	w[13]=as_u64(e.has_position)
+	w[14]=f64_to_bits(e.position.offset)
+	w[15]=f64_to_bits(e.position.maximum)
+	w[16]=r.session
+	w[17]=as_u64(r.node_generation)
+	w[18]=as_u64(r.interaction)
+	w[19]=as_u64(r.phase)
+	w[20]=as_u64(r.value_offset)
+	w[21]=as_u64(r.value_count)
+	w[22]=as_u64(e.has_interval)
+	w[23]=as_u64(c.value.count)
+	w[24]=as_u64(a.layers.len)
+	return true
+
 owner AimStore:
+	have_identity: bool=false
+	shown_session: u64=0
+	shown_generation: u64=0
+	messages: Arena[AimHeld]=arena_new(0)
+	text: Arena[u8]=arena_new(0)
+	layers: Arena[u64]=arena_new(0)
+	base_text: u32=0
+	base_layers: u32=0
+	skip_text: u32=0
+	skip_layers: u32=0
+	flight: FixedArray[u64,10]=fixed_new()
 	slots: Arena[u32]=arena_new(0)
 	head: u32=0
 	count: u32=0
@@ -32,3 +123,134 @@ owner AimStore:
 		if at>=rows.len: return 0
 		let row=rows.at(at)
 		return row.dims
+
+	fn scene(id: u64) -> bool:
+		return aim_scene(edit s: flight.as_mut_slice(),session: id)
+
+	fn take_step(phase: u32, outer: u64, have: bool, session, rev: u64, gen: u32, delta, paired, whole, removals, parents: bool) -> u32:
+		return aim_take_step(edit s: flight.as_mut_slice(),phase:,outer:,have:,session:,rev:,gen:,delta:,paired:,whole:,removals:,parents:)
+
+	fn flight_step(phase: u32, outer: u64, generation: u32, session, rev: u64, gen: u32, refuse, dialogs: bool, result: u32, edit ack: Slice[u64]) -> u32:
+		if ack.len!=3: return 255
+		let op=aim_flight_step(edit s: flight.as_mut_slice(),phase:,outer:,generation:,session:,rev:,gen:,refuse:,dialogs:,result:)
+		ack[0]=flight[3]
+		ack[1]=flight[4]
+		ack[2]=flight[5]
+		if op==33 and refuse: return 36
+		return op
+
+	fn inner(outer, target: u64) -> u64:
+		return aim_inner(s: flight.as_slice(),outer:,target:)
+
+	fn pair_rows(edit nodes: Slice[u32], roles: Slice[u32], base: u32, tables: Slice[u32], keys: Slice[u64], node_table: u32, edit removed: Slice[u32]) -> u32:
+		facets fuel
+		return aim_pair_rows(edit nodes:,roles:,base:,tables:,keys:,node_table:,edit removed:)
+
+	// Each native binding borrows at most i32::MAX elements. Use separate
+	// owners if either physical arena would wrap or a borrow is too long.
+	fn inline_payload(size, depth: u64, width: u32) -> bool:
+		facets fuel
+		return size<=as_u64(width) and depth<=as_u64(width) and size<=as_u64(0xffffffff-text.len) and depth<=as_u64(0xffffffff-layers.len)
+
+	fn part(remaining: u64, width: u32) -> u32:
+		facets fuel
+		if remaining>as_u64(width): return width
+		return as_u32(remaining)
+
+	// Append one complete packet. Reserve the payload before publishing
+	// the slot. Absolute positions wrap, but live spans never overlap.
+	fn enqueue(w: Slice[u64], bytes: Slice[u8], chain: Slice[u64]) -> u32:
+		facets fuel
+		if w.len!=23: return 0xffffffff
+		if bytes.len>0xffffffff-text.len or chain.len>0xffffffff-layers.len: return 0xffffffff
+		let item=aim_hold(w:,first: base_layers+%layers.len,depth: chain.len,offset: base_text+%text.len,size: bytes.len)
+		let old=text.len
+		let depth=layers.len
+		let fresh=count==slots.len
+		if fresh and not messages.push(item): return 0xffffffff
+		var ok=true
+		for i in 0..<bytes.len:
+			if not text.push(bytes[i]):
+				ok=false
+				break
+		if ok:
+			for i in 0..<chain.len:
+				if not layers.push(chain[i]):
+					ok=false
+					break
+		if ok:
+			let id=aim_enqueue(edit slots:,edit head:,edit count:)
+			if id!=0xffffffff:
+				messages[id]=item
+				return id
+		let limit=text.len
+		for i in old..<limit: text.pop()
+		let stop=layers.len
+		for i in depth..<stop: layers.pop()
+		if fresh: messages.pop()
+		return 0xffffffff
+
+	fn header(id: u32, edit w: Slice[u64]) -> bool:
+		if id>=messages.len or w.len!=25: return false
+		let msg=messages.at(id)
+		if not msg.live: return false
+		return aim_head(row: msg,edit w:)
+
+	fn load(id: u32, edit bytes: Slice[u8], edit chain: Slice[u64]) -> bool:
+		facets fuel
+		if id>=messages.len: return false
+		let msg=messages.at(id)
+		if not msg.live: return false
+		let range=msg.event.capture.value
+		let span=msg.envelope.layers
+		if bytes.len!=range.count or chain.len!=span.len: return false
+		for i in 0..<bytes.len: bytes[i]=text.at((range.start-%base_text)+i)
+		for i in 0..<chain.len: chain[i]=layers.at((span.start-%base_layers)+i)
+		return true
+
+	// Retire in FIFO order. Clear consumed text and repack
+	// only after at least half of the backing store has been consumed.
+	fn release() -> u32:
+		facets fuel
+		let id=aim_slot(slots:,head:,count:,index: 0)
+		if id>=messages.len: return 0xffffffff
+		var msg=messages.at(id)
+		let range=msg.event.capture.value
+		let span=msg.envelope.layers
+		if range.start-%base_text!=skip_text or span.start-%base_layers!=skip_layers: return 0xffffffff
+		for i in 0..<range.count: text[skip_text+i]=0
+		skip_text+=range.count
+		skip_layers+=span.len
+		msg.live=false
+		messages[id]=msg
+		let retired=aim_consume(slots:,edit head:,edit count:)
+		if skip_text!=0 and skip_text>=text.len-skip_text:
+			for i in skip_text..<text.len: text[i-skip_text]=text.at(i)
+			for i in 0..<skip_text: text.pop()
+			base_text=base_text+%skip_text
+			skip_text=0
+		if skip_layers!=0 and skip_layers>=layers.len-skip_layers:
+			for i in skip_layers..<layers.len: layers[i-skip_layers]=layers.at(i)
+			for i in 0..<skip_layers: layers.pop()
+			base_layers=base_layers+%skip_layers
+			skip_layers=0
+		return retired
+
+	fn remember(session, generation: u64) -> bool:
+		shown_session=session
+		shown_generation=generation
+		have_identity=true
+		return have_identity
+
+	fn identity(edit dst: Slice[u64]) -> bool:
+		if dst.len!=2 or not have_identity: return false
+		dst[0]=shown_session
+		dst[1]=shown_generation
+		return true
+
+	// Retained logical arena lengths for storage accounting.
+	fn retained() -> u64:
+		return as_u64(text.len)|(as_u64(layers.len)<<32)
+
+	fn allocated_rows() -> u32:
+		return messages.len

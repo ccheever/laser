@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+editing/header.lsrk	7	1	>	>=	refused	15	if cs_span_cmp(a: next.span,b: at)>0:
+editing/header.lsrk	21	1	lex.status!=CS_OK or lex.errors!=0	false	SURVIVED	15	if lex.status!=CS_OK or lex.errors!=0: return 0
+editing/header.lsrk	21	1	!=	==	refused	18	if lex.status!=CS_OK or lex.errors!=0: return 0
+editing/header.lsrk	21	1	or	and	SURVIVED	16	if lex.status!=CS_OK or lex.errors!=0: return 0
+editing/header.lsrk	21	1	lex.status!=CS_OK or lex.errors!=0	true	refused	22	if lex.status!=CS_OK or lex.errors!=0: return 0
+editing/header.lsrk	24	1	false	true	refused	20	var started=false
+editing/header.lsrk	28	1	not	(removed)	refused	21	if not started:
+editing/header.lsrk	29	1	<	<=	refused	15	if cs_span_cmp(a: token.span,b: head)<0: continue
+editing/header.lsrk	32	1	==	!=	refused	21	if kind==CS_T_NEWLINE:
+editing/header.lsrk	35	1	==	!=	refused	24	if kind==CS_T_INDENT or kind==CS_T_DEDENT or kind==CS_T_EOF: continue
+editing/header.lsrk	35	1	==	!=	refused	23	if kind==CS_T_INDENT or kind==CS_T_DEDENT or kind==CS_T_EOF: continue
+editing/header.lsrk	36	1	kind==CS_T_PUNCT and token.span.line>=last_line and token.text.end-token.text.start==1	true	refused	15	if kind==CS_T_PUNCT and token.span.line>=last_line and token.text.end-token.text.start==1:
+editing/header.lsrk	36	1	>=	>	refused	21	if kind==CS_T_PUNCT and token.span.line>=last_line and token.text.end-token.text.start==1:
+editing/header.lsrk	36	1	and	or	refused	22	if kind==CS_T_PUNCT and token.span.line>=last_line and token.text.end-token.text.start==1:
+editing/header.lsrk	38	1	==	!=	refused	19	if (c==58 or c==123) and ses_edit_trailing(tokens:,count:,at: token.span): return ses_edit_header_point(end:)
+editing/header.lsrk	38	1	(c==58 or c==123) and ses_edit_trailing(tokens:,count:,at: token.span)	false	refused	21	if (c==58 or c==123) and ses_edit_trailing(tokens:,count:,at: token.span): return ses_edit_header_point(end:)

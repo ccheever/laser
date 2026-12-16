@@ -1,5 +1,5 @@
 {
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "failures": [],
   "rung1": {
     "commands": [
@@ -10,15 +10,15 @@
       "$LASER verify $TMPDIR/websources.lsrk --target=wasm32 --lean --json"
     ],
     "native64": {
-      "approved": 1026,
-      "residual": 277
+      "approved": 1032,
+      "residual": 279
     },
     "wasm32": {
-      "approved": 1026,
-      "residual": 277
+      "approved": 1032,
+      "residual": 279
     }
   },
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung2": {
     "commands": [
@@ -260,7 +260,7 @@
       "residual": 253
     },
     "browser": "chromium_headless_shell-1255",
-    "playwright": "playwright-core@1.65.1@@@1",
+    "playwright": "playwright-core@1.66.0@@@1",
     "passes": [
       41,
       44,

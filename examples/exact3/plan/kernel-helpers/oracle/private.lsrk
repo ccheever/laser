@@ -266,3 +266,21 @@ pub fn test_kh_private_18() -> bool:
 	for i in need-1..<96:
 		if k[i]!=0: return false
 	return small.syntax==0
+
+// A saved step resumes only for the same mode and scratch width, from a
+// dst of at least 32 words, at or after the tape's first reply and
+// within the tape.
+pub fn test_kh_private_19() -> bool:
+	facets no_gc, fuel
+	let p=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	var ck: FixedArray[u32,32]=fixed_new()
+	if kh_mark(edit ck:ck.as_mut_slice(),mode:1,width:5,pos:12)!=19: return false
+	if not kh_resume(p:,ck:ck.as_slice(),mode:1,width:5,pos:12): return false
+	if not kh_resume(p:,ck:ck.as_slice(),mode:1,width:5,pos:8): return false
+	if kh_resume(p:,ck:ck.as_slice(),mode:3,width:5,pos:12): return false
+	if kh_resume(p:,ck:ck.as_slice(),mode:1,width:4,pos:12): return false
+	if kh_resume(p:,ck:ck.as_slice(),mode:1,width:5,pos:13): return false
+	if kh_resume(p:p.take(11),ck:ck.as_slice(),mode:1,width:5,pos:8): return false
+	if kh_resume(p:,ck:ck.as_slice().take(31),mode:1,width:5,pos:12): return false
+	ck[16]=0
+	return not kh_resume(p:,ck:ck.as_slice(),mode:1,width:5,pos:12)

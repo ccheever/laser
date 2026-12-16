@@ -1,0 +1,71 @@
+from "types.lsrk" import CeKeptStore
+
+// Only the prefix of length count is live. Reuse a removed row before
+// growing. The four words preserve every byte of the 32-byte image key.
+pub record CeConditionalMap:
+	store: CeKeptStore
+	count: u32
+
+pub record CeConditional:
+	ticket: u64
+	resource: u64
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+
+pub fn ce_conditional_new(image, rows: u32) -> CeConditionalMap:
+	requires rows>0
+	return CeConditionalMap(store:CeKeptStore(image:,dirty:0,conditional:rows),count:0)
+
+fn ce_ticket_lower(edit rows: Arena[CeConditional], count: u32, ticket: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=rows.at(mid)
+		if row.ticket<ticket: lo=mid+1
+		else: hi=mid
+	return lo
+
+pub fn ce_conditional_find(map: CeConditionalMap, edit rows: Arena[CeConditional], ticket: u64) -> u32:
+	requires map.count<=rows.len
+	let i=ce_ticket_lower(edit rows:,count:map.count,ticket:)
+	if i==map.count: return 0
+	let row=rows.at(i)
+	if row.ticket==ticket: return i+1
+	return 0
+
+pub fn ce_conditional_put(edit map: CeConditionalMap, edit rows: Arena[CeConditional], item: CeConditional) -> bool:
+	facets fuel
+	requires map.count<=rows.len and (map.store.conditional!=0 or map.count==0)
+	let index=ce_ticket_lower(edit rows:,count:map.count,ticket:item.ticket)
+	if index<map.count:
+		let row=rows.at(index)
+		if row.ticket==item.ticket:
+			rows[index]=item
+			return true
+	// ce_kept_new starts detached. A lookup can miss on an empty
+	// store, but an insert must have a table before it can commit.
+	if map.store.conditional==0 or (map.count==rows.len and not rows.push(item)): return false
+	var i=map.count
+	while i>index:
+		let row=rows.at(i-1)
+		rows[i]=row
+		i-=1
+	rows[index]=item
+	map.count+=1
+	return true
+
+pub fn ce_conditional_take(edit map: CeConditionalMap, edit rows: Arena[CeConditional], ticket: u64, edit old: CeConditional) -> bool:
+	facets fuel
+	requires map.count<=rows.len
+	let pos=ce_conditional_find(map:,edit rows:,ticket:)
+	if pos==0: return false
+	old=rows.at(pos-1)
+	for i in pos..<map.count:
+		let row=rows.at(i)
+		rows[i-1]=row
+	map.count-=1
+	return true

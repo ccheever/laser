@@ -5,14 +5,6 @@
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "commands": [
     {
-      "command": "rustc -vV",
-      "exit": 0
-    },
-    {
-      "command": "rustc --print sysroot",
-      "exit": 0
-    },
-    {
       "command": "$LASER build replay.lsrk --lean --target=wasm32 --release -o replay.wasm",
       "exit": 0
     },
@@ -620,17 +612,17 @@
     "source": 60,
     "columns": 36
   },
-  "sha256": "b15cfe003327dffbeee1aef0f806ef0cdacf86ff8073dc506f9990afb5925d1d",
+  "sha256": "9f1d3d94d7f4915f7822c3eefa3a7f004034e665fde3ae341ca743092093e0f1",
   "vectors_sha256": "119d7baed7adbcf7fdf78c0fddd469251ffce828873c4642be80f44a0901d186",
   "wasm_vectors": 654,
   "three_arm_tests": 654,
   "native64": {
-    "approved": 2658,
-    "residual": 920
+    "approved": 2875,
+    "residual": 984
   },
   "wasm32": {
-    "approved": 2658,
-    "residual": 920
+    "approved": 2875,
+    "residual": 984
   },
   "rust_vectors": 654,
   "native_adapter": {

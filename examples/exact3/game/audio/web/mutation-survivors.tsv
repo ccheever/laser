@@ -1,0 +1,3 @@
+file	line	was	became	reason
+web.lsrk	10	old<bytes.len	true	When old >= len the forward range has no iterations. No bytes or length change.
+web.lsrk	20	seeded: false	seeded: true	ply_bank returns 2 for plain before reading seeded.

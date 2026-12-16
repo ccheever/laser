@@ -92,6 +92,7 @@ fn main() {
                     r.is_space_pair_safe(sp.unwrap_or(0), g, false),
                 ),
                 (3, hy, g, r.is_hyphen_right_safe(hy, g)),
+                (3, hy ^ 1, g, r.is_hyphen_right_safe(hy ^ 1, g)),
                 (4, 0, g, r.is_clean_base_barrier(g)),
             ] {
                 assert_eq!(

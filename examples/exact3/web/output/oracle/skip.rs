@@ -4,6 +4,10 @@
 use k::*;
 fn main() {
     let mut dst=[0;1024];
+    let mut whole=vec![0;65536];
+    assert_eq!(web_output_delivery_map(b"",b"{}",&mut whole).unwrap(),59260);
+    assert_eq!(web_output_agent_map(b"",b"", &[],false,b"{}",&mut [0;2],&mut dst).unwrap(),38);
+    assert_eq!(web_local_delivery_part(b"",true,&mut [0;20],&mut [0;15],&mut dst).unwrap(),-4);
     let mut key=[0;13];
     assert_eq!(web_build_with_agent_manifest(false,&mut dst).unwrap(),5);
     assert_eq!(web_build_recorded_with_agent_manifest(true,true,&mut dst).unwrap(),51);
@@ -39,5 +43,6 @@ fn main() {
     assert_eq!(web_output_delivery_entry(0,b"",b"",b"{}",&mut [0],&mut key,&mut dst).unwrap(),2);
     assert_eq!(web_output_delivery_error(false,false,b"x",&mut dst).unwrap(),24);
     assert_eq!(web_output_agent_packet(b"a",&[1],false,b"{}",&mut [0;2],&mut dst).unwrap(),30);
+    assert_eq!(web_output_publication(b"",b"a",&[1],&mut [0;6],&mut [0],&mut dst).unwrap(),1);
     assert_eq!(web_output_write(1,b"",false,false,false,&[],&mut [0;8]).unwrap(),3);
 }

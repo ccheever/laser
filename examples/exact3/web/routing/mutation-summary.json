@@ -1,0 +1,137 @@
+{
+  "seed": 1,
+  "seeded": 680,
+  "rechecked": 177,
+  "final": {
+    "refused": 664,
+    "equivalent": 16
+  },
+  "sources": {
+    "bytes.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "57e6236854f8df6ac2534f3a75f2cab5fec010fcd1264f040c879c251e0489a9",
+      "seeded": 40,
+      "refused": 39,
+      "rechecked": 4,
+      "equivalent": 1
+    },
+    "document.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "6939e40b7e42dc0a87c03068b1ea9849d807acd76923475c710b8aee014fa748",
+      "seeded": 40,
+      "refused": 38,
+      "rechecked": 22,
+      "equivalent": 2
+    },
+    "expressions.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "7c848802a496708f530b54b72d3f754c27e64dde3b356f481326deef423a1b5e",
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1,
+      "rechecked": 7
+    },
+    "facts.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "6f8bca9ececc8c92faf3702b33c9ebe0a1d2e8c2e75c5f92987369033c6a7e6b",
+      "seeded": 40,
+      "refused": 40
+    },
+    "gates.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "058d28d1e3ab98c098c423acff1e1b3994c25a3a2f63ba575c75729a1fe898ed",
+      "seeded": 40,
+      "refused": 40,
+      "rechecked": 15
+    },
+    "href.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "25ac5e95c6e9e1dc08dc4152357506e04027319f34814e1356bc90b61f327103",
+      "seeded": 40,
+      "refused": 40,
+      "rechecked": 3
+    },
+    "launch.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "f9611c6178ca6c92016e81fe3fc952a83c0d0e0906b383e5a424c4ff3bfbc7a7",
+      "seeded": 40,
+      "refused": 40,
+      "rechecked": 24
+    },
+    "names.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "d9ba9ed19317cdae8ca3c33cbfad7b0dcf90449b3f7bb8d314cdf80ff1c31282",
+      "seeded": 40,
+      "refused": 40,
+      "rechecked": 5
+    },
+    "navigation.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "7cc00d86f86fbed1b7f88fd555952e52294e50b00e87eeaff903bfde5026d91b",
+      "seeded": 40,
+      "refused": 40,
+      "rechecked": 2
+    },
+    "publication.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "d5f2d37662e5024c616d5350a94e83fd310b35803d6e3c0e1f93714779eb3b3e",
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1,
+      "rechecked": 2
+    },
+    "route_view.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "7568bb6e2067d176d7b065f1a39bc5a21179271abfef29e46ec10639047be145",
+      "seeded": 40,
+      "refused": 38,
+      "rechecked": 5,
+      "equivalent": 2
+    },
+    "scripts.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "1a49b366cb732f608a89901a7412bc31632c60c3d2f740ab35884939300fbf8f",
+      "seeded": 40,
+      "refused": 40,
+      "rechecked": 19
+    },
+    "session.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "7c745428758748188e3be7a0e91fa4ee71b0780a26437fe87abbe115d876c777",
+      "seeded": 40,
+      "refused": 38,
+      "rechecked": 13,
+      "equivalent": 2
+    },
+    "startup.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "1c65317f148adbe8879fc5aef4f19a0f29ebc322f56bc459c8896b11c17dc157",
+      "seeded": 40,
+      "refused": 40,
+      "rechecked": 32
+    },
+    "tables.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "7564e296c1c37eb1d199e32e30883076d5afd4c6e6042accfeba929a44cd277e",
+      "seeded": 40,
+      "refused": 40,
+      "rechecked": 11
+    },
+    "transport.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "cc19250755406934fcd5cc8b18a984e2b0577947b3d63a19dae63b533aada109",
+      "seeded": 40,
+      "refused": 39,
+      "rechecked": 4,
+      "equivalent": 1
+    },
+    "url_rows.lsrk": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "88e278f86029c36468943a1cd7c4082197eb015f6884bef3d0bdf61d90a2a013",
+      "seeded": 40,
+      "refused": 34,
+      "equivalent": 6,
+      "rechecked": 9
+    }
+  }
+}

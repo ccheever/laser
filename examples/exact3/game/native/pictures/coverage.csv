@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/native/pictures/src/lib.rs,6,src,complete,1,pictures.lsrk,Documentation and unsafe-code lint only. No items or executable logic. K support code builds separately.
+game/native/pictures/tests/both.rs,216,test,partial,2,pictures.lsrk vendor/native/display.lsrk,K compares RGBA and distinguishes checked extent overflow from release wrap. Native and wgpu readbacks and screenshot I/O remain device-bound.
+game/native/pictures/tests/window_loss.rs,439,test,partial,2,window.lsrk vendor/native/display.lsrk,K owns strict renewal and rejection precedence and writes the public error. VulkanDevice::attach_test_window and the Linux window and driver remain host calls.
+game/native/pictures/tests/window_loss/schedules.rs,575,test,partial,2,pictures.lsrk trace.lsrk,K retains attempt and recovery statistics and checks ticket permutation and terminal outcomes. Original Trace and law sampled natively. Display clock mailbox VulkanDevice and held screenshot still require Linux Vulkan.

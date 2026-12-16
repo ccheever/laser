@@ -13,6 +13,12 @@ with (core / 'SEAMS.tsv').open() as stream:
     seams = list(reader)
 assert len({r['seam'] for r in seams}) == len(seams)
 assert seams == sorted(seams, key=lambda r: (-int(r['lines waiting']), r['seam']))
+# Consumer requests have a separate denominator. Their rows are owned by
+# render-core and never change Core's aggregate coverage.
+with (core.parent / 'render-core/inventory.csv').open() as stream:
+    external = {r['rust_path']: int(r['rust_lines']) for r in csv.DictReader(stream)}
+consumers = set()
+provided = set()
 covered = set()
 published = set()
 for row in seams:
@@ -21,12 +27,23 @@ for row in seams:
     paths = row['rows waiting'].split(',') if row['rows waiting'] else []
     assert paths == sorted(set(paths)), row['seam']
     assert paths or row['state'] == 'adopted', row['seam']
+    if row['seam'].startswith('game_core::'):
+        assert not set(paths) - external.keys(), row['seam']
+        assert sum(external[path] for path in paths) == int(row['lines waiting']), row['seam']
+        consumers.update(paths)
+        if row['state'] == 'published':
+            provided.update(paths)
+        continue
     assert not set(paths) - pending.keys(), (row['seam'], set(paths) - pending.keys())
     assert sum(pending[path] for path in paths) == int(row['lines waiting']), row['seam']
     covered.update(paths)
     if row['state'] == 'published':
         published.update(paths)
 assert covered == pending.keys(), pending.keys() - covered
-print(len(seams), 'seams across', len(covered), 'partial rows and', sum(pending.values()), 'lines')
-print(sum(row['state'] == 'published' for row in seams), 'published providers for',
+local = [r for r in seams if not r['seam'].startswith('game_core::')]
+print(len(local), 'Core seams across', len(covered), 'partial rows and', sum(pending.values()), 'lines')
+print(sum(row['state'] == 'published' for row in local), 'published providers for',
       len(published), 'distinct waiting rows and', sum(pending[path] for path in published), 'lines')
+print(len(seams)-len(local), 'render-core requests covering', len(consumers), 'paths,',
+      sum(external[path] for path in consumers), 'lines. Published for', len(provided),
+      'paths,', sum(external[path] for path in provided), 'lines')

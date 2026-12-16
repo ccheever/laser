@@ -1,0 +1,32 @@
+// Plan a dense transfer or only the tail for an in-place append.
+// The high half selects a patch entry. Positions records which old
+// identities need writing into the next snapshot, biased by one.
+@export_abi
+pub fn cp_rows_transfers(offset: u32, runs, replacements, fresh: Slice[u32], edit sources: Slice[u64], edit positions: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if runs.len%3!=0 or fresh.len%2!=0 or sources.len!=positions.len: return false
+	for i in 0..<sources.len:
+		sources[i]=0
+		positions[i]=0
+	for i in 0..<runs.len/3:
+		let a=runs[3*i]
+		let b=runs[3*i+1]
+		let n=runs[3*i+2]
+		if a>replacements.len or n>replacements.len-a: return false
+		if b>sources.len or n>sources.len-b: return false
+		for j in 0..<n:
+			if sources[b+j]!=0: return false
+			sources[b+j]=cp_rows_source(old: a+j, patch: replacements[a+j])
+			if a!=b: positions[b+j]=a+j+1
+	for i in 0..<fresh.len/2:
+		let at=fresh[2*i]
+		if at<offset or at-offset>=sources.len: return false
+		if sources[at-offset]!=0: return false
+		sources[at-offset]=cp_rows_source(old: CP_ROWS_NONE, patch: fresh[2*i+1])
+	for i in 0..<sources.len:
+		if sources[i]==0: return false
+	return true
+
+@export_abi
+pub fn cp_rows_numbered(identity: Slice[u8]) -> bool:
+	return identity.len!=0 and identity[0]==100

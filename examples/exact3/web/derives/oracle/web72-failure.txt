@@ -1,5 +1,4 @@
     Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 warning: function `carries` is never used
   --> web/src/address_check.rs:67:15
    |
@@ -22,7 +21,7 @@ warning: constant `LEAF` is never used
 
 warning: `exact-static-web` (lib) generated 3 warnings
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
-    Finished `test` profile [unoptimized] target(s) in 46.26s
+    Finished `test` profile [unoptimized] target(s) in 23.67s
      Running tests/support/sources-requests-test.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/e24702242da93787/out/sources_requests-e24702242da93787)
 
 running 30 tests
@@ -40,27 +39,27 @@ test requests_statement_branches_match_engine ... ignored, hourly: requests stat
 test seeded_requests_comparison_refuses_wire_and_status_defects ... ignored, hourly: seeded requests comparison refuses wire and status defects
 test seeded_requests_number_work_is_one_format_per_numeric_leaf ... ignored, hourly: seeded requests number work is one format per numeric leaf
 
-test result: ok. 17 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 20.02s
+test result: ok. 17 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 3.88s
 
      Running tests/sources-status.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/9132bcc8eb778c63/out/sources_status-9132bcc8eb778c63)
 
 running 1 test
 test sources_status_derives_match_queued_failures_and_stalls ... ignored, hourly: sources status derives match queued failures and stalls
 
-test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
      Running tests/support/state_inputs-test.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/0b31d2c4a5722104/out/state_inputs-0b31d2c4a5722104)
 
 running 2 tests
 test activation_initializers_publish_in_runner_order ... ignored, hourly: activation initializers publish in runner order
 
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.16s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
      Running tests/static_data_pages.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/c26ca014d49387c9/out/static_data_pages-c26ca014d49387c9)
 
 running 13 tests
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.09s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
 
      Running tests/token_edits.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/9f7f494a0b6c3c26/out/token_edits-9f7f494a0b6c3c26)
 
@@ -71,7 +70,7 @@ failures:
 
 ---- resident_publications_select_optional_paint_helpers stdout ----
 
-thread 'resident_publications_select_optional_paint_helpers' (1030945908) panicked at web/tests/token_edits.rs:463:9:
+thread 'resident_publications_select_optional_paint_helpers' (1048215763) panicked at web/tests/token_edits.rs:463:9:
 assertion `left == right` failed: text: resident edit helper
   left: 0
  right: 1
@@ -81,14 +80,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     resident_publications_select_optional_paint_helpers
 
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.61s
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.21s
 
 error: test failed, to rerun pass `-p exact-static-web --test token_edits`
      Running tests/token_shape.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/67e990ea175e6a07/out/token_shape-67e990ea175e6a07)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
 
 error: 1 target failed:
     `-p exact-static-web --test token_edits`

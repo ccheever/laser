@@ -1,0 +1,77 @@
+// Control bytes 1..5 denote projected UTF-8 fields. Keep the literal
+// pieces in K so retrying a small result loan repeats no client call.
+fn ses_driver_format(pattern,a,b,c,d,e: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var at: i64=0
+	for i in 0..<pattern.len:
+		let ch=pattern[i]
+		if ch==1: at=ses_driver_write(edit dst:,at:,s: a)
+		else if ch==2: at=ses_driver_write(edit dst:,at:,s: b)
+		else if ch==3: at=ses_driver_write(edit dst:,at:,s: c)
+		else if ch==4: at=ses_driver_write(edit dst:,at:,s: d)
+		else if ch==5: at=ses_driver_write(edit dst:,at:,s: e)
+		else:
+			if at>=as_i64(dst.len): return -1
+			dst[as_u32(at)]=ch
+			at+=1
+		if at<0: return -1
+	return at
+
+pub fn ses_driver_message(code: u32, a,b,c,d,e: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if code==1: return ses_driver_format(pattern: b"`\x01` asks \x02, which only an app's data module answers, and a component tested standalone has no app: give each source a `url`, or test `\x01` through the app's tests",a:,b:,c:,d:,e:,edit dst:)
+	if code==2: return ses_driver_format(pattern: b"\x01: fail call names undeclared app source \x02; declared app sources: \x03",a:,b:,c:,d:,e:,edit dst:)
+	if code==3: return ses_driver_format(pattern: b"\x01 names hosts; exact test drives a hostless session",a:,b:,c:,d:,e:,edit dst:)
+	if code==4: return ses_driver_format(pattern: b"a session already answered at a fresh test directory",a:,b:,c:,d:,e:,edit dst:)
+	if code==5: return ses_driver_format(pattern: b"no free directory for a test session",a:,b:,c:,d:,e:,edit dst:)
+	if code==6: return ses_driver_format(pattern: b"the session did not return its released work",a:,b:,c:,d:,e:,edit dst:)
+	if code==7: return ses_driver_format(pattern: b"the hostless test cannot launch with \x01",a:,b:,c:,d:,e:,edit dst:)
+	if code==8: return ses_driver_format(pattern: b"expected tree to have \x01",a:,b:,c:,d:,e:,edit dst:)
+	if code==9: return ses_driver_format(pattern: b"expected tree to omit \x01",a:,b:,c:,d:,e:,edit dst:)
+	if code==10: return ses_driver_format(pattern: b"the hostless test cannot run \x01",a:,b:,c:,d:,e:,edit dst:)
+	if code==11: return ses_driver_format(pattern: b"the Contract test found no control \x01",a:,b:,c:,d:,e:,edit dst:)
+	if code==12: return ses_driver_format(pattern: b"the Contract test found no field \x01",a:,b:,c:,d:,e:,edit dst:)
+	if code==13: return ses_driver_format(pattern: b"could not read field text for \x01",a:,b:,c:,d:,e:,edit dst:)
+	if code==14: return ses_driver_format(pattern: b"the Contract test's \x01 was refused",a:,b:,c:,d:,e:,edit dst:)
+	if code==15: return ses_driver_format(pattern: b"the test needs a finite nonnegative clock advance",a:,b:,c:,d:,e:,edit dst:)
+	if code==16: return ses_driver_format(pattern: b"the session did not list its calls",a:,b:,c:,d:,e:,edit dst:)
+	if code==17: return ses_driver_format(pattern: b"could not read the test witness \x01",a:,b:,c:,d:,e:,edit dst:)
+	if code==18: return ses_driver_format(pattern: b"the Contract test could not open \x01",a:,b:,c:,d:,e:,edit dst:)
+	if code==19: return ses_driver_format(pattern: b"the Contract test could not open \x01: \x02",a:,b:,c:,d:,e:,edit dst:)
+	if code==20: return ses_driver_format(pattern: b"the session refused the \x01 by \x02 viewport",a:,b:,c:,d:,e:,edit dst:)
+	if code==21: return ses_driver_format(pattern: b"the session did not return layout measurements",a:,b:,c:,d:,e:,edit dst:)
+	if code==22: return ses_driver_format(pattern: b"the session returned an incomplete layout measurement",a:,b:,c:,d:,e:,edit dst:)
+	if code==23: return ses_driver_format(pattern: b"layout requires a numeric comparison",a:,b:,c:,d:,e:,edit dst:)
+	if code==24: return ses_driver_format(pattern: b"\x01 \x02",a:,b:,c:,d:,e:,edit dst:)
+	if code==25: return ses_driver_format(pattern: b"the gap from \x01 \x02 to \x03 \x04",a:,b:,c:,d:,e:,edit dst:)
+	if code==26: return ses_driver_format(pattern: b"expected \x01 \x02 \x03 within \x04 points, measured \x05",a:,b:,c:,d:,e:,edit dst:)
+	if code==27: return ses_driver_format(pattern: b"could not read text for \x01",a:,b:,c:,d:,e:,edit dst:)
+	if code==28: return ses_driver_format(pattern: b"expected text \x01 to be \x02, got Some(\x03)",a:,b:,c:,d:,e:,edit dst:)
+	if code==29: return ses_driver_format(pattern: b"expected text \x01 to be \x02, but no node has testId \x01\x03",a:,b:,c:,d:,e:,edit dst:)
+	if code==30: return ses_driver_format(pattern: b" (did you mean \x01?)",a:,b:,c:,d:,e:,edit dst:)
+	if code==31: return ses_driver_format(pattern: b"\x01\x02",a:,b:,c:,d:,e:,edit dst:)
+	if code==32: return ses_driver_format(pattern: b"no HTTP requests",a:,b:,c:,d:,e:,edit dst:)
+	if code==33: return ses_driver_format(pattern: b"expected no HTTP requests, released \x01",a:,b:,c:,d:,e:,edit dst:)
+	if code==34: return ses_driver_format(pattern: b"expected exactly one \x01 \x02, released \x03",a:,b:,c:,d:,e:,edit dst:)
+	if code==35: return ses_driver_format(pattern: b"expected exactly one \x01 \x02 \x03, released \x04",a:,b:,c:,d:,e:,edit dst:)
+	if code==36: return ses_driver_format(pattern: b"expected exactly one \x01 \x02, released \x03 (request carried a JSON body; include the expected body after the URL)",a:,b:,c:,d:,e:,edit dst:)
+	if code==37: return ses_driver_format(pattern: b"none",a:,b:,c:,d:,e:,edit dst:)
+	if code==38: return ses_driver_format(pattern: b"==",a:,b:,c:,d:,e:,edit dst:)
+	if code==39: return ses_driver_format(pattern: b">=",a:,b:,c:,d:,e:,edit dst:)
+	if code==40: return ses_driver_format(pattern: b"<=",a:,b:,c:,d:,e:,edit dst:)
+	return -2
+
+pub fn ses_driver_number(value: f64, edit dst: Slice[u8]) -> i64:
+	return base_display(bits: f64_to_bits(value),single: false,json: false,edit dst:)
+
+pub fn ses_driver_standalone(count: u32) -> u32:
+	if count==0: return 0
+	return 1
+
+pub fn ses_driver_tree(present, found: bool) -> u32:
+	if present==found: return 0
+	if present: return 8
+	return 9
+
+pub fn ses_driver_request(present: bool, count: u32, method, url, issued_method, issued_url, body: Slice[u8]) -> u32:
+	if present: return 35
+	if ses_driver_body_hint(present:,count:,method:,url:,issued_method:,issued_url:,body:): return 36
+	return 34

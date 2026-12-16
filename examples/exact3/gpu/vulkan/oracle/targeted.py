@@ -1,7 +1,7 @@
 """One explicit semantic mutation per additional production export."""
 from pathlib import Path
-import json,os,platform,re,subprocess
-import group as g
+import json,os,platform,re,subprocess,sys
+import fault_run
 
 faults = {
     "access_enter": ("let src=q[1] | q[4]", "let src=q[1]"),
@@ -46,43 +46,48 @@ faults = {
 }
 
 def main():
-    root=Path.cwd()
-    scratch=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"vulkan_targeted"
-    findings={}
+    root = Path.cwd()
+    findings = {}
+    records = {}
+    updated = {}
     for script in sorted(root.glob("*/oracle/stage.py")):
-        directory=script.parent.parent
-        name=directory.name
-        g.group=name
-        g.S=scratch/name
-        g.S.mkdir(parents=True,exist_ok=True)
-        os.chdir(directory)
-        source=Path(name+".lsrk").read_text()
-        if name=="admission":
-            source=Path("../vendor/device/types.lsrk").read_text()+"\n"+source
-        (g.S/"unit.lsrk").write_text(source)
-        entries=re.findall(r"@export_abi\npub fn (gv_\w+)",source)
-        g.replay(entries)
-        tests=(g.S/"tests").read_text()
-        for entry in entries:
-            key=entry.removeprefix("gv_")
-            old,new=faults[key]
-            i=source.index("pub fn "+entry+"(")
-            j=source.find("\n@export_abi",i)
-            if j<0:j=len(source)
-            assert source[i:j].count(old)==1,key
-            path=g.S/(key+".lsrk")
-            path.write_text(source[:i]+source[i:j].replace(old,new)+source[j:]+"\n"+tests)
-            result=subprocess.run([g.laser,"test",path,"--json"],text=True,capture_output=True,timeout=90)
-            (g.S/(key+".log")).write_text(result.stdout+result.stderr)
-            assert result.returncode and result.stdout.startswith("{"),(key,result.stderr[-500:])
-            stats=json.loads(result.stdout)
-            assert not stats["ok"] and stats["failed"]>0,(key,stats)
-            findings[key]=dict(was=old,became=new,failed=stats["failed"],exit=result.returncode)
-            print(key,stats["failed"],flush=True)
+        directory = script.parent.parent
+        name = directory.name
+        folder = fault_run.TARGET / ("vulkan_" + name)
+        prefix = (root/"vendor/device/types.lsrk").read_text()+"\n" if name=="admission" else ""
+        source = (directory/(name+".lsrk")).read_text()
+        entries = re.findall(r"@export_abi\npub fn (gv_\w+)", source)
+        edits = {e[3:]: faults[e[3:]] for e in entries}
+        # The combined run has just rendered the per-file vectors. An
+        # isolated invocation must also work without an earlier full build.
+        if sys.argv[1:] != ["--staged"]:
+            import group as g
+            os.chdir(directory)
+            g.group = name
+            g.S = folder = fault_run.TARGET/"vulkan_targeted"/name
+            folder.mkdir(exist_ok=True,parents=True)
+            (folder/"unit.lsrk").write_text(prefix+source)
+            (folder/"prefix").write_text(prefix)
+            g.replay(entries)
+            os.chdir(root)
+        files = fault_run.original(name, name, folder)
+        assert files["prefix"] == prefix.encode()
+        record = fault_run.explicit(name+"/"+name, files, edits)
+        assert record["results"].keys()==edits.keys()
+        if "files" in record:
+            updated[name] = record
+        records[name] = dict(compiler=record["compiler"], files=fault_run.inputs(files),
+                             edits=record["edits"])
+        for key,(old,new) in edits.items():
+            row = record["results"][key]
+            assert row["exit"]==1 and row["failed"]>0
+            findings[key] = dict(was=old, became=new, **row)
     assert findings.keys()==faults.keys()
-    os.chdir(root)
     data=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],host=platform.system()+" "+platform.machine(),
-              rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),command="$LASER test $CARGO_TARGET_DIR/vulkan_targeted/<group>/<entry>.lsrk --json",
-              refused=findings)
+              rustc=subprocess.check_output(["rustc","--version"],text=True).strip(),
+              inputs=records,explicit_records=updated,refused=findings)
     Path("targeted-evidence.json").write_text(json.dumps(data,indent=2)+"\n")
-if __name__=="__main__":main()
+
+
+if __name__=="__main__":
+    main()

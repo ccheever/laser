@@ -1,0 +1,33 @@
+// A slot owns a reference to an immutable image from the web codec.
+// Array order is the on-disk order. A later equal generation wins the
+// newest-head lookup. A failed write leaves the old image visible.
+pub record SlotImage:
+	token: u32
+	generation: u64
+
+pub fn slots_start(edit table: Arena[SlotImage], heads: bool) -> bool:
+	facets fuel
+	var n: u32=3
+	if heads: n=4
+	table.clear()
+	for i in 0..<n:
+		if not table.push(SlotImage(token: 4294967295,generation: 0)):
+			table.clear()
+			return false
+	return true
+
+pub fn slot_record(edit table: Arena[SlotImage], index: u32, token: u32, generation: u64, success: bool) -> bool:
+	if not success or index>=table.len or token==4294967295: return false
+	table[index]=SlotImage(token:,generation:)
+	return true
+
+pub fn slot_latest(table: Arena[SlotImage]) -> u32:
+	facets fuel
+	var newest: u32=4294967295
+	var best: u64=0
+	for i in 0..<table.len:
+		let s=table.at(i)
+		if s.token!=4294967295 and s.generation>=best:
+			newest=i
+			best=s.generation
+	return newest

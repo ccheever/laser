@@ -68,23 +68,6 @@ pub fn cl_theme_plan(kind: u32, inherited, synthetic, retained: bool) -> u32:
   if inherited or not (synthetic or retained): return CL_NONE
   return cl_theme_kernel_kind(kind)
 
-// The plan stores full tuple order, the measure index keeps only the
-// first occurrence of each distinct text (default first).
-@export_abi
-pub fn cl_theme_measure_distinct(ids: Slice[u32], edit dst: Slice[u32]) -> u32:
-  var n: u32=0
-  for i in 0..<ids.len:
-    var seen=false
-    for j in 0..<n:
-      if ids[dst[j]]==ids[i]:
-        seen=true
-        break
-    if not seen:
-      if n>=dst.len: return CL_NONE
-      dst[n]=i
-      n+=1
-  return n
-
 // Each row carries two normalized keys, a bounded flag, conditional
 // count and a reply from the external colour parser. Keep the lowest
 // currently ready ordinal first, including lower ordinals exposed by
@@ -159,3 +142,54 @@ pub fn cl_theme_profiles(keys: u32, rows: Slice[u32], text: Slice[u8], edit work
       size+=1
       j=work[links+j]
   return n/2
+
+// Each admitted row supplies name, optional role, default, kind,
+// inherited and cumulative tuple end, all in the same text namespace.
+// Output triples hold the destination (0 omitted, 1 measure, 2 motion),
+// default and exclusive end in the distinct measure list.
+@export_abi
+pub fn cl_theme_entry_index(generation: u64, data, tuples: Slice[u32], edit output, edit distinct, edit scratch: Slice[u32]) -> u32:
+  facets fuel
+  if data.len%6!=0 or data.len/6>output.len/3: return CL_NONE
+  let source=cl_design_note(generation:,design: 0,packages: CL_NONE,theme: CL_NONE)
+  var store=cl_theme_begin(generation: source.generation)
+  var measures: Arena[ClMeasure]=arena_new(0)
+  var css: Arena[u32]=arena_new(0)
+  var rows: Arena[ClThemeEntry]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var start: u32=0
+  for i in 0..<data.len/6:
+    let p=6*i
+    let end=data[p+5]
+    if end<start or end>tuples.len or data[p+4]>1: return CL_NONE
+    if data[p]==CL_NONE or data[p+2]==CL_NONE or data[p+3]>8: return CL_NONE
+    let id=cl_theme_add(edit store:,edit rows:,edit values:,generation:,inherited: data[p+4]==1,name: data[p],role: data[p+1],value: data[p+2],kind: FormaKind(tag: data[p+3]),span: i,tuples: tuples.tail(start).take(end-start))
+    if id==CL_NONE: return CL_NONE
+    start=end
+  if start!=tuples.len: return CL_NONE
+  var n: u32=0
+  for i in 0..<store.entries:
+    let row=rows.at(i)
+    let value=cl_theme_value(store:,rows:,values:,generation:,id: i,mode: CL_NONE)
+    if value==CL_NONE: return CL_NONE
+    var target: u32=0
+    if row.inherited==0 and row.kind!=0:
+      if row.kind==5 or row.kind==6:
+        target=2
+      else:
+        target=1
+        let size=cl_theme_count(store:,rows:,values:,generation:,id: i)
+        if size>=scratch.len: return CL_NONE
+        scratch[0]=value
+        for j in 0..<size:
+          scratch[j+1]=cl_theme_value(store:,rows:,values:,generation:,id: i,mode: j)
+        let mid=cl_measures_add(edit rows: measures,edit values: css,generation:,name: row.name,kind: row.kind,inherited: false,css: scratch.take(size+1))
+        if mid==CL_NONE: return CL_NONE
+        let measure=measures.at(mid)
+        if measure.count>distinct.len-n: return CL_NONE
+        for j in 0..<measure.count: distinct[n+j]=css.at(measure.first+j)
+        n+=measure.count
+    output[3*i]=target
+    output[3*i+1]=value
+    output[3*i+2]=n
+  return n

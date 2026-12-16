@@ -1,0 +1,102 @@
+from "types.lsrk" import AtSpan, AtHostInputs
+from "host_streams.lsrk" import at_catalogue_host_artifacts
+
+fn at_test_streams(data: Slice[u8], one, two, skip, limit, code: u32, expected: Slice[u8], x, y: u32) -> bool:
+	facets fuel
+	var cuts: FixedArray[u32,5]=fixed_new()
+	cuts[1]=one
+	cuts[2]=two
+	cuts[3]=data.len
+	var tape: FixedArray[u32,1024]=fixed_new()
+	var canonical: FixedArray[u8,1024]=fixed_new()
+	var buf: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var paths: FixedArray[AtSpan,3]=fixed_new()
+	var result: FixedArray[AtHostInputs,1]=fixed_new()
+	result[0]=AtHostInputs(check: 9, session: 8, development: 7)
+	var nc: u32=4
+	var nt: u32=1024
+	var nb: u32=1024
+	if skip==1: nc=3
+	if skip==2: nc=5
+	if skip==3: cuts[0]=1
+	if skip==4: cuts[3]=data.len+1
+	if skip==5: nt=1
+	if skip==9:
+		// A previous call left an empty JSON string at byte zero.
+		// A scratch failure must never turn it into a path.
+		canonical[0]=34
+		canonical[1]=34
+		nt=1
+	if skip==6: nb=1023
+	if skip==7: cuts[1]=data.len+1
+	if skip==8: cuts[2]=one-1
+	let status=at_catalogue_host_artifacts(data:, cuts: cuts.as_slice().take(nc), edit tape: tape.as_mut_slice().take_mut(nt), edit canonical: canonical.as_mut_slice(), edit buf: buf.as_mut_slice().take_mut(nb), edit dst: dst.as_mut_slice().take_mut(limit), edit paths: paths.as_mut_slice(), edit result: result.as_mut_slice())
+	if status!=code: return false
+	let r=result[0]
+	if status!=0: return r.check==9 and r.session==8 and r.development==7
+	if r.check!=0 or r.session!=1 or r.development!=2: return false
+	if paths[0].start!=0 or paths[0].length!=x: return false
+	if paths[1].start!=x or paths[1].length!=y: return false
+	if paths[2].start!=x+y or paths[2].length!=expected.len-x-y: return false
+	return dst.as_slice().eq_at(0,expected)
+
+@export_abi
+pub fn test_at_stream_winner() -> bool:
+	facets fuel
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 169, skip: 0, limit: 7, code: 0, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"noise\n{}\n{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":null}\n{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}\n{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"B\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"first.a\"]}\n{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[1,[\"ignore.a\"],\"S.a\",\"also.a\"]}\n{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"none\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}\n{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 249, two: 550, skip: 0, limit: 128, code: 0, expected: b"AS.aD.a", x: 1, y: 3): return false
+	return at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input\\u002dcheck\"},\"executable\":\"X\\nY\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\".a\",\"a/b.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"d.a\"]}", one: 87, two: 184, skip: 0, limit: 128, code: 0, expected: b"X\nYa/b.ad.a", x: 3, y: 5)
+
+@export_abi
+pub fn test_at_stream_missing() -> bool:
+	facets fuel
+	if not at_test_streams(data: b"", one: 0, two: 0, skip: 0, limit: 128, code: 2, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":1}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 12, two: 102, skip: 0, limit: 128, code: 2, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 30, two: 120, skip: 0, limit: 128, code: 2, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 78, two: 168, skip: 0, limit: 128, code: 0, expected: b"S.aD.a", x: 0, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-otherxxx\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 169, skip: 0, limit: 128, code: 2, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 30, two: 120, skip: 0, limit: 128, code: 2, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":[]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 42, two: 132, skip: 0, limit: 128, code: 2, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"}}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 62, two: 152, skip: 0, limit: 128, code: 2, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":{\"x\":\"bad.a\"}}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 175, skip: 0, limit: 128, code: 3, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[false,\"no.a\",\"late.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 185, skip: 0, limit: 128, code: 0, expected: b"Ano.aD.a", x: 1, y: 4): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}", one: 79, two: 79, skip: 0, limit: 128, code: 3, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}", one: 79, two: 169, skip: 0, limit: 128, code: 4, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"null\nfalse\n1\n{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":0}\n{\"reason\":\"other\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}\n{\"reason\":\"compiler-artifact\"}\n{\"reason\":\"compiler-artifact\",\"target\":{}}\n{\"reason\":\"compiler-artifact\",\"target\":{\"name\":null}}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 286, two: 376, skip: 0, limit: 128, code: 2, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":false}\n{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[[\"bad.a\"]]}\n{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[]}\n{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"bad.lib\"]}\n{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 523, skip: 0, limit: 128, code: 3, expected: b"AS.aD.a", x: 1, y: 3): return false
+	return at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}", one: 79, two: 169, skip: 0, limit: 128, code: 4, expected: b"AS.aD.a", x: 1, y: 3)
+
+@export_abi
+pub fn test_at_stream_loans() -> bool:
+	facets fuel
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 169, skip: 0, limit: 128, code: 0, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 169, skip: 1, limit: 128, code: 1, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 169, skip: 2, limit: 128, code: 1, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 169, skip: 3, limit: 128, code: 6, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 169, skip: 4, limit: 128, code: 6, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 169, skip: 5, limit: 128, code: 5, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 169, skip: 6, limit: 128, code: 5, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 169, skip: 7, limit: 128, code: 6, expected: b"AS.aD.a", x: 1, y: 3): return false
+	if not at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 169, skip: 8, limit: 128, code: 6, expected: b"AS.aD.a", x: 1, y: 3): return false
+	return at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 169, skip: 0, limit: 6, code: 5, expected: b"AS.aD.a", x: 1, y: 3)
+
+@export_abi
+pub fn test_at_stream_record_capacity() -> bool:
+	facets fuel
+	var cuts: FixedArray[u32,4]=fixed_new()
+	var tape: FixedArray[u32,8]=fixed_new()
+	var canonical: FixedArray[u8,8]=fixed_new()
+	var buf: FixedArray[u8,8]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	var paths: FixedArray[AtSpan,3]=fixed_new()
+	var short: FixedArray[AtSpan,2]=fixed_new()
+	var one: FixedArray[AtHostInputs,1]=fixed_new()
+	var two: FixedArray[AtHostInputs,2]=fixed_new()
+	if at_catalogue_host_artifacts(data: b"", cuts: cuts.as_slice(), edit tape: tape.as_mut_slice(), edit canonical: canonical.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit paths: short.as_mut_slice(), edit result: one.as_mut_slice())!=5: return false
+	return at_catalogue_host_artifacts(data: b"", cuts: cuts.as_slice(), edit tape: tape.as_mut_slice(), edit canonical: canonical.as_mut_slice(), edit buf: buf.as_mut_slice(), edit dst: dst.as_mut_slice(), edit paths: paths.as_mut_slice(), edit result: two.as_mut_slice())==5
+
+@export_abi
+pub fn test_at_stream_stale_bytes() -> bool:
+	facets fuel
+	return at_test_streams(data: b"{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"input-check\"},\"executable\":\"A\"}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_session\"},\"filenames\":[\"S.a\"]}{\"reason\":\"compiler-artifact\",\"target\":{\"name\":\"exact_apple_development\"},\"filenames\":[\"D.a\"]}", one: 79, two: 169, skip: 9, limit: 128, code: 5, expected: b"AS.aD.a", x: 1, y: 3)

@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "package": "caltrain",
@@ -47,7 +47,7 @@
       0
     ],
     [
-      "$LASER test replay.lsrk",
+      "$LASER test replay.lsrk --json",
       0
     ],
     [
@@ -59,111 +59,111 @@
       0
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
-      "$LASER test fault.lsrk",
+      "$LASER test fault.lsrk --json",
       1
     ],
     [
@@ -210,14 +210,14 @@
     "differential": 10
   },
   "base": {
-    "vendor/base/text.lsrk": "006"
+    "vendor/base/text.lsrk": "007"
   },
   "rust_tests": 10,
   "joined_sha256": "0bb9d9569981bba301025579739b5f924e51efc4c04248e696aae51c8311672e",
   "rung1": {
-    "approved": 97,
+    "approved": 98,
     "sites": 148,
-    "residual": 51
+    "residual": 50
   },
   "bypass": {
     "cal_chunk": [
@@ -255,6 +255,9 @@
       791868
     ]
   },
+  "float_cases": {
+    "float_measure": 256
+  },
   "rust_substitution_rejected": "cal_measure",
   "vectors_sha256": "eb92751191d9cf5786d7bd0ba26724e69381c555e676527f07b83dd60565fdc7",
   "rung2": {
@@ -288,7 +291,10 @@
       "counts[2]=chars",
       "counts[1]=lines",
       "counts[0]>room"
-    ]
+    ],
+    "test_report_version": 2,
+    "entry": "replay.lsrk",
+    "status": "complete"
   },
-  "integrated_lean": "490/694"
+  "integrated_lean": "491/694"
 }

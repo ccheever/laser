@@ -1,0 +1,34 @@
+from "name_events.lsrk" import EventLog, event_begin, event_record, event_take
+@export_abi
+pub fn test_fh_name_events() -> bool:
+	facets fuel
+	var trace: Arena[u32]=arena_new(0)
+	var events: Arena[u32]=arena_new(0)
+	var s=event_begin(tracing: 0,observing: 0)
+	if event_record(s:,edit trace:,edit events:,token: 7)!=0 or trace.len!=0 or events.len!=0: return false
+	s=event_begin(tracing: 0,observing: 1)
+	if event_record(s:,edit trace:,edit events:,token: 8)!=1 or events.at(0)!=8: return false
+	s=event_begin(tracing: 1,observing: 1)
+	if event_record(s:,edit trace:,edit events:,token: 9)!=0 or event_take(edit s:,trace:)!=0: return false
+	if event_record(s:,edit trace:,edit events:,token: 4)!=0 or event_take(edit s:,trace:)!=1: return false
+	return events.len==1 and trace.len==2 and trace.at(0)==9 and trace.at(1)==4 and s.first==2
+
+@export_abi
+pub fn refuse_fh_events_trace(i: u32) -> bool:
+	let s=event_begin(tracing: 2+i,observing: 0)
+	return s.first==0
+
+@export_abi
+pub fn refuse_fh_events_observe(i: u32) -> bool:
+	let s=event_begin(tracing: 0,observing: 2+i)
+	return s.first==0
+
+@export_abi
+pub fn test_fh_name_events_capacity() -> bool:
+	facets fuel
+	var trace: Arena[u32]=arena_new(1)
+	var events: Arena[u32]=arena_new(1)
+	var s=event_begin(tracing: 1,observing: 1)
+	if event_record(s:,edit trace:,edit events:,token: 8)!=2: return false
+	s=event_begin(tracing: 0,observing: 1)
+	return event_record(s:,edit trace:,edit events:,token: 8)==2 and events.len==0 and trace.len==0

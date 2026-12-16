@@ -91,12 +91,16 @@ def integrated(run,work,target,tree):
     assert '1 passed' in log
     assert (folder/'reply').read_bytes()==(target/'dr_ref/reply').read_bytes()
     counts['observed']['supplemental']=sorted(f.name for f in trace.iterdir())
-    required={'cl_rows_component','cl_rows_calls','cl_rows_capture','cl_rows_first_failing','cl_control_roles_all'}
+    required={'cl_rows_preview','cl_rows_unify','cl_rows_component','cl_rows_calls','cl_rows_capture','cl_rows_first_failing','cl_control_roles_all'}
     assert required.issubset(counts['observed']['supplemental'])
     counts['supplemental']=len(cases(log))
     print('Supplemental retained output matched Rust',flush=True)
-    counts['bypasses']=bypass.check(work,folder,counts['observed'])
+    controls=bypass.check(work,folder,counts['observed'])
+    counts.update(zip(('bypasses','replacements','replays','errors'),controls))
+    print(len(counts['replays']),'answer-preserving bypasses rejected',flush=True)
+    print(len(counts['errors']),'post-call errors rejected',flush=True)
     print(len(counts['bypasses']),'binding bypasses rejected',flush=True)
+    print(len(counts['replacements']),'answer replacements rejected',flush=True)
     for key in ('DR_WITNESS','CL_JOIN_TRACE','DR_REPLY'):
         os.environ.pop(key,None)
     counts['generated']=generated(run,work,target,tree)
@@ -168,11 +172,20 @@ def generated(run,work,target,tree):
     with (src/'lib.rs').open('a') as f:
         f.write('\n#[cfg(test)] mod dr_view;\n#[cfg(test)] extern crate dr_ffi;\n')
     with (src/'theme/rows.rs').open('a') as f:
-        f.write('\n#[cfg(test)] mod dr_generated {\n'+(here/'generated.rs').read_text()+'\n}\n')
+        f.write('\n#[cfg(test)] mod dr_generated {\n'+(here/'adapter/preview.rs').read_text()+'\n'+(here/'generated.rs').read_text()+'\n}\n')
     log=run('cargo','test','--offline','--locked','-p','contract-lower','--lib',
             '--config','profile.dev.package.contract-lower.opt-level=1',
             '--','theme::rows::dr_generated::text_inputs','--exact','--nocapture',cwd=folder)
     match=re.search(r'design_rows generated (\d+) seed (\d+) invalid (\d+) tags (\d+)',log)
     assert match and '1 passed' in log and int(match[1])>=1_000_000
     print(match[0],flush=True)
-    return dict(inputs=int(match[1]),seed=int(match[2]),invalid_utf8=int(match[3]),tags=int(match[4]))
+    timings=[]
+    for row in re.finditer(r'design_rows packing (\d+) rust_us (\d+) pack_us (\d+) k_us (\d+)',log):
+        print(row[0],flush=True)
+        timings.append(dict(zip(('nodes','rust_us','pack_us','k_us'),map(int,row.groups()))))
+    assert [r['nodes'] for r in timings]==[5000,10000,20000]
+    checks=re.search(r'design_rows previews (\d+) admitted (\d+) refused (\d+) dropped',log)
+    assert checks and int(checks[1])+int(checks[2])==2048
+    print(checks[0],flush=True)
+    previews=dict(zip(('admitted','refused','dropped'),map(int,checks.groups())))
+    return dict(previews=previews,packing=timings,inputs=int(match[1]),seed=int(match[2]),invalid_utf8=int(match[3]),tags=int(match[4]))

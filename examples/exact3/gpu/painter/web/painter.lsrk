@@ -1,0 +1,84 @@
+// The stripe workload has one 2048-byte coverage span per row. Replay
+// holds completions for two turns. The first trim reply waits one turn.
+// The device's pending creation and two in-flight slots live in s.
+record GpwDriven:
+	turns: u32
+	submissions: u32
+	pending: u32
+	trim_turns: u32
+	trim_submissions: u32
+
+fn gpw_release(edit s: Slice[u64]) -> bool:
+	for i in 0..<2:
+		let at=4+2*i
+		if s[at]==0: continue
+		let id=s[at+1]
+		if gp_observe(edit s:,kind: 1,sub: id,tag: 0,embedded: false)!=0: return false
+		if gp_observe(edit s:,kind: 3,sub: id,tag: id,embedded: false)!=0: return false
+	return true
+
+fn gpw_span(left: u32) -> u32:
+	facets fuel
+	var rest=left
+	var used: u32=0
+	while rest>0:
+		var width=rest%2048
+		if width==0: width=2048
+		let n=gp_span_width(instances: used,uploads: 0,atlas: left-rest,remaining: width,masked: true,shaded: false)
+		if n==0: break
+		rest=rest-n
+		used+=gp_STRIDE
+	return rest
+
+@export_abi
+pub fn gpw_law(d: GpwDriven) -> bool:
+	if d.turns<d.submissions+1 or d.turns>d.submissions+3: return false
+	if d.pending<1: return false
+	return d.trim_turns==2 and d.trim_submissions==1
+
+@export_abi
+pub fn gpw_drive(rows: u32) -> GpwDriven:
+	facets fuel
+	var s: FixedArray[u64, 24]=fixed_new()
+	s[0]=16
+	s[1]=10
+	let failed=GpwDriven(turns: 0,submissions: 0,pending: 0,trim_turns: 0,trim_submissions: 0)
+	var d=failed
+	if rows==0 or rows>2097151: return failed
+	var left=rows*2048
+	while true:
+		if d.turns>=3:
+			if not gpw_release(edit s: s.as_mut_slice()): return failed
+		d.turns+=1
+		if d.turns>=1000: return failed
+		let slot=gp_begin(s: s.as_slice(),empty: left==0,has_last: d.submissions>0,last: s[1]-1,stale: false)
+		if slot==3: break
+		if slot==2:
+			d.pending+=1
+			continue
+		if slot>1: return failed
+		left=gpw_span(left)
+		if not gp_commit(edit s: s.as_mut_slice(),slot:,pipelines: 1,optional: 0): return failed
+		d.submissions+=1
+	while true:
+		if d.trim_turns==2:
+			let id=s[12]
+			if gp_observe(edit s: s.as_mut_slice(),kind: 1,sub: id,tag: 0,embedded: false)!=2: return failed
+		let code=gp_trim(edit s: s.as_mut_slice())
+		if code==3: break
+		if code==0: d.trim_submissions+=1
+		d.trim_turns+=1
+		if d.trim_turns>=1000: return failed
+	if gp_charged(s[2]!=0)!=0: return failed
+	return d
+
+@export_abi
+pub fn painter_steps(rows: u32) -> u32:
+	facets fuel
+	let d=gpw_drive(rows)
+	if gpw_law(d): return d.submissions
+	return 0
+
+@export_abi
+pub fn gpw_setup() -> u32:
+	return 1

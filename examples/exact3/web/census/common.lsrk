@@ -1,5 +1,5 @@
-from "names.lsrk" import web_records_path
-from "types.lsrk" import WebSpan, WebCensusEmission, WebRequest, WebCompletion, WebProgress
+from "names.lsrk" import web_records_path, web_records_diagnostic, base_quote, web_records_compiler_refusal, web_records_location, web_records_key, web_records_path_end
+from "types.lsrk" import WebSpan, WebDiagnostic, WebCensusEmission, WebRequest, WebCompletion, WebProgress
 from "text.lsrk" import base_validate, base_compare, base_find
 from "number.lsrk" import base_digits, base_integer
 from "plan.lsrk" import web_plan_baked_path

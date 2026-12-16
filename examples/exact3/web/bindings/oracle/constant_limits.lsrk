@@ -1,0 +1,40 @@
+// Check scratch ownership and numeric dispatch independently of host answers.
+@export_abi
+pub fn web_bindings_constant_scratch() -> bool:
+	facets fuel
+	if web_bindings_nan(a: CE_NAN, b: 0x7ff0000000000001)!=0x7ff8000000000001: return false
+	if web_bindings_nan(a: 1, b: CE_INF)!=0: return false
+	var plan: FixedArray[u8,28]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	rows[1]=6
+	if web_bindings_private_eval(code: b"\x0d\x00\x00\x00\x00\x28", plan: plan.as_slice(), rows: rows.as_slice().take(3), words: 4)!=0: return false
+	plan[12]=1
+	if web_bindings_private_eval(code: b"\x0d\x00\x00\x00\x00\x28", plan: plan.as_slice(), rows: rows.as_slice().take(3), words: 4)!=5: return false
+	rows[1]=12
+	let unit_add=b"\x04\x00\x01\x00\x00\x00\x00\x00\xf8\x7f\x0f\x28"
+	if web_bindings_private_eval(code: unit_add, plan: plan.as_slice(), rows: rows.as_slice().take(3), words: 4)!=0: return false
+	rows[1]=20
+	let equal=b"\x00\x01\x00\x00\x00\x00\x00\xf8\x7f\x00\x01\x00\x00\x00\x00\x00\xf8\x7f\x15\x28"
+	if web_bindings_private_eval(code: equal, plan: plan.as_slice(), rows: rows.as_slice().take(3), words: 4)!=2: return false
+	// Two loads of a settled slot must share its first cached value.
+	plan[4]=1
+	rows[1]=11
+	rows[3]=11
+	rows[4]=2
+	rows[5]=1
+	let code=b"\x06\x00\x00\x00\x00\x06\x00\x00\x00\x00\x28\x03\x28"
+	var memo: FixedArray[u32,2]=fixed_new()
+	var steps: FixedArray[u64,16]=fixed_new()
+	var mem: FixedArray[u32,32]=fixed_new()
+	var heap: FixedArray[u8,32]=fixed_new()
+	var tmp: FixedArray[u8,32]=fixed_new()
+	var aux: FixedArray[u32,32]=fixed_new()
+	var text: FixedArray[u8,32]=fixed_new()
+	var schema: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	let size=web_bindings_constant(code:, plan: plan.as_slice(), rows: rows.as_slice(), edit memo: memo.as_mut_slice(), edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit heap: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return size==1 and dst[0]==3 and memo[1]==1
+
+pub fn test_web_bindings_constant_scratch() -> bool:
+	facets fuel
+	return web_bindings_constant_scratch()

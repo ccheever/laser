@@ -8,11 +8,7 @@ impl Input {
         let buffered = self.volatile.as_ref().unwrap_or(buffered);
         buffered.encode(w);
         self.pending.contacts.encode(w);
-        self.anchors.primary.encode(w);
-        #[cfg(exact_game_two_contacts)]
-        self.anchors.slots.encode(w);
-        #[cfg(not(exact_game_two_contacts))]
-        w.len(0);
+        self.anchors.lists(1, w);
         if results {
             for list in [&self.pressed, &self.released] {
                 w.len(list.len());

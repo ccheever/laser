@@ -1,21 +1,5 @@
-// Avoid a libm dependency on wasm. Align absolute mantissas and
-// subtract the largest representable power-of-two multiple each time.
 fn cl_term_rem(x: f64, y: f64) -> f64:
-  facets fuel
-  let xb=f64_to_bits(x)
-  let a=f64_from_bits(xb&0x7fffffffffffffff)
-  let b=f64_from_bits(f64_to_bits(y)&0x7fffffffffffffff)
-  if b==0.0 or a!=a or b!=b or (f64_to_bits(a)>>52)==2047: return f64_from_bits(0x7ff8000000000000)
-  if a<b: return x
-  var unit_value=b
-  var r=a
-  while unit_value<=r*0.5 and unit_value+unit_value<=r:
-    unit_value=unit_value+unit_value
-  while true:
-    if unit_value<=r: r=r-unit_value
-    if unit_value==b: break
-    unit_value=unit_value*0.5
-  return f64_from_bits(f64_to_bits(r)|(xb&0x8000000000000000))
+  return f64_from_bits(base_fmod(x: f64_to_bits(x), y: f64_to_bits(y)))
 
 fn cl_term_binary(edit m: Slice[u64], op: u32, a: u32, b: u32) -> u32:
   let input=cl_term_prefer(a: m[a+4], b: m[b+4])

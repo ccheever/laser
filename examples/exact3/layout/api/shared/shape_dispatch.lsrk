@@ -1,0 +1,121 @@
+// The posting row owns a paragraph reference and the backing pages
+// for its run until the last release. Use one immutable text directory
+// per session, and exclusive glyph and safety pages for each run.
+fn la_shape_source_live(slots: Slice[u32], p: LaShapeParagraph) -> bool:
+	let id=p.id
+	if id%3!=0 or id>=slots.len or slots.len-id<3: return false
+	return slots[id]!=0 and slots[id+1]==p.text.start and slots[id+2]>=p.text.count
+
+fn la_shape_issue(edit post: LaPosting, edit rows: Arena[LaPostedShape], ticket: LaShapeTicket, input: LaShapeInput, index: u32, edit slots: Slice[u32], store: Slice[u8]) -> bool:
+	facets fuel
+	let p=input.paragraph
+	if not la_shape_source_live(slots:, p:) or not la_shape_request_is_valid(req: la_shape_input_request(input), store:): return false
+	if not la_shape_paragraph_retain(edit slots:, p:): return false
+	if la_post_add(edit post:, edit rows:, ticket:, input:, index:): return true
+	let _=la_shape_paragraph_release(edit slots:, p:)
+	return false
+
+fn la_shape_dispose(edit rows: Arena[LaPostedShape], session,generation: u64, id: u32, edit slots: Slice[u32]) -> u32:
+	if id>=rows.len: return 0
+	let p=rows.at(id).input.paragraph
+	if not la_shape_source_live(slots:, p:): return 0
+	let result=la_post_release(edit rows:, session:, generation:, id:)
+	if result==2:
+		let _=la_shape_paragraph_release(edit slots:, p:)
+	return result
+
+fn la_shape_map_valid(map: LaOptionalSpan, flags: Slice[u8]) -> bool:
+	if not map.present: return true
+	return as_u64(map.value.start)+as_u64(map.value.count)<=as_u64(flags.len)
+
+// Named callbacks take scalar slices. Only the duration of this call
+// uses the exchange buffers. All persistent state stays in typed rows.
+fn la_shape_request_words(req: LaShapeRequest, edit dst: Slice[u32]) -> void:
+	dst[0]=req.target.start
+	dst[1]=req.target.end
+	dst[2]=req.context.start
+	dst[3]=req.context.end
+	dst[4]=req.font.index
+	dst[5]=req.font.size_bits
+	dst[6]=req.features
+	dst[7]=as_u32(req.level)
+	dst[8]=req.script
+	dst[9]=req.lang
+	dst[10]=req.paragraph.start
+	dst[11]=req.paragraph.count
+	dst[12]=req.shared.id
+
+fn la_shape_request_from(v: Slice[u32]) -> LaShapeRequest:
+	let text=LaSpan(start: v[10], count: v[11])
+	let font=LaFontInstance(index: v[4], size_bits: v[5])
+	return LaShapeRequest(paragraph: text, shared: LaOptionalId(present: true, id: v[12]), target: LaRange(start: v[0], end: v[1]), context: LaRange(start: v[2], end: v[3]), font:, features: v[6], level: as_u8(v[7]), script: v[8], lang: v[9])
+
+fn la_shape_run_words(run: LaShapedRun, edit dst: Slice[u32]) -> void:
+	dst[0]=run.glyphs.start
+	dst[1]=run.glyphs.count
+	dst[2]=run.font.index
+	dst[3]=run.font.size_bits
+	dst[4]=0
+	if run.unsafe_to_break.present: dst[4]=1
+	dst[5]=run.unsafe_to_break.value.start
+	dst[6]=run.unsafe_to_break.value.count
+	dst[7]=0
+	if run.unsafe_to_concat.present: dst[7]=1
+	dst[8]=run.unsafe_to_concat.value.start
+	dst[9]=run.unsafe_to_concat.value.count
+
+fn la_shape_run_from(v: Slice[u32]) -> LaShapedRun:
+	let glyphs=LaSpan(start: v[0], count: v[1])
+	let font=LaFontInstance(index: v[2], size_bits: v[3])
+	let a=LaOptionalSpan(present: v[4]!=0, value: LaSpan(start: v[5], count: v[6]))
+	let b=LaOptionalSpan(present: v[7]!=0, value: LaSpan(start: v[8], count: v[9]))
+	return LaShapedRun(glyphs:, font:, unsafe_to_break: a, unsafe_to_concat: b)
+
+// Poll one request. Zero refuses stale identity or malformed storage,
+// 1 yields, 2 returns a run for the posting checker and 3 reports failure.
+// The callback returns 1 for pending, 2 for a run or 3 for failure.
+fn la_shape_poll_with(post: LaPosting, rows: Arena[LaPostedShape], ticket: LaShapeTicket, slots: Slice[u32], store: Slice[u8], edit state: Slice[u64], edit words: Slice[u32], edit flags: Slice[u8], edit run: LaShapedRun, poll: fn(edit state: Slice[u64], id: u32, inputs: Slice[u32], store: Slice[u8], edit words: Slice[u32], edit flags: Slice[u8], edit replies: Slice[u32]) -> u32) -> u32:
+	facets fuel
+	let id=la_post_find(post:, rows:, ticket:)
+	if id==0xffffffff: return 0
+	let input=rows.at(id).input
+	if not la_shape_source_live(slots:, p: input.paragraph): return 0
+	let req=la_shape_input_request(input)
+	if not la_shape_request_is_valid(req:, store:): return 0
+	let action=la_shaper_poll_shape(id:, req:)
+	var inputs: FixedArray[u32, 13]=fixed_new()
+	var replies: FixedArray[u32, 10]=fixed_new()
+	let _=la_shape_request_words(req:, edit dst: inputs.as_mut_slice())
+	let status=poll(edit state:, id: action.id, inputs: inputs.as_slice(), store:, edit words:, edit flags:, edit replies: replies.as_mut_slice())
+	if status==1 or status==3: return status
+	if status!=2 or replies[4]>1 or replies[7]>1: return 0
+	let next=la_shape_run_from(replies.as_slice())
+	if as_u64(next.glyphs.start)+as_u64(next.glyphs.count)>as_u64(words.len/5): return 0
+	if not la_shape_map_valid(map: next.unsafe_to_break, flags:) or not la_shape_map_valid(map: next.unsafe_to_concat, flags:): return 0
+	run=next
+	return 2
+
+fn la_shape_deterministic(edit state: Slice[u64], id: u32, inputs: Slice[u32], store: Slice[u8], edit words: Slice[u32], edit flags: Slice[u8], edit replies: Slice[u32]) -> u32:
+	facets fuel
+	let result=la_deterministic_shaper_shaper_shape(shaper: la_deterministic_shaper_default(), req: la_shape_request_from(inputs), store:, edit words:, edit flags:)
+	if not result.ok: return 3
+	let _=la_shape_run_words(run: result.value, edit dst: replies)
+	return 2
+
+// Collect actual posting row IDs. The order and original request
+// storage are stable until the named operation acknowledges the batch.
+fn la_shape_collect(post: LaPosting, rows: Arena[LaPostedShape], ticket: LaShapeTicket, edit batch: LaCollectShapes, edit requests: Slice[u32]) -> bool:
+	facets fuel
+	let id=la_post_find(post:, rows:, ticket:)
+	if id==0xffffffff: return false
+	return la_collect_shapes_collect(edit batch:, edit requests:, id:)
+
+fn la_shape_batch_with(host: LaShaper, edit batch: LaCollectShapes, requests: Slice[u32], edit state: Slice[u64], poll: fn(edit state: Slice[u64], id: u32, requests: Slice[u32], start: u32, count: u32) -> bool) -> u32:
+	facets fuel
+	let collector=la_shaper_collector(host)
+	let span=batch.requests
+	if not collector.present or as_u64(span.start)+as_u64(span.count)>as_u64(requests.len): return 0
+	let ready=poll(edit state:, id: collector.id, requests:, start: span.start, count: span.count)
+	let _=la_collect_shapes_poll_batch(edit batch:, ready:)
+	if not ready: return 1
+	return 2

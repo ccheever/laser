@@ -1,0 +1,44 @@
+// Slots refer to immutable prepared objects. Only a nonempty stage
+// participates. Installation follows archive order, then record, then
+// the two directory syncs. Stop at the first failure.
+pub record XtcObjects:
+	count: u32
+	next: u32
+	record: u32
+	op: u32
+	failed: u32
+
+pub fn xtc_objects_new() -> XtcObjects:
+	return XtcObjects(count: 0,next: 0,record: 0,op: 1,failed: 0)
+
+pub fn xtc_objects_add(edit row: XtcObjects, edit slots: Slice[u32], slot: u32) -> bool:
+	requires slot>0
+	facets no_gc, fuel
+	if row.op!=1 or row.count>=slots.len: return false
+	slots[row.count]=slot
+	row.count+=1
+	return true
+
+pub fn xtc_objects_slot(row: XtcObjects, slots: Slice[u32]) -> u32:
+	requires row.op>=1 and row.op<=7
+	facets no_gc, fuel
+	if row.op==2 and row.next<row.count and row.next<slots.len: return slots[row.next]
+	if row.op==3: return row.record
+	return 0
+
+pub fn xtc_objects_finish(edit row: XtcObjects, op, record: u32, ok: bool) -> u32:
+	requires row.op>=1 and row.op<=7
+	facets no_gc, fuel
+	if row.op!=op or op>5: return 255
+	if not ok:
+		row.failed=op
+		row.op=7
+	else if op<=2:
+		if op==1: row.record=record
+		else: row.next+=1
+		if row.next<row.count: row.op=2
+		else if row.record!=0: row.op=3
+		else: row.op=4
+	else:
+		row.op=op+1
+	return row.op

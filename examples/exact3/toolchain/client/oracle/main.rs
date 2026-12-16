@@ -3,6 +3,7 @@ use exact_trust::TargetsMetadata;
 use release::{signature_hex, ReleaseHead, ReleaseReceipt};
 use serde_json::json;
 use state::io;
+mod app;
 mod cache;
 mod driver;
 mod exchange;

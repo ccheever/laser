@@ -1,0 +1,109 @@
+pub fn test_routes() -> bool:
+	if ss_route(method:b"POST",path:b"")!=400 or ss_route(method:b"POST",path:b"select")!=400: return false
+	if ss_route(method:b"get",path:b"")!=405 or ss_route(method:b"HEAD",path:b"/")!=405: return false
+	if ss_route(method:b"POST",path:b"/board")!=3 or ss_route(method:b"GET",path:b"/")!=1: return false
+	if ss_route(method:b"GET",path:b"/board")!=2 or ss_route(method:b"GET",path:b"/board/")!=2: return false
+	if ss_route(method:b"GET",path:b"/boardx")!=1 or ss_route(method:b"GET",path:b"/boar")!=1: return false
+	if ss_route(method:b"GET",path:b"bad")!=400 or ss_route(method:b"POSTX",path:b"/")!=405: return false
+	return true
+
+fn ss_ptr(doc,path,expected:Slice[u8],found:bool) -> bool:
+	facets no_gc, fuel
+	var key:FixedArray[u8,64]=fixed_new()
+	var span:FixedArray[u32,2]=fixed_new()
+	let ok=ss_pointer(doc:,pointer:path,edit key:key.as_mut_slice(),edit span:span.as_mut_slice())
+	if ok!=found: return false
+	if not ok: return true
+	return span[1]-span[0]==expected.len and doc.eq_at(span[0],expected)
+
+pub fn test_pointers() -> bool:
+	facets no_gc, fuel
+	let doc=b"{\x22a/b\x22:[0,1,{\x22~\x22:true}],\x22\x22:null}"
+	if not ss_ptr(doc:,path:b"",expected:doc,found:true): return false
+	if not ss_ptr(doc:,path:b"/",expected:b"null",found:true): return false
+	if not ss_ptr(doc:,path:b"/a~1b/0",expected:b"0",found:true): return false
+	if not ss_ptr(doc:,path:b"/a~1b/1",expected:b"1",found:true): return false
+	if not ss_ptr(doc:,path:b"/a~1b/2/~0",expected:b"true",found:true): return false
+	if not ss_ptr(doc:,path:b"/a~1b/3",expected:b"",found:false): return false
+	if not ss_ptr(doc:,path:b"/a~1b/00",expected:b"",found:false): return false
+	if not ss_ptr(doc:,path:b"/a~1b/+1",expected:b"",found:false): return false
+	if not ss_ptr(doc:,path:b"/a~1b/x",expected:b"",found:false): return false
+	if not ss_ptr(doc:,path:b"/a~1b/",expected:b"",found:false): return false
+	if not ss_ptr(doc:,path:b"/a~1b/0/x",expected:b"",found:false): return false
+	if not ss_ptr(doc:,path:b"/x",expected:b"",found:false): return false
+	if not ss_ptr(doc:,path:b"x",expected:b"",found:false): return false
+	if not ss_ptr(doc:b"[]",path:b"/1",expected:b"",found:false): return false
+	if not ss_ptr(doc:b"{}",path:b"/~",expected:b"",found:false): return false
+	if not ss_ptr(doc:b"{",path:b"",expected:b"",found:false): return false
+	return true
+
+fn ss_operation(path,body,expected:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tmp:FixedArray[u8,64]=fixed_new()
+	var decoded:FixedArray[u8,64]=fixed_new()
+	var dst:FixedArray[u8,128]=fixed_new()
+	let n=ss_op(path:,body:,edit tmp:tmp.as_mut_slice(),edit decoded:decoded.as_mut_slice(),edit dst:dst.as_mut_slice())
+	if n!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+	let count=ss_schema(s:expected,edit dst:dst.as_mut_slice())
+	return count==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_operations() -> bool:
+	facets no_gc, fuel
+	if not ss_operation(path:b"/read",body:b"",expected:b"\x22read\x22"): return false
+	if not ss_operation(path:b"/select/a%20b",body:b"",expected:b"{\x22select\x22:\x22a b\x22}"): return false
+	if not ss_operation(path:b"/select/",body:b"",expected:b"{\x22select\x22:\x22\x22}"): return false
+	if not ss_operation(path:b"/select/x",body:b"\x22z\x22",expected:b"{\x22select\x22:\x22z\x22}"): return false
+	if not ss_operation(path:b"/declare",body:b"[]",expected:b"{\x22declare\x22:[]}"): return false
+	var dst:FixedArray[u8,128]=fixed_new()
+	if ss_schema(s:b"\x22missing\x22",edit dst:dst.as_mut_slice())!=-2: return false
+	let accepted=b"{\x22accepted\x22:true,\x22refused\x22:null,\x22said\x22:{}}"
+	if ss_outcome(ok:true,payload:b"{}",edit dst:dst.as_mut_slice())!=accepted.len or not dst.as_slice().eq_at(0,accepted): return false
+	let refused=b"{\x22accepted\x22:false,\x22refused\x22:{},\x22said\x22:null}"
+	return ss_outcome(ok:false,payload:b"{}",edit dst:dst.as_mut_slice())==refused.len and dst.as_slice().eq_at(0,refused)
+
+pub fn test_capacity() -> bool:
+	facets no_gc, fuel
+	var dst:FixedArray[u8,64]=fixed_new()
+	var tmp:FixedArray[u8,8]=fixed_new()
+	var text:FixedArray[u8,3]=fixed_new()
+	var span:FixedArray[u32,2]=fixed_new()
+	if ss_pointer(doc:b"{}",pointer:b"/a",edit key:tmp.as_mut_slice().take_mut(1),edit span:span.as_mut_slice()): return false
+	if ss_pointer(doc:b"{}",pointer:b"",edit key:tmp.as_mut_slice(),edit span:span.as_mut_slice().take_mut(1)): return false
+	if ss_decode(text:b"%ff",edit tmp:tmp.as_mut_slice().take_mut(2),edit dst:dst.as_mut_slice())!=SS_BAD: return false
+	if ss_decode(text:b"%ff",edit tmp:tmp.as_mut_slice().take_mut(3),edit dst:text.as_mut_slice())!=3: return false
+	if ss_decode(text:b"%ff",edit tmp:tmp.as_mut_slice(),edit dst:text.as_mut_slice().take_mut(2))!=SS_BAD: return false
+	for i in 0..<16:
+		let answer=ss_op(path:b"/select/a",body:b"",edit tmp:tmp.as_mut_slice(),edit decoded:text.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(i))
+		if i<14 and answer!=SS_BAD: return false
+		if i>=14 and answer!=14: return false
+	if ss_op(path:b"",body:b"",edit tmp:tmp.as_mut_slice(),edit decoded:text.as_mut_slice(),edit dst:dst.as_mut_slice())!=SS_BAD: return false
+	if ss_op(path:b"x",body:b"",edit tmp:tmp.as_mut_slice(),edit decoded:text.as_mut_slice(),edit dst:dst.as_mut_slice())!=SS_BAD: return false
+	if ss_op(path:b"/x/abcd",body:b"",edit tmp:tmp.as_mut_slice(),edit decoded:text.as_mut_slice(),edit dst:dst.as_mut_slice())!=SS_BAD: return false
+	let entropy=b"12345678901234567890123456789012"
+	if ss_hex(entropy:entropy.take(31),edit dst:dst.as_mut_slice()): return false
+	if ss_hex(entropy:,edit dst:dst.as_mut_slice().take_mut(63)): return false
+	if not ss_hex(entropy:,edit dst:dst.as_mut_slice()): return false
+	if ss_busy(edit dst:dst.as_mut_slice())!=SS_BAD: return false
+	if ss_head(status:200,kind:0,size:0,launches:0,ticks:0,edit dst:dst.as_mut_slice())!=SS_BAD: return false
+	if ss_put(edit dst:dst.as_mut_slice(),pos:65,s:b"")!=SS_BAD: return false
+	if ss_put(edit dst:dst.as_mut_slice(),pos:64,s:b"")!=64: return false
+	return ss_put(edit dst:dst.as_mut_slice(),pos:63,s:b"xy")==SS_BAD
+
+pub fn test_entropy_atomicity() -> bool:
+	facets no_gc, fuel
+	var dst:FixedArray[u8,66]=fixed_new()
+	let s=b"123456789012345678901234567890123"
+	if ss_hex(entropy:s.take(31),edit dst:dst.as_mut_slice()): return false
+	if dst[0]!=0: return false
+	if ss_hex(entropy:s,edit dst:dst.as_mut_slice()): return false
+	return dst[0]==0
+
+pub fn test_pointer_boundary() -> bool:
+	facets no_gc, fuel
+	var key:FixedArray[u8,2]=fixed_new()
+	var span:FixedArray[u32,2]=fixed_new()
+	if not ss_pointer(doc:b"[1]",pointer:b"/0",edit key:key.as_mut_slice(),edit span:span.as_mut_slice()): return false
+	if span[0]!=1 or span[1]!=2: return false
+	if ss_pointer(doc:b"12",pointer:b"/0",edit key:key.as_mut_slice(),edit span:span.as_mut_slice()): return false
+	if ss_pointer(doc:b"[]",pointer:b"/0",edit key:key.as_mut_slice(),edit span:span.as_mut_slice()): return false
+	return not ss_pointer(doc:b"[1]",pointer:b"/1",edit key:key.as_mut_slice(),edit span:span.as_mut_slice())

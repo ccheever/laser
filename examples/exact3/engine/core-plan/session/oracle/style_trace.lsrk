@@ -1,0 +1,32 @@
+fn cp_style_trace(code: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets fuel
+	if msg.len<3: return 8
+	let mask=as_u32(msg[2])
+	var selection: u32=0
+	if (mask&1)!=0: selection=CP_LINKS_BOUND_STYLE
+	let id=as_u32(msg[0])
+	let token=cp_session_style_start(selection:, binding: id, kind: as_u32(msg[1]), linked: (mask&2)!=0, code:)
+	let request=as_u32(token)&255
+	msg[0]=token>>32
+	msg[1]=as_u64(request)
+	if request==1 or request==2:
+		let available=(request==1 and (mask&4)!=0) or (request==2 and (mask&24)==24)
+		let next=cp_session_style_reply(token:, request:, prepared: available and (mask&32)!=0)
+		if (next&255)==9:
+			msg[1]=9
+		else:
+			let action=cp_session_style_publish(token: next, binding: id, selection:, present: true)
+			if action!=4 and action!=5: return 8
+			msg[1]=as_u64(action-3)
+	return 0
+
+pub fn test_cp_style_wire() -> bool:
+	facets no_gc, fuel
+	let token=cp_session_style_start(selection: 16, binding: 0xffffffff, kind: 2, linked: true, code: b"")
+	if token!=0xffffffff00000202: return false
+	if cp_session_style_reply(token:, request: 1, prepared: true)!=0: return false
+	let installed=cp_session_style_reply(token:, request: 2, prepared: true)
+	if cp_session_style_publish(token: installed, binding: 0xffffffff, selection: 16, present: true)!=5: return false
+	if cp_session_style_publish(token: installed, binding: 0xffffffff, selection: 0, present: true)!=10: return false
+	if cp_session_style_publish(token: installed, binding: 0xffffffff, selection: 16, present: false)!=11: return false
+	return cp_session_style_start(selection: 16, binding: 7, kind: 3, linked: true, code: b"")==0xffffffff

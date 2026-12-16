@@ -55,25 +55,18 @@ pub fn nodes<'a>(stop: &'a StopOn, buf: &mut Vec<u8>, rows: &mut Vec<&'a StopOn>
 
 #[cfg(not(stock))]
 pub fn validate(nodes: &[u8], limit: u64) -> Result<bool, PlaytestError> {
-    let code = pt::pt_validate(nodes, limit).unwrap();
-    let at = (code >> 32) as usize;
-    let msg = match code as u32 {
-        0 => return Ok(false),
-        256 => return Ok(true),
-        1 => format!(
-            "StopOn nesting exceeds MAX_STOP_DEPTH ({})",
-            crate::MAX_STOP_DEPTH
-        ),
-        2 => "StopOn::Ticks(0) is refused; fix: pass ticks >= 1".into(),
-        3 => {
-            return Err(PlaytestError::BudgetExceeded {
-                requested: u64::from_le_bytes(nodes[at + 4..at + 12].try_into().unwrap()),
-                limit,
-            })
-        }
-        4 => "FactThreshold requires FactValue::Int or FactValue::Milli".into(),
-        5 => "StopOn::Any([]) is empty; fix: supply at least one predicate".into(),
+    let mut dst = [0; 96];
+    let row = pt::pt_check_nodes(nodes, limit, &mut dst).unwrap();
+    match row.status {
+        0 => Ok(false),
+        256 => Ok(true),
+        3 => Err(PlaytestError::BudgetExceeded {
+            requested: row.requested,
+            limit,
+        }),
+        1 | 2 | 4 | 5 => Err(PlaytestError::InvalidStopCondition(
+            String::from_utf8(dst[..row.length as usize].to_vec()).unwrap(),
+        )),
         _ => unreachable!(),
-    };
-    Err(PlaytestError::InvalidStopCondition(msg))
+    }
 }

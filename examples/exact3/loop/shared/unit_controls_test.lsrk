@@ -1,0 +1,276 @@
+from "types.lsrk" import LoSpan
+from "unit_controls.lsrk" import LoControlRow, lo_controls_size, lo_controls_load, lo_controls_store, lo_controls_add, lo_controls_find, lo_controls_hit, lo_controls_set, lo_controls_all, lo_controls_widens, lo_controls_selected
+
+// Host entries for the Wasm replay. Each loads the projection, applies one
+// operation and, for edits, writes the projection back. A refused load
+// returns 1<<63 plus one plus the refused word.
+@export_abi
+pub fn lo_controls_roundtrip(words: Slice[u64], text: Slice[u8], edit dst: Slice[u64]) -> u64:
+	var rows: Arena[LoControlRow]=arena_new(0)
+	var hits: Arena[u8]=arena_new(0)
+	let bad=lo_controls_load(w: words, text:, edit rows:, edit hits:)
+	if bad!=0: return 0x8000000000000000|bad
+	return lo_controls_store(rows:, hits:, units: as_u32(words[1]), edit w: dst)
+
+// Operation 0 finds key, 1 reads hit (row, unit), 2 sets hit (row, unit,
+// value) and stores, 3 asks whether every hit of row is set, 4 asks
+// whether key widens, 5 classifies key for unit, 6 appends the path span
+// (row, unit) with flags key and stores. A refused add is 1<<62; an
+// unknown op is 1<<62|1. Ops 1 to 3 stop when row is out of range.
+@export_abi
+pub fn lo_controls_apply(words: Slice[u64], text: Slice[u8], op, row, unit, value: u32, key: Slice[u8], edit dst: Slice[u64]) -> u64:
+	var rows: Arena[LoControlRow]=arena_new(0)
+	var hits: Arena[u8]=arena_new(0)
+	let bad=lo_controls_load(w: words, text:, edit rows:, edit hits:)
+	if bad!=0: return 0x8000000000000000|bad
+	let units=as_u32(words[1])
+	if op==0: return as_u64(lo_controls_find(rows:, text:, path: key))
+	if op==1: return as_u64(lo_controls_hit(rows:, hits:, row:, unit:))
+	if op==2:
+		if not lo_controls_set(rows:, edit hits:, row:, unit:, value: value!=0): return 0x4000000000000000
+		return lo_controls_store(rows:, hits:, units:, edit w: dst)
+	if op==3:
+		if lo_controls_all(rows:, hits:, row:): return 1
+		return 0
+	if op==4:
+		if lo_controls_widens(rows:, hits:, text:, path: key): return 1
+		return 0
+	if op==5: return as_u64(lo_controls_selected(rows:, hits:, text:, path: key, unit:))
+	if op==6:
+		let at=lo_controls_add(edit rows:, edit hits:, text:, path: LoSpan(start: row, count: unit), flags: key)
+		if at==0xffffffff: return 0x4000000000000000
+		var n=units
+		if rows.len==1: n=key.len
+		return lo_controls_store(rows:, hits:, units: n, edit w: dst)
+	return 0x4000000000000001
+
+fn lo_controls_t_span(start, count: u32) -> u64:
+	return as_u64(start)<<32|as_u64(count)
+
+// Text "Cargo.lockCargo.tomlcopied/a.toml". Three units; Cargo.lock
+// changed every reading, Cargo.toml unit 1's, copied/a.toml unit 0's.
+fn lo_controls_t_sample(edit w: Slice[u64]) -> bool:
+	requires w.len==8
+	w[0]=3
+	w[1]=3
+	w[2]=lo_controls_t_span(start: 0, count: 10)
+	w[3]=lo_controls_t_span(start: 10, count: 10)
+	w[4]=lo_controls_t_span(start: 20, count: 13)
+	w[5]=7
+	w[6]=2
+	w[7]=1
+	return true
+
+fn lo_controls_t_same(a, b: Slice[u64]) -> bool:
+	facets fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+fn lo_controls_t_at(s: Slice[u64], i: u32) -> u64:
+	if i>=s.len: return 0xdead
+	return s[i]
+
+pub fn test_lo_controls_roundtrip() -> bool:
+	var w: FixedArray[u64,8]=fixed_new()
+	var sink: FixedArray[u64,8]=fixed_new()
+	var short: FixedArray[u64,7]=fixed_new()
+	if not lo_controls_t_sample(edit w: w.as_mut_slice()): return false
+	if lo_controls_size(rows: 3, units: 3)!=8 or lo_controls_size(rows: 2, units: 65)!=8: return false
+	let text=b"Cargo.lockCargo.tomlcopied/a.toml"
+	if lo_controls_roundtrip(words: w.as_slice(), text:, edit dst: sink.as_mut_slice())!=8: return false
+	if not lo_controls_t_same(a: w.as_slice(), b: sink.as_slice()): return false
+	if lo_controls_roundtrip(words: w.as_slice(), text:, edit dst: short.as_mut_slice())!=8: return false
+	return lo_controls_t_at(s: short.as_slice(), i: 0)==0
+
+pub fn test_lo_controls_queries() -> bool:
+	var w: FixedArray[u64,8]=fixed_new()
+	var sink: FixedArray[u64,1]=fixed_new()
+	if not lo_controls_t_sample(edit w: w.as_mut_slice()): return false
+	let text=b"Cargo.lockCargo.tomlcopied/a.toml"
+	if lo_controls_apply(words: w.as_slice(), text:, op: 0, row: 0, unit: 0, value: 0, key: b"Cargo.toml", edit dst: sink.as_mut_slice())!=1: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 0, row: 0, unit: 0, value: 0, key: b"Cargo.lock", edit dst: sink.as_mut_slice())!=0: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 0, row: 0, unit: 0, value: 0, key: b"copied/a.toml", edit dst: sink.as_mut_slice())!=2: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 0, row: 0, unit: 0, value: 0, key: b"Cargo", edit dst: sink.as_mut_slice())!=0xffffffff: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 0, row: 0, unit: 0, value: 0, key: b"zzz", edit dst: sink.as_mut_slice())!=0xffffffff: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 1, row: 1, unit: 1, value: 0, key: b"", edit dst: sink.as_mut_slice())!=1: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 1, row: 1, unit: 0, value: 0, key: b"", edit dst: sink.as_mut_slice())!=0: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 1, row: 1, unit: 3, value: 0, key: b"", edit dst: sink.as_mut_slice())!=0xffffffff: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 3, row: 0, unit: 0, value: 0, key: b"", edit dst: sink.as_mut_slice())!=1: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 3, row: 1, unit: 0, value: 0, key: b"", edit dst: sink.as_mut_slice())!=0: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 4, row: 0, unit: 0, value: 0, key: b"Cargo.lock", edit dst: sink.as_mut_slice())!=1: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 4, row: 0, unit: 0, value: 0, key: b"Cargo.toml", edit dst: sink.as_mut_slice())!=0: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 4, row: 0, unit: 0, value: 0, key: b"loop/tables/settings.toml", edit dst: sink.as_mut_slice())!=1: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 5, row: 0, unit: 1, value: 0, key: b"Cargo.toml", edit dst: sink.as_mut_slice())!=1: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 5, row: 0, unit: 0, value: 0, key: b"Cargo.toml", edit dst: sink.as_mut_slice())!=2: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 5, row: 0, unit: 0, value: 0, key: b"x", edit dst: sink.as_mut_slice())!=0: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 5, row: 0, unit: 5, value: 0, key: b"Cargo.toml", edit dst: sink.as_mut_slice())!=3: return false
+	return lo_controls_apply(words: w.as_slice(), text:, op: 7, row: 0, unit: 0, value: 0, key: b"", edit dst: sink.as_mut_slice())==0x4000000000000001
+
+pub fn test_lo_controls_edit() -> bool:
+	var w: FixedArray[u64,8]=fixed_new()
+	var sink: FixedArray[u64,8]=fixed_new()
+	if not lo_controls_t_sample(edit w: w.as_mut_slice()): return false
+	let text=b"Cargo.lockCargo.tomlcopied/a.toml"
+	if lo_controls_apply(words: w.as_slice(), text:, op: 2, row: 2, unit: 1, value: 1, key: b"", edit dst: sink.as_mut_slice())!=8: return false
+	if lo_controls_t_at(s: sink.as_slice(), i: 7)!=3 or lo_controls_t_at(s: sink.as_slice(), i: 5)!=7: return false
+	if lo_controls_apply(words: w.as_slice(), text:, op: 2, row: 0, unit: 2, value: 0, key: b"", edit dst: sink.as_mut_slice())!=8: return false
+	if lo_controls_t_at(s: sink.as_slice(), i: 5)!=3: return false
+	return lo_controls_apply(words: w.as_slice(), text:, op: 2, row: 0, unit: 3, value: 1, key: b"", edit dst: sink.as_mut_slice())==0x4000000000000000
+
+// Appending keeps byte order and one unit count.
+pub fn test_lo_controls_add() -> bool:
+	var rows: Arena[LoControlRow]=arena_new(0)
+	var hits: Arena[u8]=arena_new(0)
+	var sink: FixedArray[u64,6]=fixed_new()
+	let text=b"abc"
+	if lo_controls_add(edit rows:, edit hits:, text:, path: LoSpan(start: 0, count: 1), flags: b"\x01\x00")!=0: return false
+	if lo_controls_add(edit rows:, edit hits:, text:, path: LoSpan(start: 1, count: 1), flags: b"\x00\x07")!=1: return false
+	if lo_controls_add(edit rows:, edit hits:, text:, path: LoSpan(start: 1, count: 1), flags: b"\x00\x00")!=0xffffffff: return false
+	if lo_controls_add(edit rows:, edit hits:, text:, path: LoSpan(start: 0, count: 2), flags: b"\x00\x00")!=0xffffffff: return false
+	if lo_controls_add(edit rows:, edit hits:, text:, path: LoSpan(start: 2, count: 1), flags: b"\x00")!=0xffffffff: return false
+	if lo_controls_add(edit rows:, edit hits:, text:, path: LoSpan(start: 2, count: 2), flags: b"\x00\x00")!=0xffffffff: return false
+	if lo_controls_add(edit rows:, edit hits:, text:, path: LoSpan(start: 2, count: 1), flags: b"\x01\x01")!=2: return false
+	if lo_controls_store(rows:, hits:, units: 2, edit w: sink.as_mut_slice())!=8: return false
+	var w: FixedArray[u64,8]=fixed_new()
+	if lo_controls_store(rows:, hits:, units: 2, edit w: w.as_mut_slice())!=8: return false
+	let o=w.as_slice()
+	if o[0]!=3 or o[1]!=2 or o[2]!=lo_controls_t_span(start: 0, count: 1) or o[4]!=lo_controls_t_span(start: 2, count: 1): return false
+	return o[5]==1 and o[6]==2 and o[7]==3
+
+// Patch one word of the sample; the refusal names its first bad word and
+// leaves the output untouched.
+fn lo_controls_t_refuse(word: u32, value, expected: u64) -> bool:
+	facets fuel
+	var w: FixedArray[u64,8]=fixed_new()
+	var sink: FixedArray[u64,8]=fixed_new()
+	if word>=8: return false
+	if not lo_controls_t_sample(edit w: w.as_mut_slice()): return false
+	let patch=w.as_mut_slice()
+	patch[word]=value
+	if lo_controls_roundtrip(words: patch, text: b"Cargo.lockCargo.tomlcopied/a.toml", edit dst: sink.as_mut_slice())!=(0x8000000000000000|expected): return false
+	let o=sink.as_slice()
+	for i in 0..<8:
+		if o[i]!=0: return false
+	return true
+
+pub fn test_lo_controls_refusals() -> bool:
+	if not lo_controls_t_refuse(word: 0, value: 0x100000003, expected: 1): return false
+	if not lo_controls_t_refuse(word: 1, value: 0x100000003, expected: 1): return false
+	if not lo_controls_t_refuse(word: 0, value: 2, expected: 1): return false
+	if not lo_controls_t_refuse(word: 2, value: lo_controls_t_span(start: 30, count: 4), expected: 3): return false
+	if not lo_controls_t_refuse(word: 3, value: lo_controls_t_span(start: 0, count: 10), expected: 4): return false
+	if not lo_controls_t_refuse(word: 4, value: lo_controls_t_span(start: 0, count: 5), expected: 5): return false
+	if not lo_controls_t_refuse(word: 4, value: 0xffffffffffffffff, expected: 5): return false
+	if not lo_controls_t_refuse(word: 6, value: 8, expected: 7): return false
+	return lo_controls_t_refuse(word: 7, value: 0x8000000000000001, expected: 8)
+
+fn lo_controls_t_put(edit s: Slice[u64], i: u32, v: u64) -> bool:
+	if i>=s.len: return false
+	s[i]=v
+	return true
+
+// An empty map of nine units, and one word.
+pub fn test_lo_controls_empty() -> bool:
+	var w: FixedArray[u64,2]=fixed_new()
+	var sink: FixedArray[u64,2]=fixed_new()
+	if not lo_controls_t_put(edit s: w.as_mut_slice(), i: 1, v: 9): return false
+	if lo_controls_roundtrip(words: w.as_slice(), text: b"", edit dst: sink.as_mut_slice())!=2: return false
+	if lo_controls_t_at(s: sink.as_slice(), i: 1)!=9: return false
+	let one=w.as_slice().take(1)
+	return lo_controls_roundtrip(words: one, text: b"", edit dst: sink.as_mut_slice())==0x8000000000000001
+
+// Load the sample into arenas with byte budgets (0 is unbounded). A row
+// takes 16 bytes and a hit one.
+fn lo_controls_t_budget(rb, hb: u32) -> u64:
+	facets fuel
+	var w: FixedArray[u64,8]=fixed_new()
+	if not lo_controls_t_sample(edit w: w.as_mut_slice()): return 0
+	var rows: Arena[LoControlRow]=arena_new(rb)
+	var hits: Arena[u8]=arena_new(hb)
+	return lo_controls_load(w: w.as_slice(), text: b"Cargo.lockCargo.tomlcopied/a.toml", edit rows:, edit hits:)
+
+pub fn test_lo_controls_storage() -> bool:
+	if lo_controls_t_budget(rb: 0, hb: 0)!=0: return false
+	if lo_controls_t_budget(rb: 0, hb: 4)!=7: return false
+	if lo_controls_t_budget(rb: 16, hb: 0)!=4: return false
+	var rows: Arena[LoControlRow]=arena_new(16)
+	var hits: Arena[u8]=arena_new(3)
+	if lo_controls_add(edit rows:, edit hits:, text: b"ab", path: LoSpan(start: 0, count: 1), flags: b"\x01\x01\x01")!=0: return false
+	if lo_controls_add(edit rows:, edit hits:, text: b"ab", path: LoSpan(start: 1, count: 1), flags: b"\x01\x01\x01")!=0xffffffff: return false
+	var more: Arena[u8]=arena_new(0)
+	return lo_controls_add(edit rows:, edit hits: more, text: b"ab", path: LoSpan(start: 1, count: 1), flags: b"\x01\x01\x01")==0xffffffff
+
+// Sixty-five units: a hits arena of 63 or 64 bytes refuses unit 63 or 64,
+// and the refused word is the one holding that unit's bit.
+fn lo_controls_t_wide(hb: u32) -> u64:
+	var w: FixedArray[u64,5]=fixed_new()
+	if not lo_controls_t_put(edit s: w.as_mut_slice(), i: 0, v: 1): return 0
+	if not lo_controls_t_put(edit s: w.as_mut_slice(), i: 1, v: 65): return 0
+	if not lo_controls_t_put(edit s: w.as_mut_slice(), i: 2, v: lo_controls_t_span(start: 0, count: 1)): return 0
+	if not lo_controls_t_put(edit s: w.as_mut_slice(), i: 3, v: 0x8000000000000001): return 0
+	if not lo_controls_t_put(edit s: w.as_mut_slice(), i: 4, v: 1): return 0
+	var rows: Arena[LoControlRow]=arena_new(0)
+	var hits: Arena[u8]=arena_new(hb)
+	return lo_controls_load(w: w.as_slice(), text: b"a", edit rows:, edit hits:)
+
+pub fn test_lo_controls_wide() -> bool:
+	if lo_controls_t_wide(hb: 0)!=0: return false
+	if lo_controls_t_wide(hb: 63)!=4: return false
+	return lo_controls_t_wide(hb: 64)==5
+
+// Rows a host built by hand over hits 1 1 1 0: row 0 holds hits 0 and 1,
+// row 1 claims hits 2 to 4 and row 2 hit 5, past the arena. Reads and
+// edits outside the arena refuse, store writes zero for those units, and
+// a text that no longer holds the stored paths refuses find and add.
+fn lo_controls_t_row(edit rows: Arena[LoControlRow], path, start, count: u32) -> bool:
+	return rows.push(LoControlRow(path: LoSpan(start: path, count: 1), hits: LoSpan(start:, count:)))
+
+pub fn test_lo_controls_spans() -> bool:
+	facets fuel
+	var rows: Arena[LoControlRow]=arena_new(0)
+	var hits: Arena[u8]=arena_new(0)
+	for i in 0..<4:
+		var v: u8=1
+		if i==3: v=0
+		if not hits.push(v): return false
+	if not lo_controls_t_row(edit rows:, path: 0, start: 0, count: 2): return false
+	if not lo_controls_t_row(edit rows:, path: 1, start: 2, count: 3): return false
+	if not lo_controls_t_row(edit rows:, path: 2, start: 5, count: 1): return false
+	if lo_controls_hit(rows:, hits:, row: 0, unit: 1)!=1 or lo_controls_hit(rows:, hits:, row: 0, unit: 2)!=0xffffffff: return false
+	if lo_controls_hit(rows:, hits:, row: 1, unit: 0)!=1 or lo_controls_hit(rows:, hits:, row: 1, unit: 1)!=0: return false
+	if lo_controls_hit(rows:, hits:, row: 1, unit: 2)!=0xffffffff or lo_controls_hit(rows:, hits:, row: 2, unit: 0)!=0xffffffff: return false
+	if lo_controls_set(rows:, edit hits:, row: 1, unit: 2, value: true) or lo_controls_set(rows:, edit hits:, row: 2, unit: 0, value: true): return false
+	if not lo_controls_set(rows:, edit hits:, row: 1, unit: 1, value: true): return false
+	if lo_controls_hit(rows:, hits:, row: 1, unit: 1)!=1: return false
+	if not lo_controls_all(rows:, hits:, row: 0) or lo_controls_all(rows:, hits:, row: 1) or lo_controls_all(rows:, hits:, row: 2): return false
+	var w: FixedArray[u64,8]=fixed_new()
+	if lo_controls_store(rows:, hits:, units: 3, edit w: w.as_mut_slice())!=8: return false
+	if lo_controls_t_at(s: w.as_slice(), i: 5)!=3 or lo_controls_t_at(s: w.as_slice(), i: 6)!=3 or lo_controls_t_at(s: w.as_slice(), i: 7)!=0: return false
+	if lo_controls_find(rows:, text: b"a", path: b"b")!=0xffffffff: return false
+	return lo_controls_add(edit rows:, edit hits:, text: b"a", path: LoSpan(start: 0, count: 1), flags: b"\x01\x01")==0xffffffff
+
+// A stored hit reads back as 1 for any nonzero flag or a set.
+pub fn test_lo_controls_values() -> bool:
+	var rows: Arena[LoControlRow]=arena_new(0)
+	var hits: Arena[u8]=arena_new(0)
+	if lo_controls_add(edit rows:, edit hits:, text: b"ab", path: LoSpan(start: 0, count: 1), flags: b"\x00\x07")!=0: return false
+	if lo_controls_hit(rows:, hits:, row: 0, unit: 1)!=1 or lo_controls_hit(rows:, hits:, row: 0, unit: 0)!=0: return false
+	if not lo_controls_set(rows:, edit hits:, row: 0, unit: 0, value: true): return false
+	return lo_controls_hit(rows:, hits:, row: 0, unit: 0)==1
+
+// The Wasm replay calls every test through this entry: zero or the failed test.
+@export_abi
+pub fn lo_controls_selftest() -> u32:
+	if not test_lo_controls_roundtrip(): return 1
+	if not test_lo_controls_queries(): return 2
+	if not test_lo_controls_edit(): return 3
+	if not test_lo_controls_add(): return 4
+	if not test_lo_controls_refusals(): return 5
+	if not test_lo_controls_empty(): return 6
+	if not test_lo_controls_storage(): return 7
+	if not test_lo_controls_wide(): return 8
+	if not test_lo_controls_spans(): return 9
+	if not test_lo_controls_values(): return 10
+	return 0

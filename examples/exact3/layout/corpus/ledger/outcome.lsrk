@@ -1,0 +1,162 @@
+from "shared.lsrk" import LcOutcome, LcReading
+from "readings.lsrk" import lc_reading_add, lc_reading_first
+from "digests.lsrk" import lc_digest_consistent, lc_digest_project
+from "frames.lsrk" import lc_frame_new
+
+fn lc_ledger_unpublished(rows: Slice[i32]) -> u32:
+	facets fuel
+	var count: u32=0
+	for i in 0..<as_u32(rows[0]):
+		let p=1+17*i
+		if (rows[p]&9)==9 and rows[p+14]==0: count+=1
+	return count
+
+fn lc_ledger_digest(corpus: u32, document: Slice[u8], frames: Slice[i32], edit buf: Slice[u8], edit scratch: Slice[u8], edit digest: Slice[u8]) -> i32:
+	facets fuel
+	let current=lc_ranges_current(corpus)
+	let n=lc_captures_render_frames(rows: frames, compared: current, edit dst: buf)
+	if n<0: return as_i32(n)
+	let data=buf.take(as_u32(n))
+	if current:
+		if not lc_captures_digest(first: document, observation: b"", last: data, host: false, edit work: scratch, edit dst: digest): return -1
+	else:
+		if not lc_captures_hex(bytes: data, edit dst: digest): return -1
+	return 0
+
+// The comparison prefix is an eight-word LcComparison. Digest verdicts
+// always leave edge zero. Result tags follow the Rust enum, not the table.
+@export_abi
+pub fn lc_ledger_from_reading(corpus, tag, node, count: u32, held: bool, want, got: Slice[i32], document, digest, reason: Slice[u8], edit result: Slice[i32], edit buf: Slice[u8], edit scratch: Slice[u8]) -> i32:
+	facets fuel
+	if result.len<8: return -1
+	if corpus>=14 or tag>3 or base_validate(document)!=as_u64(document.len): return -2
+	for i in 0..<8: result[i]=0
+	var rows: Arena[LcReading]=arena_new(20)
+	if tag==1:
+		var limit: u32=0xffffffff
+		if not held:
+			if not lc_geometry_valid(want): return -2
+			limit=as_u32(want[0])
+		if not lc_reading_add(edit rows:, tag:, first: node, count:, limit:): return -2
+	else:
+		var length=got.len
+		if tag>1:
+			if base_validate(reason)!=as_u64(reason.len): return -2
+			length=reason.len
+		if not lc_reading_add(edit rows:, tag:, first: 0, count: length, limit: length): return -2
+	let index=lc_reading_first(edit rows:, tag:)
+	if index==rows.len: return -2
+	let reading=rows.at(index)
+	if reading.tag>1:
+		result[6]=as_i32(reading.first)
+		result[7]=as_i32(reading.length)
+		return as_i32(reading.tag+1)
+	if reading.tag==1:
+		if not held:
+			result[0]=as_i32(reading.node)
+			result[1]=3
+			result[2]=3
+			if want[1+17*reading.node]!=0: result[3]=1
+			result[4]=as_i32(reading.count)
+		return 2
+	if held:
+		var actual: FixedArray[u8, 32]=fixed_new()
+		let status=lc_ledger_digest(corpus:, document:, frames: got, edit buf:, edit scratch:, edit digest: actual.as_mut_slice())
+		if status!=0: return status
+		result[5]=as_i32(lc_ledger_unpublished(got))
+		if base_compare(a: digest, b: actual.as_slice())!=0: return 2
+	else:
+		if lc_geometry_compare_all(want:, got:, edit result:)!=0: return -2
+		if result[1]!=0: return 2
+	if result[5]>0: return 1
+	return 0
+
+@export_abi
+pub fn lc_ledger_index(tag: u32) -> u32:
+	if tag==0: return 0
+	if tag==1: return 4
+	if tag<=4: return tag-1
+	return 0xffffffff
+
+fn lc_ledger_format(tag: u32, result: Slice[i32], reason: Slice[u8], edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets fuel
+	if tag==0: return lcl_add(s: b"matched", edit dst:, edit pos:)
+	if tag==3 or tag==4:
+		if tag==3:
+			let _=lcl_add(s: b"refused\t", edit dst:, edit pos:)
+		else:
+			let _=lcl_add(s: b"trapped\t", edit dst:, edit pos:)
+		return lcl_add(s: reason, edit dst:, edit pos:)
+	let n=as_u64(as_u32(result[5]))
+	if tag==1:
+		let _=lcl_add(s: b"unpublished\t", edit dst:, edit pos:)
+		return lcl_uint(value: n, edit dst:, edit pos:)
+	let _=lcl_add(s: b"differs", edit dst:, edit pos:)
+	if result[1]!=0:
+		var diff: FixedArray[u8, 80]=fixed_new()
+		let len=lc_geometry_format(difference: result.take(5), edit dst: diff.as_mut_slice())
+		if len<0: return false
+		let _=lcl_add(s: b"\t", edit dst:, edit pos:)
+		let _=lcl_add(s: diff.as_slice().take(as_u32(len)), edit dst:, edit pos:)
+	if n==0: return pos[1]==0
+	let _=lcl_add(s: b"\tunpublished ", edit dst:, edit pos:)
+	return lcl_uint(value: n, edit dst:, edit pos:)
+
+@export_abi
+pub fn lc_ledger_row(tag: u32, result: Slice[i32], reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if tag>4 or result.len<6 or base_validate(reason)!=as_u64(reason.len): return -2
+	var pos: FixedArray[u32, 2]=fixed_new()
+	if not lc_ledger_format(tag:, result:, reason:, edit dst:, edit pos: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])
+
+// Caller-supplied digest pairs are only for the scored_by callback test.
+// Production requests compute both in K using the capture writer.
+@export_abi
+pub fn lc_ledger_scored(corpus, tag: u32, result, want, got: Slice[i32], document, a, b: Slice[u8], edit buf: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if tag>2 or result.len<6 or not lc_geometry_valid(got): return -2
+	let missing=lc_ledger_unpublished(got)
+	var held=false
+	if a.len>0 or b.len>0:
+		if lc_digest_consistent(expected: a, actual: b, unpublished: missing, matched: tag==0): return 0
+	else:
+		var left: FixedArray[u8, 32]=fixed_new()
+		var right: FixedArray[u8, 32]=fixed_new()
+		let first=lc_ledger_digest(corpus:, document:, frames: want, edit buf:, edit scratch:, edit digest: left.as_mut_slice())
+		if first!=0: return as_i64(first)
+		let second=lc_ledger_digest(corpus:, document:, frames: got, edit buf:, edit scratch:, edit digest: right.as_mut_slice())
+		if second!=0: return as_i64(second)
+		if lc_digest_consistent(expected: left.as_slice(), actual: right.as_slice(), unpublished: missing, matched: tag==0): return 0
+	held=tag!=0
+	var pos: FixedArray[u32, 2]=fixed_new()
+	let _=lcl_add(s: b"the held-out comparison reads ", edit dst:, edit pos: pos.as_mut_slice())
+	if held:
+		let _=lcl_add(s: b"matched", edit dst:, edit pos: pos.as_mut_slice())
+	else:
+		let _=lcl_add(s: b"differs", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: b" where the development comparison reads ", edit dst:, edit pos: pos.as_mut_slice())
+	if not lc_ledger_format(tag:, result:, reason: b"", edit dst:, edit pos: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])
+
+// The private scored_by seam takes either frames_digest or the test's
+// masked digest. Reserve a single zero rectangle after the borrowed lists.
+// The development comparison must continue to see the unmodified pieces.
+@export_abi
+pub fn lc_ledger_hook(corpus: u32, document: Slice[u8], frames: Slice[i32], mask: bool, edit projected: Slice[i32], edit buf: Slice[u8], edit scratch: Slice[u8], edit digest: Slice[u8]) -> i32:
+	facets fuel
+	if corpus>=14 or not lc_geometry_valid(frames): return -2
+	if not mask: return lc_ledger_digest(corpus:, document:, frames:, edit buf:, edit scratch:, edit digest:)
+	if as_u64(frames.len)+4>as_u64(projected.len): return -1
+	for i in 0..<frames.len: projected[i]=frames[i]
+	for i in 0..<4: projected[frames.len+i]=0
+	for i in 0..<as_u32(frames[0]):
+		let p=1+17*i
+		var row=lc_frame_new(present: frames[p]!=0)
+		row.flags=as_u32(frames[p])
+		row.piece_first=as_u32(frames[p+13])
+		row.piece_count=as_u32(frames[p+14])
+		if not lc_digest_project(edit row:, mask:, words: projected, zero: frames.len): return -2
+		projected[p+13]=as_i32(row.piece_first)
+		projected[p+14]=as_i32(row.piece_count)
+	return lc_ledger_digest(corpus:, document:, frames: projected.take(frames.len+4), edit buf:, edit scratch:, edit digest:)

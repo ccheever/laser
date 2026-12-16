@@ -1,0 +1,43 @@
+from "contacts.lsrk" import SpaceContact, game_space_contact_order, game_space_first_of, game_space_past
+
+fn game_space_read_contact(data: Slice[u8], at: u32) -> SpaceContact:
+	facets no_gc
+	return SpaceContact(bits: data.read_u64_le(at), id: data.read_u32_le(at+8), face: data.read_u32_le(at+12))
+
+fn game_space_contact_vectors(data: Slice[u8]) -> bool:
+	facets no_gc
+	var rows: FixedArray[SpaceContact, 256]=fixed_new()
+	var p: u32=0
+	while p<data.len:
+		let n=data.read_u32_le(p)
+		p+=4
+		if n>256: return false
+		for i in 0..<n:
+			rows[i]=game_space_read_contact(data:, at: p)
+			p+=16
+		if not game_space_contact_order(edit rows: rows.as_mut_slice(), n:): return false
+		for i in 0..<n:
+			let want=game_space_read_contact(data:, at: p)
+			p+=16
+			let got=rows[i]
+			if got.bits!=want.bits or got.id!=want.id or got.face!=want.face: return false
+	return true
+
+pub fn test_space_contact_winner() -> bool:
+	facets no_gc
+	var one: FixedArray[SpaceContact, 1]=fixed_new()
+	if game_space_contact_order(edit rows: one.as_mut_slice(), n: 2): return false
+	let empty=SpaceContact(bits: 0, id: 0, face: 4)
+	let a=SpaceContact(bits: 0x8000000000000000, id: 0xffffffff, face: 3)
+	let b=SpaceContact(bits: 0, id: 2, face: 1)
+	let c=SpaceContact(bits: 1, id: 1, face: 0)
+	if game_space_first_of(best: empty, next: a, arrival: false).id!=a.id: return false
+	if game_space_first_of(best: a, next: empty, arrival: false).id!=a.id: return false
+	if game_space_first_of(best: a, next: b, arrival: false).id!=b.id: return false
+	if game_space_first_of(best: b, next: a, arrival: false).id!=b.id: return false
+	if game_space_first_of(best: a, next: b, arrival: true).id!=a.id: return false
+	if game_space_first_of(best: c, next: b, arrival: true).id!=b.id: return false
+	if game_space_first_of(best: b, next: c, arrival: false).id!=b.id: return false
+	if game_space_past(best: empty, start: 1.0): return false
+	if game_space_past(best: a, start: 0.0): return false
+	return game_space_past(best: b, start: f64_from_bits(1))

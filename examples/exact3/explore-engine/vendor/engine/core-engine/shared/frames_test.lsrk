@@ -1,0 +1,107 @@
+from "scope.lsrk" import ce_snapshot_scope_read
+from "frames.lsrk" import CeDevFrame, CeFrameBinding, ce_frame_push, ce_frame_get, ce_frame_put, ce_frame_lookup, ce_frame_export
+
+fn ce_example_frame(tag, prev: u32) -> CeDevFrame:
+	return CeDevFrame(tag:,prev:,region:39,position:23,value:91,key_text:7,key_value:8,def_id:12,slot:13,caller:14,bindings:0)
+
+@export_abi
+fn test_ce_lexical_shadow() -> bool:
+	var frames: Arena[CeDevFrame]=arena_new(0)
+	var bindings: Arena[CeFrameBinding]=arena_new(0)
+	if ce_frame_lookup(edit frames:,edit bindings:,leaf:0,kind:4,key:0)!=0: return false
+	if ce_frame_push(edit frames:,item:ce_example_frame(tag:0,prev:0))!=1: return false
+	if ce_frame_push(edit frames:,item:ce_example_frame(tag:3,prev:1))!=2: return false
+	if ce_frame_push(edit frames:,item:ce_example_frame(tag:1,prev:2))!=3: return false
+	if ce_frame_push(edit frames:,item:ce_example_frame(tag:2,prev:1))!=4: return false
+	var old: u32=99
+	if not ce_frame_put(edit frames:,edit bindings:,leaf:1,kind:4,key:0,payload:11,edit old:) or old!=0: return false
+	if not ce_frame_put(edit frames:,edit bindings:,leaf:2,kind:5,key:0,payload:15,edit old:): return false
+	if not ce_frame_put(edit frames:,edit bindings:,leaf:2,kind:6,key:0,payload:16,edit old:): return false
+	if not ce_frame_put(edit frames:,edit bindings:,leaf:3,kind:4,key:0,payload:17,edit old:): return false
+	if not ce_frame_put(edit frames:,edit bindings:,leaf:3,kind:4,key:1,payload:18,edit old:): return false
+	if not ce_frame_put(edit frames:,edit bindings:,leaf:3,kind:4,key:0,payload:19,edit old:) or old!=17: return false
+	if bindings.len!=5: return false
+	if ce_frame_lookup(edit frames:,edit bindings:,leaf:3,kind:4,key:0)!=19: return false
+	if ce_frame_lookup(edit frames:,edit bindings:,leaf:3,kind:4,key:1)!=18: return false
+	if ce_frame_lookup(edit frames:,edit bindings:,leaf:4,kind:4,key:0)!=11: return false
+	if ce_frame_lookup(edit frames:,edit bindings:,leaf:4,kind:5,key:0)!=0: return false
+	if ce_frame_lookup(edit frames:,edit bindings:,leaf:3,kind:5,key:0)!=15: return false
+	if ce_frame_lookup(edit frames:,edit bindings:,leaf:3,kind:6,key:0)!=16: return false
+	let frame=ce_frame_get(edit frames:,leaf:3)
+	return frame.key_text==7 and frame.key_value==8 and frame.bindings==5
+
+@export_abi
+fn test_ce_lexical_boundary() -> bool:
+	var frames: Arena[CeDevFrame]=arena_new(0)
+	var bindings: Arena[CeFrameBinding]=arena_new(0)
+	var bad=ce_example_frame(tag:1,prev:0)
+	bad.bindings=1
+	if ce_frame_push(edit frames:,item:bad)!=0: return false
+	if ce_frame_push(edit frames:,item:ce_example_frame(tag:4,prev:0))!=0: return false
+	if ce_frame_push(edit frames:,item:ce_example_frame(tag:3,prev:1))!=0: return false
+	if ce_frame_push(edit frames:,item:ce_example_frame(tag:2,prev:0))!=1: return false
+	var old: u32=33
+	for i in 0..<8:
+		if i!=4:
+			if ce_frame_put(edit frames:,edit bindings:,leaf:1,kind:i,key:0,payload:1,edit old:): return false
+	if ce_frame_put(edit frames:,edit bindings:,leaf:1,kind:4,key:0,payload:0,edit old:): return false
+	if old!=33 or bindings.len!=0: return false
+	if not ce_frame_put(edit frames:,edit bindings:,leaf:1,kind:4,key:2,payload:1,edit old:): return false
+	var links: FixedArray[u32,7]=fixed_new()
+	var values: FixedArray[u32,1]=fixed_new()
+	var pairs: FixedArray[u32,4]=fixed_new()
+	if ce_frame_export(edit frames:,edit bindings:,edit links:links.as_mut_slice().take_mut(6),edit payloads:values.as_mut_slice(),edit pairs:pairs.as_mut_slice()): return false
+	if ce_frame_export(edit frames:,edit bindings:,edit links:links.as_mut_slice(),edit payloads:values.as_mut_slice().take_mut(0),edit pairs:pairs.as_mut_slice()): return false
+	if ce_frame_export(edit frames:,edit bindings:,edit links:links.as_mut_slice(),edit payloads:values.as_mut_slice(),edit pairs:pairs.as_mut_slice().take_mut(3)): return false
+	if links[0]!=0 or values[0]!=0 or pairs[0]!=0: return false
+	if not ce_frame_export(edit frames:,edit bindings:,edit links:links.as_mut_slice(),edit payloads:values.as_mut_slice(),edit pairs:pairs.as_mut_slice()): return false
+	if links[0]!=2 or links[1]!=0 or links[2]!=39 or links[3]!=23 or links[4]!=12 or links[5]!=13 or links[6]!=14: return false
+	return values[0]==91 and pairs[0]==1 and pairs[1]==4 and pairs[2]==2 and pairs[3]==1
+
+@export_abi
+fn ce_probe_frames(op, leaf, kind: u32) -> u32:
+	var frames: Arena[CeDevFrame]=arena_new(0)
+	var bindings: Arena[CeFrameBinding]=arena_new(0)
+	if ce_frame_push(edit frames:,item:ce_example_frame(tag:3,prev:0))!=1: return 0
+	if op==0:
+		let row=ce_frame_get(edit frames:,leaf:)
+		return row.region
+	if op==1:
+		var old: u32=0
+		if ce_frame_put(edit frames:,edit bindings:,leaf:,kind:,key:0,payload:1,edit old:): return 1
+		return 0
+	return ce_frame_lookup(edit frames:,edit bindings:,leaf:,kind:,key:0)
+
+// A row outside a component cannot supply a component argument, even
+// if a foreign producer accidentally lends an argument binding there.
+@export_abi
+fn test_ce_lexical_wrong_scope() -> bool:
+	var frames: Arena[CeDevFrame]=arena_new(0)
+	var bindings: Arena[CeFrameBinding]=arena_new(0)
+	var row=ce_example_frame(tag:0,prev:0)
+	row.bindings=1
+	if not frames.push(row): return false
+	if not bindings.push(CeFrameBinding(prev:0,frame:1,kind:5,key:0,payload:1)): return false
+	return ce_frame_lookup(edit frames:,edit bindings:,leaf:1,kind:5,key:0)==0
+
+@export_abi
+fn test_ce_lexical_snapshot_consumer() -> bool:
+	var frames: Arena[CeDevFrame]=arena_new(0)
+	var bindings: Arena[CeFrameBinding]=arena_new(0)
+	if ce_frame_push(edit frames:,item:ce_example_frame(tag:3,prev:0))!=1: return false
+	if ce_frame_push(edit frames:,item:ce_example_frame(tag:1,prev:1))!=2: return false
+	if ce_frame_push(edit frames:,item:ce_example_frame(tag:2,prev:2))!=3: return false
+	var old: u32=0
+	if not ce_frame_put(edit frames:,edit bindings:,leaf:1,kind:5,key:5,payload:24,edit old:): return false
+	if not ce_frame_put(edit frames:,edit bindings:,leaf:1,kind:6,key:5,payload:25,edit old:): return false
+	if not ce_frame_put(edit frames:,edit bindings:,leaf:2,kind:4,key:5,payload:26,edit old:): return false
+	var links: FixedArray[u32,21]=fixed_new()
+	var values: FixedArray[u32,3]=fixed_new()
+	var pairs: FixedArray[u32,12]=fixed_new()
+	if not ce_frame_export(edit frames:,edit bindings:,edit links:links.as_mut_slice(),edit payloads:values.as_mut_slice(),edit pairs:pairs.as_mut_slice()): return false
+	for i in 4..<7:
+		let value=ce_frame_lookup(edit frames:,edit bindings:,leaf:3,kind:i,key:5)
+		let read=ce_snapshot_scope_read(frames:links.as_slice(),payloads:values.as_slice(),bindings:pairs.as_slice(),leaf:3,query:i,key:5,rooted:false)
+		if read!=as_i64(value) or value==0: return false
+	if ce_snapshot_scope_read(frames:links.as_slice(),payloads:values.as_slice(),bindings:pairs.as_slice(),leaf:3,query:2,key:1,rooted:false)!=23: return false
+	return ce_snapshot_scope_read(frames:links.as_slice(),payloads:values.as_slice(),bindings:pairs.as_slice(),leaf:3,query:3,key:0,rooted:false)==91

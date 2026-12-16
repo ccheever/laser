@@ -1,0 +1,179 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_ast_extend, cs_ast_field
+from "expanded.lsrk" import CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_live, cs_expanded_publish, cs_expanded_retain, cs_instance_add
+
+const CS_V_NONE: u32=4294967295
+
+// The frame owns the unconsumed portion of a child list. Use frames
+// splice their children into the enclosing list. Element frames fold
+// the list into a new Element with its declaring instance.
+record CsExpandFrame:
+  next: u32
+  end: u32
+  instance: u32
+  element: u32
+  first: u32
+  depth: u32
+
+record CsExpandLengths:
+  rows: u32
+  cells: u32
+  ranges: u32
+  edges: u32
+  count: u32
+
+fn cs_v_push(edit work: CsExpandLengths, edit nodes: Arena[u32], node: u32) -> bool:
+  if work.count==nodes.len:
+    if not nodes.push(node): return false
+  else:
+    nodes[work.count]=node
+  work.count=work.count+1
+  return true
+
+fn cs_v_list(edit work: CsExpandLengths, edit nodes: Arena[u32], first: u32, edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32]) -> u32:
+  let id=work.ranges
+  if id>=kinds.len or id>=ranges.len/2 or work.edges>edges.len or first>work.count: return CS_V_NONE
+  let n=work.count-first
+  if n>edges.len-work.edges: return CS_V_NONE
+  ranges[id*2]=work.edges
+  for i in 0..<n: edges[work.edges+i]=nodes.at(first+i)
+  work.edges=work.edges+n
+  work.ranges=id+1
+  ranges[id*2+1]=work.edges
+  kinds[id]=1
+  work.count=first
+  return id
+
+fn cs_v_copy(edit work: CsExpandLengths, edit rows: Slice[u32], edit cells: Slice[u64], source: CsAstEntry, field, value, instance: u32) -> u32:
+  let id=work.rows
+  let n=source.end-source.start
+  let start=work.cells
+  if field>=n or id>=rows.len/4 or start>cells.len or n>cells.len-start: return CS_V_NONE
+  for i in 0..<n: cells[start+i]=cells[source.start+i]
+  cells[start+field]=as_u64(value)
+  if source.kind==54 and source.tag==0: cells[start+5]=as_u64(instance)
+  rows[4*id]=source.kind
+  rows[4*id+1]=source.tag
+  rows[4*id+2]=start
+  rows[4*id+3]=start+n
+  work.rows=id+1
+  work.cells=start+n
+  return id
+
+fn cs_v_contains(list: Slice[u32], value: u32) -> bool:
+  for i in 0..<list.len:
+    if list[i]==value: return true
+  return false
+
+fn cs_v_same(a, b: u32, ranges: Slice[u32], text: Slice[u8]) -> bool:
+  let i=ranges[2*a]
+  let j=ranges[2*b]
+  let n=ranges[2*a+1]-i
+  if n!=ranges[2*b+1]-j: return false
+  for k in 0..<n:
+    if text[i+k]!=text[j+k]: return false
+  return true
+
+fn cs_v_find(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], text: Slice[u8], name: u32) -> u32:
+  let file=entries.at(lease.root)
+  let count=file.count
+  for i in 0..<count:
+    let edge=links.at(file.first+i)
+    if edge.field!=26: continue
+    let row=entries.at(edge.child)
+    if cs_v_same(a: name, b: as_u32(cells[row.start]), ranges:, text:): return edge.child
+  return CS_V_NONE
+
+// Reject a child that requires substitution or lifting. A pending
+// pass leaves the original lease readable and no expanded view sealed.
+fn cs_v_plain(row: CsAstEntry, cells: Slice[u64], ranges: Slice[u32]) -> bool:
+  if cells[row.start+4]!=0: return false
+  for i in 1..<16:
+    if i==4: continue
+    let range=as_u32(cells[row.start+i])
+    if ranges[range*2]!=ranges[range*2+1]: return false
+  return true
+
+// Full and verification modes inline all plain uses. In selective
+// mode component IDs select bodies. With restrict_sites enabled, use
+// IDs additionally select individual authored calls in those bodies.
+pub fn cs_expand_views(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], text: Slice[u8], compiled, sites: Slice[u32], restrict_sites: bool) -> u32:
+  if not cs_expanded_live(view:, lease:) or view.sealed!=0 or lease.revision!=0 or lease.generation==0: return 3
+  if view.instances!=1 or instances.len!=1 or calls.len!=0 or entries.len!=lease.rows: return 3
+  if lease.rows>rows.len/4 or lease.cells>cells.len or lease.ranges>ranges.len/2 or lease.ranges>kinds.len or lease.edges>edges.len or lease.bytes>text.len: return 3
+  if cs_ast_field(lease:, edit entries:, cells:, node: lease.root, field: 1)!=4294967295: return 4
+  let root=entries.at(view.original)
+  let list=as_u32(cells[root.start+16])
+  var frame=CsExpandFrame(next: ranges[2*list], end: ranges[2*list+1], instance: 0, element: CS_V_NONE, first: 0, depth: 0)
+  var work=CsExpandLengths(rows: lease.rows, cells: lease.cells, ranges: lease.ranges, edges: lease.edges, count: 0)
+  var stack: Arena[CsExpandFrame]=arena_new(0)
+  var nodes: Arena[u32]=arena_new(0)
+  var top: u32=0
+  while true:
+    if frame.next==frame.end:
+      if top==0: break
+      if frame.element!=CS_V_NONE:
+        let children=cs_v_list(edit work:, edit nodes:, first: frame.first, edit ranges:, edit kinds:, edit edges:)
+        if children==CS_V_NONE: return 2
+        let element=entries.at(frame.element)
+        let copy=cs_v_copy(edit work:, edit rows:, edit cells:, source: element, field: 3, value: children, instance: frame.instance)
+        if copy==CS_V_NONE or not cs_v_push(edit work:, edit nodes:, node: copy): return 2
+      top-=1
+      frame=stack.at(top)
+      continue
+    let node=edges[frame.next]
+    frame.next=frame.next+1
+    let item=entries.at(node)
+    if item.tag==7: continue
+    if item.tag==8:
+      if not cs_v_push(edit work:, edit nodes:, node:): return 2
+      continue
+    var child=frame
+    child.first=work.count
+    var seq=CS_V_NONE
+    if item.tag==0:
+      if frame.depth>=256: return 4
+      seq=as_u32(cells[item.start+3])
+      child.element=node
+      child.depth=frame.depth+1
+    else if item.tag==1:
+      let name=as_u32(cells[item.start])
+      let target=cs_v_find(lease:, edit entries:, edit links:, cells:, ranges:, text:, name:)
+      if target==CS_V_NONE: return 4
+      let children=as_u32(cells[item.start+2])
+      if ranges[children*2]!=ranges[children*2+1]: return 4
+      let retained=view.mode==2 and cs_v_contains(list: compiled, value: target) and (not restrict_sites or cs_v_contains(list: sites, value: node))
+      let component=entries.at(target)
+      if not retained:
+        let args=as_u32(cells[item.start+1])
+        if ranges[args*2]!=ranges[args*2+1] or not cs_v_plain(row: component, cells:, ranges:): return 4
+        var ancestor=frame.instance
+        while ancestor!=CS_V_NONE:
+          let parent=instances.at(ancestor)
+          if parent.component==target: return 4
+          ancestor=parent.parent
+      let index=cs_instance_add(edit view:, lease:, edit entries:, cells:, edit instances:, component: target, parent: frame.instance, span: item.site)
+      if index==CS_V_NONE: return 2
+      if retained:
+        if not cs_expanded_retain(edit view:, lease:, edit entries:, cells:, edit calls:, node:, instance: index): return 2
+        if not cs_v_push(edit work:, edit nodes:, node:): return 2
+        continue
+      child.instance=index
+      child.element=CS_V_NONE
+      seq=as_u32(cells[component.start+16])
+    else:
+      return 4
+    child.next=ranges[seq*2]
+    child.end=ranges[seq*2+1]
+    if top==stack.len:
+      if not stack.push(frame): return 2
+    else:
+      stack[top]=frame
+    top+=1
+    frame=child
+  let body=cs_v_list(edit work:, edit nodes:, first: 0, edit ranges:, edit kinds:, edit edges:)
+  if body==CS_V_NONE: return 2
+  let expanded=cs_v_copy(edit work:, edit rows:, edit cells:, source: root, field: 16, value: body, instance: 0)
+  if expanded==CS_V_NONE: return 2
+  if not cs_ast_extend(edit lease:, edit entries:, edit links:, rows: rows.take(4*work.rows), cells: cells.take(work.cells), ranges: ranges.take(2*work.ranges), kinds: kinds.take(work.ranges), edges: edges.take(work.edges), text: text.take(lease.bytes)): return 2
+  if not cs_expanded_publish(edit view:, lease:, edit entries:, edit links:, edit owners:, root: expanded): return 3
+  return 0

@@ -1,4 +1,6 @@
-from "machine.lsrk" import gc_frames_compared, GcFramesPicture, GcFramesAllocation, gc_frames_show, gc_frames_allocate, gc_frames_drop_copy, gc_frames_restage
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_new, gc_buffer_find, gc_buffer_retain
+from "boxes.lsrk" import GcLookBox, GcLookLife
+from "machine.lsrk" import gc_frames_candidate, gc_frames_compared, GcFramesPicture, GcFramesAllocation, gc_frames_show, gc_frames_allocate, gc_frames_drop_copy, gc_frames_restage
 from "cleanup.lsrk" import GcFramesRelease, gc_frames_cleanup
 
 fn gc_frames_compare_run(route: u32, full, seed: bool, trace: Slice[u8]) -> bool:
@@ -23,7 +25,7 @@ fn gc_frames_compare_run(route: u32, full, seed: bool, trace: Slice[u8]) -> bool
 
 // The active stack is in reverse index order, as in the allocating
 // game. Re-entering a partially drained scope sees the consumed slot.
-fn gc_frames_drain_scopes(edit rows: Arena[GcFramesAllocation], edit active: u32) -> bool:
+fn gc_frames_drain_scopes(edit pool: GcLookPool, edit buffers: Arena[GcLookBuffer], edit drops: Arena[u64], edit rows: Arena[GcFramesAllocation], edit active: u32) -> bool:
 	facets fuel
 	while active>0:
 		let i=rows.len-active
@@ -35,57 +37,61 @@ fn gc_frames_drain_scopes(edit rows: Arena[GcFramesAllocation], edit active: u32
 			index=req.index
 			action=req.action
 			if action==1:
-				let ok=gc_frames_drop_copy(edit row:, staged: true)
+				let ok=gc_frames_drop_copy(edit pool:, edit buffers:, edit drops:, edit row:, staged: true)
 				rows[i]=row
 				if not ok: return false
 			if action==7: return false
 		active=active-1
 	return true
 
-fn gc_frames_matches_allocations(rows: Arena[GcFramesAllocation], trace: Slice[u8], edit pos: u32) -> bool:
+fn gc_frames_matches_allocations(edit buffers: Arena[GcLookBuffer], rows: Arena[GcFramesAllocation], trace: Slice[u8], edit pos: u32) -> bool:
 	facets fuel
 	for i in 0..<rows.len:
 		let row=rows.at(i)
-		if row.holders!=as_u32(trace[pos]) or row.events!=as_u32(trace[pos+1]): return false
-		if row.events>0 and row.first!=as_u32(trace[pos+2]): return false
-		if row.events>1 and row.second!=as_u32(trace[pos+3]): return false
+		if gc_buffer_find(edit rows: buffers, token: row.token).claims!=as_u64(trace[pos]) or row.events!=as_u32(trace[pos+1]): return false
+		if row.events>0 and row.first!=as_u64(trace[pos+2]): return false
+		if row.events>1 and row.second!=as_u64(trace[pos+3]): return false
 		pos=pos+2+row.events
 	return true
 
 fn gc_frames_retry_run(n: u32, changed, again: bool, seed: u32, trace: Slice[u8]) -> bool:
 	facets fuel
+	var pool=gc_buffer_new(1024)
+	var buffers: Arena[GcLookBuffer]=arena_new(0)
+	var drops: Arena[u64]=arena_new(0)
 	var rows: Arena[GcFramesAllocation]=arena_new(0)
-	if not gc_frames_allocate(edit rows:, n:): return false
+	if not gc_frames_allocate(edit pool:, edit buffers:, edit rows:, n:): return false
 	var active=n
 	var pos: u32=0
-	if gc_frames_drain_scopes(edit rows:, edit active:): return false
-	if not gc_frames_matches_allocations(rows:, trace:, edit pos:): return false
+	if gc_frames_drain_scopes(edit pool:, edit buffers:, edit drops:, edit rows:, edit active:): return false
+	if not gc_frames_matches_allocations(edit buffers:, rows:, trace:, edit pos:): return false
 	if seed==1: active=0
 	if seed==2:
 		var duplicate=rows.at(0)
-		duplicate.staged=true
-		duplicate.holders+=1
+		duplicate.staged=duplicate.published
+		duplicate.staged.serial=0
+		if not gc_buffer_retain(edit rows: buffers, token: duplicate.token): return false
 		rows[0]=duplicate
 	if again:
 		var second=rows.at(1)
-		second.panic=true
+		second.life.armed=true
 		rows[1]=second
-		if gc_frames_drain_scopes(edit rows:, edit active:): return false
-		if not gc_frames_matches_allocations(rows:, trace:, edit pos:): return false
-	if not gc_frames_drain_scopes(edit rows:, edit active:): return false
+		if gc_frames_drain_scopes(edit pool:, edit buffers:, edit drops:, edit rows:, edit active:): return false
+		if not gc_frames_matches_allocations(edit buffers:, rows:, trace:, edit pos:): return false
+	if not gc_frames_drain_scopes(edit pool:, edit buffers:, edit drops:, edit rows:, edit active:): return false
 	if changed:
 		for i in 0..<n:
-			var candidate=GcFramesAllocation(holders: 1, staged: true, published: false, panic: false, events: 0, first: 0, second: 0)
-			if not gc_frames_restage(prior: rows.at(i), edit candidate:, old: i, fresh: i+n): return false
-			if candidate.holders!=0 or candidate.events!=1 or candidate.first!=0: return false
-	if not gc_frames_matches_allocations(rows:, trace:, edit pos:): return false
-	if not gc_frames_drain_scopes(edit rows:, edit active:): return false
-	if not gc_frames_matches_allocations(rows:, trace:, edit pos:): return false
+			var candidate=gc_frames_candidate(edit pool:, edit buffers:, value: as_u64(i+n), armed: false)
+			if not gc_frames_restage(edit pool:, edit buffers:, edit drops:, prior: rows.at(i), edit candidate:): return false
+			if gc_buffer_find(edit rows: buffers, token: candidate.token).claims!=0 or candidate.events!=1 or candidate.first!=0: return false
+	if not gc_frames_matches_allocations(edit buffers:, rows:, trace:, edit pos:): return false
+	if not gc_frames_drain_scopes(edit pool:, edit buffers:, edit drops:, edit rows:, edit active:): return false
+	if not gc_frames_matches_allocations(edit buffers:, rows:, trace:, edit pos:): return false
 	for i in 0..<n:
 		var row=rows.at(i)
-		if not gc_frames_drop_copy(edit row:, staged: false): return false
+		if not gc_frames_drop_copy(edit pool:, edit buffers:, edit drops:, edit row:, staged: false): return false
 		rows[i]=row
-	if not gc_frames_matches_allocations(rows:, trace:, edit pos:): return false
+	if not gc_frames_matches_allocations(edit buffers:, rows:, trace:, edit pos:): return false
 	return pos==trace.len
 
 pub fn test_gc_frames_machine_edges() -> bool:
@@ -96,28 +102,45 @@ pub fn test_gc_frames_machine_edges() -> bool:
 	image.value=1
 	if not gc_frames_show(edit image:, route: 3, value: 3, interrupt: true, clear_abort: false): return false
 	if image.place!=2 or image.value!=3 or image.deadline!=13: return false
+	var pool=gc_buffer_new(1024)
+	var buffers: Arena[GcLookBuffer]=arena_new(0)
+	var drops: Arena[u64]=arena_new(0)
 	var rows: Arena[GcFramesAllocation]=arena_new(1)
-	if gc_frames_allocate(edit rows:, n: 1): return false
+	if gc_frames_allocate(edit pool:, edit buffers:, edit rows:, n: 1): return false
 	var full: Arena[GcFramesAllocation]=arena_new(0)
-	if not gc_frames_allocate(edit rows: full, n: 1): return false
+	if not gc_frames_allocate(edit pool:, edit buffers:, edit rows: full, n: 1): return false
 	var row=full.at(0)
-	if gc_frames_drop_copy(edit row:, staged: false): return false
-	if row.holders!=1 or row.first!=1 or not row.staged or row.published: return false
-	if not gc_frames_drop_copy(edit row:, staged: false): return false
-	if row.holders!=1 or row.events!=1: return false
-	if not gc_frames_drop_copy(edit row:, staged: true): return false
+	if gc_frames_drop_copy(edit pool:, edit buffers:, edit drops:, edit row:, staged: false): return false
+	if gc_buffer_find(edit rows: buffers, token: row.token).claims!=1 or row.first!=1 or row.staged.token==0 or row.published.token!=0: return false
+	if not gc_frames_drop_copy(edit pool:, edit buffers:, edit drops:, edit row:, staged: false): return false
+	if gc_buffer_find(edit rows: buffers, token: row.token).claims!=1 or row.events!=1: return false
+	if not gc_frames_drop_copy(edit pool:, edit buffers:, edit drops:, edit row:, staged: true): return false
 	full[0]=row
-	var next=GcFramesAllocation(holders: 1, staged: true, published: false, panic: true, events: 0, first: 0, second: 0)
-	if gc_frames_restage(prior: row, edit candidate: next, old: 1, fresh: 2): return false
-	if next.holders!=1: return false
-	var prior=full.at(0)
-	prior.published=true
-	prior.holders=1
-	if gc_frames_restage(prior:, edit candidate: next, old: 1, fresh: 2): return false
-	if next.holders!=0 or next.panic: return false
+	var next=gc_frames_candidate(edit pool:, edit buffers:, value: 2, armed: true)
+	if gc_frames_restage(edit pool:, edit buffers:, edit drops:, prior: row, edit candidate: next): return false
+	if gc_buffer_find(edit rows: buffers, token: next.token).claims!=1: return false
+	var live: Arena[GcFramesAllocation]=arena_new(0)
+	if not gc_frames_allocate(edit pool:, edit buffers:, edit rows: live, n: 1): return false
+	let prior=live.at(0)
+	if gc_frames_restage(edit pool:, edit buffers:, edit drops:, prior:, edit candidate: next): return false
+	if gc_buffer_find(edit rows: buffers, token: next.token).claims!=0 or next.life.armed: return false
 	if gc_frames_show(edit image:, route: 4, value: 7, interrupt: false, clear_abort: false): return false
 	if image.serial!=3: return false
 	if gc_frames_compared(old: 6, fresh: 6, interrupt: true)!=0: return false
 	if gc_frames_compared(old: 1, fresh: 2, interrupt: true)!=2: return false
 	if gc_frames_compared(old: 1, fresh: 2, interrupt: false)!=1: return false
-	return row.second==0 and row.events==2 and row.holders==0
+	return row.second==0 and row.events==2 and gc_buffer_find(edit rows: buffers, token: row.token).claims==0
+
+pub fn test_gc_frames_machine_limit() -> bool:
+	facets fuel
+	var image=GcFramesPicture(serial: 1, place: 0, count: 3, value: 1, sibling: 7, deadline: 0, breaks: 2, pending: 1, interrupted: false)
+	if not gc_frames_show(edit image:, route: 0, value: 2, interrupt: true, clear_abort: true): return false
+	if not image.interrupted or image.value!=1: return false
+	var pool=gc_buffer_new(2)
+	var buffers: Arena[GcLookBuffer]=arena_new(0)
+	var drops: Arena[u64]=arena_new(0)
+	var rows: Arena[GcFramesAllocation]=arena_new(0)
+	if not gc_frames_allocate(edit pool:, edit buffers:, edit rows:, n: 1): return false
+	var candidate=gc_frames_candidate(edit pool:, edit buffers:, value: 99, armed: false)
+	if gc_frames_allocate(edit pool:, edit buffers:, edit rows:, n: 1): return false
+	return gc_frames_restage(edit pool:, edit buffers:, edit drops:, prior: rows.at(0), edit candidate:)

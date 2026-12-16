@@ -1,3 +1,4 @@
+from "requests.lsrk" import CCCapture, CCRoot
 @export_abi
 pub fn cc_capture(action: u32, active: bool, held, charge: u64) -> u64:
 	return cc_capture_mode(checked: false, action:, active:, held:, charge:)
@@ -56,3 +57,35 @@ pub fn cc_instrument(event: u32, dirty, active, root, counter: bool, iteration: 
 	if event==3 and active and counter: return 3
 	if event==4 and counter and iteration<9: return 4
 	return 0
+
+// The host supplies thread-local backing and forwards poll results.
+// The active flag is sampled at flush, not when the future is polled.
+@export_abi
+pub fn cc_capture_event(event: u32, checked: bool, charge: u64, edit state: Slice[CCCapture]) -> u64:
+	requires state.len==1
+	if event==0:
+		state[0].active=1
+		state[0].instructions=0
+	if event==1:
+		let total=cc_capture_mode(checked:,action: 1,active: true,held: state[0].instructions,charge:)
+		state[0].instructions=total
+	if event==2: state[0].active=0
+	if event==3: return as_u64(state[0].active)
+	return state[0].instructions
+
+@export_abi
+pub fn cc_root(event: u32, dirty, active, known, checked: bool, slot, generation: u32, width, height: i32, edit state: Slice[CCRoot]) -> u32:
+	requires state.len==1
+	var present=known
+	if event==2: present=state[0].present!=0
+	let effect=cc_instrument(event:,dirty:,active:,root: present,counter: false,iteration: 0)
+	if effect==1:
+		state[0].present=1
+		state[0].slot=slot
+		state[0].generation=generation
+		state[0].width=width
+		state[0].height=height
+	if effect==2:
+		let value=cc_dirty_mode(checked:, dirty:, active:, root: true, width: state[0].width)
+		state[0].widened=value
+	return effect

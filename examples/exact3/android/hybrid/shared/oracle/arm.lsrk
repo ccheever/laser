@@ -1,0 +1,48 @@
+@export_abi
+pub fn test_ah_arm_transaction() -> bool:
+	var a: FixedArray[u64,5]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	if not ah_alarm_stage(edit bank:a.as_mut_slice(),present:true,owner:7,now:0x8000000000000000,due:0x7ff0000000000000,tolerance:0x7ff800000000002a): return false
+	if not ah_alarm_read(bank:a.as_slice(),edit dst:b.as_mut_slice()): return false
+	if b[0]!=7 or b[1]!=0x8000000000000000 or b[2]!=0x7ff0000000000000: return false
+	if ah_alarm_release(edit bank:a.as_mut_slice(),scheduled:1): return false
+	if ah_alarm_post(edit bank:a.as_mut_slice(),token:8,edit dst:b.as_mut_slice()): return false
+	if a[0]!=1 or a[1]!=7: return false
+	if not ah_alarm_post(edit bank:a.as_mut_slice(),token:7,edit dst:b.as_mut_slice()): return false
+	if b[0]!=7 or b[1]!=0x8000000000000000 or b[2]!=0x7ff0000000000000 or b[3]!=0x7ff800000000002a: return false
+	if a[0]!=0 or a[1]!=0: return false
+	if ah_alarm_post(edit bank:a.as_mut_slice(),token:0,edit dst:b.as_mut_slice()): return false
+	if ah_alarm_read(bank:a.as_slice(),edit dst:b.as_mut_slice()): return false
+	if not ah_alarm_stage(edit bank:a.as_mut_slice(),present:true,owner:0,now:0,due:0,tolerance:0): return false
+	if not ah_alarm_release(edit bank:a.as_mut_slice(),scheduled:0): return false
+	a[0]=1
+	if ah_alarm_stage(edit bank:a.as_mut_slice(),present:false,owner:8,now:0,due:0,tolerance:0) and a[1]!=0: return false
+	return a[0]==0 and a[1]==0
+
+@export_abi
+pub fn test_ah_arm_short() -> bool:
+	var a: FixedArray[u64,5]=fixed_new()
+	var b: FixedArray[u64,4]=fixed_new()
+	var c: FixedArray[u64,3]=fixed_new()
+	var d: FixedArray[u64,2]=fixed_new()
+	if ah_alarm_stage(edit bank:b.as_mut_slice(),present:true,owner:0,now:0,due:0,tolerance:0): return false
+	b[0]=1
+	if ah_alarm_read(bank:b.as_slice(),edit dst:c.as_mut_slice()): return false
+	if ah_alarm_post(edit bank:b.as_mut_slice(),token:0,edit dst:a.as_mut_slice()): return false
+	if ah_alarm_release(edit bank:b.as_mut_slice(),scheduled:0): return false
+	if not ah_alarm_stage(edit bank:a.as_mut_slice(),present:true,owner:1,now:2,due:3,tolerance:4): return false
+	if ah_alarm_read(bank:a.as_slice(),edit dst:d.as_mut_slice()): return false
+	if not ah_alarm_read(bank:a.as_slice(),edit dst:c.as_mut_slice()): return false
+	if ah_alarm_post(edit bank:a.as_mut_slice(),token:1,edit dst:c.as_mut_slice()): return false
+	if a[0]!=1 or a[1]!=1: return false
+	if not ah_alarm_release(edit bank:a.as_mut_slice(),scheduled:0): return false
+	return a[0]==0 and a[1]==0
+
+@export_abi
+pub fn test_ah_arm_owner() -> bool:
+	var s=ah_arm_create()
+	if s.occupied or s.owner!=0: return false
+	ah_arm_install(edit s:,owner:0xffffffffffffffff)
+	if ah_arm_take(edit s:,token:0) or not s.occupied: return false
+	if not ah_arm_take(edit s:,token:0xffffffffffffffff) or s.occupied or s.owner!=0: return false
+	return not ah_arm_take(edit s:,token:0)

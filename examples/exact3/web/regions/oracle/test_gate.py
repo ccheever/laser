@@ -31,6 +31,34 @@ class Comparison(unittest.TestCase):
         for key in ("scoped","adapter_observations","loading"):
             self.assertIn(key+" failed",integrate.differences(self.stock,dict(self.adapter,**{key:self.stock["web"]})))
 
+    def test_nested_browser_server(self):
+        output="""     Running tests/browser_fixture.rs (fixture)
+
+running 2 tests
+test std_site ... ignored
+test active ... FAILED
+failures:
+
+---- active stdout ----
+running 1 test
+test std_site ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 10 filtered out
+
+failures:
+    active
+
+test result: FAILED. 0 passed; 1 failed; 1 ignored; 0 filtered out
+   Doc-tests exact_static_web
+
+running 1 test
+test example ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored
+"""
+        self.assertEqual(integrate.summarize(output,"cargo",101),dict(
+            command="cargo",code=101,suites=2,passed=1,failed=1,ignored=1,failed_tests=["active"]))
+        with self.assertRaises(RuntimeError):
+            integrate.summarize(output.split("failures:\n    active")[0],"cargo",101)
+
     def test_fixed_inventory(self):
         bindings=integrate.source_bindings()
         integrate.check_bindings(bindings)

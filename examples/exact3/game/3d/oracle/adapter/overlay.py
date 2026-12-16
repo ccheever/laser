@@ -320,8 +320,10 @@ def integrate(run,work,tree):
     cluster_tests["recordings"]=recordings(run,work,game)
     cluster_tests['example']=page(run,work,game)
     import seams
+    from .consumers import audit
+    consumers=audit(work)
     shared=seams.exercise(run,game)
-    return dict(profile='release',shared_refusals=shared,packages=counts,receiver_dependents=dependents,shader_check=shader_check,
+    return dict(profile='release',consumers=consumers,shared_refusals=shared,packages=counts,receiver_dependents=dependents,shader_check=shader_check,
                 illuminance_tests=light_tests,clusters=cluster_tests,glow_entries=glow_entries,surface_entries=surface_entries,geometry_entries=geometry_entries,visibility_entries=visibility_entries,models_entries=models_entries,models_extra=model_extra,animation_entries=animation_entries,animation_extra=animation_extra,socket_entries=socket_entries,socket_extra=socket_extra,maps_entries=maps_entries,maps_extra=maps_extra,sky_entries=sky_entries,atlas_entries=atlas_entries,producer_entries=producer_entries,sun_tests=len(sun_tests),sun_entries=entries,
                 sun_development={key:debug_sun.count(key) for key in sorted(set(debug_sun))},
                 wire_cases=(game/'wire.bin').stat().st_size//192,

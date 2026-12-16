@@ -15,4 +15,9 @@ truncate-at	at: len, bytes: 0	at: 0, bytes: 0
 read-bytes	bytes: as_u64(dst.len)	bytes: 0
 adapter-step-name	return a.op+as_u32(a.name)*256	return a.op+256
 adapter-step-order	action: a, failed:, error: 0	action: a, failed: false, error: 0
-low-status-reason	status<SFL_HOST and reason.len!=0	false and reason.len!=0
+low-status-reason	status<SFL_HOST and reason!=0	false and reason!=0
+reason-code	SflRefusal(status:, reason:)	SflRefusal(status:, reason: 0)
+read-into	SflRequest(op: 6, file:, at:, bytes:)	SflRequest(op: 2, file:, at:, bytes:)
+advise	SflRequest(op: 7, file:, at:, bytes:)	SflRequest(op: 7, file:, at:, bytes: 0)
+pending-request	op==0 or r.state==1	op==0 and r.state==1
+short-completion	checked.status==SFL_SHORT_READ	checked.status==SFL_NOT_FOUND

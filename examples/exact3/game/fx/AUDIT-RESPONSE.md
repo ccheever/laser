@@ -1,7 +1,100 @@
-# Response to the independent game/fx audit
+# Independent audit of 03cc742837, round 2
+
+The reviewer reran the previous port on macOS arm64 with compiler
+3214567e. The 102 FX verdicts, 27 dependent tests, Lean totals, all
+vector hashes and 40 replay groups matched the Linux run. The review
+confirmed the complete rows and F1 through F5. It found two gaps in
+the checks and flagged older vendor copies. The changes below were
+tested locally on Linux x86-64. The macOS run predates these fixes.
+
+## R2-1. Generation seed when ID and tick share a bit
+
+The implementation already agrees with Rust. The old vectors missed
+a distinction between XOR and OR. In oracle/seeds.rs, unmodified Rust
+now supplies 588 answers for seven IDs, seven ticks, three seed choices
+and four owners. oracle/probe_seed.lsrk compares the complete words in
+oracle/vectors/seed.bin. Both overlapping and disjoint bits, high ticks,
+explicit seed zero, entity owners and instance keys are represented.
+
+For ID 1, tick 1, no explicit seed and entity (0,0), Rust and K return
+zero. Replacing XOR by OR produced 0x58f54975. The isolated test passed
+on the original and failed on the mutant in all three laser test arms.
+A separate native run found the same 116 differences in 588 cases as
+the reviewer. oracle/mutations.tsv also exercises the wrong tick half,
+swapped owner words and an inverted explicit-seed guard on Wasm.
+
+## R2-2. Rust answers in the runtime adapter
+
+oracle/entrypoints.py enumerates the installed adapter's runtime
+methods, trait implementations, history clones and private frame
+validator. It checks them against the probes in oracle/routes.rs and
+the set of called scalar and owner bindings. The original Rust crate
+and the adapter compile against the same Cargo artifacts. The probe
+inputs and observable results are shared. Borrowed views are observed
+through their producer and public accessor together.
+
+The check arms native entry counters after setup. It requires the
+expected native call and equality with unmodified Rust. A second run
+changes one binding's answer after its native call. The public result
+must then change or the call must be refused. This checks 105
+dependencies across 92 entries. For each entry the check also links
+an executable that calls the adapter, discards the observation and
+returns the original Rust answer. It must fail the dependency test.
+The command must build and emit the expected rejection marker.
+The unchecked-only deadline binding has its own probe in overflow.rs.
+
+The check also applies the two specific substitutions inside separate
+copies of the adapter. A1 copies Rust's admit including its unstable
+sort and budgets. A2 uses the body of Rust's regions_valid with the
+receiver renamed to row.definition. Both produce the correct answer
+and zero calls to the expected native entries. Both fail the same
+native call check. These copies live only under the work directory.
+The earlier 180 motion readings and whole-suite neutral control remain.
+
+## R2-3. Vendor provenance
+
+The data files now match game/data directly. The join selects the
+unchanged gd_utf8 and gd_fnv functions from those files. The shader
+expander matches game/math/shaders/expand.lsrk. The refreshed base
+text file already matched the newest snapshot, 007, despite the old
+003 inventory entry. The default check verifies every vendored source
+against its producer and records the hashes. No old snapshot number
+is hard-coded in that comparison. The generated definitions and the
+five shader texts still match their references byte for byte.
+
+## Final run
+
+All 92 individual Rust-answer builds were rejected. The full archive
+passed 42 groups on each of four targets, rejected 136 targeted edits
+and passed 102 FX tests on each implementation and 27 dependent tests.
+The separate neutral-binding run failed 82 of 102 as required. See
+evidence.json under rung3.entry_controls, rung3.audit_substitutions,
+rung3.overflow_modes and rung3.bypass.
+
+## Additional checks
+
+* The new history sweep exposed two missing probes. test_fx_markers
+  rejects both deleting the predecessor guard and changing OR to AND
+  in unchanged-sample handling. It checks older, equal and newer ticks,
+  break flags and exact work counters. The two equivalent history
+  edits were reconstructed and rerun. The fresh look sweep rejected
+  all 40 edits. The other 13 reports retain their original pins in
+  oracle/sweeps/PINS, with input hashes for each tested tree.
+* The pinned workspace checks overflow even in release. overflow.rs
+  also compiles the original and the adapter with the two settings
+  reversed independently of debug assertions. Checked addition panics
+  for a saturated lifetime. Unchecked addition returns the last tick,
+  including Some(Tick(0)). The payload and next sample are compared
+  after catching the panic.
+* No file changed rung. K owns the installed row and packet arenas
+  and generation deadlines. The open frame resolver can capture user
+  state. The remaining partial rows need const-callable K bindings.
+  Stable Rust still reports E0015 for fx_effect, fx_emit and fx_compact.
+
+# Previous review of 3b5476346
 
 The review of 3b5476346 found six gaps. It reproduced the native
-results and found no differing answer. The current checks use compiler
+results and found no differing answer. The checks for that audit used compiler
 9d7587d8 with the same pinned Rust 1.100.1 oracle. The three partial
 rows remain partial. The stable const-call limitation reproduced on
 this compiler.
@@ -19,7 +112,7 @@ All 129 targeted Wasm mutations returned false. The archive passed
 The separate neutral-binding run failed 81 of 102 as expected.
 Every archived crate file retained its hash and modification time.
 
-The current oracle/sweeps reports cover all 14 implementation files,
+The reports at 2f69f66d7 covered all 14 implementation files,
 including types.lsrk with no eligible edit. All 14 controls passed.
 Of 520 mutations, 509 failed without timing out and two hit the inner
 20-second test timeout. I reproduced both hangs separately at
@@ -208,4 +301,4 @@ edits. The final accounting is 509 non-timeout refusals, two hangs
 and nine edits with identical outputs. mutation-survivors.tsv records
 each identical result by file, line and column, including the reverse
 shortcut whose removal can cost more comparisons. The original reports
-are in the history at 98c0bbea3. The current reports replace them.
+are in the history at 98c0bbea3. See research.md and oracle/sweeps/PINS for the subsequent per-file runs.

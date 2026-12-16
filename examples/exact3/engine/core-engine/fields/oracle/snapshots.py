@@ -20,3 +20,33 @@ def verify():
     if not files:
         raise ValueError('empty base snapshot')
     return files
+
+
+def providers():
+    """Check other vendors against the checkout, even for non-base dependencies.
+
+    A staged group assembly may omit upstream directories. Require the pinned
+    file digests there too and compare every available canonical file.
+    """
+    import hashlib
+    snapshots = Path(os.getenv('CE_BASE_SNAPSHOTS','../../../base/snapshot')).resolve()
+    exact3 = snapshots.parents[1]
+    manifest = Path('oracle/providers.tsv').read_text().splitlines()
+    pinned = dict(line.split('\t') for line in manifest)
+    files = sorted(p for p in Path('vendor').rglob('*') if p.is_file() and p.parts[1]!='base')
+    if not files or set(pinned)!=set(map(str,files)):
+        raise ValueError('vendor inventory differs from oracle/providers.tsv')
+    matched = {}
+    for path in files:
+        payload = path.read_bytes()
+        if hashlib.sha256(payload).hexdigest()!=pinned[str(path)]:
+            raise ValueError(f'changed vendored file {path}')
+        canonical = exact3 / path.relative_to('vendor')
+        if not canonical.is_file() and os.getenv('CE_BASE_SNAPSHOTS'):
+            matched[str(path)] = 'digest only'
+            continue
+        if canonical.read_bytes()!=payload:
+            raise ValueError(f'{path} differs from provider {canonical}')
+        matched[str(path)] = 'digest and checkout'
+    print('vendored provider files checked', len(matched), flush=True)
+    return matched

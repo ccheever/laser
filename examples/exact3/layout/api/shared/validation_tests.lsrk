@@ -1,0 +1,112 @@
+pub fn test_la_validation_windows() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 136]=fixed_new()
+	var log: FixedArray[u64, 32]=fixed_new()
+	var dirty: FixedArray[u64, 4]=fixed_new()
+	var roots: FixedArray[u64, 4]=fixed_new()
+	var index: FixedArray[u64, 2]=fixed_new()
+	var queued: FixedArray[u64, 9]=fixed_new()
+	var solved: FixedArray[u64, 3]=fixed_new()
+	var heap: FixedArray[u64, 4]=fixed_new()
+	var chunks: FixedArray[u32, 2]=fixed_new()
+	let key=LaValidationKey(job: 7, session: 11, transaction: 0x300000001, iteration: 34)
+	m[0]=0x100000008
+	m[1]=2
+	m[4]=19
+	m[24]=3
+	m[25]=1
+	m[80]=2
+	m[81]=1
+	m[82]=1
+	roots[0]=0x300000000
+	let root=LaNodeKey(index: 0, generation: 3)
+	let child=LaNodeKey(index: 1, generation: 2)
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	if not la_layout_job_mark_dirty(edit t:, edit dirty: dirty.as_mut_slice(), key: child): return false
+	var f=la_validation_begin(key:, tree: 19, turn: m[0], roots: roots.as_slice(), observed: roots.as_slice().take(0))
+	var budget=la_budget_new(12)
+	for i in 0..<8:
+		var ask=key
+		var limit: u32=3
+		if i==0: ask.iteration=35
+		if i==5: limit=2
+		let status=la_validation_poll(edit f:, key: ask, edit t:, edit m: m.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), roots: roots.as_slice(), observed: roots.as_slice().take(0), edit index: index.as_mut_slice(), edit queued: queued.as_mut_slice(), edit solved: solved.as_mut_slice().take_mut(limit), edit heap: heap.as_mut_slice(), edit budget:, exhaustive: i==7)
+		if budget.spent+budget.remaining!=12: return false
+		if i==0 and (status!=5 or budget.spent!=0 or t.validating): return false
+		if i==1 and (status!=0 or budget.spent!=1 or t.dirty!=1 or f.turn!=0x100000009): return false
+		if i==2 and (status!=0 or budget.spent!=2 or f.cursor.count!=2 or f.cursor.queued.count!=2): return false
+		if i==3 or i==4:
+			if status!=2 or budget.spent!=3 or f.cursor.node.index!=1 or t.undo!=1: return false
+			if la_validation_resume(edit f:, key:, edit t:, edit m: m.as_mut_slice(), edit log: log.as_mut_slice(), node: root, escalate: la_tree_none()): return false
+			if i==4:
+				if not la_validation_resume(edit f:, key:, edit t:, edit m: m.as_mut_slice(), edit log: log.as_mut_slice(), node: child, escalate: LaOptionalNode(present: true, node: root)): return false
+		if i==5 and (status!=4 or f.solved.count!=0 or f.pending!=0 or budget.spent!=4): return false
+		if i==6:
+			if status!=1 or f.solved.count!=1 or budget.spent!=4 or t.undo!=2: return false
+			if not la_validation_resume(edit f:, key:, edit t:, edit m: m.as_mut_slice(), edit log: log.as_mut_slice(), node: root, escalate: la_tree_none()): return false
+		if i==7 and (status!=3 or t.validating or not t.flushed or budget.remaining!=8): return false
+	if not la_node_marks_contains(marks: f.solved, nodes: solved.as_slice(), key: root): return false
+	if la_validation_close(edit f:, key:, edit t:, edit chunks: chunks.as_mut_slice().take_mut(1)): return false
+	if not la_validation_close(edit f:, key:, edit t:, edit chunks: chunks.as_mut_slice()): return false
+	if not f.closed or f.solved.count!=0 or f.cursor.queued.count!=0 or chunks[0]!=0 or chunks[1]!=0: return false
+	return not la_validation_close(edit f:, key:, edit t:, edit chunks: chunks.as_mut_slice())
+
+pub fn test_la_validation_retry() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var log: FixedArray[u64, 16]=fixed_new()
+	var dirty: FixedArray[u64, 2]=fixed_new()
+	var roots: FixedArray[u64, 4]=fixed_new()
+	var index: FixedArray[u64, 2]=fixed_new()
+	var queued: FixedArray[u64, 3]=fixed_new()
+	var solved: FixedArray[u64, 3]=fixed_new()
+	var heap: FixedArray[u64, 2]=fixed_new()
+	var chunks: FixedArray[u32, 2]=fixed_new()
+	let key=LaValidationKey(job: 7, session: 11, transaction: 0x300000001, iteration: 34)
+	let root=LaNodeKey(index: 0, generation: 3)
+	m[0]=0x100000008
+	m[1]=1
+	m[4]=19
+	m[24]=3
+	m[25]=1
+	roots[0]=la_tree_pack(root)
+	let initial=la_validation_begin(key:, tree: 19, turn: m[0], roots: roots.as_slice(), observed: roots.as_slice().take(0))
+	m[0]=8
+	if la_validation_current(f: initial, key:, m: m.as_slice()): return false
+	m[0]=initial.turn
+	if la_validation_current(f: initial, key:, m: m.as_slice().take(79)): return false
+	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+	var f=initial
+	var budget=la_budget_new(6)
+	for i in 0..<9:
+		if i<7:
+			f=initial
+			t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
+		var cursor=f.cursor
+		var seen=f.solved
+		if i==0: cursor.count=2
+		if i==1:
+			var marks=cursor.queued
+			marks.entries=2
+			cursor.queued=marks
+		if i==2: seen.entries=2
+		if i==3: t.undo=2
+		if i==4: t.dirty=2
+		if i==5: cursor.initial=2
+		f.cursor=cursor
+		f.solved=seen
+		if i==8: f.pending=0
+		let status=la_validation_poll(edit f:, key:, edit t:, edit m: m.as_mut_slice(), edit log: log.as_mut_slice(), edit dirty: dirty.as_mut_slice(), roots: roots.as_slice(), observed: roots.as_slice().take(0), edit index: index.as_mut_slice(), edit queued: queued.as_mut_slice(), edit solved: solved.as_mut_slice(), edit heap: heap.as_mut_slice(), edit budget:, exhaustive: true)
+		if i<6 and (status!=4 or budget.spent!=0 or t.validating): return false
+		if (i==6 or i==7) and (status!=1 or f.pending!=1 or budget.spent!=3 or budget.remaining!=3): return false
+		if i==8 and (status!=5 or budget.spent!=3): return false
+	f.pending=1
+	var wrong=key
+	wrong.session=0
+	if la_validation_resume(edit f:, key: wrong, edit t:, edit m: m.as_mut_slice(), edit log: log.as_mut_slice(), node: root, escalate: la_tree_none()): return false
+	if la_validation_resume(edit f:, key:, edit t:, edit m: m.as_mut_slice(), edit log: log.as_mut_slice(), node: LaNodeKey(index: 0, generation: 4), escalate: la_tree_none()): return false
+	t.validating=false
+	if la_validation_resume(edit f:, key:, edit t:, edit m: m.as_mut_slice(), edit log: log.as_mut_slice(), node: root, escalate: la_tree_none()): return false
+	t.validating=true
+	if f.pending!=1 or not la_validation_close(edit f:, key:, edit t:, edit chunks: chunks.as_mut_slice()): return false
+	return f.closed and f.solved.count==0 and f.cursor.queued.count==0 and not t.validating and t.flushed

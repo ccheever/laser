@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/modules.rs,746,src,partial,2,modules.lsrk runtime.lsrk scripts.lsrk grants.lsrk walk.lsrk,K orders filesystem requests. Rust owns host IO and Contract discovery and config and view serialization.
-web/src/modules/local.rs,239,src,partial,2,local.lsrk shapes.lsrk,K parses the esbuild graph. Rust owns schema loading and API JSON and Oxc and subprocess IO.
+web/src/modules.rs,746,src,partial,2,modules.lsrk runtime.lsrk scripts.lsrk grants.lsrk walk.lsrk publication.lsrk,K orders filesystem requests and publishes all module assets through WebFile. Rust owns host IO and Contract discovery and config and view serialization.
+web/src/modules/local.rs,239,src,partial,2,local.lsrk shapes.lsrk publication.lsrk,K parses the graph and publishes the generated provider under its digest. Rust owns schema loading and API JSON and Oxc and subprocess IO.
 web/src/modules/local_tests.rs,199,test,replayed,1,local.lsrk oracle/integration.py,Both unmodified cases call K through the provider adapter. No per-case differential replay.
-web/src/preview.rs,210,src,partial,1,preview.lsrk idna.lsrk scripts.lsrk,Origin and policy and head comparisons. RTL and general NFC missing. Rust owns provenance.
-web/src/world.rs,530,src,partial,2,world.lsrk shapes.lsrk runtime.lsrk scripts.lsrk,Wire and surface decoder comparisons. Upstream route selection and expression collection plus census handoff still use Rust.
-web/src/world_bundle.rs,223,src,partial,2,bundle.lsrk bridge.lsrk errors.lsrk,K selects delivery reads and reports typed manifest errors. Rust owns descriptor operations and constant extraction.
+web/src/preview.rs,210,src,partial,1,preview.lsrk vendor/grants/web_modules_grants.lsrk scripts.lsrk publication.lsrk,"K owns url_origin (WHATWG parse, UTS 46, origin, credentials, loopback and labels through the vendored grants port), the policy and admission decisions, head bytes and script publication. Rust owns the plan literal lookup (routes::split), serde_json access to web_previews, the view-node walk and diagnostic envelopes with ranges."
+web/src/world.rs,530,src,partial,2,world.lsrk shapes.lsrk runtime.lsrk scripts.lsrk publication.lsrk,K applies input and asset deltas and emits wire and surface decoders. Upstream route selection and expression collection plus census handoff still use Rust.
+web/src/world_bundle.rs,223,src,partial,2,bundle.lsrk bridge.lsrk errors.lsrk publication.lsrk,K selects delivery reads and publishes input and asset lists including pending markers and partial reads. Rust owns descriptor operations and constant extraction.
 web/src/world_message.rs,109,src,complete,2,message.lsrk common.lsrk,Send and recursive projection in K on immutable lowered plans. 58 Rust answers include depth 64 and 65.
 web/tests/pinned_modules.rs,71,test,partial,0,oracle/integration.py,2 passed. Unsupported target refuses upstream.
 web/tests/products.rs,358,test,partial,0,oracle/integration.py,8 passed. Two stock size failures. Engine case outside group.

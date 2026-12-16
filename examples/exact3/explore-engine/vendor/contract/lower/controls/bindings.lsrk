@@ -1,0 +1,131 @@
+// Static descriptor records. Style and property numbers use the
+// kernel wire IDs. A zero tag reply means preserve the caller's tag.
+const CL_CONTROLS_FULL_WIDTH: Slice[u8]=b"\x00\x04100%"
+const CL_CONTROLS_CONTAINED: Slice[u8]=b"\x04\x04100%"
+const CL_MENUS_HR: Slice[u8]=b"\x58\x05solid\x2b\x0f-exact-hairline\x4b\x10-exact-separator\x21\x06hidden\x22\x06hidden"
+const CL_CONTROLS_BUTTON: Slice[u8]=b"\x08\xff\xff\x03\x02\x92\x04auto\x1f\x04flex\x20\x0aborder-box\x15\x00\x06button\x0f\x00\x06button"
+const CL_CONTROLS_NATIVE: Slice[u8]=b"\xc6\xc7\x0e\x1c\x1d\x11\x10\x40\x41\x4d\x49\x44\x4b\x31\x32\x33\x34\x06\x07\x08\x09\x7f\x00\x01\x02\x03\x04\x05\x0a\x0b\x0c\x0d\x12\x14\x15\x16\x17\x18\x19\x1a\x1b\xf8\xf9\xfa\xfb\x1e\x1f\x23\x27\x28\x30\x78\x3c\xeb\xb3\x9e\x3d\x3e\x9d\x74\x75\x54\x91\xcb\x92\x4c\x6f\x8e\xa6\x90\xd4\xd7\xd5\xd6"
+
+pub fn cl_controls_native_row(id: u32) -> bool:
+  facets no_gc, fuel
+  let rows=CL_CONTROLS_NATIVE
+  for i in 0..<rows.len:
+    if as_u32(rows[i])==id: return true
+  return false
+
+pub fn cl_controls_native_tag(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_put(edit dst:, pos: 0, part: CL_CONTROLS_BUTTON)
+
+pub fn cl_controls_tag(kind: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: kind, b: b"button"): return cl_controls_native_tag(edit dst:)
+  if cl_controls_one(s: kind, words: b"file|date|time|datetime-local"): return cl_put(edit dst:, pos: 0, part: b"\x08\xff\xff\x00\x00")
+  if cl_same(a: kind, b: b"checkbox"): return cl_put(edit dst:, pos: 0, part: b"\x08\xff\xff\x00\x01\x15\x00\x08checkbox")
+  if cl_same(a: kind, b: b"radio"): return cl_put(edit dst:, pos: 0, part: b"\x08\xff\xff\x00\x01\x15\x00\x05radio")
+  if cl_same(a: kind, b: b"range"):
+    var n=cl_put(edit dst:, pos: 0, part: b"\x08\xff\xff\x01\x01")
+    n=cl_put(edit dst:, pos: n, part: CL_CONTROLS_FULL_WIDTH)
+    return cl_put(edit dst:, pos: n, part: b"\x15\x00\x06slider")
+  return 0
+
+pub fn cl_controls_control_word(q: Slice[u8], arg, list, word: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"input") or as_u32(q[word+4])!=2: return cl_controls_reply(edit dst:, code: 0)
+  if cl_same(a: q.tail(word+9).take(q.read_u32_le(word+5)), b: b"switch"):
+    if not cl_same(a: q.tail(arg+9).take(q.read_u32_le(arg+5)), b: b"checkbox"):
+      return cl_controls_error(edit dst:, at: word, fmt: b"lower-attr-tag\x00`switch` belongs to `input type=\"checkbox\"`", x: b"", y: b"")
+    return cl_controls_reply(edit dst:, code: 21)
+  if cl_same(a: q.tail(word+9).take(q.read_u32_le(word+5)), b: b"multiple"):
+    if not cl_same(a: q.tail(arg+9).take(q.read_u32_le(arg+5)), b: b"file") and not cl_controls_email(q:, list:):
+      return cl_controls_error(edit dst:, at: word, fmt: b"lower-attr-tag\x00`multiple` belongs to `input type=\"file\"` or `input type=\"email\"`", x: b"", y: b"")
+    return cl_controls_reply(edit dst:, code: 210)
+  return cl_controls_reply(edit dst:, code: 0)
+
+pub fn cl_controls_derived_rows(q: Slice[u8], bindings: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=cl_controls_child(q:, p: bindings)
+  var row: u32=0
+  var index: u32=0
+  while p<q.read_u32_le(bindings):
+    index+=1
+    if as_u32(q[p+4])==0 and cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"4"): row=index
+    p=q.read_u32_le(p)
+  if row==0: return 0
+  let n=cl_controls_reply(edit dst:, code: 24)
+  return cl_controls_write(edit dst:, pos: n, word: row-1)
+
+pub fn cl_controls_canonical_type_attrs(q: Slice[u8], list: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"input"): return 0
+  let a=cl_controls_find(q:, list: list, names: b"type", last: false)
+  if a==0: return 0
+  var p=cl_controls_child(q:, p: a)
+  var n: u32=0
+  var changed=false
+  while p<q.read_u32_le(a):
+    let k=as_u32(q[p+4])
+    if k!=1 and k!=4 and k!=5: return 0
+    if n>=dst.len: return CL_NONE
+    dst[n]=as_u8(k)
+    n+=1
+    if k==1:
+      let s=q.tail(p+9).take(q.read_u32_le(p+5))
+      n=cl_controls_write(edit dst:, pos: n, word: s.len)
+      if n>dst.len or s.len>dst.len-n: return CL_NONE
+      for j in 0..<s.len:
+        let c=cl_style_lower(s[j])
+        if c!=s[j]: changed=true
+        dst[n]=c
+        n+=1
+    p=cl_controls_child(q:, p: p)
+  if not changed: return 0
+  return n
+
+fn cl_controls_numeric(q: Slice[u8], value: u32, edit dst: Slice[u8], at: u32) -> u32:
+  facets no_gc, fuel
+  if at>=dst.len: return CL_NONE
+  var p=value
+  var neg=false
+  while as_u32(q[p+4])==11:
+    neg=not neg
+    p=cl_controls_child(q:, p: p)
+  if as_u32(q[p+4])!=10:
+    dst[at]=0
+    return at+1
+  var bits: FixedArray[u64,1]=fixed_new()
+  if base_float(s: q.tail(p+9).take(q.read_u32_le(p+5)), single: false, edit dst: bits.as_mut_slice())!=0: return CL_NONE
+  var words: FixedArray[u8,2]=fixed_new()
+  words[0]=4
+  var len: u32=1
+  if neg:
+    words[0]=10
+    words[1]=4
+    len=2
+  var number: FixedArray[u64,1]=fixed_new()
+  if not cl_values_numeric_literal(kinds: words.as_slice().take(len), bits: bits[0], edit number: number.as_mut_slice()): return CL_NONE
+  let rendered=num_js(edit dst: dst.tail_mut(at+1), bits: number[0])
+  if rendered.status!=0 or rendered.end>255: return CL_NONE
+  dst[at]=as_u8(rendered.end)
+  return at+1+rendered.end
+
+pub fn cl_controls_range_attrs(q: Slice[u8], arg, list: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=cl_controls_child(q:, p: list)
+  var index: u32=0
+  var n: u32=0
+  while p<q.read_u32_le(list):
+    let v=cl_controls_child(q:, p: p)
+    let name=q.tail(p+9).take(q.read_u32_le(p+5))
+    var selected=cl_controls_one(s: name, words: b"aria-valuenow|aria-valuemin|aria-valuemax")
+    if cl_same(a: q.tail(arg+9).take(q.read_u32_le(arg+5)), b: b"range") and cl_controls_one(s: name, words: b"value|min|max|step"): selected=true
+    if as_u32(q[0+4])==0:
+      if cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"input") and cl_controls_one(s: name, words: b"min|max|step"): selected=true
+      if cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"progress") and cl_controls_one(s: name, words: b"value|max"): selected=true
+    if selected and as_u32(q[v+4])!=1:
+      n=cl_controls_write(edit dst:, pos: n, word: index)
+      n=cl_controls_numeric(q:, value: v, edit dst:, at: n)
+      if n==CL_NONE: return CL_NONE
+    p=q.read_u32_le(p)
+    index+=1
+  return n

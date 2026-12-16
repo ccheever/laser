@@ -1,0 +1,19 @@
+@export_abi
+pub fn test_ce_inspect_subjects_capacity() -> bool:
+	var engine=ce_shell_new(id:5,plan:1,links:1,admitted:1,queue:1,fences:0,receiver:0,epoch:0,window:1,host:1,log:1,timing:1,view:1,calls:0,modules:0,inspection:1)
+	if ce_shell_open(edit shell:engine,session:1,url:1)!=0: return false
+	var scopes: FixedArray[CeInspectScope,1]=fixed_new()
+	var live: FixedArray[CeActiveRegion,1]=fixed_new()
+	var d: FixedArray[CeInspectDerive,1]=fixed_new()
+	var e: FixedArray[u32,1]=fixed_new()
+	var o: FixedArray[u32,1]=fixed_new()
+	var c: FixedArray[u8,1]=fixed_new()
+	var v: FixedArray[u8,1]=fixed_new()
+	var j: FixedArray[CeInspectJob,2]=fixed_new()
+	var x: FixedArray[u64,1]=fixed_new()
+	var f: FixedArray[CeSpan,1]=fixed_new()
+	var p: FixedArray[u32,1]=fixed_new()
+	e[0]=1
+	scopes[0]=CeInspectScope(id:0,arms:CeSpan(first:0,count:1),region:2,present:0,caller:0,kind:0,subject:CeSpan(first:0,count:5))
+	let result=ce_inspect_exclusion(engine:,applied:true,code:b"\x06\x00\x00\x00\x00",scopes:scopes.as_slice(),live:live.as_slice(),derives:d.as_slice(),slots:1,resources:0,text:b"x",ends:e.as_slice(),edit order:o.as_mut_slice(),edit chosen:c.as_mut_slice(),edit seen:v.as_mut_slice(),edit jobs:j.as_mut_slice(),edit chain:x.as_mut_slice(),edit frames:f.as_mut_slice(),edit paths:p.as_mut_slice())
+	return result.status==2 and result.reads.count==1 and p[0]==0 and c[0]==1

@@ -1,0 +1,41 @@
+file	line	original	edit	outcome	sha256
+actions.lsrk	15	if w[13]==0:	if true:	MISMATCH 1782 17	97dead8a2b034205dcd4a28576b8fc181fec20f5ae39809eb2c539cdb6ccac2f
+actions.lsrk	27	if suggest:	if false:	MISMATCH 1561 22	ddeecf28b44124da79f4a5ec20f3bca48c105af0f6d7c460d74fc56a8d1b7f25
+actions.lsrk	33	if owner==0 or ca_tag(x:, i: ca_child(x:, i: owner))==CA_ARM: return true	if owner==0 or ca_tag(x:, i: ca_child(x:, i: owner))==CA_ARM: return false	MISMATCH 1092 22	d2d53014dad9a6f6dc5e191abea22734bffebb7510fbd34c7a04f604fb943e4a
+actions.lsrk	34	if ca_add(x:, edit w:, set: 1, item: i) and not suggest:	if ca_add(x:, edit w:, set: 1, item: i) and suggest:	MISMATCH 428 17	30bcdbb5217d6956f143f94102ec0822eb7b0f0b782fed181f3ff5762a705fbd
+actions.lsrk	42	if cs_table_index(table: CS_HOST_COMMANDS,word: name)!=CS_NONE: return true	if cs_table_index(table: CS_HOST_COMMANDS,word: name)==CS_NONE: return true	MISMATCH 1120 22	3ae713f66fda0ac56633326b5497d0413bd0a82a034b547e812e5b07290b948d
+actions.lsrk	46	while m!=0:	while m==0:	timeout vector 1122	187dd86733ca8829b33c9dd84b3437a440c8749bae00ddcb736faca0a0b2a7fe
+actions.lsrk	47	if ca_tag(x:, i: m)==CA_MODULE and ca_same(x:, a: m, b: i) and ca_first(x:, root: m, tag: CA_SEND)!=0: return true	if ca_tag(x:, i: m)==CA_MODULE and ca_same(x:, a: m, b: i) and ca_first(x:, root: m, tag: CA_SEND)==0: return true	MISMATCH 1775 22	50e415cad85bc862028c270a7566ae9b54db65da708ef24b663f342557322ff7
+actions.lsrk	47	if ca_tag(x:, i: m)==CA_MODULE and ca_same(x:, a: m, b: i) and ca_first(x:, root: m, tag: CA_SEND)!=0: return true	if ca_tag(x:, i: m)==CA_MODULE and ca_same(x:, a: m, b: i) or ca_first(x:, root: m, tag: CA_SEND)!=0: return true	MISMATCH 1775 22	da75f7462f9ee82ae48e98cb91d282dbc6aa625ae9233e9b9c2400292f3bec60
+actions.lsrk	54	if end-w[16]<3: return CA_FULL	if false: return CA_FULL	capacity check 428	0a2857624e5548cd66610ed880fb5a3076feb480d66fb7c97cd8ad42b704b1f7
+actions.lsrk	67	if t<CA_LET or t>CA_CALL: continue	if t<CA_LET or t>=CA_CALL: continue	MISMATCH 1224 17	3f95e9bb48361aba2940c5691daaa207697ca2e925c0728bd8638f34009d2a99
+actions.lsrk	77	if t==CA_ASSIGN:	if false:	MISMATCH 1036 17	a1a932bbde9df2a5df4e6cc9b60d6362eb478475c72b1b38fb112de724d91cc6
+actions.lsrk	80	if ca_tag(x:, i: j)==CA_INVOKE and ca_nav(x:, i: j):	if true:	MISMATCH 428 17	fcac1e997f739f4f96502defdac543ad6746ac2b72fd83b94a01424b3fa4b5ed
+actions.lsrk	85	if m==0 and suggest: return i	if true: return i	MISMATCH 986 17	5aed78a9cdc94e90974941b5a4f8dc0b79d747387f76325faa0afe1dcfd434e9
+actions.lsrk	87	if link!=0:	if false:	MISMATCH 986 17	7eda20dec38a081860734a72bbba887c7b7c333e7ffff1cfd37cc699a9249bd4
+actions.lsrk	87	if link!=0:	if link==0:	MISMATCH 986 17	3a0125562cf3aab862253eb1b24cc6ad99589f6ae9d913fea225617f81205a99
+actions.lsrk	89	if next==0 and suggest: return link	if next!=0 and suggest: return link	FAIL test_missing_then_target	f04639621e9c30380b495967e4d6d182701a6c41ba3cdacbc3c4bae2a87542ad
+actions.lsrk	90	if t==CA_CALL or t==CA_COMMAND:	if t!=CA_CALL or t==CA_COMMAND:	MISMATCH 986 17	c67354ca9af71c148f995c3597b7c90b1bed9c9d6d67533b8232053a8159d5d9
+actions.lsrk	90	if t==CA_CALL or t==CA_COMMAND:	if t==CA_CALL or t!=CA_COMMAND:	MISMATCH 440 17	6773e44a8def7df131bb164ac484cbefb8e3aa2371182e0e789bcca7aaa09e36
+actions.lsrk	92	if t==CA_CALL and not suggest and ca_next(x:, i: ca_first(x:, root: i, tag: CA_ARGS))!=0:	if t==CA_CALL or not suggest and ca_next(x:, i: ca_first(x:, root: i, tag: CA_ARGS))!=0:	FAIL test_empty_call	ef7674285fea8ae380ee5ed03d05ed81c2cf330d172220d9dd201cd5bada226e
+actions.lsrk	96	if next==0:	if true:	MISMATCH 1070 17	59984deaed76948f2b0fefc47a08e49ff258131a17cac1b2271047727820c341
+actions.lsrk	97	if suggest and (t==CA_CALL or not ca_host_command(x:, i:)): return i	if suggest and (t==CA_CALL or ca_host_command(x:, i:)): return i	MISMATCH 1120 22	3a03dbe0a465e2a06a70ae269eb02d67079683e47f854caafc163bcda64c3d94
+actions.lsrk	100	if next!=0:	if next==0:	MISMATCH 986 17	2d0bac7769d33e441789f9bee8b9056a13a1ecc577631fe263a7844850aef473
+actions.lsrk	104	if w[k]==next: cycle=true	if false: cycle=true	timeout vector 995	2fa9faff62e369590621ca8174febd13f910e5e71ebc05f4710d201751a3da2d
+actions.lsrk	104	if w[k]==next: cycle=true	if w[k]!=next: cycle=true	MISMATCH 986 17	94597f44141782ed49633471f8d7e3e8f36b246632327be07ee686f47e12eb86
+actions.lsrk	106	if cycle:	if true:	MISMATCH 986 17	d1015b66db61696ae00cba24b162043cb118104297927bd04242bae1f6c90450
+actions.lsrk	107	if suggest: return next	if true: return next	MISMATCH 995 17	6554f183025ca39792ab8379287b75a8904137a85eec50cec3205875287fed23
+actions.lsrk	127	if suggest: w[16]=w[23]	if true: w[16]=w[23]	MISMATCH 428 17	e5f869d4d5c9fc9ea916461f6f45e934e52019b3acf4d05c1a909120f26efb98
+actions.lsrk	128	if action!=0: return ca_walk_action(x:, c:, action:, prefix: 0, suggest:, edit w:)	if false: return ca_walk_action(x:, c:, action:, prefix: 0, suggest:, edit w:)	MISMATCH 428 17	ac6be4332b5b1b7311048b9f3145293dddf80df395736f4e4ccd4765817f9abf
+actions.lsrk	128	if action!=0: return ca_walk_action(x:, c:, action:, prefix: 0, suggest:, edit w:)	if true: return ca_walk_action(x:, c:, action:, prefix: 0, suggest:, edit w:)	MISMATCH 431 17	c3881259b52381717ca0eebf38844cd45431633df84b87d6fa6728f6819067e2
+actions.lsrk	134	if k==0 and (t==CA_TASK or t==CA_SEQUENCE): key=ca_first(x:, root: i, tag: CA_TIMER)	if k!=0 and (t==CA_TASK or t==CA_SEQUENCE): key=ca_first(x:, root: i, tag: CA_TIMER)	MISMATCH 446 17	63fcaeef819cddb74b2a3ffb5685fe17b2b21c64d986cf9f3890e6e12c3ffae2
+actions.lsrk	136	if ca_first(x:, root: i, tag: CA_QUEUE)!=0:	if ca_first(x:, root: i, tag: CA_QUEUE)==0:	MISMATCH 446 17	aeb45cde7cfb2c0ed1e9d1f55c7cf7aaf548c1615cd4533fe7b0b0f79c52df3e
+actions.lsrk	136	if ca_first(x:, root: i, tag: CA_QUEUE)!=0:	if true:	MISMATCH 446 17	b50d040e9191d05f0700aa86c8a7bb0d4438b2e0b186a397b999b3ae7ac0639b
+actions.lsrk	139	if key!=0:	if false:	MISMATCH 431 17	2f5047e66d242b5e7dda085db0aafb8dbd9f978d809f2bd9c72d2b154468becb
+actions.lsrk	141	if target==0 and suggest: return key	if true: return key	MISMATCH 431 17	edaa998164166608ae23d418916dfe99fcda7a54c9645e45c14fec602c956d3d
+actions.lsrk	142	if target!=0:	if false:	MISMATCH 431 17	2759950824bc40596b1898e25b1731c3ab5de3b38b70498d12bcb0ef7c7c9f69
+actions.lsrk	142	if target!=0:	if true:	FAIL test_missing_timer	449cdc1955ce330fe2438aa4c4b6d25cf3ee798e4767977b0e76657b0945b021
+actions.lsrk	182	if ca_tag(x:, i: key)==CA_THEN:	if true:	MISMATCH 428 17	5aa01ea70b3b03f976d3bfbb52c7c1a77a4ac629291989d5a11b542ee37cf907
+actions.lsrk	184	if cycle or ca_tag(x:, i: key)==CA_THEN:	if cycle and ca_tag(x:, i: key)==CA_THEN:	MISMATCH 1783 17	63908de9d28ce33247a8ccecb70844925e568f9d6df55dc850b182ca3b0b9797
+actions.lsrk	195	if tag==CA_ASSIGN:	if tag!=CA_ASSIGN:	MISMATCH 428 17	fa4c04e32d73fa6e3746acd390e9a50309c4869da0549520774fc37f3bfe7316
+actions.lsrk	199	if tag==CA_MUTATION:	if true:	MISMATCH 428 17	13ab8c3e7aa3acf2bdc8bfb67a252a6cdcc2accbedcb692712f45ae713dc5067

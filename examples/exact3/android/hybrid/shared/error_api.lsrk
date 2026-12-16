@@ -1,0 +1,89 @@
+from "error.lsrk" import AhDiagnostic, ah_diagnostic_create, ah_diagnostic_find, ah_diagnostic_publish
+
+sum AhErrorForm:
+	Engine
+	PreWake
+	Post
+	Wake
+	Colour
+	Open
+
+fn ah_error_form(tag: u32) -> AhErrorForm:
+	requires tag<=5
+	if tag==1: return AhErrorForm.PreWake
+	if tag==2: return AhErrorForm.Post
+	if tag==3: return AhErrorForm.Wake
+	if tag==4: return AhErrorForm.Colour
+	if tag==5: return AhErrorForm.Open
+	return AhErrorForm.Engine
+
+// Count first. An undersized or invalid request cannot replace even
+// the first byte of the previous diagnostic.
+fn ah_error_append(edit dst: Slice[u8],at: u64,src: Slice[u8],copy: bool) -> u64:
+	facets fuel
+	if copy:
+		for i in 0..<src.len: dst[as_u32(at)+i]=src[i]
+	return at+as_u64(src.len)
+
+fn ah_error_verdict(edit dst: Slice[u8],at: u64,code: u32,copy: bool) -> u64:
+	facets fuel
+	var first: u32=0
+	var item: u32=0
+	for i in 0..<MODEL_VERDICTS.len:
+		if MODEL_VERDICTS[i]!=124: continue
+		if item==code:
+			if copy:
+				for j in first..<i: dst[as_u32(at)+(j-first)]=MODEL_VERDICTS[j]
+			return at+as_u64(i-first)
+		first=i+1
+		item+=1
+	return 0xffffffffffffffff
+
+fn ah_error_format(edit dst: Slice[u8],form: AhErrorForm,code: u32,text,fix: Slice[u8],copy: bool) -> u64:
+	facets fuel
+	var n: u64=0
+	match form:
+		AhErrorForm.Engine: return ah_error_append(edit dst:,at:0,src:text,copy:)
+		AhErrorForm.PreWake: n=ah_error_append(edit dst:,at:0,src:b"pre-wake turn refused: ",copy:)
+		AhErrorForm.Post: n=ah_error_append(edit dst:,at:0,src:b"deadline post refused: ",copy:)
+		AhErrorForm.Wake: n=ah_error_append(edit dst:,at:0,src:b"deadline wake refused: ",copy:)
+		AhErrorForm.Colour: return ah_error_append(edit dst:,at:0,src:b"scene emitted colour roles without --cfg exact_dynamic_colours",copy:)
+		AhErrorForm.Open:
+			var a: FixedArray[u32,32]=fixed_new()
+			a[0]=2
+			let name=loc_reason(edit a:a.as_mut_slice(),code:)
+			if name==0: return 0xffffffffffffffff
+			n=ah_error_append(edit dst:,at:0,src:b"open ",copy:)
+			n=ah_error_append(edit dst:,at:n,src:text,copy:)
+			n=ah_error_append(edit dst:,at:n,src:b" failed: ",copy:)
+			if copy:
+				for i in 0..<a[name]: dst[as_u32(n)+i]=as_u8(a[name+1+i])
+			n+=as_u64(a[name])
+			n=ah_error_append(edit dst:,at:n,src:b" (",copy:)
+			n=ah_error_append(edit dst:,at:n,src:fix,copy:)
+			return ah_error_append(edit dst:,at:n,src:b")",copy:)
+	return ah_error_verdict(edit dst:,at:n,code:,copy:)
+
+fn ah_error_bound(n: u64) -> u64:
+	if n>0xffffffff: return 0xffffffffffffffff
+	return n
+
+@export_abi
+pub fn ah_message_write(edit st: Slice[u32],edit dst: Slice[u8],tag,code: u32,text,fix: Slice[u8]) -> u64:
+	facets fuel
+	if st.len<3 or tag>5: return 0xffffffffffffffff
+	let form=ah_error_form(tag:)
+	let n=ah_error_bound(ah_error_format(edit dst:,form:,code:,text:,fix:,copy:false))
+	if n>as_u64(dst.len): return n
+	let used=ah_error_format(edit dst:,form:,code:,text:,fix:,copy:true)
+	var s=ah_diagnostic_create()
+	ah_diagnostic_publish(edit s:,source:tag,code:,used:as_u32(used),space:dst.len)
+	st[0]=s.source
+	st[1]=s.code
+	st[2]=s.used
+	return n
+
+@export_abi
+pub fn ah_message_view(st: Slice[u32],space: u32) -> u64:
+	if st.len<3: return 0xffffffffffffffff
+	return ah_diagnostic_find(s:AhDiagnostic(source:st[0],code:st[1],used:st[2]),space:)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+plan_rows.lsrk	14	1	<	<=	refused	15	if name==CL_NONE or arm==CL_NONE or end<first or dst.len<5: return CL_NONE
+plan_rows.lsrk	14	1	name==CL_NONE or arm==CL_NONE or end<first or dst.len<5	false	refused	9	if name==CL_NONE or arm==CL_NONE or end<first or dst.len<5: return CL_NONE
+plan_rows.lsrk	14	1	name==CL_NONE or arm==CL_NONE or end<first or dst.len<5	true	refused	10	if name==CL_NONE or arm==CL_NONE or end<first or dst.len<5: return CL_NONE
+plan_rows.lsrk	18	1	not plan_component_defs_append(edit t: table,edit cells:,data: b"",value:,limit: CL_NONE)	true	refused	10	if not plan_component_defs_append(edit t: table,edit cells:,data: b"",value:,limit: CL_NONE): return CL_NONE
+plan_rows.lsrk	31	1	false	true	SURVIVED	24	if site.len!=10 or dst.len<2 or site[3]==CL_NONE: return false
+plan_rows.lsrk	31	1	!=	==	refused	12	if site.len!=10 or dst.len<2 or site[3]==CL_NONE: return false
+plan_rows.lsrk	31	1	or	and	refused	12	if site.len!=10 or dst.len<2 or site[3]==CL_NONE: return false
+plan_rows.lsrk	36	1	not spans.push(CsAstSpan(line: site[p],col: site[p+1],end_col: site[p+2],source_id: site[p+3],occurrence: site[p+4]))	false	refused	12	if not spans.push(CsAstSpan(line: site[p],col: site[p+1],end_col: site[p+2],source_id: site[p+3],occurrence: site[p+4])): return false
+plan_rows.lsrk	38	1	not	(removed)	refused	9	if not cl_cli_sites_link(edit lease:,generation:,spans:,edit links:,kind: 8,id: 0,span: 0,end: 1): return false
+plan_rows.lsrk	38	1	not cl_cli_sites_link(edit lease:,generation:,spans:,edit links:,kind: 8,id: 0,span: 0,end: 1)	false	refused	12	if not cl_cli_sites_link(edit lease:,generation:,spans:,edit links:,kind: 8,id: 0,span: 0,end: 1): return false
+plan_rows.lsrk	40	1	!=	==	refused	10	if cl_cli_sites_publish(edit lease:,generation:,plan:,nodes: 0,uses: 1,regions: 0,owners: 0,edit dst: message.as_mut_slice())!=0: return false
+plan_rows.lsrk	42	1	id==CL_NONE	true	refused	23	if id==CL_NONE: return false
+plan_rows.lsrk	42	1	false	true	SURVIVED	16	if id==CL_NONE: return false
+plan_rows.lsrk	42	1	id==CL_NONE	false	SURVIVED	14	if id==CL_NONE: return false
+plan_rows.lsrk	54	1	==	!=	refused	16	if plan==CL_NONE or def==CL_NONE or args.len%2!=0 or dst.len<8: return CL_NONE
+plan_rows.lsrk	54	1	<	<=	refused	12	if plan==CL_NONE or def==CL_NONE or args.len%2!=0 or dst.len<8: return CL_NONE
+plan_rows.lsrk	54	1	==	!=	refused	8	if plan==CL_NONE or def==CL_NONE or args.len%2!=0 or dst.len<8: return CL_NONE
+plan_rows.lsrk	55	1	>	>=	refused	11	if args.len>dst.len-8 or args.len/2>CL_NONE-first: return CL_NONE
+plan_rows.lsrk	55	1	args.len>dst.len-8 or args.len/2>CL_NONE-first	false	refused	10	if args.len>dst.len-8 or args.len/2>CL_NONE-first: return CL_NONE
+plan_rows.lsrk	58	1	<	<=	refused	3	for i in 0..<args.len/2:
+plan_rows.lsrk	61	1	or	and	refused	14	if at>code.len or size==0 or size>code.len-at or code[at+size-1]!=40: return CL_NONE
+plan_rows.lsrk	61	1	>	>=	refused	11	if at>code.len or size==0 or size>code.len-at or code[at+size-1]!=40: return CL_NONE
+plan_rows.lsrk	61	1	at>code.len or size==0 or size>code.len-at or code[at+size-1]!=40	false	refused	10	if at>code.len or size==0 or size>code.len-at or code[at+size-1]!=40: return CL_NONE
+plan_rows.lsrk	61	1	or	and	refused	3	if at>code.len or size==0 or size>code.len-at or code[at+size-1]!=40: return CL_NONE
+plan_rows.lsrk	61	1	or	and	refused	7	if at>code.len or size==0 or size>code.len-at or code[at+size-1]!=40: return CL_NONE
+plan_rows.lsrk	61	1	==	!=	refused	7	if at>code.len or size==0 or size>code.len-at or code[at+size-1]!=40: return CL_NONE
+plan_rows.lsrk	66	1	not	(removed)	refused	14	if not plan_component_uses_append(edit t: uses,edit cells:,data: b"",value: pending,limit: CL_NONE): return CL_NONE
+plan_rows.lsrk	66	1	not plan_component_uses_append(edit t: uses,edit cells:,data: b"",value: pending,limit: CL_NONE)	false	refused	10	if not plan_component_uses_append(edit t: uses,edit cells:,data: b"",value: pending,limit: CL_NONE): return CL_NONE
+plan_rows.lsrk	69	1	site.len!=0	true	refused	12	if site.len!=0:
+plan_rows.lsrk	70	1	not cl_components_use_link(generation:,plan:,site:,edit dst: dst.tail_mut(6))	true	refused	14	if not cl_components_use_link(generation:,plan:,site:,edit dst: dst.tail_mut(6)): return CL_NONE
+plan_rows.lsrk	71	1	dst[6]==CL_NONE or dst[7]==CL_NONE	true	refused	9	if dst[6]==CL_NONE or dst[7]==CL_NONE: return CL_NONE
+plan_rows.lsrk	71	1	or	and	refused	13	if dst[6]==CL_NONE or dst[7]==CL_NONE: return CL_NONE
+plan_rows.lsrk	71	1	dst[6]==CL_NONE or dst[7]==CL_NONE	false	refused	16	if dst[6]==CL_NONE or dst[7]==CL_NONE: return CL_NONE
+plan_rows.lsrk	71	1	==	!=	refused	9	if dst[6]==CL_NONE or dst[7]==CL_NONE: return CL_NONE
+plan_rows.lsrk	79	1	<	<=	refused	0	for i in 0..<item.args.len:
+plan_rows.lsrk	91	1	distance==CL_NONE	false	refused	8	if distance==CL_NONE: return 0
+plan_rows.lsrk	91	1	==	!=	refused	15	if distance==CL_NONE: return 0
+plan_rows.lsrk	91	1	distance==CL_NONE	true	refused	11	if distance==CL_NONE: return 0
+plan_rows.lsrk	92	1	distance>arms.len	false	SURVIVED	18	if distance>arms.len: return CL_NONE
+plan_rows.lsrk	92	1	distance>arms.len	true	refused	9	if distance>arms.len: return CL_NONE

@@ -3,11 +3,12 @@ from .install import body,replace
 def session(src):
     p=src/'lib.rs'
     s=p.read_text()
-    s=replace(s,'    current: SubmissionId,','    state:[u64;10],\n    ids:Vec<u64>,')
-    s=replace(s,'    waiting: VecDeque<(SubmissionId, Frame)>,','    waiting: VecDeque<Frame>,')
+    s=replace(s,'waiting: VecDeque::new(),','waiting: Vec::new(),')
+    s=replace(s,'    current: SubmissionId,','    state:[u64;11],\n    ids:Vec<k::WgQueued>,')
+    s=replace(s,'    waiting: VecDeque<(SubmissionId, Frame)>,','    waiting: Vec<Option<Frame>>,')
     s=replace(s,'    lost: bool,\n    simulated: bool,\n    presented: Option<Handle<Texture>>,','')
     s=replace(s,'            lost: false,\n            simulated: false,\n            presented: None,','')
-    s=replace(s,'current: SubmissionId(0),','state:{let mut words=[0;10];k::wg_open(&mut words,1,requested.0).unwrap();words},ids:vec![],')
+    s=replace(s,'current: SubmissionId(0),','state:{let mut words=[0;11];k::wg_open(&mut words,1,requested.0).unwrap();words},ids:vec![],')
     s=body(s,'presented(','''self.state[4].checked_sub(1).map(|index|Handle::new(index as _,self.state[5] as _))''')
     s=body(s,'generation(','''self.state[0] as u32''')
     s=body(s,'capabilities(','''Capabilities(self.state[1] as u32)''')
@@ -81,9 +82,9 @@ def session(src):
             match k::wg_start(&mut self.state,&mut self.ids,submission.0,false).unwrap(){
                 3=>{
                     let n=k::wg_compact(&mut self.state,&mut self.ids).unwrap() as usize;
-                    if n==self.ids.len(){self.ids.resize(n+1,0)}
+                    if n==self.ids.len(){self.ids.push(Default::default());self.waiting.push(None)}
                 }
-                1=>{self.waiting.push_back(frame.clone());return}
+                1=>{self.waiting[self.state[10] as usize]=Some(frame.clone());return}
                 action=>break action
             }
         };
@@ -96,13 +97,11 @@ def session(src):
     s=s[:a]+'''        loop {
             #[cfg(debug_assertions)]
             if self.reverse_queue && self.state[6]==0 {
-                self.waiting.make_contiguous().reverse();
-                let n=k::wg_compact(&mut self.state,&mut self.ids).unwrap() as usize;
-                self.ids[..n].reverse();
+                k::wg_reverse(&mut self.ids,self.state[8] as u32,self.state[7] as u32).unwrap();
                 self.reverse_queue=false;
             }
             if k::wg_next(&mut self.state,&self.ids,false).unwrap()==u32::MAX {break;}
-            let frame=self.waiting.pop_front().unwrap();
+            let frame=self.waiting[self.state[10] as usize].take().unwrap();
             let id=SubmissionId(self.state[3]);
 '''+s[b:]
     s=body(s,'cancel_pending(','''
@@ -112,7 +111,7 @@ def session(src):
             match k::wg_cancel(&mut self.state,&self.ids).unwrap(){
                 0=>break,
                 1=>{self.staged.take().unwrap();}
-                2=>{self.waiting.pop_front().unwrap();}
+                2=>{self.waiting[self.state[10] as usize].take().unwrap();}
                 _=>unreachable!()
             }
             self.reply(ReplyBody::Refused(Refusal{command_index:0,reason:"device lost before commit; fix: recover and resubmit".into()}));

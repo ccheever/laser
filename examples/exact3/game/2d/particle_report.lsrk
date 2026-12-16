@@ -1,16 +1,22 @@
 // The report walks the interval ending at the current tick. The end
 // point itself is the start of a new interval.
-@export_abi
-pub fn g2_display_tick(tick: u64, phase: u32) -> u64:
+fn g2_display_tick(tick: u64, phase: u32) -> u64:
 	if phase==0x3f800000 or tick==0: return tick
 	return tick-1
 
-@export_abi
-pub fn g2_display_phase(tick: u64, phase: u32) -> u32:
+fn g2_display_phase(tick: u64, phase: u32) -> u32:
 	if tick==0 or phase==0x3f800000 or phase>0x7f800000: return 0
 	if phase>0x3f800000: return 255
 	let units: f32=256.0
 	return as_u32(f64_to_i32_sat(f32_to_f64(f32_from_bits(phase)*units)))
+
+pub record G2Display:
+	tick: u64
+	phase: u32
+
+@export_abi
+pub fn g2_display(tick: u64, phase: u32) -> G2Display:
+	return G2Display(tick: g2_display_tick(tick:, phase:), phase: g2_display_phase(tick:, phase:))
 
 // A framed particle looks up the frame relative to its effect header.
 // 0 rejects a malformed range, 1 suppresses a pending frame, 2 places.

@@ -4,6 +4,7 @@ mod markers;
 mod resolver;
 mod windows;
 mod winwrite;
+mod winpath;
 use exact_toolchain::{local, Manifest, Refusal, Result, Target};
 use serde_json::json;
 use std::{fs, os::unix::fs::symlink, path::Path};
@@ -15,6 +16,9 @@ mod xtc;
 use exact_toolchain::{component_entry, Component};
 include!("validation_reference.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("bench") {
+        return markers::bench(&std::env::args().nth(2).unwrap());
+    }
     if std::env::args().nth(1).as_deref() == Some("tree") {
         println!("{}", markers::tree_pairs());
         return;
@@ -52,6 +56,7 @@ fn main() {
     }
     markers::admissions();
     windows::emit();
+    winpath::emit();
     winwrite::emit();
     markers::emit();
     extra::emit();

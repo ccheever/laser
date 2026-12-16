@@ -94,3 +94,8 @@ pub fn sc_prepare(phase: u32, ticks: u64, offsets: Slice[u64], ok: bool) -> u32:
 	if phase<5: return phase+1
 	if phase==5: return 0
 	return SC_NONE
+
+// Speculative and committed input delivery use the same wrapping clock.
+@export_abi
+pub fn sc_resim_tick(start,offset: u64) -> u64:
+	return start+%offset

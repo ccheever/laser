@@ -1,0 +1,101 @@
+// Entity-indexed Look specialization. A key change retires the old
+// instance and clones its replacement. A value change moves the old
+// payload into the previous slot. Equal payloads may own distinct copies.
+pub record GcFramesPayload:
+	value: u32
+	version: u32
+
+pub record GcFramesCell:
+	key: u32
+	live: bool
+	current: GcFramesPayload
+	previous: GcFramesPayload
+	has_previous: bool
+	changed: u64
+
+pub record GcFramesFaults:
+	clones: u32
+	timers: u32
+	armed: bool
+	victim: GcFramesPayload
+
+pub record GcFramesBatch:
+	serial: u64
+	breaks: u32
+	deadline: u64
+	changes: u64
+	cursor: u32
+
+// The cursor is advanced before the destructor can interrupt us.
+// Both replacement and removal use the same release list.
+pub fn gc_frames_dispose(edit batch: GcFramesBatch, edit releases: Arena[GcFramesPayload], edit control: GcFramesFaults) -> bool:
+	facets fuel
+	for i in batch.cursor..<releases.len:
+		let item=releases.at(i)
+		batch.cursor=i+1
+		if control.armed and control.victim.value==item.value and control.victim.version==item.version:
+			control.armed=false
+			return false
+	releases.clear()
+	batch.cursor=0
+	return true
+
+fn gc_frames_copy_plan(edit staged: Arena[GcFramesCell], live: Arena[GcFramesCell], edit releases: Arena[GcFramesPayload], edit control: GcFramesFaults, edit next: GcFramesBatch, tracked: bool) -> u32:
+	facets fuel
+	// Removed rows are disposed before the staged values.
+	for i in 0..<live.len:
+		let row=live.at(i)
+		let fresh=staged.at(i)
+		if row.live and (not fresh.live or row.key!=fresh.key):
+			if not releases.push(row.current): return 4
+			if row.has_previous and not releases.push(row.previous): return 4
+			next.changes+=1
+	for i in 0..<live.len:
+		var fresh=staged.at(i)
+		if not fresh.live: continue
+		let row=live.at(i)
+		if not row.live or row.key!=fresh.key:
+			if control.clones>0:
+				control.clones=control.clones-1
+				if control.clones==0: return 1
+			if not releases.push(fresh.current): return 4
+			fresh.current.version=fresh.current.version+1
+			fresh.has_previous=false
+		else:
+			if row.current.value==fresh.current.value:
+				if not releases.push(fresh.current): return 4
+				staged[i]=row
+				continue
+			if row.has_previous and not releases.push(row.previous): return 4
+			fresh.previous=row.current
+			fresh.has_previous=true
+		fresh.changed=next.serial
+		next.changes+=1
+		staged[i]=fresh
+	if tracked:
+		for i in 0..<staged.len:
+			let row=staged.at(i)
+			if not row.live: continue
+			if row.changed==next.serial and control.timers>0:
+				control.timers=control.timers-1
+				if control.timers==0: return 2
+			let tick=as_u64(row.current.value)
+			if next.deadline==18446744073709551615 or tick>next.deadline: next.deadline=tick
+	return 0
+
+// The caller stages a fresh complete image per attempt. Scratch is
+// consumed on either outcome. Only success or a post-commit drop can
+// change the published bank. 1 clone, 2 deadline, 3 drop, 4 capacity.
+pub fn gc_frames_apply(edit batch: GcFramesBatch, edit live: Arena[GcFramesCell], edit staged: Arena[GcFramesCell], edit releases: Arena[GcFramesPayload], edit control: GcFramesFaults, breaks: u32, tracked: bool) -> u32:
+	facets fuel
+	requires live.len==staged.len
+	if not gc_frames_dispose(edit batch:, edit releases:, edit control:): return 3
+	var next=GcFramesBatch(serial: batch.serial+1, breaks:, deadline: 18446744073709551615, changes: 0, cursor: 0)
+	let result=gc_frames_copy_plan(edit staged:, live:, edit releases:, edit control:, edit next:, tracked:)
+	if result!=0:
+		releases.clear()
+		return result
+	for i in 0..<live.len: live[i]=staged.at(i)
+	batch=next
+	if not gc_frames_dispose(edit batch:, edit releases:, edit control:): return 3
+	return 0

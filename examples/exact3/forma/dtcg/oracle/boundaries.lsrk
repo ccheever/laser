@@ -1,0 +1,61 @@
+fn forma_dt_test_groups(s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var words: FixedArray[u32,4096]=fixed_new()
+	var tape: FixedArray[u8,16384]=fixed_new()
+	var tmp: FixedArray[u8,1024]=fixed_new()
+	var err: FixedArray[u8,1024]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	let n=forma_import_json(s:,bounded: false,edit tape: words.as_mut_slice(),edit err: tmp.as_mut_slice(),edit dst: tape.as_mut_slice())
+	if n==FORMA_SHORT or tape.as_slice().read_u32_le(0)!=0: return FORMA_SHORT-2
+	let root=forma_dt_target(s: tape.as_slice(),root: 4,name: x.tail(8),edit tmp: tmp.as_mut_slice())
+	if root==0 or root==FORMA_SHORT: return FORMA_SHORT-2
+	let limit=x.read_u64_le(0)
+	if forma_work_begin(edit state: budget.as_mut_slice(),limit:)!=0: return FORMA_SHORT-2
+	let k=forma_dt_extend(edit tree: tape.as_mut_slice(),root: 4,node: root,pos: n,edit stack: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit budget: budget.as_mut_slice(),edit err: err.as_mut_slice())
+	if k==FORMA_DT_SHORT: return FORMA_SHORT-2
+	let spent=limit-forma_work_left(budget.as_slice())
+	let a=forma_write(edit dst:,pos: 0,v: as_u32(spent))
+	let b=forma_write(edit dst:,pos: a,v: as_u32(spent>>32))
+	let start=as_u32(k>>32)
+	if start==1:
+		let h=forma_write(edit dst:,pos: b,v: 1)
+		return forma_add(edit dst:,pos: h,s: err.as_slice().take(as_u32(k)))
+	let h=forma_write(edit dst:,pos: b,v: 0)
+	return forma_dt_dump(s: tape.as_slice().take(as_u32(k)),at: start,pos: h,edit dst:)
+
+fn forma_dt_short_group(s: Slice[u8],space,room: u32,limit: u64,over: bool) -> bool:
+	var stack: FixedArray[u32,256]=fixed_new()
+	var tape: FixedArray[u8,1024]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var err: FixedArray[u8,256]=fixed_new()
+	var budget: FixedArray[u64,4]=fixed_new()
+	let n=forma_import_json(s:,bounded: false,edit tape: stack.as_mut_slice(),edit err: tmp.as_mut_slice(),edit dst: tape.as_mut_slice())
+	if n==FORMA_SHORT or tape.as_slice().read_u32_le(0)!=0: return false
+	let node=forma_dt_get(s: tape.as_slice(),at: 4,key: b"item")
+	if node==0 or forma_work_begin(edit state: budget.as_mut_slice(),limit:)!=0: return false
+	let k=forma_dt_extend(edit tree: tape.as_mut_slice().take_mut(n+room),root: 4,node:,pos: n,edit stack: stack.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(space),edit budget: budget.as_mut_slice(),edit err: err.as_mut_slice())
+	if not over: return k==FORMA_DT_SHORT
+	if not forma_spent(budget.as_slice()) or (k>>32)!=1: return false
+	return err.as_slice().eq_at(0,b"the source expands past what one import may do (28 steps)")
+
+@export_abi
+pub fn test_forma_group_scratch() -> bool:
+	let link=b"{\"a\":{\"$ref\":\"#/large\"},\"large\":{},\"item\":{\"$extends\":\"#/a\"}}"
+	if not forma_dt_short_group(s: link,space: 0,room: 512,limit: 512,over: false): return false
+	if not forma_dt_short_group(s: link,space: 1,room: 512,limit: 512,over: false): return false
+	// Resolving the token shape exhausts scratch before the next group charge.
+	if not forma_dt_short_group(s: link,space: 1,room: 512,limit: 20,over: false): return false
+	// The first parent completes in 25 bytes and 28 units. The
+	// re-merge must fail before looking up the absent second parent.
+	let pair=b"{\"a\":{\"x\":true},\"item\":{\"$extends\":\"#/a\",\"$ref\":\"#/missing\"}}"
+	if not forma_dt_short_group(s: pair,space: 32,room: 0,limit: 20,over: false): return false
+	if not forma_dt_short_group(s: pair,space: 32,room: 25,limit: 512,over: false): return false
+	return forma_dt_short_group(s: pair,space: 32,room: 512,limit: 28,over: true)
+
+@export_abi
+pub fn test_forma_subtree_fit() -> bool:
+	var dst: FixedArray[u8,8]=fixed_new()
+	let empty=b"\x03\x00\x00\x00\x08\x00\x00\x00"
+	if forma_dt_dump(s: empty,at: 0,pos: 0,edit dst: dst.as_mut_slice().take_mut(7))!=FORMA_SHORT: return false
+	if dst[0]!=0: return false
+	if forma_dt_dump(s: empty,at: 0,pos: 0,edit dst: dst.as_mut_slice())!=8: return false
+	return dst.as_slice().eq_at(0,empty)

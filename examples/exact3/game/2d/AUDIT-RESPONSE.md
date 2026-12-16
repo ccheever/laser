@@ -1,92 +1,95 @@
-# Response to the third independent game/2d audit
+# Response to the fourth independent game/2d audit
 
-The reviewer returned **VERIFIED WITH GAPS**. The coordinator reserved
-the atlas decision for the freeze. The previous responses remain in
-the history at 45fc6467b and bd6fabd56. The original Rust tree and
-shipping build are unchanged.
+The coordinator confirmed every complete row, including atlas.rs.
+The independent verdict was VERIFIED WITH GAPS. The reviewer matched
+the original 255 release Wasm tests and 3,060,406 additional Rust
+comparisons at 335a4d45. A host linker failure prevented independent
+native and integrated reproduction. [The report](REPORT.md) separates
+that result from the local verification. The earlier responses remain
+in history at 45fc6467b, bd6fabd56 and b44ad1d7a.
 
-## 1. Discarding the colour after calling K
+## G1. Native test link
 
-The F2 wrapper preserved the arguments and call counts. Passing the
-result to `black_box` satisfied the old check even though the returned
-pixel came from Rust. The new [profile driver](oracle/atlas_profiles.py)
-extracts the live wrapper and the original Rust methods, then constructs
-a second wrapper with that fault. It changes the binding in the isolated
-driver only. After each successful native call the driver can replace
-the result with 0x9582da41. It checks one call per wrapper, verifies the
-ordinary answers and requires all four live cells to propagate the
-substitution. The fallback must still give Rust's original pixel. These
-checks run in each of the three arithmetic configurations below.
+The audit host failed at the native link with an unknown
+`arm64e.x1-macos` architecture in the SDK's libSystem.tbd. Changing
+SDKROOT did not help there. In the refreshed lane environment
+`ld64.lld --version` reported Homebrew LLD 22.1.8. A single-test probe
+linked and passed all three arms. So did the joined suite, 257/257.
+On Darwin the full run now records the version available on PATH
+when present. This is environment information, not proof of which
+executable another host uses. The gate requires native linking and
+all arms. There is no Wasm-only fallback or SDK path in the script.
 
-I also inserted the fault into the live wrapper in scratch. The driver
-exited 1 with “Atlas::colour did not propagate g2_colour for cell 0,
-injected=true”. The [MIR check](oracle/adapter/flow.py) now excludes
-black_box arguments when looking for a use in every library caller.
-An isolated good wrapper passed. Its faulty copy produced “discarded K
-answer” for g2_colour. Removing the g2_cells call (F3) still breaks
-the required binding set. A local use does not prove arbitrary
-downstream influence. Runtime substitutions also cover rekey_y, both
-HUD validators and HudAnchor::place. Per-case traces, actual call
-counts, bypass controls and the original suites check different facts.
+## G2. Checked pixel offset, mutation M4
 
-## 2. Atlas arithmetic and refusal arguments
+The mutation can change an answer with **zero bytes allocated for
+pixels**. In standalone unchecked release, width and height 2^31
+give 2^62 pixels. The byte product wraps to zero. The original
+constructor accepts a 1×1 grid and an empty vector. With cell 3
+the wide pixel offset is 3×2^62. Cell 4 reaches 2^64 exactly. Rust
+wraps its u32 pixel arithmetic and attempts to read bytes 0 through
+3 in both cases. K returns the end-index error and the wrapper gives
+the identical panic text. In checked builds the constructor fails
+before the pixel lookup. game/Cargo.toml explicitly checks overflow
+in its release profile. The [profile oracle](oracle/atlas_profiles.rs)
+also tests plain rustc -O, which exercises the unchecked path.
 
-At abea54295 the new oracle reproduced the mismatch before the K fix.
-For dimensions [u32::MAX, u32::MAX], grid [1, 1] and empty RGBA, the
-adapter panicked on multiplication. The pinned method compiled with
-`rustc -O` returned E0200(4294967295,4294967295,18446744039349813252,0).
-K now calculates the wrapped byte count and supplies it to the refusal
-sink. Checked arithmetic returns the original multiplication panic.
-The tests include a product wrapping to zero, wrong grid and byte
-count together, and colour indices that wrap into the image.
+I added [the boundary case](oracle/colour_wrap.lsrk) and tested the
+reviewer's exact operator edit. The original passed. The mutant
+reported overflow at 18446744073709551616 on Pilot, and both native
+arms returned trap status 2. The focused release Wasm replay exited
+1 with “Error: laser_test_g2_colour_wrap”. The full check repeats
+M4 as an isolated negative control on every run. It requires the
+specific test, overflow and value on Pilot and trap status on both
+native arms. A link error cannot satisfy it. The 283 ordinary seeds
+still require explicit false results. No production arithmetic changed.
 
-There are two distinct optimized builds. The audit used standalone
-`rustc -O`. In the pinned game/Cargo.toml, [profile.release] explicitly
-sets overflow-checks to true. The driver tests the pinned methods with
-plain rustc, rustc -O, and rustc -O with overflow checks enabled. In the
-last case it also compares the reported input with the actual linked
-`cargo build --release --offline --locked` game library. The stable
-compiler rejects `cfg!(overflow_checks)` with E0658. The overlay verifies
-the workspace setting and supplies the checked flag for both of its
-profiles. The standalone driver supplies the corresponding setting for
-each invocation. Arbitrary external Cargo overrides are outside this check.
+## G3. Conditional UV fallback, fault F1
 
-Atlas::flat now truncates the count to u32 before the ceiling operation.
-The pixel lookup still sees the accessible prefix of the original
-palette, including the last partial row. Tests cover counts immediately
-below, at and above 2^32. They pass the full count and a small prefix,
-without allocating 16 GiB. A separate guard exercises 0xfffffffc bytes
-and the next pixel. A single borrowed byte window remains limited to u32.
-These are 64-bit host comparisons. Running the K tests on Wasm does
-not test a 32-bit Rust host's usize overflow.
+An adapter could use all four output words in a comparison and then
+return Rust's result whenever they differed. The [new driver](oracle/adapter/encode_flow.py)
+compiles the actual overlaid encode.rs, the generated constants and
+the original encode.rs side by side. In the isolated binding only,
+after a successful native call, it flips one low bit in one output
+coordinate. Each call must reach exactly the named binding. Three
+rectangles, four flip combinations and four coordinates give 48
+substitutions. All unchanged inputs must also agree with Rust.
 
-## 3. Vendored providers
+The [seeded wrapper](oracle/adapter/encode_flow.rs) returns K's array
+when its bits equal Rust's and falls back to Rust otherwise. It must
+miss all 48 changes. I separately replaced the live return with F1 in
+scratch. The driver exited 1 with “uv did not propagate g2_uv at
+[1, 2, 3, 4], flip=[false, false], slot=Some(0)”.
 
-I refreshed game/asset/arrival.lsrk and game/asset/record.lsrk at
-10161437a. Neither enters the 2D join. The stale-base table has no
-game/2d entry. The base text copy matches both snapshots 005 and 006.
+The driver also changes each of 48 payload bytes, all 32 packed-word
+bits individually and three alpha acceptance results. This covers
+all four nonconstant encode wrappers. The earlier dynamic probes
+cover sort rekeying, the two HUD validators, anchor placement and
+atlas colour. Substituting results proves influence for these tested
+inputs only. Elsewhere the bypass checks, MIR use checks and per-case
+traces cannot rule out every possible conditional fallback.
 
-## Scope after the audit
+## Providers and remaining work
 
-The third reviewer found no surviving K edit among the twelve new
-mutants. The second-round min/max fix and the HUD fallback check
-remain enabled. The [report](REPORT.md) gives current local results
-and the mutation accounting. The reviewer ran on Linux x86-64 with
-an earlier compiler. The coordinator reported that the third check
-passed. My update 6 measurements are on macOS arm64.
+The base copy is identical to the newest snapshot 007 and to 005
+and 006. I refreshed all 22 differing provider files, including
+the nine paths named by the reviewer. None enters the joined K
+program. All 196 copies then matched their providers.
 
-K now requests each stationary arrival pair and orders and sizes its
-packets. The waiting page test compares the bytes against the original
-Rust fixture loop. Rust still runs the external scene and GPU encoder
-and publishes page memory. Browser execution and pointer handoff are
-untested. Custom text borrows the K-prepared glyph rows on subsequent
-layouts. The [coverage table](coverage.csv) and [blockers](BLOCKERS.md)
-identify the remaining Rust owners.
+The actual picture-wait Cargo example now uses the K startup sequence
+and registration choice. The original page is a separate native
+oracle. Both ready and waiting configurations also returned 1 in an
+optimized side-by-side run. Rust retains the asset catalogue and
+record API, the live engine instances and the captured renderer loan.
+The row stays partial. See [the blockers](BLOCKERS.md) for the other
+remaining owners.
 
-The clean run at fcf2da58b verified the corrected paths in both
-native page configurations with a GPU available. The original
-2D and tiles suites had no device or Bun omissions. I restored the
-local complete ratings for atlas.rs and examples/particles_wasm.rs.
-Only the coordinator can assign rung 4. The text and picture
-owners remain partial. The build with RUST_TREE unset and the full
-check left the archive manifest unchanged.
+## Reproduction after the fixes
+
+The clean local run at 7dbb37e7b7 with compiler 3214567e exited
+zero. The archive manifest stayed unchanged across the Rust-free
+build and full run. The 257 primary tests, 94 captured tests and 269
+combined unoptimized Wasm tests passed. Both original packages and
+the ready and waiting page probes passed with a device available.
+See [the evidence](evidence.json) for per-command exits and hashes.
+Rung 4 assignments remain with the coordinator.

@@ -2,9 +2,9 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/lower/src/box_transform.rs,237,src,complete,3,box_transform.lsrk format.lsrk,51 transform probes. SVG and native predicates supplied by their owners
 contract/lower/src/contain.rs,158,src,complete,3,contain.lsrk,406 position and 56 containing-block probes including perspective and perspective-origin. Malformed projections tested
 contract/lower/src/containment.rs,333,src,complete,3,containment.lsrk format.lsrk,90 direct probes and generated cases. Stock suites do not reach this module
-contract/lower/src/edits.rs,387,src,complete,3,edits.lsrk format.lsrk,44 edits including quoted negative zero and 27 role probes. Forma and kernel replies supplied at K request
+contract/lower/src/edits.rs,387,src,complete,3,edits.lsrk format.lsrk,56 edits and 59 role probes including parenthesis boundaries and Apple prefixes. Forma and kernel replies supplied at K request
 contract/lower/src/metrics.rs,46,src,complete,3,metrics.lsrk,Schema lookup and authored refusal with paired kind checks and exact debug panic diagnostics
-contract/lower/src/overflow.rs,242,src,complete,3,overflow.lsrk,K pairs and flags. Caller retries on capacity and shares repeated text ranges within the u32 projection
+contract/lower/src/overflow.rs,242,src,complete,3,overflow.lsrk,350 probes of K pairs and flags including CSS whitespace and unmatched parentheses. Caller retries on capacity and shares repeated text ranges within the u32 projection
 contract/lower/src/values.rs,1450,src,complete,3,values.lsrk arms.lsrk prop_syntax.lsrk style_syntax.lsrk admission.lsrk literals.lsrk flex.lsrk fields.lsrk describe.lsrk style_checks.lsrk format.lsrk,K owns style tasks including padded percentages and literal and prop admission. Caller projects checked types and external parser replies
 contract/lower/src/values/prop_syntax.rs,67,src,complete,3,prop_syntax.lsrk,All 326 prop wire IDs and media priority
 contract/lower/src/values/style_syntax.rs,145,src,complete,3,style_syntax.lsrk,K chooses syntax and grid substitutions and selects gap replies. Theme lengths and computed strings come from their producers

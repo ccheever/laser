@@ -1,13 +1,13 @@
 // Error tuple [leaf tag, pc, opcode, detail, reader tag, reader id,
 // question tag, argument]. A reader name and leaf text are borrowed.
-pub fn ce_at(edit err: Slice[u32], reader, id: u32) -> bool:
+pub fn ce_at(edit err: Slice[u64], reader, id: u64) -> bool:
 	if err.len<8 or reader==0 or reader>4: return false
 	if err[4]==0 and err[0]!=23:
 		err[4]=reader
 		err[5]=id
 	return true
 
-pub fn ce_asking(edit err: Slice[u32], question, arg: u32) -> bool:
+pub fn ce_asking(edit err: Slice[u64], question, arg: u64) -> bool:
 	if err.len<8 or question==0 or question>6: return false
 	err[6]=question
 	err[7]=arg
@@ -28,7 +28,7 @@ fn ce_bound(code: u32, edit dst: Slice[u8], edit w: CeWriter) -> bool:
 	if code==18: return ce_put(edit dst:, edit w:, s: b": past the 65,536 derive calls one evaluation may take")
 	return true
 
-fn ce_site(err: Slice[u32], name: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+fn ce_site(err: Slice[u64], name: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
 	let site=err[4]
 	if site==1 or site==3:
 		if site==1 and not ce_put(edit dst:, edit w:, s: b"derive \x60"): return false
@@ -41,8 +41,8 @@ fn ce_site(err: Slice[u32], name: Slice[u8], edit dst: Slice[u8], edit w: CeWrit
 		if not ce_uint(edit dst:, edit w:, value: as_u64(err[5]), width: 1): return false
 	return ce_put(edit dst:, edit w:, s: b" refused because ")
 
-fn ce_leaf(err: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
-	let code=err[0]
+fn ce_leaf(err: Slice[u64], text: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	let code=as_u32(err[0])
 	if code==22: return ce_put(edit dst:, edit w:, s: text)
 	if code==23:
 		if not ce_put(edit dst:, edit w:, s: b"slot \x60"): return false
@@ -52,7 +52,7 @@ fn ce_leaf(err: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit w: CeWrit
 		return ce_put(edit dst:, edit w:, s: b"a value of the wrong type")
 	if code==21 or code==25:
 		if not ce_put(edit dst:, edit w:, s: b"source argument "): return false
-		if not ce_uint(edit dst:, edit w:, value: as_u64(err[3])+1, width: 1): return false
+		if not ce_uint(edit dst:, edit w:, value: err[3]+%1, width: 1): return false
 		if not ce_put(edit dst:, edit w:, s: b" contains a non-finite number"): return false
 		if code==25: return true
 	if code==24 and not ce_put(edit dst:, edit w:, s: text): return false
@@ -60,10 +60,9 @@ fn ce_leaf(err: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit w: CeWrit
 	if code==16 and not ce_put(edit dst:, edit w:, s: b"the path parameter is empty or a dot segment"): return false
 	if code==19 and not ce_put(edit dst:, edit w:, s: b"the row key contains a non-finite number"): return false
 	if code!=15 and code!=16 and code!=19 and code!=21 and code!=24:
-		return ce_debug_trap(edit dst:, edit w:, code:, pc: err[1], op: err[2], detail: err[3])
+		return ce_debug_trap(edit dst:, edit w:, code:, pc: err[1], op: as_u32(err[2]), detail: err[3])
 	if not ce_put(edit dst:, edit w:, s: b" at byte "): return false
-	var pc=as_u64(err[1])
-	if code==21: pc=pc|(as_u64(err[2])<<32)
+	let pc=err[1]
 	return ce_uint(edit dst:, edit w:, value: pc, width: 1)
 
 const CE_QUESTIONS: Slice[u8]=b"\x00gate\x00argument \x00each subject\x00each key\x00query identity\x00next cursor\x00"
@@ -110,9 +109,9 @@ fn ce_debug_string(s: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
 		i=end
 	return ce_byte(edit dst:, edit w:, b: 34)
 
-fn ce_debug_leaf(e: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
-	let code=e[0]
-	if code<=20: return ce_debug_trap(edit dst:, edit w:, code:, pc: e[1], op: e[2], detail: e[3])
+fn ce_debug_leaf(e: Slice[u64], text: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	let code=as_u32(e[0])
+	if code<=20: return ce_debug_trap(edit dst:, edit w:, code:, pc: e[1], op: as_u32(e[2]), detail: e[3])
 	if code==22:
 		if not ce_put(edit dst:, edit w:, s: b"Constraint("): return false
 		if not ce_debug_string(s: text, edit dst:, edit w:): return false
@@ -123,7 +122,7 @@ fn ce_debug_leaf(e: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit w: Ce
 			if not ce_put(edit dst:, edit w:, s: b"None"): return false
 		else:
 			if not ce_put(edit dst:, edit w:, s: b"Some("): return false
-			if not ce_uint(edit dst:, edit w:, value: as_u64(e[1])|(as_u64(e[2])<<32), width: 1): return false
+			if not ce_uint(edit dst:, edit w:, value: e[1], width: 1): return false
 			if not ce_byte(edit dst:, edit w:, b: 41): return false
 		if not ce_put(edit dst:, edit w:, s: b", argument: "): return false
 		if not ce_uint(edit dst:, edit w:, value: as_u64(e[3]), width: 1): return false
@@ -139,11 +138,11 @@ fn ce_debug_leaf(e: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit w: Ce
 		if not ce_debug_string(s: text, edit dst:, edit w:): return false
 	return ce_put(edit dst:, edit w:, s: b" }")
 
-fn ce_debug_cause(e: Slice[u32], start: u32, text: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
+fn ce_debug_cause(e: Slice[u64], start: u32, text: Slice[u8], edit dst: Slice[u8], edit w: CeWriter) -> bool:
 	facets fuel
 	var i=start
 	while i<e.len:
-		let t=e[i]
+		let t=as_u32(e[i])
 		if t<=4:
 			if not ce_put(edit dst:, edit w:, s: b"Reader { site: "): return false
 			if not ce_named(edit dst:, edit w:, names: CE_RDEBUG, id: t): return false
@@ -163,7 +162,7 @@ fn ce_debug_cause(e: Slice[u32], start: u32, text: Slice[u8], edit dst: Slice[u8
 		i-=4
 	return true
 
-fn ce_request_message(e: Slice[u32], name, text: Slice[u8], question: u32, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+fn ce_request_message(e: Slice[u64], name, text: Slice[u8], question: u32, edit dst: Slice[u8], edit w: CeWriter) -> bool:
 	if e[4]==4:
 		if not ce_put(edit dst:, edit w:, s: b"Instance(KeyKind { region: RegionsId("): return false
 		if not ce_uint(edit dst:, edit w:, value: as_u64(e[5]), width: 1): return false
@@ -182,13 +181,28 @@ fn ce_request_message(e: Slice[u32], name, text: Slice[u8], question: u32, edit 
 	if question!=0:
 		if not ce_byte(edit dst:, edit w:, b: 32): return false
 		if not ce_named(edit dst:, edit w:, names: CE_QUESTIONS, id: question): return false
-		if question==2 and not ce_uint(edit dst:, edit w:, value: as_u64(e[9])+1, width: 1): return false
+		if question==2 and not ce_uint(edit dst:, edit w:, value: e[9]+%1, width: 1): return false
 	if start!=e.len: return true
-	return ce_bound(code: e[0], edit dst:, edit w:)
+	return ce_bound(code: as_u32(e[0]), edit dst:, edit w:)
+
+// A request which prints the Debug representation of the cause needs
+// only the outer plan name. Nested ids are data, even if outside the plan.
+pub fn ce_debug_context(e: Slice[u64], request: bool) -> bool:
+	if not request or e.len<8: return false
+	if e[4]==1: return true
+	if e[4]==3 and e.len>=12 and e[8]>4: return true
+	return e.len==8 and e[0]==19 and (e[4]==3 or e[4]==4)
+
+// Rust's one-based argument number wraps in release and panics with
+// overflow checks. Debug formatting of the raw argument does neither.
+pub fn ce_argument_overflow(e: Slice[u64], request: bool) -> bool:
+	if ce_debug_context(e:, request:):
+		return e[4]==3 and e.len>=12 and e[8]==6 and e[9]==0xffffffffffffffff
+	return e.len>=4 and (e[0]==21 or e[0]==25) and e[3]==0xffffffffffffffff
 
 // Leaf [code, pc, op, detail] followed by any number of outermost-first
 // [reader 1..4 or question 5..10, id, borrowed name offset, byte count].
-pub fn ce_chain(e: Slice[u32], names, text: Slice[u8], request: bool, edit dst: Slice[u8]) -> u32:
+pub fn ce_chain(e: Slice[u64], names, text: Slice[u8], request: bool, edit dst: Slice[u8]) -> u32:
 	facets fuel
 	if e.len<4 or e.len%4!=0 or e[0]==0 or e[0]>25 or not ce_valid(text): return CE_BAD
 	var w=ce_writer(4294967295)
@@ -197,16 +211,16 @@ pub fn ce_chain(e: Slice[u32], names, text: Slice[u8], request: bool, edit dst: 
 		let site=e[i]
 		if site==0 or site>10: return CE_BAD
 		if site<=4:
-			let a=e[i+2]
-			let n=e[i+3]
-			if a>names.len or n>names.len-a: return CE_BAD
+			if e[i+2]>as_u64(names.len) or e[i+3]>as_u64(names.len): return CE_BAD
+			let a=as_u32(e[i+2])
+			let n=as_u32(e[i+3])
+			if n>names.len-a: return CE_BAD
 			let rest=names.tail(a)
 			let name=rest.take(n)
 			if not ce_valid(name): return CE_BAD
 			var question: u32=0
-			if i==4 and site==3 and e.len>=12 and e[8]>4: question=e[8]-4
-			let key=e.len==8 and e[0]==19 and (site==3 or site==4)
-			if request and i==4 and (site==1 or question!=0 or key):
+			if i==4 and site==3 and e.len>=12 and e[8]>4: question=as_u32(e[8]-4)
+			if i==4 and ce_debug_context(e:, request:):
 				if not ce_request_message(e:, name:, text:, question:, edit dst:, edit w:):
 					if w.err==0: return CE_BAD
 					return w.err
@@ -218,17 +232,18 @@ pub fn ce_chain(e: Slice[u32], names, text: Slice[u8], request: bool, edit dst: 
 
 pub fn ce_message(err: Slice[u32], name, text: Slice[u8], request: bool, edit dst: Slice[u8]) -> u32:
 	if err.len<8 or err[4]>4 or err[6]>6: return CE_BAD
-	var e: FixedArray[u32, 12]=fixed_new()
-	for i in 0..<4: e[i]=err[i]
+	var e: FixedArray[u64, 12]=fixed_new()
+	for i in 0..<4: e[i]=as_u64(err[i])
+	if err[0]==21: e[1]=e[1]|(e[2]<<32)
 	var n: u32=4
 	if err[4]!=0:
-		e[4]=err[4]
-		e[5]=err[5]
-		e[7]=name.len
+		e[4]=as_u64(err[4])
+		e[5]=as_u64(err[5])
+		e[7]=as_u64(name.len)
 		n=8
 	if err[6]!=0:
-		e[n]=4+err[6]
-		e[n+1]=err[7]
+		e[n]=4+as_u64(err[6])
+		e[n+1]=as_u64(err[7])
 		n+=4
 	let chain=e.as_slice()
 	return ce_chain(e: chain.take(n), names: name, text:, request:, edit dst:)

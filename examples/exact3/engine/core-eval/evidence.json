@@ -37,15 +37,18 @@
         "approved": 2230,
         "residual": 338,
         "emitted": 338,
-        "wasm": "built redirect (wasm32 freestanding, -O3, 158820 bytes, 17184.87 ms, elided=187, emitted=338, LEAN 2230/2568)",
+        "wasm": "built redirect (wasm32 freestanding, -O3, 158820 bytes, 10389.80 ms, elided=187, emitted=338, LEAN 2230/2568)",
         "tests": 3
       },
-      "wasm": "built ce (wasm32 freestanding, -O3, 498724 bytes, 26638.88 ms, elided=1185, emitted=1474, LEAN 3393/4964)",
+      "wasm": "built ce (wasm32 freestanding, -O3, 498724 bytes, 14871.20 ms, elided=1185, emitted=1474, LEAN 3393/4964)",
       "wasm_tests": 84
     },
     "2": {
       "commands": [
         "laser test redirect.lsrk --target=native64",
+        "python3 oracle/share.py --check",
+        "laser test shared/eval_example_test.lsrk --target=native64",
+        "laser test shared/redirect_example_test.lsrk --target=native64",
         "rustc --edition=2021 -O oracle/debug_table.rs and compare generated ranges",
         "source oracle/collect.sh",
         "python3 oracle/corpus.py",
@@ -120,6 +123,10 @@
       },
       "total_vectors": 33688,
       "three_arm_redirect": 3,
+      "three_arm_shared": {
+        "eval": 5,
+        "redirect": 2
+      },
       "three_arm_core": 84,
       "three_arm_tests": 540,
       "mutations": 39,

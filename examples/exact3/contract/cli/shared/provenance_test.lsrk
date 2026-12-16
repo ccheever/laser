@@ -1,0 +1,37 @@
+from "shared.lsrk" import CliSpan
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table, cli_source_append
+from "provenance.lsrk" import CliProvenanceCtx, CliProvenanceLocation, cli_provenance_begin, cli_provenance_attach, cli_provenance_name
+
+pub fn test_cli_provenance_span() -> bool:
+	facets no_gc, fuel
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	if not cli_source_append(edit units:,edit table:,unit: CliSourceUnit(path: 7,origin: 8,home: 9,digest: 6,text: 0)): return false
+	let ctx=cli_provenance_begin(4294967294,table)
+	if ctx.root!=4294967294: return false
+	var span=CliSpan(line: 9,col: 2,end_col: 3,source_id: 0,expression: 4)
+	let hit=cli_provenance_attach(context: ctx,units:,span:,present: true)
+	if hit.path!=7 or hit.line!=9 or hit.col!=2 or hit.end_col!=3: return false
+	if cli_provenance_attach(context: ctx,units:,span:,present: false).path!=4294967295: return false
+	span.source_id=1
+	let miss=cli_provenance_attach(context: ctx,units:,span:,present: true)
+	return miss.path==4294967295 and miss.line==9 and miss.col==2 and miss.end_col==3
+
+fn cli_name_matches(root, path, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	if cli_provenance_name(root:,path:,edit dst: dst.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	if expected.len==0: return true
+	return cli_provenance_name(root:,path:,edit dst: dst.as_mut_slice().take_mut(expected.len-1))==-1
+
+pub fn test_cli_provenance_names() -> bool:
+	facets no_gc, fuel
+	if not cli_name_matches(root: b"/app",path: b"/app",expected: b""): return false
+	if not cli_name_matches(root: b"/app",path: b"/app/./file",expected: b"file"): return false
+	if not cli_name_matches(root: b"/app",path: b"/app-alt/",expected: b"/app-alt/"): return false
+	if not cli_name_matches(root: b"/",path: b"/a//b/./c/.",expected: b"a//b/./c"): return false
+	if not cli_name_matches(root: b"/",path: b"rel",expected: b"rel"): return false
+	if not cli_name_matches(root: b"/root",path: b"/root/\xc3\xa9",expected: b"\xc3\xa9"): return false
+	if not cli_name_matches(root: b"/root",path: b"/root/\xf0\x9f",expected: b"\xef\xbf\xbd"): return false
+	return cli_name_matches(root: b"/root",path: b"/root/\xe2\x82Z\xff",expected: b"\xef\xbf\xbdZ\xef\xbf\xbd")

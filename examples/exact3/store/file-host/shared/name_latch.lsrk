@@ -1,0 +1,21 @@
+from "types.lsrk" import FhNames
+sum NameMode:
+	Latched
+	Optional
+
+fn name_mode(optional: bool) -> NameMode:
+	if optional: return NameMode.Optional
+	return NameMode.Latched
+
+// Request permission to issue the selected operation before the host
+// call. On return, 0 passes the result through and 2 requests fail(e).
+// A stopped writer always rejects before an operation.
+pub fn latch_issue(s: FhNames) -> bool:
+	return s.stopped==0
+
+pub fn latch_finish(s: FhNames, optional: bool, success: bool, exhausted: bool) -> u32:
+	match name_mode(optional):
+		NameMode.Optional: return 0
+		NameMode.Latched:
+			if success or (s.at_limit!=0 and exhausted): return 0
+			return 2

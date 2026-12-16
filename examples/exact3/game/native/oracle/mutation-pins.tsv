@@ -1,0 +1,48 @@
+sample	compiler	basis	seeded	refused	survived	timeout	replay_sha256
+first-samples/admission.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039..3214567e49a7c269f30b969994aa3e2fde1541a2	rollout overlap, individual trials unknown	14	14	0	0	historical
+first-samples/groups.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	8	6	2	0	historical
+first-samples/pointer.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	40	39	1	0	historical
+mutations/actions.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	5	5	0	0	historical
+mutations/admission.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	campaign	14	14	0	0	historical
+mutations/animation.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	audit preparation	5	5	0	0	8e3a3e81ec260dfac66f3bf96a6543c656263318b9c2cb44e40750b76f8175d4
+mutations/assets.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	campaign	5	5	0	0	historical
+mutations/atlas.tsv	2f0700f0c59dbe568fb89bcc0548a577065dcede	historical rollout window	4	4	0	0	historical
+mutations/bundle.tsv	91ed8193ec878057442a32463ff2c33e4a7b57be..335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	rollout overlap, individual trials unknown	40	40	0	0	historical
+mutations/capture.tsv	2f0700f0c59dbe568fb89bcc0548a577065dcede..9d7587d8ff26367b49c573e7b913cfbdd79e2d64	rollout overlap, individual trials unknown	4	4	0	0	historical
+mutations/choice.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	campaign	6	6	0	0	historical
+mutations/command.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	4	4	0	0	historical
+mutations/display.tsv	2f0700f0c59dbe568fb89bcc0548a577065dcede	historical rollout window	4	4	0	0	historical
+mutations/envelope.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	4	4	0	0	historical
+mutations/events.tsv	2f0700f0c59dbe568fb89bcc0548a577065dcede	historical rollout window	4	4	0	0	historical
+mutations/examples.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	4	4	0	0	historical
+mutations/finish.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	campaign	5	5	0	0	historical
+mutations/gates.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	40	40	0	0	historical
+mutations/groups.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	campaign	8	8	0	0	historical
+mutations/keys.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	8	7	1	0	historical
+mutations/launch.tsv	91ed8193ec878057442a32463ff2c33e4a7b57be..335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	rollout overlap, individual trials unknown	40	40	0	0	historical
+mutations/ledger.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	8	8	0	0	historical
+mutations/malformed.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	campaign	2	2	0	0	historical
+mutations/manifest.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	campaign	5	5	0	0	historical
+mutations/metrics.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	audit preparation	8	8	0	0	805bccbc2ae82dc57cd7d924b097326fd48fa327cea490ea7e9d0c06cb49a380
+mutations/names.tsv	2f0700f0c59dbe568fb89bcc0548a577065dcede	historical rollout window	4	4	0	0	historical
+mutations/notices.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	8	8	0	0	historical
+mutations/pacing.tsv	2f0700f0c59dbe568fb89bcc0548a577065dcede	historical rollout window	6	5	0	1	historical
+mutations/png.tsv	2f0700f0c59dbe568fb89bcc0548a577065dcede	historical rollout window	6	5	1	0	historical
+mutations/pointer.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	audit preparation	5	5	0	0	b9c373b3b4f744223a377a613b9d62ba65ea0bbb3efd13d984fc88f0f39ba30a
+mutations/polling.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	campaign	6	6	0	0	historical
+mutations/preview.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	campaign	5	5	0	0	historical
+mutations/publication.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	audit preparation	8	8	0	0	b95d849c5a9efdbfbc7ae8f1fac2ee75a239e3440ffa930cfbdae98428a58f1e
+mutations/refusal.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	campaign	5	5	0	0	historical
+mutations/reload.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	4	4	0	0	historical
+mutations/restore.tsv	2f0700f0c59dbe568fb89bcc0548a577065dcede	historical rollout window	4	4	0	0	historical
+mutations/screen.tsv	2f0700f0c59dbe568fb89bcc0548a577065dcede	historical rollout window	4	4	0	0	historical
+mutations/script.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	4	4	0	0	historical
+mutations/shelf.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	4	4	0	0	historical
+mutations/stages.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	campaign	5	5	0	0	historical
+mutations/store.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	4	4	0	0	historical
+mutations/submission.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	5	5	0	0	historical
+mutations/timing.tsv	3214567e49a7c269f30b969994aa3e2fde1541a2	audit preparation	5	5	0	0	cb816f07a46a2b4254e2448edecde23617426787deb1b6b83dd0123d9b661170
+mutations/transaction.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	5	5	0	0	historical
+mutations/turn.tsv	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	campaign	8	8	0	0	historical
+mutations/wharf.tsv	91ed8193ec878057442a32463ff2c33e4a7b57be	campaign	34	34	0	0	historical
+mutations/writer.tsv	2f0700f0c59dbe568fb89bcc0548a577065dcede	historical rollout window	4	4	0	0	historical

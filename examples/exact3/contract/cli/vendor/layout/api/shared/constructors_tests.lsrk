@@ -1,0 +1,62 @@
+from "pages.lsrk" import LaPageSlot, la_value_grow, la_value_find, la_value_exchange, la_value_read
+
+fn la_page_counted(lo,hi: u64, edit env: Slice[u64], edit value: Slice[u64]) -> bool:
+	if env.len!=1 or value.len!=3: return false
+	env[0]=env[0]+1
+	value[0]=env[0]
+	value[1]=lo
+	value[2]=hi
+	return true
+
+fn la_page_declined(lo,hi: u64, edit env: Slice[u64], edit value: Slice[u64]) -> bool:
+	if env.len!=1: return true
+	env[0]=env[0]+1
+	if value.len!=3: return false
+	value[0]=lo
+	value[2]=hi
+	return false
+
+pub fn test_la_make_once() -> bool:
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var env: FixedArray[u64, 1]=fixed_new()
+	var v: FixedArray[u64, 3]=fixed_new()
+	let lo: u64=0x100000011
+	let hi: u64=0xffffffff00000029
+	if not la_value_grow(edit slots:, edit words:, width: 3): return false
+	if la_page_make_with(edit slots:, edit words:, slot: 0, lo:, hi:, fresh: false, edit env: env.as_mut_slice(), edit value: v.as_mut_slice(), make: la_page_declined)!=0: return false
+	if env[0]!=1 or slots.at(0).live!=0: return false
+	if la_page_make_with(edit slots:, edit words:, slot: 0, lo:, hi:, fresh: false, edit env: env.as_mut_slice(), edit value: v.as_mut_slice(), make: la_page_counted)!=1: return false
+	if env[0]!=2 or v[0]!=0 or v[1]!=0 or v[2]!=0: return false
+	v[0]=77
+	if la_page_make_with(edit slots:, edit words:, slot: 0, lo:, hi:, fresh: false, edit env: env.as_mut_slice(), edit value: v.as_mut_slice(), make: la_page_counted)!=3: return false
+	if env[0]!=2 or v[0]!=77: return false
+	if la_page_make_with(edit slots:, edit words:, slot: 0, lo:, hi:, fresh: true, edit env: env.as_mut_slice(), edit value: v.as_mut_slice(), make: la_page_declined)!=0: return false
+	if env[0]!=3 or not la_value_read(slots:, words:, slot: 0, lo:, hi:, edit dst: v.as_mut_slice()): return false
+	if v[0]!=2 or v[1]!=lo or v[2]!=hi: return false
+	if la_page_make_with(edit slots:, edit words:, slot: 0, lo:, hi:, fresh: true, edit env: env.as_mut_slice(), edit value: v.as_mut_slice(), make: la_page_counted)!=2: return false
+	if env[0]!=4 or v[0]!=2 or v[1]!=lo or v[2]!=hi: return false
+	if la_page_make_with(edit slots:, edit words:, slot: 0, lo: 0, hi:, fresh: true, edit env: env.as_mut_slice(), edit value: v.as_mut_slice(), make: la_page_counted)!=0: return false
+	if la_page_make_with(edit slots:, edit words:, slot: 0, lo:, hi: 0, fresh: false, edit env: env.as_mut_slice(), edit value: v.as_mut_slice(), make: la_page_counted)!=0: return false
+	if env[0]!=4 or la_value_exchange(edit slots:, edit words:, slot: 0, lo:, hi:, take: true, edit value: v.as_mut_slice())!=2: return false
+	if v[0]!=4 or v[1]!=lo or v[2]!=hi: return false
+	if la_page_make_with(edit slots:, edit words:, slot: 0, lo: hi, hi: lo, fresh: true, edit env: env.as_mut_slice(), edit value: v.as_mut_slice(), make: la_page_counted)!=1: return false
+	return env[0]==5 and la_value_find(slots:, slot: 0, lo: hi, hi: lo)
+
+pub fn test_la_make_bounds() -> bool:
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var short: Arena[u64]=arena_new(0)
+	var env: FixedArray[u64, 1]=fixed_new()
+	var v: FixedArray[u64, 3]=fixed_new()
+	var tiny: FixedArray[u64, 2]=fixed_new()
+	if not la_value_grow(edit slots:, edit words:, width: 3): return false
+	if not la_value_grow(edit slots:, edit words:, width: 3): return false
+	if la_page_make_with(edit slots:, edit words:, slot: 2, lo: 0, hi: 0, fresh: true, edit env: env.as_mut_slice(), edit value: v.as_mut_slice(), make: la_page_counted)!=0: return false
+	if la_page_make_with(edit slots:, edit words:, slot: 1, lo: 0, hi: 0, fresh: true, edit env: env.as_mut_slice(), edit value: tiny.as_mut_slice(), make: la_page_declined)!=0: return false
+	for i in 0..<6:
+		if la_page_make_with(edit slots:, edit words: short, slot: 1, lo: 0, hi: 0, fresh: true, edit env: env.as_mut_slice(), edit value: v.as_mut_slice(), make: la_page_counted)!=0: return false
+		if not short.push(0): return false
+	if env[0]!=0 or slots.at(1).live!=0: return false
+	if la_page_make_with(edit slots:, edit words: short, slot: 1, lo: 0, hi: 0, fresh: true, edit env: env.as_mut_slice(), edit value: v.as_mut_slice(), make: la_page_counted)!=1: return false
+	return env[0]==1 and short.at(3)==1 and words.at(3)==0 and slots.at(1).live==1

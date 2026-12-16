@@ -258,6 +258,12 @@ fn main() {
     extras::debug_cases();
     extras::diagnostics();
     extras::conversions();
+    shared::equality();
+    shared::values();
+    shared::fragments();
+    shared::decode_errors();
+    shared::sorts();
+    shared::fields();
     // The limit probes deliberately catch a panic. Other panics still fail the command.
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
@@ -415,6 +421,7 @@ fn main() {
     }
 }
 mod extras;
+mod shared;
 
 fn sort_row(before: &[(i32, char)], after: &[(i32, char)], rev: bool) {
     let mut w = Writer::new();

@@ -1,0 +1,124 @@
+
+running 1 test
+test seeded_web_delivery_mutations_are_refused ... FAILED
+
+failures:
+
+---- seeded_web_delivery_mutations_are_refused stdout ----
+
+thread 'seeded_web_delivery_mutations_are_refused' (12231003) panicked at web/tests/delivery.rs:682:5:
+the unmutated copy must pass the suite:
+bun test v1.3.12 (700fc117)
+
+web/tests/delivery.test.mjs:
+(pass) web delivery standalone unit invariants: TUF grammar, attacker bundle.now, multi-tab lease, monotonic clock, and root reconciliation [601.39ms]
+(pass) the storage key encodes (domain, channel) unambiguously and refuses state of another owner [0.58ms]
+(pass) an equal targets sequence over an unpinned floor is a conflict; the same targets reapply [4365.30ms]
+(pass) targets and timestamp fields are read in their fixed order [144.19ms]
+(pass) a manifest naming one blob digest with two lengths is refused [1439.24ms]
+(pass) a cached blob is verified again before its fetch is skipped [2648.99ms]
+(pass) release blobs are kept in CacheStorage, and a release whose cached blobs are gone is staged again [2909.36ms]
+(pass) a cache write that carries the clock past expiry is refused before the commit, and its blobs are removed [893.67ms]
+(pass) a cache that refuses to open leaves the blobs inline, and a release that fits still stages and launches [2457.82ms]
+(pass) a cache handle opened on probe is reused without reopening on writes, and expiry is rechecked after JSON serialization [3126.03ms]
+(fail) a cache or state write that fails before the commit leaves no new blob in the cache [5107.78ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+566 |       };
+567 |       fail = true;
+568 |       await expect(tab(storage, 'tab-1').applySignedBundle(release)).rejects.toThrow(/full/);
+569 |       expect([failing, puts]).toEqual([failing, failing === 'put' ? 2 : 0]);
+570 |       expect([failing, stored(storage).active.sequence]).toEqual([failing, 2]);
+571 |       expect([failing, globalThis.caches.urls()]).toEqual([failing, committed]);
+                                                        ^
+error: expect(received).toEqual(expected)
+
+  [
+    "setItem",
+    [
+-     "https://exact-delivery.invalid/blob/3a6666dacddd1fc67d6d96e5f3315a628eaeeb9b325fd148e4510d199118ac1c",
++     "https://exact-delivery.invalid/blob/0000000000000000000000000000000000000000000000000000000000000000",
+    ],
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> ($WORK/reference/web/tests/delivery.test.mjs:571:51)
+-------------------------------
+
+594 |     const release = makeRelease({ seq: 2 });
+595 |     expect(await tab(storage, 'tab-0').applySignedBundle(release)).toEqual({
+596 |       sequence: 2,
+597 |       manifest_sha256: stored(storage).active.manifest_sha256,
+598 |     });
+599 |     expect(globalThis.caches.urls()).toEqual([orphan, ...blobUrls(release)].sort());
+                            ^
+TypeError: undefined is not an object (evaluating 'globalThis.caches.urls')
+      at <anonymous> ($WORK/reference/web/tests/delivery.test.mjs:599:23)
+(fail) a sweep that fails after the commit does not fail the activation, and the next save sweeps [1317.55ms]
+(pass) activation re-checks every signed expiry and the time floor on a fresh clock [2199.95ms]
+(pass) metadata that expires while the recovery is verified is refused, and the previous release stays active [2107.61ms]
+(pass) the manifest text verified is the text persisted, whatever the bundle holds after a blob fetch [878.85ms]
+(pass) a malformed manifest that throws on String() conversion still advances the rollback floor [3198.46ms]
+(pass) a tab verified under a root another tab rotated away from cannot activate [1701.87ms]
+(pass) a tab cannot overwrite the root another tab commits between its read and its write [1725.73ms]
+(pass) an old tab's stability timer cannot certify a release it never booted [3098.12ms]
+(pass) a page hidden after crash evidence leaves the attempt open, and the next launch counts it [2961.49ms]
+(fail) blob collection keeps the release a live tab renders until its pin is released or its session ends [5027.60ms]
+  ^ this test timed out after 5000ms.
+(pass) a page kept in the back-forward cache keeps its pin through another tab's collection [3208.02ms]
+(fail) the timestamp floor resets only when the timestamp keys share none with its epoch [5086.82ms]
+  ^ this test timed out after 5000ms.
+(fail) a schema migration needs a recovery that reads both schemas, and demotion checks the persisted schema [5079.87ms]
+  ^ this test timed out after 5000ms.
+(fail) a recovery is verified by digest and length before a migration commits and before demotion [5035.28ms]
+  ^ this test timed out after 5000ms.
+(pass) a blob body is read into one buffer of its signed length [288.27ms]
+(pass) a content-encoded body is bounded by its decoded bytes, not its wire length [0.49ms]
+(pass) a cross-origin body that hides its encoding is bounded by its decoded bytes alone
+(pass) the page boot runs its embedded build, arms no staged attempt, and reports a failed update [1847.38ms]
+836 |       if (rel && (await releaseIntact(st, rel)) && readsBoth(manifestOf(st, rel).schema, current, schema.writes)) {
+837 |         return rel;
+838 |       }
+839 |     }
+840 |     if (readsBoth(embeddedSchema(bootstrap), current, schema.writes)) return null;
+841 |     throw new Error('install intact recovery that reads the current and migrated state');
+                    ^
+error: install intact recovery that reads the current and migrated state
+      at chooseRecovery ($WORK/.tmp4sZQcF/control.js:841:15)
+      at async <anonymous> ($WORK/.tmp4sZQcF/control.js:1297:36)
+      at async <anonymous> ($WORK/reference/web/tests/delivery.test.mjs:25:22)
+(fail) a page whose migrated release lost its cached blobs fetches it from the origin again and launches it [1901.68ms]
+(pass) web delivery cross-language Rust-signed vectors, persistent trust floors, forged Ed25519 refusal, and crash rollback [59.68ms]
+(pass) openAsset refuses inherited Object.prototype names in both embedded and staged modes [1028.63ms]
+
+7 tests failed:
+(fail) a cache or state write that fails before the commit leaves no new blob in the cache [5107.78ms]
+  ^ this test timed out after 5000ms.
+(fail) a sweep that fails after the commit does not fail the activation, and the next save sweeps [1317.55ms]
+(fail) blob collection keeps the release a live tab renders until its pin is released or its session ends [5027.60ms]
+  ^ this test timed out after 5000ms.
+(fail) the timestamp floor resets only when the timestamp keys share none with its epoch [5086.82ms]
+  ^ this test timed out after 5000ms.
+(fail) a schema migration needs a recovery that reads both schemas, and demotion checks the persisted schema [5079.87ms]
+  ^ this test timed out after 5000ms.
+(fail) a recovery is verified by digest and length before a migration commits and before demotion [5035.28ms]
+  ^ this test timed out after 5000ms.
+(fail) a page whose migrated release lost its cached blobs fetches it from the origin again and launches it [1901.68ms]
+
+ 25 pass
+ 7 fail
+ 1 error
+ 192 expect() calls
+Ran 32 tests across 1 file. [83.71s]
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    seeded_web_delivery_mutations_are_refused
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 84.71s

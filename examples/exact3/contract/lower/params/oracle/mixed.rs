@@ -89,6 +89,7 @@ fn main() {
     }
     println!("20000 sets x {} queries passed", names.len() + values.len());
     scale_and_depth();
+    visitors::compare();
 }
 
 fn scale_and_depth() {
@@ -162,4 +163,188 @@ fn scale_and_depth() {
         );
     }
     println!("10 depth and length cases passed");
+}
+
+mod visitors {
+    use super::{Stream, cl_ffi, live};
+    use contract_lower::params::PREFIX;
+    use contract_syntax::{Attr, BinOp, Expr, Node, Span, TemplatePart};
+    type Event = (String, (bool, bool), Option<char>, Span, bool, bool);
+    mod tags {
+        pub fn style(name: &str) -> bool {
+            name == "color"
+        }
+    }
+    mod before {
+        include!("before.rs");
+    }
+    mod after {
+        include!("after.rs");
+    }
+
+    fn expression(r: &mut Stream, depth: usize, spans: &[Span]) -> Expr {
+        let s = spans[r.next() % spans.len()];
+        let mut word = || {
+            r.pick(&[
+                "é",
+                "VaR(--a)",
+                "param.a",
+                "ease.in param.a ",
+                "' ",
+                "symbol:var(--b)",
+                "💡",
+                "var(",
+                "",
+            ])
+            .to_owned()
+        };
+        let name = word();
+        if depth == 0 {
+            return Expr::Str(name, s);
+        }
+        let child = |r: &mut Stream| Box::new(expression(r, depth - 1, spans));
+        match r.next() % 9 {
+            0 => Expr::Let {
+                name,
+                value: child(r),
+                body: child(r),
+                span: s,
+            },
+            1 => Expr::Binary(BinOp::Add, child(r), child(r), s),
+            2 => Expr::Binary(BinOp::Eq, child(r), child(r), s),
+            3 => Expr::Ternary(child(r), child(r), child(r), s),
+            4 => Expr::List(vec![*child(r), *child(r)], s),
+            5 => Expr::Some(child(r), s),
+            6 => Expr::None(s),
+            _ => Expr::Template(
+                vec![
+                    TemplatePart::Text(name),
+                    TemplatePart::Expr(*child(r)),
+                    TemplatePart::Expr(*child(r)),
+                    TemplatePart::Text("' var(--a)".into()),
+                ],
+                s,
+            ),
+        }
+    }
+    pub fn compare() {
+        let mut r = Stream(0x234d_ef71_b193_7dad);
+        let spans = [
+            Span::at(0, 2, 3, 4),
+            Span::at(1, 2, 3, 4),
+            Span::at(0, 2, 3, 5),
+            Span::at(0, 2, 4, 5),
+            Span::at(0, 3, 4, 5),
+        ];
+        let mut selected = 0;
+        let mut sites = 0;
+        for _ in 0..2500 {
+            let own: Vec<_> = (0..r.next() % 7)
+                .map(|_| spans[r.next() % spans.len()])
+                .collect();
+            let mut attrs = vec![];
+            for _ in 0..4 {
+                let e = expression(&mut r, 4, &spans);
+                let value = r.next() % 2 == 0;
+                assert_eq!(
+                    before::trace(e.clone(), value),
+                    after::trace(e.clone(), value),
+                    "{e:?}"
+                );
+                let motion = before::sites(e.clone());
+                sites += motion.1.len();
+                assert_eq!(motion, after::sites(e.clone()), "{e:?}");
+                attrs.push(Attr {
+                    name: r.pick(&["color", "text"]).into(),
+                    span: e.span(),
+                    value: e,
+                    written: true,
+                });
+            }
+            let element = |attrs, children| Node::Element {
+                attrs,
+                children,
+                tag: "box".into(),
+                positional: vec![],
+                span: spans[0],
+                instance: 0,
+            };
+            let child = element(attrs.split_off(2), vec![]);
+            let view = [element(attrs, vec![child])];
+            let want = before::selected(&view, &own);
+            selected += want.len();
+            assert_eq!(want, after::selected(&view, &own));
+        }
+        assert!(selected > 0 && sites > 0);
+        println!("10000 motion expressions passed, {sites} ordered sites");
+        designs(&mut r);
+        println!(
+            "10000 expression edits and 2500 carried views passed, {selected} selected attributes"
+        );
+    }
+
+    fn designs(r: &mut Stream) {
+        use exact_forma::{At, Axis, Design, Dial, DialKind, Token, When};
+        let at = |value: String, line| At {
+            value,
+            line,
+            col: 3,
+        };
+        for _ in 0..5000 {
+            let mut d = Design::default();
+            for i in 1..=1 + r.next() % 15 {
+                let n = r.next() % 12;
+                let name = at(
+                    format!("exact.probe{n}{}", r.pick(&["", ".dial3", "3", "é"])),
+                    i as u32,
+                );
+                let value = at("1".into(), i as u32);
+                let ty = r.next() % 5;
+                if ty == 0 {
+                    d.axes.push(Axis {
+                        name,
+                        values: vec!["dark".into()],
+                        under_dark: false,
+                    });
+                } else if ty == 1 {
+                    d.dials.push(Dial {
+                        name,
+                        value,
+                        kind: DialKind::Number,
+                        range: None,
+                        meta: vec![],
+                    });
+                } else {
+                    let row = Token {
+                        name,
+                        value,
+                        kind: None,
+                        whens: vec![When {
+                            conds: vec![],
+                            value: at("0".into(), 31),
+                            line: 31,
+                            col: 1,
+                        }],
+                        meta: vec![],
+                    };
+                    match ty {
+                        2 => d.tokens.push(row),
+                        3 => d.icons.push(row),
+                        _ => d.params.push(row),
+                    }
+                }
+            }
+            let v = at("12".into(), 40);
+            let w = at("24".into(), 41);
+            let changes: Vec<_> = if d.params.is_empty() {
+                vec![]
+            } else {
+                (0..r.next() % 9)
+                    .map(|i| (r.next() % d.params.len(), if i % 2 == 0 { &v } else { &w }))
+                    .collect()
+            };
+            assert_eq!(before::build(&d, &changes), after::build(&d, &changes));
+        }
+        println!("5000 materialized override probes passed before Forma layout");
+    }
 }

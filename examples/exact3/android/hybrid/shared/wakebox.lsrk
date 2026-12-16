@@ -1,0 +1,60 @@
+// Lookup stages are class, method and global reference. A null
+// handle skips the first exception check. Failure samples again
+// before clearing because the VM may have changed in between.
+pub record AhWakeJob:
+	op: u32
+	stage: u32
+
+pub fn ah_wake_create(present: bool) -> AhWakeJob:
+	if present: return AhWakeJob(op:1,stage:0)
+	return AhWakeJob(op:0,stage:0)
+
+pub fn ah_wake_find(s: AhWakeJob) -> u32:
+	return s.op
+
+fn ah_wake_cleanup(stage: u32) -> u32:
+	if stage==1: return 6
+	return 0
+
+pub fn ah_wake_reply(edit s: AhWakeJob,yes: bool) -> unit:
+	requires s.stage<=3
+	let op=s.op
+	s.op=0
+	if op==1:
+		if yes:
+			s.op=2
+			s.stage=1
+	else if op==2 or op==8 or op==9:
+		s.op=4
+		if yes: s.op=3
+	else if op==3:
+		if yes: s.op=4
+		else if s.stage==1:
+			s.stage=2
+			s.op=7
+		else if s.stage==2:
+			s.stage=3
+			s.op=9
+		else if s.stage==3: s.op=10
+	else if op==4:
+		s.op=ah_wake_cleanup(stage:s.stage)
+		if yes: s.op=5
+	else if op==5: s.op=ah_wake_cleanup(stage:s.stage)
+	else if op==7: s.op=8
+
+sum AhWakeUse:
+	Invoke
+	Release
+
+fn ah_wake_action(use_kind: AhWakeUse,allow: fn(u32) -> bool,live: u32) -> u32:
+	if not allow(live): return 0
+	match use_kind:
+		AhWakeUse.Invoke: return 11
+		AhWakeUse.Release: return 12
+
+fn ah_wake_attached(live: u32) -> bool:
+	return live==1
+
+pub fn ah_wake_call(release: bool,live: u32) -> u32:
+	if release: return ah_wake_action(use_kind:AhWakeUse.Release,allow:ah_wake_attached,live:)
+	return ah_wake_action(use_kind:AhWakeUse.Invoke,allow:ah_wake_attached,live:)

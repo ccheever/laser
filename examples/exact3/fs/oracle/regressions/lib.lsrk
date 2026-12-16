@@ -1,0 +1,40 @@
+pub fn test_efs_private_text_charge() -> bool:
+	facets no_gc, fuel
+	let n=efs_quote_size(b"abcdefghijklmn\"")
+	if n!=18: return false
+	return efs_finish(tag: 2,n:,limit: 17)==12 and efs_finish(tag: 2,n:,limit: 18)==0
+
+pub fn test_efs_private_prefix_spelling() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,10]=fixed_new()
+	ends[0]=5
+	ends[1]=6
+	ends[2]=7
+	let n=efs_grant_spelling(text: b"win:Cxy",ends: ends.as_slice(),edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(n),b: b"C:/x/y"): return false
+	ends[0]=0
+	let m=efs_grant_spelling(text: b"abcdefg",ends: ends.as_slice(),edit dst: dst.as_mut_slice())
+	if not gr_eq(a: dst.as_slice().take(m),b: b"/abcdef/g"): return false
+	if efs_grant_spelling(text: b"app:",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!=gr_NONE: return false
+	ends[0]=4
+	let q=efs_grant_spelling(text: b"app:",ends: ends.as_slice().take(1),edit dst: dst.as_mut_slice())
+	return gr_eq(a: dst.as_slice().take(q),b: b"app:/")
+
+pub fn test_efs_private_lib_guards() -> bool:
+	facets no_gc, fuel
+	var tmp: FixedArray[u8,16]=fixed_new()
+	if efs_from_io(context: b"ok",detail: b"\xff",edit dst: tmp.as_mut_slice())!=gr_NONE: return false
+	if efs_from_io(context: b"\xff",detail: b"ok",edit dst: tmp.as_mut_slice())!=gr_NONE: return false
+	if efs_failure_view(status: 13,family: 0,length: 5)!=((as_u64(9)<<32)|5): return false
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=4
+	if efs_grant_spelling(text: b"app:x",ends: ends.as_slice(),edit dst: tmp.as_mut_slice())!=gr_NONE: return false
+	var rows: FixedArray[u32,8]=fixed_new()
+	rows[0]=9
+	rows[5]=1
+	rows[6]=4
+	if not efs_admit_operation(rows: rows.as_slice(),text: b"na,b",family: 9,scheme: 0,port: 0,method: 0,name: b"n",op: b"a,b",edit tmp: tmp.as_mut_slice()): return false
+	rows[6]=5
+	rows[7]=128
+	return not efs_admit_operation(rows: rows.as_slice(),text: b"na,b",family: 9,scheme: 0,port: 0,method: 0,name: b"n",op: b"a,b",edit tmp: tmp.as_mut_slice())

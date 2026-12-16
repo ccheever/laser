@@ -12,3 +12,12 @@ baked_session.lsrk	33	<	<=	At index equal to the session count, the immediate se
 scenario.lsrk	104	and	or	Both commit calls finish before this return. The private commit loop performs in-bounds writes and always returns true after its last write. Both operands are true on every return.
 development.lsrk	34	<	<=	For equal kinds the equality return already handled equal IDs. A non-equal ID is below the request exactly when it is below or equal. The two-row same-kind lookup guards the distinct kind comparison on this line.
 contract_op.lsrk	33	>	>=	When first equals cells.len the preceding field check requires a positive count. The remaining zero cells cannot hold that count and both guards reject the payload.
+provenance.lsrk	38	end==path.len	false	At the byte limit cli_segment returns the empty range [len,len). The next break therefore exits at the same end without reading another component.
+at_rows.lsrk	33	>	>=	The column comparison runs only for equal lines. Equal columns on the same line are duplicates rejected before sorting. The test with four distinct columns rejects the corresponding change to the line comparison.
+param_lines.lsrk	35	>	>=	The preceding equality check returns false for duplicate keys. Both comparisons therefore select the same insertion point.
+with_context.lsrk	34	>=	>	At equality active.len minus policy is zero. The following test requires exactly one row and rejects it. A larger index still exits before subtraction.
+tool_entry.lsrk	9	>	>=	When start equals the length there are zero words. The immediately following six-word minimum rejects the same input.
+tool_entry.lsrk	9	<	<=	A six-word loan holds only the header. No child fits before the validated end, so the first iteration refuses it.
+tool_entry.lsrk	15	>	>=	At equality the remaining length is zero, below the six words required by the other half of the same disjunction.
+ts_nodes.lsrk	62	>	>=	An ID exactly at the tail returns from nodes.push on the preceding line. Both guards reject gaps and admit the same existing IDs.
+source_symbols.lsrk	18	>	>=	The first guard tests the base. At base equal to units.len a positive count already fails the suffix check and a zero count has no valid source ID. Changing the count comparison instead fails the exact-fit table test.

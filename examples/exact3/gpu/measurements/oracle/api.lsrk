@@ -1,0 +1,37 @@
+fn gm_expect_error(s: Slice[u8], mode: u32, expected: Slice[u8]) -> bool:
+	var v: FixedArray[u64, 102]=fixed_new()
+	var w: FixedArray[u64, 36]=fixed_new()
+	var r: FixedArray[u8, 1024]=fixed_new()
+	var d: FixedArray[u8, 2048]=fixed_new()
+	let result=gm_admit(s:, mode:, checked: true, edit v: v.as_mut_slice(), edit words: w.as_mut_slice(), edit reasons: r.as_mut_slice(), edit d: d.as_mut_slice())
+	return result==4294967296+as_u64(expected.len) and d.as_slice().eq_at(0,expected)
+
+pub fn test_batch() -> bool:
+	var v: FixedArray[u64, 20]=fixed_new()
+	var answer: FixedArray[u64, 20]=fixed_new()
+	for i in 0..<5:
+		v[i*4]=1
+		for j in 1..<4: v[i*4+j]=f64_to_bits(1.0)
+	v[4]=0
+	v[9]=f64_to_bits(2.0)
+	v[14]=0
+	v[16]=0
+	let n=gm_judge_batch(v: v.as_slice(), edit result: answer.as_mut_slice())
+	return n==3 and answer[0]==1 and answer[1]==2 and answer[3]==2 and answer[4]==1 and answer[5]==f64_to_bits(1.0) and answer[6]==3 and answer[7]==3
+
+pub fn test_projection() -> bool:
+	var v: FixedArray[u64, 102]=fixed_new()
+	var w: FixedArray[u64, 36]=fixed_new()
+	var r: FixedArray[u8, 1024]=fixed_new()
+	var d: FixedArray[u8, 2048]=fixed_new()
+	let s=b"launch 3 cold - - 1 2 1\x0alaunch 3 wgpu - - 2 3 1"
+	for mode in 0..<6:
+		let n=gm_admit(s:, mode:, checked: true, edit v: v.as_mut_slice(), edit words: w.as_mut_slice(), edit reasons: r.as_mut_slice(), edit d: d.as_mut_slice())
+		if n>2048: return false
+		if mode==0 and v[40]!=f64_to_bits(1.0): return false
+		if mode==1 and (v[22]!=f64_to_bits(2.0) or v[23]!=f64_to_bits(3.0)): return false
+		if mode==2 and w[0]==0: return false
+		if mode==3 and (n!=0 or v[69]!=2): return false
+		if mode==4 and n==0: return false
+		if mode==5 and not (v[100]>0 and v[101]>v[100] and v[101]<n): return false
+	return true

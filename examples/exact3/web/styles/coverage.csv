@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/keyframes.rs,54,src,complete,2,keyframes.lsrk escape.lsrk,Lowering facts borrowed and motion grammar vendored
+web/src/keyframes.rs,54,src,complete,2,keyframes.lsrk escape.lsrk,K sorts borrowed name spans and selects rules in source order. Lowering facts borrowed and motion grammar vendored
 web/src/option_color.rs,112,src,complete,2,option_color.lsrk escape.lsrk,Vendored plan decoder. Forward edges and restored slot proof. Jump past Return and no fallthrough tested against Rust and targeted edit
 web/src/styles.rs,945,src,complete,2,escape.lsrk registry.lsrk styles.lsrk layout.lsrk projection.lsrk lengths.lsrk validation.lsrk requests.lsrk families.lsrk,K reads CSS tokens and formats stack diagnostics and issues projection requests. Runtime names and css_sheet constant table from K. Linked Rust host provides plan and asset lookup plus kernel CSS and mode and height-drag dependency calls
 web/src/styles_tests.rs,777,test,replayed,1,registry.lsrk styles.lsrk escape.lsrk,All eight including ignored. Browser fixture SHA matches stock. Anchor and seed text exercised separately

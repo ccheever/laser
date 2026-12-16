@@ -1,0 +1,173 @@
+fn cl_diagnostics_starts(s, prefix: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return s.len>=prefix.len and cl_same(a: s.take(prefix.len), b: prefix)
+
+fn cl_diagnostics_in(s, words: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cs_table_index(table: words, word: s)!=CS_NONE
+
+fn cl_lint_unknown_tag(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-unknown-tag\x00")
+  n=cl_put(edit dst:, pos: n, part: b"unknown tag \x60")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"\x60")
+  if n==CL_NONE: return CL_NONE
+  let html=cl_tags_html_tag(name)
+  var buf: FixedArray[u8,512]=fixed_new()
+  if html!=CL_NONE:
+    let size=cl_tags_entry(ordinal: html, edit dst: buf.as_mut_slice())
+    if size>buf.len: return CL_NONE
+    let hint=buf.as_slice().take(size)
+    n=cl_put(edit dst:, pos: n, part: b"; ")
+    return cl_put(edit dst:, pos: n, part: hint)
+  let size=cl_lint_svg(name:, pos: 0, edit dst: buf.as_mut_slice())
+  if size>buf.len: return CL_NONE
+  if size!=0:
+    let hint=buf.as_slice().take(size)
+    n=cl_put(edit dst:, pos: n, part: b"; ")
+    return cl_put(edit dst:, pos: n, part: hint)
+  let len=cl_spelling_similar_tag(name:, edit dst: buf.as_mut_slice())
+  if len==0: return n
+  let hint=buf.as_slice().take(len)
+  n=cl_put(edit dst:, pos: n, part: b"; did you mean \x60")
+  n=cl_put(edit dst:, pos: n, part: hint)
+  return cl_put(edit dst:, pos: n, part: b"\x60?")
+
+fn cl_lint_active_migration_hint(name, target: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=pos
+  var i: u32=0
+  while target.len-i>=8 and target.eq_at(i,b":active "): i+=8
+  let prop=target.tail(i)
+  n=cl_put(edit dst:, pos: n, part: b"; write \x60")
+  n=cl_put(edit dst:, pos: n, part: prop)
+  n=cl_put(edit dst:, pos: n, part: b"\x60 in a \x60:active\x60 block")
+  if cl_diagnostics_in(s: name, words: b"-exact-press-background-color\x00-exact-press-color\x00-exact-press-scale\x00"):
+    return cl_put(edit dst:, pos: n, part: b"; \x60contract migrate <file.contract>\x60 moves this attribute")
+  return n
+
+fn cl_diagnostics_aria(name: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=pos
+  let table=CL_DIAGNOSTICS_ARIA
+  if cl_diagnostics_in(s: name, words: table):
+    n=cl_put(edit dst:, pos: n, part: b"; \x60")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"\x60 is ARIA's, and Contract does not carry it yet")
+  else:
+    n=cl_put(edit dst:, pos: n, part: b"; \x60")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"\x60 is not ARIA's")
+    var tmp: FixedArray[u8,65]=fixed_new()
+    let len=cl_spelling_similar_attr(name:, style_only: false, edit dst: tmp.as_mut_slice())
+    if len!=0:
+      let hint=tmp.as_slice().take(len)
+      n=cl_put(edit dst:, pos: n, part: b" (did you mean \x60")
+      n=cl_put(edit dst:, pos: n, part: hint)
+      n=cl_put(edit dst:, pos: n, part: b"\x60?)")
+  n=cl_put(edit dst:, pos: n, part: b"; Contract carries ")
+  var start: u32=0
+  var more=false
+  for i in 0..<table.len:
+    if table[i]!=0: continue
+    let key=table.take(i).tail(start)
+    start=i+1
+    if cl_tags_attr(key)==CL_NONE: continue
+    if more: n=cl_put(edit dst:, pos: n, part: b", ")
+    n=cl_put(edit dst:, pos: n, part: key)
+    more=true
+  return n
+
+fn cl_lint_attr_refusal(tag, name, value, target: Slice[u8], literal, renamed: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-unknown-attr\x00")
+  n=cl_put(edit dst:, pos: n, part: b"\x60")
+  n=cl_put(edit dst:, pos: n, part: tag)
+  n=cl_put(edit dst:, pos: n, part: b"\x60 has no attribute \x60")
+  n=cl_put(edit dst:, pos: n, part: name)
+  n=cl_put(edit dst:, pos: n, part: b"\x60")
+  if n==CL_NONE: return CL_NONE
+  if renamed:
+    if cl_diagnostics_in(s: target, words: b"press\x00change\x00input\x00"):
+      n=cl_put(edit dst:, pos: n, part: b"; \x60")
+      n=cl_put(edit dst:, pos: n, part: name)
+      n=cl_put(edit dst:, pos: n, part: b"\x60 is \x60")
+      n=cl_put(edit dst:, pos: n, part: target)
+      return cl_put(edit dst:, pos: n, part: b"\x60 here: a handler is named for its event (LLP 1005 \xc2\xa73)")
+    if cl_same(a: name, b: b"background") and cl_same(a: target, b: b"background-color"):
+      n=cl_put(edit dst:, pos: n, part: b"; CSS's \x60background\x60 shorthand is not taken here: a colour is \x60")
+      n=cl_put(edit dst:, pos: n, part: target)
+      return cl_put(edit dst:, pos: n, part: b"\x60 (LLP 1017 \xc2\xa78.1)")
+    if cl_diagnostics_starts(s: target, prefix: b":active "):
+      return cl_lint_active_migration_hint(name:, target:, pos: n, edit dst:)
+    n=cl_put(edit dst:, pos: n, part: b"; \x60")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"\x60 is spelled \x60")
+    n=cl_put(edit dst:, pos: n, part: target)
+    return cl_put(edit dst:, pos: n, part: b"\x60 here, the web's name (LLP 1017 \xc2\xa78.1)")
+  if cl_diagnostics_starts(s: name, prefix: b"--"):
+    if literal and cl_var_tokens_reads_owner(value):
+      return cl_put(edit dst:, pos: n, part: b". Contract cannot capture the declaring box's insets. Use env(safe-area-inset-*) for the window or pad a stationary overlay outside the scroller with local insets")
+    return cl_put(edit dst:, pos: n, part: b"; run \x60contract migrate <file.contract>\x60 to inline local CSS properties, or declare a shared design token in app.forma")
+  if cl_diagnostics_starts(s: name, prefix: b"::placeholder "):
+    let prop=name.tail(14)
+    n=cl_put(edit dst:, pos: n, part: b"; \x60::placeholder\x60 admits only \x60color\x60 for now, not \x60")
+    n=cl_put(edit dst:, pos: n, part: prop)
+    return cl_put(edit dst:, pos: n, part: b"\x60")
+  if cl_diagnostics_in(s: name, words: b"placeholder-color\x00-exact-placeholder-color\x00placeholderColor\x00placeholderTextColor\x00"):
+    return cl_put(edit dst:, pos: n, part: b"; a placeholder's colour is \x60::placeholder\x60 on its own line under the field (or in a \x60style\x60), then \x60color=\x22#6b7280\x22\x60 indented beneath it, CSS's \x60::placeholder { color }\x60")
+  if cl_diagnostics_in(s: name, words: b"column-span\x00page-break-before\x00page-break-after\x00page-break-inside\x00"):
+    n=cl_put(edit dst:, pos: n, part: b": \x60")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"\x60 ")
+    return cl_lint_fragmentation(name:, pos: n, edit dst:)
+  let rn=cl_lint_react_native(name:, pos: n, edit dst:)
+  if rn!=n: return rn
+  if cl_same(a: tag, b: b"dialog") and cl_same(a: name, b: b"open"):
+    return cl_put(edit dst:, pos: n, part: b": in HTML, \x60open\x60 alone shows a dialog non-modally, which Exact does not support. For a modal, give the dialog an \x60id\x60 and call \x60showModal(\x22id\x22)\x60 in an action, or put \x60commandfor=\x22id\x22 command=\x22show-modal\x22\x60 on a button; close it with \x60close(\x22id\x22)\x60 or \x60commandfor=\x22id\x22 command=\x22close\x22\x60. A dialog that state holds open is not available yet")
+  if cl_diagnostics_starts(s: name, prefix: b"-exact-press-"):
+    return cl_put(edit dst:, pos: n, part: b"; a pressed look is paint only: write rows in \x60:active\x60; \x60-exact-press-opacity\x60 multiplies the presented value, and \x60-exact-press-haptic\x60 names the platform feedback")
+  if cl_same(a: name, b: b"allowsPictureInPicturePlayback"):
+    return cl_put(edit dst:, pos: n, part: b"; use HTML's \x60disablepictureinpicture\x60 with the inverted boolean (\x60disablepictureinpicture=true\x60 disables Picture-in-Picture)")
+  if cl_same(a: name, b: b"entersFullScreenWhenPlaybackBegins"):
+    return cl_put(edit dst:, pos: n, part: b"; use HTML's \x60playsinline\x60 with the inverted boolean (\x60playsinline=true\x60 plays inline instead of entering full screen)")
+  if cl_diagnostics_in(s: name, words: b"pointercancel\x00touchcancel\x00lostpointercapture\x00"):
+    return cl_put(edit dst:, pos: n, part: b"; a cancelled pointer ends with \x60pointerup\x60 (its \x60buttons\x60 0), so the \x60pointerup\x60 handler that ends a hold covers it")
+  if cl_diagnostics_in(s: name, words: b"animationstart\x00animationiteration\x00animationend\x00animationcancel\x00transitionend\x00"):
+    return cl_put(edit dst:, pos: n, part: b"; a motion tells no handler when it starts or ends: change state after one with a gated task's \x60after(ms, action)\x60, its length the one the motion declares (docs/recipes/timers.md)")
+  let css=cl_lint_css_hint(name:, pos: n, edit dst:)
+  if css!=n: return css
+  if cl_same(a: name, b: b"className"):
+    return cl_put(edit dst:, pos: n, part: b"; \x60class\x60 names a \x60style\x60 declared in this file, as in \x60class=Card\x60")
+  if cl_same(a: name, b: b"style"):
+    return cl_diagnostics_style(text: value, literal:, pos: n, edit dst:)
+  if cl_same(a: name, b: b"style-width") or cl_same(a: name, b: b"style-height"):
+    let prop=name.tail(6)
+    n=cl_put(edit dst:, pos: n, part: b"; use \x60")
+    n=cl_put(edit dst:, pos: n, part: prop)
+    n=cl_put(edit dst:, pos: n, part: b"\x60 directly (for example \x60")
+    n=cl_put(edit dst:, pos: n, part: prop)
+    n=cl_put(edit dst:, pos: n, part: b"=\x22100%\x22\x60 or \x60")
+    n=cl_put(edit dst:, pos: n, part: prop)
+    n=cl_put(edit dst:, pos: n, part: b"=200\x60): \x60")
+    n=cl_put(edit dst:, pos: n, part: tag)
+    return cl_put(edit dst:, pos: n, part: b"\x60 has no \x60style-\x60 prefixed size attributes")
+  if cl_diagnostics_starts(s: name, prefix: b"aria-"):
+    return cl_diagnostics_aria(name:, pos: n, edit dst:)
+  var buf: FixedArray[u8,65]=fixed_new()
+  let len=cl_spelling_similar_attr(name:, style_only: false, edit dst: buf.as_mut_slice())
+  if len==0: return n
+  let hint=buf.as_slice().take(len)
+  n=cl_put(edit dst:, pos: n, part: b"; did you mean \x60")
+  n=cl_put(edit dst:, pos: n, part: hint)
+  return cl_put(edit dst:, pos: n, part: b"\x60?")
+
+fn cl_lint_unknown_attr(tag, name, value: Slice[u8], literal: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let key=cl_tags_renamed(name)
+  var buf: FixedArray[u8,512]=fixed_new()
+  var size: u32=0
+  if key!=CL_NONE: size=cl_tags_entry(ordinal: key, edit dst: buf.as_mut_slice())
+  if size>buf.len: return CL_NONE
+  return cl_lint_attr_refusal(tag:, name:, value:, target: buf.as_slice().take(size), literal:, renamed: key!=CL_NONE, edit dst:)

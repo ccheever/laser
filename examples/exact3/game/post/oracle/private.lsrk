@@ -1,0 +1,93 @@
+pub fn test_gp_payload() -> bool:
+	var bytes: FixedArray[u8,272]=fixed_new()
+	var old: FixedArray[u8,272]=fixed_new()
+	var a: FixedArray[u32,4]=fixed_new()
+	var b: FixedArray[u32,4]=fixed_new()
+	var fields: FixedArray[u32,1]=fixed_new()
+	fields[0]=1
+	if not gp_parameter(kind: 3,a: 2,b: 0,c: 0,d: 0,edit slot: b.as_mut_slice()): return false
+	let code=gp_pack(before: a.as_slice(),now: b.as_slice(),modes: fields.as_slice(),edit dst: bytes.as_mut_slice())
+	if code!=0 or bytes[131]!=64 or bytes[256]!=1: return false
+	if not gp_transfers(index: 0,count: 1,linear: false,edit payload: old.as_mut_slice()): return false
+	if not gp_change(kept: true,old: old.as_slice(),edit next: bytes.as_mut_slice()): return false
+	if bytes[260]!=1 or bytes[264]!=1: return false
+	if not gp_settle(edit payload: bytes.as_mut_slice()): return false
+	if bytes[3]!=64: return false
+	if gp_change(kept: false,old: old.as_slice(),edit next: bytes.as_mut_slice()): return false
+	if not gp_parameter(kind: 2,a: 0xff0000ff,b: 0,c: 0,d: 0,edit slot: a.as_mut_slice()): return false
+	return a[0]==1065353216 and a[3]==1065353216 and a[2]==0
+
+pub fn test_gp_rules() -> bool:
+	if gp_validate(reads: 5,depths: 0,depth: false,filtered: false)!=1: return false
+	if gp_validate(reads: 4,depths: 2,depth: true,filtered: false)!=2: return false
+	if gp_validate(reads: 4,depths: 1,depth: false,filtered: false)!=3: return false
+	if gp_validate(reads: 4,depths: 1,depth: true,filtered: true)!=4: return false
+	if gp_validate(reads: 4,depths: 1,depth: true,filtered: false)!=0: return false
+	if gp_finish(depth: true,seen: false,minimum: 1)!=5: return false
+	if gp_finish(depth: false,seen: false,minimum: 256)!=6: return false
+	if gp_minimum(previous: 256,level: 0,scratch: true)!=256: return false
+	if gp_minimum(previous: 256,level: 255,scratch: false)!=255: return false
+	if gp_variant(n: 5,equal_reads: 7,scratch: true)!=0: return false
+	if gp_variant(n: 5,equal_reads: 7,scratch: false)!=1: return false
+	if gp_fits(width: 4294967295,height: 4294967295,level: 32): return false
+	if not gp_fits(width: 2147483648,height: 4294967295,level: 31): return false
+	if gp_fits(width: 1,height: 2,level: 1): return false
+	if gp_scale(0)!=2 or gp_scale(101)!=2 or gp_scale(100)!=0 or gp_scale(1)!=1: return false
+	if gp_dimension(pixels: 4294967295,percent: 100)!=4294967295: return false
+	if gp_dimension(pixels: 1,percent: 1)!=1: return false
+	var size: FixedArray[u32,2]=fixed_new()
+	if not gp_scaled(width: 32,height: 33,percent: 50,skipped: false,edit size: size.as_mut_slice()): return false
+	if size[0]!=16 or size[1]!=16: return false
+	return not gp_scaled(width: 32,height: 33,percent: 50,skipped: true,edit size: size.as_mut_slice())
+
+pub fn test_gp_lit() -> bool:
+	var row: FixedArray[u32,6]=fixed_new()
+	for i in 0..<6:
+		let n=gp_schedule(count: 2,at: i,lit: true,linear: true,need_depth: false,coverage: true,reverse: true,skip: false,narrow: false,hud: true,edit row: row.as_mut_slice())
+		if i==5: return n==0
+		if n!=1: return false
+		if i==0 and (row[0]!=2 or row[1]!=2 or row[5]!=1): return false
+		if i==1 and (row[0]!=3 or row[4]!=1 or row[2]!=0 or row[1]!=2): return false
+		if i==2 and (row[0]!=3 or row[4]!=0 or row[2]!=1 or row[1]!=0): return false
+		if i==3 and row[0]!=4: return false
+		if i==4 and row[0]!=5: return false
+	return false
+
+pub fn test_gp_capacity() -> bool:
+	var data: FixedArray[u32,25]=fixed_new()
+	let sizes: Slice[u8]=b"\x04\x05\x01\x03\x19\x03\x04\x03\x09"
+	for i in 0..<9:
+		let n=as_u32(sizes[i])
+		let short=gp_values(effect: i,preset: 0,exposure: 0,edit dst: data.as_mut_slice().take_mut(n-1))
+		if short!=0: return false
+		let exact=gp_values(effect: i,preset: 0,exposure: 0,edit dst: data.as_mut_slice().take_mut(n))
+		if exact!=n: return false
+	return true
+
+pub fn test_gp_encoding() -> bool:
+	var words: FixedArray[u32,25]=fixed_new()
+	var slots: FixedArray[u32,32]=fixed_new()
+	for id in 0..<9:
+		let n=gp_values(effect: id,preset: 0,exposure: 0,edit dst: words.as_mut_slice())
+		let count=gp_encode(id:,words: words.as_slice().take(n),edit slots: slots.as_mut_slice())
+		if count==0 or count!=(gp_effect(id)&15): return false
+		if id==0 and slots[15]!=1065353216: return false
+		if id==4 and slots[23]!=f32_to_bits(0.45): return false
+		if id==6 and slots[12]!=f32_to_bits(12.0): return false
+		if id==8 and slots[24]!=f32_to_bits(12.0): return false
+	if gp_draw(source: 2,target_linear: true,scene_linear: true,producer_depth: false,separate: true)!=11: return false
+	if gp_draw(source: 0,target_linear: false,scene_linear: false,producer_depth: true,separate: false)!=0: return false
+	if not gp_register(multi: true,lit: true,timed: true,seed: false,copied: true,edit r: slots.as_mut_slice()): return false
+	if slots[0]!=3 or slots[1]!=1 or slots[2]!=272 or slots[3]!=12 or slots[4]!=2: return false
+	if gp_expand(source: 1,width: 13,height: 16,level: 2,shift: 1,linear: true,scratch: true,edit plan: slots.as_mut_slice().take_mut(3))!=2: return false
+	if gp_expand(source: 1,width: 13,height: 16,level: 2,shift: 1,linear: true,scratch: true,edit plan: slots.as_mut_slice().take_mut(2))!=3: return false
+	return slots[0]==3 and slots[1]==6 and slots[2]==8
+
+pub fn test_gp_frames() -> bool:
+	var lengths: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,15]=fixed_new()
+	lengths[0]=1
+	lengths[1]=2
+	if gp_frames(lengths: lengths.as_slice(),packets: b"ab",edit dst: dst.as_mut_slice())!=0: return false
+	if gp_frames(lengths: lengths.as_slice(),packets: b"abc",edit dst: dst.as_mut_slice())!=15: return false
+	return dst[0]==11 and dst[4]==1 and dst[8]==97 and dst[9]==2 and dst[13]==98 and dst[14]==99

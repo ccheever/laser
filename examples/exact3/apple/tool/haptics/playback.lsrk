@@ -62,8 +62,8 @@ fn at_haptics_swift(edit buf: Arena[u8], id: u32) -> unit:
 	facets no_gc, fuel
 	var index: u32=0
 	var upper=false
-	for i in 0..<AT_HAPTICS_KINDS.len:
-		let b=AT_HAPTICS_KINDS[i]
+	for i in 0..<PLAN_HAPTIC_KINDS.len:
+		let b=PLAN_HAPTIC_KINDS[i]
 		if b==32:
 			if index==id: return
 			index+=1

@@ -1,0 +1,36 @@
+[focused / unittests src/lib.rs] resource::resource_tests::requests_tests::requests_index_inside_a_joined_visit_matches_engine
+thread 'resource::resource_tests::requests_tests::requests_index_inside_a_joined_visit_matches_engine' (11692526) panicked at web/src/../tests/sources-requests.rs:172:5:
+error: Cannot find module '$TMPDIR/linked/node_modules/playwright-core' from '$TMPDIR/linked/tools/browser/launch.mjs'
+Bun v1.3.12 (macOS arm64)
+
+[focused / unittests src/lib.rs] resource::resource_tests::requests_tests::requests_index_used_only_by_a_joined_handler_matches_engine
+thread 'resource::resource_tests::requests_tests::requests_index_used_only_by_a_joined_handler_matches_engine' (11693102) panicked at web/src/../tests/sources-requests.rs:172:5:
+error: Cannot find module '$TMPDIR/linked/node_modules/playwright-core' from '$TMPDIR/linked/tools/browser/launch.mjs'
+Bun v1.3.12 (macOS arm64)
+
+[fixtures / tests/feed.rs] feed_bounded_engine_schedules
+feed blocking: 12 schedules, 23 steps, 1.621862917s
+thread 'feed_bounded_engine_schedules' (11749417) panicked at web/tests/feed.rs:40:5:
+assertion failed: start.elapsed().as_secs_f64() < 1.
+
+[fixtures / tests/feed.rs] feed_closure_and_handwritten_bytes
+feed.raw = 17901
+feed.brotli = 5052
+[...]
+thread 'feed_closure_and_handwritten_bytes' (11749488) panicked at web/tests/feed.rs:69:5:
+feed.raw = 17901: growth needs a recorded exception
+feed.brotli = 5052: growth needs a recorded exception
+feed.script = 16812: growth needs a recorded exception
+feed.script_brotli = 4777: growth needs a recorded exception
+
+[fixtures / tests/feed.rs] seeded_feed_hostless_forced_refresh
+{"schedules":1,"checkpoints":0,"failures":[{"name":"keys0-gate0-nest0-style0-gated1-word0","error":"ReferenceError: structuredClone is not defined"}]}
+thread 'seeded_feed_hostless_forced_refresh' (11750732) panicked at web/tests/feed.rs:313:5:
+feed hostless batches: [1]
+
+[fixtures / tests/feed.rs] feed_hourly_hostless_product
+{"schedules":128,"checkpoints":168,"failures":[{"name":"keys0-gate0-nest0-style0-gated0-word0","error":"ReferenceError: structuredClone is not defined"},{"name":"keys0-gate0-nest0-style0-gated0-word1","error":"ReferenceError: structuredClone is not defined"},{"name":"keys0-gate0-nest0-style0-gated0-word2","error":"ReferenceError: structuredClone is not defined"},{"name":"keys0-gate0-nest0-style0-gated0-word3","error":"ReferenceError: st [...]
+{"schedules":128,"checkpoints":408,"failures":[{"name":"keys0-gate3-nest0-style0-gated0-word0","error":"ReferenceError: structuredClone is not defined"},{"name":"keys0-gate3-nest0-style0-gated0-word1","error":"ReferenceError: structuredClone is not defined"},{"name":"keys0-gate3-nest0-style0-gated0-word2","error":"ReferenceError: structuredClone is not defined"},{"name":"keys0-gate3-nest0-style0-gated0-word3","error":"ReferenceError: st [...]
+[...]
+thread 'feed_hourly_hostless_product' (11749489) panicked at web/tests/feed.rs:313:5:
+feed hostless batches: [128, 256, 384, 512, 768, 896, 1152, 1280, 1408, 1536, 1664, 1792, 1920, 2048, 2176, 2304, 2432, 2560, 2688, 2816, 2944, 3200, 3328, 3456, 3584, 3712, 3840, 3968, 4096, 4224, 4352, 4480, 4608, 4736, 4864, 4992, 5120, 5248, 5376, 5504, 5632, 5760, 5888, 6016, 6144, 6272, 6400, 6528, 6656, 6784, 6912, 7040, 7168, 7296, 7424, 7552, 7680, 7808, 7936, 8064, 8192, 8320, 8448, 8576, 8704, 8832, 8960, 9088, 9216, 9344, 94 [...]

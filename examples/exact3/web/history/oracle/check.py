@@ -64,6 +64,11 @@ def rust():
     if mode in ('check','generated','differential'):
         from control import generated,control,shapes
         phase['generated']=generated(work,run)
+        run('rustc','--edition=2021','-O','oracle/wide.rs','-L',work,'-lstatic=history','-o',work/'wide',
+            env=dict(env,TOKEN=str(work/'token.rs'),WIRE=str(work/'wire.rs'),EVENT=str(work/'event.rs')))
+        phase['wide']=json.loads(run(work/'wide'))
+        assert phase['wide']['bytes']>=1<<32
+        print(phase['wide'],flush=True)
         run('rustc','--edition=2021','-O','oracle/unicode.rs','-o',work/'unicode')
         table=run(work/'unicode')
         assert table in Path('settings_shape.lsrk').read_text()
@@ -82,6 +87,8 @@ def rust():
             rows.append(pair)
         print(json.dumps(dict(workload='first acceptance x 10000',units=['ns','peak RSS bytes'],pairs=rows),indent=2))
         return
+    from control import boundaries
+    env['BOUNDARIES']=boundaries(work,root)
     run('rustc','--edition=2021','-O','oracle/harvest.rs','-o',work/'harvest')
     from tree import collect,generated_plans
     generate=mode in ('check','generated','differential')
@@ -95,6 +102,51 @@ def rust():
 
 def literal(s):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
+
+def streams(lines):
+    # Every Rust answer a part-wise writer reproduces, streamed through
+    # web_history_part in parts of 32, 33 and 47 bytes.
+    code=''
+    for i,line in enumerate(lines):
+        name,m,data,want=line.split('\t')
+        words=[int(x) for x in m.split(',')] if m else []
+        if name=='route_instances' and len(words)==6 and words[3]>0 and words[1]>4:
+            # code_replace through web_script_part at the smallest parts.
+            for k,part in enumerate((4,5,9)):
+                code+=f'\npub fn test_web_script_part_{20000+3*i+k}() -> bool:\n'
+                code+=f'\tvar a: FixedArray[u32,6]=fixed_new()\n'
+                for j,x in enumerate(words): code+=f'\ta[{j}]={x}\n'
+                code+=f'\treturn web_test_code_stream(m: a.as_slice(), data: {literal(data)}, want: {literal(want)}, part: {part})\n'
+            continue
+        if name=='persist_commit': op=[0]+words
+        elif name=='persist_init': op=[1]+words
+        elif name=='fragment_href': op=[2]
+        elif name=='tab_emit' and words[-1:]==[1]: op=[3]+words
+        else: continue
+        if len(data)//2<=32 or len(op)>12: continue
+        for k,part in enumerate((32,33,47)):
+            code+=f'\npub fn test_web_history_part_{20000+3*i+k}() -> bool:\n'
+            code+=f'\tvar a: FixedArray[u32,{len(op)}]=fixed_new()\n'
+            for j,x in enumerate(op): code+=f'\ta[{j}]={x}\n'
+            code+=f'\treturn web_test_part_stream(m: a.as_slice(), data: {literal(data)}, want: {literal(want)}, part: {part})\n'
+    return code
+
+def edge_tests():
+    # Guard edges of the ABI (oracle/edges.py). Refusals are exact codes;
+    # answered rows only must not be refused at a 4096-byte destination.
+    code=''
+    path=Path('oracle/edges.tsv')
+    if not path.exists(): return code
+    for i,line in enumerate(path.read_text().splitlines()):
+        name,m,data,want=line.split('\t')
+        words=m.split(',') if m else []
+        code+=f'\npub fn test_web_{name}_{30000+i}() -> bool:\n'
+        code+=f'\tvar a: FixedArray[u32,{max(len(words),1)}]=fixed_new()\n'
+        for j,x in enumerate(words): code+=f'\ta[{j}]={x}\n'
+        code+='\tvar d: Arena[u8]=arena_new(0)\n\tfor i in 0..<4096:\n\t\tif not d.push(0): return false\n\tlet v=a.as_slice()\n'
+        code+=f'\tlet r=web_{name}(m: v.take({len(words)}), data: {literal(data)}, edit dst: d.as_mut_slice())\n'
+        code+=f'\treturn r=={want}\n' if want!='ok' else '\treturn r>=0\n'
+    return code
 
 def tests():
     code=Path('oracle/extra.lsrk').read_text()
@@ -113,10 +165,27 @@ def tests():
             assert int(want)<-1
             code+=f'\treturn {call}d.as_mut_slice())=={int(want)}\n'
             continue
-        if count:
-            code+=f'\tif true:\n\t\tlet buf=d.as_mut_slice()\n\t\tif {call}buf.take_mut({count-1}))!=-1: return false\n'
+        # Every short destination is refused with -1, at the edges of the
+        # header words and of the answer, so no capacity guard goes untested.
+        caps=sorted({c for c in (0,1,2,3,4,7,8,9,count//4,count//2,count-2,count-1) if 0<=c<count})
+        if 0<count<=600:
+            # Short answers: every destination length below the answer.
+            code+=f'\tfor c in 0..<{count}:\n\t\tlet buf=d.as_mut_slice()\n\t\tif {call}buf.take_mut(c))!=-1: return false\n'
+        elif caps:
+            code+=f'\tvar caps: FixedArray[u32,{len(caps)}]=fixed_new()\n'
+            for j,c in enumerate(caps): code+=f'\tcaps[{j}]={c}\n'
+            code+=f'\tfor k in 0..<{len(caps)}:\n\t\tlet buf=d.as_mut_slice()\n\t\tif {call}buf.take_mut(caps[k]))!=-1: return false\n'
         code+=f'\tif {call}d.as_mut_slice())!={count}: return false\n'
         code+=f'\tlet got=d.as_slice()\n\treturn got.eq_at(0,{literal(want)})\n'
+    code+=streams(lines)
+    code+=edge_tests()
+    from plan_model import cases as plan_cases
+    for i,(m,want) in enumerate(plan_cases()):
+        code+=f'\npub fn test_web_instance_plan_{40000+i}() -> bool:\n\tvar a: FixedArray[u32,{len(m)}]=fixed_new()\n'
+        for j,x in enumerate(m): code+=f'\ta[{j}]={x}\n'
+        code+=f'\tvar d: FixedArray[u8,{len(want)}]=fixed_new()\n'
+        code+=f'\tif web_instance_plan(m: a.as_slice(), data: b"", edit dst: d.as_mut_slice())!={len(want)}: return false\n'
+        code+=f'\tlet got=d.as_slice()\n\treturn got.eq_at(0,{literal(want.hex())})\n'
     phase.update(vectors=len(lines),abi_refusals=len(refusals),refusal_digest=hashlib.sha256('\n'.join(refusals).encode()).hexdigest(),digest=hashlib.sha256('\n'.join(lines).encode()).hexdigest())
     return code
 
@@ -153,6 +222,15 @@ def mutations(body,code):
     for fault in mutate(body,code,work):
         phase['refused'].append(fault)
 
+
+if __name__=='__main__' and mode=='edges':
+    # Regenerate the ABI edge table from the committed K (wasm32 build).
+    from edges import generate
+    stage()
+    body='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+    Path('oracle/edges.tsv').write_text('')
+    Path('oracle/edges.tsv').write_text(generate(work,laser,body,tests(),Path('oracle/vectors.tsv').read_text().splitlines()))
+    sys.exit(0)
 
 if __name__=='__main__' and mode=='join':
     join()

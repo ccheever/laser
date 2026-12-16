@@ -5,14 +5,13 @@ fn append_document(documents: &mut Vec<(String, String)>, url: String) {
 
 fn publish_documents(
     table: &mut Vec<u8>,
-    original: Vec<serde_json::Value>,
+    existing: Vec<u8>,
     documents: &[(String, String)],
     first: usize,
     cold: bool,
     independent: bool,
-) {
-    let existing = serde_json::to_vec(&original).unwrap();
-    let (urls, ends) = pack(documents[first..].iter().map(|p| p.0.as_str()));
+) -> Result<(), String> {
+    let (urls, ends) = pack(documents[first..].iter().map(|p| p.0.as_str()))?;
     *table = text(|dst| {
         k::web_pages_prepend(
             &existing,
@@ -25,6 +24,7 @@ fn publish_documents(
         )
     })
     .into_bytes();
+    Ok(())
 }
 
 pub(crate) fn entry_documents(
@@ -37,13 +37,22 @@ pub(crate) fn entry_documents(
     let Some(entries) = entries else {
         return Ok(());
     };
-    let entries = entries
-        .as_array()
-        .ok_or("web_entries needs an array of URLs")?;
-    let original = serde_json::from_slice(table).map_err(|e| e.to_string())?;
+    let raw = serde_json::to_vec(entries).map_err(|e| e.to_string())?;
+    let mut ends = vec![0; raw.len()];
+    let mut decoded = vec![0; raw.len()];
+    let n = k::web_pages_entries(&raw, &mut ends, &mut decoded).unwrap();
+    if n < 0 {
+        return Err("web_entries needs an array of URLs".into());
+    }
+    let original = route_array(table)?;
     let first = documents.len();
-    for value in entries {
-        let url = value.as_str().ok_or("web_entries needs URL strings")?;
+    let mut start = 0;
+    for &end in &ends[..n as usize] {
+        if end == u32::MAX {
+            return Err("web_entries needs URL strings".into());
+        }
+        let url = std::str::from_utf8(&decoded[start..end as usize]).unwrap();
+        start = end as usize;
         if crate::routes::address(plan, url)? != url {
             return Err(format!("Noncanonical web entry {url}"));
         }
@@ -51,8 +60,7 @@ pub(crate) fn entry_documents(
             append_document(documents, url.into());
         }
     }
-    publish_documents(table, original, documents, first, false, false);
-    Ok(())
+    publish_documents(table, original, documents, first, false, false)
 }
 
 fn boot_targets(plan: &Plan, url: &str) -> Result<Vec<String>, String> {
@@ -74,7 +82,7 @@ fn boot_targets(plan: &Plan, url: &str) -> Result<Vec<String>, String> {
             }
         }
     }
-    let (data, ends) = pack(targets.iter().map(String::as_str));
+    let (data, ends) = pack(targets.iter().map(String::as_str))?;
     let mut ids = vec![0; targets.len()];
     let n = k::web_pages_enumerate(&data, &ends, &mut ids).unwrap();
     Ok(ids[..usize::try_from(n).unwrap()]
@@ -95,7 +103,7 @@ pub(crate) fn cold_documents(
         1 => (),
         _ => unreachable!(),
     }
-    let original = serde_json::from_slice(table)
+    let original = route_array(table)
         .map_err(|e| format!("Read the route table before publishing heads: {e}"))?;
     let independent = query_independent(plan);
     let first = documents.len();
@@ -130,49 +138,73 @@ pub(crate) fn cold_documents(
             _ => panic!("invalid cold document completion {op}"),
         }
     }
-    publish_documents(table, original, documents, first, true, independent);
-    Ok(())
+    publish_documents(table, original, documents, first, true, independent)
 }
-pub(crate) fn apply_statuses(
-    files: &mut std::collections::BTreeMap<String, Vec<u8>>,
-    mut statuses: std::collections::BTreeMap<String, u16>,
-) -> Result<std::collections::BTreeMap<String, u16>, String> {
-    if k::web_pages_statuses(files.contains_key("routes.json"), false, false, 0).unwrap() == -2
-        || statuses.is_empty()
-    {
-        return Ok(statuses);
-    }
-    let table = files.get_mut("routes.json").unwrap();
-    let mut json: serde_json::Value = serde_json::from_slice(table).map_err(|e| e.to_string())?;
-    if let Some(rows) = json.as_array_mut() {
-        let flags: Vec<_> = rows
-            .iter()
-            .map(|r| {
-                u8::from(r["document"].is_string()) | (u8::from(r.get("redirect").is_some()) << 1)
-            })
-            .collect();
-        let (bytes, ends) = pack(
-            rows.iter()
-                .map(|r| r["document"].as_str().unwrap_or(""))
-                .chain(statuses.keys().map(String::as_str)),
-        );
-        let mut ids = vec![0; rows.len() + 1];
-        let values: Vec<_> = statuses.values().copied().collect();
-        assert_eq!(
-            k::web_pages_status_map(&bytes, &ends, &flags, &mut ids).unwrap(),
-            0
-        );
-        for (row, &id) in rows.iter_mut().zip(&ids) {
-            if id != 0 {
-                row["status"] = serde_json::json!(values[(id - 1) as usize]);
+fn route_array(raw: &[u8]) -> Result<Vec<u8>, String> {
+    let mut tape = vec![0; raw.len()];
+    let mut dst = vec![0; raw.len().max(128)];
+    loop {
+        match k::web_pages_routes(raw, &mut tape, &mut dst).unwrap() {
+            -1 => dst.resize(dst.len() * 2, 0),
+            -3 => {
+                // serde's type visitor supplies the non-array error wording.
+                return Err(serde_json::from_slice::<Vec<serde::de::IgnoredAny>>(raw)
+                    .unwrap_err()
+                    .to_string());
+            }
+            n if n < 0 => return Err(json_error(raw)),
+            n => {
+                dst.truncate(n as usize);
+                return Ok(dst);
             }
         }
-        let id = ids[rows.len()];
-        if id != 0 {
-            rows.push(serde_json::json!({"notfound":true,"document":"404.html","status":values[(id-1) as usize]}));
+    }
+}
+
+fn json_error(raw: &[u8]) -> String {
+    text(|dst| k::web_pages_json_error(raw, dst))
+}
+
+pub(crate) fn apply_statuses(
+    files: &mut crate::pages_files::Files,
+    statuses: std::collections::BTreeMap<String, u16>,
+) -> Result<std::collections::BTreeMap<String, u16>, String> {
+    // Check the shared flat carrier before it narrows individual lengths.
+    let mut len = 0;
+    for (name, body) in files.iter() {
+        len = crate::pages_bridge::end(len, 8)? as usize;
+        len = crate::pages_bridge::end(len, name.len())? as usize;
+        len = crate::pages_bridge::end(len, body.len())? as usize;
+    }
+    let flat = crate::pages_files::flat(files);
+    let (keys, ends) = pack(statuses.keys().map(String::as_str))?;
+    let values: Vec<u32> = statuses.values().map(|&v| v.into()).collect();
+    let mut size = 512;
+    loop {
+        let mut dst = vec![0; crate::pages_bridge::end(flat.len(), size)? as usize];
+        let mut tape = vec![0; size];
+        let mut draft = vec![0; size];
+        let mut canonical = vec![0; size];
+        let n = k::web_pages_apply(
+            &flat,
+            &keys,
+            &ends,
+            &values,
+            &mut tape,
+            &mut draft,
+            &mut canonical,
+            &mut dst,
+        )
+        .unwrap();
+        match n {
+            0 => return Ok(statuses),
+            -1 => size *= 2,
+            -2 => return Err(json_error(&files["routes.json"])),
+            n if n > 0 => {
+                *files = crate::pages_files::unflat(&dst[..n as usize]);
+                return Ok(Default::default());
+            }
+            _ => return Err("invalid publication storage".into()),
         }
     }
-    *table = serde_json::to_vec(&json).unwrap();
-    statuses.clear();
-    Ok(statuses)
 }

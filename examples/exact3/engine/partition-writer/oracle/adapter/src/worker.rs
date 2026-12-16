@@ -4,7 +4,7 @@ use exact_collection_api::Descriptor;
 use exact_collection_door::{CollectionKind, CollectionOp};
 use exact_store_api::{Epoch, Refusal, StoreDirectory};
 use std::marker::PhantomData;
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -172,7 +172,10 @@ impl<W> Slots<W> {
         self.next(false).is_some()
     }
     fn next(&self, first: bool) -> Option<SlotKind> {
-        match ffi::pw_next(&self.queue, first).unwrap() {
+        Self::decode(ffi::pw_next(&self.queue, first).unwrap())
+    }
+    fn decode(index: u32) -> Option<SlotKind> {
+        match index {
             0 => Some(SlotKind::Open),
             1 => Some(SlotKind::Edit),
             2 => Some(SlotKind::Read),
@@ -204,11 +207,8 @@ impl<W> Slots<W> {
         }
         action
     }
-    fn drain(&mut self) -> ([Slot<W>; SLOT_COUNT], usize) {
-        (
-            std::mem::replace(&mut self.slots, std::array::from_fn(|_| Slot::Free)),
-            self.queue[17] as usize,
-        )
+    fn drain(&mut self) -> [Slot<W>; SLOT_COUNT] {
+        std::mem::replace(&mut self.slots, std::array::from_fn(|_| Slot::Free))
     }
     fn admitting(&self) -> bool {
         #[cfg(test)]
@@ -312,7 +312,15 @@ impl<C, W: ServedWork> Worker<C, W> {
         F: Fn(Message<W>) -> Result<(), Message<W>> + Send + Sync + 'static,
         N: Fn() + Send + Sync + 'static,
     {
-        if !ffi::pw_start(path.is_absolute()).unwrap() {
+        if !ffi::pw_start(
+            path.as_os_str()
+                .as_encoded_bytes()
+                .first()
+                .copied()
+                .unwrap_or(0) as u32,
+        )
+        .unwrap()
+        {
             let why = format!("{} is not absolute", path.display());
             return Err(Refused::Store(Refusal::HostFailure(why)));
         }
@@ -400,7 +408,7 @@ impl<C, W> Worker<C, W> {
     pub fn pumped(&self) {
         let _ = self.inbox.wake.compare_exchange(
             UNPUMPED,
-            ffi::pw_wake(UNPUMPED as u32, true).unwrap() as u8,
+            ffi::pw_wake(UNPUMPED as u32, true, false).unwrap() as u8,
             Ordering::Release,
             Ordering::Relaxed,
         );
@@ -420,20 +428,18 @@ impl<C, W> Worker<C, W> {
             drop(self.inbox.wait_ended(state));
             return Err(Refused::Ended);
         }
-        let (slots, waiting) = state.drain();
+        let slots = state.drain();
         #[cfg(test)]
-        let counted = state.seed != crate::tests::Seed::Uncounted;
+        if state.seed == crate::tests::Seed::Uncounted {
+            state.queue[17] = 0;
+        }
         drop(state);
         drop(slots);
 
-        #[cfg(test)]
-        let waiting = waiting * usize::from(counted);
         self.inbox.changed.notify_all();
         let mut state = self.inbox.wait_ended(self.inbox.lock());
         match state.answer.take() {
-            Some(result) => {
-                result.map(|held| ffi::pw_discarded(held as u64, waiting as u64).unwrap() as usize)
-            }
+            Some(result) => result.map(|held| discarded(&state.queue, held)),
             _ => Err(Refused::Ended),
         }
     }
@@ -451,7 +457,7 @@ impl<C, W> Worker<C, W> {
             observers.push(Box::new(on_closed));
             return;
         }
-        let (slots, _) = state.drain();
+        let slots = state.drain();
         state.notification = Some(Box::new(on_closed));
         self.inbox.wake.store(SUPPRESSED, Ordering::Release);
         drop(state);
@@ -490,6 +496,16 @@ impl<C, W> Drop for Worker<C, W> {
     }
 }
 
+fn discarded(queue: &[u32], held: usize) -> usize {
+    let count = ffi::pw_discarded(queue, held as u64).unwrap() as usize;
+    if count < held {
+        // An external Serve can report usize::MAX. Preserve this build's
+        // overflow-checks setting on the carry path only.
+        return held + queue[17] as usize;
+    }
+    count
+}
+
 struct Closing<'a, W, N: Fn()>(&'a Inbox<W>, &'a N);
 
 impl<W, N: Fn()> Drop for Closing<'_, W, N> {
@@ -503,7 +519,7 @@ impl<W, N: Fn()> Drop for Closing<'_, W, N> {
         }
         let action = ffi::pw_terminate(&mut state.queue).unwrap();
         self.0.changed.notify_all();
-        let waiting = state.queue[17] as u64;
+        let queue = state.queue;
         let result = if action == 1 {
             state.answer.take().unwrap_or(Err(Refused::Ended))
         } else {
@@ -515,13 +531,9 @@ impl<W, N: Fn()> Drop for Closing<'_, W, N> {
         drop(state);
         if action == 1 {
             let callback = notification.unwrap();
-            isolate_callback(|| {
-                callback(
-                    result.map(|held| ffi::pw_discarded(held as u64, waiting).unwrap() as usize),
-                )
-            });
+            isolate_callback(|| callback(result.map(|held| discarded(&queue, held))));
         } else if action == 2 {
-            isolate_callback(|| self.0.notify(self.1));
+            isolate_callback(|| self.0.notify(self.1, false));
         }
         if let Some(observers) = observers {
             assert_eq!(observers.len(), count as usize);
@@ -558,15 +570,14 @@ impl<W> Inbox<W> {
         state
     }
 
-    fn notify(&self, wake: &impl Fn()) {
+    fn notify(&self, wake: &impl Fn(), rejected: bool) {
+        let next = ffi::pw_wake(READY as u32, false, rejected).unwrap() as u8;
+        if next == SUPPRESSED {
+            return;
+        }
         if self
             .wake
-            .compare_exchange(
-                READY,
-                ffi::pw_wake(READY as u32, false).unwrap() as u8,
-                Ordering::AcqRel,
-                Ordering::Relaxed,
-            )
+            .compare_exchange(READY, next, Ordering::AcqRel, Ordering::Relaxed)
             .is_ok()
         {
             wake();
@@ -588,9 +599,7 @@ impl<W: ServedWork> Inbox<W> {
         #[cfg(not(test))]
         let _ = &mut state;
         let rejected = reply(report).err();
-        if ffi::pw_report(rejected.is_some()).unwrap() {
-            self.notify(wake);
-        }
+        self.notify(wake, rejected.is_some());
         drop(state);
         drop(rejected);
     }
@@ -693,11 +702,13 @@ impl<W: ServedWork> Inbox<W> {
                     .0
             }
         };
-        if !ffi::pw_run(state.stopped()).unwrap() {
+        let action = ffi::pw_run(&state.queue, first).unwrap();
+        if action == 7 {
             return false;
         }
         let mut replaced = None;
-        while let Some(kind) = state.next(first) {
+        let mut next = Slots::<W>::decode(action);
+        while let Some(kind) = next {
             if ffi::pw_handoff(state.stopped(), true, writer.accepts(kind)).unwrap() != 2 {
                 break;
             }
@@ -713,6 +724,7 @@ impl<W: ServedWork> Inbox<W> {
                 debug_assert!(replaced.is_none(), "only one read can be replaced per take");
                 replaced = Some(answer);
             }
+            next = state.next(first);
         }
         if let Some(answer) = replaced {
             self.report(state, ServedReport::Answered(answer), callbacks);

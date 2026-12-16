@@ -14,6 +14,18 @@ def result(name, pattern):
 def tests(name):
     return list(map(int,re.findall(r'test result: ok. (\d+) passed',log(name))))
 
+def suites(name):
+    """(test binary, passed) for each completed suite, in log order."""
+    binary, rows = '', []
+    for line in log(name).splitlines():
+        m = re.search(r'Running (?:unittests )?(\S+)|(Doc-tests \S+)', line)
+        if m:
+            binary = m.group(1) or m.group(2)
+        m = re.search(r'test result: ok. (\d+) passed', line)
+        if m:
+            rows.append((binary, int(m.group(1))))
+    return rows
+
 def lean(name):
     nums = (result(name,r'(\d+)/(\d+) CheckIr sites approved by Lean') or
             result(name,r'LEAN (\d+)/(\d+)') or result(name,r'(\d+)/(\d+) sites Lean-certified'))
@@ -46,6 +58,17 @@ def fuzz_url():
                 'table': nums[5], 'table_ok': nums[6],
                 'tables': shares('fuzz-url', r'^table (.+): (\d+) cases, (\d+) answered$'),
                 'redirects_taken': result('fuzz-url', r'redirects taken: (\d+)')}
+
+def fuzz_model():
+    nums = result('fuzz-model', r'fuzz_model (\d+) matched (\d+) failed \(total (\d+)\)')
+    if nums:
+        rows = re.findall(r'^(.+): (\d+) cases, (\d+) answered, (\d+) refused, (\d+) failed, (\d+) Rust panics not compared$',
+                          log('fuzz-model'), re.M)
+        return {'matched': nums[0], 'failed': nums[1], 'total': nums[2],
+                'entry_points': {name: {'cases': int(c), 'answered': int(a), 'refused': int(r), 'failed': int(f),
+                                        'rust_panics': int(k)} for name, c, a, r, f, k in rows},
+                'rust_panics': {k: int(n) for k, n in re.findall(r'^rust panicked, (.+): (\d+)$', log('fuzz-model'), re.M)},
+                'one_sided': 'one-sided entry points' in log('fuzz-model')}
 
 def checksum(p):
     return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
@@ -87,13 +110,14 @@ r2 = {'commands':['bash oracle/harvest.sh','python3 oracle/corpus.py','./replay 
                   'python3 oracle/three.py focused','python3 oracle/three.py url','python3 oracle/mutate.py',
                   'bash oracle/link.sh probe && ./probe',
                   'bash oracle/link.sh fuzz_declared && ./fuzz_declared 9000000',
+                  'bash oracle/link.sh fuzz_model && ./fuzz_model 1000000',
                   'bash oracle/link.sh fuzz_url && ./fuzz_url 11000000 2000000 13000000',
                   './replay loans.bin','./forced-check loans.bin','node oracle/wasm.js location.wasm loans.bin'],
       'committed_vectors':result('corpus',r'(\d+) committed mutation vectors'),
       'committed_vectors_sha256':checksum(Path('oracle/mutation-vectors.gz')),
       'workspace_probes':{name:loans(name) for name in ('native','forced','wasm')},
       'native':replay('native-replay'),'forced':replay('forced-replay'),'wasm':replay('wasm-run'),
-      'fuzz_declared':fuzz_declared(),'fuzz_url':fuzz_url(),
+      'fuzz_declared':fuzz_declared(),'fuzz_model':fuzz_model(),'fuzz_url':fuzz_url(),
       'by_operation':observed('native-replay'),'wasm_tests':result('wasm-run',r'(\d+) Wasm tests passed'),
       'existing_k_tests':parity('test'),'focused':parity('three'),'url':parity('url'),
       'probes':log('probe').splitlines(),'mutations_refused':re.findall('^REFUSED (\\S+)',log('mutations'),re.M)}
@@ -102,12 +126,13 @@ skip_k_refused = re.findall(r'^REFUSED (\S+)', log('skip-k'), re.M)
 r3 = {'commands':['bash oracle/adapter/check.sh','cargo test --offline --locked --release -p exact-location -p exact-route',
                   'cargo test --offline --locked -p exact-location','bash oracle/adapter/skip_k.sh'],
       'expected_suite_counts':expected_suites,
-      'positive_suite_counts':[n for n in tests('adapter') if n],
+      'positive_suite_counts':[n for b,n in suites('adapter') if n and 'k_reason_serde' not in b],
+      'reason_serde_through_k':[n for b,n in suites('adapter') if 'k_reason_serde' in b],
       'skip_k_refused':skip_k_refused,
-      'scope':'Public runtime operations in a scratch copy. Rust representations, const policy conversion, derive glue, test generators and custom trait implementations remain Rust.'}
+      'scope':'Public runtime operations in a scratch copy. Rust representations, const policy conversion, Clone, Debug and comparison derives, test generators and custom trait implementations remain Rust.'}
 r3['passed']=(bool(expected_suites) and r3['positive_suite_counts']==expected_suites and
-              'test result: FAILED' not in log('adapter') and
-              set(skip_k_refused)=={'skip-k-location','skip-k-route','skip-k-stack'})
+              'test result: FAILED' not in log('adapter') and r3['reason_serde_through_k']==[1,1] and
+              set(skip_k_refused)=={'skip-k-location','skip-k-route','skip-k-stack','skip-k-reason-serde'})
 counts=r2['by_operation']
 from three import vectors
 focused_ids=selected('three')
@@ -140,6 +165,10 @@ checks=checks and bool(fd) and all(x['cases']>=million and x['answered']>0 for x
 checks=checks and bool(fu) and fu['failed']==0 and fu['matched']==fu['total'] and len(fu['tables'])==13
 checks=checks and bool(fu) and fu['url']>=11*million and fu['wire_elv']>=2*million
 checks=checks and bool(fu) and all(x['cases']>=million and x['answered']>0 for x in fu['tables'].values())
+fm=r2['fuzz_model']
+checks=checks and bool(fm) and fm['failed']==0 and fm['matched']==fm['total'] and not fm['one_sided'] and len(fm['entry_points'])==12
+checks=checks and bool(fm) and all(x['failed']==0 and (x['cases']>=million or name=='Reason::serialize')
+                                   for name,x in fm['entry_points'].items())
 checks=checks and all(x['replay']=={'matched':4,'failed':0} and x['retries'] and x['retries'][0]>0
                       for x in r2['workspace_probes'].values())
 checks=checks and set(r2['mutations_refused'])=={m[0] for m in expected}

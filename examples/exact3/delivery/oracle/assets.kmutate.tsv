@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-assets.lsrk	10	1	ch==47	false	refused	2	if ch==47:
-assets.lsrk	11	1	false	true	refused	2	if start==i: return false
-assets.lsrk	11	1	==	!=	refused	2	if start==i: return false
-assets.lsrk	11	1	start==i	true	refused	2	if start==i: return false
-assets.lsrk	15	1	start==name.len	false	refused	2	if start==name.len: return false
-assets.lsrk	16	1	and	or	refused	2	if name.len-start==1 and name[start]==46: return false
-assets.lsrk	23	1	position.len!=1 or mode>2	false	refused	3	if position.len!=1 or mode>2: return false
-assets.lsrk	25	1	mode==1	true	refused	3	if mode==1: base=position[0]
-assets.lsrk	28	1	<	<=	refused	2	if base<distance: return false
-assets.lsrk	38	1	!=	==	refused	3	if position.len!=1 or position[0]>=as_u64(data.len): return 0
-assets.lsrk	55	1	==	!=	refused	2	if op==5 and status==3: return 9
-assets.lsrk	66	1	j.len!=2 or j[0]!=done or done>7	true	refused	2	if j.len!=2 or j[0]!=done or done>7: return 12
-assets.lsrk	66	1	j.len!=2 or j[0]!=done or done>7	false	refused	2	if j.len!=2 or j[0]!=done or done>7: return 12
-assets.lsrk	74	1	==	!=	refused	2	if (done==5 or done==7) and status==2: next=11
-assets.lsrk	87	1	and	or	refused	2	if done==5 and value: j[1]=1
-assets.lsrk	87	1	done==5 and value	false	refused	2	if done==5 and value: j[1]=1
-assets.lsrk	88	1	==	!=	refused	2	if (done==7 or done==8) and not value: next=14
-assets.lsrk	88	1	(done==7 or done==8) and not value	false	refused	3	if (done==7 or done==8) and not value: next=14
-assets.lsrk	88	1	==	!=	refused	2	if (done==7 or done==8) and not value: next=14
-assets.lsrk	89	1	done==9 and not value	false	refused	3	if done==9 and not value: next=15
-assets.lsrk	90	1	and	or	refused	2	if done==10 and j[1]!=0: next=12
-assets.lsrk	91	1	failed	true	refused	2	if failed: next=16
-assets.lsrk	101	1	done==3	false	refused	3	if done==3:
-assets.lsrk	114	1	done==0	true	refused	5	if done==0: return 1
-assets.lsrk	119	1	==	!=	refused	3	if done==2:
-assets.lsrk	120	1	kind==0	false	refused	2	if kind==0:
-assets.lsrk	123	1	==	!=	refused	3	if kind==1 and not present: return 6
-assets.lsrk	141	1	tag==1	true	refused	3	if tag==1: return DelGeneration(kind: DelSource.Embedded,handle: 0)
-assets.lsrk	160	1	<	<=	refused	3	while lo<hi:
-assets.lsrk	165	1	stop<start or stop>names.len	true	refused	2	if stop<start or stop>names.len: return ends.len
-assets.lsrk	171	1	names[start+j]!=name[j]	false	refused	2	if names[start+j]!=name[j]:
-assets.lsrk	175	1	equal	true	refused	2	if equal: return i
-assets.lsrk	175	1	equal	false	refused	6	if equal: return i
-assets.lsrk	190	1	handle==0	true	refused	2	if handle==0: return 1
-assets.lsrk	193	1	not present	false	refused	2	if not present: return 8
-assets.lsrk	196	1	done==3	false	refused	3	if done==3: return 4
-assets.lsrk	197	1	done==4 or done==5	true	refused	4	if done==4 or done==5:
-assets.lsrk	223	1	dst.len<53	true	refused	2	if dst.len<53: return 0
-assets.lsrk	228	1	seconds!=0	true	refused	2	if seconds!=0:
-assets.lsrk	243	1	>	>=	SURVIVED	2	if n>16777216: n=16777216
+assets.lsrk	10	1	false	true	refused	2	if ch<32 or ch==127 or ch==92 or ch==58: return false
+assets.lsrk	13	1	part<3	false	refused	2	if part<3: return false
+assets.lsrk	16	1	==	!=	refused	3	if ch==46 and part<2:
+assets.lsrk	20	1	ch==194	true	refused	3	if ch==194: part=4
+assets.lsrk	20	1	ch==194	false	refused	2	if ch==194: part=4
+assets.lsrk	36	1	mode==2	false	refused	2	if mode==2: base=length
+assets.lsrk	51	1	dst.len<count	true	refused	4	if dst.len<count: count=dst.len
+assets.lsrk	63	1	op==4 and status==1	false	refused	2	if op==4 and status==1: return 5
+assets.lsrk	63	1	==	!=	refused	2	if op==4 and status==1: return 5
+assets.lsrk	66	1	status!=0	false	refused	2	if status!=0: return 8
+assets.lsrk	67	1	op==1 and actual!=length	true	refused	2	if op==1 and actual!=length: return 7
+assets.lsrk	67	1	!=	==	refused	2	if op==1 and actual!=length: return 7
+assets.lsrk	80	1	==	!=	refused	3	if done==4 and status==1:
+assets.lsrk	83	1	j[1]>=64	true	refused	4	if j[1]>=64: next=10
+assets.lsrk	96	1	done==3 and not value	false	refused	2	if done==3 and not value: next=13
+assets.lsrk	97	1	and	or	refused	3	if done==5 and value: j[1]=1
+assets.lsrk	98	1	(done==7 or done==8) and not value	true	refused	2	if (done==7 or done==8) and not value: next=14
+assets.lsrk	98	1	==	!=	refused	3	if (done==7 or done==8) and not value: next=14
+assets.lsrk	100	1	and	or	refused	3	if done==10 and j[1]!=0: next=12
+assets.lsrk	110	1	failed	true	refused	3	if failed: return 8
+assets.lsrk	115	1	==	!=	refused	3	if done==4 or done==5: return 6
+assets.lsrk	127	1	==	!=	refused	2	if kind==0: return 5
+assets.lsrk	127	1	kind==0	false	refused	2	if kind==0: return 5
+assets.lsrk	129	1	done==2	true	refused	2	if done==2:
+assets.lsrk	129	1	==	!=	refused	3	if done==2:
+assets.lsrk	131	1	length!=8	false	refused	2	if length!=8: return 5
+assets.lsrk	131	1	length!=8	true	refused	2	if length!=8: return 5
+assets.lsrk	158	1	embedded	true	refused	2	if embedded: tag=1
+assets.lsrk	158	1	embedded	false	refused	2	if embedded: tag=1
+assets.lsrk	170	1	<	<=	refused	2	while lo<hi:
+assets.lsrk	185	1	equal	true	refused	2	if equal: return i
+assets.lsrk	199	1	done==0	false	refused	3	if done==0:
+assets.lsrk	224	1	<	<=	refused	1	for i in 0..<half:
+assets.lsrk	238	1	seconds!=0	true	refused	3	if seconds!=0:
+assets.lsrk	253	1	n>16777216	false	refused	2	if n>16777216: n=16777216
+assets.lsrk	278	1	i==right.len	false	refused	3	if i==right.len: break
+assets.lsrk	279	1	left[i]!=right[i]	false	refused	3	if left[i]!=right[i]:
+assets.lsrk	283	1	equal	true	refused	3	if equal:
+assets.lsrk	284	1	not more	false	refused	2	if not more: return 2
+assets.lsrk	291	1	>=	>	refused	2	if state[0]>=state[1]: return 0

@@ -1,0 +1,73 @@
+from "index_types.lsrk" import CpIndexWork, CpIndexDebug, CpIndexReserve, CpIndexResolver
+from "index_views.lsrk" import cp_index_reserve, cp_index_observe, cp_index_request, cp_index_answer, cp_index_debug, cp_index_debug_row, cp_index_ordered_key
+from "types.lsrk" import CpAnchor, CpRowHeight, CpSpan
+
+pub fn test_cp_index_reservations() -> bool:
+	facets no_gc, fuel
+	var work=CpIndexWork(entries: 5)
+	for i in 0..<18:
+		let plan=cp_index_reserve(first: 7, limit: 39, length: as_u64(i), entries: 9, narrow: false)
+		if plan.entries!=9 or plan.first!=7: return false
+		cp_index_observe(edit work:, delta: plan.entries)
+		if i==17:
+			if plan.base!=0 or plan.end!=7: return false
+		else:
+			if plan.base<i or plan.base==0 or plan.end!=7+2*plan.base: return false
+			if i!=0 and plan.base/2>=i: return false
+	if work.entries!=167: return false
+	if cp_index_reserve(first: 9, limit: 8, length: 1, entries: 1, narrow: false).base!=0: return false
+	if cp_index_reserve(first: 0, limit: 0xffffffff, length: 0xffffffffffffffff, entries: 1, narrow: false).base!=0: return false
+	if cp_index_reserve(first: 0, limit: 0xffffffff, length: 1073741825, entries: 1, narrow: false).base!=0: return false
+	if cp_index_reserve(first: 0, limit: 0xffffffff, length: 1073741824, entries: 1, narrow: false).end!=2147483648: return false
+	if cp_index_reserve(first: 0, limit: 0xffffffff, length: 67108865, entries: 1, narrow: true).base!=0: return false
+	return cp_index_reserve(first: 0, limit: 0xffffffff, length: 67108864, entries: 1, narrow: true).base==67108864
+
+pub fn test_cp_index_resolver() -> bool:
+	facets no_gc, fuel
+	var anchor=CpAnchor(row: 8, prefix_bits: 0, within_bits: 0, follows_end: 0, beyond_bits: 0, raw_bits: 0)
+	if cp_index_request(anchor:, viewport: -1.0).waiting: return false
+	if cp_index_request(anchor:, viewport: f64_from_bits(0x7ff0000000000000)).waiting: return false
+	if cp_index_request(anchor:, viewport: f64_from_bits(0x7ff8000000000031)).waiting: return false
+	for i in 0..<2:
+		var request=cp_index_request(anchor:, viewport: f64_from_bits(0x8000000000000000))
+		if request.old!=8 or not request.waiting or request.answer!=~0: return false
+		if cp_index_answer(edit request:, old: 7, position: 99): return false
+		var answer: u32=0
+		if i==1: answer=~0
+		if not cp_index_answer(edit request:, old: 8, position: answer): return false
+		if cp_index_answer(edit request:, old: 8, position: 5) or request.answer!=answer: return false
+	anchor.follows_end=1
+	if cp_index_request(anchor:, viewport: 0.0).waiting: return false
+	anchor.follows_end=0
+	anchor.row=~0
+	return not cp_index_request(anchor:, viewport: 32.0).waiting
+
+pub fn test_cp_index_views() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,4]=fixed_new()
+	ends[0]=0
+	ends[1]=5
+	ends[2]=6
+	ends[3]=3
+	let key=cp_index_ordered_key(ends: ends.as_slice(), size: 6, row: 1)
+	if key.first!=0 or key.count!=5: return false
+	if cp_index_ordered_key(ends: ends.as_slice(), size: 6, row: 0).count!=0: return false
+	for i in 2..<5:
+		if cp_index_ordered_key(ends: ends.as_slice(), size: 5, row: i).count!=~0: return false
+	var words: FixedArray[u64,20]=fixed_new()
+	var view=CpIndexDebug(rows: 0, base: 0, heights: 0, sums: 0, measured: 0, work: 0)
+	words[0]=2
+	for i in 1..<20: words[i]=as_u64(i)
+	if not cp_index_debug(edit view:, words: words.as_slice()): return false
+	if view.rows!=2 or view.base!=2 or view.heights!=5 or view.sums!=11 or view.measured!=15 or view.work!=19: return false
+	let row=cp_index_debug_row(view:, words: words.as_slice(), row: 1)
+	if row.height_bits!=8 or row.generation!=9 or row.measured_epoch!=10: return false
+	if cp_index_debug_row(view:, words: words.as_slice().take(10), row: 1).height_bits!=~0: return false
+	if cp_index_debug_row(view:, words: words.as_slice(), row: 2).height_bits!=~0: return false
+	for i in 0..<20:
+		if cp_index_debug(edit view:, words: words.as_slice().take(i)): return false
+	words[0]=1
+	if cp_index_debug(edit view:, words: words.as_slice()): return false
+	words[0]=0x100000002
+	if cp_index_debug(edit view:, words: words.as_slice()): return false
+	return view.rows==2

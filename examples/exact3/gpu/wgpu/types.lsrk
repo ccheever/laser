@@ -1,3 +1,7 @@
-record WgDuration:
+pub record WgDuration:
 	valid: bool
 	nanos: u64
+
+pub record WgPass:
+	id: u32
+	slot: u32

@@ -14,16 +14,16 @@ and synchronous loans. An absent row is 0xffffffff.
 | bake::BakeRunError | CliBakeRunError (all nine tags) | Boot publishes one error, driver releases it |
 | BootOptions and Default | CliBootOptions, cli_boot_options_default | Caller owns the viewport, URL, time and font inputs |
 | BakedSession, boot | CliBakedSession, cli_boot | Bake owns slot and resource settlement, requests, evaluation and projection |
-| set_viewport, set_time, set_root_font_size | cli_bake_set_viewport, cli_bake_set_time, cli_bake_set_root_font_size | Session refreshes facts and replaces projection |
-| plan, tree, roots, site_of, journal | cli_bake_plan, cli_bake_tree, cli_bake_roots, cli_bake_site_of, cli_bake_journal | Session lends published rows |
-| compute_layout, frame, preorder_ids | cli_bake_compute_layout, cli_bake_frame, cli_bake_preorder_ids | Session owns frames, traversal owns work stack |
+| set_viewport, set_time, set_root_font_size | cli_bake_turn via cli_baked_set | Session refreshes facts and replaces projection |
+| plan, tree, roots, site_of, journal | cli_bake_projection for roots and sites, other accessors remain targets | Session lends published rows |
+| compute_layout, frame, preorder_ids | cli_bake_compute_layout (target), cli_bake_projection, cli_bake_preorder_ids | Session owns frames, traversal owns work stack |
 | resource_sources, pending, resource, resource_args | cli_bake_resource_sources, cli_bake_pending, cli_bake_resource, cli_bake_resource_args | Session owns ordered source, answer and argument rows |
 | resource_is_placeholder, resource_reads_store, resource_draws_entropy, bake_warnings | cli_bake_resource_is_placeholder, cli_bake_resource_reads_store, cli_bake_resource_draws_entropy, cli_bake_warnings | Session owns flags and unique warnings |
-| BakeFrame, slots, slots_mut | CliBakeFrame, cli_bake_slots, cli_bake_slots_mut | Projection owns each row, bound, when and component scope |
-| BakeEval, eval_in | CliBakeEval, cli_bake_eval_in | Evaluation borrows active frames, owns derive cache and route state |
+| BakeFrame, slots, slots_mut | CliBakeFrame, cli_bake_live and cli_binding_set | Projection owns each row, bound, when and component scope |
+| BakeEval, eval_in | CliBakeEval, cli_bake_turn and cli_bake_dispatch with external VM | Evaluation borrows active frames, owns derive cache and route state |
 | facts::page_answer, host_fact_answer | cli_page_answer, cli_host_fact_answer | Bake builds ordered values or reports failure |
 | facts and session resources_reading_clock | cli_resources_reading_clock | Analysis owns fixed point and action scratch |
-| TreeBuilder, new, build_roots | CliTreeBuilder, cli_tree_builder_new, cli_tree_builder_build_roots | Builder owns ops, roots, sites, journal and indexes until publication |
+| TreeBuilder, new, build_roots | CliTreeBuilder, cli_tree_builder_new, cli_bake_projection, cli_bake_batch | Builder owns ops, roots, sites, journal and indexes until publication |
 | layout::Frame | CliLayoutFrame | Layout writes raw x, y, width and height bits |
 | layout::compute_layout, compute_layout_with_text, fit_content_height | cli_compute_layout, cli_compute_layout_with_text, cli_fit_content_height | Layout owns the job, measurement and fragment walk, releasing scratch after copying frames |
 | bake_lint::lint_at, hidden, has_zero_dimension, in_placeholder | cli_lint_at, cli_bake_hidden, cli_bake_has_zero_dimension, cli_bake_in_placeholder | Lint borrows the session and owns traversal and first diagnostic |
@@ -40,10 +40,10 @@ allocation counts. Keep individual samples. No production parity claim.
 
 The shared store and the two public session entry points remain targets.
 There is no callable K `cli_boot` or `cli_compute_layout` yet. The shipped
-library exports 26 synchronous writers. Each takes input and output byte
+library exports 32 synchronous writers. Each takes input and output byte
 slices and returns i64. The text writer additionally borrows editable
 u8 marks and f32 advances, one of each per text byte. All loans cover
-one call. The derive cache keeps the destination contents between
+one call. The standalone memo writer keeps the destination contents between
 calls. Operation 0 initializes or clears
 the entire table. Operations 1 and 2 read or assign a handle, while 3
 bypasses memoization for an owned derive. On an error, discard that
@@ -52,8 +52,9 @@ The adapter passes a disjoint destination, discards it on a negative
 result, and retries variable-length diagnostics with more space.
 Indexes and lengths use little-endian u32 words. Row IDs start at zero,
 except view IDs which start at one. Only the first returned bytes commit.
-K owns the traversal arenas and scratch arrays. Rust owns the live session,
-style tree, resource values, layout jobs and host callback lifetimes.
+K owns the traversal arenas, table contents and publication decisions.
+Rust keeps the byte buffers alive, lends typed objects, constructs the
+layout-facing StyleTree and runs the VM, layout jobs and host callbacks.
 
 | Writers | Input and output |
 |---|---|
@@ -63,7 +64,7 @@ style tree, resource values, layout jobs and host callback lifetimes.
 | cli_bake_schedule | The same tables with member flags to pairs of round and resource ID. Round zero initializes empty lists. Each new round clears the derive cache. A failed operation ends execution of the transcript. |
 | cli_bake_check_finite_args | Canonical list of Values to empty success or the first argument error |
 | cli_tree_builder_new | [Parent, arm and order rows](oracle/adapter/tree_loan.rs) to per-node each IDs, ordered child tuples and slot-owner pairs |
-| cli_tree_members | K index with a five-word request header to ordered child pairs, owned slot IDs or the first Each region. |
+| cli_tree_members_entry | K index with a five-word request header to ordered child pairs, owned slot IDs or the first Each region. |
 | cli_bake_preorder_ids, cli_lint_request | [Indexed views or completed root count](oracle/adapter/walk_loan.rs) to ordered view IDs or one layout request, refusal site or end |
 | cli_lint_at | [Frame, style and property rows](oracle/adapter/lint_loan.rs) or a layout error to empty success or site, diagnostic ID, NUL and message |
 | cli_layout_measure | [Known sizes and measurements](oracle/adapter/measure_loan.rs) to raw size, min/max contributions, baseline and optional ratio |
@@ -74,9 +75,37 @@ style tree, resource values, layout jobs and host callback lifetimes.
 | cli_tree_frames | [Region, arm range and subject tag](oracle/adapter/frame_loan.rs) to an arm, frame tag and count, or no children |
 | cli_layout_dimension | [Dimension tag and two scalars](oracle/adapter/dimension_loan.rs) to a length tag with up to two payloads, including authored percentages and calc terms |
 | cli_bake_scope | [Innermost-first frames](oracle/adapter/scope_loan.rs) to a binding position, row index, checked depth or absence |
-| cli_bake_catalog | Four transient flag columns and names to one retained table. Queries return the first matching resource and flags, pending indices in declaration order or the clock placeholder column. |
-| cli_bake_memo | A derive count and reset, read, publish or local operations to retained K slot handles. The host lends the evaluator payloads by handle. |
+| cli_bake_turn | A setting, resource or derive request and a session table to an answer or replacement table, including the next fact request. |
+| cli_bake_live | A query, live prefix, slots, derive rows and frame events to the resolved handle, evaluator request or trap with its pc. Also supports stack edits and cuts. |
+| cli_bake_projection | A staging or published table to a view ID, site, roots, frame, merged frames or an atomic publication result. |
+| cli_bake_batch | [Style operations](oracle/adapter/batch_loan.rs) to an error or the root list, view types, children and payload destinations computed by the kernel. |
+| cli_bake_flags | Initial reader bits and ordered resource observations to reader bits or interleaved rows. A lookup returns three flags by resource ID. |
+| cli_bake_leases | Evaluator memo table, private IDs and VM payload bytes to reset state, the selected value or a replacement table. |
+| cli_bake_catalog_entry | Interleaved flag bytes and names to one retained table. Queries return the first matching resource and flags, pending indices in declaration order or the clock placeholder column. |
+| cli_bake_memo_entry | A derive count and reset, read, publish or local operations to retained K slot handles. This tests the table independently of the payload pool. |
 | cli_bake_read | [Resource state](oracle/adapter/resource_loan.rs) and request kind to a borrowed value flag or a new canonical Value |
+
+The adapter retains K's session, stack and projection tables as bytes.
+The public testing API also accepts a caller-owned Rust map.
+[Its conversion](oracle/adapter/layout_api.rs) copies the frames returned
+by K into that map and preserves other entries.
+The session header holds 48 bytes followed by a 16-byte resource row
+per resource and a 12-byte derive row per derive. The stack contains
+28-byte events. The projection starts with site, root and frame counts
+followed by dense site IDs, ordered roots and five words per frame.
+The shared modules own the edits. See [the join notes](NOTES.md) for
+the outstanding providers. The standalone memo, slot and scope writers
+are still tested independently of the live session path.
+
+For the fresh style batch let n be the operation count and m the
+number of input words. Supply writable u32 operations (8n), child
+IDs (m), u64 nodes (2n) and index (2n), u32 edges (m) and roots (n),
+and u64 actions (n). These are upper bounds for the fresh tree.
+Each operation has eight u32 fields after a leading count. A final
+child ID pool supplies the ranges. The provider owns graph edits.
+The adapter supplies typed property values and patches by dense
+payload ID. The shared operation arena validates child ranges and
+passes just its written prefix to the kernel.
 
 The retained tree index starts with five u32 words. The first three
 are a query tag, parent and arm. The final two count nodes and child
@@ -85,8 +114,12 @@ child (parent, arm, tag, ID), then owner and slot pairs. Operations 0,
 1 and 2 query children, slots and Each respectively. The catalog starts
 with a u32 count. Each row has a flag byte, u32 byte length and UTF-8
 name. Bits 0 through 3 indicate placeholder, store reader, entropy and
-pending. The memo buffer contains a result handle, a payload count and
-one u32 handle per derive. An absent handle is 0xffffffff.
+pending. The standalone memo buffer contains a result handle,
+a payload count and one u32 handle per derive. An absent handle is
+0xffffffff. The live evaluator pairs that table with n private u32
+IDs followed by a byte pool. Each ID identifies a length-prefixed
+Value. K resets, saves and looks up the payload. The adapter converts
+the trusted VM representation to and from exact_plan::Value.
 
 The forest loan starts with the row count and a root edge span.
 Each of the next rows contains an edge span and a unique nonzero
@@ -96,8 +129,11 @@ Storage depends on the number of views and edges, including when
 view IDs are sparse. Rust packs the rows. K looks up edges and emits
 the preorder including original IDs.
 
-The lead can stage `python3 join.py` and copy `vendor/base/text.lsrk`
-and `view_index.lsrk` beside the result. The join emits only selected
+Stage the output of `python3 join.py`, run `python3 oracle/stage.py DEST`
+and copy `vendor/base/text.lsrk`
+and `view_index.lsrk` beside the result. The lead’s stage_bake.py assembles memo, catalog and members into
+bake_wire.lsrk. Three entry wrappers import those implementations.
+The join emits only selected
 declarations from the vendored modules and the files in [order](order). Deduplicate those
 declarations when assembling other groups that also use plan analysis,
 layout units, numeric conversions or the kernel style text helpers. No shared record is redefined.
@@ -113,7 +149,8 @@ compiler wrapper. No Rust checkout is needed for the K-only join.
 
 * `./check.sh` builds and verifies the library, harvests fresh answers,
   checks the committed bytes and calls each adapter with and without
-  its K calculation. Each bypass must produce a mismatch. A seeded
+  its K calculation. A separate control flips the first returned byte.
+  Each bypass and replacement must produce a mismatch. A seeded
   native comparison exercises every writer at least a million times.
   The check then runs three-arm and Wasm replay, tests named faults
   and runs both complete suites in a disposable tree.
@@ -129,6 +166,10 @@ compiler wrapper. No Rust checkout is needed for the K-only join.
   Run `python3 oracle/recheck.py LOG.tsv ...` to retest survivors.
   [Per-file results](oracle/mutation-files.tsv) record the source hash,
   compiler pin, campaign, recheck and counts for each implementation.
+* `python3 oracle/catalog_refusal.py` changes the catalog handle in
+  scratch after publication and checks that stale handles are refused.
+* `python3 oracle/site_refusal.py` forces the local view ID counter
+  to exhaustion in scratch and compares the real guard with its mutant.
 * `./check.sh limits` runs the native size test. The default check and
   group mode also record it in oracle/limits.json.
   A 64-bit host maps a sparse 4 GiB loan and scans zero-filled text.
@@ -148,7 +189,7 @@ file contributes its full size to its evidence rung, even if only
 some operations have moved.
 
 Scaffolding counts exclude vectors and logs. The harness and audits
-under oracle/ have 3,517 lines including the K guard tests,
-with another 1,380 lines under oracle/adapter/ for marshalling and
-installation. check.sh and join.py add 54 lines of build glue.
+under oracle/ have 4,543 lines including the K guard tests,
+with another 2,038 lines under oracle/adapter/ for marshalling and
+installation. check.sh and join.py add 68 lines of build glue.
 None of these lines counts as K implementation.

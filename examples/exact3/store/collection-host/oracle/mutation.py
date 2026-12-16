@@ -48,6 +48,9 @@ if unit in ("owner","native_store"):
 elif unit in ("queue","session","packed","types"):
     wasm(packed_queue(),"packed")
     test(packed_queue()+Path("oracle/packed.lsrk").read_text())
+elif unit=="payload":
+    from opened import payload_tests
+    test(linked("slab")+payload_tests(True))
 elif unit=="price":
     from prices import price_test
     test(price_test(Path("oracle/price.txt").read_text().splitlines()))

@@ -3,6 +3,8 @@ filters.lsrk
 ring.lsrk
 spill.lsrk
 pool.lsrk
+resident.lsrk
 schema.lsrk
 encode.lsrk
 decode.lsrk
+windows.lsrk

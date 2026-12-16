@@ -1,7 +1,7 @@
 ---- head::tests::seeded_head_hooks_refuse_missing_and_duplicate_anchors stdout ----
 seeded bypass web_pages_patch
 
-thread 'head::tests::seeded_head_hooks_refuse_missing_and_duplicate_anchors' (thread) panicked at web/src/head.rs:425:9:
+thread 'head::tests::seeded_head_hooks_refuse_missing_and_duplicate_anchors' (thread) panicked at web/src/head.rs:481:9:
 assertion failed: simple_patch(&plan, template,
             &census).unwrap().contains("if(parent===r)documentHead();")
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

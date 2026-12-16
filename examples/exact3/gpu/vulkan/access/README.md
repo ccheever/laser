@@ -1,13 +1,121 @@
 # Vulkan access
 
-K owns State::enter, per-stage visibility, sync2 legacy stage and access masks, convert_ticks and the Transfers::reserve choice between a tail and a new size class. See the word layouts beside each export. The native oracle compares the entire loan and supplies the K state and returned barrier to the original hazard tests.
+This group owns the six source files and three test files in coverage.csv.
+The table specifies the target interface. The ledger distinguishes the
+implemented portions from the remaining host work. All native identities,
+byte offsets, masks and timestamps use u64. The queue retains the backing
+loans and native objects across calls. It may discard an unpublished
+recording, and only queue acceptance publishes changes or quota.
 
-Run `./check.sh` with the port environment sourced and RUST_TREE set to the
-pinned checkout. See coverage.csv for the file boundaries and evidence.json
-for the commands and observed counts. The Rust oracle here has 128 handwritten
-lines, excluding the pinned sources, generated bindings and common harness.
-The local Python staging code has 14 lines.
+| Rust module and items | K counterpart | Owner and lifetime |
+|---|---|---|
+| hazards Stage, Access, Layout, Scope, shader_stages | u64, u64, i32, GvScope, gv_access_scope | Recorder borrows the admitted device stage tag |
+| TRANSFER_WRITE, TRANSFER_READ, HOST_READ, SHADER_STAGES, SAMPLED, COMPUTE_SAMPLED, COMPUTE_STORAGE_WRITE, COMPUTE_STORAGE_RW, COLOR, DEPTH | gv_access_scope | Immutable native masks |
+| Hazards, commit, remove_image, remove_surface, remove_buffer | gv_access_table, gv_access_publish | Queue holds committed subresources until removal or replacement |
+| Accesses, new, changes, initialize_transient_image, initialize_image, swap_image, image, define, stored, buffer | gv_access_table, gv_access_enter | Recorder borrows a private snapshot and K changes touched keys and their eleven visibility masks |
+| buffer_barrier, host_reads, flush | gv_access_flush, gv_access_dispatch, GvBarrier | Pending barriers live until dispatch on the borrowed encoder |
+| ffi/legacy_barriers Encoder::legacy_barriers | gv_access_lower, gv_access_batches, gv_access_legacy | K groups by lowered stage pair, host encodes each group |
+| transfer Belt, quota, accepted, finish, abort | gv_transfer_accepted, gv_transfer_collect, gv_transfer_finish, gv_transfer_abort | Queue holds idle buffers and accepted per-size quotas. Completion releases the flight after ordered replies |
+| Transfers, reads, Span, Read::Texture, Read::Buffer | gv_transfer_push, gv_transfer_reads, gv_transfer_replies, GvStagingChunk, GvRead | Recording hands chunks and ordered read descriptions to flight |
+| reserve, prepare, read_chunks, buffer, write | gv_access_reserve, gv_transfer_reserve, gv_transfer_prepare, gv_transfer_reads, gv_access_window | K selects and prepares chunks. Host lends mapped bytes |
+| ffi/buffer Buffer, size, raw, read, write | gv_access_window plus native buffer | K checks mapping, window and trace charge. The host lends the native byte range and retains its allocation |
+| timestamps MAX_TIMESTAMP_PASSES, Timestamps, begin, finish, clear | gv_timestamp_begin, gv_timestamp_loan, gv_timestamp_finish, gv_timestamp_clear | Queue keeps up to three free pools. Each loan stays with one submission |
+| Submission, begin_pass, end_pass, convert_ticks | gv_timestamp_pass, gv_timestamp_edge, gv_access_ticks | Submission owns ordered pass and overflow lists |
+| ffi/timestamps QueryPool, capacity, Context::query_pool, read_timestamps, Encoder::reset_query_pool, write_timestamp, Drop | gv_timestamp_query, gv_access_effect | K supplies query parameters. Host dispatches Vulkan and holds the device reference |
+| Context::buffer allocation result, refusal and release | gv_transfer_reserve, gv_transfer_error, gv_access_effect | K selects size and checks the completion. The native allocator belongs to the objects group |
+| Queue completion and loss inputs to transfer and timestamps | gv_access_retire, gv_access_observe | K determines the releasable prefix, loss transition and idle retention. Queue supplies completion events and native objects |
+| tests/support/hazard_tests | oracle/enter.in | Pinned Rust tests drive K state |
+| tests/support/trace Seed, Delay, Late, Threads, Trace, injected and methods | Rust test instrumentation | Faults, observations, thread scheduling and recorded effects stay in tests |
+| tests/support/indirect_readback draws_indirect, inline, draw and comparison | Rust fixtures | Needs both native and wgpu executors on the same adapter |
 
-The pinned crate excludes macOS before creating Context. Driver buffers, timestamp queries, validation traces and readback need a supported Vulkan queue. These tests cannot qualify the pending submission overlay or the lifetime of mapped memory here.
+## How to run
 
-    cargo test --manifest-path gpu/Cargo.toml --offline --locked -p exact-gpu-vulkan --lib -- --list
+Source the port environment, set RUST_TREE to the pinned Exact3 tree and
+run `./check.sh` from this directory. The command rebuilds both comparison
+sets, tests the release library and runs the integration attempts. It
+writes [evidence.json](evidence.json). Exit zero certifies the differential
+gate. Check `integration.passed` for rung 3. Known host failures still appear
+with their exit codes. `./check.sh integrated` runs only the strict Cargo
+gate, writes integration.json and fails if any target fails.
+
+- `./check.sh test` rebuilds and checks the expanded vectors and lease tests.
+- `./check.sh record` refreshes the expanded capture from Rust.
+- `./check.sh sweep` forces the 480 mutation trials. The default checks the saved input hashes and reuses
+  each unchanged campaign.
+- `./check.sh bench` measures ten alternating convert_ticks pairs. Linux
+  also reports process peak resident memory for idle, Rust and K runs.
+
+To try the proposed integration in scratch, run `./check.sh test` here,
+then `python3 oracle/combined.py joined` in the parent directory and
+`python3 oracle/joined.py` here. This checks the expanded capture against
+the combined archive plus the six owner files. The extra check is separate
+from the group gate and requires the lead's combined sources.
+
+Each expanded export has three negative controls. One skips the call.
+One flips the returned status after K edits the output. The third returns
+the original Rust status and edited words after K runs. In this last
+experiment the binding marks the returned status and first word with
+reversible bit flips. The comparison undoes both flips. A positive
+run checks every marked answer first. Substituting the identical unmarked
+Rust answer then fails the comparison for each entry. The marks are
+absent from ordinary captures and from the integrated application.
+
+The additional Rust fixture target compares both legacy encoders using
+the same unmodified trace filters and a recording sink. It also compares
+both K timestamp paths against the original conversion using the exact
+binary32 period bits. For indirect draws, the original fixture constructors
+supply direct and indirect pairs. The offline test compares the readback
+paths with known bytes in the mapped buffers and checks counter overflow
+with independent Rust overflow and debug settings. The live comparison
+needs actual rendered pixels from both executors. Use `python3 oracle/support.py` after a build for a
+reduced run. The group check also runs the small K inputs in repro/
+with the shared-record tests.
+
+The lead's linked and targeted checks use the original four exports and
+494 vectors. The expanded set includes those cases. Its 1,254 rows cover 32
+exports, including the private overlay, staging and query operations.
+The group library imports the published modules. Separate lease tests also check them together.
+All test and adapter sources are scaffolding. Excluding generated output
+and the lead's shared runner, the harness has 1,245 Rust lines including the
+benchmark, 628 Python lines, and 625 K guard and import test lines. The
+adapter has 1,056 Rust lines and 126 Python lines including qualification.
+
+## Calling convention
+
+The lead joins the kernels in join.txt order. For the complete access library,
+use oracle/owners.py to add owner/order.txt and the sibling imports. Each
+export edits one caller-owned u64 slice. Layouts and function-specific
+return codes are by the declarations. Retain the output until the
+corresponding operation completes. On a short loan, grow it before retry.
+Abandon a recording by dropping its private hazard table and calling
+gv_transfer_collect with action 2. Retain accepted transfers and timestamp pools through
+the fence. Only then copy reply bytes or release the native objects.
+
+The 19-word gv_access_effect loan starts with the eight GvRequest fields,
+pending state and action, then the six GvCompletion fields and the result
+triple of raw code, value and count. Actions 0, 1 and 2 issue, complete
+and cancel. Status 1 requests a host effect. Status 4 leaves mismatched
+completions unconsumed. A cancelled allocation needs its original reply
+and, on success, a fresh ticket for destruction. The synchronous bridge
+uses one generation per Context with a monotonically increasing ticket.
+
+| Opcode | Host operation |
+|---|---|
+| 768 | Create timestamp query pool |
+| 769 | Reset the clamped query range |
+| 770 | Read 64-bit results with WAIT |
+| 771 | Write a timestamp at the specified stage and slot |
+| 772 | Destroy a query pool |
+| 773 | Allocate mapped staging storage |
+| 774 | Release cancelled staging storage |
+| 775–778 | Reserved for barrier, image clear, read and write dispatch |
+
+Query operation 5 projects metadata locally. Query operations 0 through
+4 correspond to 768 through 772. The Rust adapter runs queries and
+allocation synchronously. Ordinary buffer retirement still uses native
+drop. Barrier calls, zeroing and mapping use direct synchronous loans.
+For surface trace reads, gv_access_window returns a wrapped charge in word
+9 and changes word 8 from 1 to 3 on carry. The shim observes the host
+build's overflow policy before publishing that charge.
+The cancellation protocol is tested separately. The live queue has yet
+to adopt it. See [NOTES.md](NOTES.md) for the join constraints.

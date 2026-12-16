@@ -1,0 +1,281 @@
+file	line	class	was	became	result	seconds	source
+data.lsrk	7	1	not	(removed)	refused	24	if not gd_utf8(name): return 0
+data.lsrk	30	1	rows.len==0 or retired.len%2!=0	true	refused	16	if rows.len==0 or retired.len%2!=0: return gdr_error(code: 1, at: 0, tag: 0)
+data.lsrk	30	1	!=	==	refused	18	if rows.len==0 or retired.len%2!=0: return gdr_error(code: 1, at: 0, tag: 0)
+data.lsrk	30	1	or	and	SURVIVED	21	if rows.len==0 or retired.len%2!=0: return gdr_error(code: 1, at: 0, tag: 0)
+data.lsrk	31	1	and	or	refused	25	if rows[0].kind!=15 and rows[0].kind!=16: return gdr_error(code: 1, at: 0, tag: 0)
+data.lsrk	36	1	owner>=rows.len	false	SURVIVED	25	if owner>=rows.len: return gdr_error(code: 2, at: owner, tag: t)
+data.lsrk	37	1	rows[owner].kind!=15 and rows[owner].kind!=17	false	SURVIVED	18	if rows[owner].kind!=15 and rows[owner].kind!=17: return gdr_error(code: 2, at: owner, tag: t)
+data.lsrk	57	1	p>=i	false	SURVIVED	17	if p>=i: return gdr_error(code: 1, at: i, tag: 0)
+data.lsrk	63	1	==	!=	refused	13	if ancestor!=p or parent<12 or (parent==16)!=(kind==17): return gdr_error(code: 1, at: i, tag: 0)
+data.lsrk	63	1	ancestor!=p or parent<12 or (parent==16)!=(kind==17)	true	refused	14	if ancestor!=p or parent<12 or (parent==16)!=(kind==17): return gdr_error(code: 1, at: i, tag: 0)
+data.lsrk	63	1	ancestor!=p or parent<12 or (parent==16)!=(kind==17)	false	SURVIVED	25	if ancestor!=p or parent<12 or (parent==16)!=(kind==17): return gdr_error(code: 1, at: i, tag: 0)
+data.lsrk	66	1	<	<=	refused	6	for j in 1..<i:
+data.lsrk	67	1	rows[j].parent==p	true	refused	18	if rows[j].parent==p:
+data.lsrk	67	1	==	!=	refused	17	if rows[j].parent==p:
+data.lsrk	72	1	rows[j].parent==p and tags[j]==tag	true	refused	13	if rows[j].parent==p and tags[j]==tag: return gdr_error(code: 5, at: i, tag:)
+data.lsrk	72	1	==	!=	refused	21	if rows[j].parent==p and tags[j]==tag: return gdr_error(code: 5, at: i, tag:)
+data.lsrk	74	1	retired[2*j]==p and retired[2*j+1]==tag	false	SURVIVED	20	if retired[2*j]==p and retired[2*j+1]==tag: return gdr_error(code: 6, at: i, tag:)
+data.lsrk	74	1	retired[2*j]==p and retired[2*j+1]==tag	true	SURVIVED	17	if retired[2*j]==p and retired[2*j+1]==tag: return gdr_error(code: 6, at: i, tag:)
+data.lsrk	74	1	==	!=	SURVIVED	21	if retired[2*j]==p and retired[2*j+1]==tag: return gdr_error(code: 6, at: i, tag:)
+data.lsrk	74	1	and	or	SURVIVED	21	if retired[2*j]==p and retired[2*j+1]==tag: return gdr_error(code: 6, at: i, tag:)
+data.lsrk	76	1	parent!=16	true	SURVIVED	21	if parent!=16:
+data.lsrk	77	1	==	!=	refused	18	let growing=(kind==11 or kind==12) and row.param==GDR_NONE
+data.lsrk	77	1	==	!=	refused	22	let growing=(kind==11 or kind==12) and row.param==GDR_NONE
+data.lsrk	79	1	growing and not owned	false	SURVIVED	24	if growing and not owned: return gdr_error(code: 7, at: i, tag:)
+data.lsrk	80	1	owned and not growing	false	SURVIVED	21	if owned and not growing: return gdr_error(code: 9, at: i, tag:)
+data.lsrk	81	1	owned or (row.flags&8)!=0	false	SURVIVED	17	if owned or (row.flags&8)!=0: inline_value=0
+data.lsrk	81	1	!=	==	SURVIVED	26	if owned or (row.flags&8)!=0: inline_value=0
+data.lsrk	81	1	owned or (row.flags&8)!=0	true	SURVIVED	23	if owned or (row.flags&8)!=0: inline_value=0
+data.lsrk	83	1	wire.len-pos<4	false	SURVIVED	17	if wire.len-pos<4: return gdr_error(code: 8, at: i, tag:)
+data.lsrk	86	1	>=	>	SURVIVED	14	if kind>=12:
+data.lsrk	88	1	rows[j].parent==i	false	refused	23	if rows[j].parent==i: children+=1
+data.lsrk	89	1	!=	==	refused	13	if kind<15 and children!=1: return gdr_error(code: 1, at: i, tag: 0)
+data.lsrk	89	1	and	or	refused	15	if kind<15 and children!=1: return gdr_error(code: 1, at: i, tag: 0)
+data.lsrk	89	1	kind<15 and children!=1	false	SURVIVED	21	if kind<15 and children!=1: return gdr_error(code: 1, at: i, tag: 0)
+data.lsrk	93	1	kind==17	true	refused	25	if kind==17: need=4
+data.lsrk	100	1	kind>=15	false	refused	20	if kind>=15: pos=gdr_put(edit wire:, pos:, width: 4, bits: as_u64(children))
+data.lsrk	100	1	>=	>	refused	20	if kind>=15: pos=gdr_put(edit wire:, pos:, width: 4, bits: as_u64(children))
+data.lsrk	101	1	!=	==	SURVIVED	18	if inline_value!=0 and not copyable: return gdr_error(code: 10, at: 0, tag: 0)
+data.lsrk	101	1	inline_value!=0 and not copyable	false	SURVIVED	18	if inline_value!=0 and not copyable: return gdr_error(code: 10, at: 0, tag: 0)
+data.lsrk	101	1	and	or	refused	22	if inline_value!=0 and not copyable: return gdr_error(code: 10, at: 0, tag: 0)
+codec.lsrk	8	1	true	false	refused	10	while true:
+codec.lsrk	10	1	or	and	refused	14	if e.kind==5 or e.kind==0: break
+codec.lsrk	10	1	e.kind==5 or e.kind==0	false	refused	12	if e.kind==5 or e.kind==0: break
+codec.lsrk	10	1	e.kind==5 or e.kind==0	true	refused	10	if e.kind==5 or e.kind==0: break
+codec.lsrk	10	1	==	!=	refused	13	if e.kind==5 or e.kind==0: break
+codec.lsrk	11	1	keep	false	refused	10	if keep:
+codec.lsrk	12	1	==	!=	refused	9	if count==events.len:
+codec.lsrk	12	1	count==events.len	false	refused	10	if count==events.len:
+codec.lsrk	12	1	count==events.len	true	refused	8	if count==events.len:
+codec.lsrk	17	1	==	!=	refused	9	if e.kind==2: at=e.at+4
+codec.lsrk	17	1	e.kind==2	true	SURVIVED	10	if e.kind==2: at=e.at+4
+codec.lsrk	18	1	==	!=	refused	9	if e.shape==17 and e.kind==3: n=e.variant
+codec.lsrk	18	1	e.shape==17 and e.kind==3	false	refused	9	if e.shape==17 and e.kind==3: n=e.variant
+codec.lsrk	18	1	and	or	refused	13	if e.shape==17 and e.kind==3: n=e.variant
+codec.lsrk	18	1	e.shape==17 and e.kind==3	true	refused	10	if e.shape==17 and e.kind==3: n=e.variant
+codec.lsrk	21	1	c.code==0 and whole and c.pos!=src.len	false	refused	10	if c.code==0 and whole and c.pos!=src.len:
+codec.lsrk	21	1	and	or	refused	12	if c.code==0 and whole and c.pos!=src.len:
+codec.lsrk	21	1	and	or	refused	10	if c.code==0 and whole and c.pos!=src.len:
+codec.lsrk	21	1	c.code==0 and whole and c.pos!=src.len	true	refused	11	if c.code==0 and whole and c.pos!=src.len:
+codec.lsrk	21	1	!=	==	refused	14	if c.code==0 and whole and c.pos!=src.len:
+codec.lsrk	29	1	true	false	refused	10	return gdr_read(graph:, words:, shape:, src:, keep: true, whole:, edit events:)
+codec.lsrk	41	1	<	<=	refused	1	for i in 0..<events.len:
+codec.lsrk	42	1	i==used	false	refused	9	if i==used: break
+codec.lsrk	44	1	false	true	refused	10	var ok=false
+codec.lsrk	45	1	e.op==1	false	refused	13	if e.op==1: ok=gds_write_number(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: e.bits)
+codec.lsrk	46	1	and	or	refused	9	if e.op==2 and e.at<=text.len and e.n<=text.len-e.at:
+codec.lsrk	46	1	==	!=	refused	8	if e.op==2 and e.at<=text.len and e.n<=text.len-e.at:
+codec.lsrk	46	1	and	or	refused	12	if e.op==2 and e.at<=text.len and e.n<=text.len-e.at:
+codec.lsrk	46	1	e.op==2 and e.at<=text.len and e.n<=text.len-e.at	true	refused	11	if e.op==2 and e.at<=text.len and e.n<=text.len-e.at:
+codec.lsrk	46	1	<=	<	refused	14	if e.op==2 and e.at<=text.len and e.n<=text.len-e.at:
+codec.lsrk	48	1	==	!=	refused	9	if e.op==3: ok=gds_write_open(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: e.n)
+codec.lsrk	48	1	e.op==3	true	refused	12	if e.op==3: ok=gds_write_open(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: e.n)
+codec.lsrk	48	1	e.op==3	false	refused	10	if e.op==3: ok=gds_write_open(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: e.n)
+codec.lsrk	49	1	==	!=	refused	11	if e.op==4: ok=gds_write_close(graph:, words:, edit w:, edit stack: stack.as_mut_slice())
+codec.lsrk	50	1	not ok	false	refused	12	if not ok: break
+codec.lsrk	52	1	or	and	refused	7	if w.code==0 and (w.done==0 or count!=used):
+codec.lsrk	52	1	w.code==0 and (w.done==0 or count!=used)	false	refused	8	if w.code==0 and (w.done==0 or count!=used):
+codec.lsrk	52	1	!=	==	refused	10	if w.code==0 and (w.done==0 or count!=used):
+codec.lsrk	52	1	==	!=	refused	11	if w.code==0 and (w.done==0 or count!=used):
+codec.lsrk	52	1	w.code==0 and (w.done==0 or count!=used)	true	refused	12	if w.code==0 and (w.done==0 or count!=used):
+evolve.lsrk	8	1	or	and	SURVIVED	16	if x.end==0 or y.end==0 or graph.bytes>bytes.len: return gdsh_refuse(why: 1)
+evolve.lsrk	8	1	>	>=	SURVIVED	13	if x.end==0 or y.end==0 or graph.bytes>bytes.len: return gdsh_refuse(why: 1)
+evolve.lsrk	12	1	plan.code==8	true	refused	13	if plan.code==8: return gdsh_from(plan)
+evolve.lsrk	19	1	==	!=	SURVIVED	18	if a[p]==17 and q!=GD_NONE and b[q+7]==0 and gd_plan_needed(old: a, now: b, p:, q:):
+evolve.lsrk	19	1	and	or	refused	12	if a[p]==17 and q!=GD_NONE and b[q+7]==0 and gd_plan_needed(old: a, now: b, p:, q:):
+evolve.lsrk	26	1	!=	==	refused	19	if plan.code!=0: return gdsh_from(plan)
+evolve.lsrk	35	1	<	<=	SURVIVED	11	if offsets.len<as_u32(old[4])/8:
+evolve.lsrk	47	1	stage==0	true	timeout	600	if stage==0:
+evolve.lsrk	47	1	==	!=	refused	14	if stage==0:
+evolve.lsrk	48	1	old[p]!=now[q] or old[p+1]!=now[q+1] or (kind==13 and old[p+2]!=now[q+2])	true	refused	13	if old[p]!=now[q] or old[p+1]!=now[q+1] or (kind==13 and old[p+2]!=now[q+2]):
+evolve.lsrk	48	1	==	!=	refused	15	if old[p]!=now[q] or old[p+1]!=now[q+1] or (kind==13 and old[p+2]!=now[q+2]):
+evolve.lsrk	48	1	!=	==	refused	13	if old[p]!=now[q] or old[p+1]!=now[q+1] or (kind==13 and old[p+2]!=now[q+2]):
+evolve.lsrk	48	1	!=	==	refused	12	if old[p]!=now[q] or old[p+1]!=now[q+1] or (kind==13 and old[p+2]!=now[q+2]):
+evolve.lsrk	48	1	!=	==	SURVIVED	19	if old[p]!=now[q] or old[p+1]!=now[q+1] or (kind==13 and old[p+2]!=now[q+2]):
+evolve.lsrk	53	1	not gd_leaf(edit r:, src:, kind:)	false	refused	15	if not gd_leaf(edit r:, src:, kind:): return r
+evolve.lsrk	54	1	==	!=	SURVIVED	14	if kind==11 and now[q+7]!=as_u64(GD_NONE):
+evolve.lsrk	54	1	kind==11 and now[q+7]!=as_u64(GD_NONE)	true	refused	14	if kind==11 and now[q+7]!=as_u64(GD_NONE):
+evolve.lsrk	56	1	>	>=	SURVIVED	21	if as_u64(n)>now[q+7]:
+evolve.lsrk	61	1	not	(removed)	refused	13	if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+evolve.lsrk	64	1	==	!=	refused	16	if kind==16:
+evolve.lsrk	69	1	w==GD_NONE	true	SURVIVED	14	if w==GD_NONE:
+evolve.lsrk	69	1	w==GD_NONE	false	SURVIVED	13	if w==GD_NONE:
+evolve.lsrk	69	1	==	!=	SURVIVED	18	if w==GD_NONE:
+evolve.lsrk	72	1	not	(removed)	SURVIVED	17	if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+evolve.lsrk	75	1	kind<15	true	refused	15	if kind<15:
+evolve.lsrk	78	1	kind==12	false	SURVIVED	12	if kind==12:
+evolve.lsrk	84	1	r.code!=0	false	SURVIVED	13	if r.code!=0: return r
+evolve.lsrk	85	1	not gd_append_span(edit r:, src:, edit dst:, start:)	true	SURVIVED	14	if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+evolve.lsrk	85	1	not	(removed)	SURVIVED	16	if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+evolve.lsrk	85	1	not gd_append_span(edit r:, src:, edit dst:, start:)	false	SURVIVED	14	if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+evolve.lsrk	89	1	gd_plan_needed(old:, now:, p:, q:)	false	refused	15	if gd_plan_needed(old:, now:, p:, q:):
+evolve.lsrk	97	1	==	!=	refused	16	if stage==1:
+evolve.lsrk	97	1	stage==1	true	refused	12	if stage==1:
+evolve.lsrk	98	1	at==0	false	SURVIVED	13	if at==0:
+evolve.lsrk	104	1	stage==2	false	refused	21	if stage==2:
+evolve.lsrk	104	1	stage==2	true	refused	14	if stage==2:
+evolve.lsrk	113	1	field!=GD_NONE	true	SURVIVED	18	if field!=GD_NONE: offsets[at/8]=r.pos
+evolve.lsrk	125	1	==	!=	refused	16	if saved==GD_NONE:
+evolve.lsrk	128	1	end!=GD_NONE	false	refused	13	if end!=GD_NONE:
+evolve.lsrk	130	1	r.code!=0	true	refused	14	if r.code!=0: return r
+attributes.lsrk	5	1	generic	false	refused	9	if generic: return 1
+attributes.lsrk	6	1	union_type	true	refused	9	if union_type: return 2
+attributes.lsrk	6	1	union_type	false	refused	10	if union_type: return 2
+attributes.lsrk	7	1	enum_type and retired	true	refused	9	if enum_type and retired: return 3
+attributes.lsrk	7	1	and	or	refused	8	if enum_type and retired: return 3
+attributes.lsrk	12	1	and	or	refused	10	if not owned and (gdr_path(a: name, b: b"Vec") or gdr_path(a: name, b: b"String")): return 7
+attributes.lsrk	12	1	not owned and (gdr_path(a: name, b: b"Vec") or gdr_path(a: name, b: b"String"))	false	refused	9	if not owned and (gdr_path(a: name, b: b"Vec") or gdr_path(a: name, b: b"String")): return 7
+attributes.lsrk	12	1	or	and	refused	8	if not owned and (gdr_path(a: name, b: b"Vec") or gdr_path(a: name, b: b"String")): return 7
+attributes.lsrk	13	1	gdr_path(a: name, b: b"Cell") or gdr_path(a: name, b: b"RefCell") or gdr_path(a: name, b: b"UnsafeCell")	false	refused	7	if gdr_path(a: name, b: b"Cell") or gdr_path(a: name, b: b"RefCell") or gdr_path(a: name, b: b"UnsafeCell"): return 11
+attributes.lsrk	13	1	or	and	refused	8	if gdr_path(a: name, b: b"Cell") or gdr_path(a: name, b: b"RefCell") or gdr_path(a: name, b: b"UnsafeCell"): return 11
+attributes.lsrk	14	1	or	and	refused	9	if gdr_path(a: name, b: b"OnceCell") or gdr_path(a: name, b: b"Mutex") or gdr_path(a: name, b: b"RwLock"): return 11
+attributes.lsrk	14	1	gdr_path(a: name, b: b"OnceCell") or gdr_path(a: name, b: b"Mutex") or gdr_path(a: name, b: b"RwLock")	false	refused	8	if gdr_path(a: name, b: b"OnceCell") or gdr_path(a: name, b: b"Mutex") or gdr_path(a: name, b: b"RwLock"): return 11
+attributes.lsrk	14	1	or	and	refused	8	if gdr_path(a: name, b: b"OnceCell") or gdr_path(a: name, b: b"Mutex") or gdr_path(a: name, b: b"RwLock"): return 11
+attributes.lsrk	14	1	gdr_path(a: name, b: b"OnceCell") or gdr_path(a: name, b: b"Mutex") or gdr_path(a: name, b: b"RwLock")	true	refused	10	if gdr_path(a: name, b: b"OnceCell") or gdr_path(a: name, b: b"Mutex") or gdr_path(a: name, b: b"RwLock"): return 11
+attributes.lsrk	22	1	>	>=	refused	6	if form>2: a.code=1
+attributes.lsrk	22	1	form>2	true	refused	9	if form>2: a.code=1
+attributes.lsrk	23	1	unit_name.len!=0	false	refused	7	if unit_name.len!=0:
+attributes.lsrk	24	1	gdr_path(a: unit_name, b: b"ticks")	false	refused	7	if gdr_path(a: unit_name, b: b"ticks"): a.unit_name=1
+attributes.lsrk	24	1	gdr_path(a: unit_name, b: b"ticks")	true	refused	9	if gdr_path(a: unit_name, b: b"ticks"): a.unit_name=1
+attributes.lsrk	25	1	gdr_path(a: unit_name, b: b"srgb8")	true	refused	12	if gdr_path(a: unit_name, b: b"srgb8"): a.unit_name=2
+attributes.lsrk	27	1	!=	==	refused	9	if a.code!=0: return a
+attributes.lsrk	27	1	a.code!=0	false	SURVIVED	10	if a.code!=0: return a
+attributes.lsrk	28	1	hint_count>1	true	refused	6	if hint_count>1:
+attributes.lsrk	40	1	!=	==	refused	10	if (a.hints&bit)!=0:
+attributes.lsrk	40	1	(a.hints&bit)!=0	true	refused	9	if (a.hints&bit)!=0:
+attributes.lsrk	52	1	planned	true	refused	7	if planned:
+attributes.lsrk	60	1	tags[i]==tag	false	refused	7	if tags[i]==tag: return i
+attributes.lsrk	65	1	true	false	refused	7	if retired: return true
+attributes.lsrk	65	1	retired	false	refused	8	if retired: return true
+attributes.lsrk	67	1	(flags[i]&3)!=0	true	refused	6	if (flags[i]&3)!=0: return true
+attributes.lsrk	72	1	gdr_path(a: name, b: b"name") or gdr_path(a: name, b: b"tag")	false	refused	9	if gdr_path(a: name, b: b"name") or gdr_path(a: name, b: b"tag"): return true
+attributes.lsrk	73	1	gdr_path(a: name, b: b"default") or gdr_path(a: name, b: b"owned")	true	refused	8	if gdr_path(a: name, b: b"default") or gdr_path(a: name, b: b"owned"): return true
+attributes.lsrk	86	1	explicit	true	refused	10	if explicit: tag=value
+attributes.lsrk	86	1	explicit	false	refused	9	if explicit: tag=value
+attributes.lsrk	87	1	!=	==	refused	7	if gdr_alt(tags: prior, tag:)!=GDR_NONE: return gdr_error(code: 5, at: prior.len, tag:)
+attributes.lsrk	87	1	gdr_alt(tags: prior, tag:)!=GDR_NONE	false	refused	8	if gdr_alt(tags: prior, tag:)!=GDR_NONE: return gdr_error(code: 5, at: prior.len, tag:)
+attributes.lsrk	87	1	gdr_alt(tags: prior, tag:)!=GDR_NONE	true	refused	9	if gdr_alt(tags: prior, tag:)!=GDR_NONE: return gdr_error(code: 5, at: prior.len, tag:)
+attributes.lsrk	88	1	!=	==	refused	7	if gdr_alt(tags: retired, tag:)!=GDR_NONE: return gdr_error(code: 6, at: prior.len, tag:)
+attributes.lsrk	88	1	gdr_alt(tags: retired, tag:)!=GDR_NONE	false	refused	12	if gdr_alt(tags: retired, tag:)!=GDR_NONE: return gdr_error(code: 6, at: prior.len, tag:)
+attributes.lsrk	88	1	gdr_alt(tags: retired, tag:)!=GDR_NONE	true	SURVIVED	8	if gdr_alt(tags: retired, tag:)!=GDR_NONE: return gdr_error(code: 6, at: prior.len, tag:)
+list.lsrk	6	1	or	and	refused	6	if ends.len!=finite.len or ends.len==0: return none
+list.lsrk	9	1	==	!=	refused	6	if finite[i]==0: return none
+list.lsrk	18	1	name.len==5 and name.eq_at(0,b"saved")	false	refused	8	if name.len==5 and name.eq_at(0,b"saved"): kind=0
+list.lsrk	18	1	name.len==5 and name.eq_at(0,b"saved")	true	refused	7	if name.len==5 and name.eq_at(0,b"saved"): kind=0
+list.lsrk	19	1	and	or	refused	5	if name.len==12 and name.eq_at(0,b"engine_saved"): kind=1
+list.lsrk	21	1	and	or	refused	6	if name.len==6 and name.eq_at(0,b"engine"): kind=3
+list.lsrk	24	1	name.len==9 and name.eq_at(0,b"resources")	false	refused	9	if name.len==9 and name.eq_at(0,b"resources"): kind=6
+list.lsrk	25	1	==	!=	refused	9	if name.len==4 and name.eq_at(0,b"cues"): kind=7
+list.lsrk	26	1	==	!=	refused	5	if kind==8: return 8
+list.lsrk	26	1	kind==8	false	SURVIVED	4	if kind==8: return 8
+list.lsrk	27	1	kind==5 and seen	true	refused	6	if kind==5 and seen: return 9
+list.lsrk	28	1	populated	false	refused	7	if populated: return 10
+list.lsrk	35	1	tracked>members.len	false	refused	4	if tracked>members.len: return 1
+list.lsrk	41	1	i<tracked and types[j]==0	false	refused	9	if i<tracked and types[j]==0: return 3
+list.lsrk	41	1	<	<=	refused	6	if i<tracked and types[j]==0: return 3
+list.lsrk	42	1	members.len!=types.len	true	refused	11	if members.len!=types.len: return 4
+list.lsrk	42	1	members.len!=types.len	false	refused	9	if members.len!=types.len: return 4
+list.lsrk	51	1	<	<=	refused	7	if section<2 or section==6: return 0
+list.lsrk	52	1	section<4	true	refused	6	if section<4: return 1
+list.lsrk	53	1	<	<=	SURVIVED	7	if section<6: return 2
+list.lsrk	58	1	or	and	refused	5	return section==1 or section==3
+list.lsrk	68	1	section>7	false	SURVIVED	8	if section>7: return r
+list.lsrk	73	1	==	!=	refused	8	if r.category==0 or section==7: r.id=row.named_id
+list.lsrk	73	1	==	!=	SURVIVED	7	if r.category==0 or section==7: r.id=row.named_id
+list.lsrk	76	1	and	or	refused	8	if a.section==5 and a.path==row.path: r.tracked=1
+list.lsrk	76	1	a.section==5 and a.path==row.path	true	refused	9	if a.section==5 and a.path==row.path: r.tracked=1
+list.lsrk	77	1	a.section>section or (a.section==section and i>=at)	false	refused	5	if a.section>section or (a.section==section and i>=at): continue
+list.lsrk	77	1	or	and	refused	8	if a.section>section or (a.section==section and i>=at): continue
+list.lsrk	78	1	r.category==2	true	refused	6	if r.category==2:
+list.lsrk	79	1	a.section<4	true	refused	7	if a.section<4: continue
+list.lsrk	79	1	<	<=	refused	8	if a.section<4: continue
+list.lsrk	81	1	r.code!=3	true	SURVIVED	5	if r.code!=3: r.code=2
+list.lsrk	82	1	and	or	refused	7	if a.section==5 and section==5: r.code=3
+list.lsrk	88	1	b.section<a.section or (b.section==a.section and j<i)	false	SURVIVED	8	if b.section<a.section or (b.section==a.section and j<i): first=false
+list.lsrk	88	1	<	<=	refused	7	if b.section<a.section or (b.section==a.section and j<i): first=false
+list.lsrk	88	1	==	!=	SURVIVED	7	if b.section<a.section or (b.section==a.section and j<i): first=false
+list.lsrk	89	1	first	true	SURVIVED	8	if first: r.index+=1
+list.lsrk	89	1	first	false	refused	8	if first: r.index+=1
+list.lsrk	91	1	(section<4 and a.section<4) or section==a.section	false	refused	7	if (section<4 and a.section<4) or section==a.section: r.index+=1
+list.lsrk	91	1	or	and	refused	7	if (section<4 and a.section<4) or section==a.section: r.index+=1
+development.lsrk	3	1	or	and	refused	11	return debug or enabled
+development.lsrk	7	1	and	or	refused	9	return is_enum and not generic
+development.lsrk	7	1	not	(removed)	refused	8	return is_enum and not generic
+development.lsrk	12	1	not gd_utf8(prefix) or not gd_utf8(name)	true	refused	7	if not gd_utf8(prefix) or not gd_utf8(name): return 0
+development.lsrk	12	1	not	(removed)	refused	9	if not gd_utf8(prefix) or not gd_utf8(name): return 0
+development.lsrk	12	1	or	and	SURVIVED	6	if not gd_utf8(prefix) or not gd_utf8(name): return 0
+development.lsrk	12	1	not	(removed)	refused	8	if not gd_utf8(prefix) or not gd_utf8(name): return 0
+development.lsrk	12	1	not gd_utf8(prefix) or not gd_utf8(name)	false	SURVIVED	11	if not gd_utf8(prefix) or not gd_utf8(name): return 0
+development.lsrk	14	1	n<=as_u64(dst.len)	true	SURVIVED	8	if n<=as_u64(dst.len):
+development.lsrk	14	1	<=	<	refused	8	if n<=as_u64(dst.len):
+development.lsrk	14	1	n<=as_u64(dst.len)	false	refused	8	if n<=as_u64(dst.len):
+development.lsrk	19	1	<	<=	refused	2	for i in 0..<name.len:
+development.lsrk	27	1	not present	true	refused	8	if not present:
+development.lsrk	27	1	not	(removed)	refused	8	if not present:
+development.lsrk	27	1	not present	false	refused	11	if not present:
+development.lsrk	28	1	delivery	true	refused	9	if delivery: return 2
+development.lsrk	28	1	delivery	false	refused	11	if delivery: return 2
+development.lsrk	31	1	digest.len>0 and digest[0]==43	false	refused	9	if digest.len>0 and digest[0]==43: start=1
+development.lsrk	31	1	and	or	refused	8	if digest.len>0 and digest[0]==43: start=1
+development.lsrk	31	1	==	!=	refused	13	if digest.len>0 and digest[0]==43: start=1
+development.lsrk	31	1	digest.len>0 and digest[0]==43	true	refused	8	if digest.len>0 and digest[0]==43: start=1
+development.lsrk	32	1	==	!=	refused	8	if start==digest.len: return 3
+development.lsrk	32	1	start==digest.len	false	refused	7	if start==digest.len: return 3
+development.lsrk	32	1	start==digest.len	true	refused	8	if start==digest.len: return 3
+development.lsrk	34	1	<	<=	refused	3	for i in start..<digest.len:
+development.lsrk	36	1	>	>=	refused	8	if b<48 or b>57: return 3
+development.lsrk	36	1	or	and	refused	7	if b<48 or b>57: return 3
+development.lsrk	36	1	b<48 or b>57	true	refused	7	if b<48 or b>57: return 3
+development.lsrk	36	1	<	<=	refused	8	if b<48 or b>57: return 3
+development.lsrk	38	1	>	>=	refused	7	if value>(18446744073709551615-digit)/10: return 3
+development.lsrk	38	1	value>(18446744073709551615-digit)/10	false	refused	10	if value>(18446744073709551615-digit)/10: return 3
+development.lsrk	38	1	value>(18446744073709551615-digit)/10	true	refused	10	if value>(18446744073709551615-digit)/10: return 3
+development.lsrk	40	1	not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual)	false	refused	8	if not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual): return 4
+development.lsrk	40	1	not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual)	true	refused	10	if not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual): return 4
+development.lsrk	40	1	not	(removed)	refused	9	if not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual): return 4
+development.lsrk	40	1	not	(removed)	refused	8	if not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual): return 4
+development.lsrk	40	1	or	and	refused	6	if not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual): return 4
+development.lsrk	41	1	!=	==	refused	9	if value!=expected: return 5
+development.lsrk	41	1	value!=expected	false	refused	9	if value!=expected: return 5
+development.lsrk	41	1	value!=expected	true	refused	12	if value!=expected: return 5
+assets.lsrk	5	3	0	1	refused	7	var a=GdrAsset(code: 0, handle: 0, key: 0, kind:, generated:, line:, first:, count:)
+assets.lsrk	5	3	0	1	SURVIVED	9	var a=GdrAsset(code: 0, handle: 0, key: 0, kind:, generated:, line:, first:, count:)
+assets.lsrk	6	1	not gd_utf8(path) or first>facts or count>facts-first	true	refused	7	if not gd_utf8(path) or first>facts or count>facts-first:
+assets.lsrk	6	1	>	>=	refused	7	if not gd_utf8(path) or first>facts or count>facts-first:
+assets.lsrk	6	1	or	and	refused	7	if not gd_utf8(path) or first>facts or count>facts-first:
+assets.lsrk	6	1	>	>=	refused	11	if not gd_utf8(path) or first>facts or count>facts-first:
+assets.lsrk	6	1	not	(removed)	refused	9	if not gd_utf8(path) or first>facts or count>facts-first:
+assets.lsrk	6	1	not gd_utf8(path) or first>facts or count>facts-first	false	refused	8	if not gd_utf8(path) or first>facts or count>facts-first:
+assets.lsrk	6	1	or	and	refused	7	if not gd_utf8(path) or first>facts or count>facts-first:
+assets.lsrk	6	2	-	+	refused	9	if not gd_utf8(path) or first>facts or count>facts-first:
+assets.lsrk	7	3	1	0	refused	8	a.code=1
+assets.lsrk	9	1	kind!=3	true	refused	7	if kind!=3:
+assets.lsrk	9	1	kind!=3	false	refused	7	if kind!=3:
+assets.lsrk	9	1	!=	==	refused	9	if kind!=3:
+assets.lsrk	9	3	3	4	refused	7	if kind!=3:
+assets.lsrk	9	3	3	2	refused	9	if kind!=3:
+assets.lsrk	12	3	0	1	refused	6	var split: u32=0
+assets.lsrk	13	1	<	<=	refused	3	for i in 0..<path.len:
+assets.lsrk	14	1	==	!=	refused	7	if path[i]==35: split=i+1
+assets.lsrk	14	1	path[i]==35	false	refused	8	if path[i]==35: split=i+1
+assets.lsrk	14	1	path[i]==35	true	refused	8	if path[i]==35: split=i+1
+assets.lsrk	14	2	+	-	refused	11	if path[i]==35: split=i+1
+assets.lsrk	14	3	35	34	refused	7	if path[i]==35: split=i+1
+assets.lsrk	14	3	1	0	refused	5	if path[i]==35: split=i+1
+assets.lsrk	14	3	35	36	refused	8	if path[i]==35: split=i+1
+assets.lsrk	15	1	split==0	true	refused	9	if split==0:
+assets.lsrk	15	1	split==0	false	refused	8	if split==0:
+assets.lsrk	15	1	==	!=	refused	8	if split==0:
+assets.lsrk	15	3	0	1	refused	5	if split==0:
+assets.lsrk	16	3	2	3	refused	10	a.code=2
+assets.lsrk	16	3	2	1	refused	7	a.code=2
+assets.lsrk	18	2	-	+	refused	10	a.handle=gd_fnv1a(path.take(split-1))
+assets.lsrk	18	3	1	2	refused	8	a.handle=gd_fnv1a(path.take(split-1))
+assets.lsrk	18	3	1	0	refused	8	a.handle=gd_fnv1a(path.take(split-1))
+assets.lsrk	19	2	&	|	refused	7	a.key=as_u32(gd_fnv1a(path.tail(split)))&0x7fffffff
+assets.lsrk	19	3	0x7fffffff	0x80000000	refused	7	a.key=as_u32(gd_fnv1a(path.tail(split)))&0x7fffffff
+assets.lsrk	24	1	and	or	refused	6	return clause.len==5 and clause.eq_at(0,b"facts")
+assets.lsrk	24	1	==	!=	refused	8	return clause.len==5 and clause.eq_at(0,b"facts")
+assets.lsrk	24	3	5	4	refused	10	return clause.len==5 and clause.eq_at(0,b"facts")
+assets.lsrk	24	3	5	6	refused	8	return clause.len==5 and clause.eq_at(0,b"facts")

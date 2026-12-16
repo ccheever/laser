@@ -1,0 +1,140 @@
+fn cs_sc_literal_clock(slot,span: u32,edit cells: Slice[u64],table: Slice[u32],edit ranges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> bool:
+  let id=as_u32(cells[slot])
+  let start=ranges[id*2]
+  let trim=cs_sc_trim(buf.tail(start).take(cs_walk_len(id:,ranges:)))
+  let lo=start+trim.start
+  let hi=start+trim.end
+  if hi-lo<14 or not buf.eq_at(lo,b"-exact-clock(") or buf[hi-1]!=41: return true
+  let a=lo+13
+  let inner=cs_sc_trim(buf.tail(a).take(hi-1-a))
+  let key=cs_sc_range(edit p:,edit ranges:,start:a+inner.start,end:a+inner.end)
+  if key==CS_NONE: return false
+  let to=cs_sc_resolve(kind:6,key:,span:,table:,ranges:,buf:,edit p:,edit log:)
+  if to!=CS_NONE and not cs_sc_eq(a:to,b:key,ranges:,buf:):
+    let name=cs_sc_format(edit p:,edit ranges:,edit buf:,fmt:b"-exact-clock(@)",a:to,b:0)
+    if name==CS_NONE: return false
+    cells[slot]=as_u64(name)
+  return true
+
+fn cs_sc_timeline(id: u32,bound: Arena[u64],rows: Slice[u32],edit cells: Slice[u64],table: Slice[u32],edit ranges: Slice[u32],edges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> bool:
+  let tag=cs_walk_tag(id:,rows:)
+  if tag!=1 and tag!=2 and tag!=7: return true
+  var slot=cs_walk_start(id:,rows:)
+  let span=as_u32(cells[slot+1])
+  let key=as_u32(cells[slot])
+  if tag==7:
+    if cs_sc_local(key:,bound:,ranges:,buf:)==CS_NONE:
+      let ignored=cs_sc_resolve(kind:6,key:,span:,table:,ranges:,buf:,edit p:,edit log:)
+    return true
+  if tag==2:
+    if cs_walk_len(id:key,ranges:)!=1: return true
+    let part=cs_sc_item(list:key,n:0,ranges:,edges:)
+    if cs_walk_tag(id:part,rows:)!=0: return true
+    slot=cs_walk_start(id:part,rows:)
+  return cs_sc_literal_clock(slot:,span:,edit cells:,table:,edit ranges:,edit buf:,edit p:,edit log:)
+
+fn cs_sc_ambiguous(t: CsScopeToken,span: u32,table: Slice[u32],edit ranges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> bool:
+  facets fuel
+  var a=t.start
+  var b=t.end
+  while a<b and (buf[a]==34 or buf[a]==39): a+=1
+  while b>a and (buf[b-1]==34 or buf[b-1]==39): b-=1
+  let bare=cs_sc_range(edit p:,edit ranges:,start:a,end:b)
+  if bare==CS_NONE: return false
+  let to=cs_sc_lookup(ns:5,key:bare,table:,ranges:,buf:)
+  if to==CS_NONE or cs_sc_eq(a:bare,b:to,ranges:,buf:): return true
+  let raw=cs_sc_range(edit p:,edit ranges:,start:t.start,end:t.end)
+  if raw==CS_NONE: return false
+  let msg=cs_sc_format(edit p:,edit ranges:,edit buf:,fmt:b"`@` beside a computed value is the animation's name or a keyword depending on the value when it runs, and `@` here is keyframes another file's `@` renamed; quote the name (`'#'`) or name the keyframes otherwise (LLP 1091 D5)",a:raw,b:bare)
+  if msg==CS_NONE: return false
+  p.status=3
+  return cs_sc_event(edit p:,edit log:,op:13,a:msg,b:span,c:0)
+
+fn cs_sc_animation_decl(start,end,span: u32,short: bool,table: Slice[u32],edit ranges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32],edit changes: Arena[CsScopeJob]) -> bool:
+  var tokens: Arena[CsScopeToken]=arena_new(0)
+  if not cs_sc_tokens(start:,end:,buf:,edit tokens:): return false
+  if short: cs_scope_roles(edit tokens:,buf:)
+  let n=tokens.len
+  // Refuse the declaration before recording any missing names from it.
+  for i in 0..<n:
+    let t=tokens[i]
+    if t.form==0 and t.roles==3:
+      if not cs_sc_ambiguous(t:,span:,table:,edit ranges:,edit buf:,edit p:,edit log:): return false
+      if p.status!=0: return true
+  for i in 0..<n:
+    let token=tokens[i]
+    if token.form!=0 or token.roles!=1: continue
+    var a=token.start
+    var b=token.end
+    let quoted=cs_sc_quoted(buf.tail(a).take(b-a))
+    if quoted:
+      a+=1
+      b-=1
+    let key=cs_sc_range(edit p:,edit ranges:,start:a,end:b)
+    if key==CS_NONE: return false
+    if cs_sc_word(id:key,ranges:,buf:,word:b"none") or (not quoted and motion_equal_ascii(a:buf.tail(a).take(b-a),b:b"none")): continue
+    let to=cs_sc_resolve(kind:5,key:,span:,table:,ranges:,buf:,edit p:,edit log:)
+    if p.status!=0: return false
+    if to!=CS_NONE and not cs_sc_eq(a:key,b:to,ranges:,buf:):
+      if not changes.push(CsScopeJob(op:a,id:b,aux:to)): return false
+  return true
+
+fn cs_sc_animation(id: u32,short: bool,rows: Slice[u32],edit cells: Slice[u64],table: Slice[u32],edit ranges: Slice[u32],edges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> bool:
+  facets fuel
+  let tag=cs_walk_tag(id:,rows:)
+  if tag!=1 and tag!=2: return true
+  let s=cs_walk_start(id:,rows:)
+  let span=as_u32(cells[s+1])
+  let list=as_u32(cells[s])
+  var count=1
+  if tag==2: count=cs_walk_len(id:list,ranges:)
+  let first=p.bytes
+  var slots: Arena[u32]=arena_new(0)
+  for i in 0..<count:
+    var slot=s
+    if tag==2:
+      let part=cs_sc_item(list:,n:i,ranges:,edges:)
+      slot=cs_walk_start(id:part,rows:)
+      if cs_walk_tag(id:part,rows:)==1: slot=CS_NONE
+    if not slots.push(slot): return false
+    if slot==CS_NONE:
+      if not cs_sc_append(edit p:,edit buf:,word:b"\x01"): return false
+    else:
+      let text=as_u32(cells[slot])
+      if not cs_sc_copy(edit p:,edit buf:,start:ranges[2*text],end:ranges[2*text+1]): return false
+  let limit=p.bytes
+  var pos=first
+  var changes: Arena[CsScopeJob]=arena_new(0)
+  while pos<limit:
+    let end=cs_scope_split(s:buf.take(limit),start:pos,sep:44)
+    if not cs_sc_animation_decl(start:pos,end:,span:,short:,table:,edit ranges:,edit buf:,edit p:,edit log:,edit changes:): return false
+    if p.status!=0: return true
+    if end==limit: break
+    pos=end+1
+  if changes.len==0: return true
+  let start=p.bytes
+  pos=first
+  let n=changes.len
+  for i in 0..<n:
+    let patch=changes[i]
+    if not cs_sc_copy(edit p:,edit buf:,start:pos,end:patch.op): return false
+    if not cs_sc_copy(edit p:,edit buf:,start:ranges[2*patch.aux],end:ranges[2*patch.aux+1]): return false
+    pos=patch.id
+  if not cs_sc_copy(edit p:,edit buf:,start:pos,end:limit): return false
+  pos=start
+  var used=false
+  for j in 0..<count:
+    let dest=slots[j]
+    if dest!=CS_NONE and used: continue
+    var end=pos
+    while end<p.bytes and buf[end]!=1: end+=1
+    if dest==CS_NONE:
+      if end==p.bytes: break
+      pos=end+1
+      used=false
+    else:
+      let text=cs_sc_range(edit p:,edit ranges:,start:pos,end:)
+      if text==CS_NONE: return false
+      cells[dest]=as_u64(text)
+      used=true
+  return true

@@ -24,7 +24,9 @@ fn fe_runtime() {
                 name=m[2]
                 # A zero line count would ask for unbounded output retries.
                 skipped='Err(LaserError::OverflowTrap)' if name=='forma_lines' else 'Ok(Default::default())'
-                return f'if std::env::var("FE_SKIP").as_deref()==Ok("{name}") {{return {skipped};}}\n'+m[1]+f'\n    println!("FE_HIT {name}");'
+                if name=='cli_fe_member':skipped='Ok(true)'
+                bad='true' if name=='cli_fe_member' else 'Default::default()'
+                return f'if std::env::var("FE_SKIP").as_deref()==Ok("{name}") {{return {skipped};}}\n'+m[1]+f'\n    println!("FE_HIT {name}");\n    if std::env::var("FE_BAD").as_deref()==Ok("{name}") {{out_ret={bad};}}'
             change(p,re.sub(r'(    let st = unsafe \{ laser_(cli_\w+)\(.*)',instrument,p.read_text()))
             design=src/'fe_design.rs'
             if design.exists():
@@ -33,15 +35,16 @@ fn fe_runtime() {
     finally:
         for p,data in saved.items():p.write_bytes(data)
     binary,=[m['executable'] for m in records if m['reason']=='compiler-artifact' and m['target']['name']=='contract' and m['profile']['test'] and m.get('executable')]
-    def run(skip):
-        r=subprocess.run([binary,'fe_runtime','--nocapture','--test-threads=1'],cwd=tree,env=dict(suites.environment(),FE_SKIP=skip),text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
-        (work/('runtime-'+(skip or ('linked' if linked else 'stock'))+'.log')).write_text(r.stdout)
-        if not skip and r.returncode:print(r.stdout[-2000:]);r.check_returncode()
+    def run(skip,bad=""):
+        r=subprocess.run([binary,'fe_runtime','--nocapture','--test-threads=1'],cwd=tree,env=dict(suites.environment(),FE_SKIP=skip,FE_BAD=bad),text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
+        (work/('runtime-'+(skip or bad and 'bad-'+bad or ('linked' if linked else 'stock'))+'.log')).write_text(r.stdout)
+        if not skip and not bad and r.returncode:print(r.stdout[-2000:]);r.check_returncode()
         return r.returncode,re.findall('FE_ANSWER (.*)',r.stdout),set(re.findall('FE_HIT ((?:cli|forma)_\\w+)',r.stdout))
     _,answers,hits=run('')
     assert answers
     if not linked:return answers
     names=set(re.findall(r'crate::fe::(cli_\w+)\(',''.join(p.read_text() for p in (here/'adapter').glob('*.rs'))))
+    names.update(re.findall(r'crate::fe::(cli_\w+)\(', (here/'seams.py').read_text()))
     if design.exists():
         names.update(re.findall(r'k::(forma_\w+)\(',(here/'adapter/design.rs').read_text()))
     assert hits==names,(hits-names,names-hits)
@@ -50,6 +53,10 @@ fn fe_runtime() {
         status,changed,used=run(name)
         assert name not in used
         controls[name]='test failed' if status else 'answer changed' if answers!=changed else 'unchanged'
+        if name.startswith(('cli_fe_', 'cli_history_', 'cli_revert_', 'cli_param_')) or name in ('cli_line_of','cli_splice'):
+            status,changed,used=run('',name)
+            assert name in used
+            controls['replace '+name]='test failed' if status else 'answer changed' if answers!=changed else 'unchanged'
     print(controls,flush=True)
     return answers,controls
 

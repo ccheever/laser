@@ -1,0 +1,136 @@
+from "patch.lsrk" import P3PatchPoint, P3PatchRow, p3_patch_create, p3_patch_point, p3_patch_append, p3_patch_find, p3_patch_store, p3_patch_pick
+
+fn fresh() -> P3PatchRow:
+	return p3_patch_create(a: 11, b: 4294967307, ai: 3, bi: 7, nx: 0.25, ny: 0.5, nz: 0.75)
+
+fn witness(i: u32) -> P3PatchPoint:
+	return P3PatchPoint(ax: 1.0, ay: 2.0, az: 3.0, bx: -1.0, by: -2.0, bz: -3.0, i:, j: 0xffffffff-i)
+
+pub fn test_patch_points() -> bool:
+	facets fuel
+	var row=fresh()
+	if row.a!=11 or row.b!=4294967307 or row.ai!=3 or row.bi!=7: return false
+	if row.nx!=0.25 or row.ny!=0.5 or row.nz!=0.75: return false
+	if row.count!=0 or row.degraded!=0 or row.has_lower!=0 or row.lower!=0.0: return false
+	let empty=row.p3
+	if empty.ax!=0.0 or empty.ay!=0.0 or empty.az!=0.0: return false
+	if empty.bx!=0.0 or empty.by!=0.0 or empty.bz!=0.0 or empty.i!=0 or empty.j!=0: return false
+	for i in 0..<4:
+		if not p3_patch_append(edit row:, point: witness(i)): return false
+		if row.count!=i+1: return false
+	if p3_patch_append(edit row:, point: witness(5)): return false
+	if row.count!=4: return false
+	for j in 0..<4:
+		let hit=p3_patch_point(row:, slot: j)
+		if hit.i!=j or hit.j!=0xffffffff-j: return false
+	return true
+
+pub fn test_patch_pairs() -> bool:
+	facets fuel
+	var rows: Arena[P3PatchRow]=arena_new(0)
+	var tiny: Arena[P3PatchRow]=arena_new(1)
+	var row=fresh()
+	if p3_patch_store(edit rows: tiny, row:): return false
+	if not p3_patch_store(edit rows:, row:): return false
+	if p3_patch_find(rows:, a: row.b, b: row.b, ai: 3, bi: 7)!=1: return false
+	if p3_patch_find(rows:, a: row.a, b: row.a, ai: 3, bi: 7)!=1: return false
+	if p3_patch_find(rows:, a: row.a, b: row.b, ai: 2, bi: 7)!=1: return false
+	if p3_patch_find(rows:, a: row.a, b: row.b, ai: 3, bi: 6)!=1: return false
+	row.ai=4
+	if not p3_patch_store(edit rows:, row:): return false
+	row.bi=0
+	if not p3_patch_store(edit rows:, row:): return false
+	row.bi=7
+	row.lower= -0.5
+	row.has_lower=1
+	row.degraded=1
+	if not p3_patch_append(edit row:, point: witness(5)): return false
+	if not p3_patch_store(edit rows:, row:): return false
+	if rows.len!=3 or p3_patch_find(rows:, a: row.a, b: row.b, ai: 4, bi: 7)!=1: return false
+	let saved=rows.at(1)
+	let item=p3_patch_point(row: saved, slot: 0)
+	return saved.lower== -0.5 and saved.has_lower==1 and saved.degraded==1 and saved.count==1 and item.i==5
+
+pub fn test_patch_choice() -> bool:
+	facets fuel
+	var row=fresh()
+	var keys: FixedArray[u32, 4]=fixed_new()
+	if p3_patch_pick(row:, keys: keys.as_slice().take(0))!=0: return false
+	for slot in 0..<4:
+		if not p3_patch_append(edit row:, point: witness(slot)): return false
+		keys[slot]=0xffffffff-slot
+		if p3_patch_pick(row:, keys: keys.as_slice().take(slot+1))!=slot: return false
+	keys[0]=15
+	keys[1]=0
+	keys[2]=0
+	keys[3]=8
+	return p3_patch_pick(row:, keys: keys.as_slice())==1
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_patch_points(): return 1
+	if not test_patch_pairs(): return 2
+	if not test_patch_choice(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_append(count: u32) -> u32:
+	var row=fresh()
+	row.count=count
+	if p3_patch_append(edit row:, point: witness(1)): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_point(slot: u32) -> u32:
+	var row=fresh()
+	row.count=4
+	return p3_patch_point(row:, slot:).i
+
+@export_abi
+pub fn p3_guard_point_count(count: u32) -> u32:
+	var row=fresh()
+	row.count=count
+	return p3_patch_point(row:, slot: 0).i
+
+fn put(count, degraded, lower: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3PatchRow]=arena_new(0)
+	var row=fresh()
+	row.count=count
+	row.degraded=degraded
+	row.has_lower=lower
+	if p3_patch_store(edit rows:, row:): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_count(count: u32) -> u32:
+	facets fuel
+	return put(count:, degraded: 0, lower: 0)
+
+@export_abi
+pub fn p3_guard_degraded(value: u32) -> u32:
+	facets fuel
+	return put(count: 0, degraded: value, lower: 0)
+
+@export_abi
+pub fn p3_guard_lower(value: u32) -> u32:
+	facets fuel
+	return put(count: 0, degraded: 0, lower: value)
+
+fn pick(count, n: u32) -> u32:
+	facets fuel
+	var row=fresh()
+	row.count=count
+	var keys: FixedArray[u32, 5]=fixed_new()
+	return p3_patch_pick(row:, keys: keys.as_slice().take(n))
+
+@export_abi
+pub fn p3_guard_keys(count: u32) -> u32:
+	facets fuel
+	return pick(count:, n: 3)
+
+@export_abi
+pub fn p3_guard_pick(count: u32) -> u32:
+	facets fuel
+	return pick(count:, n: 5)

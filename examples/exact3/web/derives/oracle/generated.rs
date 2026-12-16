@@ -66,7 +66,7 @@ fn generated() {
             6,
             next(),
         ];
-        let mut rows = [0; 3];
+        let mut rows = [u32::MAX; 10];
         let mut marked = [0];
         let mut issue = [u32::MAX];
         let auto = (draw & 1) as u8;
@@ -81,9 +81,15 @@ fn generated() {
         .unwrap();
         let single = web_derives_field(&bytes, auto, sense).unwrap();
         let len = web_derives_project(&bytes, &ops, &mut dst).unwrap();
-        let size = bytes.len() as u32;
-        let spans = [0, size, 0, 0, 0, size];
-        let unique = web_derives_inputs(&bytes, &spans, &mut rows).unwrap();
+        let mut packed = bytes.clone();
+        let mut spans = vec![0, bytes.len() as u32];
+        for j in 0..(draw % 8) {
+            let piece = parts[draw.rotate_left(4 * j) as usize % parts.len()];
+            spans.extend([packed.len() as u32, piece.len() as u32]);
+            packed.extend_from_slice(piece.as_bytes());
+        }
+        spans.extend([0, 0, 0, bytes.len() as u32]);
+        let unique = web_derives_inputs(&packed, &spans, &mut rows).unwrap();
         trials += 1;
         let Ok(text) = std::str::from_utf8(&bytes) else {
             bad += 1;
@@ -116,15 +122,59 @@ fn generated() {
             projected.as_bytes(),
             "{i} {text:?} {ops:?}"
         );
-        let sorted = std::collections::BTreeSet::from([text, "", text]);
-        assert_eq!(unique, sorted.len() as i64, "{i} {text:?}");
+        let pieces = spans
+            .chunks_exact(2)
+            .map(|row| {
+                let at = row[0] as usize;
+                std::str::from_utf8(&packed[at..at + row[1] as usize]).unwrap()
+            })
+            .collect::<Vec<_>>();
+        let sorted = pieces
+            .iter()
+            .copied()
+            .collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(unique, sorted.len() as i64, "{i} {pieces:?}");
         for (index, expected) in sorted.iter().enumerate() {
             assert_eq!(
-                [text, "", text][rows[index] as usize],
-                *expected,
-                "{i} {text:?}"
+                pieces.get(rows[index] as usize),
+                Some(expected),
+                "{i} {pieces:?}"
             );
         }
+        assert_eq!(
+            web_derives_inputs(&packed, &spans, &mut rows[..sorted.len() - 1]).unwrap(),
+            -1,
+            "{i} {pieces:?}"
+        );
+
+        // A lowered non-string or a failed finite walk counts only for
+        // applicable properties in the conservative (non-credential) mode.
+        let kind = ((draw >> 8) & 7) as u8;
+        let prop = 2 + (draw >> 11 & 1);
+        let mut mask = [255; 2];
+        let nonstring = sense != 0 && kind & 3 != 0 && (kind & 3 != 2 || prop == 3);
+        let first = web_derives_first_sensitive(
+            &[kind, 5],
+            &[1, auto as u32, 0, bytes.len() as u32, 0, prop, 0, 0],
+            &bytes,
+            1 - sense,
+            &mut mask,
+        )
+        .unwrap();
+        assert_eq!(
+            (first, mask),
+            (
+                if nonstring {
+                    0
+                } else if expected {
+                    1
+                } else {
+                    2
+                },
+                [nonstring as u8, expected as u8]
+            ),
+            "trial {i} kind {kind} prop {prop} sensitivity {sense} value {text:?}"
+        );
         plan.flags = draw & 63;
         plan.facts.flat_view.set(plan.flags & 1 != 0);
         plan.facts.development = plan.flags & 4 != 0;

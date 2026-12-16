@@ -1,0 +1,84 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_file_declaration, cs_component_view, cs_ast_empty
+from "source.lsrk" import CsSourceReply, cs_source_read, cs_source_normalize
+from "calls.lsrk" import CsAmbiguous
+from "expanded.lsrk" import CsExpandedView, CsOwnerView, CsInstanceView, CsOwnedView, CsRetainedCall, cs_expanded_instance, cs_expanded_call
+from "expansion.lsrk" import CtExpansion, ct_input_ambiguous, ct_input_expand
+
+// Small source fixture loans follow contract-syntax's source_tests.
+// All expected facts come from the pinned Rust parser and inliner.
+fn ct_expansion_case(src: Slice[u8], operation, status, ambiguous, instances_expected, captured, roots, names: u32, edit scratch: Slice[u64]) -> bool:
+  var raw: FixedArray[u32,384]=fixed_new()
+  var tokens: FixedArray[u32,768]=fixed_new()
+  var errors: FixedArray[u32,140]=fixed_new()
+  var stack: FixedArray[u32,384]=fixed_new()
+  var side: FixedArray[u32,384]=fixed_new()
+  var lines: FixedArray[u32,384]=fixed_new()
+  var prior: FixedArray[u32,128]=fixed_new()
+  var text: FixedArray[u8,1024]=fixed_new()
+  var msg: FixedArray[u8,1024]=fixed_new()
+  var rows: FixedArray[u32,384]=fixed_new()
+  var cells: FixedArray[u64,512]=fixed_new()
+  var ranges: FixedArray[u32,384]=fixed_new()
+  var kinds: FixedArray[u8,256]=fixed_new()
+  var edges: FixedArray[u32,384]=fixed_new()
+  var buf: FixedArray[u8,1024]=fixed_new()
+  var a=cs_ast_empty()
+  var left: Arena[CsAstEntry]=arena_new(0)
+  var la: Arena[CsAstEdge]=arena_new(0)
+  let reply=cs_source_read(src:, source_id: 47, generation: 1, edit lease: a, edit entries: left, edit links: la, edit raw: raw.as_mut_slice(), edit tokens: tokens.as_mut_slice(), edit errors: errors.as_mut_slice(), edit stack: stack.as_mut_slice(), edit side: side.as_mut_slice(), edit lines: lines.as_mut_slice(), edit prior: prior.as_mut_slice(), edit text: text.as_mut_slice(), edit msg: msg.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice())
+  if reply.status!=0: return false
+  var right: Arena[CsAstEntry]=arena_new(0)
+  var lb: Arena[CsAstEdge]=arena_new(0)
+  var b=cs_ast_empty()
+  var dst: FixedArray[u32,768]=fixed_new()
+  var payload: FixedArray[u64,512]=fixed_new()
+  var spans: FixedArray[u32,384]=fixed_new()
+  var types: FixedArray[u8,512]=fixed_new()
+  var items: FixedArray[u32,384]=fixed_new()
+  var bytes: FixedArray[u8,1024]=fixed_new()
+  let normalized=cs_source_normalize(input: a, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), buf: buf.as_slice(), generation: 2, edit lease: b, edit entries: right, edit links: lb, edit scratch:, edit dst: dst.as_mut_slice(), edit payload: payload.as_mut_slice(), edit spans: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit items: items.as_mut_slice(), edit bytes: bytes.as_mut_slice())
+  if normalized.status!=0: return false
+  var found: Arena[CsAmbiguous]=arena_new(0)
+  var stale=b
+  stale.revision=1
+  if ct_input_ambiguous(lease: stale, edit entries: right, edit links: lb, cells: payload.as_slice(), ranges: spans.as_slice(), text: bytes.as_slice(), edit found:)!=4294967295: return false
+  stale=b
+  stale.errors=1
+  if ct_input_ambiguous(lease: stale, edit entries: right, edit links: lb, cells: payload.as_slice(), ranges: spans.as_slice(), text: bytes.as_slice(), edit found:)!=4294967295: return false
+  let count=ct_input_ambiguous(lease: b, edit entries: right, edit links: lb, cells: payload.as_slice(), ranges: spans.as_slice(), text: bytes.as_slice(), edit found:)
+  if count!=ambiguous or count!=found.len: return false
+  var instances: Arena[CsInstanceView]=arena_new(0)
+  var owners: Arena[CsOwnedView]=arena_new(0)
+  var calls: Arena[CsRetainedCall]=arena_new(0)
+  var selected: FixedArray[u32,1]=fixed_new()
+  selected[0]=cs_file_declaration(lease: b, edit entries: right, edit links: lb, field: 26, index: 1)
+  var n: u32=0
+  if operation==11 and status!=3: n=1
+  var capacity=dst.len
+  if status==2: capacity=b.rows*4
+  let result=ct_input_expand(operation:, compiled: selected.as_slice().take(n), edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst.as_mut_slice().take_mut(capacity), edit cells: payload.as_mut_slice(), edit ranges: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit edges: items.as_mut_slice(), text: bytes.as_slice())
+  if result.status!=status: return false
+  let view=result.view
+  if status!=0: return view.sealed==0 and b.revision==0
+  if operation==11 and view.mode!=2: return false
+  if operation==10 and view.mode!=1: return false
+  if operation<10 and view.mode!=0: return false
+  if view.sealed!=1 or view.root==view.original or view.instances!=instances_expected: return false
+  return ct_check_root(view:, b:, edit instances:, edit calls:, edit right:, edit lb:, selected: selected[0], captured:, roots:, names:)
+
+fn ct_check_root(view: CsExpandedView, b: CsAstLease, edit instances: Arena[CsInstanceView], edit calls: Arena[CsRetainedCall], edit right: Arena[CsAstEntry], edit lb: Arena[CsAstEdge], selected, captured, roots, names: u32) -> bool:
+  var spans_found: u32=0
+  for i in 0..<view.instances:
+    let instance=cs_expanded_instance(view:, lease: b, edit instances:, index: i)
+    if instance.span!=4294967295: spans_found+=1
+    if i>0 and (instance.parent!=0 or instance.component!=selected): return false
+  if spans_found!=captured: return false
+  for i in 0..<roots:
+    let node=cs_component_view(lease: b, edit entries: right, edit links: lb, node: view.root, index: i)
+    if node==4294967295: return false
+    if names!=0:
+      let call=cs_expanded_call(view:, lease: b, edit calls:, index: i)
+      if call.node!=node or call.instance!=i+1: return false
+  if cs_component_view(lease: b, edit entries: right, edit links: lb, node: view.root, index: roots)!=4294967295: return false
+  if names==0: return view.unexpanded==0
+  return names==1 and view.unexpanded==roots

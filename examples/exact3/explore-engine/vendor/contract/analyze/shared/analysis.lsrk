@@ -1,0 +1,45 @@
+// Stable result for the checked wrapper. Only status 0 permits lowering.
+// Run shared/vendor.py to place the analyzer engine beside this module.
+from "ca_engine.lsrk" import ca_run
+
+pub record CaAnalysis:
+  status: u32
+  bytes: u32
+
+pub fn ca_analyze_wrapper(checked: Slice[u8], edit work: Slice[u32], edit diagnostics: Slice[u8]) -> CaAnalysis:
+  facets no_gc, fuel
+  let n=ca_run(op: 7, x: checked, edit w: work, edit d: diagnostics)
+  if n>=0xfffffffd: return CaAnalysis(status: n, bytes: 0)
+  if n==0: return CaAnalysis(status: 0, bytes: 0)
+  if diagnostics[0]==255: return CaAnalysis(status: 2, bytes: n)
+  return CaAnalysis(status: 1, bytes: n)
+
+// Consume a rejection in place, keeping primary messages in source order.
+// The read cursor skips the ID, four binary span bytes and each related
+// note. The write cursor stays behind it, even after adding a separator.
+pub fn ca_wrapper_messages(result: CaAnalysis, edit diagnostics: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let n=result.bytes
+  if result.status!=1 or n>diagnostics.len: return 0xffffffff
+  var i: u32=0
+  var p: u32=0
+  while i<n:
+    let primary=diagnostics[i]!=0
+    if primary and i!=0:
+      diagnostics[p]=59
+      diagnostics[p+1]=32
+      p+=2
+    while i<n and diagnostics[i]!=0:
+      i+=1
+    if n-i<6: return 0xffffffff
+    i+=5
+    while i<n and diagnostics[i]!=0:
+      if primary:
+        var ch=diagnostics[i]
+        if ch==254: ch=0
+        diagnostics[p]=ch
+        p+=1
+      i+=1
+    if i==n: return 0xffffffff
+    i+=1
+  return p

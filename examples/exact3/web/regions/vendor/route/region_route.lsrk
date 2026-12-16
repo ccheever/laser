@@ -1,0 +1,2399 @@
+from "text.lsrk" import base_validate
+// A normalized hinge fits strictly inside the viewport. Zero denotes absence.
+@export_abi
+pub fn route_hinge(width, dual, separating, x, w: u32) -> u32:
+  facets no_gc
+  if dual==0 or x==0 or x>=width: return 0
+  if w==0 and separating==0: return 0
+  if w>=width-x: return 0
+  return x
+
+pub fn test_route_crease() -> bool:
+  facets no_gc
+  if route_hinge(width: 900, dual: 1, separating: 1, x: 450, w: 0)!=450: return false
+  if route_hinge(width: 900, dual: 1, separating: 0, x: 450, w: 0)!=0: return false
+  if route_hinge(width: 800, dual: 1, separating: 0, x: 780, w: 32)!=0: return false
+  return route_hinge(width: 860, dual: 1, separating: 0, x: 400, w: 32)==400
+
+@export_abi
+pub fn route_regular(width: u32) -> bool:
+  facets no_gc
+  return width>=600
+
+@export_abi
+pub fn route_default_width(regular: bool) -> u32:
+  facets no_gc
+  if regular: return 1024
+  return 390
+
+@export_abi
+pub fn route_is_open(width, minimum: u32, dual: bool) -> bool:
+  facets no_gc
+  return dual or width>=minimum
+// Zero is null. A value has kind, length, data and capacity. Numeric
+// values reuse the middle words for the low and high halves of a u64.
+// The region is discarded as a unit. Failed allocations latch refusal.
+const RT_TEXT: u32=1
+const RT_LIST: u32=2
+const RT_MAP: u32=3
+const RT_NUM: u32=4
+const RT_YES: u32=5
+const RT_NO: u32=6
+const RT_NONE: u32=4294967295
+
+fn rtInit(edit h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if h.len<16: return false
+  for i in 0..<16:
+    h[i]=0
+  h[4]=16
+  return true
+
+fn rtAlloc(n: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let p=h[4]
+  if h[5]!=0 or n>h.len-p:
+    h[5]=1
+    return 0
+  h[4]=p+n
+  return p
+
+fn rtNew(kind: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let p=rtAlloc(n: 4, edit h: h)
+  if p==0: return 0
+  h[p]=kind
+  h[p+1]=0
+  h[p+2]=0
+  h[p+3]=0
+  return p
+
+fn rtLen(a: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if h[a]>3: return 0
+  return h[a+1]
+
+fn rtAt(a, i: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if i>=rtLen(a: a, h: h): return 0
+  return h[h[a+2]+i]
+
+fn rtSet(a, i, v: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if i<rtLen(a: a, h: h): h[h[a+2]+i]=v
+  return a
+
+fn rtCut(a, n: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if n<rtLen(a: a, h: h): h[a+1]=n
+  return a
+
+fn rtAdd(a, v: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if h[5]!=0 or a==0: return 0
+  let n=rtLen(a: a, h: h)
+  if n==h[a+3]:
+    if n>2147483647:
+      h[5]=1
+      return 0
+    var cap=n*2
+    if n==0: cap=4
+    let p=rtAlloc(n: cap, edit h: h)
+    if p==0: return 0
+    let old=h[a+2]
+    for i in 0..<n:
+      h[p+i]=h[old+i]
+    h[a+2]=p
+    h[a+3]=cap
+  h[h[a+2]+n]=v
+  h[a+1]=n+1
+  return a
+
+fn rtRange(a, lo, hi, dst: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  for i in lo..<hi:
+    let ignored73=rtAdd(a: dst, v: rtAt(a: a, i: i, h: h), edit h: h)
+  return dst
+
+fn rtSub(a, lo, hi: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtRange(a: a, lo: lo, hi: hi, dst: rtNew(kind: h[a], edit h: h), edit h: h)
+
+fn rtCopy(a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtSub(a: a, lo: 0, hi: rtLen(a: a, h: h), edit h: h)
+
+fn rtAppend(dst, a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtRange(a: a, lo: 0, hi: rtLen(a: a, h: h), dst: dst, edit h: h)
+
+fn rtWrite(dst: u32, s: Slice[u8], edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<s.len:
+    let ignored87=rtAdd(a: dst, v: as_u32(s[i]), edit h: h)
+  return dst
+
+fn rtStr(s: Slice[u8], edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtWrite(dst: rtNew(kind: RT_TEXT, edit h: h), s: s, edit h: h)
+
+fn rtIs(a: u32, s: Slice[u8], h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if rtLen(a: a, h: h)!=s.len: return false
+  for i in 0..<s.len:
+    if rtAt(a: a, i: i, h: h)!=as_u32(s[i]): return false
+  return true
+
+fn rtCmp(a, b: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let limit100=rtLen(a: a, h: h)
+  for i in 0..<limit100:
+    if i>=rtLen(a: b, h: h) or rtAt(a: a, i: i, h: h)>rtAt(a: b, i: i, h: h): return 2
+    if rtAt(a: a, i: i, h: h)<rtAt(a: b, i: i, h: h): return 0
+  if rtLen(a: a, h: h)<rtLen(a: b, h: h): return 0
+  return 1
+
+fn rtEq(a, b: u32, h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  return a==b or (rtLen(a: a, h: h)==rtLen(a: b, h: h) and rtCmp(a: a, b: b, h: h)==1)
+
+fn rtFind(a, pos, c: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let limit110=rtLen(a: a, h: h)
+  for i in pos..<limit110:
+    if rtAt(a: a, i: i, h: h)==c: return i
+  return rtLen(a: a, h: h)
+
+fn rtHas(a, v: u32, h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let limit115=rtLen(a: a, h: h)
+  for i in 0..<limit115:
+    if rtEq(a: rtAt(a: a, i: i, h: h), b: v, h: h): return true
+  return false
+
+fn rtNum(n: u64, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let a=rtNew(kind: RT_NUM, edit h: h)
+  if a==0: return 0
+  h[a+1]=as_u32(n&as_u64(4294967295))
+  h[a+2]=as_u32(n>>32)
+  return a
+
+fn rtN(n: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtNum(n: as_u64(n), edit h: h)
+
+fn rtU(a: u32, h: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  if h[a]!=RT_NUM: return 0
+  return as_u64(h[a+1])|(as_u64(h[a+2])<<32)
+
+fn rtInt(a: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if rtU(a: a, h: h)>4294967295: return RT_NONE
+  return as_u32(rtU(a: a, h: h))
+
+fn rtBool(v: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if v: return rtNew(kind: RT_YES, edit h: h)
+  return rtNew(kind: RT_NO, edit h: h)
+
+fn rtGet(a: u32, key: Slice[u8], h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let bound=rtLen(a: a, h: h)
+  var i=bound
+  while i>=2:
+    invariant i<=bound
+    i=i-2
+    if rtIs(a: rtAt(a: a, i: i, h: h), s: key, h: h): return rtAt(a: a, i: i+1, h: h)
+  return 0
+
+fn rtFlag(a: u32, key: Slice[u8], h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  return h[rtGet(a: a, key: key, h: h)]==RT_YES
+
+fn rtPut(a: u32, key: Slice[u8], v: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=rtLen(a: a, h: h)/2
+  for i in 0..<n:
+    if rtIs(a: rtAt(a: a, i: i*2, h: h), s: key, h: h): return rtSet(a: a, i: i*2+1, v: v, edit h: h)
+  let ignored157=rtAdd(a: a, v: rtStr(s: key, edit h: h), edit h: h)
+  return rtAdd(a: a, v: v, edit h: h)
+
+fn rtPair(a, k, v: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let ignored161=rtAdd(a: a, v: k, edit h: h)
+  return rtAdd(a: a, v: v, edit h: h)
+
+// Sorted parameters use a lower bound. A duplicate replaces only its value.
+fn rtLower(a, key: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var lo: u32=0
+  var hi=rtLen(a: a, h: h)/2
+  while lo<hi:
+    invariant lo<=hi
+    let mid=lo+(hi-lo)/2
+    if rtCmp(a: rtAt(a: a, i: mid*2, h: h), b: key, h: h)==0:
+      lo=mid+1
+    else:
+      hi=mid
+  return lo*2
+
+fn rtParam(a, key: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let i=rtLower(a: a, key: key, h: h)
+  if i<rtLen(a: a, h: h) and rtEq(a: rtAt(a: a, i: i, h: h), b: key, h: h): return rtAt(a: a, i: i+1, h: h)
+  return 0
+
+fn rtInsert(a, key, v: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let i=rtLower(a: a, key: key, h: h)
+  let n=rtLen(a: a, h: h)
+  if i<n and rtEq(a: rtAt(a: a, i: i, h: h), b: key, h: h):
+    let old=rtAt(a: a, i: i+1, h: h)
+    let ignored187=rtSet(a: a, i: i+1, v: v, edit h: h)
+    return old
+  let ignored189=rtPair(a: a, k: key, v: v, edit h: h)
+  for j in i..<n:
+    let k=n-1-(j-i)
+    let ignored192=rtSet(a: a, i: k+2, v: rtAt(a: a, i: k, h: h), edit h: h)
+  let ignored193=rtSet(a: a, i: i, v: key, edit h: h)
+  let ignored194=rtSet(a: a, i: i+1, v: v, edit h: h)
+  return 0
+
+fn rtSorted(a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let m=rtNew(kind: RT_MAP, edit h: h)
+  let n=rtLen(a: a, h: h)/2
+  for i in 0..<n:
+    let ignored201=rtInsert(a: m, key: rtAt(a: a, i: i*2, h: h), v: rtAt(a: a, i: i*2+1, h: h), edit h: h)
+  return m
+
+fn rtSameParams(a, b: u32, h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if rtLen(a: a, h: h)!=rtLen(a: b, h: h): return false
+  let limit206=rtLen(a: a, h: h)
+  for i in 0..<limit206:
+    if not rtEq(a: rtAt(a: a, i: i, h: h), b: rtAt(a: b, i: i, h: h), h: h): return false
+  return true
+fn rtHex(c: u32) -> u32:
+  facets no_gc, fuel
+  if c>=48 and c<=57: return c-48
+  if c>=65 and c<=70: return c-55
+  if c>=97 and c<=102: return c-87
+  return 16
+
+fn rtDigit(n: u32) -> u32:
+  facets no_gc, fuel
+  if n<10: return 48+n
+  return 55+n
+
+fn rtCode(a, c: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if c<128: return rtAdd(a: a, v: c, edit h: h)
+  if c<2048:
+    let ignored40=rtAdd(a: a, v: 192+c/64, edit h: h)
+  else:
+    if c<65536:
+      let ignored43=rtAdd(a: a, v: 224+c/4096, edit h: h)
+    else:
+      let ignored45=rtAdd(a: a, v: 240+c/262144, edit h: h)
+      let ignored46=rtAdd(a: a, v: 128+(c/4096)%64, edit h: h)
+    let ignored47=rtAdd(a: a, v: 128+(c/64)%64, edit h: h)
+  return rtAdd(a: a, v: 128+c%64, edit h: h)
+
+fn rtQuad(src: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  if src.len-pos<4: return RT_NONE
+  var n: u32=0
+  for i in 0..<4:
+    let d=rtHex(c: as_u32(src[pos+i]))
+    if d==16: return RT_NONE
+    n=n*16+d
+  return n
+
+fn rtQuoted(src: Slice[u8], edit pos: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let a=rtNew(kind: RT_TEXT, edit h: h)
+  pos+=1
+  while pos<src.len:
+    invariant pos<=src.len
+    let c=as_u32(src[pos])
+    pos+=1
+    if c==34:
+      return a
+    if c<32: return 0
+    if c!=92:
+      let ignored71=rtAdd(a: a, v: c, edit h: h)
+      continue
+    if pos>=src.len: return 0
+    var d=as_u32(src[pos])
+    pos+=1
+    if d==117:
+      d=rtQuad(src: src, pos: pos)
+      if d==RT_NONE: return 0
+      pos+=4
+      if d>=55296 and d<=56319:
+        if src.len-pos<6 or src[pos]!=92 or src[pos+1]!=117: return 0
+        let low=rtQuad(src: src, pos: pos+2)
+        if low<56320 or low>57343: return 0
+        pos+=6
+        d=65536+(d-55296)*1024+(low-56320)
+      else:
+        if d>=56320 and d<=57343: return 0
+    else:
+      if d!=34 and d!=47 and d!=92:
+        if d!=98 and d!=102 and d!=110 and d!=114 and d!=116: return 0
+        if d==98: d=8
+        if d==102: d=12
+        if d==110: d=10
+        if d==114: d=13
+        if d==116: d=9
+    let ignored96=rtCode(a: a, c: d, edit h: h)
+  return 0
+
+fn rtSpace(src: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  for i in start..<src.len:
+    let c=src[i]
+    if c!=32 and c!=9 and c!=10 and c!=13: return i
+  return src.len
+
+fn rtToken(src: Slice[u8], pos: u32, s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if src.len-pos<s.len: return false
+  for i in 0..<s.len:
+    if src[pos+i]!=s[i]: return false
+  return true
+
+// The route schema uses only nonnegative integers. Containers use a
+// bounded traversal stack so even malicious nesting cannot recurse.
+fn rtParse(src: Slice[u8], edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if base_validate(s: src)!=as_u64(src.len): return 0
+  var parents: FixedArray[u32, 128]=fixed_new()
+  var depth: u32=0
+  var pos: u32=0
+  var root: u32=0
+  var done=false
+  while pos<=src.len:
+    invariant pos<=src.len
+    pos=rtSpace(src: src, start: pos)
+    if done and depth==0:
+      if pos==src.len: return root
+      return 0
+    if pos>=src.len or h[5]!=0: return 0
+    var parent: u32=0
+    if depth>0:
+      parent=parents[depth-1]
+      let c=src[pos]
+      if (h[parent]==RT_LIST and c==93) or (h[parent]==RT_MAP and c==125):
+        depth=depth-1
+        pos+=1
+        done=true
+        continue
+      if done:
+        if c!=44: return 0
+        pos=rtSpace(src: src, start: pos+1)
+        if pos>=src.len: return 0
+      if h[parent]==RT_MAP:
+        if src[pos]!=34: return 0
+        let key=rtQuoted(src: src, edit pos: pos, edit h: h)
+        if key==0: return 0
+        let ignored143=rtAdd(a: parent, v: key, edit h: h)
+        pos=rtSpace(src: src, start: pos)
+        if pos>=src.len or src[pos]!=58: return 0
+        pos=rtSpace(src: src, start: pos+1)
+        if pos>=src.len: return 0
+    let c=src[pos]
+    var v: u32=0
+    done=true
+    if c==91 or c==123:
+      if depth>=128: return 0
+      var kind=RT_MAP
+      if c==91: kind=RT_LIST
+      v=rtNew(kind: kind, edit h: h)
+      parents[depth]=v
+      depth+=1
+      pos+=1
+      done=false
+    else if c==34:
+      v=rtQuoted(src: src, edit pos: pos, edit h: h)
+      if v==0: return 0
+    else if c>=48 and c<=57:
+      var n: u64=0
+      while pos<src.len:
+        invariant pos<=src.len
+        let b=src[pos]
+        if b<48 or b>57: break
+        if n>1844674407370955161 or (n==1844674407370955161 and b>53): return 0
+        n=n*10+as_u64(b-48)
+        pos+=1
+        if n==0: break
+      v=rtNum(n: n, edit h: h)
+    else if rtToken(src: src, pos: pos, s: b"null"):
+      pos+=4
+    else if rtToken(src: src, pos: pos, s: b"true"):
+      v=rtNew(kind: RT_YES, edit h: h)
+      pos+=4
+    else if rtToken(src: src, pos: pos, s: b"false"):
+      v=rtNew(kind: RT_NO, edit h: h)
+      pos+=5
+    else:
+      return 0
+    if parent==0:
+      root=v
+    else:
+      let ignored187=rtAdd(a: parent, v: v, edit h: h)
+  return 0
+
+fn rtDecimal(dst: u32, n: u64, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var divisor: u64=1
+  while divisor<=n/10:
+    invariant divisor>=1
+    divisor=divisor*10
+  while divisor>0:
+    invariant divisor>=0
+    let ignored197=rtAdd(a: dst, v: 48+as_u32((n/divisor)%10), edit h: h)
+    divisor=divisor/10
+  return dst
+
+fn rtQuote(dst, a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let ignored202=rtAdd(a: dst, v: 34, edit h: h)
+  let limit203=rtLen(a: a, h: h)
+  for i in 0..<limit203:
+    let c=rtAt(a: a, i: i, h: h)
+    if c<32:
+      let ignored206=rtWrite(dst: dst, s: b"\\u00", edit h: h)
+      let ignored207=rtAdd(a: dst, v: rtDigit(n: c/16), edit h: h)
+      let ignored208=rtAdd(a: dst, v: rtDigit(n: c%16), edit h: h)
+    else:
+      if c==34 or c==92:
+        let ignored211=rtAdd(a: dst, v: 92, edit h: h)
+      let ignored212=rtAdd(a: dst, v: c, edit h: h)
+  return rtAdd(a: dst, v: 34, edit h: h)
+
+fn rtJson(root: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let dst=rtNew(kind: RT_TEXT, edit h: h)
+  var stack: FixedArray[u32, 128]=fixed_new()
+  var cursors: FixedArray[u32, 128]=fixed_new()
+  var depth: u32=0
+  var v=root
+  var emit=true
+  while true:
+    invariant depth<=128
+    if h[5]!=0: break
+    if emit:
+      let k=h[v]
+      if k==RT_LIST or k==RT_MAP:
+        if depth>=128: return 0
+        stack[depth]=v
+        cursors[depth]=0
+        depth+=1
+        if k==RT_LIST:
+          let ignored232=rtAdd(a: dst, v: 91, edit h: h)
+        else:
+          let ignored234=rtAdd(a: dst, v: 123, edit h: h)
+      else if k==RT_TEXT:
+        let ignored236=rtQuote(dst: dst, a: v, edit h: h)
+      else if k==RT_NUM:
+        let ignored238=rtDecimal(dst: dst, n: rtU(a: v, h: h), edit h: h)
+      else if k==RT_YES:
+        let ignored240=rtWrite(dst: dst, s: b"true", edit h: h)
+      else if k==RT_NO:
+        let ignored242=rtWrite(dst: dst, s: b"false", edit h: h)
+      else:
+        let ignored244=rtWrite(dst: dst, s: b"null", edit h: h)
+    if depth==0: return dst
+    let p=stack[depth-1]
+    let i=cursors[depth-1]
+    emit=false
+    if i>=rtLen(a: p, h: h):
+      if h[p]==RT_LIST:
+        let ignored251=rtAdd(a: dst, v: 93, edit h: h)
+      else:
+        let ignored253=rtAdd(a: dst, v: 125, edit h: h)
+      depth=depth-1
+    else:
+      if i>0:
+        if h[p]==RT_MAP and i%2==1:
+          let ignored258=rtAdd(a: dst, v: 58, edit h: h)
+        else:
+          let ignored260=rtAdd(a: dst, v: 44, edit h: h)
+      v=rtAt(a: p, i: i, h: h)
+      cursors[depth-1]=i+1
+      emit=true
+  return 0
+// A request owns the words above the header. Zero is the absent handle.
+// A short loan sets the capacity flag. No result may then be published.
+fn loc_alloc(edit a: Slice[u32], n: u32) -> u32:
+  facets no_gc, fuel
+  let p=a[0]
+  if a[1]!=0 or n>a.len-p:
+    a[1]=1
+    return 0
+  a[0]=p+n
+  for i in 0..<n: a[p+i]=0
+  return p
+
+fn loc_set(edit a: Slice[u32], p: u32, i: u32, v: u32) -> u32:
+  facets no_gc, fuel
+  if p!=0 and a[1]==0: a[p+i]=v
+  return v
+
+fn loc_get(a: Slice[u32], p: u32, i: u32) -> u32:
+  facets no_gc, fuel
+  if p==0: return 0
+  return a[p+i]
+
+fn loc_len(a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_get(a: a, p: s, i: 0)
+
+fn loc_byte(a: Slice[u32], s: u32, i: u32) -> u32:
+  facets no_gc, fuel
+  if i>=loc_len(a: a, s: s): return 256
+  return a[s+1+i]
+
+fn loc_buf(edit a: Slice[u32], n: u32) -> u32:
+  facets no_gc, fuel
+  if n>=a.len:
+    a[1]=1
+    return 0
+  return loc_alloc(edit a: a, n: n+1)
+
+fn loc_add(edit a: Slice[u32], s: u32, c: u32) -> u32:
+  facets no_gc, fuel
+  if s!=0 and a[1]==0:
+    let n=a[s]
+    a[s+n+1]=c
+    a[s]=n+1
+  return s
+
+fn loc_lit(edit a: Slice[u32], b: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let s=loc_buf(edit a: a, n: b.len)
+  for i in 0..<b.len:
+    let _=loc_add(edit a: a, s: s, c: as_u32(b[i]))
+  return s
+
+fn loc_append(edit a: Slice[u32], s: u32, t: u32) -> u32:
+  facets no_gc, fuel
+  let n=loc_len(a: a, s: t)
+  for i in 0..<n:
+    let _=loc_add(edit a: a, s: s, c: loc_byte(a: a, s: t, i: i))
+  return s
+
+fn loc_sub(edit a: Slice[u32], s: u32, i: u32, end: u32) -> u32:
+  facets no_gc, fuel
+  if end<=i: return loc_buf(edit a: a, n: 0)
+  let t=loc_buf(edit a: a, n: end-i)
+  for j in i..<end:
+    let _=loc_add(edit a: a, s: t, c: loc_byte(a: a, s: s, i: j))
+  return t
+
+fn loc_find(a: Slice[u32], s: u32, start: u32, c: u32) -> u32:
+  facets no_gc, fuel
+  let n=loc_len(a: a, s: s)
+  for i in start..<n:
+    if loc_byte(a: a, s: s, i: i)==c: return i
+  return n
+
+fn loc_lower(c: u32) -> u32:
+  facets no_gc, fuel
+  if c>=65 and c<=90: return c+32
+  return c
+
+fn loc_at(a: Slice[u32], s: u32, i: u32, b: Slice[u8], fold: bool) -> bool:
+  facets no_gc, fuel
+  if i>loc_len(a: a, s: s) or b.len>loc_len(a: a, s: s)-i: return false
+  for j in 0..<b.len:
+    var c=loc_byte(a: a, s: s, i: i+j)
+    if fold: c=loc_lower(c)
+    if c!=as_u32(b[j]): return false
+  return true
+
+fn loc_is(a: Slice[u32], s: u32, b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return loc_len(a: a, s: s)==b.len and loc_at(a: a, s: s, i: 0, b: b, fold: false)
+
+fn loc_eq(a: Slice[u32], s: u32, t: u32) -> bool:
+  facets no_gc, fuel
+  if loc_len(a: a, s: s)!=loc_len(a: a, s: t): return false
+  let bound96=loc_len(a: a, s: s)
+  for i in 0..<bound96:
+    if loc_byte(a: a, s: s, i: i)!=loc_byte(a: a, s: t, i: i): return false
+  return true
+
+fn loc_less(a: Slice[u32], s: u32, t: u32) -> bool:
+  facets no_gc, fuel
+  let bound103=loc_len(a: a, s: s)
+  for i in 0..<bound103:
+    if i>=loc_len(a: a, s: t): return false
+    if loc_byte(a: a, s: s, i: i)!=loc_byte(a: a, s: t, i: i): return loc_byte(a: a, s: s, i: i)<loc_byte(a: a, s: t, i: i)
+  return loc_len(a: a, s: s)<loc_len(a: a, s: t)
+
+fn loc_alpha(c: u32) -> bool:
+  facets no_gc, fuel
+  return loc_lower(c)>=97 and loc_lower(c)<=122
+
+fn loc_digit(c: u32) -> bool:
+  facets no_gc, fuel
+  return c>=48 and c<=57
+
+fn loc_hex(c: u32) -> u32:
+  facets no_gc, fuel
+  if loc_digit(c): return c-48
+  let d=loc_lower(c)
+  if d>=97 and d<=102: return d-87
+  return 16
+
+// Positive length for valid scalars. Negative lengths are malformed prefixes.
+fn loc_utf(a: Slice[u32], s: u32, i: u32) -> i32:
+  facets no_gc, fuel
+  let c=loc_byte(a: a, s: s, i: i)
+  if c<128: return 1
+  if c<194 or c>244: return -1
+  let d=loc_byte(a: a, s: s, i: i+1)
+  if d<128 or d>191: return -1
+  if c<224: return 2
+  if c==224 and d<160 or c==237 and d>=160: return -1
+  if c==240 and d<144 or c==244 and d>=144: return -1
+  let e=loc_byte(a: a, s: s, i: i+2)
+  if e<128 or e>191: return -2
+  if c<240: return 3
+  let f=loc_byte(a: a, s: s, i: i+3)
+  if f<128 or f>191: return -3
+  return 4
+
+fn loc_valid(a: Slice[u32], s: u32) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  while i<loc_len(a: a, s: s):
+    let count=loc_utf(a: a, s: s, i: i)
+    if count<0: return false
+    i+=as_u32(count)
+  return true
+
+fn loc_refuse(edit a: Slice[u32], code: u32, detail: u32, fix: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if a[2]==0:
+    a[2]=code
+    a[3]=detail
+    let f=loc_lit(edit a: a, b: fix)
+    a[4]=f
+  return 0
+
+fn loc_error(edit a: Slice[u32], code: u32, detail: Slice[u8], fix: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return loc_refuse(edit a: a, code: code, detail: loc_lit(edit a: a, b: detail), fix: fix)
+
+fn loc_room(edit a: Slice[u32], n: u32, mult: u32) -> u32:
+  facets no_gc, fuel
+  if n>(a.len-a[0])/mult:
+    a[1]=1
+    return 0
+  return loc_buf(edit a: a, n: n*mult)
+// 0 = typed query, 1 = component, 2 = fragment, 3 = path, 4 = browser query.
+fn loc_escape_byte(c: u32, mode: u32) -> bool:
+  facets no_gc, fuel
+  if loc_alpha(c) or loc_digit(c) or c==45 or c==46 or c==95 or c==126: return false
+  if mode==0: return true
+  if mode==1: return c!=33 and c!=42 and c!=39 and c!=40 and c!=41
+  if c<33 or c>126 or c==34 or c==60 or c==62: return true
+  if mode==2: return c==96
+  if mode==4: return c==35 or c==39
+  return c==35 or c==63 or c==94 or c==96 or c==123 or c==125 or c==124
+
+fn loc_nibble(n: u32) -> u32:
+  facets no_gc, fuel
+  if n>15: return 0
+  if n<10: return n+48
+  return n+55
+
+fn loc_escaped(edit a: Slice[u32], dst: u32, s: u32, mode: u32) -> u32:
+  facets no_gc, fuel
+  let bound19=loc_len(a: a, s: s)
+  for i in 0..<bound19:
+    let c=loc_byte(a: a, s: s, i: i)
+    if loc_escape_byte(c: c, mode: mode):
+      let _=loc_add(edit a: a, s: dst, c: 37)
+      let _=loc_add(edit a: a, s: dst, c: loc_nibble(c>>4))
+      let _=loc_add(edit a: a, s: dst, c: loc_nibble(c&15))
+    else:
+      let _=loc_add(edit a: a, s: dst, c: c)
+  return dst
+
+fn loc_encode(edit a: Slice[u32], s: u32, mode: u32) -> u32:
+  facets no_gc, fuel
+  let dst=loc_room(edit a: a, n: loc_len(a: a, s: s), mult: 3)
+  return loc_escaped(edit a: a, dst: dst, s: s, mode: mode)
+
+fn loc_component(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_encode(edit a: a, s: s, mode: 1)
+
+fn loc_segment(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  if loc_len(a: a, s: s)==0 or loc_is(a: a, s: s, b: b".") or loc_is(a: a, s: s, b: b".."):
+    return loc_error(edit a: a, code: 9, detail: b"path segment", fix: b"a path parameter cannot be empty, `.` or `..`")
+  return loc_component(edit a: a, s: s)
+
+// Strict typed escapes, optional fragment IDs and lossy browser decoding
+// differ both on malformed percent triples and on invalid UTF-8.
+fn loc_decode(edit a: Slice[u32], s: u32, plus: bool, mode: u32) -> u32:
+  facets no_gc, fuel
+  let dst=loc_buf(edit a: a, n: loc_len(a: a, s: s))
+  var i: u32=0
+  while i<loc_len(a: a, s: s):
+    let c=loc_byte(a: a, s: s, i: i)
+    i+=1
+    if c==37:
+      let hi=loc_hex(loc_byte(a: a, s: s, i: i))
+      let lo=loc_hex(loc_byte(a: a, s: s, i: i+1))
+      if hi<16 and lo<16:
+        let _=loc_add(edit a: a, s: dst, c: hi*16+lo)
+        i+=2
+        continue
+      if mode==0: return loc_error(edit a: a, code: 3, detail: b"percent escape", fix: b"write two hexadecimal digits after every percent sign")
+    if mode==0 and (c<33 or c>126):
+      return loc_error(edit a: a, code: 2, detail: b"raw URL byte", fix: b"percent-encode spaces, controls and non-ASCII text")
+    if plus and c==43:
+      let _=loc_add(edit a: a, s: dst, c: 32)
+    else:
+      let _=loc_add(edit a: a, s: dst, c: c)
+  if loc_valid(a: a, s: dst): return dst
+  if mode==0: return loc_error(edit a: a, code: 4, detail: b"escaped bytes", fix: b"encode valid UTF-8 text")
+  if mode==1: return 0
+  let fixed=loc_room(edit a: a, n: loc_len(a: a, s: dst), mult: 3)
+  i=0
+  while i<loc_len(a: a, s: dst):
+    let n=loc_utf(a: a, s: dst, i: i)
+    if n<0:
+      let _=loc_add(edit a: a, s: fixed, c: 239)
+      let _=loc_add(edit a: a, s: fixed, c: 191)
+      let _=loc_add(edit a: a, s: fixed, c: 189)
+      i+=as_u32(-n)
+    else:
+      let bound81=as_u32(n)
+      for j in 0..<bound81:
+        let _=loc_add(edit a: a, s: fixed, c: loc_byte(a: a, s: dst, i: i+j))
+      i+=as_u32(n)
+  return fixed
+
+fn loc_fragment_id(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_decode(edit a: a, s: s, plus: false, mode: 1)
+
+fn loc_clean(edit a: Slice[u32], s: u32, left: bool) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  var end=loc_len(a: a, s: s)
+  if left:
+    while start<end:
+      if loc_byte(a: a, s: s, i: start)>32: break
+      start+=1
+  while end>start:
+    if loc_byte(a: a, s: s, i: end-1)>32: break
+    end-=1
+  let dst=loc_buf(edit a: a, n: end-start)
+  for i in start..<end:
+    let c=loc_byte(a: a, s: s, i: i)
+    if c!=9 and c!=10 and c!=13:
+      let _=loc_add(edit a: a, s: dst, c: c)
+  return dst
+
+fn loc_encode_fragment(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_encode(edit a: a, s: loc_clean(edit a: a, s: s, left: false), mode: 2)
+
+fn loc_fragment_of(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let t=loc_clean(edit a: a, s: s, left: true)
+  let i=loc_find(a: a, s: t, start: 0, c: 35)
+  return loc_encode(edit a: a, s: loc_sub(edit a: a, s: t, i: i+1, end: loc_len(a: a, s: t)), mode: 2)
+
+fn loc_search(edit a: Slice[u32], s: u32, name: u32) -> u32:
+  facets no_gc, fuel
+  let end=loc_find(a: a, s: s, start: 0, c: 35)
+  var i=loc_find(a: a, s: s, start: 0, c: 63)+1
+  while i<end:
+    var j=loc_find(a: a, s: s, start: i, c: 38)
+    if j>end: j=end
+    if i<j:
+      var k=loc_find(a: a, s: s, start: i, c: 61)
+      if k>j: k=j
+      if loc_eq(a: a, s: loc_decode(edit a: a, s: loc_sub(edit a: a, s: s, i: i, end: k), plus: true, mode: 2), t: name):
+        return loc_decode(edit a: a, s: loc_sub(edit a: a, s: s, i: k+1, end: j), plus: true, mode: 2)
+    i=j+1
+  return loc_buf(edit a: a, n: 0)
+
+fn loc_scheme(a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  if not loc_alpha(loc_byte(a: a, s: s, i: 0)): return 0
+  let bound137=loc_len(a: a, s: s)
+  for i in 1..<bound137:
+    let c=loc_byte(a: a, s: s, i: i)
+    if c==58: return i
+    if not loc_alpha(c) and not loc_digit(c) and c!=43 and c!=45 and c!=46: return 0
+  return 0
+
+fn loc_slash(c: u32) -> bool:
+  facets no_gc, fuel
+  return c==47 or c==92
+
+fn loc_dots(a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  var n: u32=0
+  while i<loc_len(a: a, s: s):
+    if loc_byte(a: a, s: s, i: i)==46:
+      i+=1
+    else:
+      if not loc_at(a: a, s: s, i: i, b: b"%2e", fold: true): return 0
+      i+=3
+    n+=1
+  return n
+
+fn loc_path_query(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  let end=loc_find(a: a, s: s, start: 0, c: 35)
+  var q=loc_find(a: a, s: s, start: 0, c: 63)
+  if q>end: q=end
+  let dst=loc_room(edit a: a, n: loc_len(a: a, s: s)+1, mult: 3)
+  var i: u32=0
+  if loc_slash(loc_byte(a: a, s: s, i: 0)): i=1
+  while i<=q:
+    var j=i
+    while j<q and not loc_slash(loc_byte(a: a, s: s, i: j)): j+=1
+    let part=loc_sub(edit a: a, s: s, i: i, end: j)
+    let dots=loc_dots(a: a, s: part)
+    if dots==2:
+      var n=loc_len(a: a, s: dst)
+      while n>0 and loc_byte(a: a, s: dst, i: n-1)!=47: n-=1
+      if n>0: n-=1
+      let _=loc_set(edit a: a, p: dst, i: 0, v: n)
+    if dots!=1 and dots!=2:
+      let _=loc_add(edit a: a, s: dst, c: 47)
+      let _=loc_escaped(edit a: a, dst: dst, s: part, mode: 3)
+    else:
+      if j==q:
+        let _=loc_add(edit a: a, s: dst, c: 47)
+    i=j+1
+  if q+1<end:
+    let _=loc_add(edit a: a, s: dst, c: 63)
+    let _=loc_escaped(edit a: a, dst: dst, s: loc_sub(edit a: a, s: s, i: q+1, end: end), mode: 4)
+  return dst
+
+fn loc_absolute(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  if loc_byte(a: a, s: s, i: 0)==47: return s
+  let t=loc_buf(edit a: a, n: loc_len(a: a, s: s)+1)
+  let _=loc_add(edit a: a, s: t, c: 47)
+  return loc_append(edit a: a, s: t, t: s)
+
+fn loc_url_canonical(edit a: Slice[u32], s: u32) -> u32:
+  facets no_gc, fuel
+  return loc_path_query(edit a: a, s: loc_clean(edit a: a, s: loc_absolute(edit a: a, s: s), left: true))
+
+fn loc_concat(edit a: Slice[u32], s: u32, t: u32) -> u32:
+  facets no_gc, fuel
+  let dst=loc_buf(edit a: a, n: loc_len(a: a, s: s)+loc_len(a: a, s: t))
+  let _=loc_append(edit a: a, s: dst, t: s)
+  return loc_append(edit a: a, s: dst, t: t)
+
+fn loc_location_of(edit a: Slice[u32], raw: u32) -> u32:
+  facets no_gc, fuel
+  let s=loc_clean(edit a: a, s: raw, left: true)
+  let k=loc_scheme(a: a, s: s)
+  var dst: u32=0
+  var i=k+1
+  if k==0:
+    dst=loc_url_canonical(edit a: a, s: s)
+  else:
+    if (k==4 and loc_at(a: a, s: s, i: 0, b: b"http", fold: true)) or (k==5 and loc_at(a: a, s: s, i: 0, b: b"https", fold: true)):
+      while loc_slash(loc_byte(a: a, s: s, i: i)): i+=1
+      while i<loc_len(a: a, s: s):
+        let c=loc_byte(a: a, s: s, i: i)
+        if loc_slash(c) or c==63 or c==35: break
+        i+=1
+      dst=loc_path_query(edit a: a, s: loc_sub(edit a: a, s: s, i: i, end: loc_len(a: a, s: s)))
+    else:
+      if loc_at(a: a, s: s, i: i, b: b"//", fold: false): i+=2
+      dst=loc_path_query(edit a: a, s: loc_absolute(edit a: a, s: loc_sub(edit a: a, s: s, i: i, end: loc_len(a: a, s: s))))
+  let f=loc_fragment_of(edit a: a, s: s)
+  if loc_len(a: a, s: f)==0: return dst
+  return loc_concat(edit a: a, s: loc_concat(edit a: a, s: dst, t: loc_lit(edit a: a, b: b"#")), t: f)
+
+fn loc_protocol(edit a: Slice[u32], s: u32, name: u32, t: u32) -> u32:
+  facets no_gc, fuel
+  let k=loc_scheme(a: a, s: s)
+  if k==0 or k!=loc_len(a: a, s: name) or loc_byte(a: a, s: t, i: 0)!=47 or loc_byte(a: a, s: t, i: 1)==47: return 0
+  for i in 0..<k:
+    if loc_lower(loc_byte(a: a, s: s, i: i))!=loc_lower(loc_byte(a: a, s: name, i: i)): return 0
+  var pos: u32=0
+  let bound238=loc_len(a: a, s: t)
+  for i in 0..<bound238:
+    if loc_byte(a: a, s: t, i: i)==35: return 0
+    if loc_at(a: a, s: t, i: i, b: b"%s", fold: false):
+      if pos!=0: return 0
+      pos=i
+  if pos==0: return 0
+  let prefix=loc_concat(edit a: a, s: loc_sub(edit a: a, s: t, i: 0, end: pos), t: loc_component(edit a: a, s: s))
+  return loc_url_canonical(edit a: a, s: loc_concat(edit a: a, s: prefix, t: loc_sub(edit a: a, s: t, i: pos+2, end: loc_len(a: a, s: t))))
+// Adapt route vectors to the location snapshot's length-prefixed words.
+// The two allocators take turns on the same region. Save the cursor before
+// lending the low five words to location. The URL result is immutable.
+fn rtFlat(s: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if s==0: return 0
+  let n=rtLen(a: s, h: h)
+  let p=rtAlloc(n: n+1, edit h: h)
+  if p==0: return 0
+  h[p]=n
+  for i in 0..<n:
+    h[p+1+i]=rtAt(a: s, i: i, h: h)
+  return p
+
+fn rtDotSegment(s: u32, edit h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let p=rtFlat(s: s, edit h: h)
+  let n=loc_dots(a: h,s: p)
+  return n==1 or n==2
+
+fn rtLoc(mode, a, key, tmpl: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let s=rtFlat(s: a, edit h: h)
+  let k=rtFlat(s: key, edit h: h)
+  let t=rtFlat(s: tmpl, edit h: h)
+  if h[5]!=0: return 0
+  h[0]=h[4]
+  h[4]=0
+  var v: u32=0
+  if mode==0: v=loc_url_canonical(edit a: h,s: s)
+  if mode==1: v=loc_component(edit a: h,s: s)
+  if mode==2: v=loc_location_of(edit a: h,raw: s)
+  if mode==3: v=loc_fragment_of(edit a: h,s: s)
+  if mode==4: v=loc_search(edit a: h,s: s,name: k)
+  if mode==5: v=loc_protocol(edit a: h,s: s,name: k,t: t)
+  if mode==6: v=loc_segment(edit a: h,s: s)
+  if mode==7: v=loc_fragment_id(edit a: h,s: s)
+  if mode==8: v=loc_decode(edit a: h,s: s,plus: false,mode: 2)
+  h[4]=h[0]
+  h[5]=h[1]
+  for i in 0..<4:
+    h[i]=0
+  if v==0 or h[5]!=0: return 0
+  let result=rtNew(kind: RT_TEXT, edit h: h)
+  if result==0: return 0
+  h[result+1]=h[v]
+  h[result+2]=v+1
+  h[result+3]=h[v]
+  return result
+
+fn rtCanonical(a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 0, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtComponent(a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 1, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtIncoming(a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 2, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtFragment(a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 3, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtSearch(a, key: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 4, a: a, key: key, tmpl: 0, edit h: h)
+
+fn rtProtocol(a, protocol, tmpl: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 5, a: a, key: protocol, tmpl: tmpl, edit h: h)
+
+fn rtSegment(a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLoc(mode: 6, a: a, key: 0, tmpl: 0, edit h: h)
+
+fn rtLocation(url, frag: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if rtLen(a: frag, h: h)==0: return url
+  return rtAppend(dst: rtAdd(a: rtCopy(a: url, edit h: h), v: 35, edit h: h), a: frag, edit h: h)
+// Internal table slots hold routes, roots, parameter names in source
+// order, sorted empty bindings, normalized parts, domains, parameter lists,
+// fallback, optional trie, checks and visits, and the name index.
+fn rtParts(path: u32, query: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let parts=rtNew(kind: RT_LIST, edit h: h)
+  var n=rtLen(a: path, h: h)
+  if query: n=rtFind(a: path, pos: 0, c: 63, h: h)
+  var lo: u32=0
+  if rtAt(a: path, i: 0, h: h)==47: lo=1
+  if lo==1 and n==1: return parts
+  let limit10=n+1
+  for i in lo..<limit10:
+    if i==n or rtAt(a: path, i: i, h: h)==47:
+      let ignored12=rtAdd(a: parts, v: rtSub(a: path, lo: lo, hi: i, edit h: h), edit h: h)
+      lo=i+1
+  return parts
+
+fn rtName(row: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtGet(a: row, key: b"name", h: h)
+
+fn rtRow(t, i: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtAt(a: rtAt(a: t, i: 0, h: h), i: i, h: h)
+
+fn rtCount(t: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtLen(a: rtAt(a: t, i: 0, h: h), h: h)
+
+fn rtParent(t, i: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let p=rtGet(a: rtRow(t: t, i: i, h: h), key: b"parent", h: h)
+  if p==0: return RT_NONE
+  // Only null denotes absence. An explicit out-of-range parent must fail.
+  if rtU(a: p, h: h)>=as_u64(rtCount(t: t, h: h)): return rtCount(t: t, h: h)
+  return rtInt(a: p, h: h)
+
+fn rtPat(t, i: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtAt(a: rtAt(a: t, i: 4, h: h), i: i, h: h)
+
+fn rtKeys(t, i: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtAt(a: rtAt(a: t, i: 6, h: h), i: i, h: h)
+
+fn rtWild(part: u32, h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  return rtAt(a: part, i: 0, h: h)==58
+
+fn rtTable(table: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let rows=rtGet(a: table, key: b"routes", h: h)
+  let t=rtNew(kind: RT_LIST, edit h: h)
+  let ignored42=rtAdd(a: t, v: rows, edit h: h)
+  for i in 1..<7:
+    let ignored44=rtAdd(a: t, v: rtNew(kind: RT_LIST, edit h: h), edit h: h)
+  let ignored45=rtSet(a: t, i: 3, v: rtNew(kind: RT_MAP, edit h: h), edit h: h)
+  let ignored46=rtAdd(a: t, v: RT_NONE, edit h: h)
+  let ignored47=rtAdd(a: t, v: 0, edit h: h)
+  let ignored48=rtAdd(a: t, v: 0, edit h: h)
+  let ignored49=rtAdd(a: t, v: 0, edit h: h)
+  let ignored50=rtAdd(a: t, v: rtNew(kind: RT_MAP, edit h: h), edit h: h)
+  let roots=rtAt(a: t, i: 1, h: h)
+  let names=rtAt(a: t, i: 2, h: h)
+  let empty=rtStr(s: b"", edit h: h)
+  let limit54=rtLen(a: rows, h: h)
+  for i in 0..<limit54:
+    let row=rtAt(a: rows, i: i, h: h)
+    let name=rtName(row: row, h: h)
+    if rtParam(a: rtAt(a: t, i: 11, h: h), key: name, h: h)==0:
+      let ignored58=rtInsert(a: rtAt(a: t, i: 11, h: h), key: name, v: rtN(n: i, edit h: h), edit h: h)
+    if rtFlag(a: row, key: b"tab", h: h):
+      let ignored60=rtAdd(a: roots, v: i, edit h: h)
+    let fallback=rtFlag(a: row, key: b"notfound", h: h)
+    if fallback and rtAt(a: t, i: 7, h: h)==RT_NONE:
+      let ignored63=rtSet(a: t, i: 7, v: i, edit h: h)
+    let raw=rtGet(a: row, key: b"pattern", h: h)
+    let pat=rtParts(path: rtCanonical(a: raw, edit h: h), query: false, edit h: h)
+    let ignored66=rtAdd(a: rtAt(a: t, i: 4, h: h), v: pat, edit h: h)
+    let keys=rtNew(kind: RT_LIST, edit h: h)
+    let original=rtParts(path: raw, query: false, edit h: h)
+    let limit69=rtLen(a: original, h: h)
+    for j in 0..<limit69:
+      let p=rtAt(a: original, i: j, h: h)
+      if rtWild(part: p, h: h):
+        let key=rtSub(a: p, lo: 1, hi: rtLen(a: p, h: h), edit h: h)
+        let ignored73=rtAdd(a: keys, v: key, edit h: h)
+        if not fallback and rtParam(a: rtAt(a: t, i: 3, h: h), key: key, h: h)==0:
+          let ignored75=rtAdd(a: names, v: key, edit h: h)
+          let ignored76=rtInsert(a: rtAt(a: t, i: 3, h: h), key: key, v: empty, edit h: h)
+    let ignored77=rtAdd(a: rtAt(a: t, i: 6, h: h), v: keys, edit h: h)
+    let allowed=rtGet(a: row, key: b"allowed_values", h: h)
+    var domain: u32=0
+    if allowed!=0 and rtLen(a: keys, h: h)>0:
+      domain=rtNew(kind: RT_LIST, edit h: h)
+      let limit82=rtLen(a: allowed, h: h)
+      for j in 0..<limit82:
+        let v=rtSegment(a: rtAt(a: allowed, i: j, h: h), edit h: h)
+        if v!=0 and not rtHas(a: domain, v: v, h: h):
+          let ignored85=rtAdd(a: domain, v: v, edit h: h)
+    let ignored86=rtAdd(a: rtAt(a: t, i: 5, h: h), v: domain, edit h: h)
+  if rtLen(a: roots, h: h)==0 and rtLen(a: rows, h: h)>0:
+    let ignored88=rtAdd(a: roots, v: 0, edit h: h)
+  return t
+
+fn rtTick(t, slot: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtSet(a: t, i: slot, v: rtAt(a: t, i: slot, h: h)+1, edit h: h)
+
+fn rtNamed(t, name: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if rtAt(a: t, i: 8, h: h)!=0:
+    let ignored96=rtTick(t: t, slot: 10, edit h: h)
+  let n=rtParam(a: rtAt(a: t, i: 11, h: h), key: name, h: h)
+  if n==0: return RT_NONE
+  return rtInt(a: n, h: h)
+
+fn rtTabNames(t: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let names=rtNew(kind: RT_LIST, edit h: h)
+  let roots=rtAt(a: t, i: 1, h: h)
+  let limit104=rtLen(a: roots, h: h)
+  for i in 0..<limit104:
+    let ignored105=rtAdd(a: names, v: rtName(row: rtRow(t: t, i: rtAt(a: roots, i: i, h: h), h: h), h: h), edit h: h)
+  return names
+
+fn rtAccept(t, row, parts: u32, symbolic: bool, h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let pat=rtPat(t: t, i: row, h: h)
+  if rtLen(a: pat, h: h)!=rtLen(a: parts, h: h): return false
+  let domain=rtAt(a: rtAt(a: t, i: 5, h: h), i: row, h: h)
+  if symbolic and domain!=0: return false
+  let limit113=rtLen(a: pat, h: h)
+  for j in 0..<limit113:
+    let seg=rtAt(a: pat, i: j, h: h)
+    let value=rtAt(a: parts, i: j, h: h)
+    if rtWild(part: seg, h: h):
+      if rtLen(a: value, h: h)==0: return false
+      if domain!=0 and not rtHas(a: domain, v: value, h: h): return false
+    else:
+      if symbolic and rtWild(part: value, h: h): return false
+      if not rtEq(a: seg, b: value, h: h): return false
+  return true
+
+fn rtCovered(t, end, parts: u32, symbolic: bool, h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  for i in 0..<end:
+    if rtFlag(a: rtRow(t: t, i: i, h: h), key: b"notfound", h: h): continue
+    if rtAccept(t: t, row: i, parts: parts, symbolic: symbolic, h: h): return true
+  return false
+
+// Enumerate the cartesian product with an explicit digit vector. Empty
+// domains never shadow anything and are not themselves shadow errors.
+fn rtShadow(t, row: u32, edit h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let pat=rtPat(t: t, i: row, h: h)
+  if rtLen(a: rtKeys(t: t, i: row, h: h), h: h)==0: return rtCovered(t: t, end: row, parts: pat, symbolic: false, h: h)
+  let domain=rtAt(a: rtAt(a: t, i: 5, h: h), i: row, h: h)
+  if domain!=0 and rtLen(a: domain, h: h)==0: return false
+  if rtCovered(t: t, end: row, parts: pat, symbolic: true, h: h): return true
+  if domain==0: return false
+  let parts=rtCopy(a: pat, edit h: h)
+  let digits=rtNew(kind: RT_LIST, edit h: h)
+  let limit141=rtLen(a: pat, h: h)
+  for j in 0..<limit141:
+    let ignored142=rtAdd(a: digits, v: 0, edit h: h)
+    if rtWild(part: rtAt(a: pat, i: j, h: h), h: h):
+      let ignored144=rtSet(a: parts, i: j, v: rtAt(a: domain, i: 0, h: h), edit h: h)
+  while true:
+    invariant row>=0
+    if h[5]!=0: break
+    if not rtCovered(t: t, end: row, parts: parts, symbolic: false, h: h): return false
+    var carry=true
+    let limit149=rtLen(a: pat, h: h)
+    for j in 0..<limit149:
+      if not rtWild(part: rtAt(a: pat, i: j, h: h), h: h): continue
+      var d=rtAt(a: digits, i: j, h: h)+1
+      if d==rtLen(a: domain, h: h):
+        d=0
+      else:
+        carry=false
+      let ignored156=rtSet(a: digits, i: j, v: d, edit h: h)
+      let ignored157=rtSet(a: parts, i: j, v: rtAt(a: domain, i: d, h: h), edit h: h)
+      if not carry: break
+    if carry: return true
+  return false
+
+fn rtPatternValid(s: u32, edit h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if rtAt(a: s, i: 0, h: h)!=47 or rtAt(a: s, i: 1, h: h)==47: return false
+  if rtAt(a: s, i: rtLen(a: s, h: h)-1, h: h)<=32: return false
+  let parts=rtParts(path: s, query: false, edit h: h)
+  let names=rtNew(kind: RT_LIST, edit h: h)
+  let limit167=rtLen(a: parts, h: h)
+  for i in 0..<limit167:
+    let p=rtAt(a: parts, i: i, h: h)
+    let n=rtLen(a: p, h: h)
+    if n==0 or rtDotSegment(s: p, edit h: h): return false
+    if rtWild(part: p, h: h):
+      if n==1 or rtHas(a: names, v: p, h: h): return false
+      let ignored173=rtAdd(a: names, v: p, edit h: h)
+      for j in 1..<n:
+        let c=rtAt(a: p, i: j, h: h)
+        if c==95 or c==36 or loc_alpha(c): continue
+        if j==1 or c<48 or c>57: return false
+    else:
+      for j in 0..<n:
+        let c=rtAt(a: p, i: j, h: h)
+        if c<32 or c==58 or c==63 or c==35 or c==42 or c==40 or c==41: return false
+        if c==123 or c==125 or c==43 or c==92: return false
+  return true
+
+fn rtMsg(prefix: Slice[u8], name: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtAppend(dst: rtStr(s: prefix, edit h: h), a: name, edit h: h)
+
+fn rtError(code: Slice[u8], row, msg: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let err=rtNew(kind: RT_MAP, edit h: h)
+  if code.len>0:
+    let ignored191=rtPut(a: err, key: b"code", v: rtStr(s: code, edit h: h), edit h: h)
+  if row!=RT_NONE:
+    let ignored193=rtPut(a: err, key: b"route", v: rtN(n: row, edit h: h), edit h: h)
+  return rtPut(a: err, key: b"message", v: msg, edit h: h)
+
+// For all-literal tables, only an identical canonical pattern can
+// shadow a row. Probe a temporary set, comparing segments on collisions.
+fn rtLiteralSeen(t, row, slots, n: u32, edit h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let parts=rtPat(t: t, i: row, h: h)
+  let count=rtLen(a: parts, h: h)
+  var bucket: u32=0
+  for i in 0..<count:
+    let part=rtAt(a: parts, i: i, h: h)
+    let size=rtLen(a: part, h: h)
+    for j in 0..<size:
+      let byte=rtAt(a: part, i: j, h: h)
+      bucket=as_u32((as_u64(bucket)*257+as_u64(byte))%as_u64(n))
+  for j in 0..<n:
+    let slot=slots+(bucket+j)%n
+    let prior=h[slot]
+    if prior==0:
+      h[slot]=row+1
+      return false
+    if rtAccept(t: t, row: prior-1, parts: parts, symbolic: false, h: h): return true
+  return false
+
+fn rtCheck(t: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let ignored197=rtTick(t: t, slot: 9, edit h: h)
+  let n=rtCount(t: t, h: h)
+  if n==0: return rtError(code: b"route-pattern", row: 0, msg: rtStr(s: b"a route table needs a root", edit h: h), edit h: h)
+  // One generation per walk. Clearing once also handles reused loans.
+  let marks=rtAlloc(n: n, edit h: h)
+  let literals=rtLen(a: rtAt(a: t, i: 2, h: h), h: h)==0
+  var slots: u32=0
+  if literals: slots=rtAlloc(n: n*2, edit h: h)
+  if h[5]!=0: return 0
+  for j in 0..<n:
+    h[marks+j]=0
+    if literals:
+      h[slots+j]=0
+      h[slots+n+j]=0
+  for i in 0..<n:
+    let row=rtRow(t: t, i: i, h: h)
+    let name=rtName(row: row, h: h)
+    let raw=rtGet(a: row, key: b"pattern", h: h)
+    let fallback=rtFlag(a: row, key: b"notfound", h: h)
+    if rtInt(a: rtParam(a: rtAt(a: t, i: 11, h: h), key: name, h: h), h: h)!=i:
+      return rtError(code: b"route-duplicate", row: i, msg: rtMsg(prefix: b"duplicate route ", name: name, edit h: h), edit h: h)
+    var bad=rtLen(a: name, h: h)==0
+    if fallback:
+      bad=bad or rtLen(a: raw, h: h)!=0 or rtFlag(a: row, key: b"tab", h: h)
+    else:
+      bad=bad or not rtPatternValid(s: raw, edit h: h)
+    if bad: return rtError(code: b"route-pattern", row: i, msg: rtMsg(prefix: b"invalid pattern for ", name: name, edit h: h), edit h: h)
+    if fallback:
+      if i!=rtAt(a: t, i: 7, h: h): return rtError(code: b"route-shadowed", row: i, msg: rtStr(s: b"an earlier notfound already absorbs unmatched locations", edit h: h), edit h: h)
+    else:
+      var shadow=false
+      if literals:
+        shadow=rtLiteralSeen(t: t, row: i, slots: slots, n: n*2, edit h: h)
+      else:
+        shadow=rtShadow(t: t, row: i, edit h: h)
+      if shadow: return rtError(code: b"route-shadowed", row: i, msg: rtMsg(prefix: b"an earlier pattern fully shadows ", name: name, edit h: h), edit h: h)
+    h[marks+i]=i+1
+    var p=rtParent(t: t, i: i, h: h)
+    while p!=RT_NONE:
+      invariant p>=0
+      if p>=n or h[marks+p]==i+1 or h[5]!=0:
+        return rtError(code: b"route-parent-param", row: i, msg: rtMsg(prefix: b"invalid or cyclic parent of ", name: name, edit h: h), edit h: h)
+      h[marks+p]=i+1
+      var missing=rtFlag(a: rtRow(t: t, i: p, h: h), key: b"notfound", h: h)
+      let keys=rtKeys(t: t, i: p, h: h)
+      let limit226=rtLen(a: keys, h: h)
+      for j in 0..<limit226:
+        if not rtHas(a: rtKeys(t: t, i: i, h: h), v: rtAt(a: keys, i: j, h: h), h: h): missing=true
+      if missing:
+        return rtError(code: b"route-parent-param", row: i, msg: rtWrite(dst: rtCopy(a: name, edit h: h), s: b" cannot supply its parent's parameters", edit h: h), edit h: h)
+      // A previously accepted parent has already supplied all of its
+      // ancestors' parameters and proved the rest of this walk acyclic.
+      if p<i: break
+      p=rtParent(t: t, i: p, h: h)
+  let roots=rtAt(a: t, i: 1, h: h)
+  let limit232=rtLen(a: roots, h: h)
+  for j in 0..<limit232:
+    let i=rtAt(a: roots, i: j, h: h)
+    let row=rtRow(t: t, i: i, h: h)
+    if rtFlag(a: row, key: b"notfound", h: h) or rtLen(a: rtKeys(t: t, i: i, h: h), h: h)!=0:
+      return rtError(code: b"route-pattern", row: i, msg: rtWrite(dst: rtMsg(prefix: b"tab root ", name: rtName(row: row, h: h), edit h: h), s: b" needs a literal path", edit h: h), edit h: h)
+  if rtAt(a: t, i: 7, h: h)==RT_NONE and not rtCovered(t: t, end: n, parts: rtNew(kind: RT_LIST, edit h: h), symbolic: false, h: h):
+    return rtError(code: b"route-root", row: rtAt(a: roots, i: 0, h: h), msg: rtStr(s: b"the first tab's root must be `/`, or declare `notfound`", edit h: h), edit h: h)
+  return 0
+// A trie node owns a wildcard child, literal/child pairs and terminal
+// rows in declaration order. Domain checks apply to all captures.
+fn rtNode(edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let node=rtNew(kind: RT_LIST, edit h: h)
+  let ignored4=rtAdd(a: node, v: 0, edit h: h)
+  let ignored5=rtAdd(a: node, v: rtNew(kind: RT_LIST, edit h: h), edit h: h)
+  return rtAdd(a: node, v: rtNew(kind: RT_LIST, edit h: h), edit h: h)
+
+fn rtChild(node, segment: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let edges=rtAt(a: node, i: 1, h: h)
+  let limit10=rtLen(a: edges, h: h)/2
+  for i in 0..<limit10:
+    if rtEq(a: rtAt(a: edges, i: i*2, h: h), b: segment, h: h): return rtAt(a: edges, i: i*2+1, h: h)
+  return 0
+
+fn rtIndex(t: u32, launch: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let root=rtNode(edit h: h)
+  let limit16=rtCount(t: t, h: h)
+  for i in 0..<limit16:
+    if launch:
+      let ignored18=rtTick(t: t, slot: 10, edit h: h)
+    if rtFlag(a: rtRow(t: t, i: i, h: h), key: b"notfound", h: h): continue
+    let allowed=rtAt(a: rtAt(a: t, i: 5, h: h), i: i, h: h)
+    if allowed!=0 and rtLen(a: allowed, h: h)==0: continue
+    let parts=rtPat(t: t, i: i, h: h)
+    var node=root
+    let limit24=rtLen(a: parts, h: h)
+    for j in 0..<limit24:
+      let ignored25=rtTick(t: t, slot: 10, edit h: h)
+      let seg=rtAt(a: parts, i: j, h: h)
+      var child: u32=0
+      if rtWild(part: seg, h: h):
+        child=rtAt(a: node, i: 0, h: h)
+        if child==0:
+          child=rtNode(edit h: h)
+          let ignored32=rtSet(a: node, i: 0, v: child, edit h: h)
+      else:
+        child=rtChild(node: node, segment: seg, h: h)
+        if child==0:
+          child=rtNode(edit h: h)
+          let ignored37=rtPair(a: rtAt(a: node, i: 1, h: h), k: seg, v: child, edit h: h)
+      node=child
+    let ignored39=rtTick(t: t, slot: 10, edit h: h)
+    let ignored40=rtAdd(a: rtAt(a: node, i: 2, h: h), v: i, edit h: h)
+  return rtSet(a: t, i: 8, v: root, edit h: h)
+
+fn rtLookup(t, parts: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let todo=rtPair(a: rtNew(kind: RT_LIST, edit h: h), k: rtAt(a: t, i: 8, h: h), v: 0, edit h: h)
+  var best=RT_NONE
+  while true:
+    invariant best>=0
+    if h[5]!=0 or rtLen(a: todo, h: h)<2: break
+    let p=rtLen(a: todo, h: h)-2
+    let node=rtAt(a: todo, i: p, h: h)
+    let depth=rtAt(a: todo, i: p+1, h: h)
+    let ignored51=rtCut(a: todo, n: p, edit h: h)
+    let ignored52=rtTick(t: t, slot: 10, edit h: h)
+    if depth==rtLen(a: parts, h: h):
+      let rows=rtAt(a: node, i: 2, h: h)
+      let limit55=rtLen(a: rows, h: h)
+      for j in 0..<limit55:
+        let i=rtAt(a: rows, i: j, h: h)
+        if i<best and rtAccept(t: t, row: i, parts: parts, symbolic: false, h: h): best=i
+    else:
+      let seg=rtAt(a: parts, i: depth, h: h)
+      if rtLen(a: seg, h: h)>0 and rtAt(a: node, i: 0, h: h)!=0:
+        let ignored61=rtPair(a: todo, k: rtAt(a: node, i: 0, h: h), v: depth+1, edit h: h)
+      let child=rtChild(node: node, segment: seg, h: h)
+      if child!=0:
+        let ignored64=rtPair(a: todo, k: child, v: depth+1, edit h: h)
+  return best
+
+// Only linear matching applies Rust's raw first-component filter before
+// canonicalization. Escapes and non-ASCII bytes bypass it.
+fn rtFirst(raw, parts: u32, h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if rtLen(a: parts, h: h)==0 or rtAt(a: raw, i: 0, h: h)!=47: return true
+  let first=rtAt(a: parts, i: 0, h: h)
+  let end=rtFind(a: raw, pos: 1, c: 47, h: h)
+  var same=end-1==rtLen(a: first, h: h)
+  for j in 1..<end:
+    let c=rtAt(a: raw, i: j, h: h)
+    if not loc_alpha(c) and (c<48 or c>57) and c!=45 and c!=95: return true
+    if c!=rtAt(a: first, i: j-1, h: h): same=false
+  return same
+
+fn rtResolve(t, url: u32, fallback: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let end=rtFind(a: url, pos: 0, c: 63, h: h)
+  let indexed=rtAt(a: t, i: 8, h: h)!=0
+  if end<=1 or rtAt(a: url, i: end-1, h: h)!=47:
+    let parts=rtParts(path: url, query: true, edit h: h)
+    if indexed:
+      let row=rtLookup(t: t, parts: parts, edit h: h)
+      if row!=RT_NONE: return row
+    else:
+      let limit76=rtCount(t: t, h: h)
+      for i in 0..<limit76:
+        let ignored77=rtTick(t: t, slot: 10, edit h: h)
+        if rtFlag(a: rtRow(t: t, i: i, h: h), key: b"notfound", h: h): continue
+        let raw=rtGet(a: rtRow(t: t, i: i, h: h), key: b"pattern", h: h)
+        if not rtFirst(raw: raw, parts: parts, h: h): continue
+        if rtAccept(t: t, row: i, parts: parts, symbolic: false, h: h): return i
+  if not fallback: return RT_NONE
+  if not indexed:
+    let limit82=rtCount(t: t, h: h)
+    for i in 0..<limit82:
+      let ignored83=rtTick(t: t, slot: 10, edit h: h)
+      if rtFlag(a: rtRow(t: t, i: i, h: h), key: b"notfound", h: h): break
+  return rtAt(a: t, i: 7, h: h)
+
+fn rtBind(t, row, url: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let params=rtCopy(a: rtAt(a: t, i: 3, h: h), edit h: h)
+  if rtFlag(a: rtRow(t: t, i: row, h: h), key: b"notfound", h: h): return params
+  let pat=rtPat(t: t, i: row, h: h)
+  let parts=rtParts(path: url, query: true, edit h: h)
+  let limit91=rtLen(a: pat, h: h)
+  for i in 0..<limit91:
+    let p=rtAt(a: pat, i: i, h: h)
+    if not rtWild(part: p, h: h): continue
+    let v=rtAt(a: parts, i: i, h: h)
+    let ignored95=rtInsert(a: params, key: rtSub(a: p, lo: 1, hi: rtLen(a: p, h: h), edit h: h), v: rtLoc(mode: 8, a: v, key: 0, tmpl: 0, edit h: h), edit h: h)
+  return params
+
+fn rtMatch(t, url: u32, fallback: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let row=rtResolve(t: t, url: url, fallback: fallback, edit h: h)
+  if row==RT_NONE: return 0
+  let m=rtNew(kind: RT_MAP, edit h: h)
+  let ignored102=rtPut(a: m, key: b"name", v: rtName(row: rtRow(t: t, i: row, h: h), h: h), edit h: h)
+  return rtPut(a: m, key: b"params", v: rtBind(t: t, row: row, url: url, edit h: h), edit h: h)
+
+fn rtPathError(msg: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtError(code: b"route-unknown", row: RT_NONE, msg: msg, edit h: h)
+
+fn rtBacktick(dst, s: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtAdd(a: rtAppend(dst: rtAdd(a: dst, v: 96, edit h: h), a: s, edit h: h), v: 96, edit h: h)
+
+fn rtPath(t, name, args: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var row=RT_NONE
+  let limit113=rtCount(t: t, h: h)
+  for i in 0..<limit113:
+    let r=rtRow(t: t, i: i, h: h)
+    if rtEq(a: rtName(row: r, h: h), b: name, h: h) and not rtFlag(a: r, key: b"notfound", h: h):
+      row=i
+      break
+  if row==RT_NONE:
+    let msg=rtBacktick(dst: rtStr(s: b"unknown path route ", edit h: h), s: name, edit h: h)
+    let ignored120=rtWrite(dst: msg, s: b"; ", edit h: h)
+    var first=true
+    let limit122=rtCount(t: t, h: h)
+    for i in 0..<limit122:
+      let r=rtRow(t: t, i: i, h: h)
+      if rtFlag(a: r, key: b"notfound", h: h): continue
+      if first:
+        let ignored126=rtWrite(dst: msg, s: b"available routes: ", edit h: h)
+      else:
+        let ignored128=rtWrite(dst: msg, s: b", ", edit h: h)
+      first=false
+      let ignored130=rtBacktick(dst: msg, s: rtName(row: r, h: h), edit h: h)
+    if first:
+      let ignored132=rtWrite(dst: msg, s: b"no routes can be used with path", edit h: h)
+    return rtPathError(msg: msg, edit h: h)
+  let keys=rtKeys(t: t, i: row, h: h)
+  let n=rtLen(a: keys, h: h)
+  if n!=rtLen(a: args, h: h):
+    let msg=rtBacktick(dst: rtStr(s: b"", edit h: h), s: name, edit h: h)
+    let ignored138=rtWrite(dst: msg, s: b" expects ", edit h: h)
+    let ignored139=rtDecimal(dst: msg, n: as_u64(n), edit h: h)
+    let ignored140=rtWrite(dst: msg, s: b" path parameter", edit h: h)
+    if n!=1:
+      let ignored142=rtAdd(a: msg, v: 115, edit h: h)
+    if n>0:
+      let ignored144=rtWrite(dst: msg, s: b" (", edit h: h)
+      for j in 0..<n:
+        if j>0:
+          let ignored147=rtWrite(dst: msg, s: b", ", edit h: h)
+        let ignored148=rtBacktick(dst: msg, s: rtAt(a: keys, i: j, h: h), edit h: h)
+      let ignored149=rtAdd(a: msg, v: 41, edit h: h)
+    let ignored150=rtWrite(dst: msg, s: b", received ", edit h: h)
+    let ignored151=rtDecimal(dst: msg, n: as_u64(rtLen(a: args, h: h)), edit h: h)
+    return rtPathError(msg: msg, edit h: h)
+  let raw=rtGet(a: rtRow(t: t, i: row, h: h), key: b"pattern", h: h)
+  let dst=rtStr(s: b"", edit h: h)
+  var lo: u32=0
+  var pos: u32=0
+  let limit157=rtLen(a: raw, h: h)+1
+  for j in 0..<limit157:
+    if j!=rtLen(a: raw, h: h) and rtAt(a: raw, i: j, h: h)!=47: continue
+    if lo>0:
+      let ignored160=rtAdd(a: dst, v: 47, edit h: h)
+    if rtAt(a: raw, i: lo, h: h)==58:
+      let enc=rtSegment(a: rtAt(a: args, i: pos, h: h), edit h: h)
+      if enc==0: return rtPathError(msg: rtStr(s: b"a path parameter cannot be empty, `.` or `..`", edit h: h), edit h: h)
+      let ignored164=rtAppend(dst: dst, a: enc, edit h: h)
+      pos+=1
+    else:
+      let ignored167=rtRange(a: raw, lo: lo, hi: j, dst: dst, edit h: h)
+    lo=j+1
+  return dst
+fn rtDest(name, url, tab, params: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let d=rtNew(kind: RT_MAP, edit h: h)
+  let ignored2=rtPut(a: d, key: b"name", v: name, edit h: h)
+  let ignored3=rtPut(a: d, key: b"url", v: url, edit h: h)
+  let ignored4=rtPut(a: d, key: b"tab", v: tab, edit h: h)
+  return rtPut(a: d, key: b"params", v: params, edit h: h)
+
+fn rtRootFor(t, leaf: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let first=rtAt(a: rtAt(a: t, i: 1, h: h), i: 0, h: h)
+  if rtFlag(a: rtRow(t: t, i: leaf, h: h), key: b"notfound", h: h): return first
+  var i=leaf
+  let limit11=rtCount(t: t, h: h)
+  for j in 0..<limit11:
+    if i==RT_NONE: break
+    if i>=rtCount(t: t, h: h): return RT_NONE
+    if i==first or rtFlag(a: rtRow(t: t, i: i, h: h), key: b"tab", h: h): return i
+    i=rtParent(t: t, i: i, h: h)
+  return first
+
+fn rtChain(t, url: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let chain=rtNew(kind: RT_LIST, edit h: h)
+  let leaf=rtResolve(t: t, url: url, fallback: true, edit h: h)
+  if leaf==RT_NONE: return chain
+  let row=rtRow(t: t, i: leaf, h: h)
+  let params=rtBind(t: t, row: leaf, url: url, edit h: h)
+  let fallback=rtFlag(a: row, key: b"notfound", h: h)
+  if not fallback and not rtFlag(a: row, key: b"tab", h: h):
+    let ctx=rtSearch(a: url, key: rtStr(s: b"_context", edit h: h), edit h: h)
+    if rtLen(a: ctx, h: h)>0:
+      let path=rtCanonical(a: ctx, edit h: h)
+      let idx=rtResolve(t: t, url: path, fallback: true, edit h: h)
+      if idx!=RT_NONE and rtFlag(a: rtRow(t: t, i: idx, h: h), key: b"tab", h: h):
+        let name=rtName(row: rtRow(t: t, i: idx, h: h), h: h)
+        let ignored32=rtAdd(a: chain, v: rtDest(name: name, url: path, tab: name, params: rtBind(t: t, row: idx, url: path, edit h: h), edit h: h), edit h: h)
+        return rtAdd(a: chain, v: rtDest(name: rtName(row: row, h: h), url: url, tab: name, params: params, edit h: h), edit h: h)
+  let root=rtRootFor(t: t, leaf: leaf, h: h)
+  if root==RT_NONE: return chain
+  let tab=rtName(row: rtRow(t: t, i: root, h: h), h: h)
+  let ids=rtAdd(a: rtNew(kind: RT_LIST, edit h: h), v: leaf, edit h: h)
+  var current=leaf
+  while current!=root and not fallback:
+    invariant current>=0
+    let p=rtParent(t: t, i: current, h: h)
+    if p==RT_NONE: break
+    if p>=rtCount(t: t, h: h) or rtFind(a: ids, pos: 0, c: p, h: h)<rtLen(a: ids, h: h) or h[5]!=0: return chain
+    let ignored44=rtAdd(a: ids, v: p, edit h: h)
+    current=p
+  if current!=root:
+    let ignored47=rtAdd(a: ids, v: root, edit h: h)
+  let n=rtLen(a: ids, h: h)
+  for j in 0..<n:
+    let i=rtAt(a: ids, i: n-1-j, h: h)
+    let name=rtName(row: rtRow(t: t, i: i, h: h), h: h)
+    let own=rtCopy(a: rtAt(a: t, i: 3, h: h), edit h: h)
+    let keys=rtKeys(t: t, i: i, h: h)
+    let args=rtNew(kind: RT_LIST, edit h: h)
+    let limit55=rtLen(a: keys, h: h)
+    for k in 0..<limit55:
+      let key=rtAt(a: keys, i: k, h: h)
+      let value=rtParam(a: params, key: key, h: h)
+      if value!=0:
+        let ignored58=rtInsert(a: own, key: key, v: value, edit h: h)
+      let ignored59=rtAdd(a: args, v: value, edit h: h)
+    var dest=url
+    if i!=leaf:
+      let path=rtPath(t: t, name: name, args: args, edit h: h)
+      if h[path]!=RT_TEXT: continue
+      dest=rtCanonical(a: path, edit h: h)
+      let raw=rtGet(a: rtRow(t: t, i: i, h: h), key: b"pattern", h: h)
+      if rtFind(a: raw, pos: 0, c: 58, h: h)<rtLen(a: raw, h: h) and rtResolve(t: t, url: dest, fallback: false, edit h: h)!=i: continue
+    let ignored66=rtAdd(a: chain, v: rtDest(name: name, url: dest, tab: tab, params: own, edit h: h), edit h: h)
+  return chain
+
+fn rtOptional(i: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if i==RT_NONE: return 0
+  return rtN(n: i, edit h: h)
+
+fn rtTableRequest(req, t, op, a: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if rtIs(a: op, s: b"check", h: h): return rtCheck(t: t, edit h: h)
+  if rtIs(a: op, s: b"names", h: h): return rtAt(a: t, i: 2, h: h)
+  if rtIs(a: op, s: b"tabs", h: h): return rtTabNames(t: t, edit h: h)
+  if rtIs(a: op, s: b"path", h: h): return rtPath(t: t, name: rtName(row: req, h: h), args: a, edit h: h)
+  if rtIs(a: op, s: b"indices", h: h):
+    let ignored79=rtIndex(t: t, launch: false, edit h: h)
+    let answer=rtNew(kind: RT_MAP, edit h: h)
+    let indices=rtNew(kind: RT_LIST, edit h: h)
+    let limit82=rtLen(a: a, h: h)
+    for i in 0..<limit82:
+      let row=rtResolve(t: t, url: rtCanonical(a: rtAt(a: a, i: i, h: h), edit h: h), fallback: false, edit h: h)
+      let ignored84=rtAdd(a: indices, v: rtOptional(i: row, edit h: h), edit h: h)
+    let ignored85=rtPut(a: answer, key: b"indices", v: indices, edit h: h)
+    let ignored86=rtPut(a: answer, key: b"fallback", v: rtOptional(i: rtAt(a: t, i: 7, h: h), edit h: h), edit h: h)
+    return rtPut(a: answer, key: b"visits", v: rtN(n: rtAt(a: t, i: 10, h: h), edit h: h), edit h: h)
+  let url=rtCanonical(a: a, edit h: h)
+  if rtIs(a: op, s: b"chain", h: h): return rtChain(t: t, url: url, edit h: h)
+  if rtIs(a: op, s: b"named", h: h): return rtOptional(i: rtNamed(t: t, name: a, edit h: h), edit h: h)
+  return rtMatch(t: t, url: url, fallback: not rtIs(a: op, s: b"pattern", h: h), edit h: h)
+const RT_LIMIT: u64=9007199254740991
+
+fn rtTab(r: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtGet(a: r, key: b"tab", h: h)
+
+fn rtTabs(r: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtGet(a: r, key: b"tabs", h: h)
+
+fn rtStack(tab: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtGet(a: tab, key: b"stack", h: h)
+
+fn rtNext(r: u32, h: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  return rtU(a: rtGet(a: r, key: b"next", h: h), h: h)
+
+fn rtUrl(e: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtGet(a: e, key: b"url", h: h)
+
+fn rtId(e: u32, h: Slice[u32]) -> u64:
+  facets no_gc, fuel
+  return rtU(a: rtGet(a: e, key: b"id", h: h), h: h)
+
+fn rtFrag(e: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtGet(a: e, key: b"fragment", h: h)
+
+fn rtParams(e: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtGet(a: e, key: b"params", h: h)
+
+fn rtLast(a: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if rtLen(a: a, h: h)==0: return 0
+  return rtAt(a: a, i: rtLen(a: a, h: h)-1, h: h)
+
+fn rtFindTab(r, name: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let tabs=rtTabs(r: r, h: h)
+  let limit32=rtLen(a: tabs, h: h)
+  for i in 0..<limit32:
+    let tab=rtAt(a: tabs, i: i, h: h)
+    if rtEq(a: rtName(row: tab, h: h), b: name, h: h): return tab
+  return 0
+
+fn rtSelected(r: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtStack(tab: rtFindTab(r: r, name: rtTab(r: r, h: h), h: h), h: h)
+
+fn rtRead(r, key: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let s=rtSelected(r: r, h: h)
+  let values=rtNew(kind: RT_LIST, edit h: h)
+  let limit43=rtLen(a: s, h: h)
+  for i in 0..<limit43:
+    let v=rtParam(a: rtParams(e: rtAt(a: s, i: i, h: h), h: h), key: key, h: h)
+    if rtLen(a: v, h: h)>0:
+      let ignored46=rtAdd(a: values, v: v, edit h: h)
+  let reads=rtNew(kind: RT_MAP, edit h: h)
+  var stack=s
+  if stack==0: stack=rtNew(kind: RT_LIST, edit h: h)
+  let ignored50=rtPut(a: reads, key: b"stack", v: stack, edit h: h)
+  let ignored51=rtPut(a: reads, key: b"top", v: rtLast(a: s, h: h), edit h: h)
+  let ignored52=rtPut(a: reads, key: b"depth", v: rtN(n: rtLen(a: s, h: h), edit h: h), edit h: h)
+  let e=rtLast(a: s, h: h)
+  if e!=0:
+    let ignored55=rtPut(a: reads, key: b"location", v: rtLocation(url: rtUrl(e: e, h: h), frag: rtFrag(e: e, h: h), edit h: h), edit h: h)
+  return rtPut(a: reads, key: b"params", v: values, edit h: h)
+
+fn rtFresh(next: u64, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let r=rtNew(kind: RT_MAP, edit h: h)
+  let ignored60=rtPut(a: r, key: b"tab", v: rtStr(s: b"", edit h: h), edit h: h)
+  let ignored61=rtPut(a: r, key: b"tabs", v: rtNew(kind: RT_LIST, edit h: h), edit h: h)
+  return rtPut(a: r, key: b"next", v: rtNum(n: next, edit h: h), edit h: h)
+
+fn rtNewTab(name, stack: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let tab=rtNew(kind: RT_MAP, edit h: h)
+  let ignored66=rtPut(a: tab, key: b"name", v: name, edit h: h)
+  return rtPut(a: tab, key: b"stack", v: stack, edit h: h)
+
+// Entry snapshots are immutable. Clone only the mutable tab and stack
+// containers. A failed operation leaves every previous snapshot intact.
+fn rtCandidate(r: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let draft=rtFresh(next: rtNext(r: r, h: h), edit h: h)
+  let ignored73=rtPut(a: draft, key: b"tab", v: rtTab(r: r, h: h), edit h: h)
+  let tabs=rtTabs(r: r, h: h)
+  let limit75=rtLen(a: tabs, h: h)
+  for i in 0..<limit75:
+    let tab=rtAt(a: tabs, i: i, h: h)
+    let ignored77=rtAdd(a: rtTabs(r: draft, h: h), v: rtNewTab(name: rtName(row: tab, h: h), stack: rtCopy(a: rtStack(tab: tab, h: h), edit h: h), edit h: h), edit h: h)
+  return draft
+
+fn rtVisit(d, id, frag: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let e=rtNew(kind: RT_MAP, edit h: h)
+  let ignored82=rtPut(a: e, key: b"id", v: id, edit h: h)
+  let ignored83=rtPut(a: e, key: b"name", v: rtName(row: d, h: h), edit h: h)
+  let ignored84=rtPut(a: e, key: b"url", v: rtUrl(e: d, h: h), edit h: h)
+  let ignored85=rtPut(a: e, key: b"tab", v: rtTab(r: d, h: h), edit h: h)
+  let ignored86=rtPut(a: e, key: b"params", v: rtParams(e: d, h: h), edit h: h)
+  if rtLen(a: frag, h: h)>0:
+    let ignored88=rtPut(a: e, key: b"fragment", v: frag, edit h: h)
+  return e
+
+fn rtMint(r, d, frag: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=rtNext(r: r, h: h)
+  if n>=RT_LIMIT: return 0
+  let ignored94=rtPut(a: r, key: b"next", v: rtNum(n: n+1, edit h: h), edit h: h)
+  return rtVisit(d: d, id: rtNum(n: n, edit h: h), frag: frag, edit h: h)
+
+fn rtSeed(t, row: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let route=rtRow(t: t, i: row, h: h)
+  let name=rtName(row: route, h: h)
+  return rtDest(name: name, url: rtCanonical(a: rtGet(a: route, key: b"pattern", h: h), edit h: h), tab: name, params: rtAt(a: t, i: 3, h: h), edit h: h)
+
+fn rtRank(t, name: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let roots=rtAt(a: t, i: 1, h: h)
+  let limit104=rtLen(a: roots, h: h)
+  for j in 0..<limit104:
+    if rtEq(a: name, b: rtName(row: rtRow(t: t, i: rtAt(a: roots, i: j, h: h), h: h), h: h), h: h): return j
+  return RT_NONE
+
+fn rtSeat(t, r, name: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let tab=rtFindTab(r: r, name: name, h: h)
+  if rtLen(a: rtStack(tab: tab, h: h), h: h)>0: return 0
+  let tabs=rtTabs(r: r, h: h)
+  let n=rtLen(a: tabs, h: h)
+  let rank=rtRank(t: t, name: name, h: h)
+  if tab!=0 or n==0 or rank==RT_NONE: return rtMsg(prefix: b"unknown tab ", name: name, edit h: h)
+  let e=rtMint(r: r, d: rtSeed(t: t, row: rtAt(a: rtAt(a: t, i: 1, h: h), i: rank, h: h), edit h: h), frag: 0, edit h: h)
+  if e==0: return rtStr(s: b"router entry ids exhausted", edit h: h)
+  let fresh=rtNewTab(name: name, stack: rtAdd(a: rtNew(kind: RT_LIST, edit h: h), v: e, edit h: h), edit h: h)
+  let ignored118=rtAdd(a: tabs, v: fresh, edit h: h)
+  var insert=n
+  for i in 0..<n:
+    let other=rtRank(t: t, name: rtName(row: rtAt(a: tabs, i: i, h: h), h: h), h: h)
+    if other!=RT_NONE and other>rank:
+      insert=i
+      break
+  for i in insert..<n:
+    let j=n-(i-insert)
+    let ignored127=rtSet(a: tabs, i: j, v: rtAt(a: tabs, i: j-1, h: h), edit h: h)
+  let ignored128=rtSet(a: tabs, i: insert, v: fresh, edit h: h)
+  return 0
+
+fn rtOpen(t, r, url, frag: u32, rooted, checked: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let chain=rtChain(t: t, url: url, edit h: h)
+  let n=rtLen(a: chain, h: h)
+  if n==0: return rtMsg(prefix: b"no route matches ", name: url, edit h: h)
+  let tabs=rtTabs(r: r, h: h)
+  if rooted or rtLen(a: tabs, h: h)==0:
+    if not checked:
+      let err=rtCheck(t: t, edit h: h)
+      if err!=0: return rtGet(a: err, key: b"message", h: h)
+  if rooted:
+    let d=rtLast(a: chain, h: h)
+    let e=rtMint(r: r, d: d, frag: frag, edit h: h)
+    if e==0: return rtStr(s: b"router entry ids exhausted", edit h: h)
+    let ignored144=rtPut(a: r, key: b"tab", v: rtTab(r: d, h: h), edit h: h)
+    let ignored145=rtCut(a: tabs, n: 0, edit h: h)
+    let ignored146=rtAdd(a: tabs, v: rtNewTab(name: rtTab(r: d, h: h), stack: rtAdd(a: rtNew(kind: RT_LIST, edit h: h), v: e, edit h: h), edit h: h), edit h: h)
+    return 0
+  let first=rtAt(a: chain, i: 0, h: h)
+  let name=rtTab(r: first, h: h)
+  if rtLen(a: tabs, h: h)==0:
+    let roots=rtAt(a: t, i: 1, h: h)
+    let limit152=rtLen(a: roots, h: h)
+    for i in 0..<limit152:
+      let row=rtAt(a: roots, i: i, h: h)
+      var d=first
+      if not rtEq(a: rtName(row: first, h: h), b: rtName(row: rtRow(t: t, i: row, h: h), h: h), h: h): d=rtSeed(t: t, row: row, edit h: h)
+      let e=rtMint(r: r, d: d, frag: 0, edit h: h)
+      if e==0: return rtStr(s: b"router entry ids exhausted", edit h: h)
+      let ignored158=rtAdd(a: tabs, v: rtNewTab(name: rtName(row: d, h: h), stack: rtAdd(a: rtNew(kind: RT_LIST, edit h: h), v: e, edit h: h), edit h: h), edit h: h)
+  let err=rtSeat(t: t, r: r, name: name, edit h: h)
+  if err!=0: return err
+  let tab=rtFindTab(r: r, name: name, h: h)
+  let entries=rtNew(kind: RT_LIST, edit h: h)
+  for i in 0..<n:
+    let d=rtAt(a: chain, i: i, h: h)
+    let old=rtAt(a: rtStack(tab: tab, h: h), i: i, h: h)
+    let reuse=old!=0 and rtEq(a: rtUrl(e: old, h: h), b: rtUrl(e: d, h: h), h: h)
+    var fragment: u32=0
+    if reuse: fragment=rtFrag(e: old, h: h)
+    if i==n-1: fragment=frag
+    var e: u32=0
+    if reuse:
+      e=rtVisit(d: d, id: rtGet(a: old, key: b"id", h: h), frag: fragment, edit h: h)
+    else:
+      e=rtMint(r: r, d: d, frag: fragment, edit h: h)
+    if e==0: return rtStr(s: b"router entry ids exhausted", edit h: h)
+    let ignored176=rtAdd(a: entries, v: e, edit h: h)
+  let ignored177=rtPut(a: tab, key: b"stack", v: entries, edit h: h)
+  let ignored178=rtPut(a: r, key: b"tab", v: name, edit h: h)
+  return 0
+
+fn rtSameEntity(old, d, queries: u32, edit h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if not rtEq(a: rtName(row: old, h: h), b: rtName(row: d, h: h), h: h) or not rtSameParams(a: rtParams(e: old, h: h), b: rtParams(e: d, h: h), h: h): return false
+  let limit183=rtLen(a: queries, h: h)
+  for i in 0..<limit183:
+    let key=rtAt(a: queries, i: i, h: h)
+    let before=rtSearch(a: rtUrl(e: old, h: h), key: key, edit h: h)
+    let after=rtSearch(a: rtUrl(e: d, h: h), key: key, edit h: h)
+    if not rtEq(a: before, b: after, h: h): return false
+  return true
+
+fn rtRevisit(s, pos, frag: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let e=rtAt(a: s, i: pos, h: h)
+  let ignored192=rtSet(a: s, i: pos, v: rtVisit(d: e, id: rtGet(a: e, key: b"id", h: h), frag: frag, edit h: h), edit h: h)
+  return 0
+
+fn rtNavigate(t, r, verb, url, frag, queries: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let row=rtResolve(t: t, url: url, fallback: true, edit h: h)
+  if row==RT_NONE: return rtMsg(prefix: b"no route matches ", name: url, edit h: h)
+  let s=rtSelected(r: r, h: h)
+  let n=rtLen(a: s, h: h)
+  let old=rtLast(a: s, h: h)
+  if rtIs(a: verb, s: b"go", h: h):
+    for j in 0..<n:
+      let i=n-1-j
+      if rtEq(a: rtUrl(e: rtAt(a: s, i: i, h: h), h: h), b: url, h: h):
+        if j==0 or rtLen(a: frag, h: h)>0:
+          let ignored206=rtRevisit(s: s, pos: i, frag: frag, edit h: h)
+        let ignored207=rtCut(a: s, n: i+1, edit h: h)
+        return 0
+    let tabs=rtTabs(r: r, h: h)
+    let limit210=rtLen(a: tabs, h: h)
+    for j in 0..<limit210:
+      let tab=rtAt(a: tabs, i: j, h: h)
+      let other=rtStack(tab: tab, h: h)
+      if not rtEq(a: rtName(row: tab, h: h), b: rtTab(r: r, h: h), h: h) and rtLen(a: other, h: h)>0 and rtEq(a: rtUrl(e: rtLast(a: other, h: h), h: h), b: url, h: h):
+        if rtLen(a: frag, h: h)>0:
+          let ignored215=rtRevisit(s: other, pos: rtLen(a: other, h: h)-1, frag: frag, edit h: h)
+        let ignored216=rtPut(a: r, key: b"tab", v: rtName(row: tab, h: h), edit h: h)
+        return 0
+  if n==0: return rtStr(s: b"router has no selected stack", edit h: h)
+  let d=rtDest(name: rtName(row: rtRow(t: t, i: row, h: h), h: h), url: url, tab: rtTab(r: r, h: h), params: rtBind(t: t, row: row, url: url, edit h: h), edit h: h)
+  let replace=rtIs(a: verb, s: b"replace", h: h) or rtIs(a: verb, s: b"replace_entity", h: h)
+  if replace:
+    if n==1 and not rtEq(a: rtName(row: old, h: h), b: rtName(row: d, h: h), h: h): return rtStr(s: b"replace cannot change the tab's root route", edit h: h)
+    if rtSameEntity(old: old, d: d, queries: queries, edit h: h):
+      let ignored224=rtSet(a: s, i: n-1, v: rtVisit(d: d, id: rtGet(a: old, key: b"id", h: h), frag: frag, edit h: h), edit h: h)
+      return 0
+  else:
+    if rtEq(a: rtUrl(e: old, h: h), b: url, h: h): return rtRevisit(s: s, pos: n-1, frag: frag, edit h: h)
+  let e=rtMint(r: r, d: d, frag: frag, edit h: h)
+  if e==0: return rtStr(s: b"router entry ids exhausted", edit h: h)
+  if replace:
+    let ignored231=rtSet(a: s, i: n-1, v: e, edit h: h)
+  else:
+    let ignored233=rtAdd(a: s, v: e, edit h: h)
+  return 0
+
+fn rtPresentation(raw, width: u32) -> u32:
+  facets no_gc, fuel
+  if raw!=3: return raw
+  if not route_regular(width): return 1
+  return 0
+
+fn rtPop(t, s, step, verb: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=rtLen(a: s, h: h)
+  if rtIs(a: verb, s: b"dismiss_group", h: h):
+    if n==0: return rtStr(s: b"router has no selected tab", edit h: h)
+    for j in 0..<n:
+      let i=n-1-j
+      if rtId(e: rtAt(a: s, i: i, h: h), h: h)==rtU(a: rtGet(a: step, key: b"arg", h: h), h: h):
+        if i==0: return rtStr(s: b"cannot dismiss the tab root visit", edit h: h)
+        let ignored249=rtCut(a: s, n: i, edit h: h)
+        return 0
+    return rtStr(s: b"modal root visit not on the selected stack", edit h: h)
+  if rtIs(a: verb, s: b"dismiss", h: h):
+    for j in 1..<n:
+      let i=n-j
+      let idx=rtNamed(t: t, name: rtName(row: rtAt(a: s, i: i, h: h), h: h), edit h: h)
+      let raw=rtInt(a: rtAt(a: rtGet(a: step, key: b"presentations", h: h), i: idx, h: h), h: h)
+      let kind=rtPresentation(raw: raw, width: rtInt(a: rtGet(a: step, key: b"width", h: h), h: h))
+      if kind==1 or kind==2:
+        let ignored259=rtCut(a: s, n: i, edit h: h)
+        return 0
+  if n>1:
+    let ignored262=rtCut(a: s, n: n-1, edit h: h)
+  return 0
+
+fn rtApply(t, r, step: u32, checked: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let verb=rtGet(a: step, key: b"verb", h: h)
+  let arg=rtGet(a: step, key: b"arg", h: h)
+  if rtIs(a: verb, s: b"back", h: h) or rtIs(a: verb, s: b"dismiss", h: h) or rtIs(a: verb, s: b"dismiss_group", h: h):
+    return rtPop(t: t, s: rtSelected(r: r, h: h), step: step, verb: verb, edit h: h)
+  if rtIs(a: verb, s: b"select", h: h):
+    let err=rtSeat(t: t, r: r, name: arg, edit h: h)
+    if err!=0: return err
+    if rtEq(a: rtTab(r: r, h: h), b: arg, h: h):
+      let ignored274=rtCut(a: rtSelected(r: r, h: h), n: 1, edit h: h)
+    let ignored275=rtPut(a: r, key: b"tab", v: arg, edit h: h)
+    return 0
+  let rooted=rtIs(a: verb, s: b"root", h: h) or rtIs(a: verb, s: b"launch_rooted", h: h)
+  let url=rtCanonical(a: arg, edit h: h)
+  let frag=rtFragment(a: arg, edit h: h)
+  if rooted or rtLen(a: rtTabs(r: r, h: h), h: h)==0 or rtIs(a: verb, s: b"open", h: h):
+    return rtOpen(t: t, r: r, url: url, frag: frag, rooted: rooted, checked: checked, edit h: h)
+  var queries: u32=0
+  if rtIs(a: verb, s: b"replace_entity", h: h): queries=rtGet(a: step, key: b"queries", h: h)
+  return rtNavigate(t: t, r: r, verb: verb, url: url, frag: frag, queries: queries, edit h: h)
+
+fn rtValidate(t, r: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if rtNext(r: r, h: h)>=RT_LIMIT: return rtStr(s: b"restored router entry id counter out of bounds", edit h: h)
+  let tabs=rtTabs(r: r, h: h)
+  if rtLen(a: tabs, h: h)==0: return rtStr(s: b"restored router has no tabs", edit h: h)
+  if rtLen(a: rtSelected(r: r, h: h), h: h)==0: return rtStr(s: b"router has no selected stack", edit h: h)
+  let names=rtNew(kind: RT_LIST, edit h: h)
+  let ids=rtNew(kind: RT_LIST, edit h: h)
+  let limit293=rtLen(a: tabs, h: h)
+  for i in 0..<limit293:
+    let tab=rtAt(a: tabs, i: i, h: h)
+    let s=rtStack(tab: tab, h: h)
+    if rtLen(a: s, h: h)==0: return rtStr(s: b"restored router contains an empty tab stack", edit h: h)
+    if rtHas(a: names, v: rtName(row: tab, h: h), h: h): return rtStr(s: b"restored router contains duplicate tab names", edit h: h)
+    let ignored298=rtAdd(a: names, v: rtName(row: tab, h: h), edit h: h)
+    let limit299=rtLen(a: s, h: h)
+    for j in 0..<limit299:
+      let e=rtAt(a: s, i: j, h: h)
+      if rtId(e: e, h: h)>=rtNext(r: r, h: h): return rtStr(s: b"restored visit id is not strictly below next", edit h: h)
+      let limit302=rtLen(a: ids, h: h)
+      for k in 0..<limit302:
+        if rtU(a: rtAt(a: ids, i: k, h: h), h: h)==rtId(e: e, h: h): return rtStr(s: b"restored router contains duplicate visit ids", edit h: h)
+      let ignored304=rtAdd(a: ids, v: rtGet(a: e, key: b"id", h: h), edit h: h)
+      let url=rtUrl(e: e, h: h)
+      if not rtEq(a: url, b: rtCanonical(a: url, edit h: h), h: h): return rtStr(s: b"restored visit url is not canonical", edit h: h)
+      let row=rtResolve(t: t, url: url, fallback: true, edit h: h)
+      if row==RT_NONE: return rtStr(s: b"restored visit url matches no route", edit h: h)
+      if not rtEq(a: rtName(row: rtRow(t: t, i: row, h: h), h: h), b: rtName(row: e, h: h), h: h) or not rtSameParams(a: rtBind(t: t, row: row, url: url, edit h: h), b: rtParams(e: e, h: h), h: h):
+        return rtStr(s: b"restored visit does not match declared route", edit h: h)
+  return 0
+
+fn rtRestore(r: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if r==0: return rtFresh(next: 0, edit h: h)
+  let tabs=rtTabs(r: r, h: h)
+  let limit316=rtLen(a: tabs, h: h)
+  for i in 0..<limit316:
+    let s=rtStack(tab: rtAt(a: tabs, i: i, h: h), h: h)
+    let limit318=rtLen(a: s, h: h)
+    for j in 0..<limit318:
+      let e=rtAt(a: s, i: j, h: h)
+      let ignored320=rtSet(a: s, i: j, v: rtVisit(d: rtDest(name: rtName(row: e, h: h), url: rtUrl(e: e, h: h), tab: rtTab(r: e, h: h), params: rtSorted(a: rtParams(e: e, h: h), edit h: h), edit h: h), id: rtGet(a: e, key: b"id", h: h), frag: rtFrag(e: e, h: h), edit h: h), edit h: h)
+  return rtCandidate(r: r, edit h: h)
+
+fn rtRun(t, req, r: u32, checked: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var current=r
+  let trace=rtNew(kind: RT_LIST, edit h: h)
+  let steps=rtGet(a: req, key: b"steps", h: h)
+  let limit327=rtLen(a: steps, h: h)
+  for i in 0..<limit327:
+    let step=rtAt(a: steps, i: i, h: h)
+    let verb=rtGet(a: step, key: b"verb", h: h)
+    var draft=rtCandidate(r: current, edit h: h)
+    if rtIs(a: verb, s: b"launch", h: h) or rtIs(a: verb, s: b"launch_rooted", h: h): draft=rtFresh(next: 0, edit h: h)
+    if rtIs(a: verb, s: b"reset", h: h): draft=rtFresh(next: rtNext(r: current, h: h), edit h: h)
+    let msg=rtApply(t: t, r: draft, step: step, checked: checked, edit h: h)
+    var err: u32=0
+    if msg==0:
+      current=draft
+    else:
+      err=rtError(code: b"", row: RT_NONE, msg: msg, edit h: h)
+    let ignored339=rtAdd(a: trace, v: rtPair(a: rtNew(kind: RT_LIST, edit h: h), k: current, v: err, edit h: h), edit h: h)
+  return trace
+const RT_PLACEHOLDER_VISIT_BIT: u64=9223372036854775808
+const RT_COMPACT_MAX: u32=600
+
+fn rtField(a: u32, key: Slice[u8], h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return rtInt(a: rtGet(a: a, key: key, h: h), h: h)
+
+fn rtBit(v: bool) -> u32:
+  facets no_gc, fuel
+  if v: return 1
+  return 0
+
+fn rtMin(a, b: u32) -> u32:
+  facets no_gc, fuel
+  if a<b: return a
+  return b
+
+fn rtSat(a, b: u32) -> u32:
+  facets no_gc, fuel
+  if b>RT_NONE-a: return RT_NONE
+  return a+b
+
+fn rtHinge(req: u32, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let width=rtField(a: req, key: b"width", h: h)
+  let dual=rtBit(v: rtFlag(a: req, key: b"dual", h: h))
+  let sep=rtBit(v: rtFlag(a: req, key: b"separating", h: h))
+  return route_hinge(width: width,dual: dual,separating: sep,x: rtField(a: req, key: b"x", h: h),w: rtField(a: req, key: b"w", h: h))
+
+fn rtRect(rows, x, w: u32, visible: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let r=rtNew(kind: RT_LIST, edit h: h)
+  let ignored26=rtAdd(a: r, v: rtN(n: rtLen(a: rows, h: h), edit h: h), edit h: h)
+  let ignored27=rtPair(a: r, k: rtN(n: x, edit h: h), v: rtN(n: w, edit h: h), edit h: h)
+  return rtAdd(a: rows, v: rtAdd(a: r, v: rtBool(v: visible, edit h: h), edit h: h), edit h: h)
+
+fn rtRects(req, specs: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let ox=rtField(a: req, key: b"offset", h: h)
+  let width=rtField(a: req, key: b"outlet", h: h)
+  let rtl=rtFlag(a: req, key: b"rtl", h: h)
+  let n=rtMin(a: 3, b: rtLen(a: specs, h: h))
+  let rows=rtNew(kind: RT_LIST, edit h: h)
+  if n==0: return rows
+  if n==1: return rtRect(rows: rows, x: 0, w: width, visible: true, edit h: h)
+  let x=rtHinge(req: req, h: h)
+  let end=rtSat(a: x, b: rtField(a: req, key: b"w", h: h))
+  if x>ox and end<rtSat(a: ox, b: width):
+    let right=end-ox
+    if n==3:
+      let ignored43=rtRect(rows: rows, x: 0, w: 0, visible: false, edit h: h)
+    if rtl:
+      let ignored45=rtRect(rows: rows, x: right, w: width-right, visible: true, edit h: h)
+      return rtRect(rows: rows, x: 0, w: x-ox, visible: true, edit h: h)
+    let ignored47=rtRect(rows: rows, x: 0, w: x-ox, visible: true, edit h: h)
+    return rtRect(rows: rows, x: right, w: width-right, visible: true, edit h: h)
+  var used: u32=0
+  for i in 0..<n:
+    let spare=width-used
+    var w=spare
+    if i+1<n:
+      let reserve=n-1-i
+      var preferred: u32=320
+      if rtAt(a: specs, i: i, h: h)!=0: preferred=rtInt(a: rtAt(a: specs, i: i, h: h), h: h)
+      w=rtMin(a: preferred, b: spare-rtMin(a: spare, b: reserve))
+    var pos=used
+    if rtl: pos=spare-w
+    let ignored60=rtRect(rows: rows, x: pos, w: w, visible: true, edit h: h)
+    used+=w
+  return rows
+
+fn rtOpenSplit(req, row: u32, first: bool, h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let specs=rtGet(a: req, key: b"splits", h: h)
+  let limit66=rtLen(a: specs, h: h)
+  for i in 0..<limit66:
+    let spec=rtAt(a: specs, i: i, h: h)
+    if rtInt(a: rtAt(a: spec, i: 0, h: h), h: h)!=row: continue
+    if route_is_open(width: rtField(a: req, key: b"width", h: h),minimum: rtInt(a: rtAt(a: spec, i: 2, h: h), h: h),dual: rtFlag(a: req, key: b"dual", h: h)): return spec
+    if first: break
+  return 0
+
+fn rtDescendant(t, ancestor, row: u32, h: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  var current=row
+  let limit75=rtCount(t: t, h: h)
+  for i in 0..<limit75:
+    current=rtParent(t: t, i: current, h: h)
+    if current==RT_NONE: return false
+    if current==ancestor: return true
+  return false
+
+fn rtProject(t, r, req: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let width=rtField(a: req, key: b"width", h: h)
+  let ps=rtGet(a: req, key: b"presentations", h: h)
+  let tabs=rtTabs(r: r, h: h)
+  let rows=rtNew(kind: RT_LIST, edit h: h)
+  // Projection uses the last declaration of a repeated name, unlike
+  // path formatting. Keep this map separate from the published index.
+  let byName=rtNew(kind: RT_MAP, edit h: h)
+  var selected: u32=0
+  let limit87=rtCount(t: t, h: h)
+  for i in 0..<limit87:
+    let row=rtRow(t: t, i: i, h: h)
+    let replaced=rtInsert(a: byName, key: rtName(row: row, h: h), v: rtN(n: i, edit h: h), edit h: h)
+    if rtFlag(a: row, key: b"tab", h: h) and rtEq(a: rtName(row: row, h: h), b: rtTab(r: r, h: h), h: h): selected=i+1
+  let limit90=rtLen(a: tabs, h: h)
+  for j in 0..<limit90:
+    let tab=rtAt(a: tabs, i: j, h: h)
+    let active=rtEq(a: rtName(row: tab, h: h), b: rtTab(r: r, h: h), h: h)
+    var presented: u32=0
+    if active: presented=selected
+    let s=rtStack(tab: tab, h: h)
+    var modal: u32=0
+    var modalOrder: u32=0
+    var col: u32=0
+    var prev=RT_NONE
+    var owners: FixedArray[u32, 3]=fixed_new()
+    var orders: FixedArray[u32, 3]=fixed_new()
+    var tops: FixedArray[u32, 3]=fixed_new()
+    let limit103=rtLen(a: s, h: h)
+    for i in 0..<limit103:
+      let e=rtAt(a: s, i: i, h: h)
+      let id=rtGet(a: e, key: b"id", h: h)
+      let found=rtParam(a: byName, key: rtName(row: e, h: h), h: h)
+      var idx=RT_NONE
+      if found!=0: idx=rtInt(a: found, h: h)
+      var route: u32=0
+      if idx!=RT_NONE: route=idx+1
+      let kind=rtPresentation(raw: rtInt(a: rtAt(a: ps, i: idx, h: h), h: h), width: width)
+      if kind==1 or kind==2:
+        modal=id
+        modalOrder=0
+      var order: u32=0
+      var column: u32=0
+      if modal!=0:
+        order=modalOrder
+        modalOrder+=1
+      else:
+        if prev!=RT_NONE and idx!=RT_NONE:
+          if rtOpenSplit(req: req, row: prev, first: true, h: h)!=0 and (owners[col]==0 or owners[col]==prev+1) and rtDescendant(t: t, ancestor: prev, row: idx, h: h):
+            owners[col]=prev+1
+            col=rtMin(a: col+1, b: 2)
+        prev=idx
+        order=orders[col]
+        orders[col]=order+1
+        column=col
+      let top=active and i+1==rtLen(a: s, h: h)
+      if not active: order=0
+      let v=rtNew(kind: RT_LIST, edit h: h)
+      let ignored130=rtPair(a: v, k: id, v: rtN(n: route, edit h: h), edit h: h)
+      let ignored131=rtPair(a: v, k: rtN(n: presented, edit h: h), v: rtN(n: order, edit h: h), edit h: h)
+      let ignored132=rtPair(a: v, k: rtN(n: column, edit h: h), v: modal, edit h: h)
+      let ignored133=rtAdd(a: v, v: rtN(n: kind, edit h: h), edit h: h)
+      let ignored134=rtPair(a: v, k: rtBool(v: top, edit h: h), v: rtBool(v: not top, edit h: h), edit h: h)
+      let ignored135=rtAdd(a: rows, v: v, edit h: h)
+      if modal==0: tops[col]=v
+    if active and modal==0:
+      for k in 0..<3:
+        if tops[k]!=0:
+          let ignored140=rtSet(a: tops[k], i: 8, v: rtBool(v: false, edit h: h), edit h: h)
+  return rows
+
+fn rtLayout(req, r, projected: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var start: u32=0
+  var end: u32=0
+  let tabs=rtTabs(r: r, h: h)
+  let limit147=rtLen(a: tabs, h: h)
+  for i in 0..<limit147:
+    let tab=rtAt(a: tabs, i: i, h: h)
+    let n=rtLen(a: rtStack(tab: tab, h: h), h: h)
+    if rtEq(a: rtName(row: tab, h: h), b: rtTab(r: r, h: h), h: h):
+      end=rtMin(a: start+n, b: rtLen(a: projected, h: h))
+      break
+    start+=n
+  let specs=rtNew(kind: RT_LIST, edit h: h)
+  for j in 0..<3:
+    let ignored156=rtAdd(a: specs, v: 0, edit h: h)
+  var modal=false
+  var maxCol: u32=0
+  var last: u32=0
+  for i in start..<end:
+    let v=rtAt(a: projected, i: i, h: h)
+    if rtAt(a: v, i: 5, h: h)!=0:
+      modal=true
+      continue
+    last=v
+    let col=rtMin(a: rtInt(a: rtAt(a: v, i: 4, h: h), h: h), b: 2)
+    if col>maxCol: maxCol=col
+    let route=rtInt(a: rtAt(a: v, i: 1, h: h), h: h)
+    if route>0:
+      let spec=rtOpenSplit(req: req, row: route-1, first: false, h: h)
+      if spec!=0:
+        let ignored172=rtSet(a: specs, i: col, v: rtAt(a: spec, i: 1, h: h), edit h: h)
+  var placeholder: u32=0
+  let route=rtInt(a: rtAt(a: last, i: 1, h: h), h: h)
+  let col=rtInt(a: rtAt(a: last, i: 4, h: h), h: h)
+  if not modal and route>0 and col<2:
+    let spec=rtOpenSplit(req: req, row: route-1, first: false, h: h)
+    if spec!=0:
+      let ignored179=rtSet(a: specs, i: col, v: rtAt(a: spec, i: 1, h: h), edit h: h)
+      if col+1>maxCol: maxCol=col+1
+      if rtFlag(a: req, key: b"placeholder", h: h): placeholder=rtPair(a: rtNew(kind: RT_LIST, edit h: h), k: rtN(n: route, edit h: h), v: rtN(n: col+1, edit h: h), edit h: h)
+  let ignored182=rtCut(a: specs, n: maxCol+1, edit h: h)
+  let answer=rtNew(kind: RT_LIST, edit h: h)
+  let ignored184=rtPair(a: answer, k: projected, v: rtRects(req: req, specs: specs, edit h: h), edit h: h)
+  let ignored185=rtAdd(a: answer, v: placeholder, edit h: h)
+  return rtPair(a: answer, k: rtN(n: start, edit h: h), v: rtN(n: end, edit h: h), edit h: h)
+// Return positions for the Rust adapter's borrowed views. No references
+// into an input or an old workspace survive the synchronous call.
+fn rtBorrow(r, key: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let tab=rtFindTab(r: r, name: rtTab(r: r, h: h), h: h)
+  let tabs=rtTabs(r: r, h: h)
+  let s=rtStack(tab: tab, h: h)
+  let positions=rtNew(kind: RT_LIST, edit h: h)
+  let limit7=rtLen(a: s, h: h)
+  for i in 0..<limit7:
+    let p=rtParams(e: rtAt(a: s, i: i, h: h), h: h)
+    if rtLen(a: rtParam(a: p, key: key, h: h), h: h)>0:
+      let ignored10=rtAdd(a: positions, v: rtN(n: i, edit h: h), edit h: h)
+  let a=rtNew(kind: RT_LIST, edit h: h)
+  let ignored12=rtAdd(a: a, v: rtN(n: rtFind(a: tabs, pos: 0, c: tab, h: h), edit h: h), edit h: h)
+  return rtPair(a: a, k: rtN(n: rtLen(a: s, h: h), edit h: h), v: positions, edit h: h)
+
+fn rtNameRefs(t: u32, tabs: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let answer=rtNew(kind: RT_LIST, edit h: h)
+  if tabs:
+    let roots=rtAt(a: t, i: 1, h: h)
+    let limit19=rtLen(a: roots, h: h)
+    for i in 0..<limit19:
+      let ignored20=rtAdd(a: answer, v: rtN(n: rtAt(a: roots, i: i, h: h), edit h: h), edit h: h)
+    return answer
+  let seen=rtNew(kind: RT_LIST, edit h: h)
+  let limit23=rtCount(t: t, h: h)
+  for i in 0..<limit23:
+    let row=rtRow(t: t, i: i, h: h)
+    if rtFlag(a: row, key: b"notfound", h: h): continue
+    let raw=rtGet(a: row, key: b"pattern", h: h)
+    let limit27=rtLen(a: raw, h: h)
+    for j in 0..<limit27:
+      if rtAt(a: raw, i: j, h: h)!=58: continue
+      if j!=0 and rtAt(a: raw, i: j-1, h: h)!=47: continue
+      let end=rtFind(a: raw, pos: j, c: 47, h: h)
+      let name=rtSub(a: raw, lo: j+1, hi: end, edit h: h)
+      if rtHas(a: seen, v: name, h: h): continue
+      let ignored33=rtAdd(a: seen, v: name, edit h: h)
+      let span=rtAdd(a: rtNew(kind: RT_LIST, edit h: h), v: rtN(n: i, edit h: h), edit h: h)
+      let ignored35=rtAdd(a: answer, v: rtPair(a: span, k: rtN(n: j+1, edit h: h), v: rtN(n: end, edit h: h), edit h: h), edit h: h)
+  return answer
+
+fn rtExecute(t, req, op, a: u32, checked: bool, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if rtIs(a: op, s: b"tab_refs", h: h): return rtNameRefs(t: t, tabs: true, edit h: h)
+  if rtIs(a: op, s: b"name_refs", h: h): return rtNameRefs(t: t, tabs: false, edit h: h)
+  if rtIs(a: op, s: b"lookup", h: h): return rtOptional(i: rtResolve(t: t, url: rtCanonical(a: a, edit h: h), fallback: false, edit h: h), edit h: h)
+  if rtIs(a: op, s: b"publish", h: h):
+    h[6]=t
+    return rtOptional(i: rtAt(a: t, i: 7, h: h), edit h: h)
+  let r=rtRestore(r: rtGet(a: req, key: b"router", h: h), edit h: h)
+  if rtIs(a: op, s: b"borrow", h: h): return rtBorrow(r: r, key: a, edit h: h)
+  if rtIs(a: op, s: b"rects", h: h): return rtRects(req: req, specs: rtGet(a: req, key: b"specs", h: h), edit h: h)
+  if rtIs(a: op, s: b"project", h: h): return rtLayout(req: req, r: r, projected: rtProject(t: t, r: r, req: req, edit h: h), edit h: h)
+  if rtIs(a: op, s: b"layout", h: h): return rtLayout(req: req, r: r, projected: rtGet(a: req, key: b"projected", h: h), edit h: h)
+  if rtIs(a: op, s: b"run", h: h): return rtRun(t: t, req: req, r: r, checked: checked, edit h: h)
+  if rtIs(a: op, s: b"read", h: h): return rtRead(r: r, key: a, edit h: h)
+  if rtIs(a: op, s: b"validate", h: h):
+    let msg=rtValidate(t: t, r: r, edit h: h)
+    if msg==0: return 0
+    return rtError(code: b"", row: RT_NONE, msg: msg, edit h: h)
+  return rtTableRequest(req: req, t: t, op: op, a: a, edit h: h)
+
+fn rtFinish(value: u32, edit dst: Slice[u8], edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if h[5]!=0: return 0
+  let result=rtJson(root: value, edit h: h)
+  let n=rtLen(a: result, h: h)
+  if h[5]!=0 or n>dst.len or result==0: return 0
+  for i in 0..<n:
+    dst[i]=as_u8(rtAt(a: result, i: i, h: h))
+  return n
+
+// Only accept a private, unmodified region from a successful publication.
+// The caller lends a disposable copy. Counts are per request.
+@export_abi
+pub fn route_again(src: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if h.len<16 or h[6]==0 or h[4]>h.len: return 0
+  let t=h[6]
+  h[8]=0
+  let ignored73=rtSet(a: t, i: 10, v: 0, edit h: h)
+  let req=rtParse(src: src, edit h: h)
+  if h[5]!=0 or h[req]!=RT_MAP: return 0
+  let value=rtExecute(t: t, req: req, op: rtGet(a: req, key: b"op", h: h), a: rtGet(a: req, key: b"arg", h: h), checked: true, edit h: h)
+  h[7]=rtAt(a: t, i: 10, h: h)
+  return rtFinish(value: value, edit dst: dst, edit h: h)
+fn rtRequest(req: u32, edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let op=rtGet(a: req, key: b"op", h: h)
+  let a=rtGet(a: req, key: b"arg", h: h)
+  if rtIs(a: op, s: b"scalars", h: h):
+    let width=rtField(a: req, key: b"width", h: h)
+    let regular=route_regular(width: width)
+    let open=route_is_open(width: width, minimum: rtField(a: req, key: b"minimum", h: h), dual: rtFlag(a: req, key: b"dual", h: h))
+    let answer=rtNew(kind: RT_LIST, edit h: h)
+    let pair=rtPair(a: answer, k: rtN(n: rtHinge(req: req, h: h), edit h: h), v: rtBool(v: regular, edit h: h), edit h: h)
+    return rtPair(a: pair, k: rtN(n: route_default_width(regular: regular), edit h: h), v: rtBool(v: open, edit h: h), edit h: h)
+  if rtIs(a: op, s: b"canonical", h: h): return rtCanonical(a: a, edit h: h)
+  if rtIs(a: op, s: b"location", h: h): return rtIncoming(a: a, edit h: h)
+  if rtIs(a: op, s: b"fragment", h: h): return rtFragment(a: a, edit h: h)
+  if rtIs(a: op, s: b"component", h: h): return rtComponent(a: a, edit h: h)
+  if rtIs(a: op, s: b"fragment_id", h: h): return rtLoc(mode: 7, a: a, key: 0, tmpl: 0, edit h: h)
+  if rtIs(a: op, s: b"search", h: h): return rtSearch(a: a, key: rtGet(a: req, key: b"name", h: h), edit h: h)
+  if rtIs(a: op, s: b"protocol", h: h): return rtProtocol(a: a, protocol: rtGet(a: req, key: b"name", h: h), tmpl: rtGet(a: req, key: b"template", h: h), edit h: h)
+  if rtIs(a: op, s: b"params_map", h: h): return rtSorted(a: a, edit h: h)
+  if rtIs(a: op, s: b"entry_location", h: h): return rtLocation(url: rtUrl(e: a, h: h), frag: rtFrag(e: a, h: h), edit h: h)
+  if rtIs(a: op, s: b"segment", h: h):
+    let enc=rtSegment(a: a, edit h: h)
+    if enc==0: return rtPathError(msg: rtStr(s: b"a path parameter cannot be empty, `.` or `..`", edit h: h), edit h: h)
+    return enc
+  if rtIs(a: op, s: b"insert", h: h):
+    let old=rtInsert(a: a, key: rtName(row: req, h: h), v: rtGet(a: req, key: b"value", h: h), edit h: h)
+    return rtPair(a: rtNew(kind: RT_LIST, edit h: h), k: old, v: a, edit h: h)
+  if rtIs(a: op, s: b"slot", h: h):
+    let key=rtName(row: req, h: h)
+    let p=rtLower(a: a, key: key, h: h)
+    return rtPair(a: rtNew(kind: RT_LIST, edit h: h), k: rtN(n: p/2, edit h: h), v: rtBool(v: p<rtLen(a: a, h: h) and rtEq(a: rtAt(a: a, i: p, h: h), b: key, h: h), edit h: h), edit h: h)
+  let t=rtTable(table: rtGet(a: req, key: b"table", h: h), edit h: h)
+  let checked=rtFlag(a: req, key: b"checked", h: h) or rtFlag(a: req, key: b"indexed", h: h)
+  if checked:
+    let err=rtCheck(t: t, edit h: h)
+    h[8]=rtAt(a: t, i: 9, h: h)
+    if err!=0: return err
+  if rtFlag(a: req, key: b"indexed", h: h):
+    let ignored26=rtIndex(t: t, launch: true, edit h: h)
+  if rtFlag(a: req, key: b"pattern_index", h: h):
+    let ignored28=rtIndex(t: t, launch: false, edit h: h)
+  let result=rtExecute(t: t, req: req, op: op, a: a, checked: checked, edit h: h)
+  h[7]=rtAt(a: t, i: 10, h: h)
+  return result
+
+@export_abi
+pub fn route_run(src: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not rtInit(edit h: h): return 0
+  let req=rtParse(src: src, edit h: h)
+  if h[5]!=0 or h[req]!=RT_MAP: return 0
+  let value=rtRequest(req: req, edit h: h)
+  return rtFinish(value: value, edit dst: dst, edit h: h)
+
+// The adapter asks for this answer with a separate fixed reserve only
+// after exhausting its retry budget. Never publish a partial table.
+@export_abi
+pub fn route_capacity(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let msg: Slice[u8]=b"{\"code\":\"route-capacity\",\"route\":0,\"message\":\"route workspace exhausted\"}"
+  if dst.len<msg.len: return 0
+  for i in 0..<msg.len:
+    dst[i]=msg[i]
+  return msg.len

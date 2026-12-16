@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+header.lsrk	5	1	!=	==	refused	1	if sa_compare(a: b.take(8), b: SW_MAGIC)!=0: return SW_NONE
+header.lsrk	6	1	b.read_u32_le(12)!=sw_checksum(prior: 0, bytes: b.take(12))	false	refused	3	if b.read_u32_le(12)!=sw_checksum(prior: 0, bytes: b.take(12)): return SW_NONE
+header.lsrk	12	1	v==SW_NONE	true	refused	1	if v==SW_NONE: return SW_BAD_HEADER
+header.lsrk	13	1	!=	==	refused	2	if v!=version: return SW_UNSUPPORTED+v
+header.lsrk	15	1	and	or	refused	2	if kind==2 or (kind==3 and b[11]==12):
+header.lsrk	15	1	or	and	refused	1	if kind==2 or (kind==3 and b[11]==12):
+header.lsrk	15	1	kind==2 or (kind==3 and b[11]==12)	false	refused	2	if kind==2 or (kind==3 and b[11]==12):
+header.lsrk	15	1	kind==2 or (kind==3 and b[11]==12)	true	refused	2	if kind==2 or (kind==3 and b[11]==12):
+header.lsrk	18	1	b[11]!=0	true	refused	2	if b[11]!=0: return SW_BAD_TEAR
+header.lsrk	25	1	kind>255	true	refused	1	if kind>255: return kind
+header.lsrk	25	1	>	>=	refused	2	if kind>255: return kind
+header.lsrk	25	1	kind>255	false	refused	2	if kind>255: return kind
+header.lsrk	32	1	b.len!=size	true	refused	3	if b.len!=size: return false
+header.lsrk	32	1	false	true	refused	2	if b.len!=size: return false
+header.lsrk	34	1	==	!=	refused	2	if kind==2 or kind==5 or kind==6: version=SW_VERSION
+header.lsrk	34	1	or	and	refused	1	if kind==2 or kind==5 or kind==6: version=SW_VERSION
+header.lsrk	34	1	==	!=	refused	2	if kind==2 or kind==5 or kind==6: version=SW_VERSION
+header.lsrk	34	1	==	!=	refused	2	if kind==2 or kind==5 or kind==6: version=SW_VERSION
+header.lsrk	35	1	!=	==	refused	1	if sw_version_kind(b:, version:)!=kind: return false
+header.lsrk	36	1	not sw_zero(b:, pos: used, end: size-4)	false	refused	1	if not sw_zero(b:, pos: used, end: size-4): return false
+header.lsrk	42	1	==	!=	refused	2	return b.read_u32_le(size-4)==sw_crc32(prior: 0, bytes: b.take(size-4))
+header.lsrk	47	1	dst.len<64	true	refused	2	if dst.len<64: return false
+header.lsrk	60	1	or	and	refused	2	if ids.len<4 or not sw_valid(b:, kind: 4, size: 64, used: 52): return SW_BAD_SELECTOR
+header.lsrk	61	1	!=	==	refused	2	if b.read_u32_le(48)!=2: return SW_BAD_SELECTOR
+header.lsrk	61	1	b.read_u32_le(48)!=2	false	refused	2	if b.read_u32_le(48)!=2: return SW_BAD_SELECTOR
+header.lsrk	62	1	<	<=	refused	1	for i in 0..<4:
+header.lsrk	72	1	values	false	refused	2	if values: dst[16]=1
+header.lsrk	76	1	==	!=	refused	2	return sw_seal(edit dst:, end: c, enclosing: true)==64
+header.lsrk	80	1	!=	==	refused	2	if b.len<SW_RUN_HEADER or sw_version_kind(b:, version: 2)!=3: return false
+header.lsrk	86	1	<	<=	refused	1	if b.len<SW_RUN_HEADER: return SW_RUN_SHORT
+header.lsrk	87	1	not sw_run_covered(b)	false	refused	2	if not sw_run_covered(b): return SW_RUN_INVALID
+header.lsrk	89	1	!=	==	refused	1	if sw_u64_at(b:, pos: 36)!=lo or sw_u64_at(b:, pos: 44)!=hi or sw_u64_at(b:, pos: 52)!=id: return SW_RUN_ID
+header.lsrk	89	1	sw_u64_at(b:, pos: 36)!=lo or sw_u64_at(b:, pos: 44)!=hi or sw_u64_at(b:, pos: 52)!=id	true	refused	2	if sw_u64_at(b:, pos: 36)!=lo or sw_u64_at(b:, pos: 44)!=hi or sw_u64_at(b:, pos: 52)!=id: return SW_RUN_ID
+header.lsrk	90	1	==	!=	refused	3	if (b[16]==1)!=values: return SW_RUN_KIND
+header.lsrk	96	1	<	<=	refused	2	if list_runs<4 or list_runs>as_u64(SW_MAX_RUNS): return 2
+header.lsrk	96	1	or	and	refused	2	if list_runs<4 or list_runs>as_u64(SW_MAX_RUNS): return 2
+header.lsrk	96	1	list_runs<4 or list_runs>as_u64(SW_MAX_RUNS)	true	refused	1	if list_runs<4 or list_runs>as_u64(SW_MAX_RUNS): return 2
+header.lsrk	97	1	backpressure_bytes<=SA_MAX_BATCH_BYTES	true	refused	1	if backpressure_bytes<=SA_MAX_BATCH_BYTES: return 3
+header.lsrk	104	1	kind==2 or kind==5 or kind==6	false	refused	1	if kind==2 or kind==5 or kind==6: version=as_u8(SW_VERSION)
+header.lsrk	104	1	or	and	refused	3	if kind==2 or kind==5 or kind==6: version=as_u8(SW_VERSION)

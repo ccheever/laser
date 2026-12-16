@@ -10,6 +10,8 @@ if not overlay.exists():
 else:
     shutil.copyfile(tree/'contract/lower/src/collection.rs',overlay/'contract/lower/src/collection.rs')
 lower=overlay/'contract/lower/src'
+for name in ["lib.rs","asserts.rs"]:
+    shutil.copyfile(tree/"contract/lower/src"/name,lower/name)
 sys.path.insert(0,str(adapter.parent))
 from frontend import install as install_types
 types=overlay/'contract/types/src'
@@ -29,7 +31,8 @@ from install import install
 install(lower)
 shutil.copyfile(adapter/'origin.rs',lower/'origin.rs')
 shutil.copyfile(adapter/'actions.rs',lower/'origin/actions.rs')
-shutil.copyfile(adapter/'edges.rs',lower/'origin/abi_edges.rs')
+(lower/'origin/abi_edges.rs').write_text((adapter/'edges.rs').read_text()+
+    '\nuse crate as lower;\n#[test]\n'+(adapter/'live.rs').read_text())
 # Keep the original module intact. Replay the same tests a second time
 # through the alternate helper bindings, with byte-identical assertions.
 original=(lower/'origin/work.rs').read_text()

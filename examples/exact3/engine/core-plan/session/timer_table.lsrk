@@ -1,0 +1,35 @@
+fn cp_session_timer_table(edit rows: Arena[u64], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len==0 or msg[0]>0xffffffff: return 8
+	let index=as_u32(msg[0])
+	if op==129:
+		if index==0: return 8
+		if not cp_timer_reset(edit rows:, count: index): return 6
+		return 0
+	if rows.len==0: return 8
+	if op==130 or op==133:
+		if args.len!=7 or not cp_clocks_valid(s: args): return 8
+		let update=CpTimerEdit(index:, slot: cp_timer_slot(words: args))
+		if op==130:
+			if not cp_timer_adjust(edit rows:, update:): return 8
+			return 0
+		if not cp_timer_stage(edit rows:, update:, key:): return 8
+		return 0
+	if op==131:
+		if msg.len<8: return 8
+		return cp_timer_read(rows:, index:, edit dst: msg)
+	if op==132:
+		if not cp_timer_begin(edit rows:): return 6
+		return 0
+	if op==134:
+		let changes=cp_timer_seal(edit rows:)
+		if changes==0xffffffff: return 6
+		msg[0]=as_u64(changes)
+		return 0
+	if op==135:
+		if not cp_timer_publish(edit rows:, changes: index): return 8
+		return 0
+	if op==136:
+		if not cp_timer_discard(edit rows:): return 8
+		return 0
+	return 8

@@ -1,2 +1,7 @@
 file	line	was	became	reason
-structure.lsrk	6	<	<=	The extra assignment on equality writes n back to itself when selecting the shorter length.
+candidate.lsrk	10	<	<=	The comparison runs only when the two minor keys differ.
+candidate.lsrk	11	<	<=	Ordinal is the unique index assigned at append. Heap comparisons always compare two different elements.
+candidate.lsrk	65	and	or	The private comparator receives only two checked ten-word prefixes of a 21-word packet. Both lengths are always ten.
+media.lsrk	17	packed==18446744073709551615	false	Both halves of the sentinel are u32::MAX. The following range check rejects their overflowing sum.
+media.lsrk	17	18446744073709551615	18446744073709551614	The two possible sentinels both have first=u32::MAX and a positive count. The next guard rejects both.
+media.lsrk	20	words[4]==0	false	Length is already at least seven. The companion wrapper delegates to ce_image_sizes on exactly this zero tag.

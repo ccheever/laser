@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+publication.lsrk	23	1	not web_files_load(edit index:, edit bytes:, flat: prior)	false	refused	8	if not web_files_load(edit index:, edit bytes:, flat: prior): return -3
+publication.lsrk	25	1	kind==0	false	refused	10	if kind==0:
+publication.lsrk	25	1	kind==0	true	refused	8	if kind==0:
+publication.lsrk	27	1	kind==1	true	refused	8	else if kind==1:
+publication.lsrk	29	1	kind==2	true	refused	8	else if kind==2:
+publication.lsrk	45	1	not web_files_load(edit index:, edit bytes:, flat: prior)	false	refused	9	if not web_files_load(edit index:, edit bytes:, flat: prior): return -3
+publication.lsrk	60	1	>=	>	SURVIVED	9	if count>=0: info[0]=as_u32(n)
+publication.lsrk	69	1	<	<=	refused	1	for i in 0..<name.len:
+publication.lsrk	86	1	or	and	refused	11	else if status[i]!=1 or late==0 or end!=at: return -3
+publication.lsrk	101	1	not web_modules_keyed_file(edit index: files, edit bytes: output, prefix:, name:, content: contents.tail(value.start).take(value.count))	false	refused	15	if not web_modules_keyed_file(edit index: files, edit bytes: output, prefix:, name:, content: contents.tail(value.start).take(value.count)): return -4
+publication.lsrk	112	1	offsets.len!=status.len or status.len>ends.len or late>1	false	refused	13	if offsets.len!=status.len or status.len>ends.len or late>1: return -3
+publication.lsrk	113	1	not	(removed)	refused	11	if not web_modules_valid(dir) or not web_modules_table(data: names, ends:): return -2
+publication.lsrk	127	1	web_files_insert(edit index: files, edit bytes: output, path: marker, content: value)==web_files_none()	false	refused	11	if web_files_insert(edit index: files, edit bytes: output, path: marker, content: value)==web_files_none(): return -4
+publication.lsrk	133	1	done<0	true	refused	8	if done<0: return done
+publication.lsrk	133	1	<	<=	refused	8	if done<0: return done
+publication.lsrk	136	1	size<0	true	refused	8	if size<0: return size

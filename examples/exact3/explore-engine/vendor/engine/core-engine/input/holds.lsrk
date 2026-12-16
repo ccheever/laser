@@ -1,0 +1,120 @@
+from "input_records.lsrk" import CeInputHold
+
+fn ce_input_hold_lower(rows:Arena[CeInputHold],node:u32) -> u32:
+	var low:u32=0
+	var high=rows.len
+	while low<high:
+		let mid=low+((high-low)/2)
+		if rows.at(mid).node<node: low=mid+1
+		else: high=mid
+	return low
+
+fn ce_input_hold_fits(width,used:u32) -> bool:
+	return width!=4294967295 and width<=4294967295-used
+
+fn ce_input_shrink(edit pool:Arena[u8],used:u32) -> unit:
+	while pool.len>used: pool.pop()
+
+// Rows and UTF-8 bytes survive turns. Size zero is absent and size one
+// is a present empty string. Byte ranges follow the sorted row order.
+owner CeInputHolds:
+	rows:Arena[CeInputHold]=arena_new(0)
+	bytes:Arena[u8]=arena_new(0)
+	held:bool=false
+
+	fn compare_text() -> bool:
+		return held or rows.len!=0
+
+	fn count() -> u32:
+		return rows.len
+
+	fn identity(index:u32) -> u64:
+		let row=rows.at(index)
+		return (as_u64(row.generation)<<32)|as_u64(row.node)
+
+	fn status(node,generation,interaction:u32) -> u32:
+		let i=ce_input_hold_lower(rows:,node:)
+		if i==rows.len: return 0
+		let row=rows.at(i)
+		if row.node!=node: return 0
+		if row.generation==generation and row.interaction==interaction: return 2
+		return 3
+
+	fn size_at(index:u32) -> u32:
+		return rows.at(index).size
+
+	fn read_text(index:u32,edit dst:Slice[u8]) -> bool:
+		let row=rows.at(index)
+		if row.size==0 or dst.len!=row.size-1: return false
+		for i in 0..<dst.len: dst[i]=bytes.at(row.start+i)
+		return true
+
+	fn acquire(node,generation,interaction:u32,present:bool,text:Slice[u8]) -> u32:
+		let at=ce_input_hold_lower(rows:,node:)
+		if at<rows.len:
+			let old=rows.at(at)
+			if old.node==node:
+				if old.generation==generation and old.interaction==interaction: return 2
+				return 3
+		var width:u32=0
+		var size:u32=0
+		if present:
+			if not ce_input_hold_fits(width:text.len,used:bytes.len): return 0
+			width=text.len
+			size=width+1
+		let n=rows.len
+		let used=bytes.len
+		var start=used
+		if at<n: start=rows.at(at).start
+		let row=CeInputHold(node:,generation:,interaction:,start:,size:)
+		if not rows.push(row): return 0
+		for i in 0..<width:
+			if not bytes.push(0):
+				ce_input_shrink(edit pool:bytes,used:)
+				rows.pop()
+				return 0
+		var j=used
+		while j>start:
+			j-=1
+			bytes[j+width]=bytes.at(j)
+		for i in 0..<width: bytes[start+i]=text[i]
+		var k=n
+		while k>at:
+			var next=rows.at(k-1)
+			next.start+=width
+			rows[k]=next
+			k-=1
+		rows[at]=row
+		return 1
+
+	// Cancellation leaves the comparison latch unchanged until publication.
+	fn release(retired:Slice[u32],published:bool) -> bool:
+		for i in 0..<retired.len:
+			let at=ce_input_hold_lower(rows:,node:retired[i])
+			if at==rows.len: continue
+			let row=rows.at(at)
+			if row.node!=retired[i]: continue
+			var width:u32=0
+			if row.size!=0: width=row.size-1
+			let used=bytes.len-width
+			for j in row.start..<used: bytes[j]=bytes.at(j+width)
+			ce_input_shrink(edit pool:bytes,used:)
+			for k in at+1..<rows.len:
+				var next=rows.at(k)
+				next.start-=width
+				rows[k-1]=next
+			rows.pop()
+		if published: held=rows.len!=0
+		return true
+
+	fn occupied() -> u32:
+		return bytes.len
+
+	// Scroll uses a separate instance keyed by plan slot. Compare the
+	// canonical journal bytes, which also fold equal numeric zeroes.
+	fn differs(index:u32,text:Slice[u8]) -> bool:
+		let row=rows.at(index)
+		if row.size==0 or row.size-1!=text.len: return true
+		for i in 0..<text.len:
+			if bytes.at(row.start+i)!=text[i]: return true
+		return false

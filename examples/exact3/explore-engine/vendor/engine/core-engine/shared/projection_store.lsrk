@@ -1,0 +1,97 @@
+from "types.lsrk" import CeDevStyleSnapshot
+
+// Builder tables are snapshot-local. Only immutable products of the
+// build survive publication. Keyframes, links and ops are scratch.
+pub record CeDevBuilder:
+	plan: u32
+	index: u32
+	eval: u32
+	ops: u32
+	views: u32
+	frames: u32
+	tokens: u32
+	collections: u32
+	regions: u32
+	journal: u32
+	keyframes: u32
+	published: u32
+
+pub record CeDevSlotLink:
+	prev: u32
+	definition: u32
+	arm: u32
+	has_arm: u32
+	leaf: u32
+	caller: u32
+	has_caller: u32
+
+pub record CeSnapshotOwner:
+	image: CeDevStyleSnapshot
+	eval: u32
+	journal: u32
+	pairs: u32
+	dark: u8
+
+pub record CeSnapshotPair:
+	node: u32
+	view: u32
+
+pub fn ce_builder_new(plan, index, eval, ops, views, frames, tokens, collections, regions, journal, keyframes: u32) -> CeDevBuilder:
+	return CeDevBuilder(plan:,index:,eval:,ops:,views:,frames:,tokens:,collections:,regions:,journal:,keyframes:,published:0)
+
+pub fn ce_builder_op(builder: CeDevBuilder, edit ops: Arena[u32], handle: u32) -> bool:
+	requires handle>0 and builder.published==0
+	return ops.push(handle)
+
+// Persist the caller chain. Entering a slot uses prev as the new head,
+// exactly excluding the matched link and all later callee links.
+pub fn ce_slot_enter(edit links: Arena[CeDevSlotLink], item: CeDevSlotLink) -> u32:
+	requires item.prev<=links.len and item.has_arm<=1 and item.has_caller<=1
+	if not links.push(item): return 0
+	return links.len
+
+pub fn ce_slot_find(edit links: Arena[CeDevSlotLink], head, definition: u32) -> u32:
+	facets fuel
+	requires head<=links.len
+	var id=head
+	while id!=0:
+		let row=links.at(id-1)
+		if row.definition==definition:
+			if row.has_arm==0: return 0
+			return id
+		id=row.prev
+	return 0
+
+pub fn ce_slot_caller(edit links: Arena[CeDevSlotLink], id: u32) -> CeDevSlotLink:
+	requires id>0 and id<=links.len
+	return links.at(id-1)
+
+// A static snapshot pairs each view with itself. For the live projection
+// append only matches already selected by ce_style_snapshot.
+pub fn ce_snapshot_pair(edit pairs: Arena[CeSnapshotPair], node, view: u32) -> bool:
+	requires view>0
+	return pairs.push(CeSnapshotPair(node:,view:))
+
+pub fn ce_snapshot_view(edit pairs: Arena[CeSnapshotPair], node: u32) -> u32:
+	facets fuel
+	for i in 0..<pairs.len:
+		let row=pairs.at(i)
+		if row.node==node: return row.view
+	return 0
+
+pub fn ce_snapshot_node(edit pairs: Arena[CeSnapshotPair], view: u32) -> u32:
+	facets fuel
+	for i in 0..<pairs.len:
+		let row=pairs.at(i)
+		if row.view==view: return row.node
+	return view
+
+// Do not expose the owner before the tree's apply operation succeeds.
+// An empty operation list requires no apply call.
+pub fn ce_builder_publish(edit builder: CeDevBuilder, edit snapshots: Arena[CeSnapshotOwner], edit ops: Arena[u32], tree, roots, pairs, reads: u32, applied: bool) -> u32:
+	if builder.published!=0 or tree==0 or (ops.len!=0 and not applied): return 0
+	let image=CeDevStyleSnapshot(plan:builder.plan,tree:,roots:,views:builder.views,regions:builder.regions,frames:builder.frames,tokens:builder.tokens,collections:builder.collections,reads:)
+	let owner=CeSnapshotOwner(image:,eval:builder.eval,journal:builder.journal,pairs:,dark:0)
+	if not snapshots.push(owner): return 0
+	builder.published=snapshots.len
+	return snapshots.len

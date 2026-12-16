@@ -1,0 +1,155 @@
+pub fn test_command_budget() -> bool:
+	if not ns_hand(commands:1024,done:0,n:0): return false
+	if not ns_hand(commands:1024,done:8,n:8): return false
+	if ns_hand(commands:1024,done:8,n:9): return false
+	if ns_hand(commands:1025,done:0,n:0): return false
+	return ns_hand(commands:1,done:2,n:1024)
+
+pub fn test_lifecycle() -> bool:
+	if ns_system(opening:true,joins:false)!=0: return false
+	if ns_system(opening:true,joins:true)!=2: return false
+	if ns_system(opening:false,joins:true)!=1: return false
+	if ns_pause_error(failed:false,kept:false): return false
+	if ns_pause_error(failed:true,kept:true): return false
+	if not ns_pause_error(failed:true,kept:false): return false
+	if ns_platform(xrun:true,denied:false) or ns_platform(xrun:false,denied:true): return false
+	if not ns_platform(xrun:false,denied:false): return false
+	if ns_started(current:0,generation:1,ok:true): return false
+	return ns_started(current:0,generation:1,ok:false) and ns_started(current:1,generation:1,ok:true)
+
+pub fn test_recording() -> bool:
+	if ns_record(pausable:false,on:true,active:false)!=0: return false
+	if ns_record(pausable:false,on:false,active:true)!=2: return false
+	if ns_call(format:false,paused:false,active:true,closing:true)!=0: return false
+	if ns_call(format:true,paused:false,active:true,closing:true)!=1: return false
+	if ns_call(format:true,paused:false,active:false,closing:false)!=0: return false
+	if ns_call(format:true,paused:false,active:false,closing:true)!=2: return false
+	if ns_keep(before:7,after:9,frames:4,channels:6)!=12: return false
+	if ns_keep(before:8,after:19,frames:3,channels:2)!=6: return false
+	return ns_accept(current:3,generation:3) and not ns_accept(current:3,generation:1)
+
+pub fn test_queue() -> bool:
+	if ns_send(sent:9,taken:5,cap:4,waits:false,frees:false,alone:false)!=0: return false
+	if ns_send(sent:0,taken:0,cap:1,waits:false,frees:true,alone:true)!=3: return false
+	if ns_send(sent:0,taken:0,cap:1,waits:false,frees:false,alone:true)!=1: return false
+	if ns_send(sent:0,taken:0,cap:1,waits:false,frees:true,alone:false)!=1: return false
+	if not ns_open(queued:false,retry:0,suspended:false): return false
+	if ns_open(queued:true,retry:0,suspended:false): return false
+	if ns_open(queued:false,retry:1,suspended:false): return false
+	if ns_open(queued:false,retry:0,suspended:true): return false
+	if ns_retry(0)!=0 or ns_retry(120)!=119 or ns_retry(1)!=0: return false
+	if ns_end(tick:3,late:true)!=4 or ns_end(tick:3,late:false)!=3: return false
+	if ns_suspend(on:true,queued:true)!=3 or ns_suspend(on:false,queued:false)!=0: return false
+	if ns_action(suspended:true,unsuspended:true) or ns_action(suspended:false,unsuspended:false): return false
+	if not ns_action(suspended:true,unsuspended:false): return false
+	if ns_told(current:2,generation:1,untagged:false,queued:true,ready:true,event:1,reported:false,panic_loss:false)!=0: return false
+	if ns_told(current:2,generation:1,untagged:true,queued:true,ready:true,event:1,reported:false,panic_loss:true)!=5: return false
+	if ns_told(current:2,generation:2,untagged:false,queued:false,ready:false,event:1,reported:false,panic_loss:true)!=0: return false
+	if ns_told(current:2,generation:2,untagged:false,queued:true,ready:true,event:2,reported:false,panic_loss:false)!=0: return false
+	if ns_told(current:2,generation:2,untagged:false,queued:false,ready:false,event:2,reported:false,panic_loss:false)!=0: return false
+	if ns_told(current:2,generation:2,untagged:false,queued:true,ready:false,event:3,reported:false,panic_loss:false)!=3: return false
+	return ns_told(current:2,generation:2,untagged:false,queued:true,ready:false,event:3,reported:true,panic_loss:false)==4
+
+pub fn test_buffers() -> bool:
+	var a:FixedArray[f32,2]=fixed_new()
+	var b:FixedArray[f32,3]=fixed_new()
+	b[2]=1.0
+	if ns_mix(planar:a.as_slice(),edit dst:b.as_mut_slice(),channels:0,stride:1,silent:false,swap:false,suspended:false): return false
+	if ns_mix(planar:a.as_slice(),edit dst:b.as_mut_slice(),channels:1,stride:0,silent:false,swap:false,suspended:false): return false
+	if ns_mix(planar:a.as_slice(),edit dst:b.as_mut_slice(),channels:1,stride:1,silent:false,swap:false,suspended:false): return false
+	if not ns_mix(planar:a.as_slice(),edit dst:b.as_mut_slice(),channels:2,stride:1,silent:false,swap:false,suspended:false): return false
+	if b[2]!=1.0: return false
+	if not ns_mix(planar:a.as_slice(),edit dst:b.as_mut_slice(),channels:1,stride:1,silent:false,swap:false,suspended:true): return false
+	if b[2]!=0.0: return false
+	if ns_count(group:0,index:4)!=4 or ns_count(group:1,index:2)!=36: return false
+	if ns_count(group:2,index:3)!=43 or ns_count(group:3,index:0)!=46: return false
+	if ns_stride(arrived:9,next:2,backlog:false)!=1: return false
+	if ns_stride(arrived:1,next:2,backlog:true)!=1: return false
+	if ns_stride(arrived:4,next:2,backlog:true)!=1: return false
+	return ns_stride(arrived:5,next:2,backlog:true)==2
+
+pub fn test_launch() -> bool:
+	var a:FixedArray[u8,96]=fixed_new()
+	var b:FixedArray[f32,2]=fixed_new()
+	var c:FixedArray[u64,2]=fixed_new()
+	let n=ns_launch(edit text:a.as_mut_slice(),edit size:b.as_mut_slice(),edit args:c.as_mut_slice())
+	let s=b"Sounding\x00gust\x00Space\x00right\x00ArrowRight\x00left\x00ArrowLeft"
+	if n!=s.len or not a.as_slice().eq_at(0,s): return false
+	if b[0]!=544.0 or b[1]!=544.0: return false
+	return c[0]==0x00d21f705eed0001 and c[1]==64
+
+pub fn test_window_capacity() -> bool:
+	var a:FixedArray[u8,51]=fixed_new()
+	var b:FixedArray[f32,2]=fixed_new()
+	var c:FixedArray[u64,2]=fixed_new()
+	if ns_launch(edit text:a.as_mut_slice().take_mut(50),edit size:b.as_mut_slice(),edit args:c.as_mut_slice())!=0: return false
+	if ns_launch(edit text:a.as_mut_slice(),edit size:b.as_mut_slice().take_mut(1),edit args:c.as_mut_slice())!=0: return false
+	if ns_launch(edit text:a.as_mut_slice(),edit size:b.as_mut_slice(),edit args:c.as_mut_slice().take_mut(1))!=0: return false
+	return ns_launch(edit text:a.as_mut_slice(),edit size:b.as_mut_slice(),edit args:c.as_mut_slice())==51
+
+pub fn test_retry() -> bool:
+	var a:FixedArray[u64,7]=fixed_new()
+	if ns_begin(edit state:a.as_mut_slice(),suspended:true): return false
+	if not ns_begin(edit state:a.as_mut_slice(),suspended:false): return false
+	if ns_begin(edit state:a.as_mut_slice(),suspended:false): return false
+	if a[0]!=1 or a[3]!=1: return false
+	if ns_offer(state:a.as_slice(),done:0,n:1): return false
+	if ns_sent(edit state:a.as_mut_slice(),n:1,sent:true,gap:false)!=0: return false
+	if ns_complete(edit state:a.as_mut_slice(),generation:1,kind:3,rate:0,untagged:false,panic_loss:false)!=3: return false
+	if a[1]!=120 or a[2]!=1 or a[3]!=0 or ns_silenced(edit state:a.as_mut_slice()): return false
+	for i in 0..<120:
+		if ns_begin(edit state:a.as_mut_slice(),suspended:false): return false
+	if not ns_begin(edit state:a.as_mut_slice(),suspended:false): return false
+	if ns_complete(edit state:a.as_mut_slice(),generation:1,kind:1,rate:0,untagged:false,panic_loss:false)!=0: return false
+	if ns_complete(edit state:a.as_mut_slice(),generation:2,kind:2,rate:44100,untagged:false,panic_loss:false)!=2: return false
+	if a[4]!=44100 or a[3]!=2 or a[2]!=1: return false
+	if not ns_offer(state:a.as_slice(),done:0,n:1024): return false
+	if ns_sent(edit state:a.as_mut_slice(),n:1024,sent:true,gap:false)!=1: return false
+	if ns_offer(state:a.as_slice(),done:0,n:1): return false
+	if not ns_offer(state:a.as_slice(),done:1,n:1): return false
+	if ns_sent(edit state:a.as_mut_slice(),n:1,sent:false,gap:true)!=3: return false
+	if ns_sent(edit state:a.as_mut_slice(),n:1,sent:false,gap:false)!=2: return false
+	if a[5]!=1024: return false
+	if not ns_silenced(edit state:a.as_mut_slice()): return false
+	if ns_silenced(edit state:a.as_mut_slice()): return false
+	if ns_complete(edit state:a.as_mut_slice(),generation:2,kind:1,rate:0,untagged:false,panic_loss:false)!=1: return false
+	if not ns_begin(edit state:a.as_mut_slice(),suspended:false): return false
+	if a[3]!=1 or a[4]!=0 or a[5]!=0 or a[6]!=0: return false
+	if ns_complete(edit state:a.as_mut_slice(),generation:3,kind:3,rate:0,untagged:false,panic_loss:false)!=4: return false
+	return a[1]==120 and a[3]==0
+
+pub fn test_session_size() -> bool:
+	var a:FixedArray[u64,6]=fixed_new()
+	if ns_begin(edit state:a.as_mut_slice(),suspended:false): return false
+	if ns_complete(edit state:a.as_mut_slice(),generation:0,kind:3,rate:1,untagged:false,panic_loss:false)!=0: return false
+	if ns_sent(edit state:a.as_mut_slice(),n:1,sent:true,gap:false)!=0: return false
+	if ns_offer(state:a.as_slice(),done:0,n:0): return false
+	return not ns_silenced(edit state:a.as_mut_slice())
+
+pub fn test_digest() -> bool:
+	var b:FixedArray[u8,80]=fixed_new()
+	let s=b"sound a2d1e411cb24e07c 480000 frames at 48000 Hz"
+	if ns_finish(digest:0,frames:0,rate:0,edit dst:b.as_mut_slice().take_mut(79))!=0: return false
+	let n=ns_finish(digest:0xa2d1e411cb24e07c,frames:480000,rate:48000,edit dst:b.as_mut_slice())
+	return n==s.len and b.as_slice().eq_at(0,s)
+
+pub fn test_worker() -> bool:
+	var a:FixedArray[u64,3]=fixed_new()
+	if ns_worker(edit job:a.as_mut_slice().take_mut(2),command:1,generation:0,current:0,failed:false,kept:false)!=9: return false
+	// Open, pause while retained, failed resume, lost, stale open,
+	// cancelled completion, failed start, reopen and explicit close.
+	let cmd=b"\x02\x01\x00\x00\x00\x02\x00\x02\x00\x00\x02\x01\x00\x00\x01\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x03\x00\x04"
+	let expected=b"\x00\x01\x02\x04\x00\x05\x00\x05\x06\x00\x00\x01\x03\x00\x01\x02\x00\x01\x02\x04\x00\x01\x02\x04\x00\x07\x00\x09"
+	var g:u64=0
+	for i in 0..<cmd.len:
+		if cmd[i]==1: g+=1
+		var current=g
+		if i==12 or i==16: current=0
+		let op=ns_worker(edit job:a.as_mut_slice(),command:as_u32(cmd[i]),generation:g,current:,failed:i==6 or i==8 or i==19,kept:i==6)
+		if op!=as_u32(expected[i]) or a[1]!=g: return false
+		if op!=9 and a[0]!=as_u64(op): return false
+		let live=(i>=3 and i<8) or i==23 or i==24
+		if live and a[2]!=1: return false
+		if not live and a[2]!=0: return false
+	a[0]=8
+	return ns_worker(edit job:a.as_mut_slice(),command:1,generation:0,current:0,failed:false,kept:false)==9

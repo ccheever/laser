@@ -44,6 +44,36 @@ macro_rules! probe {
                     }
                 )
             ),
+            "publish" => format!(
+                "{:?}",
+                Context::new([4, 2])
+                    .unwrap()
+                    .translate(&[])
+                    .map(|p| p.0.len())
+            ),
+            "sample_gradient" => {
+                use exact_gpu_painter::{Ink, PainterCommand};
+                let mut w = Writer::new();
+                w.op(Op::LinearGradient, &[1., 0., 0., 1., 0.]);
+                w.op(Op::FillGradient, &[1.]);
+                w.op(Op::FillRect, &[0., 0., 4., 2.]);
+                let list = Context::new([4, 2])
+                    .unwrap()
+                    .translate(&[&w.finish()])
+                    .unwrap();
+                let sample = list
+                    .0
+                    .iter()
+                    .find_map(|cmd| match cmd {
+                        PainterCommand::Draw {
+                            ink: Ink::Shaded(shade),
+                            ..
+                        } => Some(shade.sample(0, 0).map(f32::to_bits)),
+                        _ => None,
+                    })
+                    .expect("expected a gradient");
+                format!("{sample:?}")
+            }
             "translate" => format!(
                 "{:?}",
                 Context::new([4, 2])
@@ -125,6 +155,20 @@ fn main() {
     }
     let expected = probe!(stock, which.as_str());
     let got = probe!(port, which.as_str());
+    if which == "publish" {
+        assert_eq!(
+            port::PUBLISH_CALLS.load(std::sync::atomic::Ordering::Relaxed),
+            1,
+            "FAIL publication bypass"
+        );
+    }
+    if which == "sample_gradient" {
+        assert_eq!(
+            port::SAMPLE_GRADIENT_CALLS.load(std::sync::atomic::Ordering::Relaxed),
+            1,
+            "FAIL gradient bypass"
+        );
+    }
     if which == "size" {
         assert_eq!(
             port::SIZE_CALLS.load(std::sync::atomic::Ordering::Relaxed),

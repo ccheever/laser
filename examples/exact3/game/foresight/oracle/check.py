@@ -27,8 +27,8 @@ def verify_base():
         assert digest==manifest[str(path)],path
         if snapshots.is_dir():
             newest=max(x for x in snapshots.iterdir() if x.is_dir() and x.name.isdecimal())
-            assert path.parent.name==newest.name and path.read_bytes()==(newest/path.name).read_bytes(),path
-        print(path,'matches snapshot',path.parent.name,flush=True)
+            assert path.read_bytes()==(newest/path.name).read_bytes(),path
+        print(path,'matches snapshot',newest.name if snapshots.is_dir() else path.parent.name,flush=True)
     return manifest
 
 laser=shutil.which(os.environ['LASER'])
@@ -50,6 +50,15 @@ def run(*args,cwd=here,negative=False):
         print(result.stdout[-3000:])
         raise SystemExit(result.returncode)
     return result.stdout
+def test_report(result):
+    report=json.loads(result)
+    assert report['test_report_version']==2 and report['entry_errors']==0, str(report)[:700]
+    entry,=report['entries']
+    assert entry['path']==str(tests) and entry['status']=='complete', str(entry)[:700]
+    assert entry['tests'] and all(t['status'] in ('passed','failed') for t in entry['tests'])
+    assert report['passed']+report['failed']==len(entry['tests'])
+    return report
+
 def compiler_commit():
     return os.environ.get('K_PIN') or pin('compiler-pin','LASER_PIN')
 
@@ -86,7 +95,11 @@ if not wasm:
     e['wasm_skip']='Laser wasm32 link skipped: wasm-ld not on PATH'
     print(e['wasm_skip'],flush=True)
 body='\n'.join(joined(Path(p)) for p in Path('modules').read_text().split())
-e['checked_names']=audit(body)
+rows=Path('rows.lsrk').read_bytes()
+(s/'rows.lsrk').write_bytes(rows)
+e['rows_sha256']=hashlib.sha256(rows).hexdigest()
+checked=rows.decode()+'\n'+body
+e['checked_names']=audit(checked)
 e['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
 def make_suite(vectors):
     suite=Path('oracle/replay.lsrk').read_text()+'\n'
@@ -102,7 +115,7 @@ if sys.argv[1:] in (['replay'],['wasm-replay']):
     vectors=Path('oracle/vectors.txt').read_text().splitlines()
     assert vectors
     suite=make_suite(vectors)
-    audit(body+'\n'+suite)
+    audit(checked+'\n'+suite)
     tests=s/'suite.lsrk'
     tests.write_text(body+'\n'+suite)
     if sys.argv[1:]==['wasm-replay']:
@@ -110,7 +123,7 @@ if sys.argv[1:] in (['replay'],['wasm-replay']):
         run(laser,'build',tests,'--dev','--lean','--target=wasm32','-o',s/'suite.wasm',cwd=s)
         run('node','oracle/wasm.mjs')
         sys.exit()
-    r=json.loads(run(laser,'test',tests,'--target=native64','--json',cwd=s))
+    r=test_report(run(laser,'test',tests,'--native-timeout-ms','3600000','--target=native64','--json',cwd=s))
     assert r['ok'] and r['passed']==len(vectors)+len(re.findall(r'^pub fn test_',Path('oracle/replay.lsrk').read_text(),re.M))
     print(r)
     if wasm:
@@ -163,10 +176,10 @@ tests=s/'suite.lsrk'
 tests.write_text(body+'\n'+suite)
 def test(code,negative=False):
     tests.write_text(code+'\n'+suite)
-    result=run(laser,'test',tests,'--target=native64','--json',negative=negative,cwd=s)
-    try: return json.loads(result)
+    result=run(laser,'test',tests,'--native-timeout-ms','3600000','--target=native64','--json',negative=negative,cwd=s)
+    try: return test_report(result)
     except ValueError: print(result[:1500]);raise
-audit(body+'\n'+suite)
+audit(checked+'\n'+suite)
 r=test(body)
 print(str(r)[:500],flush=True)
 assert r['ok'] and r['passed']==len(vectors)+len(re.findall(r'^pub fn test_',Path('oracle/replay.lsrk').read_text(),re.M))

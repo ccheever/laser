@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+membership.lsrk	6	1	(flags&4)!=0	false	refused	4	if (flags&4)!=0: return web_bindings_put(edit buf:, s: b"[]")
+membership.lsrk	16	1	not	(removed)	refused	4	if not web_bindings_put(edit buf:, s: b")=>") or not web_bindings_put(edit buf:, s: body): return false
+membership.lsrk	20	1	false	true	SURVIVED	4	if not web_bindings_put(edit buf:, s: b",[") or not web_bindings_put(edit buf:, s: index): return false
+membership.lsrk	28	1	not	(removed)	refused	4	if not web_bindings_put(edit buf:, s: b"each(") or not web_bindings_put(edit buf:, s: subject): return false
+membership.lsrk	28	1	or	and	refused	4	if not web_bindings_put(edit buf:, s: b"each(") or not web_bindings_put(edit buf:, s: subject): return false
+membership.lsrk	29	1	not	(removed)	refused	4	if indexed and not web_bindings_put(edit buf:, s: b".map((v,i)=>[v,i])"): return false
+membership.lsrk	31	1	not web_bindings_put(edit buf:, s: b",([v,x])=>")	false	refused	4	if not web_bindings_put(edit buf:, s: b",([v,x])=>"): return false
+membership.lsrk	31	1	not	(removed)	refused	4	if not web_bindings_put(edit buf:, s: b",([v,x])=>"): return false
+membership.lsrk	31	1	not web_bindings_put(edit buf:, s: b",([v,x])=>")	true	refused	4	if not web_bindings_put(edit buf:, s: b",([v,x])=>"): return false
+membership.lsrk	32	1	not web_bindings_frame_body(edit buf:, flags:, body: key, value: b"v", index: b"x")	true	refused	4	if not web_bindings_frame_body(edit buf:, flags:, body: key, value: b"v", index: b"x"): return false
+membership.lsrk	34	1	joined	true	refused	4	else if joined:
+membership.lsrk	36	1	not	(removed)	refused	4	if not web_bindings_frame_body(edit buf:, flags:, body: key, value: b"v", index: b"undefined"): return false
+membership.lsrk	37	1	false	true	SURVIVED	4	if not web_bindings_put(edit buf:, s: b",(v,key)=>((items,parentKey)=>{"): return false
+membership.lsrk	40	1	not buf.push(44)	true	refused	4	if not buf.push(44): return false
+membership.lsrk	45	1	not buf.push(44) or not web_bindings_put(edit buf:, s: x) or not buf.push(93)	false	refused	4	if not buf.push(44) or not web_bindings_put(edit buf:, s: x) or not buf.push(93): return false
+membership.lsrk	46	1	i==0	true	refused	4	if i==0:
+membership.lsrk	47	1	not web_bindings_put(edit buf:, s: b"=>") or not web_bindings_put(edit buf:, s: key)	true	refused	4	if not web_bindings_put(edit buf:, s: b"=>") or not web_bindings_put(edit buf:, s: key): return false
+membership.lsrk	50	1	false	true	SURVIVED	4	if not web_bindings_row_number(edit buf:, x: as_u64(id)): return false
+membership.lsrk	52	1	or	and	refused	4	if (flags&8)!=0 or (flags&4)==0:
+membership.lsrk	52	1	(flags&8)!=0 or (flags&4)==0	false	refused	4	if (flags&8)!=0 or (flags&4)==0:
+membership.lsrk	52	1	(flags&8)!=0 or (flags&4)==0	true	refused	4	if (flags&8)!=0 or (flags&4)==0:
+membership.lsrk	53	1	not web_bindings_put(edit buf:, s: b",...")	true	refused	4	if not web_bindings_put(edit buf:, s: b",..."): return false
+membership.lsrk	54	1	!=	==	refused	4	if (flags&8)!=0:
+membership.lsrk	55	1	false	true	SURVIVED	4	if not web_bindings_put(edit buf:, s: a): return false
+membership.lsrk	59	1	joined and indexed and not web_bindings_put(edit buf:, s: b"[x,...indices],")	true	refused	5	if joined and indexed and not web_bindings_put(edit buf:, s: b"[x,...indices],"): return false
+membership.lsrk	69	1	not web_bindings_put(edit buf:, s: b"...")	true	refused	4	if not web_bindings_put(edit buf:, s: b"..."): return -1
+membership.lsrk	75	1	not	(removed)	refused	4	if not buf.push(58): return -1
+membership.lsrk	77	1	not	(removed)	refused	5	if not buf.push(41): return -1
+membership.lsrk	81	1	not	(removed)	refused	4	if not web_bindings_put(edit buf:, s: b"===null?"): return -1
+membership.lsrk	82	1	!=	==	refused	4	if not web_bindings_frame(edit buf:, flags:, present: (flags&16)!=0, body: b, value: b"undefined", index: b"undefined"): return -1
+membership.lsrk	82	1	not web_bindings_frame(edit buf:, flags:, present: (flags&16)!=0, body: b, value: b"undefined", index: b"undefined")	true	refused	4	if not web_bindings_frame(edit buf:, flags:, present: (flags&16)!=0, body: b, value: b"undefined", index: b"undefined"): return -1
+membership.lsrk	84	1	!=	==	refused	4	if not web_bindings_frame(edit buf:, flags:, present: (flags&8)!=0, body: a, value: v, index: b"undefined"): return -1
+membership.lsrk	84	1	not web_bindings_frame(edit buf:, flags:, present: (flags&8)!=0, body: a, value: v, index: b"undefined")	true	refused	4	if not web_bindings_frame(edit buf:, flags:, present: (flags&8)!=0, body: a, value: v, index: b"undefined"): return -1
+membership.lsrk	94	1	!=	==	refused	4	if spans.len%2!=0 or codes.len%2!=0: return -2
+membership.lsrk	94	1	!=	==	refused	5	if spans.len%2!=0 or codes.len%2!=0: return -2
+membership.lsrk	101	1	or	and	refused	5	if end<start or end>text.len or limit<offset or limit>codes.len or limit%2!=0: return -2
+membership.lsrk	101	1	!=	==	refused	4	if end<start or end>text.len or limit<offset or limit>codes.len or limit%2!=0: return -2
+membership.lsrk	104	1	not heap.push(WebBindingsTerm(start:, end:, id: i))	false	refused	5	if not heap.push(WebBindingsTerm(start:, end:, id: i)): return -1
+membership.lsrk	109	1	>	>=	refused	4	while n>0:
+membership.lsrk	136	1	>	>=	refused	5	if end-begin>dst.len-pos: return -1

@@ -1,0 +1,54 @@
+from "lifecycle.lsrk" import GsRowStep
+from "lifecycle.lsrk" import gs_copy_page
+from "lifecycle.lsrk" import gs_drop_row
+from "lifecycle.lsrk" import gs_copy_initialized
+
+@export_abi
+pub fn test_gs_lifecycle_order() -> bool:
+	let source: u64=0x8000000000000005
+	let a=gs_copy_page(rows: 512, word: 7, source:, copied: 0)
+	if a.state!=1 or a.row!=448 or a.mask!=1: return false
+	let b=gs_copy_page(rows: 512, word: 7, source:, copied: a.mask)
+	if b.state!=1 or b.row!=450 or b.mask!=5: return false
+	let c=gs_copy_page(rows: 512, word: 7, source:, copied: b.mask)
+	if c.state!=1 or c.row!=511 or c.mask!=source: return false
+	let d=gs_copy_page(rows: 512, word: 7, source:, copied: c.mask)
+	if d.state!=0 or d.row!=512 or d.mask!=source: return false
+	let first=gs_drop_row(rows: 64, word: 0, live: source)
+	if first.state!=1 or first.row!=0 or first.mask!=0x8000000000000004: return false
+	let next=gs_drop_row(rows: 64, word: 0, live: first.mask)
+	if next.state!=1 or next.row!=2 or next.mask!=0x8000000000000000: return false
+	let last=gs_drop_row(rows: 64, word: 0, live: next.mask)
+	if last.state!=1 or last.row!=63 or last.mask!=0: return false
+	let end=gs_drop_row(rows: 64, word: 0, live: last.mask)
+	return end.state==0 and end.row==64 and end.mask==0
+
+@export_abi
+pub fn test_gs_lifecycle_edges() -> bool:
+	if gs_drop_row(rows: 64, word: 1, live: 4).state!=2: return false
+	if gs_drop_row(rows: 512, word: 8, live: 1).state!=2: return false
+	if gs_drop_row(rows: 128, word: 0, live: 1).state!=2: return false
+	if gs_drop_row(rows: 0, word: 0, live: 0).state!=2: return false
+	let edge=gs_drop_row(rows: 512, word: 1, live: 1)
+	if edge.state!=1 or edge.row!=64 or edge.mask!=0: return false
+	let bad=gs_copy_page(rows: 64, word: 0, source: 4, copied: 1)
+	if bad.state!=2 or bad.row!=0 or bad.mask!=1: return false
+	let skipped=gs_copy_page(rows: 64, word: 0, source: 7, copied: 4)
+	if skipped.state!=2 or skipped.mask!=4: return false
+	let absent=gs_copy_page(rows: 64, word: 0, source: 0, copied: 1)
+	if absent.state!=2: return false
+	let empty=gs_copy_page(rows: 64, word: 0, source: 0, copied: 0)
+	if empty.state!=0 or empty.row!=64 or empty.mask!=0: return false
+	let full=gs_copy_page(rows: 64, word: 0, source: 18446744073709551615, copied: 0)
+	if full.state!=1 or full.row!=0 or full.mask!=1: return false
+	let high=gs_copy_page(rows: 64, word: 0, source: 18446744073709551615, copied: 9223372036854775807)
+	return high.state==1 and high.row==63 and high.mask==18446744073709551615
+
+@export_abi
+pub fn test_gs_lifecycle_bytes() -> bool:
+	var target: FixedArray[u8, 3]=fixed_new()
+	if gs_copy_initialized(source: b"AB", edit target: target.as_mut_slice()): return false
+	if gs_copy_initialized(source: b"ABCD", edit target: target.as_mut_slice()): return false
+	if target[0]!=0 or target[1]!=0 or target[2]!=0: return false
+	if not gs_copy_initialized(source: b"ABC", edit target: target.as_mut_slice()): return false
+	return target[0]==65 and target[1]==66 and target[2]==67

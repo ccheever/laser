@@ -1,0 +1,86 @@
+from "named.lsrk" import GcxNamed
+
+fn gcx_compare(a, b: GcxNamed, pool: Slice[u8]) -> u32:
+	if a.id<b.id: return 0
+	if a.id>b.id: return 2
+	for i in 0..<a.size:
+		if i>=b.size: return 2
+		let x=pool[a.start+i]
+		let y=pool[b.start+i]
+		if x<y: return 0
+		if x>y: return 2
+	if a.size<b.size: return 0
+	return 1
+
+fn gcx_sift(edit rows: Slice[GcxNamed], pool: Slice[u8], root, end: u32) -> bool:
+	requires end<=rows.len
+	var parent=root
+	// Every descent at least doubles the one-based index.
+	for depth in 0..<32:
+		if parent>=end/2: break
+		var child=parent*2+1
+		if child+1<end:
+			if gcx_compare(a: rows[child], b: rows[child+1], pool:)==0: child+=1
+		let a=rows[parent]
+		let b=rows[child]
+		if gcx_compare(a:, b:, pool:)!=0: break
+		rows[parent]=b
+		rows[child]=a
+		parent=child
+	return true
+
+// Return the right index of the first equal-id pair. Success is len.
+// A malformed loan is refused before any changes are made.
+@export_abi
+pub fn gcx_directory(edit rows: Slice[GcxNamed], pool: Slice[u8]) -> u32:
+	facets fuel
+	let n=rows.len
+	for i in 0..<n:
+		let r=rows[i]
+		if r.start>pool.len: return 0
+		if r.size>pool.len-r.start: return 0
+	for i in 0..<n/2:
+		let built=gcx_sift(edit rows:, pool:, root: n/2-1-i, end: n)
+	for i in 1..<n:
+		let end=n-i
+		let top=rows[0]
+		rows[0]=rows[end]
+		rows[end]=top
+		let moved=gcx_sift(edit rows:, pool:, root: 0, end:)
+	for i in 1..<n:
+		if rows[i-1].id==rows[i].id: return i
+	return n
+
+@export_abi
+pub fn gcx_search(rows: Slice[GcxNamed], id: u64) -> u32:
+	var low: u32=0
+	var high=rows.len
+	for depth in 0..<32:
+		if low>=high: break
+		let i=low+(high-low)/2
+		let v=rows[i].id
+		if v==id: return i
+		if v<id: low=i+1
+		else: high=i
+	return rows.len
+
+@export_abi
+pub fn gcx_named(rows: Slice[GcxNamed], pool: Slice[u8], id: u64, name: Slice[u8], id_only: bool) -> bool:
+	let i=gcx_search(rows:, id:)
+	if i>=rows.len: return false
+	if id_only: return true
+	let r=rows[i]
+	if r.start>pool.len: return false
+	if r.size!=name.len or r.size>pool.len-r.start: return false
+	for j in 0..<name.len:
+		if pool[r.start+j]!=name[j]: return false
+	return true
+
+@export_abi
+pub fn gcx_duplicate(rows: Slice[GcxNamed], pool: Slice[u8], right: u32) -> bool:
+	requires right>0 and right<rows.len
+	let a=rows[right-1]
+	let b=rows[right]
+	if a.start>pool.len or b.start>pool.len: return false
+	if a.size>pool.len-a.start or b.size>pool.len-b.start: return false
+	return gcx_compare(a:, b:, pool:)==1

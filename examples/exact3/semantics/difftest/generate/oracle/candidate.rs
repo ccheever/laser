@@ -6,3 +6,7 @@ pub fn run(seed:u64, s:&crate::gen::Size, calls:bool) -> (String,Vec<Event>,bool
     g.calls=calls;
     (g.program(), g.events(), g.called)
 }
+
+pub fn route_table() -> String {
+    nav::table()
+}

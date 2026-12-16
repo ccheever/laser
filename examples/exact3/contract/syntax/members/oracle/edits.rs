@@ -51,8 +51,13 @@ fn view() {
         element(6, &["α", "part"], vec![]),
     ];
     let p = projection::project(&v);
-    let mut copy = v.clone();
-    let marks = take_marks(&mut copy);
+    let marks = checked("cs_take_marks", || take_marks(&mut v.clone()));
+    // The returned marks and the edited attributes are independent outputs.
+    let _retained = checked("cs_take_marks", || {
+        let mut copy = v.clone();
+        take_marks(&mut copy);
+        projection::project(&copy).original.len()
+    });
     let mut result = vec![];
     for m in &marks {
         let a = p.original.iter().position(|a| a.span == m.span).unwrap();
@@ -94,7 +99,7 @@ fn view() {
                 "empty\t{}\t{}\t{}",
                 a.parts.len(),
                 a.marks.len(),
-                a.is_empty()
+                checked("cs_anatomy_is_empty", || a.is_empty())
             );
         }
     }
@@ -210,7 +215,14 @@ pub fn examples() {
     });
     for c in [&host, &Component::default()] {
         let lists = groups(c);
-        let result = members::declared(c)
+        let read = || members::declared(c).collect::<Vec<_>>();
+        let entries = if lists.iter().all(Vec::is_empty) {
+            read()
+        } else {
+            checked("cs_members_declared", read)
+        };
+        let result = entries
+            .into_iter()
             .flat_map(|(s, b, span)| {
                 assert_eq!(s, span.line.to_string());
                 [span.line, u32::from(b)]
@@ -224,8 +236,10 @@ pub fn examples() {
         );
     }
     for (i, at) in [
-        members::Splice::after(&host),
-        members::Splice::after(&component(1, [1, 0, 2, 3, 0, 1, 1, 4])),
+        checked("cs_splice_after", || members::Splice::after(&host)),
+        checked("cs_splice_after", || {
+            members::Splice::after(&component(1, [1, 0, 2, 3, 0, 1, 1, 4]))
+        }),
         Default::default(),
     ]
     .into_iter()
@@ -251,7 +265,11 @@ pub fn examples() {
         if i == 0 {
             println!("after\t{}\t{}", ends(&h[3..]), words(&cuts));
         }
-        members::splice(&mut host, at, block);
+        host = checked("cs_splice", || {
+            let mut copy = host.clone();
+            members::splice(&mut copy, at, block.clone());
+            copy
+        });
         let z = groups(&host);
         println!(
             "splice\t{}\t{}\t{}\t{}\t{}\t{}\t{}",

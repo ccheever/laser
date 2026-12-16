@@ -6,7 +6,7 @@
         Ok(())
     };
     for (path,..) in snap { add(path,0)?; }
-    for (path,op) in ops { add(path,if matches!(op,ContractOp::SetRowAt(_)){1}else{2})?; }
+    for (path,op) in ops { add(path,op.ids[3])?; }
     for (path,_) in restores { add(path,3)?; }
     let bytes=crate::fe_packet::try_write(rows.len(),|dst|crate::fe::cli_edit_plan(
         &paths,&rows,snap.len() as u32,ops.len() as u32,dst)).map_err(|message|json!({"message":message}))?;
@@ -24,11 +24,11 @@
         let mut placed=Vec::new();
         while steps.0.first()==Some(&1) {
             steps.byte();
-            let ContractOp::SetRowAt(r)=&ops[steps.word() as usize].1 else{unreachable!()};
+            let WireOp::SetRowAt(r)=ops[steps.word() as usize].1.wire() else{unreachable!()};
             placed.push(r);
         }
         if !placed.is_empty(){
-            after=crate::forma_rows::splice(&after,&placed)
+            after=crate::forma_rows::splice(&after,&placed.iter().collect::<Vec<_>>())
                 .and_then(|t|contract_syntax::fmt::format(&t).map_err(|e|e.message.into()))
                 .map_err(|r|refuse(path,r))?;
         }

@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate_rung3": true,
@@ -27,18 +27,18 @@
       "arena/gesture_arena_step.lsrk": "0e24342999f1927cefb3d4ba648196375f62b7dcbd91566b24cf719f00356e40",
       "arena/gesture_script.lsrk": "4ed0ed8b5acc355ff53c6cb7c6964a6fc9adf6ff4b111bdc0e9efaedaf664f4f"
     },
-    "joined": "44c47f56bccfa57f13399739882730dcf134c303d49b0eb2426468e026daa47d",
+    "joined": "19c9c023f1670ef1696065dfb57a7528386a81de968a320272e8aafbe91e99ff",
     "native64": {
-      "approved": 5723,
-      "residual": 4016,
-      "functions": 1151,
-      "fully_verified": 738
+      "approved": 5717,
+      "residual": 4014,
+      "functions": 1153,
+      "fully_verified": 741
     },
     "wasm32": {
-      "approved": 5723,
-      "residual": 4016,
-      "functions": 1151,
-      "fully_verified": 738
+      "approved": 5717,
+      "residual": 4014,
+      "functions": 1153,
+      "fully_verified": 741
     }
   },
   "rung2": {
@@ -124,8 +124,8 @@
       "gesture_arena_step/distant_tap",
       "gesture_arena_step/minimum_pinch"
     ],
-    "joined_passed": 53,
-    "wasm_passed": 53
+    "joined_passed": 55,
+    "wasm_passed": 55
   },
   "rung3": {
     "bypassed": [

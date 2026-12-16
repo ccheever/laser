@@ -275,3 +275,54 @@ fn gc_looks_shape_error(edit dst: Slice[u8], name, published, requested: Slice[u
 	at=gd_text(edit dst:, at:, part: b", requested ")
 	at=gd_text(edit dst:, at:, part: requested)
 	return gd_text(edit dst:, at:, part: b"; fix: use the publisher's Publication declaration")
+
+// An open Data implementation supplies its own type and error displays.
+// The public wording and order of all three parts belong to publication.
+@export_abi
+pub fn gc_looks_diagnostic(edit dst: Slice[u8], name, published, detail: Slice[u8], decode: bool) -> u32:
+	if not decode: return gc_looks_shape_error(edit dst:, name:, published:, requested: detail)
+	var at=gd_text(edit dst:, at: 0, part: b"cannot decode publication `")
+	at=gd_text(edit dst:, at:, part: name)
+	at=gd_text(edit dst:, at:, part: b"` as ")
+	at=gd_text(edit dst:, at:, part: published)
+	at=gd_text(edit dst:, at:, part: b": ")
+	at=gd_text(edit dst:, at:, part: detail)
+	return gd_text(edit dst:, at:, part: b"; fix: make the Data decoder match the encoder")
+
+// Pending descriptors index either a live erased row or a retained static
+// name. The batch cursor is separate from backing capacity and advances
+// before handing the next descriptor to the projection.
+pub record GcLooksPending:
+	action: u32
+	slot: u64
+
+pub record GcLooksBatch:
+	queued: u64
+	names: u64
+	cursor: u64
+
+@export_abi
+pub fn gc_looks_enqueue(edit batch: GcLooksBatch, edit item: GcLooksPending, slot: u64, withdrawn: bool) -> u32:
+	if batch.cursor!=0 or batch.queued==18446744073709551615 or batch.names>batch.queued: return 0
+	if withdrawn:
+		item=GcLooksPending(action: 2, slot: batch.names)
+		batch.names=batch.names+1
+	else: item=GcLooksPending(action: 1, slot:)
+	batch.queued=batch.queued+1
+	return item.action
+
+@export_abi
+pub fn gc_looks_dequeue(edit batch: GcLooksBatch, rows: Slice[GcLooksPending], base: u64) -> GcLooksPending:
+	if batch.cursor==batch.queued:
+		batch=GcLooksBatch(queued: 0, names: 0, cursor: 0)
+		return GcLooksPending(action: 3, slot: 0)
+	let bad=GcLooksPending(action: 0, slot: 0)
+	if batch.cursor>batch.queued or batch.cursor<base: return bad
+	let at=batch.cursor-base
+	if at>=as_u64(rows.len): return bad
+	let item=rows[as_u32(at)]
+	if item.action==2:
+		if item.slot>=batch.names: return bad
+	else if item.action!=1: return bad
+	batch.cursor=batch.cursor+1
+	return item

@@ -1,0 +1,141 @@
+// A subtree is contiguous. Plainness includes the unselected side,
+// since its expanded state can still require the enclosing region.
+fn cl_graphics_tree(text: Slice[u8], nodes: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if nodes.len%6!=0 or not cl_text(text): return false
+  let n=nodes.len/6
+  for i in 0..<n:
+    let p=i*6
+    let stop=nodes[p+1]
+    if stop<=i or stop>n: return false
+    if nodes[p]==2 and (nodes[p+2]<=i or nodes[p+2]>stop): return false
+    let start=nodes[p+3]
+    if start>text.len or nodes[p+4]>text.len-start: return false
+  return true
+
+fn cl_graphics_plain(text: Slice[u8], nodes, owners: Slice[u32], start, stop: u32) -> bool:
+  facets no_gc, fuel
+  for i in start..<stop:
+    let p=i*6
+    if nodes[p]==1:
+      let tag=text.tail(nodes[p+3]).take(nodes[p+4])
+      if not cl_graphics_has(s: tag,words: CL_GRAPHICS_SHAPES): return false
+    else if nodes[p]==2:
+      for j in 0..<owners.len:
+        if owners[j]==nodes[p+5]: return false
+    else: return false
+  return true
+
+@export_abi
+pub fn cl_svg_plain(text: Slice[u8], nodes, owners: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if not cl_graphics_tree(text:,nodes:): return false
+  return cl_graphics_plain(text:,nodes:,owners:,start: 0,stop: nodes.len/6)
+
+// Suspended then arms save the range to skip on the way out.
+// No condition is requested until both arms pass the ownership test.
+fn cl_graphics_fold(text: Slice[u8], nodes, owners, replies: Slice[u32], start, stop: u32, edit stack: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if dst.len==0: return 2
+  var i=start
+  var top: u32=0
+  var limit=stop
+  var pos: u32=1
+  while i<limit or top>0:
+    if i==limit:
+      top-=2
+      i=stack[top]
+      limit=stack[top+1]
+      continue
+    let p=i*6
+    let end=nodes[p+1]
+    if end>limit: return 5
+    var reason: u32=0
+    if nodes[p]==2 and cl_graphics_plain(text:,nodes:,owners:,start: i,stop: end):
+      if i>=replies.len or replies[i]==0:
+        dst[0]=i
+        return 3
+      let decision=replies[i]
+      if decision>6: return 5
+      if decision==2:
+        if stack.len-top<2: return 2
+        stack[top]=end
+        stack[top+1]=limit
+        top+=2
+        limit=nodes[p+2]
+        i+=1
+        continue
+      if decision==3:
+        i=nodes[p+2]
+        continue
+      if decision>=4: reason=decision-3
+    if dst.len-pos<2: return 2
+    dst[pos]=i
+    dst[pos+1]=reason
+    pos+=2
+    i=end
+  dst[0]=pos-1
+  return 1
+
+@export_abi
+pub fn cl_svg_constant_children(text: Slice[u8], nodes, owners, replies: Slice[u32], edit stack: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_graphics_tree(text:,nodes:): return 5
+  return cl_graphics_fold(text:,nodes:,owners:,replies:,start: 0,stop: nodes.len/6,edit stack:,edit dst:)
+
+@export_abi
+pub fn cl_svg_hoist(text: Slice[u8], nodes, owners, replies: Slice[u32], edit stack: Slice[u32], edit folded: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_graphics_tree(text:,nodes:): return 5
+  if nodes.len==0 or nodes[0]!=1: return 0
+  if not cl_graphics_eq(s: text.tail(nodes[3]).take(nodes[4]),t: b"svg"): return 0
+  if dst.len==0: return 2
+  var pending: FixedArray[u32,32]=fixed_new()
+  var top: u32=0
+  var arms: u32=0
+  var pos: u32=1
+  var start: u32=1
+  var stop=nodes[1]
+  var second=false
+  while true:
+    let status=cl_graphics_fold(text:,nodes:,owners:,replies:,start:,stop:,edit stack:,edit dst: folded)
+    if status==3: dst[0]=folded[0]
+    if status!=1: return status
+    let count=folded[0]/2
+    for j in 0..<count:
+      if folded[j*2+2]!=0: return 0
+    if count==1 and nodes[folded[1]*6]==2:
+      let id=folded[1]
+      let p=id*6
+      if arms==0 and not cl_graphics_plain(text:,nodes:,owners:,start: id,stop: nodes[p+1]): return 0
+      if arms>=32: return 0
+      arms+=1
+      if dst.len-pos<2: return 2
+      dst[pos]=1
+      dst[pos+1]=id
+      pos+=2
+      pending[top]=p
+      top+=1
+      start=id+1
+      stop=nodes[p+2]
+      second=false
+      continue
+    if arms==0: return 0
+    if second and count!=0:
+      if arms>=32: return 0
+      arms+=1
+    if dst.len-pos<count+2: return 2
+    dst[pos]=0
+    dst[pos+1]=count
+    pos+=2
+    for j in 0..<count:
+      dst[pos]=folded[j*2+1]
+      pos+=1
+    if top==0: break
+    top-=1
+    let p=pending[top]
+    start=nodes[p+2]
+    stop=nodes[p+1]
+    second=true
+  dst[0]=pos-1
+  return 1

@@ -12,7 +12,7 @@ suffix	if suffix.len>source.len	if suffix.len>=source.len
 commit	renderer==prepared	renderer!=prepared
 record	slots==0	slots!=0
 prepare	return not made	return made
-timed	dst[src.len+1]=0	dst[src.len+1]=1
+timed	dst[selection.count+1]=0	dst[selection.count+1]=1
 registration	if not record: return 1	if record: return 1
 pack_mask	if steps[i]!=0: mask	if steps[i]==0: mask
 step	if t<one: dst[i]=a	if t<=one: dst[i]=a
@@ -22,3 +22,20 @@ nested	var level: u32=1	var level: u32=0
 scope	if depth==0 or unscoped:	if depth==0 and unscoped:
 shadow	i==local or (depth	i!=local or (depth
 prefix	src: b"_")	src: b".")
+lookup	if order==0: return at	if order!=0: return at
+same_selection	old.eq_at(old_key,fresh.tail(new_key).take(40))	old.eq_at(old_key,fresh.tail(new_key).take(32))
+first_origin	row: old,prior:,origin:	row: old,prior: origin,origin:
+merge_order	if order<=0:	if order<0:
+shape	if shape==0: return 1	if shape==0: return 2
+field_order	shape==1 and base_compare	shape==2 and base_compare
+source_digest	info.digest=rc_text_digest(src)	info.digest=0
+shadow_span	shadow[0]=t[as_u32(result)]	shadow[0]=0
+prepare_pixel	pixel: rc_keys_pixel(table)	pixel: 0
+prepare_success	found: end,pixel:	found: 0,pixel:
+join_refusals	not errors.push(10)	not errors.push(32)
+diagnostic	 is keyed for another text	 is keyed for other text
+typed_masks	if steps[i]>1: return 5	if steps[i]>2: return 5
+decode_root	table.root=12	table.root=11
+slot_snapshot	snapshot=candidate	snapshot=rc_slots_new(renderer:)
+slot_time	field: 0) and not timed	field: 0) and timed
+word_start	src[selection.words+i]	src[i]

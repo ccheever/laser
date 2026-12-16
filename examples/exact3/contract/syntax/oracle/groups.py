@@ -24,7 +24,8 @@ def result(group):
     # target directory. Other owners write into the staged source tree.
     staged=Path("workspace/contract/syntax",group)
     evidence=staged/"evidence.json"
-    if group in ("tree","members","walk","expr","decl","view"):
+    if group in ("tree","members","walk","expr","decl","view","steps","normalize",
+                 "substitute","inline","format","migrate"):
         work=Path(log.splitlines()[0]).resolve()
         target=Path.cwd().parent/"groups"/group
         assert work.is_relative_to(target.resolve()),work
@@ -35,7 +36,8 @@ def result(group):
     detail=json.loads(raw)
     for pin in ("compiler","exact3"):
         expected=Path(pin+"-pin").read_text().strip()
-        assert detail.get(pin+"_pin",detail.get(pin))==expected,(group,pin)
+        key="rust" if group=="migrate" and pin=="exact3" else pin
+        assert detail.get(pin+"_pin",detail.get(key))==expected,(group,pin)
     report["sha256"]=hashlib.sha256(raw).hexdigest()
     report["detail"]=detail
     return report

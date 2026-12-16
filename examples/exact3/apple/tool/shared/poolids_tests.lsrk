@@ -1,0 +1,22 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName, at_input_name_find
+from "pool_udids.lsrk" import at_pool_udids_add
+
+@export_abi
+pub fn test_at_pool_udids() -> bool:
+	facets fuel
+	var rows: Arena[AtInputName]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let raw=b"bab"
+	for i in 0..<raw.len:
+		if not bytes.push(raw[i]): return false
+	let a=AtSpan(start: 1, length: 1)
+	let b=AtSpan(start: 0, length: 1)
+	let dup=AtSpan(start: 2, length: 1)
+	let empty=AtSpan(start: 3, length: 0)
+	if at_pool_udids_add(edit rows:, bytes:, key: AtSpan(start: 4, length: 0)) or at_pool_udids_add(edit rows:, bytes:, key: AtSpan(start: 3, length: 1)): return false
+	if not at_pool_udids_add(edit rows:, bytes:, key: b) or not at_pool_udids_add(edit rows:, bytes:, key: a) or not at_pool_udids_add(edit rows:, bytes:, key: dup): return false
+	if rows.len!=2 or rows.at(0).key.start!=1 or rows.at(1).key.start!=0: return false
+	if at_input_name_find(rows:, bytes:, key: dup)!=0: return false
+	if not at_pool_udids_add(edit rows:, bytes:, key: empty): return false
+	return rows.len==2 and at_input_name_find(rows:, bytes:, key: empty)==4294967295

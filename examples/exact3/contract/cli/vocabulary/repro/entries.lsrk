@@ -1,4 +1,9 @@
-// tests/it/vocab/entries.rs, headings_answer_in_text_json_and_listings.
-// The K vocabulary answers h1. Admission of the same tag needs the driver.
-pub fn cli_v_repro_heading() -> u32:
-	return cli_compile(b"component App\n  view\n    h1 \"Title\"\n")
+from "compile_call.lsrk" import CliCompileCall, cli_compile_begin, cli_compile_resume
+
+// headings_answer_in_text_json_and_listings. A heading admits a parse.
+// The clock pass needs the actual file. Its ID alone cannot validate h1.
+pub fn test_cli_v_heading_needs_file() -> bool:
+	var turn=cli_compile_begin(kind: 0,path: 4294967295,source: 0,mapped: false)
+	if turn.stage!=12: return false
+	if not cli_compile_resume(edit turn:,stage: 12,value: 1,map: 4294967295,errors: 0): return false
+	return turn.stage==13 and turn.source==1 and turn.plan==4294967295

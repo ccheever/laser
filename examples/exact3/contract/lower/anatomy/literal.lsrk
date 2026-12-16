@@ -1,9 +1,27 @@
-// Each table key is a bound spelling. A nonempty payload denotes a
-// case-insensitive role. The caller includes theme, measure, role and
-// named-length answers from the same generation. Scale bases are shared.
+// Match the kernel's named-length units against its frozen schema.
+// The caller has already trimmed the expression word.
+fn cl_anatomy_length_name(value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not ks_word(text: value,first: 0,end: 7,pattern: b"-exact-"): return false
+  let key=value.tail(7)
+  for kind in 0..<2:
+    var group=sc_group(b"lengths")
+    if kind==1: group=sc_group(b"lengthRamps")
+    for i in 0..<sc_len(group):
+      var p=sc_child(p: group,i:)
+      if kind==1: p=sc_child(p:,i: 0)
+      if sc_ci(a: key,b: SC_ROM.tail(p+5).take(sc_len(p))): return true
+  return false
+
+// Table entries are live theme names and measures. Nonempty values
+// denote case-insensitive role entries in the bound theme. The schema
+// covers static roles, scale rows and named lengths even without a theme.
 fn cl_anatomy_bound_name(bindings,value: Slice[u8]) -> bool:
   facets no_gc, fuel
   if cl_params_scale_row(value)!=CL_NONE: return true
+  if cl_anatomy_length_name(value): return true
+  var canonical: FixedArray[u8,128]=fixed_new()
+  if as_u32(cl_theme_role_named(name: value,edit dst: canonical.as_mut_slice())>>32)!=CL_NONE: return true
   var pos: u32=0
   while pos<bindings.len:
     let p=cl_params_pair(data: bindings,pos:)

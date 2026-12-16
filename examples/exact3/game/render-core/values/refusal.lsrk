@@ -1,18 +1,25 @@
-// Return the total size in the low word. The high word is the second
-// callback boundary for variable-length payloads. The first is always 1.
-// The callback must stop at the first error. No part of a failed record
-// may be sent to the sink.
+from "types.lsrk" import RcRefusal
+
+// Result bits 0..7 count inline bytes. Bit 8 requests a final borrowed
+// chunk, even when empty. First send the tag alone. Stop on any sink error.
+// Rust casts variable lengths to u32 and still sends the entire loan.
 @export_abi
-pub fn rc_receipt_part(tag: u32, bits: u64, bytes: Slice[u8], edit dst: Slice[u8]) -> u64:
+pub fn rc_receipt_part(tag: u32, bits, size: u64, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var n: u32=0
-	if tag==0 or tag==5:
-		n=gd_refusal(edit dst:,pos: 0,code: bytes,nested: tag==5)
+	if tag>7 or dst.len==0: return 0
+	dst[0]=as_u8(tag)
+	if tag==0 or tag==5: return 257
+	var end: u32=0
+	if tag==3 or tag==6:
+		end=gd_put(edit dst:,at: 1,kind: 3,bits: size)
+		if end==0xffffffff: return 0
+		return end+256
+	if tag==2:
+		end=gd_put(edit dst:,at: 1,kind: 3,bits:)
 	else:
-		n=gd_argument(edit dst:,pos: 0,tag:,bits:,data: bytes)
-	if n==0xffffffff: return 0
-	if tag==3 or tag==6: return (as_u64(5)<<32)|as_u64(n)
-	return as_u64(n)
+		end=gd_put(edit dst:,at: 1,kind: 4,bits:)
+	if end==0xffffffff: return 0
+	return end
 
 // Role and sampled kind share Color, but have distinct depth spellings.
 @export_abi
@@ -22,8 +29,7 @@ pub fn rc_refusal_name(sampled: bool, tag: u32, edit dst: Slice[u8]) -> u32:
 	if sampled: return gd_copy(edit dst:,at: 0,src: b"Depth")
 	return gd_copy(edit dst:,at: 0,src: b"DepthOnly")
 
-@export_abi
-pub fn rc_layout(tag: u32, edit dst: Slice[u8]) -> u32:
+fn rc_values_format(tag: u32, edit dst: Slice[u8]) -> u32:
 	if tag==0: return gd_copy(edit dst:,at: 0,src: b"Float32")
 	if tag==1: return gd_copy(edit dst:,at: 0,src: b"Float32x2")
 	if tag==2: return gd_copy(edit dst:,at: 0,src: b"Float32x3")
@@ -31,3 +37,102 @@ pub fn rc_layout(tag: u32, edit dst: Slice[u8]) -> u32:
 	if tag==4: return gd_copy(edit dst:,at: 0,src: b"Uint32")
 	if tag==5: return gd_copy(edit dst:,at: 0,src: b"Unorm8x4")
 	return 0xffffffff
+
+// One vertex loan per call, so the list can be arbitrarily long.
+// High byte 0 names a single format, 1..4 mean middle, first, last,
+// only. Mode 5 is the empty list and mode 6 returns the wire byte.
+@export_abi
+pub fn rc_layout(tag: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let mode=tag>>8
+	let kind=tag&255
+	if tag==1280: return gd_copy(edit dst:,at: 0,src: b"[]")
+	if kind>5 or mode==5 or mode>6: return 0xffffffff
+	if mode==6: return gd_put(edit dst:,at: 0,kind: 1,bits: as_u64(kind))
+	if mode==0: return rc_values_format(tag: kind,edit dst:)
+	var start: u32=0
+	if mode==2 or mode==4:
+		start=gd_copy(edit dst:,at: 0,src: b"[")
+	else:
+		start=gd_copy(edit dst:,at: 0,src: b", ")
+	if start==0xffffffff: return start
+	let n=rc_values_format(tag: kind,edit dst: dst.tail_mut(start))
+	if n==0xffffffff: return n
+	if mode>=3: return gd_copy(edit dst:,at: start+n,src: b"]")
+	return start+n
+
+// Lowercase alternate hex for pose slots. The input is a u32 in Rust.
+fn rc_values_hex(value: u64, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=1
+	var x=value
+	while x>=16:
+		x=x>>4
+		n+=1
+	if dst.len<n+2: return 0
+	dst[0]=48
+	dst[1]=120
+	for j in 0..<n:
+		let digit=as_u32((value>>(4*j))&15)
+		var base: u32=48
+		if digit>9: base=87
+		dst[n+1-j]=as_u8(base+digit)
+	return n+2
+
+// Validate the ordered argument kinds before publishing a shared span.
+// The caller lends tags for exactly the arguments beginning at first.
+pub fn rc_refusal_span(id, first: u32, tags: Slice[u8], edit header: RcRefusal, edit row: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tags.len>7 or first>0xffffffff-tags.len: return 0
+	let n=rc_values_template(id:,edit dst: row)
+	if n==0xffffffff: return 0
+	for j in 0..<tags.len:
+		if row[5+j]!=tags[j]: return 0
+	if row[5+tags.len]!=0: return 0
+	var code: u32=0
+	for i in 1..<5:
+		code=code*10+(as_u32(row[i])-48)
+	header=RcRefusal(code:,first:,count: tags.len)
+	return n
+
+// Emit the five code bytes followed by diagnostic runs. Bytes 1..7 in
+// the result request an unbounded, already typed text or vertex loan.
+// Ordinary delivery needs just the code and checked argument sequence.
+// Zero means unknown declaration, wrong arguments or insufficient space.
+@export_abi
+pub fn rc_refusal(id: u32, tags: Slice[u8], bits: Slice[u64], delivery: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var row: FixedArray[u8,320]=fixed_new()
+	if bits.len!=tags.len or dst.len<5: return 0
+	var header=RcRefusal(code: 0,first: 0,count: 0)
+	let n=rc_refusal_span(id:,first: 0,tags:,edit header:,edit row: row.as_mut_slice())
+	if n==0: return 0
+	for c in 0..<5:
+		dst[c]=row[c]
+	if delivery: return 5
+	var at: u32=5
+	for i in 6+header.count..<n:
+		if at>=dst.len: return 0
+		let b=as_u32(row[i])
+		if b>=32:
+			dst[at]=row[i]
+			at+=1
+			continue
+		let arg=(b&15)-1
+		if arg>=tags.len: return 0
+		let tag=tags[arg]
+		if tag==3 or tag==6:
+			dst[at]=row[i]
+			at+=1
+			continue
+		var used: i64=0
+		if b>16:
+			used=as_i64(rc_values_hex(value: bits[arg],edit dst: dst.tail_mut(at)))
+		else:
+			if tag==2:
+				used=base_display(bits: bits[arg],single: true,json: false,edit dst: dst.tail_mut(at))
+			else:
+				used=base_digits(bits: bits[arg],is_signed: tag==4,edit dst: dst.tail_mut(at))
+		if used<=0: return 0
+		at+=as_u32(used)
+	return at

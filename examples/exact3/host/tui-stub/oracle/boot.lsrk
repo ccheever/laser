@@ -1,0 +1,72 @@
+fn tui_boot_path(task: u32,path: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	var last: u32=0
+	var ok=true
+	for i in 0..<path.len:
+		let next=as_u32(tui_boot(task:,last:,ready: ok,edit dst: dst.as_mut_slice()))
+		let byte=as_u32(path[i])
+		if next!=(byte&127): return false
+		ok=byte<128
+		last=next
+	return tui_boot(task:,last:,ready: ok,edit dst: dst.as_mut_slice())==0
+
+fn tui_boot_name(task,last: u32,ok: bool,op: u32,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if tui_boot(task:,last:,ready: ok,edit dst: dst.as_mut_slice().take_mut(want.len-1))!=0xffffffff: return false
+	if dst[0]!=0: return false
+	let r=tui_boot(task:,last:,ready: ok,edit dst: dst.as_mut_slice().take_mut(want.len))
+	if as_u32(r)!=op or (r>>32)!=as_u64(want.len): return false
+	for i in 0..<want.len:
+		if dst[i]!=want[i]: return false
+	return true
+
+pub fn test_tui_boot_labels() -> bool:
+	facets fuel
+	if not tui_boot_name(task: 1,last: 0,ok: true,op: 1,want: b"exact-tui-stub/hot"): return false
+	if not tui_boot_name(task: 1,last: 3,ok: true,op: 4,want: b"__tuiHotUnsub"): return false
+	if not tui_boot_name(task: 1,last: 6,ok: true,op: 7,want: b"tui"): return false
+	if not tui_boot_name(task: 1,last: 9,ok: true,op: 10,want: b"tui"): return false
+	if not tui_boot_name(task: 1,last: 8,ok: true,op: 11,want: b"hot"): return false
+	if not tui_boot_name(task: 2,last: 0,ok: true,op: 21,want: b"setTimeout"): return false
+	if not tui_boot_name(task: 2,last: 21,ok: true,op: 22,want: b"setInterval"): return false
+	if not tui_boot_name(task: 2,last: 22,ok: true,op: 23,want: b"clearTimeout"): return false
+	if not tui_boot_name(task: 2,last: 23,ok: true,op: 24,want: b"clearInterval"): return false
+	if not tui_boot_name(task: 2,last: 24,ok: true,op: 25,want: b"exact-tui-stub/hot-timer"): return false
+	if not tui_boot_name(task: 2,last: 26,ok: true,op: 28,want: b"setTimeout"): return false
+	if not tui_boot_name(task: 2,last: 27,ok: true,op: 29,want: b"setInterval"): return false
+	if not tui_boot_name(task: 4,last: 32,ok: true,op: 34,want: b"generation"): return false
+	if not tui_boot_name(task: 3,last: 31,ok: true,op: 35,want: b"__ibex_tui_staging"): return false
+	if not tui_boot_name(task: 1,last: 2,ok: false,op: 99,want: b"OOM allocating tui.hot state bag"): return false
+	if not tui_boot_name(task: 1,last: 3,ok: false,op: 99,want: b"OOM allocating tui.hot status listeners"): return false
+	if not tui_boot_name(task: 1,last: 4,ok: false,op: 99,want: b"OOM allocating __tuiHotUnsub"): return false
+	if not tui_boot_name(task: 1,last: 5,ok: false,op: 99,want: b"OOM allocating tui.hot"): return false
+	if not tui_boot_name(task: 1,last: 9,ok: false,op: 99,want: b"OOM allocating globalThis.tui"): return false
+	if not tui_boot_name(task: 1,last: 10,ok: false,op: 99,want: b"OOM assigning globalThis.tui"): return false
+	if not tui_boot_name(task: 1,last: 11,ok: false,op: 99,want: b"failed setting tui.hot"): return false
+	return true
+
+pub fn test_tui_boot_install() -> bool:
+	facets fuel
+	if not tui_boot_path(task: 0,path: b""): return false
+	if not tui_boot_path(task: 7,path: b""): return false
+	if not tui_boot_path(task: 1,path: b"\x01\x02\x03\x04\x05\x06\x07\x08\x0b\x0c"): return false
+	if not tui_boot_path(task: 1,path: b"\x01\x02\x03\x04\x05\x06\x87\x09\x0a\x0b\x0c"): return false
+	return true
+
+pub fn test_tui_boot_guard() -> bool:
+	facets fuel
+	if not tui_boot_path(task: 2,path: b"\x15\x16\x17\x18\x19\x1a\x9c\x1b\x1d\x1e"): return false
+	if not tui_boot_path(task: 2,path: b"\x15\x16\x17\x18\x19\x9a\x9b\x1e"): return false
+	return true
+
+pub fn test_tui_boot_generations() -> bool:
+	facets fuel
+	if not tui_boot_path(task: 3,path: b"\x1f\x23"): return false
+	if not tui_boot_path(task: 4,path: b"\x20\x22\x23"): return false
+	if not tui_boot_path(task: 4,path: b"\xa0\x23"): return false
+	if not tui_boot_path(task: 5,path: b"\x21\x22"): return false
+	if not tui_boot_path(task: 5,path: b"\xa1"): return false
+	if not tui_boot_path(task: 6,path: b"\x24"): return false
+	return true

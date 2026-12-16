@@ -27,6 +27,31 @@ fn generated() {
     let hooks=["function turn(body){","$num=s=>{","rows.flatMap(v=>{","t.at=Infinity;turn(t.f);"];
     let noise=["","\n","\0","🌙","\u{1f}","/*clock.entry*/","/*clock.release*/","/*clock.sample*/","/*clock.prepare*/","/*clock.retire*/","/*clock./*clock.entry*/prepare*/"];
     let mut seed=0x1172011u32;
+    // Reuse compiled plans. The lowered gate, key and action bytes are
+    // constant per plan. All offsets are rebased to the generated runtime.
+    let fixture=include_str!("../tests/fixtures/wall-clock.contract");
+    let timed=fixture.replace("  view:", "  task pulse when elapsed < 3:\n    every(50, sample)\n  view:");
+    let epoch=timed.replace("elapsed = performanceNow()", "elapsed = 1");
+    let clocks=[include_str!("../../apps/web-fixture/clock/app.contract"),
+                include_str!("../tests/clock-frame.contract"),
+                include_str!("../tests/root-repeat.contract"),&timed,&epoch]
+        .map(|src|contract::compile(src).unwrap());
+    let mut plans=Vec::new();
+    for raw in &clocks {
+        for dev in [false,true] {
+            let mut p=Plan::new(raw);
+            p.facts.development=dev;
+            assert!(clock::enabled(&p));
+            let action=clock::action_clock(&p);
+            let epoch=wall_time::reads(&p).contains("epochAtZero");
+            let (data,lowered)=inputs::wire(&p,String::new(),false,false,action,epoch,
+                |ops|k::web_clock_reads(ops).unwrap()).unwrap();
+            plans.push((p,data,lowered));
+        }
+    }
+    let mut results=vec![[0u32;2];plans.len()];
+    let markers=["/*clock.entry*/","/*clock.sample*/()=>performance.now()",
+        "/*clock.prepare*/","/*clock.release*/","/*clock.retire*/"];
     let mut count=0u32;
     let mut invalid=0u32;
     let mut subsets=Vec::new();
@@ -79,6 +104,44 @@ fn generated() {
         assert_eq!((result,status[0]),(0,0),"{src:?}");
         let result=k::web_clock_emit(&header,src.as_bytes(),&mut buf,&mut status).unwrap();
         check(&src,clock::wire(&blank,src.clone(),header[0]!=0,header[1]!=0),result,status[0],&buf);
+        let which=v%plans.len();
+        let (active,template,lowered)=&plans[which];
+        let delivery=i&1!=0;
+        let handoff=i&2!=0;
+        let mut runtime=format!("{seed}\0🌙\n");
+        let changed=(v>>8)%markers.len();
+        for j in 0..markers.len() {
+            let idx=(j+(v>>16))%markers.len();
+            let hook=markers[idx];
+            if idx==changed {
+                match (v>>4)%8 {
+                    0=>continue,
+                    1=>runtime.push_str(hook),
+                    2=>{runtime.push_str(&hook[..(v>>20)%hook.len()]); continue;},
+                    3=>runtime.push_str(noise_a),
+                    4=>runtime.push_str(noise_b),
+                    _=>{}
+                }
+            }
+            runtime.push_str(hook);
+        }
+        let mut data=template.clone();
+        data[0]=delivery.into();
+        data[1]=handoff.into();
+        data[6]=inputs::len(&runtime);
+        let base=data[6];
+        for row in data[7..].chunks_exact_mut(8) {
+            for end in &mut row[5..] { *end+=base; }
+        }
+        let expected=clock::wire(active,runtime.clone(),delivery,handoff);
+        results[which][expected.is_err() as usize]+=1;
+        let context=format!("iteration {i} plan {which} delivery {delivery} handoff {handoff} runtime {runtime:?}");
+        let preflight=k::web_clock_preflight(runtime.as_bytes(),data[2] as u8,delivery.into(),
+            ((data.len()-7)/8) as u32,&mut buf,&mut status).expect(&context);
+        check(&context,expected.as_ref().map(|_|String::new()).map_err(Clone::clone),preflight,status[0],&buf);
+        runtime.push_str(lowered);
+        let actual=k::web_clock_emit(&data,runtime.as_bytes(),&mut buf,&mut status).expect(&context);
+        check(&context,expected,actual,status[0],&buf);
         if i%16==0 {
             let mut bad_src=src.as_bytes().to_vec();
             bad_src.push((128+((i/16)&127)) as u8);
@@ -104,9 +167,11 @@ fn generated() {
         a[0]=bad.args.len; a[2]=bad.each.len; a[3]=bad.keep as u32; a[5]=bad.placeholder_value.len;
         let result=k::web_wall_time_admit(&a,admit_text.as_bytes(),&mut buf,&mut status).unwrap();
         check(&format!("{seed}"),wall_time::admit(&plan,&bad).map(|_|String::new()),result,status[0],&buf);
-        row_data[offset_at]=seed;
+        row_data[offset_at]=match i%32 {
+            0..=7=>u32::MAX-i%32, _=>seed
+        };
         let result=k::web_wall_time_emit(&row_data,row_text.as_bytes(),&mut buf,&mut status).unwrap();
-        check(&format!("{seed}"),wall_time::row(&plan,row,seed as usize),result,status[0],&buf);
+        check(&format!("{seed}"),wall_time::row(&plan,row,row_data[offset_at] as usize),result,status[0],&buf);
         let (dev,(sdata,stext),sample,(edata,etext),events)=&subsets[v%128];
         let result=k::web_wall_time_sample(*dev,sdata,stext.as_bytes(),&mut buf).unwrap();
         assert_eq!(&buf[..usize::try_from(result).unwrap()],sample.as_bytes(),"seed {seed}");
@@ -121,14 +186,57 @@ fn generated() {
         }
         count+=1;
     }
-    std::fs::write(std::env::var("GENERATED").unwrap(),format!("{count} {invalid}")).unwrap();
+    assert!(results.iter().all(|pair|pair[0]>0 && pair[1]>0),"{results:?}");
+    let ok:u32=results.iter().map(|x|x[0]).sum();
+    let refused:u32=results.iter().map(|x|x[1]).sum();
+    std::fs::write(std::env::var("GENERATED").unwrap(),
+        format!("{count} {invalid} {} {ok} {refused}",results.len())).unwrap();
 }
 
 #[test]
 fn bypass(){
     let good=crate::forwarding::matches_reference();
     let bad=crate::skipped::matches_reference();
-    assert!(good.iter().all(|&x|x),"{good:?}");
-    assert!(bad.iter().all(|&x|!x),"{bad:?}");
-    std::fs::write(std::env::var("BYPASS").unwrap(),bad.len().to_string()).unwrap();
+    let backed=crate::rust_backed::matches_reference();
+    assert!(good.iter().all(|&x|x==(true,true)),"{good:?}");
+    assert!(bad.iter().all(|&x|x==(false,false)),"{bad:?}");
+    assert!(backed.iter().all(|&x|x==(true,false)),"{backed:?}");
+    assert_eq!(good.len(),bad.len());
+    std::fs::write(std::env::var("BYPASS").unwrap(),format!("{} {}",bad.len(),backed.len())).unwrap();
+}
+
+// Exercise the same offsets and indices through the adapter and Rust.
+#[test]
+fn wide_values() {
+    let fixture=include_str!("../tests/fixtures/wall-clock.contract");
+    let mut compared=0;
+    let mut differences=Vec::new();
+    for action in [false,true] {
+        for enabled in [false,true] {
+            let mut src=fixture.to_string();
+            if !action { src=src.replace("elapsed = performanceNow()","elapsed = 1"); }
+            if enabled { src=src.replace("  view:", "  task pulse when elapsed < 3:\n    every(50, sample)\n  view:"); }
+            let raw=contract::compile(&src).unwrap();
+            for dev in [false,true] {
+                let mut plan=Plan::new(&raw);
+                plan.facts.development=dev;
+                for r in plan.resources.iter().filter(|r|plan.str(r.source)==wall_time::SOURCE) {
+                    for offset in [u32::MAX as usize,1usize<<32] {
+                        let want=wall_time::row(&plan,r,offset);
+                        let got=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||crate::forwarding::wall_time::row(&plan,r,offset)));
+                        if got.ok()!=Some(want) { differences.push(format!("row {offset} action {action} enabled {enabled} development {dev}")); }
+                        compared+=1;
+                    }
+                }
+            }
+        }
+    }
+    for id in [u32::MAX as usize,1usize<<32,usize::MAX] {
+        let want=clock::handoff(&[id]);
+        let got=std::panic::catch_unwind(||crate::forwarding::clock::handoff(&[id]));
+        if got.ok()!=Some(want) { differences.push(format!("handoff {id}")); }
+        compared+=1;
+    }
+    assert!(differences.is_empty(),"{}/{compared} mismatches: {differences:?}",differences.len());
+    std::fs::write(std::env::var("WIDE_VALUES").unwrap(),compared.to_string()).unwrap();
 }

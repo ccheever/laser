@@ -279,3 +279,670 @@ pub fn test_la_scene_apply_limits() -> bool:
 		if k==0 and (state[0]!=8 or state[3]!=3): return false
 		if k!=0 and state[0]!=7: return false
 	return true
+
+// Each loan's request from an empty loan is its exact need, so the
+// doubling never hides a wrong stride or a wrong count.
+pub fn test_la_scene_request_sizes() -> bool:
+	facets fuel
+	var j=la_receipt_diff_job_new(base: 0, root: 1)
+	if la_scene_reserve(j:, stack: 0, pending: 0, heap: 0, ops: 0, consumed: 0, patched: true)!=8589934600: return false
+	if la_scene_reserve(j:, stack: 0, pending: 8, heap: 0, ops: 0, consumed: 0, patched: true)!=12884901890: return false
+	if la_scene_reserve(j:, stack: 0, pending: 8, heap: 2, ops: 0, consumed: 0, patched: true)!=4294967428: return false
+	if la_scene_reserve(j:, stack: 0, pending: 8, heap: 2, ops: 132, consumed: 0, patched: true)!=17179869188: return false
+	if la_scene_reserve(j:, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 0, patched: true)!=21474836481: return false
+	if la_scene_reserve(j:, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 0, patched: false)!=0: return false
+	j.used=3
+	j.heap=5
+	j.count=7
+	j.depth=9
+	j.consumed=4
+	if la_scene_reserve(j:, stack: 0, pending: 0, heap: 0, ops: 0, consumed: 0, patched: true)!=8589934612: return false
+	if la_scene_reserve(j:, stack: 0, pending: 19, heap: 0, ops: 0, consumed: 0, patched: true)!=8589934630: return false
+	if la_scene_reserve(j:, stack: 0, pending: 20, heap: 0, ops: 0, consumed: 0, patched: true)!=12884901895: return false
+	if la_scene_reserve(j:, stack: 0, pending: 20, heap: 7, ops: 0, consumed: 0, patched: true)!=4294967582: return false
+	if la_scene_reserve(j:, stack: 0, pending: 20, heap: 7, ops: 285, consumed: 0, patched: true)!=4294967866: return false
+	if la_scene_reserve(j:, stack: 0, pending: 20, heap: 7, ops: 286, consumed: 0, patched: true)!=17179869206: return false
+	if la_scene_reserve(j:, stack: 21, pending: 20, heap: 7, ops: 286, consumed: 0, patched: true)!=17179869226: return false
+	if la_scene_reserve(j:, stack: 22, pending: 20, heap: 7, ops: 286, consumed: 0, patched: true)!=21474836485: return false
+	if la_scene_reserve(j:, stack: 22, pending: 20, heap: 7, ops: 286, consumed: 4, patched: true)!=21474836488: return false
+	if la_scene_reserve(j:, stack: 22, pending: 20, heap: 7, ops: 286, consumed: 5, patched: true)!=0: return false
+	j.base=LA_SCENE_NONE
+	if la_scene_reserve(j:, stack: 22, pending: 0, heap: 0, ops: 0, consumed: 5, patched: true)!=4294967472: return false
+	if la_scene_more(which: 1, size: 0, need: 4294967295)!=8589934591: return false
+	return la_scene_more(which: 3, size: 2147483647, need: 1)==17179869182
+
+// Keys, geometry equality and stored rows, word by word.
+pub fn test_la_scene_row_words() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 52]=fixed_new()
+	for i in 0..<26:
+		rows[i]=as_u64(i)*1000+1
+	rows[0]=30064771077
+	rows[1]=38654705667
+	for i in 0..<26:
+		rows[26+i]=rows[i]
+	let k=la_scene_key(rows: rows.as_slice(), id: 0)
+	if k.node.index!=5 or k.node.generation!=7 or k.index!=9: return false
+	for w in 0..<26:
+		rows[26+w]=rows[w]+1
+		let geometry=w==3 or (w>=5 and w<19)
+		if la_scene_geometry_equal(rows: rows.as_slice(), a: 0, b: 1)==geometry: return false
+		rows[26+w]=rows[w]
+	var ops: FixedArray[u64, 45]=fixed_new()
+	for i in 0..<45:
+		ops[i]=18446744073709551615
+	let _=la_scene_store(rows: rows.as_slice(), edit ops: ops.as_mut_slice(), at: 0, tag: LA_SCENE_REPLACE, v: la_scene_top(0))
+	if ops[0]!=LA_SCENE_REPLACE or ops[1]!=rows[0] or ops[2]!=9 or ops[3]!=0 or ops[4]!=0 or ops[5]!=0 or ops[6]!=0 or ops[7]!=rows[3]: return false
+	for i in 0..<14:
+		if ops[8+i]!=rows[5+i]: return false
+	if ops[22]!=18446744073709551615: return false
+	let _=la_scene_store(rows: rows.as_slice(), edit ops: ops.as_mut_slice(), at: 22, tag: LA_SCENE_REORDER, v: LaSceneVisit(id: 1, parent: 0, xy: 77, ordinal: 4))
+	if ops[22]!=LA_SCENE_REORDER or ops[25]!=rows[0] or ops[26]!=4294967305 or ops[27]!=77 or ops[28]!=4: return false
+	return ops[44]==18446744073709551615
+
+// A sift-down that stops one level early or late, or picks the smaller
+// child, changes the order of later pops. Words past the size are stale.
+pub fn test_la_scene_heap_order() -> bool:
+	facets fuel
+	var heap: FixedArray[u64, 24]=fixed_new()
+	for n in 1..<18:
+		for order in 0..<3:
+			for i in 0..<24:
+				heap[i]=1000
+			for i in 0..<n:
+				var id=i
+				if order==1: id=n-1-i
+				if order==2:
+					id=i/2
+					if i%2==1: id=n-1-i/2
+				let _=la_scene_push(edit heap: heap.as_mut_slice(), size: i, id:)
+			for i in 0..<n:
+				if la_scene_pop(edit heap: heap.as_mut_slice(), size: n-i)!=n-1-i: return false
+	var a: FixedArray[u64, 6]=fixed_new()
+	a[0]=9
+	a[1]=7
+	a[2]=8
+	a[3]=6
+	a[4]=1
+	a[5]=100
+	if la_scene_pop(edit heap: a.as_mut_slice(), size: 5)!=9: return false
+	if la_scene_pop(edit heap: a.as_mut_slice(), size: 4)!=8: return false
+	if la_scene_pop(edit heap: a.as_mut_slice(), size: 3)!=7: return false
+	a[0]=9
+	a[1]=5
+	a[2]=8
+	a[3]=1
+	if la_scene_pop(edit heap: a.as_mut_slice(), size: 4)!=9: return false
+	return la_scene_pop(edit heap: a.as_mut_slice(), size: 3)==8
+
+// The persistent job words round-trip, lifecycle commands reset what
+// they own, and a state shorter than 25 words keeps the fixed protocol.
+pub fn test_la_scene_job_words() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 22]=fixed_new()
+	var t: FixedArray[u64, 22]=fixed_new()
+	for i in 0..<22:
+		s[i]=as_u64(i)+100
+		t[i]=7
+	s[2]=1
+	s[3]=0
+	s[16]=1
+	let _=la_scene_job_write(edit s: t.as_mut_slice(), j: la_scene_job_read(s.as_slice()))
+	for i in 0..<22:
+		var want: u64=7
+		if i<12 or i==15 or i==16: want=s[i]
+		if t[i]!=want: return false
+	s[3]=1
+	s[9]=3
+	s[10]=2
+	if la_scene_job(edit s: s.as_mut_slice(), cmd: 1, base: 5, root: 0)!=3: return false
+	if s[3]!=0 or s[7]!=5 or s[8]!=5 or s[9]!=0 or s[10]!=0: return false
+	if la_scene_job(edit s: s.as_mut_slice(), cmd: 2, base: 0, root: 0)!=0 or s[14]!=5: return false
+	s[17]=99
+	if la_scene_job(edit s: s.as_mut_slice(), cmd: 3, base: 0, root: 0)!=0: return false
+	if s[17]!=0 or s[16]!=1 or s[18]!=118: return false
+	var long: FixedArray[u64, 25]=fixed_new()
+	var short: FixedArray[u64, 24]=fixed_new()
+	for i in 22..<24:
+		long[i]=77
+		short[i]=77
+	long[24]=77
+	if la_scene_job(edit s: long.as_mut_slice(), cmd: 0, base: 0, root: 0)!=0: return false
+	if la_scene_job(edit s: short.as_mut_slice(), cmd: 0, base: LA_SCENE_NONE, root: 0)!=0: return false
+	if long[22]!=0 or long[23]!=0 or long[24]!=0 or short[22]!=77 or short[23]!=77: return false
+	var rows: FixedArray[u64, 26]=fixed_new()
+	var stack: FixedArray[u64, 4]=fixed_new()
+	var meta: FixedArray[u64, 97]=fixed_new()
+	var pool: FixedArray[u64, 265]=fixed_new()
+	var ops: FixedArray[u64, 22]=fixed_new()
+	var none1: FixedArray[u64, 1]=fixed_new()
+	var none2: FixedArray[u64, 1]=fixed_new()
+	var none3: FixedArray[u64, 1]=fixed_new()
+	short[12]=1
+	if not la_scene_poll(edit s: short.as_mut_slice(), rows: rows.as_slice(), edges: rows.as_slice().take(0), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: none1.as_mut_slice(), edit heap: none2.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: none3.as_mut_slice()): return false
+	if short[7]!=1 or short[22]!=77 or short[23]!=77: return false
+	meta[LA_PG_END]=513
+	meta[LA_PG_SPARSE]=129
+	meta[LA_PG_PAGES]=131
+	meta[LA_PG_LIVE]=131
+	let dense=la_pg_dense_count(meta.as_slice())
+	let sparse=la_pg_sparse_count(meta.as_slice())
+	if dense==sparse: return false
+	let _=la_scene_retire(meta: meta.as_slice(), edit s: s.as_mut_slice())
+	return s[18]==dense and s[19]==sparse
+
+// Collisions probe forward and wrap, a repeated node keeps its earlier
+// live ID and membership, and lookups follow the same probe.
+pub fn test_la_scene_patch_layout() -> bool:
+	facets fuel
+	var input: FixedArray[u64, 12]=fixed_new()
+	input[0]=7
+	input[1]=8
+	input[3]=11
+	input[4]=11
+	input[6]=5
+	input[7]=7
+	input[8]=1
+	input[9]=5
+	var table: FixedArray[u64, 16]=fixed_new()
+	if not la_scene_patch_table(input: input.as_slice(), edit patches: table.as_mut_slice()): return false
+	if table[0]==0 or table[1]!=11 or table[2]!=11 or table[3]!=0: return false
+	if table[4]==0 or table[5]!=5 or table[6]!=7 or table[7]!=1: return false
+	if table[8]!=0 or table[9]!=0 or table[10]!=0 or table[11]!=0: return false
+	if table[12]==0 or table[13]!=7 or table[14]!=8 or table[15]!=0: return false
+	if la_layout_job_published_child(patches: table.as_slice(), node: 7, index: 0, child: 4)!=8: return false
+	if la_layout_job_published_child(patches: table.as_slice(), node: 11, index: 0, child: 4)!=11: return false
+	if la_layout_job_published_child(patches: table.as_slice(), node: 13, index: 0, child: 4)!=4: return false
+	if la_layout_job_published_child(patches: table.as_slice(), node: 3, index: 0, child: 4)!=4: return false
+	if la_layout_job_published_child(patches: table.as_slice().take(0), node: 5, index: 0, child: 4)!=4: return false
+	return la_layout_job_published_child(patches: table.as_slice(), node: 5, index: 0, child: 4)==7
+
+// The directory page bound: 257 words, then 2*capacity+1 for each row,
+// where the capacity is the power of two above the low byte of its node.
+pub fn test_la_scene_page_bound() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 130]=fixed_new()
+	if la_scene_page_words(rows.as_slice().take(0))!=257: return false
+	rows[0]=21474836480
+	rows[26]=1
+	rows[52]=3
+	rows[78]=259
+	rows[104]=255
+	if la_scene_page_words(rows.as_slice().take(104))!=283: return false
+	return la_scene_page_words(rows.as_slice())==796
+
+// Fixed loans refuse at their exact capacity and accept one below it.
+pub fn test_la_scene_loan_edges() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 52]=fixed_new()
+	rows[0]=1
+	rows[4]=1
+	rows[26]=2
+	var ops: FixedArray[u64, 65]=fixed_new()
+	var j=la_receipt_diff_job_new(base: LA_SCENE_NONE, root: 0)
+	j.count=1
+	let _=la_scene_emit(edit j:, rows: rows.as_slice(), edit ops: ops.as_mut_slice(), tag: LA_SCENE_INSERT, v: la_scene_top(0))
+	if j.refused or j.count!=2: return false
+	let _=la_scene_emit(edit j:, rows: rows.as_slice(), edit ops: ops.as_mut_slice(), tag: LA_SCENE_INSERT, v: la_scene_top(0))
+	if not j.refused or j.count!=2: return false
+	var stack: FixedArray[u64, 5]=fixed_new()
+	for i in 0..<5:
+		stack[i]=99
+	j=la_receipt_diff_job_new(base: LA_SCENE_NONE, root: 0)
+	j.depth=1
+	let _=la_scene_compare(edit j:, rows: rows.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice(), a: la_scene_top(LA_SCENE_NONE), b: la_scene_top(0))
+	if j.refused or j.depth!=2 or stack[2]!=18446744069414584320 or stack[3]!=0 or stack[4]!=99: return false
+	let _=la_scene_compare(edit j:, rows: rows.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ops: ops.as_mut_slice(), a: la_scene_top(LA_SCENE_NONE), b: la_scene_top(0))
+	if not j.refused or j.depth!=2: return false
+	var meta: FixedArray[u64, 97]=fixed_new()
+	var pool: FixedArray[u64, 265]=fixed_new()
+	var pending: FixedArray[u64, 8]=fixed_new()
+	var heap: FixedArray[u64, 2]=fixed_new()
+	j=la_receipt_diff_job_new(base: 0, root: 1)
+	j.used=1
+	let _=la_scene_unmatched(edit j:, rows: rows.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), v: LaSceneVisit(id: 0, parent: LA_SCENE_NONE, xy: 5, ordinal: 6), old: true)
+	if j.refused or j.used!=2 or j.heap!=1 or j.live!=1 or pending[4]!=1 or pending[6]!=5 or pending[7]!=6 or heap[0]!=0: return false
+	let _=la_scene_unmatched(edit j:, rows: rows.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), v: la_scene_top(1), old: false)
+	if not j.refused or j.used!=2: return false
+	var meta2: FixedArray[u64, 97]=fixed_new()
+	var pool2: FixedArray[u64, 265]=fixed_new()
+	j=la_receipt_diff_job_new(base: 0, root: 1)
+	let _=la_scene_unmatched(edit j:, rows: rows.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta2.as_mut_slice(), edit pool: pool2.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice().take_mut(1), edit ops: ops.as_mut_slice(), v: la_scene_top(0), old: true)
+	if j.refused or j.heap!=1: return false
+	let _=la_scene_unmatched(edit j:, rows: rows.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta2.as_mut_slice(), edit pool: pool2.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice().take_mut(1), edit ops: ops.as_mut_slice(), v: la_scene_top(1), old: false)
+	return j.refused and j.heap==1
+
+// A base child replaced by its published ID (patch). Row IDs 0 and 1
+// are the old and new child, 2 is the parent of both roots, 3 is the
+// published child. The parent's node 9 is above, so the walk descends.
+fn la_scene_patched(node, index, live: u64, other: bool, kept: u32, edit s: Slice[u64], edit consumed: Slice[u64]) -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 104]=fixed_new()
+	for id in 0..<4:
+		if id!=2:
+			rows[id*26]=node
+			rows[id*26+1]=index<<32
+			rows[id*26+3]=12
+	rows[3]=11
+	rows[52]=9
+	rows[56]=1
+	var edges: FixedArray[u64, 3]=fixed_new()
+	edges[0]=1
+	edges[2]=1
+	var input: FixedArray[u64, 6]=fixed_new()
+	input[0]=node
+	if other: input[0]=node+1
+	input[1]=live
+	input[3]=9
+	input[5]=1
+	var table: FixedArray[u64, 16]=fixed_new()
+	if not la_scene_patch_table(input: input.as_slice(), edit patches: table.as_mut_slice()): return false
+	let _=la_scene_job(edit s:, cmd: 0, base: 2, root: 2)
+	s[12]=1
+	var stack: FixedArray[u64, 8]=fixed_new()
+	var meta: FixedArray[u64, 97]=fixed_new()
+	var pool: FixedArray[u64, 265]=fixed_new()
+	var pending: FixedArray[u64, 16]=fixed_new()
+	var heap: FixedArray[u64, 4]=fixed_new()
+	var ops: FixedArray[u64, 44]=fixed_new()
+	return la_scene_poll(edit s:, rows: rows.as_slice(), edges: edges.as_slice(), patches: table.as_slice(), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.take_mut(kept))
+
+pub fn test_la_scene_patch_cases() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 22]=fixed_new()
+	var consumed: FixedArray[u64, 2]=fixed_new()
+	if not la_scene_patched(node: 5, index: 0, live: 3, other: false, kept: 1, edit s: s.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
+	if s[7]!=0 or s[11]!=1 or s[16]!=0 or consumed[0]!=5: return false
+	if not la_scene_patched(node: 4294967301, index: 0, live: 3, other: false, kept: 1, edit s: s.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
+	if s[7]!=0 or s[11]!=1 or consumed[0]!=4294967301: return false
+	if not la_scene_patched(node: 5, index: 0, live: 0, other: false, kept: 1, edit s: s.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
+	if s[7]!=0 or s[11]!=0: return false
+	if not la_scene_patched(node: 5, index: 1, live: 3, other: false, kept: 1, edit s: s.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
+	if s[7]!=0 or s[11]!=0: return false
+	if not la_scene_patched(node: 5, index: 0, live: 3, other: true, kept: 1, edit s: s.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
+	if s[7]!=0 or s[11]!=0: return false
+	if la_scene_patched(node: 5, index: 0, live: 3, other: false, kept: 0, edit s: s.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
+	return s[16]==1 and s[11]==0
+
+// With a patch table the shared-chunk skip happens in la_scene_advance.
+// A 33-child list skips 32 shared children and still compares the last.
+pub fn test_la_scene_patched_chunk() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 130]=fixed_new()
+	rows[0]=9
+	rows[4]=33
+	rows[26]=9
+	rows[30]=425201762337
+	rows[52]=20
+	rows[55]=1
+	rows[78]=21
+	rows[81]=2
+	rows[104]=21
+	rows[107]=3
+	var edges: FixedArray[u64, 198]=fixed_new()
+	for i in 0..<32:
+		edges[i*3]=2
+		edges[i*3+2]=7
+		edges[99+i*3]=2
+		edges[99+i*3+2]=7
+	edges[96]=3
+	edges[195]=4
+	var input: FixedArray[u64, 3]=fixed_new()
+	input[0]=77
+	input[2]=1
+	var table: FixedArray[u64, 8]=fixed_new()
+	if not la_scene_patch_table(input: input.as_slice(), edit patches: table.as_mut_slice()): return false
+	var s: FixedArray[u64, 22]=fixed_new()
+	let _=la_scene_job(edit s: s.as_mut_slice(), cmd: 0, base: 0, root: 1)
+	s[12]=1
+	var stack: FixedArray[u64, 8]=fixed_new()
+	var meta: FixedArray[u64, 97]=fixed_new()
+	var pool: FixedArray[u64, 265]=fixed_new()
+	var pending: FixedArray[u64, 16]=fixed_new()
+	var heap: FixedArray[u64, 4]=fixed_new()
+	var ops: FixedArray[u64, 44]=fixed_new()
+	var consumed: FixedArray[u64, 2]=fixed_new()
+	if not la_scene_poll(edit s: s.as_mut_slice(), rows: rows.as_slice(), edges: edges.as_slice(), patches: table.as_slice(), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.as_mut_slice()): return false
+	return s[7]==1 and ops[0]==LA_SCENE_UPDATE and ops[1]==21 and ops[7]==3 and s[16]==0
+
+// A line of g glyphs, a atomics and t ranges at `at`, all other words zero.
+fn la_scene_line_words(edit data: Slice[u64], at, g, a, t: u32) -> u32:
+	facets fuel
+	let n=17+9*g+5*a+5*t
+	for i in 0..<n:
+		data[at+i]=0
+	data[at+9]=as_u64(g)
+	data[at+10]=as_u64(t)
+	data[at+16]=as_u64(a)
+	return n
+
+// A fragment of c children and f flows at `at`. Its flags read word 25
+// and the last flow's flag reads that flow's final word, so every word of
+// the fragment is read.
+fn la_scene_fragment_words(edit data: Slice[u64], at, c, f: u32) -> u32:
+	facets fuel
+	let n=26+2*c+13*f
+	for i in 0..<n:
+		data[at+i]=0
+	data[at+4]=as_u64(c)
+	data[at+23]=as_u64(f)
+	data[at+24]=1
+	if f!=0: data[at+n-5]=1
+	return n
+
+// Every size guard of the byte encoders at its boundary: the exact data is
+// encoded and one word less is refused with u64::MAX, never read past.
+pub fn test_la_scene_bytes_edges() -> bool:
+	facets fuel
+	let bad: u64=18446744073709551615
+	var data: FixedArray[u64, 128]=fixed_new()
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if la_line_record_encode_into(data: data.as_slice().take(1), edit dst: dst.as_mut_slice())!=bad: return false
+	for shape in 0..<8:
+		var g: u32=shape&1
+		let a=(shape>>1)&1
+		let t=(shape>>2)&1
+		if shape==7: g=2
+		let n=la_scene_line_words(edit data: data.as_mut_slice(), at: 0, g:, a:, t:)
+		if la_line_record_encode_into(data: data.as_slice().take(n), edit dst: dst.as_mut_slice())==bad: return false
+		if la_line_record_encode_into(data: data.as_slice().take(n-1), edit dst: dst.as_mut_slice())!=bad: return false
+		for i in 0..<6:
+			data[i]=0
+		data[4]=1
+		data[5]=1
+		let m=la_scene_line_words(edit data: data.as_mut_slice(), at: 6, g:, a:, t:)
+		data[6+m]=0
+		if la_canonical_tree_to_bytes(data: data.as_slice().take(7+m), edit dst: dst.as_mut_slice())==bad: return false
+		if la_canonical_tree_to_bytes(data: data.as_slice().take(5+m), edit dst: dst.as_mut_slice())!=bad: return false
+		if g==0 and a==0 and t==0:
+			if la_canonical_tree_to_bytes(data: data.as_slice().take(6+16), edit dst: dst.as_mut_slice())!=bad: return false
+	for shape in 0..<5:
+		var c: u32=shape&1
+		var f: u32=(shape>>1)&1
+		if shape==4:
+			c=2
+			f=2
+		data[0]=0
+		data[1]=1
+		let n=la_scene_fragment_words(edit data: data.as_mut_slice(), at: 2, c:, f:)
+		for i in 0..<4:
+			data[2+n+i]=0
+		if la_canonical_tree_to_bytes(data: data.as_slice().take(6+n), edit dst: dst.as_mut_slice())==bad: return false
+		if la_canonical_tree_to_bytes(data: data.as_slice().take(2+n), edit dst: dst.as_mut_slice())!=bad: return false
+		if shape!=0:
+			if la_canonical_tree_to_bytes(data: data.as_slice().take(1+n), edit dst: dst.as_mut_slice())!=bad: return false
+	for i in 0..<16:
+		data[i]=0
+	data[5]=1
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(6), edit dst: dst.as_mut_slice())!=bad: return false
+	data[5]=3
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(9), edit dst: dst.as_mut_slice())==bad: return false
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(8), edit dst: dst.as_mut_slice())!=bad: return false
+	data[5]=2
+	data[6]=1
+	data[7]=7
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(8), edit dst: dst.as_mut_slice())!=bad: return false
+	for i in 0..<16:
+		data[i]=0
+	data[3]=1
+	data[4]=3
+	for i in 0..<9:
+		data[5+i]=as_u64(i)
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(16), edit dst: dst.as_mut_slice())==bad: return false
+	if la_canonical_tree_to_bytes(data: data.as_slice().take(15), edit dst: dst.as_mut_slice())!=bad: return false
+	return true
+
+// A short loan receives only whole fields, including the line-list
+// length patched after its lines.
+pub fn test_la_scene_short_patch() -> bool:
+	facets fuel
+	var data: FixedArray[u64, 7]=fixed_new()
+	data[4]=1
+	var dst: FixedArray[u8, 52]=fixed_new()
+	if la_canonical_tree_to_bytes(data: data.as_slice(), edit dst: dst.as_mut_slice())!=52: return false
+	for i in 0..<52:
+		dst[i]=170
+	if la_canonical_tree_to_bytes(data: data.as_slice(), edit dst: dst.as_mut_slice().take_mut(43))!=52: return false
+	for i in 0..<4:
+		if dst[i]!=0: return false
+	for i in 36..<52:
+		if dst[i]!=170: return false
+	return true
+
+// A fresh walk never reads loan contents it did not write: a dirty stack
+// and dirty positions give the same records as clean loans.
+pub fn test_la_scene_walk_dirty() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 52]=fixed_new()
+	rows[0]=2
+	rows[3]=898
+	rows[4]=1
+	rows[26]=1
+	var edges: FixedArray[u64, 3]=fixed_new()
+	edges[0]=1
+	edges[1]=la_graph_xy(x: 3, y: 4)
+	var stack: FixedArray[u64, 10]=fixed_new()
+	var map: FixedArray[u64, 4]=fixed_new()
+	var records: FixedArray[u64, 44]=fixed_new()
+	var pos: FixedArray[u64, 6]=fixed_new()
+	for i in 0..<10:
+		stack[i]=12345
+	for i in 0..<6:
+		pos[i]=777
+	if la_fresh_walk(rows: rows.as_slice(), edges: edges.as_slice(), root: 0, x: 0, y: 0, edit stack: stack.as_mut_slice(), edit map: map.as_mut_slice(), edit records: records.as_mut_slice(), edit positions: pos.as_mut_slice())!=2: return false
+	if records[0]!=LA_SCENE_INSERT or records[1]!=2 or records[3]!=0 or records[4]!=0 or records[5]!=0 or records[6]!=0 or records[7]!=898: return false
+	if records[23]!=1 or records[25]!=2 or records[26]!=4294967296 or records[27]!=edges[1] or records[28]!=0: return false
+	return pos[0]==0 and pos[1]==0 and pos[2]==0 and as_i64(pos[3])==3 and as_i64(pos[4])==4 and pos[5]==1
+
+// Geometry::from needs a full row and a 15-word result.
+pub fn test_la_scene_geometry_loans() -> bool:
+	facets fuel
+	var row: FixedArray[u64, 26]=fixed_new()
+	var g: FixedArray[u64, 15]=fixed_new()
+	if la_scene_geometry(row: row.as_slice().take(25), edit result: g.as_mut_slice()): return false
+	if la_scene_geometry(row: row.as_slice(), edit result: g.as_mut_slice().take_mut(14)): return false
+	return la_scene_geometry(row: row.as_slice(), edit result: g.as_mut_slice())
+
+// Replace sets the parent and offset only. The wire op carries a blank
+// ordinal, which must not reach the record (apply_receipt in Rust).
+pub fn test_la_scene_apply_replace() -> bool:
+	facets fuel
+	var state: FixedArray[u64, 4]=fixed_new()
+	state[2]=4294967298
+	state[3]=1
+	var map: FixedArray[u64, 4]=fixed_new()
+	var records: FixedArray[u64, 44]=fixed_new()
+	records[1]=7
+	records[3]=5
+	records[4]=4294967296
+	records[5]=9
+	records[6]=3
+	records[7]=40
+	var ops: FixedArray[u64, 22]=fixed_new()
+	ops[0]=LA_SCENE_REPLACE
+	ops[1]=7
+	ops[3]=6
+	ops[4]=4294967297
+	ops[5]=11
+	ops[7]=99
+	if la_apply_receipt(edit state: state.as_mut_slice(), edit records: records.as_mut_slice(), edit map: map.as_mut_slice(), ops: ops.as_slice())!=0: return false
+	return state[0]==4294967298 and state[3]==1 and records[3]==6 and records[4]==4294967297 and records[5]==11 and records[6]==3 and records[7]==40
+
+// A data loan of one word cannot hold any entry header.
+pub fn test_la_scene_canon_tiny() -> bool:
+	facets fuel
+	var data: FixedArray[u64, 75]=fixed_new()
+	var refs: FixedArray[u64, 8]=fixed_new()
+	let _=la_scene_canon_fill(edit data: data.as_mut_slice(), edit refs: refs.as_mut_slice())
+	refs[0]=1
+	refs[1]=1
+	refs[2]=0
+	refs[3]=0
+	if la_scene_canon_try(root: 0, refs: refs.as_slice().take(7), edit data: data.as_mut_slice().take_mut(1), s: 1, m: 1, t: 16, b: 20): return false
+	return not la_scene_canon_try(root: 0, refs: refs.as_slice().take(7), edit data: data.as_mut_slice().take_mut(0), s: 1, m: 1, t: 16, b: 20)
+
+// An absent live ID never replaces the child.
+pub fn test_la_scene_published_absent() -> bool:
+	facets fuel
+	var input: FixedArray[u64, 6]=fixed_new()
+	input[0]=6
+	input[2]=1
+	input[3]=7
+	input[4]=4294967298
+	var table: FixedArray[u64, 8]=fixed_new()
+	if not la_scene_patch_table(input: input.as_slice(), edit patches: table.as_mut_slice()): return false
+	if la_layout_job_published_child(patches: table.as_slice(), node: 6, index: 0, child: 9)!=9: return false
+	return la_layout_job_published_child(patches: table.as_slice(), node: 7, index: 0, child: 9)==2
+
+// Pushes and pops interleaved with repeated IDs, checked against counts.
+pub fn test_la_scene_heap_mixed() -> bool:
+	facets fuel
+	var heap: FixedArray[u64, 400]=fixed_new()
+	var counts: FixedArray[u64, 50]=fixed_new()
+	var size: u32=0
+	var seed: u64=12345
+	for step in 0..<400:
+		seed=seed*%6364136223846793005+%1442695040888963407
+		let r=as_u32(seed>>33)
+		if size==0 or r%3!=0:
+			let id=r%50
+			let _=la_scene_push(edit heap: heap.as_mut_slice(), size:, id:)
+			size+=1
+			counts[id]+=1
+		else:
+			var top: u32=49
+			while counts[top]==0:
+				top-=1
+			if la_scene_pop(edit heap: heap.as_mut_slice(), size:)!=top: return false
+			size-=1
+			counts[top]-=1
+	return true
+
+// Run one warm diff with no patch table, which takes the step shortcut,
+// and with a table naming no fragment, which takes la_scene_advance only.
+// The shortcut must not change the result. Returns the operation count.
+fn la_scene_twice(rows, edges: Slice[u64], base, root: u32, edit ops: Slice[u64]) -> u32:
+	facets fuel
+	var other: FixedArray[u64, 220]=fixed_new()
+	var input: FixedArray[u64, 3]=fixed_new()
+	input[0]=4294967295
+	var table: FixedArray[u64, 4]=fixed_new()
+	if not la_scene_patch_table(input: input.as_slice(), edit patches: table.as_mut_slice()): return LA_SCENE_NONE
+	var count: u32=0
+	var charges: u32=0
+	for run in 0..<2:
+		var s: FixedArray[u64, 22]=fixed_new()
+		let _=la_scene_job(edit s: s.as_mut_slice(), cmd: 0, base:, root:)
+		var stack: FixedArray[u64, 16]=fixed_new()
+		var meta: FixedArray[u64, 241]=fixed_new()
+		var pool: FixedArray[u64, 2048]=fixed_new()
+		var pending: FixedArray[u64, 40]=fixed_new()
+		var heap: FixedArray[u64, 10]=fixed_new()
+		var consumed: FixedArray[u64, 4]=fixed_new()
+		var done=false
+		var polls: u32=0
+		while not done and polls<64:
+			s[12]=1
+			polls+=1
+			if run==0: done=la_scene_poll(edit s: s.as_mut_slice(), rows:, edges:, patches: table.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops:, edit consumed: consumed.as_mut_slice())
+			else: done=la_scene_poll(edit s: s.as_mut_slice(), rows:, edges:, patches: table.as_slice(), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: other.as_mut_slice(), edit consumed: consumed.as_mut_slice())
+			if s[16]!=0: return LA_SCENE_NONE
+		if not done or s[13]!=as_u64(polls): return LA_SCENE_NONE
+		if run==0:
+			count=as_u32(s[7])
+			charges=polls
+		else:
+			if as_u32(s[7])!=count or polls!=charges or s[11]!=0: return LA_SCENE_NONE
+	for i in 0..<count*22:
+		if ops[i]!=other[i]: return LA_SCENE_NONE
+	return count
+
+// Each case pairs old root 0 with new root 1 under one key.
+// 0, 5: one child reused at a new offset is a Replace, not a skip.
+// 1: decoy words 5 of both roots and 22 of row 0 look like directories.
+// 2: the new root's edges come first in the edge loan.
+// 3: a second frame above a first frame whose cursor index names a row.
+// 4: every row has the root's key; row 0's list equals row 2's list.
+fn la_scene_shortcut_case(k: u32, edit ops: Slice[u64]) -> u32:
+	facets fuel
+	var rows: FixedArray[u64, 260]=fixed_new()
+	var edges: FixedArray[u64, 30]=fixed_new()
+	for id in 0..<10:
+		rows[id*26]=as_u64(id)+20
+	rows[0]=10
+	rows[26]=10
+	// The offset (0, 2) packs to 2, the child's own ID, on one side.
+	if k==0 or k==5:
+		rows[4]=1
+		rows[30]=12884901889
+		edges[0]=2
+		edges[1]=la_graph_xy(x: 0, y: 2)
+		edges[3]=2
+		edges[4]=la_graph_xy(x: 1, y: 0)
+		if k==5:
+			edges[1]=la_graph_xy(x: 1, y: 0)
+			edges[4]=la_graph_xy(x: 0, y: 2)
+	if k==1 or k==2:
+		rows[4]=1
+		rows[30]=12884901889
+		if k==2:
+			rows[4]=12884901889
+			rows[30]=1
+		rows[5]=12884901889
+		rows[31]=1
+		rows[22]=1
+		if k==2:
+			rows[5]=0
+			rows[31]=0
+			rows[22]=0
+		rows[52]=30
+		rows[78]=30
+		rows[55]=1
+		rows[81]=2
+		edges[0]=2
+		edges[3]=3
+		if k==2:
+			edges[0]=3
+			edges[3]=2
+	if k==3:
+		rows[4]=3
+		rows[30]=38654705667
+		rows[52]=31
+		rows[130]=31
+		rows[134]=77309411329
+		rows[56]=90194313217
+		rows[208]=32
+		rows[234]=32
+		rows[211]=2
+		rows[237]=1
+		edges[0]=5
+		edges[3]=6
+		edges[6]=7
+		edges[9]=2
+		edges[12]=6
+		edges[15]=7
+		edges[18]=9
+		edges[21]=8
+	if k==4:
+		rows[52]=10
+		rows[130]=10
+		rows[4]=1
+		rows[30]=12884901889
+		rows[56]=25769803777
+		rows[134]=38654705665
+		rows[234]=33
+		edges[0]=5
+		edges[3]=2
+		edges[6]=5
+		edges[9]=9
+	return la_scene_twice(rows: rows.as_slice(), edges: edges.as_slice(), base: 0, root: 1, edit ops:)
+
+pub fn test_la_scene_shortcut() -> bool:
+	facets fuel
+	var ops: FixedArray[u64, 220]=fixed_new()
+	if la_scene_shortcut_case(k: 0, edit ops: ops.as_mut_slice())!=1 or ops[0]!=LA_SCENE_REPLACE: return false
+	if la_scene_shortcut_case(k: 5, edit ops: ops.as_mut_slice())!=1 or ops[0]!=LA_SCENE_REPLACE: return false
+	if la_scene_shortcut_case(k: 1, edit ops: ops.as_mut_slice())!=2 or ops[22]!=LA_SCENE_UPDATE or ops[29]!=2: return false
+	if la_scene_shortcut_case(k: 2, edit ops: ops.as_mut_slice())!=1 or ops[0]!=LA_SCENE_UPDATE or ops[7]!=2: return false
+	if la_scene_shortcut_case(k: 3, edit ops: ops.as_mut_slice())!=1 or ops[0]!=LA_SCENE_UPDATE or ops[7]!=2: return false
+	return la_scene_shortcut_case(k: 4, edit ops: ops.as_mut_slice())!=LA_SCENE_NONE

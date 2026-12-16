@@ -1,0 +1,24 @@
+file	line	class	was	became	result	seconds	source
+shared/continuations.lsrk	9	1	true	false	refused	1	return AhContinuation(script:,request:,pending:true)
+shared/continuations.lsrk	12	1	!=	==	refused	1	return s.pending and s.script!=0
+shared/continuations.lsrk	12	1	and	or	refused	1	return s.pending and s.script!=0
+shared/continuations.lsrk	12	3	0	1	refused	1	return s.pending and s.script!=0
+shared/continuations.lsrk	15	1	not s.pending	true	refused	1	if not s.pending: return 0
+shared/continuations.lsrk	15	1	not s.pending	false	refused	1	if not s.pending: return 0
+shared/continuations.lsrk	15	1	not	(removed)	refused	1	if not s.pending: return 0
+shared/continuations.lsrk	15	3	0	1	refused	1	if not s.pending: return 0
+shared/continuations.lsrk	17	1	false	true	refused	1	s.pending=false
+shared/continuations.lsrk	18	1	resume	false	refused	1	if resume:
+shared/continuations.lsrk	18	1	resume	true	refused	1	if resume:
+shared/continuations.lsrk	19	1	data	false	refused	1	if data: return 3
+shared/continuations.lsrk	19	1	data	true	refused	1	if data: return 3
+shared/continuations.lsrk	19	3	3	4	refused	1	if data: return 3
+shared/continuations.lsrk	19	3	3	2	refused	1	if data: return 3
+shared/continuations.lsrk	20	3	4	3	refused	1	return 4
+shared/continuations.lsrk	20	3	4	5	refused	1	return 4
+shared/continuations.lsrk	21	1	data	false	refused	1	if data: return 1
+shared/continuations.lsrk	21	1	data	true	refused	1	if data: return 1
+shared/continuations.lsrk	21	3	1	2	refused	1	if data: return 1
+shared/continuations.lsrk	21	3	1	0	refused	1	if data: return 1
+shared/continuations.lsrk	22	3	2	1	refused	1	return 2
+shared/continuations.lsrk	22	3	2	3	refused	1	return 2

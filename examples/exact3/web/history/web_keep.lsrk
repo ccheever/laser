@@ -53,7 +53,7 @@ pub fn web_keep_wire(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64
 	if m.len==3 or (m[0]==1 and m[1]==0): return web_history_add(edit dst:, pos: 0, s:)
 	if m[0]==1:
 		var head: Arena[u8]=arena_new(0)
-		if not web_history_replace(edit buf: head, s:, old: b"row.active={resource:index,request:row.request(),forced:!!row.force||row.enabled===false};", fresh: b"const req=row.request();row.active={resource:index,request:req,forced:!!row.force||row.enabled===false};keptHydrate(index,row,req);"): return -1
+		if not web_history_replace(edit buf: head, s:, old: WEB_HISTORY_SCRIPT_OLD_2, fresh: WEB_HISTORY_SCRIPT_NEW_2): return -1
 		return web_history_add(edit dst:, pos: 0, s: head.as_slice())
 	let prefix=web_web_keep_emit(m: m.tail(3), data: data.take(12), edit dst:)
 	if prefix<0: return prefix
@@ -62,13 +62,13 @@ pub fn web_keep_wire(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> i64
 		for i in 0..<s.len:
 			if not step0.push(s[i]): return -1
 	else:
-		if not web_history_replace(edit buf: step0, s: s, old: b"row.active={resource:index,request,forced:refresh};", fresh: b"row.active={resource:index,request,forced:refresh};keptHydrate(row.family??index,row,request);"): return -1
+		if not web_history_replace(edit buf: step0, s: s, old: WEB_HISTORY_SCRIPT_OLD_3, fresh: WEB_HISTORY_SCRIPT_NEW_3): return -1
 	var step1: Arena[u8]=arena_new(0)
-	if not web_history_replace(edit buf: step1, s: step0.as_slice(), old: b"r.active={resource:index,request:r.request(),forced:forced.has(index)||before[index]===false};", fresh: b"const req=r.request();r.active={resource:index,request:req,forced:forced.has(index)||before[index]===false};keptHydrate(index,r,req);"): return -1
+	if not web_history_replace(edit buf: step1, s: step0.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_4, fresh: WEB_HISTORY_SCRIPT_NEW_4): return -1
 	var step2: Arena[u8]=arena_new(0)
-	if not web_history_replace(edit buf: step2, s: step1.as_slice(), old: b"row.active=enabled?{resource:index,request:f.request(args),forced:force}:null;", fresh: b"const req=enabled?f.request(args):null;row.active=enabled?{resource:index,request:req,forced:force}:null;if(req)keptHydrate(family,row,req);"): return -1
+	if not web_history_replace(edit buf: step2, s: step1.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_5, fresh: WEB_HISTORY_SCRIPT_NEW_5): return -1
 	var step3: Arena[u8]=arena_new(0)
-	if not web_history_replace(edit buf: step3, s: step2.as_slice(), old: b"if(success)row.value=answer.value;", fresh: b"if(success){row.value=answer.value;keptPersist(row.family??entry.resource,entry.request,reply);}"): return -1
+	if not web_history_replace(edit buf: step3, s: step2.as_slice(), old: WEB_HISTORY_SCRIPT_OLD_6, fresh: WEB_HISTORY_SCRIPT_NEW_6): return -1
 	return web_history_add(edit dst:, pos: prefix, s: step3.as_slice())
 
 // Global mask = embed, fragment, auth, cold. Resource rows contain a
@@ -106,3 +106,14 @@ pub fn web_keep_indices(m: Slice[u32], data: Slice[u8], edit dst: Slice[u8]) -> 
 				break
 			p+=3+headers*4
 	return as_i64(count)
+
+const WEB_HISTORY_SCRIPT_OLD_2: Slice[u8]=b"row.active={resource:index,request:row.request(),forced:!!row.force||row.enabled===false};"
+const WEB_HISTORY_SCRIPT_NEW_2: Slice[u8]=b"const req=row.request();row.active={resource:index,request:req,forced:!!row.force||row.enabled===false};keptHydrate(index,row,req);"
+const WEB_HISTORY_SCRIPT_OLD_3: Slice[u8]=b"row.active={resource:index,request,forced:refresh};"
+const WEB_HISTORY_SCRIPT_NEW_3: Slice[u8]=b"row.active={resource:index,request,forced:refresh};keptHydrate(row.family??index,row,request);"
+const WEB_HISTORY_SCRIPT_OLD_4: Slice[u8]=b"r.active={resource:index,request:r.request(),forced:forced.has(index)||before[index]===false};"
+const WEB_HISTORY_SCRIPT_NEW_4: Slice[u8]=b"const req=r.request();r.active={resource:index,request:req,forced:forced.has(index)||before[index]===false};keptHydrate(index,r,req);"
+const WEB_HISTORY_SCRIPT_OLD_5: Slice[u8]=b"row.active=enabled?{resource:index,request:f.request(args),forced:force}:null;"
+const WEB_HISTORY_SCRIPT_NEW_5: Slice[u8]=b"const req=enabled?f.request(args):null;row.active=enabled?{resource:index,request:req,forced:force}:null;if(req)keptHydrate(family,row,req);"
+const WEB_HISTORY_SCRIPT_OLD_6: Slice[u8]=b"if(success)row.value=answer.value;"
+const WEB_HISTORY_SCRIPT_NEW_6: Slice[u8]=b"if(success){row.value=answer.value;keptPersist(row.family??entry.resource,entry.request,reply);}"

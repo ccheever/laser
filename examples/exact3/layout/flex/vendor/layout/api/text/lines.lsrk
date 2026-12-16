@@ -36,15 +36,29 @@ fn la_line_glyph_partial_eq(a, b: LaLineGlyph) -> bool:
 	if x.advance!=y.advance or x.x_offset!=y.x_offset or x.y_offset!=y.y_offset: return false
 	return a.source.start==b.source.start and a.source.end==b.source.end and a.position.x==b.position.x and a.position.y==b.position.y
 
-fn la_line_glyph_hash(h: u64, g: LaLineGlyph) -> u64:
-	var a=la_line_index(h:, x: 6)
+// The Rust Hasher trait accepts both typed words and byte slices.
+// Encode its writes once for the external callback and the local FNV fold.
+// [length, array contents, two usize endpoints, two i32 coordinates].
+fn la_line_glyph_stream(g: LaLineGlyph, first, last: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len<13: return false
+	dst[0]=6
 	var words: FixedArray[u32, 6]=fixed_new()
 	let ok=la_line_glyph_words(g:, edit dst: words.as_mut_slice())
-	for i in 0..<6: a=la_line_word(h: a, x: words[i])
-	a=la_line_index(h: a, x: g.source.start)
-	a=la_line_index(h: a, x: g.source.end)
-	a=la_line_word(h: a, x: as_u32(g.position.x))
-	return la_line_word(h: a, x: as_u32(g.position.y))
+	for i in 0..<6: dst[i+1]=words[i]
+	dst[7]=g.source.start
+	dst[8]=first
+	dst[9]=g.source.end
+	dst[10]=last
+	dst[11]=as_u32(g.position.x)
+	dst[12]=as_u32(g.position.y)
+	return true
+
+fn la_line_glyph_hash(h: u64, g: LaLineGlyph, first, last: u32) -> u64:
+	var stream: FixedArray[u32, 13]=fixed_new()
+	let ok=la_line_glyph_stream(g:, first:, last:, edit dst: stream.as_mut_slice())
+	var a=la_line_index(h:, x: stream[0])
+	for i in 1..<13: a=la_line_word(h: a, x: stream[i])
+	return a
 
 record LaLinesHash:
 	hash: u64
@@ -65,8 +79,22 @@ fn la_lines_hash_is_empty(state: LaLinesHash) -> bool:
 fn la_lines_hash_finish(state: LaLinesHash) -> u64:
 	return la_line_index(h: state.hash, x: state.lines)
 
+fn la_line_stride(data: Slice[u32], at: u32) -> u32:
+	return LA_LINE_HEADER+data[at+16]*10+data[at+17]*6+data[at+18]*8
+
+fn la_line_plane(data: Slice[u32], at: u32) -> u32:
+	if data[at+9]<0x80000000: return 0
+	return la_line_stride(data:, at:)
+
 fn la_line_end(data: Slice[u32], at: u32) -> u32:
-	return at+LA_LINE_HEADER+data[at+16]*10+data[at+17]*6+data[at+18]*8
+	return at+la_line_stride(data:, at:)+la_line_plane(data:, at:)
+
+fn la_line_upper(data: Slice[u32], at, plane: u32) -> u32:
+	if plane==0: return 0
+	return data[at+plane]
+
+fn la_line_endpoint(h: u64, data: Slice[u32], at, plane: u32) -> u64:
+	return la_line_word(h: la_line_word(h:, x: data[at]), x: la_line_upper(data:, at:, plane:))
 
 // Report misuse separately from a resumable partial hash.
 fn la_lines_hash_refusal(state: LaLinesHash, glyphs: u32, part: bool) -> u32:
@@ -77,6 +105,7 @@ fn la_lines_hash_refusal(state: LaLinesHash, glyphs: u32, part: bool) -> u32:
 fn la_lines_hash_add_glyphs(edit state: LaLinesHash, data: Slice[u32], at: u32, edit left: u32) -> bool:
 	facets fuel
 	let n=data[at+16]
+	let plane=la_line_plane(data:, at:)
 	if state.glyphs>n: return false
 	var count=n-state.glyphs
 	if count>left: count=left
@@ -88,7 +117,7 @@ fn la_lines_hash_add_glyphs(edit state: LaLinesHash, data: Slice[u32], at: u32, 
 		let glyph=LaGlyph(id: data[k], advance: data[k+3], x_offset: data[k+4], y_offset: data[k+5], cluster: data[k+1])
 		let source=LaRange(start: data[k+6], end: data[k+7])
 		let pos=LaLayoutPoint(x: as_i32(data[k+8]), y: as_i32(data[k+9]))
-		h=la_line_glyph_hash(h:, g: LaLineGlyph(glyph:, face: data[k+2], source:, position: pos))
+		h=la_line_glyph_hash(h:, g: LaLineGlyph(glyph:, face: data[k+2], source:, position: pos), first: la_line_upper(data:, at: k+6, plane:), last: la_line_upper(data:, at: k+7, plane:))
 	state.hash=h
 	state.glyphs=end
 	left=left-count
@@ -101,6 +130,7 @@ fn la_lines_hash_add_part(edit state: LaLinesHash, data: Slice[u32], at: u32, ed
 	let glyphs=data[at+16]
 	let ranges=data[at+17]
 	let atomics=data[at+18]
+	let plane=la_line_plane(data:, at:)
 	let stop=ranges+atomics+2
 	let begin=at+LA_LINE_HEADER+glyphs*10
 	var h=state.hash
@@ -108,7 +138,7 @@ fn la_lines_hash_add_part(edit state: LaLinesHash, data: Slice[u32], at: u32, ed
 		let part=state.rest
 		if part==0:
 			h=la_line_index(h:, x: glyphs)
-			for i in 0..<4: h=la_line_index(h:, x: data[at+i])
+			for i in 0..<4: h=la_line_endpoint(h:, data:, at: at+i, plane:)
 			for i in 4..<9: h=la_line_word(h:, x: data[at+i])
 			h=la_line_byte(h:, x: data[at+9])
 			h=la_line_index(h:, x: ranges)
@@ -116,15 +146,15 @@ fn la_lines_hash_add_part(edit state: LaLinesHash, data: Slice[u32], at: u32, ed
 			if part<=ranges:
 				let k=begin+(part-1)*6
 				h=la_line_word(h:, x: data[k])
-				h=la_line_index(h:, x: data[k+1])
-				h=la_line_index(h:, x: data[k+2])
+				h=la_line_endpoint(h:, data:, at: k+1, plane:)
+				h=la_line_endpoint(h:, data:, at: k+2, plane:)
 				for j in 3..<6: h=la_line_word(h:, x: data[k+j])
 			else:
 				if part==ranges+1:
 					h=la_line_index(h:, x: data[at+10])
 					if data[at+10]!=0:
-						h=la_line_index(h:, x: data[at+11])
-						h=la_line_index(h:, x: data[at+12])
+						h=la_line_endpoint(h:, data:, at: at+11, plane:)
+						h=la_line_endpoint(h:, data:, at: at+12, plane:)
 						h=la_line_word(h:, x: data[at+13])
 					h=la_line_index(h:, x: 2)
 					h=la_line_word(h:, x: data[at+14])
@@ -134,8 +164,8 @@ fn la_lines_hash_add_part(edit state: LaLinesHash, data: Slice[u32], at: u32, ed
 					let k=begin+ranges*6+(part-ranges-2)*8
 					h=la_line_word(h:, x: data[k])
 					h=la_line_word(h:, x: data[k+1])
-					h=la_line_index(h:, x: data[k+2])
-					h=la_line_index(h:, x: data[k+3])
+					h=la_line_endpoint(h:, data:, at: k+2, plane:)
+					h=la_line_endpoint(h:, data:, at: k+3, plane:)
 					for j in 4..<8: h=la_line_word(h:, x: data[k+j])
 		state.rest=part+1
 		left=left-1
@@ -165,7 +195,7 @@ fn la_line_record_read(data: Slice[u32], at: u32) -> LaLineRecord:
 	let glyphs=LaSpan(start: at+LA_LINE_HEADER, count: data[at+16])
 	let ranges=LaSpan(start: glyphs.start+glyphs.count*10, count: data[at+17])
 	let atomics=LaSpan(start: ranges.start+ranges.count*6, count: data[at+18])
-	return LaLineRecord(bytes:, source:, origin:, height: as_i32(data[at+6]), baseline: as_i32(data[at+7]), used: as_i32(data[at+8]), forced: data[at+9]!=0, glyphs:, text_ranges: ranges, has_selection_extension: data[at+10]!=0, selection_extension: ext, inline_extent: edges, atomics:)
+	return LaLineRecord(bytes:, source:, origin:, height: as_i32(data[at+6]), baseline: as_i32(data[at+7]), used: as_i32(data[at+8]), forced: (data[at+9]&1)!=0, glyphs:, text_ranges: ranges, has_selection_extension: data[at+10]!=0, selection_extension: ext, inline_extent: edges, atomics:)
 
 fn la_line_record_glyph(data: Slice[u32], row: LaLineRecord, i: u32) -> LaLineGlyph:
 	requires i<row.glyphs.count
@@ -189,3 +219,10 @@ fn la_line_record_atomic(data: Slice[u32], row: LaLineRecord, i: u32) -> LaLineA
 	let source=LaRange(start: data[k+2], end: data[k+3])
 	let bounds=LaLayoutRect(x: as_i32(data[k+4]), y: as_i32(data[k+5]), width: as_i32(data[k+6]), height: as_i32(data[k+7]))
 	return LaLineAtomic(node:, source:, bounds:)
+
+// Shared layout records carry u32 spans. For a native source range use
+// this accessor on its low word, passing the enclosing record's offset.
+fn la_line_native_index(data: Slice[u32], record_at, word: u32) -> u64:
+	let plane=la_line_plane(data:, at: record_at)
+	let upper=la_line_upper(data:, at: word, plane:)
+	return (as_u64(upper)<<32)|as_u64(data[word])

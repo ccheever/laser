@@ -49,3 +49,20 @@ threshold.lsrk	97	var depth: u32=0	var depth: u32=1	With no active key the round
 threshold.lsrk	99	if lengths[i]>depth	if lengths[i]>=depth	Same maximum.
 threshold.lsrk	114	if verdict>1: return verdict	if verdict>2: return verdict	trust_candidate returns 0, 1, 98 or 99, never 2.
 threshold.lsrk	116	lengths[j]=0	lengths[j]=1	Clearing a verified key's queue skips it in later rounds; a length of 1 does the same, because every later round is at least 1.
+epoch.lsrk	16	return data[x+i]<data[y+i]	return data[x+i]<=data[y+i]	Inside `if data[x+i]!=data[y+i]`: the two bytes differ, so < and <= agree.
+epoch.lsrk	17	return n<m	return n<=m	Differs only for two equal labels (same length, same bytes), where the insertion sort then swaps equal labels: the published bytes are the same.
+epoch.lsrk	23	(data.len-start)/4 ... return 0	(data.len+start)/4, /3, return 1	A count above (data.len-start)/4 cannot be read: each label needs 4 bytes, so line 27 or 30 refuses it in the loop. Returning 1 instead of 0 hands the caller offset 1, after which the chain parse does not end at the request's end and dispatch returns 99, as for 0. The truncating bound (if false) and /5 are refused by abi_4730_1 and verify_4772.
+epoch.lsrk	27	if data.len-p<4: return 0	return 1	As for line 23: offset 1 leads to 99 at the end-of-request check. The bound itself is refused by abi_4730_3 (row in oracle/mutations.txt).
+epoch.lsrk	30	n>data.len-p ... return 0	n>data.len+p, return 1	With n past the request end, validate_utf8_range(start: p,end: p+n) refuses the range itself, so the label is refused either way; return 1 as for line 23. The UTF-8 refusal is refused by abi_4731_4.
+epoch.lsrk	39	var other: u64=0	var other: u64=1	Both branches assign `other` before it is read.
+epoch.lsrk	64	if i+1<count: p+=n+gap	if true / <= / i<count	Only skips advancing p after the last key; p is not read after the loop.
+epoch.lsrk	81	if i+1<count: p+=n+gap	if true / <= / i<count	As line 64.
+epoch.lsrk	88	while j>0 and trust_label_less(...)	while j>=0 and ...	At j==0 it compares r[24] with r[23], which is always 0 (never written), an empty label; no label is less than the empty label, so the loop stops as before.
+epoch.lsrk	105	for j in 0..<4:	for j in 0..<3:	Leaves the high byte of a label length unwritten; differs only for an epoch label of 2^24 bytes (16 MiB) or more. Not the same program for such labels, and not tested: a replay request that large is beyond the Pilot arm's budget. 0..<5 is refused by the bounds10 replay (it writes past an exactly sized reply).
+epoch.lsrk	114	if now<t: t=now	if now<=t: t=now	Equal values: same t.
+epoch.lsrk	115	if t<floor: return floor	if t<=floor: return floor	Equal values: same result.
+epoch.lsrk	120	issued>now and issued-now>SKEW	issued>=now and ...	issued==now gives issued-now=0, not above the skew; the result is false either way.
+release.lsrk	9	var ts_hash: FixedArray[u8,32]	FixedArray[u8,33]	trust_sha256_bytes accepts any destination of 32 bytes or more and writes 32; only bytes 0..31 of ts_hash are read.
+release.lsrk	10	var reset=false	var reset=true	reset is read only inside `if automated:`, which assigns it before reading it.
+release.lsrk	25	key_count>0	key_count>=0	With no timestamp key the threshold check above fails (Rust and K both return InsufficientSignatures with nothing to verify), so the reset line runs only with key_count of 1 or more. The r[7] and r[11] bounds are refused by verify_4831 and verify_4837.
+release.lsrk	42	root[11]<max_span	root[11]<=max_span	Equal values: max_span is the same.

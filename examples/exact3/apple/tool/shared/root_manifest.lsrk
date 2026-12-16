@@ -1,0 +1,46 @@
+from "reader.lsrk" import base_toml_sorted, base_toml_get
+from "map.lsrk" import base_toml_remove
+from "render.lsrk" import base_toml_render
+from "diagnostic.lsrk" import base_toml_write, base_toml_diagnostic
+from "number.lsrk" import base_digits
+from "text.lsrk" import base_validate
+
+fn at_manifest_utf8(offset, width: u32, edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos=base_toml_write(edit dst:, at: 0, src: b"read root Cargo.toml as UTF-8: ")
+	if width==0:
+		pos=base_toml_write(edit dst:, at: pos, src: b"incomplete utf-8 byte sequence from index ")
+	else:
+		pos=base_toml_write(edit dst:, at: pos, src: b"invalid utf-8 sequence of ")
+		let n=base_digits(bits: as_u64(width), is_signed: false, edit dst: text)
+		if n<0: return -4294967297
+		pos=base_toml_write(edit dst:, at: pos, src: text.take(as_u32(n)))
+		pos=base_toml_write(edit dst:, at: pos, src: b" bytes from index ")
+	let size=base_digits(bits: as_u64(offset), is_signed: false, edit dst: text)
+	if size<0: return -4294967297
+	pos=base_toml_write(edit dst:, at: pos, src: text.take(as_u32(size)))
+	return -as_i64(base_toml_write(edit dst:, at: pos, src: b"; fix Cargo.toml"))
+
+// Return the canonical byte count, or the negated diagnostic length.
+// -4294967297 requests more scratch. If the absolute count exceeds
+// dst.len, grow dst and repeat with the same original manifest.
+@export_abi
+pub fn at_catalogue_manifest(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let valid=base_validate(s:)
+	if valid!=as_u64(s.len):
+		return at_manifest_utf8(offset: as_u32(valid), width: as_u32(valid>>32), edit text:, edit dst:)
+	let parsed=base_toml_sorted(s:, edit events:, edit text:)
+	if parsed == -4294967297: return parsed
+	if parsed<0:
+		let n=base_toml_diagnostic(s:, events:, full: true, edit dst: text)
+		if n>text.len: return -4294967297
+		var pos=base_toml_write(edit dst:, at: 0, src: b"parse root Cargo.toml: ")
+		pos=base_toml_write(edit dst:, at: pos, src: text.take(n))
+		return -as_i64(base_toml_write(edit dst:, at: pos, src: b"; fix Cargo.toml"))
+	let workspace=base_toml_get(events:, text:, parent: 0, key: b"workspace")
+	if workspace!=0 and events[workspace]<=4:
+		let members=base_toml_remove(edit events:, text:, parent: workspace, key: b"members")
+		let exclude=base_toml_remove(edit events:, text:, parent: workspace, key: b"exclude")
+		let defaults=base_toml_remove(edit events:, text:, parent: workspace, key: b"default-members")
+	return base_toml_render(events:, text:, node: 0, document: true, edit dst:)

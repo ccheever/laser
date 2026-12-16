@@ -1,0 +1,22 @@
+from "invokers.lsrk" import AhInvokerQueue, ah_invokers_push, ah_invokers_take
+
+@export_abi
+pub fn ah_invoker_defer(edit st: Slice[u32],edit bank: Slice[u32],target,command: u32) -> u64:
+	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+	var s=AhInvokerQueue(count:st[0])
+	let need=ah_invokers_push(edit s:,edit bank:,target:,command:)
+	st[0]=s.count
+	return need
+
+@export_abi
+pub fn ah_invoker_view(count,space: u32) -> u32:
+	var s=AhInvokerQueue(count:)
+	return ah_invokers_take(edit s:,space:,detach:false)
+
+@export_abi
+pub fn ah_invoker_detach(edit st: Slice[u32],space: u32) -> u32:
+	if st.len==0: return 0xffffffff
+	var s=AhInvokerQueue(count:st[0])
+	let n=ah_invokers_take(edit s:,space:,detach:true)
+	st[0]=s.count
+	return n

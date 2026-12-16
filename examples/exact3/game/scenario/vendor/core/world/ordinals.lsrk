@@ -1,0 +1,13 @@
+// The same bound governs predicted handles and stage requests. Resolve
+// the game column before asking for the row version of the diagnostic.
+@export_abi
+pub fn gc_staging_bounds(count, k: u32, row: bool, edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if k<count: return 0
+	if text.len<72: return GD_NONE
+	if row: return gd_copy(edit dst: text, at: 0, src: b"a row of an entity past the batch; stage one of its own")
+	var p=gd_copy(edit dst: text, at: 0, src: b"index out of bounds: the len is ")
+	p+=gd_decimal(edit dst: text.tail_mut(p), n: as_u64(count))
+	p=gd_copy(edit dst: text, at: p, src: b" but the index is ")
+	p+=gd_decimal(edit dst: text.tail_mut(p), n: as_u64(k))
+	return p

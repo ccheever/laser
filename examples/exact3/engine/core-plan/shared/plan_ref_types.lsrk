@@ -1,0 +1,6 @@
+// One entry for each live allocation in the common holder table.
+// Payloads are opaque exact-plan handles. A weak-only entry has none.
+pub record CpPlanAllocation:
+	payload: u32
+	strong: u64
+	weak: u64

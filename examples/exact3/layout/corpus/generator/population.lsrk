@@ -1,0 +1,122 @@
+// Split the generator's immutable preorder tape into the columns used
+// by the document renderer and the ledger. Only a complete row advances
+// the node prefix. A short destination discards the whole draft.
+fn lcg_columns_of(tape: Slice[i32], edit nodes: Slice[i32], edit p: Slice[i32], edit x: Slice[i32], edit text: Slice[u8]) -> i64:
+	facets fuel
+	var at: u32=0
+	var row: u32=0
+	var props: u32=0
+	var extra: u32=0
+	var bytes: u32=0
+	while at<tape.len:
+		if tape.len-at<5: return -2
+		if nodes.len-row<8: return -1
+		nodes[row]=tape[at]
+		nodes[row+1]=tape[at+1]
+		nodes[row+2]=tape[at+2]
+		nodes[row+3]=tape[at+3]
+		let n=as_u32(tape[at+4])
+		at+=5
+		if n>tape.len-at: return -2
+		if n>text.len-bytes: return -1
+		nodes[row+6]=as_i32(bytes)
+		nodes[row+7]=as_i32(n)
+		for i in 0..<n: text[bytes+i]=as_u8(tape[at+i])
+		bytes+=n
+		at+=n
+		let first=props
+		while at<tape.len and tape[at]!= -1:
+			if tape.len-at<5: return -2
+			let count=as_u32(tape[at+4])
+			if count>tape.len-at-5: return -2
+			if p.len-props<6 or count>x.len-extra: return -1
+			p[props]=tape[at]
+			p[props+1]=tape[at+1]
+			p[props+2]=tape[at+2]
+			p[props+3]=tape[at+3]
+			p[props+4]=as_i32(extra)
+			p[props+5]=as_i32(count)
+			at+=5
+			for j in 0..<count: x[extra+j]=tape[at+j]
+			extra+=count
+			at+=count
+			props+=6
+		if at==tape.len: return -2
+		at+=1
+		nodes[row+4]=as_i32(first)
+		nodes[row+5]=as_i32((props-first)/6)
+		row+=8
+	return as_i64(row)
+
+fn lcg_remember(edit table: Slice[u64], edit pool: Slice[u8], at: u32, key: Slice[u8], mode: u32, edit counts: Slice[u32]) -> i64:
+	facets fuel
+	requires counts.len==3
+	requires mode<3
+	if at>pool.len or key.len>pool.len-at: return -3
+	for i in 0..<key.len: pool[at+i]=key[i]
+	let span=LcSpan(first: at, count: key.len)
+	let before=counts[mode]
+	if not lc_variety_add(edit slots: table, data: pool, key: span, projection: mode, edit counts:): return -4
+	if before==counts[mode]: return as_i64(at)
+	return as_i64(at+key.len)
+
+// A single invocation owns all three sets. Each table borrows the same
+// immutable key prefix. An equal key leaves the draft tail reusable.
+fn lcg_population(first: u64, size: u32, edit work: Slice[i32], edit tape: Slice[i32], edit nodes: Slice[i32], edit p: Slice[i32], edit x: Slice[i32], edit text: Slice[u8], edit entry: Slice[u8], edit pool: Slice[u8], edit html: Slice[u64], edit shapes: Slice[u64], edit trees: Slice[u64], edit result: Slice[u32]) -> i32:
+	facets fuel
+	if result.len<3: return -1
+	if first>19000 or as_u64(size)>19000-first: return -2
+	for i in 0..<html.len: html[i]=0
+	for i in 0..<shapes.len: shapes[i]=0
+	for i in 0..<trees.len: trees[i]=0
+	var counts: FixedArray[u32,3]=fixed_new()
+	var used: u32=0
+	for i in 0..<size:
+		let n=lc_generate_generate(seed: first+as_u64(i), edit w: work, edit dst: tape)
+		if n<0: return as_i32(n)
+		let end=lcg_columns_of(tape: tape.take(as_u32(n)), edit nodes:, edit p:, edit x:, edit text:)
+		if end<=0: return -1
+		let stop=as_u32(end)
+		let len=as_u32(nodes[stop-2])+as_u32(nodes[stop-1])
+		for mode in 0..<3:
+			var count: i64=0
+			if mode==0:
+				count=lc_document_browser_html_as(nodes: nodes.take(stop), p:, x:, text: text.take(len), shell: false, calc: false, edit stack: work, edit dst: entry)
+			else:
+				count=lc_shape_key(nodes: nodes.take(stop), p:, x:, mode: 2-mode, node: 0, edge: b"", both: false, expected: 0, actual: 0, edit dst: entry)
+			if count<0: return as_i32(count)
+			var next: i64=0
+			if mode==0:
+				next=lcg_remember(edit table: html, edit pool:, at: used, key: entry.take(as_u32(count)), mode:, edit counts: counts.as_mut_slice())
+			if mode==1:
+				next=lcg_remember(edit table: shapes, edit pool:, at: used, key: entry.take(as_u32(count)), mode:, edit counts: counts.as_mut_slice())
+			if mode==2:
+				next=lcg_remember(edit table: trees, edit pool:, at: used, key: entry.take(as_u32(count)), mode:, edit counts: counts.as_mut_slice())
+			if next<0: return as_i32(next)
+			used=as_u32(next)
+	for j in 0..<3: result[j]=counts[j]
+	return 0
+
+@export_abi
+pub fn lc_generate_population(corpus,set_id: u32, edit work: Slice[i32], edit tape: Slice[i32], edit nodes: Slice[i32], edit p: Slice[i32], edit x: Slice[i32], edit text: Slice[u8], edit entry: Slice[u8], edit pool: Slice[u8], edit html: Slice[u64], edit shapes: Slice[u64], edit trees: Slice[u64], edit result: Slice[u32]) -> i32:
+	facets fuel
+	let first=lc_ranges_seeds(corpus:, set_id:)
+	let size=as_u32(lc_ranges_len(corpus))
+	return lcg_population(first:, size:, edit work:, edit tape:, edit nodes:, edit p:, edit x:, edit text:, edit entry:, edit pool:, edit html:, edit shapes:, edit trees:, edit result:)
+
+@export_abi
+pub fn lc_generate_family_name(f: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if f==0: return lcg_copy(s: b"block", edit dst:)
+	if f==1: return lcg_copy(s: b"flex", edit dst:)
+	if f==2: return lcg_copy(s: b"grid", edit dst:)
+	if f==3: return lcg_copy(s: b"positioned", edit dst:)
+	if f==4: return lcg_copy(s: b"mixed", edit dst:)
+	if f==5: return lcg_copy(s: b"text", edit dst:)
+	return lc_ranges_name(corpus: f-5, edit dst:)
+
+@export_abi
+pub fn lc_generate_label_at(f,slot: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if slot>=lc_generate_strata(f): return -2
+	return lc_generate_stratum(seed: as_u64(f)*1000+as_u64(slot), edit dst:)

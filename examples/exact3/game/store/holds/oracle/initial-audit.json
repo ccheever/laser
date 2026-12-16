@@ -1,0 +1,73 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "inputs_sha256": "60df97a88a7cb808c4a032e14c1ac8769cc42b24670c99211e946848c5890987",
+  "command": "./check.sh audit",
+  "seed": 1,
+  "maximum": 40,
+  "files": {
+    "holds/bounded.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": [],
+      "sha256": "f33aa6085a1978cf9db44db7ad8f49445634f9b2e922ad9244075b0d3e8e523f"
+    },
+    "holds/guard.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": [
+        [
+          "holds/guard.lsrk",
+          "47",
+          "false",
+          "true"
+        ]
+      ],
+      "sha256": "a08cd0b68b4a42f22716c2791e3995ce956e1c2659d9b4d6cf2a1ed35b24f140"
+    },
+    "holds/owner.lsrk": {
+      "seeded": 4,
+      "refused": 4,
+      "equivalent": [],
+      "sha256": "2dd8ba34bed16ec8848bd854aec70bc00c0e02b8efa1be0f4c42f4d51eef8357"
+    },
+    "holds/presence.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": [],
+      "sha256": "b7e998cc3fdd67825025e113266b098c7fae7f9959dc4d541570eb4d5284affb"
+    },
+    "holds/refusal.lsrk": {
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": [
+        [
+          "holds/refusal.lsrk",
+          "49",
+          "n==GS_NONE",
+          "false"
+        ],
+        [
+          "holds/refusal.lsrk",
+          "77",
+          "code==485",
+          "true"
+        ]
+      ],
+      "sha256": "10840ba72c38252c0d64412f81704b033a8b1be7fe8a449f260ae5dbf7776bdc"
+    },
+    "holds/stack.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": [
+        [
+          "holds/stack.lsrk",
+          "51",
+          "or",
+          "and"
+        ]
+      ],
+      "sha256": "b32c9b7dccff508e8335d613457275d124e6964de8f813375fb9fa4fb8d72f18"
+    }
+  }
+}

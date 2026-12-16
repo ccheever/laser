@@ -1,0 +1,79 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsExprView, CsAttrView, CsFileView, CsFileVisit, CsVisitStep, cs_file_read, cs_visit_begin, cs_visit_next, cs_expr_read, cs_attr_read
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add
+
+// Index the authored occurrences of just attributes and expressions.
+// parent is the nearest such ancestor. end is exclusive. A replacement
+// changes the body while the original node still owns the span.
+pub record ClSyntaxUse:
+  generation: u32
+  revision: u32
+  root: u32
+  node: u32
+  depth: u32
+  parent: u32
+  end: u32
+  body: u32
+  span: u32
+  name: u32
+  value: u32
+  written: u32
+  attr: bool
+
+// One empty arena per published file revision. Emit duplicates per use,
+// including the same expression reached through two different attributes.
+pub fn cl_syntax_index(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], edit uses: Arena[ClSyntaxUse], generation, root: u32) -> bool:
+  facets fuel
+  requires generation<4294967295 and root<4294967295
+  if uses.len!=0 or generation!=lease.generation or lease.cells>cells.len: return false
+  let file=cs_file_read(lease:, edit entries:, edit links:)
+  if file.root!=root or file.errors!=0: return false
+  var frames: Arena[CsVisitStep]=arena_new(0)
+  var walk=cs_visit_begin(lease:, edit frames:, node: root)
+  let none: u32=4294967295
+  var parent=none
+  while walk.failed==0:
+    let node=cs_visit_next(lease:, edit entries:, edit links:, edit frames:, edit visit: walk)
+    while parent!=none:
+      var prior=uses.at(parent)
+      if node!=none and prior.depth<walk.depth: break
+      prior.end=uses.len
+      uses[parent]=prior
+      parent=prior.parent
+    if node==none:
+      if walk.failed==0: return true
+      break
+    let kind=entries.at(node).kind
+    if kind!=55 and kind!=58: continue
+    var item=ClSyntaxUse(generation:, revision: lease.revision, root:, node:, depth: walk.depth, parent:, end: 0, body: none, span: none, name: none, value: none, written: 0, attr: kind==55)
+    if item.attr:
+      let attr=cs_attr_read(lease:, edit entries:, cells:, node:)
+      item.body=attr.body
+      item.span=attr.span
+      item.name=attr.name
+      item.value=attr.value
+      item.written=attr.written
+    else:
+      let expr=cs_expr_read(lease:, edit entries:, cells:, node:)
+      item.body=expr.body
+      item.span=expr.span
+      item.name=expr.name
+    if item.body==none: break
+    if not uses.push(item): break
+    parent=uses.len-1
+  while uses.len!=0: uses.pop()
+  return false
+
+pub fn cl_syntax_find(lease: CsAstLease, uses: Arena[ClSyntaxUse], id: u32) -> u32:
+  if id>=uses.len or lease.generation==0: return 4294967295
+  let item=uses.at(id)
+  if item.generation!=lease.generation or item.revision!=lease.revision or item.root!=lease.root: return 4294967295
+  return id
+
+// A checker or expansion can create multiple lowering visits from one
+// syntax use. Save its original node, including after a replacement.
+pub fn cl_syntax_visit(lease: CsAstLease, uses: Arena[ClSyntaxUse], edit visits: Arena[ClOccurrence], id, parent, scope: u32) -> u32:
+  requires scope<4294967295
+  if cl_syntax_find(lease:, uses:, id:)==4294967295: return 4294967295
+  let item=uses.at(id)
+  if item.attr: return 4294967295
+  return cl_occ_add(edit rows: visits, generation: as_u64(item.generation), node: item.node, parent:, scope:)

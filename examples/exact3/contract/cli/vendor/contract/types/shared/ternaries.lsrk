@@ -1,0 +1,110 @@
+// Record one outer inference. Reserve a token on entry and complete it
+// on exit, so enumeration is linear in visit order, including failures.
+// The input owner numbers occurrences independently of their spans.
+pub record CtTernaryEntry:
+	generation: u32
+	status: u32
+	slot: u32
+	parent: u32
+	occurrence: u32
+	scope: u32
+	ty: u32
+
+pub fn ct_ternary_create(edit memo: Slice[u32], generation, occurrence, scope: u32) -> bool:
+	requires memo.len>=7
+	if generation==4294967295 or occurrence==4294967295 or scope==4294967295: return false
+	memo[0]=generation
+	memo[1]=1
+	memo[2]=1
+	memo[3]=4294967295
+	memo[4]=occurrence
+	memo[5]=scope
+	memo[6]=4294967295
+	return true
+
+fn ct_ternary_valid(memo: Slice[u32], generation, state: u32) -> bool:
+	return memo.len>=7 and memo[0]==generation and memo[1]==state and memo[2]>0 and memo[2]<=(memo.len-3)/4
+
+pub fn ct_ternary_visit(edit memo: Slice[u32], generation, parent, occurrence, scope: u32) -> u32:
+	requires memo.len>=7
+	if not ct_ternary_valid(memo:, generation:, state: 1): return 4294967293
+	let slot=memo[2]
+	if parent>=slot or occurrence==4294967295 or scope==4294967295: return 4294967293
+	if memo[6+4*parent]!=4294967295: return 4294967293
+	if slot==(memo.len-3)/4: return 4294967295
+	let at=3+4*slot
+	memo[at]=parent
+	memo[at+1]=occurrence
+	memo[at+2]=scope
+	memo[at+3]=4294967295
+	memo[2]=slot+1
+	return slot
+
+pub fn ct_ternary_edit(edit memo: Slice[u32], generation, slot, ty: u32) -> bool:
+	requires memo.len>=7
+	if not ct_ternary_valid(memo:, generation:, state: 1) or slot==0 or slot>=memo[2]: return false
+	if ty==4294967295 or ty==4294967293: return false
+	let at=6+slot*4
+	if memo[at]!=4294967295: return false
+	memo[at]=ty
+	return true
+
+// Close on the outer result. A short-circuit failure marks every open
+// ancestor as failed. Keep any nested results completed before refusal.
+pub fn ct_infer_recording_ternaries(edit memo: Slice[u32], generation, ty: u32) -> u32:
+	facets no_gc, fuel
+	requires memo.len>=7
+	if not ct_ternary_valid(memo:, generation:, state: 1) or ty==4294967295 or ty==4294967293: return 0
+	let n=memo[2]
+	for i in 1..<n:
+		let at=6+i*4
+		if memo[at]>=4294967294:
+			if ty!=4294967294: return 0
+			memo[at]=4294967294
+	memo[6]=ty
+	memo[1]=2
+	return n
+
+fn ct_ternary_no_entry(generation, status: u32) -> CtTernaryEntry:
+	return CtTernaryEntry(generation:, status:, slot: 4294967295, parent: 4294967295, occurrence: 4294967295, scope: 4294967295, ty: 4294967295)
+
+pub fn ct_ternary_at(memo: Slice[u32], generation, slot: u32) -> CtTernaryEntry:
+	requires memo.len>=7
+	if not ct_ternary_valid(memo:, generation:, state: 2): return ct_ternary_no_entry(generation:, status: 3)
+	if slot>=memo[2]: return ct_ternary_no_entry(generation:, status: 0)
+	let at=3+4*slot
+	let ty=memo[at+3]
+	var status: u32=2
+	if ty==4294967294: status=1
+	return CtTernaryEntry(generation:, status:, slot:, parent: memo[at], occurrence: memo[at+1], scope: memo[at+2], ty:)
+
+pub fn ct_ternary_find(memo: Slice[u32], generation, occurrence, scope: u32) -> CtTernaryEntry:
+	facets no_gc, fuel
+	requires memo.len>=7
+	if not ct_ternary_valid(memo:, generation:, state: 2): return ct_ternary_no_entry(generation:, status: 3)
+	let n=memo[2]
+	for i in 0..<n:
+		let at=3+4*i
+		if memo[at+1]==occurrence and memo[at+2]==scope: return ct_ternary_at(memo:, generation:, slot: i)
+	return ct_ternary_no_entry(generation:, status: 0)
+
+fn ct_ternary_failed(ty: u32) -> bool:
+	return ty==4294967294
+
+fn ct_ternary_typed(ty: u32) -> bool:
+	return ty<4294967293
+
+fn ct_ternary_count(memo: Slice[u32], accept: fn(u32) -> bool) -> u32:
+	facets no_gc, fuel
+	var count: u32=0
+	let n=memo[2]
+	for i in 0..<n:
+		if accept(memo[6+i*4]): count+=1
+	return count
+
+pub fn ct_ternary_results(memo: Slice[u32], generation: u32, failed: bool) -> u32:
+	facets no_gc, fuel
+	requires memo.len>=7
+	if not ct_ternary_valid(memo:, generation:, state: 2): return 4294967295
+	if failed: return ct_ternary_count(memo, ct_ternary_failed)
+	return ct_ternary_count(memo, ct_ternary_typed)

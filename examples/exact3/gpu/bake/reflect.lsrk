@@ -1,0 +1,55 @@
+// The caller has already validated the module. Preserve original bytes,
+// including comments, whitespace and any final newline.
+@export_abi
+pub fn gb_key(text: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<32 or base_validate(text)!=as_u64(text.len): return false
+	let _=gm_hash(s: text, p: 0, n: text.len, mode: 1, edit dst:)
+	return true
+
+// Input is a lossless projection of the Naga fields inspected here.
+// [space, access, class, dim, arrayed, multisampled, scalar/format,
+//  comparison, layouter bytes, sampled by this entry]. Lower word is
+// the device binding tag or a refusal. Upper word is minimum byte size.
+@export_abi
+pub fn gb_binding(v: Slice[u32]) -> u64:
+	facets no_gc
+	if v.len!=10: return 13
+	let size=as_u64(v[8])<<32
+	if v[0]==1: return size
+	if v[0]==2:
+		if v[1]==1: return size+1
+		if v[1]==3: return size+7
+		return 13
+	if v[0]!=3: return 13
+	if v[2]==4:
+		if v[7]!=0: return 5
+		return 3
+	if v[3]!=1 or v[5]!=0: return 13
+	if v[2]==1 and v[6]==2:
+		if v[4]!=0: return 6
+		if v[9]!=0: return 2
+		return 11
+	if v[4]!=0: return 13
+	if v[2]==1 and v[6]==1: return 12
+	if v[2]==2: return 4
+	if v[2]==3:
+		if (v[1]&1)!=0: return 14
+		if v[1]!=2: return 13
+		if v[6]==31: return 8
+		if v[6]==13: return 9
+		if v[6]==17: return 10
+	return 13
+
+@export_abi
+pub fn gb_vertex_kind(format, kind: u32) -> bool:
+	facets no_gc
+	if format==4: return kind==1
+	return format<=5 and kind==2
+
+@export_abi
+pub fn gb_effect(source: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(source)!=as_u64(source.len): return GM_NONE
+	let n=gm_add(edit dst:, at: 0, text: source)
+	return gm_add(edit dst:, at: n, text: b"\x0afn exact_check_signature() { let exact_value: vec4f = effect(vec4f(0.0), vec4f(0.0), vec2f(0.0), vec2f(0.0), array<vec4f, 8>()); }")

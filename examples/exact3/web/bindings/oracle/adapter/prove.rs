@@ -1,5 +1,5 @@
 let s=plan.slot(id);
-    let flags=delivered.contains(&id) as u32 | ((s.owner.is_some() as u32)<<1)
+    let flags=delivered as u32 | ((s.owner.is_some() as u32)<<1)
         | ((s.persist as u32)<<2) | (([plan.router,plan.locale,plan.format].contains(&Some(id)) as u32)<<3);
     let mut facts=Vec::new();
     let mut dst=[0;16];

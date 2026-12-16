@@ -11,30 +11,39 @@
       "003",
       "004",
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "number.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "e10467a90cac5b9281d06fa85488ae79cd7f4735c3d9f9365f11083fdd12270d",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rust_lines": {
     "lib.rs": 397,
     "tests.rs": 148
   },
-  "source_sha256": "ff8a74c341c2bfa52dac02c6a89d015929538b3c815508e993b3e3aacfc640f0",
+  "source_sha256": "e703bdd1411821badc84e400f14b456f55258bdb23def37ae4f8e1934300e615",
   "rung2": {
-    "vectors": 88,
-    "sha256": "853129a5c5f679372564db23477fdd6d1d50fafa888509254e70ceea144089a9",
+    "vectors": 89,
+    "sha256": "6bc3c3d2cece5524a17c16a4552b24eaf55a4589fb2c740f1bc5d75fcc2c60e5",
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/replay.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/module-audit/documents-parity/mutant.lsrk --json",
@@ -84,7 +93,7 @@
       "index[3+mid*2]<number|index[3+mid*2]<=number",
       "line+=1|line+=2",
       "s[obj]==91|s[obj]==92",
-      "bit+3|bit+2",
+      "tag+as_u32(excluded)*4|tag+as_u32(excluded)*3",
       "unknown variant|unknown identity",
       "if left<2: return -1|if left<3: return -1",
       "s.len>dst.len-p|s.len>=dst.len-p",
@@ -98,15 +107,21 @@
       "obj!=first|false",
       "index[a+1]<index[b+1]|index[a+1]>index[b+1]",
       "if j==DOC_BAD: return 0x400000000|if false: return 0x400000000",
-      "if high>=56320 and high<=57343|if high>56320 and high<=57343"
+      "if high>=56320 and high<=57343|if high>56320 and high<=57343",
+      "if tag==DOC_BAD: return DOC_BAD|if tag==DOC_BAD: return 0",
+      "if index>=as_u64(n): return 4|if index>as_u64(n): return 4",
+      "if event==1: return 9+i|if event==1: return 8+i",
+      "if previous==doc_count(index)|if previous!=doc_count(index)",
+      "if room==0 or state[0]!=0|if room==1 or state[0]!=0",
+      "if kind==13: return 4|if kind==13: return 3"
     ],
-    "supplemental": 21,
+    "supplemental": 29,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 109
+    "passed": 118
   },
   "rung1": {
     "commands": [
@@ -117,28 +132,29 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 953,
-      "residual": 483
+      "approved": 989,
+      "residual": 486
     },
     "wasm32": {
-      "approved": 953,
-      "residual": 483
+      "approved": 989,
+      "residual": 486
     },
-    "wasm_tests": 109
+    "wasm_tests": 118
   },
   "rung3": {
     "commands": [
       "(cd $WORK && cargo rustc --offline --locked --release -p exact-documents-parity --example compare_documents_parity -- -Lnative=$CARGO_TARGET_DIR/module-audit/documents-parity -lstatic=port)",
       "$CARGO_TARGET_DIR/release/examples/compare_documents_parity 7315309",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-documents-parity -- calls::)",
+      "(cd $WORK && cargo test --offline --locked --lib -p exact-documents-parity -- --exact calls::saf)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-documents-parity)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-module-registry)",
       "(cd $WORK && cargo run --offline --locked --quiet -p exact-documents-parity --example store)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-documents-parity -- runtime::)",
       "(cd $WORK && cargo test --offline --locked --lib -p exact-documents-parity -- calls::)"
     ],
-    "runtime_sha256": "93cf68c3109b47d7a4fdb3ac870603650d250af45f757513b11104e28cbe16ad",
-    "adapter_sha256": "c28096bb8306b0ea5c2721ccbf83d7d54e32851960ce773502aefc189b0c959c",
+    "runtime_sha256": "bde532c3c0c56b80d05fded7482868781a3e7370939ab9e943d3afd28f116534",
+    "adapter_sha256": "cff47da5473abfe13104300600e4f745e91e1163afd4a62ba8e20241e0614936",
     "dependent_tests_sha256": "c21864053a557788636071111a9f6b1d610ac0187735c8bd99507d36a29da012",
     "tests_sha256": "8268d5fcd1a86f90f80c898a14ddad76b5e5f78b4352877cc0ff570ea69bac78",
     "differential": {
@@ -147,35 +163,51 @@
         "manifest": 1000000,
         "saf": 1000000,
         "policy": 1000000,
-        "multipart": 1000000
+        "multipart": 1000000,
+        "identity": 1000000,
+        "entry": 1000000,
+        "protection": 1000000
       },
-      "sha256": "f24e99aa8e6d3f9740091953f3f29268289d41c25a5a1904d6730488c66a32dd"
+      "sha256": "74f5452e3624a823e4f3f0229cf59be70f6ac34713250fcd0439a6b4f6ebed86"
     },
-    "calls_sha256": "d36c79e5e405ed0e002047f278afae31d01740b9d3a34efd899c4b4eff052c2e",
+    "calls_sha256": "d7522f5ce5ad261aa6b72b02014620ca5c448a8316f96441d4abadbc1bee828a",
     "rust_bypass_refused": [
+      "calls::entry_error",
+      "calls::entry_fields",
+      "calls::frame_selection",
       "calls::get",
       "calls::header",
+      "calls::identity_input",
+      "calls::identity_output",
       "calls::is_empty",
       "calls::keep",
       "calls::len",
       "calls::new",
       "calls::open",
+      "calls::policy_fields",
+      "calls::protection",
+      "calls::protection_output",
       "calls::read",
+      "calls::retain_view",
       "calls::saf",
       "calls::write"
     ],
+    "discard_refused": {
+      "test": "calls::saf",
+      "sha256": "4337d8ac6bca2ba1c9b2bc1840656ecf07c3d8652f880b5afc2d0706126752fe"
+    },
     "crate": [
       "tests::seeded_refuses_non_saf_uris_and_corrupted_kept_manifest",
       "tests::windows_ntfs_and_android_saf_kept_documents_survive_relaunch_and_stream_over_64mib"
     ],
     "crate_passed": 2,
     "dependent": [
-      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
-      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
-      "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::seeded_declaration_drift_refuses_mutated_operation_result",
+      "tests::unknown_declaration_entry_refuses_before_writing",
+      "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
       "tests::exported_declarations_match_all_13_schemas_without_drift",
+      "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
@@ -187,18 +219,50 @@
       "comparisons": 10
     },
     "runtime": [
+      "runtime::exhausted_document",
       "runtime::policy_and_short_reads",
-      "runtime::exhausted_document"
+      "runtime::projections_follow_slot_changes"
     ],
-    "k_calls": [
+    "result_dependencies": [
+      "calls::entry_error",
+      "calls::entry_fields",
+      "calls::frame_selection",
       "calls::get",
       "calls::header",
+      "calls::identity_input",
+      "calls::identity_output",
       "calls::is_empty",
       "calls::keep",
       "calls::len",
       "calls::new",
       "calls::open",
+      "calls::policy_fields",
+      "calls::protection",
+      "calls::protection_output",
       "calls::read",
+      "calls::retain_view",
+      "calls::saf",
+      "calls::write"
+    ],
+    "instrumented_sha256": "02824b75fddc2d735009a276a37f712047ee0e65fb9e1d2225c3de7856e86d63",
+    "k_calls": [
+      "calls::entry_error",
+      "calls::entry_fields",
+      "calls::frame_selection",
+      "calls::get",
+      "calls::header",
+      "calls::identity_input",
+      "calls::identity_output",
+      "calls::is_empty",
+      "calls::keep",
+      "calls::len",
+      "calls::new",
+      "calls::open",
+      "calls::policy_fields",
+      "calls::protection",
+      "calls::protection_output",
+      "calls::read",
+      "calls::retain_view",
       "calls::saf",
       "calls::write"
     ]

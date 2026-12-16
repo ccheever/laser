@@ -738,3 +738,75 @@ fields lent as Vecs.
 generated/typed.lsrk and codec/oracle/structure.lsrk call the same
 functions; the shared module serves them unchanged. builder.rs also
 waits on the Builder indices seam.
+
+## Other crates' needs (STEER, SEAMS.tsv rows 5 to 12)
+
+### All groups
+
+Two more generated modules join records, rows and tables under
+shared/. publish.py builds each from a hand-written API file and the
+production declarations it reaches (codec/oracle/source.py), so they
+run the joined build's text:
+- plan.lsrk (contract/cli's `Plan`) opens, reads, edits, admits and
+  saves one plan held in caller-owned K storage.
+- builder.lsrk (contract/lower's Asm and Code, BindingsRow, and admit
+  and encode) makes each PlanBuilder and Asm method public under its
+  production name. It adds plan_builder_save (finish, then encode).
+- values.lsrk (contract/cli's Value) publishes the value store.
+
+Group records that a public signature names (PlanCodecView,
+PlanCodePatch, PlanValuesSlot, PlanValuesBudget) are declared once, in
+records.lsrk, so consumers of two modules see one declaration.
+
+Rust oracles in shared/oracle print each module's tests: 3 for
+plan_test, 3 for builder_test (which also runs the builder scenario
+and finish tests) and 15 for values_test. All pass on the three native arms and on
+wasm32. Every public function is skipped by each constant answer
+(R9). EXPORTS.md maps each need to the files to vendor. No row of
+this crate changes state; the needs are other crates' rows.
+
+### builder (lead)
+
+builder.lsrk is generated from builder/*.lsrk, code/asm.lsrk and
+values/. After changing any public builder or Asm function's
+signature, run `python3 shared/publish.py`. The name and layout are
+then published, so change them only as a new function.
+builder/oracle/scenario.lsrk and finish.lsrk also run as an importing
+module against builder.lsrk. Keep them free of private helpers that
+builder.lsrk does not publish.
+
+### values
+
+shared/values.lsrk publishes contract/cli's `Value` (4870 lines): 53
+functions under their production names. They construct values, read
+them, hold and release them (aliases), compare, format, encode and
+decode. values_api.lsrk.in documents the store contract.
+oracle/value_fixture.rs prints 15 tests against Rust's Value; they pass
+on the three native arms and on wasm32. Lean approves 488 of 678 sites
+on both targets. Changing a published values function's signature now
+needs a new name. The plan-typed functions (conforms, typed, mismatch,
+field_index) and Page are not published: they take type-table
+projections no consumer has asked for.
+
+### collection
+
+contract/lower's `CollectionPlan` is published in plan.lsrk (SEAMS.tsv
+row 11; shared/README.md has the contract): `plan_collection_save`
+(from_plan), `plan_collection_save_paged`, `plan_collection_save_account`,
+`plan_collection_origin_order` and `plan_collection_display`. The caller
+passes the opened plan's storage, a PlanDeclaration that lends from its
+own text, and body, scratch and map workspace (Arena[u32] and
+Arena[u64] have no mutable slice; BLOCKERS.md).
+oracle/collection_fixture.rs gives 49 cases from tests/collection.rs's
+Notes plans, three plans with an `exactAccount` resource and one served
+from `/items`. plan_test passes 54 tests on the three native arms and on
+wasm32 (compiler 3214567e).
+
+Exporting from_plan to wasm32 first failed to link: from_plan copied the
+whole PlanDeclaration parameter into the `edit opened` record, which C
+cannot prove distinct, and clang lowered the copy to memmove
+(BLOCKERS.md has a 29-line reproducer). collection/admission.lsrk's
+plan_collection_open now writes opened one field at a time. The joined
+build never showed this because no wasm32 export reached from_plan. The
+paged and account wrappers copy opened through a local candidate and
+link as they are.

@@ -14,6 +14,14 @@ fn la_text_input(v: Slice[u32], p: LaShapeParagraph) -> LaShapeInput:
 pub fn la_text_call(v: Slice[u32], text: Slice[u8], edit dst: Slice[u32], edit flags: Slice[u8]) -> u32:
 	facets fuel
 	let op=v[0]
+	if op==12 and v.len>1:
+		let part=la_text_window(text:, r: LaRange(start: 0, end: text.len), limit: v[1], rtl: false)
+		let p=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: part.end), hash: 0)
+		let n=la_shape_paragraph_debug_fmt(p:, store: text, edit dst: flags)
+		if n==0: return 0
+		dst[0]=part.end
+		dst[1]=la_text_bit(v[2]==0)
+		return n-la_text_bit(part.end<text.len)
 	if op==12:
 		let debug=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: text.len), hash: 0)
 		return la_shape_paragraph_debug_fmt(p: debug, store: text, edit dst: flags)
@@ -43,13 +51,13 @@ pub fn la_text_call(v: Slice[u32], text: Slice[u8], edit dst: Slice[u32], edit f
 	if op==3:
 		let shaper=LaDeterministicShaper(em: f32_from_bits(v[1]))
 		let m=la_deterministic_shaper_shaper_metrics(shaper:, font: la_font_id(v[2]))
-		dst[0]=f32_to_bits(m.ascent)
-		dst[1]=f32_to_bits(m.descent)
+		dst[0]=la_text_product(em: v[1], value: m.ascent)
+		dst[1]=la_text_product(em: v[1], value: m.descent)
 		dst[2]=f32_to_bits(m.line_gap)
-		dst[3]=f32_to_bits(m.x_height)
+		dst[3]=la_text_product(em: v[1], value: m.x_height)
 		dst[4]=f32_to_bits(m.alphabetic_baseline)
-		dst[5]=f32_to_bits(m.ideographic_baseline)
-		dst[6]=f32_to_bits(m.hanging_baseline)
+		dst[5]=la_text_product(em: v[1], value: m.ideographic_baseline)
+		dst[6]=la_text_product(em: v[1], value: m.hanging_baseline)
 		let cap=la_deterministic_shaper_shaper_capabilities()
 		dst[7]=la_text_bit(cap.range_in_context)
 		dst[8]=la_text_bit(cap.unsafe_to_break)
@@ -68,7 +76,7 @@ pub fn la_text_call(v: Slice[u32], text: Slice[u8], edit dst: Slice[u32], edit f
 		dst[1]=r.target.start
 		dst[2]=r.target.end
 		dst[3]=r.font.index
-		dst[4]=r.font.size_bits
+		dst[4]=la_font_instance_at_size_bits(font: r.font, bits: v[2]).size_bits
 		return 5
 	if op==10:
 		let h=la_text_extend(hash: la_text_wide(lo: v[1], hi: v[2]), scalar: v[3])
@@ -124,13 +132,25 @@ pub fn la_text_call(v: Slice[u32], text: Slice[u8], edit dst: Slice[u32], edit f
 		dst[0]=la_text_bit(la_shape_request_accepts_glyph(req:, store: text, glyph:, previous: LaOptionalId(present: v[13]!=0, id: v[14])))
 		return 1
 	if op==8:
-		let result=la_deterministic_shaper_shaper_shape(shaper: LaDeterministicShaper(em: f32_from_bits(v[13])), req:, store: text, edit words: dst.tail_mut(3), edit flags:)
+		var chunk=req
+		if v.len>14:
+			if req.context.start>req.target.start or req.target.end>req.context.end or req.context.end>text.len: return 0
+			if not la_text_range(store: text, p: req.paragraph, r: req.target): return 0
+			let rtl=(req.level&1)!=0
+			chunk.target=la_text_window(text:, r: req.target, limit: v[14], rtl:)
+			if rtl:
+				dst[dst.len-2]=req.target.start
+				dst[dst.len-1]=chunk.target.start
+			else:
+				dst[dst.len-2]=chunk.target.end
+				dst[dst.len-1]=req.target.end
+		let result=la_deterministic_shaper_shaper_shape(shaper: LaDeterministicShaper(em: f32_from_bits(v[13])), req: chunk, store: text, edit words: dst.tail_mut(3), edit flags:)
 		if not result.ok: return 0
 		let run=result.value
 		dst[0]=run.font.index
 		dst[1]=run.font.size_bits
 		dst[2]=run.glyphs.count
-		return 3+run.glyphs.count*5
+		return la_text_shape_count(edit dst:, n: run.glyphs.count, em: v[13])
 	if op==9 or op==17:
 		let x=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: v[25]), hash: la_text_wide(lo: v[26], hi: v[27]))
 		let y=LaShapeParagraph(id: 1, text: LaSpan(start: v[25], count: text.len-v[25]), hash: la_text_wide(lo: v[28], hi: v[29]))
@@ -191,7 +211,7 @@ pub fn la_text_defaults(op: u32, a, b: u64) -> u64:
 		return k.lo
 	if op==7:
 		let f=LaFontInstance(index: as_u32(a), size_bits: as_u32(b))
-		return as_u64(f32_to_bits(la_font_instance_size(f)))
+		return as_u64(f.size_bits)
 	if op==8:
 		let f=la_font_instance_default()
 		return (as_u64(f.index)<<32)|as_u64(f.size_bits)
@@ -208,6 +228,7 @@ pub fn la_text_defaults(op: u32, a, b: u64) -> u64:
 		if not r.ok: return 0
 		return as_u64(slots[2])+1
 	if op==15: return as_u64(la_text_bit(a<=0xffffffff))
+	if op==16: return as_u64(la_text_bit(a>1))
 	if op==10:
 		// The adapter can lend a pair of full native allocation addresses.
 		if (a>>32)!=(b>>32): return 0
@@ -251,3 +272,40 @@ pub fn la_text_wide_request(op: u32, bounds: Slice[u64], edit ranges: Slice[u64]
 	let prev=LaOptionalId(present: v[12]!=0, id: v[13])
 	if la_shape_glyph_in_range(req:, store: text, glyph: g, previous: prev, start: bounds[0], end: bounds[1]): return 1
 	return 0
+
+// Two independently addressable loans avoid narrowing the sum of their
+// lengths. Compare the fields and hashes before the collision tie-break.
+@export_abi
+pub fn la_text_pair(op: u32, v: Slice[u32], left, right: Slice[u8], x, y: u64, same: bool) -> i32:
+	if op==11 or op==16:
+		let p=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: left.len), hash: x)
+		if op==16:
+			if same: return 1
+			if x!=y: return 0
+		if la_shape_paragraph_partial_eq_ref_str_eq(p:, store: left, text: right): return 1
+		return 0
+	let empty=LaSpan(start: 0, count: 0)
+	let a=la_text_input(v:, p: LaShapeParagraph(id: 0, text: empty, hash: x))
+	let b=la_text_input(v: v.tail(12), p: LaShapeParagraph(id: 1, text: empty, hash: y))
+	var cmp: i32=0
+	if op==17:
+		cmp=la_shape_input_partial_ord_partial_cmp(a:, b:, store: left)
+	else:
+		cmp=la_shape_input_ord_cmp(a:, b:, store: left)
+	if cmp!=0: return cmp
+	return base_compare(a: left, b: right)
+
+// K canonicalizes NaNs on f32 conversion. Rust copies the original
+// bits for glyph advances and quiets signaling NaNs on multiplication.
+fn la_text_nan(bits: u32) -> bool:
+	return (bits&0x7fffffff)>0x7f800000
+
+fn la_text_product(em: u32, value: f32) -> u32:
+	if la_text_nan(em): return em|0x00400000
+	return f32_to_bits(value)
+
+fn la_text_shape_count(edit dst: Slice[u32], n, em: u32) -> u32:
+	facets fuel
+	if la_text_nan(em):
+		for i in 0..<n: dst[4+i*5]=em
+	return 3+n*5

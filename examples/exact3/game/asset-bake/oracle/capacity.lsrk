@@ -1,0 +1,42 @@
+// Admission checks reserve all four work tables before examining the
+// first record. Each undersized table must be sufficient for refusal.
+@export_abi
+pub fn test_ab_capacity_inventory() -> bool:
+	var desc: FixedArray[u64,15]=fixed_new()
+	var groups: FixedArray[u32,4]=fixed_new()
+	var rows: FixedArray[u64,17]=fixed_new()
+	var items: FixedArray[u64,5]=fixed_new()
+	var state: FixedArray[u32,5]=fixed_new()
+	for i in 0..<5:
+		var a: u32=5
+		var b: u32=4
+		var c: u32=17
+		var d: u32=5
+		var e: u32=5
+		if i==0: a-=1
+		if i==1: b-=1
+		if i==2: c-=1
+		if i==3: d-=1
+		if i==4: e-=1
+		let names=b"start"
+		let code=ab_inventory(names:names.take(a), src:b"", held:desc.as_slice(), edit groups:groups.as_mut_slice().take_mut(b), edit rows:rows.as_mut_slice().take_mut(c), edit items:items.as_mut_slice().take_mut(d), edit state:state.as_mut_slice().take_mut(e))
+		if code!=255 or groups[1]!=0: return false
+	return true
+
+@export_abi
+pub fn test_ab_capacity_schedule() -> bool:
+	var spans: FixedArray[u32,3]=fixed_new()
+	spans[1]=1
+	var rows: FixedArray[u32,2]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var tmp: FixedArray[u32,1]=fixed_new()
+	let n=ab_schedule(names:b"a", spans:spans.as_slice(), edit rows:rows.as_mut_slice(), edit order:order.as_mut_slice(), edit tmp:tmp.as_mut_slice())
+	return n==1 and rows[0]==0 and rows[1]==1 and order[0]==0
+
+// A reserved code before the KTX2 family cannot start a KTX2 message.
+@export_abi
+pub fn test_ab_capacity_reserved() -> bool:
+	var msg: FixedArray[u8,192]=fixed_new()
+	msg[0]=255
+	let n=ab_texture_message(code:100, found:0, expected:0, reason:b"", edit dst:msg.as_mut_slice())
+	return n==0 and msg[0]==255

@@ -7,7 +7,7 @@ def linked(run, work, stage):
     log=run("cargo","build","--offline","--locked","-p","exact-static-web",
             "--manifest-path",manifest,"--message-format=json")
     libs=set()
-    web=None
+    web=plan=None
     for line in log.splitlines():
         row=json.loads(line)
         for name in row.get("filenames",[]):
@@ -16,6 +16,8 @@ def linked(run, work, stage):
                 libs.add(path.parent)
                 if row["target"]["name"]=="exact_static_web":
                     web=path
+                if row["target"]["name"]=="exact_plan" and path.suffix==".rlib":
+                    plan=path
     assert web
     args=work/"stock.args"
     args.write_text("".join("-L\n"+str(d)+"\n" for d in sorted(libs)))
@@ -25,3 +27,17 @@ def linked(run, work, stage):
         os.environ["STOCK_JOB"]=temp
         stage["published_titles"]=int(run(work/"stock"))
         assert stage["published_titles"]==4
+    from painted import references
+    assert plan
+    references(manifest.parent,work)
+    run("rustc","-O","--edition=2021","oracle/painted.rs","@"+str(args),
+        "--extern","exact_plan="+str(plan),"-L",work,"-lstatic=projection","-o",work/"painted")
+    vectors=work/"painted.jsonl"
+    vectors.write_text(run(work/"painted","vectors"))
+    assert vectors.read_bytes()==Path("oracle/painted.jsonl").read_bytes()
+    stage["painted_vectors"]=len(vectors.read_text().splitlines())
+    assert stage["painted_vectors"]==32
+    stage["painted_wasm"]=int(run("node","oracle/painted.mjs",work/"projection.wasm",vectors))
+    assert stage["painted_wasm"]==stage["painted_vectors"]*3
+    stage["painted_native"]=int(run(work/"painted"))
+    assert stage["painted_native"]>=1_000_000

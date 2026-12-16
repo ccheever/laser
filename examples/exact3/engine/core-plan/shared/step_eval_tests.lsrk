@@ -1,0 +1,44 @@
+from "step_types.lsrk" import CpStepSpan, CpStepTable
+from "steps.lsrk" import cp_steps_start, cp_steps_publish, cp_steps_read, cp_steps_find, cp_steps_release
+from "step_eval.lsrk" import cp_steps_lower
+from "eval_types.lsrk" import CeOutcome
+from "eval.lsrk" import ce_eval_job, ce_eval_resume
+
+// Keep the stored program after replacing its lowering scratch. Feed
+// the loan to the provider and resume the scope request with a number.
+pub fn test_cp_executable_resume() -> bool:
+	facets fuel
+	var owner=cp_steps_start(actions: false)
+	var rows: Arena[CpStepSpan]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var scratch: FixedArray[u64,6]=fixed_new()
+	let code=b"\x06\x07\x00\x00\x00\x28"
+	let need=cp_steps_lower(table: owner, edit rows:, edit words:, id: 17, code:, edit scratch: scratch.as_mut_slice().take_mut(5))
+	if (need>>32)!=0xfffffffd or as_u32(need)!=2 or rows.len!=0 or words.len!=0: return false
+	if cp_steps_lower(table: owner, edit rows:, edit words:, id: 17, code:, edit scratch: scratch.as_mut_slice())!=2: return false
+	if cp_steps_lower(table: owner, edit rows:, edit words:, id: 17, code: b"\x28", edit scratch: scratch.as_mut_slice())!=0xffffffff00000011: return false
+	if cp_steps_lower(table: owner, edit rows:, edit words:, id: 19, code: b"\x06", edit scratch: scratch.as_mut_slice())!=0x100000000: return false
+	if not cp_steps_publish(edit table: owner) or words.len!=6 or rows.len!=1: return false
+	let handle=cp_steps_find(table: owner, rows:, id: 17)
+	var steps: FixedArray[u64,6]=fixed_new()
+	if not cp_steps_read(table: owner, rows:, words:, handle:, edit dst: steps.as_mut_slice()): return false
+	if not cp_steps_release(edit table: owner, edit rows:, edit words:): return false
+	if steps[4]!=0 or steps[5]!=5: return false
+	var plan: FixedArray[u8,24]=fixed_new()
+	plan[4]=8
+	var state: FixedArray[u64,23]=fixed_new()
+	var mem: FixedArray[u32,64]=fixed_new()
+	var heap: FixedArray[u8,256]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var aux: FixedArray[u32,16]=fixed_new()
+	var text: FixedArray[u8,16]=fixed_new()
+	var schema: FixedArray[u8,16]=fixed_new()
+	if not ce_eval_job(edit state: state.as_mut_slice(), n: 2, depth: 0): return false
+	let want=b"\x00\x00\x00\x00\x00\x00\x00\x19\x40"
+	var got=ce_eval_resume(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	if got.status!=106 or got.pc!=0 or got.operand!=7: return false
+	got=ce_eval_resume(steps: steps.as_slice(), plan: plan.as_slice(), reply: want, edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: heap.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	if got.status!=0 or got.end<got.start or got.end-got.start!=want.len: return false
+	for i in 0..<want.len:
+		if heap[got.start+i]!=want[i]: return false
+	return true

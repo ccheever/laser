@@ -1,4 +1,5 @@
 """Stage published modules as siblings, then test through their public imports."""
+from test_report import checked
 import hashlib
 import json
 import os
@@ -61,6 +62,7 @@ def probe_shared(dest, only=None, mutate=False):
     if mutate:
         return count
     test = json.loads(sp.check_output([laser,'test',entry,'--json']))
+    checked(test,entry)
     assert test['ok'] and len(test['arms'])==3 and test['passed']==count>0
     print('shared',count,'tests per target',flush=True)
     return dict(sha256=versions, tests=count, arms=test['arms'], wasm=count,

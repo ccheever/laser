@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/paint_store.lsrk	25	1	<	<=	refused	3	while lo<hi:
+shared/paint_store.lsrk	28	1	item.key<key	true	refused	3	if item.key<key: lo=mid+1
+shared/paint_store.lsrk	33	1	<=	<	refused	3	requires map.count<=rows.len
+shared/paint_store.lsrk	35	1	at==map.count	false	refused	3	if at==map.count: return 0
+shared/paint_store.lsrk	37	1	item.key!=key	false	refused	3	if item.key!=key: return 0
+shared/paint_store.lsrk	51	1	<	<=	refused	3	if index<map.count:
+shared/paint_store.lsrk	51	1	index<map.count	false	refused	3	if index<map.count:
+shared/paint_store.lsrk	53	1	!=	==	refused	3	fresh=old.key!=key
+shared/paint_store.lsrk	54	1	fresh	false	refused	3	if fresh:
+shared/paint_store.lsrk	55	1	==	!=	refused	3	if map.count==rows.len:
+shared/paint_store.lsrk	57	1	not ok	true	refused	3	if not ok: return ok
+shared/paint_store.lsrk	59	1	>	>=	refused	3	while i>index:
+shared/paint_store.lsrk	66	1	true	false	refused	3	return true
+shared/paint_store.lsrk	73	1	<	<=	refused	0	for i in pos..<map.count:
+shared/paint_store.lsrk	81	1	==	!=	refused	3	requires map.count<=rows.len and map.written<=counters.len and target.len==0
+shared/paint_store.lsrk	81	1	and	or	refused	4	requires map.count<=rows.len and map.written<=counters.len and target.len==0
+shared/paint_store.lsrk	81	1	<=	<	refused	3	requires map.count<=rows.len and map.written<=counters.len and target.len==0
+shared/paint_store.lsrk	81	1	and	or	refused	4	requires map.count<=rows.len and map.written<=counters.len and target.len==0
+shared/paint_store.lsrk	82	1	<	<=	refused	0	for i in 0..<map.count:
+shared/paint_store.lsrk	83	1	not target.push(rows.at(i))	true	refused	3	if not target.push(rows.at(i)): return false
+shared/paint_store.lsrk	83	1	false	true	refused	4	if not target.push(rows.at(i)): return false
+shared/paint_store.lsrk	83	1	not target.push(rows.at(i))	false	refused	3	if not target.push(rows.at(i)): return false
+shared/paint_store.lsrk	86	1	true	false	refused	3	return true
+shared/paint_store.lsrk	90	1	id==0	false	refused	3	if id==0: return
+shared/paint_store.lsrk	90	1	id==0	true	refused	3	if id==0: return
+shared/paint_store.lsrk	90	1	==	!=	refused	3	if id==0: return
+shared/paint_store.lsrk	97	1	<=	<	refused	3	requires map.count<=rows.len
+shared/paint_store.lsrk	98	1	words.len==0 or map.count>(words.len-1)/2	true	refused	3	if words.len==0 or map.count>(words.len-1)/2: return false
+shared/paint_store.lsrk	98	1	words.len==0 or map.count>(words.len-1)/2	false	refused	3	if words.len==0 or map.count>(words.len-1)/2: return false
+shared/paint_store.lsrk	104	1	true	false	refused	3	return true
+shared/paint_store.lsrk	110	1	false	true	refused	3	if pos==0: return false
+shared/paint_store.lsrk	110	1	==	!=	refused	3	if pos==0: return false
+shared/paint_store.lsrk	112	1	item.value>4294967295	false	refused	3	if item.value>4294967295: return false
+shared/paint_store.lsrk	112	1	item.value>4294967295	true	refused	3	if item.value>4294967295: return false
+shared/paint_store.lsrk	112	1	false	true	refused	3	if item.value>4294967295: return false
+shared/paint_store.lsrk	114	1	true	false	refused	3	return true
+shared/paint_store.lsrk	119	1	status!=0	false	refused	3	if status!=0: return status
+shared/paint_store.lsrk	119	1	status!=0	true	refused	3	if status!=0: return status
+shared/paint_store.lsrk	119	1	!=	==	refused	3	if status!=0: return status
+shared/paint_store.lsrk	121	1	not vectors.push(item)	true	refused	3	if not vectors.push(item): return 3

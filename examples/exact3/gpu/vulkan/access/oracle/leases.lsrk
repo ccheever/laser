@@ -1,0 +1,100 @@
+from "shared.lsrk" import GvError
+from "flight.lsrk" import GvFlightEntry, gv_flight_store, gv_flight_prefix
+from "encoder.lsrk" import GvEncoderLease, gv_encoder_release
+from "query_pool.lsrk" import GvQueryPoolLease, gv_query_pool_store, gv_query_pool_take, gv_query_pool_needed
+from "staging_belt.lsrk" import GvStagingChunk, gv_staging_belt_return
+from "hazards.lsrk" import GvHazardEntry, gv_hazards_store, gv_hazards_changed
+from "objects.lsrk" import GvObjectEntry, gv_objects_publish
+from "context.lsrk" import GvContextLease, gv_context_observe, gv_context_can_release
+from "native_result.lsrk" import gv_native_error, gv_native_lost
+
+@export_abi
+pub fn test_gv_access_loan_order() -> bool:
+	facets fuel
+	var flights:Arena[GvFlightEntry]=arena_new(0)
+	var first=GvFlightEntry(serial:8,submission:40,encoder:0,passes:0,leases:0,transfers:0,timestamps:0,completed:0)
+	var last=first
+	last.serial=9
+	last.completed=1
+	if not gv_flight_store(edit rows:flights,item:first): return false
+	if not gv_flight_store(edit rows:flights,item:last): return false
+	var enc=GvEncoderLease(buffer:1,device:2,pool:3,serial:9,dedicated:1,held:1)
+	if gv_encoder_release(edit row:enc,completed:7+as_u64(gv_flight_prefix(flights))): return false
+	first.completed=1
+	if not gv_flight_store(edit rows:flights,item:first): return false
+	if not gv_encoder_release(edit row:enc,completed:7+as_u64(gv_flight_prefix(flights))): return false
+	var pools:Arena[GvQueryPoolLease]=arena_new(0)
+	var q:FixedArray[u64,11]=fixed_new()
+	q[0]=3
+	q[7]=33
+	for i in 0..<3:
+		let size=gv_query_pool_needed(32<<i)
+		let item=GvQueryPoolLease(pool:4294967400+as_u64(i),capacity:size,passes:0,overflow:0,busy:0)
+		if not gv_query_pool_store(edit rows:pools,item:): return false
+		q[1+i*2]=item.pool
+		q[2+i*2]=as_u64(item.capacity)
+	let index=gv_query_pool_take(edit rows:pools,passes:as_u32(q[7]))
+	if index>=pools.len or gv_timestamp_begin(edit q:q.as_mut_slice())!=0: return false
+	return pools.at(index).pool==q[8] and as_u64(pools.at(index).capacity)==q[9]
+
+@export_abi
+pub fn test_gv_access_loan_abort() -> bool:
+	facets fuel
+	var q:FixedArray[u64,64]=fixed_new()
+	q[5]=2
+	q[54]=12
+	q[55]=1048576
+	q[59]=13
+	q[60]=1048576
+	q[62]=1
+	if gv_transfer_abort(edit q:q.as_mut_slice())!=0: return false
+	var live:u64=0
+	for i in 0..<2:
+		var row=GvStagingChunk(buffer:12+as_u64(i),capacity:1048576,used:1,prepared:1,recycled:i,idle:0)
+		if gv_staging_belt_return(edit row:,accepted:false):
+			if row.buffer!=q[54] or row.used!=q[56] or as_u64(row.prepared)!=q[58]: return false
+			live+=1
+	return live==q[4] and q[9]==1
+
+@export_abi
+pub fn test_gv_access_loan_prior() -> bool:
+	facets fuel
+	var obj=GvObjectEntry(namespace:1,id:7,generation:3,native:77,payload:1,retained:0,staged:1)
+	if gv_objects_publish(edit row:obj,generation:2): return false
+	var rows:Arena[GvHazardEntry]=arena_new(0)
+	let base=GvHazardEntry(space:1,resource:7,mip:1,layer:0,layout:0,write_stages:0,write_access:0,available:0,reads:0,visible:0,undefined:0)
+	var q:FixedArray[u64,42]=fixed_new()
+	q[0]=3
+	q[1]=as_u64(obj.namespace)
+	q[2]=as_u64(obj.id)
+	q[3]=1
+	q[4]=1
+	q[6]=1
+	q[15]=1
+	if gv_access_table(edit q:q.as_mut_slice())!=0: return false
+	var item=base
+	item.undefined=as_u32(q[41])
+	if not gv_hazards_store(edit rows:,item:): return false
+	if not gv_objects_publish(edit row:obj,generation:3): return false
+	if gv_hazards_changed(changes:rows,base:).undefined!=1: return false
+	item.mip=2
+	item.undefined=0
+	return gv_hazards_changed(changes:rows,base:item).undefined==0
+
+@export_abi
+pub fn test_gv_access_loan_loss() -> bool:
+	var ctx=GvContextLease(generation:1,instance:2,physical:3,device:4,queue:5,family:0,profile:0,properties:0,compiler:0,memory:0,idle:1,lost:0)
+	var q:FixedArray[u64,19]=fixed_new()
+	q[0]=as_u64(ctx.generation)
+	q[2]=770
+	if gv_access_effect(edit q:q.as_mut_slice())!=1: return false
+	q[9]=1
+	q[10]=q[0]
+	q[11]=q[1]
+	q[12]=4294967292
+	if gv_access_effect(edit q:q.as_mut_slice())!=2: return false
+	let error=gv_native_error(kind:2,native:as_i32(as_u32(q[16])),a:0,b:0)
+	if not gv_native_lost(error) or not gv_context_observe(edit row:ctx,result:error.native): return false
+	if gv_context_can_release(ctx): return false
+	ctx.idle=0
+	return gv_context_can_release(ctx)

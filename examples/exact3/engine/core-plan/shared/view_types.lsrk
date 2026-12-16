@@ -1,0 +1,10 @@
+// Offsets count words, lengths count bytes. A view borrows the
+// complete immutable reply until the caller finishes the walk.
+pub record CpQueueView:
+	next: u32
+	name: u32
+	length: u32
+	arity: u32
+	loan: u64
+	wire: u32
+	size: u32

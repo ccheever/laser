@@ -1,0 +1,25 @@
+from "cargo_metadata.lsrk" import AtCargoRange
+from "covered_inputs.lsrk" import AtCoveredInput, at_covered_new, at_covered_find, at_covered_include, at_covered_matches
+
+@export_abi
+pub fn test_at_covered_groups() -> bool:
+	facets fuel
+	var rows: Arena[AtCoveredInput]=arena_new(0)
+	var roots: Arena[u32]=arena_new(0)
+	let last: u32=4294967294
+	let missing: u32=4294967295
+	let a=at_covered_new(path: last, root: 6)
+	let b=at_covered_new(path: last, root: last)
+	let c=at_covered_new(path: 0, root: 8)
+	if not at_covered_include(edit rows:, edge: a) or not at_covered_include(edit rows:, edge: b): return false
+	if not at_covered_include(edit rows:, edge: a) or not at_covered_include(edit rows:, edge: c): return false
+	if rows.len!=3 or rows.at(0).path!=last or rows.at(1).root!=last: return false
+	if at_covered_find(rows:, path: last, root: missing)!=0 or at_covered_find(rows:, path: last, root: last)!=1: return false
+	if at_covered_find(rows:, path: 0, root: 8)!=2 or at_covered_find(rows:, path: last, root: 8)!=missing: return false
+	if not roots.push(8) or not roots.push(11) or not roots.push(last) or not roots.push(missing): return false
+	let package=AtCargoRange(first: 1, count: 2)
+	if not at_covered_matches(rows:, path: last, present: true, roots:, package:): return false
+	if at_covered_matches(rows:, path: last, present: false, roots:, package:): return false
+	if at_covered_matches(rows:, path: 0, present: true, roots:, package:): return false
+	if at_covered_matches(rows:, path: last, present: true, roots:, package: AtCargoRange(first: 2, count: 3)): return false
+	return not at_covered_matches(rows:, path: last, present: true, roots:, package: AtCargoRange(first: 3, count: 1))

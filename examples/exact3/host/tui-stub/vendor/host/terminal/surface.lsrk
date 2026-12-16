@@ -1,3 +1,5 @@
+from "shared.lsrk" import TermKey
+
 // One locked slot. Node id + 1, cols, rows, mount generation, submitted,
 // presented, last flush, retained frame token and store generation.
 // op 0 sync, 1 rebind, 2 unmount, 3 present, 4 clear, 5 flush.
@@ -123,3 +125,21 @@ pub fn term_surface_error(w,h: u64,stride: u32,available,need: u64,status: u32,e
 	if stride==12: return term_append(edit dst:,at: p,s: b"x12)")
 	if stride==3: return term_append(edit dst:,at: p,s: b" Rgb24)")
 	return term_append(edit dst:,at: p,s: b" Rgba32)")
+
+// Return the last mounted row for each registered ID. No borrowed text
+// escapes the call. An absent key maps to zero, including after reload.
+@export_abi
+pub fn term_key_indices(data: Slice[u8],keys,queries: Slice[TermKey],edit slots: Slice[u64],edit indices: Slice[u32]) -> bool:
+	facets fuel
+	if slots.len%2!=0 or slots.len/2<keys.len or indices.len<queries.len: return false
+	for i in 0..<slots.len: slots[i]=0
+	for i in 0..<keys.len:
+		let key=keys[i]
+		let result=base_map_bytes(edit slots:,data:,at: key.at,n: key.size,op: 1,value: i+1)
+		if (result>>32)>2: return false
+	for i in 0..<queries.len:
+		let key=queries[i]
+		let hit=base_map_bytes(edit slots:,data:,at: key.at,n: key.size,op: 0,value: 0)
+		if (hit>>32)>1: return false
+		indices[i]=as_u32(hit)
+	return true

@@ -158,6 +158,12 @@ fn web_timers_initial(data: Slice[u32], text: Slice[u8], extra: Slice[u32], edit
 @export_abi
 pub fn web_wall_time_emit(data: Slice[u32], text: Slice[u8], edit dst, edit status: Slice[u8]) -> i64:
 	facets fuel
+	return web_wall_time_emit_wide(high: 0, data:, text:, edit dst:, edit status:)
+
+// The offset is a number emitted into JavaScript. It never indexes a slice.
+@export_abi
+pub fn web_wall_time_emit_wide(high: u32, data: Slice[u32], text: Slice[u8], edit dst, edit status: Slice[u8]) -> i64:
+	facets fuel
 	let admitted=web_wall_time_admit(data:, text:, edit dst:, edit status:)
 	if admitted!=0: return admitted
 	let n=data[6]
@@ -187,7 +193,9 @@ pub fn web_wall_time_emit(data: Slice[u32], text: Slice[u8], edit dst, edit stat
 		for j in 0..<names.len:
 			if web_timers_field(text.take(names[j]).tail(cursor))==tag:
 				web_timers_put(edit dst:, edit p:, s: b"facts?facts[")
-				web_timers_decimal(edit dst:, edit p:, n: as_u64(extra[0])+as_u64(j))
+				let sum=as_u64(extra[0])+as_u64(j)
+				if high==4294967295 and sum>4294967295: return -3
+				web_timers_decimal(edit dst:, edit p:, n: web_timers_wide(low: 0, high:)+sum)
 				web_timers_put(edit dst:, edit p:, s: b"]:")
 				break
 			cursor=names[j]

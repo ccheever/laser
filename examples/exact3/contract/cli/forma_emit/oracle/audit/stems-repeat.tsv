@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+export.lsrk	9	1	and	or	refused	30	if s.len>0 and s[0]==47: last=1
+export.lsrk	18	1	start>0 and at-start==1 and s[start]==46	true	refused	31	if start>0 and at-start==1 and s[start]==46: continue
+export.lsrk	33	1	==	!=	refused	37	if s.len==0: return -2
+export.lsrk	36	1	not	(removed)	refused	34	if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return -2
+export.lsrk	88	1	or	and	refused	39	if end<at or end>s.len or end-at<12: return -2

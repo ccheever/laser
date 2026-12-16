@@ -1,4 +1,5 @@
 """Optional per-function diagnostic over the actual replay from check.sh."""
+import loans
 import json, os, re, subprocess
 from pathlib import Path
 
@@ -8,8 +9,9 @@ work.mkdir(exist_ok=True)
 src=(out/"wasm.lsrk").read_text()
 cases=src.count("pub fn test_")
 owned={}
-for name in Path("SOURCES").read_text().split():
-    body=Path(name).read_text()
+loans.stage(work,Path("../shared"),src)
+for name in Path("SOURCES").read_text().split()+list(map(str,loans.paths())):
+    body=loans.transaction_body(Path(name).read_text())
     assert src.count(body)==1,name
     for fn in re.findall(r"(?m)^(?:pub )?fn (\w+)\(",body):
         assert fn not in owned
@@ -39,7 +41,7 @@ int main(void) {{
 """
 (work/"observed.c").write_text("#include <stdio.h>\n"+c+driver)
 run("clang","-std=c11","-O0","-fno-strict-aliasing","-ffp-contract=off","-fno-fast-math",
-    "observed.c","-lm","-o","observed")
+    "observed.c","libcalls.a","-lm","-o","observed")
 hits=set(run(work/"observed").splitlines())
 assert hits<=owned.keys()
 rows=["source\tfunction\treplay_entered"]

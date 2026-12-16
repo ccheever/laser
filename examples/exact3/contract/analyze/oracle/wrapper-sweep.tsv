@@ -1,0 +1,111 @@
+file	line	was	became	first	follow_up
+advice.lsrk	36	or	and	refused	-
+advice.lsrk	57	x[ty+25+j]==63	true	refused	-
+advice.lsrk	58	true	false	refused	-
+advice.lsrk	64	==	!=	refused	-
+advice.lsrk	65	==	!=	refused	-
+advice.lsrk	65	==	!=	refused	-
+advice.lsrk	65	or	and	refused	-
+advice.lsrk	66	==	!=	refused	-
+advice.lsrk	69	(t==CA_MEMBER or t==CA_INVOKE) and ca_is(x:, a: arg, s: b"length")	true	refused	-
+advice.lsrk	69	==	!=	SURVIVED	FAIL test_advice_member_length
+advice.lsrk	71	t==CA_INVOKE	true	SURVIVED	FAIL test_advice_unbound
+advice.lsrk	85	and	or	refused	-
+advice.lsrk	106	>=	>	SURVIVED	equivalent (mutation-survivors.tsv)
+advice.lsrk	106	end>=pos+2 and d[end-2]==91 and d[end-1]==93	false	refused	-
+advice.lsrk	106	==	!=	refused	-
+advice.lsrk	109	ca_tag(x:, i: index)==CA_BIND and ca_same(x:, a: index, b: arg)	true	SURVIVED	FAIL test_advice_outside_loop
+advice.lsrk	122	t==CA_TERNARY	true	refused	-
+advice.lsrk	124	==	!=	refused	-
+advice.lsrk	126	t==CA_EXPR and ca_is(x:, a: node, s: b"Some")	false	refused	-
+advice.lsrk	126	and	or	refused	-
+advice.lsrk	133	end==p	true	refused	-
+advice.lsrk	133	==	!=	refused	-
+advice.lsrk	134	end>d.len	true	refused	-
+advice.lsrk	135	or	and	refused	-
+advice.lsrk	135	and	or	refused	-
+advice.lsrk	135	==	!=	refused	-
+advice.lsrk	135	==	!=	refused	-
+advice.lsrk	139	==	!=	refused	-
+advice.lsrk	148	i!=first	false	refused	-
+advice.lsrk	154	==	!=	refused	-
+advice.lsrk	155	not quoted	false	refused	-
+advice.lsrk	179	first!=0	false	refused	-
+advice.lsrk	189	append	false	refused	-
+advice.lsrk	198	pass!=0	true	refused	-
+advice.lsrk	203	first!=0 or append or pass!=0	false	refused	-
+advice.lsrk	207	arg!=0	false	refused	-
+advice.lsrk	212	and	or	SURVIVED	FAIL test_advice_missing_signature
+advice.lsrk	223	append	true	refused	-
+advice.lsrk	226	true	false	refused	-
+advice.lsrk	228	!=	==	refused	-
+members.lsrk	2	116	117	refused	-
+members.lsrk	2	116	115	refused	-
+members.lsrk	3	117	118	refused	-
+members.lsrk	3	117	116	refused	-
+members.lsrk	7	1	0	refused	-
+members.lsrk	7	1	2	refused	-
+members.lsrk	9	!=	==	refused	-
+members.lsrk	9	j!=0	false	refused	-
+members.lsrk	9	0	1	refused	-
+members.lsrk	11	or	and	refused	-
+members.lsrk	11	or	and	refused	-
+members.lsrk	11	==	!=	refused	-
+members.lsrk	11	==	!=	refused	-
+members.lsrk	11	or	and	refused	-
+members.lsrk	11	ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP)	true	refused	-
+members.lsrk	11	ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP)	false	refused	-
+members.lsrk	11	==	!=	refused	-
+members.lsrk	11	and	or	refused	-
+members.lsrk	11	==	!=	refused	-
+members.lsrk	14	0	1	SURVIVED	FAIL test_advice_unbound
+members.lsrk	21	ca_tag(x:, i: node)==CA_MEMBER	false	refused	-
+members.lsrk	21	==	!=	refused	-
+members.lsrk	23	ca_tag(x:, i: node)!=CA_IDENT	false	SURVIVED	FAIL test_advice_computed_receiver
+members.lsrk	23	ca_tag(x:, i: node)!=CA_IDENT	true	refused	-
+members.lsrk	23	!=	==	refused	-
+members.lsrk	23	0	1	SURVIVED	FAIL test_advice_computed_receiver
+members.lsrk	25	node!=arg	false	refused	-
+members.lsrk	25	!=	==	refused	-
+members.lsrk	27	1	0	refused	-
+members.lsrk	27	1	2	refused	-
+shared/analysis.lsrk	12	>=	>	refused	-
+shared/analysis.lsrk	12	n>=0xfffffffd	false	refused	-
+shared/analysis.lsrk	12	n>=0xfffffffd	true	refused	-
+shared/analysis.lsrk	13	n==0	true	refused	-
+shared/analysis.lsrk	13	n==0	false	refused	-
+shared/analysis.lsrk	13	==	!=	refused	-
+shared/analysis.lsrk	14	diagnostics[0]==255	true	refused	-
+shared/analysis.lsrk	14	==	!=	refused	-
+shared/analysis.lsrk	14	diagnostics[0]==255	false	refused	-
+shared/analysis.lsrk	23	or	and	refused	-
+shared/analysis.lsrk	23	>	>=	refused	-
+shared/analysis.lsrk	23	result.status!=1 or n>diagnostics.len	false	refused	-
+shared/analysis.lsrk	23	result.status!=1 or n>diagnostics.len	true	refused	-
+shared/analysis.lsrk	23	!=	==	refused	-
+shared/analysis.lsrk	26	i<n	false	refused	-
+shared/analysis.lsrk	26	<	<=	refused	-
+shared/analysis.lsrk	27	!=	==	refused	-
+shared/analysis.lsrk	28	primary and i!=0	false	refused	-
+shared/analysis.lsrk	28	and	or	refused	-
+shared/analysis.lsrk	28	!=	==	refused	-
+shared/analysis.lsrk	28	primary and i!=0	true	refused	-
+shared/analysis.lsrk	32	<	<=	refused	-
+shared/analysis.lsrk	32	i<n and diagnostics[i]!=0	false	refused	-
+shared/analysis.lsrk	32	!=	==	refused	-
+shared/analysis.lsrk	32	and	or	refused	-
+shared/analysis.lsrk	34	n-i<6	false	refused	-
+shared/analysis.lsrk	34	<	<=	refused	-
+shared/analysis.lsrk	34	n-i<6	true	refused	-
+shared/analysis.lsrk	36	and	or	refused	-
+shared/analysis.lsrk	36	i<n and diagnostics[i]!=0	false	refused	-
+shared/analysis.lsrk	36	<	<=	refused	-
+shared/analysis.lsrk	36	!=	==	refused	-
+shared/analysis.lsrk	37	primary	true	refused	-
+shared/analysis.lsrk	37	primary	false	refused	-
+shared/analysis.lsrk	39	==	!=	refused	-
+shared/analysis.lsrk	39	ch==254	false	refused	-
+shared/analysis.lsrk	39	ch==254	true	refused	-
+shared/analysis.lsrk	43	i==n	true	refused	-
+shared/analysis.lsrk	43	i==n	false	refused	-
+shared/analysis.lsrk	43	==	!=	refused	-

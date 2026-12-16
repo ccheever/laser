@@ -3,3 +3,4 @@ wake.lsrk	5	4	5	Only ORed into a state whose bit zero is already set by (state&7
 wake.lsrk	7	16	17	Only ORed into the same state. OR with one preserves its required tell bit.
 channel.lsrk	41	true	false	ses_c_free mutates the free list before returning. Every call discards its return.
 channel.lsrk	71	true	false	ses_c_replace changes the links before returning. Every call discards its return.
+factory.lsrk	13	action==1	false	For built requests action is 1 and ses_carry_begin has set c.app to app. c.operation is zero. The general constructor produces the same seven fields as ses_built_carrier.

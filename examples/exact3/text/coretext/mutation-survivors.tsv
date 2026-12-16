@@ -13,3 +13,6 @@ word_cache.lsrk	278	next!=word.len to false	For a single glyph its cluster must 
 shaper.lsrk	52	> to >=	Equal adjacent clusters already have the same value. The extra write cannot change this or any following cluster.
 typesetter.lsrk	149	< to <=	On equality the probe already holds height 1. Writing 1 to it again leaves every output unchanged.
 typesetter.lsrk	392	false to true	ct_source_ends only fails for a short ends buffer. The preceding equality guard requires exactly one end per cluster, so this branch is unreachable.
+certify.lsrk	107	>= to >	Only done equal to 7 changes branches. The early return and done+1 both give 8.
+session.lsrk	282	< to <=	When the two sizes are equal, assigning words.len to room leaves room unchanged.
+fonts.lsrk	12	> to >=	For family 3 the extra assignment sets family to its existing value 3.

@@ -441,3 +441,103 @@ pub fn ee_missing(sorted: Slice[u64], ticket: u64) -> bool:
 		if sorted[mid]<ticket: lo=mid+1
 		else: hi=mid
 	return lo<sorted.len and sorted[lo]==ticket
+
+// There are at most two fixture senders. Store count and identities
+// together so end, create and normal dispatch use the same snapshot.
+@export_abi
+pub fn ee_dispatch(before, after, cmd: Slice[u64], edit senders: Slice[u64], app, verdict: u32, host: bool, newest: u64) -> u32:
+	requires senders.len>=3
+	if senders[0]>2: return 255
+	let n=as_u32(senders[0])
+	let request=ee_drive(before:, after:, cmd:, senders: senders.tail(1).take(n), app:, verdict:, host:)
+	if request==1: senders[0]=0
+	if request==3:
+		senders[n+1]=newest
+		senders[0]+=1
+	return request
+
+@export_abi
+pub fn ee_problem(missing: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if missing.len==0: return ee_copy(edit dst:, text: b"Engine issued work without a released fixture intent")
+	var pos=ee_copy(edit dst:, text: b"Engine issued no work for {")
+	for i in 0..<missing.len:
+		if i!=0: pos=ee_append(edit dst:, pos:, s: b", ")
+		pos=ee_arg(edit dst:, pos:, x: missing[i])
+	return ee_append(edit dst:, pos:, s: b"}")
+
+// The model already owns every command, proposal, read set and wait link.
+// Apply the observed verdicts and unlink missing releases in those rows.
+fn ee_filter(edit m: Slice[u64], r: u32, missing: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var link=r+6
+	while m[link]!=0:
+		let t=as_u32(m[link])
+		if ee_missing(sorted: missing, ticket: m[t+1]): m[link]=m[t]
+		else: link=t
+	return true
+
+@export_abi
+pub fn ee_publish(edit m: Slice[u64], missing, waited: Slice[u64], verdict: u64) -> bool:
+	facets no_gc, fuel
+	if m.len<64 or m[MODEL_CURRENT]==0: return false
+	let r=as_u32(m[MODEL_CURRENT])
+	if model_count(m:, head: r+7)!=waited.len: return false
+	var w=as_u32(m[r+7])
+	for i in 0..<waited.len:
+		m[w+5]=waited[i]
+		let kept=ee_filter(edit m:, r: w, missing:)
+		w=as_u32(m[w])
+	m[r+5]=verdict
+	return ee_filter(edit m:, r:, missing:)
+
+// Only published records are observable. The tests also drive and project
+// explicitly before pushing a record. They can also skip publication.
+@export_abi
+pub fn ee_commit(edit cursor: Slice[u64], index, verdict: u64) -> bool:
+	if cursor.len<3 or cursor[0]>=as_u64((cursor.len-1)/2): return false
+	let n=2*as_u32(cursor[0])
+	if n!=0 and index<=cursor[n-1]: return false
+	cursor[n+1]=index
+	cursor[n+2]=verdict
+	cursor[0]+=1
+	return true
+
+// Work on a scratch image. Mode key emits canonical command text. Otherwise
+// expand private checkpoint inputs for the typed DurableState constructor.
+@export_abi
+pub fn ee_history(edit m: Slice[u64], cursor: Slice[u64], key: bool, edit inputs: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if m.len<64 or cursor.len==0 or cursor[0]>as_u64((cursor.len-1)/2): return 4294967295
+	var r=as_u32(m[MODEL_HISTORY])
+	let first=as_u32(m[0])
+	var count: u32=0
+	var link=MODEL_HISTORY
+	while r!=0:
+		if as_u64(count)>=cursor[0] or m[r+12]!=cursor[2*count+1]:
+			m[link]=m[r]
+			r=as_u32(m[link])
+			continue
+		m[r+5]=cursor[2*count+2]
+		link=r
+		let c=as_u32(m[r+1])
+		if key:
+			let text=model_command_text(edit m:, c:)
+			let sep=model_put(edit m:, c: 0)
+		else if m[c+1]==15:
+			let p=m[0]
+			let d=as_u32(m[c+8])
+			let image=model_checkpoint_text(edit m:, d:)
+			m[c+2]=p
+			m[c+3]=m[0]-p
+		if m[1]!=0: return 0
+		count+=1
+		r=as_u32(m[r])
+	if as_u64(count)!=cursor[0]: return 4294967295
+	if not key or count==0: return 1
+	let n=as_u32(m[0])-first
+	if n>inputs.len or n>dst.len: return 0
+	for i in 0..<n:
+		inputs[i]=as_u8(m[first+i])
+	return ee_state_key(inputs: inputs.take(n), edit dst:)+1
+

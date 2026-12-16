@@ -60,11 +60,27 @@ pub fn web_clock_cold_origin(reads, selected: Slice[u32], edit dst: Slice[u8]) -
 @export_abi
 pub fn web_clock_handoff(indices: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
+	return web_timers_handoff(indices:, wide: false, edit dst:)
+
+// Each value is a low word followed by its high word.
+@export_abi
+pub fn web_clock_handoff_wide(indices: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if indices.len%2!=0: return -3
+	return web_timers_handoff(indices:, wide: true, edit dst:)
+
+fn web_timers_handoff(indices: Slice[u32], wide: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var stride: u32=1
+	if wide: stride=2
 	var p: i64=0
 	web_timers_put(edit dst:, edit p:, s: b"regionState.clock=(A,K,n)=>{const from=c.now();[")
-	for i in 0..<indices.len:
+	for i in 0..<indices.len/stride:
 		if i!=0: web_timers_put(edit dst:, edit p:, s: b",")
-		web_timers_decimal(edit dst:, edit p:, n: as_u64(indices[i]))
+		let at=i*stride
+		var high: u32=0
+		if wide: high=indices[at+1]
+		web_timers_decimal(edit dst:, edit p:, n: web_timers_wide(low: indices[at], high:))
 	web_timers_put(edit dst:, edit p:, s: b"].forEach((j,i)=>{A[j].k=T[i].k===null?null:K[j];A[j].at=n+Math.max(0,T[i].at-from)});};")
 	return p
 

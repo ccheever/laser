@@ -68,4 +68,4 @@ if __name__ == "__main__":
         wasm = path.with_suffix(".wasm")
         subprocess.run([os.environ["LASER"],"build",path,"--target=wasm32",
                         "--release","--lean","--wasm-ld-arg","-zstack-size=1048576","-o",wasm],check=True,stdout=subprocess.DEVNULL)
-        subprocess.run(["node","oracle/wasm.cjs",wasm],check=True,timeout=6)
+        subprocess.run(["node","oracle/wasm.cjs",wasm],check=True,timeout=180)

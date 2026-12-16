@@ -1,0 +1,76 @@
+{
+  "source_sha256": "4f1f72ebeed6407dd21141c7d783be3a30c083d45f4c4c4b364db5bb15190287",
+  "vectors_sha256": "d9d700392ea49faa4ba428dd7d111299dbbf9aa0a7e3a9f37cf3f9590a077a75",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "generated": {
+    "discovery": 1000000,
+    "native": 1000000,
+    "providers": 1000000
+  },
+  "wasm": {
+    "approved": 7452,
+    "residual": 912,
+    "passed": 501
+  },
+  "lean": {
+    "approved": 1375,
+    "residual": 845
+  },
+  "refused": [
+    "fragment",
+    "pump",
+    "routes",
+    "registry",
+    "schemes",
+    "views",
+    "adapter",
+    "layout",
+    "selection",
+    "prefix",
+    "reuse",
+    "import",
+    "host",
+    "attach",
+    "graph",
+    "manifest",
+    "provider",
+    "swift",
+    "platform",
+    "dynamic",
+    "install",
+    "rpath",
+    "embed",
+    "version",
+    "signing",
+    "directory",
+    "ordering",
+    "loans",
+    "capacity",
+    "interfaces",
+    "retry_read",
+    "cache_equality",
+    "clang",
+    "swift_cache",
+    "artifact",
+    "probe",
+    "path_bytes",
+    "staging",
+    "provider_claim",
+    "provider_files",
+    "admission",
+    "module_root"
+  ],
+  "replay": {
+    "ok": true,
+    "passed": 501,
+    "failed": 0,
+    "entry_errors": 0,
+    "test_report_version": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  }
+}

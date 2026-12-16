@@ -1,0 +1,482 @@
+// The layout seam's rows (src/layout_seam.rs, inheritance.rs, runs.rs): the
+// box tree's links, each parent's inheritance chains, and what the solver
+// settled for each box. One u64 table indexed by slot, CORE_LT_ROW words a
+// slot. Words 0 to 17 are a row's state, which a refused turn restores; the
+// last two are the journal stamp of the row's first touch in the turn.
+//
+// An id is packed as (generation<<32|slot)+1, and 0 is none. The tag word
+// holds generation+1 for a live row and 0 for none.
+
+const CORE_LT_TAG: u32=0
+const CORE_LT_KIND: u32=1
+const CORE_LT_PARENT: u32=2
+const CORE_LT_FIRST: u32=3
+const CORE_LT_LAST: u32=4
+const CORE_LT_PREV: u32=5
+const CORE_LT_NEXT: u32=6
+const CORE_LT_IPREV: u32=7
+const CORE_LT_INEXT: u32=8
+const CORE_LT_SPACE_W: u32=9
+const CORE_LT_SPACE_H: u32=10
+const CORE_LT_RECT: u32=11
+const CORE_LT_BASELINE: u32=15
+const CORE_LT_PART: u32=16
+const CORE_LT_CONTENT: u32=17
+const CORE_LT_STATE: u32=18
+const CORE_LT_MTURN: u32=18
+const CORE_LT_MWM: u32=19
+const CORE_LT_ROW: u32=20
+// A log entry: slot, the previous stamp's two words and the state.
+const CORE_LT_LOG: u32=21
+// The most rows one mutating call touches.
+const CORE_LT_TOUCHES: u32=8
+
+const CORE_LK_TEXT: u32=1
+const CORE_LK_ABSENT_TEXT: u32=4
+const CORE_LK_METADATA: u32=10
+const CORE_LK_SELECT: u32=29
+
+// Words of a table for `slots` slots, or 0 past the slot limit.
+@export_abi
+pub fn core_layout_table_words(slots: u64) -> u64:
+	facets no_gc
+	if slots>as_u64(CORE_SLOT_LIMIT): return 0
+	return slots*as_u64(CORE_LT_ROW)
+
+// Words of a log that holds every touch of one call.
+@export_abi
+pub fn core_layout_log_words() -> u64:
+	facets no_gc
+	return as_u64(1+CORE_LT_TOUCHES*CORE_LT_LOG)
+
+fn core_lt_slot(id: u64) -> u64:
+	facets no_gc
+	return (id-1)&0xffffffff
+
+// The row of a live id, or the table's length where it has none.
+fn core_lt_row(t: Slice[u64], id: u64) -> u32:
+	facets no_gc
+	if id==0: return t.len
+	let slot=core_lt_slot(id)
+	if slot>=as_u64(t.len/CORE_LT_ROW): return t.len
+	let row=as_u32(slot)*CORE_LT_ROW
+	if t[row+CORE_LT_TAG]!=((id-1)>>32)+1: return t.len
+	return row
+
+@export_abi
+pub fn core_layout_live(t: Slice[u64], id: u64) -> bool:
+	facets no_gc
+	return core_lt_row(t:, id:)<t.len
+
+// One state word of a live row; `none` where the id is not live.
+@export_abi
+pub fn core_layout_get(t: Slice[u64], id: u64, word: u32, none: u64) -> u64:
+	facets no_gc
+	let row=core_lt_row(t:, id:)
+	if row>=t.len or word>=CORE_LT_STATE: return none
+	return t[row+word]
+
+// Copy a live row's state words to `res`; false where the id is not live.
+@export_abi
+pub fn core_layout_read(t: Slice[u64], id: u64, edit res: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let row=core_lt_row(t:, id:)
+	if row>=t.len or res.len<CORE_LT_STATE: return false
+	for k in 0..<CORE_LT_STATE:
+		res[k]=t[row+k]
+	return true
+
+// Log a row's state before its first change under the stamp (turn, wm). The
+// caller has checked the log has room for every touch of its call.
+fn core_lt_touch(edit t: Slice[u64], edit log: Slice[u64], row: u32, turn, wm: u64) -> unit:
+	facets no_gc, fuel
+	if t[row+CORE_LT_MTURN]==turn and t[row+CORE_LT_MWM]==wm: return
+	let n=as_u32(log[0])
+	let at=1+n*CORE_LT_LOG
+	log[at]=as_u64(row/CORE_LT_ROW)
+	log[at+1]=t[row+CORE_LT_MTURN]
+	log[at+2]=t[row+CORE_LT_MWM]
+	for k in 0..<CORE_LT_STATE:
+		log[at+3+k]=t[row+k]
+	log[0]=as_u64(n+1)
+	t[row+CORE_LT_MTURN]=turn
+	t[row+CORE_LT_MWM]=wm
+
+// The start of a mutating call: an empty log with room for its touches.
+fn core_lt_begin(t: Slice[u64], edit log: Slice[u64]) -> bool:
+	facets no_gc
+	if log.len<1+CORE_LT_TOUCHES*CORE_LT_LOG or t.len%CORE_LT_ROW!=0: return false
+	log[0]=0
+	return true
+
+// Set one link word of a live row, logging it first.
+fn core_lt_set(edit t: Slice[u64], edit log: Slice[u64], id: u64, word: u32, value, turn, wm: u64) -> bool:
+	facets no_gc, fuel
+	let row=core_lt_row(t:, id:)
+	if row>=t.len: return false
+	core_lt_touch(edit t:, edit log:, row:, turn:, wm:)
+	t[row+word]=value
+	return true
+
+// Put back a row's state and the stamp of its touch before the turn's.
+@export_abi
+pub fn core_layout_restore(edit t: Slice[u64], slot: u64, image: Slice[u64], turn, wm: u64) -> u32:
+	facets no_gc, fuel
+	if image.len<CORE_LT_STATE or slot>=as_u64(t.len/CORE_LT_ROW): return CORE_OUT_OF_BOUNDS
+	let row=as_u32(slot)*CORE_LT_ROW
+	for k in 0..<CORE_LT_STATE:
+		t[row+k]=image[k]
+	t[row+CORE_LT_MTURN]=turn
+	t[row+CORE_LT_MWM]=wm
+	return CORE_OK
+
+// A mounted box's row: kind, parent, previous sibling and space, with no
+// children, no next sibling, no inheritance links and no settled layout.
+// The slot may hold no row or this generation's (PagedColumn::insert).
+@export_abi
+pub fn core_layout_insert(edit t: Slice[u64], edit log: Slice[u64], id, kind, parent, prev, width, height, turn, wm: u64) -> u32:
+	facets no_gc, fuel
+	if not core_lt_begin(t:, edit log:): return CORE_OUT_OF_BOUNDS
+	if id==0: return CORE_OUT_OF_BOUNDS
+	let slot=core_lt_slot(id)
+	if slot>=as_u64(t.len/CORE_LT_ROW): return CORE_OUT_OF_BOUNDS
+	let row=as_u32(slot)*CORE_LT_ROW
+	let tag=((id-1)>>32)+1
+	if t[row+CORE_LT_TAG]!=0 and t[row+CORE_LT_TAG]!=tag: return CORE_STALE_SLOT
+	core_lt_touch(edit t:, edit log:, row:, turn:, wm:)
+	for k in 0..<CORE_LT_STATE:
+		t[row+k]=0
+	t[row+CORE_LT_TAG]=tag
+	t[row+CORE_LT_KIND]=kind
+	t[row+CORE_LT_PARENT]=parent
+	t[row+CORE_LT_PREV]=prev
+	t[row+CORE_LT_SPACE_W]=width
+	t[row+CORE_LT_SPACE_H]=height
+	return CORE_OK
+
+// Take a live row out of the table.
+@export_abi
+pub fn core_layout_remove(edit t: Slice[u64], edit log: Slice[u64], id, turn, wm: u64) -> u32:
+	facets no_gc, fuel
+	if not core_lt_begin(t:, edit log:): return CORE_OUT_OF_BOUNDS
+	let row=core_lt_row(t:, id:)
+	if row>=t.len: return CORE_OK
+	core_lt_touch(edit t:, edit log:, row:, turn:, wm:)
+	for k in 0..<CORE_LT_STATE:
+		t[row+k]=0
+	return CORE_OK
+
+// The child-list half of a mount under `parent`: the parent must take a
+// child of `kind`; its last child, now the new box's previous sibling,
+// links forward to `id`, and the parent's last child is `id`. res[0] is
+// that previous sibling.
+@export_abi
+pub fn core_layout_attach(edit t: Slice[u64], edit log: Slice[u64], id, parent, kind, turn, wm: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not core_lt_begin(t:, edit log:) or res.len<1: return CORE_OUT_OF_BOUNDS
+	let prow=core_lt_row(t:, id: parent)
+	if prow>=t.len: return CORE_STALE_SLOT
+	if not core_kind_child(parent: as_u32(t[prow+CORE_LT_KIND]), child: as_u32(kind)): return CORE_TYPE_MISMATCH
+	let prev=t[prow+CORE_LT_LAST]
+	res[0]=prev
+	if prev!=0:
+		if not core_lt_set(edit t:, edit log:, id: prev, word: CORE_LT_NEXT, value: id, turn:, wm:): return CORE_STALE_SLOT
+	core_lt_touch(edit t:, edit log:, row: prow, turn:, wm:)
+	if t[prow+CORE_LT_FIRST]==0: t[prow+CORE_LT_FIRST]=id
+	t[prow+CORE_LT_LAST]=id
+	return CORE_OK
+
+// LayoutSeam::place_before's links. res[0] is 1 where the box moved (0
+// where it already stood before `before`), res[1] the parent's last child
+// before the move and res[2] after it, res[3] the sibling a solver places
+// the box before: `before`, or the first after it that is neither in the
+// top layer nor metadata.
+@export_abi
+pub fn core_layout_place(edit t: Slice[u64], edit log: Slice[u64], id, parent, before, turn, wm: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not core_lt_begin(t:, edit log:) or res.len<4: return CORE_OUT_OF_BOUNDS
+	let row=core_lt_row(t:, id:)
+	if row>=t.len: return CORE_STALE_SLOT
+	if t[row+CORE_LT_PARENT]!=parent or before==id: return CORE_STALE_BASE
+	let prev=t[row+CORE_LT_PREV]
+	let next=t[row+CORE_LT_NEXT]
+	res[0]=0
+	if next==before: return CORE_OK
+	if before!=0:
+		let brow=core_lt_row(t:, id: before)
+		if brow>=t.len: return CORE_STALE_SLOT
+		if t[brow+CORE_LT_PARENT]!=parent: return CORE_STALE_BASE
+	let prow=core_lt_row(t:, id: parent)
+	if prow>=t.len: return CORE_STALE_SLOT
+	res[1]=t[prow+CORE_LT_LAST]
+	if prev!=0:
+		if not core_lt_set(edit t:, edit log:, id: prev, word: CORE_LT_NEXT, value: next, turn:, wm:): return CORE_STALE_SLOT
+	else:
+		core_lt_touch(edit t:, edit log:, row: prow, turn:, wm:)
+		t[prow+CORE_LT_FIRST]=next
+	if next!=0:
+		if not core_lt_set(edit t:, edit log:, id: next, word: CORE_LT_PREV, value: prev, turn:, wm:): return CORE_STALE_SLOT
+	else:
+		core_lt_touch(edit t:, edit log:, row: prow, turn:, wm:)
+		t[prow+CORE_LT_LAST]=prev
+	var left=t[prow+CORE_LT_LAST]
+	if before!=0: left=t[core_lt_row(t:, id: before)+CORE_LT_PREV]
+	if left!=0:
+		if not core_lt_set(edit t:, edit log:, id: left, word: CORE_LT_NEXT, value: id, turn:, wm:): return CORE_STALE_SLOT
+	else:
+		core_lt_touch(edit t:, edit log:, row: prow, turn:, wm:)
+		t[prow+CORE_LT_FIRST]=id
+	if before!=0:
+		if not core_lt_set(edit t:, edit log:, id: before, word: CORE_LT_PREV, value: id, turn:, wm:): return CORE_STALE_SLOT
+	else:
+		core_lt_touch(edit t:, edit log:, row: prow, turn:, wm:)
+		t[prow+CORE_LT_LAST]=id
+	core_lt_touch(edit t:, edit log:, row:, turn:, wm:)
+	t[row+CORE_LT_PREV]=left
+	t[row+CORE_LT_NEXT]=before
+	res[0]=1
+	res[2]=t[prow+CORE_LT_LAST]
+	res[3]=core_layout_solver_next(t:, from: before)
+	return CORE_OK
+
+// The first sibling from `from` on that is neither in the top layer nor
+// metadata; a sibling with no row ends the walk where it stands.
+@export_abi
+pub fn core_layout_solver_next(t: Slice[u64], from: u64) -> u64:
+	facets no_gc, fuel
+	var next=from
+	while next!=0:
+		let row=core_lt_row(t:, id: next)
+		if row>=t.len: return next
+		let kind=as_u32(t[row+CORE_LT_KIND])
+		if not core_kind_top(kind) and kind!=CORE_LK_METADATA: return next
+		next=t[row+CORE_LT_NEXT]
+	return 0
+
+// The child-list half of an unmount: the box leaves its parent's list.
+// res[0] is 1 where the row is live (0: nothing to do), res[1] the parent,
+// res[2] the previous and res[3] the next sibling, res[4] the first child,
+// res[5] 1 where the previous sibling became the parent's last child.
+@export_abi
+pub fn core_layout_detach(edit t: Slice[u64], edit log: Slice[u64], id, turn, wm: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not core_lt_begin(t:, edit log:) or res.len<6: return CORE_OUT_OF_BOUNDS
+	for k in 0..<6:
+		res[k]=0
+	let row=core_lt_row(t:, id:)
+	if row>=t.len: return CORE_OK
+	let parent=t[row+CORE_LT_PARENT]
+	let prev=t[row+CORE_LT_PREV]
+	let next=t[row+CORE_LT_NEXT]
+	res[0]=1
+	res[1]=parent
+	res[2]=prev
+	res[3]=next
+	res[4]=t[row+CORE_LT_FIRST]
+	if parent==0: return CORE_OK
+	if prev!=0:
+		if not core_lt_set(edit t:, edit log:, id: prev, word: CORE_LT_NEXT, value: next, turn:, wm:): return CORE_STALE_SLOT
+	else:
+		if not core_lt_set(edit t:, edit log:, id: parent, word: CORE_LT_FIRST, value: next, turn:, wm:): return CORE_STALE_SLOT
+	if next!=0:
+		if not core_lt_set(edit t:, edit log:, id: next, word: CORE_LT_PREV, value: prev, turn:, wm:): return CORE_STALE_SLOT
+	else:
+		if not core_lt_set(edit t:, edit log:, id: parent, word: CORE_LT_LAST, value: prev, turn:, wm:): return CORE_STALE_SLOT
+		if prev!=0: res[5]=1
+	return CORE_OK
+
+// An unmounted box's child becomes a root: no parent, siblings or
+// inheritance links. res[0] is its next sibling, res[1] and res[2] its space.
+@export_abi
+pub fn core_layout_orphan(edit t: Slice[u64], edit log: Slice[u64], child, turn, wm: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not core_lt_begin(t:, edit log:) or res.len<3: return CORE_OUT_OF_BOUNDS
+	let row=core_lt_row(t:, id: child)
+	if row>=t.len: return CORE_STALE_SLOT
+	core_lt_touch(edit t:, edit log:, row:, turn:, wm:)
+	t[row+CORE_LT_INEXT]=0
+	t[row+CORE_LT_IPREV]=0
+	res[0]=t[row+CORE_LT_NEXT]
+	t[row+CORE_LT_PARENT]=0
+	t[row+CORE_LT_PREV]=0
+	t[row+CORE_LT_NEXT]=0
+	res[1]=t[row+CORE_LT_SPACE_W]
+	res[2]=t[row+CORE_LT_SPACE_H]
+	return CORE_OK
+
+// A box leaves the inheritance chain it is in (inheritance.rs). res[0] is
+// 1 where it headed the chain, whose head is then res[1], its next.
+@export_abi
+pub fn core_layout_unchain(edit t: Slice[u64], edit log: Slice[u64], id, turn, wm: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not core_lt_begin(t:, edit log:) or res.len<2: return CORE_OUT_OF_BOUNDS
+	let row=core_lt_row(t:, id:)
+	if row>=t.len: return CORE_STALE_SLOT
+	let prev=t[row+CORE_LT_IPREV]
+	let next=t[row+CORE_LT_INEXT]
+	res[0]=0
+	res[1]=next
+	if prev!=0:
+		if not core_lt_set(edit t:, edit log:, id: prev, word: CORE_LT_INEXT, value: next, turn:, wm:): return CORE_STALE_SLOT
+	else:
+		res[0]=1
+	if next!=0:
+		if not core_lt_set(edit t:, edit log:, id: next, word: CORE_LT_IPREV, value: prev, turn:, wm:): return CORE_STALE_SLOT
+	return CORE_OK
+
+// A box heads a chain in front of `head` (0: it is in no chain).
+@export_abi
+pub fn core_layout_chain(edit t: Slice[u64], edit log: Slice[u64], id, head, turn, wm: u64) -> u32:
+	facets no_gc, fuel
+	if not core_lt_begin(t:, edit log:): return CORE_OUT_OF_BOUNDS
+	if head!=0:
+		if not core_lt_set(edit t:, edit log:, id: head, word: CORE_LT_IPREV, value: id, turn:, wm:): return CORE_STALE_SLOT
+	let row=core_lt_row(t:, id:)
+	if row>=t.len: return CORE_STALE_SLOT
+	core_lt_touch(edit t:, edit log:, row:, turn:, wm:)
+	t[row+CORE_LT_IPREV]=0
+	t[row+CORE_LT_INEXT]=head
+	return CORE_OK
+
+// A chain from `start` in order, into `res` while it has room. The count,
+// with bit 32 set where the chain goes on past the last one written; bit 33
+// reports a link to a row that is not live.
+@export_abi
+pub fn core_layout_walk(t: Slice[u64], start: u64, edit res: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var n: u32=0
+	var id=start
+	while id!=0:
+		if n>=res.len: return (1<<32)|as_u64(n)
+		let row=core_lt_row(t:, id:)
+		if row>=t.len: return (1<<33)|as_u64(n)
+		res[n]=id
+		n+=1
+		id=t[row+CORE_LT_INEXT]
+	return as_u64(n)
+
+// What the solver settled for a box (LayoutSeam::apply_delta): 0 where the
+// row is gone or holds it already, 1 where it changed. `same` says the
+// interior the host compares is unchanged; `content` is the first line's
+// baseline bits, compared only where `typography` is set.
+@export_abi
+pub fn core_layout_settle(edit t: Slice[u64], edit log: Slice[u64], id, x, y, width, height, baseline: u64, participates, same, typography: bool, content, turn, wm: u64) -> u32:
+	facets no_gc, fuel
+	if not core_lt_begin(t:, edit log:): return 0
+	let row=core_lt_row(t:, id:)
+	if row>=t.len: return 0
+	var part: u64=0
+	if participates: part=1
+	let first_line=not typography or t[row+CORE_LT_CONTENT]==content
+	if t[row+CORE_LT_RECT]==x and t[row+CORE_LT_RECT+1]==y and t[row+CORE_LT_RECT+2]==width and t[row+CORE_LT_RECT+3]==height and t[row+CORE_LT_BASELINE]==baseline and t[row+CORE_LT_PART]==part and same and first_line: return 0
+	core_lt_touch(edit t:, edit log:, row:, turn:, wm:)
+	t[row+CORE_LT_RECT]=x
+	t[row+CORE_LT_RECT+1]=y
+	t[row+CORE_LT_RECT+2]=width
+	t[row+CORE_LT_RECT+3]=height
+	t[row+CORE_LT_BASELINE]=baseline
+	t[row+CORE_LT_PART]=part
+	if typography: t[row+CORE_LT_CONTENT]=content
+	return 1
+
+// The outermost text paragraph a box belongs to: the box where it is a
+// text and its parent is not, or the nearest such ancestor; 0 where the
+// box is not a text slot.
+@export_abi
+pub fn core_layout_paragraph(t: Slice[u64], id: u64) -> u64:
+	facets no_gc, fuel
+	let row=core_lt_row(t:, id:)
+	if row>=t.len or not core_lt_text_slot(as_u32(t[row+CORE_LT_KIND])): return 0
+	var root=id
+	var at=row
+	while true:
+		let parent=t[at+CORE_LT_PARENT]
+		let prow=core_lt_row(t:, id: parent)
+		if prow>=t.len or not core_lt_text_slot(as_u32(t[prow+CORE_LT_KIND])): return root
+		root=parent
+		at=prow
+	return root
+
+fn core_lt_text_slot(kind: u32) -> bool:
+	facets no_gc
+	return kind==CORE_LK_TEXT or kind==CORE_LK_ABSENT_TEXT
+
+// The runs of a paragraph in tree order: each Text leaf under text slots,
+// descending into a text slot that has children. `stack` holds the next
+// sibling to return to at each level. The count written to `res`, or a
+// fault above 2^32 where `res` or `stack` is short.
+@export_abi
+pub fn core_layout_runs(t: Slice[u64], para: u64, edit res: Slice[u64], edit stack: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	let prow=core_lt_row(t:, id: para)
+	if prow>=t.len: return 0
+	var n: u32=0
+	var depth: u32=0
+	var cur=t[prow+CORE_LT_FIRST]
+	while true:
+		if cur==0:
+			if depth==0: return as_u64(n)
+			depth-=1
+			cur=stack[depth]
+		else:
+			let row=core_lt_row(t:, id: cur)
+			if row>=t.len:
+				// A sibling with no row ends this level's list.
+				cur=0
+			else:
+				let next=t[row+CORE_LT_NEXT]
+				let kind=as_u32(t[row+CORE_LT_KIND])
+				if core_lt_text_slot(kind) and t[row+CORE_LT_FIRST]!=0:
+					if depth>=stack.len: return (1<<32)|as_u64(CORE_OUT_OF_BOUNDS)
+					stack[depth]=next
+					depth+=1
+					cur=t[row+CORE_LT_FIRST]
+				else:
+					if kind==CORE_LK_TEXT:
+						if n>=res.len: return (1<<32)|as_u64(CORE_OUT_OF_BOUNDS)
+						res[n]=cur
+						n+=1
+					cur=next
+	return as_u64(n)
+
+// LayoutSeam::require_container: a leaf other than a select takes no child.
+@export_abi
+pub fn core_layout_container(t: Slice[u64], id: u64) -> u32:
+	facets no_gc
+	let row=core_lt_row(t:, id:)
+	if row>=t.len: return CORE_STALE_SLOT
+	let kind=as_u32(t[row+CORE_LT_KIND])
+	if core_kind_leaf(kind) and kind!=CORE_LK_SELECT: return CORE_TYPE_MISMATCH
+	return CORE_OK
+
+// Turn::change_kind: a box of kind `off` or `on` takes `on` where `enable`
+// is set and `off` otherwise. Bit 32 says the kind changed, to the low word.
+@export_abi
+pub fn core_layout_switch(edit t: Slice[u64], edit log: Slice[u64], id, off, on: u64, enable: bool, turn, wm: u64) -> u64:
+	facets no_gc, fuel
+	if not core_lt_begin(t:, edit log:): return as_u64(CORE_OUT_OF_BOUNDS)
+	let row=core_lt_row(t:, id:)
+	if row>=t.len: return 0
+	let kind=t[row+CORE_LT_KIND]
+	if kind!=off and kind!=on: return 0
+	if (kind==on)==enable: return 0
+	var next=off
+	if enable: next=on
+	core_lt_touch(edit t:, edit log:, row:, turn:, wm:)
+	t[row+CORE_LT_KIND]=next
+	return (1<<32)|next
+
+// Turn::constrain_root: only a root takes a space. Bit 32 says the space
+// changed; the low word is a fault code.
+@export_abi
+pub fn core_layout_constrain(edit t: Slice[u64], edit log: Slice[u64], id, width, height, turn, wm: u64) -> u64:
+	facets no_gc, fuel
+	if not core_lt_begin(t:, edit log:): return as_u64(CORE_OUT_OF_BOUNDS)
+	let row=core_lt_row(t:, id:)
+	if row>=t.len: return as_u64(CORE_STALE_SLOT)
+	if t[row+CORE_LT_PARENT]!=0: return as_u64(CORE_TYPE_MISMATCH)
+	if t[row+CORE_LT_SPACE_W]==width and t[row+CORE_LT_SPACE_H]==height: return 0
+	core_lt_touch(edit t:, edit log:, row:, turn:, wm:)
+	t[row+CORE_LT_SPACE_W]=width
+	t[row+CORE_LT_SPACE_H]=height
+	return 1<<32

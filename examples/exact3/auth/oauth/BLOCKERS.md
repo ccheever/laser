@@ -64,7 +64,8 @@ selects their complete declarations verbatim from unchanged vendor files.
 
 ## Borrowed resources and controller storage
 
-The following two files reproduce separate limits with `laser check`.
+Update 7 now accepts private named function arguments. The analogous
+exported borrow still reports the following diagnostic under `laser check`.
 
 ```lsrk
 @export_abi
@@ -73,7 +74,7 @@ pub fn oa_request(callback: fn(u32) -> u32) -> u32:
 ```
 
 ```text
-K line 2: [LSR0005] expected type; found `fn`
+[LSR0105] Error line 2:1 (12..63): function parameters require a private function. Export a wrapper with a concrete target
 ```
 
 Rust's CredentialLease::write_credential_if takes a borrowed predicate.
@@ -83,6 +84,7 @@ one call. Instead K issues an explicit action, the Rust guard invokes
 oa_expiry at installation, and oa_step consumes the completion. This
 also applies to the move-only Flight guard and public trait object.
 The platform still supplies direct HTTP, TLS, timers, entropy and locks.
+These host calls are already handled and do not block additional rows.
 
 ```lsrk
 record Session:
@@ -91,7 +93,7 @@ record Session:
 
 ```text
 [LSR1001] Error line 1:1 (0..15): record `Session` field `bytes` stores a second-class view type (violates Law 1/2)
-hint: Store a value `Span` cursor or `Handle[T]` instead of a view.
+hint: Keep the storage separate. For a slice, store an offset and length as integers, then check them against the original storage when borrowing again.
 ```
 
 AuthSessionController holds variable-length config, records and pending
@@ -99,14 +101,14 @@ data across calls. A portable owned byte bank with a generated Rust ABI
 would avoid host backing allocations. K uses packed cursor/length values
 and controls each live span. The host lends and grows the vectors and
 presents the borrowed snapshot. K record imports cannot import private
-helpers or change the rule above. The exported ABI still uses borrowed slices for this
-owner. Compiler update 4 supports local arenas on Wasm. A bank and its scratch must each fit u32.
+helpers or change the rule above. The update 7 ABI still uses borrowed
+slices for this owner. The bank and its scratch must each fit u32.
 There is no claim of parity on multi-gigabyte inputs or allocator failure.
 
 ## Host work after the port
 
 K validates and stores configuration fields and materializes diagnostics.
-The adapter exposes native DTOs, interns static messages and constructs
+The adapter exposes native DTOs, maps K text to static references and constructs
 the Url required by the caller's trait. K owns the frame, publishes
 snapshot spans and requests clock reads, randomness, backend calls and
 exchange. The adapter holds borrowed leases and move-only flights and
@@ -158,3 +160,48 @@ depend on scratch expansion, so this can matter below 4 GiB. A segmented
 URL and frame representation would be needed for full parity. The
 executable examples are `test_oa_config_slice_limits` and
 `test_oa_frame_limits` in [the boundary suite](oracle/boundaries.lsrk).
+
+
+### Controller storage on update 7
+
+The missing capability for `src/session.rs` is a byte bank addressable
+across u32 slice boundaries. The direct example is `new` at lines 242–259
+(18 lines of 1,124). It retains an owned String for a validated client ID.
+A 2^32-byte nonblank ASCII client ID passes the field rule. The current
+`OA_CLIENT` span cannot represent it. This holds the entire row at
+partial. The same bound applies when later actions combine multiple
+live spans in a frame. Build [slice_capacity.lsrk](repro/slice_capacity.lsrk)
+with `--lean --release --emit-abi`. The generated Rust binding contains
+
+```rust
+let _len_s = u32::try_from(s.len()).map_err(|_| LaserError::OverflowTrap)?;
+```
+
+K now carries scope output across this boundary in `OaScopeStream`.
+The adapter lends windows of 65,536 bytes. `OaInputLoan` lets K skip
+a wrong-length name or stale callback before reserving space. Neither
+requires a wide slice. The remaining frame needs a segmented span
+representation throughout the request, record and refresh operations.
+The boundary tests use synthetic counts, including a cursor crossing
+4 GiB, and the public probe runs actual multi-window sign-ins.
+
+### Configuration validation on update 7
+
+The missing capability for `src/config.rs` is a URL and query workspace
+addressable across u32 slice boundaries. The URL part of `endpoints`
+(lines 56–71), callback and query checks (99–115) and URL parsers
+(117–167) account for 84 of 167 lines, counting the intervening blanks
+inside each range. The file remains partial. The same minimal
+[slice_capacity.lsrk](repro/slice_capacity.lsrk) demonstrates the
+generated length conversion above.
+
+Validation no longer multiplies the combined size of four URLs or
+includes path bytes in the scratch estimate. The remaining limit can
+affect a single query even with a representable raw string. For example,
+`abc:/p?x=` followed by 2,147,483,642 ASCII letters needs a bound of
+8 + 2 × 2,147,483,644 bytes for one form row. K refuses this 2^32-byte
+workspace. Rust's clean_query inspects the one key and has no such
+row bound. This is an arithmetic example, not a measured allocation.
+`test_oa_window_callback` checks the exact upper bound and its successor
+without allocating gigabytes. A segmented reader and query-key store
+would also be needed for a raw string beyond the ABI limit.

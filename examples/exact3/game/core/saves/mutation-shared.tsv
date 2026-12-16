@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+staging.lsrk	11	1	<=	<	refused	0	requires dst.len<=8
+staging.lsrk	17	1	or	and	refused	0	if current.len>8 or setup.len>8 or dst.len!=current.len+setup.len: return false
+staging.lsrk	17	1	current.len>8 or setup.len>8 or dst.len!=current.len+setup.len	true	refused	0	if current.len>8 or setup.len>8 or dst.len!=current.len+setup.len: return false
+staging.lsrk	17	1	or	and	refused	1	if current.len>8 or setup.len>8 or dst.len!=current.len+setup.len: return false
+staging.lsrk	17	1	!=	==	refused	0	if current.len>8 or setup.len>8 or dst.len!=current.len+setup.len: return false
+staging.lsrk	17	1	current.len>8 or setup.len>8 or dst.len!=current.len+setup.len	false	refused	0	if current.len>8 or setup.len>8 or dst.len!=current.len+setup.len: return false
+staging.lsrk	21	1	not gc_saves_emit_word(value: state.setup.value, edit dst: dst.tail_mut(current.len))	false	refused	0	if not gc_saves_emit_word(value: state.setup.value, edit dst: dst.tail_mut(current.len)): return false
+staging.lsrk	30	1	width>8 or as_u64(width)*as_u64(ticks.len)!=as_u64(src.len)	true	refused	0	if width>8 or as_u64(width)*as_u64(ticks.len)!=as_u64(src.len): return false
+staging.lsrk	31	1	due.len!=ticks.len or flags.len!=ticks.len or values.len!=src.len	true	refused	0	if due.len!=ticks.len or flags.len!=ticks.len or values.len!=src.len: return false
+staging.lsrk	31	1	or	and	refused	0	if due.len!=ticks.len or flags.len!=ticks.len or values.len!=src.len: return false
+staging.lsrk	31	1	!=	==	refused	0	if due.len!=ticks.len or flags.len!=ticks.len or values.len!=src.len: return false
+staging.lsrk	31	1	!=	==	refused	0	if due.len!=ticks.len or flags.len!=ticks.len or values.len!=src.len: return false
+staging.lsrk	31	1	due.len!=ticks.len or flags.len!=ticks.len or values.len!=src.len	false	refused	0	if due.len!=ticks.len or flags.len!=ticks.len or values.len!=src.len: return false
+staging.lsrk	37	1	<	<=	refused	0	if pause<width and raw[pause]>1: return false
+staging.lsrk	37	1	pause<width and raw[pause]>1	false	refused	0	if pause<width and raw[pause]>1: return false
+staging.lsrk	38	1	and	or	refused	0	let paused=pause<width and raw[pause]==1
+staging.lsrk	39	1	!=	==	refused	0	if gc_args_insert(edit state:, edit rows:, now:, tick: ticks[i], value:, paused:)!=i: return false
+staging.lsrk	41	1	<	<=	refused	0	for i in 0..<state.count:
+staging.lsrk	42	1	false	true	SURVIVED	0	if not gc_args_at(state:, edit rows:, index: i, edit result: row): return false
+staging.lsrk	45	1	row.paused	false	refused	0	if row.paused: flags[i]=1
+staging.lsrk	55	1	sequence and present	false	refused	0	if sequence and present: start=5
+staging.lsrk	55	1	sequence and present	true	refused	0	if sequence and present: start=5
+staging.lsrk	56	1	dst.len<start or dst.len-start>value.len or (not present and value.len!=0)	true	refused	0	if dst.len<start or dst.len-start>value.len or (not present and value.len!=0): return false
+staging.lsrk	56	1	dst.len<start or dst.len-start>value.len or (not present and value.len!=0)	false	refused	0	if dst.len<start or dst.len-start>value.len or (not present and value.len!=0): return false
+staging.lsrk	56	1	not	(removed)	refused	0	if dst.len<start or dst.len-start>value.len or (not present and value.len!=0): return false
+staging.lsrk	56	1	and	or	refused	0	if dst.len<start or dst.len-start>value.len or (not present and value.len!=0): return false
+staging.lsrk	56	1	or	and	refused	0	if dst.len<start or dst.len-start>value.len or (not present and value.len!=0): return false
+staging.lsrk	62	1	false	true	refused	0	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:): return false
+staging.lsrk	62	1	not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:)	true	refused	0	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:): return false
+staging.lsrk	64	1	cell.claims==0	true	refused	0	if cell.claims==0:
+staging.lsrk	67	1	not	(removed)	refused	0	if not gc_payload_read(edit cells:, edit bytes:, root:, edit dst: dst.tail_mut(start)): return false
+staging.lsrk	67	1	not gc_payload_read(edit cells:, edit bytes:, root:, edit dst: dst.tail_mut(start))	true	refused	0	if not gc_payload_read(edit cells:, edit bytes:, root:, edit dst: dst.tail_mut(start)): return false
+staging.lsrk	70	1	<	<=	refused	0	for i in 0..<4: dst[1+i]=as_u8(cell.size>>(i*8))
+staging.lsrk	82	1	and	or	refused	0	if src[0]==0 and src.len!=1: return 4
+staging.lsrk	82	1	src[0]==0 and src.len!=1	true	refused	0	if src[0]==0 and src.len!=1: return 4
+staging.lsrk	84	1	==	!=	refused	0	if sequence and src[0]==1:
+staging.lsrk	84	1	sequence and src[0]==1	true	refused	0	if sequence and src[0]==1:
+staging.lsrk	85	1	!=	==	refused	0	if src.len<5 or gc_saves_word(src.tail(1).take(4))!=as_u64(src.len-5): return 5
+staging.lsrk	87	1	not gc_saves_value(kind:, present: src[0]==1, sequence:, value: src.tail(start), edit dst:)	false	refused	0	if not gc_saves_value(kind:, present: src[0]==1, sequence:, value: src.tail(start), edit dst:): return 6
+staging.lsrk	87	1	==	!=	refused	0	if not gc_saves_value(kind:, present: src[0]==1, sequence:, value: src.tail(start), edit dst:): return 6

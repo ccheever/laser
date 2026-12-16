@@ -39,6 +39,20 @@ fn main() {
         if n>=28 {s[24..28].copy_from_slice(&(u32::try_from(n-28).unwrap()).to_be_bytes());}
         probe(&s);
     }
+    // Same axes with the directory entry first, second or fourth.
+    let two=font(&[(b"wght",100.,400.,900.),(b"wdth",50.,100.,150.)]);
+    for tags in [&[][..], &[b"head"], &[b"head", b"FVAR", b"name"], &[b"fvar"]] {
+        let mut bytes=two.clone();
+        for tag in tags.iter().rev() {
+            let mut row=[0;16];
+            row[..4].copy_from_slice(*tag);
+            bytes.splice(12..12,row);
+        }
+        // A first fvar of zero length masks the later usable one.
+        bytes[5]+=tags.len() as u8;
+        bytes[23+tags.len()*16]+=16*tags.len() as u8;
+        probe(&bytes);
+    }
     let mut later=data.clone();
     later.splice(12..12, *b"fvar0000xxxxxxxx");
     later[5]=2;

@@ -173,6 +173,11 @@ fn ex_mutants(edit m: Slice[u64], edit q: Slice[u64], data: u64) -> u32:
 	if m[1]!=0:
 		m[1]=0
 		return ex_message(edit m:, edit q:, text: b"Invalid mutant count; rerun the model test.")
+	// Rust slices only after the count has parsed. Preserve that panic.
+	if first>last:
+		q[9]=as_u64(first-start)
+		q[10]=as_u64(last-start)
+		return 95
 	let a=model_write(edit m:, s: b"{\"verdict\":\"pass\",\"bound\":3,\"mutants_found\":")
 	let b=model_num(edit m:, v: count)
 	let c=model_write(edit m:, s: b",\"minimal_schedules\":")

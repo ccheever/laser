@@ -1,0 +1,239 @@
+pub fn ct_shape(id:u32,edit args:Slice[f32]) -> u32:
+	if args.len<13: return 0
+	if id==0:
+		args[0]=36.0
+		args[1]=36.0
+		args[2]=120.0
+		args[3]=120.0
+		return 1
+	if id==1:
+		args[0]=6.4
+		args[1]=0.56
+		args[2]=6.4
+		args[3]=0.14
+		return 2
+	if id==2:
+		args[0]=5.8
+		args[1]=0.09
+		args[2]=5.8
+		args[3]=0.04
+		return 2
+	if id==3:
+		args[0]=5.8
+		args[1]=0.24
+		args[2]=0.24
+		args[3]=0.06
+		return 2
+	if id==4:
+		args[0]=0.24
+		args[1]=0.24
+		args[2]=5.32
+		args[3]=0.06
+		return 2
+	if id==5:
+		args[0]=2.1
+		args[1]=3.1
+		args[2]=0.42
+		args[3]=0.58
+		args[4]=16.0
+		return 3
+	if id==6:
+		args[0]=1.12
+		args[1]=1.54
+		args[2]=1.12
+		args[3]=0.08
+		return 2
+	if id==7:
+		args[0]=1.16
+		args[1]=1.38
+		args[2]=1.18
+		args[3]=0.26
+		return 4
+	if id==8:
+		args[0]=0.26
+		args[1]=0.85
+		args[2]=0.26
+		args[3]=0.05
+		return 2
+	if id==9:
+		args[0]=1.62
+		args[1]=0.14
+		args[2]=1.22
+		args[3]=0.05
+		return 2
+	if id==10:
+		args[0]=1.44
+		args[1]=1.04
+		return 5
+	if id==11:
+		args[0]=0.14
+		args[1]=0.65
+		args[2]=12.0
+		return 6
+	if id==12:
+		args[0]=0.72
+		args[1]=1.15
+		args[2]=12.0
+		return 7
+	if id==13:
+		args[0]=20.0
+		args[1]=0.44
+		args[2]=0.0
+		args[3]=0.44
+		args[4]=0.14
+		args[5]=0.34
+		args[6]=0.24
+		args[7]=0.24
+		args[8]=0.52
+		args[9]=0.32
+		args[10]=0.72
+		args[11]=0.4
+		args[12]=0.84
+		return 8
+	if id==14:
+		args[0]=0.36
+		args[1]=0.06
+		args[2]=20.0
+		args[3]=10.0
+		return 9
+	if id==15:
+		args[0]=0.26
+		args[1]=20.0
+		return 10
+	if id==16:
+		args[0]=0.28
+		args[1]=0.26
+		args[2]=20.0
+		return 11
+	if id==17:
+		args[0]=9.0
+		args[1]=0.34
+		args[2]=0.52
+		return 12
+	if id==18:
+		args[0]=1.1
+		args[1]=0.52
+		args[2]=0.95
+		return 13
+	return 0
+
+pub fn ct_material(id:u32,edit args:Slice[f32]) -> u32:
+	if args.len<7: return 0
+	if id==0:
+		args[0]=0.16
+		args[1]=0.3
+		args[2]=0.11
+		args[3]=0.9
+		args[4]=3.5
+		args[5]=0.85
+		args[6]=0.0
+		return 1
+	if id==1:
+		args[0]=0.66
+		args[1]=0.6
+		args[2]=0.51
+		args[3]=0.84
+		args[4]=1.25
+		args[5]=0.72
+		args[6]=0.0
+		return 2
+	if id==2:
+		args[0]=0.74
+		args[1]=0.66
+		args[2]=0.55
+		args[3]=0.8
+		args[4]=1.125
+		args[5]=0.55
+		args[6]=0.0
+		return 3
+	if id==3:
+		args[0]=0.86
+		args[1]=0.8
+		args[2]=0.7
+		args[3]=0.84
+		args[4]=1.5
+		args[5]=0.75
+		args[6]=0.0
+		return 4
+	if id==4:
+		args[0]=0.62
+		args[1]=0.23
+		args[2]=0.13
+		args[3]=0.62
+		args[4]=0.875
+		args[5]=0.85
+		args[6]=0.16
+		return 5
+	if id==5:
+		args[0]=0.52
+		args[1]=0.22
+		args[2]=0.16
+		args[3]=0.82
+		args[4]=0.75
+		args[5]=0.85
+		args[6]=0.0
+		return 6
+	if id==6:
+		args[0]=0.34
+		args[1]=0.21
+		args[2]=0.12
+		args[3]=0.8
+		args[4]=0.75
+		args[5]=0.8
+		args[6]=0.0
+		return 7
+	if id==7:
+		args[0]=0.07
+		args[1]=0.32
+		args[2]=0.42
+		args[3]=0.08
+		args[4]=1.0
+		args[5]=0.9
+		args[6]=0.92
+		return 8
+	if id==8:
+		args[0]=0.14
+		args[1]=0.32
+		args[2]=0.15
+		args[3]=0.76
+		args[4]=0.05
+		args[5]=0.45
+		return 9
+	if id==9:
+		args[0]=0.24
+		args[1]=0.46
+		args[2]=0.17
+		args[3]=0.72
+		args[4]=0.08
+		args[5]=0.62
+		return 9
+	if id==10:
+		args[0]=0.22
+		args[1]=0.44
+		args[2]=0.14
+		args[3]=0.74
+		args[4]=0.11
+		args[5]=0.7
+		return 9
+	if id==11:
+		args[0]=0.88
+		args[1]=0.68
+		args[2]=0.26
+		args[3]=0.24
+		args[4]=0.9
+		return 10
+	if id==12:
+		args[0]=0.1
+		args[1]=0.48
+		args[2]=0.56
+		args[3]=0.26
+		args[4]=0.55
+		return 11
+	if id==13:
+		args[0]=1.0
+		args[1]=0.9
+		args[2]=0.72
+		args[3]=0.2
+		return 12
+	return 0
+

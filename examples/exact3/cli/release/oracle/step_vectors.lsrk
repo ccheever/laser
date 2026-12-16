@@ -1,0 +1,45 @@
+fn xcli_step_test(event,step,status: Slice[u8],done,present,timed: bool,elapsed: u64,expected: Slice[u8]) -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,768]=fixed_new()
+	var d: FixedArray[u8,768]=fixed_new()
+	var state=xcli_step_output(status: false,elapsed: false)
+	let n=xcli_step_line(event:,step:,status:,done:,present:,timed:,elapsed:,edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice(),edit state:)
+	if n!=as_i64(expected.len) or not d.as_slice().eq_at(0,expected): return false
+	if state.field!=6 or state.status!=present or state.elapsed!=timed: return false
+	if xcli_step_finish(edit state:)!=7: return false
+	return xcli_step_finish(edit state:)==8
+
+pub fn test_step_scratch() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	var state=xcli_step_output(status: false,elapsed: false)
+	let want=b"{\"event\":\"a\",\"step\":\"b\",\"phase\":\"done\",\"status\":\"c\",\"elapsed_ms\":123}\n"
+	for i in 0..<3:
+		let a=tmp.as_mut_slice().take_mut(i+1)
+		let n=xcli_step_line(event: b"a",step: b"b",status: b"c",done: true,present: true,timed: true,elapsed: 123,edit tmp: a,edit d: d.as_mut_slice(),edit state:)
+		if i<2 and (n!= -1 or state.field!=0): return false
+		if i==2 and (n!=as_i64(want.len) or state.field!=6): return false
+	return true
+
+pub fn test_step_capacity() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	var state=xcli_step_output(status: false,elapsed: false)
+	let want=b"{\"event\":\"a\",\"step\":\"b\",\"phase\":\"done\",\"status\":\"c\",\"elapsed_ms\":123}\n"
+	for i in 0..<2:
+		let output=d.as_mut_slice().take_mut(want.len-1+i)
+		let n=xcli_step_line(event: b"a",step: b"b",status: b"c",done: true,present: true,timed: true,elapsed: 123,edit tmp: tmp.as_mut_slice(),edit d: output,edit state:)
+		if i==0 and (n!= -1 or state.field!=0): return false
+		if i==1 and (n!=as_i64(want.len) or state.field!=6): return false
+	if not d.as_slice().eq_at(0,want): return false
+	return true
+
+pub fn test_step_malformed() -> bool:
+	facets fuel
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var d: FixedArray[u8,128]=fixed_new()
+	var state=xcli_step_output(status: false,elapsed: false)
+	if xcli_step_line(event: b"\xff",step: b"b",status: b"",done: false,present: false,timed: false,elapsed: 0,edit tmp: tmp.as_mut_slice(),edit d: d.as_mut_slice(),edit state:)!= -2: return false
+	return state.field==0

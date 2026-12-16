@@ -42,6 +42,14 @@ The full gate retains its named mutations and longer traces.
 [GROUPS.tsv](GROUPS.tsv) assigns the 94 paths to 15 groups and gives
 the integration order. The lead owns the common definitions, group A
 and storage, and is taking the open groups in dependency order. Use the root and group coverage ledgers for actual claims.
+The crate's published K lives in [shared/](shared): records and
+functions with fixed names and layouts that every group may use
+([EXPORTS.md](EXPORTS.md)). Every unit that joins `types.lsrk` joins the
+shared K first, once. `shared/check.sh` checks it alone on three native
+arms and wasm32 with Lean on both targets, and the root check runs it
+first. [SEAMS.tsv](SEAMS.tsv) lists each Rust-held type or callback
+that keeps a row partial, largest first, with its state.
+[NEEDS.md](NEEDS.md) lists those owned by other crates.
 Native sources join `types.lsrk` once, followed by base snapshot 005
 and the production sources in the order recorded by the build. The
 initial shared file at `c4524635` now has additional records for
@@ -124,8 +132,9 @@ runner also checks five additional dependents and compares failing
 cases to stock Rust. LLVM profile counts from generated C distinguish
 calls from mere linkage. The shipping reference is never edited. Generated joins, Rust
 bindings, profiles, native objects and replay bytes live in scratch.
-`oracle/` and `check.sh` contain 2,582 lines of harness and measurement
-code outside `oracle/adapter/`, which has 1,072 lines of adapter scaffolding.
+`oracle/` and `check.sh` contain 2,754 lines of harness and measurement
+code outside `oracle/adapter/`, which has 1,075 lines of adapter scaffolding.
+`shared/check.py` and `check.sh` add 65 lines.
 The storage check and its oracle contribute another 1,829 lines.
 These counts exclude generated code. All scaffolding is excluded from ported source.
 
@@ -170,8 +179,9 @@ plus 79 lines of adapter setup.
 Run `./geometry/check.sh` for layout eligibility, measurements, plan
 lowering and execution. [Geometry notes](geometry/README.md) describe
 the caller workspace, remaining host responsibilities and profile
-requirements. The group has 1,038 lines of harness outside the adapter
-and 579 lines of adapter scaffolding.
+requirements. The group has 1,379 lines of harness outside the adapter,
+counting the box-style probe and bench, and 670 lines of adapter
+scaffolding.
 
 ## Interface contract
 

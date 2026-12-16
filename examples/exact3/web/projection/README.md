@@ -13,6 +13,7 @@ are private to the projection module. The test files remain Rust.
 | enclosing_arm | web_projection_enclosing_arm | Facts owns the immutable parent and arm indices |
 | enclosing_region_arm | web_projection_enclosing_region_arm | Facts lends a region and its parent chain |
 | project (test only), project_plan | web_projection_page, web_projection_document | Projection walks the settled tree and assembles the candidate. Census alone commits emitted facts and refusals |
+| painted_viewport_reads, viewport_inputs | web_projection_painted | K owns ordered roots, handler IDs and the slot and resource closure. The engine lends the instance paths. Rust computes Reads::of_codes. |
 | unsupported | web_projection_unsupported | Projection produces static diagnostic data for census |
 | RESET | WEB_PROJECTION_RESET, web_projection_reset | Projection owns the immutable pressable reset bytes |
 | boot | web_projection_boot | Core engine owns settlement. Projection attaches failure context |
@@ -38,30 +39,32 @@ vectors, builds with Lean on both targets, runs the native generator,
 executes Wasm under Node, checks every K test on all three arms and
 requires named failures from the seeded source changes. The final stock
 phase builds exact-static-web offline with Cargo and links it into a
-second driver for the public root-head fixture. Run checks serially for
+second driver for the public root-head fixture. The stock phase also links
+exact-plan to compare the painted codes and handlers. Run checks serially for
 one CARGO_TARGET_DIR. The following modes isolate individual stages.
 
 * `./check.sh k` uses the committed vectors without any Rust source tree.
 * `./check.sh bench` runs the nine alternating pairs in baseline.json.
-* `./check.sh stock` repeats just the public builder check after a build.
+* `./check.sh stock` repeats the stock builder and painted comparisons after a build.
 * `./check.sh all` runs the default check and then the mixed tests
   serially. It collects both results in evidence.json. It exits nonzero
   on the pinned test failures described in research.md. The committed
   evidence combines separately run stages. A default check by itself
-  only records isolated and linked title results.
+  omits the mixed suites.
 * `./check.sh mixed` runs after the default build. It copies the Rust
-  tree into scratch and replaces only escape and record_region_link
-  with calls through the generated ABI. mixed.json records named tests
-  reaching each writer. The browser file selections avoid sockets and
+  tree into scratch and replaces escape, record_region_link and the
+  construction of both argument lists for Reads::of_codes. mixed.json
+  records named tests reaching each K entry. The browser file selections avoid sockets and
   browser drivers. The rest of the builder remains Rust.
 * `./oracle/mutate.sh bytes.lsrk 8` samples individual faults after a
   full check. The other sample sizes are 4 for routes and 2 each for
-  controls, document and page. Keep the original seed for a rerun.
+  controls, document and page. Use `./oracle/mutate_roots.sh 4` for
+  roots.lsrk and its plan and active dependencies.
 
-Scaffolding consists of 280 lines of Rust oracle code and 45 of Rust
-adapter and tracing, plus 368 Python, 20 shell, 34 JavaScript and 250 K fixture
-lines under oracle. These and the unchanged base snapshot have no
-ported-line credit.
+The oracle directory holds 490 lines of Rust drivers, 170 lines of Rust
+adapter and tracing, 531 Python, 58 shell, 72 JavaScript and 382 K fixture
+lines. The shared plan converter belongs to the lead. Fixtures, adapters
+and unchanged dependencies receive no ported-line credit.
 
 ## Loan formats
 
@@ -105,3 +108,29 @@ escaped titles of four pages with K. Only the mixed experiment replaces
 Rust bodies in the publisher. Neither check provides a complete K
 builder or runs a browser. The seven assigned Rust test files remain at
 rung zero. See NOTES.md for outstanding data dependencies.
+
+## Painted viewport inputs
+
+The lead's shared/adapter/plan_view.rs converts one borrowed plan using
+view and code. Pass its node, region, arm, binding, handler and action
+tables in that order. Paths use triples of u64 for tag, region and arm
+ordinal. Tags 0 through 3 mean row, explicit arm, absent arm and an active
+region from the snapshot. A row takes the first arm. An ordinal outside
+the region selects nothing, even when its low word is a valid index.
+
+web_projection_painted owns the membership maps, ordered WebSpan and
+handler arenas, resource expansion and successive visits. It calls the
+active group's walk directly. K fills uninitialized workspace before
+reading it. Supply an end per resource and four u64 work slices. Retry
+-2 with larger work slices. -1 means allocation failure and -3 means
+invalid rows or code. A nonnegative result is the required word count.
+An undersized destination stays untouched. The two counts precede the
+offset and length pairs and then the handler IDs. Only these output
+words cross the boundary as a result. No workspace survives the call.
+
+The Rust comparisons use exact_plan::PlanBuilder, the real bytecode
+decoder and unchanged bodies from projection.rs and active.rs, with
+generated instance paths. The 32 vectors in oracle/painted.jsonl contain
+all borrowed rows followed by the checked output. The stock phase checks
+their bytes again. The K replay and mutation checks can run without a
+Rust tree. The generated cases do not stand in for engine settlement.

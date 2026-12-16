@@ -1,0 +1,2 @@
+file	line	was	became	reason
+paths.lsrk	16	<	<=	Only the trailing slash reaches the extra iteration. It sees an empty final component and exits at end==path.len. The empty path already returned.

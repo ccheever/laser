@@ -1,3 +1,4 @@
+from source import joined
 """Run the copied K against every committed answer. No Rust checkout needed."""
 import os, resource, subprocess, sys, tempfile
 from pathlib import Path
@@ -6,7 +7,7 @@ here=Path.cwd()
 prefix="gb"
 vectors=(here/"oracle/vectors.txt").read_text()
 manifest="modules"
-source="\n".join((here/file).read_text() for file in (here/manifest).read_text().split())
+source=joined(here, manifest)
 source+="\n"+(here/"oracle/replay.lsrk").read_text()
 groups=[]
 for row in vectors.splitlines():

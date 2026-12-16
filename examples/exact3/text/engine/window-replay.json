@@ -1,0 +1,64 @@
+{
+  "ok": true,
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source": "7a8e156928cc3e8c867c10b52e5e791feef264a9a81ed9b6c1495c10add1e1ac",
+  "commands": [
+    "$LASER test loan_grapheme.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+    "$LASER build loan_grapheme.lsrk --lean --release --target=wasm32 -o replay.wasm",
+    "node $ENGINE/oracle/wasm.mjs",
+    "$LASER test loan_corpus.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+    "$LASER build loan_corpus.lsrk --lean --release --target=wasm32 -o replay.wasm",
+    "node $ENGINE/oracle/wasm.mjs",
+    "$LASER test loan_line.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+    "$LASER build loan_line.lsrk --lean --release --target=wasm32 -o replay.wasm",
+    "node $ENGINE/oracle/wasm.mjs",
+    "$LASER test loan_line_corpus.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+    "$LASER build loan_line_corpus.lsrk --lean --release --target=wasm32 -o replay.wasm",
+    "node $ENGINE/oracle/wasm.mjs",
+    "$LASER test loan_schedule.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+    "$LASER build loan_schedule.lsrk --lean --release --target=wasm32 -o replay.wasm",
+    "node $ENGINE/oracle/wasm.mjs",
+    "$LASER test loan_tokens.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+    "$LASER build loan_tokens.lsrk --lean --release --target=wasm32 -o replay.wasm",
+    "node $ENGINE/oracle/wasm.mjs"
+  ],
+  "streams": {
+    "grapheme": {
+      "passed_per_arm": 7,
+      "wasm": 7,
+      "runs": 397,
+      "sha256": "f16973dfcf8c0b7928d61ec14479278e928b56ef74cd99057487641026071768"
+    },
+    "corpus": {
+      "passed_per_arm": 5,
+      "wasm": 5,
+      "runs": 271,
+      "sha256": "601d281a21df6ef1364b0236e2bc417e9d2425a67a8f6ac50b230a7f8773f9e8"
+    },
+    "line": {
+      "passed_per_arm": 19,
+      "wasm": 19,
+      "runs": 1204,
+      "sha256": "7b34a911ed4756a2e4e7235dc12a67e50c34d850d249188b23d7ea185469c6c7"
+    },
+    "line_corpus": {
+      "passed_per_arm": 9,
+      "wasm": 9,
+      "runs": 542,
+      "sha256": "df4fc11b0f8ce125beb573b3fecb8fb2a0c6f227cfbeee0e8cfc896633c9b4cc"
+    },
+    "schedule": {
+      "passed_per_arm": 1,
+      "wasm": 1,
+      "runs": 30,
+      "sha256": "4a8e3ee7dda33cb3b9b5501fdf1132b723a32d8f115d431206dced32cf230f9c"
+    },
+    "tokens": {
+      "passed_per_arm": 1,
+      "wasm": 1,
+      "runs": 35,
+      "sha256": "f36f5a48e2b2390339a440b538e726d45046d59dc7de40b326f11f0945cb8eea"
+    }
+  }
+}

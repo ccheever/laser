@@ -11,17 +11,17 @@ call. The caller provides scratch capacity and releases it after the call.
 |---|---|---|
 | mutation::script | web_mutation_local, startup, layout, restore, label, slot_edit, slots, schedule, mount, release, route_hooks, tables, defaults, schema, assemble | K selects slot edits and request scheduling, serializes census tables and style defaults, assembles activation drafts and computes publication offsets. |
 | request | web_mutation_request | Build method, URL substitutions, body and headers. Sources owns carried requests. |
-| guarded | web_mutation_walk, web_mutation_guarded | Resolve root mode and follow code ranges in a private worklist. Recompute the predicate per generation. |
-| can_cycle_gates | web_mutation_walk, web_mutation_can_cycle | Test resource input walks for resource operands. |
+| guarded | web_mutation_view_walk, web_mutation_guarded | Select ordinary, routed or explicit roots and follow code ranges in a private worklist. Recompute the predicate per generation. |
+| can_cycle_gates | web_mutation_view_walk, web_mutation_can_cycle | Test resource input walks for resource operands. |
 | guard_gates | web_mutation_guard_gates | Install bounded retry and page hooks in a private script. |
 | resource_gate, keyed_gate | web_mutation_gate | Choose ordinary or family closure and reset on unmount. |
-| unread_router | web_mutation_walk, web_mutation_unread_router | Check reads and writes in the router-excluded walk. |
-| host::mutation_sends | web_mutation_actions | Decode borrowed action spans, match exported names, find writes and preserve decode errors before mixed-action refusal. |
+| unread_router | web_mutation_view_walk, web_mutation_unread_router | Check reads and writes in the router-excluded walk. |
+| host::mutation_sends | web_mutation_actions | Read shared plan action rows, match exported names through web_view_str_is, find writes and preserve decode errors before mixed-action refusal. |
 | host_runtime | web_mutation_site_host, web_mutation_host_emit, web_mutation_omitted | K scans site keys and selects development assets, stamp, selection, style, member and visit patches. |
 | host_reply, reply_recovery | web_mutation_reply | Install reply observer or recovery and return the first anchor fault. |
 | checkpoint | web_mutation_checkpoint | Select paired late and instance save/restore operations. |
 | request_template | web_mutation_request_template | Select scheduled and writes alternatives in that order. |
-| local_request_rows | web_mutation_local_rows | Refuse the first fetch, resource or mutation in that order. |
+| local_request_rows | web_mutation_first_request, web_mutation_local_rows | Resolve source and slot ids and refuse the first fetch, resource or mutation in that order. |
 | DELIVERY_MARKERS, transaction_with_requests | web_mutation_wire | Validate marker counts, run web_draw_turn and web_route_requests_emit, then apply web_mutation_transaction. Preserve the first error. |
 | inspector_sites | web_mutation_inspector | Emit inline JSON or a quoted JSON.parse call. |
 | transaction_template, plan_transaction, full_transaction | test driver over request_template, reply, transaction | Test-only combinations of the same writers. |
@@ -40,6 +40,19 @@ scenario generation, compilation, engine state and trace production.
 
 ## Ownership boundary
 
+The K code imports web/shared/plan_view.lsrk and the active group's
+handler and resource helpers. Each path selects its own rows in K.
+A routed query checks all enclosing arms before visiting the parent.
+An ordinary query visits the parent before following its baked arm.
+K reads event overrides, ignores cold navigation handlers and includes
+timer bodies on ordinary and cold paths. The region-owner selection
+still comes from Plan::route_arm. See NOTES.md for the missing fields.
+
+The standalone harness
+links that file into scratch as a sibling. Its Rust adapter uses the
+lead’s view and code converters. The string pool and application exports
+are separate arguments. Each plan id indexes the original pool.
+
 K uses typed, per-call arenas for slot lookup, nested JSON containers,
 code traversal and history interning. It matches action bodies against
 the original code pool without concatenating them. A projection can
@@ -57,7 +70,7 @@ The harness verifies every name, flag, default and conditional property
 id against the pinned style crate. The adapter only lends CSS descriptors,
 transition state and binding ids.
 The Rust bridge retains publication into private Edit and Page types,
-selection of the active view, binding and source inputs, authorization
+route and baked ordinal queries, component frame joins, authorization
 and the remaining script calls. See NOTES.md for the owner APIs needed.
 
 All extents use u32. UINT32_MAX represents absence. The writer returns
@@ -91,32 +104,56 @@ publication outside these functions still enter the upstream Rust owners.
   product on both sides and the lead's join. It writes evidence.json and
   returns failure on the known integration failures. The command can take
   a long time. The failure baseline uses a separate untouched Rust workspace.
-  The combined artifact builds with Lean for both targets. Two private
-  tests exercise ordering and activation with sibling outputs.
+  The combined artifact builds with Lean for both targets. The joined
+  test checks every declared test by name, including the two mutation
+  checks for ordering and activation.
+* `./check.sh differential` runs the same suite, compares failures by
+  name and requires matching ordered hourly reports and histories.
+  It can pass when both stock and linked tests have the same failures.
+  The default command still reports those failures. To compare the
+  recorded results alone, run `python3 -B oracle/differential.py`.
+* `./check.sh substitution` builds a separate copy with switches for
+  each changed Rust function and each generated K return. It runs all
+  focused tests before trying the switches individually.
 * `./check.sh resume` reruns the suites. It reuses the seeded mutation
-  sample when both pins, assembled source, cases, mutation runner,
-  orders, shared types and TSV digests agree. The initial Update 6
-  sample was collected by file, rerunning edited files with their
-  additional cases. The evidence records each file, vector and sample
-  hash. Resume also accepts a recorded untouched history run only when
+  sample when the Rust pin, assembled source, cases, mutation runner,
+  orders, shared types, vendor files, compiler pin and TSV digests agree.
+  Update 6 samples are archived separately. On Update 7 the three changed
+  implementations were swept with the new controls. Each clean trial
+  must be complete. The runner records whether a changed file failed
+  replay or failed to compile. Invalidated runs receive no credit.
+  With MUTATION_REQUIRE_SAMPLE=1 a mismatched sample stops resume
+  before a full sweep can start. The evidence records each file, vector
+  and sample hash. Resume also accepts a recorded untouched history run only when
   its pin, fixture, test sources, log, alias and range digests match.
-  A regular run always seeds new faults and reruns both history tests.
+  The default run also verifies matching sweep inputs before reuse.
+  It runs both history tests fresh. Explicit mutate requests a new sweep.
 
 The linked manifest tracks completed ABI calls by entry and test.
 The bypass check reruns one linked test per observed entry and requires
 that exact test to fail before the selected FFI call. A missing return
 also fails the manifest comparison, including an otherwise passing
-Rust-only answer. The alternate test target and the adapter are
+Rust-only answer. In a separate control build each original Rust body
+is restored individually. The case must pass while its call trace must
+fail verification. A further control discards each generated return
+after K ran and requires the affected case to fail.
+The alternate test target and the adapter are
 scaffolding and do not contribute ported lines.
+
+Run `python3 -B oracle/repeats.py` with the lane environment and
+TMPDIR set to the check directory after both Cargo suites to compare
+the two intermittent assertions. This uses both original test binaries
+and alternates execution order. The repeats in oracle/repeats.json
+supplement the original integration result.
 
 ## Scaffolding and test scope
 
-The adapter has 486 physical source lines in 10 files, including 258
+The adapter has 497 physical source lines in 10 files, including 269
 lines of Python for scratch instrumentation. The rest of oracle has
-3,310 source lines across 54 Rust, Python, JavaScript and K files.
+3,954 source lines across 60 Rust, Python, JavaScript and K files.
 These counts exclude fixture data, output, the shell launcher and
-generated bindings. The 17 production K files in this group contain
-1,220 lines excluding vendor. No harness, adapter or vendor lines
+generated bindings. The 18 production K files in this group contain
+1,422 lines excluding vendor. No harness, adapter or vendor lines
 contribute to the reference file sizes in coverage.csv.
 
 The mount vectors preserve all four altered templates and use

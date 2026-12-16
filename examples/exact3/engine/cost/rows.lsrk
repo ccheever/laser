@@ -1,3 +1,5 @@
+from "types.lsrk" import EcCost, EcFact
+
 @export_abi
 pub fn ec_rows_run(turn: u32, edit ops: Slice[u8]) -> u32:
 	facets fuel
@@ -131,3 +133,82 @@ pub fn ec_cell(index: u32, costs: Slice[u64], edit minima: Slice[u64], edit best
 @export_abi
 pub fn ec_press_bound() -> f64:
 	return 1.25
+
+// The host lends the ordered text column as u32 lengths and bytes.
+// A positive row selects a positioned press. Zero selects rows_run.
+@export_abi
+pub fn ec_witness(turn, n, row: u32, changed: u64, texts: Slice[u8]) -> u32:
+	facets fuel
+	var d: FixedArray[u8, 32]=fixed_new()
+	let size=ec_row_name(row:, text: true, edit d: d.as_mut_slice())
+	var at: u32=0
+	var found=false
+	while at<texts.len:
+		if texts.len-at<4: return EC_SHORT
+		let count=texts.read_u32_le(at)
+		at+=4
+		if count>texts.len-at: return EC_SHORT
+		let tail=texts.tail(at)
+		let item=tail.take(count)
+		if row==0:
+			if ec_row_text(turn:, s: item): found=true
+		else if ec_same(frames: true, a: item, b: d.as_slice().take(size))==0:
+			found=true
+		at+=count
+	if row==0: return ec_rows_check(turn:, n:, found:, changed:)
+	if found: return 0
+	return 1
+
+fn ec_log_label(index: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets fuel
+	var label: FixedArray[u8, 24]=fixed_new()
+	let n=ec_press_label(index:, edit d: label.as_mut_slice())
+	return ec_put(edit dst: d, pos:, s: label.as_slice().take(n))
+
+// Preserve instruction/ns pairs and the first winner on equal readings.
+fn ec_press_log(costs: Slice[EcCost], edit log: Slice[u8]) -> u32:
+	facets fuel
+	requires costs.len==24
+	var pos: u32=0
+	var trial: FixedArray[u32, 5]=fixed_new()
+	for i in 0..<24:
+		let _=ec_trial(index: (i/4)*7, edit row: trial.as_mut_slice())
+		pos=ec_put(edit dst: log, pos:, s: b"ROW_PHASE ")
+		pos=ec_log_label(index: trial[0], edit d: log, pos:)
+		pos=ec_put(edit dst: log, pos:, s: b" ")
+		pos=ec_uint(edit dst: log, pos:, x: as_u64(trial[1]))
+		pos=ec_put(edit dst: log, pos:, s: b" ")
+		pos=ec_log_label(index: 3+i%4, edit d: log, pos:)
+		pos=ec_put(edit dst: log, pos:, s: b": ")
+		pos=ec_uint(edit dst: log, pos:, x: costs[i].instructions)
+		pos=ec_put(edit dst: log, pos:, s: b" instructions, ")
+		pos=ec_uint(edit dst: log, pos:, x: costs[i].ns)
+		pos=ec_put(edit dst: log, pos:, s: b" ns\n")
+	return pos
+
+// Only the timed effects cross the host boundary. Fold all six cells
+// in K and return the complete log and five named law observations.
+@export_abi
+pub fn ec_press_report(readings: Slice[EcCost], edit log: Slice[u8], edit names: Slice[u8], edit facts: Slice[EcFact]) -> u32:
+	facets fuel
+	if readings.len!=168 or facts.len!=5: return EC_SHORT
+	var cells: FixedArray[EcCost, 24]=fixed_new()
+	var best: FixedArray[u64, 6]=fixed_new()
+	var lows: FixedArray[u64, 8]=fixed_new()
+	var sample: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<42:
+		for j in 0..<4:
+			let c=readings[4*i+j]
+			sample[2*j]=c.instructions
+			sample[2*j+1]=c.ns
+		let status=ec_cell(index: i, costs: sample.as_slice(), edit minima: lows.as_mut_slice(), edit best: best.as_mut_slice())
+		if status==1:
+			for j in 0..<4:
+				cells[4*(i/7)+j]=EcCost(instructions: lows[2*j], ns: lows[2*j+1])
+	var at: u32=0
+	for i in 0..<5:
+		let n=ec_press_key(i:, edit d: names.tail_mut(at))
+		if n==EC_SHORT: return EC_SHORT
+		facts[i]=EcFact(offset: at, length: n, ratio: ec_ratio(presses: best.as_slice(), index: i), bound: ec_press_bound())
+		at+=n
+	return ec_press_log(costs: cells.as_slice(), edit log:)

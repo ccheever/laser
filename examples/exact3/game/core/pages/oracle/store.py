@@ -1,8 +1,9 @@
 from pathlib import Path
 import os,subprocess,sys
 g=Path(sys.argv[1]).resolve()
-data=Path(os.environ.get('PAGES_DATA',g.parent/'vendor/game/data'))
-s=(data/'text.lsrk').read_text()+(g/'oracle/store.lsrk').read_text()
+from join_sources import source
+from parity import test
+s=source(g,store=True)
 base=s
 def literal(data):
     if data=='-': return 'b""'
@@ -23,15 +24,15 @@ s+=(g/'oracle/store_limits.lsrk').read_text()
 if '--source' in sys.argv:
     print(s)
     sys.exit(0)
-for name,body in [('store',s),('length',s.replace('if a.len!=b.len: return n','if a.len!=b.len: return 0')),
-                  ('decimal',s.replace('dst[n]=46','dst[n]=44'))]:
+prefix=base[:-len((g/'oracle/store.lsrk').read_text())]
+body=s[len(prefix):]
+for name,body in [('store',body),('length',body.replace('if a.len!=b.len: return n','if a.len!=b.len: return 0')),
+                  ('decimal',body.replace('dst[n]=46','dst[n]=44'))]:
     file=Path('fixture_'+name+'.lsrk')
-    file.write_text(body)
-    r=subprocess.run([os.environ['LASER'],'test',file],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    file.write_text(prefix+body)
     if name=='store':
-        print(r.stdout)
-        r.check_returncode()
+        test(file)
         subprocess.run([os.environ['LASER'],'verify',file,'--lean','--json'],stdout=open('fixture.json','w'),check=True)
     else:
-        assert r.returncode and 'FAIL test_gc_pages_store_' in r.stdout,r.stdout
+        test(file,'store_')
         print('refused',name)

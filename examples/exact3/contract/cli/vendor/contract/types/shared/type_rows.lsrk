@@ -1,0 +1,88 @@
+// Preorder rows. Text offsets index the original byte loan. Enum members
+// are rows of tag 13. Action aux distinguishes a wildcard from zero args.
+pub record CtTypeRow:
+	tag: u32
+	start: u32
+	count: u32
+	aux: u32
+
+pub fn ct_type_create(tag, start, count, aux: u32) -> CtTypeRow:
+	requires tag<=13
+	return CtTypeRow(tag:, start:, count:, aux:)
+
+// The loan outlives a call. The index here is a word offset.
+pub fn ct_type_find(rows: Slice[u32], at: u32) -> CtTypeRow:
+	requires at<=rows.len and rows.len-at>=4
+	return CtTypeRow(tag: rows[at], start: rows[at+1], count: rows[at+2], aux: rows[at+3])
+
+pub fn ct_type_edit(edit rows: Slice[u32], at: u32, row: CtTypeRow) -> bool:
+	requires at<=rows.len and rows.len-at>=4 and row.tag<=13
+	rows[at]=row.tag
+	rows[at+1]=row.start
+	rows[at+2]=row.count
+	rows[at+3]=row.aux
+	return true
+
+// Decode a forest without recursion. Unfinished parent slots must all
+// be filled before the end. A short output or a bad payload invalidates
+// the entire prefix. Text is supplied by the UTF-8 argument encoder.
+pub fn ct_type_decode(data: Slice[u8], start, length: u32, edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires start<=data.len and length<=data.len-start
+	var pos=start
+	let end=start+length
+	var used: u32=0
+	var pending: u32=0
+	var names: u32=0
+	while pos<end:
+		if rows.len-used<4: return 4294967294
+		var tag: u32=13
+		if names>0:
+			names-=1
+		else:
+			tag=as_u32(data[pos])
+			pos+=1
+			if tag>12: return 4294967295
+			if pending>0: pending-=1
+		var first: u32=0
+		var count: u32=0
+		var aux: u32=0
+		if tag==0:
+			if end-pos<4: return 4294967295
+			count=data.read_u32_le(pos)
+			pos+=4
+			names=count
+		else if tag==1 or tag==2 or tag==10 or tag==13:
+			if end-pos<4: return 4294967295
+			count=data.read_u32_le(pos)
+			pos+=4
+			if count>end-pos: return 4294967295
+			first=pos
+			pos+=count
+			if tag==1:
+				if pos==end or data[pos]>1: return 4294967295
+				aux=as_u32(data[pos])
+				pos+=1
+		else if tag>=7 and tag<=9:
+			if tag==9:
+				if end-pos<4: return 4294967295
+				aux=data.read_u32_le(pos)
+				pos+=4
+			count=1
+			pending+=1
+		else if tag==11:
+			if pos==end or data[pos]>1: return 4294967295
+			aux=as_u32(data[pos])
+			pos+=1
+			if aux==1:
+				if end-pos<4: return 4294967295
+				count=data.read_u32_le(pos)
+				pos+=4
+				if pending>end-pos or count>end-pos-pending: return 4294967295
+				pending+=count
+		if pending>end-pos or names>(end-pos-pending)/4: return 4294967295
+		let row=ct_type_create(tag:, start: first, count:, aux:)
+		if not ct_type_edit(edit rows:, at: used, row:): return 4294967295
+		used+=4
+	if pending!=0 or names!=0: return 4294967295
+	return used

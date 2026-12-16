@@ -19,11 +19,11 @@ omit the common `web_pages_` prefix unless they start with `web_` or
 | is_scalar_session, live_route_arms | scalar, arms | K selects eligibility. Regions evaluates guards. |
 | project_node_markup, live_node_markup | markup | K selects content, deferred refusal or omission. Rust calls markup and census. |
 | is_static_pages_route, has_static_pages | static, any | Rust supplies route rows without decoding arguments. K tests the flags. |
-| expand_route_documents | segments, request, route_run, answer, web_static_pages_read | K validates the list of string arguments, encodes path requests, runs the vendored router and decodes its replies. Rust serializes exact_route::Table, iterates spans and owns the output vector. |
+| expand_route_documents | segments, route_table, request, route_run, answer, web_static_pages_read | K validates the list of string arguments, encodes path requests, runs the vendored router and decodes its replies. K serializes exact_route::Table from projected fields. Rust iterates spans and owns the output vector. |
 | push_static_documents | push, row | K owns the sort tables, locates the first collision and writes JSON. Rust commits the accepted prefix. |
 | enumerated_urls | enumerate | K sorts and deduplicates. Rust takes ownership of the selected strings. |
 | check_url_continuity | literal, continuity, removed | K selects literal routes, matches redirects, counts dropped URLs and writes both messages. Rust packs the tables and selects the fallback name. |
-| refuse_external_pages | external, web_records_refusal | K emits the reason and records builds the diagnostic. Rust transports the typed value. |
+| refuse_external_pages | issue, external, web_records_diagnostic | K emits the reason and records builds the diagnostic. Rust transports the typed value. |
 
 | Rust item in head | K operation | State and outstanding work |
 |---|---|---|
@@ -31,8 +31,8 @@ omit the common `web_pages_` prefix unless they start with `web_` or
 | helper, patch_end, simple_patch | web_head_emit, patch_end, patch | K holds the helper bytes, chooses the patch and requires one hook. Rust supplies the resource-quoted title and maps the static patch string. |
 | DEFAULT_LIMIT, MAX_LIMIT, parse_closure_limit | WEB_PAGES_DEFAULT, WEB_PAGES_MAX, limit | K validates and narrows. Rust retains constants for the crate interface. |
 | KnownUrls, new, with_limit | known, entry, admit, overflow | Rust allocates bytes and offsets and supplies initial exclusion flags. K checks membership and credit and commits the bytes, sentinel and concrete count together. |
-| populate_cold_urls, entry_documents, cold_documents | populate, query_free, frontier, cold, enumerate, admit, file, path_head, row, prepend | K schedules boots and admissions, checks dependencies, strips fragments, orders targets and writes the reverse prefix directly from URL spans. Rust performs boots, traverses views, validates addresses and owns typed documents. |
-| apply_statuses | statuses, status_map | K matches file keys to status indexes, skips redirects and selects the 404 entry. Rust edits and serializes serde_json::Value rows. |
+| populate_cold_urls, entry_documents, cold_documents | entries, routes, populate, query_free, frontier, cold, enumerate, admit, file, path_head, row, prepend | K schedules boots and admissions, checks dependencies, strips fragments, orders targets and writes the reverse prefix directly from URL spans. Rust performs boots, traverses views, validates addresses and owns typed documents. |
+| apply_statuses | apply, json_error | K imports WebFile, looks up routes.json, edits direct rows, skips redirects, handles the 404 entry and serializes with base JSON. Rust lends and receives the shared flat map. |
 
 | Rust item in native_route | K operation | State and outstanding work |
 |---|---|---|
@@ -57,18 +57,22 @@ Source the lane environment and run `./check.sh` here. In other checkouts
 supply LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR, K_PIN,
 EXACT3_PIN, RUST_TREE and the pinned Rust toolchain. The harness needs
 Python 3, Cargo, Node and kmutate. It uses Cargo’s JSON artifact stream
-to link the pinned exact-plan and serde_json. Build products go under
+to link the pinned exact-plan, exact-route and serde_json. Build products go under
 scratch.
 On macOS the Laser test linker uses the installed SDK 26 if SDKROOT is
 unset. Full Cargo runs disable networking, including loopback.
 
 * `./check.sh` verifies and builds native and Wasm, compares Rust vectors,
-  runs one fault per export and five kmutate seeds per production file,
+  runs one fault per export and 40 kmutate seeds per edited K file,
   then runs the reference and linked crate and dependent. The mutation
   gate keeps the literal SURVIVED status for equivalent changes listed in
   [the ledger](mutation-survivors.tsv). Other survivors fail the check.
   It writes [evidence.json](evidence.json) even on failure. The integration
-  gate currently exits nonzero. Failure excerpts are in [oracle/failures](oracle/failures).
+  comparison rejects new failures, missing tests, missing traces or changed
+  ignore counts. Rung 3 also requires clean suite exits. Failure excerpts
+  are in [oracle/failures](oracle/failures). The four unchanged modules
+  retain their compiler pin, source digest and original seeds in
+  [retained.json](oracle/retained.json).
 * `./check.sh k` uses committed vectors without the Exact3 tree.
   `./check.sh differential` also checks the extracted Rust leaves, generated
   cases and file mutations, writing pages-tmp/differential.json under
@@ -82,25 +86,27 @@ unset. Full Cargo runs disable networking, including loopback.
 
 ## Scaffolding
 
-The six top-level K files total 975 lines. Excluded from that total are
-the vendored modules, generated bindings, fixtures, vectors, logs and
-all of the following handwritten test and bridge code.
+The top-level K sources define the pages implementation. The join also
+uses the plan owner's debug escape table and the lead's shared WebFile.
+The bridge installs into a disposable Rust tree. It retains the original
+module tests and the source intervals listed in oracle/adapter/install.py.
+None of the bridge, vendored modules, generated bindings, Rust drivers,
+fixtures or tests counts toward the ported production total.
 
-| Location | Lines |
+### Line counts
+
+The eight top-level K files contain 1,336 lines. The following
+counts include comments and blank lines and exclude generated scratch
+files, logs, vectors and dependency copies.
+
+| Scaffolding | Lines |
 |---|---:|
-| oracle/adapter Rust | 1,157 |
-| oracle/adapter installer and embedded templates | 148 |
-| oracle Rust drivers and observer fragments | 483 |
-| oracle Python drivers | 920 |
-| oracle private K tests | 432 |
-| Node Wasm runner | 15 |
-| check.sh and mutation script | 19 |
-| repro K and Python | 29 and 14 |
-
-The assembled scratch head, native_route, static_pages and pages_bridge
-files contain 1,871 Rust lines including 285 original module-test lines.
-That count overlaps the adapter above and includes retained source
-intervals named in the installer. The records and routespec bridges add 288
-and 166 lines respectively. The isolated location experiment uses the
-location owner’s adapter, outside these counts. None of this Rust counts
-as ported.
+| Adapter Rust | 1,276 |
+| Adapter installer and embedded templates | 154 |
+| Rust drivers and observer fragments | 1,174 |
+| Python drivers | 1,195 |
+| K replay tests | 702 |
+| Wasm runner | 15 |
+| Shell scripts | 23 |
+| K reproductions | 29 |
+| Reproduction driver | 14 |

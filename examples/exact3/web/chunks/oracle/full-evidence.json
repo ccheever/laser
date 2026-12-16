@@ -1,17 +1,17 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build chunks.lsrk --release --lean --static-lib libchunks.a --emit-abi abi",
-    "approved": 685,
-    "residual": 394,
-    "wasm32_bytes": 101305
+    "approved": 852,
+    "residual": 496,
+    "wasm32_bytes": 122905
   },
   "rung2": {
     "ok": true,
-    "passed": 358,
+    "passed": 404,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -21,99 +21,124 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 35216.651,
+    "elapsed_ms": 26564.348,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "complete_entries": [
+      "replay.lsrk"
+    ],
     "command": "laser test replay.lsrk --json",
-    "oracle": "cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs, vectors.rs and closure.rs",
-    "vectors": 340,
-    "wasm32_passed": 358,
+    "oracle": "cargo build --offline --locked -p exact-static-web + rustc -O ratchets.rs, vectors.rs, closure.rs and semantic.rs",
+    "vectors": 379,
+    "wasm32_passed": 404,
     "mutations": {
       "command": "laser test seeded.lsrk --json",
-      "changed": 11,
-      "failed_checks": 120
+      "changed": 14,
+      "failed_checks": 137
     },
-    "adapter_bypasses_refused": 8,
-    "adapter_rust_bypasses_refused": 8,
-    "adapter_corrupt_results_refused": 8,
+    "adapter_bypasses_refused": 12,
+    "adapter_rust_bypasses_refused": 12,
+    "adapter_corrupt_results_refused": 12,
     "generated_ratchets": 1000000,
     "scale_us_rust_then_adapter": {
       "connect_20000_plus_10pct_repeated": [
-        11126,
-        50450
+        4710,
+        21955
       ],
       "connect_80000_plus_10pct_repeated": [
-        30433,
-        258609
+        35019,
+        199389
       ],
       "documents_20000": [
-        102109,
-        189730
+        71521,
+        116946
       ],
       "documents_4097MiB": [
-        8793,
-        840651
+        5845,
+        412454
       ],
       "failure_after_page": [
-        18,
-        996
+        17,
+        886
       ],
       "scripts_1000": [
-        235,
-        620
+        203,
+        699
       ],
       "scripts_16": [
-        11,
-        9
+        9,
+        8
       ],
       "scripts_17": [
         4,
-        12
+        10
       ],
       "sparse_8MiB": [
-        20247,
-        186082
+        17283,
+        166189
       ]
     },
     "generated_per_policy_entry": 1000000,
     "generated_per_closure_entry": 1000000,
+    "generated_per_oxc_adapter_entry": 1000000,
     "kmutate": {
       "command": "./check.sh mutate",
       "files": {
         "chunk_api.lsrk": {
           "seeded": 66,
-          "refused": 65
+          "refused": 65,
+          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "sha256": "6f0d5b670238ee97da578de34671f0885ab2e1f1dc3cf94908013b0bebb229b4",
+          "retained": true
         },
         "chunk_closure.lsrk": {
           "seeded": 40,
-          "refused": 39
+          "refused": 40,
+          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "sha256": "07f3f9a2ae1e8d0a070ec4a658e7ba74623bf0e2e450380aea1a1557d2813310",
+          "retained": true
+        },
+        "chunk_diagnostic.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sha256": "d144a8a9a86557626655a866eff1b8702d880fcdc9da1855152be40416efb539",
+          "seeded": 40,
+          "refused": 40,
+          "retained": true
         },
         "chunk_documents.lsrk": {
           "seeded": 40,
-          "refused": 39
+          "refused": 39,
+          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "sha256": "4807e2c4c31067353a7de809e9280571de0f0aca986a087419db5b7dff3fa6e7",
+          "retained": true
         },
         "chunk_js.lsrk": {
           "seeded": 40,
-          "refused": 39
+          "refused": 39,
+          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "sha256": "07f3f9a2ae1e8d0a070ec4a658e7ba74623bf0e2e450380aea1a1557d2813310",
+          "retained": true
         },
         "chunk_policy.lsrk": {
           "seeded": 40,
-          "refused": 40
+          "refused": 40,
+          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "sha256": "4807e2c4c31067353a7de809e9280571de0f0aca986a087419db5b7dff3fa6e7",
+          "retained": true
+        },
+        "chunk_semantic.lsrk": {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sha256": "d144a8a9a86557626655a866eff1b8702d880fcdc9da1855152be40416efb539",
+          "seeded": 40,
+          "refused": 39,
+          "retained": true
         }
       },
-      "findings": [
-        {
-          "file": "chunk_closure.lsrk",
-          "line": "216",
-          "class": "1",
-          "was": "or",
-          "became": "and",
-          "result": "SURVIVED",
-          "seconds": "3",
-          "source": "if rows.len<2 or rows.len%2!=0: return -3"
-        }
-      ]
+      "findings": []
     }
   },
   "joined": {
+    "identical_vendor_declarations": 0,
     "sources": [
       "chunks/vendor/base/codec.lsrk",
       "embed/route_embed.lsrk",
@@ -123,7 +148,10 @@
       "chunks/chunk_policy.lsrk",
       "chunks/chunk_documents.lsrk",
       "chunks/chunk_js.lsrk",
-      "chunks/chunk_closure.lsrk"
+      "chunks/chunk_closure.lsrk",
+      "chunks/unicode.lsrk",
+      "chunks/chunk_diagnostic.lsrk",
+      "chunks/chunk_semantic.lsrk"
     ],
     "sha256": {
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
@@ -134,30 +162,31 @@
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "39ef62168b0c1e160b5f7e532ecefab340796d9092a911d0a1ede369db3de585"
+      "webjoined.lsrk": "baa24bb266e4f473df6f84c3cccd27cbbd78cd458c279f0d75774d0bf015b7c3"
     },
     "native64": {
-      "approved": 1153,
-      "residual": 753
+      "approved": 1320,
+      "residual": 855
     },
     "wasm32": {
-      "approved": 1153,
-      "residual": 753
+      "approved": 1320,
+      "residual": 855
     },
     "public_functions": {
       "embed": 10,
-      "chunks": 13
+      "chunks": 14
     },
     "embed": {
       "calls": 189,
-      "bytes": 215566
+      "bytes": 237112
     },
     "command": "./check.sh joined"
   },
   "gate": "./check.sh full",
   "adapter_scope": [
     "chunk_api.rs",
-    "chunk_policy.rs"
+    "chunk_policy.rs",
+    "chunk_closure.rs (Oxc parser and semantic queries in Rust)"
   ],
   "rung3": {
     "exact-web-bake": {
@@ -190,20 +219,20 @@
           "web/tests/routes/keyboard.rs:193:13: seed not-focusable needs \"{tag:'button',key:'n2'+k,attrs:{type:\\\"button\\\",\""
         ],
         [
-          "routes_history_blocking",
-          "web/tests/routes/check.rs:945:6: called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }"
-        ],
-        [
           "routes_publication_awaits_named_lowering",
           "web/tests/routes/awaited.rs:12:85: missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder"
         ],
         [
-          "seeded_url_lowering_compares_every_engine_url_row",
-          "web/tests/routes/check.rs:696:6: called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }"
+          "routes_history_blocking",
+          "web/tests/routes/check.rs:945:6: called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }"
         ],
         [
           "tabs::routes_tabs_script_cost",
           "web/tests/routes/tabs.rs:415:5: assertion failed: source <= limits[\"routes_source\"][\"lines\"].as_integer().unwrap() as usize"
+        ],
+        [
+          "seeded_url_lowering_compares_every_engine_url_row",
+          "web/tests/routes/check.rs:696:6: called `Result::unwrap()` on an `Err` value: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }"
         ]
       ]
     },
@@ -211,8 +240,8 @@
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
       "code": 101,
       "suites": 88,
-      "passed": 1036,
-      "failed": 48,
+      "passed": 1037,
+      "failed": 47,
       "ignored": 250,
       "chunk_tests": 7,
       "refusals": [
@@ -317,8 +346,8 @@
           "web/tests/mode_pins.rs:749:5: 0/false: exit=1 messages=[\"`not` was retired in Contract Slate v1 (LLP 1248): write `!`\", \"`color=\\\"ink\\\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `trans"
         ],
         [
-          "mode_delivery_is_selected_by_computed_pins_across_region_arms",
-          "web/tests/mode_pins.rs:1000:5: selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b"
+          "repairs::total_pin_publications",
+          "web/tests/mode-pins/repairs.rs:108:5: total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510"
         ],
         [
           "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
@@ -329,8 +358,8 @@
           "web/tests/mode_pins.rs:90:40: called `Result::unwrap()` on an `Err` value: \"reader needs row-gap:8px; in  style=\\\"flex-direction:column;gap:8px;display:flex;\\\"\""
         ],
         [
-          "repairs::total_pin_publications",
-          "web/tests/mode-pins/repairs.rs:108:5: total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510"
+          "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+          "web/tests/mode_pins.rs:1000:5: selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b"
         ],
         [
           "window::window_mode_script_bytes",
@@ -391,10 +420,6 @@
         [
           "scalar_cold_counter_selects_its_fixed_helper",
           "web/tests/scope_publications.rs:103:5: assertion `left == right` failed: [Diagnostic { id: \"web.input-invalid\", class: Finding, severity: Error, message: \"`and` was retired in Contract Slate v1 (LLP 1248): write `&&`\", range: Some(Range { f"
-        ],
-        [
-          "token_edit_that_changes_live_shadow_alternatives_requires_rebuild",
-          "web/tests/shadow.rs:300:10: the token edit must refuse"
         ],
         [
           "resident_publications_select_optional_paint_helpers",

@@ -10,14 +10,20 @@ A revision first tests retention and retirement, then checks nested transfers,
 combined allowances and splits. It answers the whole query batch before
 releasing the index. Rust owns the interface values needed by consumers.
 
-Shared snapshot 006 supplies UTF-8, radix and decimal operations. The
-TOML reader comes from base/snapshot/006/toml. K copies decoded values
+Shared snapshot 007 supplies UTF-8, radix and decimal operations. The
+TOML reader comes from base/snapshot/007/toml. K copies decoded values
 into persistent nodes before reusing the reader buffers. Fold checks
 compare packed dates and times, normalized signed zero, IEEE binary64
 values and nested tables by key. NaN compares unequal. Local helpers
 implement blank text, path framing, output formatting, pools and ordering.
-The 374,730-byte table and the Rust error seeds are covered. Arbitrary
-TOML syntax errors can have different messages and highlight extents.
+The 374,730-byte table and the Rust error seeds are covered. Snapshot 007
+provides the error location, width and reason. The matching shared
+diagnostic module formats the context. Earlier synthetic offset tests
+now use full reference answers for the same tokens, including malformed
+radices, nested arrays and duplicate keys. The growth parser treats a
+date or time as its normalized string for duplicates and retention.
+Calendar metadata remains typed. Both text and typed paths use the K
+calendar renderer, including for comparisons against quoted reasons.
 No Exact3 workspace dependency was reimplemented.
 
 The batch format escapes control bytes in paths. The Rust adapter replays
@@ -123,3 +129,34 @@ all three pairs. This shared-host observation does not measure table parsing.
 | 21378291 | 28899709 | 276000 |
 | 25911166 | 27233375 | 276000 |
 | 20567291 | 29247250 | 276000 |
+
+## Update 7
+
+The generator now runs another million TOML comparisons with malformed
+values, repeated fields, Unicode paths, control characters, multiple
+headers and CRLF. It compares the whole error string. The typed test
+passes metadata with both zero signs, both infinities, a NaN with a
+payload and the smallest positive subnormal. Direct inspection of K's
+ingested values checks all 64 bits. Typed and textual inputs include
+growth reasons that compare equal after calendar conversion.
+
+Compiler 3214567e sampled four edited implementation files. See
+`oracle/u7-faults.tsv`. The first pass refused 149 of 160 mutations.
+A cursor mutation at api.lsrk line 46 timed out and earns no credit.
+New tests refused eight survivors in isolation. Two changes are
+equivalent on supported inputs, as recorded in mutation-survivors.tsv.
+Unedited modules retain their recorded sweeps in oracle/audit-faults.tsv
+(2f0700f0). The intervening round 3 sample used 9d7587d8.
+
+### Source counting on 3214567e
+
+The clean archive's native release harness ran in `bench` mode on the
+shared host. Each sample counted source.rs 2,000 times per implementation,
+yielding 276,000 lines each time. The process running both implementations
+peaked at 2,244,608 bytes RSS. K also checks UTF-8 in this workload.
+
+| Rust ns | K ns |
+|---:|---:|
+| 29674750 | 71351334 |
+| 25864750 | 78470958 |
+| 30194041 | 73791875 |

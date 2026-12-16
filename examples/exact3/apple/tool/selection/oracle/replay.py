@@ -28,6 +28,7 @@ import subprocess
 import tempfile
 import sys
 sys.path.append(str(Path(__file__).resolve().parents[2] / 'oracle'))
+import native_report
 from projections import declarations, selected
 
 ROOTS = ["SceneImageView", "ImageLoader", "ImageDecodeScheduler", "ImageDiskCache",
@@ -323,16 +324,10 @@ def replay(folder, program, data):
     env = os.environ.copy()
     if env.get("AT_SDKROOT"):
         env["SDKROOT"] = env["AT_SDKROOT"]
-    result = subprocess.run([env["LASER"], "test", path.name], cwd=folder, env=env,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    (folder / "native.log").write_text(result.stdout)
-    print(result.stdout[:950], flush=True)
-    if result.returncode or "3-arm parity" not in result.stdout:
-        raise SystemExit(1)
-    passed, total = map(int, re.search(r"(\d+)/(\d+) passed", result.stdout).groups())
-    if passed != total or total != len(data)+6:
-        raise SystemExit(1)
+    passed = native_report.run(folder, env, path.name, len(data) + 6)
+    print(path.name, passed, "passed on all three arms", flush=True)
     return passed
+
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as tmp:

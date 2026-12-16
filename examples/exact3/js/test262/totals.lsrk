@@ -1,0 +1,372 @@
+from "shared.lsrk" import T262Span, T262Row
+@export_abi
+pub fn t262_directory(s: Slice[u8]) -> u64:
+	var lo: u32=0
+	if t262_at(s:,p: 0,word: b"test/"): lo=5
+	let first=t262_byte(s:,p: lo,ch: 47)
+	var hi=first
+	if first<s.len:
+		let second=t262_byte(s:,p: first+1,ch: 47)
+		if second-first<4 or not s.eq_at(second-3,b".js"): hi=second
+	return (as_u64(lo)<<32)|as_u64(hi)
+
+fn t262_chars(s: Slice[u8]) -> u32:
+	var n: u32=0
+	for i in 0..<s.len:
+		if (s[i]&192)!=128: n+=1
+	return n
+
+// Quote closing emits both the ellipsis and delimiter before the length check.
+@export_abi
+pub fn t262_reason(tag: u32, code,text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if tag<2: return -1
+	var n: u32=0
+	var count: u32=0
+	if tag==2: n=t262_put(edit dst:,pos: 0,s: b"failed: ")
+	if tag==3:
+		n=t262_put(edit dst:,pos: 0,s: b"refused ")
+		n=t262_put(edit dst:,pos: n,s: code)
+		n=t262_put(edit dst:,pos: n,s: b": ")
+	if tag==4: n=t262_put(edit dst:,pos: 0,s: b"trapped: ")
+	if tag==5: n=t262_put(edit dst:,pos: 0,s: b"timed out")
+	if tag==6:
+		n=t262_put(edit dst:,pos: 0,s: b"unsupported: ")
+		n=t262_put(edit dst:,pos: n,s: text)
+	if n==0xffffffff: return -2
+	if tag>=5: return as_i64(t262_right(s: dst,lo: 0,hi: n))
+	count=t262_chars(dst.take(n))
+	var quoted: u32=0
+	var p: u32=0
+	while p<text.len:
+		let x=base_scalar(s: text,at: p)
+		let c=as_u32(x)
+		let q=as_u32(x>>32)
+		if quoted!=0:
+			if c==quoted:
+				n=t262_put(edit dst:,pos: n,s: b"\xe2\x80\xa6")
+				n=t262_put(edit dst:,pos: n,s: text.take(q).tail(p))
+				quoted=0
+				count+=2
+		else:
+			if c==34 or c==39 or c==96: quoted=c
+			if c>=48 and c<=57:
+				if dst[n-1]!=78:
+					n=t262_put(edit dst:,pos: n,s: b"N")
+					count+=1
+			else if base_whitespace(c) or base_control(c):
+				if dst[n-1]!=32:
+					n=t262_put(edit dst:,pos: n,s: b" ")
+					count+=1
+			else:
+				n=t262_put(edit dst:,pos: n,s: text.take(q).tail(p))
+				count+=1
+		if n==0xffffffff: return -2
+		if count>=140: break
+		p=q
+	return as_i64(t262_right(s: dst,lo: 0,hi: n))
+
+// The order vector indexes names by their exclusive end offsets. Sort
+// the indices, never the bytes. A max heap needs no second permutation.
+fn t262_less(data: Slice[u8],ends: Slice[u32], i,j: u32) -> bool:
+	return base_compare(a:data.take(ends[i+1]).tail(ends[i]),b:data.take(ends[j+1]).tail(ends[j]))<0
+
+fn t262_sift(data: Slice[u8],ends: Slice[u32],edit ids: Slice[u32],start,n: u32) -> unit:
+	facets fuel
+	var p=start
+	while p<n/2:
+		var child=(p*2)+1
+		if child+1<n and t262_less(data:,ends:,i: ids[child],j: ids[child+1]): child+=1
+		let v=ids[p]
+		if not t262_less(data:,ends:,i: v,j: ids[child]): break
+		ids[p]=ids[child]
+		ids[child]=v
+		p=child
+	return
+
+@export_abi
+pub fn t262_names_digest(data: Slice[u8],ends: Slice[u32],edit ids: Slice[u32],edit buf: Slice[u8],edit dst: Slice[u8]) -> bool:
+	if ends.len==0 or ends[0]!=0: return false
+	let n=ends.len-1
+	if ends[n]!=data.len or n>ids.len or dst.len<16: return false
+	if buf.len<data.len or buf.len-data.len<n: return false
+	for i in 0..<n:
+		if ends[i]>ends[i+1]: return false
+		ids[i]=i
+	for i in 0..<n/2:
+		t262_sift(data:,ends:,edit ids:,start: (n/2)-1-i,n:)
+	for i in 0..<n:
+		let last=n-1-i
+		let tmp=ids[last]
+		ids[last]=ids[0]
+		ids[0]=tmp
+		t262_sift(data:,ends:,edit ids:,start: 0,n: last)
+	var p: u32=0
+	for j in 0..<n:
+		let v=ids[j]
+		p=t262_put(edit dst: buf,pos: p,s: data.take(ends[v+1]).tail(ends[v]))
+		buf[p]=10
+		p+=1
+	var h: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s:buf.take(p),edit dst:h.as_mut_slice())!=32: return false
+	return base_hex(s:h.as_slice().take(8),edit dst:)==16
+
+@export_abi
+pub fn t262_add(edit counts: Slice[u64], tag: u32) -> u32:
+	if counts.len!=7 or tag>=7: return 3
+	counts[tag]=counts[tag]+%1
+	if tag<2: return tag
+	return 2
+
+@export_abi
+pub fn t262_counted(counts: Slice[u64]) -> u64:
+	var total: u64=0
+	for i in 0..<counts.len: total=total+%counts[i]
+	return total
+
+@export_abi
+pub fn t262_fields(counts: Slice[u64], passed,strict: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var n: u32=0
+	for i in 0..<counts.len:
+		n=t262_dec(edit dst:,pos: n,value: counts[i])
+		n=t262_put(edit dst:,pos: n,s: b" ")
+	n=t262_put(edit dst:,pos: n,s: passed)
+	n=t262_put(edit dst:,pos: n,s: b" ")
+	return t262_put(edit dst:,pos: n,s: strict)
+
+fn t262_number(s: Slice[u8]) -> u64:
+	var p: u32=0
+	if s.len>0 and s[0]==43: p=1
+	var x: u64=0
+	for i in p..<s.len:
+		if not t262_digit(s[i]): return 0
+		let d=as_u64(s[i]-48)
+		if x>(18446744073709551615-d)/10: return 0
+		x=(x*10)+d
+	return x
+
+// Split once per ledger line. Output pairs are validated source ranges.
+@export_abi
+pub fn t262_tokens(s: Slice[u8],edit spans: Slice[u32]) -> u32:
+	facets fuel
+	if s.len>0 and s[0]==35: return 0
+	var n: u32=0
+	var p: u32=0
+	while p<s.len:
+		p=t262_left(s:,p:)
+		if p==s.len: break
+		if spans.len-n<2: return 0xffffffff
+		spans[n]=p
+		while p<s.len:
+			let x=base_scalar(s:,at:p)
+			if base_whitespace(as_u32(x)): break
+			p=as_u32(x>>32)
+		spans[n+1]=p
+		n+=2
+	return n
+
+@export_abi
+pub fn t262_compare(dir,want,got: Slice[u8],has_want,has_got: bool,edit dst: Slice[u8]) -> u32:
+	if has_want and has_got and t262_eq(a:want,b:got): return 0
+	var n=t262_put(edit dst:,pos:0,s:dir)
+	if not has_want: return t262_put(edit dst:,pos:n,s:b": not in the ledger; record it")
+	if not has_got: return t262_put(edit dst:,pos:n,s:b": in the ledger, absent from the run")
+	var a: u32=0
+	var b: u32=0
+	var fell=false
+	var same=true
+	for i in 0..<7:
+		let c=t262_byte(s:want,p:a,ch:32)
+		let d=t262_byte(s:got,p:b,ch:32)
+		let old=want.take(c).tail(a)
+		let now=got.take(d).tail(b)
+		if not t262_eq(a:old,b:now): same=false
+		if i<2 and t262_number(now)<t262_number(old): fell=true
+		a=t262_next(s:want,lf:c)
+		b=t262_next(s:got,lf:d)
+	if fell:
+		n=t262_put(edit dst:,pos:n,s:b": passed fell: ledger ")
+	else if same:
+		n=t262_put(edit dst:,pos:n,s:b": same counts, other files pass: ledger ")
+	else:
+		n=t262_put(edit dst:,pos:n,s:b": changed: ledger ")
+	n=t262_put(edit dst:,pos:n,s:want)
+	n=t262_put(edit dst:,pos:n,s:b", run ")
+	return t262_put(edit dst:,pos:n,s:got)
+
+@export_abi
+pub fn t262_header(engine: Slice[u8],table: bool,edit dst: Slice[u8]) -> u32:
+	if table: return t262_put(edit dst:,pos:0,s:b"| Directory | Tests | passed | passed-strict | failed | refused | trapped | timed-out | unsupported | Pass % |\x0a|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|\x0a")
+	var n=t262_put(edit dst:,pos:0,s:b"# Test262 states per directory for ")
+	n=t262_put(edit dst:,pos:n,s:engine)
+	return t262_put(edit dst:,pos:n,s:b": passed passed-strict failed refused trapped timed-out unsupported, then the digests of the passed and the passed-strict file names (js/test262/README.md)\x0a")
+
+fn t262_float(x: u64) -> f64:
+	return (u32_to_f64(as_u32(x>>32))*4294967296.0)+u32_to_f64(as_u32(x))
+
+// Multiply the significand by ten before rounding. A second float
+// multiplication can round a value just below the midpoint onto it.
+fn t262_pct(pass,total: u64) -> u64:
+	if total==0: return 0
+	let bits=f64_to_bits((100.0*t262_float(pass))/t262_float(total))
+	let shift=1075-as_u32(bits>>52)
+	if shift>=58: return 0
+	let product=((bits&0xfffffffffffff)|0x10000000000000)*10
+	let value=product>>shift
+	let rem=product-(value<<shift)
+	let half=as_u64(1)<<(shift-1)
+	if rem>half or (rem==half and value%2==1): return value+1
+	return value
+
+@export_abi
+pub fn t262_row(dir: Slice[u8],counts: Slice[u64],edit dst: Slice[u8]) -> u32:
+	if counts.len!=7: return 0xffffffff
+	let total=t262_counted(counts)
+	let pass=counts[0]+%counts[1]
+	let selected=total-%counts[6]
+	var n=t262_put(edit dst:,pos:0,s:b"| ")
+	n=t262_put(edit dst:,pos:n,s:dir)
+	n=t262_put(edit dst:,pos:n,s:b" | ")
+	n=t262_dec(edit dst:,pos:n,value:total)
+	for i in 0..<7:
+		n=t262_put(edit dst:,pos:n,s:b" | ")
+		n=t262_dec(edit dst:,pos:n,value:counts[i])
+	n=t262_put(edit dst:,pos:n,s:b" | ")
+	if selected!=0:
+		let bits=f64_to_bits((100.0*t262_float(pass))/t262_float(selected))
+		if (bits>>52)>=1075:
+			n=t262_integral_pct(bits:,edit dst:,pos:n)
+			return t262_put(edit dst:,pos:n,s:b".0 |\x0a")
+	let pct=t262_pct(pass:,total:selected)
+	n=t262_dec(edit dst:,pos:n,value:pct/10)
+	n=t262_put(edit dst:,pos:n,s:b".")
+	n=t262_dec(edit dst:,pos:n,value:pct%10)
+	return t262_put(edit dst:,pos:n,s:b" |\x0a")
+
+@export_abi
+pub fn t262_rank(a,b: Slice[u8],x,y: u64) -> i32:
+	if x>y: return -1
+	if x<y: return 1
+	return base_compare(a:,b:)
+
+@export_abi
+pub fn t262_area(dir: Slice[u8]) -> u32:
+	return t262_byte(s:dir,p:0,ch:47)
+
+@export_abi
+pub fn t262_merge(edit totals: Slice[u64],row: Slice[u64]) -> bool:
+	if totals.len!=7 or row.len!=7: return false
+	for i in 0..<7:
+		if row[i]>0xffffffffffffffff-totals[i]: return false
+	for i in 0..<7: totals[i]+=row[i]
+	return true
+
+// Encode line boundaries separately from payload text. The end of the
+// directory key is the start of the normalized fields.
+@export_abi
+pub fn t262_line(dir,fields: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var n=t262_put(edit dst:,pos:0,s:dir)
+	n=t262_put(edit dst:,pos:n,s:b" ")
+	n=t262_put(edit dst:,pos:n,s:fields)
+	return t262_put(edit dst:,pos:n,s:b"\x0a")
+
+@export_abi
+pub fn t262_ledger_read(s: Slice[u8],edit temp: Slice[u32],edit data: Slice[u8],edit rows: Slice[T262Row]) -> u32:
+	facets fuel
+	var p: u32=0
+	var n: u32=0
+	var count: u32=0
+	while p<s.len:
+		let lf=t262_byte(s:,p:,ch:10)
+		let line=s.take(t262_end(s:,p:,lf:)).tail(p)
+		p=t262_next(s:,lf:)
+		let len=t262_tokens(s:line,edit spans:temp)
+		if len==0: continue
+		if len==0xffffffff or count>=rows.len: return 0xffffffff
+		let begin=n
+		n=t262_put(edit dst:data,pos:n,s:line.take(temp[1]).tail(temp[0]))
+		let end=n
+		for j in 1..<len/2:
+			if j!=1: n=t262_put(edit dst:data,pos:n,s:b" ")
+			n=t262_put(edit dst:data,pos:n,s:line.take(temp[(2*j)+1]).tail(temp[2*j]))
+		if n==0xffffffff: return n
+		rows[count]=T262Row(key:T262Span(lo:begin,hi:end),tag:n)
+		count+=1
+	return count
+
+// Inputs from the public directory map are already in key order.
+// Duplicate expected lines use the last value. After the merge the
+// prefix of order lists only directories missing from the current run.
+@export_abi
+pub fn t262_ledger_plan(data: Slice[u8],expected: Slice[T262Row],keys: Slice[u8],actual: Slice[T262Row],edit order: Slice[u32],edit hits: Slice[u32]) -> u32:
+	facets fuel
+	if hits.len<actual.len: return 0xffffffff
+	var unused: FixedArray[u64,1]=fixed_new()
+	if not t262_order(data:,rows:expected,values:unused.as_slice(),mode:0,edit ids:order): return 0xffffffff
+	for i in 0..<actual.len: hits[i]=0xffffffff
+	var i: u32=0
+	var j: u32=0
+	var missing: u32=0
+	while i<expected.len:
+		let span=expected[order[i]].key
+		let name=data.take(span.hi).tail(span.lo)
+		i+=1
+		if i<expected.len:
+			let next=expected[order[i]].key
+			if t262_eq(a:name,b:data.take(next.hi).tail(next.lo)): continue
+		var match_key=false
+		while j<actual.len:
+			let current=actual[j].key
+			let cmp=base_compare(a:name,b:keys.take(current.hi).tail(current.lo))
+			if cmp<0: break
+			if cmp==0:
+				hits[j]=order[i-1]
+				match_key=true
+			j+=1
+			if match_key: break
+		if not match_key:
+			order[missing]=order[i-1]
+			missing+=1
+	return missing
+
+// Counters follow the caller's arithmetic profile. Check before writing
+// so a trapped increment leaves the previous value visible.
+@export_abi
+pub fn t262_increment(value: u64,checked: bool) -> u64:
+	if checked: return value+1
+	return value+%1
+
+// A wrapped denominator may be tiny. Above 2^52 the floating value
+// is integral, but may already exceed u64. Double decimal digits.
+fn t262_integral_pct(bits: u64,edit dst: Slice[u8],pos: u32) -> u32:
+	var digits: FixedArray[u8,24]=fixed_new()
+	var x=(bits&0xfffffffffffff)|0x10000000000000
+	for i in 0..<24:
+		digits[23-i]=as_u8(x%10)
+		x=x/10
+	let shift=as_u32(bits>>52)-1075
+	for i in 0..<shift:
+		var carry: u8=0
+		for j in 0..<24:
+			let d=(digits[23-j]*2)+carry
+			digits[23-j]=d%10
+			carry=d/10
+	var start: u32=0
+	for i in 0..<24:
+		if digits[i]==0 and i==start: start+=1
+		digits[i]+=48
+	return t262_put(edit dst:,pos:,s:digits.as_slice().tail(start))
+
+@export_abi
+pub fn t262_sum(values: Slice[u64],checked: bool) -> u64:
+	if not checked: return t262_counted(values)
+	var n: u64=0
+	for i in 0..<values.len: n+=values[i]
+	return n
+
+@export_abi
+pub fn t262_accumulate(edit totals: Slice[u64],row: Slice[u64],checked: bool) -> bool:
+	if totals.len!=7 or row.len!=7: return false
+	if checked: return t262_merge(edit totals:,row:)
+	for i in 0..<7: totals[i]=totals[i]+%row[i]
+	return true

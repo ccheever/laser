@@ -6,6 +6,25 @@ tree = here.parent
 core = tree.parent
 laser = os.environ["LASER"]
 mode = sys.argv[1]
+# The compiler that runs is the one the receipt names (R3). Its own version
+# line gives the hash; K_PIN must name the same one, and so must LASER_PIN
+# and $KPORT/compiler-pin wherever they exist. No source is optional for
+# the binary and K_PIN, and the receipt lists every source compared.
+def installed():
+    out = subprocess.run([laser,"--version"],stdout=subprocess.PIPE,text=True,check=True).stdout
+    found = re.findall(r"\bgit=([0-9a-f]{40})\b",out)
+    assert len(found)==1, out
+    return found[0]
+def pins():
+    named = {"laser --version": installed(), "K_PIN": os.environ["K_PIN"]}
+    if os.environ.get("LASER_PIN"):
+        named["LASER_PIN"] = os.environ["LASER_PIN"]
+    pin = Path(os.environ["KPORT"])/"compiler-pin" if os.environ.get("KPORT") else None
+    if pin and pin.is_file():
+        named["$KPORT/compiler-pin"] = pin.read_text().strip()
+    assert len(set(named.values()))==1, named
+    return named
+compiler_sources = pins()
 log = []
 def run(*cmd, cwd=None, save=None):
     line = " ".join(str(s).replace(str(Path.cwd()),".").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR") for s in cmd if not str(s).startswith("-Ldependency")).replace(laser, "laser").replace(str(here), "oracle")
@@ -21,7 +40,9 @@ def run(*cmd, cwd=None, save=None):
 
 def sources(folder, manifest="join"):
     return "".join((folder/p).read_text().rstrip()+"\n" for p in (folder/manifest).read_text().splitlines() if p)
-pre = sources(core,"base/join")+sources(core,"base/data.join")+sources(core/"world")+sources(core/"pose")
+sys.path.insert(0, str(here))
+from replay import look
+pre = sources(core,"base/join")+sources(core,"base/data.join")+look(core)+sources(core/"world")+sources(core/"pose")
 source = sources(tree)
 full = pre+source
 names = re.findall(r"^(?:pub )?(?:fn|record|sum|const|owner) (\w+)",full,re.M)
@@ -45,10 +66,9 @@ for target in ["native64","wasm32"]:
     run(laser,"build","tree.lsrk",opt,"--release","--lean",*args,save=target+".log")
 if mode=="build":
     sys.exit(0)
-pin = Path(os.getenv("KPORT","."))/"compiler-pin"
 receipt = dict(host=platform.platform(),
     exact3=os.environ["EXACT3_PIN"],
-    compiler=os.environ["K_PIN"],
+    compiler=os.environ["K_PIN"],compiler_sources=sorted(compiler_sources),
     joined_sha256=hashlib.sha256(full.encode()).hexdigest(),rung1=dict(commands=log.copy(),sites=lean))
 log.clear()
 game = Path(os.environ["RUST_TREE"])/"game"
@@ -110,8 +130,13 @@ tests, replayed=assemble(tree, core, vectors)
 Path("before").write_text(pre)
 Path("after").write_text(tests)
 Path("tests.lsrk").write_text(full+tests)
-output=run(laser,"test","tests.lsrk","--target=native64",save="tests.log")
-print(output[-500:])
+from replay import passes
+count=tests.count("pub fn test_gc_")
+line="laser test tests.lsrk --target=native64 --json --native-timeout-ms 3600000"
+print(line, flush=True)
+log.append(line)
+assert passes(laser,"tests.lsrk",Path.cwd(),count)
+print(f"{count}/{count} replay tests passed in three arms", flush=True)
 edits=[
     ("dead","r.rule=1","r.rule=4"),
     ("loans","if rows.len%7!=0 or seen.len<n:","if false:"),
@@ -146,7 +171,7 @@ edits=[
     ("queue","if mark and moved[0]>=moved.len-1: return full", "if mark and moved[0]>=moved.len-1: return r"),
     ("movement","let n=moved[0]+1","let n=moved[0]"),
     ("wrap","if r.serial==0: r.serial=1","if r.serial==0: r.serial=2"),
-    ("stale","if not alive or slot.len==0:", "if slot.len==0:"),
+    ("stale","if alive and as_u64(index)<len: r.some=1", "if as_u64(index)<len: r.some=1"),
     ("revision","return since<started","return since<=started"),
     ("reset","return GcTreeStartOver(serial: 0, clear: 1)","return GcTreeStartOver(serial: 0, clear: 0)"),
     ("stored","flags=flags|9","flags=flags|8"),
@@ -188,6 +213,10 @@ edits=[
     ("observe","if not observed: return c","if observed: return c"),
     ("runerror","r.offset=bytes.len&0xfffffffc","r.offset=bytes.len"),
     ("digits","buf[at]=118","buf[at]=117"),
+    # The audit's presence mutants b3, b5 and b6 (AUDIT.md, G1).
+    ("audit_b3","if (some&2)!=0 and front==back:","if front==back:"),
+    ("audit_b5","some: 3|(gc_tree_bit(some:, bit: 4)<<2))","some: 3)"),
+    ("audit_b6","if (some&1)!=0:\n\t\tpath[depth*2]=previous","if previous!=GC_TREE_NONE:\n\t\tpath[depth*2]=previous"),
 ]
 cases=[]
 for name,opts,part in [("wide",["--test","suite"],"hier::"),("unit",["--lib"],"hier_tests::")]:
@@ -197,19 +226,15 @@ assert sorted(cases)==(here/"cases.txt").read_text().splitlines()
 from mutate import check, survivors
 edits.extend(survivors(here))
 check(laser,full,tests,edits)
-count=tests.count("pub fn test_gc_")
-assert f"{count}/{count} passed" in output
 receipt["rung2"]=dict(
-    commands=log+["laser test mutants.lsrk --target=native64"],reference_cases=len(cases),
+    commands=log+["laser test mutants.lsrk --target=native64 --json --native-timeout-ms 3600000"],reference_cases=len(cases),
     generated=generated,wasm_cursors=len(rows),**replayed,
     mutants=[e[0] for e in edits],tests=count,
     vectors_sha256=hashlib.sha256(Path("vectors.txt").read_bytes()).hexdigest(),
     test_join_sha256=hashlib.sha256(Path("tests.lsrk").read_bytes()).hexdigest())
-# The receipt names the compiler the environment pins (R3). Where the
-# host also records the installed compiler, they must agree.
-assert receipt["compiler"]==os.environ.get("LASER_PIN",receipt["compiler"])
-if pin.is_file():
-    assert receipt["compiler"]==pin.read_text().strip()
+# The same compiler, by every source, at the end as at the start: a pin
+# that moves during the run fails it.
+assert pins()==compiler_sources and receipt["compiler"]==compiler_sources["laser --version"]
 Path("replay.json").write_text(json.dumps(receipt,indent=2)+"\n")
 if mode=="replay":
     sys.exit(0)

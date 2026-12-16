@@ -1,0 +1,38 @@
+from "vendor/shared/source_path.lsrk" import SesSourcePath
+from "vendor/shared/source_index.lsrk" import SesSourceIndex, ses_index_find, ses_index_same
+
+// Unix PathBuf::join preserves the original bytes, even redundant slashes
+// and non-UTF-8 components. A leading slash discards the whole base.
+pub fn sw_join_path(app, file: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var prefix=app.len
+	if file.len!=0 and file[0]==47: prefix=0
+	if prefix>dst.len or file.len>dst.len-prefix: return -1
+	let separator=prefix!=0 and app[prefix-1]!=47
+	if separator and file.len==dst.len-prefix: return -1
+	for i in 0..<prefix: dst[i]=app[i]
+	if separator:
+		dst[prefix]=47
+		prefix+=1
+	for i in 0..<file.len: dst[prefix+i]=file[i]
+	return as_i64(prefix+file.len)
+
+// Use the same component comparison as session's authored source index.
+// An absent path is distinct from an empty one.
+pub fn sw_selected_path(present: bool, path, selected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return present and ses_index_same(left: path,right: selected)
+
+// Only the first equal source is replaced. A design change drops the
+// first overlay and preserves the remaining rows in their original order.
+pub fn sw_overlay_paths(design: bool, paths: Slice[SesSourcePath], pool, target: Slice[u8], edit matches: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if matches.len<paths.len: return -2
+	let index=SesSourceIndex(count: paths.len,used: pool.len)
+	var rank: u32=0
+	if not design:
+		rank=ses_index_find(index:,rows: paths,bytes: pool,key: target)
+	for i in 0..<paths.len:
+		matches[i]=0
+		if rank==i+1: matches[i]=1
+	return sw_overlays(design:,same_path: matches.take(paths.len),edit rows:)

@@ -1,0 +1,27 @@
+
+pub fn test_cp_rows_walk() -> u32:
+	facets fuel
+	var state: FixedArray[u64,10]=fixed_new()
+	var a: FixedArray[u64,2]=fixed_new()
+	a[0]=4294967296
+	a[1]=8
+	let path=b"ab"
+	if cp_rows_walk(search: true, reply: 0, parent: 9, path:, key: b"", slots: a.as_slice(), edit work: state.as_mut_slice())!=1 or state[3]!=8 or state[2]!=9: return 1
+	if cp_rows_walk(search: true, reply: 1, parent: 0, path:, key: b"q", slots: a.as_slice(), edit work: state.as_mut_slice())!=1 or state[3]!=4294967296: return 2
+	if cp_rows_walk(search: true, reply: 1, parent: 0, path:, key: b"a", slots: a.as_slice(), edit work: state.as_mut_slice())!=2: return 3
+	if cp_rows_walk(search: true, reply: 2, parent: 0, path:, key: b"", slots: a.as_slice(), edit work: state.as_mut_slice())!=1 or state[2]!=4294967296: return 4
+	if cp_rows_walk(search: true, reply: 3, parent: 0, path:, key: b"", slots: a.as_slice(), edit work: state.as_mut_slice())!=1: return 5
+	if cp_rows_walk(search: true, reply: 1, parent: 0, path:, key: path, slots: a.as_slice(), edit work: state.as_mut_slice())!=3 or state[3]!=4294967296: return 6
+	if cp_rows_walk(search: false, reply: 0, parent: 9, path:, key: b"", slots: a.as_slice(), edit work: state.as_mut_slice())!=2 or state[3]!=4294967296: return 7
+	if cp_rows_walk(search: false, reply: 2, parent: 0, path:, key: b"", slots: a.as_slice(), edit work: state.as_mut_slice())!=5: return 8
+	a[0]=5
+	if cp_rows_walk(search: false, reply: 2, parent: 0, path:, key: b"", slots: a.as_slice().take(1), edit work: state.as_mut_slice())!=2 or state[3]!=8: return 9
+	if cp_rows_walk(search: false, reply: 2, parent: 0, path:, key: b"", slots: a.as_slice().take(0), edit work: state.as_mut_slice())!=2 or state[3]!=5: return 10
+	if cp_rows_walk(search: false, reply: 2, parent: 0, path:, key: b"", slots: a.as_slice().take(0), edit work: state.as_mut_slice())!=0: return 11
+	if cp_rows_walk(search: false, reply: 1, parent: 0, path:, key: b"", slots: a.as_slice(), edit work: state.as_mut_slice())!=4: return 12
+	if cp_rows_walk(search: true, reply: 0, parent: 0, path: b"\xff", key: b"", slots: a.as_slice(), edit work: state.as_mut_slice())!=4: return 13
+	if cp_rows_walk(search: true, reply: 0, parent: 0, path:, key: b"", slots: a.as_slice().take(0), edit work: state.as_mut_slice().take_mut(4))!=0: return 14
+	if cp_rows_walk(search: true, reply: 4, parent: 0, path:, key: b"", slots: a.as_slice(), edit work: state.as_mut_slice())!=4: return 15
+	state[1]=4
+	if cp_rows_walk(search: false, reply: 2, parent: 0, path:, key: b"", slots: a.as_slice().take(0), edit work: state.as_mut_slice())!=4: return 16
+	return 0

@@ -43,6 +43,9 @@
     "refused": 36,
     "SURVIVED": 4
   },
+  "themes/literal.lsrk": {
+    "refused": 17
+  },
   "themes/memo.lsrk": {
     "refused": 39,
     "SURVIVED": 1
@@ -57,6 +60,9 @@
   "themes/owners.lsrk": {
     "refused": 34,
     "SURVIVED": 6
+  },
+  "themes/pack_axis.lsrk": {
+    "refused": 17
   },
   "themes/package.lsrk": {
     "refused": 38,
@@ -74,6 +80,10 @@
   },
   "themes/reasons.lsrk": {
     "refused": 40
+  },
+  "themes/replies.lsrk": {
+    "refused": 36,
+    "SURVIVED": 4
   },
   "themes/requests.lsrk": {
     "refused": 40
@@ -96,6 +106,10 @@
     "SURVIVED": 6
   },
   "themes/shadow.lsrk": {
+    "refused": 39,
+    "SURVIVED": 1
+  },
+  "themes/sheet.lsrk": {
     "refused": 39,
     "SURVIVED": 1
   },

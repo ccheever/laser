@@ -4,7 +4,8 @@ cd "$(dirname "$0")"
 : "${EXACT3_PIN:?set the Exact3 revision}" "${K_PIN:?set the Laser revision}"
 : "${LASER:?set the K compiler}" "${LASER_LEAN_CHECK:?set the Lean checker}"
 : "${CARGO_TARGET_DIR:?set the Cargo output directory}" "${LASER_CACHE_DIR:?set the Laser cache}"
-export CARGO_PROFILE_RELEASE_LTO=false
+export CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
+export CARGO_PROFILE_TEST_OVERFLOW_CHECKS="${CARGO_PROFILE_TEST_OVERFLOW_CHECKS:-true}"
 export SS_INTEGRATION_TARGET="$CARGO_TARGET_DIR"
 export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/sdui-server"
 export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?set RUST_TREE}}"

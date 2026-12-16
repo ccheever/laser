@@ -1,0 +1,67 @@
+from "records.lsrk" import PlanValue, PlanValuesSlot, PlanRange
+from "values.lsrk" import plan_value_unit, plan_value_number, plan_value_list, plan_value_record, plan_value_some, plan_value_tag, plan_items_ptr_eq, plan_items_strong_count, plan_items_as_slice, plan_value_release, plan_value_str, plan_value_str_strong_count, plan_value_same_str
+from "value_loan_types.lsrk" import CpValueLoan
+from "value_loans.lsrk" import cp_loan_write, cp_loan_get, cp_loan_clone, cp_loans_clear
+
+pub fn test_cp_nonfinite_child() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var loans: Arena[CpValueLoan]=arena_new(0)
+	var items: Arena[PlanValue]=arena_new(0)
+	let nan=plan_value_number(bits: 0x7ff8000000000034)
+	if not items.push(nan) or not items.push(plan_value_number(bits: 0x8000000000000000)): return false
+	let list=plan_value_list(edit slots:, edit cells:, src: items)
+	if plan_value_tag(list)!=6 or plan_items_strong_count(slots:, v: list)!=1: return false
+	if not cp_loan_write(edit loans:, edit slots:, cells:, index: 0, slot: 77, present: true, value: list): return false
+	if plan_items_strong_count(slots:, v: list)!=2: return false
+	if not plan_value_release(edit slots:, cells:, v: list): return false
+	var v=plan_value_unit()
+	if not cp_loan_get(loans:, index: 0, slot: 77, edit value: v): return false
+	if not plan_items_ptr_eq(a: list, b: v) or plan_items_strong_count(slots:, v:)!=1: return false
+	if not cp_loan_write(edit loans:, edit slots:, cells:, index: 0, slot: 77, present: true, value: v): return false
+	if loans.len!=1 or plan_items_strong_count(slots:, v:)!=1: return false
+	var clone=plan_value_unit()
+	if not cp_loan_clone(loans:, edit slots:, index: 0, slot: 77, edit value: clone): return false
+	if not plan_items_ptr_eq(a: clone, b: v) or plan_items_strong_count(slots:, v:)!=2: return false
+	if not cp_loans_clear(edit loans:, edit slots:, cells:) or loans.len!=0: return false
+	let span=plan_items_as_slice(slots:, v: clone)
+	if span.len!=2 or cells.at(span.start).payload!=nan.payload or cells.at(span.start+1).payload!=0x8000000000000000: return false
+	if not plan_value_release(edit slots:, cells:, v: clone): return false
+	if cp_loan_write(edit loans:, edit slots:, cells:, index: 0, slot: 77, present: true, value: list): return false
+	return loans.len==0
+
+pub fn test_cp_loan_replacement() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var loans: Arena[CpValueLoan]=arena_new(0)
+	var tiny: Arena[CpValueLoan]=arena_new(1)
+	var items: Arena[PlanValue]=arena_new(0)
+	let s=plan_value_str(edit slots:, edit cells:, s: b"committed root before settlement")
+	let opt=plan_value_some(edit slots:, edit cells:, child: s)
+	if not items.push(opt): return false
+	let rec=plan_value_record(edit slots:, edit cells:, src: items)
+	if not plan_value_release(edit slots:, cells:, v: opt): return false
+	if plan_value_str_strong_count(slots:, v: s)!=2: return false
+	if cp_loan_write(edit loans: tiny, edit slots:, cells:, index: 0, slot: 1, present: true, value: rec): return false
+	if plan_items_strong_count(slots:, v: rec)!=1: return false
+	if cp_loan_write(edit loans:, edit slots:, cells:, index: 1, slot: 1, present: true, value: rec): return false
+	if not cp_loan_write(edit loans:, edit slots:, cells:, index: 0, slot: 1, present: false, value: rec): return false
+	if not cp_loan_write(edit loans:, edit slots:, cells:, index: 1, slot: 0xffffffff, present: true, value: rec): return false
+	if plan_items_strong_count(slots:, v: rec)!=2: return false
+	var result=plan_value_unit()
+	if cp_loan_get(loans:, index: 0, slot: 1, edit value: result): return false
+	if cp_loan_get(loans:, index: 1, slot: 0, edit value: result): return false
+	if cp_loan_clone(loans:, edit slots:, index: 2, slot: 0, edit value: result): return false
+	if cp_loan_write(edit loans:, edit slots:, cells:, index: 1, slot: 1, present: true, value: s): return false
+	if plan_value_tag(result)!=4: return false
+	if not plan_value_release(edit slots:, cells:, v: rec): return false
+	if not cp_loan_write(edit loans:, edit slots:, cells:, index: 1, slot: 0xffffffff, present: true, value: s): return false
+	if not cp_loan_get(loans:, index: 1, slot: 0xffffffff, edit value: result): return false
+	if not plan_value_same_str(a: result, b: s) or plan_value_str_strong_count(slots:, v: s)!=2: return false
+	if not cp_loan_write(edit loans:, edit slots:, cells:, index: 1, slot: 0xffffffff, present: false, value: rec): return false
+	if not cp_loan_write(edit loans:, edit slots:, cells:, index: 0, slot: 1, present: true, value: s): return false
+	if not cp_loans_clear(edit loans:, edit slots:, cells:) or loans.len!=0: return false
+	if plan_value_str_strong_count(slots:, v: s)!=1: return false
+	return plan_value_release(edit slots:, cells:, v: s)

@@ -1,0 +1,10 @@
+pub fn test_ga_host() -> bool:
+	facets fuel
+	let d=ga_host_data
+	var seq=ga_sequence(seq: 0, opening: true)
+	for i in 0..<d.len/12:
+		let p=i*12
+		let dropped=ga_output(count: as_u32(d[p]), dropped: as_u64(d[p+1]))
+		if dropped!=as_u64(d[p+2]) or ga_format!=as_u32(d[p+3]) or seq!=d.read_u64_le(p+4): return false
+		seq=ga_sequence(seq:, opening: false)
+	return ga_sequence(seq: 0xffffffffffffffff, opening: true)==0xffffffffffffffff

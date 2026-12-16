@@ -1,4 +1,5 @@
 from pathlib import Path
+import test_report
 from concurrent.futures import ThreadPoolExecutor
 import hashlib, json, os, platform, re, subprocess, sys, tempfile
 rust=Path(os.environ["RUST_TREE"]).resolve()/"sdui/server"
@@ -15,7 +16,7 @@ def run(*args,negative=False):
     cmd=" ".join(args).replace(str(work),"$WORK").replace(str(rust.parents[1]),"$RUST_TREE").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR").replace(laser,"$LASER")
     evidence["commands"].append(cmd)
     p=subprocess.run(args,text=True,capture_output=True)
-    if (p.returncode==0)==negative:
+    if p.returncode!=int(negative):
         print(cmd,p.stdout[:1500:],p.stderr[-2000:])
         raise RuntimeError("unexpected exit "+str(p.returncode))
     return p.stdout
@@ -141,7 +142,7 @@ def verify(target):
     print(target,result,flush=True)
     return result
 def positive():
-    v=json.loads(run(laser,"test",replay,"--json"))
+    v=test_report.report(replay,run(laser,"test",replay,*test_report.args),False)
     assert v["ok"] and v["passed"]==core.count("fn test_")+tests,v
     assert set(v["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     print(v["passed"],v["arms"],flush=True)
@@ -162,7 +163,7 @@ def negative(i):
     mutant=work/f"mutant{i}.lsrk"
     raw=base+mutations(base+vectors,batch)
     mutant.write_text(prune(raw,None))
-    result=json.loads(run(laser,"test",mutant,"--json",negative=True))
+    result=test_report.report(mutant,run(laser,"test",mutant,*test_report.args,negative=True),True)
     assert result["failed"]==len(batch) and result["passed"]==core.count("fn test_"),(i,result)
     print("rejected",i+1,"through",i+len(batch),flush=True)
     return batch
@@ -204,6 +205,16 @@ for row in __import__("csv").DictReader(Path("coverage.csv").read_text().splitli
 evidence["rung3"]["bypass"]=json.loads((abi/"bypass.json").read_text())
 evidence["generated"]=json.loads(rustc("grammar","--extern","ss_bindings="+str(abi/"libss_bindings.rlib"),"-Lnative="+str(abi),"-Lnative="+str(abi/"http")))
 assert evidence["generated"]["cases_per_entry"]>=1_000_000
+entries=(abi/"entries.txt").read_text().splitlines()
+refused=[]
+for entry in entries:
+    cmd=[work/"grammar",entry]
+    evidence["commands"].append("$WORK/grammar "+entry)
+    fault=subprocess.run(cmd,text=True,capture_output=True)
+    assert fault.returncode==41 and fault.stderr.strip()=="discarded native result for "+entry,(entry,fault)
+    refused.append(entry)
+evidence["generated"]["adapter_controls"]=dict(entries=len(entries),refused=len(refused),functions=refused)
+print("refused Rust answers after native call",len(refused),"/",len(entries),flush=True)
 evidence["scaling_sha256"]=hashlib.sha256(Path("oracle/scaling.csv").read_bytes()).hexdigest()
 print("generated", len(evidence["generated"]["entries"]), "entries",evidence["generated"]["cases_per_entry"],flush=True)
 assert compiler_version()==evidence["laser"], "compiler changed during check"

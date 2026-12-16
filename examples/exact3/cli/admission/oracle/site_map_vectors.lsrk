@@ -1,0 +1,13 @@
+
+pub fn test_site_map_client() -> bool:
+	facets fuel
+	var names: FixedArray[u8,10]=fixed_new()
+	var rows: FixedArray[u32,8]=fixed_new()
+	var ids: FixedArray[u32,6]=fixed_new()
+	var s=xcli_site_new()
+	if not xcli_site_add(edit s:,edit names: names.as_mut_slice(),edit rows: rows.as_mut_slice(),key: b"x",tag: 4,a: 4294967295,b: 0): return false
+	if not xcli_site_add(edit s:,edit names: names.as_mut_slice(),edit rows: rows.as_mut_slice(),key: b"a",tag: 7,a: 0,b: 0): return false
+	if not xcli_site_add(edit s:,edit names: names.as_mut_slice(),edit rows: rows.as_mut_slice(),key: b"x",tag: 1,a: 2,b: 7): return false
+	if xcli_site_ids(s:,rows: rows.as_slice(),group: 2,edit ids: ids.as_mut_slice())!=0: return false
+	if xcli_site_ids(s:,rows: rows.as_slice(),group: 1,edit ids: ids.as_mut_slice())!=6: return false
+	return ids[0]==1 and ids[1]==2 and ids[2]==7 and ids[3]==4 and ids[4]==4294967295 and ids[5]==0

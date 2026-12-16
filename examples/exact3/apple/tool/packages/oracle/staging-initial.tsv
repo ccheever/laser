@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+staging.lsrk	21	1	arch==0	false	SURVIVED	25	if arch==0: return false
+staging.lsrk	30	1	false	true	SURVIVED	20	if at_packages_fields(s: required, start: 0)==MS_NONE: return false
+staging.lsrk	40	1	missing==0	false	refused	25	if missing==0: return MS_NONE
+staging.lsrk	121	1	not	(removed)	refused	41	if not at_packages_images(s:, p:, edit rows:): return AT_PACKAGES_INVALID

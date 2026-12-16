@@ -1,0 +1,8 @@
+file	line	class	was	became	result	seconds	source
+shared/sequences_api.lsrk	5	1	op==0	false	refused	1	if op==0: return ah_sample_find(s:ah_sample_create(candidate:reply==1))
+shared/sequences_api.lsrk	5	1	==	!=	refused	1	if op==0: return ah_sample_find(s:ah_sample_create(candidate:reply==1))
+shared/sequences_api.lsrk	5	1	op==0	true	refused	1	if op==0: return ah_sample_find(s:ah_sample_create(candidate:reply==1))
+shared/sequences_api.lsrk	5	1	==	!=	refused	1	if op==0: return ah_sample_find(s:ah_sample_create(candidate:reply==1))
+shared/sequences_api.lsrk	5	3	1	0	refused	1	if op==0: return ah_sample_find(s:ah_sample_create(candidate:reply==1))
+shared/sequences_api.lsrk	5	3	0	1	refused	1	if op==0: return ah_sample_find(s:ah_sample_create(candidate:reply==1))
+shared/sequences_api.lsrk	5	3	1	2	refused	1	if op==0: return ah_sample_find(s:ah_sample_create(candidate:reply==1))

@@ -1,0 +1,79 @@
+from "text.lsrk" import base_validate
+from "cursor.lsrk" import base_append
+from "number.lsrk" import base_digits
+
+@export_abi
+pub fn cli_compile_error_is_warning(phase: Slice[u8]) -> bool:
+	return phase.len==7 and phase.eq_at(0,b"warning")
+
+// Render the valid prefix and a single replacement for each invalid
+// sequence. An incomplete sequence at the end consumes the whole tail.
+fn cli_driver_path_display(path: Slice[u8], edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<path.len:
+		let chunk=path.tail(at)
+		let check=base_validate(chunk)
+		let good=as_u32(check)
+		if not base_append(s: chunk.take(good), edit dst:, edit state: pos): return false
+		at+=good
+		if at==path.len: break
+		if not base_append(s: b"\xef\xbf\xbd", edit dst:, edit state: pos): return false
+		let skip=as_u32(check>>32)
+		if skip==0: break
+		at+=skip
+	return base_append(s: b":", edit dst:, edit state: pos)
+
+fn cli_driver_decimal(n: u32, edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,20]=fixed_new()
+	let count=base_digits(bits: as_u64(n), is_signed: false, edit dst: digits.as_mut_slice())
+	return base_append(s: digits.as_slice().take(as_u32(count)), edit dst:, edit state: pos)
+
+fn cli_driver_line(i, kind, has_file, line, col: u32, path, id, msg: Slice[u8], edit dst: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if i!=0:
+		if not base_append(s: b"\n", edit dst:, edit state: pos): return false
+	if kind==2:
+		if not base_append(s: b"  ", edit dst:, edit state: pos): return false
+	if has_file==1:
+		if not cli_driver_path_display(path: path, edit dst:, edit pos: pos): return false
+	if not cli_driver_decimal(n: line, edit dst:, edit pos: pos): return false
+	if not base_append(s: b":", edit dst:, edit state: pos): return false
+	if not cli_driver_decimal(n: col, edit dst:, edit pos: pos): return false
+	if kind==2:
+		if not base_append(s: b": ", edit dst:, edit state: pos): return false
+	else:
+		if kind==1:
+			if not base_append(s: b" warning", edit dst:, edit state: pos): return false
+		if not base_append(s: b" [", edit dst:, edit state: pos): return false
+		if not base_append(s: id, edit dst:, edit state: pos): return false
+		if not base_append(s: b"] ", edit dst:, edit state: pos): return false
+	if not base_append(s: msg, edit dst:, edit state: pos): return false
+	return true
+
+// A display row has kind (refusal, warning, related), line, column,
+// file presence, then exclusive ends of path, diagnostic ID and message.
+@export_abi
+pub fn cli_format_compile_errors(text: Slice[u8], rows: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if rows.len%7!=0: return -2
+	var pos: FixedArray[u32,2]=fixed_new()
+	var at: u32=0
+	for i in 0..<rows.len/7:
+		let r=i*7
+		let kind=rows[r]
+		let has_file=rows[r+3]
+		let a=rows[r+4]
+		let b=rows[r+5]
+		let c=rows[r+6]
+		if at>a or a>b or b>c or c>text.len: return -2
+		if kind>2 or (kind==2 and (i==0 or a!=b)): return -2
+		if has_file>1 or (has_file==0 and a!=at): return -2
+		let id=text.take(b).tail(a)
+		let msg=text.take(c).tail(b)
+		if base_validate(id)!=as_u64(id.len) or base_validate(msg)!=as_u64(msg.len): return -2
+		if not cli_driver_line(i:, kind:, has_file:, line: rows[r+1], col: rows[r+2], path: text.take(a).tail(at), id:, msg:, edit dst:, edit pos: pos.as_mut_slice()): return -1
+		at=c
+	if at!=text.len: return -2
+	return as_i64(pos[0])

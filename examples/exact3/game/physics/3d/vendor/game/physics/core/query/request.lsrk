@@ -8,6 +8,17 @@ fn pc_bound(x, y, padding: f64, lower: bool) -> f32:
 	if lower: return pc_lower(x-slack)
 	return -pc_lower(-(y+slack))
 
+// Bounds expose the sign of zero. Follow the target's min/max tie rule.
+fn pc_envelope_min(a, b: f64) -> f64:
+	if PC_IEEE_ZERO and a==b: return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
+	if a<b: return a
+	return b
+
+fn pc_envelope_max(a, b: f64) -> f64:
+	if PC_IEEE_ZERO and a==b: return f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
+	if a>b: return a
+	return b
+
 fn pc_envelope(initial: PcRequest, hull: Slice[u64], padding: f64, planar: bool) -> PcRequest:
 	facets no_gc, fuel
 	let inf=f64_from_bits(0x7ff0000000000000)
@@ -18,12 +29,12 @@ fn pc_envelope(initial: PcRequest, hull: Slice[u64], padding: f64, planar: bool)
 		var point=pc_vertex(hull:, i:)
 		for side in 0..<2:
 			if side==1: point=pc_point_add(a: point, b: initial.delta)
-			low.x=pc_min64(a: low.x, b: point.x-padding)
-			low.y=pc_min64(a: low.y, b: point.y-padding)
-			low.z=pc_min64(a: low.z, b: point.z-padding)
-			high.x=pc_max64(a: high.x, b: point.x+padding)
-			high.y=pc_max64(a: high.y, b: point.y+padding)
-			high.z=pc_max64(a: high.z, b: point.z+padding)
+			low.x=pc_envelope_min(a: low.x, b: point.x-padding)
+			low.y=pc_envelope_min(a: low.y, b: point.y-padding)
+			low.z=pc_envelope_min(a: low.z, b: point.z-padding)
+			high.x=pc_envelope_max(a: high.x, b: point.x+padding)
+			high.y=pc_envelope_max(a: high.y, b: point.y+padding)
+			high.z=pc_envelope_max(a: high.z, b: point.z+padding)
 	var zmin: f32=0.0
 	var zmax: f32=0.0
 	if not planar:
@@ -54,8 +65,8 @@ fn pc_region(lo, hi: PcPoint, planar: bool, edit dst: Slice[u64]) -> u32:
 		var bits=i
 		if n==4 and i>=2: bits=i^1
 		var p=lo
-		if (bits&x)!=0: p.x=hi.x
-		if (bits&y)!=0: p.y=hi.y
+		if lo.x!=hi.x and (bits&x)!=0: p.x=hi.x
+		if lo.y!=hi.y and (bits&y)!=0: p.y=hi.y
 		if (bits&z)!=0: p.z=hi.z
 		v[i*3]=f64_to_bits(p.x)
 		v[i*3+1]=f64_to_bits(p.y)

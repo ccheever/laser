@@ -1,0 +1,78 @@
+// A view has a synthetic core slice. Keep source offsets into the
+// validated plan loan for every other key until the final write.
+record CliReachedSlice:
+	package: u32
+	start: u32
+	size: u32
+
+fn cli_targets_schema(s: Slice[u8], request: u32) -> u32:
+	if cli_pf_tag(s,request)!=1 or s.read_u32_le(request)<9: return MS_NONE
+	let start=request+5
+	if not s.eq_at(start,b"schema:"): return MS_NONE
+	let end=ms_next(s,request)
+	for p in start+7..<end:
+		if s[p]==58: return p
+	return MS_NONE
+
+fn cli_targets_order(s: Slice[u8], a,b: CliReachedSlice) -> i32:
+	let cmp=ms_cmp(s:,a: a.package,b: b.package)
+	if cmp!=0: return cmp
+	if a.start==MS_NONE:
+		if b.start==MS_NONE: return 0
+		return base_compare(a: b"core",b: s.tail(b.start).take(b.size))
+	if b.start==MS_NONE: return base_compare(a: s.tail(a.start).take(a.size),b: b"core")
+	return base_compare(a: s.tail(a.start).take(a.size),b: s.tail(b.start).take(b.size))
+
+fn cli_targets_add(s: Slice[u8], edit keys: Arena[CliReachedSlice], item: CliReachedSlice) -> bool:
+	var low: u32=0
+	var high=keys.len
+	while low<high:
+		let mid=low+(high-low)/2
+		let cmp=cli_targets_order(s:,a: keys.at(mid),b: item)
+		if cmp==0: return true
+		if cmp<0:
+			low=mid+1
+		else:
+			high=mid
+	var j=keys.len
+	if not keys.push(item): return false
+	while j>low:
+		keys[j]=keys.at(j-1)
+		j-=1
+	keys[low]=item
+	return true
+
+@export_abi
+pub fn cli_reached_module_slices(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if not cli_pf_valid(s): return -2
+	let modules=cli_pf_first(s,0)
+	let views=cli_pf_second(s,0)
+	if cli_pf_tag(s,modules)!=6 or cli_pf_tag(s,views)!=6: return -2
+	var keys: Arena[CliReachedSlice]=arena_new(0)
+	var row=cli_pf_first(s,modules)
+	while row!=MS_NONE:
+		let pkg=cli_pf_first(s,row)
+		let request=cli_pf_second(s,row)
+		if cli_pf_tag(s,pkg)!=1 or cli_pf_tag(s,request)!=1: return -2
+		let end=cli_targets_schema(s,request)
+		if end!=MS_NONE:
+			let start=request+12
+			let item=CliReachedSlice(package: pkg,start: start,size: end-start)
+			if not cli_targets_add(s:,edit keys:,item:): return -1
+		row=cli_pf_next(s:,list: modules,item: row)
+	row=cli_pf_first(s,views)
+	while row!=MS_NONE:
+		if cli_pf_tag(s,row)!=1: return -2
+		if cli_pf_local(s,row):
+			let view=CliReachedSlice(package: row,start: MS_NONE,size: 4)
+			if not cli_targets_add(s:,edit keys:,item: view): return -1
+		row=cli_pf_next(s:,list: views,item: row)
+	var n: u32=0
+	for i in 0..<keys.len:
+		let key=keys.at(i)
+		if not cli_pf_write(edit dst:,edit n:,s:,p: key.package): return -1
+		if key.start==MS_NONE:
+			if not cli_pf_out(edit dst:,edit n:,text: b"core"): return -1
+		else:
+			if not cli_pf_out(edit dst:,edit n:,text: s.tail(key.start).take(key.size)): return -1
+	return as_i64(n)

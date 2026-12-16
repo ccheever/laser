@@ -1,0 +1,101 @@
+// The ABI carries the current field and the number still pending in
+// this group. Zero starts the queue and a zero reply ends the visit.
+@export_abi
+pub fn forma_theme_bare(cursor: u64,s: Slice[u8],failed: bool) -> u64:
+	var book=forma_draft_create()
+	if cursor!=0:
+		book.field=as_u32(cursor&0xffffffff)
+		book.left=as_u32(cursor>>32)
+	let p=forma_draft_next(edit book:,s:,failed:)
+	if p==0: return 0
+	return (as_u64(book.left)<<32)|as_u64(p)
+
+@export_abi
+pub fn forma_theme_owner(data: Slice[u8],group: u32) -> u32:
+	return forma_draft_member(data:,group:,index: 0)
+
+fn forma_tgroup_count(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p: u32=0
+	var count: u32=0
+	while p<s.len:
+		count+=1
+		let why=p+4+4*s.read_u32_le(p)
+		p=forma_draft_after(s:,p: why)
+		if s.read_u32_le(why)==0:
+			p=forma_draft_past(s:,p: p+4,n: s.read_u32_le(p))
+	return count
+
+fn forma_taccept(s: Slice[u8],at,n: u32) -> u32:
+	facets no_gc, fuel
+	var p=at
+	for i in 0..<n:
+		if s.read_u32_le(p)!=0: return i
+		p=forma_draft_after(s:,p: p+4)
+	return n
+
+fn forma_tcopy(s: Slice[u8],field: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	let end=forma_draft_after(s:,p: field)
+	return forma_add(edit dst:,pos:,s: s.tail(field).take(end-field))
+
+// Backpatch the last, initially empty list of the declaration packet.
+// All owner links and accepted theme/value pairs live in this packet.
+// Failed groups preserve the first refusal and earlier callback replies.
+@export_abi
+pub fn forma_theme_replies(base,s,answers: Slice[u8],kinds: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let m=forma_tgroup_count(s:)
+	let table=base.read_u32_le(4)
+	let start=forma_add(edit dst:,pos: 0,s: base.take(table))
+	if start==FORMA_SHORT or dst.len-start<4 or m>(dst.len-start-4)/4: return FORMA_SHORT
+	let rows=forma_write(edit dst:,pos: table,v: m)
+	var p=rows+4*m
+	var a: u32=0
+	var choice: u32=0
+	for i in 0..<m:
+		if dst.len-p<16: return FORMA_SHORT
+		let g=p
+		let link=forma_write(edit dst:,pos: rows+4*i,v: g)
+		let own=forma_write(edit dst:,pos: g,v: g+16)
+		let source=s.read_u32_le(choice+4)
+		let count=s.read_u32_le(choice)
+		let why=choice+4+4*count
+		p=forma_add(edit dst:,pos: g+16,s: s.tail(choice).take(why-choice))
+		if p==FORMA_SHORT or dst.len-p<4: return FORMA_SHORT
+		let kind=forma_write(edit dst:,pos: g+4,v: p)
+		let name=forma_tkind_name(kind: kinds[source],pos: p+4,edit dst:)
+		if name==FORMA_SHORT: return name
+		let saved=forma_write(edit dst:,pos: p,v: name-p-4)
+		let values=forma_write(edit dst:,pos: g+8,v: name)
+		let empty=forma_write(edit dst:,pos: g+12,v: 0)
+		choice=forma_draft_after(s:,p: why)
+		if s.read_u32_le(why)!=0:
+			p=forma_write(edit dst:,pos: name,v: 0)
+			let issue=forma_write(edit dst:,pos: g+12,v: p)
+			p=forma_tcopy(s:,field: why,edit dst:,pos: p)
+			if p==FORMA_SHORT: return p
+			continue
+		let total=s.read_u32_le(choice)
+		choice+=4
+		let ok=forma_taccept(s: answers,at: a,n: total)
+		let list=forma_write(edit dst:,pos: name,v: ok)
+		if list==FORMA_SHORT or ok>(dst.len-list)/4: return FORMA_SHORT
+		p=list+4*ok
+		for j in 0..<ok:
+			if dst.len-p<8: return FORMA_SHORT
+			let pair=p
+			let item=forma_write(edit dst:,pos: list+4*j,v: p)
+			let theme=forma_write(edit dst:,pos: pair,v: pair+8)
+			p=forma_tcopy(s:,field: choice,edit dst:,pos: pair+8)
+			let pointer=forma_write(edit dst:,pos: pair+4,v: p)
+			p=forma_tcopy(s: answers,field: a+4,edit dst:,pos: p)
+			if p==FORMA_SHORT: return p
+			a=forma_draft_after(s: answers,p: a+4)
+			choice=forma_draft_past(s:,p: choice,n: 1)
+		if ok!=total:
+			let issue=forma_write(edit dst:,pos: g+12,v: p)
+			p=forma_tcopy(s: answers,field: a+4,edit dst:,pos: p)
+			if p==FORMA_SHORT: return p
+			a=forma_draft_after(s: answers,p: a+4)
+			choice=forma_draft_past(s:,p: choice,n: total-ok)
+	return p

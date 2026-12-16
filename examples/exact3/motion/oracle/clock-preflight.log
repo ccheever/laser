@@ -1,0 +1,15 @@
+First benchmark in the isolated clock copy
+Traceback (most recent call last):
+  File "$LANE_ROOT/scratch/seams/clock/motion/oracle/check.py", line 580, in <module>
+    main()
+  File "$LANE_ROOT/scratch/seams/clock/motion/oracle/check.py", line 404, in main
+    body=build()
+  File "$LANE_ROOT/scratch/seams/clock/motion/oracle/check.py", line 233, in build
+    stage["base_snapshot"],stage["base_matches"]=verify_base()
+  File "$LANE_ROOT/scratch/seams/clock/motion/oracle/base.py", line 14, in verify_base
+    versions=sorted((p for p in published.iterdir() if p.is_dir() and p.name.isdecimal()),
+  File "$LANE_ROOT/scratch/seams/clock/motion/oracle/base.py", line 14, in <genexpr>
+    versions=sorted((p for p in published.iterdir() if p.is_dir() and p.name.isdecimal()),
+  File "$PYTHON_LIB/pathlib.py", line 1150, in iterdir
+    for name in self._accessor.listdir(self):
+FileNotFoundError: [Errno 2] No such file or directory: '../base/snapshot'

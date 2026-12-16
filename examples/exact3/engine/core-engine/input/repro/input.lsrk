@@ -1,0 +1,3 @@
+@export_abi
+pub fn ce_input_dispatch_probe(event:u32,dispatch:fn(u32) -> u32) -> u32:
+	return dispatch(event)

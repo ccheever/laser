@@ -64,7 +64,8 @@ def run_groups(work, run):
 
 def three_arm(laser, path, run, name):
     result = json.loads(run([laser, "test", path, "--json"], name+".log"))
-    assert result["ok"] and set(result["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
+    from test_report import completed
+    completed(result, path)
     return dict(tests=result["passed"], arms=result["arms"])
 
 
@@ -94,8 +95,8 @@ def joined(work, run, test):
         assert info["tests"] == info["records"]
     run([laser, "build", path/"schema_test.lsrk", "--release", "--lean",
          "--static-lib", path/"libschema.a"], "schema-lean.log")
-    shutil.copyfile("vendor/base/006/libm/integral.lsrk", path/"integral.lsrk")
-    shutil.copyfile("vendor/base/006/digest.lsrk", path/"digest.lsrk")
+    shutil.copyfile("vendor/base/007/libm/integral.lsrk", path/"integral.lsrk")
+    shutil.copyfile("vendor/base/007/digest.lsrk", path/"digest.lsrk")
     expected, imports, calls, order = [], [], [], []
     for source in sorted(Path("shared").glob("gm_*.lsrk")):
         shutil.copyfile(source, path/source.name)
@@ -158,6 +159,8 @@ def joined(work, run, test):
         spec.loader.exec_module(suite)
         result["shared"] = suite.verify(path,run)
         result["wasm32"].update(json.loads(run(["node", "oracle/portable.mjs", wasm], "joined-wasm.log")))
+        result["wasm32"]["counter_requests"] = json.loads(
+            run(["node", "oracle/requests.mjs", wasm], "requests-wasm.log"))
         result.update(three_arm(laser, entry, run, "joined-test"))
         assert result["tests"] > 0
     print(f"Joined {len(expected)} modules from {order} with {info['records']} shared records", flush=True)

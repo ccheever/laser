@@ -19,3 +19,15 @@ def extract(source):
         'fn seeds(&self)->u32 {self.flags}',function('walkable'),function('makes'),
         'fn direct(&self,from:Vec3,to:Vec3,room:f32)->bool {',
         rounding,'true} else {false} } }'])
+
+def timing(source):
+    # Preserve the original sort, selected element, precision and padding.
+    part=source[source.index('    samples.sort_by'):source.index('fn main()')].strip()
+    assert part.endswith('}') and part.count('println!')==1
+    return """
+fn rust_timing(what:&str, mut samples:[f64;30])->(u64,String) {
+    let rendered;
+    macro_rules! println { ($($arg:tt)*) => {rendered=format!($($arg)*)} }
+""" +part[:-1]+"""
+    (samples[15].to_bits(),rendered+"\n")
+}"""

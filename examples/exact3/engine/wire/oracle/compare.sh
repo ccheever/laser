@@ -1,6 +1,7 @@
 set -eu
 name=$1
 src=$PWD
+if [ "$name" = wire ]; then bash "$src/oracle/generated.sh"; fi
 export K_ABI="$TMPDIR/$name"
 cd "$K_ABI"
 clang -ffp-contract=off -std=c11 -O3 -c "$name.c" -o "$name.o"

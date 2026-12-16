@@ -1,0 +1,43 @@
+from "shared.lsrk" import CliToolEntry
+
+pub record CliToolBatch:
+	first: u32
+	count: u32
+
+pub fn cli_tools_begin(rows: Arena[CliToolEntry]) -> CliToolBatch:
+	return CliToolBatch(first: rows.len,count: 0)
+
+pub fn cli_tools_add(edit rows: Arena[CliToolEntry], edit batch: CliToolBatch, tool: CliToolEntry) -> bool:
+	facets no_gc
+	requires batch.first<=rows.len
+	if batch.count!=rows.len-batch.first: return false
+	if not rows.push(tool): return false
+	batch.count+=1
+	return true
+
+pub fn cli_tools_find(rows: Arena[CliToolEntry], batch: CliToolBatch, name: u32) -> u32:
+	facets no_gc, fuel
+	requires batch.first<=rows.len
+	requires batch.count<=rows.len-batch.first
+	for i in 0..<batch.count:
+		let at=batch.first+i
+		if rows.at(at).name==name: return at
+	return 4294967295
+
+// The transport loans contain a value-tree prefix and UTF-8 bytes.
+// Commit all five cursor words together after a complete tool append.
+pub fn cli_tools_stage(used: Slice[u32], edit staged: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if used.len!=5 or staged.len!=5: return false
+	for i in 0..<5: staged[i]=used[i]
+	return true
+
+pub fn cli_tools_commit(edit used: Slice[u32], staged: Slice[u32], result: i64) -> i64:
+	facets no_gc, fuel
+	if result<0: return result
+	if staged.len!=5 or used.len!=5: return -2
+	if as_i64(staged[0])!=result or staged[0]<=used[0] or staged[1]<used[1]: return -2
+	if staged[2]!=0 or staged[3]!=used[3]: return -2
+	if used[4]==4294967295 or staged[4]!=used[4]+1: return -2
+	for i in 0..<5: used[i]=staged[i]
+	return result

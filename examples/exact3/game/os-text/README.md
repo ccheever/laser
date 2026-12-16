@@ -10,7 +10,7 @@
 | OsGlyphEngine::default, new, new_fallback, set_host_bridge, set_android_bridge, backend_name | got_install, got_inspect and got_reset | Session owns the host handle, K selects requests |
 | MAX_MEMO_GLYPHS, cache_len, rasterize_calls, GlyphRasterizer::rasterize | got_lookup, got_store | K owns positive and negative entries, eviction and charges |
 | shape_line, shape_banner_doc | got_shape_request, got_shape_space, got_shape, got_doc_next, got_doc_finish | K owns routing, layout and byte ranges, host performs synchronous bridge calls |
-| apple_face_count, apple_face_name, AppleCoreText::new, face_count, face_name, shape_line, rasterize | Apple platform interface retained | CoreText and CoreGraphics host |
+| apple_face_count, apple_face_name, AppleCoreText::new, face_count, face_name, shape_line, rasterize | got_apple_face, got_apple_info, got_apple_space, got_apple_text, got_apple_step, got_apple_glyph, got_apple_raster | K owns the sorted face index, UTF conversion, line and run decisions, metrics and bitmap layout. Rust lends storage and retains platform handles |
 | wasm_ffi::WebOsTextBridge::default, new, OsTextBridge::shape_line, rasterize_glyph | got_web, got_scratch, got_packet | K owns retry and packet limits, host lends exclusive scratch and calls browser imports |
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR and RUST_TREE set. Use `./check.sh bench` for paired optimized samples. See coverage.csv for implemented scope.
@@ -23,15 +23,15 @@ Use the pinned compiler and toolchain environment. Set `RUST_TREE` to the Exact3
 - `./check.sh` runs the seeded comparisons, checks the committed Rust vectors byte for byte, tests native parity, runs Wasm under Node, rejects fixed mutations and compares stock and overlay Cargo tests. A failing suite returns a nonzero exit status. The completed run writes `evidence.json` in scratch.
 - `./check.sh bench` writes `bench.csv` in scratch. It measures peak child RSS in KiB with getrusage and converts Darwin bytes to KiB.
 
-Publishing the two result files is a separate step. The check leaves the checkout unchanged. It compares all vendored base files with the latest published snapshot. Each file in [the provider manifest](vendor/SOURCES.tsv) names the revision with the same bytes. Provider interfaces outside base and math are pinned to those revisions. See [the audit response](AUDIT-RESPONSE.md) for the updated tests. The recorded compiler was `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039` with `rustc 1.100.1 (20ddd0171 2026-11-25)`. The checker reads the pin and Rust version on each run.
+Publishing the two result files is a separate step. The check leaves the checkout unchanged. It compares all vendored base files with the latest published snapshot. Each file in [the provider manifest](vendor/SOURCES.tsv) names the revision with the same bytes. Provider interfaces outside base and math are pinned to those revisions. See [the audit response](AUDIT-RESPONSE.md) for the updated tests. The recorded compiler was `3214567e49a7c269f30b969994aa3e2fde1541a2` with `rustc 1.100.1 (20ddd0171 2026-11-25)`. The checker reads the pin and Rust version on each run.
 
 ## Runtime checks
 
 In the scratch overlay each adapter entry reports a successful native K return once per test binary. The checker requires a return for every listed operation. It reruns a binary for each operation with that call forced to return early and checks that the missing return fails the same requirement. Each injected skip must also make the original test binary exit unsuccessfully. The trace uses allocation-free writes. These negative controls are separate from the stock test counts.
 
-Seeded packets exercise both directions of EXSL and EXOG. Cases include malformed sizes, every format byte, reserved bytes, negative or nonfinite metrics, 4095 through 4097 glyphs and dimensions 253 through 255. Generated UTF-8 includes control characters, empty strings, compound emoji and damaged byte sequences. The check compares host replies, fallback runs, banners, glyph pixels and source spans. Oversized incoming packets are refused. Outgoing buffers, document offsets and shape workspace must fit the u32 ABI. An oversized workspace or document fails explicitly before allocation. Host locks and platform calls remain Rust operations. The Apple platform module is outside the K claim. The generator prints the first difference with its input or reproducible seed and index. Floating-point results compare by bits including signed zero, with NaNs compared by class. Encoded byte strings preserve the input bits.
+Seeded packets exercise both directions of EXSL and EXOG. Cases include malformed sizes, every format byte, reserved bytes, negative or nonfinite metrics, 4095 through 4097 glyphs and dimensions 253 through 255. Generated UTF-8 includes control characters, empty strings, compound emoji and damaged byte sequences. The check compares host replies, fallback runs, banners, glyph pixels and source spans. Oversized incoming packets are refused. Outgoing buffers, document offsets and shape workspace must fit the u32 ABI. An oversized workspace or document fails explicitly before allocation. Host locks and platform calls remain Rust operations. Apple framework calls and CF ownership remain host operations. The generator prints the first difference with its input or reproducible seed and index. Floating-point results compare by bits including signed zero, with NaNs compared by class. Encoded byte strings preserve the input bits.
 
-Excluded scaffolding comprises 609 Rust adapter lines, 702 Rust harness and benchmark lines, 295 K replay lines and 398 runner lines including check.sh. Data, generated bindings and vendored providers are separate.
+Excluded scaffolding comprises 1178 Rust adapter lines, 1364 Rust harness and benchmark lines, 446 K replay lines and 521 runner lines including check.sh. Data, generated bindings and vendored providers are separate.
 
 ## Host boundary
 
@@ -46,9 +46,18 @@ A browser operation lends four zeroed words to got_web. Operation 1 requests a s
 Run from this directory with the compiler and target directories set.
 
 ```bash
-for file in decode.lsrk engine.lsrk fallback.lsrk packet.lsrk session.lsrk; do
+for file in apple.lsrk decode.lsrk engine.lsrk fallback.lsrk packet.lsrk session.lsrk; do
     kmutate "$file" --root . --seed 1 --max 40 --run 'python3 -B oracle/mutate.py'
 done
 ```
 
 [Initial runs](oracle/kmutate.tsv) guided the added tests. The [repeat sample](oracle/kmutate-final.tsv) rejected 190 of 200 seeded changes. [Equivalence notes](mutation-survivors.tsv) cover the remaining 10. The separate fixed mutations are required on every full check.
+
+## Apple shaping
+
+A session lends the K book a sorted array of 256 GotAppleFace rows and a byte store. The slot on each row stays stable as names move. Only a successful CFRetain publishes a new slot. The adapter holds the referenced objects until the session ends. The line cursor requests CoreText operations and maps each returned UTF-16 position to the first byte of its scalar. The bitmap request computes the padded rectangle, signed bearings, format, stride and draw point. K reports overflow before a CoreGraphics call when Exact3 would panic on checked i32 arithmetic.
+
+The differential harness rebinds only the framework symbols on the original Apple backend to a scripted C ABI. It compares all calls, including object releases, UTF-16 units and draw arguments, as well as face names, line fields and pixel buffers. The same generated K bindings serve scripted and native calls. This tests the platform-independent logic. Font availability, actual drawing and Metal readback require an Apple host.
+
+[Compiler pins by file](oracle/kmutate-pins.tsv) identify the separate discovery samples. Unchanged files retain their original samples. The full check reruns every mandatory mutation on the recorded build compiler.
+The [Apple sample](oracle/kmutate-apple.tsv) rejected 38 of 40 changes. Both survivors are covered by the equivalence notes.

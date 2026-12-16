@@ -19,7 +19,8 @@ fn ca_record_status(spec: Slice[u32], input: Slice[u8], tag: u32, edit h: Slice[
 
 @export_abi
 fn ca_field_name(record: Slice[u8], number: u32, edit dst: Slice[u8]) -> u32:
-	if record.len<7 or record.len>CA_NONE-4 or dst.len!=record.len+4: return CA_LENGTH
+	if record.len<7: return CA_INDEX
+	if record.len>CA_NONE-4 or dst.len!=record.len+4: return CA_LENGTH
 	for i in 0..<record.len: dst[i]=record[i]
 	dst[6]=6
 	for i in 0..<4: dst[record.len+i]=as_u8(number>>(24-8*i))

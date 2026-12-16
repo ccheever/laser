@@ -1,0 +1,5 @@
+sweep	line	mutation	explanation
+prelude-wide	28	refusal tag check becomes true	For app origin with all three grants the other streams contain guarded probes or bridged globals. Their decorated names and reasons cannot meet jic_forbidden. This equivalence depends on the vendored admit policy.
+lib-wide	18	start > end becomes start >= end	An empty range always fails the following minimum length check.
+function	58	byte >= 128 becomes byte > 128	jic_lower validates UTF-8 first. Any 0x80 in valid UTF-8 follows a leading byte above 128 that this loop has already rejected.
+ibc-last	392	at least four bytes becomes more than four	The only changed dispatch has exactly let followed by one space and no more bytes. The template parser needs an identifier and the other branch has no let production. Both return 6.

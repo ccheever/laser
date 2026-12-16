@@ -1,0 +1,34 @@
+from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool, gc_payload_empty, gc_payload_share
+from "instance.lsrk" import GcInstanceKey, gc_instance_order, gc_instance_drop
+
+// One retained claim per occupied (instance, look) pair in an ordered
+// subscriber table. Slots and byte offsets alone do not confer ownership.
+pub record RcInstanceLook:
+	key: GcInstanceKey
+	look: u64
+
+pub fn rc_instance_vacant() -> RcInstanceLook:
+	return RcInstanceLook(key: GcInstanceKey(claim: gc_payload_empty(0)),look: 0)
+
+pub fn rc_instance_hold(edit cells: Arena[GcPayloadCell], edit row: RcInstanceLook, source: GcInstanceKey, look: u64) -> bool:
+	if row.key.claim.generation!=0 or source.claim.generation==0: return false
+	var copy=gc_payload_empty(source.claim.kind)
+	if not gc_payload_share(edit cells:,source: source.claim,edit dst: copy): return false
+	row=RcInstanceLook(key: GcInstanceKey(claim: copy),look:)
+	return true
+
+// Same codes as the provider. 0 stale, 1 less, 2 equal, 3 greater.
+pub fn rc_instance_compare(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], left, right: RcInstanceLook) -> u32:
+	let order=gc_instance_order(edit cells:,edit bytes:,left: left.key,right: right.key)
+	if order!=2: return order
+	if left.look<right.look: return 1
+	if left.look>right.look: return 3
+	return 2
+
+pub fn rc_instance_release(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit row: RcInstanceLook) -> bool:
+	requires pool.used<=bytes.len
+	var key=row.key
+	if key.claim.generation==0: return false
+	if not gc_instance_drop(edit pool:,edit cells:,edit bytes:,edit key:): return false
+	row=rc_instance_vacant()
+	return true

@@ -1,0 +1,137 @@
+// Inputs are device wire tags. Return alignment in the high byte and
+// attribute width in the low byte.
+@export_abi
+pub fn gv_admission_vertex(edit q: Slice[u64]) -> u32:
+	if q.len==0: return 0
+	if q[0]==5: return 260
+	if q[0]==1: return 1032
+	if q[0]==2: return 1036
+	if q[0]==3: return 1040
+	return 1028
+
+// Number of sets, set limit, resource limit, five stage and five layout
+// limits. The tail holds (kind, visibility) pairs across all sets.
+@export_abi
+pub fn gv_admission_layout(edit q: Slice[u64]) -> u32:
+	facets fuel
+	return gv_admission_descriptors(q)
+
+fn gv_admission_descriptors(q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<13 or q.len%2==0: return 3
+	if q[0]>q[1]: return 1
+	var counts: FixedArray[u32, 20]=fixed_new()
+	let classes=b"\x00\x01\x02\x04\x02\x04\x02\x01\x03\x03\x03\x02\x02"
+	for i in 0..<((q.len-13)/2):
+		let kind=as_u32(q[13+2*i])
+		let stage=q[14+2*i]
+		let col=as_u32(classes[kind])
+		counts[col]+=1
+		if stage==0 or stage==2: counts[5+col]+=1
+		if stage==1 or stage==2: counts[10+col]+=1
+		if stage==3: counts[15+col]+=1
+	for j in 0..<3:
+		var total: u32=0
+		for k in 0..<5:
+			let n=counts[5+5*j+k]
+			if as_u64(n)>q[3+k] or as_u64(counts[k])>q[8+k]: return 2
+			total+=n
+		if as_u64(total)>q[2]: return 2
+	return 0
+
+// (usage, levels, layers, lazy heap). These checks precede format lookup.
+@export_abi
+pub fn gv_admission_transient(edit q: Slice[u64]) -> u32:
+	if q.len<4: return 3
+	if (q[0]&16)==0: return 0
+	if q[0]!=24 or q[1]!=1 or q[2]!=0: return 1
+	if q[3]==0: return 2
+	return 0
+
+// Grant mask followed by length-prefixed modules. The word cursor resets
+// at each SPIR-V header. An invalid instruction ends only its own module.
+@export_abi
+pub fn gv_admission_shader(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len==0: return 2
+	if (q[0]&16)!=0: return 0
+	var p: u32=1
+	while p<q.len:
+		let n=q[p]
+		p+=1
+		if n>as_u64(q.len-p): return 2
+		let end=p+as_u32(n)
+		var next: u32=5
+		for i in 5..<as_u32(n):
+			if i!=next: continue
+			let word=as_u32(q[p+i])
+			let count=word>>16
+			if count==0 or count>as_u32(n)-i: break
+			if (word&65535)==17 and i+1<as_u32(n):
+				let cap=q[p+i+1]
+				if cap==9 or cap==4433 or cap==4434: return 1
+			next=i+count
+		p=end
+	return 0
+
+// In-place sorted prefix of (group, binding, minimum) triples. Capture
+// the source before opening a gap. A duplicate never needs a new row.
+@export_abi
+pub fn gv_admission_minimums(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len%3!=0: return 4294967295
+	var used: u32=0
+	for i in 0..<(q.len/3):
+		let size=q[3*i+2]
+		if size==0: continue
+		let group=q[3*i]
+		let slot=q[3*i+1]
+		var at: u32=0
+		while at<used:
+			if q[at]>group or (q[at]==group and q[at+1]>=slot): break
+			at+=3
+		if at<used and q[at]==group and q[at+1]==slot:
+			if q[at+2]<size: q[at+2]=size
+			continue
+		var j=used
+		while j>at:
+			j-=1
+			q[j+3]=q[j]
+		q[at]=group
+		q[at+1]=slot
+		q[at+2]=size
+		used+=3
+	for i in used..<q.len: q[i]=0
+	return used/3
+
+// Format ordinal and raw optimal features in, native format and ordered
+// list of image query usages out. Vertex probes precede texture probes.
+// The feature provider calls this first with no features to obtain the key.
+@export_abi
+pub fn gv_admission_formats(edit q: Slice[u64]) -> u32:
+	if q.len<37: return 4294967295
+	let ordinal=as_u32(q[0])
+	if ordinal>=22: return 4294967295
+	if ordinal<6:
+		q[2]=as_u64(gv_convert(kind: 2, value: ordinal))
+		return 0
+	q[2]=as_u64(gv_convert(kind: 0, value: ordinal-6))
+	let flags=as_u32(q[1])
+	var n: u32=0
+	for subset in 0..<32:
+		var needs: u32=32768
+		if (subset&1)!=0: needs=needs|16384
+		if (subset&2)!=0: needs=needs|1
+		if (subset&4)!=0: needs=needs|2
+		if (subset&8)!=0: needs=needs|128
+		if (subset&16)!=0: needs=needs|512
+		if (flags&needs)==needs:
+			q[3+n]=as_u64(2|(subset&1)|((subset&30)<<1))
+			n+=1
+	if (flags&128)!=0:
+		q[3+n]=80
+		n+=1
+	if (flags&512)!=0:
+		q[3+n]=96
+		n+=1
+	return n

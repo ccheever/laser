@@ -1,6 +1,7 @@
 """Use the lead order. Select whole provider declarations called by History."""
 from pathlib import Path
 import re
+import runpy
 
 
 def parts(root, manifest='join'):
@@ -11,20 +12,38 @@ def read(paths):
     return ''.join(f.read_text().rstrip() + '\n' for f in paths)
 
 
-def production(core, group, extra=''):
+def production(core, group, extra='', graph=False):
     # Same transitive provider selection as queue/oracle/join.py. The lead
     # supplies the complete providers once in the crate-level build.
     body = read(parts(group)) + extra
     providers = read(parts(core, 'base/join') + parts(core / 'delivery')
                      + [core / 'world/world.lsrk', core / 'world/boundary.lsrk']
-                     + parts(core / 'events') + parts(core / 'queue'))
+                     + parts(core / 'events') + parts(core / 'queue')
+                     + [core / 'schema/registry.lsrk', core / 'vendor/game/data/traverse.lsrk'])
+    # Use the lead's projection for the aggregate module. The separate
+    # graph replay uses real imports from these same defining modules.
+    shared = runpy.run_path(str(core / 'oracle/shared.py'))
+    if not graph:
+        providers += shared['joined']()
+    else:
+        body = (group / 'oracle/imports.lsrk').read_text() + body
+    if extra:
+        providers += read([core / 'saves' / name for name in
+                           ('head.lsrk', 'parse.lsrk', 'inspect.lsrk', 'plan.lsrk')]
+                          + [core / 'schema/diagnostics.lsrk'])
     blocks = {}
     pattern = r'^(?:@export_abi\n)?(?:pub )?(?:fn|record|sum|const) (\w+).*\n(?:[\t ].*\n|\n|//.*\n)*'
     for m in re.finditer(pattern, providers, re.M):
         assert m[1] not in blocks, m[1]
         blocks[m[1]] = m[0]
     needed = set(re.findall(r'\w+', body)) | {'gc_sim_set_args', 'gc_queue_trace', 'gc_outbox_message',
-                                              'gc_outbox_new', 'gc_delivery_new'}
+                                              'gc_outbox_new', 'gc_delivery_new', 'gc_args_at',
+                                              'gc_buffer_new', 'gc_look_rule', 'gc_payload_read',
+                                              'gc_payload_pool', 'gc_payload_put', 'gc_payload_write',
+                                              'gc_calls_present', 'gc_field_empty', 'gc_resize_empty',
+                                              'gc_calls_view', 'gc_game_register_list', 'gc_rebuild_new',
+                                              'gc_calls_new', 'gc_game_register_new', 'gc_events_store',
+                                              'gc_events_release', 'gc_capability_checkpoint', 'gc_probe_new', 'gc_boundary_retire', 'gc_capability_find', 'gs_column_allocate', 'gs_column_write', 'gs_kind_empty', 'gs_kind_install', 'gs_stage_scalar', 'gds_fragment_scope', 'gds_fragment_write'}
     while True:
         count = len(needed)
         for key in list(needed):
@@ -32,4 +51,9 @@ def production(core, group, extra=''):
                 needed.update(re.findall(r'\w+', blocks[key]))
         if len(needed) == count:
             break
-    return ''.join(block for name, block in blocks.items() if name in needed) + body
+    prelude = ''.join(block for name, block in blocks.items() if name in needed)
+    if graph:
+        # GDReader comes from the same codec sibling used by argwire.
+        prelude = prelude.replace(blocks['GDReader'], '')
+        return (group / 'oracle/imports.lsrk').read_text() + prelude + read(parts(group)) + extra
+    return prelude + body

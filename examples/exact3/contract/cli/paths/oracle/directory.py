@@ -22,6 +22,7 @@ def join():
             (base/path).symlink_to(vendor.parent/'base'/path)
         for name in modules:
             path = name+'.lsrk'
+            (wd/path).parent.mkdir(parents=True,exist_ok=True)
             (wd/path).symlink_to(vendor/path)
         (wd/'order').symlink_to(here/'filesystem.order')
         data = subprocess.check_output([sys.executable, here/'filesystem_join.py'], cwd=wd)
@@ -31,7 +32,7 @@ def join():
 def stage(dest, abi):
     folder=dest/'cli_fs'
     folder.mkdir(exist_ok=True)
-    for name in ('host.rs','mod.rs'):
+    for name in ('host.rs','mod.rs','walk.rs'):
         shutil.copyfile(here/'adapter/directory'/name,folder/name)
     shutil.copyfile(abi/'fs.rs',folder/'fs.rs')
 

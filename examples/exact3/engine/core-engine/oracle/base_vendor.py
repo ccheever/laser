@@ -8,6 +8,8 @@ def relative(path):
     for i, part in enumerate(parts[:-1]):
         if part == 'vendor' and parts[i+1] == 'base':
             suffix = parts[i+2:]
+            if suffix[0] == 'snapshot' and len(suffix) >= 3 and suffix[1].isdigit():
+                suffix = suffix[1:]
             return Path(*(suffix[1:] if suffix[0].isdigit() else suffix))
     return None
 

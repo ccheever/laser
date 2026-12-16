@@ -3,8 +3,11 @@ import re, sys, subprocess
 name=sys.argv[1]
 sys.argv[1:]=["replay"]
 # Use the identical input ordering, imports and text as the full replay.
-from run import raw, vectors, work, laser
+from run import raw, vectors, work, laser, verify_entry
+import json
 suite={
+    'config_windows': 'window_',
+    'session_buffers': 'loan_',
     'session': 'session_|install_previous',
     'flow': 'flow_|clock_resume|session_header',
     'install': 'install_',
@@ -34,4 +37,7 @@ while todo:
     todo.extend(set(re.findall(r'\b\w+\b',defs[key])).intersection(defs)-seen)
 path=work/"focus.lsrk"
 path.write_text("".join(v for k,v in defs.items() if k in seen))
-sys.exit(subprocess.call([laser,"test",path,"--json"]))
+test=subprocess.run([laser,"test",path,"--json"],stdout=subprocess.PIPE,text=True)
+print(test.stdout,end="")
+verify_entry(json.loads(test.stdout),path,sorted(k for k in seen if k.startswith("test_")))
+sys.exit(test.returncode)

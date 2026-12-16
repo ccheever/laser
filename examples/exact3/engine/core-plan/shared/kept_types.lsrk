@@ -1,0 +1,17 @@
+// A cohort is one immutable set of rows, values and enclosing
+// frames. The generation is allocated by the mounted session.
+pub record CpKeptBatch:
+	generation: u64
+	holders: u32
+	ready: bool
+
+// Within the cohort both outer and value are one-based. A zero
+// value is absent. A present Unit has a nonzero value id.
+pub record CpKeptFrame:
+	outer: u32
+	region: u32
+	value: u32
+	indexed: bool
+	index: u64
+	context: u32
+	lazy: u32

@@ -5,10 +5,12 @@ def lit(s):
     return 'b"'+''.join(f'\\x{x:02x}' for x in bytes.fromhex(s))+'"'
 
 def generate(subject=None):
-    families={'leases.lsrk':['lease'],'links.lsrk':['links'],'payloads.lsrk':['payload'],'vendor/lower/asserts.lsrk':['selection'],'matches.lsrk':['select','refs'],'turns.lsrk':['turnerr','turn'],'assert_flow.lsrk':['assert'],'page_pass.lsrk':['pageerr','pagepass'],'page_errors.lsrk':['pageerr'],'snapshots.lsrk':['message'],'why.lsrk':['blast'],'previews.lsrk':['preview'],'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
+    families={'provenance_pass.lsrk':[],'seams.lsrk':[],'leases.lsrk':['lease'],'links.lsrk':['links'],'payloads.lsrk':['payload'],'vendor/lower/asserts.lsrk':['selection'],'matches.lsrk':['select','refs'],'turns.lsrk':['turnerr','turn'],'assert_flow.lsrk':['assert'],'page_pass.lsrk':['pageerr','pagepass'],'page_errors.lsrk':['pageerr'],'snapshots.lsrk':['message'],'why.lsrk':['blast'],'previews.lsrk':['preview'],'segment.lsrk':['segment'],'route_pages.lsrk':['typed','credit','path'],
               'vnext.lsrk':['assert','compare','format','derive','slot'],
               'assert_scenarios.lsrk':['finite','effect','turn','lift','snapshot']}
     lines=[]
+    if subject in (None,'provenance_pass.lsrk'): lines.append(Path('provenance_test.lsrk').read_text())
+    if subject in (None,'seams.lsrk'): lines.append(Path('seams_test.lsrk').read_text())
     if subject in (None,'leases.lsrk'): lines.append(Path('leases_test.lsrk').read_text())
     if subject in (None,'links.lsrk'): lines.append(Path('links_test.lsrk').read_text())
     if subject in (None,'payloads.lsrk'): lines.append(Path('payload_test.lsrk').read_text())

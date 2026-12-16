@@ -1,0 +1,156 @@
+// Streaming frame validator. Use the device lane's schema, including
+// variant tables. No command tree or byte arena is needed to count reads.
+// Words 0..15 hold progress. Frames from word 16 hold remaining count,
+// next type/field offset and stride. Schema nesting is acyclic.
+fn gm_push(edit w: Slice[u64], count: u64, offset,stride: u32) -> unit:
+	if count==0: return
+	let p=as_u32(w[5])
+	if p>109:
+		w[4]=10
+		return
+	w[p]=count
+	w[p+1]=as_u64(offset)
+	w[p+2]=as_u64(stride)
+	w[5]+=3
+	return
+
+// Advance to the next scalar. Product and fixed-array nodes have no tag.
+fn gm_scalar_next(edit w: Slice[u64]) -> unit:
+	facets fuel
+	w[6]=0
+	w[7]=0
+	w[8]=0
+	while w[5]>16 and w[4]==0:
+		let p=as_u32(w[5])-3
+		if w[p]==0:
+			w[5]-=3
+			continue
+		w[p]-=1
+		var t=as_u32(w[p+1])
+		if w[p+2]!=0:
+			t=as_u32(gd_fields[t])
+			w[p+1]+=3
+		let k=gd_meta[t*10]
+		if k==6 or k==10:
+			var stride: u32=0
+			if k==6: stride=3
+			gm_push(edit w:, count: as_u64(gd_meta[t*10+1]), offset: gd_meta.read_u16_le(t*10+2), stride:)
+			continue
+		w[6]=as_u64(t)
+		w[7]=4
+		if k==1 or k==4 or k==9: w[7]=1
+		if k==3 or k==8 or k==11: w[7]=8
+		break
+	return
+
+fn gm_scalar_done(edit w: Slice[u64]) -> unit:
+	let t=as_u32(w[6])
+	let k=gd_meta[t*10]
+	let x=as_u32(w[8])
+	let ref=gd_meta.read_u16_le(t*10+2)
+	if (k==4 or k==9) and x>1:
+		w[4]=7
+	else if k==5 or k==7:
+		let found=gd_variant(t:, value: x, web: false)
+		if found==0:
+			w[4]=100+as_u64(t)
+		else:
+			if t==gd_Command and x==gd_Command_ReadTexture: w[9]+=1
+			gm_push(edit w:, count: as_u64(gd_cases[found+1]), offset: gd_cases.read_u16_le(found+2), stride: 3)
+	else if k==9:
+		gm_push(edit w:, count: as_u64(x), offset: ref, stride: 0)
+	else if k==8 or k==11:
+		if w[8]>w[2]-w[1]:
+			w[4]=6
+		else if k==11 or ref==gd_u8:
+			w[13]=w[8]
+			w[14]=as_u64(k)
+		else:
+			gm_push(edit w:, count: w[8], offset: ref, stride: 0)
+	gm_scalar_next(edit w:)
+	return
+
+fn gm_wire_utf8(edit w: Slice[u64], byte: u64) -> unit:
+	if w[10]!=0:
+		if byte<w[11] or byte>w[12]: w[4]=8
+		w[10]-=1
+		w[11]=128
+		w[12]=191
+	else if byte>=128:
+		if byte<194 or byte>244: w[4]=8
+		w[10]=1
+		if byte>=224: w[10]=2
+		if byte>=240: w[10]=3
+		w[11]=128
+		w[12]=191
+		if byte==224: w[11]=160
+		if byte==237: w[12]=159
+		if byte==240: w[11]=144
+		if byte==244: w[12]=143
+	if w[13]==0 and w[10]!=0: w[4]=8
+	return
+
+@export_abi
+pub fn gm_wire_start(n: u64, edit w: Slice[u64]) -> unit:
+	requires w.len>=112
+	for i in 0..<112: w[i]=0
+	w[0]=0xcbf29ce484222325
+	if n<8:
+		w[4]=1
+		return
+	w[2]=n-8
+	w[5]=16
+	gm_push(edit w:, count: 1, offset: gd_Frame, stride: 0)
+	gm_scalar_next(edit w:)
+	return
+
+@export_abi
+pub fn gm_wire_page(s: Slice[u8], edit w: Slice[u64]) -> unit:
+	requires w.len>=112
+	let magic=b"EGPU\x05\x00\x00\x00"
+	for i in 0..<s.len:
+		let p=w[1]
+		w[1]+=1
+		let byte=as_u64(s[i])
+		if p>=w[2]:
+			if p-w[2]<8: w[3]=w[3]|(byte<<(as_u32(p-w[2])*8))
+			continue
+		w[0]=(w[0]^byte)*%0x100000001b3
+		if w[4]!=0: continue
+		if p<8:
+			// Read the whole four-byte field before comparing its value.
+			if w[2]<4 or (p>=4 and w[2]<8): w[4]=3
+			else if s[i]!=magic[as_u32(p)]: w[4]=4
+		else if w[13]!=0:
+			w[13]-=1
+			if w[14]==11: gm_wire_utf8(edit w:, byte:)
+		else if w[7]==0:
+			w[4]=9
+		else:
+			w[8]=w[8]|(byte<<as_u32(w[15]))
+			w[15]+=8
+			w[7]-=1
+			if w[7]==0:
+				w[15]=0
+				gm_scalar_done(edit w:)
+	return
+
+@export_abi
+pub fn gm_wire_finish(w: Slice[u64], checked: bool) -> GmSession:
+	requires w.len>=112
+	var j=gm_start(mode: 3, id: 1, count: w[9])
+	j.checked=checked
+	if w[1]<8 or w[1]-8!=w[2]:
+		j.action=101
+	else if w[0]!=w[3]:
+		j.action=102
+	else if w[4]!=0:
+		j.action=100+as_u32(w[4])
+	else if w[7]!=0 or w[13]!=0 or w[2]<8:
+		j.action=103
+	return j
+
+@export_abi
+pub fn gm_wire_reason(action: u32, edit d: Slice[u8]) -> u32:
+	if action<=100: return 0
+	return gd_error(edit dst: d, code: action-100, mode: 0)

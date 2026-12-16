@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/kept_tests.rs,707,test,untouched,0,,Cold projection comparisons
-engine/core-engine/src/kept_tests/generated.rs,317,src,untouched,0,,Test-only module in the source inventory
-engine/core-engine/src/publish.rs,620,src,partial,1,publish.lsrk,Receipt and row-pair decisions plus staging and freeze selectors. Projection transfer remains Rust
-engine/core-engine/src/publisher.rs,703,src,partial,1,publisher.lsrk,Revision and flight transitions plus diff and fold and layout. Rust holds typed rows and snapshot
-engine/core-engine/src/seed_tests.rs,119,test,untouched,0,,Test helpers
-engine/core-engine/tests/row_pairs.rs,433,test,untouched,0,,Opt-in replacement traces
+engine/core-engine/src/kept_tests.rs,707,test,replayed,2,publisher.lsrk publish.lsrk,Seven unchanged Rust cases through the K-backed publisher. Projection and solver remain Rust
+engine/core-engine/src/kept_tests/generated.rs,317,src,replayed,2,publisher.lsrk publish.lsrk,Four cases in this test-only source module including the seeded defect and work counts
+engine/core-engine/src/publish.rs,620,src,partial,2,publish.lsrk,K selects stages and settlement and manages coverage and command flights. Rust supplies session and staging predicates including menus and stacking and typed numbers. Rust retains scene installation and entry conversion and covered header set and application callback and command payloads
+engine/core-engine/src/publisher.rs,703,src,partial,2,rows.lsrk publisher.lsrk,K owns receipts and retained data and fold indexes and defers bad payloads to read or fold. Rust compares typed Sides and builds and unpacks Revision and reads and applies Snapshot. Single loans and aggregate arenas remain u32 bounded
+engine/core-engine/src/seed_tests.rs,119,test,replayed,2,publisher.lsrk publish.lsrk,Seed and compare_publication are Rust test helpers exercised by the kept and generated suites. No standalone tests
+engine/core-engine/tests/row_pairs.rs,433,test,replayed,2,publish.lsrk publisher.lsrk,Three cases plus the ignored benchmark call K including the default collector. The supplied custom collector remains Rust

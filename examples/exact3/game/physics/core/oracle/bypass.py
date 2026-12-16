@@ -30,6 +30,7 @@ def reject(report,wd,env,out,profile):
     for test,prefixes in [('fixed_rows',('pc_row_encode.','pc_row_decode.')),
                           ('math_operations',('pc_math.',)),('lane_operations',('pc_lanes.',)),
                           ('settings_operations',('pc_settings.',)),('direct_geometry',('pc_nearest','pc_sweep')),
+                          ('direct_owed',('pc_owed_decode','pc_owed_encode','pc_owed_copy','pc_owed_evolved','pc_read_saved')),
                           ('retained_ids',('pc_retained',))]:
         expected={api for api in required if any(api==p or (p.endswith(".") and api.startswith(p)) for p in prefixes)}
         got=set(report['entries']['calls'].get(test,[]))
@@ -48,6 +49,19 @@ def reject(report,wd,env,out,profile):
             break
         assert api in faults,api
     print(len(faults),'individual K bypasses rejected',flush=True)
+    report['flipped']={}
+    for api,test in [('pc_math.4','math_operations'),('pc_math.5','math_operations'),
+                     ('pc_math.18','math_operations'),('pc_lanes.44','lane_operations'),
+                     ('pc_lanes.50','lane_operations'),('pc_request_finish','query_edges')]:
+        _,_,_,binary,cwd=next(c for c in candidates[api] if c[1:3]==('entries',test))
+        path.write_text('')
+        cmd=[str(binary),'--exact',test]
+        result=subprocess.run(cmd,cwd=cwd,env=dict(env,PC_CALLS=str(path),PC_FLIP_K=api),
+                              stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        assert '~'+api in path.read_text().splitlines(),api
+        assert result.returncode and 'FAILED' in result.stdout and 'assertion' in result.stdout,(api,result.stdout[-500:])
+        report['flipped'][api]=dict(command=cmd,exit=result.returncode)
+    print(len(report['flipped']),'altered successful K results rejected',flush=True)
     return faults
 
 def ledger(report,root):

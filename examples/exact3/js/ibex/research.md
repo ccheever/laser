@@ -1000,3 +1000,152 @@ content, timestamps and modes through the build and tests.
   combined repository check timed out during reference validation at
   60.01 seconds. All four components passed separately with 22 cap
   tests, 328 documents, 2,233 references and no unchecked references.
+
+## Independent review of 03cc742837 and update 7
+
+[observed] The Linux reviewer confirmed wire/strings.rs, the only
+complete source. The independent run measured zero result and capacity
+differences across 2,200,000 generated and 41 targeted inputs on
+335a4d45. The largest separate refusal used a 2^32-byte input.
+These are the reviewer's measurements on the earlier compiler.
+[Our response](AUDIT-RESPONSE.md) maps F1 through F4 to the current gate.
+
+[observed] A matching payload can hide an incorrect reservation. In
+the client comparison, U+00E9 repeated 48 times needs 101 bytes in
+the wire format. With 149 bytes left the shipping writer takes its
+conservative path. Changing the comparison to strict still produces
+the right payload and now fails on allocation. A separate test feeds
+a 130-byte initialized loan to the client with an 84-byte logical
+budget. Reversing the clamp publishes a frame that is one byte too
+large. Three cases per direction plus equal lengths cover both
+encodings. The ordinary caller still reserves
+and lends the same amount. The test calls the same final commit method.
+
+### Counter state, ownership and failure
+
+[observed] A small client compiled with overflow checks off and debug
+assertions on failed two assertions against the former K. The ticket
+operation returned 4294967294 and left the serial at MAX with no live
+row. Stock produced ticket zero and one live row. A retirement returned
+step 8 at MAX where the caller needed step 4 and zero. The previous
+adapter forced a panic in either profile. The new [profile test](oracle/overflow.rs)
+uses the actual Rust increment setting, independent of debug assertions.
+Stock and adapted Cargo runs also capture state after the checked panic.
+Retirement has already replaced the engine when that addition unwinds.
+
+[observed] Serial zero can be live and wrapping can revisit an occupied
+key. The K table stores a separate occupied bit and stable slot for each
+opaque shape. Inserting a live key replaces the pending shape in place.
+The request history retains both issues. The checked profile leaves
+keys 1 and MAX pending. The unchecked trace has pending keys 0, 1 and
+MAX after issuing 1, MAX, 0, 1. The request result and response frame
+both use K decimal formatting. Rust still owns Shape, the request
+objects, plan data, caller backing and the promise root.
+
+[observed] The initial engine test `test_ibx_meter_wrap` returned
+`Trap(Overflow)` in Pilot and status 2 on both native arms. K now
+produces a candidate with a zero counter at MAX. The Rust package
+applies its build setting before publishing that result. The test
+records cache presence, pooled VM, all three counters and template
+reuse after a capture, reset or fresh evaluation reaches the limit.
+In the checked case a failing reset leaves the new cache and VM live
+and the prior reuse flag unchanged. A counter-only comparison would
+miss that ordering. The carrier comparison covers native 64-bit hosts.
+A 32-bit Rust consumer would require separate usize handling.
+
+[observed] Update 7 resolves the fixed record loan in sub-RFC C.
+IbxPending is now an ordinary record array in a K test. The first
+fixture introduced the row declaration after its first use. A second
+fixture expected an allocation on reinsertion of a live key. Reordering
+the declaration and occupying the row with a different ID tested the
+actual shortage. The small dependency witness still called the flat
+interface on the first run and now checks the live row directly.
+The read loan in sub-RFC B still fails with LSR0105. A saved callback
+field still fails to parse. The [small examples](repro/README.md)
+distinguish these diagnostics from missing guest-runtime support.
+
+[observed] Of the three newly sampled files, carrier and telemetry
+each rejected 40 of 40. The first local run accepted two edits. The
+exact six-byte package prefix and a separator at index zero now fail
+by name under the corresponding change. The final run rejects 40 of
+40. The old line rejecting every zero ID is gone. Its three historical
+changes are marked retired on recheck. The other nineteen samples
+keep the compiler they ran on. No historical result counts as a fresh
+execution.
+
+### Paired times on arm64, update 7
+
+[observed] The table gives medians of elapsed-time ratios and percentile
+95% intervals from 10,000 bootstrap resamples of 21 pairs per row.
+A ratio above one favors the denominator. See [the analysis script](oracle/ratios.py)
+and [writer](oracle/paired.txt), [name](oracle/paired-names.txt),
+[reader](oracle/paired-reader.txt) and [ticket](oracle/paired-pending.txt)
+batches. The machine was shared. The intervals describe variation in
+these batches and omit between-host and between-run effects.
+
+| Operation | K adapter / Rust | Second comparison |
+|---|---:|---:|
+| Text writer | 4.101 [3.520, 4.113] vs shipping | Raw K / two-pass Rust 1.911 [1.747, 2.062] |
+| Name build | 3.122 [3.109, 3.289] vs tree | vs sorted 1.764 [1.755, 1.795] |
+| Name lookup | 3.045 [3.039, 3.244] vs tree | vs sorted 2.246 [2.237, 2.393] |
+| Number | 3.027 [2.952, 3.164] vs stock | Whole K / stock 2.955 [2.950, 3.126] |
+| Frame | 3.683 [3.521, 3.698] vs stock | Whole K / stock 1.517 [1.178, 1.527] |
+| One pending | 2.102 [2.102, 2.105] vs tree | vs linear 1.276 [1.276, 1.277] |
+| 16 pending | 1.705 [1.695, 1.719] vs tree | vs linear 1.883 [1.869, 1.894] |
+| 128 pending | 4.505 [4.180, 4.537] vs tree | vs linear 2.107 [2.044, 2.116] |
+
+[observed] Repeat Rust medians ranged from 1.000 to 1.008. The mixed
+writer retained the same 3,269-byte capacity as shipping for 1,605
+output bytes. Both two-pass buffers used 4,352. The name index retained
+5,376 heap bytes against 9,360 for the tree and 6,912 for sorted Rust.
+The projected reader uses a 16-byte cursor and a 16-byte read result.
+These figures exclude allocator overhead and VM working set.
+
+[observed] The new [pending table benchmark](oracle/bench_pending.rs)
+times batches of 16,384 issues and reverse-order completions across
+fresh tables, alternating execution order after two warmups. The K
+path includes the actual issue and consume methods. Both Rust baselines
+and K carry the same opaque nonzero handle. The first Rust version
+uses the shipping map data structure. The second uses a linear row
+scan with the same replacement rule. The heap probe runs in a separate
+binary. At 1, 16 and 128 live entries the K and Rust linear tables
+retain 96, 384 and 3,072 heap bytes. The tree retains 192, 672 and
+4,320. Neither Rust projection executes the full VM, materializes
+shapes or converts JSON. There is no end-to-end speed claim.
+
+[inferred] The table scans for a prior key even when a vacant slot
+exists. A batch of distinct serials has quadratic probe growth. An
+index over keys with a free-slot list could cut scans without breaking
+stable shape handles or the replacement rule. Measure that separately
+with the VM and repeat the three workload sizes. The integrated
+writer and projected operations still regress. Keep shipping Rust.
+The lane disallows reviewers, so the three design seats remain open.
+
+### Clean clone on 4e7f399c13
+
+[observed] On macOS arm64 the Rust-free and integrated builds produced
+the same K SHA-256
+`8c5fbd80a5e8a9b2e0349797b5a92799044e4336ed99c3631e9119007ef6b383`.
+Native64 and Wasm32 each approved 1,223 sites and retained 623.
+[The run record](evidence.json) identifies the compiler executable,
+source pin, per-module hashes and commands. Cargo reproduced all 30
+harvest tests. The 149 writer cases include 447 limit choices. All
+646 replay cases passed on optimized native, sanitized native, Pilot
+and Node Wasm. Each of the 196 directed edits failed a named test.
+Twelve generated tests checked 23,224,128 inputs across 23 families
+and 3,537 UTF-16 blocks. The Rust-only control passed five tests
+and was rejected for making no calls.
+
+[observed] The two suites passed 170 and 41 tests respectively, with
+one SDK bundle case and one JVM case ignored by upstream. All eighteen
+original test files matched. The suites reached 99 symbols. Sixteen
+supplemental tests brought the total to 108. Removing each marker
+was rejected. The seven storage and three reader probes passed, as
+did 12 publication comparisons, eight discarded-result checks and four
+trap checks. Both counter profiles matched stock byte for byte. The
+client compared 36 allocations and 14 clamp cases and rejected both
+independently compiled discard controls and both boundary edits.
+The repository command passed in 47.14 seconds with 337 LLP documents,
+2,305 references and zero unchecked. Git status was empty before and
+after the clean run. This rerun covers arm64. Linux evidence in the
+independent report predates the new checks.

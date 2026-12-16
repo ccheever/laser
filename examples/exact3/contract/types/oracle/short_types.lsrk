@@ -1,0 +1,5 @@
+from "type_rows.lsrk" import CtTypeRow, ct_type_find
+pub fn test_ct_short_types() -> bool:
+	var rows: FixedArray[u32, 3]=fixed_new()
+	let row=ct_type_find(rows: rows.as_slice(), at: 0)
+	return row.tag==0

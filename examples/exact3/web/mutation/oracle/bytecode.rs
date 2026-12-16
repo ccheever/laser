@@ -47,11 +47,10 @@ fn generated_actions(){
         let writes=[k::WebMutationWrite{slot:0,queued:0,follows:0}];
         let plan=Plan{facts:Facts{app_module:Module{enabled}},code,actions,
             mutations:vec![Mutation{slot:exact_plan::SlotsId(0)}]};
-        let spans:Vec<_>=plan.actions.iter().map(|a|k::WebMutationCode{kind:0,id:0,offset:a.body.offset,length:a.body.len}).collect();
-        let names=b"sourceotherothersource";
-        let ends=[6,11,16,22];
-        let len=if enabled{4}else{3};
-        let status=k::web_mutation_actions(&plan.code,&spans,&writes,&names[..ends[len-1] as usize],&ends[..len],3,&mut error).unwrap();
+        let rows:Vec<_>=plan.actions.iter().flat_map(|a|[0,0,0,a.body.offset,a.body.len]).collect();
+        let ends=[6];
+        let status=k::web_mutation_actions(&plan.code,&rows,&writes,&[0,6,6,5,6,5],b"sourceother",
+            if enabled {b"source"}else{b""},&ends[..enabled as usize],&mut error).unwrap();
         let got=if status<=-100 {
             malformed+=1;
             Err(String::from_utf8(error[..(-100-status) as usize].to_vec()).unwrap())
@@ -99,6 +98,20 @@ fn generated_gate_walk(){
             }) as i64
         }else{invalid+=1;-3};
         assert_eq!(got,want,"case {i} query {query} {code:?}");
+        // Reach the same singleton through an ordinary handler and a
+        // resource argument, or through the region owner's routed roots.
+        let none=u32::MAX;
+        let nodes=[0,none,none,0,0,0,0,1];
+        let handlers=[0,0,0,1];
+        let actions=[0,0,0,0,len as u32];
+        let routed=(state&1) as u8;
+        let packed=[len as u64];
+        let resource=[0,0,1,0,0,0,0];
+        let mut scratch=[0;4];
+        let selected=k::web_mutation_view_walk(code,&rows[1..2],query,routed,0,
+            &nodes,&[],&[],&[],&handlers,&actions,&[],&[],&[],0,99,&[],&packed,&[0],&[],
+            &resource,&packed,&[],&mut scratch).unwrap();
+        assert_eq!(selected,want,"shared view {i} query {query} {code:?}");
     }
     println!("mutation_walk {valid} {invalid}");
 }

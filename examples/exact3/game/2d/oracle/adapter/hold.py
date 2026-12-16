@@ -1,3 +1,4 @@
+from pathlib import Path
 def patch(s):
     def sub(a,b,t):
         nonlocal s
@@ -8,37 +9,31 @@ def patch(s):
         [w as u32,(w>>32) as u32]
     }
 ''')
-    sub('        if let Some(pos) = self.find_held(scope, owner, slot) {','    fn base_part(','''
-        let pos=self.find_held(scope,owner,slot);
-        match crate::g2::g2_hold(pos.is_some(),parts,clip.is_some()).unwrap(){
-            0=>{},
-            1=>{self.held.remove(pos.unwrap());},
-            2=>{let held=&mut self.held[pos.unwrap()];held.parts=parts;held.clip=clip;},
-            3=>self.held.push(HeldSlot{scope,owner:owner.clone(),slot,parts,clip}),
-            _=>unreachable!(),
-        }
+
+    sub('struct HeldSlot {','/// Opt-in screen-space','')
+    s=s.replace('pending_views: Vec<ViewId>', 'pending_views: Vec<u32>')
+    s=s.replace('held: Vec<HeldSlot>', 'held: Vec<crate::g2::G2Held>, keys: Vec<u8>')
+    s=s.replace('held: Vec::new(),','held: Vec::new(), keys: Vec::new(),')
+    sub('    fn find_held(', 'fn acquire_clip(', '')
+    sub('    fn update_held(', '    fn base_part(', Path(__file__).with_name('hud_rows.rs').read_text())
+    old="""        let old = self
+            .find_held(scope, owner, slot)
+            .map(|i| (self.held[i].parts, self.held[i].clip))
+            .unwrap_or((0, None));"""
+    assert s.count(old)==2
+    s=s.replace(old,"""        let i=self.find_held(scope,owner,slot);
+        let old=self.held.get(i).map(Self::old).unwrap_or_default();""")
+    s=s.replace('self.update_held(scope,','self.update_held(i,scope,')
+    sub('        if !self.pending_views.contains','    fn sync(&mut self, changes:',"""        self.pending_view(view,false);
     }
-''')
+""")
     sub('        match slot {','    fn drain_forgotten_views(','''
         crate::g2::g2_hud_base(slot.into()).unwrap()
     }
 ''')
-    sub('            let mut i = 0;','    #[allow(clippy::too_many_arguments)]','''
-            let mut i=0usize;
-            loop{
-                let same=self.held.get(i).is_some_and(|h|h.scope==Some(scope));
-                let next=crate::g2::g2_forget_step(i.try_into().unwrap(),self.held.len().try_into().unwrap(),same).unwrap();
-                if next==0 {break;}
-                if next>>32!=0 {
-                    let removed=self.held.swap_remove(i);
-                    Self::remove_parts(out,&removed.owner,Self::base_part(removed.slot),0,removed.parts);
-                    self.release_clip(out,removed.clip);
-                }
-                i=next as u32 as usize;
-            }
-        }
-    }
-''')
+    # Discard the original drain after the base-part replacement.
+    start=s.index('    fn drain_forgotten_views(',s.index('    fn base_part('))
+    s=s[:start]+s[s.index('    #[allow(clippy::too_many_arguments)]',start):]
     sub('                    let mut formatted = String::with_capacity','                    self.sync_glyphs(','''
                     let indices:Vec<_>=glyphs.iter().map(|g|u32::from(g.0)).collect();
                     let mut bytes=vec![0;indices.len()];

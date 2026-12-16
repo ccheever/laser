@@ -101,6 +101,13 @@ SEEDS=[
     ("la_leaf_has_keyword", "c<=3", "c<3"),
     ("la_leaf_prepare", "not natural and f.border_box", "not natural or f.border_box"),
     ("la_leaf_prepare", "if seed.replaced:", "if true:"),
+    # Independent review of the integrated leaf at 549c1a092f.
+    ("la_leaf_bounds", "la_leaf_max(a: zero_lower.raw, b: 0)", "zero_lower.raw"),
+    ("la_leaf_transfer", "la_leaf_max(a: transferred, b: 0)", "transferred"),
+    ("la_leaf_scrollable", " or v==LA_OVERFLOW_HIDDEN", ""),
+    ("la_leaf_keywords", "la_leaf_or(value: available, fallback: 0)", "la_leaf_or(value: available, fallback: 1)"),
+    ("la_leaf_table_edit", "links[0]>0xfffffffc", "links[0]>0xfffffffd"),
+    ("la_leaf_keywords", " and a.size.auto_value", ""),
 ]
 
 def mutate(src,folder,rows,script):

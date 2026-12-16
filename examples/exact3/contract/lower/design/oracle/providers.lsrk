@@ -1,0 +1,132 @@
+from "records.lsrk" import PlanBytes, PlanBuilder, PlanHeader, PlanSession, PlanStrings, PlanTable, PlanText
+from "builder.lsrk" import plan_builder_empty, plan_codec_empty_header, plan_builder_new, plan_strings_new, plan_builder_axis, plan_builder_theme_token
+from "forma_inputs.lsrk" import forma_folds_value, forma_folds_find
+from "types.lsrk" import ClNoted, ClThemeOrigin
+from "source_map.lsrk" import ClSourceMap, cl_source_map_open, cl_source_map_line, cl_source_map_span
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "forma_inputs.lsrk" import FormaDesignRows, forma_design_create, forma_design_parse, forma_design_resolve, forma_design_probe, forma_materialize
+from "forma_inputs.lsrk" import FormaFoldings, forma_folds_create, forma_folds_begin, forma_folds_refuse, forma_folds_error, forma_probe_fold
+from "design_state.lsrk" import ClDesignState, cl_design_note, cl_design_prepare, cl_design_probe, cl_design_motion, cl_design_reuse
+
+// Keep the source book alive across app, package and selected tables.
+// The checker response here is an explicit refusal, never an inferred fold.
+fn cl_design_parse_input(edit book: FormaDesignRows, src, home: Slice[u8], source, band: u32, edit dst: Slice[u8]) -> bool:
+  facets fuel
+  var lines: FixedArray[u32,128]=fixed_new()
+  var words: FixedArray[u32,256]=fixed_new()
+  var tmp: FixedArray[u8,256]=fixed_new()
+  var parsed: FixedArray[u8,2048]=fixed_new()
+  let answer=forma_design_parse(edit book:,src:,home:,source:,band:,edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit parsed: parsed.as_mut_slice(),edit dst:)
+  return (answer>>32)==0
+
+@export_abi
+pub fn test_cl_design_package_probe() -> bool:
+  facets fuel
+  var book=forma_design_create()
+  var designs: Arena[FormaDesign]=arena_new(0)
+  var source: FixedArray[u8,4096]=fixed_new()
+  var data: FixedArray[u8,4096]=fixed_new()
+  var choices: FixedArray[u32,1]=fixed_new()
+  let app=b"forma app\naxes\n  scale = s | l\ntheme\n  ui.delay = 80ms\nparams\n  Button.gap = 3px\n    when scale=l: 7px\n"
+  let pkg=b"forma ui\ntheme\n  ui.delay = 1ms\n  ui.pause = 18ms\ncomponent Button\n  params\n    gap: length = 1px in 1..9\n"
+  if not cl_design_parse_input(edit book:,src: app,home: b"app",source: 8,band: 0,edit dst: source.as_mut_slice()): return false
+  let start=forma_materialize(data: source.as_slice().take(book.end),chosen: choices.as_slice().take(0),stem: b"",at: 4,edit dst: data.as_mut_slice(),edit designs:)
+  if start==0: return false
+  let map=cl_source_map_open(generation: 19,tag: 0,payload: 8,packages: 1,defaults: 0,lines: 0)
+  let band=cl_source_map_line(map:,generation: 19,package: 0,line: 0)
+  if not cl_design_parse_input(edit book:,src: pkg,home: b"ui",source: 27,band:,edit dst: source.as_mut_slice()): return false
+  let src=source.as_slice().take(book.end)
+  let alias=forma_design_resolve(book:,data: src,name: b"Button.gap")
+  if alias==0 or alias!=forma_design_resolve(book:,data: src,name: b"ui#Button.gap"): return false
+  let at=forma_materialize(data: src,chosen: choices.as_slice().take(0),stem: b"",at: start,edit dst: data.as_mut_slice(),edit designs:)
+  if at==0 or designs.len!=2: return false
+  let first=designs.at(1).tokens
+  let second=data.as_slice().read_u32_le(first)
+  if second==0 or data.as_slice().read_u32_le(second)!=0: return false
+  if data.as_slice().read_u32_le(first+4)!=8 or data.as_slice().read_u32_le(second+4)!=27: return false
+  let line=data.as_slice().read_u32_le(second+28)
+  var job=cl_design_note(generation: 19,design: 8,packages: 1,theme: 4294967295)
+  if not cl_design_prepare(edit state: job,generation: 19,designs:,parsed: 0,merged: 1,has_params: false): return false
+  choices[0]=forma_design_probe(book:,data: src,i: 1)
+  if choices[0]==0: return false
+  if forma_materialize(data: src,chosen: choices.as_slice(),stem: b"",at:,edit dst: data.as_mut_slice().take_mut(at),edit designs:)!=0 or designs.len!=2: return false
+  if forma_materialize(data: src,chosen: choices.as_slice(),stem: b"",at:,edit dst: data.as_mut_slice(),edit designs:)==0: return false
+  let config=designs.at(2)
+  if data.as_slice().read_u32_le(config.params+12)!=choices[0]: return false
+  let id=cl_design_probe(state: job,generation: 19,edit designs:,params: config.params,tokens: config.tokens)
+  if id!=3 or designs.at(id).axes!=designs.at(1).axes: return false
+  var answers=forma_folds_create()
+  var dst: FixedArray[u8,256]=fixed_new()
+  var folds: Arena[FormaFolding]=arena_new(0)
+  let h=forma_folds_begin(edit book: answers,design: id,probe: choices[0],tuples: 1,edit dst: dst.as_mut_slice())
+  if h==0 or not forma_folds_refuse(edit book: answers,line:,col: 3,id: b"sample",message: b"refused",edit dst: dst.as_mut_slice()): return false
+  if forma_probe_fold(designs:,design: id,probe: choices[0],warnings: 0,fallbacks: 0,dials: 0,edit book: answers,edit dst: dst.as_mut_slice(),edit folds:)!=h or folds.len!=0: return false
+  if not cl_design_motion(edit state: job,generation: 19,folds:,result: 4294967295) or cl_design_reuse(state: job,generation: 19)!=4294967295: return false
+  let err=forma_folds_error(data: dst.as_slice(),h:,i: 0)
+  if err==0: return false
+  var ids: FixedArray[u32,1]=fixed_new()
+  ids[0]=27
+  var result: FixedArray[u32,5]=fixed_new()
+  let empty=ids.as_slice().take(0)
+  let loc=cl_source_map_span(map:,generation: 19,sources: ids.as_slice(),defaults: empty,lines: empty,line: dst.as_slice().read_u32_le(err+4),col: dst.as_slice().read_u32_le(err+8),edit dst: result.as_mut_slice())
+  return loc==0x1ffffffff and result[0]==27 and result[1]==4 and result[2]==3
+
+// Consume the CSS fields of a sealed response in tuple order. Defer
+// the default and both slices to the same PlanBuilder as the axis.
+@export_abi
+pub fn test_cl_design_fold_to_plan() -> bool:
+  facets fuel
+  var book=forma_design_create()
+  var src: FixedArray[u8,2048]=fixed_new()
+  let app=b"forma app\naxes\n  scale = s | l\ntheme\n  gap = 2px\n    when scale=l: 6px\n"
+  if not cl_design_parse_input(edit book:,src: app,home: b"app",source: 8,band: 0,edit dst: src.as_mut_slice()): return false
+  var designs: Arena[FormaDesign]=arena_new(0)
+  var data: FixedArray[u8,2048]=fixed_new()
+  var choices: FixedArray[u32,1]=fixed_new()
+  if forma_materialize(data: src.as_slice().take(book.end),chosen: choices.as_slice().take(0),stem: b"",at: 4,edit dst: data.as_mut_slice(),edit designs:)==0: return false
+  var results=forma_folds_create()
+  var dst: FixedArray[u8,256]=fixed_new()
+  var folds: Arena[FormaFolding]=arena_new(0)
+  let h=forma_folds_begin(edit book: results,design: 0,probe: 0,tuples: 2,edit dst: dst.as_mut_slice())
+  if h==0: return false
+  if not forma_folds_value(edit book: results,name: b"gap",css: b"2px",kind: 1,tuple: 0,variant: 1,bits: 0,edit dst: dst.as_mut_slice()): return false
+  if not forma_folds_value(edit book: results,name: b"gap",css: b"6px",kind: 1,tuple: 1,variant: 1,bits: 0,edit dst: dst.as_mut_slice()): return false
+  if forma_probe_fold(designs:,design: 0,probe: 0,warnings: 0,fallbacks: 0,dials: 0,edit book: results,edit dst: dst.as_mut_slice(),edit folds:)!=h: return false
+  var slices: Arena[PlanText]=arena_new(0)
+  let folded=dst.as_slice().take(results.end)
+  let row=folds.at(0)
+  for i in 0..<row.tuples:
+    let p=forma_folds_find(data: folded,h: row.tokens,name: b"gap",tuple: i,icon: false)
+    if p==0: return false
+    let css=p+28+folded.read_u32_le(p+24)
+    if not slices.push(PlanText(offset: css+4,len: folded.read_u32_le(css),lent: false)): return false
+  return cl_design_install_tuples(folded:,slices:)
+
+fn cl_design_install_tuples(folded: Slice[u8], slices: Arena[PlanText]) -> bool:
+  facets fuel
+  var b=plan_builder_empty()
+  var header=plan_codec_empty_header()
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  if not plan_builder_new(edit b:,edit header:,edit tables:,edit cells:,edit capacity:,kernel_schema_digest: 1,compiler_identity: 2): return false
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  var pending: Arena[PlanText]=arena_new(0)
+  var targets: Arena[u64]=arena_new(0)
+  var saved: Arena[u8]=arena_new(0)
+  var values: Arena[PlanText]=arena_new(0)
+  for i in 0..<2:
+    if not values.push(PlanText(offset: i,len: 1,lent: false)): return false
+  if plan_builder_axis(edit tables:,edit cells:,edit capacity:,edit pool:,edit spans:,edit text:,edit index:,name: b"scale",data: b"sl",values:)!=0: return false
+  let first=slices.at(0)
+  let value=folded.tail(first.offset).take(first.len)
+  if plan_builder_theme_token(edit b:,edit tables:,edit cells:,edit capacity:,edit pool:,edit spans:,edit text:,edit index:,edit pending:,edit targets:,edit saved:,name: b"gap",role: b"",value:,kind: 1,data: folded,slices:)!=0: return false
+  if b.delayed!=3 or targets.len!=3 or pending.len!=3 or saved.len!=9: return false
+  let expected=b"2px6px2px"
+  for i in 0..<9:
+    if saved.at(i)!=expected[i]: return false
+  return true

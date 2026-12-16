@@ -1,0 +1,5 @@
+pub fn test_gn_finished() -> bool:
+	if gn_finished(refused: true,native: true,wgpu: true)!=1: return false
+	if gn_finished(refused: false,native: true,wgpu: true)!=2: return false
+	if gn_finished(refused: false,native: false,wgpu: true)!=3: return false
+	return gn_finished(refused: false,native: false,wgpu: false)==0

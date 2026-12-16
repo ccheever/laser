@@ -1,0 +1,40 @@
+const LC_CAPTURES_BATCH: u32=64
+const LC_CAPTURES_SAMPLE: u64=16
+const LC_CAPTURES_ROTATIONS: u64=32
+
+@export_abi
+pub fn lc_captures_rotation(value: Slice[u8], seconds: u64, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if dst.len==0: return false
+	if value.len==4 and value.eq_at(0, b"hour"):
+		dst[0]=seconds/3600
+		return true
+	return base_integer(s: value, is_signed: false, edit dst:)==0
+
+@export_abi
+pub fn lc_captures_data_path(root, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(root)!=as_u64(root.len) or base_validate(name)!=as_u64(name.len): return -2
+	var pos: FixedArray[u32, 2]=fixed_new()
+	if name.len==0 or name[0]!=47:
+		if root.len>0:
+			let _=base_append(s: root, edit dst:, edit state: pos.as_mut_slice())
+			if root[root.len-1]!=47:
+				let _=base_append(s: b"/", edit dst:, edit state: pos.as_mut_slice())
+		let _=base_append(s: b"data/", edit dst:, edit state: pos.as_mut_slice())
+	let _=base_append(s: name, edit dst:, edit state: pos.as_mut_slice())
+	if pos[1]!=0: return -1
+	return as_i64(pos[0])
+
+@export_abi
+pub fn lc_captures_path(root: Slice[u8], corpus, set_id: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if set_id>1 or corpus>=14: return -2
+	var name: FixedArray[u8, 64]=fixed_new()
+	var n: i64=0
+	if set_id==0:
+		n=lc_ranges_file(corpus:, name: b"development.frames", edit dst: name.as_mut_slice())
+	else:
+		n=lc_ranges_file(corpus:, name: b"held-out.digests", edit dst: name.as_mut_slice())
+	if n<0: return n
+	return lc_captures_data_path(root:, name: name.as_slice().take(as_u32(n)), edit dst:)

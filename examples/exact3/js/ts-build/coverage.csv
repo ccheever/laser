@@ -1,0 +1,15 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+js/ts-build/src/admit.rs,398,src,partial,2,admission.lsrk origins.lsrk sourcemap.lsrk policy.lsrk cli.lsrk vendor/admit,K maps and groups and rewrites and formats errors and checks export ranges. OXC still visits references and parses export bindings
+js/ts-build/src/admit_tests.rs,67,test,replayed,3,policy.lsrk admission.lsrk sourcemap.lsrk cli.lsrk,All four unmodified cases reach K in the mixed overlay. Rust parses syntax
+js/ts-build/src/check.rs,228,src,partial,2,policy.lsrk driver.lsrk,K harness and config and argv and byte columns and scheduling and file scope and diagnostic sites. Rust runner and AST and path routing
+js/ts-build/src/collected.rs,56,src,partial,2,policy.lsrk cli.lsrk,K validates names and controls request order and cleanup. Rust projects fixed checker request. Differential refusals and K traces only
+js/ts-build/src/define.rs,74,src,complete,3,define.lsrk,K sorted packed state and literal emission. Original tests run through K and bypass is detected. Dependent invokes tool resolution only
+js/ts-build/src/lib.rs,534,src,partial,2,policy.lsrk driver.lsrk,K build cursor and commands and tool order and package classification and digest and export sets and manifest output. Rust metadata parsing and bundle assembly and bytecode
+js/ts-build/src/local.rs,182,src,partial,2,local.lsrk policy.lsrk driver.lsrk vendor/schema,K bindings and bridges and browser commands and factory and IO sequence. Rust schema resolution and status projection
+js/ts-build/src/local/bytes.rs,148,src,complete,2,local.lsrk,K shape closure and conditional codec emission for schema loans. No integrated call on this host
+js/ts-build/src/main.rs,57,src,partial,2,cli.lsrk policy.lsrk,K request and result JSON and mode and hex. Rust malformed diagnostics and IO and compile dispatch
+js/ts-build/src/snapshot.rs,1035,src,partial,2,policy.lsrk,K candidate order and path normalization and package identifiers and accounting. Rust queue and manifests and filesystem and OXC visitor
+js/ts-build/src/tests.rs,532,test,replayed,3,policy.lsrk driver.lsrk define.lsrk admission.lsrk,All eleven unmodified cases reach K in the mixed overlay. Rust still executes the bytecode compiler
+js/ts-build/tests/corpus.rs,844,test,untouched,0,,16 tool-dependent early returns
+js/ts-build/tests/graph.rs,65,test,untouched,0,,Cargo metadata graph assertion has no calls into ts-build
+js/ts-build/tests/seeded.rs,678,test,replayed,3,admission.lsrk define.lsrk policy.lsrk sourcemap.lsrk,All twelve unmodified cases reach K in the mixed overlay. Some build paths remain Rust

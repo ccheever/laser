@@ -1,0 +1,98 @@
+// The styles group assigns stable one-based name handles. Retain the
+// raw declaration, current kept rows and omitted rows independently.
+// A later duplicate replaces the handle's target but earlier spans
+// remain available to the source and ownership passes.
+pub record ClClassSource:
+  generation: u64
+  declaration: u32
+  span: u32
+  raw: u32
+  kept: u32
+  omitted: u32
+  end: u32
+
+sum ClClassPart:
+  Raw
+  Kept
+  Omitted
+  Missing
+
+fn cl_classes_part(tag: u32) -> ClClassPart:
+  if tag==0: return ClClassPart.Raw
+  if tag==1: return ClClassPart.Kept
+  if tag==2: return ClClassPart.Omitted
+  return ClClassPart.Missing
+
+fn cl_classes_append(edit attrs: Arena[u32], input: Slice[u32]) -> bool:
+  facets fuel
+  for i in 0..<input.len:
+    if input[i]==4294967295 or not attrs.push(input[i]): return false
+  return true
+
+fn cl_classes_undo(edit attrs: Arena[u32], start: u32) -> u32:
+  facets fuel
+  while attrs.len>start: attrs.pop()
+  return 4294967295
+
+pub fn cl_classes_add(edit sources: Arena[ClClassSource], edit attrs: Arena[u32], generation: u64, declaration, span: u32, raw, kept, omitted: Slice[u32]) -> u32:
+  facets fuel
+  requires declaration<4294967295 and span<4294967295
+  let id=sources.len
+  if id!=0:
+    let prior=sources.at(id-1)
+    if prior.generation!=generation or prior.end!=attrs.len: return 4294967295
+  let start=attrs.len
+  if not cl_classes_append(edit attrs:, input: raw): return cl_classes_undo(edit attrs:, start:)
+  let a=attrs.len
+  if not cl_classes_append(edit attrs:, input: kept): return cl_classes_undo(edit attrs:, start:)
+  let b=attrs.len
+  if not cl_classes_append(edit attrs:, input: omitted): return cl_classes_undo(edit attrs:, start:)
+  let row=ClClassSource(generation:, declaration:, span:, raw: start, kept: a, omitted: b, end: attrs.len)
+  if not sources.push(row): return cl_classes_undo(edit attrs:, start:)
+  return id
+
+// Parameterized declarations are recorded for source queries only.
+// Publish a non-parameterized declaration after cl_styles_class_store.
+pub fn cl_classes_bind(sources: Arena[ClClassSource], edit slots: Arena[u32], generation: u64, handle, id: u32) -> bool:
+  if handle==0 or handle-1>slots.len or id>=sources.len: return false
+  if sources.at(id).generation!=generation: return false
+  if handle-1==slots.len: return slots.push(id)
+  slots[handle-1]=id
+  return true
+
+pub fn cl_classes_find(sources: Arena[ClClassSource], slots: Arena[u32], generation: u64, handle: u32) -> u32:
+  if handle==0 or handle>slots.len: return 4294967295
+  let id=slots.at(handle-1)
+  if id>=sources.len or sources.at(id).generation!=generation: return 4294967295
+  return id
+
+pub fn cl_classes_span(sources: Arena[ClClassSource], generation: u64, span: u32) -> u32:
+  facets fuel
+  requires span<4294967295
+  for i in 0..<sources.len:
+    let row=sources.at(i)
+    if row.generation==generation and row.span==span: return i
+  return 4294967295
+
+// The ordinal is relative to the selected list. A missing attribute
+// ends a walk. A repeated name does not collapse repeated attributes.
+pub fn cl_classes_attr(sources: Arena[ClClassSource], attrs: Arena[u32], generation: u64, id, part, ordinal: u32) -> u32:
+  if id>=sources.len: return 4294967295
+  let row=sources.at(id)
+  if row.generation!=generation or row.end>attrs.len: return 4294967295
+  var start=row.raw
+  var end=row.kept
+  let choice=cl_classes_part(tag: part)
+  match choice:
+    ClClassPart.Raw:
+      start=row.raw
+    ClClassPart.Kept:
+      start=row.kept
+      end=row.omitted
+    ClClassPart.Omitted:
+      start=row.omitted
+      end=row.end
+    ClClassPart.Missing:
+      return 4294967295
+  if ordinal>=end-start: return 4294967295
+  return attrs.at(start+ordinal)

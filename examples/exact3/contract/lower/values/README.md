@@ -70,19 +70,33 @@ run leaves the checkout intact, including the committed vectors.
   and vectors with no Rust source. It needs the parent join and vendors.
 * `./check.sh capture` writes new observations only to the scratch
   directory as answers.tsv and answers.tsv.bindings.
-* `./check.sh audit` runs the wider native mutation sample against
-  the same K and committed vectors. See audit/ under the scratch
-  directory for per-file logs and TSVs. The [recorded audit](mutation-audit.json)
-  gives counts for every source. The default check separately
-  exercises three faults per module using three-arm parity and seed 41.
+* `./check.sh audit` checks the wider native sample of 40 faults per
+  module. The default full check uses three faults per module with
+  seed 41 on three arms. Both use [the previous measurements](oracle/mutation-baseline.json)
+  only when a SHA-256 over the module, selected vector rows and
+  focused K replay still matches. Each result records its compiler
+  pin and whether it was retained. See [the wider run](mutation-audit.json),
+  which measured all 17 modules again on compiler 3214567e.
+  Set `CL_VALUES_FRESH=1` to measure every module again, or pass one
+  stem to `python3 -B oracle/audit.py edits` for a single module. Scratch logs and TSVs describe
+  only the files actually run.
 * `./check.sh bench` runs the target-name baseline.
 
-The [audit response](AUDIT-RESPONSE.md) describes the per-file binding
-manifest, the retained-body test and the paired guards. The generated
-comparison also passes more than 4 GiB of logical string data through
-a borrowing iterator. The adapter interns large or repeated text by
-content while preserving every row. As in the parent, each physical
-slice and each individual byte range still uses u32 indices.
+The [audit response](AUDIT-RESPONSE.md) describes both review rounds.
+[The installed module digests](oracle/adapter/installed.sha256) fix the
+source of the 13 Rust modules added or changed by the reviewed installer.
+A legitimate installer change requires inspecting the installed source
+and updating its digest. The check never rewrites that record. A call
+that discards the K answer and a fallback on a rare input are negative
+controls alongside the runtime bypasses. For each of the 66 manifest
+entries the check also generates two installed-source mutants, one that
+routes the entry to a Rust body and one that also leaves a dead mention
+of the K call, and requires both to be refused (132 of 132).
+
+The generated comparison also passes more than 4 GiB of logical string
+data through a borrowing iterator. The adapter interns large or repeated
+text by content while preserving every row. Each physical slice and
+each individual byte range still uses u32 indices.
 
 The oracle compares NaN results by class. Numeric replay preserves
 all other bits, including the sign of zero. The Rust toolchain is
@@ -91,7 +105,7 @@ K_PIN, EXACT3_PIN and the SHA-256 of the executable used for the run.
 
 The 17 production K files contain 2,214 physical lines. The adapter has
 1,817 lines in the Rust files under oracle/adapter except generated.rs,
-plus install.py, included in that count. The other 3,668 lines of
+plus install.py, included in that count. The other 3,817 lines of
 scaffolding include check.sh, the capture and replay code, the generated
 input test, bypass driver and suite runners. Neither count includes data,
 documentation, scratch output or compiler-generated bindings. The ten

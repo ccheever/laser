@@ -1,0 +1,10 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "peak_rss_bytes": {
+    "rust": 1589248,
+    "k": 1589248
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "workload": "segment validation, 1200000 names"
+}

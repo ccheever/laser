@@ -277,3 +277,93 @@ receipt, 40 walk, 37 interim, 40 byte and 40 canonical mutations in one
 run. There were no timeouts. The four remaining edits matched the ledger
 exactly, including the duplicate comparison on line 77. All 30,218 file
 hashes remained unchanged after this run as well.
+
+## Audit repair on compilers 91ed8193 to 3214567e
+
+Two audits (AUDIT.md, AUDIT-2.md) refuted `receipt.rs` and lowered
+`interim.rs` to rung 2. [The response](AUDIT-RESPONSE.md) maps each finding
+to its change and check. This section records the evidence gathered for
+the repair, on Linux x86-64, rustc 1.100.1 and Exact3 fa6a2bcc. The
+compiler changed during the work: the reproductions and the first rerun
+used 91ed8193, the sweep's first stage 335a4d45 (Update 6, by the tool
+timestamps), and the final confirmation and the final check 3214567e
+(Update 7). The final check follows the merge of origin/port/exact3 at
+03cc74283.
+
+Inputs. The stock harvest now writes 509 vectors (it was 355 before this
+round and 240 at the last merge). The 154 new ones are fresh walks,
+absolute boxes, apply_receipt (including stale bases and the scene a
+panic leaves) and Geometry::from, harvested in a second pass so that
+earlier indices are unchanged. Each of the 152 diff vectors with at most
+2,000 rows also runs through the elastic protocol from empty loans. That
+replay caught a wrong resume offset (3 of 152 failed), a swapped
+direct-flag word (8), a request naming the wrong loan (118) and a
+disabled reservation (152) when they were seeded by hand. It did not
+catch a request one word short per operation, because doubling hides it.
+test_la_scene_request_sizes now requires each request from an empty loan
+to be exact.
+
+The 2,000-round generated differential in audit.rs compares stock Rust
+and the adapted crate line by line: 1,301,973 cold operations, 1,903
+applied receipts and 97 apply panics, with no diff panic.
+
+Mutation sweep. Every kmutate fault of the five files was tried
+(`SCENE_MUTATION_MAX` above the count, seed 1) against the quick subsets
+in oracle/fault.py. Each surviving fault was then seeded again into a copy
+running every vector and test (oracle/confirm.py). The confirmation was
+repeated as tests were added; the last run used commit 60feddac3, and a
+row survives if any fault with its key survives.
+
+| File | Faults | Refused | Timed out | Survived subset | Keys | Keys surviving all tests |
+|---|---:|---:|---:|---:|---:|---:|
+| canonical.lsrk | 365 | 321 | 4 | 40 | 36 | 7 |
+| canonical_bytes.lsrk | 794 | 692 | 0 | 102 | 97 | 6 |
+| interim.lsrk | 367 | 316 | 0 | 51 | 48 | 8 |
+| walk.lsrk | 330 | 284 | 2 | 44 | 44 | 4 |
+| receipt.lsrk | 1,104 | 894 | 2 | 208 | 187 | 49 |
+| Total | 2,960 | 2,507 | 8 | 445 | 412 | 74 |
+
+A timeout counts as a refusal: the mutant did not finish within 600
+seconds. Of the 74 keys, 69 are equivalent with a reason in
+[the ledger](mutation-survivors.tsv). The other 5 change the u32 overflow
+guard of la_scene_page_words, which only a rows loan of more than 8.37
+million rows reaches. No K test array can hold that, and the adapter
+asserts that the bound is nonzero.
+
+The faults that were killed by the tests added in this round point at
+real gaps in the earlier tests:
+
+* Receipt. The shortcut in la_receipt_diff_job_step could read the wrong
+  frame, the wrong row word or the wrong edge and skip a child it should
+  compare. test_la_scene_shortcut runs crafted diffs twice, with no patch
+  table and with a table that names no fragment, which turns the
+  shortcut off, and requires the same operations and charges. It covers
+  a reused child moved to a new offset, decoy directory words, the new
+  root's edges first, a second frame over a cursor index that names a
+  row, repeated keys, and a child ID equal to a packed offset. The heap
+  is now checked with interleaved pushes and pops against counts, and
+  the job words, patch table layout, page bound and every loan edge are
+  checked exactly.
+* Canonical bytes. Each size guard is checked at its boundary, at offset
+  zero and inside a tree, and a short loan must not receive part of the
+  patched line-list length.
+* Walk and apply. A dirty stack loan, a 14-word geometry loan and a
+  Replace that must keep the record's ordinal. The K was right in each
+  case; no earlier test would have noticed a Replace loop one word
+  longer, which copies the wire op's blank ordinal.
+* Canonical. A one-word data loan.
+
+Several equivalences rest on invariants of the callers, not on K alone:
+patch tables come only from la_scene_patch_table, an absent option word is
+zero, interim rows are installed in reverse, and a paired diff frame has
+equal parent keys. The ledger names the invariant on each row.
+
+Weak points. The sweep's first stage used the tests of the time, so a
+fault refused then was not rerun later; adding tests cannot revive it.
+The quick subsets are a selection. The elastic replay runs K only; its
+comparison with stock Rust is through the vectors' bytes and costs, and
+through audit.rs for the adapter. macOS arm64 was not run.
+
+The rerun used three confirmation jobs. While it ran, nine hand-seeded
+mutants were tested at the same time, so seven heavy processes ran at
+once for a few minutes, above the lane's limit of four.

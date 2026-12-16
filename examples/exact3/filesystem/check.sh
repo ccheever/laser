@@ -14,7 +14,7 @@ export FS_BUILD_DIR="$TMPDIR"
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR/filesystem-fixtures"
 export FS_FIXTURES="$(cd "$LASER_CACHE_DIR/filesystem-fixtures" && pwd -P)"
 export CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
-unset FS_TRACE FS_WITNESS SKIP_BODY SKIP_MODE
+unset FS_CHALLENGE FS_TRACE FS_WITNESS SKIP_BODY SKIP_MODE
 if [ "$#" = 1 ] && [ "$1" = bench ]; then
     bash oracle/reference.sh
     bash oracle/build.sh

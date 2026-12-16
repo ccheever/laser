@@ -1,0 +1,62 @@
+// Search the selected sorted range in place. A commit drops the old
+// prefix. An abort drops only the candidate. Neither path allocates.
+fn cp_table_guard(edit s: CpSessionMeta, edit walk: Arena[u64], op: u32, edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<2: return 8
+	let end=cp_table_end(s:)
+	let active=s.guard_live
+	let staged=s.guard_work
+	let pending=end-s.guard_work
+	let live=pending-s.guard_live
+	var state=cp_guard_empty()
+	state.current=cp_image_reads(size: s.guard_live)
+	state.next=cp_image_reads(size: s.guard_work)
+	state.staging=s.guarding
+	if op==161:
+		if state.staging or msg[0]>1 or msg[1]>1: return 8
+		let count=cp_guard_carry(state:, reset: msg[0]!=0, guarded: msg[1]!=0)
+		if not cp_table_insert(edit s:, edit walk:, at: pending, count:): return 6
+		for i in 0..<count: walk[pending+i]=walk.at(live+i)
+		s.guard_work=count
+		s.guarding=true
+		return 0
+	if op==164:
+		if msg[0]>1 or not cp_guard_finish(edit state:, accepted: msg[0]!=0, redirect_reset: false): return 8
+		var status: u32=0
+		if state.right: status=cp_table_remove(edit s:, edit walk:, at: live, count: active)
+		else: status=cp_table_remove(edit s:, edit walk:, at: pending, count: staged)
+		if status!=0: return status
+		s.guard_live=state.current.size
+		s.guard_work=0
+		s.guarding=false
+		return 0
+	if op==165:
+		if not state.staging: return 8
+		let status=cp_table_remove(edit s:, edit walk:, at: pending, count: staged)
+		if status==0: s.guard_work=0
+		return status
+	if op==160 and state.staging: return 8
+	if op==163 and msg[1]>1: return 8
+	let candidate=op==162 or (op==163 and msg[1]!=0)
+	if candidate and not state.staging: return 8
+	var lo=live
+	var stop=pending
+	if candidate:
+		lo=pending
+		stop=end
+	var hi=stop
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if walk.at(mid)<msg[0]: lo=mid+1
+		else: hi=mid
+	let found=lo<stop and walk.at(lo)==msg[0]
+	if op==163:
+		msg[0]=as_u64(found)
+		return 0
+	if op!=160 and op!=162: return 8
+	if found: return 0
+	if not cp_table_insert(edit s:, edit walk:, at: lo, count: 1): return 6
+	walk[lo]=msg[0]
+	if candidate: s.guard_work+=1
+	else: s.guard_live+=1
+	return 0

@@ -1,9 +1,16 @@
 // Borrowed root = handle zero. Own the current parent, then the opened
 // leaf, and never publish bytes before the last close completion.
 fn xtc_storage_req(edit j: Slice[u64], op: u32, handle: u64) -> u32:
+	j[16]=0
+	if op==2 or op==5:
+		if j[28]!=0 and j[29]!=0: return 255
+		j[16]=1
+		if j[28]!=0: j[16]=2
+	j[17]=xtc_storage_slot(j:,token: handle)
 	j[0]=as_u64(op)
 	j[1]+=1
 	j[2]=handle
+	j[3]=xtc_storage_generation(j:,token: handle)
 	return op
 
 fn xtc_storage_end(edit j: Slice[u64]) -> u32:
@@ -17,8 +24,13 @@ fn xtc_storage_end(edit j: Slice[u64]) -> u32:
 		j[22]=0
 		j[24]=0
 		return xtc_storage_req(edit j:, op: 3, handle: dir)
+	let transfer=j[27]
+	j[17]=xtc_storage_slot(j:,token: transfer)
+	let generation=xtc_storage_generation(j:,token: transfer)
+	if transfer!=0 and not xtc_storage_live(edit j:,token: transfer,generation:,release: true): return 255
 	j[0]=0
 	j[2]=0
+	j[3]=generation
 	if j[15]==99:
 		j[10]=2
 	else if j[15]!=0:
@@ -96,11 +108,14 @@ fn xtc_storage_read(edit j: Slice[u64], capacity: u32) -> u32:
 	if j[18]==9:
 		if used==limit: return xtc_storage_end(edit j:)
 		amount=limit-used
-	if used+amount>0xffffffff: amount=0xffffffff-used
-	if amount==0: return xtc_storage_bad(edit j:, tag: 98)
+	// Keep the global cursor in u64. Rotate only the ABI window.
+	if limit==0xffffffffffffffff and limit-used<amount: amount=limit-used
+	if amount==0: return xtc_storage_end(edit j:)
+	if j[7]>used: return 255
 	j[9]=amount
 	let file=j[23]
-	if used+amount>as_u64(capacity):
+	if used-j[7]+amount>as_u64(capacity):
+		if used-j[7]+amount>0xffffffff: j[7]=used
 		j[14]=used+amount
 		return xtc_storage_req(edit j:, op: 1, handle: file)
 	return xtc_storage_req(edit j:, op: 8, handle: file)
@@ -108,6 +123,10 @@ fn xtc_storage_read(edit j: Slice[u64], capacity: u32) -> u32:
 fn xtc_storage_start(path: Slice[u8], kind: u32, limit: u64, edit j: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if kind>9 or j[1]!=0 or j[0]!=0 or j[10]!=0: return 255
+	if j[25]>1: return 255
+	let parent=xtc_storage_parent(kind: as_u32(j[25]),slot: as_u32(j[25]))
+	if parent==0xffffffff: return 255
+	j[25]=as_u64(parent)
 	j[18]=as_u64(kind)
 	j[19]=limit
 	if kind==2: j[19]=1048576
@@ -160,6 +179,9 @@ pub fn xtc_storage_step(action: u32, input: Slice[u8], edit job: Slice[u64], edi
 	if reply.len!=8 or reply[0]!=job[1]: return 255
 	let result=reply[1]
 	let err=reply[2]
+	let token=job[2]
+	let generation=job[3]
+	if not xtc_storage_live(edit j: job,token:,generation:,release: op==3): return 255
 	if op==3:
 		if job[24]==1: return xtc_storage_component(path:, edit j: job)
 		return xtc_storage_end(edit j: job)
@@ -167,7 +189,7 @@ pub fn xtc_storage_step(action: u32, input: Slice[u8], edit job: Slice[u64], edi
 		if op==8 and err==4: return xtc_storage_read(edit j: job, capacity: bytes.len)
 		return xtc_storage_error(edit j: job, op:, err:)
 	if op==2:
-		if result==0: return 255
+		if not xtc_storage_acquire(edit j: job,token: result,role: op): return 255
 		if job[18]==5:
 			job[27]=result
 			return xtc_storage_end(edit j: job)
@@ -186,7 +208,7 @@ pub fn xtc_storage_step(action: u32, input: Slice[u8], edit job: Slice[u64], edi
 		let parent=job[22]
 		return xtc_storage_req(edit j: job, op: 5, handle: parent)
 	if op==5:
-		if result==0: return 255
+		if not xtc_storage_acquire(edit j: job,token: result,role: op): return 255
 		job[23]=result
 		return xtc_storage_req(edit j: job, op: 6, handle: result)
 	if op==6:
@@ -199,7 +221,7 @@ pub fn xtc_storage_step(action: u32, input: Slice[u8], edit job: Slice[u64], edi
 		return xtc_storage_read(edit j: job, capacity: bytes.len)
 	if op==9: return xtc_storage_transfer(edit j: job)
 	if op==1: return xtc_storage_read(edit j: job, capacity: bytes.len)
-	if op!=8 or result>job[9] or job[8]+result>as_u64(bytes.len): return 255
+	if op!=8 or result>job[9] or job[7]>job[8] or job[8]-job[7]+result>as_u64(bytes.len): return 255
 	if result==0: return xtc_storage_end(edit j: job)
 	job[8]+=result
 	return xtc_storage_read(edit j: job, capacity: bytes.len)

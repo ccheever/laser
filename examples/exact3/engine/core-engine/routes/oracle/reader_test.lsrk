@@ -1,0 +1,11 @@
+pub fn test_ce_routes_top_key() -> bool:
+	if ce_routes_top_key(top: 0, text: b""): return false
+	if ce_routes_top_key(top: 0, text: b"00"): return false
+	if not ce_routes_top_key(top: 0, text: b"0"): return false
+	if ce_routes_top_key(top: 10, text: b"0"): return false
+	if ce_routes_top_key(top: 10, text: b"01"): return false
+	if ce_routes_top_key(top: 10, text: b"010"): return false
+	if ce_routes_top_key(top: 10, text: b"+10"): return false
+	if not ce_routes_top_key(top: 10, text: b"10"): return false
+	if ce_routes_top_key(top: 11, text: b"10"): return false
+	return ce_routes_top_key(top: 18446744073709551615, text: b"18446744073709551615")

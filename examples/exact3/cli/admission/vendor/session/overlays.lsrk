@@ -1,0 +1,104 @@
+// Two consecutive ranges per key. Each row pair names a Unix path and
+// its UTF-8 value in one packed byte loan. Only K changes the live prefix.
+fn cli_overlay_lower(rows: Slice[CliRange], count: u32, bytes, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=count/2
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let span=rows[mid*2]
+		let cmp=cli_session_path_order(a: bytes.tail(span.start).take(span.end-span.start), b: key)
+		if cmp<0: lo=mid+1
+		else: hi=mid
+	return lo*2
+
+fn cli_overlay_equal(rows: Slice[CliRange], count, at: u32, bytes, key: Slice[u8]) -> bool:
+	if at>=count: return false
+	let span=rows[at]
+	return cli_session_path_order(a: bytes.tail(span.start).take(span.end-span.start), b: key)==0
+
+fn cli_overlay_write(edit s: CliStore, edit rows: Slice[CliRange], edit bytes: Slice[u8], key, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	var found=false
+	while at<s.rows:
+		let k=rows[at]
+		let cmp=cli_session_path_order(a: bytes.tail(k.start).take(k.end-k.start), b: key)
+		if cmp>=0:
+			found=cmp==0
+			break
+		at+=2
+	var start=s.bytes
+	if at<s.rows: start=rows[at].start
+	var old=start
+	var middle=start+key.len
+	if found:
+		middle=rows[at].end
+		old=rows[at+1].end
+	let end=middle+text.len
+	let tail=s.bytes-old
+	if old!=end: bytes.copy(end,old,tail)
+	if not found:
+		let _=cli_overlay_open_pair(edit rows:, count: s.rows, at:)
+		s.rows+=2
+		for i in 0..<key.len: bytes[start+i]=key[i]
+	for i in 0..<text.len: bytes[middle+i]=text[i]
+	rows[at]=CliRange(start:, end: middle)
+	rows[at+1]=CliRange(start: middle, end:)
+	for i in 0..<s.rows-at-2:
+		let idx=at+2+i
+		let prev=rows[idx]
+		rows[idx]=CliRange(start: prev.start-old+end, end: prev.end-old+end)
+	s.bytes=end+tail
+	return true
+
+// No edits until both insertions fit, even when the two names are
+// aliases for an unsaved import. Capacity returns required rows and bytes.
+@export_abi
+pub fn cli_overlay_put(edit s: CliStore, edit rows: Slice[CliRange], edit bytes: Slice[u8], raw, key, text: Slice[u8]) -> CliResult:
+	facets no_gc, fuel
+	var r=CliResult(status: 3, value: 0, progress: 0, remaining: 0)
+	if base_validate(text)!=as_u64(text.len): return r
+	let alias=cli_session_path_order(a: raw, b: key)!=0
+	var n=as_u64(s.rows)+2
+	var b=as_u64(s.bytes)+as_u64(key.len)+as_u64(text.len)
+	if alias:
+		n+=2
+		b+=as_u64(raw.len)+as_u64(text.len)
+	r.status=7
+	if n>4294967295 or b>4294967295: return r
+	r.status=2
+	r.value=as_u32(n)
+	r.remaining=as_u32(b)
+	if rows.len<r.value or bytes.len<r.remaining: return r
+	if alias:
+		let _=cli_overlay_write(edit s:, edit rows:, edit bytes:, key: raw, text:)
+	let _=cli_overlay_write(edit s:, edit rows:, edit bytes:, key:, text:)
+	r.status=0
+	r.value=s.rows/2
+	r.progress=1
+	r.remaining=bytes.len-s.bytes
+	return r
+
+@export_abi
+pub fn cli_overlay_get(s: CliStore, rows: Slice[CliRange], bytes, raw, key: Slice[u8]) -> CliRange:
+	let first=cli_overlay_lower(rows:, count: s.rows, bytes:, key:)
+	if cli_overlay_equal(rows:, count: s.rows, at: first, bytes:, key:): return rows[first+1]
+	let second=cli_overlay_lower(rows:, count: s.rows, bytes:, key: raw)
+	if cli_overlay_equal(rows:, count: s.rows, at: second, bytes:, key: raw): return rows[second+1]
+	return CliRange(start: CLI_SESSION_NONE, end: CLI_SESSION_NONE)
+
+@export_abi
+pub fn cli_overlay_clear(edit s: CliStore) -> bool:
+	s.rows=0
+	s.bytes=0
+	return true
+
+@export_abi
+pub fn cli_overlay_snapshot(s: CliStore, rows: Slice[CliRange], bytes: Slice[u8], edit dst: Slice[CliRange], edit buf: Slice[u8]) -> CliStore:
+	requires s.rows<=rows.len and s.rows<=dst.len
+	requires s.bytes<=bytes.len and s.bytes<=buf.len
+	facets no_gc, fuel
+	for i in 0..<s.rows: dst[i]=rows[i]
+	for i in 0..<s.bytes: buf[i]=bytes[i]
+	return s

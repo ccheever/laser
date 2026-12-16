@@ -1,0 +1,76 @@
+// A patch is oriented. Both collider generations and local part
+// ordinals are required to identify it. Only the first count points
+// are live. The normal points from the first collider to the second.
+pub record P3PatchPoint:
+	ax: f32
+	ay: f32
+	az: f32
+	bx: f32
+	by: f32
+	bz: f32
+	i: u32
+	j: u32
+
+pub record P3PatchRow:
+	a: u64
+	b: u64
+	ai: u32
+	bi: u32
+	nx: f32
+	ny: f32
+	nz: f32
+	count: u32
+	p0: P3PatchPoint
+	p1: P3PatchPoint
+	p2: P3PatchPoint
+	p3: P3PatchPoint
+	degraded: u32
+	has_lower: u32
+	lower: f32
+
+pub fn p3_patch_create(a, b: u64, ai, bi: u32, nx, ny, nz: f32) -> P3PatchRow:
+	let empty=P3PatchPoint(ax: 0.0, ay: 0.0, az: 0.0, bx: 0.0, by: 0.0, bz: 0.0, i: 0, j: 0)
+	return P3PatchRow(a:, b:, ai:, bi:, nx:, ny:, nz:, count: 0, p0: empty, p1: empty, p2: empty, p3: empty, degraded: 0, has_lower: 0, lower: 0.0)
+
+pub fn p3_patch_point(row: P3PatchRow, slot: u32) -> P3PatchPoint:
+	requires row.count<=4 and slot<row.count
+	if slot==0: return row.p0
+	if slot==1: return row.p1
+	if slot==2: return row.p2
+	return row.p3
+
+pub fn p3_patch_append(edit row: P3PatchRow, point: P3PatchPoint) -> bool:
+	requires row.count<=4
+	if row.count==4: return false
+	if row.count==0: row.p0=point
+	else if row.count==1: row.p1=point
+	else if row.count==2: row.p2=point
+	else: row.p3=point
+	row.count=row.count+1
+	return true
+
+pub fn p3_patch_find(rows: Arena[P3PatchRow], a, b: u64, ai, bi: u32) -> u32:
+	facets fuel
+	for index in 0..<rows.len:
+		let row=rows.at(index)
+		if row.a==a and row.b==b and row.ai==ai and row.bi==bi: return index
+	return rows.len
+
+pub fn p3_patch_store(edit rows: Arena[P3PatchRow], row: P3PatchRow) -> bool:
+	facets fuel
+	requires row.count<=4
+	requires row.degraded<=1 and row.has_lower<=1
+	let slot=p3_patch_find(rows:, a: row.a, b: row.b, ai: row.ai, bi: row.bi)
+	if slot==rows.len: return rows.push(row)
+	rows[slot]=row
+	return true
+
+// The caller supplies ordered depth keys, including its signed-zero
+// convention. Ties retain the first witness. The count denotes absence.
+pub fn p3_patch_pick(row: P3PatchRow, keys: Slice[u32]) -> u32:
+	facets fuel
+	requires row.count<=4 and row.count<=keys.len
+	var best: u32=0
+	for i in 0..<row.count:
+		if keys[i]<keys[best]: best=i
+	return best

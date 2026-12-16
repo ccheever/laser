@@ -1,0 +1,25 @@
+from "cargo_metadata.lsrk" import AtCargoRange, at_cargo_fits
+from "watch_list.lsrk" import AtPathList, at_path_list_new, at_path_list_add
+
+// Consume the one-byte keep mask from at_catalogue_loader. Unlike a
+// watch set, this list preserves order, repeated IDs and empty paths.
+pub fn at_loader_capture(edit rows: Arena[AtPathList], edit paths: Arena[u32], ids: Slice[u32], keep: Slice[u8]) -> bool:
+	facets fuel
+	if ids.len!=keep.len: return false
+	for i in 0..<ids.len:
+		if keep[i]>1: return false
+		if keep[i]==1 and ids[i]==4294967295: return false
+	var row=at_path_list_new(first: paths.len)
+	var ok=true
+	for i in 0..<ids.len:
+		if keep[i]==1: ok=ok and at_path_list_add(edit row:, edit paths:, path: ids[i])
+	return ok and rows.push(row)
+
+// The selected slot, even for an empty loader, is passed unchanged to
+// settings and to the resolver. It remains valid for this job only.
+pub fn at_loader_find(rows: Arena[AtPathList], paths: Arena[u32], slot: u32) -> u32:
+	facets no_gc, fuel
+	if slot>=rows.len: return 4294967295
+	let r: AtCargoRange=rows.at(slot).items
+	if not at_cargo_fits(range: r, length: paths.len): return 4294967295
+	return slot

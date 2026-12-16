@@ -1,0 +1,5 @@
+// Selective expansion must return the table for each kept body.
+// Stage contract/syntax/shared.lsrk beside this file as syntax.lsrk.
+from "syntax.lsrk" import CsExpanded
+pub fn cl_components_repro_body(row: CsExpanded) -> u32:
+  return row.body_instances

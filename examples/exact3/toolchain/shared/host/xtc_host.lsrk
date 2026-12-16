@@ -1,0 +1,43 @@
+pub record XtcPublishHost:
+	platform: u32
+	stream: u32
+	exit_code: u32
+
+sum XtcPublishBody:
+	Unix
+	Unsupported
+
+fn xtc_publish_body(platform: u32) -> XtcPublishBody:
+	if platform==1: return XtcPublishBody.Unix
+	return XtcPublishBody.Unsupported
+
+pub fn xtc_host_new(platform: u32) -> XtcPublishHost:
+	requires platform<=1
+	facets no_gc, fuel
+	return XtcPublishHost(platform:,stream: 0,exit_code: 0)
+
+fn xtc_host_unix(success: u32) -> u32:
+	if success==1: return 1
+	return 2
+
+fn xtc_host_other(success: u32) -> u32:
+	return 3
+
+fn xtc_host_select(edit row: XtcPublishHost, success: u32, dispatch: fn(u32) -> u32) -> u32:
+	facets no_gc, fuel
+	let result=dispatch(success)
+	row.stream=1
+	if result!=1:
+		row.stream=2
+		row.exit_code=3
+	return result
+
+// One print action per invocation. Return stdout, stderr or the
+// unsupported-host stderr diagnostic. Only the first exits successfully.
+pub fn xtc_host_dispatch(edit row: XtcPublishHost, success: u32) -> u32:
+	requires row.platform<=1 and success<=1
+	facets no_gc, fuel
+	if row.stream!=0: return 0
+	match xtc_publish_body(row.platform):
+		XtcPublishBody.Unix: return xtc_host_select(edit row:,success:,dispatch: xtc_host_unix)
+		XtcPublishBody.Unsupported: return xtc_host_select(edit row:,success:,dispatch: xtc_host_other)

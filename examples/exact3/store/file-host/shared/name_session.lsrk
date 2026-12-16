@@ -1,0 +1,37 @@
+from "types.lsrk" import FhNames
+from "name_journal.lsrk" import NameJournal, NameRow, name_journal
+
+// One mutable owner per open incarnation. A directory can share the
+// observer, trace, fault and draw sequence without sharing a stop latch.
+// The journal lasts across calls. Its data loan stays with this owner.
+pub record NameSession:
+	dir: u32
+	control: FhNames
+	journal: NameJournal
+
+pub fn names_open(dir: u32, events: u32, trace: u32, fault: u32, draws: u64) -> NameSession:
+	let control=FhNames(stopped: 0,armed: 0,failed: 0,made: 0,at_limit: 0,events:,trace:,fault:,io: 0,reads: 0,draws:)
+	return NameSession(dir:,control:,journal: name_journal())
+
+// A request belongs to a directory token. A retry cannot use the
+// writing session of a different incarnation.
+pub fn names_find(table: Arena[NameSession], dir: u32) -> u32:
+	facets fuel
+	for i in 0..<table.len:
+		let row=table.at(i)
+		if row.dir==dir: return i
+	return table.len
+
+pub fn names_insert(edit table: Arena[NameSession], row: NameSession) -> bool:
+	facets fuel
+	if names_find(table:,dir: row.dir)!=table.len: return false
+	return table.push(row)
+
+pub fn names_publish(edit table: Arena[NameSession], index: u32, row: NameSession) -> bool:
+	facets fuel
+	if index>=table.len: return false
+	let old=table.at(index)
+	if old.dir!=row.dir: return false
+	if old.control.stopped!=0 and row.control.stopped!=old.control.stopped: return false
+	table[index]=row
+	return true

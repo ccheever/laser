@@ -1,0 +1,107 @@
+fn la_entry_hash(key: u64, context: Slice[u64]) -> u64:
+	return (key>>32)&context[0]
+
+fn la_entry_equal(left,right: u64, context: Slice[u64]) -> bool:
+	return (left&context[1])==(right&context[1])
+
+pub fn test_la_entry_link() -> bool:
+	var buckets: FixedArray[u64, 16]=fixed_new()
+	var meta: FixedArray[u64, 15]=fixed_new()
+	var ctx: FixedArray[u64, 2]=fixed_new()
+	ctx[0]=0xffffffff
+	ctx[1]=0xffffffffffffffff
+	var entries: Arena[LaMapEntry]=arena_new(0)
+	var pair=LaMapEntry(key: 1, value: 13)
+	let status=la_entry_with(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows: entries, op: 1, edit pair:, context: ctx.as_slice(), query: la_key_with(key: 1, context: ctx.as_slice(), hash: la_entry_hash), equal: la_entry_equal)
+	if status!=0x200000001: return false
+	return la_entry_next(meta: meta.as_slice(), rows: entries, after: 0, edit pair:)==1 and pair.value==13
+
+fn la_map_trial(edit buckets: Slice[u64], edit meta: Slice[u64], edit rows: Arena[LaMapEntry], op: u32, key: u64, edit pair: LaMapEntry, ctx: Slice[u64]) -> u64:
+	let query=la_key_with(key:, context: ctx, hash: la_entry_hash)
+	return la_entry_with(edit buckets:, edit meta:, edit rows:, op:, edit pair:, context: ctx, query:, equal: la_entry_equal)
+
+pub fn test_la_entry_changes() -> bool:
+	var buckets: FixedArray[u64, 16]=fixed_new()
+	var meta: FixedArray[u64, 15]=fixed_new()
+	var ctx: FixedArray[u64, 2]=fixed_new()
+	ctx[0]=0xff
+	ctx[1]=0xffffffff000000ff
+	var rows: Arena[LaMapEntry]=arena_new(0)
+	var pair=la_entry_blank()
+	let prefix: u64=0x100000000
+	let query=la_key_with(key: 0x10100000002, context: ctx.as_slice(), hash: la_entry_hash)
+	if query.code!=1 or query.key!=0x10100000002: return false
+	for i in 0..<4:
+		pair.value=as_u64(101+i)
+		if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 2, key: prefix+as_u64(i), edit pair:, ctx: ctx.as_slice())!=0x200000001+as_u64(i): return false
+	if rows.len!=4 or meta[0]!=4 or meta[3]!=1: return false
+	for i in 0..<4:
+		let key=prefix+as_u64(i)
+		for j in 0..<3:
+			var op: u32=0
+			if j==1: op=2
+			if j==2: op=1
+			pair.value=as_u64(201+i)
+			if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op:, key: key+256, edit pair:, ctx: ctx.as_slice())!=0x100000001+as_u64(i): return false
+			if pair.value!=as_u64(101+i) or pair.key!=key: return false
+		if la_entry_next(meta: meta.as_slice(), rows:, after: i, edit pair:)!=i+1: return false
+		if pair.key!=key or pair.value!=as_u64(201+i): return false
+	if la_entry_next(meta: meta.as_slice(), rows:, after: 4, edit pair:)!=0: return false
+	if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 1, key: 0, edit pair:, ctx: ctx.as_slice())!=0x300000008: return false
+	if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 3, key: 0, edit pair:, ctx: ctx.as_slice())!=0: return false
+	if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 3, key: prefix+1, edit pair:, ctx: ctx.as_slice())!=0x100000002: return false
+	if meta[0]!=3 or pair.key!=prefix+1 or pair.value!=202: return false
+	if rows.at(1).key!=0 or rows.at(1).value!=0: return false
+	if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 0, key: prefix+1, edit pair:, ctx: ctx.as_slice())!=0: return false
+	pair.value=77
+	if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 1, key: 7, edit pair:, ctx: ctx.as_slice())!=0x200000002: return false
+	return rows.len==4 and rows.at(1).key==7 and rows.at(1).value==77 and meta[0]==4
+
+pub fn test_la_entry_limits() -> bool:
+	var buckets: FixedArray[u64, 8]=fixed_new()
+	var meta: FixedArray[u64, 9]=fixed_new()
+	var ctx: FixedArray[u64, 2]=fixed_new()
+	var rows: Arena[LaMapEntry]=arena_new(1)
+	var pair=la_entry_blank()
+	for i in 0..<9:
+		if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice().take_mut(i), edit rows:, op: 1, key: 1, edit pair:, ctx: ctx.as_slice())!=LA_MAP_BAD and i!=3: return false
+	for i in 0..<8:
+		if la_map_trial(edit buckets: buckets.as_mut_slice().take_mut(i), edit meta: meta.as_mut_slice(), edit rows:, op: 2, key: 1, edit pair:, ctx: ctx.as_slice())!=LA_MAP_BAD: return false
+	if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 4, key: 2, edit pair:, ctx: ctx.as_slice())!=LA_MAP_BAD: return false
+	if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 1, key: 2, edit pair:, ctx: ctx.as_slice())!=LA_MAP_BAD: return false
+	if rows.len!=0 or meta[0]!=0 or meta[1]!=0: return false
+	meta[2]=1
+	if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 0, key: 2, edit pair:, ctx: ctx.as_slice())!=LA_MAP_BAD: return false
+	meta[1]=1
+	if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 1, key: 2, edit pair:, ctx: ctx.as_slice())!=LA_MAP_BAD: return false
+	return la_entry_next(meta: meta.as_slice(), rows:, after: 0, edit pair:)==0
+
+pub fn test_la_entry_mismatched_loans() -> bool:
+	var buckets: FixedArray[u64, 4]=fixed_new()
+	var meta: FixedArray[u64, 6]=fixed_new()
+	var ctx: FixedArray[u64, 2]=fixed_new()
+	ctx[1]=0xffffffffffffffff
+	var rows: Arena[LaMapEntry]=arena_new(0)
+	var pair=LaMapEntry(key: 10, value: 7)
+	// The supplied buckets are from another table and already full.
+	buckets[0]=1
+	buckets[1]=0x100000001
+	buckets[2]=2
+	buckets[3]=0x100000001
+	if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 1, key: 10, edit pair:, ctx: ctx.as_slice())!=LA_MAP_BAD: return false
+	if meta[0]!=0 or meta[1]!=0 or pair.value!=7: return false
+	for i in 0..<4:
+		buckets[i]=0
+	if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 1, key: 10, edit pair:, ctx: ctx.as_slice())!=0x200000001: return false
+	if rows.len!=1: return false
+	// A mismatched live count must stop the walk before consuming a key.
+	meta[0]=0
+	if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 3, key: 10, edit pair:, ctx: ctx.as_slice())!=LA_MAP_BAD: return false
+	meta[0]=1
+	// A live bucket needs a nonzero token in this particular row arena.
+	for i in 0..<2:
+		buckets[1]=0x100000000+as_u64(i*2)
+		if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 0, key: 10, edit pair:, ctx: ctx.as_slice())!=LA_MAP_BAD: return false
+	buckets[1]=0x100000001
+	if la_map_trial(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 0, key: 10, edit pair:, ctx: ctx.as_slice())!=0x100000001: return false
+	return rows.len==1 and pair.value==7 and pair.key==10

@@ -83,7 +83,7 @@ for name in ['core','delivery','slots']:
             probe(name+'-'+target,exe,filters[target] if name!='slots' else ['held::'])
 probe('query',str(out/'adapter-queries'),[])
 probe('contacts',str(out/'adapter-topics'),['logical_contacts','anchors'])
-required=set('gc_input_admit gc_events_kind_write gc_events_kind_is gc_events_contact_admit gc_events_anchors gc_events_pending gc_events_validate gc_development_topic_reserved gc_development_capsule_input gc_development_event gc_development_select gc_development_field gc_player_input_pressed_within'.split())
+required=set('gc_input_admit gc_events_kind_write gc_events_kind_is gc_events_rows_read gc_events_rows_write gc_events_rows_admit gc_events_rows_find gc_events_rows_primary gc_events_rows_text gc_events_pending gc_events_validate gc_development_topic_reserved gc_development_capsule_input gc_development_event gc_development_select gc_development_field gc_player_input_pressed_within'.split())
 assert required <= observed, required-observed
 assert observed == refused.keys(), observed-refused.keys()
 (out/'bypass.json').write_text(json.dumps(refused,sort_keys=True,indent=2)+'\n')

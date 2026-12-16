@@ -119,7 +119,10 @@ def generate(root,src,work,evidence):
         (work/path.name).write_text(code+'\n'+tests)
 
 def integrate(root,src,work,libs,flags,run,evidence,rustc,release):
+    from wasm_exports import prepare
+    prepare(src/'oracle',work,evidence)
     generate(root,src,work,evidence)
+    assert (work/'delivery.rs').read_text().count('include!("authority.rs");')==1
     deps='exact_plan exact_data_seam exact_js_value serde_json'
     args=[rustc,'--edition=2021','--crate-name','exact_plan_analysis','lib.rs','-L.','-lstatic=integrated',*flags(libs,deps)]
     run(3,*args,'--test','-o','analysis_tests')
@@ -166,13 +169,30 @@ def integrate(root,src,work,libs,flags,run,evidence,rustc,release):
     linked=dict(release,exact_plan_analysis=str(work/'libadapted.rlib'))
     run(3,*opt,src/'oracle/main.rs',*flags(linked,deps+' exact_plan_analysis'),'-o','bridge')
     probe(run(3,work/'bridge',cwd=adapted))
-    run(3,*rlib,'--crate-name','const_api','--cfg','pa_const_authority','-o','libconst_api.rlib')
     def constants(target,table):
         run(3,*opt,src/'oracle/const.rs',*flags(table,'exact_plan_analysis'),'-o',target)
         return run(3,'./'+target)
-    const_api=dict(release,exact_plan_analysis=str(work/'libconst_api.rlib'))
+    # The same adapter library supplies const expressions and runtime calls.
     evidence['const_api']=constants('stock_const',release)
-    assert constants('adapted_const',const_api)==evidence['const_api']
+    assert constants('adapted_const',linked)==evidence['const_api']
+    # Poison the exported bodies, then check both normal and bypassed
+    # copies of the exact methods in each link configuration.
+    for link,extra in [('production',[]),('linked',['--cfg','feature="dev-authority"'])]:
+        shutil.copy(src/'oracle/check_scalar.rs',work/'check_scalar.rs')
+        run(3,rustc,'--edition=2021','-Copt-level=3','check_scalar.rs',*extra,'-o','scalar')
+        direct=run(3,'node',src/'oracle/check_scalar.js','integrated' if extra else 'production')
+        assert run(3,'./scalar')==direct
+        evidence.setdefault('scalar_checks',{})[link]=len(direct.splitlines())
+        target='trap/'+link
+        run(3,rustc,'--edition=2021','-Copt-level=3','trap/main.rs',*extra,'-o',target)
+        output=run(3,'./'+target)
+        seen=re.findall(r'^REJECTED_BYPASS (\S+)$',output,re.M)
+        assert sorted(seen)==sorted('delivery::'+fn for fn in
+            re.findall(r'pub const fn (\w+)',(work/'authority.rs').read_text())
+            if extra or fn!='development_linked')
+        evidence.setdefault('const_probes',{})[link]=seen
+        if extra: evidence['entries'].extend(seen)
+        probe(output)
     evidence['bypass']=sorted(rejected)
     assert rejected and rejected==set(evidence['entries']), set(evidence['entries'])^rejected
     run(3,rustc,'--edition=2021',src/'oracle/panics.rs','-L.',*flags(libs,'exact_plan exact_plan_analysis'),'-o','adapted_panics')

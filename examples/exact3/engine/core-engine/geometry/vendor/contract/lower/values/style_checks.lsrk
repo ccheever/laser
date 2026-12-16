@@ -1,0 +1,363 @@
+// Private projection of schema safe_area for authored spellings.
+fn cl_values_ignore_bits(container: u32, keyboard, align: bool) -> u32:
+  return container|sc_flag(on:keyboard,mask:16)|sc_flag(on:align,mask:32)
+
+fn cl_values_ignore(s: Slice[u8], plan: bool) -> u32:
+  facets fuel
+  if not sc_utf8(s): return SC_NONE
+  if plan and sc_eq(a:s,b:b"auto"): return 0
+  if plan and sc_eq(a:s,b:b"none"): return 15
+  var pos: u32=0
+  var bits: u32=0
+  var align=false
+  while pos<s.len:
+    let w=sc_word(s:,pos:)
+    if w.a==s.len: break
+    let word=s.tail(w.a).take(w.b-w.a)
+    pos=w.b
+    if sc_eq(a:word,b:b"align"):
+      let last=sc_word(s:,pos:)
+      if sc_skip(s:,pos:last.b)!=s.len: return SC_NONE
+      if not sc_eq(a:s.tail(last.a).take(last.b-last.a),b:b"bottom"): return SC_NONE
+      align=true
+      break
+    var bit: u32=0
+    if sc_eq(a:word,b:b"top"): bit=1
+    if sc_eq(a:word,b:b"right"): bit=2
+    if sc_eq(a:word,b:b"bottom"): bit=4
+    if sc_eq(a:word,b:b"left"): bit=8
+    if sc_eq(a:word,b:b"container"): bit=16
+    if sc_eq(a:word,b:b"keyboard"): bit=32
+    if bit==0 or (bits&bit)!=0: return SC_NONE
+    bits=bits|bit
+  if bits==0: return SC_NONE
+  var edges=bits&15
+  if edges==0: edges=15
+  if align and edges!=4: return SC_NONE
+  let regions=bits>>4
+  let keyboard=regions!=1 and (edges&4)!=0 and (not plan or regions>=2)
+  if regions==2: edges=0
+  return cl_values_ignore_bits(container:edges,keyboard:,align:)
+
+
+// High word 1..7 denotes a diagnostic. 10..19 request a producer.
+// The job resumes only after successful validation of the requested row.
+fn cl_values_refuse(tag: u32, fmt, a, b, c: Slice[u8], edit dst: Slice[u8]) -> u64:
+  return cl_values_height_result(tag:, n: cl_values_fmt(edit dst:, fmt:, a:, b:, c:))
+
+@export_abi
+pub fn cl_values_check(rows: Slice[u8], string: bool) -> bool:
+  return string and rows.len!=0 and (rows[0]==28 or rows[0]==29)
+
+@export_abi
+pub fn cl_values_check_style_value(name, rows: Slice[u8], kind: u32, text: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if cl_same(a: name, b: b"-exact-safe-area-ignore"):
+    if kind==1 and cl_values_ignore(s: text, plan: false)!=SC_NONE: return 0
+    return cl_values_edit(cl_put(edit dst:, pos: 0, part: b"`-exact-safe-area-ignore` takes distinct literal regions (container, keyboard) and edges (top, right, bottom, left), with `align bottom` only after a bottom-only request"))
+  let syntax=cl_values_row_syntax(rows)
+  if syntax==8: return cl_values_range(a: 10, b: syntax)
+  return cl_values_range(a: 11, b: syntax)
+
+fn cl_values_reserved(v: Slice[u8]) -> bool:
+  var i: u32=0
+  while v.len-i>=8:
+    if not sc_ci(a: v.tail(i).take(8), b: b"--exact-"):
+      i+=1
+      continue
+    let start=i+2
+    i+=8
+    var end=i
+    while end<v.len:
+      let c=base_scalar(s: v, at: end)
+      let cp=as_u32(c)
+      if cp!=45 and cp!=95 and not base_alphanumeric(cp): break
+      end=as_u32(c>>32)
+    if not cl_var_tokens_host_property(v.take(end).tail(start)): return true
+  return false
+
+fn cl_values_renamed(name, rows, v: Slice[u8], edit dst: Slice[u8]) -> u64:
+  let id=cl_style_names_renamed_token(value: v, rows:)
+  if id!=CL_NONE:
+    var tmp: FixedArray[u8,512]=fixed_new()
+    let n=cl_rename_entry(ordinal: id, edit dst: tmp.as_mut_slice())
+    if n==CL_NONE: return CL_TAGS_BAD
+    let parts=tmp.as_slice().take(n).tail(2)
+    let k=as_u32(tmp[0])
+    let len=cl_values_format(edit dst:, pos: 0, fmt: b"`\x01` is spelled `\x02` (LLP 1081): `\x03=\x22\x04\x22`", a: parts.take(k), b: parts.tail(k), c: name, d: v, e: b"", f: b"")
+    return cl_values_edit(len)
+  if cl_values_reserved(v):
+    return cl_values_refuse(tag: 1, fmt: b"`--exact-*` names are the host's own; write the author's `-exact-` name: `\x01=\x22\x02\x22`", a: name, b: v, c: b"", edit dst:)
+  return 0
+
+fn cl_values_keyword(row: u32, name, s: Slice[u8], edit dst: Slice[u8]) -> u64:
+  let fmt=b"`\x01=\x22\x02\x22` is not implemented: \x03. Write one of "
+  var pos: u32=0
+  var code: u32=1
+  if row==174:
+    code=5
+    pos=cl_values_fmt(edit dst:, fmt:, a: name, b: s, c: b"it keeps a selection from leaving its element, and the native presenters' text selection ownership has no such bound")
+  else if row==92:
+    pos=cl_values_fmt(edit dst:, fmt:, a: name, b: s, c: b"CSS Exclusions defines it, and exact3 v1 builds `both` (an exclusion) and `auto` (none)")
+  else if row==252:
+    pos=cl_values_fmt(edit dst:, fmt:, a: name, b: s, c: b"it removes content from find-in-page and the accessibility tree")
+  else:
+    pos=cl_values_fmt(edit dst:, fmt:, a: name, b: s, c: b"no presenter builds it")
+  return cl_values_height_result(tag: code, n: cl_values_enum_list(row:, quoted: false, omit: true, edit dst:, pos:))
+
+fn cl_values_style_keywords(name, rows, v, s: Slice[u8], edit dst: Slice[u8]) -> u64:
+  for i in 0..<rows.len:
+    let id=as_u32(rows[i])
+    let row=sc_row(key: b"styles", i: id)
+    let list=sc_field(p: sc_style_enum(p: row, keywords: false), key: b"refused")
+    if sc_locate(rows: list, key: s, col: SC_NONE)!=SC_NONE: return cl_values_keyword(row: id, name:, s:, edit dst:)
+  if cl_values_has(rows:, id: 176) and sc_enum_from_name(id: 176, s:)==SC_NONE:
+    var buf: FixedArray[u8,2048]=fixed_new()
+    let n=cl_values_enum_list(row: 176, quoted: false, omit: false, edit dst: buf.as_mut_slice(), pos: 0)
+    if n==CL_NONE: return CL_LOCALES_FULL
+    return cl_values_refuse(tag: 3, fmt: b"`position-area=\x22\x01\x22`: exact3 places an invoker's popover in a subset of CSS `position-area`: \x02. Logical areas and other spellings are not implemented by the native top layers", a: v, b: buf.as_slice().take(n), c: b"", edit dst:)
+  if cl_values_has(rows:, id: 22) and cl_locales_word(s:, words: b"content\x00min-content\x00max-content\x00fit-content"):
+    return cl_values_refuse(tag: 4, fmt: b"CSS flex-basis `\x01` requires intrinsic basis sizing; exact3 dimension rows represent auto, lengths and percentages, and do not implement that intrinsic sizing mode. Use auto for a basis taken from the main-size property", a: v, b: b"", c: b"", edit dst:)
+  if cl_values_has(rows:, id: 76): return cl_values_range(a: 12, b: 0)
+  return 0
+
+fn cl_values_style_probe(rows, v: Slice[u8], token: bool, edit dst: Slice[u8]) -> u64:
+  if cl_values_has(rows:, id: 72):
+    var i: u32=0
+    while i<v.len:
+      let w=sc_word(s: v, pos: i)
+      if w.a==v.len: break
+      let word=v.take(w.b).tail(w.a)
+      if cl_locales_word(s: word, words: b"lining-nums\x00oldstyle-nums\x00proportional-nums\x00diagonal-fractions\x00stacked-fractions\x00ordinal\x00slashed-zero"):
+        return cl_values_refuse(tag: 1, fmt: b"`font-variant-numeric: \x01` is CSS, but exact3 implements only `normal` and `tabular-nums`", a: word, b: b"", c: b"", edit dst:)
+      i=w.b
+  if token: return 0
+  if cl_values_has(rows:, id: 141): return cl_values_range(a: 13, b: 0)
+  if cl_values_has(rows:, id: 152): return cl_values_range(a: 14, b: 0)
+  if cl_values_has(rows:, id: 151): return cl_values_range(a: 15, b: 0)
+  if cl_values_has(rows:, id: 153): return cl_values_range(a: 16, b: 0)
+  return 0
+
+fn cl_values_multicol(name, rows, v, s: Slice[u8], percent: bool, edit dst: Slice[u8]) -> u64:
+  let fmt=b"`\x01=\x22\x02\x22`: \x03"
+  if cl_values_has(rows:, id: 184) and cl_locales_word(s:, words: b"dashed\x00dotted\x00double\x00groove\x00ridge\x00inset\x00outset"):
+    return cl_values_refuse(tag: 1, fmt:, a: name, b: v, c: b"the native hosts paint only `none`, `hidden` and `solid` column rules; Chrome would paint this one and they would not", edit dst:)
+  if (cl_values_has(rows:, id: 188) or cl_values_has(rows:, id: 189)) and cl_locales_word(s:, words: b"page\x00left\x00right\x00recto\x00verso\x00always\x00all\x00region\x00avoid-page\x00avoid-region"):
+    return cl_values_refuse(tag: 1, fmt:, a: name, b: v, c: b"is a page or region break, and exact3 fragments only into columns (pages and regions stay out, LLP 1093 \xc2\xa75); use `column`, `avoid-column`, `avoid` or `auto`", edit dst:)
+  if cl_values_has(rows:, id: 190) and cl_locales_word(s:, words: b"avoid-page\x00avoid-region"):
+    return cl_values_refuse(tag: 1, fmt:, a: name, b: v, c: b"is a page or region value, and exact3 fragments only into columns; use `avoid-column`, `avoid` or `auto`", edit dst:)
+  if cl_values_has(rows:, id: 182) and cl_same(a: s, b: b"balance-all"):
+    return cl_values_refuse(tag: 1, fmt:, a: name, b: v, c: b"balances every fragment of paged media, which exact3 does not have; use `balance` or `auto`", edit dst:)
+  if cl_values_has(rows:, id: 181) and percent:
+    return cl_values_refuse(tag: 1, fmt:, a: name, b: v, c: b"CSS `column-width` is a length or `auto`, never a percentage; use `column-count` to divide the width", edit dst:)
+  return 0
+
+
+fn cl_values_style_tail(name, rows, v, s: Slice[u8], edit dst: Slice[u8]) -> u64:
+  let pct=s.len>0 and s[s.len-1]==37
+  if cl_values_has(rows:, id: 177) and (pct or base_find(s: v, needle: b"hanging", start: 0)>=0 or base_find(s: v, needle: b"each-line", start: 0)>=0):
+    return cl_values_refuse(tag: 1, fmt: b"`text-indent=\x22\x02\x22`: exact3 implements a length (a number of pixels, or `rem` or `em`; negative hangs the first line); a percentage of the containing block and the `hanging` and `each-line` keywords are not implemented. For a hanging indent write a negative length with the same `padding-left`", a: name, b: v, c: b"", edit dst:)
+  let reason=cl_values_multicol(name:, rows:, v:, s:, percent: pct, edit dst:)
+  if reason!=0: return reason
+  if cl_values_has(rows:, id: 204) and (cl_locales_word(s:, words: b"pretty\x00stable")):
+    return cl_values_refuse(tag: 1, fmt: b"`\x01=\x22\x02\x22`: exact3 implements `auto` and `balance`; Chrome's `pretty` and `stable` line breakers are not implemented on the native hosts. Use `auto` for ordinary wrapping", a: name, b: v, c: b"", edit dst:)
+  if cl_values_has(rows:, id: 222) and (cl_locales_word(s:, words: b"none\x00subpixel-antialiased")):
+    return cl_values_refuse(tag: 1, fmt: b"`\x01=\x22\x02\x22`: exact3 implements `auto` and `antialiased`; `none` (aliased glyphs) and `subpixel-antialiased` are not implemented. `auto` is the platform's own smoothing", a: name, b: v, c: b"", edit dst:)
+  if cl_values_has(rows:, id: 192) and (not cl_locales_word(s:, words: b"light\x00dark")):
+    return cl_values_refuse(tag: 1, fmt: b"`color-scheme=\x22\x02\x22`: exact3 implements `light` and `dark` on a subtree (LLP 1034 \xc2\xa78); leave it off to follow the surrounding scheme. CSS's `normal`, `light dark` and `only` are not implemented. A Theme setting (Auto, Light, Dark) is `setScheme(\x22system\x22 | \x22light\x22 | \x22dark\x22)` in the action; `color-scheme` fixes a subtree's scheme", a: name, b: v, c: b"", edit dst:)
+  if cl_values_has(rows:, id: 94) and (pct):
+    return cl_values_refuse(tag: 1, fmt: b"percentage `shape-margin` is not implemented in exact3 v1; use a nonnegative length in points/px", a: name, b: v, c: b"", edit dst:)
+  return 0
+
+@export_abi
+pub fn cl_values_style_text(name, rows, v: Slice[u8], phase: u32, measure, written, metric: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(v): return CL_TAGS_BAD
+  if phase==0: return cl_values_renamed(name:, rows:, v:, edit dst:)
+  let t=cl_tags_trim(v)
+  let s=v.take(as_u32(t)).tail(as_u32(t>>32))
+  if phase==1: return cl_values_style_keywords(name:, rows:, v:, s:, edit dst:)
+  if phase==2: return cl_values_style_probe(rows:, v:, token: measure or (not written and metric), edit dst:)
+  if phase==3: return cl_values_style_tail(name:, rows:, v:, s:, edit dst:)
+  return CL_TAGS_BAD
+
+@export_abi
+pub fn cl_values_platform(text: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return base_find(s: text, needle: b"-exact-platform-color(", start: 0)>=0
+
+// 20 number, 21 auto, 22 percent, 23 text. All other successful
+// expressions are computed. Numeric strings are never parsed as numbers.
+@export_abi
+pub fn cl_values_style_literal(name, rows, text: Slice[u8], kind: u32, bits: u64, root: bool, ty: u32, label: Slice[u8], edit value: Slice[u64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not cl_text(name) or not cl_text(text) or value.len==0: return CL_TAGS_BAD
+  if kind==4:
+    let number=f64_from_bits(bits)
+    if (cl_values_has(rows:, id: 186) or cl_values_has(rows:, id: 187)) and number<1.0:
+      return cl_values_refuse(tag: 1, fmt: b"`\x01` is a positive integer", a: name, b: b"", c: b"", edit dst:)
+    let n=cl_press_refusal(rows:, n: number, name:, edit dst:)
+    if n!=0: return cl_values_edit(n)
+  if cl_values_has(rows:, id: 57) and (kind==4 or (root and ty==3)):
+    return cl_values_refuse(tag: 2, fmt: b"`\x01` takes a string, as CSS writes a shadow", a: name, b: b"", c: b"", edit dst:)
+  if kind==4:
+    value[0]=bits
+    return cl_values_range(a: 20, b: 0)
+  if kind==1:
+    let t=cl_values_trim(text)
+    let word=text.take(as_u32(t)).tail(as_u32(t>>32))
+    if sc_ci(a: word, b: b"auto"):
+      for i in 0..<rows.len:
+        let p=sc_row(key: b"styles", i: as_u32(rows[i]))
+        let e=sc_style_enum(p:, keywords: true)
+        if sc_len(sc_field(p: e, key: b"values"))==0: return cl_values_range(a: 21, b: 0)
+    if text.len!=0 and text[text.len-1]==37:
+      let n=num_css_f64(text.take(text.len-1))
+      if n.status==0:
+        value[0]=n.bits
+        return cl_values_range(a: 22, b: 0)
+    return cl_values_range(a: 23, b: 0)
+  if kind==2 or kind==3:
+    let fmt=b"`\x01=\x02` \xe2\x80\x94 a style value is a number or a string, not a bool"
+    if kind==2: return cl_values_refuse(tag: 1, fmt:, a: name, b: b"false", c: b"", edit dst:)
+    return cl_values_refuse(tag: 1, fmt:, a: name, b: b"true", c: b"", edit dst:)
+  if root and ty!=0 and ty!=1 and ty!=3:
+    return cl_values_refuse(tag: 2, fmt: b"`\x01` takes a number or a string; this expression is `\x02`", a: name, b: label, c: b"", edit dst:)
+  return 0
+
+@export_abi
+pub fn cl_values_probe_row(name, text: Slice[u8], kind, row: u32, unsets: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if unsets: return 0
+  if kind==23:
+    let t=cl_tags_trim(text)
+    let s=text.take(as_u32(t)).tail(as_u32(t>>32))
+    if sc_ci(a: s, b: b"inherit"):
+      return cl_values_refuse(tag: 1, fmt: b"`\x01=\x22inherit\x22`: `\x01` does not inherit, and exact3 inherits only the rows CSS inherits; write the value", a: name, b: b"", c: b"", edit dst:)
+    if (row==0 or row==1) and (sc_ci(a: s, b: b"min-content") or sc_ci(a: s, b: b"max-content") or sc_ci(a: s, b: b"fit-content")): return 0
+  return cl_values_range(a: 17, b: 0)
+
+@export_abi
+pub fn cl_values_check_face(rows, text: Slice[u8], kind: u32, bits: u64, italic: u32, faces: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if faces.len%2!=0: return CL_TAGS_BAD
+  let n=faces.len/2
+  if cl_values_has(rows:, id: 66) and kind==1:
+    var requested: u32=2
+    if cl_same(a: text, b: b"normal"): requested=0
+    if cl_same(a: text, b: b"italic"): requested=1
+    if requested!=2:
+      var present=false
+      for i in 0..<n:
+        if faces[2*i+1]==requested: present=true
+      if not present: return cl_values_refuse(tag: 7, fmt: b"this family declares no real \x01 face; v1 never synthesizes one", a: text, b: b"", c: b"", edit dst:)
+  if cl_values_has(rows:, id: 65) and kind==4 and italic<2 and f64_from_bits(bits)>=600.0:
+    for i in 0..<n:
+      if faces[2*i]>=600 and faces[2*i+1]==italic: return 0
+    var buf: FixedArray[u8,384]=fixed_new()
+    let len=cl_values_number(bits:, edit dst: buf.as_mut_slice())
+    if len==CL_NONE: return CL_TAGS_BAD
+    let fmt=b"this family has no real \x01 face for font-weight=\x02; v1 never synthesizes one"
+    let weight=buf.as_slice().take(len)
+    if italic==1: return cl_values_refuse(tag: 7, fmt:, a: b"italic bold", b: weight, c: b"", edit dst:)
+    return cl_values_refuse(tag: 7, fmt:, a: b"bold", b: weight, c: b"", edit dst:)
+  return 0
+
+// A producer supplies the parallel admits-number and takes-text bits.
+@export_abi
+pub fn cl_values_needs_arm(written, metric, named, tokens: bool, flags: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if (not written and metric) or named: return false
+  var all=tokens
+  for i in 0..<flags.len:
+    if (flags[i]&2)!=0: return false
+    if (flags[i]&1)==0: all=false
+  return not all
+
+@export_abi
+pub fn cl_values_arm_error(name: Slice[u8], found, string: bool, clears: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var wide=true
+  for i in 0..<clears.len:
+    if clears[i]==0: wide=false
+  if not found and (not string or wide): return 0
+  return cl_values_refuse(tag: 2, fmt: b"`\x01` takes a number in every branch; this arm is `string`, which a native host does not read on this row", a: name, b: b"", c: b"", edit dst:)
+
+
+const CL_VALUES_TRANSITIONS: Slice[u8]=b"translate, scale, rotate, opacity; color, background-color, border-color (and each side), -exact-tint-color, box-shadow; SVG fill, stroke, stroke-dashoffset, r, cx, cy, x, y, rx, ry, d; numeric height on admitted height owners"
+
+@export_abi
+pub fn cl_values_supported(edit dst: Slice[u8]) -> u32:
+  return cl_put(edit dst:, pos: 0, part: CL_VALUES_TRANSITIONS)
+
+@export_abi
+pub fn cl_values_style_error(action: u32, name, rows, text, literal, reason, clause: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if action==0:
+    return cl_values_refuse(tag: 6, fmt: b"`\x01`: write `-exact-platform-color(\xe2\x80\xa6)` whole, as a string literal (a branch of `?:` or `match` may be one); it is never built from a template, a concatenation or data, so the platform colours a plan names are fixed when it compiles (LLP 1095 D3)", a: name, b: b"", c: b"", edit dst:)
+  if action==1:
+    return cl_values_refuse(tag: 1, fmt: b"`\x01=\xe2\x80\xa6`: \x02 \xe2\x80\x94 no host but the browser paints it, so the native ones would drop it", a: name, b: reason, c: b"", edit dst:)
+  if action==4:
+    return cl_values_refuse(tag: 1, fmt: b"`transition=\x22\x01\x22`: `\x02` is not a supported transition property: transitions animate \x03", a: text, b: reason, c: CL_VALUES_TRANSITIONS, edit dst:)
+  if action==5:
+    return cl_values_refuse(tag: 1, fmt: b"`transition=\x22\x01\x22`: invalid transition components: \x02; supported properties: \x03", a: text, b: reason, c: CL_VALUES_TRANSITIONS, edit dst:)
+  if action==6:
+    return cl_values_refuse(tag: 1, fmt: b"`transition=\x22\x01\x22`: \x02", a: text, b: reason, c: b"", edit dst:)
+  var n: u32=0
+  if action==2:
+    n=cl_values_fmt(edit dst:, fmt: b"`\x01=\x22\x02\x22`: \x03", a: name, b: text, c: reason)
+  else if action==3:
+    n=cl_values_fmt(edit dst:, fmt: b"`\x01=\x02` is not a valid `\x01`: \x03", a: name, b: literal, c: reason)
+    let t=cl_tags_trim(text)
+    if cl_same(a: name, b: b"position") and cl_same(a: text.take(as_u32(t)).tail(as_u32(t>>32)), b: b"fixed"):
+      return cl_values_edit(cl_put(edit dst:, pos: n, part: b"; `fixed` is not a row (LLP 1001): pin a box to the viewport with `absolute`, directly inside a viewport-sized root that does not scroll (its content scrolls in a `scroll` beside it)"))
+    if rows.len==1 and rows[0]==166 and cl_locales_word(s: text, words: b"success\x00warning\x00error"):
+      return cl_values_edit(cl_values_format(edit dst:, pos: n, fmt: b"; \x22\x01\x22 is an outcome, which a press has not had at touch-down: play it from the action that has it, `haptic(\x22\x01\x22)`", a: text, b: b"", c: b"", d: b"", e: b"", f: b""))
+  else:
+    return CL_TAGS_BAD
+  if clause.len!=0:
+    n=cl_put(edit dst:, pos: n, part: b"; ")
+    n=cl_put(edit dst:, pos: n, part: clause)
+  return cl_values_edit(n)
+
+
+// Flattened expression shape. Each code is a task mask for that ordinal:
+// metric, platform, gradient, intrinsic, string, terminal intrinsic.
+@export_abi
+pub fn cl_values_style_tasks(syntax: u32, rows, kinds: Slice[u8], edit tasks: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if tasks.len<kinds.len: return false
+  var need: u32=1
+  for i in 0..<kinds.len:
+    if need==0: return false
+    need-=1
+    let k=kinds[i]
+    var mask: u8=0
+    if k==7 or k==8:
+      need+=2
+    else if k==9:
+      need+=1
+    else:
+      if k==1:
+        mask=17
+      else:
+        mask=2
+      if k==11 and (cl_values_has(rows:, id: 141) or cl_values_has(rows:, id: 152)): mask=mask|4
+      if syntax==6:
+        mask=mask|8
+        if need==0: mask=mask|32
+    tasks[i]=mask
+  return need==0
+
+@export_abi
+pub fn cl_values_named(code: u32, text: bool) -> u32:
+  if not text: return 0
+  if code==35 or code==38 or code==12 or code==14 or code==15 or code==6 or code==11: return code
+  return 0
+
+@export_abi
+pub fn cl_values_reason(edit_text, svg, named, fallback: Slice[u8], edit dst: Slice[u8]) -> u64:
+  if edit_text.len!=0: return cl_values_edit(cl_put(edit dst:, pos: 0, part: edit_text))
+  if svg.len!=0: return cl_values_height_result(tag: 0, n: cl_put(edit dst:, pos: 0, part: svg))
+  if named.len!=0: return cl_values_height_result(tag: 0, n: cl_put(edit dst:, pos: 0, part: named))
+  return cl_values_height_result(tag: 0, n: cl_put(edit dst:, pos: 0, part: fallback))

@@ -1,0 +1,24 @@
+from "origin_rows.lsrk" import SesOriginRead
+from "manifest.lsrk" import ses_origin_manifest, ses_origin_identity
+from "diagnostic.lsrk" import ses_origin_error
+
+// The OS read yields UTF-8 or an error. K parses, checks identity and
+// chooses which bytes the session needs to render the diagnostic.
+// 0 accepted, 1 absent, 16 conflict, 26 syntax, 28 host, 29 bad loan.
+@export_abi
+pub fn ses_origin_read(status: u32, text, compiled: Slice[u8], edit buf: Slice[u8]) -> SesOriginRead:
+	requires buf.len>=text.len and buf.len>=128
+	facets fuel
+	if status==1: return SesOriginRead(tag: 1, count: 0)
+	if status!=0: return SesOriginRead(tag: 28, count: 0)
+	var cursor: FixedArray[u32,1]=fixed_new()
+	let n=ses_origin_manifest(s: text, edit cursor: cursor.as_mut_slice(), edit dst: buf)
+	if n<0:
+		if n>= -2: return SesOriginRead(tag: 29, count: 0)
+		let written=ses_origin_error(s: text, code: as_u32(0-n), cursor: cursor[0], edit dst: buf)
+		if written<0: return SesOriginRead(tag: 29, count: 0)
+		return SesOriginRead(tag: 26, count: as_u32(written))
+	let count=as_u32(n)
+	let choice=ses_origin_identity(authored: buf.take(count), compiled:)
+	if choice==2: return SesOriginRead(tag: 16, count:)
+	return SesOriginRead(tag: choice, count: 0)

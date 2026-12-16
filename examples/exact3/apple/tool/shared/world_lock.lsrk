@@ -1,0 +1,65 @@
+// An ordered search for Cargo.lock, not an advisory file lock.
+// The caller interns app/Cargo.lock, game/Cargo.lock and the output
+// Cargo.lock once. On action 4 copy selected to destination.
+pub record AtWorldLockChoice:
+	app: u32
+	game: u32
+	destination: u32
+	selected: u32
+	action: u32
+
+pub fn at_world_lock_new(app, game, destination: u32) -> AtWorldLockChoice:
+	requires app!=4294967295 and game!=4294967295 and destination!=4294967295
+	return AtWorldLockChoice(app:, game:, destination:, selected: 4294967295, action: 1)
+
+pub fn at_world_lock_find(choices: Arena[AtWorldLockChoice], destination: u32) -> u32:
+	facets no_gc, fuel
+	requires destination!=4294967295
+	for i in 0..<choices.len:
+		if choices.at(i).destination==destination: return i
+	return 4294967295
+
+pub fn at_world_lock_path(choice: AtWorldLockChoice) -> u32:
+	if choice.action==1: return choice.app
+	if choice.action==2: return choice.game
+	if choice.action==3: return choice.destination
+	if choice.action==4: return choice.selected
+	return 4294967295
+
+// Apply only the requested completion. Actions 1 and 2 are is_file,
+// 3 is exists, 4 is copy. A failed probe means false, matching Path.
+// Terminals 0 and 5 return success and the copy error respectively.
+pub fn at_world_lock_advance(edit choice: AtWorldLockChoice, action, path: u32, result: bool) -> bool:
+	if action==0 or action>4 or choice.action!=action: return false
+	if path!=at_world_lock_path(choice:): return false
+	if action<=2:
+		if result:
+			choice.selected=path
+			choice.action=3
+		else if action==1: choice.action=2
+		else: choice.action=0
+	else if action==3:
+		if result: choice.action=0
+		else: choice.action=4
+	else:
+		if result: choice.action=0
+		else: choice.action=5
+	return true
+
+// ABI handles 1, 2, 3 are the app, game and destination paths. Start
+// with a zeroed loan. Echo the action and requested path on each reply.
+// Read the next path in words[0], and the action in the return value.
+@export_abi
+pub fn at_world_lock_step(action, path: u32, result: bool, edit words: Slice[u32]) -> u32:
+	if words.len<3: return 6
+	var choice=at_world_lock_new(app: 1, game: 2, destination: 3)
+	if action==0:
+		if words[2]!=0: return 6
+	else:
+		choice.selected=words[1]
+		choice.action=words[2]
+		if not at_world_lock_advance(edit choice:, action:, path:, result:): return 6
+	words[0]=at_world_lock_path(choice:)
+	words[1]=choice.selected
+	words[2]=choice.action
+	return choice.action

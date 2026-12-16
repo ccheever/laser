@@ -1,0 +1,37 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "modules": {
+    "shared/update/probe.lsrk": "5fd1a516e2ecc78e7dfb00dfa83cf6db034466ad9f478163aae5cc29e3476c8a",
+    "shared/update/xtc_update.lsrk": "86245b0b5904204767a3b755fb2bdfbf8b3dd0e47b50a0ed4137460322fb65f4",
+    "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225"
+  },
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify probe.lsrk --lean",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test probe.lsrk",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build probe.lsrk --target=wasm32 --release --lean -o probe.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node probe.js",
+      "exit": 0
+    }
+  ],
+  "passed": true,
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "three_arm": 2,
+  "contract_refusals": 7,
+  "wasm32": true
+}

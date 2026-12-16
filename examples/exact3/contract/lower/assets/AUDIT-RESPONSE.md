@@ -1,8 +1,54 @@
-# Response to both independent audits
+# Contract lowering assets audit response
 
-The two reports refer to the same prior implementation. The first three
+## Round 3, finding 1 — directory order
+
+The reviewer changed `continue` to `break` after a non-`fvar` record
+in `font_axes.lsrk`. The old generator always put `fvar` first. I added
+four Rust observations to [the harvest](oracle/axes.rs) and retained
+every earlier observation. The same table now occurs first, after
+`head` at offset 44, and after three other records including uppercase
+`FVAR`. All three yield weight 100–900 and width 50–150. A readable
+empty first `fvar` masks the valid one, while the earlier broken-offset
+fixture still permits a later table.
+
+The exact B3 edit failed `test_cl_assets_axes_24` in all three arms.
+It is now a mandatory edit in [faults.py](oracle/faults.py). The new
+independent [directory stream](oracle/generated.rs) varies prefix and
+suffix records, invalid and empty entries, table and axis fields,
+truncation and insertions. Its first case also failed against a separately
+compiled B3 release library. The clean library passed one million new
+cases alongside the original million-axis stream. The unmodified reader
+already returned the Rust answer. Its coverage is back at rung 3.
+
+### Other round 3 observations
+
+* The reviewer could not link the native suite with their SDK. All
+  three native arms ran here on the pinned compiler. The Wasm check
+  ran separately. Neither result substitutes for the other.
+* The two lagging SVG sources, `xml.lsrk` and `natural.lsrk`, and six
+  provider bridge files now match the host provider. All eleven shared
+  base inputs match snapshot 007. There was no private stale base entry.
+* A wrapper can return success while its caller ignores the data.
+  [The integration probe](oracle/integrate.py) now also removes a
+  returned axis mask, clears a completed read length, suppresses a bad
+  image value and clears a profile source. The first three must fail
+  their observing tests. For the profile, the public driver must change
+  its output even after removing the injection marker.
+* The eight updated local files account for 48 seed-2 trials on
+  `3214567e`. The other seven retain 42 trials from `91ed8193`.
+  [Each trial](oracle/kmutate.tsv) names its compiler. New checks cover
+  family delimiters, exact output sizes, decreasing and excessive ends,
+  malformed UTF-8 in duplicate names and blank SVG path data.
+* The [wide native probe](oracle/wide.py) compared twelve real slices
+  crossing 4 GiB. The standalone group passes its checks. A separate
+  parent assembly attempt stopped at the controls color copy mismatch
+  recorded in [the lead notes](NOTES.md).
+
+## Earlier rounds
+
+The first two reports refer to the same prior implementation. The first three
 findings overlap. The earlier report also numbers the memory and shared
-source findings 4 and 5. This response covers both. [Coverage](coverage.csv)
+source findings 4 and 5. The sections below cover both. [Coverage](coverage.csv)
 records the integrated evidence separately from the remaining limitations.
 
 ## 1. Admitted manifests
@@ -47,7 +93,7 @@ and are excluded from direct-call totals.
 
 ## 3. Surviving edits and generated inputs
 
-All five audit survivors are now compulsory faults in [faults.py](oracle/faults.py).
+All five earlier audit survivors are now compulsory faults in [faults.py](oracle/faults.py).
 Each needs a failing named replay in a separately renamed call graph.
 
 | Edit | Distinguishing check |
@@ -58,7 +104,7 @@ Each needs a failing named replay in a separately renamed call graph.
 | M8, ignore `unset` | Plain and mixed-case clears, whitespace, `inherit` and a similar non-clear name |
 | M10, drop `title` | Rust-harvested home title with a path, plus description and metadata siblings |
 
-The fixed corpus retained all 1,076 previous observations and added 35.
+The first repairs retained 1,076 previous observations and added 35.
 The separate [mutation sample](oracle/kmutate.tsv) covers 15 production
 files with six seed-2 trials apiece. Of the 90 trials, 88 were refused.
 The two equivalent edits are the six-byte directory and the exact rounding
@@ -74,7 +120,7 @@ initially looped. The parser now stops polling failed state. The same
 edit is refused by both the regular and sampled gates.
 
 The release differential uses [seeded grammars](oracle/generated.rs).
-It compares successes and refusals in sixteen categories, one million
+It compares successes and refusals in seventeen categories, one million
 iterations each, and checks whitespace and alphanumeric classification
 on all Unicode scalars. Counts share inputs across related operations.
 This comparison does not run millions of generated cases in Pilot or
@@ -100,13 +146,13 @@ directory checks both the exact end and one byte short. The read protocol
 for confinement uses u64 progress. The remaining single-loan projections
 cannot carry arbitrary 64-bit lengths. K rejects a u64 slice index with
 LSR0105, and checked adapter conversions or allocations can still fail
-for huge inputs. A multi-gigabyte allocation was not tested. These
+for huge inputs. The wide probe uses a sparse mapping and touches only header pages. These
 limitations are open. The ledger identifies the affected projections.
 
 ## 5. Shared code and ledgers
 
 The lead removed the duplicate parent claims and deduplicated resolved
-paths. The unmodified assembler now joins 282 inputs. The check counts
+paths. The earlier assembly reached 282 inputs before the controls change. The check counts
 each assigned path across the lowering ledgers and compares physical
 newline counts with the Rust checkout. No asset path appears twice.
 The three identical local copies of Plan sources, style words and UTF-8
@@ -119,26 +165,29 @@ digests. The K-only build needs no Rust checkout.
 ## Verification record
 
 The Rust-free release library and the archived check use compiler
-`91ed8193` and base snapshot 006. The stock tree is `fa6a2bcc` with
-Rust 1.100.1. The latest K suite passed 268 tests on native release,
-ASan/UBSan, Pilot and Node Wasm. Lean certified 2,978 sites and retained
-1,655 runtime checks. All 24 mandatory faults produced failing replays.
+`3214567e` and base snapshot 007. The stock tree is `fa6a2bcc` with
+Rust 1.100.1. The latest K suite passed 276 tests on native release,
+ASan/UBSan, Pilot and Node Wasm. Lean certified 3,059 sites and retained
+1,706 runtime checks. All 25 mandatory faults produced failing replays.
 
 | Staged caller | Result | Distinct direct successes |
 |---|---|---:|
-| Original lowering tests | 205 passed, 3 ignored by default | 29 |
-| Original exact-core-eval tests | 25 passed | 8 |
-| Public driver | 27 stock and adapted observations matched | 44 |
-| Private probe | 32 stock and adapted observations matched | 28 |
+| Original lowering tests | 205 passed, 3 ignored by default | 31 |
+| Original exact-core-eval tests | 25 passed | 9 |
+| Public driver | 27 stock and adapted observations matched | 46 |
+| Private probe | 35 stock and adapted observations matched | 32 |
 
-The union contains 68 direct adapter calls. All 68 injected early returns
+The union contains 69 direct adapter calls. All 69 injected early returns
 failed their observing executables. The three ignored operand-limit
 tests [passed separately](oracle/operand_limits.txt). See the
 [run record](evidence.json) for commands, identities, hashes and counts.
 These measurements are from macOS arm64. Linux was not exercised in
 this lane.
 
-Two rows are complete at rung 3. Seven are partial at rung 3 because
-the runtime comparisons do not resolve the size and ownership gaps.
-This includes the previously confirmed color-profile row. Its decisions
-are in K, but a single packed profile still has the slice limit.
+Four rows are complete at rung 3, covering 490 lines. The image and
+profile rows now use bounded pages and carry wide progress in K.
+Five rows covering 2,395 lines remain partial at rung 3. The bundled
+projection, sound source table and SVG document still need wider
+provider interfaces. Font and icon lookups also need generation-wide
+ownership of the shared stores. [Coverage](coverage.csv) names each
+remaining boundary.

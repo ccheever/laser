@@ -31,17 +31,19 @@ impl WindowRows {
 }
 fn windows<'a>(plan:&'a Plan)->&'a WindowRows {
     plan.facts.list_windows.get_or_init(|| {
-        let nodes:Vec<_>=plan.nodes.iter().map(|n|link(n.parent,n.arm,n.node_type as u32)).collect();
-        let arms=plan.arms.iter().map(|a|{let r=plan.region(a.region);link(r.parent,r.arm,r.kind as u32)}).collect();
+        let v=view(plan);
+        let mut nodes=vec![Default::default();plan.nodes.len()];
+        let mut arms=vec![Default::default();plan.arms.len()];
         let mut ids=vec![0;nodes.len()];
-        let n=usize::try_from(k::web_window_candidates(&nodes,&mut ids).unwrap()).unwrap();
+        let n=usize::try_from(k::web_window_links(&v.nodes,&v.regions,&v.arms,&v.bindings,&v.handlers,&v.actions,&mut nodes,&mut arms,&mut ids).unwrap()).unwrap();
+        k::observed("links");
         let mut table=WindowRows{nodes,arms,entries:vec![Default::default();n]};
         let mut used=0;
         let mut index=None;
         for &site in &ids[..n] {
             if crate::routes::split::pane(plan,site as usize){continue}
             let node=plan.node(NodesId(site));
-            if let Some((root,draft,tag,a,b))=admit(index.get_or_insert_with(||WindowIndex::new(plan)),&table,plan,NodesId(site),&node) {
+            if let Some((root,draft,tag,a,b))=admit(index.get_or_insert_with(||WindowIndex::new(plan,&v)),&table,plan,NodesId(site),&node) {
                 assert!(k::web_window_publish(&mut table.entries,used,site,root,&draft,tag,a,b).unwrap());
                 used+=1;
                 k::observed("publish_window");

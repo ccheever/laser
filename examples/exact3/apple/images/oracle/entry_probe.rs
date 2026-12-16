@@ -33,6 +33,136 @@ fn audit_image_entries() {
         unsafe { (*context.cast::<Vec<(u32, bool)>>()).push((node, modal)) }
     }
 
+    // Cross the private queue boundary under both the stock VecDeque
+    // and the generated owner. Preserve payload bits in the transcript.
+    {
+        let (mut s, _, target, shown) = field(SOURCE);
+        let mut events = vec![
+            Event::Press { node: u32::MAX },
+            Event::Back,
+            Event::Text {
+                node: 4,
+                text: "needle😀\0".into(),
+            },
+            Event::DismissModal {
+                modal_root_visit: u64::MAX,
+            },
+            Event::Clock { by_ms: None },
+            Event::Submit { target },
+            Event::Observed {
+                record: Observation {
+                    session: 12,
+                    revision: 7,
+                    generation: 9,
+                    node: 8,
+                    node_generation: 6,
+                    interaction: 12,
+                    kind: 3,
+                    phase: 2,
+                    value_offset: 1,
+                    value_count: 2,
+                },
+                value: vec![0, 255, 19],
+            },
+            Event::Shown {
+                revision: 9,
+                generation: 18,
+                input: Box::new(Event::Shown {
+                    revision: 11,
+                    generation: 16,
+                    input: Box::new(Event::Text {
+                        node: 3,
+                        text: "inside".into(),
+                    }),
+                }),
+            },
+        ];
+        for tag in 0..40 {
+            events.push(Event::Native {
+                target,
+                kind: NativeEvent::of(tag).unwrap(),
+                request: u64::MAX - u64::from(tag),
+                value: format!("hello{tag}"),
+            });
+        }
+        for bits in [
+            0,
+            1,
+            0x8000000000000000,
+            0x7ff0000000000000,
+            0xfff0000000000000,
+            0x7ff8000000000022,
+        ] {
+            let v = f64::from_bits(bits);
+            events.push(Event::Clock { by_ms: Some(v) });
+            for motion in [
+                ScrollMotion::Start,
+                ScrollMotion::End,
+                ScrollMotion::By(v),
+                ScrollMotion::Offset(v),
+            ] {
+                events.push(Event::Scroll {
+                    node: 1,
+                    motion,
+                    position: Some(ScrollPosition {
+                        offset: v,
+                        maximum: v,
+                    }),
+                });
+            }
+        }
+        fn bits(v: f64) -> u64 {
+            if v.is_nan() {
+                f64::NAN.to_bits()
+            } else {
+                v.to_bits()
+            }
+        }
+        fn show(e: &Event) -> String {
+            match e {
+                Event::Clock { by_ms: Some(v) } => format!("clock {:x}", bits(*v)),
+                Event::Scroll {
+                    node,
+                    motion,
+                    position: Some(p),
+                } => {
+                    let m = match motion {
+                        ScrollMotion::By(v) => format!("by {:x}", bits(*v)),
+                        ScrollMotion::Offset(v) => format!("to {:x}", bits(*v)),
+                        x => format!("{x:?}"),
+                    };
+                    format!("{node} {m} {:x} {:x}", bits(p.offset), bits(p.maximum))
+                }
+                x => format!("{x:?}"),
+            }
+        }
+        fn describe(p: &Pending, issued: ShownIdentity, t: Target) -> String {
+            match p {
+                Pending::Engine(e) => format!("engine {}", show(e)),
+                Pending::Shown(id, dest, e, secure) => format!(
+                    "shown {} {} {secure} {}",
+                    *id == issued,
+                    *dest == t,
+                    show(e)
+                ),
+            }
+        }
+        assert!(s.pending.is_empty());
+        for (i, event) in events.into_iter().enumerate() {
+            let v = if i % 2 == 0 {
+                Pending::Engine(event)
+            } else {
+                Pending::Shown(shown, target, event, i % 3 == 0)
+            };
+            s.pending.push_back(v);
+        }
+        while !s.pending.is_empty() {
+            let head = s.pending.front().unwrap();
+            println!("OBS queued {}", describe(&head, shown, target));
+            s.pending.pop_front();
+        }
+    }
+
     for actual in [None, Some(2), Some(3), Some(4), Some(5)] {
         println!("OBS live {actual:?} {}", audit_live(actual, 3));
     }

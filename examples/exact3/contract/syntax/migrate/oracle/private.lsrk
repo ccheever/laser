@@ -1,0 +1,45 @@
+fn test_cs_mg_clipping() -> bool:
+  var spans: FixedArray[u32,5]=fixed_new()
+  var result_rows: FixedArray[u32,4]=fixed_new()
+  spans[0]=1
+  spans[1]=CS_NONE
+  spans[2]=1
+  spans[3]=CS_NONE
+  if cs_retired_edits(src: b"\xc3\xa9", spans: spans.as_slice(), text: b"", edit dst: result_rows.as_mut_slice())!=1: return false
+  if result_rows[0]!=2 or result_rows[1]!=2: return false
+  spans[1]=2
+  spans[2]=CS_NONE
+  if cs_retired_edits(src: b"\xc3\xa9", spans: spans.as_slice(), text: b"", edit dst: result_rows.as_mut_slice())!=1: return false
+  return result_rows[0]==0 and result_rows[1]==2
+
+fn test_cs_mg_visitor_retry() -> bool:
+  var spans: FixedArray[u32,5]=fixed_new()
+  var marks: FixedArray[u32,8]=fixed_new()
+  var short: FixedArray[u32,7]=fixed_new()
+  var small: FixedArray[u8,1]=fixed_new()
+  var dst: FixedArray[u8,2]=fixed_new()
+  spans[0]=1
+  spans[1]=1
+  spans[2]=1
+  spans[3]=2
+  spans[4]=2
+  if cs_apply_edits(src: b"a", spans: spans.as_slice(), text: b"xy", visit: true, edit marks: short.as_mut_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  if cs_apply_edits(src: b"a", spans: spans.as_slice(), text: b"xy", visit: true, edit marks: marks.as_mut_slice(), edit dst: small.as_mut_slice())!=CS_NONE: return false
+  if cs_apply_edits(src: b"a", spans: spans.as_slice(), text: b"xy", visit: true, edit marks: marks.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+  if not dst.as_slice().eq_at(0,b"xy") or marks[4]!=2 or marks[5]!=1: return false
+  if cs_apply_edits(src: b"\xff", spans: spans.as_slice(), text: b"xy", visit: false, edit marks: marks.as_mut_slice(), edit dst: dst.as_mut_slice())!=CS_NONE: return false
+  return cs_apply_edits(src: b"a", spans: spans.as_slice(), text: b"xy", visit: false, edit marks: short.as_mut_slice(), edit dst: dst.as_mut_slice())==2
+
+fn test_cs_mg_sessions() -> bool:
+  var ends: FixedArray[u32,1]=fixed_new()
+  var keep: FixedArray[u32,1]=fixed_new()
+  var s: FixedArray[u32,3]=fixed_new()
+  let empty=ends.as_slice().take(0)
+  if cs_migrate(reply: 0, ids: b"", ends: empty, src: b"\x80", corrected: b"", edit state: s.as_mut_slice(), edit keep: keep.as_mut_slice())!=CS_NONE: return false
+  if cs_migrate(reply: 3, ids: b"", ends: empty, src: b"ab", corrected: b"ac", edit state: s.as_mut_slice(), edit keep: keep.as_mut_slice())!=4: return false
+  if cs_migrate(reply: 5, ids: b"x", ends: ends.as_slice(), src: b"", corrected: b"", edit state: s.as_mut_slice(), edit keep: keep.as_mut_slice())!=9: return false
+  if cs_migrate(reply: 9, ids: b"x", ends: ends.as_slice(), src: b"", corrected: b"", edit state: s.as_mut_slice(), edit keep: keep.as_mut_slice())!=11: return false
+  s[0]=1
+  if cs_migrate(reply: 9, ids: b"x", ends: ends.as_slice(), src: b"", corrected: b"", edit state: s.as_mut_slice(), edit keep: keep.as_mut_slice())!=10: return false
+  if cs_migrate(reply: 5, ids: b"", ends: empty, src: b"", corrected: b"", edit state: s.as_mut_slice(), edit keep: keep.as_mut_slice())!=6: return false
+  return cs_migrate(reply: 12, ids: b"", ends: empty, src: b"", corrected: b"", edit state: s.as_mut_slice(), edit keep: keep.as_mut_slice())==CS_NONE

@@ -1,9 +1,12 @@
 {
   "adapter": {
-    "passed": 44,
+    "passed": 45,
     "failed": 0,
     "ignored": 1,
     "bypass_refused": [
+      "ah_index_reset",
+      "ah_index_get",
+      "ah_index_set",
       "ah_layout_motion_observe",
       "ah_android_transition",
       "ah_gesture_tail",
@@ -93,12 +96,12 @@
       "scene_put32(edit dst:,i: 22,v: row[6])"
     ]
   ],
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "reference": {
-    "passed": 46,
+    "passed": 47,
     "failed": 0,
     "ignored": 1,
     "detail": [
@@ -115,6 +118,7 @@
   },
   "inputs": [
     "vendor/scene/bytes.lsrk",
+    "shared/rows_api.lsrk",
     "motion/gestures.lsrk",
     "motion/layout_motion.lsrk",
     "motion/reorder.lsrk",
@@ -122,12 +126,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 170,
-      "residual": 151
+      "approved": 190,
+      "residual": 229
     },
     "wasm32": {
-      "approved": 170,
-      "residual": 151
+      "approved": 190,
+      "residual": 229
     }
   },
   "replay": {
@@ -156,6 +160,9 @@
     "node $ROOT/oracle/group.js motion",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test defect_quiet_scroll_wake --no-run --message-format=json",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test defect_quiet_scroll_wake",
+    "AH_SKIP=ah_index_reset exact_android ah_cached_styles_retire",
+    "AH_SKIP=ah_index_get exact_android ah_cached_styles_retire",
+    "AH_SKIP=ah_index_set exact_android ah_cached_styles_retire",
     "AH_SKIP=ah_layout_motion_observe exact_android layout_interrupts",
     "AH_SKIP=ah_android_transition exact_android ordinary_scale_interrupts",
     "AH_SKIP=ah_gesture_tail exact_android gesture_table_projects",
@@ -266,12 +273,12 @@
       "$LASER build $PROVIDER/motion.lsrk --release --lean --target=wasm32 -o $PROVIDER/motion.wasm"
     ],
     "native": {
-      "approved": 5735,
-      "residual": 4020
+      "approved": 5737,
+      "residual": 4018
     },
     "wasm32": {
-      "approved": 5735,
-      "residual": 4020
+      "approved": 5737,
+      "residual": 4018
     }
   }
 }

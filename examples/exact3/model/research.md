@@ -280,3 +280,113 @@ Tests with adjacent valid bytes and exact-size loans expose those edits.
 The mutation list records every initial survivor, including repeated
 operators on the verdict line. None of these sample counts are included
 in the fixed mutation totals.
+
+## Compiler updates 6 and 7
+
+The unchanged gate passed on 3214567e after the merge at e8e8008207.
+The Lean site count changed from 1,127 to 1,153 approvals out of 2,452.
+Commit 3bb1a43553 records the regenerated baseline. No compiler,
+dependency or oracle source changed.
+
+### Ownership
+
+The protocol adapter used to merge read sets with Rust BTreeMap and
+route typed key operations through JSON. A read loan now lasts from
+Reads::new to finish. K owns lookup, uniqueness, key order and capacity
+checks across repeated gets and proposals. A failing app still contributes
+its reads. The adapter imports the original State and exports the result
+once. It packs borrowed paths and slot lists directly for K. The linked
+rows have one definition in the joined K store. No new shared flat record
+is needed. A caller still owns the public Rust argument and result types.
+
+Using a private named predicate works for a closed set. The two-line
+visitor in repro/visitor.lsrk fails with LSR0105, "function parameters
+require a private function. Export a wrapper with a concrete target".
+The unknown serializer, deserializer or Rust App is selected downstream.
+The public ABI needs a borrowed callback context with a checked lifetime.
+A host implementation of those generic visitors would retain the very
+Rust bodies being measured. Six concrete JSON codecs stay at rung 2.
+Protocol remains partial, covering 545 assigned lines as one file.
+
+### Failures found while testing
+
+Rust E0502 on the first read adapter was a simultaneous borrow in
+resize. Computing the size before borrowing the vector fixed it.
+The Wasm packed-row control caught three bytes of row storage escaping
+as text on child construction. Mode 15 now returns its typed result
+only. The first fault-skip experiment targeted mode 1 and never reached
+the fault binding. The integrated test sets its selector after opening.
+The check now requires an observed mode 2 skip and a failing test.
+
+A maximum-namespace image could be consumed but the adapter then
+panicked on "session mode 2 restore-from" with status 44. The original
+Rust library returned a response. This supersedes the previous audit's
+restore limitation. Typed adoption now copies the mutable work and
+request lists in K, including each request's ticket and completion
+lists. The input record stays immutable. The typed history query also
+avoids decoding that exhausted image again. External text continues
+to reject the same counters. The new comparison includes observations,
+history and a subsequent drain for ten fixtures at zero, maximum minus
+one and maximum. This exercises release arithmetic. It gives no authority
+to reuse a namespace or pass untrusted links into a typed call.
+
+### Evidence boundaries
+
+Each native generated mode receives one million seeded attempts.
+The suite includes corrupt UTF-8, wrong types, integer boundaries,
+short inputs, long paths and deep ignored JSON. It compares acceptance
+and the public result, including the full model diagnostic on version
+2 inputs. For serde_json the K rejection is a single protocol error.
+Live command checks compare observations and trace on success. The
+generator tests samples, with repeated inputs possible. The three-arm
+and Wasm vectors are separate, smaller suites. There are no floating
+point parameters. Skip experiments instrument a disposable copy of
+the generated bindings. The control requires the expected calls and
+identical bytes. Each skip must be reached and change the result or
+fail the integrated test. Exact test names and complete entry reports
+are required on all three arms.
+
+### Mutations, retained samples and proof limits
+
+The four edited implementations received 40 kmutate trials each with
+the default seed, the 711 committed vectors and the private row checks.
+The first export command for the last pair was issued from the model
+subdirectory, produced no files and failed to find session.lsrk. I
+re-exported from the repository root. The sweeps used at most three
+workers and a 90 second timeout. Of 160 trials, 141 were initially
+refused. The 19 survivors went through another Wasm build with the new
+witnesses. Eighteen now fail assertions, including the short scratch
+case that traps on an out-of-bounds copy. The first detach failure test
+left a nonzero link in the mock header. A later allocation masked the
+mutation by reinstating the original error. Separating the two inputs
+made it observable. At recovery.lsrk line 67 the preceding equality
+branch already breaks the loop. Changing greater than to greater than or
+equal is equivalent. This is the sole waiver and is excluded from the
+refusal count. The per-file table retains 168 earlier samples under
+378c10b8 and separately marks 16 historical samples as superseded.
+The fixed gate adds four typed Wasm mutants for read publication,
+preflight, slot agreement and checkpoint adoption.
+
+Lean certified 1,189 of 2,532 sites with the same build counts on both
+targets. The remaining 1,343 checks consist of 861 bounds, 478 arithmetic,
+three call preconditions and one divisor check. Verification reports
+24 of 143 functions fully verified. The progress section reports 1,583
+potential checks and one counterexample without a location. The entry
+diagnostics and certification errors are empty. The green certificate
+covers only the approved checks.
+
+### Updated batch timings
+
+The same paired batch on 3214567e and Rust 1.100.1 ran on the shared
+machine alongside the mutation sweep. Each sample again checked the
+golden trace for all 2,000 executions. Peak RSS includes the runtime.
+These are raw measurements of the batch path only.
+
+```csv
+pair,order,rust_ns,k_ns,rust_peak_rss_bytes,k_peak_rss_bytes
+1,rust-k,16369667,4541542,2981888,2277376
+2,k-rust,15796792,5836708,3014656,2277376
+3,rust-k,16382625,5633958,3014656,2277376
+4,k-rust,16634000,4609959,3031040,2277376
+5,rust-k,18022041,5672792,2981888,2310144
+```

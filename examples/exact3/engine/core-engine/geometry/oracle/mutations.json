@@ -1,0 +1,32 @@
+{
+  "inputs": {
+    "join.list": "be0c804580a9c70fcd634802274443bf2cae08fc7473ecea9772bdaf1602066c",
+    "oracle/layout.py": "0e59005905e2a5c2cf49a53a284707dda96719ff5a309f6373b86741ddffb591",
+    "oracle/layout.lsrk": "8f253a5fb9735f0b6811b682518fb3269fc60c94e89ae0ac0a0a267c5f7fb942",
+    "oracle/layout.jsonl": "25632dcfd5a26df444bea0a7ac44a05e4ba3e98cd3fdc8e7e36a86660819f87a",
+    "oracle/inspector.py": "1b0d62436bc154fad48689efaa9e0e3d0212312006d3ab7c7cd43cfc35c50efe",
+    "oracle/inspector.lsrk": "bca6ddc68d0c18b48d79bd764604720e3d95d95cb131a04e847bc55b4c5ef151",
+    "oracle/inspector.jsonl": "8a9eb5ed498064506b63e38cb29bb57cde16c4756896a71df2de0f94a1211f80",
+    "oracle/clearance.py": "8ea36d0b7cab2b66b45f2078f4e6cd529497b88568e02025655e849fd32b65de"
+  },
+  "files": {
+    "env_ops.lsrk": {
+      "source": "5f206380296de59805c165109157756432804716e6076f1cadeb55482a11f000",
+      "table": "d08cbd6b6b93888af57a64158cc71a6fc0b94fee9c4544aa1304af6f74e4731e",
+      "seeded": 40,
+      "refused": 39
+    },
+    "root.lsrk": {
+      "source": "fa382faadfdbd95d787565c12c227ad20bf229e8d6a92a1fa8a15c8f3382a058",
+      "table": "b24f91f6f55b10617f854acd688087f10ffcf3b5980f760cbae052d8f8376424",
+      "seeded": 15,
+      "refused": 15
+    },
+    "inspector.lsrk": {
+      "source": "40c03cf1ec24b1f8c4de6f6778da1f574741ca5263595c3073e0cd49c82a64f4",
+      "table": "fe50a86fa43981f5f704c865119ccf73de1756ea49d677a3d475a04660247650",
+      "seeded": 40,
+      "refused": 39
+    }
+  }
+}

@@ -117,7 +117,9 @@ impl Compare {
             if r != -1 {
                 break r;
             }
-            self.work.resize(n.checked_mul(2).unwrap(), 0);
+            let next=n.saturating_mul(2).min(u32::MAX as usize);
+            assert!(next>n, "schema output exceeds ABI");
+            self.work.resize(next, 0);
         };
         let (kind, want) = match expected {
             Some(Ok(v)) => (0, v),

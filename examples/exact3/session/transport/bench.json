@@ -1,0 +1,116 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "base": {
+    "number.lsrk": "007",
+    "json.lsrk": "007",
+    "radix.lsrk": "007",
+    "pull.lsrk": "007",
+    "checksum.lsrk": "007",
+    "text.lsrk": "007",
+    "ignore.lsrk": "007",
+    "fields.lsrk": "007"
+  },
+  "rung1": {
+    "commands": [
+      "$LASER verify $BUILD/transport.lsrk --lean --target=native64 --json",
+      "$LASER verify $BUILD/transport.lsrk --lean --target=wasm32 --json",
+      "$LASER build $BUILD/transport.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libtransport.a",
+      "$LASER build $BUILD/native/line.lsrk --owner SesTransportLine --lean --release --emit-abi $BUILD/native --static-lib $BUILD/libline.a",
+      "$LASER build $BUILD/transport.lsrk --lean --release --target=wasm32 -o $BUILD/transport.wasm"
+    ],
+    "native64": {
+      "approved": 114,
+      "residual": 63
+    },
+    "wasm32": {
+      "approved": 114,
+      "residual": 63
+    }
+  },
+  "rung2": {
+    "commands": [
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name=exact_session $BUILD/reference.rs -o $BUILD/libreference.rlib",
+      "rustc --edition=2021 oracle/paths.rs --extern exact_session=$BUILD/libreference.rlib -o $BUILD/paths",
+      "$BUILD/paths"
+    ],
+    "path_vectors": 32
+  },
+  "bench": {
+    "commands": [
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name=ses_bindings $BUILD/transport.rs -o $BUILD/libses_bindings.rlib",
+      "rustc --edition=2021 -O $BUILD/measure.rs --extern ses_bindings=$BUILD/libses_bindings.rlib --extern exact_session=$BUILD/libreference.rlib -Lnative=$BUILD -lstatic=transport -o $BUILD/measure",
+      "/usr/bin/time -v $BUILD/measure rust",
+      "/usr/bin/time -v $BUILD/measure k",
+      "$BUILD/measure paired"
+    ],
+    "workload": "8192 socket paths per sample, canonicalize missing, derive and compare owned paths",
+    "columns": [
+      "rust_ns",
+      "k_ns",
+      "rust_control_ns"
+    ],
+    "rust_max_rss_bytes": 1572864,
+    "k_max_rss_bytes": 2359296,
+    "samples": [
+      [
+        70265142,
+        119182357,
+        65380139
+      ],
+      [
+        36653795,
+        35340563,
+        58109785
+      ],
+      [
+        117852461,
+        174212589,
+        181734580
+      ],
+      [
+        120943140,
+        126927905,
+        79646445
+      ],
+      [
+        101133622,
+        79755369,
+        83508273
+      ],
+      [
+        105856522,
+        84455755,
+        73571457
+      ],
+      [
+        47582832,
+        37631403,
+        38178283
+      ],
+      [
+        37847757,
+        36974176,
+        37268978
+      ],
+      [
+        73211255,
+        37514547,
+        38588769
+      ]
+    ],
+    "median_ns": [
+      73211255,
+      79755369,
+      65380139
+    ],
+    "paired_percent_quartiles": [
+      -20.913906511491376,
+      -3.582799543676174,
+      4.948412121596979
+    ]
+  }
+}

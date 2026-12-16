@@ -21,6 +21,9 @@ vendored base file byte for byte with the latest snapshot.
 - `./check.sh` builds, records and replays vectors, rejects mutations, runs
   the original and integrated test suites, and writes evidence.json in scratch. It
   requires the solid and full Wasm modules to build and runs both in Node.
+  Each Laser test invocation checks the version 2 report against the names
+  in its file. CP_TEST_JOBS defaults to one and controls concurrency only
+  for the independent fixed engine mutations.
 - `./check.sh bench` prints nine raw paired batches for solid source-over
   after one warmup. It writes bench.csv in scratch.
 
@@ -58,13 +61,15 @@ variable-length records through both signed zeros, both infinities, NaN,
 the smallest subnormal and the largest finite value of each sign.
 The [private comparison](oracle/parameters.rs) checks a further million
 gradient offsets, colors, angles and dither values. It checks final samples
-for valid color inputs. The gradient coverage row awaits the independent
-freeze check.
+for valid color inputs. The [revision comparison](oracle/revisions.rs)
+checks K against the original Rust definition for one million paints,
+including cache reuse, refusals, duplicate stops and removals.
 
-A separate observation build counts completed K calls to size and
-compaction. It also checks the live allocation cursor, empty command chain
+A separate observation build counts completed K calls to size,
+publication, gradient sampling and compaction. It also checks the live allocation cursor, empty command chain
 and stable storage after warmup. Bypass tests include returning the right
-size from the raw header and skipping collection. The check requires
+size from the raw header, returning the correct single-command head,
+returning transparent black for an empty gradient and skipping collection. The check requires
 every bypass to fail and the same probe without the bypass to pass.
 
 ## Independent fault checks
@@ -88,6 +93,11 @@ and requires the fixed negative tests to compile and fail as expected.
 [the third review](oracle/third-audit-faults.tsv)
 map each initial survivor to a test or to [the equivalence notes](mutation-survivors.tsv).
 
+[The update 7 rerun](oracle/update7-faults.tsv) covers the two files
+edited after the third review. Use --seed 7 with --max 40 on gradient.lsrk
+and --max 16 on store.lsrk. The other twelve implementation files retain
+the third review results measured on 335a4d45 with seed 6.
+
 ## Interface and ownership
 
 | Public Rust item | K counterpart | Owner |
@@ -95,7 +105,7 @@ map each initial survivor to a test or to [the equivalence notes](mutation-survi
 | canvas_list | cp_new, cp_begin and cp_translate without a unit | One fresh generation per call |
 | Context, Context::new, size, with_dashes | cp_new, cp_size, cp_with_dashes | K initializes the generation and its roots. Caller lends raw words and supplies the unit |
 | Context::add_image | cp_add_image | K validates source, dimensions and count, binds the handle and charges once |
-| Context::translate | cp_begin, cp_translate, cp_abort, cp_collect | K accepts or rolls back all lists together and sets point and blur credit |
+| Context::translate | cp_begin, cp_translate, cp_publish, cp_abort, cp_collect | K accepts or rolls back all lists together and sets point and blur credit |
 | RECORDING_POINTS | cp_POINTS | K charges held and newly generated geometry |
 | CanvasError::{Malformed, Unsupported, Exhausted, Over}, Display, Error | status, detail words, cp_label, cp_error and cp_display | K selects and formats the diagnostic, including Op names and Debug quoting. Rust interns static reasons and writes the resulting text |
 | IMAGE_BYTES | cp_IMAGE_BYTES | K enforces the generation limit |
@@ -127,8 +137,13 @@ The packet layouts are in dashes.lsrk. These are internal typed exchanges
 with a trusted binding. Recordings and image source bytes are untrusted.
 
 For an ordinary error, read the diagnostic and call cp_abort with retry
-clear. On success, export the chain rooted at word 22 in reverse link
-order. Call cp_collect after either outcome and release pattern handles
+clear. On success call cp_publish exactly once. Follow the returned
+head in link order. For draws, word 23 of the command specifies the
+path handle and word 24 the gradient stop handle, when applicable.
+Zero requests a new handle in the corresponding sequence. Positive
+values reuse a one-based index in that sequence. Word 25 gives the
+number of stop words. Both sequences start empty for each publication.
+Call cp_collect after either outcome and release pattern handles
 for which cp_live is false. A trap discards the job with unknown charge.
 
 The Rust adapter converts representations, lends storage, retains Arc
@@ -137,8 +152,8 @@ projects private counters into the unchanged unit tests. Geometry, paint,
 sample evaluation, refusal and rollback run in K. The private dash test
 double uses a host mutex for synchronization around its K counter.
 
-There are 2,127 lines of local engine K. Scaffolding consists of 728 lines
-under oracle/adapter and 4,238 lines in check.sh, oracle/math/main.rs and the
+There are 2,192 lines of local engine K. Scaffolding consists of 746 lines
+under oracle/adapter and 4,507 lines in check.sh, oracle/math/main.rs and the
 top-level oracle Rust, Python, JS and K sources, including the two compiler
 reproducers. The generated K table in tables/debug.lsrk is separate.
 Counts exclude vectors, mutation data, generated bindings, vendored code

@@ -1,0 +1,199 @@
+{
+  "hooks.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "494ce242535309af164decb339a569beb27b56ad3a8462e88a4157c072717f8f",
+    "results": {
+      "refused": 5
+    }
+  },
+  "writer.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "ed6fb73783fc2f3408f507cf12d75adf0de206d6737283ae322172347fd0221c",
+    "results": {
+      "refused": 3,
+      "timeout": 1
+    }
+  },
+  "routes.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "450b596cab0cd8acae545ee9cd8222ea8b37da9db21c6736a052e5c793dc3d2d",
+    "results": {
+      "refused": 5
+    }
+  },
+  "registry.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "e8672dd9277a5b38e258396888e151e091d788e39d65cea359cd33f2038dfdd4",
+    "results": {
+      "refused": 5
+    }
+  },
+  "layout.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "7712b0ad1b1d45516ea43f283678c49e0ea31ce764cd0e80333a6a225bff6e15",
+    "results": {
+      "refused": 4
+    }
+  },
+  "views.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "2aa2e86049df778e2fbeb46cfd606eedcd576029ad12383d6d493266edc91b99",
+    "results": {
+      "refused": 4
+    }
+  },
+  "calls.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "e59d01303ad6aca2c752cad542c271b2e83197bb5e9c6de70577380d6d1fe91d",
+    "results": {
+      "refused": 4
+    }
+  },
+  "schema.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "1c8b081c1af4363211a67c77163f616dc319b35df424c976ee15ae64311e7115",
+    "results": {
+      "refused": 3,
+      "timeout": 1
+    }
+  },
+  "local.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "d6877174fe1b66cb99a79a76f2ccdc0b76b8e022120510192fa82b3228b5b66e",
+    "results": {
+      "refused": 4
+    }
+  },
+  "frameworks.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "26910cbb6d0186a0f87f9a3a7c6a08672ce3bec5dd1269a84d35941487fb0247",
+    "results": {
+      "refused": 4
+    }
+  },
+  "reuse.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "cf672fb2af38e6b1ecd2a7b26e116f44ed28043fe98b1f6f1a9ff7e60732ad9d",
+    "results": {
+      "refused": 4
+    }
+  },
+  "directory.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "2c4abb6bc261a2c49eb51a3a513f2d728033cc8cb9d6f72541c54c75df1498d7",
+    "results": {
+      "refused": 4
+    }
+  },
+  "compile.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "414a6b8fd7763fcb36d44f3d348ac7f0d902aa893b55d76dc0df96e380b3d368",
+    "results": {
+      "refused": 4
+    }
+  },
+  "sdk.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "6bf74f659b1d1e61e771f941af7eb1377a3fe35c86f95e9e3e621daae0191824",
+    "results": {
+      "refused": 3,
+      "SURVIVED": 1
+    }
+  },
+  "provider.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "5549e927aa5bb42159931944d1cfbb88c1d6879864e3f718606e65ba8491b7bf",
+    "results": {
+      "refused": 4
+    }
+  },
+  "images.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "97b156a45ead0aeeb592f3415169b8a7cbc3739bd92758545d929855c06eea19",
+    "results": {
+      "refused": 3,
+      "SURVIVED": 1
+    }
+  },
+  "interfaces.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "fc2c09927fcc0cd6b485adbcc06f6fc20583fd8e9c15f444b49107b11522b170",
+    "results": {
+      "refused": 4
+    }
+  },
+  "cache.lsrk": {
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "sample": "oracle/mutations.tsv",
+    "sha256": "2e2d81abb2819c069237cc8817376f6dce1de931e03d974150c9ec6c54130552",
+    "results": {
+      "refused": 4
+    }
+  },
+  "providers.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sample": "oracle/providers.tsv",
+    "sha256": "2d1f52d058d67e90c592de2de9aede85d64daba14932917559a3a2abdfa8db00",
+    "results": {
+      "refused": 4
+    }
+  },
+  "native.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sample": "oracle/native.tsv",
+    "sha256": "49569ce6e5aa7f92933e570d5e8140e4575025c888dab85135788655deb5cbe8",
+    "results": {
+      "refused": 4
+    }
+  },
+  "staging.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sample": "oracle/staging.tsv",
+    "sha256": "e8e24209d00d7e3db386a14b1fff2ffcac1ea1965f6036f7c8131a1f5cc152dc",
+    "results": {
+      "refused": 4
+    }
+  },
+  "compiler_job.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sample": "oracle/compiler_job.tsv",
+    "sha256": "6896bc8d4cd8c50a468b8b45ccf4480d49ba60c942386f2e29c57d59b651524e",
+    "results": {
+      "refused": 3,
+      "SURVIVED": 1
+    }
+  },
+  "sdk_store.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sample": "oracle/sdk_store.tsv",
+    "sha256": "0aea8b2b1172d1f3f1048912958926977a6ddd82a391480eb6f73dec9a92a480",
+    "results": {
+      "refused": 4
+    }
+  },
+  "swiftpm.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sample": "oracle/swiftpm.tsv",
+    "sha256": "79c4c51da6d881173e8f73119cc71e5ca5b2bc09baba7d47074ee819a573df8e",
+    "results": {
+      "refused": 4
+    }
+  }
+}

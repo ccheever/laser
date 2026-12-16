@@ -24,6 +24,29 @@ fn main() {
         tested+=1;
     }
     println!("{tested} arrivals matched");
+    let mut states=0;
+    for i in 0..1_000_000 {
+        let a=if i<edges.len()*edges.len(){edges[i%edges.len()]}else{random(&mut seed)};
+        let b=if i<edges.len()*edges.len(){edges[i/edges.len()]}else{random(&mut seed)};
+        let token=|ingress| k::EaClockFields{mask:4,ingress,observed:0};
+        let x=k::ea_clock_field(&Default::default(),0,&token(a)).unwrap();
+        let y=k::ea_clock_field(&x,1,&token(b)).unwrap();
+        let ingress=Arrival::try_from(f64::from_bits(a));
+        let pair=ingress.and_then(|v|v.with_observation(f64::from_bits(b)));
+        for (mask,state,stock) in [(4,token(a),ingress),(3,y,pair)] {
+            let got=k::ea_clock_finish(&state).unwrap();
+            if let Ok(v)=stock {
+                assert_eq!((got.mask,got.ingress),(mask,!v.ms().to_bits()));
+                let out=k::ea_clock_emit(got.ingress,got.observed).unwrap();
+                assert_eq!((out.mask,out.ingress),(mask,v.ms().to_bits()));
+                if let Some(ms)=v.observed_ms(){
+                    assert_eq!((got.observed,out.observed),(ms.to_bits(),ms.to_bits()));
+                }else{assert_eq!(got.observed,f64::NAN.to_bits())}
+            }else{assert_eq!(got.mask,1)}
+            states+=1;
+        }
+    }
+    println!("{states} clock forms matched");
     viewport::check(&mut seed);
 }
 

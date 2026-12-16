@@ -1,0 +1,146 @@
+from "forma_types.lsrk" import FormaImport
+from "generation.lsrk" import FormaGeneration, forma_generation_current
+
+// A document projection. Intern equal semantic values to the same
+// handle across all inputs. All ones denotes absence, including a
+// stripped digest or an unrecognized context mapping.
+pub record FormaBaseline:
+	file: u32
+	digest: u32
+	keys: u32
+	axes: u32
+	mapping: u32
+
+// One invocation, with lifetime bounded by its source revision and file
+// table. The import's seven handles belong to that same invocation.
+pub record FormaTransfer:
+	generation: u64
+	revision: u32
+	serial: u32
+	design: u32
+	fold: u32
+	op: u32
+	phase: u32
+	files: u32
+	prefix: u32
+	baseline: u32
+	output: u32
+	diagnostics: u32
+	answer: FormaImport
+
+pub fn forma_transfer_create(rows: Arena[FormaGeneration],revision: u32,generation: u64,serial: u32) -> FormaTransfer:
+	let none: u32=0xffffffff
+	var design=none
+	var fold=none
+	var phase: u32=9
+	if forma_generation_current(rows:,index: revision,generation:):
+		let row=rows.at(revision)
+		design=row.design
+		fold=row.fold
+		phase=0
+	let empty=FormaImport(ops: none,offers: none,unmapped: none,counted: none,dials: none,pins: none,notes: none)
+	return FormaTransfer(generation:,revision:,serial:,design:,fold:,op: 0,phase:,files: none,prefix: none,baseline: none,output: none,diagnostics: none,answer: empty)
+
+// Phase 1 requests the selected provider. Export needs an admitted
+// fold. The other three operations can start from a parsed design.
+pub fn forma_export_dtcg(edit job: FormaTransfer) -> bool:
+	if job.phase!=0 or job.fold==0xffffffff: return false
+	job.op=1
+	job.phase=1
+	return true
+
+// Explicit baselines require the exact axes and context mapping. A
+// known digest selects the newest kept copy, then the fresh export.
+// Without a digest, count distinct digests with identical context keys.
+// Refusals 6, 7 and 8 mean missing, ambiguous and wrong map.
+pub fn forma_export_reimport_against(edit job: FormaTransfer,incoming: FormaBaseline,explicit: u32,kept: Arena[FormaBaseline],fresh: FormaBaseline) -> bool:
+	facets no_gc, fuel
+	if job.phase!=0 or incoming.file==0xffffffff: return false
+	if kept.len==0xffffffff or (explicit!=0xffffffff and explicit>=kept.len): return false
+	job.op=2
+	job.files=incoming.file
+	if explicit!=0xffffffff:
+		let base=kept.at(explicit)
+		job.baseline=base.file
+		if base.mapping==0xffffffff or base.mapping!=fresh.mapping or base.axes!=fresh.axes:
+			job.phase=8
+			return true
+	else:
+		var digest: u32=0xffffffff
+		for i in 0..<kept.len+1:
+			var base=fresh
+			if i<kept.len: base=kept.at(i)
+			if incoming.digest!=0xffffffff:
+				if base.digest!=incoming.digest: continue
+				job.baseline=base.file
+				break
+			if base.keys!=incoming.keys: continue
+			if job.baseline==0xffffffff:
+				job.baseline=base.file
+				digest=base.digest
+			else if base.digest!=digest:
+				job.baseline=0xffffffff
+				job.phase=7
+				return true
+	job.phase=1
+	if job.baseline==0xffffffff: job.phase=6
+	return true
+
+pub fn forma_import_dtcg_import_with(edit job: FormaTransfer,files,prefix,baseline: u32) -> bool:
+	if job.phase!=0 or files==0xffffffff: return false
+	job.files=files
+	job.prefix=prefix
+	job.baseline=baseline
+	job.op=3
+	job.phase=1
+	return true
+
+pub fn forma_import_dtcg_pen_import_with(edit job: FormaTransfer,file,prefix,baseline: u32) -> bool:
+	if not forma_import_dtcg_import_with(edit job:,files: file,prefix:,baseline:): return false
+	job.op=4
+	return true
+
+// Complete only the outstanding request. A Pen import needs one more
+// provider call to mark dial moves and pins against the current text.
+pub fn forma_transfer_exported(edit job: FormaTransfer,generation: u64,output: u32) -> bool:
+	if generation!=job.generation or job.phase!=1 or job.op!=1 or output==0xffffffff: return false
+	job.output=output
+	job.phase=3
+	return true
+
+pub fn forma_transfer_imported(edit job: FormaTransfer,generation: u64,answer: FormaImport) -> bool:
+	if generation!=job.generation or job.phase!=1 or job.op==1: return false
+	job.answer=answer
+	job.phase=3
+	if job.op==4: job.phase=2
+	return true
+
+pub fn forma_transfer_marks(edit job: FormaTransfer,generation: u64,present: bool,dials,pins: u32) -> bool:
+	if generation!=job.generation or job.phase!=2: return false
+	if present:
+		var result=job.answer
+		result.dials=dials
+		result.pins=pins
+		job.answer=result
+	job.phase=3
+	return true
+
+pub fn forma_transfer_refuse(edit job: FormaTransfer,generation: u64,diagnostics: u32) -> bool:
+	if generation!=job.generation or job.phase!=1 or diagnostics==0xffffffff: return false
+	job.diagnostics=diagnostics
+	job.phase=4
+	return true
+
+pub fn forma_transfer_find(rows: Arena[FormaTransfer],generation: u64,serial: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let job=rows.at(i)
+		if job.generation==generation and job.serial==serial: return i
+	return 0xffffffff
+
+pub fn forma_transfer_publish(edit rows: Arena[FormaTransfer],job: FormaTransfer) -> u32:
+	if job.phase<3 or job.phase>8 or job.phase==5: return 0xffffffff
+	if forma_transfer_find(rows:,generation: job.generation,serial: job.serial)!=0xffffffff: return 0xffffffff
+	let index=rows.len
+	if not rows.push(job): return 0xffffffff
+	return index

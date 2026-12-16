@@ -1,0 +1,152 @@
+@export_abi
+pub fn test_ah_accent_reverse() -> bool:
+	facets fuel
+	var dir: FixedArray[u32,5]=fixed_new()
+	var data: FixedArray[u32,6]=fixed_new()
+	var rev: FixedArray[u32,13]=fixed_new()
+	var sizes: FixedArray[u32,3]=fixed_new()
+	var chain: FixedArray[u32,3]=fixed_new()
+	dir[0]=12
+	rev[0]=12
+	if not ah_accent_reset(edit dir:dir.as_mut_slice(),edit rev:rev.as_mut_slice()): return false
+	if dir[0]!=0 or rev[0]!=0: return false
+	chain[0]=9
+	chain[1]=2
+	chain[2]=0
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:9,chain:chain.as_slice(),erase:false)!=1: return false
+	chain[0]=4
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:4,chain:chain.as_slice(),erase:false)!=1: return false
+	if dir[0]!=2 or rev[0]!=6: return false
+	if ah_accent_members(rev:rev.as_slice(),ancestor:0)!=2: return false
+	if ah_accent_members(rev:rev.as_slice(),ancestor:2)!=0x200000002: return false
+	if rev[6]!=4 or rev[8]!=9: return false
+	if ah_accent_members(rev:rev.as_slice(),ancestor:7)!=0x500000000: return false
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:4,chain:chain.as_slice(),erase:true)!=1: return false
+	if dir[0]!=1 or rev[0]!=3: return false
+	if ah_accent_members(rev:rev.as_slice(),ancestor:2)!=0x100000001: return false
+	if rev[4]!=9 or data[0]!=9 or data[1]!=2 or data[2]!=0: return false
+	return ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:4,chain:chain.as_slice(),erase:true)==1
+
+@export_abi
+pub fn test_ah_accent_reparent() -> bool:
+	facets fuel
+	var dir: FixedArray[u32,3]=fixed_new()
+	var data: FixedArray[u32,3]=fixed_new()
+	var rev: FixedArray[u32,13]=fixed_new()
+	var sizes: FixedArray[u32,3]=fixed_new()
+	var chain: FixedArray[u32,3]=fixed_new()
+	chain[0]=0xffffffff
+	chain[1]=0
+	chain[2]=0xffffffff
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:0,chain:chain.as_slice(),erase:false)!=1: return false
+	if data[0]!=0xffffffff or data[2]!=0xffffffff or rev[0]!=2: return false
+	if ah_accent_members(rev:rev.as_slice(),ancestor:0xffffffff)!=0x100000001: return false
+	chain[0]=9
+	chain[1]=8
+	chain[2]=6
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:0,chain:chain.as_slice(),erase:false)!=1: return false
+	if rev[0]!=3 or rev[1]!=6 or rev[3]!=8 or rev[5]!=9: return false
+	if ah_accent_members(rev:rev.as_slice(),ancestor:0)!=0: return false
+	if dir[1]!=0 or dir[2]!=3: return false
+	return data[0]==9 and data[1]==8 and data[2]==6
+
+@export_abi
+pub fn test_ah_accent_short() -> bool:
+	facets fuel
+	var dir: FixedArray[u32,3]=fixed_new()
+	var data: FixedArray[u32,1]=fixed_new()
+	var rev: FixedArray[u32,3]=fixed_new()
+	var sizes: FixedArray[u32,3]=fixed_new()
+	var chain: FixedArray[u32,1]=fixed_new()
+	chain[0]=7
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:5,chain:chain.as_slice(),erase:false)!=1: return false
+	chain[0]=8
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:5,chain:chain.as_slice(),erase:false)!=2: return false
+	if sizes[0]!=3 or sizes[1]!=1 or sizes[2]!=5: return false
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:6,chain:chain.as_slice(),erase:false)!=2: return false
+	if sizes[0]!=5 or sizes[1]!=2 or sizes[2]!=5: return false
+	if dir[0]!=1 or dir[1]!=5 or dir[2]!=1 or data[0]!=7 or rev[0]!=1 or rev[1]!=7 or rev[2]!=5: return false
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:5,chain:chain.as_slice(),erase:true)!=1: return false
+	return dir[0]==0 and rev[0]==0
+
+@export_abi
+pub fn test_ah_accent_edge_bounds() -> bool:
+	facets fuel
+	var bank: FixedArray[u32,4]=fixed_new()
+	var index=ah_accent_create(edit bank:bank.as_mut_slice())
+	if index.edges!=0: return false
+	if not ah_accent_edge(edit s:index,edit bank:bank.as_mut_slice(),anc:9,id:3,add:true): return false
+	if index.edges!=1 or bank[0]!=1 or bank[1]!=9 or bank[2]!=3: return false
+	if not ah_accent_edge(edit s:index,edit bank:bank.as_mut_slice(),anc:9,id:3,add:true): return false
+	if ah_accent_edge(edit s:index,edit bank:bank.as_mut_slice(),anc:9,id:2,add:true): return false
+	if not ah_accent_edge(edit s:index,edit bank:bank.as_mut_slice(),anc:8,id:3,add:false): return false
+	if ah_accent_find(s:index,bank:bank.as_slice(),anc:9)!=1: return false
+	index.edges=2
+	if ah_accent_edge(edit s:index,edit bank:bank.as_mut_slice(),anc:9,id:3,add:false): return false
+	if ah_accent_find(s:index,bank:bank.as_slice(),anc:9)!=0xffffffffffffffff: return false
+	bank[0]=4
+	return ah_accent_members(rev:bank.as_slice(),ancestor:9)==0xffffffffffffffff
+
+@export_abi
+pub fn test_ah_accent_malformed() -> bool:
+	facets fuel
+	var dir: FixedArray[u32,5]=fixed_new()
+	var data: FixedArray[u32,1]=fixed_new()
+	var rev: FixedArray[u32,3]=fixed_new()
+	var sizes: FixedArray[u32,3]=fixed_new()
+	var chain: FixedArray[u32,1]=fixed_new()
+	dir[0]=3
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:0,chain:chain.as_slice(),erase:false)!=0: return false
+	dir[0]=2
+	rev[0]=2
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:0,chain:chain.as_slice(),erase:false)!=0: return false
+	rev[0]=0
+	dir[3]=3
+	dir[2]=2
+	dir[4]=2
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:0,chain:chain.as_slice(),erase:true)!=0: return false
+	dir[4]=1
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:3,chain:chain.as_slice(),erase:true)!=0: return false
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:0,chain:chain.as_slice(),erase:true)!=0: return false
+	return ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:chain.as_mut_slice(),id:0,chain:sizes.as_slice(),erase:false)==0
+
+@export_abi
+pub fn test_ah_accent_limit() -> bool:
+	if ah_accent_capacity(need:0xffffffffffffffff,edges:0,n:0)!=0: return false
+	if ah_accent_capacity(need:1,edges:0x80000000,n:0)!=0: return false
+	if ah_accent_capacity(need:1,edges:0x7fffffff,n:0)!=0xffffffff: return false
+	if ah_accent_capacity(need:1,edges:0x7ffffffe,n:1)!=0xffffffff: return false
+	return ah_accent_capacity(need:1,edges:0x7ffffffe,n:2)==0
+
+@export_abi
+pub fn test_ah_accent_edges_in_order() -> bool:
+	facets fuel
+	var bank: FixedArray[u32,9]=fixed_new()
+	var index=ah_accent_create(edit bank:bank.as_mut_slice())
+	if not ah_accent_edge(edit s:index,edit bank:bank.as_mut_slice(),anc:0,id:0,add:true): return false
+	if bank[0]!=1: return false
+	if not ah_accent_edge(edit s:index,edit bank:bank.as_mut_slice(),anc:8,id:23,add:true): return false
+	if not ah_accent_edge(edit s:index,edit bank:bank.as_mut_slice(),anc:8,id:41,add:true): return false
+	if not ah_accent_edge(edit s:index,edit bank:bank.as_mut_slice(),anc:7,id:55,add:true): return false
+	if bank[3]!=7 or bank[4]!=55 or bank[5]!=8 or bank[6]!=23 or bank[7]!=8 or bank[8]!=41: return false
+	if not ah_accent_edge(edit s:index,edit bank:bank.as_mut_slice(),anc:7,id:55,add:false): return false
+	return bank[0]==3 and bank[3]==8 and bank[4]==23 and bank[5]==8 and bank[6]==41
+
+@export_abi
+pub fn test_ah_accent_directory_edges() -> bool:
+	facets fuel
+	var dir: FixedArray[u32,4]=fixed_new()
+	var rev: FixedArray[u32,4]=fixed_new()
+	var data: FixedArray[u32,2]=fixed_new()
+	var sizes: FixedArray[u32,3]=fixed_new()
+	var bad: FixedArray[u32,2]=fixed_new()
+	var chain: FixedArray[u32,1]=fixed_new()
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:bad.as_mut_slice(),id:7,chain:chain.as_slice(),erase:true)!=0: return false
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:7,chain:chain.as_slice(),erase:true)!=1: return false
+	dir[0]=2
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:7,chain:chain.as_slice(),erase:true)!=0: return false
+	dir[0]=0
+	rev[0]=2
+	if ah_accent_change(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),edit rev:rev.as_mut_slice(),edit sizes:sizes.as_mut_slice(),id:7,chain:chain.as_slice(),erase:true)!=0: return false
+	if ah_accent_plan(need:0x100000000,cap:0,d:1,w:0,r:1,edit sizes:sizes.as_mut_slice())!=0: return false
+	return ah_accent_plan(need:0x100000000,cap:1,d:1,w:0,r:1,edit sizes:sizes.as_mut_slice())==1

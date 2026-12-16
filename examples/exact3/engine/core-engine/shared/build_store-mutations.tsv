@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/build_store.lsrk	25	1	<	<=	refused	2	requires buffers.phase<4
+shared/build_store.lsrk	29	1	op==0	false	refused	1	if op==0:
+shared/build_store.lsrk	29	1	op==0	true	refused	1	if op==0:
+shared/build_store.lsrk	29	1	==	!=	refused	3	if op==0:
+shared/build_store.lsrk	30	1	<=	<	refused	1	if size<=buffers.output:
+shared/build_store.lsrk	30	1	size<=buffers.output	true	refused	1	if size<=buffers.output:
+shared/build_store.lsrk	30	1	size<=buffers.output	false	refused	2	if size<=buffers.output:
+shared/build_store.lsrk	33	1	<=	<	refused	1	else if size<=4294967293:
+shared/build_store.lsrk	33	1	size<=4294967293	false	refused	2	else if size<=4294967293:
+shared/build_store.lsrk	34	1	>	>=	refused	1	if op==1 and size>buffers.image:
+shared/build_store.lsrk	34	1	op==1 and size>buffers.image	true	refused	1	if op==1 and size>buffers.image:
+shared/build_store.lsrk	34	1	and	or	refused	1	if op==1 and size>buffers.image:
+shared/build_store.lsrk	34	1	op==1 and size>buffers.image	false	refused	2	if op==1 and size>buffers.image:
+shared/build_store.lsrk	37	1	and	or	refused	1	if op==2 and size>buffers.offsets:
+shared/build_store.lsrk	37	1	==	!=	refused	1	if op==2 and size>buffers.offsets:
+shared/build_store.lsrk	37	1	op==2 and size>buffers.offsets	true	refused	1	if op==2 and size>buffers.offsets:
+shared/build_store.lsrk	37	1	op==2 and size>buffers.offsets	false	refused	1	if op==2 and size>buffers.offsets:
+shared/build_store.lsrk	40	1	and	or	refused	1	if op==3 and size>buffers.output:
+shared/build_store.lsrk	40	1	==	!=	refused	1	if op==3 and size>buffers.output:
+shared/build_store.lsrk	40	1	>	>=	refused	3	if op==3 and size>buffers.output:
+shared/build_store.lsrk	40	1	op==3 and size>buffers.output	true	refused	3	if op==3 and size>buffers.output:
+shared/build_store.lsrk	49	1	>=	>	SURVIVED	2	if bytes.len>=size: return true
+shared/build_store.lsrk	49	1	bytes.len>=size	true	refused	1	if bytes.len>=size: return true
+shared/build_store.lsrk	49	1	bytes.len>=size	false	SURVIVED	2	if bytes.len>=size: return true
+shared/build_store.lsrk	51	1	false	true	refused	2	if not bytes.push(0): return false
+shared/build_store.lsrk	51	1	not	(removed)	refused	1	if not bytes.push(0): return false
+shared/build_store.lsrk	56	1	or	and	refused	1	if buffers.phase!=5 or buffers.used>bytes.len or buffers.used>dst.len: return false
+shared/build_store.lsrk	56	1	buffers.phase!=5 or buffers.used>bytes.len or buffers.used>dst.len	true	refused	1	if buffers.phase!=5 or buffers.used>bytes.len or buffers.used>dst.len: return false
+shared/build_store.lsrk	56	1	>	>=	refused	1	if buffers.phase!=5 or buffers.used>bytes.len or buffers.used>dst.len: return false
+shared/build_store.lsrk	56	1	>	>=	refused	1	if buffers.phase!=5 or buffers.used>bytes.len or buffers.used>dst.len: return false
+shared/build_store.lsrk	56	1	false	true	refused	1	if buffers.phase!=5 or buffers.used>bytes.len or buffers.used>dst.len: return false
+shared/build_store.lsrk	57	1	<	<=	refused	0	for i in 0..<buffers.used: dst[i]=bytes.at(i)
+shared/build_store.lsrk	58	1	true	false	refused	1	return true
+shared/build_store.lsrk	77	1	job.pending!=op or op==0 or op==5 or op>7	false	refused	1	if job.pending!=op or op==0 or op==5 or op>7: return false
+shared/build_store.lsrk	77	1	==	!=	refused	1	if job.pending!=op or op==0 or op==5 or op>7: return false
+shared/build_store.lsrk	77	1	job.pending!=op or op==0 or op==5 or op>7	true	refused	1	if job.pending!=op or op==0 or op==5 or op>7: return false
+shared/build_store.lsrk	77	1	or	and	refused	1	if job.pending!=op or op==0 or op==5 or op>7: return false
+shared/build_store.lsrk	77	1	>	>=	refused	2	if job.pending!=op or op==0 or op==5 or op>7: return false
+shared/build_store.lsrk	77	1	or	and	refused	2	if job.pending!=op or op==0 or op==5 or op>7: return false
+shared/build_store.lsrk	81	1	true	false	refused	1	return true

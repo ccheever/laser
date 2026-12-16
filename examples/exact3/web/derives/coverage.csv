@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/derive.rs,767,src,partial,2,call.lsrk checks.lsrk inputs.lsrk runtime.lsrk validation.lsrk,Rung 2 for all four runtime combinations. K traverses pending bodies and orders inputs. Rust still resolves lexical owners and stores publication caches
+web/src/derive.rs,767,src,partial,2,call.lsrk checks.lsrk inputs.lsrk runtime.lsrk validation.lsrk linked/resources.lsrk,Rung 2 for all four runtime combinations. Input order and resource suffixes verified separately on projected rows. K expands shared Code resource spans before walking active loads. Rust resolves lexical owners and caches definitions and validation facts
 web/src/derive_tests.rs,246,test,replayed,1,oracle/focused-calls.json,Six cases including four hourly. Cache constant also replayed by cache_template
-web/src/leaf_updates.rs,338,src,partial,2,leaf.lsrk selection.lsrk,Rung 2 for turn and wire and work instrumentation. K unions reads and translates positions. Rust supplies active reads and retains the plan cache
+web/src/leaf_updates.rs,338,src,partial,2,leaf.lsrk selection.lsrk linked/children.lsrk linked/resources.lsrk,Rung 2 for turn and wire and work instrumentation. K unions reads and translates positions. K expands and walks active reads and selects live child nodes and regions. Rust supplies control and component flags and binding and drawing code spans and caches slots
 web/src/leaf_updates_tests.rs,92,test,replayed,1,oracle/focused-calls.json,Four cases. Passive release inputs additionally passed through passive_lists
-web/src/visit_writes.rs,733,src,partial,2,visit.lsrk graph.lsrk,Rung 2 for autofill. K owns seeds and stack and closure and sink order. Rust supplies finite values and maps attachments
+web/src/visit_writes.rs,733,src,partial,2,visit.lsrk graph.lsrk linked/visits.lsrk,Rung 2 for autofill. K resolves properties and literals and handlers and action frames and owns closure. Rust supplies finite lowering and capture vertices and applies attachment requests
 web/src/visit_writes_tests.rs,158,test,replayed,1,oracle/focused-calls.json,All three tests including the eighteen-alternative limit
 web/tests/modal_derive.rs,68,test,replayed,1,oracle/fixtures-calls.json oracle/focused-calls.json,Both modes. Engine-only fixture also exercised through modal_plan
 web/tests/state_inputs.rs,109,test,replayed,1,oracle/fixtures-calls.json,Both activation initializer cases run through K with the Rust publisher

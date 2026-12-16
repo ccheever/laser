@@ -1,4 +1,45 @@
-# Response to the two clock audits
+# Clocks audit response
+
+## Current independent review
+
+- F1. The vendor check used to require snapshot 006 to be the newest.
+  It now compares bytes under the existing paths with the newest
+  available snapshot and lists every match. All six base files match
+  007. The three num providers remain unchanged.
+- F2. The Rust harvest includes a datetime with no semantic tag and
+  one with a span tag. The direct K test inspects the full effects
+  prefix for unreserved and previously reserved nodes. An unconditional
+  clear and a missing required clear each fail the test.
+- F3. The loan tests check empty names and buffers of exactly the
+  required length, one byte short and one byte longer. Changing the
+  comparison from greater than to greater than or equal fails.
+- F4. The numeric suffix cannot include a zero byte. When the old
+  suffix is exhausted exactly, an extra comparison would read a zero
+  from the initialized padding. This gives the same rejection. See
+  the M4 row in mutation-survivors.tsv.
+- The combined locale and zone formerly had to fit one binding loan.
+  The long-name path now compares bounded chunks and preserves the
+  previous name separately from the mutable public context. Probes
+  cross the cutoff, shorten a slash prefix and replace the public
+  context before settlement. Multi-gigabyte inputs were not run.
+
+The first selective live_time sweep found six surviving mutations.
+Added tests distinguish unchanged from same-length changed bytes,
+compact a retained row after a dropped row, reject a completed prune
+cursor with a matching id, preserve a mismatch across chunks and
+exercise stream staging with all three mismatch flag inputs 0, 1
+and 2. Seed 41 then rejected all 40 sampled changes.
+
+The first timer sweep found three survivors. The added test checks
+the sign of both zero ties, the highest valid flags and phase, and
+the absence of rearming for non-live, failed, one-shot or disarmed
+callbacks. Its first fixture used a zero beat counter and failed
+the unmodified implementation's slot validation. With a valid counter
+the unchanged control passed and all 40 timer changes were refused.
+Only live_time and timers were resampled. The format result in
+mutations.json retains its original compiler and command.
+
+## Earlier reviews
 
 The later audit numbers appear first below. The earlier report is
 AUDIT-2. I kept both rows partial while repairing the findings.
@@ -7,7 +48,7 @@ arms failed the same minimum, wrapping weekday, two unordered deadline,
 NaN payload and two shortened-zone checks. The old Unicode copy also
 failed a separate 0/1 test before the refresh.
 
-## Live time results
+### Live time results
 
 - **F1 and AUDIT-2 F1.** A clean node ticks only on a true due <= now
   comparison. The Rust stage vectors include NaN on either side. At
@@ -38,7 +79,7 @@ failed a separate 0/1 test before the refresh.
   straddle 0x8000000000000401. The minimum, signed-zero and sticky-bit
   seeds exercise these boundaries.
 
-## Failure and cost
+### Failure and cost
 
 - **F5 and AUDIT-2 F3.** All base copies match snapshot 006, including
   the libm license. oracle/vendor.py compares the bytes with the
@@ -65,7 +106,7 @@ failed a separate 0/1 test before the refresh.
   The raw timings in baseline.txt include 4,000 before and after,
   plus 65,536 with the new implementation.
 
-## Calling K
+### Calling K
 
 **F10 and AUDIT-2 F6.** In the scratch probe only, the generated
 bindings log successful K returns after the FFI call. Each module has
@@ -76,13 +117,12 @@ change an answer. The integration stage restores the generated bindings
 and unmodified tests. Stock and adapted Cargo targets are isolated.
 See evidence.json for the actual traces and commands.
 
-The two modules still use the host session for owned backing memory and
-external callbacks. Rust supplies TimeContext carrier traits, including
-Debug and PartialEq, and the boot diagnostic's Debug text. The adapter
-cannot pass a combined locale and zone longer than a u32 slice. The
-group does not claim complete Rust ownership transfer or rung 3.
+The previous audit found host-owned backing buffers and a single
+combined locale and zone loan. The owner and paging changes above
+address those findings. Public carrier traits and callbacks remain
+with Rust, as does the Debug spelling used in the boot message.
 
-## Additional mutations
+### Additional mutations
 
 The first seed-41 pass exposed eight surviving changes in live_time
 and one in format. Added tests cover a suffix that crosses the old
@@ -93,7 +133,7 @@ date-format boundary. The survivor ledger distinguishes historical
 equivalences from the current sample. Only current sample rows can
 satisfy the exact-set comparison in oracle/survivors.py.
 
-The fresh run rejected all 40 live, 40 timer and 40 formatter mutations.
+The earlier run on 91ed8193 rejected all 120 sampled mutations.
 No mutation timed out. The five private guards and loan probes passed
 on the three test arms. See [mutations.json](mutations.json) and
-[the full report](REPORT.md) for the pin and integration outcome.
+[the full report](REPORT.md) for the per-file pins and integration outcome.

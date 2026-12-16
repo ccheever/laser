@@ -1,0 +1,35 @@
+fn web_design_at(src, old: Slice[u8], line, col: u32, bounds, answer: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=web_design_range(src:, old:, value: b"4px", bounds:, step: b"", low: b"", high: b"", prior: b"", kind: 1, flags: 0, line:, col:, edit dst: dst.as_mut_slice())
+	if answer.len==0: return n==-17
+	return n==as_i64(answer.len) and dst.as_slice().eq_at(0,answer)
+
+pub fn test_web_design_col_zero() -> bool:
+	return web_design_at(src: b"\xc2\xb5\n4px\n", old: b"\n4px", line: 2, col: 0, bounds: b"0px..24px", answer: b"\xc2\xb5\n4px in 0px..24px\n")
+
+pub fn test_web_design_line_zero() -> bool:
+	return web_design_at(src: b"x", old: b"", line: 0, col: 1, bounds: b"0px..24px", answer: b"x in 0px..24px") and web_design_at(src: b"x", old: b"x", line: 0, col: 0, bounds: b"0px..24px", answer: b"x in 0px..24px")
+
+pub fn test_web_design_position_limits() -> bool:
+	if not web_design_at(src: b"", old: b"", line: 1, col: 0, bounds: b"0px..24px", answer: b""): return false
+	if not web_design_at(src: b"x", old: b"", line: 4294967295, col: 1, bounds: b"0px..24px", answer: b"x in 0px..24px"): return false
+	return web_design_at(src: b"x", old: b"", line: 1, col: 4294967295, bounds: b"0px..24px", answer: b"")
+
+pub fn test_web_design_exact_end() -> bool:
+	let src=b"\xc2\xb5\n  scale = 4px // test\n"
+	return web_design_at(src: src, old: b"", line: 3, col: 1, bounds: b"0px..24px", answer: b"\xc2\xb5\n  scale = 4px // test\n in 0px..24px") and web_design_at(src: src, old: b"", line: 3, col: 2, bounds: b"0px..24px", answer: b"")
+
+pub fn test_web_design_utf8_boundary() -> bool:
+	let src=b"\xc2\xb5\n  scale = 4px // test\n"
+	return web_design_at(src: src, old: b"", line: 1, col: 2, bounds: b"0px..24px", answer: b"") and web_design_at(src: src, old: b"", line: 1, col: 1, bounds: b"0px..24px", answer: b" in 0px..24px\xc2\xb5\n  scale = 4px // test\n")
+
+pub fn test_web_design_negative_unitless() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	return web_design_range(src: b"", old: b"", value: b"4px", bounds: b"-2..24px", step: b"", low: b"", high: b"", prior: b"", kind: 1, flags: 0, line: 1, col: 1, edit dst: dst.as_mut_slice())==-12
+
+pub fn test_web_design_range_underflow_order() -> bool:
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if web_design_range_mode(src: b"x", old: b"x", value: b"x", bounds: b"0..1", step: b"", low: b"", high: b"", prior: b"", kind: 2, flags: 0, line: 0, col: 1, signal_overflow: true, edit dst: dst.as_mut_slice())!=-18: return false
+	if web_design_range_mode(src: b"x", old: b"x", value: b"x", bounds: b"0..1", step: b"", low: b"", high: b"", prior: b"", kind: 2, flags: 0, line: 1, col: 0, signal_overflow: true, edit dst: dst.as_mut_slice())!=-18: return false
+	if web_design_range_mode(src: b"x", old: b"x", value: b"x", bounds: b"", step: b"", low: b"", high: b"", prior: b"", kind: 2, flags: 0, line: 0, col: 0, signal_overflow: true, edit dst: dst.as_mut_slice())!=-11: return false
+	return web_design_range_mode(src: b"x", old: b"x", value: b"x", bounds: b"0..1", step: b"", low: b"", high: b"", prior: b"", kind: 2, flags: 0, line: 2, col: 0, signal_overflow: true, edit dst: dst.as_mut_slice())==9

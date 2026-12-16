@@ -4,6 +4,7 @@ use exact_game_core::{Outbound, Publish};
 use exact_game_session::PublicationReader;
 #[cfg(all(test, debug_assertions))]
 use std::collections::HashMap;
+#[cfg(debug_assertions)]
 use std::collections::VecDeque;
 
 /// Encoded host value (0), event (1), loss (2), withdrawal (3), refusal (4) or snapshot end (5).
@@ -15,6 +16,7 @@ pub struct HostRecord {
     #[data(owned)]
     pub payload: Vec<u8>,
 }
+#[cfg(debug_assertions)]
 impl HostRecord {
     fn new(kind: u8, name: &str, payload: &[u8]) -> Self {
         Self {
@@ -34,79 +36,119 @@ fn width(size: usize) -> Result<u32, exact_game_session::Refusal> {
     u32::try_from(k::gw_extent(size as u64, 0).unwrap()).map_err(|_| crate::refusal::alloc_failed())
 }
 
-fn write(s: &mut Session, queue: &mut VecDeque<HostRecord>, held: &mut Held) -> u32 {
-    let result = packet(&mut s.output, queue, held);
-    match result {
-        Ok(()) => 0,
-        Err(error) => {
-            s.output.clear();
-            s.done(Err(error))
+// The generated K row retains offsets only. A single byte loan contains
+// both payloads and names, including room for delayed refusal records.
+#[derive(Default)]
+struct Batch {
+    rows: Vec<k::WebHost>,
+    pool: Vec<u8>,
+}
+impl Batch {
+    fn push(
+        &mut self,
+        kind: u8,
+        name: &str,
+        data: &[u8],
+    ) -> Result<(), exact_game_session::Refusal> {
+        let used = width(self.pool.len())?;
+        let n = k::gw_store(&mut [], &mut [], used, kind, name.as_bytes(), data)
+            .map_err(|_| crate::refusal::alloc_failed())?;
+        let end = u32::try_from(n).map_err(|_| crate::refusal::alloc_failed())?;
+        self.pool.resize(end as usize, 0);
+        self.rows.push(Default::default());
+        k::gw_store(
+            &mut self.rows,
+            &mut self.pool,
+            used,
+            kind,
+            name.as_bytes(),
+            data,
+        )
+        .unwrap();
+        Ok(())
+    }
+    fn name(&self, i: usize) -> &str {
+        let r = self.rows[i];
+        std::str::from_utf8(&self.pool[r.name as usize..][..r.length as usize]).unwrap()
+    }
+    #[cfg(all(test, debug_assertions))]
+    fn push_front(&mut self, r: HostRecord) {
+        self.push(r.kind, &r.name, &r.payload).unwrap();
+        self.rows.rotate_right(1);
+    }
+    fn packet(
+        &mut self,
+        output: &mut Vec<u8>,
+        held: &mut Held,
+    ) -> Result<(), exact_game_session::Refusal> {
+        let mut state = k::WebPacket {
+            held: width(held.0.len())?,
+            credit: width(held.1)?,
+            wake: held.3.into(),
+            ..Default::default()
+        };
+        let mut retry = vec![0; self.rows.len()];
+        let room = k::gw_room(0, 0, width(self.rows.len())?).unwrap();
+        output.resize(room as usize, 0);
+        // Each stored row has at least 17 bytes beyond its name. The
+        // map only needs eight per row and cannot grow past this loan.
+        let capacity = k::gw_extent(state.held as u64, self.pool.len() as u64).unwrap();
+        let capacity = u32::try_from(capacity).map_err(|_| crate::refusal::alloc_failed())?;
+        held.0.resize(capacity as usize, 0);
+        if !k::gw_drain(
+            &mut self.rows,
+            &mut self.pool,
+            &mut held.0,
+            &mut retry,
+            &mut state,
+            output,
+        )
+        .unwrap()
+        {
+            return Err(crate::refusal::alloc_failed());
+        }
+        for &slot in &retry[..state.retry as usize] {
+            held.2.push(self.name(slot as usize).into());
+        }
+        held.0.truncate(state.held as usize);
+        held.1 = state.credit as usize;
+        held.3 = state.wake != 0;
+        output.truncate(state.used as usize);
+        self.rows.drain(..state.count as usize);
+        if self.rows.is_empty() {
+            self.pool.clear();
+        }
+        Ok(())
+    }
+    fn write(&mut self, s: &mut Session, held: &mut Held) -> u32 {
+        match self.packet(&mut s.output, held) {
+            Ok(()) => 0,
+            Err(e) => {
+                s.output.clear();
+                s.done(Err(e))
+            }
         }
     }
 }
 
-fn packet(
-    output: &mut Vec<u8>,
-    queue: &mut VecDeque<HostRecord>,
-    held: &mut Held,
-) -> Result<(), exact_game_session::Refusal> {
-    let mut count = 0;
-    let mut used = 4;
-    output.clear();
-    let room = k::gw_room(0, 0, u32::from(!queue.is_empty())).unwrap();
-    output.resize(
-        usize::try_from(room).map_err(|_| crate::refusal::alloc_failed())?,
-        0,
-    );
-    while let Some(row) = queue.front_mut() {
-        let n = width(held.0.len())?;
-        let name = row.name.as_bytes();
-        let size = width(row.payload.len())?;
-        let len = width(name.len())?;
-        let credit = width(held.1)?;
-        let previous = k::gw_held(&mut held.0, n, name, 1, 0).unwrap();
-        let plan = k::gw_packet(row.kind, len, size, previous, credit, used).unwrap();
-        if plan == u64::MAX {
-            return Err(crate::refusal::alloc_failed());
-        }
-        let flags = plan as u32;
-        let kind = k::gw_commit(row.kind, flags).unwrap();
-        let mut capacity = 0;
-        if matches!(kind, 0 | 3) {
-            capacity = u32::try_from(k::gw_room(1, n, len).unwrap())
-                .map_err(|_| crate::refusal::alloc_failed())?;
-        }
-        if flags & 3 != 0 {
-            let mut payload = vec![0; k::gw_room(2, 0, 0).unwrap() as usize];
-            if k::gw_reject(&mut payload, flags, len, size, previous, credit).unwrap() == u32::MAX {
-                return Err(crate::refusal::alloc_failed());
-            }
-            row.kind = kind;
-            row.payload = payload;
-        }
-        if flags & 1 != 0 {
-            held.2.push(row.name.clone());
-        }
-        if flags & 256 != 0 {
-            break;
-        }
-        held.3 |= flags & 512 != 0;
-        held.1 = (plan >> 32) as usize;
-        if capacity != 0 {
-            held.0.resize(capacity as usize, 0);
-            let end = k::gw_held(&mut held.0, n, name, kind.into(), size).unwrap();
-            assert_ne!(end, u32::MAX);
-            held.0.truncate(end as usize);
-        }
-        used = k::gw_row(output, used, count, kind, name, &row.payload).unwrap();
-        assert_ne!(used, u32::MAX);
-        count += 1;
-        queue.pop_front();
+// The original private tests inject a VecDeque and inspect unconsumed rows.
+#[cfg(debug_assertions)]
+fn write(s: &mut Session, queue: &mut VecDeque<HostRecord>, held: &mut Held) -> u32 {
+    let mut batch = Batch::default();
+    for r in queue.drain(..) {
+        batch.push(r.kind, &r.name, &r.payload).unwrap();
     }
-    output.truncate(k::gw_room(3, used, count).unwrap() as usize);
-    Ok(())
+    let code = batch.write(s, held);
+    for (i, r) in batch.rows.iter().enumerate() {
+        queue.push_back(HostRecord::new(
+            r.kind,
+            batch.name(i),
+            &batch.pool[r.payload as usize..][..r.size as usize],
+        ));
+    }
+    code
 }
-type TakeMessages = fn(&mut Session, &Reader, &mut Vec<HostRecord>) -> u32;
+type TakeMessages = fn(&mut Session, &Reader, &mut Batch) -> u32;
 fn live<T>(result: Result<T, exact_game_session::Refusal>) -> T {
     let mut bytes = [0; 25];
     let len = k::gw_reader(&mut bytes, result.is_err()).unwrap();
@@ -120,7 +162,7 @@ fn live<T>(result: Result<T, exact_game_session::Refusal>) -> T {
 pub struct Bridge {
     publications: Option<PublicationReader>,
     messages: Option<(Reader, TakeMessages)>,
-    pending: VecDeque<HostRecord>,
+    pending: Batch,
     held: Held,
     omitted: Vec<u8>,
     epoch: u64,
@@ -128,7 +170,7 @@ pub struct Bridge {
 impl Bridge {
     fn offer(
         &mut self,
-        rows: &mut Vec<HostRecord>,
+        rows: &mut Batch,
         name: &str,
         value: Option<&Publish>,
     ) -> Result<(), exact_game_session::Refusal> {
@@ -145,15 +187,17 @@ impl Bridge {
         )
         .unwrap();
         if kind != 255 {
-            rows.push(if let Some(r) = value.and_then(Publish::refusal) {
+            if let Some(r) = value.and_then(Publish::refusal) {
                 u32::try_from(k::gw_extent(r.0.len() as u64, 9).unwrap())
                     .map_err(|_| crate::refusal::alloc_failed())?;
-                HostRecord::refused(name, &r.0, r.1, r.2, r.3)
+                let mut payload = vec![0; 9 + r.0.len()];
+                k::gw_refusal(&mut payload, r.3, r.1, r.2, r.0.as_bytes()).unwrap();
+                rows.push(kind, name, &payload)?;
             } else {
                 let bytes = value.map_or(&[][..], Publish::bytes);
                 width(bytes.len())?;
-                HostRecord::new(kind, name, bytes)
-            });
+                rows.push(kind, name, bytes)?;
+            }
         }
         Ok(())
     }
@@ -213,14 +257,14 @@ impl Bridge {
         let flags = k::gw_take(
             self.epoch,
             epoch,
-            !self.pending.is_empty(),
+            !self.pending.rows.is_empty(),
             self.publications.is_some(),
             self.held.3,
             self.messages.is_some(),
         )
         .unwrap();
         self.epoch = epoch;
-        let mut rows = Vec::new();
+        let mut rows = Batch::default();
         let mut step = 0;
         let mut failure = None;
         let mut code = 0;
@@ -228,10 +272,10 @@ impl Bridge {
             step = k::gw_batch(flags, step, failure.is_some() || code != 0).unwrap();
             match step {
                 1 => {
-                    self.pending.clear();
+                    self.pending = Default::default();
                     self.held = Default::default();
                 }
-                2 => return write(s, &mut self.pending, &mut self.held),
+                2 => return self.pending.write(s, &mut self.held),
                 4 => {
                     let mut reader = self.publications.take().unwrap();
                     let result = s.shared().take_publications(&mut reader, &mut |p| {
@@ -259,10 +303,10 @@ impl Bridge {
                     let (reader, take) = self.messages.as_ref().unwrap();
                     code = take(s, reader, &mut rows);
                 }
-                32 => rows.push(HostRecord::new(5, "", &[])),
+                32 => failure = rows.push(5, "", &[]).err(),
                 64 => {
-                    self.pending.extend(rows);
-                    return write(s, &mut self.pending, &mut self.held);
+                    self.pending = rows;
+                    return self.pending.write(s, &mut self.held);
                 }
                 128 => return failure.map_or(code, |e| s.done(Err(e))),
                 _ => unreachable!(),
@@ -275,13 +319,14 @@ pub fn bridge_messages(s: &mut Session, bridge: &mut Bridge) -> u32 {
     bridge.messages = Some((s.reader(), take_messages));
     0
 }
-fn take_messages(s: &mut Session, reader: &Reader, rows: &mut Vec<HostRecord>) -> u32 {
-    s.take(reader, &mut |_, unread| {
+fn take_messages(s: &mut Session, reader: &Reader, rows: &mut Batch) -> u32 {
+    let mut failure = None;
+    let status = s.take(reader, &mut |_, unread| {
         let header = k::gw_message(true, unread.lost, false).unwrap();
         if header != 0 {
             let mut bytes = [0; 8];
             k::gw_word(&mut bytes, 0, 8, unread.lost).unwrap();
-            rows.push(HostRecord::new(header, "", &bytes));
+            failure = rows.push(header, "", &bytes).err();
         }
         for entry in unread.entries {
             let msg = match entry {
@@ -294,10 +339,13 @@ fn take_messages(s: &mut Session, reader: &Reader, rows: &mut Vec<HostRecord>) -
             let kind = k::gw_message(false, 0, msg.is_some()).unwrap();
             if kind != 0 {
                 let m = msg.unwrap();
-                rows.push(HostRecord::new(kind, &m.topic, &m.payload));
+                if failure.is_none() {
+                    failure = rows.push(kind, &m.topic, &m.payload).err();
+                }
             }
         }
-    })
+    });
+    failure.map_or(status, |e| s.done(Err(e)))
 }
 /// Exports publications and control reconciliation, without event delivery.
 #[macro_export]
@@ -324,6 +372,10 @@ macro_rules! export_messages {
 /// Returns the world's held and pending inputs for reconciliation after a reset.
 pub fn bridge_holding(s: &mut Session) -> u32 {
     let done = s.shared().read(|sim| sim.holding());
-    let done = done.map(|held| s.output = data::encode(&held));
+    let done = done.and_then(|held| {
+        crate::holding::snapshot(&held)
+            .map(|bytes| s.output = bytes)
+            .map_err(|_| crate::refusal::alloc_failed())
+    });
     s.done(done)
 }

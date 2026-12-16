@@ -1,0 +1,243 @@
+// The constant scope has no slots, resources, services, or callbacks.
+// Lower an entire body before executing it, including unreachable branches.
+fn cli_literal_lower(code: Slice[u8], edit steps: Slice[u64]) -> u32:
+	let result=ce_lower(s: code, edit steps:)
+	if as_u32(result>>32)==CE_SPACE: return CE_SPACE
+	if (result>>32)!=0: return CE_BAD
+	let n=as_u32(result)
+	for i in 0..<n:
+		let h=as_u32(steps[2*i])
+		let op=h&255
+		if op<=5 or op==7 or (op>=10 and op<=32) or (op>=36 and op<=40): continue
+		if op==33 and (h>>8)==4: continue
+		return CE_BAD
+	return n
+
+fn cli_literal_string(s: Slice[u8], edit h: Slice[u8], edit w: CeWriter) -> u32:
+	if not ce_valid(s): return CE_BAD
+	let pos=w.pos
+	if not ce_byte(edit dst: h, edit w:, b: 2): return CE_SPACE
+	if not ce_word(edit dst: h, edit w:, u: s.len): return CE_SPACE
+	if not ce_put(edit dst: h, edit w:, s:): return CE_SPACE
+	return pos
+
+fn cli_literal_text(v: u32, edit h: Slice[u8], edit w: CeWriter) -> u32:
+	if h[v]==2: return v
+	if h[v]==1:
+		if h[v+1]==1: return cli_literal_string(s: b"true", edit h:, edit w:)
+		return cli_literal_string(s: b"false", edit h:, edit w:)
+	if h[v]!=0: return CE_BAD
+	var text: FixedArray[u8,64]=fixed_new()
+	var cursor=ce_writer(64)
+	if not ce_number(edit dst: text.as_mut_slice(), edit w: cursor, raw: h.read_u64_le(v+1), js: true): return CE_BAD
+	return cli_literal_string(s: text.as_slice().take(cursor.pos), edit h:, edit w:)
+
+record CliLiteralCall:
+	frame: CeFrame
+	start: u32
+	visible: u32
+	locals: u32
+	scope: u32
+	level: u64
+	calls: u32
+
+fn cli_literal_prefix(frames: Arena[CliUseFrame], n, region: u32, caller: bool) -> u32:
+	if region==CE_BAD: return 0
+	for i in 0..<n:
+		let pos=n-1-i
+		if frames.at(pos).region==region:
+			if caller: return pos
+			return pos+1
+	return CE_BAD
+
+// Child stacks occupy the remaining part of the same value and local
+// loans. Unsettled derives share a cut and call counter. Scope callbacks
+// open a fresh run, charged against the outer 65,536-derive allowance.
+fn cli_literal_eval(p: Slice[u32], bytes: Slice[u8], call, offset, length: u32, frames: Arena[CliUseFrame], edit budget: u32, edit steps: Slice[u64], edit mem: Slice[u32], edit h: Slice[u8], edit w: CeWriter) -> u32:
+	facets fuel
+	if offset>bytes.len or length>bytes.len-offset: return CE_BAD
+	let n=cli_literal_lower(code: bytes.tail(offset).take(length), edit steps:)
+	if n>=CE_SPACE: return n
+	let limit=mem.len/2
+	var f=ce_frame(n:, limit:, depth: 0)
+	var saved: Arena[CliLiteralCall]=arena_new(0)
+	var start: u32=0
+	var visible=frames.len
+	var scope=visible
+	var level: u64=0
+	var calls: u32=0
+	var locals=limit
+	var arg: FixedArray[u32,4]=fixed_new()
+	while f.next<f.end:
+		let pc=start+2*f.next
+		let head=steps[pc]
+		var operand=steps[pc+1]
+		let id=as_u32(operand)
+		let op=as_u32(head)&255
+		f.op=op
+		f.pc=head>>32
+		f.next+=1
+		var value=CE_BAD
+		if op==40:
+			value=0
+			if f.sp>f.base: value=mem[f.sp-1]
+			if saved.len==0: return value
+			let parent=saved.at(saved.len-1)
+			saved.pop()
+			if f.depth==level: calls=parent.calls
+			f=parent.frame
+			start=parent.start
+			visible=parent.visible
+			locals=parent.locals
+			scope=parent.scope
+			level=parent.level
+		else if op==7:
+			let d=cli_use_row(p:, k: 7, id:)
+			if d==CE_BAD: return CE_BAD
+			let result=cli_resolved_node_argument(p:, bytes:, call:, derive: id, edit dst: arg.as_mut_slice())
+			if result<0: return CE_BAD
+			let prop=result!=0
+			var owner=cli_use_region(p:, arm: p[d+1])
+			var off=p[d+2]
+			var size=p[d+3]
+			if prop:
+				let def=cli_use_component(p:, call:)
+				if def==CE_BAD: return CE_BAD
+				owner=cli_use_region(p:, arm: p[def])
+				off=arg[2]
+				size=arg[3]
+			let prefix=cli_literal_prefix(frames:, n: scope, region: owner, caller: prop)
+			if prefix==CE_BAD or off>bytes.len or size>bytes.len-off: return CE_BAD
+			let child=start+2*f.end
+			if not saved.push(CliLiteralCall(frame: f, start:, visible:, locals:, scope:, level:, calls:)): return CE_SPACE
+			if p[d+4]!=0 and not prop:
+				if f.depth>=64 or calls>=65536 or prefix>visible or scope-prefix>65535: return CE_BAD
+				calls+=1
+				f.depth+=1
+			else:
+				var depth=level
+				if p[d+4]!=0: depth=f.depth
+				if depth>=64 or budget==0: return CE_BAD
+				budget-=1
+				level=depth+1
+				f.depth=level
+				scope=prefix
+				calls=0
+			visible=prefix
+			start=child
+			locals=f.lp
+			f.base=f.sp
+			f.next=0
+			let count=cli_literal_lower(code: bytes.tail(off).take(size), edit steps: steps.tail_mut(start))
+			if count>=CE_SPACE: return count
+			f.end=count
+			continue
+		else if op==2:
+			let s=cli_use_row(p:, k: 9, id:)
+			if s==CE_BAD or p[s]>bytes.len or p[s+1]>bytes.len-p[s]: return CE_BAD
+			value=cli_literal_string(s: bytes.tail(p[s]).take(p[s+1]), edit h:, edit w:)
+		else if op==10 or op==11:
+			if id>=visible or scope-visible+id>65535: return CE_BAD
+			let frame=frames.at(visible-1-id)
+			value=frame.item
+			if op==11: value=frame.bound
+		else if op==33:
+			if f.sp==f.base: return CE_BAD
+			f.sp-=1
+			value=cli_literal_text(v: mem[f.sp], edit h:, edit w:)
+		else if op==37:
+			if f.sp==f.base: return CE_BAD
+			if f.lp>=mem.len: return CE_SPACE
+			f.sp-=1
+			mem[f.lp]=mem[f.sp]
+			f.lp+=1
+			continue
+		else if op==38:
+			if id>=f.lp-locals: return CE_BAD
+			value=mem[locals+id]
+		else if op==39:
+			if f.lp==locals: return CE_BAD
+			f.lp-=1
+			continue
+		else:
+			if op==13:
+				let ty=cli_use_row(p:, k: 10, id:)
+				if ty==CE_BAD: return CE_BAD
+				operand=as_u64(p[ty])
+			let error=ce_expression(edit f:, edit mem:, edit h:, edit w:, steps: steps.tail(start), arg: operand)
+			if error==CE_SPACE or error==CE_WORDS: return CE_SPACE
+			if error!=0: return CE_BAD
+			continue
+		if value>=CE_SPACE: return value
+		if ce_push(edit f:, edit mem:, p: value)!=0: return CE_SPACE
+	return CE_BAD
+
+// Return a packed offset and length in the value loan. A zero result
+// means unknown, and all ones asks the caller to grow the backing.
+@export_abi
+pub fn cli_resolved_node_literal_value(p: Slice[u32], bytes: Slice[u8], view: Slice[u32], offset, length: u32, edit steps: Slice[u64], edit mem: Slice[u32], edit h: Slice[u8]) -> u64:
+	facets fuel
+	let count=cli_resolved_node_arms(view)
+	if cli_use_views_new(p)==0 or count==CE_BAD: return 0
+	let call=view[1]
+	var frames: Arena[CliUseFrame]=arena_new(0)
+	var w=ce_writer(4294967295)
+	if not ce_put(edit dst: h, edit w:, s: b"\x04\x01\x01\x01\x00\x03"): return 0xffffffffffffffff
+	var budget: u32=65536
+	var entered=false
+	let end=count+1
+	for i in 0..<end:
+		if call!=CE_BAD and not entered and (i==count or view[4+2*i]!=CE_BAD):
+			let d=cli_use_component(p:, call:)
+			if d==CE_BAD: return 0
+			let owner=cli_use_region(p:, arm: p[d])
+			if not frames.push(CliUseFrame(region: owner, item: CE_BAD, bound: CE_BAD)): return 0xffffffffffffffff
+			entered=true
+		if i==count: break
+		let region=cli_use_region(p:, arm: view[3+i*2])
+		let r=cli_use_row(p:, k: 2, id: region)
+		if r==CE_BAD: return 0
+		var frame=CliUseFrame(region:, item: CE_BAD, bound: CE_BAD)
+		if p[r+2]!=0:
+			let v=cli_literal_eval(p:, bytes:, call:, offset: p[r+3], length: p[r+4], frames:, edit budget:, edit steps:, edit mem:, edit h:, edit w:)
+			if v==CE_SPACE: return 0xffffffffffffffff
+			if v!=CE_BAD:
+				if h[v]==14 and h.read_u32_le(v+1)==1: frame.item=v+5
+				if h[v]==5: frame.bound=v+1
+		if not frames.push(frame): return 0xffffffffffffffff
+	let value=cli_literal_eval(p:, bytes:, call:, offset:, length:, frames:, edit budget:, edit steps:, edit mem:, edit h:, edit w:)
+	if value==CE_SPACE: return 0xffffffffffffffff
+	if value==CE_BAD: return 0
+	let last=ce_end(s: h, at: value)
+	if last==CE_BAD: return 0
+	return cli_literal_publish(edit h:, first: value, last:)
+
+@export_abi
+pub fn cli_resolved_node_test_id(p: Slice[u32], bytes: Slice[u8], view: Slice[u32], edit steps: Slice[u64], edit mem: Slice[u32], edit h: Slice[u8]) -> u64:
+	facets fuel
+	if view.len<3: return 0
+	let index=cli_resolved_node_id_binding(p:, node: view[0])
+	if index==CE_BAD: return 0
+	let off=p[6]+index*4
+	let value=cli_resolved_node_literal_value(p:, bytes:, view:, offset: p[off+2], length: p[off+3], edit steps:, edit mem:, edit h:)
+	if value==0 or value==0xffffffffffffffff: return value
+	if h[as_u32(value)]!=2: return 0
+	return value
+
+// Rewrite only the published value. The interpreter uses opcode tags
+// internally, while exact_plan::Value uses canonical data-pool tags.
+fn cli_literal_publish(edit h: Slice[u8], first, last: u32) -> u64:
+	facets fuel
+	var pos=first
+	while pos<last:
+		let tag=h[pos]
+		if tag==3: h[pos]=4
+		if tag==4: h[pos]=3
+		if tag==13: h[pos]=7
+		if tag==14: h[pos]=6
+		pos+=1
+		if tag==0: pos+=8
+		if tag==1: pos+=1
+		if tag==2: pos+=4+h.read_u32_le(pos)
+		if tag==13 or tag==14: pos+=4
+	return (as_u64(last-first)<<32)|as_u64(first)

@@ -1,16 +1,6 @@
 # Local authentication, keyboard and authentication sessions
 
-All nine Rust files reached rung 3 on Laser Update 6. The three native files are complete. The three libraries remain partial because they expose generic Rust serde traits. Tests remain Rust and are replayed against the adapter.
-
-## Seven audit steps
-
-1. **Compiler and toolchain.** Merged the integration branch through b6a8643bd. The compiler tree matches 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039. Rust used rustc 1.100.1 (20ddd0171 2026-11-25) with Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The silent findings name none of these packages. No package arithmetic uses f32.
-2. **Clean archive.** Ran `git archive HEAD | tar -x -C "$archive"` at 6ed392e5ad1d8dbed3b4299731134342232c9507. The runners, vectors, adapters, K code and snapshots match the subsequent compiler merge. The package READMEs changed. After the full checks and benchmarks all 863 archived package files retained their bytes, lengths and modification times.
-3. **Standalone K.** With RUST_TREE and EXACT3_BASE unset, `./check.sh k-only` built the library and ran 302 checks on each of native release, forced ASan/UBSan, Pilot and Wasm. The committed Unicode data needs no Rust source at build time.
-4. **Runtime calls.** Every one of the 45 exported package bindings was skipped in turn in a separate test executable. Each skip failed a test with the corresponding diagnostic. Original package tests passed 19 cases. Each dependent run passed 41 with 23 ignored.
-5. **Coverage.** All nine Rust paths occur once across the port. Newline counts match `wc -l`. Test rows are replayed. Lean approved 526 sites and retained 429 runtime checks. The compiler digest, environment pins, commands and host results are in each evidence.json.
-6. **Refusals and limits.** New cases pin checked and optimized counter overflow, simultaneous request and redirect failures, slot counts, output capacities and their boundaries. Conversions check lengths before narrowing. The capacity tests use synthetic lengths for multi-GiB limits.
-7. **Mutation testing.** All 80 targeted changes and 359 of 360 sampled changes were refused. The only equivalent survivor is documented in auth-session/mutation-survivors.tsv. No final sample timed out.
+All nine Rust files reached rung 3 on Laser Update 7. The three native files are complete. The three libraries remain partial because they expose generic Rust serde traits. The three Rust test files are replayed. Each package has an AUDIT-RESPONSE.md with the independent findings and the tests for each fix.
 
 ## Highest evidenced rung
 
@@ -21,22 +11,22 @@ Rung | Files | Rust lines | Status
 3 | 9 | 3,652 | 3 complete native files (728), 3 partial libraries (1,380), 3 replayed test files (1,544)
 4 | 0 | 0 | Reserved for independent review
 
-Package | Rust lines | Lean approved / residual | Rust vectors | Cases per build | Targeted refused | Sample refused | Skips detected | Package tests passed
+Package | Rust lines | Lean approved / residual | Rust vectors | Cases per backend | Targeted refused | Sample refused | Skip + wrong detected | Package tests passed
 ---|---:|---:|---:|---:|---:|---:|---:|---:
-local-auth | 1,018 | 154 / 89 | 71 | 84 | 21 | 120 / 120 | 15 | 3
-keyboard | 1,019 | 56 / 67 | 38 | 50 | 19 | 120 / 120 | 11 | 8
-auth-session | 1,615 | 316 / 273 | 149 | 168 | 40 | 119 / 120 | 19 | 8
-Total | 3,652 | 526 / 429 | 258 | 302 | 80 | 359 / 360 | 45 | 19
+local-auth | 1,018 | 157 / 91 | 76 | 91 | 23 | 120 / 120 | 15 + 15 | 3
+keyboard | 1,019 | 56 / 67 | 38 | 50 | 19 | 120 / 120 | 11 + 11 | 8
+auth-session | 1,615 | 318 / 275 | 166 | 189 | 44 | 120 / 120 | 19 + 19 | 8
+Total | 3,652 | 531 / 433 | 280 | 330 | 86 | 360 / 360 | 45 + 45 | 19
 
-## Reproduction and limits
+## Audit and reproduction
 
-Run each package's `./check.sh`, then `./check.sh bench` with the shared environment and RUST_TREE pointing to the pinned reference. The archived run used the lane's configured compiler cache and Cargo target directory. The reference and substituted packages are built in a scratch mirror. The commands write evidence.json and baseline.json beneath the printed build directory. The committed records are copies of those outputs. The Laser executable SHA-256 was 883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca.
-
-The original and adapted harvests agreed on 258 committed vectors. The other 44 cases check private state, ordering, capacity and refusals. The optimized comparisons used one million inputs per category across four local-auth, two keyboard and ten auth-session categories. Categories share generated inputs. Whitespace classification and string escaping each ran over 1,112,064 Unicode scalars. The runner compared the committed escape data against the pinned toolchain.
-
-Each package replaced its own implementation in a separate run, preserving the original test bytes. The three registry runs repeated the same 41 tests. The unmodified Cargo baseline had 60 passes and 23 ignored. The extra skip probes do not count toward these totals. Linux ran the local TCP tests. The macOS Swift driver was unavailable and its URL literals ran separately. No live biometric dialog, sheet or identity provider ran. macOS arm64 has a portable runner and remains untested here.
-
-Each kmutate sample used seed 1 with up to 40 faults per implementation file, a 120-second timeout and `./check.sh replay` in an isolated copy. The auth-session schema comparison at line 72 can use either n < 0 or n <= 0. base_quote returns a negative error or a length of at least two bytes. In a separate check on copies of the archive, all 18 private implementation helpers failed a named Wasm assertion when replaced one at a time with a constant result. Each research.md lists the matching tests. The samples cannot rule out additional faults.
+1. The integration branch was merged through e8e8008207. The compiler matches 3214567e49a7c269f30b969994aa3e2fde1541a2. Rust used rustc 1.100.1 (20ddd0171 2026-11-25) at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. Each evidence file records the compiler binary hash and joined kernel hash. Lean approved 531 sites and retained 433 runtime checks.
+2. I exported the three package directories and base snapshot 007 from integration to scratch and applied the repairs there. The snapshot comparison originally stopped all three runs at `base differs from 007: schema/vendor/base/toml/reader.lsrk`. The refreshed peer and nested copies matched all 804 upstream K files, including 95 base files. The final integration and benchmark runs preserved the package inputs, sizes and modification times.
+3. Run each package's `./check.sh k-only`, `./check.sh` and `./check.sh bench` with the environment in its README. The standalone runs cleared both Rust tree variables. Native release, ASan/UBSan, Pilot and Wasm each passed 330 tests. The version 2 report must contain the requested path and every expected passing test. The stock and adapted harvests agreed on 280 committed vectors. The other 50 cases exercise private state and boundaries.
+4. The generated side-by-side comparisons produced 18,224,128 matching results across 18 categories. Categories share inputs. Each package took its own turn replacing its implementation in the Rust mirror. The unmodified tests passed 19 package cases in total. Each run repeated 41 registry tests with 23 ignored. The Swift driver was unavailable on Linux. The audit host's Darwin native linker failure was not reproduced here.
+5. All nine Rust paths appear once across the port. Line counts match the original files. Each of 45 binding skips and 45 wrong successful returns failed the extra test executable. The seeded Rust fallback passed every skip probe and the driver then rejected it at `WRONG_ENTRY la_capable`.
+6. The original Wasm replay accepted L1, L5, A3, A4, A9 and A10. New vectors and private checks refuse all six. A8 is equivalent. `test_au_exact_redirect_capacity` failed before the redirect change and now passes. A percent-decoded value fits within its encoded input. JSON and debug writers process scalar-aligned chunks of at most 65,536 bytes per field and preserve K framing and escaping. The checked and wrapping counter paths both match the pinned reference.
+7. All 86 targeted edits were refused. The recorded seed 1 samples refused 360 of 360 faults in nine files. The current compiler ran 200 samples on changed K or changed K tests, with 600 seconds allowed per fault. The unchanged keyboard files and local-auth library retain the 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 results from 72263197da. Each isolated copy runs `./check.sh replay`. The per-file records preserve their commands and pins. `RESWEEP=1 ./check.sh` forces every sample.
 
 ## Ownership and remaining capability
 
@@ -45,21 +35,28 @@ Each kmutate sample used seed 1 with up to 40 faults per implementation file, a 
 - Auth-session validates grants and redirects, drives listener retry and cancellation, selects sheet actions, writes errors and publishes borrowed result boundaries. The host supplies socket and sheet calls. The loopback address uses the vendored local-server writer. Equal-length state comparisons make no machine timing guarantee.
 - The public serializer and deserializer are generic over a caller's Rust trait implementation, associated errors and borrowing lifetime. This holds back declarations spanning 22/406 lines of local-auth, 16/291 of keyboard and 14/683 of auth-session. Each lib.rs stays partial. BLOCKERS.md lists the types and diagnostics from each repro/serde.lsrk. Finishing requires a typed generic trait boundary. The host projections and backing remain visible in each adapter.
 
-The K ABI uses u32 slice lengths. Synthetic tests cover arithmetic at the limit. An unrepresentable allocation or slice on a host interface without a failure result causes an explicit failure. Full Rust parity for inputs requiring more than u32 addressable storage has not been demonstrated. The generic trait reproducers still fail on Update 6. Its new private function parameters require a named target and do not implement a public generic Rust serializer.
-
-All 795 vendored K files matched their upstream or snapshot sources, including 95 base files from snapshot 006. The build joins only the required dependency declarations. The adapters continue to call the original typed host dependencies.
+The K ABI uses u32 slice lengths. Bounded output transfers eliminate the audit's three inferred expansion cutoffs. Large inputs and contiguous host payloads that still exceed a single ABI span can fail at infallible interfaces. Synthetic limits and multichunk tests were run. No multi-gigabyte allocation was attempted. BLOCKERS.md gives the remaining trait boundary, the exact Update 7 compiler diagnostic and the platform limits. The next step for the partial rows requires a typed bridge for caller-defined serde operations.
 
 ## Paired baselines
 
-Workloads cover 500,000 capability evaluations, 4,096 keyboard frames with 32 pushes each, and 10,000 redirect verifications. Each used optimized Cargo host-dev builds with one warmup and seven alternating measured pairs. Every pair had matching checksums. K includes its adapter. GNU time measured process peak RSS. Timings are medians under shared-machine contention.
+The workloads run 500,000 capability evaluations, 4,096 keyboard frames with 32 observations each and 10,000 redirect verifications. Each pair used optimized host-dev builds. Seven alternating pairs after warmup had matching checksums. Values are medians under shared-machine load.
 
 Package | Rust ns | K ns | K / Rust | Rust peak KiB | K peak KiB
 ---|---:|---:|---:|---:|---:
-local-auth | 2,108,657 | 3,362,856 | 1.59 | 2,300 | 2,320
-keyboard | 917,105 | 1,987,429 | 2.17 | 2,304 | 2,308
-auth-session | 7,786,668 | 7,325,070 | 0.94 | 2,316 | 2,396
+local-auth | 1,489,653 | 3,180,513 | 2.14 | 2,300 | 2,380
+keyboard | 858,505 | 2,134,896 | 2.49 | 2,304 | 2,308
+auth-session | 11,407,229 | 13,534,270 | 1.19 | 2,300 | 2,400
 
 ## Failures encountered and dispositions
+
+- The first test invocation printed `unexpected test option: --lean`. The new runner retains Lean on release and Wasm builds and checks the complete JSON test report.
+- The first chunk tests produced LSR0109 and LSR0105 for incorrect named argument order. Passing arguments in declaration order fixed both diagnostics.
+- A service fault produced `TimeoutExpired` at 60 seconds. The probe now changes the result to a terminal service error. The harness requires a Rust test failure and the binding diagnostic. It rejects timeouts.
+- `undetected WRONG_ENTRY au_double`, `la_protects`, `la_error` and `kb_wake` exposed missing assertions. The tests now check the exact callback, protection bit, failure text and resumed request. The synthetic keyboard contention fixture also runs against stock Rust.
+
+- The first sweep collector stopped on an unused schema line 73 exception after the new sample rejected 40 of 40. The first two files had also rejected 40 each. The revised ledger distinguishes the old sample and A8 from active exceptions. I verified the input copies and reconstructed the counts from the three TSV logs. The final checks validate the recorded source and replay hashes before reuse.
+
+## Earlier failures
 
 - The early archive and Wasm probes printed `ar: error: unknown option -` and `clang: error: unable to execute command: posix_spawn failed: No such file or directory`. The runner supplies the archive filename and a scratch link to the bundled Wasm linker.
 - The first zero-site parser raised `AttributeError: 'NoneType' object has no attribute 'groups'`. The driver handles the compiler's no-sites output. Direct linking produced `error[E0464]: multiple candidates for rlib dependency serde_json found`. The locked Cargo example now resolves dependencies. A keyboard comparison raised `AssertionError` when warnings entered stdout. Diagnostics now remain separate.
@@ -77,4 +74,4 @@ auth-session | 7,786,668 | 7,325,070 | 0.94 | 2,316 | 2,396
 
 ## Repository checks
 
-The combined `npm run check` reported `Gate exceeded its 60-second budget.` after 60.02 seconds. Caps tests, issues and the reference check printed ETIMEDOUT. Following the compiler guidance, the same commands ran separately. `node scripts/caps.mjs` passed all seven budget categories, `node scripts/caps.test.mjs` passed 22/22 and `node scripts/issue.mjs check` passed. `python3 ref-check` found 328 LLP documents and 2,169 references in 49,097 files with zero errors or unchecked references.
+On Node 24.18.0 the combined `npm run check` printed `Gate exceeded its 60-second budget.` at 60.50 seconds and again at 62.57 seconds on retry. The caps tests, issue check and reference check printed ETIMEDOUT. Under the compiler team's timeout guidance I ran each command separately. All four exited 0. `node scripts/caps.mjs` passed seven categories. `node scripts/caps.test.mjs` passed 22/22. `node scripts/issue.mjs check` passed. `python3 ref-check` found 337 LLP documents and 2,288 references across 58,255 files with zero errors and zero unchecked references.

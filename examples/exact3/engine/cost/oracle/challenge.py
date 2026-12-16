@@ -63,6 +63,25 @@ for name, entries in seeds.items():
     (port/('mod.rs' if name=='lib' else name+'.rs')).write_text(body)
 for name in ('challenge','generated'):
     shutil.copyfile('oracle/'+name+'.rs',dst/('main.rs' if name=='challenge' else name+'.rs'))
+# Replay the original reduction with deterministic measurements. The
+# measured calls supply data in the live suite. Here four readings come
+# from the generator and the original println! writes to a string.
+rows=(Path(os.environ['RUST_TREE'])/'engine/cost/src/rows.rs').read_text()
+reduce=rows[rows.index('    let phases ='):].rstrip()
+reduce=reduce[:reduce.index('                let mut e = core_engine')]+'''
+                let [press,take,applier,acknowledge] =
+                    std::array::from_fn(|_| input.next().unwrap());
+'''+reduce[reduce.index('                for (min, cost)'):]
+assert reduce.count('println!(')==1 and reduce.endswith('    facts\n}')
+reduce=reduce.replace('println!(', 'writeln!(log,').replace('cost.instructions, cost.ns\n                );',
+    'cost.instructions, cost.ns\n                ).unwrap();')
+(dst/'press.rs').write_text('''
+use std::fmt::Write;
+use exact_engine_cost::Cost;
+pub fn reference(mut input: impl Iterator<Item=Cost>) -> (String,Vec<(String,f64,f64)>) {
+    let mut log=String::new();
+'''+reduce.replace('    facts\n}', '    (log,facts)\n}'))
+
 cmd=['cargo','rustc','--offline','--locked','--release','--message-format=json-render-diagnostics',
      '-p','exact-engine-cost','--example','ec_challenge','--','-C','link-arg='+str(s/'cost.o')]
 with (s/'challenge-build.log').open('w') as f:
@@ -79,6 +98,7 @@ skipped=[l.split()[1] for l in lines if l.startswith('not_run ')]
 assert sorted(witnesses+skipped)==sorted(k for entries in seeds.values() for k in entries)
 assert not skipped or (os.uname().sysname!='Darwin' and set(skipped)=={'run','run_with','rows_run','positioned'})
 generated=json.loads(lines[-1])
-assert set(generated)=={'plain','styled','summary_report','same_frame','name','raw_utf8','work','row_text','phase_cursor'}
-assert min(generated.values())>=1000000
+assert generated['press_reports']==8192
+assert set(generated)-{'press_reports'}=={'plain','styled','summary_report','same_frame','name','raw_utf8','work','row_text','phase_cursor','law','calibration','drain','witness'}
+assert all(n>=1000000 for k,n in generated.items() if k!='press_reports')
 (s/'challenge.json').write_text(json.dumps(dict(refused_bypasses=witnesses,not_run=skipped,generated=generated)))

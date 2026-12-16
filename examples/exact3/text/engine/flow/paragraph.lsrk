@@ -1,3 +1,4 @@
+from "checkpoints.lsrk" import TeSchedule, te_charge_poll, te_resume_poll, te_schedule
 // A raw row borrows its rare payload by item index. Compaction writes
 // behind the read cursor. No row is visible until every edge has moved.
 record TeFlowRaw:
@@ -96,17 +97,19 @@ fn te_flow_tag(kind, payload: u32) -> u32:
 
 // meta = kind, paint/decorated/place bit, WhiteSpace, style, source range,
 // node index and generation. Repeat the same immutable item after a yield.
-fn te_flow_collect(edit rows: Arena[TeFlowRaw], edit edges: Arena[TeFlowEdge], edit j: TeFlowTask, edit w: TeWork, text: Slice[u8], meta: Slice[u32], limit: u32) -> i32:
+fn te_flow_collect(edit rows: Arena[TeFlowRaw], edit edges: Arena[TeFlowEdge], edit j: TeFlowTask, edit w: TeSchedule, text: Slice[u8], meta: Slice[u32], limit: u32) -> i32:
 	facets no_gc, fuel
 	if j.phase<1 or j.phase>4 or meta.len!=8: return -1
 	let kind=meta[0]
 	let is_edge=kind==1 or kind==2
+	if j.item==0xffffffff: return -2
 	if kind>8 or meta[1]>1 or meta[2]>5 or is_edge!=(text.len==0): return -1
 	if kind==0 and text.len>0xffffffff-meta[4]: return -1
+	if w.pending!=0 and not te_resume_poll(edit work: w): return -1
 	if j.phase==1:
 		j.phase=2
 		j.pos=0
-		if te_work_due(edit work: w): return 1
+		if not te_charge_poll(edit work: w, n: 1): return 1
 	if is_edge:
 		if edges.len>=limit or not te_flow_box(edit rows:, edit edges:, edit j:, meta:): return -2
 	else:
@@ -114,7 +117,7 @@ fn te_flow_collect(edit rows: Arena[TeFlowRaw], edit edges: Arena[TeFlowEdge], e
 		while j.pos<text.len:
 			if j.phase!=4:
 				j.phase=4
-				if te_work_due(edit work: w): return 1
+				if not te_charge_poll(edit work: w, n: 1): return 1
 			let d=base_scalar(s: text, at: j.pos)
 			let cp=as_u32(d)
 			if cp==0xffffffff: return -1
@@ -175,16 +178,17 @@ fn te_flow_keep_space(rows: Arena[TeFlowRaw], j: TeFlowTask, mode: u32) -> bool:
 
 // Phases 5..9 distinguish the three paid continuations, including the
 // lookahead charge on the first scalar outside a collapsible run.
-fn te_phase_one(edit rows: Arena[TeFlowRaw], edit edges: Arena[TeFlowEdge], edit j: TeFlowTask, edit w: TeWork) -> i32:
+fn te_phase_one(edit rows: Arena[TeFlowRaw], edit edges: Arena[TeFlowEdge], edit j: TeFlowTask, edit w: TeSchedule) -> i32:
 	facets no_gc, fuel
 	if j.phase==1: j.phase=5
 	if j.phase<5 or j.phase>9: return -1
+	if w.pending!=0 and not te_resume_poll(edit work: w): return -1
 	while true:
 		if j.phase==5 or j.phase==6:
 			while j.edge<edges.len and edges.at(j.edge).at<=j.i:
 				if j.phase==5:
 					j.phase=6
-					if te_work_due(edit work: w): return 1
+					if not te_charge_poll(edit work: w, n: 1): return 1
 				let e=edges.at(j.edge)
 				edges[j.edge]=TeFlowEdge(at: j.bytes, item: e.item, kind: e.kind, paint_only: e.paint_only)
 				j.edge+=1
@@ -193,7 +197,7 @@ fn te_phase_one(edit rows: Arena[TeFlowRaw], edit edges: Arena[TeFlowEdge], edit
 				j.phase=10
 				return 0
 			j.phase=7
-			if te_work_due(edit work: w): return 1
+			if not te_charge_poll(edit work: w, n: 1): return 1
 		if j.phase==7:
 			j.first=j.i
 			var c=rows.at(j.i)
@@ -216,7 +220,7 @@ fn te_phase_one(edit rows: Arena[TeFlowRaw], edit edges: Arena[TeFlowEdge], edit
 			while j.i<rows.len:
 				if j.phase==8:
 					j.phase=9
-					if te_work_due(edit work: w): return 1
+					if not te_charge_poll(edit work: w, n: 1): return 1
 				let v=rows.at(j.i)
 				let br=v.cp==10 or v.cp==13
 				if v.mode!=space.mode or not te_flow_space(v.cp) or (space.mode==4 and br): break

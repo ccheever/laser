@@ -1,0 +1,95 @@
+const CD_PAGE_CELLS: u32=5
+const CD_TYPE_DEPTH: u32=64
+const CD_STAND_IN_VALUES: u64=4096
+const CD_NONE: u32=4294967295
+
+@export_abi
+pub fn cd_cell(slots, resources, resource, ordinal: u64, part: u32) -> u64:
+	if part<4: return slots+resource*4+as_u64(part)
+	return slots+resources*4+ordinal*as_u64(CD_PAGE_CELLS)+as_u64(part-4)
+
+@export_abi
+pub fn cd_paginated(sends, calls, members: bool) -> u32:
+	var bits: u32=8
+	if members: bits+=4
+	if sends:
+		bits+=1
+		if calls: bits+=2
+	return bits
+
+// Length-tagged strings use the Exact3 Value format. Failure reports have
+// three fields even when the reason is empty.
+fn cd_str(edit dst: Slice[u8], edit w: CeWriter, text: Slice[u8]) -> bool:
+	if not ce_valid(text): return false
+	if not ce_byte(edit dst:, edit w:, b: 2): return false
+	if not ce_word(edit dst:, edit w:, u: text.len): return false
+	return ce_put(edit dst:, edit w:, s: text)
+
+@export_abi
+pub fn cd_failure_new(code, message, reason: Slice[u8], edit dst: Slice[u8]) -> u32:
+	var w=ce_writer(4294967295)
+	if not ce_byte(edit dst:, edit w:, b: 7): return 0
+	if not ce_word(edit dst:, edit w:, u: 3): return 0
+	if reason.len==0:
+		if not cd_str(edit dst:, edit w:, text: code): return 0
+	else:
+		if not cd_str(edit dst:, edit w:, text: reason): return 0
+	if not cd_str(edit dst:, edit w:, text: message): return 0
+	if not cd_str(edit dst:, edit w:, text: reason): return 0
+	return w.pos
+
+// Read plan wire tags. Internal evaluator records use a different tag.
+@export_abi
+pub fn cd_finite(s: Slice[u8]) -> bool:
+	facets fuel
+	var left: u64=1
+	var p: u32=0
+	while left!=0:
+		if p>=s.len: return false
+		let tag=s[p]
+		p+=1
+		left-=1
+		if tag==0:
+			if s.len-p<8: return false
+			if (s.read_u64_le(p)&CD_INF)==CD_INF: return false
+			p+=8
+			continue
+		if tag==1:
+			if p>=s.len or s[p]>1: return false
+			p+=1
+			continue
+		if tag==3 or tag==4: continue
+		if tag==5:
+			left+=1
+			continue
+		if tag!=2 and tag!=6 and tag!=7: return false
+		if s.len-p<4: return false
+		let n=s.read_u32_le(p)
+		p+=4
+		if n>s.len-p: return false
+		if tag==2:
+			let tail=s.tail(p)
+			let text=tail.take(n)
+			if not ce_valid(text): return false
+			p+=n
+		else:
+			left+=as_u64(n)
+	return p==s.len
+
+// Gate closure precedes evaluation of arguments. Tags follow Question
+// declaration order. CD_NONE means no question is published.
+@export_abi
+pub fn cd_ask_one(open, unmount, was_unmounted, closed, force, sample, asked, same, baked: bool) -> u32:
+	if not open:
+		if unmount:
+			if was_unmounted: return CD_NONE
+			return 5
+		if closed: return CD_NONE
+		return 4
+	if sample:
+		if not force and asked: return CD_NONE
+		return 0
+	if not force:
+		if asked and same: return CD_NONE
+		if not asked and baked: return 1
+	return 8

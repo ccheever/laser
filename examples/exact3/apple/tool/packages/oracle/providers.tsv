@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+providers.lsrk	60	1	==	!=	refused	10	if bindings==0: return false
+providers.lsrk	62	1	false	true	refused	11	if start==0: return false
+providers.lsrk	95	1	==	!=	refused	10	if mode==4:
+providers.lsrk	126	1	pos==0	true	refused	10	if pos==0: return AT_PACKAGES_INVALID

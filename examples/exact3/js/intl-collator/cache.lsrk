@@ -56,7 +56,7 @@ fn jc_insert(edit state: Slice[u32], edit keys: Slice[u8], key: Slice[u8], k: Jc
 	state[3]=pos+size
 	state[2]+=1
 	state[0]=state[0]+%1
-	if state[0]==0: state[1]+=1
+	if state[0]==0: state[1]=state[1]+%1
 	return at
 
 // Caller retains zero-initialized state and key storage together with the
@@ -128,3 +128,24 @@ pub fn jc_attempt(b: Slice[u8], table, state: Slice[u32], slot: u32, a, other: S
 	let nb=jc_weights(b:, d: data, edit chars:, count: cb, numeric:, first:, upper:, edit dst: right)
 	if nb>right.len: return 7
 	return jc_order(a: left, na:, b: right, nb:, strength: state[at+2]&3, backwards: (data.flags&128)!=0)
+
+// Rust checks overflow after insertion. Defer only the final counter write
+// at u64::MAX so an unwinding host keeps the new slot and the old count.
+@export_abi
+pub fn jc_prepare_host(b: Slice[u8], table: Slice[u32], tag: Slice[u8], option: u32, edit state: Slice[u32], edit keys: Slice[u8], edit key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let previous=jc_builds(state)
+	let slot=jc_prepare(b:, table:, tag:, option:, edit state:, edit keys:, edit key:)
+	if previous==0xffffffffffffffff and jc_builds(state)==0:
+		state[0]=4294967295
+		state[1]=4294967295
+		return 1024+slot
+	return slot
+
+@export_abi
+pub fn jc_rollover(edit state: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if jc_builds(state)!=0xffffffffffffffff: return false
+	state[0]=0
+	state[1]=0
+	return true

@@ -1,0 +1,266 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "checks": {
+    "flow": {
+      "lean": {
+        "native64": {
+          "approved": 119,
+          "residual": 66
+        },
+        "wasm32": {
+          "approved": 119,
+          "residual": 66
+        },
+        "sibling": {
+          "approved": 79,
+          "residual": 46
+        },
+        "byte_queries": 9668,
+        "owner": {
+          "approved": 285,
+          "residual": 202
+        },
+        "store": {
+          "approved": 205,
+          "residual": 95,
+          "retirement_traces": 6
+        },
+        "cancellations": 11,
+        "page_replays": [
+          "paragraph page=1 cases=406 cells=42272 yields=373",
+          "paragraph page=7 cases=406 cells=42272 yields=373",
+          "paragraph page=128 cases=406 cells=42272 yields=373",
+          "paragraph page=257 cases=406 cells=42272 yields=373",
+          "views page=1 cases=25 cells=1219 yields=30",
+          "views page=7 cases=25 cells=1219 yields=30",
+          "views page=128 cases=25 cells=1219 yields=30",
+          "views page=257 cases=25 cells=1219 yields=30"
+        ]
+      },
+      "commands": [
+        "$LASER verify flow.lsrk --target=native64 --lean --json",
+        "$LASER build flow.lsrk --target=native64 --lean --release --emit-abi abi",
+        "$LASER verify flow.lsrk --target=wasm32 --lean --json",
+        "$LASER build flow.lsrk --target=wasm32 --lean --release -o flow.wasm",
+        "$LASER build whitespace.lsrk --lean --release --emit-abi siblings",
+        "clang -std=c11 -O3 -ffp-contract=off -c abi/flow.c -o flow.o",
+        "rustc --edition=2021 -O -C link-arg=flow.o $ENGINE/flow/oracle/index_driver.rs -o index_test",
+        "./index_test",
+        "$LASER build paragraph.lsrk --owner TeFlowOwner --lean --release --emit-abi paragraph --static-lib libparagraph.a --json",
+        "$LASER build store.lsrk --owner TeItemsOwner --release --lean --emit-abi store --static-lib libstore.a --json",
+        "rustc --edition=2021 -O -L native=. -l static=store $ENGINE/flow/oracle/store.rs -o store_test",
+        "./store_test",
+        "rustc --edition=2021 -O -L native=. -l static=paragraph $ENGINE/flow/oracle/owner.rs -o flow_owner",
+        "./flow_owner",
+        "rustc --edition=2021 -O -L native=. -l static=paragraph $ENGINE/flow/oracle/pages.rs -o project_pages",
+        "./project_pages",
+        "$LASER build flow_tests.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs",
+        "$LASER build index_cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ],
+      "wasm": 33,
+      "passed_per_arm": 223,
+      "vector_sha256": {
+        "normal": "4193949a28aec3f1f1593b2e5c5609ca2d396c22501f8db78445f1a7e2d1a978",
+        "modes": "628a42bbecd6f9529a5601b5590e5da4110fc77a6b6ed38037b13566adad50ce",
+        "items": "22d53e532667e6b6e638f0dfd40e1d496d879b1a3b912eab10b5551924cbc5e6",
+        "cells": "3f3c1260d19e94708b01c4831c672096b453aa7a75ac47c0c6e96a818ad33a11",
+        "pushes": "37eb582d3ace051d1f8ccef9cf11e4ca22331644f212cade6d12aeb679d62379",
+        "indices": "a957d82044621136e443f53c48347fd3ea0675a54d81c1543bb85f08fe816465",
+        "paragraph": "a301e68724b81d365b0502afffc2afe0eba458e78a637cccae3ccb1ef6bbca45",
+        "publication": "95367500a6a32f2c324dc7eaf46a46e494a6c3623795d7386536f036838e6e0e",
+        "views": "3731894546b728853dd6f278f1acd900ec754d197e5026d6e65d8df333ccb85b"
+      }
+    },
+    "bidi": {
+      "lean": {
+        "native64": {
+          "approved": 289,
+          "residual": 299
+        },
+        "wasm32": {
+          "approved": 289,
+          "residual": 299
+        }
+      },
+      "commands": [
+        "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
+        "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+        "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
+        "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ],
+      "wasm": 47,
+      "passed_per_arm": 47,
+      "vector_sha256": {
+        "classes": "3cc8be7f1f477df01b056185a4a87050ab38dc8f1a9f8bbecb3a7526be44791e",
+        "seq": "ae8c6a941f6c00c1a5d8713fa3fb5b17d9b3c6fee1430f351845d4cbba0b0415",
+        "css": "cda2e074a1fd915c3892f693968b0c2b25ea9b9530c653d1dc644103b8ee6aca",
+        "visual": "703b7f4a218fa69f20cfb92642f254bea05a7ce616d8ed21597621ad5c672c5e",
+        "embedding": "4ebe440820595b184432819916efd64e15599b77f798e6cb083510917f497afa"
+      }
+    },
+    "itemize": {
+      "lean": {
+        "native64": {
+          "approved": 104,
+          "residual": 178
+        },
+        "wasm32": {
+          "approved": 104,
+          "residual": 178
+        }
+      },
+      "commands": [
+        "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
+        "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+        "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
+        "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ],
+      "wasm": 14,
+      "passed_per_arm": 14,
+      "vector_sha256": {
+        "scripts": "c7a65a6bf121b4e418631160b19aa97c1db81a089b957ec1c91079afce3aa43c",
+        "safe": "4b2ddd4f4ba05a4d40288df52df6d8842408cd10806d4b2e1e180ed0c7707743"
+      }
+    },
+    "prepare": {
+      "lean": {
+        "native64": {
+          "approved": 16,
+          "residual": 2
+        },
+        "wasm32": {
+          "approved": 16,
+          "residual": 2
+        }
+      },
+      "commands": [
+        "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
+        "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+        "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
+        "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ],
+      "wasm": 4,
+      "passed_per_arm": 4,
+      "vector_sha256": {
+        "prep": "75930ce6bded47119cfe87940081afda2176a617e68ee9226c31c5aedb543bae",
+        "filters": "02fce45fed551e373214c0a2e17f5c77547387d17612d551bcda8a3b4ca1346a"
+      }
+    },
+    "paint": {
+      "lean": {
+        "native64": {
+          "approved": 105,
+          "residual": 46
+        },
+        "wasm32": {
+          "approved": 105,
+          "residual": 46
+        }
+      },
+      "commands": [
+        "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
+        "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+        "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
+        "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ],
+      "wasm": 14,
+      "passed_per_arm": 14,
+      "vector_sha256": {
+        "metrics": "b9262fdb94b356685a08df3899faaa2e3091f99ed0d59736c9f3833c9f1215f4",
+        "align": "20213fa8eed89d52f51a67bc9da389841ce3ac02bbfd5d847a30722899e81f1a",
+        "glyphs": "cb07e02a43ee87003d32622bad6cdb7459ac135dbbb8e2be409e62b7827f59d9",
+        "pieces": "d513f5d8f07a2732b73c2842ce98832366add869685d4785b8ee3772ea1b1a2e",
+        "ends": "c8615d7b9a17a9ba1a1a91c9fa843e3d7518f1aa92f39804a951a42201f65c3c"
+      }
+    },
+    "selection": {
+      "lean": {
+        "native64": {
+          "approved": 103,
+          "residual": 5
+        },
+        "wasm32": {
+          "approved": 103,
+          "residual": 5
+        }
+      },
+      "commands": [
+        "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
+        "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+        "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
+        "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ],
+      "wasm": 37,
+      "passed_per_arm": 37,
+      "vector_sha256": {
+        "offers": "46bf241b808bc2be582c71879e3fa28fc5a0e6c4fa9acab30342de4207f28a88",
+        "choices": "de1e4f8ca6a405629cd33a69244c7483acc6481c76d9fc7191d694dbe75301a6",
+        "hyphens": "b3c5547fd117b74e062af8b98fded02ef1a002c057a56c9b810d5efbde7676b6"
+      }
+    },
+    "walk": {
+      "lean": {
+        "native64": {
+          "approved": 133,
+          "residual": 50
+        },
+        "wasm32": {
+          "approved": 133,
+          "residual": 50
+        }
+      },
+      "commands": [
+        "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
+        "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+        "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
+        "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ],
+      "wasm": 10,
+      "passed_per_arm": 10,
+      "vector_sha256": {
+        "width": "a8a1f81d4941ab0403e6fcf0ffaf3184ce651307994e62963077fad6a7715ee5"
+      }
+    },
+    "edit": {
+      "lean": {
+        "native64": {
+          "approved": 42,
+          "residual": 68
+        },
+        "wasm32": {
+          "approved": 42,
+          "residual": 68
+        }
+      },
+      "commands": [
+        "$LASER verify engine.lsrk --target=native64 --lean --json",
+        "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
+        "$LASER verify engine.lsrk --target=wasm32 --lean --json",
+        "$LASER build engine.lsrk --target=wasm32 --lean --release -o engine.wasm",
+        "$LASER build cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs"
+      ],
+      "wasm": 19,
+      "passed_per_arm": 19,
+      "vector_sha256": {
+        "splice": "8186b07863a6f52b63dd6a97a1f9cdb7f98a1b19be23a254c10114d4fd563fe8",
+        "reflow": "49ffd2f66a2029261824af31882636659779dba6ea972cdd01c72d37cb9e2aef"
+      }
+    }
+  }
+}

@@ -8,3 +8,12 @@ scheme.lsrk	19	i==first.len or i==next.len to false	After a matched terminal seg
 diagnostic.lsrk	24	> to >=	The caller supplies a Unicode scalar at most 0x10ffff. Six hex digits consume it, so the zero test breaks before the guard reads i equal to zero.
 edits.lsrk	90	< to <=	The anchor writer returns a positive byte count for every one of the eleven nonempty markers or a negative error. No marker has length zero.
 destructive.lsrk	126	answer==0 to false	For zero the next expression web_events_when(0,0) returns 2 and the value>1 guard continues before any pair is touched.
+event_view.lsrk	10	> to >=	At the exact handler end only a zero count passes the next bound. Its empty loop returns false too.
+event_view.lsrk	37	> to >=	At the exact code end only an empty span is valid. It cannot declare a gesture.
+event_view.lsrk	64	false to true	Scanning for a release when no raw release exists finds none. Route overrides only change events to press.
+event_view.lsrk	69	kind==39 to true	An extra scan cannot match event 39 unless an authored handler is already a release.
+event_view.lsrk	73	or to and	The guard skips a scan that either finds no release or can only set an already-set flag.
+event_view.lsrk	73	not release or (flags&64)!=0 to false	A release lookup can only set bit 64 and cannot invent releases or clear pan.
+command_walk.lsrk	66	query==0 to true	Queries 1 and 2 still walk the entire slice on the first iteration and immediately return. For zero roots both versions return zero. Slot queries dispatch before this helper.
+focus_view.lsrk	12	start>=count to false	A counted loop with an empty range falls through to the same -1, including a start of u32::MAX.
+focus_view.lsrk	87	plan_sticky_failed(r) to false	A failed cursor cannot produce the required three complete Number, Call Range, Return instructions. Number and Call need operands, Return cannot truncate and a fourth opcode already disqualifies the range.

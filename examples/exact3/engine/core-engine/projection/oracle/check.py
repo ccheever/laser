@@ -1,8 +1,9 @@
 from pathlib import Path as P
+import providers
 import json, os, platform, re, shutil, subprocess, sys
 
 work = P(os.environ['TMPDIR'])
-rust = P(os.environ['RUST_TREE']).resolve()
+rust = P(os.environ.get('RUST_TREE', '.')).resolve()
 src = rust / 'engine/core-engine/src'
 laser = os.environ['LASER']
 abi = work / 'abi'
@@ -58,9 +59,15 @@ def order_tests():
     return tests
 
 def source():
-    return '\n'.join(P(f).read_text() for f in P('join.list').read_text().splitlines())
+    return providers.providers()+providers.routes()+join(P('join.list').read_text().splitlines())
+
+def join(files):
+    return '\n'.join(line for f in files for line in P(f).read_text().splitlines() if not line.startswith('from "'))
 
 def build(text, report):
+    owner=work/'ledger.lsrk'
+    owner.write_text(providers.ledger())
+    run(laser,'build',owner,'--owner','CeProjectionEpoch','--symbol-prefix','ce_projection_epoch_','--release','--lean','--emit-abi',abi,'--static-lib',abi/'libledger.a')
     path = work/'projection.lsrk'
     path.write_text(text)
     for target in ('native64','wasm32'):
@@ -70,14 +77,25 @@ def build(text, report):
         approved = info['lean_approved_sites']
         report[target] = dict(approved=approved,residual=info['lean_total_sites']-approved)
         outputs = ['--emit-abi',abi,'--static-lib',abi/'libprojection.a'] if target=='native64' else ['-o',work/'projection.wasm']
-        run(laser,'build',path,*flags,'--release',*outputs)
+        build_flags=['--owner','CeProjectionSizes','--lean'] if target=='native64' else flags
+        run(laser,'build',path,*build_flags,'--release',*outputs)
+
+def complete(path,cases,report):
+    assert report['test_report_version']==2 and report['ok']
+    assert report['entry_errors']==report['failed']==0
+    entry,=report['entries']
+    assert entry['path']==str(path) and entry['status']=='complete'
+    expected=re.findall(r'^pub fn (test_ce_\w+)\(',cases,re.M)
+    assert all(t['status']=='passed' for t in entry['tests'])
+    assert sorted(t['name'] for t in entry['tests'])==sorted(expected)
+    assert report['passed']==len(expected)>0
+    return len(expected)
 
 def replay(name, text, cases, changes, quick=False):
     path = work/(name+'_test.lsrk')
     path.write_text(text+'\n'+cases)
-    result = run(laser,'test',path)
-    passed, total = map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
-    assert passed==total>0
+    result = run(laser,'test',path,'--json','--native-timeout-ms','3600000')
+    total = complete(path,cases,json.loads(result))
     if quick: return
     wasm = path.with_suffix('.wasm')
     run(laser,'build',path,'--lean','--release','--target=wasm32','-o',wasm)
@@ -138,15 +156,42 @@ def walk_tests():
     return text
 
 def suites():
+    yield 'media',providers.providers()+join(['vendor/base/007/text.lsrk','image_sizes.lsrk','media.lsrk']),P('oracle/media_test.lsrk').read_text(),{
+        'reader':('after!=before','after==before'),
+        'child':('as_u64(r.count)!=ranges','as_u64(r.count)==ranges')}
+    import built_cases
+    yield 'built',providers.providers()+join(['vendor/base/007/text.lsrk','structure.lsrk','candidate.lsrk','built.lsrk']),built_cases.cases(array,test),{
+        'first':('if ce_projection_before(a:place,b:best):','if not ce_projection_before(a:place,b:best):'),
+        'changed_key':('if rows[j+3]==0:', 'if rows[j+3]!=0:')}
+    yield 'visits',providers.providers()+providers.routes()+join(['walk.lsrk','visits.lsrk']),P('oracle/visits_test.lsrk').read_text(),{
+        'url':('output[i*4]=span.first','output[i*4]=span.count'),
+        'pushed':('rows[lo].pushed','rows[lo].route'),
+        'install':('actions[n]=stage.rows','actions[n]=stage.items')}
+    yield 'ledger',providers.ledger(),P('oracle/ledger_test.lsrk').read_text(),{
+        'accept':('id:,accepted:)','id:,accepted: not accepted)'),
+        'base':('view.last-1).children==1','view.last-1).children==2')}
+
+    yield 'gaps',join(['vendor/base/007/text.lsrk','order.lsrk','structure.lsrk','candidate.lsrk','gaps.lsrk']),P('oracle/gaps_test.lsrk').read_text(),{
+        'm7':('as_u64(parents[r])*2+1','as_u64(parents[r])*2'),
+        'm11':('if (tag&2)==0:', 'if false:'),
+        'heavy':('weights[i]=1+as_u64(came)','weights[i]=1'),
+        'gap':('a!=before or b!=after','a!=before and b!=after'),
+        'event':('if created[part+j]==0','if created[part+j]!=0')}
+    yield 'candidate',P('vendor/base/007/text.lsrk').read_text()+'\n'+P('candidate.lsrk').read_text(),P('oracle/candidate_test.lsrk').read_text(),{
+        'm4':('>2139095040:', '>2139095041:'),
+        'menu':('dst[i]=58','dst[i]=59'),
+        'changed':('a==b or ((a|b)', 'a!=b or ((a|b)'),
+        'stable':('a.ordinal<b.ordinal','a.ordinal>b.ordinal')}
     yield 'companion',P('companion.lsrk').read_text(),P('oracle/companion_test.lsrk').read_text(),{
         'role':('result[3]=a+1','result[3]=a'),
         'retained':('flags!=2','flags==2'),
         'equal':('site and equal','site or equal')}
     yield 'walk',P('walk.lsrk').read_text(),walk_tests(),{
+        'm2':('CE_PROJECTION_LIMIT: u32=65536','CE_PROJECTION_LIMIT: u32=4096'),
         'reverse':('pending.push(children[i])','pending.push(children[children.len-1-i])'),
         'stage':('or held!=mounted','or held==mounted'),
         'placeholder':('if (visits[k]>>63)==0','if (visits[k]>>63)!=0')}
-    yield 'structure',P('vendor/base/007/text.lsrk').read_text()+'\n'+P('structure.lsrk').read_text(),structure_tests(),{
+    yield 'structure',join(['vendor/base/007/text.lsrk','candidate.lsrk','structure.lsrk']),structure_tests(),{
         'coalesce':('parts[p-1]==a','parts[p-1]!=a'),
         'holder':('i>=index[j+1]','i>index[j+1]'),
         'depth':('spans[j-2]<=spans[j+1]','spans[j-2]<spans[j+1]'),
@@ -156,12 +201,37 @@ def suites():
     yield 'publication',P('publication.lsrk').read_text(),flag_tests(),{
         'editor':('flags=flags|facts[2]','flags=flags|facts[1]')}
     yield 'intrinsics',P('intrinsics.lsrk').read_text(),P('oracle/intrinsics_test.lsrk').read_text(),{
-        'retire':('if op==2:', 'if op==3:')}
+        'retire':('if op==2:', 'if op==3:'),
+        'snapshot':('shown[i]!=as_u64(value.generation)','shown[i]==as_u64(value.generation)'),
+        'commit':('let op=2-as_u32(updates[9+i*2])','let op=2+as_u32(updates[9+i*2])')}
     yield 'image_sizes',P('vendor/base/007/text.lsrk').read_text()+'\n'+P('image_sizes.lsrk').read_text(),images_tests(),{
         'future':('row[1]>header[2]','row[1]>=header[2]'),
         'caption':('row[13]==0','row[13]!=0'),
         'source':('if not ce_projection_same(pool:, a: name','if ce_projection_same(pool:, a: name'),
         'finite':('bits<0x7f800000','bits<=0x7f800000')}
+
+def generate():
+    pub=(src/'publication.rs').read_text()
+    a=pub.index('let spec = format!(')
+    b=pub.index('                insert(sides, exact_scene::MenuCommand',a)
+    original='fn original_spec(menu_placement:&str,key_shortcuts:&str,title:&str)->String{'+pub[a:b]+'spec}'
+    generated=P('oracle/generated.rs').read_text()+P('oracle/candidate.rs').read_text()+P('oracle/dimensions.rs').read_text()+P('oracle/seams.rs').read_text()+P('oracle/limits.rs').read_text()+original
+    private=(src/'publication/structure.rs').read_text()
+    generated+='\n'+private[private.index('fn heaviest_increasing('):]+'\n'+P('oracle/gaps.rs').read_text()
+    (work/'generated.rs').write_text(generated)
+
+def overflow():
+    probe=work/'weight.lsrk'
+    probe.write_text(join(['order.lsrk','oracle/overflow_test.lsrk']))
+    run(laser,'build',probe,'--release','--lean','--emit-abi',abi,'--static-lib',abi/'libweight.a')
+    private=(src/'publication/structure.rs').read_text()
+    (work/'overflow.rs').write_text(P('oracle/overflow.rs').read_text()+'\n'+private[private.index('fn heaviest_increasing('):])
+    modes={}
+    for checks,debug in [('no','yes'),('yes','no')]:
+        run('rustc','--edition=2021','-Awarnings','-O','-C','overflow-checks='+checks,'-C','debug-assertions='+debug,
+            'overflow.rs','-L','abi','-lstatic=weight','-o','overflow',cwd=work)
+        modes[checks]=run('./overflow',checks,cwd=work).strip()
+    return modes
 
 def main():
     quick='quick' in sys.argv
@@ -193,11 +263,20 @@ def main():
         runner=ThreadPoolExecutor(max_workers=1)
         reference=None if "--serial" in sys.argv else runner.submit(oracle)
     build(source(),report['rungs'][1])
-    shutil.copy('oracle/generated.rs',work)
-    run('rustc','--edition=2021','-Awarnings','-O','generated.rs','-L','abi','-lstatic=projection','-o','generated',cwd=work)
-    count=int(run('./generated',cwd=work))
-    assert count>=1000000
-    report['byte_ranges_per_entry']=count
+    if not k_only:
+        generate()
+        report["overflow_checks"]=overflow()
+        run('rustc','--edition=2021','-Awarnings','-O','generated.rs','-L','abi','-lstatic=projection','-lstatic=ledger','-o','generated',cwd=work)
+        count,structural,owner,epochs,visits,limits=map(int,run('./generated',cwd=work).split())
+        assert structural>0 and owner>0 and epochs==visits==16384
+        report['large_walk_and_reverse_cases']=limits
+        report['epoch_cases']=epochs
+        report['visit_cases']=visits
+        report['owner_operations']=owner
+        report['float_cases_per_entry']=count
+        report['generated_reorders']=structural
+        assert count>=1000000
+        report['byte_ranges_per_entry']=count
     report['vectors']={name:len(rows(name)) for name in ['order','flags','image','splice','change','walk']}
     for name,impl,cases,mutations in suites():
         report['rungs'][2][name]=replay(name,impl,cases,mutations)
@@ -206,8 +285,14 @@ def main():
         runner.shutdown()
         P("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
         report['rungs'][3]=integrate.run()
+        import controls
+        report['export_checks']=controls.run()
         P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
-        if any(x['exit'] for x in report['rungs'][3]['results'].values()): sys.exit(1)
+        results=report['rungs'][3]['results']
+        stock,adapted=report['stock_contract'],results['engine']
+        assert all(not results[k]['exit'] for k in ['assigned','library','dependent'])
+        assert stock['exit']==adapted['exit'] and stock.get('failures',[])==adapted.get('failures',[])
+        print('Stock and adapted package failures match:',stock.get('failures',[]),flush=True)
 
 if __name__=='__main__':
     main()

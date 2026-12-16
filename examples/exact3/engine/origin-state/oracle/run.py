@@ -61,12 +61,32 @@ def run(rung, cmd, cwd='.', mutant=False):
     if '--ignored' in cmd:
         display='ORIGIN_MODEL_SEED=7 '+display
     row = dict(rung=rung, cmd=display, cwd=str(cwd).replace(str(S),'$S'), exit=job.returncode)
-    if mutant:
-        # A compiler rejection, trap or missing test cannot kill a mutant.
-        match = re.search(r'FAIL (test_os_\w+): pilot=Ok\((\d+)\) arm1=`\1 0 \2` arm2=`\1 0 \2`',log)
-        if not (match and job.returncode and '3-arm parity test' in log):
-            raise RuntimeError(f'{display}\n{log[:700]}')
-        row.update(refused_by=match[1],wrong_value=int(match[2]))
+    if args[:2]==[laser,'test']:
+        report=json.loads(log)
+        assert report['test_report_version']==2 and not report['entry_errors'],log[:700]
+        entry,=report['entries']
+        assert entry['status']=='complete' and entry['path']==args[2],log[:700]
+        tests=entry['tests']
+        assert tests and all(t['status'] in ('passed','failed') for t in tests),log[:700]
+        assert report['passed']+report['failed']==len(tests)
+        assert report['arms']==['native-o3','native-asan-ubsan','pilot']
+        if mutant:
+            # Require a normal return with the same wrong answer on all arms.
+            assert job.returncode==1 and not report['ok'],log[:700]
+            for failure in report['failures']:
+                name=failure['test']
+                match=re.fullmatch(r'Ok\((\d+)\)',failure['pilot'])
+                if not match or not name.startswith('test_os_'): continue
+                expected=f'{name} 0 {match[1]}'
+                if failure['native-o3']==failure['native-asan-ubsan']==expected:
+                    row.update(refused_by=name,wrong_value=int(match[1]))
+                    break
+            else:
+                raise RuntimeError(f'{display}\n{log[:700]}')
+        else:
+            assert job.returncode==0 and report['ok'] and not report['failed'],log[:700]
+            assert all(t['status']=='passed' for t in tests)
+            row['passed']=report['passed']
     elif job.returncode:
         (S/'failure.log').write_text(log)
         print(log[:900],log[-800:])
@@ -108,10 +128,12 @@ def parity(name, code):
     count=k_count(code)
     path = S/(name+'.lsrk')
     path.write_text(code)
-    log = run(2,f'{laser} test {path}')
-    assert f'{count}/{count} passed (Native -O3 == ASan/UBSan == Pilot)' in log, log[-500:]
+    log = run(2,f'{laser} test {path} --json')
+    entry=json.loads(log)['entries'][0]
+    assert sorted(t['name'] for t in entry['tests'])==sorted(re.findall(r'(?m)^pub fn (test_os_\w+)\(\)',code))
+    assert evidence['commands'][-1]['passed']==count
     evidence['native'][name] = count
-    print(log[-200:],flush=True)
+    print(name,count,'passed',flush=True)
 
 def wasm(name, source=None):
     if source:
@@ -159,7 +181,7 @@ def mutations(data):
     cases = list(mutate.cases(data))
     def reject(item):
         name,p=item
-        run(2,f'{laser} test {p}',mutant=True)
+        run(2,f'{laser} test {p} --json',mutant=True)
     with ThreadPoolExecutor(max_workers=2) as pool:
         list(pool.map(reject,cases))
     evidence['mutations'] = len(cases)
@@ -196,6 +218,21 @@ def grammar():
     evidence['grammar']={k:count for k in ('agent_seed','posix_locales','Place::launched',
         'Place::validate','Place::field','WallTime::validate','WallTime::field','reads_wall_clock')}
     print(count,'grammar trials matched on each entry',flush=True)
+
+def review_edges():
+    stock=run(3,'cargo run --offline --locked --quiet --bin state -- edges',ref)
+    assert stock and stock.endswith('\n')
+    for forced in (False,True):
+        if forced: os.environ['OS_FORCE_COLLECTION']='1'
+        try:
+            actual=run(3,'cargo run --offline --locked --quiet --bin adapter_state -- edges',integrate.I)
+        finally:
+            if forced: del os.environ['OS_FORCE_COLLECTION']
+        assert actual==stock,(stock,actual)
+        row=evidence['commands'][-1]
+        if forced: row['cmd']='OS_FORCE_COLLECTION=1 '+row['cmd']
+        row['compared']=len(actual.splitlines())
+    evidence['review_edge_cases']=len(stock.splitlines())
 
 def growth():
     stock=run(3,'cargo run --offline --locked --quiet --bin state -- 400',ref)
@@ -303,8 +340,10 @@ def main():
         job.result()
     integrated()
     negative=run(3,'cargo run --offline --locked --quiet --bin bypass',integrate.bypass())
-    assert negative.splitlines()==['K skipped in Place::validate','K skipped in WallTime::field'],negative
+    assert negative.splitlines()==['K skipped in Place::validate','K skipped in WallTime::field',
+                                     'K answer ignored in Place::validate','K answer ignored in WallTime::field'],negative
     evidence['bypass_refusals']=negative.splitlines()
+    review_edges()
     growth()
     grammar()
     coverage=run(3,'python3 oracle/km.py prepare')

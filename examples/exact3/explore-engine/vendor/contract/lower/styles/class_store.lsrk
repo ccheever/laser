@@ -1,0 +1,75 @@
+// The job owns one name arena and one ordered index for both class tables.
+// Header: number of names, used arena bytes, names with omitted rows.
+// Sorted entries: counted name offset, stable one-based row handle,
+// omitted bit. The stored handle survives replacement and index movement.
+fn cl_class_position(name: Slice[u8], index: Slice[u32], arena: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if index.len<3 or index[0]>(index.len-3)/3: return CL_TAGS_BAD
+  if index[1]>arena.len or index[2]>index[0] or not cl_text(name): return CL_TAGS_BAD
+  var lo: u32=0
+  var hi=index[0]
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    let at=index[3+mid*3]
+    if at>index[1] or index[1]-at<4: return CL_TAGS_BAD
+    let n=arena.read_u32_le(at)
+    if n>index[1]-at-4: return CL_TAGS_BAD
+    let cmp=base_compare(a: arena.tail(at+4).take(n), b: name)
+    if cmp==0:
+      let handle=index[4+mid*3]
+      if handle==0 or handle>index[0] or index[5+mid*3]>1: return CL_TAGS_BAD
+      return 0x100000000|as_u64(mid)
+    if cmp<0:
+      lo=mid+1
+    else:
+      hi=mid
+  return as_u64(lo)
+
+@export_abi
+pub fn cl_styles_class_read(name: Slice[u8], omitted: bool, index: Slice[u32], arena: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let pos=cl_class_position(name:, index:, arena:)
+  if pos==CL_TAGS_BAD: return CL_NONE
+  if (pos>>32)==0: return 0
+  let slot=3+3*as_u32(pos)
+  if omitted and index[slot+2]==0: return 0
+  return index[slot+1]
+
+// Use the publication action even for a duplicate declaration. No
+// additional arena space is required when the name is already present.
+@export_abi
+pub fn cl_styles_class_store(name: Slice[u8], action: u32, edit index: Slice[u32], edit arena: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if action!=1 and action!=2: return CL_NONE
+  let pos=cl_class_position(name:, index:, arena:)
+  if pos==CL_TAGS_BAD: return CL_NONE
+  let slot=3+3*as_u32(pos)
+  if (pos>>32)==1:
+    let prior=index[slot+2]
+    if prior>index[2] or index[2]-prior>=index[0]: return CL_NONE
+    index[2]=index[2]-prior+(action-1)
+    index[slot+2]=action-1
+    return index[slot+1]
+  let used=3+3*index[0]
+  let begin=index[1]
+  if index.len-used<3 or arena.len-begin<4 or name.len>arena.len-begin-4: return CL_NONE
+  let end=cl_atom_piece(text: name, n: begin, edit dst: arena)
+  return cl_class_insert(used:, slot:, action:, begin:, end:, edit index:)
+
+// Only publish a handle after the name append commits. Even a precisely
+// sized arena can end at the reserved u32 offset, which poisons the cursor.
+fn cl_class_insert(used, slot, action, begin, end: u32, edit index: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if end==CL_NONE: return CL_NONE
+  var p=used
+  while p>slot:
+    p-=1
+    index[p+3]=index[p]
+  let handle=index[0]+1
+  index[slot]=begin
+  index[slot+1]=handle
+  index[slot+2]=action-1
+  index[0]=handle
+  index[1]=end
+  index[2]+=action-1
+  return handle

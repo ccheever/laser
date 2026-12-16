@@ -1,0 +1,70 @@
+from "hook_types.lsrk" import CpHookCommit, CpHookAction
+from "run_types.lsrk" import CpRunLink, CpRunCall
+from "run.lsrk" import cp_run_start, cp_run_answer
+
+// Zero denotes an absent hook. Begin at the turn boundary, even
+// for unmarked actions and commits with no action body.
+pub fn cp_hook_commit(provider: u32) -> CpHookCommit:
+	facets no_gc
+	return CpHookCommit(provider:, closed: false)
+
+// Dispatch once after pane rollback and before install. High word
+// is the hook loan. Low word 1 commits, 2 refuses. Zero is no call.
+pub fn cp_hook_commit_concluded(edit commit: CpHookCommit, refused: bool) -> u64:
+	facets no_gc
+	if commit.closed: return 0
+	commit.closed=true
+	if commit.provider==0: return 0
+	let target=as_u64(commit.provider)<<32
+	if refused: return target|2
+	return target|1
+
+// Phase 1 requests markers(action). A present empty list still
+// selects eval_marked. An absent provider needs no reply.
+pub fn cp_hook_action(provider, action: u32) -> CpHookAction:
+	facets no_gc
+	var phase: u32=2
+	if provider!=0: phase=1
+	return CpHookAction(provider:, action:, phase:)
+
+pub fn cp_hook_markers(edit call: CpHookAction, provider, action: u32, present: bool) -> bool:
+	facets no_gc
+	if call.phase!=1 or provider!=call.provider or action!=call.action: return false
+	call.phase=2
+	if present: call.phase=3
+	return true
+
+// The snapshot holds a committed loan per plan slot. A pending
+// direct write replaces it. Private graph slots are outside the
+// authored prefix. Repeated direct writes keep the final value.
+pub fn cp_hook_snapshot(call: CpHookAction, roots, pending, payloads: Slice[u32], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if call.phase!=3 or roots.len!=dst.len or pending.len!=payloads.len: return false
+	for i in 0..<roots.len:
+		dst[i]=roots[i]
+	for i in 0..<pending.len:
+		let id=pending[i]
+		if id<dst.len: dst[id]=payloads[i]
+	return true
+
+// A matching hook replaces ordinary execution. The caller loans
+// the plan, step span, scope and snapshot for request 4 only.
+pub fn cp_hook_eval_marked(edit call: CpHookAction, link: CpRunLink, edit run: CpRunCall) -> bool:
+	facets no_gc
+	if call.phase!=2 and call.phase!=3: return false
+	let marked=call.phase==3
+	run=cp_run_start(link:, action: true, marked:)
+	if marked: call.phase=4
+	else: call.phase=5
+	return true
+
+// Request 7 consumes the extra writes and journal. Request 6
+// propagates the trap and discards both. Neither permits fallback.
+pub fn cp_hook_answer(edit call: CpHookAction, edit run: CpRunCall, provider, action: u32, trapped: bool) -> bool:
+	facets no_gc
+	if call.phase!=4 or provider!=call.provider or action!=call.action: return false
+	var reply: u32=0
+	if trapped: reply=1
+	if not cp_run_answer(edit call: run, request: 4, reply:): return false
+	call.phase=5
+	return true

@@ -110,3 +110,16 @@ fn gc_tree_fan(n: u32, query, plain: u64) -> bool:
 	let p=gc_tree_check(rows: all.take(n*7), edit seen: seen.as_mut_slice(), faults: 0, pages: 0)
 	if q.rule!=0 or p.rule!=0: return false
 	return q.checked+plain==p.checked+query
+
+// Rust's saved bytes of one Links row (forged.rs, LinksBytes) against K's.
+// The buffer is one byte longer than any row, so an overrun shows.
+fn gc_tree_encoded(parent, prev, next, first, last: u64, some: u32, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8, 46]=fixed_new()
+	for i in 0..<46: buf[i]=0xa5
+	let n=gc_tree_encode(parent:, prev:, next:, first:, last:, some:, edit dst: buf.as_mut_slice())
+	if n!=expected.len: return false
+	for i in 0..<n:
+		if buf[i]!=expected[i]: return false
+	for i in n..<46:
+		if buf[i]!=0xa5: return false
+	return true

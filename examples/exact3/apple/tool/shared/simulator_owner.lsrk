@@ -1,0 +1,30 @@
+from "types.lsrk" import AtSimulator
+
+// Reserve UDID zero for a not-yet-created or discarded simulator.
+// The session owns the PID and bundle arenas for every boot attempt.
+// Keep their slots, the name and the chosen pin across a restart.
+pub fn at_simulator_bind(name, pin, pids, bundles, borrowed: u32) -> AtSimulator:
+	return AtSimulator(id: borrowed, owns_device: 0, pids:, bundles:, name:, pin:)
+
+// Seed a new operation with this row's current state. The devices
+// lifecycle driver consumes PID and bundle rows in the given order.
+pub fn at_simulator_lend(row: AtSimulator, edit job: Slice[u64], generation: u64, pids, bundles: u32) -> bool:
+	facets no_gc, fuel
+	if job.len<27: return false
+	for i in 0..<27: job[i]=0
+	job[0]=generation
+	job[17]=as_u64(row.owns_device)
+	job[18]=as_u64(row.id)
+	job[22]=as_u64(bundles)
+	job[24]=as_u64(pids)
+	return true
+
+// Also commit on a failed operation. A failed delete leaves a live
+// owned ID in the machine so the session can try cleanup again.
+pub fn at_simulator_commit(edit row: AtSimulator, job: Slice[u64], generation: u64) -> bool:
+	if job.len<27 or job[0]!=generation or job[8]!=1: return false
+	if job[17]>1 or job[18]>4294967295: return false
+	if job[17]==1 and job[18]==0: return false
+	row.owns_device=as_u8(job[17])
+	row.id=as_u32(job[18])
+	return true

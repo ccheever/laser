@@ -1,0 +1,94 @@
+fn at_admission_external(data,key,hint: Slice[u8], edit rows: Arena[AtIosAdmissionRefusal], edit buf: Arena[u8]) -> bool:
+	let length=data.read_u32_le(0)
+	if length==AT_ADMISSION_NONE: return true
+	var k=AT_ADMISSION_NONE
+	if key.len!=0: k=at_admission_text(edit buf:, s: key)
+	let message=at_admission_text(edit buf:, s: data.tail(4).take(length))
+	var guidance=AT_ADMISSION_NONE
+	if hint.len!=0: guidance=at_admission_text(edit buf:, s: hint)
+	return at_admission_row(edit rows:, key: k, message:, guidance:, binding: AT_ADMISSION_NONE)
+
+fn at_admission_vectors(data: Slice[u8], edit rows: Arena[AtIosAdmissionRefusal], edit nodes: Arena[AtAdmissionNode], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let id=data.read_u32_le(i)
+		let binding=data.read_u32_le(i+4)
+		let what=data.tail(i+12).take(data.read_u32_le(i+8))
+		i+=12+what.len
+		let fix=data.tail(i+4).take(data.read_u32_le(i))
+		i+=4+fix.len
+		let key=at_admission_text(edit buf:, s: b"host.ios.vector")
+		let message=at_admission_join(edit buf:, a: b"UIKit cannot draw ", b: what, c: b"")
+		let guidance=at_admission_text(edit buf:, s: fix)
+		let index=rows.len
+		if not at_admission_row(edit rows:, key:, message:, guidance:, binding:): return false
+		if not at_admission_attach(edit rows:, edit nodes:, index:, id:, unique: false): return false
+	return true
+
+fn at_admission_decimal(n: u32, edit digits: Slice[u8]) -> u32:
+	facets fuel
+	var x=n
+	var i=digits.len
+	while true:
+		i-=1
+		digits[i]=as_u8(48+x%10)
+		x=x/10
+		if x==0: break
+	return i
+
+fn at_admission_styles(data: Slice[u8], edit rows: Arena[AtIosAdmissionRefusal], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	var digits: FixedArray[u8,10]=fixed_new()
+	while i<data.len:
+		let start=at_admission_decimal(n: data.read_u32_le(i), edit digits: digits.as_mut_slice())
+		let site=digits.as_slice().tail(start)
+		let name=data.tail(i+8).take(data.read_u32_le(i+4))
+		i+=8+name.len
+		let key=buf.len
+		let prefix=b"host.ios.node."
+		at_admission_put(edit buf:, n: prefix.len+site.len+7+name.len)
+		at_admission_add(edit buf:, s: prefix)
+		at_admission_add(edit buf:, s: site)
+		at_admission_add(edit buf:, s: b".style.")
+		at_admission_add(edit buf:, s: name)
+		let message=buf.len
+		let a=b"UIKit cannot present "
+		let b=b" on plan node "
+		at_admission_put(edit buf:, n: a.len+name.len+b.len+site.len)
+		at_admission_add(edit buf:, s: a)
+		at_admission_add(edit buf:, s: name)
+		at_admission_add(edit buf:, s: b)
+		at_admission_add(edit buf:, s: site)
+		var guidance=AT_ADMISSION_NONE
+		if name.len>=7 and name.eq_at(name.len-7,b"DragFor"):
+			guidance=at_admission_join(edit buf:, a: b"Give ", b: name, c: b" one literal ancestor id and bind its release action on the handle. A photo also needs transformgeometry and a clipping parent.")
+		else:
+			guidance=at_admission_join(edit buf:, a: b"remove ", b: name, c: b" from this node")
+		if not at_admission_row(edit rows:, key:, message:, guidance:, binding: AT_ADMISSION_NONE): return false
+	return true
+
+fn at_admission_link_failure(data: Slice[u8], edit rows: Arena[AtIosAdmissionRefusal], edit buf: Arena[u8]) -> bool:
+	facets fuel
+	if data.read_u32_le(0)==AT_ADMISSION_NONE: return true
+	let raw=data.tail(4).take(data.read_u32_le(0))
+	var pair: FixedArray[u8,256]=fixed_new()
+	let n=at_format_refusal_guidance(raw:, edit dst: pair.as_mut_slice())
+	if n<0: return false
+	let prefix=b"exact-core-link did not admit plan whole: "
+	if n==0:
+		let msg=at_admission_join(edit buf:, a: prefix, b: raw, c: b"")
+		return at_admission_row(edit rows:, key: AT_ADMISSION_NONE, message: msg, guidance: AT_ADMISSION_NONE, binding: AT_ADMISSION_NONE)
+	let both=pair.as_slice().take(as_u32(n))
+	let split=as_u32(base_find(s: both, needle: b"\x00", start: 0))
+	let hint=both.tail(split+1)
+	let key=at_admission_text(edit buf:, s: both.take(split))
+	let guidance=at_admission_text(edit buf:, s: hint)
+	let message=buf.len
+	at_admission_put(edit buf:, n: prefix.len+raw.len+7+hint.len)
+	at_admission_add(edit buf:, s: prefix)
+	at_admission_add(edit buf:, s: raw)
+	at_admission_add(edit buf:, s: b"; fix: ")
+	at_admission_add(edit buf:, s: hint)
+	return at_admission_row(edit rows:, key:, message:, guidance:, binding: AT_ADMISSION_NONE)

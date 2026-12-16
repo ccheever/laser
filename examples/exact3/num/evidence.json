@@ -1,7 +1,7 @@
 {
   "crate": "exact-num",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+  "laser_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "pin_source": "EXACT3_PIN and K_PIN as supplied, null if absent",
   "source_sha256": {
     "num/src/date.rs": "5bb3d6d02fa39708d35e680b125bc8124d7caf3efe9456bf1033862d16fc25cc",
@@ -16,8 +16,9 @@
   },
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "laser_sha256": "5918895553146ecf5894448c9c7930e3d652e97d534ce76a86027fc08a4c4f92",
-  "library_sha256": "a1ec3d1fd803e2f49ee92a27e4abe9d80205fb9f0fa59922e54a287ef9a9b425",
+  "vendored_base": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866  007/text.lsrk",
+  "laser_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+  "library_sha256": "baee92b5cc6be77a56b65ded25be4e2ee5d8249673602c1d34265b9d69fde3f5",
   "command": "./check.sh",
   "rung": 3,
   "rungs": {
@@ -30,17 +31,17 @@
       ],
       "lean": {
         "native64": {
-          "approved": 328,
-          "total": 514,
-          "residual": 186
+          "approved": 337,
+          "total": 528,
+          "residual": 191
         },
         "wasm32": {
-          "approved": 328,
-          "total": 514,
-          "residual": 186
+          "approved": 337,
+          "total": 528,
+          "residual": 191
         }
       },
-      "wasm_bytes": 38696
+      "wasm_bytes": 39486
     },
     "2": {
       "commands": [
@@ -60,7 +61,7 @@
           "ignored": 0
         },
         "custom": {
-          "passed": 7,
+          "passed": 8,
           "failed": 0,
           "ignored": 0
         },
@@ -70,7 +71,9 @@
           "ignored": 0
         }
       },
+      "report_version": 2,
       "three_arm_binary": {
+        "complete_entries": 108,
         "shards": 108,
         "vectors": 1837619,
         "groups": 5973,
@@ -83,9 +86,22 @@
       },
       "three_arm_literal_vectors": 149,
       "literal_sha256": "042304b1ecf7554c374a0f0c9e20ecb7cdd53e2bcf43e0c286cfef4b6ef6ce69",
-      "direct_tests": 37,
-      "mutations_refused": 109,
+      "direct_tests": 41,
+      "mutations_refused": 118,
       "kmutate": {
+        "initial_laser_pin": "dc92ac9bdf9c69cb80b57c2959c232341494323a",
+        "plan_sweep": {
+          "laser_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "files": [
+            "piece.lsrk",
+            "records.lsrk"
+          ],
+          "results": "oracle/plan-sweep.tsv",
+          "sha256": "f76fb024d0a753571a56ca83c4c62e43d6974c06cae30d4c5c883186ba2c8ca9",
+          "retested_and_refused": 3,
+          "sampled": 40,
+          "refused": 37
+        },
         "initial_results": "oracle/kmutate.tsv",
         "sha256": "88569966370f0c960a6fdea77931a9d056141d3e6b13ed4a4f4d210c5d9325db",
         "sampled": 292,
@@ -147,6 +163,12 @@
         "debug32-large": "test_num_oracle_98",
         "format32-high": "test_num_invalid_modes_and_size",
         "prefix-js": "test_num_invalid_prefix",
+        "plan-ordinal": "test_num_plan_order",
+        "plan-missing": "test_num_plan_order",
+        "plan-escape": "test_num_plan_order",
+        "plan-origin": "test_num_plan_order",
+        "plan-utf8": "test_num_plan_retry",
+        "plan-count": "test_num_plan_order",
         "reject-fields": "test_num_invalid_prefix",
         "segment-refusal-cursor": "test_num_segment_progress",
         "segment-origin": "test_num_segment_progress",
@@ -206,10 +228,13 @@
         "sweep-259-writer-32": "test_num_oracle_142",
         "sweep-260-writer-32": "test_num_oracle_141",
         "sweep-268-writer-49": "test_num_invalid_modes_and_size",
-        "sweep-272-writer-54": "test_num_invalid_modes_and_size"
+        "sweep-272-writer-54": "test_num_invalid_modes_and_size",
+        "plan-sweep-21": "test_num_piece_payload_edges",
+        "plan-sweep-29": "test_num_piece_payload_edges",
+        "plan-sweep-129": "test_num_plan_short_tail"
       },
       "native_and_wasm_vectors_each_normal_and_forced": 1837619,
-      "forced_checks_emitted": 389,
+      "forced_checks_emitted": 422,
       "native_additional": {
         "css_tuples": 20000,
         "basis_points": 20000,
@@ -217,13 +242,19 @@
         "names": 19,
         "debug": 80,
         "template_writes": 30000,
-        "utf8": 131072
+        "utf8": 131072,
+        "float_writes": 10,
+        "decimals": 2000000,
+        "templates": 1000000,
+        "malformed": 125000,
+        "tags": 256
       },
       "wasm_node_strings": 20000
     },
     "3": {
       "commands": [
         "bash oracle/integrate.sh",
+        "python3 oracle/observe.py",
         "python3 oracle/sensitivity.py",
         "cargo test --offline --locked --release -j 1 -p exact-num -p exact-color -- --test-threads=1"
       ],
@@ -232,11 +263,13 @@
         "exact-color": 22,
         "color_edges": 2,
         "exact-num": 17,
-        "custom": 7,
+        "custom": 8,
         "limits": 1
       },
       "failed": 0,
       "ignored": 0,
+      "adapter_probes": 116,
+      "rust_bypasses_detected": 116,
       "dependent_sensitivity": [
         "fast-window decimal_window refused",
         "digit-loop seventeen_digits refused"

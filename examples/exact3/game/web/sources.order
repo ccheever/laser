@@ -23,4 +23,14 @@ diagnostics.lsrk
 demo.lsrk
 page.lsrk
 tables.lsrk
+rows.lsrk
 exports.lsrk
+vendor/base/checksum.lsrk
+vendor/gpu/wire.lsrk
+vendor/core/look_rows.lsrk
+queue.lsrk
+event.lsrk
+frame.lsrk
+physical.lsrk
+holding.lsrk
+packet.lsrk

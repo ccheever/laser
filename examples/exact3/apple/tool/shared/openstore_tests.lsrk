@@ -1,0 +1,41 @@
+from "types.lsrk" import AtStore
+from "store_rows.lsrk" import AtStoreTicket, at_store_row
+from "open_store.lsrk" import AtOpenStore, at_open_store_new, at_open_store_take, at_open_store_finish
+
+@export_abi
+pub fn test_at_store_skip_or_open() -> bool:
+	facets fuel
+	let none: u32=4294967295
+	let last: u32=4294967294
+	var stores: Arena[AtStore]=arena_new(0)
+	if not stores.push(at_store_row(root: last, bytes: 4)): return false
+	var bypass=at_open_store_new(generation: 1, fixture: false, exists: true, bypass: last)
+	if bypass.phase!=4 or bypass.value!=last or at_open_store_take(edit call: bypass)!=0: return false
+	var hit=at_open_store_new(generation: 2, fixture: true, exists: true, bypass: none)
+	if hit.phase!=5 or at_open_store_take(edit call: hit)!=0: return false
+	var call=at_open_store_new(generation: 4294967301, fixture: false, exists: false, bypass: none)
+	let ticket=AtStoreTicket(slot: 0, root: last)
+	if call.generation!=4294967301 or call.provider!=0 or call.phase!=0 or call.value!=none: return false
+	if at_open_store_finish(edit call:, generation: 4294967301, stores:, ticket:, error: none): return false
+	if at_open_store_take(edit call:)!=1 or call.phase!=1: return false
+	if at_open_store_take(edit call:)!=0: return false
+	if at_open_store_finish(edit call:, generation: 5, stores:, ticket:, error: none): return false
+	if at_open_store_finish(edit call:, generation: 4294967301, stores:, ticket: AtStoreTicket(slot: 1, root: last), error: none): return false
+	if at_open_store_finish(edit call:, generation: 4294967301, stores:, ticket: AtStoreTicket(slot: 0, root: 7), error: none): return false
+	if not at_open_store_finish(edit call:, generation: 4294967301, stores:, ticket:, error: none): return false
+	if at_open_store_finish(edit call:, generation: 4294967301, stores:, ticket:, error: last): return false
+	return call.phase==2 and call.value==0
+
+@export_abi
+pub fn test_at_store_unavailable() -> bool:
+	facets fuel
+	var stores: Arena[AtStore]=arena_new(0)
+	var call=at_open_store_new(generation: 6, fixture: true, exists: false, bypass: 4294967295)
+	if call.provider!=1: return false
+	var invalid=call
+	invalid.provider=2
+	if at_open_store_take(edit call: invalid)!=0 or invalid.phase!=0: return false
+	if at_open_store_take(edit call:)!=2: return false
+	let ticket=AtStoreTicket(slot: 4294967295, root: 0)
+	if not at_open_store_finish(edit call:, generation: 6, stores:, ticket:, error: 4294967294): return false
+	return call.phase==3 and call.value==4294967294 and at_open_store_take(edit call:)==0

@@ -1,0 +1,139 @@
+fn ah_transfer_test(edit st: Slice[u32],step: u32,result: i32) -> u32:
+	return ah_transfer_complete(edit st:,op:step,result:)
+
+@export_abi
+pub fn test_ah_loans_read() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	if ah_transfer_start(edit st:a.as_mut_slice(),tag:0,present:false,n:0)!=0: return false
+	if ah_transfer_start(edit st:a.as_mut_slice(),tag:1,present:false,n:0)!=1: return false
+	if ah_transfer_start(edit st:a.as_mut_slice(),tag:0,present:true,n:0)!=6: return false
+	if ah_transfer_test(edit st:a.as_mut_slice(),step:6,result:-1)!=0: return false
+	if ah_transfer_start(edit st:a.as_mut_slice(),tag:1,present:true,n:0)!=6: return false
+	if ah_transfer_test(edit st:a.as_mut_slice(),step:6,result:0)!=7: return false
+	if ah_transfer_test(edit st:a.as_mut_slice(),step:7,result:0)!=1: return false
+	if ah_transfer_start(edit st:a.as_mut_slice(),tag:1,present:true,n:0)!=6: return false
+	if ah_transfer_test(edit st:a.as_mut_slice(),step:6,result:3)!=7: return false
+	if ah_transfer_test(edit st:a.as_mut_slice(),step:7,result:0)!=8: return false
+	if ah_transfer_test(edit st:a.as_mut_slice(),step:8,result:0)!=12: return false
+	if ah_transfer_test(edit st:a.as_mut_slice(),step:12,result:1)!=0: return false
+	return a[0]==1 and a[1]==0 and a[2]==3 and a[3]==0 and a[4]==0
+
+@export_abi
+pub fn test_ah_loans_bytes() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	if ah_transfer_start(edit st:a.as_mut_slice(),tag:2,present:false,n:0)!=1: return false
+	for i in 0..<4:
+		if ah_transfer_start(edit st:a.as_mut_slice(),tag:2,present:true,n:0)!=6: return false
+		if i<2:
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:6,result:as_i32(i)-1)!=1: return false
+		else:
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:6,result:1)!=9: return false
+			if i==2:
+				if ah_transfer_test(edit st:a.as_mut_slice(),step:9,result:0)!=0: return false
+			else:
+				if ah_transfer_test(edit st:a.as_mut_slice(),step:9,result:1)!=10: return false
+				if ah_transfer_test(edit st:a.as_mut_slice(),step:10,result:1)!=2: return false
+	return true
+
+@export_abi
+pub fn test_ah_loans_words() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	if ah_transfer_start(edit st:a.as_mut_slice(),tag:3,present:false,n:2)!=4: return false
+	for i in 0..<4:
+		if ah_transfer_start(edit st:a.as_mut_slice(),tag:3,present:true,n:2)!=6: return false
+		if ah_transfer_test(edit st:a.as_mut_slice(),step:6,result:as_i32(i))!=7: return false
+		if i==0:
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:7,result:1)!=0: return false
+		else if i==2:
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:7,result:0)!=11: return false
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:11,result:1)!=12: return false
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:12,result:0)!=2: return false
+		else:
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:7,result:0)!=5: return false
+	return a[0]==3 and a[1]==5 and a[2]==3 and a[3]==2 and a[4]==0
+
+@export_abi
+pub fn test_ah_loans_write() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	for tag in 4..<7:
+		if ah_transfer_start(edit st:a.as_mut_slice(),tag:tag,present:false,n:0x80000000)!=3: return false
+	for i in 0..<2:
+		if ah_transfer_start(edit st:a.as_mut_slice(),tag:4,present:true,n:0x7fffffff)!=13: return false
+		if ah_transfer_test(edit st:a.as_mut_slice(),step:13,result:as_i32(i))!=2*i: return false
+		if ah_transfer_start(edit st:a.as_mut_slice(),tag:5,present:true,n:0)!=14: return false
+		if ah_transfer_test(edit st:a.as_mut_slice(),step:14,result:as_i32(i))!=2*i: return false
+	if ah_transfer_start(edit st:a.as_mut_slice(),tag:5,present:true,n:1)!=14: return false
+	if ah_transfer_test(edit st:a.as_mut_slice(),step:14,result:1)!=15: return false
+	return ah_transfer_test(edit st:a.as_mut_slice(),step:15,result:1)==2
+
+@export_abi
+pub fn test_ah_loans_items() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	for fault in 0..<7:
+		if ah_transfer_start(edit st:a.as_mut_slice(),tag:6,present:true,n:2)!=16: return false
+		if fault==0:
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:16,result:0)!=0: return false
+			continue
+		if ah_transfer_test(edit st:a.as_mut_slice(),step:16,result:1)!=17: return false
+		if fault==1:
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:17,result:0)!=0: return false
+			continue
+		if fault==2: a[2]=0
+		if fault==2:
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:17,result:1)!=2: return false
+			continue
+		if ah_transfer_test(edit st:a.as_mut_slice(),step:17,result:1)!=18: return false
+		if fault==3:
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:18,result:0)!=22: return false
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:22,result:0)!=0: return false
+			continue
+		if ah_transfer_test(edit st:a.as_mut_slice(),step:18,result:1)!=19: return false
+		if fault==4:
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:19,result:1)!=22: return false
+			continue
+		if ah_transfer_test(edit st:a.as_mut_slice(),step:19,result:0)!=20: return false
+		if ah_transfer_test(edit st:a.as_mut_slice(),step:20,result:0)!=21: return false
+		if fault==5:
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:21,result:1)!=23: return false
+			if ah_transfer_test(edit st:a.as_mut_slice(),step:23,result:0)!=0 or a[1]!=0: return false
+			continue
+		if ah_transfer_test(edit st:a.as_mut_slice(),step:21,result:0)!=18 or a[4]!=1: return false
+		if ah_transfer_test(edit st:a.as_mut_slice(),step:18,result:1)!=19: return false
+		if ah_transfer_test(edit st:a.as_mut_slice(),step:19,result:0)!=20: return false
+		if ah_transfer_test(edit st:a.as_mut_slice(),step:20,result:0)!=21: return false
+		if ah_transfer_test(edit st:a.as_mut_slice(),step:21,result:0)!=2: return false
+	return a[0]==6 and a[1]==2 and a[2]==2 and a[3]==2 and a[4]==2
+
+@export_abi
+pub fn test_ah_loans_invalid() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	var b: FixedArray[u32,4]=fixed_new()
+	if ah_transfer_start(edit st:a.as_mut_slice(),tag:7,present:false,n:0)!=0: return false
+	if ah_transfer_start(edit st:b.as_mut_slice(),tag:1,present:true,n:1)!=0: return false
+	b[1]=6
+	if ah_transfer_test(edit st:b.as_mut_slice(),step:6,result:2)!=0: return false
+	a[0]=7
+	a[1]=6
+	if ah_transfer_test(edit st:a.as_mut_slice(),step:6,result:2)!=0: return false
+	a[0]=1
+	if ah_transfer_test(edit st:a.as_mut_slice(),step:9,result:1)!=0 or a[1]!=6: return false
+	a[1]=24
+	if ah_transfer_test(edit st:a.as_mut_slice(),step:24,result:0)!=0 or a[1]!=24: return false
+	a[1]=5
+	if ah_transfer_test(edit st:a.as_mut_slice(),step:5,result:0)!=0 or a[1]!=5: return false
+	var s=ah_loan_create(kind:1,present:true,n:0)
+	if ah_loan_reply(edit s:,op:7,result:1)!=0 or s.step!=6: return false
+	s.step=5
+	if ah_loan_reply(edit s:,op:5,result:1)!=0 or s.step!=5: return false
+	s.step=24
+	return ah_loan_reply(edit s:,op:24,result:1)==0 and s.step==24
+
+@export_abi
+pub fn test_ah_loans_negative_words() -> bool:
+	var a: FixedArray[u32,5]=fixed_new()
+	if ah_transfer_start(edit st:a.as_mut_slice(),tag:3,present:true,n:0x80000000)!=6: return false
+	if ah_transfer_test(edit st:a.as_mut_slice(),step:6,result:-1)!=7: return false
+	if ah_transfer_test(edit st:a.as_mut_slice(),step:7,result:0)!=5: return false
+	if a[0]!=3 or a[1]!=5 or a[2]!=0xffffffff or a[3]!=0x80000000 or a[4]!=0: return false
+	if ah_transfer_start(edit st:a.as_mut_slice(),tag:1,present:true,n:0)!=6: return false
+	return ah_transfer_test(edit st:a.as_mut_slice(),step:6,result:-1)==0

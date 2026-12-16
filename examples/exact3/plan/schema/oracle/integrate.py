@@ -5,6 +5,17 @@ import os
 import re
 import shutil
 
+def declarations(original,modules=True):
+    # Keep only the argument types referenced by the two Rust companion APIs.
+    def part(a,b):
+        return original[original.index(a):original.index(b)]
+    shape=part('#[path = "build/check_code.rs"]','#[path = "build/collection.rs"]') if modules else ''
+    shape+=part('const LENT_TABLES','#[derive(Deserialize)]')
+    shape+='struct Schema { header: Vec<Field>, tables: Vec<Table> }\n'
+    shape+=part('struct Table {','struct Opcode {')
+    shape+=part('#[derive(Clone)]','fn parse_codec(')
+    return re.sub(r'(?m)^[ \t]*(?:#\[derive\(Deserialize\)\]|#\[serde\(.*\)\])\n','',shape)
+
 def integrate(run, work, rust, src):
     root=work/'workspace'
     root.mkdir()
@@ -15,15 +26,9 @@ def integrate(run, work, rust, src):
     shutil.copytree(rust/'plan',plan)
     adapter=src/'oracle/adapter'
     original=(plan/'build.rs').read_text()
-    shape=original[original.index('use serde'):original.index('fn parse_codec')]
-    shape=shape.replace('#[path = "build/rows.rs"]\nmod rows_code;','')
-    shape=re.sub(r'(?m)^[ \t]*(?:#\[derive\(Deserialize\)\]|#\[serde\(.*\)\]|use serde::Deserialize;)\n','',shape)
-    assert 'fn ' not in shape and 'Deserialize' not in shape and 'serde' not in shape
-    # Envelope and AccountOrigin both deserialize Vec<Field> from their
-    # separate collection.json. The format.json path only projects K tokens.
-    assert shape.count('struct Field {')==1
-    shape=shape.replace('struct Field {','#[derive(serde::Deserialize)]\nstruct Field {')
-    shape=shape.replace('{BTreeMap, BTreeSet}','BTreeMap').replace('use std::fmt::Write as _;\n','')
+    shape=declarations(original)
+    assert not re.search(r'serde|Deserialize|BTreeMap|sort\b|format!',shape+
+        (adapter/'build.rs').read_text()+(adapter/'projection.rs').read_text())
     shutil.copy(adapter/'projection.rs',plan)
     (plan/'shape.rs').write_text(shape)
     (plan/'build/rows.rs').unlink()

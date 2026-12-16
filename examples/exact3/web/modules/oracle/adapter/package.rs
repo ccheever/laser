@@ -20,7 +20,7 @@
                     };
                     let bytes=std::fs::read(&path).map_err(|e|format!("Package {pkg} web provider {}: {e}",path.display()))?;
                     let emitted=key(1,0).unwrap();
-                    assets.insert(emitted.clone(),bytes);
+                    crate::kw::publication::publish(assets,0,&emitted,&bytes);
                     loaders.insert(ext.to_owned(),emitted);
                 }
                 Err(n)=>panic!("unexpected package status {n}"),
@@ -33,7 +33,7 @@
                         let kind=if index==0{"web adapter"}else{"slice"};
                         let bytes=std::fs::read(&path).map_err(|e|format!("Package {pkg} {kind} {}: {e}",path.display()))?;
                         needs_auth_callback|=matches!(slug,"auth-session"|"oauth");
-                        assets.insert(asset,bytes);
+                        crate::kw::publication::publish(assets,0,&asset,&bytes);
                     }
                     loaders.insert(ext.to_owned(),entry);
                 }

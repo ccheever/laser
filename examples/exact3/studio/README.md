@@ -90,12 +90,40 @@ outside this protocol.
 Rust supplies storage for K's numbered slots and borrows. It holds the
 foreign API values including immutable descriptors, Made, the original
 revision string, errors, capability values, boxed Host and Arc callbacks.
-It converts these values and Debug fields, allocates the public return
+It converts these values, formats Record, Answered and Verdict with
+Rust Debug, allocates the public return
 objects, executes the requested filesystem, channel, thread and timer
 operations and supplies the external Contract transaction. The native
 ABI binds each operation at run time. No original Studio implementation
 is linked into the replacement library. The root Rust workspace is a
 reference. Only a scratch copy gets an adapter.
+
+## Supplemental development server comparison
+
+The [server package](server/coverage.csv) maintains the sole coverage
+row for studio/server/src/main.rs. Its implementation is independent.
+The comparison here adds no Rust lines or rungs to this port.
+The original dependent still runs unchanged against the K board.
+A separate copy of the binary substitutes these private functions.
+K borrows each UTF-8 input for one call and the caller owns the output.
+
+| Rust function | K counterpart |
+|---|---|
+| parse_content_length | studio_length, studio_http_status, studio_http_error |
+| strip_http_crlf | studio_line, studio_http_status, studio_http_error |
+| trim_http_ows | studio_ows |
+| is_header_token | studio_token |
+| is_safe_segment | studio_segment |
+| allowed_host, allowed_origin | studio_endpoint |
+| reason | studio_reason |
+| decode | studio_decode |
+
+The original request reader limits a line to 8 KiB. Length parsing
+validates the whole field before classifying 64-bit overflow or the
+4 MiB body limit. The path decoder uses two caller buffers and matches
+Rust's lossy UTF-8 replacement spans. Rust still handles CLI arguments,
+I/O, deadlines, request and authentication logic, JSON, board routing,
+the scheduler and serving site files. The binary has partial coverage.
 
 ## Reproduction
 
@@ -111,6 +139,7 @@ Its test modules are loaded directly from the reference copy.
 * `./check.sh build` assembles the native library with Lean without
   loading any Rust sources. RUST_TREE can be unset.
 * `./check.sh replay` checks committed cases with the native runner.
+  The replay-server mode selects just the K server cases.
   Run `kmutate FILE.lsrk --root . --run './check.sh replay'` from here.
 * `./check.sh` refreshes evidence under `$CARGO_TARGET_DIR/studio`.
   Leave that directory private to one run. The checked-in evidence and
@@ -122,12 +151,27 @@ Its test modules are loaded directly from the reference copy.
   selection. It verifies each response, alternates order after warmup and
   runs a second Rust control each round. Times include the boundary.
 
+On a loaded host the browser can miss the session's 15-second deadline.
+The optional launcher keeps the carrier's original arguments and uses
+software rendering with fewer background processes. To reproduce the
+browser environment used in the passing archive run, export STUDIO_HEADLESS
+with the absolute path of the Chromium headless shell and run these
+commands from Studio with a private target directory.
+
+```sh
+mkdir -p "$CARGO_TARGET_DIR"
+export CHROME="$CARGO_TARGET_DIR/launch-headless"
+clang oracle/launch-headless.c -o "$CHROME"
+./check.sh
+```
+
 ## Scope and test data
 
-The six implementation files contain 601 physical lines. The handwritten
-Rust carrier is 856 lines including build.rs. Other harness code comprises
-799 Rust lines, 530 Python lines, 44 JavaScript lines, four shell lines
-and 331 K lines of helpers and private tests. These counts exclude
+The seven implementation files contain 766 physical lines. The handwritten
+Rust carrier is 953 lines including build.rs and the 97-line server adapter.
+Other harness code comprises 1,083 Rust lines, 623 Python lines,
+44 JavaScript lines, four shell lines, 28 C lines and 373 K lines of
+helpers and private tests. These counts exclude
 generated bindings, vector data and unchanged vendor files. The two
 host interfaces use many different Rust variants. Their conversions make
 the carrier larger than the original source. The replacement keeps the
@@ -151,6 +195,13 @@ Traces also count the operation dispatches and returned calls to the
 constructor, board, worker and writer. Private word replays test the
 carrier protocol. They do not count as additional Rust clients.
 
+The server comparison uses 91 fixed and one million generated inputs.
+It checks each helper against the private Rust function, saves Rust
+answers and separately forces each adapter to return a stub result.
+Each stub must break the comparison. The original five server tests
+exercise eight of these functions in the replacement build. Their POST
+targets omit the path parameter needed to reach decode.
+
 Use one writer per target directory. For Chrome, set CHROME to a local
 executable or expose chrome-headless-shell on PATH. The runner also
 looks for installed Playwright headless shells. A short target path
@@ -163,6 +214,6 @@ in a Git archive on macOS arm64. The board library and board tests
 reached rung 3. The seven independent canvas fixtures are rung 2.
 Rust and K each passed 9 board tests. The dependent server passed
 5 tests. Each of the three Laser arms and WebAssembly ran
-193 saved tests. The [study](research.md) gives the scope of the
-live traces, earlier browser timeouts and separate benchmark and
+288 saved tests (223 suite and 65 archive). The [study](research.md) gives the scope of the
+live traces, earlier browser timeouts and Update 5 benchmark and
 [mutation sample](oracle/kmutate.tsv). Linux was not run here.

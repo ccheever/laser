@@ -1,6 +1,6 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_lines": {
@@ -23,22 +23,41 @@
     "apple/inputs/tests/turn_retention.rs": 461
   },
   "rung1": {
-    "verified_fns": 75,
-    "total_fns": 97,
-    "lean_approved_sites": 179,
-    "lean_total_sites": 294,
-    "residual": 115,
+    "verified_fns": 81,
+    "total_fns": 111,
+    "lean_approved_sites": 269,
+    "lean_total_sites": 422,
+    "residual": 153,
+    "graph": {
+      "approved": 284,
+      "sites": 446,
+      "residual": 162
+    },
     "json": {
-      "approved": 921,
+      "approved": 922,
       "total": 1597,
-      "residual": 676
+      "residual": 675
     }
   },
   "rung2": {
     "private_observations": 291,
     "isolated_rust": 50,
-    "three_arm": 348,
-    "wasm": 348,
+    "three_arm": 350,
+    "wasm": 350,
+    "records": {
+      "leases": 21,
+      "carrier": 147,
+      "errors": 1322,
+      "collections": 38,
+      "names": 35
+    },
+    "native_records": {
+      "table_rounds": 100000,
+      "clock_samples": 2662,
+      "deadlines": 1331
+    },
+    "identifier_frames": 100000,
+    "route_batches": 50000,
     "json": {
       "three_arm": 54,
       "wasm": 54
@@ -48,61 +67,91 @@
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "1cec7fe30e9377ec82cfd4424b8701448c69b3576a58f5d8dd5fceade5d0bba5",
+        "recorded": true
       },
       "captured.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "94da8606120539fb46a11438cceddcac5f9021037cbe980900a615d0bedd081f",
+        "recorded": true
       },
       "worker.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "3c524f4cde8514cb5f7b8469a83d115f06b80ebc7eefa533bdb2462a341823ca",
+        "recorded": true
       },
       "worker_carrier.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "3eec6baf290d4ecc7067e07ce0c494d042792d2208c4181653bd03a7c07a71f9",
+        "recorded": true
       },
       "worker_commands.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "6d73c9210a44a10855121c989729f4f1e75e08fae9937901a3e6aecadd14848e",
+        "recorded": true
       },
       "worker_haptics.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "de9ce37049267dee3cad8fe7e74317bdcb0fa0ee6904d8f2e2b8945316282f0e",
+        "recorded": true
       },
       "worker_mac.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "ea9d98a13dd0cc350527975f940279e0e530e50aa8acdd1d32bffa6057904139",
+        "recorded": true
       },
       "worker_modules.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "6a060c29c1e0231e834145d2335b6a3b948171a11e39b926f5ba7ba254999d4d",
+        "recorded": true
       },
       "lifecycle.lsrk": {
         "tried": 40,
         "refused": 40,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "df5b8315dcdc262a2238fe83be424e295ffa8969eb41be551ba87745e2d1f585",
+        "recorded": true
       },
       "worker_lock.lsrk": {
         "tried": 11,
         "refused": 11,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "836fee6ff7328fcbea03ed2a35f488a7aaf0369c0ac53230f970ee39aa18d011",
+        "recorded": true
       },
       "fixture.lsrk": {
         "tried": 40,
@@ -114,7 +163,10 @@
             "was": "n<0",
             "became": "false"
           }
-        ]
+        ],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "c3552608e175c83b96529d68a9d2be960f092907925abfa5b3bb2a707b56bf82",
+        "recorded": true
       },
       "debug.lsrk": {
         "tried": 40,
@@ -131,16 +183,146 @@
             "was": "<",
             "became": "<="
           }
-        ]
+        ],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "8662abde3f06f587d7b591e96df1093d3eb372c039522114fd809aeb4675dd16",
+        "recorded": true
       },
       "location.lsrk": {
         "tried": 10,
         "refused": 10,
         "equivalent": 0,
-        "sites": []
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "b37377f96e49f31dad32c1985229a3867987fad553118b310abf7bb915f02d8e",
+        "recorded": true
+      },
+      "state/leases.lsrk": {
+        "tried": 40,
+        "refused": 38,
+        "equivalent": 2,
+        "sites": [
+          {
+            "line": 6,
+            "was": "3",
+            "became": "2"
+          },
+          {
+            "line": 33,
+            "was": "finish",
+            "became": "true"
+          }
+        ],
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "24dbdbbc9b348a8369f49b461f3388ef9a9a5c7072401e1707992d04cac30964",
+        "recorded": false
+      },
+      "state/carrier.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "d41c0cdee3baf094e0531994bd911330facb2eb50171fb1be73d6946eec4469a",
+        "recorded": true
+      },
+      "state/errors.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "21b918729bb72abb04da12bdaa9fcc92f24ffffb29f1d3b505cecccdff9c289a",
+        "recorded": true
+      },
+      "state/maps.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "b749883620c7ad8b1776150671f62319fbb2c7a8692ffd2a0fc170ace3b115d6",
+        "recorded": true
+      },
+      "state/collections.lsrk": {
+        "tried": 28,
+        "refused": 27,
+        "equivalent": 1,
+        "sites": [
+          {
+            "line": 10,
+            "was": "2",
+            "became": "3"
+          }
+        ],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "0005d5907cd2946d7e79f720584786596bd70a558bae5e73338f6844911f0bf6",
+        "recorded": true
+      },
+      "state/names.lsrk": {
+        "tried": 40,
+        "refused": 40,
+        "equivalent": 0,
+        "sites": [],
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "8fd5f39daae567f2708b44dcc4cdeaa48149c43d65ae5b2259619d893be5aaf5",
+        "recorded": true
       }
     },
     "linked_rust": 50,
+    "module_transitions": 100000,
+    "canvas": {
+      "interval": {
+        "traces": 4184,
+        "bypasses": [
+          "exact_session_scrolled",
+          "exact_session_scroll_quiet",
+          "exact_session_scroll_interactive",
+          "exact_session_take_renewed",
+          "exact_session_live_clock",
+          "exact_session_wake",
+          "exact_session_deadline",
+          "arm"
+        ],
+        "observed": [
+          "ai_arm",
+          "ai_clock",
+          "ai_diagnostic",
+          "ai_interval",
+          "ai_issue",
+          "ai_next",
+          "ai_session",
+          "ea_scroll"
+        ]
+      },
+      "seek": {
+        "traces": 4184,
+        "bypasses": [
+          "exact_session_scrolled",
+          "exact_session_scroll_quiet",
+          "exact_session_scroll_interactive",
+          "exact_session_take_renewed",
+          "exact_session_live_clock",
+          "run_canvas_turn",
+          "exact_canvas_wake",
+          "exact_canvas_deadline",
+          "arm"
+        ],
+        "observed": [
+          "ai_arm",
+          "ai_clock",
+          "ai_diagnostic",
+          "ai_issue",
+          "ai_next",
+          "ai_ran",
+          "ai_recorded",
+          "ai_session",
+          "ai_turn",
+          "ai_wake",
+          "ea_scroll"
+        ]
+      }
+    },
     "generated": {
       "documents": 1000017,
       "accepted": 134686,
@@ -175,9 +357,28 @@
       "location.lsrk": [
         "ai_location"
       ],
+      "carrier.lsrk": [
+        "ai_abort_next",
+        "ai_route"
+      ],
+      "collections.lsrk": [
+        "ai_pending_edits",
+        "ai_table_get",
+        "ai_table_put",
+        "ai_table_remove"
+      ],
+      "errors.lsrk": [
+        "ai_diagnostic"
+      ],
+      "leases.lsrk": [],
+      "maps.lsrk": [],
+      "names.lsrk": [
+        "ai_project_names",
+        "ai_store_name"
+      ],
+      "rows.lsrk": [],
       "worker.lsrk": [
         "ai_after_scroll",
-        "ai_edit",
         "ai_height",
         "ai_input",
         "ai_measure",
@@ -195,7 +396,6 @@
         "ai_delivery",
         "ai_kept",
         "ai_poll",
-        "ai_retire",
         "ai_retry",
         "ai_wake_reply"
       ],
@@ -222,8 +422,6 @@
         "ai_field_settled",
         "ai_identifiers",
         "ai_key",
-        "ai_prefix",
-        "ai_projection",
         "ai_ready",
         "ai_recovery"
       ],
@@ -249,12 +447,32 @@
       ],
       "lifecycle.lsrk": [],
       "location.lsrk": [],
-      "worker.lsrk": [],
-      "worker_carrier.lsrk": [],
+      "carrier.lsrk": [],
+      "collections.lsrk": [],
+      "errors.lsrk": [],
+      "leases.lsrk": [
+        "ai_reply_module",
+        "ai_start_module"
+      ],
+      "maps.lsrk": [
+        "ai_delete",
+        "ai_lower",
+        "ai_put"
+      ],
+      "names.lsrk": [],
+      "rows.lsrk": [],
+      "worker.lsrk": [
+        "ai_edit"
+      ],
+      "worker_carrier.lsrk": [
+        "ai_retire"
+      ],
       "worker_commands.lsrk": [],
       "worker_haptics.lsrk": [],
       "worker_lock.lsrk": [],
       "worker_mac.lsrk": [
+        "ai_prefix",
+        "ai_projection",
         "ai_reader",
         "ai_reader_since",
         "ai_window"
@@ -358,18 +576,21 @@
           "ai_haptics",
           "ai_measure",
           "ai_nodes",
-          "ai_prefix",
           "ai_progress",
-          "ai_projection",
+          "ai_project_names",
           "ai_publish",
           "ai_queue_size",
           "ai_recovery",
           "ai_sample",
+          "ai_store_name",
+          "ai_table_put",
+          "ai_table_remove",
           "ai_token",
           "ai_woken"
         ],
         "tests::a_press_aborted_in_the_wake_drain_leaves_no_queued_wake": [
           "ai_arm",
+          "ai_diagnostic",
           "ai_issue",
           "ai_post_shown",
           "ai_ran",
@@ -417,6 +638,7 @@
         ],
         "tests::the_wake_exports_refuse_early_and_ask_once": [
           "ai_arm",
+          "ai_diagnostic",
           "ai_issue",
           "ai_ran",
           "ai_recorded",
@@ -470,12 +692,13 @@
           "ai_height",
           "ai_notification",
           "ai_notify",
+          "ai_pending_edits",
           "ai_plan",
           "ai_publish",
-          "ai_retire",
           "ai_retry",
+          "ai_route",
           "ai_scroll",
-          "ai_wait",
+          "ai_table_get",
           "ea_scroll"
         ],
         "worker::worker_tests::carrier_open_kept_strips_per_app_url_scheme": [
@@ -496,11 +719,14 @@
           "ai_height",
           "ai_notification",
           "ai_notify",
+          "ai_pending_edits",
           "ai_plan",
           "ai_publish",
-          "ai_retire",
           "ai_retry",
+          "ai_route",
           "ai_scroll",
+          "ai_table_get",
+          "ai_table_put",
           "ai_wait",
           "ea_scroll"
         ],
@@ -510,10 +736,11 @@
           "ai_identifiers",
           "ai_next",
           "ai_notify",
+          "ai_pending_edits",
           "ai_plan",
           "ai_publish",
-          "ai_retire",
-          "ai_retry"
+          "ai_retry",
+          "ai_route"
         ],
         "worker::worker_tests::published_identifiers_follow_names_across_display_updates": [
           "ai_callback",
@@ -523,10 +750,11 @@
           "ai_next",
           "ai_notification",
           "ai_notify",
+          "ai_pending_edits",
           "ai_plan",
           "ai_publish",
-          "ai_retire",
           "ai_retry",
+          "ai_route",
           "ai_signal"
         ],
         "worker::worker_tests::quiet_key_completion_only_wakes_a_registered_waiter": [
@@ -540,12 +768,14 @@
           "ai_height",
           "ai_notification",
           "ai_notify",
+          "ai_pending_edits",
           "ai_plan",
           "ai_publish",
-          "ai_retire",
-          "ai_retry"
+          "ai_retry",
+          "ai_route"
         ],
         "worker::worker_tests::worker_carrier_polls_delivers_and_persists_kept_answers": [
+          "ai_abort_next",
           "ai_callback",
           "ai_delivery",
           "ai_height",
@@ -553,26 +783,29 @@
           "ai_location",
           "ai_notification",
           "ai_notify",
+          "ai_pending_edits",
           "ai_plan",
           "ai_poll",
           "ai_publish",
-          "ai_retire",
-          "ai_retry"
+          "ai_retry",
+          "ai_route"
         ],
         "worker::worker_tests::worker_delivers_press_and_text_inputs_with_shown_identity": [
           "ai_callback",
-          "ai_edit",
           "ai_field_settled",
           "ai_height",
           "ai_input",
           "ai_notification",
           "ai_notify",
+          "ai_pending_edits",
           "ai_plan",
           "ai_publish",
           "ai_ready",
-          "ai_retire",
           "ai_retry",
-          "ai_signal"
+          "ai_route",
+          "ai_signal",
+          "ai_table_get",
+          "ai_table_put"
         ],
         "worker::worker_tests::worker_scroll_nodes_follow_replacements_and_flag_changes": [
           "ai_nodes"
@@ -582,10 +815,11 @@
           "ai_height",
           "ai_notification",
           "ai_notify",
+          "ai_pending_edits",
           "ai_plan",
           "ai_publish",
-          "ai_retire",
           "ai_retry",
+          "ai_route",
           "ai_wait"
         ],
         "worker::worker_tests::worker_timer_wake_survives_epoch_alignment_and_concurrent_events": [
@@ -598,10 +832,11 @@
           "ai_notification",
           "ai_notify",
           "ai_origin",
+          "ai_pending_edits",
           "ai_plan",
           "ai_publish",
-          "ai_retire",
           "ai_retry",
+          "ai_route",
           "ai_signal",
           "ai_token",
           "ai_translate",
@@ -616,10 +851,11 @@
           "ai_next",
           "ai_notification",
           "ai_notify",
+          "ai_pending_edits",
           "ai_plan",
           "ai_publish",
-          "ai_retire",
           "ai_retry",
+          "ai_route",
           "ai_signal",
           "ai_take"
         ],
@@ -632,10 +868,11 @@
           "ai_next",
           "ai_notification",
           "ai_notify",
+          "ai_pending_edits",
           "ai_plan",
           "ai_publish",
-          "ai_retire",
           "ai_retry",
+          "ai_route",
           "ai_signal",
           "ai_take"
         ]
@@ -736,30 +973,56 @@
       "$BUILD/arm",
       "rustc --edition=2021 $BUILD/edge.rs -o $BUILD/edge",
       "$BUILD/edge",
-      "$LASER test $BUILD/cases.lsrk",
+      "$LASER test $BUILD/cases.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $BUILD/cases.lsrk --release --lean --target=wasm32 -o $BUILD/cases.wasm",
       "node oracle/wasm.js $BUILD/cases.wasm",
-      "$LASER test $BUILD/fixture_cases.lsrk",
+      "node oracle/leases.js $BUILD/cases.wasm",
+      "node oracle/carrier.js $BUILD/cases.wasm",
+      "node oracle/errors.js $BUILD/cases.wasm",
+      "node oracle/rows.js $BUILD/cases.wasm",
+      "node oracle/names.js $BUILD/cases.wasm",
+      "rustc --edition=2021 -O $BUILD/tables.rs -L $BUILD -lstatic=inputs -o $BUILD/tables",
+      "$BUILD/tables",
+      "rustc --edition=2021 -O $BUILD/projection.rs -L $BUILD -lstatic=inputs -o $BUILD/projection",
+      "$BUILD/projection",
+      "rustc --edition=2021 -O --cfg exact_mac_modules --cfg exact_mac_calls $BUILD/routes.rs -L $BUILD -lstatic=inputs -o $BUILD/routes",
+      "$BUILD/routes",
+      "$LASER test $BUILD/fixture_cases.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $BUILD/fixture_cases.lsrk --target=wasm32 --lean --release -o $BUILD/fixture.wasm",
       "node oracle/wasm.js $BUILD/fixture.wasm",
       "rustc --version",
-      "kmutate entries.lsrk --root . --run ./check.sh mutant entries.lsrk --seed 1 --out $BUILD/entries.lsrk.tsv",
-      "kmutate captured.lsrk --root . --run ./check.sh mutant captured.lsrk --seed 1 --out $BUILD/captured.lsrk.tsv",
-      "kmutate worker.lsrk --root . --run ./check.sh mutant worker.lsrk --seed 1 --out $BUILD/worker.lsrk.tsv",
-      "kmutate worker_carrier.lsrk --root . --run ./check.sh mutant worker_carrier.lsrk --seed 1 --out $BUILD/worker_carrier.lsrk.tsv",
-      "kmutate worker_commands.lsrk --root . --run ./check.sh mutant worker_commands.lsrk --seed 1 --out $BUILD/worker_commands.lsrk.tsv",
-      "kmutate worker_haptics.lsrk --root . --run ./check.sh mutant worker_haptics.lsrk --seed 1 --out $BUILD/worker_haptics.lsrk.tsv",
-      "kmutate worker_mac.lsrk --root . --run ./check.sh mutant worker_mac.lsrk --seed 1 --out $BUILD/worker_mac.lsrk.tsv",
-      "kmutate worker_modules.lsrk --root . --run ./check.sh mutant worker_modules.lsrk --seed 1 --out $BUILD/worker_modules.lsrk.tsv",
-      "kmutate lifecycle.lsrk --root . --run ./check.sh mutant lifecycle.lsrk --seed 1 --out $BUILD/lifecycle.lsrk.tsv",
-      "kmutate worker_lock.lsrk --root . --run ./check.sh mutant worker_lock.lsrk --seed 1 --out $BUILD/worker_lock.lsrk.tsv",
-      "kmutate fixture.lsrk --root . --run ./check.sh mutant fixture.lsrk --seed 1 --out $BUILD/fixture.lsrk.tsv",
-      "kmutate debug.lsrk --root . --run ./check.sh mutant debug.lsrk --seed 1 --out $BUILD/debug.lsrk.tsv",
-      "kmutate location.lsrk --root . --run ./check.sh mutant location.lsrk --seed 1 --out $BUILD/location.lsrk.tsv",
+      "kmutate state/leases.lsrk --root . --run ./check.sh mutant state/leases.lsrk --seed 1 --out $BUILD/state/leases.lsrk.tsv",
       "cargo test --offline --locked --no-run --message-format=json -p exact-apple-inputs",
       "rustc --edition=2021 --cfg linked $BUILD/arm.rs --extern exact_apple_inputs=<cargo-artifact> --extern exact_engine_api=<cargo-artifact> -o $BUILD/linked (dependency directories from Cargo JSON)",
       "$BUILD/linked",
       "cargo test --offline --locked --no-run --message-format=json -p exact-apple-inputs",
+      "rustc --edition=2021 -O --extern exact_engine_api=<cargo-artifact> $BUILD/leases.rs -L $BUILD -lstatic=inputs -o $BUILD/leases (dependency directories from Cargo JSON)",
+      "$BUILD/leases",
+      "rustc --edition=2021 --cfg exact_apple_canvas -L $BUILD $BUILD/canvas.rs --extern exact_engine_api=<cargo-artifact> --extern exact_scene=<cargo-artifact> -o $BUILD/canvas_intervalFalse (dependency directories from Cargo JSON)",
+      "$BUILD/canvas_intervalFalse",
+      "rustc --edition=2021 --cfg exact_apple_canvas -L $BUILD $BUILD/canvas.rs --extern exact_engine_api=<cargo-artifact> --extern exact_scene=<cargo-artifact> --cfg mixed -lstatic=inputs -lstatic=fixture -o $BUILD/canvas_intervalTrue (dependency directories from Cargo JSON)",
+      "$BUILD/canvas_intervalTrue",
+      "$BUILD/canvas_intervalTrue exact_session_scrolled",
+      "$BUILD/canvas_intervalTrue exact_session_scroll_quiet",
+      "$BUILD/canvas_intervalTrue exact_session_scroll_interactive",
+      "$BUILD/canvas_intervalTrue exact_session_take_renewed",
+      "$BUILD/canvas_intervalTrue exact_session_live_clock",
+      "$BUILD/canvas_intervalTrue exact_session_wake",
+      "$BUILD/canvas_intervalTrue exact_session_deadline",
+      "$BUILD/canvas_intervalTrue arm",
+      "rustc --edition=2021 --cfg exact_apple_canvas -L $BUILD $BUILD/canvas.rs --cfg exact_canvas_seek --extern exact_engine_api=<cargo-artifact> --extern exact_scene=<cargo-artifact> -o $BUILD/canvas_seekFalse (dependency directories from Cargo JSON)",
+      "$BUILD/canvas_seekFalse",
+      "rustc --edition=2021 --cfg exact_apple_canvas -L $BUILD $BUILD/canvas.rs --cfg exact_canvas_seek --extern exact_engine_api=<cargo-artifact> --extern exact_scene=<cargo-artifact> --cfg mixed -lstatic=inputs -lstatic=fixture -o $BUILD/canvas_seekTrue (dependency directories from Cargo JSON)",
+      "$BUILD/canvas_seekTrue",
+      "$BUILD/canvas_seekTrue exact_session_scrolled",
+      "$BUILD/canvas_seekTrue exact_session_scroll_quiet",
+      "$BUILD/canvas_seekTrue exact_session_scroll_interactive",
+      "$BUILD/canvas_seekTrue exact_session_take_renewed",
+      "$BUILD/canvas_seekTrue exact_session_live_clock",
+      "$BUILD/canvas_seekTrue run_canvas_turn",
+      "$BUILD/canvas_seekTrue exact_canvas_wake",
+      "$BUILD/canvas_seekTrue exact_canvas_deadline",
+      "$BUILD/canvas_seekTrue arm",
       "rustc --extern exact_model=<cargo-artifact> --edition=2021 --cfg linked -O $BUILD/query.rs -L $BUILD -lstatic=fixture -lstatic=inputs --extern serde_json=<cargo-artifact> --extern exact_apple_session=<cargo-artifact> --extern exact_engine_api=<cargo-artifact> --extern exact_loader=<cargo-artifact> -o $BUILD/query (dependency directories from Cargo JSON)",
       "$BUILD/query debug",
       "$BUILD/query 0",

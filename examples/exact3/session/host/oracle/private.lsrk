@@ -646,3 +646,18 @@ pub fn test_host_reply_verb() -> bool:
 	if host_verb(tag: 13, property: false, edit dst: dst.as_mut_slice().take_mut(5))!=-1: return false
 	if host_verb(tag: 13, property: false, edit dst: dst.as_mut_slice())!=6: return false
 	return dst.as_slice().eq_at(0,b"answer")
+
+pub fn test_host_work_tag_and_stack_limits() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 16]=fixed_new()
+	if host_work(src: b"\x0c", edit dst: buf.as_mut_slice())!=-2: return false
+	if host_work(src: b"\x08\x00\x00\x0a", edit dst: buf.as_mut_slice())!=-2: return false
+	if host_work(src: b"\x07\x09", edit dst: buf.as_mut_slice().take_mut(0))!=-1: return false
+	return host_work(src: b"\x07\x09", edit dst: buf.as_mut_slice().take_mut(2))==2
+
+pub fn test_host_work_string_length() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 16]=fixed_new()
+	if host_work(src: b"\x06\x02\x00\x00\x00a", edit dst: dst.as_mut_slice())!=-2: return false
+	if host_work(src: b"\x06\x01\x00\x00\x00a", edit dst: dst.as_mut_slice())!=3: return false
+	return dst.as_slice().eq_at(0,b"\"a\"")

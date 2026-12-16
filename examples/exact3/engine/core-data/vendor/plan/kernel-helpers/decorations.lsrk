@@ -6,7 +6,7 @@ pub fn kh_decode(s: Slice[u8], edit j: Slice[u32], edit d: Slice[u8], edit dst: 
 	if d.len<s.len or j.len/12<s.len+2: return as_u64(KH_NO)
 	if not base_accept(s): return 0x100000000
 	var doc=gr_doc()
-	let root=gr_json(s:,edit j:,edit d:,edit doc:)
+	let root=kh_json(s:,edit j:,edit d:,edit doc:)
 	if root==0: return 0x100000000
 	let a=gr_field(j:,d:,i:root,key:b"value")
 	if j[a]!=3: return 0x200000000
@@ -122,7 +122,7 @@ pub fn kh_style_table(s: Slice[u8], reply: u32, edit j: Slice[u32], edit d: Slic
 	if reply==0:
 		if not base_accept(s): return 1
 		var doc=gr_doc()
-		let root=gr_json(s:,edit j:,edit d:,edit doc:)
+		let root=kh_json(s:,edit j:,edit d:,edit doc:)
 		if root==0 or j[root]!=1: return 1
 		j[1]=j[root+2]
 		j[2]=j[j[1]+2]
@@ -179,7 +179,7 @@ pub fn kh_map_error(s: Slice[u8], edit j: Slice[u32], edit d: Slice[u8], edit ds
 			else if s[at]==102: end=at+5
 			else: end=gr_json_number(s:,start:at,edit doc:)
 			if end==0 or end>s.len: return kh_syntax(s:,edit j:,edit d:,edit dst:)
-			let i=gr_json(s:s.take(end),edit j:,edit d:,edit doc:)
+			let i=kh_json(s:s.take(end),edit j:,edit d:,edit doc:)
 			if i==0: return kh_syntax(s:,edit j:,edit d:,edit dst:)
 			if j[i]==7: n=gr_put(edit dst:,p:n,s: b"null")
 			else:

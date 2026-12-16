@@ -1,7 +1,7 @@
 // A session lends its last published image and a disjoint destination.
 // Each pair holds a byte key and an opaque payload. Keys sort by bytes.
 // op 0 upsert, 1 remove, 2 fetch, 3 keys, 4 append, 5 drain, 6 first key,
-// 7 append to lossless queue, 8 reset, 9 values, 10 pop front.
+// 7 append to lossless queue, 8 reset, 9 values, 10 pop front, 11 project sorted defaults.
 // -3 is absent. Overflow is sticky and cannot publish a partial batch.
 @export_abi
 pub fn db_table(op: u32, old, key, value: Slice[u8], edit dst: Slice[u8]) -> i64:
@@ -10,6 +10,7 @@ pub fn db_table(op: u32, old, key, value: Slice[u8], edit dst: Slice[u8]) -> i64
   if old.len==1 and old[0]==255:
     return db_text(s: b"\xff", edit dst:)
   var p: u32=0
+  if op==11: p=db_append(edit dst:, p:, value: b"{")
   var at: u32=0
   var count: u32=0
   var inserted=false
@@ -24,6 +25,11 @@ pub fn db_table(op: u32, old, key, value: Slice[u8], edit dst: Slice[u8]) -> i64
     if m>old.len-data-4: return -2
     let end=data+4+m
     let cmp=base_compare(a: item, b: key)
+    if op==11:
+      if count>0: p=db_append(edit dst:, p:, value: b",")
+      p=db_quoted(s: old, at:, edit dst:, p:)
+      p=db_append(edit dst:, p:, value: b":")
+      p=db_copy(edit dst:, p:, s: old, at: data)
     if op==6: return db_text(s: item, edit dst:)
     if op==2 and cmp==0: return db_text(s: old.tail(data+4).take(m), edit dst:)
     if op==3: p=db_put(edit dst:, p:, value: item)
@@ -43,4 +49,5 @@ pub fn db_table(op: u32, old, key, value: Slice[u8], edit dst: Slice[u8]) -> i64
   if op==4 or op==7 or (op==0 and not inserted):
     p=db_put(edit dst:, p:, value: key)
     p=db_put(edit dst:, p:, value:)
+  if op==11: p=db_append(edit dst:, p:, value: b"}")
   return db_size(p)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+save.lsrk	15	1	false	true	refused	2	if dst.len<24: return false
+save.lsrk	15	1	dst.len<24	true	refused	3	if dst.len<24: return false
+save.lsrk	20	1	true	false	refused	3	return true
+save.lsrk	33	1	pair!=(end<line.len)	true	refused	3	if pair!=(end<line.len): return ga_none()
+save.lsrk	33	1	<	<=	refused	2	if pair!=(end<line.len): return ga_none()
+save.lsrk	35	1	false	true	refused	2	if base_integer(s: line.take(end), is_signed: false, edit dst: tmp.as_mut_slice())!=0: return ga_none()
+save.lsrk	35	1	!=	==	refused	2	if base_integer(s: line.take(end), is_signed: false, edit dst: tmp.as_mut_slice())!=0: return ga_none()
+save.lsrk	35	1	base_integer(s: line.take(end), is_signed: false, edit dst: tmp.as_mut_slice())!=0	true	refused	2	if base_integer(s: line.take(end), is_signed: false, edit dst: tmp.as_mut_slice())!=0: return ga_none()
+save.lsrk	38	1	pair	true	refused	3	if pair:
+save.lsrk	38	1	pair	false	refused	2	if pair:
+save.lsrk	39	1	base_integer(s: line.tail(end+1), is_signed: false, edit dst: tmp.as_mut_slice())!=0	false	refused	3	if base_integer(s: line.tail(end+1), is_signed: false, edit dst: tmp.as_mut_slice())!=0: return ga_none()
+save.lsrk	39	1	base_integer(s: line.tail(end+1), is_signed: false, edit dst: tmp.as_mut_slice())!=0	true	refused	2	if base_integer(s: line.tail(end+1), is_signed: false, edit dst: tmp.as_mut_slice())!=0: return ga_none()
+save.lsrk	44	1	not	(removed)	refused	3	if not right.valid: return left.valid
+save.lsrk	45	1	left.mount!=right.mount	false	refused	2	if left.mount!=right.mount: return left.mount>right.mount
+save.lsrk	60	1	s.mode==1	true	refused	3	if s.mode==1: s.request=9
+save.lsrk	63	1	ga_newer(left: s.offer, right: s.latest)	true	refused	2	if ga_newer(left: s.offer, right: s.latest): s.request=13
+save.lsrk	63	1	ga_newer(left: s.offer, right: s.latest)	false	refused	3	if ga_newer(left: s.offer, right: s.latest): s.request=13
+save.lsrk	77	1	reply==2	true	refused	2	if reply==2:
+save.lsrk	77	1	==	!=	refused	2	if reply==2:
+save.lsrk	80	1	==	!=	refused	3	if q==17: s.request=1
+save.lsrk	84	1	q==2	true	refused	2	else if q==2:
+save.lsrk	85	1	reply==0 and not value.valid	false	refused	2	if reply==0 and not value.valid:
+save.lsrk	85	1	reply==0 and not value.valid	true	refused	2	if reply==0 and not value.valid:
+save.lsrk	90	1	q==3	false	refused	2	else if q==3:
+save.lsrk	101	1	q==4	false	refused	2	else if q==4:
+save.lsrk	101	1	q==4	true	refused	2	else if q==4:
+save.lsrk	102	1	==	!=	refused	2	if reply==1: return ga_persisted(s)
+save.lsrk	104	1	not s.latest.valid	true	refused	2	if not s.latest.valid:
+save.lsrk	104	1	not s.latest.valid	false	refused	2	if not s.latest.valid:
+save.lsrk	105	1	true	false	refused	2	s.latest=GaSeq(mount: 0, serial: 0, valid: true)
+save.lsrk	107	1	==	!=	refused	2	else if q==5: s.request=6
+save.lsrk	109	1	q==18	false	refused	2	else if q==18: s.request=7
+save.lsrk	109	1	q==18	true	refused	2	else if q==18: s.request=7
+save.lsrk	110	1	==	!=	refused	3	else if q==7: s.request=8
+save.lsrk	110	1	q==7	true	refused	3	else if q==7: s.request=8
+save.lsrk	111	1	q==8	true	refused	2	else if q==8: return ga_persisted(s)
+save.lsrk	113	1	q==10	false	refused	2	else if q==10:
+save.lsrk	114	1	reply==0 and not value.valid	true	refused	3	if reply==0 and not value.valid:
+save.lsrk	118	1	>	>=	SURVIVED	2	if value.mount>highest: highest=value.mount
+save.lsrk	126	1	q==14	false	refused	2	else if q==14:

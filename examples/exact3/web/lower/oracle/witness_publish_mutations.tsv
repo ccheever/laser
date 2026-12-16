@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+witness_publish.lsrk	3	1	<	<=	refused	20	if kept.len<slots.len/2 or spans.len<strings.len: return -1
+witness_publish.lsrk	7	1	<	<=	refused	27	if web_lower_put(edit dst: pool, pos: 0, s: text)<0: return -1
+witness_publish.lsrk	18	1	!=	==	refused	23	if candidates.len%5!=0 or strings.len%2!=0 or derives>count or slots.len%2!=0 or digest.len!=64: return -3
+witness_publish.lsrk	18	1	or	and	refused	32	if candidates.len%5!=0 or strings.len%2!=0 or derives>count or slots.len%2!=0 or digest.len!=64: return -3
+witness_publish.lsrk	19	1	web_lower_prepare_publish(text:, strings:, slots:, edit spans:, edit pool:, edit kept:)<0	true	refused	29	if web_lower_prepare_publish(text:, strings:, slots:, edit spans:, edit pool:, edit kept:)<0: return -1
+witness_publish.lsrk	42	1	n<0	false	refused	30	if n<0: continue
+witness_publish.lsrk	44	1	<	<=	SURVIVED	20	if size<0: return size
+witness_publish.lsrk	48	1	<	<=	SURVIVED	22	if web_lower_put(edit dst:, pos: 0, s: digest)<0: return -1

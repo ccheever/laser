@@ -1,0 +1,53 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "a79b7fd96debba709d6079f80130bb2df9338946e405e2948bcb8d3c8ab1be97",
+  "linked_sha256": "93ea848f227a1f4381607979560a873165187e839ebb09a079d9a93fc75bab3d",
+  "commands": [
+    "$CARGO_TARGET_DIR/debug/exact-apple-tool prebuild device",
+    "$NATIVE_INPUT_LINKS_BINARY --ignored --test-threads=1"
+  ],
+  "launcher": "Bash with matching publisher and test environments. Reproduce with ./oracle/device.sh after ./check.sh.",
+  "output": "running 1 test\ntest control_readers_link_by_use ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1261.39s",
+  "products": {
+    "device-apple-images-release": {
+      "bytes": 4096281,
+      "sha256": "7d9271b98beca8816483d5eab5e99d530066057b8d1cdb55f356f39d9f475fd9"
+    },
+    "device-apple-list-release": {
+      "bytes": 3961861,
+      "sha256": "789ed5e99a62dfaf1f90cce27853ef7021a71b68511a683511d6f461cfc125f1"
+    },
+    "device-apple-navigation-release": {
+      "bytes": 4964093,
+      "sha256": "f37e6391d9e3f8b5f0ea662d8517d8a9d4e8a570bf98a87b22e1017cd27de504"
+    },
+    "device-control-link-edit-release": {
+      "bytes": 4001137,
+      "sha256": "2abd0358121f5cfc1475c8f6d99766b09bb565c857f05fe15b58cdf8bb58c003"
+    },
+    "device-control-link-field-release": {
+      "bytes": 4000719,
+      "sha256": "aa5707b8c77589383f21be65d3d0c61d03f9aac183f1a085c1736b1168815f21"
+    },
+    "device-control-link-hover-release": {
+      "bytes": 4005744,
+      "sha256": "ac469e866d98697b7562b06328b1b33f478ba454ad444e70e7d150cab4e62617"
+    },
+    "device-control-link-key-release": {
+      "bytes": 4026230,
+      "sha256": "cae843da0ec792b8edae264cf61ef96f35d568977086ef71cb5713c3b666b2f9"
+    },
+    "device-hello-release": {
+      "bytes": 3348927,
+      "sha256": "80b1af1057c8da40be8cda1d23ad6ccaa621d8631199db51c827123836bf8a5b"
+    },
+    "device-notes-release": {
+      "bytes": 4010901,
+      "sha256": "27194a35cdb083009f5b2196827796de9e7416ac39326ea9de179a726a4f08e6"
+    }
+  },
+  "passed": 1,
+  "failed": 0,
+  "exit": 0
+}

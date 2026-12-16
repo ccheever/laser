@@ -379,7 +379,7 @@ listed in coverage.csv and research.md.
 | examples/atlas/preview.rs | 9-33, 43-49, 72-95 | 56/95 (58.9%) | screen.lsrk | Keep a typed renderer, simulation, view and texture alive through frame composition. |
 | examples/atlas/scene.rs | 18-31, 35-65, 97-115 | 64/115 (55.7%) | registered.lsrk | Register the typed Scene and instantiate its component and producer operations. |
 | examples/atlas/window.rs | 147-267 | 121/267 (45.3%) | platform.lsrk | Implement the operating system ApplicationHandler and preserve its event loop object. |
-| examples/wharf-metal.rs | 16-26 | 11/85 (12.9%) | captured.lsrk | Carry the admission closure and its typed ShaderKeys decoder over the launcher boundary. |
+| examples/wharf-metal.rs | 24-38 | 15/85 (17.6%) | wide.lsrk | Decode a single borrowed shader bundle whose offsets can exceed u32. A segmented decoder would need a different interface. |
 | examples/wharf-vulkan.rs | 5-22 | 18/40 (45.0%) | platform.lsrk | Register a manifest on an actual Linux Vulkan device with the validated build pin. |
 | src/chosen.rs | 153-230 | 78/288 (27.1%) | captured.lsrk | Transfer a one-shot job with captures to the Early owner thread and join it. |
 | src/display.rs | 98-170, 206-252, 418-517, 578-619 | 262/640 (40.9%) | screen.lsrk | Keep an executor and its associated surface type through acquired frame submission and renewal. |
@@ -495,4 +495,120 @@ Running python3 ref-check separately returned exit 0.
 
 ```text
 ref-check: ok — 328 LLP docs, 2169 refs in 49129 files, 0 errors, 0 unchecked
+```
+
+## Update 7 ownership and friction
+
+The file table above still identifies each open interface. The Wharf
+Metal row now reflects the remaining single-slice limit. The K port
+consumes the shared shader-key decoder and SHA implementation. The
+typed admission callback no longer blocks that work. The existing
+decoder and the generated ABI both take one slice. A segmented
+interface is possible but unimplemented. This is a limitation of
+the chosen representation.
+
+The Update 7 compiler is 3214567e49a7c269f30b969994aa3e2fde1541a2.
+Checking captured, registered, screen, platform and worker again gave
+the same diagnostics quoted above. Building owned again produced
+`// C only. No Rust ABI for gn_log.` Checking wide produced
+
+```text
+[LSR0105] Error line 5:2 (221..241): storage index or extent: expected `u32`, found `u64`
+```
+
+I used byte offsets into caller-provided buffers for the keys and
+groups and a K cursor for iteration. I would like to lend a resizable
+typed buffer through the generated Rust interface and take it back
+after a K operation. The allocation and lifetime of opaque objects
+such as VulkanDevice and Session remain host work. Other gaps include
+outer JSON and timing formatting, event construction and channel
+coordination. These are unfinished implementation work.
+
+The Vulkan poller exposed a short-string bounds error in the first
+version of the fault search. The original three-arm run reported
+
+```text
+FAIL test_gn_pending: pilot=Err("Trap(Bounds { detail: \"slice.eq_at(0, len=22) out of bounds (slice len=21)\" })") arm1=`test_gn_pending 1 0` arm2=`test_gn_pending 1 0`
+```
+
+I added a remaining-length guard before eq_at and kept the 21-byte
+case. A checked substring search with a false result on short tails
+would simplify this loop. A separate case for a lone commitment now
+catches the wrong reply tag. The remedy test covers the seven bytes
+of a trailing fix label with no following content.
+
+The pre-edit run under 335a4d45 completed all three Cargo suites but
+failed the final vendor audit after a shared file changed.
+
+```text
+AssertionError: vendor/game/data/types.lsrk
+```
+
+I copied the new GDReader definition unchanged from game/data. The
+runner still requires a byte match with the integrated source.
+
+## Pixel-wheel NaN payload
+
+The first Update 7 run with a strict bit comparison failed in the
+wheel comparison.
+
+```text
+RuntimeError: $WORK/float_stress
+wheel 4 NaN 5e-324 NaN
+```
+
+A diagnostic pass printed 528 mismatches in two million wheel
+calls. Every mismatch was the step of a pixel delta. For the first,
+Rust returned 0xfff8000000000001 and K returned 0x7ff8000000000000.
+The provisionally accepted NaN class had hidden this. Run
+`$LASER test repro/nan.lsrk --json` to compare the ordinary K multiply
+and bit conversion with the payload expected here. All three arms
+return false on 3214567e. This is a discrepancy with the Rust host,
+not a disagreement between K backends. The fix passes the scale as
+bits and sets the quiet bit of a NaN in integer form. Other inputs
+use the ordinary K multiply. The focused pointer replay passed
+121 tests, including a signaling NaN, an infinity, negative zero and
+a subnormal. The comparison still requires identical u64 results.
+
+## Repository gate on Update 7
+
+```text
+budgets: spawnSync node ETIMEDOUT
+caps tests: spawnSync node ETIMEDOUT
+issues: spawnSync node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+5 check(s) failed in 61.92s.
+```
+
+The four standalone commands in scripts/check.mjs returned 0.
+Budgets passed all seven categories, all 22 caps tests passed,
+issue format passed and ref-check counted 337 LLP documents and
+2,289 references in 58,303 files with no errors or unchecked references.
+
+### Final repository retries after integration
+
+The first retry passed budgets, all 22 caps tests and issue format,
+then timed out.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+The last aggregate retry passed budgets but ran out of time earlier.
+
+```text
+caps tests: spawnSync node ETIMEDOUT
+issues: spawnSync node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.06s.
+```
+
+The reference check then passed on the merged tree.
+
+```text
+ref-check: ok — 337 LLP docs, 2305 refs in 60882 files, 0 errors, 0 unchecked
 ```

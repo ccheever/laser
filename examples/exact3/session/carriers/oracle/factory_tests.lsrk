@@ -1,0 +1,57 @@
+
+@export_abi
+pub fn test_ses_carrier_build_result() -> bool:
+	var c=ses_carrier_builder(operation: 9)
+	if c.operation!=9 or c.kind!=1: return false
+	if ses_carrier_build(edit c:, app: 0, has_source: true).op!=0: return false
+	if ses_carrier_build(edit c:, app: 4, has_source: false).op!=0 or c.state!=0: return false
+	let registered=ses_carrier_build(edit c:, app: 4, has_source: true)
+	if registered.op!=2 or registered.resource!=4 or registered.payload!=9 or registered.capacity!=0: return false
+	if registered.session!=1 or registered.epoch!=1 or registered.serial!=1 or c.app!=4: return false
+	if ses_carrier_build(edit c:, app: 4, has_source: true).op!=0: return false
+	if ses_carrier_built(edit c:, app: 5, result: 8, ok: true)!=0: return false
+	if ses_carrier_built(edit c:, app: 4, result: 0, ok: false)!=0: return false
+	if ses_carrier_built(edit c:, app: 4, result: 8, ok: false)!=3: return false
+	if ses_carrier_built(edit c:, app: 4, result: 9, ok: true)!=0: return false
+	if ses_carrier_build(edit c:, app: 4, has_source: true).op!=0 or c.result!=8: return false
+	let refused=ses_carrier_factory(c)
+	var buf: FixedArray[u64, 16]=fixed_new()
+	let h=buf.as_mut_slice()
+	if not ses_carrier_new(edit h:, module: false): return false
+	if ses_carrier_dispatch(edit h:, launch: refused, key: 1)!=2 or h[9]!=0: return false
+	let no=ses_carrier_supplied(false)
+	if no.operation!=1 or no.result!=1 or no.state!=3: return false
+	let yes=ses_carrier_supplied(true)
+	return yes.operation==1 and yes.result==1 and yes.state==2
+
+@export_abi
+pub fn test_ses_carrier_epochs() -> bool:
+	var c=ses_carrier_builder(operation: 0)
+	let built=ses_carrier_build(edit c:, app: 3, has_source: true)
+	if built.op!=1 or built.resource!=3 or built.payload!=0 or built.capacity!=0: return false
+	if built.session!=1 or built.epoch!=1 or built.serial!=1: return false
+	if ses_carrier_built(edit c:, app: 3, result: 7, ok: true)!=2: return false
+	var launch=ses_carrier_factory(c)
+	var buf: FixedArray[u64, 16]=fixed_new()
+	let h=buf.as_mut_slice()
+	if not ses_carrier_new(edit h:, module: false): return false
+	if launch.factory!=7 or ses_carrier_command(edit launch:, h:)!=0: return false
+	if ses_carrier_dispatch(edit h:, launch:, key: 3)!=1: return false
+	if ses_carrier_command(edit launch:, h:)!=1 or launch.epoch!=1: return false
+	if ses_carrier_command(edit launch:, h:)!=0: return false
+	if ses_carrier_spawned(edit h:, edit launch:, epoch: 2, ok: true): return false
+	if launch.pending!=1 or h[10]!=3: return false
+	if not ses_carrier_spawned(edit h:, edit launch:, epoch: 1, ok: false): return false
+	if launch.pending!=0 or h[12]!=0: return false
+	if ses_carrier_spawned(edit h:, edit launch:, epoch: 1, ok: true): return false
+	if ses_carrier_dispatch(edit h:, launch:, key: 3)!=1: return false
+	if ses_carrier_command(edit launch:, h:)!=1 or launch.epoch!=2: return false
+	if ses_carrier_spawned(edit h:, edit launch:, epoch: 1, ok: false): return false
+	if not ses_carrier_spawned(edit h:, edit launch:, epoch: 2, ok: true): return false
+	if h[12]!=1 or h[10]!=1: return false
+	// A later mailbox request cannot reissue an epoch already consumed.
+	h[10]=3
+	if ses_carrier_command(edit launch:, h:)!=0: return false
+	h[9]=3
+	h[10]=2
+	return ses_carrier_command(edit launch:, h:)==0

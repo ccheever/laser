@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/canvas/commands.rs,91,src,partial,2,replay.lsrk,K owns validation and refusal order. Record decoding and allocation remain Rust
-apple/canvas/min_content.rs,158,src,partial,2,replay.lsrk,K owns wrapping and segment trimming. Line break and grapheme iteration and run projection remain Rust
-apple/canvas/min_content_tests.rs,53,test,partial,2,replay.lsrk,The repeated aa word segment and no-wrap branch are compared. Timing requires the platform callback
-apple/canvas/session.rs,751,src,partial,2,replay.lsrk,K decides backing admission and queued input results. Draw worker retirement and frame ownership remain Rust
-apple/canvas/session_inputs_tests.rs,221,test,partial,2,replay.lsrk,K compares stale and queued verdicts. The displayed identity and input queue remain engine-owned
+apple/canvas/commands.rs,91,src,complete,2,replay.lsrk src/commands.lsrk,K owns supported order and sealed list decoding with exact refusals and command publication
+apple/canvas/min_content.rs,158,src,complete,2,replay.lsrk src/min_content.lsrk,K plans Unicode breaks and styled callbacks and folds widths. Host executes the platform callback
+apple/canvas/min_content_tests.rs,53,test,replayed,2,src/min_content.lsrk,All six original word workloads and unchanged Cargo test
+apple/canvas/session.rs,751,src,partial,2,replay.lsrk src/session.lsrk src/publication.lsrk owner/worker.lsrk src/roster.lsrk,K owns the pump and detached command and error arenas. Rust retains CoreDrawing and DrawCarrier capabilities plus CanvasAcknowledgement and scene loans. Host calls current_exe and fs::read and wake callbacks. Roster diagnostics differ
+apple/canvas/session_inputs_tests.rs,221,test,replayed,2,replay.lsrk src/session.lsrk,Both drawn settings reach post and run and field target in K. The unmodified tests construct the Rust engine directly

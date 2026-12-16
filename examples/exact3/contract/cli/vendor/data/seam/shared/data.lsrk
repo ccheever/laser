@@ -1,0 +1,231 @@
+// Stable K interface for synchronous DataSource calls. One Store per
+// session, with its own answer rows, snapshot rows and byte arena.
+pub record SeamDataBytes:
+	start: u32
+	size: u32
+
+pub record SeamDataSource:
+	driver: u64
+	ready: bool
+	query_only: bool
+
+pub record SeamStore:
+	reads: u64
+	draws: u64
+	clock_ms: f64
+	serial: u64
+	op: u32
+	resource: u32
+	driver: u64
+	read_start: u64
+	draw_start: u64
+
+pub record SeamStoreRow:
+	name: SeamDataBytes
+	value: SeamDataBytes
+	status: u32
+
+pub record SeamAnswer:
+	source: SeamDataBytes
+	args: SeamDataBytes
+	value: SeamDataBytes
+	detail: SeamDataBytes
+	reason: SeamDataBytes
+	kind: u32
+	code: u32
+	flags: u32
+	reads: u64
+	draws: u64
+	serial: u64
+
+pub fn seam_data_source(driver: u64,ready,query_only: bool) -> SeamDataSource:
+	return SeamDataSource(driver:,ready:,query_only:)
+
+pub fn seam_data_store() -> SeamStore:
+	return SeamStore(reads: 0,draws: 0,clock_ms: 0.0,serial: 0,op: 0,resource: 0,driver: 0,read_start: 0,draw_start: 0)
+
+fn seam_data_equal(a,b: Slice[u8]) -> bool:
+	facets fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+pub fn seam_data_matches(plan,app: Slice[u8]) -> bool:
+	return plan.len==0 or app.len==0 or seam_data_equal(a: plan,b: app)
+
+fn seam_data_append(edit pool: Arena[u8],s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len>4294967295-pool.len: return false
+	for i in 0..<s.len:
+		if not pool.push(s[i]): return false
+	return true
+
+pub fn seam_data_copy(pool: Arena[u8],span: SeamDataBytes,edit dst: Slice[u8]) -> bool:
+	facets fuel
+	if span.start>pool.len or span.size>pool.len-span.start or span.size>dst.len: return false
+	for i in 0..<span.size: dst[i]=pool[span.start+i]
+	return true
+
+fn seam_data_named(pool: Arena[u8],span: SeamDataBytes,name: Slice[u8]) -> bool:
+	facets fuel
+	if span.size!=name.len or span.start>pool.len or span.size>pool.len-span.start: return false
+	for i in 0..<name.len:
+		if pool[span.start+i]!=name[i]: return false
+	return true
+
+fn seam_data_reserved(name: Slice[u8]) -> bool:
+	if name.len>=11 and seam_data_equal(a: name.take(11),b: b"exact.kept."): return true
+	if name.len>=12 and seam_data_equal(a: name.take(12),b: b"exact.state."): return true
+	return name.len>=15 and seam_data_equal(a: name.take(15),b: b"exact.presence.")
+
+pub fn seam_data_find(rows: Arena[SeamStoreRow],pool: Arena[u8],name: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		if seam_data_named(pool:,span: rows[i].name,name:): return i
+	return 4294967295
+
+// Import one authorized snapshot decision from seam_store_read. Never
+// copy a hidden value. Later imports of the same name replace the row.
+pub fn seam_data_seed(edit rows: Arena[SeamStoreRow],edit pool: Arena[u8],name,value: Slice[u8],status: u32) -> bool:
+	facets fuel
+	if status<1 or status>3 or seam_data_reserved(name): return false
+	let id=seam_data_find(rows:,pool:,name:)
+	var key=SeamDataBytes(start: pool.len,size: name.len)
+	if id==4294967295:
+		if not seam_data_append(edit pool:,s: name): return false
+	else:
+		key=rows[id].name
+	var data=SeamDataBytes(start: pool.len,size: 0)
+	if status==3:
+		if not seam_data_append(edit pool:,s: value): return false
+		data.size=value.len
+	let row=SeamStoreRow(name: key,value: data,status:)
+	if id==4294967295: return rows.push(row)
+	rows[id]=row
+	return true
+
+// External reads and entropy draws both mark a store dependency.
+pub fn seam_data_observe(edit store: SeamStore,entropy: bool) -> bool:
+	if store.reads==18446744073709551615: return false
+	if entropy:
+		if store.draws==18446744073709551615: return false
+		store.draws+=1
+	store.reads+=1
+	return true
+
+// 0 hidden, 1 charged miss, 2 locked, 3 text, 4 invalid or short loan.
+pub fn seam_data_read(edit store: SeamStore,rows: Arena[SeamStoreRow],pool: Arena[u8],name: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if seam_data_reserved(name): return 0
+	let i=seam_data_find(rows:,pool:,name:)
+	if i!=4294967295 and rows[i].status==3:
+		if rows[i].value.size>dst.len: return 4
+	if not seam_data_observe(edit store:,entropy: false): return 4
+	if i==4294967295: return 1
+	let row=rows[i]
+	if row.status==3 and not seam_data_copy(pool:,span: row.value,edit dst:): return 4
+	return row.status
+
+// Bind in plan order, keeping distinct slots even for identical sources.
+pub fn seam_data_bind(edit answers: Arena[SeamAnswer],edit pool: Arena[u8],source,args: Slice[u8],reader: bool) -> u32:
+	facets fuel
+	let id=answers.len
+	let name=SeamDataBytes(start: pool.len,size: source.len)
+	if not seam_data_append(edit pool:,s: source): return 4294967295
+	let input=SeamDataBytes(start: pool.len,size: args.len)
+	if not seam_data_append(edit pool:,s: args): return 4294967295
+	let empty=SeamDataBytes(start: 0,size: 0)
+	var flags: u32=0
+	if reader: flags=8
+	let row=SeamAnswer(source: name,args: input,value: empty,detail: empty,reason: empty,kind: 0,code: 0,flags:,reads: 0,draws: 0,serial: 0)
+	if not answers.push(row): return 4294967295
+	return id
+
+// Return the ticket for exactly one synchronous call. Driver and op
+// identify answer (1), default query (2), or skip an unready source (3).
+pub fn seam_data_dispatch(edit store: SeamStore,answers: Arena[SeamAnswer],data: SeamDataSource,id: u32) -> u64:
+	if store.op!=0 or id>=answers.len or store.serial==18446744073709551615: return 0
+	store.serial+=1
+	store.driver=data.driver
+	store.resource=id
+	store.op=1
+	if data.query_only: store.op=2
+	if not data.ready: store.op=3
+	store.read_start=store.reads
+	store.draw_start=store.draws
+	store.clock_ms=0.0
+	return store.serial
+
+pub fn seam_data_cancel(edit store: SeamStore,ticket: u64) -> bool:
+	if store.op==0 or ticket!=store.serial: return false
+	store.op=0
+	return true
+
+// See EXPORTS.md for result tags. Values are the consumer's encoded
+// Plan values. Publish the whole answer only after all copies succeed.
+pub fn seam_data_complete(edit store: SeamStore,edit answers: Arena[SeamAnswer],edit pool: Arena[u8],ticket: u64,kind,code: u32,warning,has_placeholder: bool,payload,reason,placeholder: Slice[u8]) -> bool:
+	facets fuel
+	if store.op==0 or store.serial!=ticket or store.resource>=answers.len: return false
+	if kind==0 or kind>10 or (store.op==3)!=(kind==5): return false
+	if store.op==2 and kind==2: return false
+	if kind==4:
+		if code<1 or code>6: return false
+	else:
+		if code!=0 or reason.len!=0: return false
+	if warning and kind!=3: return false
+	if has_placeholder and (kind<2 or kind>5): return false
+	if store.reads<store.read_start or store.draws<store.draw_start: return false
+	var row=answers[store.resource]
+	row.reads=store.reads-store.read_start
+	row.draws=store.draws-store.draw_start
+	row.kind=kind
+	row.code=code
+	row.serial=ticket
+	row.flags=row.flags&24
+	if row.reads!=0: row.flags=row.flags|8
+	if row.draws!=0: row.flags=row.flags|16
+	if warning: row.flags=row.flags|32
+	let empty=SeamDataBytes(start: 0,size: 0)
+	row.value=empty
+	row.reason=empty
+	row.detail=empty
+	let result=SeamDataBytes(start: pool.len,size: payload.len)
+	if not seam_data_append(edit pool:,s: payload): return false
+	if kind==1:
+		row.value=result
+		row.flags=row.flags|1
+	else:
+		row.detail=result
+		row.reason=SeamDataBytes(start: pool.len,size: reason.len)
+		if not seam_data_append(edit pool:,s: reason): return false
+		if has_placeholder:
+			row.value=SeamDataBytes(start: pool.len,size: placeholder.len)
+			if not seam_data_append(edit pool:,s: placeholder): return false
+			row.flags=row.flags|2
+			if kind!=4: row.flags=row.flags|4
+		else:
+			row.flags=row.flags|64
+	answers[store.resource]=row
+	store.op=0
+	return true
+
+// The CLI refreshes host facts without running the app source again.
+// Keep the original argument and dependency information.
+pub fn seam_data_refresh(store: SeamStore,edit answers: Arena[SeamAnswer],edit pool: Arena[u8],id: u32,value: Slice[u8]) -> bool:
+	facets fuel
+	if store.op!=0 or id>=answers.len: return false
+	var row=answers[id]
+	if row.kind>1: return false
+	if row.kind==0:
+		row.kind=1
+		row.flags=row.flags|1
+	if value.len<=row.value.size:
+		if row.value.start>pool.len or row.value.size>pool.len-row.value.start: return false
+		for i in 0..<value.len: pool[row.value.start+i]=value[i]
+	else:
+		row.value.start=pool.len
+		if not seam_data_append(edit pool:,s: value): return false
+	row.value.size=value.len
+	answers[id]=row
+	return true

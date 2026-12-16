@@ -24,6 +24,13 @@ fn p3_gt_placed(d: Slice[u8], i: u32, f: P3ConvexFrame) -> bool:
 
 fn p3_gt_input(d: Slice[u8]) -> u32:
 	let c=P3GeoInput(tag: p3_gt_word(d:, i: 1), radius: p3_gt_f(d:, i: 2), half: p3_gt_vec(d:, i: 3), offset: p3_gt_vec(d:, i: 6), reference: p3_gt_word(d:, i: 9)!=0, table: p3_gt_word(d:, i: 10)!=0, kind: p3_gt_word(d:, i: 11), ordinal: p3_gt_word(d:, i: 12), hulls: p3_gt_word(d:, i: 13), meshes: p3_gt_word(d:, i: 14), motion: p3_gt_word(d:, i: 15))
+	let request=p3_geo_read(present: true, reference: c.reference, kind: c.kind)
+	if p3_geo_read(present: false, reference: c.reference, kind: c.kind)!=0: return 301
+	if (request==1)==c.reference: return 302
+	if (request==3)!=(c.reference and c.kind==2): return 303
+	if c.reference and c.kind!=2 and request!=2: return 304
+	if p3_cast_shape(reference: c.reference, kind: c.kind)==(request==3): return 305
+	if p3_query_planar(): return 306
 	let r=p3_from_shape(c)
 	if r.status!=p3_gt_word(d:, i: 16): return 1
 	if r.status!=0:
@@ -44,6 +51,10 @@ fn p3_gt_mass(d: Slice[u8], i: u32, m: P3GeoMoment) -> u32:
 
 fn p3_gt_query(d: Slice[u8], s: Slice[u32], i: u32, frame: P3ConvexFrame, pose: GMPose) -> u32:
 	facets fuel
+	let area=P3Box(lo: gm_v3_zero(), hi: gm_v3_zero())
+	let visit=p3_query_parts(frame:, s:, pose:, area:, start: 0)
+	if visit.mode!=1 or visit.next!=1: return 307
+	if p3_query_parts(frame:, s:, pose:, area:, start: visit.next).mode!=0: return 308
 	let core=p3_query_core(frame:, s:)
 	if core.vertices!=p3_gt_word(d:, i:) or f64_to_bits(core.radius)!=d.read_u64_le(4*i+4): return 40
 	let n=3*core.vertices
@@ -60,6 +71,14 @@ fn p3_gt_query(d: Slice[u8], s: Slice[u32], i: u32, frame: P3ConvexFrame, pose: 
 		if p3_query_fill(frame:, s:, pose:, edit xyz: xyz.as_mut_slice(), edit ids: ids.as_mut_slice().take_mut(count-1)): return 44
 	if xyz[0]!=42.0 or ids[0]!=55: return 45
 	if not p3_query_fill(frame:, s:, pose:, edit xyz: xyz.as_mut_slice().take_mut(n), edit ids: ids.as_mut_slice().take_mut(count)): return 46
+	if not p3_query_finite(xyz.as_slice().take(n)): return 309
+	var invalid: FixedArray[f64, 3]=fixed_new()
+	invalid[2]=f64_from_bits(0x7ff0000000000000)
+	if p3_query_finite(invalid.as_slice()): return 310
+	invalid[2]=f64_from_bits(0xfff8000000000000)
+	if p3_query_finite(invalid.as_slice()): return 311
+	invalid[2]=f64_from_bits(0x7fefffffffffffff)
+	if not p3_query_finite(invalid.as_slice()): return 312
 	for j in 0..<n:
 		if f64_to_bits(xyz[j])!=d.read_u64_le(4*(i+3)+8*j): return 50+j
 	for j in 0..<count:
@@ -99,6 +118,17 @@ fn p3_gt_measure(d: Slice[u8], s: Slice[u32], i: u32, frame: P3ConvexFrame) -> u
 	let local=GMPose(t: p3_gt_vec(d:, i: 18), q:, s: p3_gt_vec(d:, i: 25))
 	if p3_gt_word(d:, i: 0)==4: return p3_gt_support(d:, s:, i:, frame:, pose: local)
 	if p3_gt_word(d:, i: 0)==2: return p3_gt_query(d:, s:, i:, frame:, pose: local)
+	if frame.tag==0:
+		let empty=p3_geo_empty()
+		if empty.tag!=0 or not gm_v3_eq(a: empty.centre, b: gm_v3_zero()): return 313
+		if not gm_v3_eq(a: empty.x, b: gm_v3_x()) or not gm_v3_eq(a: empty.y, b: gm_v3_y()) or not gm_v3_eq(a: empty.z, b: gm_v3_z()): return 316
+		let area=P3Box(lo: gm_v3_zero(), hi: gm_v3_zero())
+		if p3_query_parts(frame:, s:, pose: local, area:, start: 0).mode!=0: return 314
+	else:
+		var profile=frame.tag
+		if frame.tag==2: profile=0
+		if frame.tag==1 and frame.half.y!=0.0: profile=2
+		if p3_geo_profile(frame)!=profile: return 315
 	let centre=p3_gt_vec(d:, i: 28)
 	let margin=p3_gt_f(d:, i: 35)
 	if not p3_gt_placed(d:, i:, f: p3_geo_attach(frame:, local:)): return 11
@@ -134,6 +164,18 @@ fn p3_gt_patch(d: Slice[u8], i: u32, p: P3Patch) -> u32:
 	if p.degraded!=(p3_gt_word(d:, i: i+6)!=0): return 224
 	for j in 0..<4:
 		if not p3_gt_witness(d:, i: i+7+8*j, hit: p3_geo_witness(p:, i: j)): return 225+j
+	let row=p3_patch_capture(p:, a: 11, b: 4294967307, ai: 3, bi: 7)
+	if row.a!=11 or row.b!=4294967307 or row.ai!=3 or row.bi!=7: return 510
+	if row.count!=p.count or (row.has_lower==1)!=p.has_lower or (row.degraded==1)!=p.degraded: return 511
+	if not p3_gt_same(d:, i: i+5, x: row.lower): return 512
+	if not p3_gt_xyz(d:, i:, v: GMV3(x: row.nx, y: row.ny, z: row.nz)): return 513
+	for k in 0..<row.count:
+		let hit=p3_patch_witness(p3_patch_point(row:, slot: k))
+		if not p3_gt_witness(d:, i: i+7+8*k, hit:): return 514
+	let chosen=p3_patch_nearest(row)
+	if chosen.found!=(p3_gt_word(d:, i: i+39)!=0): return 515
+	if not p3_gt_same(d:, i: i+40, x: chosen.gap): return 516
+	if not p3_gt_witness(d:, i: i+41, hit: chosen.hit): return 517
 	let nearest=p3_geo_nearest(p)
 	if nearest.found!=(p3_gt_word(d:, i: i+39)!=0): return 229
 	if not p3_gt_same(d:, i: i+40, x: nearest.gap): return 230
@@ -159,6 +201,14 @@ fn p3_gt_pair(d: Slice[u8], s: Slice[u32], i: u32) -> u32:
 	var hits: FixedArray[u32, 256]=fixed_new()
 	let contact=p3_contact(a:, sa: s, b:, sb: s, last: n, cap: 32, handicap: false, single: false, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
 	if contact.status!=0: return 215
+	let owned=p3_owned_contact(a:, sa: s, b:, sb: s, last: n, cap: 32, handicap: false, single: false, limit: 128)
+	if owned.status!=0 or p3_gt_patch(d:, i: i+16, p: owned.patch)!=0: return 395
+	var lease=p3_scratch_create(key: 9, limit: 128)
+	let blank=gm_v3_zero()
+	let request=P3GeoMeshRequest(cluster: 0xffffffff, last: n, slop: 0.01, side: blank, has_side: false, travel: P3GeoTravel(present: false, a: blank, b: blank), seed: false)
+	let pair=p3_part_contact(a:, sa: s, ai: 0, b:, sb: s, bi: 0, request:, cap: 32, handicap: false, single: false, edit scratch: lease)
+	if pair.status!=0 or p3_gt_patch(d:, i: i+16, p: pair.patch)!=0: return 491
+	if lease.nodes!=0 or lease.triangles!=0: return 492
 	let limited=p3_contact(a:, sa: s, b:, sb: s, last: n, cap: 32, handicap: false, single: true, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
 	var expected=contact.patch.count
 	if ((a.tag==1 and a.half.y>0.0) or (b.tag==1 and b.half.y>0.0)) and expected>1: expected=1
@@ -173,7 +223,8 @@ fn p3_gt_dispatch(a, b: P3ConvexFrame, expected: u32) -> bool:
 	var tmp: FixedArray[u32, 1]=fixed_new()
 	var scratch: FixedArray[u32, 1]=fixed_new()
 	let r=p3_contact(a:, sa: p.as_slice(), b:, sb: b1.as_slice(), last: gm_v3_zero(), cap: 32, handicap: false, single: false, edit poly: h.as_mut_slice(), edit buffer: tmp.as_mut_slice(), edit hits: scratch.as_mut_slice())
-	return r.status==expected and r.patch.count==0
+	let own=p3_owned_contact(a:, sa: p.as_slice(), b:, sb: b1.as_slice(), last: gm_v3_zero(), cap: 32, handicap: false, single: false, limit: 128)
+	return r.status==expected and r.patch.count==0 and own.status==expected and own.patch.count==0
 
 fn p3_gt_limits(c: P3GeoCarrier, s: Slice[u32]) -> u32:
 	facets fuel
@@ -286,6 +337,43 @@ fn p3_gt_mesh_contact(d: Slice[u8], i: u32, a: P3ConvexFrame, sa: Slice[u32], b:
 	var hits: FixedArray[u32, 256]=fixed_new()
 	let result=p3_mesh_contact(frame: a, s: sa, shape: b, points: sb, request:, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
 	if result.status!=0: return 270
+	var scratch=p3_scratch_create(key: 4, limit: 128)
+	scratch.capacity=128
+	scratch.nodes=7
+	scratch.triangles=5
+	let owned=p3_owned_mesh_contact(frame: a, s: sa, shape: b, points: sb, request:, edit scratch:)
+	if owned.status!=0 or owned.visits!=result.visits or owned.tests!=result.tests: return 396
+	if scratch.nodes!=7+as_u64(result.visits) or scratch.triangles!=5+as_u64(result.tests): return 397
+	if p3_gt_patch(d:, i: i+13, p: owned.patch)!=0: return 398
+	let ordinal=as_u64(request.cluster)
+	var work=p3_scratch_create(key: 3, limit: 128)
+	var input=request
+	input.cluster=0xffffffff
+	let pair=p3_part_contact(a:, sa:, ai: ordinal, b:, sb:, bi: 0, request: input, cap: 32, handicap: false, single: false, edit scratch: work)
+	if pair.status!=0 or p3_gt_patch(d:, i: i+13, p: pair.patch)!=0: return 493
+	if work.nodes!=as_u64(result.visits) or work.triangles!=as_u64(result.tests): return 494
+	input.last=gm_v3_neg(request.last)
+	let reversed=p3_part_contact(a: b, sa: sb, ai: 0, b: a, sb: sa, bi: ordinal, request: input, cap: 32, handicap: false, single: false, edit scratch: work)
+	if reversed.status!=0 or p3_gt_patch(d:, i: i+13, p: p3_convex_flip(reversed.patch))!=0: return 495
+	let wrong=ordinal+4294967296
+	let rejected=p3_part_contact(a:, sa:, ai: wrong, b:, sb:, bi: 0, request: input, cap: 32, handicap: false, single: false, edit scratch: work)
+	if rejected.status!=7 or rejected.patch.count!=0: return 496
+	let bad=p3_part_contact(a: b, sa: sb, ai: 0, b: a, sb: sa, bi: wrong, request: input, cap: 32, handicap: false, single: false, edit scratch: work)
+	if bad.status!=7 or bad.patch.count!=0: return 497
+	if work.nodes!=2*as_u64(result.visits) or work.triangles!=2*as_u64(result.tests): return 498
+	if scratch.regions!=0 or scratch.capacity>128: return 481
+	if b.tag==1 and scratch.capacity!=0: return 482
+	if scratch.capacity>0:
+		var denied=p3_scratch_create(key: 3, limit: 0)
+		denied.nodes=61
+		denied.triangles=71
+		let refused=p3_owned_mesh_contact(frame: a, s: sa, shape: b, points: sb, request:, edit scratch: denied)
+		if refused.status!=8 or denied.capacity!=0 or denied.nodes!=61 or denied.triangles!=71: return 483
+	if result.visits>0:
+		scratch.nodes=0xffffffffffffffff
+		scratch.triangles=2
+		let overflow=p3_owned_mesh_contact(frame: a, s: sa, shape: b, points: sb, request:, edit scratch:)
+		if overflow.status!=9 or scratch.nodes!=0xffffffffffffffff or scratch.triangles!=2: return 484
 	// The folded pair has one leaf in each cluster. Neither core end
 	// starts over the first face. A travel request can reach that face.
 	if b.tag==1 and b.centre.x==1.5 and b.centre.y==1.5 and b.centre.z==0.5 and b.half.y==0.125 and flags==1 and p3_mesh_view(sa).clusters.count==2:
@@ -423,7 +511,12 @@ fn p3_gt_shadow(d: Slice[u8]) -> u32:
 	let count=sa[3]
 	for step in 0..<count:
 		let node=p3_query_node(frame: basis, s: sa.as_slice(), area:, start:)
-		if node==count: break
+		let visit=p3_query_parts(frame: a, s: sa.as_slice(), pose:, area:, start:)
+		if node==count:
+			if visit.mode!=0: return 317
+			break
+		if visit.mode!=2 or visit.next!=node+1: return 318
+		if not p3_gt_point(d:, i: cursor, v: visit.a) or not p3_gt_point(d:, i: cursor+6, v: visit.b) or not p3_gt_point(d:, i: cursor+12, v: visit.c): return 319
 		if node<start or node>count: return 254
 		for j in 0..<3:
 			let v=p3_query_corner(frame: basis, s: sa.as_slice(), node:, j:)

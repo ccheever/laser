@@ -1,0 +1,29 @@
+// The first two words select the parent form and concrete type.
+// The remaining words are child type tags, with 12 for an unknown
+// or a hole. Results 10 and up select an inferred child by index.
+// Fixed answers 1..6 are number, bool, string, comparable, list
+// and option. Eight forwards the parent and nine unwraps its item.
+fn ct_ho_expect(p: Slice[u32]) -> u32:
+	let op=p[0]
+	let parent=p[1]
+	if op==0: return 0
+	if op==1: return 1
+	if op==2: return 2
+	if op==3:
+		if parent==7: return 9
+		return 0
+	if op==4 and (parent==8 or parent==9): return 9
+	if op==5 and (parent==3 or parent==4): return 8
+	if (op==8 or op==9) and parent!=12: return 8
+	if op==10: return 4
+	if op==11: return 6
+	if op==12: return 8
+	for i in 2..<p.len:
+		if p[i]!=12: return 8+i
+	if op==5 or op==6: return 4
+	if op==9 or op==13: return 8
+	return 0
+
+@export_abi
+pub fn ct_holes_expect(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	return ct_ag_result(code: ct_ho_expect(p:),n: 0)

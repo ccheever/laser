@@ -1,0 +1,33 @@
+from "shared.lsrk" import LcRequest, LcCompletion
+from "session.lsrk" import lc_browser_session, lc_browser_send, lc_browser_stop, lc_browser_ack
+
+// A session belongs to one child. The host carries the six words between
+// I/O operations. Return the next op, 9 for idle or -2 for a stale event.
+// Events: 0 open, 1 submit, 2 complete, 3 finish. On failure drive close
+// and wait before terminating. An invalid event never edits the state.
+@export_abi
+pub fn lc_observe_session(event: u32, job, sequence: u64, status, size: u32, edit state: Slice[u64]) -> i32:
+	if state.len<6: return -1
+	var req=lc_browser_session(job:)
+	if event!=0:
+		if state[0]!=job or state[1]!=sequence: return -2
+		req=LcRequest(job:, sequence:, op: as_u32(state[2]), first: as_u32(state[3]), count: as_u32(state[4]), expected: as_u32(state[5]))
+		if event==1:
+			if not lc_browser_send(edit req:, first: 0, count: size, limit: size): return -2
+		else if event==2:
+			let reply=LcCompletion(job:, sequence:, status:, first: 0, count: size)
+			if not lc_browser_ack(edit req:, reply:): return -2
+		else if event==3:
+			if not lc_browser_stop(edit req:): return -2
+		else:
+			return -2
+	else if state[0]!=0 or job==0 or sequence!=0:
+		return -2
+	state[0]=req.job
+	state[1]=req.sequence
+	state[2]=as_u64(req.op)
+	state[3]=as_u64(req.first)
+	state[4]=as_u64(req.count)
+	state[5]=as_u64(req.expected)
+	if req.expected==1: return 9
+	return as_i32(req.op)

@@ -1,0 +1,15 @@
+// Fixed-width projection of the complete old row. Keep IEEE words,
+// including a NaN's payload, without doing floating-point arithmetic.
+pub record GbSaved:
+	stamp: u64
+	index: u32
+	tx: f32
+	ty: f32
+	tz: f32
+	qx: f32
+	qy: f32
+	qz: f32
+	qw: f32
+	sx: f32
+	sy: f32
+	sz: f32

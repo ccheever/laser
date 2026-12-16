@@ -1,0 +1,31 @@
+from "plan_view.lsrk" import web_view_nodes, web_view_regions, web_view_none, web_view_baked_arm, web_view_first_region, web_view_binding
+
+// Build the triples consumed by web_derives_leaves. Parent and arm
+// references are one-based here. The shared view uses NONE for a root.
+@export_abi
+pub fn web_derives_children(nodes, bindings, regions, arms, baked: Slice[u32], component, controls: Slice[u8], virtualized: u32, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	let count=web_view_nodes(nodes)
+	let none=web_view_none()
+	if controls.len!=count or component.len!=web_view_regions(regions) or baked.len!=component.len: return -3
+	if dst.len/3<count: return -1
+	for i in 0..<count:
+		let parent=nodes[8*i+1]
+		let arm=nodes[8*i+2]
+		let pos=3*i
+		dst[pos]=parent+%1
+		dst[pos+1]=arm+%1
+		var flags=as_u32(controls[i])
+		if web_view_binding(nodes:, bindings:, site: i, kind: 0, id: virtualized)!=none: flags=flags|1
+		if web_view_first_region(regions:, arms:, baked:, component:, parent: i, arm:)!=none: flags=flags|4
+		dst[pos+2]=flags
+	for child in 0..<count:
+		let parent=nodes[8*child+1]
+		if parent==none: continue
+		if parent>=count: return -3
+		let arm=nodes[8*child+2]
+		if arm!=nodes[8*parent+2]: continue
+		if arm!=none and not web_view_baked_arm(regions:, arms:, baked:, arm:): continue
+		let at=3*parent+2
+		dst[at]=dst[at]|2
+	return as_i64(count)

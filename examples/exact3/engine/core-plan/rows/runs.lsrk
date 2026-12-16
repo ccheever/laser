@@ -1,0 +1,253 @@
+const CP_ROWS_NONE: u32=4294967295
+
+record CpRowsChain:
+	weight: u64
+	back: u32
+
+// Runs are triples (old, new, length) in destination order. Both ties
+// retain the first maximum. A predecessor chain can be empty.
+@export_abi
+pub fn cp_rows_steady(runs: Slice[u32], edit flags: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if runs.len%3!=0 or runs.len/3!=flags.len: return 1
+	var chain: Arena[CpRowsChain]=arena_new(0)
+	var highest: u64=0
+	var best=CP_ROWS_NONE
+	for i in 0..<flags.len:
+		let start=runs[3*i]
+		let weight=as_u64(runs[3*i+2])
+		var prev=CP_ROWS_NONE
+		var add: u64=0
+		for j in 0..<i:
+			let before=chain.at(j)
+			if runs[3*j]<start and before.weight>add:
+				add=before.weight
+				prev=j
+		let total=weight+add
+		if not chain.push(CpRowsChain(weight: total, back: prev)): return 2
+		if i==0 or total>highest:
+			highest=total
+			best=i
+	for i in 0..<flags.len:
+		flags[i]=0
+	while best!=CP_ROWS_NONE:
+		flags[best]=1
+		let entry=chain.at(best)
+		best=entry.back
+	return 0
+
+// A zero result is absence. A successful answer is one based.
+@export_abi
+pub fn cp_rows_map_old(runs: Slice[u32], old: u32) -> u64:
+	facets no_gc, fuel
+	if runs.len%3!=0: return 0
+	for i in 0..<runs.len/3:
+		let from_pos=runs[i*3]
+		if old>=from_pos and old-from_pos<runs[i*3+2]:
+			return as_u64(runs[i*3+1])+as_u64(old-from_pos)+1
+	return 0
+
+@export_abi
+pub fn cp_rows_index_of(runs, inserted: Slice[u32], old: u32) -> u64:
+	facets no_gc, fuel
+	if inserted.len%2!=0: return 0
+	for i in 0..<inserted.len/2:
+		if inserted[i*2+1]==1: return as_u64(inserted[i*2])+1
+	if old==CP_ROWS_NONE: return 0
+	return cp_rows_map_old(runs:, old:)
+
+// Selectors below old_len address kept records. The remaining selectors
+// name the inserted loans in their original order.
+@export_abi
+pub fn cp_rows_identities(runs, inserted: Slice[u32], old_len: u32, edit selectors: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if runs.len%3!=0 or inserted.len>CP_ROWS_NONE-old_len: return 1
+	for i in 0..<selectors.len:
+		selectors[i]=CP_ROWS_NONE
+	for i in 0..<runs.len/3:
+		let a=runs[3*i]
+		let b=runs[3*i+1]
+		let n=runs[3*i+2]
+		if a>old_len or n>old_len-a or b>selectors.len or n>selectors.len-b: return 1
+		for j in 0..<n:
+			if selectors[b+j]!=CP_ROWS_NONE: return 1
+			selectors[b+j]=a+j
+	for i in 0..<inserted.len:
+		let k=inserted[i]
+		if k>=selectors.len or selectors[k]!=CP_ROWS_NONE: return 1
+		selectors[k]=old_len+i
+	for i in 0..<selectors.len:
+		if selectors[i]==CP_ROWS_NONE: return 1
+	return 0
+
+fn cp_rows_swap(edit r: Slice[u32], a, b: u32) -> unit:
+	facets no_gc, fuel
+	for j in 0..<3:
+		let saved=r[3*a+j]
+		r[3*a+j]=r[3*b+j]
+		r[3*b+j]=saved
+
+fn cp_rows_sift(edit r: Slice[u32], field, start, end: u32) -> unit:
+	facets no_gc, fuel
+	var i=start
+	while i<end/2:
+		var j=2*i+1
+		if j+1<end and r[3*j+field]<r[3*(j+1)+field]: j+=1
+		if r[3*i+field]>=r[3*j+field]: break
+		cp_rows_swap(edit r:, a: i, b: j)
+		i=j
+
+fn cp_rows_sort(edit r: Slice[u32], field, n: u32) -> unit:
+	facets no_gc, fuel
+	var j=n/2
+	while j>0:
+		j-=1
+		cp_rows_sift(edit r:, field:, start: j, end: n)
+	var end=n
+	while end>1:
+		end-=1
+		cp_rows_swap(edit r:, a: 0, b: end)
+		cp_rows_sift(edit r:, field:, start: 0, end:)
+
+fn cp_rows_coalesce(old_len, length, fresh, n: u32, edit sorted: Slice[u32], edit info: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var m: u32=0
+	var left: u32=0
+	var right: u32=0
+	var kept: u32=0
+	for i in 0..<n:
+		let a=sorted[3*i]
+		let b=sorted[3*i+1]
+		let size=sorted[3*i+2]
+		if a>old_len or size>old_len-a or b>length or size>length-b or b<right: return 1
+		if m!=0 and a==left and b==right:
+			sorted[3*m-1]+=size
+		else:
+			sorted[3*m]=a
+			sorted[3*m+1]=b
+			sorted[3*m+2]=size
+			m+=1
+		left=a+size
+		right=b+size
+		kept+=size
+	if length-kept!=fresh: return 1
+	info[0]=m
+	info[1]=fresh
+	info[2]=kept
+	return 0
+
+fn cp_rows_removals(old_len, updated: u32, sorted: Slice[u32], edit by_old: Slice[u32], edit gone: Slice[u32], edit flags: Slice[u8], edit counts: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let m=counts[0]
+	let kept=counts[2]
+	let used=m*3
+	let status=cp_rows_steady(runs: sorted.take(used), edit flags: flags.take_mut(m))
+	if status!=0: return status
+	var visits=updated
+	// Keep the destination order intact for both phases of the moves.
+	for i in 0..<used:
+		by_old[i]=sorted[i]
+	cp_rows_sort(edit r: by_old, field: 0, n: m)
+	var cursor: u32=0
+	var gaps: u32=0
+	for i in 0..<m:
+		if flags[i]==0: visits+=sorted[3*i+2]
+		let start=by_old.at(i*3)
+		if start<cursor: return 1
+		if start>cursor:
+			gone[2*gaps]=cursor
+			gone[2*gaps+1]=start
+			gaps+=1
+		cursor=start+by_old.at(i*3+2)
+	if cursor<old_len:
+		gone[2*gaps]=cursor
+		gone[2*gaps+1]=old_len
+		gaps+=1
+	counts[2]=gaps
+	counts[3]=visits+(old_len-kept)
+	return 0
+
+// Output triples in new order, inserted (position, keyed index) pairs,
+// deletion spans in old order and the steady mask. No unchanged run is
+// expanded. The caller publishes only on success.
+@export_abi
+pub fn cp_rows_structure_runs(old_len, length: u32, runs, keyed: Slice[u32], edit sorted: Slice[u32], edit by_old: Slice[u32], edit inserted: Slice[u32], edit gone: Slice[u32], edit flags: Slice[u8], edit counts: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if counts.len<4 or runs.len%3!=0 or keyed.len%2!=0: return 1
+	let cap=runs.len/3+keyed.len/2
+	if by_old.len/3<cap or sorted.len/3<cap or inserted.len<keyed.len or gone.len/2<=cap or flags.len<cap: return 2
+	var n=runs.len/3
+	for i in 0..<runs.len:
+		sorted[i]=runs[i]
+	var fresh: u32=0
+	for i in 0..<keyed.len/2:
+		let dest=keyed[2*i]
+		let old=keyed[2*i+1]
+		if dest>=length: return 1
+		if old==CP_ROWS_NONE:
+			inserted[2*fresh]=dest
+			inserted[2*fresh+1]=i
+			fresh+=1
+		else:
+			sorted[3*n]=old
+			sorted[3*n+1]=dest
+			sorted[3*n+2]=1
+			n+=1
+	cp_rows_sort(edit r: sorted, field: 1, n:)
+	let status=cp_rows_coalesce(old_len:, length:, fresh:, n:, edit sorted:, edit info: counts)
+	if status!=0: return status
+	return cp_rows_removals(old_len:, updated: keyed.len/2-fresh, sorted:, edit by_old:, edit gone:, edit flags:, edit counts:)
+
+// Eligibility of a recurring key and the visit charged for the read.
+// op 0 identity, 1 stands, 2 at, 3 unique_len, 4 identity_index.
+@export_abi
+pub fn cp_rows_recurring(op: u32, present, same, own, single, duplicate, positions, appending: bool) -> u32:
+	if op==3:
+		if not duplicate and single and (appending or not positions): return 1
+		return 0
+	if not present: return 0
+	if op==0 and same or op==4: return 1
+	if op==2 or op==1 and same and own: return 3
+	if op==1: return 2
+	return 0
+
+// Enumerate exactly the touched rows. Cursor is (span, offset), shared
+// by the deletion spans and then the survivor runs. Outputs are the old
+// row and, for moves, the temporary and final destination. Zero ends
+// the transaction, 1 deletes, 2 moves, 3 rejects an invalid loan.
+@export_abi
+pub fn cp_rows_edit(runs, gone: Slice[u32], flags: Slice[u8], length, added: u32, edit cursor: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if runs.len%3!=0 or gone.len%2!=0 or flags.len!=runs.len/3 or cursor.len<5 or added>length: return 3
+	let gaps=gone.len/2
+	let total=gaps+flags.len
+	var i=cursor[0]
+	var offset=cursor[1]
+	if i>total: return 3
+	while i<total:
+		if i<gaps:
+			let lo=gone[2*i]
+			let hi=gone[2*i+1]
+			if hi<lo: return 3
+			if offset<hi-lo:
+				cursor[0]=i
+				cursor[1]=offset+1
+				cursor[2]=lo+offset
+				return 1
+		else:
+			let at=i-gaps
+			if flags[at]==0 and offset<runs[3*at+2]:
+				let old=runs[3*at]
+				let dest=runs[3*at+1]
+				if length==added or dest>=length or offset>=length-dest or offset>CP_ROWS_NONE-old: return 3
+				cursor[0]=i
+				cursor[1]=offset+1
+				cursor[2]=old+offset
+				cursor[3]=length-added-1
+				cursor[4]=dest+offset
+				return 2
+		i+=1
+		offset=0
+	cursor[0]=total
+	cursor[1]=0
+	return 0

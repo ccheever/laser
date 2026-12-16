@@ -1,0 +1,49 @@
+// Contributor record files use one escaping pass. Never quote a percent
+// introduced while escaping a slash.
+@export_abi
+pub fn web_records_filename(key: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not dg_utf(key): return -2
+	var w=HostWriter(at: 0,failed: false)
+	var begin: u32=0
+	for i in 0..<key.len:
+		if key[i]==37 or key[i]==47:
+			web_records_put(edit w:,edit dst:,s: key.tail(begin).take(i-begin))
+			if key[i]==37: web_records_put(edit w:,edit dst:,s: b"%25")
+			else: web_records_put(edit w:,edit dst:,s: b"%2F")
+			begin=i+1
+	web_records_put(edit w:,edit dst:,s: key.tail(begin))
+	web_records_put(edit w:,edit dst:,s: b".json")
+	return host_result(w)
+
+// Match split("<script>").skip(1), then the first close in each part.
+// A second open before a close is the same malformed input as EOF.
+@export_abi
+pub fn web_records_inline(html: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not dg_utf(html): return -2
+	var w=HostWriter(at: 0,failed: false)
+	var open=base_find(s: html,needle: b"<script>",start: 0)
+	while open>=0:
+		let begin=as_u32(open)+8
+		open=base_find(s: html,needle: b"<script>",start: begin)
+		var end=html.len
+		if open>=0: end=as_u32(open)
+		let close=base_find(s: html.take(end),needle: b"</script>",start: begin)
+		if close<0: return -3
+		web_records_put(edit w:,edit dst:,s: html.tail(begin).take(as_u32(close)-begin))
+	return host_result(w)
+
+// One column of byte_failures after the fixture supplies the matching row.
+@export_abi
+pub fn web_records_ceiling(file: Slice[u8], brotli, found: bool, value, limit: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not dg_utf(file): return -2
+	if found and value<=limit: return 0
+	var w=HostWriter(at: 0,failed: false)
+	web_records_quote(edit w:,edit dst:,s: file)
+	if brotli: web_records_put(edit w:,edit dst:,s: b" brotli: ")
+	else: web_records_put(edit w:,edit dst:,s: b" raw: ")
+	web_records_dec(edit w:,edit dst:,x: value)
+	web_records_put(edit w:,edit dst:,s: b"; record what the growth buys beside its ceiling")
+	return host_result(w)

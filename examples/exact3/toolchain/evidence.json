@@ -1,9 +1,9 @@
 {
   "scope": "joined Unix payload, storage, transport, signing, archive, origin, client, catalog and publish overlays, rotation cases, payload differential",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
-  "source_sha256": "e5bbf4099831a98e2b98efa3e8f9c37a59ecfde976ef6c95692ab0e12dd59ee2",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "source_sha256": "93fa9278c438f1937cfe7f270555c4d84e5f2d2849d1ec0ad96da18efc9cabeb",
   "rungs": {
     "1": {
       "commands": [
@@ -122,15 +122,131 @@
         {
           "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
           "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
         }
       ],
-      "approved": 6210,
-      "residual": 2969
+      "approved": 6512,
+      "residual": 3116
     },
     "2": {
       "commands": [
         {
           "command": "rustc --version",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/appstage/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/committed/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/complete/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/download/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/host/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/index/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/journal/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/keypair/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/objects/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/page/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/parent/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/pending/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/qualification/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/staged_at/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/streams/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/transaction/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/transfer/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/update/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "rustc --edition=2021 -O entry_order.rs -L . -l static=xtc -o entry_order",
+          "exit": 0
+        },
+        {
+          "command": "./entry_order",
           "exit": 0
         },
         {
@@ -158,6 +274,14 @@
           "exit": 0
         },
         {
+          "command": "$CARGO_TARGET_DIR/release/xtc-oracle loan",
+          "exit": 0
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/release/xtc-oracle unicode",
+          "exit": 0
+        },
+        {
           "command": "$CARGO_TARGET_DIR/release/xtc-oracle generated",
           "exit": 0
         },
@@ -173,159 +297,239 @@
           "command": "node wasm.js fault.wasm",
           "seed": 0,
           "exit": 1,
-          "expected": "wrong result at 0"
+          "expected": "directory 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 1,
           "exit": 1,
-          "expected": "wrong result at 0"
+          "expected": "directory 13"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 2,
           "exit": 1,
-          "expected": "wrong result at 26"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 3,
           "exit": 1,
-          "expected": "wrong result at 6"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 4,
           "exit": 1,
-          "expected": "wrong result at 1"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 5,
           "exit": 1,
-          "expected": "wrong result at 4"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 6,
           "exit": 1,
-          "expected": "wrong result at 57"
+          "expected": "directory 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 7,
           "exit": 1,
-          "expected": "wrong result at 45"
+          "expected": "wrong result at 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 8,
           "exit": 1,
-          "expected": "wrong result at 41"
+          "expected": "wrong result at 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 9,
           "exit": 1,
-          "expected": "wrong result at 181"
+          "expected": "wrong result at 26"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 10,
           "exit": 1,
-          "expected": "wrong result at 212"
+          "expected": "wrong result at 6"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 11,
           "exit": 1,
-          "expected": "wrong result at 235"
+          "expected": "wrong result at 1"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 12,
           "exit": 1,
-          "expected": "wrong result at 249"
+          "expected": "wrong result at 4"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 13,
           "exit": 1,
-          "expected": "wrong result at 348"
+          "expected": "wrong result at 57"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 14,
           "exit": 1,
-          "expected": "wrong result at 264"
+          "expected": "wrong result at 45"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 15,
           "exit": 1,
-          "expected": "wrong result at 264"
+          "expected": "wrong result at 41"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 16,
           "exit": 1,
-          "expected": "wrong result at 256"
+          "expected": "wrong result at 181"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 17,
           "exit": 1,
-          "expected": "directory 1"
+          "expected": "wrong result at 212"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 18,
           "exit": 1,
-          "expected": "directory 9"
+          "expected": "wrong result at 235"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 19,
           "exit": 1,
-          "expected": "directory 2"
+          "expected": "wrong result at 249"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 20,
           "exit": 1,
-          "expected": "directory 2"
+          "expected": "wrong result at 348"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 21,
           "exit": 1,
-          "expected": "private protocol checks"
+          "expected": "wrong result at 264"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 22,
           "exit": 1,
-          "expected": "directory 0"
+          "expected": "wrong result at 264"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 23,
           "exit": 1,
-          "expected": "directory 3"
+          "expected": "wrong result at 256"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 24,
           "exit": 1,
-          "expected": "directory 0"
+          "expected": "directory 1"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 25,
           "exit": 1,
+          "expected": "directory 9"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 26,
+          "exit": 1,
+          "expected": "directory 2"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 27,
+          "exit": 1,
+          "expected": "directory 2"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 28,
+          "exit": 1,
           "expected": "private protocol checks"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 29,
+          "exit": 1,
+          "expected": "directory 0"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 30,
+          "exit": 1,
+          "expected": "directory 3"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 31,
+          "exit": 1,
+          "expected": "directory 0"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 32,
+          "exit": 1,
+          "expected": "private protocol checks"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 33,
+          "exit": 1,
+          "expected": "directory 60"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 34,
+          "exit": 1,
+          "expected": "directory 5"
         }
       ],
+      "entry_order": {
+        "trees": 16384,
+        "stats": 1048576,
+        "reads": 1032192,
+        "link_refusals": 256,
+        "driver_sha256": "ed53b1590bce474467667edf534e703a524583e7ad3d89238e73aacda91bb3f6"
+      },
+      "payload_impact": {
+        "entries": [
+          "verify_android_so",
+          "verify_ios_binary",
+          "verify_ios_unsigned_binary",
+          "verify_host_executable",
+          "verify_directory"
+        ],
+        "refused": [
+          "verify_android_so",
+          "verify_ios_binary",
+          "verify_ios_unsigned_binary",
+          "verify_host_executable",
+          "verify_directory"
+        ],
+        "build": "cargo rustc --offline --locked --release --bin xtc-impact -- -L $WORK -l static=xtc",
+        "adapter_sha256": "8628f0d7dc60d14a7fe43b0606a535730637638dc80aaace7919a5cd35d2cf57",
+        "driver_sha256": "0f09c6cc0977f3836f3341b5b3024164cfbad658d6e94115eb068a7b67b6176f"
+      },
       "host_samples": [
         [
           "absent root",
@@ -377,8 +581,17 @@
           ]
         ]
       ],
-      "native_adapter": 519,
+      "native_adapter": 538,
       "host_pairs": 6,
+      "file_loan": {
+        "comparisons": 5,
+        "largest": 4294967295,
+        "driver_sha256": "f4ea9f82fadaa3466ac92f75e32e6dd90a3d70d5fb878ff022e3edb4a39fad6e"
+      },
+      "unicode_debug": {
+        "scalars": 1112064,
+        "transitions": 1825
+      },
       "generated": [
         {
           "kind": 0,
@@ -534,16 +747,18 @@
           "seed": 8679671643408266344
         }
       ],
-      "directories": 60,
+      "directories": 79,
       "binaries": 459,
       "private_tests": 1,
-      "vectors": 519,
+      "vectors": 538,
       "sha256": "7e42df7e48586e1479fb667e37934bc4e57d96cb2f06710d869ced681149633f",
-      "directories_sha256": "8636cb3d0219b5800378d629ad787f62ef01d7485ddd4dc439ae6b0ca73f5292",
-      "three_arm": 519,
-      "wasm32": 519,
-      "mutations_refused": 26,
-      "mutations_sha256": "e144f95b781139a8439aeb5eac28db8f7a4c334bbc7d50920c064eaa1e8b3dd2",
+      "directories_sha256": "6e1a4b3ccd2e6a193d21afee87dd1fe174b129d1fc8fb7702833d869854622f0",
+      "three_arm": 538,
+      "wasm32": 538,
+      "mutations_refused": 35,
+      "mutations_sha256": "a675bbf5b7bf036f441c9745599673e8d68b9723cd944855510b157021e2916b",
+      "mutation_inputs_sha256": "eb8666d4ce9f65000c5e1f8e8f5b1f2ff3d6e59fd28deb0733032018031f0ca6",
+      "mutation_commands_sha256": "99c43a2c3f0b34800dcd871f7cd44e447d03ff6c536eb9827985af4bd9b30205",
       "passed": true
     },
     "3": {
@@ -573,7 +788,18 @@
             "payload_tests::seeded_windows_pack_requires_verified_exe_entries"
           ],
           "failures": [],
-          "artifact_sha256": "6afbb8f8fbb47cdacdd44e5fa793918affe95bcb3292ad92198f80f73c6d9ff0",
+          "stock": {
+            "exit": 0,
+            "passed": 96,
+            "failed": 0,
+            "ignored": 0,
+            "suites": 12,
+            "failures": [],
+            "complete": true
+          },
+          "matches_stock": true,
+          "failed_names": [],
+          "artifact_sha256": "a2f8fd73bc764e904ca0375656566cb58997236b6dd3b9175457f5900c6f18cc",
           "symbols": {
             "xtc_apart_step": 277,
             "xtc_archive_compress": 79,
@@ -585,7 +811,7 @@
             "xtc_archive_json": 72,
             "xtc_archive_live": 7,
             "xtc_archive_manifest": 125,
-            "xtc_archive_pin": 27,
+            "xtc_archive_pin": 22,
             "xtc_archive_plan": 154,
             "xtc_archive_retention": 8,
             "xtc_archive_safe": 523,
@@ -596,7 +822,7 @@
             "xtc_backup_receipt": 1,
             "xtc_bootstrap": 22,
             "xtc_bundle_reason": 1,
-            "xtc_bundle_step": 82,
+            "xtc_bundle_step": 88,
             "xtc_cache_difference": 5,
             "xtc_cache_digest": 26,
             "xtc_cache_fast": 23,
@@ -608,14 +834,18 @@
             "xtc_cache_walk": 1142,
             "xtc_catalog_anchor": 66,
             "xtc_catalog_digest": 29,
+            "xtc_catalog_keys": 23,
             "xtc_catalog_line": 4,
             "xtc_catalog_number": 2203,
             "xtc_catalog_row": 642,
             "xtc_catalog_step": 9,
             "xtc_catalog_title": 2,
             "xtc_catalog_validity": 23,
+            "xtc_catalog_verified": 6,
             "xtc_client_exchange": 48,
             "xtc_diagnostic": 140,
+            "xtc_enroll_app": 5,
+            "xtc_enroll_stamp": 4,
             "xtc_entered_step": 18976,
             "xtc_host_kind": 5,
             "xtc_http_attempt": 487,
@@ -640,6 +870,7 @@
             "xtc_marker_slots": 30,
             "xtc_origin_bound": 271,
             "xtc_origin_clock": 36,
+            "xtc_origin_digest": 14,
             "xtc_origin_finish": 3763,
             "xtc_origin_forward": 120,
             "xtc_origin_marker": 2119,
@@ -647,6 +878,7 @@
             "xtc_origin_scan": 8807,
             "xtc_origin_signer": 401,
             "xtc_origin_stage": 1906,
+            "xtc_part_lookup": 21,
             "xtc_parts_directory": 7,
             "xtc_parts_for": 15,
             "xtc_parts_install": 82,
@@ -654,17 +886,22 @@
             "xtc_payload_step": 2038,
             "xtc_pem_certificates": 1,
             "xtc_pem_error": 1,
+            "xtc_place_add": 313,
+            "xtc_place_get": 142,
             "xtc_place_step": 2609,
             "xtc_publish_backup": 3,
             "xtc_publish_clock": 12,
             "xtc_publish_covered": 2,
             "xtc_publish_floor": 4,
             "xtc_publish_freshness": 7,
+            "xtc_publish_page_name": 3,
+            "xtc_publish_pages": 36,
             "xtc_publish_receipt": 1,
             "xtc_publish_step": 9,
             "xtc_qualify_command": 6,
             "xtc_qualify_hex": 18,
             "xtc_qualify_legs": 6,
+            "xtc_receipt_install": 7,
             "xtc_recheck_step": 14,
             "xtc_release_archives_step": 17,
             "xtc_release_is_valid_semver_label": 882,
@@ -686,8 +923,9 @@
             "xtc_transport_ca": 176,
             "xtc_transport_name": 193,
             "xtc_transport_policy": 131,
+            "xtc_transport_remaining": 502,
             "xtc_transport_route": 234,
-            "xtc_transport_step": 1062,
+            "xtc_transport_step": 1066,
             "xtc_transport_timeout": 80,
             "xtc_transport_url": 62,
             "xtc_trust_bridge_decode": 16,
@@ -698,6 +936,7 @@
             "xtc_trust_publish_parse_checkpoint": 10,
             "xtc_trust_publish_threshold": 1576,
             "xtc_trust_publish_verify_origin": 827,
+            "xtc_trust_step": 62,
             "xtc_unpack_step": 1172
           },
           "unreached": [
@@ -706,22 +945,33 @@
             "xtc_client_step",
             "xtc_ledger_accept",
             "xtc_ledger_line",
+            "xtc_publish_durable",
+            "xtc_publish_frame",
+            "xtc_publish_held",
+            "xtc_publish_lookup",
             "xtc_publish_main",
             "xtc_publish_name",
+            "xtc_publish_record_hash",
+            "xtc_publish_record_of",
             "xtc_publish_stage",
+            "xtc_publish_staged",
+            "xtc_record_path",
             "xtc_release_decode",
             "xtc_release_read_reason",
             "xtc_roots_text",
+            "xtc_signer_load",
+            "xtc_signer_name",
+            "xtc_stage_text",
             "xtc_update_age",
             "xtc_update_receipt",
             "xtc_update_text"
           ],
-          "controls": 139,
+          "controls": 163,
           "binding_controls": {
             "build": "rustc --edition=2021 control.rs -L .. -l static=xtc -o control",
             "stale_artifacts": 1,
-            "positive": 138,
-            "single_omissions": 138,
+            "positive": 162,
+            "single_omissions": 162,
             "all_skipped": 1
           },
           "retention_bridge": "rustc --edition=2021 src/xtc_retention.rs -L $WORK -l static=xtc -o $WORK/xtc-retention",
@@ -762,6 +1012,8 @@
                   "xtc_marker_bound": 1,
                   "xtc_marker_encode": 1,
                   "xtc_payload_step": 13,
+                  "xtc_place_add": 4,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 34,
                   "xtc_release_observe": 4,
                   "xtc_resolve_step": 27,
@@ -770,6 +1022,7 @@
                   "xtc_transport_ca": 3,
                   "xtc_transport_name": 2,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 3,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 7,
                   "xtc_transport_timeout": 1,
@@ -807,6 +1060,8 @@
                   "xtc_marker_bound": 1,
                   "xtc_marker_encode": 1,
                   "xtc_payload_step": 13,
+                  "xtc_place_add": 4,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 34,
                   "xtc_release_observe": 4,
                   "xtc_resolve_step": 27,
@@ -815,6 +1070,7 @@
                   "xtc_transport_ca": 3,
                   "xtc_transport_name": 2,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 3,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 7,
                   "xtc_transport_timeout": 1,
@@ -873,6 +1129,8 @@
                   "xtc_marker_read": 12,
                   "xtc_marker_slots": 3,
                   "xtc_payload_step": 13,
+                  "xtc_place_add": 4,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 34,
                   "xtc_release_observe": 8,
                   "xtc_resolve_step": 50,
@@ -881,6 +1139,7 @@
                   "xtc_transport_ca": 3,
                   "xtc_transport_name": 2,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 3,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 7,
                   "xtc_transport_timeout": 1,
@@ -942,9 +1201,12 @@
                   "xtc_marker_encode": 2,
                   "xtc_marker_read": 8,
                   "xtc_marker_slots": 6,
+                  "xtc_part_lookup": 8,
                   "xtc_parts_for": 2,
                   "xtc_parts_install": 36,
                   "xtc_payload_step": 31,
+                  "xtc_place_add": 8,
+                  "xtc_place_get": 4,
                   "xtc_place_step": 68,
                   "xtc_release_observe": 8,
                   "xtc_resolve_step": 70,
@@ -953,6 +1215,7 @@
                   "xtc_transport_ca": 6,
                   "xtc_transport_name": 4,
                   "xtc_transport_policy": 4,
+                  "xtc_transport_remaining": 6,
                   "xtc_transport_route": 4,
                   "xtc_transport_step": 14,
                   "xtc_transport_timeout": 1,
@@ -996,6 +1259,8 @@
                   "xtc_marker_read": 4,
                   "xtc_marker_slots": 1,
                   "xtc_payload_step": 26,
+                  "xtc_place_add": 4,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 34,
                   "xtc_release_observe": 4,
                   "xtc_resolve_step": 40,
@@ -1004,6 +1269,7 @@
                   "xtc_transport_ca": 3,
                   "xtc_transport_name": 2,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 3,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 7,
                   "xtc_transport_timeout": 1,
@@ -1054,6 +1320,8 @@
                   "xtc_marker_read": 4,
                   "xtc_marker_slots": 1,
                   "xtc_payload_step": 13,
+                  "xtc_place_add": 4,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 34,
                   "xtc_release_observe": 4,
                   "xtc_resolve_step": 40,
@@ -1062,6 +1330,7 @@
                   "xtc_transport_ca": 3,
                   "xtc_transport_name": 2,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 3,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 7,
                   "xtc_transport_timeout": 1,
@@ -1098,6 +1367,8 @@
                   "xtc_marker_bound": 1,
                   "xtc_marker_encode": 1,
                   "xtc_payload_step": 13,
+                  "xtc_place_add": 12,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 96,
                   "xtc_release_observe": 6,
                   "xtc_release_read_step": 7,
@@ -1106,6 +1377,7 @@
                   "xtc_storage_step": 11,
                   "xtc_transport_name": 3,
                   "xtc_transport_policy": 1,
+                  "xtc_transport_remaining": 12,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 24,
                   "xtc_transport_timeout": 2,
@@ -1122,6 +1394,8 @@
                   "xtc_http_validate_origin_url": 8,
                   "xtc_local_located": 8,
                   "xtc_local_overlap": 12,
+                  "xtc_place_add": 16,
+                  "xtc_place_get": 8,
                   "xtc_place_step": 136,
                   "xtc_release_observe": 16,
                   "xtc_resolve_step": 140,
@@ -1129,6 +1403,7 @@
                   "xtc_transport_ca": 12,
                   "xtc_transport_name": 8,
                   "xtc_transport_policy": 8,
+                  "xtc_transport_remaining": 12,
                   "xtc_transport_route": 8,
                   "xtc_transport_step": 28,
                   "xtc_transport_timeout": 4,
@@ -1168,6 +1443,8 @@
                   "xtc_marker_encode": 1,
                   "xtc_marker_read": 3,
                   "xtc_payload_step": 13,
+                  "xtc_place_add": 4,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 34,
                   "xtc_release_observe": 4,
                   "xtc_resolve_step": 40,
@@ -1176,6 +1453,7 @@
                   "xtc_transport_ca": 3,
                   "xtc_transport_name": 2,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 3,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 7,
                   "xtc_transport_timeout": 1,
@@ -1195,6 +1473,8 @@
                   "xtc_http_validate_origin_url": 22,
                   "xtc_local_located": 22,
                   "xtc_local_overlap": 33,
+                  "xtc_place_add": 44,
+                  "xtc_place_get": 22,
                   "xtc_place_step": 374,
                   "xtc_release_observe": 44,
                   "xtc_resolve_step": 385,
@@ -1202,6 +1482,7 @@
                   "xtc_transport_ca": 33,
                   "xtc_transport_name": 22,
                   "xtc_transport_policy": 22,
+                  "xtc_transport_remaining": 33,
                   "xtc_transport_route": 22,
                   "xtc_transport_step": 77,
                   "xtc_transport_timeout": 11,
@@ -1221,6 +1502,8 @@
                   "xtc_http_validate_origin_url": 2,
                   "xtc_local_located": 2,
                   "xtc_local_overlap": 3,
+                  "xtc_place_add": 4,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 34,
                   "xtc_release_observe": 4,
                   "xtc_resolve_step": 35,
@@ -1228,6 +1511,7 @@
                   "xtc_transport_ca": 3,
                   "xtc_transport_name": 2,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 3,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 7,
                   "xtc_transport_timeout": 1,
@@ -1245,6 +1529,8 @@
                   "xtc_http_validate_origin_url": 28,
                   "xtc_local_located": 28,
                   "xtc_local_overlap": 42,
+                  "xtc_place_add": 56,
+                  "xtc_place_get": 28,
                   "xtc_place_step": 476,
                   "xtc_release_observe": 56,
                   "xtc_resolve_step": 490,
@@ -1252,6 +1538,7 @@
                   "xtc_transport_ca": 42,
                   "xtc_transport_name": 28,
                   "xtc_transport_policy": 28,
+                  "xtc_transport_remaining": 42,
                   "xtc_transport_route": 28,
                   "xtc_transport_step": 98,
                   "xtc_transport_timeout": 14,
@@ -1294,9 +1581,12 @@
                   "xtc_marker_decode": 1,
                   "xtc_marker_encode": 1,
                   "xtc_marker_slots": 1,
+                  "xtc_part_lookup": 4,
                   "xtc_parts_for": 1,
                   "xtc_parts_install": 12,
                   "xtc_payload_step": 31,
+                  "xtc_place_add": 8,
+                  "xtc_place_get": 4,
                   "xtc_place_step": 68,
                   "xtc_release_observe": 6,
                   "xtc_resolve_step": 60,
@@ -1305,6 +1595,7 @@
                   "xtc_transport_ca": 6,
                   "xtc_transport_name": 3,
                   "xtc_transport_policy": 4,
+                  "xtc_transport_remaining": 5,
                   "xtc_transport_route": 4,
                   "xtc_transport_step": 12,
                   "xtc_transport_timeout": 1,
@@ -1337,9 +1628,12 @@
                   "xtc_http_validate_origin_url": 4,
                   "xtc_local_located": 4,
                   "xtc_local_overlap": 6,
+                  "xtc_part_lookup": 6,
                   "xtc_parts_for": 2,
                   "xtc_parts_install": 16,
                   "xtc_payload_step": 13,
+                  "xtc_place_add": 8,
+                  "xtc_place_get": 4,
                   "xtc_place_step": 68,
                   "xtc_release_observe": 8,
                   "xtc_resolve_step": 70,
@@ -1347,6 +1641,7 @@
                   "xtc_transport_ca": 6,
                   "xtc_transport_name": 3,
                   "xtc_transport_policy": 4,
+                  "xtc_transport_remaining": 6,
                   "xtc_transport_route": 4,
                   "xtc_transport_step": 14,
                   "xtc_transport_timeout": 2,
@@ -1397,6 +1692,8 @@
                   "xtc_marker_read": 4,
                   "xtc_marker_slots": 1,
                   "xtc_payload_step": 13,
+                  "xtc_place_add": 4,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 34,
                   "xtc_release_observe": 6,
                   "xtc_resolve_step": 40,
@@ -1405,6 +1702,7 @@
                   "xtc_transport_ca": 3,
                   "xtc_transport_name": 2,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 3,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 7,
                   "xtc_transport_timeout": 1,
@@ -1422,6 +1720,8 @@
                   "xtc_http_validate_origin_url": 2,
                   "xtc_local_located": 2,
                   "xtc_local_overlap": 3,
+                  "xtc_place_add": 4,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 34,
                   "xtc_release_observe": 4,
                   "xtc_resolve_step": 35,
@@ -1429,6 +1729,7 @@
                   "xtc_transport_ca": 3,
                   "xtc_transport_name": 2,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 3,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 7,
                   "xtc_transport_timeout": 1,
@@ -1474,6 +1775,8 @@
                   "xtc_marker_read": 8,
                   "xtc_marker_slots": 2,
                   "xtc_payload_step": 13,
+                  "xtc_place_add": 4,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 34,
                   "xtc_release_observe": 8,
                   "xtc_resolve_step": 45,
@@ -1482,6 +1785,7 @@
                   "xtc_transport_ca": 3,
                   "xtc_transport_name": 2,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 3,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 7,
                   "xtc_transport_timeout": 1,
@@ -1499,6 +1803,7 @@
                   "xtc_archive_plan": 2,
                   "xtc_archive_safe": 2,
                   "xtc_archive_tar": 6,
+                  "xtc_part_lookup": 1,
                   "xtc_parts_for": 1,
                   "xtc_parts_install": 7,
                   "xtc_payload_step": 13
@@ -1513,6 +1818,8 @@
                   "xtc_http_validate_origin_url": 2,
                   "xtc_local_located": 2,
                   "xtc_local_overlap": 3,
+                  "xtc_place_add": 4,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 34,
                   "xtc_release_observe": 4,
                   "xtc_resolve_step": 35,
@@ -1520,6 +1827,7 @@
                   "xtc_transport_ca": 3,
                   "xtc_transport_name": 2,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 3,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 7,
                   "xtc_transport_timeout": 1,
@@ -1566,6 +1874,8 @@
                   "xtc_marker_read": 8,
                   "xtc_marker_slots": 2,
                   "xtc_payload_step": 13,
+                  "xtc_place_add": 12,
+                  "xtc_place_get": 6,
                   "xtc_place_step": 102,
                   "xtc_release_observe": 10,
                   "xtc_resolve_step": 93,
@@ -1574,6 +1884,7 @@
                   "xtc_transport_ca": 6,
                   "xtc_transport_name": 4,
                   "xtc_transport_policy": 4,
+                  "xtc_transport_remaining": 6,
                   "xtc_transport_route": 4,
                   "xtc_transport_step": 14,
                   "xtc_transport_timeout": 3,
@@ -1617,6 +1928,8 @@
                   "xtc_marker_read": 8,
                   "xtc_marker_slots": 2,
                   "xtc_payload_step": 13,
+                  "xtc_place_add": 8,
+                  "xtc_place_get": 4,
                   "xtc_place_step": 68,
                   "xtc_release_observe": 8,
                   "xtc_resolve_step": 75,
@@ -1625,6 +1938,7 @@
                   "xtc_transport_ca": 6,
                   "xtc_transport_name": 4,
                   "xtc_transport_policy": 4,
+                  "xtc_transport_remaining": 6,
                   "xtc_transport_route": 4,
                   "xtc_transport_step": 14,
                   "xtc_transport_timeout": 2,
@@ -1670,6 +1984,8 @@
                   "xtc_marker_read": 4,
                   "xtc_marker_slots": 1,
                   "xtc_payload_step": 13,
+                  "xtc_place_add": 6,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 48,
                   "xtc_release_observe": 6,
                   "xtc_release_read_step": 7,
@@ -1678,6 +1994,7 @@
                   "xtc_storage_step": 19,
                   "xtc_transport_name": 3,
                   "xtc_transport_policy": 1,
+                  "xtc_transport_remaining": 12,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 24,
                   "xtc_transport_timeout": 2,
@@ -1720,6 +2037,8 @@
                   "xtc_marker_read": 4,
                   "xtc_marker_slots": 1,
                   "xtc_payload_step": 13,
+                  "xtc_place_add": 4,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 34,
                   "xtc_release_observe": 4,
                   "xtc_resolve_step": 40,
@@ -1728,6 +2047,7 @@
                   "xtc_transport_ca": 3,
                   "xtc_transport_name": 2,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 3,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 7,
                   "xtc_transport_timeout": 1,
@@ -1781,6 +2101,8 @@
                   "xtc_marker_slots": 3,
                   "xtc_parts_directory": 5,
                   "xtc_payload_step": 31,
+                  "xtc_place_add": 12,
+                  "xtc_place_get": 4,
                   "xtc_place_step": 96,
                   "xtc_release_observe": 20,
                   "xtc_release_read_step": 14,
@@ -1788,6 +2110,7 @@
                   "xtc_storage_step": 52,
                   "xtc_transport_name": 6,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 18,
                   "xtc_transport_route": 4,
                   "xtc_transport_step": 36,
                   "xtc_transport_timeout": 2,
@@ -1838,6 +2161,8 @@
                   "xtc_marker_bound": 1,
                   "xtc_marker_encode": 1,
                   "xtc_payload_step": 13,
+                  "xtc_place_add": 6,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 48,
                   "xtc_release_observe": 4,
                   "xtc_release_read_step": 7,
@@ -1845,6 +2170,7 @@
                   "xtc_storage_step": 18,
                   "xtc_transport_name": 3,
                   "xtc_transport_policy": 1,
+                  "xtc_transport_remaining": 9,
                   "xtc_transport_route": 2,
                   "xtc_transport_step": 18,
                   "xtc_transport_timeout": 1,
@@ -1895,6 +2221,8 @@
                   "xtc_marker_encode": 1,
                   "xtc_marker_read": 8,
                   "xtc_marker_slots": 2,
+                  "xtc_place_add": 24,
+                  "xtc_place_get": 8,
                   "xtc_place_step": 192,
                   "xtc_release_observe": 12,
                   "xtc_release_read_step": 14,
@@ -1902,6 +2230,7 @@
                   "xtc_storage_step": 46,
                   "xtc_transport_name": 6,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 24,
                   "xtc_transport_route": 4,
                   "xtc_transport_step": 48,
                   "xtc_transport_timeout": 4,
@@ -1920,6 +2249,8 @@
                   "xtc_local_located": 6,
                   "xtc_local_overlap": 6,
                   "xtc_local_require_origin": 4,
+                  "xtc_place_add": 12,
+                  "xtc_place_get": 4,
                   "xtc_place_step": 96,
                   "xtc_release_observe": 8,
                   "xtc_release_read_step": 14,
@@ -1927,6 +2258,7 @@
                   "xtc_storage_step": 30,
                   "xtc_transport_name": 6,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 18,
                   "xtc_transport_route": 4,
                   "xtc_transport_step": 36,
                   "xtc_transport_timeout": 2,
@@ -1969,6 +2301,8 @@
                   "xtc_marker_read": 8,
                   "xtc_marker_slots": 2,
                   "xtc_payload_step": 32,
+                  "xtc_place_add": 12,
+                  "xtc_place_get": 4,
                   "xtc_place_step": 96,
                   "xtc_release_observe": 8,
                   "xtc_release_read_step": 14,
@@ -1976,6 +2310,7 @@
                   "xtc_storage_step": 70,
                   "xtc_transport_name": 6,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 18,
                   "xtc_transport_route": 4,
                   "xtc_transport_step": 36,
                   "xtc_transport_timeout": 2,
@@ -2151,6 +2486,7 @@
                 "trust_publish_origin::tests::origin_install_every_cut_crash_and_error_matrix": {
                   "xtc_archive_digest": 28,
                   "xtc_origin_bound": 162,
+                  "xtc_origin_digest": 1,
                   "xtc_origin_finish": 2930,
                   "xtc_origin_forward": 110,
                   "xtc_origin_marker": 1356,
@@ -2179,6 +2515,7 @@
                   "xtc_http_step": 8,
                   "xtc_http_validate_origin_url": 3,
                   "xtc_roots_step": 3,
+                  "xtc_transport_remaining": 3,
                   "xtc_transport_step": 6
                 },
                 "seeded_confined_read_refuses_intermediate_and_leaf_symlinks_and_parent_traversal": {
@@ -2187,8 +2524,10 @@
                 },
                 "seeded_live_http_updater_refuses_500_on_root_and_persists_root_when_timestamp_fails": {
                   "xtc_archive_digest": 13,
-                  "xtc_archive_pin": 5,
+                  "xtc_archive_pin": 3,
                   "xtc_client_exchange": 12,
+                  "xtc_enroll_app": 2,
+                  "xtc_enroll_stamp": 1,
                   "xtc_entered_step": 372,
                   "xtc_http_attempt": 70,
                   "xtc_http_reason": 5,
@@ -2197,6 +2536,8 @@
                   "xtc_local_located": 6,
                   "xtc_local_overlap": 3,
                   "xtc_local_require_origin": 3,
+                  "xtc_place_add": 6,
+                  "xtc_place_get": 6,
                   "xtc_place_step": 48,
                   "xtc_recheck_step": 6,
                   "xtc_release_observe": 14,
@@ -2212,6 +2553,7 @@
                   "xtc_transport_ca": 18,
                   "xtc_transport_name": 6,
                   "xtc_transport_policy": 6,
+                  "xtc_transport_remaining": 20,
                   "xtc_transport_route": 12,
                   "xtc_transport_step": 46,
                   "xtc_transport_timeout": 3,
@@ -2226,8 +2568,9 @@
                 },
                 "seeded_trust_bridge_persists_root_rotation_before_targets_refusal": {
                   "xtc_archive_digest": 15,
-                  "xtc_archive_pin": 1,
                   "xtc_client_exchange": 12,
+                  "xtc_enroll_app": 1,
+                  "xtc_enroll_stamp": 1,
                   "xtc_local_reason": 2,
                   "xtc_release_stage": 12,
                   "xtc_state_load": 4,
@@ -2238,8 +2581,9 @@
                 },
                 "trust_publish_init_rotate_and_dual_publish_bridge_verify_end_to_end": {
                   "xtc_archive_digest": 90,
-                  "xtc_archive_pin": 1,
                   "xtc_client_exchange": 12,
+                  "xtc_enroll_app": 1,
+                  "xtc_enroll_stamp": 1,
                   "xtc_origin_bound": 13,
                   "xtc_origin_clock": 3,
                   "xtc_origin_finish": 99,
@@ -2295,12 +2639,16 @@
                   "xtc_archive_hex": 1048,
                   "xtc_catalog_anchor": 5,
                   "xtc_catalog_digest": 4,
+                  "xtc_catalog_keys": 6,
                   "xtc_catalog_number": 1072,
                   "xtc_catalog_row": 195,
                   "xtc_catalog_step": 1,
                   "xtc_catalog_validity": 4,
+                  "xtc_catalog_verified": 1,
                   "xtc_local_located": 1,
                   "xtc_local_require_origin": 1,
+                  "xtc_publish_page_name": 1,
+                  "xtc_publish_pages": 5,
                   "xtc_release_is_valid_semver_label": 457,
                   "xtc_release_observe": 2,
                   "xtc_release_parse_record": 65,
@@ -2311,6 +2659,7 @@
                   "xtc_storage_step": 74,
                   "xtc_transport_name": 5,
                   "xtc_transport_policy": 1,
+                  "xtc_transport_remaining": 18,
                   "xtc_transport_route": 10,
                   "xtc_transport_step": 36,
                   "xtc_transport_timeout": 1
@@ -2320,12 +2669,16 @@
                   "xtc_archive_hex": 587,
                   "xtc_catalog_anchor": 10,
                   "xtc_catalog_digest": 3,
+                  "xtc_catalog_keys": 2,
                   "xtc_catalog_number": 601,
                   "xtc_catalog_row": 210,
                   "xtc_catalog_step": 1,
                   "xtc_catalog_validity": 3,
+                  "xtc_catalog_verified": 2,
                   "xtc_local_located": 2,
                   "xtc_local_require_origin": 2,
+                  "xtc_publish_page_name": 1,
+                  "xtc_publish_pages": 5,
                   "xtc_release_is_valid_semver_label": 216,
                   "xtc_release_observe": 4,
                   "xtc_release_parse_record": 70,
@@ -2336,6 +2689,7 @@
                   "xtc_storage_step": 131,
                   "xtc_transport_name": 9,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 33,
                   "xtc_transport_route": 18,
                   "xtc_transport_step": 66,
                   "xtc_transport_timeout": 2
@@ -2344,10 +2698,12 @@
                   "xtc_archive_digest": 7,
                   "xtc_archive_hex": 24,
                   "xtc_catalog_digest": 3,
+                  "xtc_catalog_keys": 1,
                   "xtc_catalog_number": 33,
                   "xtc_catalog_row": 6,
                   "xtc_catalog_step": 1,
                   "xtc_catalog_validity": 3,
+                  "xtc_publish_pages": 3,
                   "xtc_release_is_valid_semver_label": 8,
                   "xtc_release_parse_record": 2,
                   "xtc_release_signature_hex": 6,
@@ -2359,10 +2715,12 @@
                   "xtc_archive_digest": 8,
                   "xtc_archive_hex": 36,
                   "xtc_catalog_digest": 3,
+                  "xtc_catalog_keys": 1,
                   "xtc_catalog_number": 45,
                   "xtc_catalog_row": 9,
                   "xtc_catalog_step": 1,
                   "xtc_catalog_validity": 1,
+                  "xtc_publish_pages": 3,
                   "xtc_release_is_valid_semver_label": 12,
                   "xtc_release_parse_record": 3,
                   "xtc_release_signature_hex": 7,
@@ -2373,16 +2731,20 @@
                 "catalog::tests::seeded_ordinary_update_check_ignores_catalog_and_enrolled_dir_lists_readonly": {
                   "xtc_archive_digest": 18,
                   "xtc_archive_hex": 12,
-                  "xtc_archive_pin": 1,
                   "xtc_catalog_anchor": 21,
                   "xtc_catalog_digest": 3,
+                  "xtc_catalog_keys": 1,
                   "xtc_catalog_number": 21,
                   "xtc_catalog_row": 3,
                   "xtc_catalog_step": 1,
                   "xtc_catalog_validity": 3,
+                  "xtc_catalog_verified": 2,
                   "xtc_client_exchange": 12,
+                  "xtc_enroll_app": 1,
+                  "xtc_enroll_stamp": 1,
                   "xtc_local_located": 5,
                   "xtc_local_require_origin": 5,
+                  "xtc_publish_pages": 6,
                   "xtc_release_is_valid_semver_label": 4,
                   "xtc_release_observe": 2,
                   "xtc_release_parse_record": 1,
@@ -2395,6 +2757,7 @@
                   "xtc_storage_step": 268,
                   "xtc_transport_name": 19,
                   "xtc_transport_policy": 5,
+                  "xtc_transport_remaining": 72,
                   "xtc_transport_route": 38,
                   "xtc_transport_step": 144,
                   "xtc_transport_timeout": 5,
@@ -2405,10 +2768,12 @@
                   "xtc_archive_digest": 7,
                   "xtc_archive_hex": 16,
                   "xtc_catalog_digest": 2,
+                  "xtc_catalog_keys": 2,
                   "xtc_catalog_number": 22,
                   "xtc_catalog_row": 6,
                   "xtc_catalog_step": 1,
                   "xtc_catalog_validity": 1,
+                  "xtc_publish_pages": 3,
                   "xtc_release_is_valid_semver_label": 8,
                   "xtc_release_parse_record": 2,
                   "xtc_release_signature_hex": 7,
@@ -2421,12 +2786,16 @@
                   "xtc_archive_hex": 283,
                   "xtc_catalog_anchor": 14,
                   "xtc_catalog_digest": 3,
+                  "xtc_catalog_keys": 2,
                   "xtc_catalog_number": 293,
                   "xtc_catalog_row": 198,
                   "xtc_catalog_step": 1,
                   "xtc_catalog_validity": 3,
+                  "xtc_catalog_verified": 1,
                   "xtc_local_located": 2,
                   "xtc_local_require_origin": 2,
+                  "xtc_publish_page_name": 1,
+                  "xtc_publish_pages": 5,
                   "xtc_release_is_valid_semver_label": 136,
                   "xtc_release_observe": 4,
                   "xtc_release_parse_record": 66,
@@ -2438,6 +2807,7 @@
                   "xtc_storage_step": 135,
                   "xtc_transport_name": 9,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 33,
                   "xtc_transport_route": 18,
                   "xtc_transport_step": 66,
                   "xtc_transport_timeout": 2
@@ -2446,10 +2816,12 @@
                   "xtc_archive_digest": 7,
                   "xtc_archive_hex": 8,
                   "xtc_catalog_digest": 1,
+                  "xtc_catalog_keys": 1,
                   "xtc_catalog_number": 11,
                   "xtc_catalog_row": 6,
                   "xtc_catalog_step": 1,
                   "xtc_catalog_validity": 1,
+                  "xtc_publish_pages": 3,
                   "xtc_release_is_valid_semver_label": 4,
                   "xtc_release_parse_record": 2,
                   "xtc_release_signature_hex": 6,
@@ -2461,10 +2833,12 @@
                   "xtc_archive_digest": 8,
                   "xtc_archive_hex": 80,
                   "xtc_catalog_digest": 7,
+                  "xtc_catalog_keys": 7,
                   "xtc_catalog_number": 105,
                   "xtc_catalog_row": 9,
                   "xtc_catalog_step": 1,
                   "xtc_catalog_validity": 4,
+                  "xtc_publish_pages": 3,
                   "xtc_release_is_valid_semver_label": 37,
                   "xtc_release_parse_record": 3,
                   "xtc_release_signature_hex": 15,
@@ -2507,6 +2881,7 @@
                   "xtc_roots_step": 5,
                   "xtc_transport_ca": 5,
                   "xtc_transport_name": 6,
+                  "xtc_transport_remaining": 15,
                   "xtc_transport_route": 10,
                   "xtc_transport_step": 35,
                   "xtc_transport_url": 5
@@ -2574,9 +2949,12 @@
                   "xtc_marker_encode": 3,
                   "xtc_marker_read": 4,
                   "xtc_marker_slots": 2,
+                  "xtc_part_lookup": 2,
                   "xtc_parts_install": 11,
                   "xtc_payload": 6,
                   "xtc_payload_step": 189,
+                  "xtc_place_add": 12,
+                  "xtc_place_get": 4,
                   "xtc_place_step": 96,
                   "xtc_release_archives_step": 17,
                   "xtc_release_observe": 18,
@@ -2586,6 +2964,7 @@
                   "xtc_storage_step": 26,
                   "xtc_transport_name": 6,
                   "xtc_transport_policy": 2,
+                  "xtc_transport_remaining": 18,
                   "xtc_transport_route": 4,
                   "xtc_transport_step": 36,
                   "xtc_transport_timeout": 2,
@@ -2631,7 +3010,7 @@
               "unreached_cases": []
             },
             "local": {
-              "source_sha256": "8bdd25ef406bfa915a0d1b1a414a026b8b161a75d9f56be7745145cb058e1489",
+              "source_sha256": "bcdb947f75788db7e970ed5e6fd637a2fddf9ddce33bd6456a3a8b624e59125c",
               "command": "test-binary --exact <case> --test-threads=1",
               "passed": 3,
               "calls": {
@@ -2646,6 +3025,8 @@
                 "local::bounded_read_tests::seeded_separation_detects_replaced_directories": {
                   "xtc_entered_step": 190,
                   "xtc_local_overlap": 2,
+                  "xtc_place_add": 3,
+                  "xtc_place_get": 2,
                   "xtc_place_step": 25,
                   "xtc_recheck_step": 8,
                   "xtc_resolve_reason": 6,
@@ -2663,11 +3044,12 @@
               "calls": {
                 "http::tests::ca_bundle_fifo_reader_returns_by_its_deadline": {
                   "xtc_bundle_reason": 1,
-                  "xtc_bundle_step": 91,
+                  "xtc_bundle_step": 88,
                   "xtc_http_reason": 1,
                   "xtc_pem_certificates": 1,
                   "xtc_pem_error": 1,
-                  "xtc_transport_step": 56
+                  "xtc_transport_remaining": 27,
+                  "xtc_transport_step": 54
                 },
                 "http::tests::timeout_overflow_refuses_without_panicking": {
                   "xtc_http_attempt": 3,
@@ -2718,6 +3100,7 @@
                 "prepare_writes_zero_origin_files_and_compromised_timestamp_key_cannot_poison_floor": {
                   "xtc_archive_digest": 67,
                   "xtc_origin_bound": 12,
+                  "xtc_origin_digest": 2,
                   "xtc_origin_finish": 72,
                   "xtc_origin_marker": 57,
                   "xtc_origin_merge": 21,
@@ -2828,6 +3211,7 @@
                   "xtc_publish_freshness": 7,
                   "xtc_publish_receipt": 1,
                   "xtc_publish_step": 9,
+                  "xtc_receipt_install": 7,
                   "xtc_release_observe": 28,
                   "xtc_release_read_step": 250,
                   "xtc_release_signature_hex": 12,
@@ -2836,7 +3220,8 @@
                   "xtc_storage_step": 426,
                   "xtc_trust_publish_checkpoint_error": 1,
                   "xtc_trust_publish_format_checkpoint": 2,
-                  "xtc_trust_publish_parse_checkpoint": 3
+                  "xtc_trust_publish_parse_checkpoint": 3,
+                  "xtc_trust_step": 16
                 },
                 "tests::repair_bridge_in_later_second_advances_timestamp_seq_without_equivocation": {
                   "xtc_archive_digest": 78,
@@ -2864,6 +3249,7 @@
                   "xtc_local_reason": 4,
                   "xtc_origin_bound": 6,
                   "xtc_origin_clock": 3,
+                  "xtc_origin_digest": 11,
                   "xtc_origin_finish": 44,
                   "xtc_origin_marker": 41,
                   "xtc_origin_merge": 28,
@@ -2881,7 +3267,8 @@
                   "xtc_trust_publish_format_checkpoint": 11,
                   "xtc_trust_publish_parse_checkpoint": 7,
                   "xtc_trust_publish_threshold": 28,
-                  "xtc_trust_publish_verify_origin": 23
+                  "xtc_trust_publish_verify_origin": 23,
+                  "xtc_trust_step": 46
                 }
               },
               "unreached_cases": [],
@@ -2923,6 +3310,7 @@
             "xtc_roots_step": 5,
             "xtc_transport_ca": 5,
             "xtc_transport_name": 6,
+            "xtc_transport_remaining": 15,
             "xtc_transport_route": 10,
             "xtc_transport_step": 35,
             "xtc_transport_url": 5
@@ -2941,7 +3329,22 @@
           "failures": [
             "test every_cli_id_is_produced_by_its_fixture ... FAILED"
           ],
-          "artifact_sha256": "6afbb8f8fbb47cdacdd44e5fa793918affe95bcb3292ad92198f80f73c6d9ff0",
+          "stock": {
+            "exit": 101,
+            "passed": 166,
+            "failed": 1,
+            "ignored": 0,
+            "suites": 21,
+            "failures": [
+              "every_cli_id_is_produced_by_its_fixture"
+            ],
+            "complete": true
+          },
+          "matches_stock": true,
+          "failed_names": [
+            "every_cli_id_is_produced_by_its_fixture"
+          ],
+          "artifact_sha256": "a2f8fd73bc764e904ca0375656566cb58997236b6dd3b9175457f5900c6f18cc",
           "symbols": {
             "xtc_archive_digest": 10,
             "xtc_archive_manifest": 3,
@@ -2984,16 +3387,20 @@
             "xtc_cache_tree",
             "xtc_cache_walk",
             "xtc_catalog_digest",
+            "xtc_catalog_keys",
             "xtc_catalog_line",
             "xtc_catalog_number",
             "xtc_catalog_row",
             "xtc_catalog_step",
             "xtc_catalog_title",
             "xtc_catalog_validity",
+            "xtc_catalog_verified",
             "xtc_client_confirm",
             "xtc_client_exchange",
             "xtc_client_step",
             "xtc_diagnostic",
+            "xtc_enroll_app",
+            "xtc_enroll_stamp",
             "xtc_entered_step",
             "xtc_host_kind",
             "xtc_http_attempt",
@@ -3020,6 +3427,7 @@
             "xtc_marker_slots",
             "xtc_origin_bound",
             "xtc_origin_clock",
+            "xtc_origin_digest",
             "xtc_origin_finish",
             "xtc_origin_forward",
             "xtc_origin_marker",
@@ -3027,26 +3435,40 @@
             "xtc_origin_scan",
             "xtc_origin_signer",
             "xtc_origin_stage",
+            "xtc_part_lookup",
             "xtc_parts_directory",
             "xtc_payload",
             "xtc_payload_step",
             "xtc_pem_certificates",
             "xtc_pem_error",
+            "xtc_place_add",
+            "xtc_place_get",
             "xtc_place_step",
             "xtc_publish_backup",
             "xtc_publish_clock",
             "xtc_publish_covered",
+            "xtc_publish_durable",
             "xtc_publish_floor",
+            "xtc_publish_frame",
             "xtc_publish_freshness",
+            "xtc_publish_held",
+            "xtc_publish_lookup",
             "xtc_publish_main",
             "xtc_publish_name",
+            "xtc_publish_page_name",
+            "xtc_publish_pages",
             "xtc_publish_receipt",
+            "xtc_publish_record_hash",
+            "xtc_publish_record_of",
             "xtc_publish_stage",
+            "xtc_publish_staged",
             "xtc_publish_step",
             "xtc_qualify_command",
             "xtc_qualify_hex",
             "xtc_qualify_legs",
+            "xtc_receipt_install",
             "xtc_recheck_step",
+            "xtc_record_path",
             "xtc_release_archives_step",
             "xtc_release_decode",
             "xtc_release_is_valid_semver_label",
@@ -3063,10 +3485,14 @@
             "xtc_resolve_step",
             "xtc_roots_step",
             "xtc_roots_text",
+            "xtc_signer_load",
+            "xtc_signer_name",
+            "xtc_stage_text",
             "xtc_state_reason",
             "xtc_transport_ca",
             "xtc_transport_name",
             "xtc_transport_policy",
+            "xtc_transport_remaining",
             "xtc_transport_route",
             "xtc_transport_step",
             "xtc_transport_timeout",
@@ -3079,15 +3505,16 @@
             "xtc_trust_publish_parse_checkpoint",
             "xtc_trust_publish_threshold",
             "xtc_trust_publish_verify_origin",
+            "xtc_trust_step",
             "xtc_unpack_step",
             "xtc_update_age",
             "xtc_update_receipt",
             "xtc_update_text"
           ],
-          "controls": 139,
-          "output": ".. ok\ntest native_command_refusals_locate_every_authored_call_once ... ok\ntest native_computed_style_refusals_skip_admitted_bindings ... ok\ntest the_reference_page_is_current ... ok\ntest the_reopen_schema_admits_scoped_text_verification ... ok\ntest verbs_and_help_bytes_are_within_their_budget ... ok\n\ntest result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s\n\n     Running tests/update_releases.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cd00e35a08b4b712/out/update_releases-cd00e35a08b4b712)\n\nrunning 1 test\ntest update_releases_flags_enforce_readonly_and_fail_closed_without_trust ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n     Running tests/web_author_commands.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/4e0bafdc4f6c1217/out/web_author_commands-4e0bafdc4f6c1217)\n\nrunning 4 tests\ntest documented_web_builds_parse ... ok\ntest seeded_web_build_spellings_are_refused ... ok\ntest static_web::tests::embed_history_and_element_cli_flags_validate_cleanly_1212_002 ... ok\ntest web_refusal_points_to_a_command_the_cli_parses ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests exact_cli\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-cli --test fixtures`\n",
+          "controls": 163,
+          "output": "/k-port/lanes/toolchain-lead/scratch/target/debug/build/exact-cli/96863fe0daac400f/out/output-96863fe0daac400f)\n     Running tests/panic.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/1870f9067975e627/out/panic-1870f9067975e627)\n     Running tests/process.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cf261540923b7980/out/process-cf261540923b7980)\n     Running tests/render.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cdb242f3f7e12519/out/render-cdb242f3f7e12519)\n     Running tests/static_web.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/d62285c55ce025c1/out/static_web-d62285c55ce025c1)\n     Running tests/studio.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/05e062d6869d1738/out/studio-05e062d6869d1738)\n     Running tests/table.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/0998d257e55a73a8/out/table-0998d257e55a73a8)\n     Running tests/update_releases.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cd00e35a08b4b712/out/update_releases-cd00e35a08b4b712)\n     Running tests/web_author_commands.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/4e0bafdc4f6c1217/out/web_author_commands-4e0bafdc4f6c1217)\n   Doc-tests exact_cli\nerror: 1 target failed:\n    `-p exact-cli --test fixtures`\n",
           "sample": [
-            "thread 'every_cli_id_is_produced_by_its_fixture' (29071617) panicked at cli/tests/fixtures.rs:237:5:",
+            "thread 'every_cli_id_is_produced_by_its_fixture' (40658895) panicked at cli/tests/fixtures.rs:237:5:",
             "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
             "error: 1 target failed:"
           ]
@@ -3105,8 +3532,10 @@
     "gr_windows.lsrk": "7914657a3a12f7749bd75333161794307eb60ee4d8a27dec78c1f8c6388e227a",
     "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
     "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "lease.lsrk": "ef25f59e8997810aa0e45a1342ad4d920e83fa311f414b7a71ec5c84b1adc456",
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
     "order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
+    "paths.lsrk": "ccfa2dcabaa85168dcf8fbe11eb0d072e6ddadd7d7efdd55facc11285a3c3c71",
     "policy.lsrk": "98787ba2849960d178fc1844aaafdf29d38194662f52a18117c8a4d401234f86",
     "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
@@ -3115,7 +3544,32 @@
     "trust_role.lsrk": "eaa981e3df72911873409d480c39738746ced5854ddcffed07bcf06353982934",
     "trust_verify.lsrk": "73ed684b694c4b1870ff266c88074c02839cdc346a4b35a7009c685a668fa068",
     "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
-    "xtc.lsrk": "e5bbf4099831a98e2b98efa3e8f9c37a59ecfde976ef6c95692ab0e12dd59ee2"
+    "xtc.lsrk": "93fa9278c438f1937cfe7f270555c4d84e5f2d2849d1ec0ad96da18efc9cabeb",
+    "xtc_app.lsrk": "3a74ea2b9fe07fc82b84313aa1c1b690ee9f4f156ebdf0093bc8a254fa7f9759",
+    "xtc_archive.lsrk": "4f9179561f3f8d7a2bf2adf74d6b8510b872f5ac82c9f0a33c7ff0e203b4e29c",
+    "xtc_authenticated.lsrk": "ff6281bd86950395b27e7eedb097d47c1cb301acccbaa5559f1a5ced815744c3",
+    "xtc_backup.lsrk": "324a512a99f523ec9a840ccc159a774c8a87d4310ebc26b6eb42227f25676963",
+    "xtc_chain.lsrk": "2cc7cc38279cfa3056010a3ed4aaeb51b7f54e8f2e23776dd889d253fde9f963",
+    "xtc_checkpoint.lsrk": "766c8621e37ebdf20dd8d6d4fd32f23a078fd4c463d6654e304295c5d535ab8d",
+    "xtc_commit.lsrk": "53a9e7eb070cfd6d94e52ff13d577f4018ff45647e5d63741e9b4187e765bc0b",
+    "xtc_deadline.lsrk": "0bf4c2fc3a53106d036e86b1265b5c7077003b9a22a9b40f0d5bc863f8aeb5e6",
+    "xtc_durable.lsrk": "069be7bf2bb8a3ddf3988308e1e3359b83b038428fb731bf49471adb20c3a4d7",
+    "xtc_entries.lsrk": "145335026309ded41ca75d6c2f19b35d0acd75f3bde36ed4edf985021ed0af28",
+    "xtc_floor.lsrk": "d7c23a9a70cf08dd5ce849b920ea4e9d8fafa60c0571cdc67e32336e81a940c5",
+    "xtc_headlog.lsrk": "5b9ddf9965f767601e5acb49c3e6b5b68e581c97dc9a1fe1420601ebcc27445f",
+    "xtc_held.lsrk": "4a6870513d30cf0ff7d372e2d492c2eacab2c6139b5c2588b01fdeff8e321475",
+    "xtc_origin.lsrk": "65070563d27f7c12f51c9eb7241844d492bc0d2623bf9aa7bf3f65b954774cf1",
+    "xtc_pages.lsrk": "a131198f3458cb5f1f88b546fe0069da5612bb26283dd48c107c56878605627f",
+    "xtc_parts.lsrk": "db4d5d34ab718032b11e376e0c058fcf15d52178731517e49f7762a7dc8489d2",
+    "xtc_places.lsrk": "7e38387a754f65af6e37388cf2c3f219840dd2b1bb3242e9a1d0a82550ecbca9",
+    "xtc_prepared.lsrk": "a142b500709ca34cc695e7fd37924b0b7ae525a1ec3b58fb02d7887a41ac8ecc",
+    "xtc_reader.lsrk": "2632e0f1d426e3abac48f32a23971a1df359a64c9e316b453a4ea455d7b11006",
+    "xtc_signatures.lsrk": "edc95da33f364b5ce9fdfe1422173edbddeda4092b20d8ed78014e2a4cc1c14f",
+    "xtc_signer.lsrk": "33a479095cd659d103211b0c66e534974a2536d8f2f01cb342abb283d4b51ae3",
+    "xtc_staged.lsrk": "43bede1c93813348c918de0f581d0f94df117b9edc6e8b84c3536a125a3724c8",
+    "xtc_sync.lsrk": "d06bf291bb846e6d855af7fcc37751b16bfbec7ad07df1d97703ce685d08a5a7",
+    "xtc_trustledger.lsrk": "945b6715572eb201b5c3a997d09099aa7a330fa0bd888f1be49404563fb05049",
+    "xtc_verified.lsrk": "241fab12964ca85773d3a252caffdbb1b80539c0ad5584a4a7a029873d8c7353"
   },
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "inventory": {
@@ -3159,52 +3613,87 @@
     "ledger_rows": 46,
     "sha256": "299333db09e8d2edb62b53f55186b9b521f5f64cb50e348db9208a3c60f6898c"
   },
+  "payload": {
+    "file": "payload/evidence.json",
+    "sha256": "332536abcebbeb81b0a0b5c0716270d3ca56da2957ff7a5d22232d532a6c239b",
+    "passed": true,
+    "coverage_sha256": "fe391c6a0b750ee0db0e302dee5af42c398115c1bd3d37fe21ab08df9e67d92a"
+  },
   "storage": {
-    "file": "storage/evidence.json",
-    "sha256": "f17d79f305288bcf8e718039a7518d5536be8d226d22eac50e4ff7253e6abebc",
-    "passed": true
+    "file": "oracle/rechecks/storage/evidence.json",
+    "sha256": "7d2d7a887fba2de38bad382a0232791e9e89244ba52a2e2c00a63f3e1a062621",
+    "passed": true,
+    "coverage_sha256": "58f8effa4786ff3c36a6cd8eb9fb08ff0f0759a077e3c50cef7785e21aba73d5"
   },
   "transport": {
-    "file": "transport/evidence.json",
-    "sha256": "aa7d6ede56790298677efa49681fef1748d419e66b4be08ebe0395211252c2b9",
-    "passed": true
+    "file": "oracle/rechecks/transport/evidence.json",
+    "sha256": "2dca4ab3dd56ecc48d6a4f752543943af0fd1cfa7c47f6c0175b571f3a7872bc",
+    "passed": true,
+    "coverage_sha256": "1c1e4f7534813f09e5be7e856bb735c91f776f689977578ee1ddd5e535cfae51"
   },
   "signing": {
-    "file": "signing/evidence.json",
-    "sha256": "3cd935d5733b230efe52cc67b8eff5623c56c972e68c32b0654a9d5517fa9340",
-    "passed": true
+    "file": "oracle/rechecks/signing/evidence.json",
+    "sha256": "11a6a7f2e25d1a0e72fd9f8e1301e9c5bf1978f8b6870786d957ea3b51ed6b3c",
+    "passed": true,
+    "coverage_sha256": "c6195ca318722385a47580d2c8317c073834122b259bd88626cf82364effed7a"
   },
   "archive": {
-    "file": "archive/evidence.json",
-    "sha256": "daa7f34e25107d9c477d1a93bd3f86aa4302582d5cef14e283d1baf3b0d6c0e7",
-    "passed": true
-  },
-  "origin": {
-    "file": "origin/evidence.json",
-    "sha256": "a1b2f6b63ad91c0d7b3a46af337b4e22e304f4228b5025b4a4701f87a6ef74b4",
-    "passed": true
+    "file": "oracle/rechecks/archive/evidence.json",
+    "sha256": "f73202b11eaf7d536639f20585f2e5e89b59d2ce5a6cceacdc2eac82d9da16fd",
+    "passed": true,
+    "coverage_sha256": "45bc1ceec9cdf783e24e9ec2c6e5eb830c7edc64153028c025a44aedd276e9d2"
   },
   "client": {
-    "file": "client/evidence.json",
-    "sha256": "12bb6dd135dbec94c6d5e7dd0144faf5b5a7d2a58432c3bef597ab4fed3b4557",
-    "passed": true
+    "file": "oracle/rechecks/client/evidence.json",
+    "sha256": "437a983f9fafcce65dacdcf276f58c9950dbe705541c6652708192c21fc6db7d",
+    "passed": true,
+    "coverage_sha256": "233d9cd5ada413cfe2e7487389dcd124c55c82941aeb083e204bd8794fb79444"
   },
   "catalog": {
-    "file": "catalog/evidence.json",
-    "sha256": "af768faac006a1b833b5869fabff463c1b5c121a4de3cab195e2112d30ac45f7",
-    "passed": true
+    "file": "oracle/rechecks/catalog/evidence.json",
+    "sha256": "834d8c6858feca54c32c2051beb95b5d24591f8ac9bf83de1a3016249e539e86",
+    "passed": true,
+    "coverage_sha256": "71f6feed8d8466a2e597433f591281526f02022f79843e0807ccfc3f87a50fd0"
+  },
+  "origin": {
+    "file": "oracle/rechecks/origin/evidence.json",
+    "sha256": "3284a193b22f8cf898b243f0a3089e18ead55cac80dfc80c60882e8b2e0a8354",
+    "passed": true,
+    "coverage_sha256": "97e7cc4cd342291c5df5474f25a73c1d5fb12972a6436ee3e5bdb71905d147b9"
   },
   "rotation": {
     "file": "rotation/evidence.json",
-    "sha256": "e319a670f8bbf42574792768594fd6a43999ba3ec1206f22eab398a38f87c5a8",
-    "passed": true
+    "sha256": "98a64a79b9a692da042ef7c035b60162cd9738b3fcdb803e3e76c9b401b131c1",
+    "passed": true,
+    "coverage_sha256": "095dcb706d2b75eb3b4fd0f6fd7e362cded9c218878a26cc8e2283ea6b6c2090"
   },
   "publish": {
-    "file": "publish/evidence.json",
-    "sha256": "3bb767825ecf6af59daec8d9653a4d17b66f2a76c0903be3e5aa0916207550d7",
-    "passed": true
+    "file": "oracle/rechecks/publish/evidence.json",
+    "sha256": "86a64ddcf5eacdeba41a191a7620438660fee2f2e9c1fb8c432ae0f48b07c246",
+    "passed": true,
+    "coverage_sha256": "ca22c1eee338a4f2737ab9163cd5a70ce856b8ba4927d0b5c489212e862154a7"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "published": {
+    "appstage": "42bf1555534a47f0ee31b58cd10f46bdb1a530867d96dae159427c8b1b0e239e",
+    "committed": "9b6904890e2ac0ceb1a0d05c06847b8a73dafa305707d7dc2d03f2fb3eb5f06c",
+    "complete": "f60ff05a50b9360d74ec1a3a97f819106081bf80a1d83604372023bd8f8509a7",
+    "download": "0edf5da614f5adb9dd054e7747c1d14a53b8d71398ae3d7ee484453e54e6bff9",
+    "host": "de045d2ba77dc4c5a8a261621a825d5e75e4060aa5ad286f92c1fa53d2a6058d",
+    "index": "5ae6e919b9abfaa20aaed1a4c90fda331fcc489eb952dfd9fc07f19086ebf24d",
+    "journal": "7349539d6997a5ae227bf544fb391079523cdeeba03a75b94c75fcebf9086cc2",
+    "keypair": "5eefcc7ecef44df1eb87057d6066dbc20c95b5ae3342603ad66637006528d070",
+    "objects": "ba672d0a2aa5300bd2c6ce33c4bcfa2c0f3a791b0c3dfbc035aa625264af5e14",
+    "page": "d68142c55462dd2f89ef80ecae4023512ab85536ae8925df044c8dd00e69fa7c",
+    "parent": "b732bbb048bc29bf49dcca8dd4a48c627b3fcb8d1600720a9e0ed3d56bc0c653",
+    "pending": "772ebbbaea91576e99a2ad21c4642012df04c70665fc81b8cd0cec93b6080d2d",
+    "qualification": "f98e04b1919ab450ab3a2cf762233565a25dd182c69b8de185d28e8fbe807501",
+    "staged_at": "4efca6f7512d9e542bf11ca51bd0ae6b3c17de8f583818b4833f9c2afe9b04a6",
+    "streams": "8ad1f55adb5ef3505b69d28dd970188a28499013484201cd31fbc9fad538fbcd",
+    "transaction": "15f61e2aa96dc884284c9e668e30c238d5004ad118e65b203095748ce7517694",
+    "transfer": "b1faf1a1cdad415203725d6b1e362d50ff50b94d993a9f65872360a2f3c42a63",
+    "update": "9219e63a9044aa6d59a5ae45c05c808140eb9247e9c403df2350bbb5bb9ebd4a"
+  },
   "passed": false,
   "error": "integration failed, see $WORK"
 }

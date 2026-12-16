@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+finite_keys.lsrk	13	1	!=	==	refused	17	if base_validate(s)!=as_u64(count): return -2
+finite_keys.lsrk	27	1	j>lo	false	refused	18	while j>lo:
+finite_keys.lsrk	39	1	or	and	refused	31	if rows.len%6!=0 or spans.len%2!=0 or rows.len/6!=spans.len/2: return -3
+finite_keys.lsrk	39	1	!=	==	refused	13	if rows.len%6!=0 or spans.len%2!=0 or rows.len/6!=spans.len/2: return -3
+finite_keys.lsrk	55	1	bodies.len%2!=0 or bodies.len/2!=flags.len	true	refused	16	if bodies.len%2!=0 or bodies.len/2!=flags.len: return -3
+finite_keys.lsrk	62	1	or	and	refused	28	if start>data.len or n>data.len-start: return -3
+finite_keys.lsrk	65	1	>=	>	refused	22	if count>=ops.len/2: return -1
+finite_keys.lsrk	69	1	plan_sticky_failed(reader)	false	refused	20	if plan_sticky_failed(reader):

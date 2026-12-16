@@ -13,7 +13,7 @@ pub fn bindings() -> Bindings {
                 let a = (tag & 255) as usize;
                 let b = a + ((tag >> 8) & 255) as usize;
                 let result = bindings.bind_action(
-                    Player((tag >> 16) as u8),
+                    Player(u8::try_from(tag >> 16).unwrap()),
                     std::str::from_utf8(&data[..a]).unwrap(),
                     std::str::from_utf8(&data[a..b]).unwrap(),
                 );

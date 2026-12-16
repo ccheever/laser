@@ -40,7 +40,13 @@ def build(name, out):
         return
 
     result = json.loads(run(LASER, "test", entry, "--json", cwd=out, capture=True))
-    if (not result["ok"] or result["failed"] or not result["passed"] or
+    entries = result["entries"]
+    if (result["test_report_version"] != 2 or result["entry_errors"] or
+            len(entries) != 1 or entries[0]["path"] != str(entry) or
+            entries[0]["status"] != "complete" or
+            len(entries[0]["tests"]) != result["passed"] or
+            any(t["status"] != "passed" for t in entries[0]["tests"]) or
+            not result["ok"] or result["failed"] or not result["passed"] or
             set(result["arms"]) != {"native-o3", "native-asan-ubsan", "pilot"}):
         raise RuntimeError(result)
     run("node", HERE / "tests.cjs", str(result["passed"]), cwd=out)
@@ -59,7 +65,7 @@ def build(name, out):
 
 
 if __name__ == "__main__":
-    for example in ("sorted", "table", "choice", "nested", "edits", "rows",
+    for example in ("local", "width", "sorted", "table", "choice", "nested", "edits", "rows",
                     "arena", "pred", "visitor", "owner"):
         with tempfile.TemporaryDirectory(prefix=example + "-") as tmp:
             build(example, Path(tmp))

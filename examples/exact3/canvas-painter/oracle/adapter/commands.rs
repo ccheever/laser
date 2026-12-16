@@ -113,11 +113,13 @@ pub fn solid(mode: u32, c: [u32; 4]) -> Ink {
     }
 }
 
-pub fn publish(h: &[u64], images: &[Arc<[u32]>]) -> PaintList {
+pub fn publish(h: &mut [u64], images: &[Arc<[u32]>]) -> PaintList {
     let mut list = PaintList::default();
-    let mut paths = HashMap::new();
-    let mut gradients = HashMap::<usize, Arc<[u64]>>::new();
-    let mut p = h[22] as usize;
+    // K supplies the order and handle numbers. Rust can only materialize
+    // the next Arc or clone a handle selected by K.
+    let mut paths = Vec::<Arc<Path>>::new();
+    let mut gradients = Vec::<Arc<[u64]>>::new();
+    let mut p = cp_publish(h).unwrap() as usize;
     while p != 0 {
         let c = &h[p..];
         p = c[0] as usize;
@@ -132,18 +134,26 @@ pub fn publish(h: &[u64], images: &[Arc<[u32]>]) -> PaintList {
                 transform: Transform::identity(),
             },
             4 | 5 => {
-                let path = paths
-                    .entry(id)
-                    .or_insert_with(|| Arc::new(path(h, id)))
-                    .clone();
+                let path = match c[23] {
+                    0 => {
+                        let value = Arc::new(path(h, id));
+                        paths.push(value.clone());
+                        value
+                    }
+                    slot => paths[slot as usize - 1].clone(),
+                };
                 let q: [u64; 15] = c[8..23].try_into().unwrap();
                 let addr = c[7] as usize;
                 let ink = match c[5] {
                     2 => {
-                        let stops = gradients
-                            .entry(addr)
-                            .or_insert_with(|| h[addr + 1..][..3 * h[addr] as usize].into())
-                            .clone();
+                        let stops = match c[24] {
+                            0 => {
+                                let value: Arc<[u64]> = h[addr + 1..][..c[25] as usize].into();
+                                gradients.push(value.clone());
+                                value
+                            }
+                            slot => gradients[slot as usize - 1].clone(),
+                        };
                         Ink::Shaded(Arc::new(Gradient {
                             q,
                             stops,
@@ -183,6 +193,5 @@ pub fn publish(h: &[u64], images: &[Arc<[u32]>]) -> PaintList {
         };
         list.0.push(cmd);
     }
-    list.0.reverse();
     list
 }

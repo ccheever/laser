@@ -76,30 +76,65 @@ fn platform_reason(code:u32,value:u32,detail:&str)->String {
 ''')
 
 
+def executable(gpu, run, name):
+    import json
+    artifacts = run('cargo','build','--offline','--locked','-p','exact-gpu-wgpu',
+                    '--example',name,'--message-format=json',cwd=gpu)
+    binary, = [v['executable'] for v in
+        (json.loads(line) for line in artifacts.splitlines() if line.startswith('{'))
+        if v.get('executable') and v['target']['name']==name]
+    return binary
+
+
+def stock_example(gpu, scratch, run):
+    # Keep the actual stock-linked binary across intervening Cargo cleans.
+    import shutil
+    shutil.copy(executable(gpu, run, 'matched_wgpu'), scratch/'matched_stock')
+
+
 def example(gpu, scratch, run):
+    import os, random, shutil, tempfile
     examples = gpu/'wgpu/examples'
-    original = (examples/'matched_wgpu.rs').read_text()
-    a = original.index('    let dir =')
-    b = original.index('    quads::check', a)
-    (examples/'matched_k.rs').write_text(original[:a] + '''
-    let arg = args.next();
-    match wgpu_ffi::wg_fixture(true,arg.is_some()).unwrap() {
-        0 => panic!("pass the baked fixture directory"), 1 => (), _ => unreachable!()
-    }
-    let dir=std::path::PathBuf::from(arg.unwrap());
-    match wgpu_ffi::wg_fixture(false,args.next().is_some()).unwrap() {
-        2 => panic!("assertion failed: args.next().is_none()"), 3 => (), _ => unreachable!()
-    }
-''' + original[b:])
-    outcomes = {}
+    shutil.copy('oracle/adapter/matched.rs', examples/'matched_k.rs')
+    binaries = {'stock':scratch/'matched_stock'}
     for name in ('matched_wgpu', 'matched_k'):
-        args = ['cargo','run','--offline','--locked','-p','exact-gpu-wgpu','--example',name,'--']
-        run(*args, scratch, cwd=gpu)
-        errors = []
-        for params, msg in [((), 'pass the baked fixture directory'),
-                            ((scratch, scratch), 'assertion failed: args.next().is_none()')]:
-            out = run(*args, *params, cwd=gpu, expect=1)
-            assert '\n'+msg+'\n' in out, out[-600:]
-            errors.append(msg)
-        outcomes[name] = dict(valid=True, refused=errors)
-    return outcomes
+        binaries[name] = executable(gpu, run, name)
+
+    def observe(name, args, success):
+        out = run(binaries[name], *args, cwd=gpu, expect=0 if success else 1)
+        if success:
+            return 'checked'
+        # Compare the entire public panic payload, excluding source location and PID.
+        msg, = re.findall(r'panicked at [^\n]+:\n([^\n]+)', out)
+        return msg
+
+    rng = random.Random(20261215)
+    with tempfile.TemporaryDirectory(dir=scratch) as tmp:
+        root = Path(tmp)
+        cases = [((),False), ((scratch,),True), ((scratch,scratch),False),
+                 ((root/'missing',),False), ((scratch/'wgpu.frame',),False)]
+        cases.append(((scratch,b'\xff'),False))
+        for suffix in [' ', 'µ', '🦊', 'a'*180]:
+            path = root/(str(rng.getrandbits(64))+suffix)
+            path.mkdir()
+            shutil.copy(scratch/'wgpu.frame',path)
+            cases.extend([((path,),True), ((path, *(['extra']*rng.randint(1,6))),False)])
+        outcomes = {}
+        for name in binaries:
+            outcomes[name] = [observe(name, args, ok) for args,ok in cases]
+        assert outcomes['stock']==outcomes['matched_wgpu']==outcomes['matched_k'], outcomes
+        assert outcomes['matched_wgpu'][:3]==['pass the baked fixture directory','checked',
+                                             'assertion failed: args.next().is_none()']
+        for flag, args, marker in [('WG_BYPASS',(scratch,),'WG_BYPASS wg_example'),
+                                   ('WG_CHANGE_ANSWER',(),'WG_CHANGED wg_example')]:
+            os.environ[flag]='wg_example'
+            try:
+                out=run(binaries['matched_k'],*args,cwd=gpu,expect=1)
+                assert marker in out
+                if flag=='WG_CHANGE_ANSWER':
+                    assert '\nqass the baked fixture directory\n' in out
+            finally:
+                del os.environ[flag]
+        return dict(drivers=list(binaries),compared=len(cases),successes=sum(ok for _,ok in cases),
+                    missing=outcomes['matched_k'][0],extra=outcomes['matched_k'][2],
+                    bypass_refused=True,changed_message_observed=True)

@@ -109,3 +109,17 @@ pub fn cp_session_number_page(use_case, ty, total: u32, name: Slice[u8], rows: S
 		else if not capture and (bits[i]&CE_ABS)>=CE_INF: cursor[1]=2
 	cursor[0]=start+bits.len
 	return cp_session_verdict(use_case:, status: cursor[1])
+
+// The evaluator returns 1..3 for type, nonfinite and string length.
+// The core provider owns the variant and copies only its required
+// names. A typed region slot failure means a nonfinite value.
+pub fn cp_session_fault(status: u32, argument: bool, action, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if status==0 or status>3: return 3
+	return core_action_export(error: status-1, argument:, action:, name:, edit dst:)
+
+pub fn cp_session_slot_fault(typed: bool, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var status: u32=1
+	if typed: status=2
+	return cp_session_fault(status:, argument: false, action: b"", name:, edit dst:)

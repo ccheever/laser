@@ -13,7 +13,10 @@ its loan. The canonical layout codes are 0 for u32, 1 for biased i32
 and 2 for index followed by generation. Use a separate root per layout.
 
 For typed rows gc_pages_blocks_new takes the concrete size. Use the
-same word loan and gc_paged_map_clone to keep a version. The typed
+same word loan and gc_paged_map_clone for public handles. A private
+pool with unique live owners and no escaped handles may instead use
+gc_pages_clone_loan to roll over its serial. Keep the two kinds of
+pool disjoint. The typed
 root stores its width in descriptor word six. Do not use directory
 ticket allocation on that root. Keep one typed binding per block,
 retaining them at clone. A write reply of 4 requests extra pool pages
@@ -55,13 +58,21 @@ archives for overlapping global definitions on macOS arm64.
 A missing required return, a stock trace or a Cargo link failure
 fails the check.
 
-At 549c1a092f, oracle/ledger.py --groups passed. The subsequent
-oracle/seams.py check stopped on sim::QueuedArgs / Args because
-game/core/src/save/autosave.rs is complete in the Archives ledger.
-Please reconcile that waiting path in SEAMS.tsv.
+The lead resolved the earlier autosave waiting path. No new shared
+type request. gc_pages_open_turn and gc_pages_next_turn publish the
+poison flag before the host handles the request.
 
-The 210-source join at 549c1a092f with the two new Pages sources
-built on native64 and Wasm32 without RUST_TREE. Keep the original
-registration and release column checks. Both failures propagate.
-Run bash oracle/reference.sh for the stock column audit. See
-REPORT.md for the profile counts and exact failures.
+Both original suite failures remain visible. The Pages gate compares
+the exact stock and linked outcomes separately in each profile. A
+matching failure set passes differential comparison while the full
+suite status stays red. Keep the registration and column checks.
+The lead traced the release counters to game/store/src/column/codec.rs.
+Run bash oracle/reference.sh for the isolated stock column audit.
+See REPORT.md for counts and AUDIT-RESPONSE.md for the memory debt.
+
+At aa4e82d684 the parent check.sh build stops in oracle/providers.py
+because core/shared/records.lsrk ends at line 122 and Game Data now
+has 49 more lines, starting with GdsSort and GdsOrder. Please sync
+that provider and check the remaining shared modules with the lead's
+provider script. Pages uses the current base/join and holds no copy
+of records.lsrk. The three shared base files matched snapshot 007.

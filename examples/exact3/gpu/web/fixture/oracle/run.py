@@ -13,8 +13,9 @@ work = target / ("kport-" + name)
 work.mkdir(mode=0o700, parents=True, exist_ok=True)
 abi = work / "abi"
 src = work / (name + ".lsrk")
-# Full checkouts use the published snapshot checker. Standalone copies
-# (including kmutate) carry the same byte hashes for snapshot 006.
+# Full checkouts use the published snapshot checker and record the newest
+# snapshot it matched. Standalone copies (including kmutate) carry the
+# byte hashes of snapshot 006, which 007 left unchanged for these files.
 def check_base():
     local = Path("vendor/base")
     expected = {line.split()[1]:line.split()[0] for line in Path("oracle/base.sha256").read_text().splitlines()}
@@ -23,7 +24,10 @@ def check_base():
         sys.exit("vendor/base differs from published snapshot 006")
     checker = next((p/"base/refresh.py" for p in Path.cwd().parents if p.name=="exact3"), None)
     if checker and checker.is_file():
-        subprocess.run([sys.executable,checker,local],check=True)
+        out=subprocess.run([sys.executable,checker,local],check=True,stdout=subprocess.PIPE,text=True).stdout
+        print(out,end="",flush=True)
+        # Record the newest published snapshot the checker matched.
+        return re.search(r"files match (\d+)",out)[1]
     else:
         for filename in sorted(actual):
             print("vendor/base/"+filename, "006", flush=True)

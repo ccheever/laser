@@ -120,33 +120,18 @@ pub fn declared(params: &[ParamToken]) -> (Vec<LowerError>, Vec<usize>) {
     (errors, unkinded)
 }
 pub fn identities(file: &File) -> Vec<String> {
-    let data = cl_ffi::pairs(
-        file.components
-            .iter()
-            .map(|c| (c.name.as_str(), c.params.identity.as_deref().unwrap_or(""))),
-    );
-    let present: Vec<u32> = file
-        .components
-        .iter()
-        .map(|c| c.params.identity.is_some() as u32)
-        .collect();
-    let mut ids = vec![0; 2 * present.len()];
-    assert_eq!(
-        cl_ffi::cl_params_identities(&data, &present, &mut ids).unwrap(),
-        0
-    );
-    ids.chunks_exact(2)
-        .map(|p| String::from_utf8(data[p[0] as usize..p[1] as usize].to_vec()).unwrap())
-        .collect()
+    file_items(file).0
 }
 
 pub fn tokens(file: &File) -> Vec<ParamToken> {
-    let ids = identities(file);
-    let params: Vec<_> = file
-        .components
-        .iter()
-        .zip(&ids)
-        .flat_map(|(c, id)| c.params.list.iter().map(move |p| (c, id, p)))
+    let (ids, order, designs) = file_items(file);
+    let params: Vec<_> = order
+        .chunks_exact(2)
+        .map(|r| {
+            let i = r[0] as usize;
+            let c = &file.components[i];
+            (c, &ids[i], &c.params.list[r[1] as usize])
+        })
         .collect();
     let data = cl_ffi::pairs(
         params
@@ -169,12 +154,7 @@ pub fn tokens(file: &File) -> Vec<ParamToken> {
             root: c.params.root.clone(),
         })
         .collect();
-    result.extend(
-        file.design
-            .iter()
-            .chain(&file.package_designs)
-            .flat_map(|d| design_tokens(d).0),
-    );
+    result.extend(designs.into_iter().flat_map(|d| design_tokens(d).0));
     result
 }
 

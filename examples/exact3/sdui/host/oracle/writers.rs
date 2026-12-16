@@ -34,7 +34,30 @@ mod writers {
         }
     }
 
+    // Retain the K spellings for the lifetime of the oracle process.
+    // No Rust tag is substituted when the K table misses an entry.
+    fn tags() -> Vec<(NodeKind, &'static str)> {
+        let mut tags = Vec::new();
+        for raw in 0..=u8::MAX {
+            let mut out = [0; 32];
+            let n = super::k::sh_tag(raw.into(), &mut out).unwrap() as usize;
+            let role = super::k::sh_role(raw.into()).unwrap();
+            if let Some(kind) = NodeKind::from_tag(raw) {
+                assert_eq!(&out[..n], semantic_tag(kind).as_bytes(), "tag {raw}");
+                assert_eq!(Some(role), role_for_kind(kind), "role {raw}");
+                let name = String::from_utf8(out[..n].to_vec()).unwrap();
+                tags.push((kind, &*Box::leak(name.into_boxed_str())));
+            } else {
+                assert_eq!((n, role), (0, 0), "invalid tag {raw}");
+            }
+        }
+        println!("semantic tags and roles matched {} kinds across all byte tags", tags.len());
+        tags
+    }
+
     fn scenes() {
+        let tags = tags();
+        let mut eligibility = [0usize; 3];
         let mut seed = 0xa3de1a57;
         let mut counts = [0usize; 3];
         let mut json_cases = 0;
@@ -44,7 +67,7 @@ mod writers {
             let r = sample(&mut seed);
             let fields = sample(&mut seed);
             let text = TEXT[r % TEXT.len()];
-            let kind = NodeKind::from_tag((r % 20) as u8).unwrap_or(NodeKind::Text);
+            let (kind, k_tag) = tags[r % tags.len()];
             let mut node = ProjectedNode {
                 node_idx: r as u16,
                 parent_idx: (fields & 1 != 0).then_some((r >> 16) as u16),
@@ -158,14 +181,21 @@ mod writers {
                 }
             }
             let prior = (i % 16 != 0).then_some(&prev);
-            let (json, prj) = projection::written(&sc, prior, since);
             let rust = sc.to_json_bytes();
+            let want = sc.to_prj1_bytes(prior, since);
+            for v in &mut sc.nodes { v.semantic_tag = k_tag; }
+            for v in &mut prev.nodes { v.semantic_tag = k_tag; }
+            let prior = (i % 16 != 0).then_some(&prev);
+            let (json, prj) = projection::written(&sc, prior, since);
+            let retained = projection::retained(&sc, prior, since);
+            assert_eq!(retained.0, rust, "history JSON {i} seed {start:#x}");
+            assert_eq!(retained.1, want, "history PRJ1 {i} seed {start:#x}");
             if json != rust {
                 let offset = json.iter().zip(&rust).take_while(|(a, b)| a == b).count();
                 panic!("JSON case {i} seed {start:#x} offset {offset}: {sc:?}, Rust {rust:?}, K {json:?}");
             }
             json_cases += 1;
-            let want = sc.to_prj1_bytes(prior, since);
+            if json_cases == CASES { println!("retained scene JSON + PRJ1 matched {json_cases} cases"); }
             if prj != want {
                 panic!("PRJ1 case {i} seed {start:#x} since {since}: {sc:?}, old {prior:?}, Rust {want:?}, K {prj:?}");
             }
@@ -173,7 +203,44 @@ mod writers {
                 Ok(bytes) => counts[usize::from(bytes[5] - 1)] += 1,
                 Err(_) => counts[2] += 1,
             }
+
+            // Exercise every eligibility rule in isolation. Keep the original
+            // output stream above, including independent IEEE delta checks.
+            let mut previous = sc.clone();
+            previous.revision = 6;
+            let mut since = 6;
+            let at = r % n.max(1);
+            if n > 0 { previous.nodes[at].text.push('x'); }
+            match i % 14 {
+                0 => since = 5,
+                1 => since = 7,
+                2 => since = 8,
+                3 => previous.arena_id.0 ^= 1,
+                4 => previous.profile = if profile == "sandboxed" { "first_party" } else { "sandboxed" },
+                5 => previous.skeleton_id ^= 1,
+                6 => { previous.nodes.pop(); }
+                7 if n > 0 => previous.nodes[at].node_idx ^= 1,
+                8 if n > 0 => {
+                    let p = &mut previous.nodes[at].parent_idx;
+                    *p = if p.is_some() { None } else { Some(0) };
+                }
+                9..=10 if n > 0 => {
+                    let (other, other_tag) = tags[(r % tags.len() + 1) % tags.len()];
+                    previous.nodes[at].kind = other;
+                    previous.nodes[at].semantic_tag = other_tag;
+                }
+                11 => { previous.revision = 0; since = 0; }
+                _ => (),
+            }
+            let want = sc.to_prj1_bytes(Some(&previous), since);
+            let got = projection::encode_previous(&sc, &previous, since);
+            if got != want {
+                panic!("eligibility case {i} seed {start:#x} since {since}: {sc:?}, old {previous:?}, Rust {want:?}, K {got:?}");
+            }
+            eligibility[want.map_or(2, |b| usize::from(b[5] - 1))] += 1;
         }
+        assert!(eligibility.iter().all(|&n| n > 0));
+        println!("PRJ1 eligibility {} full/delta/refused {eligibility:?}", eligibility.iter().sum::<usize>());
         assert!(counts.iter().all(|&n| n > 0));
         println!(
             "to_json_bytes {json_cases}, to_prj1_bytes {} seed 0xa3de1a57 full/delta/refused {counts:?}",

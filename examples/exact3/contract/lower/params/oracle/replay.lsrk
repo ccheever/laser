@@ -803,3 +803,314 @@ pub fn test_cl_params_retained_bounds() -> bool:
   if cl_var_tokens_completed(parts: bad, names:, edit retained: rows.as_mut_slice())!=CL_NONE: return false
   let tag=b"\x01\x00\x00\x00\x06\x00\x00\x00tvar(--\x01\x00\x00\x00\x00\x00\x00\x00x\x01\x00\x00\x00\x01\x00\x00\x00t)"
   return cl_var_tokens_completed(parts: tag, names:, edit retained: rows.as_mut_slice())==CL_NONE
+
+pub fn test_cl_params_probe_tables() -> bool:
+  facets fuel
+  var ids: FixedArray[u32,3]=fixed_new()
+  var rows: FixedArray[u32,5]=fixed_new()
+  ids[0]=2
+  ids[2]=2
+  if cl_params_probe(generation: 7, changes: ids.as_slice(), edit plan: rows.as_mut_slice())!=1: return false
+  if rows[0]!=1 or rows[1]!=1 or rows[2]!=1 or rows[3]!=CL_NONE or rows[4]!=2: return false
+  if cl_params_probe(generation: 7, changes: ids.as_slice(), edit plan: rows.as_mut_slice().take_mut(4))!=CL_NONE: return false
+  if cl_params_probe(generation: 7, changes: ids.as_slice().take(0), edit plan: rows.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  return cl_params_probe(generation: 7, changes: ids.as_slice().take(0), edit plan: rows.as_mut_slice().take_mut(2))==1
+
+pub fn test_cl_params_stem() -> bool:
+  facets fuel
+  var used: FixedArray[u8,16]=fixed_new()
+  var dst: FixedArray[u8,22]=fixed_new()
+  let names=b"\x0c\x00\x00\x00\x00\x00\x00\x00exact.probe0\x0e\x00\x00\x00\x00\x00\x00\x00exact.probe1.x\x0d\x00\x00\x00\x00\x00\x00\x00exact.probe2x"
+  if cl_params_stem(names:, edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice())!=12: return false
+  if not dst.as_slice().eq_at(0,b"exact.probe2"): return false
+  if cl_params_stem(names:, edit used: used.as_mut_slice().take_mut(2), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_params_stem(names: b"z", edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_params_stem(names: b"", edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(11))!=CL_NONE: return false
+  return cl_params_stem(names: b"", edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(12))==12 and dst.as_slice().eq_at(0,b"exact.probe0")
+
+pub fn test_cl_params_stem_boundaries() -> bool:
+  facets fuel
+  var used: FixedArray[u8,2]=fixed_new()
+  var result: FixedArray[u8,21]=fixed_new()
+  if cl_params_stem(names: b"\x0c\x00\x00\x00\x00\x00\x00\x00other.probe0", edit used: used.as_mut_slice(), edit dst: result.as_mut_slice())!=12 or result[11]!=48: return false
+  if cl_params_stem(names: b"\x0b\x00\x00\x00\x00\x00\x00\x00exact.probe", edit used: used.as_mut_slice(), edit dst: result.as_mut_slice())!=12 or result[11]!=48: return false
+  if cl_params_stem(names: b"\x0e\x00\x00\x00\x00\x00\x00\x00exact.probe.zz", edit used: used.as_mut_slice(), edit dst: result.as_mut_slice())!=12 or result[11]!=48: return false
+  if cl_params_stem(names: b"\x0d\x00\x00\x00\x00\x00\x00\x00exact.probe00", edit used: used.as_mut_slice(), edit dst: result.as_mut_slice())!=12 or result[11]!=48: return false
+  if cl_params_stem(names: b"\x0c\x00\x00\x00\x00\x00\x00\x00exact.probe2", edit used: used.as_mut_slice(), edit dst: result.as_mut_slice())!=12 or result[11]!=48: return false
+  if cl_params_stem(names: b"\x29\x00\x00\x00\x00\x00\x00\x00exact.probe999999999999999999999999999999", edit used: used.as_mut_slice(), edit dst: result.as_mut_slice())!=12 or result[11]!=48: return false
+  return true
+
+pub fn test_cl_params_lazy_names() -> bool:
+  facets fuel
+  var job: FixedArray[u32,7]=fixed_new()
+  if cl_var_tokens_cache(op: 0, design: 7, packages: 8, theme: 9, parsed: false, names: 0, edit job: job.as_mut_slice())!=1: return false
+  if job[0]!=7 or job[1]!=8 or job[2]!=9 or job[3]!=CL_NONE or job[4]!=CL_NONE or job[5]!=0 or job[6]!=0: return false
+  if cl_var_tokens_cache(op: 1, design: 0, packages: 0, theme: 0, parsed: false, names: 0, edit job: job.as_mut_slice())!=1: return false
+  if cl_var_tokens_cache(op: 2, design: 0, packages: 0, theme: 0, parsed: false, names: 42, edit job: job.as_mut_slice())!=2: return false
+  if job[3]!=0 or job[4]!=42 or job[5]!=1 or job[6]!=0: return false
+  if cl_var_tokens_cache(op: 1, design: 0, packages: 0, theme: 0, parsed: false, names: 0, edit job: job.as_mut_slice())!=2: return false
+  if cl_var_tokens_cache(op: 2, design: 0, packages: 0, theme: 0, parsed: true, names: 1, edit job: job.as_mut_slice())!=0: return false
+  if cl_var_tokens_cache(op: 3, design: 0, packages: 0, theme: 0, parsed: true, names: 1, edit job: job.as_mut_slice())!=0: return false
+  return cl_var_tokens_cache(op: 0, design: 0, packages: 0, theme: 0, parsed: true, names: 1, edit job: job.as_mut_slice().take_mut(6))==0
+
+pub fn test_cl_params_carry_rows() -> bool:
+  facets fuel
+  var spans: FixedArray[u8,112]=fixed_new()
+  var keys: FixedArray[u64,8]=fixed_new()
+  var slots: FixedArray[u64,8]=fixed_new()
+  var ids: FixedArray[u32,7]=fixed_new()
+  var rows: FixedArray[u32,9]=fixed_new()
+  var dst: FixedArray[u32,3]=fixed_new()
+  spans[63]=1
+  spans[64]=2
+  spans[80]=2
+  spans[96]=3
+  rows[0]=1
+  rows[1]=3
+  rows[2]=3
+  rows[3]=1
+  rows[4]=4
+  rows[5]=4
+  rows[6]=1
+  rows[7]=6
+  rows[8]=7
+  let n=cl_var_tokens_carried(spans: spans.as_slice(), own: 2, rows: rows.as_slice(), edit keys: keys.as_mut_slice(), edit slots: slots.as_mut_slice(), edit ids: ids.as_mut_slice(), edit selected: dst.as_mut_slice())
+  if n!=1 or dst[0]!=1 or ids[0]!=0 or ids[1]!=0 or ids[2]!=0 or ids[3]!=3: return false
+  rows[8]=8
+  return cl_var_tokens_carried(spans: spans.as_slice(), own: 2, rows: rows.as_slice(), edit keys: keys.as_mut_slice(), edit slots: slots.as_mut_slice(), edit ids: ids.as_mut_slice(), edit selected: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_params_cache_failures() -> bool:
+  facets fuel
+  var j: FixedArray[u32,7]=fixed_new()
+  if cl_var_tokens_cache(op: 0, design: 0, packages: CL_NONE, theme: CL_NONE, parsed: true, names: 0, edit job: j.as_mut_slice())!=1: return false
+  if cl_var_tokens_cache(op: 3, design: 0, packages: 0, theme: 0, parsed: true, names: 0, edit job: j.as_mut_slice())!=0: return false
+  if cl_var_tokens_cache(op: 2, design: 0, packages: 0, theme: 0, parsed: true, names: CL_NONE, edit job: j.as_mut_slice())!=0: return false
+  if cl_var_tokens_cache(op: 2, design: 0, packages: 0, theme: 0, parsed: true, names: 0, edit job: j.as_mut_slice())!=2: return false
+  if j[5]!=1 or j[6]!=1: return false
+  if cl_var_tokens_cache(op: 1, design: 0, packages: 0, theme: 0, parsed: true, names: 0, edit job: j.as_mut_slice())!=2: return false
+  for i in 0..<4:
+    let before=j[3+i]
+    j[3+i]=CL_NONE
+    if i==0: j[3+i]=1
+    if cl_var_tokens_cache(op: 1, design: 0, packages: 0, theme: 0, parsed: true, names: 0, edit job: j.as_mut_slice())!=0: return false
+    j[3+i]=before
+  if cl_var_tokens_cache(op: 0, design: CL_NONE, packages: CL_NONE, theme: CL_NONE, parsed: false, names: 0, edit job: j.as_mut_slice())!=1: return false
+  if cl_var_tokens_cache(op: 2, design: 0, packages: 0, theme: 0, parsed: true, names: 9, edit job: j.as_mut_slice())!=2: return false
+  return j[5]==0 and j[6]==1
+
+fn cl_params_carry_guard(bytes, own, fields, a, b, c, d, style, mid, end: u32) -> u32:
+  facets fuel
+  var data: FixedArray[u8,32]=fixed_new()
+  var rows: FixedArray[u32,3]=fixed_new()
+  var keys: FixedArray[u64,4]=fixed_new()
+  var slots: FixedArray[u64,4]=fixed_new()
+  var ids: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u32,1]=fixed_new()
+  data[0]=1
+  rows[0]=style
+  rows[1]=mid
+  rows[2]=end
+  keys[1]=as_u64(CL_NONE)
+  slots[1]=as_u64(CL_NONE)
+  return cl_var_tokens_carried(spans: data.as_slice().take(bytes), own:, rows: rows.as_slice().take(fields), edit keys: keys.as_mut_slice().take_mut(a), edit slots: slots.as_mut_slice().take_mut(b), edit ids: ids.as_mut_slice().take_mut(c), edit selected: dst.as_mut_slice().take_mut(d))
+
+pub fn test_cl_params_carry_bounds() -> bool:
+  facets fuel
+  if cl_params_carry_guard(bytes: 31, own: 1, fields: 3, a: 4, b: 4, c: 2, d: 1, style: 1, mid: 1, end: 1)!=CL_NONE: return false
+  if cl_params_carry_guard(bytes: 32, own: 1, fields: 3, a: 4, b: 4, c: 2, d: 1, style: 1, mid: 2, end: 2)!=1: return false
+  if cl_params_carry_guard(bytes: 31, own: 1, fields: 3, a: 4, b: 4, c: 2, d: 1, style: 1, mid: 2, end: 2)!=CL_NONE: return false
+  if cl_params_carry_guard(bytes: 32, own: 3, fields: 3, a: 4, b: 4, c: 2, d: 1, style: 1, mid: 2, end: 2)!=CL_NONE: return false
+  if cl_params_carry_guard(bytes: 32, own: 1, fields: 2, a: 4, b: 4, c: 2, d: 1, style: 1, mid: 2, end: 2)!=CL_NONE: return false
+  if cl_params_carry_guard(bytes: 32, own: 1, fields: 3, a: 0, b: 4, c: 2, d: 1, style: 1, mid: 2, end: 2)!=CL_NONE: return false
+  if cl_params_carry_guard(bytes: 32, own: 1, fields: 3, a: 3, b: 4, c: 2, d: 1, style: 1, mid: 2, end: 2)!=CL_NONE: return false
+  if cl_params_carry_guard(bytes: 32, own: 1, fields: 3, a: 4, b: 0, c: 2, d: 1, style: 1, mid: 2, end: 2)!=CL_NONE: return false
+  if cl_params_carry_guard(bytes: 32, own: 1, fields: 3, a: 4, b: 4, c: 1, d: 1, style: 1, mid: 2, end: 2)!=CL_NONE: return false
+  if cl_params_carry_guard(bytes: 32, own: 1, fields: 3, a: 4, b: 4, c: 2, d: 0, style: 1, mid: 2, end: 2)!=CL_NONE: return false
+  if cl_params_carry_guard(bytes: 32, own: 1, fields: 3, a: 4, b: 4, c: 2, d: 1, style: 2, mid: 2, end: 2)!=CL_NONE: return false
+  if cl_params_carry_guard(bytes: 32, own: 1, fields: 3, a: 4, b: 4, c: 2, d: 1, style: 0, mid: 2, end: 2)!=0: return false
+  if cl_params_carry_guard(bytes: 32, own: 1, fields: 3, a: 4, b: 4, c: 2, d: 1, style: 1, mid: 0, end: 2)!=CL_NONE: return false
+  if cl_params_carry_guard(bytes: 32, own: 1, fields: 3, a: 4, b: 4, c: 2, d: 1, style: 1, mid: 2, end: 1)!=CL_NONE: return false
+  if cl_params_carry_guard(bytes: 32, own: 1, fields: 3, a: 4, b: 4, c: 2, d: 1, style: 1, mid: 1, end: 1)!=CL_NONE: return false
+  if cl_params_carry_guard(bytes: 32, own: 1, fields: 3, a: 4, b: 4, c: 2, d: 1, style: 1, mid: 1, end: 2)!=0: return false
+  if cl_params_carry_guard(bytes: 32, own: 0, fields: 3, a: 4, b: 4, c: 2, d: 1, style: 1, mid: 2, end: 2)!=1: return false
+  if cl_params_carry_guard(bytes: 32, own: 2, fields: 3, a: 4, b: 4, c: 2, d: 1, style: 1, mid: 2, end: 2)!=0: return false
+  return true
+
+pub fn test_cl_params_style_sources() -> bool:
+  facets fuel
+  var d: FixedArray[u32,9]=fixed_new()
+  var raw: FixedArray[u32,3]=fixed_new()
+  var uses: FixedArray[u32,8]=fixed_new()
+  var q: FixedArray[u32,3]=fixed_new()
+  var h: FixedArray[u64,12]=fixed_new()
+  var owners: FixedArray[u32,3]=fixed_new()
+  var attrs: FixedArray[u32,3]=fixed_new()
+  var hits: FixedArray[u32,3]=fixed_new()
+  d[1]=9
+  d[2]=2
+  d[3]=1
+  d[4]=9
+  d[5]=2
+  d[6]=2
+  d[7]=8
+  d[8]=3
+  raw[0]=3
+  raw[1]=1
+  raw[2]=7
+  uses[1]=5
+  uses[3]=5
+  uses[4]=1
+  uses[5]=7
+  uses[6]=1
+  uses[7]=9
+  q[0]=9
+  q[1]=8
+  q[2]=7
+  if cl_params_styles(decls: d.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: q.as_slice(), edit buckets: h.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: hits.as_mut_slice())!=1: return false
+  if owners[0]!=5 or owners[1]!=CL_NONE or owners[2]!=CL_NONE: return false
+  if attrs[0]!=3 or attrs[1]!=1 or attrs[2]!=7: return false
+  return hits[0]==0 and hits[1]==2 and hits[2]==CL_NONE
+
+pub fn test_cl_params_nested_visits() -> bool:
+  facets fuel
+  var t: FixedArray[u32,12]=fixed_new()
+  var e: FixedArray[u32,4]=fixed_new()
+  var flags: FixedArray[u32,4]=fixed_new()
+  var ids: FixedArray[u32,2]=fixed_new()
+  t[0]=CL_NONE
+  t[2]=1
+  t[5]=2
+  t[6]=1
+  t[7]=7
+  t[8]=1
+  t[11]=3
+  e[0]=2
+  e[1]=7
+  e[2]=1
+  if cl_params_visits(tree: t.as_slice(), edits: e.as_slice(), edit flags: flags.as_mut_slice(), edit nodes: ids.as_mut_slice())!=1: return false
+  if flags[0]!=1 or flags[1]!=2 or flags[2]!=2 or flags[3]!=3 or ids[0]!=2 or ids[1]!=1: return false
+  e[1]=0
+  return cl_params_visits(tree: t.as_slice(), edits: e.as_slice(), edit flags: flags.as_mut_slice(), edit nodes: ids.as_mut_slice())==0
+
+pub fn test_cl_params_styles_limits() -> bool:
+  facets fuel
+  var decls: FixedArray[u32,6]=fixed_new()
+  var raw: FixedArray[u32,1]=fixed_new()
+  var uses: FixedArray[u32,2]=fixed_new()
+  var queries: FixedArray[u32,1]=fixed_new()
+  var buckets: FixedArray[u64,4]=fixed_new()
+  var owners: FixedArray[u32,2]=fixed_new()
+  var attrs: FixedArray[u32,1]=fixed_new()
+  var matches: FixedArray[u32,1]=fixed_new()
+  decls[2]=1
+  decls[5]=1
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice())!=1: return false
+  if cl_params_styles(decls: decls.as_slice().take(5), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice())!=0: return false
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice().take(1), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice())!=0: return false
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice().take_mut(1), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice())!=0: return false
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice().take_mut(0), edit matches: matches.as_mut_slice())!=0: return false
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice().take_mut(0))!=0: return false
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice().take_mut(0), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice())!=0: return false
+  decls[0]=CL_NONE
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice())!=0: return false
+  decls[0]=0
+  decls[1]=CL_NONE
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice())!=0: return false
+  decls[1]=0
+  decls[2]=2
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice())!=0: return false
+  decls[2]=1
+  decls[5]=0
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice())!=0: return false
+  decls[5]=1
+  uses[0]=CL_NONE
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice())!=0: return false
+  uses[0]=0
+  uses[1]=CL_NONE
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice())!=0: return false
+  uses[1]=0
+  queries[0]=CL_NONE
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice())!=0: return false
+  queries[0]=0
+  raw[0]=CL_NONE
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice())!=0: return false
+  raw[0]=0
+  decls[2]=0
+  decls[5]=0
+  if cl_params_styles(decls: decls.as_slice(), raw: raw.as_slice(), uses: uses.as_slice(), queries: queries.as_slice(), edit buckets: buckets.as_mut_slice(), edit owners: owners.as_mut_slice(), edit attrs: attrs.as_mut_slice(), edit matches: matches.as_mut_slice())!=0: return false
+  decls[2]=1
+  decls[5]=1
+  return true
+
+pub fn test_cl_params_visits_limits() -> bool:
+  facets fuel
+  var tree: FixedArray[u32,3]=fixed_new()
+  var edits: FixedArray[u32,2]=fixed_new()
+  var flags: FixedArray[u32,1]=fixed_new()
+  var nodes: FixedArray[u32,1]=fixed_new()
+  tree[0]=CL_NONE
+  tree[2]=3
+  if cl_params_visits(tree: tree.as_slice(), edits: edits.as_slice(), edit flags: flags.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=1: return false
+  if cl_params_visits(tree: tree.as_slice().take(2), edits: edits.as_slice(), edit flags: flags.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=0: return false
+  if cl_params_visits(tree: tree.as_slice(), edits: edits.as_slice().take(1), edit flags: flags.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=0: return false
+  if cl_params_visits(tree: tree.as_slice(), edits: edits.as_slice(), edit flags: flags.as_mut_slice().take_mut(0), edit nodes: nodes.as_mut_slice())!=0: return false
+  if cl_params_visits(tree: tree.as_slice(), edits: edits.as_slice(), edit flags: flags.as_mut_slice(), edit nodes: nodes.as_mut_slice().take_mut(0))!=0: return false
+  tree[0]=0
+  if cl_params_visits(tree: tree.as_slice(), edits: edits.as_slice(), edit flags: flags.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=0: return false
+  tree[0]=CL_NONE
+  tree[1]=CL_NONE
+  if cl_params_visits(tree: tree.as_slice(), edits: edits.as_slice(), edit flags: flags.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=0: return false
+  tree[1]=0
+  tree[2]=4
+  if cl_params_visits(tree: tree.as_slice(), edits: edits.as_slice(), edit flags: flags.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=0: return false
+  tree[2]=3
+  edits[0]=1
+  if cl_params_visits(tree: tree.as_slice(), edits: edits.as_slice(), edit flags: flags.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=0: return false
+  edits[0]=0
+  edits[1]=CL_NONE
+  if cl_params_visits(tree: tree.as_slice(), edits: edits.as_slice(), edit flags: flags.as_mut_slice(), edit nodes: nodes.as_mut_slice())!=0: return false
+  edits[1]=0
+  return true
+
+pub fn test_cl_params_motion_tree() -> bool:
+  facets fuel
+  var t: FixedArray[u32,12]=fixed_new()
+  var ids: FixedArray[u32,3]=fixed_new()
+  t[0]=CL_NONE
+  t[2]=1
+  t[4]=7
+  t[6]=1
+  t[7]=7
+  t[8]=1
+  t[11]=1
+  if cl_motion_order(tree: t.as_slice(), edit order: ids.as_mut_slice())!=3: return false
+  if ids[0]!=2 or ids[1]!=3 or ids[2]!=0: return false
+  if cl_motion_order(tree: t.as_slice(), edit order: ids.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  if cl_motion_order(tree: t.as_slice().take(11), edit order: ids.as_mut_slice())!=CL_NONE: return false
+  if cl_motion_order(tree: t.as_slice().take(0), edit order: ids.as_mut_slice().take_mut(0))!=0: return false
+  t[1]=CL_NONE
+  if cl_motion_order(tree: t.as_slice(), edit order: ids.as_mut_slice())!=CL_NONE: return false
+  t[1]=0
+  t[2]=2
+  if cl_motion_order(tree: t.as_slice(), edit order: ids.as_mut_slice())!=CL_NONE: return false
+  t[2]=1
+  t[9]=3
+  return cl_motion_order(tree: t.as_slice(), edit order: ids.as_mut_slice())==CL_NONE
+
+pub fn test_cl_params_motion_job() -> bool:
+  facets fuel
+  let yes=true
+  let no=false
+  if cl_motion_design(app: yes, parsed: yes, packages: no, merged: no, params: no, theme: no, complete: no, success: no)!=3: return false
+  if cl_motion_design(app: yes, parsed: yes, packages: no, merged: yes, params: no, theme: no, complete: no, success: no)!=1: return false
+  if cl_motion_design(app: yes, parsed: yes, packages: no, merged: yes, params: no, theme: no, complete: yes, success: yes)!=4: return false
+  if cl_motion_design(app: yes, parsed: yes, packages: no, merged: yes, params: no, theme: no, complete: yes, success: no)!=3: return false
+  if cl_motion_design(app: yes, parsed: yes, packages: no, merged: yes, params: yes, theme: no, complete: yes, success: yes)!=3: return false
+  if cl_motion_design(app: no, parsed: yes, packages: yes, merged: yes, params: no, theme: yes, complete: yes, success: yes)!=3: return false
+  if cl_motion_design(app: no, parsed: yes, packages: yes, merged: yes, params: no, theme: no, complete: yes, success: yes)!=4: return false
+  if cl_motion_design(app: no, parsed: yes, packages: no, merged: no, params: yes, theme: no, complete: no, success: no)!=2: return false
+  if cl_motion_design(app: no, parsed: yes, packages: no, merged: no, params: yes, theme: no, complete: yes, success: yes)!=3: return false
+  if cl_motion_design(app: yes, parsed: no, packages: yes, merged: no, params: yes, theme: no, complete: no, success: no)!=3: return false
+  if cl_motion_design(app: yes, parsed: no, packages: yes, merged: yes, params: no, theme: no, complete: no, success: no)!=0: return false
+  if cl_motion_design(app: no, parsed: yes, packages: no, merged: no, params: no, theme: no, complete: yes, success: no)!=0: return false
+  return cl_motion_design(app: no, parsed: yes, packages: no, merged: no, params: no, theme: no, complete: no, success: no)==3

@@ -58,3 +58,287 @@ whether to retain a percentage or supplies the two sample values.
 The global Arc interner still belongs to the calc work. Public
 COLUMN, ROW and the three static error strings are projected from
 the same K constants that the replay compares with stock Rust.
+
+## Current-pin control
+
+[observed] The inherited evidence used base 006, a different compiler
+and a smaller set of modules. With the Linux lane environment, the
+stock example reproduced all 3,881 records and the focused laser test
+ran 53 tests on native O3, ASan/UBSan and Pilot. The standalone driver
+uses the parent join and Cargo workspace, isolates the environment
+overlay, and records the group workload on Linux as well as macOS.
+
+[observed] The [initial nine pairs](oracle/initial-baseline.json)
+matched on all seven answers and the checksum. The paired median
+was +44.30% with a 3 MiB maximum process RSS for each binary. The
+Rust control ranged from 41 to 99 ms, so the shared host does not
+establish a performance ranking. This run predates snapshot copying.
+
+[observed] On 4,732 examples the snapshot overlay matched Rust and
+skipping any of 30 observed bindings changed the result or stopped the
+example. The 851 new vectors include one nonfinite or signed boundary
+in each position. The smaller replay ran 16 tests on all three builds.
+K preflights the destination and copies values on replacement. Font
+sizes are projected for validation. Rust still carries the family names,
+external registration metadata and the public Vec across calls.
+
+[observed] All 40 snapshot mutations were caught after adding probes
+for dimensions above 255, invalid offsets and clear operations. The
+first session sweep found a redundant initialization check. The
+configuration read now has one guard. Name and diagnostic replay
+compares the public bytes with the reference, including a strict
+panic captured by an isolated process. The initial browser harness
+ran other probes in that child. It failed the old vector comparison
+until the subprocess branch ran first. All 4,796 existing vectors
+are byte-identical after filtering only the added browser cases.
+
+[observed] Browser substitution reuses the joined grid identifier
+escape reader and calc number scanner. The K scanner preserves
+strings, comments, hashes, at-keywords, dimensions, functions and
+URLs. A byte stack closes implicit blocks at EOF. The 241 added
+stock examples and a K short-storage check passed all three arms.
+
+[observed] The reader scan uses the parent property table, the four
+style mask words and the shared comparison dependency flags. It ran
+80 additional oracle examples, including a grid carrying rem while a
+percentage-only grid is present. The adapter matched 5,117 examples.
+All 37 observed bindings changed the result or stopped the example
+when skipped. GridTracks::reads_rem and comparison serialization
+are calls to the external owners of those methods.
+
+[observed] The 5,117-record run passed 97 three-arm and Wasm tests
+and rejected 98 independent faults. Both Cargo overlays passed 153
+style and 30 SVG tests. SVG did not invoke an environment binding.
+Forma's vocabulary setup calls Env::default, so the additional Cargo
+check requires a constructor trace and failing tests on bypass.
+
+[observed] The new resolution and copy cases exercise all seven
+font slots with absent entries, family bytes, registration IDs,
+weights, styles and size words. The adapter now projects mutable
+public fields on entry, including externally changed screen and
+segment data. K selects the backing offset, checks input and output,
+and publishes the complete copy. The offset is added before narrowing
+to points. The all-ones binary32 payload is valid on admission. A
+probe for that NaN exposed an untested equality boundary.
+
+[observed] The first ten-file sweeps tried 383 changes in ten files.
+369 failed, 14 were equivalent and none timed out. The [raw records](oracle/sweep-results.tsv) track the latest run per file
+and are updated when a file changes.
+[Reasons](mutation-survivors.tsv) include the EOF cursor in browser
+comments and the second range check on font reads. Earlier browser
+runs exposed missing cases at token ends and a non-advancing cursor
+when a fault forced every delimiter to start an identifier. A progress
+guard and direct tests cover those paths. The randomized sweeps are
+samples, separate from the required deterministic negatives.
+
+## Release baseline after snapshot integration
+
+[observed] The [nine pairs](oracle/pre-shared-baseline.json) use 7,000 warm-up calls
+and 140,000 measured calls per process. Each batch produces the same
+seven answer words and checksum 108296929400000. Stock Rust took a
+median 49.02 ms, the second Rust process 41.33 ms and the integrated
+adapter 148.66 ms. The median of paired percentage changes was
++232.21%. Maximum process RSS was 3 MiB for each. The timing includes
+allocation of Rust-facing buffers, snapshot packing and copying,
+synchronization and crossing the ABI. It does not isolate those costs.
+The Rust control ranged from 39.40 to 97.82 ms. The shared host and a
+small process footprint limit the precision of both comparisons.
+
+## Build and limits before the shared type update
+
+[observed] Pointing RUST_TREE to a nonexistent directory and using
+a new target directory, `./check.sh build` produced both a native
+archive and a Wasm module. Its joined K source SHA-256 was
+`43ae742d1d6be6cd24b1734afc2debcfe1016b25a47ce2cb2241a7c39d25c90c`,
+identical to the build used by the integration checks. The group
+adds no vendored fork. It uses the parent num and base 007 sources.
+The browser scanner implements the part of cssparser used for
+renaming region identifiers. It reuses the sibling grid escape
+decoder and calc digit scanner. The tests sample CSS syntax and
+do not establish equivalence for all malformed token streams.
+
+[observed] On Linux x86-64, all 133 rounding records agreed with
+the libm 0.2.16 reference. There were zero differing results
+and a maximum finite error of zero ULP. Computed NaNs are compared
+by class. Raw font sizes, inset samples and rectangle payloads are
+compared as words. The 124 new records include 112 font projections
+and 12 resolution cases.
+
+[observed] Two earlier development failures were corrected before
+the final run. The parser required an explicit unit return. The
+first browser example accidentally ran work before the child-process
+probe and changed the old output order. The diagnostics were
+
+```text
+K line 1519: expected a function name and return type
+AssertionError
+    assert data.endswith((g/'vectors.txt').read_text())
+```
+
+[scope] The adapter preserves the public Rust field layout and
+converts between that layout and K-owned words on each call. The
+host allocates and drops the visible vectors and strings. K owns
+the capacity protocol, optional offsets, copy and publication
+rules, link and warning state transitions and error bytes. The
+caller owns the lock and sends diagnostics after releasing it.
+There is no asynchronous work to cancel. A short buffer leaves
+a snapshot uncommitted. A failed rendering may leave a prefix
+in caller scratch which is discarded before retry. The ABI uses
+u32 slice lengths. The overlay cannot provide Rust compile-time
+construction of Rect and Env through the foreign runtime ABI.
+
+## Group verification before the shared type update
+
+[observed] With Rust 1.100.1, compiler 3214567e and base 007,
+the pre-handoff check reproduced all 5,241 fixed records.
+The three arms and Wasm passed 104 tests each. Both production
+targets reported 7,152 approved sites and 3,067 residual checks.
+All 109 named changes failed an actual test. The optimized generated
+run compared 1,000,000 cases using seed ae11fad823763007. Each of
+the 37 runtime binding bypasses changed output or stopped the example.
+The original style suite exercised 17 distinct group bindings.
+Stock and overlay passed all 153 style and 30 SVG tests. SVG had
+zero calls to these bindings in this isolated overlay.
+
+[observed] The first additional dependent run used Cargo's default
+parallel test scheduling. Stock passed 279 tests. The adapter passed
+278 and failed one elapsed-time assertion in Forma's import test.
+
+```text
+test export_dials::a_baseline_whose_references_multiply_is_refused_quickly ... FAILED
+test result: FAILED. 224 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.59s
+thread 'export_dials::a_baseline_whose_references_multiply_is_refused_quickly' (3620907) panicked at forma/tests/it/export_dials.rs:363:5:
+assertion failed: started.elapsed().as_secs() < 5
+```
+
+The reproducible command now schedules both versions and the skipped
+constructor run with one test thread. No cases, assertions or time
+limits changed. The single parallel run cannot distinguish scheduling
+delay from the additional work in the adapter.
+
+## Shared environment handoff
+
+The integration branch now supplies the Env constructor and grid
+publisher. ks_env_new translates the absent arena into an empty tail
+at word 43. The new typed grid path publishes complete rectangles
+to a disjoint range, preserving every raw bit. It keeps inconsistent
+user data detached until Rust asks for validation. The separate
+projection is necessary because the original constructor accepts
+inconsistent dimensions. K now decodes parser replies to KsEnvTerm,
+checks their KsDimension payloads and distinguishes an optional miss
+from a required unknown variable. The session uses KsInsetDiagnostic.
+
+The grid bridge now lends ordered typed components, tracks and the
+three possible expression references including minmax. It never
+calls GridTracks::reads_rem. K walks each run including repeats,
+computes dependency bits using the shared comparison reader and
+projects KsRowValue into the temporary property snapshot. The
+independent adapter example matched 5,241 records and rejected all
+40 observed bypasses. The focused run passed 109 tests on three arms.
+The additional masks cover an out-of-range dimension masquerading
+as a track and high bits lost in a narrow cast. The diagnostic
+and rectangle test development errors are in BLOCKERS.md.
+
+## Shared cell handoff
+
+The typed entry points now consume KsStyleValue and KsDimension
+through the published stores and lookups and return KsError on
+WrongKind. K decides whether an input is text, emits the number
+or required byte length, and selects the refusal domain, row,
+variant and message. The cell step precedes the whole declaration
+validator. Calling the latter on a non-cell value would incorrectly
+turn the optional miss into an unrelated style result. The bridge
+passes the same KsEnv and screen storage in both resolution phases.
+K constructs the comparison context and samples the retained tree.
+The focused adapter example matched all 5,241 records with 40 of
+40 individual binding skips caught. A scratch diagnostic script
+initially shadowed Python's standard bisect module.
+
+```text
+ImportError: cannot import name 'bisect' from 'bisect'
+[LSR0105] binary operands have different integer types: `u64` and `u32`
+```
+
+Renaming that scratch script and widening the expected cell word
+to u64 in the focused test resolved the two development failures.
+
+## Sweeps after the shared type update
+
+Only the four changed environment files and new typed cell file
+were sampled again. The first attempts exposed missing short
+destination checks on detached grids, the single reset, a region
+offset that could wrap around when a fault removed its check, and
+two wide row fields whose truncated forms could appear valid.
+The new cases pass on the original code and distinguish those
+faults. The final environment runs rejected 160 of 160 changes.
+
+The typed cell sweep returned the following four survivors.
+
+```text
+kmutate: environment/typed.lsrk: 40 seeded, 36 refused, 0 timed out, 4 SURVIVED
+  SURVIVED environment/typed.lsrk:21  `tag==0` -> `false`
+  SURVIVED environment/typed.lsrk:30  `>` -> `>=`
+  SURVIVED environment/typed.lsrk:30  `tag==2 and as_u32(reply)>dst.len` -> `false`
+  SURVIVED environment/typed.lsrk:60  `>` -> `>=`
+```
+
+[The equivalence analysis](mutation-survivors.tsv) shows that the
+text fields are already equal on admission and that the second
+range test handles equality. Including unchanged file results,
+[the current ledger](oracle/sweeps.tsv) accounts for 423 samples,
+407 refusals and 16 equivalent changes. All named seeded mutations
+are checked separately in the full group run.
+
+## Release baseline after the shared type update
+
+The prior nine-pair run is preserved in
+[pre-shared-baseline.json](oracle/pre-shared-baseline.json). The
+[new measurement](baseline.json) uses the same workload and checksum.
+Stock median time was 81.99 ms for 140,000 calls, integrated median
+time 395.52 ms and control median time 89.81 ms. The median paired
+change was +441.14%. Each process peaked at 3 MiB RSS. The second
+stock process ranged from 46.05 to 168.38 ms. There is substantial
+shared-machine variation. Each call now carries the typed snapshot
+across the boundary and the adapter allocates scratch to project it.
+These measurements include that transport. They cannot establish
+the cost of each K operation in isolation.
+
+The fleet's updated sweep guidance arrived after the samples were
+taken. The manifest binds the assembled ledger to the current
+replay and dependencies. It covers the actual focused K source,
+compiler pin, vectors, tests, drivers and vendor bytes. The older
+samples on six untouched files remain historical observations on
+those files. No claim is made that the earlier sweeps used a later
+driver. The full run always executes the named negative tests.
+
+`./check.sh build` on a separate target with a nonexistent Rust
+tree also produced the joined native archive and Wasm module.
+The source SHA-256 was
+`8540933c7e64eb86dfdb1af97c0688cb3f56549ca1889d4811db7bda701f3d1d`,
+identical to the release benchmark and integrated check.
+
+## Current group evidence
+
+The [joined library run](evidence.json) on Linux x86-64 used Rust
+1.100.1, K 3214567e and base 007. Both targets approved 7,371 sites
+and kept 3,142 runtime checks. The group passed 118 tests in each
+of optimized native, ASan/UBSan, Pilot and Node Wasm. Stock and
+integrated examples matched all 5,241 records. The generated run
+compared 1,000,000 cases at seed ae11fad823763007, including the
+new term projection and typed StyleValue and WrongKind conversions.
+
+The new negative set rejected 127 of 127 edits. Test reports had
+complete entries and at least one failing test per fault. The
+instrumented example rejected all 40 binding skips. The unmodified
+style suite passed 153 tests and exercised 18 group bindings.
+The unmodified SVG suite passed 30 tests but exercised no group
+bindings. Stock and adapter counts matched with zero failures,
+ignored or filtered tests. All claims apply to these two files.
+
+[The additional dependent](dependent.json) passed all 279 tests
+both on the stock control and the integrated build with one test
+thread. Forma called ks_env_new, ks_env_session, ks_env_term,
+ks_style_env_parse and ks_style_env_reads_local_region. Replacing
+ks_env_new alone with the zero binding result caused 207 failures.
+This closes the dependent evidence gap left by the SVG suite.
+The earlier timing failure under parallel execution remains recorded.

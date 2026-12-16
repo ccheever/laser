@@ -1,0 +1,5 @@
+file	line	change	disposition
+browser.lsrk	34	or to and	Retested with zero and mismatched completion in test_bad_completion.
+browser.lsrk	34	condition to false	Retested with zero and mismatched completion in test_bad_completion.
+codec.lsrk	3	false to true	Retested with native PresentSkipped in test_native_only.
+codec.lsrk	7	true to false	Retested with native PresentSkipped in test_native_only.

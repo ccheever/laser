@@ -1,0 +1,22 @@
+from "types.lsrk" import AwLoan
+
+// The stashed record can exceed the bounded reader's limit. The unbounded
+// reader must still retrieve it. A payload may span several ABI calls.
+@export_abi
+pub fn aw_loan(size, copied: u64) -> AwLoan:
+	if copied>=size: return AwLoan(at: size, n: 0)
+	let remaining=size-copied
+	if remaining>16777216: return AwLoan(at: copied, n: 16777216)
+	return AwLoan(at: copied, n: as_u32(remaining))
+
+@export_abi
+pub fn aw_stash(src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if src.len>dst.len: return 0
+	return aw_fill_stash(src:, edit dst:)
+
+fn aw_fill_stash(src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	requires dst.len>=src.len
+	for i in 0..<src.len: dst[i]=src[i]
+	return src.len

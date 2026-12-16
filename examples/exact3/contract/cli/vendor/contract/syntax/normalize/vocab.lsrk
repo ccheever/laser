@@ -1,0 +1,87 @@
+// Fields admitted by resolve_enum_vocabs. In particular a resource's
+// args, a task's key and a style's attributes are not type sites.
+fn cs_norm_vocab_edge(a: Slice[u64], x, i: u32) -> bool:
+  let k=cs_norm_kind(a:, x:)
+  if k==20: return i==0 or i==5 or i==6 or i==7 or i==20 or i==21 or i==26
+  if k==16: return i==6
+  if k==84: return i==3 or i==6 or i==8 or i==12 or i==13
+  if k==97: return i==2 or i==3
+  if k==87: return i==1 or i==3
+  if k==29: return i==2
+  if k==25: return i==1 or i==3
+  if k==39: return i==1 or i==2 or i==5 or i==7 or i==8 or i==9 or i==10 or i==16
+  if k==42: return i==4 or i==7
+  if k==43: return i==1 or i==5
+  if k==46: return i==1
+  if k==49: return i==1 or i==3
+  if k==54 and cs_norm_tag(a:, x:)==6 and i==2: return false
+  if k==51 and cs_norm_tag(a:, x:)==9 and i==1: return false
+  return k!=80
+
+fn cs_norm_vocabs(edit a: Slice[u64], file, vn: u32) -> unit:
+  facets fuel
+  let sources=cs_norm_get(a:, x: file, i: 21)
+  let shapes=cs_norm_get(a:, x: vn, i: 12)
+  let count=cs_norm_len(a:, x: sources)
+  for i in 0..<count:
+    let source=cs_norm_get(a:, x: sources, i:)
+    let name=cs_norm_get(a:, x: source, i: 0)
+    if cs_norm_find(a:, xs: shapes, name:, reverse: false)!=0: continue
+    var pos=cs_norm_len(a:, x: shapes)
+    for j in 0..<pos:
+      if cs_norm_less(a:, x: name, y: cs_norm_get(a:, x: cs_norm_get(a:, x: shapes, i: j), i: 0)):
+        pos=j
+        break
+    cs_norm_insert(edit a:, x: shapes, pos:, value: cs_norm_row2(edit a:, k: 193, t: 0, f0: name, f1: cs_norm_get(a:, x: source, i: 3)))
+  let vocabs=cs_norm_get(a:, x: vn, i: 1)
+  if cs_norm_len(a:, x: vocabs)==0: return
+  let pending=cs_norm_ls1(edit a:, f0: file)
+  while cs_norm_len(a:, x: pending)>0 and a[0]!=0:
+    let x=cs_norm_pop(edit a:, x: pending)
+    let k=cs_norm_kind(a:, x:)
+    if k==38 and cs_norm_tag(a:, x:)==2:
+      let vocab=cs_norm_find(a:, xs: vocabs, name: cs_norm_get(a:, x:, i: 0), reverse: false)
+      if vocab!=0:
+        a[x+1]=0
+        cs_norm_set(edit a:, x:, i: 0, v: cs_norm_get(a:, x: cs_norm_get(a:, x: vocab, i: 1), i: 0))
+      continue
+    let n=cs_norm_len(a:, x:)
+    for i in 0..<n:
+      if not cs_norm_vocab_edge(a:, x:, i:) or not cs_norm_ref(a:, x:, i:): continue
+      let child=cs_norm_get(a:, x:, i:)
+      if cs_norm_kind(a:, x: child)!=2 and cs_norm_kind(a:, x: child)!=7 and child!=0: cs_norm_push(edit a:, x: pending, value: child)
+  return
+
+fn cs_norm_needed(edit a: Slice[u64], file: u32) -> bool:
+  facets fuel
+  if cs_norm_get(a:, x: cs_norm_get(a:, x: file, i: 0), i: 6)!=0: return true
+  let styles=cs_norm_get(a:, x: file, i: 7)
+  let ns=cs_norm_len(a:, x: styles)
+  for i in 0..<ns:
+    let s=cs_norm_get(a:, x: styles, i:)
+    if cs_norm_get(a:, x: s, i: 1)!=0 or cs_norm_len(a:, x: cs_norm_get(a:, x: s, i: 2))!=0 or cs_norm_len(a:, x: cs_norm_get(a:, x: s, i: 4))!=0: return true
+  let cs=cs_norm_get(a:, x: file, i: 26)
+  let n=cs_norm_len(a:, x: cs)
+  let pending=cs_norm_ls0(edit a:)
+  for i in 0..<n:
+    let c=cs_norm_get(a:, x: cs, i:)
+    if cs_norm_len(a:, x: cs_norm_get(a:, x: c, i: 8))!=0 or cs_norm_len(a:, x: cs_norm_get(a:, x: c, i: 9))!=0: return true
+    cs_norm_push(edit a:, x: pending, value: cs_norm_get(a:, x: c, i: 16))
+    cs_norm_push(edit a:, x: pending, value: cs_norm_get(a:, x: c, i: 10))
+  while cs_norm_len(a:, x: pending)>0 and a[0]!=0:
+    let x=cs_norm_pop(edit a:, x: pending)
+    let k=cs_norm_kind(a:, x:)
+    let t=cs_norm_tag(a:, x:)
+    if k==51 and t==9: return true
+    if k==54:
+      if t==7 or t==10 or t==11 or t==6: return true
+      if t==0:
+        let attrs=cs_norm_get(a:, x:, i: 2)
+        if cs_norm_named(a:, xs: attrs, name: CS_STYLE_LIST_ATTR)!=0 or cs_norm_named(a:, xs: attrs, name: b"bind")!=0: return true
+    let m=cs_norm_len(a:, x:)
+    for j in 0..<m:
+      if not cs_norm_ref(a:, x:, i: j): continue
+      let v=cs_norm_get(a:, x:, i: j)
+      let ty=cs_norm_kind(a:, x: v)
+      if ty==1 or ty==54 or ty==51 or ty==49 or ty==182 or ty==185: cs_norm_push(edit a:, x: pending, value: v)
+  return false

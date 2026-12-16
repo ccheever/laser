@@ -22,6 +22,54 @@ impl Stream {
         }
     }
 }
+// Keep the original binary stream intact. Exercise the directory
+// independently so even an unperturbed fvar is often a later record.
+fn directory(r: &mut Stream, i: usize) {
+    let mut b = axis_inputs::sample();
+    let before = if i == 0 { 1 } else { r.next() % 7 };
+    let after = if i == 0 { 0 } else { r.next() % 4 };
+    let size = 28 + (before + after) * 16;
+    let mut rows = vec![0; size - 12];
+    for (j, row) in rows.chunks_exact_mut(16).enumerate() {
+        if j == before {
+            row.copy_from_slice(&b[12..28]);
+            row[8..12].copy_from_slice(&(size as u32).to_be_bytes());
+        } else {
+            let tag = if i == 0 {
+                b"head"
+            } else {
+                r.pick(&[b"name", b"glyf", b"head", b"FVAR", b"fvar"])
+            };
+            row[..4].copy_from_slice(tag);
+            if i != 0 && r.next() % 2 == 0 {
+                row[8..16].copy_from_slice(&u64::MAX.to_be_bytes());
+            }
+        }
+    }
+    b[5] = (before + after + 1) as u8;
+    b.splice(12..28, rows);
+    if i != 0 {
+        if i % 3 == 0 {
+            let j = r.pick(&[
+                5,
+                23 + before * 16,
+                27 + before * 16,
+                size + 5,
+                size + 9,
+                size + 11,
+            ]);
+            b[j] = (i >> 1) as u8;
+        }
+        r.perturb(&mut b, i);
+    }
+    let bits = |a: font_axes::Axes| [a.wght, a.wdth].map(|v| v.map(|p| p.map(f32::to_bits)));
+    assert_eq!(
+        bits(font_axes::read(&b)),
+        bits(k_axes::read(&b)),
+        "directory {i} {b:?}"
+    );
+}
+
 fn binary(r: &mut Stream, i: usize) {
     let mut text = format!("prefix{i}").into_bytes();
     text.push(i as u8);
@@ -78,6 +126,15 @@ fn binary(r: &mut Stream, i: usize) {
     b.extend(r.pick(&[0u32, 1, 4, 8, u32::MAX]).to_le_bytes());
     b.extend(r.next().to_le_bytes());
     r.perturb(&mut b, i);
+    if i % 4096 == 0 && b.len() >= 12 {
+        let length = 65500 + (i / 4096) % 96;
+        let mut pad = b"JUNK".to_vec();
+        pad.extend((length as u32).to_le_bytes());
+        pad.resize(8 + length + (length & 1), 0);
+        b.splice(12..12, pad);
+        assert_eq!(sounds::parse(&b), k_wav::parse(&b), "paged WAV {i}");
+        b.drain(12..20 + length + (length & 1));
+    }
     assert_eq!(sounds::parse(&b), k_wav::parse(&b), "wav {i} {b:?}");
     let mut bytes = r
         .pick(&[
@@ -383,6 +440,35 @@ fn syntax(r: &mut Stream, i: usize) {
         diagnostic(k_images::check_tag(tag, &attrs)),
         "tag {i} {tag:?} {attrs:?}"
     );
+    if i % 10000 == 0 {
+        let long = "🤝".repeat(48);
+        let mut attrs = vec![
+            Attr {
+                name: long.clone(),
+                value: Expr::None(span),
+                span,
+                written: true,
+            };
+            256
+        ];
+        attrs[255].name = "loading".into();
+        for tag in ["image", &long] {
+            assert_eq!(
+                diagnostic(images::check_tag(tag, &attrs)),
+                diagnostic(k_images::check_tag(tag, &attrs))
+            );
+        }
+        for tail in [allowed[0], &long] {
+            let mut many = atom(tail);
+            for _ in 0..130 {
+                many = Box::new(Expr::Ternary(atom("x"), atom(allowed[0]), many, span));
+            }
+            assert_eq!(
+                diagnostic(images::check_value(p, allowed, &many, span)),
+                diagnostic(k_images::check_value(p, allowed, &many, span))
+            );
+        }
+    }
     let mut file = File::default();
     let attrs = (0..r.next() % 6)
         .map(|j| {
@@ -413,6 +499,27 @@ fn syntax(r: &mut Stream, i: usize) {
         attrs,
         span,
     });
+    if i % 10000 == 0 {
+        // Carry a selected source through a full page, replace it and
+        // publish errors at either end. Include NULs in both insertions.
+        let profile = &mut file.color_profiles[0];
+        let copies = if i % 20000 == 0 { 12000 } else { 60 };
+        profile.name = format!("--p\0{}", "猫".repeat(copies));
+        for j in 0..259 {
+            let (name, value) = match j {
+                0 | 258 => ("extra\0descriptor", "invalid"),
+                1 | 256 => ("src", profile.name.as_str()),
+                129 => ("rendering-intent", "absolute-colorimetric🚲🚲🚲"),
+                _ => ("rendering-intent", "perceptual"),
+            };
+            profile.attrs.push(Attr {
+                name: name.into(),
+                value: Expr::Str(value.into(), span),
+                span,
+                written: true,
+            });
+        }
+    }
     let (mut a, mut b) = (Lowerer::default(), Lowerer::default());
     let _ = a.declare_color_profiles(&file);
     let _ = b.adapted_profiles(&file);
@@ -491,7 +598,7 @@ fn main() {
         count += 1;
     }
     println!("unicode {count}");
-    let groups: [(&str, fn(&mut Stream, usize)); 7] = [
+    let groups: [(&str, fn(&mut Stream, usize)); 8] = [
         ("utf8,axes,wav,raster", binary),
         ("paths", paths),
         ("family", family),
@@ -499,6 +606,7 @@ fn main() {
         ("icon_svg", vector),
         ("hint,tag,value,profile", syntax),
         ("role,without,form", spellings),
+        ("directory", directory),
     ];
     for (id, (names, run)) in groups.into_iter().enumerate() {
         let mut r = Stream(0xa1da_40b7_9c55_b7e1 ^ id as u64);

@@ -29,3 +29,13 @@ vendor/game/data/refusal.lsrk
 refusal.lsrk
 lib.lsrk
 examples.lsrk
+
+named.lsrk
+directory.lsrk
+
+draft_rows.lsrk
+draft.lsrk
+reader.lsrk
+walk_rows.lsrk
+walk.lsrk
+space.lsrk

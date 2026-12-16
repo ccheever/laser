@@ -1,0 +1,151 @@
+file	line	class	was	became	result	seconds	source
+shared/accent_api.lsrk	6	1	or	and	refused	1	if dir.len==0 or rev.len==0: return false
+shared/accent_api.lsrk	6	1	false	true	refused	1	if dir.len==0 or rev.len==0: return false
+shared/accent_api.lsrk	6	1	dir.len==0 or rev.len==0	false	refused	1	if dir.len==0 or rev.len==0: return false
+shared/accent_api.lsrk	6	1	dir.len==0 or rev.len==0	true	refused	1	if dir.len==0 or rev.len==0: return false
+shared/accent_api.lsrk	6	1	==	!=	refused	1	if dir.len==0 or rev.len==0: return false
+shared/accent_api.lsrk	6	1	==	!=	refused	1	if dir.len==0 or rev.len==0: return false
+shared/accent_api.lsrk	6	3	0	1	refused	1	if dir.len==0 or rev.len==0: return false
+shared/accent_api.lsrk	6	3	0	1	refused	1	if dir.len==0 or rev.len==0: return false
+shared/accent_api.lsrk	9	1	true	false	refused	1	return true
+shared/accent_api.lsrk	14	1	==	!=	refused	1	if rev.len==0 or rev[0]>=rev.len: return 0xffffffffffffffff
+shared/accent_api.lsrk	14	1	>=	>	refused	1	if rev.len==0 or rev[0]>=rev.len: return 0xffffffffffffffff
+shared/accent_api.lsrk	14	1	rev.len==0 or rev[0]>=rev.len	true	refused	1	if rev.len==0 or rev[0]>=rev.len: return 0xffffffffffffffff
+shared/accent_api.lsrk	14	1	rev.len==0 or rev[0]>=rev.len	false	refused	1	if rev.len==0 or rev[0]>=rev.len: return 0xffffffffffffffff
+shared/accent_api.lsrk	14	1	or	and	refused	1	if rev.len==0 or rev[0]>=rev.len: return 0xffffffffffffffff
+shared/accent_api.lsrk	14	3	0	1	refused	1	if rev.len==0 or rev[0]>=rev.len: return 0xffffffffffffffff
+shared/accent_api.lsrk	14	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if rev.len==0 or rev[0]>=rev.len: return 0xffffffffffffffff
+shared/accent_api.lsrk	14	3	0xffffffffffffffff	0x10000000000000000	refused	0	if rev.len==0 or rev[0]>=rev.len: return 0xffffffffffffffff
+shared/accent_api.lsrk	14	3	0	1	refused	1	if rev.len==0 or rev[0]>=rev.len: return 0xffffffffffffffff
+shared/accent_api.lsrk	15	3	0	1	refused	1	return ah_accent_find(s:AhAccentIndex(edges:rev[0]),bank:rev,anc:ancestor)
+shared/accent_api.lsrk	18	1	need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges	true	refused	1	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	18	1	or	and	refused	1	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	18	1	==	!=	refused	1	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	18	1	>	>=	refused	1	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	18	1	need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges	false	refused	1	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	18	1	or	and	refused	1	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	18	1	>	>=	refused	2	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	18	2	-	+	refused	1	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	18	3	0x7fffffff	0x80000000	refused	1	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	18	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	18	3	0xffffffffffffffff	0x10000000000000000	refused	0	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	18	3	0x7fffffff	0x7ffffffe	refused	1	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	18	3	0x7fffffff	0x7ffffffe	refused	1	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	18	3	0	1	refused	1	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	18	3	0x7fffffff	0x80000000	refused	1	if need==0xffffffffffffffff or edges>0x7fffffff or n>0x7fffffff-edges: return 0
+shared/accent_api.lsrk	19	2	+	-	refused	1	return 1+2*(edges+n)
+shared/accent_api.lsrk	19	2	+	-	refused	2	return 1+2*(edges+n)
+shared/accent_api.lsrk	19	3	1	0	refused	1	return 1+2*(edges+n)
+shared/accent_api.lsrk	19	3	2	3	refused	1	return 1+2*(edges+n)
+shared/accent_api.lsrk	19	3	2	1	refused	1	return 1+2*(edges+n)
+shared/accent_api.lsrk	19	3	1	2	refused	1	return 1+2*(edges+n)
+shared/accent_api.lsrk	22	1	>=	>	refused	1	requires sizes.len>=3
+shared/accent_api.lsrk	22	3	3	4	refused	1	requires sizes.len>=3
+shared/accent_api.lsrk	22	3	3	2	SURVIVED	1	requires sizes.len>=3
+shared/accent_api.lsrk	23	1	==	!=	refused	1	if cap==0: return 0
+shared/accent_api.lsrk	23	1	cap==0	true	refused	1	if cap==0: return 0
+shared/accent_api.lsrk	23	1	cap==0	false	refused	1	if cap==0: return 0
+shared/accent_api.lsrk	23	3	0	1	refused	1	if cap==0: return 0
+shared/accent_api.lsrk	23	3	0	1	refused	1	if cap==0: return 0
+shared/accent_api.lsrk	24	1	>	>=	refused	1	if not ah_rows_fits(lengths:need,directory:d,words:w) or cap>r:
+shared/accent_api.lsrk	24	1	not ah_rows_fits(lengths:need,directory:d,words:w) or cap>r	false	refused	0	if not ah_rows_fits(lengths:need,directory:d,words:w) or cap>r:
+shared/accent_api.lsrk	24	1	not ah_rows_fits(lengths:need,directory:d,words:w) or cap>r	true	refused	0	if not ah_rows_fits(lengths:need,directory:d,words:w) or cap>r:
+shared/accent_api.lsrk	24	1	or	and	refused	1	if not ah_rows_fits(lengths:need,directory:d,words:w) or cap>r:
+shared/accent_api.lsrk	24	1	not	(removed)	refused	1	if not ah_rows_fits(lengths:need,directory:d,words:w) or cap>r:
+shared/accent_api.lsrk	25	2	>>	<<	refused	1	sizes[0]=as_u32(need>>32)
+shared/accent_api.lsrk	25	3	32	31	refused	1	sizes[0]=as_u32(need>>32)
+shared/accent_api.lsrk	25	3	0	1	refused	1	sizes[0]=as_u32(need>>32)
+shared/accent_api.lsrk	25	3	32	33	refused	1	sizes[0]=as_u32(need>>32)
+shared/accent_api.lsrk	26	3	1	0	refused	1	sizes[1]=as_u32(need)
+shared/accent_api.lsrk	26	3	1	2	refused	1	sizes[1]=as_u32(need)
+shared/accent_api.lsrk	27	3	2	1	refused	1	sizes[2]=cap
+shared/accent_api.lsrk	27	3	2	3	refused	1	sizes[2]=cap
+shared/accent_api.lsrk	28	3	2	3	refused	1	return 2
+shared/accent_api.lsrk	28	3	2	1	refused	1	return 2
+shared/accent_api.lsrk	29	3	1	0	refused	1	return 1
+shared/accent_api.lsrk	29	3	1	2	refused	1	return 1
+shared/accent_api.lsrk	36	1	==	!=	refused	1	if dir.len==0 or rev.len==0 or sizes.len<3: return 0
+shared/accent_api.lsrk	36	1	or	and	refused	1	if dir.len==0 or rev.len==0 or sizes.len<3: return 0
+shared/accent_api.lsrk	36	1	<	<=	refused	1	if dir.len==0 or rev.len==0 or sizes.len<3: return 0
+shared/accent_api.lsrk	36	1	dir.len==0 or rev.len==0 or sizes.len<3	true	refused	1	if dir.len==0 or rev.len==0 or sizes.len<3: return 0
+shared/accent_api.lsrk	36	1	dir.len==0 or rev.len==0 or sizes.len<3	false	refused	1	if dir.len==0 or rev.len==0 or sizes.len<3: return 0
+shared/accent_api.lsrk	36	1	==	!=	refused	1	if dir.len==0 or rev.len==0 or sizes.len<3: return 0
+shared/accent_api.lsrk	36	1	or	and	refused	1	if dir.len==0 or rev.len==0 or sizes.len<3: return 0
+shared/accent_api.lsrk	36	3	3	2	refused	1	if dir.len==0 or rev.len==0 or sizes.len<3: return 0
+shared/accent_api.lsrk	36	3	3	4	refused	1	if dir.len==0 or rev.len==0 or sizes.len<3: return 0
+shared/accent_api.lsrk	36	3	0	1	refused	1	if dir.len==0 or rev.len==0 or sizes.len<3: return 0
+shared/accent_api.lsrk	36	3	0	1	refused	1	if dir.len==0 or rev.len==0 or sizes.len<3: return 0
+shared/accent_api.lsrk	36	3	0	1	refused	1	if dir.len==0 or rev.len==0 or sizes.len<3: return 0
+shared/accent_api.lsrk	37	1	dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2	false	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	1	>	>=	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	1	or	and	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	1	dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2	true	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	1	>	>=	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	2	-	+	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	2	-	+	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	3	1	0	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	3	0	1	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	3	2	1	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	3	1	2	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	3	0	1	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	3	0	1	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	3	2	3	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	3	1	2	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	3	1	0	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	3	2	1	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	37	3	2	3	refused	1	if dir[0]>(dir.len-1)/2 or rev[0]>(rev.len-1)/2: return 0
+shared/accent_api.lsrk	38	3	2	1	refused	1	var f=AhNodeRows(count:dir[0],used:dir[dir[0]*2])
+shared/accent_api.lsrk	38	3	0	1	refused	1	var f=AhNodeRows(count:dir[0],used:dir[dir[0]*2])
+shared/accent_api.lsrk	38	3	2	3	refused	1	var f=AhNodeRows(count:dir[0],used:dir[dir[0]*2])
+shared/accent_api.lsrk	38	3	0	1	refused	1	var f=AhNodeRows(count:dir[0],used:dir[dir[0]*2])
+shared/accent_api.lsrk	39	1	>	>=	refused	1	if f.used>data.len: return 0
+shared/accent_api.lsrk	39	1	f.used>data.len	false	refused	1	if f.used>data.len: return 0
+shared/accent_api.lsrk	39	1	f.used>data.len	true	refused	1	if f.used>data.len: return 0
+shared/accent_api.lsrk	39	3	0	1	refused	1	if f.used>data.len: return 0
+shared/accent_api.lsrk	40	3	0	1	refused	1	var b=AhAccentIndex(edges:rev[0])
+shared/accent_api.lsrk	42	1	>	>=	refused	1	if old.first>old.after or old.after>f.used: return 0
+shared/accent_api.lsrk	42	1	old.first>old.after or old.after>f.used	false	refused	1	if old.first>old.after or old.after>f.used: return 0
+shared/accent_api.lsrk	42	1	>	>=	refused	1	if old.first>old.after or old.after>f.used: return 0
+shared/accent_api.lsrk	42	1	or	and	refused	1	if old.first>old.after or old.after>f.used: return 0
+shared/accent_api.lsrk	42	1	old.first>old.after or old.after>f.used	true	refused	1	if old.first>old.after or old.after>f.used: return 0
+shared/accent_api.lsrk	42	3	0	1	refused	1	if old.first>old.after or old.after>f.used: return 0
+shared/accent_api.lsrk	43	1	and	or	refused	1	if erase and not old.found: return 1
+shared/accent_api.lsrk	43	1	not	(removed)	refused	1	if erase and not old.found: return 1
+shared/accent_api.lsrk	43	1	erase and not old.found	true	refused	1	if erase and not old.found: return 1
+shared/accent_api.lsrk	43	1	erase and not old.found	false	SURVIVED	1	if erase and not old.found: return 1
+shared/accent_api.lsrk	43	3	1	0	refused	1	if erase and not old.found: return 1
+shared/accent_api.lsrk	43	3	1	2	refused	1	if erase and not old.found: return 1
+shared/accent_api.lsrk	46	1	erase	false	refused	1	if erase: n=0
+shared/accent_api.lsrk	46	1	erase	true	refused	1	if erase: n=0
+shared/accent_api.lsrk	46	3	0	1	refused	1	if erase: n=0
+shared/accent_api.lsrk	47	1	not old.found	false	refused	1	else if not old.found: count+=1
+shared/accent_api.lsrk	47	1	not	(removed)	refused	1	else if not old.found: count+=1
+shared/accent_api.lsrk	47	1	not old.found	true	refused	1	else if not old.found: count+=1
+shared/accent_api.lsrk	47	3	1	2	refused	1	else if not old.found: count+=1
+shared/accent_api.lsrk	47	3	1	0	refused	1	else if not old.found: count+=1
+shared/accent_api.lsrk	48	2	-	+	refused	1	let need=ah_rows_need(count:,remaining:f.used-(old.after-old.first),n:)
+shared/accent_api.lsrk	48	2	-	+	refused	2	let need=ah_rows_need(count:,remaining:f.used-(old.after-old.first),n:)
+shared/accent_api.lsrk	51	1	!=	==	refused	1	if action!=1: return action
+shared/accent_api.lsrk	51	1	action!=1	false	refused	1	if action!=1: return action
+shared/accent_api.lsrk	51	1	action!=1	true	refused	1	if action!=1: return action
+shared/accent_api.lsrk	51	3	1	2	refused	1	if action!=1: return action
+shared/accent_api.lsrk	51	3	1	0	refused	1	if action!=1: return action
+shared/accent_api.lsrk	52	1	<	<=	refused	0	for i in old.first..<old.after:
+shared/accent_api.lsrk	53	1	not	(removed)	refused	1	if not ah_accent_edge(edit s:b,edit bank:rev,anc:data[i],id:,add:false): return 0
+shared/accent_api.lsrk	53	1	not ah_accent_edge(edit s:b,edit bank:rev,anc:data[i],id:,add:false)	false	refused	1	if not ah_accent_edge(edit s:b,edit bank:rev,anc:data[i],id:,add:false): return 0
+shared/accent_api.lsrk	53	1	false	true	refused	1	if not ah_accent_edge(edit s:b,edit bank:rev,anc:data[i],id:,add:false): return 0
+shared/accent_api.lsrk	53	1	not ah_accent_edge(edit s:b,edit bank:rev,anc:data[i],id:,add:false)	true	refused	1	if not ah_accent_edge(edit s:b,edit bank:rev,anc:data[i],id:,add:false): return 0
+shared/accent_api.lsrk	53	3	0	1	SURVIVED	1	if not ah_accent_edge(edit s:b,edit bank:rev,anc:data[i],id:,add:false): return 0
+shared/accent_api.lsrk	54	1	<	<=	refused	0	for i in 0..<n:
+shared/accent_api.lsrk	55	1	not ah_accent_edge(edit s:b,edit bank:rev,anc:chain[i],id:,add:true)	true	refused	1	if not ah_accent_edge(edit s:b,edit bank:rev,anc:chain[i],id:,add:true): return 0
+shared/accent_api.lsrk	55	1	not ah_accent_edge(edit s:b,edit bank:rev,anc:chain[i],id:,add:true)	false	refused	1	if not ah_accent_edge(edit s:b,edit bank:rev,anc:chain[i],id:,add:true): return 0
+shared/accent_api.lsrk	55	1	not	(removed)	refused	1	if not ah_accent_edge(edit s:b,edit bank:rev,anc:chain[i],id:,add:true): return 0
+shared/accent_api.lsrk	55	1	true	false	refused	1	if not ah_accent_edge(edit s:b,edit bank:rev,anc:chain[i],id:,add:true): return 0
+shared/accent_api.lsrk	55	3	0	1	SURVIVED	1	if not ah_accent_edge(edit s:b,edit bank:rev,anc:chain[i],id:,add:true): return 0
+shared/accent_api.lsrk	56	1	ah_rows_edit(edit s:f,edit dir:,edit data:,id:,src:chain,erase:)!=0	true	refused	0	if ah_rows_edit(edit s:f,edit dir:,edit data:,id:,src:chain,erase:)!=0: return 0
+shared/accent_api.lsrk	56	1	ah_rows_edit(edit s:f,edit dir:,edit data:,id:,src:chain,erase:)!=0	false	refused	0	if ah_rows_edit(edit s:f,edit dir:,edit data:,id:,src:chain,erase:)!=0: return 0
+shared/accent_api.lsrk	56	1	!=	==	refused	1	if ah_rows_edit(edit s:f,edit dir:,edit data:,id:,src:chain,erase:)!=0: return 0
+shared/accent_api.lsrk	56	3	0	1	SURVIVED	1	if ah_rows_edit(edit s:f,edit dir:,edit data:,id:,src:chain,erase:)!=0: return 0
+shared/accent_api.lsrk	56	3	0	1	refused	1	if ah_rows_edit(edit s:f,edit dir:,edit data:,id:,src:chain,erase:)!=0: return 0
+shared/accent_api.lsrk	57	3	1	2	refused	1	return 1
+shared/accent_api.lsrk	57	3	1	0	refused	1	return 1

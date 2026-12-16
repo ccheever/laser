@@ -1,0 +1,46 @@
+pub fn test_ses_launch_queue() -> bool:
+	facets fuel
+	var q=SesLaunchQueue(head:0,tail:0,used:0,free:0)
+	var a:FixedArray[SesLaunchSlot,3]=fixed_new()
+	var small:FixedArray[SesLaunchSlot,2]=fixed_new()
+	// An insufficient or reused loan may still contain a live-looking slot.
+	small[0]=SesLaunchSlot(seq:9,due:1,prior:0,next:0,live:1,asked:0)
+	if ses_launch_take(edit queue:q,edit rows:small.as_mut_slice(),slot:1): return false
+	if ses_launch_soonest(queue:q,rows:a.as_slice())!=0: return false
+	if ses_launch_take(edit queue:q,edit rows:a.as_mut_slice(),slot:0): return false
+	if ses_launch_take(edit queue:q,edit rows:a.as_mut_slice(),slot:1): return false
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:8,due:90)!=1: return false
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:7,due:10)!=2: return false
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:6,due:20)!=3: return false
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:5,due:0)!=0: return false
+	if ses_launch_park(edit queue:q,edit rows:small.as_mut_slice(),seq:5,due:0)!=0: return false
+	if ses_launch_take(edit queue:q,edit rows:small.as_mut_slice(),slot:1): return false
+	if ses_launch_soonest(queue:q,rows:a.as_slice())!=2: return false
+	var changed=a[1]
+	changed.asked=1
+	a[1]=changed
+	if not ses_launch_take(edit queue:q,edit rows:a.as_mut_slice(),slot:2): return false
+	if ses_launch_take(edit queue:q,edit rows:a.as_mut_slice(),slot:2): return false
+	if a[0].next!=3 or a[2].prior!=1 or a[1].live!=0 or a[1].seq!=0 or a[1].due!=0: return false
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:5,due:20)!=2: return false
+	if a[1].asked!=0 or a[1].live==0 or a[1].seq!=5 or a[1].prior!=3 or a[1].next!=0: return false
+	if ses_launch_soonest(queue:q,rows:a.as_slice())!=3: return false
+	if not ses_launch_take(edit queue:q,edit rows:a.as_mut_slice(),slot:1): return false
+	if q.head!=3 or a[2].prior!=0 or a[2].next!=2: return false
+	if not ses_launch_take(edit queue:q,edit rows:a.as_mut_slice(),slot:2): return false
+	if q.tail!=3 or a[2].next!=0 or a[1].next!=1: return false
+	if not ses_launch_take(edit queue:q,edit rows:a.as_mut_slice(),slot:3): return false
+	if q.head!=0 or q.tail!=0 or q.free!=3 or q.used!=3: return false
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:0,due:0)!=3: return false
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:1,due:0)!=2: return false
+	return q.head==3 and q.tail==2 and q.free==1 and ses_launch_soonest(queue:q,rows:a.as_slice())==3
+
+pub fn test_ses_launch_queue_scan() -> bool:
+	var r=SesLaunchSlot(seq:1,due:42,prior:0,next:0,live:1,asked:0)
+	if ses_launch_scan(edit row:r,blocked:true,moved:true,now:41)!=0 or r.asked!=0: return false
+	if ses_launch_scan(edit row:r,blocked:false,moved:false,now:41)!=1 or r.asked!=1: return false
+	if ses_launch_scan(edit row:r,blocked:false,moved:false,now:41)!=0: return false
+	if ses_launch_scan(edit row:r,blocked:true,moved:false,now:42)!=2: return false
+	if ses_launch_scan(edit row:r,blocked:false,moved:false,now:42)!=1: return false
+	r.live=0
+	return ses_launch_scan(edit row:r,blocked:true,moved:true,now:43)==0

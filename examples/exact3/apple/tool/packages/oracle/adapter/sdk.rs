@@ -1,35 +1,41 @@
 #[derive(Clone,Default)]
-struct Inputs(Vec<u8>);
+pub(super) struct Graph(Vec<u8>);
 
+struct Inputs(Vec<u8>);
 impl Inputs {
     fn values(&self)->impl Iterator<Item=&Path> {
-        use std::os::unix::ffi::OsStrExt;
         let mut bytes=self.0.as_slice();
         std::iter::from_fn(move||{
-            if bytes.is_empty() {return None;}
-            let n=u32::from_le_bytes(bytes[..4].try_into().unwrap()) as usize;
-            let path=Path::new(std::ffi::OsStr::from_bytes(&bytes[4..4+n]));
-            bytes=&bytes[4+n..];
-            Some(path)
+            if bytes.is_empty(){return None}
+            Some(next_path(&mut bytes))
         })
     }
-    fn is_empty(&self)->bool{self.0.is_empty()}
 }
 
-fn unique(map:&mut Inputs,path:&Path,kind:&str)->Result<(),String>{
+fn next_path<'a>(s:&mut &'a [u8])->&'a Path{
     use std::os::unix::ffi::OsStrExt;
-    let mut next=vec![0;map.0.len()+4+path.as_os_str().as_bytes().len()];
-    let mut offset=[0];
-    let n=super::bridge::ffi::at_packages_sdk_select(&map.0,path.as_os_str().as_bytes(),&mut next,&mut offset).unwrap();
-    if n==0{return Err("Swift SDK inputs must use UTF-8 names".into());}
-    if n == -1{
-        let p=offset[0] as usize;
-        let size=u32::from_le_bytes(map.0[p..p+4].try_into().unwrap()) as usize;
-        let other=Path::new(std::ffi::OsStr::from_bytes(&map.0[p+4..p+4+size]));
-        let name=path.file_stem().unwrap().to_str().unwrap();
-        return Err(format!("duplicate {kind} {name}: {} and {}",other.display(),path.display()));
+    Path::new(std::ffi::OsStr::from_bytes(super::bridge::take(s)))
+}
+fn graph_step(mode:u8,input:&[u8])->Vec<u8>{
+    super::bridge::write(|dst|super::bridge::ffi::at_packages_sdk_store(mode,input,dst))
+}
+fn swiftpm(mode:u8,input:&[u8])->Vec<u8>{
+    super::bridge::write(|dst|super::bridge::ffi::at_packages_swiftpm(mode,input,dst))
+}
+fn sdk_path(mode:u8,parent:&Path)->PathBuf{
+    use std::os::unix::ffi::OsStringExt;
+    PathBuf::from(std::ffi::OsString::from_vec(swiftpm(mode,parent.as_os_str().as_encoded_bytes())))
+}
+impl Graph{
+    fn insert(&mut self,kind:u8,path:&Path)->Result<(),String>{
+        let path=path.as_os_str().as_encoded_bytes();
+        let mut input=u32::try_from(path.len()).unwrap().to_le_bytes().to_vec();
+        input.extend(path);
+        input.extend_from_slice(&self.0);
+        let data=graph_step(kind,&input);
+        if data[0]!=0{return Err(std::str::from_utf8(&data[1..]).unwrap().to_owned());}
+        self.0=data[1..].to_owned();
+        Ok(())
     }
-    assert_eq!(n,next.len() as i64);
-    map.0=next;
-    Ok(())
+    fn input(&self,kind:u8)->Inputs{Inputs(graph_step(kind,&self.0))}
 }

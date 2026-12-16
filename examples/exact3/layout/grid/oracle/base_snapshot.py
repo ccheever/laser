@@ -29,6 +29,6 @@ def verify():
             raise ValueError(f'{path} differs from published base snapshot {version}')
         if latest and contents != (latest/path.name).read_bytes():
             raise ValueError(f'{path} needs refresh from {latest}')
-        print(f'{path} matches base snapshot {version}')
+        print(f'{path} matches base snapshot {latest.name if latest else version}')
         hashes[path.name] = digest
     return dict(snapshot=version, sha256=hashes)

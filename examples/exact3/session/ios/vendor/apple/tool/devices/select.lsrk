@@ -1,3 +1,4 @@
+from "types.lsrk" import AtHumanSimulator
 // Chosen returns one original index. Ambiguous returns all ordered
 // indices. NotFound publishes a diagnostic instead. Substring metadata
 // occupies bit 40, separate from AtSelection's zero-based tag.
@@ -107,6 +108,10 @@ fn at_devices_select(s, query, ids, last: Slice[u8], present, sort_only: bool, e
 		let row=rows.at(rows.len-1)
 		if exact==at_devices_bad and q.len>0 and at_devices_eq(b:, token: t.at(row.sim.udid), key: q): exact=row.ordinal
 		i=t.at(i).end
+	return at_devices_rank(b:, t:, q:, exact:, sort_only:, edit rows:, edit indices:, edit d:)
+
+fn at_devices_rank(b: Slice[u8], t: Arena[AtDevicesToken], q: Slice[u8], exact: u32, sort_only: bool, edit rows: Arena[AtDevicesCandidate], edit indices: Slice[u32], edit d: Slice[u8]) -> u64:
+	facets fuel
 	if indices.len<rows.len: return 0xffffffffffffffff
 	if not sort_only and exact!=at_devices_bad: return at_devices_choose(idx: exact, substring: false, edit indices:)
 	if not at_devices_sort(b:, t:, edit rows:): return 0xffffffffffffffff

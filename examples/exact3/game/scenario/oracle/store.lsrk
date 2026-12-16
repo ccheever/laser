@@ -87,23 +87,67 @@ pub fn test_sc_frozen_blobs() -> bool:
 pub fn test_sc_payload_variants() -> bool:
 	let widths=b"\x01\x01\x02\x05\x01\x03\x01\x02\x01\x02\x00\x00\x01\x03\x03\x08\x02\x03\x05"
 	var fields: FixedArray[u64,8]=fixed_new()
-	var row: FixedArray[u64,11]=fixed_new()
+	var row: FixedArray[ScAuthored,1]=fixed_new()
 	var bytes: FixedArray[u8,4]=fixed_new()
 	fields[0]=1
 	fields[1]=2
 	fields[2]=3
+	for i in 3..<8:
+		fields[i]=as_u64(i+1)
 	let values=fields.as_slice()
 	for i in 0..<19:
 		let n=as_u32(widths[i])
 		if sc_payload(tag: i,values: values.take(n),key: b"",blob: b"",edit row: row.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=0: return false
-		if row[0]!=as_u64(i) or row[9]!=0 or row[10]!=0: return false
+		if row[0].tag!=i or row[0].key_end!=0 or row[0].blob_end!=0: return false
+		let args=row[0].args
+		var slots: FixedArray[u64,8]=fixed_new()
+		slots[0]=args.a
+		slots[1]=args.b
+		slots[2]=args.c
+		slots[3]=args.d
+		slots[4]=args.e
+		slots[5]=args.f
+		slots[6]=args.g
+		slots[7]=args.h
 		for j in 0..<8:
-			if j<n and row[1+j]!=values[j]: return false
-			if j>=n and row[1+j]!=0: return false
-	if sc_payload(tag: 4,values: values.take(1),key: b"abc",blob: b"de",edit row: row.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=5 or row[0]!=18: return false
+			if j<n and slots[j]!=values[j]: return false
+			if j>=n and slots[j]!=0: return false
+	if sc_payload(tag: 4,values: values.take(1),key: b"abc",blob: b"de",edit row: row.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=5 or row[0].tag!=18: return false
 	if sc_payload(tag: 4,values: values.take(1),key: b"ab",blob: b"\xffd",edit row: row.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=4: return false
-	if row[9]!=2 or row[10]!=4 or bytes[2]!=255 or bytes[3]!=100: return false
+	if row[0].key_end!=2 or row[0].blob_end!=4 or bytes[2]!=255 or bytes[3]!=100: return false
 	return sc_payload(tag: 8,values: values.take(1),key: b"x",blob: b"",edit row: row.as_mut_slice(),edit bytes: bytes.as_mut_slice())==SC_NONE
+
+@export_abi
+pub fn test_sc_payload_rejections() -> bool:
+	var row: FixedArray[ScAuthored,1]=fixed_new()
+	var pair: FixedArray[ScAuthored,2]=fixed_new()
+	var fields: FixedArray[u64,8]=fixed_new()
+	var bytes: FixedArray[u8,8]=fixed_new()
+	if sc_payload(tag: 0,values: fields.as_slice().take(1),key: b"",blob: b"",edit row: pair.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=SC_NONE: return false
+	if sc_payload(tag: 1,values: fields.as_slice().take(2),key: b"",blob: b"",edit row: row.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=SC_NONE: return false
+	if sc_payload(tag: 19,values: fields.as_slice().take(1),key: b"",blob: b"",edit row: row.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=SC_NONE: return false
+	if sc_payload(tag: 1,values: fields.as_slice().take(1),key: b"\xff",blob: b"",edit row: row.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=SC_NONE: return false
+	let widths=b"\x01\x01\x02\x05\x01\x03\x01\x02\x01\x02\x00\x00\x01\x03\x03\x08\x02\x03\x05"
+	let keys=b"1110110100001110001"
+	let binary=b"0000100001000001010"
+	for i in 0..<19:
+		let n=as_u32(widths[i])
+		let named=sc_payload(tag: i,values: fields.as_slice().take(n),key: b"z",blob: b"",edit row: row.as_mut_slice(),edit bytes: bytes.as_mut_slice())
+		if keys[i]==49 and named!=1: return false
+		if keys[i]==48 and named!=SC_NONE: return false
+		let raw=sc_payload(tag: i,values: fields.as_slice().take(n),key: b"",blob: b"\xff",edit row: row.as_mut_slice(),edit bytes: bytes.as_mut_slice())
+		if binary[i]==49 and raw!=1: return false
+		if binary[i]==48 and raw!=SC_NONE: return false
+	for k in 0..<2:
+		fields[0]=as_u64(3+k)
+		fields[2]=as_u64(3+k)
+		var expected: u32=0
+		if k==1: expected=SC_NONE
+		if sc_payload(tag: 3,values: fields.as_slice().take(5),key: b"",blob: b"",edit row: row.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=expected: return false
+		if sc_payload(tag: 16,values: fields.as_slice().take(2),key: b"",blob: b"",edit row: row.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=expected: return false
+		fields[0]=as_u64(7+k)
+		if sc_payload(tag: 17,values: fields.as_slice().take(3),key: b"",blob: b"",edit row: row.as_mut_slice(),edit bytes: bytes.as_mut_slice())!=expected: return false
+	return true
 
 @export_abi
 pub fn test_sc_payload_conditions() -> bool:

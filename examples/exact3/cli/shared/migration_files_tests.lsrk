@@ -1,0 +1,46 @@
+from "migration_files.lsrk" import XcliMigrationFiles, XcliMigrationFile, xcli_migration_empty, xcli_migration_add, xcli_migration_at
+
+pub fn test_files_append() -> bool:
+	facets fuel
+	var files=xcli_migration_empty()
+	var ends: FixedArray[u32,3]=fixed_new()
+	var store: FixedArray[u8,4]=fixed_new()
+	if files.used!=0 or files.count!=0: return false
+	let absent=xcli_migration_at(files:,ends: ends.as_slice(),index: 0)
+	if absent.found or absent.first!=0 or absent.end!=0: return false
+	if not xcli_migration_add(edit files:,edit ends: ends.as_mut_slice(),edit store: store.as_mut_slice(),name: b"a"): return false
+	if not xcli_migration_add(edit files:,edit ends: ends.as_mut_slice(),edit store: store.as_mut_slice(),name: b""): return false
+	if files.used!=1 or files.count!=2: return false
+	if not xcli_migration_add(edit files:,edit ends: ends.as_mut_slice(),edit store: store.as_mut_slice(),name: b"xyz"): return false
+	if xcli_migration_add(edit files:,edit ends: ends.as_mut_slice(),edit store: store.as_mut_slice(),name: b""): return false
+	if not store.as_slice().eq_at(0,b"axyz"): return false
+	if files.used!=4 or files.count!=3 or ends[0]!=1 or ends[1]!=1 or ends[2]!=4: return false
+	for i in 0..<5:
+		let span=xcli_migration_at(files:,ends: ends.as_slice(),index: i)
+		if span.found!=(i<3): return false
+		if i==0 and (span.first!=0 or span.end!=1): return false
+		if i==1 and (span.first!=1 or span.end!=1): return false
+		if i==2 and (span.first!=1 or span.end!=4): return false
+	return true
+
+pub fn test_files_grow() -> bool:
+	facets fuel
+	var files=xcli_migration_empty()
+	var ends: FixedArray[u32,2]=fixed_new()
+	var store: FixedArray[u8,4]=fixed_new()
+	for i in 0..<2:
+		ends[i]=93
+		store[i*2]=97
+		if xcli_migration_add(edit files:,edit ends: ends.as_mut_slice(),edit store: store.as_mut_slice().take_mut(i*2+1),name: b"bc"): return false
+		if files.used!=i*2 or files.count!=i or ends[i]!=93 or store[i*2]!=97: return false
+		if not xcli_migration_add(edit files:,edit ends: ends.as_mut_slice(),edit store: store.as_mut_slice(),name: b"bc"): return false
+	if not store.as_slice().eq_at(0,b"bcbc"): return false
+	ends[1]=1
+	let reversed=xcli_migration_at(files:,ends: ends.as_slice(),index: 1)
+	ends[1]=5
+	let past=xcli_migration_at(files:,ends: ends.as_slice(),index: 1)
+	return not reversed.found and not past.found
+
+@export_abi
+pub fn xcli_test_files() -> bool:
+	return test_files_append() and test_files_grow()

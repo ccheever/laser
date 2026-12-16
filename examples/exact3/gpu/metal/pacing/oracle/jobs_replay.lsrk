@@ -1,0 +1,109 @@
+from "shared.lsrk" import GmRequest, GmCompletion
+from "rows.lsrk" import GmLinkJob, GmLinkConfig
+from "gm_pacing_jobs.lsrk" import gm_link_step, gm_link_done, gm_pacing_control, gm_link_post, gm_link_plan
+
+fn gm_test_request() -> GmRequest:
+	return GmRequest(generation: 81,ticket: 0,operation: 0,target: 0,first: 0,second: 0,start: 0,count: 0)
+
+fn gm_test_reply(ticket: u64, reject: bool) -> GmCompletion:
+	var status: u32=0
+	if reject: status=1
+	return GmCompletion(generation: 81,ticket:,status:,native: 0,value: 0,count: 0)
+
+fn gm_test_job(kind: u32, updated, reject, present: bool, op: u32, value: u64, action: u32, grace: u64, outcome: u32) -> bool:
+	var req=gm_test_request()
+	var job=GmLinkJob(kind: 9,value_bits: 4,present: 5,reply: 6)
+	var bits: u32=0x41f00000
+	if kind==3: bits=0x3fc00000
+	if gm_link_post(edit row: job,kind:,present: kind==3 or (kind==2 and present),bits:,reply: kind==2 or kind==3)!=0: return false
+	if gm_link_step(edit request: req,job:,updated: false,left_ns: 0)!=1: return false
+	if req.operation!=1280+op or req.ticket!=1 or req.target!=job.reply: return false
+	var ticket: u64=1
+	if kind!=4:
+		var seen=req.first
+		if op==2 and req.second==0: seen=0xffffffffffffffff
+		if seen!=value: return false
+		if gm_link_done(edit request: req,answer: gm_test_reply(ticket:,reject:))!=action: return false
+		job=GmLinkJob(kind: 4,value_bits: 0,present: 0,reply: 0)
+		if gm_link_step(edit request: req,job:,updated: false,left_ns: 0)!=1: return false
+		ticket+=1
+	let limit=req.first
+	if req.operation!=1284 or req.target!=0 or req.ticket!=ticket: return false
+	if gm_link_done(edit request: req,answer: gm_test_reply(ticket:,reject: false))!=3: return false
+	job.kind=6
+	if gm_link_step(edit request: req,job:,updated:,left_ns: limit)!=1: return false
+	ticket+=1
+	if grace!=0:
+		if req.operation!=1286 or req.first!=grace: return false
+		if gm_link_done(edit request: req,answer: gm_test_reply(ticket:,reject: false))!=0: return false
+		if gm_link_step(edit request: req,job:,updated: false,left_ns: 0)!=1: return false
+		ticket+=1
+	if req.operation!=1287: return false
+	if gm_link_done(edit request: req,answer: gm_test_reply(ticket:,reject:))!=outcome: return false
+	return gm_link_step(edit request: req,job:,updated: true,left_ns: 0)==4
+
+pub fn test_gm_pacing_stale_reply() -> bool:
+	var req=gm_test_request()
+	var job=GmLinkJob(kind: 6,value_bits: 0,present: 0,reply: 0)
+	if gm_link_step(edit request: req,job:,updated: false,left_ns: 0)!=2: return false
+	job.kind=2
+	if gm_link_step(edit request: req,job:,updated: false,left_ns: 0)!=2: return false
+	job.kind=3
+	if gm_link_step(edit request: req,job:,updated: false,left_ns: 0)!=2: return false
+	job.kind=5
+	if gm_link_step(edit request: req,job:,updated: false,left_ns: 0)!=1: return false
+	if req.ticket!=1 or req.first!=60000000000 or req.operation!=1285: return false
+	if gm_link_step(edit request: req,job:,updated: false,left_ns: 0)!=4: return false
+	var answer=gm_test_reply(ticket: 2,reject: false)
+	if gm_link_done(edit request: req,answer:)!=4: return false
+	answer.ticket=1
+	answer.generation=82
+	if gm_link_done(edit request: req,answer:)!=4: return false
+	answer.generation=81
+	if gm_link_done(edit request: req,answer:)!=0: return false
+	if gm_link_done(edit request: req,answer:)!=4: return false
+	job.kind=4
+	if gm_link_step(edit request: req,job:,updated: false,left_ns: 0)!=1: return false
+	answer.ticket=2
+	if gm_link_done(edit request: req,answer:)!=3: return false
+	return gm_link_step(edit request: req,job:,updated: false,left_ns: 0)==4
+
+pub fn test_gm_pacing_channels() -> bool:
+	facets fuel
+	for kind in 0..<5:
+		let ok=gm_pacing_control(kind:,sent: true)
+		let fail_code=gm_pacing_control(kind:,sent: false)
+		if kind==0 or kind==4:
+			if ok!=0 or fail_code!=0: return false
+		else:
+			if fail_code!=1: return false
+			if kind==1 and ok!=0: return false
+			if kind!=1 and ok!=1000000000: return false
+	return true
+
+fn gm_test_plan(rate, latency, ca, paused: bool, a, b: u32, target, suspended: bool) -> bool:
+	var row=GmLinkConfig(rate_bits: 7,has_rate: 7,latency_bits: 7,has_latency: 7,ca_link: 7,paused: 7)
+	let kind=gm_link_plan(edit row:,has_rate: rate,rate: 0x80000000,has_latency: latency,latency: 0x3fc00000,ca:,paused:)
+	if kind!=row.ca_link or row.ca_link>1 or row.paused>1: return false
+	if (kind==1)!=target or (row.paused==1)!=suspended: return false
+	if (row.has_rate==1)!=rate or row.has_rate>1 or row.rate_bits!=a: return false
+	return row.has_latency<=1 and (row.has_latency==1)==(b!=0) and row.latency_bits==b
+
+pub fn test_gm_pacing_bad_messages() -> bool:
+	facets fuel
+	for kind in 0..<6:
+		for mask in 0..<4:
+			let present=(mask&1)!=0
+			let reply=(mask&2)!=0
+			var row=GmLinkJob(kind: 9,value_bits: 7,present: 8,reply: 6)
+			let status=gm_link_post(edit row:,kind:,present:,bits: 42,reply:)
+			let command=(kind==0 or kind==1 or kind==4) and mask==0
+			let setter=(kind==2 and reply) or (kind==3 and mask==3)
+			if command or setter:
+				if status!=0 or row.kind!=kind or row.present!=(mask&1): return false
+				if row.reply!=as_u64(mask>>1): return false
+				if present and row.value_bits!=42: return false
+				if not present and row.value_bits!=0: return false
+			else:
+				if status!=2 or row.kind!=9 or row.present!=8 or row.value_bits!=7 or row.reply!=6: return false
+	return true

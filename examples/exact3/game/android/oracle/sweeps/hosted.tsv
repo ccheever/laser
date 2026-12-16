@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+hosted.lsrk	5	1	true	false	refused	7	if not named: return true
+hosted.lsrk	5	1	not named	true	refused	6	if not named: return true
+hosted.lsrk	5	1	not	(removed)	refused	6	if not named: return true
+hosted.lsrk	5	1	not named	false	refused	5	if not named: return true
+hosted.lsrk	6	1	==	!=	refused	5	return name.len==candidate.len and candidate.eq_at(0,name)
+hosted.lsrk	6	1	and	or	refused	5	return name.len==candidate.len and candidate.eq_at(0,name)
+hosted.lsrk	12	1	==	!=	refused	7	if done==0:
+hosted.lsrk	12	1	done==0	true	refused	5	if done==0:
+hosted.lsrk	12	1	done==0	false	refused	5	if done==0:
+hosted.lsrk	13	1	assets	true	refused	6	if assets: return 2
+hosted.lsrk	13	1	assets	false	refused	5	if assets: return 2
+hosted.lsrk	15	1	==	!=	refused	7	if done==1 or done==2:
+hosted.lsrk	15	1	done==1 or done==2	true	refused	7	if done==1 or done==2:
+hosted.lsrk	15	1	or	and	refused	6	if done==1 or done==2:
+hosted.lsrk	15	1	==	!=	refused	5	if done==1 or done==2:
+hosted.lsrk	15	1	done==1 or done==2	false	refused	4	if done==1 or done==2:
+hosted.lsrk	16	1	digest	true	refused	7	if digest: return 3
+hosted.lsrk	16	1	digest	false	refused	5	if digest: return 3
+hosted.lsrk	18	1	done==3	false	refused	7	if done==3: return 4
+hosted.lsrk	18	1	done==3	true	refused	5	if done==3: return 4
+hosted.lsrk	19	1	==	!=	refused	7	if done==4: return 5
+hosted.lsrk	19	1	done==4	false	refused	5	if done==4: return 5
+hosted.lsrk	19	1	done==4	true	refused	5	if done==4: return 5
+hosted.lsrk	20	1	done==5	true	refused	5	if done==5: return 6
+hosted.lsrk	20	1	==	!=	refused	5	if done==5: return 6
+hosted.lsrk	33	1	<	<=	SURVIVED	6	if id<0 and not removed: return 0
+hosted.lsrk	33	1	id<0 and not removed	false	refused	6	if id<0 and not removed: return 0
+hosted.lsrk	33	1	and	or	refused	5	if id<0 and not removed: return 0
+hosted.lsrk	33	1	not	(removed)	refused	5	if id<0 and not removed: return 0
+hosted.lsrk	33	1	id<0 and not removed	true	refused	5	if id<0 and not removed: return 0
+hosted.lsrk	38	1	==	!=	refused	5	return gs_pad_standard_axis(vertical: axis==1 or axis==3, bits:)
+hosted.lsrk	38	1	or	and	refused	5	return gs_pad_standard_axis(vertical: axis==1 or axis==3, bits:)
+hosted.lsrk	45	1	cap==0	false	refused	6	if cap==0: cap=1
+hosted.lsrk	45	1	==	!=	refused	6	if cap==0: cap=1
+hosted.lsrk	45	1	cap==0	true	refused	8	if cap==0: cap=1
+hosted.lsrk	47	1	written>cap	false	refused	5	if written>cap: lost=written-cap
+hosted.lsrk	47	1	>	>=	SURVIVED	5	if written>cap: lost=written-cap
+hosted.lsrk	47	1	written>cap	true	refused	5	if written>cap: lost=written-cap
+hosted.lsrk	48	1	>=	>	refused	5	return GaRing(capacity: cap, slot: written%cap, lost:, overwrite: written>=cap)
+hosted.lsrk	52	1	or	and	refused	6	return commands or picture

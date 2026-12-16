@@ -13,30 +13,24 @@ pub fn model_encode(edit m: Slice[u64], edit dst: Slice[u8], mode: u32) -> u64:
 		let durable=model_checkpoint_text(edit m:, d: 44)
 	if mode==5:
 		let command=model_command_text(edit m:, c: as_u32(m[37]))
-	if mode==16:
-		let key=model_object_text(edit m:, p: 44, schema: 16, fields: MODEL_FIELDS, n: 4)
-	if mode==17:
-		let slots=model_strings_text(edit m:, head: 46)
+	if mode==12:
+		m[54]=model_owner_key(m:, p: 44)
+	if mode==13:
+		let create=model_create_command(edit m:, p: 44)
+	if mode==14:
+		if model_compatible_slots(m:, a: 44, b: 48, left: 52, right: 53): m[54]=1
+	if mode==15:
+		let child=model_child(edit m:, a: 44, b: 48)
 	if mode==22:
 		let initial=model_initial(edit m:)
 	if mode==23:
 		let keys=model_keys(edit m:, head: 44)
 	if mode==24:
 		let code=model_laws(edit m:)
-	if mode==25:
-		let c=as_u32(m[37])
-		let r=model_alloc(edit m:, n: 13)
-		if r==0: return 4294967296
-		m[44]=as_u64(r)
-		var completion: u32=0
-		if m[c+1]==2: completion=c
-		m[r+5]=as_u64(model_propose(edit m:, r:, owner: m[c+2], action: as_u32(m[c+4]), c: completion))
-	if mode==26:
-		m[44]=model_read(edit m:, r: 44, key: m[43])
 	if mode==28:
 		let e=as_u32(m[43])
 		if model_durable(m:, intent: e): m[44]=1
-	if mode>=22: return m[1]<<32
+	if mode==15 or mode>=22: return m[1]<<32
 	let n=as_u32(m[0])-start
 	if m[1]!=0 or n>dst.len: return 4294967296
 	for i in 0..<n:

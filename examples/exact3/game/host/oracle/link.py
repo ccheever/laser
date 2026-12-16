@@ -19,7 +19,9 @@ args = ["rustc", "--edition", "2021", "-O", "-C", "overflow-checks=yes"]
 for name, path in libraries.items():
     args += ["-L", "dependency=" + str(path.parent), "--extern", f"{name}={path}"]
 args += ["-L", "native=" + os.environ.get("GH_ARCHIVE", os.environ["GH_WORK"])]
-if task == "stock":
+if task.endswith("-constants"):
+    args += ["constants.rs", "-o", task]
+elif task == "stock":
     args += ["-l", "static=host", root / "check.rs", "-o", "diff"]
 elif task == "answers":
     args += ["-Awarnings", "vectors.rs", "-o", "vectors"]

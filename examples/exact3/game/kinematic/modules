@@ -9,6 +9,7 @@ vendor/math/turn.lsrk
 vendor/math/scalar.lsrk
 vendor/math/mix.lsrk
 vendor/math/vector.lsrk
+checkpoint.lsrk
 types.lsrk
 lib.lsrk
 touching.lsrk
@@ -26,4 +27,9 @@ vendor/num/writer.lsrk
 vendor/num/text.lsrk
 mover.lsrk
 contact.lsrk
+hit_row.lsrk
 hits.lsrk
+motion_row.lsrk
+motions.lsrk
+members.lsrk
+timing.lsrk

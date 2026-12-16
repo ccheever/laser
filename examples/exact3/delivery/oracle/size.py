@@ -12,11 +12,12 @@ def lines(files):
 
 
 print("local K",lines(Path(".").glob("*.lsrk")))
+print("generated K data",lines(Path("tables").glob("*.lsrk")))
 print("vendor K",lines(Path("vendor").rglob("*.lsrk")))
 adapter=Path("oracle/adapter")
 for ext in ("rs","py"):
     files=list(adapter.glob("*."+ext))
-    audit=[p for p in files if p.stem in ("integrate","generated","hits","paired","wrapper","audit","dependence")]
+    audit=[p for p in files if p.stem in ("integrate","generated","hits","paired","wrapper","audit","dependence","sites","site_tests")]
     print("adapter",ext,lines(set(files)-set(audit)),"integration",lines(audit))
 for ext in ("lsrk","rs","py","js"):
     print("oracle",ext,lines(Path("oracle").glob("*."+ext)))

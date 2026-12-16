@@ -330,7 +330,7 @@ pub fn gd_decode(edit w: Slice[u32], src: Slice[u8], mode: u32, web: bool) -> u3
 
 pub fn gd_encode(edit w: Slice[u32], edit dst: Slice[u8], mode: u32, web: bool) -> u32:
 	facets no_gc, fuel
-	if w.len<gd_start or dst.len<16: return 10
+	if w.len<=gd_start or dst.len<16: return 10
 	var magic: u64=0x55504745
 	var version: u64=5
 	var t=gd_Frame

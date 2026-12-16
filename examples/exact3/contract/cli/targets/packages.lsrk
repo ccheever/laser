@@ -1,0 +1,96 @@
+// Operation grants use the union of module and slice refusals. Slice
+// grants are suppressed only when the slice itself refused all targets.
+fn cli_pf_module_check(s: Slice[u8], q: CliPfSelection, pkg: CliPackageUse, m: CliModuleRequirements,edit dst: Slice[u8],edit n: u32) -> bool:
+	let name=pkg.name
+	if cli_pf_local(s,name) and cli_pf_first(s,pkg.operations)==MS_NONE: return true
+	if not cli_pf_refusals(s:,q:,package: name,slice: MS_NONE,reasons: m.target_refusals,edit dst:,edit n:): return false
+	var reached: Arena[u32]=arena_new(0)
+	var op=cli_pf_first(s,m.operations)
+	while op!=MS_NONE:
+		let called=cli_pf_first(s,op)
+		let slice=cli_pf_field(s:,p: op,i: 3)
+		op=cli_pf_next(s:,list: m.operations,item: op)
+		if not cli_pf_contains(s:,list: pkg.operations,key: called): continue
+		let before=reached.len
+		if not cli_pf_insert(s:,edit keys: reached,p: slice): return false
+		let row=cli_pf_get(s:,obj: m.slices,key: slice)
+		if row==MS_NONE: continue
+		let reasons=cli_pf_field(s:,p: row,i: 4)
+		if before!=reached.len:
+			if not cli_pf_refusals(s:,q:,package: name,slice:,reasons:,edit dst:,edit n:): return false
+		if q.all!=0 or cli_pf_denied(s:,q:,map: reasons)!=q.hosts:
+			if not cli_pf_grants(s:,q:,package: name,called:,grants: cli_pf_first(s,row),edit dst:,edit n:): return false
+	let config=cli_pf_get(s:,obj: q.config,key: name)
+	if cli_pf_tag(s,config)==7:
+		var known: Arena[u32]=arena_new(0)
+		if not cli_pf_known_config(s:,rows: m.slices,edit keys: known): return false
+		if not cli_pf_known_config(s:,rows: m.target_requirements,edit keys: known): return false
+		if not cli_pf_unknown(s:,given: config,known:,package: name,target: MS_NONE,edit dst:,edit n:): return false
+	if reached.len==0 and cli_pf_first(s,m.operations)!=MS_NONE: return true
+	var active=reached.len==0
+	for i in 0..<reached.len:
+		let row=cli_pf_get(s:,obj: m.slices,key: reached.at(i))
+		let refusals=cli_pf_field(s:,p: row,i: 4)
+		if q.all==0 and cli_pf_denied(s:,q:,map: refusals)==q.hosts: continue
+		active=true
+		if row!=MS_NONE and not cli_pf_row(s:,q:,package: name,row:,edit dst:,edit n:): return false
+	if not active: return true
+	var pair=cli_pf_first(s,m.target_requirements)
+	while pair!=MS_NONE:
+		if cli_pf_active(s:,q:,key: cli_pf_first(s,pair)):
+			if not cli_pf_row(s:,q:,package: name,row: cli_pf_second(s,pair),edit dst:,edit n:): return false
+		pair=cli_pf_next(s:,list: m.target_requirements,item: pair)
+	return true
+
+fn cli_pf_package(s: Slice[u8], q: CliPfSelection, pkg: CliPackageUse,edit dst: Slice[u8], edit n: u32) -> bool:
+	let tag=cli_pf_tag(s,pkg.metadata)
+	if tag==0: return true
+	let m=cli_pf_module(s,pkg.metadata)
+	if not cli_pf_legacy(s:,q:,name: pkg.name,config: m.config,edit dst:,edit n:): return false
+	let refused=cli_pf_denied(s:,q:,map: m.target_refusals)
+	var p=cli_pf_first(s,m.operations)
+	while p!=MS_NONE:
+		let op=cli_pf_operation(s,p)
+		p=cli_pf_next(s:,list: m.operations,item: p)
+		if not cli_pf_contains(s:,list: pkg.operations,key: op.name): continue
+		if tag==12 and q.hosts!=0:
+			let first=ms_find(s:,list: m.operations,key: op.name,field: 0)
+			let slice=cli_pf_field(s:,p: first,i: 3)
+			let row=cli_pf_get(s:,obj: m.slices,key: slice)
+			if row!=MS_NONE:
+				let reasons=cli_pf_field(s:,p: row,i: 4)
+				if (refused|cli_pf_denied(s:,q:,map: reasons))==q.hosts: continue
+		if not cli_pf_grants(s:,q:,package: pkg.name,called: op.name,grants: op.grants,edit dst:,edit n:): return false
+		if not cli_pf_alternatives(s:,q:,list: op.alternatives,edit dst:,edit n:): return false
+	if tag==12: return cli_pf_module_check(s:,q:,pkg:,m:,edit dst:,edit n:)
+	return true
+
+@export_abi
+pub fn cli_check_packages(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not cli_pf_valid(s): return -2
+	let q=cli_pf_selection(s)
+	if cli_pf_tag(s,q.used)!=6 or cli_pf_tag(s,cli_pf_field(s:,p: 0,i: 3))!=3: return -2
+	var p=cli_pf_first(s,q.used)
+	while p!=MS_NONE:
+		let pkg=cli_pf_use(s,p)
+		if cli_pf_tag(s,pkg.name)!=1 or cli_pf_tag(s,pkg.operations)!=6: return -2
+		let tag=cli_pf_tag(s,pkg.metadata)
+		if tag!=0 and tag!=12 and tag!=13: return -2
+		p=cli_pf_next(s:,list: q.used,item: p)
+	var names: Arena[u32]=arena_new(0)
+	var n: u32=0
+	if not cli_pf_roster(s:,q:,edit names:,edit dst:,edit n:): return -1
+	p=cli_pf_first(s,q.used)
+	while p!=MS_NONE:
+		if not cli_pf_package(s:,q:,pkg: cli_pf_use(s,p),edit dst:,edit n:): return -1
+		p=cli_pf_next(s:,list: q.used,item: p)
+	for i in 0..<names.len:
+		let name=names.at(i)
+		let given=cli_pf_get(s:,obj: q.roster,key: name)
+		if cli_pf_tag(s,given)!=7: continue
+		var pair=cli_pf_first(s,given)
+		while pair!=MS_NONE:
+			if not cli_pf_known_fields(s:,q:,name:,pair:,edit dst:,edit n:): return -1
+			pair=cli_pf_next(s:,list: given,item: pair)
+	return as_i64(n)

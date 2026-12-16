@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/cost/src/counter.rs,54,src,complete,2,counter.lsrk types.lsrk,K owns bracket state and charge. Host services process reads and the timed closure
-engine/cost/src/lib.rs,404,src,partial,2,types.lsrk stats.lsrk laws.lsrk drive.lsrk text.lsrk styled.lsrk summary.lsrk,K measures runs and directs the drive. Rust projects and compares Scene Tables and materializes Sample and serde_json Value
+engine/cost/src/lib.rs,404,src,partial,2,types.lsrk stats.lsrk laws.lsrk drive.lsrk text.lsrk styled.lsrk summary.lsrk,K projects changes and owns drain state and report decoding. Host calls Engine and Snapshot and still compares Scene Tables. Sample and Value are boundary types
 engine/cost/src/resident.rs,186,src,complete,2,resident.lsrk,K owns pool and lock transitions and move policy. Host performs atomic and raw memory effects
-engine/cost/src/rows.rs,156,src,partial,2,rows.lsrk fixture.lsrk stats.lsrk,K schedules and checks trials. Rust lends the Scene texts. Fixed plan only until Contract CLI can compile the source
+engine/cost/src/rows.rs,156,src,partial,2,rows.lsrk types.lsrk fixture.lsrk stats.lsrk,K checks text and folds timed readings into logs and facts. Host calls Engine and Snapshot. Plan is specialized until Contract CLI compiles the source
 engine/cost/src/tests.rs,659,test,untouched,0,,Blocking acceptance stops in wide_source
 engine/cost/src/turn_tests.rs,301,test,untouched,0,,Workload cursor and ignored turn drives stop in wide_source
 engine/cost/src/wide_tests.rs,957,test,untouched,0,,widened_shapes stops on missing fixture anchor

@@ -1,0 +1,70 @@
+from "site_types.lsrk" import CpRowsSite
+
+// Borrow canonical frame addresses once for the complete batch. Index
+// zero signals refusal and success is biased by one.
+@export_abi
+pub fn cp_rows_holding(bytes: Slice[u8], ends: Slice[u32], site: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>bytes.len: return 0
+		if cp_rows_under(path: bytes.tail(start).take(end-start), site:, separator: 47): return i+1
+		start=end
+	return 0
+
+// Child 0 is an outer render. The name is a UTF-8 identity loan in
+// the batch, allowing equal strings at different input ordinals.
+fn cp_rows_sites_collect(edit rows: Arena[CpRowsSite], data: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires dst.len>0
+	var n: u32=0
+	for i in 0..<data.len/3:
+		let row=CpRowsSite(identity: data[3*i], child: data[3*i+1], name: data[3*i+2])
+		if not rows.push(row): return 0
+		if row.child==0:
+			if n!=0 and dst[n+1]==row.identity: continue
+			n+=1
+			dst[n+1]=row.identity
+	dst[0]=n
+	return 1
+
+fn cp_rows_sites_skip(rows: Arena[CpRowsSite], i: u32, row: CpRowsSite, own: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if row.child==0: return true
+	for j in 0..<own.len:
+		if own[j]==row.identity: return true
+	for j in 0..<i:
+		let before=rows.at(j)
+		if before.identity==row.identity and before.child==row.child: return true
+	return false
+
+// Output: outer count, nested group count, outer ordinals, then
+// (identity, child index, length, site ordinals...) in encounter order.
+@export_abi
+pub fn cp_rows_groups(data: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if data.len%3!=0 or dst.len<2 or data.len/3>(dst.len-2)/4: return 0
+	var rows: Arena[CpRowsSite]=arena_new(0)
+	if cp_rows_sites_collect(edit rows:, data:, edit dst:)==0: return 0
+	var n=2+dst[0]
+	var groups: u32=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if cp_rows_sites_skip(rows:, i:, row:, own: dst.tail(2).take(dst[0])): continue
+		groups+=1
+		dst[n]=row.identity
+		dst[n+1]=row.child-1
+		let count=n+2
+		n+=3
+		var prev: u32=0
+		for j in i..<rows.len:
+			let candidate=rows.at(j)
+			if candidate.identity!=row.identity or candidate.child!=row.child: continue
+			if j!=i and candidate.name==prev: continue
+			dst[n]=j
+			n+=1
+			prev=candidate.name
+		dst[count]=n-count-1
+	dst[1]=groups
+	return n

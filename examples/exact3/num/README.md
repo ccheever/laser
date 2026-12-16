@@ -1,11 +1,12 @@
 # exact-num in Laser K
 
 Experimental port of Exact3 fa6a2bcc. The Rust crate remains the reference.
-Join these sources in dependency order for shared record types. All state is
+The build joins the private helpers and exports in dependency order.
+All records have a single definition in records.lsrk. All state is
 per call. The caller owns input bytes, piece descriptors and destination storage.
 K owns the working arrays, rounding, grammar, cursor and decision to publish.
-The built-in API needs no heap or retained references. Rust dispatches
-open `Piece` callbacks on the caller's String. That source row is partial.
+The built-in API needs no heap or retained references. K plans append ranges and
+argument slots. Rust invokes open `Piece` callbacks on the caller's String. That source row is partial.
 Four source rows are complete and three Rust test files are replayed.
 
 ## Interface and ownership
@@ -22,14 +23,14 @@ Four source rows are complete and three Rust test files are replayed.
 | Shortest(f64), Shortest32(f32), Exponent(f64), Fixed(f64, usize), ShortestDebug(f64) | num_format with modes 0, 1, 2, 3, 4 respectively | Caller passes float bits by value and u32 fractional places. K owns digits and layout. Use mode 4 for both debug forms of ShortestDebug. |
 | Derived Debug on the four Display wrappers | num_debug | K formats the named tuple, including alternate pretty printing. |
 | js, push_js | num_js, num_push_js | K writes JavaScript text from binary64 bits, starting at zero or appending. |
-| Piece, Piece::push_to | num_piece | K dispatches built-in tags. The adapter calls third-party implementations. |
+| Piece, Piece::push_to | num_piece | K dispatches built-in tags. num_plan selects argument slots for host dispatch. |
 | Piece for str, String, Rc<str>, shared references | tag 0, byte range in borrowed UTF-8 | Caller keeps storage alive. References use the same descriptor as the referent. |
 | Piece for char, bool | tags 1, 2 | K validates and encodes a scalar or boolean. |
 | Piece for u8, u16, u32, u64, usize | tag 3 | Caller widens to u64. K writes digits. |
 | Piece for i32, i64, isize | tag 4 | Caller sign extends to i64 and passes its bits. K writes sign and digits. |
 | Piece for Shortest, Shortest32 | tags 5, 6 | K formats the payload bits. |
 | fill, text! | num_fill | K fills a fresh prefix from descriptors. This entry has rung 2 evidence. |
-| fill_into, push_text! | num_fill_into | K appends descriptors to a prefix at rung 2. The integrated fill APIs use num_segment and num_piece at rung 3. |
+| fill_into, push_text! | num_fill_into | K appends descriptors to a prefix at rung 2. Both integrated fill APIs use num_plan and num_piece at rung 3. |
 
 Lengths and indices fit u32. Input grammar accepts only ASCII, which
 excludes invalid UTF-8. Templates and strings require UTF-8 validation.
@@ -62,6 +63,25 @@ to omit the precision limit.
 
 ## Open pieces
 
+`num_plan` takes the template bytes, the argument count and an exclusive
+slice of `NumAction` rows. K builds the entire sequence before dispatch.
+Each row requests a push of the original template range `[start, end)`,
+then a call to the zero-based `slot` unless it equals `u32::MAX`. K
+preserves the separate pushes for escaped braces. A downstream callback
+can observe the resulting capacity of the String. Missing arguments
+produce no call and extra arguments never appear in the plan. At most
+one row per pair of bytes plus the trailing range is needed. The
+`NumWrite` fields count rows here. Retry status 1 with `needed` rows
+before executing any request. Invalid UTF-8 gives status 2.
+
+The Rust adapter lends storage for these rows, appends each requested
+slice and invokes exactly the requested trait object on the caller's
+String. A caller may inspect, shorten or clear the String, capture
+other state and unwind with partial output. The compiler specializes
+a private function parameter to a named target. It cannot export a
+parameter for an arbitrary caller-defined operation. This leaves
+`piece.rs` partial. Built-ins still call K through `num_piece`.
+
 `num_segment` takes a template, a byte cursor and a destination for one
 literal run. It shares `num_scan` with both descriptor entry points.
 On success `pos` counts bytes written and `next` is the new cursor.
@@ -71,20 +91,16 @@ Status 1 gives the required size in `pos` and leaves `next` at the input
 cursor for retry. Status 2 rejects a bad cursor or ill-formed UTF-8.
 Neither failure publishes bytes or consumes a callback.
 
-The integration adapter appends the literal run to the real String before
-calling the next trait object. It skips unused arguments. A caller may
-inspect, shorten or clear the String and may unwind with partial output.
-K renders the built-in pieces at run time via `num_piece`. An arbitrary
-Rust trait object has no portable K descriptor.
-
 ## Reproduction
 
 Supply executable paths in `LASER` and `LASER_LEAN_CHECK` and writable
 directories in `CARGO_TARGET_DIR` and `LASER_CACHE_DIR`. From this
 directory, `./check.sh k` verifies and builds the standalone native64
 and wasm32 library without a Rust tree. The K sources and base snapshot
-002 are committed. `oracle/join.sh` includes only the scalar decoder and
-validator from the unchanged vendored text file.
+007 are committed. The check compares the vendored bytes with the
+newest published snapshot in a full checkout and checks the recorded
+SHA-256 even in a standalone export. `oracle/join.sh` includes only the
+scalar decoder and validator from the unchanged vendored text file.
 
 For `./check.sh`, also export `RUST_TREE` pointing at the Exact3 root.
 Supply `EXACT3_PIN` and `K_PIN` to identify the reference and compiler
@@ -103,9 +119,9 @@ when the compiler executable, K source and generated shard bytes match.
 
 ## Scaffolding outside coverage
 
-The harness under `oracle/` excluding `adapter/` is 2,661 lines, including
+The harness under `oracle/` excluding `adapter/` is 3,259 lines, including
 the benchmark, runner helpers, mutations and K vector decoder. The Rust
-adapter is 263 lines. The top-level check.sh adds 51 lines.
+adapter is 262 lines. The top-level check.sh adds 54 lines.
 
 * `stock.sh`, `fixtures.py` and `harvest.rs` collect Rust answers. Generators,
   seeds and iterations stay in Rust and run serially for deterministic order.
@@ -122,6 +138,17 @@ adapter is 263 lines. The top-level check.sh adds 51 lines.
   byte for byte. Only the two constant name tables come from K at build
   time. `sensitivity.py` checks two K mutations against the public APIs
   of the real color dependency.
+* `generated.rs` compares two million number and CSS inputs and one
+  million templates per entry against the Rust package. It also checks
+  malformed UTF-8 against Rust validation and the K byte APIs. These
+  extra comparisons run on native builds with normal and forced checks.
+* `observe.py` instruments a test copy of the generated bindings after
+  each native call. `calls.rs` compares the adapter with stock Rust and
+  requires the intended K call for each probe. A second build substitutes
+  stock Rust for the adapter and must trip every call check.
+* `results.py` requires version 2 reports with one complete entry for
+  the requested file and a pass for every test in its source. Reusable
+  receipts require this validation plus a matching content digest.
 
 The portable ABI is limited to u32 lengths and indices. A Fixed precision
 or required byte count outside that range yields `fmt::Error` from the
@@ -133,8 +160,11 @@ hole counts. Debug-only Rust assertions are outside the comparison.
 
 ## Mutation sweep
 
-The second audit's exploratory run used the ten implementation files
-in the production join at 763df512. Run this from the crate directory
+The second audit's exploratory run used compiler dc92ac9b and the ten
+implementation files in the production join at 763df512. The update
+on 3214567e repeats the sweep only for `records.lsrk` and `piece.lsrk`.
+Its sample is in `oracle/plan-sweep.tsv`. The live gate retains the
+original Piece regressions at the corresponding new source locations. Run this from the crate directory
 with the same tool environment and a writable temporary directory.
 
 ```bash

@@ -14,6 +14,7 @@ for mode in reference adapter; do
     awk '/Running tests\/cc_/{keep=1} keep{print} /^test result:/{keep=0}' "$w/$mode.log" > "$w/$mode.portable"
     bash oracle/observe.sh "$mode"
     cmp oracle/vectors.txt "$w/$mode.cc_vectors"
+    cmp oracle/facts.tsv "$w/$mode.cc_facts"
     cmp oracle/judge.jsonl "$w/$mode.cases"
     cmp oracle/trace.txt "$w/$mode.cc_trace"
     bash oracle/examples.sh "$mode" > "$w/$mode.examples" || { tail -30 "$w/$mode.examples"; exit 1; }

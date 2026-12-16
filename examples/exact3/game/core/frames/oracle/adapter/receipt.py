@@ -5,6 +5,14 @@ from pathlib import Path
 import re
 
 
+def adapter_digest():
+    h=hashlib.sha256()
+    for path in sorted(Path(__file__).resolve().parent.iterdir()):
+        if path.suffix in ('.rs','.sh','.py'):
+            h.update(path.name.encode()+b'\0'+hashlib.sha256(path.read_bytes()).digest())
+    return h.hexdigest()
+
+
 def bridge():
     home = Path(__file__).resolve().parents[2]
     # The first sections are the scalar ABI. Exclude the private record
@@ -20,7 +28,9 @@ def bridge():
     }
     joined=(home/'join').read_text().splitlines()
     assert [p for p in joined if p not in ['warm.lsrk','keys.lsrk']]==list(sections)
-    parts=[(home.parent/'reads/recorder.lsrk').read_text()]
+    readers=(home/'readers.lsrk').read_text()
+    report=readers[readers.index('// Export a presentation'):].split('// Mark scan')[0]
+    parts=[readers.splitlines()[0],(home/'pair.lsrk').read_text(),report,(home.parent/'reads/recorder.lsrk').read_text()]
     for path, end in sections.items():
         src=(home/path).read_text()
         if end:

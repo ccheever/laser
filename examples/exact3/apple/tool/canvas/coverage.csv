@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/build/canvas.rs,398,src,partial,1,header.lsrk product.lsrk archive.lsrk shim.lsrk job.lsrk requests.lsrk,K controls requests and writers. Native host retains paths and provider results. No full simulator build or Caltrain success
+apple/tool/src/build/canvas_tests.rs,275,test,replayed,1,product.lsrk archive.lsrk,All five original cases passed through the final K adapter including wrapper and archive selection
+apple/tool/src/recorded_canvas.rs,91,src,complete,2,recorded.lsrk plan.lsrk,EC2D commands and ordered plan diagnostics. K Canvas and num providers. Integrated gate blocked
+apple/tool/tests/canvas/layout-drawer.rs,53,test,untouched,0,,DataSource fixture compiled by the ignored display test
+apple/tool/tests/canvas/resident.rs,1457,test,untouched,0,,Drawer arity opt-in passed. Hidden projection hit missing iOS std. No simulator publication
+apple/tool/tests/canvas/wake.rs,80,test,untouched,0,,Retired wake contract only. No live timer or replacement session
+apple/tool/tests/canvas_2d.rs,433,test,untouched,0,,Three host tests passed. Catalogue hit missing simulator std. No pixel comparison
+apple/tool/tests/canvas_registry.rs,144,test,untouched,0,,Three source plans sampled. Opt-in build hit missing simulator std before link maps

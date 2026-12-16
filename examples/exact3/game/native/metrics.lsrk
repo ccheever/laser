@@ -8,7 +8,8 @@ fn gn_rank(hist: Slice[u32], total: u32, fraction: f64) -> u32:
 		count=count+hist[i]
 		// An integer reaches ceil(x) exactly when it reaches x.
 		if u32_to_f64(count)>=threshold: return f32_to_bits(f64_to_f32(u32_to_f64(i)))
-	return f32_to_bits(255.0)
+	let maximum: f32=255.0
+	return f32_to_bits(maximum)
 
 @export_abi
 pub fn gn_metrics(rgba: Slice[u8], width, height: u32, edit bits: Slice[u32]) -> u32:

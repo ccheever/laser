@@ -20,7 +20,8 @@ def install(tree,rust,work):
     abi=(work/'output.rs').read_text()
     abi,count=re.subn(r'pub fn (web_\w+)\([^\n]+\{[^}]*?let st = unsafe \{[^\n]+\n    LaserError::from_status\(st\)\?;',observe,abi)
     assert count==abi.count('pub fn web_')
-    (pkg/'lib.rs').write_text(abi+'\n'+(adapter/'trace.rs').read_text())
+    shared=(P('../shared/adapter/file_map.rs')).resolve(strict=True)
+    (pkg/'lib.rs').write_text(abi+'\n#[path="'+str(shared)+'"] pub mod file_map;\n'+'\n'+(adapter/'trace.rs').read_text())
     (tree/'web/Cargo.toml').write_text((rust/'web/Cargo.toml').read_text().replace('[dependencies]','[dependencies]\nweb-output-k={path="output-k"}'))
     s=(rust/'Cargo.lock').read_text()
     i=s.index('dependencies = [',s.index('name = "exact-static-web"'))+len('dependencies = [')
@@ -44,7 +45,11 @@ def install(tree,rust,work):
     s=s[:s.index('        .map_err(|e| {')]+'        .map_err(|e|codec_error(false,e))\n}\n'
     s=s.replace('    let encoder =','    let params=web_output_k::web_brotli_bytes(0).unwrap();\n    let encoder =').replace('Quality::best()', 'Quality::new((params>>8) as _).unwrap()').replace('WindowSize::new(22)','WindowSize::new((params&255) as _)')
     (src/'output_measure.rs').write_text(s)
-    (src/'local_delivery.rs').write_text(read('local.rs'))
+    local=read('local.rs')
+    # R9: the integrated build holds no Rust checker that could answer instead of K.
+    for body in ['fn tokens(','fn literal(','fn regex_after(','mutation.js','BTreeSet']:
+        assert body not in local,body
+    (src/'local_delivery.rs').write_text(local)
     s=original('delivery.rs')
     s=s[:s.index('/// Computes the relative')]+s[s.index('pub(crate) fn attach_prepared'):].split('\n')[0]+'\n'+read('delivery.rs')
     s=s.replace('const DELIVERY_JS: &str = include_str!("delivery.js");','')

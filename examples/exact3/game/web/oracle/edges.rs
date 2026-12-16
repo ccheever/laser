@@ -50,6 +50,9 @@ fn main() {
     assert_eq!(s.holding_actions(), 0);
     assert_eq!(s.output, b"0\tright\n");
     println!("held {:?}", s.output);
+    let snapshot = data::encode(&s.world().unwrap().holding());
+    assert_eq!(exact_game_web::bridge_holding(&mut s), 0);
+    assert_eq!(s.output, snapshot);
     let bindings = devices::rows(b"left KeyL").unwrap();
     println!("install {}", devices::install(&mut s, bindings));
     s.bytes = b"left KeyL\nright KeyR".to_vec();
@@ -95,6 +98,10 @@ fn main() {
         s.bytes = payload.to_vec();
         let code = bridge.omit(&mut s);
         println!("omit {payload:?} {code} {:?} {:?}", s.code, s.message);
+    }
+    for b in [vec![], vec![0; 20]] {
+        s.bytes = b;
+        let _ = s.looks::<()>(0);
     }
     // The Rust print entry panics only after render has returned a refusal.
     std::panic::set_hook(Box::new(|_| {}));

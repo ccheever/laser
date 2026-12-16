@@ -1,0 +1,41 @@
+// Take only the path and walk bounds into the worker. No checkpoint is
+// borrowed. Flags retain Some(0) independently for depth and state count.
+pub record SesVerifyCall:
+	verifier: u32
+	app: u32
+	flags: u32
+	depth: u32
+	states: u64
+	merge: u32
+	state: u32
+	verdict: u32
+
+sum SesVerifyChoice:
+	Unavailable
+	Registered
+
+fn ses_verify_choice(verifier: u32) -> SesVerifyChoice:
+	if verifier==0: return SesVerifyChoice.Unavailable
+	return SesVerifyChoice.Registered
+
+pub fn ses_verify_call(verifier, app, flags, depth: u32, states: u64, merge: u32) -> SesVerifyCall:
+	requires flags<=3
+	var call=SesVerifyCall(verifier:,app:,flags:,depth: 0,states: 0,merge:,state: 0,verdict: 0)
+	if (flags&1)!=0: call.depth=depth
+	if (flags&2)!=0: call.states=states
+	return call
+
+pub fn ses_verify_take(edit call: SesVerifyCall) -> i64:
+	if call.state!=0: return 0
+	match ses_verify_choice(call.verifier):
+		SesVerifyChoice.Unavailable: return -1
+		SesVerifyChoice.Registered:
+			if call.app==0: return -2
+			call.state=1
+			return as_i64(call.verifier)
+
+pub fn ses_verify_return(edit call: SesVerifyCall, verdict: u32) -> bool:
+	if call.state!=1 or verdict==0: return false
+	call.verdict=verdict
+	call.state=2
+	return true

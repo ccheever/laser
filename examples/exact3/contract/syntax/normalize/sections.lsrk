@@ -1,0 +1,162 @@
+fn cs_norm_when(edit a: Slice[u64], cond, yes, no, span: u32) -> u32:
+  return cs_norm_row5(edit a:, k: 54, t: 3, f0: 0, f1: cond, f2: yes, f3: no, f4: span)
+
+fn cs_norm_each(edit a: Slice[u64], src: u32) -> u32:
+  facets fuel
+  let pending=cs_norm_ls0(edit a:)
+  let n=cs_norm_len(a:, x: src)
+  for i in 0..<n: cs_norm_push(edit a:, x: pending, value: cs_norm_get(a:, x: src, i: n-1-i))
+  while cs_norm_len(a:, x: pending)>0 and a[0]!=0:
+    let x=cs_norm_pop(edit a:, x: pending)
+    let t=cs_norm_tag(a:, x:)
+    if t==4: return cs_norm_get(a:, x:, i: 3)
+    if t==9 or t==10 or t==3:
+      let groups=cs_norm_ls0(edit a:)
+      cs_norm_children(edit a:, stack: groups, node: x)
+      let count=cs_norm_len(a:, x: groups)
+      for j in 0..<count:
+        let body=cs_norm_slot(a:, pair: cs_norm_get(a:, x: groups, i: j))
+        let m=cs_norm_len(a:, x: body)
+        for k in 0..<m: cs_norm_push(edit a:, x: pending, value: cs_norm_get(a:, x: body, i: m-1-k))
+  return 0
+
+fn cs_norm_grid(edit a: Slice[u64], attrs, grid: u32) -> u32:
+  let sp=cs_norm_get(a:, x: grid, i: 4)
+  let count=cs_norm_len(a:, x: attrs)
+  for i in 0..<count:
+    let attr=cs_norm_get(a:, x: attrs, i:)
+    let name=cs_norm_get(a:, x: attr, i: 0)
+    if cs_norm_word(a:, x: name, s: b"reachend") or cs_norm_word(a:, x: name, s: b"reach-margin"):
+      var site=cs_norm_get(a:, x: attr, i: 2)
+      if cs_norm_get(a:, x: site, i: 0)==0: site=sp
+      return cs_norm_error(edit a:, span: site, id: b"lower-grid-reachend", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"`"), y: name), y: cs_norm_text(edit a:, s: b"` is not supported on a non-virtualized `@grid` list; use a virtualized `@rows` list or an explicit load-more button")))
+  let settings=cs_norm_get(a:, x: grid, i: 1)
+  let columns=cs_norm_named(a:, xs: settings, name: b"columns")
+  var cols: u32=2
+  if columns!=0:
+    let value=cs_norm_get(a:, x: columns, i: 1)
+    cols=0
+    if cs_norm_tag(a:, x: value)==0:
+      let bits=a[cs_norm_data(a:, x: value)]
+      for i in 1..<65:
+        if f64_to_bits(i64_to_f64(as_i64(i)))==bits: cols=i
+    if cols==0:
+      var site=cs_norm_get(a:, x: columns, i: 2)
+      if cs_norm_get(a:, x: site, i: 0)==0: site=sp
+      return cs_norm_error(edit a:, span: site, id: b"lower-grid-columns", message: cs_norm_text(edit a:, s: b"`@grid(columns=...)` requires an integer literal from 1 to 64"))
+  let template=cs_norm_text(edit a:, s: b"")
+  let track=cs_norm_text(edit a:, s: b"minmax(0, 1fr)")
+  for i in 0..<cols:
+    if i!=0: cs_norm_push(edit a:, x: template, value: 32)
+    cs_norm_extend(edit a:, x: template, y: track)
+  let display=cs_norm_row4(edit a:, k: 55, t: 0, f0: cs_norm_text(edit a:, s: b"display"), f1: cs_norm_row2(edit a:, k: 58, t: 1, f0: cs_norm_text(edit a:, s: b"grid"), f1: sp), f2: sp, f3: 0)
+  let result=cs_norm_ls2(edit a:, f0: display, f1: cs_norm_row4(edit a:, k: 55, t: 0, f0: cs_norm_text(edit a:, s: b"grid-template-columns"), f1: cs_norm_row2(edit a:, k: 58, t: 1, f0: template, f1: sp), f2: sp, f3: 0))
+  let m=cs_norm_len(a:, x: settings)
+  for i in 0..<m:
+    let attr=cs_norm_get(a:, x: settings, i:)
+    if not cs_norm_word(a:, x: cs_norm_get(a:, x: attr, i: 0), s: b"columns"): cs_norm_push(edit a:, x: result, value: attr)
+  return result
+
+fn cs_norm_group(a: Slice[u64], name: u32) -> u32:
+  if cs_norm_word(a:, x: name, s: b"header"): return 1
+  if cs_norm_word(a:, x: name, s: b"sticky"): return 2
+  if cs_norm_word(a:, x: name, s: b"footer"): return 3
+  if cs_norm_word(a:, x: name, s: b"loading") or cs_norm_word(a:, x: name, s: b"loading-more"): return 4
+  if cs_norm_word(a:, x: name, s: b"error") or cs_norm_word(a:, x: name, s: b"error-more"): return 5
+  if cs_norm_word(a:, x: name, s: b"empty"): return 6
+  return 0
+
+fn cs_norm_sticky(edit a: Slice[u64], sp, body, instance: u32) -> u32:
+  let position=cs_norm_row4(edit a:, k: 55, t: 0, f0: cs_norm_text(edit a:, s: b"position"), f1: cs_norm_row2(edit a:, k: 58, t: 1, f0: cs_norm_text(edit a:, s: b"sticky"), f1: sp), f2: sp, f3: 0)
+  let top=cs_norm_row4(edit a:, k: 55, t: 0, f0: cs_norm_text(edit a:, s: b"top"), f1: cs_norm_row2(edit a:, k: 58, t: 0, f0: 0, f1: sp), f2: sp, f3: 0)
+  let one=cs_norm_row2(edit a:, k: 58, t: 0, f0: 0, f1: sp)
+  if one!=0: a[cs_norm_data(a:, x: one)]=4607182418800017408
+  let level=cs_norm_row4(edit a:, k: 55, t: 0, f0: cs_norm_text(edit a:, s: b"z-index"), f1: one, f2: sp, f3: 0)
+  return cs_norm_row6(edit a:, k: 54, t: 0, f0: cs_norm_text(edit a:, s: b"column"), f1: cs_norm_ls0(edit a:), f2: cs_norm_ls3(edit a:, f0: position, f1: top, f2: level), f3: body, f4: sp, f5: instance)
+
+// Slot validation is ordered independently of source order. Push work in
+// reverse diagnostic order. Main and empty run before header and sticky,
+// although the emitted column places the header and sticky first.
+fn cs_norm_sections(edit a: Slice[u64], node, stack, dst: u32) -> unit:
+  let attrs=cs_norm_get(a:, x: node, i: 2)
+  let kids=cs_norm_get(a:, x: node, i: 3)
+  let sp=cs_norm_get(a:, x: node, i: 4)
+  let instance=cs_norm_get(a:, x: node, i: 5)
+  let groups=cs_norm_new(edit a:, kind: 1, tag: 0, n: 7)
+  let sites=cs_norm_new(edit a:, kind: 1, tag: 0, n: 7)
+  for i in 0..<7: cs_norm_set(edit a:, x: groups, i:, v: cs_norm_ls0(edit a:))
+  var grid_node: u32=0
+  let n=cs_norm_len(a:, x: kids)
+  for i in 0..<n:
+    let ch=cs_norm_get(a:, x: kids, i:)
+    if cs_norm_tag(a:, x: ch)!=11:
+      cs_norm_push(edit a:, x: cs_norm_get(a:, x: groups, i: 0), value: ch)
+      continue
+    let name=cs_norm_get(a:, x: ch, i: 0)
+    if cs_norm_word(a:, x: name, s: b"grid"):
+      grid_node=ch
+      continue
+    let idx=cs_norm_group(a:, name:)
+    let dest=cs_norm_get(a:, x: groups, i: idx)
+    let when_cond=cs_norm_get(a:, x: ch, i: 2)
+    let body=cs_norm_get(a:, x: ch, i: 3)
+    let span=cs_norm_get(a:, x: ch, i: 4)
+    if cs_norm_len(a:, x: dest)==0 or idx==6: cs_norm_set(edit a:, x: sites, i: idx, v: span)
+    if when_cond!=0: cs_norm_push(edit a:, x: dest, value: cs_norm_when(edit a:, cond: when_cond, yes: body, no: cs_norm_ls0(edit a:), span:))
+    else: cs_norm_extend(edit a:, x: dest, y: body)
+  var virt=false
+  let scroll_attrs=cs_norm_ls0(edit a:)
+  let m=cs_norm_len(a:, x: attrs)
+  for i in 0..<m:
+    let attr=cs_norm_get(a:, x: attrs, i:)
+    let key=cs_norm_get(a:, x: attr, i: 0)
+    if cs_norm_word(a:, x: key, s: b"virtualized"):
+      let value=cs_norm_get(a:, x: attr, i: 1)
+      if cs_norm_tag(a:, x: value)==3 and cs_norm_get(a:, x: value, i: 0)==1: virt=true
+    else if not cs_norm_word(a:, x: key, s: b"listStyle") and not cs_norm_word(a:, x: key, s: b"estimated-item-height"): cs_norm_push(edit a:, x: scroll_attrs, value: attr)
+  var rows=cs_norm_get(a:, x: groups, i: 0)
+  let normal=cs_norm_ls0(edit a:)
+  var main=normal
+  if virt:
+    if grid_node!=0:
+      let _=cs_norm_error(edit a:, span: cs_norm_get(a:, x: grid_node, i: 4), id: b"lower-grid-virtualized", message: cs_norm_text(edit a:, s: b"`@grid` cannot be combined with `virtualized=true`: remove `virtualized=true` for a CSS grid scroller"))
+      return
+    for i in 1..<6:
+      if cs_norm_len(a:, x: cs_norm_get(a:, x: groups, i:))!=0:
+        let _=cs_norm_error(edit a:, span: cs_norm_get(a:, x: sites, i:), id: b"lower-virtualized-list-slot", message: cs_norm_text(edit a:, s: b"`virtualized=true` `list` only accepts `@rows` and `@empty`; place headers, sticky bars, or footers outside the virtualized `list` or omit `virtualized=true`"))
+        return
+    main=cs_norm_ls1(edit a:, f0: cs_norm_row6(edit a:, k: 54, t: 0, f0: cs_norm_text(edit a:, s: b"list"), f1: cs_norm_ls0(edit a:), f2: attrs, f3: normal, f4: sp, f5: instance))
+  else if grid_node!=0:
+    let fields=cs_norm_grid(edit a:, attrs:, grid: grid_node)
+    if cs_norm_failed(a:): return
+    rows=cs_norm_get(a:, x: grid_node, i: 3)
+    main=cs_norm_ls1(edit a:, f0: cs_norm_row6(edit a:, k: 54, t: 0, f0: cs_norm_text(edit a:, s: b"view"), f1: cs_norm_ls0(edit a:), f2: fields, f3: normal, f4: cs_norm_get(a:, x: grid_node, i: 4), f5: instance))
+  let empty=cs_norm_get(a:, x: groups, i: 6)
+  let yes=cs_norm_ls0(edit a:)
+  var missing=false
+  if cs_norm_len(a:, x: empty)>0:
+    let iter=cs_norm_each(edit a:, src: rows)
+    if iter==0: missing=true
+    else:
+      let cond=cs_norm_row4(edit a:, k: 58, t: 13, f0: 5, f1: cs_norm_call(edit a:, name: b"length", arg: iter, span: sp), f2: cs_norm_row2(edit a:, k: 58, t: 0, f0: 0, f1: sp), f3: sp)
+      main=cs_norm_ls1(edit a:, f0: cs_norm_when(edit a:, cond:, yes:, no: main, span: sp))
+  if cs_norm_get(a:, x: grid_node, i: 2)!=0: main=cs_norm_ls1(edit a:, f0: cs_norm_when(edit a:, cond: cs_norm_get(a:, x: grid_node, i: 2), yes: main, no: cs_norm_ls0(edit a:), span: cs_norm_get(a:, x: grid_node, i: 4)))
+  if virt: cs_norm_extend(edit a:, x: dst, y: main)
+  else:
+    let content=cs_norm_ls0(edit a:)
+    let column=cs_norm_row6(edit a:, k: 54, t: 0, f0: cs_norm_text(edit a:, s: b"column"), f1: cs_norm_ls0(edit a:), f2: cs_norm_ls0(edit a:), f3: content, f4: sp, f5: instance)
+    cs_norm_push(edit a:, x: dst, value: cs_norm_row6(edit a:, k: 54, t: 0, f0: cs_norm_text(edit a:, s: b"scroll"), f1: cs_norm_ls0(edit a:), f2: scroll_attrs, f3: cs_norm_ls1(edit a:, f0: column), f4: sp, f5: instance))
+    cs_norm_queue(edit a:, stack:, mode: 0, src: cs_norm_get(a:, x: groups, i: 3), dst: content, fill: 0)
+    cs_norm_queue(edit a:, stack:, mode: 0, src: cs_norm_get(a:, x: groups, i: 5), dst: content, fill: 0)
+    cs_norm_queue(edit a:, stack:, mode: 0, src: cs_norm_get(a:, x: groups, i: 4), dst: content, fill: 0)
+    cs_norm_push(edit a:, x: stack, value: cs_norm_row2(edit a:, k: 0, t: 6, f0: main, f1: content))
+    if cs_norm_len(a:, x: cs_norm_get(a:, x: groups, i: 2))!=0:
+      let sticky_body=cs_norm_ls0(edit a:)
+      let wrapper=cs_norm_sticky(edit a:, sp: cs_norm_get(a:, x: sites, i: 2), body: sticky_body, instance:)
+      cs_norm_push(edit a:, x: stack, value: cs_norm_row2(edit a:, k: 0, t: 6, f0: cs_norm_ls1(edit a:, f0: wrapper), f1: content))
+      cs_norm_queue(edit a:, stack:, mode: 0, src: cs_norm_get(a:, x: groups, i: 2), dst: sticky_body, fill: 0)
+    cs_norm_queue(edit a:, stack:, mode: 0, src: cs_norm_get(a:, x: groups, i: 1), dst: content, fill: 0)
+  if missing: cs_norm_push(edit a:, x: stack, value: cs_norm_row1(edit a:, k: 0, t: 7, f0: cs_norm_get(a:, x: sites, i: 6)))
+  else: cs_norm_queue(edit a:, stack:, mode: 0, src: empty, dst: yes, fill: 0)
+  cs_norm_queue(edit a:, stack:, mode: 0, src: rows, dst: normal, fill: 0)
+  return

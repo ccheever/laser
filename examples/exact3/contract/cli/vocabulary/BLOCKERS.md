@@ -17,7 +17,7 @@ assertions in the vocabulary tests concern the following.
 | no_name_prints_the_card_and_all_prints_every_table | The negative min hint about the ± key is missing |
 | the_grammars_words_each_answer_in_under_a_kilobyte | `send` answers in 1241 bytes |
 
-The first stock and adapted runs failed the same six Cargo targets,
+The stock and adapted runs failed the same six Cargo targets,
 compile_cost, it, llp1248_wave1, pages, ported and vnext. The original
 it process aborts at stack_depth::deep_whens_fit_a_small_stack with
 `fatal runtime error: stack overflow, aborting`. Keep that failure.
@@ -30,52 +30,56 @@ or edit the Rust tests. No whole test file is claimed as replayed.
 
 ### Instruction ceiling
 
-The pre-edit Update 6 run failed compile_cost on stock alone.
-The Notes app used 34,170,943 instructions against a ceiling of
-33,762,858. The post-edit run measured 35,323,927 on stock and
-34,946,371 with the K adapter. Both exceed the unchanged ceiling.
+The Update 7 pair measured 34,623,369 instructions on stock and
+34,473,315 with the K adapter for the Notes app. Both exceed the
+unchanged 33,762,858 ceiling. In one earlier Update 6 run only stock
+exceeded the ceiling.
 These counts come from the test's minimum of its samples.
 This is a separate compilation workload.
 
 ## Test replay boundaries
 
-The lead's PLAN keeps Rust test bodies and assigns compilation to
-the driver group. These are missing application calls. No missing K
-language feature has been established. The reduced callers under
-`repro/` isolate the first missing operation and use scalar stand-ins
-for the driver result. They deliberately do not define a fake driver.
-The line counts refer to whole test files held below replay status.
+The shared call and diagnostic records are available. The remaining
+gaps are application producers. The reduced examples in repro/ now
+exercise the actual shared protocol. Run ./check.sh differential to
+stage the unchanged imports and check each pending request with
+optimized native, ASan/UBSan and Pilot. Each example stops before
+manufacturing a plan or an error. See NOTES.md for the producer list.
 
 ### tests/it/vocab.rs, 1,481 lines
 
-The first missing capability is a linked K compiler driver. For
-`an_empty_symbol_name_is_no_symbol` even the standalone second source
-must go through `cli_compile`. The first also needs bake and runner
-state. `laser check repro/vocab.lsrk` reports
-`[LSR0102] Error line 4:2 (175..244): unknown K function` `cli_compile`.
-See the lead's driver rows for availability. The pipe test also invokes
-the separate help and symbols commands. Rust holds the OS descriptors.
-The Linux-only /dev/full case is absent from this macOS test binary.
+The image source in an_empty_symbol_name_is_no_symbol first requests a
+parse at stage 12 (repro/vocab.lsrk). Text validation through stage 19
+still needs the producer's File and Plan. Content and concept examples
+use the path producers too. Bake and runner state, help and symbols
+and OS pipe handling remain outside this group. The Linux-only /dev/full
+test does not run on this Mac.
 
 ### tests/it/docs.rs, 645 lines
 
-The missing operation is driver compilation with path-aware diagnostics.
-`laser check repro/docs.lsrk` reports `[LSR0102] Error line 4:2 (172..260):
-unknown K function` `cli_compile_path_all`. The K fixture replay reaches
-the full starter sources and the marked blocks. Rust assembles the split
-app and exercises warning policy, parser and runner effects. The original
-six tests stay enabled.
+The starter read at stage 10 must supply source to stage 11. The
+lowerer must return a plan and optional map or joined diagnostics,
+plus unsorted warnings with ranks and the syntax refusal flag.
+repro/docs.lsrk checks that progress. K orders and suppresses warnings.
+K also matches the three-route assembly from the split guide. Rust
+still parses tests and checks Forma examples and runner effects.
 
 ### tests/it/vocab/entries.rs, 189 lines
 
-The missing operation is the driver's source-to-plan or diagnostic call.
-`laser check repro/entries.lsrk` reports `[LSR0102] Error line 4:2
-(187..251): unknown K function` `cli_compile`. K can answer the heading
-lookup and scan all 71 recipes. The source admission checks for headings,
-attributes and keywords still need that driver, as does the notification
-diagnostic after the stock assertion in native-views.md.
+repro/entries.lsrk shows the clock pass at stage 13 after the parser
+lends a file. The shared record holds an ID. The producer must supply
+the actual file state, plan and diagnostic payloads for headings,
+attributes, keywords and notification command refusals.
 
 ## Friction
+
+### Selective imports
+
+Importing only cli_compile_begin and cli_compile_resume in the small
+examples produced "[LSR0203] missing type `CliCompileCall` required by
+import from `compile_call`". Importing CliCompileCall in the same list
+worked. I wanted an inferred local result type to suffice for field
+reads when its declaring module is already known.
 
 ### Borrowed fixture rows
 
@@ -146,9 +150,24 @@ in a separate helper. I wanted the certificate failure to point to the
 specific loop and its failed condition. There is no remaining compiler
 blocker for these operations.
 
+### Route assembly
+
+The first version kept route scanning and body indentation in one K
+test. The checker reported
+`Lean certify gate failed on docs_tests (128 residual site(s)): test_cli_v_navigation (function 178) failed Lean cutpoint check`.
+Extracting the body writer let the same three-route assertion pass.
+A location for the failed loop would have shortened the reduction.
+
+The initial binding probe also tried to mark stderr after a retry
+had given it a zero-byte buffer. The probe now reserves at least one
+byte for each stream on a marked retry. The production binding still
+uses the exact requested lengths.
+
 ### Workspace checks
 
-The aggregate repository gate timed out on the shared host.
+The aggregate repository gate timed out on the shared host at 60.15
+and 60.12 seconds. The cap tests, issue checker and ref-check each
+reported ETIMEDOUT in the aggregate run.
 `Gate exceeded its 60-second budget.` The separate checks passed for
-all seven budget categories, 22 caps tests, issue format, and 2,171
-references in 328 LLP documents. No threshold or fixture was changed.
+all seven budget categories, 22 caps tests, issue format, and 2,305
+references in 337 LLP documents. No threshold or fixture was changed.

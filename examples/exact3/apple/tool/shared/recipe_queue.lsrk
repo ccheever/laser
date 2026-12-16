@@ -1,0 +1,43 @@
+from "types.lsrk" import AtRequest, AtCompletion
+from "execute.lsrk" import AtRecipeExecution, at_recipe_execute_begin, at_recipe_execute_find, at_recipe_execute_complete
+
+// The caller serializes these transitions with at_catalogue_next under
+// the pending queue's lock. Run the actual callback outside that lock.
+// Keep issued tasks in dispatch order. Join workers in worker order,
+// reading each worker's completed payloads in its dispatch order.
+pub record AtRecipeQueue:
+	generation: u64
+	workers: u32
+	failed: bool
+
+pub fn at_recipe_queue_new(generation: u64, workers: u32) -> AtRecipeQueue:
+	return AtRecipeQueue(generation:, workers:, failed: false)
+
+pub fn at_recipe_queue_idle(queue: AtRecipeQueue, tasks: Arena[AtRecipeExecution], worker: u32) -> bool:
+	facets no_gc, fuel
+	if queue.failed or worker>=queue.workers: return false
+	return at_recipe_execute_find(tasks:, worker:)==4294967295
+
+// item is the one-based value returned by at_catalogue_next. Zero
+// ends a worker. Exhaustion of the task loan aborts this private job.
+pub fn at_recipe_queue_offer(queue: AtRecipeQueue, edit tasks: Arena[AtRecipeExecution], worker, item: u32, share: u64, capacity: u32) -> bool:
+	facets fuel
+	if not at_recipe_queue_idle(queue:, tasks:, worker:): return false
+	if item==0 or share==0: return false
+	let seq=as_u64(tasks.len)+1
+	let task=at_recipe_execute_begin(generation: queue.generation, sequence: seq, worker:, entry: item-1, jobs: share, parallel: queue.workers>1)
+	if tasks.len>=capacity or not tasks.push(task): return false
+	return true
+
+// An already running task may complete after the first error. No
+// further work may be taken from the scheduler in that generation.
+pub fn at_recipe_queue_finish(edit queue: AtRecipeQueue, edit tasks: Arena[AtRecipeExecution], worker: u32, done: AtCompletion) -> bool:
+	facets fuel
+	if worker>=queue.workers or done.generation!=queue.generation: return false
+	let i=at_recipe_execute_find(tasks:, worker:)
+	if i==4294967295: return false
+	var task=tasks.at(i)
+	if not at_recipe_execute_complete(edit task:, done:): return false
+	tasks[i]=task
+	if done.error!=0: queue.failed=true
+	return true

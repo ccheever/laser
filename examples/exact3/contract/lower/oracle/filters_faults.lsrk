@@ -1,0 +1,36 @@
+from "classes.lsrk" import ClClassSource, cl_classes_bind
+from "filters.lsrk" import cl_filter_declare, cl_filter_class
+
+fn cl_filters_trial(op, value: u32, capacity: bool) -> bool:
+  facets fuel
+  var sources: Arena[ClClassSource]=arena_new(0)
+  var attrs: Arena[u32]=arena_new(0)
+  var slots: Arena[u32]=arena_new(0)
+  var raw: FixedArray[u32,2]=fixed_new()
+  var projection: FixedArray[u32,8]=fixed_new()
+  var kept: FixedArray[u32,2]=fixed_new()
+  var omitted: FixedArray[u32,2]=fixed_new()
+  var work: FixedArray[u64,5]=fixed_new()
+  var declaration: u32=0
+  var span: u32=0
+  if op==0: declaration=value
+  if op==1: span=value
+  if not capacity:
+    return cl_filter_declare(edit sources:, edit attrs:, generation: 1, declaration:, span:, raw: raw.as_slice(), data: b"", dials: raw.as_slice().take(0), projection: projection.as_slice().take(0), styles: b"", capture: false, edit kept: kept.as_mut_slice(), edit omitted: omitted.as_mut_slice(), edit work: work.as_mut_slice())==4294967295
+  if cl_filter_declare(edit sources:, edit attrs:, generation: 1, declaration:, span:, raw: raw.as_slice(), data: b"", dials: raw.as_slice().take(0), projection: projection.as_slice(), styles: b"", capture: false, edit kept: kept.as_mut_slice(), edit omitted: omitted.as_mut_slice(), edit work: work.as_mut_slice())!=0: return false
+  if not cl_classes_bind(sources:, edit slots:, generation: 1, handle: 1, id: 0): return false
+  var short: FixedArray[u32,1]=fixed_new()
+  if cl_filter_declare(edit sources:, edit attrs:, generation: 1, declaration:, span:, raw: raw.as_slice(), data: b"", dials: raw.as_slice().take(0), projection: projection.as_slice(), styles: b"", capture: false, edit kept: short.as_mut_slice(), edit omitted: omitted.as_mut_slice(), edit work: work.as_mut_slice())!=4294967295: return false
+  if sources.len!=1 or attrs.len!=4: return false
+  if cl_filter_class(sources:, attrs:, slots:, generation: 1, handle: 1, raw: false, names: raw.as_slice(), own: raw.as_slice().take(0), edit dst: kept.as_mut_slice())!=2: return false
+  return cl_filter_class(sources:, attrs:, slots:, generation: 1, handle: 1, raw: false, names: raw.as_slice(), own: raw.as_slice().take(0), edit dst: short.as_mut_slice())==4294967295
+
+@export_abi
+pub fn cl_filters_guard(op, value: u32) -> bool:
+  facets fuel
+  return cl_filters_trial(op:, value:, capacity: false)
+
+@export_abi
+pub fn cl_filters_capacity() -> bool:
+  facets fuel
+  return cl_filters_trial(op: 0, value: 0, capacity: true)

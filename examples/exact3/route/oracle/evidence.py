@@ -75,6 +75,18 @@ killed=count("mutations","mutations refused")
 assert killed==log("mutations").count("mismatch vector")
 audit_seeds = {f"A{i}" for i in range(1,16) if i!=8} | {"A8a","A8b"}
 assert audit_seeds==set(re.findall(r"^(A\d+[ab]?) mismatch vector",log("mutations"),re.M))
+shared=(S/"shared/route.lsrk").read_bytes()
+assert shared==(S/"route.lsrk").read_bytes()+Path("shared/route_table.lsrk").read_bytes()
+sa,st=map(int,re.search(r"(\d+)/(\d+) sites Lean-certified",log("shared")).groups())
+shared_mutations=count("shared","shared mutations refused")
+assert shared_mutations==log("shared").count("rejected by test_route_") and shared_mutations>0
+shared_counts={}
+for module,fixture in [("shared_import","shared_import"),("builder","shared_builder")]:
+    passed,total_cases=map(int,re.search(rf"3-arm parity test {module}\.lsrk: (\d+)/(\d+) passed",log("shared")).groups())
+    new_cases=len(re.findall("^pub fn test_", Path(f"oracle/{fixture}.lsrk").read_text(),re.M))
+    repeated=len(re.findall(b"^pub fn test_",shared,re.M)) if module=="builder" else 0
+    assert passed==total_cases==new_cases+repeated and new_cases>0
+    shared_counts[module]=new_cases
 original=check_tests("rust-release")
 integrated=check_tests("integrate")
 assert original=={"exact-route":40} and integrated=={"exact-route":40,"exact-core-route":22}
@@ -110,6 +122,10 @@ report={
     "rustc":rustc, "host":platform.platform(), "command":"bash check.sh",
     "coverage":{"complete_source_files":coverage["complete"],"partial_source_files":coverage["partial"],"replayed_rust_test_files":coverage["replayed"],
                 "lines":sum(int(r["rust_lines"]) for r in rows),"cumulative_rung":min(int(r["rung"]) for r in rows)},
+    "shared_table":{"command":"bash oracle/shared.sh","three_arm_tests":shared_counts,
+                    "mutations_refused":shared_mutations,
+                    "module_sha256":hashlib.sha256(shared).hexdigest(),
+                    "lean_approved":sa,"lean_total":st,"lean_residual":st-sa},
     "rungs":{
         "1":{"passed":True,"commands":["bash oracle/build.sh","bash oracle/hinge.sh"],
              "targets":["native64","wasm32"],"lean_approved":approved,

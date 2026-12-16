@@ -1,0 +1,27 @@
+pub fn test_gs_guard_offset() -> bool:
+	// Also replay the constructor limits covered by the presence family.
+	var mask: FixedArray[u64, 1]=fixed_new()
+	let bad_index=gs_guard_new(index: GS_NONE, rows: 64, mask: mask.as_slice())
+	if bad_index.count!=GS_NONE or bad_index.first!=0: return false
+	let bad_width=gs_guard_new(index: 1, rows: 128, mask: mask.as_slice())
+	if bad_width.count!=GS_NONE or bad_width.first!=0: return false
+	var loan=GsRowLoan(start: 127, first: 63, count: 1, width: 64, ready: 0)
+	let bad: u64=18446744073709551615
+	if gs_guard_offset(loan:, offset: 64, stride: 4, bytes: 320)!=bad: return false
+	loan.ready=1
+	if gs_guard_offset(loan:, offset: 64, stride: 4, bytes: 320)!=316: return false
+	if gs_guard_offset(loan:, offset: 64, stride: 4, bytes: 319)!=bad: return false
+	if gs_guard_offset(loan:, offset: 64, stride: 0, bytes: 64)!=64: return false
+	if gs_guard_offset(loan:, offset: 64, stride: bad, bytes: 320)!=bad: return false
+	loan.start=0
+	loan.first=0
+	loan.count=2
+	if gs_guard_offset(loan:, offset: 64, stride: 4, bytes: 320)!=bad: return false
+	loan.count=1
+	loan.width=512
+	if gs_guard_offset(loan:, offset: 128, stride: 128, bytes: 65664)!=128: return false
+	loan.start=4294967294
+	loan.first=510
+	if gs_guard_offset(loan:, offset: 128, stride: 128, bytes: 65664)!=65408: return false
+	loan.first=511
+	return gs_guard_offset(loan:, offset: 128, stride: 128, bytes: 65664)==bad

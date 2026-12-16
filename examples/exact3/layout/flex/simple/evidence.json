@@ -1,6 +1,6 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
@@ -10,7 +10,7 @@
       "laser verify flex.lsrk --lean --target=<target> --json",
       "laser build flex.lsrk --lean --target=<target> --release --json and --emit-abi . on native64"
     ],
-    "sha256": "9ce6e412c71fe14540114adb3352ae17528b86ffd5d3f9c997cca4f4236c297b",
+    "sha256": "f2eea96e01ce3bb75333c4688ed9fb387375c918d8b9774fb5f79445f237669e",
     "targets": {
       "native64": {
         "approved": 2894,
@@ -159,7 +159,8 @@
           "refused": true,
           "observed_before_failure": [
             "fx_i_gate"
-          ]
+          ],
+          "shared": {}
         }
       },
       {

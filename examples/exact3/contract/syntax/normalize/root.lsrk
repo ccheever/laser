@@ -1,0 +1,10 @@
+const CS_EXACT_RM_RESOURCE: Slice[u8]=b"@exact_rm"
+const CS_EXACT_RM_SHAPE: Slice[u8]=b"@ExactRM"
+
+fn cs_norm_root(a: Slice[u64], components, name: u32) -> u32:
+  if name==0: return 0
+  let n=cs_norm_len(a:, x: components)
+  for i in 0..<n:
+    let c=cs_norm_get(a:, x: components, i:)
+    if cs_norm_eq(a:, x: cs_norm_get(a:, x: c, i: 0), y: name): return i
+  return CS_NONE

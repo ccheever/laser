@@ -1,0 +1,33 @@
+pub fn test_gd_coverage_lookup() -> bool:
+	facets fuel
+	var s=gd_place_new(i: 4,b: 4,maximum: 4096,column: false,dense: false)
+	var table: Arena[u32]=arena_new(0)
+	var rows: Arena[GdCursorValue]=arena_new(0)
+	var dst: FixedArray[i64,2]=fixed_new()
+	dst[1]=51
+	let a=gd_coverage_line(axis: 0,line: -2)
+	let b=gd_coverage_line(axis: 1,line: -2)
+	if gd_coverage_find(table:,values: rows,key: a,edit dst: dst.as_mut_slice())!=1: return false
+	s.coverage=gd_coverage_mask(12)
+	if not gd_place_cover(edit s:,edit table:,edit values: rows,axis: 0,start: -2,span: 4): return false
+	if not gd_place_cover(edit s:,edit table:,edit values: rows,axis: 1,start: -4,span: 2): return false
+	if gd_coverage_find(table:,values: rows,key: a,edit dst: dst.as_mut_slice())!=2 or dst[0]!=1: return false
+	if gd_coverage_find(table:,values: rows,key: b,edit dst: dst.as_mut_slice())!=2 or dst[0]!= -1: return false
+	if not gd_place_cover(edit s:,edit table:,edit values: rows,axis: 1,start: -2,span: 1): return false
+	if gd_coverage_find(table:,values: rows,key: b,edit dst: dst.as_mut_slice())!=2 or dst[0]!=0: return false
+	let other=gd_coverage_line(axis: 1,line: 4294967294)
+	if gd_coverage_find(table:,values: rows,key: other,edit dst: dst.as_mut_slice())!=1 or dst[0]!=0: return false
+	let bad=GdCoverageLine(axis: 2,line: -2)
+	dst[0]=45
+	if gd_coverage_find(table:,values: rows,key: bad,edit dst: dst.as_mut_slice())!=0: return false
+	if gd_coverage_find(table:,values: rows,key: a,edit dst: dst.as_mut_slice().tail_mut(2))!=0: return false
+	return dst[0]==45 and dst[1]==51
+
+pub fn test_gd_coverage_one_word() -> bool:
+	facets fuel
+	var table: Arena[u32]=arena_new(0)
+	var rows: Arena[GdCursorValue]=arena_new(0)
+	var dst: FixedArray[i64,1]=fixed_new()
+	let key=gd_coverage_line(axis: 0,line: 0)
+	dst[0]=42
+	return gd_coverage_find(table:,values: rows,key:,edit dst: dst.as_mut_slice())==1 and dst[0]==0

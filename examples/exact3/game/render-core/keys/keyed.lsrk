@@ -1,3 +1,25 @@
+from "types.lsrk" import RcSelection
+from "registered.lsrk" import RcRegistrationState, RcUniformState, rc_registration_has
+from "binding.lsrk" import rc_uniform_timed
+from "slots.lsrk" import RcSlotTable, rc_slots_new, rc_slot_commit
+
+// Reconstruct only the dense prefix, never the look routes. The live
+// SlotRoutes owner lends its committed cursor. No stale/foreign row may
+// supply a key and a session tail does not make a plain registration timed.
+@export_abi
+pub fn rc_keys_snapshot(renderer: u64, committed: u32, uniform: RcUniformState, headers: Slice[RcRegistrationState], edit snapshot: RcSlotTable) -> bool:
+	facets no_gc, fuel
+	if committed!=headers.len or uniform.mode>1: return false
+	var candidate=rc_slots_new(renderer:)
+	let timed=rc_uniform_timed(uniform)
+	for i in 0..<headers.len:
+		let row=headers[i]
+		if row.flags>31: return false
+		if rc_registration_has(row:,field: 0) and not timed: return false
+		if not rc_slot_commit(edit table: candidate,header: row): return false
+	snapshot=candidate
+	return true
+
 // A prepared install is bound to exactly one renderer and generation of slots.
 @export_abi
 pub fn rc_key_commit(renderer, slots, prepared, count: u64) -> bool:
@@ -19,14 +41,15 @@ pub fn rc_prepare_keys(made: bool) -> bool:
 	return not made
 
 @export_abi
-pub fn rc_selected_words(src: Slice[u32], timed: bool, edit dst: Slice[u32]) -> u64:
+pub fn rc_selected_words(selection: RcSelection, src: Slice[u32], timed: bool, edit dst: Slice[u32]) -> u64:
 	facets no_gc, fuel
-	var n=as_u64(src.len)
+	if selection.words>src.len or selection.count>src.len-selection.words: return 0xffffffffffffffff
+	var n=as_u64(selection.count)
 	if timed: n+=2
 	if n>as_u64(dst.len): return n
-	for i in 0..<src.len:
-		dst[i]=src[i]
+	for i in 0..<selection.count:
+		dst[i]=src[selection.words+i]
 	if timed:
-		dst[src.len]=0xffffffff
-		dst[src.len+1]=0
+		dst[selection.count]=0xffffffff
+		dst[selection.count+1]=0
 	return n

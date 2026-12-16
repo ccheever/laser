@@ -4,7 +4,21 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 export TMPDIR="$CARGO_TARGET_DIR/census/tmp"
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
-export CARGO_PROFILE_TEST_DEBUG=0 CARGO_NET_OFFLINE=true RUST_TEST_THREADS=2 CARGO_PROFILE_RELEASE_LTO=false
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_NET_OFFLINE=true RUST_TEST_THREADS=2 CARGO_PROFILE_RELEASE_LTO=false
+# Older LLVM linkers cannot parse SDK 27's arm64e.x1 TAPI entries.
+# Respect an explicit SDK. Locate a compatible installed sibling via xcrun.
+if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
+    sdk=$(xcrun --sdk macosx --show-sdk-path)
+    for candidate in "$(dirname "$sdk")"/MacOSX26*.sdk; do
+        if [[ -f "$candidate/usr/lib/libSystem.tbd" ]]; then
+            export SDKROOT="$candidate"
+            break
+        fi
+    done
+fi
+# Resolve version-manager shims so a timed-out Wasm execution is the
+# process killed by the harness, with no surviving grandchild.
+export PATH="$(dirname "$(node -p process.execPath)"):$PATH"
 if ! command -v wasm-ld >/dev/null; then
     host=$(rustc -vV | sed -n "s/^host: //p")
     linker="$(rustc --print sysroot)/lib/rustlib/$host/bin/rust-lld"

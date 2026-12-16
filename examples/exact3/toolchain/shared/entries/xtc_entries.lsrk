@@ -1,0 +1,44 @@
+pub record XtcDirectoryEntries:
+	floor: u32
+	top: u32
+
+pub fn xtc_directory_entries_make(floor: u32, top: u32) -> XtcDirectoryEntries:
+	requires floor>=1 and top>=1
+	return XtcDirectoryEntries(floor:,top:)
+
+// Store offsets in descending order for a least-first DFS pop.
+// Input slots must refer to initialized length-prefixed names retained
+// for the lifetime of the frame. Never inspect parent frames.
+pub fn xtc_entries_push(edit row: XtcDirectoryEntries, edit stack: Slice[u64], names: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	if row.floor>row.top or row.top>=stack.len or id>names.len: return false
+	if names.len-id<4: return false
+	let n=names.read_u32_le(id)
+	if n>names.len-id-4: return false
+	let key=names.tail(id+4).take(n)
+	var lo=row.floor
+	var hi=row.top
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let old=stack[mid]
+		if old>as_u64(names.len): return false
+		let at=as_u32(old)
+		if names.len-at<4: return false
+		let len=names.read_u32_le(at)
+		if len>names.len-at-4: return false
+		let path=names.tail(at+4).take(len)
+		var less=path.len<key.len
+		for j in 0..<path.len:
+			if j>=key.len: break
+			if path[j]!=key[j]:
+				less=path[j]<key[j]
+				break
+		if less: hi=mid
+		else: lo=mid+1
+	var pos=row.top
+	while pos>lo:
+		stack[pos]=stack[pos-1]
+		pos-=1
+	stack[lo]=as_u64(id)
+	row.top+=1
+	return true

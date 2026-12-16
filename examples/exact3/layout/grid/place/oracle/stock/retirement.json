@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     "./check.sh owner",
@@ -30,8 +30,8 @@
       "ignored": 4
     }
   },
-  "owner_sha256": "10e809bccec92e59fe0299150a65ad451d4ed4755e5af39decb75ce0be1f6d2d",
-  "owner_cycles": 243,
+  "owner_sha256": "3d34bd17d48e2933e43c701727513b6112735590cdfdb138d8fd53693571cc2d",
+  "owner_cycles": 258,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "prefixes": [
     "dense=false, prefixes=225, mismatches=0, max=90",

@@ -185,3 +185,111 @@ fn haptic_vectors_precision() {
         emit(0.0, 0.0, start);
     }
 }
+
+// Independent audit D, E, F and I. Keep punctuation and byte offsets intact.
+#[test]
+fn audit_boundaries() {
+    for input in [
+        "{}",
+        "\n{}",
+        "\n{  \n \"Version\":1e0,\r\n\n\n\n\n   :null}",
+        "{\"Version\":1,\"Pattern\":[1\n,\n\x0c]}",
+        "{\"Version\":1,\"Pattern\":[1\n,\n ]}",
+        "{\"Version\":1,\"Pattern\":[1\n,\n\u{b}]}",
+        r#"{"Version":1,"Pattern":[{"Event":{}}]}"#,
+        r#"{"Version":1,"Pattern":[{"Event":{},"Parameter":{}}]}"#,
+        r#"{"Version":1,"Pattern":[{"Event":{},"Event":{}}]}"#,
+        r#"{"Version":1,"Pattern":[{"Event":{"Time":0,"EventType":"HapticTransient","EventParameters":[{"ParameterID":"Other","ParameterValue":18446744073709551615}]}}]}"#,
+        "false",
+        "1e21",
+        "true   ",
+        "\"x\" ",
+        "[",
+        "{\"Version\":1,\"Pattern\":[1,",
+        "{\"a\":",
+        "{\"a\"1}",
+        "{\"a\":1 \"b\":0}",
+        "{\"a\":tru}",
+        "{\"a\":\"\\q\"}",
+        "{\"a\":1e}",
+        "{\"a\":1e400}",
+        "{\"a\":\"\x0b\"}",
+        "{3:0}",
+        "{\"a\":\"\\udc00\"}",
+        "{\"a\":\"\\ud800x\"}",
+        "{\"a\":\"\\ud800\\u0061\"}",
+        "{\"a\":\"\\ud800\\\"}",
+        "{\"a\":\"\\u123",
+        "{\"a\":\"\\uZZZZ\"}",
+        "{\"a\":\"x",
+        r#"{"Version":1,"Pattern":["Parameter","Event"]}"#,
+        r#"{"Version":1,"Pattern":["ParameterCurve"]}"#,
+        r#"{"Version":1,"Pattern":["Event"]}"#,
+    ] {
+        let _ = validate(input.as_bytes());
+    }
+    for time in [
+        "9223372036854775807",
+        "9223372036854775808",
+        "12345678901234567890",
+        "18446744073709551615",
+        "18446744073709551616",
+        "7e-46",
+        "7.1e-46",
+        "3.4028235677973362e38",
+        "3.4028235677973366e38",
+    ] {
+        let sample = format!(
+            r#"{{"Version":1,"Pattern":[{{"Event":{{"Time":0,"EventType":"HapticTransient"}}}},{{"Event":{{"Time":{time},"EventType":"HapticTransient"}}}}]}}"#
+        );
+        let _ = validate(sample.as_bytes());
+    }
+    for depth in [126, 127, 128] {
+        let sample = format!(
+            r#"{{"Version":1,"Metadata":{}0{},"Pattern":[]}}"#,
+            "[".repeat(depth),
+            "]".repeat(depth)
+        );
+        let _ = validate(sample.as_bytes());
+    }
+}
+
+#[test]
+fn schema_guards() {
+    let _ = validate(br#"{"":0,"Version":1,"Pattern":[],}"#);
+    for input in [
+        r#"{"Version":1,"Version":1,"Pattern":[]}"#,
+        r#"{"Version":1,"Pattern":[],"Pattern":[]}"#,
+        r#"{"Version":1,"Metadata":null,"Metadata":null,"Pattern":[]}"#,
+        r#"{"Version":1,"Pattern":[{"ParameterCurve":{"Time":0,"ParameterID":"AudioPanControl","ParameterCurveControlPoints":[{"Time":0,"Time":1,"ParameterValue":1}]}}]}"#,
+        r#"{"Version":1,"Pattern":[{"ParameterCurve":{"Time":0,"ParameterID":"AudioPanControl","ParameterCurveControlPoints":[{"Time":0,"ParameterValue":1,"ParameterValue":1}]}}]}"#,
+        r#"{"Version":1,"Pattern":[{"Parameter":{"Time":null,"ParameterID":"AudioPanControl","ParameterValue":0}}]}"#,
+        r#"{"Version":1,"Pattern":[{"Parameter":{"Time":0,"ParameterID":"AudioPanControl","ParameterValue":0,"Extra":0,"More":1}}]}"#,
+        r#"{"Version":1,"Pattern":[{"Parameter":{"Time":0,"ParameterID":"AudioPanControl","ParameterValue":0}}]}"#,
+        r#"{"Version":1,"Pattern":[{"Parameter":{"Time":0,"ParameterValue":0}}]}"#,
+        r#"{"Version":1,"Pattern":[{"Parameter":{"Time":0,"Time":1,"ParameterID":"AudioPanControl","ParameterValue":0}}]}"#,
+        r#"{"Version":1,"Pattern":[{"Event":{"EventType":"HapticTransient","Time":0,"Time":1}}]}"#,
+        r#"{"Version":1,"Pattern":[{"Event":{"EventType":"HapticTransient","Time":0}}]} "#,
+        "{\"Version\":1,\"Pattern\":[{\"Event\":{\"EventType\":\"HapticTransient\",\"Time\":0}}]}\n\t\r ",
+    ] {
+        let _ = validate(input.as_bytes());
+    }
+    for parameters in [
+        "null",
+        "{}",
+        "false",
+        "[]",
+        "[null]",
+        "[{}]",
+        r#"[{"ParameterValue":0}]"#,
+        r#"[{"ParameterID":"HapticIntensity"}]"#,
+        r#"[{"ParameterID":"HapticIntensity","ParameterValue":0}]"#,
+        r#"[{"ParameterID":"HapticIntensity","ParameterValue":0,"ParameterValue":1}]"#,
+        r#"[{"ParameterID":"HapticIntensity","ParameterValue":0,"Extra":1}]"#,
+    ] {
+        let input = format!(
+            r#"{{"Version":1,"Pattern":[{{"Event":{{"EventType":"HapticTransient","Time":0,"EventParameters":{parameters}}}}}]}}"#
+        );
+        let _ = validate(input.as_bytes());
+    }
+}

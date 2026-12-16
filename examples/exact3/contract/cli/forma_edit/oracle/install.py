@@ -12,6 +12,8 @@ def install():
     stage()
     (src/'fe_packet.rs').write_text((ad/'packet.rs').read_text()+(ad/'reader.rs').read_text())
     shutil.copy(work/'abi/forma_edit.rs',src/'fe.rs')
+    import seams
+    seams.install()
     archive=work/'libforma_edit.a'
     digest=hashlib.sha256(archive.read_bytes()).hexdigest()
     with (src/'main.rs').open('a') as f:
@@ -19,6 +21,8 @@ def install():
     (tree/'contract/cli/build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("FE_LIB"));println!("cargo:rustc-link-lib=static=forma_edit");}\n')
     for name in ['optional','required','seen_files','files_json']:replace('ops',name,'')
     with (src/'forma_ops.rs').open('a') as f:f.write((ad/'requests.rs').read_text())
+    p=src/'forma_ops.rs'
+    p.write_text(p.read_text().replace('contract_lower::params::Resolver::new','FeResolver::new')+(ad/'resolver.rs').read_text())
     replace('history','commented',(ad/'state_projection.rs').read_text().replace('state_projection','history_projection')+(ad/'commented.rs').read_text()+(ad/'comment_query.rs').read_text())
     replace('history','pairs',(ad/'pairs.rs').read_text())
     replace('ops','parse_ops',(ad/'ops.rs').read_text())
@@ -34,6 +38,14 @@ def install():
     replace('contract','files',(ad/'files.rs').read_text())
     replace('contract','state_edit',(ad/'state_projection.rs').read_text()+(ad/'state.rs').read_text())
     replace('contract','split',(ad/'split.rs').read_text())
+    replace('contract','set_row','')
+    s=p.read_text().replace('pub(crate) enum ContractOp','enum WireOp')
+    s=s[:s.index('impl ContractOp')]+(ad/'frozen.rs').read_text()+s[s.index("/// The app's own"):]
+    i=s.index('pub(crate) fn edit(')
+    s=s[:i]+s[i:].replace('match op {','match &op.wire() {',1).replace('ContractOp::','WireOp::').replace('WireOp::RemoveParam { component, name } = op','WireOp::RemoveParam { component, name } = &op.wire()')
+    i=s.index('            // A param added or removed alone')
+    s=s[:i]+(ad/'diagnostic.rs').read_text()+s[s.index('            return Err(refused);',i):]
+    p.write_text(s)
     replace('contract','string_literal',(ad/'literal.rs').read_text())
     shutil.copy(ad/'params.rs',src/'forma_param_lines.rs')
     for module,file,names in [('history','history','scan border overlap'),('contract','lines','depth inverse restore file_diff'),('rows','rows','value_range')]:
@@ -42,6 +54,24 @@ def install():
     replace('history','state_edits',(ad/'history_rows.rs').read_text()+(ad/'compare.rs').read_text())
     p=src/'forma_history.rs'
     s=p.read_text()
+    s=s[:s.index('struct Read {')]+"""struct SyntaxLoan {
+    rows: Vec<(Key, Lit, bool)>,
+    rest: String,
+}
+"""+s[s.index("/// A line's parentheses"):]
+    s=s.replace('Result<Read, String>', 'Result<SyntaxLoan, String>').replace('Ok(Read {','Ok(SyntaxLoan {')
+    s=s.replace('            spread: Vec::new(),','').replace('    let mut spread = Vec::new();','')
+    start=s.index('            rows.push((')
+    stop=s.index('            // The row',start)
+    row=s[start:stop].replace('Lit::of(&a.value, &line),','Lit::of(&a.value, &line), end > at,')
+    s=s[:start]+"            let end=history_end(&lines,at);\n"+row+s[s.index('            for l in &mut lines[at..=end]'):]
+    s=s.replace('rows, rest, spread','rows, rest')
+    s=s[:s.index('            let edits: Vec<Value> = state_edits')]+"""            let (changed,stream)=state_edits(&a,&b);
+            let edits: Vec<Value> = stream.map(|edit|edit.json()).collect();
+"""+s[s.index('            let mut out = json!({"file": file, "edits": edits})'):]
+    s=s.replace('let edits = state_edits(&a.rows, &b.rows);','let (changed,edits)=state_edits(&a,&b);')
+    s=s.replace('if a.rest != b.rest {','if changed {').replace('if edits.is_empty() {','if edits.bytes.is_empty() {')
+    assert s.count('if changed {')==2 and 'spread.contains' in s
     p.write_text(s[:s.index('        let now = today')]+(ad/'revert.rs').read_text()+s[s.index('    // The unsets together'):])
     replace('rows','plain','')
     replace('rows','attr_at',(ad/'attributes.rs').read_text())

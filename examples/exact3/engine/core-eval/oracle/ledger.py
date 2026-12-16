@@ -82,12 +82,13 @@ def main():
         return 'SURVIVED' if replay(r[1], r[4], r[5], r[6]) == 'SURVIVED' else 'refused'
     with ThreadPoolExecutor(int(os.environ.get('KMUTATE_JOBS', '1'))) as workers:
         finals = list(workers.map(final, rows))
-    rows = [(seed, file, line, column, json.dumps(old), json.dumps(new), initial, f)
+    pin = os.environ['K_PIN'][:8]
+    rows = [(seed, pin, file, line, column, json.dumps(old), json.dumps(new), initial, f)
             for (seed, file, line, column, _, old, new, initial), f in zip(rows, finals)]
     for r in rows:
         print(*r, sep='\t')
     with open(a.out, 'w', encoding='utf-8') as out:
-        out.write('seed\tfile\tline\tcolumn\toriginal\treplacement\tinitial\tfinal\n')
+        out.write('seed\tpin\tfile\tline\tcolumn\toriginal\treplacement\tinitial\tfinal\n')
         for r in rows:
             out.write('\t'.join(map(str, r)) + '\n')
 

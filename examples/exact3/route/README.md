@@ -4,6 +4,12 @@ Experimental K port of Exact3 fa6a2bcc. Shipping Rust stays in place.
 See [coverage](coverage.csv) and the
 [run record](evidence.json) for the integration and differential results. The [audit response](AUDIT-RESPONSE.md) records the corrections and remaining limits.
 
+For checked table loans, declaration and parameter IDs and repeated
+web lookups, see [the shared K interfaces](EXPORTS.md). Run
+`bash oracle/shared.sh` for the typed builder and sibling import tests.
+The shared check also seeds five faults in publication and ID lookup.
+It requires a failure in the corresponding K test for each fault.
+
 ## Interface and ownership
 
 The portable entry point is route_run. It accepts UTF-8 JSON, workspace and output
@@ -65,7 +71,7 @@ pattern_index, as in [the adapter](oracle/adapter/lib.rs). After a successful
 publication, retain the private live prefix of the u32 workspace through
 offset h[4] exclusive. Pass a fresh copy with additional free space to
 route_again for each lookup or launch. Never accept a caller-forged image.
-The table handle at h[6] is internal. Words 7 and 8 carry visit and check
+Use `route_table_borrow` to read the table published at h[6]. Words 7 and 8 carry visit and check
 deltas. Releasing the last image releases all table storage.
 
 ## Capacity
@@ -105,8 +111,8 @@ bash oracle/km-all.sh
 ```
 
 Only the first command is needed to build K. It does not read Rust source.
-The second runs the differential checks, 62 named mutations and integration
-tests. It writes evidence.json under CARGO_TARGET_DIR/route-check. Compare
+The second runs the differential checks, 62 route mutations, five shared
+interface mutations and integration tests. It writes evidence.json under CARGO_TARGET_DIR/route-check. Compare
 that file with the checked-in run record. ROUTE_WORK selects a separate
 output directory. The third prints the corpus-navigation samples.
 
@@ -163,7 +169,7 @@ Rust integration test. The adapter leaves those tests and the dependent
 unchanged. It installs the original inline test tails beside forwarding
 functions in a scratch copy and removes the original router body.
 
-Scaffolding excluded from coverage totals 1,749 lines directly in oracle/
+Scaffolding excluded from coverage totals 1,923 lines directly in oracle/
 (500 Rust) and 623 in oracle/adapter/ (569 Rust), using wc -l. The two
 generated packed K files add 2,685 lines. The copied original types and
 tests are excluded.

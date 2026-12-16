@@ -1,0 +1,323 @@
+// Keep the recorder loan while the worker can return Full. A session
+// owner survives across pumps. No global queue or wake registration.
+owner AppleCanvasWorker:
+	sessions: Arena[AppleSession]=arena_new(0)
+	loans: Arena[AppleRevision]=arena_new(0)
+	frame: AppleFrame=AppleFrame(scene: 0, first: 0, count: 0, drawing_only: 0)
+	rows: Arena[AppleFrameRow]=arena_new(0)
+	spans: Arena[AppleSpan]=arena_new(0)
+	queue: Arena[AppleRetirement]=arena_new(0)
+	draw: AppleDrawing=AppleDrawing(worker: 0, replies: 0, retirements: 0, pending_ack: 0, work: 0)
+	issued: AppleRevision=AppleRevision(session: 0, generation: 0, revision: 0, handle: 0)
+	counters: Arena[u64]=arena_new(0)
+
+	pending: AppleRequest=AppleRequest(operation: 0, session: 0, generation: 0, ticket: 0, handle: 0, start: 0, len: 0, flags: 0)
+	left: u64=0
+	commands: Arena[AppleDrawCommand]=arena_new(0)
+	messages: Arena[u8]=arena_new(0)
+
+	// A single channel receive, provider call or post per suspension.
+	// Echo operation, session, generation and ticket before taking effect.
+	// Return 1 for a host request, 0 when drained or paused by Full.
+	fn pump(status: i32, count: u64, ids: Slice[u64], edit job: Slice[u64]) -> i32:
+		facets fuel
+		if sessions.len==0 or job.len!=5: return -2
+		if job[0]>507: return -2
+		let op=as_u32(job[0])
+		var next: u32=501
+		var handle: u64=0
+		if op==0:
+			if pending.operation!=0 or status!=0: return -2
+		else:
+			if status>1 or status< -1: return -2
+			let reply=AppleCompletion(operation: op, session: job[1], generation: job[2], ticket: job[3], status:, handle: job[4], count:)
+			let recorder=pending.handle
+			if not apple_shared_hook_finish(edit pending:, reply:): return -2
+			if op==501:
+				next=502
+				if status==1:
+					next=apple_shared_hook_draw_reply()
+					handle=1
+			if op==502:
+				if not apple_shared_retire_extend(edit drawing: draw, edit rows: queue, ids:): return -3
+			if op==503:
+				var outcome: u32=2
+				if status>=0: outcome=as_u32(status)
+				let action=apple_shared_retire_post(edit drawing: draw, edit rows: queue, recorder:, status: outcome)
+				if action<0: return -2
+				if action==0: return 0
+			if op==502 or op==503:
+				next=504
+				if queue.len!=0:
+					next=503
+					handle=apple_shared_retire_front(rows: queue)
+			if op==504: next=505
+			if op==505:
+				if status<0: return -1
+				left=count
+			if op>=505:
+				if op==506 and status<0:
+					next=507
+				else:
+					if left==0: return 0
+					next=506
+					left-=1
+		let owner_row=sessions.at(0)
+		let request=AppleRequest(operation: next, session: owner_row.identity, generation: owner_row.generation, ticket: pending.ticket+%1, handle:, start: 0, len: 0, flags: 0)
+		if not apple_shared_hook_begin(edit pending:, request:, capacity: 0): return -2
+		job[0]=as_u64(next)
+		job[1]=request.session
+		job[2]=request.generation
+		job[3]=request.ticket
+		job[4]=handle
+		return 1
+
+	// The native owner ABI lends scalar slices. Stage a command run
+	// before a row commits. Only project committed storage for C.
+	fn append(words: Slice[u64]) -> bool:
+		facets fuel
+		if frame.scene==0 or words.len%7!=0: return false
+		let before=commands.len
+		for i in 0..<words.len/7:
+			let j=i*7
+			if words[j]>4294967295 or not commands.push(AppleDrawCommand(op: as_u32(words[j]), a: words[j+1], b: words[j+2], c: words[j+3], d: words[j+4], e: words[j+5], f: words[j+6])):
+				for k in before..<commands.len: commands.pop()
+				return false
+		return true
+
+	fn project(first: u32, edit words: Slice[u64]) -> bool:
+		facets fuel
+		if frame.scene==0 or words.len%7!=0: return false
+		if first>commands.len or words.len/7>commands.len-first: return false
+		for i in 0..<words.len/7:
+			let j=i*7
+			let item=commands.at(first+i)
+			words[j]=as_u64(item.op)
+			words[j+1]=item.a
+			words[j+2]=item.b
+			words[j+3]=item.c
+			words[j+4]=item.d
+			words[j+5]=item.e
+			words[j+6]=item.f
+		return true
+
+	fn stage_text(bytes: Slice[u8]) -> bool:
+		facets fuel
+		if frame.scene==0: return false
+		let before=messages.len
+		for i in 0..<bytes.len:
+			if not messages.push(bytes[i]):
+				for j in before..<messages.len: messages.pop()
+				return false
+		return true
+
+	fn text(first: u32, edit bytes: Slice[u8]) -> bool:
+		facets fuel
+		if frame.scene==0 or first>messages.len or bytes.len>messages.len-first: return false
+		for i in 0..<bytes.len: bytes[i]=messages.at(first+i)
+		return true
+
+
+	fn open(worker, identity: u64) -> bool:
+		facets fuel
+		if worker==0 or draw.worker!=0: return false
+		for i in counters.len..<5:
+			if not counters.push(0): return false
+		let session=AppleSession(identity:, generation: worker, engine: worker, retention: 0, settler: 0, error: 0, output: 0, clock: 0, window: 0, drawing: worker, modules: 0)
+		if not apple_shared_session_open(edit rows: sessions, item: session): return false
+		draw.worker=worker
+		return true
+
+	fn extend(ids: Slice[u64]) -> bool:
+		facets fuel
+		if draw.worker==0: return false
+		return apple_shared_retire_extend(edit drawing: draw, edit rows: queue, ids:)
+
+	fn count() -> u32:
+		return draw.retirements
+
+	fn front() -> u64:
+		if queue.len==0: return 0
+		return apple_shared_retire_front(rows: queue)
+
+	fn post(recorder: u64, status: u32) -> i32:
+		facets fuel
+		return apple_shared_retire_post(edit drawing: draw, edit rows: queue, recorder:, status:)
+
+	fn publish(session, revision, generation, token: u64) -> bool:
+		facets fuel
+		if apple_shared_session_find(rows: sessions, identity: session, generation: draw.worker)==sessions.len: return false
+		if token==0: return false
+		issued=AppleRevision(session:, generation:, revision:, handle: token)
+		draw.pending_ack=token
+		return true
+
+	fn check(session, revision, generation: u64) -> u32:
+		if draw.pending_ack==0: return 1
+		if session!=issued.session or revision!=issued.revision or generation!=issued.generation: return 2
+		return 0
+
+	fn settle(accepted: bool) -> bool:
+		if not accepted: return false
+		return apple_shared_frame_settle(edit owner: draw, token: issued.handle)
+
+	fn charge(index: u32, n: u64, wrap: bool) -> bool:
+		if index>=counters.len: return false
+		let value=counters.at(index)
+		let sum_value=value+%n
+		if sum_value<value:
+			// The host may unwind on overflow. A later pump can start
+			// immediately. Only the wrapping retry resumes this effect.
+			if not wrap:
+				pending.operation=0
+				return false
+			if index==0: pending.operation=506
+			if index==1: pending.operation=500
+		counters[index]=sum_value
+		return true
+
+	fn work(edit values: Slice[u64]) -> bool:
+		facets fuel
+		if values.len<5 or counters.len!=5: return false
+		for i in 0..<5: values[i]=counters.at(i)
+		return true
+
+	fn close() -> bool:
+		facets fuel
+		if sessions.len==0: return false
+		var item=sessions.at(0)
+		let identity=item.identity
+		if not apple_shared_session_take(edit rows: sessions, identity:, generation: draw.worker, edit detached: item): return false
+		draw.worker=0
+		return true
+
+	// A detached frame has a separate owner. It outlives the session,
+	// including after another revision replaces the pending acknowledgement.
+	fn lend(session, revision, generation, handle: u64, whole, only: bool) -> bool:
+		facets fuel
+		if frame.scene!=0: return false
+		let item=AppleRevision(session:, generation:, revision:, handle:)
+		if not apple_shared_revision_lend(edit rows: loans, item:): return false
+		frame=apple_shared_frame_begin(rows:, scene: handle, whole:, only:)
+		return true
+
+	// The portable publisher already committed the command and diagnostic
+	// slabs. Store their ranges alongside the exact metadata bits.
+	fn store(words: Slice[u64]) -> bool:
+		facets fuel
+		if frame.scene==0 or words.len!=12: return false
+		for i in 0..<12:
+			if i!=6 and words[i]>4294967295: return false
+		let first=as_u32(words[8])
+		let count=as_u32(words[9])
+		let start=as_u32(words[10])
+		let len=as_u32(words[11])
+		if first>commands.len or count!=commands.len-first: return false
+		var prior=0
+		if rows.len!=0:
+			let previous=rows.at(rows.len-1)
+			prior=previous.first+previous.count
+		if first!=prior: return false
+		if start>messages.len or len!=messages.len-start: return false
+		var offset=0
+		if spans.len!=0:
+			let last=spans.at(spans.len-1)
+			offset=last.start+last.len
+		if start!=offset: return false
+		if len!=0 and count!=0: return false
+		let meta=AppleRowInfo(node: as_u32(words[0]), generation: as_u32(words[1]), x: as_u32(words[2]), y: as_u32(words[3]), width: as_u32(words[4]), height: as_u32(words[5]), scale: words[6], reset: as_u32(words[7]))
+		var error=0
+		if len!=0: error=spans.len+1
+		if not spans.push(AppleSpan(start:, len:)): return false
+		if not apple_shared_frame_append(edit frame:, edit rows:, commands:, meta:, first:, error:):
+			spans.pop()
+			return false
+		return true
+
+	fn scene(session, revision, generation, handle: u64) -> i64:
+		facets fuel
+		let item=AppleRevision(session:, generation:, revision:, handle:)
+		if not apple_shared_revision_live(rows: loans, item:): return -1
+		return as_i64(frame.count)*2+as_i64(frame.drawing_only)
+
+	fn read(index: u32, edit words: Slice[u64]) -> bool:
+		facets fuel
+		if index>=frame.count or words.len<12: return false
+		let i=frame.first+index
+		let row=rows.at(i)
+		let span=spans.at(i)
+		words[0]=as_u64(row.meta.node)
+		words[1]=as_u64(row.meta.generation)
+		words[2]=as_u64(row.meta.x)
+		words[3]=as_u64(row.meta.y)
+		words[4]=as_u64(row.meta.width)
+		words[5]=as_u64(row.meta.height)
+		words[6]=row.meta.scale
+		words[7]=as_u64(row.meta.reset)
+		words[8]=as_u64(row.first)
+		words[9]=as_u64(row.count)
+		words[10]=as_u64(span.start)
+		words[11]=as_u64(span.len)
+		return true
+
+	fn release(session, revision, generation, handle: u64) -> bool:
+		facets fuel
+		let item=AppleRevision(session:, generation:, revision:, handle:)
+		if not apple_shared_revision_drop(edit rows: loans, item:): return false
+		for i in 0..<rows.len:
+			rows.pop()
+			spans.pop()
+		for i in 0..<commands.len: commands.pop()
+		for i in 0..<messages.len: messages.pop()
+		frame.scene=0
+		frame.count=0
+		return true
+
+	// Verdict follows exact_model's fieldless discriminants. Only foreign
+	// error text and the borrowed surface spelling come from the caller.
+	fn message(kind, verdict: u32, value: Slice[u8], edit dst: Slice[u8]) -> u64:
+		facets fuel
+		var pos: u64=0
+		if kind==4:
+			pos=num_bytes(edit dst:, pos:, s: b"UIKit cannot present Canvas surface `")
+			pos=num_bytes(edit dst:, pos:, s: value)
+			return num_bytes(edit dst:, pos:, s: b"`; register its 2D drawer and rebuild")
+		if kind==5:
+			pos=num_bytes(edit dst:, pos:, s: b"read canvas-drawers.json: ")
+			pos=num_bytes(edit dst:, pos:, s: value)
+			return num_bytes(edit dst:, pos:, s: b"; rebuild the app")
+		if kind==6: return num_bytes(edit dst:, pos:, s: b"no Canvas publication awaits presentation")
+		if kind==7: return num_bytes(edit dst:, pos:, s: b"the Canvas acknowledgement names a different scene")
+		if kind==8: return num_bytes(edit dst:, pos:, s: b"the drawing worker stopped")
+		if kind==9: return num_bytes(edit dst:, pos:, s: b"the canvas host needs an app bundle")
+		if kind>3 or verdict>21: return 0
+		if kind==0: pos=num_bytes(edit dst:, pos:, s: b"turn ")
+		if kind==1: pos=num_bytes(edit dst:, pos:, s: b"shown input ")
+		if kind==2: pos=num_bytes(edit dst:, pos:, s: b"image size ")
+		if kind==3: pos=num_bytes(edit dst:, pos:, s: b"Canvas presentation ")
+		if verdict==0: pos=num_bytes(edit dst:, pos:, s: b"Accepted")
+		if verdict==1: pos=num_bytes(edit dst:, pos:, s: b"Queued")
+		if verdict==2: pos=num_bytes(edit dst:, pos:, s: b"Idle")
+		if verdict==3: pos=num_bytes(edit dst:, pos:, s: b"Delayed")
+		if verdict==4: pos=num_bytes(edit dst:, pos:, s: b"Dropped")
+		if verdict==5: pos=num_bytes(edit dst:, pos:, s: b"WrongSession")
+		if verdict==6: pos=num_bytes(edit dst:, pos:, s: b"StaleGeneration")
+		if verdict==7: pos=num_bytes(edit dst:, pos:, s: b"Suspended")
+		if verdict==8: pos=num_bytes(edit dst:, pos:, s: b"OwnerGone")
+		if verdict==9: pos=num_bytes(edit dst:, pos:, s: b"OwnerPaused")
+		if verdict==10: pos=num_bytes(edit dst:, pos:, s: b"OwnerInactive")
+		if verdict==11: pos=num_bytes(edit dst:, pos:, s: b"UnknownCapability")
+		if verdict==12: pos=num_bytes(edit dst:, pos:, s: b"Consumed")
+		if verdict==13: pos=num_bytes(edit dst:, pos:, s: b"OutOfOrder")
+		if verdict==14: pos=num_bytes(edit dst:, pos:, s: b"Cancelled")
+		if verdict==15: pos=num_bytes(edit dst:, pos:, s: b"CommitRefused")
+		if verdict==16: pos=num_bytes(edit dst:, pos:, s: b"AppRefused")
+		if verdict==17: pos=num_bytes(edit dst:, pos:, s: b"Ended")
+		if verdict==18: pos=num_bytes(edit dst:, pos:, s: b"NotEnded")
+		if verdict==19: pos=num_bytes(edit dst:, pos:, s: b"InvalidOwner")
+		if verdict==20: pos=num_bytes(edit dst:, pos:, s: b"QueueFull")
+		if verdict==21: pos=num_bytes(edit dst:, pos:, s: b"ReplyRefused")
+		if kind==0: return num_bytes(edit dst:, pos:, s: b"; inspect the engine record")
+		if kind==1: return num_bytes(edit dst:, pos:, s: b"; inspect the event record")
+		if kind==2: return num_bytes(edit dst:, pos:, s: b"; report dimensions for the shown source")
+		return num_bytes(edit dst:, pos:, s: b"; settle the current frame")

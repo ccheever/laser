@@ -1,0 +1,22 @@
+
+pub fn test_web_publication_route_css_parts() -> bool:
+	var d: FixedArray[u8, 256]=fixed_new()
+	let want=b"rootLAYsplitFONThtml{color-scheme:dark}"
+	for n in 0..<want.len:
+		if web_publication_route_css(root: b"root", layout: b"LAY", split: b"split", fonts: b"FONT", scheme: b"dark", covered: true, tabpanel: true, has_scheme: true, edit dst: d.as_mut_slice().take_mut(n))!= -1: return false
+	if web_publication_route_css(root: b"root", layout: b"LAY", split: b"split", fonts: b"FONT", scheme: b"dark", covered: true, tabpanel: true, has_scheme: true, edit dst: d.as_mut_slice().take_mut(want.len))!=as_i64(want.len) or not d.as_slice().eq_at(0,want): return false
+	let cover=b"[data-route-pane][inert]{visibility:hidden}"
+	if web_publication_route_css(root: b"", layout: b"", split: b"", fonts: b"", scheme: b"dark", covered: true, tabpanel: false, has_scheme: false, edit dst: d.as_mut_slice().take_mut(cover.len-1))!= -1: return false
+	if web_publication_route_css(root: b"", layout: b"", split: b"", fonts: b"", scheme: b"dark", covered: true, tabpanel: false, has_scheme: false, edit dst: d.as_mut_slice())!=as_i64(cover.len) or not d.as_slice().eq_at(0,cover): return false
+	let with_tabs=b"[data-route-pane][inert]{visibility:hidden}[role=tabpanel]:has(>[data-route-pane][inert]):not(:has(>[data-route-pane]:not([inert]))){pointer-events:none}html{color-scheme:}"
+	if web_publication_route_css(root: b"", layout: b"", split: b"", fonts: b"", scheme: b"", covered: true, tabpanel: true, has_scheme: true, edit dst: d.as_mut_slice())!=as_i64(with_tabs.len) or not d.as_slice().eq_at(0,with_tabs): return false
+	return web_publication_route_css(root: b"", layout: b"", split: b"", fonts: b"", scheme: b"dark", covered: false, tabpanel: true, has_scheme: false, edit dst: d.as_mut_slice())==0
+
+pub fn test_web_publication_route_css_invalid() -> bool:
+	var d: FixedArray[u8, 32]=fixed_new()
+	if web_publication_route_css(root: b"\xff", layout: b"", split: b"", fonts: b"", scheme: b"", covered: false, tabpanel: false, has_scheme: true, edit dst: d.as_mut_slice())!= -2: return false
+	if web_publication_route_css(root: b"", layout: b"\xff", split: b"", fonts: b"", scheme: b"", covered: false, tabpanel: false, has_scheme: true, edit dst: d.as_mut_slice())!= -2: return false
+	if web_publication_route_css(root: b"", layout: b"", split: b"\xff", fonts: b"", scheme: b"", covered: false, tabpanel: false, has_scheme: true, edit dst: d.as_mut_slice())!= -2: return false
+	if web_publication_route_css(root: b"", layout: b"", split: b"", fonts: b"\xff", scheme: b"", covered: false, tabpanel: false, has_scheme: true, edit dst: d.as_mut_slice())!= -2: return false
+	if web_publication_route_css(root: b"", layout: b"", split: b"", fonts: b"", scheme: b"\xff", covered: false, tabpanel: false, has_scheme: true, edit dst: d.as_mut_slice())!= -2: return false
+	return true

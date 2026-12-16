@@ -1,23 +1,29 @@
 {
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "188edfbe1ee7b6a7431f3b819ae9c5719d3f175851bedd9ead837aa2aa796b68",
-  "library_sha256": "5d8b28bd4f6d067bab8fe24bd894f1b90131ec2472e39814d2f8fb8c47733c7d",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "06792bc5f2a78db8deb989e60d9c2e0445659e755d7ba5d032590d9f66befbfb",
+  "library_sha256": "d93e112a0c47892061a4752d5d5e9d9058d426961025594450799226c2b5bf6e",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
-    "approved": 364,
-    "residual": 247,
+    "approved": 388,
+    "residual": 262,
     "commands": [
+      "python3 ../../base/refresh.py vendor/base",
       "$LASER build $BUILD/writer.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/libpw.a"
     ]
   },
   "rung2": {
     "commands": [
       "cargo test --locked --offline --release -p exact-partition-writer --lib -- --include-ignored --test-threads=2",
+      "cargo rustc --release --locked --offline -p exact-partition-writer --example pw_bytes -- -L $BUILD",
+      "$CARGO_TARGET_DIR/release/examples/pw_bytes",
       "$LASER test $BUILD/replay.lsrk",
       "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/pw.wasm",
       "node oracle/wasm.js $BUILD/pw.wasm",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
+      "$LASER test $BUILD/fault.lsrk",
       "$LASER test $BUILD/fault.lsrk",
       "$LASER test $BUILD/fault.lsrk",
       "$LASER test $BUILD/fault.lsrk",
@@ -40,14 +46,25 @@
       "ignored": 0,
       "suites": [
         230
+      ],
+      "probes": 7
+    },
+    "capture": "fresh",
+    "generated": {
+      "cases_per_entry": 1000000,
+      "invalid_utf8": 566073,
+      "entries": [
+        "pw_collection",
+        "pw_same",
+        "pw_rows",
+        "pw_feed"
       ]
     },
-    "capture": "separate Rust run",
     "observed": {
       "load": 934,
       "admit": 30,
       "door": 7,
-      "queue": 94,
+      "queue": 92,
       "post": 48,
       "step": 591,
       "failure": 9,
@@ -67,9 +84,9 @@
       "message": 14,
       "misuse": 1
     },
-    "tests": 44,
-    "wasm": 44,
-    "refused": 16,
+    "tests": 47,
+    "wasm": 47,
+    "refused": 19,
     "changes": [
       [
         "id>1 and x[6]",
@@ -116,8 +133,8 @@
         "if rc==1: return rc"
       ],
       [
-        "q[16]+=1",
-        "q[16]+=2"
+        "q[16]=q[16]+%1",
+        "q[16]=q[16]+%2"
       ],
       [
         "if result==1: return 7",
@@ -134,8 +151,22 @@
       [
         "completion==2 or completion==3",
         "completion==2 and completion==3"
+      ],
+      [
+        "if used>=56:",
+        "if used>56:"
+      ],
+      [
+        "if q[16]==4294967295:",
+        "if q[16]==4294967294:"
+      ],
+      [
+        "completion==5: return 6",
+        "completion==5: return 5"
       ]
-    ]
+    ],
+    "wasm_approved": 911,
+    "wasm_residual": 436
   },
   "rung3": {
     "unchanged_test_files": 22,
@@ -148,9 +179,10 @@
         3
       ],
       "linked_functions": {
-        "unittests src/lib.rs": 88,
-        "tests/device_host.rs": 88
-      }
+        "unittests src/lib.rs": 89,
+        "tests/device_host.rs": 89
+      },
+      "runtime_entries": 73
     },
     "exact-origin-start": {
       "passed": 45,
@@ -162,14 +194,102 @@
         0
       ],
       "linked_functions": {
-        "tests/flat_link.rs": 88,
-        "tests/start/main.rs": 88
-      }
+        "tests/flat_link.rs": 89,
+        "tests/start/main.rs": 89
+      },
+      "runtime_entries": 60
     },
+    "platform_exclusions": [],
+    "guard": "[Read(Err(NotOpen)), Opened(Ok(OriginHead { seq: 0, last_op: None })), Read(Err(InvalidWindow(Span))), Read(Err(Store(ReopenStore))), Paged(Err(Replace(Store(StatePrecondition)))), Replaced(Err(Store(WrongPage)))] [true, false]",
     "device_runs": 2,
+    "missing_argument_panics": 2,
     "extended": 20,
+    "calls": {
+      "observed": [
+        "pw_access",
+        "pw_ack",
+        "pw_admission",
+        "pw_admit",
+        "pw_advance",
+        "pw_after",
+        "pw_batch",
+        "pw_batch_request",
+        "pw_cancel",
+        "pw_checked",
+        "pw_close",
+        "pw_closing",
+        "pw_collection",
+        "pw_committed",
+        "pw_confirm",
+        "pw_count",
+        "pw_device",
+        "pw_device_schema",
+        "pw_discarded",
+        "pw_dispatch",
+        "pw_door",
+        "pw_ended",
+        "pw_epoch",
+        "pw_feed",
+        "pw_fenced",
+        "pw_find_source",
+        "pw_finish",
+        "pw_finish_page",
+        "pw_first",
+        "pw_grant_number",
+        "pw_handoff",
+        "pw_idle",
+        "pw_inbox",
+        "pw_is_served",
+        "pw_join",
+        "pw_kind",
+        "pw_launch",
+        "pw_layout",
+        "pw_limit",
+        "pw_message",
+        "pw_next",
+        "pw_observers",
+        "pw_online",
+        "pw_open_error",
+        "pw_opened",
+        "pw_origin",
+        "pw_page_error",
+        "pw_pages",
+        "pw_park",
+        "pw_passing",
+        "pw_place",
+        "pw_port",
+        "pw_positions",
+        "pw_post",
+        "pw_prepare",
+        "pw_ranked",
+        "pw_ranked_slot",
+        "pw_recover",
+        "pw_release",
+        "pw_reopen",
+        "pw_report",
+        "pw_rest",
+        "pw_retired",
+        "pw_run",
+        "pw_same",
+        "pw_select",
+        "pw_settle",
+        "pw_slot",
+        "pw_start",
+        "pw_step",
+        "pw_stopping",
+        "pw_take",
+        "pw_terminate",
+        "pw_view",
+        "pw_wait",
+        "pw_wake",
+        "pw_writer_epoch"
+      ],
+      "early_returns_refused": 77
+    },
     "commands": [
       "cargo run --offline --locked -p exact-partition-writer --example device_worker -- $FRESH/notes",
+      "cargo run --offline --locked -p exact-partition-writer --example device_worker --",
+      "cargo test --locked --offline -p exact-partition-writer --lib -- --exact pw_guard_probe (stock)",
       "cargo test --locked --offline -p exact-partition-writer -- --test-threads=2",
       "nm -p <exact-partition-writer unittests src/lib.rs>",
       "nm -p <exact-partition-writer tests/device_host.rs>",
@@ -177,7 +297,13 @@
       "nm -p <exact-origin-start tests/flat_link.rs>",
       "nm -p <exact-origin-start tests/start/main.rs>",
       "cargo run --offline --locked -p exact-partition-writer --example device_worker -- $FRESH/notes",
-      "cargo test --locked --offline --release -p exact-partition-writer --lib -- --ignored --test-threads=2"
+      "cargo run --offline --locked -p exact-partition-writer --example device_worker --",
+      "cargo test --locked --offline -p exact-partition-writer --lib -- --exact pw_guard_probe (k)",
+      "cargo test --locked --offline --release -p exact-partition-writer --lib -- --ignored --test-threads=2",
+      "rustc --edition=2021 --test $BUILD/normal/challenge.rs -L $BUILD -l static=pw -o $BUILD/normal/challenge",
+      "$BUILD/normal/challenge --test-threads=1",
+      "rustc --edition=2021 --test $BUILD/skipped/challenge.rs -L $BUILD -l static=pw -o $BUILD/skipped/challenge",
+      "$BUILD/skipped/challenge --test-threads=1"
     ]
   }
 }

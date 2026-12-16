@@ -1,0 +1,68 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "before": "b5857d448f API and policy adapters with original Rust closure",
+  "after": "2995d1ca73 API, policy and Oxc query adapters",
+  "packages": {
+    "exact-web-bake": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-bake",
+      "before": {
+        "suites": 5,
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "refusals_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "after": {
+        "suites": 5,
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "refusals_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "added": [],
+      "removed": [],
+      "message_changed": []
+    },
+    "exact-web-routes-check": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+      "before": {
+        "suites": 1,
+        "passed": 84,
+        "failed": 7,
+        "ignored": 21,
+        "refusals_sha256": "38f8156b804271c013dee511ad1e6b43fcdea541a618b0bdb14e1cc9c7c6f80c"
+      },
+      "after": {
+        "suites": 1,
+        "passed": 84,
+        "failed": 7,
+        "ignored": 21,
+        "refusals_sha256": "38f8156b804271c013dee511ad1e6b43fcdea541a618b0bdb14e1cc9c7c6f80c"
+      },
+      "added": [],
+      "removed": [],
+      "message_changed": []
+    },
+    "exact-static-web": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
+      "before": {
+        "suites": 88,
+        "passed": 1037,
+        "failed": 47,
+        "ignored": 250,
+        "refusals_sha256": "6a0213fa4a990bb6484858c4b708190d7e5eb6446dccd6b985f7c9ec1b850099"
+      },
+      "after": {
+        "suites": 88,
+        "passed": 1037,
+        "failed": 47,
+        "ignored": 250,
+        "refusals_sha256": "6a0213fa4a990bb6484858c4b708190d7e5eb6446dccd6b985f7c9ec1b850099"
+      },
+      "added": [],
+      "removed": [],
+      "message_changed": []
+    }
+  }
+}

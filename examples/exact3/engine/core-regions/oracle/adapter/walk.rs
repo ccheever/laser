@@ -10,7 +10,7 @@
             let words=if spill.is_empty(){&mut inline[..]}else{&mut spill[..]};
             let op=regions_k::ffi::cr_walk(words,event,child,count,initial).unwrap();
             match op{
-                0=>{RESTORE break;}
+                0=>{break;}
                 1=>{}
                 2=>{
                     let node=parents.pop().unwrap();
@@ -28,7 +28,6 @@
                 }
                 _=>unreachable!()
             }
-            UPDATE
             let level=words[0] as usize;
             let offset=2+4*level;
             let at=if level==0{root}else{Group::Node(words[offset])};

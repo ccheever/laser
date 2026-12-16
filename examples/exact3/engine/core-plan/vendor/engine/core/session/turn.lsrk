@@ -1,0 +1,66 @@
+// The turn's gates and verdicts (src/lib.rs `CoreSession::run`, `run_open`,
+// `prepare`; src/stepped.rs `run_async`; src/document.rs `enter`,
+// `optional_binding`). The session's subsystems stay where their groups
+// put them; K decides whether a turn may open, which epoch it publishes,
+// whether its effects fit, how a removed row retires and what a refused
+// completion becomes.
+
+// A turn is refused while another holds the writer.
+const CORE_TURN_BUSY: u32=1
+// A removed row a reader can still see is quarantined, else recycled.
+const CORE_TURN_RECYCLE: u32=0
+const CORE_TURN_QUARANTINE: u32=1
+
+// Admit a turn: CORE_OK and res[0] the epoch it publishes at (the head's
+// next); CORE_TURN_BUSY where a writer is open, CORE_INVALID_PHASE where a
+// document is open, CORE_RESOURCE_EXHAUSTED where the epoch would
+// overflow, in that order.
+@export_abi
+pub fn core_turn_admit(writer, document: bool, epoch: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc
+	if res.len<1: return CORE_OUT_OF_BOUNDS
+	if writer: return CORE_TURN_BUSY
+	if document: return CORE_INVALID_PHASE
+	if epoch==0xffffffffffffffff: return CORE_RESOURCE_EXHAUSTED
+	res[0]=epoch+1
+	return CORE_OK
+
+// Whether a turn's `added` effects fit beside the `held` ones under the
+// session's limit: CORE_ALLOCATION_REFUSED where they do not.
+@export_abi
+pub fn core_turn_effects(held, added, limit: u64) -> u32:
+	facets no_gc
+	if held>0xffffffffffffffff-added: return CORE_ALLOCATION_REFUSED
+	if held+added>limit: return CORE_ALLOCATION_REFUSED
+	return CORE_OK
+
+// What a turn's refused completion becomes: a door's verdict a stale
+// scope, anything else exhaustion.
+@export_abi
+pub fn core_turn_finish_fault(door: bool) -> u32:
+	facets no_gc
+	if door: return CORE_STALE_SCOPE
+	return CORE_RESOURCE_EXHAUSTED
+
+// How a removed row retires.
+@export_abi
+pub fn core_turn_retire(visible: bool) -> u32:
+	facets no_gc
+	if visible: return CORE_TURN_QUARANTINE
+	return CORE_TURN_RECYCLE
+
+// Whether a document may open at a root whose layout parent is `parent`
+// while `open` is (packed slots, 0 for none): one opens at the top, or
+// nested directly under the open one. CORE_INVALID_PHASE otherwise.
+@export_abi
+pub fn core_document_enter(open, parent: u64) -> u32:
+	facets no_gc
+	if open!=0 and parent!=open: return CORE_INVALID_PHASE
+	return CORE_OK
+
+// Whether a document's refused binding read is no value rather than the
+// turn's verdict: a division by zero, a read out of bounds or an overflow.
+@export_abi
+pub fn core_document_optional(code: u32) -> bool:
+	facets no_gc
+	return code==CORE_DIV_BY_ZERO or code==CORE_OUT_OF_BOUNDS or code==CORE_INTEGER_OVERFLOW

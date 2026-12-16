@@ -21,6 +21,24 @@ fn fit() {
             checks += 1;
         }
     }
+    let edges = [
+        -0.0,
+        0.0,
+        f64::NEG_INFINITY,
+        f64::INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+        -f64::from_bits(1),
+    ];
+    for offer in edges {
+        for used in edges {
+            assert_eq!(
+                k::balance_fits(used, offer).unwrap(),
+                exact_layout_unit::fits(used, offer)
+            );
+            checks += 1;
+        }
+    }
     println!("{checks} fit checks passed");
 }
 
@@ -58,6 +76,8 @@ impl Observer {
             4 => -0.,
             5 => 7.015625,
             6 => 7.015625f64.next_up(),
+            7 => f64::from_bits(1),
+            8 => -f64::from_bits(1),
             _ => (j - i) as f64 + (key % 63) as f64 / 64.,
         })
     }
@@ -367,11 +387,16 @@ fn main() {
             edge,
             edge.next_up(),
             0.,
+            -0.,
+            f64::NEG_INFINITY,
+            f64::from_bits(1),
+            -f64::from_bits(1),
             f64::INFINITY,
             f64::NAN,
             f64::MAX,
         ] {
             choose(&[value; 25], &[3, 4], raw, true);
+            choose(&[0., value, 2., 3., 4.], &[3, 4], raw, false);
         }
     }
     let mut polls = schedule(1, &[], 0, 0, None)

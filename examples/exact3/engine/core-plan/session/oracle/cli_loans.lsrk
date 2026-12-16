@@ -1,0 +1,18 @@
+from "types.lsrk" import CpAdmissionSite
+from "refusal_types.lsrk" import CpRefusal
+from "refusals.lsrk" import cp_admission_site, cp_refusal_set, cp_refusal_add, cp_refusal_next, cp_refusal_site
+from "records.lsrk" import PlanBytes, PlanTable, PlanText, PlanHeader, PlanCodecView, PlanCodeError, PlanError, PlanHandlersRow, PlanEventKind, PlanRange
+from "plan.lsrk" import plan_open
+from "admission_plan_types.lsrk" import CpAdmissionPlan
+from "admission_plan.lsrk" import cp_admission_plan, cp_admission_node, cp_admission_handler
+
+fn cp_cli_open(data: Slice[u8], edit tables: Arena[PlanTable], edit cells: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	let empty=PlanText(offset: 0, len: 0, lent: true)
+	let header=PlanHeader(kernel_schema_digest: 0, compiler_identity: 0, app_id: empty, router: 0, locale: 0, format: 0, snapshot_entry: empty, surface: empty, snapshot_refresh: 0)
+	let bytes=PlanBytes(offset: 0, len: 0)
+	var view=PlanCodecView(header:, code: bytes, bytes:)
+	var spans: Arena[PlanText]=arena_new(0)
+	var scratch: FixedArray[u32,2048]=fixed_new()
+	let error=plan_open(data:, mode: 0, entry: b"", edit view:, edit spans:, edit tables:, edit cells:, edit scratch: scratch.as_mut_slice())
+	return error.tag==0

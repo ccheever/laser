@@ -1,0 +1,23 @@
+@export_abi
+pub fn test_ah_cue_order() -> bool:
+	facets fuel
+	var st: FixedArray[u64,14]=fixed_new()
+	var dst: FixedArray[u64,4]=fixed_new()
+	var short: FixedArray[u64,3]=fixed_new()
+	for i in 0..<4:
+		if not ah_cue_post(edit st:st.as_mut_slice(),node:as_u64(i)+5,kind:i): return false
+	if st[0]!=4 or st[2]!=2 or st[3]!=5 or st[12]!=8: return false
+	if ah_cue_post(edit st:st.as_mut_slice(),node:2,kind:1): return false
+	if ah_cue_take(edit st:st.as_mut_slice(),edit dst:short.as_mut_slice())!=-1 or st[0]!=4: return false
+	if ah_cue_take(edit st:st.as_mut_slice(),edit dst:dst.as_mut_slice())!=4 or st[0]!=0: return false
+	if dst[0]!=0 or dst[1]!=1 or dst[2]!=2 or dst[3]!=3: return false
+	if ah_cue_post(edit st:st.as_mut_slice(),node:1,kind:4): return false
+	return ah_cue_take(edit st:st.as_mut_slice(),edit dst:dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_ah_cue_bounds() -> bool:
+	let empty=ah_cue_create()
+	if empty.op!=14 or empty.node!=0: return false
+	if ah_event_space(count:0)!=5 or ah_event_space(count:1)!=8: return false
+	if ah_event_space(count:1431655763)!=0xfffffffe: return false
+	return ah_event_space(count:1431655764)==0xffffffffffffffff

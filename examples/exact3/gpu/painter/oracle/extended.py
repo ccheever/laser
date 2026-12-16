@@ -11,7 +11,7 @@ def check(s,r,target,run,test,e,laser,math_deps):
         totals[name]=e['runs'][-1]['passed']
     e['boundaries']=totals
     portable={}
-    for name in ('color','inbox','cache','journal'):
+    for name in ('color','inbox','cache','journal','raster'):
         unit='boundary_'+name
         run(laser,'build',s/(unit+'.lsrk'),'--release','--lean','--target=wasm32','-o',s/(unit+'.wasm'))
         run('node','oracle/engine_wasm.js',totals[name],unit)
@@ -37,7 +37,15 @@ def check(s,r,target,run,test,e,laser,math_deps):
                               ('blur','if not gp_image_fits(width:,height:):','if false:'),
                               ('blur','gp_max(a: w, b: h)>4294967295-2*r','false'),
                               ('path','item.depth>=18','item.depth>=17'),
-                              ('resources','offset>4294967295-base','false and offset>4294967295-base')]):
+                              ('resources','offset>4294967295-base','false and offset>4294967295-base'),
+                              ('raster','if a==b: return f32_to_bits(a)>f32_to_bits(b)','if a==b: return false'),
+                              ('raster','checked and width>4294967295-sx','checked and width>=4294967295-sx'),
+                              ('raster','let end=sx+%width','let end=sx+width'),
+                              ('raster','let size=n-half','let size=half'),
+                              ('raster','sy==y and end<=x','sy==y and end<x'),
+                              ('cache','by: as_u32((bearing>>16)&65535)','by: as_u32(bearing&65535)'),
+                              ('inbox','rows[index]=row','rows[0]=row'),
+                              ('journal','tiles[count]=row','tiles[count]=input')]):
         body,_=boundaries.cases(name)
         assert before in body
         test(body.replace(before,after,1),f'audit_seed_{name}_{index}',True)

@@ -1,6 +1,8 @@
 # Run in a subshell to isolate Cargo environment changes.
 (
 dir="$src/oracle/adapter"
+export PORT_CASES="$src/oracle/regressions.rs" PORT_ANSWERS="$work/answers.txt"
+"$work/check" contracts > "$PORT_ANSWERS"
 export CARGO_TARGET_DIR="$work/target" CARGO_PROFILE_TEST_DEBUG=0
 cd "$RUST_TREE"
 python3 "$src/oracle/workspace.py" overlay

@@ -1,0 +1,143 @@
+// Resolve both spellings in one walk of the kernel schema. An explicit
+// alias or system colour wins over any earlier bare Exact role.
+fn cl_design_web(row: u32, name: Slice[u8], system: bool) -> bool:
+  if system: return cl_same(a: name,b: b"AccentColor") or cl_same(a: name,b: b"LinkText")
+  return sc_is(p: sc_child(p: row,i: 2), s: b"@tint")
+
+fn cl_design_accent_ink(input: Slice[u8]) -> bool:
+  let expected=b"var(--exact-accent-text,accentcolortext)"
+  var i: u32=0
+  var skip: u32=0
+  for j in 0..<input.len:
+    if j<skip: continue
+    let width=sc_ws_width(s: input,i: j)
+    if width>0:
+      skip=j+width
+      continue
+    if i==expected.len or sc_lower(input[j])!=expected[i]: return false
+    i+=1
+  return i==expected.len
+
+// Recognize the wrapper even for an empty payload. It cannot fall
+// through as a lookup for the role named "accent".
+fn cl_design_accent_wrapper(s: Slice[u8]) -> bool:
+  return s.len>=20 and s[s.len-1]==41 and ks_word(text: s,first: 0,end: 19,pattern: b"var(--exact-accent,")
+
+fn cl_design_role(input: Slice[u8], bare: bool) -> u32:
+  let t=sc_trim(input)
+  let s=input.tail(t.a).take(t.b-t.a)
+  if cl_design_accent_wrapper(s):
+    let body=s.tail(19).take(s.len-20)
+    let inner=sc_trim(body)
+    return cl_design_match(text: body.tail(inner.a).take(inner.b-inner.a),bare: false,accent: true)
+  else if cl_design_accent_ink(s):
+    return cl_design_match(text: b"AccentColorText",bare: false,accent: false)
+  return cl_design_match(text: s, bare: bare and t.a==0,accent: false)
+
+fn cl_design_match(text: Slice[u8], bare, accent: bool) -> u32:
+  var start: u32=0
+  var end=text.len
+  let variable=ks_word(text: text, first: 0, end: 12, pattern: b"var(--exact-")
+  let prefixed=ks_word(text: text, first: 0, end: 7, pattern: b"-exact-")
+  if variable:
+    for j in 12..<text.len:
+      if text[j]==44 or text[j]==41:
+        end=j
+        break
+    if end==text.len: return CL_NONE
+    start=12
+  else if prefixed:
+    start=7
+  let target=text.tail(start).take(end-start)
+  var fallback=CL_NONE
+  let colors=sc_group(b"colors")
+  for i in 0..<sc_len(colors):
+    let row=sc_child(p: colors,i:)
+    let name_pos=sc_child(p: row,i: 0)
+    let name=SC_ROM.tail(name_pos+5).take(sc_len(name_pos))
+    let system=name.len>0 and name[0]>=65 and name[0]<=90
+    let same=sc_ci(a: name,b: target)
+    var found=false
+    if prefixed or variable:
+      found=same and (not system or (variable and cl_design_web(row:, name:, system:)))
+    else:
+      let alias_pos=sc_child(p: row,i: 1)
+      let alias=SC_ROM.tail(alias_pos+5).take(sc_len(alias_pos))
+      found=(system and same) or (alias.len>0 and sc_ci(a: alias, b: target))
+      if same and not system and bare and fallback==CL_NONE: fallback=i
+    if found:
+      if accent and not cl_design_web(row:, name:, system:): return CL_NONE
+      return i
+  return fallback
+
+// High word is role ID and low word is canonical byte count. Missing
+// names and invalid storage have distinct results.
+@export_abi
+pub fn cl_theme_role_named(name: Slice[u8], edit dst: Slice[u8]) -> u64:
+  if not cl_text(name): return 0xffffffffffffffff
+  let id=cl_design_role(input: name,bare: name.len>0 and name[0]!=45)
+  if id==CL_NONE: return 0xffffffff00000000
+  let word_pos=sc_child(p: sc_row(key: b"colors",i: id),i: 0)
+  let word=SC_ROM.tail(word_pos+5).take(sc_len(word_pos))
+  var n: u32=0
+  if word.len==0 or word[0]<65 or word[0]>90: n=cl_put(edit dst:,pos: 0,part: b"-exact-")
+  n=cl_put(edit dst:,pos: n,part: word)
+  if n==CL_NONE: return 0xffffffffffffffff
+  return (as_u64(id)<<32)|as_u64(n)
+
+const CL_DESIGN_RESERVED: Slice[u8]=b"none auto to top bottom left right center at inset circle ellipse closest-side closest-corner farthest-side farthest-corner repeat no-repeat solid dashed dotted double hidden thin medium thick srgb srgb-linear display-p3 a98-rgb prophoto-rgb rec2020 xyz xyz-d50 xyz-d65 lab lch oklab oklch hsl hwb hue shorter longer increasing decreasing "
+
+fn cl_design_reserved(name: Slice[u8]) -> bool:
+  var start: u32=0
+  for i in 0..<CL_DESIGN_RESERVED.len:
+    if CL_DESIGN_RESERVED[i]==32:
+      if ks_word(text: name, first: 0, end: name.len, pattern: CL_DESIGN_RESERVED.tail(start).take(i-start)): return true
+      start=i+1
+  return false
+
+fn cl_design_tint(row: u32) -> bool:
+  return sc_is(p: sc_child(p: row,i: 2),s: b"@tint") or sc_is(p: sc_child(p: row,i: 3),s: b"@tint")
+
+// Return zero for admission. Otherwise the high word selects the
+// diagnostic and the low word gives its complete byte length.
+@export_abi
+pub fn cl_theme_admitted(name, host: Slice[u8], role: u32, edit dst: Slice[u8]) -> u64:
+  if not cl_text(name) or not cl_text(host): return 0xffffffffffffffff
+  var code: u64=2
+  var n: u32=0
+  if role==CL_NONE:
+    if not cl_design_reserved(name): return 0
+    code=1
+    n=cl_design_quoted(s: name, edit dst:, pos: 0)
+    n=cl_put(edit dst:, pos: n, part: b" is a CSS keyword; name the token otherwise")
+  else:
+    let row=sc_row(key: b"colors",i: role)
+    if row==0: return 0xffffffffffffffff
+    if sc_is(p: sc_child(p: row,i: 0),s: b"AccentColor"):
+      if host.len==0: return 0
+      let id=cl_design_role(input: host,bare: false)
+      if id==CL_NONE or not cl_design_tint(sc_row(key: b"colors",i: id)): return 0
+      n=cl_put(edit dst:,pos: 0,part: b"`")
+      n=cl_put(edit dst:,pos: n,part: name)
+      n=cl_put(edit dst:,pos: n,part: b"=\"")
+      n=cl_put(edit dst:,pos: n,part: host)
+      n=cl_put(edit dst:,pos: n,part: b"\"` names a role drawn in the tint itself: the tint is a colour, a platform colour or another role")
+    else:
+      if not cl_design_tint(row): return 0
+      n=cl_design_quoted(s: name, edit dst:, pos: 0)
+      n=cl_put(edit dst:, pos: n, part: b" is drawn in the app's tint: a theme sets the tint with `AccentColor`")
+  if n==CL_NONE: return 0xffffffffffffffff
+  return (code<<32)|as_u64(n)
+
+// Computed values still require a valid literal axis. A computed axis
+// and non-binary calls have no static mode check.
+@export_abi
+pub fn cl_theme_set_mode_args(arity: u32, literal_axis, literal_value: bool, axis, value, axes: Slice[u8], edit seen: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if arity!=2 or not literal_axis: return 0
+  if not cl_text(axis) or not cl_text(value): return CL_NONE
+  for i in 0..<seen.len: seen[i]=0
+  let prefix=cl_put(edit dst:, pos: 0, part: b"`setMode`: ")
+  if prefix==CL_NONE: return CL_NONE
+  let n=cl_design_pin(axes:, axis:, value:, check_value: literal_value, edit seen:, edit dst: dst.tail_mut(prefix))
+  if n==0 or n==CL_NONE: return n
+  return prefix+n

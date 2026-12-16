@@ -77,7 +77,8 @@ fn main() {
             &mut seed,
             &["}", "}}", "", "\"", ",\"x\":1}", ",\"雪\":3}", "\n]"],
         );
-        let text = format!("{{{previous}\"{key}\"{gap}:{gap}{value}{tail}");
+        let opening=match i%11 {0=>"",1=>"{}",2=>"}",_=>"{"};
+        let text = format!("{opening}{previous}\"{key}\"{gap}:{gap}{value}{tail}");
         let s = text.as_bytes();
         let k = key.as_bytes();
         let start = seam_encoding_after_key(s, k).unwrap();
@@ -149,6 +150,8 @@ fn main() {
                 "",
                 "X",
                 "x@Y",
+                "@a.example",
+                "@",
                 "雪",
                 "127.0.0.1:80",
                 "a\tb",

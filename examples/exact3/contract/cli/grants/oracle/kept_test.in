@@ -36,7 +36,9 @@ fn cli_kept_case(s: Slice[u8], ts: bool, mode: u32, data: Slice[u8]) -> bool:
 	for j in 0..<7: link[j]=999
 	if mode==9: link_room=0
 	if mode==10: link_room=6
-	let n=cli_kept_names(text: s, lits: lits.as_slice().take(count), ts:, edit spec: spec.as_mut_slice().take_mut(room), edit names: names.as_mut_slice().take_mut(cap), edit link: link.as_mut_slice().take_mut(link_room), edit t: t.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice())
+	var dst_room: u32=2048
+	if mode==11: dst_room=0
+	let n=cli_kept_names(text: s, lits: lits.as_slice().take(count), ts:, edit spec: spec.as_mut_slice().take_mut(room), edit names: names.as_mut_slice().take_mut(cap), edit link: link.as_mut_slice().take_mut(link_room), edit t: t.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit why: why.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(dst_room))
 	if mode>=7: return n==-1
 	if mode>=4: return n==-2
 	return n>=0 and cli_result_pairs(data:, spans: names.as_slice().take(as_u32(n)), buf: spec.as_slice())
@@ -45,4 +47,6 @@ pub fn test_cli_kept_capacity() -> bool:
 	facets no_gc, fuel
 	for i in 1..<11:
 		if not cli_kept_case(s: b"secret.keep value", ts: false, mode: i, data: b""): return false
-	return true
+	// A missing target needs the dependency error buffer. No room is
+	// a capacity error, distinct from a successfully reported refusal.
+	return cli_kept_case(s: b"secret.keep", ts: false, mode: 11, data: b"")

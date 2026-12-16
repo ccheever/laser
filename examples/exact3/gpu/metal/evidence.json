@@ -95,6 +95,7 @@
       "sampling",
       "counter",
       "probe",
+      "requests",
       "gm_archive",
       "gm_validation",
       "native_limits",
@@ -111,9 +112,9 @@
       "gm_queue",
       "gm_executor"
     ],
-    "exports": 172,
-    "approved": 583,
-    "residual": 479,
+    "exports": 175,
+    "approved": 613,
+    "residual": 477,
     "schema": {
       "records": 50,
       "fields": 261,
@@ -126,11 +127,15 @@
       ]
     },
     "wasm32": {
-      "approved": 583,
-      "residual": 479,
-      "size": 45615,
+      "approved": 613,
+      "residual": 477,
+      "size": 46115,
       "joined": true,
-      "thread_products": 17
+      "thread_products": 17,
+      "counter_requests": {
+        "traces": 85,
+        "short_loans": 3
+      }
     },
     "shared": {
       "ordered_operations": 208,
@@ -186,7 +191,7 @@
         "passed": 83,
         "failed": 0
       },
-      "evidence_sha256": "a3e28566d4a60d5d9588a6f75285dbd7f2b3e9ca17a8bb07474fc3f0fd4822db"
+      "evidence_sha256": "c0f18a5e943f943ab86c6b65166b8aef4da2c29d10245d9e7e6e96ad665c245b"
     },
     "validation": {
       "exit": 0,
@@ -218,7 +223,7 @@
         "passed": 24,
         "failed": 0
       },
-      "evidence_sha256": "b20345d81a3a4af00f0b979bdeaea4b77bc7259a9cd0cce7d908df08b32add02"
+      "evidence_sha256": "e420c9b1e6b3c881259859a94e7350d46af2a0b72cff811a2ad9535c3c2b1573"
     },
     "native": {
       "exit": 0,
@@ -308,7 +313,7 @@
           "pilot"
         ]
       },
-      "evidence_sha256": "6776dbddbe5639c17aa8d48b5db85cf277c21c82fa2646a8baea341cab6b32ec"
+      "evidence_sha256": "77908922dc17f7505866269ae1f72146bfd21da97a887b4f3c4d9a595fff0921"
     },
     "pacing": {
       "exit": 0,
@@ -338,7 +343,7 @@
         "passed": 19,
         "failed": 0
       },
-      "evidence_sha256": "a58c04e286ad6588d56039204bb75475ec48df30790a71618e71353a83eb7159"
+      "evidence_sha256": "de4bf98fee8c0fb79d17909d6adb65fac9c9bbde1abb85f85dc179a843dda6ef"
     },
     "surfaces": {
       "exit": 0,
@@ -368,13 +373,13 @@
         "passed": 27,
         "failed": 0
       },
-      "evidence_sha256": "b1f5dd4d1562c8cad5425a09cfaebb3cc9a10b9c1a8b503ac4b16048cf9193d6"
+      "evidence_sha256": "665ab784eaa058b91ab55abd88692d80745cd3b531a6b01603f87b417cf436c8"
     },
     "resources": {
       "exit": 0,
       "rung1": {
-        "approved": 20,
-        "residual": 20
+        "approved": 21,
+        "residual": 19
       },
       "rung2": {
         "vectors": {
@@ -405,7 +410,7 @@
         "passed": 40,
         "failed": 0
       },
-      "evidence_sha256": "47fe8fe27d614090adf96fd7cf103da18fe2107fd5570444ca0fb047f5bca850"
+      "evidence_sha256": "496e23f76951d8211d2cdfa7d228ecc591e21a054491808c0a62353c98dc64a9"
     },
     "passes": {
       "exit": 0,
@@ -437,13 +442,13 @@
         "passed": 7,
         "failed": 0
       },
-      "evidence_sha256": "4b01b8a80f67725fb9277bc29cd6834ac04d778136dc63c912d09558361ffeb6"
+      "evidence_sha256": "4f9dd5c9563b2c3a9a8f8c7d35595572e983c0858b4351f028dd9b0e34c9b63f"
     },
     "transfers": {
       "exit": 0,
       "rung1": {
-        "approved": 11,
-        "residual": 39
+        "approved": 12,
+        "residual": 38
       },
       "rung2": {
         "vectors": {
@@ -467,7 +472,7 @@
         "passed": 25,
         "failed": 0
       },
-      "evidence_sha256": "1ec8ca99f62fd7d001aea3338abdb6fe572e10bce4c925ef5c3de7d0337e1705"
+      "evidence_sha256": "46de2c467271608d36243bebe0abfc3b60d0b9a3bd64ef846303210486e2204f"
     },
     "queue": {
       "exit": 0,
@@ -498,7 +503,7 @@
         "passed": 45,
         "failed": 0
       },
-      "evidence_sha256": "6cbae5b4a0776b9ae5b38e0830392d87f0f52ee5a37012c5cd4468d56636c951"
+      "evidence_sha256": "8ece960b17d5ad5de722353996852561e67cf1240ec56ce798204fc0f709f96f"
     },
     "executor": {
       "exit": 0,
@@ -532,11 +537,11 @@
         "passed": 45,
         "failed": 0
       },
-      "evidence_sha256": "08135aade222e193750ce5ddb4f47e2336f66563aea3db183f9f8de2f4096441"
+      "evidence_sha256": "035f376ce0f73621118d974ddcf54150e197997f71072cacf603f6373b0922a7"
     }
   },
   "vendor_blobs": 45,
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": [
@@ -562,6 +567,10 @@
     },
     {
       "command": "$LASER build $GM_WORK/probe.lsrk --release --lean --emit-abi $GM_WORK/abi --static-lib $GM_WORK/libgm_probe.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_WORK/requests.lsrk --release --lean --emit-abi $GM_WORK/abi --static-lib $GM_WORK/libgm_requests.a",
       "exit": 0
     },
     {
@@ -669,7 +678,31 @@
       "exit": 0
     },
     {
+      "command": "node oracle/requests.mjs $GM_WORK/metal_joined.wasm",
+      "exit": 0
+    },
+    {
       "command": "$LASER test $GM_WORK/graph/metal_joined.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 $GM_WORK/requests.rs -o $GM_WORK/requests",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/requests",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 $GM_WORK/requests.rs -L $GM_WORK -lstatic=gm_joined -o $GM_WORK/candidate-requests",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/candidate-requests",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/oracle/Cargo.toml -p exact-gpu-metal --lib -- --exact --test-threads=1 tests::empty_frame_commits_nothing tests::anisotropic_sampler_commits_and_refuses_seeded_invalid tests::seeded_extra_native_command_buffer_is_refused tests::seeded_reuse_before_held_completion_is_refused tests::fourth_frame_refuses_without_publishing_until_completion_is_observed tests::seeded_skipped_buffer_zero_is_refused tests::seeded_retained_creation_after_abort_is_refused tests::larger_steady_uploads_reuse_completed_chunks tests::seeded_allocating_each_upload_fails_steady_law tests::seeded_a_discarded_texture_left_undefined_is_refused tests::a_refused_frame_leaves_the_discarded_record tests::discarded_tracking_prunes_on_destroy_clears_on_loss_and_handles_mip_views tests::validated_draw_without_depth tests::seeded_a_nil_depth_state_is_refused_by_metal_validation tests::supported_capabilities_probe_and_unsupported_request_fails_closed tests::timestamp_tick_conversion_rejects_error_value_and_degenerate_calibration tests::seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
       "exit": 0
     },
     {
@@ -781,12 +814,64 @@
       "exit": 1
     },
     {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $GM_WORK/replay.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --no-fail-fast",
       "exit": 0
     },
     {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-painter --no-fail-fast",
       "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib -- --exact --test-threads=1 tests::empty_frame_commits_nothing tests::anisotropic_sampler_commits_and_refuses_seeded_invalid tests::seeded_extra_native_command_buffer_is_refused tests::seeded_reuse_before_held_completion_is_refused tests::fourth_frame_refuses_without_publishing_until_completion_is_observed tests::seeded_skipped_buffer_zero_is_refused tests::seeded_retained_creation_after_abort_is_refused tests::larger_steady_uploads_reuse_completed_chunks tests::seeded_allocating_each_upload_fails_steady_law tests::seeded_a_discarded_texture_left_undefined_is_refused tests::a_refused_frame_leaves_the_discarded_record tests::discarded_tracking_prunes_on_destroy_clears_on_loss_and_handles_mip_views tests::validated_draw_without_depth tests::seeded_a_nil_depth_state_is_refused_by_metal_validation tests::supported_capabilities_probe_and_unsupported_request_fails_closed tests::timestamp_tick_conversion_rejects_error_value_and_degenerate_calibration tests::seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $GM_WORK/case_device.lsrk --release --lean --emit-abi $GM_WORK/case-abi --static-lib $GM_WORK/libcase_device.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O oracle/case_verify.rs -L $GM_WORK -lstatic=case_device -lstatic=gm_joined -o $GM_WORK/case-verify",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/case-verify $GM_WORK/cases-stock/empty_frame_commits_nothing..bin $GM_WORK/cases-stock/anisotropic_sampler_commits_and_refuses_seeded_invalid..bin $GM_WORK/cases-stock/seeded_extra_native_command_buffer_is_refused..bin $GM_WORK/cases-stock/seeded_reuse_before_held_completion_is_refused..bin $GM_WORK/cases-stock/fourth_frame_refuses_without_publishing_until_completion_is_observed..bin $GM_WORK/cases-stock/seeded_skipped_buffer_zero_is_refused..bin $GM_WORK/cases-stock/seeded_retained_creation_after_abort_is_refused..bin $GM_WORK/cases-stock/larger_steady_uploads_reuse_completed_chunks..bin $GM_WORK/cases-stock/seeded_allocating_each_upload_fails_steady_law..bin $GM_WORK/cases-stock/seeded_a_discarded_texture_left_undefined_is_refused..bin $GM_WORK/cases-stock/a_refused_frame_leaves_the_discarded_record..bin $GM_WORK/cases-stock/discarded_tracking_prunes_on_destroy_clears_on_loss_and_handles_mip_views..bin $GM_WORK/cases-stock/validated_draw_without_depth.default.bin $GM_WORK/cases-stock/validated_draw_without_depth.nil.bin $GM_WORK/cases-stock/supported_capabilities_probe_and_unsupported_request_fails_closed..bin $GM_WORK/cases-stock/timestamp_tick_conversion_rejects_error_value_and_degenerate_calibration..bin $GM_WORK/cases-stock/seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery..bin",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_render_counter_attachment",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_render_counter_attachment",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_render_counter_attachment",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_render_counter_attachment",
+      "exit": 101
     },
     {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --no-fail-fast --lib --test indexed_indirect -- late_handlers_keep_arrival_order_and_cannot_answer_twice steady_indexed_indirect_frames_make_zero_allocations timestamp_tick_conversion_rejects_error_value_and_degenerate_calibration seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
@@ -1085,10 +1170,15 @@
     "probe": {
       "approved": 3,
       "residual": 4
+    },
+    "requests": {
+      "approved": 27,
+      "residual": 0
     }
   },
   "rung2": {
     "oracle": {
+      "sdk_traces": 85,
       "tests": 9,
       "paged_passes": 30738,
       "counter_inputs": 1000000,
@@ -1105,15 +1195,20 @@
       "passes": 2105,
       "counter": 96,
       "probe_traces": 65,
-      "probe_errors": 5
+      "probe_errors": 5,
+      "sdk_requests": 85
     },
-    "tests": 126,
+    "tests": 138,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "refused": {
+      "requests: packet[1]=0\n\tpacket[2]=0 -> packet[1]=1\n\tpacket[2]=0": 1,
+      "requests: packet[7]=samples -> packet[7]=0": 3,
+      "requests: packet[9]=disabled -> packet[9]=end": 8,
+      "requests: packet[13]=end -> packet[13]=start": 8,
       "ticks: now.cpu<=base.cpu -> now.cpu<base.cpu": 1,
       "ticks: end-start -> end-%start+%1": 1,
       "ticks: nanos>=18446744073709551616.0 -> nanos>=9223372036854775808.0": 13,
@@ -1152,7 +1247,94 @@
       "failed": 0,
       "ignored": 7
     },
+    "unit_replay": {
+      "stock": 17,
+      "mixed": 17,
+      "frames": 706,
+      "commands": 275,
+      "wire_bytes": 230717184,
+      "capability_checks": 29,
+      "tick_inputs": 6,
+      "completed_calls": {
+        "empty_frame_commits_nothing": {
+          "gm_queue_scan": 2,
+          "gm_counts_since": 603
+        },
+        "anisotropic_sampler_commits_and_refuses_seeded_invalid": {
+          "gm_queue_scan": 3,
+          "gm_directory_edit": 3
+        },
+        "seeded_extra_native_command_buffer_is_refused": {
+          "gm_counts_add": 20,
+          "gm_counts_since": 8
+        },
+        "seeded_reuse_before_held_completion_is_refused": {
+          "gm_directory_edit": 10,
+          "gm_transfers_reserve": 8
+        },
+        "fourth_frame_refuses_without_publishing_until_completion_is_observed": {
+          "gm_queue_serial": 10,
+          "gm_directory_edit": 36
+        },
+        "seeded_skipped_buffer_zero_is_refused": {
+          "gm_native_rows": 2,
+          "gm_directory_edit": 4
+        },
+        "seeded_retained_creation_after_abort_is_refused": {
+          "gm_directory_edit": 7,
+          "gm_transfers_reserve": 2
+        },
+        "larger_steady_uploads_reuse_completed_chunks": {
+          "gm_transfers_reserve": 210,
+          "gm_transfers_budget": 266
+        },
+        "seeded_allocating_each_upload_fails_steady_law": {
+          "gm_transfers_reserve": 28,
+          "gm_transfers_budget": 48
+        },
+        "seeded_a_discarded_texture_left_undefined_is_refused": {
+          "gm_texture_open": 6,
+          "gm_native_rows": 6
+        },
+        "a_refused_frame_leaves_the_discarded_record": {
+          "gm_queue_scan": 21,
+          "gm_native_rows": 3
+        },
+        "discarded_tracking_prunes_on_destroy_clears_on_loss_and_handles_mip_views": {
+          "gm_texture_open": 9,
+          "gm_native_rows": 1,
+          "gm_directory_edit": 56
+        },
+        "validated_draw_without_depth": {
+          "gm_queue_scan": 7,
+          "gm_passes_event": 3,
+          "gm_queue_serial": 1
+        },
+        "seeded_a_nil_depth_state_is_refused_by_metal_validation": {
+          "gm_queue_scan": 7,
+          "gm_passes_event": 1,
+          "gm_queue_serial": 1
+        },
+        "supported_capabilities_probe_and_unsupported_request_fails_closed": {
+          "gm_probe_step": 16
+        },
+        "timestamp_tick_conversion_rejects_error_value_and_degenerate_calibration": {
+          "gm_convert_ticks": 6
+        },
+        "seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery": {
+          "gm_clock_request": 7,
+          "gm_buffer_requests": 3,
+          "gm_pass_requests": 3,
+          "gm_counter_decode": 3,
+          "gm_timestamp_finish": 3
+        }
+      }
+    },
     "bypass_rejected": [
+      "sdk clock: seeded_metal_timestamp_queries_emit_some_nanos_and_survive_recovery",
+      "sdk allocate: gm_observe_render_counter_attachment",
+      "sdk attach: gm_observe_render_counter_attachment",
+      "sdk diagnostic: gm_observe_render_counter_attachment",
       "late_handlers_keep_arrival_order_and_cannot_answer_twice",
       "steady_indexed_indirect_frames_make_zero_allocations",
       "timestamp_tick_conversion_rejects_error_value_and_degenerate_calibration",

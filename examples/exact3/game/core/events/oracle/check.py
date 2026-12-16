@@ -83,7 +83,7 @@ count, total = re.search(r'(\d+)/(\d+) passed', log).groups()
 assert int(count) == int(total) > 0
 edits = [('prefix', 'topic[9]==47', 'topic[9]==48')]
 edits += [('phase', 'if phase==1: return 2', 'if phase==1: return 0'),
-          ('owner', 'if owned: visible=1', 'if owned: visible=0'),
+          ('owner', 'if owned: flag=1', 'if owned: flag=0'),
           ('order', 'k<=prev', 'k<prev'),
           ('phase_check', 'src[p+25]>1', 'src[p+25]>2'),
           ('cancel', 'dst[p+20]=3', 'dst[p+20]=2'),

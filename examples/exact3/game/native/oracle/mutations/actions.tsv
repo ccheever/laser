@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+actions.lsrk	14	1	!=	==	refused	39	while end<raw.len and raw[end]!=44: end=end+1
+actions.lsrk	23	1	p>255	true	refused	45	if p>255: break
+actions.lsrk	24	1	and	or	refused	58	if p<=255 and at>digits and at<end and raw[at]==58:
+actions.lsrk	29	1	false	true	refused	35	return false
+actions.lsrk	35	1	comma	true	refused	28	if comma: return gn_message(a: b",",b: digits.as_slice().take(n),c: b":",d: action,e: b"",edit dst:)

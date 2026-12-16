@@ -1,0 +1,49 @@
+file	line	class	was	became	result	seconds	source
+shared/appslot.lsrk	8	1	false	true	refused	1	return AhAppRegistration(op:1,ready:false)
+shared/appslot.lsrk	8	3	1	0	refused	0	return AhAppRegistration(op:1,ready:false)
+shared/appslot.lsrk	8	3	1	2	refused	0	return AhAppRegistration(op:1,ready:false)
+shared/appslot.lsrk	15	3	0	1	refused	0	s.op=0
+shared/appslot.lsrk	16	1	ok	true	refused	1	if ok:
+shared/appslot.lsrk	16	1	ok	false	refused	1	if ok:
+shared/appslot.lsrk	17	1	op==1	false	refused	1	if op==1: s.op=2
+shared/appslot.lsrk	17	1	==	!=	refused	0	if op==1: s.op=2
+shared/appslot.lsrk	17	1	op==1	true	refused	1	if op==1: s.op=2
+shared/appslot.lsrk	17	3	1	0	refused	0	if op==1: s.op=2
+shared/appslot.lsrk	17	3	2	3	refused	1	if op==1: s.op=2
+shared/appslot.lsrk	17	3	1	2	refused	0	if op==1: s.op=2
+shared/appslot.lsrk	17	3	2	1	refused	0	if op==1: s.op=2
+shared/appslot.lsrk	18	1	op==2	true	refused	0	else if op==2:
+shared/appslot.lsrk	18	1	==	!=	refused	1	else if op==2:
+shared/appslot.lsrk	18	1	op==2	false	refused	0	else if op==2:
+shared/appslot.lsrk	18	3	2	3	refused	0	else if op==2:
+shared/appslot.lsrk	18	3	2	1	refused	1	else if op==2:
+shared/appslot.lsrk	19	3	3	4	refused	0	s.op=3
+shared/appslot.lsrk	19	3	3	2	refused	0	s.op=3
+shared/appslot.lsrk	20	1	true	false	refused	1	s.ready=true
+shared/appslot.lsrk	21	1	op==4 and s.ready	false	refused	1	else if op==4 and s.ready: s.op=5
+shared/appslot.lsrk	21	1	and	or	refused	1	else if op==4 and s.ready: s.op=5
+shared/appslot.lsrk	21	1	op==4 and s.ready	true	refused	0	else if op==4 and s.ready: s.op=5
+shared/appslot.lsrk	21	1	==	!=	refused	1	else if op==4 and s.ready: s.op=5
+shared/appslot.lsrk	21	3	5	4	refused	0	else if op==4 and s.ready: s.op=5
+shared/appslot.lsrk	21	3	4	5	refused	0	else if op==4 and s.ready: s.op=5
+shared/appslot.lsrk	21	3	5	6	refused	0	else if op==4 and s.ready: s.op=5
+shared/appslot.lsrk	21	3	4	3	refused	0	else if op==4 and s.ready: s.op=5
+shared/appslot.lsrk	22	1	op==5 and s.ready	true	refused	1	else if op==5 and s.ready: s.op=6
+shared/appslot.lsrk	22	1	op==5 and s.ready	false	refused	1	else if op==5 and s.ready: s.op=6
+shared/appslot.lsrk	22	1	and	or	refused	1	else if op==5 and s.ready: s.op=6
+shared/appslot.lsrk	22	1	==	!=	refused	1	else if op==5 and s.ready: s.op=6
+shared/appslot.lsrk	22	3	5	4	refused	1	else if op==5 and s.ready: s.op=6
+shared/appslot.lsrk	22	3	5	6	refused	0	else if op==5 and s.ready: s.op=6
+shared/appslot.lsrk	22	3	6	5	refused	0	else if op==5 and s.ready: s.op=6
+shared/appslot.lsrk	22	3	6	7	refused	0	else if op==5 and s.ready: s.op=6
+shared/appslot.lsrk	25	1	not s.ready or s.op!=3	false	refused	1	if not s.ready or s.op!=3: return false
+shared/appslot.lsrk	25	1	not s.ready or s.op!=3	true	refused	0	if not s.ready or s.op!=3: return false
+shared/appslot.lsrk	25	1	or	and	refused	0	if not s.ready or s.op!=3: return false
+shared/appslot.lsrk	25	1	false	true	refused	0	if not s.ready or s.op!=3: return false
+shared/appslot.lsrk	25	1	not	(removed)	refused	1	if not s.ready or s.op!=3: return false
+shared/appslot.lsrk	25	1	!=	==	refused	0	if not s.ready or s.op!=3: return false
+shared/appslot.lsrk	25	3	3	4	refused	0	if not s.ready or s.op!=3: return false
+shared/appslot.lsrk	25	3	3	2	refused	0	if not s.ready or s.op!=3: return false
+shared/appslot.lsrk	26	3	4	5	refused	0	s.op=4
+shared/appslot.lsrk	26	3	4	3	refused	0	s.op=4
+shared/appslot.lsrk	27	1	true	false	refused	1	return true

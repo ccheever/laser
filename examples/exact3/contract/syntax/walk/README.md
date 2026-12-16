@@ -80,7 +80,7 @@ allocate and eagerly materialize an iterator even where Rust streams it.
 Only the two group files are replaced in these runs.
 
 There are 649 production K lines in this directory (`wc -l` of
-binds.lsrk, spans.lsrk and walk.lsrk). Excluded scaffolding: 74 lines of check.sh, 2,401 lines of test and oracle code
+binds.lsrk, spans.lsrk and walk.lsrk). Excluded scaffolding: 74 lines of check.sh, 2,428 lines of test and oracle code
 (tests.lsrk and every file directly under oracle except the .txt and
 .tsv data), and 1,062 lines under oracle/adapter.
 

@@ -33,30 +33,37 @@ impl Kind {
         q
     }
     fn offset(self, m: Matrix, x: u32, y: u32) -> Option<f64> {
-        let t = f64::from_bits(cp_offset(&self.q(m), x, y).unwrap());
-        t.is_finite().then_some(t)
+        match cp_offset(&self.q(m), x, y).unwrap() {
+            0x7ff8_0000_0000_0000 => None,
+            bits => Some(f64::from_bits(bits)),
+        }
     }
 }
 struct Definition {
-    kind: Kind,
     h: Vec<u64>,
-    view: Option<(usize, Arc<[u64]>)>,
+    stops: Arc<[u64]>,
 }
 impl Definition {
     fn new(kind: Kind) -> Self {
         let mut h = vec![0; 512];
-        cp_new(&mut h, 1, 1, false).unwrap();
+        assert_eq!(cp_new(&mut h, 1, 1, false).unwrap(), 0);
         assert_eq!(cp_define(&mut h, &kind.q(Matrix::IDENTITY)).unwrap(), 0);
         Self {
-            kind,
             h,
-            view: None,
+            stops: Arc::from([]),
         }
     }
-    fn add(&mut self, t: f64, c: Rgba) {
+    fn add(&mut self, t: f64, c: Rgba) -> u64 {
         while cp_add_stop(&mut self.h, t, &c.map(f32::to_bits)).unwrap() == 1000 {
             crate::translate::grow(&mut self.h).expect("gradient storage exhausted");
         }
+        self.h[90]
+    }
+    fn remove(&mut self, key: u64) {
+        cp_remove_stop(&mut self.h, key).unwrap();
+    }
+    fn stops(&self) -> usize {
+        cp_stops(&self.h, 0).unwrap() as usize
     }
     fn paint(
         &mut self,
@@ -72,15 +79,17 @@ impl Definition {
             }
         }
         left.0 = self.h[11] as usize;
-        let addr = self.h[self.h[5] as usize + 11] as usize;
-        if self.view.as_ref().map(|v| v.0) != Some(addr) {
-            self.view = Some((addr, self.h[addr + 1..][..3 * self.h[addr] as usize].into()));
+        let start = self.h[90] as usize;
+        if start != 0 {
+            self.stops = self.h[start..][..self.h[91] as usize].into();
         }
-        let mut q = self.kind.q(m);
+        let mut q = [0; 15];
+        q[..7].copy_from_slice(&self.h[92..99]);
+        q[7..13].copy_from_slice(&m.operands().map(f64::to_bits));
         q[13] = alpha.to_bits() as u64;
         Ok(Gradient {
             q,
-            stops: self.view.as_ref().unwrap().1.clone(),
+            stops: self.stops.clone(),
             layer: false,
         })
     }

@@ -1,0 +1,102 @@
+from "plan_ref_types.lsrk" import CpPlanAllocation
+
+// Serialize all operations on the same table. Handle 0 is absent.
+// Never recycle a slot until both classes of holder have released it.
+pub fn cp_plan_allocate(edit slots: Arena[CpPlanAllocation], payload: u32) -> u32:
+	facets no_gc, fuel
+	requires payload!=0
+	let next=CpPlanAllocation(payload:, strong: 1, weak: 0)
+	for i in 0..<slots.len:
+		let row=slots.at(i)
+		if row.strong==0 and row.weak==0:
+			slots[i]=next
+			return i+1
+	if not slots.push(next): return 0
+	return slots.len
+
+pub fn cp_plan_payload(slots: Arena[CpPlanAllocation], handle: u32) -> u32:
+	facets no_gc
+	if handle==0 or handle>slots.len: return 0
+	return slots.at(handle-1).payload
+
+// Retain a strong holder, downgrade it or duplicate a weak holder.
+// Upgrading a weak holder cannot revive a released payload.
+pub fn cp_plan_retain(edit slots: Arena[CpPlanAllocation], handle: u32, from_weak, weak: bool) -> bool:
+	facets no_gc
+	if handle==0 or handle>slots.len: return false
+	var row=slots.at(handle-1)
+	if from_weak:
+		if row.weak==0: return false
+	else if row.strong==0: return false
+	if weak:
+		if row.weak==0xffffffffffffffff: return false
+		row.weak+=1
+	else:
+		if row.strong==0 or row.strong==0xffffffffffffffff: return false
+		row.strong+=1
+	slots[handle-1]=row
+	return true
+
+// Return the payload to release exactly once at last strong drop.
+pub fn cp_plan_release(edit slots: Arena[CpPlanAllocation], handle: u32, weak: bool, edit dropped: Slice[u32]) -> bool:
+	facets no_gc
+	requires dropped.len>0
+	if handle==0 or handle>slots.len: return false
+	var row=slots.at(handle-1)
+	var result: u32=0
+	if weak:
+		if row.weak==0: return false
+		row.weak-=1
+	else:
+		if row.strong==0: return false
+		row.strong-=1
+		if row.strong==0:
+			result=row.payload
+			row.payload=0
+	slots[handle-1]=row
+	dropped[0]=result
+	return true
+
+// 1 lends a unique allocation. 2 requests a cloned plan from its
+// provider. 3 moves the existing plan away from weak observers.
+pub fn cp_plan_edit_request(slots: Arena[CpPlanAllocation], handle: u32) -> u32:
+	facets no_gc
+	if cp_plan_payload(slots:, handle:)==0: return 0
+	let row=slots.at(handle-1)
+	if row.strong!=1: return 2
+	if row.weak!=0: return 3
+	return 1
+
+// Retire the holder's old reference only after securing the new slot.
+// Run request and answer under the same exclusive table loan. If a
+// clone was refused, its caller keeps the original holder.
+pub fn cp_plan_edit_answer(edit slots: Arena[CpPlanAllocation], handle, request, clone: u32) -> u32:
+	facets no_gc, fuel
+	if request==0 or cp_plan_edit_request(slots:, handle:)!=request: return 0
+	if request==1:
+		if clone!=0: return 0
+		return handle
+	var row=slots.at(handle-1)
+	var payload=row.payload
+	if request==2:
+		if clone==0 or clone==payload: return 0
+		payload=clone
+	else if clone!=0: return 0
+	let next=cp_plan_allocate(edit slots:, payload:)
+	if next==0: return 0
+	row.strong-=1
+	if row.strong==0: row.payload=0
+	slots[handle-1]=row
+	return next
+
+// Use cp_links_into_plan from the links group for the conversion.
+// Pass the result of the move or copy only after the provider accepts.
+pub fn cp_plan_take(edit slots: Arena[CpPlanAllocation], conversion, handle, payload: u32) -> u32:
+	facets no_gc, fuel
+	if conversion==0 or conversion==3:
+		if handle!=0 or payload==0: return 0
+		return cp_plan_allocate(edit slots:, payload:)
+	if payload!=0 or cp_plan_payload(slots:, handle:)==0: return 0
+	if conversion==1: return handle
+	if conversion==2 and cp_plan_retain(edit slots:, handle:, from_weak: false, weak: false): return handle
+	return 0

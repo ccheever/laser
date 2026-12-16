@@ -1,0 +1,54 @@
+// Live callback lowering. The checked item type and the arrow body belong
+// to the caller's typed generation. Build the code on both sides of that
+// body with the same K assembler as the postorder visitor. Leave only the
+// target of each_item to the surrounding assembler, which owns the live PC.
+//
+// High word 1 yields a list of body results, 2 returns the incoming list.
+// 3..6 are list-local, non-arrow, arity and callback-local refusals with
+// the surviving local count in the low word. Zero is an invalid projection.
+// For success the low word is the byte count. The five slots are the first
+// parameter, locals inside the arrow, locals on exit, opcode and split PC.
+@export_abi
+pub fn cl_expr_callback_scope(tag, locals, argc, direction: u32, arrow: bool, edit slots: Slice[u32], edit code: Slice[u8]) -> u64:
+  facets fuel
+  if slots.len!=5 or locals>65535: return 0
+  if tag!=30 and tag!=31 and tag!=43: return 0
+  if direction>1 or (tag!=43 and direction!=0): return 0
+  var first=locals
+  if tag==43:
+    if first==65535: return 0x30000ffff
+    first+=1
+  if not arrow: return 0x400000000|as_u64(locals)
+  if argc>2: return 0x500000000|as_u64(locals)
+  if first>65533:
+    // The two reservations are sequential. A failed second reservation
+    // retains the first one. sortBy always pops its extra list binding.
+    if tag==43: return 0x60000fffe
+    return 0x60000ffff
+
+  var state=plan_asm_new()
+  var dst: Arena[u8]=arena_new(0)
+  var labels: Arena[u64]=arena_new(0)
+  var patches: Arena[PlanCodePatch]=arena_new(0)
+  var frame=cl_expressions_frame(node: 0, base: locals)
+  var cursor=ClLocalScope(scope: 0, locals:)
+  frame.step=1
+  if not cl_expressions_callback(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag:, argc:, direction:): return 0
+  let inside=cursor.locals
+  let after=dst.len
+  let split=patches.at(0).at-1
+  frame.step=2
+  if not cl_expressions_callback(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag:, argc:, direction:): return 0
+  let size=split+(dst.len-after)
+  if size>code.len: return 0
+  slots[0]=first
+  slots[1]=inside
+  slots[2]=cursor.locals
+  slots[3]=as_u32(dst.at(split))
+  slots[4]=split
+  for i in 0..<split:
+    code[i]=dst.at(i)
+  for i in after..<dst.len:
+    code[split+(i-after)]=dst.at(i)
+  if tag==30: return 0x100000000|as_u64(size)
+  return 0x200000000|as_u64(size)

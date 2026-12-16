@@ -35,12 +35,14 @@ state. The adapted oracle substitutes the four facade files and the K
 motion library. The same driver runs both. Raw output includes the
 lifecycle order, partial haptic drains, both remaining queues, commit
 wire IDs, caps, errors and raw floating bits. Queue inputs use an LCG
-seeded with 0x69a41b2d. The 184 rows break down as follows.
+seeded with 0x69a41b2d. The 191 rows break down as follows.
 
 | Input | Count |
 |---|---:|
 | Pointer batches | 24 |
 | Stateful event, detach and independent drain sequences | 40 |
+| Three-batch accumulation and detach | 1 |
+| Observation clock including NaN | 6 |
 | Nine-component viewport checks | 63 |
 | Reorder payload limits | 6 |
 | Style updates | 21 |
@@ -71,7 +73,7 @@ invalid geometry, callback ordering and private projections.
 * Cargo emits hashed rlib paths. Using the directories from the build
   messages fixed an initial E0463. The motion crate forbids unsafe code.
   Its generated FFI bindings have to be compiled as their own rlib.
-* The checks sample faults with seed 19. Twelve per file cannot establish
+* The updated check samples faults with seed 43. Twenty-four per file cannot establish
   complete boundary coverage. Handoff, registration failure and the full
   drag and spring sequence have more native than portable coverage.
 * The header and transfer plans use lent scratch space. Persistent queue
@@ -92,7 +94,7 @@ The release build passed the same Lean gate. The committed vendor copy
 was left intact. On 335a4d45 the original join verifies without this
 workaround. The same pin accepts the K owner with a shared type import.
 
-## Changes after the audit
+## Earlier changes on 91ed8193
 
 The old adapter compared x and y when deciding whether a target was
 already current. The stock engine also compares z, w and the colour
@@ -188,7 +190,7 @@ It stops at the owner's first invalid index. It neither maintains a
 mirror nor consumes a pending row. The three gesture tests and the
 foreign visitor passed in the focused native driver after this fix.
 
-## Measured differential coverage
+## Earlier differential coverage on 335a4d45
 
 The 335a4d45 gesture join had 210 approved and 107 residual sites under
 Lean. The native owner build reported the same 210 of 317 sites. Each of
@@ -210,7 +212,7 @@ fixed local arrays. The largest replay array was 324 bytes. Motion uses
 typed f32 arithmetic and its largest local was 3,264 bytes. The audit
 also checked all 13 vendored base files against published snapshot 006.
 
-## Integration and failures
+## Earlier integration and failures on 335a4d45
 
 The first check on 91ed8193 was stopped after discovering the target
 comparison bug. The replacement was superseded by the new pin. On
@@ -243,3 +245,57 @@ LLP references, then reported “Gate exceeded its 60-second budget” and
 four failures in 61.61 seconds. Separate checks passed seven budget
 categories, 22 regression tests, issue format and 2,169 references in
 328 LLP documents with zero errors or unchecked references.
+
+## The independent audit and Update 7
+
+The old generator consumed low bits at evenly spaced points in its
+cycle. Forty rows concealed a serious gap in the batch lengths. After
+switching bit ranges, 35 rows exercise a batch with at least two
+events. One additional trace carries node zero across reservations and
+checks both queues after detach. AUDIT-RESPONSE.md records the four
+K mutants that escaped and the observable controls for two adapter
+bypasses. Merely counting the number of K completions did not detect
+a correct Rust answer substituted after a call.
+
+The shared hook contract now runs at haptic emission and snapshot
+collection. The K owner stores validated visitor rows and their bytes
+and clears both after the last projection. It records typed event loan
+IDs separately from its pending queues. A second queue of the same
+events would allow duplicate drains. Lending the provider's actual
+typed slice still needs the native lifetime described in NOTES.md.
+
+On 3214567e the seven pairs in baseline.json all returned 27,000.
+For each block of 1,000 transactions, the stock median was 421.61 ms
+and peak RSS had a median of 2,801,664 bytes. The K facade took
+1,069.33 ms and 3,047,424 bytes. The samples include adapters and motion.
+The host was busy with other builds, so these timings do not isolate
+the cost of any one change.
+
+The first 144 mutations on this pin left seven survivors. Two checked
+queue capacity, four touched completion or snapshot validation and one
+hid a failed commit byte push. The initial queue fixture left spare
+storage in both destinations even when its transfer arrays were full.
+For the append failure, reducing the logical grant was insufficient.
+It exited one check earlier than the allocation. The portable test now
+calls the production copy loop with arena_new(1). Turning its failed
+push into success caused test_gesture_bounded_commit_bytes to fail.
+Only the unpublished suffix can be dirty. The next append starts at
+the same offset. See AUDIT-RESPONSE.md for each input.
+
+### Rerun notes on 3214567e
+
+The repository gate on Node 24.18.0 reported ETIMEDOUT for all four
+subcommands, “Gate exceeded its 60-second budget” and “5 check(s) failed
+in 72.71s.” Running the commands separately succeeded. All seven cap
+categories and 22 regression tests passed. Issue formatting passed.
+ref-check counted 337 LLP documents and 2,305 references in 60,863
+files with zero errors or unchecked references.
+
+A stale scratch directory in an intermediate sweep paired the new store
+test with a copy staged before the helper was extracted. kmutate reported
+“the command does not pass on the unchanged copy (exit 1 after 5 s)”
+and seeded no faults for that file. I discarded that attempt. The runner
+now stages the current sources per file under the sweep lock and checks
+the input digest again before it saves a new result. In the first test
+draft the K parser also rejected a local named fail with LSR0002.
+Renaming it rejected fixed the test.

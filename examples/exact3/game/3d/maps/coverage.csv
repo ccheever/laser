@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/3d/examples/material_maps_wasm.rs,30,example,complete,3,browser.lsrk ../models/bundle.lsrk,The native adapter reproduced the example frame bytes through the K device provider. The wasm replay checks the wire path. No browser run claimed.
 game/3d/examples/sampling_wasm.rs,15,example,complete,3,browser.lsrk ../models/bundle.lsrk,The native adapter reproduced the example frame bytes through the K device provider. The wasm replay checks the wire path. No browser run claimed.
-game/3d/src/model_draw.rs,747,src,partial,3,material.lsrk register.lsrk draws.lsrk report.lsrk,"Open model_work. Rust counted visits and submitted batches across rigid, moving and stand-in draws."
+game/3d/src/model_draw.rs,747,src,complete,3,material.lsrk register.lsrk draws.lsrk report.lsrk ../shared/model_work.lsrk,"K selects registration, placeholder, pools, pipeline and batch order, report routes and projection. Compared shader bytes, 96 command streams and 48 placements. K charges the batch delta for real and stand-in draws and publishes it on success."
 game/3d/tests/material_maps.rs,443,test,replayed,3,material.lsrk register.lsrk draws.lsrk report.lsrk,6 original cases passed through the material adapter with K traces.
 game/3d/tests/material_maps/scene.rs,101,test,replayed,3,material.lsrk register.lsrk draws.lsrk report.lsrk,6 original cases passed through the material adapter with K traces.
 game/3d/tests/material_maps/triangle.rs,48,test,replayed,3,material.lsrk register.lsrk draws.lsrk report.lsrk,6 original cases passed through the material adapter with K traces.

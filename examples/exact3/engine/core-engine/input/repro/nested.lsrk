@@ -1,0 +1,9 @@
+pub record CeInputInnerProbe:
+	stamp:u64
+pub record CeInputOuterProbe:
+	count:u32
+	item:CeInputInnerProbe
+owner CeInputNestedProbe:
+	row:CeInputOuterProbe=CeInputOuterProbe(count:0,item:CeInputInnerProbe(stamp:0))
+	fn count() -> u32:
+		return row.count

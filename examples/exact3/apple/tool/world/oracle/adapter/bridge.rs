@@ -72,6 +72,14 @@ pub struct Storage {
     backing: Vec<u8>,
 }
 impl Storage {
+    pub fn pair_count(&self) -> u32 {
+        self.cells[1] / 2
+    }
+    pub fn source(&self, verified: &[u8]) -> Result<Vec<u8>> {
+        let pairs = self.lend();
+        let mut scratch = vec![0; pairs.len() + 64 * verified.len()];
+        bytes(|d| at_world_assembled(pairs, verified, &mut scratch, d))
+    }
     pub fn lend(&self) -> &[u8] {
         &self.backing[..self.cells[0] as usize]
     }

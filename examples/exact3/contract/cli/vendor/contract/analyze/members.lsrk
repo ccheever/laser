@@ -1,0 +1,56 @@
+// A declared shape contains named field rows, each with one type child.
+const CA_SHAPE: u32=116
+const CA_FIELD: u32=117
+
+fn ca_ident_type(x: Slice[u8], c,key: u32) -> u32:
+	facets no_gc, fuel
+	let types=ca_find(x:, root: 1, tag: CA_TYPE, key: c)
+	var j=ca_child(x:, i: c)
+	while j!=0:
+		let tag=ca_tag(x:, i: j)
+		if ca_same(x:, a: j, b: key) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):
+			return ca_nth(x:, root: types, t: tag, index: ca_index(x:, node: j))
+		j=ca_next(x:, i: j)
+	return 0
+
+// Each binding follows its initializer in preorder. Resolving a view
+// alias moves to an earlier expression, outside the binding's own scope.
+fn ca_view_value(x: Slice[u8], c,arg: u32) -> u32:
+	facets no_gc, fuel
+	var value=arg
+	while ca_tag(x:, i: value)==CA_IDENT:
+		let bind=ca_bound(x:, i: value, stop: c, mode: 0)
+		let owner=ca_parent(x:, i: bind)
+		if ca_tag(x:, i: owner)!=CA_LETVIEW: break
+		value=ca_child(x:, i: owner)
+	return value
+
+// Descend the receiver chain and use the parent links to visit fields
+// from left to right. Unknown bindings retain the generic advice.
+fn ca_path_type(x: Slice[u8], c,arg: u32) -> u32:
+	facets no_gc, fuel
+	var node=arg
+	while true:
+		let t=ca_tag(x:, i: node)
+		if t==CA_MEMBER:
+			node=ca_child(x:, i: node)
+		else if t==CA_TERNARY:
+			node=ca_next(x:, i: ca_child(x:, i: node))
+		else:
+			break
+	let base=ca_view_value(x:, c:, arg: node)
+	var ty: u32=0
+	if ca_tag(x:, i: base)==CA_IDENT:
+		ty=ca_ident_type(x:, c:, key: base)
+	else if ca_tag(x:, i: base)==CA_INVOKE:
+		let def=ca_find(x:, root: 1, tag: CA_FUNCTION, key: base)
+		ty=ca_first(x:, root: def, tag: CA_TYPE)
+	else:
+		return 0
+	while node!=arg:
+		node=ca_parent(x:, i: node)
+		if ca_tag(x:, i: node)==CA_MEMBER:
+			let shape=ca_find(x:, root: 1, tag: CA_SHAPE, key: ty)
+			let field=ca_find(x:, root: shape, tag: CA_FIELD, key: node)
+			ty=ca_child(x:, i: field)
+	return ty

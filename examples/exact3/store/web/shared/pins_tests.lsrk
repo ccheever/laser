@@ -1,0 +1,323 @@
+// Tests of the pinned page table on native and Wasm.
+from "pins.lsrk" import SwPins, SwPin, sw_pins_new, sw_pins_at, sw_pins_place, sw_pins_find, sw_pins_bytes, sw_pins_touch, sw_pins_use, sw_pins_drop, sw_pins_oldest, sw_pins_put, sw_pins_limit, sw_pins_grow, sw_pins_trim, sw_pins_clock
+
+// Turn results.
+const SW_PT_REMOVE: u64=4294967296
+const SW_PT_INSERT: u64=8589934592
+const SW_PT_REFUSE: u64=12884901888
+const SW_PT_GROW: u64=17179869184
+const SW_PT_STEP: u64=21474836480
+
+// Takes `steps` turns that each pass the row at the hand, then the
+// turn after them: a put under the clock, or a trim.
+fn sw_pt_clock(edit h: SwPins, edit t: Slice[u64], offset, bytes, limit: u64, insert: bool, steps: u32) -> u64:
+	for k in 0..<steps:
+		if h.count==0: return 1
+		let hand=h.hand%h.count
+		var got: u64=0
+		if insert:
+			got=sw_pins_clock(edit h:, edit t:, file: 0, offset:, bytes:, limit:)
+		else:
+			got=sw_pins_trim(edit h:, edit t:, bytes:, limit:)
+		if got!=(SW_PT_STEP|as_u64(hand)) or t[hand*4+3]!=0: return 1
+	if insert: return sw_pins_clock(edit h:, edit t:, file: 0, offset:, bytes:, limit:)
+	return sw_pins_trim(edit h:, edit t:, bytes:, limit:)
+
+fn sw_pt_row(h: SwPins, t: Slice[u64], i: u32, file: u32, offset, bytes, mark: u64) -> bool:
+	let p: SwPin=sw_pins_at(h:, t:, i:)
+	return p.file==file and p.offset==offset and p.bytes==bytes and p.mark==mark
+
+fn sw_pt_head(h: SwPins, count, allocated, hand: u32, held, tick, steps: u64) -> bool:
+	return h.count==count and h.allocated==allocated and h.hand==hand and h.held==held and h.tick==tick and h.steps==steps
+
+// Four rows put under the least recently used policy, out of order:
+// (1, 90) 20, (2, 40) 30, (2, 50) 10 and (2, 60) 5, used at ticks 2,
+// 3, 1 and 4.
+fn sw_pt_four(edit h: SwPins, edit t: Slice[u64]) -> bool:
+	if sw_pins_put(edit h:, edit t:, file: 2, offset: 50, bytes: 10)!=SW_PT_INSERT: return false
+	if sw_pins_put(edit h:, edit t:, file: 1, offset: 90, bytes: 20)!=SW_PT_INSERT: return false
+	if sw_pins_put(edit h:, edit t:, file: 2, offset: 40, bytes: 30)!=(SW_PT_INSERT|1): return false
+	return sw_pins_put(edit h:, edit t:, file: 2, offset: 60, bytes: 5)==(SW_PT_INSERT|3)
+
+@export_abi
+pub fn test_sw_shared_pins_new() -> bool:
+	let h=sw_pins_new(slots: 3, width: 32, limit: 100)
+	if not sw_pt_head(h:, count: 0, allocated: 0, hand: 0, held: 0, tick: 0, steps: 0): return false
+	if h.slots!=3 or h.width!=32 or h.limit!=100 or sw_pins_bytes(h:)!=0: return false
+	var t: FixedArray[u64, 12]=fixed_new()
+	t[0]=7
+	t[1]=8
+	if sw_pins_find(h:, t: t.as_slice(), file: 7, offset: 8)!=4294967295: return false
+	if sw_pins_place(h:, t: t.as_slice(), file: 9, offset: 9)!=0: return false
+	if sw_pins_oldest(h:, t: t.as_slice())!=4294967295: return false
+	return sw_pt_row(h:, t: t.as_slice(), i: 0, file: 0, offset: 0, bytes: 0, mark: 0)
+
+@export_abi
+pub fn test_sw_shared_pins_order() -> bool:
+	var h=sw_pins_new(slots: 4, width: 32, limit: 1000)
+	var t: FixedArray[u64, 16]=fixed_new()
+	if not sw_pt_four(edit h:, edit t: t.as_mut_slice()): return false
+	if not sw_pt_head(h:, count: 4, allocated: 4, hand: 0, held: 65, tick: 4, steps: 0): return false
+	if sw_pins_bytes(h:)!=193: return false
+	let s=t.as_slice()
+	if not sw_pt_row(h:, t: s, i: 0, file: 1, offset: 90, bytes: 20, mark: 2): return false
+	if not sw_pt_row(h:, t: s, i: 1, file: 2, offset: 40, bytes: 30, mark: 3): return false
+	if not sw_pt_row(h:, t: s, i: 2, file: 2, offset: 50, bytes: 10, mark: 1): return false
+	if not sw_pt_row(h:, t: s, i: 3, file: 2, offset: 60, bytes: 5, mark: 4): return false
+	if not sw_pt_row(h:, t: s, i: 4, file: 0, offset: 0, bytes: 0, mark: 0): return false
+	if sw_pins_find(h:, t: s, file: 1, offset: 90)!=0 or sw_pins_find(h:, t: s, file: 2, offset: 40)!=1: return false
+	if sw_pins_find(h:, t: s, file: 2, offset: 50)!=2 or sw_pins_find(h:, t: s, file: 2, offset: 60)!=3: return false
+	if sw_pins_find(h:, t: s, file: 2, offset: 45)!=4294967295 or sw_pins_find(h:, t: s, file: 1, offset: 50)!=4294967295: return false
+	if sw_pins_find(h:, t: s, file: 3, offset: 40)!=4294967295: return false
+	if sw_pins_place(h:, t: s, file: 0, offset: 99999)!=0 or sw_pins_place(h:, t: s, file: 1, offset: 90)!=0: return false
+	if sw_pins_place(h:, t: s, file: 1, offset: 91)!=1 or sw_pins_place(h:, t: s, file: 2, offset: 0)!=1: return false
+	if sw_pins_place(h:, t: s, file: 2, offset: 45)!=2 or sw_pins_place(h:, t: s, file: 2, offset: 60)!=3: return false
+	return sw_pins_place(h:, t: s, file: 2, offset: 61)==4 and sw_pins_place(h:, t: s, file: 3, offset: 0)==4
+
+@export_abi
+pub fn test_sw_shared_pins_same() -> bool:
+	// A page put again at its place replaces its row: removal first.
+	var h=sw_pins_new(slots: 4, width: 32, limit: 1000)
+	var t: FixedArray[u64, 16]=fixed_new()
+	if not sw_pt_four(edit h:, edit t: t.as_mut_slice()): return false
+	if sw_pins_put(edit h:, edit t: t.as_mut_slice(), file: 2, offset: 40, bytes: 7)!=(SW_PT_REMOVE|1): return false
+	if not sw_pt_head(h:, count: 3, allocated: 4, hand: 0, held: 35, tick: 4, steps: 0): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 1, file: 2, offset: 50, bytes: 10, mark: 1): return false
+	if sw_pins_put(edit h:, edit t: t.as_mut_slice(), file: 2, offset: 40, bytes: 7)!=(SW_PT_INSERT|1): return false
+	if not sw_pt_head(h:, count: 4, allocated: 4, hand: 0, held: 42, tick: 5, steps: 0): return false
+	return sw_pt_row(h:, t: t.as_slice(), i: 1, file: 2, offset: 40, bytes: 7, mark: 5) and sw_pt_row(h:, t: t.as_slice(), i: 2, file: 2, offset: 50, bytes: 10, mark: 1)
+
+@export_abi
+pub fn test_sw_shared_pins_full() -> bool:
+	// A full table removes its oldest row, then takes the page.
+	var h=sw_pins_new(slots: 4, width: 32, limit: 1000)
+	var t: FixedArray[u64, 16]=fixed_new()
+	if not sw_pt_four(edit h:, edit t: t.as_mut_slice()): return false
+	if not sw_pins_touch(edit h:, edit t: t.as_mut_slice(), i: 2): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 2, file: 2, offset: 50, bytes: 10, mark: 5): return false
+	if sw_pins_put(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 7, bytes: 1)!=SW_PT_REMOVE: return false
+	if not sw_pt_head(h:, count: 3, allocated: 4, hand: 0, held: 45, tick: 5, steps: 0): return false
+	if sw_pins_put(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 7, bytes: 1)!=SW_PT_INSERT: return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 0, file: 0, offset: 7, bytes: 1, mark: 6): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 3, file: 2, offset: 60, bytes: 5, mark: 4): return false
+	// The oldest is now (2, 40), at tick 3.
+	if sw_pins_oldest(h:, t: t.as_slice())!=1: return false
+	if sw_pins_put(edit h:, edit t: t.as_mut_slice(), file: 9, offset: 0, bytes: 2)!=(SW_PT_REMOVE|1): return false
+	return sw_pt_head(h:, count: 3, allocated: 4, hand: 0, held: 16, tick: 6, steps: 0)
+
+@export_abi
+pub fn test_sw_shared_pins_limit() -> bool:
+	// Room for two rows charges 20 bytes; the limit is 50.
+	var h=sw_pins_new(slots: 3, width: 10, limit: 50)
+	var t: FixedArray[u64, 12]=fixed_new()
+	let s=t.as_mut_slice()
+	if sw_pins_put(edit h:, edit t: s, file: 1, offset: 1, bytes: 10)!=SW_PT_INSERT: return false
+	if sw_pins_bytes(h:)!=40: return false
+	// Exactly at the limit fits.
+	if sw_pins_put(edit h:, edit t: s, file: 1, offset: 2, bytes: 10)!=(SW_PT_INSERT|1): return false
+	if sw_pins_bytes(h:)!=50: return false
+	// One byte more removes the oldest, then fits.
+	if sw_pins_put(edit h:, edit t: s, file: 1, offset: 3, bytes: 1)!=SW_PT_REMOVE: return false
+	if sw_pins_put(edit h:, edit t: s, file: 1, offset: 3, bytes: 1)!=(SW_PT_INSERT|1): return false
+	if not sw_pt_head(h:, count: 2, allocated: 3, hand: 0, held: 11, tick: 3, steps: 0): return false
+	// A page over the limit empties the table, one row a turn, and is refused.
+	if sw_pins_put(edit h:, edit t: s, file: 5, offset: 0, bytes: 51)!=SW_PT_REMOVE: return false
+	if sw_pins_put(edit h:, edit t: s, file: 5, offset: 0, bytes: 51)!=SW_PT_REMOVE: return false
+	if sw_pins_put(edit h:, edit t: s, file: 5, offset: 0, bytes: 51)!=SW_PT_REFUSE: return false
+	if not sw_pt_head(h:, count: 0, allocated: 3, hand: 0, held: 0, tick: 3, steps: 0): return false
+	// A page that fits only without the room's charge is refused too.
+	if sw_pins_put(edit h:, edit t: s, file: 5, offset: 0, bytes: 21)!=SW_PT_REFUSE: return false
+	if sw_pins_put(edit h:, edit t: s, file: 5, offset: 0, bytes: 20)!=SW_PT_INSERT: return false
+	if not sw_pins_limit(edit h:, limit: 7) or h.limit!=7: return false
+	return sw_pins_put(edit h:, edit t: s, file: 6, offset: 0, bytes: 0)==SW_PT_REMOVE
+
+@export_abi
+pub fn test_sw_shared_pins_ticks() -> bool:
+	var h=sw_pins_new(slots: 2, width: 0, limit: 100)
+	var t: FixedArray[u64, 8]=fixed_new()
+	if sw_pins_put(edit h:, edit t: t.as_mut_slice(), file: 1, offset: 0, bytes: 1)!=SW_PT_INSERT: return false
+	h.tick=18446744073709551614
+	if not sw_pins_touch(edit h:, edit t: t.as_mut_slice(), i: 0): return false
+	if h.tick!=18446744073709551615 or not sw_pt_row(h:, t: t.as_slice(), i: 0, file: 1, offset: 0, bytes: 1, mark: 18446744073709551615): return false
+	// The tick wraps to 0 after the last.
+	if sw_pins_put(edit h:, edit t: t.as_mut_slice(), file: 2, offset: 0, bytes: 1)!=(SW_PT_INSERT|1): return false
+	if h.tick!=0 or not sw_pt_row(h:, t: t.as_slice(), i: 1, file: 2, offset: 0, bytes: 1, mark: 0): return false
+	// The wrapped row is now the oldest.
+	if sw_pins_oldest(h:, t: t.as_slice())!=1: return false
+	if sw_pins_touch(edit h:, edit t: t.as_mut_slice(), i: 2): return false
+	if not sw_pins_touch(edit h:, edit t: t.as_mut_slice(), i: 1): return false
+	return h.tick==1 and sw_pt_row(h:, t: t.as_slice(), i: 1, file: 2, offset: 0, bytes: 1, mark: 1)
+
+@export_abi
+pub fn test_sw_shared_pins_oldest() -> bool:
+	// The first of the smallest marks.
+	var h=sw_pins_new(slots: 4, width: 0, limit: 100)
+	var t: FixedArray[u64, 16]=fixed_new()
+	let s=t.as_mut_slice()
+	for i in 0..<4:
+		if sw_pins_put(edit h:, edit t: s, file: 1, offset: as_u64(i), bytes: 1)!=(SW_PT_INSERT|as_u64(i)): return false
+	if sw_pins_oldest(h:, t: s)!=0: return false
+	s[3]=5
+	s[7]=3
+	s[11]=3
+	s[15]=9
+	if sw_pins_oldest(h:, t: s)!=1: return false
+	s[15]=2
+	if sw_pins_oldest(h:, t: s)!=3: return false
+	s[3]=1
+	return sw_pins_oldest(h:, t: s)==0
+
+@export_abi
+pub fn test_sw_shared_pins_drop() -> bool:
+	var h=sw_pins_new(slots: 4, width: 32, limit: 1000)
+	var t: FixedArray[u64, 16]=fixed_new()
+	if not sw_pt_four(edit h:, edit t: t.as_mut_slice()): return false
+	if sw_pins_drop(edit h:, edit t: t.as_mut_slice(), i: 4): return false
+	if not sw_pins_drop(edit h:, edit t: t.as_mut_slice(), i: 1): return false
+	if not sw_pt_head(h:, count: 3, allocated: 4, hand: 0, held: 35, tick: 4, steps: 0): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 0, file: 1, offset: 90, bytes: 20, mark: 2): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 1, file: 2, offset: 50, bytes: 10, mark: 1): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 2, file: 2, offset: 60, bytes: 5, mark: 4): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 3, file: 0, offset: 0, bytes: 0, mark: 0): return false
+	// The last row's words stay behind its end and are not found.
+	if sw_pins_find(h:, t: t.as_slice(), file: 2, offset: 60)!=2: return false
+	if not sw_pins_drop(edit h:, edit t: t.as_mut_slice(), i: 2): return false
+	if sw_pins_find(h:, t: t.as_slice(), file: 2, offset: 60)!=4294967295: return false
+	if sw_pins_place(h:, t: t.as_slice(), file: 3, offset: 0)!=2: return false
+	if sw_pins_use(h:, edit t: t.as_mut_slice(), i: 2) or sw_pins_touch(edit h:, edit t: t.as_mut_slice(), i: 2): return false
+	if not sw_pins_drop(edit h:, edit t: t.as_mut_slice(), i: 0): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 0, file: 2, offset: 50, bytes: 10, mark: 1): return false
+	return sw_pt_head(h:, count: 1, allocated: 4, hand: 0, held: 10, tick: 4, steps: 0)
+
+fn sw_pt_short(edit h: SwPins, edit short: Slice[u64]) -> bool:
+	if not sw_pt_row(h:, t: short, i: 0, file: 0, offset: 0, bytes: 0, mark: 0): return false
+	if sw_pins_place(h:, t: short, file: 3, offset: 0)!=0 or sw_pins_find(h:, t: short, file: 1, offset: 90)!=4294967295: return false
+	if sw_pins_oldest(h:, t: short)!=4294967295: return false
+	if sw_pins_touch(edit h:, edit t: short, i: 0) or sw_pins_use(h:, edit t: short, i: 0) or sw_pins_drop(edit h:, edit t: short, i: 0): return false
+	if sw_pins_put(edit h:, edit t: short, file: 3, offset: 0, bytes: 1)!=SW_PT_REFUSE: return false
+	if sw_pins_trim(edit h:, edit t: short, bytes: 1000, limit: 0)!=SW_PT_REFUSE: return false
+	if sw_pins_clock(edit h:, edit t: short, file: 3, offset: 0, bytes: 1000, limit: 0)!=SW_PT_REFUSE: return false
+	return true
+
+@export_abi
+pub fn test_sw_shared_pins_room() -> bool:
+	// Words too few for the table's rows, or more rows than slots:
+	// nothing is read or changed.
+	var h=sw_pins_new(slots: 4, width: 0, limit: 100)
+	var t: FixedArray[u64, 16]=fixed_new()
+	if not sw_pt_four(edit h:, edit t: t.as_mut_slice()): return false
+	if not sw_pt_short(edit h:, edit short: t.as_mut_slice().take_mut(15)): return false
+	if not sw_pt_head(h:, count: 4, allocated: 4, hand: 0, held: 65, tick: 4, steps: 0): return false
+	// Rows past the slots.
+	h.slots=3
+	if not sw_pt_row(h:, t: t.as_slice(), i: 0, file: 0, offset: 0, bytes: 0, mark: 0): return false
+	if sw_pins_find(h:, t: t.as_slice(), file: 1, offset: 90)!=4294967295: return false
+	h.slots=4
+	h.count=3
+	if not sw_pt_row(h:, t: t.as_slice(), i: 2, file: 2, offset: 50, bytes: 10, mark: 1) or not sw_pt_row(h:, t: t.as_slice(), i: 3, file: 0, offset: 0, bytes: 0, mark: 0): return false
+	// A table with room for a page puts nothing in words too few.
+	if sw_pins_put(edit h:, edit t: t.as_mut_slice().take_mut(15), file: 0, offset: 0, bytes: 1)!=SW_PT_REFUSE or h.tick!=4 or h.count!=3: return false
+	var g=sw_pins_new(slots: 4, width: 8, limit: 100)
+	if sw_pins_put(edit h: g, edit t: t.as_mut_slice().take_mut(15), file: 0, offset: 0, bytes: 1)!=SW_PT_REFUSE: return false
+	return g.allocated==0 and g.count==0 and sw_pins_bytes(h: g)==0
+
+@export_abi
+pub fn test_sw_shared_pins_clock() -> bool:
+	// Three pages under the clock, each inserted at or below the hand.
+	var h=sw_pins_new(slots: 4, width: 0, limit: 0)
+	var t: FixedArray[u64, 16]=fixed_new()
+	if sw_pins_clock(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 10, bytes: 5, limit: 100)!=SW_PT_INSERT: return false
+	if h.hand!=1: return false
+	if sw_pins_clock(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 20, bytes: 5, limit: 100)!=(SW_PT_INSERT|1): return false
+	if h.hand!=2: return false
+	if sw_pins_clock(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 5, bytes: 6, limit: 100)!=SW_PT_INSERT: return false
+	if not sw_pt_head(h:, count: 3, allocated: 0, hand: 3, held: 16, tick: 0, steps: 0): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 0, file: 0, offset: 5, bytes: 6, mark: 1): return false
+	// The hand clears every mark, a turn each, then removes row 0.
+	if sw_pt_clock(edit h:, edit t: t.as_mut_slice(), offset: 30, bytes: 5, limit: 16, insert: true, steps: 3)!=SW_PT_REMOVE: return false
+	if not sw_pt_head(h:, count: 2, allocated: 0, hand: 0, held: 10, tick: 0, steps: 4): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 0, file: 0, offset: 10, bytes: 5, mark: 0): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 1, file: 0, offset: 20, bytes: 5, mark: 0): return false
+	// Now it fits; inserted above the hand.
+	if sw_pins_clock(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 30, bytes: 5, limit: 16)!=(SW_PT_INSERT|2): return false
+	if not sw_pt_head(h:, count: 3, allocated: 0, hand: 0, held: 15, tick: 0, steps: 4): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 2, file: 0, offset: 30, bytes: 5, mark: 1): return false
+	// A use keeps row 0 from the next removal.
+	if not sw_pins_use(h:, edit t: t.as_mut_slice(), i: 0): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 0, file: 0, offset: 10, bytes: 5, mark: 1): return false
+	if sw_pt_clock(edit h:, edit t: t.as_mut_slice(), offset: 0, bytes: 2, limit: 16, insert: false, steps: 1)!=(SW_PT_REMOVE|1): return false
+	if not sw_pt_head(h:, count: 2, allocated: 0, hand: 1, held: 10, tick: 0, steps: 6): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 0, file: 0, offset: 10, bytes: 5, mark: 0): return false
+	if sw_pins_trim(edit h:, edit t: t.as_mut_slice(), bytes: 6, limit: 16)!=0: return false
+	// Inserted at the hand moves it on.
+	if sw_pins_clock(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 20, bytes: 6, limit: 16)!=(SW_PT_INSERT|1): return false
+	if not sw_pt_head(h:, count: 3, allocated: 0, hand: 2, held: 16, tick: 0, steps: 6): return false
+	// The hand passes row 2; a use marks it again, alone.
+	if sw_pins_trim(edit h:, edit t: t.as_mut_slice(), bytes: 1, limit: 16)!=(SW_PT_STEP|2): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 2, file: 0, offset: 30, bytes: 5, mark: 0) or h.hand!=3 or h.steps!=7: return false
+	if not sw_pins_use(h:, edit t: t.as_mut_slice(), i: 2): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 1, file: 0, offset: 20, bytes: 6, mark: 1): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 2, file: 0, offset: 30, bytes: 5, mark: 1): return false
+	return sw_pt_row(h:, t: t.as_slice(), i: 0, file: 0, offset: 10, bytes: 5, mark: 0)
+
+@export_abi
+pub fn test_sw_shared_pins_refuse() -> bool:
+	// Too big for the limit: every row goes, a turn each, then refused.
+	var h=sw_pins_new(slots: 4, width: 0, limit: 0)
+	var t: FixedArray[u64, 16]=fixed_new()
+	if sw_pins_clock(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 10, bytes: 5, limit: 100)!=SW_PT_INSERT: return false
+	if sw_pins_clock(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 20, bytes: 5, limit: 100)!=(SW_PT_INSERT|1): return false
+	if sw_pins_trim(edit h:, edit t: t.as_mut_slice(), bytes: 0, limit: 10)!=0: return false
+	if sw_pt_clock(edit h:, edit t: t.as_mut_slice(), offset: 1, bytes: 4, limit: 3, insert: true, steps: 2)!=SW_PT_REMOVE: return false
+	if sw_pins_clock(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 1, bytes: 4, limit: 3)!=SW_PT_REMOVE: return false
+	if sw_pins_clock(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 1, bytes: 4, limit: 3)!=SW_PT_REFUSE: return false
+	if not sw_pt_head(h:, count: 0, allocated: 0, hand: 0, held: 0, tick: 0, steps: 4): return false
+	// A page exactly at the limit fits an empty table.
+	if sw_pins_clock(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 1, bytes: 3, limit: 3)!=SW_PT_INSERT: return false
+	// Trimming to nothing more: ready at once, or a removal.
+	if sw_pins_trim(edit h:, edit t: t.as_mut_slice(), bytes: 0, limit: 3)!=0 or h.steps!=4: return false
+	if sw_pt_clock(edit h:, edit t: t.as_mut_slice(), offset: 0, bytes: 0, limit: 2, insert: false, steps: 1)!=SW_PT_REMOVE: return false
+	return sw_pt_head(h:, count: 0, allocated: 0, hand: 0, held: 0, tick: 0, steps: 6)
+
+@export_abi
+pub fn test_sw_shared_pins_many() -> bool:
+	// Rows inserted below five or more others keep every row above.
+	var h=sw_pins_new(slots: 12, width: 0, limit: 1000)
+	var t: FixedArray[u64, 48]=fixed_new()
+	for i in 0..<10:
+		if sw_pins_put(edit h:, edit t: t.as_mut_slice(), file: 1, offset: as_u64(i)*10+10, bytes: as_u64(i)+1)!=(SW_PT_INSERT|as_u64(i)): return false
+	if sw_pins_put(edit h:, edit t: t.as_mut_slice(), file: 1, offset: 55, bytes: 50)!=(SW_PT_INSERT|5): return false
+	if sw_pins_put(edit h:, edit t: t.as_mut_slice(), file: 1, offset: 15, bytes: 60)!=(SW_PT_INSERT|1): return false
+	if not sw_pt_head(h:, count: 12, allocated: 12, hand: 0, held: 165, tick: 12, steps: 0): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 0, file: 1, offset: 10, bytes: 1, mark: 1): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 1, file: 1, offset: 15, bytes: 60, mark: 12): return false
+	for i in 1..<5:
+		if not sw_pt_row(h:, t: t.as_slice(), i: i+1, file: 1, offset: as_u64(i)*10+10, bytes: as_u64(i)+1, mark: as_u64(i)+1): return false
+	if not sw_pt_row(h:, t: t.as_slice(), i: 6, file: 1, offset: 55, bytes: 50, mark: 11): return false
+	for i in 5..<10:
+		if not sw_pt_row(h:, t: t.as_slice(), i: i+2, file: 1, offset: as_u64(i)*10+10, bytes: as_u64(i)+1, mark: as_u64(i)+1): return false
+	return true
+
+@export_abi
+pub fn test_sw_shared_pins_grow() -> bool:
+	var h=sw_pins_new(slots: 1, width: 8, limit: 1000)
+	var t: FixedArray[u64, 12]=fixed_new()
+	if sw_pins_clock(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 10, bytes: 5, limit: 100)!=SW_PT_INSERT: return false
+	if sw_pins_clock(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 20, bytes: 5, limit: 100)!=SW_PT_GROW: return false
+	if h.count!=1 or h.held!=5: return false
+	if sw_pins_grow(edit h:, t: t.as_slice(), slots: 4) or sw_pins_grow(edit h:, t: t.as_slice(), slots: 0): return false
+	if sw_pins_grow(edit h:, t: t.as_slice().take(7), slots: 2) or h.slots!=1: return false
+	if not sw_pins_grow(edit h:, t: t.as_slice().take(8), slots: 2) or h.slots!=2: return false
+	if sw_pins_clock(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 20, bytes: 5, limit: 100)!=(SW_PT_INSERT|1): return false
+	if not sw_pins_grow(edit h:, t: t.as_slice(), slots: 2) or not sw_pins_grow(edit h:, t: t.as_slice(), slots: 3): return false
+	// Room is taken once, at the first put of the other policy.
+	if sw_pins_put(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 30, bytes: 1)!=(SW_PT_INSERT|2): return false
+	if h.allocated!=3 or sw_pins_bytes(h:)!=35: return false
+	if not sw_pins_grow(edit h:, t: t.as_slice(), slots: 3): return false
+	h.slots=2
+	if sw_pins_grow(edit h:, t: t.as_slice(), slots: 2): return false
+	h.slots=3
+	if sw_pins_put(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 30, bytes: 1)!=(SW_PT_REMOVE|2): return false
+	h.slots=2
+	if sw_pins_put(edit h:, edit t: t.as_mut_slice(), file: 0, offset: 40, bytes: 1)!=SW_PT_REMOVE: return false
+	return h.allocated==3 and h.count==1 and sw_pins_bytes(h:)==29

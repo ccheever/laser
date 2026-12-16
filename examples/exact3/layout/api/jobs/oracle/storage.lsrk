@@ -1,0 +1,89 @@
+pub fn test_la_jobs_live_storage() -> bool:
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var triple: FixedArray[u64, 3]=fixed_new()
+	let node: u64=0x400000000
+	if la_live_root(edit pages: slots, edit words:, slot: 0, node:, op: 1, edit triple: triple.as_mut_slice())!=1: return false
+	triple[0]=5
+	triple[1]=2
+	triple[2]=8
+	if la_live_root(edit pages: slots, edit words:, slot: 0, node:, op: 1, edit triple: triple.as_mut_slice())!=2 or slots.len!=1 or triple[2]!=0: return false
+	if la_live_root(edit pages: slots, edit words:, slot: 0, node: 0, op: 0, edit triple: triple.as_mut_slice())!=0: return false
+	if la_live_root(edit pages: slots, edit words:, slot: 0, node:, op: 0, edit triple: triple.as_mut_slice())!=1 or triple[0]!=5 or triple[1]!=2 or triple[2]!=8: return false
+	if la_live_root(edit pages: slots, edit words:, slot: 0, node:, op: 2, edit triple: triple.as_mut_slice())!=2: return false
+	return la_live_root(edit pages: slots, edit words:, slot: 0, node:, op: 0, edit triple: triple.as_mut_slice())==0
+
+pub fn test_la_jobs_live_cache() -> bool:
+	var pages: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var meta: FixedArray[u64, 192]=fixed_new()
+	var pool: FixedArray[u64, 512]=fixed_new()
+	var tiny: FixedArray[u64, 1]=fixed_new()
+	let node=LaNodeKey(index: 0, generation: 4)
+	let key=LaFragmentKey(space: 31, epoch: 77)
+	let packed: u64=0x400000000
+	var fresh: u32=0
+	if not la_pages_default(edit meta: meta.as_mut_slice()): return false
+	if la_live_cache_for(edit meta: meta.as_mut_slice(), edit pool: tiny.as_mut_slice(), edit pages:, edit words:, node:, edit fresh:)<LA_PAGE_MORE_INDEX: return false
+	if fresh!=0 or pages.len!=1: return false
+	for i in 0..<2:
+		if la_live_cache_for(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pages:, edit words:, node:, edit fresh:)!=LA_PAGE_SOME: return false
+		if fresh!=1 or pages.len!=1: return false
+	var loan=la_live_lease(session: 34, generation: 12, node: packed, slot: 0)
+	var clock=la_cache_clock(session: 34, generation: 12)
+	var data: FixedArray[u64, 132]=fixed_new()
+	var obs: FixedArray[u64, 74]=fixed_new()
+	if la_live_hit(pages:, words:, edit loan:, key:, solver: 0, kind: 0, edit obs: obs.as_mut_slice()).present: return false
+	data[0]=0x10000001f
+	data[1]=77
+	data[2]=0x20000000c
+	obs[13]=0x10000000c
+	if la_live_publish(edit pages:, edit words:, edit clock:, edit loan:, observed: true, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=1: return false
+	var stale=loan
+	let hit=la_live_hit(pages:, words:, edit loan:, key:, solver: 0, kind: 0, edit obs: obs.as_mut_slice())
+	if not hit.present or hit.proof!=2 or hit.fragment!=12 or obs[13]!=0x10000000c: return false
+	var patches: Arena[LaPatchRow]=arena_new(0)
+	var old: FixedArray[u32, 1]=fixed_new()
+	let before=la_live_patch(rows: patches, slot: 0, node: packed, obs: obs.as_slice())
+	if not before.present or before.id!=12: return false
+	if la_live_replace_patch(edit rows: patches, slot: 0, node: packed, fragment: 0, edit old: old.as_mut_slice())!=1: return false
+	let after=la_live_patch(rows: patches, slot: 0, node: packed, obs: obs.as_slice())
+	if not after.present or after.id!=0: return false
+	if la_live_replace_patch(edit rows: patches, slot: 0, node: packed, fragment: 42, edit old: old.as_mut_slice())!=2 or old[0]!=0: return false
+	if la_live_publish(edit pages:, edit words:, edit clock:, edit loan:, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=3 or data[1]!=77: return false
+	return not la_live_hit(pages:, words:, edit loan: stale, key:, solver: 0, kind: 0, edit obs: obs.as_mut_slice()).present
+
+pub fn test_la_jobs_live_mark() -> bool:
+	var pages: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var mark=la_saved_new(fragment: 14, serial: 0x100000021)
+	var r: FixedArray[u64, 3]=fixed_new()
+	mark.overlay=6
+	if la_live_keep(edit pages:, edit words:, slot: 0, node: 8, kept: false, edit mark:)!=0 or pages.len!=0: return false
+	if la_live_keep(edit pages:, edit words:, slot: 0, node: 8, kept: true, edit mark:)!=1: return false
+	if not la_live_dirty(edit pages:, edit words:, slot: 0, node: 8, first: 0x100000004, end: 7): return false
+	if la_live_bookmark(pages:, words:, slot: 0, node: 8, prev: 13, edit range: r.as_mut_slice()): return false
+	if la_live_bookmark(pages:, words:, slot: 0, node: 9, prev: 14, edit range: r.as_mut_slice()): return false
+	if not la_live_bookmark(pages:, words:, slot: 0, node: 8, prev: 14, edit range: r.as_mut_slice()): return false
+	if r[0]!=0x100000004 or r[1]!=7 or r[2]!=6: return false
+	return la_live_keep(edit pages:, edit words:, slot: 0, node: 8, kept: true, edit mark:)==2 and pages.len==1 and mark.serial==0x100000021
+
+pub fn test_la_jobs_live_memo() -> bool:
+	var rows: Arena[LaMemoCell]=arena_new(0)
+	var known=LaBasis(first: la_leaf_none(), second: la_leaf_none())
+	var cache=LaLeafCache(present: false, value: la_leaf_memo_empty(epoch: 65, env: 33), dirty: false)
+	if la_live_measured(edit rows:, slot: 0, node: 2, edit cache:): return false
+	if la_live_memo(rows:, slot: 0, node: 2, epoch: 65, env: 33, known:, reuse: false, direct: false).found: return false
+	var m=la_leaf_metrics_fixed(LaUnitPair(first: 23, second: 54))
+	m.baseline=la_leaf_some(41)
+	if not la_leaf_memo_record(edit slot: cache, epoch: 65, env: 33, known:, m:): return false
+	if not la_live_measured(edit rows:, slot: 0, node: 2, edit cache:) or cache.dirty: return false
+	cache.dirty=true
+	if la_live_measured(edit rows:, slot: 0, node: 3, edit cache:) or not cache.dirty: return false
+	let hit=la_live_memo(rows:, slot: 0, node: 2, epoch: 65, env: 33, known:, reuse: false, direct: false)
+	if not hit.found or hit.metrics.size.second!=54 or hit.metrics.baseline.raw!=41: return false
+	known.first=la_leaf_some(13)
+	if not la_leaf_memo_record(edit slot: cache, epoch: 65, env: 33, known:, m:): return false
+	if not la_live_measured(edit rows:, slot: 0, node: 2, edit cache:) or rows.len!=1: return false
+	if la_live_memo(rows:, slot: 0, node: 2, epoch: 65, env: 34, known:, reuse: true, direct: false).found: return false
+	return la_live_memo(rows:, slot: 0, node: 2, epoch: 65, env: 33, known:, reuse: false, direct: true).found

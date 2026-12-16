@@ -174,3 +174,9 @@ pub fn cs_method_fix(name: Slice[u8], edit dst: Slice[u8]) -> u32:
   pos=cs_bytes(edit dst:, pos:, src: b"` is not one of the methods Contract has (`contract vocab ")
   pos=cs_bytes(edit dst:, pos:, src: name)
   return cs_bytes(edit dst:, pos:, src: b"` says what is)")
+
+// The release entry wraps. A caller using checked usize addition must
+// report overflow before writing anything, only for free functions.
+@export_abi
+pub fn cs_argument_overflows(name: Slice[u8], i: u64, checked: bool) -> bool:
+  return checked and i==18446744073709551615 and not cs_is_method(name) and base_compare(a: name, b: b"length")!=0

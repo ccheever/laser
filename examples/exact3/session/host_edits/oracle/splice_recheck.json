@@ -1,0 +1,20 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "runs": [
+    {
+      "source": null,
+      "passed": 12,
+      "failed": 0
+    },
+    {
+      "source": "line 81 or to and",
+      "passed": 11,
+      "failed": 1
+    },
+    {
+      "source": "line 87 bytes<0 to false",
+      "passed": 11,
+      "failed": 1
+    }
+  ]
+}

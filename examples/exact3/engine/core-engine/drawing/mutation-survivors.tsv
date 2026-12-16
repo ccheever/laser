@@ -1,0 +1,12 @@
+file	line	was	became	reason
+draw_resources.lsrk	103	<	<=	The only extra write assigns block=name when the two are already equal. Both are local u32 values and the result cannot change.
+inputs.lsrk	57	>	>=	The extra copy at j==pos is overwritten by order[pos]=i immediately after the loop. The index is at least one, so the extra read and decrement are in bounds.
+draw_controls.lsrk	31	repeated!=0	false	The same immutable edges, drawer and book already returned success into at least three words. The second destination has exactly three words. No status error remains possible.
+oracle/adapter/values.lsrk	17	n<=output.len	true	plan_writer_into_vec checks the identical bound before its first write. A short destination returns false and leaves both buffers intact. The size result is unchanged.
+retained/registry.lsrk	34	<	<=	Exactly CE_DRAW_HEAD words implies that no slot has ever existed. The retirement count starts at zero and grows only after a recorder leaves a slot. The original copies no words, stores zero over zero and returns zero.
+actions.lsrk	23	0	1	The scene argument affects only the temporary publication. ce_request_data reads data and select, and no publication escapes.
+actions.lsrk	23	0	1	The generation argument affects only the temporary publication. ce_request_data reads data and select, and no publication escapes.
+actions.lsrk	23	0	1	The sites argument affects only the temporary publication. ce_request_data reads data and select, and no publication escapes.
+actions.lsrk	23	0	1	The epoch argument affects only the temporary receiver. ce_request_data reads data and select, and no receiver escapes.
+actions.lsrk	23	0	1	The refused argument affects only the temporary receiver. ce_request_data reads data and select, and no receiver escapes.
+actions.lsrk	23	0	1	The composing argument affects only the temporary receiver. ce_request_data reads data and select, and no receiver escapes.

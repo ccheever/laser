@@ -100,3 +100,86 @@ fn generate<'a>(
         v,
     )
 }
+
+use k::si_revocations;
+use std::collections::BTreeSet;
+
+fn native_regression() -> Value {
+    let mut users = vec![0; 8];
+    let lengths = [127, 128, 129, 200, 255, 256, 300, 70_000];
+    for n in lengths {
+        let key = "u".repeat(n);
+        update(&mut users, 1, &key);
+        assert_eq!(k::si_dispatch(2, false, &users, key.as_bytes()).unwrap(), 3);
+        assert_eq!(
+            k::si_dispatch(2, false, &users, &key.as_bytes()[..n - 1]).unwrap(),
+            2
+        );
+        update(&mut users, 2, &key);
+        assert_eq!(k::si_dispatch(2, false, &users, key.as_bytes()).unwrap(), 2);
+    }
+    let mut seed = 0x51a0beefu64;
+    let mut set = BTreeSet::new();
+    let mut keys = vec![
+        String::new(),
+        "a".into(),
+        "ab".into(),
+        "a\0b".into(),
+        "🍏".into(),
+    ];
+    for i in 0..1024 {
+        keys.push(text(&mut seed, i));
+    }
+    for _ in 0..1_000_000 {
+        let key = &keys[sample(&mut seed) as usize % keys.len()];
+        match sample(&mut seed) % 1024 {
+            0 => {
+                set.clear();
+                update(&mut users, 3, "");
+            }
+            1..=340 => {
+                set.insert(key);
+                update(&mut users, 1, key);
+            }
+            341..=680 => {
+                set.remove(key);
+                update(&mut users, 2, key);
+            }
+            _ => {}
+        }
+        for probe in [key, &keys[sample(&mut seed) as usize % keys.len()]] {
+            let member = set.contains(probe);
+            assert_eq!(
+                si_revocations(0, &mut users, probe.as_bytes()).unwrap(),
+                u32::from(member)
+            );
+            assert_eq!(
+                k::si_dispatch(2, false, &users, probe.as_bytes()).unwrap(),
+                if member { 3 } else { 2 }
+            );
+        }
+    }
+    let mut scale = vec![];
+    for n in [1_000, 10_000, 40_000] {
+        let mut words = vec![0; 8];
+        let ids: Vec<_> = (0..n).map(|i| format!("user-{i:012}")).collect();
+        let start = std::time::Instant::now();
+        for id in &ids {
+            update(&mut words, 1, id);
+        }
+        let elapsed = start.elapsed().as_nanos();
+        for id in &ids {
+            assert_eq!(k::si_dispatch(2, false, &words, id.as_bytes()).unwrap(), 3);
+        }
+        let mut reference = BTreeSet::new();
+        let start = std::time::Instant::now();
+        for id in &ids {
+            reference.insert(id.clone());
+        }
+        let rust_ns = start.elapsed().as_nanos();
+        assert_eq!(reference.len(), n);
+        assert!(words[0] as usize <= 8 * n + 80);
+        scale.push(json!({"ids":n,"used_words":words[0],"k_ns":elapsed,"rust_ns":rust_ns}));
+    }
+    json!({"ops":1_000_000,"long_ids":lengths,"scale":scale})
+}

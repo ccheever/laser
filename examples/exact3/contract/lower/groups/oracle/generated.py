@@ -19,10 +19,12 @@ def compare(run=None):
     m=re.search(r'generated (\d+) (\[[0-9, ]+\]) invalid (\d+) refused (\d+)',data)
     assert m,data[-1800:]
     seed,counts,bad,refused=m.groups()
-    labels=['accessory','wire_look','symbol','section_transition','card_transition','animation']
+    labels=['accessory','wire_look','symbol','section_transition','card_transition','animation','symbol_with_icons']
     totals=json.loads(counts)
     assert len(totals)==len(labels) and min(totals)>=1_000_000
     print(m.group(),flush=True)
-    return dict(seed=int(seed),compared=dict(zip(labels,totals)),invalid_wire=int(bad),animation_refusals=int(refused))
+    widths=[list(map(int,row)) for row in re.findall(r'width (\d+) (\d+) (\d+) (\d+)',data)]
+    assert len(widths)==15
+    return dict(widths_op_n_debug_rust_ns_release_k_ns=widths,seed=int(seed),compared=dict(zip(labels,totals)),invalid_wire=int(bad),animation_refusals=int(refused))
 
 if __name__=='__main__':compare()

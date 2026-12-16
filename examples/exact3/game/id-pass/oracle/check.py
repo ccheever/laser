@@ -50,10 +50,10 @@ def check_base():
     for rel,digest in expected.items():
         path=Path(rel)
         data=path.read_bytes()
-        editions=['006']
+        editions=['007']
         if published.is_dir():
             editions=[d.name for d in sorted(published.iterdir()) if (d/path.name).is_file() and (d/path.name).read_bytes()==data]
-        assert editions and hashlib.sha256(data).hexdigest()==digest, (path,'unrecognized base snapshot',editions)
+        assert "007" in editions and hashlib.sha256(data).hexdigest()==digest, (path,'unrecognized base snapshot',editions)
         print(path,'matches base snapshot',','.join(editions))
         result[rel]=editions
     return result
@@ -78,14 +78,40 @@ def rust(source,link=False):
         cmd.extend(['--extern',f'{key}={libraries[key]}'])
     if link: cmd.extend(['-Clink-arg='+str(s/'port.o')])
     run(*cmd,cwd=game)
+shared_records=set(re.findall(r'^pub record (\w+):',Path('types.lsrk').read_text(),re.M))
+assert shared_records
+run(laser,'check','types.lsrk')
 def module(path):
     text=Path(path).read_text()
+    # The ABI driver links the source fragments in module order. Verify
+    # each shared record import before folding its one definition into it.
+    if '/' not in path and path!='types.lsrk':
+        body=text.split('\n',1)[1] if text.startswith('from "types.lsrk" import ') else text
+        used=sorted(set(re.findall(r'\b\w+\b',body)) & shared_records)
+        if path=='layout.lsrk': used=sorted([*used,'IdpDraw'])  # inferred mesh.draw type
+        if used:
+            assert text=='from "types.lsrk" import '+', '.join(used)+'\n'+body,path
+            return body
     if path=='vendor/device/wire.lsrk':
         return text[text.index('fn gd_put('):text.index('// UTF-8 lead bytes')]
     return text
 body='\n'.join(module(p) for p in Path('modules').read_text().split())
 e['audit']=audit(body)
 e['source_sha256']=hashlib.sha256(body.encode()).hexdigest()
+def checked_tests(raw,path,negative=False):
+    report=json.loads(raw)
+    assert report['test_report_version']==2 and not report['entry_errors'],report
+    entry,=report['entries']
+    assert Path(entry['path']).resolve()==path.resolve() and entry['status']=='complete',entry
+    cases=entry['tests']
+    assert {c['name'] for c in cases}=={f'test_vector_{i}' for i in range(len(vectors))},entry
+    assert len(cases)==len(vectors)==report['passed']+report['failed']
+    assert all(c['status'] in ('passed','failed') for c in cases),entry
+    assert not report['fuel_exhausted']
+    assert sum(c['status']=='failed' for c in cases)==report['failed']
+    assert e['commands'][-1]['exit']==int(negative) and report['ok']==(not negative)
+    return report
+
 def make_suite(vectors):
     private=Path('oracle/private.lsrk').read_text()
     names=re.findall(r'^fn (audit_\w+)\(\) -> bool:',private,re.M)
@@ -112,7 +138,7 @@ if sys.argv[1:] in (['replay'],['mutant']):
             result=run(laser,'run',tests,'--entry','run_vectors',cwd=tmp)
             if result.strip()!='0': raise SystemExit('vector failure: '+result)
             sys.exit()
-        r=json.loads(run(laser,'test',tests,'--target=native64','--json',cwd=tmp))
+        r=checked_tests(run(laser,'test',tests,'--target=native64','--json',cwd=tmp),tests)
         assert r['ok'] and r['failed']==0 and r['passed']==len(vectors)
         assert set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     sys.exit()
@@ -166,7 +192,7 @@ print(generated,flush=True)
 lines=generated.splitlines()
 tag,*values=lines[0].split()
 assert tag=='generated' and int(values[0])>=1_000_000
-e['differential']={fn:dict(inputs=int(values[0])) for fn in ['idp_encode_id','idp_decode_id','idp_build_id_readback_frame','idp_validate']}
+e['differential']={fn:dict(inputs=int(values[0])) for fn in ['idp_encode_id','idp_decode_id','idp_build_id_readback_frame','idp_envelope','idp_validate']}
 e['scan_256x256']=[]
 for sample in lines[1:]:
     tag,n,owners,r_ns,k_ns=sample.split()
@@ -194,12 +220,14 @@ tests.write_text(body+'\n'+suite)
 def test(code,negative=False):
     tests.write_text(code+'\n'+suite)
     result=run(laser,'test',tests,'--target=native64','--json',negative=negative,cwd=s)
-    try: return json.loads(result)
+    try: return checked_tests(result,tests,negative)
     except ValueError: print(result[:1500]);raise
 r=test(body)
 print(str(r)[:500],flush=True)
 assert r['ok'] and r['passed']==len(vectors) and r['failed']==0
 assert set(r['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+e['test_report_version']=r['test_report_version']
+e['completed_suites']=[Path(entry['path']).name for entry in r['entries']]
 e['arms']=r['arms']
 e['three_arm_passed']=r['passed']
 run(laser,'build',tests,'--release','--lean','--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm',cwd=s)

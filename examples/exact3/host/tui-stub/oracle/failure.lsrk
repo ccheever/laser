@@ -1,0 +1,37 @@
+fn tui_vm_case(code: u32,s,expected: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 64]=fixed_new()
+	if tui_vm_text(code:,detail: s,edit dst: buf.as_mut_slice().take_mut(expected.len-1))!=0xffffffff: return false
+	if buf[0]!=0: return false
+	if tui_vm_text(code:,detail: s,edit dst: buf.as_mut_slice().take_mut(expected.len))!=expected.len: return false
+	return buf.as_slice().eq_at(0,expected)
+
+pub fn test_tui_vm_messages() -> bool:
+	facets fuel
+	if not tui_vm_case(code: 1,s: b"apply",expected: b"out of memory allocating string"): return false
+	if not tui_vm_case(code: 2,s: b"apply",expected: b"out of memory setting property"): return false
+	if not tui_vm_case(code: 3,s: b"apply",expected: b"OOM allocating ReloadDiagnostic"): return false
+	if not tui_vm_case(code: 4,s: b"apply",expected: b"OOM allocating ReloadStatus"): return false
+	if not tui_vm_case(code: 5,s: b"apply",expected: b"OOM allocating ReloadResult"): return false
+	if not tui_vm_case(code: 6,s: b"apply",expected: b"OOM allocating KernelOverrideStatus"): return false
+	if not tui_vm_case(code: 7,s: b"apply",expected: b"OOM allocating resetSlots"): return false
+	if not tui_vm_case(code: 8,s: b"apply",expected: b"OOM pushing resetSlot"): return false
+	if not tui_vm_case(code: 9,s: b"apply",expected: b"OOM allocating diagnostics array"): return false
+	if not tui_vm_case(code: 10,s: b"apply",expected: b"OOM pushing diagnostic"): return false
+	if not tui_vm_case(code: 11,s: b"apply",expected: b"OOM pushing status listener"): return false
+	if not tui_vm_case(code: 12,s: b"apply",expected: b"OOM allocating Promise"): return false
+	if not tui_vm_case(code: 13,s: b"apply",expected: b"OOM allocating kernels array"): return false
+	if not tui_vm_case(code: 14,s: b"apply",expected: b"OOM pushing kernel status"): return false
+	if not tui_vm_case(code: 15,s: b"apply",expected: b"OOM allocating tui.hot.apply"): return false
+	if not tui_vm_case(code: 16,s: b"apply",expected: b"failed setting tui.hot.apply"): return false
+	if not tui_vm_case(code: 17,s: b"apply",expected: b"generation"): return false
+	if not tui_vm_case(code: 18,s: b"apply",expected: b"bind"): return false
+	return tui_vm_case(code: 19,s: b"exception",expected: b"exception\n")
+
+pub fn test_tui_vm_message_refusals() -> bool:
+	facets fuel
+	var buf: FixedArray[u8, 64]=fixed_new()
+	if tui_vm_text(code: 19,detail: b"\xff",edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	if tui_vm_text(code: 0,detail: b"",edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	if tui_vm_text(code: 20,detail: b"",edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	return buf[0]==0

@@ -1,0 +1,83 @@
+// Vertex zero is the entry component. Missing targets have their own
+// vertices so incoming edges to undeclared names still count.
+// Each pair gives flags and an exclusive end in the target list.
+// Flags: declared, requested, state/action/host data, children slot.
+fn cl_components_graph(vertices, targets: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if vertices.len%2!=0: return false
+  var end: u32=0
+  for i in 0..<vertices.len/2:
+    let next=vertices[i*2+1]
+    if next<end or next>targets.len: return false
+    end=next
+  if end!=targets.len: return false
+  for i in 0..<targets.len:
+    if targets[i]>=vertices.len/2: return false
+  return true
+
+fn cl_components_start(vertices: Slice[u32], id: u32) -> u32:
+  facets no_gc, fuel
+  if id==0: return 0
+  return vertices[id*2-1]
+
+// One queue entry per reachable vertex, even with repeated or cyclic edges.
+@export_abi
+pub fn cl_components_counts(vertices, targets: Slice[u32], edit counts: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=vertices.len/2
+  if counts.len<n: return 2
+  if not cl_components_graph(vertices:, targets:): return 5
+  if n==0: return 0
+  var queue: Arena[u32]=arena_new(0)
+  if not queue.push(0): return 2
+  for i in 0..<n: counts[i]=0
+  var head: u32=0
+  while head<queue.len:
+    let v=queue.at(head)
+    head+=1
+    let start=cl_components_start(vertices:, id: v)
+    let end=vertices[v*2+1]
+    for j in start..<end:
+      let u=targets[j]
+      if counts[u]==0 and u!=0:
+        if not queue.push(u): return 2
+      counts[u]+=1
+  return 0
+
+fn cl_components_inline(vertices: Slice[u32], id: u32) -> bool:
+  facets no_gc, fuel
+  if id==0 or (vertices[id*2]&13)!=1: return false
+  return cl_components_start(vertices:, id:)==vertices[id*2+1]
+
+// A vertex enters layer d if all retained children were in layer d-1.
+// Cycles have no first layer. A rejected vertex with an outgoing edge
+// can never become a pure inline leaf, so no second fixpoint is needed.
+@export_abi
+pub fn cl_components_prune(vertices, targets: Slice[u32], edit keep: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=vertices.len/2
+  if keep.len<n: return 2
+  if not cl_components_graph(vertices:, targets:): return 5
+  for i in 0..<n: keep[i]=0
+  for layer in 1..<17:
+    var changed=false
+    for i in 1..<n:
+      if keep[i]!=0 or (vertices[i*2]&3)!=3: continue
+      let start=cl_components_start(vertices:, id: i)
+      let end=vertices[i*2+1]
+      var ready=true
+      for j in start..<end:
+        let child=targets[j]
+        if (vertices[child*2]&2)!=0 and child!=0:
+          if keep[child]!=0 and keep[child]<layer: continue
+        else:
+          if (vertices[i*2]&8)==0 and cl_components_inline(vertices:, id: child): continue
+        ready=false
+        break
+      if ready:
+        keep[i]=layer
+        changed=true
+    if not changed: break
+  for i in 0..<n:
+    if keep[i]!=0: keep[i]=1
+  return 0

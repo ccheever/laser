@@ -10,6 +10,8 @@ from pathlib import Path
 # The two checked arithmetic mutants have a specified overflow result.
 # All others must return false on each of the three arms.
 cases = [
+    ("K1","ledger_seed","ga_ledger_equal","0..<3","0..<2"),
+    ("K6","silence_edge","ga_facts","peak>ga_silent","peak>=ga_silent"),
     ('M1_tie','decimal_ties','ga_places','(rest==half and (n&1)!=0)','rest==half'),
     ('M4_fcut','filter_ceiling','ga_filter_refusal','1000000.0','1000001.0'),
     ('high_cutoff','filter_ceiling','ga_filter_refusal','high, hi: 1000000.0','high, hi: 1000001.0'),
@@ -54,7 +56,7 @@ cases = [
     ('shot_once','shot_storage','ga_shot_end','row[31]=1','row[31]=0'),
     ('render_publish','mixer_storage','ga_render_finish','header[4]=m[33]','header[4]=m[12]'),
     ('error_payload','error_storage','ga_refused','dst[2]=args[5]','dst[2]=args[4]'),
-    ('pcm_loan','bank_storage','ga_register','params[5]!=as_u64(pcm.len)','params[5]==as_u64(pcm.len)'),
+    ('pcm_loan','bank_storage','ga_register','params[5]!=samples','params[5]==samples'),
     ('wire_clear','wire_storage','ga_wire_rows','h[4]=0','h[4]=1'),
     ('modal_limit','modal_storage','ga_impact','b: 96000','b: 95000'),
     ('finding_spans','findings_storage','ga_findings','spans[2*i]=used','spans[2*i]=0'),
@@ -84,7 +86,7 @@ cases = [
     ('resonance','impact_0','ga_mode','310.0','311.0'),
     ('normalize','impact_4','ga_synthesize','0.85','0.84'),
     ('crossing','impact_1','ga_crossings','0.5','0.4'),
-    ('version','plain','ga_wire_rows','version!=1','version!=2'),
+    ('version','plain','ga_wire_head','version!=1','version!=2'),
     ('history','plain','ga_push','w[2]!=8','w[2]!=7'),
     ('oscillator','plain','ga_frame','gm_sin(ga_tau*t)','gm_sin(t)'),
     ('filter','heard','ga_frames_into','m[2]==0 and (a.low','m[2]!=0 and (a.low'),
@@ -100,7 +102,14 @@ cases = [
     ('offset','malformed','ga_wire_command','r.fault!=17','r.fault!=0'),
     ('bad_tag','malformed','ga_wire_command','tag>8','tag>11'),
     ('plain_bank','bank','ga_bank_read','return 486','return 472'),
-    ('pcm','bank','ga_bank_encode','kind: 3, bits: a[p+3]','kind: 3, bits: a[p+2]'),
+    ('pcm','bank','ga_bank_emit','kind: 3, bits: a[p+3]','kind: 3, bits: a[p+2]'),
+    ('largest','wire_windows','ga_wire_read','src.len-r.pos<GA_LARGEST','src.len-r.pos<GA_LARGEST-1'),
+    ('window_floor','wire_windows','ga_wire_begin','if window<GA_LARGEST','if window<GA_CMD'),
+    ('row_clear','wire_windows','ga_wire_read','w[k*GA_CMD+j]=0','w[k*GA_CMD]=0'),
+    ('fields','bank_window_skip','ga_bank_step','src.len-r.pos<GA_FIELDS','src.len-r.pos<GA_ROW'),
+    ('skip','bank_window_skip','ga_bank_step','next=base+as_u64(r.pos)+size','next=base+size'),
+    ('long_name','bank_windows','ga_bank_label','st[27]=base\n','st[27]=base+1\n'),
+    ('copy_room','bank_window_writes','ga_bank_request','st[3]=st[19]+64','st[3]=st[19]+63'),
     ('shift','admission','ga_shift','if end<=m[11]','if end<m[11]'),
     ('queue','admission','ga_count','return m[15]-m[16]','return m[15]+1'),
     ('bad_rate','admission','ga_push','return 451','return 452'),
@@ -120,6 +129,8 @@ def run():
     defs={m[1]:m[0] for m in re.finditer(pattern,source,re.M|re.S)}
     deps={name:set(re.findall(r'\b(\w+)\(',body)) & defs.keys() - {name}
           for name,body in defs.items()}
+    library={m[1] for m in re.finditer(pattern,(s/'audio.lsrk').read_text(),re.M|re.S)}
+    helpers=set()
     clones=[]
     for name,case,fn,before,after in cases:
         root='test_ga_'+case
@@ -136,6 +147,8 @@ def run():
             more={f for f in reachable-changed if deps[f]&changed}
             if not more:break
             changed.update(more)
+        # Unchanged test helpers outside the library are shared unrenamed.
+        helpers.update(f for f in reachable-changed if f not in library)
         for f in sorted(changed):
             body=defs[f]
             if f==fn:body=body.replace(before,after,1)
@@ -146,7 +159,8 @@ def run():
                 return x
             clones.append(re.sub(r'\b\w+(?=\()',rename,body))
     path=s/'mutants.lsrk'
-    path.write_text((s/'audio.lsrk').read_text()+'\n'.join(clones))
+    shared=[defs[f] for f in sorted(helpers)]
+    path.write_text((s/'audio.lsrk').read_text()+'\n'.join(shared+clones))
     r=subprocess.run([os.environ['LASER'],'test',path],text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     (s/'mutants.log').write_text(r.stdout)
     killed=set(re.findall(r'FAIL test_ga_mut_(\w+): pilot=Ok\(0\) arm1=`test_ga_mut_\1 0 0` arm2=`test_ga_mut_\1 0 0`',r.stdout))

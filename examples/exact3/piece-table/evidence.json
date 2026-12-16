@@ -1,6 +1,6 @@
 {
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "command": "bash check.sh",
@@ -14,25 +14,25 @@
       "targets_verified": 2,
       "verified_port": {
         "native64": {
-          "approved": 877,
-          "total": 1707,
-          "residual": 830
+          "approved": 1195,
+          "total": 2091,
+          "residual": 896
         },
         "wasm32": {
-          "approved": 877,
-          "total": 1707,
-          "residual": 830
+          "approved": 1195,
+          "total": 2091,
+          "residual": 896
         }
       },
       "native_port": {
-        "approved": 877,
-        "total": 1707,
-        "residual": 830
+        "approved": 1195,
+        "total": 2091,
+        "residual": 896
       },
       "wasm_replay": {
-        "approved": 1296,
-        "total": 2128,
-        "residual": 832
+        "approved": 1689,
+        "total": 2596,
+        "residual": 907
       }
     },
     "2": {
@@ -60,18 +60,19 @@
         "failed": 0,
         "failures": []
       },
-      "vectors": 232,
-      "passed": 255,
+      "vectors": 287,
+      "passed": 308,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm_passed": 255,
+      "wasm_passed": 308,
       "additional_native": [
         "piece-table adapter calls matched the reference and crossed the K ABI",
         "piece-table adapter propagated substituted K results for every runtime entry",
         "1112064 Unicode scalar blank tests matched",
+        "1000000 TOML diagnostic comparisons matched",
         "1000000 typed ceiling comparisons matched",
         "1000000 generated is_counted comparisons matched",
         "1000000 generated source_lines comparisons matched",

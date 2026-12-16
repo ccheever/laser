@@ -14,8 +14,9 @@ def write(name,s):
     Path(name+".lsrk").write_text(s)
 def schema(name):
     return f"pub record {name}:\n"+records[name]
+# The import surface at 3214567e takes fixed-width numbers and bool.
 flat=[name for name,body in records.items()
-      if all(field.split(": ")[1] in {"u8","u32","u64","i32","i64"}
+      if all(field.split(": ")[1] in {"u8","u32","u64","i32","i64","bool"}
              for field in body.splitlines() if field.strip())]
 if len(sys.argv)==3 and sys.argv[1]=="--schema":
     Path(sys.argv[2]).write_text("\n".join(map(schema,flat)))
@@ -27,7 +28,12 @@ for name in records:
     if r.returncode==0:
         ok.append(name)
     else:
-        if "public record fields require a fixed-width integer" not in r.stdout:
+        # The compiler at 3214567e words the rejection of a record whose
+        # fields are not fixed-width numbers as "needs a nonempty Copy
+        # layout"; earlier pins said "require a fixed-width integer".
+        expected=("public record fields require a fixed-width integer",
+                  f"public record {name} needs a nonempty Copy layout with fixed-width numbers")
+        if not any(m in r.stdout for m in expected):
             raise RuntimeError(r.stdout)
         failures[name]=r.stdout.split("K line")[-1].strip()
 assert set(ok)==set(flat)
@@ -37,10 +43,10 @@ write("fields","\n".join(map(schema,ok)))
 def consumer(tag):
     body='from "fields.lsrk" import '+', '.join(ok)+'\n'
     for name in ok:
-        fields=re.findall(r"^\t(\w+): \w+",records[name],re.M)
-        args=', '.join(f"{key}: {i+1}" for i,key in enumerate(fields))
+        fields=re.findall(r"^\t(\w+): (\w+)",records[name],re.M)
+        args=', '.join(f"{key}: {'true' if kind=='bool' else i+1}" for i,(key,kind) in enumerate(fields))
         body+=f"fn core_{tag}_{name}() -> bool:\n\tfacets no_gc\n\tlet v={name}({args})\n\treturn "
-        body+=' and '.join(f"v.{key}=={i+1}" for i,key in enumerate(fields))+"\n"
+        body+=' and '.join(f"v.{key}" if kind=='bool' else f"v.{key}=={i+1}" for i,(key,kind) in enumerate(fields))+"\n"
     body+=f"pub fn core_{tag}() -> bool:\n\tfacets no_gc\n\treturn "
     return body+" and ".join(f"core_{tag}_{name}()" for name in ok)+"\n"
 write("one",consumer("one"))

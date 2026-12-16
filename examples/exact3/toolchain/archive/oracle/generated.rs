@@ -10,9 +10,28 @@ pub fn run() {
     };
     let bits = modes();
     let alphabet = b"0123456789abcdefABCDEF./:\0\\_ xyz";
-    let mut hits = [0; 11];
+    let mut hits = [0; 12];
     let mut bytes = [0; 129];
+    let mut lookup_state = seed;
+    let mut table = std::collections::BTreeMap::new();
+    let mut keys = Vec::new();
+    let mut ends = Vec::new();
     for i in 0..1_000_000 {
+        lookup_state = lookup_state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let names = super::ALLOWED_PARTS;
+        keys.clear();
+        ends.clear();
+        table.clear();
+        for j in 0..(lookup_state % 13) {
+            let key = names[((lookup_state >> (4 * j + 4)) % 11) as usize];
+            keys.extend_from_slice(key.as_bytes());
+            ends.push(keys.len() as u32);
+            table.insert(key, j as u32 + 1);
+        }
+        let query = names[((lookup_state >> 48) % 11) as usize];
+        let slot = super::xtc::xtc_part_lookup(&keys, &ends, query.as_bytes()).unwrap();
+        assert_eq!(slot, table.get(query).copied().unwrap_or(0), "part index {i}");
+        hits[11] += usize::from(slot != 0);
         let n = next() as usize % bytes.len();
         for byte in &mut bytes[..n] {
             *byte = next() as u8;
@@ -100,6 +119,7 @@ pub fn run() {
         "pin",
         "tar",
         "wire",
+        "part_index",
     ]
     .into_iter()
     .zip(hits)

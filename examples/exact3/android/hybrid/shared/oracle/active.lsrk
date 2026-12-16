@@ -1,0 +1,32 @@
+@export_abi
+pub fn test_ah_slots_order() -> bool:
+	facets fuel
+	var st: FixedArray[u32,1]=fixed_new()
+	var ids: FixedArray[u64,3]=fixed_new()
+	if ah_slots_create().count!=0: return false
+	if ah_slot_find(st:st.as_slice(),ids:ids.as_slice(),id:8)!=0: return false
+	if ah_slot_change(edit st:st.as_mut_slice(),edit ids:ids.as_mut_slice(),id:0xffffffffffffffff,insert:true)!=1: return false
+	if ah_slot_change(edit st:st.as_mut_slice(),edit ids:ids.as_mut_slice(),id:0,insert:true)!=1: return false
+	if ah_slot_change(edit st:st.as_mut_slice(),edit ids:ids.as_mut_slice(),id:9,insert:true)!=2: return false
+	if ah_slot_find(st:st.as_slice(),ids:ids.as_slice(),id:0xffffffffffffffff)!=3: return false
+	if st[0]!=3 or ids[0]!=0 or ids[1]!=9 or ids[2]!=0xffffffffffffffff: return false
+	if ah_slot_change(edit st:st.as_mut_slice(),edit ids:ids.as_mut_slice(),id:9,insert:true)!=0x100000002: return false
+	if ah_slot_change(edit st:st.as_mut_slice(),edit ids:ids.as_mut_slice(),id:8,insert:true)!=0x400000000: return false
+	if ah_slot_find(st:st.as_slice(),ids:ids.as_slice(),id:9)!=2: return false
+	if ah_slot_find(st:st.as_slice(),ids:ids.as_slice(),id:8)!=0: return false
+	if ah_slot_change(edit st:st.as_mut_slice(),edit ids:ids.as_mut_slice(),id:2,insert:false)!=0: return false
+	if ah_slot_change(edit st:st.as_mut_slice(),edit ids:ids.as_mut_slice(),id:0,insert:false)!=1: return false
+	if st[0]!=2 or ids[0]!=9 or ids[1]!=0xffffffffffffffff: return false
+	if ah_slot_change(edit st:st.as_mut_slice(),edit ids:ids.as_mut_slice(),id:0xffffffffffffffff,insert:false)!=2: return false
+	return st[0]==1 and ah_slot_find(st:st.as_slice(),ids:ids.as_slice(),id:0xffffffffffffffff)==0
+
+@export_abi
+pub fn test_ah_slots_short() -> bool:
+	facets fuel
+	var st: FixedArray[u32,1]=fixed_new()
+	var ids: FixedArray[u64,1]=fixed_new()
+	st[0]=2
+	if ah_slot_change(edit st:st.as_mut_slice(),edit ids:ids.as_mut_slice(),id:1,insert:false)!=0xffffffffffffffff: return false
+	if ah_slot_find(st:st.as_slice(),ids:ids.as_slice(),id:0)!=0: return false
+	if ah_slots_room(count:0xfffffffe)!=0xffffffff00000000: return false
+	return ah_slots_room(count:0xffffffff)==0xffffffffffffffff

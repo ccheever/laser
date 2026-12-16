@@ -1,5 +1,6 @@
 types.lsrk
-vendor/game/data/text.lsrk
+vendor/game/data/current/primitives.lsrk
+vendor/game/data/current/text.lsrk
 world/vendor/game/store/types.lsrk
 world/vendor/game/store/base/column_stats.lsrk
 looks/decisions.lsrk

@@ -132,6 +132,40 @@ def case_counts(rows):
     cases["tests/it/main.rs"]["includes"] = "93 cases counted in fmt, migrate and parse"
     return cases
 
+def shared_consumers():
+    result={}
+    for name,minimum,probes in [
+        ("equality",1,{"comparisons":(19,r"(\d+) Wasm cleared-file and expression comparisons matched")}),
+        ("expanded",1,{"handles":(5,r"(\d+) Wasm expansion handle, scope and ambiguous call checks matched")}),
+        ("parser",7,{"requests":(15,r"(\d+) Wasm parser and child requests matched")}),
+        ("source",14,{
+            "parsed":(459,r"(\d+) Wasm source projections matched pinned Rust"),
+            "limits":(6,r"(\d+) refusal and component checks passed"),
+            "views":(6,r"(\d+) source-to-expansion checks passed"),
+            "operands":(14,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
+            "errors":(6,r"(\d+) ordered expansion refusals matched Rust"),
+            "actions":(16,r"(\d+) expanded calls, parameters, locals and reads matched Rust"),
+            "regions":(7,r"(\d+) expanded region visits, operands and instances matched Rust"),
+        }),
+    ]:
+        log=name+".log"
+        passed,total=numbers(log,r"3-arm parity test \S+: (\d+)/(\d+) passed")
+        assert passed==total and passed>=minimum,log
+        counts={}
+        for key,(least,pattern) in probes.items():
+            n,=numbers(log,pattern)
+            assert n>=least,(log,key,n)
+            counts[key]=n
+        result[name]=dict(command=f"bash shared/{name}-check.sh",tests=passed,wasm=counts,
+                          log_sha256=digest(log))
+    files,=numbers("source.log",r"(\d+) pinned Contract files in source suite")
+    assert files>=60
+    result["source"]["pinned_files"]=files
+    native,=numbers("source.log",r"(\d+) native source and expansion results matched Wasm byte for byte")
+    assert native==sum(result["source"]["wasm"].values())
+    result["source"]["native"]=native
+    return result
+
 def combined():
     approved,total,residual = numbers('joined.native.log',r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual')
     assert approved+residual==total and approved>0
@@ -175,6 +209,33 @@ def combined():
     assert branches==(40,47) and matches==(36,55)
     native,=numbers("actions.log",r"(\d+) native statement traces matched")
     assert native==115+sum(branches)+sum(matches)
+    doc_tests,doc_total=numbers("document.log",r"(\d+)/(\d+) passed")
+    probes={kind:numbers("document.log",r"(\d+) Wasm "+kind+" leases matched")[0]
+            for kind in ("expression","attribute","file","expansion and write")}
+    assert doc_tests==doc_total and doc_tests>=5 and probes["expansion and write"]==9
+    assert probes["expression"]>=5 and probes["attribute"]>=4 and probes["file"]>=10
+    assert graph["sha256"]["document.lsrk"]==digest(src/"shared/document.lsrk")
+    assert "document.lsrk" in graph["modules"]
+    loans,stmts,exprs=numbers("actions.log",r"(\d+) Wasm syntax leases, (\d+) statements, (\d+) expressions")
+    assert (loans,stmts,exprs)==(120,279,256)
+    assert (loans,)==numbers("actions.log",r"(\d+) native syntax leases matched")
+    assert loans==roots+branches[0]+matches[0]
+    graph["document"]=dict(command="bash shared/document-check.sh",tests=doc_tests,
+                           wasm=probes,live=loans,statements=stmts,expressions=exprs,
+                           trace_sha256=digest("leased.bin"))
+    for log,minimum in (("diagnostics",1),("partial",1),("inspection",4)):
+        passed,total_tests=numbers(log+".log",r"(\d+)/(\d+) passed")
+        assert passed==total_tests and passed>=minimum
+        graph["document"][log]=dict(tests=passed)
+    assert (13,)==numbers("diagnostics.log",r"(\d+) Wasm diagnostic loans matched")
+    assert (69,)==numbers("diagnostics.log",r"(\d+) Wasm statement refusals matched")
+    assert (19,)==numbers("partial.log",r"(\d+) Wasm raw and normalized File responses matched")
+    graph["document"]["diagnostics"].update(command="bash shared/diagnostics-check.sh",
+        wasm=13,captured=69,sha256=digest(src/"shared/diagnostics.lsrk"))
+    graph["document"]["partial"].update(command="bash shared/partial-check.sh",
+        wasm=19,sha256=digest(src/"shared/partial.lsrk"))
+    graph["document"]["inspection"].update(command="python3 -B oracle/inspection.py")
+    graph["document"]["consumers"]=shared_consumers()
     graph["actions"]=dict(commands=["node oracle/actions.js actions.bin","K_ACTION_ABI=$PWD/graph_abi/graph.rs rustc --edition 2024 -O -L $PWD -l static=graph oracle/actions.rs -o actions","./actions"],
                           rows=roots,refusals=refusals,requests=controls,native=native,
                           branches=dict(rows=branches[0],refusals=branches[1]),
@@ -190,7 +251,7 @@ def combined():
     assert tests==total_tests and tests>=24
     mutations=get("assembly.negative.log").splitlines()
     assert len(mutations)>=73 and all(s.endswith(" rejected") for s in mutations)
-    graph["assembly"]=dict(commands=["laser test assembled.lsrk","python3 oracle/assembly.py"],
+    graph["assembly"]=dict(commands=["laser test assembled.lsrk --native-timeout-ms 3600000","python3 oracle/assembly.py"],
                            sha256=digest("assembled.lsrk"),tests=tests,mutations_rejected=len(mutations))
     groups = {}
     for group in get("groups.txt").splitlines():

@@ -52,7 +52,8 @@ pub fn ast_copy(name: Slice[u8], forbid, link, dir, file: bool) -> u32:
 pub fn ast_sizes(sizes: Slice[u64]) -> u64:
 	facets fuel
 	var total: u64=0
-	for i in 0..<sizes.len: total+=sizes[i]
+	// Match the release sum of logical lengths, including sparse files.
+	for i in 0..<sizes.len: total=total+%sizes[i]
 	return total
 
 // A raw Unix path may have non-UTF8 bytes. Each success lends a component
@@ -114,6 +115,13 @@ pub fn ast_sort(bytes: Slice[u8], ends: Slice[u32], edit ids: Slice[u32], edit t
 		width=width*2
 	return true
 
+// The final relative names must be ordered again after slash conversion
+// and UTF-8 replacement. Keep this decision observable apart from read_dir.
+@export_abi
+pub fn ast_sort_paths(bytes: Slice[u8], ends: Slice[u32], edit ids: Slice[u32], edit tmp: Slice[u32]) -> bool:
+	facets fuel
+	return ast_sort(bytes:,ends:,edit ids:,edit tmp:)
+
 // File requests. 0 success, 1 stat, 2 open nofollow, 3 read, 4 mkdir,
 // 5 lstat destination, 6 create, 7 write, 8 chmod. Refusals are 91..94.
 // Mode occupies the upper half of the chmod request.
@@ -136,7 +144,7 @@ pub fn ast_io(state: u32, write, parent, ok, link, file, exec: bool) -> u64:
 // Directory requests. The host retains opaque entries and directory handles.
 // Depth-first traversal, including the order of checks, is driven here.
 // 1 stat root, 2 mkdir, 3 push listing, 4 advance, 5 type, 6 descend,
-// 7 read, 8 stat mode, 9 write, 10 append size, 11 pop listing.
+// 7 read, 8 stat mode, 9 write, 10 append size, 11 pop listing, 12 symlink_metadata with length.
 @export_abi
 pub fn ast_walk(state: u32, copy, forbid, ok, more, link, dir, file: bool, name: Slice[u8], mode: u32) -> u32:
 	if not ok and state!=8: return 94
@@ -150,8 +158,9 @@ pub fn ast_walk(state: u32, copy, forbid, ok, more, link, dir, file: bool, name:
 	if state==4:
 		if not more: return 11
 		if copy and forbid and ast_eq(a: name,b: b"_CodeSignature"): return 96
-		return 5
-	if state==5:
+		if copy: return 5
+		return 12
+	if state==5 or state==12:
 		if link and copy: return 91
 		if link: return 4
 		if dir: return 6
@@ -195,3 +204,26 @@ pub fn ast_io_message(code: u32, op,path,why: Slice[u8], edit dst: Slice[u8]) ->
 	if code==98: let _=ast_put(edit w:,edit dst:,s: b" escapes its root directory")
 	if code==99: let _=ast_put(edit w:,edit dst:,s: b" names no file")
 	return as_i64(w.n)
+
+// StampError borrows static strings. Export the vocabulary once, and
+// choose the index at runtime for each refusal.
+@export_abi
+pub fn ast_io_kind(code: u32) -> u32:
+	if code==91 or code==93 or code==95: return 0
+	if code==92: return 1
+	if code==94: return 2
+	if code==96: return 3
+	if code==97 or code==98: return 4
+	if code==99: return 5
+	return 6
+
+@export_abi
+pub fn ast_io_label(index: u32,edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if index==0: return ast_copy_text(s: b"stamp.symlink-refused",edit dst:)
+	if index==1: return ast_copy_text(s: b"stamp.not-file",edit dst:)
+	if index==2: return ast_copy_text(s: b"stamp.io",edit dst:)
+	if index==3: return ast_copy_text(s: b"stamp.signed-template-refused",edit dst:)
+	if index==4: return ast_copy_text(s: b"stamp.path-escape",edit dst:)
+	if index==5: return ast_copy_text(s: b"stamp.invalid-path",edit dst:)
+	return -1

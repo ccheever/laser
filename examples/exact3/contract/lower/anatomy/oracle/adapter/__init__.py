@@ -1,6 +1,6 @@
 """Install only in the disposable lower source tree."""
 from pathlib import Path
-import os,re,shutil
+import fcntl,hashlib,os,re,shutil
 here=Path(__file__).resolve().parent
 
 def replace(path,start,body):
@@ -8,6 +8,13 @@ def replace(path,start,body):
     first=old.index(start)
     last=old.index('\n}',first)+2
     path.write_text(old[:first]+body+old[last:])
+
+def use_leaves(path, count):
+    source=path.read_text()
+    source,n=re.subn(r'let mut leaves = Vec::new\(\);\s*crate::theme::leaves\(([^,]+), &mut Vec::new\(\), &mut leaves\);',
+                     r'let leaves = super::anatomy_leaves(\1);',source)
+    assert n==count
+    path.write_text(source)
 
 def install(lower):
     a=lower/'anatomy.rs'
@@ -28,7 +35,22 @@ def install(lower):
     replace(lower/'anatomy/library.rs','fn knob(','''fn knob(id:StyleId)->bool {
         cl_ffi::cl_anatomy_library_knob(id as u32).unwrap()
     }''')
+    a.write_text(a.read_text()+'\n'+(here/'input.rs').read_text()+(here/'leaves.rs').read_text())
+    use_leaves(lower/'anatomy/library.rs',3)
+    from . import view
+    view.install(a)
+    platform=lower/'anatomy/platform.rs'
+    text=platform.read_text()
+    start=text.index('    fn viewport(')
+    end=text.index('\n    }',start)+6
+    platform.write_text(text[:start]+(here/'viewport.rs').read_text()+text[end:])
     slot=lower/'anatomy/slot.rs'
+    use_leaves(slot,1)
+    text=slot.read_text()
+    start=text.index('let classes = super::classes(attrs)')
+    end=text.index('for a in classes.chain(attrs.iter()) {',start)
+    text=text[:start]+text[end:].replace('for a in classes.chain(attrs.iter()) {','for a in slot_attributes(file, attrs) {',1)
+    slot.write_text(text+'\n'+(here/'styles.rs').read_text()+(here/'slot_attrs.rs').read_text())
     project=(here.parent/'vectors.rs').read_text().split('fn project(',1)[1].split('fn emit(',1)[0]
     replace(slot,'pub fn reach(', (here/'reach.rs').read_text()+'\nfn project('+project.replace('&Folding','&exact_forma::Folding'))
 
@@ -48,17 +70,41 @@ def overlay(tree,dst,components):
 
 def integrate(work,run,abi,lib):
     tree=Path(os.environ['RUST_TREE']).resolve()
-    temp=work/'overlay'
-    overlay(tree,temp,['contract','lower'])
-    install(temp/'contract/lower/src')
+    # Cargo does not track the external static library supplied by the
+    # wrapper. A new ABI or archive must give the overlay a new identity.
+    digest=hashlib.sha256((work/abi).read_bytes())
+    digest.update((work/('lib'+lib+'.a')).read_bytes())
+    with (work/'adapter.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        return run_overlay(work,run,abi,lib,tree,work/('overlay-'+digest.hexdigest()))
+
+
+def run_overlay(work,run,abi,lib,tree,temp):
+    from . import seeds
+    candidate=work/'candidate'
+    overlay(tree,candidate,['contract','lower'])
+    install(candidate/'contract/lower/src')
+    seeds.instrument(candidate/'contract/lower/src')
+    # Keep unchanged source files in place for Cargo. Always rerun
+    # the tests, even when every compilation unit is still current.
+    def contents(folder):
+        return {p.relative_to(folder): p.read_bytes() for p in folder.rglob('*') if p.is_file()}
+    if (not temp.exists() or contents(candidate/'contract/lower')!=contents(temp/'contract/lower')
+        or (candidate/'Cargo.lock').read_bytes()!=(temp/'Cargo.lock').read_bytes()
+        or (candidate/'Cargo.toml').read_bytes()!=(temp/'Cargo.toml').read_bytes()):
+        if temp.exists(): shutil.rmtree(temp)
+        candidate.rename(temp)
+    else:
+        shutil.rmtree(candidate)
     run('rustc','--edition=2024','--crate-name','cl_ffi','--crate-type=rlib',
         abi,'-L','.', '-l','static='+lib)
     old=os.environ.copy()
-    results={}
+    results={'limits': limits(tree,work,run,lib)}
     try:
+        os.environ.pop('ANATOMY_SEED',None)
         os.environ.update(ANATOMY_FFI=str(work),RUSTC_WRAPPER=str(here/'wrapper.py'),
                           RUST_TEST_THREADS='2',CARGO_PROFILE_TEST_DEBUG='0',
-                          CARGO_TARGET_DIR=str(work/'it-target'))
+                          CARGO_TARGET_DIR=str((work/'it-target').resolve()))
         for package in ('contract-lower','exact-core-eval'):
             trace=work/(package+'.trace')
             trace.write_bytes(b'')
@@ -72,6 +118,7 @@ def integrate(work,run,abi,lib):
             if not passed or failed: raise RuntimeError(package)
             results[package]=dict(passed=passed,failed=failed,ignored=ignored,k_rows_calls=calls)
         results["contract_cli_subset"]=cli_tests(work,run,temp)
+        results["refused_adapter_seeds"]=seeds.verify(run)
     finally:
         os.environ.clear()
         os.environ.update(old)
@@ -115,3 +162,20 @@ def cli_tests(work, run, overlay):
     if not passed or failed or not calls: raise RuntimeError('contract anatomy tests')
     print('contract anatomy',passed,failed,ignored,calls,flush=True)
     return dict(modules=modules,passed=passed,failed=failed,ignored=ignored,k_rows_calls=calls)
+
+def limits(tree,work,run,lib):
+    source=(tree/'contract/lower/src/anatomy.rs').read_text()
+    start=source.index('fn word(')
+    word=source[start:source.index('\n}',start)+2]
+    groups=next(line for line in source.splitlines() if line.startswith('pub const GROUPS:'))
+    slot=(tree/'contract/lower/src/anatomy/slot.rs').read_text()
+    start=slot.index('pub fn denied(')
+    unread=next(line for line in slot[start:].splitlines() if 'let unread =' in line)
+    branch=slot.index('match det.is_finite()',start)
+    end=slot.index('\n            }',branch)
+    reference=('fn reference_det(row:&str,v:&str,det:f64)->Option<String>{\n'
+               +unread+'\n'+slot[branch:end]+'\n}\n')
+    (work/'limits.rs').write_text(reference+groups+'\n'+word+'\n'+(here.parent/'limits.rs').read_text())
+    run('rustc','--edition=2024','-O','limits.rs','-o','limits','-L','.', '-l','static='+lib)
+    storage,words,determinants=map(int,run('./limits',log='limits.log').split())
+    return dict(storage=storage,word=words,group=words,determinant=determinants)

@@ -1,0 +1,26 @@
+from "role_store.lsrk" import ClRoleOverride, cl_roles_add, cl_roles_words, cl_roles_read, cl_roles_find
+
+@export_abi
+pub fn cl_roles_guard(op, value: u32) -> bool:
+  facets fuel
+  var roles: Arena[ClRoleOverride]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var dst: FixedArray[u8,12]=fixed_new()
+  if op==0: return cl_roles_words(style: value, css: false, edit dst: dst.as_mut_slice())==0
+  return as_u32(cl_roles_add(edit roles:, edit data:, generation: 1, span: value, name: b"label", edit dst: dst.as_mut_slice()))==12
+
+@export_abi
+pub fn cl_roles_capacity() -> bool:
+  facets fuel
+  var roles: Arena[ClRoleOverride]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var dst: FixedArray[u8,12]=fixed_new()
+  if as_u32(cl_roles_add(edit roles:, edit data:, generation: 2, span: 4, name: b"label", edit dst: dst.as_mut_slice()))!=12: return false
+  var exact: FixedArray[u8,5]=fixed_new()
+  if cl_roles_read(roles:, data:, generation: 2, id: 0, edit dst: exact.as_mut_slice())!=5: return false
+  if cl_roles_find(roles:, generation: 2, role: roles.at(0).role, start: 4294967295)!=4294967295: return false
+  for i in 41..<44:
+    if cl_roles_add(edit roles:, edit data:, generation: 2, span: i, name: b"label", edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+    if roles.len!=1 or data.len!=5 or roles.at(0).span!=4: return false
+  if as_u32(cl_roles_add(edit roles:, edit data:, generation: 2, span: 44, name: b"label", edit dst: dst.as_mut_slice()))!=12: return false
+  return roles.len==2 and roles.at(1).first==4294967290 and roles.at(1).length==5

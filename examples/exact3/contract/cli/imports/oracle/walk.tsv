@@ -1,0 +1,49 @@
+call	pending	false	true
+call	failed	false	true
+call	failure	false	true
+call	current	false	true
+call	hasMore	false	true
+call	capped	false	true
+call	pendingMore	false	true
+call	failedMore	false	true
+call	failureMore	false	true
+call	t	true	true
+call	path	false	true
+call	formatId	false	true
+call		false	false
+call	pending_	false	false
+call	now	false	false
+call	sum	true	true
+call	replace	true	true
+call	X	false	false
+call	α	false	false
+describe	./a.contract	A	[1]	`use A from "./a.contract"`
+describe	./b.contract	B	[1]	`use B from "./b.contract"`
+describe	./ui.contract	Button	[6]	`use Button from "./ui.contract"`
+describe	./more.contract	Card	[4]	`use Card from "./more.contract"`
+describe	./ui.contract	Card	[4]	`use Card from "./ui.contract"`
+describe	@acme/lib	Card	[4]	`use Card from "@acme/lib"`
+describe	@acme/space	Card	[4]	`use Card from "@acme/space"`
+describe	books	Card	[4]	`use Card from "books"`
+describe	./ui.contract	CardIcon	[4, 8]	`use Card, Icon from "./ui.contract"`
+describe	@acme/lib	CardItem	[4, 8]	`use Card, Item from "@acme/lib"`
+describe	./row.contract	Column	[6]	`use Column from "./row.contract"`
+describe	./icons.contract	Icon	[4]	`use Icon from "./icons.contract"`
+describe	./more.contract	Icon	[4]	`use Icon from "./more.contract"`
+describe	./lib/outer.contract	Outer	[5]	`use Outer from "./lib/outer.contract"`
+describe	./alias.contract	Outside	[7]	`use Outside from "./alias.contract"`
+describe	./linked.contract	Outside	[7]	`use Outside from "./linked.contract"`
+describe	./panel.contract	Panel	[5]	`use Panel from "./panel.contract"`
+describe	./model.contract	Pattern	[7]	`use Pattern from "./model.contract"`
+describe	./row.contract	Row	[3]	`use Row from "./row.contract"`
+describe	./nowhere.contract	Row	[3]	`use Row from "./nowhere.contract"`
+describe	./row.contract	Row	[3]	`use Row from "./row.contract"`
+describe	./shapes.contract	Row	[3]	`use Row from "./shapes.contract"`
+describe	./ui.contract	Row	[3]	`use Row from "./ui.contract"`
+describe	./shapes.contract	RowtwiceMutedrise	[3, 8, 13, 17]	`use Row, twice, Muted, rise from "./shapes.contract"`
+describe	./spare.contract	Spare	[5]	`use Spare from "./spare.contract"`
+describe	./label.contract	label	[5]	`use label from "./label.contract"`
+describe	./more.contract	label	[5]	`use label from "./more.contract"`
+describe	./lib.contract	one	[3]	`use one from "./lib.contract"`
+describe	./math.contract	one	[3]	`use one from "./math.contract"`
+paths	1000256

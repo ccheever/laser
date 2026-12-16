@@ -1,0 +1,81 @@
+
+// One attempt per epoch. The driver keeps physical handles in slots until
+// K requests disposal or transfers them together to the replay verifier.
+pub record SesReplayLaunch:
+	request: SesRequest
+	directory: u32
+	candidate: u32
+	failure: u32
+	cancelled: u32
+
+const SES_HOST_MKDIR: u32=1
+const SES_HOST_TEMP: u32=2
+const SES_HOST_COPY: u32=3
+const SES_HOST_LAUNCH: u32=4
+const SES_HOST_RELAUNCH: u32=5
+const SES_HOST_DISCARD: u32=6
+const SES_HOST_DROP_DIR: u32=7
+
+@export_abi
+pub fn ses_host_candidate(session, epoch: u64, launch: u32) -> SesReplayLaunch:
+	let request=SesRequest(session:, epoch:, serial: 1, op: SES_HOST_MKDIR, resource: 0, payload: launch, capacity: 0)
+	return SesReplayLaunch(request:, directory: 0, candidate: 0, failure: 0, cancelled: 0)
+
+fn ses_host_issue(edit state: SesReplayLaunch, op: u32) -> u32:
+	var next=state.request
+	next.serial=next.serial+1
+	next.op=op
+	next.resource=0
+	if op==SES_HOST_DROP_DIR or op==SES_HOST_COPY or op==SES_HOST_LAUNCH: next.resource=state.directory
+	if op==SES_HOST_RELAUNCH or op==SES_HOST_DISCARD: next.resource=state.candidate
+	state.request=next
+	if op!=0: return 3
+	if state.cancelled!=0: return 4
+	if state.failure!=0: return 5
+	return 0
+
+// An absent copy is a successful reply with no handle. A diagnostic is
+// retained across cleanup and wins over any error from Close.
+@export_abi
+pub fn ses_hosting_complete(edit state: SesReplayLaunch, done: SesCompletion, cancel: bool) -> u32:
+	let r=state.request
+	if r.op==0 or r.session!=done.session or r.epoch!=done.epoch or r.serial!=done.serial: return 2
+	if done.count!=0: return 2
+	if done.status==0 and done.resource==0 and (r.op==SES_HOST_TEMP or r.op==SES_HOST_LAUNCH): return 2
+	if r.op==SES_HOST_DISCARD:
+		state.candidate=0
+		return ses_host_issue(edit state:, op: SES_HOST_DROP_DIR)
+	if r.op==SES_HOST_DROP_DIR:
+		state.directory=0
+		return ses_host_issue(edit state:, op: 0)
+	if cancel: state.cancelled=1
+	if done.status!=0:
+		state.failure=r.op
+	else:
+		if r.op==SES_HOST_TEMP: state.directory=done.resource
+		if r.op==SES_HOST_COPY or r.op==SES_HOST_LAUNCH: state.candidate=done.resource
+	if state.failure!=0 or cancel:
+		if state.candidate!=0: return ses_host_issue(edit state:, op: SES_HOST_DISCARD)
+		if state.directory!=0: return ses_host_issue(edit state:, op: SES_HOST_DROP_DIR)
+		return ses_host_issue(edit state:, op: 0)
+	if r.op==SES_HOST_MKDIR: return ses_host_issue(edit state:, op: SES_HOST_TEMP)
+	if r.op==SES_HOST_TEMP: return ses_host_issue(edit state:, op: SES_HOST_COPY)
+	if r.op==SES_HOST_COPY and state.candidate==0:
+		return ses_host_issue(edit state:, op: SES_HOST_LAUNCH)
+	if r.op==SES_HOST_LAUNCH: return ses_host_issue(edit state:, op: SES_HOST_RELAUNCH)
+	return ses_host_issue(edit state:, op: 0)
+
+fn ses_host_pair(a,b: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let n=as_u64(a.len)+as_u64(b.len)
+	if n<=as_u64(dst.len):
+		for i in 0..<a.len: dst[i]=a[i]
+		for i in 0..<b.len: dst[a.len+i]=b[i]
+	return n
+
+// mode 0 supplies the directory prefix, 1 forwards a diagnostic and 2
+// renders the unexpected successful answer supplied by the host ABI.
+@export_abi
+pub fn ses_host_candidate_text(mode: u32, text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if mode==0: return ses_host_pair(a: b"replay-", b: b"", edit dst:)
+	if mode==1: return ses_host_pair(a: b"", b: text, edit dst:)
+	return ses_host_pair(a: b"The candidate did not relaunch: ", b: text, edit dst:)

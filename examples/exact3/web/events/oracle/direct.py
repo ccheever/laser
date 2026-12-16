@@ -2,6 +2,9 @@
 import json, os, re, shutil
 from pathlib import Path
 
+def public_entries(source):
+    return re.findall(r'pub\(crate\) (?:const )?fn (\w+)\(',source)
+
 def direct(root,work,run,measure=False):
     tree=work/'dual'
     if not tree.exists():
@@ -15,10 +18,35 @@ def direct(root,work,run,measure=False):
       'press_haptic':{'install':'String::new()','marker':'None','publish':'()'},
       'shortcuts':{'read':'Ok(None)','publish':'()'},
       'tooltip':{'from_manifest':'Ok(Self([0;8]))','publish':'()'}}
+    faults['commands']={'reaches_command':'false'}
+    faults['destructive']={'uses_ink':'crate::projection::props::destructive::uses_ink(plan,site)'}
+    faults['focus']={'validate':'crate::focus::validate(p,from,id,command)','reachable':'crate::focus::reachable(p,site)'}
+    event_src=(original/'events.rs').read_text()
+    assert (src/'events.rs').read_text()==event_src
+    adapted=Path('oracle/adapter/events.rs').read_text()
+    faults['events']={}
+    for name in public_entries(event_src):
+        params=adapted.split('fn '+name+'(')[1].split(') ->')[0]
+        args=re.findall(r'(\w+)\s*:\s*[^,]+',params)
+        faults['events'][name]='crate::events::'+name+'('+','.join(args)+')'
     def put(path,text):
         if not path.exists() or path.read_text()!=text:path.write_text(text)
     for module,entries in faults.items():
         code=Path('oracle/adapter',module+'.rs').read_text()
+        if module=='events':
+            code=code.replace('#[path = "event_view.rs"]\npub(crate) mod event_view;', 'use crate::event_view;')
+            code=code.replace('#[path = "reach.rs"]\npub(crate) mod reach;', 'use crate::events::reach;')
+            enums='use crate::events::{Attachment,Carried,Lowered,Disposition}; use exact_plan::{EventKind,Plan};\n'
+            for name,const in [('Attachment','ATTACHMENTS'),('Carried','CARRIED')]:
+                variants=re.findall(r'    (\w+),',event_src.split('enum '+name+' {')[1].split('}')[0])
+                enums+='const '+const+': &['+name+']=&['+','.join(name+'::'+x for x in variants)+'];\n'
+            code=enums+code
+        if module=='destructive':
+            code=code.split('pub(crate) fn live(')[0].replace('use super::literal;', 'use crate::projection::props::literal;')
+        if module=='commands':
+            # Run the installed code verbatim up to the Selection cache,
+            # which is typed to the original publisher in this binary.
+            code='extern crate event_bindings as k; use crate::plan::Plan; use exact_plan::Code;\n'+code[code.index('fn command_roots('):code.index("pub(crate) fn selected<")]
         if module=='tooltip':code+='\n'+Path('oracle/adapter/value.rs').read_text()
         if module=='shortcuts':code=code.replace('crate::tooltip::decode','super::tooltip::decode')
         if module=='press_haptic' and not measure:
@@ -28,8 +56,9 @@ def direct(root,work,run,measure=False):
             start=code.index('{',code.index('fn '+name+'('))+1
             code=code[:start]+'\n if super::skipped("'+module+'.'+name+'") {return '+answer+';}\n'+code[start:]
         put(src/('event_'+module+'.rs'),code)
-    put(src/'event_direct.rs',Path('oracle/page_bench.rs' if measure else 'oracle/direct.rs').read_text())
-    put(src/'lib.rs',(original/'lib.rs').read_text()+'\n#[cfg(test)] mod event_direct;\n')
+    put(src/'event_direct.rs',Path('oracle/page_bench.rs' if measure else 'oracle/direct.rs').read_text()+('' if measure else Path('oracle/event_direct.rs').read_text()))
+    put(src/'event_view.rs',Path('../shared/adapter/plan_view.rs').read_text())
+    put(src/'lib.rs',(original/'lib.rs').read_text()+'\n#[cfg(test)] mod event_view;\n#[cfg(test)] mod event_direct;\n')
     os.environ['EVENT_LIB_DIR']=str(work)
     os.environ.pop('EVENT_BYPASS',None)
     # Use a distinct Cargo build-script target so a previous stock
@@ -63,11 +92,17 @@ def direct(root,work,run,measure=False):
             entry=module+'.'+name
             output=run('env','EVENT_BYPASS='+entry,*normal,cwd=tree,fail=True)
             assert '1 failed' in output,entry
+            if module in ('events','focus','destructive'):
+                assert 'missing K call '+entry+' ' in output,output
             rejected.append(entry)
     result=run(binary,'--exact','event_direct::routes','--nocapture',cwd=tree)
     count=int(re.search('routes compared (\\d+)',result)[1])
     assert count>=1000000
-    return dict(routes=count,rejected=rejected,observed=observed,original_rejected=missing)
+    result=run(binary,'--exact','event_direct::gestures','--nocapture',cwd=tree)
+    gestures=int(re.search('gestures compared (\d+)',result)[1])
+    controls=int(re.search('controls (\d+)',result)[1])
+    assert min(gestures,controls)>=1000000
+    return dict(gestures=gestures,controls=controls,routes=count,rejected=rejected,observed=observed,original_rejected=missing)
 
 def verify_calls(result):
     required = {
@@ -87,5 +122,12 @@ def verify_calls(result):
         assert expected <= set(result['observed'][entry]), entry
         if not entry.endswith('.refusal'):
             assert entry in result['rejected'], entry
+    assert {'web_commands_walk','web_commands_resources'} <= set(result['observed']['commands.reaches_command'])
+    assert 'commands.reaches_command' in result['rejected']
+    for entry,name in [('focus.validate','web_focus_next'),('focus.reachable','web_focus_path'),('destructive.uses_ink','web_events_ink_view')]:
+        assert entry in result['rejected'] and name in result['observed'][entry]
     assert result['original_rejected']=='missing K call press_haptic.install web_events_install'
-    assert result['routes']>=1000000
+    assert result['routes']>=1000000 and min(result['gestures'],result['controls'])>=1000000
+    for name in public_entries((Path(os.environ['RUST_TREE'])/'web/src/events.rs').read_text()):
+        entry='events.'+name
+        assert result['observed'][entry] and entry in result['rejected'], entry

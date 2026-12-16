@@ -1,0 +1,196 @@
+from "pages.lsrk" import la_value_grow
+from "tree.lsrk" import la_slot_key
+from "cache.lsrk" import la_cache_clock, la_cache_lease, la_cache_reserve
+from "leaves.lsrk" import la_source_blank, la_source_save
+from "fields.lsrk" import la_fields_capture, la_fields_blank
+from "memos.lsrk" import la_memo_reserve, la_memo_new, la_memo_exchange
+
+pub fn test_la_txn_transfer_limit() -> bool:
+	facets fuel
+	var meta: FixedArray[u64, 161]=fixed_new()
+	var storage: FixedArray[u64, 1024]=fixed_new()
+	var reply: FixedArray[u64, 5]=fixed_new()
+	var p: FixedArray[u64, 65]=fixed_new()
+	for i in 0..<65: p[i]=as_u64(i)
+	if la_txn_move_links(node: 9, fragment: 8, restore: true, parents: p.as_slice(), edit meta: meta.as_mut_slice(), edit storage: storage.as_mut_slice(), edit reply: reply.as_mut_slice())!=4: return false
+	if la_txn_move_links(node: 9, fragment: 8, restore: true, parents: p.as_slice().take(64), edit meta: meta.as_mut_slice().take_mut(0), edit storage: storage.as_mut_slice(), edit reply: reply.as_mut_slice())!=1: return false
+	if reply[3]!=0: return false
+	if la_txn_move_links(node: 9, fragment: 8, restore: true, parents: p.as_slice().take(64), edit meta: meta.as_mut_slice(), edit storage: storage.as_mut_slice(), edit reply: reply.as_mut_slice())!=0: return false
+	if reply[3]!=64 or reply[4]!=63 or la_pages_len(meta.as_slice())!=64: return false
+	if la_txn_move_links(node: 9, fragment: 8, restore: false, parents: p.as_slice().take(64), edit meta: meta.as_mut_slice(), edit storage: storage.as_mut_slice(), edit reply: reply.as_mut_slice())!=0: return false
+	if reply[3]!=64 or reply[4]!=0 or la_pages_len(meta.as_slice())!=0: return false
+	if la_txn_unmark(node: 9, fragment: 8, serial: 7, first: 0, end: 5, overlay: false)!=1: return false
+	return la_txn_unmark(node: 9, fragment: 8, serial: 7, first: 0, end: 5, overlay: true)==2
+
+pub fn test_la_txn_undo_live() -> bool:
+	facets fuel
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var clock=la_cache_clock(session: 1, generation: 2)
+	var loan=la_cache_lease(clock:, node: 7, slot: 0)
+	var data: FixedArray[u64, 132]=fixed_new()
+	var obs: FixedArray[u64, 74]=fixed_new()
+	if not la_cache_reserve(edit slots:, edit words:): return false
+	data[131]=52
+	obs[73]=39
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan:, take: false, observed: true, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=1: return false
+	var stale=loan
+	if la_txn_undo_cache(edit slots:, edit words:, edit clock:, edit loan:, inserted: true, observed: false, edit data: data.as_mut_slice().take_mut(131), edit obs: obs.as_mut_slice())!=0: return false
+	if la_txn_undo_cache(edit slots:, edit words:, edit clock:, edit loan:, inserted: true, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice().take_mut(73))!=0: return false
+	obs[73]=78
+	if la_txn_undo_cache(edit slots:, edit words:, edit clock:, edit loan:, inserted: false, observed: true, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=3: return false
+	if obs[73]!=39 or data[131]!=52 or loan.version!=2: return false
+	if la_txn_undo_cache(edit slots:, edit words:, edit clock:, edit loan: stale, inserted: true, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=0: return false
+	if la_txn_undo_cache(edit slots:, edit words:, edit clock:, edit loan:, inserted: true, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=3: return false
+	if obs[73]!=78 or data[131]!=52 or loan.version!=0: return false
+	var roots: Arena[LaPageSlot]=arena_new(0)
+	var values: Arena[u64]=arena_new(0)
+	if not la_value_grow(edit slots: roots, edit words: values, width: 3): return false
+	var triple: FixedArray[u64, 3]=fixed_new()
+	triple[2]=42
+	if la_txn_undo_root(edit slots: roots, edit words: values, slot: 0, node: 9, saved: true, edit triple: triple.as_mut_slice())!=1: return false
+	triple[2]=77
+	if la_txn_undo_root(edit slots: roots, edit words: values, slot: 0, node: 9, saved: true, edit triple: triple.as_mut_slice())!=2 or triple[2]!=42: return false
+	if la_txn_undo_root(edit slots: roots, edit words: values, slot: 0, node: 9, saved: false, edit triple: triple.as_mut_slice())!=2 or triple[2]!=77: return false
+	return la_txn_undo_root(edit slots: roots, edit words: values, slot: 0, node: 9, saved: false, edit triple: triple.as_mut_slice())==0
+
+pub fn test_la_txn_undo_leaf() -> bool:
+	facets fuel
+	var meta: FixedArray[u64, 128]=fixed_new()
+	var pool: FixedArray[u64, 1024]=fixed_new()
+	var links: FixedArray[u64, 6]=fixed_new()
+	var undo: FixedArray[u64, 3]=fixed_new()
+	var result: FixedArray[u64, 3]=fixed_new()
+	var refs: FixedArray[u32, 2]=fixed_new()
+	refs[0]=1
+	var ticket=la_source_blank()
+	var current=LaLeafValue(state: 2, source: 0)
+	if la_leaf_table_edit(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), op: LA_LEAF_SET, index: 0, generation: 1, keep: 0)!=0: return false
+	for i in 0..<2:
+		if not la_source_save(tree: 9, node: 0x100000000, depth: 0, value: current, edit refs: refs.as_mut_slice(), edit saved: ticket): return false
+		if la_leaf_table_edit(edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice(), op: LA_LEAF_SAVE, index: 0, generation: 1, keep: 0)!=0: return false
+		if la_txn_finish_leaf(edit ticket:, tree: 8, node: 0x100000000, commit: i==1, edit current:, edit refs: refs.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice())!=LA_PAGE_LIMIT: return false
+		if ticket.live!=1 or links[2]!=1 or refs[0]!=2: return false
+		if i==1: current=LaLeafValue(state: 1, source: 0)
+		refs[0]=0
+		if la_txn_finish_leaf(edit ticket:, tree: 9, node: 0x100000000, commit: i==1, edit current:, edit refs: refs.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice())!=LA_PAGE_LIMIT: return false
+		if links[2]!=1 or ticket.live!=1: return false
+		refs[0]=2
+		if la_txn_finish_leaf(edit ticket:, tree: 9, node: 0x100000000, commit: i==1, edit current:, edit refs: refs.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice().take_mut(2))!=LA_PAGE_LIMIT: return false
+		if links[2]!=1 or ticket.live!=1 or refs[0]!=2: return false
+		if la_txn_finish_leaf(edit ticket:, tree: 9, node: 0x100000000, commit: i==1, edit current:, edit refs: refs.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice())!=0: return false
+		if ticket.live!=0 or links[2]!=0 or refs[0]!=1: return false
+	links[2]=0xffffffff
+	if not la_source_save(tree: 9, node: 0, depth: 0xffffffff, value: LaLeafValue(state: 0, source: 0), edit refs: refs.as_mut_slice(), edit saved: ticket): return false
+	if la_txn_finish_leaf(edit ticket:, tree: 9, node: 0, commit: true, edit current:, edit refs: refs.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit links: links.as_mut_slice(), edit undo: undo.as_mut_slice(), edit result: result.as_mut_slice())!=0: return false
+	return ticket.live==0 and links[2]==0xffffffff
+
+pub fn test_la_txn_slot_cycle() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 480]=fixed_new()
+	var row: FixedArray[u64, 56]=fixed_new()
+	var memos: Arena[LaMemoCell]=arena_new(0)
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 17): return false
+	var job=la_layout_job_new(session: 3, generation: 1, tree: 2, arena: 4)
+	job.active=true
+	let a=la_session_tree_bind(job:, identity: 17, slot: 6, node: LaNodeKey(index: 0, generation: 0))
+	var key=la_slot_key(identity: 17, turn: 0, index: 0, generation: 0)
+	let id=la_tree_alloc(edit h: h.as_mut_slice(), words: 213)
+	row[5]=as_u64(id)
+	if not la_txn_attach(a:, job:, slot: 6, edit m: m.as_mut_slice(), h: h.as_slice(), edit key:, edit row: row.as_mut_slice()): return false
+	var walk=la_tree_idle()
+	m[27]=91
+	m[28]=62
+	m[35]=3
+	var hold=la_fields_blank()
+	if not la_fields_capture(m: m.as_slice(), edit h: h.as_mut_slice(), key:, edit saved: hold): return false
+	if not la_txn_detach(a:, job:, slot: 6, edit m: m.as_mut_slice(), h: h.as_slice(), key:, edit row: row.as_mut_slice()): return false
+	if la_txn_undo_slot(a:, job:, slot: 5, edit m: m.as_mut_slice(), h: h.as_slice(), key:, inserted: false, edit row: row.as_mut_slice(), edit memos:, memo: 0): return false
+	if not la_txn_undo_slot(a:, job:, slot: 6, edit m: m.as_mut_slice(), h: h.as_slice(), key:, inserted: false, edit row: row.as_mut_slice(), edit memos:, memo: 0): return false
+	if m[29]!=as_u64(id) or row[1]!=0: return false
+	if la_txn_restore_node(edit m: m.as_mut_slice().take_mut(23), edit h: h.as_mut_slice(), edit saved: hold, edit walk:): return false
+	if la_txn_restore_node(edit m: m.as_mut_slice().take_mut(24), edit h: h.as_mut_slice(), edit saved: hold, edit walk:): return false
+	if hold.styles.box_id!=id or h[id-1]!=2: return false
+	let other=la_tree_alloc(edit h: h.as_mut_slice(), words: 213)
+	m[29]=as_u64(other)
+	m[27]=78
+	m[28]=77
+	m[35]=0
+	let _=la_tree_drop(edit h: h.as_mut_slice(), id:)
+	if not la_txn_restore_node(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit saved: hold, edit walk:): return false
+	if m[27]!=91 or m[28]!=62 or m[35]!=3 or hold.live!=0: return false
+	if not la_ancestor_undo_pending(walk): return false
+	if m[29]!=as_u64(id) or h[id-1]!=1 or hold.styles.box_id!=0: return false
+	if not la_memo_reserve(edit rows: memos): return false
+	var memo=la_memo_new(node: 0, epoch: 99, env: 2)
+	if la_memo_exchange(edit rows: memos, slot: 0, node: 0, take: false, edit cell: memo)!=1: return false
+	if not la_txn_undo_slot(a:, job:, slot: 6, edit m: m.as_mut_slice(), h: h.as_slice(), key:, inserted: true, edit row: row.as_mut_slice(), edit memos:, memo: 0): return false
+	return m[1]==0 and m[2]==0 and memos.at(0).live==0 and row[5]==as_u64(id)
+
+pub fn test_la_txn_rewind_prefix() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 304]=fixed_new()
+	var h: FixedArray[u64, 380]=fixed_new()
+	var journal: FixedArray[LaRemovedSave, 1]=fixed_new()
+	var keys: FixedArray[u64, 3]=fixed_new()
+	var place: FixedArray[u64, 2]=fixed_new()
+	if not la_txn_sample_row(edit m: m.as_mut_slice(), edit h: h.as_mut_slice()): return false
+	m[1]=5
+	m[26]=2
+	m[42]=3
+	m[81]=1
+	for i in 0..<3:
+		let r=136+i*56
+		keys[i]=as_u64(i)+2
+		m[r+1]=1
+		m[r+2]=1
+		m[r+3]=as_u64(i)+6
+		m[r+22]=2
+		m[r+23]=3
+		m[r+24]=as_u64(i)
+	if not la_txn_bind_removed(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), index: 0, generation: 3, ordinal: 4, parent_epoch: 53, edit journal: journal.as_mut_slice()): return false
+	keys[2]=0x100000004
+	if la_txn_move_children(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit journal: journal.as_mut_slice(), restore: false, children: keys.as_slice()): return false
+	if journal[0].progress!=2 or m[250]!=1 or m[251]!=8: return false
+	if la_txn_reinstate(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit journal: journal.as_mut_slice(), parent: 2, room: 5, edit place: place.as_mut_slice()): return false
+	for i in 0..<2:
+		for j in 0..<3: m[158+i*56+j]=99
+	if not la_txn_move_children(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit journal: journal.as_mut_slice(), restore: true, children: keys.as_slice().take(2)): return false
+	for i in 0..<2:
+		let r=136+i*56
+		if m[r+2]!=1 or m[r+3]!=as_u64(i)+6: return false
+		if m[r+22]!=2 or m[r+23]!=3 or m[r+24]!=as_u64(i): return false
+	if la_txn_reinstate(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit journal: journal.as_mut_slice(), parent: 2, room: 4, edit place: place.as_mut_slice()): return false
+	m[2]=2
+	if la_txn_reinstate(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit journal: journal.as_mut_slice(), parent: 2, room: 5, edit place: place.as_mut_slice()): return false
+	m[2]=1
+	m[24]=9
+	if la_txn_reinstate(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit journal: journal.as_mut_slice(), parent: 2, room: 5, edit place: place.as_mut_slice()): return false
+	m[24]=4
+	if journal[0].row==0 or journal[0].progress!=0 or m[25]!=0: return false
+	if not la_txn_reinstate(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit journal: journal.as_mut_slice(), parent: 2, room: 5, edit place: place.as_mut_slice()): return false
+	if journal[0].row!=0 or m[2]!=0 or m[24]!=3 or m[25]!=1 or m[26]!=2 or m[41]!=0: return false
+	if place[0]!=4 or place[1]!=53 or h[as_u32(m[29])-1]!=1: return false
+	return not la_txn_reinstate(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit journal: journal.as_mut_slice(), parent: 2, room: 5, edit place: place.as_mut_slice())
+
+pub fn test_la_txn_exchange_fields() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 640]=fixed_new()
+	var journal: FixedArray[LaFieldSave, 1]=fixed_new()
+	var views: FixedArray[u32, 3]=fixed_new()
+	if not la_txn_sample_row(edit m: m.as_mut_slice(), edit h: h.as_mut_slice()): return false
+	if not la_txn_capture_fields(m: m.as_slice(), edit h: h.as_mut_slice(), index: 0, generation: 3, edit journal: journal.as_mut_slice()): return false
+	let v=journal[0]
+	let _=la_tree_drop_fields(edit h: h.as_mut_slice(), m: m.as_slice(), r: 24)
+	m[0]=18
+	m[27]=33
+	m[28]=44
+	m[29]=as_u64(la_tree_alloc(edit h: h.as_mut_slice(), words: 213))
+	for j in 30..<40: m[j]=0
+	m[40]=1
+	if la_txn_finish_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 8, index: 0, generation: 4, commit: false, edit journal: journal.as_mut_slice(), edit views: views.as_mut_slice()): return false
+	if not la_txn_finish_fields(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 8, index: 0, generation: 3, commit: false, edit journal: journal.as_mut_slice(), edit views: views.as_mut_slice()): return false
+	if m[0]!=18 or m[27]!=11 or m[28]!=5 or m[35]!=34 or m[36]!=2 or m[37]!=7 or m[38]!=1 or m[39]!=2 or m[40]!=2: return false
+	return views[0]==v.styles.box_id and views[1]==v.styles.text_id and views[2]==v.styles.bytes and journal[0].live==0

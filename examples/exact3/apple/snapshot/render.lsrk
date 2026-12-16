@@ -1,0 +1,79 @@
+// Rebuild display names by walking the live part of a contiguous subtree.
+// Only Text rows insert separators, including an explicitly empty Text.
+fn apple_probe_copy(edit data: Arena[u8], text: Slice[u8], span: AppleSpan) -> bool:
+	facets fuel
+	if span.start>text.len or span.len>text.len-span.start: return false
+	return apple_snapshot_bytes(edit data:, value: text.tail(span.start).take(span.len))
+
+fn apple_probe_name(edit data: Arena[u8], text: Slice[u8], probes: Slice[AppleProbe], rows, visible, order: Slice[u32], i, p: u32) -> bool:
+	requires i<order.len and p>=8
+	facets fuel
+	let row=probes[p/8-1]
+	if row.has_label!=0: return apple_probe_copy(edit data:, text:, span: row.label)
+	if row.content==0: return true
+	var space=false
+	for j in i..<order.len:
+		let q=scene_item(rows:, id: order[j])
+		if q==0: return false
+		var at=q
+		while at!=p and at!=0: at=apple_snapshot_up(rows:, p: at)
+		if at==0: break
+		let slot=q/8-1
+		if (visible[slot]&1)!=0: continue
+		let child=probes[slot]
+		if child.has_text==0: continue
+		if space and not data.push(32): return false
+		if not apple_probe_copy(edit data:, text:, span: child.text): return false
+		space=true
+	return true
+
+fn apple_probe_field(edit data: Arena[u8], text: Slice[u8], span: AppleSpan, edit info: Slice[u32], j: u32) -> bool:
+	requires j<info.len and info.len-j>=2
+	facets fuel
+	info[j]=data.len
+	info[j+1]=span.len
+	return apple_probe_copy(edit data:, text:, span:)
+
+fn apple_probe_columns(edit data: Arena[u8], text: Slice[u8], probes: Slice[AppleProbe], rows, visible, order: Slice[u32], edit info: Slice[u32], edit ranks: Slice[i64], edit inputs: Slice[u32]) -> bool:
+	facets fuel
+	let n=order.len
+	if probes.len!=n or visible.len<n or ranks.len<n or info.len/11<n or inputs.len/10<n: return false
+	for i in 0..<n:
+		let p=scene_item(rows:, id: order[i])
+		if p==0: return false
+		let slot=p/8-1
+		let probe=probes[slot]
+		let j=11*i
+		info[j]=probe.kind
+		info[j+1]=probe.first
+		info[j+2]=probe.count
+		info[j+3]=data.len
+		if not apple_probe_name(edit data:, text:, probes:, rows:, visible:, order:, i:, p:): return false
+		info[j+4]=data.len-info[j+3]
+		if not apple_probe_field(edit data:, text:, span: probe.text, edit info:, j: j+5): return false
+		if not apple_probe_field(edit data:, text:, span: probe.role, edit info:, j: j+7): return false
+		if not apple_probe_field(edit data:, text:, span: probe.tier, edit info:, j: j+9): return false
+		ranks[slot]=probe.rank
+		let k=10*slot
+		inputs[k]=visible[slot]&1
+		if probe.interactive==0: inputs[k]=1
+		inputs[k+1]=probe.clipped
+		inputs[k+2]=probe.x
+		inputs[k+3]=probe.y
+		inputs[k+4]=probe.width
+		inputs[k+5]=probe.height
+		inputs[k+6]=probe.left
+		inputs[k+7]=probe.top
+		inputs[k+8]=probe.right
+		inputs[k+9]=probe.bottom
+	return true
+
+@export_abi
+pub fn apple_snapshot_render(held: AppleHeld, handle: u64, header: Slice[u64], rows, geom, visible: Slice[u32], probes: Slice[AppleProbe], text, source, sides: Slice[u8], edit order: Slice[u32], edit info: Slice[u32], edit ranks: Slice[i64], edit inputs: Slice[u32], edit offsets: Slice[u32], edit scratch: Slice[u32], edit paint: Slice[u32], edit path: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not apple_snapshot_view(held:, scene: handle, header:, rows:, edit order:): return -1
+	if apple_snapshot_offsets(src: source, ids: order, edit dst: offsets)!=0: return -1
+	var data: Arena[u8]=arena_new(0)
+	if not apple_probe_columns(edit data:, text:, probes:, rows:, visible:, order:, edit info:, edit ranks:, edit inputs:): return -1
+	if not apple_snapshot_paint(rows:, ranks:, edit scratch:, edit dst: paint): return -1
+	return apple_snapshot_document(header:, rows:, geom:, visible:, order:, info:, text: data.as_slice(), offsets:, paint:, inputs:, sides:, edit path:, edit dst:)

@@ -1,0 +1,121 @@
+file	line	class	was	became	result	seconds	source
+leases.lsrk	12	1	>	>=	refused	4	if op>2 or size>s.len-16: return -2
+leases.lsrk	12	1	op>2 or size>s.len-16	false	SURVIVED	4	if op>2 or size>s.len-16: return -2
+leases.lsrk	13	1	>	>=	refused	5	if n>536870910: return -3
+leases.lsrk	13	1	n>536870910	true	refused	4	if n>536870910: return -3
+leases.lsrk	17	1	==	!=	refused	5	if op==0:
+leases.lsrk	17	1	op==0	true	refused	4	if op==0:
+leases.lsrk	18	1	or	and	refused	4	if s.len!=16 or size!=0: return -2
+leases.lsrk	18	1	s.len!=16 or size!=0	false	refused	5	if s.len!=16 or size!=0: return -2
+leases.lsrk	18	1	!=	==	refused	4	if s.len!=16 or size!=0: return -2
+leases.lsrk	19	1	d.len<start	true	refused	4	if d.len<start: return -1
+leases.lsrk	20	1	not cli_memo_reset(edit table: d.take_mut(pair.values), edit values:)	false	refused	0	if not cli_memo_reset(edit table: d.take_mut(pair.values), edit values:): return -2
+leases.lsrk	20	1	not cli_memo_reset(edit table: d.take_mut(pair.values), edit values:)	true	refused	0	if not cli_memo_reset(edit table: d.take_mut(pair.values), edit values:): return -2
+leases.lsrk	23	1	<	<=	refused	5	if size<start or key>=n: return -2
+leases.lsrk	23	1	>=	>	SURVIVED	4	if size<start or key>=n: return -2
+leases.lsrk	23	1	size<start or key>=n	false	refused	5	if size<start or key>=n: return -2
+leases.lsrk	26	1	count>n	true	refused	4	if count>n: return -2
+leases.lsrk	26	1	>	>=	refused	5	if count>n: return -2
+leases.lsrk	26	1	count>n	false	SURVIVED	4	if count>n: return -2
+leases.lsrk	28	1	<	<=	refused	0	for i in 0..<count:
+leases.lsrk	30	1	offset>body.len or body.len-offset<4	true	refused	4	if offset>body.len or body.len-offset<4: return -2
+leases.lsrk	30	1	<	<=	SURVIVED	4	if offset>body.len or body.len-offset<4: return -2
+leases.lsrk	31	1	body.read_u32_le(offset)>body.len-offset-4	true	refused	4	if body.read_u32_le(offset)>body.len-offset-4: return -2
+leases.lsrk	32	1	not values.push(offset)	false	refused	4	if not values.push(offset): return -1
+leases.lsrk	32	1	not	(removed)	refused	4	if not values.push(offset): return -1
+leases.lsrk	34	1	>=	>	refused	5	if slot!=PA_FULL and slot>=count: return -2
+leases.lsrk	34	1	slot!=PA_FULL and slot>=count	false	refused	4	if slot!=PA_FULL and slot>=count: return -2
+leases.lsrk	34	1	!=	==	refused	5	if slot!=PA_FULL and slot>=count: return -2
+leases.lsrk	34	1	slot!=PA_FULL and slot>=count	true	refused	5	if slot!=PA_FULL and slot>=count: return -2
+leases.lsrk	35	1	op==1	true	refused	4	if op==1:
+leases.lsrk	36	1	size!=s.len-16	false	refused	5	if size!=s.len-16: return -2
+leases.lsrk	38	1	id==PA_FULL	true	refused	4	if id==PA_FULL: return 0
+leases.lsrk	38	1	id==PA_FULL	false	refused	5	if id==PA_FULL: return 0
+leases.lsrk	40	1	>	>=	refused	4	if len>d.len: return -1
+leases.lsrk	43	1	payload.len==0	true	refused	5	if payload.len==0: return -2
+leases.lsrk	43	1	==	!=	refused	5	if payload.len==0: return -2
+leases.lsrk	43	1	payload.len==0	false	refused	4	if payload.len==0: return -2
+leases.lsrk	46	1	not	(removed)	refused	5	if not cli_memo_save(edit table: d.take_mut(pair.values),edit values:,key:,value: body.len): return -2
+leases.lsrk	46	1	not cli_memo_save(edit table: d.take_mut(pair.values),edit values:,key:,value: body.len)	false	refused	0	if not cli_memo_save(edit table: d.take_mut(pair.values),edit values:,key:,value: body.len): return -2
+leases.lsrk	46	1	not cli_memo_save(edit table: d.take_mut(pair.values),edit values:,key:,value: body.len)	true	refused	0	if not cli_memo_save(edit table: d.take_mut(pair.values),edit values:,key:,value: body.len): return -2
+leases.lsrk	48	1	<	<=	refused	0	for i in 0..<used:
+publication.lsrk	7	1	s.len<8	false	refused	5	if s.len<8: return -2
+publication.lsrk	7	1	s.len<8	true	refused	4	if s.len<8: return -2
+publication.lsrk	10	1	op==2	true	refused	5	if op==2:
+publication.lsrk	10	1	==	!=	refused	6	if op==2:
+publication.lsrk	10	1	op==2	false	refused	5	if op==2:
+publication.lsrk	12	1	==	!=	refused	5	if mask==PA_FULL: return -2
+publication.lsrk	12	1	mask==PA_FULL	true	refused	5	if mask==PA_FULL: return -2
+publication.lsrk	12	1	mask==PA_FULL	false	refused	6	if mask==PA_FULL: return -2
+publication.lsrk	13	1	d.len<3	true	refused	4	if d.len<3: return -1
+publication.lsrk	13	1	d.len<3	false	refused	5	if d.len<3: return -1
+publication.lsrk	13	1	<	<=	refused	6	if d.len<3: return -1
+publication.lsrk	14	1	<	<=	refused	0	for i in 0..<3:
+publication.lsrk	17	1	!=	==	refused	5	if op>1 or n>s.len-8 or (s.len-8-n)%6!=0: return -2
+publication.lsrk	17	1	or	and	refused	4	if op>1 or n>s.len-8 or (s.len-8-n)%6!=0: return -2
+publication.lsrk	17	1	>	>=	refused	6	if op>1 or n>s.len-8 or (s.len-8-n)%6!=0: return -2
+publication.lsrk	17	1	or	and	refused	6	if op>1 or n>s.len-8 or (s.len-8-n)%6!=0: return -2
+publication.lsrk	20	1	>	>=	SURVIVED	4	if need>4294967295: return -3
+publication.lsrk	20	1	need>4294967295	false	SURVIVED	6	if need>4294967295: return -3
+publication.lsrk	20	1	need>4294967295	true	refused	7	if need>4294967295: return -3
+publication.lsrk	21	1	need>as_u64(d.len)	true	refused	5	if need>as_u64(d.len): return -1
+publication.lsrk	25	1	bit>1	true	refused	5	if bit>1: return -2
+publication.lsrk	25	1	>	>=	refused	4	if bit>1: return -2
+publication.lsrk	25	1	bit>1	false	refused	5	if bit>1: return -2
+publication.lsrk	28	1	<	<=	refused	0	for i in 0..<changes.len/6:
+publication.lsrk	33	1	>	>=	refused	5	if key>=n or column>3 or value>1: return -2
+publication.lsrk	33	1	>=	>	refused	5	if key>=n or column>3 or value>1: return -2
+publication.lsrk	33	1	or	and	refused	5	if key>=n or column>3 or value>1: return -2
+publication.lsrk	33	1	>	>=	refused	5	if key>=n or column>3 or value>1: return -2
+publication.lsrk	33	1	key>=n or column>3 or value>1	false	refused	5	if key>=n or column>3 or value>1: return -2
+publication.lsrk	33	1	or	and	refused	6	if key>=n or column>3 or value>1: return -2
+publication.lsrk	34	1	op==1	false	refused	6	if op==1: d[4*key+column]=value
+publication.lsrk	35	1	column==1	true	refused	5	else if column==1: d[key]=value
+publication.lsrk	41	1	==	!=	refused	4	if s.len>=5 and s[0]==0:
+publication.lsrk	41	1	>=	>	SURVIVED	5	if s.len>=5 and s[0]==0:
+publication.lsrk	41	1	s.len>=5 and s[0]==0	false	SURVIVED	4	if s.len>=5 and s[0]==0:
+publication.lsrk	41	1	s.len>=5 and s[0]==0	true	refused	5	if s.len>=5 and s[0]==0:
+publication.lsrk	45	1	<	<=	SURVIVED	5	if size<4: return size
+publication.lsrk	47	1	index==PA_FULL or rows.at(index).catalog!=session.catalog	false	SURVIVED	4	if index==PA_FULL or rows.at(index).catalog!=session.catalog: return -2
+publication.lsrk	47	1	!=	==	refused	6	if index==PA_FULL or rows.at(index).catalog!=session.catalog: return -2
+publication.lsrk	47	1	or	and	SURVIVED	6	if index==PA_FULL or rows.at(index).catalog!=session.catalog: return -2
+batch.lsrk	6	1	tree.status!=0	true	refused	10	if tree.status!=0:
+batch.lsrk	6	1	!=	==	refused	8	if tree.status!=0:
+batch.lsrk	7	1	!=	==	refused	7	if tree.status!=6 and tree.status!=7: return -2
+batch.lsrk	7	1	tree.status!=6 and tree.status!=7	false	SURVIVED	7	if tree.status!=6 and tree.status!=7: return -2
+batch.lsrk	7	1	tree.status!=6 and tree.status!=7	true	refused	7	if tree.status!=6 and tree.status!=7: return -2
+batch.lsrk	7	1	!=	==	refused	6	if tree.status!=6 and tree.status!=7: return -2
+batch.lsrk	11	1	bytes>as_u64(d.len-4)	true	refused	6	if bytes>as_u64(d.len-4): return -1
+batch.lsrk	13	1	>	>=	refused	6	if tree.roots>roots.len or tree.nodes>nodes.len/2: return -2
+batch.lsrk	13	1	tree.roots>roots.len or tree.nodes>nodes.len/2	true	refused	6	if tree.roots>roots.len or tree.nodes>nodes.len/2: return -2
+batch.lsrk	13	1	>	>=	refused	6	if tree.roots>roots.len or tree.nodes>nodes.len/2: return -2
+batch.lsrk	19	1	<	<=	refused	0	for i in 0..<tree.nodes:
+batch.lsrk	24	1	==	!=	refused	6	if first==0:
+batch.lsrk	27	1	>	>=	SURVIVED	6	if first>edges.len: return -2
+batch.lsrk	27	1	first>edges.len	true	refused	7	if first>edges.len: return -2
+batch.lsrk	29	1	n>edges.len-first	false	refused	6	if n>edges.len-first: return -2
+batch.lsrk	33	1	<	<=	refused	0	for i in 0..<actions.len:
+batch.lsrk	36	1	code==3 or code==4	false	refused	7	if code==3 or code==4:
+batch.lsrk	36	1	or	and	refused	7	if code==3 or code==4:
+batch.lsrk	36	1	code==3 or code==4	true	refused	6	if code==3 or code==4:
+batch.lsrk	36	1	==	!=	refused	5	if code==3 or code==4:
+batch.lsrk	38	1	slot>=tree.nodes	false	refused	6	if slot>=tree.nodes: return -2
+batch.lsrk	38	1	>=	>	refused	10	if slot>=tree.nodes: return -2
+batch.lsrk	39	1	>=	>	SURVIVED	12	if i>=ops.len/8: return -2
+batch.lsrk	43	1	==	!=	refused	7	if p==PA_FULL: return -1
+batch.lsrk	43	1	p==PA_FULL	false	refused	7	if p==PA_FULL: return -1
+batch.lsrk	43	1	p==PA_FULL	true	refused	7	if p==PA_FULL: return -1
+batch.lsrk	49	1	<	<=	refused	8	if s.len<4 or s.len%4!=0: return -2
+batch.lsrk	49	1	or	and	refused	8	if s.len<4 or s.len%4!=0: return -2
+batch.lsrk	49	1	s.len<4 or s.len%4!=0	false	refused	6	if s.len<4 or s.len%4!=0: return -2
+batch.lsrk	51	1	n>(s.len-4)/32	false	refused	7	if n>(s.len-4)/32: return -2
+batch.lsrk	51	1	>	>=	refused	7	if n>(s.len-4)/32: return -2
+batch.lsrk	51	1	n>(s.len-4)/32	true	refused	6	if n>(s.len-4)/32: return -2
+batch.lsrk	54	1	>	>=	refused	5	if count>kids.len or n>actions.len: return -2
+batch.lsrk	54	1	count>kids.len or n>actions.len	false	refused	8	if count>kids.len or n>actions.len: return -2
+batch.lsrk	54	1	or	and	refused	7	if count>kids.len or n>actions.len: return -2
+batch.lsrk	59	1	<	<=	refused	0	for i in 0..<n:
+batch.lsrk	62	1	not cli_ops_push(edit items:,edit batch:,op:)	true	refused	1	if not cli_ops_push(edit items:,edit batch:,op:): return -2
+batch.lsrk	64	1	<	<=	refused	9	if length<0: return length
+batch.lsrk	64	1	length<0	true	refused	6	if length<0: return length
+batch.lsrk	64	1	length<0	false	SURVIVED	6	if length<0: return length

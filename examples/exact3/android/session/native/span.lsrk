@@ -1,0 +1,4 @@
+pub record AndroidSpan:
+	start:u32
+	length:u32
+	continued:bool

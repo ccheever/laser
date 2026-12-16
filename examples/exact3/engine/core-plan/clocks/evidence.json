@@ -1,49 +1,121 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "rungs": {
     "1": [
       {
         "command": "$LASER verify clocks.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "approved": 645,
-        "residual": 575
+        "approved": 670,
+        "residual": 580
       },
       {
         "command": "$LASER build clocks.lsrk --release --lean --emit-abi abi --static-lib abi/libclocks.a",
         "cwd": "$BUILD",
         "exit": 0,
-        "approved": 645,
-        "residual": 575
+        "approved": 683,
+        "residual": 589
       },
       {
-        "command": "$LASER test schema.lsrk",
+        "command": "$LASER build live.lsrk --release --lean --owner CpLiveStore --symbol-prefix cpl_ --emit-abi abi --static-lib abi/liblive.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build timer.lsrk --release --lean --owner CpTimerStore --symbol-prefix cpt_ --emit-abi abi --static-lib abi/libtimer.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test schema.lsrk --json",
         "cwd": "$BUILD",
         "exit": 0,
         "expected": 1,
         "passed": 1,
-        "total": 1
+        "total": 1,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
       },
       {
         "command": "$LASER build replay.lsrk --release --lean --target=wasm32 -o replay.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "approved": 1734,
-        "residual": 841
+        "approved": 1868,
+        "residual": 855
       }
     ],
     "2": [
       {
-        "command": "$LASER test loans.lsrk",
+        "command": "$LASER test provider/live_tests.lsrk --json",
         "cwd": "$BUILD",
         "exit": 0,
         "expected": 2,
         "passed": 2,
-        "total": 2
+        "total": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test provider/timer_tests.lsrk --json",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "expected": 7,
+        "passed": 7,
+        "total": 7,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test provider/run_tests.lsrk --json",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "expected": 3,
+        "passed": 3,
+        "total": 3,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test provider/image_tests.lsrk --json",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "expected": 2,
+        "passed": 2,
+        "total": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER test loans.lsrk --json",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "expected": 5,
+        "passed": 5,
+        "total": 5,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
       },
       {
         "command": "rustc --edition=2021 -Awarnings -O release.rs -Lnative=abi -lstatic=clocks -o release",
@@ -61,7 +133,7 @@
         "cwd": "$TREE",
         "exit": 0,
         "passed": 12,
-        "vectors": 409,
+        "vectors": 411,
         "generated": {
           "math": {
             "inputs": 1500000,
@@ -94,14 +166,19 @@
         ],
         "live_returns": [
           "cp_clocks_advance",
+          "cp_clocks_context_chunk",
           "cp_clocks_format_into",
           "cp_clocks_format_status",
           "cp_clocks_instant",
           "cp_clocks_layout",
           "cp_clocks_prune",
+          "cp_clocks_stage_stream",
+          "cp_live_op_0",
+          "cp_live_op_1",
+          "cp_live_op_2",
+          "cp_live_op_3",
+          "cp_live_op_4",
           "cp_live_times_begin",
-          "cp_live_times_due",
-          "cp_live_times_has_text",
           "cp_live_times_observe",
           "cp_live_times_stage_context",
           "cp_time_context"
@@ -110,6 +187,8 @@
           "cp_clocks_apply",
           "cp_clocks_batch",
           "cp_clocks_beat_after",
+          "cp_clocks_boot_error",
+          "cp_clocks_direct",
           "cp_clocks_due",
           "cp_clocks_eval",
           "cp_clocks_finish",
@@ -120,9 +199,20 @@
           "cp_clocks_step",
           "cp_clocks_virtual_frame",
           "cp_gate_step",
-          "cp_reschedule_live"
+          "cp_reschedule_live",
+          "cp_session_image",
+          "cp_session_image_candidate",
+          "cp_session_run",
+          "cp_timer_op_129",
+          "cp_timer_op_130",
+          "cp_timer_op_131",
+          "cp_timer_op_132",
+          "cp_timer_op_133",
+          "cp_timer_op_134",
+          "cp_timer_op_135",
+          "cp_timer_op_136"
         ],
-        "rust_bypass_rejected": "no K return from cp_clocks_advance, cp_clocks_format_into, cp_clocks_instant, cp_clocks_layout, cp_clocks_prune, cp_live_times_begin, cp_live_times_due, cp_live_times_has_text, cp_live_times_observe, cp_live_times_stage_context, cp_time_context",
+        "rust_bypass_rejected": "no K return from cp_clocks_advance, cp_clocks_context_chunk, cp_clocks_format_into, cp_clocks_instant, cp_clocks_layout, cp_clocks_prune, cp_clocks_stage_stream, cp_live_op_0, cp_live_op_1, cp_live_op_2, cp_live_op_3, cp_live_op_4, cp_live_times_begin, cp_live_times_observe, cp_live_times_stage_context, cp_time_context",
         "observed": [
           "overflow date-full Err(Some(\"attempt to add with overflow\"))",
           "overflow time-medium Err(Some(\"attempt to add with overflow\"))",
@@ -130,6 +220,14 @@
           "overflow date-full Ok(Some(\"Wednesday, June 7, -25252734927764585\"))",
           "context TimeContext { epoch_at_zero: 0.0, utc_offset: 0.0, locale: \"en-US\", time_zone: \"UTC\" } TimeContext { epoch_at_zero: 0.0, utc_offset: 0.0, locale: \"en-US\", time_zone: \"UTC\" } TimeContext { epoch_at_zero: 42.0, utc_offset: -50.0, locale: \"ab\", time_zone: \"c\" } true Some(\"00:00\")",
           "live true Some(1000.0) true",
+          "long true Some(6000.0) true",
+          "long true Some(36001000.0) true",
+          "long true Some(1000.0) true",
+          "long true Some(3601000.0) true",
+          "long true Some(1000.0) true",
+          "replaced true Some(6000.0) true",
+          "replaced true Some(1000.0) true",
+          "replaced false Some(1000.0) true",
           "stage true Some(6000.0)",
           "stage false Some(6000.0)",
           "stage false Some(6000.0)",
@@ -141,8 +239,13 @@
           "stage false Some(1000.0)",
           "arithmetic 102.0 100.0 5.0",
           "due Some((100.0, 0))",
+          "stepped 200.0",
           "reschedule 400.0",
-          "stepped 200.0"
+          "image Ok(Bool(true)) Some(0.0) Some({1, 4})",
+          "image Ok(Bool(false)) Some(0.0) Some({1, 4})",
+          "pending Ok(Bool(false))",
+          "discard Some((400.0, 0))",
+          "boot error Some(\"timer boot: MissingRouter\")"
         ],
         "skips_refused": [
           "timers.virtual_frame",
@@ -161,295 +264,720 @@
           "live_time.due",
           "live_time.has_text",
           "live_time.stage"
+        ],
+        "owner_faults_refused": [
+          "CP_PUBLISH_FAULT=skip",
+          "CP_PUBLISH_FAULT=reply",
+          "CP_LIVE_FAULT=skip",
+          "CP_LIVE_FAULT=reply",
+          "CP_TIMER_FAULT=skip",
+          "CP_TIMER_FAULT=reply",
+          "CP_IMAGE_FAULT=skip",
+          "CP_IMAGE_FAULT=reply",
+          "CP_IMAGE_FAULT=candidate",
+          "CP_RUN_FAULT=skip",
+          "CP_RUN_FAULT=reply"
         ]
       },
       {
-        "command": "$LASER test replay.lsrk",
+        "command": "$LASER test replay.lsrk --json",
         "cwd": "$BUILD",
         "exit": 0,
-        "vectors": 409,
-        "expected": 70,
-        "passed": 70,
-        "total": 70
+        "vectors": 411,
+        "expected": 80,
+        "passed": 80,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
       },
       {
         "command": "node $PORT/oracle/wasm.js replay.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "vectors": 409,
-        "expected": 70,
-        "passed": 70,
-        "total": 70
+        "vectors": 411,
+        "expected": 80,
+        "passed": 80,
+        "total": 80
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "gate selection",
-        "expected": 70,
-        "passed": 69,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 78,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_timer_boundaries",
+          "test_cp_clocks_router"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "invoke restore",
-        "expected": 70,
-        "passed": 69,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_restore"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "prune",
-        "expected": 70,
-        "passed": 69,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_publish"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "retired generation",
-        "expected": 70,
-        "passed": 69,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_repeated_write"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "publish",
-        "expected": 70,
-        "passed": 68,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 77,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_tag_clear",
+          "test_cp_clocks_publish",
+          "test_cp_clocks_effect_bounds"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "frame order",
-        "expected": 70,
-        "passed": 66,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 76,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_step0",
+          "test_cp_clocks_frame0",
+          "test_cp_clocks_frame12",
+          "test_cp_clocks_frame24"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "key zero",
-        "expected": 70,
-        "passed": 69,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_key0"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "rearm phase",
-        "expected": 70,
-        "passed": 63,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 73,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_phase",
+          "test_cp_clocks_step0",
+          "test_cp_clocks_reschedule0",
+          "test_cp_clocks_reschedule24",
+          "test_cp_clocks_reschedule36",
+          "test_cp_clocks_reschedule60",
+          "test_cp_clocks_reschedule96"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "wait priority",
-        "expected": 70,
-        "passed": 69,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_due0"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "gate change",
-        "expected": 70,
-        "passed": 69,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_phase"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "instant bound",
-        "expected": 70,
-        "passed": 65,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 75,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_format12",
+          "test_cp_clocks_format24",
+          "test_cp_clocks_format36",
+          "test_cp_clocks_format48",
+          "test_cp_clocks_format60"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "midnight",
-        "expected": 70,
-        "passed": 69,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_format0"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "width",
-        "expected": 70,
-        "passed": 52,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 62,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_format0",
+          "test_cp_clocks_format12",
+          "test_cp_clocks_format24",
+          "test_cp_clocks_format96",
+          "test_cp_clocks_format108",
+          "test_cp_clocks_format120",
+          "test_cp_clocks_format132",
+          "test_cp_clocks_stage17",
+          "test_cp_clocks_stage19",
+          "test_cp_clocks_stage21",
+          "test_cp_clocks_stage23",
+          "test_cp_clocks_stage25",
+          "test_cp_clocks_stage29",
+          "test_cp_clocks_stage31",
+          "test_cp_clocks_stage33",
+          "test_cp_clocks_stage36",
+          "test_cp_clocks_stage39",
+          "test_cp_clocks_stage_last"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "relative deadline",
-        "expected": 70,
-        "passed": 61,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 71,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_format0",
+          "test_cp_clocks_format12",
+          "test_cp_clocks_format72",
+          "test_cp_clocks_format84",
+          "test_cp_clocks_format96",
+          "test_cp_clocks_format108",
+          "test_cp_clocks_format120",
+          "test_cp_clocks_format132",
+          "test_cp_clocks_stage17"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "due equality",
-        "expected": 70,
-        "passed": 68,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 78,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_shrinking_timer",
+          "test_cp_clocks_stage17"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "unordered deadline",
-        "expected": 70,
-        "passed": 68,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 78,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_stage19",
+          "test_cp_clocks_stage21"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "epoch",
-        "expected": 70,
-        "passed": 68,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 78,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_stage29",
+          "test_cp_clocks_stage33"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "offset",
-        "expected": 70,
-        "passed": 67,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 77,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_stage17",
+          "test_cp_clocks_stage27",
+          "test_cp_clocks_stage31"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "NaN payload",
-        "expected": 70,
-        "passed": 69,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_stage23"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "NaN minimum",
-        "expected": 70,
-        "passed": 69,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_minimum"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "signed minimum",
-        "expected": 70,
-        "passed": 69,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_minimum"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "sticky bit",
-        "expected": 70,
-        "passed": 69,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_frame12"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "overflow weekday",
-        "expected": 70,
-        "passed": 69,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_wrapping"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "prefix",
-        "expected": 70,
-        "passed": 67,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 77,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_retained_width",
+          "test_cp_clocks_stage36",
+          "test_cp_clocks_stage39"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "shape growth",
-        "expected": 70,
-        "passed": 69,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_retained_width"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "unreserved tag clear",
+        "expected": 80,
+        "passed": 76,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_tag_clear",
+          "test_cp_clocks_compact_after_drop",
+          "test_cp_clocks_stage1",
+          "test_cp_clocks_stage17"
+        ]
+      },
+      {
+        "command": "$LASER test mut.lsrk --json",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "lost reservation",
+        "expected": 80,
+        "passed": 78,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_tag_clear",
+          "test_cp_clocks_stage17"
+        ]
+      },
+      {
+        "command": "$LASER test mut.lsrk --json",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "exact context buffer",
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_exact_context"
+        ]
+      },
+      {
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "tag loss",
-        "expected": 70,
-        "passed": 53,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 60,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_slot_tree",
+          "test_cp_clocks_retained_width",
+          "test_cp_clocks_tag_clear",
+          "test_cp_clocks_compact_after_drop",
+          "test_cp_clocks_candidates",
+          "test_cp_clocks_snapshot_capacity",
+          "test_cp_clocks_shrinking_timer",
+          "test_cp_clocks_stage1",
+          "test_cp_clocks_stage17",
+          "test_cp_clocks_stage19",
+          "test_cp_clocks_stage21",
+          "test_cp_clocks_stage23",
+          "test_cp_clocks_stage25",
+          "test_cp_clocks_stage27",
+          "test_cp_clocks_stage29",
+          "test_cp_clocks_stage31",
+          "test_cp_clocks_stage33",
+          "test_cp_clocks_stage36",
+          "test_cp_clocks_stage39",
+          "test_cp_clocks_stage_last"
+        ]
       },
       {
-        "command": "$LASER test mut.lsrk",
+        "command": "$LASER test mut.lsrk --json",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "context chunk",
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_context_stream"
+        ]
+      },
+      {
+        "command": "$LASER test mut.lsrk --json",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "boot diagnostic",
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_boot_error"
+        ]
+      },
+      {
+        "command": "$LASER test mut.lsrk --json",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "seed": "direct subscription",
+        "expected": 80,
+        "passed": 79,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_direct"
+        ]
+      },
+      {
+        "command": "$LASER test mut.lsrk --json",
         "cwd": "$BUILD",
         "exit": 1,
         "seed": "presence",
-        "expected": 70,
-        "passed": 57,
-        "total": 70,
-        "refused": true
+        "expected": 80,
+        "passed": 67,
+        "total": 80,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "refused": true,
+        "failed_tests": [
+          "test_cp_clocks_slot_tree",
+          "test_cp_clocks_stage17",
+          "test_cp_clocks_stage19",
+          "test_cp_clocks_stage21",
+          "test_cp_clocks_stage23",
+          "test_cp_clocks_stage25",
+          "test_cp_clocks_stage27",
+          "test_cp_clocks_stage29",
+          "test_cp_clocks_stage31",
+          "test_cp_clocks_stage33",
+          "test_cp_clocks_stage36",
+          "test_cp_clocks_stage39",
+          "test_cp_clocks_stage_last"
+        ]
       }
     ],
     "3": [
@@ -464,7 +992,7 @@
           "app_and_declared_fixture_plans"
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
-        "diagnostic": "thread '<unnamed>' (1887372) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (1887371) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.70s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
+        "diagnostic": "thread '<unnamed>' (2464151) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (2464138) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.92s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
       },
       {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-core-cost -- --test-threads=2",
@@ -487,7 +1015,7 @@
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "matches_stock": true,
-        "diagnostic": "thread '<unnamed>' (2271884) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (2271883) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.10s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
+        "diagnostic": "thread '<unnamed>' (2868056) panicked at engine/core-plan/tests/census.rs:344:9:\ncensus differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger\nthread 'app_and_declared_fixture_plans' (2868055) panicked at engine/core-plan/tests/census.rs:355:10:\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.09s\nerror: test failed, to rerun pass `-p exact-core-plan --test census`\nerror: 1 target failed:"
       }
     ]
   }

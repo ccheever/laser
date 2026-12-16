@@ -1,0 +1,32 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/part.lsrk",
+  "sha256": "98f452286cdcb17ebe10b9c47c92b90596232d9dc746046546fab06bc70dacf1",
+  "command": [
+    "kmutate",
+    "shared/part.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit part",
+    "--max",
+    "150"
+  ],
+  "tried": 58,
+  "refused": 56,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "30",
+      "was": "4",
+      "became": "5"
+    },
+    {
+      "line": "38",
+      "was": "4",
+      "became": "5"
+    }
+  ],
+  "pin_note": "Started by a queue from 335a4d45, with 3214567e installed before the first mutant of this file."
+}

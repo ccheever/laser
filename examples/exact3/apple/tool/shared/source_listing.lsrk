@@ -1,0 +1,37 @@
+from "types.lsrk" import AtSpan
+from "cargo_metadata.lsrk" import AtCargoRange, at_cargo_fits
+
+// git arguments borrow the ordered argv table. A full source listing
+// retains the original NUL-separated bytes, including their order.
+pub record AtSourceListing:
+	args: AtCargoRange
+	before: AtSpan
+
+pub fn at_source_listing_new(args: AtCargoRange, before: AtSpan) -> AtSourceListing:
+	return AtSourceListing(args:, before:)
+
+pub fn at_source_listing_publish(edit rows: Arena[AtSourceListing], row: AtSourceListing, args, bytes: u32) -> bool:
+	facets fuel
+	if not at_cargo_fits(range: row.args, length: args): return false
+	let saved=row.before
+	if saved.start>bytes or saved.length>bytes-saved.start: return false
+	return rows.push(row)
+
+pub fn at_source_listing_find(rows: Arena[AtSourceListing], args: AtCargoRange) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let r=rows.at(i).args
+		if r.first==args.first and r.count==args.count: return i
+	return 4294967295
+
+// Verify manifests before checking the full listing. Return 0 for
+// equal, 1 for manifest drift, 2 for source drift, 3 for a bad loan.
+pub fn at_source_listing_verify(row: AtSourceListing, bytes: Arena[u8], after: Slice[u8], manifests: bool) -> u32:
+	facets no_gc, fuel
+	if not manifests: return 1
+	let s=row.before
+	if s.start>bytes.len or s.length>bytes.len-s.start: return 3
+	if s.length!=after.len: return 2
+	for i in 0..<after.len:
+		if bytes.at(s.start+i)!=after[i]: return 2
+	return 0

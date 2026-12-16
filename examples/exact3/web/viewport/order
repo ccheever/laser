@@ -1,3 +1,4 @@
+peers.lsrk
 common.lsrk
 api.lsrk
 list.lsrk
@@ -7,3 +8,8 @@ topology.lsrk
 viewport_fields.lsrk
 wire.lsrk
 plan.lsrk
+viewport_actions.lsrk
+viewport_visibility.lsrk
+viewport_lists.lsrk
+viewport_parts.lsrk
+viewport_bake.lsrk

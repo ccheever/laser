@@ -1,0 +1,164 @@
+// The schema order matters. Use the typed envelope loan directly. Only
+// Value objects use their native key order. Pretty printing never sorts.
+fn xp_count(bits: u64,signed: bool,edit dst: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	var tmp: FixedArray[u8,24]=fixed_new()
+	let n=base_digits(bits:,is_signed: signed,edit dst: tmp.as_mut_slice())
+	xcli_p_b(edit d: dst,edit p:,s: tmp.as_slice().take(as_u32(n)))
+
+fn xp_put_string(g: Slice[u8],edit r: DgReader,edit dst: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	let a=dg_part(s: g,edit r:)
+	if r.bad or p>dst.len: return false
+	let n=base_quote(s: g.tail(as_u32(a)).take(dg_len(a)),edit dst: dst.tail_mut(p))
+	if n<0:
+		if n== -2: r.bad=true
+		return false
+	p+=as_u32(n)
+	return true
+
+fn xp_put_args(g: Slice[u8],edit r: DgReader,edit dst: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	let n=xr_word(g:,edit r:)
+	xcli_p_b(edit d: dst,edit p:,s: b"[")
+	for i in 0..<n:
+		if i!=0: xcli_p_b(edit d: dst,edit p:,s: b",")
+		if not xp_put_string(g:,edit r:,edit dst:,edit p:): return false
+	xcli_p_b(edit d: dst,edit p:,s: b"]")
+	return not r.bad and p<=dst.len
+
+fn xp_collections(g: Slice[u8],edit r: DgReader,edit dst: Slice[u8],edit p: u32) -> bool:
+	facets fuel
+	let commands=xr_word(g:,edit r:)
+	xcli_p_b(edit d: dst,edit p:,s: b",\"next\":[")
+	for i in 0..<commands:
+		if i!=0: xcli_p_b(edit d: dst,edit p:,s: b",")
+		xcli_p_b(edit d: dst,edit p:,s: b"{\"argv\":")
+		if not xp_put_args(g:,edit r:,edit dst:,edit p:): return false
+		xcli_p_b(edit d: dst,edit p:,s: b",\"why\":")
+		if not xp_put_string(g:,edit r:,edit dst:,edit p:): return false
+		let level=xr_word(g:,edit r:)
+		if level>2 or r.bad:
+			r.bad=true
+			return false
+		xcli_p_b(edit d: dst,edit p:,s: b",\"applicability\":\"")
+		xc_name(at: xc_field(code: 8,index: level),edit dst:,edit p:)
+		xcli_p_b(edit d: dst,edit p:,s: b"\"}")
+	if r.i!=g.read_u32_le(28): r.bad=true
+	let files=xr_word(g:,edit r:)
+	xcli_p_b(edit d: dst,edit p:,s: b"],\"artifacts\":[")
+	for i in 0..<files:
+		if i!=0: xcli_p_b(edit d: dst,edit p:,s: b",")
+		xcli_p_b(edit d: dst,edit p:,s: b"{\"path\":")
+		if not xp_put_string(g:,edit r:,edit dst:,edit p:): return false
+		if g.len-r.i<8:
+			r.bad=true
+			return false
+		let bytes=xcli_p_wide(g:,i: r.i)
+		r.i+=8
+		xcli_p_b(edit d: dst,edit p:,s: b",\"revision\":")
+		if not xp_put_string(g:,edit r:,edit dst:,edit p:): return false
+		xcli_p_b(edit d: dst,edit p:,s: b",\"bytes\":")
+		xp_count(bits: bytes,signed: false,edit dst:,edit p:)
+		xcli_p_b(edit d: dst,edit p:,s: b"}")
+	if r.i!=g.read_u32_le(32): r.bad=true
+	xcli_p_b(edit d: dst,edit p:,s: b"],\"receipt\":{\"tool\":")
+	if not xp_put_string(g:,edit r:,edit dst:,edit p:): return false
+	if r.i!=g.read_u32_le(36): r.bad=true
+	xcli_p_b(edit d: dst,edit p:,s: b",\"version\":")
+	if not xp_put_string(g:,edit r:,edit dst:,edit p:): return false
+	if r.i!=g.read_u32_le(40): r.bad=true
+	xcli_p_b(edit d: dst,edit p:,s: b",\"argv\":")
+	return xp_put_args(g:,edit r:,edit dst:,edit p:)
+
+fn xp_body(g,extra: Slice[u8],edit stack: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if g.len<48 or extra.len<8: return -2
+	var p: u32=0
+	var r=dg_reader()
+	xcli_p_b(edit d: dst,edit p:,s: b"{\"envelope\":")
+	xp_count(bits: as_u64(xr_word(g: extra,edit r:)),signed: false,edit dst:,edit p:)
+	xcli_p_b(edit d: dst,edit p:,s: b",\"verb\":")
+	let some=xr_word(g: extra,edit r:)
+	if some==0: xcli_p_b(edit d: dst,edit p:,s: b"null")
+	else if some!=1: return -2
+	else if not xp_put_string(g: extra,edit r:,edit dst:,edit p:):
+		if r.bad: return -2
+		return -1
+	var word: FixedArray[u8,16]=fixed_new()
+	let n=op_word(rank: g.read_u32_le(0),edit dst: word.as_mut_slice())
+	if n==0: return -2
+	xcli_p_b(edit d: dst,edit p:,s: b",\"verdict\":\"")
+	xcli_p_b(edit d: dst,edit p:,s: word.as_slice().take(n))
+	xcli_p_b(edit d: dst,edit p:,s: b"\",\"exit_code\":")
+	let code=g.read_u32_le(4)
+	var bits=as_u64(code)
+	if code>=2147483648: bits=bits|0xffffffff00000000
+	xp_count(bits:,signed: true,edit dst:,edit p:)
+	xcli_p_b(edit d: dst,edit p:,s: b",\"result\":")
+	if p>dst.len: return -1
+	let result=xcli_render_field(g: extra.tail(r.i),schema: 30,edit stack:,edit dst: dst.tail_mut(p))
+	if result<0: return result
+	p+=as_u32(result)
+	xcli_p_b(edit d: dst,edit p:,s: b",\"findings\":")
+	if p>dst.len: return -1
+	let start=g.read_u32_le(20)
+	r.i=g.read_u32_le(24)
+	if start>r.i or r.i>g.len: return -2
+	let findings=xcli_render_field(g: g.take(r.i).tail(start),schema: 20,edit stack:,edit dst: dst.tail_mut(p))
+	if findings<0: return findings
+	p+=as_u32(findings)
+	if not xp_collections(g:,edit r:,edit dst:,edit p:):
+		if r.bad: return -2
+		return -1
+	if r.i!=g.read_u32_le(44): return -2
+	xcli_p_b(edit d: dst,edit p:,s: b",\"input\":")
+	if p>dst.len: return -1
+	let input=xcli_render_field(g: g.tail(r.i),schema: 30,edit stack:,edit dst: dst.tail_mut(p))
+	if input<0: return input
+	p+=as_u32(input)
+	xcli_p_b(edit d: dst,edit p:,s: b",\"elapsed_ms\":")
+	xp_count(bits: xcli_p_wide(g:,i: 8),signed: false,edit dst:,edit p:)
+	xcli_p_b(edit d: dst,edit p:,s: b"}}")
+	if p>dst.len: return -1
+	return as_i64(p)
+
+fn xp_indent(depth: u32,edit dst: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	xcli_p_b(edit d: dst,edit p:,s: b"\n")
+	for level in 0..<depth: xcli_p_b(edit d: dst,edit p:,s: b"  ")
+
+@export_abi
+pub fn xcli_process_json(g,extra: Slice[u8],edit stack: Slice[u32],edit tmp: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let length=xp_body(g:,extra:,edit stack:,edit dst: tmp)
+	if length<0: return length
+	var depth: u32=0
+	var p: u32=0
+	var quoted=false
+	var escaped=false
+	for i in 0..<as_u32(length):
+		if p>=dst.len: return -1
+		let c=tmp[i]
+		if quoted:
+			if escaped: escaped=false
+			else if c==92: escaped=true
+			else if c==34: quoted=false
+			dst[p]=c
+			p+=1
+			continue
+		if c==34: quoted=true
+		if c==93 or c==125:
+			depth-=1
+			if tmp[i-1]!=c-2: xp_indent(depth:,edit dst:,edit p:)
+		if p>=dst.len: return -1
+		dst[p]=c
+		p+=1
+		if c==123 or c==91:
+			depth+=1
+			if tmp[i+1]!=c+2: xp_indent(depth:,edit dst:,edit p:)
+		else if c==44: xp_indent(depth:,edit dst:,edit p:)
+		else if c==58: xcli_p_b(edit d: dst,edit p:,s: b" ")
+	if p>=dst.len: return -1
+	dst[p]=10
+	return as_i64(p+1)

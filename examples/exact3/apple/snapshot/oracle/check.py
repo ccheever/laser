@@ -1,7 +1,7 @@
 """Regenerate, check and link the snapshot consumer against the pinned workspace."""
 import json, os, platform, shutil, subprocess, sys, time
 from pathlib import Path
-import fixtures, program, replay, overlay, re, faults, bypass
+import branches, extra, render, points, sweeps, document, full, fixtures, program, replay, overlay, re, faults, bypass
 
 here=Path.cwd()
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -26,22 +26,32 @@ def run(args,cwd=work,negative=False):
     (work/(key+'.log')).write_text(p.stdout)
     record['commands'].append(dict(command=' '.join(map(str,args)).replace(laser,'$LASER').replace(str(here.parent),'$APPLE').replace(str(target),'$CARGO_TARGET_DIR'),
                                   seconds=round(time.monotonic()-then,3),exit=p.returncode))
-    if bool(p.returncode)!=negative:
+    if negative is not None and bool(p.returncode)!=negative:
         print(p.stdout[-1400:],file=sys.stderr)
         raise RuntimeError(f'{work}/{key}.log')
     return p.stdout
 
+def observed_source():
+    return 'from "probe.lsrk" import AppleProbe\n'+program.source()+'\n'+Path('render.lsrk').read_text()
+
 def build():
+    record['rustc']=run(['rustc','--version']).strip()
+    version=run([laser,'--version'])
+    record['compiler']=re.search(r'git=([a-f0-9]+)',version)[1]
+    assert record['compiler']==os.environ['K_PIN'],version
     record['base']=program.verify_providers()
+    print("Base snapshot",record['base'],flush=True)
     program.stage(work)
-    (work/'shot.lsrk').write_text(program.source())
+    shutil.copyfile(here/'probe.lsrk',work/'probe.lsrk')
+    (work/'shot.lsrk').write_text(observed_source()+'\n'+Path('pixel.lsrk').read_text()+'\n'+Path('response.lsrk').read_text())
     out=json.loads(run([laser,'build','shot.lsrk','--release','--lean','--static-lib','./libshot.a',
                         '--emit-abi','./abi','--symbol-prefix','appleshot_','--json']))
     assert out['ok'] and out['verification_mode']=='lean4'
     record['build']={k:v for k,v in out.items() if k in ('lsri_hash','verification_mode','ir_hash','opt','lean_approved','lean_residual')}
     record['lean']={'approved':out['lean_approved'],'residual':out['lean_total']-out['lean_approved']}
+    branches.build(work,laser,run,record)
     if 'APPLE_LIBRARIES' in os.environ:
-        Path(os.environ['APPLE_LIBRARIES']).write_text(str(work/'libshot.a')+'\n')
+        Path(os.environ['APPLE_LIBRARIES']).write_text(str(work/'libshot.a')+'\n'+str(work/'libbranches.a')+'\n')
 
 def prepare():
     if not (tree/'.ready').exists():
@@ -58,7 +68,7 @@ def restore():
     for path in ['src/snapshot.rs','src/observation.rs']:
         if (src/'apple'/path).read_bytes()!=(tree/'apple'/path).read_bytes():
             shutil.copyfile(src/'apple'/path,tree/'apple'/path)
-    for name in ['snapshot_cases.inc','projection.inc','shot_vectors.rs']:
+    for name in ['snapshot_cases.inc','projection.inc','shot_vectors.rs','shot_offsets.rs','shot_document.inc','shot_native.rs']:
         (tree/'apple/examples'/name).unlink(missing_ok=True)
 
 def traces(label):
@@ -81,15 +91,37 @@ def integration(label):
     record[label]=count
     traces(label)
 
+def generated():
+    count=4096 if mode==['adapter'] else 1000000
+    branches.floats(work,src,here,run,count,record)
+    branches.overflow(work,src,here,run,record)
+    (work/'abi/points.rs').write_text(points.driver(here/'oracle',src))
+    run(['rustc','--edition=2021','-O','-Awarnings','abi/points.rs','-L','.','-lstatic=shot','-o','points'])
+    probes,hits=map(int,run(['./points',str(count)]).split())
+    assert probes==count and 0<hits<count
+    record['observations']=dict(frames=count,coordinate_words=count*82,hits=hits,misses=count-hits)
+    print(record['observations'],flush=True)
+    path=tree/'apple/examples/shot_offsets.rs'
+    path.write_text(f'#[path="{work}/abi/shot.rs"] mod shot;\n'+(here/'oracle/offsets.rs').read_text().replace('1_000_000',str(count)))
+    run(['cargo','build','--offline','--locked','-p','exact-apple-session','--features','gestures','--example','shot_offsets'],tree)
+    counts=run([target/'debug/examples/shot_offsets'],tree).split()
+    total,accepted,refused=map(int,counts)
+    assert total==count and accepted+refused==total and accepted and refused
+    record['offset_documents']=dict(total=total,accepted=accepted,refused=refused)
+    print(record['offset_documents'],flush=True)
+
 def exercise():
     path=here/'oracle/vectors.txt'
-    text=program.source()+'\n'+replay.tests(path)+'\n'+program.private()
+    owner=extra.branches()
+    imports,core=owner.split('// The arena',1)
+    text=imports.splitlines()[1]+'\n'+observed_source()+'\n'+extra.pixel(join=False)+'\n// The arena'+core+'\n'+extra.response().split('\n',1)[1]+'\n'+replay.tests(path)+'\n'+program.private()+'\n'+document.tests(path)+'\n'+render.tests()
     (work/'exercise.lsrk').write_text(text)
-    native=json.loads(run([laser,'test','exercise.lsrk','--json']))
+    native=json.loads(run([laser,'test','exercise.lsrk','--pilot-fuel','200000000','--native-timeout-ms','3600000','--json']))
     assert native['ok'] and native['passed']==text.count('pub fn test_apple_')
     assert set(native['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     assert native['fuel_exhausted']==0
-    record['native']=native
+    assert [(e['path'],e['status']) for e in native['entries']]==[('exercise.lsrk','complete')]
+    record['native']={k:v for k,v in native.items() if k!='entries'}
     run([laser,'build','exercise.lsrk','--target=wasm32','--release','--lean','-o','exercise.wasm'])
     record['wasm']=int(run(['node',here.parent/'oracle/wasm.js','exercise.wasm']))
     assert record['wasm']==native['passed']
@@ -98,14 +130,31 @@ def native():
     record['rustflags']=os.environ['RUSTFLAGS']
     record['rustc']=run(['rustc','--version']).strip()
     prepare()
+    shutil.copyfile(here/'oracle/native.rs',tree/'apple/examples/shot_native.rs')
+    binary=target/'apple-native/debug/examples/shot_native'
     try:
         for phase in ['stock','adapted']:
             if phase=='adapted':
                 overlay.install(here,tree,work)
+                selected=bypass.instrument(work,tree,True)
             out=run(['cargo','test','--offline','--locked','-p','exact-apple-session',
                      '--features','gestures','--lib','snapshot'],tree)
             passed=sorted(re.findall(r'^test (\S+) \.\.\. ok$',out,re.M))
             record[phase]=passed
+            image=run(['cargo','test','--offline','--locked','-p','exact-apple-images','--features','gestures',
+                       '--test','gesture_reorder_abi'],tree)
+            cases=sorted(re.findall(r'^test (\S+) \.\.\. ok$',image,re.M))
+            assert 'image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated' in cases
+            record[phase+'_image']=cases
+            run(['cargo','build','--offline','--locked','-p','exact-apple-session','--features','gestures',
+                 '--example','shot_native'],tree)
+            transcript=run([binary],tree)
+            record[phase+'_observed']=transcript.splitlines()
+            if phase=='stock':
+                expected=transcript
+            else:
+                assert transcript==expected,(transcript,expected)
+                bypass.check(binary,work,expected,record,selected)
             print(phase,len(passed),flush=True)
             assert sum(name.startswith('snapshot_tests::') for name in passed)==8
             assert 'snapshot::only_tied_active_titles_need_reading_order' in passed
@@ -119,27 +168,41 @@ def native():
 def main():
     if mode[:1]==['mutate']:
         return subprocess.run([sys.executable,'-B','oracle/mutate.py',*mode[1:]],check=True)
-    assert mode in ([],['build'],['refresh'],['replay'],['adapter'],['faults'],['native'])
+    assert mode in ([],['bench'],['build'],['refresh'],['replay'],['adapter'],['faults'],['native'])
     build()
     if mode==['build']: return
+    if mode==['bench']:
+        shutil.copyfile(here/'oracle/bench.rs',work/'abi/bench.rs')
+        run(['rustc','--edition=2021','-O','-Awarnings','abi/bench.rs','-L','.','-lstatic=shot','-o','bench'])
+        result=run(['./bench'])
+        print(result,end='')
+        (here/'oracle/bench.csv').write_text(result)
+        return
     if mode==['native']: return native()
     if mode==['faults']: return faults.check(work,laser,run,record)
     if mode!=['replay']:
         prepare()
         try:
             integration('stock')
+            if mode in ([],['refresh']): stock=full.suites(tree,work,run,record,'stock')
             # A prior lead build can have the same Cargo build-script unit.
             # Restrict invalidation to this package in the lane's scratch target.
             run(['cargo','clean','--offline','--locked','-p','exact-apple-session'],tree)
             overlay.install(here,tree,work)
-            bypass.instrument(work)
+            selected=bypass.instrument(work,tree)
             integration('adapted')
-            bypass.check(target/'debug/examples/shot_vectors',work,(here/'oracle/vectors.txt').read_text(),record)
+            if mode in ([],['refresh']):
+                adapted=full.suites(tree,work,run,record,'adapted')
+                assert adapted==stock and record['stock_full']==record['adapted_full']
+                record['rung3']=False
+            generated()
+            bypass.check(target/'debug/examples/shot_vectors',work,(here/'oracle/vectors.txt').read_text(),record,selected)
         finally: restore()
     if mode==['adapter']: return
     exercise()
     faults.check(work,laser,run,record)
-    if not mode: (here/'evidence.json').write_text(json.dumps(record,indent=2)+'\n')
-    print(record['native'],record['wasm'],'Wasm',flush=True)
+    if mode in ([],['refresh']): record['mutations']=sweeps.verify()
+    if mode in ([],['refresh']): (here/'evidence.json').write_text(json.dumps(record,indent=2)+'\n')
+    print(record['native']['passed'],'per arm,',record['wasm'],'Wasm',flush=True)
 
 if __name__=='__main__': main()

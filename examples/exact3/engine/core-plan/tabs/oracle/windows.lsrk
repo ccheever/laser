@@ -1,0 +1,41 @@
+fn cp_tabs_check_windows(input, expected: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[u32,INPUT_WORDS]=fixed_new()
+	var dst: FixedArray[u32,OUTPUT_WORDS]=fixed_new()
+	let n=input.len/4
+	for i in 0..<n:
+		a[i]=input.read_u32_le(4*i)
+	if a[0]==0:
+		return cp_tabs_window_at(hook: a[1]!=0, path: a[2], candidates: a.as_slice().take(n).tail(3))==expected.read_u32_le(0)
+	if a[0]==1:
+		let got=cp_tabs_window_selection(tabbed: a[1]!=0, root: a[2]!=0, kept: a[3]!=0, patch: a[4]!=0, replacement: a[5]!=0, outer: a[6]!=0, mounted: a[7]!=0)
+		return got==expected.read_u32_le(0)
+	let count=cp_tabs_kept_window(tabbed: a[1]!=0, collecting: a[2]!=0, sizes: a.as_slice().take(n).tail(3), edit pairs: dst.as_mut_slice())
+	if count!=expected.len/8: return false
+	for i in 0..<count*2:
+		if dst[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+@export_abi
+pub fn test_cp_tabs_window_priority() -> u32:
+	if cp_tabs_window_selection(tabbed: false, root: true, kept: true, patch: true, replacement: true, outer: true, mounted: true)!=0: return 1
+	if cp_tabs_window_selection(tabbed: true, root: true, kept: true, patch: true, replacement: true, outer: true, mounted: true)!=7: return 2
+	if cp_tabs_window_selection(tabbed: true, root: false, kept: true, patch: true, replacement: true, outer: true, mounted: true)!=6: return 3
+	if cp_tabs_window_selection(tabbed: true, root: false, kept: true, patch: true, replacement: false, outer: true, mounted: true)!=5: return 4
+	if cp_tabs_window_selection(tabbed: true, root: false, kept: true, patch: false, replacement: true, outer: true, mounted: true)!=4: return 5
+	if cp_tabs_window_selection(tabbed: true, root: false, kept: false, patch: true, replacement: true, outer: true, mounted: true)!=3: return 6
+	if cp_tabs_window_selection(tabbed: true, root: false, kept: false, patch: true, replacement: true, outer: false, mounted: true)!=2: return 7
+	if cp_tabs_window_selection(tabbed: true, root: false, kept: false, patch: true, replacement: true, outer: false, mounted: false)!=1: return 8
+	var a: FixedArray[u32,3]=fixed_new()
+	var b: FixedArray[u32,6]=fixed_new()
+	a[0]=1
+	a[2]=2
+	if cp_tabs_window_at(hook: true, path: 1, candidates: a.as_slice())!=0: return 9
+	if cp_tabs_window_at(hook: false, path: 4, candidates: a.as_slice())!=1: return 10
+	if cp_tabs_window_at(hook: false, path: 2, candidates: a.as_slice())!=4: return 11
+	if cp_tabs_kept_window(tabbed: false, collecting: true, sizes: a.as_slice(),edit pairs: b.as_mut_slice())!=0: return 12
+	if cp_tabs_kept_window(tabbed: true, collecting: false, sizes: a.as_slice(),edit pairs: b.as_mut_slice())!=0: return 13
+	if cp_tabs_kept_window(tabbed: true, collecting: true, sizes: a.as_slice(),edit pairs: b.as_mut_slice().take_mut(5))!=4294967295: return 14
+	if cp_tabs_kept_window(tabbed: true, collecting: true, sizes: a.as_slice(),edit pairs: b.as_mut_slice())!=3: return 15
+	if b[0]!=0 or b[1]!=0 or b[2]!=2 or b[3]!=0 or b[4]!=2 or b[5]!=1: return 16
+	return 0

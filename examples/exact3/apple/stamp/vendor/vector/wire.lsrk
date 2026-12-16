@@ -36,15 +36,21 @@ fn vector_write_paint(r: Slice[u32],p: u32,edit dst: Slice[u8],edit w: vector_Wr
 		w.err=24
 	return
 
+fn vector_path_count(count: u32,edit dst: Slice[u8],edit w: vector_Writer) -> unit:
+	facets no_gc, fuel
+	if count>65535:
+		w.err=30
+		w.size=as_u64(count)
+		return
+	let _=vector_emit(edit dst:,edit w:,v: count,n: 2)
+	return
+
 fn vector_write_geometry(r: Slice[u32],kind: u32,edit dst: Slice[u8],edit w: vector_Writer) -> unit:
 	facets no_gc, fuel
 	if kind==1:
 		let count=vector_word(r:,edit w:)
-		if count>65535:
-			w.err=30
-			w.size=as_u64(count)
-			return
-		let _=vector_emit(edit dst:,edit w:,v: count,n: 2)
+		let _=vector_path_count(count:,edit dst:,edit w:)
+		if w.err!=0: return
 		let start=w.pos
 		for pass in 0..<2:
 			w.pos=start
@@ -177,8 +183,13 @@ fn vector_try_encode(r: Slice[u32],edit dst: Slice[u8]) -> u64:
 		let _=vector_emit(edit dst:,edit w:,v: site,n: 4)
 		let _=vector_emit(edit dst:,edit w:,v: what,n: 1)
 	if w.err!=0 or w.pos!=r.len: return 24
+	return vector_encode_result(w:,capacity: dst.len)
+
+// Isolate the byte count check so both sides can be exercised without
+// allocating a four-gigabyte destination.
+fn vector_encode_result(w: vector_Writer,capacity: u32) -> u64:
 	if w.size>4294967295: return 31
-	if w.size>as_u64(dst.len): return (w.size<<32)|23
+	if w.size>as_u64(capacity): return (w.size<<32)|23
 	return w.size<<32
 
 fn vector_decimal(edit dst: Slice[u8],pos,v: u32) -> u32:

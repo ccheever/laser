@@ -119,3 +119,92 @@ fn probe_rows(out: &mut Vec<serde_json::Value>) {
         }
     }
 }
+
+fn compare_plan_row(
+    plan: &Plan,
+    scope: &Scope,
+    site: u32,
+    deps: Vec<String>,
+    fast: bool,
+    dev: bool,
+    record: Option<&mut Vec<serde_json::Value>>,
+) {
+    let mut slots = vec![];
+    if fast {
+        slots.push(17)
+    }
+    let rp = crate::binding_elide::RowPlan::new(plan, scope, deps.clone(), slots, dev);
+    let value = crate::shapes::inputs(plan, scope, deps.clone());
+    let count = deps.len() as u32;
+    let mut text = Vec::new();
+    let mut ends = Vec::new();
+    for s in deps
+        .into_iter()
+        .chain(crate::shapes::environment(plan, scope))
+    {
+        text.extend(s.as_bytes());
+        ends.push(text.len() as u32);
+    }
+    let flags = plan.facts.tx_split as u32
+        | ((plan.facts.release_single_session as u32) << 1)
+        | ((dev as u32) << 2)
+        | ((scope.enclosing_kept.is_some() as u32) << 4)
+        | ((scope.flat as u32) << 6);
+    let outer = scope.enclosing_kept.as_deref().unwrap_or_default();
+    let fields = [
+        site,
+        1,
+        fast as u32,
+        rp.key.is_some() as u32,
+        rp.dominated as u32,
+    ];
+    let mut words = [0; 5];
+    let mut dst = vec![0; value.len()];
+    let n = crate::web_k::web_bindings_plan_row(
+        site,
+        flags,
+        count,
+        outer.as_bytes(),
+        &text,
+        &ends,
+        if fast { &[17] } else { &[] },
+        &mut words,
+        &mut dst,
+    )
+    .unwrap();
+    assert_eq!(n, value.len() as i64);
+    assert_eq!(words, fields);
+    assert_eq!(dst, value.as_bytes());
+    if let Some(key) = rp.key {
+        assert_eq!(key, value)
+    }
+    if let Some(out) = record {
+        out.push(serde_json::json!([
+            22,
+            flags,
+            text,
+            ends,
+            value.as_bytes(),
+            [count, fields],
+            outer
+        ]));
+    }
+}
+
+fn probe_plan_rows(out: &mut Vec<serde_json::Value>) {
+    let raw = contract::compile("component App\n  view\n    text \"x\"\n").unwrap();
+    let mut plan = Plan::new(&raw);
+    for x in 0..16 {
+        let mut scope = Scope::default().with(Some("v0".into()), Some("x0".into()), false);
+        scope.flat = x & 1 != 0;
+        plan.facts.tx_split = x & 2 != 0;
+        plan.facts.release_single_session = x & 4 != 0;
+        let deps = if x < 2 {
+            vec![]
+        } else {
+            vec!["".into(), "🐾".into(), "a,b".into()]
+        };
+        scope.enclosing_kept = Some(crate::shapes::inputs(&plan, &scope, deps.clone()));
+        compare_plan_row(&plan, &scope, x, deps, x & 8 != 0, x == 7, Some(out));
+    }
+}

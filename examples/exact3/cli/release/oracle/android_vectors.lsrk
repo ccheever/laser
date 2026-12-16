@@ -1,0 +1,15 @@
+fn xcli_android_test(flags,profile,destination,mode,path,detail,apk,answers,want: Slice[u8],permit: bool,op: u32) -> bool:
+	facets fuel
+	var f: FixedArray[u32,10]=fixed_new()
+	for i in 0..<10: f[i]=as_u32(flags[i])
+	var s=xcli_android_begin(flags: f.as_slice(),profile:)
+	for i in 0..<answers.len:
+		if not xcli_android_reply(edit s:,reply: as_u32(answers[i]),bytes: apk): return false
+	if s.step!=op: return false
+	var d: FixedArray[u8,512]=fixed_new()
+	if want.len>0:
+		let short=d.as_mut_slice().take_mut(want.len-1)
+		if xcli_android_packet(s:,destination:,mode:,path:,detail:,bytes: apk,permit:,edit d: short)!= -1: return false
+	let exact=d.as_mut_slice().take_mut(want.len)
+	let n=xcli_android_packet(s:,destination:,mode:,path:,detail:,bytes: apk,permit:,edit d: exact)
+	return n==as_i64(want.len) and exact.eq_at(0,want)

@@ -5,38 +5,24 @@ fn k_rows(
 ) -> alloc::vec::Vec<u32> {
     let mut rows = alloc::vec::Vec::with_capacity(boxes.len() * 13);
     for (i, b) in boxes.iter().enumerate() {
-        let s = &b.style;
-        let mut sides = 0;
-        for (j, w) in s.painted_border().iter().enumerate() {
-            if *w > 0. && s.border_style[j] != 3 {
-                sides |= 1u8 << j;
-            }
-        }
-        let constrained = b.computed_limit || b.computed_root_edge || s.limits != [[V::Auto; 2]; 2];
-        let caption = (b.captioned as u32)
-            | ((b.directed as u32) << 1)
-            | ((b.aligned as u32) << 2)
-            | ((b.text as u32) << 3);
-        let columns = if s.display == crate::style_ir::Display::Grid {
-            cols(i).unwrap_or(0)
+        // The plan's track count is read only for a box K says is a grid.
+        let columns = if core_k::core_box_style_grid(&b.k.0).unwrap() {
+            cols(i).map_or(0, |n| u32::try_from(n).unwrap_or(u32::MAX))
         } else {
             0
         };
-        rows.extend([
+        let at = rows.len();
+        rows.resize(at + 13, 0);
+        assert!(core_k::core_box_style_facts(
+            &b.k.0,
             parent(i).map_or(u32::MAX, |p| p as u32),
-            s.display as u32,
-            s.position as u32,
-            s.align_self as u32,
-            (s.height == V::Auto) as u32,
-            b.computed_block_offset as u32,
-            u32::try_from(columns).unwrap_or(u32::MAX),
-            s.relative as u32,
-            constrained as u32 + 2 * b.fills_viewport() as u32,
-            caption,
-            b.leaf as u32 + 2 * b.plain_text as u32,
+            columns,
+            b.meta(),
             b.literal_colour.map_or(0, |v| 1 + v as u32),
-            (sides & !b.fixed_border_colours) as u32,
-        ]);
+            b.fixed_border_colours.into(),
+            &mut rows[at..],
+        )
+        .unwrap());
     }
     rows
 }

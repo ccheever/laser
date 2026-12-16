@@ -1,0 +1,48 @@
+const CT_REACH:i32=192
+const CT_GLIDE:i32=8
+
+pub fn ct_default() -> u32:
+	return 8
+
+pub fn ct_next(mood:u32) -> u32:
+	return (mood+1)%4
+
+pub fn ct_setup(edit rover:Slice[i32]) -> bool:
+	if rover.len<4: return false
+	rover[0]=-24
+	rover[1]=72
+	rover[2]=-24
+	rover[3]=72
+	return true
+
+fn ct_bound(x,limit:i32) -> i32:
+	if x>limit: return limit
+	if x< -limit: return -limit
+	return x
+
+// Right, left, back and forward use the low four bits. The caller
+// supplies the union of held and pressed, with mood handled separately.
+// Return 0 for no edit, 1 for target only, 2 for movement, 3 for arrival.
+pub fn ct_tick(edit rover:Slice[i32], keys,stride:u32) -> u32:
+	if rover.len<4 or stride>255: return 4
+	let dx=as_i32(keys&1)-as_i32((keys>>1)&1)
+	let dz=as_i32((keys>>2)&1)-as_i32((keys>>3)&1)
+	let tx=ct_bound(x:rover[2]+dx*as_i32(stride),limit:CT_REACH)
+	let tz=ct_bound(x:rover[3]+dz*as_i32(stride),limit:CT_REACH)
+	let sx=ct_bound(x:tx-rover[0],limit:CT_GLIDE)
+	let sz=ct_bound(x:tz-rover[1],limit:CT_GLIDE)
+	if sx==0 and sz==0 and tx==rover[2] and tz==rover[3]: return 0
+	rover[2]=tx
+	rover[3]=tz
+	if sx==0 and sz==0: return 1
+	rover[0]=rover[0]+sx
+	rover[1]=rover[1]+sz
+	if rover[0]==tx and rover[1]==tz: return 3
+	return 2
+
+pub fn ct_coordinate(x:i32) -> f32:
+	return f64_to_f32(i32_to_f64(x))/64.0
+
+pub fn ct_quality(low:bool) -> u32:
+	if low: return 512
+	return 1024

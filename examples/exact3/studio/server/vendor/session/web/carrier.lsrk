@@ -1,0 +1,176 @@
+// Tags follow session/host Record and Answered declaration order.
+// For the adapter we group records that have identical wire handling.
+// 0 other, 1 open, 2 type, 3 build, 4 clock, 5 style edit, 6 token,
+// 7 selection, 8 close, 9 selected reader, 10 scroll.
+pub fn sw_send(kind: u32, closed, ready: bool) -> u32:
+	if closed: return 1
+	if kind!=8 and not ready: return 2
+	if kind==3: return 3
+	if kind==4: return 4
+	if kind==5: return 5
+	return 0
+
+// Capture fields use zero for missing or ill-typed, one for false and
+// two for true. Disposition 0 keep, 1 secure, 2 omit, 3 invalid.
+pub fn sw_capture(secure, accepted: u32) -> u32:
+	if secure==0 or accepted==0: return 3
+	if secure==1: return 0
+	if accepted==2: return 1
+	return 2
+
+pub fn sw_journal(typing, failed: bool, disposition: u32) -> u32:
+	if typing and failed and disposition!=1: return 2
+	return disposition
+
+// A retry of a failed capture cannot leak the text to the journal.
+// Stale selection precedes input refusal, then carrier and schema errors.
+pub fn sw_reply(stale, refused, missing, error, typing, capture: bool) -> u32:
+	if stale: return 1
+	if refused:
+		if missing: return 2
+		return 3
+	if error: return 4
+	if typing and not capture: return 5
+	return 0
+
+pub fn sw_read(recover, pending, held: bool) -> u32:
+	if recover: return 1
+	if pending and not held: return 2
+	return 0
+
+pub fn sw_error(kind: u32) -> u32:
+	if kind==9: return 1
+	if kind==5 or kind==6 or kind==10: return 2
+	return 3
+
+// An edit offer consumes its number before the claim callback. A refused
+// claim cannot roll it back. Zero signals exhaustion of safe JS integers.
+pub fn sw_next(previous: u64) -> u64:
+	if previous>=9007199254740991: return 0
+	return previous+1
+
+pub fn sw_offer(expected, received: u64, url, receipt, reopen: bool) -> u32:
+	if expected==0 or expected!=received: return 1
+	if not url: return 2
+	if not receipt: return 3
+	if reopen: return 4
+	return 0
+
+pub fn sw_ack(accept, acknowledged, deferred, absent: bool) -> bool:
+	return acknowledged or (not accept and (deferred or absent))
+
+pub fn sw_settle(ack, replay, baseline: bool) -> u32:
+	if ack:
+		if baseline: return 1
+		return 0
+	if replay: return 2
+	return 3
+
+// 1 restart and send, 2 send, 3 accept response, 4 propagate failure.
+// A failed first exchange is retried once unless we already restarted.
+pub fn sw_reload(pending, broken: bool, last: u32, ok: bool) -> u32:
+	if not pending: return 0
+	if last==0:
+		if broken: return 1
+		return 2
+	if ok: return 3
+	if last==2: return 1
+	return 4
+
+pub fn sw_position(offering, same_frame, same_design: bool) -> u32:
+	if not offering: return 0
+	if not same_frame: return 1
+	if not same_design: return 2
+	return 3
+
+pub fn sw_slot(accepted, first_active: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if accepted:
+		if first_active: return host_copy(s: b"accepted-b", edit dst:)
+		return host_copy(s: b"accepted-a", edit dst:)
+	if first_active: return host_copy(s: b"reopen-b", edit dst:)
+	return host_copy(s: b"reopen-a", edit dst:)
+
+pub fn sw_revision(design, source: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return host_revision(design:, source:, edit dst:)
+
+pub fn sw_source(found, live, launch: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if host_equal(a: found, b: live): return 1
+	if host_equal(a: found, b: launch): return 2
+	return 0
+
+// Request 1 close record, 2 kill, 3 wait, 4 remove directory,
+// 5 release leases. Explicit close preserves the original reap or
+// removal error. Drop continues draining even on failure.
+pub fn sw_close(drop_host, closed, expected: bool, last: u32, ok: bool) -> u32:
+	if last==0:
+		if drop_host:
+			if closed: return 0
+			return 1
+		if not expected: return 6
+		return 3
+	if last==1 and not ok: return 2
+	if last==1 or last==2: return 3
+	if last==3:
+		if not drop_host and not ok: return 7
+		return 4
+	if last==4:
+		if drop_host: return 0
+		if not ok: return 8
+		return 5
+	return 0
+
+// A candidate lends exactly one slot until exchange completes. Replay
+// has no slot, and the inverse slot has a splice but no claim callback.
+record SwCandidate:
+	tag: u32
+	slot: u32
+	checked: bool
+
+fn sw_candidate(tag: u32, checked: bool) -> SwCandidate:
+	if tag==0 or tag>3: return SwCandidate(tag:, slot: 0, checked: false)
+	return SwCandidate(tag:, slot: 1, checked:)
+
+pub fn sw_offering(tag: u32, checked: bool) -> bool:
+	let c=sw_candidate(tag:, checked:)
+	return c.slot!=0 and c.checked
+
+// Request 1 source claim, 2 design claim, 3 write, 4 flush, 5 read.
+// Refused claims return 6 without writing. A failed write or flush
+// returns 7 without reading. 8 is a bad candidate or completion.
+pub fn sw_transport(tag, last: u32, ok: bool) -> u32:
+	let c=sw_candidate(tag:, checked: false)
+	if c.tag>3: return 8
+	if last==0:
+		if c.tag==1: return 1
+		if c.tag==2: return 2
+		return 3
+	if last==1 or last==2:
+		if last!=c.tag: return 8
+		if not ok: return 6
+		return 3
+	if last==3 or last==4:
+		if not ok: return 7
+		return last+1
+	return 8
+
+// Locate at a place (1) or in the whole design (2). Completion tags
+// distinguish a diagnostic with a span, a missing target, and other
+// refusals. Compilation runs only on a completed lookup.
+pub fn sw_locate(placed: bool, last, result: u32, timed: bool) -> u32:
+	if last==0:
+		if placed: return 1
+		return 2
+	if last==1 or last==2:
+		if result==1: return 3
+		if result==2: return 4
+		if result!=0: return 5
+		if timed: return 6
+		return 7
+	if last==6: return 7
+	if last==7:
+		if result!=0: return 8
+		return 9
+	return 10

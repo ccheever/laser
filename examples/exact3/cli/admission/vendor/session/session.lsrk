@@ -1,0 +1,111 @@
+pub fn cli_compile_session_new(cache, overlays: u32) -> CliCompileSession:
+	let n=CLI_SESSION_NONE
+	return CliCompileSession(observed_paths: n, contract_overlays: overlays, design_overlay: n, workspace_policy: n, retained: n, cache:)
+
+pub fn cli_compile_session_with_workspace_policy(cache, overlays, policy: u32) -> CliCompileSession:
+	var s=cli_compile_session_new(cache:, overlays:)
+	s.workspace_policy=policy
+	return s
+
+pub fn cli_compile_session_set_workspace_policy(edit s: CliCompileSession, policy: u32) -> u32:
+	let old=s.workspace_policy
+	s.workspace_policy=policy
+	return old
+
+pub fn cli_compile_session_workspace_policy(s: CliCompileSession) -> u32:
+	return s.workspace_policy
+
+pub fn cli_compile_session_retained(s: CliCompileSession) -> u32:
+	return s.retained
+
+pub fn cli_compile_session_retained_mut(edit s: CliCompileSession, kept: u32) -> u32:
+	let old=s.retained
+	s.retained=kept
+	return old
+
+// Snapshot IDs refer to per-attempt views. Only design edits flow back.
+// The caller drops all other view leases at this boundary, even on refusal.
+pub fn cli_compile_session_with_cx(s: CliCompileSession) -> CliCompileCx:
+	var cx=cli_cx_empty()
+	cx.contract_overlays=s.contract_overlays
+	cx.design_overlay=s.design_overlay
+	cx.observed_paths=s.observed_paths
+	cx.policy=s.workspace_policy
+	cx.cache=s.cache
+	return cx
+
+pub fn cli_compile_session_finish(edit s: CliCompileSession, cx: CliCompileCx) -> u32:
+	let old=s.design_overlay
+	s.design_overlay=cx.design_overlay
+	return old
+
+// Reserve both insertions before overwriting either old lease.
+@export_abi
+pub fn cli_compile_session_set_contract_overlay(edit entries: Slice[u32], count, raw, key, text: u32) -> u32:
+	if count>entries.len/2 or raw==CLI_SESSION_NONE or key==CLI_SESSION_NONE or text==CLI_SESSION_NONE: return CLI_SESSION_NONE
+	var n=count
+	var a=cli_cx_overlay_index(entries:, count:, key: raw)
+	if a==CLI_SESSION_NONE:
+		a=n
+		n+=1
+	var b=a
+	if key!=raw:
+		b=cli_cx_overlay_index(entries:, count:, key:)
+		if b==CLI_SESSION_NONE:
+			b=n
+			n+=1
+	if n>entries.len/2: return CLI_SESSION_NONE
+	entries[a*2]=raw
+	entries[a*2+1]=text
+	entries[b*2]=key
+	entries[b*2+1]=text
+	return n
+
+// Write replacements to a disjoint staging loan. Publish only after
+// every raw, canonical, text triple was admitted.
+@export_abi
+pub fn cli_compile_session_set_contract_overlays(triples: Slice[u32], edit staged: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if triples.len%3!=0: return CLI_SESSION_NONE
+	var n: u32=0
+	for i in 0..<triples.len/3:
+		n=cli_compile_session_set_contract_overlay(edit entries: staged, count: n, raw: triples[i*3], key: triples[i*3+1], text: triples[i*3+2])
+		if n==CLI_SESSION_NONE: return n
+	return n
+
+@export_abi
+pub fn cli_compile_session_clear_contract_overlays(edit entries: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<entries.len: entries[i]=CLI_SESSION_NONE
+	return 0
+
+@export_abi
+pub fn cli_compile_session_set_design_overlay(edit design: Slice[u32], key, text: u32) -> bool:
+	if design.len!=2 or (key==CLI_SESSION_NONE)!=(text==CLI_SESSION_NONE): return false
+	design[0]=key
+	design[1]=text
+	return true
+
+@export_abi
+pub fn cli_compile_session_contract_overlay(entries: Slice[u32], count, raw, key: u32) -> u32:
+	return cli_cx_contract_text(entries:, count:, raw:, key:)
+
+@export_abi
+pub fn cli_compile_session_design_overlay(design: Slice[u32], key: u32) -> u32:
+	return cli_cx_design_text(design:, key:)
+
+pub fn cli_compile_session_parse_design(edit stats: Slice[u64], edit table: Slice[u64], src: Slice[u8]) -> u32:
+	return cli_session_cache_parse_design(edit stats:, edit table:, src:)
+
+pub fn cli_compile_session_cache_stats(stats: Slice[u64]) -> CliCacheStats:
+	requires stats.len==7
+	return cli_session_cache_stats(stats)
+
+pub fn cli_compile_session_reset_cache_stats(edit stats: Slice[u64]) -> bool:
+	return cli_session_cache_reset_stats(edit stats:)
+
+pub fn cli_compile_session_clear_cache(edit files: Slice[u64], edit designs: Slice[u64], edit data: Slice[u64]) -> bool:
+	if files.len<9 or designs.len<9 or data.len<9: return false
+	let _=cli_session_cache_clear(edit table: files)
+	let _=cli_session_cache_clear(edit table: designs)
+	return cli_session_cache_clear(edit table: data)

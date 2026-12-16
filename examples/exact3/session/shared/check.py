@@ -8,6 +8,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+sys.path.append(str(Path(__file__).resolve().parents[1]/"oracle"))
+from replay_result import complete
 
 
 def providers(root):
@@ -54,7 +56,7 @@ def run(dest,mode):
             print((p.stdout+p.stderr)[:2000])
             raise SystemExit(1)
         return p.stdout
-    result=json.loads(laser("test","consumer.lsrk","--json"))
+    result=complete(json.loads(laser("test","consumer.lsrk","--json")),"consumer.lsrk")
     assert result["ok"] and not result["fuel_exhausted"]
     assert result["passed"]==body.count("pub fn test_")
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
@@ -77,9 +79,9 @@ def run(dest,mode):
         program="\n".join([*headers,*bodies,""])
         (dest/"negative.lsrk").write_text(program)
         p=subprocess.run([os.environ["LASER"],"test","negative.lsrk","--json"],cwd=dest,text=True,capture_output=True,env={**os.environ,"TMPDIR":str(dest)})
-        failed=json.loads(p.stdout)
+        failed=complete(json.loads(p.stdout),"negative.lsrk")
         count=program.count("pub fn test_")
-        assert p.returncode and failed["failed"]==len(failed["failures"])==count and failed["passed"]==0
+        assert p.returncode==1 and failed["failed"]==len(failed["failures"])==count and failed["passed"]==0
         for refusal in failed["failures"]:
             assert "ContractViolation" in refusal["pilot"]
             for arm in ("native-o3","native-asan-ubsan"):

@@ -1,0 +1,22 @@
+pub record PlyRing:
+	head: u32
+	count: u32
+	capacity: u32
+	status: u32
+	dropped: u64
+
+pub record PlyClock:
+	next: u64
+	arrived: u64
+	delay: u64
+	skip: u64
+	credit: u64
+	fade: u64
+	history: u64
+	known: u32
+	clear: u32
+	rate: u32
+	hz: u32
+	phase: u32
+	action: u32
+	amount: u64

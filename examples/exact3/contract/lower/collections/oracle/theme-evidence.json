@@ -3,9 +3,19 @@
   "theme": 1000000,
   "alias": 1000000,
   "normalize": 1000014,
-  "source_sha256": "f49b7ec75364749f482369b2953f9194df980e1fee90ec3f71f466c9b3bd3417",
-  "native_sha256": "540cb9b5671ba2c57cf9d239af5f8c9f990e7e234e88e36ae13705c9f4c6872a",
-  "harness_sha256": "15a00445265df05831e3f82654b09ee8911bd6ebc32bf5fb945938e0e51043b4",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "command": "python3 -B oracle/theme.py \"$BUILD\""
+  "scale": 1000000,
+  "style": 1000000,
+  "source_sha256": "5f43f12ded28edfba46e07c1902a1e5cbb01a0728ce4acab5986c1c590962fd7",
+  "native_sha256": "5f43f12ded28edfba46e07c1902a1e5cbb01a0728ce4acab5986c1c590962fd7",
+  "harness_sha256": "4e96b44622974af2c35296d92a7b1e5a95bdf2f6accf8e73276cf63a0412e7a6",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "python3 -B oracle/theme.py \"$BUILD\" --bypass",
+  "bypasses": [
+    "cl_col_column",
+    "cl_col_scale",
+    "cl_col_token",
+    "cl_col_group",
+    "cl_col_fold",
+    "cl_col_style"
+  ]
 }

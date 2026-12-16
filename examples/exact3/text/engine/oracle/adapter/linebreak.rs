@@ -56,9 +56,13 @@ async fn tokens(
     work: &mut crate::work::Work,
 ) -> Vec<(usize, Token)> {
     let mut scan = Scan::begin(text, 4, &[], work.can_wait_for_shaping, work.steps);
+    let mut result = Vec::new();
     let mut answer = false;
     loop {
-        let status = scan.poll(answer);
+        let status = scan.poll(answer, &mut result, |row| {
+            let t = k::te_lb_unpack(row[1] as u32).unwrap();
+            (row[0] as usize, token(t.cls, t.cp, t.zwj_end).unwrap())
+        });
         work.steps = scan.steps();
         match status {
             0 => break,
@@ -67,10 +71,7 @@ async fn tokens(
             e => panic!("token scan refused {e}"),
         }
     }
-    scan.records(2, |row| {
-        let t = k::te_lb_unpack(row[1]).unwrap();
-        (row[0] as usize, token(t.cls, t.cp, t.zwj_end).unwrap())
-    })
+    result
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -102,8 +103,10 @@ impl BreakState {
     fn allows(self, right: Token, next: Option<Token>, after_next: Option<Token>) -> bool {
         k::te_break_allows(&self.inner, raw(Some(right)), raw(next), raw(after_next)).unwrap()
     }
-    fn restore(history: &[u32]) -> Self {
-        Self::from(k::te_lb_restore(history[0], history[1], history[2]).unwrap())
+    fn restore(history: &[u64]) -> Self {
+        Self::from(
+            k::te_lb_restore(history[0] as u32, history[1] as u32, history[2] as u32).unwrap(),
+        )
     }
 }
 
@@ -117,7 +120,7 @@ pub struct Opportunity {
 pub fn opportunities(text: &str, state: BreakState) -> Vec<Opportunity> {
     let mut seed = [0; 3];
     assert!(k::te_lb_write(&state.inner, &mut seed, 0).unwrap());
-    Scan::synchronous(text, 3, &seed).records(8, |row| Opportunity {
+    Scan::synchronous(text, 3, &seed, |row| Opportunity {
         byte: row[0] as usize,
         forced: row[1] != 0,
         state: BreakState::restore(&row[2..5]),
@@ -125,5 +128,5 @@ pub fn opportunities(text: &str, state: BreakState) -> Vec<Opportunity> {
     })
 }
 pub fn boundaries(text: &str) -> Vec<usize> {
-    Scan::synchronous(text, 2, &[]).offsets()
+    Scan::synchronous(text, 2, &[], |row| row[0] as usize)
 }

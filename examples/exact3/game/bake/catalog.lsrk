@@ -1,0 +1,53 @@
+from "fields.lsrk" import GbEntry, GbStore
+
+// Each catalog owns the published prefixes of a directory and byte loan.
+// Source records include a 32-byte reflection key after the text. Layout
+// records use the parent shader index as their group and have no trailer.
+// Result low word is the row index. High word 1 requests reflection,
+// 2 requests a larger row loan, 3 more bytes, 4 rejects malformed input.
+pub fn gb_intern(edit store:GbStore,edit rows:Slice[GbEntry],edit data:Slice[u8],group:u32,source:bool,item,key:Slice[u8]) -> u64:
+	if store.count>rows.len or store.used>data.len: return 17179869184
+	for i in 0..<store.count:
+		let row=rows[i]
+		if row.group!=group or row.size!=item.len: continue
+		if row.at>store.used or row.size>store.used-row.at: return 17179869184
+		if data.eq_at(row.at,item): return as_u64(i)
+	if source and key.len==0: return 4294967296
+	if source and key.len!=32: return 17179869184
+	if not source and key.len!=0: return 17179869184
+	if store.count==rows.len: return 8589934592
+	let pos=store.used
+	let n=store.count
+	if item.len>data.len-pos or key.len>data.len-pos-item.len: return 12884901888
+	for i in 0..<item.len:
+		data[pos+i]=item[i]
+	for i in 0..<key.len:
+		data[pos+item.len+i]=key[i]
+	rows[n]=GbEntry(group:,at:pos,size:item.len)
+	store.used=pos+item.len+key.len
+	store.count=n+1
+	return as_u64(n)
+
+// Deposit the reflected keys and layout counts in declaration order.
+// All offsets are relative to the data loan of the corresponding store.
+pub fn gb_project(modules,layouts:Slice[GbEntry],data:Slice[u8],edit keys:Slice[u8],edit counts:Slice[u32]) -> bool:
+	if modules.len>keys.len/32 or counts.len<modules.len: return false
+	for i in 0..<modules.len:
+		let m=modules[i]
+		if m.at>data.len or m.size>data.len-m.at: return false
+		let start=m.at+m.size
+		if data.len-start<32: return false
+		for j in 0..<32:
+			keys[i*32+j]=data[start+j]
+		counts[i]=0
+	for i in 0..<layouts.len:
+		let index=layouts[i].group
+		if index>=modules.len: return false
+		counts[index]+=1
+	return true
+
+pub fn gb_next_layout(rows:Slice[GbEntry],group,start:u32) -> u32:
+	requires start<=rows.len
+	for i in start..<rows.len:
+		if rows[i].group==group: return i
+	return rows.len

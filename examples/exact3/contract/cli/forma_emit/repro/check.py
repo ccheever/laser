@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 
 owners = {
-    'icons': '../driver', 'gen': '../forma_params', 'css': '../session',
+    'icons': '../driver', 'gen': '../forma_params', 'css': '../driver',
     'import': '../../../forma/dtcg', 'export': '../../../forma/export',
     'motion': '../forma_params',
 }

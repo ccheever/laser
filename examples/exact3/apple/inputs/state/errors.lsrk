@@ -1,0 +1,54 @@
+// Write the engine's closed Verdict vocabulary, independent of the
+// host's debug printer. No writes on an unknown tag or a short loan.
+fn ai_spell(edit dst: Slice[u8], head, name, tail: Slice[u8]) -> i64:
+	facets fuel
+	if head.len>dst.len or name.len>dst.len-head.len: return -1
+	let used=head.len+name.len
+	if tail.len>dst.len-used: return -1
+	for i in 0..<head.len: dst[i]=head[i]
+	for i in 0..<name.len: dst[head.len+i]=name[i]
+	for i in 0..<tail.len: dst[used+i]=tail[i]
+	return as_i64(used+tail.len)
+
+fn ai_verdict(edit dst: Slice[u8], v: u32, head, tail: Slice[u8]) -> i64:
+	facets fuel
+	if v==0: return ai_spell(edit dst:, head:, name: b"Accepted", tail:)
+	if v==1: return ai_spell(edit dst:, head:, name: b"Queued", tail:)
+	if v==2: return ai_spell(edit dst:, head:, name: b"Idle", tail:)
+	if v==3: return ai_spell(edit dst:, head:, name: b"Delayed", tail:)
+	if v==4: return ai_spell(edit dst:, head:, name: b"Dropped", tail:)
+	if v==5: return ai_spell(edit dst:, head:, name: b"WrongSession", tail:)
+	if v==6: return ai_spell(edit dst:, head:, name: b"StaleGeneration", tail:)
+	if v==7: return ai_spell(edit dst:, head:, name: b"Suspended", tail:)
+	if v==8: return ai_spell(edit dst:, head:, name: b"OwnerGone", tail:)
+	if v==9: return ai_spell(edit dst:, head:, name: b"OwnerPaused", tail:)
+	if v==10: return ai_spell(edit dst:, head:, name: b"OwnerInactive", tail:)
+	if v==11: return ai_spell(edit dst:, head:, name: b"UnknownCapability", tail:)
+	if v==12: return ai_spell(edit dst:, head:, name: b"Consumed", tail:)
+	if v==13: return ai_spell(edit dst:, head:, name: b"OutOfOrder", tail:)
+	if v==14: return ai_spell(edit dst:, head:, name: b"Cancelled", tail:)
+	if v==15: return ai_spell(edit dst:, head:, name: b"CommitRefused", tail:)
+	if v==16: return ai_spell(edit dst:, head:, name: b"AppRefused", tail:)
+	if v==17: return ai_spell(edit dst:, head:, name: b"Ended", tail:)
+	if v==18: return ai_spell(edit dst:, head:, name: b"NotEnded", tail:)
+	if v==19: return ai_spell(edit dst:, head:, name: b"InvalidOwner", tail:)
+	if v==20: return ai_spell(edit dst:, head:, name: b"QueueFull", tail:)
+	if v==21: return ai_spell(edit dst:, head:, name: b"ReplyRefused", tail:)
+	return -2
+
+@export_abi
+pub fn ai_diagnostic(edit dst: Slice[u8], tag, v: u32) -> i64:
+	facets fuel
+	if tag==0: return ai_verdict(edit dst:, v:, head: b"", tail: b"")
+	if tag==1: return ai_verdict(edit dst:, v:, head: b"turn ", tail: b"; inspect the engine record")
+	if tag==2: return ai_verdict(edit dst:, v:, head: b"wake ", tail: b"; inspect the clock input and queue")
+	if tag==3: return ai_verdict(edit dst:, v:, head: b"post shown ", tail: b"; check the displayed target and queue")
+	if tag==4: return ai_verdict(edit dst:, v:, head: b"live clock ", tail: b"; select a live clock when building the session")
+	if tag==5: return ai_verdict(edit dst:, v:, head: b"live clock ", tail: b"; lend the clock after the session opens")
+	if tag==6: return ai_verdict(edit dst:, v:, head: b"worker turn ", tail: b"")
+	if tag==7: return ai_verdict(edit dst:, v:, head: b"worker scroll ", tail: b"")
+	if tag==8: return ai_verdict(edit dst:, v:, head: b"response delivery refused: ", tail: b"")
+	if tag==9: return ai_verdict(edit dst:, v:, head: b"text scale refused (", tail: b")")
+	if tag==10: return ai_verdict(edit dst:, v:, head: b"window page refused (", tail: b")")
+	if tag==11: return ai_verdict(edit dst:, v:, head: b"viewport update refused (", tail: b")")
+	return -2

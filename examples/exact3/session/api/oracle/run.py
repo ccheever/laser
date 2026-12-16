@@ -4,6 +4,7 @@ import fcntl, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from observe import observe, track, negative, entry_checks
 from basecheck import check_base
+from replay import checked_report, test_command
 
 here = Path.cwd()
 api = here.name == "api"
@@ -40,7 +41,7 @@ def run(*args, reject=False):
     p = subprocess.run(args,cwd=workspace if args[0]=="cargo" else here,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     log = Path(args[2]).with_suffix(".log") if reject else work/"last.log"
     log.write_text(p.stdout)
-    if bool(p.returncode) != reject:
+    if p.returncode != int(reject):
         raise RuntimeError(p.stdout[-4000:])
     return p.stdout
 
@@ -88,6 +89,7 @@ def generated():
     print("Generated",stats,flush=True)
     assert stats["cases"]>=1_000_000 and min(stats.values())>0
     assert stats["preserved"]==stats["cases"]
+    assert stats["visits"]==stats["cases"]
     section["generated"]=stats
     section["generator_sha256"]=sha(Path("oracle/generated.rs").read_text())
 
@@ -137,9 +139,8 @@ def test():
     section["private_tests"]=Path("oracle/private.lsrk").read_text().count("pub fn test_")
     test=work/"test.lsrk"
     test.write_text(raw+vectors)
-    verdict=json.loads(run(laser,"test",test,"--json"))
-    assert verdict["ok"] and verdict["passed"]==section["vectors"]>0
-    assert set(verdict["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    verdict=checked_report(test,run(*test_command(laser,test)),section["vectors"])
+    section["test_report_version"]=verdict["test_report_version"]
     section.update(tests=verdict["passed"],arms=verdict["arms"],rejected=[])
     expected_probe=probe(False)
     generated()
@@ -148,6 +149,9 @@ def test():
     integrated_vectors()
     actual=probe(True)
     assert expected_probe==actual,(expected_probe,actual)
+    recovery=Path(os.environ.pop("SESSION_RECOVERY"))
+    section["original_frame_recovered"]=recovery.exists()
+    assert not section["original_frame_recovered"], ("Rust recovered a refused K record",recovery)
     # Use the smaller installed harnesses before whole Cargo suites.
     order=["vectors","probe",package,dep]
     negative(calls,section,{k:controls[k] for k in order if k in controls},workspace)
@@ -157,13 +161,17 @@ def test():
     fcntl.flock(lock, fcntl.LOCK_UN)
     def check_fault(item):
         index,line=item
-        old,new=line.split("\t")
-        assert old in raw,old
+        old,new,*occurrence=line.split("\t")
+        assert occurrence in ([],["last"])
+        # The second empty-digest guard and the hex digit range also
+        # occur earlier in the join. Keep each mutation at its own site.
+        before,match,after=raw.rpartition(old) if occurrence else raw.partition(old)
+        assert match and (not occurrence or old in before),old
         mutant=work/f"mutant_{index:02}.lsrk"
-        mutant.write_text(raw.replace(old,new,1)+vectors)
-        result=json.loads(run(laser,"test",mutant,"--json",reject=True))
-        assert result["failed"]
-        return [old,new,result["failed"]]
+        mutant.write_text(before+new+after+vectors)
+        output=run(*test_command(laser,mutant),reject=True)
+        result=checked_report(mutant,output,section["vectors"],mutant=True)
+        return [old,new,result["failed"],*occurrence]
     faults=Path("oracle/mutations.tsv").read_text().splitlines()
     jobs=int(os.environ.get("SESSION_MUTATION_JOBS","1"))
     assert jobs in (1,2)

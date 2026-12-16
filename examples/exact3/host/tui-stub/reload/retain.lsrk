@@ -1,0 +1,74 @@
+from "types.lsrk" import TuiDiagnostic
+from "text.lsrk" import TuiText, tui_text_create
+from "reload_diagnostic.lsrk" import TuiReloadDiagnosticRow, tui_reload_diagnostic_create
+
+// Host VM handles never cross this boundary. Lend one unoccupied cell at
+// the end. Duplicate ticket keys would lose a pending promise on detach.
+@export_abi
+pub fn tui_pin(role: u32,key: u64,edit keys: Slice[u64]) -> u32:
+	facets fuel
+	if keys.len==0: return 0
+	if role!=5 and role!=6 and role!=13 and role!=17 and role!=18: return 0
+	let at=keys.len-1
+	if role==18:
+		for i in 0..<at:
+			if keys[i]==key: return 0
+	keys[at]=key
+	if role==13: keys[at]=0
+	return keys.len
+
+fn tui_retain_utf8(s: Slice[u8]) -> bool:
+	facets fuel
+	return base_validate(s)==as_u64(s.len)
+
+// Text indices name rows in the local arena. The published loan consists
+// of the presence bits, source coordinates, four exclusive ends and bytes.
+// Mask 16 is the simple(id,message) constructor, without source or fix.
+@export_abi
+pub fn tui_retain(mask,line,column: u32,file,id,message,fix: Slice[u8],edit dst: Slice[u8],edit fields: Slice[u32]) -> bool:
+	facets fuel
+	let credit=dst.len
+	return tui_pack_row(mask:,line:,column:,file:,id:,message:,fix:,edit dst:,edit fields:,byte_credit: credit,row_credit: 0)
+
+fn tui_pack_row(mask,line,column: u32,file,id,message,fix: Slice[u8],edit dst: Slice[u8],edit fields: Slice[u32],byte_credit,row_credit: u32) -> bool:
+	facets fuel
+	if mask>16 or fields.len!=7: return false
+	if (mask&1)==0 and file.len!=0: return false
+	if (mask&8)==0 and fix.len!=0: return false
+	let size=as_u64(file.len)+as_u64(id.len)+as_u64(message.len)+as_u64(fix.len)
+	if size>as_u64(dst.len): return false
+	if not tui_retain_utf8(file) or not tui_retain_utf8(id): return false
+	if not tui_retain_utf8(message) or not tui_retain_utf8(fix): return false
+	var bytes: Arena[u8]=arena_new(byte_credit)
+	var spans: Arena[TuiText]=arena_new(0)
+	var rows: Arena[TuiReloadDiagnosticRow]=arena_new(row_credit)
+	let f=tui_text_create(edit bytes:,edit rows: spans,role: 25,raw: file)
+	let i=tui_text_create(edit bytes:,edit rows: spans,role: 28,raw: id)
+	let m=tui_text_create(edit bytes:,edit rows: spans,role: 29,raw: message)
+	let x=tui_text_create(edit bytes:,edit rows: spans,role: 30,raw: fix)
+	if spans.len!=4: return false
+	let data=TuiDiagnostic(mask: mask&15,file: f,line:,column:,id: i,message: m,fix: x)
+	let slot=tui_reload_diagnostic_create(edit rows:,item: TuiReloadDiagnosticRow(owner: 0,token: 0,data:))
+	if slot==0xffffffff: return false
+	let d=rows.at(slot).data
+	fields[0]=d.mask
+	fields[1]=0
+	fields[2]=0
+	if (d.mask&2)!=0: fields[1]=d.line
+	if (d.mask&4)!=0: fields[2]=d.column
+	fields[3]=spans.at(d.file).count
+	fields[4]=fields[3]+spans.at(d.id).count
+	fields[5]=fields[4]+spans.at(d.message).count
+	fields[6]=fields[5]+spans.at(d.fix).count
+	for j in 0..<bytes.len: dst[j]=bytes.at(j)
+	return true
+
+// An array allocation or push failure terminates the frame immediately.
+// 1 allocate, 2 build, 3 push, 4 publish, 0 propagate failure.
+@export_abi
+pub fn tui_diags(last,completed,count: u32,ok: bool) -> u32:
+	if not ok: return 0
+	if last==0: return 1
+	if last==2: return 3
+	if completed<count: return 2
+	return 4

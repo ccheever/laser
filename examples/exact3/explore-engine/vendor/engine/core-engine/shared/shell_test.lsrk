@@ -1,0 +1,64 @@
+from "types.lsrk" import CeEngine, CeLifecycle
+from "shell.lsrk" import ce_shell_new, ce_shell_add, ce_shell_find, ce_shell_open, ce_shell_exchange_closed, ce_shell_retire, ce_shell_detach, ce_shell_store
+
+fn ce_example_shell(id: u64) -> CeEngine:
+	return ce_shell_new(id:,plan:1,links:2,admitted:3,queue:4,fences:5,receiver:6,epoch:7,window:8,host:9,log:10,timing:11,view:12,calls:13,modules:14,inspection:15)
+
+@export_abi
+fn test_ce_shell_handles() -> bool:
+	var engines: Arena[CeEngine]=arena_new(0)
+	for i in 0..<33:
+		if not ce_shell_add(edit engines:,shell:ce_example_shell(4294967296+as_u64(i))): return false
+		if engines.len!=i+1: return false
+	for i in 0..<33:
+		let life=CeLifecycle(engine:33-i,publisher:5,records:6,posted_viewport:7)
+		let entry=ce_shell_find(edit engines:,life:)
+		if entry.session_id!=4294967328-as_u64(i): return false
+		if entry.session!=0 or entry.closed!=0 or entry.retired!=0 or entry.url!=0 or entry.kept!=0: return false
+		if entry.plan!=1 or entry.links!=2 or entry.admitted!=3 or entry.queue!=4 or entry.fences!=5: return false
+		if entry.receiver!=6 or entry.reply_epoch!=7 or entry.window!=8 or entry.host!=9 or entry.log!=10: return false
+		if entry.timing!=11 or entry.view!=12 or entry.calls!=13 or entry.module_samples!=14 or entry.inspection!=15: return false
+	return true
+
+@export_abi
+fn test_ce_shell_boot_and_release() -> bool:
+	var shell=ce_example_shell(0)
+	if ce_shell_exchange_closed(edit shell:,closed:17)!=0 or shell.session!=0: return false
+	if ce_shell_open(edit shell:,session:42,url:50)!=0 or shell.url!=50 or shell.session!=42: return false
+	if ce_shell_open(edit shell:,session:15,url:2)!=42 or shell.closed!=17: return false
+	if ce_shell_retire(edit shell:)!=15 or shell.retired!=1: return false
+	if ce_shell_exchange_closed(edit shell:,closed:0)!=17 or shell.closed!=0: return false
+	if ce_shell_detach(edit shell:,closed:23)!=15 or shell.session!=0 or shell.closed!=23: return false
+	if ce_shell_retire(edit shell:)!=0 or shell.closed!=23: return false
+	return ce_shell_exchange_closed(edit shell:,closed:0)==23 and shell.closed==0 and shell.retired==1
+
+@export_abi
+fn test_ce_shell_publish() -> bool:
+	var engines: Arena[CeEngine]=arena_new(0)
+	var shell=ce_example_shell(1)
+	if not ce_shell_add(edit engines:,shell:): return false
+	let id=engines.len
+	let life=CeLifecycle(engine:id,publisher:5,records:6,posted_viewport:7)
+	if ce_shell_store(edit engines:,life:,shell:ce_example_shell(4294967297)): return false
+	if ce_shell_open(edit shell:,session:1,url:1)!=0: return false
+	if not ce_shell_store(edit engines:,life:,shell:): return false
+	let entry=ce_shell_find(edit engines:,life:)
+	if entry.session_id!=1 or entry.session!=1 or entry.url!=1: return false
+	return ce_shell_detach(edit shell:,closed:0)==1 and shell.session==0
+
+@export_abi
+fn ce_probe_shell_contract(op, value: u32) -> u32:
+	var engines: Arena[CeEngine]=arena_new(0)
+	var shell=ce_example_shell(1)
+	if not ce_shell_add(edit engines:,shell:): return 0
+	let id=engines.len
+	let life=CeLifecycle(engine:value,publisher:5,records:6,posted_viewport:7)
+	if op==0:
+		let entry=ce_shell_find(edit engines:,life:)
+		return entry.log
+	if op==1:
+		if ce_shell_store(edit engines:,life:,shell:): return id
+		return 0
+	if op==2: return ce_shell_open(edit shell:,session:value,url:1)
+	if op==3: return ce_shell_open(edit shell:,session:1,url:value)
+	return ce_shell_detach(edit shell:,closed:1)

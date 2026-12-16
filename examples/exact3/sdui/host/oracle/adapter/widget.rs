@@ -124,7 +124,16 @@ impl WidgetRegion {
             done=crate::k::sh_edit(done,rc,press,!assignments.is_empty(),event.is_some(),changed).unwrap();
             let step:Result<(),WireError>=(||{
                 match done {
-                    1=>prev=Some(graph.snapshot_mutable_state()),
+                    1=>{
+                        let (state,live)=graph.sh_loan();
+                        let cells=graph.cell_values().len();
+                        let mut words=vec![0;state.len()];
+                        let mut pair=crate::bridge::Slots{rows:vec![0;cells*3],data:vec![0;live.len()]};
+                        let count=crate::bridge::count(cells)?;
+                        let saved=crate::k::sh_checkpoint(count,state,live,&mut words,&mut pair.data,&mut pair.rows).unwrap();
+                        crate::bridge::error(saved.err)?;
+                        prev=Some((saved,count,words,pair));
+                    }
                     2=>{let (idx,v)=write.take().unwrap();changed=graph.set_cell(idx,v)?;}
                     3=>{graph.apply_assignments(assignments)?;}
                     4=>{
@@ -133,7 +142,11 @@ impl WidgetRegion {
                         let refs:Vec<_>=values.iter().map(|(k,v)|(*k,v)).collect();
                         emitted=Some((name.clone(),encode_widget_event_json(&refs)?));
                     }
-                    5=>changed=graph.cell_values()!=prev.as_ref().unwrap().cell_values(),
+                    5=>{
+                        let (_,count,_,pair)=prev.as_mut().unwrap();
+                        for v in graph.cell_values(){pair.push(0,v)?;}
+                        changed=crate::k::sh_cells_changed(&pair.rows,*count,&pair.data).unwrap();
+                    }
                     6=>projected=Some(build_widget_nodes(&self.nodes,graph,&self.style_presets)?),
                     7=>{
                         rev=host.next_revision();
@@ -142,7 +155,12 @@ impl WidgetRegion {
                             Some(&self.projected),projected.take().unwrap())?);
                     }
                     8=>{self.revision=rev;(self.mounted_slots,self.projected)=result.take().unwrap();}
-                    9=>graph.restore_mutable_state(prev.take().unwrap()),
+                    9=>{
+                        if let Some((saved,_,words,mut pair))=prev.take(){
+                            pair.data.truncate(saved.bytes as usize);
+                            graph.sh_restore(words,pair.data);
+                        }
+                    }
                     _=>()
                 }
                 Ok(())

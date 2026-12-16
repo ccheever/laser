@@ -1,3 +1,4 @@
+from stage import stage
 from pathlib import Path
 from proofs import WRITERS,bind,guard_tests
 from concurrent.futures import ThreadPoolExecutor
@@ -37,7 +38,7 @@ def run(level,name,args,cwd=work,reject=False,allow=False):
     m=re.search(r'(\d+)/(\d+) passed \(Native',out)
     if m: entry.update(passed=int(m[1]),tests=int(m[2]))
     if reject=="skip":
-        entry['refused']=bool(proc.returncode and "entry="+name[5:]+" case=" in out)
+        entry['refused']=bool(proc.returncode and "entry="+name.split("_",1)[1]+" case=" in out)
     elif reject:
         entry['refused']=bool(proc.returncode and m and 'FAIL test_cli_' in out)
     if not (entry['refused'] if reject else proc.returncode==0):
@@ -99,6 +100,13 @@ def harness(bench=False):
     pre+=f'#[path="{oracle}/adapter/catalog_loan.rs"] mod catalog_loan;\n'
     with (staging/'mod.rs').open('a') as f: f.write((oracle/'probe_catalog.rs').read_text())
     with (staging/'mod.rs').open('a') as f: f.write((oracle/'probe_memo.rs').read_text())
+    with (staging/'mod.rs').open('a') as f:
+        # Expose the test-only viewport setter verbatim to the standalone harvest.
+        start=module.index('    pub(crate) fn set_viewport(')
+        f.write('\nimpl BakedSession{\n'+module[start:module.index('    pub(crate) fn set_time(',start)]+'}\n')
+        f.write((oracle/'probe_seams.rs').read_text())
+        f.write((oracle/'probe_batch.rs').read_text())
+    pre+=f'#[path="{oracle}/adapter/batch_loan.rs"] mod batch_loan;\n'
     body=(src/'bake/tree.rs').read_text()
     slot=body[body.index('                    let found = frames'):body.index('                    if let Some((use_idx, Some(fill_arm)))')]
     pre+=f'#[path="{oracle}/adapter/slot_loan.rs"] mod slot_loan;\n'
@@ -160,6 +168,7 @@ def harness(bench=False):
         run(2,'bridge_replay',['./harvest','skip',oracle/'vectors.tsv','0'])
         for index,name in enumerate(entries,1):
             run(2,'skip_'+name,['./harvest','skip',oracle/'vectors.tsv',str(index)],reject="skip")
+            run(2,'replace_'+name,['./harvest','skip',oracle/'vectors.tsv',str(index+len(entries))],reject="skip")
         count=1000000
         out=run(2,'generated',['./harvest','generate',str(count)])
         ev['generated']={name:int(n) for name,n in re.findall(r'^checked (\w+) (\d+)$',out,re.M)}
@@ -181,6 +190,13 @@ def replay(vectors):
             cap=max(len(s)//2-48,1)
             scratch=f'\tvar marks: FixedArray[u8,{cap}]=fixed_new()\n\tvar glyphs: FixedArray[f32,{cap}]=fixed_new()\n'
             args=', edit marks: marks.as_mut_slice(), edit glyphs: glyphs.as_mut_slice()'
+        elif kind=="batch":
+            count=len(s)//64
+            words=len(s)//8
+            for key,ty,cap in zip(('ops','kids','nodes','index','edges','roots','actions'),
+                                  (32,32,64,64,32,32,64),(8*count,words,2*count,2*count,words,count,count)):
+                scratch+=f'\tvar a_{key}: FixedArray[u{ty},{max(cap,1)}]=fixed_new()\n'
+                args+=f', edit {key}: a_{key}.as_mut_slice()'
         tests.append(f'''pub fn test_cli_bake_{kind}_{i}() -> bool:
 	facets fuel
 	let s={lit(s)}
@@ -204,6 +220,7 @@ def main():
         assert same and same[-1]==snapshots[-1].name
         ev['base'][path.name]=same[-1]
     source=run(1,'join' ,['python3',root/'join.py'])
+    stage(root,work)
     shutil.copyfile(root/"view_index.lsrk",work/"view_index.lsrk")
     shutil.copyfile(root/'vendor/base/text.lsrk',work/'text.lsrk')
     (work/'bake.lsrk').write_text(source)
@@ -225,15 +242,31 @@ def main():
     ev['rungs']['2'][-1]['passed']=len(vectors.splitlines())
     def fault(line):
         name,before,after=line.split('\t')
-        assert source.count(before)==1,before
-        groups={"catalog":["catalog"],"fragments":["fragments"],"members":["members"],"memo":["memo"],"text_leaf":["text_leaf"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
+        stage_dir=work
+        body=source
+        if name in ("catalog","memo","members"):
+            # Isolate all imports of the wire module, including those
+            # from bake_catalog and bake_memo, in the same fault graph.
+            stage_dir=work/("case_"+name)
+            stage_dir.mkdir(exist_ok=True)
+            stage(root,stage_dir)
+            for sibling in ("text.lsrk","view_index.lsrk"):
+                shutil.copyfile(work/sibling,stage_dir/sibling)
+            path=stage_dir/"bake_wire.lsrk"
+            wire=path.read_text()
+            assert wire.count(before)==1,before
+            path.write_text(wire.replace(before,after))
+        else:
+            assert source.count(before)==1,before
+            body=source.replace(before,after)
+        groups={"catalog":["catalog"],"fragments":["fragments"],"members":["members"],"memo":["memo"],"text_leaf":["text_leaf"],"turn":["turn"],"live":["live"],"projection":["projection"],"batch":["batch"],"flags":["flags"],"leases":["leases"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
                 "list_lint":["lint"],"field_wrap":[],"font_scale":["facts"],"resource":["resource"],"scope":["scope"],"calc_infinite":["dimension"],"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         path='fault_'+name+'.lsrk'
-        (work/path).write_text(source.replace(before,after)+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
+        (stage_dir/path).write_text(body+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))
         if name=='field_wrap':
             with (work/path).open("a") as out:
                 out.write((oracle/'guards.lsrk').read_text())
-        run(2,'reject_'+name,[laser,'test',path],reject=True)
+        run(2,'reject_'+name,[laser,'test',path],cwd=stage_dir,reject=True)
     with ThreadPoolExecutor(max_workers=2) as workers:
         list(workers.map(fault,(oracle/'mutations.tsv').read_text().splitlines()))
     print(ev['vectors'])

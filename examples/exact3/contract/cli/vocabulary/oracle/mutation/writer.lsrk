@@ -1,0 +1,3 @@
+pub fn test_cli_v_writer_initial_state() -> bool:
+	let w=cli_v_writer()
+	return w.n==0 and w.depth==0 and not w.escape and not w.fresh

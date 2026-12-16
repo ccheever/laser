@@ -60,12 +60,48 @@ tests.append('''pub fn test_gc_content_refusal_limits() -> bool:
 	if not dst.as_slice().eq_at(0,b"0x0000000000000000"): return false
 	return gc_content_refusal(code: 500,resource: b"",a: 0,b: 0,edit dst: dst.as_mut_slice())==GC_CONTENT_NONE
 ''')
+tests.extend('pub fn test_gc_content_'+s for s in (group/"oracle/roots_test.lsrk").read_text().split('pub fn test_gc_content_')[1:])
+for line in vectors.splitlines():
+    if not line.startswith("maker "): continue
+    _,count,fill,digest,size=line.split()
+    tests.append(f'''pub fn test_gc_content_open_blob_{count}_{fill}() -> bool:
+	var data: FixedArray[u8, {size}]=fixed_new()
+	let small=gc_content_blob_history(kind: 7, setup: {count}, current: 0xffffffff, value: {fill}, edit bytes: data.as_mut_slice().take_mut({int(size)-1}))
+	if small.code!=8: return false
+	let result=gc_content_blob_history(kind: 7, setup: {count}, current: 0xffffffff, value: {fill}, edit bytes: data.as_mut_slice())
+	if result.code!=0 or result.count!={size} or result.digest!={digest}: return false
+	if data.as_slice().read_u32_le(0)!={count} or data[4]!={fill} or data[{int(size)-1}]!={fill}: return false
+	return gc_content_owned_digest(kind: 7, value: data.as_slice())=={digest}
+''')
+for line in vectors.splitlines():
+    if not line.startswith("sealed "): continue
+    _,kind,setup,current,fill,digest,n,first,last,setups,opens,loads=line.split()
+    assert [setups,opens,loads]==['1','0','0']
+    tests.append(f'''pub fn test_gc_content_sealed_{setup}_{fill}() -> bool:
+	var data: FixedArray[u8, {int(n)+4}]=fixed_new()
+	let r=gc_content_blob_history(kind: {kind}, setup: {setup}, current: {current}, value: {fill}, edit bytes: data.as_mut_slice())
+	if r.code!=0 or r.digest!={digest} or r.id!={kind} or r.count!={int(n)+4}: return false
+	if data.as_slice().read_u32_le(0)!={n} or data[4]!={first} or data[{int(n)+3}]!={last}: return false
+	return gc_content_hash(data.as_slice())==r.digest
+''')
+import closed
+tests+=closed.ordinary(vectors.splitlines(),literal)
+tests.extend('pub fn test_gc_content_'+s for s in (group/"oracle/ordinary_test.lsrk").read_text().split('pub fn test_gc_content_')[1:])
+tests.append(closed.registration(vectors.splitlines(),literal))
+tests.append((group/"oracle/registered_test.lsrk").read_text())
+edge_helper, edge_tests = commands.edges(vectors.splitlines(), literal)
+helper += edge_helper
+tests += edge_tests
+import fragments
+tests += fragments.replay(vectors.splitlines(), literal)
+tests.append((group/"oracle/print.lsrk").read_text())
 if os.environ.get("CONTENT_VECTOR_TEST")=="1":
+    tests.append((group/"oracle/sample-budget.lsrk").read_text())
     tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/guards.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])
 code = src + helper + ''.join(tests)
 def run(name, code):
     Path(name+'.lsrk').write_text(code)
-    p = subprocess.run([os.environ['LASER'],'test',name+'.lsrk'],capture_output=True,text=True)
+    p = subprocess.run([os.environ['LASER'],'test',name+'.lsrk','--native-timeout-ms','3600000'],capture_output=True,text=True)
     log = p.stdout+p.stderr
     Path(name+'.log').write_text(log)
     print(log[-800:])

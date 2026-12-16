@@ -84,26 +84,45 @@ fn mac_json_bool(s: Slice[u8], pos: u32, fallback: u64) -> u64:
 	if s[pos]==102: return 0
 	return 2
 
-@export_abi
-pub fn mac_options(s: Slice[u8], slots: Slice[u32], edit nums: Slice[u64]) -> u32:
-	facets no_gc, fuel
-	if slots.len<22 or nums.len<8: return 9
+fn mac_default_values(edit nums: Slice[u64]) -> bool:
+	facets no_gc
+	requires nums.len>=8
 	// Default dimensions and flags, in declaration order.
 	nums[0]=f64_to_bits(900.0)
 	nums[1]=f64_to_bits(640.0)
 	nums[2]=f64_to_bits(320.0)
 	nums[3]=f64_to_bits(240.0)
 	nums[4]=0
+	nums[5]=1
+	nums[6]=0
+	nums[7]=0
+	return true
+
+// The four constant text fields have no embedded NUL. The caller
+// transports the unrestricted slug separately, including any NULs.
+@export_abi
+pub fn mac_defaults(edit nums: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if nums.len<9: return 0
+	if not mac_default_values(edit nums:): return 0
+	nums[8]=1
+	return mac_append(edit dst:,n:0,value:b"1.0.0\x001\x0014.0\x00/")
+
+@export_abi
+pub fn mac_options(s: Slice[u8], slots: Slice[u32], edit nums: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if slots.len<22 or nums.len<8: return 9
+	if not mac_default_values(edit nums:): return 9
 	if slots[8]!=s.len:
 		if mac_matches(s:,offset:slots[8],word:b"accessory"):
 			if slots[21]!=0: return 2
 			nums[4]=1
 		else if not mac_matches(s:,offset:slots[8],word:b"regular"): return 1
-	nums[5]=mac_json_bool(s:,pos:slots[9],fallback:1)
+	nums[5]=mac_json_bool(s:,pos:slots[9],fallback:nums[5])
 	if nums[5]==2: return 3
-	nums[6]=mac_json_bool(s:,pos:slots[10],fallback:0)
+	nums[6]=mac_json_bool(s:,pos:slots[10],fallback:nums[6])
 	if nums[6]==2: return 4
-	nums[7]=mac_json_bool(s:,pos:slots[17],fallback:0)
+	nums[7]=mac_json_bool(s:,pos:slots[17],fallback:nums[7])
 	var number: FixedArray[u32,8]=fixed_new()
 	for i in 0..<4:
 		let pos=slots[i+13]

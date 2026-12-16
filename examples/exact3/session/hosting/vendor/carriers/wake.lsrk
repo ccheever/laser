@@ -1,0 +1,26 @@
+// One transition while the mailbox is locked. Bit 4 requests a callback
+// after unlocking. Keep only the low four bits between transitions.
+const SES_C_TELL: u32=1
+const SES_C_ARMED: u32=2
+const SES_C_POSTED: u32=4
+const SES_C_OWNED: u32=8
+const SES_C_NOTIFY: u32=16
+
+@export_abi
+pub fn ses_carrier_wake(flags, op: u32, signal, queued: bool) -> u32:
+	if op==0:
+		if signal: return SES_C_OWNED|SES_C_TELL
+		return SES_C_OWNED
+	var state=flags&15
+	if op==1:
+		state=state&13
+		if signal: state=state&11
+		return state
+	if op==2: state=state|SES_C_ARMED
+	if (state&7)==3 and (signal or queued):
+		return state|SES_C_POSTED|SES_C_NOTIFY
+	return state
+
+@export_abi
+pub fn ses_carrier_owned(flags: u32) -> bool:
+	return (flags&SES_C_OWNED)!=0

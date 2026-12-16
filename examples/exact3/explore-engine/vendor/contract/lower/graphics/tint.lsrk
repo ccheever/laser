@@ -1,0 +1,158 @@
+// Positions compare source, line and byte column. Native inference
+// distinguishes the end column too, just as Span::coordinates does.
+fn cl_graphics_place(a: Slice[u32], i: u32, b: Slice[u32], j: u32) -> bool:
+  return a[i]==b[j] and a[i+1]==b[j+1] and a[i+2]==b[j+2]
+
+fn cl_graphics_native(text: Slice[u8], e, rows, nodes, made, memo: Slice[u32], p: u32) -> u32:
+  facets no_gc, fuel
+  for i in 0..<p/10:
+    let q=i*10
+    if memo[i]!=0 and cl_graphics_place(a: nodes,i: p+6,b: nodes,j: q+6) and nodes[p+9]==nodes[q+9]: return memo[i]
+  var known=false
+  var unknown=false
+  for i in 0..<made.len/7:
+    let q=i*7
+    if not cl_graphics_place(a: nodes,i: p+6,b: made,j: q+2) or nodes[p+9]!=made[q+5]: continue
+    if not cl_graphics_named(text:,rows: made,p: q,name: b"button"): continue
+    if made[q+6]==2: return 2
+    if made[q+6]==0: unknown=true
+    known=true
+  if known and not unknown: return 1
+  return 3
+
+fn cl_graphics_face(text: Slice[u8], e, rows: Slice[u32], first, count: u32) -> bool:
+  facets no_gc, fuel
+  for i in 0..<count:
+    let a=(first+count-i-1)*8
+    if cl_graphics_named(text:,rows:,p: a,name: b"appearance"):
+      let v=rows[a+2]
+      return e[v]!=1 or not cl_graphics_named(text:,rows: e,p: v+2,name: b"none")
+  return true
+
+fn cl_graphics_tint_row(text: Slice[u8], rows: Slice[u32], first, count: u32) -> u32:
+  facets no_gc, fuel
+  for i in 0..<count:
+    let a=(first+count-i-1)*8
+    if rows[a+3]!=0 and cl_symbols_tinted(text.tail(rows[a]).take(rows[a+1])): return a
+  return CL_NONE
+
+fn cl_graphics_color(text: Slice[u8], rows: Slice[u32], first, count: u32, state: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  for i in 0..<count:
+    let a=(first+i)*8
+    let name=text.tail(rows[a]).take(rows[a+1])
+    if name.len>=5 and name.len-5==state.len and name.eq_at(0,state) and name.eq_at(state.len,b"color"): return true
+  return false
+
+// The first declaration of a class selects its tint. Colour presence
+// examines every matching declaration, even shadowed ones.
+fn cl_graphics_class(text: Slice[u8], e, rows, styles: Slice[u32], first, count, tint: u32) -> u32:
+  facets no_gc, fuel
+  for i in 0..<count:
+    let a=(first+count-i-1)*8
+    let v=rows[a+2]
+    if e[v]!=5 or not cl_graphics_named(text:,rows:,p: a,name: b"class"): continue
+    let name=text.tail(e[v+2]).take(e[v+3])
+    for j in 0..<styles.len/4:
+      let s=j*4
+      if not cl_graphics_named(text:,rows: styles,p: s,name:): continue
+      if tint==CL_NONE:
+        let pick=cl_graphics_tint_row(text:,rows:,first: styles[s+2],count: styles[s+3])
+        if pick!=CL_NONE: return pick
+        break
+      let state=text.tail(rows[tint]).take(rows[tint+1]-17)
+      if cl_graphics_color(text:,rows:,first: styles[s+2],count: styles[s+3],state:): return 1
+  return CL_NONE
+
+fn cl_graphics_shared(nodes, rows, state: Slice[u32], tint: u32) -> bool:
+  facets no_gc, fuel
+  for i in 0..<nodes.len/10:
+    let other=state[i]
+    if other!=CL_NONE and cl_graphics_place(a: rows,i: tint+4,b: rows,j: other+4): return true
+  return false
+
+fn cl_graphics_repair(text: Slice[u8], e, rows, styles: Slice[u32], first, count, tint: u32, shared: bool, edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:,pos:,part: b"`-exact-tint-color` on a `symbol:` image does nothing: a symbol is drawn in its `color` on every host, and `-exact-tint-color` colours a raster image or a native control's face")
+  if shared:
+    return cl_put(edit dst:,pos: n,part: b" (this row also colours a native button's face, which takes `-exact-tint-color` and refuses `color`: give this image its own `color`, or its own class)")
+  let state=text.tail(rows[tint]).take(rows[tint+1]-17)
+  if cl_graphics_color(text:,rows:,first:,count:,state:) or cl_graphics_class(text:,e:,rows:,styles:,first:,count:,tint:)!=CL_NONE:
+    return cl_put(edit dst:,pos: n,part: b"; drop it: its `color` is what draws it")
+  n=cl_put(edit dst:,pos: n,part: b"; write `")
+  n=cl_put(edit dst:,pos: n,part: state)
+  n=cl_put(edit dst:,pos: n,part: b"color=")
+  let v=rows[tint+2]
+  if e[v]==1 and e[v+4]==rows[tint+4] and e[v+5]==rows[tint+5]:
+    n=cl_put(edit dst:,pos: n,part: b"\"")
+    n=cl_put(edit dst:,pos: n,part: text.tail(e[v+2]).take(e[v+3]))
+    n=cl_put(edit dst:,pos: n,part: b"\"")
+  else:
+    n=cl_put(edit dst:,pos: n,part: b"\xe2\x80\xa6")
+  return cl_put(edit dst:,pos: n,part: b"` instead")
+
+// Nodes carry tag, parent ordinal, positional expression or CL_NONE,
+// attribute interval and span. Sentinel tag lengths mark Use and lists.
+@export_abi
+pub fn cl_symbols_tint(text: Slice[u8], e, rows, nodes, styles, made: Slice[u32], edit scratch: Slice[u32], edit dst: Slice[u32], edit messages: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_graphics_attrs(text:,e:,rows:) or nodes.len%10!=0: return CL_NONE
+  if not cl_graphics_ranges(text:,rows: styles,stride: 4,field: 0) or not cl_graphics_ranges(text:,rows: made,stride: 7,field: 0): return CL_NONE
+  let total=nodes.len/10
+  if scratch.len<total*3: return CL_NONE
+  for j in 0..<styles.len/4:
+    let k=j*4
+    if styles[k+2]>rows.len/8 or styles[k+3]>rows.len/8-styles[k+2]: return CL_NONE
+  var count: u32=0
+  for i in 0..<total:
+    let p=i*10
+    let parent=nodes[p+2]
+    let first=nodes[p+4]
+    let size=nodes[p+5]
+    let v=nodes[p+3]
+    if first>rows.len/8 or size>rows.len/8-first: return CL_NONE
+    if v!=CL_NONE and (v>=e.len or v%6!=0): return CL_NONE
+    var face=false
+    if parent!=CL_NONE:
+      if parent>=i: return CL_NONE
+      face=scratch[total+parent]!=0
+    scratch[i]=0
+    scratch[total+i]=0
+    scratch[total*2+i]=CL_NONE
+    if nodes[p+1]==CL_NONE:
+      if nodes[p]==0 and face: scratch[total+i]=1
+      continue
+    if nodes[p]>text.len or nodes[p+1]>text.len-nodes[p]: return CL_NONE
+    if cl_graphics_named(text:,rows: nodes,p:,name: b"button"):
+      let mode=cl_graphics_native(text:,e:,rows:,nodes:,made:,memo: scratch,p:)
+      scratch[i]=mode
+      if mode==2 or (mode==3 and cl_graphics_face(text:,e:,rows:,first:,count: size)): scratch[total+i]=1
+      continue
+    if not cl_graphics_named(text:,rows: nodes,p:,name: b"image"): continue
+    var tint=cl_graphics_tint_row(text:,rows:,first:,count: size)
+    if tint==CL_NONE: tint=cl_graphics_class(text:,e:,rows:,styles:,first:,count: size,tint: CL_NONE)
+    if tint==CL_NONE: continue
+    if face:
+      scratch[total*2+i]=tint
+      continue
+    if v==CL_NONE or cl_graphics_source(text:,e:,root: v)!=1: continue
+    var seen=false
+    for j in 0..<count:
+      if cl_graphics_place(a: nodes,i: p+6,b: nodes,j: dst[j*3]+6): seen=true
+    if seen: continue
+    if dst.len-count*3<3: return CL_NONE
+    dst[count*3]=p
+    dst[count*3+1]=tint
+    count+=1
+  var pos: u32=0
+  for i in 0..<count:
+    let p=dst[i*3]
+    let tint=dst[i*3+1]
+    let shared=cl_graphics_shared(nodes:,rows:,state: scratch.tail(total*2),tint:)
+    let end=cl_graphics_repair(text:,e:,rows:,styles:,first: nodes[p+4],count: nodes[p+5],tint:,shared:,edit dst: messages,pos:)
+    if end==CL_NONE: return CL_NONE
+    dst[i*3]=tint/8
+    dst[i*3+1]=pos
+    dst[i*3+2]=end
+    pos=end
+  return count

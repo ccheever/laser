@@ -1,2 +1,2 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/style/api/src/lib.rs,105,src,partial,2,style.lsrk json.lsrk records.lsrk vendor/base/json.lsrk,Typed K access and wire codec. Adapter still projects typed Rust values through serde_json
+engine/style/api/src/lib.rs,105,src,partial,2,style.lsrk json.lsrk records.lsrk pack.lsrk unpack.lsrk vendor/base/json.lsrk,K owns typed rows and JSON in both directions. Rust projects ABI values via RawValue. Open Serde visitors and format-specific diagnostics remain

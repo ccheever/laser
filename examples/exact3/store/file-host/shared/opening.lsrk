@@ -1,0 +1,48 @@
+// The operation is stored across a possible descriptor relief. Invoke
+// the same body with its original operands on the second attempt.
+sum OpenEffect:
+	Draw
+	Create
+	List
+	Sync
+	Publish
+
+fn open_effect(tag: u32) -> OpenEffect:
+	if tag==0: return OpenEffect.Draw
+	if tag==1: return OpenEffect.Create
+	if tag==2: return OpenEffect.List
+	if tag==3: return OpenEffect.Sync
+	return OpenEffect.Publish
+
+pub record Opening:
+	tag: u32
+	retry: u32
+	closed: u64
+	limit: u32
+	failed: u32
+
+pub fn opening_new(tag: u32, no_retry: bool) -> Opening:
+	requires tag<5
+	var limit: u32=1
+	if no_retry: limit=0
+	return Opening(tag:,retry: 0,closed: 0,limit:,failed: 0)
+
+pub fn opening_request(s: Opening) -> u32:
+	match open_effect(s.tag):
+		OpenEffect.Draw: return 105
+		OpenEffect.Create: return 2
+		OpenEffect.List: return 21
+		OpenEffect.Sync: return 22
+		OpenEffect.Publish: return 100
+
+// True requests one relief pass. The next call receives the number
+// closed during that pass. Double exhaustion latches a diagnostic.
+pub fn opening_result(edit s: Opening, exhausted: bool, closed: u64) -> bool:
+	if s.limit==0: return false
+	if s.retry==0 and exhausted:
+		s.retry=1
+		return true
+	if s.retry!=0: s.closed=closed
+	s.limit=0
+	if exhausted: s.failed=1
+	return false

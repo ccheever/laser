@@ -1,0 +1,8 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/board.rs,95,src,partial,2,board.lsrk reply.lsrk,Board actions and replay routing and refusal codes. Studio handle and preimages stay with Rust
+session/src/selection.rs,575,src,partial,2,history.lsrk scene.lsrk mount.lsrk,Scene scan and history and prefix digest pass Lean. Rust lends identities and development mappings
+session/src/state/style.rs,171,src,partial,2,style.lsrk,Opening bytes and replay splice and tracking. Compiler and rebuild external
+session/src/state_tests/compiled_argument_tests.rs,1066,test,replayed,0,oracle/integrate.py,All 15 native inputs reached K. Two identical stock failures. No complete portable replay
+session/tests/held_style_seeds.rs,154,test,replayed,1,oracle/adapter/bypass.py scene.lsrk,All five cases and their controls passed through the native CLI. Both selector bypasses detected. No portable CLI
+session/tests/style_selection.rs,747,test,untouched,0,,Direct CoreEngine tests and web readers need those owners. Two stock failures with ignored tests
+session/tests/style_selection/conditional_attribute_selection.rs,388,test,untouched,0,,Plan and mounted style readers bypass session. Two stock failures with ignored tests

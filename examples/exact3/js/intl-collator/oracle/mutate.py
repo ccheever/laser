@@ -17,7 +17,7 @@ for i,m in enumerate(matches):
     parts[m[1]]=joined[m.start():matches[i+1].start() if i+1<len(matches) else None]
 prefix={
   "errors":("missing_","typed_error","message_content","provider"),
-  "cache":("fifo",),
+  "cache":("fifo","order_1","order_8"),
   "blob":("magic","provider"),
   "trie":("bad_index",),
   "types":("fifo",)

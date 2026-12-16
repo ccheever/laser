@@ -1,0 +1,109 @@
+// The host lends a word table, a directory ID stack and a byte slab.
+// State holds operation, path, directory bit, stack depth, source count,
+// used bytes and the end offsets of the name and text of each file.
+// Short data, state or directory loans return -1, -4 or -5 without consuming the event.
+fn cli_fe_pack_walk(sources: Arena[CliImportSource], edit data: Slice[u8], used: u32) -> i64:
+	facets fuel
+	if sources.len>(0xffffffff-12)/8: return -3
+	let base=12+8*sources.len
+	if used>0xffffffff-base: return -3
+	if data.len<base+used: return -1
+	for i in 0..<used: data[base+used-1-i]=data[used-1-i]
+	cli_fe_u32(edit dst: data, at: 0, value: 2*sources.len)
+	cli_fe_u32(edit dst: data, at: 4, value: 0)
+	cli_fe_u32(edit dst: data, at: 8, value: 0)
+	for i in 0..<sources.len:
+		let row=sources.at(i)
+		cli_fe_u32(edit dst: data, at: 12+8*i, value: base+row.name)
+		cli_fe_u32(edit dst: data, at: 16+8*i, value: base+row.text)
+	return as_i64(base+used)
+
+// Entries use kinds 0..3. End of directory uses absent path.
+// 4 begins a file, 5 begins a directory, 6 supplies a successful read.
+@export_abi
+pub fn cli_fe_walk(kind, path: u32, name, text: Slice[u8], edit state: Slice[u32], edit dirs: Slice[u32], edit data: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<6: return -4
+	if kind==4 or kind==5:
+		let start=cli_import_begin(root: 0, directory: kind==5)
+		state[0]=start.op
+		state[1]=start.path
+		state[2]=kind-4
+		state[3]=0
+		state[4]=0
+		state[5]=0
+		return as_i64(start.op)
+	if kind>6 or state[2]>1: return -2
+	var walk=CliImportWalk(root: 0, path: state[1], op: state[0])
+	let directory=state[2]==1
+	var depth=state[3]
+	let count=state[4]
+	var used=state[5]
+	if depth>dirs.len or count>(state.len-6)/2 or used>data.len: return -2
+	var pending: Arena[u32]=arena_new(0)
+	var sources: Arena[CliImportSource]=arena_new(0)
+	// Only file decisions need the count. A directory pop observes
+	// just the top ID. Rehydrate complete rows at final publication.
+	if kind>=2 or path==0xffffffff:
+		var prior: u32=0
+		for i in 0..<count:
+			let a=state[6+2*i]
+			let b=state[7+2*i]
+			if a<prior or b<a or b>used: return -2
+			if not sources.push(CliImportSource(name: a, text: b)): return -3
+			prior=b
+		if prior!=used: return -2
+	if kind==6:
+		if walk.op!=2 or path!=walk.path or directory!=(path!=0) or (not directory and count!=0): return -2
+		if base_validate(name)!=as_u64(name.len) or base_validate(text)!=as_u64(text.len): return -2
+		var first: u32=0
+		if not directory:
+			for i in 0..<name.len:
+				if name[i]==47: first=i+1
+		let n=name.len-first
+		if n>=0xffffffff-used or text.len>=0xffffffff-used-n: return -3
+		let end=used+n+text.len
+		if state.len-6-2*count<2: return -4
+		if data.len<end: return -1
+		if not directory and data.len-end<20: return -1
+		if not cli_import_supply(edit walk:, edit sources:, name: used+n, text: end): return -2
+		for i in 0..<n:
+			var c=name[first+i]
+			if directory and c==92: c=47
+			data[used+i]=c
+		for i in 0..<text.len: data[used+n+i]=text[i]
+		let row=sources.at(count)
+		state[6+2*count]=row.name
+		state[7+2*count]=row.text
+		state[4]=sources.len
+		used=end
+	else:
+		if not directory or path==0: return -2
+		let last=path==0xffffffff
+		if last and depth>0:
+			if not pending.push(dirs[depth-1]): return -3
+		if not cli_import_entry(edit walk:, edit pending:, sources:, path:, kind:, name:): return -2
+		if last:
+			if depth>0: depth-=1
+		else if pending.len!=0:
+			if depth==dirs.len: return -5
+			dirs[depth]=pending.at(0)
+			depth+=1
+	if walk.op==0:
+		let size=cli_fe_pack_walk(sources:, edit data:, used:)
+		if size<0: return size
+		used=as_u32(size)
+	if walk.op==3:
+		let size=cli_fe_put(edit dst: data, p: 0, s: b"more than 10,000 JSON files")
+		if size<0: return size
+		used=as_u32(size)
+	state[0]=walk.op
+	state[1]=walk.path
+	state[3]=depth
+	state[5]=used
+	return as_i64(walk.op)
+
+// Also expose the selector alone for boundary and differential checks.
+@export_abi
+pub fn cli_fe_pick(kind, used: u32, name: Slice[u8]) -> u32:
+	return cli_fe_source_step(kind:, used:, name:)

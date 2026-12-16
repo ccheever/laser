@@ -1,0 +1,47 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "build": "rustc --test with cached Cargo dependencies from the locked offline build and the generated resource ABI",
+  "suite": "exact-static-web --lib",
+  "seams": {
+    "filter": "--nocapture web_resource_seams",
+    "counts": [
+      1,
+      0,
+      0
+    ],
+    "failed": [],
+    "compared": {
+      "plans": 7,
+      "writes": 12,
+      "slots": 14,
+      "outlets": 3,
+      "shells": 1,
+      "headings": 7
+    }
+  },
+  "focused": {
+    "filter": "--include-ignored resource::resource_tests::",
+    "counts": [
+      59,
+      2,
+      0
+    ],
+    "failed": [
+      "resource::resource_tests::requests_tests::requests_index_inside_a_joined_visit_matches_engine",
+      "resource::resource_tests::requests_tests::requests_index_used_only_by_a_joined_handler_matches_engine"
+    ],
+    "observed": 57,
+    "unobserved": [
+      "resource::resource_tests::item_tests::apps_without_a_mount_entry_emit_no_stand_in_reset",
+      "resource::resource_tests::item_tests::item_resource_helper_bytes_stay_under_their_rows",
+      "resource::resource_tests::requests_tests::requests_graphql_native_variables_keep_integer_tokens",
+      "resource::resource_tests::sources_tests::sources_without_a_session_origin_keep_the_absolute_address_rule"
+    ],
+    "errors": [
+      "error: Cannot find module '$RUST_TREE/node_modules/playwright-core' from '$RUST_TREE/tools/browser/launch.mjs'",
+      "error: Cannot find module '$RUST_TREE/node_modules/playwright-core' from '$RUST_TREE/tools/browser/launch.mjs'"
+    ]
+  }
+}

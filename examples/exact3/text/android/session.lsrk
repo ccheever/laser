@@ -1,0 +1,118 @@
+owner TaSession:
+	faces: Arena[u32]=arena_new(0)
+	langs: Arena[u32]=arena_new(0)
+	stacks: Arena[u32]=arena_new(0)
+	singles: Arena[u32]=arena_new(0)
+	words: Arena[u32]=arena_new(0)
+	windows: Arena[u32]=arena_new(0)
+	metrics: Arena[u32]=arena_new(0)
+	pending: u32=0
+	bytes: Arena[u32]=arena_new(0)
+	units: Arena[u32]=arena_new(0)
+	reply: Arena[u32]=arena_new(0)
+
+	fn fill(text: Slice[u8]) -> bool:
+		facets fuel
+		return ta_fill(text:, edit bytes:, edit units:)
+
+	fn offset(which, index: u32) -> u32:
+		if which==0: return ta_units(units)
+		if which==1: return ta_at(map: bytes, index:)
+		return ta_at(map: units, index:)
+
+	fn read(edit dst: Slice[u32]) -> bool:
+		facets fuel
+		if dst.len!=reply.len: return false
+		for i in 0..<dst.len: dst[i]=reply[i]
+		return true
+
+	// Zero is an invalid invocation or capacity failure. The driver
+	// discards the owner on failure. Host None is a successful [0].
+	fn step(v: Slice[u32], text, keys: Slice[u8]) -> u32:
+		facets fuel
+		reply.clear()
+		if not ta_init(edit faces:, edit langs:): return 0
+		let op=v[0]
+		if pending!=0 and op!=pending: return 0
+		var ok=false
+		if op==0:
+			ok=reply.push(1)
+		else if op==1:
+			ok=reply.push(ta_intern(edit names: faces, key: text, weight: v[1]))
+		else if op==2:
+			let face=ta_resolve(edit faces:, stacks:, base: v[1], weight: v[3])
+			ok=reply.push(face) and reply.push(v[2])
+		else if op==3:
+			ok=ta_register(edit stacks:, id: v[1], lengths: v.tail(2), text:) and reply.push(1)
+		else if op==4:
+			ok=reply.push(ta_lang(edit langs:, text:))
+		else if op==5 or op==6:
+			var pos=ta_face(names: faces, id: v[1])
+			if op==6: pos=ta_face(names: langs, id: v[1])
+			var id=v[1]
+			if pos==0: id=0
+			ok=reply.push(id)
+		else if op==7:
+			ok=ta_names(names: faces, start: v[1], edit reply:)
+		else if op==8:
+			ok=ta_clear(edit metrics:) and reply.push(1)
+		else if op==9:
+			ok=ta_reset(edit singles:, edit words:, edit windows:, edit metrics:) and reply.push(1)
+		else if op==18:
+			ok=ta_capabilities(edit reply:)
+		else:
+			if base_validate(text)!=as_u64(text.len): return 0
+			if op==10 or op==12:
+				ok=ta_begin(edit faces:, stacks:, langs:, edit singles:, edit words:, edit windows:, edit bytes:, edit units:, v:, text:, edit reply:)
+			else if op==11 and pending==11:
+				ok=ta_finish(edit faces:, stacks:, units:, edit singles:, edit words:, v:, text:, keys:, edit reply:)
+			else if op==13 and pending==13:
+				ok=ta_fallback(edit faces:, stacks:, units:, edit windows:, v:, text:, keys:, edit reply:)
+			else if op==14 or (op==15 and pending==15):
+				ok=ta_metrics(edit faces:, stacks:, edit metrics:, v:, edit reply:)
+			else if op==16 or (op==17 and pending==17):
+				ok=ta_words(langs:, text:, v:, edit reply:)
+			if ok:
+				pending=0
+				if reply[0]>=1 and reply[0]<=3: pending=op+1
+		if not ok: return 0
+		return reply.len
+
+	// AndroidShaper.fonts can be replaced or exchanged between shapers.
+	// Only catalogue data crosses that boundary. Run caches stay with
+	// the shaper and metric entries stay with the public font catalogue.
+	fn catalogue() -> u32:
+		facets fuel
+		reply.clear()
+		if not reply.push(faces.len) or not reply.push(langs.len): return 0
+		for i in 0..<faces.len:
+			if not reply.push(faces[i]): return 0
+		for i in 0..<langs.len:
+			if not reply.push(langs[i]): return 0
+		for i in 0..<stacks.len:
+			if not reply.push(stacks[i]): return 0
+		return reply.len
+
+	fn attach(data: Slice[u32]) -> bool:
+		facets fuel
+		if data.len<2 or data[0]>data.len-2 or data[1]>data.len-2-data[0]: return false
+		faces.clear()
+		langs.clear()
+		stacks.clear()
+		let first=data[0]+2
+		let second=first+data[1]
+		for i in 2..<first:
+			if not faces.push(data[i]): return false
+		for i in first..<second:
+			if not langs.push(data[i]): return false
+		for i in second..<data.len:
+			if not stacks.push(data[i]): return false
+		return true
+
+	// A host unwind abandons just this request. Fonts resolved before
+	// the callback survive, as do previously completed cache entries.
+	fn cancel() -> bool:
+		if pending==0: return false
+		pending=0
+		reply.clear()
+		return true

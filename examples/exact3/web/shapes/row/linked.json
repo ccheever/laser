@@ -1,0 +1,9 @@
+{
+  "passed": 1,
+  "failed": 0,
+  "ignored": 0,
+  "exit": 0,
+  "value_projections": 1,
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "test": "markup::row::projected_baked_values"
+}

@@ -1,0 +1,54 @@
+file	line	class	was	became	result	seconds	source
+shared/names_api.lsrk	5	1	false	true	refused	1	if st.len<2 or dir.len==0: return false
+shared/names_api.lsrk	5	1	or	and	refused	1	if st.len<2 or dir.len==0: return false
+shared/names_api.lsrk	5	1	==	!=	refused	1	if st.len<2 or dir.len==0: return false
+shared/names_api.lsrk	5	1	st.len<2 or dir.len==0	true	refused	1	if st.len<2 or dir.len==0: return false
+shared/names_api.lsrk	5	1	<	<=	refused	1	if st.len<2 or dir.len==0: return false
+shared/names_api.lsrk	5	1	st.len<2 or dir.len==0	false	refused	1	if st.len<2 or dir.len==0: return false
+shared/names_api.lsrk	5	3	2	1	refused	1	if st.len<2 or dir.len==0: return false
+shared/names_api.lsrk	5	3	0	1	refused	1	if st.len<2 or dir.len==0: return false
+shared/names_api.lsrk	5	3	2	3	refused	1	if st.len<2 or dir.len==0: return false
+shared/names_api.lsrk	7	3	0	1	refused	1	st[0]=s.count
+shared/names_api.lsrk	8	3	1	2	refused	1	st[1]=s.bytes
+shared/names_api.lsrk	8	3	1	0	refused	1	st[1]=s.bytes
+shared/names_api.lsrk	9	1	true	false	refused	1	return true
+shared/names_api.lsrk	14	1	st.len<2 or st[0]>=dir.len or st[1]>space	false	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+shared/names_api.lsrk	14	1	st.len<2 or st[0]>=dir.len or st[1]>space	true	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+shared/names_api.lsrk	14	1	or	and	refused	2	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+shared/names_api.lsrk	14	1	>	>=	refused	2	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+shared/names_api.lsrk	14	1	>=	>	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+shared/names_api.lsrk	14	1	or	and	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+shared/names_api.lsrk	14	1	<	<=	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+shared/names_api.lsrk	14	3	1	2	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+shared/names_api.lsrk	14	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+shared/names_api.lsrk	14	3	0	1	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+shared/names_api.lsrk	14	3	2	1	refused	2	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+shared/names_api.lsrk	14	3	2	3	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+shared/names_api.lsrk	14	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+shared/names_api.lsrk	14	3	1	0	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>space: return 0xffffffffffffffff
+shared/names_api.lsrk	15	3	1	2	refused	1	let s=AhTestNames(count:st[0],bytes:st[1])
+shared/names_api.lsrk	15	3	1	0	refused	1	let s=AhTestNames(count:st[0],bytes:st[1])
+shared/names_api.lsrk	15	3	0	1	refused	2	let s=AhTestNames(count:st[0],bytes:st[1])
+shared/names_api.lsrk	21	1	<	<=	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	1	st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3	false	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	1	or	and	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	1	st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3	true	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	1	or	and	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	1	<	<=	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	1	or	and	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	1	>	>=	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	1	>=	>	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	3	3	2	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	3	1	2	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	3	0	1	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	3	2	3	refused	2	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	3	3	4	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	3	2	1	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	3	1	0	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	21	3	0	1	refused	1	if st.len<2 or st[0]>=dir.len or st[1]>pool.len or sizes.len<3: return 0
+shared/names_api.lsrk	22	3	0	1	refused	1	var s=AhTestNames(count:st[0],bytes:st[1])
+shared/names_api.lsrk	22	3	1	2	refused	1	var s=AhTestNames(count:st[0],bytes:st[1])
+shared/names_api.lsrk	22	3	1	0	refused	1	var s=AhTestNames(count:st[0],bytes:st[1])
+shared/names_api.lsrk	24	3	0	1	refused	1	st[0]=s.count
+shared/names_api.lsrk	25	3	1	2	refused	1	st[1]=s.bytes
+shared/names_api.lsrk	25	3	1	0	refused	1	st[1]=s.bytes

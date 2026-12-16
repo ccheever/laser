@@ -1,0 +1,41 @@
+// The input borrows the ordered entries of a Provenance BTreeMap. Each
+// six-word row ends the key and file in text, then carries a Range.
+// Derived struct fields keep declaration order, including empty tables.
+@export_abi
+pub fn web_records_table(version: u32, hash, text: Slice[u8], rows: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not dg_utf(hash): return -2
+	if rows.len%6!=0: return -3
+	var w=HostWriter(at: 0,failed: false)
+	web_records_put(edit w:,edit dst:,s: b"{\"version\":")
+	web_records_dec(edit w:,edit dst:,x: as_u64(version))
+	web_records_put(edit w:,edit dst:,s: b",\"inputs_sha256\":")
+	web_records_quote(edit w:,edit dst:,s: hash)
+	web_records_put(edit w:,edit dst:,s: b",\"elements\":{")
+	var at: u32=0
+	var i: u32=0
+	while i<rows.len:
+		if rows[i]<as_u64(at) or rows[i]>rows[i+1] or rows[i+1]>as_u64(text.len): return -3
+		let mid=as_u32(rows[i])
+		let end=as_u32(rows[i+1])
+		let name=text.tail(at).take(mid-at)
+		let file=text.tail(mid).take(end-mid)
+		if not dg_utf(name) or not dg_utf(file): return -2
+		if i!=0: web_records_put(edit w:,edit dst:,s: b",")
+		web_records_quote(edit w:,edit dst:,s: name)
+		web_records_put(edit w:,edit dst:,s: b":{\"file\":")
+		web_records_quote(edit w:,edit dst:,s: file)
+		web_records_put(edit w:,edit dst:,s: b",\"start\":")
+		web_records_dec(edit w:,edit dst:,x: rows[i+2])
+		web_records_put(edit w:,edit dst:,s: b",\"end\":")
+		web_records_dec(edit w:,edit dst:,x: rows[i+3])
+		web_records_put(edit w:,edit dst:,s: b",\"line\":")
+		web_records_dec(edit w:,edit dst:,x: rows[i+4])
+		web_records_put(edit w:,edit dst:,s: b",\"column\":")
+		web_records_dec(edit w:,edit dst:,x: rows[i+5])
+		web_records_put(edit w:,edit dst:,s: b"}")
+		at=end
+		i+=6
+	if at!=text.len: return -3
+	web_records_put(edit w:,edit dst:,s: b"}}")
+	return host_result(w)

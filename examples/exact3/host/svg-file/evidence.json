@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
@@ -102,16 +102,16 @@
     ]
   ],
   "base": {
-    "fields.lsrk": "006",
-    "number.lsrk": "006",
-    "order.lsrk": "006",
-    "radix.lsrk": "006",
-    "table.lsrk": "006",
-    "text.lsrk": "006"
+    "fields.lsrk": "007",
+    "number.lsrk": "007",
+    "order.lsrk": "007",
+    "radix.lsrk": "007",
+    "table.lsrk": "007",
+    "text.lsrk": "007"
   },
   "rung1": {
-    "approved": 1431,
-    "residual": 933
+    "approved": 1433,
+    "residual": 931
   },
   "unicode_scalars": 1112064,
   "wide_bounds": [
@@ -154,7 +154,1636 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 40627.819
+    "elapsed_ms": 19189.17,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "$TMPDIR/cases.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_svg_budget",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_merge",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_island_order",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_index",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_row_requests",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_patch_state",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_sheet_retry",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_limits",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_abi",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_merge_sheet",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_invalid",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_progress",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_row_selection",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_row_storage",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_byte_edges",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_edges",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_merge_full",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_edges",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_edges",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_island_absence",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_edges",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_buckets",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_pairs",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_spans",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_diagnostic_length",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_entity_range",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_vector_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_xml_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_size_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_css_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_font_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_value_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_56",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_57",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_58",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_59",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_60",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_61",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_62",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_tree_63",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_work_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_msg_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_svg_prop_18",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
   },
   "wasm": 404,
   "mutations": 88,

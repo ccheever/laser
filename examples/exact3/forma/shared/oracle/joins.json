@@ -1,0 +1,251 @@
+{
+  "folding": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/joined-folding/combined.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-folding/combined.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/joined-folding/libcombined.a --json",
+      "$LASER verify $CARGO_TARGET_DIR/joined-folding/combined.lsrk --target=wasm32 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-folding/combined.lsrk --release --lean --target=wasm32 --wasm-opt-size --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/joined-folding/combined.wasm --json"
+    ],
+    "groups": {},
+    "failures": [],
+    "sha256": "df718f1034e994107d67df6b279d83f4c334afe81e9fb5c0b16d55499f07e1af",
+    "native64": {
+      "approved": 9164,
+      "residual": 9442,
+      "functions": 1264
+    },
+    "wasm32": {
+      "approved": 9164,
+      "residual": 9442,
+      "functions": 1264
+    },
+    "wasm_bytes": 825175,
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "tools": {
+      "LASER": "ee4f3e086e8ccc624914d8a5b3cd2ba4aae14d6c671abf10a94a101722cd4598",
+      "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    },
+    "modules": {
+      "origins.lsrk": "870e0fbeb993980cb95cdbfb04c4a1a3d6324a89d8d2830ac7a07481b557a19b",
+      "folding.lsrk": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df"
+    }
+  },
+  "design": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/joined-design/combined.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-design/combined.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/joined-design/libcombined.a --json",
+      "$LASER verify $CARGO_TARGET_DIR/joined-design/combined.lsrk --target=wasm32 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-design/combined.lsrk --release --lean --target=wasm32 --wasm-opt-size --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/joined-design/combined.wasm --json"
+    ],
+    "groups": {},
+    "failures": [],
+    "sha256": "825668c5357e72e1d7b68511027ac4e5bc09a06387e940969ae54e3db2d5c38a",
+    "native64": {
+      "approved": 9196,
+      "residual": 9529,
+      "functions": 1276
+    },
+    "wasm32": {
+      "approved": 9196,
+      "residual": 9529,
+      "functions": 1276
+    },
+    "wasm_bytes": 825175,
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "tools": {
+      "LASER": "ee4f3e086e8ccc624914d8a5b3cd2ba4aae14d6c671abf10a94a101722cd4598",
+      "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    },
+    "modules": {
+      "origins.lsrk": "870e0fbeb993980cb95cdbfb04c4a1a3d6324a89d8d2830ac7a07481b557a19b",
+      "design.lsrk": "5424f8bdc8eb5b38b9495fc6139f63cd0893ad47ed997f3c58ace28a8ff2e7f9",
+      "folding.lsrk": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df"
+    }
+  },
+  "materialize": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/joined-materialize/combined.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-materialize/combined.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/joined-materialize/libcombined.a --json",
+      "$LASER verify $CARGO_TARGET_DIR/joined-materialize/combined.lsrk --target=wasm32 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-materialize/combined.lsrk --release --lean --target=wasm32 --wasm-opt-size --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/joined-materialize/combined.wasm --json"
+    ],
+    "groups": {},
+    "failures": [],
+    "sha256": "c6480b9cddde73940637da47196cf1c0d5e7ec69dbea4d0147cc06deaf72da61",
+    "native64": {
+      "approved": 9251,
+      "residual": 9611,
+      "functions": 1283
+    },
+    "wasm32": {
+      "approved": 9251,
+      "residual": 9611,
+      "functions": 1283
+    },
+    "wasm_bytes": 825191,
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "tools": {
+      "LASER": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+      "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    },
+    "modules": {
+      "origins.lsrk": "870e0fbeb993980cb95cdbfb04c4a1a3d6324a89d8d2830ac7a07481b557a19b",
+      "design.lsrk": "5424f8bdc8eb5b38b9495fc6139f63cd0893ad47ed997f3c58ace28a8ff2e7f9",
+      "materialize.lsrk": "94fbd13a215e88cc61d2c9ffdf9c5b14c712169a263d337a012b8a58b79b6e72",
+      "folding.lsrk": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df"
+    }
+  },
+  "generation": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/joined-generation/combined.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-generation/combined.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/joined-generation/libcombined.a --json",
+      "$LASER verify $CARGO_TARGET_DIR/joined-generation/combined.lsrk --target=wasm32 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-generation/combined.lsrk --release --lean --target=wasm32 --wasm-opt-size --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/joined-generation/combined.wasm --json"
+    ],
+    "groups": {},
+    "failures": [],
+    "sha256": "d9142c0d2872331f8f6360120ddd9de4e93d5205df21b5e8ae6e1a77ef4dc940",
+    "native64": {
+      "approved": 9421,
+      "residual": 9641,
+      "functions": 1304
+    },
+    "wasm32": {
+      "approved": 9421,
+      "residual": 9641,
+      "functions": 1304
+    },
+    "wasm_bytes": 828542,
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "tools": {
+      "LASER": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+      "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    },
+    "modules": {
+      "origins.lsrk": "870e0fbeb993980cb95cdbfb04c4a1a3d6324a89d8d2830ac7a07481b557a19b",
+      "design.lsrk": "5424f8bdc8eb5b38b9495fc6139f63cd0893ad47ed997f3c58ace28a8ff2e7f9",
+      "generation.lsrk": "ee61e78941d9ad5172e3a17ee40904b0433b31bd86f3a1c4cf9d45034d3456f4",
+      "materialize.lsrk": "94fbd13a215e88cc61d2c9ffdf9c5b14c712169a263d337a012b8a58b79b6e72",
+      "folding.lsrk": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df"
+    }
+  },
+  "transfer": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/joined-transfer/combined.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-transfer/combined.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/joined-transfer/libcombined.a --json",
+      "$LASER verify $CARGO_TARGET_DIR/joined-transfer/combined.lsrk --target=wasm32 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-transfer/combined.lsrk --release --lean --target=wasm32 --wasm-opt-size --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/joined-transfer/combined.wasm --json"
+    ],
+    "groups": {},
+    "failures": [],
+    "sha256": "90cc06fa8b5fa841665645ad1899436f316b823920773a7ab74cd4c96758847e",
+    "native64": {
+      "approved": 9427,
+      "residual": 9643,
+      "functions": 1315
+    },
+    "wasm32": {
+      "approved": 9427,
+      "residual": 9643,
+      "functions": 1315
+    },
+    "wasm_bytes": 828542,
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "tools": {
+      "LASER": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+      "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    },
+    "modules": {
+      "origins.lsrk": "870e0fbeb993980cb95cdbfb04c4a1a3d6324a89d8d2830ac7a07481b557a19b",
+      "design.lsrk": "5424f8bdc8eb5b38b9495fc6139f63cd0893ad47ed997f3c58ace28a8ff2e7f9",
+      "generation.lsrk": "ee61e78941d9ad5172e3a17ee40904b0433b31bd86f3a1c4cf9d45034d3456f4",
+      "materialize.lsrk": "94fbd13a215e88cc61d2c9ffdf9c5b14c712169a263d337a012b8a58b79b6e72",
+      "transfer.lsrk": "d22ed1d43e61d1b9e7af1cb6d64375980a07c30f81c8299a85a683e4b59f2fef",
+      "folding.lsrk": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df"
+    }
+  },
+  "themecli": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/joined-themecli/combined.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-themecli/combined.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/joined-themecli/libcombined.a --json",
+      "$LASER verify $CARGO_TARGET_DIR/joined-themecli/combined.lsrk --target=wasm32 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-themecli/combined.lsrk --release --lean --target=wasm32 --wasm-opt-size --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/joined-themecli/combined.wasm --json"
+    ],
+    "groups": {},
+    "failures": [],
+    "sha256": "df5e19cb7ae0d4cd03df3368c8cf3e6f4fc350d088bae18baa80c8ecc89332ff",
+    "native64": {
+      "approved": 9527,
+      "residual": 9797,
+      "functions": 1339
+    },
+    "wasm32": {
+      "approved": 9527,
+      "residual": 9797,
+      "functions": 1339
+    },
+    "wasm_bytes": 835963,
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "tools": {
+      "LASER": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+      "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    },
+    "modules": {
+      "origins.lsrk": "870e0fbeb993980cb95cdbfb04c4a1a3d6324a89d8d2830ac7a07481b557a19b",
+      "design.lsrk": "5424f8bdc8eb5b38b9495fc6139f63cd0893ad47ed997f3c58ace28a8ff2e7f9",
+      "generation.lsrk": "ee61e78941d9ad5172e3a17ee40904b0433b31bd86f3a1c4cf9d45034d3456f4",
+      "axis.lsrk": "bcd44c41cf07b2a96328b807517448537385b9b949353fd62030ab8b332873b5",
+      "literal.lsrk": "9f0bf6e9d8a138c00b332a1d76addc9ebff4d9bcfdb4062ddaebd1949724f749",
+      "materialize.lsrk": "94fbd13a215e88cc61d2c9ffdf9c5b14c712169a263d337a012b8a58b79b6e72",
+      "transfer.lsrk": "d22ed1d43e61d1b9e7af1cb6d64375980a07c30f81c8299a85a683e4b59f2fef",
+      "folding.lsrk": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df",
+      "drafts.lsrk": "bc33f1e0286d9932e1963586ee9e1fb9d7eed6e8394848b4c1293b7cfa439f00",
+      "sheet.lsrk": "67770de221a9528a7600ee0c3b8afddd179853f62730d4bc5187421d3049c551"
+    }
+  },
+  "direct2": {
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/joined-direct2/combined.lsrk --target=native64 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-direct2/combined.lsrk --release --lean --static-lib $CARGO_TARGET_DIR/joined-direct2/libcombined.a --json",
+      "$LASER verify $CARGO_TARGET_DIR/joined-direct2/combined.lsrk --target=wasm32 --lean --json",
+      "$LASER build $CARGO_TARGET_DIR/joined-direct2/combined.lsrk --release --lean --target=wasm32 --wasm-opt-size --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/joined-direct2/combined.wasm --json"
+    ],
+    "groups": {},
+    "failures": [],
+    "sha256": "00611b10c5659df222eded8e6f6b3d3d9099ed8fb88017963add3931d680d9a6",
+    "native64": {
+      "approved": 10093,
+      "residual": 10514,
+      "functions": 1399
+    },
+    "wasm32": {
+      "approved": 10093,
+      "residual": 10514,
+      "functions": 1399
+    },
+    "wasm_bytes": 901164,
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "tools": {
+      "LASER": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+      "LASER_LEAN_CHECK": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    },
+    "modules": {
+      "origins.lsrk": "870e0fbeb993980cb95cdbfb04c4a1a3d6324a89d8d2830ac7a07481b557a19b",
+      "design.lsrk": "5424f8bdc8eb5b38b9495fc6139f63cd0893ad47ed997f3c58ace28a8ff2e7f9",
+      "generation.lsrk": "ee61e78941d9ad5172e3a17ee40904b0433b31bd86f3a1c4cf9d45034d3456f4",
+      "axis.lsrk": "bcd44c41cf07b2a96328b807517448537385b9b949353fd62030ab8b332873b5",
+      "probe.lsrk": "7de24e0384c247fec54b8539a00e2f5c077469d40d38af998b528cd791b4c613",
+      "literal.lsrk": "9f0bf6e9d8a138c00b332a1d76addc9ebff4d9bcfdb4062ddaebd1949724f749",
+      "materialize.lsrk": "94fbd13a215e88cc61d2c9ffdf9c5b14c712169a263d337a012b8a58b79b6e72",
+      "transfer.lsrk": "d22ed1d43e61d1b9e7af1cb6d64375980a07c30f81c8299a85a683e4b59f2fef",
+      "folding.lsrk": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df",
+      "drafts.lsrk": "bc33f1e0286d9932e1963586ee9e1fb9d7eed6e8394848b4c1293b7cfa439f00",
+      "sheet.lsrk": "67770de221a9528a7600ee0c3b8afddd179853f62730d4bc5187421d3049c551"
+    },
+    "helpers": {
+      "shared/probe/checker.lsrk": "f1cbe8d42fb9f3f1f464528f79ce7559fd68102de88f14503947aee7893b5c98",
+      "shared/probe/operands.lsrk": "4bd703f9d49337479058411f6873b19fdfc773e7d1c09680b35b496a2b43cb00",
+      "shared/probe/packet.lsrk": "2a683777d4b9a5eef6d192558c998d830f882427d018205971173ea9f92e9e2a"
+    }
+  }
+}

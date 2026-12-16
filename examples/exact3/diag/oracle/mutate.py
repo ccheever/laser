@@ -26,7 +26,12 @@ for line in Path('oracle/mutations.tsv').read_text().splitlines():
                           capture_output=True, text=True)
     try:
         data = json.loads(proc.stdout)
-        refused = proc.returncode != 0 and data['failed'] == 1 and not data['ok']
+        entry, = data['entries']
+        refused = (proc.returncode == 1 and data['failed'] == 1 and not data['ok']
+                   and data['test_report_version'] == 2 and data['entry_errors'] == 0
+                   and Path(entry['path']) == path and entry['status'] == 'complete'
+                   and not entry['fuel_exhausted'] and len(entry['tests']) == 1
+                   and entry['tests'][0]['name'] == case and entry['tests'][0]['status'] == 'failed')
     except (ValueError, KeyError):
         refused = False
     print(name, case, proc.stdout[:250], proc.stderr[:180], flush=True)

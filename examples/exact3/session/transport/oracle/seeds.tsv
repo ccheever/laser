@@ -1,0 +1,62 @@
+0xcbf29ce484222325	0xcbf29ce484222324
+exact-sock-	exact-sick-
+.exact/	.exact.
+width: 8	width: 9
+if op==2: return 1	if op==2: return 2
+if op==6 and c.status==2	if op==6 and c.status==1
+dst[0]=42	dst[0]=41
+if op==5 and c.status==1	if op==5 and c.status==2
+span.count==2	span.count==3
+if got+1!=scan.pending	if got+1==scan.pending
+q.serial+=1	q.serial+=2
+if op!=11: return 2	if op!=10: return 2
+line.seq+=1	line.seq+=2
+if seq!=line.seq	if seq==line.seq
+c.status==1 or seq==line.seq	c.status==0 or seq==line.seq
+line.checkpoint=checkpoint.len	line.checkpoint=0
+code:,first:,size: text.len	code:,first: 0,size: text.len
+if op==7: return 2	if op==7: return 1
+op==8 and answer==16	op==8 and answer==17
+if answer==19	if answer==20
+if answer==20	if answer==21
+if answer==17	if answer==18
+if answer==18	if answer==19
+if answer==21	if answer==22
+if answer==23	if answer==24
+another answer:	another answer!
+the session refused	the session refused!
+Start the session	Start a session
+op==5 and c.status==1	op==5 or c.status==1
+op<1 or op>6	op<1 and op>6
+saved[i]=checkpoint[i]	saved[i]=0
+if code>8	if code>=8
+if rows.len!=line.refusals	if rows.len==line.refusals
+data.len==max_bytes	data.len>max_bytes
+if first>max_bytes	if first>=max_bytes
+if data.len-first==text.len:	if true:
+return line.refusals	return 0
+return row.size	return 0
+rows.clear()	saved.clear()
+if result==3: return 99	if result==3: return 0
+if choice.request.op!=0:	if choice.request.op==0:
+if q.op==0 or done.status==0:	if true:
+if leading: return 258	if leading: return 259
+if not last: return 257	if not last: return 256
+cursor.at+=1	cursor.at+=2
+if first: return ses_transport_hash	if not first: return ses_transport_hash
+return length+28	return length+27
+first[2]!=47	first[2]==47
+if state.phase==1:	if state.phase==0:
+cannot make an empty path	cannot make a blank path
+if last and page.len!=0	if not last and page.len!=0
+if cwd[n-1]==47	if cwd[n-1]!=47
+if not page and line.stream==0	if not page or line.stream==0
+return ses_log_new()	return SesClientLog(count: 1,pages: ses_log_new().pages)
+return n*2+1	return n*2
+let page=ses_log_page(log:,edit pages:,size:,words: 48	let page=ses_log_page(log:,edit pages:,size:,words: 51
+return ses_log_publish(edit log:,edit pages:,expected: plan.expected	return ses_log_publish(edit log:,edit pages:,expected: plan.expected+1
+return ses_log_find(log:,pages:,ordinal:)	return ses_log_find(log:,pages:,ordinal: ordinal+1)
+if q.serial!=0 and not ses_transport_delivered	if q.serial==0 and not ses_transport_delivered
+serial: 1,direct: matched	serial: 1,direct: true
+ses_root_finish(edit check: choice,done:,matched:)	ses_root_finish(edit check: choice,done:,matched: false)
+if choice.contained: return 1	if choice.contained: return 0

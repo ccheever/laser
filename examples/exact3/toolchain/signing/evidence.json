@@ -8,7 +8,7 @@
     "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225"
   },
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "source_sha256": "78a8941e9a11ba2415d1beb54ce80d0405aaf9230d9c7111eb7e337aaebebcb2",
   "rungs": {
@@ -287,8 +287,8 @@
           "seed": 51
         }
       ],
-      "approved": 1005,
-      "residual": 655
+      "approved": 1007,
+      "residual": 653
     },
     "2": {
       "commands": [

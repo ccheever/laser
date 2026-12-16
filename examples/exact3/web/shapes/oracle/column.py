@@ -23,7 +23,7 @@ def column(s,capture):
         prop=prop.replace('is_column = value == "column";','return Some(if value=="column"{"C"}else{"c"});')
         prop=prop.replace('is_button = value == "button";','return Some(if value=="button"{"B"}else{"b"});')
         prop=prop[:prop.index('properties.push(')]
-        probes=Path('oracle/column-cases.rs').read_text()
+        probes=Path('oracle/plan-cases.rs').read_text()+Path('oracle/column-cases.rs').read_text()
         return s+'\n'+probes.replace('// NODE',test).replace('// LEAF',program).replace('// EFFECT',effect).replace('// PROPERTY',prop)
     s=s.replace(test,"""let selected=census.sites.get(site).is_some_and(|s|s.get("selections").is_some());
         let a=[level as u32,node.node_type as u32,kind as u32,node.surface.is_some() as u32,node.handlers.len,selected as u32];
@@ -46,3 +46,21 @@ def column(s,capture):
     }
     if crate::shapes_bridge::emit(8,&effects,&[])=="X"{return None;}
 """)
+
+
+def link_records(s):
+    def replace(start,end,file):
+        i=s.index(start)
+        return s[:i]+Path('oracle/adapter/'+file+'.rs').read_text()+s[s.index(end,i):]
+    s=s.replace('use serde_json::{json, Value};','#[cfg(test)] use serde_json::{json, Value};')
+    s=s.replace('groups: Vec<Vec<Value>>','groups: Vec<Vec<ShapeRecord>>')
+    s=s.replace('record: Value,','record: ShapeRecord,')
+    s=s.replace('properties: Vec<(usize, BindingKind, u16, Option<Value>)>','properties: String')
+    s=replace('fn literal(', '    let mut text_binding', 'records')
+    i=s.index('    let handler_id = plan.node')
+    s=s[:i]+'    let body=plan.action(action).body;\n    '+s[s.index('let mut effects=',i):]
+    s=replace('    let mut record = vec![', '    let fast =', 'assemble')
+    s=s.replace('record: Value::Array(record),','record,').replace('action: handler.action,','action,')
+    return s.replace('serde_json::to_string(&self.groups).unwrap()', '''let sizes=self.groups.iter().map(|g|g.len().try_into().unwrap()).collect::<Vec<_>>();
+        let records=self.groups.iter().flatten().map(|r|r.raw.as_str()).collect::<Vec<_>>();
+        crate::shapes_bridge::emit(69,&sizes,&records)''')

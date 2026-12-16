@@ -1,0 +1,73 @@
+// Scene schema 111 NativeEvent to plan format 6 EventKind. The
+// geometry notification at index 39 has no inspectable handler.
+@export_abi
+pub fn ce_inspect_event(tag: u32) -> u32:
+	let kinds=b"\x00\x3f\x26\x0d\x03\x04\x05\x02\x02\x0b\x52\x55\x0e\x10\x0a\x56\x27\x11\x09\x25\x01\x07\x08\x06\x0f\x28\x2a\x29\x24\x22\x58\x59\x31\x44\x5a\x45\x31\x5b\x20"
+	if tag>=kinds.len: return 255
+	return as_u32(kinds[tag])
+
+@export_abi
+pub fn ce_inspect_handler(events: Slice[u8], kind: u8) -> i64:
+	for i in 0..<events.len:
+		if events[i]==kind: return as_i64(i)
+	return -1
+
+// Only root slots enter old-value snapshots.
+@export_abi
+pub fn ce_inspect_roots(owned: Slice[u8], edit rows: Slice[u32]) -> i64:
+	var n: u32=0
+	for i in 0..<owned.len:
+		if owned[i]!=0: continue
+		if n==rows.len: return -1
+		rows[n]=i
+		n+=1
+	return as_i64(n)
+
+// Insert each first occurrence into a sorted permutation. Earlier
+// indices have been range checked and their UTF-8 has been validated.
+// A caller discards the unpublished prefix on any refusal.
+fn ce_inspect_order(a,b: Slice[u8]) -> i32:
+	for i in 0..<a.len:
+		if i>=b.len: return 1
+		if a[i]<b[i]: return -1
+		if a[i]>b[i]: return 1
+	if a.len<b.len: return -1
+	return 0
+
+@export_abi
+pub fn ce_inspect_paths(text: Slice[u8], ends: Slice[u32], edit rows: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var n: u32=0
+	var first: u32=0
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<first or stop>text.len: return -2
+		let key=text.tail(first).take(stop-first)
+		if base_validate(key)!=as_u64(key.len): return -2
+		first=stop
+		var lo: u32=0
+		var hi=n
+		var duplicate=false
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let at=rows[mid]
+			var start: u32=0
+			if at!=0: start=ends[at-1]
+			let cmp=ce_inspect_order(a:key,b:text.tail(start).take(ends[at]-start))
+			if cmp==0:
+				duplicate=true
+				break
+			if cmp<0:
+				hi=mid
+			else:
+				lo=mid+1
+		if duplicate: continue
+		if n==rows.len: return -1
+		var j=n
+		while j>lo:
+			rows[j]=rows[j-1]
+			j-=1
+		rows[lo]=i
+		n+=1
+	if first!=text.len: return -2
+	return as_i64(n)

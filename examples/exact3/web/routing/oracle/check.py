@@ -12,7 +12,7 @@ stage = data['rung1'] = {'commands':[]}
 
 def clean(s):
     for key in ('TMPDIR','RUST_TREE','LASER','CARGO_TARGET_DIR','HOME'):
-        s = s.replace(env[key], '$'+key)
+        if env.get(key): s = s.replace(env[key], '$'+key)
     return re.sub(r'(?m)[ \t]+$', '', s)
 
 def run(*args, fail=False, stderr_only=False, **kw):
@@ -24,32 +24,10 @@ def run(*args, fail=False, stderr_only=False, **kw):
         raise RuntimeError(clean(r.stdout[-2200:]+r.stderr[-2000:]))
     return r.stderr if stderr_only else r.stdout
 
-def stage_k():
-    shutil.copy('../types.lsrk',w)
-    snapshots=sorted(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())
-    stage['base']={}
-    for f in sorted(Path('vendor/base').rglob('*.lsrk')):
-        matches=[s.name for s in snapshots if (s/f.name).exists() and (s/f.name).read_bytes()==f.read_bytes()]
-        print(f,'matches',matches,flush=True)
-        assert snapshots[-1].name in matches, f
-        stage['base'][f.name]=matches[-1]
-        shutil.copy(f,w)
-    imports, lines = [], [Path('../history/route_moves.lsrk').read_text()]
-    for name in sorted(Path('.').glob('*.lsrk')):
-        for line in name.read_text().splitlines():
-            (imports if line.startswith('from ') else lines).append(line)
-    groups={}
-    for line in imports:
-        module,names=line.split(' import ')
-        groups.setdefault(module,[]).extend(names.split(', '))
-    imports=[module+' import '+', '.join(names) for module,names in groups.items()]
-    k = w/'webrouting.lsrk'
-    k.write_text('\n'.join(imports+lines)+'\n')
-    return k
-
 def build(k):
-    data['rustc'] = run('rustc','--version').strip()
-    assert data['rustc'].split()[1] in (rust/'rust-toolchain.toml').read_text()
+    if mode!='build':
+        data['rustc'] = run('rustc','--version').strip()
+        assert data['rustc'].split()[1] in (rust/'rust-toolchain.toml').read_text()
     stage['sha256'] = hashlib.sha256(k.read_bytes()).hexdigest()
     for target,flags in [('native',['--emit-abi',w,'--static-lib',w/'libwebrouting.a']),
                          ('wasm32',['--target=wasm32','-o',w/'webrouting.wasm'])]:
@@ -80,8 +58,10 @@ def reference():
     run('rustc','--edition=2021','-O',w/'harvest.rs','-o',w/'harvest')
     v = run(w/'harvest')
     path = Path('oracle/vectors.tsv')
-    if mode=='harvest': path.write_text(v)
+    if mode in ('harvest','templates'): path.write_text(v)
     assert path.read_text()==v
+    import options
+    options.collect(w,src,run,mode in ("templates","harvest"))
 
 def literal(h):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else f'\\x{x:02x}' for x in bytes.fromhex(h))+'"'
@@ -93,7 +73,7 @@ def replay(k,seed=False):
         op,flags,s,name,result = line.split('\t')
         size = len(result)//2
         call=f'web_routing_select(s: {literal(s)}, name: {literal(name)}, selected: {flags}, edit dst: buf.as_mut_slice())'
-        if op in ('sender','boot'):
+        if op in ('sender','sender_checked','boot'):
             call=f'web_routing_{op}(s: {literal(s)}, flags: {flags}, edit dst: buf.as_mut_slice())'
         if op=='attach':
             call=f'web_routing_attach(startup: {flags}, edit dst: buf.as_mut_slice())'
@@ -101,6 +81,7 @@ def replay(k,seed=False):
             call=f'web_route_requests_emit(s: {literal(s)}, flags: {flags}, edit detail: detail.as_mut_slice(), edit dst: buf.as_mut_slice())'
         check=f'n=={size} and buf.as_slice().eq_at(0,{literal(result)})'
         if bytes.fromhex(result)==b'REFUSE': check='n==-3'
+        if op=='sender_checked' and bytes.fromhex(result)==b'PANIC': check='n==-11'
         if op!='select': size=max(size,len(s)//2)+4096
         tests.append(f'''pub fn test_web_routing_{i}() -> bool:
 \tfacets no_gc, fuel
@@ -108,6 +89,14 @@ def replay(k,seed=False):
 \tvar detail: FixedArray[u32,1]=fixed_new()
 \tlet n={call}
 \treturn {check}''')
+    from options import cases as writer_cases
+    options=list(writer_cases())
+    for op,flags,args,expected in options:
+        tests.append(f"""pub fn test_web_routing_{op}_{flags}() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,4096]=fixed_new()
+	let n=web_routing_{op}(flags: {flags}, {args}, edit dst: buf.as_mut_slice())
+	return n=={len(expected)//2} and buf.as_slice().eq_at(0,{literal(expected)})""")
     from fixtures import tests as term_tests
     tests+=term_tests(literal)
     t = w/'replay.lsrk'
@@ -116,15 +105,20 @@ def replay(k,seed=False):
         body=body.replace('if yes:', 'if not yes:',1).replace('launch.attach();queueMicrotask','launch.skip();queueMicrotask',1)
         body=body.replace("redirect:'error'","redirect:'wrong'").replace('if t.modules==1:', 'if t.modules==0:',1)
         body=body.replace('name: b"work", yes: (flags&1)!=0','name: b"work", yes: (flags&1)==0')
-    t.write_text(body+'\n'+'\n'.join(tests)+'\n'+Path('oracle/private.lsrk').read_text())
-    r=json.loads(run(laser,'test',t,'--json',fail=seed))
+    from limits import cursor_cases
+    t.write_text(body+'\n'+'\n'.join(tests)+'\n'+Path('oracle/private.lsrk').read_text()+cursor_cases())
+    r=json.loads(run(laser,'test',t,'--native-timeout-ms','3600000','--json',fail=seed))
+    entry,=r['entries']
+    assert Path(entry['path']).resolve()==t.resolve() and entry['status']=='complete',entry.get('error')
+    assert not r['entry_errors'] and all(c['status'] in ('passed','failed') for c in entry['tests'])
+    assert len(entry['tests'])==r['passed']+r['failed']
     if seed:
         assert not r['ok'] and r['failed']
         stage['combined_seed_failed_tests']=r['failed']
     else:
         assert r['ok'] and r['passed']==t.read_text().count('pub fn test_web_')
         assert r['arms']==['native-o3','native-asan-ubsan','pilot']
-        stage.update(vectors=len(tests),templates=len(cases),terms_and_paths=len(Path('oracle/fixture.jsonl').read_text().splitlines()),manifest_rows=len(Path('oracle/manifests.jsonl').read_text().splitlines()),passed=r['passed'],arms=r['arms'])
+        stage.update(vectors=len(tests),templates=len(cases),writer_options=len(options),terms_and_paths=len(Path('oracle/fixture.jsonl').read_text().splitlines()),manifest_rows=len(Path('oracle/manifests.jsonl').read_text().splitlines()),passed=r['passed'],arms=r['arms'])
         print(r['passed'],'passed')
 
 def mutations():
@@ -132,9 +126,10 @@ def mutations():
     run(sys.executable,'-B','oracle/audit.py')
     with open('mutation-sample.tsv') as f:
         rows=list(csv.DictReader(f,delimiter='\t'))
-    assert rows and all(row['result']=='refused' for row in rows)
+    from smoke import check
+    assert rows
     assert {r['file'] for r in rows}=={p.name for p in Path('.').glob('*.lsrk')}
-    stage['kmutate']=dict(seed=1212,files=len(set(r['file'] for r in rows)),refused=len(rows))
+    stage['kmutate']=check(rows)
     print(stage['kmutate'],flush=True)
 
 def main():
@@ -142,7 +137,8 @@ def main():
     if mode=='publication-cost':
         from publication_cost import measure
         return measure(w,rust)
-    k=stage_k()
+    import sources
+    k=sources.stage(w,stage)
     if mode=='replay': return replay(k)
     if mode=='mutations': return mutations()
     if mode=='siblings':
@@ -151,8 +147,19 @@ def main():
         stage=data['providers']={'commands':[]}
         return exercise(w,rust,run,stage,clean)
     build(k)
+    if mode=='build':
+        (w/'build.json').write_text(json.dumps(data,indent=2)+'\n')
+        return
     stage=data['rung2']={'commands':[]}
     reference()
+    if mode=='templates': return
+    if mode in ('bench','check','scale'):
+        shutil.copy('oracle/scale.rs',w)
+        run('rustc','--edition=2021','-O',w/'scale.rs','-L',w,'-lstatic=webrouting','-o',w/'scale')
+        rows=[list(map(int,l.split())) for l in run(w/'scale').splitlines()]
+        data['name_scale']={'columns':['names','routes','pair','rust_ns','k_ns','equality_checks','chain_visits','span_bytes'],'rows':rows}
+        print('name scale',len(rows),'pairs',flush=True)
+        if mode=='scale': return
     if mode=='bench':
         shutil.copy('oracle/bench.rs',w)
         run('rustc','--edition=2021','-O',w/'bench.rs','-L',w,'-lstatic=webrouting','-o',w/'bench')
@@ -161,6 +168,10 @@ def main():
         data['session_tabs_ns']={'order':['Rust','K','Rust repeat'],'pairs':rows,
             'output_capacity_bytes':(w/'route-session.js').stat().st_size,
             'ratio_median':ratios[7],'ratio_middle_half':[ratios[3],ratios[11]]}
+        from fixtures import collect
+        from generate import compare
+        collect(w,rust,run,mode)
+        data['seam_ns']=compare(w,src,run,stage,bench=True)
         Path('baseline.json').write_text(json.dumps(data,indent=2)+'\n')
         print(data['session_tabs_ns'])
         return
@@ -174,7 +185,7 @@ def main():
         if mode=='generated': return
         replay(k)
         replay(k,True)
-        stage['wasm']=int(run('node','oracle/wasm.mjs',w/'webrouting.wasm'))
+        stage['wasm']=int(run('node','oracle/wasm.mjs',w/'webrouting.wasm','extended'))
         assert stage['wasm']==stage['vectors']
     if mode in ('check','vectors'):
         mutations()

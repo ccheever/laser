@@ -18,7 +18,9 @@ their storage and reads the result. The diagnosis also owns an unknown
 flag, an extras sum and a count. An unknown base stops item sizing.
 Admission still has to visit the following children and propagate length
 errors. FxStack owns its reverse cursor and phase shares. Only K chooses
-the target index, assigns its size and decides when to stop. Static names
+the target index, assigns its size and decides when to stop. In
+the full solver, [fx_targets_at and fx_targets_finish](../shared/targets.lsrk)
+read and publish each size on the shared line. Static names
 in Rust preserve the public lifetime and must match the K bytes on return.
 
 The diagnostic adapter borrows the API tree at the current generation.

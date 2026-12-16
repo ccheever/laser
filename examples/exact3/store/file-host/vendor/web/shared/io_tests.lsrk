@@ -1,0 +1,74 @@
+// Tests of the I/O request row on native and Wasm.
+from "io.lsrk" import SwIo, sw_io_new, sw_io_ask, sw_io_answer, sw_io_holds, sw_io_take
+
+@export_abi
+pub fn test_sw_shared_io_new() -> bool:
+	let r=sw_io_new()
+	return r.op==0 and r.file==0 and r.offset==0 and r.length==0 and r.answer==0 and r.tag==0 and r.count==0 and r.state==0
+
+@export_abi
+pub fn test_sw_shared_io_ask() -> bool:
+	var r=sw_io_new()
+	r.answer=5
+	if not sw_io_ask(edit r:, op: 2, file: 4294967295, offset: 18446744073709551615, length: 18446744073709551614, tag: 9, count: 3): return false
+	if r.op!=2 or r.file!=4294967295 or r.offset!=18446744073709551615 or r.length!=18446744073709551614: return false
+	if r.tag!=9 or r.count!=3 or r.state!=1 or r.answer!=0: return false
+	// An asked row is the host's: a second ask leaves it.
+	if sw_io_ask(edit r:, op: 3, file: 8, offset: 1, length: 1, tag: 1, count: 1): return false
+	if r.op!=2 or r.file!=4294967295 or r.offset!=18446744073709551615 or r.tag!=9 or r.count!=3 or r.state!=1: return false
+	// No operation 0, even in a free row.
+	var z=sw_io_new()
+	if sw_io_ask(edit r: z, op: 0, file: 1, offset: 1, length: 1, tag: 1, count: 1): return false
+	if z.state!=0 or z.file!=0: return false
+	return sw_io_ask(edit r: z, op: 1, file: 1, offset: 1, length: 1, tag: 1, count: 1) and z.op==1
+
+@export_abi
+pub fn test_sw_shared_io_answer() -> bool:
+	var r=sw_io_new()
+	if sw_io_answer(edit r:, state: 2, answer: 1): return false
+	if r.state!=0 or r.answer!=0: return false
+	if not sw_io_ask(edit r:, op: 1, file: 1, offset: 0, length: 4, tag: 0, count: 1): return false
+	// Only done, short or refused answer a row.
+	if sw_io_answer(edit r:, state: 0, answer: 1) or sw_io_answer(edit r:, state: 1, answer: 1): return false
+	if sw_io_answer(edit r:, state: 5, answer: 1) or sw_io_answer(edit r:, state: 4294967295, answer: 1): return false
+	if r.state!=1 or r.answer!=0: return false
+	if not sw_io_answer(edit r:, state: 4, answer: 18446744073709551615): return false
+	if r.state!=4 or r.answer!=18446744073709551615: return false
+	// Answered once.
+	if sw_io_answer(edit r:, state: 2, answer: 7): return false
+	if r.state!=4 or r.answer!=18446744073709551615: return false
+	// An answered row is asked again.
+	if not sw_io_ask(edit r:, op: 1, file: 1, offset: 0, length: 4, tag: 0, count: 1): return false
+	if not sw_io_answer(edit r:, state: 2, answer: 6): return false
+	if r.state!=2 or r.answer!=6: return false
+	if not sw_io_ask(edit r:, op: 1, file: 1, offset: 0, length: 4, tag: 0, count: 1): return false
+	if not sw_io_answer(edit r:, state: 3, answer: 0): return false
+	return r.state==3
+
+@export_abi
+pub fn test_sw_shared_io_holds() -> bool:
+	var r=sw_io_new()
+	if sw_io_holds(r:, op: 0, tag: 0): return false
+	if not sw_io_ask(edit r:, op: 5, file: 0, offset: 0, length: 1, tag: 6, count: 1): return false
+	if not sw_io_holds(r:, op: 5, tag: 6): return false
+	if sw_io_holds(r:, op: 4, tag: 6) or sw_io_holds(r:, op: 5, tag: 7): return false
+	if not sw_io_answer(edit r:, state: 2, answer: 0): return false
+	if not sw_io_holds(r:, op: 5, tag: 6): return false
+	if sw_io_take(edit r:)!=2: return false
+	return not sw_io_holds(r:, op: 5, tag: 6)
+
+@export_abi
+pub fn test_sw_shared_io_take() -> bool:
+	var r=sw_io_new()
+	if sw_io_take(edit r:)!=0 or r.state!=0: return false
+	if not sw_io_ask(edit r:, op: 1, file: 3, offset: 8, length: 1, tag: 3, count: 2): return false
+	if sw_io_take(edit r:)!=0 or r.state!=1: return false
+	if not sw_io_answer(edit r:, state: 3, answer: 9): return false
+	if sw_io_take(edit r:)!=3: return false
+	// The fields stay for the reader; the row is free.
+	if r.state!=0 or r.file!=3 or r.offset!=8 or r.answer!=9 or r.count!=2: return false
+	if sw_io_take(edit r:)!=0: return false
+	// A taken row is free to ask again.
+	if not sw_io_ask(edit r:, op: 2, file: 0, offset: 0, length: 1, tag: 3, count: 1): return false
+	if not sw_io_answer(edit r:, state: 4, answer: 0): return false
+	return sw_io_take(edit r:)==4

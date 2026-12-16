@@ -10,13 +10,12 @@ assert root.samefile('.')
 schema = os.environ['OP_FILE'] == 'schema.lsrk'
 if schema:
     files = ['sha256.lsrk', 'schema.lsrk', 'oracle/schema-vectors.lsrk', 'oracle/schema-guards.lsrk']
+    source = ''
 else:
-    files = ['constants.lsrk', 'vendor/base/text.lsrk', 'vendor/base/codec.lsrk',
-             'receipt.lsrk', 'sha256.lsrk', 'wire.lsrk', 'form.lsrk', 'snapshot.lsrk',
-             'evaluate.lsrk', 'agent.lsrk', *sorted(Path('tests').glob('*.lsrk')),
-             'bridge.lsrk', 'oracle/requests.lsrk', 'oracle/boundaries.lsrk', 'oracle/vectors.lsrk']
-source = '\n'.join(Path(f).read_text().replace('@export_abi\n', '') if str(f).startswith('vendor/')
-                   else Path(f).read_text() for f in files)
+    source = subprocess.check_output(['bash', 'shared/runtime.sh', '--core'], text=True)
+    files = [*sorted(Path('tests').glob('*.lsrk')), 'bridge.lsrk', 'oracle/requests.lsrk',
+             'oracle/boundaries.lsrk', 'oracle/vectors.lsrk']
+source += ''.join(Path(f).read_text() for f in files)
 Path('seed.lsrk').write_text(source)
 subprocess.run([os.environ['LASER'], 'build', 'seed.lsrk', '--lean', '--release',
                 '--target=native64', '--emit-abi', 'abi'], check=True)

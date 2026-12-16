@@ -92,4 +92,60 @@ fn asset_private() {
     println!("OBS computed {:?}", icons::kept(&cx));
     let expr = Expr::Template(vec![TemplatePart::Text("mono".into())], Span::default());
     println!("OBS template {}", Lowerer::literal_family_arms(&expr));
+    for values in [
+        None,
+        Some(vec![]),
+        Some(vec!["First, serif".to_owned(), "Second, Third".to_owned()]),
+    ] {
+        let attr = contract_syntax::Attr {
+            name: "font-family".into(),
+            value: Expr::Str("Literal".into(), Span::default()),
+            span: Span::default(),
+            written: true,
+        };
+        let uses = crate::fonts::font_uses(
+            &[attr],
+            |_| values.clone().map(|v| (exact_forma::Kind::Length, v)),
+            |s| Some(s.to_string()),
+        )
+        .unwrap();
+        println!(
+            "OBS tuple {:?}",
+            uses.iter().map(|u| (&u.font, u.italic)).collect::<Vec<_>>()
+        );
+    }
+
+    let s = Span::at(3, 7, 11, 23);
+    let ident = || Box::new(Expr::Ident("x".into(), s));
+    let expr = Expr::Let {
+        name: "x".into(),
+        value: Box::new(Expr::Template(vec![TemplatePart::Text(" Body ".into())], s)),
+        body: Box::new(Expr::Ternary(Box::new(Expr::None(s)), ident(), ident(), s)),
+        span: s,
+    };
+    let a = contract_syntax::Attr {
+        name: "font-family".into(),
+        value: expr,
+        span: s,
+        written: true,
+    };
+    cx.measures.push((
+        "Body".into(),
+        exact_forma::Kind::Family,
+        vec!["First, serif".into(), "Second".into()],
+    ));
+    let declared = std::collections::BTreeMap::from([(
+        "first".into(),
+        crate::DeclaredFont {
+            stack: exact_plan::StacksId(91),
+            faces: vec![(650, true)],
+        },
+    )]);
+    let hits = crate::fonts::font_use(&cx, &declared, &[a]).unwrap();
+    println!(
+        "OBS repeated {:?}",
+        hits.iter()
+            .map(|u| (u.font.stack.0, &u.font.faces))
+            .collect::<Vec<_>>()
+    );
 }

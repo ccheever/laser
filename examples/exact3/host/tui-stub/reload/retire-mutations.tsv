@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+retire.lsrk	13	1	kind==3	false	refused
+retire.lsrk	14	1	or	and	refused
+retire.lsrk	14	1	kind==4 or kind==5	false	refused
+retire.lsrk	19	1	last==11 or last==31	false	refused
+retire.lsrk	20	1	==	!=	refused
+retire.lsrk	20	1	last==12 or last==22	true	refused
+retire.lsrk	20	1	==	!=	refused
+retire.lsrk	21	1	last==22 and not ready	false	refused
+retire.lsrk	21	1	not	(removed)	refused
+retire.lsrk	23	1	last==23	true	refused
+retire.lsrk	23	1	last==23	false	refused
+retire.lsrk	27	1	ready	true	refused
+retire.lsrk	32	1	ready	false	refused
+retire.lsrk	34	1	last==16	true	refused
+retire.lsrk	35	1	last==17	false	refused
+retire.lsrk	38	1	==	!=	refused
+retire.lsrk	38	1	or	and	refused
+retire.lsrk	43	1	==	!=	refused
+retire.lsrk	48	1	request.op==3	false	refused
+retire.lsrk	49	1	request.op!=0	true	refused
+retire.lsrk	49	1	!=	==	refused
+retire.lsrk	50	1	kind==3	false	refused
+retire.lsrk	52	1	last==27 or last==28	false	refused
+retire.lsrk	56	1	last==30	true	refused
+retire.lsrk	57	1	==	!=	refused
+retire.lsrk	60	1	==	!=	refused
+retire.lsrk	61	1	last==40	true	refused
+retire.lsrk	65	1	last==41	false	refused
+retire.lsrk	69	1	ready	true	refused
+retire.lsrk	74	1	ready	true	refused
+retire.lsrk	77	1	ready	true	refused
+retire.lsrk	79	1	last==51	false	refused
+retire.lsrk	83	1	last==54	true	refused
+retire.lsrk	83	1	==	!=	refused
+retire.lsrk	95	1	==	!=	refused
+retire.lsrk	95	1	kind==1	false	refused
+retire.lsrk	96	1	kind==2	false	refused
+retire.lsrk	97	1	kind==3	false	refused
+retire.lsrk	97	1	==	!=	refused
+retire.lsrk	98	1	==	!=	refused

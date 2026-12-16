@@ -1,0 +1,99 @@
+// An append-only directory of source groups in one byte loan.
+// Offsets are absolute within the loan. A committed group retains the
+// original report fields, with block first for the exchange reader.
+pub record FormaOrigins:
+	start: u32
+	limit: u32
+	used: u32
+	end: u32
+
+fn forma_origin_word(edit dst: Slice[u8],at,v: u32) -> u32:
+	requires at+4<=dst.len
+	dst[at]=as_u8(v)
+	dst[at+1]=as_u8(v>>8)
+	dst[at+2]=as_u8(v>>16)
+	dst[at+3]=as_u8(v>>24)
+	return at+4
+
+pub fn forma_origins_create(start,limit: u32,edit dst: Slice[u8]) -> FormaOrigins:
+	requires start+4+4*limit<=dst.len
+	let p=forma_origin_word(edit dst:,at: start,v: 0)
+	return FormaOrigins(start:,limit:,used: 0,end: p+4*limit)
+
+pub fn forma_origins_find(book: FormaOrigins,data: Slice[u8],i: u32) -> u32:
+	requires book.start+4+4*book.used<=data.len
+	if i>=book.used: return 0
+	return data.read_u32_le(book.start+4+4*i)
+
+// A malformed or truncated field returns zero. Every successful read
+// advances by at least one word, including a present empty string.
+fn forma_origin_after(s: Slice[u8],at: u32) -> u32:
+	if at>s.len or s.len-at<4: return 0
+	let n=s.read_u32_le(at)
+	if n>s.len-at-4: return 0
+	return at+4+n
+
+fn forma_origin_past(s: Slice[u8],at: u32) -> u32:
+	var p=at
+	for i in 0..<3:
+		p=forma_origin_after(s:,at: p)
+		if p==0: return 0
+	if s.len-p<4: return 0
+	let has=s.read_u32_le(p)
+	if has>1: return 0
+	p+=4
+	if has==1:
+		p=forma_origin_after(s:,at: p)
+		if p==0: return 0
+	return forma_origin_after(s:,at: p)
+
+pub fn forma_origins_span(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len<4: return 0
+	let n=s.read_u32_le(0)
+	var p: u32=4
+	for i in 0..<n:
+		p=forma_origin_after(s:,at: p)
+		if p==0 or s.len-p<4: return 0
+		let m=s.read_u32_le(p)
+		p+=4
+		for j in 0..<m:
+			p=forma_origin_past(s:,at: p)
+			if p==0: return 0
+	return p
+
+// Return the next input cursor, or zero. Bytes beyond book.end are
+// scratch until all fields fit. A failed append leaves the directory
+// and all previously committed rows unchanged.
+pub fn forma_origins_append(edit book: FormaOrigins,s: Slice[u8],at: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires book.start+4+4*book.limit<=book.end and book.end<=dst.len
+	if book.used>=book.limit: return 0
+	let a=forma_origin_after(s:,at:)
+	if a==0 or s.len-a<4: return 0
+	let n=s.read_u32_le(a)
+	let row=book.end
+	if dst.len-row<12 or n>(dst.len-row-12)/4: return 0
+	let name=row+12+4*n
+	if a-at>dst.len-name: return 0
+	let head=forma_origin_word(edit dst:,at: row,v: name)
+	let reports=forma_origin_word(edit dst:,at: head,v: row+8)
+	let table=forma_origin_word(edit dst:,at: reports,v: n)
+	var p=name
+	for i in at..<a:
+		dst[p]=s[i]
+		p+=1
+	var pos=a+4
+	for i in 0..<n:
+		let next=forma_origin_past(s:,at: pos)
+		if next==0 or next-pos>dst.len-p: return 0
+		let field=forma_origin_word(edit dst:,at: table+4*i,v: p)
+		for j in pos..<next:
+			dst[p]=s[j]
+			p+=1
+		pos=next
+	let link=forma_origin_word(edit dst:,at: book.start+4+4*book.used,v: row)
+	book.end=p
+	book.used+=1
+	let total=forma_origin_word(edit dst:,at: book.start,v: book.used)
+	return pos

@@ -91,3 +91,12 @@ pub fn test_plan_full_width_hold() -> bool:
 	if plan_route_hold_slot(slots.as_slice())!=4294967294: return false
 	slots[1]=4294967296
 	return plan_route_hold_slot(slots.as_slice())==3
+
+pub fn test_plan_static_range() -> bool:
+	var result: FixedArray[u64,1]=fixed_new()
+	var output: FixedArray[u8,3]=fixed_new()
+	let data=b"_\x06\x01\x00\x00\x00\x02\x03\x00\x00\x00abc"
+	if plan_semantics_lookup(data: b"", text: b"", name: b"dynamic", other: data, op: 11, start: 15, len: 0, event: 0, edit result: result.as_mut_slice(), edit output: output.as_mut_slice())!=PLAN_NONE: return false
+	if plan_semantics_lookup(data: b"", text: b"", name: b"@static", other: data, op: 11, start: 15, len: 0, event: 0, edit result: result.as_mut_slice(), edit output: output.as_mut_slice())!=4294967294: return false
+	if plan_semantics_lookup(data: b"", text: b"", name: b"@static", other: data, op: 11, start: 1, len: 14, event: 0, edit result: result.as_mut_slice(), edit output: output.as_mut_slice())!=4294967294: return false
+	return plan_semantics_lookup(data: b"", text: b"", name: b"@static", other: data, op: 11, start: 1, len: 13, event: 0, edit result: result.as_mut_slice(), edit output: output.as_mut_slice())==1 and output[2]==99

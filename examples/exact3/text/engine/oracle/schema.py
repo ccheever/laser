@@ -39,7 +39,8 @@ def check(run):
     run("clang", "-O3", "-std=c11", "-ffp-contract=off", "probe.c", "api/consumer.c",
         "api/shared.c", "-o", "probe", cwd=d)
     run("./probe", cwd=d)
-    run(laser, "test", "native.lsrk", cwd=d)
+    from test_report import checked
+    checked(run, laser, "native.lsrk", cwd=d)
     cases = {name: ("check", name + ".lsrk") for name in
              ("argument", "change", "result", "layout", "metric", "boolean", "sum_use")}
     cases["owned"] = ("build", "owned.lsrk", "--owner", "Example", "--lean", "--release", "--emit-abi", "own")

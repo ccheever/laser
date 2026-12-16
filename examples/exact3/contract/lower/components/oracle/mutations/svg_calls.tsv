@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+svg_calls.lsrk	9	1	or	and	refused	8	if nodes.len%6!=0 or replies.len!=nodes.len/6: return 5
+svg_calls.lsrk	9	1	nodes.len%6!=0 or replies.len!=nodes.len/6	false	refused	16	if nodes.len%6!=0 or replies.len!=nodes.len/6: return 5
+svg_calls.lsrk	9	1	nodes.len%6!=0 or replies.len!=nodes.len/6	true	refused	12	if nodes.len%6!=0 or replies.len!=nodes.len/6: return 5
+svg_calls.lsrk	9	1	!=	==	refused	5	if nodes.len%6!=0 or replies.len!=nodes.len/6: return 5
+svg_calls.lsrk	9	1	!=	==	refused	10	if nodes.len%6!=0 or replies.len!=nodes.len/6: return 5
+svg_calls.lsrk	9	3	6	5	refused	15	if nodes.len%6!=0 or replies.len!=nodes.len/6: return 5
+svg_calls.lsrk	9	3	0	1	refused	9	if nodes.len%6!=0 or replies.len!=nodes.len/6: return 5
+svg_calls.lsrk	9	3	6	5	refused	6	if nodes.len%6!=0 or replies.len!=nodes.len/6: return 5
+svg_calls.lsrk	9	3	5	6	refused	10	if nodes.len%6!=0 or replies.len!=nodes.len/6: return 5
+svg_calls.lsrk	9	3	5	4	refused	10	if nodes.len%6!=0 or replies.len!=nodes.len/6: return 5
+svg_calls.lsrk	9	3	6	7	refused	9	if nodes.len%6!=0 or replies.len!=nodes.len/6: return 5
+svg_calls.lsrk	9	3	6	7	refused	22	if nodes.len%6!=0 or replies.len!=nodes.len/6: return 5
+svg_calls.lsrk	10	1	==	!=	refused	8	if (definition==CL_NONE)!=(instance==CL_NONE): return 5
+svg_calls.lsrk	10	1	==	!=	refused	11	if (definition==CL_NONE)!=(instance==CL_NONE): return 5
+svg_calls.lsrk	10	1	(definition==CL_NONE)!=(instance==CL_NONE)	false	refused	5	if (definition==CL_NONE)!=(instance==CL_NONE): return 5
+svg_calls.lsrk	10	1	(definition==CL_NONE)!=(instance==CL_NONE)	true	refused	17	if (definition==CL_NONE)!=(instance==CL_NONE): return 5
+svg_calls.lsrk	10	1	!=	==	refused	10	if (definition==CL_NONE)!=(instance==CL_NONE): return 5
+svg_calls.lsrk	10	3	5	6	refused	14	if (definition==CL_NONE)!=(instance==CL_NONE): return 5
+svg_calls.lsrk	10	3	5	4	refused	7	if (definition==CL_NONE)!=(instance==CL_NONE): return 5
+svg_calls.lsrk	12	1	definition!=CL_NONE	true	refused	23	if definition!=CL_NONE: count=0
+svg_calls.lsrk	12	1	!=	==	refused	9	if definition!=CL_NONE: count=0
+svg_calls.lsrk	12	1	definition!=CL_NONE	false	refused	11	if definition!=CL_NONE: count=0
+svg_calls.lsrk	12	3	0	1	refused	10	if definition!=CL_NONE: count=0
+svg_calls.lsrk	13	1	<	<=	refused	1	for i in 0..<replies.len:
+svg_calls.lsrk	14	1	replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2)	false	refused	11	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	1	replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2)	true	refused	17	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	1	>	>=	refused	13	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	1	!=	==	refused	11	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	1	and	or	refused	14	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	1	!=	==	refused	19	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	1	or	and	refused	12	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	3	6	5	refused	12	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	3	5	6	refused	13	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	3	2	1	refused	6	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	3	0	1	refused	11	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	3	5	4	refused	13	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	3	2	3	refused	11	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	3	6	7	refused	8	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	3	6	5	refused	9	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+svg_calls.lsrk	14	3	6	7	refused	6	if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5

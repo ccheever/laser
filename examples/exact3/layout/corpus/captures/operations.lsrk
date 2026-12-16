@@ -1,0 +1,105 @@
+from "shared.lsrk" import LcRequest, LcCompletion
+from "session.lsrk" import lc_browser_session, lc_browser_send, lc_browser_stop, lc_browser_ack
+from "files.lsrk" import lc_atomic_write, lc_file_complete
+
+// Scalar ABI for the shared request record, preserving the full job
+// and sequence number. Only this module advances a live request.
+fn lcc_publish(req: LcRequest, edit state: Slice[u64]) -> u32:
+	state[0]=req.job
+	state[1]=req.sequence
+	state[2]=as_u64(req.op)
+	state[3]=as_u64(req.first)
+	state[4]=as_u64(req.count)
+	state[5]=as_u64(req.expected)
+	return req.op
+
+fn lcc_request(state: Slice[u64]) -> LcRequest:
+	return LcRequest(job: state[0], sequence: state[1], op: as_u32(state[2]), first: as_u32(state[3]), count: as_u32(state[4]), expected: as_u32(state[5]))
+
+@export_abi
+pub fn lc_browser_start_for(job: u64, corpus: u32, edit state: Slice[u64], edit script: Slice[u8]) -> i64:
+	facets fuel
+	if corpus>=14: return -2
+	if state.len<6: return -1
+	let _=lcc_publish(req: lc_browser_session(job), edit state:)
+	if lc_ranges_captures_column_fragments(corpus): return lc_ranges_copy(s: b"src/browser-columns.mjs", edit dst: script)
+	if lc_ranges_current(corpus): return lc_ranges_copy(s: b"src/browser.mjs", edit dst: script)
+	return lc_ranges_copy(s: b"src/browser-v2.mjs", edit dst: script)
+
+@export_abi
+pub fn lc_browser_line(s: Slice[u8]) -> i64:
+	facets fuel
+	if s.len==0: return -3
+	var at: u32=0
+	var end: u32=0
+	while at<s.len:
+		let scalar=base_scalar(s:, at:)
+		if as_u32(scalar)==0xffffffff: return -2
+		at=as_u32(scalar>>32)
+		if not base_whitespace(as_u32(scalar)): end=at
+	return as_i64(end)
+
+@export_abi
+pub fn lc_browser_ready(corpus: u32, startup, observation: Slice[u8]) -> bool:
+	facets fuel
+	if corpus>=14: return false
+	if corpus==0: return startup.len==5 and startup.eq_at(0, b"ready")
+	let n=lc_browser_line(observation)
+	return n==as_i64(startup.len) and observation.eq_at(0, startup)
+
+@export_abi
+pub fn lc_browser_submit(edit state: Slice[u64], count: u32, stop: bool) -> u32:
+	if state.len<6: return 255
+	var req=lcc_request(state)
+	if stop:
+		if not lc_browser_stop(edit req:): return 255
+	else:
+		if not lc_browser_send(edit req:, first: 0, count:, limit: count): return 255
+	return lcc_publish(req:, edit state:)
+
+@export_abi
+pub fn lc_captures_atomic_write(job: u64, n: u32, edit state: Slice[u64]) -> u32:
+	if state.len<6: return 255
+	return lcc_publish(req: lc_atomic_write(job:, first: 0, n:, bytes: n), edit state:)
+
+@export_abi
+pub fn lc_captures_load(job: u64, edit state: Slice[u64]) -> u32:
+	if state.len<6: return 255
+	return lcc_publish(req: LcRequest(job:, sequence: 0, op: 5, first: 0, count: 2, expected: 0), edit state:)
+
+@export_abi
+pub fn lc_captures_reply(edit state: Slice[u64], job, sequence: u64, status: u32) -> u32:
+	if state.len<6: return 255
+	var req=lcc_request(state)
+	let reply=LcCompletion(job:, sequence:, status:, first: 0, count: 0)
+	if req.op==5:
+		if req.job!=job or req.sequence!=sequence or sequence>=2: return 255
+		req.sequence+=1
+		req.expected=status
+		req.first+=1
+		if status!=0 or req.first==2: req.op=8
+	else:
+		if req.op>=10:
+			if not lc_file_complete(edit r: req, reply:): return 255
+		else:
+			if not lc_browser_ack(edit req:, reply:): return 255
+	return lcc_publish(req:, edit state:)
+
+@export_abi
+pub fn lc_captures_temporary(path: Slice[u8], pid: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(path)!=as_u64(path.len): return -2
+	var end=path.len
+	while end>0 and path[end-1]==47: end-=1
+	var start=end
+	while start>0 and path[start-1]!=47: start-=1
+	if start==end or (end-start==1 and path[start]==46) or (end-start==2 and path.eq_at(start,b"..")):
+		return lc_ranges_copy(s: path, edit dst:)
+	var cut=end
+	for i in start+1..<end:
+		if path[i]==46: cut=i
+	var buf: FixedArray[u32, 2]=fixed_new()
+	let _=lcc_push(edit dst:, edit pos: buf.as_mut_slice(), s: path.take(cut))
+	let _=lcc_push(edit dst:, edit pos: buf.as_mut_slice(), s: b".tmp-")
+	let _=lcc_num(edit dst:, edit pos: buf.as_mut_slice(), n: as_u64(pid))
+	return lcc_status(buf.as_slice())

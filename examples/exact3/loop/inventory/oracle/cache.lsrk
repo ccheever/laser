@@ -1,0 +1,145 @@
+fn lo_inventory_check_cache(src: Slice[u8], status, cursor: u32, message: Slice[u8], line,col: u64) -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,512]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	if lo_inventory_cache(status:,path:b"holder.json",src:,message:,cursor:,edit result:r.as_mut_slice(),edit text:text.as_mut_slice())!=status: return false
+	if status==0: return r[1]==0 and r[3]==0
+	if r[0]!=0 or r[1]!=11 or r[2]!=11 or r[3]!=as_u64(message.len): return false
+	return r[4]==line and r[5]==col and text.as_slice().eq_at(0,b"holder.json") and text.as_slice().eq_at(11,message)
+
+pub fn test_lo_inventory_cache_missing() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,1]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	if lo_inventory_cache(status:1,path:b"a",src:b"",message:b"",cursor:0,edit result:r.as_mut_slice(),edit text:text.as_mut_slice())!=1: return false
+	if lo_inventory_cache(status:3,path:b"a",src:b"",message:b"x",cursor:0,edit result:r.as_mut_slice(),edit text:text.as_mut_slice())!=4: return false
+	return lo_inventory_cache(status:2,path:b"a",src:b"",message:b"",cursor:0,edit result:r.as_mut_slice(),edit text:text.as_mut_slice())==2
+
+pub fn test_lo_inventory_cache_io() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,1]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	if lo_inventory_cache(status:5,path:b"",src:b"",message:b"",cursor:0,edit result:r.as_mut_slice(),edit text:text.as_mut_slice())!=4: return false
+	if lo_inventory_cache(status:2,path:b"",src:b"",message:b"",cursor:0,edit result:r.as_mut_slice(),edit text:text.as_mut_slice())!=2: return false
+	return r[4]==0 and r[5]==0
+
+fn lo_inventory_write_mode(fail_at, cancel: u64, visitor: bool, wire: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var bytes: FixedArray[u8,64]=fixed_new()
+	var op=lo_inventory_step(action:0,operation:6,input:wire,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())
+	var live=false
+	var calls: u64=0
+	while op!=0:
+		calls+=1
+		if calls>5: return false
+		if op==2:
+			if live or calls!=1: return false
+			if fail_at!=2: live=true
+		else:
+			if not live or s[2]!=87 or s[3]!=1: return false
+			if (op==4 and visitor) or (op==20 and not visitor): return false
+			if op==4 and (calls!=2 or s[7]!=1 or s[8]!=2): return false
+			if op==10 and calls!=3: return false
+			if op==8:
+				if calls!=4: return false
+				if fail_at!=8: live=false
+			if op==5: live=false
+		r[0]=s[1]
+		r[1]=87
+		r[2]=0
+		r[3]=s[2]
+		r[4]=s[3]
+		r[5]=0
+		if fail_at==as_u64(op) or op==5:
+			r[2]=1
+			bytes[as_u32(s[9])]=as_u8(op)
+			r[5]=1
+		var action: u32=1
+		if cancel==as_u64(op): action=2
+		op=lo_inventory_step(action:,operation:6,input:wire,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())
+	if live or s[13]!=calls: return false
+	if fail_at!=0: return s[11]==1 and s[10]==1 and as_u64(bytes[as_u32(s[9])])==fail_at
+	if cancel!=0 and cancel!=8: return s[11]==2 and s[12]==0
+	return s[11]==0 and s[12]==2 and s[25]==2 and calls==4
+
+pub fn test_lo_inventory_cache_cleanup() -> bool:
+	facets no_gc, fuel
+	let ops=b"\x02\x04\x0a\x08"
+	for i in 0..<4:
+		if not lo_inventory_write_trace(fail_at:as_u64(ops[i]),cancel:0): return false
+		if not lo_inventory_write_trace(fail_at:0,cancel:as_u64(ops[i])): return false
+	return lo_inventory_write_trace(fail_at:0,cancel:0)
+
+pub fn test_lo_inventory_cache_read() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	let input=b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00a"
+	if lo_inventory_step(action:0,operation:6,input:,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())!=3: return false
+	r[0]=1
+	r[2]=2
+	r[4]=1
+	let _=lo_inventory_step(action:1,operation:6,input:,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())
+	return s[25]==1 and s[11]==0
+
+pub fn test_lo_inventory_cache_exact() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	let input=b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00a"
+	if lo_inventory_step(action:0,operation:6,input:,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice().take_mut(0),reply:r.as_slice())!=1: return false
+	r[0]=1
+	r[4]=1
+	return lo_inventory_step(action:1,operation:6,input:,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())==3
+
+fn lo_inventory_write_trace(fail_at, cancel: u64) -> bool:
+	facets no_gc, fuel
+	let input=b"\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00a{}"
+	return lo_inventory_write_mode(fail_at:,cancel:,visitor:false,wire:input)
+
+pub fn test_lo_inventory_cache_visitor() -> bool:
+	facets no_gc, fuel
+	let typed=b"\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00a"
+	return lo_inventory_write_mode(fail_at:20,cancel:0,visitor:true,wire:typed) and lo_inventory_write_mode(fail_at:0,cancel:20,visitor:true,wire:typed)
+
+fn lo_inventory_read_visit(denied, cancel, expected: u64) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var bytes: FixedArray[u8,16]=fixed_new()
+	let input=b"\x03\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00a"
+	var op=lo_inventory_step(action:0,operation:6,input:,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())
+	if op!=3: return false
+	while op!=0:
+		if s[1]>2: return false
+		if op==20 and (s[4]!=67 or s[7]!=1 or s[8]!=1 or bytes[1]!=65): return false
+		r[0]=s[1]
+		r[3]=s[2]
+		r[4]=s[3]
+		r[5]=0
+		if op==3 or as_u64(op)==denied:
+			bytes[as_u32(s[9])]=65
+			r[5]=1
+		if denied==as_u64(op): r[2]=1
+		if denied==2: r[2]=2
+		var action: u32=1
+		if cancel==as_u64(op): action=2
+		op=lo_inventory_step(action:,operation:6,input:,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())
+	if cancel!=0: return s[11]==2
+	if s[25]!=expected: return false
+	if denied==0: return s[13]==2 and s[11]==0 and s[9]==1 and s[10]==1
+	if denied==2: return s[13]==1 and s[11]==0
+	return s[11]==1 and s[10]==1 and s[9]==s[13]
+
+pub fn test_lo_inventory_read_visitor() -> bool:
+	facets no_gc, fuel
+	if not lo_inventory_read_visit(denied:0,cancel:0,expected:0): return false
+	if not lo_inventory_read_visit(denied:0,cancel:3,expected:0): return false
+	if not lo_inventory_read_visit(denied:0,cancel:20,expected:0): return false
+	if not lo_inventory_read_visit(denied:2,cancel:0,expected:1): return false
+	if not lo_inventory_read_visit(denied:3,cancel:0,expected:2): return false
+	return lo_inventory_read_visit(denied:20,cancel:0,expected:3)

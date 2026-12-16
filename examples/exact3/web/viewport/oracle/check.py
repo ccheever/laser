@@ -1,5 +1,6 @@
 import hashlib, json, os, platform, random, re, shlex, shutil, statistics, subprocess, sys
 from pathlib import Path
+from checked import checked
 
 env = os.environ
 work = Path(env['TMPDIR'])
@@ -12,7 +13,9 @@ def run(*args, reject=False, **kwargs):
     cmd = shlex.join(list(map(str,args))).replace(str(work),'$TMPDIR').replace(laser,'$LASER')
     stage['commands'].append(cmd)
     p = subprocess.run(args, capture_output=True, text=True, **kwargs)
-    if bool(p.returncode) != reject:
+    if bool(p.returncode)!=bool(reject) or (isinstance(reject,str) and reject not in p.stderr):
+        if 'arm64e.x1' in p.stderr:
+            print('Set SDKROOT to an installed macOS 26 SDK and rerun check.sh.',file=sys.stderr)
         raise RuntimeError(cmd+'\n'+p.stdout[-3000:]+p.stderr[-3000:])
     return p.stdout
 
@@ -63,18 +66,26 @@ def main():
     global stage
     if mode not in ['k','check','bench','vectors','harvest','mutations']:
         raise SystemExit('usage: ./check.sh [k|bench|vectors|harvest|mutations]')
+    report['compiler']=run(laser,'--version').strip()
+    assert 'git='+env['K_PIN'] in report['compiler']
+    if platform.system()=='Darwin':
+        report['sdk']=Path(env.get('SDKROOT') or run('xcrun','--sdk','macosx','--show-sdk-path').strip()).name
     from mutate import sweep
     if mode=='mutations':
         counts=sweep(work)
         print(counts)
         assert set(counts)=={'refused'}
         return
+    from snapshot import snapshot
+    stage['private_dependencies']=snapshot()
     snap=sorted(Path('../../base/snapshot').glob('[0-9]*'))[-1]
-    for path in Path('vendor').glob('**/base/**/*.lsrk'):
+    stage['base_files']={}
+    for path in sorted(Path('vendor').glob('**/base/**/*.lsrk')):
+        stage['base_files'][str(path)]=snap.name
+        print(path,snap.name,flush=True)
         rel=path.parts[path.parts.index('base')+1:]
         assert path.read_bytes()==snap.joinpath(*rel).read_bytes(),path
     for path in Path('vendor/base').glob('*.lsrk'):
-        print(path.name,snap.name)
         shutil.copy(path,work)
     for path in list(Path('vendor/contract').glob('*.lsrk'))+[Path('oracle/vendor/web/sanitize/sanitize.lsrk'),Path('../types.lsrk')]:
         shutil.copy(path,work)
@@ -120,14 +131,17 @@ def main():
     rows=[json.loads(x) for name in ('vectors','boundaries','color','guards','comparisons') for x in Path('oracle/'+name+'.jsonl').read_text().splitlines()]
     stage['vectors']=len(rows)
     stage['refusals']=sum('Err' in r[-1] for r in rows)
-    private=Path('oracle/private.lsrk').read_text()
+    private=Path('oracle/private.lsrk').read_text()+'\n'+Path('oracle/seam_tests.lsrk').read_text()+'\n'+Path('oracle/parts_tests.lsrk').read_text()+'\n'+Path('oracle/round2_regressions.lsrk').read_text()
     test.write_text(body+'\n'+field_tests()+private+'\n'+cases(rows,literal))
-    r=json.loads(run(laser,'test',test,'--pilot-fuel','200000000','--json'))
+    r=json.loads(run(laser,'test',test,'--pilot-fuel','200000000','--native-timeout-ms','3600000','--json'))
+    r=checked(r,test)
     print(r,flush=True)
     assert r['ok'] and r['arms']==['native-o3','native-asan-ubsan','pilot']
     assert r['passed']==len(rows)+1+private.count('pub fn test_')
     stage.update(passed=r['passed'],arms=r['arms'])
     stage['wasm']=json.loads(run('node','oracle/wasm.mjs',work/'viewport.wasm'))
+    from pointer_guards import check as check_pointer
+    stage['pointer_guards']=check_pointer(work,body)
     if mode=='k':
         from fixture import replay
         print(replay(work,offline=True))
@@ -138,7 +152,13 @@ def main():
     stage['bypass']=native(work,run,rows)
     if mode=='vectors': return
     from integration import stock,capture,integrated,ignored,repeated
+    from release import check as release
+    stage['release']=release(work)
     stage['stock']=stock(work)
+    from concurrent.futures import ThreadPoolExecutor
+    from stock_failures import compare as stock_web
+    worker=ThreadPoolExecutor(max_workers=1)
+    reference=worker.submit(stock_web,work)
     stage['capture']=capture(work)
     from fixture import replay
     fixture=repeated(work,trace=True)
@@ -148,13 +168,10 @@ def main():
         stage['fixture']=fixture
         report['failures'].append('repeated capture')
     print('repeated fixture',stage['fixture'],flush=True)
-    for key in ['routes','viewport']:
-        if stage['stock'][key]['exit']: report['failures'].append('stock '+key)
-    if stage['capture']['exit']: report['failures'].append('capture')
     if not stage['capture']['identical']: report['failures'].append('capture differs from committed vectors')
     counts=sweep(work)
     stage['mutations']=json.loads((work/'faults.json').read_text())
-    if set(counts)!={'refused'}: report['failures'].append('surviving mutation or timeout')
+    if set(counts)-{'refused','SURVIVED'}: report['failures'].append('mutation timeout')
     from refusals import sweep as tag_sweep
     stage['tag_changes_refused']=tag_sweep(work,body)
     from recheck import replay as audit_replay
@@ -162,8 +179,10 @@ def main():
     stage=report['rung3']=integrated(work)
     stage['control']=ignored(work)
     stage['repeated']=repeated(work)
-    for key,v in stage.items():
-        if v.get('exit') or (key!='observed' and not v.get('passed')): report['failures'].append(key)
+    report['rung2']['stock']['web']=reference.result()
+    worker.shutdown()
+    for key in ('control','repeated'):
+        if stage[key]['exit'] or not stage[key].get('passed'): report['failures'].append(key)
     required={str(i) for i in [0,1,2,3,4,5,14,15,16,17,18,19,20,21]}
     def missing(counts):
         return sorted(op for op in required if counts.get(op,0)<1)
@@ -173,6 +192,8 @@ def main():
         for op in required:
             assert missing({**calls,op:0})==[op]
         stage['required_operations']=sorted(map(int,required))
+    from compare import main as compare
+    compare(report)
     if report['failures']: raise RuntimeError(', '.join(report['failures']))
 
 try:

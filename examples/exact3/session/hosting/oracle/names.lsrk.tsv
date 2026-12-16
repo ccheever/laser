@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+names.lsrk	13	1	>	>=	refused	4	if first>=end or end>keys.len: return 18446744073709551615
+names.lsrk	16	1	<	<=	refused	5	while i<count and i<name.len and keys[first+i]==name[i]:
+names.lsrk	18	1	==	!=	refused	5	if i==count and i==name.len: return 4294967296+as_u64(mid)
+names.lsrk	19	1	<	<=	refused	5	if i==count or (i<name.len and keys[first+i]<name[i]):
+names.lsrk	19	1	and	or	refused	4	if i==count or (i<name.len and keys[first+i]<name[i]):
+names.lsrk	29	1	==	!=	refused	4	if at>count or count>=ends.len or name.len==0: return false
+names.lsrk	29	1	false	true	refused	4	if at>count or count>=ends.len or name.len==0: return false
+names.lsrk	29	1	>	>=	refused	4	if at>count or count>=ends.len or name.len==0: return false
+names.lsrk	29	1	or	and	refused	4	if at>count or count>=ends.len or name.len==0: return false
+names.lsrk	34	1	>	>=	refused	4	if first>used or used>keys.len or name.len>keys.len-used: return false
+names.lsrk	34	1	>	>=	SURVIVED	5	if first>used or used>keys.len or name.len>keys.len-used: return false
+names.lsrk	41	1	>	>=	refused	3	while i>at:
+names.lsrk	45	1	true	false	refused	4	return true
+names.lsrk	54	1	>	>=	refused	4	if first>=end or end>used or used>keys.len: return 0
+names.lsrk	54	1	first>=end or end>used or used>keys.len	true	refused	3	if first>=end or end>used or used>keys.len: return 0
+names.lsrk	57	1	<	<=	refused	0	for i in at+1..<ends.len: ends[i-1]=ends[i]-size

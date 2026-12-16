@@ -1,4 +1,5 @@
 """Check the real native resource writer on either side of its u32 limit."""
+from stage import stage
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,7 @@ assert source.count(guard) == 1
 with tempfile.TemporaryDirectory(dir=parent) as tmp:
     env["TMPDIR"] = tmp
     os.chdir(tmp)
+    stage(root,Path.cwd())
     shutil.copyfile(root/"view_index.lsrk",Path.cwd()/"view_index.lsrk")
     shutil.copyfile(root/"vendor/base/text.lsrk", "text.lsrk")
     results = {}

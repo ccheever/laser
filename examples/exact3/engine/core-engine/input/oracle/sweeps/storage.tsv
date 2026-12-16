@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+storage.lsrk	10	1	index==4294967295	true	refused	8	if index==4294967295: return 0
+storage.lsrk	10	1	index==4294967295	false	refused	5	if index==4294967295: return 0
+storage.lsrk	28	1	>	>=	refused	7	if services.len!=0 or data>1: return false
+storage.lsrk	28	1	!=	==	refused	8	if services.len!=0 or data>1: return false
+storage.lsrk	28	1	or	and	refused	6	if services.len!=0 or data>1: return false
+storage.lsrk	28	1	services.len!=0 or data>1	false	refused	8	if services.len!=0 or data>1: return false
+storage.lsrk	28	1	false	true	refused	7	if services.len!=0 or data>1: return false
+storage.lsrk	36	1	generation!=view.generation	true	refused	4	if generation!=view.generation: return 0
+storage.lsrk	39	1	id==0	true	refused	5	if id==0: return 0
+storage.lsrk	41	1	==	!=	refused	7	if outcome==2:
+storage.lsrk	47	1	>	>=	refused	7	if projections.len>view.last: projections.pop()
+storage.lsrk	47	1	projections.len>view.last	false	refused	7	if projections.len>view.last: projections.pop()
+storage.lsrk	55	1	and	or	refused	6	return generation==view.generation and handle==view.numbers and ce_projection_active(view:,edit loans:projections)
+storage.lsrk	55	1	==	!=	refused	7	return generation==view.generation and handle==view.numbers and ce_projection_active(view:,edit loans:projections)
+storage.lsrk	55	1	and	or	refused	9	return generation==view.generation and handle==view.numbers and ce_projection_active(view:,edit loans:projections)
+storage.lsrk	58	1	==	!=	refused	7	if shown.len==0: return shown.push(ce_shown_new(snapshot:1,fold:))
+storage.lsrk	58	1	shown.len==0	false	refused	9	if shown.len==0: return shown.push(ce_shown_new(snapshot:1,fold:))
+storage.lsrk	59	1	not fold	true	refused	10	if not fold: return false
+storage.lsrk	59	1	not fold	false	refused	11	if not fold: return false
+storage.lsrk	63	1	true	false	refused	6	return true
+storage.lsrk	71	1	not	(removed)	refused	7	if not ce_shown_append(edit shown:state,edit parts:,part:): return 0
+storage.lsrk	71	1	not ce_shown_append(edit shown:state,edit parts:,part:)	true	refused	8	if not ce_shown_append(edit shown:state,edit parts:,part:): return 0
+storage.lsrk	71	1	not ce_shown_append(edit shown:state,edit parts:,part:)	false	refused	6	if not ce_shown_append(edit shown:state,edit parts:,part:): return 0
+storage.lsrk	83	1	false	true	refused	6	if not ce_cover_save(edit cache:,edit held:covered,words:): return false
+storage.lsrk	85	1	true	false	refused	6	return true
+storage.lsrk	97	1	false	true	refused	7	if stores.len!=0: return false
+storage.lsrk	97	1	stores.len!=0	true	refused	8	if stores.len!=0: return false
+storage.lsrk	103	1	not ce_turn_append(edit store:,edit rows:turns,handle:ce_input_turn_handle(index:))	true	refused	8	if not ce_turn_append(edit store:,edit rows:turns,handle:ce_input_turn_handle(index:)): return 0
+storage.lsrk	114	1	suffix.count==0	false	refused	6	if suffix.count==0: return store.count
+storage.lsrk	120	1	n>released.len	false	refused	4	if n>released.len: return n
+storage.lsrk	129	1	not ok	true	refused	8	if not ok: return ok
+storage.lsrk	130	1	<	<=	refused	1	for i in 0..<items.len: dialogs[i]=items[i]
+storage.lsrk	131	1	==	!=	refused	8	if flights.len==0: return flights.push(stamp)
+storage.lsrk	131	1	flights.len==0	false	refused	10	if flights.len==0: return flights.push(stamp)
+storage.lsrk	133	1	true	false	refused	9	return true
+storage.lsrk	138	1	(dialogs.at(i)>>32)==1	false	refused	8	if (dialogs.at(i)>>32)==1: return true
+storage.lsrk	138	1	==	!=	refused	7	if (dialogs.at(i)>>32)==1: return true
+storage.lsrk	138	1	(dialogs.at(i)>>32)==1	true	refused	10	if (dialogs.at(i)>>32)==1: return true
+storage.lsrk	142	1	flights.len==0	true	refused	8	if flights.len==0: return 0
+storage.lsrk	142	1	==	!=	refused	7	if flights.len==0: return 0

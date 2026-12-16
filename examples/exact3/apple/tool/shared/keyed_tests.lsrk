@@ -1,0 +1,37 @@
+from "config_keys.lsrk" import AtConfigKey, at_config_normal, at_config_find, at_config_watch, at_config_unkeyed
+
+@export_abi
+pub fn test_at_config_normal() -> bool:
+	let none: u32=4294967295
+	let last: u32=4294967294
+	let missing=at_config_normal(path: last, parent: none, canonical: 0, name: 0)
+	if missing.directory!=none or missing.name!=last: return false
+	let root=at_config_normal(path: 0, parent: 0, canonical: 2, name: none)
+	if root.directory!=none or root.name!=0: return false
+	let fallback=at_config_normal(path: 1, parent: last, canonical: none, name: last)
+	if fallback.directory!=last or fallback.name!=last: return false
+	let known=at_config_normal(path: 2, parent: 1, canonical: last, name: 0)
+	return known.directory==last and known.name==0
+
+@export_abi
+pub fn test_at_config_order() -> bool:
+	facets fuel
+	var keys: Arena[AtConfigKey]=arena_new(0)
+	var loaded: Arena[AtConfigKey]=arena_new(0)
+	let none: u32=4294967295
+	let a=at_config_normal(path: 10, parent: 1, canonical: 2, name: 3)
+	let alias=at_config_normal(path: 11, parent: 2, canonical: none, name: 3)
+	let b=at_config_normal(path: 12, parent: 1, canonical: 2, name: 4)
+	let c=at_config_normal(path: 13, parent: 9, canonical: 9, name: 3)
+	if not at_config_watch(edit keys:, item: c, present: false) or keys.len!=0: return false
+	if not at_config_watch(edit keys:, item: a, present: true): return false
+	if not at_config_watch(edit keys:, item: alias, present: true) or keys.len!=1: return false
+	if at_config_find(keys:, item: alias)!=0: return false
+	if at_config_find(keys:, item: b)!=none or at_config_find(keys:, item: c)!=none: return false
+	if at_config_unkeyed(keys:, loaded:)!=none: return false
+	if not loaded.push(alias) or at_config_unkeyed(keys:, loaded:)!=none: return false
+	if not loaded.push(b) or not loaded.push(c): return false
+	if at_config_unkeyed(keys:, loaded:)!=1: return false
+	if not at_config_watch(edit keys:, item: b, present: true) or at_config_unkeyed(keys:, loaded:)!=2: return false
+	if not at_config_watch(edit keys:, item: c, present: true): return false
+	return keys.len==3 and at_config_unkeyed(keys:, loaded:)==none

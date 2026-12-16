@@ -1,0 +1,9 @@
+const SW_VERSION: u32=4
+const SW_UNSUPPORTED: u32=65536
+const SW_BAD_LENGTH: u32=131083
+
+@export_abi
+pub fn sw_slots_length(length: u64) -> u32:
+	if length==24576: return SW_UNSUPPORTED+SW_VERSION
+	if length!=28672: return SW_BAD_LENGTH
+	return 0

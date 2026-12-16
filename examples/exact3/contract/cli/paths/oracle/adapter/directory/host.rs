@@ -50,11 +50,7 @@ fn effect(
             21 => {
                 assert!(stream.is_null());
                 *stream = libc::fdopendir(fd);
-                if stream.is_null() {
-                    -1
-                } else {
-                    0
-                }
+                if stream.is_null() { -1 } else { 0 }
             }
             12 => {
                 assert!(!stream.is_null());
@@ -65,11 +61,7 @@ fn effect(
                 *errno = 0;
                 let entry = libc::readdir(*stream);
                 if entry.is_null() {
-                    if *errno != 0 {
-                        -1
-                    } else {
-                        0
-                    }
+                    if *errno != 0 { -1 } else { 0 }
                 } else {
                     let name = CStr::from_ptr((*entry).d_name.as_ptr()).to_bytes();
                     bytes[a..a + b][..name.len()].copy_from_slice(name);
@@ -144,7 +136,11 @@ pub fn run(
         let row = effect(&mut stream, q, bytes, callback);
         if let Some(t) = trace.as_mut() {
             // Mark reads into the reusable inventory window for replay.
-            let tag = if q.op == 8 && q.c == 1 { 24 } else { q.op as u8 };
+            let tag = if q.op == 8 && q.c == 1 {
+                24
+            } else {
+                q.op as u8
+            };
             t.write_all(&[tag]).unwrap();
             for x in row {
                 t.write_all(&x.to_le_bytes()).unwrap();
@@ -155,34 +151,53 @@ pub fn run(
                     .unwrap();
             }
         }
-        log.extend_from_slice(&row);
-        if matches!(q.op, 8 | 12) {
-            let next = ffi::fs_pump(&q, row[0] as u32, row[1] as u32, bytes).expect("K pump");
-            if next.op != 0 {
-                pending = Some(next);
-            }
+        log.resize(log.len() + row.len(), 0);
+        let next = ffi::fs_complete(&q, &row, &mut log, bytes).expect("K completion");
+        if next.op != 0 {
+            pending = Some(next);
         }
     }
 }
 
-// Render the standard io::Error envelope. K chooses the label, error
-// category, line and column. No Rust JSON reader is linked here.
-struct JsonError(String, u32, u32);
+// Forward the two K spellings through the std::error::Error interface.
+struct JsonError(String, String);
 impl std::fmt::Debug for JsonError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "Error({:?}, line: {}, column: {})",
-            self.0, self.1, self.2
-        )
+        f.write_str(&self.0)
     }
 }
 impl std::fmt::Display for JsonError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} at line {} column {}", self.0, self.1, self.2)
+        f.write_str(&self.1)
     }
 }
 impl std::error::Error for JsonError {}
+
+fn terminal(q: FsIo, message: &[u8]) -> io::Error {
+    let mut buf = vec![0; 256];
+    loop {
+        let reply = ffi::fs_terminal(q.err, q.detail, q.c, q.d, message, &mut buf)
+            .expect("K terminal diagnostic");
+        if reply.op == 1 {
+            buf.resize(reply.a as usize, 0);
+            continue;
+        }
+        assert_eq!(reply.err, 0);
+        let text = |p: u32, n: u32| {
+            std::str::from_utf8(&buf[p as usize..][..n as usize])
+                .unwrap()
+                .to_owned()
+        };
+        let debug = text(reply.a, reply.b);
+        let kind = match reply.detail {
+            0 => return io::Error::other(debug),
+            1 => io::ErrorKind::UnexpectedEof,
+            2 => io::ErrorKind::InvalidData,
+            _ => unreachable!(),
+        };
+        return io::Error::new(kind, JsonError(debug, text(reply.c, reply.d)));
+    }
+}
 
 #[derive(Default)]
 pub struct Session {
@@ -207,21 +222,13 @@ impl Session {
             },
             &mut |_, _| unreachable!(),
         );
-        if q.err != 0 && q.b != 0 {
-            let msg = &self.buf[q.a as usize..][..q.b as usize];
-            let text = std::str::from_utf8(msg).unwrap().to_owned();
-            if q.err == 10002 {
-                let kind = if q.detail <= 19 {
-                    io::ErrorKind::UnexpectedEof
-                } else {
-                    io::ErrorKind::InvalidData
-                };
-                return Err(io::Error::new(kind, JsonError(text, q.c, q.d)));
-            }
-            return Err(io::Error::other(text));
-        }
         if q.err != 0 {
-            return Err(io::Error::other(format!("invalid request ({})", q.err)));
+            let message = if q.b == 0 {
+                &[]
+            } else {
+                &self.buf[q.a as usize..][..q.b as usize]
+            };
+            return Err(terminal(q, message));
         }
         Ok(&self.buf[q.a as usize..][..q.b as usize])
     }

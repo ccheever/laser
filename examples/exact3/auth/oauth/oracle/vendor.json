@@ -1,38 +1,38 @@
 {
   "vendor/base/codec.lsrk": {
-    "origin": "base/snapshot/006/codec.lsrk",
+    "origin": "base/snapshot/007/codec.lsrk",
     "sha256": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f"
   },
   "vendor/base/digest.lsrk": {
-    "origin": "base/snapshot/006/digest.lsrk",
+    "origin": "base/snapshot/007/digest.lsrk",
     "sha256": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa"
   },
   "vendor/base/fields.lsrk": {
-    "origin": "base/snapshot/006/fields.lsrk",
+    "origin": "base/snapshot/007/fields.lsrk",
     "sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
   },
   "vendor/base/ignore.lsrk": {
-    "origin": "base/snapshot/006/ignore.lsrk",
+    "origin": "base/snapshot/007/ignore.lsrk",
     "sha256": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba"
   },
   "vendor/base/json.lsrk": {
-    "origin": "base/snapshot/006/json.lsrk",
+    "origin": "base/snapshot/007/json.lsrk",
     "sha256": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2"
   },
   "vendor/base/number.lsrk": {
-    "origin": "base/snapshot/006/number.lsrk",
+    "origin": "base/snapshot/007/number.lsrk",
     "sha256": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee"
   },
   "vendor/base/pull.lsrk": {
-    "origin": "base/snapshot/006/pull.lsrk",
+    "origin": "base/snapshot/007/pull.lsrk",
     "sha256": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595"
   },
   "vendor/base/radix.lsrk": {
-    "origin": "base/snapshot/006/radix.lsrk",
+    "origin": "base/snapshot/007/radix.lsrk",
     "sha256": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a"
   },
   "vendor/base/text.lsrk": {
-    "origin": "base/snapshot/006/text.lsrk",
+    "origin": "base/snapshot/007/text.lsrk",
     "sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
   },
   "vendor/grants/codec.lsrk": {
@@ -57,7 +57,8 @@
   },
   "vendor/secrets/lib.lsrk": {
     "origin": "secrets/lib.lsrk",
-    "sha256": "ac7b234fe97794c51e32a6548da5fd45982b68a7d562401f6b2cf11cee02f708"
+    "sha256": "ac7b234fe97794c51e32a6548da5fd45982b68a7d562401f6b2cf11cee02f708",
+    "revision": "49a000de2e3b46af4eb662ebf478368514d91a11"
   },
   "vendor/secrets/local.lsrk": {
     "origin": "grants/local.lsrk",

@@ -1,0 +1,30 @@
+// Provisional inference reads the previous round, unlike the component
+// fixed point. Return all scope patches before the next set of queries.
+// State and derive requests encode their bottom-frame index.
+@export_abi
+pub fn ct_components_provisional(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let first=p[1]+p[2]
+	let states=p[3]
+	let n=p[4]
+	var pos: u32=0
+	if p[0]==0:
+		for i in 0..<states:
+			var kind: u32=1
+			if i==0 and p[5]!=0: kind=2
+			pos=ct_ca_selector(n: pos,k: (first+i)*4+kind,edit dst:)
+		for i in 0..<n:
+			pos=ct_ca_selector(n: pos,k: (first+states+i)*4,edit dst:)
+		return ct_ag_result(code: 0,n: pos)
+	if h.len<n: return 0xffffffffffffffff
+	for i in 0..<n:
+		h[i]=0
+		if p[6+i]!=0:
+			pos=ct_ca_selector(n: pos,k: (first+states+i)*4+3,edit dst:)
+	if p[5]<n:
+		var at=6+n
+		while at<p.len:
+			if p[at]==1 and p[6+p[at+1]]!=0: h[p[at+2]]=1
+			at+=3
+		for i in 0..<n:
+			if h[i]!=0: pos=ct_ca_selector(n: pos,k: (first+states+i)*4,edit dst:)
+	return ct_ag_result(code: 0,n: pos)

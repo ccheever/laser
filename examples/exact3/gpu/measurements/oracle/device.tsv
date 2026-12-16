@@ -1,0 +1,20 @@
+block true 2 2 6113582586363695286	None
+uncommitted false 1 1 12062583234788218740	Some("assertion failed: replies.iter().any(|r|\n        r.submission == id && matches!(r.body, ReplyBody::Committed))")
+lost false 1 1 12062583234788218740	Some("Reply { submission: SubmissionId(9), generation: 1, body: DeviceLost { generation: 1 } }")
+drain true 1 2 1136735019804342359	None
+first true 1 2 16776377265430135004	None
+again false 1 2 15388706307201610694	Some("assertion failed: !std::mem::replace(&mut committed, true)")
+wrong false 1 2 15388706307201610694	Some("assertion `left == right` failed\n  left: SubmissionId(2)\n right: SubmissionId(1)")
+duplicate false 1 2 15388706307201610694	Some("assertion failed: h.index < 24 && ready.insert(h.index)")
+range false 1 2 15388706307201610694	Some("assertion failed: h.index < 24 && ready.insert(h.index)")
+other false 1 2 15388706307201610694	Some("unexpected reply Reply { submission: SubmissionId(1), generation: 1, body: Readback { id: 1, width: 256, height: 256, format: Rgba8Unorm, bytes: [] } }")
+read true 1 2 5055430415996285350	None
+other submission false 1 2 17062690918635006017	Some("assertion `left == right` failed\n  left: SubmissionId(3)\n right: SubmissionId(8)")
+overflow false 1 2 17062690918635006017	Some("attempt to subtract with overflow")
+fault false 1 2 17062690918635006017	Some("Fault { command_index: None, reason: \"fault\" }")
+ok true 1 2 12619686571197968011	None
+black false 1 2 9272926057849591038	Some("assertion `left == right` failed\n  left: 52735\n right: 52736")
+red false 1 2 9272926057849591038	Some("assertion `left == right` failed\n  left: 9599\n right: 9600")
+green false 1 2 9272926057849591038	Some("assertion `left == right` failed\n  left: 3199\n right: 3200")
+short false 1 2 9272926057849591038	Some("assertion `left == right` failed\n  left: 262143\n right: 262144")
+wire false 0 0 13646096770106105413	Some("called `Result::unwrap()` on an `Err` value: DecodeError(\"checksum mismatch\")")

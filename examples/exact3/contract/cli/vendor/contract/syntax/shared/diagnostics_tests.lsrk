@@ -1,0 +1,104 @@
+from "document.lsrk" import CsAstEntry, CsAstEdge, CsAstLease, CsAstSpan, CsParseDiagnostic, cs_ast_open, cs_ast_span, cs_ast_text, cs_file_publish, cs_file_diagnostic
+from "diagnostics.lsrk" import cs_error_record
+
+@export_abi
+pub fn cs_probe_error(mode: u32) -> u32:
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var rows: FixedArray[u32, 16]=fixed_new()
+  var cells: FixedArray[u64, 16]=fixed_new()
+  var ranges: FixedArray[u32, 8]=fixed_new()
+  var kinds: FixedArray[u8, 4]=fixed_new()
+  var text: FixedArray[u8, 18]=fixed_new()
+  var ids: FixedArray[u32, 2]=fixed_new()
+  var msg: FixedArray[u8, 3]=fixed_new()
+  var dst: FixedArray[u8, 6]=fixed_new()
+  var empty: FixedArray[u32, 1]=fixed_new()
+  let edges=empty.as_slice().take(0)
+  var lease=cs_ast_open(generation: 17, edit entries:, edit links:, rows: rows.as_slice().take(0), cells: cells.as_slice().take(0), ranges: ranges.as_slice().take(0), kinds: b"", edges:, text: b"")
+  var site=CsAstSpan(line: 9, col: 3, end_col: 4, source_id: 0, occurrence: 44)
+  let code=b"syntax"
+  msg[0]=35
+  msg[1]=195
+  msg[2]=169
+  let first=cs_error_record(edit lease:, edit entries:, edit links:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edges:, edit text: text.as_mut_slice(), site:, code:, message: msg.as_slice())
+  if first!=1 or lease.rows!=2 or lease.cells!=8 or lease.bytes!=9 or lease.ranges!=2: return 1
+  msg[0]=36
+  site.line=2
+  site.source_id=22
+  var nr: u32=16
+  var nc: u32=16
+  var np: u32=8
+  var nk: u32=4
+  var nb: u32=18
+  var length: u32=6
+  if mode==1: nr=15
+  if mode==2: nc=15
+  if mode==3: np=7
+  if mode==4: nk=3
+  if mode==5: nb=17
+  if mode==6: nb=14
+  if mode==7: length=0
+  if mode==8: nr=7
+  if mode==9: nc=7
+  if mode==10: np=3
+  if mode==11: nk=1
+  if mode==12: nb=8
+  let second=cs_error_record(edit lease:, edit entries:, edit links:, edit rows: rows.as_mut_slice().take_mut(nr), edit cells: cells.as_mut_slice().take_mut(nc), edit ranges: ranges.as_mut_slice().take_mut(np), edit kinds: kinds.as_mut_slice().take_mut(nk), edges:, edit text: text.as_mut_slice().take_mut(nb), site:, code: code.take(length), message: msg.as_slice())
+  if mode!=0:
+    if second!=4294967295 or lease.rows!=2 or lease.cells!=8 or lease.bytes!=9 or lease.ranges!=2: return 2
+    if entries.len!=2 or rows[8]!=0 or text[9]!=0: return 3
+    return 42
+  if second!=3 or lease.rows!=4 or lease.cells!=16 or lease.ranges!=4 or lease.bytes!=18: return 4
+  ids[0]=first
+  ids[1]=second
+  msg[0]=0
+  if not cs_file_publish(edit lease:, edit entries:, edit links:, cells: cells.as_slice(), root: 4294967295, diagnostics: ids.as_slice()): return 5
+  for i in 0..<2:
+    let err=cs_file_diagnostic(lease:, edit entries:, edit links:, cells: cells.as_slice(), index: i)
+    if err.node!=ids[1-i] or err.code!=2-2*i or err.message!=3-2*i or err.span!=err.node-1: return 6
+    let at=cs_ast_span(lease:, edit entries:, cells: cells.as_slice(), node: err.node)
+    if at.line!=2+7*i or at.col!=3 or at.end_col!=4 or at.source_id!=22-22*i or at.occurrence!=44: return 7
+    if cs_ast_text(lease:, id: err.message, ranges: ranges.as_slice(), kinds: kinds.as_slice(), text: text.as_slice(), edit dst: dst.as_mut_slice())!=3: return 8
+    if as_u32(dst[0])!=36-i or dst[1]!=195 or dst[2]!=169: return 9
+    if cs_ast_text(lease:, id: err.code, ranges: ranges.as_slice(), kinds: kinds.as_slice(), text: text.as_slice(), edit dst: dst.as_mut_slice())!=6: return 10
+    for j in 0..<6:
+      if dst[j]!=code[j]: return 11
+  return 42
+
+pub fn test_cs_parser_diagnostics() -> bool:
+  for i in 0..<13:
+    if cs_probe_error(i)!=42: return false
+  return true
+
+// Deliver both byte strings and the complete site back to the oracle
+// after the File has taken ownership of the diagnostic.
+@export_abi
+pub fn cs_probe_refusal(code, message: Slice[u8], edit coords: Slice[u32], edit result: Slice[u8]) -> u32:
+  if coords.len!=5: return 4294967295
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var rows: FixedArray[u32, 8]=fixed_new()
+  var cells: FixedArray[u64, 8]=fixed_new()
+  var ranges: FixedArray[u32, 4]=fixed_new()
+  var kinds: FixedArray[u8, 2]=fixed_new()
+  var text: FixedArray[u8, 2048]=fixed_new()
+  var ids: FixedArray[u32, 1]=fixed_new()
+  let site=CsAstSpan(line: coords[0], col: coords[1], end_col: coords[2], source_id: coords[3], occurrence: coords[4])
+  for i in 0..<5: coords[i]=0
+  var lease=cs_ast_open(generation: 17, edit entries:, edit links:, rows: rows.as_slice().take(0), cells: cells.as_slice().take(0), ranges: ranges.as_slice().take(0), kinds: b"", edges: coords.take(0), text: b"")
+  let id=cs_error_record(edit lease:, edit entries:, edit links:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edges: coords.take(0), edit text: text.as_mut_slice(), site:, code:, message:)
+  if id!=1: return 4294967295
+  ids[0]=id
+  if not cs_file_publish(edit lease:, edit entries:, edit links:, cells: cells.as_slice(), root: 4294967295, diagnostics: ids.as_slice()): return 4294967295
+  let err=cs_file_diagnostic(lease:, edit entries:, edit links:, cells: cells.as_slice(), index: 0)
+  let at=cs_ast_span(lease:, edit entries:, cells: cells.as_slice(), node: err.node)
+  coords[0]=at.line
+  coords[1]=at.col
+  coords[2]=at.end_col
+  coords[3]=at.source_id
+  coords[4]=at.occurrence
+  let n=cs_ast_text(lease:, id: err.code, ranges: ranges.as_slice(), kinds: kinds.as_slice(), text: text.as_slice(), edit dst: result)
+  if n!=code.len: return 4294967295
+  if cs_ast_text(lease:, id: err.message, ranges: ranges.as_slice(), kinds: kinds.as_slice(), text: text.as_slice(), edit dst: result.tail_mut(n))!=message.len: return 4294967295
+  return n

@@ -1,0 +1,32 @@
+from "injectors.lsrk" import CliLinkBucket, CliComponentLink, cli_link_key
+from "providers.lsrk" import CliProviderCursor, cli_provide, cli_provided_by, cli_provider_next
+
+pub fn test_cli_providers() -> bool:
+	facets no_gc, fuel
+	var providers: Arena[CliLinkBucket]=arena_new(0)
+	var links: Arena[CliComponentLink]=arena_new(0)
+	var tiny: Arena[CliComponentLink]=arena_new(1)
+	var names: FixedArray[u32,3]=fixed_new()
+	let none: u32=4294967295
+	let top: u32=4294967294
+	if not cli_link_key(edit keys: providers) or not cli_link_key(edit keys: providers): return false
+	names[1]=2
+	if cli_provide(edit providers:,edit links:,component: 4,names: names.as_slice()) or links.len!=0: return false
+	names[1]=1
+	if cli_provide(edit providers:,edit links: tiny,component: 4,names: names.as_slice()): return false
+	if not cli_provide(edit providers:,edit links:,component: 4,names: names.as_slice()): return false
+	if not cli_provide(edit providers:,edit links:,component: top,names: names.as_slice().take(1)): return false
+	var a=cli_provided_by(providers,0)
+	var b=cli_provided_by(providers,1)
+	var c=cli_provided_by(providers,2)
+	if c.left!=0 or c.link!=none or c.key!=2 or a.left!=3 or b.left!=1: return false
+	if cli_provider_next(links:,edit cursor: c)!=none: return false
+	c.link=0
+	if cli_provider_next(links:,edit cursor: c)!=none: return false
+	c.left=1
+	if cli_provider_next(links:,edit cursor: c)!=none or c.left!=1: return false
+	if cli_provider_next(links: tiny,edit cursor: a)!=none or a.left!=3: return false
+	if cli_provider_next(links:,edit cursor: a)!=4 or a.link!=2: return false
+	if cli_provider_next(links:,edit cursor: b)!=4 or b.left!=0 or b.link!=none: return false
+	if cli_provider_next(links:,edit cursor: a)!=4 or cli_provider_next(links:,edit cursor: a)!=top: return false
+	return a.left==0 and a.link==none and cli_provider_next(links:,edit cursor: a)==none

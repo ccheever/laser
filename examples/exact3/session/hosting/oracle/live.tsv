@@ -1,0 +1,179 @@
+hosts::tests::a_checkpoint_is_bound_to_the_host_that_recorded_the_answer	admits 0 3 3 0 true true
+hosts::tests::a_checkpoint_is_bound_to_the_host_that_recorded_the_answer	barrier 0 1 false false
+hosts::tests::a_checkpoint_is_bound_to_the_host_that_recorded_the_answer	edit 0 3 false
+hosts::tests::a_refused_read_publishes_the_carrier_turn_it_accepted	edit 6 0 false
+hosts::tests::a_scoped_host_never_relaunches_before_its_first_answer	admits 0 3 3 0 true true
+hosts::tests::a_scoped_host_never_relaunches_before_its_first_answer	barrier 0 0 false false
+hosts::tests::a_scoped_host_never_relaunches_before_its_first_answer	barrier 0 1 false false
+hosts::tests::a_scoped_host_never_relaunches_before_its_first_answer	edit 0 3 false
+hosts::tests::a_scoped_host_never_relaunches_before_its_first_answer	replay 0 0 0 3 0 0
+hosts::tests::a_scoped_reopen_compares_all_request_data_and_allows_a_reminted_capability	admits 0 3 3 0 true true
+hosts::tests::a_scoped_reopen_compares_all_request_data_and_allows_a_reminted_capability	barrier 0 1 false false
+hosts::tests::a_scoped_reopen_compares_all_request_data_and_allows_a_reminted_capability	edit 0 3 false
+hosts::tests::a_scoped_reopen_reports_whether_it_verified_text	admits 0 3 3 0 true true
+hosts::tests::a_scoped_reopen_reports_whether_it_verified_text	barrier 0 1 false false
+hosts::tests::a_scoped_reopen_reports_whether_it_verified_text	edit 0 3 false
+hosts::tests::a_wake_remembers_http_work_before_a_client_asks_for_it	edit 5 13 false
+hosts::tests::a_wake_remembers_http_work_before_a_client_asks_for_it	edit 6 0 false
+hosts::tests::engine_style_refuses_the_missing_private_design_without_moving_the_checkpoint	admits 0 3 3 0 true true
+hosts::tests::engine_style_refuses_the_missing_private_design_without_moving_the_checkpoint	barrier 0 1 false false
+hosts::tests::engine_style_refuses_the_missing_private_design_without_moving_the_checkpoint	edit 0 3 false
+hosts::tests::failed_plain_checkpoint_replay_retains_the_accepted_edit	admits 0 21 21 0 false true
+hosts::tests::failed_plain_checkpoint_replay_retains_the_accepted_edit	barrier 0 1 false false
+hosts::tests::failed_plain_checkpoint_replay_retains_the_accepted_edit	edit 0 21 true
+hosts::tests::failed_plain_checkpoint_replay_retains_the_accepted_edit	replay 0 0 0 21 0 0
+hosts::tests::failed_plain_checkpoint_replay_retains_the_accepted_edit	replay 0 0 0 4294967295 0 0
+hosts::tests::failed_plain_reopen_leaves_live_host_unrelaunched_and_intact	admits 0 3 3 0 true true
+hosts::tests::failed_plain_reopen_leaves_live_host_unrelaunched_and_intact	barrier 0 1 false false
+hosts::tests::failed_plain_reopen_leaves_live_host_unrelaunched_and_intact	edit 0 3 false
+hosts::tests::failed_plain_reopen_leaves_live_host_unrelaunched_and_intact	replay 0 0 0 3 0 0
+hosts::tests::failed_style_commit_and_reopen_leave_plain_and_candidate_hosts_unchanged	admits 0 3 3 0 true true
+hosts::tests::failed_style_commit_and_reopen_leave_plain_and_candidate_hosts_unchanged	barrier 0 1 false false
+hosts::tests::failed_style_commit_and_reopen_leave_plain_and_candidate_hosts_unchanged	edit 0 3 false
+hosts::tests::scoped_replay_journals_a_replacement_owner_with_a_reused_ticket	edit 5 13 false
+hosts::tests::scoped_replay_journals_a_replacement_owner_with_a_reused_ticket	edit 6 0 false
+hosts::tests::secure_journal_tests::engine_carrier_keeps_secure_typing_out_of_the_outer_journal	admits 0 3 3 0 true true
+hosts::tests::secure_journal_tests::engine_carrier_keeps_secure_typing_out_of_the_outer_journal	admits 0 5 4 0 false true
+hosts::tests::secure_journal_tests::engine_carrier_keeps_secure_typing_out_of_the_outer_journal	barrier 0 1 false false
+hosts::tests::secure_journal_tests::engine_carrier_keeps_secure_typing_out_of_the_outer_journal	barrier 0 16 false false
+hosts::tests::secure_journal_tests::engine_carrier_keeps_secure_typing_out_of_the_outer_journal	barrier 0 2 false false
+hosts::tests::secure_journal_tests::engine_carrier_keeps_secure_typing_out_of_the_outer_journal	barrier 16 16 true false
+hosts::tests::secure_journal_tests::engine_carrier_keeps_secure_typing_out_of_the_outer_journal	barrier 16 17 true true
+hosts::tests::secure_journal_tests::engine_carrier_keeps_secure_typing_out_of_the_outer_journal	barrier 2 2 true false
+hosts::tests::secure_journal_tests::engine_carrier_keeps_secure_typing_out_of_the_outer_journal	barrier 2 3 true true
+hosts::tests::secure_journal_tests::engine_carrier_keeps_secure_typing_out_of_the_outer_journal	edit 0 3 false
+hosts::tests::secure_journal_tests::engine_carrier_keeps_secure_typing_out_of_the_outer_journal	edit 0 5 false
+hosts::tests::secure_journal_tests::engine_carrier_keeps_secure_typing_out_of_the_outer_journal	edit 1 0 false
+hosts::tests::secure_journal_tests::engine_carrier_keeps_secure_typing_out_of_the_outer_journal	replay 0 0 0 3 0 0
+hosts::tests::secure_journal_tests::engine_carrier_keeps_secure_typing_out_of_the_outer_journal	replay 0 0 0 4 0 0
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	admits 0 3 3 0 true true
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	admits 0 4 4 0 false true
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	admits 0 5 4 0 false true
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	barrier 0 16 false false
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	barrier 0 17 false false
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	barrier 0 2 false false
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	barrier 0 3 false false
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	barrier 16 16 true false
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	barrier 16 17 true true
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	barrier 16 19 true true
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	barrier 2 2 true false
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	barrier 2 3 true true
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	barrier 2 5 true true
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	edit 0 3 false
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	edit 0 4 false
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	edit 0 5 false
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	edit 1 0 false
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	replay 0 0 0 3 0 0
+hosts::tests::secure_journal_tests::in_place_carrier_keeps_the_secure_disposition	replay 0 0 0 4 0 0
+hosts::tests::secure_journal_tests::in_place_reopen_refuses_a_secure_checkpoint_before_ready	admits 0 3 3 0 true true
+hosts::tests::secure_journal_tests::in_place_reopen_refuses_a_secure_checkpoint_before_ready	admits 0 5 4 0 false true
+hosts::tests::secure_journal_tests::in_place_reopen_refuses_a_secure_checkpoint_before_ready	barrier 16 17 true true
+hosts::tests::secure_journal_tests::in_place_reopen_refuses_a_secure_checkpoint_before_ready	barrier 2 3 true true
+hosts::tests::secure_journal_tests::in_place_reopen_refuses_a_secure_checkpoint_before_ready	edit 0 3 false
+hosts::tests::secure_journal_tests::in_place_reopen_refuses_a_secure_checkpoint_before_ready	edit 0 5 false
+hosts::tests::secure_journal_tests::in_place_reopen_refuses_a_secure_checkpoint_before_ready	edit 1 0 false
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	admits 0 3 3 0 true true
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	admits 0 4 4 0 false true
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	admits 0 5 4 0 false true
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	barrier 0 16 false false
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	barrier 0 17 false false
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	barrier 0 2 false false
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	barrier 0 3 false false
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	barrier 16 16 true false
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	barrier 16 17 true true
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	barrier 16 19 true true
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	barrier 2 2 true false
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	barrier 2 3 true true
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	barrier 2 5 true true
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	edit 0 3 false
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	edit 0 4 false
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	edit 0 5 false
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	edit 1 0 false
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	replay 0 0 0 3 0 0
+hosts::tests::secure_journal_tests::outer_journal_omits_a_secure_type_record	replay 0 0 0 4 0 0
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	admits 0 3 3 0 true true
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	admits 0 4 4 0 false true
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	admits 0 5 4 0 false true
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	barrier 0 16 false false
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	barrier 0 17 false false
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	barrier 0 2 false false
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	barrier 0 3 false false
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	barrier 16 16 true false
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	barrier 16 17 true true
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	barrier 16 19 true true
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	barrier 2 2 true false
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	barrier 2 3 true true
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	barrier 2 5 true true
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	edit 0 3 false
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	edit 0 4 false
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	edit 0 5 false
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	edit 1 0 false
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	replay 0 0 0 3 0 0
+hosts::tests::secure_journal_tests::plain_carrier_keeps_the_secure_disposition	replay 0 0 0 4 0 0
+hosts::tests::secure_journal_tests::plain_style_refuses_before_dispatch_when_rollback_crosses_a_secure_marker	admits 0 3 3 0 true true
+hosts::tests::secure_journal_tests::plain_style_refuses_before_dispatch_when_rollback_crosses_a_secure_marker	admits 0 5 4 0 false true
+hosts::tests::secure_journal_tests::plain_style_refuses_before_dispatch_when_rollback_crosses_a_secure_marker	barrier 16 17 true true
+hosts::tests::secure_journal_tests::plain_style_refuses_before_dispatch_when_rollback_crosses_a_secure_marker	barrier 2 3 true true
+hosts::tests::secure_journal_tests::plain_style_refuses_before_dispatch_when_rollback_crosses_a_secure_marker	edit 0 3 false
+hosts::tests::secure_journal_tests::plain_style_refuses_before_dispatch_when_rollback_crosses_a_secure_marker	edit 0 5 false
+hosts::tests::secure_journal_tests::plain_style_refuses_before_dispatch_when_rollback_crosses_a_secure_marker	edit 1 0 false
+hosts::tests::secure_journal_tests::reader_sequences::an_engine_replay_disposition_refusal_preserves_the_running_session	admits 0 3 3 0 true true
+hosts::tests::secure_journal_tests::reader_sequences::an_engine_replay_disposition_refusal_preserves_the_running_session	admits 0 5 4 0 false true
+hosts::tests::secure_journal_tests::reader_sequences::an_engine_replay_disposition_refusal_preserves_the_running_session	barrier 0 3 false false
+hosts::tests::secure_journal_tests::reader_sequences::an_engine_replay_disposition_refusal_preserves_the_running_session	edit 0 3 false
+hosts::tests::secure_journal_tests::reader_sequences::an_engine_replay_disposition_refusal_preserves_the_running_session	edit 0 5 false
+hosts::tests::secure_journal_tests::reader_sequences::an_engine_replay_disposition_refusal_preserves_the_running_session	replay 0 0 0 3 0 0
+hosts::tests::secure_journal_tests::reader_sequences::an_engine_replay_disposition_refusal_preserves_the_running_session	replay 0 0 1 4 0 1
+hosts::tests::secure_journal_tests::scoped_reopen_refuses_before_the_candidate	admits 0 3 3 0 true true
+hosts::tests::secure_journal_tests::scoped_reopen_refuses_before_the_candidate	admits 0 5 4 0 false true
+hosts::tests::secure_journal_tests::scoped_reopen_refuses_before_the_candidate	barrier 16 17 true true
+hosts::tests::secure_journal_tests::scoped_reopen_refuses_before_the_candidate	barrier 2 3 true true
+hosts::tests::secure_journal_tests::scoped_reopen_refuses_before_the_candidate	edit 0 3 false
+hosts::tests::secure_journal_tests::scoped_reopen_refuses_before_the_candidate	edit 0 5 false
+hosts::tests::secure_journal_tests::scoped_reopen_refuses_before_the_candidate	edit 1 0 false
+hosts::tests::secure_journal_tests::secure_type_keeps_its_barrier_after_observation_fails	admits 0 3 3 0 true true
+hosts::tests::secure_journal_tests::secure_type_keeps_its_barrier_after_observation_fails	admits 0 5 4 0 false true
+hosts::tests::secure_journal_tests::secure_type_keeps_its_barrier_after_observation_fails	barrier 16 17 true true
+hosts::tests::secure_journal_tests::secure_type_keeps_its_barrier_after_observation_fails	barrier 2 3 true true
+hosts::tests::secure_journal_tests::secure_type_keeps_its_barrier_after_observation_fails	edit 0 3 false
+hosts::tests::secure_journal_tests::secure_type_keeps_its_barrier_after_observation_fails	edit 0 5 false
+hosts::tests::secure_journal_tests::secure_type_keeps_its_barrier_after_observation_fails	edit 1 0 false
+hosts::tests::secure_journal_tests::secure_type_keeps_its_barrier_after_settlement_fails	admits 0 3 3 0 true true
+hosts::tests::secure_journal_tests::secure_type_keeps_its_barrier_after_settlement_fails	admits 0 5 4 0 false true
+hosts::tests::secure_journal_tests::secure_type_keeps_its_barrier_after_settlement_fails	barrier 16 17 true true
+hosts::tests::secure_journal_tests::secure_type_keeps_its_barrier_after_settlement_fails	barrier 2 3 true true
+hosts::tests::secure_journal_tests::secure_type_keeps_its_barrier_after_settlement_fails	edit 0 3 false
+hosts::tests::secure_journal_tests::secure_type_keeps_its_barrier_after_settlement_fails	edit 0 5 false
+hosts::tests::secure_journal_tests::secure_type_keeps_its_barrier_after_settlement_fails	edit 1 0 false
+hosts::tests::secure_journal_tests::seeded_lost_disposition_exposes_a_secure_journal_record	admits 0 3 3 0 true true
+hosts::tests::secure_journal_tests::seeded_lost_disposition_exposes_a_secure_journal_record	admits 0 5 4 0 false true
+hosts::tests::secure_journal_tests::seeded_lost_disposition_exposes_a_secure_journal_record	barrier 0 16 false false
+hosts::tests::secure_journal_tests::seeded_lost_disposition_exposes_a_secure_journal_record	barrier 0 17 false false
+hosts::tests::secure_journal_tests::seeded_lost_disposition_exposes_a_secure_journal_record	barrier 0 2 false false
+hosts::tests::secure_journal_tests::seeded_lost_disposition_exposes_a_secure_journal_record	barrier 0 3 false false
+hosts::tests::secure_journal_tests::seeded_lost_disposition_exposes_a_secure_journal_record	edit 0 3 false
+hosts::tests::secure_journal_tests::seeded_lost_disposition_exposes_a_secure_journal_record	edit 0 5 false
+hosts::tests::secure_journal_tests::seeded_lost_disposition_exposes_a_secure_journal_record	replay 0 0 0 3 0 0
+hosts::tests::secure_journal_tests::seeded_lost_disposition_exposes_a_secure_journal_record	replay 0 0 0 4 0 0
+hosts::tests::secure_journal_tests::seeded_secure_marker_retains_typed_sample	admits 0 3 3 0 true true
+hosts::tests::secure_journal_tests::seeded_secure_marker_retains_typed_sample	admits 0 5 4 0 false true
+hosts::tests::secure_journal_tests::seeded_secure_marker_retains_typed_sample	barrier 16 16 true false
+hosts::tests::secure_journal_tests::seeded_secure_marker_retains_typed_sample	barrier 16 17 true true
+hosts::tests::secure_journal_tests::seeded_secure_marker_retains_typed_sample	barrier 2 2 true false
+hosts::tests::secure_journal_tests::seeded_secure_marker_retains_typed_sample	barrier 2 3 true true
+hosts::tests::secure_journal_tests::seeded_secure_marker_retains_typed_sample	edit 0 3 false
+hosts::tests::secure_journal_tests::seeded_secure_marker_retains_typed_sample	edit 0 5 false
+hosts::tests::secure_journal_tests::seeded_secure_marker_retains_typed_sample	edit 1 0 false
+hosts::tests::secure_journal_tests::seeded_secure_marker_retains_typed_sample	replay 0 0 0 3 0 0
+hosts::tests::secure_journal_tests::seeded_secure_marker_retains_typed_sample	replay 0 0 0 4 0 0
+hosts::tests::secure_journal_tests::successful_replay_cannot_keep_clear_input_reclassified_as_secure	admits 0 3 3 0 true true
+hosts::tests::secure_journal_tests::successful_replay_cannot_keep_clear_input_reclassified_as_secure	admits 0 5 4 0 false true
+hosts::tests::secure_journal_tests::successful_replay_cannot_keep_clear_input_reclassified_as_secure	barrier 0 18 false false
+hosts::tests::secure_journal_tests::successful_replay_cannot_keep_clear_input_reclassified_as_secure	barrier 0 4 false false
+hosts::tests::secure_journal_tests::successful_replay_cannot_keep_clear_input_reclassified_as_secure	edit 0 3 false
+hosts::tests::secure_journal_tests::successful_replay_cannot_keep_clear_input_reclassified_as_secure	edit 0 5 false
+hosts::tests::secure_journal_tests::successful_replay_cannot_keep_clear_input_reclassified_as_secure	replay 0 0 0 3 0 0
+hosts::tests::secure_journal_tests::successful_replay_cannot_keep_clear_input_reclassified_as_secure	replay 0 0 0 4 0 0
+hosts::tests::secure_journal_tests::successful_replay_cannot_keep_clear_input_reclassified_as_secure	replay 0 0 1 4 0 1
+hosts::tests::secure_journal_tests::successful_replay_cannot_keep_clear_input_reclassified_as_secure	replay 0 0 2 4 0 1
+worker	edit 6 0 false

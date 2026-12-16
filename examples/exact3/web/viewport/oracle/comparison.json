@@ -1,44 +1,78 @@
 {
-  "sha256": "2268e49f0408556c54face1ae0c6b3d908499c3347611d08476bd4eecf7b2e1a",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "sha256": "0e8f36631bd5d262cb960a473088f1a1673626d165ead1633c91e2c011329dbd",
+  "peers": {
+    "plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+    "policy.lsrk": "3eae10d0647112e29bb0dd3c30b318cdfdd0d59e4f5247603334fce3ce8a5081",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "versions.lsrk": "583cfd5b70d00284ac41077ad46726a3eca2b319d120e326eed3ead1805b7e77",
+    "walk.lsrk": "de62de97a9fe7516fefac7ebe768f40488166123f2644ec5ac53e36e4d92c80d",
+    "../shared/adapter/plan_view.rs": "0de3f9ebbabb03b217574c1ece7d0f29cb4fa43847f363fc3cb16eb43d9e57a2",
+    "../shapes/oracle/adapter/bridge.rs": "5f9d47d17c82a298ee065a95250e7f5f7e7bb120c00282548c52695fab2ef632",
+    "../timers/oracle/adapter/inputs.rs": "a65673b9c40b49bbe47797eb75d28369be6463c2eba4e82c7782aeb4fa88dc48",
+    "../timers/oracle/adapter/common.rs": "de56eda03ba220de980832e459f62a51306a89c570b5e698b1d530d463400224",
+    "../timers/oracle/adapter/wall_time.rs": "24704c961e6781a15ed474f77bf1d7daee117574480adfddf8b06c5800bb942a"
+  },
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "exact-web-routes-check": {
     "stock": 5,
     "linked": 5,
+    "count_differences": {},
+    "stock_only": [],
+    "linked_only": [],
     "different": []
   },
   "exact-static-web": {
     "stock": 43,
     "linked": 43,
+    "count_differences": {},
+    "stock_only": [],
+    "linked_only": [],
     "different": []
   },
+  "capture": {
+    "stock": 1,
+    "linked": 1,
+    "count_differences": {},
+    "stock_only": [],
+    "linked_only": [],
+    "different": []
+  },
+  "mutation_inputs": "29d316eb9585c90428412b4aa4106592dc7061d89d44b142ad518846255b9dc6",
   "default": {
     "seed": 1,
     "initial": {
-      "refused": 340,
-      "SURVIVED": 20
+      "refused": 118,
+      "SURVIVED": 2
     },
-    "reran": [
-      "list.lsrk",
-      "pointer.lsrk",
-      "rows.lsrk"
-    ],
+    "reran": [],
     "final": {
-      "refused": 350,
-      "SURVIVED": 10
-    }
+      "refused": 118,
+      "SURVIVED": 2
+    },
+    "unchanged": [
+      {
+        "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "directory": "current",
+        "results": {
+          "refused": 272,
+          "SURVIVED": 8
+        }
+      },
+      {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "directory": "seams",
+        "results": {
+          "refused": 159,
+          "SURVIVED": 1
+        }
+      }
+    ]
   },
   "sample": {
     "seed": 1879,
-    "total": 27,
-    "refused": 26,
-    "survived": [
-      [
-        "list.lsrk",
-        "111",
-        ">",
-        ">="
-      ]
-    ]
+    "total": 9,
+    "refused": 9,
+    "survived": []
   }
 }

@@ -1,3 +1,4 @@
+from "types.lsrk" import AdId, AdSignIn
 // Compare the complete ticket before touching a nonce. A callback can only
 // answer the phase in which it was issued.
 @export_abi
@@ -74,14 +75,14 @@ pub fn ad_slot(record, present, success, returning: bool) -> u32:
 	if present: return 2
 	return 3
 
-// The reply must belong to the same attempt before the store is followed.
-// Use both halves of the door id. Input words are [hi, lo, generation, id].
 @export_abi
-pub fn ad_same_ticket(ticket, reply: Slice[u64]) -> bool:
-	if ticket.len!=4 or reply.len!=4: return false
-	for i in 0..<4:
-		if ticket[i]!=reply[i]: return false
-	return true
+pub fn ad_sign_ticket(hi, lo, generation: u64, state: Slice[u64]) -> AdSignIn:
+	requires state.len==5
+	return AdSignIn(door: AdId(hi:, lo:), generation:, attempt: state[0])
+
+@export_abi
+pub fn ad_sign_reply(ticket, reply: AdSignIn) -> bool:
+	return ticket.door.hi==reply.door.hi and ticket.door.lo==reply.door.lo and ticket.generation==reply.generation and ticket.attempt==reply.attempt
 
 // Authorization response. 1 run callback, 2 cancel the controller,
 // 3 conclude the failed attempt, 4 pump, 5 accept, 0 stale.

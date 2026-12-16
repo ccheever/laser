@@ -109,6 +109,7 @@ fn main() {
         extra::clipboard_cases();
         cases::path_vectors();
         cases::directory_cases();
+        audit_boundaries();
         cases::privacy_vectors();
         schema_vectors();
         impact_wire();
@@ -277,4 +278,48 @@ fn trace_impact(data: &[u8], answer: &Result<ManifestImpact, serde_json::Error>)
         "impact",
         &format!("{data:?} {:?}", answer.as_ref().map_err(|e| e.to_string())),
     );
+}
+
+// Release Rust sums file metadata modulo 2^64. Compute the large exact
+// total independently in u128 and retain its low word in the replay.
+fn audit_boundaries() {
+    let size = 1u64 << 50;
+    for count in [16_383u32, 16_384, 16_385] {
+        let total = (u128::from(count) * u128::from(size)) as u64;
+        vector(
+            "fs_confined",
+            format!("ast_sparse_total(count: {count},size: {size})=={total}"),
+        );
+    }
+    for second in [0u64, 1, 2] {
+        let first = u64::MAX;
+        let total = first.wrapping_add(second);
+        vector(
+            "fs_confined",
+            format!("ast_pair_total(first: {first},second: {second})=={total}"),
+        );
+    }
+    use exact_schema::PropId;
+    for id in [77u16, 333] {
+        let prop = exact_plan::BindingKind::Prop as u8;
+        let [lo, hi] = id.to_le_bytes();
+        let expected = matches!(
+            PropId::from_wire(id),
+            Some(
+                PropId::ReorderFor
+                    | PropId::ReorderGroup
+                    | PropId::TransformDragFor
+                    | PropId::HeightDragFor
+            )
+        );
+        vector(
+            "gesture",
+            format!(
+                "ast_bridge(nodes: {},events: {},bindings: {})=={expected}",
+                lit([]),
+                lit([]),
+                lit([prop, lo, hi])
+            ),
+        );
+    }
 }

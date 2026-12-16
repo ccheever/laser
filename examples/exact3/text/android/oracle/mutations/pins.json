@@ -1,0 +1,58 @@
+{
+  "cache.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "25b1932db9f13e1f1bc19026d909f29d6b0e6a1a45eb4266e7f5e739f1e73df6",
+    "sample": "oracle/mutations/cache.tsv",
+    "sha256": "8789f9457655e294daa2300f3ca20d246b166c5a663ce271c794d622b5bdbcb1",
+    "inputs": "91ace4a5fcad5bcd8cc86152bb66f3ac4c245ee6792a813947ca80a986eb2909"
+  },
+  "clusters.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "310f7bc08fe403d40199330df9db51c5c2d038a3f4e6d26e4ec3bddbed40efff",
+    "sample": "oracle/mutations/clusters.tsv",
+    "sha256": "aed54c094c0e80fbc471f8b2c2a80ab15c1dc2e75b9ebf0b700e5d3ce444884b",
+    "inputs": "24d5a41cd4e3c97ed69168fd9ab87203f50717249f5c9e1e9cf8df4b5205d123"
+  },
+  "codec.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "f90368a4e16d4ea9d1903488585569ccdb9dd638280f93f40bf5c4146741976e",
+    "sample": "oracle/mutations/codec.tsv",
+    "sha256": "a66247af472e63db5f435fe9b95272ee21ce64e9454b90b7c1e9ae210b65c78f",
+    "inputs": "d5084d369f4d4224433ccf2960727b54c08ed493e6d041b9eee292d328a585c5"
+  },
+  "fonts.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "fd0643f0c5ef7a51ca40028cfc15f6203c492b7dc478d0aafdbe7c578bf50318",
+    "sample": "oracle/mutations/fonts.tsv",
+    "sha256": "11b40223fa22c89dac8dda9bd71f493ca878146f46782e4fa085819f925b1ed5",
+    "inputs": "38f9e3dc0ec1ad0e4ac7b0964dec8ee114687f574fb8b841dad03a0e32282655"
+  },
+  "grapheme.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "bcbc0ae57f76ba65624947da8701aaf401d881ef3fe3e1f4a38ac67738f691f0",
+    "sample": "oracle/mutations/grapheme.tsv",
+    "sha256": "feec77aaba1eebe4e98ee70d70e763a4997453fd8265c1e3eebce5fcd7c1f0fc",
+    "inputs": "8e3637541ee2cc52891b0db1a3b6ee94802b38eec16416377cca2cb4c12a8c13"
+  },
+  "session.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "f1b80cef0ab20ec09113b2519d335a718ce4e58236c225176d7228c550ee71ee",
+    "sample": "oracle/mutations/session.tsv",
+    "sha256": "8f971c8e8152d3331ace02a19691494194768a9e0c6a51ef95f5097d6f5d84c5",
+    "inputs": "cf3c02b052a1cda24b5d5e65384c10a946075b2b87ea62ee513da7c3a2de4e69"
+  },
+  "shape.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "8391f2c2af8c1b2a65c828d2db7bb2a8ddd2a65ab6dc158d204075dfa8354354",
+    "sample": "oracle/mutations/shape.tsv",
+    "sha256": "4c9d8036b2654b7ef36962abcd782bb33dfe527bfd3665dd2dc9fa9270a0d4f6",
+    "inputs": "f24baf48821f610b68d54e94361f2c09420068555d4ee211a59d47ce745756f6"
+  },
+  "jni/bridge.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "source": "3ac7e1084324542c0a184427d2af36bfa2d45cedb22da98ee446afb6b69dabe9",
+    "sample": "oracle/mutations/jni.tsv",
+    "sha256": "508c6750bd62622be131b47ade7c8b2a24aa1f35171c2c14ba3f6a93bea5755b",
+    "inputs": "51e17a0284e7fa5047258f55df87f32d9c625dcb5fd641552899f78b526dcb81"
+  }
+}

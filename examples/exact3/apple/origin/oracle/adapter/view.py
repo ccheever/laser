@@ -25,10 +25,10 @@ def install(src,work):
         ('if s.clock.waiting.is_empty() {\n        return s.clock_to','if ao_route(4,true,!s.clock.waiting.is_empty()).unwrap()==2 {\n        return s.clock_to'),
         ('if s.clock.waiting.is_empty() {','if ao_route(3,true,!s.clock.waiting.is_empty()).unwrap()==2 {'),
         ('if let Some(at) = self.arrival() {','if let Some(at) = self.arrival().filter(|_|ao_route(1,true,!self.clock.waiting.is_empty()).unwrap()==1) {'),
-        ('format!("unknown location {url}: {e:?}; open exact3:///")','crate::diagnostic(5,0,&url,&format!("{e:?}"))'),
-        ('format!("{verdict:?}; {remedy}")','crate::diagnostic(9,0,&format!("{verdict:?}"),remedy)'),
+        ('format!("unknown location {url}: {e:?}; open exact3:///")','crate::location_error(&url,e)'),
+        ('format!("{verdict:?}; {remedy}")','crate::diagnostic(9,0,&crate::diagnostic(14,verdict as u64,"",""),remedy)'),
         ('format!("unknown native event kind {kind}")','crate::diagnostic(10,kind.into(),"","")'),
-        ('format!("dialog acknowledgement {verdict:?}; acknowledge the applied revision")','crate::diagnostic(11,0,&format!("{verdict:?}"),"")'),
+        ('format!("dialog acknowledgement {verdict:?}; acknowledge the applied revision")','crate::diagnostic(11,0,&crate::diagnostic(14,verdict as u64,"",""),"")'),
         ('"image size records and source arena must be present; report the shown source".into()','crate::diagnostic(12,0,"","")'),
         ('"image size source is outside its UTF-8 arena; report the shown source".into()','crate::diagnostic(13,0,"","")'),
         ('exact_engine_api::scroll_observation','scroll'),
@@ -44,7 +44,7 @@ def install(src,work):
         }
         clocked && posted''','''        }};
         match ao_arrive(wake,true,clocked,posted).unwrap() {
-            2=>{self.error=error;false}
+            2=>{self.checkpoint(2);false}
             3=>false,4=>true,_=>unreachable!()
         }'''),
         ('accepted\n                .contains(&verdict)','ao_accept(operation,verdict as u32).unwrap()'),
@@ -98,6 +98,22 @@ def install(src,work):
     s=replace(s,'s.clock.base','s.clock.waiting.base()',2)
     # The adapter sends an operation id. Acceptance is decided only in K.
     import re
+    s=replace(s,'    error: String,\n    output: String,','''    #[cfg(test)]
+    error: String,
+    #[cfg(not(any(test, feature = "timer")))]
+    pending: Queue,
+    output: Vec<u8>,''')
+    s=replace(s,'            error: String::new(),\n            output: String::new(),','''            #[cfg(test)]
+            error: String::new(),
+            #[cfg(not(any(test, feature = "timer")))]
+            pending: Queue::default(),
+            output: Vec::new(),''')
+    s=replace(s,'let error = std::mem::take(&mut self.error);','self.checkpoint(u32::from(!clocked));')
+    s=replace(s,'s.output = std::mem::take(&mut s.error);','''s.output = s.error_bytes(true);
+    #[cfg(test)]
+    s.observe_error();''')
+    s,n=re.subn(r'\b(self|s)\.error = (.+);',r'\1.note(\2);',s)
+    assert n==7,n
     actions=iter(range(1,11))
     s,count=re.subn(r'&\[Verdict::[A-Za-z, :]+\]',lambda _:str(next(actions)),s)
     assert count==10

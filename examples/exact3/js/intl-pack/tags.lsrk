@@ -98,7 +98,11 @@ fn jp_parse(tag: Slice[u8], edit loc: IntlTag) -> u32:
 		let word=jp_word(tag:, pos: begin, n:)
 		if n==1 and ext!=120:
 			if pending: return 3
-			let bit=as_u64(1)<<(first&63)
+			// Valid, folded ASCII singletons occupy 36 distinct bits.
+			// Digits use 0..9 and letters use 10..35.
+			var singleton=first-48
+			if singleton>9: singleton-=39
+			let bit=as_u64(1)<<singleton
 			if (seen&bit)!=0: return 4
 			seen=seen|bit
 			ext=first

@@ -61,6 +61,13 @@ def replay(src, rows):
     report = json.loads(run(LASER, "test", test, "--target=native64", "--json", capture=True))
     assert report["ok"] and len(report["arms"]) == 3
     assert report["passed"] == 1 + (len(rows)+29)//30
+    assert report["entry_errors"] == 0
+    entry, = report["entries"]
+    assert Path(entry["path"]).resolve() == test.resolve()
+    assert entry["status"] == "complete" and not entry["error"]
+    expected = {"test_la_leaf_contract"} | {f"test_la_leaf_{i}" for i in range(0, len(rows), 30)}
+    assert {t["name"] for t in entry["tests"]} == expected
+    assert all(t["status"] == "passed" for t in entry["tests"])
     print(report)
     return report
 
@@ -158,6 +165,13 @@ def main():
                     laser=compiler_commit(), host=platform.platform(),
                     rustc=run("rustc", "--version", capture=True, cwd=RUST).strip(),
                     rung1=checks, rung2=proof, rung3=integration)
+    write_evidence(evidence)
+
+
+def write_evidence(evidence):
+    # Laser report v2 includes the absolute path of the generated test file.
+    for entry in evidence["rung2"]["tests"].get("entries", []):
+        entry["path"] = Path(entry["path"]).name
     data = json.dumps(evidence, indent=2)+"\n"
     (OUT / "evidence.json").write_text(data)
     # The group runner removes the old report in its isolated target copy.

@@ -1,17 +1,17 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "b940e064d175de71b6e7714c3d6ffaba45a7a3231e52fc5ec533ce000ae0c478",
-  "source_sha256": "32079987dec6b87491aec937489b3e60c03daec5b7d1838ad4bba08e7682abef",
-  "records": 1877,
+  "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
+  "source_sha256": "646ae52ba4118f737d6ea7a15405cade73b49f9b9ca259e73a6948259491a7e8",
+  "records": 2039,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
     "rustc $TMPDIR/blocks_vectors-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -Clto=thin -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/c8aa81f479170f78/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/25f556624600c58a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/45382c5b98f846be/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/1cef7c1f7e6666b2/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/bac7ab6c92df9dd5/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/9a99540e8d8e539c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/59606c2ebeff88dd/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/08b84c04f591a935/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/f6af0135efff890d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/94e0aec70c084218/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/c3a33306acd817ad/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/cf4d6e522f8d2bdf/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/d2744c4cbc97cc23/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/f88cd0edd519236f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/a5321194642b1867/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/0b6cb1dfe05592ac/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/2f3599479e33ea55/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/fe353c8d31272459/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/libc/9d4ae7f53e226637/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/fcd4112265cd1d11/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/a6824e85c8184c26/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/223592f098bbfc4c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/0c2a2f5423b2e445/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/fb45370b37f5e131/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/4902ca3d525390fc/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/0efd358014760404/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/9a99540e8d8e539c/out/libexact_layout-9a99540e8d8e539c.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/59606c2ebeff88dd/out/libexact_layout_block-59606c2ebeff88dd.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/08b84c04f591a935/out/libexact_layout_columns-08b84c04f591a935.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/f6af0135efff890d/out/libexact_layout_flex-f6af0135efff890d.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/94e0aec70c084218/out/libexact_layout_grid-94e0aec70c084218.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/cf4d6e522f8d2bdf/out/libexact_text-cf4d6e522f8d2bdf.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/d2744c4cbc97cc23/out/libexact_text_balance-d2744c4cbc97cc23.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/223592f098bbfc4c/out/libserde_json-223592f098bbfc4c.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/0c2a2f5423b2e445/out/libsha2-0c2a2f5423b2e445.rlib -o $TMPDIR/blocks_vectors",
     "$TMPDIR/blocks_vectors",
     "rustc --version",
-    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
     "laser build $TMPDIR/blocks.lsrk --release --lean --static-lib $TMPDIR/native/libblocks.a --emit-abi $TMPDIR/native --json",
     "laser build $TMPDIR/wasmcheck.lsrk --release --lean --target=wasm32 -o $TMPDIR/wasmcheck.wasm --json",
     "node oracle/wasm.js $TMPDIR/wasmcheck.wasm",
@@ -49,45 +49,57 @@
     "$TMPDIR/blocks_native names",
     "$TMPDIR/blocks_native areas",
     "$TMPDIR/blocks_native viewport",
+    "$TMPDIR/blocks_native minimum",
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
     "rustc $TMPDIR/blocks_names-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -Clto=thin -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/c8aa81f479170f78/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/25f556624600c58a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/45382c5b98f846be/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/1cef7c1f7e6666b2/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/bac7ab6c92df9dd5/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/9a99540e8d8e539c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/59606c2ebeff88dd/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/08b84c04f591a935/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/f6af0135efff890d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/94e0aec70c084218/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/c3a33306acd817ad/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/cf4d6e522f8d2bdf/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/d2744c4cbc97cc23/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/f88cd0edd519236f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/a5321194642b1867/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/0b6cb1dfe05592ac/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/2f3599479e33ea55/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/fe353c8d31272459/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/libc/9d4ae7f53e226637/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/fcd4112265cd1d11/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/a6824e85c8184c26/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/223592f098bbfc4c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/0c2a2f5423b2e445/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/fb45370b37f5e131/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/4902ca3d525390fc/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/0efd358014760404/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/9a99540e8d8e539c/out/libexact_layout-9a99540e8d8e539c.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/59606c2ebeff88dd/out/libexact_layout_block-59606c2ebeff88dd.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/08b84c04f591a935/out/libexact_layout_columns-08b84c04f591a935.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/f6af0135efff890d/out/libexact_layout_flex-f6af0135efff890d.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/94e0aec70c084218/out/libexact_layout_grid-94e0aec70c084218.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/cf4d6e522f8d2bdf/out/libexact_text-cf4d6e522f8d2bdf.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/d2744c4cbc97cc23/out/libexact_text_balance-d2744c4cbc97cc23.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/223592f098bbfc4c/out/libserde_json-223592f098bbfc4c.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/0c2a2f5423b2e445/out/libsha2-0c2a2f5423b2e445.rlib -Lnative=$TMPDIR -lstatic=blocks -o $TMPDIR/blocks_names",
     "$TMPDIR/blocks_names",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json"
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json"
   ],
   "rung": 2,
   "replay": {
@@ -96,20 +108,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 311,
+    "passed": 452,
     "failed": 0
   },
   "native": {
-    "approved": 423,
-    "total": 585,
-    "residual": 162
+    "approved": 676,
+    "total": 1057,
+    "residual": 381
   },
   "wasm32": {
-    "approved": 1174,
-    "total": 1485,
-    "residual": 311
+    "approved": 1603,
+    "total": 2143,
+    "residual": 540
   },
-  "wasm_tests": 311,
+  "wasm_tests": 452,
   "differential": {
     "templates": 1810,
     "offline": [
@@ -187,7 +199,8 @@
       "grand",
       "names",
       "areas",
-      "viewport"
+      "viewport",
+      "minimum"
     ],
     "offsets": {
       "known": 625000,
@@ -308,7 +321,7 @@
     "scroll": {
       "was": "pub fn lc_blocks_scroll(index: u32, edit row: Slice[i32]) -> bool:\n\tif index>=60",
       "became": "pub fn lc_blocks_scroll(index: u32, edit row: Slice[i32]) -> bool:\n\tif index>60",
-      "failed": 1
+      "failed": 2
     },
     "overflowing": {
       "was": "pub fn lc_blocks_overflowing(index: u32, edit row: Slice[i32]) -> bool:\n\tif index>=300",
@@ -348,7 +361,62 @@
     "viewport": {
       "was": "pub fn lc_blocks_viewport(index: u32, edit row: Slice[i32]) -> bool:\n\tif index>=24",
       "became": "pub fn lc_blocks_viewport(index: u32, edit row: Slice[i32]) -> bool:\n\tif index>24",
-      "failed": 2
+      "failed": 3
+    },
+    "scroll pairs": {
+      "was": "pairs[3]=-17",
+      "became": "pairs[3]=17",
+      "failed": 12
+    },
+    "scroll child": {
+      "was": "key: 6, t: 1, a: 21)",
+      "became": "key: 6, t: 1, a: 22)",
+      "failed": 30
+    },
+    "scroll omitted": {
+      "was": "if not lc_blocks_scroll(index:, edit row: p.as_mut_slice()): return 0",
+      "became": "if index==0 or not lc_blocks_scroll(index:, edit row: p.as_mut_slice()): return 0",
+      "failed": 1
+    },
+    "minimum label": {
+      "was": "b\"u minimum \"",
+      "became": "b\"u Minimum \"",
+      "failed": 78
+    },
+    "scroll label": {
+      "was": "b\"px trailing true\"",
+      "became": "b\"px trailing True\"",
+      "failed": 30
+    },
+    "margin replacement": {
+      "was": "dst[start+k]=tree[k]",
+      "became": "dst[start+k]=0",
+      "failed": 138
+    },
+    "viewport family": {
+      "was": "b\"viewport-containing-direction\"",
+      "became": "b\"viewport-containing-Direction\"",
+      "failed": 1
+    },
+    "viewport name": {
+      "was": "b\"px inset None\"",
+      "became": "b\"px inset none\"",
+      "failed": 1
+    },
+    "viewport missing": {
+      "was": "while lc_blocks_viewport(index: rows.len",
+      "became": "while rows.len!=0 and lc_blocks_viewport(index: rows.len",
+      "failed": 1
+    },
+    "viewport replaced": {
+      "was": "dst[pos+j]=as_i32(names.at(c.name_first+j))",
+      "became": "dst[pos+j]=0",
+      "failed": 1
+    },
+    "viewport root": {
+      "was": "root: used, nodes: next",
+      "became": "root: 0, nodes: next",
+      "failed": 1
     },
     "box index": {
       "was": "seed*%2654435761",
@@ -363,17 +431,17 @@
     "minimum floor": {
       "was": "height=31*64+1",
       "became": "height=31*64+2",
-      "failed": 30
+      "failed": 60
     },
     "end margin": {
       "was": "key: 13, t: 1, a: params[2]",
       "became": "key: 13, t: 1, a: params[1]",
-      "failed": 78
+      "failed": 156
     },
     "inset": {
       "was": "key: 24, t: 1, a: 17",
       "became": "key: 24, t: 1, a: 18",
-      "failed": 12
+      "failed": 13
     }
   }
 }

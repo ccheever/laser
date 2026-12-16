@@ -20,6 +20,41 @@ fn outcome(input: &str) -> (String, bool) {
     }
 }
 
+// K's refusal of a table it cannot write: its output is at most u32::MAX
+// bytes, where stock Rust writes any size.
+const TOO_LARGE: &str =
+    "the glyph table is larger than 4 GiB (4294967295 bytes), the most this port writes";
+
+// K's outcome with an output limit in bytes, growing its loans on request.
+fn compile(input: &str, limit: u64, table: &mut Vec<u32>, output: &mut Vec<u8>) -> (String, bool) {
+    loop {
+        let status = linux::lx_compile_font_within(input.as_bytes(), limit, table, output)
+            .unwrap_or_else(|e| panic!("{input:?} {e:?}"));
+        let size = status as u32 as usize;
+        match status >> 32 {
+            1 => table.resize(size, 0),
+            2 => output.resize(size, 0),
+            tag => {
+                let got = std::str::from_utf8(&output[..size]).unwrap().to_string();
+                return (got, tag == 0);
+            }
+        }
+    }
+}
+
+// The limit rows of one font: at the stock length and one byte under it,
+// and at no bytes at all, where every refusal Rust makes still comes first.
+fn limits(text: &str, ok: bool) -> Vec<(u64, String, bool)> {
+    let mut rows = vec![];
+    if ok {
+        let len = text.len() as u64;
+        rows.push((len, text.to_string(), true));
+        rows.push((len - 1, TOO_LARGE.to_string(), false));
+    }
+    rows.push((0, if ok { TOO_LARGE.to_string() } else { text.to_string() }, false));
+    rows
+}
+
 fn hex(s: &str) -> String {
     let mut out = String::from("x");
     for b in s.as_bytes() {
@@ -65,6 +100,9 @@ const CURATED: &[&str] = &[
     "FONT_ASCENT 2147483647\nFONT_DESCENT 1\nENDCHAR\n",
     "FONT_ASCENT 13\nFONT_DESCENT 5\nENCODING 32\nENDCHAR\n",
     "FONT_ASCENT 3\nFONT_DESCENT 1\nENCODING 33\nDWIDTH 255 0\nBBX 4 2 1 0\nBITMAP\nF0\n90\n12\nENDCHAR\nENCODING 32\nDWIDTH -4 0\nENDCHAR\n",
+    // A glyph past 4 GiB of output, then a refusal Rust makes first.
+    "FONT_ASCENT 2147483647\nBITMAP\nENDCHAR\nDWIDTH x\n",
+    "FONT_ASCENT 2147483647\nBITMAP\n",
 ];
 
 fn main() {
@@ -80,11 +118,15 @@ fn main() {
     let mut output = vec![0; 512];
     let mut success = 0;
     let mut refused = 0;
+    let mut limited = 0;
     std::panic::set_hook(Box::new(|_| {}));
     if vectors {
         for src in CURATED {
             let (text, ok) = outcome(src);
             println!("font {} {} {}", hex(src), u8::from(ok), hex(&text));
+            for (limit, want, accept) in limits(&text, ok) {
+                println!("fontcap {} {limit} {} {}", hex(src), u8::from(accept), hex(&want));
+            }
         }
     }
     let total = if vectors { 120 } else { 1_000_000 };
@@ -168,26 +210,32 @@ fn main() {
         let (text, ok) = outcome(&input);
         if vectors {
             println!("font {} {} {}", hex(&input), u8::from(ok), hex(&text));
+            for (limit, want, accept) in limits(&text, ok) {
+                println!("fontcap {} {limit} {} {}", hex(&input), u8::from(accept), hex(&want));
+            }
             continue;
         }
-        loop {
-            let status = linux::lx_compile_font(input.as_bytes(), &mut table, &mut output)
-                .unwrap_or_else(|e| panic!("{i} {input:?} {e:?}"));
-            let size = status as u32 as usize;
-            match status >> 32 {
-                1 => table.resize(size, 0),
-                2 => output.resize(size, 0),
-                tag => {
-                    let got = std::str::from_utf8(&output[..size]).unwrap();
-                    assert_eq!((got, tag == 0), (text.as_str(), ok), "font {i} {input:?}");
-                    if ok {
-                        success += 1;
-                    } else {
-                        refused += 1;
-                    }
-                    break;
-                }
-            }
+        let got = compile(&input, u64::from(u32::MAX), &mut table, &mut output);
+        assert_eq!(got, (text.clone(), ok), "font {i} {input:?}");
+        if ok {
+            success += 1;
+        } else {
+            refused += 1;
+        }
+        // The same font under smaller limits: both sides of the stock
+        // length, none at all, and one drawn at random below the length.
+        let mut cases = limits(&text, ok);
+        let len = text.len() as u64;
+        let random = u64::from(next(u32::try_from(len.max(1)).unwrap()));
+        cases.push(if ok {
+            (random, TOO_LARGE.to_string(), false)
+        } else {
+            (random, text.clone(), false)
+        });
+        for (limit, want, accept) in cases {
+            let got = compile(&input, limit, &mut table, &mut output);
+            assert_eq!(got, (want, accept), "font {i} limit {limit} {input:?}");
+            limited += 1;
         }
     }
     if vectors {
@@ -209,5 +257,20 @@ fn main() {
         assert_eq!((got, status >> 32 == 0), (text.as_str(), ok), "row of {digits} digits");
         large += 1;
     }
-    println!("{{\"outputs\":{success},\"refused\":{refused},\"gigabyte_rows\":{large}}}");
+    // At the build's own limit, K only: one glyph of 2^31-1 rows prints
+    // about 6.4 GB, which stock Rust writes and K refuses (audit H2).
+    // Its rows are never kept, so this needs no large loan.
+    let mut over = 0;
+    for src in [
+        "FONT_ASCENT 2147483647\nBITMAP\nFONT_ASCENT 1\nENDCHAR\n",
+        "0cA24339\nFONT_ASCENT 2147483647\x0c-2\nBITMAP\nBITMAP\x0c0\x0c11\nBBX  15 -3\x0c16 18\nFONT_ASCENT\x0c1\nENDCHAR\nC\n",
+    ] {
+        let mut table = vec![0u32; 64];
+        let mut output = vec![0u8; 256];
+        let got = compile(src, u64::from(u32::MAX), &mut table, &mut output);
+        assert_eq!(got, (TOO_LARGE.to_string(), false), "{src:?}");
+        assert!(table.len() <= 64 && output.len() <= 256, "a refused table took a loan");
+        over += 1;
+    }
+    println!("{{\"outputs\":{success},\"refused\":{refused},\"limited\":{limited},\"gigabyte_rows\":{large},\"over_4gib\":{over}}}");
 }

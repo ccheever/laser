@@ -108,14 +108,14 @@ The inventory above gives logical names. The compiled exports below share entry 
 | PACKAGE_ID, schema and declarations | oa_schema emits the committed schema. Rust presents the constant and public types. |
 | base64url, PKCE, verifier and state equality | oa_base64url_encode, oa_base64url_decode, oa_pkce_s256_challenge, oa_derive_pkce_verifier and oa_constant_time_state_eq |
 | ProviderConfig, Origin, claims and errors | oa_validate_endpoint_origin, oa_payload, oa_claims and oa_expired decide acceptance. oa_claim_detail returns mismatched issuer and expired timestamp. The caller supplies grant triples and maps error tags to variants. |
-| OAuthClient and PendingAuthorization | oa_query constructs the URLs. oa_pending makes the stored image. oa_table replaces, finds and consumes entries. oa_callback decides errors. oa_client owns three words for token presence, rotation and revocation. |
-| TokenSet, prepare_refresh, complete_revocation and logout | oa_tokens, oa_refresh_token, oa_client and oa_query publish, select and invalidate the private token image. Rust caches a borrowed projection. |
+| OAuthClient and PendingAuthorization | oa_query constructs the URLs. oa_pending makes the stored image. oa_table replaces entries. oa_consume performs lookup, consumption and oa_callback validation. oa_client owns three words for token presence, rotation and revocation. |
+| TokenSet, prepare_refresh, complete_revocation and logout | oa_tokens, oa_refresh_token, oa_client and oa_query publish, select and invalidate the private token image. Rust exposes the one borrowed TokenSet and drops the temporary image. |
 | OAuthReducer | oa_reduce emits initial state, state updates, error and token reply. |
 | OAuthCsprng, OsCsprng and generate_csprng_token | oa_entropy_size and oa_base64url_encode. Rust fills the entropy loan. |
 | OAuthNativeHost construction, getters and session state | The zeroed 13-word block in native.lsrk holds epochs, flight, login, refresh and destruction flags. Rust holds config, clock input, grants, edge and entropy source. |
-| sign_in and retry | oa_login requests entropy, authorization, exchange, verification, storage and reply. oa_admitted and oa_retry decide admission and 401 disposition. |
-| RefreshFlightHandle, PendingRefreshFlight, ForeignRefreshFlight, FinishRefreshError and refresh methods | oa_issue_refresh, oa_begin_refresh, oa_retire, oa_finish_refresh, oa_coalesced and oa_publish. Rust presents opaque owned outcomes and calls the door for authority. |
-| SignOutOptions, SignOutOutcome, sign_out, sign_out_with and destroy | oa_logout and oa_publish fence session work, select revocation and classify browser outcomes. |
+| sign_in and retry | oa_login requests entropy, authorization, exchange, verification, storage and reply. oa_admitted and oa_retry decide admission and 401 disposition. oa_bundle encodes the public access token and expiry. |
+| RefreshFlightHandle, PendingRefreshFlight, ForeignRefreshFlight, FinishRefreshError and refresh methods | OaFlight, oa_ticket, oa_begin_refresh, oa_retire, oa_settle, oa_finish_refresh, oa_coalesced and oa_publish. Rust presents opaque owned outcomes and calls the door for authority. |
+| SignOutOptions, SignOutOutcome, sign_out, sign_out_with and destroy | oa_start_logout, oa_logout and oa_publish fence session work, select revocation and classify browser outcomes. |
 | OAuthEdge, UnboundOAuthEdge and canonical scenario | oa_host sequences the scenario, entropy and teardown. oa_redact maps the public error. Rust dispatches host requests and formats Debug. |
 
 See AUDIT-RESPONSE.md for the reviewed boundaries, mutation results and compiler identity check.
@@ -130,9 +130,9 @@ The release example compares the adapter with a second package containing the un
 
 Run `./check.sh k` without RUST_TREE or EXACT3_BASE to build the committed K for native64 and wasm32. The full check uses RUST_TREE, falling back to EXACT3_BASE. Use an absolute CARGO_TARGET_DIR for persistent outputs. With no target directory the runner creates a temporary one. The scratch linker, generated vectors and evidence go under `$CARGO_TARGET_DIR/exact3-modules/oauth/`. The benchmark writes baseline.json there too. The check requires generated vectors to match oracle/vectors.txt byte for byte. It leaves the checkout unchanged.
 
-Scaffolding comprises 773 Rust oracle lines including the benchmark, 1,330 adapter lines, 436 Python lines, 14 JavaScript lines and 14 shell lines. These counts exclude generated bindings and test data.
+Scaffolding comprises 773 Rust oracle lines including the benchmark, 1,358 adapter lines, 467 Python lines, 14 JavaScript lines and 15 shell lines. These counts exclude generated bindings and test data.
 
-The additional fault trials are in oracle/kmutate.tsv. Run these commands from this directory after the main check using the same target directory. Each unchanged copy must pass. The default sample tries up to 40 faults per file. Timeouts are reported separately. Each surviving change has a test or an explanation in mutation-survivors.tsv.
+The additional fault trials are in oracle/kmutate.tsv. See oracle/kmutate-pins.tsv for the compiler and hashes of each sweep. Run these commands from this directory after the main check using the same target directory. Each unchanged copy must pass. The default sample tries up to 40 faults per file. Timeouts are reported separately. Each surviving change has a test or an explanation in mutation-survivors.tsv.
 
 ```sh
 export TMPDIR="$CARGO_TARGET_DIR/exact3-modules/oauth"

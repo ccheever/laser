@@ -1,6 +1,89 @@
 # Looks audit response
 
-## Final audit at 49a000de2
+## Independent audit of 549c1a092f
+
+The two confirmed files remain complete at rung 3. Seven test files
+remain replayed at rung 2. The two open production files still require
+game-specific operations, as detailed in [coverage.csv](coverage.csv).
+
+### F1. Third-slot expiry
+
+[The K boundary case](oracle/edges_restarts.lsrk) starts the observer
+at serial 7 with cursor 6 and fills the third summary using the audit
+sequence. At floor 9 a third serial of 9 makes the final restore fail
+with status 3. At serial 10 that restore succeeds and writes tick 10.
+[The refusal driver](oracle/refusals.rs) checks the original Rust and
+the adapter for the panic text and the successful query respectively.
+
+The clean focused test passed all six cases. Truncating only begin's
+loop at two slots failed test_gc_looks_observer_third_expiry on native,
+ASan/UBSan and Pilot. [The mutation driver](oracle/mutations.py)
+requires that specific failure for M3. The boundary also runs in Wasm.
+
+### F2. Returning a Rust result after calling K
+
+[The probe](oracle/observer.py) compiles the live adapter and a second
+copy carrying the original Rust observer as a shadow. It mirrors
+events in the second copy and substitutes the shadow result only after
+the K call. Both match the reference on four ordinary queries.
+[The challenge](oracle/observer.rs) changes the returned tag and tick
+after K has handled each query. The live adapter forwards all four
+changes. The shadow returns the Rust answer and fails the explicit
+assertion. Both outcomes are required, including exit 101 and the
+assertion message for the shadow.
+
+[The Cargo control](oracle/adapter/skip.py) independently changes the
+query result after the native call. The original Core test
+an_unused_observer_holds_no_history must fail. Returning the shadow
+answer would make that test succeed and the check reject the adapter.
+The other 30 controls still bypass one binding at a time.
+
+### F3. Tool availability
+
+The check retains the Wasm builds, Node replays and full registration
+suite. The Rust checkout selects Bun through packageManager. The
+adapter records the version used and honors BUN. An older Bun or a
+missing linker still fails the check. The compiler and Lean checker
+are fingerprinted repeatedly to detect a mid-run replacement.
+
+### F4. Reproducible source identity
+
+The auditor had 549c1a092f and could not inspect d1d647b060. The
+current branch includes both histories. [The new receipt](evidence.json)
+names the clean input commit in source.revision. Check out that
+revision to reproduce this run, including the sibling joins. The
+check computes the production, replay, fixture and Looks input
+digests from the actual sources. It records no Git revision when
+a checkout is dirty under Core or when an archive lacks Git metadata.
+Evidence is generated in scratch, outside the tested tree.
+
+### Additional expiry boundary
+
+The log probe concern in the report was reproducible with a seeded
+log of 1, 2, 3, 4 and u64::MAX. Before the fix the new K test failed
+on all three arms. Rust returned cut 3 at bound 5 and panicked at
+bound 6. [The probe](log_window.lsrk) now follows partition_point's
+candidate retention through the final read. The refusal oracle checks
+both outcomes. The generator compares both the sequence of probes
+and the returned cut on one million logs for each predicate.
+
+### Scope and mutation evidence
+
+The new [scalar path](scalar.lsrk) owns the values and publication
+history of a closed u32 game using the lead's shared providers.
+[Six observations per frame](oracle/scalar.txt) cover 16 presentations.
+Generic Indexed storage, erased game operations and open Data codecs
+remain in Rust. Looks has no private copy of Base and no stale entry.
+The parent build verifies its shared snapshot.
+
+The updated [sweep](mutation-scan.json) covers 600 sampled faults.
+It rejected 576. Each other edit has a specific equivalence argument
+in [mutation-survivors.tsv](mutation-survivors.tsv). Restarts, log
+window and scalar ran on Update 7. Nine unchanged files retain the
+9d7587d8 pin and three retain 335a4d45 after input hash validation.
+Details and the run totals appear in [research.md](research.md).
+
+## Earlier audit at 49a000de2
 
 The follow-up [receipt](evidence.json) comes from one clean archive
 at 5bf3ad863 on Linux x86-64 with compiler 9d7587d8. The 138 main
@@ -34,7 +117,7 @@ width independently of allocation.
 
 [The regular driver](oracle/mutations.py) now seeds D1 through D6 in
 order, plus loss of continuation and an incorrect continuation offset.
-The first six restart edits are also the reviewer's R1 through R6.
+The six restart edits following M3 are also the reviewer's R1 through R6.
 Each change is confined to a production copy. The clean test program
 must pass, and the changed program must fail during parity testing.
 

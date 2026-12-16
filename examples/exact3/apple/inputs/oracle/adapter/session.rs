@@ -53,3 +53,9 @@ pub fn location(raw:&[u8])->Option<String>{
         }
     }
 }
+
+pub fn diagnostic(tag:u32,v:exact_engine_api::Verdict)->String {
+    let mut dst=[0;128];
+    let n=crate::k::ai_diagnostic(&mut dst,tag,v as u32).unwrap();
+    String::from_utf8(dst[..usize::try_from(n).unwrap()].to_owned()).unwrap()
+}

@@ -1,0 +1,20 @@
+// Session API Code discriminants. Only an unsuccessful replay turns a
+// Studio refusal into a session refusal. Live calls preserve the envelope.
+@export_abi
+pub fn ses_studio_refusal(action: u32) -> u32:
+	if action==20 or action==23: return 8
+	if action==22: return 6
+	if action==25 or action==26: return 4
+	return 2
+
+// Studio's six code names use only ASCII lowercase and hyphen. The
+// joined session supplies this private schema once, through archive.
+@export_abi
+pub fn ses_studio_quote(tag: u32, edit dst: Slice[u8]) -> u32:
+	var key: FixedArray[u8,32]=fixed_new()
+	let n=st_member(t: st_code,i: tag,edit key: key.as_mut_slice())
+	if n==0 or n+2>dst.len: return 0
+	dst[0]=34
+	for i in 0..<n: dst[i+1]=key[i]
+	dst[n+1]=34
+	return n+2

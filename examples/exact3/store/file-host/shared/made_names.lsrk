@@ -1,0 +1,29 @@
+// The path token belongs to the current volume. Identity follows the
+// component comparison performed by fh_same_path at interning time.
+// Preserve duplicates and creation order until settlement.
+pub fn made_add(edit paths: Arena[u32], token: u32) -> bool:
+	requires token!=4294967295
+	return paths.push(token)
+
+pub fn made_rename(edit paths: Arena[u32], old: u32, new: u32) -> u32:
+	requires new!=4294967295
+	facets fuel
+	var moved: u32=0
+	for i in 0..<paths.len:
+		if paths.at(i)==old:
+			paths[i]=new
+			moved+=1
+	return moved
+
+pub fn made_remove(edit paths: Arena[u32], target: u32) -> u32:
+	facets fuel
+	let before=paths.len
+	var used: u32=0
+	for i in 0..<before:
+		let token=paths.at(i)
+		if token!=target:
+			paths[used]=token
+			used+=1
+	for i in used..<before:
+		paths.pop()
+	return before-used

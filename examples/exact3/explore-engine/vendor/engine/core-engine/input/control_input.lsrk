@@ -1,0 +1,46 @@
+// Return 0 for untouched text, 1 for a boolean, 2 for a number, 15 for
+// refused input and 16 for a short output. Result holds payload and length.
+@export_abi
+pub fn ce_input_text_control(control,text:Slice[u8],edit result:Slice[u64]) -> u32:
+	if not sc_ci(a:control,b:b"range"): return 0
+	if result.len==0: return 16
+	let number=ce_fields_number(text:,single:false)
+	if number!=number: return 15
+	result[0]=f64_to_bits(number)
+	return 2
+
+fn ce_input_toggle(word:Slice[u8]) -> bool:
+	return sc_ci(a:word,b:b"true") or sc_ci(a:word,b:b"on") or (word.len==1 and word[0]==49)
+
+@export_abi
+pub fn ce_input_control(toggle,range,has_bounds:bool,text,low,high,step:Slice[u8],kinds:u32,a,b,c:u64,edit result:Slice[u64],edit dst:Slice[u8]) -> u32:
+	if result.len<2: return 16
+	if toggle:
+		let span=sc_trim(text)
+		let yes=ce_input_toggle(text.tail(span.a).take(span.b-span.a))
+		if yes:
+			if dst.len<4: return 16
+			let word=b"true"
+			for i in 0..<4: dst[i]=word[i]
+			result[0]=1
+			result[1]=4
+		else:
+			if dst.len<5: return 16
+			let word=b"false"
+			for i in 0..<5: dst[i]=word[i]
+			result[0]=0
+			result[1]=5
+		return 1
+	if not range: return 0
+	let value=ce_fields_number(text:,single:false)
+	if value!=value: return 15
+	var bits=f64_to_bits(value)
+	if has_bounds:
+		var bounds:FixedArray[u64,3]=fixed_new()
+		let _=ce_range_bounds_from_props(low:,high:,step:,kinds:,a:,b:,c:,edit bounds:bounds.as_mut_slice())
+		bits=ce_sanitize_range_value(low:bounds[0],high:bounds[1],step:bounds[2],value:bits)
+	let n=base_display(bits:,single:false,json:false,edit dst:)
+	if n== -1: return 16
+	result[0]=bits
+	result[1]=as_u64(n)
+	return 2

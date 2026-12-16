@@ -1,0 +1,26 @@
+// Reject a specific append in each test. All earlier edits must succeed.
+fn web_bindings_limited_put(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	if base_compare(a: s, b: b",[")==0: return false
+	if base_compare(a: s, b: b",(v,key)=>((items,parentKey)=>{")==0: return false
+	if base_compare(a: s, b: b"fail_arm")==0: return false
+	return web_bindings_put(edit buf:, s:)
+
+fn web_bindings_limited_row_number(edit buf: Arena[u8], x: u64) -> bool:
+	facets fuel
+	if x==27: return false
+	return web_bindings_row_number(edit buf:, x:)
+
+@export_abi
+pub fn web_bindings_append_failures() -> bool:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if web_bindings_limited_frame_body(edit buf:, flags: 3, body: b"b", value: b"v", index: b"i"): return false
+	if web_bindings_limited_each(edit buf:, flags: 1, id: 0, subject: b"s", v: b"v", x: b"x", key: b"k", a: b"a"): return false
+	if web_bindings_limited_each(edit buf:, flags: 0, id: 27, subject: b"s", v: b"v", x: b"x", key: b"k", a: b"a"): return false
+	if web_bindings_limited_each(edit buf:, flags: 8, id: 0, subject: b"s", v: b"v", x: b"x", key: b"k", a: b"fail_arm"): return false
+	return web_bindings_limited_each(edit buf:, flags: 8, id: 0, subject: b"s", v: b"v", x: b"x", key: b"k", a: b"a")
+
+pub fn test_web_bindings_append_failures() -> bool:
+	facets fuel
+	return web_bindings_append_failures()

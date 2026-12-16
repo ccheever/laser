@@ -153,6 +153,20 @@ where
         self.signal(false)
     }
 }
+// The platform closures only perform a single poll and translate errno.
+fn wait_for(windows: bool, mut poll: impl FnMut(i32) -> io::Result<(bool, bool)>) -> io::Result<Ready> {
+    loop {
+        let result = poll(ls_wake_arg(0).unwrap());
+        let (listener, wake) = result.as_ref().copied().unwrap_or_default();
+        let interrupted = result.as_ref().is_err_and(|e| e.kind() == io::ErrorKind::Interrupted);
+        match ls_poll(result.is_err(), interrupted, windows, listener, wake).unwrap() {
+            0 => continue,
+            1 => return Ok(Ready::Listener),
+            2 => return Ok(Ready::Woken),
+            _ => return Err(result.unwrap_err()),
+        }
+    }
+}
 #[cfg(unix)]
 impl<S: std::os::fd::AsRawFd> WakeReceiver<S> {
     /// Blocks until `listener` is readable or the server is woken; a wake wins a tie.
@@ -164,37 +178,22 @@ impl<S: std::os::fd::AsRawFd> WakeReceiver<S> {
             revents: 0,
         };
         let mut fds = [pollfd(listener.as_raw_fd()), pollfd(self.0.as_raw_fd())];
-        loop {
+        wait_for(false, |timeout| {
             // SAFETY: `fds` is a live array of two initialized `pollfd`s whose length
             // is passed with it; both descriptors stay open for the call's duration.
             let n = unsafe {
                 libc::poll(
                     fds.as_mut_ptr(),
                     fds.len().try_into().unwrap(),
-                    ls_wake_arg(0).unwrap(),
+                    timeout,
                 )
             };
-            let e = if n < 0 {
-                Some(io::Error::last_os_error())
+            if n < 0 {
+                Err(io::Error::last_os_error())
             } else {
-                None
-            };
-            match ls_poll(
-                e.is_some(),
-                e.as_ref()
-                    .is_some_and(|e| e.kind() == io::ErrorKind::Interrupted),
-                cfg!(windows),
-                fds[0].revents != 0,
-                fds[1].revents != 0,
-            )
-            .unwrap()
-            {
-                0 => continue,
-                1 => return Ok(Ready::Listener),
-                2 => return Ok(Ready::Woken),
-                _ => return Err(e.unwrap()),
+                Ok((fds[0].revents != 0, fds[1].revents != 0))
             }
-        }
+        })
     }
 }
 #[cfg(windows)]
@@ -216,37 +215,22 @@ impl<S: std::os::windows::io::AsRawSocket> WakeReceiver<S> {
             pollfd(listener.as_raw_socket()),
             pollfd(self.0.as_raw_socket()),
         ];
-        loop {
+        wait_for(true, |timeout| {
             // SAFETY: `fds` is a live array of two initialized `WSAPOLLFD`s whose length
             // is passed with it; both sockets stay open for the call's duration.
             let n = unsafe {
                 WSAPoll(
                     fds.as_mut_ptr(),
                     fds.len().try_into().unwrap(),
-                    ls_wake_arg(0).unwrap(),
+                    timeout,
                 )
             };
-            let e = if n == SOCKET_ERROR {
-                Some(io::Error::from_raw_os_error(unsafe { WSAGetLastError() }))
+            if n == SOCKET_ERROR {
+                Err(io::Error::from_raw_os_error(unsafe { WSAGetLastError() }))
             } else {
-                None
-            };
-            match ls_poll(
-                e.is_some(),
-                e.as_ref()
-                    .is_some_and(|e| e.kind() == io::ErrorKind::Interrupted),
-                cfg!(windows),
-                fds[0].revents != 0,
-                fds[1].revents != 0,
-            )
-            .unwrap()
-            {
-                0 => continue,
-                1 => return Ok(Ready::Listener),
-                2 => return Ok(Ready::Woken),
-                _ => return Err(e.unwrap()),
+                Ok((fds[0].revents != 0, fds[1].revents != 0))
             }
-        }
+        })
     }
 }
 #[cfg(not(any(unix, windows)))]

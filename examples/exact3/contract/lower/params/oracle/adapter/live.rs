@@ -1,0 +1,274 @@
+// Syntax projections retained for one synchronous call. Unsupported
+// computations keep their operands in source order as an opaque list.
+use contract_syntax::{Attr, BinOp, Expr, Node, Span, TemplatePart};
+pub(crate) struct View {
+    pub doc: cl_ffi::Syntax,
+    pub rows: Vec<u32>,
+    pub spans: std::collections::BTreeMap<u32, Span>,
+}
+impl View {
+    pub fn new() -> Self {
+        Self {
+            doc: cl_ffi::Syntax::new(),
+            rows: vec![],
+            spans: Default::default(),
+        }
+    }
+    pub fn span(&mut self, s: Span) -> u32 {
+        let id = self
+            .doc
+            .row(2, 0, &[s.line, s.col, s.end_col, s.source_id, 0]);
+        self.spans.insert(id, s);
+        id
+    }
+    pub fn expr(&mut self, e: &Expr) -> u32 {
+        let s = self.span(e.span());
+        let (tag, fields) = match e {
+            Expr::Str(value, _) => (1, vec![self.doc.string(value), s]),
+            Expr::Template(parts, _) => {
+                let ids: Vec<_> = parts
+                    .iter()
+                    .map(|p| {
+                        let (tag, part) = match p {
+                            TemplatePart::Text(t) => (0, self.doc.string(t)),
+                            TemplatePart::Expr(x) => (1, self.expr(x)),
+                        };
+                        self.doc.row(59, tag, &[part])
+                    })
+                    .collect();
+                (2, vec![self.doc.list(&ids), s])
+            }
+            Expr::Binary(op, a, b, _) => (
+                13,
+                vec![
+                    if *op == BinOp::Add { 0 } else { 1 },
+                    self.expr(a),
+                    self.expr(b),
+                    s,
+                ],
+            ),
+            Expr::Ternary(a, b, c, _) => (14, vec![self.expr(a), self.expr(b), self.expr(c), s]),
+            Expr::Match {
+                subject,
+                var,
+                some,
+                none,
+                ..
+            } => (
+                15,
+                vec![
+                    self.expr(subject),
+                    self.doc.string(var),
+                    self.expr(some),
+                    self.expr(none),
+                    s,
+                ],
+            ),
+            Expr::Let {
+                name, value, body, ..
+            } => (
+                22,
+                vec![self.doc.string(name), self.expr(value), self.expr(body), s],
+            ),
+            Expr::Typed(inner, ..) => {
+                let ty = self.doc.row(38, 2, &[1, s]);
+                (23, vec![self.expr(inner), ty, s])
+            }
+            _ => {
+                let args: Vec<_> = e.operands().map(|x| self.expr(x)).collect();
+                (5, vec![self.doc.list(&args), s])
+            }
+        };
+        self.doc.row(58, tag, &fields)
+    }
+    pub fn attr(&mut self, a: &Attr) -> u32 {
+        let name = self.doc.string(&a.name);
+        let value = self.expr(&a.value);
+        let span = self.span(a.span);
+        self.doc.row(55, 0, &[name, value, span, a.written as u32])
+    }
+    pub fn project<'a>(
+        &mut self,
+        views: impl Iterator<Item = &'a [Node]>,
+        style: fn(&str) -> bool,
+    ) -> u32 {
+        let mut components = vec![];
+        self.rows.clear();
+        for view in views {
+            let mut nodes = vec![];
+            for node in Node::walk(view) {
+                let Node::Element {
+                    tag,
+                    attrs,
+                    span,
+                    instance,
+                    ..
+                } = node
+                else {
+                    continue;
+                };
+                let attributes: Vec<_> = attrs.iter().map(|a| self.attr(a)).collect();
+                let list = self.doc.list(&attributes);
+                let name = self.doc.string(tag);
+                let site = self.span(*span);
+                let parent = self.doc.row(54, 0, &[name, 0, list, 0, site, *instance]);
+                for (i, a) in attrs.iter().enumerate() {
+                    self.rows
+                        .extend([parent, i.try_into().unwrap(), style(&a.name) as u32]);
+                }
+                nodes.push(parent);
+            }
+            let list = self.doc.list(&nodes);
+            let group = self.doc.row(141, 0, &[u32::MAX, u32::MAX, u32::MAX, 0]);
+            components.push(self.doc.component(1, group, list, 0));
+        }
+        self.doc.file(&components, u32::MAX, &[], &[])
+    }
+    pub fn scan(&self, own: bool, checked: &[u32]) -> Vec<(u32, Span, u32)> {
+        let d = &self.doc;
+        let mut contexts = vec![0; d.rows.len() / 4];
+        let mut found = vec![0; 3 * contexts.len()];
+        let n = cl_ffi::cl_var_tokens_scan(
+            own,
+            checked,
+            &self.rows,
+            &d.rows,
+            &d.cells,
+            &d.ranges,
+            &d.kinds,
+            &d.edges,
+            &d.text,
+            &mut contexts,
+            &mut found,
+        )
+        .unwrap() as usize;
+        assert!(n <= contexts.len());
+        found[..3 * n]
+            .chunks_exact(3)
+            .map(|v| (v[0], self.spans[&v[1]], v[2]))
+            .collect()
+    }
+}
+
+// A batch owns candidate payloads until K has validated both revisions.
+// Preserve parent-local ordinals, including refused or unchanged rows.
+pub(crate) struct Batch {
+    view: View,
+    parents: Vec<u32>,
+    changes: Vec<u32>,
+    values: std::collections::BTreeMap<u32, Expr>,
+}
+impl Batch {
+    pub fn new() -> Self {
+        Self {
+            view: View::new(),
+            parents: vec![],
+            changes: vec![],
+            values: Default::default(),
+        }
+    }
+    pub fn group(
+        &mut self,
+        attrs: &[Attr],
+        mut compute: impl FnMut(&Attr) -> Option<(Expr, bool)>,
+    ) {
+        let ids: Vec<_> = attrs.iter().map(|a| self.view.attr(a)).collect();
+        let items = self.view.doc.list(&ids);
+        let parent = self.view.doc.row(54, 0, &[1, 0, items, 0, 0, 0]);
+        self.parents.push(parent);
+        for (i, a) in attrs.iter().enumerate() {
+            let (id, status) = if let Some((candidate, refused)) = compute(a) {
+                let status = (candidate != a.value) as u32 | ((refused as u32) << 1);
+                let id = self.view.expr(&candidate);
+                self.values.insert(id, candidate);
+                (id, status)
+            } else {
+                (u32::MAX, 0)
+            };
+            self.changes
+                .extend([parent, i.try_into().unwrap(), id, status]);
+        }
+    }
+    pub fn commit(mut self) -> std::vec::IntoIter<Option<Expr>> {
+        let d = &mut self.view.doc;
+        let nodes = d.list(&self.parents);
+        let params = d.row(141, 0, &[u32::MAX, u32::MAX, u32::MAX, 0]);
+        let c = d.component(1, params, nodes, 0);
+        d.file(&[c], u32::MAX, &[], &[]);
+        let mut bodies = vec![u32::MAX; self.changes.len() / 4];
+        assert_eq!(
+            cl_ffi::cl_params_publish(
+                &d.rows,
+                &d.cells,
+                &d.ranges,
+                &d.kinds,
+                &d.edges,
+                &d.text,
+                &self.changes,
+                &mut bodies
+            )
+            .unwrap(),
+            1
+        );
+        bodies
+            .into_iter()
+            .map(|id| {
+                if id == u32::MAX {
+                    None
+                } else {
+                    Some(self.values.remove(&id).unwrap())
+                }
+            })
+            .collect::<Vec<_>>()
+            .into_iter()
+    }
+}
+
+pub(crate) fn parts(e: &Expr) -> Vec<u32> {
+    let mut view = View::new();
+    let value = view.expr(e);
+    let d = &mut view.doc;
+    let arg = d.list(&[value]);
+    let element = d.row(54, 0, &[1, arg, 0, 0, 0, 0]);
+    let nodes = d.list(&[element]);
+    let group = d.row(141, 0, &[u32::MAX, u32::MAX, u32::MAX, 0]);
+    let c = d.component(1, group, nodes, 0);
+    d.file(&[c], u32::MAX, &[], &[]);
+    let mut actions = vec![0; d.rows.len() / 4];
+    let n = cl_ffi::cl_params_parts(
+        &d.rows,
+        &d.cells,
+        &d.ranges,
+        &d.kinds,
+        &d.edges,
+        &d.text,
+        &mut actions,
+    )
+    .unwrap() as usize;
+    assert!(n > 0 && n <= actions.len());
+    actions.truncate(n);
+    actions
+}
+pub(crate) fn motion_rows(attrs: &[Attr]) -> Vec<u32> {
+    let mut view = View::new();
+    let ids: Vec<_> = attrs.iter().map(|a| view.attr(a)).collect();
+    let d = &mut view.doc;
+    let list = d.list(&ids);
+    let parent = d.row(29, 0, &[1, u32::MAX, 0, list, 0, 0]);
+    d.file(&[], u32::MAX, &[], &[parent]);
+    let mut selected = vec![0; attrs.len()];
+    let n = cl_ffi::cl_motion_rows(
+        parent,
+        &d.rows,
+        &d.cells,
+        &d.ranges,
+        &d.kinds,
+        &d.edges,
+        &d.text,
+        &mut selected,
+    )
+    .unwrap() as usize;
+    assert!(n <= attrs.len());
+    selected.truncate(n);
+    selected
+}

@@ -162,3 +162,18 @@ input input_admission|if failed:|if false:
 input input_admission|if completed==0:|if completed==1:
 input input_admission|if gw_admit(stamp:, world:)|if world
 packet boundaries|held<previous|false
+enqueue sorted_rows|kind=1|kind=0
+prepare sorted_rows|rows[i].stamp|0
+drive drive_ticks|item.event.tick=tick|item.event.tick=0
+suffix queue_transfer|order[start+i]|order[i]
+event event_loan|e.player=as_u32(src[8])|e.player=0
+event event_lengths|e.error=9|e.error=2
+look look_loan|part.code==7|part.code==8
+encode frame_projection|if live: mode=1|if live: mode=0
+sample physical_bytes|if bad: return 10|if bad: return 11
+signal digital_tags|d.op==14|d.op==0
+store host_store|width=17|width=16
+drain host_credit|state.wake=1|state.wake=0
+snapshot snapshot_kinds|bits: e.tick|bits: 0
+public public_output|length: length&0xffffffff|length: length
+public public_output|value: as_u64(frame.staged)|value: 0

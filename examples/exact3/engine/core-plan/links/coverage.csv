@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/core-plan/src/columns.rs,300,src,complete,2,catalogue.lsrk columns.lsrk,K owns catalogue lookup scan order typed writes completions flags state and admission. All property names replay. Core owns the store. Census fails upstream.
 engine/core-plan/src/columns_tests.rs,85,test,replayed,2,oracle/probes.rs oracle/vectors.tsv,Both Contract cases replay all nine mounted property sets.
-engine/core-plan/src/links.rs,548,src,partial,2,links.lsrk,K owns descriptors routes u64 child indices and exclusive leases. Rust Arc/Rc still own PlanRef retention copy and last drop at lines 8-52.
+engine/core-plan/src/links.rs,548,src,partial,2,links.lsrk plan_store.lsrk,K owns descriptors and routes and forest decisions plus shared allocation counts and edits for adapted PlanRef. Direct Arc and no_std Rc holders at the lines 8–52 boundary still need adoption. Rust lends typed payloads and Any and caller callbacks.
 engine/core-plan/src/regions.rs,242,src,complete,2,regions.lsrk,K owns region edits membership shape field payloads refusals and lowering decisions. Every binding checks K dispatch. Template owns the forest. Census fails upstream.

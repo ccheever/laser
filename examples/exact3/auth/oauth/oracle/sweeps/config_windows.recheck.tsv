@@ -1,0 +1,4 @@
+file	line	offset	was	became	failures
+config_windows	17	5	n==0	false	1
+config_windows	32	11	>	>=	0
+config_windows	41	5	role==3	false	1

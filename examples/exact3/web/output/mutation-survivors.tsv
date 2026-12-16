@@ -2,3 +2,19 @@ file	line	change	reason
 delivery.lsrk	14	< to <=	The three-byte append returns a positive position or a negative refusal. It never returns zero.
 delivery.lsrk	42	< to <=	The nonempty key starts at zero. The result can only be 13 or -1.
 result.lsrk	55	n<0 to false	After a failed row all remaining writers preserve the negative position before touching storage. All inputs and row indexes were already validated. Only early exit changes.
+local_delivery.lsrk	127	>= to >	Only a script ending in exactly "..." reaches it. Three "." words replace one "..." word with nothing after them, so no later word, scope or binding changes. The word count shows only in a bounds panic, and every panic needs "{" or "function" as the last word. Native differential on 1,000 generated scripts and every committed case agrees.
+local_delivery.lsrk	144	false to true	The arena push fails only when allocation fails. No test can exhaust memory, and Rust aborts on allocation failure where K returns -1.
+local_delivery.lsrk	184	> to >=	close 0 means an unclosed "[" or "{". Rust binds the single word at start, which is that bracket and never an omitted name. The mutant binds the empty range start..1. Both bind nothing.
+local_parts.lsrk	76	>= to >	As local_delivery.lsrk line 127: only a script ending in exactly "..." reaches it, and the three "." words have no successor. The word count shows only in a bounds panic, which needs "{" or "function" last.
+local_parts.lsrk	97	not last to false	The loop exits without returning only when pos reaches s.len. For a loan that is not last, the guard at the top returns 256 once fewer than 16 bytes remain, and no step advances more than 15 bytes, so this line runs only for the last loan.
+local_parts.lsrk	265	> to >=	Tag 0 marks a word that is no name. The mutant sets its declaration field and bit 0 of the scope mask. Phase 9 skips tag 0 words and looks up bits 1 to 22 only, so neither write is read.
+publication_files.lsrk	8	false to true	Every row comes from web_files_load, whose web_files_insert appends the path to the same pool and records that span. Every span is therefore inside the pool and the guard never fires. It stays as a check of the shared map invariant.
+publication_files.lsrk	8	row.path>pool.len or row.path_len>pool.len-row.path to false	The same unreachable guard as the line above. web_files_load builds every span inside the pool.
+publication_files.lsrk	65	r>=n to false	Each path looked up here was validated and inserted into index by the loop at lines 29-36, and index does not change after that, so web_files_find returns a row below n.
+publication_files.lsrk	65	>= to >	The same as the line above: r is always below n, so r==n never occurs.
+signed_files.lsrk	28	< to <=	n is a byte count from web_output_put. When it is not negative it includes the nonempty module tag, so it is never 0, and n<0 and n<=0 agree.
+signed_files.lsrk	30	web_files_stored_len(index:)>as_u64(dst.len) to false	web_files_store makes the same comparison for each row before writing it and returns -1, so dropping the early check returns the same -1. test_web_output_signed_boundaries pins -1 at one byte short.
+sidecar_files.lsrk	23	2 to 3	status is lent only to web_output_agent_packet, which needs at least two words and writes two. Only status[0] and status[1] are read, so a third word changes nothing.
+sidecar_files.lsrk	25	< to <=	A nonnegative packet length is never 0: success holds the 28-byte key and refusal a nonempty message.
+sidecar_files.lsrk	32	used<0 to false	web_files_store fails only for a short buffer, which line 30 already refused, or for a span outside the pool, which web_files_load and web_files_insert never build. used is never negative here.
+sidecar_files.lsrk	32	< to <=	The stored map holds at least the sidecar row of 30 or more bytes, so used is never 0, and the guard never fires either way.

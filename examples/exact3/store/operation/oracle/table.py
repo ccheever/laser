@@ -4,6 +4,9 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
+sys.dont_write_bytecode = True
+from results import allocation_refused, completed
 
 s = Path(os.environ['S'])
 laser = os.environ['LASER']
@@ -77,17 +80,17 @@ path = s / 'schema_tests.lsrk'
 path.write_text(src)
 answer = subprocess.check_output([laser, 'test', str(path), '--json'])
 (s/'schema.json').write_bytes(answer)
-assert json.loads(answer)['passed'] == len(cases)+1
+assert completed(json.loads(answer), path)['passed'] == len(cases)+1
 path.write_text(src.replace('if tags[retired]!=0:', 'if tags[retired]==0:'))
 mutant = subprocess.run([laser, 'test', str(path), '--json'], capture_output=True)
 (s/'schema_mutation.json').write_bytes(mutant.stdout)
-assert mutant.returncode and json.loads(mutant.stdout)['failed'] > 0
+assert mutant.returncode == 1 and completed(json.loads(mutant.stdout), path)['failed'] > 0
 
 # Reproduce the unchecked-layout defect independently of tag collisions.
 path.write_text(src.replace('if v!=op_capacity(name:): return false', 'if v>65535: return false'))
 unsafe = subprocess.run([laser, 'test', str(path), '--json'], capture_output=True)
 (s/'capacity_mutation.json').write_bytes(unsafe.stdout)
-assert unsafe.returncode and json.loads(unsafe.stdout)['failed'] == 10
+assert unsafe.returncode == 1 and completed(json.loads(unsafe.stdout), path)['failed'] == 10
 
 # The counting allocator in Rust cannot observe allocations by native K.
 # Inject one into the decoder path and require the allocation gate to stop it.
@@ -98,4 +101,4 @@ path.write_text(op[:pos] + '\n\tvar heap: Arena[u32]=arena_new(1)\n\tif not heap
 bad = subprocess.run([laser, 'build', str(path), '--release', '--lean', '--target=native64',
                       '--emit-abi', str(s/'badalloc')], capture_output=True)
 (s/'alloc.log').write_bytes(bad.stdout + bad.stderr)
-assert bad.returncode and b'op_finish failed certify no_alloc' in bad.stdout + bad.stderr
+assert bad.returncode and allocation_refused((bad.stdout + bad.stderr).decode())

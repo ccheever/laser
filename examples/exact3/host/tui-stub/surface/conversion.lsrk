@@ -61,3 +61,83 @@ pub fn tui_wire_emit(action: u32, payload: u64, text: Slice[u8], edit dst: Slice
 	let n=buf.len
 	if not plan_writer_into_vec(edit dst: buf,edit result: dst): return 0xffffffff
 	return n
+
+// Synchronous traversal. The VM holds values in its own root stack.
+// The loan contains [request, depth, argument, node, schema, root,
+// ordinal, parent schema] then 65 ancestors of six words each. A node
+// at depth 65 is refused by tui_wire_action before opening a frame.
+// Requests 1 load argument, 2 visit, 3/4/5 descend option/list/field,
+// 6/7 append/set, 8 close, 9 save argument, 10/11 abort list/record,
+// 12 discard, 0 publish. Only a successful visit can acquire a root.
+fn tui_wire_walk(edit w: Slice[u64], reply: bool, arity: u32, failed: bool, action: u32, root: u64, first, count, fields: u32) -> u32:
+	facets fuel
+	if w.len<398 or w[1]>65: return 0xffffffff
+	let prior=w[0]
+	var request: u64=0
+	var abort=failed or prior==10 or prior==11
+	var advance=prior==6 or prior==7
+	var depth=as_u32(w[1])
+	if prior==0 or prior==9:
+		if prior==9: w[2]+=1
+		if reply:
+			request=2
+		else if w[2]<as_u64(arity):
+			w[3]=w[2]
+			request=1
+	else if prior==1 or (prior>=3 and prior<=5):
+		w[4]=root
+		request=2
+	else if prior==2:
+		if not abort and action>=5:
+			if depth>=65 or action>7: return 0xffffffff
+			let at=8+depth*6
+			w[at]=as_u64(action)
+			w[at+1]=root
+			w[at+2]=as_u64(first)
+			w[at+3]=as_u64(count)
+			if action==5: w[at+3]=1
+			if action==7 and (reply or fields<count): w[at+3]=as_u64(fields)
+			w[at+4]=0
+			w[at+5]=w[4]
+			depth+=1
+			advance=true
+	else if prior!=6 and prior!=7 and prior!=8 and prior!=10 and prior!=11:
+		return 0xffffffff
+	if request==0 and prior!=0 and prior!=9:
+		// Completing an option has no VM effect. Continue unwinding
+		// until the next container or the enclosing argument vector.
+		while depth!=0:
+			let at=8+(depth-1)*6
+			let tag=w[at]
+			w[5]=w[at+1]
+			w[7]=w[at+5]
+			let next=w[at+4]
+			if abort:
+				depth-=1
+				if tag==5: continue
+				w[6]=next-1
+				request=tag+4
+				break
+			if not advance:
+				if tag==5:
+					depth-=1
+					continue
+				if not reply:
+					w[6]=next-1
+					request=tag
+					break
+			if next<w[at+3]:
+				w[at+4]=next+1
+				w[6]=next
+				w[3]=w[at+2]+next
+				request=tag-2
+				break
+			depth-=1
+			request=8
+			break
+		if depth==0 and request==0:
+			if abort: request=12
+			else if not reply: request=9
+	w[1]=as_u64(depth)
+	w[0]=request
+	return as_u32(request)

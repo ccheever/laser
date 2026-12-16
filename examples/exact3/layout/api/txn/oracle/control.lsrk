@@ -21,7 +21,9 @@ pub fn test_la_txn_control_capture() -> bool:
 	if la_txn_capture(tag: 9, active: true, inserted: true, saved: false, present: true)!=25: return false
 	if la_txn_capture(tag: 11, active: true, inserted: false, saved: true, present: true)!=0: return false
 	if la_txn_capture(tag: 11, active: true, inserted: false, saved: false, present: false)!=1: return false
+	if la_txn_capture(tag: 10, active: true, inserted: false, saved: false, present: true)!=0: return false
 	if la_txn_capture(tag: 11, active: true, inserted: false, saved: false, present: true)!=9: return false
+	if la_txn_capture(tag: 12, active: true, inserted: false, saved: false, present: true)!=0: return false
 	if la_txn_release_record(tag: 5, observed: true, held: true)!=7: return false
 	if la_txn_release_record(tag: 6, observed: true, held: false)!=1: return false
 	if la_txn_release_record(tag: 8, observed: false, held: true)!=6: return false
@@ -32,16 +34,19 @@ pub fn test_la_txn_control_capture() -> bool:
 pub fn test_la_txn_control_movement() -> bool:
 	var bounds: FixedArray[u64, 2]=fixed_new()
 	var tiny: FixedArray[u64, 1]=fixed_new()
-	if la_txn_changed_range(old: 5, index: 6, same: true, edit range: tiny.as_mut_slice()): return false
-	if not la_txn_changed_range(old: 5, index: 6, same: true, edit range: bounds.as_mut_slice()) or bounds[0]!=5 or bounds[1]!=7: return false
-	if not la_txn_changed_range(old: 6, index: 5, same: true, edit range: bounds.as_mut_slice()) or bounds[0]!=5 or bounds[1]!=7: return false
-	if not la_txn_changed_range(old: 6, index: 5, same: false, edit range: bounds.as_mut_slice()) or bounds[0]!=6 or bounds[1]!=LA_TXN_NONE: return false
-	if not la_txn_changed_range(old: 0, index: LA_TXN_NONE, same: false, edit range: bounds.as_mut_slice()) or bounds[1]!=LA_TXN_NONE: return false
-	if not la_txn_changed_range(old: 1, index: LA_TXN_NONE-1, same: true, edit range: bounds.as_mut_slice()) or bounds[1]!=LA_TXN_NONE: return false
-	if la_txn_changed_range(old: 0, index: LA_TXN_NONE, same: true, edit range: bounds.as_mut_slice()): return false
-	if la_txn_changed_range(old: LA_TXN_NONE, index: 0, same: true, edit range: bounds.as_mut_slice()): return false
+	if la_txn_changed_range(old: 5, index: 6, same: true, checked: true, edit range: tiny.as_mut_slice()): return false
+	if not la_txn_changed_range(old: 5, index: 6, same: true, checked: true, edit range: bounds.as_mut_slice()) or bounds[0]!=5 or bounds[1]!=7: return false
+	if not la_txn_changed_range(old: 6, index: 5, same: true, checked: true, edit range: bounds.as_mut_slice()) or bounds[0]!=5 or bounds[1]!=7: return false
+	if not la_txn_changed_range(old: 6, index: 5, same: false, checked: true, edit range: bounds.as_mut_slice()) or bounds[0]!=6 or bounds[1]!=LA_TXN_NONE: return false
+	if not la_txn_changed_range(old: 0, index: LA_TXN_NONE, same: false, checked: true, edit range: bounds.as_mut_slice()) or bounds[1]!=LA_TXN_NONE: return false
+	if not la_txn_changed_range(old: 1, index: LA_TXN_NONE-1, same: true, checked: true, edit range: bounds.as_mut_slice()) or bounds[1]!=LA_TXN_NONE: return false
+	if la_txn_changed_range(old: 0, index: LA_TXN_NONE, same: true, checked: true, edit range: bounds.as_mut_slice()): return false
+	if la_txn_changed_range(old: LA_TXN_NONE, index: 0, same: true, checked: true, edit range: bounds.as_mut_slice()): return false
 	if bounds[0]!=1 or bounds[1]!=LA_TXN_NONE: return false
+	if not la_txn_changed_range(old: 7, index: 7, same: true, checked: true, edit range: bounds.as_mut_slice()) or bounds[0]!=7 or bounds[1]!=8: return false
 	if la_txn_move_effects(attached: false, same: false, accepted: true, active: true)!=11: return false
+	if la_txn_move_effects(attached: false, same: false, accepted: false, active: true)!=9: return false
+	if la_txn_move_effects(attached: true, same: false, accepted: true, active: true)!=13: return false
 	if la_txn_move_effects(attached: true, same: false, accepted: false, active: false)!=5: return false
 	if la_txn_move_effects(attached: true, same: true, accepted: false, active: true)!=8: return false
 	if la_txn_removal(present: false, orphaned: true, active: true, abandon: true)!=0: return false
@@ -83,3 +88,14 @@ pub fn test_la_txn_control_events() -> bool:
 	if not la_txn_work_counts(spent: 2, children: 0, leaves: 9, edit totals: totals.as_mut_slice()): return false
 	if not la_txn_work_counts(spent: 1, children: 5, leaves: 3, edit totals: totals.as_mut_slice()): return false
 	return totals[0]==0xffffffff and totals[1]==5 and totals[2]==3 and totals[3]==5
+
+pub fn test_la_txn_wrapping_range() -> bool:
+	var bounds: FixedArray[u64, 2]=fixed_new()
+	var tiny: FixedArray[u64, 1]=fixed_new()
+	if la_txn_changed_range(old: 7, index: LA_TXN_NONE, same: true, checked: false, edit range: tiny.as_mut_slice()): return false
+	if not la_txn_changed_range(old: 7, index: LA_TXN_NONE, same: true, checked: false, edit range: bounds.as_mut_slice()) or bounds[0]!=7 or bounds[1]!=0: return false
+	if not la_txn_changed_range(old: LA_TXN_NONE, index: 8, same: true, checked: false, edit range: bounds.as_mut_slice()) or bounds[0]!=8 or bounds[1]!=0: return false
+	if not la_txn_changed_range(old: LA_TXN_NONE, index: LA_TXN_NONE, same: true, checked: false, edit range: bounds.as_mut_slice()) or bounds[0]!=LA_TXN_NONE or bounds[1]!=0: return false
+	if not la_txn_changed_range(old: 9, index: LA_TXN_NONE-1, same: true, checked: false, edit range: bounds.as_mut_slice()) or bounds[0]!=9 or bounds[1]!=LA_TXN_NONE: return false
+	if not la_txn_changed_range(old: 7, index: LA_TXN_NONE, same: false, checked: false, edit range: bounds.as_mut_slice()): return false
+	return bounds[0]==7 and bounds[1]==LA_TXN_NONE

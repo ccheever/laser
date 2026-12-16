@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/transport/build.rs,138,build,complete,2,build.lsrk bridge.lsrk,K chooses spans and paths and emits both short and windowed bindings. Recorded Swift and product effects. The inputs consumer omits this build module.
-apple/transport/carrier.rs,341,src,partial,1,carrier.lsrk links.lsrk transfer.lsrk bridge.lsrk,K orders transfer and formats verdicts and open errors. Rust invokes caller callbacks and retains Work and Reply storage and engine Debug text.
-apple/transport/lib.rs,5,src,partial,1,links.lsrk,Registry selection dispatch in K. Rust retains ArchiveRegistry and reexports the mixed carrier.
-apple/transport/tests/bridge.rs,50,test,partial,1,bridge.lsrk,K assembles debug objects and selects nodes. Rust encodes nested values and transfers buffers.
+apple/transport/carrier.rs,341,src,partial,1,carrier.lsrk body.lsrk links.lsrk transfer.lsrk bridge.lsrk,K copies response bodies in bounded windows and orders transfer and formats verdicts and open errors. Rust invokes start and abort and emit and retains Work and Box<Reply> for the inputs consumer and engine Debug text.
+apple/transport/lib.rs,5,src,partial,1,links.lsrk,K selects the three link operations. Rust must alias exact_apple_session::links::FixedRegistry as ArchiveRegistry and reexport carrier symbols.
+apple/transport/tests/bridge.rs,50,test,partial,1,bridge.lsrk debug_body.lsrk,K writes the request body array and assembles debug objects and selects nodes. Rust encodes capabilities and headers and strings and turns and texts through serde_json and transfers C buffers.

@@ -1,10 +1,22 @@
 # Roster study
 
+## Update 7
+
+Snapshot 007 contains BASE_PAIRS and BASE_CONTEXT byte for byte as
+generated locally for Unicode 18. Removed the duplicate tables and the
+join override. Kept the two old snapshot tests in oracle/base_tests.lsrk.
+The independent generator oracle/unicode.py accepts a local UCD directory.
+The current harness compares 13 results for one million seeded rows and
+the 49 ordered pairs of seven floating point edge values. Signed zeros
+are distinct and NaNs compare by class. A separate reference test
+exercises all 15 bindings and runs again for each forced adapter failure.
+The samples below are the original one-time baseline.
+
 ## Audit revision
 
-See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and evidence.json for
-current ownership, counts, toolchains and limits. Earlier results
-below are historical. Their Rust compiler version was unrecorded.
+The [audit response](AUDIT-RESPONSE.md) describes an earlier revision.
+See evidence.json for current counts and toolchains. The earliest
+experiments below did not record the Rust compiler version.
 The timing samples predate the audit fixes and do not measure them.
 
 ## Earlier experiments

@@ -1,0 +1,5 @@
+0,0,0,0	[]
+1,1,0,3	["1 edit the app took was refused by the collection's writer"]
+3,2,0,10000	["2 edits the app took were refused by the collection's writer","1 edit the app took had no answer from the collection's writer within 10 s"]
+2,0,2,4	["2 edits the app took may or may not be saved: the writer could not confirm"]
+2,0,0,200	["2 edits the app took had no answer from the collection's writer within 200 ms"]

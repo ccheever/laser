@@ -105,7 +105,7 @@ def check(code, test, flags):
     rows=vectors()
     assert (here/"style.bin").read_bytes()==b"".join(rows)
     cases,admissions=replay(sorted(set(rows)))
-    result=test(code+"\n"+cases,"styles")
+    result=test(code+"\n"+cases,"style_cases")
     adapted=suite(False,flags)
     assert adapted["passed"]==capture["passed"]
     return dict(captured=len(rows),unique=len(set(rows)),admissions=admissions,

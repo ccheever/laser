@@ -1,0 +1,6 @@
+// The same subject syntax and occurrence need distinct lookups when
+// shadowing changes the binding. Entry must supply the scoped reference.
+pub fn test_cl_attributes_match_scope() -> bool:
+  let yes=cl_classify_subject(outcome:1,reference:1,inferred:0,payload:11)
+  let no=cl_classify_subject(outcome:1,reference:0,inferred:0,payload:11)
+  return yes.tag==0 and yes.payload==11 and no.tag==CL_NONE

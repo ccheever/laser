@@ -1,0 +1,97 @@
+from "pages.lsrk" import LaPageSlot
+from "cache.lsrk" import LaCacheClock, LaCacheLease, la_cache_clock, la_cache_lease, la_cache_reserve, la_cache_find, la_cache_exchange
+
+pub fn test_la_cache_transfer() -> bool:
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var clock: LaCacheClock=la_cache_clock(session: 17, generation: 18)
+	let node: u64=0x8000000000000003
+	var loan: LaCacheLease=la_cache_lease(clock:, node:, slot: 0)
+	var data: FixedArray[u64, 132]=fixed_new()
+	var obs: FixedArray[u64, 74]=fixed_new()
+	if clock.serial!=0 or loan.version!=0 or loan.observed!=0: return false
+	if loan.node!=node or loan.session!=17 or loan.generation!=18 or loan.slot!=0: return false
+	if la_cache_find(slots:, words:, edit loan:, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice()): return false
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan:, take: false, observed: true, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=0: return false
+	if not la_cache_reserve(edit slots:, edit words:): return false
+	if words.len!=210 or slots.len!=1: return false
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan:, take: true, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=0: return false
+	for i in 0..<132: data[i]=as_u64(i)+17
+	for i in 0..<74: obs[i]=as_u64(i)+91
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan:, take: false, observed: true, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=1: return false
+	if loan.version!=1 or clock.serial!=1 or loan.observed!=1: return false
+	for i in 0..<132:
+		if data[i]!=0: return false
+	for i in 0..<74:
+		if obs[i]!=0: return false
+	var read=la_cache_lease(clock:, node:, slot: 0)
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan: read, take: false, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=0: return false
+	if not la_cache_find(slots:, words:, edit loan: read, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice()): return false
+	if read.version!=1 or read.observed!=1: return false
+	for i in 0..<132:
+		if data[i]!=as_u64(i)+17: return false
+	for i in 0..<74:
+		if obs[i]!=as_u64(i)+91: return false
+	data[131]=42
+	obs[0]=0
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan:, take: false, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=3: return false
+	if loan.version!=2 or clock.serial!=2 or loan.observed!=0 or data[131]!=148 or obs[0]!=91: return false
+	if la_cache_find(slots:, words:, edit loan: read, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice()): return false
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan: read, take: true, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=0: return false
+	if read.version!=1 or read.observed!=1 or data[131]!=148 or obs[0]!=91: return false
+	if not la_cache_find(slots:, words:, edit loan:, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice()): return false
+	if data[131]!=42 or loan.observed!=0: return false
+	for i in 0..<74:
+		if obs[i]!=0: return false
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan:, take: true, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=2: return false
+	if loan.version!=0 or loan.observed!=0 or clock.serial!=2: return false
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan: read, take: false, observed: true, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=0: return false
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan:, take: false, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=1: return false
+	if loan.version!=3 or clock.serial!=3: return false
+	return not la_cache_find(slots:, words:, edit loan: read, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())
+
+pub fn test_la_cache_foreign_job() -> bool:
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var clock=la_cache_clock(session: 4, generation: 7)
+	var loan=la_cache_lease(clock:, node: 1, slot: 0)
+	var data: FixedArray[u64, 132]=fixed_new()
+	var obs: FixedArray[u64, 74]=fixed_new()
+	if not la_cache_reserve(edit slots:, edit words:): return false
+	clock.serial=0xfffffffffffffffe
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan:, take: false, observed: true, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=1: return false
+	data[0]=88
+	obs[73]=89
+	for i in 0..<5:
+		var old=loan
+		if i==0: old.session=5
+		if i==1: old.generation=8
+		if i==2: old.node=2
+		if i==3: old.slot=1
+		if i==4: old.version=1
+		if la_cache_find(slots:, words:, edit loan: old, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice()): return false
+		if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan: old, take: true, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=0: return false
+	var other=clock
+	other.session=5
+	if la_cache_exchange(edit slots:, edit words:, edit clock: other, edit loan:, take: true, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=0: return false
+	other=clock
+	other.generation=8
+	if la_cache_exchange(edit slots:, edit words:, edit clock: other, edit loan:, take: true, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=0: return false
+	other=clock
+	other.serial=5
+	if la_cache_exchange(edit slots:, edit words:, edit clock: other, edit loan:, take: true, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=0: return false
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan:, take: false, observed: false, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=0: return false
+	if data[0]!=88 or obs[73]!=89 or clock.serial!=0xffffffffffffffff: return false
+	if la_cache_exchange(edit slots:, edit words:, edit clock:, edit loan:, take: true, observed: true, edit data: data.as_mut_slice(), edit obs: obs.as_mut_slice())!=3: return false
+	return data[0]==0 and obs[73]==0 and loan.version==0 and loan.observed==0
+
+// With no allocated slots a valid loan misses. Short loans must fail
+// the precondition first, before an unsuccessful search or any edit.
+pub fn la_cache_guard(edit data: Slice[u64], edit obs: Slice[u64], write: bool) -> bool:
+	var pages: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var clock=la_cache_clock(session: 1, generation: 1)
+	var loan=la_cache_lease(clock:, node: 1, slot: 0)
+	if write:
+		return la_cache_exchange(edit slots: pages, edit words:, edit clock:, edit loan:, take: false, observed: true, edit data:, edit obs:)==1
+	return la_cache_find(slots: pages, words:, edit loan:, edit data:, edit obs:)

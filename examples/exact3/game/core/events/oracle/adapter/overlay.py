@@ -19,14 +19,22 @@ mod events {
 }
 ''')
 shutil.copyfile(here/'development.rs',src/'development.rs')
+# Keep the Anchors struct; its rows and every operation on them are K's.
 contacts = src/'input/contacts.rs'
-contacts.write_text(contacts.read_text().split('#[cfg(exact_game_two_contacts)]\nimpl HeldContact')[0]
-                    + (here/'contacts.rs').read_text())
+held = '#[cfg(exact_game_two_contacts)]\n#[derive(Clone, Copy, Debug, PartialEq, Eq, Data)]\npub(crate) struct HeldContact'
+assert contacts.read_text().count(held) == 1
+prefix = contacts.read_text().split(held)[0]
+assert prefix.count('#[derive(Clone, Debug, Default, PartialEq)]\npub(crate) struct Anchors {') == 1
+# K writes the Debug text of the struct and its rows (adapter/contacts.rs).
+contacts.write_text(prefix.replace('#[derive(Clone, Debug, Default, PartialEq)]\npub(crate) struct Anchors {', '#[derive(Clone, Default, PartialEq)]\npub(crate) struct Anchors {') + (here/'contacts.rs').read_text())
 for file in (root/'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
         assert file.read_bytes() == (reference/file.relative_to(root)).read_bytes()
 p = src/'input.rs'
 s = p.read_text()
+anchor = '#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Data)]\npub(crate) struct ContactAnchor(Player, u32, [i32; 2]);\n'
+assert s.count(anchor) == 1
+s = s.replace(anchor, (here/'anchor.rs').read_text())
 s = s[:s.index('    /// Admits due')] + s[s.index('    /// Commits buffered'):]
 p.write_text(s+(here/'frame.rs').read_text()+(here/'admit.rs').read_text())
 s=p.read_text()
@@ -186,11 +194,7 @@ codec.write_text(writer)
 
 # Keep the Rust type and its borrows. Let K choose the projections.
 s=p.read_text()
-replace('            None => self\n                .input\n                .anchors', '\n        };', '''            None => {
-                let src=encode(&self.input.anchors.primary);
-                let at=k::gc_events_primary_anchor(&src,player.0,view).unwrap();
-                (at!=u32::MAX).then(||crate::data::decode(&src[at as usize..][..8]).unwrap())
-            },''')
+replace('            None => self\n                .input\n                .anchors', '\n        };', '''            None => self.input.anchors.primary_anchor(player, view),''')
 s=s.replace('        &self.messages\n', '''        let span=k::gc_events_messages(self.messages.len().try_into().unwrap()).unwrap();
         &self.messages[span.first as usize..][..span.count as usize]
 ''')

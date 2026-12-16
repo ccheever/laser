@@ -46,7 +46,7 @@ def route(s):
         match request.action {
             0 => self.value,
             1 => self.target,
-            2 => self.value.lerp(self.target,f32::from_bits(request.weight)),
+            2 => self.value.__track(self.target,f32::from_bits(request.weight),track_mix),
             3 => panic!("attempt to add with overflow"),
             _ => unreachable!(),
         }
@@ -65,6 +65,8 @@ def route(s):
             _ => unreachable!(),
         }
 '''+s[j:]
+    s=s.replace('self.0.as_ref().and_then(Look::until)', 'self.0.as_ref().map_or_else(|| __look_until(false,0,&[]), Look::until)')
+    s+='\n'+Path(__file__).with_name('operations.rs').read_text()
     return lifecycle(s.replace('use crate::sampling;',''))
 
 def lifecycle(s):

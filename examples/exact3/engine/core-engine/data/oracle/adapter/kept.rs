@@ -1,34 +1,33 @@
-#[derive(Default)]
-pub(super) struct Conditional(Vec<u64>);
+use ce_bindings::{CeConditional, CeConditionalMap};
 
-fn words(key:[u8;32])->[u64;4]{
-    core::array::from_fn(|i|u64::from_le_bytes(key[8*i..8*i+8].try_into().unwrap()))
+pub(super) struct Conditional(CeConditionalMap, Vec<CeConditional>);
+impl Default for Conditional {
+    fn default() -> Self {
+        Self(ce_bindings::ce_data_conditional_new().unwrap(), Vec::new())
+    }
 }
-impl Conditional{
-    fn remove(&mut self,ticket:&Ticket)->Option<(usize,[u8;32])>{
-        let mut removed=[0;5];
-        let count=(self.0.len()/6).try_into().unwrap();
-        match ce_bindings::ce_cancelled_work(&mut self.0,count,*ticket,&mut removed).unwrap(){
+impl Conditional {
+    fn remove(&mut self, ticket: &Ticket) -> Option<(usize, [u8;32])> {
+        let mut row=CeConditional::default();
+        match ce_bindings::ce_cancelled_work(&mut self.0,&mut self.1,*ticket,&mut row).unwrap() {
             0=>None,
             1=>{
-                self.0.truncate(self.0.len()-6);
-                let key=core::array::from_fn(|i|removed[1+i/8].to_le_bytes()[i%8]);
-                Some((removed[0].try_into().unwrap(),key))
+                let words=[row.a,row.b,row.c,row.d];
+                let key=core::array::from_fn(|i|words[i/8].to_le_bytes()[i%8]);
+                Some((row.resource.try_into().unwrap(),key))
             }
-            _=>panic!("invalid conditional table")
+            _=>panic!("invalid conditional loan")
         }
     }
-    fn insert(&mut self,ticket:Ticket,entry:(usize,[u8;32])){
-        let count=(self.0.len()/6).try_into().unwrap();
-        let key=words(entry.1);
+    fn insert(&mut self, ticket: Ticket, (resource,key): (usize,[u8;32])) -> bool {
+        let [a,b,c,d]=core::array::from_fn(|i|u64::from_le_bytes(key[8*i..8*i+8].try_into().unwrap()));
+        let item=CeConditional{ticket,resource:resource as u64,a,b,c,d};
         loop {
-            let r=ce_bindings::ce_data_keep_bind(&mut self.0,count,ticket,entry.0 as u64,&key).unwrap();
-            assert_ne!(r,u64::MAX);
-            if r>>32==0 {
-                self.0.truncate(r as usize*6);
-                return
+            match ce_bindings::ce_data_keep_bind(&mut self.0,&mut self.1,&item).unwrap(){
+                1=>return true,
+                2 if self.1.try_reserve(1).is_ok()=>self.1.push(CeConditional::default()),
+                _=>return false,
             }
-            self.0.resize((r>>32) as usize*6,0);
         }
     }
 }

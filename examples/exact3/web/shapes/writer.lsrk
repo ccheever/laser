@@ -1,3 +1,5 @@
+from "plan_view.lsrk" import web_view_none, web_view_nodes, web_view_regions, web_view_valid, web_view_baked_arm, web_view_first_region, web_view_handler, web_view_parameter
+from "json.lsrk" import base_json
 from "types.lsrk" import WebSpan
 from "text.lsrk" import base_validate, base_scalar, base_whitespace, base_find
 from "number.lsrk" import base_display
@@ -95,4 +97,9 @@ pub fn web_shapes_emit(op: u32, a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8
 	if op==65: return web_shapes_fragment(e:, t:, edit d:)
 	if op==64: return web_shapes_relative(e:, t:, edit d:)
 	if op==59: return web_shapes_text(a:, edit d:)
+	if op==66: return web_shapes_plan(a:, e:, t:, edit d:)
+	if op==67: return web_shapes_literal(a:, e:, t:, edit d:)
+	if op==68: return web_shapes_record(a:, e:, t:, edit d:)
+	if op==69: return web_shapes_groups(a:, e:, t:, edit d:)
+	if op==70: return web_shapes_signature(a:, e:, t:, edit d:)
 	return -3

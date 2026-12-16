@@ -284,3 +284,53 @@ Peak RSS was 5,584 KiB for the combined process. Shared host load and
 the concurrent gate varied across pairs, particularly the second one.
 These samples cannot establish a compiler regression or a performance
 improvement across the OAuth API.
+
+## Update 7 session storage
+
+The previous adapter framed each scope with a Rust little-endian length
+and allocated space for all of them inside each controller work buffer.
+K now owns a 64-bit output cursor and writes the encoded form in bounded
+windows. The adapter supplies byte storage and borrows pieces of the Rust
+strings. The form encoder accepts a split inside a UTF-8 sequence because
+it escapes individual bytes. Validation separately uses scalar boundaries.
+The same suffix survives sign-in cancellation and reuse. K also decides
+whether to loan a name or callback before the host copies it. The public
+probe compares two sign-ins on a scope split inside a multibyte character.
+All 85 enabled OAuth tests passed the session overlay. The 40-change
+sweep found two survivors. An exact-fit base URL test rejected one and
+the other is equivalent at seven bytes. The client ID still occupies a
+single span in the controller bank. See BLOCKERS.md for the boundary.
+
+## Update 7 configuration checks
+
+The previous adapter added up all four URLs and substituted an empty
+URL if the combined request exceeded capacity. K now sizes each role
+from its scheme, authority and form rows. A long path alone adds no
+scratch. Validation reuses the same target, form and host readers as
+controller construction. The adapter lends the requested space and
+maps K's returned diagnostic bytes to the static references required
+by AuthError. The OnceLock cache is gone. Validation still has the
+single-slice limit described in BLOCKERS.md.
+
+The original callback-scheme and endpoint generators now exercise the
+new entry with the exact scratch size it requests on every input. They
+still compare the other entries and canonical outputs. A seventh seeded
+generator creates one million scope lists including empty lists, empty
+fields, control characters, Unicode, reserved punctuation and mixed
+lengths. It compares K against the unmodified Rust constructor and
+sign-in URL, including refusal text. One- to nine-byte loans exercise
+splits within UTF-8 and percent encoding. All seven families matched
+in the release comparison. No OAuth API in this crate takes a float.
+
+[The update 7 benchmark](oracle/benchmark-update7.csv) alternated eight
+pairs of 20,000 account-key computations. The medians were 186 ns per
+key in Rust and 425 ns in K. The median paired ratio was 2.00 and peak
+RSS for the combined process was 5,600 KiB. Shared load varied across
+rounds. The measured function excludes the changed controller and URL
+paths.
+
+The URL module's 40 sampled edits initially left three survivors. A
+banned callback with a query and a valid custom path that resembles
+a numeric domain rejected two. Assigning an equal buffer size to
+itself remains equivalent. The original sweeps and column replays for
+the other 11 modules retain their update 4 pin.

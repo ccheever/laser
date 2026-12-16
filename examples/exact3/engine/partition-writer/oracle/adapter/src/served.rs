@@ -1,4 +1,4 @@
-use crate::{ffi, Engine};
+use crate::{Engine, ffi};
 use exact_collection_api::origin::StoreWhy;
 use exact_collection_api::{
     Anchor, ApplyReply, Batch, Collection, CollectionId, Cut, Delta, DeltaEdit, Demand, Descriptor,
@@ -59,39 +59,46 @@ impl Served {
         let collection =
             u32::try_from(ffi::pw_collection(app_id.as_bytes(), name.as_bytes()).ok()?).ok()?;
         let mut cursor = [0; 2];
-        let count = schema.sources.len().try_into().ok()?;
-        let mut action = ffi::pw_find_source(&mut cursor, count, collection, 0, &[], true).unwrap();
+        let count = schema.sources.len() as u64;
+        let mut action =
+            ffi::pw_find_source(&mut cursor, count, collection, 0, &[], true, true).unwrap();
         while action == 1 {
             let item = &schema.sources[cursor[0] as usize];
-            action = ffi::pw_find_source(
-                &mut cursor,
-                count,
-                collection,
-                item.id,
-                item.collections,
-                false,
-            )
-            .ok()?;
+            let mut ids = item.collections;
+            loop {
+                let (window, rest) = ids.split_at(ids.len().min(65536));
+                action = ffi::pw_find_source(
+                    &mut cursor,
+                    count,
+                    collection,
+                    item.id,
+                    window,
+                    false,
+                    rest.is_empty(),
+                )
+                .unwrap();
+                if action != 3 {
+                    break;
+                }
+                ids = rest;
+            }
         }
         if action == 0 {
             return None;
         }
         let ranked = match schema.collection(collection) {
-            Ok(c) => ranked(c)?,
+            Ok(c) => ranked(c),
             Err(_) => None,
         };
         Some(Self {
-            source: cursor[1],
+            source: cursor[1] as u32,
             collection,
             ranked,
         })
     }
 
     pub(crate) fn ranks(self, rows: &[Row]) -> bool {
-        let slot = match self.ranked.map(u32::try_from).transpose() {
-            Ok(slot) => slot.unwrap_or(u32::MAX),
-            Err(_) => return false,
-        };
+        let slot = self.ranked.map_or(u64::MAX, |v| v as u64);
         let mut cursor = [0; 3];
         let count = rows.len() as u64;
         let mut action = ffi::pw_positions(&mut cursor, count, slot, true, false, 0).unwrap();
@@ -158,13 +165,13 @@ impl Served {
                     return Ok(OriginWindow {
                         head: head.unwrap(),
                         rows: Vec::new(),
-                    })
+                    });
                 }
                 6 | 7 => {
                     return rows.unwrap().map(|rows| OriginWindow {
                         head: head.unwrap(),
                         rows,
-                    })
+                    });
                 }
                 _ => unreachable!(),
             };
@@ -250,17 +257,30 @@ impl Served {
     }
 }
 
-fn ranked(c: &Collection<'_>) -> Option<Option<usize>> {
-    u32::try_from(c.fields.len()).ok()?;
-    let fields: Vec<_> = c.fields.iter().map(|f| f.number).collect();
-    let slot = ffi::pw_ranked_slot(
-        c.order.len().try_into().ok()?,
-        c.order.first().map_or(0, |p| p.field),
-        c.primary,
-        &fields,
-    )
-    .ok()?;
-    Some((slot != u32::MAX).then_some(slot as usize))
+fn ranked(c: &Collection<'_>) -> Option<usize> {
+    let count = c.order.len() as u64;
+    let field = c.order.first().map_or(0, |p| p.field);
+    for ids in c.primary.chunks(65536) {
+        if ffi::pw_ranked_slot(count, field, ids, true, 0).unwrap() == u64::MAX {
+            return None;
+        }
+    }
+    let mut offset = 0;
+    for window in c.fields.chunks(256) {
+        let mut ids = [0; 256];
+        for (dst, f) in ids.iter_mut().zip(window) {
+            *dst = f.number;
+        }
+        let slot = ffi::pw_ranked_slot(count, field, &ids[..window.len()], false, offset).unwrap();
+        if slot == u64::MAX {
+            return None;
+        }
+        if slot != u64::MAX - 1 {
+            return Some(slot as usize);
+        }
+        offset += window.len() as u64;
+    }
+    None
 }
 
 pub(crate) fn port(why: Refusal) -> OriginRefusal {

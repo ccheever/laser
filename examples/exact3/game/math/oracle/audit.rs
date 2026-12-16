@@ -67,11 +67,15 @@ fn main() {
     }
     for a in [0., -0.0f32] {
         let (a, b) = std::hint::black_box((a, -a));
-        for f in [sh::min, sh::max] {
-            let zero = f(a, b);
-            assert_eq!(zero, 0.0);
-            // Portable tie result. platform.rs separately logs the native sign.
-            word(zero.to_bits() & 0x7fff_ffff);
+        for (op, f) in [sh::min, sh::max].into_iter().enumerate() {
+            // Store the exact bit difference from the target convention so
+            // both platforms share one committed fixture. Never mask a sign.
+            let expected = if cfg!(target_arch = "x86_64") {
+                b.to_bits()
+            } else if op == 0 { 0x8000_0000 } else { 0 };
+            let observed = f(a, b).to_bits();
+            assert_eq!(observed, expected);
+            word(observed ^ expected);
         }
     }
 

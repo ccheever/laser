@@ -6,3 +6,13 @@ claims.lsrk	81	< to <= on leeway	At leeway zero exp cannot be smaller than i64::
 claims.lsrk	94	at>=s.len to false	Missing exp gives at equal to the length. oa_value_end returns that same length and base_integer rejects the empty slice with the same status 5.
 lib.lsrk	77	< to <=	With exactly 17 bytes the mandatory access field still needs its four-byte length. oa_put returns OA_FULL and the same -1 without publishing rotation.
 lib.lsrk	113	at>=s.len to false	After base_accept a missing key gives at=s.len. oa_value_end returns that endpoint, the empty tail fails base_integer, and both paths return -2.
+reply.lsrk	9	< to <=	base_quote includes both delimiters even for an empty string. Success is at least two and failure is negative.
+reply.lsrk	9	0 to 1	The two quote bytes rule out zero. The predicates quoted<0 and quoted<1 agree for every result.
+reply.lsrk	11	> to >=	At equality the tail has zero capacity. base_digits needs at least one byte and returns -1 before writing.
+reply.lsrk	13	< to <=	base_digits never returns zero. Even a zero timestamp uses one digit and failure returns -1.
+reply.lsrk	13	0 to 1	The signed formatter emits one or more bytes on success. Comparing with one catches exactly the same failures.
+flight.lsrk	24	13 to 12	The constructor requires the complete 13-word session. All valid calls still satisfy the weaker condition.
+callback.lsrk	7	and to or	The first conjunction weakens a precondition. Inputs meeting all three original capacities still satisfy it.
+callback.lsrk	7	and to or	The second conjunction also changes only calls outside the published capacities.
+callback.lsrk	7	2 to 1	All valid calls have two size slots. Weakening this annotation leaves them unchanged.
+callback.lsrk	13	n<0 to false	Absence already returned. A malformed prefix that defeats lookup fails the identical traversal in removal, returning 4 before either size changes. The output loans fit the whole input.

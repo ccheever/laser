@@ -18,18 +18,22 @@ K code selected by links. External modules retain their own storage.
 Host driver results, settings I/O and external completions enter through
 tagged requests. Rust remains the reference and owns all untouched rows.
 
-The lead owns index and session. The [root ledger](coverage.csv) covers
-index. Each other landed group has its own ledger. With RUST_TREE set,
+The lead owns session. The [root ledger](coverage.csv) covers the original
+index implementation until the index writer supplies all three rows in
+`index/coverage.csv`. Each other landed group has its own ledger. With RUST_TREE set,
 run `python3 -B oracle/ledger.py --all` for the whole crate. This checks
 each claim and reports files without a claim as untouched. The brief reports 57,513 lines by
 including a final empty split in each of 115 files. The ledger uses
-57,398 physical lines. Links replays columns_tests.rs. The other 42 test files remain untouched.
+57,398 physical lines. Links replays columns_tests.rs and
+window_cases replays eager_lists.rs. Five more test files have
+partial differential evidence and 36 remain untouched.
 
-The combined check includes [catalogue](catalogue/README.md),
-[bytecode](bytecode/README.md), [clocks](clocks/README.md),
-[links](links/README.md), [sites](sites/README.md) and
-[native](native/README.md). It also includes [lists](lists/README.md), [paint](paint/README.md)
-and [display](display/README.md). All other group directories are pending.
+Twenty group directories have landed through aa4e82d684. The parent
+uses the manifest of each production group and the ledgers of the
+test groups. The combined check runs every available group check.sh
+in the order of GROUPS.tsv. Only display_cases and hello_cases
+have no directory in this snapshot. No claims are inferred from the
+presence of a directory or interface alone.
 The pinned census fails in both stock and adapted plan suites.
 See [the report](REPORT.md) for counts, [evidence](evidence.json)
 for commands and [blockers](BLOCKERS.md) for reproductions.
@@ -54,7 +58,7 @@ copies. The complete run freezes the snapshots and group sources
 in one temporary tree.
 
 Use `./check.sh replay` for a fresh Rust harvest and comparison on
-both lead owners. The index and session runs write replay-evidence.json
+the lead owners. The index and session runs write replay-evidence.json
 in the root and session directories. Both include the full standalone wasm32 traces and the earlier scalar probes.
 This focused command excludes mutations, collaborator checks and the
 Rust integration runs. The default check still runs them all.
@@ -125,7 +129,7 @@ the static site map with the upstream K trie and its adapter. The upstream Rust 
 works with older owner binding generators that reserved gen. Only the overlay uses the rustc workspace wrapper.
 The plan still lends names, event and argument spans, and expressions.
 The joined check compiles the table in a prefixed archive, then forces
-it into the final link alongside both owner archives and the helpers.
+it into the final link alongside the owner archives and the helpers.
 
 ## Running index interface
 
@@ -186,9 +190,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 4,491 lines and the index Rust adapter has 624. The
-session oracle has 9,034 lines and its adapter has 1,954 lines of Rust
-and 1,211 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 5,120 lines and the index Rust adapter has 624. The
+session oracle has 14,150 lines and its adapter has 3,988 lines of Rust
+and 2,059 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
 171 Rust lines. Shell launchers are separate. These counts
 earn no source coverage.
@@ -941,7 +945,7 @@ earn no source coverage.
 
 | Rust item | K destination | Writer |
 |---|---|---|
-| `Session::action` | `CpSession.send` 24 for numeric bodies, cp_session_scalars and cp_session_values for mounted actions, 113–115 for active sites | session |
+| `Session::action` | cp_session_invoke and cp_session_invoke_reply for the writer, `CpSession.send` 24 for numeric bodies, cp_session_scalars and cp_session_values for mounted actions, 113–115 for active sites, cp_session_sends and cp_session_send_reply for staged sends, cp_session_hook_mode for marker loans and snapshot width, cp_session_write_action for scope and hook intent publication | session |
 
 ### `src/state/boot.rs`
 

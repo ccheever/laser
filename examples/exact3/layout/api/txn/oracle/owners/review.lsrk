@@ -1,0 +1,49 @@
+from "receipts.lsrk" import la_diff_new
+
+pub fn test_la_txn_review_borrow() -> bool:
+	facets fuel
+	var root: FixedArray[u64, 3]=fixed_new()
+	var obs: FixedArray[u64, 74]=fixed_new()
+	var patch: FixedArray[u64, 1]=fixed_new()
+	var view: FixedArray[u64, 5]=fixed_new()
+	root[0]=5
+	root[1]=6
+	obs[0]=1
+	obs[1]=0xffffffff00000001
+	obs[8]=1
+	patch[0]=72
+	if la_txn_review_view(session: 2, generation: 3, node: 4, root: root.as_slice(), obs: obs.as_slice(), patch: patch.as_slice(), edit view: view.as_mut_slice())!=63: return false
+	if view[0]!=5 or view[1]!=6 or view[2]!=0 or view[3]!=obs[1] or view[4]!=72: return false
+	let empty=root.as_slice().take(0)
+	obs[0]=0
+	obs[8]=0
+	obs[10]=1
+	if la_txn_review_view(session: 2, generation: 3, node: 4, root: empty, obs: obs.as_slice(), patch: empty, edit view: view.as_mut_slice())!=1: return false
+	if view[3]!=0: return false
+	if la_txn_review_view(session: 2, generation: 3, node: 4, root: empty, obs: empty, patch: empty, edit view: view.as_mut_slice())!=1: return false
+	for i in 0..<5:
+		if view[i]!=0: return false
+	if la_txn_review_view(session: 2, generation: 3, node: 4, root: empty, obs: obs.as_slice().take(73), patch: empty, edit view: view.as_mut_slice())!=0: return false
+	return la_txn_review_view(session: 2, generation: 3, node: 4, root: patch.as_slice(), obs: empty, patch: empty, edit view: view.as_mut_slice())==0
+
+pub fn test_la_txn_diff_resume() -> bool:
+	facets fuel
+	var slots: FixedArray[u32, 14]=fixed_new()
+	var fifo: FixedArray[u64, 3]=fixed_new()
+	var image: FixedArray[u64, 25]=fixed_new()
+	var store: Arena[u64]=arena_new(0)
+	var job=la_layout_job_new(session: 5, generation: 2, tree: 1, arena: 7)
+	let base=la_graph_allocate(edit slots: slots.as_mut_slice())
+	let root=la_graph_allocate(edit slots: slots.as_mut_slice())
+	var owner=la_diff_new(session: job.session, job: job.serial, arena: job.arena, base:, root:)
+	if not la_txn_diff_holds(edit owner:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), closing: false): return false
+	if slots[7]!=2 or slots[12]!=2: return false
+	if la_txn_diff_step(job:, edit owner:, edit store:, cmd: 1, base: 93, root: 0, edit image: image.as_mut_slice())!=0x100000000: return false
+	for i in 0..<25: image[i]=0
+	job.serial=1
+	if la_txn_diff_step(job:, edit owner:, edit store:, cmd: 2, base: 0, root: 0, edit image: image.as_mut_slice())!=0: return false
+	job.serial=0
+	if la_txn_diff_step(job:, edit owner:, edit store:, cmd: 2, base: 0, root: 0, edit image: image.as_mut_slice())!=0x100000000: return false
+	if image[14]!=93 or owner.issued!=2: return false
+	if not la_txn_diff_holds(edit owner:, edit slots: slots.as_mut_slice(), edit fifo: fifo.as_mut_slice(), closing: true): return false
+	return slots[7]==1 and slots[12]==1 and fifo[0]==0 and owner.phase==6

@@ -4,21 +4,20 @@ This supplement concerns only repeat.rs and placement.rs. The lead retained
 the lane's edge and repeat work and took ownership of place while this
 lane was stopped. The integrated group uses the lead's placement session.
 The independent implementation checkpoint is f3987b028. The lead
-integrated the retirement change in f33ada5af. These measurements
-use that production owner from 0b618a2e6 with this lane's audited
-extent change, compiler 91ed8193 and Rust reference fa6a2bcc.
+integrated the retirement change in f33ada5af. This run uses the
+shared coverage sources at 03cc742837, compiler
+3214567e49a7c269f30b969994aa3e2fde1541a2 and Rust reference fa6a2bcc.
 
 ## Native results
 
 I archived the merged grid sources into a clean directory on Linux
 x86-64 and ran `./check.sh`, `./check.sh stress` and `./check.sh bench`. The [group
-run](../../evidence.json) passed 472 tests in each of native release,
+run](../../evidence.json) passed 488 tests in each of native release,
 ASan with UBSan, and Pilot. The regenerated oracle/vectors.txt matched
 the checked-in bytes. Lean approved 15 sites in the portable join with
-37 residual checks, and 214 in the owner with 116 residual. Removing
-the impossible underflow branch removed one approval from each join.
-The runtime check counts match the integrated owner before that deletion.
-The suite passed 243 owner sequences and rejected 36 targeted faults. The stock grid and block
+37 residual checks, and 220 in the owner with 117 residual. The owner
+includes the published coverage functions and the private cursor lookup.
+The suite passed 258 owner sequences and rejected 40 targeted faults. The stock grid and block
 tests ran with both Rust bodies bypassed. All 65 grid and 181 enabled
 block tests passed, with four block tests ignored.
 
@@ -49,7 +48,7 @@ An earlier compiler copied large byte slices during word reads, so I
 tried splitting the three large traces out and inlining the reads.
 Update 4 runs all 78 in a single test with ordinary gd_word calls and
 no Pilot fuel exhaustion. It also removes the missing LaserArena
-diagnostic on Wasm. All 578 cases, including the 472 group checks,
+diagnostic on Wasm. All 594 cases, including the 488 group checks,
 passed on freestanding wasm32 under Node. This runs the actual K maps
 and phase algorithm within a call. Rust still provides child traversal,
 geometry and track breadth answers at the adapter boundary. The Wasm
@@ -76,7 +75,10 @@ scale was not measured.
 The adapter probe checked 59 cases and separately replaced each of 26
 binding calls with an incorrect successful return before entering K.
 Every run reached its specific bypass and failed a comparison or assertion.
-The real integrated tests link unmodified bindings.
+The coverage bypass returns a miss without entering K. A separate
+control calls K and then sets the returned delta to zero. Both must
+fail against the original ordered map. The integrated tests link clean
+bindings.
 
 ## Release queue discrepancy and fix
 
@@ -109,8 +111,9 @@ The integrated owner counts coverage keys when first inserted. At retirement
 it freezes the session and reports five separate lengths. The adapter
 passes iterators of those lengths to the frame, holding the K session
 until the last iterator drops. Each callback consumes one plain arena
-record. No map lookups are allowed after retirement. The host queues
-transferred coverage after publication as before. K retains arena capacity
+record. The owner rejects lookups after retirement. Groups 3 and 4
+consume both key counts even when sizing has read the published
+deltas. The Rust carrier holds no maps. K retains arena capacity
 until the last session reference drops. This checks work counts and
 does not establish the same per-step memory footprint as Rust.
 
@@ -122,12 +125,15 @@ group. See [the handoff](../../NOTES.md).
 ## Baseline
 
 The [paired samples](linux/placement.csv) cover 512 placements per arm
-of the same 48-child fixture, alternating first arm. The [summary](linux/placement.json)
-shows K took 94.09% longer at the median, with sorted ranks 4 and 12 at
-91.62% and 97.53%. The median change between two Rust measurements
-was −0.22%. All three launches per arm reported 1,572,864 bytes peak
-RSS. That coarse measurement cannot isolate the cost of the arenas.
-The [line microbenchmark](linux/bench.csv) took 166.46% longer at the
+of the same 48-child fixture, alternating first arm. Both arms now
+query every line through the end boundary, including misses. This
+changes the workload from the earlier traversal of occupied keys.
+The [summary](linux/placement.json) shows K took 95.68% longer at the
+median, with sorted ranks 4 and 12 at 78.70% and 101.77%. The Rust
+control changed by +0.75% at the median. Median peak RSS across three
+launches per arm was 2,359,296 bytes for Rust and 1,572,864 for K. The coarse
+measurement cannot isolate the cost of the arenas.
+The [line microbenchmark](linux/bench.csv) took 196.38% longer at the
 median of ten pairs and peaked at 2,359,296 bytes in the mixed process.
 These shared-host results include boundary calls
 and result transfers. They do not isolate K code generation or justify
@@ -136,25 +142,36 @@ replacing the shipping Rust solver.
 ## Mutation checks
 
 The [sample](linux/kmutate.tsv) uses kmutate with seed 1 and 40 edits
-per implementation file. It retains the six unchanged files from the
-audit response and samples the integrated owner again. All seven unchanged copies passed. Of 280
-mutants, 270 failed the combined replay. This includes A7, rejected
+per implementation file. The new charge and automatic-span vectors
+target phases.lsrk and order.lsrk. Those two samples ran again on
+3214567e. The unchanged ownership checks retain the owner sample
+from 8258049c2b on that pin. The four remaining samples for cells,
+cursors, lines and repeat come from 03f4c9a384 on 9d7587d8. These
+are historical results, separate from the current targeted checks.
+[Input hashes](linux/kmutate-inputs.json) identify the source,
+vectors, tests, shared inputs and full pin for each set. The combined
+input digest covers the compiler, rust and inputs fields serialized as
+sorted compact JSON. The sample digest covers the relevant TSV data
+lines in file order with their trailing newlines.
+
+All seven unchanged copies passed. Of 280 mutants, 270 failed the
+combined replay. This includes A7, rejected
 solely for an inconsistent K presence flag. It cannot change a Rust
 adapter result. These are counts of test failures across both public
 and private inputs. Each of the ten survivors has a
 [reason](../../mutation-survivors.tsv) keyed by file, line and both
 expressions. Rechecking the line contents and the multiset of edits
-matched every entry. This sample is separate from the 36 targeted cases.
+matched every entry. This sample is separate from the 40 targeted cases.
 
-Stage shared.lsrk and place under a temporary grid root. From that root
+Stage shared.lsrk, shared/ and place under a temporary grid root. From that root
 run the following command for each file in place/SOURCES. Use the same
-command with place/owner.lsrk, two jobs and
+command with place/owner.lsrk, one job and
 `cd place && python3 oracle/stock/retire.py` as the run command for the native owner.
 Provide the pinned environment to the workers and put the output outside
 the copied tree.
 
 ```sh
-kmutate "place/$file" --root . --jobs 2 --out "$CARGO_TARGET_DIR/$file.tsv" \
+kmutate "place/$file" --root . --jobs 1 --out "$CARGO_TARGET_DIR/$file.tsv" \
   --run 'cd place && python3 oracle/stock/recheck.py'
 ```
 
@@ -176,6 +193,15 @@ ordered batch, wide words, cursors, inline coverage and block coverage.
 The same prefix test rejected each one specifically on the queue length
 assertion. Run `python3 oracle/stock/mutations.py` from place.
 
+## Coverage probe development
+
+The first comparison visited every line even with a u32::MAX track
+override. That meant over four billion lookups for twelve occupied
+tracks. I stopped both draft runs with SIGTERM. The revised check
+visits every stored endpoint, its two neighbors and the limits with
+their neighbors on that oversized grid. It still checks every line on
+ordinary grids. The clean archive run starts from the revised sources.
+
 ## Earlier harness failures
 
 The previous independent draft hit a stale native link twice with
@@ -183,7 +209,7 @@ The previous independent draft hit a stale native link twice with
 Each overlay now links in a fresh Cargo target. A mutation anchor in that
 draft failed with `AssertionError: [('span: s.auto_span', 2)]` because
 two sites matched. The integrated runner requires one match per anchor
-and all 36 passed that check. The first isolated copy for kmutate omitted
+and all 36 original anchors passed that check. The first isolated copy for kmutate omitted
 a parent Python module and failed before seeding with
 `ModuleNotFoundError: No module named 'replay'`. Staging the parent
 oracle scripts fixed the harness. No draft result contributes to

@@ -15,6 +15,17 @@ fn main() {
     malformed();
     positional();
     audit();
+    let e = serde_json::from_str::<KeptDocumentIdentity>(r#"{"LinuxXdgPortal":[]}"#)
+        .unwrap_err()
+        .to_string();
+    let expected = e
+        .strip_prefix("invalid length 0, expected ")
+        .unwrap()
+        .split(" at line")
+        .next()
+        .unwrap();
+    start("one_field");
+    println!("  var bytes: FixedArray[u8,96]=fixed_new()\n  let n=doc_serde_expect(kind: 11,sequence: true,edit dst: bytes.as_mut_slice())\n  return n=={} and bytes.as_slice().eq_at(0,{})\n",expected.len(),b(expected.as_bytes()));
     for (i, s) in [
         "content://com.android.contacts/contacts/1",
         "file:///etc/passwd",
@@ -255,7 +266,7 @@ fn store() {
         .unwrap();
         start(&format!("policy{i}"));
         println!(
-            "  var dst: FixedArray[u8,128]=fixed_new()\n  let n=doc_policy(tag: {i},excluded: true,edit dst: dst.as_mut_slice())\n  return doc_parse_policy(dst.as_slice().take(n))=={i}+4 and base_compare(a: dst.as_slice().take(n),b: {})==0",
+            "  var dst: FixedArray[u8,128]=fixed_new()\n  let n=doc_policy(tag: {i},excluded: true,edit dst: dst.as_mut_slice())\n  var scratch: FixedArray[u8,128]=fixed_new()\n  return doc_parse_policy(s: dst.as_slice().take(n),edit stack: scratch.as_mut_slice())=={i}+4 and base_compare(a: dst.as_slice().take(n),b: {})==0",
             b(&wire)
         );
     }

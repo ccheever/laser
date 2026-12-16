@@ -1,0 +1,34 @@
+pub fn test_gn_account() -> bool:
+	var c=GnCounts(turns: 8,idle: 1,frames: 0,resting: 3,samples: 0)
+	var s: FixedArray[u32, 12]=fixed_new()
+	s[8]=1
+	s[10]=1
+	if gn_account(edit counts: c,request: 15,s: s.as_slice(),timing: true)!=0: return false
+	if gn_account(edit counts: c,request: 2,s: s.as_slice(),timing: true)!=0 or c.turns!=9 or c.frames!=0: return false
+	if gn_account(edit counts: c,request: 14,s: s.as_slice(),timing: true)!=3: return false
+	if gn_account(edit counts: c,request: 14,s: s.as_slice(),timing: true)!=2: return false
+	if gn_account(edit counts: c,request: 14,s: s.as_slice(),timing: false)!=0: return false
+	s[1]=1
+	s[9]=1
+	s[10]=0
+	s[11]=1
+	if gn_account(edit counts: c,request: 11,s: s.as_slice(),timing: true)!=0: return false
+	return c.turns==10 and c.frames==3 and c.samples==2 and c.idle==2 and c.resting==4
+
+pub fn test_gn_demand_epochs() -> bool:
+	var d=GnDemand(active: 0,epoch: 0)
+	if gn_publish_demand(edit last: d,active: false,epoch: 0): return false
+	if not gn_publish_demand(edit last: d,active: true,epoch: 0): return false
+	if gn_publish_demand(edit last: d,active: true,epoch: 0): return false
+	if not gn_publish_demand(edit last: d,active: true,epoch: 4294967295): return false
+	if gn_publish_demand(edit last: d,active: true,epoch: 4294967295): return false
+	return gn_publish_demand(edit last: d,active: false,epoch: 4294967295) and d.active==0
+
+pub fn test_gn_batch() -> bool:
+	if gn_batch(previous: 0,result: 0,closed: true,keep: false)!=3: return false
+	if gn_batch(previous: 0,result: 0,closed: false,keep: false)!=1: return false
+	if gn_batch(previous: 1,result: 0,closed: false,keep: true)!=2: return false
+	if gn_batch(previous: 1,result: 1,closed: false,keep: true)!=3: return false
+	if gn_batch(previous: 1,result: 2,closed: false,keep: true)!=4: return false
+	if gn_batch(previous: 2,result: 0,closed: true,keep: false)!=5: return false
+	return gn_batch(previous: 2,result: 0,closed: false,keep: true)==6

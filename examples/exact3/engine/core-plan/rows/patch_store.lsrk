@@ -1,0 +1,64 @@
+from "patch_types.lsrk" import CpRowsSpan, CpRowsAddition
+
+// Input spans are the checked cover from cp_rows_structure_runs.
+// The key loan is the concatenation of the inserted Rust str inputs.
+// Check all its offsets before taking a copy into the patch.
+fn cp_rows_store_patch(edit spans: Arena[CpRowsSpan], edit added: Arena[CpRowsAddition], edit pool: Arena[u8], length: u32, triples, ends: Slice[u32], text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if triples.len%3!=0 or ends.len%2!=0: return false
+	var start: u32=0
+	for i in 0..<ends.len/2:
+		if ends[2*i]>=length: return false
+		let end=ends[2*i+1]
+		if end<start or end>text.len: return false
+		start=end
+	if start!=text.len: return false
+	var remaining=length
+	for i in 0..<triples.len/3:
+		let row=CpRowsSpan(before: triples[3*i], after: triples[3*i+1], count: triples[3*i+2])
+		if row.after>length or row.count>length-row.after or row.count>remaining: return false
+		remaining-=row.count
+		if not spans.push(row): return false
+	start=0
+	for i in 0..<ends.len/2:
+		let end=ends[2*i+1]
+		if not added.push(CpRowsAddition(position: ends[2*i], start:, end:)): return false
+		start=end
+	if remaining!=ends.len/2: return false
+	for i in 0..<text.len:
+		if not pool.push(text[i]): return false
+	return true
+
+fn cp_rows_patch_view(spans: Arena[CpRowsSpan], added: Arena[CpRowsAddition], pool: Arena[u8], edit triples: Slice[u32], edit ends: Slice[u32], edit text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if triples.len!=spans.len*3 or ends.len!=added.len*2 or text.len!=pool.len: return false
+	for i in 0..<spans.len:
+		let row=spans.at(i)
+		triples[3*i]=row.before
+		triples[3*i+1]=row.after
+		triples[3*i+2]=row.count
+	for i in 0..<added.len:
+		let row=added.at(i)
+		ends[2*i]=row.position
+		ends[2*i+1]=row.end
+	for i in 0..<pool.len:
+		text[i]=pool.at(i)
+	return true
+
+fn cp_rows_patch_find(added: Arena[CpRowsAddition], pool: Arena[u8], id: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	for i in 0..<added.len:
+		let row=added.at(i)
+		if row.end-row.start!=id.len: continue
+		var j: u32=0
+		while j<id.len and pool.at(row.start+j)==id[j]: j+=1
+		if j==id.len: return as_u64(row.position)+1
+	return 0
+
+fn cp_rows_patch_map(spans: Arena[CpRowsSpan], old: u32) -> u64:
+	facets no_gc, fuel
+	for i in 0..<spans.len:
+		let span=spans.at(i)
+		if old>=span.before and old-span.before<span.count:
+			return as_u64(span.after)+as_u64(old-span.before)+1
+	return 0

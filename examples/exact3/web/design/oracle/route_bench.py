@@ -37,5 +37,7 @@ def measure():
                 percent_median_bootstrap95=dict(batch=estimate(1,0),stream=estimate(3,2),noise=estimate(4,2),owner=estimate(5,2)))
     (root/'routes.json').write_text(json.dumps(report,indent=2)+'\n')
     print(report['percent_median_bootstrap95'],report['peak_rss_bytes'])
+    import scaling
+    scaling.measure()
 
 if __name__=='__main__': measure()

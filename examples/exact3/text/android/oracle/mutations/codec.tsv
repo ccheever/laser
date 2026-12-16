@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+codec.lsrk	8	1	i<text.len	false	refused	3	while i<text.len:
+codec.lsrk	13	1	false	true	refused	2	if not bytes.push(units.len): return false
+codec.lsrk	13	1	not	(removed)	refused	3	if not bytes.push(units.len): return false
+codec.lsrk	14	1	false	true	refused	3	if not units.push(i): return false
+codec.lsrk	14	1	not units.push(i)	true	refused	2	if not units.push(i): return false
+codec.lsrk	14	1	not	(removed)	refused	2	if not units.push(i): return false
+codec.lsrk	15	1	false	true	refused	3	if as_u32(scalar)>65535 and not units.push(i): return false
+codec.lsrk	15	1	>	>=	refused	2	if as_u32(scalar)>65535 and not units.push(i): return false
+codec.lsrk	24	1	map.len==0	false	refused	4	if map.len==0: return 0
+codec.lsrk	24	1	map.len==0	true	refused	2	if map.len==0: return 0
+codec.lsrk	25	1	index>=map.len	true	refused	2	if index>=map.len: return map[map.len-1]
+codec.lsrk	25	1	>=	>	refused	2	if index>=map.len: return map[map.len-1]
+codec.lsrk	33	1	<	<=	SURVIVED	4	if wire.len<8: return false
+codec.lsrk	33	1	false	true	refused	2	if wire.len<8: return false
+codec.lsrk	35	1	or	and	refused	4	if count>65536 or count>(wire.len-8)/2: return false
+codec.lsrk	38	1	<	<=	refused	1	for i in 0..<count:
+codec.lsrk	39	1	wire.len-pos<2	false	refused	2	if wire.len-pos<2: return false
+codec.lsrk	43	1	n>wire.len-pos	true	refused	2	if n>wire.len-pos: return false
+codec.lsrk	43	1	>	>=	SURVIVED	2	if n>wire.len-pos: return false
+codec.lsrk	45	1	false	true	refused	4	if base_validate(rest.take(n))!=as_u64(n): return false
+codec.lsrk	45	1	base_validate(rest.take(n))!=as_u64(n)	false	refused	3	if base_validate(rest.take(n))!=as_u64(n): return false
+codec.lsrk	47	1	wire.len-pos<4	false	refused	4	if wire.len-pos<4: return false
+codec.lsrk	47	1	wire.len-pos<4	true	refused	2	if wire.len-pos<4: return false
+codec.lsrk	47	1	false	true	refused	3	if wire.len-pos<4: return false
+codec.lsrk	50	1	>	>=	refused	4	if glyphs>(wire.len-pos)/22: return false
+codec.lsrk	51	1	not reply.push(wire.read_u32_le(0))	true	refused	2	if not reply.push(wire.read_u32_le(0)): return false
+codec.lsrk	51	1	false	true	refused	2	if not reply.push(wire.read_u32_le(0)): return false
+codec.lsrk	54	1	face>=count	false	refused	2	if face>=count: return false
+codec.lsrk	57	1	false	true	refused	2	if not reply.push(at+2): return false
+codec.lsrk	57	1	not reply.push(at+2)	true	refused	2	if not reply.push(at+2): return false
+codec.lsrk	57	1	not reply.push(at+2)	false	refused	3	if not reply.push(at+2): return false
+codec.lsrk	57	1	not	(removed)	refused	2	if not reply.push(at+2): return false
+codec.lsrk	58	1	false	true	refused	4	if not reply.push(as_u32(wire.read_u16_le(at))): return false
+codec.lsrk	58	1	not	(removed)	refused	2	if not reply.push(as_u32(wire.read_u16_le(at))): return false
+codec.lsrk	60	1	false	true	refused	4	if not reply.push(wire.read_u32_le(pos+6+j*4)): return false
+codec.lsrk	60	1	not reply.push(wire.read_u32_le(pos+6+j*4))	true	refused	2	if not reply.push(wire.read_u32_le(pos+6+j*4)): return false
+codec.lsrk	68	1	not ta_decode(wire:, edit reply:)	true	refused	2	if not ta_decode(wire:, edit reply:): return 0
+codec.lsrk	68	1	not	(removed)	refused	2	if not ta_decode(wire:, edit reply:): return 0
+codec.lsrk	69	1	<=	<	refused	4	if reply.len<=dst.len:
+codec.lsrk	69	1	reply.len<=dst.len	false	refused	2	if reply.len<=dst.len:

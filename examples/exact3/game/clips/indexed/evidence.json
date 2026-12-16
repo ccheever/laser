@@ -1,16 +1,16 @@
 {
   "package": "exact-game-clips-indexed",
-  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 778,
-        "residual": 517
+        "approved": 780,
+        "residual": 515
       },
       "wasm32": {
-        "approved": 778,
-        "residual": 517
+        "approved": 780,
+        "residual": 515
       }
     },
     "2": {
@@ -208,11 +208,11 @@
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/e076d8791e618e92/out/indexed-e076d8791e618e92 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/54dc35ff78a819d0/out/indexed-54dc35ff78a819d0 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/0a96e74e58e1050e/out/alloc-0a96e74e58e1050e --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-clips/f22785aab5e0906b/out/alloc-f22785aab5e0906b --test-threads=1",
       "code": 101
     },
     {
@@ -220,13 +220,14 @@
       "code": 0
     }
   ],
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "providers": {
-    "vendor/base/006/text.lsrk": [
+    "vendor/base/007/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "vendor/math/definitions.lsrk": "game/math/shaders/definitions.lsrk",
     "vendor/math/mix.lsrk": "game/math/mix.lsrk",
@@ -237,7 +238,7 @@
     "vendor/math/types.lsrk": "game/math/types.lsrk",
     "vendor/math/vector.lsrk": "game/math/vector.lsrk"
   },
-  "source_sha256": "1040e25280492e86b0c33be073f3dd6d5eef16a6aed5a030d089edd15581ee5d",
+  "source_sha256": "cddbcc753e7cbeacf74e1870a718f6c9e7318030e2dd6b83e3e9b3445dc85ed4",
   "generated": {
     "paired": 1000002,
     "sample_nodes": 1000002,

@@ -1,0 +1,41 @@
+D|struct Bad<T>(T);|`Data` is derived for a type without parameters
+D|union Bad { v:u8 }|a union has no encoding
+D|#[data(retired=[1])] enum Bad{ X }|`retired = [...]` belongs on each enum variant, not on the enum itself
+D|struct Bad(#[data(retired=[4])] u32);|`retired = [...]` belongs on the struct or enum variant, not a field
+D|struct Bad(#[data(unit="m")] u32);|a unit is `ticks` or `srgb8`
+D|#[data(retired=[1,1])] struct Bad;|retired tag 1 is listed twice
+D|#[data(retired=[0])] struct Bad{field:u8}|tag 0 is listed in `retired` and cannot be reused by field `field`
+D|struct Bad(u8,#[data(tag=0)]u32);|tag 0 is used twice
+D|enum Bad{A,#[data(tag=0)]B}|tag 0 is used twice
+D|struct Bad(#[data(foo)]u32);|expected `name = "…"`, `tag = n`, `default`, `owned`, `unit = "…"` or `retired = [...]`
+D|struct Bad(#[hint(angle)] #[hint(colour)] u8);|write one hint per field
+D|struct Bad(#[hint(0..1)] u8);|use an inclusive extent, step, group, colour or angle
+D|struct Bad(#[hint(angle,colour)] u8);|state each hint once
+D|struct Bad(#[hint(step=1,step=2)] u8);|state each hint once
+D|struct Bad(#[hint(group="a",group="b")] u8);|state each hint once
+D|struct Bad(#[hint(0..=1,2..=3)] u8);|state each hint once
+D|struct Good(#[hint(0..=1,step=2,group="a",angle)] u8);|
+C|struct Bad;|development commands are one enum without type parameters
+C|enum Bad<T>{A(T)}|development commands are one enum without type parameters
+C|enum Good{A}|
+L|weird: []|expected `saved`, `engine_saved`, `derived`, `engine`, `looks`, `resources` or `cues`
+L|saved:[A],saved:[]|this section is given twice
+L|saved:[], saved:[A]|
+H|Vec|false|field `member` is a growing `Vec`: use the fixed-capacity `Seq<T, N>` or `Str<N>`, or mark it `#[data(owned)]` to accept that a page copy clones it
+H|Vec|true|
+H|String|false|field `member` is a growing `String`: use the fixed-capacity `Seq<T, N>` or `Str<N>`, or mark it `#[data(owned)]` to accept that a page copy clones it
+H|String|true|
+H|Cell|false|field `member` has interior mutability (`Cell`): saved state changes only through a write
+H|Cell|true|field `member` has interior mutability (`Cell`): saved state changes only through a write
+H|RefCell|false|field `member` has interior mutability (`RefCell`): saved state changes only through a write
+H|RefCell|true|field `member` has interior mutability (`RefCell`): saved state changes only through a write
+H|UnsafeCell|false|field `member` has interior mutability (`UnsafeCell`): saved state changes only through a write
+H|UnsafeCell|true|field `member` has interior mutability (`UnsafeCell`): saved state changes only through a write
+H|OnceCell|false|field `member` has interior mutability (`OnceCell`): saved state changes only through a write
+H|OnceCell|true|field `member` has interior mutability (`OnceCell`): saved state changes only through a write
+H|Mutex|false|field `member` has interior mutability (`Mutex`): saved state changes only through a write
+H|Mutex|true|field `member` has interior mutability (`Mutex`): saved state changes only through a write
+H|RwLock|false|field `member` has interior mutability (`RwLock`): saved state changes only through a write
+H|RwLock|true|field `member` has interior mutability (`RwLock`): saved state changes only through a write
+H|u32|false|
+H|u32|true|

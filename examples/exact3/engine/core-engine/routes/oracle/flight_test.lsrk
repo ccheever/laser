@@ -1,0 +1,145 @@
+fn ce_routes_empty_flight() -> CeRoutesFlight:
+	return CeRoutesFlight(selected: false, names: 0, pending: 0, active:false, bound:ce_command_freeze(session:0,generation:0,revision:0,count:0))
+
+pub fn test_ce_routes_flight_ids() -> bool:
+	var state=ce_routes_empty_flight()
+	var ids: FixedArray[u64,2]=fixed_new()
+	if ce_routes_release_dialog(open: false, edit state:)!=0: return false
+	if not ce_routes_enqueue_dialog(name: b"showModal", id: 2, edit state:, edit ids: ids.as_mut_slice()): return false
+	if state.names!=0 or ce_routes_need_reader(session: true, edit state:): return false
+	if ce_routes_select_dialog(required: true, attached: false, session: true, edit state:)!=7 or not state.selected: return false
+	if ce_routes_need_reader(session: true, edit state:): return false
+	if not ce_routes_enqueue_dialog(name: b"close", id: 0, edit state:, edit ids: ids.as_mut_slice()): return false
+	if not ce_routes_enqueue_dialog(name: b"other", id: 1, edit state:, edit ids: ids.as_mut_slice()): return false
+	if state.names!=0: return false
+	if not ce_routes_enqueue_dialog(name: b"showModal", id: 1, edit state:, edit ids: ids.as_mut_slice()): return false
+	if not ce_routes_enqueue_dialog(name: b"close", id: 2, edit state:, edit ids: ids.as_mut_slice()): return false
+	if ce_routes_enqueue_dialog(name: b"close", id: 2, edit state:, edit ids: ids.as_mut_slice()): return false
+	if ids[0]!=12884901889 or ids[1]!=17179869186 or state.names!=2: return false
+	if ce_routes_dialog_count(state:, op: 0)!=2 or ce_routes_dialog_count(state:, op: 1)!=1 or ce_routes_dialog_count(state:, op: 2)!=0: return false
+	if not ce_routes_need_reader(session: true, edit state:): return false
+	if not ce_routes_showing(state:, ids: ids.as_slice(), pending: ids.as_slice(), flight: ids.as_slice()): return false
+	if ce_routes_showing(state:, ids: ids.as_slice().take(1), pending: ids.as_slice(), flight: ids.as_slice()): return false
+	if ce_routes_need_reader(session: false, edit state:) or state.names!=0: return false
+	if ce_routes_showing(state:, ids: ids.as_slice(), pending: ids.as_slice(), flight: ids.as_slice()): return false
+	return ce_routes_release_dialog(open: false, edit state:)==7 and state.selected
+
+pub fn test_ce_routes_flight_commands() -> bool:
+	var state=ce_routes_empty_flight()
+	state.selected=true
+	var rows: FixedArray[u32,8]=fixed_new()
+	var roots: FixedArray[u32,1]=fixed_new()
+	var stack: FixedArray[u32,1]=fixed_new()
+	var found: FixedArray[u32,2]=fixed_new()
+	var ids: FixedArray[u64,2]=fixed_new()
+	var p: FixedArray[u64,3]=fixed_new()
+	rows[3]=3
+	rows[6]=64
+	rows[7]=19
+	roots[0]=1
+	p[0]=12884901911
+	for i in 0..<7:
+		state.names=2
+		state.pending=1
+		ids[0]=12884901891
+		ids[1]=17179869187
+		var a: u32=2
+		var b: u32=2
+		var c: u32=3
+		var d: u32=8
+		if i==0: a=1
+		if i==1: b=1
+		if i==2: c=0
+		if i==3: c=2
+		if i==4: d=7
+		if i==5: roots[0]=0
+		else: roots[0]=1
+		let ok=ce_routes_dispatch(rows: rows.as_slice().take(d), children: rows.as_slice().take(0), roots: roots.as_slice(), presented: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit ids: ids.as_mut_slice().take_mut(a), edit found: found.as_mut_slice().take_mut(b), edit pending: p.as_mut_slice().take_mut(c), edit state:)
+		if ok!=(i>=5): return false
+		if i<5 and (state.names!=2 or state.pending!=1): return false
+		if i==5 and (state.pending!=1 or state.names!=0): return false
+	return state.names==0 and state.pending==3 and p[0]==12884901911 and p[1]==12884901907 and p[2]==17179869203
+
+pub fn test_ce_routes_flight_revision() -> bool:
+	var state=ce_routes_empty_flight()
+	var p: FixedArray[u64,2]=fixed_new()
+	var f: FixedArray[u64,2]=fixed_new()
+	var answer: FixedArray[u64,2]=fixed_new()
+	p[0]=12884901889
+	p[1]=17179869185
+	for i in 0..<5:
+		state.selected=i!=0
+		state.pending=2
+		var a: u32=2
+		var b: u32=2
+		if i==2: a=1
+		if i==3: b=1
+		let ok=ce_routes_deliver(bind: true, present: i!=1, session: 7, revision: 11, generation: 13, pending: p.as_slice().take(a), edit dst: f.as_mut_slice().take_mut(b), edit state:)
+		if ok!=(i!=2 and i!=3): return false
+		if i<4 and (state.active or state.pending!=2 or state.bound.count!=0): return false
+	if state.pending!=0 or not state.active or state.bound.count!=2 or f[0]!=p[0] or f[1]!=p[1]: return false
+	if state.bound.session!=7 or state.bound.revision!=11 or state.bound.generation!=13: return false
+	if ce_routes_showing(state:, ids: p.as_slice(), pending: p.as_slice(), flight: f.as_slice().take(1)): return false
+	if not ce_routes_showing(state:, ids: p.as_slice(), pending: p.as_slice(), flight: f.as_slice()): return false
+	state.pending=1
+	if ce_routes_showing(state:, ids: p.as_slice(), pending: p.as_slice().take(0), flight: f.as_slice()): return false
+	if not ce_routes_deliver(bind: false, present: false, session: 0, revision: 0, generation: 0, pending: p.as_slice(), edit dst: answer.as_mut_slice(), edit state:): return false
+	if state.pending!=0 or state.bound.count!=2 or answer[0]!=p[0] or answer[1]!=0: return false
+	for i in 0..<5:
+		var a: u32=2
+		var b: u32=2
+		var g: u32=13
+		if i==1: g=12
+		if i==2: a=1
+		if i==3: b=1
+		let code=ce_routes_receive(accepted: i!=0, emit: true, session: 7, revision: 11, generation: g, flight: f.as_slice().take(a), edit dst: answer.as_mut_slice().take_mut(b), edit state:)
+		if i<2 and code!=i: return false
+		if (i==2 or i==3) and code!=3: return false
+		if i<4 and (not state.active or state.bound.count!=2): return false
+		if i==4 and code!=2: return false
+	if state.bound.count!=0 or state.active or state.bound.session!=0 or state.bound.revision!=0 or state.bound.generation!=0 or answer[0]!=p[0] or answer[1]!=p[1]: return false
+	state.names=1
+	state.pending=1
+	state.active=true
+	state.bound=ce_command_freeze(session:9,generation:3,revision:5,count:1)
+	if ce_routes_release_dialog(open: true, edit state:)!=15: return false
+	return state.names==0 and state.pending==0 and not state.active and state.bound.count==0 and state.selected
+
+pub fn test_ce_routes_flight_clear_only() -> bool:
+	var state=ce_routes_empty_flight()
+	state.active=true
+	state.bound=ce_command_freeze(session:9,generation:3,revision:5,count:1)
+	state.names=3
+	state.pending=2
+	if ce_routes_release_dialog(open: false, edit state:)!=0: return false
+	if not state.active or state.bound.count!=1 or state.names!=3 or state.pending!=2: return false
+	var f: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u64,1]=fixed_new()
+	f[0]=12884901889
+	if ce_routes_receive(accepted: true, emit: false, session: 9, revision: 5, generation: 3, flight: f.as_slice(), edit dst: dst.as_mut_slice().take_mut(0), edit state:)!=2: return false
+	return not state.active and state.bound.count==0 and state.names==3 and state.pending==2
+
+pub fn test_ce_routes_empty_receipt() -> bool:
+	var state=ce_routes_empty_flight()
+	state.selected=true
+	var src: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u64,1]=fixed_new()
+	if ce_routes_receive(accepted:true,emit:true,session:0,revision:0,generation:0,flight:src.as_slice(),edit dst:dst.as_mut_slice(),edit state:)!=1: return false
+	if not ce_routes_deliver(bind:true,present:true,session:0,revision:7,generation:0,pending:src.as_slice(),edit dst:dst.as_mut_slice(),edit state:): return false
+	if not state.active: return false
+	if ce_routes_receive(accepted:true,emit:true,session:0,revision:6,generation:0,flight:src.as_slice(),edit dst:dst.as_mut_slice(),edit state:)!=1: return false
+	if not state.active: return false
+	if ce_routes_receive(accepted:true,emit:true,session:0,revision:7,generation:0,flight:src.as_slice(),edit dst:dst.as_mut_slice(),edit state:)!=2: return false
+	return not state.active
+
+pub fn test_ce_routes_exact_buffers() -> bool:
+	var state=ce_routes_empty_flight()
+	var close: FixedArray[u64,1]=fixed_new()
+	var show: FixedArray[u64,1]=fixed_new()
+	close[0]=17179869185
+	show[0]=12884901889
+	state.names=1
+	state.pending=1
+	state.active=true
+	state.bound=ce_command_freeze(session:4,generation:2,revision:7,count:1)
+	return ce_routes_showing(state:,ids:close.as_slice(),pending:close.as_slice(),flight:show.as_slice())

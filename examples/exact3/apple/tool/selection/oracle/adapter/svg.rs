@@ -16,7 +16,7 @@ pub(crate) fn svg_roots(plan:&exact_plan::Plan)->Vec<u32>{
         match count {
             u32::MAX=>panic!("invalid SVG tree projection"),
             0xffff_fffe=>{
-                let need=a.len().checked_mul(2).unwrap().max(64);
+                let need=at_views::larger(a.len()).max(64);
                 a.resize(need,0);
                 b.resize(need,0);
                 tape.resize(need,0);

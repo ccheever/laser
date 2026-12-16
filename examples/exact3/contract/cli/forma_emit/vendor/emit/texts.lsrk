@@ -10,6 +10,12 @@ fn cli_emit_key(s: Slice[u8]) -> bool:
 fn cli_emit_debug(edit w: CliEmitWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
 	facets fuel
 	let _=cli_emit_put(edit w:, edit dst:, s: b"\"")
+	if not cli_emit_debug_body(edit w:, edit dst:, s:): return false
+	let _=cli_emit_put(edit w:, edit dst:, s: b"\"")
+	return w.status>=0
+
+fn cli_emit_debug_body(edit w: CliEmitWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets fuel
 	var i: u32=0
 	while i<s.len:
 		let unitValue=base_scalar(s:, at: i)
@@ -36,7 +42,6 @@ fn cli_emit_debug(edit w: CliEmitWriter, edit dst: Slice[u8], s: Slice[u8]) -> b
 			else:
 				let _=cli_emit_put(edit w:, edit dst:, s: s.tail(i).take(end-i))
 		i=end
-	let _=cli_emit_put(edit w:, edit dst:, s: b"\"")
 	return w.status>=0
 
 fn cli_emit_nonprint(c: u32) -> bool:

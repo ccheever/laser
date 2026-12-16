@@ -5,7 +5,8 @@ fn cl_vocab_test_colors(prop, value, expected: Slice[u8]) -> bool:
   let status=cl_part_colors_check_part_colors(property: prop, name: prop, literal: true, value:, edit spans: spans.as_mut_slice(), edit message: message.as_mut_slice())
   if expected.len>0 and expected[0]==33:
     return as_u32(status)==3 and as_u32(status>>32)==expected.len-1 and message.as_slice().eq_at(0,expected.tail(1))
-  if status>2: return false
+  if as_u32(status)>2: return false
+  if status!=0 and (status>>32)!=75: return false
   var p: u32=0
   let n=as_u32(status)
   for i in 0..<n:
@@ -127,7 +128,7 @@ pub fn test_cl_vocabulary_hosts() -> bool:
   var found: FixedArray[u32,11]=fixed_new()
   var warnings: FixedArray[u32,3]=fixed_new()
   var dst: FixedArray[u8,512]=fixed_new()
-  let n=cl_style_hosts_undrawn(text:, targets: targets.as_slice(), nodes: nodes.as_slice(), attrs: attrs.as_slice(), exprs: exprs.as_slice(), edit scopes: scopes.as_mut_slice(), edit found: found.as_mut_slice(), edit warnings: warnings.as_mut_slice(), edit dst: dst.as_mut_slice())
+  let n=cl_style_hosts_undrawn(text:, targets: targets.as_slice(), nodes: nodes.as_slice(), attrs: attrs.as_slice(), exprs: exprs.as_slice(), spans: attrs.as_slice().take(0), edit scopes: scopes.as_mut_slice(), edit found: found.as_mut_slice(), edit warnings: warnings.as_mut_slice(), edit dst: dst.as_mut_slice())
   if n!=1 or warnings[0]!=7 or warnings[1]!=0: return false
   let expected=b"\x60mix-blend-mode\x60 is not drawn on tvos: UIKit has no public blend on a layer, so the element draws unblended (LLP 1055.000). The node draws there as if it were unset (set at line 12; LLP 1159.000). \x60contract vocab mix-blend-mode\x60 says what each host does"
   return warnings[2]==expected.len and dst.as_slice().eq_at(0,expected)

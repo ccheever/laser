@@ -142,3 +142,12 @@ fn design_literal_vectors() {
         );
     }
 }
+
+#[test]
+fn design_role_rows() {
+    let words=["label","-exact-label","Canvas","unknown","accent","é","label","LinkText",""];
+    for mode in 0..3 {
+        let rows=super::design_packet::role_rows(mode,&words);
+        println!("DESIGN {}",serde_json::json!(["role_rows",mode,words,rows]));
+    }
+}

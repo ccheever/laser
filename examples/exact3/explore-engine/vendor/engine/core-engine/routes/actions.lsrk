@@ -1,0 +1,59 @@
+from "navigation.lsrk" import ce_replace, ce_routes_back, ce_dismiss_modal, ce_fence_last_queued_for_dialog, ce_routes_pop
+// Low byte is the exact-route operation. Other bits request redirect
+// resolution, identity keys, a tab name, a root visit, or presentations.
+@export_abi
+pub fn ce_routes_command_kind(intent, keys: u32, inspector: bool, front: u64, active: bool, top: u64, tab: bool) -> u32:
+	if intent==1: return 257
+	if intent==2:
+		if ce_replace(keys)==2: return 770
+		return 258
+	if intent==3: return 259
+	if intent==5:
+		let action=ce_routes_back(inspector:, has_top: active, visit: front, top:, tab:)
+		if action==2: return 2054
+		if action==1: return 1028
+		return 5
+	if intent==6: return 2054
+	if intent==7: return 4103
+	return 0
+
+@export_abi
+pub fn ce_routes_width(width: i32) -> u32:
+	if width<=0: return 0
+	return as_u32(width)/64
+
+// State and origin also use the queue. Lend its triples for one operation.
+// A missing expected visit is distinct from a missing fence and visit zero.
+// Result words are new sequence, occupied triples, match, presence, visit.
+@export_abi
+pub fn ce_routes_fences(push: bool, sequence: u64, queued: u32, expected: bool, visit: u64, edit words: Slice[u64], edit scratch: Slice[u64], edit reply: Slice[u64]) -> bool:
+	if reply.len<5 or words.len%3!=0: return false
+	var n=words.len/3
+	if push:
+		if n==0: return false
+		n-=1
+	if n>scratch.len: return false
+	reply[0]=sequence
+	reply[1]=as_u64(n)
+	for i in 2..<5: reply[i]=0
+	if push:
+		var seq: FixedArray[u64,1]=fixed_new()
+		if ce_fence_last_queued_for_dialog(sequence:, count: queued, edit dst: seq.as_mut_slice()):
+			words[3*n]=seq[0]
+			words[3*n+1]=0
+			if expected: words[3*n+1]=1
+			words[3*n+2]=visit
+			reply[1]+=1
+		return true
+	for i in 0..<n: scratch[i]=words[3*i]
+	var position: FixedArray[u64,2]=fixed_new()
+	let matched=ce_routes_pop(sequence:, pending: scratch.take(n), edit dst: position.as_mut_slice())
+	let drop=as_u32(position[1])
+	reply[0]=position[0]
+	reply[1]=as_u64(n-drop)
+	if matched:
+		reply[2]=1
+		reply[3]=words[3*drop-2]
+		reply[4]=words[3*drop-1]
+	if drop>0: words.copy(0,3*drop,3*(n-drop))
+	return true

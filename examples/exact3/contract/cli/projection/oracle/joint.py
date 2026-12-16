@@ -1,6 +1,7 @@
 """Link both K modules for the original declaration target, with one copy of base."""
 import json,os,platform,re,shutil,subprocess
 from pathlib import Path
+import linker
 from decl import assemble
 from join import join
 from integration import stage,count
@@ -22,8 +23,10 @@ def run():
     work.mkdir(exist_ok=True,parents=True)
     (work/'limits.lsrk').write_text(join(work)+Path('oracle/limits.lsrk').read_text())
     replay=[os.environ['LASER'],'test','limits.lsrk','--pilot-fuel','2000000000','--json']
-    limits=json.loads(subprocess.check_output(replay,cwd=work,text=True))
+    decision=linker.probe(work)
+    limits=json.loads(subprocess.check_output(replay,cwd=work,text=True,env=linker.test_env(work,decision)))
     assert limits['ok'] and len(limits['arms'])==3
+    linker.tested(limits,'limits.lsrk')
     combine(work)
     cmd=[os.environ['LASER'],'build','projection.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libprojection.a','--json']
     raw=subprocess.run(cmd,cwd=work,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -53,7 +56,7 @@ def run():
     evidence=dict(compiler_pin=os.environ['K_PIN'],host=platform.platform(),
                   exact3_pin=os.environ.get('EXACT3_PIN') or (Path(os.environ['KPORT'])/'exact3-pin').read_text().strip(),
                   rustc=subprocess.check_output(['rustc','--version'],text=True).strip(),
-                  limits_command=['$LASER',*replay[1:]],limits=limits,
+                  native_link=decision,limits_command=['$LASER',*replay[1:]],limits=limits,
                   build=['$LASER',*cmd[1:]],lean={k:info[k] for k in ('lean_approved','lean_total')},
                   command=test,exit=result.returncode,results=stats)
     Path('oracle/joint.json').write_text(json.dumps(evidence,indent=2)+'\n')

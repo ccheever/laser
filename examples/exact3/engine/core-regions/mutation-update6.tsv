@@ -1,0 +1,109 @@
+file	line	class	was	became	result	seconds	source
+initializers.lsrk	14	1	lower.len<owners.len or order.len<owners.len	false	refused	4	if lower.len<owners.len or order.len<owners.len: return 18446744073709551615
+initializers.lsrk	14	1	<	<=	refused	2	if lower.len<owners.len or order.len<owners.len: return 18446744073709551615
+initializers.lsrk	14	1	<	<=	refused	2	if lower.len<owners.len or order.len<owners.len: return 18446744073709551615
+initializers.lsrk	14	1	or	and	refused	2	if lower.len<owners.len or order.len<owners.len: return 18446744073709551615
+initializers.lsrk	14	1	lower.len<owners.len or order.len<owners.len	true	refused	1	if lower.len<owners.len or order.len<owners.len: return 18446744073709551615
+initializers.lsrk	15	1	<	<=	refused	0	for i in 0..<spans.len:
+initializers.lsrk	17	1	<	<=	refused	0	for i in 0..<owners.len:
+initializers.lsrk	19	1	arm==4294967295	true	refused	4	if arm==4294967295: continue
+initializers.lsrk	19	1	==	!=	refused	2	if arm==4294967295: continue
+initializers.lsrk	19	1	arm==4294967295	false	refused	2	if arm==4294967295: continue
+initializers.lsrk	19	3	4294967295	4294967296	refused	0	if arm==4294967295: continue
+initializers.lsrk	20	1	>=	>	refused	1	if arm>=spans.len: return 18446744073709551615
+initializers.lsrk	20	1	arm>=spans.len	true	refused	2	if arm>=spans.len: return 18446744073709551615
+initializers.lsrk	20	1	arm>=spans.len	false	refused	2	if arm>=spans.len: return 18446744073709551615
+initializers.lsrk	20	3	18446744073709551615	18446744073709551616	refused	0	if arm>=spans.len: return 18446744073709551615
+initializers.lsrk	23	1	<	<=	refused	0	for i in 0..<spans.len:
+initializers.lsrk	25	2	<<	>>	refused	3	spans[i]=(end<<32)|end
+initializers.lsrk	25	2	|	&	refused	2	spans[i]=(end<<32)|end
+initializers.lsrk	27	1	<	<=	refused	0	for i in 0..<owners.len:
+initializers.lsrk	28	2	-	+	refused	2	let slot=owners.len-1-i
+initializers.lsrk	28	2	-	+	refused	2	let slot=owners.len-1-i
+initializers.lsrk	28	3	1	2	refused	2	let slot=owners.len-1-i
+initializers.lsrk	30	1	arm==4294967295	false	refused	2	if arm==4294967295: continue
+initializers.lsrk	30	1	==	!=	refused	2	if arm==4294967295: continue
+initializers.lsrk	30	1	arm==4294967295	true	refused	2	if arm==4294967295: continue
+initializers.lsrk	33	2	-	+	refused	3	let span=spans[arm]-1
+initializers.lsrk	33	3	1	0	refused	2	let span=spans[arm]-1
+initializers.lsrk	36	1	end!=0	true	refused	1	if end!=0: return end|4294967296
+initializers.lsrk	36	1	!=	==	refused	2	if end!=0: return end|4294967296
+initializers.lsrk	36	1	end!=0	false	refused	2	if end!=0: return end|4294967296
+initializers.lsrk	36	2	|	&	refused	2	if end!=0: return end|4294967296
+initializers.lsrk	36	3	4294967296	4294967295	refused	2	if end!=0: return end|4294967296
+initializers.lsrk	36	3	4294967296	4294967297	refused	3	if end!=0: return end|4294967296
+initializers.lsrk	37	1	<	<=	refused	0	for i in 0..<nodes.len:
+initializers.lsrk	38	1	nodes[i].arm!=4294967295 and nodes[i].handlers!=0	true	refused	1	if nodes[i].arm!=4294967295 and nodes[i].handlers!=0: return 4294967296
+initializers.lsrk	38	1	nodes[i].arm!=4294967295 and nodes[i].handlers!=0	false	refused	2	if nodes[i].arm!=4294967295 and nodes[i].handlers!=0: return 4294967296
+initializers.lsrk	38	1	and	or	refused	2	if nodes[i].arm!=4294967295 and nodes[i].handlers!=0: return 4294967296
+initializers.lsrk	38	1	!=	==	refused	2	if nodes[i].arm!=4294967295 and nodes[i].handlers!=0: return 4294967296
+initializers.lsrk	38	1	!=	==	refused	2	if nodes[i].arm!=4294967295 and nodes[i].handlers!=0: return 4294967296
+initializers.lsrk	39	3	0	1	refused	1	return 0
+memo.lsrk	9	1	derive<start	false	refused	1	if derive<start: return 0
+memo.lsrk	9	1	derive<start	true	refused	1	if derive<start: return 0
+memo.lsrk	9	1	<	<=	refused	1	if derive<start: return 0
+memo.lsrk	11	1	index>=rows.len	false	refused	2	if index>=rows.len: return 0
+memo.lsrk	11	1	index>=rows.len	true	refused	1	if index>=rows.len: return 0
+memo.lsrk	18	1	!=	==	refused	2	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	18	1	>	>=	refused	1	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	18	1	or	and	refused	3	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	18	1	or	and	refused	1	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	18	1	false	true	refused	1	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	18	1	==	!=	refused	1	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	18	1	row.token!=0 or used==4294967295 or reads.len>saved.len	true	refused	1	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	18	1	row.token!=0 or used==4294967295 or reads.len>saved.len	false	refused	1	if row.token!=0 or used==4294967295 or reads.len>saved.len: return false
+memo.lsrk	23	1	true	false	refused	1	return true
+memo.lsrk	34	1	not	(removed)	refused	1	if not ok or action!=3: return false
+memo.lsrk	34	1	not ok or action!=3	true	refused	1	if not ok or action!=3: return false
+memo.lsrk	34	1	false	true	refused	2	if not ok or action!=3: return false
+memo.lsrk	34	1	!=	==	refused	1	if not ok or action!=3: return false
+memo.lsrk	34	1	not ok or action!=3	false	refused	3	if not ok or action!=3: return false
+memo.lsrk	34	1	or	and	refused	1	if not ok or action!=3: return false
+memo.lsrk	37	1	true	false	refused	1	last.loaded=true
+memo.lsrk	38	1	true	false	refused	2	return true
+memo.lsrk	44	1	>=	>	refused	1	if count>=keys.len: return false
+memo.lsrk	44	1	count>=keys.len	false	refused	1	if count>=keys.len: return false
+memo.lsrk	44	1	count>=keys.len	true	refused	1	if count>=keys.len: return false
+memo.lsrk	44	1	false	true	refused	1	if count>=keys.len: return false
+memo.lsrk	45	1	false	true	refused	1	if count>0 and keys[count-1]>=slot: return false
+memo.lsrk	45	1	>	>=	refused	3	if count>0 and keys[count-1]>=slot: return false
+memo.lsrk	45	1	count>0 and keys[count-1]>=slot	false	refused	1	if count>0 and keys[count-1]>=slot: return false
+memo.lsrk	45	1	>=	>	refused	1	if count>0 and keys[count-1]>=slot: return false
+memo.lsrk	45	1	and	or	refused	1	if count>0 and keys[count-1]>=slot: return false
+memo.lsrk	47	1	true	false	refused	2	return true
+memo.lsrk	54	1	<	<=	refused	1	while lo<hi:
+memo.lsrk	54	1	lo<hi	false	refused	1	while lo<hi:
+memo.lsrk	57	1	==	!=	refused	1	if id==slot: return mid+1
+memo.lsrk	57	1	id==slot	false	refused	1	if id==slot: return mid+1
+memo.lsrk	57	1	id==slot	true	refused	2	if id==slot: return mid+1
+memo.lsrk	58	1	<	<=	SURVIVED	1	if id<slot:
+memo.lsrk	58	1	id<slot	false	refused	1	if id<slot:
+memo.lsrk	58	1	id<slot	true	refused	1	if id<slot:
+gate_state.lsrk	15	1	cr_refused(total)	true	refused	1	if cr_refused(total): return 0
+gate_state.lsrk	15	1	cr_refused(total)	false	refused	2	if cr_refused(total): return 0
+gate_state.lsrk	15	3	0	1	refused	1	if cr_refused(total): return 0
+gate_state.lsrk	16	1	outer and hook	true	refused	1	if outer and hook: return 2
+gate_state.lsrk	16	1	and	or	refused	1	if outer and hook: return 2
+gate_state.lsrk	16	1	outer and hook	false	refused	1	if outer and hook: return 2
+gate_state.lsrk	16	3	2	1	refused	1	if outer and hook: return 2
+gate_state.lsrk	16	3	2	3	refused	1	if outer and hook: return 2
+gate_state.lsrk	17	3	1	2	refused	1	return 1
+gate_state.lsrk	17	3	1	0	refused	3	return 1
+gate_state.lsrk	21	1	>=	>	refused	1	requires words.len>=6
+gate_state.lsrk	21	3	6	7	refused	1	requires words.len>=6
+gate_state.lsrk	21	3	6	5	SURVIVED	1	requires words.len>=6
+gate_state.lsrk	23	1	op==0	true	refused	1	if op==0:
+gate_state.lsrk	23	1	==	!=	refused	1	if op==0:
+gate_state.lsrk	23	1	op==0	false	refused	2	if op==0:
+gate_state.lsrk	23	3	0	1	refused	2	if op==0:
+gate_state.lsrk	25	1	op==1 or op==2	false	refused	1	else if op==1 or op==2:
+gate_state.lsrk	25	1	op==1 or op==2	true	refused	1	else if op==1 or op==2:
+gate_state.lsrk	25	1	or	and	refused	1	else if op==1 or op==2:
+gate_state.lsrk	25	1	==	!=	refused	1	else if op==1 or op==2:
+gate_state.lsrk	25	1	==	!=	refused	1	else if op==1 or op==2:
+gate_state.lsrk	25	3	2	1	refused	1	else if op==1 or op==2:
+gate_state.lsrk	25	3	2	3	refused	1	else if op==1 or op==2:
+gate_state.lsrk	25	3	1	2	refused	1	else if op==1 or op==2:
+gate_state.lsrk	25	3	1	0	refused	1	else if op==1 or op==2:
+gate_state.lsrk	26	3	1	0	refused	1	state.inside=words[1]
+gate_state.lsrk	26	3	1	2	refused	1	state.inside=words[1]

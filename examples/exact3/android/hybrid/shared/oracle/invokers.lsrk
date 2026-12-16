@@ -1,0 +1,42 @@
+@export_abi
+pub fn test_ah_invoker_order() -> bool:
+	var bank: FixedArray[u32,5]=fixed_new()
+	var st: FixedArray[u32,1]=fixed_new()
+	if ah_invoker_view(count:0,space:0)!=0: return false
+	if ah_invoker_defer(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),target:42,command:1)!=0: return false
+	if st[0]!=1 or ah_invoker_view(count:st[0],space:2)!=2: return false
+	if ah_invoker_defer(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),target:42,command:3)!=0: return false
+	if ah_invoker_defer(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),target:12,command:6)!=6: return false
+	if st[0]!=2 or ah_invoker_view(count:st[0],space:5)!=4: return false
+	if ah_invoker_detach(edit st:st.as_mut_slice(),space:3)!=0xffffffff or st[0]!=2: return false
+	if ah_invoker_detach(edit st:st.as_mut_slice(),space:4)!=4 or st[0]!=0: return false
+	if bank[0]!=42 or bank[1]!=1 or bank[2]!=42 or bank[3]!=3 or bank[4]!=0: return false
+	return ah_invoker_detach(edit st:st.as_mut_slice(),space:4)==0
+
+@export_abi
+pub fn test_ah_invoker_extremes() -> bool:
+	var st: FixedArray[u32,1]=fixed_new()
+	var bank: FixedArray[u32,2]=fixed_new()
+	st[0]=2
+	if ah_invoker_defer(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),target:12,command:6)!=0xffffffffffffffff: return false
+	st[0]=3
+	if ah_invoker_defer(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),target:12,command:6)!=0xffffffffffffffff: return false
+	st[0]=1
+	if ah_invoker_defer(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),target:12,command:6)!=4: return false
+	if ah_invoker_view(count:0x7fffffff,space:0xffffffff)!=0xfffffffe: return false
+	if ah_invoker_view(count:0x80000000,space:0xffffffff)!=0xffffffff: return false
+	if ah_invokers_room(count:0x7ffffffe)!=0xfffffffe: return false
+	if ah_invokers_room(count:0x7fffffff)!=0xffffffffffffffff: return false
+	if ah_invokers_room(count:0x80000000)!=0xffffffffffffffff: return false
+	let s=AhInvokerQueue(count:3)
+	if ah_invokers_find(s:,rank:2)!=4 or ah_invokers_find(s:,rank:3)!=0xffffffff: return false
+	return ah_invokers_find(s:AhInvokerQueue(count:0xffffffff),rank:0x7fffffff)==0xffffffff
+
+@export_abi
+pub fn test_ah_invoker_exact() -> bool:
+	var st: FixedArray[u32,1]=fixed_new()
+	var bank: FixedArray[u32,2]=fixed_new()
+	if ah_invoker_defer(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),target:1,command:6)!=0: return false
+	var s=AhInvokerQueue(count:st[0])
+	if ah_invokers_take(edit s:,space:2,detach:false)!=2 or s.count!=1: return false
+	return ah_invokers_take(edit s:,space:2,detach:true)==2 and s.count==0

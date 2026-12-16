@@ -1,0 +1,62 @@
+from "rows_store.lsrk" import AhNodeRows, AhNodeRange, ah_rows_create, ah_rows_find, ah_rows_edit, ah_rows_need, ah_rows_fits
+from "frame_store.lsrk" import AhFrameStore, ah_frame_create, ah_frame_request, ah_frame_copy, ah_frame_find
+
+// One immutable published snapshot and a separate draft per engine scan.
+// Duplicate IDs select the last name just as HashMap::insert does.
+pub record AhTestNames:
+	count: u32
+	bytes: u32
+
+pub fn ah_names_create(edit dir: Slice[u32]) -> AhTestNames:
+	requires dir.len>0
+	let rows: AhNodeRows=ah_rows_create(edit dir:)
+	let pool: AhFrameStore=ah_frame_create()
+	return AhTestNames(count:rows.count,bytes:pool.used)
+
+pub fn ah_names_find(s: AhTestNames,dir,locations: Slice[u32],id: u32) -> u64:
+	facets fuel
+	requires s.count<dir.len
+	if s.count>locations.len/2: return 0xffffffffffffffff
+	let rows=AhNodeRows(count:s.count,used:s.count*2)
+	let r: AhNodeRange=ah_rows_find(s:rows,dir:,id:)
+	if not r.found or r.first>rows.used or rows.used-r.first<2: return 0xffffffffffffffff
+	let start=locations[r.first]
+	let len=locations[r.first+1]
+	let pool=AhFrameStore(used:s.bytes,limit:s.bytes,pending:0)
+	if not ah_frame_find(s:pool,start:,len:): return 0xffffffffffffffff
+	return (as_u64(start)<<32)|as_u64(len)
+
+// A reservation is either a valid 32-bit offset or a capacity
+// request in the high word. Check both potential overflow results.
+pub fn ah_names_plan(need,at: u64,d,w: u32) -> u32:
+	if need==0xffffffffffffffff or at==0xffffffffffffffff: return 0
+	if not ah_rows_fits(lengths:need,directory:d,words:w) or (at>>32)!=0: return 2
+	return 1
+
+pub fn ah_names_put(edit s: AhTestNames,edit dir: Slice[u32],edit locations: Slice[u32],edit pool: Slice[u8],edit sizes: Slice[u32],id: u32,name: Slice[u8]) -> u32:
+	facets fuel
+	requires s.count<dir.len
+	requires s.bytes<=pool.len
+	requires sizes.len>=3
+	if s.count>locations.len/2 or s.count>(dir.len-1)/2: return 0
+	var rows=AhNodeRows(count:s.count,used:s.count*2)
+	let r: AhNodeRange=ah_rows_find(s:rows,dir:,id:)
+	var count=s.count
+	if not r.found: count+=1
+	let need=ah_rows_need(count:,remaining:count,n:count)
+	var frame=AhFrameStore(used:s.bytes,limit:s.bytes,pending:0)
+	let at=ah_frame_request(edit s:frame,space:pool.len,want:name.len)
+	let action=ah_names_plan(need:,at:,d:dir.len,w:locations.len)
+	if action!=1:
+		sizes[0]=as_u32(need>>32)
+		sizes[1]=as_u32(need)
+		sizes[2]=as_u32(at>>32)
+		return action
+	var loc: FixedArray[u32,2]=fixed_new()
+	loc[0]=as_u32(at)
+	loc[1]=name.len
+	if ah_rows_edit(edit s:rows,edit dir:,edit data:locations,id:,src:loc.as_slice(),erase:false)!=0: return 0
+	if not ah_frame_copy(edit s:frame,edit dst:pool,src:name): return 0
+	s.count=rows.count
+	s.bytes=frame.used
+	return 1

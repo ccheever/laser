@@ -1,26 +1,31 @@
-    let Json(t,text)=json;
-    let count=match ab_bridge::ab_animation_count(t,text,hz).unwrap(){
-        u32::MAX=>return Err(model_fault(crate::gltf_document::MESSAGES[47])),
-        4294967294=>return Err(animation_fault(0,&[0;16],25)),
-        n=>n as usize,
-    };
-    budget.preflight(json,bin,nodes.len())?;
     let (mut sources,mut rest)=(vec![],vec![]);
     for node in nodes{
         let p=node.rest.translation;
         sources.push(node.source);
         rest.extend([node.parent,p.x.to_bits(),p.y.to_bits(),p.z.to_bits(),0]);
     }
+    read_rows(json,bin,&sources,&rest,hz,common_root,budget)
+}
+
+pub(crate) fn read_rows(json:&Json,bin:&[u8],sources:&[u32],rest:&[u32],hz:u32,common_root:u32,budget:&mut Budget)
+    ->Result<Vec<BakedAnimation>>{
+    let Json(t,text)=json;
+    let count=match ab_bridge::ab_animation_count(t,text,hz).unwrap(){
+        u32::MAX=>return Err(model_fault(crate::gltf_document::MESSAGES[47])),
+        4294967294=>return Err(animation_fault(0,&[0;16],25)),
+        n=>n as usize,
+    };
+    budget.preflight(json,bin,sources.len())?;
     let mut state=[0;16];
     let mut ids=vec![0;count];
-    let mut used=vec![0;nodes.len()];
-    let mut spans=vec![0;nodes.len()*6];
+    let mut used=vec![0;sources.len()];
+    let mut spans=vec![0;sources.len()*6];
     let (mut ticks,mut keys,mut markers,mut times,mut order)=(vec![],vec![],vec![],vec![],vec![]);
     let mut out=Vec::new();
     let string=|a:u32,b:u32|std::str::from_utf8(&text[a as usize..b as usize]).unwrap();
     for i in 0..count{
         loop{
-            match ab_bridge::ab_read_animation(t,text,bin,i as u32,hz,common_root,&sources,&rest,&mut ids,
+            match ab_bridge::ab_read_animation(t,text,bin,i as u32,hz,common_root,sources,rest,&mut ids,
                 &mut state,&mut used,&mut spans,&mut ticks,&mut keys,&mut markers,&mut times,&mut order).unwrap(){
                 0=>break,
                 254=>ticks.resize(state[3]as usize,0),

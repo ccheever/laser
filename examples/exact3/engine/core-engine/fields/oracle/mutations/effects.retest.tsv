@@ -1,2 +1,13 @@
 file	line	column	was	became	result
-effects.lsrk	197	11	<	<=	accepted
+effects.lsrk	99	25	and	or	refused
+effects.lsrk	104	5	opacity<0.0	false	refused
+effects.lsrk	106	20	and	or	refused
+effects.lsrk	113	5	row.len<6	false	refused
+effects.lsrk	169	5	layers.len%7!=0	false	refused
+effects.lsrk	189	5	entries.len<8	false	refused
+effects.lsrk	202	12	<	<=	accepted
+effects.lsrk	204	11	<	<=	accepted
+effects.lsrk	207	27	or	and	refused
+effects.lsrk	227	7	j==1	false	refused
+effects.lsrk	263	24	or	and	refused
+effects.lsrk	296	5	dst.len<8	false	refused

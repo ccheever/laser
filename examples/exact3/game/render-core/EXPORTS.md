@@ -1,6 +1,6 @@
 # Stable render-core imports
 
-Keep the two sibling files together. Import each type from its declaring
+Keep the sibling files together. Import each type from its declaring
 module. Changing a field or its order requires a new record name.
 All operations below use fixed widths on native64 and wasm32.
 
@@ -33,3 +33,162 @@ change the writer. A timed admission extends the base width by 16
 bytes once. Later plain registrations and device rebuilds preserve
 that choice. The shader and selection use the individual row, while
 frame encoding uses the session writer.
+
+## shared/callbacks.lsrk
+
+| Symbol | Contract |
+|---|---|
+| RcProducerCalls | until u32, pending u32, next u64. The zero record has no subscription. |
+| RcDeadlines | first u64, last u64. The zero record is empty. |
+| rc_hook_install | Event 0 enables deadline calls, 1 enables pending sync. Either is repeatable. Other events fail before editing the record. |
+| rc_hook_pending | Lend one u64. Returns false without editing for an unsubscribed producer. Otherwise stores the previous tick to pass to sync. |
+| rc_deadline_admit | Once per admitted producer in slot order, append a subscriber to the list. Returns the prior tail or zero. |
+| rc_deadline_link | For a nonzero prior tail, edit that subscriber to point to the new last row. Returns false for a nonmember or a used link. |
+| rc_deadline_first | Select the first subscriber, or skip the query when paused or a forced schedule already requires a frame. |
+| rc_deadline_resume | Supply the requested producer's answer. The end tick counts as active. An absent or expired deadline advances to the next subscriber. |
+
+List references encode owner plus one in u64. Zero ends a walk
+without a match. A result of u64::MAX from resume ends it with a
+match. A subscription never stores a host function address.
+
+## shared/payload.lsrk
+
+| Symbol | Contract |
+|---|---|
+| RcPayloadLease | generation u32, length u32. A zero length is vacant. Only the start of a run owns a lease. |
+| rc_payload_vacant | Initialize a new row once with generation zero. |
+| rc_payload_extent | Retain at least the previous backing length and cover the run. Requires a nonzero count and an end representable in u32. |
+| rc_payload_issue | Lend a free run's first row and a positive count. Writes length and returns the retained generation. |
+| rc_payload_retire | After validating the handle and users, lend the first row and the widened successor generation. Reject exhaustion and a mismatched successor without editing. On success advance the generation and clear the length. |
+
+Use rc_payload_named and rc_next_generation in records/records.lsrk
+for the identity check and the full-width successor. Releasing a
+run can trim the mirror. Its generation storage persists.
+
+## shared/slots.lsrk
+
+| Symbol | Contract |
+|---|---|
+| RcSlotTable | renderer u64, slots u64, used u32, external u32. The next slot is the count of committed producers. |
+| RcSlotRoute | look u64, owner u32, reserved u32. Only the used prefix is live. |
+| rc_slots_new | Start with no slots or routes, tied to the supplied renderer. |
+| rc_slot_bind | Supply a mutable prefix with at least one spare row and a registration for the next slot. A duplicate returns its prior owner unchanged. Returns 2^32 on insertion, 2^32 + 1 for foreign or stale headers. |
+| rc_slot_find | Supply at least the live prefix. Return the matching owner or 2^32 for no match. |
+| rc_slot_commit | After validation, advance the cursor once and remember whether any producer requires external arrivals. Reject stale and foreign headers unchanged. |
+
+The table and registration use the same renderer id. Admit producers
+serially, bind their looks in order and commit one producer before
+beginning another. Keys sort as unsigned u64. Never sort the slot
+array itself. Clients lend row storage without retaining pointers
+in K. The host owns the producer implementation at the returned index.
+
+## shared/epoch.lsrk
+
+| Symbol | Contract |
+|---|---|
+| RcDeviceEpoch | current u32, newest u32, next u32. All values are internal to one renderer. |
+| rc_device_epoch | Start at the supplied generation and reserve device ids below 1,048,576 for the host. |
+| rc_device_restore | On a plain rebuild set current, reset the id cursor and retain the maximum generation ever held. Returns that maximum. |
+| rc_device_retarget | Check the proposed generation and the two admissible target formats before changing anything. Return 1 for unsupported, 2 for a reused generation, 0 for permission. The in_place parameter carries the original seeded fault and is false in normal calls. |
+
+Lend next and current to rc_gpu_handle in device/gpu.lsrk.
+The actual handle representation, the format enum and the command
+executor belong to gpu/device.
+
+## Published modules for group consumers
+
+Run `./shared/check.sh` to stage these files as siblings. Copy the
+[original declarations](types.lsrk) unchanged beside modules that
+import types.lsrk. They are the single source of the 98 common
+layouts including RcWriter, RcSeat, RcPipeline, RcRegistrar,
+RcGeometry, RcPlan, RcCheckedBatch and RcSelection. Keep provider
+payload.lsrk separate from the render payload lease module. The
+new modules below export K operations for group consumers.
+Publication alone confers no integrated ownership credit.
+
+### shared/contracts/instance_rows.lsrk
+
+Use instance.lsrk and payload.lsrk from vendor/game/core/shared.
+RcInstanceLook retains one GcInstanceKey and a u64 look id.
+rc_instance_vacant creates an empty destination. rc_instance_hold
+retains an existing live key in a vacant row. rc_instance_compare
+uses provider order then the look id, returning 0 stale, 1 less,
+2 equal or 3 greater. rc_instance_release consumes a valid claim
+and clears the row. All calls use the same pool and two arenas.
+A copied key is only a borrow. The entity branch remains in NEEDS.md.
+
+### shared/contracts/writer.lsrk
+
+rc_writer_new initializes the RcWriter entry for two storage ids.
+rc_writer_append reserves size bytes and optionally a command and
+an upload charge. rc_writer_buffer handles zero-length buffer writes
+as no-ops. Both return a u64 byte offset or 2^32 if either prefix
+would exceed capacity or the u64 charge would overflow. The existing
+prefix must fit. Make capacity available first and publish to the
+device only after the stores are filled. The writer does not own
+the device's Command enum.
+
+### shared/contracts/seats.lsrk
+
+RcSeatSlot nests RcSeat and keeps phase, serial and a sync bit.
+rc_seat_vacant initializes a slot. rc_seat_take reserves a new view
+or borrows an existing one exclusively. rc_seat_publish consumes
+the generation and rc_seat_finish action. An empty first read can
+be discarded, a completed one is published, and unwinding forces a
+reread. rc_seat_visible validates view, generation, state and serial.
+rc_seat_forget retires a published view without resetting its
+generation. Exhaustion refuses reuse. Keep the slot index stable.
+
+### shared/contracts/types.lsrk
+
+The module links to the frozen declaration file. It has no second
+copy. Stage one types.lsrk with the consumer. All 98 records below
+are importable. A layout does not confer access to a live resource.
+In particular RcHandle is a renderer-local reference. GPU handles
+and Command values belong to gpu/device.
+
+| Area | Frozen imports |
+|---|---|
+| Status and keys | RcSpan, RcProgress, RcRefusal, RcArgument, RcScope, RcHandle |
+| Session | RcRenderer, RcProducer, RcSeat, RcStamp, RcLookRow, RcChanges, RcOrderedChange, RcRecords, RcRegistrar, RcAdding |
+| Identity | RcPlace, RcPosePair, RcPoseRange, RcGeometryId, RcPayloadId, RcBoundId, RcClipId, RcPipelineId |
+| Records | RcRecord, RcDraw, RcOrderEntry, RcOwnerChange, RcGeometry, RcIndexRange, RcMirror, RcDirtyRun, RcLayerWrite, RcWaiting, RcRetainedDraw |
+| Visibility | RcBox3, RcCell, RcPlacement |
+| Passes | RcRole, RcBlend, RcSampled, RcSample, RcStepPipeline, RcStepPipelines, RcPipeline, RcRegistered, RcBatch, RcCheckedBatch, RcPass, RcPlan, RcOrder |
+| Schedule | RcExtent, RcTile, RcPassCamera, RcPassTarget, RcPostDraw, RcScheduledPass, RcFrameAt, RcDepthTarget, RcDepthTile, RcFitted |
+| View | RcFramePosePair, RcFrameData, RcFacts, RcPixelView, RcViewMath, RcPixelMath |
+| Shaders | RcShader, RcShaderSnippet, RcSnippetField, RcFieldBlend, RcSelection, RcRow, RcTableBuilder, RcShaderKeys, RcPreparedKeys |
+| Device | RcWriter, RcTargetKey, RcTarget, RcNamed, RcAttachment, RcMadePipeline, RcImage, RcGpu, RcEmit |
+| Reports | RcReported, RcPosed, RcPlaced, RcSeen, RcRejected, RcCapacity, RcParameterReport, RcEffectReport, RcTotals, RcLookReport, RcParticlePlace, RcRenderCounters, RcRenderFault |
+
+### shared/contracts/declarations.lsrk
+
+RcPipelineBook holds an RcRegistrar and the number of published
+RcPipeline rows. rc_pipeline_book and rc_pipeline_new initialize the
+book and one pipeline. Set raw bias with rc_pipeline_bias and the
+last winning face choice with rc_pipeline_faces. rc_pipeline_sample
+appends RcSample into the current private range. Use a fresh range
+per declaration. rc_pipeline_register returns the new index or
+2^32 plus 0 for a foreign registrar, 1 for a target mismatch, 2 for
+a missing fragment or 3 for insufficient storage. The published
+prefix remains unchanged on failure.
+
+### shared/contracts/reach.lsrk
+
+RcReachTable holds an RcGeometryId and a live prefix of RcReach
+rows. rc_reach_table starts empty. rc_reach_find returns an ordered
+row index or the prefix length. rc_reach_add checks the range against
+RcGeometry.elements and rejects conflicting duplicates and full
+storage. rc_reach_clear accepts the original renderer, producer and
+index. Clear before changing the indices, after validating the edit.
+
+### shared/contracts/passes.lsrk
+
+RcPassHooks starts empty via rc_pass_hooks. rc_post_install stores
+the lit and multi-step choice. rc_post_multi preserves the filter.
+rc_post_actions returns bits for filter, schedule and enabled.
+rc_layer_install selects ordinary arrays or mip chains. Mips stay
+enabled once selected. rc_plan_new starts an RcPlan at an offset.
+rc_plan_push appends a checked RcCheckedBatch only if its live
+spans and any parallel clips fit. rc_plan_draws tests for an
+emitting triangle batch in that plan's prefix.

@@ -14,6 +14,7 @@ report = parser.parse_args().output
 stage = root / "place"
 shutil.copytree(Path.cwd(), stage)
 shutil.copyfile("../shared.lsrk", root / "shared.lsrk")
+shutil.copytree(Path("..") / "shared", root / "shared")
 owner = stage / "owner.lsrk"
 original = owner.read_text()
 results = []

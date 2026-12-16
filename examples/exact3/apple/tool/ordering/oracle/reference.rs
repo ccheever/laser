@@ -76,6 +76,21 @@ fn maps(){
         (b"# Symbols:\n0x10000000000000000\t\t]a\n0x+\t\t]a\n0X0\t\t]a\n0x\t\t]a\n0xg\t\t]a",vec!["a"]),
         (b"# Symbols:\n#\n\n0x1\t\t[2 a\t]a\n0x1\t]a\n0x1\n0x1\t\t]ba",vec!["a"]),
         (b"# Symbols:\n0xABCDEF\t\t]ab\n0xabcdef\t\t]cd",vec!["ab","cd"]),
+        (b"# Symbols: \n0x1\t0\t[1] a\n",vec!["a"]),
+        (b"# Symbols:\r\r\n0x1\t0\t[1] a\n",vec!["a"]),
+        (b"# Symbols:\n0x1\t0\t[1] a\n",vec!["a"]),
+        (b"# Symbols:\r\n0x1\t0\t[1] a\n",vec!["a"]),
+        (b"# Symbols:\n# Symbols\n0x1\t0\t[1] a\n",vec!["a"]),
+        (b"# Symbols:\n# Symbols:X\n0x1\t0\t[1] a\n",vec!["a"]),
+        (b"# Symbols:X\n# Symbols:\n0x1\t0\t[1] a\n",vec!["a"]),
+        (b"# Symbols:\n0x1\t\t]a\n0x2\t\t]c\n0x3\t\t]a",vec!["a","c","a"]),
+        (b"# Symbols:\n0x2\t\t]a\n0x1\t\t]c",vec!["a","c"]),
+        (b"# Symbols:\n0x1\t\t]a",vec!["a","a","missing"]),
+        (b"# Symbols:\n0x1\t\t]abcde\n0x2\t\t]abcdef\n#",vec!["abcdef","abcdef"]),
+        (b"# Symbols:\n0x1\t\t]a\n#",vec!["z"]),
+        (b"# Symbols:\n0x1\t\t]a\n#",vec!["a "]),
+        (b"# Symbols:\n0x1\t\t]a b\tF\n",vec!["a b"]),
+        ("# Symbols:\n0x1\t\t]abc🦀x\n0x2\t\t]abc🦀y".as_bytes(),vec!["abc🦀y"]),
     ];
     for (i,(data,raw)) in cases.drain(..).enumerate(){
         let names:Vec<_>=raw.iter().map(|s|s.to_string()).collect();
@@ -86,6 +101,7 @@ fn maps(){
             offset+=s.len();
         }
         println!("\tlet code=at_verify_link_map_order(data: {}, names: {}, spans: a.as_slice().take({}), edit detail: d.as_mut_slice())",lit(data),lit(names.concat().as_bytes()),2*names.len());
+        println!("\tif not at_ordering_check_windows(data: {}, names: {}, spans: a.as_slice().take({}), d: d.as_slice(), code:, width: 12): return false",lit(data),lit(names.concat().as_bytes()),2*names.len());
         match verify_link_map_order(data,&names){
             Ok(())=>println!("\treturn code==0"),
             Err(e)=>{

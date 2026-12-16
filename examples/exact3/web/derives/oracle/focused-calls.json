@@ -1,14 +1,18 @@
 {
   "derive::tests::conditional_dependencies_do_not_pull_an_unread_trap": {
+    "web_active_walk": 2,
     "web_derives_call": 1,
     "web_derives_checks": 2,
     "web_derives_definition": 1,
     "web_derives_inputs": 1,
     "web_derives_length": 7,
     "web_derives_pending": 3,
-    "web_derives_project": 2
+    "web_derives_project": 2,
+    "web_derives_resources": 2
   },
   "derive::tests::derives_pull_once_and_equal_values_cut_off_their_readers": {
+    "web_active_numeric": 2,
+    "web_active_walk": 10,
     "web_derives_call": 6,
     "web_derives_checks": 10,
     "web_derives_definition": 4,
@@ -16,16 +20,19 @@
     "web_derives_inputs": 4,
     "web_derives_length": 10,
     "web_derives_pending": 12,
-    "web_derives_project": 4
+    "web_derives_project": 4,
+    "web_derives_resources": 10
   },
   "derive::tests::field_paths_and_conservative_reads_keep_their_outcomes": {
+    "web_active_walk": 10,
     "web_derives_call": 4,
     "web_derives_checks": 8,
     "web_derives_definition": 7,
     "web_derives_inputs": 4,
     "web_derives_length": 39,
     "web_derives_pending": 12,
-    "web_derives_project": 9
+    "web_derives_project": 9,
+    "web_derives_resources": 8
   },
   "derive::tests::page_dependencies_and_lengths_leave_the_prefix_lazy": {
     "web_derives_checks": 1,
@@ -38,6 +45,7 @@
     "web_derives_view": 2
   },
   "derive::tests::unread_root_refusals_keep_the_copied_runners_turn_boundary": {
+    "web_active_walk": 4,
     "web_derives_call": 1,
     "web_derives_checks": 3,
     "web_derives_definition": 1,
@@ -46,6 +54,7 @@
     "web_derives_pending": 3,
     "web_derives_project": 1,
     "web_derives_range": 1,
+    "web_derives_resources": 4,
     "web_derives_standalone": 3,
     "web_derives_validates": 1,
     "web_derives_validation": 3
@@ -54,6 +63,7 @@
     "web_derive_emit": 5
   },
   "derives_reference::modal_plan": {
+    "web_active_walk": 8,
     "web_derives_call": 2,
     "web_derives_checks": 6,
     "web_derives_definition": 2,
@@ -62,21 +72,28 @@
     "web_derives_pending": 6,
     "web_derives_project": 2,
     "web_derives_range": 2,
+    "web_derives_resources": 8,
     "web_derives_standalone": 6,
     "web_derives_validates": 2,
     "web_derives_validation": 6
   },
   "derives_reference::passive_lists": {
+    "web_active_walk": 1154,
+    "web_derives_children": 16,
     "web_derives_enabled": 8,
     "web_derives_flat": 8,
     "web_derives_leaves": 8,
+    "web_derives_resources": 1154,
     "web_derives_shape_code": 1082
   },
   "leaf_updates::tests::leaf_updates_require_direct_leaf_reads_and_refuse_every_missing_hook": {
+    "web_active_walk": 258,
+    "web_derives_children": 3,
     "web_derives_enabled": 33,
     "web_derives_hook_error": 24,
     "web_derives_leaf_reads": 3,
     "web_derives_leaves": 3,
+    "web_derives_resources": 258,
     "web_derives_shape_code": 231,
     "web_leaf_updates_emit": 30
   },
@@ -85,26 +102,43 @@
     "web_leaf_updates_emit": 33
   },
   "leaf_updates::tests::nonrepeated_scalar_readers_select_no_leaf_runtime": {
+    "web_active_walk": 143,
+    "web_derives_children": 1,
     "web_derives_enabled": 2,
     "web_derives_leaves": 1,
+    "web_derives_resources": 143,
     "web_derives_shape_code": 134,
     "web_leaf_updates_emit": 1
   },
   "visit_writes::tests::credential_classification_bounds_eighteen_choices": {
+    "web_address_control": 1,
     "web_derives_field": 36,
     "web_derives_length": 107,
+    "web_derives_property": 2,
     "web_derives_standalone": 1
   },
   "visit_writes::tests::seeded_unknown_type_keeps_path_protection_without_refusing_addresses": {
-    "web_derives_field": 4,
+    "web_address_attach": 1,
+    "web_address_control": 10,
+    "web_address_credential_events": 2,
+    "web_address_seeds": 1,
+    "web_derives_field": 3,
+    "web_derives_first_sensitive": 2,
+    "web_derives_frames": 1,
+    "web_derives_handler": 2,
     "web_derives_length": 3,
+    "web_derives_property": 50,
     "web_derives_sinks": 1,
     "web_derives_standalone": 3,
     "web_visit_writes": 1
   },
   "visit_writes::tests::seeded_visit_graph_follows_arguments_branches_and_continuations": {
-    "web_derives_field": 2,
+    "web_derives_failure": 2,
+    "web_derives_first_sensitive": 2,
+    "web_derives_frames": 2,
+    "web_derives_handler": 12,
     "web_derives_length": 2,
+    "web_derives_property": 2,
     "web_derives_seeds": 2,
     "web_visit_writes": 2
   }

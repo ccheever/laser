@@ -1,0 +1,66 @@
+from "checked.lsrk" import CtCheckedExpr, CtRefusalSite, ct_checked_create, ct_checked_edit, ct_checked_seal, ct_checked_refuse
+from "inferred.lsrk" import ct_ty_create, ct_ty_intern
+from "facts.lsrk" import cl_facts_match, cl_facts_resolve, cl_facts_coercion, cl_facts_field, cl_facts_ternaries
+from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_add, cl_occ_begin
+
+@export_abi
+pub fn cl_facts_guard(op, value: u32) -> bool:
+  facets fuel
+  var file: FixedArray[u32,7]=fixed_new()
+  var args: FixedArray[u32,3]=fixed_new()
+  if op<3: args[op]=value
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation: 1, authored: 0, expanded: 0, types: 0): return false
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation: 1): return false
+  if op>=3:
+    var types: FixedArray[u32,3]=fixed_new()
+    var shapes: FixedArray[u32,3]=fixed_new()
+    var answers: FixedArray[u32,7]=fixed_new()
+    var visits: Arena[ClOccurrence]=arena_new(0)
+    var memo=cl_occ_begin(generation: 2)
+    var f: u32=7
+    var t: u32=3
+    var s: u32=3
+    if value!=0:
+      if op==3 or op==5 or op==8: f=6
+      if op==4 or op==7 or op==9: t=2
+      if op==6: s=2
+    if op<5:
+      return not cl_facts_resolve(file: file.as_slice().take(f), entries: args.as_slice(), types: types.as_slice().take(t), edit visits:, generation: 1, visit: 0)
+    if op<8:
+      return cl_facts_field(file: file.as_slice().take(f), shapes: shapes.as_slice().take(s), fields: args.as_slice(), types: types.as_slice().take(t), generation: 1, entity: 0, name: 0)==0xfffffffffffffffe
+    return not cl_facts_ternaries(answers: answers.as_slice().take(f), types: types.as_slice().take(t), edit visits:, edit memo:, generation: 1)
+  return cl_facts_match(file: file.as_slice(), generation: 1, syntax: args[0], expanded: args[1], types: args[2])
+
+@export_abi
+pub fn cl_facts_capacity() -> bool:
+  facets fuel
+  var file: FixedArray[u32,7]=fixed_new()
+  var entries: FixedArray[u32,9]=fixed_new()
+  var errors: FixedArray[u32,7]=fixed_new()
+  var types: FixedArray[u32,3]=fixed_new()
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  if not ct_ty_create(edit types: types.as_mut_slice(), generation: 1): return false
+  if cl_occ_add(edit rows: visits, generation: 1, node: 1, parent: 4294967295, scope: 0)!=0: return false
+  for i in 0..<2:
+    if not ct_checked_create(edit file: file.as_mut_slice(), generation: 1, authored: 1, expanded: 2, types: 3): return false
+    var row=CtCheckedExpr(occurrence: 0, scope: 0, ty: 0, purity: 0, external: 0, expanded: 1, span: 2, kind: 10, index: 0)
+    if not ct_checked_edit(edit file: file.as_mut_slice(), edit entries: entries.as_mut_slice(), generation: 1, row:): return false
+    row.occurrence=1
+    if ct_checked_edit(edit file: file.as_mut_slice(), edit entries: entries.as_mut_slice(), generation: 1, row:): return false
+    if i==1:
+      let site=CtRefusalSite(code: 0, message: 0, occurrence: 0, line: 1, col: 2, end_col: 3, source_id: 0)
+      if not ct_checked_refuse(edit file: file.as_mut_slice(), edit errors: errors.as_mut_slice(), generation: 1, row: site): return false
+    if not ct_checked_seal(edit file: file.as_mut_slice(), generation: 1): return false
+    if cl_facts_match(file: file.as_slice(), generation: 1, syntax: 1, expanded: 2, types: 3)!=(i==0): return false
+    if cl_facts_resolve(file: file.as_slice(), entries: entries.as_slice().take(8+i), types: types.as_slice(), edit visits:, generation: 1, visit: 0): return false
+    if cl_facts_coercion(file: file.as_slice(), entries: entries.as_slice().take(8+i), types: types.as_slice(), generation: 1, visit: 0, scope: 0, want: 0)!=3: return false
+  if visits.at(0).ref_kind!=4294967295: return false
+  var store: FixedArray[u32,7]=fixed_new()
+  var edges: FixedArray[u32,1]=fixed_new()
+  if not ct_ty_create(edit types: store.as_mut_slice(), generation: 1): return false
+  if ct_ty_intern(edit types: store.as_mut_slice(), edit edges: edges.as_mut_slice(), generation: 1, tag: 12, first: 0, aux: 0, items: types.as_slice().take(0))!=0: return false
+  if not ct_checked_create(edit file: file.as_mut_slice(), generation: 1, authored: 1, expanded: 2, types: 3): return false
+  let local=CtCheckedExpr(occurrence: 0, scope: 0, ty: 0, purity: 0, external: 0, expanded: 1, span: 2, kind: 10, index: 0)
+  if not ct_checked_edit(edit file: file.as_mut_slice(), edit entries: entries.as_mut_slice(), generation: 1, row: local): return false
+  if not ct_checked_seal(edit file: file.as_mut_slice(), generation: 1): return false
+  return cl_facts_resolve(file: file.as_slice(), entries: entries.as_slice(), types: store.as_slice(), edit visits:, generation: 1, visit: 0)

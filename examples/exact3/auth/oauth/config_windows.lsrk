@@ -1,0 +1,46 @@
+// Validation need not serialize the path. Only the scheme, authority
+// normalization and form rows compete for space. Bound each in u64.
+fn oa_authority_size(s: Slice[u8],colon,q: u32) -> u32:
+  facets no_gc, fuel
+  let host=s.tail(colon+3).take(q-colon-3)
+  return gr_find(s: host,c: 47)
+
+fn oa_fit_url(size: u64) -> u64:
+  if size>4294967295: return 0
+  return size
+
+@export_abi
+pub fn oa_validation_room(s: Slice[u8],role: u32) -> u64:
+  facets no_gc, fuel
+  if role>3: return 0
+  let n=oa_target(s:,role:)
+  if n==0: return 0
+  let q=gr_find(s:,c: 63)
+  var size=as_u64(n)
+  if role!=3:
+    let authority=oa_authority_size(s:,colon: n,q:)
+    size=as_u64(authority)*18+32
+  if role!=0:
+    var i=q
+    var rows: u64=0
+    while i<s.len:
+      i+=1
+      let count=gr_find(s: s.tail(i),c: 38)
+      if count==0: continue
+      rows+=8+2*as_u64(count)
+      i+=count
+    if rows>size: size=rows
+  return oa_fit_url(size)
+
+@export_abi
+pub fn oa_validate_url(s: Slice[u8],role: u32,edit tmp: Slice[u8],edit decoded: Slice[u8],edit mapped: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if role>3: return false
+  let n=oa_url(s:,role:,edit tmp:)
+  if n==0: return false
+  if role==3: return true
+  let len=oa_authority_size(s:,colon: n,q: gr_find(s:,c: 63))
+  let auth=s.tail(n+3).take(len)
+  if auth[0]==91: return true
+  let host=auth.take(oa_host_end(auth))
+  return oa_special_host(s: host,edit decoded:,edit mapped:,edit dst: tmp)!=0

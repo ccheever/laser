@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apps/web-fixture/data/rust/src/lib.rs,26,src,partial,2,port.lsrk,Letters query and count plus export policy. Callback ABI belongs to logic/abi labi_call and labi_export.

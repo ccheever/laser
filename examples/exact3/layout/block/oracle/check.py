@@ -14,7 +14,7 @@ import groups
 import snapshots
 from mutations import changes
 import vectors
-from run import binding, commands, compiler_pin, laser, modules, native, owner, portable, portable_owner, reference, run, suite, tmp, workspace
+from run import binding, commands, compiler_pin, laser, laser_tests, modules, native, owner, portable, portable_owner, reference, run, suite, tmp, workspace
 
 evidence = Path("evidence.json")
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
@@ -50,7 +50,7 @@ def verify(target):
 def test(name, source, expected, mutation=False):
     path = tmp / (name+".lsrk")
     path.write_text(source)
-    r = json.loads(run(laser, "test", path, "--json", fail=mutation))
+    r = laser_tests(path, fail=mutation)
     assert r["arms"] == ["native-o3","native-asan-ubsan","pilot"]
     assert r["failed"]+r["passed"] == expected and (r["failed"]>0)==mutation
     return {k:r[k] for k in ("arms","passed","failed")}

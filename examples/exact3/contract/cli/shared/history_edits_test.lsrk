@@ -1,0 +1,53 @@
+from "history_read.lsrk" import CliHistoryKey, CliHistoryItem, CliHistoryRead, cli_history_read, cli_history_note
+from "history_edits.lsrk" import CliStateEdit, cli_state_find, cli_state_edits, cli_state_order
+
+fn cli_hist_put(edit items: Arena[CliHistoryItem], edit read: CliHistoryRead, row,lit: u32) -> bool:
+	facets no_gc
+	let key=CliHistoryKey(style: 8,state: 3,row: row)
+	return cli_history_note(edit items:,edit read:,item: CliHistoryItem(key: key,literal: lit,spread: lit==4294967295,border: true))
+
+pub fn test_cli_state_diff() -> bool:
+	facets no_gc, fuel
+	var items: Arena[CliHistoryItem]=arena_new(0)
+	var a=cli_history_read(items:,rest: 7)
+	for i in 0..<3:
+		if not cli_hist_put(edit items:,edit read: a,row: i,lit: i+7): return false
+	if not cli_hist_put(edit items:,edit read: a,row: 1,lit: 9): return false
+	if not cli_hist_put(edit items:,edit read: a,row: 5,lit: 4294967295): return false
+	var b=cli_history_read(items:,rest: 7)
+	if not cli_hist_put(edit items:,edit read: b,row: 3,lit: 1): return false
+	if not cli_hist_put(edit items:,edit read: b,row: 0,lit: 7): return false
+	if not cli_hist_put(edit items:,edit read: b,row: 1,lit: 11): return false
+	if not cli_hist_put(edit items:,edit read: b,row: 3,lit: 2): return false
+	var edits: Arena[CliStateEdit]=arena_new(0)
+	if not cli_state_edits(items:,a:,b:,edit edits:) or edits.len!=3: return false
+	let x=edits.at(0)
+	let y=edits.at(1)
+	let z=edits.at(2)
+	if x.key.row!=1 or x.before!=8 or x.after!=11 or x.order: return false
+	if y.key.row!=2 or y.before!=9 or y.after!=4294967295 or y.order: return false
+	if z.key.row!=3 or z.before!=4294967295 or z.after!=1 or z.order: return false
+	if cli_state_find(edits:,first: 0,key: z.key,order: false)!=2: return false
+	if cli_state_find(edits:,first: 1,key: x.key,order: false)!=4294967295: return false
+	if not cli_state_edits(items:,a:,b: a,edit edits:) or edits.len!=3: return false
+	var bad=b
+	bad.count+=1
+	if cli_state_edits(items:,a: bad,b:,edit edits:) or cli_state_edits(items:,a:,b: bad,edit edits:): return false
+	if edits.len!=3: return false
+	var small: Arena[CliStateEdit]=arena_new(24)
+	if cli_state_edits(items:,a:,b:,edit edits: small) or small.len!=0: return false
+	return true
+
+pub fn test_cli_state_reorder() -> bool:
+	facets no_gc, fuel
+	var edits: Arena[CliStateEdit]=arena_new(0)
+	var key=CliHistoryKey(style: 2,state: 0,row: 13)
+	if not cli_state_order(edit edits:,first: 0,key:,before: 5,after: 8) or edits.len!=0: return false
+	key.state=3
+	if not cli_state_order(edit edits:,first: 0,key:,before: 5,after: 5) or edits.len!=0: return false
+	if not cli_state_order(edit edits:,first: 0,key:,before: 5,after: 8) or edits.len!=1: return false
+	if cli_state_order(edit edits:,first: 0,key:,before: 5,after: 8): return false
+	if cli_state_find(edits:,first: 0,key:,order: false)!=4294967295: return false
+	let x=edits.at(0)
+	if not x.order or x.before!=5 or x.after!=8 or x.key.state!=3: return false
+	return cli_state_order(edit edits:,first: 1,key:,before: 8,after: 5) and edits.len==2

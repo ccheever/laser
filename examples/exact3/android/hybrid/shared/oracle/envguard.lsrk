@@ -1,0 +1,20 @@
+@export_abi
+pub fn test_ah_vm_attach() -> bool:
+	if ah_vm_query(vm:false)!=0 or ah_vm_query(vm:true)!=1: return false
+	if ah_vm_complete(op:1,status:0,present:true)!=3: return false
+	if ah_vm_complete(op:1,status:0,present:false)!=2: return false
+	if ah_vm_complete(op:1,status:-1,present:true)!=2: return false
+	if ah_vm_complete(op:2,status:0,present:true)!=4: return false
+	if ah_vm_complete(op:2,status:0,present:false)!=0: return false
+	if ah_vm_complete(op:2,status:1,present:true)!=0: return false
+	if ah_vm_complete(op:0,status:0,present:true)!=0: return false
+	if ah_vm_complete(op:3,status:0,present:true)!=0: return false
+	return ah_vm_complete(op:4,status:0,present:true)==0
+
+@export_abi
+pub fn test_ah_vm_once() -> bool:
+	var s=AhEnvLease(op:4)
+	if not ah_env_release(edit s:) or ah_env_release(edit s:) or s.op!=0: return false
+	if not ah_vm_release(op:4) or ah_vm_release(op:3): return false
+	if ah_vm_release(op:0) or ah_vm_release(op:1) or ah_vm_release(op:2): return false
+	return not ah_vm_release(op:5)

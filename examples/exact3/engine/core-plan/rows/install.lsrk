@@ -1,0 +1,67 @@
+// Plan the transfer before publishing. 0 unchanged, 1 append, 2 cut,
+// 3 move. Room is a lower bound for the new allocation. An unchanged
+// prefix stays implicit in the two in-place cases.
+@export_abi
+pub fn cp_rows_prepare_install(explicit_order, structural: bool, old_len, capacity, length, insertions: u32, runs: Slice[u32], edit info: Slice[u64]) -> u32:
+	if info.len<2 or runs.len%3!=0 or capacity<old_len: return 1
+	var kind: u64=0
+	var room=as_u64(length)
+	if explicit_order:
+		kind=3
+	else if structural:
+		kind=3
+		if runs.len==3 and runs[0]==0 and runs[1]==0:
+			if runs[2]==old_len:
+				if capacity>=length:
+					kind=1
+				else:
+					let grow=2*as_u64(old_len)
+					if grow>room: room=grow
+			else if insertions==0 and runs[2]==length and length<=old_len:
+				kind=2
+	info[0]=kind
+	info[1]=room
+	return 0
+
+@export_abi
+pub fn cp_rows_stage(kept, nested: u32, ordered, runs: bool, replaced, dropped: u32, live: bool) -> bool:
+	return kept!=0 or nested!=0 or ordered or runs or replaced!=0 or dropped!=0 or live
+
+// Traverse the symmetric difference of sorted cell sets. High bit 32
+// marks an add. Unchanged sets never request a snapshot.
+@export_abi
+pub fn cp_rows_subscriptions(before, after: Slice[u32], edit changes: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var i: u32=0
+	var j: u32=0
+	var n: u32=0
+	while i<before.len or j<after.len:
+		if i<before.len and j<after.len and before[i]==after[j]:
+			i+=1
+			j+=1
+			continue
+		if n==changes.len: return 0
+		if i<before.len and (j==after.len or before[i]<after[j]):
+			changes[n]=as_u64(before[i])
+			i+=1
+		else:
+			changes[n]=4294967296+as_u64(after[j])
+			j+=1
+		n+=1
+	return as_u64(n)+1
+
+// Return (origin, index) for a move. Zero denotes a missing source.
+@export_abi
+pub fn cp_rows_source(old, patch: u32) -> u64:
+	if patch!=CP_ROWS_NONE: return 4294967296+as_u64(patch)+1
+	if old!=CP_ROWS_NONE: return as_u64(old)+1
+	return 0
+
+@export_abi
+pub fn cp_rows_install(kind, length, old_width: u32, duplicates, numbered: bool, explicit_order: bool) -> u64:
+	var width=old_width
+	if kind!=0 and length==0: width=CP_ROWS_NONE
+	var dup=duplicates
+	if explicit_order: dup=numbered
+	if dup: return 4294967296+as_u64(width)
+	return as_u64(width)

@@ -8,6 +8,8 @@ for f in sorted(Path('oracle').glob('replay_*.lsrk')):
 families={}
 for line in (d/'vectors.txt').read_text().splitlines():
     name,data=line.split()
+    # Families for the shared modules replay in shared/oracle/replay.py.
+    if name.startswith('gds'): continue
     families.setdefault(name,[]).append(bytes.fromhex(data))
 used={}
 # A compact deterministic selection for negative controls. All records

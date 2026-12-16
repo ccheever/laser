@@ -1,0 +1,28 @@
+from "admission_guidance.lsrk" import XcliAdmissionGuidance, xcli_guidance_begin, xcli_guidance_complete
+
+pub fn test_guidance_absent() -> bool:
+	facets fuel
+	let a=xcli_guidance_begin(preview: true)
+	if a.request!=0 or a.first!=0 or a.end!=0: return false
+	var b=xcli_guidance_begin(preview: false)
+	if b.request!=1 or b.first!=0 or b.end!=0: return false
+	if not xcli_guidance_complete(edit s: b,packet: b""): return false
+	return b.request==0 and b.first==0 and b.end==0
+
+pub fn test_guidance_bounds() -> bool:
+	facets fuel
+	var b=xcli_guidance_begin(preview: false)
+	if xcli_guidance_complete(edit s: b,packet: b"\x00"): return false
+	if xcli_guidance_complete(edit s: b,packet: b"\x00q"): return false
+	if xcli_guidance_complete(edit s: b,packet: b"x\x00"): return false
+	if xcli_guidance_complete(edit s: b,packet: b"abc"): return false
+	if b.request!=1 or b.first!=0 or b.end!=0: return false
+	if not xcli_guidance_complete(edit s: b,packet: b"x\x00q"): return false
+	if b.request!=2 or b.first!=2 or b.end!=3: return false
+	var c=xcli_guidance_begin(preview: false)
+	if not xcli_guidance_complete(edit s: c,packet: b"abc\x00xyz"): return false
+	return c.request==2 and c.first==4 and c.end==7
+
+@export_abi
+pub fn xcli_test_guidance() -> bool:
+	return test_guidance_absent() and test_guidance_bounds()

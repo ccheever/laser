@@ -16,17 +16,20 @@ Initial short inputs trapped when eq_at read beyond a two-byte slice. Each prefi
 
 K validates requests, parses redirects and controls listener lifetime. Rust owns serde for AuthSessionRequest and AuthSessionResult and performs the requested socket calls. The caller's serializer and deserializer are open generic Rust types. The minimal reproducer is repro/serde.lsrk. Concrete schema bytes and operation replies are owned by K. The adapter converts typed Rust values and borrows backing from its caller. The README describes which storage each side lends. The generic derives leave lib.rs partial.
 
-## Clean archive audit
+## Independent audit
 
 The harvest now includes seven requests with overlapping faults, plus redirect cases combining a wrong callback, duplicates and malformed state. The first matching failure must agree with Rust. K validates the callback before parsing parameters and compares state after rejecting duplicate fields. Grant end offsets and output expansions are checked before allocation. Synthetic sizes exercise the u32 limit without allocating several GiB.
 
-The package ran under Laser 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 with rustc 1.100.1 (20ddd0171 2026-11-25). All 36 vendored base files matched snapshot 006. With both Rust source variables unset, the native, sanitizer, Pilot and Wasm backends each passed 168 checks. Lean approved 316 sites and retained 273 runtime checks. In the full run, Rust and the adapter reproduced the same 149 committed vectors. With seed 0x1172 the generator compared a million inputs per category (loopback, publication, double, debug, url, grant, request, redirect, reducer, reply). The categories share inputs. The Unicode check also compared 1,112,064 scalar values.
+See [the audit response](AUDIT-RESPONSE.md) for the reproduced failures, fixes and remaining limits. Laser 3214567e49a7c269f30b969994aa3e2fde1541a2 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on Linux x86-64. All 36 vendored base files matched snapshot 007. The library build approved 318 sites and retained 275 runtime checks. The standalone run cleared both Rust source variables. Native release, ASan/UBSan, Pilot and Wasm each passed 189 tests.
 
-The driver rejected all 40 targeted changes and 119 of 120 sampled changes with seed 1. Each implementation file was tested on a separate copy. The only survivor changes a comparison at zero. base_quote returns a negative error or at least two bytes, as described in mutation-survivors.tsv. The original package passed 8 tests. In its own integration run exact-module-registry passed 41 with 23 ignored. All 19 attempts to skip an exported K call failed a test with the expected diagnostic. Each adapter was exercised separately.
+The stock and adapted harvests agreed on 166 vectors. With seed 0x1172, the generator compared one million inputs in each category (loopback, publication, double, debug, url, grant, request, redirect, reducer, reply). Categories share inputs. The Unicode check also compared all 1,112,064 scalar values. The unchanged package passed 8 tests and the registry passed 41 with 23 ignored. The separate binding executable detected 19 early errors and 19 corrupted successful results.
 
-The check and benchmark wrote their output outside the archive. The package files kept the same bytes, sizes and modification times. The run was on Linux x86-64. macOS remains unverified. Synthetic capacity tests cover arithmetic at the ABI boundary. Payloads requiring more than u32 addressable storage are outside the measured parity range.
+The targeted replay refused 44 edits. Seed 1 refused 120 of 120 sampled edits. All three samples ran on Update 7. The previous quote writer equality change and the separate A8 review mutation are explained in mutation-survivors.tsv. Each record gives its compiler pin and source fingerprint. A change to the joined replay invalidates the stored sample. The Linux run left the archived package files unchanged. macOS remains unverified.
 
-## Private helper probes
+## Earlier private helper probes
+
+These diagnostics refer to the case numbering at commit 72263197da. The current totals above exclude them.
+
 
 In a separate scratch run, each private implementation body was replaced individually with `return false` or `return 0` according to its result type. The unchanged copy passed `./check.sh replay` first. Each replacement reached a failing Wasm assertion. These probes are separate from the kmutate sample.
 
@@ -46,4 +49,4 @@ lib.lsrk | `au_key` | `laser_test_case48`
 
 ## Paired baseline
 
-The workload runs 10,000 redirect verifications with a loopback port and a returned code. Both executables use the optimized host-dev profile. Seven alternating pairs after warmup gave equal checksums. The Rust median was 7,786,668 ns. K with its adapter took 7,325,070 ns (0.94 times Rust). Median process peak RSS was 2,316 KiB for Rust and 2,396 KiB for K, measured with GNU time. Shared-machine load affects these observations. See baseline.json for the raw samples.
+The workload runs 10,000 redirect verifications with a loopback port and a returned code. The executable pairs used the host-dev profile. Seven alternating measurements after warmup gave equal checksums. Median time was 11,407,229 ns in Rust and 13,534,270 ns through the K adapter (1.19 times Rust). The median peak RSS was 2,300 KiB and 2,400 KiB respectively. GNU time measured memory under shared-machine load. See baseline.json for raw samples.

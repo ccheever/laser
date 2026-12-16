@@ -42,10 +42,10 @@ frameworks.lsrk	10	1	<	<=	refused	8	while p<s.len:
 frameworks.lsrk	17	1	>	>=	refused	11	if c<48 or c>57: return false
 frameworks.lsrk	27	1	p==s.len	false	refused	9	if p==s.len: return false
 frameworks.lsrk	52	1	length>as_u64(dst.len)	true	refused	7	if length>as_u64(dst.len): return -as_i64(length)
-reuse.lsrk	23	1	false	true	refused	10	if base_validate(help)!=as_u64(help.len): return false
-reuse.lsrk	46	1	<	<=	refused	8	while p<s.len:
-reuse.lsrk	97	1	and	or	refused	9	else if s[p]==46 and p>0 and (p+1==s.len or s[p+1]==47): p+=1
-reuse.lsrk	103	1	false	true	refused	10	if (a.len>0 and a[0]==47)!=(b.len>0 and b[0]==47): return false
+reuse.lsrk	17	1	false	true	refused	16	if base_validate(help)!=as_u64(help.len): return false
+reuse.lsrk	23	1	false	true	refused	13	if base_validate(help)!=as_u64(help.len): return false
+reuse.lsrk	33	1	<	<=	refused	2	for j in 0..<4:
+reuse.lsrk	101	1	and	or	refused	16	else if s[p]==46 and p>0 and (p+1==s.len or s[p+1]==47): p+=1
 directory.lsrk	61	1	not s.eq_at(path+4,s.tail(root+4).take(n))	false	refused	11	if not s.eq_at(path+4,s.tail(root+4).take(n)): return false
 directory.lsrk	115	1	==	!=	refused	15	if root==0 or ms_end(s:, p: root)==0:
 directory.lsrk	134	1	false	true	refused	12	if base==MS_NONE: return false
@@ -66,11 +66,11 @@ images.lsrk	10	1	<	<=	refused	11	if mark<0:
 images.lsrk	15	1	not mac and (os.len<3 or not os.eq_at(0,b"ios"))	false	refused	12	if not mac and (os.len<3 or not os.eq_at(0,b"ios")):
 images.lsrk	37	1	and	or	refused	13	while p<s.len and s[p]!=10:
 images.lsrk	55	1	true	false	SURVIVED	9	return true
-interfaces.lsrk	33	1	false	true	SURVIVED	12	if p>log.len or log.len-p<68: return false
-interfaces.lsrk	34	1	!=	==	refused	12	if log.read_u64_le(p)!=job.generation or log.read_u64_le(p+8)!=as_u64(job.seq) or log.read_u64_le(p+16)!=as_u64(op) or log.read_u64_le(p+24)!=as_u64(handle): return false
+interfaces.lsrk	33	1	false	true	refused	15	if p>log.len or log.len-p<68: return false
+interfaces.lsrk	34	1	!=	==	refused	14	if log.read_u64_le(p)!=job.generation or log.read_u64_le(p+8)!=as_u64(job.seq) or log.read_u64_le(p+16)!=as_u64(op) or log.read_u64_le(p+24)!=as_u64(handle): return false
 interfaces.lsrk	42	1	op==8 and raw!=as_u64(end-p-68)	true	refused	15	if op==8 and raw!=as_u64(end-p-68): return false
-interfaces.lsrk	118	1	job.status==99 or job.p!=log.len	true	refused	12	if job.status==99 or job.p!=log.len: return AT_PACKAGES_INVALID
-cache.lsrk	11	1	true	false	SURVIVED	18	if not at_packages_cache_flags(help): return true
-cache.lsrk	19	1	at_packages_clock_object(help)	true	refused	20	if at_packages_clock_object(help):
-cache.lsrk	35	1	count==MS_NONE or count<3	false	refused	13	if count==MS_NONE or count<3: return AT_PACKAGES_INVALID
-cache.lsrk	49	1	next==0	false	refused	15	if next==0: return false
+interfaces.lsrk	118	1	job.status==99 or job.p!=log.len	true	refused	13	if job.status==99 or job.p!=log.len: return AT_PACKAGES_INVALID
+cache.lsrk	38	1	>	>=	refused	18	if size>as_u64(dst.len): return -as_i64(size)
+cache.lsrk	49	1	next==0	false	refused	16	if next==0: return false
+cache.lsrk	59	1	>	>=	refused	15	if mode>2: return AT_PACKAGES_INVALID
+cache.lsrk	60	1	mode==0	true	refused	15	if mode==0: return at_packages_join_leaf(s:, leaf: b"Clock.o", edit dst:)

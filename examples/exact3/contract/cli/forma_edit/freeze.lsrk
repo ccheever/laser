@@ -1,0 +1,78 @@
+// Freeze one request from the split decoder. Fields refer to the
+// borrowed string table, except for the two coordinates and pair list.
+// K selects the final operation, its target, phase and payload.
+@export_abi
+pub fn cli_fe_freeze(kind: u32, args: Slice[u32], name, word: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if dst.len<10: return -1
+	if args.len!=7 or kind<1 or kind>5: return -2
+	var ops: Arena[CliContractOp]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var places: Arena[CliAtRow]=arena_new(0)
+	var params: Arena[CliParamLine]=arena_new(0)
+	var fields: FixedArray[u32,4]=fixed_new()
+	var tag=kind-1
+	var n: u32=1
+	if kind==1 or kind==2:
+		n=5-kind
+		for i in 0..<n: fields[i]=args[i]
+	if kind==3:
+		if args[3]==CLI_FE_NONE:
+			if args[4]==0 or args[5]==0: return -2
+			if args[0]==CLI_FE_NONE or args[2]==CLI_FE_NONE or args[6]==CLI_FE_NONE: return -2
+			fields[0]=places.len
+			if not cli_at_row_add(edit rows: places,row: CliAtRow(line: args[4],col: args[5],sha256: args[6],row: args[0],state: args[1],value: args[2])): return -3
+		else:
+			fields[0]=args[3]
+			if args[1]==CLI_FE_NONE:
+				tag=3
+				n=3
+				fields[1]=args[0]
+				fields[2]=args[2]
+			else:
+				tag=0
+				n=4
+				fields[1]=args[1]
+				fields[2]=args[0]
+				fields[3]=args[2]
+	if kind==4:
+		tag=4
+		for i in 0..<5:
+			if args[i]==CLI_FE_NONE: return -2
+		fields[0]=params.len
+		if not cli_param_line_add(edit lines: params,line: CliParamLine(component: args[0],name: args[1],kind: args[2],default_id: args[3],attrs: args[4]),name:,kind: word): return -2
+	if kind==5:
+		tag=5
+		n=2
+		fields[0]=args[0]
+		fields[1]=args[1]
+	for i in 0..<n:
+		if fields[i]==CLI_FE_NONE: return -2
+	if not cli_contract_store(edit ops:,edit cells:,tag:,payload: fields.as_slice().take(n)): return -3
+	let target=cli_contract_declared(ops:,cells:,params:,index: 0,empty: 0)
+	let first=cli_contract_field(ops:,cells:,index: 0,field: 0)
+	dst[0]=ops.at(0).tag
+	dst[1]=0
+	dst[2]=target.name
+	dst[3]=2
+	if target.component: dst[1]=1
+	for i in 0..<n: dst[4+i]=cli_contract_field(ops:,cells:,index: 0,field: i)
+	if tag==2:
+		let index=cli_at_row_find(rows: places,line: args[4],col: args[5],end: places.len)
+		if index!=first: return -2
+		let r=places.at(index)
+		dst[3]=1
+		dst[4]=r.line
+		dst[5]=r.col
+		dst[6]=r.sha256
+		dst[7]=r.row
+		dst[8]=r.state
+		dst[9]=r.value
+	if tag==4:
+		let p=params.at(first)
+		dst[4]=p.component
+		dst[5]=p.name
+		dst[6]=p.kind
+		dst[7]=p.default_id
+		dst[8]=p.attrs
+	return 10

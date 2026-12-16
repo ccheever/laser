@@ -125,7 +125,7 @@ to one and four bytes and receive the same mutation as the original.
 
 ## Recheck of the refuted row
 
-The full run regenerated 108 Rust vectors and 565 observations. The same
+The first run regenerated 108 Rust vectors and 565 observations. The same
 565 results matched through the adapter. All 747 K cases passed in the
 three laser test arms and on wasm32, without exhausted fuel. The loader
 stream compared 1,000,000 inputs including 200,000 deliberate shared
@@ -138,7 +138,65 @@ across the port's coverage tables. No row claims rung 3 or 4.
 
 The full invocation began at base 006. After the integration merge,
 `python3 -B ../../base/refresh.py vendor/base` found all nine files
-identical to 007 and copied zero. The isolated sibling files are unchanged
-copies from b6a8643bd. The six-group build also checked the newer pages
+identical to 007 and copied zero. That run used the isolated
+sibling files from b6a8643bd. The six-group build also checked the newer pages
 and sanitizer from 549c1a092f. That build passed both Lean targets and
 189 embed calls.
+
+## First full exit and correction
+
+The first comparison exited 1 with `exact-static-web differs in suites`
+and `exact-static-web differs in passed`. Its parser counted nested
+std_site server tests captured in browser_fixture failure messages.
+It reported 90 suites and 1,043 passes for stock and 91 and 1,044 for
+the adapter. The outer reports agreed on all 43 failed names. The
+parser now groups output by Cargo target, checks the final summary
+against each target's opening count and requires the full failure list.
+Reparsing both logs yielded 88 targets, 1,041 passed, 43 failed and
+250 ignored on each side. A regression test also truncates the parent
+report to ensure that a nested pass cannot hide an unfinished target.
+
+The first run detected all 63 skipped calls, including the two new draft
+entries. It matched the additional ten stock results and three million
+typed comparisons. With the parser fixed I copied the new sanitizer
+from 549c1a092f, reran the benchmark and started `./check.sh` in another
+fresh work directory. No failing suite was removed.
+
+## Update 7 and the matrix diagnostic
+
+The compiler moved from 335a4d45 to 3214567e while the second run was
+building the unmodified Rust control. The first Laser invocation read
+the new revision. The binary's SHA-256 was unchanged at recheck.
+I reran the comparison, combined build and boundary cases on that
+compiler. The 747-case standalone replay also passed with RUST_TREE
+unset. The full replay had already started from a process with the
+older report reader, so I checked its one complete version 2 entry
+with [the new validator](oracle/laser_report.py) and removed the
+temporary directory prefix from its path. The same validator runs
+inside the current command. All 97 fault witnesses executed and the
+three typed streams matched a million results each.
+
+The second full command exited 1. Stock web had 1,041 passes, 43
+failures and 250 ignored. The adapter had 1,040, 44 and 250.
+The new failure was every_mechanism_and_pair_publishes, which had
+passed in the first run. Output from the unchanged Rust test included
+
+```
+MATRIX mechanisms=73 pairs=2628 accepted=2693/2701 documents=6484 wall_ms=85161
+native-select+design-mode
+Style(BadColor { style: TextColor })
+left: 2700
+right: 2701
+```
+
+The check rejected the differing passes, failures and names. No
+exception was added. The two dependent suites retained matching names
+and counts. The matrix finding concerns a color in a generated
+publication. Its origin is unresolved.
+
+## Later shared-interface run
+
+The mechanism matrix passed in both stock and adapter executions.
+The earlier failure remains unexplained. No test or comparison rule was
+removed. [The current report](REPORT.md) supersedes the earlier counts
+and links to the latest evidence.

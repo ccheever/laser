@@ -17,6 +17,7 @@ def main():
     stage = work / "place"
     shutil.copytree(root, stage)
     shutil.copyfile(root.parent / "shared.lsrk", work / "shared.lsrk")
+    shutil.copytree(root.parent / "shared", work / "shared")
     args = sys.argv[1:]
     # The parent supplies the timing module and the arena Wasm runner.
     # Stage the latter for the default suite as well as the JS driver it invokes.

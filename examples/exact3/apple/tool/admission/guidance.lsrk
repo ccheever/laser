@@ -1,0 +1,40 @@
+// A matched row is key, NUL, guidance. Its length is the exact capacity request.
+fn at_admission_match(raw, key, hint: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_find(s: raw, needle: key, start: 0)<0: return 0
+	let need=key.len+1+hint.len
+	if dst.len<need: return -as_i64(need)
+	for i in 0..<key.len:
+		dst[i]=key[i]
+	dst[key.len]=0
+	for i in 0..<hint.len:
+		dst[key.len+1+i]=hint[i]
+	return as_i64(need)
+
+// Check the dictionary in source order, even when a later key occurs earlier.
+@export_abi
+pub fn at_format_refusal_guidance(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(s: raw)!=as_u64(raw.len): return -1
+	var n: i64=0
+	n=at_admission_match(raw:, key: b"value.style.field_sizing", hint: b"use literal `field-sizing=\"content\"` on a textarea with `value` and an `input` handler that updates it, or use fixed sizing", edit dst:)
+	if n!=0: return n
+	n=at_admission_match(raw:, key: b"style.backdrop_filter", hint: b"use `backgroundMaterial=\"thin\"` (or `\"regular\"` / `\"thick\"` / `\"ultra-thin\"`) for a system material or its translucent fallback", edit dst:)
+	if n!=0: return n
+	n=at_admission_match(raw:, key: b"list.window-insets", hint: b"put padding and gap on the row wrapper inside the virtualized `<list>` rather than `padding`/`gap` directly on `<list>`", edit dst:)
+	if n!=0: return n
+	n=at_admission_match(raw:, key: b"handlers.event.transformgeometry", hint: b"If you only need the release, remove `transformDragFor` and `transformgeometry`. Put `gesture=\"photo-transform()\"` and `transformrelease=` on the moving element.", edit dst:)
+	if n!=0: return n
+	n=at_admission_match(raw:, key: b"handlers.refresh-target", hint: b"attach `refresh=` only on `<scroll>` or `<list>` nodes", edit dst:)
+	if n!=0: return n
+	n=at_admission_match(raw:, key: b"value.prop.navigationDetent", hint: b"use ascending space-separated sheet heights such as `medium large`, `45% large`, `300 large` or `fit-content large` in every branch", edit dst:)
+	if n!=0: return n
+	n=at_admission_match(raw:, key: b"value.prop.navigationGrabber", hint: b"choose `visible`, `hidden` or `auto` in every branch", edit dst:)
+	if n!=0: return n
+	n=at_admission_match(raw:, key: b"prop.navigationDetent", hint: b"set `navigationDetent` on a dialog sheet or declare `detents` on the modal route", edit dst:)
+	if n!=0: return n
+	n=at_admission_match(raw:, key: b"prop.navigationGrabber", hint: b"set `navigationGrabber` on a dialog sheet", edit dst:)
+	if n!=0: return n
+	n=at_admission_match(raw:, key: b"prop.refreshing-target", hint: b"attach `refreshing=` only on `<scroll>` or `<list>` nodes", edit dst:)
+	if n!=0: return n
+	return 0

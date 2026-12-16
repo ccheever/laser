@@ -14,7 +14,6 @@
         for out in [&mut bindings,&mut result.bindings,&mut result.commands]{
             out.push_str(std::str::from_utf8(super::bridge::take(&mut loan)).unwrap());
         }
-        let sources=super::bridge::strings(super::bridge::take(&mut loan))
-            .iter().map(|s|folder.join(s)).collect();
+        let sources=super::bridge::take(&mut loan);
         // This buffer is a loan to the registry. Only K knows the row layout.
         result.operations.extend_from_slice(loan);

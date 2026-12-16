@@ -1,5 +1,11 @@
-"""Rejoin the copied production sources with the checked dependency prefix."""
-import os, re, subprocess, sys
+"""Rejoin the copied production sources in place of the checked ones and
+replay every vector against a fresh wasm32 build.
+
+The unchanged copy is compiled and replayed through the same path as a
+mutant, so kmutate's baseline run fails (and the sweep stops) whenever this
+harness cannot build or join a copy. A harness fault can then never be
+mistaken for a refused mutation."""
+import os, re, subprocess, sys, tempfile, shutil
 from pathlib import Path
 root=Path(os.environ['ROUTESPEC_ROOT'])
 sys.path.insert(0,str(root/'oracle'))
@@ -14,18 +20,19 @@ paths=[Path(line) for line in Path('order').read_text().splitlines() if '/' not 
 assert Path(name) in paths
 production=(joined/'webjoined.lsrk').read_text()
 original='\n'.join(chunk(root/p) for p in paths)+'\n'
-assert production.endswith(original)
+assert production.count(original)==1, 'the joined program does not hold the routespec sources'
 copied='\n'.join(chunk(p) for p in paths)+'\n'
 tests=replay(Path('oracle/plans.bin'))
 tests+=(splits(json.loads(Path('oracle/split.json').read_text()))+Path('oracle/refusal.lsrk').read_text()).expandtabs(2)
-src=production[:-len(original)]+copied+tests
+src=production.replace(original,copied)+tests
 if original==copied:
-    assert src==(joined/'vectors.lsrk').read_text()
-    assert (root/name).read_bytes()==Path(name).read_bytes()
-    target=joined/'vectors.wasm'
-else:
-    target=joined/'mutant.wasm'
-    program=joined/'mutant.lsrk'
-    program.write_text(src)
-    subprocess.run([os.environ['LASER'],'build',program,'--dev','--lean','--target=wasm32','-o',target],check=True)
+    assert src==(joined/'vectors.lsrk').read_text(), 'committed tests differ from the checked replay'
+scratch=tempfile.TemporaryDirectory(dir=joined)
+folder=Path(scratch.name)
+for dep in re.findall(r'^from "([^"]+)" import ',production,re.M):
+    shutil.copyfile(joined/dep,folder/dep)
+target=folder/'mutant.wasm'
+program=folder/'mutant.lsrk'
+program.write_text(src)
+subprocess.run([os.environ['LASER'],'build',program,'--dev','--lean','--target=wasm32','-o',target],check=True)
 subprocess.run(['node','oracle/wasm.mjs',target,str(src.count('pub fn test_web_routespec_'))],check=True)

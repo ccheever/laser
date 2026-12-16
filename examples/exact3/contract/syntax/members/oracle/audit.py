@@ -37,8 +37,8 @@ def focused(name):
             if token in sections and token not in needed:
                 pending.append(token)
                 needed.add(token)
-    Path("focused.lsrk").write_text(''.join(s for k,s in sections.items() if k in needed))
-    subprocess.run([os.environ["LASER"],"test","focused.lsrk"],check=True)
+    return ''.join(s for k,s in sections.items() if k in needed)
 
 if __name__=="__main__":
-    focused(sys.argv[1])
+    Path("focused.lsrk").write_text(focused(sys.argv[1]))
+    subprocess.run([os.environ["LASER"],"test","focused.lsrk"],check=True)

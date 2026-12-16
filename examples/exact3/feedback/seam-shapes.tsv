@@ -1,0 +1,942 @@
+crate	kind	seam	shape
+android/hybrid	callback	AndroidMeasure measure_paragraph	trait
+android/hybrid	callback	HybridGestureSession frame	call
+android/hybrid	callback	JniWakeBox wake	slot
+android/hybrid	callback	ScopedEnv release	call
+android/hybrid	callback	Session handle dispatch	call
+android/hybrid	callback	Tier2SessionOps	trait
+android/hybrid	callback	Window before_open	argument
+android/hybrid	map	DynamicColourState accent_ancestors	table
+android/hybrid	map	DynamicColourState accent_text_nodes	table
+android/hybrid	map	LocalCalls active	table
+android/hybrid	map	LocalCalls continuations	table
+android/hybrid	map	LocalCalls scripts	table
+android/hybrid	map	LocalCalls sequences	table
+android/hybrid	map	Native view flags	table
+android/hybrid	map	QueueTransport exchanges	table
+android/hybrid	map	Session prev_quiet	table
+android/hybrid	map	Session sent_children	table
+android/hybrid	map	Session sent_nodes	table
+android/hybrid	map	Session test_ids	table
+android/hybrid	object	AndroidApp registration	host
+android/hybrid	object	HybridGestureSession handle	host
+android/hybrid	object	JniMeasure bridge	host
+android/hybrid	object	PauseableClock	host
+android/hybrid	payload	DialogHostState last_tail	value
+android/hybrid	payload	HybridGestureSession pending_commits	value
+android/hybrid	payload	HybridGestureSession pending_haptics	value
+android/hybrid	payload	JNI string and array loans	view
+android/hybrid	payload	LocalCalls pending	value
+android/hybrid	payload	PendingHttp started	value
+android/hybrid	payload	Session snapshot_back_popped	value
+android/hybrid	storage	DeadlineState arm	owner
+android/hybrid	storage	DialogHostState open	owner
+android/hybrid	storage	PendingInvokerTransition queue	owner
+android/hybrid	storage	QueueTransport aborted	owner
+android/hybrid	storage	ScopeInvalidations traversal stack	arena
+android/hybrid	storage	Session roots	owner
+android/hybrid	storage	Tier2DeltaState sent_faces	owner
+apple/tool	callback	catalogue::ResidentInputs::hold(waiting)	argument
+apple/tool	callback	catalogue::compile_resident_with(export)	argument
+apple/tool	callback	catalogue::publish(open_store)	argument
+apple/tool	callback	catalogue::publish_with_compiler(compile)	argument
+apple/tool	callback	catalogue_audit::check_compiler_inputs(covers)	argument
+apple/tool	callback	catalogue_inputs::load_from(resolve)	argument
+apple/tool	callback	catalogue_inputs::watch(path)	argument
+apple/tool	map	catalogue::ReadFiles::configured(keyed)	index
+apple/tool	map	catalogue_inputs::Inputs::common_files	table
+apple/tool	map	catalogue_inputs::Inputs::source_owners	table
+apple/tool	map	catalogue_inputs::Inputs::source_roots	table
+apple/tool	map	catalogue_inputs::Snapshot::manifests	table
+apple/tool	map	catalogue_inputs::locked_packages(hashes)	index
+apple/tool	map	interactive::installed_on(udids)	index
+apple/tool	map	interactive::read_pool_udids(pool)	index
+apple/tool	map	native_views::local::Packages::callbacks	table
+apple/tool	map	native_views::local::Packages::purposes	table
+apple/tool	map	native_views::local::Packages::routes	table
+apple/tool	map	native_views::sdk::Graph::bundles	table
+apple/tool	map	native_views::sdk::Graph::frameworks	table
+apple/tool	map	native_views::sdk::Graph::packages	table
+apple/tool	object	catalogue::Catalogue	owner
+apple/tool	object	catalogue::DirWatch	host
+apple/tool	object	catalogue::ReadFiles	owner
+apple/tool	object	catalogue::ResidentInputs	owner
+apple/tool	object	catalogue_recipe_runner::run(queue)	owner
+apple/tool	object	devices::command(std::process::Command)	host
+apple/tool	object	native_views::frameworks::Framework	view
+apple/tool	object	native_views::local::Build	view
+apple/tool	object	native_views::local::Packages	value
+apple/tool	object	native_views::sdk::Graph	owner
+apple/tool	object	simulator::Events	host
+apple/tool	object	simulator::Simulator	host
+apple/tool	object	simulator::SimulatorPin	view
+apple/tool	payload	catalogue::DeviceWrapper	value
+apple/tool	payload	catalogue::cargo_messages(Value)	variant
+apple/tool	payload	devices::inventory(serde_json::Value)	variant
+apple/tool	payload	interactive::HumanSimulator	value
+apple/tool	payload	interactive::Selection	variant
+apple/tool	payload	native_views::calls::Operation	value
+apple/tool	payload	native_views::local::Provider	value
+apple/tool	payload	native_views::schema(FieldDecl)	value
+apple/tool	payload	native_views::schema(ModuleSchema)	value
+apple/tool	payload	native_views::schema(StreamContract)	value
+apple/tool	payload	native_views::schema(TypeRef)	value
+apple/tool	payload	native_views::select(Plan)	value
+apple/tool	payload	native_views::select(Target)	value
+apple/tool	payload	simulator::Seen	value
+apple/tool	payload	simulator::leases(Value)	variant
+apple/tool	storage	catalogue::ReadFiles::cargo_home_configs	owner
+apple/tool	storage	catalogue::WatchedDir	owner
+apple/tool	storage	catalogue::WatchedSymlink	owner
+apple/tool	storage	catalogue_inputs::Inputs::exempt	owner
+apple/tool	storage	catalogue_inputs::Inputs::loader	owner
+apple/tool	storage	catalogue_inputs::Inputs::shared_watch	owner
+apple/tool	storage	catalogue_inputs::Snapshot::listing	owner
+apple/tool	storage	interactive::list_available(candidates)	arena
+apple/tool	storage	native_views::reuse(cache_flags)	value
+apple/tool	storage	native_views::reuse(host)	owner
+apple/tool	storage	native_views::sdk::entries(paths)	owner
+apple/tool	storage	native_views::walk_swift(sources)	arena
+apple/tool	storage	simulator::claim_lease(File)	host
+apple/tool	storage	simulator::wait_for_simctl(Child)	host
+cli	callback	check::refuse	argument
+cli	callback	check_admit::guidance_for	argument
+cli	map	check_admit::Sites	index
+cli	map	fix::decide_by_file	index
+cli	object	contract::CompileSession	owner
+cli	object	release::android_staging	host
+cli	payload	build::table_parse_error	variant
+cli	payload	build_why::receipt_lookup	value
+cli	payload	check::admission_plan	value
+cli	payload	check_overlays::Buffer	value
+cli	payload	fix::Records	value
+cli	payload	fix::model::Counts	value
+cli	payload	fix::model::File	value
+cli	payload	fix::model::Outcome	variant
+cli	payload	fix::model::Reason	variant
+cli	payload	fix::model::Written	value
+cli	payload	fmt::format_completion	value
+cli	payload	module::inspection_receipt	value
+cli	payload	module::manifest_error	variant
+cli	payload	release::fault_and_archive	value
+cli	payload	schema::parse_failure	variant
+cli	payload	update::provider_success	value
+cli	storage	check::diagnostic_edits	arena
+cli	storage	check::report_accumulator	arena
+cli	storage	check_overlays::BufferSet	owner
+cli	storage	fix::model::Asked	value
+cli	storage	fix::model::Item	value
+cli	storage	fix::model::Row	value
+cli	storage	release::builder_stderr	arena
+cli	storage	release::migration_files	owner
+cli	storage	verify::session_replays	owner
+contract/cli	callback	forma_import_css::admission_with_overlay	call
+contract/cli	callback	manifest::auth::check_build	call
+contract/cli	callback	native::hatch_rows	call
+contract/cli	map	TreeBuilder::index	index
+contract/cli	map	selection_sites::LineStarts	index
+contract/cli	object	publication::Transaction	owner
+contract/cli	payload	Manifest	value
+contract/cli	payload	publication::Artifact	value
+contract/cli	payload	retained::Kept	value
+contract/cli	storage	forma_import::read_source	arena
+contract/cli	storage	publication::Slot	owner
+contract/lower	callback	Check::warnings emit	argument
+contract/lower	callback	Column and scale::evaluate	call
+contract/lower	callback	Design package and override materialization	call
+contract/lower	callback	FinalizeAccount	argument
+contract/lower	callback	Lowerer asset reads and output publication	call
+contract/lower	callback	Lowerer build rule rendering	call
+contract/lower	callback	Lowerer dataset plan writers	call
+contract/lower	callback	Lowerer editor grammar stages	call
+contract/lower	callback	Lowerer layout and style host traversal	call
+contract/lower	callback	Lowerer literal color requests	call
+contract/lower	callback	Lowerer package component naming	call
+contract/lower	callback	Lowerer region, SVG and thunk publication	call
+contract/lower	callback	Lowerer route path and guard compilation	call
+contract/lower	callback	Lowerer row diagnostic and font checks	call
+contract/lower	callback	Lowerer shape and expression equality	call
+contract/lower	callback	Lowerer vocabulary hints and tag naming	call
+contract/lower	callback	Scope component lookup and inference	call
+contract/lower	callback	Style property and motion parser	call
+contract/lower	callback	Theme role or color conversion	call
+contract/lower	callback	class declaration diagnostic hints	call
+contract/lower	callback	motion token substitution visitor	argument
+contract/lower	callback	origin::write_bound named	argument
+contract/lower	callback	params::rewrite::Visit and source_parts	argument
+contract/lower	callback	params::rewrite_component scoped naming	argument
+contract/lower	callback	var_tokens::rewrite_element_attrs writer	argument
+contract/lower	map	FileTokens.parsed and own literals	index
+contract/lower	map	LowerCx package bands and source remapping	table
+contract/lower	map	LowerCx role and vocabulary lookup	table
+contract/lower	map	Lowerer declared icon and font identities	table
+contract/lower	map	Lowerer icon names, used sources and refused targets	index
+contract/lower	map	Lowerer keyframes and motion names	index
+contract/lower	map	Tokens.names and row kind candidates	index
+contract/lower	object	Design	owner
+contract/lower	object	Expanded, Instance and Thunk	view
+contract/lower	object	Folding	owner
+contract/lower	object	Plan	owner
+contract/lower	object	params::Folded override probes	owner
+contract/lower	payload	Asm and Code	value
+contract/lower	payload	BindingsRow	value
+contract/lower	payload	BoxShadows and TextShadow	value
+contract/lower	payload	CollectionPlan	value
+contract/lower	payload	Lowerer anatomy chain and control projections	value
+contract/lower	payload	Lowerer element targets and control roles	value
+contract/lower	payload	ParamToken metadata and written ranges	view
+contract/lower	payload	StyleValue	variant
+contract/lower	payload	collection diagnostic arguments	value
+contract/lower	payload	motion::Site publication	value
+contract/lower	storage	Asset byte and row windows	view
+contract/lower	storage	AtomStyle paint and measure rows	arena
+contract/lower	storage	Folded state source choices	value
+contract/lower	storage	LowerCx.scale_declared and by_column	owner
+contract/lower	storage	OriginState reads writes and draft type cache	owner
+contract/lower	storage	Sites	arena
+contract/syntax	callback	attribute_value	argument
+contract/syntax	callback	block_item	argument
+contract/syntax	callback	coordinate_hasher	trait
+contract/syntax	callback	debug_formatter	trait
+contract/syntax	callback	declaration_children	argument
+contract/syntax	callback	discarding	argument
+contract/syntax	callback	file_all	argument
+contract/syntax	callback	normalize_merged	call
+contract/syntax	callback	statement_parser	argument
+contract/syntax	callback	view_children	argument
+contract/syntax	map	collection_writes	index
+contract/syntax	object	span_constructor	value
+contract/syntax	payload	child_results	value
+contract/syntax	storage	pending_calls	owner
+contract/syntax	storage	source_lines	arena
+engine/core	callback	Keyed caller closures and generic values	argument
+engine/core	callback	Poison ledger	call
+engine/core	callback	Product link callbacks: Baked literals and the number formatter	trait
+engine/core	map	Inheritance chain heads by input mask	table
+engine/core	map	Slot usage map	table
+engine/core	object	CoreSession composition	owner
+engine/core	object	Inline insets and environment samples	value
+engine/core	object	Layout driver and text measurer	host
+engine/core	object	TxnJournal undo log and preimages	owner
+engine/core	payload	ComputedStyle and the cascade's rows	value
+engine/core	payload	Demand boundary values: CellId, DemandValue, Expr, RootKind, Bindings<T>	generic
+engine/core	payload	Text: Handle<String>, keys and names over Rust strings	view
+engine/core	storage	Keyed rows, fields and session glue	owner
+engine/core	storage	Order tree page accounting and the allocator	owner
+engine/core	storage	Pooled typed rows: Pool<T>, Handle<T>, Directory<T>, Ordered<K,V>	generic
+engine/core	storage	Style token store	owner
+engine/core	storage	VM output and caller-supplied storage	arena
+engine/core-engine	callback	exact_core::layout_seam::LayoutRetirement	slot
+engine/core-engine	callback	exact_core_eval::Scope	call
+engine/core-engine	callback	exact_core_eval::run	call
+engine/core-engine	callback	exact_core_plan::RootSettings	trait
+engine/core-engine	callback	exact_core_plan::Session.due	call
+engine/core-engine	callback	exact_core_plan::Session.set_intrinsic_sizes	call
+engine/core-engine	callback	exact_core_plan::Session.update_host_facts	call
+engine/core-engine	callback	exact_core_plan::surface_resource_reads	call
+engine/core-engine	callback	exact_engine_api::Engine	trait
+engine/core-engine	callback	exact_plan::Plan.binding	call
+engine/core-engine	callback	exact_plan::Plan.str	call
+engine/core-engine	callback	exact_plan_kernel_helpers::bridge::prop_value	call
+engine/core-engine	callback	exact_plan_kernel_helpers::bridge::set_binding_style	call
+engine/core-engine	callback	exact_plan_kernel_helpers::bridge::theme_table_at	call
+engine/core-engine	callback	exact_scene::text::StyledPlatform	trait
+engine/core-engine	map	exact_core::scene_names::NodeNumbers	table
+engine/core-engine	map	exact_core::scene_names::PublishedRows	table
+engine/core-engine	map	exact_core::scene_names::StagedNumbers	table
+engine/core-engine	map	exact_core_data::kept::KeptImage	table
+engine/core-engine	map	exact_scene::Sides	table
+engine/core-engine	object	exact_core::scene_delta::ReaderProjection	owner
+engine/core-engine	object	exact_core::style_ir::BorderGrid	value
+engine/core-engine	object	exact_core_plan::Admitted	generic
+engine/core-engine	object	exact_core_plan::Links	owner
+engine/core-engine	object	exact_core_plan::Session	owner
+engine/core-engine	object	exact_core_plan::host_facts::HostFacts	value
+engine/core-engine	object	exact_core_plan::paint::Reader	view
+engine/core-engine	object	exact_core_route::Routes	owner
+engine/core-engine	object	exact_engine_api::reply_authority::ReplyEpoch	value
+engine/core-engine	object	exact_kernel_style::StyleProps	value
+engine/core-engine	object	exact_kernel_style::style_tree::StyleTree	owner
+engine/core-engine	object	exact_plan_kernel_helpers::bridge::KeyframesTable	owner
+engine/core-engine	object	exact_scene::Snapshot	owner
+engine/core-engine	object	exact_scene::Tables	owner
+engine/core-engine	payload	exact_core::scene_delta::PendingChange	variant
+engine/core-engine	payload	exact_core::scene_delta::TextNode	value
+engine/core-engine	payload	exact_core::scene_names::HostRow	value
+engine/core-engine	payload	exact_core_plan::Site	value
+engine/core-engine	payload	exact_core_plan::paint::PaintInputs	view
+engine/core-engine	payload	exact_engine_api::ArmedDeadline	value
+engine/core-engine	payload	exact_engine_api::Arrival	variant
+engine/core-engine	payload	exact_engine_api::DialogCommand	variant
+engine/core-engine	payload	exact_engine_api::DrawIdentity	value
+engine/core-engine	payload	exact_engine_api::DrawList	value
+engine/core-engine	payload	exact_engine_api::DrawRequest	generic
+engine/core-engine	payload	exact_engine_api::Event	variant
+engine/core-engine	payload	exact_engine_api::SessionRecord	value
+engine/core-engine	payload	exact_engine_api::Turn	generic
+engine/core-engine	payload	exact_engine_api::reply_authority::ReplyStamp	value
+engine/core-engine	payload	exact_image_api::ImageSize	value
+engine/core-engine	payload	exact_kernel_style::style_tree::StyleOp	variant
+engine/core-engine	payload	exact_plan::Value	variant
+engine/core-engine	payload	exact_scene::Acknowledgement	variant
+engine/core-engine	payload	exact_scene::Header	value
+engine/core-engine	payload	exact_scene::Revision	value
+engine/core-plan	callback	ActionHook commit_concluded	trait
+engine/core-plan	callback	ActionHook markers and evaluation	trait
+engine/core-plan	callback	Anchor survivor and resolve callbacks	argument
+engine/core-plan	callback	Live time core and name effects	call
+engine/core-plan	callback	Repeated bound_edges dispatch	call
+engine/core-plan	callback	Settlement writes callback	argument
+engine/core-plan	callback	Turn before_settlement callback	argument
+engine/core-plan	map	ActionIntents demand map	table
+engine/core-plan	map	Derived slot and alias table	table
+engine/core-plan	map	PaneStyleState saved styles	table
+engine/core-plan	map	RouteGuardSpec and settled resource set	table
+engine/core-plan	object	KeptLinks occurrence downcast	owner
+engine/core-plan	object	MountedState installation and selection	generic
+engine/core-plan	object	SizeIndex Debug view	owner
+engine/core-plan	payload	ActionIntents batch	value
+engine/core-plan	payload	Destination binding payloads	variant
+engine/core-plan	payload	Image exceptional value loans	view
+engine/core-plan	payload	RegionChange rows and reader set	variant
+engine/core-plan	payload	Session journal and command borrow views	view
+engine/core-plan	payload	SizeIndex borrowed ordered keys	view
+engine/core-plan	payload	TimeContext carrier and comparisons	value
+engine/core-plan	payload	Timer boot ActionError diagnostic	variant
+engine/core-plan	storage	Image executable and action step tables	owner
+engine/core-plan	storage	Prepared candidate and effect storage	owner
+engine/core-plan	storage	SizeIndex allocation refusal accounting	owner
+engine/core-plan	storage	Thread-local work observer	owner
+forma	callback	shadcn literal fallback	call
+forma	object	CSS sheet and first theme block	owner
+forma	payload	shadcn draft replies	value
+forma	payload	shadcn theme axis	value
+game/core	callback	authoring::Listing / Authored reflection	trait
+game/core	callback	content::ContentOps.Load / Prepare	slot
+game/core	callback	content::Initialised	slot
+game/core	callback	content::Make	slot
+game/core	callback	content::SuppliedOps.CheckSource	slot
+game/core	callback	game/data::Data::encode / decode	trait
+game/core	callback	game/derive::Data derive	macro
+game/core	callback	game/math::Lerp	trait
+game/core	callback	look_rows::Decode	slot
+game/core	callback	looks::Projection	trait
+game/core	callback	looks::TrackValue	trait
+game/core	callback	outbox::typed decode	argument
+game/core	callback	paged::PagedHash	slot
+game/core	callback	paged_index::Ord comparisons	trait
+game/core	callback	present::Wake	slot
+game/core	callback	present::shared fold body	argument
+game/core	callback	registry::Boundary	slot
+game/core	callback	registry::Capability::checkpoint / restore	trait
+game/core	callback	registry::Capability::save / load	trait
+game/core	callback	registry::ColumnEntry.kind	slot
+game/core	callback	registry::GameBundle / GameQuery	trait
+game/core	callback	registry::Look::until	trait
+game/core	callback	registry::ResourceEntry.decode	slot
+game/core	callback	registry::ResourceEntry.shape / about	slot
+game/core	callback	resources::AnyResource::clone_rc / encode	trait
+game/core	callback	save::migration::LoadHook	slot
+game/core	callback	save::migration::Prepare / PrepareLoad	slot
+game/core	callback	scratch::Scratch proof body	trait
+game/core	callback	sim::Calls.look_bake	slot
+game/core	callback	staged::saved row decoder	slot
+game/core	callback	view::RigSlot	trait
+game/core	map	game/store::PreparedMap<K,V>	generic
+game/core	map	paged_index::Node<K> tickets	generic
+game/core	map	present::Run declaration index	table
+game/core	map	publish::shape directory	table
+game/core	map	save::migration::Migrations / Plan	table
+game/core	object	authoring::Description / Node / Asset	generic
+game/core	object	game/data::Shape / About / Wire	variant
+game/core	object	game/store::Fetch / Query / Holds	generic
+game/core	object	game/store::Work / PresentWork	owner
+game/core	object	present::Scopes proof snapshot	value
+game/core	object	registry::Capability / Make	trait
+game/core	object	save::Parsed typed provider	view
+game/core	object	view::AnchorRevision	value
+game/core	payload	content::sealed roots	value
+game/core	payload	game/data::Fragment / DecodeError	variant
+game/core	payload	look_rows::Held / LookRows	view
+game/core	payload	save::adopt candidate and report	value
+game/core	payload	scratch::Slot.value	generic
+game/core	payload	sim::Identity / provider metadata	value
+game/core	storage	checkpoints::Checkpoint roots	owner
+game/core	storage	engine::effective mark cache	owner
+game/core	storage	game/store::Capture / Column	generic
+game/core	storage	game/store::Marks / ChangedPages	owner
+game/core	storage	game/store::Staged / Kind	generic
+game/core	storage	input::Input held and edge vectors	owner
+game/core	storage	input::contacts::Anchors	owner
+game/core	storage	outbox::Message / Cue backing	owner
+game/core	storage	paged::typed block bindings	generic
+game/core	storage	present::PendingBreaks	owner
+game/core	storage	present::ScopeTable	owner
+game/core	storage	read::Dependencies / Recorder	owner
+game/core	storage	resources::ResourceCapture	owner
+game/core	storage	save::segmented section cursor	view
+game/core	storage	view::View overlay root	owner
+game/physics/3d	callback	Derived.neighbors.include	argument
+game/physics/3d	callback	Drift.retained_faces	argument
+game/physics/3d	callback	Index.clusters	trait
+game/physics/3d	callback	Index.read	trait
+game/physics/3d	callback	Narrow.narrow	trait
+game/physics/3d	callback	Physics3D.kernel	call
+game/physics/3d	callback	Shadow.group.scalar	argument
+game/physics/3d	callback	SolverScratch.solve.paths	argument
+game/physics/3d	callback	Tree.overlapping.hit	argument
+game/physics/3d	callback	Tree.query.hit	argument
+game/physics/3d	callback	TriMesh3D.query_triangles.visit	argument
+game/physics/3d	callback	plane_time.error	argument
+game/physics/3d	callback	query_parts.visit	argument
+game/physics/3d	callback	shadow_axes.visit	argument
+game/physics/3d	callback	sweep_regions.f	argument
+game/physics/3d	callback	sweep_regions.rank	argument
+game/physics/3d	callback	turning_advance.end_at	argument
+game/physics/3d	map	Buffers.slot	table
+game/physics/3d	map	Derived.adjacent	table
+game/physics/3d	map	Derived.children	table
+game/physics/3d	map	Derived.joints	table
+game/physics/3d	map	Derived.known	table
+game/physics/3d	map	Derived.slots	table
+game/physics/3d	map	SolverScratch.maps	index
+game/physics/3d	object	Buffers	owner
+game/physics/3d	object	Fields	generic
+game/physics/3d	object	SolverScratch.shadow	owner
+game/physics/3d	object	SweepCache	owner
+game/physics/3d	object	TriMesh3D	owner
+game/physics/3d	payload	Event	variant
+game/physics/3d	payload	Group	value
+game/physics/3d	payload	Op	variant
+game/physics/3d	payload	Patch	value
+game/physics/3d	storage	Buffers.cold_keys	arena
+game/physics/3d	storage	Buffers.frontier	arena
+game/physics/3d	storage	Derived.holds	owner
+game/physics/3d	storage	Derived.movers	owner
+game/physics/3d	storage	Derived.reread	owner
+game/physics/3d	storage	Derived.retry	owner
+game/physics/3d	storage	Drift.changed_paths	owner
+game/physics/3d	storage	Drift.discovered	owner
+game/physics/3d	storage	Drift.flight	owner
+game/physics/3d	storage	Drift.impacts	owner
+game/physics/3d	storage	Drift.sweeps	owner
+game/physics/3d	storage	Drift.uncertified	owner
+game/physics/3d	storage	Fields.cold_parts	owner
+game/physics/3d	storage	Fields.extra	owner
+game/physics/3d	storage	Names	owner
+game/physics/3d	storage	Physics3D.state	owner
+game/physics/3d	storage	Shapes3D.hulls	owner
+game/physics/3d	storage	Shapes3D.meshes	owner
+game/physics/3d	storage	SolverScratch.batches	arena
+game/physics/3d	storage	SolverScratch.bodies	arena
+game/physics/3d	storage	SolverScratch.observations	arena
+game/physics/3d	storage	SolverScratch.order	arena
+game/physics/3d	storage	SolverScratch.packs	arena
+game/physics/3d	storage	SolverScratch.poses	arena
+game/physics/3d	storage	SolverScratch.previous	owner
+game/physics/3d	storage	SolverScratch.rolls	arena
+game/physics/3d	storage	SolverScratch.rows	arena
+game/physics/3d	storage	SolverScratch.scalar_points	arena
+game/physics/3d	storage	SolverScratch.vels	arena
+game/physics/3d	storage	Tree.nodes	owner
+game/physics/3d	storage	Tree.overlaps	owner
+game/physics/3d	storage	TriMesh3D.incident	owner
+game/physics/3d	storage	TriMesh3D.nodes	owner
+game/render-core	callback	arrival::Waits	trait
+game/render-core	callback	baked::shader_baked_or!	macro
+game/render-core	callback	batch::TargetFilter	slot
+game/render-core	callback	buffers::Step	slot
+game/render-core	callback	clip::ClipHooks	slot
+game/render-core	callback	frame::PlainFrame	call
+game/render-core	callback	game_data::Data::shape	trait
+game/render-core	callback	gpu::msaa::Ops	slot
+game/render-core	callback	layers::LayerHooks	slot
+game/render-core	callback	order::Observer	trait
+game/render-core	callback	phases::Admit	slot
+game/render-core	callback	phases::Blended	trait
+game/render-core	callback	phases::SpatialSort	slot
+game/render-core	callback	pixel::PixelHook	trait
+game/render-core	callback	poses::RunHooks	slot
+game/render-core	callback	post::PostHooks	slot
+game/render-core	callback	producer::RestartCursor	trait
+game/render-core	callback	records::GeometryViews	trait
+game/render-core	callback	records::OrderHooks	slot
+game/render-core	callback	records::PoseOrder	slot
+game/render-core	callback	records::SeamRecords	trait
+game/render-core	callback	refusal::Refusal::panic	panic
+game/render-core	callback	refusal::Refusal::write	trait
+game/render-core	callback	renderer::NotifyPose	slot
+game/render-core	callback	renderer::Renderer::add	argument
+game/render-core	callback	renderer::Seated::drop	trait
+game/render-core	callback	spatial::Hooks	slot
+game/render-core	callback	zero_base::PrepareFn	slot
+game/render-core	map	arrival::Waiting	table
+game/render-core	map	buffers::ViewBuffers	table
+game/render-core	map	clip::ClipTable	table
+game/render-core	map	gpu::Attachments	table
+game/render-core	map	gpu::Inputs	table
+game/render-core	map	gpu::Msaa	table
+game/render-core	map	gpu::NamedTargets	table
+game/render-core	map	gpu::Target	table
+game/render-core	map	keys::ShaderKeys	table
+game/render-core	map	order::List	index
+game/render-core	map	pixel::PixelRuntime	table
+game/render-core	map	poses::Instances	table
+game/render-core	map	records::Key	index
+game/render-core	map	records::Users	table
+game/render-core	map	records::WorldUsers	table
+game/render-core	map	renderer::PoseMap	table
+game/render-core	map	renderer::Seat	table
+game/render-core	map	renderer::known	table
+game/render-core	map	renderer::producer_of	table
+game/render-core	object	game_core::Sim	owner
+game/render-core	object	game_store::Component::LISTED	trait
+game/render-core	object	gpu::Emit	view
+game/render-core	object	gpu::Gpu	host
+game/render-core	object	keys::TableBuilder	owner
+game/render-core	object	lib::public_reexports	reexport
+game/render-core	object	producer::Changes	view
+game/render-core	object	producer::Records	view
+game/render-core	object	producer::Registrar	view
+game/render-core	object	records::Store	owner
+game/render-core	payload	arrival::RetainedDraw	value
+game/render-core	payload	arrival::Waiting::Rc	value
+game/render-core	payload	batch::CheckedBatch	value
+game/render-core	payload	frame::Facts	value
+game/render-core	payload	game_core::Camera	value
+game/render-core	payload	game_core::LookChange	view
+game/render-core	payload	game_core::Owner	variant
+game/render-core	payload	gpu::Image	value
+game/render-core	payload	gpu_device::Command	variant
+game/render-core	payload	gpu_device::Handle	value
+game/render-core	payload	gpu_device::ShaderKey	value
+game/render-core	payload	keys::Selection	value
+game/render-core	payload	order::Entry	value
+game/render-core	payload	producer::Array	value
+game/render-core	payload	producer::GeometryId	value
+game/render-core	payload	producer::PayloadId	value
+game/render-core	payload	producer::Pipeline	value
+game/render-core	payload	producer::PoseRange	value
+game/render-core	payload	records::Row	value
+game/render-core	payload	renderer::PoseUser	value
+game/render-core	payload	report::Posed	view
+game/render-core	payload	rows::LookRow	variant
+game/render-core	storage	counted::Counts	arena
+game/render-core	storage	frame::Plan	owner
+game/render-core	storage	frame::Writer	owner
+game/render-core	storage	game_data::SortScratch	arena
+game/render-core	storage	gpu::PendingPipeline	owner
+game/render-core	storage	gpu::PipelineVariants	owner
+game/render-core	storage	keyed::PreparedKeys	owner
+game/render-core	storage	layers::LayerWrite	arena
+game/render-core	storage	order::Chunks	arena
+game/render-core	storage	phases::Order	arena
+game/render-core	storage	poses::Generations	owner
+game/render-core	storage	producer::Initial	owner
+game/render-core	storage	producer::StepPipelines	owner
+game/render-core	storage	records::Geometry	owner
+game/render-core	storage	records::OwnerChange	value
+game/render-core	storage	records::Payloads	owner
+game/render-core	storage	renderer::Slot	owner
+game/render-core	storage	report::Placed	arena
+game/render-core	storage	report::Reported	arena
+game/render-core	storage	rows::Rows	arena
+game/render-core	storage	snippet::ShaderSnippet	owner
+game/render-core	storage	spatial::Boxes	arena
+game/render-core	storage	spatial::Pending	owner
+game/render-core	storage	zero_base::ZeroBase	owner
+game/store	callback	Bundle.insert	trait
+game/store	callback	Column.derive_whole.copy	argument
+game/store	callback	Column.derive_whole.test	argument
+game/store	callback	K::Clone.clone	trait
+game/store	callback	K::Ord.cmp	trait
+game/store	callback	Page.for_each_run	argument
+game/store	callback	Query.best.key	argument
+game/store	callback	Query.nearest.position	argument
+game/store	callback	T::Drop.drop	trait
+game/store	callback	dense::Dense.slices	trait
+game/store	callback	guard::Mut.set_if_neq	trait
+game/store	callback	indexed::Bands.key	trait
+game/store	callback	indexed::Indexed.find	argument
+game/store	callback	indexed::Indexed.found	argument
+game/store	callback	indexed::Key.write	trait
+game/store	callback	page::Codec.decode	slot
+game/store	callback	page::Codec.encode	slot
+game/store	callback	page::Codec.shape	slot
+game/store	callback	page::RowKind.copy_page	slot
+game/store	callback	page::RowKind.drop_row	slot
+game/store	callback	paged::Walk.visit	argument
+game/store	callback	prepared::PreparedMap.assign	argument
+game/store	callback	query::Fetch.item	trait
+game/store	callback	query::Query.for_each_entity	argument
+game/store	callback	query::ReadObserver.column	trait
+game/store	callback	staging::Staging.count	argument
+game/store	callback	staging::Staging.kept	argument
+game/store	callback	staging::Staging.key	argument
+game/store	callback	staging::Staging.live	argument
+game/store	callback	staging::Staging.remap	argument
+game/store	map	Store.bases	table
+game/store	map	indexed::Bands	generic
+game/store	map	prepared::PreparedMap	generic
+game/store	map	watch::Watching	table
+game/store	object	capture::Capture	owner
+game/store	object	column::Marked	view
+game/store	object	column::Shared	owner
+game/store	object	component::Listed	value
+game/store	object	holds::Conflict	value
+game/store	object	holds::Shape	value
+game/store	object	marks::MergeMarked	view
+game/store	object	marks::MergePages	generic
+game/store	object	paged::PagedMut	view
+game/store	object	work::Inner	owner
+game/store	payload	column_stats::ColumnStats	value
+game/store	payload	holds::At	value
+game/store	payload	paged_difference::PagedDifference.field	value
+game/store	payload	watch::Wrote	value
+game/store	payload	work::Tie	value
+game/store	storage	capture::Replaced	owner
+game/store	storage	column::Side	generic
+game/store	storage	column_stats::ColumnCounters	owner
+game/store	storage	indexed::Indexed.values	generic
+game/store	storage	paged::Node	generic
+game/store	storage	sparse::Page	generic
+game/store	storage	staged::Staged	generic
+game/store	storage	staging::Staging	generic
+kernel/style	callback	AnimationRange::resolver	argument
+kernel/style	callback	ColorValue::fallback	call
+kernel/style	callback	ColorValue::parse_light_dark	call
+kernel/style	callback	ColorValue::reference_css	call
+kernel/style	callback	ColorValue::resolve	call
+kernel/style	callback	ColorValue::wire_text	call
+kernel/style	callback	Env::Hooks	slot
+kernel/style	callback	Env::region_substitution	argument
+kernel/style	callback	Env::root_font_readers	slot
+kernel/style	callback	RangeName::opposite_zero	call
+kernel/style	callback	RowValue::nested_finite	call
+kernel/style	callback	StyleNodeRef::computed_row	call
+kernel/style	callback	StyleProps::row_projection	call
+kernel/style	callback	StyleProps::set_resolved	call
+kernel/style	callback	StyleProps::typed_equality	trait
+kernel/style	callback	StyleTree::control_start	call
+kernel/style	callback	backdrop::Parse	slot
+kernel/style	callback	border::color_publication	call
+kernel/style	callback	build::file_requests	call
+kernel/style	callback	calc::canonical_reparse	call
+kernel/style	callback	calc::environment_lookup	argument
+kernel/style	callback	calc::expression_lookup	argument
+kernel/style	callback	calc::parse_dimension	call
+kernel/style	callback	calc::substitution	argument
+kernel/style	callback	control::metric_lookup	argument
+kernel/style	callback	corner::LINKED	slot
+kernel/style	callback	effects::grammar_link	call
+kernel/style	callback	effects::picker	argument
+kernel/style	callback	fmt::Arguments	call
+kernel/style	callback	gradient::LINKED	slot
+kernel/style	callback	gradient::interpolated_with	argument
+kernel/style	callback	gradient::resolved_with	argument
+kernel/style	callback	grid::Parsers	slot
+kernel/style	callback	grid::check_decode	call
+kernel/style	callback	grid::check_encode	call
+kernel/style	callback	intern::Eq	trait
+kernel/style	callback	intern::Hash	trait
+kernel/style	callback	intern::Weak_upgrade	weak
+kernel/style	callback	metrics::override	argument
+kernel/style	callback	mono_text::FromStyleRows	trait
+kernel/style	callback	relative::unit_px	call
+kernel/style	callback	roles::theme_css	call
+kernel/style	callback	roles::unbound	call
+kernel/style	callback	scale::substitute	argument
+kernel/style	callback	shadow::Parsers	slot
+kernel/style	callback	space::Parsers	slot
+kernel/style	callback	stderr::lock_and_write	call
+kernel/style	callback	stroke::Parse	slot
+kernel/style	callback	svg::dash_scale	call
+kernel/style	callback	svg::resolve_property	call
+kernel/style	callback	symbols::LINKED	slot
+kernel/style	callback	theme::measurement	argument
+kernel/style	callback	theme::recorded	call
+kernel/style	callback	theme::resolved	call
+kernel/style	callback	timeline::Grammar	argument
+kernel/style	callback	typeface::stack_lookup	argument
+kernel/style	callback	wide::Lookup	argument
+kernel/style	callback	wide::Settle	trait
+kernel/style	callback	wide::available	call
+kernel/style	callback	wire::motion_validation	call
+kernel/style	callback	wire::parse_color	call
+kernel/style	callback	wire::patch_reserved_bits	call
+kernel/style	map	PropList	table
+kernel/style	map	intern::Table	table
+kernel/style	map	profiled::PROFILED	table
+kernel/style	map	roles::PLATFORM	table
+kernel/style	map	roles::REPORTED	table
+kernel/style	map	theme::Table	table
+kernel/style	map	wide::Table	table
+kernel/style	map	wide::thread_registry	table
+kernel/style	object	Env::local_inset_diagnostic	owner
+kernel/style	object	Reader	view
+kernel/style	object	StyleNodeRef::child_nodes	view
+kernel/style	object	Writer	owner
+kernel/style	object	calc::Calc	owner
+kernel/style	object	calc::Mode	variant
+kernel/style	object	cssparser::Parser	host
+kernel/style	object	effects::Effects	owner
+kernel/style	object	exact_schema::Schema	owner
+kernel/style	object	exact_schema::vocabulary	value
+kernel/style	object	svg::Viewport	view
+kernel/style	payload	AnimationRange	variant
+kernel/style	payload	AnimationTimeline	variant
+kernel/style	payload	ClipPath	variant
+kernel/style	payload	CornerShape	value
+kernel/style	payload	DragTimeline	value
+kernel/style	payload	GlyphShadow	value
+kernel/style	payload	Gradient	value
+kernel/style	payload	GridLine	variant
+kernel/style	payload	GridPlacement	value
+kernel/style	payload	GridTrackComponent	variant
+kernel/style	payload	InheritedStyle	value
+kernel/style	payload	LineHeight	variant
+kernel/style	payload	PropValue	variant
+kernel/style	payload	RangeEdge	value
+kernel/style	payload	RangeName::name	variant
+kernel/style	payload	RotateAxis	value
+kernel/style	payload	RowValue	variant
+kernel/style	payload	StyleNodeRef	view
+kernel/style	payload	StyleOp	variant
+kernel/style	payload	StyleValueError	variant
+kernel/style	payload	ViewTimelineInset	value
+kernel/style	payload	calc::EnvTerm	variant
+kernel/style	payload	calc::Node	variant
+kernel/style	payload	control::Choice	value
+kernel/style	payload	control::Range	value
+kernel/style	payload	control::limit_text_borrow	view
+kernel/style	payload	decorations::Span	value
+kernel/style	payload	exact_color::Interpolation	value
+kernel/style	payload	exact_color::Wide	value
+kernel/style	payload	exact_motion::TimingFunction	variant
+kernel/style	payload	exact_motion::Value	variant
+kernel/style	payload	exact_schema::FontFeatures	value
+kernel/style	payload	exact_schema::FontVariations	value
+kernel/style	payload	exact_schema::Metric	value
+kernel/style	payload	exact_schema::NodeType	value
+kernel/style	payload	exact_schema::PropId	value
+kernel/style	payload	exact_schema::ScaleCell	value
+kernel/style	payload	exact_schema::ScaleSource	variant
+kernel/style	payload	exact_schema::ScaleValue	value
+kernel/style	payload	exact_schema::SnapAlign	value
+kernel/style	payload	exact_schema::StyleId	value
+kernel/style	payload	exact_schema::StyleMask	value
+kernel/style	payload	exact_schema::text::Paragraph	value
+kernel/style	payload	exact_schema::text::TextRun	value
+kernel/style	payload	exact_schema::text::TextStyle	value
+kernel/style	payload	exact_svg_parse::Affine	value
+kernel/style	payload	exact_svg_parse::TransformList	value
+kernel/style	payload	exact_svg_parse::ViewBox	value
+kernel/style	payload	mono_text::ParagraphRows	view
+kernel/style	payload	mono_text::TextRows	view
+kernel/style	payload	profiled::Source	variant
+kernel/style	payload	relative::PreparedLength	value
+kernel/style	payload	relative::Unit	variant
+kernel/style	payload	scale::source	value
+kernel/style	payload	serde_json::Error	value
+kernel/style	payload	svg::AttributeLength	value
+kernel/style	payload	svg::FilterFn	variant
+kernel/style	payload	svg::Paint	variant
+kernel/style	payload	svg::PaintFallback	variant
+kernel/style	payload	svg::TransformOrigin	value
+kernel/style	payload	theme::Entry	value
+kernel/style	payload	typeface::TypeParts	view
+kernel/style	payload	wide::WideValue	variant
+kernel/style	storage	AnimationDeclaration	value
+kernel/style	storage	BackdropFilter	value
+kernel/style	storage	BackgroundImage	owner
+kernel/style	storage	BasicShape	value
+kernel/style	storage	ClipPath::commands	arena
+kernel/style	storage	ColdRows	arena
+kernel/style	storage	Env	owner
+kernel/style	storage	Env::Rect	value
+kernel/style	storage	GridRepeat	value
+kernel/style	storage	GridTracks	arena
+kernel/style	storage	OrdinaryRows	arena
+kernel/style	storage	RareRows	arena
+kernel/style	storage	Relative	value
+kernel/style	storage	StyleTree::initial_styles	owner
+kernel/style	storage	SymbolPalette	value
+kernel/style	storage	TimelineName	value
+kernel/style	storage	TimelineScope	value
+kernel/style	storage	calc::Entry	value
+kernel/style	storage	corner::KEYWORDS	value
+kernel/style	storage	decorations::Decorations	value
+kernel/style	storage	decorations::Resolved	value
+kernel/style	storage	exact_motion::Animations	owner
+kernel/style	storage	exact_motion::Keyframes	owner
+kernel/style	storage	exact_motion::Transitions	owner
+kernel/style	storage	exact_schema::ScaleRow	arena
+kernel/style	storage	exact_svg_parse::Path	owner
+kernel/style	storage	gradient::Stop	arena
+kernel/style	storage	intern::Value	owner
+kernel/style	storage	metrics::Column	arena
+kernel/style	storage	mono_text::run_offsets	arena
+kernel/style	storage	profiled::DeclarationScope	value
+kernel/style	storage	profiled::ProfiledValue	value
+kernel/style	storage	roles::AccentScope	value
+kernel/style	storage	roles::Installed	value
+kernel/style	storage	roles::LiveProperties	value
+kernel/style	storage	roles::PlatformColor	value
+kernel/style	storage	roles::Roles	owner
+kernel/style	storage	roles::RolesScope	owner
+kernel/style	storage	roles::generation	value
+kernel/style	storage	smol_str::SmolStr	value
+kernel/style	storage	svg::DashArray	arena
+kernel/style	storage	svg::FilterList	arena
+kernel/style	storage	svg::MarkerRef	value
+kernel/style	storage	svg::polyline	arena
+kernel/style	storage	wide::Batch	arena
+kernel/style	storage	wide::Holder	owner
+kernel/style	storage	wide::Keep	owner
+kernel/style	storage	wide::Slot	value
+kernel/style	storage	wide::Values	owner
+kernel/style	storage	wide::WideMark	value
+layout/api	callback	LayoutJob queued Write<T>	slot
+layout/api	callback	LineGlyph::hash	trait
+layout/api	callback	Shaper and CollectShapes	trait
+layout/api	callback	SimpleTree field Debug formatters	trait
+layout/api	object	AncestorUndo	owner
+layout/api	object	CalcTable and CalcValue	variant
+layout/api	object	ColdContext and ColdObsSink	view
+layout/api	object	InlineCacheSlot	trait
+layout/api	object	LayoutCheckpoints future	owner
+layout/api	payload	HeldAnswers and HeldFragment	value
+layout/api	payload	LineRecord and interned list holds	value
+layout/api	payload	ShapeParagraph and ShapedRun	view
+layout/api	payload	ShapeResult and posting payloads	value
+layout/api	storage	HeldMarks and validation heap	arena
+layout/api	storage	TxnUndo and Chunked<T>	generic
+layout/flex	callback	FlexFrame::children	argument
+layout/flex	storage	FlexExtras::pending_oof	arena
+loop	callback	Processor query failure from dispatch hourly.rs	call
+loop	callback	Unit table load: directory listing and file reads driven by Rust load_with	call
+loop	callback	receipt::partial and receipt reads passed as callbacks	argument
+loop	map	Units::owner_by_directory owner map	index
+loop	object	Child group guards and BlockingEnvironment tool setup held by the host	host
+loop	object	Interrupts: signal registrations, tokens and cleanup held by Rust	host
+loop	object	Shell steps parser (shlex) supplying parsed steps	host
+loop	object	game_scope::Scope acquisition and gathered blocking rows	host
+loop	payload	Artifact keys: sha2 digest over unit inputs	value
+loop	payload	Cargo metadata Package decoded from JSON by Rust	variant
+loop	payload	Old browser limit record decode from dispatch hourly.rs	value
+loop	payload	Process Output and LoOutput table (shared result rows still pending)	value
+loop	payload	read_json Holder and error (path, message, line, column) from inventory	variant
+plan	object	Schema	owner
+plan	operation	CollectionPlan for contract/lower	word-view
+plan	storage	WriteSites	arena
+store/file-host	callback	Names.latch and optionally	argument
+store/file-host	callback	Observer	slot
+store/file-host	callback	OpenReader and range visitor	argument
+store/file-host	callback	Volume.opening	argument
+store/file-host	callback	Volume.with_log	argument
+store/file-host	callback	checked_header accept	argument
+store/file-host	callback	open_next_when admission	argument
+store/file-host	map	Handles.open	table
+store/file-host	map	Legacy.numbers (Numbered)	table
+store/file-host	map	Rows	index
+store/file-host	map	Volume.files (Entry and Contents)	table
+store/file-host	map	Volume.segs (Seg)	table
+store/file-host	map	Volume.unheaded	table
+store/file-host	object	Directory	host
+store/file-host	object	Disk (Legacy or Native)	host
+store/file-host	object	Fill	owner
+store/file-host	object	Handle	host
+store/file-host	object	Log (including Tail and Chained)	owner
+store/file-host	object	Medium	owner
+store/file-host	object	NativeDirectory	host
+store/file-host	object	Resolution	value
+store/file-host	object	Witness.window	owner
+store/file-host	payload	Seg.image and repair	value
+store/file-host	payload	guest command and receipt	value
+store/file-host	storage	Descriptor	host
+store/file-host	storage	Fault.trace	owner
+store/file-host	storage	Io and ReadTrace	owner
+store/file-host	storage	Ledger.actions (Action and Edit)	owner
+store/file-host	storage	Made	value
+store/file-host	storage	Names.events and trace	owner
+store/file-host	storage	Names.made	owner
+store/file-host	storage	Service and Request cells	owner
+store/file-host	storage	Unlinked and Retired	owner
+store/file-host	storage	Volume.manifests	owner
+store/file-host	storage	Volume.pending	owner
+store/file-host	storage	Volume.roots and heads	owner
+store/file-host	storage	Volume.uncovered	owner
+store/file-host	storage	Work.by	owner
+store/file-host	storage	publication pending and seen paths	owner
+store/web	callback	EntryVisitor visitor calls	argument
+store/web	callback	Instructions CPU features and CRC instructions	call
+store/web	callback	Pages and placement callbacks	trait
+store/web	map	Named file maps and session tables	table
+store/web	object	Job job storage (maintenance::Job, runs::Job, Stage)	owner
+store/web	object	Writer and Encoder part writer	owner
+store/web	payload	Counts observation projections and capacities	value
+store/web	payload	Pointer and Change value pointers and referenced-byte changes	view
+store/web	storage	Decoded and Tree page vectors of children and keys	arena
+store/web	storage	Held and RowsOfPart row vectors	arena
+store/web	storage	PageCache and run::Page page pins and loans	view
+store/web	storage	Queue and Holder byte buffers	arena
+store/web	storage	Selector result storage and thread-local cell	owner
+store/web	storage	Wide CRC table allocation, spans and table handles	owner
+toolchain	callback	Parent::held	trait
+toolchain	callback	catalog::verifier	argument
+toolchain	callback	fetch::read	argument
+toolchain	callback	origin::on_op	argument
+toolchain	callback	release::accept	argument
+toolchain	callback	release::fetch	argument
+toolchain	callback	trust_bridge::clock	argument
+toolchain	map	Files	index
+toolchain	map	stamps_by_path	index
+toolchain	object	CacheUpdate	owner
+toolchain	object	Download	view
+toolchain	object	PreparedTrustUpdate	owner
+toolchain	object	TransportPolicy	value
+toolchain	object	WorkingDirectory	host
+toolchain	object	archive::gzip_writer	host
+toolchain	object	archive::tar_reader	host
+toolchain	object	bootstrap::command	host
+toolchain	object	http::tls_config	host
+toolchain	object	qualification::UniqueKeys	owner
+toolchain	object	signer::keypair	host
+toolchain	payload	CatalogPage	value
+toolchain	payload	InstallOp	variant
+toolchain	payload	Place	value
+toolchain	payload	SavedReceipt	value
+toolchain	payload	SavedRelease	value
+toolchain	payload	Stamp	value
+toolchain	payload	Status	variant
+toolchain	payload	StoredTrustState	value
+toolchain	payload	TrustBridgeArgs	view
+toolchain	payload	Update	value
+toolchain	payload	VerifiedArchive	value
+toolchain	payload	app_exchange::Checkpoint	value
+toolchain	payload	app_exchange::Identity	value
+toolchain	payload	app_exchange::Pending	view
+toolchain	payload	app_exchange::Recorded	value
+toolchain	payload	qualification::Command	value
+toolchain	payload	qualification::Evidence	variant
+toolchain	payload	qualification::ExecutionKind	variant
+toolchain	payload	qualification::Hourly	value
+toolchain	payload	qualification::Qualification	value
+toolchain	payload	qualification::RequiredLeg	value
+toolchain	payload	qualification::RequiredQualification	value
+toolchain	storage	Directory	host
+toolchain	storage	StagedAt	value
+toolchain	storage	payload::directory_entries	arena
+toolchain	storage	publish::Pending	owner
+web	callback	expr-eval	call
+web	callback	host-io	call
+web	map	census-maps	index
+web	object	brotli	host
+web	object	contract-session	host
+web	object	engine	host
+web	object	js-ast	owner
+web	object	wasm-parse	host
+web	object	write-graph	owner
+web	payload	style-parts	value
+web	storage	version-sets	owner
+web	storage	world-state	owner

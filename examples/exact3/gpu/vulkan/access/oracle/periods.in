@@ -1,0 +1,25 @@
+#[path="../src/access_conversion.rs"] mod conversion;
+#[test]
+fn raw_periods(){
+    let n=std::env::var("GV_PERIODS").unwrap().parse::<usize>().unwrap();
+    let mut random=0x9e3779b97f4a7c15u64;
+    let edge=[0,0x80000000,0x7f800000,0xff800000,0x7fc00000,0xff800001,1,0x80000001,
+              0x7f7fffff,0x3f800000,0x3f000000,0x3fc00000,0x00800000,0x007fffff];
+    let mut counts=[0usize;2];
+    for i in 0..n {
+        random=random.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let period=if i%32<edge.len(){edge[i%32]}else{(random>>32) as u32};
+        let bits=if i<edge.len(){64}else{(random%66) as u32};
+        let (start,end)=(random.rotate_left(31),random.rotate_right(11));
+        let answer=conversion::convert_ticks(start,end,bits,f32::from_bits(period));
+        let mut q=[start,end,bits as u64,period as u64,0];
+        let ok=bridge::gv_access_ticks(&mut q).unwrap();
+        let wanted=(answer.is_some() as u32,answer.unwrap_or_default());
+        assert_eq!((ok,q[4]),wanted,"sample {i} {q:?}");
+        let mut pool=[0,0,0,0,0,0,0,17,64,1,0,1,q[2],q[3],99,start,end,1,27];
+        assert_eq!(bridge::gv_timestamp_finish(&mut pool).unwrap(),0);
+        assert_eq!((pool[17] as u32,pool[18]),wanted,"sample {i} {q:?}");
+        counts[ok as usize]+=1;
+    }
+    println!("access_periods {n} {} {}",counts[0],counts[1]);
+}

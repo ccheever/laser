@@ -1,0 +1,276 @@
+pub fn test_cl_col_loans() -> bool:
+  facets fuel
+  var frames: FixedArray[u32,6]=fixed_new()
+  var names: FixedArray[u32,9]=fixed_new()
+  var scopes: FixedArray[u32,19]=fixed_new()
+  var bindings: FixedArray[u32,12]=fixed_new()
+  var dst: FixedArray[u32,3]=fixed_new()
+  frames[1]=1
+  frames[2]=1
+  frames[3]=3
+  frames[4]=1
+  frames[5]=3
+  names[3]=1
+  names[4]=7
+  names[5]=12
+  names[6]=1
+  names[7]=3
+  for i in 0..<3:
+    let res=cl_col_lookup(generation: 2, query: i, frames: frames.as_slice(), names: names.as_slice(), edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if res!=1+as_u32(i==2): return false
+    if i==1 and (dst[0]!=7 or dst[1]!=1 or dst[2]!=1): return false
+    if i==0 and (dst[0]!=0 or dst[1]!=0 or dst[2]!=0): return false
+  var types: FixedArray[u32,15]=fixed_new()
+  types[0]=2
+  types[1]=3
+  types[7]=7
+  types[11]=9
+  types[12]=1
+  for i in 0..<13:
+    types[3]=i
+    let expected=b"\x02\x06\x06\x03\x02\x04\x06\x06\x06\x06\x06\x06\x05"
+    if cl_col_key(types: types.as_slice(), generation: 2, id: 2, list: true)!=as_u32(expected[i]): return false
+    if cl_col_key(types: types.as_slice(), generation: 2, id: 0, list: false)!=as_u32(expected[i]): return false
+  types[7]=3
+  if cl_col_key(types: types.as_slice(), generation: 2, id: 2, list: true)!=3: return false
+  types[11]=8
+  types[12]=0
+  if cl_col_key(types: types.as_slice(), generation: 2, id: 2, list: true)!=5: return false
+  if cl_col_key(types: types.as_slice(), generation: 2, id: 0, list: true)!=1: return false
+  if cl_col_key(types: types.as_slice(), generation: 1, id: 0, list: true)!=CL_NONE: return false
+  types[12]=3
+  return cl_col_key(types: types.as_slice(), generation: 2, id: 2, list: true)==CL_NONE
+
+pub fn test_cl_col_lookup_bounds() -> bool:
+  facets fuel
+  var frames: FixedArray[u32,4]=fixed_new()
+  var names: FixedArray[u32,3]=fixed_new()
+  var scopes: FixedArray[u32,15]=fixed_new()
+  var bindings: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u32,3]=fixed_new()
+  for i in 0..<18:
+    var g: u32=1
+    var q: u32=0
+    var n: u32=4
+    var m: u32=3
+    var a: u32=15
+    var b: u32=4
+    var c: u32=3
+    frames[0]=1
+    frames[1]=1
+    frames[3]=1
+    names[1]=10
+    names[2]=11
+    if i==0: g=0
+    if i==1: g=CL_NONE
+    if i==2: q=CL_NONE
+    if i==3: n=3
+    if i==4: m=2
+    if i==5: a=6
+    if i==6: a=14
+    if i==7: b=3
+    if i==8: c=2
+    if i==9: frames[0]=2
+    if i==10: frames[3]=2
+    if i==11: frames[3]=0
+    if i==12: names[1]=11
+    if i==13: n=0
+    if i==14: names[0]=CL_NONE
+    if i>=15: names[0]=0
+    if i==15:
+      n=0
+      m=0
+      a=7
+    if i==16: frames[1]=0
+    let r=cl_col_lookup(generation: g, query: q, frames: frames.as_slice().take(n), names: names.as_slice().take(m), edit scopes: scopes.as_mut_slice().take_mut(a), edit bindings: bindings.as_mut_slice().take_mut(b), edit dst: dst.as_mut_slice().take_mut(c))
+    if i<15 and r!=CL_NONE: return false
+    if i==15 and r!=2: return false
+    if i>15 and (r!=1 or dst[0]!=10 or dst[1]!=11 or dst[2]!=0): return false
+  var types: FixedArray[u32,3]=fixed_new()
+  return cl_col_key(types: types.as_slice().take(2), generation: 1, id: 0, list: false)==CL_NONE
+
+// A file projection containing a style and a function. The two
+// attributes refer to one expression. The first is authored.
+pub fn test_cl_col_document() -> bool:
+  facets fuel
+  var rows: FixedArray[u32,44]=fixed_new()
+  var cells: FixedArray[u64,68]=fixed_new()
+  var ranges: FixedArray[u32,10]=fixed_new()
+  var edges: FixedArray[u32,4]=fixed_new()
+  var reply: FixedArray[u32,24]=fixed_new()
+  let tags=b"\x02\x3a\x3a\x37\x37\x1d\x26\x18\x11\x10\x14"
+  let ends=b"\x05\x07\x0a\x0e\x12\x18\x1a\x1f\x20\x27\x44"
+  for i in 0..<11:
+    rows[4*i]=as_u32(tags[i])
+    if i!=0: rows[4*i+2]=as_u32(ends[i-1])
+    rows[4*i+3]=as_u32(ends[i])
+  rows[9]=12
+  rows[25]=2
+  cells[5]=0x3ff0000000000000
+  cells[8]=1
+  cells[11]=2
+  cells[13]=1
+  cells[15]=2
+  cells[19]=4294967295
+  cells[20]=1
+  cells[21]=2
+  cells[22]=1
+  cells[27]=1
+  cells[28]=6
+  cells[29]=1
+  cells[31]=1
+  for i in 0..<4: cells[32+i]=1
+  cells[36]=8
+  cells[37]=4294967295
+  cells[38]=4294967295
+  for i in 0..<29: cells[39+i]=1
+  cells[39]=9
+  cells[40]=4294967295
+  cells[46]=3
+  cells[54]=4294967295
+  cells[55]=4294967295
+  cells[59]=4
+  cells[66]=4294967295
+  ranges[1]=1
+  ranges[5]=2
+  ranges[6]=2
+  ranges[7]=3
+  ranges[8]=3
+  ranges[9]=4
+  edges[0]=3
+  edges[1]=4
+  edges[2]=5
+  edges[3]=7
+  let kinds=b"\x00\x01\x01\x01\x01"
+  for i in 0..<16:
+    var g: u32=3
+    var target=CL_NONE
+    var count: u32=12
+    var n: u32=44
+    if i==1: target=0
+    if i==2: target=1
+    if i==3: g=0
+    if i==4: g=CL_NONE
+    if i==5: n=3
+    if i==6: count=11
+    if i==7: n=43
+    if i==8: cells[46]=1
+    if i==9:
+      cells[46]=3
+      rows[5]=3
+      cells[5]=1
+      cells[11]=1
+    if i==10: cells[5]=0
+    if i==11: rows[5]=1
+    if i==12: cells[7]=1
+    if i==13: cells[59]=1
+    if i==14: rows[5]=0
+    if i==15:
+      edges[3]=5
+      ranges[7]=4
+      count=24
+    let r=cl_col_document(generation: g, target:, rows: rows.as_slice().take(n), cells: cells.as_slice().take(68), ranges: ranges.as_slice(), kinds:, edges: edges.as_slice(), text: b"x", edit dst: reply.as_mut_slice().take_mut(count))
+    if i==1 and r!=2: return false
+    if i>=2 and i<9 and r!=CL_NONE: return false
+    if i==0:
+      if r!=3 or reply[0]!=0 or reply[1]!=3 or reply[2]!=0 or reply[3]!=0xbff00000 or reply[4]!=CL_NONE or reply[5]!=1: return false
+      if reply[7]!=3 or reply[9]!=reply[3] or reply[11]!=0: return false
+    if i==15 and r!=CL_NONE: return false
+    if i>=9 and i<15:
+      if r!=3 or reply[7]!=6: return false
+      if i==9 and reply[1]!=1: return false
+      if i==10 and reply[1]!=2: return false
+      if i>=11 and i<=13 and (reply[1]!=4 or reply[4]!=0): return false
+      if i==14 and reply[1]!=3: return false
+  return true
+
+pub fn test_cl_col_fields() -> bool:
+  facets fuel
+  var names: FixedArray[u32,2]=fixed_new()
+  var types: FixedArray[u32,11]=fixed_new()
+  var fields: FixedArray[u32,4]=fixed_new()
+  var reply: FixedArray[u32,6]=fixed_new()
+  var ids: FixedArray[u32,2]=fixed_new()
+  names[0]=1
+  types[0]=1
+  types[1]=2
+  types[7]=7
+  ids[1]=1
+  let expected=b"\x04\x05\x00\x02\x01\x03\x00\x00\x00\x00\x00\x00\x00"
+  for i in 0..<13:
+    if i==7: continue
+    types[3]=i
+    let r=cl_col_shape(generation: 1, entity: 0, names: names.as_slice(), ids: ids.as_slice(), types: types.as_slice(), queries: ids.as_slice(), edit fields: fields.as_mut_slice(), edit dst: reply.as_mut_slice())
+    if r!=3 or reply[0]!=1 or reply[3]!=0 or reply[1]!=8+as_u32(expected[i]) or reply[4]!=as_u32(expected[i]): return false
+    if i==1:
+      if reply[2]!=0 or reply[5]!=0: return false
+    else if reply[2]!=CL_NONE or reply[5]!=CL_NONE: return false
+  types[3]=1
+  types[4]=13
+  types[6]=1
+  for i in 0..<12:
+    var g: u32=1
+    var e: u32=0
+    var a: u32=2
+    var b: u32=4
+    var c: u32=6
+    var t: u32=11
+    if i==1: g=0
+    types[0]=g
+    if i==3: types[0]=1
+    if i==2: g=CL_NONE
+    if i==3: g=2
+    if i==4: e=CL_NONE
+    if i==5: a=1
+    if i==6: b=3
+    if i==7: c=5
+    if i==8: t=2
+    if i==9: names[0]=3
+    if i==10: names[0]=CL_NONE
+    if i==11:
+      names[0]=1
+      types[8]=2
+    let r=cl_col_shape(generation: g, entity: e, names: names.as_slice().take(a), ids: ids.as_slice(), types: types.as_slice().take(t), queries: ids.as_slice(), edit fields: fields.as_mut_slice().take_mut(b), edit dst: reply.as_mut_slice().take_mut(c))
+    if i==0:
+      if r!=3 or reply[1]!=14 or reply[2]!=13 or reply[4]!=6: return false
+    else if i==9:
+      if r!=0: return false
+    else if r!=CL_NONE: return false
+  return true
+
+pub fn test_cl_col_coerce() -> bool:
+  facets fuel
+  var types: FixedArray[u32,11]=fixed_new()
+  types[0]=1
+  types[1]=2
+  types[3]=1
+  types[4]=13
+  types[6]=1
+  types[7]=1
+  types[8]=13
+  for i in 0..<13:
+    var g: u32=1
+    var scope: u32=0
+    var visit: u32=1
+    var a: u32=0
+    var b: u32=1
+    var n: u32=11
+    if i==1:
+      a=1
+      b=0
+    if i==2: types[8]=14
+    if i==3: g=0
+    if i==4: g=CL_NONE
+    if i==5: scope=CL_NONE
+    if i==6: visit=0
+    if i==7: visit=CL_NONE
+    if i==8: a=2
+    if i==9: b=2
+    if i==10: n=2
+    if i==11: g=2
+    if i==12: a=4294967294
+    let r=cl_col_coerce(generation: g, scope:, visit:, have: a, want: b, types: types.as_slice().take(n))
+    if i==0 and r!=2: return false
+    if i>0 and i<3 and r!=1: return false
+    if i>=3 and r!=CL_NONE: return false
+  return true

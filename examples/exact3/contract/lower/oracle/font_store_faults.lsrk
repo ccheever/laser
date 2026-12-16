@@ -1,0 +1,50 @@
+from "types.lsrk" import ClDeclaredFont
+from "font_store.lsrk" import ClMeasure, ClFontStack, cl_measures_add, cl_font_store_add, cl_font_store_face
+
+@export_abi
+pub fn cl_font_store_guard(op, value: u32) -> bool:
+  facets fuel
+  var rows: Arena[ClMeasure]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var faces: Arena[u32]=arena_new(0)
+  var input: FixedArray[u32,2]=fixed_new()
+  var name: u32=0
+  var kind: u32=1
+  var key: u32=0
+  var stack: u32=0
+  var weight: u32=0
+  var style: u32=0
+  if op==0: name=value
+  if op==1: kind=value
+  if op<2:
+    let at=cl_measures_add(edit rows:, edit values:, generation: 1, name:, kind:, inherited: false, css: input.as_slice())
+    return at==0 or kind==0
+  if op==2: name=value
+  if op==3: key=value
+  if op==4: stack=value
+  if op==5: weight=value
+  if op==6: style=value
+  if cl_font_store_add(edit stacks:, edit faces:, generation: 1, name:, key:, stack:, cache: false, declared: true, pairs: input.as_slice())!=0: return false
+  return cl_font_store_face(stacks:, faces:, generation: 1, id: 0, weight:, style:)
+
+@export_abi
+pub fn cl_font_store_capacity() -> bool:
+  facets fuel
+  var rows: Arena[ClMeasure]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var faces: Arena[u32]=arena_new(0)
+  var input: FixedArray[u32,4]=fixed_new()
+  input[0]=1
+  input[2]=2
+  let none: u32=4294967295
+  for i in 40..<43:
+    let m=cl_measures_add(edit rows:, edit values:, generation: 1, name: i, kind: 1, inherited: false, css: input.as_slice())
+    let f=cl_font_store_add(edit stacks:, edit faces:, generation: 1, name: i, key: i, stack: i, cache: false, declared: true, pairs: input.as_slice())
+    if i==40:
+      if m!=0 or f!=0: return false
+    else:
+      if m!=none or f!=none: return false
+    if rows.len!=1 or stacks.len!=1 or faces.len!=2 or values.len!=3: return false
+  return values.at(2)==2 and faces.at(1)==4

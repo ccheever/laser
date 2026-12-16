@@ -1,0 +1,277 @@
+// The consumer retains the text pool. A successful link borrows its
+// source through the last CSS or motion read. Offsets count UTF-8 bytes.
+pub record KsStyleLink:
+	style: u32
+	status: u32
+	detail: u32
+	first: u32
+	count: u32
+	tag: u32
+	a: u32
+	b: u32
+
+pub fn ks_style_value_new() -> KsStyleValue:
+	return KsStyleValue(tag: 3,bits: 0,text: 0,xBits: 0,yBits: 0)
+
+pub fn ks_style_value_set(edit value: KsStyleValue,tag: u32,bits: u64,text,x,y: u32) -> bool:
+	if tag>4: return false
+	value.tag=tag
+	value.bits=bits
+	value.text=text
+	value.xBits=x
+	value.yBits=y
+	return true
+
+pub fn ks_style_value_store(edit data: Slice[u64],at: u32,value: KsStyleValue) -> bool:
+	requires data.len>=3
+	if at>=data.len/3 or value.tag>4: return false
+	let j=3*at
+	data[j]=as_u64(value.tag)|(as_u64(value.text)<<32)
+	data[j+1]=value.bits
+	data[j+2]=as_u64(value.xBits)|(as_u64(value.yBits)<<32)
+	return true
+
+pub fn ks_style_value_read(data: Slice[u64],at: u32) -> KsStyleValue:
+	if at>=data.len/3: return KsStyleValue(tag: 5,bits: 0,text: 0,xBits: 0,yBits: 0)
+	let j=3*at
+	let t=data[j]
+	let xy=data[j+2]
+	return KsStyleValue(tag: as_u32(t),bits: data[j+1],text: as_u32(t>>32),xBits: as_u32(xy),yBits: as_u32(xy>>32))
+
+pub fn ks_style_value_find(values: Slice[u64],value: KsStyleValue) -> u32:
+	for i in 0..<(values.len/3):
+		let v=ks_style_value_read(data: values,at: i)
+		if v.tag!=value.tag: continue
+		if v.tag==3: return i
+		if v.tag==1 and v.text==value.text: return i
+		if (v.tag==0 or v.tag==2) and v.bits==value.bits: return i
+		if v.tag==4 and v.xBits==value.xBits and v.yBits==value.yBits: return i
+	return values.len/3
+
+fn ks_link_error(id,code,detail,size: u32) -> KsStyleLink:
+	return KsStyleLink(style: id,status: code,detail:,first: 0,count: size,tag: 0,a: 0,b: 0)
+
+fn ks_link_ok(id,tag,a,b: u32) -> KsStyleLink:
+	return KsStyleLink(style: id,status: 0,detail: 0,first: 0,count: 0,tag:,a:,b:)
+
+fn ks_link_text(id,size: u32) -> KsStyleLink:
+	return KsStyleLink(style: id,status: 0,detail: 0,first: 0,count: size,tag: 40,a: 0,b: 0)
+
+fn ks_link_nonnegative(i: u32) -> bool:
+	if i<=9 or (i>=20 and i<=22) or i==28 or i==29: return true
+	if (i>=43 and i<=46) or (i>=49 and i<=52): return true
+	if i==64 or i==69 or i==94 or i==99 or i==110 or i==114 or i==115: return true
+	if i==181 or i==183 or i==223 or i==225: return true
+	return (i>=194 and i<=197) or (i>=229 and i<=232)
+
+fn ks_link_length(id,flags,tag,bits,size: u32) -> KsStyleLink:
+	if tag==2 and (flags&512)!=0: return ks_link_error(id:,code: 3,detail: 2,size:)
+	if not ks_rows_single(bits): return ks_link_error(id:,code: 2,detail: 0,size:)
+	if f32_from_bits(bits)<0.0 and ks_link_nonnegative(id): return ks_link_error(id:,code: 3,detail: 3,size:)
+	return ks_link_ok(id:,tag:,a: bits,b: 0)
+
+// A linked property already has its scale names substituted. The
+// ordered evaluator may fold an absolute expression only after that
+// substitution. Preserve the source for comparisons and CSS.
+fn ks_link_math(id: u32,t: Slice[u8],size: u32) -> KsStyleLink:
+	facets fuel
+	var pos: FixedArray[u32,2]=fixed_new()
+	if ks_len_find(s: t,math: false,seen: 0,edit dst: pos.as_mut_slice())!=SC_NONE: return ks_link_error(id:,code: 9,detail: 1,size:)
+	let result=ks_scale_evaluate(expr: t,column: 2)
+	if result.status!=0: return ks_link_error(id:,code: 9,detail: result.status,size:)
+	var bits=result.bits
+	if f32_from_bits(bits)<0.0 and ks_link_nonnegative(id): bits=0
+	if id==64 or id==69: return ks_link_text(id:,size:)
+	return ks_link_ok(id:,tag: 1,a: bits,b: 0)
+
+fn ks_link_other_length(id: u32,t: Slice[u8],size: u32) -> KsStyleLink:
+	facets fuel
+	var number: FixedArray[u64,1]=fixed_new()
+	let n=ks_calc_number(s: t,edit dst: number.as_mut_slice())
+	if n!=0 and ks_calc_unit(t.tail(n))!=0:
+		if f64_from_bits(number[0])<0.0 and ks_link_nonnegative(id): return ks_link_error(id:,code: 3,detail: 3,size:)
+		return ks_link_text(id:,size:)
+	let env=ks_style_env_parse(text: t,linked: true)
+	if env>=0x1000000: return ks_link_text(id:,size:)
+	if env!=0 and sc_delim(s: t,pos: 0,c: 44)==t.len: return ks_link_error(id:,code: 3,detail: 20+env,size:)
+	if sc_delim(s: t,pos: 0,c: 40)<t.len: return ks_link_math(id:,t:,size:)
+	return ks_link_error(id:,code: 2,detail: 0,size:)
+
+fn ks_link_dimension(id,flags: u32,v: KsStyleValue,s: Slice[u8]) -> KsStyleLink:
+	if v.tag==3:
+		if (flags&256)!=0: return ks_link_ok(id:,tag: 0,a: 0,b: 0)
+		return ks_link_error(id:,code: 3,detail: 1,size: 0)
+	if v.tag==0 or v.tag==2:
+		var unit: u32=1
+		if v.tag==2: unit=2
+		return ks_link_length(id:,flags:,tag: unit,bits: f32_to_bits(f64_to_f32(f64_from_bits(v.bits))),size: 0)
+	if v.tag!=1: return ks_link_error(id:,code: 2,detail: 0,size: 0)
+	let pos=ks_len_trim(s)
+	let t=s.take(pos.b).tail(pos.a)
+	if (id==4 or id==5) and sc_ci(a: t,b: b"none"): return ks_link_ok(id:,tag: 0,a: 0,b: 0)
+	if ks_rows_intrinsic(id):
+		if sc_ci(a: t,b: b"min-content"): return ks_link_ok(id:,tag: 26,a: 0,b: 0)
+		if sc_ci(a: t,b: b"max-content"): return ks_link_ok(id:,tag: 27,a: 0,b: 0)
+		if sc_ci(a: t,b: b"fit-content"): return ks_link_ok(id:,tag: 28,a: 0,b: 0)
+	let px=ks_style_parse_pixel_length(t)
+	if px!=SC_NONE: return ks_link_length(id:,flags:,tag: 1,bits: px,size: s.len)
+	let abs=ks_rows_absolute(t)
+	if abs!=0xffffffffffffffff: return ks_link_length(id:,flags:,tag: as_u32(abs>>32),bits: as_u32(abs),size: s.len)
+	let rel=ks_len_parse(mode: 0,text: t)
+	if rel!=0xffffffffffffffff:
+		let kind=as_u32(rel)&255
+		let value=as_u32(rel>>32)
+		if kind==6: return ks_link_length(id:,flags:,tag: 14+(as_u32(rel)>>8),bits: value,size: s.len)
+		let action=ks_len_accept(id:,tag: kind,n: f32_from_bits(value))
+		if action!=1: return ks_link_error(id:,code: 3,detail: 10+action,size: s.len)
+		if kind<=1: return ks_link_ok(id:,tag: 33+kind,a: value,b: 0)
+		return ks_link_text(id:,size: s.len)
+	let cell=ks_style_cells_parse(t)
+	if cell!=SC_NONE: return ks_link_length(id:,flags:,tag: 1,bits: cell,size: s.len)
+	return ks_link_other_length(id:,t:,size: s.len)
+
+fn ks_link_pair(text: Slice[u8]) -> bool:
+	let p=ks_shape_trim(text)
+	let s=text.tail(p.first).take(p.count)
+	if s.len<12 or not s.eq_at(0,b"light-dark(") or s[s.len-1]!=41: return false
+	let body=s.tail(11).take(s.len-12)
+	let comma=svg_top_level_comma(body)
+	if comma==SVG_BAD: return false
+	return (ks_color_parse(body.take(comma))>>32)!=0 and (ks_color_parse(body.tail(comma+1))>>32)!=0
+
+fn ks_link_color(id,codec: u32,v: KsStyleValue,s: Slice[u8]) -> KsStyleLink:
+	if codec==9:
+		let row=sc_row(key: b"styles",i: id)
+		let auto=sc_is(p: sc_field(p: row,key: b"codec"),s: b"auto-color")
+		if auto and v.tag==3: return ks_link_ok(id:,tag: 0,a: 0,b: 0)
+		if v.tag==1 and ((auto and sc_ci(a: s,b: b"auto")) or (not auto and sc_ci(a: s,b: b"currentcolor"))): return ks_link_text(id:,size: s.len)
+	if v.tag==0:
+		let n=f64_from_bits(v.bits)
+		if n>=0.0 and n<=4294967295.0 and base_trunc(v.bits)==v.bits:
+			return ks_link_ok(id:,tag: 41,a: as_u32(f64_to_i64_sat(n)),b: 0)
+	if v.tag!=1: return ks_link_error(id:,code: 2,detail: codec,size: 0)
+	let fixed=ks_color_parse(s)
+	if (fixed>>32)!=0: return ks_link_ok(id:,tag: 41,a: as_u32(fixed),b: 0)
+	var lanes: FixedArray[u64,11]=fixed_new()
+	var tmp: FixedArray[u8,1]=fixed_new()
+	if ks_link_pair(s) or ks_wide_parse(text: s,legacy: false,edit v: lanes.as_mut_slice(),edit dst: tmp.as_mut_slice())!= -1 or ks_role(s)<256: return ks_link_text(id:,size: s.len)
+	return ks_link_error(id:,code: 4,detail: codec,size: s.len)
+
+fn ks_link_motion(id,codec: u32,s: Slice[u8],linked: bool,edit rows: Slice[f64]) -> KsStyleLink:
+	var meta: FixedArray[u32,9]=fixed_new()
+	var code: u32=20
+	if linked:
+		if codec==13: code=motion_transitions_parse(s:,edit dst: rows,edit meta: meta.as_mut_slice())
+		else: code=motion_animations_parse(s:,linked:,edit rows:,edit meta: meta.as_mut_slice())
+	if code==MOTION_PARSE_SHORT: return ks_link_error(id:,code: 8,detail: code,size: s.len)
+	if code!=0:
+		var result=ks_link_error(id:,code: 5,detail: code,size: s.len)
+		if linked and codec==14:
+			result.first=meta[2]
+			result.count=meta[3]
+		return result
+	if codec==14 and id==142:
+		var p: u32=0
+		for i in 0..<meta[7]:
+			let end=rows[p+3]+rows[p+2]*rows[p+4]
+			if rows[p+7]!=0.0 or not motion_finite(end): return ks_link_error(id:,code: 5,detail: 15,size: s.len)
+			p+=17+2*motion_anim_index(rows[p+16])
+	return ks_link_text(id:,size: s.len)
+
+fn ks_link_integer(id,codec: u32,v: KsStyleValue) -> KsStyleLink:
+	var low: f64=0.0
+	var high: f64=65535.0
+	if codec==5: high=4294967295.0
+	if codec==6 or codec==7:
+		low= -2147483648.0
+		high=2147483647.0
+	var buf: FixedArray[u64,1]=fixed_new()
+	let code=ks_rows_integer(kind: v.tag,n: f64_from_bits(v.bits),low:,high:,edit dst: buf.as_mut_slice())
+	if code!=0: return ks_link_error(id:,code: code+1,detail: codec,size: 0)
+	return ks_link_ok(id:,tag: 42,a: as_u32(buf[0]),b: as_u32(buf[0]>>32))
+
+fn ks_link_scalar_text(id: u32,s: Slice[u8]) -> KsStyleLink:
+	facets fuel
+	let rel=ks_len_parse(mode: 0,text: s)
+	if rel!=0xffffffffffffffff:
+		let action=ks_len_accept(id:,tag: as_u32(rel)&255,n: f32_from_bits(as_u32(rel>>32)))
+		if action==1: return ks_link_text(id:,size: s.len)
+		if action>1: return ks_link_error(id:,code: 3,detail: 10+action,size: s.len)
+	let px=ks_len_plain(id:,text: s,zero: false)
+	if (px>>32)==1 or ks_len_plain(id:,text: s,zero: true)!=0: return ks_link_text(id:,size: s.len)
+	if (px>>32)==6: return ks_link_error(id:,code: 3,detail: 3,size: s.len)
+	var tmp: FixedArray[u8,48]=fixed_new()
+	let cell=ks_style_cells_of(id:,isText: true,text: s,edit dst: tmp.as_mut_slice())>>32
+	if cell==1 or cell==2: return ks_link_text(id:,size: s.len)
+	if cell!=0: return ks_link_error(id:,code: 3,detail: 30+as_u32(cell),size: s.len)
+	if (id==64 or id==69) and sc_delim(s:,pos: 0,c: 40)<s.len: return ks_link_math(id:,t: s,size: s.len)
+	if id==69: return ks_link_error(id:,code: 2,detail: 1,size: s.len)
+	return ks_link_error(id:,code: 9,detail: 2,size: s.len)
+
+fn ks_link_shadow(id: u32,s: Slice[u8]) -> KsStyleLink:
+	facets fuel
+	var rows: FixedArray[u32,80]=fixed_new()
+	var kind: u32=1
+	if id==151: kind=2
+	let result=ks_shadow_link(kind:,text: s,edit rows: rows.as_mut_slice())
+	if result.status==0: return ks_link_text(id:,size: s.len)
+	var error=ks_link_error(id:,code: 3,detail: 40+result.status,size: s.len)
+	if result.at<=s.len:
+		error.first=result.at
+		error.count=s.len-result.at
+	return error
+
+// Property IDs are StyleId bits. Pass the effective value after theme
+// and metric substitution. Status 9 requests a separately owned codec.
+@export_abi
+pub fn ks_style_validate(id: u32,value: KsStyleValue,text: Slice[u8],linked: bool,edit motion: Slice[f64]) -> KsStyleLink:
+	facets fuel
+	if id>=256: return ks_link_error(id:,code: 1,detail: id,size: 0)
+	let flags=sc_style(id)
+	let codec=flags&255
+	if value.tag==1 and not num_utf8(text): return ks_link_error(id:,code: 6,detail: codec,size: text.len)
+	if codec==0: return ks_link_dimension(id:,flags:,v: value,s: text)
+	if codec==8 or codec==9: return ks_link_color(id:,codec:,v: value,s: text)
+	if codec==1:
+		let line=ks_rows_line(kind: value.tag,n: f64_from_bits(value.bits),text:)
+		if line==0xffffffffffffffff and value.tag==1: return ks_link_scalar_text(id:,s: text)
+		if line==0xffffffffffffffff: return ks_link_error(id:,code: 2,detail: codec,size: text.len)
+		return ks_link_ok(id:,tag: 29+as_u32(line>>32),a: as_u32(line),b: 0)
+	if codec==2 and value.tag==0:
+		return ks_link_length(id:,flags:,tag: 32,bits: f32_to_bits(f64_to_f32(f64_from_bits(value.bits))),size: 0)
+	if codec>=4 and codec<=7 and value.tag==0: return ks_link_integer(id:,codec:,v: value)
+	if codec==7 and value.tag==3: return ks_link_ok(id:,tag: 0,a: 0,b: 0)
+	if codec==10 and value.tag==4 and ks_rows_single(value.xBits) and ks_rows_single(value.yBits):
+		return ks_link_ok(id:,tag: 43,a: value.xBits,b: value.yBits)
+	if value.tag!=1: return ks_link_error(id:,code: 2,detail: codec,size: 0)
+	if codec==2: return ks_link_scalar_text(id:,s: text)
+	if codec==7:
+		let numeric=ks_rows_auto(text)
+		if numeric==0xffffffffffffffff: return ks_link_error(id:,code: 2,detail: 7,size: text.len)
+		if numeric==4294967296: return ks_link_ok(id:,tag: 0,a: 0,b: 0)
+		if numeric>=2147483648: return ks_link_ok(id:,tag: 42,a: as_u32(numeric),b: 0xffffffff)
+		return ks_link_ok(id:,tag: 42,a: as_u32(numeric),b: 0)
+	if id==57 or id==151: return ks_link_shadow(id:,s: text)
+	if codec==13 or codec==14: return ks_link_motion(id:,codec:,s: text,linked:,edit rows: motion)
+	if codec==42:
+		if sc_enum_from_name(id:,s: text)!=SC_NONE: return ks_link_text(id:,size: text.len)
+		return ks_link_error(id:,code: 7,detail: codec,size: text.len)
+	return ks_link_error(id:,code: 9,detail: codec,size: text.len)
+
+@export_abi
+pub fn ks_style_css(value: KsStyleLink,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if value.status!=0: return 0xffffffffffffffff
+	if value.tag==40:
+		if text.len!=value.count: return 0xffffffffffffffff
+		return num_bytes(edit dst:,pos: 0,s: text)
+	if value.tag==41: return ks_role_hex(v: value.a,pos: 0,edit dst:)
+	if value.tag==42:
+		var mag=as_u64(value.a)
+		if value.b==0: return num_unsigned(edit dst:,pos: 0,v: mag)
+		let p=num_byte(edit dst:,pos: 0,c: 45)
+		return num_unsigned(edit dst:,pos: p,v: 4294967296-mag)
+	if value.tag==43:
+		let p=ks_rows_number(edit dst:,pos: 0,bits: value.a)
+		let end=num_byte(edit dst:,pos: p,c: 32)
+		return ks_rows_number(edit dst:,pos: end,bits: value.b)
+	return ks_rows_css(tag: value.tag,a: value.a,b: value.b,c: 0,edit dst:)

@@ -1,0 +1,64 @@
+from "fields.lsrk" import GBRow
+
+// DXC's two pinned components have distinct diagnostics.
+@export_abi
+pub fn gb_dxc_open(ok: bool, version: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not ok or version.len<34 or not version.eq_at(0,b"dxcompiler.dll: 1.8 - 1.8.2502.11 "): return 1
+	if base_find(s: version, needle: b"dxil.dll: 1.8(1.8.2502.11)", start: 0)<0: return 2
+	return 0
+
+// The sampler index buffers and special constants reserve spaces 254 and 255.
+@export_abi
+pub fn gb_dxc_space(group: u32) -> u32:
+	facets no_gc
+	if group>=254: return 256
+	return group
+
+// mode 0 inspects HLSL, mode 1 bakes DXIL, mode 2 bakes SPIR-V.
+// Result 1 refuses the entry list, 2 skips layout validation for compute.
+@export_abi
+pub fn gb_target(mode, count: u32, stages: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if mode>2: return 1
+	if mode!=0 and (stages.len==0 or count!=stages.len): return 1
+	for i in 0..<stages.len:
+		if stages[i]==3:
+			if mode!=2: return 1
+		else if mode==2: return 0
+	if mode==2: return 2
+	return 0
+
+// Preserve the first occurrence of equal digests for sets. The manifest
+// ordering also needs stable sorting of pairs with no deduplication.
+@export_abi
+pub fn gb_key_order(keys: Slice[u8], width: u32, unique: bool, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if width!=32 and width!=64: return 4294967295
+	if keys.len%width!=0: return 4294967295
+	var rows: Arena[GBRow]=arena_new(0)
+	for i in 0..<keys.len/width:
+		let key=keys.tail(i*width).take(width)
+		var lo: u32=0
+		var hi=rows.len
+		var skip=false
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let cmp=base_compare(a: keys.tail(rows[mid].a).take(width), b: key)
+			if cmp==0 and unique:
+				skip=true
+				break
+			if cmp>0: hi=mid
+			else: lo=mid+1
+		if skip: continue
+		let row=GBRow(a: i*width, b: 0, c: 0, index: i)
+		if not rows.push(row): return 4294967295
+		var j=rows.len-1
+		while j>lo:
+			rows[j]=rows[j-1]
+			j-=1
+		rows[lo]=row
+	if rows.len>dst.len: return 4294967295
+	for i in 0..<rows.len:
+		dst[i]=rows[i].index
+	return rows.len

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+ledger.lsrk	13	1	>=	>	refused	11	requires s.len>=12
+ledger.lsrk	15	1	!=	==	refused	6	if request==2 or s[1]!=0: counts.turns=counts.turns+as_u64(s[8])
+ledger.lsrk	16	1	==	!=	refused	16	if request==2: return 0
+ledger.lsrk	21	1	counts.frames==0	true	refused	6	if counts.frames==0: flags=1
+ledger.lsrk	36	1	flag==last.active and epoch==last.epoch	false	refused	4	if flag==last.active and epoch==last.epoch: return false
+ledger.lsrk	36	1	==	!=	refused	6	if flag==last.active and epoch==last.epoch: return false
+ledger.lsrk	48	1	==	!=	refused	6	if result==1: return 3
+ledger.lsrk	51	1	keep	false	refused	6	if keep: return 6

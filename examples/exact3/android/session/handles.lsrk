@@ -1,0 +1,12 @@
+// The host may read only the tag until admission succeeds. A shared
+// slot is accessible from any thread. Exclusive calls also test affinity.
+@export_abi
+pub fn and_handle(present:bool,kind,want:u32,shared,same:bool) -> bool:
+	return present and kind==want and (shared or same)
+
+@export_abi
+pub fn and_borrow(available,live,close:bool) -> u32:
+	if not available: return 1
+	if not live: return 2
+	if close: return 3
+	return 0

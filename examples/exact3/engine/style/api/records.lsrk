@@ -111,3 +111,13 @@ fn style_value_new(node: u32, property,value,origin,selection: Slice[u8], edit d
 		p=style_write(edit dst:, p:, s: b",\"selection\":")
 		p=style_write(edit dst:, p:, s: selection)
 	return style_write(edit dst:, p:, s: b"}")
+
+// Preorder ABI. Object tags use STYLE_SCHEMA rows, plus 16 for the
+// component variant sharing row 8. Lists have tag zero. Scalars are
+// owner (3), UTF-8 (17), unsigned (18), bool (19) or absent (20).
+pub record StyleCell:
+	tag: u32
+	count: u32
+	start: u32
+	size: u32
+	value: u64

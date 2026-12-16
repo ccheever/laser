@@ -62,11 +62,16 @@ pub fn la_simple_tree_measured_leaf(meta, pool, links: Slice[u64], index, genera
 	let index_word=as_u32(borrowed)
 	return links[index_word+3]|as_u64(index_word)
 
+// Keep the full-depth boundary testable without a four-billion-slot loan.
+fn la_leaf_grow_undo(depth: u32) -> u64:
+	if depth==0xffffffff: return LA_PAGE_LIMIT
+	return LA_LEAF_MORE_UNDO|as_u64(depth+1)
+
 @export_abi
 pub fn la_leaf_table_edit(edit meta: Slice[u64], edit pool: Slice[u64], edit links: Slice[u64], edit undo: Slice[u64], edit result: Slice[u64], op, index, generation: u32, keep: u64) -> u64:
 	facets fuel
 	// links[0:3] are high water, free head (one based), undo depth.
-	if result.len<3 or keep>0xffffffff: return LA_PAGE_LIMIT
+	if result.len<3: return LA_PAGE_LIMIT
 	result[0]=0
 	result[1]=0
 	result[2]=0
@@ -91,8 +96,7 @@ pub fn la_leaf_table_edit(edit meta: Slice[u64], edit pool: Slice[u64], edit lin
 	let old=la_pages_get(meta:, pool:, key:)
 	if op==LA_LEAF_SAVE:
 		if old==0: return 0
-		if depth==0xffffffff: return LA_PAGE_LIMIT
-		if depth>=capacity: return LA_LEAF_MORE_UNDO|as_u64(depth+1)
+		if depth>=capacity: return la_leaf_grow_undo(depth)
 		result[0]=old
 		result[1]=links[2]
 		undo[depth]=links[as_u32(old)+3]

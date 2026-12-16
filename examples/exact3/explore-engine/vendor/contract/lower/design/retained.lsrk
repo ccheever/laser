@@ -1,0 +1,78 @@
+// The producer interns equal declarations, view maps and carried attributes
+// to the same key for this call. Snapshot IDs stay local to one generation.
+fn cl_design_snapshot_equal(offer: ClDesignScan, declared, views, carried: u32) -> bool:
+  return offer.declared==declared and offer.views==views and offer.carried_rows==carried
+
+// A lite visit leaves the offer intact. A full visit consumes it, even
+// when an input changed. Bits request typing, reuse, rebuild, publication.
+@export_abi
+pub fn cl_theme_retained_scan(keep, stop: bool, declared, views, carried: u32, offer: Slice[u32]) -> u32:
+  if not keep: return 0
+  if offer.len!=0 and offer.len!=5: return CL_NONE
+  var action: u32=5
+  if offer.len==5:
+    let old=ClDesignScan(declared: offer[0], views: offer[1], carried_rows: offer[2], read: offer[3], rows: offer[4])
+    if cl_design_snapshot_equal(offer: old, declared:, views:, carried:): action=3
+  if not stop: action=action|8
+  return action
+
+// The two slots name the offered and newly grouped generations. A zero
+// result in either publication field leaves the caller's old field alone.
+fn cl_design_capture_slots(scan: ClDesignScan, publish: bool, edit capture: Slice[u32]) -> unit:
+  requires capture.len>=3
+  capture[0]=scan.read
+  capture[1]=0
+  capture[2]=0
+  if publish:
+    capture[1]=scan.rows
+    capture[2]=scan.read
+
+// View packets preserve BTree order, string lengths, required order and
+// event arities. Opaque JSON defaults have separate equality keys.
+fn cl_theme_retained_job(stop: bool, offer: Slice[u32], prior, current: Slice[u8], edit capture: Slice[u32]) -> u32:
+  if capture.len<3: return CL_NONE
+  var views: u32=0
+  if prior.len!=current.len or not prior.eq_at(0,current): views=2
+  let action=cl_theme_retained_scan(keep: true,stop:,declared: 0,views:,carried: 0,offer:)
+  if action==CL_NONE: return CL_NONE
+  var selected=ClDesignScan(declared: 0,views:,carried_rows: 0,read: 2,rows: 2)
+  if (action&2)!=0:
+    selected=ClDesignScan(declared: offer[0],views: offer[1],carried_rows: offer[2],read: offer[3],rows: offer[4])
+  cl_design_capture_slots(scan: selected,publish: (action&8)!=0,edit capture:)
+  return action
+
+// The syntax provider lends name IDs and positional span and expression
+// equality classes. Index by occurrence, never by coordinates alone.
+// A changed source file can rebind the same read. The current source
+// only namespaces this comparison, never validates a cached scan.
+@export_abi
+pub fn cl_theme_retained_inputs(generation: u64, file: u32, stop: bool, offer: Slice[u32], prior, current: Slice[u8], old, live: Slice[u32], edit slots: Slice[u64], edit capture: Slice[u32]) -> u32:
+  if offer.len==0:
+    if old.len!=0: return CL_NONE
+    return cl_theme_retained_job(stop:,offer:,prior:,current:,edit capture:)
+  if offer.len!=5 or old.len%4!=0 or live.len%4!=0: return CL_NONE
+  let job=cl_design_note(generation:,design: file,packages: CL_NONE,theme: CL_NONE)
+  let context=job.source.design
+  var owners: Arena[ClExpansionOwner]=arena_new(0)
+  var snapshot: FixedArray[u32,5]=fixed_new()
+  for i in 0..<5: snapshot[i]=offer[i]
+  slots.fill(0,slots.len,as_u64(0))
+  for i in 0..<old.len/4:
+    let p=4*i
+    let name=old[p]
+    if name==CL_NONE or old[p+2]>1: return CL_NONE
+    let id=cl_expansion_add(edit rows: owners,edit slots:,generation: job.generation,context:,subject: i,owner_id: name,expression: old[p+3],original: p)
+    if id==CL_NONE: return CL_NONE
+  var changed=old.len!=live.len
+  for i in 0..<live.len/4:
+    let p=4*i
+    if live[p]==CL_NONE or live[p+2]>1: return CL_NONE
+    let id=cl_expansion_find(rows: owners,edit slots:,generation: job.generation,context:,subject: i)
+    if id==CL_NONE:
+      changed=true
+      continue
+    let row=owners.at(id)
+    if row.owner_id!=live[p] or row.expression!=live[p+3]: changed=true
+    if old[row.original+1]!=live[p+1] or old[row.original+2]!=live[p+2]: changed=true
+  snapshot[2]=as_u32(changed)
+  return cl_theme_retained_job(stop:,offer: snapshot.as_slice(),prior:,current:,edit capture:)

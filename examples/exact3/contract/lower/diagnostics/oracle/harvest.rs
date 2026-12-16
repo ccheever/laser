@@ -53,7 +53,10 @@ fn repairs() {
         "div", "textPath", "feImage", "mesh", "animate", "veiw", "tezt", "你好", "", "box",
         "unknown",
     ] {
-        assert_eq!(crate::cd_lint::unknown_tag(tag, Span::default()), unknown_tag(tag, Span::default()));
+        assert_eq!(
+            crate::cd_lint::unknown_tag(tag, Span::default()),
+            unknown_tag(tag, Span::default())
+        );
         record(
             3,
             tag.as_bytes(),
@@ -85,8 +88,14 @@ fn repairs() {
         ("", ""),
     ] {
         let a = attr(name, Some("v"), 1);
-        assert_eq!(crate::cd_lint::attr_refusal("b", &a, Some(target)), attr_refusal("b", &a, Some(target)));
-        assert_eq!(crate::cd_lint::active_migration_hint(name, target), active_migration_hint(name, target));
+        assert_eq!(
+            crate::cd_lint::attr_refusal("b", &a, Some(target)),
+            attr_refusal("b", &a, Some(target))
+        );
+        assert_eq!(
+            crate::cd_lint::active_migration_hint(name, target),
+            active_migration_hint(name, target)
+        );
         record(
             2,
             &attribute("b", &a, Some(Some(target))),
@@ -339,4 +348,61 @@ fn gap_overlap() {
             &response(&unknown_attr("view", &a)),
         );
     }
+}
+
+#[test]
+fn match_arms() {
+    for (yes, no) in [
+        ("shade", "\"bad\""),
+        ("\"bad\"", "shade"),
+        ("shade", "shade"),
+        ("x", "\"1px solid red\""),
+        ("\"2px solid red\"", "\"bad\""),
+    ] {
+        file(&format!(
+            "component App\n  view\n    text \"root\"\ncomponent Spare\n  props\n    shade: string\n  view\n    column border=(match some(1) {{ case some(x) => {yes}, case none => {no} }})\n"
+        ));
+    }
+}
+
+#[test]
+fn close_parenthesis_and_column_saturation() {
+    for s in [
+        "top:calc(\n1; 0);line-height: ",
+        "top:calc((1; 0));line-height: 3",
+        "top:calc(1; 0;line-height: 3",
+        "top:calc(1; 0));line-height: 3",
+        "columns:65534",
+        "columns:65535",
+        "columns:65536",
+        "columns:4294967295",
+        "columns:4294967296",
+        "columns:99999999999999999999",
+    ] {
+        style(s)
+    }
+    style(&format!("columns:{}", "9".repeat(400)));
+}
+
+#[test]
+fn view_catalog() {
+    let source = "component App\n  view\n    exact-camera color=\"notacolor\"\ncomponent Spare\n  view\n    exact-camera width=\"bad\"\n";
+    let f = file(source);
+    let mut view = crate::DeclaredView::default();
+    view.props.insert("color".into(), "string".into());
+    view.props.insert("width".into(), "string".into());
+    let views = std::collections::BTreeMap::from([("exact-camera".to_string(), view)]);
+    assert_ne!(lint(&f), lint_with_views(&f, &views));
+    assert_ne!(lint_unused(&f), lint_unused_with_views(&f, Some(&views)));
+    assert_eq!(
+        crate::cd_lint::lint_with_views(&f, &views),
+        lint_with_views(&f, &views)
+    );
+    assert_eq!(
+        crate::cd_lint::lint_unused_with_views(&f, Some(&views)),
+        lint_unused_with_views(&f, Some(&views))
+    );
+    // Keep the catalogue populated when the K mode ignores it.
+    assert_eq!(crate::cd_lint::run(9, &f, Some(&views)), lint(&f));
+    assert_eq!(crate::cd_lint::run(11, &f, Some(&views)), lint_unused(&f));
 }

@@ -227,3 +227,235 @@ fn extension_case(seed: &mut u32) -> String {
     }
     tag
 }
+
+// Compose BCP 47 productions independently of the two older corpora. ICU
+// implements a subset. Its actual answer, including error text, is the oracle.
+const SINGLETONS: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+const BCP_CASES: u32 = 1_000_000;
+struct Grammar(u64);
+impl Grammar {
+    fn pick(&mut self, n: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 % n as u64) as usize
+    }
+    fn word(&mut self, alphabet: &[u8], lo: usize, hi: usize) -> String {
+        let n = lo + self.pick(hi + 1 - lo);
+        (0..n)
+            .map(|_| alphabet[self.pick(alphabet.len())] as char)
+            .collect()
+    }
+    fn case(&mut self, i: u32) -> String {
+        let letters = &SINGLETONS[10..];
+        let digits = &SINGLETONS[..10];
+        // Exercise the entire ordered product, including duplicates. A
+        // singleton after x is a private-use subtag, even when it is x.
+        let pair = (i as usize) < SINGLETONS.len().pow(2);
+        let mut parts = vec![if pair {
+            "en".into()
+        } else {
+            match self.pick(10) {
+                0..=3 => self.word(letters, 2, 3),
+                4 => self.word(letters, 4, 8),
+                _ => ["es", "en", "zh", "fr", "und"][self.pick(5)].into(),
+            }
+        }];
+        if !pair {
+            if self.pick(16) == 0 {
+                for _ in 0..=self.pick(3) {
+                    parts.push(self.word(letters, 3, 3));
+                }
+            }
+            if self.pick(3) == 0 {
+                parts.push(self.word(letters, 4, 4));
+            }
+            match self.pick(4) {
+                0 => parts.push(self.word(letters, 2, 2)),
+                1 => parts.push(self.word(digits, 3, 3)),
+                _ => (),
+            }
+            for _ in 0..self.pick(3) {
+                let v = if self.pick(2) == 0 {
+                    self.word(SINGLETONS, 5, 8)
+                } else {
+                    self.word(digits, 1, 1) + &self.word(SINGLETONS, 3, 3)
+                };
+                parts.push(v.clone());
+                if self.pick(32) == 0 {
+                    parts.push(v);
+                }
+            }
+        }
+        let count = if pair { 2 } else { self.pick(7) };
+        for j in 0..count {
+            let singleton = if pair {
+                SINGLETONS[if j == 0 {
+                    i as usize / 36
+                } else {
+                    i as usize % 36
+                }]
+            } else {
+                SINGLETONS[self.pick(SINGLETONS.len())]
+            };
+            parts.push((singleton as char).to_string());
+            match singleton {
+                b'u' => {
+                    let keyword = [
+                        "kn",
+                        "ca-gregory",
+                        "kf-upper",
+                        "attr-nu-latn",
+                        "co-phonebk",
+                        "kn-true-kn-false",
+                        "sd-usca",
+                        "0a-123",
+                    ][self.pick(8)];
+                    parts.extend(keyword.split('-').map(str::to_owned));
+                }
+                b't' => {
+                    let transform = [
+                        "en",
+                        "de-latn-de",
+                        "en-1901-m0-abc",
+                        "h0-hybrid",
+                        "a0-abc-b1-xyz",
+                    ][self.pick(5)];
+                    parts.extend(transform.split('-').map(str::to_owned));
+                }
+                _ => {
+                    for _ in 0..=self.pick(3) {
+                        parts.push(self.word(SINGLETONS, if singleton == b'x' { 1 } else { 2 }, 8));
+                    }
+                }
+            }
+        }
+        if !pair {
+            if self.pick(7) == 0 {
+                parts.push("x".into());
+                parts.push(self.word(SINGLETONS, 1, 8));
+            }
+            let at = self.pick(parts.len());
+            match self.pick(24) {
+                0..=4 => {
+                    let invalid = [
+                        "", "_", "\0", "İ", "ı", "é", "K", "ß", "😀", " ", "Ａ", "١", "#", "\x7f",
+                    ];
+                    parts[at] = self.word(SINGLETONS, 0, 9) + invalid[self.pick(invalid.len())];
+                }
+                5 => parts[at] = self.word(SINGLETONS, 0, 10),
+                6 => parts.push(String::new()),
+                7 => parts.insert(0, String::new()),
+                8 => parts.truncate(at),
+                9 => parts.insert(at, parts[at].clone()),
+                10 => parts.push(self.word(SINGLETONS, 1, 1)),
+                11 => return parts.join("_"),
+                12 => parts = vec!["x".into(), self.word(SINGLETONS, 1, 8)],
+                13 => {
+                    return ["i-klingon", "en-GB-oed", "zh-min-nan", "sgn-BE-FR"][self.pick(4)]
+                        .into()
+                }
+                _ => (),
+            }
+        }
+        for word in &mut parts {
+            if self.pick(2) == 0 {
+                word.make_ascii_uppercase();
+            }
+        }
+        parts.join("-")
+    }
+}
+
+// Concentrate on the junctions between variants and extensions. Repeat sd
+// before and after rg or dl, and damage individual parts independently.
+const KEY_CASES: u32 = 1_000_000;
+fn key_case(seed: &mut u32) -> String {
+    let lang = choose(
+        seed,
+        &["en", "en-US", "es", "de", "fr-CA", "zh", "und", "abc"],
+    );
+    let variant = choose(
+        seed,
+        &[
+            "",
+            "-0abc",
+            "-0abc-0abc",
+            "-9zz9",
+            "-1901",
+            "-0ab",
+            "-12345",
+        ],
+    );
+    let value = |s: &mut u32| {
+        choose(
+            s,
+            &[
+                "ustx",
+                "true",
+                "true-gbsct",
+                "gbsct-true",
+                "usca",
+                "001a",
+                "001",
+                "001abcd",
+                "caabc",
+                "us",
+                "us12345",
+                "ustx-usca",
+                "us1",
+                "abc",
+                "USNY",
+                "u1x",
+                "foo-true",
+            ],
+        )
+    };
+    let first = value(seed);
+    let next = value(seed);
+    let middle = choose(
+        seed,
+        &[
+            "",
+            "-rg-uszzzz",
+            "-dl-true",
+            "-rg-true-dl-aabb",
+            "-kn-true",
+            "-ca",
+        ],
+    );
+    let key = choose(seed, &["sd", "sd", "sd", "dl", "rg"]);
+    let unicode = format!("u-{key}-{first}{middle}-sd-{next}");
+    let other = choose(
+        seed,
+        &[
+            "3-ab-s-h4",
+            "5-abc",
+            "x-us",
+            "0-xz",
+            "z-x1",
+            "t-en-h0-abc",
+            "t-a0-k0-val",
+            "t-de-0abc-k0-true",
+            "a-12-b-567",
+            "x-1-x-abc",
+        ],
+    );
+    let mut tag = if step(seed) >> 31 == 0 {
+        format!("{lang}{variant}-{unicode}-{other}")
+    } else {
+        format!("{lang}{variant}-{other}-{unicode}")
+    };
+    let index = (step(seed) as usize >> 8) % tag.len();
+    match (step(seed) >> 12) % 9 {
+        0 => tag = tag.replace('-', "_"),
+        1..=3 => tag.insert_str(
+            index,
+            choose(seed, &["İ", "ı", "é", "K", "K", "\0", " ", "-", "--"]),
+        ),
+        4 => tag.truncate(index),
+        5 => tag.make_ascii_uppercase(),
+        _ => (),
+    }
+    tag
+}

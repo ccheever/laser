@@ -92,7 +92,7 @@ fn ms_token_suffix(s: Slice[u8], start: u32, edit dst: Slice[u8], edit n: u32) -
 	else:
 		var i=ms_contract_name(s:, at: start)
 		if i==start: i=as_u32(base_scalar(s:, at: start)>>32)
-		if s[start]>=128:
+		if s[start]>=127 or (s[start]<32 and not cs_space(s[start])):
 			n=0
 			if not ms_put(edit dst:, edit n:, v: b"unexpected "): return -1
 		if not ms_put(edit dst:, edit n:, v: b"\x60"): return -1

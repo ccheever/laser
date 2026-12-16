@@ -1,0 +1,194 @@
+from "timer_table.lsrk" import cp_timer_width
+from "timer_table.lsrk" import cp_timer_fits
+from "timer_types.lsrk" import CpTimerWords
+from "timer_types.lsrk" import CpTimerEdit
+from "timer_table.lsrk" import cp_timer_open
+from "timer_table.lsrk" import cp_timer_reset
+from "timer_table.lsrk" import cp_timer_slot
+from "timer_table.lsrk" import cp_timer_adjust
+from "timer_table.lsrk" import cp_timer_read
+from "timer_table.lsrk" import cp_timer_begin
+from "timer_table.lsrk" import cp_timer_stage
+from "timer_table.lsrk" import cp_timer_seal
+from "timer_table.lsrk" import cp_timer_publish
+from "timer_table.lsrk" import cp_timer_discard
+
+pub fn test_cp_timer_rollback_width() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(288)
+	if not cp_timer_open(edit rows:, count: 2): return false
+	if cp_timer_reset(edit rows:, count: 5) or rows.len!=20: return false
+	let word=CpTimerWords(armed: 1, tag: 0, payload: 0, deadline: 9, base: 6, beat: 3, rearmed: 1)
+	let u=CpTimerEdit(index: 1, slot: word)
+	if not cp_timer_adjust(edit rows:, update: u): return false
+	if not cp_timer_begin(edit rows:) or rows.len!=36: return false
+	if cp_timer_seal(edit rows:)!=0: return false
+	return rows.at(28)==1 and rows.at(31)==9 and rows.at(34)==1
+
+pub fn test_cp_timer_transaction() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(0)
+	var view: FixedArray[u64,10]=fixed_new()
+	var raw: FixedArray[u64,7]=fixed_new()
+	for i in 0..<7: raw[i]=as_u64(i)+5
+	raw[0]=1
+	raw[1]=0
+	raw[2]=0
+	raw[6]=0
+	var u=CpTimerEdit(index: 1, slot: cp_timer_slot(words: raw.as_slice()))
+	if not cp_timer_open(edit rows:, count: 3): return false
+	if cp_timer_open(edit rows:, count: 2): return false
+	if not cp_timer_adjust(edit rows:, update: u): return false
+	if cp_timer_stage(edit rows:, update: u, key: b""): return false
+	if not cp_timer_begin(edit rows:): return false
+	if cp_timer_stage(edit rows:, update: u, key: b"x"): return false
+	u.slot.tag=1
+	u.slot.deadline=42
+	if not cp_timer_stage(edit rows:, update: u, key: b"123456789"): return false
+	if cp_timer_stage(edit rows:, update: u, key: b""): return false
+	if cp_timer_publish(edit rows:, changes: 1): return false
+	if cp_timer_seal(edit rows:)!=1: return false
+	if cp_timer_publish(edit rows:, changes: 2): return false
+	if cp_timer_read(rows:, index: 1, edit dst: view.as_mut_slice())!=0: return false
+	for i in 0..<7:
+		if view[i]!=raw[i]: return false
+	if not cp_timer_publish(edit rows:, changes: 1): return false
+	if cp_timer_read(rows:, index: 1, edit dst: view.as_mut_slice().take_mut(9))!=6 or view[7]!=9: return false
+	if cp_timer_read(rows:, index: 1, edit dst: view.as_mut_slice())!=0: return false
+	if view[1]!=1 or view[3]!=42 or view[8]!=0x3837363534333231 or view[9]!=57: return false
+	if not cp_timer_begin(edit rows:): return false
+	u.index=2
+	u.slot.deadline=63
+	if not cp_timer_stage(edit rows:, update: u, key: b"second"): return false
+	if cp_timer_seal(edit rows:)!=1 or not cp_timer_publish(edit rows:, changes: 1): return false
+	if cp_timer_read(rows:, index: 1, edit dst: view.as_mut_slice())!=0 or view[3]!=42 or view[9]!=57: return false
+	if cp_timer_read(rows:, index: 2, edit dst: view.as_mut_slice())!=0 or view[3]!=63 or view[7]!=6: return false
+	if not cp_timer_begin(edit rows:): return false
+	if not cp_timer_stage(edit rows:, update: u, key: b"discard"): return false
+	if not cp_timer_discard(edit rows:): return false
+	if cp_timer_publish(edit rows:, changes: 1): return false
+	return cp_timer_read(rows:, index: 2, edit dst: view.as_mut_slice())==0 and view[7]==6
+
+pub fn test_cp_timer_reinit() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(0)
+	var view: FixedArray[u64,8]=fixed_new()
+	if not cp_timer_reset(edit rows:, count: 1) or rows.len!=12: return false
+	if not cp_timer_reset(edit rows:, count: 3) or rows.len!=28: return false
+	if cp_timer_reset(edit rows:, count: 0x20000000): return false
+	if not cp_timer_begin(edit rows:): return false
+	if not cp_timer_reset(edit rows:, count: 2) or rows.len!=20: return false
+	if cp_timer_seal(edit rows:)!=0xffffffff: return false
+	if cp_timer_read(rows:, index: 2, edit dst: view.as_mut_slice())!=8: return false
+	return cp_timer_read(rows:, index: 1, edit dst: view.as_mut_slice())==0 and view[7]==0
+
+pub fn test_cp_timer_bounds() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(0)
+	var view: FixedArray[u64,10]=fixed_new()
+	let word=CpTimerWords(armed: 1, tag: 0, payload: 0, deadline: 9, base: 6, beat: 3, rearmed: 1)
+	var u=CpTimerEdit(index: 0, slot: word)
+	if cp_timer_begin(edit rows:) or cp_timer_discard(edit rows:): return false
+	if cp_timer_read(rows:, index: 0, edit dst: view.as_mut_slice())!=8: return false
+	if cp_timer_adjust(edit rows:, update: u) or cp_timer_publish(edit rows:, changes: 0): return false
+	if cp_timer_stage(edit rows:, update: u, key: b""): return false
+	if cp_timer_seal(edit rows:)!=0xffffffff: return false
+	if cp_timer_open(edit rows:, count: 0x20000000): return false
+	if not cp_timer_open(edit rows:, count: 1): return false
+	if rows.len!=12: return false
+	u.index=1
+	if cp_timer_adjust(edit rows:, update: u): return false
+	u.index=0
+	u.slot.payload=42
+	if cp_timer_adjust(edit rows:, update: u): return false
+	u.slot.payload=0
+	u.slot.tag=1
+	if cp_timer_adjust(edit rows:, update: u): return false
+	u.slot.tag=0
+	if not cp_timer_begin(edit rows:): return false
+	if cp_timer_adjust(edit rows:, update: u): return false
+	u.index=1
+	if cp_timer_stage(edit rows:, update: u, key: b""): return false
+	u.index=0
+	if not cp_timer_stage(edit rows:, update: u, key: b""): return false
+	if cp_timer_seal(edit rows:)!=1 or not cp_timer_publish(edit rows:, changes: 1): return false
+	if cp_timer_read(rows:, index: 0, edit dst: view.as_mut_slice())!=0: return false
+	return view[0]==1 and view[3]==9 and view[4]==6 and view[5]==3 and view[6]==1
+
+pub fn test_cp_timer_space() -> bool:
+	facets no_gc, fuel
+	if cp_timer_width(count: 0x1fffffff)!=0xfffffffc: return false
+	if cp_timer_width(count: 0x20000000)!=0: return false
+	if cp_timer_fits(initial: 5, width: 0xfffffffb): return false
+	if not cp_timer_fits(initial: 5, width: 0xfffffffa): return false
+	var rows: Arena[u64]=arena_new(160)
+	if cp_timer_open(edit rows:, count: 3) or rows.len!=0: return false
+	if not cp_timer_reset(edit rows:, count: 1): return false
+	if cp_timer_reset(edit rows:, count: 3) or rows.len!=12: return false
+	if not cp_timer_reset(edit rows:, count: 2): return false
+	if rows.len!=20 or rows.at(2)!=0 or rows.at(10)!=0: return false
+	if cp_timer_begin(edit rows:) or rows.len!=20: return false
+	if not cp_timer_reset(edit rows:, count: 1): return false
+	if not cp_timer_begin(edit rows:) or rows.len!=20: return false
+	let word=CpTimerWords(armed: 1, tag: 1, payload: 0, deadline: 9, base: 6, beat: 3, rearmed: 1)
+	let u=CpTimerEdit(index: 0, slot: word)
+	if cp_timer_stage(edit rows:, update: u, key: b"one"): return false
+	if rows.len!=20 or rows.at(2)!=0 or rows.at(3)!=0: return false
+	return cp_timer_discard(edit rows:) and rows.len==12
+
+pub fn test_cp_timer_carry_refusal() -> bool:
+	facets no_gc, fuel
+	// Two slots occupy 36 words with a candidate. One more word is
+	// enough for the initial key but cannot hold a second copy.
+	var rows: Arena[u64]=arena_new(296)
+	if not cp_timer_reset(edit rows:, count: 2): return false
+	if not cp_timer_begin(edit rows:): return false
+	let word=CpTimerWords(armed: 1, tag: 1, payload: 0, deadline: 9, base: 6, beat: 3, rearmed: 1)
+	var u=CpTimerEdit(index: 0, slot: word)
+	if not cp_timer_stage(edit rows:, update: u, key: b"12345678"): return false
+	if cp_timer_seal(edit rows:)!=1 or not cp_timer_publish(edit rows:, changes: 1): return false
+	if rows.len!=21 or rows.at(1)!=21: return false
+	if not cp_timer_begin(edit rows:): return false
+	u.index=1
+	if cp_timer_stage(edit rows:, update: u, key: b""): return false
+	if cp_timer_seal(edit rows:)!=0xffffffff: return false
+	return cp_timer_discard(edit rows:) and rows.len==21
+
+pub fn test_cp_timer_identity() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(0)
+	if not cp_timer_open(edit rows:, count: 2): return false
+	let word=CpTimerWords(armed: 1, tag: 2, payload: 43, deadline: 9, base: 6, beat: 3, rearmed: 1)
+	var u=CpTimerEdit(index: 0, slot: word)
+	if not cp_timer_begin(edit rows:): return false
+	if not cp_timer_stage(edit rows:, update: u, key: b""): return false
+	u.index=1
+	u.slot.tag=1
+	u.slot.payload=0
+	if not cp_timer_stage(edit rows:, update: u, key: b"12345678901234"): return false
+	if cp_timer_seal(edit rows:)!=2 or not cp_timer_publish(edit rows:, changes: 2): return false
+	if rows.len!=22 or rows.at(1)!=22: return false
+	u=CpTimerEdit(index: 0, slot: word)
+	u.slot.deadline=47
+	if not cp_timer_adjust(edit rows:, update: u): return false
+	if not cp_timer_begin(edit rows:): return false
+	if cp_timer_seal(edit rows:)!=0 or rows.len!=40: return false
+	if not cp_timer_publish(edit rows:, changes: 0) or rows.len!=22: return false
+	var view: FixedArray[u64,10]=fixed_new()
+	if cp_timer_read(rows:, index: 1, edit dst: view.as_mut_slice())!=0: return false
+	if view[7]!=14 or view[9]!=0x343332313039: return false
+	if cp_timer_read(rows:, index: 0, edit dst: view.as_mut_slice())!=0: return false
+	return view[1]==2 and view[2]==43 and view[3]==47
+
+pub fn cp_timer_contract(op, count: u32) -> u32:
+	facets no_gc, fuel
+	var rows: Arena[u64]=arena_new(256)
+	var view: FixedArray[u64,8]=fixed_new()
+	if op==0:
+		if cp_timer_open(edit rows:, count:): return rows.len
+		return 0
+	if op==3 and not cp_timer_open(edit rows:, count: 1): return 0
+	if op==1 or op==3:
+		if cp_timer_reset(edit rows:, count:): return rows.len
+		return 0
+	return cp_timer_read(rows:, index: 0, edit dst: view.as_mut_slice().take_mut(count))

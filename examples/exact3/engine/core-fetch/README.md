@@ -76,7 +76,8 @@ expected result. The harness regenerates the large frames in packed.bin.
   the outcome classes of each entry sum to the count.
 * Before building, the check requires each vendored base file to equal
   the newest snapshot under `examples/exact3/base/snapshot`, and every
-  other vendored file to equal its source in `examples/exact3`.
+  other vendored file to equal its source in `examples/exact3`. Only
+  files the joins use are vendored.
 * `./check.sh bench` prints eight alternating pairs as CSV. Arm 0 is
   optimized Rust and arm 1 is optimized K. Each round visits urls.tsv
   500 times. The dash in the second column represents refusal.
@@ -143,7 +144,10 @@ function in temporary copies of the emitted C. It runs the assertions
 and compact frames, checking that every local function was reached.
 This measures function entry. It does not measure branch coverage.
 The full gate independently traces successful calls through the Rust
-bindings and tests each bypass.
+bindings and tests each bypass. It also corrupts K's output one entry at
+a time (`CORRUPT_ENTRY`): it flips each word and byte the binding returns
+and negates a boolean result. The comparison must then fail in that entry,
+so an adapter that calls K but discards its answer is refused.
 
 ## Mutation replay
 

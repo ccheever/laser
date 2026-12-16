@@ -1,0 +1,53 @@
+fn plan_schema_request(after: u32, expected: Slice[u8]) -> bool:
+	facets no_gc
+	var text: FixedArray[u8,64]=fixed_new()
+	if plan_schema_effect(after:, success: false, edit text: text.as_mut_slice())!=0: return false
+	let action=plan_schema_effect(after:, success: true, edit text: text.as_mut_slice().take_mut(expected.len))
+	if as_u32(action)!=after+1 or as_u32(action>>32)!=expected.len: return false
+	if base_compare(a: text.as_slice().take(expected.len), b: expected)!=0: return false
+	for i in 0..<expected.len:
+		if plan_schema_effect(after:, success: true, edit text: text.as_mut_slice().take_mut(i))!=0: return false
+	return true
+
+pub fn test_plan_schema_effects() -> bool:
+	facets no_gc
+	if not plan_schema_request(after: 0, expected: b"cargo:rerun-if-changed=tables/format.json"): return false
+	if not plan_schema_request(after: 1, expected: b"cargo:rerun-if-changed=build.rs"): return false
+	if not plan_schema_request(after: 2, expected: b"cargo:rerun-if-changed=build/codec.rs"): return false
+	if not plan_schema_request(after: 3, expected: b"cargo:rerun-if-changed=build/digest.rs"): return false
+	if not plan_schema_request(after: 4, expected: b"cargo:rerun-if-changed=build/rows.rs"): return false
+	if not plan_schema_request(after: 5, expected: b"tables/format.json"): return false
+	if not plan_schema_request(after: 6, expected: b""): return false
+	if not plan_schema_request(after: 7, expected: b"cargo:rerun-if-changed=tables/collection.json"): return false
+	if not plan_schema_request(after: 8, expected: b"cargo:rerun-if-changed=../kernel/tables/schema.json"): return false
+	if not plan_schema_request(after: 9, expected: b"cargo:rerun-if-changed=build/collection.rs"): return false
+	if not plan_schema_request(after: 10, expected: b"tables/collection.json"): return false
+	if not plan_schema_request(after: 11, expected: b"../kernel/tables/schema.json"): return false
+	if not plan_schema_request(after: 12, expected: b""): return false
+	if not plan_schema_request(after: 13, expected: b"collection.rs"): return false
+	if not plan_schema_request(after: 14, expected: b"account_collection.rs"): return false
+	if not plan_schema_request(after: 15, expected: b"paged_collection.rs"): return false
+	if not plan_schema_request(after: 16, expected: b""): return false
+	if not plan_schema_request(after: 17, expected: b""): return false
+	if not plan_schema_request(after: 18, expected: b""): return false
+	if not plan_schema_request(after: 19, expected: b""): return false
+	if not plan_schema_request(after: 20, expected: b"format.rs"): return false
+	if not plan_schema_request(after: 21, expected: b""): return false
+	var text: FixedArray[u8,8]=fixed_new()
+	if plan_schema_effect(after: 22, success: true, edit text: text.as_mut_slice())!=0: return false
+	if plan_schema_effect(after: 4294967295, success: true, edit text: text.as_mut_slice())!=0: return false
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=1
+	ends[1]=3
+	ends[2]=9
+	if plan_schema_section(op: 14, ends: ends.as_slice().take(2))!=0: return false
+	if plan_schema_section(op: 13, ends: ends.as_slice())!=0: return false
+	if plan_schema_section(op: 14, ends: ends.as_slice())!=0x900000003: return false
+	if plan_schema_section(op: 15, ends: ends.as_slice())!=0x100000000: return false
+	if plan_schema_section(op: 16, ends: ends.as_slice())!=0x300000001: return false
+	if plan_schema_section(op: 17, ends: ends.as_slice())!=0: return false
+	for n in 0..<9:
+		let size=plan_schema_assemble(ids: b"a", source: b"bc", methods: b"def", edit dst: text.as_mut_slice().take_mut(n))
+		if n<8 and size!=-1: return false
+		if n==8 and size!=8: return false
+	return base_compare(a: text.as_slice(), b: b"abcdef}\x0a")==0

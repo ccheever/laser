@@ -1,0 +1,36 @@
+// Source paths are OS bytes. Only text from a successful read is used.
+// The records owner selects the input id, fix, path and app pointer.
+@export_abi
+pub fn web_census_compiler(pass,id,msg,app,file,text: Slice[u8], read_ok: bool, line,col,stop: u32, edit name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return web_records_compiler_refusal(pass:,id:,msg:,app:,file:,bytes: text,read_ok:,line:,col:,stop:,edit name:,edit dst:)
+
+// Account diagnostics preserve their own id and message. Return the
+// relative path length or -4 for the same absent range as read_to_string.
+@export_abi
+pub fn web_census_account_location(app,file,text: Slice[u8], read_ok: bool, line,col,stop: u32, edit row: Slice[u64], edit name: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not read_ok or base_validate(text)!=as_u64(text.len): return -4
+	if not web_records_location(text:,line:,col:,last: line,stop:,edit dst: row): return -1
+	let first=web_records_path(app:,path: file,display: false)
+	if first<0: return web_records_key(path: file,windows: false,edit dst: name)
+	let begin=as_u32(first)
+	let end=web_records_path_end(path: file,begin:,display: false)
+	return web_records_key(path: file.tail(begin).take(end-begin),windows: false,edit dst: name)
+
+@export_abi
+pub fn web_census_active_message(site: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let start=web_census_put(edit dst:,pos: 0,s: b"Node ")
+	let pos=web_census_num(edit dst:,pos: start,n: site)
+	return web_census_put(edit dst:,pos:,s: b" is an active site inside a repeated region")
+
+@export_abi
+pub fn web_census_hatch_message(quoted,hosts: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(quoted)!=as_u64(quoted.len) or base_validate(hosts)!=as_u64(hosts.len): return -2
+	var pos=web_census_put(edit dst:,pos: 0,s: b"Hatch ")
+	pos=web_census_put(edit dst:,pos:,s: quoted)
+	pos=web_census_put(edit dst:,pos:,s: b" declares adapters for ")
+	pos=web_census_put(edit dst:,pos:,s: hosts)
+	return web_census_put(edit dst:,pos:,s: b"; the static web publisher has no web adapter")

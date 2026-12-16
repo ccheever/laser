@@ -20,6 +20,8 @@ def install(work,root,run):
     (tree/"target").mkdir(exist_ok=True)
     src=tree/'web/src'
     base=root/'web/src'
+    shutil.copyfile('../shared/adapter/plan_view.rs',src/'event_view.rs')
+    (src/'lib.rs').write_text((base/'lib.rs').read_text()+'\npub(crate) use events::event_view;\n')
     build_bindings(work,run)
     build=(root/'web/build.rs').read_text().replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}", env!("EVENT_LIB_DIR"));

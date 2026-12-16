@@ -1,6 +1,5 @@
 use exact_auth_oauth::{AccountSnapshot, AccountState, AuthOutcome};
 use exact_plan::{FieldsId, Plan, TypesId, Value};
-use std::sync::OnceLock;
 
 pub(crate) fn tag(state: AccountState) -> u32 {
     match state {
@@ -11,11 +10,11 @@ pub(crate) fn tag(state: AccountState) -> u32 {
     }
 }
 pub fn state_name(state: AccountState) -> &'static str {
-    static LABELS: [OnceLock<String>; 4] = [const { OnceLock::new() }; 4];
+    static LABELS: &[&str] = &include!(concat!(env!("AD_ABI"), "/labels.rs"));
     let mut buf = [0; 11];
     let n = ad_bindings::ad_state_name(tag(state), &mut buf).unwrap();
     let text = std::str::from_utf8(&buf[..n as usize]).unwrap();
-    let loan = LABELS[tag(state) as usize].get_or_init(|| text.to_owned());
+    let loan = LABELS[n as usize];
     assert_eq!(loan, text);
     loan
 }

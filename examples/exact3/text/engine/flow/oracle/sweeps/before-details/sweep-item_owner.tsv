@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+item_owner.lsrk	20	1	not	(removed)	refused	4	if not te_items_collect(edit bytes:, edit rows:, cells:, edit map:, edit state:, text:, source:, style:, limit:, virtual_edge:): return false
+item_owner.lsrk	25	1	state.state!=1	false	refused	3	if state.state!=1: return -1
+item_owner.lsrk	28	1	not te_atomic_add(edit cells:, cell:)	true	refused	3	if not te_atomic_add(edit cells:, cell:): return -1
+item_owner.lsrk	28	1	not	(removed)	refused	4	if not te_atomic_add(edit cells:, cell:): return -1
+item_owner.lsrk	37	1	not	(removed)	refused	4	if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item:, limit:): return false
+item_owner.lsrk	37	1	not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item:, limit:)	true	refused	4	if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item:, limit:): return false
+item_owner.lsrk	37	1	false	true	refused	4	if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item:, limit:): return false
+item_owner.lsrk	47	1	!=	==	refused	1	if state.state!=1: return -1
+item_owner.lsrk	47	1	state.state!=1	false	refused	3	if state.state!=1: return -1
+item_owner.lsrk	64	1	!=	==	refused	2	if state.state!=1 or at>=rows.len: return 0xffffffff
+item_owner.lsrk	64	1	state.state!=1 or at>=rows.len	false	refused	4	if state.state!=1 or at>=rows.len: return 0xffffffff
+item_owner.lsrk	64	1	>=	>	refused	3	if state.state!=1 or at>=rows.len: return 0xffffffff
+item_owner.lsrk	69	1	state.state!=1 or state.releases!=arena	false	refused	4	if state.state!=1 or state.releases!=arena: return -1
+item_owner.lsrk	69	1	or	and	refused	4	if state.state!=1 or state.releases!=arena: return -1
+item_owner.lsrk	74	1	not	(removed)	refused	2	if not te_retire_page(edit rows: pages, id: full, count: rows.len-full*256, last: true): return 0
+item_owner.lsrk	74	1	not te_retire_page(edit rows: pages, id: full, count: rows.len-full*256, last: true)	false	refused	4	if not te_retire_page(edit rows: pages, id: full, count: rows.len-full*256, last: true): return 0
+item_owner.lsrk	77	1	result>0	false	refused	4	if result>0: state.state=3
+item_owner.lsrk	91	1	>=	>	refused	1	if drain.stage!=1 or head.next>=pages.len: return false
+item_owner.lsrk	91	1	drain.stage!=1 or head.next>=pages.len	true	refused	4	if drain.stage!=1 or head.next>=pages.len: return false
+item_owner.lsrk	91	1	or	and	refused	4	if drain.stage!=1 or head.next>=pages.len: return false
+item_owner.lsrk	93	1	!=	==	refused	4	if entry.id!=id or entry.count!=count: return false
+item_owner.lsrk	93	1	entry.id!=id or entry.count!=count	false	refused	5	if entry.id!=id or entry.count!=count: return false
+item_owner.lsrk	93	1	false	true	refused	5	if entry.id!=id or entry.count!=count: return false
+item_owner.lsrk	94	1	te_retire_step(edit job: drain, edit fifo:)!=as_i64(id)	false	refused	4	if te_retire_step(edit job: drain, edit fifo:)!=as_i64(id): return false
+item_owner.lsrk	99	1	head.next!=pages.len	false	refused	4	if head.next!=pages.len: return false
+item_owner.lsrk	106	1	!=	==	refused	3	if state.state!=1 or at>=rows.len or dst.len!=10: return false
+item_owner.lsrk	106	1	or	and	refused	4	if state.state!=1 or at>=rows.len or dst.len!=10: return false
+item_owner.lsrk	106	1	state.state!=1 or at>=rows.len or dst.len!=10	true	refused	3	if state.state!=1 or at>=rows.len or dst.len!=10: return false
+item_owner.lsrk	106	1	>=	>	refused	3	if state.state!=1 or at>=rows.len or dst.len!=10: return false
+item_owner.lsrk	106	1	false	true	refused	3	if state.state!=1 or at>=rows.len or dst.len!=10: return false
+item_owner.lsrk	111	1	==	!=	refused	4	if row.kind==4:
+item_owner.lsrk	111	1	row.kind==4	false	refused	3	if row.kind==4:
+item_owner.lsrk	113	1	false	true	SURVIVED	4	if id>=cells.len: return false
+item_owner.lsrk	113	1	>=	>	SURVIVED	3	if id>=cells.len: return false
+item_owner.lsrk	116	1	==	!=	refused	4	if row.start==row.end: white=0
+item_owner.lsrk	117	1	white>5	true	refused	3	if white>5: return false
+item_owner.lsrk	117	1	false	true	refused	3	if white>5: return false
+item_owner.lsrk	117	1	white>5	false	refused	4	if white>5: return false
+item_owner.lsrk	128	1	true	false	refused	2	return true
+item_owner.lsrk	132	1	state.state!=1 or at>=rows.len	false	refused	3	if state.state!=1 or at>=rows.len: return 0xffffffff

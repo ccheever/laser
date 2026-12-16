@@ -44,3 +44,7 @@ settings_match.lsrk
 settings.lsrk
 settings_message.lsrk
 decode.lsrk
+report.lsrk
+load.lsrk
+owner.lsrk
+output.lsrk

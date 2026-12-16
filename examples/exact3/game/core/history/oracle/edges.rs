@@ -4,6 +4,13 @@ use exact_game_core::*;
 use signed::{Lopsided, Signed, Uneven};
 
 fn main() {
+    cap_cases();
+    let reason = Sim::new::<unread::Blind>((), 0, Identity::default()).err().unwrap();
+    assert_eq!(reason, SimError::DerivedReadsNothing { name: "Cache" });
+    print!("unread ");
+    for byte in reason.to_string().bytes() { print!("{byte:02x}"); }
+    println!();
+    changes();
     for bits in [0xffc0_0000, 0x7f80_0001, 0x8000_0000, 0, 0xbf80_0000, 0x3f80_0000,
                  0xff80_0000, 0x7f80_0000, 1, 0x8000_0001, 0xff7f_ffff] {
         let mut sim = Sim::new::<Signed>(1.0, 1, Identity::default()).unwrap();

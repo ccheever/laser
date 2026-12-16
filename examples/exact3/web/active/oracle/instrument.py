@@ -17,7 +17,17 @@ def instrument(d, module, prefix=''):
         if value is not None:
             body=body.replace('{\n','{\n        if crate::substituted("'+name+'") {return Ok('+value+');}\n',1)
         at=body.rindex(')?;')+3
-        return body[:at]+'\n        crate::observed("'+name+'");'+body[at:]
+        probe='\n        crate::observed("'+name+'");'
+        # A real FFI call followed by an ignored result also has a trace.
+        # Change valid return data after the call in the challenge build.
+        damage={'web_active_auth_lower':'if out_ret>0 { outrows[3]=outrows[5]; }',
+                'web_active_auth_declared':'out_ret=!out_ret;',
+                'web_active_auth_refusal':'out_ret=0;'}
+        for item in ['auth_factory','auth_seen','auth_reply_fields','account_script','auth_runtime']:
+            damage['web_active_'+item]='if out_ret>0 && dst[0].is_ascii() { dst[0]^=1; }'
+        if name in damage:
+            probe+='\n        if crate::substituted("'+name+'") { '+damage[name]+' }'
+        return body[:at]+probe+body[at:]
     src=re.sub(pattern,replace,src,flags=re.S)
     if not prefix:
         src+='\n'+Path('oracle/calls.rs').read_text()

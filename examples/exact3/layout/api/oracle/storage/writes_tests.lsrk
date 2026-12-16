@@ -1,0 +1,59 @@
+fn la_write_epoch(operation: u32, capture: u64, edit m: Slice[u64], edit h: Slice[u64], edit removed: Slice[u64], edit state: Slice[u64]) -> u32:
+	if state.len!=2 or state[1]!=as_u64(operation) or h.len!=2 or removed.len!=1: return 0
+	if not la_simple_tree_set_epoch(edit m:, key: la_tree_unpack(state[0]), epoch: capture): return 0
+	state[1]=state[1]+1
+	return 1
+
+fn la_write_skip(operation: u32, capture: u64, edit m: Slice[u64], edit h: Slice[u64], edit removed: Slice[u64], edit state: Slice[u64]) -> u32:
+	return 1
+
+// One turn spans two scheduler calls. An edit arriving behind that
+// snapshot must wait, even though its FIFO slot is already free.
+pub fn test_la_write_consumer() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 2]=fixed_new()
+	var removed: FixedArray[u64, 1]=fixed_new()
+	var state: FixedArray[u64, 2]=fixed_new()
+	var row: FixedArray[u64, 56]=fixed_new()
+	var fifo: FixedArray[u32, 65]=fixed_new()
+	var rows: Arena[LaQueuedWrite]=arena_new(0)
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 37): return false
+	var key=la_slot_key(identity: 37, turn: 0, index: 0, generation: 0)
+	if not la_slot_insert(edit m: m.as_mut_slice(), edit row: row.as_mut_slice(), edit key:): return false
+	let node=LaNodeKey(index: key.index, generation: key.generation)
+	state[0]=la_tree_pack(node)
+	var job=la_layout_job_new(session: 55, generation: 7, tree: 8, arena: 9)
+	let owner=la_write_owner(session: job.session, generation: job.generation, tree: job.tree, identity: m[4])
+	if not la_layout_job_start(edit job:): return false
+	job.cancellations=2
+	for i in 0..<66:
+		let id=la_write_save(owner:, edit rows:, operation: i, capture: 0x500000000+as_u64(i))
+		if id!=i: return false
+		let disposition=la_layout_job_write(edit job:, edit fifo: fifo.as_mut_slice(), writable: true, handle: id)
+		if i<65 and disposition!=LA_WRITE_DISPOSITION_QUEUED: return false
+		if i==65 and disposition!=LA_JOB_MORE: return false
+	if not la_layout_job_cancel(edit job:) or not la_layout_job_start(edit job:): return false
+	if job.left!=65 or not job.batch: return false
+	for pass in 0..<3:
+		if pass==1:
+			if la_layout_job_write(edit job:, edit fifo: fifo.as_mut_slice(), writable: true, handle: 65)!=LA_WRITE_DISPOSITION_QUEUED: return false
+			if job.left!=1 or job.queued_writes!=2: return false
+		if pass==2:
+			if job.queued_writes!=1 or job.left!=0 or state[1]!=65 or m[0]!=1: return false
+			if not la_layout_job_cancel(edit job:) or not la_layout_job_start(edit job:): return false
+		let plan=la_job_apply_writes(edit job:, removed: 0)
+		if plan.begin_turn!=(pass!=1) or plan.forget.count!=0: return false
+		if plan.begin_turn and not la_tree_mutations_begin_turn(edit m: m.as_mut_slice()): return false
+		if pass==0 and plan.edits!=64: return false
+		if pass!=0 and plan.edits!=1: return false
+		for i in 0..<plan.edits:
+			let at=la_job_write_index(head: job.write_head, offset: i, capacity: fifo.len)
+			let id=fifo[at]
+			var result: u32=0
+			if not la_write_with(owner:, edit rows:, id:, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit removed: removed.as_mut_slice(), edit state: state.as_mut_slice(), edit result:, apply: la_write_epoch): return false
+			if result!=1 or la_layout_tree_epoch(m: m.as_slice(), node:)!=0x500000000+as_u64(id): return false
+			if la_write_live(owner:, rows:, id:): return false
+		let done=la_job_writes_applied(edit job:, edit fifo: fifo.as_mut_slice(), count: plan.edits, pending_removed: 0)
+		if done!=(pass!=0): return false
+	return m[0]==2 and state[1]==66 and job.queued_writes==0 and not job.applying

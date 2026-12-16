@@ -20,33 +20,46 @@ pub fn ibx_local_op(op, text: Slice[u8], known, options: bool) -> u32:
 	if base_compare(a: text, b: b"{}")!=0: return 4
 	return 6
 
-// Header = last issued and live count. A zero row is reusable.
-// Never advance the serial on storage refusal or an unknown completion.
-// Return the slot to lend the corresponding opaque shape handle.
+// Serial zero is a real request after unchecked Rust overflow. Occupancy
+// is independent of the id. A second insertion of a live key replaces
+// the opaque value in the same slot, just like BTreeMap::insert.
+pub record IbxPending:
+	id: u64
+	live: u32
+
 @export_abi
-pub fn ibx_local_ticket(edit ids: Slice[u64], complete: bool, id: u64) -> u32:
+pub fn ibx_local_ticket(edit ids: Slice[u64], edit rows: Slice[IbxPending], complete, wrap: bool, id: u64) -> u32:
 	facets no_gc, fuel
-	if ids.len<2 or (complete and id==0): return 4294967295
-	for slot in 2..<ids.len:
-		if complete:
-			if ids[slot]==id:
-				ids[slot]=0
-				ids[1]-=1
-				return slot-2
+	if ids.len!=2: return 4294967295
+	var key=id
+	if not complete:
+		if ids[0]==18446744073709551615:
+			if not wrap: return 4294967294
+			key=0
+		else: key=ids[0]+1
+	var vacant=rows.len
+	for slot in 0..<rows.len:
+		let row=rows[slot]
+		if row.live==0:
+			if vacant==rows.len: vacant=slot
 		else:
-			if ids[slot]==0:
-				if ids[0]==18446744073709551615: return 4294967294
-				ids[0]+=1
-				ids[1]+=1
-				ids[slot]=ids[0]
-				return slot-2
+			if row.id==key:
+				if complete:
+					rows[slot]=IbxPending(id: 0,live: 0)
+					ids[1]-=1
+				else: ids[0]=key
+				return slot
 	if complete: return 4294967295
-	return 4294967293
+	if vacant==rows.len: return 4294967293
+	ids[0]=key
+	ids[1]+=1
+	rows[vacant]=IbxPending(id: key,live: 1)
+	return vacant
 
 @export_abi
 pub fn ibx_local_reply(id: u64, ok: bool, text: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if id==0 or base_validate(text)!=as_u64(text.len): return 0
+	if base_validate(text)!=as_u64(text.len): return 0
 	var digits: FixedArray[u8,20]=fixed_new()
 	let first=ibx_index(index: id,edit buf: digits.as_mut_slice())
 	let n=20-first

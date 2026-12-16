@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/android/surface/src/lib.rs,61,src,adapter,2,surface.lsrk,InTree registry in K. JNI_OnLoad jni_on_load android_window api_level and open_aaudio_stream remain Android adapters. Host checks only the table.

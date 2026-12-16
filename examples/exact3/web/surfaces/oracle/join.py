@@ -13,7 +13,9 @@ def join(d):
     sanitize=(web/'sanitize/sanitize.lsrk').read_text()
     deps=[(web/'chunks/chunk_policy.lsrk').read_text(),
           sanitize[sanitize.index('fn web_sanitize_append'):sanitize.index('// Preserve malformed input precedence')]]
-    sources=[p.read_text() for p in sorted(P('.').glob('*.lsrk'))]
+    paths=[P(line) for line in P('order').read_text().splitlines()]
+    assert set(paths)==set(P('.').glob('*.lsrk'))|{P('linked/private.lsrk')}
+    sources=[p.read_text() for p in paths]
     imports='''from "types.lsrk" import WebChunkCapabilities, WebSpan, WebStreamingHeadConfig, WebStreamingHeadOutput
 from "text.lsrk" import base_validate, base_scalar, base_whitespace, base_compare, base_find, base_encode_scalar
 from "ascii.lsrk" import base_ascii_eq

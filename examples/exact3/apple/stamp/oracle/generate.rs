@@ -15,6 +15,7 @@ include!(env!("AST_READERS"));
 include!("build_errors.rs");
 include!("audit.rs");
 fn main() {
+    sparse::check();
     let panics = build_errors();
     let host = rust::host_manifest::HostPackManifest::default_for(rust::SdkTarget::Device);
     let other = adapted::host_manifest::HostPackManifest::default_for(adapted::SdkTarget::Device);
@@ -194,6 +195,41 @@ fn main() {
         let mut ids = vec![0; expected.len()];
         assert!(ast::ast_sort(&raw_names, &ends, &mut ids, &mut vec![0; expected.len()]).unwrap());
         compare!("sort", (&raw_names, &ends), expected, ids);
+        ids.fill(u32::MAX);
+        assert!(
+            ast::ast_sort_paths(&raw_names, &ends, &mut ids, &mut vec![0; expected.len()]).unwrap()
+        );
+        compare!("sort_paths", (&raw_names, &ends), expected, ids);
+        let sizes = [u64::MAX - (r as u64), (i % 65536) as u64, (i % 3) as u64];
+        compare!(
+            "sizes",
+            sizes,
+            sizes.iter().copied().sum::<u64>(),
+            ast::ast_sizes(&sizes).unwrap()
+        );
+        use exact_schema::PropId;
+        let id = (i / 4) as u16;
+        let prop = exact_plan::BindingKind::Prop as u8;
+        let kind = prop ^ (i & 1) as u8;
+        let [lo, hi] = id.to_le_bytes();
+        let binding_rows = [prop ^ 1, 77, 0, kind, lo, hi];
+        let bindings = &binding_rows[if i & 2 == 0 { 3 } else { 0 }..];
+        let need = kind == prop
+            && matches!(
+                PropId::from_wire(id),
+                Some(
+                    PropId::ReorderFor
+                        | PropId::ReorderGroup
+                        | PropId::TransformDragFor
+                        | PropId::HeightDragFor
+                )
+            );
+        compare!(
+            "bridge",
+            bindings,
+            need,
+            ast::ast_bridge(&[], &[], bindings).unwrap()
+        );
         pair!("id", plist, validate_bundle_id, s);
         pair!("version", plist, validate_apple_version, "Version", s);
         compare!(
@@ -527,6 +563,6 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"seed":format!("{SEED:#x}"),"comparisons":counts,"build_panics":panics,"depth_cases":deep,"privacy":privacy})
+        json!({"sparse_files":[16383,16384,16385],"seed":format!("{SEED:#x}"),"comparisons":counts,"build_panics":panics,"depth_cases":deep,"privacy":privacy})
     );
 }

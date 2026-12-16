@@ -1,0 +1,121 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": [
+    "Darwin",
+    "arm64"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": [
+    59,
+    78
+  ],
+  "replay": {
+    "tests": 61,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 61,
+    "wasm_lean": [
+      601,
+      634
+    ],
+    "traces": 472,
+    "requests": 472
+  },
+  "controls": {
+    "skipped": [
+      1,
+      2,
+      3
+    ],
+    "replaced": [
+      1,
+      2,
+      3
+    ]
+  },
+  "sha256": "e8eb6b16dcd1b86e2ccc49b6591cc5381545efaef1b2cf3b8d1d0fe7af1fc1a4",
+  "commands": [
+    {
+      "command": "$LASER build unit.lsrk --release --lean --emit-abi abi --static-lib libdriver.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name runtime_bridge bridge.rs -L native=. -lstatic=driver -o $FLOW/libdriver_real.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --manifest-path $FLOW/gpu/Cargo.toml --offline --locked --release -p exact-gpu-vulkan --features surface-tests,runtime-creation --test gv_instance --message-format=json-render-diagnostics -- --extern runtime_bridge=$FLOW/libdriver_real.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/0f91d34c4b093b9c/out/gv_instance-0f91d34c4b093b9c --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name runtime_bridge bridge.rs -L native=. -lstatic=driver -o $FLOW/libdriver_skip.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --manifest-path $FLOW/gpu/Cargo.toml --offline --locked --release -p exact-gpu-vulkan --features surface-tests,runtime-creation --test gv_instance --message-format=json-render-diagnostics -- --extern runtime_bridge=$FLOW/libdriver_skip.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/6c5f94b25b2e1923/out/gv_instance-6c5f94b25b2e1923 --test-threads=1",
+      "exit": 101,
+      "fault_at": 1
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/6c5f94b25b2e1923/out/gv_instance-6c5f94b25b2e1923 --test-threads=1",
+      "exit": 101,
+      "fault_at": 2
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/6c5f94b25b2e1923/out/gv_instance-6c5f94b25b2e1923 --test-threads=1",
+      "exit": 101,
+      "fault_at": 3
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name runtime_bridge bridge.rs -L native=. -lstatic=driver -o $FLOW/libdriver_replace.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --manifest-path $FLOW/gpu/Cargo.toml --offline --locked --release -p exact-gpu-vulkan --features surface-tests,runtime-creation --test gv_instance --message-format=json-render-diagnostics -- --extern runtime_bridge=$FLOW/libdriver_replace.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ca7a21d61df814f0/out/gv_instance-ca7a21d61df814f0 --test-threads=1",
+      "exit": 101,
+      "fault_at": 1
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ca7a21d61df814f0/out/gv_instance-ca7a21d61df814f0 --test-threads=1",
+      "exit": 101,
+      "fault_at": 2
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ca7a21d61df814f0/out/gv_instance-ca7a21d61df814f0 --test-threads=1",
+      "exit": 101,
+      "fault_at": 3
+    },
+    {
+      "command": "$LASER test replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build replay.lsrk --release --target=wasm32 --lean",
+      "exit": 0
+    },
+    {
+      "command": "node wasm.cjs replay.wasm",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    }
+  ]
+}

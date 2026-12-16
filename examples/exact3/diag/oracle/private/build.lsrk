@@ -8,8 +8,30 @@ fn dg_table_ok(table: Slice[u8]) -> bool:
 	let root=dg_import(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s: table, edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice())
 	return dg_rows(edit t: t.as_mut_slice(), b: b.as_slice(), root:)!=0
 
+// A corrupt internal node is unreachable via typed input. Check the
+// second validation boundary by changing the arena after decoding.
+fn dg_damaged_shape() -> bool:
+	facets no_gc, fuel
+	let table=b"budget.ids=1\n[[diagnostic]]\nid='a.0'\nclass='finding'\nseverity='warning'\nlayer='x'\ntitle='x'\nrule='x'"
+	var t: FixedArray[u64,512]=fixed_new()
+	var b: FixedArray[u8,512]=fixed_new()
+	var p=dg_state()
+	var events: FixedArray[u32,512]=fixed_new()
+	var raw: FixedArray[u8,256]=fixed_new()
+	let root=dg_import(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), s: table, edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice())
+	let list=dg_rows(edit t: t.as_mut_slice(), b: b.as_slice(), root:)
+	if list==0: return false
+	let row=dg_first(t: t.as_slice(), n: list)
+	let id=dg_get(t: t.as_slice(), b: b.as_slice(), n: row, key: b"id")
+	t[id]=2
+	if dg_shape(edit t: t.as_mut_slice(), b: b.as_slice(), root:)!=0: return false
+	t[id]=1
+	if dg_append(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), n: root, key: b"extra", kind: 2, val: 1)==0: return false
+	return dg_shape(edit t: t.as_mut_slice(), b: b.as_slice(), root:)==0
+
 pub fn test_dg_table_rules() -> bool:
 	facets no_gc, fuel
+	if not dg_damaged_shape(): return false
 	if dg_table_ok(b"extra=1\nbudget.ids=1\ndiagnostic=[]"): return false
 	if dg_table_ok(b"budget.ids=-1\ndiagnostic=[]"): return false
 	if dg_table_ok(b"budget.ids='1'\ndiagnostic=[]"): return false

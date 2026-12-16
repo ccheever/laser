@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+variants.lsrk	7	1	!=	==	refused	7	if events.len%3!=0 or links.len!=events.len/3: return GM_NONE
+variants.lsrk	7	1	events.len%3!=0 or links.len!=events.len/3	true	refused	7	if events.len%3!=0 or links.len!=events.len/3: return GM_NONE
+variants.lsrk	8	1	<	<=	refused	0	for i in 0..<links.len:
+variants.lsrk	12	1	<	<=	refused	6	if kind<2: continue
+variants.lsrk	12	1	kind<2	true	refused	6	if kind<2: continue
+variants.lsrk	13	1	kind>3	false	refused	7	if kind>3: return GM_NONE
+variants.lsrk	15	1	j>0	false	refused	6	while j>0:
+variants.lsrk	18	1	!=	==	refused	6	if events[q]>1 or events[q+1]!=events[p+1] or events[q+2]!=events[p+2]: continue
+variants.lsrk	18	1	events[q]>1 or events[q+1]!=events[p+1] or events[q+2]!=events[p+2]	true	refused	6	if events[q]>1 or events[q+1]!=events[p+1] or events[q+2]!=events[p+2]: continue
+variants.lsrk	18	1	events[q]>1 or events[q+1]!=events[p+1] or events[q+2]!=events[p+2]	false	refused	7	if events[q]>1 or events[q+1]!=events[p+1] or events[q+2]!=events[p+2]: continue
+variants.lsrk	18	1	!=	==	refused	7	if events[q]>1 or events[q+1]!=events[p+1] or events[q+2]!=events[p+2]: continue
+variants.lsrk	19	1	events[q]==0	true	refused	7	if events[q]==0: links[i]=j
+variants.lsrk	32	1	sources.len%32!=0 or hashes.len%32!=0 or hashes.len/32!=links.len	false	refused	6	if sources.len%32!=0 or hashes.len%32!=0 or hashes.len/32!=links.len: return GB_INVALID_PLAN
+variants.lsrk	32	1	sources.len%32!=0 or hashes.len%32!=0 or hashes.len/32!=links.len	true	refused	6	if sources.len%32!=0 or hashes.len%32!=0 or hashes.len/32!=links.len: return GB_INVALID_PLAN
+variants.lsrk	34	1	<	<=	refused	7	if jobs.len/2<count+links.len: return GB_INVALID_PLAN
+variants.lsrk	38	1	==	!=	refused	7	if origin==GM_NONE: continue
+variants.lsrk	39	1	>=	>	refused	7	if origin>=i: return GB_INVALID_PLAN
+variants.lsrk	42	1	<	<=	refused	0	for s in 0..<count:
+variants.lsrk	46	1	k==GM_NONE or not sources.eq_at(s*32,hashes.tail(k*32).take(32))	false	refused	7	if k==GM_NONE or not sources.eq_at(s*32,hashes.tail(k*32).take(32)): continue
+variants.lsrk	46	1	not	(removed)	refused	6	if k==GM_NONE or not sources.eq_at(s*32,hashes.tail(k*32).take(32)): continue
+variants.lsrk	46	1	or	and	refused	7	if k==GM_NONE or not sources.eq_at(s*32,hashes.tail(k*32).take(32)): continue
+variants.lsrk	47	1	left==0	false	refused	6	if left==0: return GB_INVALID_PLAN
+variants.lsrk	47	1	==	!=	refused	7	if left==0: return GB_INVALID_PLAN
+variants.lsrk	51	1	pos>start	false	refused	7	while pos>start:
+variants.lsrk	54	1	==	!=	refused	6	if cmp==0: break
+variants.lsrk	54	1	cmp==0	true	refused	6	if cmp==0: break
+variants.lsrk	56	1	cmp==1	true	refused	6	if cmp==1:
+variants.lsrk	56	1	==	!=	refused	7	if cmp==1:
+variants.lsrk	56	1	cmp==1	false	refused	7	if cmp==1:
+variants.lsrk	59	1	not	(removed)	refused	7	if not replace:
+variants.lsrk	61	1	>	>=	refused	7	while j>pos:
+variants.lsrk	66	1	used==start	true	refused	6	if used==start:
+variants.lsrk	66	1	used==start	false	refused	6	if used==start:
+variants.lsrk	66	1	==	!=	refused	6	if used==start:
+variants.lsrk	69	1	<	<=	refused	0	for i in start..<used:
+variants.lsrk	76	1	dst.len!=32	true	refused	6	if dst.len!=32: return false
+variants.lsrk	76	1	dst.len!=32	false	refused	6	if dst.len!=32: return false
+variants.lsrk	79	1	or	and	refused	7	if r.err!=0 or r.p!=bytes.len: return false
+variants.lsrk	79	1	r.err!=0 or r.p!=bytes.len	false	refused	6	if r.err!=0 or r.p!=bytes.len: return false
+variants.lsrk	79	1	!=	==	refused	7	if r.err!=0 or r.p!=bytes.len: return false

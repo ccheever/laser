@@ -52,6 +52,20 @@ fn generated() {
     let mut events = vec![0u32; 8192];
     let mut raw = vec![0u8; 4096];
     let mut dst = vec![0u8; 8192];
+    let floats = [
+        0.0f64,
+        -0.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::from_bits(0x7ff8_0000_0000_9876),
+        f64::from_bits(1),
+    ];
+    for x in floats {
+        let bits = x.to_bits();
+        let n = k::pt_typed(&[0, 1 << 32, 8, bits], b"x", &mut nodes, &mut dst).unwrap();
+        assert_eq!(n, 0);
+        assert_eq!(nodes[34], bits, "typed metadata changed input bits");
+    }
     let mut counts = [0usize; 9];
     for i in 0..1_000_000 {
         let mut file = format!(
@@ -107,6 +121,12 @@ fn generated() {
                 "[".repeat(i % 12 + 1),
                 "]".repeat(i % 12 + 1)
             ),
+            13 => format!("ceiling={i}\ngrow=[[2,2001-02-03],[2,'2001-02-03']]"),
+            14 => format!("ceiling={i}\ngrow=[[2,12:34:56.0700],[2,'12:34:56.07']]"),
+            15 => format!("ceiling={i}\ngrow=[[2,2000-02-03 20:12:36Z],[2,2000-02-03T20:12:36z]]"),
+            16 => {
+                format!("ceiling={i}\ngrow=[[2,2000-02-03T20:12:36-05:30],[2,2000-02-03T20:12:36]]")
+            }
             _ => format!("ceiling={i} # note"),
         };
         let old = format!(
@@ -168,7 +188,64 @@ fn generated() {
                 panic!("{i} op {op} {before:?} {after:?} {message:?} {ret:?} {files:?}: K {status} {:?}, Rust {expected} {bytes:?}",String::from_utf8_lossy(&dst[..n]));
             }
         };
-        let typed: toml::Table = row.parse().unwrap();
+        let probes = [
+            "0x",
+            "01",
+            "1_",
+            "0o9",
+            "0b2",
+            "9999999999999999999999999",
+            "18446744073709551615",
+            "1e999",
+            "1.0e",
+            "nan.",
+            "2019-02-29",
+            "9999-12-12T99:99",
+            "[",
+            "[false, 0o]",
+            "{x=0x}",
+            "'missing",
+            "\"unterminated",
+            "\"\\q\"",
+            "\"\\uD800\"",
+            "\"a\x01b\"",
+            "trueX",
+            "?",
+            "\r",
+            "",
+            "1\nkey=2",
+            "1\n[[piece]]\npath=",
+            "1\n[broken",
+            "1\n# \x03",
+            "0.0",
+            "-0.0",
+            "inf",
+            "-inf",
+            "nan",
+            "5e-324",
+        ];
+        let bad = probes[i % probes.len()];
+        let pad = ["", " ", "\t", "\u{2009}", "\u{00a0}"][i % 5];
+        let mut malformed = format!("[[piece]]\npath{pad}={pad}'{path}'\nkey={bad}\n");
+        if i % 7 == 0 {
+            malformed = malformed.replace('\n', "\r\n");
+        }
+        if i % 11 == 0 {
+            malformed += "[[piece]]\npath='other'\n";
+        }
+        compare(
+            1,
+            "",
+            &malformed,
+            "",
+            "",
+            reference::validate(&malformed).map(|_| String::new()),
+        );
+        let mut typed: toml::Table = row.parse().unwrap();
+        typed.insert(
+            "float_metadata".to_owned(),
+            toml::Value::Float(floats[i % floats.len()]),
+        );
         let answer = reference::ceiling(typed.clone());
         assert_eq!(adapter::ceiling(typed), answer, "typed table {i} {row}");
         let single = answer
@@ -237,7 +314,8 @@ fn generated() {
             *n += 1;
         }
     }
-    println!("{} typed ceiling comparisons matched",counts[2]);
+    println!("{} TOML diagnostic comparisons matched", counts[2]);
+    println!("{} typed ceiling comparisons matched", counts[2]);
     for (label, n) in [
         "is_counted",
         "source_lines",

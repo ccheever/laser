@@ -17,6 +17,21 @@ def install(src, orig, adapter):
     shutil.copyfile(adapter/'wire.rs',src/'k/wire.rs')
     lib=src/'lib.rs'
     lib.write_text(lib.read_text()+'\nmod k;\npub fn schema_wire(m:&ModuleSchema)->String { k::call(k::ms_schema_json,&m.ms_bytes()).unwrap() }\n')
+    lib.write_text(lib.read_text()+"""
+pub fn pinned_declaration(text: &str) -> Result<String,String> {
+    let value=k::call(|s,dst| {
+        let mut work=vec![0;s.len()];
+        let mut tape=vec![0;dst.len()];
+        k::ms_module_schema_from_toml(s,&mut work,&mut tape,dst)
+    },text.as_bytes())?;
+    let unit=k::lease(27,&value);
+    k::call(|s,dst| {
+        let mut work=vec![0;dst.len()];
+        let mut tape=vec![0;dst.len()];
+        k::ms_export_declaration_json(s,&mut work,&mut tape,dst)
+    },&unit.0)
+}
+""")
     android=src/'android.rs'
     tests=android.read_text().split('#[cfg(test)]',1)[1]
     android.write_text((adapter/'android.rs').read_text()+'\n#[cfg(test)]'+tests)
@@ -335,52 +350,15 @@ fn manifest_completion(app:&Path)->Result<Vec<u8>,String> {
     Ok(k::fields(&result).chunks_exact(2).map(|r|(r[0].clone(),r[1].clone())).collect())
 }'''))
     (src/'local/parse.rs').write_text('''use super::*;
-pub(super) type Uses=Vec<(String,Vec<(String,Option<String>)>)>;
 pub(super) type Defaults=Vec<(String,Vec<(String,String)>)>;
-pub(super) type Node=(ModuleSchema,Uses,Defaults);
-pub(super) fn read(text:&str,id:&str)->Result<Node,String>{
+pub(super) fn read(text:&str,id:&str)->Result<k::Lease,String>{
     let bytes=manifest_call(k::ms_parse_read,&(id,text).ms_bytes())?;
-    Ok(k::materialize(41,&bytes))
+    Ok(k::lease(41,&bytes))
 }
 ''')
     body=local.read_text()
-    body=body[:body.index('struct Workspace {')]+'''struct Workspace;
-''' +body[body.index('impl Workspace {'):]
-    body=replace(body,'visit','')
-    body=replace(body,'listed','')
-    a=body.index('        let manifest =',body.index('    fn read_inputs('))
-    b=body.index('        let root = ws.app.join',a)
-    body=body[:a]+'''        let manifest=fs::read(file).map_err(|e|e.to_string())?;
-        let mut nodes:Vec<parse::Node>=vec![];
-        let mut consulted=vec![];
-        let mut unit=loop {
-            let result=k::call(|s,dst|{
-                let mut work=vec![0;dst.len()];
-                let mut cache=vec![0;dst.len()];
-                k::ms_interface(s,&mut work,&mut cache,dst)
-            },&(app.to_str().ok_or("app path is not UTF-8")?,id,k::rows::Raw(&manifest),&nodes).ms_bytes());
-            match result {
-                Ok(value)=>{
-                    let (schema,origins,defaults):(ModuleSchema,Vec<(String,String)>,parse::Defaults)=k::materialize(42,&value);
-                    let defaults=defaults.into_iter().map(|(k,v)|(k,v.into_iter().map(|(p,value)|
-                        (p,k::materialize(48,&value))).collect())).collect();
-                    break Interface{schema,origins:origins.into_iter().collect(),defaults}
-                }
-                Err(request) if request.starts_with("read:")=>{
-                    let args=k::fields(&request[5..]);
-                    let dir=child(&child(&app,"modules")?,slug(&args[0])?)?;
-                    let file=child(&dir,"module.contract")?;
-                    assert_eq!(file,Path::new(&args[1]));
-                    let text=fs::read_to_string(&file).map_err(|e|format!("{}: {e}",file.display()))?;
-                    let node=parse::read(&text,&args[0]).map_err(|e|format!("{}: {e}",file.display()))?;
-                    consulted.push(args[1].clone());
-                    nodes.push(node);
-                }
-                Err(e)=>return Err(e)
-            }
-        };
-''' +body[b:]
-    local.write_text(body.replace('ws.app.join','app.join').replace('ws.consulted','consulted'))
+    body=body[:body.index('struct Workspace {')]+"struct Workspace;\n"+(adapter/'workspace.rs').read_text()+"\n"+body[body.index('/// Read and validate types and exports'):]
+    local.write_text(body)
     shutil.copyfile(adapter/'fs.rs',src/'local/host.rs')
     body=local.read_text()
     body=body[:body.index('fn child(')]+'''mod host;
@@ -406,11 +384,11 @@ pub fn mac_framework_alias(path:&Path)->Result<PathBuf,String> {
     let path=path.to_str().ok_or_else(||format!("{}: invalid versioned framework alias",path.display()))?;
     io_loop(|log|manifest_call(k::ms_mac_framework_alias,&(path,log).ms_bytes())).map(PathBuf::from)
 }
-fn add_sources(root:&Path,targets:&[Target],schema:&mut ModuleSchema,consulted:&mut Vec<String>)->Result<(),String>{
+fn add_sources(root:&Path,targets:&[Target],unit:&k::Lease,consulted:&mut Vec<String>)->Result<k::Lease,String>{
     let root=root.to_str().ok_or("non-UTF-8 provider file")?;
     let mut scans:Vec<(Target,Option<String>,Vec<String>)>=vec![];
     loop {
-        match manifest_call(k::ms_add_sources,&(&*schema,targets,&scans).ms_bytes()) {
+        match k::transfer(|s,d| k::ms_add_sources(s,&mut vec![0;d.len()],d),&(unit,targets,&scans).ms_bytes()) {
             Err(request) if request.starts_with("scan:")=>{
                 let target=Target::ALL[request[5..].parse::<usize>().unwrap()];
                 let result=io_loop(|log|manifest_call(k::ms_source_files,&(root,target,log).ms_bytes()))?;
@@ -426,16 +404,12 @@ fn add_sources(root:&Path,targets:&[Target],schema:&mut ModuleSchema,consulted:&
                 }
                 scans.push((target,(!error.is_empty()).then_some(error),files));
             }
-            Ok(value)=>{*schema=k::materialize(27,&value);return Ok(())}
+            Ok(value)=>return Ok(k::Lease(value)),
             Err(e)=>return Err(e)
         }
     }
 }
 ''' +body[body.index('struct Workspace;'):]
-    a=body.index('        if !targets.is_empty()')
-    b=body.index('        unit.schema.validate()',a)
-    body=body[:a]+'''        add_sources(&root,targets,&mut unit.schema,&mut consulted)?;
-''' +body[b:]
     body=replace(body,'load','''pub fn load(app:&Path,id:&str,target:Target)->Result<ModuleSchema,String>{
     let (unit,_)=Workspace::read_inputs(app,id,&[target])?;
     k::call(k::ms_load,&(&unit.schema,target).ms_bytes())?;
@@ -447,10 +421,8 @@ fn add_sources(root:&Path,targets:&[Target],schema:&mut ModuleSchema,consulted:&
         let mut work=vec![0;dst.len()];
         let mut tape=vec![0;dst.len()];
         k::ms_declaration(s,&mut work,&mut tape,dst)
-    },&(unit.schema,unit.origins,unit.defaults).ms_bytes())
+    },&(unit,).ms_bytes())
 }''')
-    body=body.replace("Ok((unit, consulted.into_iter().collect()))", """let paths=k::call(k::ms_inputs,&consulted.ms_bytes())?;
-        Ok((unit,k::fields(&paths).into_iter().map(PathBuf::from).collect()))""")
     local.write_text(body)
     body=release.read_text().split("fn implementation(")[0]
     release.write_text(body.replace("use sha2::{Digest, Sha256};","")+(adapter/'release.rs').read_text())

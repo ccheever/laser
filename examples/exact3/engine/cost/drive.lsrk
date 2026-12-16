@@ -1,3 +1,5 @@
+from "types.lsrk" import EcChange, EcDrain
+
 // The driver publishes a list of synchronous requests. Capitals open a
 // measured phase, '.' closes it. Only the drive owns a pending ticket.
 // o open, g GET list, d GET detail, m PATCH note, h PATCH refresh
@@ -184,3 +186,58 @@ pub fn ec_frame(left, right, index: u32, equal: bool, a, b: Slice[u8]) -> u32:
 	if index!=0 and (not equal or base_compare(a:, b:)!=0): return 2
 	if index==left: return 0
 	return 1
+
+// Borrow the Scene visit as data. The host supplies raw Side constants,
+// node ids and removal table numbers. K owns projection and truncation.
+fn ec_project(rows: Slice[EcChange], edit keys: Slice[u64]) -> bool:
+	facets fuel
+	if rows.len!=keys.len: return false
+	for i in 0..<rows.len:
+		let r=rows[i]
+		var tag: u64=0
+		if r.source==1:
+			tag=2
+			if r.by_node!=0: tag=1
+		if r.source==2:
+			tag=4
+			if r.table==0: tag=3
+		if r.source>2: return false
+		keys[i]=(tag<<32)|(r.key&0xffffffff)
+	return true
+
+// A full drain needs at most 64 pairs of publication counts. Consume
+// p/0 locally. Only apply, blocked take, acknowledge and capture cross
+// the ABI. A refused probe never publishes a second revision.
+@export_abi
+pub fn ec_drain(found, blocked: bool, bytes: u64, rows: Slice[EcChange], edit keys: Slice[u64], edit slots: Slice[u64], edit state: Slice[EcDrain], edit pubs: Slice[u32], edit ops: Slice[u8]) -> u32:
+	facets fuel
+	requires state.len==1 and pubs.len>=128 and ops.len>=4
+	var s=state[0]
+	if not ec_present(s.completed) or s.count>126: return EC_SHORT
+	if not ec_project(rows:, edit keys:): return EC_SHORT
+	let k=ec_changed(rows: keys, edit slots:)
+	if k==EC_SHORT: return EC_SHORT
+	var totals: FixedArray[u64, 3]=fixed_new()
+	totals[0]=s.bytes
+	totals[1]=s.changed
+	totals[2]=s.revisions
+	let action=ec_batch(found:, blocked:, probe: false, bytes:, changed: k, edit totals: totals.as_mut_slice())
+	var plan: FixedArray[u8, 6]=fixed_new()
+	let n=ec_publication(batch: action, edit ops: plan.as_mut_slice())
+	var written: u32=0
+	for i in 0..<n:
+		let op=plan[i]
+		if op==112 or op==48:
+			var value: u32=0
+			if op==112: value=k
+			pubs[s.count]=value
+			s.count+=1
+		else:
+			ops[written]=op
+			written+=1
+	s.bytes=totals[0]
+	s.changed=totals[1]
+	s.revisions=totals[2]
+	s.completed+=1
+	state[0]=s
+	return written

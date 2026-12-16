@@ -1,0 +1,40 @@
+from "style_tree.lsrk" import KsStyleOp, ks_style_op_set
+
+// The caller binds builder.ops to one batch and keeps the immutable
+// child and payload columns alive through the kernel's action replay.
+pub record CliStyleBatch:
+	first: u32
+	count: u32
+	children: u32
+
+pub fn cli_ops_begin(items: Arena[KsStyleOp], children: u32) -> CliStyleBatch:
+	return CliStyleBatch(first: items.len,count: 0,children:)
+
+pub fn cli_ops_push(edit items: Arena[KsStyleOp], edit batch: CliStyleBatch, op: KsStyleOp) -> bool:
+	facets no_gc
+	requires batch.first<=items.len
+	if batch.count!=items.len-batch.first or op.tag>4: return false
+	if op.first>batch.children or op.count>batch.children-op.first: return false
+	if op.tag!=3 and op.count!=0: return false
+	if not items.push(op): return false
+	batch.count+=1
+	return true
+
+pub fn cli_ops_last(items: Arena[KsStyleOp], batch: CliStyleBatch, id: u32) -> u32:
+	facets no_gc, fuel
+	requires batch.first<=items.len
+	requires batch.count<=items.len-batch.first
+	for i in 0..<batch.count:
+		let at=batch.first+(batch.count-1-i)
+		if items.at(at).id==id: return at
+	return 4294967295
+
+// The checked output prefix is the only one lent to ks_style_tree_apply.
+pub fn cli_ops_write(items: Arena[KsStyleOp], batch: CliStyleBatch, edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	requires batch.first<=items.len
+	requires batch.count<=items.len-batch.first
+	if batch.count>dst.len/8: return -1
+	for i in 0..<batch.count:
+		if not ks_style_op_set(edit ops: dst,at: i,op: items.at(batch.first+i)): return -2
+	return as_i64(batch.count*8)

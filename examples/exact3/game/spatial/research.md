@@ -514,3 +514,85 @@ restriction, missing freestanding Arena, open generic reader and full
 selection fuel limit reproduced. Live engine dependencies remain in
 the partial rows. See [the response](AUDIT-RESPONSE.md) for check details
 and [the evidence](evidence.json) for the measured counts.
+
+## Shared records and live calls on compiler update 7
+
+The reference run used the merged tree at e8e8008207 and compiler
+3214567e49a7c269f30b969994aa3e2fde1541a2. It gained two Lean approvals
+on both targets before any code change. All the old test commands name
+one file each. Each one runs a generated entry with actual tests.
+The additional contact test uses a real import and validates the version
+2 report, including the path, completion and status of every test.
+The whole module join repeats those tests. Evidence counts them once.
+
+### Changes by source file
+
+* query.rs now uses a generated SpaceContact row in its reusable hit
+  buffer. K orders the row loan in place with a heap and a total ordering
+  on raw distance bits, breaking ties by entity index. The first-hit
+  operation clips a box and reduces the hit in one call. It deliberately
+  uses numeric distance equality to reproduce Rust's handling of opposite
+  signs of zero. The next stretch is skipped only past the winner. Both
+  packed and live requests use the same point, normal and narrowing code.
+  Axis-aligned negative normals carry negative zero on the other axes.
+  Rust still iterates shared rounds, supplies borrowed member runs and
+  appends to caller-owned result lists.
+* index.rs replaces three Rust KeyMaps with three sorted loans of
+  SpaceBin. K searches, inserts, increments, decrements, removes, compares
+  and reads the occupied extremes. It requests a new slot before moving
+  any row on exhaustion. A shifted member now writes its reverse position
+  through K. The ordinal is computed in u64 and checked against the live
+  loan before narrowing. The engine still supplies typed marks, entries
+  and per-cell storage. A separate native comparison replayed the pinned
+  Axis, occupy and bounds routines for 100,000 generated transitions.
+  All 300,000 per-axis comparisons and all bounds matched.
+* lib.rs delegates tick gating, fault bit insertion, checkpoint selection,
+  restore precedence, invalidation and save actions to K. The test
+  driver keeps the engine key, type registration, downcasts, checkpoint
+  objects and World access. See NOTES.md for the precise core dependency.
+* tests/spatial/candidates.rs now replays all four cases. The original
+  test supplies pre-projection components for 270 indexed entities. K computes
+  shape distances from those rows and repeats all 200 candidate and full
+  scans. The debug crate reproduces the release trace on the two normal
+  cases. K also reaches the same first mismatch as each injected Rust
+  fault. Repeating a faulted trace without the fault fails as expected.
+
+The generated impact comparison exercised 100,000 combinations including
+both infinities, NaN, signed zeros and subnormals in each floating input.
+Computed NaNs compare by class. Contact order preserves the input bits.
+A single-binding default for each of contact order, first offer, impact,
+axis edit and capability selection failed the unmodified brute-scan test.
+The supplementary release layout assertion still fails. Stock Rust sees
+624 bytes after subtracting its axes against 672 expected. The new
+adapter first encounters the 24-byte backing vector against 112 expected
+for the former map. The debug suite exercises index behavior. No size
+assertion was removed or overridden.
+
+### Mutation results
+
+Run `MUTATION_SEED=3 python3 oracle/sweep.py contacts axis capability query oracle/caller`
+after the full check. The sample on those five files has 15 edits.
+Thirteen were rejected by behavior, including one distance overflow edit
+that initially survived the small sample. A hit point that stays finite
+when its distance overflows distinguishes that edit. A second witness
+isolates overflow of the point. One extra equals sign broke an exclusive
+range at parse time. The remaining edit has the same result on all
+reachable keys, as explained in mutation-survivors.tsv. No sample timed
+out. The previous seed 3 results for unchanged implementations stay at
+91ed8193ec878057442a32463ff2c33e4a7b57be.
+
+The paired offset-box smoke run on a loaded Darwin arm64 host produced
+the following raw nanosecond samples and checksum. Peak RSS for the
+combined process was 1,966,080 bytes. These timings include scheduling
+noise. The separate churn run used 848 retained bytes in the adapter
+and 2,240 in stock Rust, with zero warm allocations across 10,000 cycles
+and no remaining bytes after release on the measured thread.
+
+```
+offset-box,0,Rust,1444583,1083172401384368
+offset-box,0,K,7071458,1083172401384368
+offset-box,1,K,17039959,1083172401384368
+offset-box,1,Rust,1502333,1083172401384368
+offset-box,2,Rust,1499709,1083172401384368
+offset-box,2,K,2493125,1083172401384368
+```

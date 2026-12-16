@@ -19,14 +19,14 @@ the candidate and leaves its charge unknown.
 |---|---|---|
 | instant | cp_clocks_instant | Pure Gregorian range check |
 | TimeContext, epoch_at_zero, utc_offset, locale, time_zone, Default, from_host_facts | CpTimeContext and cp_time_context | Clock context owns epoch and offset bits and copied UTF-8. Session supplies host facts. |
-| LiveTimes, context, Default, Clone | empty prefix and cp_live_times_begin | Session retains one published context, sorted slots and text storage. |
-| LiveTimes::due, has_text | cp_live_times_due, cp_live_times_has_text | Borrow the published snapshot. |
-| LiveTimes::stage | cp_clocks_layout, cp_live_times_write, cp_clocks_prune, cp_live_times_stage_context and cp_clocks_advance | Clock candidate owns property changes, packed live node state, reservations, due times, ordered turn requests and cleanup. Core answers liveness and applies effects. |
+| LiveTimes, context, Default, Clone | CpLiveImage, CpLiveStore, cp_live_keep, cp_live_sizes, cp_live_lend | The session retains a handle to an immutable K snapshot. Clones share that handle. |
+| LiveTimes::due, has_text | cp_live_deadline, cp_session_live_text | Query the published snapshot. |
+| LiveTimes::stage | cp_clocks_layout, cp_live_times_write, cp_clocks_prune, cp_live_times_stage_context, cp_clocks_stage_stream and cp_clocks_advance | Clock candidate owns property changes, packed live node state, reservations, due times, ordered turn requests and cleanup. Core answers liveness and applies effects. |
 | FIRE_LIMIT, row_interval, virtual_frame, beat_after | CP_CLOCKS_FIRE_LIMIT, cp_clocks_interval, cp_clocks_virtual_frame, cp_clocks_beat_after | Pure arithmetic. Frame multiplication precedes division. |
 | TimerKey::{Str,Num,Bool}, from_value | cp_clocks_key | K validates values, normalizes zero and compares payloads. A staged key transfers with the update. |
-| TimerSlot, armed, current_key, next_ms, frame_base, frame_k, rearmed_live | CpTimerSlot fields in clock slot buffers | Clock owns phase and key. Session retains lowered gate and key program handles. |
-| TimerUpdate, init | CpTimerUpdate fields, cp_clocks_batch, cp_clocks_requests and cp_clocks_init | Lowering requests in declaration order. Install initial slots before boot gating. |
-| gate_step, apply | cp_clocks_eval, cp_gate_step, cp_clocks_apply | Eval supplies results in request order. Discard all pending updates on refusal. |
+| TimerSlot, armed, current_key, next_ms, frame_base, frame_k, rearmed_live | CpTimerWords, cp_timer_reset, cp_timer_adjust and cp_timer_read | Clock owns phase and key. Session retains lowered gate and key program handles. |
+| TimerUpdate, init | CpTimerEdit, cp_clocks_batch, cp_clocks_requests, cp_clocks_init and cp_clocks_boot_error | Lowering requests in declaration order. Install initial slots before boot gating. |
+| gate_step, apply | cp_run_resolve, cp_image_read, cp_clocks_eval, cp_gate_step, cp_clocks_apply, cp_timer_stage and cp_timer_publish | Eval supplies results in request order. Discard all pending updates on refusal. |
 | due | cp_clocks_due | Read armed finite slots in plan order, breaking ties by wait class then index. |
 | step, reschedule_live | cp_clocks_step, cp_clocks_invoke, cp_clocks_finish, cp_reschedule_live | Advance before action dispatch. Restore the change key even on refusal. Reconcile live phase only on success. |
 
@@ -37,9 +37,10 @@ and scene name tables. The adapter transports their requests and replies.
 
 Run `./check.sh` with RUST_TREE or EXACT3_BASE and the environment
 from PORTING.md. Use a fresh CARGO_TARGET_DIR when changing Exact3 pins.
-The static K build reads only the frozen schema, vendor snapshots and
-production fragments. Oracle and adapter builds use a disposable Rust
-workspace. The stock census has its own tree and Cargo target. Each
+The standalone build uses the shared schema, vendor snapshots, production
+fragments and the lead's shared modules and session owner generators.
+Use the full core-plan checkout so those modules are present. Oracle
+and adapter builds use a disposable Rust workspace. The stock census has its own tree and Cargo target. Each
 command has a timeout. The full check writes evidence.json and exits
 nonzero if either census fails.
 
@@ -72,25 +73,28 @@ Run `./check.sh mutations` for the additional sample of 40 mutations
 per implementation file with seed 41. The driver joins each mutated
 copy, builds it with Lean and checks the committed vectors and private
 tests. Each survivor needs an explanation in mutation-survivors.tsv.
-The main check separately requires 27 specific changes to fail
+Use file stems after mutations to resample just the changed files.
+The main check separately requires 33 specific changes to fail
 under laser test. The lead graph takes the production order from
 join.txt. See NOTES.md for buffer layouts and completion codes.
 
 ## Scope of the adapter
 
 The combined session is the persistent writer defined by PLAN.md.
-The adapter supplies Vec storage and dispatches requests against the
-Rust plan, evaluator, session, core and names. K sizes the working
-stores, owns their initialized prefixes, stages timer keys, validates
-and orders evaluation, sets and restores the invoke context, prunes
-dead slots, constructs text and controls effect order and completion.
-The adapter maps results to the existing Rust types and lends buffers
-for the duration of a call. It does not format dates or schedule work.
-Rust keeps the public context view and slot fields read by other files.
-External acceptance and the lifetime of the session remain with their
-respective owners. This is a replacement of the two assigned modules
-inside a Rust application, with no claim about the full K session.
+The shared K owners retain the live image and both timer images.
+The adapter supplies temporary Vec loans, a list of name page handles,
+and projections for Rust hooks. The clock adapter files are templates.
+oracle/owners.py installs the lead's snapshot, timer and Image bridges
+in a scratch copy. The compiled adapter has no Rust TimerUpdate vector
+or retained Rust slot words. The non-owner library imports Image and
+RunLink operations directly. The owner builds import the records and
+use the session generator for executable bodies as specified in PLAN.md.
 
-There are 970 production K lines excluding vendors, 1,076 Rust lines
-in oracle/*.rs including the benchmark and probes, and 551 lines in
-the two Rust adapters. The harness and adapters receive no port credit.
+Rust still provides the evaluator, typed Step vectors, ActionError
+Debug spelling, Scope read loan, session action dispatch, public context
+traits and Turn and Names calls. These keep both files partial.
+
+There are 1,017 production K lines excluding vendors, 1,216 Rust lines
+in oracle/*.rs including the benchmark and probes, and 709 lines in
+the five local Rust adapter templates. The 699 K test lines and all
+harness and bridge code receive no port credit.

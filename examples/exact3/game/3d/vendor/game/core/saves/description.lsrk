@@ -1,0 +1,60 @@
+// A preorder view of the game's typed declaration. Each parent is a
+// row index. GD_NONE starts a new shape. Variant rows use Data kind 17.
+// Build-time names, retired tags and capacities never enter the wire.
+pub record GcSavesDeclaration:
+	kind: u32
+	id: u64
+	count: u32
+	tag: u32
+	parent: u32
+
+// Translate one tree into the shared Data node layout. Only the root's
+// end and the parent links are needed by gd_shape_encode.
+fn gc_saves_tree(rows: Slice[GcSavesDeclaration], start: u32, edit nodes: Slice[u64]) -> u32:
+	requires start<rows.len
+	if rows[start].parent!=GD_NONE: return GD_NONE
+	var end=start
+	for i in start..<rows.len:
+		let row=rows[i]
+		if i!=start and row.parent==GD_NONE: break
+		if row.kind>17 or (i==start and row.kind==17): return GD_NONE
+		let k=i-start
+		if k>=nodes.len/8: return GD_NONE
+		let pos=k*8
+		nodes[pos]=as_u64(row.kind)
+		nodes[pos+1]=row.id
+		nodes[pos+2]=as_u64(row.count)
+		nodes[pos+3]=as_u64(row.tag)
+		if i!=start:
+			if row.parent<start or row.parent>=i: return GD_NONE
+			nodes[pos+6]=as_u64((row.parent-start)*8)
+		end=i+1
+	nodes[4]=as_u64((end-start)*8)
+	return end
+
+// Emit args, then columns and resources in declaration order. The
+// inspector supplies the content ids separately. Discard output on error.
+@export_abi
+pub fn gc_saves_description(hz: u32, chance: u64, content, ids: Slice[u64], columns: u32, rows: Slice[GcSavesDeclaration], edit nodes: Slice[u64], edit dst: Slice[u8]) -> u32:
+	if columns>ids.len or ids.len>=rows.len: return GD_NONE
+	var n=gd_put(edit dst:, at: 0, kind: 3, bits: as_u64(hz))
+	n=gd_put(edit dst:, at: n, kind: 4, bits: chance)
+	n=gd_len(edit dst:, at: n, size: as_u64(content.len))
+	for i in 0..<content.len:
+		n=gd_put(edit dst:, at: n, kind: 4, bits: content[i])
+	var start: u32=0
+	let limit=ids.len+1
+	for root in 0..<limit:
+		if start>=rows.len: return GD_NONE
+		let end=gc_saves_tree(rows:, start:, edit nodes:)
+		if end==GD_NONE: return GD_NONE
+		if root!=0: n=gd_put(edit dst:, at: n, kind: 4, bits: ids[root-1])
+		if n>dst.len: return GD_NONE
+		let size=gd_shape_encode(nodes:, root: 0, edit dst: dst.tail_mut(n))
+		if size==GD_NONE: return GD_NONE
+		n+=size
+		if root==0: n=gd_len(edit dst:, at: n, size: as_u64(columns))
+		if root==columns: n=gd_len(edit dst:, at: n, size: as_u64(ids.len-columns))
+		start=end
+	if start!=rows.len: return GD_NONE
+	return n

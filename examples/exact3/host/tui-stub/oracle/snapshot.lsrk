@@ -1,0 +1,48 @@
+pub fn test_tui_snapshot_order() -> bool:
+	facets fuel
+	var ends: FixedArray[u32, 3]=fixed_new()
+	ends[1]=2
+	ends[2]=7
+	var c: FixedArray[u32, 4]=fixed_new()
+	if tui_snapshot(ends: ends.as_slice().take(0),size: 0,edit cursor: c.as_mut_slice())!=0: return false
+	var start: u32=0
+	for i in 0..<3:
+		for j in 0..<6:
+			if tui_snapshot(ends: ends.as_slice(),size: 7,edit cursor: c.as_mut_slice())!=j+1: return false
+			if c[0]!=i or c[1]!=j+1 or c[2]!=start or c[3]!=ends[i]: return false
+		if tui_snapshot(ends: ends.as_slice(),size: 7,edit cursor: c.as_mut_slice())!=7: return false
+		if c[0]!=i+1 or c[1]!=0: return false
+		start=ends[i]
+	return tui_snapshot(ends: ends.as_slice(),size: 7,edit cursor: c.as_mut_slice())==0
+
+pub fn test_tui_snapshot_refusal() -> bool:
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=5
+	ends[1]=4
+	var c: FixedArray[u32, 5]=fixed_new()
+	if tui_snapshot(ends: ends.as_slice(),size: 5,edit cursor: c.as_mut_slice())!=0xffffffff: return false
+	if tui_snapshot(ends: ends.as_slice(),size: 5,edit cursor: c.as_mut_slice().take_mut(3))!=0xffffffff: return false
+	if tui_snapshot(ends: ends.as_slice(),size: 4,edit cursor: c.as_mut_slice().take_mut(4))!=0xffffffff: return false
+	c[0]=1
+	if tui_snapshot(ends: ends.as_slice(),size: 5,edit cursor: c.as_mut_slice().take_mut(4))!=0xffffffff: return false
+	c[0]=3
+	if tui_snapshot(ends: ends.as_slice(),size: 5,edit cursor: c.as_mut_slice().take_mut(4))!=0xffffffff: return false
+	c[0]=2
+	c[1]=1
+	if tui_snapshot(ends: ends.as_slice(),size: 5,edit cursor: c.as_mut_slice().take_mut(4))!=0xffffffff: return false
+	c[0]=0
+	c[1]=7
+	if tui_snapshot(ends: ends.as_slice(),size: 5,edit cursor: c.as_mut_slice().take_mut(4))!=0xffffffff: return false
+	return c[0]==0 and c[1]==7 and c[2]==0 and c[3]==0
+
+// Once the consumer has copied the borrowed name, it can clear the
+// projection. Atomic loads must not request or republish the name.
+pub fn test_tui_snapshot_consumed_name() -> bool:
+	var ends: FixedArray[u32, 1]=fixed_new()
+	ends[0]=6
+	var c: FixedArray[u32, 4]=fixed_new()
+	if tui_snapshot(ends: ends.as_slice(),size: 6,edit cursor: c.as_mut_slice())!=1: return false
+	if c[3]!=6: return false
+	c[3]=0
+	if tui_snapshot(ends: ends.as_slice(),size: 6,edit cursor: c.as_mut_slice())!=2: return false
+	return c[3]==0

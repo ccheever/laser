@@ -1,0 +1,305 @@
+// Keywords and policy lists from lex.rs and analysis.rs. Keep exact byte
+// comparisons even when two decoded spellings have the same length.
+const JA_ID: u32=256
+const JA_return: u32=257
+const JA_typeof: u32=258
+const JA_in: u32=259
+const JA_instanceof: u32=260
+const JA_case: u32=261
+const JA_throw: u32=262
+const JA_new: u32=263
+const JA_delete: u32=264
+const JA_void: u32=265
+const JA_else: u32=266
+const JA_do: u32=267
+const JA_of: u32=268
+const JA_await: u32=269
+const JA_yield: u32=270
+const JA_if: u32=271
+const JA_while: u32=272
+const JA_for: u32=273
+const JA_with: u32=274
+const JA_const: u32=275
+const JA_let: u32=276
+const JA_var: u32=277
+const JA_export: u32=278
+const JA_default: u32=279
+const JA_extends: u32=280
+const JA_import: u32=281
+const JA_meta: u32=282
+const JA_async: u32=283
+const JA_function: u32=284
+const JA_class: u32=285
+const JA_constructor: u32=286
+const JA_Function: u32=287
+const JA_eval: u32=288
+const JA_require: u32=289
+const JA_from: u32=290
+const JA_globalThis: u32=291
+const JA_Date: u32=292
+const JA_Math: u32=293
+const JA_setTimeout: u32=294
+const JA_now: u32=295
+const JA_parse: u32=296
+const JA_UTC: u32=297
+const JA_getRandomValues: u32=298
+const JA_randomUUID: u32=299
+const JA_window: u32=300
+const JA_document: u32=301
+const JA_process: u32=302
+const JA_global: u32=303
+const JA_self: u32=304
+const JA_top: u32=305
+const JA_parent: u32=306
+const JA_frames: u32=307
+const JA_opener: u32=308
+const JA_content: u32=309
+const JA_navigator: u32=310
+const JA_localStorage: u32=311
+const JA_setInterval: u32=312
+const JA_setImmediate: u32=313
+const JA_XMLHttpRequest: u32=314
+const JA_E: u32=315
+const JA_LN10: u32=316
+const JA_LN2: u32=317
+const JA_LOG2E: u32=318
+const JA_LOG10E: u32=319
+const JA_PI: u32=320
+const JA_SQRT1_2: u32=321
+const JA_SQRT2: u32=322
+const JA_abs: u32=323
+const JA_acos: u32=324
+const JA_acosh: u32=325
+const JA_asin: u32=326
+const JA_asinh: u32=327
+const JA_atan: u32=328
+const JA_atanh: u32=329
+const JA_atan2: u32=330
+const JA_cbrt: u32=331
+const JA_ceil: u32=332
+const JA_clz32: u32=333
+const JA_cos: u32=334
+const JA_cosh: u32=335
+const JA_exp: u32=336
+const JA_expm1: u32=337
+const JA_floor: u32=338
+const JA_fround: u32=339
+const JA_f16round: u32=340
+const JA_hypot: u32=341
+const JA_imul: u32=342
+const JA_log: u32=343
+const JA_log1p: u32=344
+const JA_log10: u32=345
+const JA_log2: u32=346
+const JA_max: u32=347
+const JA_min: u32=348
+const JA_pow: u32=349
+const JA_round: u32=350
+const JA_sign: u32=351
+const JA_sin: u32=352
+const JA_sinh: u32=353
+const JA_sqrt: u32=354
+const JA_tan: u32=355
+const JA_tanh: u32=356
+const JA_trunc: u32=357
+const JA_fs: u32=358
+const JA_fs_promises: u32=359
+const JA_path: u32=360
+const JA_child_process: u32=361
+const JA_os: u32=362
+const JA_net: u32=363
+const JA_http: u32=364
+const JA_https: u32=365
+const JA_vm: u32=366
+const JA_worker_threads: u32=367
+const JA_crypto: u32=368
+const JA_stream: u32=369
+const JA_stream_promises: u32=370
+const JA_buffer: u32=371
+const JA_url: u32=372
+const JA_module: u32=373
+const JA_dgram: u32=374
+const JA_dns: u32=375
+const JA_tls: u32=376
+const JA_zlib: u32=377
+const JA_readline: u32=378
+const JA_cluster: u32=379
+const JA_inspector: u32=380
+const JA_perf_hooks: u32=381
+const JA_v8: u32=382
+const JA_async_hooks: u32=383
+const JA_diagnostics_channel: u32=384
+const JA_timers_promises: u32=385
+
+fn ja_equal(buf: Slice[u8], lo, hi: u32, word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if hi-lo!=word.len: return false
+  for i in 0..<word.len:
+    if buf[lo+i]!=word[i]: return false
+  return true
+
+fn ja_word(buf: Slice[u8], lo, hi: u32) -> u32:
+  facets no_gc, fuel
+  let n=hi-lo
+  if n==1:
+    if ja_equal(buf:,lo:,hi:,word:b"E"): return JA_E
+  if n==2:
+    if ja_equal(buf:,lo:,hi:,word:b"in"): return JA_in
+    if ja_equal(buf:,lo:,hi:,word:b"do"): return JA_do
+    if ja_equal(buf:,lo:,hi:,word:b"of"): return JA_of
+    if ja_equal(buf:,lo:,hi:,word:b"if"): return JA_if
+    if ja_equal(buf:,lo:,hi:,word:b"PI"): return JA_PI
+    if ja_equal(buf:,lo:,hi:,word:b"fs"): return JA_fs
+    if ja_equal(buf:,lo:,hi:,word:b"os"): return JA_os
+    if ja_equal(buf:,lo:,hi:,word:b"vm"): return JA_vm
+    if ja_equal(buf:,lo:,hi:,word:b"v8"): return JA_v8
+  if n==3:
+    if ja_equal(buf:,lo:,hi:,word:b"new"): return JA_new
+    if ja_equal(buf:,lo:,hi:,word:b"for"): return JA_for
+    if ja_equal(buf:,lo:,hi:,word:b"let"): return JA_let
+    if ja_equal(buf:,lo:,hi:,word:b"var"): return JA_var
+    if ja_equal(buf:,lo:,hi:,word:b"now"): return JA_now
+    if ja_equal(buf:,lo:,hi:,word:b"UTC"): return JA_UTC
+    if ja_equal(buf:,lo:,hi:,word:b"top"): return JA_top
+    if ja_equal(buf:,lo:,hi:,word:b"LN2"): return JA_LN2
+    if ja_equal(buf:,lo:,hi:,word:b"abs"): return JA_abs
+    if ja_equal(buf:,lo:,hi:,word:b"cos"): return JA_cos
+    if ja_equal(buf:,lo:,hi:,word:b"exp"): return JA_exp
+    if ja_equal(buf:,lo:,hi:,word:b"log"): return JA_log
+    if ja_equal(buf:,lo:,hi:,word:b"max"): return JA_max
+    if ja_equal(buf:,lo:,hi:,word:b"min"): return JA_min
+    if ja_equal(buf:,lo:,hi:,word:b"pow"): return JA_pow
+    if ja_equal(buf:,lo:,hi:,word:b"sin"): return JA_sin
+    if ja_equal(buf:,lo:,hi:,word:b"tan"): return JA_tan
+    if ja_equal(buf:,lo:,hi:,word:b"net"): return JA_net
+    if ja_equal(buf:,lo:,hi:,word:b"url"): return JA_url
+    if ja_equal(buf:,lo:,hi:,word:b"dns"): return JA_dns
+    if ja_equal(buf:,lo:,hi:,word:b"tls"): return JA_tls
+  if n==4:
+    if ja_equal(buf:,lo:,hi:,word:b"case"): return JA_case
+    if ja_equal(buf:,lo:,hi:,word:b"void"): return JA_void
+    if ja_equal(buf:,lo:,hi:,word:b"else"): return JA_else
+    if ja_equal(buf:,lo:,hi:,word:b"with"): return JA_with
+    if ja_equal(buf:,lo:,hi:,word:b"meta"): return JA_meta
+    if ja_equal(buf:,lo:,hi:,word:b"eval"): return JA_eval
+    if ja_equal(buf:,lo:,hi:,word:b"from"): return JA_from
+    if ja_equal(buf:,lo:,hi:,word:b"Date"): return JA_Date
+    if ja_equal(buf:,lo:,hi:,word:b"Math"): return JA_Math
+    if ja_equal(buf:,lo:,hi:,word:b"self"): return JA_self
+    if ja_equal(buf:,lo:,hi:,word:b"LN10"): return JA_LN10
+    if ja_equal(buf:,lo:,hi:,word:b"acos"): return JA_acos
+    if ja_equal(buf:,lo:,hi:,word:b"asin"): return JA_asin
+    if ja_equal(buf:,lo:,hi:,word:b"atan"): return JA_atan
+    if ja_equal(buf:,lo:,hi:,word:b"cbrt"): return JA_cbrt
+    if ja_equal(buf:,lo:,hi:,word:b"ceil"): return JA_ceil
+    if ja_equal(buf:,lo:,hi:,word:b"cosh"): return JA_cosh
+    if ja_equal(buf:,lo:,hi:,word:b"imul"): return JA_imul
+    if ja_equal(buf:,lo:,hi:,word:b"log2"): return JA_log2
+    if ja_equal(buf:,lo:,hi:,word:b"sign"): return JA_sign
+    if ja_equal(buf:,lo:,hi:,word:b"sinh"): return JA_sinh
+    if ja_equal(buf:,lo:,hi:,word:b"sqrt"): return JA_sqrt
+    if ja_equal(buf:,lo:,hi:,word:b"tanh"): return JA_tanh
+    if ja_equal(buf:,lo:,hi:,word:b"path"): return JA_path
+    if ja_equal(buf:,lo:,hi:,word:b"http"): return JA_http
+    if ja_equal(buf:,lo:,hi:,word:b"zlib"): return JA_zlib
+  if n==5:
+    if ja_equal(buf:,lo:,hi:,word:b"throw"): return JA_throw
+    if ja_equal(buf:,lo:,hi:,word:b"await"): return JA_await
+    if ja_equal(buf:,lo:,hi:,word:b"yield"): return JA_yield
+    if ja_equal(buf:,lo:,hi:,word:b"while"): return JA_while
+    if ja_equal(buf:,lo:,hi:,word:b"const"): return JA_const
+    if ja_equal(buf:,lo:,hi:,word:b"async"): return JA_async
+    if ja_equal(buf:,lo:,hi:,word:b"class"): return JA_class
+    if ja_equal(buf:,lo:,hi:,word:b"parse"): return JA_parse
+    if ja_equal(buf:,lo:,hi:,word:b"LOG2E"): return JA_LOG2E
+    if ja_equal(buf:,lo:,hi:,word:b"SQRT2"): return JA_SQRT2
+    if ja_equal(buf:,lo:,hi:,word:b"acosh"): return JA_acosh
+    if ja_equal(buf:,lo:,hi:,word:b"asinh"): return JA_asinh
+    if ja_equal(buf:,lo:,hi:,word:b"atanh"): return JA_atanh
+    if ja_equal(buf:,lo:,hi:,word:b"atan2"): return JA_atan2
+    if ja_equal(buf:,lo:,hi:,word:b"clz32"): return JA_clz32
+    if ja_equal(buf:,lo:,hi:,word:b"expm1"): return JA_expm1
+    if ja_equal(buf:,lo:,hi:,word:b"floor"): return JA_floor
+    if ja_equal(buf:,lo:,hi:,word:b"hypot"): return JA_hypot
+    if ja_equal(buf:,lo:,hi:,word:b"log1p"): return JA_log1p
+    if ja_equal(buf:,lo:,hi:,word:b"log10"): return JA_log10
+    if ja_equal(buf:,lo:,hi:,word:b"round"): return JA_round
+    if ja_equal(buf:,lo:,hi:,word:b"trunc"): return JA_trunc
+    if ja_equal(buf:,lo:,hi:,word:b"https"): return JA_https
+    if ja_equal(buf:,lo:,hi:,word:b"dgram"): return JA_dgram
+  if n==6:
+    if ja_equal(buf:,lo:,hi:,word:b"return"): return JA_return
+    if ja_equal(buf:,lo:,hi:,word:b"typeof"): return JA_typeof
+    if ja_equal(buf:,lo:,hi:,word:b"delete"): return JA_delete
+    if ja_equal(buf:,lo:,hi:,word:b"export"): return JA_export
+    if ja_equal(buf:,lo:,hi:,word:b"import"): return JA_import
+    if ja_equal(buf:,lo:,hi:,word:b"window"): return JA_window
+    if ja_equal(buf:,lo:,hi:,word:b"global"): return JA_global
+    if ja_equal(buf:,lo:,hi:,word:b"parent"): return JA_parent
+    if ja_equal(buf:,lo:,hi:,word:b"frames"): return JA_frames
+    if ja_equal(buf:,lo:,hi:,word:b"opener"): return JA_opener
+    if ja_equal(buf:,lo:,hi:,word:b"LOG10E"): return JA_LOG10E
+    if ja_equal(buf:,lo:,hi:,word:b"fround"): return JA_fround
+    if ja_equal(buf:,lo:,hi:,word:b"crypto"): return JA_crypto
+    if ja_equal(buf:,lo:,hi:,word:b"stream"): return JA_stream
+    if ja_equal(buf:,lo:,hi:,word:b"buffer"): return JA_buffer
+    if ja_equal(buf:,lo:,hi:,word:b"module"): return JA_module
+  if n==7:
+    if ja_equal(buf:,lo:,hi:,word:b"default"): return JA_default
+    if ja_equal(buf:,lo:,hi:,word:b"extends"): return JA_extends
+    if ja_equal(buf:,lo:,hi:,word:b"require"): return JA_require
+    if ja_equal(buf:,lo:,hi:,word:b"process"): return JA_process
+    if ja_equal(buf:,lo:,hi:,word:b"content"): return JA_content
+    if ja_equal(buf:,lo:,hi:,word:b"SQRT1_2"): return JA_SQRT1_2
+    if ja_equal(buf:,lo:,hi:,word:b"cluster"): return JA_cluster
+  if n==8:
+    if ja_equal(buf:,lo:,hi:,word:b"function"): return JA_function
+    if ja_equal(buf:,lo:,hi:,word:b"Function"): return JA_Function
+    if ja_equal(buf:,lo:,hi:,word:b"document"): return JA_document
+    if ja_equal(buf:,lo:,hi:,word:b"f16round"): return JA_f16round
+    if ja_equal(buf:,lo:,hi:,word:b"readline"): return JA_readline
+  if n==9:
+    if ja_equal(buf:,lo:,hi:,word:b"navigator"): return JA_navigator
+    if ja_equal(buf:,lo:,hi:,word:b"inspector"): return JA_inspector
+  if n==10:
+    if ja_equal(buf:,lo:,hi:,word:b"instanceof"): return JA_instanceof
+    if ja_equal(buf:,lo:,hi:,word:b"globalThis"): return JA_globalThis
+    if ja_equal(buf:,lo:,hi:,word:b"setTimeout"): return JA_setTimeout
+    if ja_equal(buf:,lo:,hi:,word:b"randomUUID"): return JA_randomUUID
+    if ja_equal(buf:,lo:,hi:,word:b"perf_hooks"): return JA_perf_hooks
+  if n==11:
+    if ja_equal(buf:,lo:,hi:,word:b"constructor"): return JA_constructor
+    if ja_equal(buf:,lo:,hi:,word:b"setInterval"): return JA_setInterval
+    if ja_equal(buf:,lo:,hi:,word:b"fs/promises"): return JA_fs_promises
+    if ja_equal(buf:,lo:,hi:,word:b"async_hooks"): return JA_async_hooks
+  if n==12:
+    if ja_equal(buf:,lo:,hi:,word:b"localStorage"): return JA_localStorage
+    if ja_equal(buf:,lo:,hi:,word:b"setImmediate"): return JA_setImmediate
+  if n==13:
+    if ja_equal(buf:,lo:,hi:,word:b"child_process"): return JA_child_process
+  if n==14:
+    if ja_equal(buf:,lo:,hi:,word:b"XMLHttpRequest"): return JA_XMLHttpRequest
+    if ja_equal(buf:,lo:,hi:,word:b"worker_threads"): return JA_worker_threads
+  if n==15:
+    if ja_equal(buf:,lo:,hi:,word:b"getRandomValues"): return JA_getRandomValues
+    if ja_equal(buf:,lo:,hi:,word:b"stream/promises"): return JA_stream_promises
+    if ja_equal(buf:,lo:,hi:,word:b"timers/promises"): return JA_timers_promises
+  if n==19:
+    if ja_equal(buf:,lo:,hi:,word:b"diagnostics_channel"): return JA_diagnostics_channel
+  return JA_ID
+
+fn ja_foreign(k: u32) -> bool:
+  facets no_gc
+  return (k>=JA_window and k<=JA_localStorage)
+
+fn ja_nondeterministic(k: u32) -> bool:
+  facets no_gc
+  return (k>=JA_setInterval and k<=JA_XMLHttpRequest)
+
+fn ja_safe_math(k: u32) -> bool:
+  facets no_gc
+  return (k>=JA_E and k<=JA_trunc)
+
+fn ja_builtin(k: u32) -> bool:
+  facets no_gc
+  return k==JA_process or (k>=JA_fs and k<=JA_timers_promises)

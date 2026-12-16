@@ -129,3 +129,13 @@ pub fn gc_content_read_request(provider: u32, read: GcContentRead, bytes: Slice[
 	if read.first>bytes.len: return 0
 	if read.count>bytes.len-read.first: return 0
 	return 1
+
+// A static bake lends the payload selected by the K search. Offsets
+// in this directory are relative to that one row, so a lookup never
+// needs to copy the bake's entire byte pool.
+@export_abi
+pub fn gc_content_scope(rows: Slice[u64], name, key, keys: Slice[u8], mode: u32, delivery: bool) -> GcContentRead:
+	requires mode<=2
+	if mode==0: return gc_global_out_look_row(rows:, name:, key:, keys:, delivery:)
+	if mode==1: return gc_out_look_row(rows:, name:, key:, keys:, delivery:)
+	return gc_view_tick_look_row(rows:, name:, key:, keys:)

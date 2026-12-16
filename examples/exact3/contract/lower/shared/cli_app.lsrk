@@ -1,0 +1,128 @@
+from "cli_plan.lsrk" import ClPlanLowering, cl_cli_plan_reply, cl_cli_plan_warnings
+from "lower_ops.lsrk" import cl_distinct_errors
+
+// Phase 13 of the plan job. The builder is private until validation,
+// surface selection and region checks all succeed. Stop modes match
+// LowerCx: 0 ordinary, 1 retention, 2 before view, 3 first refusal.
+pub record ClCliApp:
+  generation: u64
+  checked: u32
+  builder: u32
+  stop: u32
+  phase: u32
+  errors: bool
+  plan: u32
+
+pub fn cl_cli_app_begin(job: ClPlanLowering, builder, stop: u32) -> ClCliApp:
+  requires builder<4294967295 and stop<=3
+  var phase: u32=1
+  if job.phase!=13 or ((job.flags&128)!=0)!=(stop==1) or (job.wrapper!=0 and stop!=0): phase=0
+  return ClCliApp(generation: job.generation, checked: job.checked, builder:, stop:, phase:, errors: false, plan: 4294967295)
+
+// Ordered lower_body and lower_with_sites callbacks. See EXPORTS.md.
+// ok=false is fatal. Collected errors are separate and do not cut off
+// declarations, except at the requested stop points. A retained scan
+// never exposes a partially lowered Plan.
+pub fn cl_cli_app_reply(edit app: ClCliApp, edit job: ClPlanLowering, generation: u64, phase: u32, ok, errors: bool, value: u32) -> bool:
+  if generation!=app.generation or generation!=job.generation or app.checked!=job.checked or job.phase!=13: return false
+  if phase!=app.phase or phase<1 or phase>41: return false
+  if phase==37 and ok and value==4294967295: return false
+  let failed=app.errors or errors
+  let stop_theme=phase==4 and (app.stop==1 or (app.stop>=2 and failed))
+  let stop_view=phase==29 and app.stop==2
+  if not ok or stop_theme or stop_view or (failed and (phase==32 or phase>=35)):
+    app.phase=0
+    app.errors=failed or not ok
+    app.plan=4294967295
+    return cl_cli_plan_reply(edit state: job, generation:, phase: 13, ok: false, value: 4294967295)
+  app.errors=failed
+  if phase==37: app.plan=value
+  if phase==41:
+    app.phase=42
+    return cl_cli_plan_reply(edit state: job, generation:, phase: 13, ok: true, value: app.plan)
+  app.phase=phase+1
+  if phase==30 and job.selected==4294967295: app.phase=32
+  return true
+
+// A checked preorder view uses the transforms group's twelve-word
+// records. Peel only single Let and WithStyle nodes. Return a status
+// over the first element or offending ordinal. 1 empty, 2 multiple,
+// 3 region at the root, 5 malformed. A nested empty body is a count
+// error, matching lower_body after peeling a lexical wrapper.
+pub fn cl_cli_app_root(tree: Slice[u32]) -> u64:
+  facets fuel
+  if tree.len%12!=0 or tree.len==0: return 0x5ffffffff
+  let n=tree.len/12
+  var list: u32=0
+  var parent: u32=4294967295
+  while list<n:
+    let at=list*12
+    if tree[at]!=13 or tree[at+1]!=n or tree[at+2]!=parent: return 0x5ffffffff
+    let first=list+1
+    if first==n:
+      if list==0: return 0x1ffffffff
+      return 0x2ffffffff
+    let p=first*12
+    let end=tree[p+1]
+    if tree[p+2]!=list or end<=first or end>n or tree[p]>=13: return 0x5ffffffff
+    if end<n: return 0x200000000|as_u64(end)
+    let kind=tree[p]
+    if kind==0: return as_u64(first)
+    if kind!=9 and kind!=10: return 0x300000000|as_u64(first)
+    parent=first
+    list=first+1
+  return 0x5ffffffff
+
+// Owner 0 root, 1 instance, 2 arm. The route entry slot has its own
+// initializer. Child slots are delayed until their scopes exist.
+pub fn cl_cli_app_init(owner, ordinal: u32, routes, early, after_view: bool, arm: u32) -> u64:
+  if owner==0:
+    if after_view or (ordinal==0 and routes): return 0
+    return 0x100000000|as_u64(ordinal)
+  if owner>2: return 0x5ffffffff
+  if not after_view: return 0
+  if owner==2:
+    if arm==4294967295: return 0x5ffffffff
+    return 0x400000000|as_u64(arm)
+  if early: return 0x200000000|as_u64(ordinal)
+  return 0x300000000|as_u64(ordinal)
+
+// Combine the checked effects with writes reached inside action
+// branches. A dense bitset emits exactly one row per slot in ID order.
+pub fn cl_cli_app_writes(effects, local: Slice[u32], count: u32, edit bits: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  let words=count/32+as_u32(count%32!=0)
+  if bits.len<words: return 4294967295
+  for i in 0..<words: bits[i]=0
+  for i in 0..<effects.len:
+    let id=effects[i]
+    if id>=count: return 4294967295
+    bits[id/32]=bits[id/32]|(1<<(id%32))
+  for i in 0..<local.len:
+    let id=local[i]
+    if id>=count: return 4294967295
+    bits[id/32]=bits[id/32]|(1<<(id%32))
+  var size: u32=0
+  for i in 0..<words:
+    if bits[i]==0: continue
+    for j in 0..<32:
+      if (bits[i]&(1<<j))==0: continue
+      if size>=dst.len: return 4294967295
+      dst[size]=i*32+j
+      size+=1
+  return size
+
+// Rank raw warnings before collapsing duplicates in displayed text.
+// The termination suffix is appended after deduplication by the caller.
+pub fn cl_cli_app_warnings(data: Slice[u8], raw, shown: Slice[u32], ranked: u32, edit order: Slice[u32], edit scratch: Slice[u32], edit result: Slice[u32]) -> u32:
+  facets fuel
+  if raw.len!=shown.len: return 4294967295
+  let count=cl_cli_plan_warnings(data:, rows: raw, ranked:, edit order:)
+  if count>scratch.len/9: return 4294967295
+  for i in 0..<count:
+    for j in 0..<9:
+      scratch[i*9+j]=shown[order[i]*9+j]
+  let n=cl_distinct_errors(data:, rows: scratch.take(count*9), limit: 4294967295, edit order: result)
+  if n==4294967295: return n
+  for i in 0..<n: result[i]=order[result[i]]
+  return n

@@ -39,9 +39,9 @@ fn match_frames(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
                     let ordinal = names.iter().position(|v| *v == name).unwrap();
                     let (kind, payload) = match source {
                         A::Subject => (0, u32::MAX),
-                        A::MutationOk(n) => (1, n as u32),
-                        A::ResourceFailure(n) => (2, n as u32),
-                        A::MutationFailure(n) => (3, n as u32),
+                        A::MutationOk(n) => (1, u32::try_from(n).unwrap()),
+                        A::ResourceFailure(n) => (2, u32::try_from(n).unwrap()),
+                        A::MutationFailure(n) => (3, u32::try_from(n).unwrap()),
                         A::EnumField(_) => unreachable!(),
                     };
                     assert_eq!(
@@ -52,7 +52,7 @@ fn match_frames(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
                             Ty::Record("Failure".into())
                         }
                     );
-                    expected.extend([ordinal as u32, kind, payload, u32::MAX]);
+                    expected.extend([u32::try_from(ordinal).unwrap(), kind, payload, u32::MAX]);
                 }
                 answer(
                     "resolution",
@@ -82,22 +82,22 @@ fn match_frames(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
             };
             n
         ];
-        let tag = 12345 + n as u32;
+        let tag = 12345 + u32::try_from(n).unwrap();
         l.lower_match_arms(
             tag, &expr, None, &arms, span, None, None, 19, &scoped, 0, None,
         )
         .unwrap();
         let mut observed = vec![];
         for region in &l.b.plan().regions[start..] {
-            let parent = region.arm.map_or(u32::MAX, |id| id.0 - base as u32);
+            let parent = region.arm.map_or(u32::MAX, |id| id.0 - u32::try_from(base).unwrap());
             let owner = |i: u32| {
                 (0..n)
                     .find(|j| {
                         l.arm_scopes
-                            .get(&(tag, *j as u8))
+                            .get(&(tag, u8::try_from(*j).unwrap()))
                             .is_some_and(|(id, _)| id.0 == i)
                     })
-                    .map_or(u32::MAX, |j| j as u32)
+                    .map_or(u32::MAX, |j| u32::try_from(j).unwrap())
             };
             observed.extend([
                 parent,
@@ -107,7 +107,7 @@ fn match_frames(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
             ]);
         }
         for i in 0..n {
-            l.arm_scopes.remove(&(tag, i as u8));
+            l.arm_scopes.remove(&(tag, u8::try_from(i).unwrap()));
         }
         answer(
             "chain",

@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/trustledger/xtc_trustledger.lsrk	14	1	present	true	refused	2	if present:
+shared/trustledger/xtc_trustledger.lsrk	21	1	<=	<	refused	1	requires row.pending>=1 and row.pending<=11
+shared/trustledger/xtc_trustledger.lsrk	33	1	op!=row.pending or op>8 or reply<1 or reply>3	false	refused	1	if op!=row.pending or op>8 or reply<1 or reply>3: return 255
+shared/trustledger/xtc_trustledger.lsrk	34	1	==	!=	refused	1	if reply==2 and op!=1: return 255
+shared/trustledger/xtc_trustledger.lsrk	41	1	op==2	false	refused	1	else if op==2:
+shared/trustledger/xtc_trustledger.lsrk	41	1	==	!=	refused	1	else if op==2:

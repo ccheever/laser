@@ -1,0 +1,17 @@
+// The shared Code view keeps the plan's seven-word resource rows. Gather
+// their ranges in input order and publish exclusive ends for active/walk.
+@export_abi
+pub fn web_derives_resources(rows: Slice[u32], args, pages: Slice[u64], edit one: Slice[u64], edit spans: Slice[u64], edit ends: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len%7!=0 or pages.len%3!=0: return -3
+	if ends.len<rows.len/7: return -1
+	var used: u32=0
+	for i in 0..<rows.len/7:
+		let n=web_active_resource_inputs(row: rows.tail(7*i).take(7), args:, pages:, edit dst: one)
+		if n<0: return n
+		let size=as_u32(n)
+		if size>spans.len-used: return -1
+		for j in 0..<size: spans[used+j]=one[j]
+		used+=size
+		ends[i]=used
+	return as_i64(used)

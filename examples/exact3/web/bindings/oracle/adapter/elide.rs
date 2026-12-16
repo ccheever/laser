@@ -22,27 +22,6 @@ fn ask(op: u32, flags: u32, scope: &Scope, key: &str) -> u32 {
     .unwrap()
 }
 
-impl RowPlan {
-    pub(crate) fn new(
-        plan: &Plan,
-        scope: &Scope,
-        deps: Vec<String>,
-        fast: Vec<usize>,
-        development: bool,
-    ) -> Self {
-        let flags = row_flags(plan, scope, development, !fast.is_empty());
-        let key = (ask(0, flags, scope, "") == 2)
-            .then(|| crate::shapes::inputs(plan, scope, deps.clone()));
-        let dominated = key.as_ref().is_some_and(|k| ask(1, flags, scope, k) == 1);
-        Self {
-            deps,
-            fast,
-            key,
-            dominated,
-        }
-    }
-}
-
 pub(crate) fn is_proven_o1_scalar_leaf(plan: &Plan, code: Code) -> bool {
     let kinds = plan
         .slots
@@ -63,8 +42,8 @@ pub(crate) fn elide_value_binding(
         0 => return Ok(false),
         2 => {
             let inputs = crate::bindings::inputs(plan, vec![code], scope)?;
-            let key = crate::shapes::inputs(plan, scope, inputs);
-            if ask(1, flags, scope, &key) == 1 {
+            let normalized = RowPlan::new(0, plan, scope, inputs, Vec::new(), development);
+            if normalized.0[4] != 0 {
                 return Ok(true);
             }
         }
@@ -112,9 +91,9 @@ pub(crate) fn enter_row(
         return Ok((None, None));
     }
     let rp = crate::bindings::row_plan(plan, id, scope, development)?;
-    let next = rp.key.as_ref().map(|key| {
+    let next = (rp.0[3] != 0).then(|| {
         let mut inner = scope.clone();
-        inner.enclosing_kept = Some(key.clone());
+        inner.enclosing_kept = Some(String::from_utf8(rp.1.clone()).unwrap());
         inner
     });
     Ok((Some(rp), next))
@@ -128,13 +107,14 @@ pub(crate) fn row_with(
     row: String,
     census: &mut crate::census::Census,
 ) -> Result<String, String> {
-    let flags = row_flags(plan, scope, false, !rp.fast.is_empty()) | ((rp.dominated as u32) << 7);
+    let flags = row_flags(plan, scope, false, rp.0[2] != 0) | (rp.0[4] << 7);
     let action = ask(5, flags, scope, "");
     if action == 0 {
         return Ok(row);
     }
-    let slots = rp.fast.into_iter().map(|v| v as u64).collect::<Vec<_>>();
-    let mut version = crate::shapes::inputs(plan, scope, rp.deps);
+    assert_eq!(rp.0[0] as usize, id);
+    let slots = rp.2;
+    let mut version = String::from_utf8(rp.1).unwrap();
     let mut body = row;
     let mut env = String::new();
     if action == 7 {

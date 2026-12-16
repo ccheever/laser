@@ -1,0 +1,38 @@
+file	line	class	was	became	result	seconds	source
+factory.lsrk	13	1	==	!=	refused	31	if action==1:
+factory.lsrk	13	1	action==1	true	refused	34	if action==1:
+factory.lsrk	13	1	action==1	false	SURVIVED	41	if action==1:
+factory.lsrk	13	3	1	0	refused	33	if action==1:
+factory.lsrk	13	3	1	2	refused	28	if action==1:
+factory.lsrk	14	3	1	2	SURVIVED	46	let request=ses_built_carrier(session: 1, epoch: 1, serial: 1, app:)
+factory.lsrk	14	3	1	2	SURVIVED	72	let request=ses_built_carrier(session: 1, epoch: 1, serial: 1, app:)
+factory.lsrk	14	3	1	2	SURVIVED	71	let request=ses_built_carrier(session: 1, epoch: 1, serial: 1, app:)
+factory.lsrk	14	3	1	0	SURVIVED	42	let request=ses_built_carrier(session: 1, epoch: 1, serial: 1, app:)
+factory.lsrk	14	3	1	0	SURVIVED	40	let request=ses_built_carrier(session: 1, epoch: 1, serial: 1, app:)
+factory.lsrk	14	3	1	0	SURVIVED	31	let request=ses_built_carrier(session: 1, epoch: 1, serial: 1, app:)
+factory.lsrk	22	1	not	(removed)	refused	31	if not ses_carry_done(edit c:, app:, result:, ok:): return 0
+factory.lsrk	22	1	not ses_carry_done(edit c:, app:, result:, ok:)	true	refused	5	if not ses_carry_done(edit c:, app:, result:, ok:): return 0
+factory.lsrk	22	1	not ses_carry_done(edit c:, app:, result:, ok:)	false	refused	11	if not ses_carry_done(edit c:, app:, result:, ok:): return 0
+factory.lsrk	22	3	0	1	refused	31	if not ses_carry_done(edit c:, app:, result:, ok:): return 0
+factory.lsrk	33	3	1	0	refused	60	var c=ses_carry_new(operation: 1)
+factory.lsrk	33	3	1	2	refused	30	var c=ses_carry_new(operation: 1)
+factory.lsrk	34	3	1	2	refused	29	c.result=1
+factory.lsrk	34	3	1	0	refused	41	c.result=1
+factory.lsrk	35	3	3	2	refused	34	c.state=3
+factory.lsrk	35	3	3	4	refused	44	c.state=3
+factory.lsrk	36	1	ok	true	refused	34	if ok: c.state=2
+factory.lsrk	36	1	ok	false	refused	39	if ok: c.state=2
+factory.lsrk	36	3	2	1	refused	50	if ok: c.state=2
+factory.lsrk	36	3	2	3	refused	42	if ok: c.state=2
+factory.lsrk	43	1	!=	==	refused	45	return ses_carrier_ask(edit h:, key:, available: launch.factory!=0)
+factory.lsrk	43	3	0	1	refused	44	return ses_carrier_ask(edit h:, key:, available: launch.factory!=0)
+factory.lsrk	47	1	!=	==	refused	33	if h[SES_C_MODE]!=3: return 0
+factory.lsrk	47	1	h[SES_C_MODE]!=3	true	refused	47	if h[SES_C_MODE]!=3: return 0
+factory.lsrk	47	1	h[SES_C_MODE]!=3	false	refused	50	if h[SES_C_MODE]!=3: return 0
+factory.lsrk	47	3	3	4	refused	47	if h[SES_C_MODE]!=3: return 0
+factory.lsrk	47	3	3	2	refused	36	if h[SES_C_MODE]!=3: return 0
+factory.lsrk	47	3	0	1	refused	35	if h[SES_C_MODE]!=3: return 0
+factory.lsrk	52	1	not ses_launch_finish(edit launch:, epoch:)	true	refused	3	if not ses_launch_finish(edit launch:, epoch:): return false
+factory.lsrk	52	1	false	true	refused	32	if not ses_launch_finish(edit launch:, epoch:): return false
+factory.lsrk	52	1	not ses_launch_finish(edit launch:, epoch:)	false	refused	6	if not ses_launch_finish(edit launch:, epoch:): return false
+factory.lsrk	52	1	not	(removed)	refused	49	if not ses_launch_finish(edit launch:, epoch:): return false

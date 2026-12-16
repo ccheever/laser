@@ -1,0 +1,5 @@
+// The Rust oracle indexes a borrowed bundle with a 64-bit usize.
+// A single K slice cannot address the first byte past 4 GiB.
+pub fn gn_byte(bytes: Slice[u8],offset: u64) -> u8:
+	if offset>=as_u64(bytes.len): return 0
+	return bytes[offset]

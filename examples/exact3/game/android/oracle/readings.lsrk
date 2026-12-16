@@ -1,0 +1,38 @@
+pub fn test_ga_lines() -> bool:
+	facets fuel
+	let d=ga_readings_data
+	var buf: FixedArray[u8,96]=fixed_new()
+	for i in 0..<d.len/386:
+		let p=i*386
+		let a=d.read_u64_le(p)
+		let b=d.read_u64_le(p+8)
+		let c=d.read_u64_le(p+16)
+		let flag=d[p+24]!=0
+		if ga_readings(n: as_u64(i), enabled: true)!=as_u32(d[p+25]): return false
+		var point=p+26
+		for j in 0..<4:
+			let n=ga_line(kind: j, a:, b:, c:, present: flag or j==3, edit buf: buf.as_mut_slice())
+			for k in 0..<n:
+				if buf[k]!=d[point]: return false
+				point+=1
+		if d[point]!=0: return false
+	let n=ga_line(kind: 3, a: 12, b: 0, c: 0, present: false, edit buf: buf.as_mut_slice())
+	if n!=22 or not buf.as_slice().eq_at(0,b"overwritten frames 12\n"): return false
+	return ga_line(kind: 0, a: 1, b: 2, c: 3, present: false, edit buf: buf.as_mut_slice().take_mut(95))==0
+
+pub fn test_ga_ticks() -> bool:
+	facets fuel
+	if ga_readings(n: 0, enabled: false)!=0 or ga_readings(n: 1, enabled: false)!=2: return false
+	if ga_readings(n: 65, enabled: false)!=1: return false
+	var slots: FixedArray[u64,2]=fixed_new()
+	let ok=ga_ticks(text: b" +3\t\xe3\x80\x8044\n", edit dst: slots.as_mut_slice())
+	if ok.status!=0 or ok.count!=2 or slots[0]!=3 or slots[1]!=44: return false
+	if ga_ticks(text: b"-1", edit dst: slots.as_mut_slice()).status!=3: return false
+	if ga_ticks(text: b"18446744073709551615", edit dst: slots.as_mut_slice()).status!=0: return false
+	if slots[0]!=0xffffffffffffffff: return false
+	let err=ga_ticks(text: b"3 four", edit dst: slots.as_mut_slice())
+	if err.status!=3 or err.start!=2 or err.end!=6 or err.count!=1: return false
+	if ga_ticks(text: b"\xff", edit dst: slots.as_mut_slice()).status!=4: return false
+	if ga_ticks(text: b"1 2 3", edit dst: slots.as_mut_slice()).status!=5: return false
+	if ga_ticks(text: b"1 2 3 -", edit dst: slots.as_mut_slice()).status!=3: return false
+	return ga_ticks(text: b"", edit dst: slots.as_mut_slice()).status==0

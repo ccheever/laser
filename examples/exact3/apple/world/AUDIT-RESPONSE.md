@@ -1,5 +1,8 @@
 # Response to the Apple world audit
 
+For the subsequent Update 7 run see [the current report](REPORT.md).
+The counts below describe the earlier audit response.
+
 The review of `49a000de2` confirmed four complete and three partial
 source files at rung 2. It found no wrong K answer in its 103 extra
 inputs and no surviving K mutation in its 14 cases. It did find two

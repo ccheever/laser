@@ -1,10 +1,34 @@
-record EcCost:
+pub record EcCost:
 	instructions: u64
 	ns: u64
 
-record EcSample:
+pub record EcSample:
 	revisions: u64
 	changed: u64
 	bytes: u64
 	reads: u64
 	writes: u64
+
+pub record EcChange:
+	source: u32
+	table: u32
+	by_node: u32
+	key: u64
+
+pub record EcDrain:
+	bytes: u64
+	changed: u64
+	revisions: u64
+	completed: u32
+	count: u32
+
+pub record EcValue:
+	kind: u32
+	offset: u32
+	value: u64
+
+pub record EcFact:
+	offset: u32
+	length: u32
+	ratio: f64
+	bound: f64

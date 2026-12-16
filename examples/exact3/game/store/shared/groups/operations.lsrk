@@ -1,0 +1,104 @@
+from "fields.lsrk" import GsCodec
+from "fields.lsrk" import GsHandle
+from "fields.lsrk" import GsRun
+from "fields.lsrk" import GsEntity
+from "fields.lsrk" import GsBundleItem
+from "fields.lsrk" import GsSpan
+
+// The shape is a stable descriptor key in this schema, not a byte size.
+// A failed lookup leaves the caller's previous descriptor intact.
+pub fn gs_codec_shape(edit codecs: Arena[GsCodec], schema, id: u64, edit found: GsCodec) -> bool:
+	for i in 0..<codecs.len:
+		let item=codecs.at(i)
+		if item.schema==schema and item.id==id:
+			found=item
+			return true
+	return false
+
+// Scalar tags match gs_stage_scalar in detached.lsrk. An entity's words
+// are index then generation. Validate both words before writing anything.
+pub fn gs_codec_encode(codec: GsCodec, low, high: u64, edit dst: Slice[u8]) -> u32:
+	let denied: u32=4294967295
+	let tag=codec.kind
+	if tag!=5 and high!=0: return denied
+	if tag==0:
+		if low!=0: return denied
+		return 0
+	if tag==1 or tag==2:
+		if low>255 or (tag==2 and low>1) or dst.len==0: return denied
+		dst[0]=as_u8(low)
+		return 1
+	var width: u32=8
+	var bits=low
+	if tag==3:
+		if low>4294967295: return denied
+		width=4
+	else if tag==5:
+		if low>4294967295 or high>4294967295: return denied
+		bits=low|(high<<32)
+	else if tag!=4: return denied
+	if dst.len<width: return denied
+	for i in 0..<width:
+		dst[i]=as_u8(bits>>(i*8))
+	return width
+
+// Resolve all data terms of a dense run under their existing holds.
+// One tuple of slices per run. Fail before lending any member of a tuple.
+pub fn gs_dense_slices(pages: Slice[GsHandle], holds: Slice[u32], rows, start, len: u32, edit runs: Slice[GsRun]) -> bool:
+	if pages.len==0 or pages.len>6 or pages.len!=holds.len or runs.len<pages.len: return false
+	if (rows!=64 and rows!=512) or start>=rows or len==0 or len>rows-start: return false
+	for i in 0..<pages.len:
+		let page=pages[i]
+		if page.slot==4294967295 or holds[i]==4294967295: return false
+	for i in 0..<pages.len:
+		runs[i]=GsRun(page: pages[i], start:, len:, hold: holds[i])
+	return true
+
+// Visit the next selected entity in one page. Use the page's live
+// generation loan. An empty word never reads generation storage.
+pub fn gs_visit_entity(members: Slice[u64], generations: Slice[u32], base, start: u32, edit entity: GsEntity) -> bool:
+	let rows=generations.len
+	if (rows!=64 and rows!=512) or members.len!=rows/64 or start>=rows: return false
+	for i in start..<rows:
+		if (members[i>>6]&(as_u64(1)<<(i&63)))!=0:
+			if base>=4294967295-i: return false
+			entity=GsEntity(index: base+i, generation: generations[i])
+			return true
+	return false
+
+// The destination is a single entity's row of column handles in the
+// caller's private staging bank. Return the displaced handle to its owner.
+pub fn gs_bundle_insert(entity: GsEntity, item: GsBundleItem, edit columns: Slice[GsHandle], edit replaced: GsHandle) -> bool:
+	if entity.index!=item.entity.index or entity.generation!=item.entity.generation: return false
+	if item.column>=columns.len or item.value.slot==4294967295: return false
+	replaced=columns[item.column]
+	columns[item.column]=item.value
+	return true
+
+// Page::for_each_run has to split even adjacent rows at a change of
+// backing. The skip fault loses the first row of each clipped run.
+fn gs_page_source(primary, fallback: Slice[u64], i: u32) -> u32:
+	let bit=as_u64(1)<<(i&63)
+	if (primary[i>>6]&bit)!=0: return 1
+	if (fallback[i>>6]&bit)!=0: return 2
+	return 0
+
+pub fn gs_page_visit(primary, fallback: Slice[u64], start, past: u32, skip: bool, edit span: GsSpan) -> u32:
+	if primary.len!=fallback.len or (primary.len!=1 and primary.len!=8): return 3
+	if start>past or past>primary.len*64: return 3
+	var at=start
+	while at<past:
+		let side=gs_page_source(primary:, fallback:, i: at)
+		if side==0:
+			at+=1
+			continue
+		var first=at
+		at+=1
+		while at<past:
+			if gs_page_source(primary:, fallback:, i: at)!=side: break
+			at+=1
+		if skip: first+=1
+		if first<at:
+			span=GsSpan(first:, count: at-first)
+			return side
+	return 0

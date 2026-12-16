@@ -112,7 +112,7 @@ fn k_paths_and_disk_edges_match_rust() {
     files.create(1).unwrap();
     FileLayer::write(&mut files, 1, 0, b"a").unwrap();
     let crash = files.crash();
-    for bad in ["", "5", ":1", "0:1\0", "0", "-0:1", "0:"] {
+    for bad in ["", "5", ":1", "0:1\0", "0:1\u{0}0:1", "0", "-0:1", "0:"] {
         assert!(crash.resolve(bad).is_none(), "{bad:?}");
     }
     assert!(crash.resolve("+0:1").is_some());

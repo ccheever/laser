@@ -4,7 +4,8 @@ The independent Linux rerun at 3b547634 confirmed the six file rows
 and closed F1–F9 with the verdict **VERIFIED WITH GAPS**. The changes
 below follow that review. Only the coordinator can award rung 4.
 [Evidence](evidence.json) and [coverage](coverage.csv) refer to the
-local update 5 run. The original response follows for comparison.
+[local update 6 run](research.md#compiler-update-6). The original
+response below records the earlier audit and update 5 measurements.
 
 ## G1 · Component scaling
 

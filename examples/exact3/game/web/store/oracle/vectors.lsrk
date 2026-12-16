@@ -1,0 +1,120 @@
+pub fn test_resume_0() -> bool:
+	// 182055462 "E0100": "world absent; fix: call make first"
+	if gws_resume(completed: 0, failed: true, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: true, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: true, poisoned: false)!=1: return false
+	// 182055462 "E0100": "world absent; fix: call make first"
+	if gws_resume(completed: 0, failed: true, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: true, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: true, poisoned: false)!=1: return false
+	return true
+pub fn test_resume_1() -> bool:
+	// 1169253197 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	// 1169253197 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	return true
+pub fn test_resume_2() -> bool:
+	// 646360136 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	// 646360136 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	return true
+pub fn test_resume_3() -> bool:
+	// 2901566215 "E0001": "game panicked; fix: open a new session from a save"
+	if gws_resume(completed: 0, failed: true, poisoned: true)!=3: return false
+	if gws_resume(completed: 1, failed: true, poisoned: true)!=4: return false
+	if gws_resume(completed: 2, failed: true, poisoned: true)!=2: return false
+	// 2901566215 "E0001": "game panicked; fix: open a new session from a save"
+	if gws_resume(completed: 0, failed: true, poisoned: true)!=3: return false
+	if gws_resume(completed: 1, failed: true, poisoned: true)!=4: return false
+	if gws_resume(completed: 2, failed: true, poisoned: true)!=2: return false
+	return true
+pub fn test_resume_4() -> bool:
+	// 1138869434 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	// 1138869434 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	return true
+pub fn test_resume_5() -> bool:
+	// 3648130257 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	// 3648130257 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	return true
+pub fn test_resume_6() -> bool:
+	// 4173193212 "E0001": "game panicked; fix: open a new session from a save"
+	if gws_resume(completed: 0, failed: true, poisoned: true)!=3: return false
+	if gws_resume(completed: 1, failed: true, poisoned: true)!=4: return false
+	if gws_resume(completed: 2, failed: true, poisoned: true)!=2: return false
+	// 4173193212 "E0001": "game panicked; fix: open a new session from a save"
+	if gws_resume(completed: 0, failed: true, poisoned: true)!=3: return false
+	if gws_resume(completed: 1, failed: true, poisoned: true)!=4: return false
+	if gws_resume(completed: 2, failed: true, poisoned: true)!=2: return false
+	return true
+pub fn test_resume_7() -> bool:
+	// 1693301547 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	// 1693301547 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	return true
+pub fn test_resume_8() -> bool:
+	// 1548195470 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	// 1548195470 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	return true
+pub fn test_resume_9() -> bool:
+	// 636234901 "E0001": "game panicked; fix: open a new session from a save"
+	if gws_resume(completed: 0, failed: true, poisoned: true)!=3: return false
+	if gws_resume(completed: 1, failed: true, poisoned: true)!=4: return false
+	if gws_resume(completed: 2, failed: true, poisoned: true)!=2: return false
+	// 636234901 "E0001": "game panicked; fix: open a new session from a save"
+	if gws_resume(completed: 0, failed: true, poisoned: true)!=3: return false
+	if gws_resume(completed: 1, failed: true, poisoned: true)!=4: return false
+	if gws_resume(completed: 2, failed: true, poisoned: true)!=2: return false
+	return true
+pub fn test_resume_10() -> bool:
+	// 2646447344 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	// 2646447344 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	return true
+pub fn test_resume_11() -> bool:
+	// 1406608271 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	// 1406608271 "": ""
+	if gws_resume(completed: 0, failed: false, poisoned: false)!=3: return false
+	if gws_resume(completed: 1, failed: false, poisoned: false)!=4: return false
+	if gws_resume(completed: 2, failed: false, poisoned: false)!=0: return false
+	return true

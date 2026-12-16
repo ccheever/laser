@@ -1,8 +1,12 @@
 # Joining exact-kernel-style
 
 [GROUPS.tsv](GROUPS.tsv) assigns all 80 Rust files to 16 writers.
-The lead owns storage, the frozen [types](types.lsrk), [public map](README.md),
-root files, vendor snapshots and combined checks. Storage combines the
+The lead owns the frozen [types](types.lsrk), [public map](README.md),
+shared interfaces, vendor snapshots and combined checks. GROUPS.tsv
+records current availability. Storage has an existing root coverage.csv,
+K modules and adapter under oracle/adapter. Put new storage work in
+storage/ and coordinate changes to the root ledger with the lead.
+Storage combines the
 finished value parsers, schema and error work, and final integration.
 Its foundations come first. Its reexports and regression suite run last,
 after tree. Properties and text share a writer. These assignments supersede
@@ -17,7 +21,7 @@ one per line in link order, in SOURCES.txt. Without that manifest the
 combined build takes the immediate *.lsrk files in sorted order. Exclude
 test bodies, stand-ins, copies of shared types and private vendor copies.
 Use the root vendor snapshot and import siblings from a scratch directory
-containing the unchanged types.lsrk. Never fork a shared declaration.
+containing [shared/types.lsrk](shared/types.lsrk). Never fork a shared declaration.
 
 All writers can start with the frozen records and scalar contracts.
 The needs column orders integration. Implement independent parsing and

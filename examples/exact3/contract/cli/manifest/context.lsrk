@@ -1,0 +1,150 @@
+// Inputs are compiler-owned projections. Source, input and absent files
+// retain separate roles until the source table resolves the span.
+fn cli_mf_account_error(edit rows: Arena[CliCompileError], batch: CliDiagnosticBatch, id, message, span, file: u32) -> bool:
+	facets no_gc, fuel
+	if span==CLI_MF_FULL: return false
+	var phase: u32=1
+	if id==1: phase=2
+	let row=cli_diagnostic(phase:, id:, message:, span:, file:, related: 0)
+	return cli_diagnostic_push(edit rows:, batch:, row:)
+
+fn cli_mf_account_message(t: Arena[CliMfNode], b: Slice[u8], row: CliCompileError, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let id=row.message
+	let name=b.tail(t.at(id).v).take(t.at(id).size)
+	var n: u32=0
+	if row.id==1:
+		if id==0: return cli_manifest_web_account_refusal(t:, b:, edit d:)
+		n=cli_mf_put(s: b"`", p: n, edit d:)
+		n=cli_mf_put(s: name, p: n, edit d:)
+		n=cli_mf_put(s: b"`: account sign-in is not yet supported on the web target. ", p: n, edit d:)
+		n=cli_mf_put(s: CLI_WEB_FIX, p: n, edit d:)
+	else if row.id==2:
+		n=cli_mf_put(s: b"Add an `auth` block to app.json with `kind: oauth2-pkce` for `", p: n, edit d:)
+		if id==0:
+			n=cli_mf_put(s: b"partition account keep-sealed", p: n, edit d:)
+		else:
+			n=cli_mf_put(s: name, p: n, edit d:)
+		n=cli_mf_put(s: b"`", p: n, edit d:)
+	else if row.id==3:
+		return cli_manifest_auth(t:, b:, emit: false, edit d:)
+	else:
+		n=cli_mf_put(s: b"Source secret `", p: n, edit d:)
+		n=cli_mf_put(s: name, p: n, edit d:)
+		n=cli_mf_put(s: b"` needs a valid `secret.keep ", p: n, edit d:)
+		n=cli_mf_put(s: name, p: n, edit d:)
+		n=cli_mf_put(s: b"` grant or the name in app.json auth.secret", p: n, edit d:)
+	return n
+
+fn cli_mf_account_write(t: Arena[CliMfNode], b: Slice[u8], rows: Arena[CliCompileError], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var tmp: Arena[u8]=arena_new(0)
+	if rows.len!=0:
+		for byte_index in 0..<d.len:
+			if not tmp.push(0): return CLI_MF_FULL
+	var n: u32=0
+	n=cli_mf_put(s: b"[", p: n, edit d:)
+	for j in 0..<rows.len:
+		let row=rows.at(j)
+		if j!=0:
+			n=cli_mf_put(s: b",", p: n, edit d:)
+		if row.pass==2:
+			n=cli_mf_put(s: b"[\"target\",", p: n, edit d:)
+		else:
+			n=cli_mf_put(s: b"[\"app\",", p: n, edit d:)
+		var skip: u32=0
+		if row.id==1:
+			n=cli_mf_put(s: b"\"target-account-unsupported\",", p: n, edit d:)
+			if row.message==0: skip=2
+		else if row.id==2:
+			n=cli_mf_put(s: b"\"app-auth-required\",", p: n, edit d:)
+		else if row.id==3:
+			n=cli_mf_put(s: b"\"app-manifest\",", p: n, edit d:)
+			skip=1
+		else:
+			n=cli_mf_put(s: b"\"app-auth-source-secret\",", p: n, edit d:)
+		let size=cli_mf_account_message(t:, b:, row:, edit d: tmp.as_mut_slice())
+		if size==CLI_MF_FULL or size<skip: return CLI_MF_FULL
+		n=cli_mf_quote(s: tmp.as_slice().take(size).tail(skip), p: n, edit d:)
+		n=cli_mf_put(s: b",", p: n, edit d:)
+		n=cli_mf_num(x: as_u64(row.span), p: n, edit d:)
+		n=cli_mf_put(s: b",", p: n, edit d:)
+		if row.file==CLI_MF_FULL:
+			n=cli_mf_put(s: b"null]", p: n, edit d:)
+		else if row.file==0:
+			n=cli_mf_put(s: b"\"input\"]", p: n, edit d:)
+		else:
+			n=cli_mf_put(s: b"\"source\"]", p: n, edit d:)
+	n=cli_mf_put(s: b"]", p: n, edit d:)
+	return n
+
+fn cli_web_account_of(t: Arena[CliMfNode], b: Slice[u8], edit rows: Arena[CliCompileError], batch: CliDiagnosticBatch) -> bool:
+	facets no_gc, fuel
+	let auth=cli_mf_get(t:, b:, obj: 1, key: b"auth")
+	let kind=cli_mf_get(t:, b:, obj: auth, key: b"kind")
+	let web=cli_mf_get(t:, b:, obj: auth, key: b"web")
+	if web!=0:
+		var probe: FixedArray[u8,1]=fixed_new()
+		if cli_web_auth(t:, b:, emit: false, edit d: probe.as_mut_slice())==0: return true
+	let label=b.tail(t.at(kind).v).take(t.at(kind).size)
+	if cli_mf_eq(a: label, z: b"oauth2-pkce"):
+		return cli_mf_account_error(edit rows:, batch:, id: 1, message: 0, span: 0, file: 0)
+	let call=cli_mf_get(t:, b:, obj: 1, key: b"call")
+	if t.at(call).tag!=6: return true
+	return cli_mf_account_error(edit rows:, batch:, id: 1, message: call, span: 0, file: 0)
+
+fn cli_missing_imported_account(t: Arena[CliMfNode], b: Slice[u8], edit rows: Arena[CliCompileError], batch: CliDiagnosticBatch) -> bool:
+	facets no_gc, fuel
+	var child=t.at(cli_mf_get(t:, b:, obj: 1, key: b"children")).first
+	while child!=0:
+		var resource=t.at(child).first
+		while resource!=0:
+			let src=t.at(resource).first
+			let line=t.at(src).next
+			let file=t.at(line).next
+			let name=b.tail(t.at(src).v).take(t.at(src).size)
+			if cli_mf_eq(a: name, z: b"exactAccount") and t.at(file).bits!=0:
+				var probe: FixedArray[u8,4]=fixed_new()
+				if cli_manifest_auth(t:, b:, emit: false, edit d: probe.as_mut_slice())!=4: return true
+				return cli_mf_account_error(edit rows:, batch:, id: 2, message: src, span: as_u32(t.at(line).bits), file: CLI_MF_FULL)
+			resource=t.at(resource).next
+		child=t.at(child).next
+	return true
+
+fn cli_auth_check_build(t: Arena[CliMfNode], b: Slice[u8], edit rows: Arena[CliCompileError], batch: CliDiagnosticBatch) -> bool:
+	facets no_gc, fuel
+	var probe: FixedArray[u8,4]=fixed_new()
+	let auth=cli_manifest_auth(t:, b:, emit: false, edit d: probe.as_mut_slice())
+	if auth==CLI_MF_FULL: return cli_mf_account_error(edit rows:, batch:, id: 3, message: 0, span: 1, file: 0)
+	if auth!=0:
+		var i=t.at(cli_mf_get(t:, b:, obj: 1, key: b"partitions")).first
+		while i!=0:
+			if t.at(i).tag==9: return cli_mf_account_error(edit rows:, batch:, id: 2, message: 0, span: as_u32(t.at(i).bits), file: 1)
+			i=t.at(i).next
+		let call=cli_mf_get(t:, b:, obj: 1, key: b"call")
+		if t.at(call).tag!=6: return true
+		var usage=cli_mf_get(t:, b:, obj: 1, key: b"usage")
+		if t.at(usage).tag!=9: usage=cli_mf_get(t:, b:, obj: 1, key: b"root_span")
+		return cli_mf_account_error(edit rows:, batch:, id: 2, message: call, span: as_u32(t.at(usage).bits), file: 1)
+	let cfg=cli_mf_get(t:, b:, obj: 1, key: b"auth")
+	let secret=cli_mf_get(t:, b:, obj: cfg, key: b"secret")
+	let kept=cli_mf_get(t:, b:, obj: 1, key: b"kept")
+	var item=t.at(cli_mf_get(t:, b:, obj: 1, key: b"headers")).first
+	while item!=0:
+		let id=t.at(item).first
+		let line=t.at(id).next
+		let name=b.tail(t.at(id).v).take(t.at(id).size)
+		let have=cli_valid_secret(name) and (cli_mf_eq(a: name, z: b.tail(t.at(secret).v).take(t.at(secret).size)) or cli_mf_seen(t:, b:, list: kept, stop: 0, key: b"", value: name, fold: false))
+		if not have:
+			if not cli_mf_account_error(edit rows:, batch:, id: 4, message: id, span: as_u32(t.at(line).bits), file: 1): return false
+		item=t.at(item).next
+	return true
+
+fn cli_mf_account(t: Arena[CliMfNode], b: Slice[u8], op: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows:, limit: CLI_MF_FULL)
+	if op==28 and not cli_web_account_of(t:, b:, edit rows:, batch:): return CLI_MF_FULL
+	if op==29 and not cli_missing_imported_account(t:, b:, edit rows:, batch:): return CLI_MF_FULL
+	if op==30 and not cli_auth_check_build(t:, b:, edit rows:, batch:): return CLI_MF_FULL
+	return cli_mf_account_write(t:, b:, rows:, edit d:)

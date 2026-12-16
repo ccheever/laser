@@ -1,0 +1,91 @@
+// Three ordered path lists in one immutable publication. Empty bytes
+// mean a default graph. Only a successful insertion publishes a successor.
+pub record AtPackagesSdk:
+	packages: u32
+	frameworks: u32
+	bundles: u32
+
+fn at_packages_sdk_rows(s: Slice[u8], edit graph: AtPackagesSdk) -> bool:
+	facets fuel
+	let frameworks=ms_end(s:, p: 0)
+	if frameworks==0: return false
+	let bundles=ms_end(s:, p: frameworks)
+	if bundles==0 or ms_end(s:, p: bundles)!=s.len: return false
+	graph.packages=0
+	graph.frameworks=frameworks
+	graph.bundles=bundles
+	return true
+
+fn at_packages_sdk_slot(graph: AtPackagesSdk, kind: u8) -> u32:
+	if kind==0: return graph.packages
+	if kind==1: return graph.frameworks
+	return graph.bundles
+
+fn at_packages_conflict(kind: u8, s, store: Slice[u8], pos: u32, edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let path=s.tail(4).take(s.read_u32_le(0))
+	let leaf=at_packages_leaf(s: path, end: path.len)
+	let name=path.tail(leaf).take(at_packages_stem(s: path, start: leaf)-leaf)
+	let _=at_packages_append(edit dst:, edit n:, v: b"\x01duplicate ")
+	if kind==0:
+		let _=at_packages_append(edit dst:, edit n:, v: b"Swift package ")
+	else if kind==1:
+		let _=at_packages_append(edit dst:, edit n:, v: b"framework ")
+	else:
+		let _=at_packages_append(edit dst:, edit n:, v: b"resource bundle ")
+	let _=at_packages_append(edit dst:, edit n:, v: name)
+	let _=at_packages_append(edit dst:, edit n:, v: b": ")
+	let _=at_packages_display(s: store, p: pos, edit dst:, edit n:)
+	let _=at_packages_append(edit dst:, edit n:, v: b" and ")
+	return at_packages_display(s:, p: 0, edit dst:, edit n:)
+
+fn at_packages_sdk_publish(kind: u8, s, previous: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var graph=AtPackagesSdk(packages: 0, frameworks: 0, bundles: 0)
+	if not at_packages_sdk_rows(s: previous, edit graph:): return AT_PACKAGES_INVALID
+	let pos=at_packages_sdk_slot(graph:, kind:)
+	let path=s.tail(4).take(s.read_u32_le(0))
+	let size=previous.read_u32_le(pos)
+	let store=previous.tail(pos+4).take(size)
+	var conflict: FixedArray[u32,1]=fixed_new()
+	let required=at_packages_sdk_select(store:, path:, edit dst: dst.take_mut(0), edit duplicate: conflict.as_mut_slice())
+	if required==AT_PACKAGES_INVALID: return required
+	if required==0:
+		return at_packages_parts(a: b"\x01Swift SDK inputs must use UTF-8 names", b: b"", c: b"", edit dst:)
+	var n: u64=0
+	if required== -1:
+		var total: u64=0
+		let _=at_packages_conflict(kind:, s:, store:, pos: conflict[0], edit dst: dst.take_mut(0), edit n: total)
+		if total>as_u64(dst.len): return -as_i64(total)
+		let _=at_packages_conflict(kind:, s:, store:, pos: conflict[0], edit dst:, edit n:)
+		return as_i64(n)
+	let total=as_i64(previous.len)+5+as_i64(path.len)
+	if total>as_i64(dst.len): return -total
+	dst[0]=0
+	n=1
+	let _=at_packages_append(edit dst:, edit n:, v: previous.take(pos))
+	let start=pos+5
+	let wrote=at_packages_sdk_select(store:, path:, edit dst: dst.tail_mut(start), edit duplicate: conflict.as_mut_slice())
+	if wrote!= -required: return AT_PACKAGES_INVALID
+	let end=start+as_u32(wrote)
+	let _=at_packages_close_field(pos: pos+1, n: end, edit dst:)
+	n=as_u64(end)
+	let _=at_packages_append(edit dst:, edit n:, v: previous.tail(pos+4+size))
+	return as_i64(n)
+
+@export_abi
+pub fn at_packages_sdk_store(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode<3:
+		let next=ms_end(s:, p: 0)
+		if next==0: return AT_PACKAGES_INVALID
+		if next==s.len:
+			var empty: FixedArray[u8,12]=fixed_new()
+			return at_packages_sdk_publish(kind: mode, s:, previous: empty.as_slice(), edit dst:)
+		return at_packages_sdk_publish(kind: mode, s:, previous: s.tail(next), edit dst:)
+	if mode>5: return AT_PACKAGES_INVALID
+	if s.len==0: return 0
+	var graph=AtPackagesSdk(packages: 0, frameworks: 0, bundles: 0)
+	if not at_packages_sdk_rows(s:, edit graph:): return AT_PACKAGES_INVALID
+	let pos=at_packages_sdk_slot(graph:, kind: as_u8(as_u32(mode)-3))
+	return at_packages_parts(a: s.tail(pos+4).take(s.read_u32_le(pos)), b: b"", c: b"", edit dst:)

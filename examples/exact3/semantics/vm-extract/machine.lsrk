@@ -1,0 +1,634 @@
+// Equality decisions. More work is required for numbers, text and children.
+const VM_NUMBER: u32=0
+const VM_BOOL: u32=1
+const VM_STR: u32=2
+const VM_UNIT: u32=3
+const VM_NONE: u32=4
+const VM_SOME: u32=5
+const VM_LIST: u32=6
+const VM_RECORD: u32=7
+const VM_MISMATCH: u32=2
+const VM_COMPARE: u32=3
+
+pub fn vm_equal_leaf(a,b: u32, x,y: u64) -> u32:
+	if a!=b:
+		if (a==VM_NONE and b==VM_SOME) or (a==VM_SOME and b==VM_NONE): return 0
+		return VM_MISMATCH
+	if a==VM_BOOL: return as_u32(x==y)
+	if a==VM_NONE or a==VM_UNIT: return 1
+	return VM_COMPARE
+
+// All saved values and extents are opaque handles. A callback owns stack
+// [caller,base) and output [first,next frame's first). Only the suffix
+// starting at the innermost base is accessible to its instructions.
+record VmCallback:
+	pc: u32
+	filter: u32
+	start: u32
+	end: u32
+	list: u32
+	len: u32
+	next: u32
+	first: u32
+	extent: u32
+	locals: u32
+	caller: u32
+
+record VmPair:
+	child: u32
+	left: u32
+	right: u32
+	next: u32
+	len: u32
+
+record VmState:
+	pos: u32
+	mode: u32
+	phase: u32
+	base: u32
+	pc: u32
+	op: u32
+	a: u64
+	b: u64
+	c: u64
+	left: u32
+	right: u32
+	kind: u32
+	x: u64
+	mark: u32
+	slot: u64
+
+// Return codes 0..6 are terminal or transport responses. Higher codes
+// are Val or Host methods. The continuation is independent of the method
+// because several instructions can ask the same question.
+const VM_DONE: u32=0
+const VM_RETURNED: u32=1
+const VM_EQUALITY: u32=2
+const VM_TRAP: u32=3
+const VM_HOST_ERROR: u32=4
+const VM_REFUSED: u32=5
+const VM_ACK: u32=6
+const VM_KIND: u32=10
+const VM_CHILD: u32=11
+const VM_NEW_NUMBER: u32=12
+const VM_INDEX: u32=13
+const VM_BOOLEAN: u32=14
+const VM_NEW_UNIT: u32=15
+const VM_NEW_NONE: u32=16
+const VM_NUM: u32=17
+const VM_NEGATE: u32=18
+const VM_NUM_EQ: u32=19
+const VM_STR_EQ: u32=20
+const VM_CONCAT: u32=21
+const VM_STR_CMP: u32=22
+const VM_ROOT_ITEM: u32=23
+const VM_FETCH: u32=30
+const VM_CODE_LEN: u32=31
+const VM_STRING: u32=32
+const VM_SLOT: u32=33
+const VM_DERIVE: u32=34
+const VM_RESOURCE: u32=35
+const VM_PARAM: u32=36
+const VM_FRAME: u32=37
+const VM_FLAG: u32=38
+const VM_RESOURCE_FAILURE: u32=39
+const VM_MUTATION_FAILURE: u32=40
+const VM_MUTATION_FAILED: u32=41
+const VM_PENDING: u32=42
+const VM_NEW_SOME: u32=43
+const VM_NEW_LIST: u32=44
+const VM_RECORD_LEN: u32=45
+const VM_NEW_RECORD: u32=46
+const VM_PROPS: u32=47
+const VM_ARITY: u32=48
+const VM_CALL: u32=49
+const VM_MAY_WRITE: u32=50
+const VM_STORE: u32=51
+const VM_COMMAND: u32=52
+const VM_MUTATION_SLOT: u32=53
+const VM_SEND: u32=54
+const VM_REFRESH: u32=55
+const VM_STEPS: u32=56
+const VM_EXTENT: u32=57
+const VM_KEPT: u32=58
+const VM_COLLECTED: u32=59
+
+// Locally raised traps. All host errors pass through unchanged.
+const VM_MISSING: u64=1
+const VM_UNDERFLOW: u64=2
+const VM_TYPE: u64=3
+const VM_UNWRAP: u64=4
+const VM_FIELD: u64=5
+const VM_SCOPE: u64=6
+const VM_ARGUMENTS: u64=7
+const VM_UNDECLARED: u64=8
+const VM_JUMP: u64=9
+const VM_MALFORMED: u64=10
+const VM_NO_RESULT: u64=11
+const VM_TOO_LONG: u64=12
+
+fn vm_trap(edit io: Slice[u64], code: u64, pc: u32, detail: u64) -> u32:
+	io[0]=code
+	io[1]=as_u64(pc)
+	io[2]=detail
+	return VM_TRAP
+
+fn vm_type(edit io: Slice[u64], s: VmState) -> u32:
+	return vm_trap(edit io:, code: VM_TYPE, pc: s.pc, detail: as_u64(s.op))
+
+fn vm_ask(edit s: VmState, edit io: Slice[u64], phase, tag: u32, a,b,c: u64) -> u32:
+	s.phase=phase
+	io[0]=a
+	io[1]=b
+	io[2]=c
+	io[3]=as_u64(s.pc)
+	io[4]=as_u64(s.op)
+	return tag
+
+fn vm_push(edit stack: Arena[u32], value: u32) -> u32:
+	if not stack.push(value): return VM_REFUSED
+	return VM_DONE
+
+fn vm_pop(edit stack: Arena[u32]) -> u32:
+	let value=stack.at(stack.len-1)
+	stack.pop()
+	return value
+
+fn vm_trim(edit stack: Arena[u32], mark: u32) -> unit:
+	facets fuel
+	while stack.len>mark:
+		stack.pop()
+	return
+
+const VM_PUSH: u32=1
+const VM_FINISH: u32=2
+const VM_BOOL_PUSH: u32=3
+const VM_UNIT_RETURN: u32=4
+const VM_UNARY: u32=5
+const VM_LEFT: u32=6
+const VM_RIGHT: u32=7
+const VM_CHECK_CONCAT: u32=8
+const VM_FETCHED: u32=9
+const VM_JUMP_LEN: u32=10
+const VM_LENGTH: u32=11
+const VM_SPLIT: u32=12
+const VM_CALLED: u32=13
+const VM_SLOT_READY: u32=14
+const VM_ALLOWED: u32=15
+const VM_EFFECT: u32=16
+
+fn vm_boolean(edit s: VmState, edit io: Slice[u64], value: bool) -> u32:
+	return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_BOOLEAN, a: as_u64(value), b: 0, c: 0)
+
+const VM_EQ_A: u32=20
+const VM_EQ_B: u32=21
+const VM_EQ_SCALAR: u32=22
+const VM_EQ_CHILD_A: u32=23
+const VM_EQ_CHILD_B: u32=24
+
+fn vm_eq_start(edit s: VmState, edit io: Slice[u64]) -> u32:
+	return vm_ask(edit s:, edit io:, phase: VM_EQ_A, tag: VM_KIND, a: as_u64(s.left), b: 0, c: 0)
+
+// Keep only the path to the next pair. Even for long lists each sibling
+// comparison begins only after the previous pair compared equal.
+fn vm_eq_finish(edit s: VmState, edit pairs: Arena[VmPair], edit io: Slice[u64], result: u32) -> u32:
+	facets fuel
+	while pairs.len!=0:
+		let i=pairs.len-1
+		var p=pairs.at(i)
+		if result==1 and p.next<p.len:
+			let index=p.next
+			p.next+=1
+			pairs[i]=p
+			return vm_ask(edit s:, edit io:, phase: VM_EQ_CHILD_A, tag: p.child, a: as_u64(p.left), b: as_u64(index), c: 0)
+		pairs.pop()
+	if s.mode==8:
+		io[0]=as_u64(result)
+		return VM_EQUALITY
+	if result==VM_MISMATCH: return vm_type(edit io:, s:)
+	let truth=(s.op==VM_OP_EQ)==(result==1)
+	return vm_boolean(edit s:, edit io:, value: truth)
+
+// A pair addresses either two caller slices or two Val handles. Nested
+// pairs always ask the value provider for children of the selected items.
+fn vm_equal_items(edit s: VmState, edit pairs: Arena[VmPair], edit io: Slice[u64], child: u32, y: u64) -> u32:
+	facets fuel
+	if s.x!=y: return vm_eq_finish(edit s:, edit pairs:, edit io:, result: 0)
+	if not pairs.push(VmPair(child:, left: s.left, right: s.right, next: 0, len: as_u32(y))): return VM_REFUSED
+	return vm_eq_finish(edit s:, edit pairs:, edit io:, result: 1)
+
+fn vm_equal(edit s: VmState, edit pairs: Arena[VmPair], edit io: Slice[u64]) -> u32:
+	facets fuel
+	let v=as_u32(io[1])
+	if s.phase==VM_EQ_CHILD_A:
+		s.left=v
+		let p=pairs.at(pairs.len-1)
+		return vm_ask(edit s:, edit io:, phase: VM_EQ_CHILD_B, tag: p.child, a: as_u64(p.right), b: as_u64(p.next-1), c: 0)
+	if s.phase==VM_EQ_CHILD_B:
+		s.right=v
+		return vm_eq_start(edit s:, edit io:)
+	if s.phase==VM_EQ_A:
+		s.kind=v
+		s.x=io[2]
+		return vm_ask(edit s:, edit io:, phase: VM_EQ_B, tag: VM_KIND, a: as_u64(s.right), b: 0, c: 0)
+	if s.phase==VM_EQ_SCALAR:
+		return vm_eq_finish(edit s:, edit pairs:, edit io:, result: v)
+	let y=io[2]
+	let x=s.x
+	let answer=vm_equal_leaf(a: s.kind, b: v, x: s.x, y:)
+	if answer!=VM_COMPARE: return vm_eq_finish(edit s:, edit pairs:, edit io:, result: answer)
+	if v==VM_NUMBER: return vm_ask(edit s:, edit io:, phase: VM_EQ_SCALAR, tag: VM_NUM_EQ, a: x, b: y, c: 0)
+	if v==VM_STR: return vm_ask(edit s:, edit io:, phase: VM_EQ_SCALAR, tag: VM_STR_EQ, a: as_u64(s.left), b: as_u64(s.right), c: 0)
+	return vm_equal_items(edit s:, edit pairs:, edit io:, child: VM_CHILD, y:)
+
+const VM_MAP_LEN: u32=30
+const VM_LIST_KIND: u32=31
+const VM_EMPTY_JUMP: u32=32
+const VM_GOT_EXTENT: u32=33
+const VM_CHARGED: u32=34
+const VM_CHECK_ITEM: u32=35
+const VM_BIND_ITEM: u32=36
+const VM_BIND_INDEX: u32=37
+const VM_FILTER_RESULT: u32=38
+const VM_FILTER_LIST: u32=39
+const VM_FILTER_ITEM: u32=40
+const VM_ACCEPTED: u32=41
+const VM_BUILT: u32=42
+
+fn vm_jump(edit s: VmState, frames: Arena[VmCallback], edit io: Slice[u64], limit: u64) -> u32:
+	var bad=s.a>limit
+	if frames.len!=0:
+		let f=frames.at(frames.len-1)
+		if s.a>as_u64(f.end): bad=true
+	if bad: return vm_trap(edit io:, code: VM_JUMP, pc: s.pc, detail: as_u64(as_u32(s.a)))
+	s.pos=as_u32(s.a)
+	return VM_DONE
+
+fn vm_unary(edit s: VmState, edit io: Slice[u64], kind: u32, data: u64) -> u32:
+	let op=s.op
+	let id=as_u64(s.left)
+	if op==VM_OP_FIELD and kind==VM_RECORD:
+		let field=s.a&as_u64(65535)
+		if field>=data: return vm_trap(edit io:, code: VM_FIELD, pc: s.pc, detail: field)
+		return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_CHILD, a: id, b: field, c: 0)
+	if op==VM_OP_NEG and kind==VM_NUMBER: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_NEGATE, a: data, b: 0, c: 0)
+	if op==VM_OP_NOT and kind==VM_BOOL: return vm_boolean(edit s:, edit io:, value: data==0)
+	if op==VM_OP_UNWRAP:
+		if kind==VM_NONE: return vm_trap(edit io:, code: VM_UNWRAP, pc: s.pc, detail: 0)
+		if kind==VM_SOME: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_CHILD, a: id, b: 0, c: 0)
+	if op==VM_OP_JUMP_IF_FALSE and kind==VM_BOOL:
+		if data!=0: return VM_DONE
+		return vm_ask(edit s:, edit io:, phase: VM_JUMP_LEN, tag: VM_CODE_LEN, a: 0, b: 0, c: 0)
+	if op==VM_OP_JUMP_IF_NONE:
+		if kind==VM_SOME: return VM_DONE
+		if kind==VM_NONE: return vm_ask(edit s:, edit io:, phase: VM_JUMP_LEN, tag: VM_CODE_LEN, a: 0, b: 0, c: 0)
+	return vm_type(edit io:, s:)
+
+fn vm_binary(edit s: VmState, edit io: Slice[u64], kind: u32, data: u64) -> u32:
+	let op=s.op
+	if kind!=s.kind: return vm_type(edit io:, s:)
+	let left=as_u64(s.left)
+	let right=as_u64(s.right)
+	if op==VM_OP_CONCAT:
+		if kind!=VM_STR: return vm_type(edit io:, s:)
+		return vm_ask(edit s:, edit io:, phase: VM_CHECK_CONCAT, tag: VM_CONCAT, a: left, b: right, c: 0)
+	// Numeric tags are indices in Num, independently of wire opcodes.
+	var num=op-VM_OP_ADD
+	if op>=VM_OP_LT:
+		num=op-VM_OP_LT+5
+		if kind==VM_STR: return vm_ask(edit s:, edit io:, phase: VM_BOOL_PUSH, tag: VM_STR_CMP, a: left, b: right, c: as_u64(num))
+	if kind!=VM_NUMBER: return vm_type(edit io:, s:)
+	let x=s.x
+	return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_NUM, a: x, b: data, c: as_u64(num))
+
+// Split arguments stay readable until the reply. Only Call retains them
+// after a host trap. Its host sees the whole current stack and the offset.
+fn vm_arguments(edit s: VmState, stack: Arena[u32], edit io: Slice[u64], count: u64) -> u32:
+	let op=s.op
+	let depth=stack.len-s.base
+	if count>as_u64(depth):
+		if op==VM_OP_CALL: return vm_trap(edit io:, code: VM_ARGUMENTS, pc: s.pc, detail: count)
+		return vm_trap(edit io:, code: VM_UNDERFLOW, pc: s.pc, detail: 0)
+	s.mark=stack.len-as_u32(count)
+	let a=s.a
+	if op==VM_OP_CALL: return vm_ask(edit s:, edit io:, phase: VM_CALLED, tag: VM_CALL, a:, b: as_u64(depth), c: count)
+	if op==VM_OP_COMMAND: return vm_ask(edit s:, edit io:, phase: VM_EFFECT, tag: VM_COMMAND, a:, b: 0, c: count)
+	if op==VM_OP_SEND:
+		let source=s.b
+		return vm_ask(edit s:, edit io:, phase: VM_EFFECT, tag: VM_SEND, a:, b: source, c: count)
+	var tag=VM_NEW_LIST
+	if op==VM_OP_RECORD: tag=VM_NEW_RECORD
+	if op==VM_OP_NATIVE_PROPS: tag=VM_PROPS
+	return vm_ask(edit s:, edit io:, phase: VM_SPLIT, tag:, a:, b: 0, c: count)
+
+fn vm_exec(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], frames: Arena[VmCallback], edit io: Slice[u64], ins: PlanInstruction) -> u32:
+	let op=as_u32(ins.op)
+	let a=ins.arg0
+	let pc=ins.pc
+	s.pc=pc
+	s.op=op
+	s.a=a
+	s.b=ins.arg1
+	s.c=ins.arg2
+	if op==VM_OP_NUMBER: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_NEW_NUMBER, a: ins.number, b: 0, c: 0)
+	if op==VM_OP_BOOL: return vm_boolean(edit s:, edit io:, value: a!=0)
+	if op==VM_OP_UNIT: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_NEW_UNIT, a: 0, b: 0, c: 0)
+	if op==VM_OP_NONE: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_NEW_NONE, a: 0, b: 0, c: 0)
+	if op==VM_OP_STR: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_STRING, a:, b: 0, c: 0)
+	if op==VM_OP_LOAD_SLOT: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_SLOT, a:, b: 0, c: 0)
+	if op==VM_OP_LOAD_DERIVE: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_DERIVE, a:, b: 0, c: 0)
+	if op==VM_OP_LOAD_RESOURCE: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_RESOURCE, a:, b: 0, c: 0)
+	if op==VM_OP_LOAD_PARAM: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_PARAM, a:, b: 0, c: 0)
+	if op==VM_OP_LOAD_ITEM or op==VM_OP_LOAD_INDEX or op==VM_OP_LOAD_BOUND:
+		return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_FRAME, a:, b: 0, c: 0)
+	if op==VM_OP_RECORD: return vm_ask(edit s:, edit io:, phase: VM_LENGTH, tag: VM_RECORD_LEN, a:, b: 0, c: 0)
+	if op==VM_OP_CALL: return vm_ask(edit s:, edit io:, phase: VM_LENGTH, tag: VM_ARITY, a:, b: 0, c: 0)
+	if op==VM_OP_LIST: return vm_arguments(edit s:, stack:, edit io:, count: a)
+	if op==VM_OP_NATIVE_PROPS: return vm_arguments(edit s:, stack:, edit io:, count: a*%2)
+	if op==VM_OP_COMMAND: return vm_arguments(edit s:, stack:, edit io:, count: ins.arg1)
+	if op==VM_OP_JUMP: return vm_ask(edit s:, edit io:, phase: VM_JUMP_LEN, tag: VM_CODE_LEN, a: 0, b: 0, c: 0)
+	if op==VM_OP_MAP or op==VM_OP_FILTER:
+		if a<as_u64(s.pos): return vm_trap(edit io:, code: VM_JUMP, pc:, detail: as_u64(as_u32(a)))
+		return vm_ask(edit s:, edit io:, phase: VM_MAP_LEN, tag: VM_CODE_LEN, a: 0, b: 0, c: 0)
+	if op==VM_OP_STORE_SLOT:
+		s.slot=a
+		return vm_ask(edit s:, edit io:, phase: VM_ALLOWED, tag: VM_MAY_WRITE, a:, b: 0, c: 0)
+	if op==VM_OP_SEND: return vm_ask(edit s:, edit io:, phase: VM_SLOT_READY, tag: VM_MUTATION_SLOT, a:, b: 0, c: 0)
+	if op==VM_OP_REFRESH: return vm_ask(edit s:, edit io:, phase: VM_FINISH, tag: VM_REFRESH, a:, b: 0, c: 0)
+	if op==VM_OP_PENDING_RESOURCE or op==VM_OP_FAILED_RESOURCE or op==VM_OP_CURRENT_RESOURCE:
+		return vm_ask(edit s:, edit io:, phase: VM_BOOL_PUSH, tag: VM_FLAG, a:, b: 0, c: 0)
+	if op==VM_OP_FAILURE_RESOURCE: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_RESOURCE_FAILURE, a:, b: 0, c: 0)
+	if op==VM_OP_FAILURE_MUTATION: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_MUTATION_FAILURE, a:, b: 0, c: 0)
+	if op==VM_OP_PENDING_MUTATION: return vm_ask(edit s:, edit io:, phase: VM_BOOL_PUSH, tag: VM_PENDING, a:, b: 0, c: 0)
+	if op==VM_OP_FAILED_MUTATION: return vm_ask(edit s:, edit io:, phase: VM_BOOL_PUSH, tag: VM_MUTATION_FAILED, a:, b: 0, c: 0)
+	if op>=VM_OP_MORE_RESOURCE: return vm_trap(edit io:, code: VM_MISSING, pc:, detail: 0)
+	if op==VM_OP_LOAD_LOCAL:
+		if a>=as_u64(locals.len): return vm_trap(edit io:, code: VM_SCOPE, pc:, detail: a&as_u64(65535))
+		return vm_push(edit stack:, value: locals.at(as_u32(a)))
+	if op==VM_OP_DROP_LOCAL:
+		if frames.len!=0:
+			let f=frames.at(frames.len-1)
+			if as_u64(locals.len)<=as_u64(f.locals)+2: return vm_trap(edit io:, code: VM_MALFORMED, pc:, detail: 0)
+		if locals.len==0: return vm_trap(edit io:, code: VM_UNDERFLOW, pc:, detail: 0)
+		locals.pop()
+		return VM_DONE
+	if op==VM_OP_RETURN:
+		if frames.len!=0: return vm_trap(edit io:, code: VM_MALFORMED, pc:, detail: 0)
+		if stack.len==0: return vm_ask(edit s:, edit io:, phase: VM_UNIT_RETURN, tag: VM_NEW_UNIT, a: 0, b: 0, c: 0)
+		io[0]=as_u64(vm_pop(edit stack:))
+		return VM_RETURNED
+
+	// JumpIfNone peeks. Every other remaining instruction consumes its
+	// first operand even if a subsequent pop or type check fails.
+	if stack.len==s.base: return vm_trap(edit io:, code: VM_UNDERFLOW, pc:, detail: 0)
+	let top=stack.at(stack.len-1)
+	if op!=VM_OP_JUMP_IF_NONE: stack.pop()
+	if op==VM_OP_POP: return VM_DONE
+	if op==VM_OP_BIND_LOCAL: return vm_push(edit stack: locals, value: top)
+	if op==VM_OP_SOME: return vm_ask(edit s:, edit io:, phase: VM_PUSH, tag: VM_NEW_SOME, a: as_u64(top), b: 0, c: 0)
+	if op==VM_OP_FIELD or op==VM_OP_NEG or op==VM_OP_NOT or op==VM_OP_UNWRAP or op==VM_OP_JUMP_IF_FALSE or op==VM_OP_JUMP_IF_NONE:
+		s.left=top
+		return vm_ask(edit s:, edit io:, phase: VM_UNARY, tag: VM_KIND, a: as_u64(top), b: 0, c: 0)
+	if stack.len==s.base: return vm_trap(edit io:, code: VM_UNDERFLOW, pc:, detail: 0)
+	s.right=top
+	s.left=vm_pop(edit stack:)
+	if op==VM_OP_EQ or op==VM_OP_NE: return vm_eq_start(edit s:, edit io:)
+	return vm_ask(edit s:, edit io:, phase: VM_LEFT, tag: VM_KIND, a: as_u64(s.left), b: 0, c: 0)
+
+// The original mem::take happens before begin, but the first callback is
+// published only after its item has been bound. Losing that first charge
+// also loses the caller stack. A failed later begin retains the frame.
+fn vm_abort_begin(edit s: VmState, edit stack: Arena[u32], edit frames: Arena[VmCallback]) -> unit:
+	facets fuel
+	let f=frames.at(frames.len-1)
+	if f.next==0:
+		s.base=f.caller
+		vm_trim(edit stack:, mark: f.caller)
+		frames.pop()
+	return
+
+fn vm_advance(edit s: VmState, edit locals: Arena[u32], edit frames: Arena[VmCallback], edit kept: Arena[u32], edit stack: Arena[u32], edit io: Slice[u64]) -> u32:
+	facets fuel
+	let i=frames.len-1
+	var f=frames.at(i)
+	vm_trim(edit stack: locals, mark: f.locals)
+	f.next+=1
+	if f.next<f.len:
+		frames[i]=f
+		return vm_ask(edit s:, edit io:, phase: VM_CHARGED, tag: VM_STEPS, a: 1, b: 0, c: 0)
+	frames.pop()
+	s.base=f.caller
+	let n=kept.len-f.first
+	if f.filter!=0 and n==f.len:
+		vm_trim(edit stack: kept, mark: f.first)
+		return vm_push(edit stack:, value: f.list)
+	s.mark=f.first
+	return vm_ask(edit s:, edit io:, phase: VM_BUILT, tag: VM_COLLECTED, a: as_u64(f.extent), b: as_u64(f.first), c: as_u64(n))
+
+fn vm_step(edit s: VmState, edit stack: Arena[u32], locals: Arena[u32], frames: Arena[VmCallback], edit io: Slice[u64]) -> u32:
+	if frames.len!=0:
+		let f=frames.at(frames.len-1)
+		if s.pos==f.end:
+			if stack.len-s.base!=1 or as_u64(locals.len)!=as_u64(f.locals)+2:
+				return vm_trap(edit io:, code: VM_MALFORMED, pc: f.end, detail: 0)
+			let value=vm_pop(edit stack:)
+			s.pc=f.pc
+			s.op=VM_OP_MAP
+			if f.filter!=0:
+				s.op=VM_OP_FILTER
+				return vm_ask(edit s:, edit io:, phase: VM_FILTER_RESULT, tag: VM_KIND, a: as_u64(value), b: 0, c: 0)
+			s.left=value
+			return vm_ask(edit s:, edit io:, phase: VM_ACCEPTED, tag: VM_KEPT, a: as_u64(f.extent), b: as_u64(value), c: 0)
+	return vm_ask(edit s:, edit io:, phase: VM_FETCHED, tag: VM_FETCH, a: as_u64(s.pos), b: 0, c: 0)
+
+fn vm_callback(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], edit frames: Arena[VmCallback], edit kept: Arena[u32], edit io: Slice[u64]) -> u32:
+	facets fuel
+	let phase=s.phase
+	let reply=io[1]
+	let v=as_u32(reply)
+	let data=io[2]
+	if phase==VM_MAP_LEN:
+		if s.a>reply: return vm_trap(edit io:, code: VM_JUMP, pc: s.pc, detail: as_u64(as_u32(s.a)))
+		if stack.len==s.base: return vm_trap(edit io:, code: VM_UNDERFLOW, pc: s.pc, detail: 0)
+		s.left=vm_pop(edit stack:)
+		return vm_ask(edit s:, edit io:, phase: VM_LIST_KIND, tag: VM_KIND, a: as_u64(s.left), b: 0, c: 0)
+	if phase==VM_LIST_KIND:
+		if v!=VM_LIST: return vm_type(edit io:, s:)
+		if data==0: return vm_ask(edit s:, edit io:, phase: VM_EMPTY_JUMP, tag: VM_CODE_LEN, a: 0, b: 0, c: 0)
+		s.x=data
+		return vm_ask(edit s:, edit io:, phase: VM_GOT_EXTENT, tag: VM_EXTENT, a: 0, b: 0, c: 0)
+	if phase==VM_EMPTY_JUMP:
+		let status=vm_jump(edit s:, frames:, edit io:, limit: reply)
+		if status!=VM_DONE: return status
+		return vm_push(edit stack:, value: s.left)
+	if phase==VM_GOT_EXTENT:
+		let f=VmCallback(pc: s.pc, filter: as_u32(s.op==VM_OP_FILTER), start: s.pos, end: as_u32(s.a), list: s.left, len: as_u32(s.x), next: 0, first: kept.len, extent: v, locals: locals.len, caller: s.base)
+		if not frames.push(f): return VM_REFUSED
+		s.base=stack.len
+		return vm_ask(edit s:, edit io:, phase: VM_CHARGED, tag: VM_STEPS, a: 1, b: 0, c: 0)
+	if phase==VM_BUILT:
+		vm_trim(edit stack: kept, mark: s.mark)
+		return vm_push(edit stack:, value: v)
+	let i=frames.len-1
+	var f=frames.at(i)
+	if phase==VM_CHARGED: return vm_ask(edit s:, edit io:, phase: VM_CHECK_ITEM, tag: VM_KIND, a: as_u64(f.list), b: 0, c: 0)
+	if phase==VM_CHECK_ITEM or phase==VM_FILTER_LIST:
+		if v!=VM_LIST or as_u64(f.next)>=data:
+			if phase==VM_CHECK_ITEM: vm_abort_begin(edit s:, edit stack:, edit frames:)
+			return vm_trap(edit io:, code: VM_MALFORMED, pc: f.pc, detail: 0)
+		var dest=VM_BIND_ITEM
+		if phase==VM_FILTER_LIST: dest=VM_FILTER_ITEM
+		return vm_ask(edit s:, edit io:, phase: dest, tag: VM_CHILD, a: as_u64(f.list), b: as_u64(f.next), c: 0)
+	if phase==VM_BIND_ITEM:
+		if not locals.push(v): return VM_REFUSED
+		return vm_ask(edit s:, edit io:, phase: VM_BIND_INDEX, tag: VM_INDEX, a: as_u64(f.next), b: 0, c: 0)
+	if phase==VM_BIND_INDEX:
+		if not locals.push(v): return VM_REFUSED
+		s.pos=f.start
+		return VM_DONE
+	if phase==VM_FILTER_RESULT:
+		if v!=VM_BOOL: return vm_type(edit io:, s:)
+		if data!=0: return vm_ask(edit s:, edit io:, phase: VM_FILTER_LIST, tag: VM_KIND, a: as_u64(f.list), b: 0, c: 0)
+	if phase==VM_FILTER_ITEM:
+		s.left=v
+		return vm_ask(edit s:, edit io:, phase: VM_ACCEPTED, tag: VM_KEPT, a: as_u64(f.extent), b: reply, c: 0)
+	if phase==VM_ACCEPTED:
+		f.extent=v
+		frames[i]=f
+		if not kept.push(s.left): return VM_REFUSED
+	return vm_advance(edit s:, edit locals:, edit frames:, edit kept:, edit stack:, edit io:)
+
+fn vm_ins(io: Slice[u64]) -> PlanInstruction:
+	return PlanInstruction(pc: as_u32(io[2]), op: as_u8(io[3]), arg0: io[4], arg1: io[5], arg2: io[6], number: io[7])
+
+fn vm_reply(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], edit frames: Arena[VmCallback], edit kept: Arena[u32], edit pairs: Arena[VmPair], edit io: Slice[u64]) -> u32:
+	facets fuel
+	let phase=s.phase
+	if phase==VM_SPLIT or phase==VM_EFFECT: vm_trim(edit stack:, mark: s.mark)
+	if io[0]==9:
+		if phase==VM_CHARGED: vm_abort_begin(edit s:, edit stack:, edit frames:)
+		return VM_HOST_ERROR
+	let reply=io[1]
+	let value=as_u32(reply)
+	let data=io[2]
+	if phase==VM_FETCHED:
+		if reply==0: return vm_trap(edit io:, code: VM_NO_RESULT, pc: 0, detail: 0)
+		s.pos=as_u32(io[8])
+		let ins=vm_ins(io)
+		return vm_exec(edit s:, edit stack:, edit locals:, frames:, edit io:, ins:)
+	if phase==VM_CALLED: vm_trim(edit stack:, mark: s.mark)
+	if phase==VM_PUSH or phase==VM_CALLED or phase==VM_SPLIT: return vm_push(edit stack:, value:)
+	if phase==VM_EFFECT or phase==VM_FINISH: return VM_DONE
+	if phase==VM_BOOL_PUSH: return vm_boolean(edit s:, edit io:, value: reply!=0)
+	if phase==VM_UNIT_RETURN:
+		io[0]=reply
+		return VM_RETURNED
+	if phase==VM_UNARY: return vm_unary(edit s:, edit io:, kind: value, data:)
+	if phase==VM_LEFT:
+		s.kind=value
+		s.x=data
+		return vm_ask(edit s:, edit io:, phase: VM_RIGHT, tag: VM_KIND, a: as_u64(s.right), b: 0, c: 0)
+	if phase==VM_RIGHT: return vm_binary(edit s:, edit io:, kind: value, data:)
+	if phase==VM_CHECK_CONCAT:
+		if reply==0: return vm_trap(edit io:, code: VM_TOO_LONG, pc: s.pc, detail: 0)
+		return vm_push(edit stack:, value: as_u32(data))
+	if phase==VM_JUMP_LEN: return vm_jump(edit s:, frames:, edit io:, limit: reply)
+	if phase==VM_LENGTH: return vm_arguments(edit s:, stack:, edit io:, count: reply)
+	if phase==VM_SLOT_READY:
+		s.slot=reply
+		return vm_ask(edit s:, edit io:, phase: VM_ALLOWED, tag: VM_MAY_WRITE, a: reply, b: 0, c: 0)
+	if phase==VM_ALLOWED:
+		if reply==0: return vm_trap(edit io:, code: VM_UNDECLARED, pc: s.pc, detail: as_u64(as_u32(s.slot)))
+		let n=s.c
+		if s.op==VM_OP_SEND: return vm_arguments(edit s:, stack:, edit io:, count: n)
+		if stack.len==s.base: return vm_trap(edit io:, code: VM_UNDERFLOW, pc: s.pc, detail: 0)
+		let id=vm_pop(edit stack:)
+		let slot=s.slot
+		return vm_ask(edit s:, edit io:, phase: VM_FINISH, tag: VM_STORE, a: slot, b: as_u64(id), c: 0)
+	if phase<VM_MAP_LEN: return vm_equal(edit s:, edit pairs:, edit io:)
+	return vm_callback(edit s:, edit stack:, edit locals:, edit frames:, edit kept:, edit io:)
+
+// Loading a public Machine image proceeds from the outermost frame inwards.
+// Caller words precede that frame and its output words follow it.
+fn vm_image(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], edit frames: Arena[VmCallback], edit kept: Arena[u32], edit io: Slice[u64]) -> u32:
+	requires io.len>=11
+	let cmd=io[0]
+	let n=as_u32(io[1])
+	if cmd==1:
+		if not stack.push(n): return VM_REFUSED
+	if cmd==2:
+		if not locals.push(n): return VM_REFUSED
+	if cmd==3:
+		if not kept.push(n): return VM_REFUSED
+	if cmd==4:
+		let f=VmCallback(pc: n, filter: as_u32(io[2]), start: as_u32(io[3]), end: as_u32(io[4]), list: as_u32(io[5]), len: as_u32(io[6]), next: as_u32(io[7]), first: kept.len, extent: as_u32(io[8]), locals: as_u32(io[9]), caller: s.base)
+		if not frames.push(f): return VM_REFUSED
+		s.base=stack.len
+	if cmd==10:
+		io[0]=as_u64(s.pos)
+		io[1]=as_u64(s.base)
+		io[2]=as_u64(stack.len)
+		io[3]=as_u64(locals.len)
+		io[4]=as_u64(frames.len)
+		io[5]=as_u64(kept.len)
+	if cmd==11: io[0]=as_u64(stack.at(n))
+	if cmd==12: io[0]=as_u64(locals.at(n))
+	if cmd==13: io[0]=as_u64(kept.at(n))
+	if cmd==14:
+		let f=frames.at(n)
+		io[0]=as_u64(f.pc)
+		io[1]=as_u64(f.filter)
+		io[2]=as_u64(f.start)
+		io[3]=as_u64(f.end)
+		io[4]=as_u64(f.list)
+		io[5]=as_u64(f.len)
+		io[6]=as_u64(f.next)
+		io[7]=as_u64(f.extent)
+		io[8]=as_u64(f.locals)
+		// Return both half-open ranges. An inner frame, when present,
+		// marks the end of this frame's saved stack and output.
+		var caller_end=s.base
+		var output_end=kept.len
+		if n+1<frames.len:
+			let inner=frames.at(n+1)
+			caller_end=inner.caller
+			output_end=inner.first
+		io[9]=(as_u64(caller_end)<<32)|as_u64(f.caller)
+		io[10]=(as_u64(output_end)<<32)|as_u64(f.first)
+	return VM_ACK
+
+fn vm_exchange(edit s: VmState, edit stack: Arena[u32], edit locals: Arena[u32], edit frames: Arena[VmCallback], edit kept: Arena[u32], edit pairs: Arena[VmPair], edit io: Slice[u64]) -> u32:
+	facets fuel
+	if io.len<11: return VM_REFUSED
+	let cmd=io[0]
+	if (cmd>=1 and cmd<=4) or cmd>=10:
+		return vm_image(edit s:, edit stack:, edit locals:, edit frames:, edit kept:, edit io:)
+	var status=VM_DONE
+	if cmd==0 or cmd==9:
+		status=vm_reply(edit s:, edit stack:, edit locals:, edit frames:, edit kept:, edit pairs:, edit io:)
+	else:
+		s.mode=as_u32(cmd)
+		if cmd==8:
+			if io[3]==1:
+				s.left=0
+				s.right=1
+				s.x=io[1]
+				let y=io[2]
+				return vm_equal_items(edit s:, edit pairs:, edit io:, child: VM_ROOT_ITEM, y:)
+			s.left=as_u32(io[1])
+			s.right=as_u32(io[2])
+			return vm_eq_start(edit s:, edit io:)
+		s.pos=as_u32(io[1])
+		if cmd==5:
+			let ins=vm_ins(io)
+			status=vm_exec(edit s:, edit stack:, edit locals:, frames:, edit io:, ins:)
+		else:
+			status=vm_step(edit s:, edit stack:, locals:, frames:, edit io:)
+	if status==VM_DONE and s.mode==7:
+		status=vm_step(edit s:, edit stack:, locals:, frames:, edit io:)
+	if status==VM_CALL:
+		io[5]=as_u64(s.base)
+		io[6]=as_u64(s.mark-s.base)
+	if status==VM_NEW_LIST or status==VM_NEW_RECORD or status==VM_PROPS or status==VM_COMMAND or status==VM_SEND:
+		io[5]=as_u64(s.mark)
+	return status

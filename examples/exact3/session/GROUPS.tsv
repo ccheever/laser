@@ -1,11 +1,11 @@
 group	paths	needs	ready	state
-checks	session/src/request_json.rs,session/src/test_faults.rs,session/src/test_faults_tests.rs	-	yes	lead
+checks	session/src/request_json.rs,session/src/test_faults.rs,session/src/test_faults_tests.rs	-	yes	open
 archive	session/src/abandoned.rs	-	yes	open
-sources	session/src/authored.rs,session/src/provenance.rs,session/tests/pinned_sources.rs,session/tests/style_origins.rs,session/tests/style_cost.rs	-	yes	lead
+sources	session/src/authored.rs,session/src/provenance.rs,session/tests/pinned_sources.rs,session/tests/style_origins.rs,session/tests/style_cost.rs	-	yes	open
 waits	session/src/condition.rs,session/src/condition_tests.rs,session/src/observed.rs,session/src/observed_tests.rs,session/tests/wait_conditions.rs	-	yes	open
 carriers	session/src/carried.rs,session/src/carried_tests.rs,session/src/calls_tests.rs,session/src/captured_calls_tests.rs,session/tests/calls_cli.rs	-	yes	open
 transport	session/src/directories.rs,session/src/client.rs,session/tests/engine_client.rs,session/tests/descriptors.rs,session/tests/isolation.rs,session/tests/leases.rs,session/tests/lifecycle.rs	-	yes	open
-jobs	session/src/handles.rs,session/src/paint_requests.rs,session/tests/handles.rs,session/tests/handles_ios.rs,session/tests/handles_web.rs	-	yes	lead
+jobs	session/src/handles.rs,session/src/paint_requests.rs,session/tests/handles.rs,session/tests/handles_ios.rs,session/tests/handles_web.rs	-	yes	open
 editing	session/src/edit.rs,session/src/edit_component.rs,session/src/edit_stage.rs,session/src/edit_tests.rs	sources	yes	lead
 selection	session/src/selection.rs,session/src/state/style.rs,session/src/board.rs,session/src/state_tests/compiled_argument_tests.rs,session/tests/held_style_seeds.rs,session/tests/style_selection.rs,session/tests/style_selection/conditional_attribute_selection.rs	sources,editing	yes	open
 history	session/src/record.rs,session/src/state/between.rs,session/src/state/layout.rs,session/src/state/replies.rs,session/src/state/abort_tests.rs,session/src/state_tests/dialog_replay_tests.rs,session/src/state_tests/reader_tests.rs,session/tests/record_cli.rs,session/tests/scroll_clock.rs,session/tests/scroll_geometry.rs	archive,sources	yes	open

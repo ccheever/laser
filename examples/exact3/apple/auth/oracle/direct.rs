@@ -45,6 +45,14 @@ fn main() {
             ns_rng.pick(&["", ".", "id", "💡", "app/", "a\0"]),
             ns_rng.pick(&["", "x", "auth.app", "a/b"])
         );
+        // Keep both seeded streams stable while varying the first byte.
+        let app = match i % 101 {
+            0 => "/x".to_owned(),
+            1 => "\0".to_owned(),
+            2 => "/".to_owned(),
+            3 => "\0id".to_owned(),
+            _ => app,
+        };
         let expected = match KeychainBackend::in_directory(
             ops.clone(),
             &app,
@@ -56,7 +64,7 @@ fn main() {
             Err(SecretError::InvalidName(_)) => 26,
             Err(e) => panic!("{e:?}"),
         };
-        let code = ffi::aa_namespace(app.as_bytes(), name.as_bytes(), true).unwrap();
+        let code = ffi::aa_namespace(app.as_bytes(), name.as_bytes(), true, true).unwrap();
         assert_eq!(code, expected, "namespace {i} {app:?} {name:?}");
         seen_ns[match code {
             20 => 0,
@@ -193,7 +201,7 @@ fn main() {
         let end = [SheetEnd::Failed, SheetEnd::Cancelled, SheetEnd::Callback][r.next() % 3];
         let input = if i % 11 == 0 { "" } else { cb.as_str() };
         let mut output = [0u8; 256];
-        let k = ffi::aa_answer(end as u32, input.as_bytes(), &mut output).unwrap();
+        let k = ffi::aa_answer(end as u32, input.as_bytes(), &mut output[..input.len()]).unwrap();
         let expected = match answer(end, input) {
             Ok(s) => {
                 assert_eq!(&output[..s.len()], s.as_bytes());

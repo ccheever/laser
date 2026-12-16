@@ -267,6 +267,23 @@ fn sa_why(s: Slice[u8], root: u32, edit row: Slice[u8], edit dst: Slice[u8]) -> 
 @export_abi
 pub fn sa_render(kind: u32, s: Slice[u8], edit row: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
+	// Only Recorded and Why pack variable-length rows. Allocate inside
+	// the call unless the caller has supplied reusable working storage.
+	if row.len==0 and (kind==4 or kind==6):
+		let size=sa_row_size(length: s.len)
+		if size==0: return -3
+		var bytes: Arena[u8]=arena_new(0)
+		for i in 0..<size:
+			if not bytes.push(0): return -3
+		return sa_render_into(kind:, s:, edit row: bytes.as_mut_slice(), edit dst:)
+	return sa_render_into(kind:, s:, edit row:, edit dst:)
+
+fn sa_row_size(length: u32) -> u32:
+	if length>1431655743: return 0
+	return length*3+64
+
+fn sa_render_into(kind: u32, s: Slice[u8], edit row: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
 	if not base_accept(s): return -2
 	let obj=base_space(s:, start: 0)
 	var n: u32=0

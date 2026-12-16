@@ -1,11 +1,11 @@
-# Scenario port after the second audit
+# Scenario after the third audit
 
-The Wasm counter example and nine source files are complete. K now
-indexes responses by cause and preserves the public Debug output.
-The regression test catches checked addition at rollback tick wrap.
-The crate remains partial. Rust still implements the generic Data
-traits on four drive records. The coordinator's next independent
-audit is pending.
+The third audit confirmed the coverage rows and found two gaps. The
+merged base snapshot now builds. Two new batches reject the surviving
+shrink mutation at the cutoff. K computes the input tick on both resimulation paths.
+K also stores authored operands, per-tick work, pending verdicts and
+view geometry in nested records. Rust keeps the public collections,
+opaque handles and game callbacks listed below.
 
 | Highest rung | Files | Rust lines | Coverage |
 |---|---:|---:|---|
@@ -16,49 +16,57 @@ audit is pending.
 | 0 | 1 | 43 | lib.rs |
 | Total | 25 | 6,390 | Newline counts from wc -l |
 
-[The audit response](AUDIT-RESPONSE.md) records each finding, failing
-reproduction and corrective check. [Coverage](coverage.csv) lists the
-remaining Rust responsibilities for each file.
+[The audit response](AUDIT-RESPONSE.md) maps the findings to checks.
+[Coverage](coverage.csv) identifies each remaining Rust responsibility.
+Only the coordinator assigns rung 4.
 
-## Clean verification
+## Verification
 
-I merged 513a16a27. A fresh git archive of the scenario and published
-snapshots at 0176e4a54 ran the build, default check and benchmark on
-macOS arm64 in paths containing spaces. The source-only build ran with
-R and RUST_TREE unset. Before and after SHA-256 manifests matched across
-555 files. All 315 vendored files match their upstream sources,
-including the five K files from base 006. The snapshot check rejected
-an old text table and a privately edited one.
+The build, default check and benchmark ran in a clean copy of the
+updated implementation using the initial Cargo and compiler caches.
+The SHA-256 manifests matched across all 688 files. The paths contained spaces. The
+source-only build ran with R and RUST_TREE unset. All 406 vendored
+files match the integration sources, including base 007. An identical
+snapshot under a new number passed. Stale and edited copies failed.
 
-* Laser 91ed8193ec878057442a32463ff2c33e4a7b57be used the refreshed Lean checker.
-  Native64 and wasm32 each approved 1,396 sites and retained 649 checks.
-  The reference was Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f with
-  rustc 1.100.1 (20ddd0171 2026-11-25).
-* The check regenerated 713 reference vectors in 46 batches and ran 63
-  private cases. All 109 passed on optimized native, ASan/UBSan, Pilot
-  and Wasm. It compared 4,105 float displays and one million inputs for
-  each of drive decoding, history names and CLI parsing with Rust.
+The host was macOS arm64. The Linux auditor's Wasm linker environment
+was unavailable here. The driver can now select wasm-ld explicitly.
+Laser 3214567e49a7c269f30b969994aa3e2fde1541a2 ran with the pinned Lean checker.
+The reference was Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and
+rustc 1.100.1 (20ddd0171 2026-11-25).
+
+Both targets approved 1,412 sites and retained 651 checks.
+The suite passed 117 tests per path. The 43 control groups passed and all
+188 manual mutations failed named tests. The combined mutation control
+passed 132 tests per path. Across 18 files kmutate refused 652 of
+667 faults, including compile failures. The other 15 changes have
+[individual equivalence explanations](mutation-survivors.tsv). None timed out.
+The sweep reused three unchanged files from a403029cf2. Plan and Wasm
+retain their original compiler pin. Shrink was already on Update 7. See the
+[per-file pins](mutation-evidence.json) and [run evidence](evidence.json).
+
+* The check regenerated 761 vectors in 47 batches and ran 70 private
+  cases on optimized native, ASan/UBSan, Pilot and Wasm. The generated
+  comparisons covered 4,105 float displays and a million inputs each for
+  drive decoding, history names and CLI parsing.
 * Stock and overlaid scenario each passed 68 checks. K returned in all
   59 integration cases and eight unit tests. The compile-fail doctest
-  has no runtime call. The harvesting copy passed 74 checks and supplied
+  has no runtime call. The harvesting copy passed 75 checks and supplied
   93 report frames. Playtest passed 19 checks and two called K directly.
   The 12 CLI comparisons matched output, errors, status and drive files.
-* The native control entered 145 bodies and failed on each individual
+* The native control entered all 151 bodies and detected each individual
   early return. The binding gate rejected Rust-only fallback and
-  93 test, 17 CLI and 13 feedback probe bypasses. The public probe
-  compared compact and pretty Debug, reports and the rollback enqueue tick.
-* The original and K counters agreed on pins and refusal text and held
-  at 1,245,184 bytes across 1,000 successful and 1,000 refused drives
-  per example. Node ran the upstream assertions with an offline build
-  hook. The counter bypass, leaked release and unchecked allocation
-  were all detected.
-* All 41 manual controls passed and 178 manual mutations failed named
-  tests. Across 17 files kmutate refused 611 of 627 faults, with
-  0 timeouts and [individual explanations](mutation-survivors.tsv)
-  for the 16 equivalent changes. For the complete rows,
-  379 of 387 changes were refused. The 122-test combined control
-  passed on all four paths. The kmutate totals include compile failures.
-  See [the study](research.md) for the failing first pass and reruns.
+  98 test, 17 CLI and 13 feedback bypasses. The public probe compared
+  compact and pretty Debug, reports and the rollback enqueue tick.
+* The original and K counters agreed on pins and refusal text. Each
+  stayed at 1,245,184 bytes across 1,000 successful and 1,000 refused drives.
+  Node ran the upstream assertions with an offline build hook. The check
+  caught a counter bypass, leaked release and unchecked allocation.
+
+The repository-wide `npm run check` timed out three times at its
+60-second limit. All four commands passed individually, including
+22 cap tests and 2,308 references across 337 LLP documents. The
+[study](research.md) records the timing failures and reruns.
 
 ## Remaining ownership
 
@@ -70,25 +78,28 @@ and diagnostics. These estimates charge each mixed range in full.
 | drive.rs | 27/301 | Public Data, including nested and evolving records, for Drive, DriveInput, DrivePin and DriveHash |
 | lib.rs | 43/43 | Public reexports and target gates |
 | report.rs | 118/447 | Independently mutable typed line, pin and journal collections |
-| run.rs | 184/760 | Registered Game, Sim and Renderer resources and live effects |
+| run.rs | 165/760 | Registered Game, Sim and Renderer resources and live effects |
 | run/types.rs | 255/463 | Standalone cloneable constructors and arbitrary predicates |
 | start.rs | 98/231 | Mutable start graph with caller-defined schemas |
 
+Further work depends on the Rust-facing type and callback support above
+and on the registered game and renderer implementations in the peer ports.
+
 ## Measurements
 
-With 64,000 distinct keys and one response per event, K performed
-1,916,946 cause comparisons and answered all 64,000 events. The optimized
-sample took 29.37 ms recording and 8.85 ms reporting. Rust took 12.70 ms
-and 7.86 ms. K now limits each scan to one cause's responses. A large
-shared bucket can still cost a scan per event, as it does in Rust.
+For 64,000 distinct keys and one response per event, K performed
+1,916,946 comparisons and answered every event. Recording and reporting
+took 40.18 and 58.81 ms in K, 103.90 and 51.36 ms in Rust. Many events with
+the same key can still scan a shared response bucket repeatedly.
 
-Ten paired history-600k checksums agreed. K took 9.134–23.959 ms and Rust
-0.607–6.795 ms. Combined peak RSS was 2,146,304 bytes. The K parser includes
-ABI and UTF-8 checks. It was slower. Shared-host timings are descriptive.
+All ten paired history-600k checksums agreed. K took 10.329–62.831 ms
+and Rust took 0.604–4.909 ms. Combined peak RSS was 2,146,304 bytes.
+The K path includes ABI and UTF-8 checks. The machine was heavily
+shared during the run. K was slower on the history benchmark.
 
-The tree accepts at most 1,073,741,822 distinct response keys under
-the current u32 slice ABI. That limit was calculated from the storage
-layout. The largest measured run used 64,000 keys.
+The current u32 slice ABI limits the feedback tree to 1,073,741,822
+distinct response keys by layout. The largest measured run used 64,000.
 
-The private Rust overlay emitted nine warnings. The repository checks
-passed. I made no compiler changes and did not push the branch.
+The private scenario overlay emitted 9 warnings. Three vendored
+game/data files have extra final blank lines. They retain the exact
+upstream bytes. No compiler changes were made and no branch was pushed.

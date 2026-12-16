@@ -1,0 +1,4 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+contract/syntax/src/normalize_vnext.rs,1376,src,complete,3,normalize/store.lsrk normalize/root.lsrk normalize/document.lsrk normalize/objects.lsrk normalize/entry.lsrk normalize/normalize.lsrk normalize/inheritance.lsrk normalize/vocab.lsrk normalize/component.lsrk normalize/splits.lsrk,Merged normalization and local inline route split dependency
+contract/syntax/src/normalize_vnext/outcome.rs,632,src,complete,3,normalize/outcome.lsrk,Scoped outcome rewriting and gate hoists
+contract/syntax/src/normalize_vnext/view.rs,924,src,complete,3,normalize/view.lsrk normalize/style.lsrk normalize/sections.lsrk,Fragment and style expansion plus list and grid lowering

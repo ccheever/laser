@@ -1,0 +1,15 @@
+pub record GbCopyTime:
+	entities: u32
+	percent: u32
+	clustered: u32
+	rows: u32
+	cadence: u32
+	tick: f64
+	journal: f64
+
+pub record GbJoinTime:
+	entities: u32
+	rows: u32
+	one_in: u32
+	write: u32
+	each: f64

@@ -18,7 +18,7 @@ pub fn gd_path_names(nodes: Slice[u64], names: Slice[u8], path: Slice[u32], edit
 	var at: u32=0
 	for i in 0..<path.len:
 		if i!=0: at=gd_copy(edit dst:, at:, src: b".")
-		for j in 0..<65:
+		for j in 0..<nodes.len/8:
 			if nodes[p]!=14: break
 			p+=8
 		var q=GD_NONE

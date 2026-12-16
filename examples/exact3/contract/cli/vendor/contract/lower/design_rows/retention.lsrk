@@ -1,0 +1,180 @@
+fn cl_rows_typing_new(scope,shapes: u32) -> ClTyping:
+  return ClTyping(scope:,shapes:)
+
+fn cl_rows_typing_pushed(old: ClTyping,scope: u32) -> ClTyping:
+  return ClTyping(scope:,shapes: old.shapes)
+
+@export_abi
+pub fn cl_rows_typing_eq(scope,shapes,other_scope,other_shapes: u32) -> bool:
+  return scope==other_scope and shapes==other_shapes
+
+// A packet descriptor contains flags, style end and literal end.
+// Query exactly the first captured font snapshot, even if its file
+// list is empty. Later snapshots must not influence the stale flag.
+@export_abi
+pub fn cl_rows_snapshot(meta: Slice[u32]) -> u32:
+  if meta.len%3!=0: return CL_NONE-1
+  for i in 0..<meta.len/3:
+    let flags=meta[i*3]
+    if flags>7: return CL_NONE-1
+    if (flags&1)!=0: return i
+  return CL_NONE
+
+// Each observation has resolved path ID, byte length, optional time ID.
+// A failed canonicalization or metadata call has no resolved path.
+@export_abi
+pub fn cl_rows_stale(resolved,current,length,observed,time,modified: u64) -> bool:
+  return current==18446744073709551615 or resolved!=current or length!=observed or time!=modified
+
+@export_abi
+pub fn cl_rows_fonts_of(name: Slice[u8]) -> bool:
+  return cl_same(a: name,b: b"font-family") or cl_same(a: name,b: b"font-style")
+
+// Target 4 Flex, 5 Shorthand, as in tags. Motion rows are loader work.
+@export_abi
+pub fn cl_rows_expanded(name: Slice[u8],target: u32) -> bool:
+  if target!=4 and target!=5: return false
+  if cl_same(a: name,b: b"font"): return false
+  return base_find(s: name,needle: b"transition",start: 0)<0 and base_find(s: name,needle: b"animation",start: 0)<0
+
+// Preorder result expressions follow the styles projection. 0 opaque,
+// 1 unset, 2 string, 3 number, 4 conditional, 5 match and 6 let body.
+// Return 0 leave, 1 literal, 2 computed, 5 invalid projection.
+@export_abi
+pub fn cl_rows_kept(name: Slice[u8],target: u32,rows,kinds: Slice[u8]) -> u32:
+  if not cl_text(name) or kinds.len==0: return 5
+  if base_find(s: name,needle: b"transition",start: 0)>=0 or base_find(s: name,needle: b"animation",start: 0)>=0: return 0
+  let expanded=cl_rows_expanded(name:,target:)
+  if rows.len==0 and not expanded: return 0
+  var pending: u32=1
+  var literal=true
+  var clear=true
+  for i in 0..<kinds.len:
+    if pending==0: return 5
+    let k=kinds[i]
+    if k==4 or k==5:
+      pending+=1
+      continue
+    if k!=6: pending=pending-1
+    if k!=2 and k!=3:
+      literal=false
+      if k!=1: clear=false
+  if pending!=0: return 5
+  if literal or (expanded and clear): return 1
+  if expanded: return 0
+  return 2
+
+// Reverse preorder gives children before their parent. Unknown absorbs
+// disagreement and unifies with a later concrete choice arm.
+@export_abi
+pub fn cl_rows_literal_ty(kinds: Slice[u8]) -> u32:
+  var stack: Arena[u32]=arena_new(0)
+  for j in 0..<kinds.len:
+    let k=kinds[kinds.len-j-1]
+    if k==6:
+      if stack.len==0: return CL_NONE
+      continue
+    var ty: u32=0
+    if k==1 or k==2 or k==3: ty=as_u32(k)
+    if k==4 or k==5:
+      if stack.len<2: return CL_NONE
+      let a=stack.at(stack.len-1)
+      stack.pop()
+      let b=stack.at(stack.len-1)
+      stack.pop()
+      if a==0 or a==b: ty=b
+      else if b==0: ty=a
+    if not stack.push(ty): return CL_NONE
+  if stack.len!=1: return CL_NONE
+  return stack.at(0)
+
+// The contract type provider supplies reference tags for all identifiers
+// including conditions and template holes. Member and unify operate on
+// opaque type handles. A nested let is legal only through another let.
+@export_abi
+pub fn cl_rows_typed(kinds,refs: Slice[u8]) -> u32:
+  if kinds.len==0: return 0
+  let kind=as_u32(kinds[0])
+  if kind==6: return 6
+  for i in 0..<kinds.len:
+    let k=kinds[i]
+    if k!=2 and k!=3 and k!=4 and k!=7 and k!=8 and k!=9: return 0
+  for i in 0..<refs.len:
+    let r=refs[i]
+    if (r>=4 and r<=6) or r>10: return 0
+  if kind==2 or kind==7: return 2
+  if kind==3 or kind==4 or kind==8 or kind==9: return kind
+  return 0
+
+@export_abi
+pub fn cl_rows_whole(name: Slice[u8],target: u32,computed: bool) -> bool:
+  return computed or cl_same(a: name,b: b"font") or cl_same(a: name,b: b"font-family") or cl_rows_expanded(name:,target:)
+
+// Each occurrence has name, font context, value type, whole/arm/plain
+// tag, value span, structural or literal value key. Whole values include
+// their expression span. A linear-probe table stores first occurrences.
+fn cl_dr_same_key(keys: Slice[u32],a,b: u32) -> bool:
+  for i in 0..<6:
+    if i==4 and keys[a+3]!=0: continue
+    if keys[a+i]!=keys[b+i]: return false
+  return true
+
+@export_abi
+pub fn cl_rows_grouped(keys: Slice[u32],edit dst: Slice[u32]) -> u32:
+  if keys.len%6!=0: return CL_NONE
+  let n=keys.len/6
+  if n>dst.len: return CL_NONE
+  var slots: Arena[u32]=arena_new(0)
+  let size=n*2+1
+  for i in 0..<size:
+    if not slots.push(CL_NONE): return CL_NONE
+  var count: u32=0
+  for i in 0..<n:
+    let p=i*6
+    var hash: u32=0
+    for j in 0..<6:
+      if j==4 and keys[p+3]!=0: continue
+      hash=(hash*%16777619)^keys[p+j]
+    var slot=hash%size
+    while true:
+      let old=slots.at(slot)
+      if old==CL_NONE:
+        slots[slot]=i
+        dst[i]=count
+        count+=1
+        break
+      if cl_dr_same_key(keys:,a: p,b: old*6):
+        dst[i]=dst[old]
+        break
+      slot=(slot+1)%size
+  return count
+
+// Candidate leaves are result expressions in preorder. Computed and
+// expanded forms have one whole occurrence, even for an opaque value.
+// Pairs name the value's ordinal and the kind of refusal site.
+@export_abi
+pub fn cl_rows_occurrences(name: Slice[u8],target: u32,computed: bool,kinds: Slice[u8],edit dst: Slice[u32]) -> u32:
+  if kinds.len==0 or dst.len<2: return CL_NONE
+  if cl_rows_whole(name:,target:,computed:):
+    dst[0]=0
+    dst[1]=0
+    return 1
+  var n: u32=0
+  for i in 0..<kinds.len:
+    let k=kinds[i]
+    if k==4 or k==5: continue
+    if k!=2 and k!=3: break
+    if n>=dst.len/2: return CL_NONE
+    dst[n*2]=i
+    dst[n*2+1]=1
+    if i==0: dst[n*2+1]=2
+    n+=1
+  return n
+
+// Component selection follows attr_valued. The caller only invokes
+// the provider requested here.
+@export_abi
+pub fn cl_rows_component(target,index,count: u32) -> u32:
+  if index>=count: return 0
+  if target==4: return 1
+  return 2

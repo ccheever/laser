@@ -81,6 +81,41 @@ fn main() {
         };
         assert_eq!(kind, cc_phase(&label).unwrap(), "phase {i} {label:?}");
         let arg = vary("baseline");
+        let mut state = [CCLaunch::default()];
+        let mut dst = [0; 128];
+        assert_eq!(
+            cc_launch_core(b"", true, 0, 0, &mut state, &mut dst).unwrap(),
+            1
+        );
+        let parsed = std::str::from_utf8(&arg);
+        let cmd = cc_launch_core(&arg, parsed.is_ok(), 0, 0, &mut state, &mut dst).unwrap();
+        assert_eq!(
+            cmd,
+            match parsed {
+                Ok("baseline") => 0,
+                Ok(_) => 2,
+                Err(_) => u32::MAX,
+            },
+            "launch {i} {arg:?}"
+        );
+        if cmd == 2 {
+            assert_eq!(state[0].entry, 1);
+            let ns = seed.rotate_left(17);
+            assert_eq!(
+                cc_launch_core(&arg, true, seed, ns, &mut state, &mut dst).unwrap(),
+                3
+            );
+            let want = format!(r#"{{"engine_instructions":{seed},"main_to_frame_ns":{ns}}}"#);
+            assert_eq!(&dst[..state[0].bytes as usize], want.as_bytes());
+            assert_eq!(
+                cc_launch_core(&arg, true, seed, ns, &mut state, &mut dst).unwrap(),
+                4
+            );
+            assert_eq!(
+                cc_launch_core(&arg, true, seed, ns, &mut state, &mut dst).unwrap(),
+                0
+            );
+        }
         if let Ok(s) = std::str::from_utf8(&arg) {
             assert_eq!(
                 s != "baseline",

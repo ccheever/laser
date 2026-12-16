@@ -1,0 +1,161 @@
+// The same type IDs as the module expander. Tag 0 is an enum, 2 a
+// named type, 3 an option and 4 a list. A wrapper carries its own span.
+fn cli_pkg_bad(edit d: Slice[u64], edit b: Slice[u8], before: Slice[u8], name: u32, after: Slice[u8]) -> u32:
+	facets fuel
+	let mark=cli_m_mark(d:)
+	cli_m_put(edit d:, edit b:, word: before)
+	cli_m_copy(edit d:, edit b:, id: name)
+	cli_m_put(edit d:, edit b:, word: after)
+	let error=cli_m_finish(edit d:, start: mark)
+	d[4]=as_u64(error)
+	return CLI_M_NONE
+
+fn cli_pkg_named_type(d: Slice[u64], b: Slice[u8], id: u32) -> u32:
+	facets fuel
+	let start=cli_m_at(d:, id:)
+	let n=cli_m_len(d:, id:)
+	if n>=5 and b.eq_at(start,b"json<") and b[start+n-1]==62:
+		if n>=6 and cli_json_holds(b.tail(start+5).take(n-6)): return 1
+		return 3
+	if n>=8 and b.eq_at(start,b"handle<") and b[start+n-1]==62: return 1
+	if cli_m_is(d:, b:, id:, word: b"shape-name") or cli_m_is(d:, b:, id:, word: b"handler"): return 1
+	if cli_m_is(d:, b:, id:, word: b"strings-key") or cli_m_is(d:, b:, id:, word: b"surface"): return 1
+	if cli_m_is(d:, b:, id:, word: b"color") or cli_m_is(d:, b:, id:, word: b"bytes"): return 1
+	if cli_m_is(d:, b:, id:, word: b"string|bytes"): return 1
+	if cli_m_is(d:, b:, id:, word: b"number") or cli_m_is(d:, b:, id:, word: b"string"): return 2
+	if cli_m_is(d:, b:, id:, word: b"bool") or cli_m_is(d:, b:, id:, word: b"unit"): return 2
+	if cli_pkg_named(b.tail(start).take(n)): return 2
+	return 0
+
+fn cli_pkg_type(edit d: Slice[u64], edit b: Slice[u8], id, span: u32) -> u32:
+	facets fuel
+	let wrappers=cli_m_list(edit d:)
+	var lo=cli_m_at(d:, id:)
+	var hi=lo+cli_m_len(d:, id:)
+	while d[3]==0:
+		lo=cli_pkg_left(s: b, lo:, hi:)
+		hi=cli_pkg_right(s: b, lo:, hi:)
+		if hi-lo>=2 and b.eq_at(hi-2,b"[]"):
+			cli_m_push(edit d:, id: wrappers, value: 4)
+			hi-=2
+		else if hi-lo>=8 and b.eq_at(lo,b"option<") and b[hi-1]==62:
+			cli_m_push(edit d:, id: wrappers, value: 3)
+			lo+=7
+			hi-=1
+		else: break
+	let atom=cli_m_string(edit d:, at: lo, n: hi-lo)
+	var answer=CLI_M_NONE
+	if hi-lo>=6 and b.eq_at(lo,b"enum<") and b[hi-1]==62:
+		let items=cli_m_list(edit d:)
+		var start=lo+5
+		for i in lo+5..<hi:
+			if i==hi-1 or b[i]==124:
+				let a=cli_pkg_left(s: b, lo: start, hi: i)
+				let z=cli_pkg_right(s: b, lo: a, hi: i)
+				if a==z: return cli_pkg_bad(edit d:, edit b:, before: b"`", name: atom, after: b"` has an empty member")
+				let item=cli_m_string(edit d:, at: a, n: z-a)
+				cli_m_push(edit d:, id: items, value: item)
+				start=i+1
+		answer=cli_m_two(edit d:, kind: 38, tag: 0, a: items, c: span)
+	else:
+		let kind=cli_pkg_named_type(d:, b:, id: atom)
+		if kind==0: return cli_pkg_bad(edit d:, edit b:, before: b"`", name: atom, after: b"` is not a declaration's type")
+		if kind==3:
+			let mark=cli_m_mark(d:)
+			let _=cli_pkg_bad(edit d:, edit b:, before: b"`", name: atom, after: b"` is not a JSON value's type: ")
+			cli_m_put(edit d:, edit b:, word: CLI_JSON_HOLDS)
+			let err=cli_m_finish(edit d:, start: mark)
+			d[4]=as_u64(err)
+			return CLI_M_NONE
+		var named=atom
+		if kind==1: named=cli_m_text(edit d:, edit b:, word: b"string")
+		answer=cli_m_two(edit d:, kind: 38, tag: 2, a: named, c: span)
+	while d[3]==0 and cli_m_len(d:, id: wrappers)>0:
+		let tag=cli_m_pop(edit d:, id: wrappers)
+		answer=cli_m_two(edit d:, kind: 38, tag:, a: answer, c: span)
+	return answer
+
+fn cli_agent_words(edit d: Slice[u64], edit b: Slice[u8], words: u32) -> u32:
+	facets fuel
+	let obj=cli_pkg_as(d:, id: words, tag: 3)
+	for i in 0..<cli_m_len(d:, id: obj):
+		let pair=cli_m_get(d:, id: obj, i:)
+		let v=cli_m_get(d:, id: pair, i: 1)
+		if cli_m_tag(d:, id: v)!=0 or cli_pkg_type(edit d:, edit b:, id: v, span: 0)==CLI_M_NONE:
+			return cli_pkg_bad(edit d:, edit b:, before: b"an interface's `agent` names each word's type", name: CLI_M_NONE, after: b"")
+	if words==CLI_M_NONE or cli_m_tag(d:, id: words)==7:
+		return cli_m_text(edit d:, edit b:, word: b"{}")
+	return cli_m_encode(edit d:, edit b:, root: words)
+
+fn cli_host_scheme(d: Slice[u64], b: Slice[u8], id: u32) -> bool:
+	facets fuel
+	if cli_m_is(d:, b:, id:, word: b"app") or cli_m_is(d:, b:, id:, word: b"doc"): return true
+	if cli_m_is(d:, b:, id:, word: b"symbol") or cli_m_is(d:, b:, id:, word: b"data"): return true
+	if cli_m_is(d:, b:, id:, word: b"http") or cli_m_is(d:, b:, id:, word: b"https"): return true
+	if cli_m_is(d:, b:, id:, word: b"blob") or cli_m_is(d:, b:, id:, word: b"file"): return true
+	return cli_m_is(d:, b:, id:, word: b"asset")
+
+fn cli_pkg_strings(d: Slice[u64], obj: u32, map: bool) -> bool:
+	facets fuel
+	if map and cli_m_tag(d:, id: obj)!=3: return false
+	if not map and cli_m_tag(d:, id: obj)!=1: return false
+	for i in 0..<cli_m_len(d:, id: obj):
+		var v=cli_m_get(d:, id: obj, i:)
+		if map: v=cli_m_get(d:, id: v, i: 1)
+		if cli_m_tag(d:, id: v)!=0: return false
+	return true
+
+fn cli_pkg_images(edit d: Slice[u64], edit b: Slice[u8], obj: u32) -> u32:
+	facets fuel
+	let id=cli_pkg_field(d:, b:, obj:, key: b"scheme", tag: 0)
+	let start=cli_m_at(d:, id:)
+	let n=cli_m_len(d:, id:)
+	var valid=n>0
+	for i in 0..<n:
+		let c=b[start+i]
+		if c>=97 and c<=122: continue
+		if i>0 and (c==45 or (c>=48 and c<=57)): continue
+		valid=false
+	if not valid: return cli_pkg_bad(edit d:, edit b:, before: b"`images.scheme` `", name: id, after: b"` is a lowercase word")
+	if cli_host_scheme(d:, b:, id:): return cli_pkg_bad(edit d:, edit b:, before: b"`images.scheme` `", name: id, after: b"` is a host's own")
+	let grants=cli_m_lookup(d:, b:, obj:, key: b"grants")
+	if cli_m_len(d:, id: grants)==0 or not cli_pkg_strings(d:, obj: grants, map: false):
+		return cli_pkg_bad(edit d:, edit b:, before: b"`images.grants` lists the grant lines a picture is drawn under", name: CLI_M_NONE, after: b"")
+	let perm=cli_m_lookup(d:, b:, obj:, key: b"permission")
+	if perm!=CLI_M_NONE and cli_m_tag(d:, id: perm)!=0:
+		return cli_pkg_bad(edit d:, edit b:, before: b"`images.permission` names the permission a picture is drawn under", name: CLI_M_NONE, after: b"")
+	let owned=cli_m_lookup(d:, b:, obj:, key: b"owned")
+	if owned!=CLI_M_NONE and not cli_pkg_strings(d:, obj: owned, map: true):
+		return cli_pkg_bad(edit d:, edit b:, before: b"`images.owned` names a grant line for each target", name: CLI_M_NONE, after: b"")
+	return cli_m_text(edit d:, edit b:, word: b"")
+
+// Admission precedes shape validation. A local schema requires a pinned
+// origin even when a package happens to have exactly the declared name.
+// Input is [declaration, selected name or null, pinned].
+fn cli_declaration_read(edit d: Slice[u64], edit b: Slice[u8], args: u32) -> u32:
+	facets fuel
+	let obj=cli_m_get(d:, id: args, i: 0)
+	let selected=cli_pkg_as(d:, id: cli_m_get(d:, id: args, i: 1), tag: 0)
+	let pinned=cli_m_tag(d:, id: cli_m_get(d:, id: args, i: 2))==8
+	let kind=cli_m_lookup(d:, b:, obj:, key: b"kind")
+	let schema=cli_m_is(d:, b:, id: kind, word: b"module-schema")
+	let name=cli_pkg_field(d:, b:, obj:, key: b"name", tag: 0)
+	let n=cli_m_len(d:, id: name)
+	let at=cli_m_at(d:, id: name)
+	let first=n>=7 and b.eq_at(at,b"@exact/")
+	let local=n>=6 and b.eq_at(at,b"local/")
+	if schema or first or local:
+		if (not first and not (local and schema and pinned)) or not cli_m_equal(d:, b:, x: selected, y: name):
+			let start=cli_m_mark(d:)
+			cli_m_put(edit d:, edit b:, word: b"declaration `")
+			cli_m_copy(edit d:, edit b:, id: name)
+			cli_m_put(edit d:, edit b:, word: b"` does not match the selected first-party package ")
+			if selected==CLI_M_NONE: cli_m_put(edit d:, edit b:, word: b"None")
+			else:
+				cli_m_put(edit d:, edit b:, word: b"Some(")
+				cli_m_debug(edit d:, edit b:, id: selected)
+				cli_m_put(edit d:, edit b:, word: b")")
+			let message=cli_m_finish(edit d:, start:)
+			d[4]=as_u64(message)
+			return CLI_M_NONE
+	return cli_m_text(edit d:, edit b:, word: b"")

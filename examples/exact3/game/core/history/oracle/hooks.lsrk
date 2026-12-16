@@ -1,0 +1,79 @@
+fn gc_history_hook_trace(n: u64, expected: Slice[u64]) -> bool:
+	facets fuel
+	var rows: Arena[GcCapability]=arena_new(0)
+	if gc_history_cap_make(edit rows:, bodies: b"\x04\x03")!=2: return false
+	var ticks: Arena[u64]=arena_new(0)
+	var probe=gc_probe_new()
+	var frozen=false
+	var serial: u64=0
+	var sim=gc_history_vacant()
+	if not gc_sim_new(edit serial:, seed: 0, identity: GcIdentity(logic: 0, content: 0), edit s: sim): return false
+	let held=gc_sim_hold_confirmation(edit s: sim)
+	if gc_history_hooks(sim:, edit rows:, edit probe:, edit ticks:, edit frozen:)!=0: return false
+	var empty: FixedArray[u64, 1]=fixed_new()
+	for i in 0..<as_u32(n):
+		if gc_history_begin_tick(edit s: sim)!=0: return false
+		if not gc_history_tick_clock(edit s: sim, queue: empty.as_slice().take(0)): return false
+		if gc_history_finish_hooks(edit sim:, edit rows:, edit probe:, edit ticks:, edit frozen:)!=0: return false
+	var loaded=sim
+	var fresh: Arena[GcCapability]=arena_new(0)
+	if gc_history_cap_make(edit rows: fresh, bodies: b"\x04\x03")!=2: return false
+	var log: Arena[u64]=arena_new(0)
+	var next=gc_probe_new()
+	if gc_history_hooks(sim: loaded, edit rows: fresh, edit probe: next, edit ticks: log, edit frozen:)!=0: return false
+	if not gc_sim_rebuild_derived(edit s: loaded): return false
+	if gc_history_finish_hooks(edit sim: loaded, edit rows: fresh, edit probe: next, edit ticks: log, edit frozen:)!=0: return false
+	if next.count!=2 or log.at(0)!=expected[0] or log.at(1)!=expected[1]: return false
+	var storage: FixedArray[u64, 1]=fixed_new()
+	let pins=storage.as_mut_slice()
+	let cp=gc_sim_checkpoint(edit pins:, s: sim)
+	if not gc_sim_edit(edit s: sim): return false
+	if gc_history_finish_hooks(edit sim:, edit rows:, edit probe:, edit ticks:, edit frozen:)!=0: return false
+	if gc_history_begin_tick(edit s: sim)!=0: return false
+	if not gc_history_tick_clock(edit s: sim, queue: empty.as_slice().take(0)): return false
+	if gc_history_finish_hooks(edit sim:, edit rows:, edit probe:, edit ticks:, edit frozen:)!=0: return false
+	var job=gc_history_idle()
+	if gc_sim_restore(edit pins:, edit serial:, edit s: sim, cp:, rows: b"", edit job:)!=0: return false
+	if gc_history_hooks(sim:, edit rows:, edit probe:, edit ticks:, edit frozen:)!=0: return false
+	var old=job.old
+	if gc_history_next_release(edit pins:, edit job: old).generation!=0: return false
+	job.old=old
+	if not gc_history_restore_done(edit s: sim, edit job:, ok: true, fault: 0): return false
+	if probe.count+2!=expected.len or frozen: return false
+	for i in 0..<probe.count:
+		if ticks.at(i)!=expected[i+2]: return false
+	return gc_history_valid(sim)
+
+pub fn test_gc_history_hook_faults() -> bool:
+	facets fuel
+	var serial: u64=0
+	let fixture=gc_history_fixture(edit serial:)
+	var rows: Arena[GcCapability]=arena_new(0)
+	if gc_history_cap_make(edit rows:, bodies: b"\x03\x04")!=2: return false
+	var ticks: Arena[u64]=arena_new(0)
+	for i in 0..<2:
+		var sim=fixture
+		var frozen=i==1
+		var probe=gc_probe_new()
+		probe.write=i==0
+		probe.panic=i==1
+		if not gc_sim_edit(edit s: sim): return false
+		let status=gc_history_finish_hooks(edit sim:, edit rows:, edit probe:, edit ticks:, edit frozen:)
+		if status!=i+1 or frozen!=(i==1) or not sim.quarantined or sim.poison!=2: return false
+		if probe.count!=1 or rows.at(0).body!=3: return false
+	if not gc_boundary_retire(edit rows:, slot: 0): return false
+	return not gc_boundary_retire(edit rows:, slot: 0)
+
+pub fn test_gc_history_hook_limits() -> bool:
+	facets fuel
+	var serial: u64=0
+	let fixture=gc_history_fixture(edit serial:)
+	var rows: Arena[GcCapability]=arena_new(0)
+	if gc_history_cap_make(edit rows:, bodies: b"\x03\x05\x01\x02\x06\x04")!=6: return false
+	var ticks: Arena[u64]=arena_new(0)
+	var probe=gc_probe_new()
+	var frozen=true
+	if gc_history_hooks(sim: fixture, edit rows:, edit probe:, edit ticks:, edit frozen:)!=0: return false
+	if probe.count!=1 or not frozen: return false
+	if not rows.push(GcCapability(body: 0, value: 0)): return false
+	return gc_history_hooks(sim: fixture, edit rows:, edit probe:, edit ticks:, edit frozen:)==3 and probe.count==1

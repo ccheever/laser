@@ -1,8 +1,8 @@
 use ss_bindings::ffi as host_ffi;
 fn parse_query(target: &str) -> (&str, BTreeMap<String, String>) {
     let mut temp = vec![0; target.len()];
-    let mut data = vec![0; target.len() * 3];
-    let mut pairs = vec![0; target.len() * 2];
+    let mut data = vec![0; ss_bindings::extent(target.len() * 3)];
+    let mut pairs = vec![0; ss_bindings::extent(target.len() * 2)];
     let r = host_ffi::ss_parse_query(target.as_bytes(), &mut temp, &mut data, &mut pairs).unwrap();
     assert_ne!(r, u64::MAX);
     let string = |x: u64| {

@@ -1,0 +1,69 @@
+// A provider request names the first argument, first parameter and
+// length. Resume at the returned operation after the sibling succeeds.
+fn ct_ca_window(op,arg,param,n: u32,edit dst: Slice[u8]) -> u64:
+	let a=ct_ca_selector(n: 0,k: arg,edit dst:)
+	let b=ct_ca_selector(n: a,k: param,edit dst:)
+	return ct_ag_result(code: op,n: ct_ca_selector(n: b,k: n,edit dst:))
+
+fn ct_ca_arity(name: Slice[u8],open,curried,line,given: u32,detail: bool,edit dst: Slice[u8]) -> u64:
+	var pos=ct_ag_put(edit dst:,pos: 0,s: b"`")
+	pos=ct_ag_put(edit dst:,pos:,s: name)
+	pos=ct_ag_put(edit dst:,pos:,s: b"` takes ")
+	pos=ct_ag_decimal(n: open,pos:,edit dst:)
+	pos=ct_ag_put(edit dst:,pos:,s: b" argument(s)")
+	if detail:
+		pos=ct_ag_put(edit dst:,pos:,s: b" after the ")
+		pos=ct_ag_decimal(n: curried,pos:,edit dst:)
+		pos=ct_ag_put(edit dst:,pos:,s: b" curried at line ")
+		pos=ct_ag_decimal(n: line,pos:,edit dst:)
+	pos=ct_ag_put(edit dst:,pos:,s: b", given ")
+	return ct_ag_result(code: 2,n: ct_ag_decimal(n: given,pos:,edit dst:))
+
+fn ct_ca_minus(n,k: u32) -> u32:
+	if k>n: return 0
+	return n-k
+
+// mode, lifted, binding, binding line, found, captures, parameter
+// count, authored, curried, arguments, parameter types present,
+// component parameter count, last completed operation.
+@export_abi
+pub fn ct_calls_bind(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let prop=p[0]==0
+	if p[0]==2: return 0
+	if not prop and a.len>=6 and a.eq_at(0,b"@call:"): return 0
+	let lifted=p[1]!=0 and p[2]==0
+	let name=a.take(ct_ca_shown(key: a))
+	if p[4]==0:
+		if lifted: return 0
+		return ct_ag_msg(code: 1,fmt: b"`$a` is not an action",a: name,b:,c:,d:,edit dst:)
+	let own=ct_ca_minus(n: p[6],k: p[5])
+	let first=ct_ca_minus(n: p[9],k: p[7])
+	let n=p[9]-first
+	let phase=p[12]
+	if lifted:
+		if own!=p[7] or phase>=6: return 0
+		var count=n
+		if p[11]<n: count=p[11]
+		if count==0: return 0
+		return ct_ca_window(op: 6,arg: first,param: p[5],n: count,edit dst:)
+	if phase<3 and n!=0: return ct_ca_window(op: 3,arg: first,param: 0,n:,edit dst:)
+	if prop and phase<4 and n!=0: return ct_ca_window(op: 4,arg: first,param: 0,n:,edit dst:)
+	if prop and p[10]==0: return 0
+	let open=ct_ca_minus(n: own,k: p[8])
+	if own!=p[8]+p[7]:
+		if prop: return ct_ca_arity(name: a,open:,curried: 0,line: 0,given: p[7],detail: false,edit dst:)
+		return ct_ca_arity(name:,open:,curried: p[8],line: p[3],given: p[7],detail: p[2]!=0 and p[8]>0,edit dst:)
+	if phase<5 and n!=0: return ct_ca_window(op: 5,arg: first,param: p[5]+p[8],n:,edit dst:)
+	if phase<7 and p[8]!=0:
+		var count=ct_ca_minus(n: p[9],k: p[5])
+		if count>p[8]: count=p[8]
+		if count==0: return 0
+		return ct_ca_window(op: 7,arg: p[5],param: p[5],n: count,edit dst:)
+	return 0
+
+@export_abi
+pub fn ct_calls_recheck(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]!=p[1] or p[2]!=p[3]: return 0
+	if p[4]==0 or p[5]==0: return 0
+	if p[5]==0xffffffff: return 0x200000000
+	return 0x100000000

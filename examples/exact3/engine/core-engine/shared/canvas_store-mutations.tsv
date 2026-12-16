@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/canvas_store.lsrk	6	1	<	<=	refused	1	for i in 0..<span.count:
+shared/canvas_store.lsrk	7	1	i>=key.len	false	refused	3	if i>=key.len: return 1
+shared/canvas_store.lsrk	7	1	i>=key.len	true	refused	2	if i>=key.len: return 1
+shared/canvas_store.lsrk	9	1	b<key[i]	true	refused	2	if b<key[i]: return -1
+shared/canvas_store.lsrk	9	1	b<key[i]	false	refused	2	if b<key[i]: return -1
+shared/canvas_store.lsrk	10	1	>	>=	refused	2	if b>key[i]: return 1
+shared/canvas_store.lsrk	10	1	b>key[i]	false	refused	2	if b>key[i]: return 1
+shared/canvas_store.lsrk	11	1	span.count<key.len	false	refused	2	if span.count<key.len: return -1
+shared/canvas_store.lsrk	18	1	<	<=	refused	3	while lo<hi:
+shared/canvas_store.lsrk	18	1	lo<hi	false	refused	2	while lo<hi:
+shared/canvas_store.lsrk	21	1	<	<=	refused	3	if ce_canvas_compare(pool:,span:,key:)<0: lo=mid+1
+shared/canvas_store.lsrk	21	1	ce_canvas_compare(pool:,span:,key:)<0	false	refused	2	if ce_canvas_compare(pool:,span:,key:)<0: lo=mid+1
+shared/canvas_store.lsrk	27	1	span.first>pool.len or span.count>pool.len-span.first	false	refused	2	if span.first>pool.len or span.count>pool.len-span.first: return false
+shared/canvas_store.lsrk	27	1	span.first>pool.len or span.count>pool.len-span.first	true	refused	2	if span.first>pool.len or span.count>pool.len-span.first: return false
+shared/canvas_store.lsrk	27	1	or	and	refused	2	if span.first>pool.len or span.count>pool.len-span.first: return false
+shared/canvas_store.lsrk	30	1	<	<=	refused	3	if at<names.len:
+shared/canvas_store.lsrk	30	1	at<names.len	true	refused	2	if at<names.len:
+shared/canvas_store.lsrk	30	1	at<names.len	false	refused	2	if at<names.len:
+shared/canvas_store.lsrk	32	1	true	false	refused	3	if ce_canvas_compare(pool:,span:old,key:)==0: return true
+shared/canvas_store.lsrk	32	1	ce_canvas_compare(pool:,span:old,key:)==0	true	refused	2	if ce_canvas_compare(pool:,span:old,key:)==0: return true
+shared/canvas_store.lsrk	34	1	false	true	refused	5	if not names.push(span): return false
+shared/canvas_store.lsrk	34	1	not	(removed)	refused	2	if not names.push(span): return false
+shared/canvas_store.lsrk	34	1	not names.push(span)	true	refused	2	if not names.push(span): return false
+shared/canvas_store.lsrk	35	1	>	>=	refused	3	while i>at:
+shared/canvas_store.lsrk	40	1	true	false	refused	3	return true
+shared/canvas_store.lsrk	44	1	at==names.len	true	refused	3	if at==names.len: return 0
+shared/canvas_store.lsrk	46	1	!=	==	refused	3	if ce_canvas_compare(pool:,span:,key:)!=0: return 0
+shared/canvas_store.lsrk	65	1	or	and	refused	3	if header==0 or count>children.len: return false
+shared/canvas_store.lsrk	65	1	>	>=	refused	3	if header==0 or count>children.len: return false
+shared/canvas_store.lsrk	65	1	==	!=	refused	3	if header==0 or count>children.len: return false
+shared/canvas_store.lsrk	65	1	header==0 or count>children.len	true	refused	2	if header==0 or count>children.len: return false
+shared/canvas_store.lsrk	65	1	header==0 or count>children.len	false	refused	2	if header==0 or count>children.len: return false
+shared/canvas_store.lsrk	66	1	roots.len<count	true	SURVIVED	4	if roots.len<count:
+shared/canvas_store.lsrk	66	1	<	<=	SURVIVED	4	if roots.len<count:
+shared/canvas_store.lsrk	67	1	<	<=	refused	1	for i in roots.len..<count:
+shared/canvas_store.lsrk	68	1	not roots.push(0)	true	refused	4	if not roots.push(0): return false
+shared/canvas_store.lsrk	68	1	not roots.push(0)	false	refused	2	if not roots.push(0): return false
+shared/canvas_store.lsrk	78	1	span.count>result.len	true	refused	3	if span.count>result.len: return span.count
+shared/canvas_store.lsrk	78	1	>	>=	refused	2	if span.count>result.len: return span.count
+shared/canvas_store.lsrk	79	1	<	<=	refused	0	for i in 0..<span.count: result[i]=roots.at(span.first+i)

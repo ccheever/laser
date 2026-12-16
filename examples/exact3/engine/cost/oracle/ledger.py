@@ -1,6 +1,7 @@
 """Check kmutate results against the precise reviewed equivalences."""
 from collections import Counter
 from pathlib import Path
+from sweeps import cached, sha
 import csv, json, os, sys
 
 def records(path):
@@ -25,6 +26,11 @@ for name in sys.argv[1:]:
     expected=Counter(key(r) for r in entries if r['file']==name)
     assert survivors==expected,(name,survivors-expected,expected-survivors)
     report[name]=dict(seeded=len(rows),refused=counts['refused'],equivalent=counts['SURVIVED'])
+    prior=cached(name)
+    pin=os.environ['K_PIN']
+    if prior and sha((root/(name+'.tsv')).read_bytes())==prior['tsv_sha256']:
+        pin=prior['compiler_pin']
+    report[name]['compiler_pin']=pin
     print(name,report[name])
 if set(sys.argv[1:])==set(p.name for p in Path('.').glob('*.lsrk')):
     (root/'results.json').write_text(json.dumps(report,indent=2)+'\n')

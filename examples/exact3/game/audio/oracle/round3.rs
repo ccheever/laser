@@ -1,8 +1,19 @@
 use exact_game_audio::*;
 use exact_game_core::{CueKey, Tick};
 
+fn instance(n: usize) -> VoiceKey {
+    let key: Vec<u8> = (0..n).map(|i| (i * 31 + 7) as u8).collect();
+    VoiceKey::of(&exact_game_core::Owner::Instance { scope: (n as u32, u32::MAX), key: key.into() })
+}
+
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
+    for n in [0, 1, 7, 8, 9, 15, 16, 17, 100, 4096] {
+        println!("instance {n} {:?}", instance(n));
+    }
+    for name in ["", "master", "é", "a\u{10000}b"] {
+        println!("named {:?} {:?} {:?}", name, BusId::named(name), SoundId::named(name));
+    }
     for input in [&[][..], &[0u8; 4][..]] {
         let err = Audio::decode(input).unwrap_err();
         println!("debug {err:?}\n{err:#?}");
@@ -156,4 +167,71 @@ fn levels_and_modes() {
     let impact = ModalImpact::new(material, 1., 1.);
     let samples = synthesize_modal_impact(impact);
     assert!(estimate_zero_crossing_hz(&samples) > 0.);
+}
+
+#[test]
+fn gain_answer() {
+    assert_eq!(Gain(32768).to_f32(), 0.5);
+}
+#[test]
+fn pitch_answer() {
+    assert_eq!(Pitch(98304).to_f32(), 1.5);
+}
+#[test]
+fn seed_and_silence() {
+    assert_ne!(Ledger::seeded(Fault::LedgerAliasesSource), Ledger::new());
+    for n in 1..=7 {
+        let f = AudioFacts::from_rendered(&Rendered {
+            rate: 44100,
+            samples: vec![f32::from_bits(0x35800000); n],
+            ..Default::default()
+        });
+        assert!(f.silent);
+        let e = AudioExpect {
+            require_audible: true,
+            ..Default::default()
+        };
+        assert!(format!("{:?}", f.check(&e))
+            .contains("audio mix was silent (peak=0.000001, -120.0 dBFS)"));
+    }
+}
+#[test]
+fn instance_keys_hash_as_stock() {
+    // The stock core hasher, unchanged by the overlay, gives the expected keys.
+    for n in [0usize, 1, 7, 8, 9, 100] {
+        let key: Vec<u8> = (0..n).map(|i| (i * 31 + 7) as u8).collect();
+        let mut hash = exact_game_core::data::Hasher::new();
+        hash.u64(n as u64);
+        hash.u64(u32::MAX as u64);
+        hash.bytes(&key);
+        assert_eq!(instance(n), VoiceKey::Instance(hash.finish()));
+    }
+}
+#[test]
+fn names_hash_as_fnv() {
+    for name in ["", "music", "é", "a\u{10000}b"] {
+        let fnv = name.bytes().fold(0xcbf29ce484222325u64, |h, x| (h ^ x as u64).wrapping_mul(0x100000001b3));
+        assert_eq!(BusId::named(name), BusId(fnv));
+        assert_eq!(SoundId::named(name), SoundId(fnv));
+    }
+}
+// Exact answers for entries whose perturbed result no other test names.
+#[test]
+fn modal_answers() {
+    let impact = ModalImpact::new(MaterialProfile::Wood, 1., 1.);
+    assert_eq!((impact.duration_s.to_bits(), impact.rate), (0.25f32.to_bits(), 48000));
+    let data: Vec<i16> = (0..100).map(|i| if i % 2 == 0 { 100 } else { -100 }).collect();
+    let alternating = Samples { stereo: false, rate: 1000, data: data.into() };
+    assert_eq!(estimate_zero_crossing_hz(&alternating).to_bits(), 495f32.to_bits());
+    let hz = estimate_zero_crossing_hz(&synthesize_modal_impact(impact));
+    assert_eq!(hz.to_bits(), 215f32.to_bits(), "{hz}");
+}
+#[test]
+fn refusal_answers() {
+    let e = decode(&[1, 0, 0, 0, 9]).unwrap_err();
+    let r = batch_refused(&e);
+    assert_eq!(r.to_string(), "the bytes are not a batch of audio commands: they end, or hold what no command is, at offset 5");
+    let mut receipt = Receipt::default();
+    receipt.write(&r);
+    assert_eq!(receipt.bytes, [0, 69, 48, 52, 53, 48, 1, 5, 0, 0, 0, 0, 0, 0, 0]);
 }

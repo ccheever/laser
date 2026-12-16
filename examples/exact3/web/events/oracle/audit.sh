@@ -18,6 +18,10 @@ audit_event_file() {
 }
 # The two workers read the same immutable input. kmutate makes a private
 # copy per fault. Leave two slots for the linked Cargo tests.
+if [[ "${EVENT_MUTATION_JOBS:-2}" == 1 ]]; then
+    for file in "$@"; do audit_event_file "$file"; done
+    exit 0
+fi
 while (( $# >= 2 )); do
     audit_event_file "$1" &
     first=$!

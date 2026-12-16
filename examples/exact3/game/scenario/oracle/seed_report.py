@@ -1,8 +1,9 @@
 """Reject unexpected, missing or stale survivors. Recheck the full control join."""
-import csv, hashlib, json, os, re, subprocess
+import csv, hashlib, json, os, subprocess, sys
 from pathlib import Path
 from audit import audit, float_literals
-from cases import cases
+from previous import previous, source as joined
+from results import validate
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -13,16 +14,26 @@ def read(path):
 def key(row):
     return tuple(row[k] for k in ('file','line','was','became'))
 
-def report(out):
+def report(out,prior=None):
     modules=Path('modules').read_text().split()
     reasons=read(Path('mutation-survivors.tsv'))
     assert all(r['reason'].strip() for r in reasons)
     allowed={key(r) for r in reasons}
     assert len(allowed)==len(reasons)
     survivors=[]
-    counts={}
+    body,vectors,src=joined(Path('.'))
+    names=[f for f in modules if not f.startswith('vendor/')]
+    counts=previous(prior,src,names) if prior else {}
+    reused=sorted(counts)
+    pin=os.environ.get('K_PIN') or os.environ['LASER_PIN']
+    binary=digest(Path(os.environ['LASER']).read_bytes())
     for name in modules:
         if name.startswith('vendor/'): continue
+        if name in reused:
+            notes=[key(r) for r in read(prior/'mutation-survivors.tsv') if r['file']==name]
+            assert len(notes)==counts[name]['survived'],name
+            survivors.extend(notes)
+            continue
         results=read(out/(name.replace('/','-')+'.tsv'))
         source=Path(name).read_text().splitlines()
         receipt=(out/(name.replace('/','-')+'.count')).read_text().strip()
@@ -33,23 +44,20 @@ def report(out):
             if row['result']=='SURVIVED': survivors.append(key(row))
         counts[name]=dict(seeded=len(results),refused=sum(r['result']=='refused' for r in results),
                           survived=sum(r['result']=='SURVIVED' for r in results),
-                          sha256=digest(Path(name).read_bytes()))
+                          sha256=digest(Path(name).read_bytes()),laser=pin,compiler_sha256=binary)
     assert sorted(survivors)==sorted(allowed),(set(survivors)-allowed,allowed-set(survivors))
-    body='\n'.join(re.sub(r'^from "fields.lsrk" import .*$', '',Path(x).read_text(),flags=re.M) for x in modules)
-    vectors=Path('oracle/vectors.txt').read_bytes()
-    replay='\n'.join(x.read_text() for x in sorted(Path('oracle').glob('*.lsrk'))+sorted(Path('oracle/seeds').glob('*.lsrk')))
-    src=body+replay+''.join(cases(vectors.decode(),{}).values())
     audit(src)
     float_literals('\n'.join(Path(x).read_text() for x in modules if not x.startswith('vendor/')))
     control=out/'control.lsrk'
     control.write_text(src)
     laser=os.environ['LASER']
     wasm=out/'control.wasm'
-    subprocess.run([laser,'test',control],check=True)
+    raw=subprocess.check_output([laser,'test',control,'--json','--native-timeout-ms','3600000'],text=True)
+    tests=validate(control,raw)['tests']
+    print(tests,'native tests passed per arm')
     subprocess.run([laser,'build',control,'--target=wasm32','--lean','--release',
                     '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',wasm],check=True)
     result=subprocess.check_output(['node','oracle/wasm.mjs',wasm],text=True)
-    tests=src.count('pub fn test_sc_')
     assert int(result.split()[0])==tests
     print(result.strip())
     data=dict(command='./check.sh sweep',laser=os.environ.get('K_PIN') or os.environ['LASER_PIN'],files=counts,control_tests_per_arm=tests,
@@ -57,8 +65,14 @@ def report(out):
               survivors=len(survivors),timed_out=0,source_sha256=digest(body.encode()),
               vectors_sha256=digest(vectors),suite_sha256=digest(src.encode()),
               compiler_sha256=digest(Path(laser).read_bytes()))
+    if prior:
+        data['reused']=reused
+        data['rerun']=[n for n in names if n not in reused]
+        data['command']='python3 oracle/sweep.py '+' '.join(data['rerun'])+' && python3 oracle/seed_report.py PREVIOUS_CRATE'
+        print('Reused',len(reused),'unchanged files. Reran',data['rerun'])
     print(data['seeded'],'seeded,',data['refused'],'refused,',len(survivors),'explained')
     (out.parent/'mutation-evidence.json').write_text(json.dumps(data,indent=2)+'\n')
 
 if __name__=='__main__':
-    report(Path(os.environ['TMPDIR'])/'seeds')
+    assert len(sys.argv)<=2
+    report(Path(os.environ['TMPDIR'])/'seeds',Path(sys.argv[1]) if sys.argv[1:] else None)

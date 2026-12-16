@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/loans.lsrk	10	1	<	<=	refused	5	while lo<hi:
+shared/loans.lsrk	13	1	<	<=	refused	4	if item.ticket<ticket: lo=mid+1
+shared/loans.lsrk	13	1	item.ticket<ticket	false	refused	3	if item.ticket<ticket: lo=mid+1
+shared/loans.lsrk	13	1	item.ticket<ticket	true	refused	4	if item.ticket<ticket: lo=mid+1
+shared/loans.lsrk	19	1	>	>=	refused	5	if map.count>rows.len or map.store.conditional==0: return 0
+shared/loans.lsrk	19	1	map.count>rows.len or map.store.conditional==0	false	refused	5	if map.count>rows.len or map.store.conditional==0: return 0
+shared/loans.lsrk	19	1	map.count>rows.len or map.store.conditional==0	true	refused	5	if map.count>rows.len or map.store.conditional==0: return 0
+shared/loans.lsrk	19	1	==	!=	refused	3	if map.count>rows.len or map.store.conditional==0: return 0
+shared/loans.lsrk	21	1	pos<map.count	false	refused	5	if pos<map.count:
+shared/loans.lsrk	21	1	<	<=	refused	5	if pos<map.count:
+shared/loans.lsrk	23	1	prev.ticket==item.ticket	false	refused	4	if prev.ticket==item.ticket:
+shared/loans.lsrk	23	1	prev.ticket==item.ticket	true	refused	3	if prev.ticket==item.ticket:
+shared/loans.lsrk	26	1	==	!=	refused	4	if map.count==rows.len: return 2
+shared/loans.lsrk	26	1	map.count==rows.len	true	refused	4	if map.count==rows.len: return 2
+shared/loans.lsrk	28	1	end>pos	false	refused	3	while end>pos:
+shared/loans.lsrk	28	1	>	>=	refused	3	while end>pos:
+shared/loans.lsrk	38	1	map.count>rows.len or map.store.conditional==0	true	refused	5	if map.count>rows.len or map.store.conditional==0: return 2
+shared/loans.lsrk	38	1	==	!=	refused	4	if map.count>rows.len or map.store.conditional==0: return 2
+shared/loans.lsrk	38	1	>	>=	refused	6	if map.count>rows.len or map.store.conditional==0: return 2
+shared/loans.lsrk	38	1	map.count>rows.len or map.store.conditional==0	false	refused	3	if map.count>rows.len or map.store.conditional==0: return 2
+shared/loans.lsrk	40	1	pos==map.count	true	refused	4	if pos==map.count: return 0
+shared/loans.lsrk	42	1	row.ticket!=ticket	true	refused	4	if row.ticket!=ticket: return 0
+shared/loans.lsrk	45	1	pos<map.count	false	refused	3	while pos<map.count:
+shared/loans.lsrk	58	1	lo<hi	false	refused	4	while lo<hi:
+shared/loans.lsrk	58	1	<	<=	refused	3	while lo<hi:
+shared/loans.lsrk	61	1	>	>=	refused	4	if span.first>text.len or span.count>text.len-span.first: return 0
+shared/loans.lsrk	61	1	>	>=	refused	3	if span.first>text.len or span.count>text.len-span.first: return 0
+shared/loans.lsrk	61	1	or	and	refused	4	if span.first>text.len or span.count>text.len-span.first: return 0
+shared/loans.lsrk	61	1	span.first>text.len or span.count>text.len-span.first	false	refused	5	if span.first>text.len or span.count>text.len-span.first: return 0
+shared/loans.lsrk	63	1	<	<=	refused	4	while i<span.count and i<key.len:
+shared/loans.lsrk	63	1	i<span.count and i<key.len	false	refused	5	while i<span.count and i<key.len:
+shared/loans.lsrk	64	1	!=	==	refused	5	if text.at(span.first+i)!=key[i]: break
+shared/loans.lsrk	66	1	==	!=	refused	4	if i==span.count and i==key.len: return mid+1
+shared/loans.lsrk	66	1	i==span.count and i==key.len	false	refused	5	if i==span.count and i==key.len: return mid+1
+shared/loans.lsrk	66	1	and	or	refused	4	if i==span.count and i==key.len: return mid+1
+shared/loans.lsrk	67	1	and	or	refused	5	if i==span.count or (i<key.len and text.at(span.first+i)<key[i]): lo=mid+1
+shared/loans.lsrk	67	1	i==span.count or (i<key.len and text.at(span.first+i)<key[i])	false	refused	4	if i==span.count or (i<key.len and text.at(span.first+i)<key[i]): lo=mid+1
+shared/loans.lsrk	67	1	<	<=	SURVIVED	14	if i==span.count or (i<key.len and text.at(span.first+i)<key[i]): lo=mid+1
+shared/loans.lsrk	67	1	i==span.count or (i<key.len and text.at(span.first+i)<key[i])	true	refused	4	if i==span.count or (i<key.len and text.at(span.first+i)<key[i]): lo=mid+1
+shared/loans.lsrk	67	1	<	<=	refused	3	if i==span.count or (i<key.len and text.at(span.first+i)<key[i]): lo=mid+1

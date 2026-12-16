@@ -1,0 +1,295 @@
+{
+  "runtime.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "signature": "3ea594c6b32df4c4aa2f84f6238e050246a6d66eb3b9b4a57cac3796c31983d4",
+    "results": [
+      [
+        6,
+        "<",
+        "<="
+      ],
+      [
+        27,
+        "not",
+        "(removed)"
+      ],
+      [
+        30,
+        "not web_split_put(edit dst:, edit pos:, text: b\"if(Object.hasOwn(regionPaths,e?.[1])&&!routes.includes(e[1]))routes.push(e[1]);\")",
+        "false"
+      ]
+    ]
+  },
+  "library.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "signature": "383f2dcfd3d66689c386c712049bd3670f4ee52882ad0fd8128f0d7fe233bb13",
+    "results": [
+      [
+        20,
+        "not",
+        "(removed)"
+      ],
+      [
+        122,
+        "!=",
+        "=="
+      ],
+      [
+        288,
+        "!=",
+        "=="
+      ]
+    ]
+  },
+  "initializer.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "signature": "1142947751f2d4891f4b6c8529e905cf27ce60eedec2d9fb56c522dafd181cc9",
+    "results": [
+      [
+        16,
+        "not previous",
+        "true"
+      ],
+      [
+        19,
+        "not web_split_ident(as_u32(right&4294967295))",
+        "true"
+      ],
+      [
+        62,
+        "inert",
+        "false"
+      ]
+    ]
+  },
+  "arms.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "signature": "98a2192b5a51e104d13cb8ff2e0fa1cac40e15647fa3df44476f5ceded7b2089",
+    "results": [
+      [
+        44,
+        "<",
+        "<="
+      ],
+      [
+        59,
+        "dispatch[d+2]!=id or dispatch[d+3]!=at",
+        "false"
+      ],
+      [
+        126,
+        "<",
+        "<="
+      ],
+      [
+        153,
+        "comma",
+        "true"
+      ],
+      [
+        164,
+        "not",
+        "(removed)"
+      ],
+      [
+        173,
+        "not",
+        "(removed)"
+      ],
+      [
+        211,
+        "valid!=0",
+        "false"
+      ],
+      [
+        237,
+        "not web_split_export(store:, names:, stmts:, refs:, route: i+1, edit graph:, edit mark:, edit dst:, edit pos:)",
+        "true"
+      ]
+    ]
+  },
+  "census.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "signature": "f5f8fe850f3cfcfbf0acb3511b6653333ca0f8373538b38ca0410e37c5b7b945",
+    "results": [
+      [
+        23,
+        "and",
+        "or"
+      ],
+      [
+        83,
+        "pos>=dst.len",
+        "false"
+      ],
+      [
+        89,
+        "true",
+        "false"
+      ],
+      [
+        100,
+        "not",
+        "(removed)"
+      ],
+      [
+        101,
+        "kind==0",
+        "true"
+      ],
+      [
+        104,
+        "not web_split_quote(s: value, edit dst:, edit pos:)",
+        "false"
+      ],
+      [
+        133,
+        "<",
+        "<="
+      ],
+      [
+        139,
+        "<",
+        "<="
+      ]
+    ]
+  },
+  "documents.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "signature": "7d2e72e83b591326c4039aead616ed572b49c624a452d6395c90aa8464743ea8",
+    "results": [
+      [
+        38,
+        ">=",
+        ">"
+      ],
+      [
+        58,
+        "not",
+        "(removed)"
+      ],
+      [
+        68,
+        "not script.eq_at(0,WEB_SPLIT_START) or not script.eq_at(stop,WEB_SPLIT_END)",
+        "true"
+      ],
+      [
+        70,
+        "not web_split_put(edit dst:, edit pos:, text: WEB_SPLIT_HEAD)",
+        "false"
+      ],
+      [
+        71,
+        "not web_split_put(edit dst:, edit pos:, text: script.tail(WEB_SPLIT_START.len).take(stop-WEB_SPLIT_START.len))",
+        "false"
+      ],
+      [
+        102,
+        "not",
+        "(removed)"
+      ],
+      [
+        118,
+        "not",
+        "(removed)"
+      ],
+      [
+        160,
+        "not web_split_span(store:, start: routes[q+2], count: routes[q+3])",
+        "true"
+      ]
+    ]
+  },
+  "publication.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "signature": "27876e333ed7de6735a861e3210a323a5b47b4a57121f362f379787ffa1f17e1",
+    "results": [
+      [
+        82,
+        "n+1>paths.len/WEB_SPLIT_PATH or n>=info.len or n>=order.len or n>=pairs.len/4 or digest.len<44",
+        "true"
+      ],
+      [
+        88,
+        "not web_split_span(store:, start: rows[p+2], count: rows[p+3])",
+        "false"
+      ],
+      [
+        91,
+        "i>0",
+        "true"
+      ],
+      [
+        92,
+        "base_compare(a: store.tail(rows[p-4]).take(rows[p-3]), b: name)>=0",
+        "true"
+      ],
+      [
+        115,
+        "==",
+        "!="
+      ],
+      [
+        117,
+        "<",
+        "<="
+      ],
+      [
+        132,
+        ">",
+        ">="
+      ],
+      [
+        137,
+        "not web_split_put(edit dst:, edit pos:, text: html.take(start))",
+        "true"
+      ]
+    ]
+  },
+  "files.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "signature": "1f90d9cec7a8e10d10e2f221abde76f24a1d9782bffba703bd520d9aae2b025b",
+    "results": [
+      [
+        10,
+        "or",
+        "and"
+      ],
+      [
+        10,
+        "edits.len%8!=0 or assets.len%4!=0",
+        "false"
+      ],
+      [
+        21,
+        "not",
+        "(removed)"
+      ],
+      [
+        26,
+        "==",
+        "!="
+      ],
+      [
+        34,
+        "scripted",
+        "true"
+      ],
+      [
+        36,
+        "added<0",
+        "true"
+      ],
+      [
+        54,
+        "requests.len%4!=0",
+        "true"
+      ],
+      [
+        64,
+        "r==web_files_none()",
+        "true"
+      ]
+    ]
+  }
+}

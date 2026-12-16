@@ -113,58 +113,218 @@
   },
   {
     "file": "constants.lsrk",
-    "line": 50,
-    "column": 28,
-    "was": "or",
-    "became": "and",
-    "result": "SURVIVED"
-  },
-  {
-    "file": "constants.lsrk",
-    "line": 50,
-    "column": 7,
-    "was": "state[13]<=state[12] or state[13]>as_u64(heap.len)",
-    "became": "false",
-    "result": "SURVIVED"
-  },
-  {
-    "file": "constants.lsrk",
-    "line": 50,
-    "column": 16,
-    "was": "<=",
-    "became": "<",
-    "result": "SURVIVED"
-  },
-  {
-    "file": "constants.lsrk",
-    "line": 63,
-    "column": 25,
+    "line": 34,
+    "column": 19,
     "was": "<",
     "became": "<=",
-    "result": "SURVIVED"
+    "result": "refused"
   },
   {
     "file": "constants.lsrk",
-    "line": 98,
-    "column": 11,
-    "was": ">",
-    "became": ">=",
-    "result": "SURVIVED"
-  },
-  {
-    "file": "constants.lsrk",
-    "line": 98,
-    "column": 27,
+    "line": 37,
+    "column": 6,
     "was": ">",
     "became": ">=",
     "result": "refused"
   },
   {
     "file": "constants.lsrk",
-    "line": 106,
-    "column": 7,
-    "was": "web_bindings_active_body(rows:, frames: frames.as_slice().take(depth), next:)",
+    "line": 70,
+    "column": 8,
+    "was": "arg>=as_u64(plan.read_u32_le(12)) or arg>=as_u64((plan.len-24)/4)",
     "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "constants.lsrk",
+    "line": 72,
+    "column": 14,
+    "was": "and",
+    "became": "or",
+    "result": "refused"
+  },
+  {
+    "file": "constants.lsrk",
+    "line": 72,
+    "column": 25,
+    "was": "and",
+    "became": "or",
+    "result": "refused"
+  },
+  {
+    "file": "constants.lsrk",
+    "line": 75,
+    "column": 8,
+    "was": "h[a]==0 and h[b]==0",
+    "became": "true",
+    "result": "refused"
+  },
+  {
+    "file": "constants.lsrk",
+    "line": 104,
+    "column": 19,
+    "was": "or",
+    "became": "and",
+    "result": "SURVIVED"
+  },
+  {
+    "file": "constants.lsrk",
+    "line": 122,
+    "column": 7,
+    "was": "end==CE_BAD",
+    "became": "false",
+    "result": "SURVIVED"
+  },
+  {
+    "file": "constants.lsrk",
+    "line": 161,
+    "column": 7,
+    "was": "memo[next]!=0 and (next>slots or cache.at(memo[next]-1)!=4)",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "exclusions.lsrk",
+    "line": 16,
+    "column": 11,
+    "was": "<",
+    "became": "<=",
+    "result": "SURVIVED"
+  },
+  {
+    "file": "exclusions.lsrk",
+    "line": 26,
+    "column": 5,
+    "was": "dst.len<2",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "exclusions.lsrk",
+    "line": 78,
+    "column": 12,
+    "was": "<",
+    "became": "<=",
+    "result": "SURVIVED"
+  },
+  {
+    "file": "membership.lsrk",
+    "line": 20,
+    "column": 101,
+    "was": "false",
+    "became": "true",
+    "result": "refused"
+  },
+  {
+    "file": "membership.lsrk",
+    "line": 37,
+    "column": 85,
+    "was": "false",
+    "became": "true",
+    "result": "refused"
+  },
+  {
+    "file": "membership.lsrk",
+    "line": 50,
+    "column": 67,
+    "was": "false",
+    "became": "true",
+    "result": "refused"
+  },
+  {
+    "file": "membership.lsrk",
+    "line": 55,
+    "column": 53,
+    "was": "false",
+    "became": "true",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 20,
+    "column": 5,
+    "was": "n<0",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 23,
+    "column": 10,
+    "was": ">=",
+    "became": ">",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 33,
+    "column": 5,
+    "was": "common>roots.len",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 34,
+    "column": 5,
+    "was": "(flags&1)==0",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 38,
+    "column": 5,
+    "was": "wide<0",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 57,
+    "column": 7,
+    "was": "<",
+    "became": "<=",
+    "result": "SURVIVED"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 67,
+    "column": 12,
+    "was": ">",
+    "became": ">=",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 71,
+    "column": 10,
+    "was": "<",
+    "became": "<=",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 73,
+    "column": 5,
+    "was": "k<0",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "observe.lsrk",
+    "line": 74,
+    "column": 5,
+    "was": "as_u32(k)>seeds.len-initial",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "parts.lsrk",
+    "line": 15,
+    "column": 10,
+    "was": "<",
+    "became": "<=",
     "result": "SURVIVED"
   },
   {
@@ -189,6 +349,14 @@
     "column": 57,
     "was": "false",
     "became": "true",
+    "result": "refused"
+  },
+  {
+    "file": "rowplan.lsrk",
+    "line": 33,
+    "column": 22,
+    "was": "or",
+    "became": "and",
     "result": "refused"
   },
   {
@@ -264,6 +432,38 @@
     "result": "SURVIVED"
   },
   {
+    "file": "symbols.lsrk",
+    "line": 46,
+    "column": 6,
+    "was": "tag==0 or tag>=16",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "symbols.lsrk",
+    "line": 46,
+    "column": 13,
+    "was": "or",
+    "became": "and",
+    "result": "refused"
+  },
+  {
+    "file": "symbols.lsrk",
+    "line": 48,
+    "column": 9,
+    "was": "false",
+    "became": "true",
+    "result": "SURVIVED"
+  },
+  {
+    "file": "symbols.lsrk",
+    "line": 85,
+    "column": 25,
+    "was": "false",
+    "became": "true",
+    "result": "refused"
+  },
+  {
     "file": "versions.lsrk",
     "line": 13,
     "column": 14,
@@ -285,6 +485,54 @@
     "column": 6,
     "was": "plan_sticky_failed(r)",
     "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "writers.lsrk",
+    "line": 23,
+    "column": 8,
+    "was": ">=",
+    "became": ">",
+    "result": "refused"
+  },
+  {
+    "file": "writers.lsrk",
+    "line": 47,
+    "column": 8,
+    "was": ">",
+    "became": ">=",
+    "result": "refused"
+  },
+  {
+    "file": "writers.lsrk",
+    "line": 47,
+    "column": 25,
+    "was": ">",
+    "became": ">=",
+    "result": "refused"
+  },
+  {
+    "file": "writers.lsrk",
+    "line": 78,
+    "column": 5,
+    "was": "start!=writes.len",
+    "became": "false",
+    "result": "refused"
+  },
+  {
+    "file": "writers.lsrk",
+    "line": 90,
+    "column": 9,
+    "was": "<=",
+    "became": "<",
+    "result": "refused"
+  },
+  {
+    "file": "writers.lsrk",
+    "line": 134,
+    "column": 10,
+    "was": ">",
+    "became": ">=",
     "result": "refused"
   }
 ]

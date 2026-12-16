@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+choice.lsrk	3	1	selection==0	true	refused	29	if selection==0:
+choice.lsrk	3	1	selection==0	false	refused	28	if selection==0:
+choice.lsrk	3	1	==	!=	refused	26	if selection==0:
+choice.lsrk	5	1	selection==2	false	refused	30	if selection==2:
+choice.lsrk	5	1	selection==2	true	refused	28	if selection==2:
+choice.lsrk	5	1	==	!=	refused	26	if selection==2:

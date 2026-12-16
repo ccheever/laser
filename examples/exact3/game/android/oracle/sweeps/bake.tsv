@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+bake.lsrk	6	1	i==0	false	refused	1	if i==0:
+bake.lsrk	6	1	==	!=	refused	1	if i==0:
+bake.lsrk	10	1	==	!=	refused	1	if arg.len==8 and arg.eq_at(0,b"--verify"):
+bake.lsrk	10	1	and	or	refused	1	if arg.len==8 and arg.eq_at(0,b"--verify"):
+bake.lsrk	10	1	arg.len==8 and arg.eq_at(0,b"--verify")	false	refused	1	if arg.len==8 and arg.eq_at(0,b"--verify"):
+bake.lsrk	10	1	arg.len==8 and arg.eq_at(0,b"--verify")	true	refused	1	if arg.len==8 and arg.eq_at(0,b"--verify"):
+bake.lsrk	12	1	total<2	false	refused	1	if total<2: s.error=2
+bake.lsrk	12	1	total<2	true	refused	1	if total<2: s.error=2
+bake.lsrk	14	1	!=	==	refused	1	if arg.len!=6 or not arg.eq_at(0,b"--game"):
+bake.lsrk	14	1	arg.len!=6 or not arg.eq_at(0,b"--game")	false	refused	1	if arg.len!=6 or not arg.eq_at(0,b"--game"):
+bake.lsrk	15	1	!=	==	refused	1	if total!=1: s.error=1
+bake.lsrk	15	1	total!=1	false	refused	1	if total!=1: s.error=1
+bake.lsrk	15	1	total!=1	true	refused	1	if total!=1: s.error=1
+bake.lsrk	18	1	or	and	refused	1	if i!=s.next or s.mode!=2 or s.error!=0: return s
+bake.lsrk	18	1	or	and	refused	1	if i!=s.next or s.mode!=2 or s.error!=0: return s
+bake.lsrk	18	1	i!=s.next or s.mode!=2 or s.error!=0	true	refused	1	if i!=s.next or s.mode!=2 or s.error!=0: return s
+bake.lsrk	18	1	!=	==	refused	1	if i!=s.next or s.mode!=2 or s.error!=0: return s
+bake.lsrk	18	1	!=	==	refused	1	if i!=s.next or s.mode!=2 or s.error!=0: return s
+bake.lsrk	20	1	i+1<total	false	refused	1	if i+1<total: value=i+2
+bake.lsrk	20	1	i+1<total	true	refused	1	if i+1<total: value=i+2
+bake.lsrk	20	1	<	<=	refused	1	if i+1<total: value=i+2
+bake.lsrk	21	1	and	or	refused	1	if arg.len==6 and arg.eq_at(0,b"--game"): s.game=value
+bake.lsrk	21	1	==	!=	refused	1	if arg.len==6 and arg.eq_at(0,b"--game"): s.game=value
+bake.lsrk	21	1	arg.len==6 and arg.eq_at(0,b"--game")	false	refused	1	if arg.len==6 and arg.eq_at(0,b"--game"): s.game=value
+bake.lsrk	21	1	arg.len==6 and arg.eq_at(0,b"--game")	true	refused	1	if arg.len==6 and arg.eq_at(0,b"--game"): s.game=value
+bake.lsrk	22	1	arg.len==5 and arg.eq_at(0,b"--out")	false	refused	1	else if arg.len==5 and arg.eq_at(0,b"--out"): s.path=value
+bake.lsrk	22	1	and	or	refused	1	else if arg.len==5 and arg.eq_at(0,b"--out"): s.path=value
+bake.lsrk	23	1	==	!=	refused	1	else if arg.len==6 and arg.eq_at(0,b"--meta"): s.meta=value
+bake.lsrk	23	1	and	or	refused	1	else if arg.len==6 and arg.eq_at(0,b"--meta"): s.meta=value
+bake.lsrk	23	1	arg.len==6 and arg.eq_at(0,b"--meta")	false	refused	1	else if arg.len==6 and arg.eq_at(0,b"--meta"): s.meta=value
+bake.lsrk	28	1	>=	>	refused	1	if s.next>=total:
+bake.lsrk	28	1	s.next>=total	true	refused	1	if s.next>=total:
+bake.lsrk	29	1	s.game==0	true	refused	1	if s.game==0: s.error=4
+bake.lsrk	29	1	s.game==0	false	refused	1	if s.game==0: s.error=4
+bake.lsrk	35	1	and	or	refused	1	if name.len==5 and name.eq_at(0,b"drift"): return 1
+bake.lsrk	35	1	name.len==5 and name.eq_at(0,b"drift")	false	refused	1	if name.len==5 and name.eq_at(0,b"drift"): return 1
+bake.lsrk	36	1	name.len==7 and name.eq_at(0,b"greybox")	false	refused	1	if name.len==7 and name.eq_at(0,b"greybox"): return 2
+bake.lsrk	36	1	and	or	refused	1	if name.len==7 and name.eq_at(0,b"greybox"): return 2
+bake.lsrk	36	1	==	!=	refused	1	if name.len==7 and name.eq_at(0,b"greybox"): return 2
+bake.lsrk	36	1	name.len==7 and name.eq_at(0,b"greybox")	true	refused	1	if name.len==7 and name.eq_at(0,b"greybox"): return 2

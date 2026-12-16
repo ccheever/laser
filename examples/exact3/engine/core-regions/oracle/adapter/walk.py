@@ -5,10 +5,10 @@ def install(path,gated):
     code=path.read_text()
     cursor=Path("oracle/adapter/walk.rs").read_text()
     cursor=(cursor.replace("FOREST",forest).replace("GROUP","group" if gated else "at")
-        .replace("INSIDE","crate::count32(self.inside)?" if gated else "0")
-        .replace("UPDATE","self.inside=words[1] as usize;" if gated else "")
-        .replace("RESTORE","self.inside=initial as usize;" if gated else "")
+        .replace("INSIDE","self.state.inside" if gated else "0")
         .replace("PATH","super::child_path" if gated else "child_path"))
+    if gated:
+        cursor=cursor.replace("ffi::cr_walk(words,", "ffi::cr_gate_walk(&mut self.state,words,")
     a=code.index("        for (position, (_, site))",code.index("    fn append("))
     b=code.index("            match site",a)
     code=code[:a]+cursor+code[b:]

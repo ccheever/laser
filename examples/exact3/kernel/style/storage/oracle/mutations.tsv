@@ -1,0 +1,41 @@
+basis-polarity	if second and (unit==2 or unit==3):	if not second and (unit==2 or unit==3):
+basis-screen	x=sw	x=vw
+basis-zero	((x|y)&0x7fffffff)==0	((x|y)&0x7fffffff)!=0
+inherit-new	ids[i]=KS_INHERITED_IDS[i]	ids[i]=0
+inherit-selection	ks_storage_has(words: mask,id: as_u32(id))	not ks_storage_has(words: mask,id: as_u32(id))
+inherit-change	changed[word]|(as_u64(1)<<(id&63))	changed[word]|(as_u64(1)<<0)
+inherit-refusal	(different>>KS_INHERITED_IDS.len)!=0	(different>>KS_INHERITED_IDS.len)>1
+domain-before	offset<2 or	offset<=2 or
+domain-next	offset+=2	offset+=4
+domain-id	(last&65535)!=	(last&65535)==
+domain-first	if not valid:	if valid:
+domain-height	if tag==1: tag=0	if tag==1: tag=2
+domain-ending	if tag==9: tag=8	if tag==9: tag=7
+patch-grid	id>36 and id<=41	id>36 and id<41
+patch-seam	id==36:	id==35:
+patch-encode	steps[n]=256|id	steps[n]=id
+patch-short	patch.len!=4 or steps.len<256	patch.len!=4 or steps.len<255
+domain-shape	offset>KS_DOMAIN_RULES.len or (offset	offset>KS_DOMAIN_RULES.len and (offset
+field-signed	number=number-4294967296.0	number=number-4294967295.0
+field-group	return as_u32(KS_STORAGE_WRITE[id])	return as_u32(KS_STORAGE_WRITE[0])
+field-color	as_u64(kind-41)	as_u64(kind-40)
+field-commit	staged[word]|(as_u64(1)<<(id&63))	staged[word]&(as_u64(1)<<(id&63))
+field-nan	0x7ff8000000000000	0x7ff0000000000000
+snapshot-block	group==1: return 69	group==1: return 68
+snapshot-authored	flags[style.written+word]	flags[style.mask+word]
+snapshot-put	handle: row.payload,bits: row.bits,flags:	handle: 7,bits: row.bits,flags:
+snapshot-scalar	left.bits!=right.bits	left.bits==right.bits
+snapshot-nan	f64_from_bits(left.bits)!=f64_from_bits(right.bits)	left.bits!=right.bits
+snapshot-child	((children>>i)&1)!=0	((children>>i)&1)==0
+relative-overlap	old[a].row<source[b].row	old[a].row>source[b].row
+relative-unit	e.argument>=10	e.argument>10
+relative-capacity	count>dst.len: return bad	count>=dst.len: return bad
+snapshot-vec	if row.tag==31:	if row.tag==30:
+snapshot-mask	style.mask>flags.len-4	style.mask>=flags.len-4
+snapshot-table	table.width!=256 or table.count!=256	table.width!=256 and table.count!=256
+snapshot-last-tag	item.tag>36	item.tag>=36
+relative-selected-count	ks_storage_has(words: mask,id: source[i].row)	true
+snapshot-damage	row.tag>36 or row.payload!=id	row.tag>37 or row.payload!=id
+snapshot-offset	left=a[view.first+i]	left=a[i]
+field-nan-path	(raw&0x7fffffff)>0x7f800000	false
+field-nan-sign	let sign=as_u64(raw>>31)<<63	let sign=as_u64(raw>>31)>>63

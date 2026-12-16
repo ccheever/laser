@@ -10,14 +10,17 @@ build_record.lsrk
 carrier.lsrk
 diagnostic.lsrk
 effects.lsrk
+fixtures.lsrk
 input_error.lsrk
 inputs.lsrk
 names.lsrk
 paths.lsrk
+plan_sites.lsrk
 provenance.lsrk
 ranges.lsrk
 reader.lsrk
 selections.lsrk
 sources.lsrk
 stage.lsrk
+table.lsrk
 writer.lsrk

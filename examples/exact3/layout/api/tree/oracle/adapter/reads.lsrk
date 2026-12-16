@@ -23,7 +23,7 @@ pub fn la_tree_project_node(generation: u32, data: Slice[u64], edit dst: Slice[u
 	dst[5]=la_tree_bit(n.has_leaf)
 	let _=la_tree_write_subtree_hints(edit m: dst, at: 6, v: n.hints)
 	dst[9]=as_u64(la_layout_tree_paragraph_limit(m: data, node: k))
-	dst[10]=as_u64(t.bytes.count)
+	dst[10]=data[32]
 	dst[11]=t.version.value
 	dst[12]=la_tree_bit(la_layout_tree_leaf_source(m: data, node: k).member)
 	dst[13]=la_tree_bit(la_layout_tree_has_unread_keywords(m: data, node: k))

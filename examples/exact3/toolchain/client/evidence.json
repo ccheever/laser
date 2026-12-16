@@ -5,12 +5,14 @@
     "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
-    "trust_origin.lsrk": "90497340e17a01668e8488a6faa813b132cda0b688056342e8e2750af590e5ac"
+    "trust_origin.lsrk": "90497340e17a01668e8488a6faa813b132cda0b688056342e8e2750af590e5ac",
+    "xtc_app.lsrk": "3a74ea2b9fe07fc82b84313aa1c1b690ee9f4f156ebdf0093bc8a254fa7f9759",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
   },
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "80287c1841166abeba80cc48c4e061f9d319d6e26868cbf20754a8c5bdee093b",
+  "source_sha256": "af88060dc1611042e0774013ffaff18314ff313c2b089dbc4a89620e13e7fc81",
   "rungs": {
     "1": {
       "commands": [
@@ -1012,11 +1014,15 @@
           "seed": 196
         }
       ],
-      "approved": 710,
-      "residual": 534
+      "approved": 748,
+      "residual": 550
     },
     "2": {
       "commands": [
+        {
+          "command": "$CRATE/shared/app/check.sh",
+          "exit": 0
+        },
         {
           "command": "rustc --version",
           "exit": 0
@@ -2436,6 +2442,12 @@
           "ok": 333936,
           "refused": 666064,
           "seed": 7164216991605334273
+        },
+        {
+          "kind": "app",
+          "ok": 495576,
+          "refused": 504424,
+          "seed": 7164216991605334273
         }
       ],
       "vectors": 874,
@@ -2453,6 +2465,7 @@
       "status": "see the combined overlay"
     }
   },
+  "app_sha256": "c54fa257d9c66dc4d7b2aaa7af29070d8828ef547dd1013cd66e8f3743a485cc",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "passed": true
 }

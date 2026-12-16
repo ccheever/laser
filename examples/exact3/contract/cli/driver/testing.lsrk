@@ -1,0 +1,33 @@
+// Parse, resolve clocks, apply params and vars. Imports restart production
+// compilation. Otherwise probe the profile, optionally load strings, check
+// types and collections, collect stale reads, analyze, then lower for Web.
+@export_abi
+pub fn cli_compile_snapshot_at(session, generation: u32, history: Slice[u32], imports, parent: bool) -> u32:
+	facets no_gc, fuel
+	if imports: return cli_driver_next(session:, generation:, history:, steps: b"\x15\x16\x17\x18\x19")
+	if parent: return cli_driver_next(session:, generation:, history:, steps: b"\x15\x16\x17\x18\x1a\x1b\x1c\x1d\x1e\x1f\x20")
+	return cli_driver_next(session:, generation:, history:, steps: b"\x15\x16\x17\x18\x1a\x1c\x1d\x1e\x1f\x20")
+
+@export_abi
+pub fn cli_compile_snapshot(session, generation: u32, history: Slice[u32], imports: bool) -> u32:
+	facets no_gc, fuel
+	return cli_compile_snapshot_at(session:, generation:, history:, imports:, parent: false)
+
+// Stale reads arrive from a separate analysis pass. Only suppress the
+// identical ID in the ordinary analysis refusal list.
+@export_abi
+pub fn cli_snapshot_refuses(id: Slice[u8]) -> bool:
+	let stale=b"analyze-read-after-assign"
+	return id.len!=stale.len or not id.eq_at(0,stale)
+
+// Classify each diagnostic from the current pass before publishing.
+// 0 discard, 1 first refusal, 2 convert to warning, 3 keep warning.
+@export_abi
+pub fn cli_snapshot_diagnostic(op, index: u32, warning: bool, id: Slice[u8]) -> u32:
+	if op==30 or (op==32 and warning): return 2
+	if op==24 and warning: return 3
+	if op==31:
+		if cli_snapshot_refuses(id): return 1
+		return 0
+	if index==0: return 1
+	return 0

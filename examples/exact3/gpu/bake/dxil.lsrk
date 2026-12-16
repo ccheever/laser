@@ -1,0 +1,95 @@
+// The Windows HLSL writer names sampler index buffers before their
+// first use. A later declaration with the same name shadows the first.
+fn gb_decimal(s: Slice[u8], start, end: u32) -> u64:
+	facets no_gc, fuel
+	var p=start
+	if p<end and s[p]==43: p+=1
+	if p>=end: return GM_BAD
+	var value: u64=0
+	for i in p..<end:
+		let c=s[i]
+		if c<48 or c>57: return GM_BAD
+		value=value*10+as_u64(c-48)
+		if value>=GM_BAD: return GM_BAD
+	return value
+
+fn gb_refused(line: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=gm_add(edit dst:, at: 0, text: b"unrecognized sampler declaration in HLSL: ")
+	return gm_err(gm_add(edit dst:, at: n, text: line))
+
+fn gb_direct(line, source: Slice[u8], groups: Arena[GBGroup], comparison: bool, edit dst: Slice[u8], at: u32) -> u64:
+	facets no_gc, fuel
+	var prefix: u32=26
+	if comparison: prefix=36
+	let split=base_find(s: line, needle: b" = ", start: prefix)
+	if split<0: return gb_refused(line:, edit dst:)
+	let name_end=as_u32(split)
+	let read=name_end+3
+	var start=read
+	if comparison:
+		if not gm_eq(s: line, p: read, text: b"nagaComparisonSamplerHeap["): return gb_refused(line:, edit dst:)
+		start+=26
+	else:
+		if not gm_eq(s: line, p: read, text: b"nagaSamplerHeap["): return gb_refused(line:, edit dst:)
+		start+=16
+	if not line.eq_at(line.len-3,b"]];"): return gb_refused(line:, edit dst:)
+	let bracket=base_find(s: line, needle: b"[", start:)
+	if bracket<0: return gb_refused(line:, edit dst:)
+	let end=as_u32(bracket)
+	let reg=gb_decimal(s: line, start: end+1, end: line.len-3)
+	if reg>=GM_BAD: return gb_refused(line:, edit dst:)
+	let index=line.tail(start).take(end-start)
+	for j in 0..<groups.len:
+		let g=groups[groups.len-1-j]
+		if index.len!=g.length or not source.eq_at(g.start,index): continue
+		var n=gm_copy(edit dst:, at:, s: line, p: 13, n: name_end-13)
+		n=gm_add(edit dst:, at: n, text: b" : register(s")
+		n=gm_number(edit dst:, at: n, v: as_u32(reg))
+		n=gm_add(edit dst:, at: n, text: b", space")
+		n=gm_number(edit dst:, at: n, v: g.group)
+		n=gm_add(edit dst:, at: n, text: b");\x0a")
+		if n==GM_NONE: return GM_SPACE
+		return as_u64(n)
+	return gb_refused(line:, edit dst:)
+
+@export_abi
+pub fn gb_samplers(source: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(source)!=as_u64(source.len): return GM_BAD
+	var groups: Arena[GBGroup]=arena_new(0)
+	var used: u32=0
+	var p: u32=0
+	while p<source.len:
+		let start=p
+		while p<source.len and source[p]!=10:
+			p+=1
+		var end=p
+		if p<source.len:
+			if end>start and source[end-1]==13: end-=1
+			p+=1
+		let line=source.tail(start).take(end-start)
+		if gm_eq(s: line, p: 0, text: b"SamplerState nagaSamplerHeap[2048]:"): continue
+		if gm_eq(s: line, p: 0, text: b"SamplerComparisonState nagaComparisonSamplerHeap[2048]:"): continue
+		if gm_eq(s: line, p: 0, text: b"StructuredBuffer<uint> "):
+			let sep=base_find(s: line, needle: b" : register(t", start: 23)
+			if sep>=0 and line.len-as_u32(sep)>=25 and line.eq_at(line.len-12,b", space254);"):
+				let group=gb_decimal(s: line, start: as_u32(sep)+13, end: line.len-12)
+				if group==GM_BAD: return gb_refused(line:, edit dst:)
+				if not groups.push(GBGroup(start: start+23, length: as_u32(sep)-23, group: as_u32(group))): return GM_SPACE
+				continue
+		let comparison=gm_eq(s: line, p: 0, text: b"static const SamplerComparisonState ")
+		if comparison or gm_eq(s: line, p: 0, text: b"static const SamplerState "):
+			let count=gb_direct(line:, source:, groups:, comparison:, edit dst:, at: used)
+			if count>=GM_BAD: return count
+			used=as_u32(count)
+		else:
+			used=gm_add(edit dst:, at: used, text: line)
+			used=gm_add(edit dst:, at: used, text: b"\x0a")
+			if used==GM_NONE: return GM_SPACE
+	var heap=false
+	if true:
+		let text=dst.take(used)
+		heap=base_find(s: text, needle: b"nagaSamplerHeap", start: 0)>=0 or base_find(s: text, needle: b"nagaComparisonSamplerHeap", start: 0)>=0 or base_find(s: text, needle: b"SamplerIndexArray", start: 0)>=0
+	if heap: return gm_error(edit dst:, text: b"sampler heap access left in HLSL; fix: bind samplers directly")
+	return as_u64(used)

@@ -54,6 +54,10 @@ pub(crate) fn jobs_trace(kind:&str, args:&[u64]) {
         assert token in body
         body=body.replace(token,('if !snapshot[8] {trace(9);}' if tag==9 else f'trace({tag});')+token,1)
     s=pre+body
+    s=s.replace("pub trait SolverFrame {","pub trait SolverFrame { fn jobs_provider(&self)->&'static str {core::any::type_name::<Self>()}")
+    call="let next = frame.solver.step(&mut ctx, budget);"
+    assert s.count(call)==1
+    s=s.replace(call,call+"\n"+(here/"record_text.rs").read_text()+(here/"record_nested.rs").read_text())
     s=s.replace("let protected = self.state.cancellations >= 2;",'''let w=self.state.current.as_ref();
         let trace_args=[w.is_some() as u64,w.is_some_and(|w|w.batch.is_some()) as u64,
             w.is_some_and(|w|w.posting.is_some()) as u64,w.map_or(0,|w|w.requested as u64),
@@ -81,8 +85,18 @@ pub(crate) fn jobs_trace(kind:&str, args:&[u64]) {
         assert f.read_bytes()==(work/f.relative_to(RUST)).read_bytes()
     result=suite(work,"exact-layout","--test","jobs","--test","frame_stack","--","--test-threads=1",env={"LA_TRACE":str(log)})
     traces=collections.defaultdict(list)
+    parent_turns={}
     for line in log.read_text().splitlines():
         case,op=line.split(" ",1)
+        if op.startswith("nested "):
+            # A new parent has no pending child. Only an actual parent
+            # call advances it, independently of the oracle's reply.
+            _,node,_,_,child,*_=op.split()
+            turn=0
+            if int(node)&0xffffffff==0:
+                if int(child): turn=parent_turns[case]
+                parent_turns[case]=turn+1
+            op="nested "+str(turn)+" "+op.split(" ",1)[1]
         traces[case].append(op)
     assert len(traces)==result["passed"], (result,list(traces))
     rows=sorted({op for seq in traces.values() for op in seq})

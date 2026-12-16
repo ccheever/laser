@@ -1,0 +1,58 @@
+// Convert the recorded word protocol to typed K state.
+fn ad_load_booking(slot: Slice[u64]) -> AdReservation:
+	requires slot.len==5
+	return AdReservation(door: AdId(hi: slot[1], lo: slot[2]), attempt: slot[3], revision: slot[4], active: slot[0]!=0)
+
+fn ad_save_booking(edit slot: Slice[u64], s: AdReservation) -> unit:
+	requires slot.len==5
+	slot[0]=0
+	if s.active: slot[0]=1
+	slot[1]=s.door.hi
+	slot[2]=s.door.lo
+	slot[3]=s.attempt
+	slot[4]=s.revision
+	return
+
+fn ad_reserve(edit slot: Slice[u64], hi, lo, attempt, revision: u64) -> bool:
+	if slot.len!=5: return false
+	var s=ad_load_booking(slot)
+	let ok=ad_book(edit slot: s, hi:, lo:, attempt:, revision:)
+	ad_save_booking(edit slot:, s:)
+	return ok
+fn ad_release(edit slot: Slice[u64], hi, lo: u64) -> bool:
+	if slot.len!=5: return false
+	var s=ad_load_booking(slot)
+	let ok=ad_unbook(edit slot: s, hi:, lo:)
+	ad_save_booking(edit slot:, s:)
+	return ok
+fn ad_admits(slot: Slice[u64], hi, lo, attempt: u64) -> bool:
+	if slot.len!=5: return false
+	return ad_reserved(slot: ad_load_booking(slot), hi:, lo:, attempt:)
+
+fn ad_batch(edit job: Slice[u32], count: u32) -> u32:
+	if job.len!=3: return 4
+	var b=AdPending(phase: job[0], count: as_u64(job[1]), index: as_u64(job[2]))
+	let op=ad_pending(edit job: b, count: as_u64(count))
+	job[0]=b.phase
+	job[1]=as_u32(b.count)
+	job[2]=as_u32(b.index)
+	return op
+fn ad_queue(used, capacity: u64) -> i64:
+	return ad_growth(used:, capacity:, limit: 4294967295)
+
+pub fn test_ad_wide_pending() -> bool:
+	var job=AdPending(phase: 2, count: 4294967297, index: 4294967295)
+	if ad_pending(edit job:, count: 2)!=2 or job.index!=4294967296: return false
+	if ad_pending(edit job:, count: 1)!=2 or job.index!=4294967297: return false
+	if ad_pending(edit job:, count: 0)!=0 or job.phase!=4: return false
+	if ad_growth(used: 4294967296, capacity: 4294967296, limit: 8589934593)!=4294967296: return false
+	if ad_growth(used: 2, capacity: 2, limit: 3)!=1: return false
+	if ad_growth(used: 2, capacity: 2, limit: 4)!=2: return false
+	if ad_growth(used: 0, capacity: 0, limit: 9223372036854775808)!=-1: return false
+	return ad_growth(used: 0, capacity: 0, limit: 9223372036854775807)==4
+
+pub fn test_ad_release_fields() -> bool:
+	var slot=AdReservation(door: AdId(hi: 2, lo: 3), attempt: 9, revision: 10, active: true)
+	if ad_unbook(edit slot:, hi: 1, lo: 3) or not slot.active: return false
+	if not ad_unbook(edit slot:, hi: 2, lo: 3) or slot.active: return false
+	return slot.door.hi==0 and slot.door.lo==0 and slot.attempt==0 and slot.revision==0

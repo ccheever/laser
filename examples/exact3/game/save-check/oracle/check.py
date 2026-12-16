@@ -143,6 +143,8 @@ def oracle():
             "-C","link-arg="+str(work/"port.o"),"-o",work/"generated",cwd=game)
         info["generated"]=json.loads(run("./generated").stdout)
         assert info["generated"] and min(info["generated"].values())>=1000000
+        from registration import registration
+        registration(run,here,work,game,args,info)
         print("Generated comparisons:",info["generated"],flush=True)
     if bench:
         args+=["-O","-C","overflow-checks=yes","-C","link-arg="+str(work/"port.o")]
@@ -150,9 +152,11 @@ def oracle():
 
 def replay(code):
     data=run("./record").stdout
+    data+=(work/"registration/vectors.txt").read_text()
     assert data.strip()
     assert Path("oracle/vectors.txt").read_text()==data, "stock answers differ from committed vectors"
-    tests=code+Path("oracle/replay.lsrk").read_text()+"\n"
+    code+="\n"+Path("oracle/registration.lsrk").read_text()
+    tests=code+Path("oracle/replay.lsrk").read_text()+Path("oracle/registration_replay.lsrk").read_text()+"\n"
     groups={}
     for row in data.splitlines():
         tag,count,encoded=row.split()

@@ -1,0 +1,231 @@
+{
+  "common.lsrk": {
+    "sha256": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "command": "kmutate --max 5 with check.py replay",
+    "seeds": [
+      {
+        "file": "common.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "1",
+        "source": "for i in 0..<s.len:"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "offsets.len==0 or offsets[0]!=0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if offsets.len==0 or offsets[0]!=0: return false"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "21",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if offsets.len==0 or offsets[0]!=0: return false"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "57",
+        "class": "1",
+        "was": "b==hi or (a<mid and web_pages_compare(s:, offsets:, a: ids[a], b: ids[b])<=0)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if b==hi or (a<mid and web_pages_compare(s:, offsets:, a: ids[a], b: ids[b])<=0):"
+      },
+      {
+        "file": "common.lsrk",
+        "line": "66",
+        "class": "1",
+        "was": "width>=n-width",
+        "became": "false",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if width>=n-width: break"
+      }
+    ]
+  },
+  "native_route.lsrk": {
+    "sha256": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "command": "kmutate --max 5 with check.py replay",
+    "seeds": [
+      {
+        "file": "native_route.lsrk",
+        "line": "46",
+        "class": "1",
+        "was": "shape",
+        "became": "true",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if shape: flags=flags|8"
+      },
+      {
+        "file": "native_route.lsrk",
+        "line": "77",
+        "class": "1",
+        "was": "due.len!=change.len or gate.len!=due.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if due.len!=change.len or gate.len!=due.len: return -3"
+      },
+      {
+        "file": "native_route.lsrk",
+        "line": "125",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if not frames.push(WebPagesProofFrame(code: 0, pos: headers[3])): return 254"
+      },
+      {
+        "file": "native_route.lsrk",
+        "line": "133",
+        "class": "1",
+        "was": "headers[code]!=0",
+        "became": "true",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if headers[code]!=0: return web_pages_reason(kind: 1, payload: headers[code])"
+      },
+      {
+        "file": "native_route.lsrk",
+        "line": "174",
+        "class": "1",
+        "was": "start!=gates.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if start!=gates.len: return -2"
+      }
+    ]
+  },
+  "root.lsrk": {
+    "sha256": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "command": "kmutate --max 5 with check.py replay",
+    "seeds": [
+      {
+        "file": "root.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue"
+      },
+      {
+        "file": "root.lsrk",
+        "line": "8",
+        "class": "1",
+        "was": "b==95 or (b>=65 and b<=90) or (b>=97 and b<=122)",
+        "became": "true",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue"
+      },
+      {
+        "file": "root.lsrk",
+        "line": "9",
+        "class": "1",
+        "was": "i==0",
+        "became": "false",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if i==0: return false"
+      },
+      {
+        "file": "root.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "seconds": "14",
+        "source": "if b!=45 and (b<48 or b>57): return false"
+      },
+      {
+        "file": "root.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "seconds": "14",
+        "source": "if b!=45 and (b<48 or b>57): return false"
+      }
+    ]
+  },
+  "rows.lsrk": {
+    "sha256": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "command": "kmutate --max 5 with check.py replay",
+    "seeds": [
+      {
+        "file": "rows.lsrk",
+        "line": "23",
+        "class": "1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\"\\\",\\\"redirect\\\":\")",
+        "became": "false",
+        "result": "refused",
+        "seconds": "19",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"\\\",\\\"redirect\\\":\"): return -1"
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "27",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if tag>=2:"
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "27",
+        "class": "1",
+        "was": "tag>=2",
+        "became": "false",
+        "result": "refused",
+        "seconds": "21",
+        "source": "if tag>=2:"
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "97",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "SURVIVED",
+        "seconds": "18",
+        "source": "if raw.len<=prefix.len or not raw.eq_at(0,prefix) or raw[end-1]!=125: return -3",
+        "equivalence": "Only equality differs. The full prefix is then in bounds. A mismatch refuses immediately and a match ends in colon (58), so the required closing brace (125) is absent. Both paths return -3 before changing the tag."
+      },
+      {
+        "file": "rows.lsrk",
+        "line": "104",
+        "class": "1",
+        "was": "next[0]!=end",
+        "became": "false",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if next[0]!=end: return -3"
+      }
+    ]
+  }
+}

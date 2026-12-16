@@ -1,0 +1,26 @@
+// Reassemble the same Rust text from three UTF-8 loans. An empty
+// first and last part exercise the punctuation independently.
+fn gc_history_parts(tag: u32, a, b: u64, text, expected: Slice[u8]) -> bool:
+	var buf: FixedArray[u8, 512]=fixed_new()
+	if not gc_history_fill_parts(edit dst: buf.as_mut_slice(), tag:, a:, b:, text:, expected: expected.len): return false
+	return buf.as_slice().eq_at(0, expected)
+
+fn gc_history_fill_parts(edit dst: Slice[u8], tag: u32, a, b: u64, text: Slice[u8], expected: u32) -> bool:
+	let p=gc_history_display_piece(edit dst:, tag:, a:, b:, text: b"", first: true, last: false)
+	if p>dst.len: return false
+	let n=gc_history_display_piece(edit dst: dst.tail_mut(p), tag:, a:, b:, text:, first: false, last: false)
+	if n>dst.len-p: return false
+	let q=p+n
+	let m=gc_history_display_piece(edit dst: dst.tail_mut(q), tag:, a:, b:, text: b"", first: false, last: true)
+	return m<=dst.len-q and q+m==expected
+
+pub fn test_gc_history_piece_limits() -> bool:
+	var bytes: FixedArray[u8, 256]=fixed_new()
+	let dst=bytes.as_mut_slice()
+	if gc_history_error(edit dst:, code: 2, a: 1, b: 4294967296, text: b"x")==GD_NONE: return false
+	if gc_history_display_piece(edit dst:, tag: 12, a: 2, b: 0, text: b"x", first: false, last: false)!=1: return false
+	if gc_history_display_piece(edit dst:, tag: 1, a: 0, b: 0, text: b"bad\xff", first: false, last: false)!=GD_NONE: return false
+	if gc_history_display_piece(edit dst:, tag: 9, a: 0, b: 0, text: b"xy", first: false, last: false)!=2: return false
+	if gc_history_display_piece(edit dst:, tag: 12, a: 0, b: 0, text: b"x", first: true, last: false)==GD_NONE: return false
+	if gc_history_display_piece(edit dst: dst.take_mut(1), tag: 1, a: 1, b: 0, text: b"x", first: false, last: false)!=1: return false
+	return gc_history_display_piece(edit dst: dst.take_mut(0), tag: 1, a: 1, b: 0, text: b"x", first: false, last: false)==GD_NONE

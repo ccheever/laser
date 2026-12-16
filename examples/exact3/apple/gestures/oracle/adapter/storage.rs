@@ -131,14 +131,69 @@ struct PendingNode {
     node: u64,
 }
 #[cfg(test)]
-impl host::Session {
+impl MotionStore {
     fn iter(&mut self) -> impl Iterator<Item = PendingNode> + '_ {
         (0..u32::MAX).map_while(|i| {
             let mut words = [0; 8];
-            match self.read_commit(0, i, &mut words, &mut []).unwrap() {
+            match self
+                .0
+                .get_mut()
+                .read_commit(0, i, &mut words, &mut [])
+                .unwrap()
+            {
                 -1 => None,
                 _ => Some(PendingNode { node: words[0] }),
             }
         })
     }
+}
+
+// The generated binding needs exclusive access even for scalar reads.
+// No borrowed pointer crosses this call. The result indexes the typed
+// projection held immutably for the lifetime of last_events().
+struct MotionStore(std::cell::RefCell<host::Session>);
+impl MotionStore {
+    fn end(&self, count: u32) -> usize {
+        if count == 0 {
+            return 0;
+        }
+        let index = self.0.borrow_mut().loan_id(0, count - 1).unwrap();
+        usize::try_from(index).unwrap().checked_add(1).unwrap()
+    }
+}
+impl AppleGestureSession {
+    fn project_rows(&mut self) -> (Vec<u64>, Vec<u64>, Vec<u64>) {
+        let mut cue_rows = vec![0; self.header[3] as usize];
+        let mut kinds = vec![0; cue_rows.len()];
+        let mut commit_rows = vec![0; self.header[4] as usize];
+        assert!(self
+            .pending_commits
+            .0
+            .get_mut()
+            .lend_rows(0, &mut cue_rows, &mut kinds, &mut commit_rows)
+            .unwrap());
+        (cue_rows, kinds, commit_rows)
+    }
+}
+fn project_row(store: &mut host::Session, i: u32) -> (crate::ExactReorderRow, String, u64) {
+    let mut fields = [0u32; 9];
+    let range = store.read_row(0, i, &mut fields, &mut []).unwrap();
+    assert_ne!(range, u64::MAX);
+    let mut text = vec![0; (range >> 32) as usize];
+    if !text.is_empty() {
+        assert_eq!(store.read_row(0, i, &mut fields, &mut text).unwrap(), range);
+    }
+    let [node, role, parent_list, row_node, flags, index, id_len, y, height] = fields;
+    let row = crate::ExactReorderRow {
+        node,
+        role,
+        parent_list,
+        row_node,
+        flags,
+        index,
+        id_len,
+        row_y: f32::from_bits(y),
+        row_height: f32::from_bits(height),
+    };
+    (row, String::from_utf8(text).unwrap(), range)
 }

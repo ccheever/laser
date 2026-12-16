@@ -1,5 +1,61 @@
 # Web styles audit response
 
+## Second review of the nine confirmed rows
+
+The second review found no wrong result. The three source rows remain
+complete at rung 2 and the six test rows remain replayed at rung 1.
+
+### G1. Discarding an answer from K
+
+The previous 22 early-return probes could miss a call to K followed by
+a return of the stock Rust answer. The scratch adapter now changes the
+low bit and the top bit of the result word independently for three
+inputs. The caller must observe each change, including for a zero mask.
+In a separate Cargo run the harness applies the auditor's exact edit to
+the scratch adapter, keeps the K call and returns the Rust value. It
+requires the named test to fail at the mask assertion and restores the
+adapter. A build error cannot satisfy this check. A thread-local guard
+also detects fallback into the 18 runtime Rust bodies during normal
+comparisons. The two constant lookups and two iterator probes retain
+their ordinary result and early-return checks.
+
+### G2. Mutation sample and linked tests
+
+The digest in `oracle/mutations/index.json` covers the joined K module
+and tests, the Wasm comparison driver and its escape vectors. The check
+validates each source and log digest and the precise set of documented
+survivors. The nine unchanged samples retain their commands and compiler
+pin 335a4d45. On 3214567e the length reader and keyframes each rejected
+40 of 40 edits with no timeout. The combined sample rejected 433 of
+439 edits. Six equivalent edits are explained in `mutation-survivors.tsv`.
+
+### G3. Keyframe membership
+
+The earlier two linear searches could each cost quadratic time. K now
+heap-sorts the borrowed name spans in place, compacts equal neighbors
+and searches by byte order. The upper bound for n occurrences and r
+rules is O(n log n + r log n) name comparisons. Rule order and duplicate
+rules survive. Tests exercise empty and singleton sets, odd and even heap
+sizes, repeated keys, common prefixes, enclosing conditions, short
+parser scratch and dynamic fallback. The linked scale test compares
+whole stylesheets to the original Rust BTreeSet implementation for five
+sizes from 512 to 8,192 bindings with unused and duplicate rules.
+
+### Other seeded edits
+
+The original Wasm replay accepted `dot_digit`. The native generated
+comparison already detected it. I reproduced the Wasm gap and observed
+the new `test_web_styles_fraction_boundary` fail with that same edit.
+It checks the cursor at a final dot, before a unit and before a digit,
+and compares the flags for `5.%`, `5.1%`, `5.cqw` and `5.1cqw`.
+I removed the redundant `var_cdo` branch. A less-than sign cannot
+start a name. The CDO token still consumes all four bytes and the
+reader distinguishes `var(<!--)` from a declared local inset. The
+targeted replay includes the nine non-equivalent edits in this review.
+The vendored text file also matches base snapshot 007 byte for byte.
+
+## First review and repairs
+
 The review of `513a16a27` refuted the length reader. I added the
 reported inputs to the stock Rust observer before changing K. The
 old reader disagreed on 19 of the first 174 fixed lengths. Four
@@ -34,7 +90,7 @@ from the reviewer's 86,266 differences.
 
 ## Scope of the evidence
 
-`oracle/audit.py` reproduces the twelve review edits and four direct
+`oracle/audit.py` includes the twelve first-review edits and four direct
 regressions of F1–F4. Each must reach a Wasm assertion failure. Build
 errors and timeouts cannot pass this check. The separate per-file
 `kmutate` campaign uses the committed vectors. Its first sample of
@@ -51,7 +107,7 @@ include equal-length decoys and a nonzero offset. The only caller of
 the vendored number printer in this group selects mode 0 or mode 1
 in `web_styles_number`. The mode 6 threshold discussed in the review
 cannot be reached through this interface. The vendored base text module
-matches snapshot 006 byte for byte.
+matches both snapshots 006 and 007 byte for byte.
 
 The reviewed ownership boundary remains in place. The Rust host
 lends typed inputs and calls plan, kernel CSS, mode, lowering, height
@@ -66,22 +122,24 @@ K owns the digits and the diagnostic. Direct checks cover zero, 65535,
 exact capacity and a one-byte shortage. The stock observer also compares
 the adapter against Rust for handles 0, 1, 123 and 65535.
 
-## Clean checkout replay
+## Verification on update 7
+
+The default run used compiler 3214567e49a7c269f30b969994aa3e2fde1541a2.
+The production group has 458 distinct declarations, four dynamic
+needle sites and a largest fixed array of 800 elements. Lean approved
+1,124 sites and retained 676 dynamic checks on each target. All 185
+tests passed under native O3, ASan/UBSan, Pilot and freestanding Wasm.
+The run reproduced 5,045 fixed records in 13 files and detected every
+one of 22 adapter skips, the discarded K result, seven native edits
+and 25 Wasm edits. A separate rerun checked version 2 reports, the
+entry path, completion status and each individual test name. Its
+replay and mutation results matched the default run.
 
 A Git export of the committed group, shared declarations and vendored
 dependency sources passed `./check.sh wasm` on Linux with RUST_TREE,
-EXACT3_BASE, LASER_CACHE_DIR and CARGO_TARGET_DIR unset. It ran 178
-tests, 4,170 direct ABI calls and 16 negative checks. The production
+EXACT3_BASE, LASER_CACHE_DIR and CARGO_TARGET_DIR unset. It ran 185
+tests, 4,170 direct ABI calls and 25 negative checks. The production
 Wasm build contains no test exports. The test module is built separately.
-
-## Differential results
-
-The final production join has 455 distinct declarations, five dynamic
-needle sites and a largest fixed array of 800 elements. Lean approved
-1,102 sites and retained 661 dynamic checks on each target. All 178
-tests passed under native O3, ASan/UBSan, Pilot and freestanding Wasm.
-The run reproduced 5,045 fixed records in 13 files and detected every
-one of 22 adapter skips, seven native edits and 16 Wasm edits.
 
 | Generated input | Compared | Different |
 |---|---:|---:|
@@ -94,33 +152,28 @@ The refusal totals and additional invalid-byte probes are in
 `evidence.json`. All 40 edits sampled in the repaired reader and all
 40 sampled in the option proof failed their replay.
 
-Across eleven group-owned production files, `kmutate` tried 439
-edits with seed 1055. Of these, 431 failed and eight produced the
-same result. The surviving edits match the eight explanations in
-`mutation-survivors.tsv`. None timed out. The per-file logs are in
-`oracle/mutations`. This is a sample of the possible edits.
+## Linked results for G2
 
-The three source files hold rung 2. The six test files hold rung 1.
-The linked style tests passed eight of eight. Both failing scoped
-publication maps and all six failing routes names match stock Rust.
-Rung 3 requires the original integrated suites to pass.
+The default `./check.sh` returned 1 after the complete integration.
+The linked copy kept all six assigned test files byte-identical.
+The eight style tests passed with ignored cases enabled. The browser
+fixture matched all 1,166 stock cases. Dimensions passed 18 and failed
+two with both observed publication maps identical to the stock failures.
+The two inherited-dial and three value-projection tests passed.
 
-## Integrated result on compiler update 6
+| Suite | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| exact-static-web, 88 targets | 1,034 | 50 | 250 |
+| exact-web-routes-check | 85 | 6 | 21 |
 
-The final `STYLE_MUTATION_JOBS=1 ./check.sh` returned 1. The first
-pass over all 88 web targets recorded 1,018 passes, 66 failures and
-250 ignored tests. During a shared-volume outage, 16 control_slice
-tests failed creating temporary directories or publication files.
-The entire target passed 24 of 24 on rerun. Counting the complete
-rerun in place of its first result gives 1,034 passes, 50 failures
-and 250 ignored tests. The dependent passed 85, failed six and ignored
-21. Both sets of failure names then matched stock, including nested
-reports. The raw run is in `evidence.json` under `rung3`, with the rerun
-command, log and adjusted counts under `rung3.resolved_control`.
+All 24 control_slice tests passed on this run. No retry or count
+adjustment was needed. Each failure-name set, including nested reports,
+equals its stock counterpart in ../oracle/failures/stock-*.txt.
+The counts use the final summary per target. The remaining failures
+include publication and script baselines, missing esbuild and blocked
+sockets. Rung 3 requires the unmodified suites to pass.
 
-The lead's newer join exposed nine private motion declarations with
-different callees in styles and edits. The complete private closure now
-uses styles names. The original copies are unchanged. The lead build
-including styles and 39 other groups passed native and Wasm verification,
-exported all 40 styles functions and passed 189 embed calls. NOTES.md
-gives the reproduction. The lead owns the hold list.
+The separate ten-group join including styles and edits passed both
+targets and 189 embed calls. In the 39-group assembly the native
+verifier reports an unresolved images import from nodes. NOTES.md
+gives the diagnostic, reproduction and comparison without styles.

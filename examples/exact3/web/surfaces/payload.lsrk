@@ -1,0 +1,43 @@
+from "text.lsrk" import base_validate, base_compare
+
+// Inspect one UTF-8 window for exact matches on a header, a tag or an
+// origin. The longest accepted origin has 8 scheme + 255 authority bytes.
+// Allow three more bytes for backing up to a scalar boundary.
+@export_abi
+pub fn web_surfaces_probe_bytes() -> u32:
+	return 267
+
+fn web_surfaces_module_file(tag: u8, edit name: Slice[u8]) -> i64:
+	var at: u32=0
+	if not web_surfaces_name(tag:, edit dst: name, edit at:): return -1
+	if not web_surfaces_put(edit dst: name, edit at:, text: b".mjs"): return -1
+	return as_i64(at)
+
+// Only a document or region may read an old body. Generated outputs
+// replace the old bytes. Other bodies never leave their original owner.
+// The caller supplies document paths in strictly increasing order.
+// Return 0 for unchanged, 1 for read/write, 2 for write only.
+@export_abi
+pub fn web_surfaces_payload(path, docs: Slice[u8], rows: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len%2!=0: return -3
+	if base_validate(path)!=as_u64(path.len): return -2
+	if web_chunks_prefix(s: path, prefix: b"sdui/"):
+		var name: FixedArray[u8,32]=fixed_new()
+		for i in 0..<WEB_SURFACES_ORDER.len:
+			let at=web_surfaces_module_file(tag: as_u8(i), edit name: name.as_mut_slice())
+			if at<0: return -1
+			if web_surfaces_equal(a: path.tail(5), b: name.as_slice().take(as_u32(at))): return 2
+	if web_chunks_prefix(s: path, prefix: b"regions/") and path.eq_at(path.len-3,b".js"): return 1
+	var lo: u32=0
+	var hi=rows.len/2
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=web_surfaces_row(rows:, index: mid)
+		if key.start>docs.len or key.count>docs.len-key.start: return -3
+		let diff=base_compare(a: docs.tail(key.start).take(key.count), b: path)
+		if diff==0: return 1
+		if diff<0: lo=mid+1
+		else: hi=mid
+	if web_surfaces_equal(a: path, b: b"sdui-csp.json"): return 2
+	return 0

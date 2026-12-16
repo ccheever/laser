@@ -159,8 +159,7 @@ def check(run):
                     failures.append(g + " reported a failed check")
             checked[g] = "passed"
             if path.exists() and g in ["flow", *sections()] and data.get("ok"):
-                # This group belongs to the lead. Never write another lane's evidence.
-                shutil.copyfile(path, here / g / "evidence.json")
+                # Record the local rerun here. Each lane owns its own evidence file.
                 checked[g] = dict(result="passed", vectors=data["rungs"]["2"]["vectors"],
                                   passed_per_arm=data["rungs"]["2"]["passed_per_arm"],
                                   mutants=len(data["rungs"]["2"]["mutations_refused"]),

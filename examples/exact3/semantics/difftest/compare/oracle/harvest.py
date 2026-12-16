@@ -3,6 +3,7 @@ import os
 import re
 from pathlib import Path
 import subprocess as sp
+from responses import instrument, refused
 
 src = Path(os.environ.get('RUST_TREE','.'))/'semantics/difftest/src'
 
@@ -28,13 +29,14 @@ mod adapted;
 #[allow(unused_imports)] mod bindings {include!("abi/shrink.rs");}
 use bindings::ffi as dt_ffi;
 ''')
+    instrument(build,len(bypass))
     sp.run(['rustc','--edition=2021','-O','--cfg','test','-Adead_code',build/'main.rs',
             '-L',build,'-l','static=shrink','-o',build/'shrink'],check=True)
     result = sp.run([build/'shrink',str(rounds)],check=True,stdout=sp.PIPE,stderr=sp.PIPE)
     for i,entry in enumerate(bypass):
         fault=sp.run([build/'shrink','15',str(i)],capture_output=True)
-        assert fault.returncode and b'panicked' in fault.stderr, entry
-    return result.stdout,dict(jobs=rounds,attempts=int(result.stderr.split()[4]),bypasses=list(bypass))
+        refused(fault,entry,build)
+    return result.stdout,dict(jobs=rounds,attempts=int(result.stderr.split()[4]),bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))
 
 def compare(build,rounds):
     lib=(src/'lib.rs').read_text()
@@ -75,6 +77,7 @@ mod examples {
 use super::*;
 use original::omitted_at;
 '''+tests.replace('#[test]','')+'pub fn run(){'+''.join(name+'();' for name in run)+'}}')
+    instrument(build,len(bypass))
     sp.run(['rustc','--edition=2021','-O','-Adead_code',build/'main.rs','-L',build,
             '-l','static=compare','-o',build/'compare'],check=True)
     r=sp.run([build/'compare',str(rounds)],stdout=sp.PIPE,stderr=sp.PIPE)
@@ -82,9 +85,9 @@ use original::omitted_at;
         raise RuntimeError(r.stderr.decode()[-1500:])
     for i,entry in enumerate(bypass):
         fault=sp.run([build/'compare','15',str(i)],capture_output=True)
-        assert fault.returncode and b'panicked' in fault.stderr, entry
+        refused(fault,entry,build)
     return r.stdout,dict(pairs=rounds,seeds=rounds,projections=rounds,tests=run,
-                         captured=int(r.stderr.split()[-1]),bypasses=list(bypass))
+                         captured=int(r.stderr.split()[-1]),bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))
 
 def property_corpus(build,rounds):
     body=(src/'property_corpus.rs').read_text().replace('fn directive(', 'pub fn directive(')
@@ -102,6 +105,7 @@ def property_corpus(build,rounds):
     pack=Path('oracle/verdict.rs').read_text()
     (build/'main.rs').write_text(Path('oracle/property_corpus.rs').read_text()+
                                  pack[pack.index('fn dt_pack'):pack.index('fn strip_lifted')])
+    instrument(build,len(bypass))
     sp.run(['rustc','--edition=2021','-O','-Adead_code',build/'main.rs','-L',build,
             '-l','static=property_corpus','-o',build/'sidecar'],check=True)
     r=sp.run([build/'sidecar',str(rounds)],cwd=build,capture_output=True)
@@ -109,8 +113,8 @@ def property_corpus(build,rounds):
         raise RuntimeError(r.stderr.decode()[-1500:])
     for i,entry in enumerate(bypass):
         fault=sp.run([build/'sidecar','20',str(i)],cwd=build,capture_output=True)
-        assert fault.returncode and b'panicked' in fault.stderr, entry
-    return r.stdout,dict(paths=rounds,directives=rounds,workflow_pairs=rounds,bypasses=list(bypass))
+        refused(fault,entry,build)
+    return r.stdout,dict(paths=rounds,directives=rounds,workflow_pairs=rounds,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))
 
 def gate(build,rounds):
     (build/'dt_directory.rs').write_text(Path('oracle/directory.rs').read_text())
@@ -144,6 +148,7 @@ def gate(build,rounds):
           for f in record['filenames'] if f.endswith('.rlib')]
     sha,=[lib for lib in libs if lib.name.startswith('libsha2')]
     flags=[arg for d in sorted(set(lib.parent for lib in libs)) for arg in ['-L',f'dependency={d}']]
+    instrument(build,len(bypass))
     sp.run(['rustc','--edition=2021','-O','-Cpanic=abort','-Adead_code',build/'main.rs',*flags,'--extern',f'sha2={sha}',
             '-L',build,'-l','static=gate','-o',build/'gates'],check=True)
     r=sp.run([build/'gates',str(rounds)],cwd=build,capture_output=True)
@@ -151,8 +156,8 @@ def gate(build,rounds):
         raise RuntimeError(r.stderr.decode()[-1500:])
     for i,entry in enumerate(bypass):
         fault=sp.run([build/'gates','8',str(i)],cwd=build,capture_output=True)
-        assert fault.returncode and b'panicked' in fault.stderr, entry
-    return r.stdout,dict(hashes=rounds,frames=rounds,orders=rounds,bypasses=list(bypass),
+        refused(fault,entry,build)
+    return r.stdout,dict(hashes=rounds,frames=rounds,orders=rounds,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass),
                          inputs=r.stderr.decode().split()[-1])
 
 def batch(build,rounds):
@@ -172,6 +177,7 @@ def batch(build,rounds):
         assert n==1
     (build/'adapted.rs').write_text(head+body)
     (build/'main.rs').write_text(Path('oracle/batch.rs').read_text())
+    instrument(build,len(bypass))
     sp.run(['rustc','--edition=2021','-O','-Adead_code',build/'main.rs','-L',build,
             '-l','static=batch','-o',build/'batches'],check=True)
     env=dict(os.environ,DIFFTEST_JOBS='2')
@@ -180,8 +186,8 @@ def batch(build,rounds):
         raise RuntimeError(r.stderr.decode()[-1500:])
     for i,entry in enumerate(bypass):
         fault=sp.run([build/'batches','12',str(i)],cwd=build,capture_output=True,env=env)
-        assert fault.returncode and b'panicked' in fault.stderr, entry
-    return r.stdout,dict(plans=rounds,labels=rounds*2,bypasses=list(bypass))
+        refused(fault,entry,build)
+    return r.stdout,dict(plans=rounds,labels=rounds*2,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))
 
 def corpus(build,rounds):
     directory=Path('oracle/directory.rs').read_text()
@@ -212,6 +218,7 @@ def corpus(build,rounds):
                                  pack[pack.index('fn dt_pack'):pack.index('fn strip_lifted')]+
                                  block('fn chunks(', '/// Check a corpus case')+
                                  block('pub fn seed_of(', '/// A case run on'))
+    instrument(build,len(bypass))
     sp.run(['rustc','--edition=2021','-O','-Adead_code',build/'main.rs','-L',build,
             '-l','static=corpus','-o',build/'corpus_cases'],check=True)
     r=sp.run([build/'corpus_cases',str(rounds)],cwd=build,capture_output=True)
@@ -219,8 +226,8 @@ def corpus(build,rounds):
         raise RuntimeError(r.stderr.decode()[-1500:])
     for i,entry in enumerate(bypass):
         fault=sp.run([build/'corpus_cases','32',str(i)],cwd=build,capture_output=True)
-        assert fault.returncode and b'panicked' in fault.stderr, entry
-    return r.stdout,dict(programs=rounds,path_orders=rounds,file_jobs=6,bypasses=list(bypass))
+        refused(fault,entry,build)
+    return r.stdout,dict(programs=rounds,path_orders=rounds,file_jobs=6,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))
 
 def record(build,rounds):
     import json
@@ -249,7 +256,9 @@ fn stock(scripts:&[Scripted],prepared:&[Prepared],observations:&[Vec<String>],di
     flags=[arg for d in sorted(set(lib.parent for lib in libs)) for arg in ['-L',f'dependency={d}']]
     adapter=adapter.replace('    let mut text=', '    if std::env::args().nth(2).is_some(){return Ok(String::new())}\n    let mut text=',1)
     source=inputs+table+stock+adapter
+    bypass=['dt_encode']
     (build/'main.rs').write_text(source)
+    instrument(build,len(bypass))
     sp.run(['rustc','--edition=2021','-O','-Cpanic=abort','-Adead_code',build/'main.rs',*flags,'--extern',f'serde_json={serde}',
             '-L',build,'-l','static=record','-o',build/'records'],check=True)
     r=sp.run([build/'records',str(rounds)],cwd=build,capture_output=True)
@@ -257,5 +266,5 @@ fn stock(scripts:&[Scripted],prepared:&[Prepared],observations:&[Vec<String>],di
         raise RuntimeError(r.stderr.decode()[-1500:])
     cases,size=map(int,r.stderr.split())
     fault=sp.run([build/'records','8','skip'],cwd=build,capture_output=True)
-    assert fault.returncode and b'panicked' in fault.stderr
-    return r.stdout,dict(encodings=rounds,cases=cases,bytes=size,bypasses=['dt_encode'])
+    refused(fault,'dt_encode',build)
+    return r.stdout,dict(encodings=rounds,cases=cases,bytes=size,bypasses=list(bypass),reply_controls=list(bypass),rust_substitutions=list(bypass))

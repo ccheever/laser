@@ -1,4 +1,44 @@
 file	line	class	was	became	final	source
+bindings.lsrk	6	2	+	-	refused	let end=split+value.len
+bindings.lsrk	7	1	<	<=	refused	for j in 0..<key.len: dst[p+j]=key[j]
+bindings.lsrk	7	2	+	-	refused	for j in 0..<key.len: dst[p+j]=key[j]
+bindings.lsrk	8	1	<	<=	refused	for j in 0..<value.len: dst[split+j]=value[j]
+bindings.lsrk	8	2	+	-	refused	for j in 0..<value.len: dst[split+j]=value[j]
+bindings.lsrk	19	1	>	>=	SURVIVED	requires next.len>rows.len and receipt.len>=3
+bindings.lsrk	19	1	and	or	SURVIVED	requires next.len>rows.len and receipt.len>=3
+bindings.lsrk	19	1	>=	>	refused	requires next.len>rows.len and receipt.len>=3
+bindings.lsrk	20	1	>=	>	refused	requires dst.len>=data.len
+bindings.lsrk	24	1	>	>=	SURVIVED	if found>0:
+bindings.lsrk	24	1	found>0	true	refused	if found>0:
+bindings.lsrk	24	1	found>0	false	refused	if found>0:
+bindings.lsrk	25	2	-	+	refused	at=as_u32(found-1)
+bindings.lsrk	30	1	<	<=	refused	for i in 0..<rows.len:
+bindings.lsrk	31	1	not	(removed)	refused	if i==at and not remove:
+bindings.lsrk	31	1	==	!=	refused	if i==at and not remove:
+bindings.lsrk	31	1	i==at and not remove	true	refused	if i==at and not remove:
+bindings.lsrk	31	1	and	or	refused	if i==at and not remove:
+bindings.lsrk	31	1	i==at and not remove	false	refused	if i==at and not remove:
+bindings.lsrk	33	2	+	-	refused	count=count+1
+bindings.lsrk	34	1	i!=at or found<0	false	refused	if i!=at or found<0:
+bindings.lsrk	34	1	<	<=	SURVIVED	if i!=at or found<0:
+bindings.lsrk	34	1	!=	==	refused	if i!=at or found<0:
+bindings.lsrk	34	1	i!=at or found<0	true	refused	if i!=at or found<0:
+bindings.lsrk	34	1	or	and	refused	if i!=at or found<0:
+bindings.lsrk	37	1	remove and found>0 and keep==rows.len-1	false	refused	if remove and found>0 and keep==rows.len-1: keep=slot
+bindings.lsrk	37	1	==	!=	refused	if remove and found>0 and keep==rows.len-1: keep=slot
+bindings.lsrk	37	1	and	or	refused	if remove and found>0 and keep==rows.len-1: keep=slot
+bindings.lsrk	37	1	>	>=	SURVIVED	if remove and found>0 and keep==rows.len-1: keep=slot
+bindings.lsrk	37	1	and	or	refused	if remove and found>0 and keep==rows.len-1: keep=slot
+bindings.lsrk	37	1	remove and found>0 and keep==rows.len-1	true	refused	if remove and found>0 and keep==rows.len-1: keep=slot
+bindings.lsrk	37	2	-	+	refused	if remove and found>0 and keep==rows.len-1: keep=slot
+bindings.lsrk	38	2	-	+	refused	p=db_write_binding(edit next:, edit dst:, i: count, p:, slot: keep, key: data.tail(r.start).take(r.split-r.start), value: data.tail(r.split).take(r.end-r.split))
+bindings.lsrk	39	2	+	-	refused	count=count+1
+bindings.lsrk	40	1	and	or	refused	if at==rows.len and not remove:
+bindings.lsrk	40	1	at==rows.len and not remove	false	refused	if at==rows.len and not remove:
+bindings.lsrk	40	1	at==rows.len and not remove	true	refused	if at==rows.len and not remove:
+bindings.lsrk	40	1	not	(removed)	refused	if at==rows.len and not remove:
+bindings.lsrk	40	1	==	!=	refused	if at==rows.len and not remove:
+bindings.lsrk	42	2	+	-	refused	count=count+1
 defaults.lsrk	18	1	<	<=	SURVIVED	if n<0: return DB_FULL
 defaults.lsrk	18	1	n<0	true	refused	if n<0: return DB_FULL
 defaults.lsrk	23	1	db_is(s:, at: tag, word: b"Bool")	false	refused	if db_is(s:, at: tag, word: b"Bool"): return db_append(edit dst:, p:, value: b"false")
@@ -39,6 +79,32 @@ defaults.lsrk	189	1	==	!=	refused	if outcome==1 or (outcome!=0 and declaration==
 defaults.lsrk	189	1	==	!=	refused	if outcome==1 or (outcome!=0 and declaration==0): return -1
 defaults.lsrk	190	1	!=	==	refused	if declaration!=0: return as_i64(declaration)
 defaults.lsrk	192	1	<	<=	SURVIVED	if index<0: return 0
+lookup.lsrk	12	3	0	1	refused	var lo: u32=0
+lookup.lsrk	14	1	lo<hi	false	refused	while lo<hi:
+lookup.lsrk	14	1	<	<=	timeout	while lo<hi:
+lookup.lsrk	15	2	+	-	refused	let mid=lo+(hi-lo)/2
+lookup.lsrk	15	2	-	+	refused	let mid=lo+(hi-lo)/2
+lookup.lsrk	15	3	2	3	SURVIVED	let mid=lo+(hi-lo)/2
+lookup.lsrk	15	3	2	1	refused	let mid=lo+(hi-lo)/2
+lookup.lsrk	17	2	-	+	refused	let cmp=base_compare(a: data.tail(r.start).take(r.split-r.start), b: key)
+lookup.lsrk	18	1	cmp==0	false	refused	if cmp==0: return as_i64(mid)+1
+lookup.lsrk	18	1	==	!=	refused	if cmp==0: return as_i64(mid)+1
+lookup.lsrk	18	1	cmp==0	true	refused	if cmp==0: return as_i64(mid)+1
+lookup.lsrk	18	2	+	-	refused	if cmp==0: return as_i64(mid)+1
+lookup.lsrk	18	3	1	2	refused	if cmp==0: return as_i64(mid)+1
+lookup.lsrk	18	3	0	1	refused	if cmp==0: return as_i64(mid)+1
+lookup.lsrk	18	3	1	0	refused	if cmp==0: return as_i64(mid)+1
+lookup.lsrk	19	1	cmp<0	true	refused	if cmp<0: lo=mid+1
+lookup.lsrk	19	1	cmp<0	false	refused	if cmp<0: lo=mid+1
+lookup.lsrk	19	1	<	<=	SURVIVED	if cmp<0: lo=mid+1
+lookup.lsrk	19	2	+	-	refused	if cmp<0: lo=mid+1
+lookup.lsrk	19	3	1	0	timeout	if cmp<0: lo=mid+1
+lookup.lsrk	19	3	1	2	refused	if cmp<0: lo=mid+1
+lookup.lsrk	19	3	0	1	SURVIVED	if cmp<0: lo=mid+1
+lookup.lsrk	21	2	-	+	refused	return -1-as_i64(lo)
+lookup.lsrk	21	2	-	+	refused	return -1-as_i64(lo)
+lookup.lsrk	21	3	1	0	refused	return -1-as_i64(lo)
+lookup.lsrk	21	3	1	2	refused	return -1-as_i64(lo)
 schedules.lsrk	5	1	and	or	refused	let duplicate=a==b and a<n
 schedules.lsrk	6	1	p>=dst.len or n>=dst.len-p	false	refused	if p>=dst.len or n>=dst.len-p: return DB_FULL
 schedules.lsrk	6	1	p>=dst.len or n>=dst.len-p	true	refused	if p>=dst.len or n>=dst.len-p: return DB_FULL

@@ -1,5 +1,47 @@
 use super::*;
 
+include!("view_fields.rs");
+
+fn field_edges(errors:&[&str]){
+    let mut sample=ViewportSample::default();
+    sample.fold.cols=2;
+    sample.fold.rows=2;
+    sample.fold.segment_count=4;
+    sample.regions.present=true;
+    let mut cases=0;
+    for i in 7..55 {
+        for x in [0.,-0.,1.,-1.,f32::INFINITY,f32::NEG_INFINITY,f32::NAN,f32::from_bits(1),f32::MAX] {
+            let mut w=ea_words(sample);
+            w[i]=x.to_bits();
+            let s=ea_unpack(w);
+            for (part,res) in [s.validate(),s.fold.validate(),s.regions.validate()].into_iter().enumerate(){
+                let code=k::ea_sample_status(&w,part as u32).unwrap();
+                assert_eq!(errors[code as usize],res.err().unwrap_or(""));
+            }
+            let mut actual=[0;55];
+            assert!(k::ea_view_project(4,&w,&mut actual).unwrap());
+            assert_eq!(actual,ea_words(s));
+            assert!(k::ea_view_project(3,&w,&mut actual).unwrap());
+            assert_eq!(actual,ea_words(ViewportSample::from_viewport(s.viewport())));
+            let mut dst=[0;4];
+            for region in [0,1,2,3,4,5,255] {
+                let safe=std::array::from_fn(|j|f32::from_bits(w[10+j]));
+                assert!(k::ea_lookup_edges(&w,region,&mut dst).unwrap());
+                assert_eq!(dst,s.regions.edges_or(region,safe).map(f32::to_bits));
+            }
+            for j in 0..4 {
+                let (x,y)=(j%2,j/2);
+                let r=s.fold.segment(x,y).unwrap();
+                assert!(k::ea_lookup_segment(&w,x,y,&mut dst).unwrap());
+                assert_eq!(dst,[r.x,r.y,r.width,r.height].map(f32::to_bits));
+                assert_eq!(k::ea_valid_segment(dst[0],dst[1],dst[2],dst[3]).unwrap(),r.is_valid());
+            }
+            cases+=1;
+        }
+    }
+    println!("{cases} viewport field combinations matched");
+}
+
 pub fn check(seed: &mut u64) {
     let errors = [
         "",
@@ -15,6 +57,7 @@ pub fn check(seed: &mut u64) {
         "viewport fold hinge coordinates must be finite and non-negative",
         "viewport fold segment rect must have finite non-negative dimensions",
     ];
+    field_edges(&errors);
     let mut hit = [0; 12];
     for i in 0..20000 {
         let packed = match i % 8 {

@@ -1,0 +1,42 @@
+from "plan_view.lsrk" import web_view_binding, web_view_literal, web_view_str_is, web_view_nodes, web_view_none, web_view_up
+
+// Rust checks the global table for any destructive property before
+// asking the engine for a snapshot. Per-site lookup uses the first match.
+@export_abi
+pub fn web_events_ink_targets(nodes, bindings: Slice[u32], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	let count=web_view_nodes(nodes)
+	if dst.len<count: return -1
+	var present=false
+	for i in 0..<bindings.len/5:
+		if bindings[i*5]==0 and bindings[i*5+1]==68:
+			present=true
+			break
+	if not present: return 0
+	for site in 0..<count:
+		dst[site]=web_view_binding(nodes:, bindings:, site:, kind: 0, id: 68)
+	return 1
+
+// A result above one requests a computed ListStyle at site result-2.
+// Resume just above that site, after checking the returned spelling.
+@export_abi
+pub fn web_events_ink_view(nodes, regions, arms, bindings, strs: Slice[u32], code, text: Slice[u8], site, style, resume: u32, answer: Slice[u8]) -> i64:
+	facets fuel
+	let count=web_view_nodes(nodes)
+	if site>=count: return -3
+	if resume==0:
+		if web_view_binding(nodes:, bindings:, site:, kind: 1, id: 75)!=web_view_none(): return 0
+		if web_view_binding(nodes:, bindings:, site:, kind: 0, id: 281)!=web_view_none(): return 0
+	else if web_events_grouped(answer): return 0
+	var current=site
+	for i in 0..<count:
+		current=web_view_up(nodes:, regions:, arms:, site: current)
+		if current==web_view_none(): return 1
+		if current>=count: return -3
+		let b=web_view_binding(nodes:, bindings:, site: current, kind: 0, id: style)
+		if b==web_view_none(): continue
+		let value=web_view_literal(bindings:, code:, b:)
+		if value==web_view_none(): return as_i64(current)+2
+		if web_view_str_is(strs:, text:, id: value, want: b"grouped"): return 0
+		if web_view_str_is(strs:, text:, id: value, want: b"inset-grouped"): return 0
+	return -3

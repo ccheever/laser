@@ -16,6 +16,7 @@ import scan
 import retire
 import groups
 import schema
+from test_report import checked
 
 laser = os.environ["LASER"]
 rust_pin = "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
@@ -93,13 +94,8 @@ def replay(source, counts):
 def test(source, name, failure=False):
     path = name + ".lsrk"
     (scratch / path).write_text(source)
-    result = json.loads(run(laser, "test", path, "--target=native64", "--json", failure=failure))
-    print(result, flush=True)
-    if failure:
-        assert not result["ok"] and result["failed"] > 0
-    else:
-        assert result["ok"] and result["passed"] and not result["failed"]
-        assert set(result["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
+    result = checked(run, laser, path, failure=failure)
+    print(name, result["passed"], "passed", result["failed"], "failed", flush=True)
     return result["failed" if failure else "passed"]
 
 
@@ -114,7 +110,7 @@ def build():
         flags = ["--emit-abi", "native"] if target == "native64" else ["-o", "engine.wasm"]
         run(laser, "build", "engine.lsrk", "--lean", "--target="+target, "--release", *flags)
     lean["wasm_tests"] = {}
-    for name in ("replay", "lines", "tables_replay", "release_cases"):
+    for name in ("replay", "lines", "tables_replay", "release_cases", "windows"):
         run(laser, "build", name+".lsrk", "--lean", "--target=wasm32", "--release", "-o", "replay.wasm")
         lean["wasm_tests"][name] = int(run("node", oracle / "wasm.mjs"))
     return lean
@@ -123,14 +119,8 @@ def build():
 def budget_probe():
     # Preserve the compiler discrepancy separately from the guarded production code.
     (scratch / "tiny.lsrk").write_bytes((oracle / "budget_probe.lsrk").read_bytes())
-    p = run(laser, "test", "tiny.lsrk", "--target=native64", probe=True)
-    message = p.stdout.strip()
-    print(message, flush=True)
-    if p.returncode:
-        assert "FAIL test_te_tiny: pilot=Ok(1) arm1=`test_te_tiny 0 0` arm2=`test_te_tiny 0 0`" in message
-    else:
-        assert "1/1 passed" in message
-    return dict(ok=p.returncode==0, output=message.splitlines())
+    result = checked(run, laser, "tiny.lsrk")
+    return dict(ok=result["ok"], entries=result["entries"])
 
 
 def main():
@@ -145,9 +135,11 @@ def main():
     combined["commands"] = commands.copy()
     commands.clear()
     counts = record()
-    source = assemble()
+    windows = assemble() + "\n" + (oracle / "windows.lsrk").read_text()
+    source = assemble(windows=False)
     tests = replay(source, counts)
     passed = test(tests, "replay")
+    passed += test(windows, "windows")
     corpus = (scratch / "corpus.bin").read_bytes()
     corpus_suite = source + "\n" + (oracle / "grapheme.lsrk").read_text()
     corpus_suite += ('\n@export_abi\nfn test_te_corpus() -> bool:\n\tfacets no_gc, fuel\n'
@@ -165,6 +157,19 @@ def main():
     releases = retire.replay(literal, counts["retirements"])
     passed += test(releases, "release_cases")
     mutants = {}
+    for key, old, new in [
+        ("window_crlf", "job.previous_cr==0", "job.previous_cr==1"),
+        ("window_scalar", "bytes.len-i<4", "bytes.len-i<3"),
+        ("window_resume", "job.pending=2", "job.pending=1"),
+        ("window_width", "dst[job.written]=job.tail_at", "dst[job.written]=as_u64(as_u32(job.tail_at))"),
+        ("window_forced", "as_u64(te_flag(te_mandatory(initial.last_cls)))", "as_u64(te_flag(te_mandatory(state.last_cls)))"),
+        ("window_terminal", "if end: dst[p]=job.total", "if end: dst[p]=0"),
+        ("window_history", "te_window_history(state:, edit dst:, at: p+5)", "te_window_history(state: initial, edit dst:, at: p+5)"),
+        ("window_short", "dst.len<job.stride", "dst.len<=job.stride"),
+        ("window_final", "job.phase>=3", "job.phase>3"),
+    ]:
+        assert old in windows, key
+        mutants[key] = test(windows.replace(old, new), key, True)
     for key, old, new in retire.mutations():
         assert releases.count(old)==1, (key, old)
         mutants[key] = test(releases.replace(old, new), key, True)

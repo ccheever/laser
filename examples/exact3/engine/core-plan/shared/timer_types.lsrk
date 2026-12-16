@@ -1,0 +1,14 @@
+// The clocks provider owns the meaning of these seven slot words.
+// A text key is a byte range in the same version of the table.
+pub record CpTimerWords:
+	armed: u64
+	tag: u64
+	payload: u64
+	deadline: u64
+	base: u64
+	beat: u64
+	rearmed: u64
+
+pub record CpTimerEdit:
+	index: u32
+	slot: CpTimerWords

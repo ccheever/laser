@@ -1,0 +1,50 @@
+// Collect the decisions separately so that a correct refusal cannot hide
+// a damaged positional value. Stop before dereferencing an invalid router.
+record CpSessionCasesRouter:
+  plan_ok: bool
+  opened: bool
+  valid: bool
+  roundtrip: bool
+  repeated: bool
+  repeat_valid: bool
+  unmatched: bool
+  missing_valid: bool
+  unit_valid: bool
+  heap_error: u32
+
+fn cp_session_cases_forged(edit seen: CpSessionCasesRouter) -> u32:
+  facets no_gc, fuel
+  let plan=PLAN_DATA
+  var data: FixedArray[u32,PLAN_WORDS]=fixed_new()
+  var heap: FixedArray[u32,8192]=fixed_new()
+  let h=heap.as_mut_slice()
+  let count=plan.len/4
+  for i in 0..<count: data[i]=plan.read_u32_le(i*4)
+  seen.plan_ok=cr_new(p: data.as_slice(), edit h:)==0
+  if not seen.plan_ok: return 1
+  let v=cr_launch(raw: LAUNCH_DATA, fallback: b"/", rooted: 0, boot: 0, edit h:)
+  seen.opened=cp_session_cases_matches(h:, root: v, bytes: ORIGINAL_DATA)
+  let r=cr_router(v:, rooted: false, edit h:)
+  seen.valid=r!=0
+  if not seen.valid: return 2
+  let copied=cr_value(r:, edit h:)
+  seen.roundtrip=cp_session_cases_matches(h:, root: copied, bytes: ORIGINAL_DATA)
+  let tab=rtAt(a: rtTabs(r:, h:), i: 0, h:)
+  let stack=rtStack(tab:, h:)
+  let first=rtAt(a: stack, i: 0, h:)
+  let second=rtAt(a: stack, i: 1, h:)
+  let prior=rtGet(a: second, key: b"id", h:)
+  let same=rtGet(a: first, key: b"id", h:)
+  let _=rtPut(a: second, key: b"id", v: same, edit h:)
+  let duplicate=cr_value(r:, edit h:)
+  seen.repeated=cp_session_cases_matches(h:, root: duplicate, bytes: DUPLICATE_DATA)
+  seen.repeat_valid=cr_router(v: duplicate, rooted: false, edit h:)!=0
+  let _=rtPut(a: second, key: b"id", v: prior, edit h:)
+  let url=rtStr(s: MISSING_DATA, edit h:)
+  let _=rtPut(a: second, key: b"url", v: url, edit h:)
+  let unmatched=cr_value(r:, edit h:)
+  seen.unmatched=cp_session_cases_matches(h:, root: unmatched, bytes: UNMATCHED_DATA)
+  seen.missing_valid=cr_router(v: unmatched, rooted: false, edit h:)!=0
+  seen.unit_valid=cr_router(v: 0, rooted: false, edit h:)!=0
+  seen.heap_error=h[5]
+  return 0

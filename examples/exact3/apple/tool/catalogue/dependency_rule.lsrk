@@ -1,0 +1,50 @@
+// Decode just the first make rule from Cargo's UTF-8 dep-info. Only
+// a space preceded by a backslash is escaped. Store the resulting
+// paths consecutively with one cumulative end offset per nonempty path.
+// The initial cut is implicit zero. -1 is missing rule, -2 a short loan.
+@export_abi
+pub fn at_audit_rule(data: Slice[u8], edit dst: Slice[u8], edit cuts: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var end=data.len
+	var begin: u32=0
+	for i in 0..<data.len:
+		if data[i]==10:
+			end=i
+			if i!=0 and data[i-1]==13: end-=1
+			break
+		if begin==0 and data[i]==58 and i+1<data.len and data[i+1]==32:
+			begin=i+2
+	if begin==0: return -1
+	if dst.len<end-begin: return -2
+	var n: u32=0
+	var used: u32=0
+	var start: u32=0
+	var escape=false
+	for i in begin..<end:
+		let ch=data[i]
+		if not escape and ch==92 and i+1<end and data[i+1]==32:
+			escape=true
+			continue
+		if ch==32 and not escape:
+			if used!=start:
+				if n>=cuts.len: return -2
+				cuts[n]=used
+				n+=1
+				start=used
+			continue
+		dst[used]=ch
+		used+=1
+		escape=false
+	if used!=start:
+		if n>=cuts.len: return -2
+		cuts[n]=used
+		n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn at_audit_rule_error(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let message=b"Cargo dependency record has no make rule"
+	if dst.len<message.len: return -as_i64(message.len)
+	for i in 0..<message.len: dst[i]=message[i]
+	return as_i64(message.len)

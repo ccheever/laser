@@ -1,0 +1,439 @@
+from "text.lsrk" import base_scalar, base_validate, base_whitespace
+from "digest.lsrk" import base_sha256
+from "codec.lsrk" import base_hex
+
+fn ts_equal(s,w:Slice[u8])->bool:
+  return s.len==w.len and s.eq_at(0,w)
+
+fn ts_starts(s,w:Slice[u8])->bool:
+  return s.len>=w.len and s.eq_at(0,w)
+
+fn ts_ends(s,w:Slice[u8])->bool:
+  return s.len>=w.len and s.eq_at(s.len-w.len,w)
+
+// Resolve the first and last bytes of the innermost package, excluding node_modules/.
+@export_abi
+pub fn ts_package(s:Slice[u8])->u64:
+  facets no_gc, fuel
+  let marker=b"node_modules/"
+  var start:u32=0
+  for i in 0..<s.len:
+    if (i==0 or s[i-1]==47) and s.len-i>=marker.len and s.eq_at(i,marker):
+      start=i+marker.len
+  if start==0: return 0
+  var end=start
+  while end<s.len and s[end]!=47:
+    end+=1
+  if start<s.len and s[start]==64:
+    if end==s.len: return 0
+    end+=1
+    while end<s.len and s[end]!=47:
+      end+=1
+  return (as_u64(start)<<32)|as_u64(end)
+
+@export_abi
+pub fn ts_digest(s:Slice[u8],edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var bytes:FixedArray[u8,32]=fixed_new()
+  let n=base_sha256(s:,edit dst:bytes.as_mut_slice())
+  if n!=32: return -1
+  return base_hex(s:bytes.as_slice(),edit dst:)
+
+@export_abi
+pub fn ts_mode(dev,skip:bool)->i32:
+  if not dev:
+    if skip: return -1
+    return 0
+  if skip: return 2
+  return 1
+
+@export_abi
+pub fn ts_binding(s:Slice[u8])->bool:
+  return ts_starts(s:,w:b"node_modules/local/") and not ts_equal(s:,w:b"node_modules/local/_bridge.ts")
+
+@export_abi
+pub fn ts_column(s:Slice[u8],column:u32)->u32:
+  facets no_gc, fuel
+  var p:u32=0
+  var units:u32=1
+  while p<s.len:
+    if units>=column: return p+1
+    let scalar=base_scalar(s:,at:p)
+    if as_u32(scalar)==0xffffffff: return 0
+    p=as_u32(scalar>>32)
+    units+=1
+    if as_u32(scalar)>65535: units+=1
+  return s.len+1
+
+@export_abi
+pub fn ts_small(bytes,decl,harness:u64,expands:bool)->bool:
+  if expands or bytes>131072: return false
+  let remaining=as_u64(131072)-bytes
+  return decl<=remaining and harness<=remaining-decl
+
+@export_abi
+pub fn ts_add(bytes,more:u64)->u64:
+  if more>0xffffffffffffffff-bytes: return 0xffffffffffffffff
+  return bytes+more
+
+// 0 skip, 1 local, 2 relative, 3 package import, 4 bare
+@export_abi
+pub fn ts_spec(s:Slice[u8])->u32:
+  if s.len==0 or s[0]==47: return 0
+  if ts_starts(s:,w:b"node:") or ts_starts(s:,w:b"exact:") or ts_starts(s:,w:b"data:"): return 0
+  if ts_starts(s:,w:b"http:") or ts_starts(s:,w:b"https:"): return 0
+  if ts_starts(s:,w:b"local/"): return 1
+  if s[0]==46: return 2
+  if s[0]==35: return 3
+  return 4
+
+@export_abi
+pub fn ts_reserved(s:Slice[u8])->bool:
+  var n:u32=0
+  while n<s.len and s[n]!=47:
+    n+=1
+  let first=s.take(n)
+  if n==0 or ts_equal(s:first,w:b".git"): return true
+  if ts_equal(s:first,w:b"meta.json") or ts_equal(s:first,w:b"tsconfig.json"): return true
+  if ts_equal(s:first,w:b"app.contract.d.ts"): return true
+  return ts_starts(s:first,w:b"__exact_") or ts_starts(s:first,w:b"app.bundle.")
+
+// Rust Unix path components discard repeated separators and internal dot components.
+@export_abi
+pub fn ts_normal(s:Slice[u8],collected:bool)->bool:
+  facets no_gc, fuel
+  if s.len==0 or s[0]==47 or base_validate(s)!=as_u64(s.len): return false
+  var i:u32=0
+  var last:u32=0
+  var stop:u32=0
+  while i<s.len:
+    let p=i
+    while i<s.len and s[i]!=47:
+      i+=1
+    let name=s.tail(p).take(i-p)
+    if ts_equal(s:name,w:b".."): return false
+    if ts_equal(s:name,w:b"."):
+      if p==0: return false
+    else:
+      if i>p:
+        last=p
+        stop=i
+    if i<s.len: i+=1
+  if not collected: return true
+  if ts_equal(s:,w:b"app.contract.d.ts") or ts_equal(s:,w:b"__exact_check.ts"): return false
+  return stop-last>3 and ts_ends(s:s.take(stop),w:b".ts")
+
+@export_abi
+pub fn ts_normalize(s:Slice[u8],edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  if s.len==0 or s[0]==47: return -1
+  if dst.len<s.len: return -2
+  var i:u32=0
+  var n:u32=0
+  while i<s.len:
+    let start=i
+    while i<s.len and s[i]!=47:
+      i+=1
+    let part=s.tail(start).take(i-start)
+    if ts_equal(s:part,w:b".."):
+      if n==0: return -1
+      while n>0 and dst[n-1]!=47:
+        n-=1
+      if n>0: n-=1
+    else:
+      if part.len>0 and not ts_equal(s:part,w:b"."):
+        if n!=0:
+          dst[n]=47
+          n+=1
+        for j in 0..<part.len:
+          dst[n]=part[j]
+          n+=1
+    if i<s.len: i+=1
+  if n==0: return -1
+  return as_i64(n)
+
+@export_abi
+pub fn ts_strip(s:Slice[u8])->u32:
+  facets no_gc, fuel
+  for i in 0..<s.len:
+    if s[i]==35 or s[i]==63: return i
+  return s.len
+
+@export_abi
+pub fn ts_split(s:Slice[u8])->u32:
+  facets no_gc, fuel
+  if s.len==0: return 0
+  var scoped=s[0]==64
+  for i in 0..<s.len:
+    if s[i]==47:
+      if not scoped: return i
+      scoped=false
+  if scoped: return 0
+  return s.len
+
+@export_abi
+pub fn ts_types(s:Slice[u8],edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  let scoped=s.len>0 and s[0]==64
+  var n:u32=0
+  for i in 0..<s.len:
+    if scoped and i==0: continue
+    if n==dst.len: return -1
+    if scoped and s[i]==47:
+      if dst.len-n<2: return -1
+      dst[n]=95
+      dst[n+1]=95
+      n+=2
+    else:
+      dst[n]=s[i]
+      n+=1
+  return as_i64(n)
+
+@export_abi
+pub fn ts_intl(prop:Slice[u8])->bool:
+  if ts_equal(s:prop,w:b"localeCompare") or ts_equal(s:prop,w:b"toLocaleString"): return true
+  if ts_equal(s:prop,w:b"toLocaleDateString") or ts_equal(s:prop,w:b"toLocaleTimeString"): return true
+  if ts_equal(s:prop,w:b"toLocaleLowerCase") or ts_equal(s:prop,w:b"toLocaleUpperCase"): return true
+  return ts_equal(s:prop,w:b"formatToParts") or ts_equal(s:prop,w:b"formatRangeToParts")
+
+// The three flags describe caller-provided Go settings in argument order.
+@export_abi
+pub fn ts_schedule(small:bool,workers:u32,procs,gc,memory:bool)->u32:
+  if not small: return 0
+  var flags:u32=0
+  if not procs and workers>4: flags=1
+  if not gc and not memory: flags+=2
+  return flags
+
+// Probe override, XDG, HOME and USERPROFILE. Never try another root after selection.
+// 1..4 read environment, 5 check XDG directory, 6..8 resolve and stat executables.
+// 9 publish, 10 no cache, 11 missing bundler, 12 missing checker.
+@export_abi
+pub fn ts_tools(op:u32,found:bool)->u32:
+  if op==0: return 1
+  if op==1:
+    if found: return 6
+    return 2
+  if op==2:
+    if found: return 5
+    return 3
+  if op==5:
+    if found: return 6
+    return 3
+  if op==3:
+    if found: return 6
+    return 4
+  if op==4:
+    if found: return 6
+    return 10
+  if op==6:
+    if found: return 7
+    return 11
+  if op==7:
+    if found: return 9
+    return 8
+  if op==8:
+    if found: return 9
+    return 12
+  return op
+
+// Job words are pending request, completed modules, byte charge, first status.
+// The supplied BTreeMap already defines order. The driver lends its next pair on 3.
+// 1 tempdir, 2 realpath, 3 next, 4 mkdir, 5 write source, 6 write declarations,
+// 7 read entry, 8 checker, 9 cleanup. 10 complete, 11 invalid name, 12 IO/check failure.
+@export_abi
+pub fn ts_collected(edit job:Slice[u64],ok,more:bool,name:Slice[u8],bytes:u64)->u32:
+  facets no_gc, fuel
+  if job.len!=4: return 0
+  let op=job[0]
+  if op>9: return as_u32(op)
+  if op==9:
+    job[0]=job[3]
+  else:
+    if not ok:
+      job[3]=12
+      job[0]=9
+      if op==1: job[0]=12
+    else:
+      job[0]=op+1
+      if op==3:
+        if not more:
+          job[0]=6
+        else:
+          if not ts_normal(s:name,collected:true):
+            job[0]=9
+            job[3]=11
+      if op==5:
+        job[1]+=1
+        job[2]=ts_add(bytes:job[2],more:bytes)
+        job[0]=3
+      if op==8: job[3]=10
+  return as_u32(job[0])
+
+// Candidate cursor. Files start with the unchanged base, then every suffix,
+// then the ESM substitutions. A directory emits leaf names for host join.
+// -1 ends the iteration, -2 requests more space without publishing a path.
+@export_abi
+pub fn ts_candidate(base:Slice[u8],directory:bool,index:u32,edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var stem=base.len
+  var ext=index
+  if directory:
+    if index>=11: return -1
+    stem=5
+    ext=index+1
+  else:
+    if index>15: return -1
+    if index>=13:
+      let k=index-13
+      var group:u32=0
+      if ts_ends(s:base,w:b".js"): group=1
+      if ts_ends(s:base,w:b".jsx"): group=2
+      if ts_ends(s:base,w:b".mjs"): group=3
+      if ts_ends(s:base,w:b".cjs"): group=4
+      if ts_ends(s:base,w:b".d.ts"): group=5
+      if ts_ends(s:base,w:b".d.mts"): group=6
+      if ts_ends(s:base,w:b".d.cts"): group=7
+      if group==0: return -1
+      let lengths=b"03444566"
+      let order=b"0001252153654758aba  b  "
+      let c=order[group*3+k]
+      if c==32: return -1
+      ext=as_u32(c)-48
+      if c>=97: ext=as_u32(c)-87
+      stem-=as_u32(lengths[group])-48
+  let suffixes=b".ts.tsx.mts.cts.d.ts.d.mts.d.cts.js.jsx.mjs.cjs.json"
+  let offsets=b"\x00\x00\x03\x07\x0b\x0f\x14\x1a\x20\x23\x27\x2b\x2f\x34"
+  let pos=as_u32(offsets[ext])
+  let suffix=suffixes.tail(pos).take(as_u32(offsets[ext+1])-pos)
+  if stem>dst.len or suffix.len>dst.len-stem: return -2
+  let leaf=b"index"
+  for i in 0..<stem:
+    if directory:
+      dst[i]=leaf[i]
+    else:
+      dst[i]=base[i]
+  for i in 0..<suffix.len:
+    dst[stem+i]=suffix[i]
+  return as_i64(stem+suffix.len)
+
+// Build snapshot request cursor. Failure closes a live stage exactly once.
+// 1 explicit roots, 2 hoisted, 3 canonicalize, 4 entry, 5 read, 6 entry_source,
+// 7 local probe, 8 reexport, 9 write entry, 10 declarations, 11 check,
+// 12 bundle, 13 close after success, 14 close after error, 15 publish, 16 refuse.
+@export_abi
+pub fn ts_build(op:u32,ok,hoisted,local,skip:bool)->u32:
+  if op==0:
+    if hoisted: return 2
+    return 1
+  if op==13: return 15
+  if op==14: return 16
+  if op>=15: return op
+  if not ok:
+    if op<=2: return 16
+    return 14
+  if op<=2: return 3
+  if op==7 and not local: return 9
+  if op==10 and skip: return 12
+  return op+1
+
+// OXC identifies reference nodes, parenthesized identifier objects and
+// string-literal properties. The policy for these facts is shared across
+// static and computed property visits.
+@export_abi
+pub fn ts_intl_ref(name:Slice[u8],reference,global:bool)->bool:
+  if (reference or global) and ts_equal(s:name,w:b"Intl"): return true
+  return not reference and ts_intl(name)
+
+// Collapse the parsed export clause to single spaces, counting UTF-8 bytes.
+@export_abi
+pub fn ts_export(s:Slice[u8],edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var i:u32=0
+  var n:u32=0
+  var space=false
+  while i<s.len:
+    let item=base_scalar(s:,at:i)
+    let c=as_u32(item)
+    if c==0xffffffff: return -2
+    let end=as_u32(item>>32)
+    if base_whitespace(c):
+      space=n!=0
+    else:
+      if space:
+        if n>=dst.len: return -1
+        dst[n]=32
+        n+=1
+        space=false
+      if end-i>dst.len-n: return -1
+      while i<end:
+        dst[n]=s[i]
+        n+=1
+        i+=1
+    i=end
+  return as_i64(n)
+
+// Return a byte index of the first message character and publish the
+// file-name end and pair of coordinates. A malformed row stays verbatim.
+fn ts_coord(s:Slice[u8])->u64:
+  facets no_gc, fuel
+  var i:u32=0
+  if s.len!=0 and s[0]==43: i=1
+  if i==s.len: return 0x100000000
+  var x:u64=0
+  while i<s.len:
+    if s[i]<48 or s[i]>57: return 0x100000000
+    x=10*x+as_u64(s[i])-48
+    if x>0xffffffff: return 0x100000000
+    i+=1
+  return x
+
+@export_abi
+pub fn ts_site(s:Slice[u8],edit position:Slice[u32])->u32:
+  facets no_gc, fuel
+  if position.len<3: return 0
+  let marker=b"): error TS"
+  var left:u32=0
+  var comma:u32=0
+  var i:u32=0
+  while i<s.len:
+    if s[i]==40:
+      left=i+1
+      comma=0
+    if s[i]==44 and comma==0: comma=i+1
+    if s.len-i>=marker.len and s.eq_at(i,marker):
+      if left==0 or comma<=left: return 0
+      let line=ts_coord(s.tail(left).take(comma-left-1))
+      let col=ts_coord(s.tail(comma).take(i-comma))
+      if line>0xffffffff or col>0xffffffff: return 0
+      position[0]=left-1
+      position[1]=as_u32(line)
+      position[2]=as_u32(col)
+      return i+marker.len
+    i+=1
+  return 0
+
+// Host lends parser ranges and raw caller indices. Out-of-range caller
+// indices must never reach a slice operation before the comparison.
+@export_abi
+pub fn ts_range(actual:bool,start,stop:u64,given:bool,left,right:u64)->bool:
+  if actual!=given: return false
+  return not actual or (start==left and stop==right)
+
+@export_abi
+pub fn ts_permit(file:Slice[u8],staged,library:bool)->bool:
+  if staged: return true
+  if not library or base_validate(file)!=as_u64(file.len): return false
+  return ts_starts(s:file,w:b"lib.") and ts_ends(s:file,w:b".d.ts")
+
+@export_abi
+pub fn ts_probe(s:Slice[u8])->bool:
+  facets no_gc, fuel
+  var i:u32=0
+  while i<s.len:
+    let start=i
+    while i<s.len and s[i]!=47:
+      i+=1
+    if i-start==2 and s.eq_at(start,b".."): return false
+    if i<s.len: i+=1
+  return true

@@ -257,3 +257,118 @@ recorded 57 first-use or activation markers. Detailed execution sets
 NODES_DETAIL and records additional selectors. The full document
 assertions run on native Rust over the K archive. They do not establish
 three-arm differential equality for whole documents.
+
+The expanded three-arm check passed 38 tests and refused all 26
+directed mutations, including each of the incremental survivors.
+The newer lead merge 2fdf341e6e changed the shared script escaper.
+Using it, all 38 tests passed again on all three arms. The two release
+targets each reported 2,292 approved and 1,065 residual sites and all
+1,175 wasm rows passed. The nodes module source hash was unchanged.
+The full mutation run and selected linked suites used the preceding
+script escaper. The dependent and full web builds use the refreshed
+archive. The lead's updated hold list let all 38 eligible groups
+assemble in 76,692 lines. No verification claim for that combined unit.
+
+The updated Rust library group passed 78 of 78, including ignored
+tests. The original Rust cases passed individually too. 14/14 direct
+nodes, 21/21 property acceptance and 22/24 regression cases had
+observable calls into the projection adapter. The remaining cases
+stop upstream. One uses six option bytecode inputs in resource::expr,
+the other references load from a resource called answer, without
+a matching fetch. Neither provides evidence of node projection.
+
+The expression group's standalone join requested snapshot 007 and
+stopped with "AssertionError: Refresh base to snapshot 007". The
+eight base modules this group needs are byte-identical between 006
+and 007. For the upstream probe use the lead's join for lower and
+expressions, omitting the unrelated paint consumer as in expressions'
+own recipe. The first attempt appended tab-indented functions after
+a space-indented join and failed with "K line 7755: mixed indentation".
+The next failed at 7726 and 7730 with LSR0102, missing web_part_rule
+and web_edits_part, and LSR0105 at 7729, "-3 does not fit u32".
+Keep the exact helper declarations and normalize indentation like
+the lead. No edits to any shared or sibling source.
+
+The strengthened upstream probe read the six bytecode streams from
+the exact PlanBuilder loop and the resource row from the compiled
+fixture. It checked missing fetch, site owner and declaration message
+in addition to the original admission decision. The K build reported
+2,703 approvals and 1,454 residual sites. Seven of seven tests passed
+on all three arms. The standalone capture used rustc against the
+locked Cargo artifacts and matched early.tsv byte for byte. The clean
+stock command embeds that same capture in its test-only module.
+
+The test ledger therefore counts the five files as replayed at rung 1.
+The upstream inputs in regressions_tests are explicitly separate from
+the 22 cases observed at the nodes boundary. The supporting file that
+includes wprops has no further standalone tests.
+
+## Integrated suite environment
+
+The first dependent run through exact-session-web passed 6 and failed
+62 library tests. Of these, 38 reported "path must be shorter than
+SUN_LEN" and 24 could not resolve playwright-core. Conformance failed
+3 of 3, one socket error and two module errors. The original CLI tests
+started two nested cargo build --quiet -p exact-cli --bins commands
+without the parent command's --offline --locked arguments. They also
+use tempdir_in("/tmp"). Stopped these processes, the CLI test and
+the controller by PID. This interrupted run cannot count as a suite.
+The short temporary directory retry covers library and conformance
+only. Use exact-web-routes-check as the regular dependent. It declares
+exact-static-web as a development dependency and exercises publication.
+
+On the full web path the original P2 script needs a temporary directory
+and Caltrain creates an independent, dependency-free Rust crate. The
+scratch smoke test used the same Rust test target name and verified
+env!("CARGO"), the nested locked release build and the redirected Node
+temporary directory. The web suite itself must still verify behavior.
+
+After merging 790335553e the web producer gaps remain. See the active,
+projection, lower and facts ledgers for root collection, settlement,
+general variadic Expr and Body integration and the mounted Snapshot.
+No new shared declarations are required.
+
+The interrupted CLI printed three failed names before exiting on
+signal 15. No CLI totals are available. With TMPDIR shortened the
+library retry reported 6 passed and 62 failed, conformance 1 passed
+and 2 failed. All 64 failures also appear in the sanitize group's
+stock-exact-session-web.txt. The retry included 130 trace markers and
+no SUN_LEN errors. 29 failures mention playwright-core, 34 report
+"assertion failed: opened.result.is_ok()" and one reports "No such file
+or directory". See oracle/failures/session-{first,short}.txt. These
+files retain failing names, test totals and diagnostics up to 520
+characters per line. This is not a passing dependent run.
+
+## Compiler update 7
+
+The third top-level gate stopped with "5 check(s) failed in 62.10s."
+All four subprocesses logged ETIMEDOUT. Running them separately at
+790335553e with the nodes updates passed seven budget categories, 22
+caps tests, issue formatting and 337 LLP docs, 2,288 references in
+58,251 files, zero errors and zero unchecked.
+
+The primary and pre-projection Laser tests have one source entry each.
+On 3214567e the check requires a v2 report with zero entry errors, the
+intended path, a complete entry and a passed status for each case. The
+timeout allows an hour of native execution under machine load. The
+production K, vectors and test bodies are unchanged since 335a4d45.
+Retain the kmutate samples per update 7.
+
+## Shared property lookup
+
+The previous adapter selected property rows in Rust and converted
+instructions into tags. plan.lsrk now queries the shared view by absolute
+binding index and borrows raw code. The direct string path applies to the
+target and hatch word. General literals still call lower for nontrivial
+expressions. The lead's view conversion currently allocates per call.
+No timing improvement is claimed. All eight base dependencies matched
+snapshot 007. The first replay rejected positional test arguments with
+LSR0108. The replacement uses named arguments.
+
+## Control inputs
+
+K folds the detached handler range using web_view_event. Route readers
+must contribute both bits even when the raw event was already a press.
+K now selects text-input subtypes from raw literal code, requesting
+lowering for other expressions. General element resolution and active
+walks remain host dependencies. See the shared-view tests in oracle/replay.lsrk.

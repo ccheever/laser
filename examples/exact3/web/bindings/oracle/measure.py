@@ -1,6 +1,6 @@
 from pathlib import Path
 import json,os,sys
-from stage import work,rust,version_reference
+from stage import work,rust,version_reference,member_reference
 sys.path.insert(0,'../oracle')
 from bench import benchmark
 
@@ -23,14 +23,21 @@ def measure(run,evidence):
         data.append(f'({fields[0]}, {flags}u32, {fields[1]}, {fields[2]})')
     (work/'dom_inputs.rs').write_text('['+',\n'.join(data)+']')
     for name,workload in [
+        ('member','Four membership regions covering When, Match and both indexed Each frame modes'),
         ('versions','Ordered version set and navigation insertion, four candidate lists including duplicates'),
         ('dom','DOM row template, four sheet and scan variants, owned output'),
         ('rollback','Rollback on four warm/cold UTF-8 success and missing/duplicate failure inputs, owned output')]:
-        version=name=='versions'
-        (work/'reference.rs').write_text(version_reference() if version else helper+body('bindings.rs',name))
+        if name=='member':
+            reference=member_reference().split('fn member_case(')[0]
+        elif name=='versions':
+            reference=version_reference()
+        else:
+            reference=helper+body('bindings.rs',name)
+        (work/'reference.rs').write_text(reference)
+        source=f'oracle/{name}-bench.rs' if name in ('member','versions') else 'oracle/bench.rs'
         driver=work/'driver'
         options=['--cfg','dom_trial'] if name=='dom' else []
-        run('rustc','-O','--edition=2021',*options,'oracle/versions-bench.rs' if version else 'oracle/bench.rs','-L',work,'-lstatic=webbindings','-o',driver,
+        run('rustc','-O','--edition=2021',*options,source,'-L',work,'-lstatic=webbindings','-o',driver,
             env=dict(os.environ,ADAPTER=str(Path('oracle/adapter/lib.rs').resolve()),BINDINGS=str(work/'webbindings.rs')))
         benchmark(driver,evidence)
         path=Path('baseline.json')

@@ -1,0 +1,97 @@
+file	line	class	was	became	result	seconds	source
+active.lsrk	8	1	!=	==	refused	0	if hz!=reg.hz or page_rows!=reg.page_rows: return 0
+active.lsrk	8	1	hz!=reg.hz or page_rows!=reg.page_rows	true	refused	0	if hz!=reg.hz or page_rows!=reg.page_rows: return 0
+active.lsrk	8	1	!=	==	refused	0	if hz!=reg.hz or page_rows!=reg.page_rows: return 0
+active.lsrk	8	1	or	and	refused	0	if hz!=reg.hz or page_rows!=reg.page_rows: return 0
+active.lsrk	8	1	hz!=reg.hz or page_rows!=reg.page_rows	false	refused	0	if hz!=reg.hz or page_rows!=reg.page_rows: return 0
+active.lsrk	10	1	not gc_game_register_bind(edit reg:, edit lists:, name:)	true	refused	0	if not gc_game_register_bind(edit reg:, edit lists:, name:): return 0
+active.lsrk	10	1	not gc_game_register_bind(edit reg:, edit lists:, name:)	false	refused	0	if not gc_game_register_bind(edit reg:, edit lists:, name:): return 0
+active.lsrk	10	1	not	(removed)	refused	0	if not gc_game_register_bind(edit reg:, edit lists:, name:): return 0
+active.lsrk	11	1	!=	==	refused	0	if retained.len!=4*reg.count: return 0
+active.lsrk	11	1	retained.len!=4*reg.count	true	refused	0	if retained.len!=4*reg.count: return 0
+active.lsrk	11	1	retained.len!=4*reg.count	false	refused	0	if retained.len!=4*reg.count: return 0
+active.lsrk	13	1	<	<=	refused	0	for i in 0..<reg.count:
+active.lsrk	14	1	not	(removed)	refused	0	if not gc_game_register_list(reg:, edit lists:, index: i, edit result: row): return 4294967295
+active.lsrk	14	1	not gc_game_register_list(reg:, edit lists:, index: i, edit result: row)	true	refused	0	if not gc_game_register_list(reg:, edit lists:, index: i, edit result: row): return 4294967295
+active.lsrk	14	1	not gc_game_register_list(reg:, edit lists:, index: i, edit result: row)	false	refused	0	if not gc_game_register_list(reg:, edit lists:, index: i, edit result: row): return 4294967295
+active.lsrk	16	1	retained[at]!=row.id or retained[at+1]!=as_u64(row.columns)	false	refused	0	if retained[at]!=row.id or retained[at+1]!=as_u64(row.columns): return 0
+active.lsrk	16	1	!=	==	refused	0	if retained[at]!=row.id or retained[at+1]!=as_u64(row.columns): return 0
+active.lsrk	16	1	or	and	refused	0	if retained[at]!=row.id or retained[at+1]!=as_u64(row.columns): return 0
+active.lsrk	16	1	retained[at]!=row.id or retained[at+1]!=as_u64(row.columns)	true	refused	0	if retained[at]!=row.id or retained[at+1]!=as_u64(row.columns): return 0
+active.lsrk	17	1	!=	==	refused	0	if retained[at+2]!=as_u64(row.looks) or retained[at+3]!=as_u64(row.resources): return 0
+active.lsrk	17	1	or	and	refused	0	if retained[at+2]!=as_u64(row.looks) or retained[at+3]!=as_u64(row.resources): return 0
+active.lsrk	17	1	retained[at+2]!=as_u64(row.looks) or retained[at+3]!=as_u64(row.resources)	false	refused	0	if retained[at+2]!=as_u64(row.looks) or retained[at+3]!=as_u64(row.resources): return 0
+active.lsrk	17	1	retained[at+2]!=as_u64(row.looks) or retained[at+3]!=as_u64(row.resources)	true	refused	0	if retained[at+2]!=as_u64(row.looks) or retained[at+3]!=as_u64(row.resources): return 0
+active.lsrk	17	1	!=	==	refused	0	if retained[at+2]!=as_u64(row.looks) or retained[at+3]!=as_u64(row.resources): return 0
+active.lsrk	25	1	entities.len!=parents.len	true	refused	0	if entities.len!=parents.len: return 4294967295
+active.lsrk	25	1	!=	==	refused	0	if entities.len!=parents.len: return 4294967295
+active.lsrk	28	1	<	<=	refused	0	for i in 0..<entities.len:
+active.lsrk	29	1	false	true	SURVIVED	0	let row=GcRebuildSource(entity: entities[i], transform: false, parented: parents[i]!=0, posed: false, matrix: false, frame: 0)
+active.lsrk	29	1	false	true	SURVIVED	0	let row=GcRebuildSource(entity: entities[i], transform: false, parented: parents[i]!=0, posed: false, matrix: false, frame: 0)
+active.lsrk	29	1	false	true	SURVIVED	0	let row=GcRebuildSource(entity: entities[i], transform: false, parented: parents[i]!=0, posed: false, matrix: false, frame: 0)
+active.lsrk	30	1	not	(removed)	refused	0	if not rows.push(row): return 4294967295
+active.lsrk	30	1	not rows.push(row)	false	refused	0	if not rows.push(row): return 4294967295
+active.lsrk	30	1	not rows.push(row)	true	refused	0	if not rows.push(row): return 4294967295
+active.lsrk	32	1	gc_rebuild_run(edit col:, edit cells:, edit rows:, n: entities.len)!=1	false	refused	0	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: entities.len)!=1: return 4294967295
+active.lsrk	32	1	!=	==	refused	0	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: entities.len)!=1: return 4294967295
+active.lsrk	32	1	gc_rebuild_run(edit col:, edit cells:, edit rows:, n: entities.len)!=1	true	refused	0	if gc_rebuild_run(edit col:, edit cells:, edit rows:, n: entities.len)!=1: return 4294967295
+active.lsrk	34	1	<	<=	refused	0	for i in 0..<col.count:
+active.lsrk	35	1	not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell)	false	refused	0	if not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell): return 4294967295
+active.lsrk	35	1	not	(removed)	refused	0	if not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell): return 4294967295
+active.lsrk	35	1	not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell)	true	refused	0	if not gc_rebuild_get(col:, edit cells:, at: i, edit result: cell): return 4294967295
+scalar.lsrk	12	1	or	and	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	12	1	tag>5 or reason.len<64	true	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	12	1	tag>5 or reason.len<64	false	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	12	1	<	<=	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	12	1	>	>=	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	12	3	64	65	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	12	3	3	4	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	12	3	0	1	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	12	3	64	63	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	12	3	5	6	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	12	3	5	4	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	12	3	0	1	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	12	3	3	2	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	12	3	0	1	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	12	3	0	1	refused	0	if tag>5 or reason.len<64: return GcSavesScalar(bits: 0, code: 3, at: 0, why: 0, length: 0)
+scalar.lsrk	19	3	0	1	refused	0	return gc_wire_encode(tag:, bits:, edit dst:, at: 0)
+directories.lsrk	5	1	src.len!=dst.len	true	refused	0	if src.len!=dst.len: return false
+directories.lsrk	5	1	!=	==	refused	0	if src.len!=dst.len: return false
+directories.lsrk	10	1	<	<=	refused	0	for i in 0..<n:
+directories.lsrk	12	1	not gc_events_event(src:, edit r:, slots:)	false	refused	0	if not gc_events_event(src:, edit r:, slots:): return false
+directories.lsrk	12	1	not	(removed)	refused	0	if not gc_events_event(src:, edit r:, slots:): return false
+directories.lsrk	16	1	tag==3	false	refused	0	if tag==3: view=src.read_u32_le(at+29)
+directories.lsrk	22	1	not gc_pending_edit(edit state: source, edit rows:, index: i, insert: true, row:)	false	refused	0	if not gc_pending_edit(edit state: source, edit rows:, index: i, insert: true, row:): return false
+directories.lsrk	22	1	not gc_pending_edit(edit state: source, edit rows:, index: i, insert: true, row:)	true	refused	0	if not gc_pending_edit(edit state: source, edit rows:, index: i, insert: true, row:): return false
+directories.lsrk	23	1	r.error!=0 or r.pos!=src.len	false	refused	0	if r.error!=0 or r.pos!=src.len: return false
+directories.lsrk	23	1	r.error!=0 or r.pos!=src.len	true	refused	0	if r.error!=0 or r.pos!=src.len: return false
+directories.lsrk	23	1	or	and	refused	0	if r.error!=0 or r.pos!=src.len: return false
+directories.lsrk	23	1	false	true	refused	0	if r.error!=0 or r.pos!=src.len: return false
+directories.lsrk	23	1	!=	==	refused	0	if r.error!=0 or r.pos!=src.len: return false
+directories.lsrk	26	1	not gc_pending_copy(edit src: source, edit rows:, edit dest:, edit spare:, take: false)	true	refused	0	if not gc_pending_copy(edit src: source, edit rows:, edit dest:, edit spare:, take: false): return false
+directories.lsrk	26	1	false	true	refused	0	if not gc_pending_copy(edit src: source, edit rows:, edit dest:, edit spare:, take: false): return false
+directories.lsrk	29	1	<	<=	refused	0	for i in 0..<dest.count:
+directories.lsrk	30	1	false	true	SURVIVED	0	if not gc_pending_at(state: dest, edit rows: spare, index: i, edit row: item): return false
+directories.lsrk	36	1	pos>=dst.len	true	refused	0	if pos>=dst.len: return false
+directories.lsrk	36	1	false	true	SURVIVED	0	if pos>=dst.len: return false
+directories.lsrk	39	1	==	!=	refused	0	if item.tag==7: pos=gc_events_word(edit dst:, at: pos, value: item.contact)
+directories.lsrk	39	1	item.tag==7	false	refused	0	if item.tag==7: pos=gc_events_word(edit dst:, at: pos, value: item.contact)
+directories.lsrk	40	1	==	!=	refused	0	if item.tag==3 or item.tag==7:
+directories.lsrk	40	1	or	and	refused	0	if item.tag==3 or item.tag==7:
+directories.lsrk	41	1	==	!=	refused	0	let pointer=start+13+4*as_u32(item.tag==7)
+directories.lsrk	57	1	!=	==	refused	0	if r.error!=0 or r.pos!=src.len or scratch.len!=src.len: return GC_EVENTS_BAD
+directories.lsrk	57	1	or	and	refused	0	if r.error!=0 or r.pos!=src.len or scratch.len!=src.len: return GC_EVENTS_BAD
+directories.lsrk	57	1	!=	==	refused	1	if r.error!=0 or r.pos!=src.len or scratch.len!=src.len: return GC_EVENTS_BAD
+directories.lsrk	60	1	not gc_saves_directory(src: src.tail(s.queue).take(count), slots:, limit: count/13, edit dst: scratch.tail_mut(s.queue).take_mut(count))	true	refused	0	if not gc_saves_directory(src: src.tail(s.queue).take(count), slots:, limit: count/13, edit dst: scratch.tail_mut(s.queue).take_mut(count)): return GC_EVENTS_BAD
+directories.lsrk	60	1	not gc_saves_directory(src: src.tail(s.queue).take(count), slots:, limit: count/13, edit dst: scratch.tail_mut(s.queue).take_mut(count))	false	refused	0	if not gc_saves_directory(src: src.tail(s.queue).take(count), slots:, limit: count/13, edit dst: scratch.tail_mut(s.queue).take_mut(count)): return GC_EVENTS_BAD
+directories.lsrk	61	1	gc_events_copy(edit dst: scratch, at: s.presses, src:, first: s.presses, n: s.moves-s.presses)!=s.moves	true	refused	0	if gc_events_copy(edit dst: scratch, at: s.presses, src:, first: s.presses, n: s.moves-s.presses)!=s.moves: return GC_EVENTS_BAD
+directories.lsrk	61	1	gc_events_copy(edit dst: scratch, at: s.presses, src:, first: s.presses, n: s.moves-s.presses)!=s.moves	false	refused	0	if gc_events_copy(edit dst: scratch, at: s.presses, src:, first: s.presses, n: s.moves-s.presses)!=s.moves: return GC_EVENTS_BAD
+directories.lsrk	62	1	s.moves<s.anchors	false	refused	0	if s.moves<s.anchors:
+directories.lsrk	64	1	not	(removed)	refused	0	if not gc_saves_directory(src: src.tail(s.moves).take(held), slots:, limit: held/13, edit dst: scratch.tail_mut(s.moves).take_mut(held)): return GC_EVENTS_BAD
+directories.lsrk	65	1	gc_events_copy(edit dst: scratch, at: s.anchors, src:, first: s.anchors, n: src.len-s.anchors)!=src.len	false	refused	0	if gc_events_copy(edit dst: scratch, at: s.anchors, src:, first: s.anchors, n: src.len-s.anchors)!=src.len: return GC_EVENTS_BAD
+directories.lsrk	65	1	gc_events_copy(edit dst: scratch, at: s.anchors, src:, first: s.anchors, n: src.len-s.anchors)!=src.len	true	refused	0	if gc_events_copy(edit dst: scratch, at: s.anchors, src:, first: s.anchors, n: src.len-s.anchors)!=src.len: return GC_EVENTS_BAD
+directories.lsrk	66	1	not saving	false	refused	0	if not saving: return gd_copy(edit dst:, at: 0, src: scratch)
+directories.lsrk	66	1	not saving	true	refused	0	if not saving: return gd_copy(edit dst:, at: 0, src: scratch)
+directories.lsrk	68	1	block.status!=0	false	refused	0	if block.status!=0: return GC_EVENTS_BAD
+directories.lsrk	68	1	!=	==	refused	0	if block.status!=0: return GC_EVENTS_BAD
+directories.lsrk	68	1	block.status!=0	true	refused	0	if block.status!=0: return GC_EVENTS_BAD

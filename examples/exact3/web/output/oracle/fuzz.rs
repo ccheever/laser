@@ -1,6 +1,7 @@
 #[path="output.rs"] mod k;
 #[path="local_delivery.rs"] mod local_delivery;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap,BTreeSet};
+include!("map_cases.rs");
 include!("attach.rs");
 fn next(seed:&mut u64,n:usize)->usize{
     *seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -14,6 +15,7 @@ fn main(){
         "const [send]=o","typeof /send/","reconcile","land","$","_","?","//","/","/*","*/"];
     let mut seed=0x5eed_u64;
     let mut dst=[0;512];
+    let mut result=vec![0;65536];
     let mut attachments=0;
     for i in 0..1_000_000 {
         let mut s=String::new();
@@ -34,7 +36,10 @@ fn main(){
         let sources:Vec<_>=files.keys().cloned().collect();
         let mut names=String::new();
         let ends:Vec<_>=sources.iter().map(|key|{names.push_str(key);names.len() as u32}).collect();
-        attach_prepared(vec![],&mut files);
+        let canonical=format!("{{\"case\":{i}}}").into_bytes();
+        let n=k::web_output_delivery_map(&file_map::flat(&files),&canonical,&mut result).unwrap();
+        attach_prepared(canonical,&mut files);
+        assert_eq!(&result[..usize::try_from(n).unwrap()],file_map::flat(&files),"signed {i} {sources:?}");
         let mut order=[0;9];
         let got=k::web_output_delivery_order(names.as_bytes(),&ends,&mut order).unwrap();
         assert_eq!(got,files.len() as i64,"{i} {sources:?}");
@@ -120,5 +125,7 @@ fn main(){
         for i in 0..n {assert_eq!(answer[i],map.get(&keys[i]).map_or(0,|&j|j as u64+11),"{case} {keys:?}");}
         trials+=1;
     }
-    println!("{attachments} {attachments} {} {inventories} {trials} {attachments}",bytes.len());
+    let published=publication_maps(&mut seed);
+    let sidecars=sidecar_maps(&mut seed);
+    println!("{attachments} {attachments} {} {inventories} {trials} {attachments} {published} {sidecars}",bytes.len());
 }

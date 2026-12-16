@@ -38,3 +38,30 @@ the two files before using their declarations.
 
 Keep the layout sibling with the escaper. It consumes the shared
 WebLayoutDefaults import. The unheld assembly now selects 471 inputs.
+
+### Shared plan view and file map
+
+CSS imports plan_view.lsrk and file_map.lsrk unchanged. Keep the plan
+bytecode reader in the joined unit with base text, as for active. Include
+vendor/plan/code/unsettled.lsrk for plan_is_literal. The group also
+needs web_nodes_keep_style and web_resource_link_color. No shared
+declaration needs changing. For a fully K caller, expose pointer
+membership by binding index and the lowered Text disposition of the
+requested link bindings. The plan view has no table for either result.
+Its code(plan) derive spans also need the unsettled bit for each derive.
+The adapter supplies the plan crate's five-word derive rows for now.
+
+For web_css_publish pass geometry starting with four zero words. Each
+additional row is the exclusive path end, geometry word count, then
+the original per-file geometry. Concatenate UTF-8 paths in the same
+order. K resolves paths, gives regions priority and preserves unrelated
+metadata. Commit updated geometry and the stored map together.
+
+### Motion file publication
+
+Use web_css_motion_request before module discovery. Zero needs no module,
+one requests the usual exports, two requests the photo exports. Pass the
+validated bytes and the two original flat lists to web_css_motion_publish.
+The return lengths are asset bytes followed by input bytes. Publication
+adopts both on status zero. The shared map needs no changes. A separate
+validator must still supply typed Wasm validation and decoded exports.

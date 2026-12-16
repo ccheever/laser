@@ -1,6 +1,11 @@
-// The same visible worker inputs have opposite answers depending on
-// uses_no_std from the Apple archive recipe. K consumes that external bit.
+// CapturedInputs::for_plan still needs the Apple plan queries for shown
+// handlers, native controls, refresh and sharing. With identical local
+// flags a capture supplied by that provider changes the required ABI.
 pub fn test_repro_select() -> bool:
-	let a=mac_worker(enabled:true,release:true,scroll:true,no_std:true,lists:true,workspace:false)
-	let b=mac_worker(enabled:true,release:true,scroll:true,no_std:false,lists:true,workspace:false)
-	return not a and b
+	facets fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	for i in 0..<2:
+		let n=mac_archive_names(captured:i==1,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:false,hints:false,typography:false,images:false,edit dst:dst.as_mut_slice())
+		if i==0 and (n!=12 or not dst.as_slice().eq_at(0,b"session\x00rust")): return false
+		if i==1 and (n!=10 or not dst.as_slice().eq_at(0,b"shown\x00rust")): return false
+	return true

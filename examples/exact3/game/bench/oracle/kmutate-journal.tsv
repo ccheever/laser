@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+journal.lsrk	5	1	<	<=	refused	0	for i in 0..<saved.len: saved[i]=0
+journal.lsrk	6	1	<	<=	refused	0	for i in 0..<count.len: count[i]=0
+journal.lsrk	6	3	0	1	refused	1	for i in 0..<count.len: count[i]=0
+journal.lsrk	7	3	0	1	refused	1	return GbJournal(bytes: 0, logged: 0, promoted: 0, status: 0)
+journal.lsrk	7	3	0	1	refused	2	return GbJournal(bytes: 0, logged: 0, promoted: 0, status: 0)
+journal.lsrk	7	3	0	1	refused	1	return GbJournal(bytes: 0, logged: 0, promoted: 0, status: 0)
+journal.lsrk	7	3	0	1	refused	1	return GbJournal(bytes: 0, logged: 0, promoted: 0, status: 0)
+journal.lsrk	13	1	>	>=	SURVIVED	1	requires rows>0 and old.index<log.len and old.index/rows<count.len and count.len<=whole.len and old.index/64<saved.len
+journal.lsrk	13	1	and	or	SURVIVED	1	requires rows>0 and old.index<log.len and old.index/rows<count.len and count.len<=whole.len and old.index/64<saved.len
+journal.lsrk	13	1	<	<=	SURVIVED	2	requires rows>0 and old.index<log.len and old.index/rows<count.len and count.len<=whole.len and old.index/64<saved.len
+journal.lsrk	13	1	<	<=	SURVIVED	1	requires rows>0 and old.index<log.len and old.index/rows<count.len and count.len<=whole.len and old.index/64<saved.len
+journal.lsrk	13	1	and	or	SURVIVED	2	requires rows>0 and old.index<log.len and old.index/rows<count.len and count.len<=whole.len and old.index/64<saved.len
+journal.lsrk	13	1	and	or	SURVIVED	2	requires rows>0 and old.index<log.len and old.index/rows<count.len and count.len<=whole.len and old.index/64<saved.len
+journal.lsrk	13	1	and	or	SURVIVED	2	requires rows>0 and old.index<log.len and old.index/rows<count.len and count.len<=whole.len and old.index/64<saved.len
+journal.lsrk	13	1	<=	<	refused	2	requires rows>0 and old.index<log.len and old.index/rows<count.len and count.len<=whole.len and old.index/64<saved.len
+journal.lsrk	13	1	<	<=	SURVIVED	2	requires rows>0 and old.index<log.len and old.index/rows<count.len and count.len<=whole.len and old.index/64<saved.len
+journal.lsrk	13	3	64	65	SURVIVED	2	requires rows>0 and old.index<log.len and old.index/rows<count.len and count.len<=whole.len and old.index/64<saved.len
+journal.lsrk	13	3	64	63	refused	1	requires rows>0 and old.index<log.len and old.index/rows<count.len and count.len<=whole.len and old.index/64<saved.len
+journal.lsrk	16	1	==	!=	refused	2	if action==0: return s
+journal.lsrk	16	1	action==0	false	refused	2	if action==0: return s
+journal.lsrk	16	1	action==0	true	refused	2	if action==0: return s
+journal.lsrk	16	3	0	1	refused	2	if action==0: return s
+journal.lsrk	17	1	s.logged>=log.len or action==2 and s.promoted>=whole.len	true	refused	1	if s.logged>=log.len or action==2 and s.promoted>=whole.len:
+journal.lsrk	17	1	or	and	refused	1	if s.logged>=log.len or action==2 and s.promoted>=whole.len:
+journal.lsrk	17	1	s.logged>=log.len or action==2 and s.promoted>=whole.len	false	refused	1	if s.logged>=log.len or action==2 and s.promoted>=whole.len:
+journal.lsrk	17	1	>=	>	refused	2	if s.logged>=log.len or action==2 and s.promoted>=whole.len:
+journal.lsrk	17	1	==	!=	refused	1	if s.logged>=log.len or action==2 and s.promoted>=whole.len:
+journal.lsrk	17	1	and	or	refused	2	if s.logged>=log.len or action==2 and s.promoted>=whole.len:
+journal.lsrk	17	1	>=	>	refused	2	if s.logged>=log.len or action==2 and s.promoted>=whole.len:
+journal.lsrk	17	3	2	1	refused	1	if s.logged>=log.len or action==2 and s.promoted>=whole.len:
+journal.lsrk	18	3	1	0	refused	1	s.status=1
+journal.lsrk	21	3	1	0	refused	2	s.logged+=1
+journal.lsrk	21	3	1	2	refused	1	s.logged+=1
+journal.lsrk	22	3	48	49	refused	1	s.bytes+=48
+journal.lsrk	23	1	action==2	false	refused	1	if action==2:
+journal.lsrk	23	1	action==2	true	refused	2	if action==2:
+journal.lsrk	23	1	==	!=	refused	2	if action==2:
+journal.lsrk	23	3	2	1	refused	2	if action==2:
+journal.lsrk	23	3	2	3	refused	1	if action==2:
+journal.lsrk	26	3	48	47	refused	2	s.bytes+=as_u64(rows)*48

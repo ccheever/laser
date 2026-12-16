@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "commands": [
@@ -11,8 +11,8 @@
     "verified_functions": 37,
     "total_functions": 70,
     "counterexamples": 0,
-    "approved": 284,
-    "residual": 194
+    "approved": 285,
+    "residual": 193
   },
   "rung2": {
     "commands": [
@@ -662,7 +662,9 @@
       "cd $CARGO_TARGET_DIR/fh/joined && $LASER check types.lsrk",
       "cd $CARGO_TARGET_DIR/fh/joined && $LASER test records.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh/joined && $LASER verify joined.lsrk --lean --json",
-      "cd $CARGO_TARGET_DIR/fh/joined && $LASER build joined.lsrk --release --lean --emit-abi . --static-lib libjoined.a"
+      "cd $CARGO_TARGET_DIR/fh/joined && $LASER build joined.lsrk --release --lean --emit-abi . --static-lib libjoined.a",
+      "cd $CRATE && /Applications/Xcode.app/Contents/Developer/usr/bin/python3 -B checks/seams.py $CARGO_TARGET_DIR/fh/joined",
+      "cd $CRATE/store && ./check.sh"
     ],
     "groups": {
       "core": "passed",
@@ -708,23 +710,475 @@
       "identity/kind.lsrk",
       "identity/publication.lsrk",
       "identity/ancestor.lsrk",
+      "identity/header.lsrk",
       "disk/numbered.lsrk",
       "disk/lease.lsrk",
       "handles/handles.lsrk",
       "handles/retire.lsrk",
+      "handles/directory.lsrk",
       "log/log.lsrk",
       "segments/segments.lsrk",
       "recovery/heads.lsrk",
       "recovery/open.lsrk",
+      "recovery/publish.lsrk",
       "fill/fill.lsrk",
       "volume/volume.lsrk",
+      "volume/slots.lsrk",
       "native/native.lsrk",
       "store/store.lsrk",
+      "store/held.lsrk",
       "probes/probes.lsrk"
     ],
-    "sha256": "9e09bbf8f80f703d03fccac709f3f2ef2c2b674b6951e282296be7f9d8b3dc00",
-    "approved": 319,
-    "residual": 223,
+    "sha256": "436a57f667b6a471d11a5aebd6f15ab152a30efeb55d9382c4ad921f123f89c1",
+    "modules": [
+      "types.lsrk",
+      "shared/header_accept.lsrk",
+      "shared/name_journal.lsrk",
+      "shared/name_ops.lsrk",
+      "shared/resolution.lsrk",
+      "shared/sw_length.lsrk",
+      "shared/wh_rate.lsrk"
+    ],
+    "approved": 342,
+    "residual": 242,
+    "targets": {
+      "shared": {
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "passed": 83,
+        "sha256": "f237a5357be6f4472b3dfff08daaccb890d57bdbaec8b67b13d2f95eee47e9c5",
+        "modules": [
+          "shared/name_journal.lsrk",
+          "shared/name_ops.lsrk",
+          "shared/admission.lsrk",
+          "shared/ancestors.lsrk",
+          "types.lsrk",
+          "shared/book.lsrk",
+          "shared/descriptor_owner.lsrk",
+          "shared/directory_owner.lsrk",
+          "shared/disk_owner.lsrk",
+          "shared/entry_map.lsrk",
+          "shared/failure_text.lsrk",
+          "shared/fault_trace.lsrk",
+          "shared/log_owner.lsrk",
+          "shared/fill_owner.lsrk",
+          "shared/guest.lsrk",
+          "shared/handle_owner.lsrk",
+          "shared/header_accept.lsrk",
+          "shared/inspect.lsrk",
+          "shared/lease_owner.lsrk",
+          "shared/log_call.lsrk",
+          "shared/made_files.lsrk",
+          "shared/made_names.lsrk",
+          "shared/manifests.lsrk",
+          "shared/medium.lsrk",
+          "shared/name_events.lsrk",
+          "shared/name_latch.lsrk",
+          "shared/name_session.lsrk",
+          "shared/native_directory.lsrk",
+          "shared/numbered.lsrk",
+          "shared/observer.lsrk",
+          "shared/opening.lsrk",
+          "shared/pending.lsrk",
+          "shared/read_trace.lsrk",
+          "shared/recovered_rows.lsrk",
+          "shared/resolution.lsrk",
+          "shared/segment_image.lsrk",
+          "shared/segment_map.lsrk",
+          "shared/service_cells.lsrk",
+          "shared/slot_map.lsrk",
+          "shared/uncovered.lsrk",
+          "shared/unheaded.lsrk",
+          "shared/use_order.lsrk",
+          "shared/volume_owner.lsrk",
+          "shared/window.lsrk",
+          "shared/work_counts.lsrk"
+        ],
+        "report_version": 2,
+        "completed": "seams.lsrk"
+      },
+      "fixtures": {
+        "approved": 126,
+        "residual": 108,
+        "counterexamples": 58,
+        "unsupported_cross_module_probes": [
+          "test_fh_book",
+          "refuse_fh_record_zero",
+          "refuse_fh_record_high",
+          "test_fh_book_capacity",
+          "test_fh_record_pending",
+          "test_fh_directory_owner",
+          "refuse_fh_native",
+          "refuse_fh_options",
+          "refuse_fh_config",
+          "test_fh_disk_owner",
+          "refuse_fh_format",
+          "refuse_fh_disk_drop",
+          "refuse_fh_failure_flag",
+          "refuse_fh_failure_kind",
+          "test_fh_fault_trace",
+          "refuse_fh_fault",
+          "refuse_fh_fault_call",
+          "refuse_fh_fill_seed",
+          "refuse_fh_fill_progress",
+          "refuse_fh_guest_zero",
+          "refuse_fh_guest_high",
+          "refuse_fh_inspect",
+          "test_fh_lease_owner",
+          "refuse_fh_lease",
+          "refuse_fh_log_tag",
+          "test_fh_made_names",
+          "refuse_fh_add",
+          "refuse_fh_rename",
+          "refuse_fh_manifest_read",
+          "refuse_fh_manifest_write",
+          "test_fh_medium_largest_length",
+          "test_fh_name_events",
+          "refuse_fh_events_trace",
+          "refuse_fh_events_observe",
+          "test_fh_name_session",
+          "test_fh_journal_retry",
+          "refuse_fh_row",
+          "refuse_fh_sixth",
+          "refuse_fh_event",
+          "refuse_fh_frame",
+          "refuse_fh_native_seed",
+          "test_fh_numbered_owner",
+          "refuse_fh_opening",
+          "test_fh_read_trace",
+          "test_fh_recovered_rows",
+          "refuse_fh_newest",
+          "refuse_fh_oldest",
+          "refuse_fh_spare",
+          "test_fh_unheaded_owner",
+          "refuse_fh_root",
+          "refuse_fh_head",
+          "refuse_fh_witness_high",
+          "refuse_fh_witness_zero",
+          "refuse_fh_witness_count",
+          "test_fh_work_counts",
+          "refuse_fh_put",
+          "refuse_fh_take",
+          "refuse_fh_uninitialized"
+        ]
+      },
+      "modules": {
+        "admission.lsrk": {
+          "approved": 0,
+          "residual": 0
+        },
+        "ancestors.lsrk": {
+          "approved": 2,
+          "residual": 5
+        },
+        "book.lsrk": {
+          "approved": 2,
+          "residual": 2
+        },
+        "descriptor_owner.lsrk": {
+          "approved": 0,
+          "residual": 0
+        },
+        "directory_owner.lsrk": {
+          "approved": 0,
+          "residual": 0
+        },
+        "disk_owner.lsrk": {
+          "approved": 1,
+          "residual": 2
+        },
+        "entry_map.lsrk": {
+          "approved": 9,
+          "residual": 7
+        },
+        "failure_text.lsrk": {
+          "approved": 5,
+          "residual": 11
+        },
+        "fault_trace.lsrk": {
+          "approved": 0,
+          "residual": 0
+        },
+        "fill_owner.lsrk": {
+          "approved": 1,
+          "residual": 0
+        },
+        "guest.lsrk": {
+          "approved": 1,
+          "residual": 1
+        },
+        "handle_owner.lsrk": {
+          "approved": 1,
+          "residual": 0
+        },
+        "header_accept.lsrk": {
+          "approved": 6,
+          "residual": 0
+        },
+        "inspect.lsrk": {
+          "approved": 1,
+          "residual": 0
+        },
+        "lease_owner.lsrk": {
+          "approved": 1,
+          "residual": 0
+        },
+        "log_call.lsrk": {
+          "approved": 1,
+          "residual": 0
+        },
+        "log_owner.lsrk": {
+          "approved": 1,
+          "residual": 0
+        },
+        "made_files.lsrk": {
+          "approved": 2,
+          "residual": 0
+        },
+        "made_names.lsrk": {
+          "approved": 4,
+          "residual": 3
+        },
+        "manifests.lsrk": {
+          "approved": 5,
+          "residual": 3
+        },
+        "medium.lsrk": {
+          "approved": 10,
+          "residual": 5
+        },
+        "name_events.lsrk": {
+          "approved": 0,
+          "residual": 0
+        },
+        "name_journal.lsrk": {
+          "approved": 1,
+          "residual": 6
+        },
+        "name_latch.lsrk": {
+          "approved": 1,
+          "residual": 0
+        },
+        "name_ops.lsrk": {
+          "approved": 3,
+          "residual": 2
+        },
+        "name_session.lsrk": {
+          "approved": 4,
+          "residual": 0
+        },
+        "native_directory.lsrk": {
+          "approved": 0,
+          "residual": 0
+        },
+        "numbered.lsrk": {
+          "approved": 8,
+          "residual": 7
+        },
+        "observer.lsrk": {
+          "approved": 1,
+          "residual": 0
+        },
+        "opening.lsrk": {
+          "approved": 1,
+          "residual": 0
+        },
+        "pending.lsrk": {
+          "approved": 6,
+          "residual": 6
+        },
+        "read_trace.lsrk": {
+          "approved": 2,
+          "residual": 0
+        },
+        "recovered_rows.lsrk": {
+          "approved": 8,
+          "residual": 9
+        },
+        "resolution.lsrk": {
+          "approved": 0,
+          "residual": 0
+        },
+        "segment_image.lsrk": {
+          "approved": 2,
+          "residual": 3
+        },
+        "segment_map.lsrk": {
+          "approved": 12,
+          "residual": 5
+        },
+        "service_cells.lsrk": {
+          "approved": 0,
+          "residual": 0
+        },
+        "slot_map.lsrk": {
+          "approved": 2,
+          "residual": 0
+        },
+        "sw_length.lsrk": {
+          "approved": 1,
+          "residual": 0
+        },
+        "uncovered.lsrk": {
+          "approved": 6,
+          "residual": 6
+        },
+        "unheaded.lsrk": {
+          "approved": 6,
+          "residual": 6
+        },
+        "use_order.lsrk": {
+          "approved": 7,
+          "residual": 1
+        },
+        "volume_owner.lsrk": {
+          "approved": 2,
+          "residual": 0
+        },
+        "wh_rate.lsrk": {
+          "approved": 1,
+          "residual": 1
+        },
+        "window.lsrk": {
+          "approved": 4,
+          "residual": 0
+        },
+        "work_counts.lsrk": {
+          "approved": 5,
+          "residual": 0
+        }
+      },
+      "reused_proofs": [
+        "admission.lsrk",
+        "ancestors.lsrk",
+        "book.lsrk",
+        "descriptor_owner.lsrk",
+        "directory_owner.lsrk",
+        "disk_owner.lsrk",
+        "entry_map.lsrk",
+        "failure_text.lsrk",
+        "fault_trace.lsrk",
+        "fill_owner.lsrk",
+        "guest.lsrk",
+        "handle_owner.lsrk",
+        "header_accept.lsrk",
+        "inspect.lsrk",
+        "lease_owner.lsrk",
+        "log_call.lsrk",
+        "log_owner.lsrk",
+        "made_files.lsrk",
+        "made_names.lsrk",
+        "manifests.lsrk",
+        "medium.lsrk",
+        "name_events.lsrk",
+        "name_journal.lsrk",
+        "name_latch.lsrk",
+        "name_ops.lsrk",
+        "name_session.lsrk",
+        "native_directory.lsrk",
+        "numbered.lsrk",
+        "observer.lsrk",
+        "opening.lsrk",
+        "pending.lsrk",
+        "read_trace.lsrk",
+        "recovered_rows.lsrk",
+        "resolution.lsrk",
+        "segment_image.lsrk",
+        "segment_map.lsrk",
+        "service_cells.lsrk",
+        "slot_map.lsrk",
+        "sw_length.lsrk",
+        "uncovered.lsrk",
+        "unheaded.lsrk",
+        "use_order.lsrk",
+        "volume_owner.lsrk",
+        "wh_rate.lsrk",
+        "window.lsrk",
+        "work_counts.lsrk"
+      ],
+      "retirement": {
+        "snapshots": 525,
+        "generated_paths": 1000000,
+        "rejected": [
+          "skip-retirement_step",
+          "replace-retirement_step",
+          "skip-retirement_event",
+          "replace-retirement_event",
+          "skip-retirement_at",
+          "replace-retirement_at",
+          "skip-fh_retire",
+          "replace-fh_retire",
+          "skip-fh_retired_log",
+          "replace-fh_retired_log"
+        ]
+      },
+      "boundary_controls": [
+        "requires s.count<5 and s.used<=data.len",
+        "requires s.count<=5 and s.used<data.len",
+        "if false:"
+      ],
+      "wasm32": {
+        "passed": 1724,
+        "node": "v24.20.0",
+        "contracts": 41,
+        "sha256": "74b2b3055bbc7135a1ef3f9d2010b9cd35904d45b8c48fb70303368de551a70b",
+        "modules": [
+          "types.lsrk",
+          "shared/header_accept.lsrk",
+          "shared/name_journal.lsrk",
+          "shared/name_ops.lsrk",
+          "shared/resolution.lsrk",
+          "shared/sw_length.lsrk",
+          "shared/wh_rate.lsrk",
+          "shared/admission.lsrk",
+          "shared/ancestors.lsrk",
+          "shared/book.lsrk",
+          "shared/descriptor_owner.lsrk",
+          "shared/directory_owner.lsrk",
+          "shared/disk_owner.lsrk",
+          "shared/entry_map.lsrk",
+          "shared/failure_text.lsrk",
+          "shared/fault_trace.lsrk",
+          "shared/log_owner.lsrk",
+          "shared/fill_owner.lsrk",
+          "shared/guest.lsrk",
+          "shared/handle_owner.lsrk",
+          "shared/inspect.lsrk",
+          "shared/lease_owner.lsrk",
+          "shared/log_call.lsrk",
+          "shared/made_files.lsrk",
+          "shared/made_names.lsrk",
+          "shared/manifests.lsrk",
+          "shared/medium.lsrk",
+          "shared/name_events.lsrk",
+          "shared/name_latch.lsrk",
+          "shared/name_session.lsrk",
+          "shared/native_directory.lsrk",
+          "shared/numbered.lsrk",
+          "shared/observer.lsrk",
+          "shared/opening.lsrk",
+          "shared/pending.lsrk",
+          "shared/read_trace.lsrk",
+          "shared/recovered_rows.lsrk",
+          "shared/segment_image.lsrk",
+          "shared/segment_map.lsrk",
+          "shared/service_cells.lsrk",
+          "shared/slot_map.lsrk",
+          "shared/uncovered.lsrk",
+          "shared/unheaded.lsrk",
+          "shared/use_order.lsrk",
+          "shared/volume_owner.lsrk",
+          "shared/window.lsrk",
+          "shared/work_counts.lsrk"
+        ],
+        "build": "wasm32 --release --lean",
+        "vectors": 47059,
+        "retire_snapshots": 525
+      }
+    },
     "reused": [
       "core",
       "identity",
@@ -736,22 +1190,21 @@
       "fill",
       "volume",
       "native",
-      "store",
       "probes"
     ],
     "group_evidence": {
-      "core": "b8c6987cf45502f678829c7af0f494cd2856def208ad7efdf8f657694999737a",
-      "identity": "c31cd8105582c328994c53a107911b64b925695d2399b77ee70e2fbe3968f1f9",
-      "disk": "40f43e7813cc4a3ed837b2a4f5971a6771fa7aad6030cd90377a164d57ef096d",
-      "handles": "203f6ffeadbded74a951c8ac97c1bcbe9d41bcf70aa0a7e5bfd468aa5f22d49e",
-      "log": "68d9e4cc2a7098ef95b85e8058d02cfc5e25cac759f54804a90eb751eba1de73",
-      "segments": "52d9073e44ab431ecc5ae9cd8e9129fc6d4a48b910d403d22910f176218ef7f6",
-      "recovery": "6b16f4a2bbad020687c6a901354c768a90045376652d70c3cc3ca125ac311f53",
-      "fill": "78aac35fe5b0be13512a81f20a802d0512517fd5d99c02a206125e53c5d2d2be",
-      "volume": "54c16c9d2c31fa6c4301c370b4d858ef89e717ea3ac525edfe11abd599863c9c",
-      "native": "9d593d8d575ffbd77c426b4840d583ad885680a3d7bb7e3e889ac1f0aed0c1a1",
-      "store": "ec210418549e7db7cabc94cb1b4782849d5c98c0d5df1df0076ec3dd31145c61",
-      "probes": "74091c68317adb7ccd4e88bd3f14c36ffeb2371f21b83d3bbaa704dfcd44a845"
+      "core": "5a133b754bd4aa2e18f40d6058ea05103feab3f7464894cb83d5f5618afb8af8",
+      "identity": "43768d040ad43ce0b323fb775820a77ada4e6dd62c772a013e0d0c16b9b37feb",
+      "disk": "dba493313e87e76ad30a5164c55f3f6ff4962cf3f93a7ea08ffd508d97289773",
+      "handles": "ddf6516094b353570ad43fce9838d2a29ddaf07f02f2500e5959483df2232b9c",
+      "log": "f18eafc56c01c2d8aee2b501f13b2f50d0e2e07aaa81d13c1604a9b41548da88",
+      "segments": "65f764e778a976ef1ba3ddfd790a8c40a8a657629f41e1a281665da86484f482",
+      "recovery": "62e1af7eddc3452fdd9f6a037bcd9f8848ee80ab10f069235d6c95cd1f9ae3f2",
+      "fill": "0b5fd01dbebcccd0c31ffa818ec2594e71509e88e8e6decec33c96955239a2b2",
+      "volume": "118323f57e52342a71afd7d75806f37804118f0b02a9de7c743898a1012f347a",
+      "native": "3b6600daae0eb501b159b5a8f0bfe6d6f846222ed4e2a64cc34293a96b6d459e",
+      "store": "b320d055e6f9b3c55c51068c4b32b9bf099d0c59d80290b7c518dcc798d38225",
+      "probes": "28d53924ddb96bcf4a9e9e973ffa78482fe259500c4d055c24aeecde354ecb21"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",

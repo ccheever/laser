@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+oracle/registration.lsrk	7	1	tag!=2	true	refused	6	if tag!=2: return false
+oracle/registration.lsrk	7	1	!=	==	refused	7	if tag!=2: return false
+oracle/registration.lsrk	7	1	tag!=2	false	SURVIVED	7	if tag!=2: return false
+oracle/registration.lsrk	7	1	false	true	refused	6	if tag!=2: return false
+oracle/registration.lsrk	7	3	2	3	refused	4	if tag!=2: return false
+oracle/registration.lsrk	7	3	2	1	refused	6	if tag!=2: return false
+oracle/registration.lsrk	8	1	or	and	refused	4	if code.len!=5 or not code.eq_at(0,b"E0138"): return false
+oracle/registration.lsrk	8	1	!=	==	refused	7	if code.len!=5 or not code.eq_at(0,b"E0138"): return false
+oracle/registration.lsrk	8	1	not	(removed)	refused	7	if code.len!=5 or not code.eq_at(0,b"E0138"): return false
+oracle/registration.lsrk	8	1	code.len!=5 or not code.eq_at(0,b"E0138")	true	refused	5	if code.len!=5 or not code.eq_at(0,b"E0138"): return false
+oracle/registration.lsrk	8	1	code.len!=5 or not code.eq_at(0,b"E0138")	false	refused	7	if code.len!=5 or not code.eq_at(0,b"E0138"): return false
+oracle/registration.lsrk	8	1	false	true	refused	7	if code.len!=5 or not code.eq_at(0,b"E0138"): return false
+oracle/registration.lsrk	8	3	5	6	refused	5	if code.len!=5 or not code.eq_at(0,b"E0138"): return false
+oracle/registration.lsrk	8	3	5	4	refused	6	if code.len!=5 or not code.eq_at(0,b"E0138"): return false
+oracle/registration.lsrk	8	3	0	1	refused	5	if code.len!=5 or not code.eq_at(0,b"E0138"): return false
+oracle/registration.lsrk	9	1	false	true	refused	6	if count!=6: return false
+oracle/registration.lsrk	9	1	count!=6	false	refused	6	if count!=6: return false
+oracle/registration.lsrk	9	1	count!=6	true	refused	6	if count!=6: return false
+oracle/registration.lsrk	9	1	!=	==	refused	5	if count!=6: return false
+oracle/registration.lsrk	9	3	6	5	refused	4	if count!=6: return false
+oracle/registration.lsrk	9	3	6	7	refused	5	if count!=6: return false
+oracle/registration.lsrk	10	1	base_find(s: message, needle: b"identity", start: 0)<0	true	refused	9	if base_find(s: message, needle: b"identity", start: 0)<0: return false
+oracle/registration.lsrk	10	1	base_find(s: message, needle: b"identity", start: 0)<0	false	refused	8	if base_find(s: message, needle: b"identity", start: 0)<0: return false
+oracle/registration.lsrk	10	1	false	true	refused	4	if base_find(s: message, needle: b"identity", start: 0)<0: return false
+oracle/registration.lsrk	10	1	<	<=	refused	4	if base_find(s: message, needle: b"identity", start: 0)<0: return false
+oracle/registration.lsrk	10	3	0	1	refused	5	if base_find(s: message, needle: b"identity", start: 0)<0: return false
+oracle/registration.lsrk	10	3	0	1	refused	5	if base_find(s: message, needle: b"identity", start: 0)<0: return false
+oracle/registration.lsrk	11	1	>=	>	refused	5	return base_find(s: message, needle: b"list", start: 0)>=0
+oracle/registration.lsrk	11	3	0	1	refused	6	return base_find(s: message, needle: b"list", start: 0)>=0
+oracle/registration.lsrk	11	3	0	1	refused	5	return base_find(s: message, needle: b"list", start: 0)>=0

@@ -9,4 +9,5 @@ fn main(){
         });
         println!("{}",serde_json::json!(["calc",name,value]));
     }
+    controls::margin_names();
 }

@@ -46,6 +46,7 @@ build = run("cargo","build","--offline","--locked","--release","--message-format
 dirs = {Path(f).parent for line in build.stdout.splitlines() if line.startswith("{")
         for f in json.loads(line).get("filenames",[])}
 libs = ["-Ldependency="+str(d) for d in sorted(dirs)]
+run(laser,"check",here/"layout.lsrk")
 source=joined(here, "modules")
 names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",source,re.M)
 assert len(names)==len(set(names)), "duplicate name in joined K"
@@ -107,9 +108,14 @@ definition=fixture[fixture.index("#[derive"):fixture.index("exact_game_core::aut
 body=fixture[fixture.index("    let row ="):fixture.index("    let source =")]
 (out/"ceiling_fixture.rs").write_text(definition+"fn largest()->(Vec<u8>,usize) {\n"+body+"    (bytes,overhead)\n}")
 os.environ["CEILING_FIXTURE"]=str(out/"ceiling_fixture.rs")
+code=(game/crate/"src/resolve.rs").read_text()
+a=code.index("fn node_of_rows(")
+(out/"node.rs").write_text(code[a:code.index("\n}",a)+2])
+os.environ["NODE_OF_ROWS"]=str(out/"node.rs")
 rustc("generated.rs","generated","-C","link-arg="+str(out/"native.o"))
-total,bundles,names,paths=map(int,run(out/"generated").stdout.split())
-assert total>=1_000_000
+total,bundles,names,paths,layouts,valid=map(int,run(out/"generated").stdout.split())
+assert total>=1_000_000 and layouts>=1_000_000
+evidence["layouts"]=dict(seed="51a7e991",inputs=layouts,accepted=valid)
 evidence["generated"]=dict(seed="a306bb21",each=total,accepted=dict(bundles=bundles,names=names,paths=paths))
 probe=here/"oracle/ceiling.mjs"
 sizes=int(run("node",probe,"library.wasm").stdout)

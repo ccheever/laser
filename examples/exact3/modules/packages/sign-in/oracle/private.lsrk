@@ -1,12 +1,12 @@
 pub fn test_revocation() -> bool:
-	var a: FixedArray[u8,5]=fixed_new()
-	var b: FixedArray[u8,5]=fixed_new()
-	if si_revocations(op: 1, users: b"", id: b"a", edit dst: a.as_mut_slice())!=5: return false
+	var a: FixedArray[u32,12]=fixed_new()
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"a")!=0: return false
 	if si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"a")!=3: return false
 	if si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"b")!=2: return false
-	if si_revocations(op: 1, users: a.as_slice(), id: b"b", edit dst: b.as_mut_slice())!=4294967295: return false
-	if si_revocations(op: 1, users: a.as_slice(), id: b"a", edit dst: b.as_mut_slice())!=5: return false
-	return si_revocations(op: 2, users: a.as_slice(), id: b"a", edit dst: b.as_mut_slice())==0
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"b")!=4294967295: return false
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"a")!=0: return false
+	if si_revocations(op: 2, edit users: a.as_mut_slice(), id: b"a")!=0: return false
+	return si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"a")==2
 
 pub fn test_short() -> bool:
 	var a: FixedArray[u8,63]=fixed_new()
@@ -24,8 +24,9 @@ pub fn test_checkpoint() -> bool:
 	return si_initial(edit dst: dst.as_mut_slice())==4294967295
 
 pub fn test_sheet() -> bool:
-	if si_dispatch(op: 0, queued: true, users: b"", id: b"")!=5: return false
-	if si_dispatch(op: 1, queued: true, users: b"", id: b"")!=6: return false
+	var tree: FixedArray[u32,12]=fixed_new()
+	if si_dispatch(op: 0, queued: true, users: tree.as_slice(), id: b"")!=5: return false
+	if si_dispatch(op: 1, queued: true, users: tree.as_slice(), id: b"")!=6: return false
 	if si_next(op: 0, completed: 1, failed: false)!=2: return false
 	if si_next(op: 1, completed: 1, failed: false)!=3: return false
 	if si_next(op: 0, completed: 2, failed: false)!=4: return false
@@ -52,11 +53,12 @@ pub fn test_bad_wire() -> bool:
 	return si_end(s: b"{},1", at: 0)==2
 
 pub fn test_sheet_keys() -> bool:
+	var tree: FixedArray[u32,12]=fixed_new()
 	var state: FixedArray[u8,1]=fixed_new()
 	var buffer: FixedArray[u8,6]=fixed_new()
 	if si_unbound(edit state: state.as_mut_slice(), op: 5)!=0: return false
 	if si_unbound(edit state: state.as_mut_slice(), op: 4)!=1: return false
-	if si_revocations(op: 0, users: b"", id: b"a", edit dst: buffer.as_mut_slice())!=0: return false
+	if si_revocations(op: 0, edit users: tree.as_mut_slice(), id: b"a")!=0: return false
 	if si_label(code: 22, edit dst: buffer.as_mut_slice())!=6: return false
 	return base_compare(a: buffer.as_slice(), b: b"userId")==0
 
@@ -99,34 +101,36 @@ pub fn test_compact() -> bool:
 	return n<64 and msg.as_slice().eq_at(0,b"{\"Reply\":{\"request_id\":13,\"result\":{\"Err\":")
 
 pub fn test_host_protocol() -> bool:
+	var tree: FixedArray[u32,12]=fixed_new()
 	var frame: FixedArray[u32,3]=fixed_new()
 	for op in 0..<5:
 		frame[0]=0
-		let begin=si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")
+		let begin=si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: tree.as_slice(), arg: b"a")
 		if op<3:
 			if begin!=1: return false
-			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 1, error: 0, users: b"", arg: b"a")!=5: return false
-			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")!=10: return false
+			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 1, error: 0, users: tree.as_slice(), arg: b"a")!=5: return false
+			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: tree.as_slice(), arg: b"a")!=10: return false
 		else:
 			if begin!=5+2*op: return false
-			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")!=begin+1: return false
-			if op==4 and si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")!=15: return false
-			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: b"", arg: b"a")!=7: return false
+			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: tree.as_slice(), arg: b"a")!=begin+1: return false
+			if op==4 and si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: tree.as_slice(), arg: b"a")!=15: return false
+			if si_host(edit frame: frame.as_mut_slice(), op:, completion: 0, error: 0, users: tree.as_slice(), arg: b"a")!=7: return false
 	for code in 0..<5:
 		frame[0]=2
-		if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 1, error: code, users: b"", arg: b"a")!=6: return false
+		if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 1, error: code, users: tree.as_slice(), arg: b"a")!=6: return false
 		if frame[2]!=10+code: return false
-		if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 2, error: 0, users: b"", arg: b"a")!=9: return false
+		if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 2, error: 0, users: tree.as_slice(), arg: b"a")!=9: return false
 	frame[0]=1
-	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 2, error: 0, users: b"", arg: b"a")!=8: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 2, error: 0, users: tree.as_slice(), arg: b"a")!=8: return false
 	frame[0]=1
 	frame[1]=2
-	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: b"", arg: b"a")!=3: return false
-	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: b"", arg: b"a")!=4: return false
-	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 2, error: 0, users: b"", arg: b"a")!=8: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: tree.as_slice(), arg: b"a")!=3: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: tree.as_slice(), arg: b"a")!=4: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 2, error: 0, users: tree.as_slice(), arg: b"a")!=8: return false
 	frame[0]=1
-	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: b"\x01\x00\x00\x00a", arg: b"a")!=4: return false
-	return si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: b"", arg: b"a")==7
+	if si_revocations(op: 1, edit users: tree.as_mut_slice(), id: b"a")!=0: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: tree.as_slice(), arg: b"a")!=4: return false
+	return si_host(edit frame: frame.as_mut_slice(), op: 2, completion: 0, error: 0, users: tree.as_slice(), arg: b"a")==7
 
 pub fn test_assertion_quote() -> bool:
 	var dst: FixedArray[u8,128]=fixed_new()
@@ -170,29 +174,57 @@ pub fn test_authorization_order() -> bool:
 	return dst[0]==99
 
 pub fn test_revocation_bounds() -> bool:
-	let users=b"\x01\x00\x00\x00a\x01\x00\x00\x00b"
-	var dst: FixedArray[u8,10]=fixed_new()
-	if si_revocations(op: 3, users:, id: b"\xff", edit dst: dst.as_mut_slice())!=0: return false
-	if si_revocations(op: 1, users:, id: b"\xff", edit dst: dst.as_mut_slice())!=4294967294: return false
-	if si_revocations(op: 0, users:, id: b"b", edit dst: dst.as_mut_slice())!=1: return false
-	if si_revocations(op: 2, users:, id: b"c", edit dst: dst.as_mut_slice())!=10: return false
-	if not dst.as_slice().eq_at(0,users): return false
-	if si_revocations(op: 2, users:, id: b"a", edit dst: dst.as_mut_slice())!=5: return false
-	if not dst.as_slice().eq_at(0,users.tail(5)): return false
-	if si_revocations(op: 1, users:, id: b"c", edit dst: dst.as_mut_slice().tail_mut(1))!=4294967295: return false
-	if si_revocations(op: 1, users: b"", id: b"", edit dst: dst.as_mut_slice().tail_mut(7))!=4294967295: return false
-	return si_revocations(op: 1, users: b"", id: b"", edit dst: dst.as_mut_slice().tail_mut(6))==4
+	var a: FixedArray[u32,20]=fixed_new()
+	if si_revocations(op: 1, edit users: a.as_mut_slice().tail_mut(13), id: b"")!=4294967295: return false
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"\xff")!=4294967294: return false
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"abcd")!=4294967295: return false
+	if a[0]!=0: return false
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"")!=0: return false
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"ab")!=0: return false
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"a")!=0: return false
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"b")!=0: return false
+	if si_revocations(op: 0, edit users: a.as_mut_slice(), id: b"b")!=1: return false
+	if si_revocations(op: 2, edit users: a.as_mut_slice(), id: b"c")!=0: return false
+	if si_revocations(op: 2, edit users: a.as_mut_slice(), id: b"a")!=0: return false
+	if si_revocations(op: 0, edit users: a.as_mut_slice(), id: b"a")!=0: return false
+	if si_revocations(op: 0, edit users: a.as_mut_slice(), id: b"ab")!=1: return false
+	if si_revocations(op: 2, edit users: a.as_mut_slice(), id: b"ab")!=0: return false
+	if a[2]!=2: return false
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"cd")!=0: return false
+	if a[0]!=20 or a[2]!=0: return false
+	if si_revocations(op: 0, edit users: a.as_mut_slice(), id: b"cd")!=1: return false
+	if si_revocations(op: 0, edit users: a.as_mut_slice(), id: b"b")!=1: return false
+	if si_revocations(op: 0, edit users: a.as_mut_slice(), id: b"")!=1: return false
+	if si_revocations(op: 3, edit users: a.as_mut_slice(), id: b"\xff")!=0: return false
+	if si_revocations(op: 0, edit users: a.as_mut_slice(), id: b"b")!=0: return false
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"abc")!=0: return false
+	return si_revocations(op: 0, edit users: a.as_mut_slice(), id: b"")==0
+
+pub fn test_long_user() -> bool:
+	var id: FixedArray[u8,300]=fixed_new()
+	for i in 0..<300: id[i]=117
+	var buf: FixedArray[u32,1208]=fixed_new()
+	for i in 127..<301:
+		if i>129 and i!=200 and i!=255 and i!=256 and i!=300: continue
+		let user=id.as_slice().take(i)
+		if si_revocations(op: 1, edit users: buf.as_mut_slice(), id: user)!=0: return false
+		if si_dispatch(op: 2, queued: false, users: buf.as_slice(), id: user)!=3: return false
+		if si_dispatch(op: 2, queued: false, users: buf.as_slice(), id: user.take(i-1))!=2: return false
+		if si_revocations(op: 2, edit users: buf.as_mut_slice(), id: user)!=0: return false
+		if si_dispatch(op: 2, queued: false, users: buf.as_slice(), id: user)!=2: return false
+	return true
 
 pub fn test_sheet_boundaries() -> bool:
+	var tree: FixedArray[u32,12]=fixed_new()
 	var frame: FixedArray[u32,3]=fixed_new()
 	var args: FixedArray[u32,5]=fixed_new()
 	var bridge: FixedArray[u8,1]=fixed_new()
-	if si_host(edit frame: frame.as_mut_slice().tail_mut(1), op: 0, completion: 0, error: 0, users: b"", arg: b"")!=0: return false
-	if si_host(edit frame: frame.as_mut_slice(), op: 5, completion: 0, error: 0, users: b"", arg: b"")!=0: return false
-	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 0, error: 0, users: b"", arg: b"")!=1: return false
-	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 0, error: 0, users: b"", arg: b"")!=2: return false
-	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 1, error: 5, users: b"", arg: b"")!=0: return false
-	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 0, error: 0, users: b"", arg: b"")!=4: return false
+	if si_host(edit frame: frame.as_mut_slice().tail_mut(1), op: 0, completion: 0, error: 0, users: tree.as_slice(), arg: b"")!=0: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 5, completion: 0, error: 0, users: tree.as_slice(), arg: b"")!=0: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 0, error: 0, users: tree.as_slice(), arg: b"")!=1: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 0, error: 0, users: tree.as_slice(), arg: b"")!=2: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 1, error: 5, users: tree.as_slice(), arg: b"")!=0: return false
+	if si_host(edit frame: frame.as_mut_slice(), op: 0, completion: 0, error: 0, users: tree.as_slice(), arg: b"")!=4: return false
 	if si_door(op: 3, active: true, foreground: true, edit args: args.as_mut_slice()): return false
 	if si_door(op: 0, active: true, foreground: true, edit args: args.as_mut_slice().tail_mut(1)): return false
 	if si_unbound(edit state: bridge.as_mut_slice(), op: 0)!=7: return false
@@ -271,3 +303,13 @@ pub fn test_apple_projection() -> bool:
 	if si_quote(edit dst: dst.as_mut_slice(), at: 0, s: b"\xff")!=4294967295: return false
 	if si_quote(edit dst: dst.as_mut_slice(), at: 95, s: b"")!=4294967295: return false
 	return si_quote(edit dst: dst.as_mut_slice(), at: 94, s: b"")==96
+
+pub fn test_root_user() -> bool:
+	var a: FixedArray[u32,8]=fixed_new()
+	if si_revocations(op: 2, edit users: a.as_mut_slice(), id: b"not-present")!=0: return false
+	if a[0]!=0: return false
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"")!=0: return false
+	if si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"")!=3: return false
+	if si_revocations(op: 1, edit users: a.as_mut_slice(), id: b"x")!=4294967295: return false
+	if si_revocations(op: 2, edit users: a.as_mut_slice(), id: b"")!=0: return false
+	return si_dispatch(op: 2, queued: false, users: a.as_slice(), id: b"")==2

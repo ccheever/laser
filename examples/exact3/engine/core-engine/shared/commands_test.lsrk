@@ -1,0 +1,86 @@
+from "types.lsrk" import CeSpan, CeHostCommand
+from "commands.lsrk" import CeCommandQueue, CeCommandFlight, ce_commands_new, ce_command_add, ce_commands_resolve, ce_command_freeze, ce_commands_bind, ce_command_ack, ce_commands_take
+
+@export_abi
+fn test_ce_command_order() -> bool:
+	var q=ce_commands_new()
+	var pending: Arena[CeHostCommand]=arena_new(0)
+	var rows: Arena[CeHostCommand]=arena_new(0)
+	let a=CeHostCommand(tag:9,target:0,payload:0)
+	let b=CeHostCommand(tag:8,target:1,payload:22)
+	if ce_commands_bind(edit queue:q,session:2,generation:0,revision:0): return false
+	if not ce_command_add(edit queue:q,edit rows:pending,item:b,resolved:false): return false
+	let input=ce_commands_resolve(edit queue:q)
+	if input.first!=0 or input.count!=1 or q.pending!=0 or q.resolved!=0: return false
+	if not ce_command_add(edit queue:q,edit rows:,item:a,resolved:true): return false
+	if not ce_commands_bind(edit queue:q,session:4294967296,generation:4,revision:9): return false
+	if not ce_command_add(edit queue:q,edit rows:,item:b,resolved:true): return false
+	if ce_commands_bind(edit queue:q,session:1,generation:4,revision:9): return false
+	let later=ce_commands_take(edit queue:q,edit rows:,session:0,generation:4,revision:9,refused:false)
+	if later.first!=1 or later.count!=1 or q.resolved!=1: return false
+	let value=rows.at(later.first)
+	if value.payload!=22: return false
+	if not ce_command_add(edit queue:q,edit rows:,item:a,resolved:true): return false
+	let both=ce_commands_take(edit queue:q,edit rows:,session:4294967296,generation:4,revision:9,refused:false)
+	if both.first!=0 or both.count!=2 or q.resolved!=0 or rows.len!=2: return false
+	let first=rows.at(0)
+	let second=rows.at(1)
+	return first.tag==9 and second.payload==0
+
+@export_abi
+fn test_ce_flight() -> bool:
+	var dialog=ce_command_freeze(session:1,generation:0,revision:18446744073709551615,count:3)
+	if ce_command_ack(edit flight:dialog,session:1,generation:0,revision:4294967295)!=0: return false
+	if ce_command_ack(edit flight:dialog,session:1,generation:1,revision:18446744073709551615)!=0: return false
+	if ce_command_ack(edit flight:dialog,session:1,generation:0,revision:18446744073709551615)!=3: return false
+	return ce_command_ack(edit flight:dialog,session:1,generation:0,revision:18446744073709551615)==0
+
+@export_abi
+fn test_ce_command_refusal() -> bool:
+	var q=ce_commands_new()
+	var rows: Arena[CeHostCommand]=arena_new(0)
+	let a=CeHostCommand(tag:3,target:12,payload:5)
+	let b=CeHostCommand(tag:2,target:3,payload:8)
+	if not ce_command_add(edit queue:q,edit rows:,item:a,resolved:true): return false
+	if not ce_commands_bind(edit queue:q,session:0,generation:0,revision:0): return false
+	if not ce_command_add(edit queue:q,edit rows:,item:b,resolved:true): return false
+	let miss=ce_commands_take(edit queue:q,edit rows:,session:0,generation:0,revision:1,refused:true)
+	if miss.count!=0 or q.resolved!=2: return false
+	let drop=ce_commands_take(edit queue:q,edit rows:,session:0,generation:0,revision:0,refused:true)
+	let first=rows.at(0)
+	if drop.count!=0 or q.resolved!=1 or first.tag!=2: return false
+	var empty: Arena[CeHostCommand]=arena_new(0)
+	if ce_command_add(edit queue:q,edit rows:empty,item:a,resolved:true): return false
+	let short=ce_commands_take(edit queue:q,edit rows:empty,session:0,generation:0,revision:0,refused:false)
+	if short.count!=0 or q.resolved!=1: return false
+	q.flight=ce_command_freeze(session:0,generation:0,revision:0,count:2)
+	let stale=ce_commands_take(edit queue:q,edit rows:,session:0,generation:0,revision:0,refused:false)
+	return stale.count==0 and q.resolved==1
+
+@export_abi
+fn test_ce_queues_independent() -> bool:
+	var q=ce_commands_new()
+	var rows: Arena[CeHostCommand]=arena_new(0)
+	var pending: Arena[CeHostCommand]=arena_new(0)
+	let a=CeHostCommand(tag:1,target:3,payload:4)
+	let b=CeHostCommand(tag:1,target:2,payload:6)
+	if not ce_command_add(edit queue:q,edit rows:pending,item:a,resolved:false): return false
+	if not ce_command_add(edit queue:q,edit rows:pending,item:b,resolved:false): return false
+	if q.pending!=2 or pending.len!=2: return false
+	if not ce_command_add(edit queue:q,edit rows:,item:b,resolved:true): return false
+	if not ce_commands_bind(edit queue:q,session:0,generation:0,revision:0): return false
+	let batch=ce_commands_take(edit queue:q,edit rows:,session:0,generation:0,revision:0,refused:false)
+	return batch.first==0 and batch.count==1 and q.resolved==0 and q.pending==2
+
+@export_abi
+fn ce_probe_command_limit() -> u32:
+	facets fuel
+	var q=ce_commands_new()
+	var rows: Arena[CeHostCommand]=arena_new(0)
+	for i in 0..<65536:
+		let item=CeHostCommand(tag:1,target:i,payload:2)
+		if not ce_command_add(edit queue:q,edit rows:,item:,resolved:true):
+			if rows.len!=i or q.resolved!=i: return 0
+			return 1
+		if q.resolved!=i+1: return 0
+	return 0

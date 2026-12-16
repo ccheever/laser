@@ -1,0 +1,12 @@
+pub fn test_cl_design_literal_generation() -> bool:
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var nodes: FixedArray[u32,8]=fixed_new()
+  var stack: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u32,2]=fixed_new()
+  nodes[1]=1
+  nodes[4]=2
+  nodes[6]=1
+  if cl_theme_scan_literals(nodes: nodes.as_slice(),root: 1,templates: false,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  nodes[6]=0
+  if cl_design_lit_walk(edit visits:,generation: 1,nodes: nodes.as_slice(),root: 1,templates: false,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=0x100000001: return false
+  return cl_design_lit_walk(edit visits:,generation: 2,nodes: nodes.as_slice(),root: 1,templates: false,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())==0xffffffffffffffff

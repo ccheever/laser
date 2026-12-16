@@ -1,0 +1,36 @@
+// Each frame carries the K tag. The Rust bridge needs no table address.
+// Zero omits the three callbacks. One selects the block alignment rules.
+pub record LbAlignmentDispatch:
+	tag: u32
+
+fn lb_alignment_tag(factory: u32) -> u32:
+	if factory>=5: return 1
+	return 0
+
+pub fn lb_alignment_configure(edit rules: LbAlignmentDispatch, factory: u32) -> void:
+	requires factory<=6
+	rules.tag=lb_alignment_tag(factory)
+
+pub fn lb_alignment_for(factory: u32) -> LbAlignmentDispatch:
+	requires factory<=6
+	return LbAlignmentDispatch(tag: lb_alignment_tag(factory))
+
+sum LbAlignmentMode:
+	Omitted
+	Registered
+	Invalid
+
+fn lb_alignment_mode(tag: u32) -> LbAlignmentMode:
+	if tag==0: return LbAlignmentMode.Omitted
+	if tag==1: return LbAlignmentMode.Registered
+	return LbAlignmentMode.Invalid
+
+// Callback numbers coincide with the flow trace. Refuse unrecognized
+// slots and tags even when the frame has no alignment capability.
+pub fn lb_alignment_slot(rules: LbAlignmentDispatch, request: u32) -> u32:
+	if request==0 or request>3: return 0xffffffff
+	let mode=lb_alignment_mode(rules.tag)
+	match mode:
+		LbAlignmentMode.Omitted: return 0
+		LbAlignmentMode.Registered: return request
+		LbAlignmentMode.Invalid: return 0xffffffff

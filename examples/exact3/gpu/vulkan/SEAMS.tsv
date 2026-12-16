@@ -26,6 +26,6 @@ processor_record	object	gpu/vulkan/examples/reading/run.rs,gpu/vulkan/tests/supp
 processor_sample	storage	gpu/vulkan/examples/reading/run.rs,gpu/vulkan/tests/support/processor.rs	2042	published
 query_pool	storage	gpu/vulkan/src/encode.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/timestamps.rs	1840	published
 offscreen	map	gpu/vulkan/src/host.rs,gpu/vulkan/src/lib.rs,gpu/vulkan/src/preflight.rs	1766	published
-provider	callback	gpu/vulkan/src/ffi.rs,gpu/vulkan/src/ffi/adapter.rs,gpu/vulkan/src/ffi/provider.rs	1351	published
+provider	callback	gpu/vulkan/src/ffi.rs,gpu/vulkan/src/ffi/adapter.rs,gpu/vulkan/src/ffi/provider.rs	1351	adopted
 worker_control	object	gpu/vulkan/src/pacing.rs,gpu/vulkan/src/pacing/worker.rs	843	published
 saved_cache	callback	gpu/vulkan/examples/reading/private.rs,gpu/vulkan/examples/reading/run.rs	757	published

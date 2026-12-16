@@ -1,6 +1,6 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
@@ -11,17 +11,17 @@
       "laser verify device.lsrk --lean --target=native64",
       "laser build device.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libgd.a"
     ],
-    "approved": 1958,
-    "residual": 1779,
-    "sites": 3737,
-    "source_sha256": "a45307fc4f1608ef62d24a0bd85fd1ca99d27aec8b49eca8ddb925edb2948210"
+    "approved": 2023,
+    "residual": 1787,
+    "sites": 3810,
+    "source_sha256": "fb8b9f51d805518a5f263fdcff394f68041653e4e24c25fe5dd6a61b1b9335b3"
   },
   "rung2": {
     "commands": [
       "cargo test --locked --offline --manifest-path $R/Cargo.toml",
       "python3 oracle/harvest.py",
       "vectors-bin",
-      "metrics; life; codec; frames; play; compact; record; stress; size; file_failures",
+      "metrics; life; codec; fuzz; frames; play; compact; record; stress; size; file_failures",
       "bash oracle/forced.sh",
       "laser test {device,browser,session}.lsrk --target=native64 --pilot-fuel 60000000",
       "python3 oracle/arms.py {wire,validation,large}",
@@ -134,8 +134,8 @@
       ]
     },
     "wasm_vectors": 63947,
-    "wasm_tests": 61,
-    "direct_tests": 61,
+    "wasm_tests": 63,
+    "direct_tests": 63,
     "three_arm_files": 3,
     "three_arm_sessions": 96,
     "file_traces": 5,
@@ -143,6 +143,12 @@
       "16 formats, 16080 extents",
       "30000 lifecycle transitions",
       "179931 codec checks"
+    ],
+    "generated_codec": [
+      "mode 0: 1000000 generated inputs, 92662 accepted, 0 mismatches",
+      "mode 1: 1000000 generated inputs, 4043 accepted, 0 mismatches",
+      "mode 2: 1000000 generated inputs, 79630 accepted, 0 mismatches",
+      "72 distinct refusal texts"
     ],
     "refusals": {
       "public_vectors": 109,
@@ -200,12 +206,33 @@
   "rung3": {
     "commands": [
       "bash oracle/adapter/run.sh",
-      "bash oracle/adapter/native.sh"
+      "bash oracle/adapter/native.sh",
+      "python3 oracle/adapter/bypass.py"
     ],
+    "k_entries_detected_when_perturbed": "40 of 40",
     "device_tests": 94,
     "dependent": "exact-gpu-web-fixture",
     "dependent_tests": 2,
-    "extra_native_callback_traces": 2,
+    "extra_native_callback_traces": 5,
     "exclusions": "Private Rust tests, injected faults, Rust table projections and host operations remain. See coverage.csv."
+  },
+  "published": {
+    "command": "bash shared/check.sh",
+    "files": [
+      "shared/handle.lsrk",
+      "shared/shader_key.lsrk",
+      "shared/command.lsrk"
+    ],
+    "results": [
+      "10 of 10 shared tests passed on native-asan-ubsan, native-o3, pilot",
+      "Lean native64: 558 approved, 133 residual over 4 files",
+      "Lean wasm32: 558 approved, 133 residual over 4 files",
+      "10 of 10 shared tests passed in Wasm",
+      "commands: 200827 single commands of all 41 variants at exact and short loans, 20000 frames equal to encode and encode_live",
+      "handles: 239867 operations answered as Rust's validator answers ({\"accepted\": 94022, \"cancel\": 14994, \"commit\": 29937, \"refused 38\": 6570, \"refused 39\": 93999, \"refused 39 before creation\": 1855, \"refused 40\": 7029, \"refused 41\": 36392, \"reset\": 1937}); rows grew 5 times",
+      "type boundaries: 162 fields take their last valid value and refuse the first invalid one",
+      "handle values: 100026 orders, texts and preconditions as Rust's types give them",
+      "keys: 200000 key pairs ordered as Rust orders them; 9424 rebuilds kept the key order"
+    ]
   }
 }

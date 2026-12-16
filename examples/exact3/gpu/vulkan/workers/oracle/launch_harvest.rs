@@ -122,7 +122,21 @@ mod ffi {
     pub struct Context {
         pub profile: Profile,
     }
+    // This host runs warm tasks synchronously on the calling thread.
+    // The production Compiler supplies the same accessor under its mutex.
     pub struct Compiler;
+    impl Compiler {
+        pub fn with_session<T>(&self, f: impl FnOnce(&mut worker_bridge::compiler::host::Session) -> T) -> T {
+            thread_local! {
+                static ROWS: RefCell<worker_bridge::compiler::host::Session> = {
+                    let mut s=worker_bridge::compiler::host::Session::new(1).unwrap();
+                    s.create(0).unwrap();
+                    RefCell::new(s)
+                };
+            }
+            ROWS.with_borrow_mut(f)
+        }
+    }
     impl Context {
         pub fn compiler(&self) -> Arc<Compiler> {
             Arc::new(Compiler)
@@ -189,6 +203,9 @@ impl Prepared {
             assert_eq!(name.as_bytes(), b"main");
         }
         assert!(!self.feedback);
+        if matches!(std::env::var("GV_ENTRY").as_deref(), Ok("schedule" | "dispatch")) {
+            mark(100 + self.pass.map_or(0, |p| p.as_raw() as i32));
+        }
         (f(Default::default(), &[]), ())
     }
 }
@@ -370,7 +387,7 @@ fn launch_capture() {
                         )
                         .unwrap();
                     }
-                    for end in [-1, 0, 1] {
+                    for end in [-1, 0, 1, 1] {
                         END.set(end);
                         let answer = result(launch.end(std::time::Instant::now()));
                         assert_eq!(step(&mut q, 6, 0, 0).unwrap(), 10);

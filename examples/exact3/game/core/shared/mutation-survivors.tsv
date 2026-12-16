@@ -10,3 +10,40 @@ payload.lsrk	129	>	>=	Releasing a zero-length value with compaction enabled copi
 declaration.lsrk	88	0	1	The temporary value passed to gc_look_same is never stored. Its generation is never read.
 declaration.lsrk	88	0	1	The same temporary value has no free-list membership. Its next field is never read.
 declaration.lsrk	88	1	2	Comparison only checks that the temporary right operand has a nonzero claim count. Both one and two satisfy it.
+registration.lsrk	68	16	17	gd_shape_encode only reads the selected one or two nodes. The extra trailing word is never read.
+registration.lsrk	68	16	15	The greatest index read for the two-node shapes is 14, the child parent word. Both capacities cover indices 0 through 14.
+registration.lsrk	69	8	9	The sole use of this root end is integer division by eight. Both values select one node.
+registration.lsrk	74	16	17	The unit root end is divided by eight. Both values select two nodes and encode identical bytes.
+registration.lsrk	81	16	17	The struct root end is divided by eight. Both values select two nodes and encode identical bytes.
+registration.lsrk	83	0	1	Moving the zero assignment from index 0 to index 1 leaves both fixed_new words zero. The Bool leaf reads kind 0.
+presentation.lsrk	28	<	<=	Tag 4 already returned Resize above this comparison. The only newly admitted tag cannot reach it.
+presentation.lsrk	28	4	5	The widened bound admits only tag 4, handled by the preceding return.
+presentation.lsrk	34	false	true	The reservation initializes a spare changed bit. The first publication overwrites the whole row. A failed reservation retains a zero active prefix.
+presentation.lsrk	34	0	1	The initial value of a spare row is never read. First publication assigns the active value from the simulation.
+presentation.lsrk	34	0	1	The initial before word of a spare row is overwritten with the first publication. A failed reservation exposes no row.
+argwire.lsrk	36	5	6	This weakens a precondition. All registered decoders and the checked host trace pass only tags 0 through 5, so no valid call changes.
+argwire.lsrk	38	0	1	The size argument is read only for op 0. Unit calls gd_boundary with op 6, which compares reader position with input length.
+argwire.lsrk	41	0	1	The finish check uses op 6 and ignores the size argument. Positions are independently checked against Rust for trailing bytes.
+instance.lsrk	25	claim.generation!=0	false	Both gc_payload_share and gc_payload_put reject an occupied destination before editing any state. This early return only saves a scan.
+until.lsrk	43	>	>=	On equality the assignment writes the same tick to latest. No other state changes.
+owner.lsrk	43	owner.tag==2	true	Entity keys have no payload generation, so token lookup also returns zero.
+owner.lsrk	50	source.tag==2	true	Sharing an entity's empty claim into a matching empty claim succeeds without editing the pool.
+owner.lsrk	60	owner.tag==2	true	Dropping an entity's generation-zero claim succeeds without editing the pool.
+owner.lsrk	62	false	true	The liveness guard and exclusive access establish a valid current claim for the adjacent drop.
+owner.lsrk	81	left.tag!=2	false	After the entity branch, equal tags outside 2 are empty owners whose generation-zero token fails the next test.
+camera.lsrk	51	0x7fffffff	0x7ffffffe	Clearing bit zero preserves the comparison with the even first infinity encoding. Every smaller magnitude stays smaller and every magnitude at least 0x7f800000 stays at least that large.
+camera.lsrk	52	0x7fffffff	0x7ffffffe	The same even threshold makes the vertical shift's low mantissa bit irrelevant to finiteness.
+simread.lsrk	79	4294967295	4294967294	Dividing either maximum by the accepted width of 64 or 512 yields the same upper page number.
+simread.lsrk	79	4294967295	4294967294	The same integer quotients preserve the count guard before multiplying the arena offset.
+change.lsrk	50	2	3	The only newly admitted restart is 3. It already initializes reason to 3, the invalid status set by this guard.
+capwire.lsrk	37	0	1	The size argument only affects op 0. The op 6 reader finish checks the current position against the section length.
+projection.lsrk	67	first!=0	true	With first zero the loop only copies each event onto itself and subtracts zero. No field or length changes.
+projection.lsrk	102	>	>=	When logged equals the live count both assignments compute the same maximum.
+projection.lsrk	105	>	>=	When names equals the required width both assignments yield that same width.
+projection.lsrk	136	0	1	An existing entry supplies its own birth. Insertion uses the new serial and withdrawal ignores the returned birth.
+resourceinfo.lsrk	55	0	1	For Plain, gd_about returns gd_plain without reading name, cap, child, count or hint. Changing the kind itself would fail the item kind check.
+recording.lsrk	41	word==0	false	A zero word has no set bit. Visiting its 64 positions still returns false with an unchanged cursor.
+recording.lsrk	60	cursor.slot<64	true	Starting the scan at word zero adds already visited words. The slot check skips every one of their bits.
+recording.lsrk	60	<	<=	At slot 64 every inline bit is below the cursor and the spill scan starts at zero either way.
+maker.lsrk	53	count>temporary.len	false	A successful gc_content_resolve requires temporary.len >= bytes.len and returns bytes.len. A successful gc_content_make_blob requires count <= bytes.len-4 and returns count+4. Both lengths fit the supplied temporary slice.
+actions.lsrk	182	pool.used>bytes.len	false	gc_actions_drop requires pool.used<=bytes.len on entry. Its only loop mutation, gc_instance_drop, preserves or reduces pool.used while leaving bytes.len unchanged.

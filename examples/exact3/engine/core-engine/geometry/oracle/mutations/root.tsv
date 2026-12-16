@@ -1,0 +1,16 @@
+file	line	class	was	became	result	seconds	source
+root.lsrk	5	1	not	(removed)	refused	1	if event.len!=22 or not event.eq_at(0,b"keyboardgeometrychange"): return true
+root.lsrk	5	1	true	false	refused	1	if event.len!=22 or not event.eq_at(0,b"keyboardgeometrychange"): return true
+root.lsrk	5	1	event.len!=22 or not event.eq_at(0,b"keyboardgeometrychange")	true	refused	1	if event.len!=22 or not event.eq_at(0,b"keyboardgeometrychange"): return true
+root.lsrk	5	1	or	and	refused	1	if event.len!=22 or not event.eq_at(0,b"keyboardgeometrychange"): return true
+root.lsrk	5	1	event.len!=22 or not event.eq_at(0,b"keyboardgeometrychange")	false	refused	1	if event.len!=22 or not event.eq_at(0,b"keyboardgeometrychange"): return true
+root.lsrk	5	1	!=	==	refused	1	if event.len!=22 or not event.eq_at(0,b"keyboardgeometrychange"): return true
+root.lsrk	5	3	0	1	refused	1	if event.len!=22 or not event.eq_at(0,b"keyboardgeometrychange"): return true
+root.lsrk	5	3	22	23	refused	1	if event.len!=22 or not event.eq_at(0,b"keyboardgeometrychange"): return true
+root.lsrk	5	3	22	21	refused	1	if event.len!=22 or not event.eq_at(0,b"keyboardgeometrychange"): return true
+root.lsrk	6	1	and	or	refused	1	return first and tag.len==4 and tag.eq_at(0,b"main")
+root.lsrk	6	1	==	!=	refused	1	return first and tag.len==4 and tag.eq_at(0,b"main")
+root.lsrk	6	1	and	or	refused	1	return first and tag.len==4 and tag.eq_at(0,b"main")
+root.lsrk	6	3	0	1	refused	1	return first and tag.len==4 and tag.eq_at(0,b"main")
+root.lsrk	6	3	4	3	refused	1	return first and tag.len==4 and tag.eq_at(0,b"main")
+root.lsrk	6	3	4	5	refused	1	return first and tag.len==4 and tag.eq_at(0,b"main")

@@ -1,7 +1,7 @@
 use crate::ffi;
 
 fn scan(s: &str, mode: u32, limit: usize) -> Result<Tokens, Error> {
-    let mut dst = vec![0; s.len() + 192];
+    let mut dst = vec![0; crate::scan_capacity(s.len())?];
     let mut rows = vec![0; 96];
     let mut meta = [0; 5];
     loop {
@@ -16,7 +16,7 @@ fn scan(s: &str, mode: u32, limit: usize) -> Result<Tokens, Error> {
         .unwrap()
         {
             0 => break,
-            1 => rows.resize(rows.len() * 2, 0),
+            1 => rows.resize(crate::next_capacity(rows.len())?, 0),
             _ => {
                 return Err(Error::at(
                     meta[3] as usize,

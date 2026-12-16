@@ -1,0 +1,41 @@
+from "types.lsrk" import AtGraph, AtSpan
+from "discovery_bytes.lsrk" import AtDiscoveryBytes, at_discovery_bytes_new, at_discovery_bytes_add
+from "sdk_maps.lsrk" import at_sdk_map_slot, at_sdk_map_publish
+
+@export_abi
+pub fn test_at_sdk_maps() -> bool:
+	facets fuel
+	let g: u64=4294967296
+	var job=at_discovery_bytes_new(generation: g)
+	var spans: FixedArray[AtSpan,4]=fixed_new()
+	var bytes: FixedArray[u8,20]=fixed_new()
+	var raw: FixedArray[u8,10]=fixed_new()
+	raw[0]=1
+	raw[4]=65
+	raw[5]=1
+	raw[9]=66
+	if at_discovery_bytes_add(edit job:, generation: g, edit rows: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), value: b"")!=0: return false
+	var graph=AtGraph(packages: 0, frameworks: 0, bundles: 0)
+	graph.packages=1
+	if at_sdk_map_publish(edit graph:, category: 0, edit job:, generation: g, edit spans: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), frames: b""): return false
+	graph.packages=0
+	if at_sdk_map_publish(edit graph:, category: 0, edit job:, generation: 0, edit spans: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), frames: raw.as_slice().take(5)) or at_sdk_map_publish(edit graph:, category: 3, edit job:, generation: g, edit spans: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), frames: raw.as_slice().take(5)): return false
+	if at_sdk_map_publish(edit graph:, category: 1, edit job:, generation: g, edit spans: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), frames: raw.as_slice().take(3)) or at_sdk_map_publish(edit graph:, category: 1, edit job:, generation: g, edit spans: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), frames: raw.as_slice().take(4)): return false
+	if at_sdk_map_publish(edit graph:, category: 1, edit job:, generation: g, edit spans: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), frames: raw.as_slice().take(6)): return false
+	if at_sdk_map_publish(edit graph:, category: 1, edit job:, generation: g, edit spans: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), frames: raw.as_slice().take(7)): return false
+	if at_sdk_map_publish(edit graph:, category: 1, edit job:, generation: g, edit spans: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), frames: raw.as_slice().take(8)): return false
+	if at_sdk_map_publish(edit graph:, category: 1, edit job:, generation: g, edit spans: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), frames: raw.as_slice().take(9)): return false
+	raw[0]=0
+	if at_sdk_map_publish(edit graph:, category: 2, edit job:, generation: g, edit spans: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), frames: raw.as_slice().take(4)): return false
+	raw[0]=1
+	if job.used!=0 or job.count!=1: return false
+	if not at_sdk_map_publish(edit graph:, category: 1, edit job:, generation: g, edit spans: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), frames: raw.as_slice().take(5)): return false
+	let prior=graph
+	if not at_sdk_map_publish(edit graph:, category: 0, edit job:, generation: g, edit spans: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), frames: raw.as_slice()): return false
+	if not at_sdk_map_publish(edit graph:, category: 2, edit job:, generation: g, edit spans: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), frames: raw.as_slice().take(5)): return false
+	if at_sdk_map_publish(edit graph:, category: 0, edit job:, generation: g, edit spans: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), frames: b""): return false
+	if job.used!=20 or job.count!=4 or bytes[14]!=66: return false
+	if prior.frameworks!=1 or prior.packages!=0 or prior.bundles!=0: return false
+	if graph.frameworks!=1 or graph.packages!=2 or graph.bundles!=3: return false
+	if at_sdk_map_slot(graph:, category: 0)!=2 or at_sdk_map_slot(graph:, category: 1)!=1: return false
+	return at_sdk_map_slot(graph:, category: 2)==3 and at_sdk_map_slot(graph:, category: 3)==4294967295

@@ -31,8 +31,9 @@ pub(super) fn archive_key(common:&Hash,sources:&Hash,args:&[String])->String{
 
     pub(super) fn key(&self,package:&str,target:&str,args:&[String])->String{
         let (data,ends)=ci::encode(args);
-        let (p,t)=if self.bypass.is_some(){(&[0;32],&[0;32])}else{(&self.packages[package].hash,&self.targets[target].0)};
-        let key=ci::write(|dst|ci::at_catalogue_key(self.bypass.is_some(),&self.common,p,t,&data,&ends,dst));
+        let bypass=ci::at_catalogue_bypassed(&self.job).unwrap();
+        let (p,t)=if bypass{(&[0;32],&[0;32])}else{(&self.packages[package].hash,&self.targets[target].0)};
+        let key=ci::write(|dst|ci::at_catalogue_key(bypass,&self.digests[self.job[0].common as usize],p,t,&data,&ends,dst));
         assert_eq!(key.len(),64);
         key
     }

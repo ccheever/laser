@@ -13,6 +13,7 @@ import tempfile
 from replay import tests
 from vendor import policy, verify_dependencies, bytecode_dependencies
 from bench import bench
+from samples import check_samples
 from portable import audit_source, wasm
 from integrate import integration, baseline
 
@@ -55,7 +56,7 @@ def oracle(probe_only=False):
                 if name.endswith(('.rlib', '.dylib', '.so')):
                     libs[row['target']['name']] = Path(name)
                     dirs.add(Path(name).parent)
-    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs','adapter/documents.rs','web_cases.rs','publish_cases.rs','adapter/recipe.rs','adapter/reserve.rs'):
+    for file in ('names.rs', 'emit.rs', 'harvest.rs', 'links.rs', 'vary.rs', 'adapter/flags.rs', 'adapter/meta.rs','adapter/queries.rs', 'config_cases.rs','extra.rs','generated.rs','adapter/options.rs','adapter/defaults.rs','adapter/documents.rs','web_cases.rs','publish_cases.rs','adapter/recipe.rs','adapter/reserve.rs'):
         shutil.copyfile(Path('oracle', file), work / Path(file).name)
     shutil.copyfile('vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs',work/'tables.rs')
     from metadata import publication, prebuilt
@@ -165,8 +166,9 @@ def build(code):
 
 def replay(code, mutate=False, cases=None):
     (work / 'replay.lsrk').write_text(code + '\n' + '\n'.join(tests() if cases is None else cases))
-    result = json.loads(run(laser, 'test', 'replay.lsrk', '--pilot-fuel','30000000','--json', expected=1 if mutate else 0))
-    assert len(result['arms']) == 3 and bool(result['failed']) == mutate
+    result = json.loads(run(laser, 'test', 'replay.lsrk', '--pilot-fuel','30000000','--native-timeout-ms','3600000','--json', expected=1 if mutate else 0))
+    from test_report import completed
+    completed(result, work/'replay.lsrk',mutate,'replay.lsrk')
     assert result['fuel_exhausted']==0 and (mutate or result['passed']>0)
     return result
 
@@ -278,6 +280,7 @@ def main():
     evidence["reference_failures"]=baseline(rust,scratch)
     evidence['rung3']=integrated()
     evidence['rung2']['recorded_sweeps']=sweep_summary()
+    evidence['rung2']['sweep_compilers']=check_samples()
     evidence['rung3_passed']=not failed(evidence['rung3'])
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
     if not evidence['rung3_passed']: raise SystemExit(1)

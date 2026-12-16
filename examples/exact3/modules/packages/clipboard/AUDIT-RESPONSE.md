@@ -1,10 +1,69 @@
-# Clipboard response to the two independent reviews
+# Clipboard audit response
+
+## Follow-up review of 4a730bc0a
+
+The Linux reviewer confirmed all ten coverage rows and reported three
+gaps in the checks. The original implementation matched Rust on every
+reported input. No clipboard implementation or coverage row changed.
+
+### F1 · Transferring a two-child successor’s expiry
+
+The old tracker replay passed all four cases when the successor’s high
+expiry word was discarded. The new stock traces insert m, a and z, then
+discard m. In the reviewer’s example z survives a sweep at 5 and again at
+2^32 − 1. It expires at 2^32. Other traces check the reverse high-word
+transition and the maximum u64 deadline. Each step compares the ordered
+paths. The reviewer’s M5 edit now fails three fixed replays.
+
+### F2 · PNG payload ending one byte early
+
+All 68 previous fixed PNG replays passed M1. Three new IHDR cases have
+room for zero data bytes and declare lengths of zero, one and two.
+Length zero reaches CRC validation. One and two yield TruncatedChunk.
+A second pair checks a complete final chunk and that chunk shortened by
+one byte. Allowing one extra byte now fails two fixed replays with a
+bounds trap. Both M1 and M5 are in the named mutation list.
+
+### F3 · A partial Rust CRC fallback
+
+I reproduced the false positive by returning the stock Rust CRC above
+64 bytes. The old gate reported all 47 entries refused even with this
+change. The new gate uses a separate Rust test for every CRC input from
+the stock oracle. Each must call K in the baseline and fail individually
+when K is skipped. A short-input failure cannot mask a long-input success.
+The corpus includes 63, 64, 65 and 66 bytes and extends to 4,097 bytes.
+Both variants of the fault run as controls at 64 and 65 bytes. The test
+at 64 must still fail with K skipped. At 65 the gate identifies either
+a missing K call or a returned Rust answer despite the bypass.
+I also applied each edit to the disposable adapter outside the built-in
+controls. Both checks exited unsuccessfully on a 256-byte vector. The
+direct fallback reported a missing call. Calling K first and throwing
+its answer away reported an accepted bypass.
+
+### Verification on Update 7
+
+The [full run](evidence.json) used compiler 3214567e and Base 007.
+All 13 vendor files match their upstream copies. Lean approved 645 sites
+and kept 399 checks. All 361 replays passed in each of four modes and
+all 52 named mutations failed tests. The six million generated comparisons
+matched Rust. Each of the three package runs passed 33 tests. Both registry
+runs passed 42 and ignored 23. Skipping any of the 47 clipboard entries
+or any of the 31 isolated CRC inputs caused a test failure.
+
+The [sample](oracle/kmutate.tsv) covers 17 K files. I repeated the 82
+edits for CRC, PNG and tracker on the new corpus. The 420 edits for the
+other 14 files retain their original pin. Overall, 494 changes were
+refused and [eight were equivalent](mutation-survivors.tsv). Each Laser
+test report must identify the intended file, finish the entry and account
+for every test. The [ten coverage rows](coverage.csv) remain at rung 3.
+
+## Earlier reviews through Update 5
 
 Both reviews refuted the earlier checkpoint. The first corrective commit
 refreshed Base and lowered the five disputed implementation rows to partial.
 The original Rust package, tests and registry remain unchanged.
 
-## Path identity and order · F1 in both reports
+### Path identity and order · F1 in both reports
 
 The previous adapter wrote a zero byte after each component. A legal byte
 in a Unix name could therefore look like a separator or another component
@@ -27,7 +86,7 @@ against Rust Path ordering. It found 416,108 less, 12,602 equal and 571,290
 greater. The integration driver checks the trailing-slash discard with a
 real file in scratch storage.
 
-## Skipping K · F2 in both reports
+### Skipping K · F2 in both reports
 
 The previous harness accepted 19 passing tests because its own injected
 return suppressed the completion trace. These results did not establish
@@ -55,7 +114,7 @@ That is an accepted bypass and disqualifies a normal adapter. The same
 inputs must fail with the ordinary adapter when K is skipped. The stock
 helpers exist only in the disposable instrumented build.
 
-## Numeric saturation and PNG · later F3, A1 and A3
+### Numeric saturation and PNG · later F3, A1 and A3
 
 The saturation mutant stopped accumulating digits at U+10FFFF. Appending
 another zero must put the accumulated value outside the Unicode range.
@@ -73,7 +132,7 @@ every space at the left edge, so trailing trim has no work left at the
 last byte. The [survivor table](mutation-survivors.tsv) labels this extra
 manual edit separately from the kmutate sample.
 
-## Growth · later F4, earlier F3
+### Growth · later F4, earlier F3
 
 The old search re-encoded every handle and shifted a sorted array on
 insertion. The new tracker uses a K AVL tree with parent links, height,
@@ -100,25 +159,24 @@ The audits measured the previous implementation in seconds at 3,000 keys.
 The runs used different drivers and machine loads. The balance checks,
 ordered output and matched traces are the gates.
 
-## Vendor freshness · later F5, earlier F4
+### Vendor freshness · later F5, earlier F4
 
-The checked-in pull and radix files now match Base 006, as do all three
-other vendored Base files. The build prints the snapshot matched by each
+All five vendored Base files matched snapshot 006 at that checkpoint. The build prints the snapshot matched by each
 file and refuses a byte difference from the newest published snapshot.
 The private Base test accepts +123 in the general radix reader and
 rejects it in strict JSON escapes. Related Door snapshots were refreshed
 from the same merge. No vendored implementation was edited locally.
 
-## Environment note from the earlier review
+### Environment note from the earlier review
 
 An inherited macOS 27.2 SDK reproduced the linker failure. The launcher
 checks whether ld64.lld can read the inherited SDK and tries installed
 Command Line Tools SDKs if needed. On this host the probe selected 26.5.
 Neither the checkout nor the system SDK selection is modified by the check.
 
-## Verification
+### Earlier verification on Update 5
 
-The [full run](evidence.json) used compiler 91ed8193 and the pinned
+The earlier full run used compiler 91ed8193 and the pinned
 Rust 1.100.1 toolchain. All 316 vectors and 27 private cases passed on
 native O3, ASan/UBSan, Pilot and wasm32. Lean approved 644 sites and
 kept 400 checks. The [independent sample](oracle/kmutate.tsv) covered

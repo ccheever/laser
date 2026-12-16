@@ -1,0 +1,37 @@
+// One attempted motion contributes one changed path in discovery
+// order. The receiver merges equal ids after all paths have arrived.
+pub record P3ChangedPath:
+	id: u32
+	lo_x: f32
+	lo_y: f32
+	lo_z: f32
+	hi_x: f32
+	hi_y: f32
+	hi_z: f32
+
+pub fn p3_path_create(words: Slice[u32], at: u32) -> P3ChangedPath:
+	requires at<=words.len and words.len-at>=7
+	return P3ChangedPath(id: words[at], lo_x: f32_from_bits(words[at+1]), lo_y: f32_from_bits(words[at+2]), lo_z: f32_from_bits(words[at+3]), hi_x: f32_from_bits(words[at+4]), hi_y: f32_from_bits(words[at+5]), hi_z: f32_from_bits(words[at+6]))
+
+pub fn p3_path_append(edit rows: Arena[P3ChangedPath], path: P3ChangedPath) -> bool:
+	return rows.push(path)
+
+pub fn p3_path_find(rows: Arena[P3ChangedPath], start, id: u32) -> u32:
+	facets fuel
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let path=rows.at(i)
+		if path.id==id: return i
+	return rows.len
+
+pub fn p3_path_write(edit rows: Arena[P3ChangedPath], slot: u32, path: P3ChangedPath) -> bool:
+	requires slot<rows.len
+	let old=rows.at(slot)
+	if old.id!=path.id: return false
+	rows[slot]=path
+	return true
+
+pub fn p3_path_clear(edit rows: Arena[P3ChangedPath]) -> u32:
+	let n=rows.len
+	rows.clear()
+	return n

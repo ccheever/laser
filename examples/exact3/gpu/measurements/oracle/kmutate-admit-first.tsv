@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+admit.lsrk	8	1	<	<=	refused	1	if x==0.0 or (x>=0.0001 and x<1.0e16):
+admit.lsrk	25	1	and	or	SURVIVED	1	if i==first+1 or (i==first+2 and point==first+1): p=gm_put(edit d:, p:, t: b".")
+admit.lsrk	154	1	f.status==3	true	refused	2	if f.status==3: break

@@ -1,0 +1,56 @@
+@export_abi
+pub fn test_ah_flags_replacement() -> bool:
+	var dir: FixedArray[u32,9]=fixed_new()
+	var data: FixedArray[u32,4]=fixed_new()
+	var ids: FixedArray[u32,5]=fixed_new()
+	var marks: FixedArray[u32,5]=fixed_new()
+	for i in 0..<5:
+		ids[i]=100+i
+		marks[i]=8+16*i
+	marks[4]=119
+	if not ah_path_reset(edit dir:dir.as_mut_slice()): return false
+	if ah_path_publish(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),ids:ids.as_slice(),marks:marks.as_slice())!=0: return false
+	if dir[0]!=4 or ah_path_live(bank:dir.as_slice())!=4: return false
+	for i in 0..<4:
+		if dir[2*i+1]!=ids[i] or dir[2*i+2]!=i+1: return false
+		if ah_path_mark(dir:dir.as_slice(),data:data.as_slice(),id:ids[i])!=4+i: return false
+	if ah_path_mark(dir:dir.as_slice(),data:data.as_slice(),id:104)!=0: return false
+	if ah_path_mark(dir:dir.as_slice(),data:data.as_slice().take(3),id:103)!=0: return false
+	marks[4]=0xffffffff
+	if ah_path_publish(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),ids:ids.as_slice(),marks:marks.as_slice())!=0x0000000b00000005: return false
+	if dir[0]!=4 or data[0]!=4: return false
+	marks[0]=0
+	if ah_path_publish(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),ids:ids.as_slice(),marks:marks.as_slice())!=0: return false
+	if ah_path_mark(dir:dir.as_slice(),data:data.as_slice(),id:100)!=0 or data[3]!=7: return false
+	return ah_path_reset(edit dir:dir.as_mut_slice()) and dir[0]==0
+
+@export_abi
+pub fn test_ah_flags_invalid() -> bool:
+	var dir: FixedArray[u32,3]=fixed_new()
+	var data: FixedArray[u32,1]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	var marks: FixedArray[u32,2]=fixed_new()
+	if ah_path_publish(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),ids:ids.as_slice(),marks:marks.as_slice())!=0xffffffffffffffff: return false
+	ids[0]=1
+	if ah_path_publish(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),ids:ids.as_slice(),marks:marks.as_slice())!=0xffffffffffffffff: return false
+	if ah_path_publish(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),ids:ids.as_slice().take(1),marks:marks.as_slice())!=0xffffffffffffffff: return false
+	dir[0]=3
+	if ah_path_live(bank:dir.as_slice())!=0xffffffff: return false
+	dir[0]=2
+	dir[1]=100
+	data[0]=5
+	if ah_path_live(bank:dir.as_slice())!=2: return false
+	return ah_path_mark(dir:dir.as_slice(),data:data.as_slice(),id:100)==0
+
+@export_abi
+pub fn test_ah_flags_initial_loan() -> bool:
+	facets fuel
+	var dir: FixedArray[u32,1]=fixed_new()
+	var data: FixedArray[u32,1]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var marks: FixedArray[u32,1]=fixed_new()
+	if not ah_path_reset(edit dir:dir.as_mut_slice()): return false
+	if ah_path_mark(dir:dir.as_slice(),data:data.as_slice(),id:0)!=0: return false
+	if ah_path_publish(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),ids:ids.as_slice(),marks:marks.as_slice())!=0: return false
+	marks[0]=8
+	return ah_path_publish(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),ids:ids.as_slice(),marks:marks.as_slice())==0x300000001

@@ -1,4 +1,5 @@
 use crate::kernel::*;
+include!("storage.rs");
 
 use crate::{
     verify_assertion_nonce, AppleCredentialState, SignInAssertion, SignInError, SignInProvider,
@@ -70,7 +71,7 @@ pub struct SignInNativeHost<E: SignInEdge> {
     edge: E,
     clients: [String; 2],
     grants: Vec<u8>,
-    users: Vec<u8>,
+    users: Vec<u32>,
 }
 impl<E: SignInEdge> SignInNativeHost<E> {
     pub fn new(
@@ -83,24 +84,17 @@ impl<E: SignInEdge> SignInNativeHost<E> {
             edge,
             clients: [a.into(), g.into()],
             grants: crate::frames(&grants),
-            users: vec![],
+            users: vec![0; 8],
         }
     }
     pub fn is_destroyed(&self) -> bool {
         self.edge.is_destroyed()
     }
-    fn update(&mut self, op: u32, user: &str) {
-        let mut dst = vec![0; self.users.len() + user.len() + 4];
-        let n = si_revocations(op, &self.users, user.as_bytes(), &mut dst).unwrap();
-        assert!(n as usize <= dst.len());
-        dst.truncate(n as usize);
-        self.users = dst
-    }
     pub fn revoke_credential(&mut self, user: &str) {
         let mut frame = [0; 3];
         loop {
             match si_host(&mut frame, 3, 0, 0, &[], user.as_bytes()).unwrap() {
-                11 => self.update(1, user),
+                11 => update(&mut self.users, 1, user),
                 12 => self.edge.revoke_user(user),
                 7 => return,
                 _ => unreachable!(),
@@ -258,7 +252,7 @@ impl<E: SignInEdge> SignInNativeHost<E> {
                     .map(|v| assertion = Some(v)),
                 4 => verify_assertion_nonce(arg, assertion.as_ref().unwrap()),
                 5 => {
-                    self.update(2, &assertion.as_ref().unwrap().user_id);
+                    update(&mut self.users, 2, &assertion.as_ref().unwrap().user_id);
                     Ok(())
                 }
                 6 => break,
@@ -278,7 +272,7 @@ impl<E: SignInEdge> SignInNativeHost<E> {
         let mut frame = [0; 3];
         loop {
             match si_host(&mut frame, 4, 0, 0, &[], &[]).unwrap() {
-                13 => self.update(3, ""),
+                13 => update(&mut self.users, 3, ""),
                 14 => self.edge.destroy(),
                 15 => {
                     let _ = d.destroy(c);

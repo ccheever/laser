@@ -1,0 +1,11 @@
+legacy rewrite, 1112 bytes, 200 calls per sample, nanoseconds
+0 rust=5905750 k=8188041
+1 rust=3966917 k=5666333
+2 rust=5234875 k=9368833
+3 rust=6728125 k=7002250
+4 rust=7040291 k=9276875
+5 rust=2931292 k=7044541
+6 rust=5145333 k=10401542
+7 rust=3534917 k=10317167
+8 rust=3539500 k=5602167
+combined peak RSS, host ru_maxrss units: 2392064

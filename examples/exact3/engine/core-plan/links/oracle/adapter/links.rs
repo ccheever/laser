@@ -34,9 +34,23 @@ impl RouteLinks {
 pub(crate) fn forest(
     program: &dyn core::any::Any,
 ) -> Result<&exact_core_regions::template::Forest, exact_core_eval::Trap> {
+    Ok(forest_request(program, 0)?.unwrap())
+}
+
+fn kept_rows(program: &dyn core::any::Any) -> Option<u32> {
+    forest_request(program, 1).unwrap()?.rows_region()
+}
+
+// Keep Any at the type boundary. K chooses None for rows and a
+// malformed trap for render, occurrences and occurrence.
+fn forest_request(
+    program: &dyn core::any::Any,
+    op: u32,
+) -> Result<Option<&exact_core_regions::template::Forest>, exact_core_eval::Trap> {
     let typed = program.downcast_ref();
-    match k::cp_links_forest(0, typed.is_some()).unwrap() {
-        0 => Ok(typed.unwrap()),
+    match k::cp_links_forest(op, typed.is_some()).unwrap() {
+        0 => Ok(Some(typed.unwrap())),
+        1 => Ok(None),
         2 => Err(exact_core_eval::Trap::Malformed { pc: 0 }),
         _ => unreachable!(),
     }

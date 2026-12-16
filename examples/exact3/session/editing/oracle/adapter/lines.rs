@@ -25,7 +25,7 @@ fn removal_range(text: &str, attr: Range<usize>) -> Range<usize> {
     dst[0] as usize..dst[1] as usize
 }
 fn splice(text: &str, cut: Range<usize>, replacement: &str) -> String {
-    let mut dst = vec![0; text.len() + replacement.len()];
+    let mut dst = vec![0; (text.len() + replacement.len()).min(u32::MAX as usize)];
     let n = k::ses_edit_splice(
         text.as_bytes(),
         replacement.as_bytes(),
@@ -38,7 +38,7 @@ fn splice(text: &str, cut: Range<usize>, replacement: &str) -> String {
     String::from_utf8(dst).unwrap()
 }
 pub(crate) fn changed_lines(text: &str, cut: Range<usize>, replacement: &str) -> Vec<String> {
-    let mut dst = vec![0; 4 * text.len() + 2 * replacement.len() + 4];
+    let mut dst = vec![0; (4 * text.len() + 2 * replacement.len() + 4).min(u32::MAX as usize)];
     let n = k::ses_edit_changed_lines(
         text.as_bytes(),
         replacement.as_bytes(),

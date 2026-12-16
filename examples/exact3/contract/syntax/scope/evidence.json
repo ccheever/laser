@@ -1,0 +1,145 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "commands": {
+    "identity": [
+      "$LASER --version",
+      "python3 -B $group/oracle/vendor.py",
+      "python3 -B $EXACT3_K/base/refresh.py $EXACT3_K/contract/syntax/vendor/base"
+    ],
+    "rung1": [
+      "$LASER verify scope.lsrk --lean",
+      "$LASER build scope.lsrk --release --lean --target=native64 --emit-abi $work/abi --static-lib $work/libscope.a",
+      "$LASER build scope.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_scope_literal_roles --wasm-export laser_cs_rescope --wasm-export laser_cs_implicit_notfound --wasm-export laser_cs_resolve_clock_timelines --wasm-export laser_cs_summary --wasm-export laser_cs_scope_collect",
+      "python3 -B $EXACT3_K/contract/syntax/oracle/join.py $work lex tree members walk scope",
+      "$LASER build graph.lsrk --release --lean --target=native64",
+      "$LASER build graph.lsrk --release --lean --target=wasm32",
+      "rustc --version"
+    ],
+    "oracle": [
+      "cargo build --offline --locked --release -p contract-syntax --message-format=json",
+      "rustc --edition=2024 --crate-name scope_ffi --crate-type=rlib ffi.rs -O -L $work -l static=scope -o libscope_ffi.rlib",
+      "rustc --edition=2024 -O -Cpanic=abort probe.rs -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $work --extern contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib --extern scope_ffi=libscope_ffi.rlib -o probe",
+      "./probe"
+    ],
+    "rung2": [
+      "python3 -B $group/oracle/external.py",
+      "rustc --edition=2024 -O -Cpanic=abort clock.rs -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $work --extern contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib --extern scope_ffi=libscope_ffi.rlib -o clock",
+      "./clock",
+      "rustc --edition=2024 -O -Cpanic=abort vectors.rs -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $work --extern contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib --extern scope_ffi=libscope_ffi.rlib -o vectors",
+      "./vectors",
+      "rustc --edition=2024 -O -Cpanic=abort roles.rs -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $work --extern contract_syntax=$CARGO_TARGET_DIR/release/libcontract_syntax.rlib --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib --extern scope_ffi=libscope_ffi.rlib -o roles",
+      "./roles 1000000",
+      "./roles boundaries 1000000",
+      "$LASER test cases.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "node $group/oracle/wasm.js"
+    ],
+    "harvest": [
+      "python3 -B $EXACT3_K/contract/syntax/oracle/harvest.py setup",
+      "cargo test --offline --locked -p contract-syntax",
+      "python3 -B $EXACT3_K/contract/syntax/oracle/harvest.py collect",
+      "./probe corpus",
+      "python3 -B $group/oracle/adapter/install.py"
+    ],
+    "adapter": [
+      "rustc --edition=2021 -O -Cpanic=abort --crate-name contract_syntax --crate-type=rlib work/contract/syntax/src/lib.rs -L $work --extern scope_ffi=libscope_ffi.rlib --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -o libadapt.rlib",
+      "rustc --edition=2024 -O -Cpanic=abort probe.rs -L dependency=$CARGO_TARGET_DIR/release -L dependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -L dependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L dependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $work --extern contract_syntax=$work/libadapt.rlib --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib --extern scope_ffi=libscope_ffi.rlib -o adapted",
+      "./adapted"
+    ],
+    "rung3": [
+      "./adapted corpus",
+      "./probe generated 1000000",
+      "./adapted generated 1000000",
+      "CS_SKIP=cs_implicit_notfound ./adapted",
+      "CS_SKIP=cs_implicit_notfound_view ./adapted",
+      "CS_SKIP=cs_notfound_reply ./adapted",
+      "CS_SKIP=cs_rescope ./adapted",
+      "CS_SKIP=cs_resolve_clock_timelines ./adapted",
+      "CS_SKIP=cs_scope_collect ./adapted",
+      "CS_SKIP=cs_scope_elsewhere ./adapted",
+      "CS_SKIP=cs_scope_foreign_shape ./adapted",
+      "CS_SKIP=cs_scope_what ./adapted",
+      "CS_SKIP=cs_summary ./adapted",
+      "rustc --edition=2024 --crate-name scope_ffi --crate-type=rlib ffi.rs -O -L $work -l static=scope -o libscope_ffi.rlib",
+      "cargo test --offline --locked -p contract-syntax",
+      "cargo test --offline --locked -p contract-types"
+    ],
+    "mutations": [
+      "bash $group/oracle/mutate.sh"
+    ]
+  },
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "base": "4 files match 007, copied 0",
+  "lean": {
+    "approved": 1263,
+    "residual": 532
+  },
+  "graph": {
+    "native64": {
+      "approved": 2726,
+      "residual": 1522
+    },
+    "wasm32": {
+      "approved": 2726,
+      "residual": 1522
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "probes": 139,
+  "probe_sha256": "e0382a8d044fe24bac3af234b21106e231e8275144a88cea8d87f4729b21ee70",
+  "clock_vectors": 17,
+  "document_vectors": 82,
+  "generated_roles": 1000000,
+  "roles_vectors": 88,
+  "boundaries": {
+    "roles": 1000000,
+    "status": 1000000,
+    "clock": 1000000,
+    "invalid_utf8": 417171,
+    "quoted_refusals": 186459
+  },
+  "three_arm": 199,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "wasm": 170,
+  "stock_tests": 167,
+  "harvest": "boundary calls 159284 unique 13142 producers 162 max bytes 535990",
+  "corpus": {
+    "inputs": 13142,
+    "files": 13086,
+    "sha256": "cddc8666f73abea3aec71846d8209d4202a7afd698c4b7849350fe59715f4dd8"
+  },
+  "generated_files": 1000000,
+  "generated_sha256": "f17b1e49e5963297f4a739a7977db739e79d02d1fc8293635b9139ed9d935dff",
+  "bypass": [
+    "cs_implicit_notfound",
+    "cs_implicit_notfound_view",
+    "cs_notfound_reply",
+    "cs_rescope",
+    "cs_resolve_clock_timelines",
+    "cs_scope_collect",
+    "cs_scope_elsewhere",
+    "cs_scope_foreign_shape",
+    "cs_scope_what",
+    "cs_summary"
+  ],
+  "contract-syntax": 167,
+  "contract-types": 78,
+  "mutations": {
+    "common.lsrk": 5,
+    "clock.lsrk": 5,
+    "names.lsrk": 5,
+    "summary.lsrk": 5,
+    "agenda.lsrk": 5,
+    "slots.lsrk": 5,
+    "motion.lsrk": 5,
+    "animation.lsrk": 5,
+    "scope.lsrk": 5,
+    "notfound.lsrk": 5
+  },
+  "mutation_compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "mutation_total": 50
+}

@@ -1,0 +1,38 @@
+pub record PtValidation:
+	status: u32
+	requested: u64
+	length: u32
+
+// The depth-first scan and the failure payload use the very same node.
+// A budget error carries its value, never an offset for Rust to decode.
+@export_abi
+pub fn pt_check_nodes(nodes: Slice[u8], limit: u64, edit dst: Slice[u8]) -> PtValidation:
+	requires dst.len>=96
+	let result=pt_validate(nodes:,limit:)
+	let code=as_u32(result)
+	var n: i64=0
+	var requested: u64=0
+	if code==1: n=pt_template(pattern: b"StopOn nesting exceeds MAX_STOP_DEPTH ($)",msg: b"",a: as_u64(PT_MAX_STOP_DEPTH),b: 0,edit dst:)
+	if code==2: n=as_i64(pt_append(edit dst:,at: 0,data: b"StopOn::Ticks(0) is refused; fix: pass ticks >= 1"))
+	if code==3: requested=nodes.read_u64_le(as_u32(result>>32)+4)
+	if code==4: n=as_i64(pt_append(edit dst:,at: 0,data: b"FactThreshold requires FactValue::Int or FactValue::Milli"))
+	if code==5: n=as_i64(pt_append(edit dst:,at: 0,data: b"StopOn::Any([]) is empty; fix: supply at least one predicate"))
+	return PtValidation(status: code,requested:,length: as_u32(n))
+
+pub record PtChannels:
+	read: u32
+	facts: u32
+	delta: u32
+	events: u32
+	looks: u32
+	audio: u32
+	capture: u32
+
+fn pt_enabled(mask,part: u32) -> u32:
+	if pt_contains(mask:,part:): return 1
+	return 0
+
+@export_abi
+pub fn pt_plan_channels(mask: u32, looks,audio,capture: bool) -> PtChannels:
+	let m=pt_probes(mask:,looks:,audio:,capture:)
+	return PtChannels(read: pt_enabled(mask: m,part: 128),facts: pt_enabled(mask: m,part: 2),delta: pt_enabled(mask: m,part: 4),events: pt_enabled(mask: m,part: 8),looks: pt_enabled(mask: m,part: 16),audio: pt_enabled(mask: m,part: 32),capture: pt_enabled(mask: m,part: 64))

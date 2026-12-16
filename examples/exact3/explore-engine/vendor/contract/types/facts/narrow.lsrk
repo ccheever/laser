@@ -1,0 +1,19 @@
+// An absent result leaves the environment untouched. Negating an
+// ordered test cannot exclude NaN from a previously unknown value.
+@export_abi
+pub fn ct_facts_narrow(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let x=ct_fa_get(p:,i: 1)
+	let y=ct_fa_get(p:,i: 6)
+	if not ct_fa_finite(x: y): return 0
+	var op=p[0]
+	if (p[1]>>1)==0:
+		if x.not_nan==0: return 0
+		op=5-op
+	var lo=x.lo
+	var hi=x.hi
+	if op==1 or op==5: lo=ct_fa_max(x: lo,y: y.lo)
+	if op==2: lo=ct_fa_max(x: lo,y: ct_fa_step(bits: y.lo,up: true))
+	if op==3 or op==5: hi=ct_fa_min(x: hi,y: y.hi)
+	if op==4: hi=ct_fa_min(x: hi,y: ct_fa_step(bits: y.hi,up: false))
+	let n=ct_fa_write(n: 0,bits: lo,edit dst:)
+	return ct_ag_result(code: 1,n: ct_fa_write(n:,bits: hi,edit dst:))

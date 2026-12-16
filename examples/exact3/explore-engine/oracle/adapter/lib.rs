@@ -5,8 +5,8 @@ mod host;
 #[allow(dead_code)]
 mod pack;
 mod prepared;
-mod storage;
 mod session;
+mod storage;
 #[cfg(test)]
 mod tests;
 
@@ -44,13 +44,13 @@ pub struct Subject<'a, E: Boundary = Shipping> {
     press: PressMode,
     observed: Observation,
     host: Option<Host<E>>,
-    senders: Vec<OwnerId>,
+    senders: storage::Senders,
     bindings: Bindings<Work<E::Capability>>,
     waiting: Pending<Work<E::Capability>>,
     settled: storage::Settled,
     dropped: bool,
     queue: storage::Posts,
-    records: Vec<Record>,
+    records: storage::History,
     problems: Vec<String>,
     not_driven: Option<&'static str>,
 }
@@ -76,13 +76,13 @@ impl<'a, E: Boundary> Subject<'a, E> {
             press: mode,
             observed,
             host: Some(host),
-            senders: vec![],
+            senders: storage::Senders::default(),
             bindings: Bindings::new(),
             waiting: Pending::new(),
             settled: storage::Settled::default(),
             dropped: false,
             queue: storage::Posts::new(),
-            records: vec![],
+            records: storage::History::default(),
             problems: vec![],
             not_driven: None,
         }
@@ -103,7 +103,7 @@ impl<'a, E: Boundary> Subject<'a, E> {
     pub fn can_step(&self, command: &Command) -> Result<(), CannotTake> {
         let obs = pack::observation(&self.observed);
         let after = if matches!(command, Command::Retire(_) | Command::Life { .. })
-            && !self.senders.is_empty()
+            && !self.senders.ids().is_empty()
         {
             pack::observation(&self.model.clone().step(command.clone()).observation)
         } else {
@@ -113,7 +113,7 @@ impl<'a, E: Boundary> Subject<'a, E> {
             &obs,
             &after,
             &pack::pack(command),
-            &self.senders,
+            self.senders.ids(),
             self.harness.app as u32,
             self.queue.len() as _,
             self.queue.0[1] != 0,
@@ -154,14 +154,7 @@ impl<'a, E: Boundary> Subject<'a, E> {
             }
         };
         self.project(&mut response, &before, barrier.as_deref());
-        let record = response.records.last_mut().expect("witness record");
-        record.verdict = response.verdict;
-        record.waited = response
-            .waited
-            .iter()
-            .flat_map(|waited| waited.records.clone())
-            .collect();
-        self.records.push(record.clone());
+        self.records.push(response.records.last().unwrap().clone());
         Ok(response)
     }
 
@@ -172,20 +165,20 @@ impl<'a, E: Boundary> Subject<'a, E> {
         witness: &Response,
     ) -> Result<Driven, &'static str> {
         let cmd = pack::pack(command);
-        let request = ffi::ee_drive(
+        let request = ffi::ee_dispatch(
             &pack::observation(before),
             &pack::observation(&witness.observation),
             &cmd,
-            &self.senders,
+            &mut self.senders.0,
             self.harness.app as _,
             witness.verdict as _,
             self.host.is_some(),
+            witness.observation.owners.last().map_or(0, |o| o.id),
         )
         .unwrap();
         match request {
             1 => {
                 self.host = None;
-                self.senders.clear();
                 self.queue.clear();
                 self.waiting.clear();
                 self.settled.clear();
@@ -201,10 +194,6 @@ impl<'a, E: Boundary> Subject<'a, E> {
                 return Ok(Driven::Turn(Verdict::Accepted));
             }
             3 | 4 => {
-                if request == 3 {
-                    self.senders
-                        .push(witness.observation.owners.last().unwrap().id)
-                }
                 return Err("fixture owner creation is a witness step");
             }
             32 => return Err("no live engine receiver"),
@@ -364,6 +353,7 @@ impl<'a, E: Boundary> Subject<'a, E> {
         before: &Observation,
         barrier: Option<&[TurnOutcome]>,
     ) {
+        let mut missing = Vec::new();
         if self.host.is_some() {
             let tickets: Vec<_> = response
                 .waited
@@ -372,7 +362,7 @@ impl<'a, E: Boundary> Subject<'a, E> {
                 .chain(response.records.last())
                 .flat_map(|r| r.released.iter().copied())
                 .collect();
-            let mut missing = vec![0; tickets.len()];
+            missing.resize(tickets.len(), 0);
             let status = ffi::ee_project(
                 &tickets,
                 self.waiting.len() as _,
@@ -391,19 +381,8 @@ impl<'a, E: Boundary> Subject<'a, E> {
             }
             missing.truncate(status as u32 as usize);
             let missing_ticket = |ticket: &u64| ffi::ee_missing(&missing, *ticket).unwrap();
-            for r in response
-                .waited
-                .iter_mut()
-                .filter_map(|w| w.records.last_mut())
-                .chain(response.records.last_mut())
-            {
-                r.released.retain(|id| !missing_ticket(id));
-            }
             if !missing.is_empty() {
-                self.problems.push(format!(
-                    "Engine issued no work for {:?}",
-                    missing.iter().collect::<std::collections::BTreeSet<_>>()
-                ));
+                self.problems.push(storage::problem(&missing));
                 for observation in response
                     .waited
                     .iter_mut()
@@ -419,19 +398,21 @@ impl<'a, E: Boundary> Subject<'a, E> {
                 }
             }
             if status >> 63 != 0 {
-                self.problems
-                    .push("Engine issued work without a released fixture intent".into());
+                self.problems.push(storage::problem(&[]));
             }
         }
         if let Some(turns) = barrier {
-            let mut state = self.observed.state.clone();
+            let mut state = slots(&self.observed.state);
             let mut revision = self.observed.revision;
             let drained = turns.len().saturating_sub(1);
             for (index, turn) in turns[..drained].iter().enumerate() {
                 storage::turn(&mut state, &turn.writes, turn.verdict, &mut revision);
                 if let Some(waited) = response.waited.get_mut(index) {
                     waited.verdict = turn.verdict;
-                    waited.observation.state = state.clone();
+                    waited.observation.state = state
+                        .chunks_exact(2)
+                        .map(|r| (r[0] as u16, r[1] as i64))
+                        .collect();
                     waited.observation.revision = revision;
                     waited.observation.queued =
                         before.queued.get(index + 1..).unwrap_or_default().to_vec();
@@ -443,6 +424,7 @@ impl<'a, E: Boundary> Subject<'a, E> {
                 }
             }
         }
+        self.model.publish(response, &missing);
         let observed = &mut response.observation;
         if let Some(host) = &self.host {
             observed.state = host.state();
@@ -489,18 +471,10 @@ impl<E: Boundary> DoorSubject for Subject<'_, E> {
     }
 
     fn records(&self) -> Vec<Record> {
-        self.records.clone()
+        self.model.history(&self.records.0)
     }
 
     fn state_key(&self) -> Vec<u8> {
-        let inputs: Vec<_> = self
-            .records
-            .iter()
-            .flat_map(|r| r.input.to_text().into_bytes().into_iter().chain([0]))
-            .collect();
-        let mut dst = vec![0; inputs.len()];
-        let n = ffi::ee_state_key(&inputs, &mut dst).unwrap();
-        dst.truncate(n as usize);
-        dst
+        self.model.key(&self.records.0)
     }
 }

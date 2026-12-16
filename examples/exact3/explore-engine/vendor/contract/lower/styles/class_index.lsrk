@@ -1,0 +1,49 @@
+// Start a file with a zero cursor. Publish each returned row in the
+// job registry before resuming. Thus lookup sees the exact declarations
+// visible at this point, even when replacing a row across files.
+@export_abi
+pub fn cl_styles_class_index(index: Slice[u32], arena, decls: Slice[u8], edit cursor: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if cursor.len<4: return CL_NONE
+  var p=cursor[0]
+  if p>decls.len: return CL_NONE
+  var ordinal: u32=0
+  if p!=0:
+    if cursor[1]>=p/8: return CL_NONE
+    ordinal=cursor[1]+1
+  while p<decls.len:
+    if decls.len-p<8: return CL_NONE
+    let parameters=decls.read_u32_le(p)
+    let size=decls.read_u32_le(p+4)
+    p+=8
+    if size>decls.len-p: return CL_NONE
+    let key=decls.tail(p).take(size)
+    if parameters==0:
+      let previous=cl_styles_class_read(name: key, omitted: false, index:, arena:)
+      if previous==CL_NONE: return CL_NONE
+      var duplicate: u32=0
+      if previous!=0: duplicate=1
+      cursor[0]=p+size
+      cursor[1]=ordinal
+      cursor[2]=duplicate
+      cursor[3]=p-4
+      return 1
+    if not cl_text(key): return CL_NONE
+    ordinal+=1
+    p+=size
+  return 0
+
+// Publish kept rows even for duplicate names. A replacement with no
+// omitted rows must also clear any stale omitted rows from that name.
+@export_abi
+pub fn cl_styles_class_publish(style: Slice[u8], duplicate, omitted: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if duplicate>1 or not cl_text(style): return CL_TAGS_BAD
+  var action: u32=1
+  if omitted!=0: action=2
+  var n: u32=0
+  if duplicate==1:
+    n=cl_put(edit dst:, pos: 0, part: b"lower-style-duplicate\x00`style ")
+    n=cl_put(edit dst:, pos: n, part: style)
+    n=cl_put(edit dst:, pos: n, part: b"` is declared twice")
+  return cl_tags_failure(p: action, size: n)

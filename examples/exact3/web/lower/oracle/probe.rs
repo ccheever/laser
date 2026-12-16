@@ -145,17 +145,19 @@ fn main() {
         let get=|i:usize|std::str::from_utf8(&data[idx[i] as usize..(idx[i]+idx[i+1]) as usize]).unwrap();
         assert_eq!([get(0),get(2),get(6),get(8),get(12),get(14)],[args[6],"recipe","derive d",args[7],"action set",args[9]]);
         for (i,j) in [(10,8),(16,10),(18,11)] {assert_eq!(get(i),decode(args[j]));}
+        let bodies=[get(6),get(8),get(10),get(12),get(14),get(16)];
+        review(b"page",get(0),get(2),"recipe",false,&[get(18).into()],bodies.into_iter(),
+            &text,&strings,&rows,2,&[2,0],false).unwrap();
         count+=1;
     }
     for line in include_str!("vectors.extra").lines().filter(|x|x.starts_with("validation ")) {
         let args:Vec<_>=line.split(' ').collect();
         let i=args[1];
         let digest=sha256_hex(b"page");
-        let why=verify_header(if i=="1" {"X"} else {&digest},&digest,if i=="2" {"Y"} else {"r"},"r",
-            i!="0" && i!="4",&["a".into(),"\0\nα\u{301}".into()]).and_then(|_|{
-                if i=="4" {verify_bodies(["derive d","h","\"a\\b\""].into_iter(),std::iter::empty())}
-                else {verify_bodies(std::iter::empty(),std::iter::empty())}
-            });
+        let bodies=["derive d","h","\"a\\b\""];
+        let why=review(b"page",if i=="1" {"X"} else {&digest},if i=="2" {"Y"} else {"r"},"r",
+            i!="0" && i!="4",&["a".into(),"\0\nα\u{301}".into()],
+            bodies.into_iter().take(if i=="4" || i=="5" {3} else {0}),&[],&[],&[],0,&[],false);
         assert_eq!(why.err().unwrap_or_default(),decode(args[2].strip_suffix(".").unwrap()));
         count+=1;
     }

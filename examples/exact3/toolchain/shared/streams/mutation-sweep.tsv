@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/streams/xtc_streams.lsrk	31	1	>=	>	refused	1	requires entry>=1 and args>=1 and app>=1 and path>=1 and root>=1 and cache>=1 and origin>=1
+shared/streams/xtc_streams.lsrk	31	1	>=	>	refused	1	requires entry>=1 and args>=1 and app>=1 and path>=1 and root>=1 and cache>=1 and origin>=1
+shared/streams/xtc_streams.lsrk	39	1	>	>=	refused	1	if n>row.length-row.cursor or (n==0 and row.cursor!=row.length): return 255
+shared/streams/xtc_streams.lsrk	43	1	n!=0 or row.cursor!=row.length	false	refused	1	if n!=0 or row.cursor!=row.length: return 255
+shared/streams/xtc_streams.lsrk	49	1	<	<=	refused	1	if row.offset>row.limit or row.limit-row.offset<512: return false
+shared/streams/xtc_streams.lsrk	49	1	>	>=	SURVIVED	2	if row.offset>row.limit or row.limit-row.offset<512: return false

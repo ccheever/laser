@@ -1,0 +1,61 @@
+// Paths are raw Unix bytes. Zero selects the initial FNV basis even on a continuation.
+@export_abi
+pub fn ses_launch_digest(seed: u64, bytes: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	var h=seed
+	if seed==0: h=0xcbf29ce484222325
+	return ses_launch_extend(seed:h,bytes:)
+
+@export_abi
+pub fn ses_launch_identity(app: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return ses_launch_finish_id(ses_launch_digest(seed:0,bytes:app))
+
+@export_abi
+pub fn ses_launch_session_identity(dir, stamp: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let seed=ses_launch_digest(seed:0,bytes:dir)
+	return ses_launch_finish_id(ses_launch_digest(seed:,bytes:stamp))
+
+// An internal chunk boundary never restarts FNV, even if a prefix hashed to zero.
+@export_abi
+pub fn ses_launch_extend(seed: u64, bytes: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var h=seed
+	for i in 0..<bytes.len:
+		h=(h^as_u64(bytes[i]))*%0x100000001b3
+	return h
+
+@export_abi
+pub fn ses_launch_finish_id(hash: u64) -> u64:
+	return (hash>>1)|as_u64(1)
+
+// SystemTime is the Unix timespec on the supported hosts. Duration before
+// the epoch has to borrow a second when its fractional part is nonzero.
+@export_abi
+pub fn ses_launch_mint(hash: u64, pid: u32, negative: bool, seconds: u64, nanos: u32) -> u64:
+	facets no_gc, fuel
+	var dst:FixedArray[u8,96]=fixed_new()
+	var p=ses_launch_write(edit dst:dst.as_mut_slice(),pos:0,text:b"(")
+	p=ses_launch_number(edit dst:dst.as_mut_slice(),pos:p,n:as_u64(pid))
+	p=ses_launch_write(edit dst:dst.as_mut_slice(),pos:p,text:b", SystemTime { tv_sec: ")
+	var whole=seconds
+	var fraction=nanos
+	if negative:
+		p=ses_launch_write(edit dst:dst.as_mut_slice(),pos:p,text:b"-")
+		if fraction!=0:
+			whole=whole+1
+			fraction=1000000000-fraction
+	p=ses_launch_number(edit dst:dst.as_mut_slice(),pos:p,n:whole)
+	p=ses_launch_write(edit dst:dst.as_mut_slice(),pos:p,text:b", tv_nsec: ")
+	p=ses_launch_number(edit dst:dst.as_mut_slice(),pos:p,n:as_u64(fraction))
+	p=ses_launch_write(edit dst:dst.as_mut_slice(),pos:p,text:b" })")
+	return ses_launch_finish_id(ses_launch_digest(seed:hash,bytes:dst.as_slice().take(as_u32(p))))
+
+@export_abi
+pub fn ses_launch_extension(pid, nanos: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=ses_launch_number(edit dst:,pos:0,n:as_u64(pid))
+	p=ses_launch_write(edit dst:,pos:p,text:b".")
+	return as_u32(ses_launch_number(edit dst:,pos:p,n:as_u64(nanos)))

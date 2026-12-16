@@ -1,0 +1,14 @@
+// A missing four-byte length must not be forgotten on the next read.
+// A short header or a trailing partial string is a malformed projection.
+pub fn test_plan_short_projection() -> bool:
+	var spans: Arena[PlanText]=arena_new(0)
+	if plan_semantics_spans(text: b"\x00", edit spans:): return false
+	if spans.len!=0: return false
+	if not plan_semantics_spans(text: b"\x00\x00\x00\x00", edit spans:): return false
+	if spans.len!=1: return false
+	var words: FixedArray[u32,1]=fixed_new()
+	let empty=words.as_slice().take(0)
+	var dst: FixedArray[u64,5]=fixed_new()
+	let header=b"\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00"
+	if plan_semantics_call(data: b"", text: header.take(18), bytes: b"", code: b"", derives: empty, owners: empty, resources: empty, args: empty, op: 0, id: 0, length: 0, edit dst: dst.as_mut_slice())!=PLAN_INVALID: return false
+	return plan_semantics_call(data: b"", text: header, bytes: b"", code: b"", derives: empty, owners: empty, resources: empty, args: empty, op: 0, id: 0, length: 0, edit dst: dst.as_mut_slice())==PLAN_INVALID

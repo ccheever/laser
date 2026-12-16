@@ -2,8 +2,8 @@ file	line	was	became	reason
 buffer.lsrk	149	>	>=	The earlier fresh > old arm already handled expansion. At equality the copy distance is zero. Every assignment rewrites its own byte in the same live range.
 buffer.lsrk	149	old>fresh	true	The only extra path is old == fresh because the first arm handles fresh > old. The extra loop copies each live byte onto itself without changing any cursor or the result.
 lib.lsrk	17	<	<=	vim_gutter returns 4 when d<3 and d+1 otherwise. At d=3 both give 4.
-lib.lsrk	24	<	<=	At row==top the next test, row-top>=rows-2, is 0>=rows-2 and false because rows>=4, so the function returns top, which equals row.
-lib.lsrk	34	>=	>	At v[0]==v[5] the assignment sets y to min(0, rows-3), which is 0, the value y already has.
+lib.lsrk	24	<	<=	At row==top the next test, row-top>=vim_text_rows(rows:), is 0>=1 or more and false, so the function returns top, which equals row.
+lib.lsrk	34	>=	>	At v[0]==v[5] the assignment sets y to min(0, vim_text_rows(rows: v[7])-1), which is 0, the value y already has.
 lib.lsrk	75	true	false	Every caller of vim_span discards its result with let _=.
 lib.lsrk	181	w.failed	false	The writer's failed flag never clears. Without this early exit the loop finishes writing nothing more and the check at line 184 returns 0. test_frame_exact_loan and test_frame_bounds refuse that check.
 lib.lsrk	250	<	<=	At x==10 the clamp assigns 10, the value x already has.
@@ -25,3 +25,4 @@ buffer.lsrk	339	12	11	At p == q nothing changes, so publishing (m[12] left at 1)
 buffer.lsrk	354	<	<=	At endrow == r the assignment stores the value endrow already has.
 buffer.lsrk	359	<	<=	At right == left the assignment stores the value right already has.
 buffer.lsrk	433	m[12]==2	false	With m[12] 2 the document is unchanged, so the recount gives the same m[1]. Only undo and redo with nothing to apply also clamp m[8] and m[9], and the adapter returns None there without reading them (Buffer::undo and redo).
+lib.lsrk	310	<=	<	At rows==3 the second return gives rows-2, which is 1, the same as the first.

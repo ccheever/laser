@@ -48,3 +48,30 @@ fn generate<'a>(
         _ => (1, name, v),
     }
 }
+
+use k::dev_publish;
+
+fn native_regression() -> Value {
+    let mut seed = 0x5e0da11u64;
+    let mut expected = BTreeMap::new();
+    let mut slots = vec![0; 9];
+    let mut replies = Vec::new();
+    let mut peak = 0;
+    for i in 0..200_000 {
+        let id = sample(&mut seed) % 50;
+        if sample(&mut seed) & 1 == 0 {
+            expected.insert(id, i);
+            publish(&mut slots, &mut replies, id, i);
+        } else {
+            assert_eq!(take(&mut slots, &mut replies, id), expected.remove(&id));
+        }
+        assert_eq!(replies.len(), expected.len());
+        assert_eq!(slots[0] as usize, replies.len());
+        peak = peak.max(replies.len());
+    }
+    for (id, reply) in expected {
+        assert_eq!(take(&mut slots, &mut replies, id), Some(reply));
+    }
+    assert!(replies.is_empty() && peak <= 50 && slots.len() <= 144);
+    json!({"ops":200_000,"peak_replies":peak,"live_after_drain":replies.len(),"map_words":slots.len()})
+}

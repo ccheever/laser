@@ -1,0 +1,15 @@
+Initial dependency extraction
+{"file":"shared/motion_style_core.lsrk","language":"k","roots":["motion_style_core.lsrk"],"omitted":[],"modules":2,"ok":false,"elapsed_ms":1536.078,"checks_deleted":173,"checks_total":588,"diagnostics":[{"file":"motion_slots.lsrk","code":"LSR0105","severity":"Error","line":168,"col":1,"span":[4541,4571],"message":"value function can fall through without returning a result","hint":null}]}
+
+Initial consumer examples
+{"ok":false,"passed":2,"failed":2,"pilot_fuel":5000000,"fuel_exhausted":0,"arms":["native-o3","native-asan-ubsan","pilot"],"failures":[{"test":"test_motion_style_rows","path":"shared/test_motion_style.lsrk","pilot":"Ok(0)","native-o3":"test_motion_style_rows 0 0","native-asan-ubsan":"test_motion_style_rows 0 0","o3_success":true,"checked_success":true},{"test":"test_motion_style_diagnostics","path":"shared/test_motion_style.lsrk","pilot":"Ok(0)","native-o3":"test_motion_style_diagnostics 0 0","native-asan-ubsan":"test_motion_style_diagnostics 0 0","o3_success":true,"checked_success":true}],"elapsed_ms":6104.919,"test_report_version":2,"entry_errors":0,"entries":[{"path":"shared/test_motion_style.lsrk","status":"complete","tests":[{"name":"test_motion_style_lower","status":"passed"},{"name":"test_motion_style_rows","status":"failed"},{"name":"test_motion_style_names","status":"passed"},{"name":"test_motion_style_diagnostics","status":"failed"}],"imported_tests":[],"fuel_exhausted":0,"error":null}]}
+
+Initial typed slot edit
+{"file":"shared/motion_slot_edits.lsrk","ok":false,"diagnostics":[{"code":"project","severity":"Error","message":"$LANE_ROOT/laser/examples/exact3/motion/shared/motion_slot_edits.lsrk: K line 19: [LSR0010] mixing operator precedence classes requires explicit parentheses `(...)`"}]}
+
+First stock capture link, diagnostic excerpt
+error[E0463]: can't find crate for `exact_motion`
+ --> oracle/contract_slots.rs:3:5
+  |
+3 | use stock::animation::{is_easing, Role, Slots};
+  |     ^^^^^ can't find crate

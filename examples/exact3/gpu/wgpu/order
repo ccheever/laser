@@ -4,8 +4,7 @@ convert.lsrk
 browser.lsrk
 window.lsrk
 vendor/device/types.lsrk
-vendor/base/006/text.lsrk
-types.lsrk
+vendor/base/007/text.lsrk
 execute.lsrk
 upload.lsrk
 lib.lsrk

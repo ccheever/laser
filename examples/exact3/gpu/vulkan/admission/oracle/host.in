@@ -1,0 +1,49 @@
+// Device construction is outside the oracle. These inert types supply
+// the fields read by the original validators, without opening a device.
+use std::rc::Rc;
+#[path="../src/slots.rs"] mod slots;
+#[path="../src/gv_queue.rs"] mod preflight;
+#[path="support/device_frames.rs"] mod device_frames;
+mod trace {
+    #[derive(Copy,Clone,PartialEq,Default)]
+    pub enum Seed { #[default] Clean, StalePipeline, StaleGroup, StaleVertices }
+    #[derive(Default)]
+    pub struct Trace { pub seed:Seed }
+}
+#[derive(Default)]
+struct Laps { product:std::cell::Cell<bool> }
+impl Laps { fn timing(&self)->bool {false} }
+#[derive(PartialEq,Default)]
+enum Path { #[default] Legacy, Core }
+#[derive(Default)]
+struct Profile {
+    full_draw_index:bool, transient_attachments:bool, vertex_binding:Path,
+    maintenance5:bool, robustness2:bool, independent_blend:bool,
+}
+impl ffi::Context { fn platform(&self)->Option<()>{None} }
+mod present {
+    use super::*;
+    pub struct Surface {pub size:Size,pub format:Format}
+}
+mod resources {
+    use super::*;
+    pub type Objects=BTreeMap<(u32,u32),Object>;
+    pub struct Shader {pub artifact:BakedVulkanShader,pub local_sizes:Vec<Option<[u32;3]>>}
+    pub struct Sample {pub compare:bool,pub linear:bool}
+    pub struct Pipeline {pub minimums:preflight::Minimums}
+    pub struct Allocation {pub size:u64}
+    pub enum Object {
+        ShaderModule(Shader), Sampler(Sample), Buffer(Allocation),
+        RenderPipeline(Pipeline), ComputePipeline(Pipeline),
+    }
+}
+trait Mode {}
+impl Mode for () {}
+struct GraphicsQueue<M:Mode> {
+    cx:ffi::Context,formats:preflight::Formats,surfaces:BTreeMap<u32,present::Surface>,
+    offscreen:BTreeMap<u32,Size>,objects:resources::Objects,
+    shaders:BTreeMap<ShaderKey,Rc<resources::Shader>>,table:ResourceTable, mode:M,
+}
+impl<M:Mode> GraphicsQueue<M>{
+    fn capabilities(&self)->Capabilities {self.table.capabilities}
+}

@@ -1,0 +1,45 @@
+from "publication.lsrk" import ClRegionReceipt, ClThunkReceipt, cl_publication_region, cl_publication_thunk
+
+@export_abi
+pub fn cl_publication_guard(op, value: u32) -> bool:
+  facets fuel
+  var args: FixedArray[u32,3]=fixed_new()
+  if op>=3: return false
+  args[op]=value
+  let job=cl_publication_region(generation: 0, builder: args[0], kind: args[1], origin: false, sites: false, route: false)
+  var rows: Arena[ClThunkReceipt]=arena_new(0)
+  var cache: FixedArray[u32,2]=fixed_new()
+  var stack: FixedArray[u32,5]=fixed_new()
+  var state: FixedArray[u32,4]=fixed_new()
+  var types: FixedArray[u32,1]=fixed_new()
+  let item=ClThunkReceipt(generation: 0, builder: 0, thunk: 0, derive: 0, ty: 0, body: 0, site: 0)
+  let status=cl_publication_thunk(edit rows:, edit cache: cache.as_mut_slice(), edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), edit types: types.as_mut_slice(), generation: 0, builder: args[2], op: 0, arm: 0, instance: 0, item:)
+  return job.action==1 and status==3
+
+@export_abi
+pub fn cl_publication_capacity() -> bool:
+  facets fuel
+  var rows: Arena[ClThunkReceipt]=arena_new(0)
+  var cache: FixedArray[u32,2]=fixed_new()
+  var stack: FixedArray[u32,5]=fixed_new()
+  var state: FixedArray[u32,4]=fixed_new()
+  var short: FixedArray[u32,3]=fixed_new()
+  var types: FixedArray[u32,1]=fixed_new()
+  let none: u32=4294967295
+  let stale=ClThunkReceipt(generation: 2, builder: 8, thunk: 0, derive: 20, ty: 3, body: 2, site: none)
+  if cl_publication_thunk(edit rows:, edit cache: cache.as_mut_slice(), edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), edit types: types.as_mut_slice(), generation: 1, builder: 8, op: 0, arm: 1, instance: 2, item: stale)!=5: return false
+  if stack[0]!=0 or cache[0]!=0: return false
+  for i in 0..<6:
+    var item=ClThunkReceipt(generation: 1, builder: 8, thunk: 0, derive: 42, ty: 3, body: 2, site: none)
+    var op: u32=1
+    if i==0: op=0
+    if i==1: item.derive=none
+    if i==2: item.ty=none
+    if i==3: item.body=none
+    if i==5: op=2
+    if cl_publication_thunk(edit rows:, edit cache: cache.as_mut_slice(), edit stack: stack.as_mut_slice(), edit state: short.as_mut_slice(), edit types: types.as_mut_slice(), generation: 1, builder: 8, op:, arm: 1, instance: 2, item:)!=2: return false
+    let status=cl_publication_thunk(edit rows:, edit cache: cache.as_mut_slice(), edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), edit types: types.as_mut_slice(), generation: 1, builder: 8, op:, arm: 1, instance: 2, item:)
+    let expected=b"\x03\x05\x05\x05\x02\x00"
+    if status!=as_u32(expected[i]) or rows.len!=0 or state[2]!=0: return false
+    if i<5 and (stack[0]!=1 or cache[0]!=none): return false
+  return stack[0]==0 and cache[0]==0

@@ -1,0 +1,81 @@
+from "policy.lsrk" import ts_build, ts_collected, ts_tools, ts_schedule, ts_add, ts_small, ts_mode, ts_spec
+
+fn ts_send(edit job:Slice[u64],ok:bool,name:Slice[u8])->u32:
+  return ts_collected(edit job:,ok:,more:name.len>0,name:,bytes:72)
+
+fn test_collected()->bool:
+  facets no_gc, fuel
+  for failure in 0..<9:
+    var job:FixedArray[u64,4]=fixed_new()
+    var op=ts_send(edit job:job.as_mut_slice(),ok:true,name:b"")
+    var steps:u32=0
+    while op<10:
+      if op==0 or steps>=12: return false
+      steps+=1
+      if job[0]!=as_u64(op): return false
+      if op==3 and job[1]==0:
+        op=ts_send(edit job:job.as_mut_slice(),ok:failure!=3,name:b"dir/helper.ts")
+      else:
+        op=ts_send(edit job:job.as_mut_slice(),ok:op!=failure,name:b"")
+    if failure==0:
+      if op!=10 or job[1]!=1 or job[2]!=72 or steps!=10: return false
+    else:
+      if op!=12: return false
+  var refused:FixedArray[u64,4]=fixed_new()
+  refused[0]=3
+  if ts_send(edit job:refused.as_mut_slice(),ok:true,name:b"../app.ts")!=9: return false
+  return ts_send(edit job:refused.as_mut_slice(),ok:false,name:b"")==11
+
+fn test_limits()->bool:
+  if ts_add(bytes:0xffffffffffffffff,more:1)!=0xffffffffffffffff: return false
+  if ts_add(bytes:0xfffffffffffffff0,more:14)!=0xfffffffffffffffe: return false
+  if not ts_small(bytes:131072,decl:0,harness:0,expands:false): return false
+  if ts_small(bytes:131073,decl:0,harness:0,expands:false): return false
+  if ts_small(bytes:131070,decl:3,harness:0,expands:false): return false
+  if ts_small(bytes:131070,decl:2,harness:1,expands:false): return false
+  if not ts_small(bytes:131070,decl:1,harness:1,expands:false): return false
+  if ts_small(bytes:0,decl:0,harness:0,expands:true): return false
+  if ts_schedule(small:true,workers:4,procs:false,gc:false,memory:false)!=2: return false
+  if ts_schedule(small:true,workers:5,procs:false,gc:false,memory:false)!=3: return false
+  if ts_schedule(small:true,workers:5,procs:false,gc:true,memory:false)!=1: return false
+  if ts_schedule(small:true,workers:5,procs:true,gc:false,memory:true)!=0: return false
+  if ts_schedule(small:false,workers:5,procs:false,gc:false,memory:false)!=0: return false
+  if ts_mode(dev:false,skip:true)!= -1 or ts_mode(dev:false,skip:false)!=0: return false
+  return ts_mode(dev:true,skip:true)==2 and ts_mode(dev:true,skip:false)==1
+
+fn test_resolution()->bool:
+  if ts_tools(op:0,found:false)!=1: return false
+  if ts_tools(op:1,found:false)!=2 or ts_tools(op:1,found:true)!=6: return false
+  if ts_tools(op:2,found:false)!=3 or ts_tools(op:2,found:true)!=5: return false
+  if ts_tools(op:3,found:false)!=4 or ts_tools(op:3,found:true)!=6: return false
+  if ts_tools(op:4,found:false)!=10 or ts_tools(op:4,found:true)!=6: return false
+  if ts_tools(op:5,found:false)!=3 or ts_tools(op:5,found:true)!=6: return false
+  if ts_tools(op:6,found:false)!=11 or ts_tools(op:6,found:true)!=7: return false
+  if ts_tools(op:7,found:false)!=8 or ts_tools(op:7,found:true)!=9: return false
+  if ts_tools(op:8,found:false)!=12 or ts_tools(op:8,found:true)!=9: return false
+  if ts_tools(op:9,found:true)!=9: return false
+  if ts_spec(b"")!=0 or ts_spec(b"/root")!=0 or ts_spec(b"node:")!=0: return false
+  if ts_spec(b"exact:x")!=0 or ts_spec(b"data:")!=0 or ts_spec(b"http:")!=0 or ts_spec(b"https:")!=0: return false
+  if ts_spec(b"local/n")!=1 or ts_spec(b".")!=2 or ts_spec(b"#")!=3 or ts_spec(b"bare")!=4: return false
+  return true
+
+fn test_build_requests()->bool:
+  facets no_gc, fuel
+  for flags in 0..<8:
+    let hoisted=(flags&1)!=0
+    let local=(flags&2)!=0
+    let skip=(flags&4)!=0
+    for op in 0..<17:
+      var want=op+1
+      if op==0 and hoisted: want=2
+      if op==1: want=3
+      if op==7 and not local: want=9
+      if op==10 and skip: want=12
+      if op==13 or op==14: want=op+2
+      if op>=15: want=op
+      if ts_build(op:,ok:true,hoisted:,local:,skip:)!=want: return false
+      if op>=1 and op<=12:
+        want=14
+        if op<=2: want=16
+      if ts_build(op:,ok:false,hoisted:,local:,skip:)!=want: return false
+  return true

@@ -29,3 +29,19 @@ pub fn gc_resource_reason(status: u32, write: bool, edit text: Slice[u8]) -> GcR
 	else:
 		p=gd_copy(edit dst: text, at: p, src: b"` is immutable; change the content the game is built with, not the running world")
 	return GcResourceReason(split:, written: p)
+
+// A missing list is different from an empty slot. The native diagnostic
+// uses the Rust type name. Data.shown omits it in release Wasm. Check
+// room before copying or adding the variable length to the prefix.
+@export_abi
+pub fn gc_resource_unlisted(name: Slice[u8], delivery: bool, edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let suffix=b"` belongs to a list this game does not register; add its crate's `list()` to the game's registration"
+	let fixed=1+suffix.len
+	if text.len<fixed: return 0
+	if not delivery and name.len>text.len-fixed: return 0
+	text[0]=96
+	var at: u32=1
+	if not delivery:
+		at=gd_copy(edit dst: text, at:, src: name)
+	return gd_copy(edit dst: text, at:, src: suffix)

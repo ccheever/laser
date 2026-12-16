@@ -1,0 +1,181 @@
+// The ABI and the merge share this row. Label bytes stay in the input.
+pub record AndroidTarget:
+	x:u32
+	y:u32
+	series:u32
+	point:u32
+	start:u32
+	length:u32
+
+// Order signed zeros as f32::total_cmp does.
+fn and_key(bits:u32) -> u32:
+	if (bits&0x80000000)!=0: return ~bits
+	return bits|0x80000000
+
+fn and_line(s:Slice[u8], start,end:u32, edit row:Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var pos=start
+	var field:u32=0
+	var value:FixedArray[u64,1]=fixed_new()
+	for j in start..<end:
+		if s[j]!=124: continue
+		let part=s.tail(pos).take(j-pos)
+		if field<2:
+			let f=base_read_decimal(s:part,single:true)
+			if f.status!=0 or (f.bits&0x7fffffff)>=0x7f800000: return false
+			row[field]=as_u32(f.bits)
+		else:
+			if base_integer(s:part,is_signed:false,edit dst:value.as_mut_slice())!=0: return false
+			if value[0]>4294967295: return false
+			row[field]=as_u32(value[0])
+		pos=j+1
+		field+=1
+		if field==4:
+			row[4]=pos
+			row[5]=end-pos
+			return true
+	return false
+
+// Stable bottom-up merge, left wins ties. Copy only complete rows.
+fn and_merge(edit src:Slice[AndroidTarget],edit dst:Arena[AndroidTarget],n,width:u32) -> unit:
+	requires n<=src.len and n<=dst.len and width<=n
+	facets no_gc, fuel
+	var first:u32=0
+	var mid:u32=0
+	var last:u32=0
+	var a:u32=0
+	var b:u32=0
+	for j in 0..<n:
+		if j==last:
+			first=j
+			mid=first+width
+			if mid>n: mid=n
+			last=mid+width
+			if last>n: last=n
+			a=first
+			b=mid
+		var left=b==last
+		if not left and a<mid:
+			let x=and_key(src[a].x)
+			let y=and_key(src[b].x)
+			left=x<y or (x==y and src[a].point<=src[b].point)
+		var idx=b
+		if left:
+			idx=a
+			a+=1
+		else: b+=1
+		dst[j]=src[idx]
+	return
+
+// A valid line is at least eight bytes, even with an empty label.
+// Count candidate lines before requesting host projection space.
+@export_abi
+pub fn and_target_slots(s:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var start:u32=0
+	var count:u32=0
+	for i in 0..<s.len:
+		if s[i]==10:
+			if i-start>=8: count+=1
+			start=i+1
+	if s.len-start>=8: count+=1
+	return count
+
+fn and_collect(s:Slice[u8],edit rows:Slice[AndroidTarget],edit scratch:Arena[AndroidTarget]) -> u32:
+	facets no_gc, fuel
+	if base_validate(s)!=as_u64(s.len): return 4294967294
+	var n:u32=0
+	var start:u32=0
+	var row:FixedArray[u32,6]=fixed_new()
+	for i in 0..<s.len:
+		if s[i]!=10 and i+1!=s.len: continue
+		var end=i+1
+		if s[i]==10:
+			end=i
+			if end>start and s[end-1]==13: end=end-1
+		if and_line(s:,start:,end:,edit row:row.as_mut_slice()):
+			if n>=rows.len: return 4294967295
+			let item=AndroidTarget(x:row[0],y:row[1],series:row[2],point:row[3],start:row[4],length:row[5])
+			if not scratch.push(item): return 4294967295
+			rows[n]=item
+			n+=1
+		start=i+1
+	// Each accepted line consumes at least eight bytes. Doubling the last
+	// width and computing the two run ends stay inside u32 even at capacity.
+	var width:u32=1
+	for pass in 0..<32:
+		if width>=n: break
+		let _=and_merge(edit src:rows,edit dst:scratch,n:,width:)
+		for i in 0..<n: rows[i]=scratch.at(i)
+		width=width*2
+	return n
+
+@export_abi
+pub fn and_targets(s:Slice[u8],edit rows:Slice[AndroidTarget]) -> u32:
+	facets no_gc, fuel
+	var scratch:Arena[AndroidTarget]=arena_new(0)
+	return and_collect(s:,edit rows:,edit scratch:)
+
+@export_abi
+pub fn and_paint(tag,light,night:u32,dark:bool) -> u64:
+	if tag==0: return 0
+	var color=light
+	if dark: color=night
+	if tag==1:
+		color=0x111827ff
+		if dark: color=0xffffffff
+	if tag==4:
+		color=0x2563ebff
+		if dark: color=0x60a5faff
+	return 4294967296|as_u64(color)
+
+@export_abi
+pub fn and_gradient(top,bottom:u32) -> bool:
+	return top!=0 or bottom!=0
+
+// Read the validated vector tape once. Each descriptor refers to the
+// geometry in the corresponding node, which the caller already owns.
+// Stride six = kind, node, opacity or width, presence, fill, stroke.
+@export_abi
+pub fn and_draw(t:Slice[u32],top,bottom:u32,dark:bool,edit ops:Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var n:u32=0
+	if and_gradient(top:,bottom:):
+		if ops.len<6: return 4294967295
+		ops[0]=2
+		ops[4]=top
+		ops[5]=bottom
+		n=1
+	var p:u32=4
+	if (t[0]&1)!=0: p+=4
+	if (t[0]&4)!=0: p+=t[p]+1
+	for i in 0..<t[2]:
+		if n>=ops.len/6: return 4294967295
+		let q=n*6
+		n+=1
+		ops[q+1]=i
+		let kind=t[p+1]
+		p+=3+t[p+2]*6
+		ops[q]=0
+		ops[q+2]=t[p]
+		p+=1
+		if kind==0: continue
+		ops[q]=1
+		let fill=and_paint(tag:t[p],light:t[p+1],night:t[p+2],dark:)
+		let stroke=and_paint(tag:t[p+5],light:t[p+6],night:t[p+7],dark:)
+		ops[q+2]=t[p+8]
+		ops[q+3]=as_u32(fill>>32)|(as_u32(stroke>>32)<<1)
+		ops[q+4]=as_u32(fill)
+		ops[q+5]=as_u32(stroke)
+		p+=15+t[p+12]
+		if kind==2: p+=4
+		else if kind==3: p+=6
+		else:
+			let count=t[p]
+			p+=1
+			for j in 0..<count:
+				let verb=t[p]
+				p+=1
+				if verb==2: p+=6
+				else if verb!=3: p+=2
+	return n

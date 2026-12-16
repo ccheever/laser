@@ -25,3 +25,10 @@ Rows are relative to `game/physics/3d/src/`. Counts use the pinned Rust file len
 | `game/spatial` | `Aabb` | Loan typed bounds for scene tree, source index and changed path visitors. Existing scalar bound operations remain vendored. | `broadphase.rs`, `ccd.rs`, `geometry/mesh_window.rs`, `geometry/query_shapes.rs`, `mesh_windows.rs`, `source_geometry.rs`, `tree.rs` | 2,700 |
 
 The Body projection accepts World loans as external inputs. The owner supplies generic component defaults. The numeric rigid default comes from `vendor/game/physics/core/schema.lsrk`. Foreign record declarations stay with the corresponding provider.
+
+The December 16 sync includes the provider's plain Owed codec,
+checkpoint copy and migration predicate in
+`vendor/game/physics/core/owed.lsrk`. The SavedPairs request still
+covers live root settlement and retry. The data provider's
+`shared/shapes.lsrk` describes schema nodes. The separate request
+for reference-counted mesh handles remains open.

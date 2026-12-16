@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+playback/engine_clock.lsrk	61	1	==	!=	refused	2	return not bound and base_compare(a: name, b: other)==0
+playback/engine_clock.lsrk	91	1	true	false	SURVIVED	2	if rows.len==0: return true
+shared/clock_rows.lsrk	44	1	and	or	SURVIVED	2	requires at<=stop and stop<=text.len
+shared/clock_rows.lsrk	46	1	>=	>	refused	2	if i>=name.len: return -1

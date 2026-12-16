@@ -1,4 +1,4 @@
 file	line	was	became	reason
 labels.lsrk	60	<	<=	The tie compares equal UTF-8 bytes of equal length. Only the copied bytes and their length escape, so selecting the later identical label is unobservable.
 observe.lsrk	27	<	<=	On a hit the loop breaks before the extra iteration. On a miss slice_end at seen.len returns zero and the immediate false equals the subsequent not-found result.
-toml.lsrk	127	<	<=	The snapshot reader always adds the root event before returning success, even for empty input. The count is at least 13 words or a negative error and can never be zero.
+toml.lsrk	127	<	<=	The snapshot reader always adds the root event before returning success, even for empty input. The count is at least 16 words or a negative error and can never be zero.

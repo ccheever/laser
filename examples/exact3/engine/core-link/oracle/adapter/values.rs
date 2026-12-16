@@ -32,20 +32,21 @@ pub(crate) fn tracks(css: &str) -> Option<Vec<Track>> {
     if n == u32::MAX {
         return None;
     }
-    Some(
-        rows[..5 * n as usize]
-            .chunks_exact(5)
-            .map(|r| {
-                let lo = breadth(r[1], r[2]);
-                let hi = (r[3] != 10).then(|| breadth(r[3], r[4]));
-                match r[0] {
-                    0 => Track::Size(lo),
-                    1 => Track::MinMax(lo, hi.unwrap()),
-                    2 => Track::AutoFill(lo, hi),
-                    3 => Track::AutoFit(lo, hi),
-                    _ => unreachable!(),
-                }
-            })
-            .collect(),
-    )
+    Some(decode_tracks(&rows[..5 * n as usize]))
+}
+
+pub(crate) fn decode_tracks(rows: &[u32]) -> Vec<Track> {
+    rows.chunks_exact(5)
+        .map(|r| {
+            let lo = breadth(r[1], r[2]);
+            let hi = (r[3] != 10).then(|| breadth(r[3], r[4]));
+            match r[0] {
+                0 => Track::Size(lo),
+                1 => Track::MinMax(lo, hi.unwrap()),
+                2 => Track::AutoFill(lo, hi),
+                3 => Track::AutoFit(lo, hi),
+                _ => unreachable!(),
+            }
+        })
+        .collect()
 }

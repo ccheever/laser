@@ -37,3 +37,23 @@ if cap>desired: cap=desired	if false: cap=desired
 if cap>s[SES_AR_CAP]: ses_archive_expand	if true: ses_archive_expand
 if cap>s[SES_AR_CAP]: ses_archive_expand	if cap>=s[SES_AR_CAP]: ses_archive_expand
 if i==2: return st_field(edit key:, name: b"refused_at_door", child: 0)	if true: return st_field(edit key:, name: b"refused_at_door", child: 0)
+if s[SES_AR_PENDING]!=0: displaced.sequence=s[SES_AR_SEQ]	if s[SES_AR_PENDING]!=0: displaced.sequence=0
+let payload=ses_borrow_lookup(cell:, generation:)	let payload=ses_borrow_lookup(cell:, generation: cell.generation)
+return ses_borrow_retire(edit cell:, generation:)	return ses_borrow_retire(edit cell:, generation: generation+1)
+if length-first<size: size=length-first	if false: size=length-first
+first: at-offset, page: as_u32(address>>32)	first: at, page: as_u32(address>>32)
+dst[n+1]=entry.sequence	dst[n+1]=0
+directory==0 or h.directory!=0	directory==0 or h.directory==0
+epoch: req[1], op: SES_AR_DROP_DIR)	epoch: req[1], op: SES_AR_END)
+if s[SES_AR_PENDING]!=0: displaced.sequence=s[SES_AR_SEQ]	if true: displaced.sequence=s[SES_AR_SEQ]
+if path.size==0: return 0	if false: return 0
+s[SES_AR_SERIAL]=s[SES_AR_SERIAL]+%1	s[SES_AR_SERIAL]=s[SES_AR_SERIAL]+1
+if s[SES_AR_EXACT]==0 or ses_archive_contains(bits: s, base: SES_ARCHIVE_SEGMENTS+index*256, words: 256, h:):	if false:
+rows[i*5+3]+=base	rows[i*5+3]+=0
+if end==0: return -3	if end==0: return -2
+if cell.generation==0: cell=ses_borrow_empty()	if false: cell=ses_borrow_empty()
+if count>0xffffffff: return false	if count>=0xffffffff: return false
+if as_u64(index)!=s[SES_AR_ACTIVE]:	if true:
+let lost=ses_archive_lost(edit s:, disable: false)	let lost=ses_archive_lost(edit s:, disable: true)
+if req.len<7 or not ses_archive_live(s): return SES_AR_BAD	if req.len<7 and not ses_archive_live(s): return SES_AR_BAD
+if dst.len<48: return false	if false: return false

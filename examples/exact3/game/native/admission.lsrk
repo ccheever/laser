@@ -1,0 +1,11 @@
+// Validate the entire key prefix before inspecting the build pin.
+// The shared decoder's offset is the exact start of the signed manifest.
+// Zero accepts, otherwise return the byte count of the public diagnostic.
+@export_abi
+pub fn gn_admit_bundle(bundle,pin: Slice[u8],present: bool,edit dst: Slice[u8]) -> u64:
+	let at=rc_bundle_end(bundle)
+	if at==0: return gn_message(a: b"malformed shader key table; fix: rebuild the game's shader bundle",b: b"",c: b"",d: b"",e: b"",edit dst:)
+	let status=gn_wharf_pin(manifest: bundle.tail(at),pin:,present:)
+	if status==0: return 0
+	if status==1: return gn_message(a: b"Wharf has no Metal manifest pin; fix: build with EXACT_WHARF_METAL_MANIFEST_SHA256 from the validated Wharf bake",b: b"",c: b"",d: b"",e: b"",edit dst:)
+	return gn_message(a: b"Metal manifest differs from this build's pin; fix: supply the manifest from Wharf's validated shader bake",b: b"",c: b"",d: b"",e: b"",edit dst:)

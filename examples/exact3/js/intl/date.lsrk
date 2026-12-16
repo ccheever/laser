@@ -1,5 +1,192 @@
-// Flags store date and time as 0 (absent) or 1..4 (full through
-// short), with bit 6 when the field set includes a specific short zone.
+// Load one payload as ICU's provider serves it. A miss records in
+// plan[0] the marker hash (bits 0..31), the class (32..35: 1 bad
+// payload, 2 no marker, 3 no entry, 4 conflicting names, 5 field
+// length, 6 inconsistent zone data, 7 legacy zone periods), the
+// field (36..48, kind<<5 | length) with bit 49 when names were
+// loading, and for a conflict the earlier field (50..62).
+fn intl_need(src: Slice[u8], index: Slice[u32], hash: u32, locale, attr: Slice[u8], field: u32, edit plan: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var resolved: FixedArray[u8, 64]=fixed_new()
+	var meta: FixedArray[u64, 4]=fixed_new()
+	let status=intl_load(src:, index:, hash:, locale:, attr:, prefix: false, priority: 0, edit resolved: resolved.as_mut_slice(), edit meta: meta.as_mut_slice())
+	if status==0: return meta[0]|(meta[1]<<32)
+	var class: u64=3
+	if status==1: class=2
+	plan[0]=as_u64(hash)|(class<<32)|(as_u64(field)<<36)
+	return 0
+
+// Load a payload and run ICU's deserializer checks on it.
+fn intl_need_valid(src: Slice[u8], index: Slice[u32], hash: u32, locale: Slice[u8], slot, field: u32, edit plan: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let span=intl_need(src:, index:, hash:, locale:, attr: b"", field:, edit plan:)
+	if span==0: return false
+	return intl_need_checked(src:, span:, slot:, hash:, field:, edit plan:)
+
+// A loaded pattern payload that fails ICU's deserializer.
+fn intl_need_checked(src: Slice[u8], span: u64, slot, hash, field: u32, edit plan: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if span==0: return false
+	if intl_checked(src:, span:, slot:): return true
+	plan[0]=as_u64(hash)|(as_u64(1)<<32)|(as_u64(field)<<36)
+	return false
+
+// Name data attributes: numeric "1", abbreviated "3", narrow "4",
+// wide "5", short "6", with "s" for standalone. Lengths 1..3 of
+// era, weekday (format) and day period names are abbreviated.
+fn intl_name_attr(width: u32, numeric_abbr, standalone: bool, edit attr: Slice[u8]) -> u32:
+	var w=width
+	if numeric_abbr and w<3: w=3
+	attr[0]=49
+	if w==3: attr[0]=51
+	if w==4: attr[0]=53
+	if w==5: attr[0]=52
+	if w==6: attr[0]=54
+	if standalone:
+		attr[1]=115
+		return 2
+	return 1
+
+// A names storage keeps the first attribute it loads. The same one
+// again is free; another one conflicts (status false).
+fn intl_names_load(src: Slice[u8], index: Slice[u32], hash: u32, locale, attr: Slice[u8], store, field: u32, edit loaded: Slice[u32], edit plan: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var code=as_u32(attr[0])
+	if attr.len>1: code=code|(as_u32(attr[1])<<8)
+	if loaded[store]!=0:
+		if (loaded[store]&65535)==code: return true
+		plan[0]=(as_u64(4)<<32)|(as_u64(field)<<36)|(as_u64(loaded[store]>>16)<<50)
+		return false
+	let span=intl_need(src:, index:, hash:, locale:, attr:, field: field|8192, edit plan:)
+	if span==0: return false
+	// Year 18, month 17, weekday and day period names 19.
+	var slot: u32=19
+	if store==0: slot=18
+	if store==1: slot=17
+	if not intl_need_checked(src:, span:, slot:, hash:, field: field|8192, edit plan:): return false
+	loaded[store]=code|(field<<16)
+	// Formatting reads the names this pattern loaded.
+	if store==0: plan[11]=span
+	if store==1: plan[7]=span
+	if store==2: plan[9]=span
+	if store==3: plan[10]=span
+	return true
+
+fn intl_marker_checksum(src: Slice[u8], index: Slice[u32], hash: u32) -> u64:
+	facets no_gc, fuel
+	let at=intl_find(src:, index:, hash:)
+	if at==INTL_NONE: return 0
+	var c=IntlCursor(at:, err: 0)
+	let m=intl_marker(src:, edit c:)
+	if (m.flags&1)==0: return 0
+	return m.checksum|(as_u64(1)<<63)
+
+// load_for_pattern over the Variant1 items of one pattern payload.
+// The last numeric field is kept in loaded[4].
+fn intl_items_load(src: Slice[u8], index: Slice[u32], data: Slice[u8], length: u32, locale: Slice[u8], cal: u32, edit loaded: Slice[u32], edit plan: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let span=intl_date_items(data:, length:, variant: 2)
+	let start=as_u32(span)
+	let stop=as_u32(span>>32)
+	if span==0 or start>=stop: return true
+	var attr: FixedArray[u8, 2]=fixed_new()
+	var at=start
+	while at+3<=stop:
+		let lead=data[at]
+		let kind=as_u32(data[at+1])
+		let width=as_u32(data[at+2])
+		at+=3
+		if lead<128: continue
+		let field=(kind<<5)|width
+		let sym=kind>>4
+		let sub=kind&15
+		if not intl_field_load(src:, index:, kind:, width:, sym:, sub:, field:, locale:, cal:, edit attr: attr.as_mut_slice(), edit loaded:, edit plan:): return false
+	return true
+
+// ICU's compatibility provider answers a missing TimezonePeriodsV1
+// marker by loading the legacy TimezoneMetazonePeriodsV1 (3335986179)
+// and converting it. K does not convert the legacy payload; it
+// refuses a provider that carries it (class 7).
+fn intl_periods_load(src: Slice[u8], index: Slice[u32], edit plan: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let field: u32=8192|(160<<5)|1
+	if intl_find(src:, index:, hash: 2837357674)==INTL_NONE:
+		var class: u64=2
+		if intl_find(src:, index:, hash: 3335986179)!=INTL_NONE: class=7
+		plan[0]=as_u64(3335986179)|(class<<32)|(as_u64(field)<<36)
+		return false
+	return intl_need_valid(src:, index:, hash: 2837357674, locale: b"und", slot: 14, field:, edit plan:)
+
+fn intl_field_load(src: Slice[u8], index: Slice[u32], kind, width, sym, sub, field: u32, locale: Slice[u8], cal: u32, edit attr: Slice[u8], edit loaded: Slice[u32], edit plan: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	let year_hash=INTL_CAL_IDS.read_u32_le(cal*12)
+	let month_hash=INTL_CAL_IDS.read_u32_le(cal*12+4)
+	let text=width>=1 and width<=5
+	if kind==0 and text:
+		let n=intl_name_attr(width:, numeric_abbr: true, standalone: false, edit attr:)
+		return intl_names_load(src:, index:, hash: year_hash, locale:, attr: attr.take(n), store: 0, field:, edit loaded:, edit plan:)
+	if kind==17 and text:
+		loaded[4]=field
+		let n=intl_name_attr(width:, numeric_abbr: true, standalone: false, edit attr:)
+		return intl_names_load(src:, index:, hash: year_hash, locale:, attr: attr.take(n), store: 0, field:, edit loaded:, edit plan:)
+	if (kind==32 or kind==33) and width>=3 and width<=5:
+		let n=intl_name_attr(width:, numeric_abbr: false, standalone: kind==33, edit attr:)
+		return intl_names_load(src:, index:, hash: month_hash, locale:, attr: attr.take(n), store: 1, field:, edit loaded:, edit plan:)
+	if (kind==81 or kind==82) and (width==1 or width==2):
+		plan[0]=(as_u64(5)<<32)|(as_u64(field)<<36)
+		return false
+	if sym==5 and sub<=2 and width>=1 and width<=6:
+		let n=intl_name_attr(width:, numeric_abbr: sub!=2, standalone: sub==2, edit attr:)
+		if n==1 and attr[0]==49: return intl_unsupported(field:, edit plan:)
+		return intl_names_load(src:, index:, hash: 716986508, locale:, attr: attr.take(n), store: 2, field:, edit loaded:, edit plan:)
+	if sym==6 and sub<=2 and text:
+		let n=intl_name_attr(width:, numeric_abbr: true, standalone: false, edit attr:)
+		return intl_names_load(src:, index:, hash: 488133578, locale:, attr: attr.take(n), store: 3, field:, edit loaded:, edit plan:)
+	if kind==160 and width>=1 and width<=3:
+		if loaded[5]==0:
+			if not intl_need_valid(src:, index:, hash: 2664600597, locale:, slot: 13, field: 8192|(161<<5)|4, edit plan:): return false
+			if not intl_need_valid(src:, index:, hash: 1459203765, locale:, slot: 15, field: 8192|(160<<5)|1, edit plan:): return false
+			if not intl_periods_load(src:, index:, edit plan:): return false
+			let names=intl_marker_checksum(src:, index:, hash: 1459203765)
+			let periods=intl_marker_checksum(src:, index:, hash: 2837357674)
+			if names!=0 and periods!=0 and names!=periods:
+				plan[0]=as_u64(1459203765)|(as_u64(6)<<32)|(as_u64(8192|(160<<5)|1)<<36)
+				return false
+			loaded[5]=1
+		loaded[4]=field
+		return true
+	if kind==161 and (width==1 or width==4):
+		if loaded[6]==0:
+			if not intl_need_valid(src:, index:, hash: 2664600597, locale:, slot: 13, field: 8192|(161<<5)|4, edit plan:): return false
+			loaded[6]=1
+		loaded[4]=field
+		return true
+	if (kind==164 or kind==165) and text: return true
+	if width>=17: return true
+	if kind==16 or kind==19:
+		loaded[4]=field
+		return true
+	if kind==18: return true
+	if (kind==32 or kind==33) and (width==1 or width==2):
+		let n=intl_name_attr(width: 1, numeric_abbr: false, standalone: kind==33, edit attr:)
+		if not intl_names_load(src:, index:, hash: month_hash, locale:, attr: attr.take(n), store: 1, field:, edit loaded:, edit plan:): return false
+		loaded[4]=field
+		return true
+	let numeric=(kind==64 and width<=2) or (kind==65 and width<=3) or ((kind==66 or kind==67) and width==1) or (sym==7 and sub<=2 and width<=2) or (kind==128 and width<=2) or (kind==144 and width<=2) or kind==145 or (sym==11 and width<=2)
+	if numeric and width>=1:
+		loaded[4]=field
+		return true
+	return intl_unsupported(field:, edit plan:)
+
+fn intl_unsupported(field: u32, edit plan: Slice[u64]) -> bool:
+	plan[0]=(as_u64(5)<<32)|(as_u64(field)<<36)
+	return false
+
+// DateTimeFormatter construction in ICU's order: the calendar's own
+// data, the glue pattern for a composite, the date pattern, the time
+// pattern (an explicit hour cycle falls back on a missing entry), the
+// names each Variant1 pattern field needs, then the decimal formatter
+// for the last numeric field. Flags store date and time as 0 (absent)
+// or 1..4 (full through short), with bit 6 for a specific short zone.
 fn intl_date_plan(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], opts: u32, edit plan: Slice[u64]) -> bool:
 	facets no_gc, fuel
 	var d=opts&7
@@ -7,55 +194,19 @@ fn intl_date_plan(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], opts
 	let z=(opts&64)!=0
 	if d>4 or t>4 or opts>100: return false
 	if d==0 and t==0: d=3
-	if not intl_num_data(src:, index:, locale:, nu:, edit plan:): return false
-	if d!=0:
-		var cal=as_u32(plan[1]>>40)&255
-		if cal==12: cal=5
-		if cal>=13: cal=8
-		let year_hash=INTL_CAL_IDS.read_u32_le(cal*12)
-		let month_hash=INTL_CAL_IDS.read_u32_le(cal*12+4)
-		let date_hash=INTL_CAL_IDS.read_u32_le(cal*12+8)
-		let attr: Slice[u8]=b"ym0de"
-		var size: u32=4
-		if d==1 and t==0: size=5
-		plan[2]=intl_range(src:, index:, hash: date_hash, locale:, attr: attr.take(size))
-		if not intl_checked(src:, span: plan[2], slot: 11):
-			plan[0]=as_u64(date_hash)
-			return false
-		plan[7]=intl_range(src:, index:, hash: month_hash, locale:, attr: b"5")
-		plan[8]=intl_range(src:, index:, hash: month_hash, locale:, attr: b"3")
-		plan[9]=intl_range(src:, index:, hash: 716986508, locale:, attr: b"5")
-		let dates=src.tail(as_u32(plan[2])).take(as_u32(plan[2]>>32))
-		if (cal==2 or cal==4 or cal==6) and intl_era_width(data: dates, d:, numeric: true)==1:
-			plan[7]=intl_range(src:, index:, hash: month_hash, locale:, attr: b"1")
-		let widths: Slice[u8]=b"345"
-		let width=intl_era_width(data: dates, d:, numeric: false)
-		plan[11]=intl_range(src:, index:, hash: year_hash, locale:, attr: widths.tail(width-3).take(1))
-	if t==0: return true
-	let cycle=plan[5]
-	if cycle==0:
-		plan[5]=intl_range(src:, index:, hash: 167739116, locale:, attr: b"j")
-	else:
-		let attrs: Slice[u8]=b"h0"
-		var size: u32=1
-		if cycle==23: size=2
-		plan[5]=intl_range(src:, index:, hash: 167739116, locale:, attr: attrs.take(size))
-	if not intl_checked(src:, span: plan[5], slot: 11):
-		plan[0]=167739116
-		return false
-	plan[10]=intl_range(src:, index:, hash: 488133578, locale:, attr: b"3")
-	if z:
-		plan[12]=intl_range(src:, index:, hash: 1459203765, locale:, attr: b"")
-		plan[13]=intl_range(src:, index:, hash: 2664600597, locale:, attr: b"")
-		plan[14]=intl_range(src:, index:, hash: 2837357674, locale:, attr: b"")
-		plan[15]=intl_range(src:, index:, hash: 3297959133, locale:, attr: b"")
-		for j in 12..<16:
-			if plan[j]==0: return false
-	if d!=0 or z:
+	var cal=as_u32(plan[1]>>40)&255
+	if cal==12: cal=5
+	if cal>=13: cal=8
+	if (as_u32(plan[1]>>40)&255)==9:
+		if not intl_need_valid(src:, index:, hash: 2652744009, locale: b"und", slot: 16, field: 0, edit plan:): return false
+	var length: u32=1
+	if d==1 or d==2: length=0
+	if d==4 or (d==0 and t==4): length=2
+	if t!=0 and (d!=0 or z):
 		var glue: FixedArray[u8, 4]=fixed_new()
 		glue[0]=109
-		if d==1 or d==2: glue[0]=108
-		if d==4 or (d==0 and t==4): glue[0]=115
+		if length==0: glue[0]=108
+		if length==2: glue[0]=115
 		var n: u32=1
 		if d!=0:
 			glue[n]=100
@@ -65,10 +216,62 @@ fn intl_date_plan(src: Slice[u8], index: Slice[u32], locale, nu: Slice[u8], opts
 		if z:
 			glue[n]=122
 			n+=1
-		plan[6]=intl_range(src:, index:, hash: 1494603261, locale:, attr: glue.as_slice().take(n))
-		if not intl_checked(src:, span: plan[6], slot: 12):
-			plan[0]=1494603261
-			return false
+		plan[6]=intl_need(src:, index:, hash: 1494603261, locale:, attr: glue.as_slice().take(n), field: 0, edit plan:)
+		if not intl_need_checked(src:, span: plan[6], slot: 12, hash: 1494603261, field: 0, edit plan:): return false
+	if d!=0:
+		let year_hash=INTL_CAL_IDS.read_u32_le(cal*12)
+		let month_hash=INTL_CAL_IDS.read_u32_le(cal*12+4)
+		let date_hash=INTL_CAL_IDS.read_u32_le(cal*12+8)
+		let attr: Slice[u8]=b"ym0de"
+		var size: u32=4
+		if d==1 and t==0: size=5
+		plan[2]=intl_need(src:, index:, hash: date_hash, locale:, attr: attr.take(size), field: 0, edit plan:)
+		if not intl_need_checked(src:, span: plan[2], slot: 11, hash: date_hash, field: 0, edit plan:): return false
+		plan[7]=intl_range(src:, index:, hash: month_hash, locale:, attr: b"5")
+		plan[9]=intl_range(src:, index:, hash: 716986508, locale:, attr: b"5")
+		let dates=src.tail(as_u32(plan[2])).take(as_u32(plan[2]>>32))
+		if (cal==2 or cal==4 or cal==6) and intl_era_width(data: dates, d:, numeric: true)==1:
+			plan[7]=intl_range(src:, index:, hash: month_hash, locale:, attr: b"1")
+		let widths: Slice[u8]=b"345"
+		let width=intl_era_width(data: dates, d:, numeric: false)
+		plan[11]=intl_range(src:, index:, hash: year_hash, locale:, attr: widths.tail(width-3).take(1))
+	if t!=0:
+		let cycle=plan[5]
+		plan[5]=0
+		if cycle!=0:
+			let attrs: Slice[u8]=b"h0"
+			var size: u32=1
+			if cycle==23: size=2
+			plan[5]=intl_need(src:, index:, hash: 167739116, locale:, attr: attrs.take(size), field: 0, edit plan:)
+			if plan[5]==0 and (plan[0]>>32)!=3: return false
+		if plan[5]==0:
+			plan[5]=intl_need(src:, index:, hash: 167739116, locale:, attr: b"j", field: 0, edit plan:)
+		if not intl_need_checked(src:, span: plan[5], slot: 11, hash: 167739116, field: 0, edit plan:): return false
+		plan[10]=intl_range(src:, index:, hash: 488133578, locale:, attr: b"3")
+		if z:
+			plan[12]=intl_range(src:, index:, hash: 1459203765, locale:, attr: b"")
+			plan[13]=intl_range(src:, index:, hash: 2664600597, locale:, attr: b"")
+			plan[14]=intl_range(src:, index:, hash: 2837357674, locale:, attr: b"")
+			plan[15]=intl_range(src:, index:, hash: 3297959133, locale:, attr: b"")
+	var loaded: FixedArray[u32, 7]=fixed_new()
+	if d!=0:
+		let dates=src.tail(as_u32(plan[2])).take(as_u32(plan[2]>>32))
+		if not intl_items_load(src:, index:, data: dates, length:, locale:, cal:, edit loaded: loaded.as_mut_slice(), edit plan:): return false
+	if t!=0:
+		let times=src.tail(as_u32(plan[5])).take(as_u32(plan[5]>>32))
+		if not intl_items_load(src:, index:, data: times, length:, locale:, cal:, edit loaded: loaded.as_mut_slice(), edit plan:): return false
+		if z:
+			var attr: FixedArray[u8, 2]=fixed_new()
+			if not intl_field_load(src:, index:, kind: 160, width: 1, sym: 10, sub: 0, field: (160<<5)|1, locale:, cal:, edit attr: attr.as_mut_slice(), edit loaded: loaded.as_mut_slice(), edit plan:): return false
+	// plan[8] keeps the attribute each names storage loaded.
+	plan[8]=as_u64(loaded[0]&65535)|(as_u64(loaded[1]&65535)<<16)|(as_u64(loaded[2]&65535)<<32)|(as_u64(loaded[3]&65535)<<48)
+	let numeric=loaded[4]
+	if not intl_num_data(src:, index:, locale:, nu:, edit plan:):
+		if numeric==0:
+			plan[0]=0
+			return true
+		plan[0]=plan[0]|(as_u64(8192|numeric)<<36)
+		return false
 	return true
 
 // March-based Gregorian cycle. A whole number of 400-year cycles
@@ -119,26 +322,102 @@ fn intl_date_items(data: Slice[u8], length, variant: u32) -> u64:
 		else:
 			let chunk=(header>>(extra*3))&7
 			if chunk!=0: row=chunk-1
+	// A missing row formats ICU's default empty pattern.
 	let span=intl_row(data: data.tail(p).take(c.at-p), i: row)
-	if span==0: return 0
+	if span==0: return as_u64(1)|(as_u64(1)<<32)
+	// ICU formats the default of a plural element: after the lead
+	// byte, or after a count byte that bounds it when the lead has 0x80.
+	let start=p+as_u32(span)
+	let end=p+as_u32(span>>32)
+	if data[start]>=128:
+		if end-start<2 or as_u32(data[start+1])>end-start-2: return 0
+		return as_u64(start+2)|(as_u64(start+2+as_u32(data[start+1]))<<32)
 	return span+as_u64(p+1)+(as_u64(p)<<32)
 
 fn intl_name(data: Slice[u8], n: u32, tagged: bool, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
 	facets no_gc, fuel
 	var c=IntlCursor(at: 0, err: 0)
+	// The enum tag is a Postcard varint and may be non-canonical.
+	var tag: u64=0
 	if tagged:
-		if data.len==0 or data[0]>2: return false
-		c.at=1
+		tag=intl_var(src: data, edit c:, narrow: true)
+		if c.err!=0 or tag>2: return false
 	let p=intl_span(src: data, edit c:, text: false)
 	if c.err!=0: return false
 	var base=p
-	if tagged and data[0]==1 and c.at-p>=4:
+	if tagged and tag==1 and c.at-p>=4:
 		let size=as_u32(data.read_u16_le(p))
 		if size<=c.at-p-2 and size>24: base+=size+2
 	let row=intl_row(data: data.tail(base).take(c.at-base), i: n)
 	if row==0: return false
 	let at=as_u32(row)
 	return intl_copy(edit dst:, edit w:, data: data.tail(base+at).take(as_u32(row>>32)-at))
+
+// The attribute load_for_pattern derives for a names field; a length
+// with no names storage gets 65535, which nothing loads.
+fn intl_field_code(kind, width: u32) -> u32:
+	facets no_gc, fuel
+	var attr: FixedArray[u8, 2]=fixed_new()
+	let sym=kind>>4
+	let sub=kind&15
+	var n: u32=0
+	if kind==0 or kind==17 or (sym==6 and sub<=2): n=intl_name_attr(width:, numeric_abbr: true, standalone: false, edit attr: attr.as_mut_slice())
+	if kind==32 or kind==33: n=intl_name_attr(width:, numeric_abbr: false, standalone: kind==33, edit attr: attr.as_mut_slice())
+	if sym==5 and sub<=2: n=intl_name_attr(width:, numeric_abbr: sub!=2, standalone: sub==2, edit attr: attr.as_mut_slice())
+	if n==0: return 65535
+	if n==1: return as_u32(attr[0])
+	return as_u32(attr[0])|(as_u32(attr[1])<<8)
+
+// ICU's lossy output for a name it cannot find: the month code
+// (M01..M13, L for a leap month), the weekday code, or AM/PM.
+fn intl_missing_name(k: u32, fields: Slice[u32], cal: u32, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
+	facets no_gc, fuel
+	let days: Slice[u8]=b"sunmontuewedthufrisat"
+	if k==5: return intl_copy(edit dst:, edit w:, data: days.tail(fields[5]*3).take(3))
+	if k==6:
+		if fields[7]<12: return intl_copy(edit dst:, edit w:, data: b"AM")
+		return intl_copy(edit dst:, edit w:, data: b"PM")
+	var n=fields[2]
+	var leap=(cal==2 or cal==4) and fields[3]>=12
+	if cal==6 and fields[3]==16:
+		n=5
+		leap=true
+	if not intl_put(edit dst:, edit w:, byte: 77): return false
+	if not intl_put(edit dst:, edit w:, byte: as_u8(48+n/10)): return false
+	if not intl_put(edit dst:, edit w:, byte: as_u8(48+n%10)): return false
+	if leap: return intl_put(edit dst:, edit w:, byte: 76)
+	return true
+
+// get_name_for_month over the loaded MonthNames: 0 Linear, 1 LeapLinear,
+// 2 LeapNumeric, 3 LeapNumericWithBase, 4 Numeric, 5 LeapPattern.
+// Returns 1 when written, 0 for the month-code fallback, -1 on a
+// short buffer and -3 for a leap form K does not format.
+fn intl_month(data, digits: Slice[u8], fields: Slice[u32], cal, width: u32, edit dst: Slice[u8], edit w: IntlCursor) -> i64:
+	facets no_gc, fuel
+	var c=IntlCursor(at: 0, err: 0)
+	let tag=intl_var(src: data, edit c:, narrow: true)
+	if c.err!=0: return 0
+	let label=fields[3]
+	let leap=(cal==2 or cal==4 or cal==6) and label>=12
+	if tag==4 or ((tag==2 or tag==3) and not leap) or (tag==2 and cal==6 and label==17):
+		if not intl_integer(digits:, value: fields[2], width:, edit dst:, edit w:): return -1
+		return 1
+	if tag==2 or tag==3:
+		if intl_leap_pattern(data:, digits:, month: fields[2], label:, width:, edit dst:, edit w:): return 1
+		if w.err==1: return -1
+		return -3
+	if tag==0 and leap: return 0
+	if tag==5:
+		if leap: return -3
+		let names=data.tail(c.at)
+		let p=intl_span(src: data, edit c:, text: false)
+		if c.err!=0 or c.at-p<2: return -3
+		if label+2>=as_u32(data.read_u16_le(p)): return 0
+		if intl_name(data: names, n: label, tagged: false, edit dst:, edit w:): return 1
+	else:
+		if intl_name(data:, n: label, tagged: true, edit dst:, edit w:): return 1
+	if w.err==1: return -1
+	return 0
 
 fn intl_integer(digits: Slice[u8], value, width: u32, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
 	facets no_gc, fuel
@@ -214,7 +493,7 @@ fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool
 	let span=intl_date_items(data:, length:, variant:)
 	let start=as_u32(span)
 	let stop=as_u32(span>>32)
-	if start>=stop or (stop-start)%3!=0: return -3
+	if span==0 or start>stop or (stop-start)%3!=0: return -3
 	let digits=src.tail(as_u32(plan[4])).take(as_u32(plan[4]>>32))
 	var w=IntlCursor(at: 0, err: 0)
 	var at=start
@@ -256,36 +535,49 @@ fn intl_fields(src: Slice[u8], plan: Slice[u64], fields: Slice[u32], clock: bool
 			if not intl_numeric_override(value:, code:, edit dst:, edit w:): return -1
 			continue
 		if width>6: return -3
-		if kind==17 or k==0 or k==5 or k==6 or (k==2 and width>=3):
+		if kind==17 or k==0 or k==5 or k==6 or k==2:
+			// ICU formats a text field, and any month field, from the
+			// names the Variant1 pattern loaded for the same length.
+			var store: u32=0
 			var slot: u32=11
-			if kind==17:
-				value=(fields[1]+56)%60
-				if fields[10]==1: value=(116-fields[1]%60)%60
 			if k==2:
+				store=1
 				slot=7
-				if width==3: slot=8
-				value=fields[3]
-			if k==5: slot=9
-			if k==6: slot=10
-			let names=plan[slot]
-			if kind==98:
-				if intl_period_name(data: src.tail(as_u32(names)).take(as_u32(names>>32)), hour: fields[7], edit dst:, edit w:): continue
-				if w.err==1: return -1
-			if not intl_name(data: src.tail(as_u32(names)).take(as_u32(names>>32)), n: value, tagged: k==2 or k==0 or kind==17, edit dst:, edit w:):
-				if w.err==1: return -1
-				return -3
+			if k==5:
+				store=2
+				slot=9
+			if k==6:
+				store=3
+				slot=10
+			let names=src.tail(as_u32(plan[slot])).take(as_u32(plan[slot]>>32))
+			let loaded=(as_u32(plan[8]>>(store*16))&65535)==intl_field_code(kind:, width:)
+			var shown: i64=0
+			if loaded:
+				if k==2:
+					shown=intl_month(data: names, digits:, fields:, cal:, width:, edit dst:, edit w:)
+				else:
+					if kind==17:
+						value=(fields[1]+56)%60
+						if fields[10]==1: value=(116-fields[1]%60)%60
+					if kind==98 and intl_period_name(data: names, hour: fields[7], edit dst:, edit w:):
+						shown=1
+					else:
+						if w.err!=1 and intl_name(data: names, n: value, tagged: k==0 or kind==17, edit dst:, edit w:): shown=1
+					if w.err==1: shown= -1
+			if shown<0: return shown
+			if shown==0:
+				// K has no era codes or cyclic fallback; it refuses.
+				if k==0 or kind==17: return -3
+				if not intl_missing_name(k:, fields:, cal:, edit dst:, edit w:): return -1
 			continue
-		if k==2 and fields[3]>=12 and (cal==2 or cal==4 or cal==6):
-			let labels=src.tail(as_u32(plan[7])).take(as_u32(plan[7]>>32))
-			if not intl_leap_pattern(data: labels, digits:, month: value, label: fields[3], width:, edit dst:, edit w:):
-				if w.err==1: return -1
-				return -3
-			continue
-		if kind==113:
-			value=(value+11)%12+1
-			if (plan[1]>>56)==1: value=value%12
-		if kind==112: value=value%12
-		if kind==115 and value==0: value=24
+		// An explicit hour cycle replaces every hour field's symbol:
+		// h11 K, h12 h, h23 H.
+		var hour=kind
+		let cycle=as_u32(plan[1]>>56)&3
+		if k==7 and cycle!=0: hour=111+cycle
+		if hour==113: value=(value+11)%12+1
+		if hour==112: value=value%12
+		if hour==115 and value==0: value=24
 		if k==1 and width==2: value=value%100
 		if not intl_integer(digits:, value:, width:, edit dst:, edit w:): return -1
 	return as_i64(w.at)
@@ -371,7 +663,21 @@ fn intl_calendar(src: Slice[u8], index: Slice[u32], plan: Slice[u64], zone: Slic
 		let periods=src.tail(as_u32(plan[14])).take(as_u32(plan[14]>>32))
 		let iana=src.tail(as_u32(plan[15])).take(as_u32(plan[15]>>32))
 		z=intl_zone_name(names:, periods:, iana:, zone:, seconds:, offset:, edit result: label)
-		if z==0: z=intl_gmt(src:, plan:, offset:, edit buf: dst, edit dst: label)
+		if z== -4:
+			// LocalizedOffsetFormat without an offset writes offset_unknown.
+			let essentials=src.tail(as_u32(plan[13])).take(as_u32(plan[13]>>32))
+			var c=IntlCursor(at: 0, err: 0)
+			var p: u32=0
+			for i in 0..<4:
+				p=intl_span(src: essentials, edit c:, text: true)
+			if c.err!=0: return -3
+			var w=IntlCursor(at: 0, err: 0)
+			if not intl_copy(edit dst: label, edit w:, data: essentials.tail(p).take(c.at-p)): return -1
+			z=as_i64(w.at)
+		else if z==0:
+			z=intl_gmt(src:, plan:, offset:, edit buf: dst, edit dst: label)
+		else if z>0:
+			z-=1
 		if z<0: return z
 	let glue=src.tail(as_u32(plan[6])).take(as_u32(plan[6]>>32))
 	return intl_join_date(glue:, date: date.take(as_u32(d)), time: time.take(as_u32(t)), zone: label.take(as_u32(z)), edit dst:)

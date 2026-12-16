@@ -1,0 +1,24 @@
+from "types.lsrk" import FhLog, FhChained
+from "log_owner.lsrk" import LogOwner, log_blank, log_loaded, log_resume, log_pending, log_barrier
+
+@export_abi
+pub fn test_fh_log_owner() -> bool:
+	var v=log_blank(ids: 9,stream: 8)
+	let l=v.log
+	let s=v.scan
+	if l.ids!=9 or l.stream!=8 or l.physical!=4096 or l.synced!=0 or l.durable!=0 or l.allocated!=0: return false
+	if l.tail!=2 or l.chain!=4294967295 or l.session!=0 or l.logical!=0 or l.fill_end!=0 or l.fill_refused!=0 or l.cut!=0: return false
+	if s.end!=0 or s.zero!=0 or s.fresh!=0 or s.has_floor!=0 or s.floor!=0 or s.copied!=0 or s.copy_start!=0 or s.copy_end!=0: return false
+	let scan=FhChained(end: 8192,zero: 1,fresh: 0,has_floor: 1,floor: 4096,copied: 1,copy_start: 9,copy_end: 21)
+	if log_resume(edit owner: v,stream: 7) or log_loaded(edit owner: v,scan:,size: 8191): return false
+	if not log_loaded(edit owner: v,scan:,size: 8192): return false
+	if v.log.chain!=0 or v.log.tail!=0 or v.log.physical!=8192 or v.log.durable!=8192 or v.log.synced!=8192: return false
+	if not log_resume(edit owner: v,stream: 7) or v.log.tail!=2 or v.log.stream!=7 or v.log.chain!=4294967295: return false
+	if v.log.allocated!=8192 or v.scan.copy_end!=21: return false
+	if log_pending(edit owner: v,stream: 6,end: 18446744073709543424,session: 1,logical: 2): return false
+	if not log_pending(edit owner: v,stream: 6,end: 18446744073709543423,session: 1,logical: 2) or v.log.physical!=18446744073709551615: return false
+	if not log_pending(edit owner: v,stream: 5,end: 8192,session: 7,logical: 90): return false
+	if v.log.tail!=1 or v.log.stream!=5 or v.log.logical!=90 or v.log.session!=7 or v.log.physical!=16384 or v.log.durable!=8192: return false
+	if log_barrier(edit owner: v,place: 12,witness: false,success: false) or v.log.synced!=8192: return false
+	if not log_barrier(edit owner: v,place: 12,witness: true,success: true) or v.log.durable!=16384 or v.log.synced!=8192: return false
+	return log_barrier(edit owner: v,place: 20480,witness: false,success: true) and v.log.durable==20480 and v.log.synced==20480 and v.log.physical==20480

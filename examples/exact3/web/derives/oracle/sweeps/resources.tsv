@@ -1,0 +1,44 @@
+file	line	class	was	became	result	seconds	source
+resources.lsrk	6	1	!=	==	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+resources.lsrk	6	1	!=	==	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+resources.lsrk	6	1	rows.len%7!=0 or pages.len%3!=0	false	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+resources.lsrk	6	1	or	and	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+resources.lsrk	6	1	rows.len%7!=0 or pages.len%3!=0	true	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+resources.lsrk	6	2	-	+	refused	1	if rows.len%7!=0 or pages.len%3!=0: return -3
+resources.lsrk	6	3	3	4	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+resources.lsrk	6	3	7	6	refused	4	if rows.len%7!=0 or pages.len%3!=0: return -3
+resources.lsrk	6	3	3	2	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+resources.lsrk	6	3	3	2	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+resources.lsrk	6	3	3	4	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+resources.lsrk	6	3	0	1	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+resources.lsrk	6	3	7	8	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+resources.lsrk	6	3	0	1	refused	2	if rows.len%7!=0 or pages.len%3!=0: return -3
+resources.lsrk	7	1	ends.len<rows.len/7	true	refused	2	if ends.len<rows.len/7: return -1
+resources.lsrk	7	1	<	<=	refused	2	if ends.len<rows.len/7: return -1
+resources.lsrk	7	1	ends.len<rows.len/7	false	refused	2	if ends.len<rows.len/7: return -1
+resources.lsrk	7	2	-	+	refused	1	if ends.len<rows.len/7: return -1
+resources.lsrk	7	3	1	2	refused	2	if ends.len<rows.len/7: return -1
+resources.lsrk	7	3	7	8	refused	2	if ends.len<rows.len/7: return -1
+resources.lsrk	7	3	1	0	refused	4	if ends.len<rows.len/7: return -1
+resources.lsrk	7	3	7	6	refused	2	if ends.len<rows.len/7: return -1
+resources.lsrk	8	3	0	1	refused	3	var used: u32=0
+resources.lsrk	9	1	<	<=	refused	1	for i in 0..<rows.len/7:
+resources.lsrk	9	3	7	8	refused	2	for i in 0..<rows.len/7:
+resources.lsrk	9	3	7	6	refused	2	for i in 0..<rows.len/7:
+resources.lsrk	10	3	7	8	refused	2	let n=web_active_resource_inputs(row: rows.tail(7*i).take(7), args:, pages:, edit dst: one)
+resources.lsrk	10	3	7	6	refused	5	let n=web_active_resource_inputs(row: rows.tail(7*i).take(7), args:, pages:, edit dst: one)
+resources.lsrk	10	3	7	8	refused	2	let n=web_active_resource_inputs(row: rows.tail(7*i).take(7), args:, pages:, edit dst: one)
+resources.lsrk	10	3	7	6	refused	2	let n=web_active_resource_inputs(row: rows.tail(7*i).take(7), args:, pages:, edit dst: one)
+resources.lsrk	11	1	<	<=	refused	2	if n<0: return n
+resources.lsrk	11	1	n<0	true	refused	2	if n<0: return n
+resources.lsrk	11	1	n<0	false	refused	3	if n<0: return n
+resources.lsrk	11	3	0	1	refused	2	if n<0: return n
+resources.lsrk	13	1	>	>=	refused	2	if size>spans.len-used: return -1
+resources.lsrk	13	1	size>spans.len-used	false	refused	3	if size>spans.len-used: return -1
+resources.lsrk	13	1	size>spans.len-used	true	refused	2	if size>spans.len-used: return -1
+resources.lsrk	13	2	-	+	refused	2	if size>spans.len-used: return -1
+resources.lsrk	13	2	-	+	refused	1	if size>spans.len-used: return -1
+resources.lsrk	13	3	1	2	refused	2	if size>spans.len-used: return -1
+resources.lsrk	13	3	1	0	refused	2	if size>spans.len-used: return -1
+resources.lsrk	14	1	<	<=	refused	1	for j in 0..<size: spans[used+j]=one[j]
+resources.lsrk	14	2	+	-	refused	2	for j in 0..<size: spans[used+j]=one[j]

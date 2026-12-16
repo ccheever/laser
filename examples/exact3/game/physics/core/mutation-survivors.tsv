@@ -14,8 +14,6 @@ registration.lsrk	63	>=	>	No list entry encodes bare bit 1024. Paged entries als
 registration.lsrk	66	count!=2	false	The three static lists reached by this loop each contain exactly two pages, and the fixed local array fits both.
 registration.lsrk	68	gc_registration_paged(listed: src.take(n), content: src.take(0), declared: pages.as_slice())!=2	false	This pure validation always returns two on the closed lists. Both declared ids are distinct, present and outside the empty content set.
 admission.lsrk	120	>	>=	If relaxed equals n, assigning relaxed leaves the same maximum.
-owed.lsrk	23	r.code==0	true	gd_length returns zero on error. The extra branch assigns the current run its initial zero length and advances by zero without modifying the error.
-owed.lsrk	18	r.code!=0	false	The nonempty, unmarked branch always has a byte. Invalid boolean bytes already have code 2 from gd_read.
 state.lsrk	31	<	<=	The enclosing condition already established x != y.
 boundary.lsrk	8	<	<=	The equality case returns false before the sort comparison.
 boundary.lsrk	27	>	>=	When bodies equals total the extra assignment leaves total unchanged.
@@ -25,3 +23,5 @@ state.lsrk	55	<=	<	When count equals limit the unchanged subtraction returns zer
 state.lsrk	79	<	<=	The high handles are compared only when x equals y. Equal high handles have already continued, so a and b differ here.
 admission.lsrk	9	used+%(count*%stride)	used+(count*stride)	For count zero the product is zero. Otherwise the preceding division guard proves the product and sum both fit u64.
 profile.lsrk	80	>	>=	When a equals b both pair indices are 5*a+a.
+math.lsrk	117	>	>=	The prior d == 0 return covers either sign of zero. Every remaining finite operand gives the same decision.
+math.lsrk	97	<=	<	At either half-angle of magnitude 2^-12, the f32 sine rounds to the half-angle and cosine to 1. Both paths multiply each axis by the same bits.

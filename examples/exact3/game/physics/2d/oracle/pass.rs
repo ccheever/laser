@@ -7,8 +7,11 @@ pub(super) fn probe_passes(generated:bool) {
         -f32::from_bits(1),f32::MAX,-f32::MAX];
     let float_fields=5+27+2+4;
     let directed=float_fields*special.len();
-    for sample in 0..if generated {directed+4096}else{32} {
-        let mode=if generated && sample<directed {1}else if generated {rand()%64}else{sample as u32};
+    for sample in 0..if generated {directed+4096}else{34} {
+        // Freeze both directed signs of zero for the rolling arm.
+        let sample=if !generated && sample>=32 {32*special.len()+sample-32}else{sample};
+        let directed_case=generated || sample>=32;
+        let mode=if directed_case && sample<directed {1}else if generated {rand()%64}else{sample as u32};
         let mut c=PhysicsConfig::default();
         let mut h=c.dt/c.substeps as f32;
         let relax=mode&1!=0;
@@ -49,7 +52,7 @@ pub(super) fn probe_passes(generated:bool) {
             r.gap=V::new(-0.003,0.001);
             rolls[i]=Roll{arm:if mode==3 {0.}else{0.5},spent:0.015*(i+1) as f32};
         }
-        if generated {
+        if directed_case {
             let v=&mut b[0];
             let r=&mut rows[0];
             let a=&mut r.normal;

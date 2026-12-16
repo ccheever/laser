@@ -1,0 +1,48 @@
+from "types.lsrk" import XtcSigner
+from "xtc_signer.lsrk" import xtc_signer_new, xtc_signer_next
+
+// The driver retains the six words of operation and handle state.
+// Word 6 is the input bound. Only the public key crosses the ABI.
+@export_abi
+pub fn xtc_signer_load(ok: bool, public, pin: Slice[u8], edit state: Slice[u32], edit note: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len!=7 or note.len<64 or state[0]>8: return 255
+	var row=xtc_signer_new()
+	row.home=state[1]
+	row.key=state[2]
+	row.ledger=state[3]
+	row.floor=state[4]
+	row.backup=state[5]
+	let op=xtc_signer_next(edit row:,op: state[0],ok:,public:,pin:)
+	if op==255: return 255
+	state[0]=op
+	state[1]=row.home
+	state[2]=row.key
+	state[3]=row.ledger
+	state[4]=row.floor
+	state[5]=row.backup
+	state[6]=0
+	if op == 5: state[6]=4096
+	if op == 11: return op+256*xtc_stage_copy(s: b"name the signing key file",edit dst: note)
+	if op == 12: return op+256*xtc_stage_copy(s: b"use an Ed25519 PKCS#8 private key",edit dst: note)
+	if op == 13: return op+256*xtc_stage_copy(s: b"use the private key that matches the pinned public key",edit dst: note)
+	return op
+
+@export_abi
+pub fn xtc_signer_name(kind: u32, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if kind>2: return 0
+	var extra: u32=7
+	if kind==1: extra=8
+	if kind==2: extra=6
+	let n=as_u64(name.len)+as_u64(extra)
+	if n>as_u64(dst.len): return n
+	for i in 0..<name.len:
+		dst[i]=name[i]
+	if kind==0:
+		let _=xtc_stage_copy(s: b".ledger",edit dst: dst.tail_mut(name.len))
+	if kind==1:
+		let _=xtc_stage_copy(s: b".records",edit dst: dst.tail_mut(name.len))
+	if kind==2:
+		let _=xtc_stage_copy(s: b".trust",edit dst: dst.tail_mut(name.len))
+	return n

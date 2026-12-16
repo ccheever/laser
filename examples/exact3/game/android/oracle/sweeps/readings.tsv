@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+readings.lsrk	6	1	n>64	false	refused	6	if n>64: return 1
+readings.lsrk	6	1	n>64	true	refused	4	if n>64: return 1
+readings.lsrk	6	1	>	>=	refused	4	if n>64: return 1
+readings.lsrk	7	1	n!=0 and not enabled	false	refused	5	if n!=0 and not enabled: return 2
+readings.lsrk	7	1	!=	==	refused	5	if n!=0 and not enabled: return 2
+readings.lsrk	7	1	n!=0 and not enabled	true	refused	5	if n!=0 and not enabled: return 2
+readings.lsrk	7	1	not	(removed)	refused	4	if n!=0 and not enabled: return 2
+readings.lsrk	16	1	base_validate(text)!=as_u64(text.len)	false	refused	6	if base_validate(text)!=as_u64(text.len):
+readings.lsrk	21	1	at<text.len	false	refused	4	while at<text.len:
+readings.lsrk	21	1	<	<=	refused	5	while at<text.len:
+readings.lsrk	28	1	<	<=	refused	37	while at<text.len:
+readings.lsrk	28	1	at<text.len	false	refused	6	while at<text.len:
+readings.lsrk	32	1	false	true	refused	4	if base_integer(s: text.tail(start).take(at-start), is_signed: false, edit dst: slot.as_mut_slice())!=0:
+readings.lsrk	32	1	base_integer(s: text.tail(start).take(at-start), is_signed: false, edit dst: slot.as_mut_slice())!=0	false	refused	5	if base_integer(s: text.tail(start).take(at-start), is_signed: false, edit dst: slot.as_mut_slice())!=0:
+readings.lsrk	32	1	base_integer(s: text.tail(start).take(at-start), is_signed: false, edit dst: slot.as_mut_slice())!=0	true	refused	5	if base_integer(s: text.tail(start).take(at-start), is_signed: false, edit dst: slot.as_mut_slice())!=0:
+readings.lsrk	37	1	<	<=	refused	7	if answer.count<dst.len: dst[answer.count]=slot[0]
+readings.lsrk	37	1	answer.count<dst.len	false	refused	6	if answer.count<dst.len: dst[answer.count]=slot[0]
+readings.lsrk	37	1	answer.count<dst.len	true	refused	7	if answer.count<dst.len: dst[answer.count]=slot[0]
+readings.lsrk	39	1	answer.count>dst.len	false	refused	7	if answer.count>dst.len: answer.status=5
+readings.lsrk	39	1	>	>=	refused	5	if answer.count>dst.len: answer.status=5
+readings.lsrk	44	1	<	<=	refused	0	for i in 0..<text.len:
+readings.lsrk	65	1	buf.len<96	false	refused	5	if buf.len<96: return 0
+readings.lsrk	65	1	buf.len<96	true	refused	4	if buf.len<96: return 0
+readings.lsrk	67	1	kind==0	true	refused	6	if kind==0: pos=ga_piece(edit buf:, pos:, text: b"frame ")
+readings.lsrk	67	1	==	!=	refused	4	if kind==0: pos=ga_piece(edit buf:, pos:, text: b"frame ")
+readings.lsrk	68	1	kind==1	false	refused	6	else if kind==1: pos=ga_piece(edit buf:, pos:, text: b"tick ")
+readings.lsrk	68	1	kind==1	true	refused	5	else if kind==1: pos=ga_piece(edit buf:, pos:, text: b"tick ")
+readings.lsrk	69	1	==	!=	refused	5	else if kind==2:
+readings.lsrk	69	1	kind==2	false	refused	6	else if kind==2:
+readings.lsrk	69	1	kind==2	true	refused	4	else if kind==2:
+readings.lsrk	70	1	not	(removed)	refused	5	if not present: return 0
+readings.lsrk	70	1	not present	false	refused	5	if not present: return 0
+readings.lsrk	74	1	==	!=	refused	7	if kind==3:
+readings.lsrk	74	1	kind==3	false	refused	4	if kind==3:
+readings.lsrk	75	1	present	true	refused	7	if present:
+readings.lsrk	82	1	kind!=2	true	refused	5	if kind!=2:
+readings.lsrk	82	1	kind!=2	false	refused	6	if kind!=2:
+readings.lsrk	87	1	present	false	refused	6	if present: pos=ga_piece(edit buf:, pos:, text: b" true")
+readings.lsrk	89	1	present	false	refused	4	else if present: pos=ga_hex(edit buf:, pos:, n: c)
+readings.lsrk	89	1	present	true	refused	6	else if present: pos=ga_hex(edit buf:, pos:, n: c)

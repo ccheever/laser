@@ -36,6 +36,7 @@ rows for transfer between owners and rebuilds edges by lease or waiter ID.
 Rust holds the two exclusive borrows and copies requested spellings.
 Replacing the public manager leaves the session and pending calls intact.
 Keys from a caller's ordered set retain that order.
+K constructs dotted validation fields from the JSON ancestry, skipping array indices.
 K orders effective operation keys by package and resource. It validates
 typed bytes from the actual borrowed buffer lengths, selects and validates
 operation results, requests predicate evaluation from the schema K module
@@ -54,7 +55,7 @@ The final column names the writer.
 | CallOrigin::allows_interactive_auth | door_interactive | pure |
 | AvailabilityState, is_callable | support row, door_callable | session |
 | CallContext, CallbackAuthority, PendingCall | request and context rows | session |
-| PROTOCOL_VIOLATION, DoorError, DoorTraceEvent | door_reason, status and door_event rows | producing operation |
+| PROTOCOL_VIOLATION, DoorError, DoorTraceEvent | door_invalid_path, door_reason, status and door_event rows | producing operation |
 | SessionGrants, allow_capability, allow_path_prefix, allow_url_origin, check_spec | capability and scope rows, door_allow, door_grant | session |
 | PackageSessionBinding | provider and linked slice rows | session |
 | ModuleDoor, new, bind_package, binding_of, availability | door_session, door_catalog, door_bind, door_availability, ms_host_support_table_generate and ms_host_support_table_evaluate_declared_support | session |
@@ -142,6 +143,18 @@ thread-local counts of actual returns from the generated K bindings.
 Then, one method per process, the generated wrappers skip K and return
 default scalars. Each skip must change output or fail a comparison with
 Rust in vectors.rs or [ownership.rs](oracle/ownership.rs).
+
+The predicate probe compares two public deliveries against Rust. The
+instrumented schema binding records the actual answer on each return.
+Flipping only a refusal must turn that delivery into a success. Flipping
+only an acceptance must cause a protocol violation. The bytes replay
+checks both orders of a duplicate pair with one oversized copy and
+compares the corresponding single-buffer cases. See the [audit
+response](AUDIT-RESPONSE.md) for the controls and measurements.
+
+The driver verifies a complete Laser test report for every replay and
+directed batch, including individual test names and outcomes. An entry
+error or exhausted Pilot fuel fails the check.
 The check first verifies every vendor/base file against the newest published
 snapshot. The generated differential compares
 one million support tables with truncations, one million paths, one
@@ -154,11 +167,15 @@ file, or `./mutate.sh views.lsrk` for one file. It replays the committed
 vectors and private boundary cases in each copy. Raw results go under
 door-mutations beside CARGO_TARGET_DIR. See the [sample counts](oracle/mutations-report.tsv)
 and [survivors](mutation-survivors.tsv).
-A surviving edit can give kmutate a nonzero exit even when equivalent.
+To reproduce the expanded audit samples run
+`KMUTATE_MAX=200 ./mutate.sh bytes.lsrk reply.lsrk` and
+`./mutate.sh storage.lsrk owner.lsrk`. Other rows preserve their
+previous compiler pin. A surviving edit can give kmutate a nonzero
+exit even when equivalent.
 
-The adapter has 2,544 Rust lines. The harness has 2,513 Rust lines,
-1,711 lines of Python, K and JavaScript, and 23 shell lines in the two
-launchers. These counts use wc -l. The 40 mutation specifications,
+The adapter has 2,538 Rust lines. The harness has 2,643 Rust lines,
+1,896 lines of Python, K and JavaScript, and 23 shell lines in the two
+launchers. These counts use wc -l. The 41 mutation specifications,
 generated bindings, extracted declarations, vectors and vendored K are
 separate. No scaffolding counts toward coverage.
 

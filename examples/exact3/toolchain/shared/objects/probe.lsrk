@@ -1,0 +1,59 @@
+from "xtc_objects.lsrk" import XtcObjects, xtc_objects_new, xtc_objects_add, xtc_objects_slot, xtc_objects_finish
+
+pub fn test_objects() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32,2]=fixed_new()
+	for n in 0..<3:
+		for record in 0..<2:
+			for fault in 0..<6:
+				var row=xtc_objects_new()
+				for i in 0..<n:
+					if not xtc_objects_add(edit row:,edit slots: slots.as_mut_slice(),slot: i+3): return false
+				if xtc_objects_add(edit row:,edit slots: slots.as_mut_slice().take_mut(n),slot: 9): return false
+				if row.count!=n or row.next!=0 or row.record!=0: return false
+				var last: u32=6
+				var step: u32=0
+				for i in 0..<6:
+					var op=i
+					if i==0: op=1
+					if i==1 or i==2:
+						if i>n: continue
+						op=2
+					if i==3 and record==0: continue
+					if row.op!=op: return false
+					if xtc_objects_finish(edit row:,op: op+1,record:,ok: true)!=255: return false
+					let slot=xtc_objects_slot(row:,slots: slots.as_slice())
+					if op==2:
+						if slot!=step+3: return false
+						step+=1
+					else if op==3:
+						if slot!=record: return false
+					else if slot!=0: return false
+					let next=xtc_objects_finish(edit row:,op:,record:,ok: op!=fault)
+					if next!=row.op: return false
+					if op==fault:
+						if row.failed!=op: return false
+						last=7
+						break
+				if row.op!=last or xtc_objects_slot(row:,slots: slots.as_slice())!=0: return false
+				if xtc_objects_finish(edit row:,op: last,record:,ok: true)!=255: return false
+				if xtc_objects_add(edit row:,edit slots: slots.as_mut_slice(),slot: 9): return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_objects(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_objects_contract(op,n: u32) -> u32:
+	facets no_gc, fuel
+	var row=xtc_objects_new()
+	var slots: FixedArray[u32,1]=fixed_new()
+	if op==0:
+		if xtc_objects_add(edit row:,edit slots: slots.as_mut_slice(),slot: n): return 1
+		return 0
+	row.op=n
+	if op==1: return xtc_objects_slot(row:,slots: slots.as_slice())
+	return xtc_objects_finish(edit row:,op: 1,record: 0,ok: true)

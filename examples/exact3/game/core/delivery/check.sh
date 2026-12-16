@@ -33,6 +33,8 @@ for target in native64 wasm32; do
 done
 "$LASER" build gc.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libgc.a > build.log
 "$LASER" build gc.lsrk --lean --release --target=wasm32 -o gc.wasm
+python3 "$d/oracle/owner.py" "$out"
+python3 "$d/oracle/registered.py" "$out"
 if [[ ${1:-check} == build ]]; then exit 0; fi
 if [[ ${1:-check} == bench ]]; then exec bash "$d/oracle/bench.sh" "$out"; fi
 source "$d/oracle/bun.sh"
@@ -51,7 +53,13 @@ cd "$out"
 ./record > vectors.lsrk
 cmp vectors.lsrk "$d/oracle/vectors.lsrk"
 cmp edges.lsrk "$d/oracle/edges.lsrk"
+bash "$d/oracle/registered.sh" "$out"
+(cd "$g"; FAULT_NATIVE=1 bash delivery/oracle/fault.sh registered) | tee registered-native.log
+(cd "$g"; bash delivery/oracle/fault.sh registered) | tee registered-wasm.log
 bash "$d/oracle/grammar.sh" "$out"
+bash "$d/oracle/compare.sh" "$out"
+(cd "$g"; FAULT_NATIVE=1 bash delivery/oracle/fault.sh pending) | tee pending.log
+(cd "$g"; bash delivery/oracle/fault.sh pending) | tee pending-wasm.log
 (cd "$g"; bash delivery/oracle/fault.sh garden) | tee garden.log
 (cd "$g"; bash delivery/oracle/fault.sh base) | tee blocks.log
 cat gc.lsrk "$d/oracle/replay.lsrk" "$d/oracle/private.lsrk" vectors.lsrk > replay.lsrk

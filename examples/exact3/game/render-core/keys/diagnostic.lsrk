@@ -1,0 +1,21 @@
+// The same counted selection used for lookup names the error. Render
+// unsigned words in numeric order, without relying on host formatting.
+@export_abi
+pub fn rc_keys_diagnostic(code: u32, query: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rc_bundle_end(query)==0 or query.read_u32_le(8)!=1: return 0
+	var bytes: Arena[u8]=arena_new(0)
+	let row=query.tail(12)
+	if code==2:
+		if not rc_keys_copy(edit bytes:,part: row.tail(4).take(row.read_u32_le(0))): return 0
+		if not rc_keys_copy(edit bytes:,part: b" was baked from other text than this build assembles: the game's shader bundle is stale; fix: rebuild it"): return 0
+	else:
+		if not rc_keys_named(edit bytes:,row:): return 0
+		if code==1:
+			if not rc_keys_copy(edit bytes:,part: b" is not in the game's shader bundle, and this executor runs only baked shaders; fix: rebuild the game's shader bundle"): return 0
+		else:
+			if code!=3: return 0
+			if not rc_keys_copy(edit bytes:,part: b" is keyed for another text than this build assembles: the game's shader bundle is stale or altered; fix: rebuild it"): return 0
+	if not rc_keys_copy(edit bytes:,part: b" (gpu/census README, \"A game's shader bundle\")"): return 0
+	if bytes.len>dst.len: return bytes.len
+	return gd_copy(edit dst:,at: 0,src: bytes.as_slice())

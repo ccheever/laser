@@ -1,41 +1,41 @@
 file	line	class	was	became	result	source
-lib.lsrk	8	1	<	<=	refused	for i in 2..<10: session[i]=0
-lib.lsrk	9	1	true	false	refused	return true
-lib.lsrk	13	1	not	(removed)	refused	if loss==0 or (not physical and loss!=1): return 0
-lib.lsrk	13	1	!=	==	refused	if loss==0 or (not physical and loss!=1): return 0
-lib.lsrk	13	1	and	or	refused	if loss==0 or (not physical and loss!=1): return 0
-lib.lsrk	13	1	loss==0 or (not physical and loss!=1)	true	refused	if loss==0 or (not physical and loss!=1): return 0
-lib.lsrk	14	1	generation==4294967295	true	refused	if generation==4294967295: return 0
-lib.lsrk	19	1	!=	==	refused	if incoming!=generation or loss!=0: return 0
-lib.lsrk	19	1	or	and	refused	if incoming!=generation or loss!=0: return 0
-lib.lsrk	40	1	or	and	refused	return replies or staged or waiting or errors or uploads or readbacks or unread
-lib.lsrk	40	1	or	and	refused	return replies or staged or waiting or errors or uploads or readbacks or unread
-lib.lsrk	40	1	or	and	refused	return replies or staged or waiting or errors or uploads or readbacks or unread
-lib.lsrk	45	1	metal	true	refused	if metal: return 2
-lib.lsrk	45	1	metal	false	refused	if metal: return 2
-lib.lsrk	47	1	web	true	refused	if web: return 4
-lib.lsrk	53	1	and	or	refused	if specific and resolve and rgba2 and depth2: return 1
-lib.lsrk	53	1	specific and resolve and rgba2 and depth2	false	refused	if specific and resolve and rgba2 and depth2: return 1
-lib.lsrk	53	1	and	or	refused	if specific and resolve and rgba2 and depth2: return 1
-lib.lsrk	53	1	and	or	refused	if specific and resolve and rgba2 and depth2: return 1
-lib.lsrk	71	1	!=	==	refused	if signaled or session[2]!=0: return 2
-lib.lsrk	71	1	signaled or session[2]!=0	false	refused	if signaled or session[2]!=0: return 2
-lib.lsrk	71	1	or	and	refused	if signaled or session[2]!=0: return 2
-lib.lsrk	87	1	or	and	refused	if session[6]!=0 or session[7]==0: return 4294967295
-lib.lsrk	87	1	session[6]!=0 or session[7]==0	true	refused	if session[6]!=0 or session[7]==0: return 4294967295
-lib.lsrk	90	1	reverse	false	refused	if reverse: slot=slot+session[7]
-lib.lsrk	92	1	==	!=	refused	if session[7]==0: session[8]=0
-lib.lsrk	92	1	session[7]==0	false	refused	if session[7]==0: session[8]=0
-lib.lsrk	92	1	session[7]==0	true	refused	if session[7]==0: session[8]=0
-lib.lsrk	112	1	not physical and loss!=1	false	refused	if not physical and loss!=1: return 6
-lib.lsrk	112	1	!=	==	refused	if not physical and loss!=1: return 6
-lib.lsrk	112	1	not physical and loss!=1	true	refused	if not physical and loss!=1: return 6
-lib.lsrk	113	1	loss==0	true	refused	if loss==0: return 7
-lib.lsrk	113	1	==	!=	refused	if loss==0: return 7
-lib.lsrk	114	1	generation==4294967295	true	refused	if generation==4294967295: return 8
-lib.lsrk	115	1	not	(removed)	refused	if not physical: return 1
-lib.lsrk	116	1	done==0	true	refused	if done==0: return 2
-lib.lsrk	118	1	done==2	false	refused	if done==2: return 5
-lib.lsrk	119	1	web	false	refused	if web: return 4
-lib.lsrk	129	1	wg_next(edit session:, ids:, reverse: false)!=4294967295	true	refused	if wg_next(edit session:, ids:, reverse: false)!=4294967295: return 2
-lib.lsrk	129	1	wg_next(edit session:, ids:, reverse: false)!=4294967295	false	refused	if wg_next(edit session:, ids:, reverse: false)!=4294967295: return 2
+lib.lsrk	9	1	<	<=	refused	for i in 2..<11: session[i]=0
+lib.lsrk	14	1	!=	==	refused	if loss==0 or (not physical and loss!=1): return 0
+lib.lsrk	14	1	or	and	refused	if loss==0 or (not physical and loss!=1): return 0
+lib.lsrk	14	1	not	(removed)	refused	if loss==0 or (not physical and loss!=1): return 0
+lib.lsrk	20	1	!=	==	refused	if incoming!=generation or loss!=0: return 0
+lib.lsrk	26	1	false	true	refused	if session[2]!=0: return false
+lib.lsrk	41	1	or	and	refused	return replies or staged or waiting or errors or uploads or readbacks or unread
+lib.lsrk	41	1	or	and	refused	return replies or staged or waiting or errors or uploads or readbacks or unread
+lib.lsrk	41	1	or	and	refused	return replies or staged or waiting or errors or uploads or readbacks or unread
+lib.lsrk	41	1	or	and	refused	return replies or staged or waiting or errors or uploads or readbacks or unread
+lib.lsrk	45	1	vulkan	true	refused	if vulkan: return 1
+lib.lsrk	46	1	metal	false	refused	if metal: return 2
+lib.lsrk	47	1	dx	false	refused	if dx: return 3
+lib.lsrk	48	1	web	true	refused	if web: return 4
+lib.lsrk	54	1	specific and resolve and rgba2 and depth2	false	refused	if specific and resolve and rgba2 and depth2: return 1
+lib.lsrk	54	1	specific and resolve and rgba2 and depth2	true	refused	if specific and resolve and rgba2 and depth2: return 1
+lib.lsrk	65	1	not signaled and session[6]!=0	false	refused	if not signaled and session[6]!=0:
+lib.lsrk	65	1	!=	==	refused	if not signaled and session[6]!=0:
+lib.lsrk	67	1	at>=as_u64(ids.len)	true	refused	if at>=as_u64(ids.len): return 3
+lib.lsrk	70	1	target==0	true	refused	if target==0: target=index+1
+lib.lsrk	76	1	or	and	refused	if signaled or session[2]!=0: return 2
+lib.lsrk	88	1	true	false	refused	return true
+lib.lsrk	92	1	session[6]!=0 or session[7]==0	true	refused	if session[6]!=0 or session[7]==0: return 4294967295
+lib.lsrk	92	1	==	!=	refused	if session[6]!=0 or session[7]==0: return 4294967295
+lib.lsrk	92	1	!=	==	refused	if session[6]!=0 or session[7]==0: return 4294967295
+lib.lsrk	95	1	reverse	false	refused	if reverse: slot=slot+session[7]
+lib.lsrk	95	1	reverse	true	refused	if reverse: slot=slot+session[7]
+lib.lsrk	97	1	session[7]==0	true	refused	if session[7]==0: session[8]=0
+lib.lsrk	97	1	session[7]==0	false	refused	if session[7]==0: session[8]=0
+lib.lsrk	97	1	==	!=	refused	if session[7]==0: session[8]=0
+lib.lsrk	123	1	loss==0	true	refused	if loss==0: return 7
+lib.lsrk	123	1	==	!=	refused	if loss==0: return 7
+lib.lsrk	125	1	not physical	false	refused	if not physical: return 1
+lib.lsrk	128	1	==	!=	refused	if done==2: return 5
+lib.lsrk	129	1	web	true	refused	if web: return 4
+lib.lsrk	136	1	session[6]!=0	true	refused	if session[6]!=0:
+lib.lsrk	139	1	wg_next(edit session:, ids:, reverse: false)!=4294967295	true	refused	if wg_next(edit session:, ids:, reverse: false)!=4294967295: return 2
+lib.lsrk	149	1	<=	<	refused	requires first<=rows.len
+lib.lsrk	151	1	count>rows.len-first	false	refused	if count>rows.len-first: return false
+lib.lsrk	152	1	<	<=	refused	for i in 0..<count/2:

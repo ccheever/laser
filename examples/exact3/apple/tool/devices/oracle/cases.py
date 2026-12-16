@@ -54,6 +54,8 @@ def case(kind, row, lit):
     if kind == "reader":
         s,expected=row
         return output(f"at_devices_reader(s: {lit(s)}",expected,lit)
+    if kind == "qualify_panic":
+        return f"var d: FixedArray[u8,256]=fixed_new()\nreturn at_devices_fixture(s: {lit(row[0])}, press: false, edit d: d.as_mut_slice())==0xfffffffe"
     if kind in ("press","qualify"):
         s,expected=row
         return output(f"at_devices_fixture(s: {lit(s)}, press: {flag(kind=='press')}",expected,lit)
@@ -119,6 +121,8 @@ def selection(kind, row, lit):
         framed=expected.encode() if status else fields(json.loads(expected))
         n=len(framed)
         body=f"var native: FixedArray[u8,{max(1,n)}]=fixed_new()\n"
+        if not status and n:
+            body+=f"if at_available_rows(s: {lit(s)}, pool: {ids_literal(pool)}, edit d: native.as_mut_slice().tail_mut(1))!={(3<<32)+n}: return false\n"
         body+=f"if at_available_rows(s: {lit(s)}, pool: {ids_literal(pool)}, edit d: native.as_mut_slice())!={(status<<32)+n} or not native.as_slice().eq_at(0,{binary(framed)}): return false\n"
         return body+output(f"at_parse_available_simulators(s: {lit(s)}, pool: {ids_literal(pool)}",expected,lit,status)
     if kind == "sort":

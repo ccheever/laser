@@ -1,0 +1,243 @@
+// Launch terms (src/launch_set.rs Launch) as PlanLaunch nodes. One
+// derivation owns the node arena, the child store with its parallel name
+// store, the literal values' slots and cells, and the text arena. Nodes
+// are immutable once pushed, so a cloned stack or local shares them.
+// Record fields and row arguments use the name store. Other children
+// carry an empty name.
+
+const PLAN_LAUNCH_LITERAL: u32=0
+const PLAN_LAUNCH_ROUTE_NAME: u32=1
+const PLAN_LAUNCH_PARAM: u32=2
+const PLAN_LAUNCH_QUERY: u32=3
+const PLAN_LAUNCH_EQ: u32=4
+const PLAN_LAUNCH_NOT: u32=5
+const PLAN_LAUNCH_IF: u32=6
+const PLAN_LAUNCH_RECORD: u32=7
+const PLAN_LAUNCH_SOME: u32=8
+
+// Stack entries other than terms: the router slot, its top entry and the
+// entry's parameters. Every other entry is a node index.
+const PLAN_LAUNCH_ROUTER: u32=4294967294
+const PLAN_LAUNCH_ENTRY: u32=4294967293
+const PLAN_LAUNCH_PARAMS: u32=4294967292
+
+// Refusal reasons, in the order src/launch_set.rs names them. Zero is none.
+const PLAN_LAUNCH_NOT_ROOT: u32=1
+const PLAN_LAUNCH_ANSWERED: u32=2
+const PLAN_LAUNCH_UNDECLARED: u32=3
+const PLAN_LAUNCH_SENDS_BODY: u32=4
+const PLAN_LAUNCH_NOT_GET: u32=5
+const PLAN_LAUNCH_SHARED: u32=6
+const PLAN_LAUNCH_SECRET: u32=7
+const PLAN_LAUNCH_TEMPLATED: u32=8
+const PLAN_LAUNCH_NEVER: u32=9
+const PLAN_LAUNCH_TWO_KINDS: u32=10
+const PLAN_LAUNCH_UNNAMED: u32=11
+const PLAN_LAUNCH_COMPUTED: u32=12
+const PLAN_LAUNCH_TOO_LARGE: u32=13
+const PLAN_LAUNCH_LONG: u32=14
+const PLAN_LAUNCH_TOKEN: u32=15
+const PLAN_LAUNCH_STATE: u32=16
+const PLAN_LAUNCH_REPLY: u32=17
+const PLAN_LAUNCH_BELOW: u32=18
+const PLAN_LAUNCH_QUERY_NAME: u32=19
+const PLAN_LAUNCH_CLOCK: u32=20
+const PLAN_LAUNCH_BEYOND: u32=21
+const PLAN_LAUNCH_KINDS: u32=22
+const PLAN_LAUNCH_NOT_READONLY: u32=23
+const PLAN_LAUNCH_OVER: u32=24
+// Where Rust would panic on a plan its validator refuses: an index out
+// of its table or a jump past the end of the code. No set is published.
+const PLAN_LAUNCH_BROKEN: u32=25
+// A caller's arena could not grow. No set is published.
+const PLAN_LAUNCH_CAPACITY: u32=26
+
+// Reasons are printable ASCII with no quote or backslash, so Debug only
+// wraps them in quotes.
+fn plan_launch_put_quoted(edit dst: Arena[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not dst.push(34) or not plan_writer_bytes(edit dst:, b: s): return false
+	return dst.push(34)
+
+// Writes why's text as Rust's Debug writes a &str.
+fn plan_launch_put_reason(edit dst: Arena[u8], why: u32) -> bool:
+	facets no_gc, fuel
+	if why==PLAN_LAUNCH_NOT_ROOT: return plan_launch_put_quoted(edit dst:, s: b"not a root resource")
+	if why==PLAN_LAUNCH_ANSWERED: return plan_launch_put_quoted(edit dst:, s: b"answered at build")
+	if why==PLAN_LAUNCH_UNDECLARED: return plan_launch_put_quoted(edit dst:, s: b"not a declared source")
+	if why==PLAN_LAUNCH_SENDS_BODY: return plan_launch_put_quoted(edit dst:, s: b"sends a body")
+	if why==PLAN_LAUNCH_NOT_GET: return plan_launch_put_quoted(edit dst:, s: b"not a GET")
+	if why==PLAN_LAUNCH_SHARED: return plan_launch_put_quoted(edit dst:, s: b"another resource asks its source")
+	if why==PLAN_LAUNCH_SECRET: return plan_launch_put_quoted(edit dst:, s: b"names a secret")
+	if why==PLAN_LAUNCH_TEMPLATED: return plan_launch_put_quoted(edit dst:, s: b"a templated header")
+	if why==PLAN_LAUNCH_NEVER: return plan_launch_put_quoted(edit dst:, s: b"never asked at launch")
+	if why==PLAN_LAUNCH_TWO_KINDS: return plan_launch_put_quoted(edit dst:, s: b"a branch whose ways are of two kinds")
+	if why==PLAN_LAUNCH_UNNAMED: return plan_launch_put_quoted(edit dst:, s: b"an argument the launch URL does not name")
+	if why==PLAN_LAUNCH_COMPUTED: return plan_launch_put_quoted(edit dst:, s: b"computed")
+	if why==PLAN_LAUNCH_TOO_LARGE: return plan_launch_put_quoted(edit dst:, s: b"too large a term")
+	if why==PLAN_LAUNCH_LONG: return plan_launch_put_quoted(edit dst:, s: b"a literal too long to read at launch")
+	if why==PLAN_LAUNCH_TOKEN: return plan_launch_put_quoted(edit dst:, s: b"reads a Forma token")
+	if why==PLAN_LAUNCH_STATE: return plan_launch_put_quoted(edit dst:, s: b"reads state")
+	if why==PLAN_LAUNCH_REPLY: return plan_launch_put_quoted(edit dst:, s: b"reads a reply")
+	if why==PLAN_LAUNCH_BELOW: return plan_launch_put_quoted(edit dst:, s: b"reads below the root")
+	if why==PLAN_LAUNCH_QUERY_NAME: return plan_launch_put_quoted(edit dst:, s: b"a query parameter not named by a literal")
+	if why==PLAN_LAUNCH_CLOCK: return plan_launch_put_quoted(edit dst:, s: b"reads the clock")
+	if why==PLAN_LAUNCH_BEYOND: return plan_launch_put_quoted(edit dst:, s: b"reads the launch URL beyond its route name and parameters")
+	if why==PLAN_LAUNCH_KINDS: return plan_launch_put_quoted(edit dst:, s: b"compares values of different kinds")
+	if why==PLAN_LAUNCH_NOT_READONLY: return plan_launch_put_quoted(edit dst:, s: b"not a read-only GraphQL query")
+	if why==PLAN_LAUNCH_OVER: return plan_launch_put_quoted(edit dst:, s: b"over the launch set's cap")
+	return false
+
+fn plan_launch_no_text() -> PlanText:
+	facets no_gc
+	return PlanText(offset: 0, len: 0, lent: false)
+
+fn plan_launch_no_range() -> PlanRange:
+	facets no_gc
+	return PlanRange(start: 0, len: 0)
+
+fn plan_launch_sat(a, b: u32) -> u32:
+	facets no_gc
+	if a>PLAN_NONE-b: return PLAN_NONE
+	return a+b
+
+// A node with no value. Children are pushed by the caller.
+fn plan_launch_bare(kind: u32) -> PlanLaunch:
+	facets no_gc
+	return PlanLaunch(kind:, literal: plan_value_unit(), param: 0, query: plan_launch_no_text(), children: plan_launch_no_range())
+
+// Index of the pushed node, or PLAN_NONE when the arena cannot grow.
+fn plan_launch_push(edit nodes: Arena[PlanLaunch], t: PlanLaunch) -> u32:
+	facets no_gc
+	let at=nodes.len
+	if at>=PLAN_LAUNCH_PARAMS or not nodes.push(t): return PLAN_NONE
+	return at
+
+fn plan_launch_literal(edit nodes: Arena[PlanLaunch], v: PlanValue) -> u32:
+	facets no_gc
+	var t=plan_launch_bare(kind: PLAN_LAUNCH_LITERAL)
+	t.literal=v
+	return plan_launch_push(edit nodes:, t:)
+
+fn plan_launch_bool(edit nodes: Arena[PlanLaunch], b: bool) -> u32:
+	facets no_gc
+	return plan_launch_literal(edit nodes:, v: plan_value_bool(b))
+
+// A node over up to three children, in order.
+fn plan_launch_parent(edit nodes: Arena[PlanLaunch], edit children: Arena[u32], edit names: Arena[PlanText], kind, n, a, b, c: u32) -> u32:
+	facets no_gc
+	let start=children.len
+	for i in 0..<n:
+		var x=a
+		if i==1: x=b
+		if i==2: x=c
+		if not children.push(x) or not names.push(plan_launch_no_text()): return PLAN_NONE
+	var t=plan_launch_bare(kind:)
+	t.children=PlanRange(start:, len: n)
+	return plan_launch_push(edit nodes:, t:)
+
+fn plan_launch_child(nodes: Arena[PlanLaunch], children: Arena[u32], x, i: u32) -> u32:
+	facets no_gc
+	let r=nodes.at(x).children
+	return children.at(r.start+i)
+
+// Copies plan text into the set's text arena.
+fn plan_launch_copy(edit text: Arena[u8], s: Slice[u8]) -> PlanText:
+	facets no_gc, fuel
+	let at=text.len
+	if not plan_writer_bytes(edit dst: text, b: s): return PlanText(offset: PLAN_NONE, len: 0, lent: false)
+	return PlanText(offset: at, len: s.len, lent: false)
+
+fn plan_launch_is_term(x: u32) -> bool:
+	facets no_gc
+	return x<PLAN_LAUNCH_PARAMS
+
+fn plan_launch_is_bool(nodes: Arena[PlanLaunch], x: u32) -> bool:
+	facets no_gc
+	let t=nodes.at(x)
+	return t.kind==PLAN_LAUNCH_LITERAL and plan_value_tag(t.literal)==1
+
+fn plan_launch_is_text(nodes: Arena[PlanLaunch], x: u32) -> bool:
+	facets no_gc
+	let t=nodes.at(x)
+	return t.kind==PLAN_LAUNCH_LITERAL and plan_value_is_str(t.literal)
+
+// kind() in src/launch_set.rs: 0 number, 1 boolean, 2 string, 3 record,
+// 4 optional, PLAN_NONE when an If's ways differ. Every way reached
+// through ways must agree, which the loop checks leaf by leaf.
+fn plan_launch_kind(nodes: Arena[PlanLaunch], children: Arena[u32], root: u32) -> u32:
+	facets no_gc, fuel
+	var work: Arena[u32]=arena_new(0)
+	if not work.push(root): return PLAN_NONE
+	var found=PLAN_NONE
+	while work.len>0:
+		let x=work.at(work.len-1)
+		work.pop()
+		let t=nodes.at(x)
+		var k=PLAN_NONE
+		if t.kind==PLAN_LAUNCH_IF:
+			if not work.push(plan_launch_child(nodes:, children:, x:, i: 2)) or not work.push(plan_launch_child(nodes:, children:, x:, i: 1)): return PLAN_NONE
+			continue
+		if t.kind==PLAN_LAUNCH_LITERAL:
+			let tag=plan_value_tag(t.literal)
+			if tag==0: k=0
+			if tag==1: k=1
+			if tag==2 or tag==3: k=2
+			if tag==5: k=4
+		if t.kind==PLAN_LAUNCH_EQ or t.kind==PLAN_LAUNCH_NOT: k=1
+		if t.kind==PLAN_LAUNCH_SOME: k=4
+		if t.kind==PLAN_LAUNCH_ROUTE_NAME or t.kind==PLAN_LAUNCH_PARAM or t.kind==PLAN_LAUNCH_QUERY: k=2
+		if t.kind==PLAN_LAUNCH_RECORD: k=3
+		if k==PLAN_NONE: return PLAN_NONE
+		if found==PLAN_NONE: found=k
+		if found!=k: return PLAN_NONE
+	return found
+
+// The nodes of a term and the bytes of its text (nodes() in Rust). A
+// record's field names add with saturation, as Rust's fold does.
+record PlanLaunchCount:
+	nodes: u32
+	bytes: u32
+
+fn plan_launch_count(nodes: Arena[PlanLaunch], children: Arena[u32], names: Arena[PlanText], slots: Arena[PlanValuesSlot], root: u32, start: PlanLaunchCount) -> PlanLaunchCount:
+	facets no_gc, fuel
+	var n=start
+	if not plan_launch_is_term(root): return n
+	let full=PlanLaunchCount(nodes: PLAN_NONE, bytes: PLAN_NONE)
+	var work: Arena[u32]=arena_new(0)
+	if not work.push(root): return full
+	while work.len>0:
+		let x=work.at(work.len-1)
+		work.pop()
+		let t=nodes.at(x)
+		n.nodes+=1
+		if t.kind==PLAN_LAUNCH_LITERAL and plan_value_is_str(t.literal): n.bytes+=plan_value_text_len(slots:, v: t.literal)
+		if t.kind==PLAN_LAUNCH_QUERY: n.bytes+=t.query.len
+		let r=t.children
+		var i=r.len
+		while i>0:
+			i-=1
+			if t.kind==PLAN_LAUNCH_RECORD: n.bytes=plan_launch_sat(a: n.bytes, b: names.at(r.start+i).len)
+			if not work.push(children.at(r.start+i)): return full
+	return n
+
+// named() in read(): the first refusal in a left-to-right walk.
+fn plan_launch_named(nodes: Arena[PlanLaunch], children: Arena[u32], root: u32) -> u32:
+	facets no_gc, fuel
+	var work: Arena[u32]=arena_new(0)
+	if not work.push(root): return PLAN_LAUNCH_CAPACITY
+	while work.len>0:
+		let x=work.at(work.len-1)
+		work.pop()
+		let t=nodes.at(x)
+		let r=t.children
+		if t.kind==PLAN_LAUNCH_IF:
+			if plan_launch_kind(nodes:, children:, root: x)==PLAN_NONE: return PLAN_LAUNCH_TWO_KINDS
+			if not work.push(children.at(r.start+2)) or not work.push(children.at(r.start+1)): return PLAN_LAUNCH_CAPACITY
+		if t.kind==PLAN_LAUNCH_EQ or t.kind==PLAN_LAUNCH_NOT: return PLAN_LAUNCH_UNNAMED
+		if t.kind==PLAN_LAUNCH_RECORD or t.kind==PLAN_LAUNCH_SOME:
+			var i=r.len
+			while i>0:
+				i-=1
+				if not work.push(children.at(r.start+i)): return PLAN_LAUNCH_CAPACITY
+	return 0

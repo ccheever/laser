@@ -1,0 +1,32 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName
+from "source_roots.lsrk" import at_source_root_add
+from "source_owners.lsrk" import AtSourceScope, at_source_owner_add, at_source_scope, at_source_nearest
+
+@export_abi
+pub fn test_at_owners_shadow() -> bool:
+	facets fuel
+	var roots: Arena[AtInputName]=arena_new(0)
+	var owners: Arena[AtInputName]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var ancestors: Arena[AtInputName]=arena_new(0)
+	let last: u32=4294967294
+	if not at_source_root_add(edit roots:, edit bytes:, path: b"work", value: last): return false
+	if not at_source_root_add(edit roots:, edit bytes:, path: b"work/app/src", value: 6): return false
+	if not at_source_owner_add(edit owners:, edit bytes:, directory: b"work/app", path: last): return false
+	let child=at_source_scope(roots:, owners:, bytes:, key: owners.at(0).key)
+	if child.flags!=2 or child.path!=last: return false
+	let leaf=at_source_scope(roots:, owners:, bytes:, key: roots.at(1).key)
+	if leaf.flags!=1 or leaf.path!=6: return false
+	let unknown=at_source_scope(roots:, owners:, bytes:, key: AtSpan(start: 0, length: 0))
+	if unknown.flags!=0 or unknown.path!=4294967295: return false
+	if at_source_nearest(owners:, bytes:, ancestors:)!=4294967295: return false
+	if not ancestors.push(roots.at(1)) or not ancestors.push(roots.at(0)): return false
+	if at_source_nearest(owners:, bytes:, ancestors:)!=6: return false
+	if not at_source_owner_add(edit owners:, edit bytes:, directory: b"work/.", path: 3): return false
+	let top=at_source_scope(roots:, owners:, bytes:, key: roots.at(0).key)
+	if top.flags!=3 or top.path!=last: return false
+	if at_source_nearest(owners:, bytes:, ancestors:)!=3: return false
+	ancestors[1]=owners.at(1)
+	if not ancestors.push(roots.at(0)): return false
+	return at_source_nearest(owners:, bytes:, ancestors:)==last

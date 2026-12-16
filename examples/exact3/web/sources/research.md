@@ -217,3 +217,35 @@ scales. No expected results were changed. A partial lead join assembled
 [NOTES.md](NOTES.md). The normal integration path uses only the verified
 resource and sanitize declarations and the private dependency closure.
 The rest of the web crate has separate owners.
+
+## Refresh on compiler 3214567e
+
+[Observed] The first K-only run after Update 7 stopped with LSR0102 for
+web_escape_inline_script_part. The sanitize owner had split its script
+escaper into a streaming part. The group copies peer definitions by
+name, so it now also takes that function, web_sanitize_cut and
+WEB_SANITIZE_PART. Two linked runs then failed to compile the spliced
+resources probe: first on the peer's observe_call tracer, then, after
+the merge at 76ceafaef9, on crate::resource_closure, the peer's own
+installed K closure. The bridge stubs the tracer and maps the closure
+back to the pinned active functions it used before. Neither change
+touches a source K file, a vector or a test.
+
+[Observed] With that, the full check passed on macOS arm64 with
+rustc 1.100.1. Lean approved 1,032 sites and left 279 residual checks
+on each target, against 1,026 and 277 on 335a4d45. All 8 added sites
+belong to the sanitize part writer now in the closure. No approval
+fell. The dependency closure stayed at 203 and 253. The replay passed
+169 cases on native O3, ASan/UBSan and Pilot. Node passed 64 Wasm
+cases. All 32 explicit faults were refused. The vectors matched: 56 page,
+8 carrier and 37 fixture rows. Ten generated streams ran 1,000,000
+comparisons each. The linked suites passed [41, 44, 1, 40, 1] = 127,
+with [1, 3, 1, 2, 1] processes reaching K. The stock library passed 41
+and failed the K gate. All 77 public entries were observed. The browser
+used cached Playwright 1.66.0. No source K changed, so the seeded
+mutation sweep and the timing baseline were not rerun. The baseline
+remains the 335a4d45 measurement.
+
+[Inferred] Copying peer bodies by name breaks whenever an owner
+refactors. The joined build avoids this. A group check that imports the
+peer file and receives its private helpers would remove the copy.

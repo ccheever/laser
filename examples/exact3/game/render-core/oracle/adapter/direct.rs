@@ -22,6 +22,37 @@ fn rows(src: &str, name: &str) -> Vec<Vec<u32>> {
     data
 }
 fn main() {
+    let mut table = k::rc_slots_new(42).unwrap();
+    let mut routes = [k::RcSlotRoute::default(); 65];
+    let mut expected = std::collections::BTreeMap::new();
+    for i in 0..64 {
+        let header = k::rc_registration_new(42, i).unwrap();
+        let key = u64::from(i * 53 % 67);
+        assert_eq!(k::rc_slot_bind(&mut table, &mut routes, header, key).unwrap(), 1<<32);
+        assert_eq!(k::rc_slot_bind(&mut table, &mut routes, header, key).unwrap(), u64::from(i));
+        assert!(k::rc_slot_commit(&mut table, header).unwrap());
+        assert!(!k::rc_slot_commit(&mut table, header).unwrap());
+        expected.insert(key, u64::from(i));
+        for candidate in 0..68 {
+            assert_eq!(k::rc_slot_find(&table, &routes, candidate).unwrap(),
+                *expected.get(&candidate).unwrap_or(&(1<<32)));
+        }
+        for (row, (&id, &owner)) in routes.iter().zip(&expected) {
+            assert_eq!((row.look, u64::from(row.owner)), (id, owner));
+        }
+    }
+    let header = k::rc_registration_new(42, 64).unwrap();
+    assert!(k::rc_slot_bind(&mut table, &mut routes[..64], header, 100).is_err());
+    assert!(k::rc_slot_find(&table, &routes[..63], 100).is_err());
+    // A pair of subscribers exercises the link even on corpora with
+    // only single-subscriber producers.
+    let mut calls = k::RcProducerCalls::default();
+    let mut list = k::RcDeadlines::default();
+    assert!(k::rc_hook_install(&mut calls, 0).unwrap());
+    assert_eq!(k::rc_deadline_admit(&mut list, calls, 0).unwrap(), 0);
+    assert_eq!(k::rc_deadline_admit(&mut list, calls, 1).unwrap(), 1);
+    assert!(k::rc_deadline_link(&mut calls, list).unwrap());
+    assert_eq!(calls.next, 2);
     let values = include_str!("../../values/oracle/vectors.txt");
     for r in rows(values, "names") {
         let mut text = [0; 9];

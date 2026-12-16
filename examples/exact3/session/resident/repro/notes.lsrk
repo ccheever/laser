@@ -1,0 +1,7 @@
+// Post(Event) is operation 6. The engine must evaluate the event behind
+// this handle. A serial cannot determine the resulting typed verdict.
+pub fn test_ses_resident_notes_pending() -> bool:
+	var actor=ses_state_new(engine: 1)
+	let post=ses_state_handle(edit actor:, session: 1, op: 6, payload: 1, hosted: false, capacity: 1)
+	let run=ses_state_handle(edit actor:, session: 1, op: 7, payload: 0, hosted: false, capacity: 1)
+	return post.serial==1 and actor.pending==1 and run.serial==0

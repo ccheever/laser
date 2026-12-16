@@ -1,0 +1,91 @@
+// Offsets refer to the original untrimmed spelling. Saturating depth
+// reproduces the reference's treatment of an unmatched close parenthesis.
+pub fn cl_warnings_split_light_dark(raw:Slice[u8],edit offsets:Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if offsets.len<4 or base_validate(raw)!=as_u64(raw.len): return false
+  let span=cl_wc_trim(raw)
+  let start=as_u32(span>>32)
+  let stop=as_u32(span)
+  if stop-start<12 or raw[stop-1]!=41: return false
+  if not cl_wc_ci(a:raw.tail(start).take(11),b:b"light-dark("): return false
+  let first=start+11
+  let end=stop-1
+  var depth:u32=0
+  var comma=end
+  for i in first..<end:
+    if raw[i]==40: depth+=1
+    else if raw[i]==41 and depth!=0: depth-=1
+    else if raw[i]==44 and depth==0:
+      if comma!=end: return false
+      comma=i
+  if comma==end: return false
+  let a=cl_wc_trim(raw.tail(first).take(comma-first))
+  let b=cl_wc_trim(raw.tail(comma+1).take(end-comma-1))
+  if as_u32(a)==as_u32(a>>32) or as_u32(b)==as_u32(b>>32): return false
+  offsets[0]=first+as_u32(a>>32)
+  offsets[1]=first+as_u32(a)
+  offsets[2]=comma+1+as_u32(b>>32)
+  offsets[3]=comma+1+as_u32(b)
+  return true
+
+fn cl_wc_color(raw:Slice[u8]) -> ColorParsed:
+  facets no_gc, fuel
+  var text:Arena[u8]=arena_new(0)
+  for i in 0..<raw.len:
+    if not text.push(cl_wc_lower(raw[i])): return color_empty(0)
+  return color_parse(text.as_slice())
+
+fn cl_wc_channel(byte:u32) -> f32:
+  let scale:f32=255.0
+  let knee:f32=0.04045
+  let slope:f32=12.92
+  let offset:f32=0.055
+  let divisor:f32=1.055
+  let power:f32=2.4
+  let c=f64_to_f32(i64_to_f64(as_i64(byte&255)))/scale
+  if c<=knee: return c/slope
+  return base_m_f_powf(x:(c+offset)/divisor,y:power)
+
+fn cl_wc_white(c:ColorParsed) -> bool:
+  if c.tag!=1 or color_magnitude(c.alpha-1.0)>=0.0001: return false
+  let r=cl_wc_channel(c.rgb>>16)
+  let g=cl_wc_channel(c.rgb>>8)
+  let b=cl_wc_channel(c.rgb)
+  let red:f32=0.2126
+  let green:f32=0.7152
+  let blue:f32=0.0722
+  let lum=r*red+g*green+b*blue
+  let white:f32=1.05
+  let offset:f32=0.05
+  let minimum:f32=3.0
+  return white/(lum+offset)>=minimum
+
+fn cl_wc_pair(raw:Slice[u8],same:bool) -> bool:
+  facets no_gc, fuel
+  var cuts:FixedArray[u32,4]=fixed_new()
+  if not cl_warnings_split_light_dark(raw:,edit offsets:cuts.as_mut_slice()): return false
+  let a=cl_wc_color(raw.tail(cuts[0]).take(cuts[1]-cuts[0]))
+  if a.tag!=1: return false
+  let b=cl_wc_color(raw.tail(cuts[2]).take(cuts[3]-cuts[2]))
+  if not same: return cl_wc_white(a) and cl_wc_white(b)
+  let alpha=color_byte(a.alpha*255.0)
+  return b.tag==1 and a.rgb==b.rgb and alpha>0 and alpha==color_byte(b.alpha*255.0)
+
+pub fn cl_warnings_same_light_dark(raw:Slice[u8]) -> bool:
+  return cl_wc_pair(raw:,same:true)
+
+pub fn cl_warnings_dark_accent_fill(t:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return false
+  var p=cl_wc_first(t:,p:0)
+  if p==t.len: return false
+  while p<t.len:
+    if t[p+20]==26 or t[p+20]==28:
+      let first=cl_wc_first(t:,p:p)
+      if first==t.read_u32_le(p) or t.read_u32_le(first)==t.read_u32_le(p): return false
+      p=t.read_u32_le(first)
+    else if t[p+20]==20:
+      if not cl_wc_is(t:,p:p,name:b"AccentColor") and not cl_wc_pair(raw:t.tail(p+21).take(t.read_u32_le(p+12)),same:false): return false
+      p=t.read_u32_le(p)
+    else: return false
+  return true

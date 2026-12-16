@@ -91,11 +91,11 @@ Eight [pairs of 2,500 encodings](oracle/bench.csv) gave medians of
 57.43 ms for Rust and 71.20 ms for K. K won two pairs. Joint peak
 RSS was 25,384 KiB, which includes launch overhead.
 
-## Third audit round (compiler 91ed8193)
+## Third audit round (compiler 3214567e)
 
 The [run](evidence.json) passed 25 cases (20 generated, 5 private) on
-the three test arms and Wasm. Lean approved 433 sites and kept 293
-checks. All 16 fixed mutations failed, including the one-byte-short
+the three test arms and Wasm. Lean approved 434 sites and kept 292
+checks (433 and 293 on 91ed8193). All 16 fixed mutations failed, including the one-byte-short
 destination the audit found unpinned. Both profiles matched Rust in
 11 cases each. 12 client checks, two byte-identical files and two
 crate tests passed. WGPU passed 104 and ignored two on this host, so
@@ -107,9 +107,10 @@ frame.lsrk, all 69 in replies.lsrk). 12 survived. Each one has a
 reason in mutation-survivors.tsv. Two were checked by hand and
 mutate failure returns that the fixed corpus never reaches.
 
-Eight [pairs of 2,500 encodings](oracle/bench.csv) gave medians of
-17.33 ms for Rust (16.61 to 26.58) and 18.53 ms for K (18.44 to
-21.49). K won 3 of 8 pairs and the median ratio is 1.07. The pairs
-cross, so this is not a measured win and not evidence of parity on
-a noisy shared host. Peak RSS of the paired child was 26,208 KiB
-including launch overhead.
+Eight [pairs of 2,500 encodings](oracle/bench.csv) on 3214567e gave
+medians of 18.43 ms for Rust (17.25 to 19.84) and 20.03 ms for K
+(18.90 to 21.19). K lost all 8 pairs and the median ratio is 1.08.
+On 91ed8193 K had won 3 of 8 with a ratio of 1.07. I read the earlier
+crossing pairs as noise (an inference). Rust stays ahead by about 8 percent on
+this workload. Peak RSS of the paired child was 26,412 KiB including
+launch overhead.

@@ -1,0 +1,40 @@
+
+fn cp_data_reply(edit c: Slice[u32], sizes: Slice[u32], request, reply: u32) -> u32:
+	facets no_gc, fuel
+	return cp_data_guard_cursor(edit c:, sizes:, active: 1, routes: 2, all_tabs: false, was_holding: true, request:, reply:, target: 1, same: true)
+
+pub fn test_cp_data_cursor() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32,10]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	sizes[0]=2
+	sizes[1]=2
+	let req=b"\x00\x01\x02\x03\x01\x03\x01\x01\x05\x06"
+	let replies=b"\x00\x02\x01\x00\x02\x00\x00\x02\x00"
+	for i in 0..<replies.len:
+		let result=cp_data_reply(edit c: c.as_mut_slice(), sizes: sizes.as_slice(), request: as_u32(req[i]), reply: as_u32(replies[i]))
+		if result!=as_u32(req[i+1]): return false
+	if c[8]!=2 or c[9]!=0 or c[4]!=2: return false
+	if cp_data_reply(edit c: c.as_mut_slice(), sizes: sizes.as_slice(), request: 1, reply: 0)!=7: return false
+	c[0]=0
+	sizes[1]=0
+	if cp_data_reply(edit c: c.as_mut_slice(), sizes: sizes.as_slice(), request: 0, reply: 0)!=1: return false
+	if cp_data_reply(edit c: c.as_mut_slice(), sizes: sizes.as_slice(), request: 1, reply: 2)!=4: return false
+	if cp_data_reply(edit c: c.as_mut_slice(), sizes: sizes.as_slice(), request: 4, reply: 0)!=6: return false
+	if c[8]!=2 or c[9]!=1: return false
+	c[0]=0
+	if cp_data_reply(edit c: c.as_mut_slice(), sizes: sizes.as_slice(), request: 0, reply: 0)!=1: return false
+	if cp_data_reply(edit c: c.as_mut_slice(), sizes: sizes.as_slice(), request: 1, reply: 1)!=6: return false
+	return c[8]==1
+
+pub fn test_cp_data_all_tabs() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u32,10]=fixed_new()
+	var sizes: FixedArray[u32,2]=fixed_new()
+	sizes[0]=1
+	sizes[1]=1
+	if cp_data_guard_cursor(edit c: c.as_mut_slice(), sizes: sizes.as_slice(), active: 0, routes: 1, all_tabs: true, was_holding: false, request: 0, reply: 0, target: 0, same: false)!=1: return false
+	if cp_data_reply(edit c: c.as_mut_slice(), sizes: sizes.as_slice(), request: 1, reply: 1)!=1: return false
+	if c[2]!=1 or c[3]!=0: return false
+	if cp_data_reply(edit c: c.as_mut_slice(), sizes: sizes.as_slice(), request: 1, reply: 2)!=6: return false
+	return c[8]==2

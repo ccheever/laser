@@ -1,6 +1,6 @@
 # Joining chunks
 
-Use the group order file. Stage types.lsrk and the unmodified base 006
+Use the group order file. Stage types.lsrk and the unmodified base 007
 codec, digest and text files as siblings. imports.lsrk declares the shared
 imports for the production unit. All public functions use the web_ prefix. Span arguments at
 the ABI are pairs of u32 words (start, count) over a single byte store.
@@ -40,19 +40,31 @@ ranges can overlap. A row flag of 3 denotes an absent file and returns
 -13 only if reached. For that result and an out-of-range slice the
 adapter reproduces the reference panic class. Earlier errors take priority.
 
+
+Join unicode, chunk_diagnostic and chunk_semantic after chunk_closure.
+The new web_chunks_resolve entry takes the Oxc query rows documented
+in chunk_semantic.lsrk and oracle/adapter/oxc.rs. It owns the decisions
+and rendering for the integrated public API. The standalone fragment
+above remains separately tested.
+
 ## For the lead
 
-Shared types and ordering are unchanged. The closure module needs an
-ECMAScript parser and scope graph with Oxc-compatible diagnostics.
+Please remove web/src/chunk_closure.rs from the diagnostic seam in
+SEAMS.tsv and NEEDS.md. Lines 8–18 use oxc_parser, oxc_semantic and
+the Debug representation of oxc_diagnostics::OxcDiagnostic. There is
+no exact_diag::Diagnostic, Diagnostic::new or diagnostic::refusal call.
+The shared directory has no diagnostic module. The dg_new, dg_set,
+dg_append, dg_render and dg_range helpers in ../../diag are private and
+use a different object, coordinates and output format. Importing those
+would not supply the error that the Rust API returns.
 
-The previous vendor collision reports are historical. The current attempt
-to assemble all 41 groups with top-level K files stops on NumWidth in
-edits/vendor/num/records.lsrk and modes/vendor/modes_join.lsrk. The
-same conflict remains with records omitted. The web lead can resolve
-the duplicate number declarations in the shared assembly. Chunks makes
-no change to either owner.
-
-[The current builds](oracle/joined.json) link every chunk export with
-embed on native64 and wasm32. The wider release assembly adds sanitize,
-facts, images, draw and edits. It also exposes the 13 chunk exports and
-passes 189 embed Wasm calls.
+Keep the row on js-ast. The missing producer takes an ECMAScript module
+in UTF-8 and returns Oxc 0.158.0 facts in traversal order. It needs the
+first parser diagnostic with message, ordered labels (optional label,
+byte start and end, primary), help, note, severity, code scope, code
+number and URL. On valid input it needs function scope IDs in node order,
+bindings by scope with resolved write flags, every declared symbol and
+root unresolved references with decoded name, original byte offset, write
+flag, parent kind and object shorthand flag. The consumer can use
+web_chunks_resolve's six-word rows directly. No Exact3 diagnostic
+record extension would remove that dependency.

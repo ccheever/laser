@@ -11,8 +11,11 @@ if [ "${1:-}" = kmutate ]; then
     [[ "$name" =~ ^[a-z]+$ ]] && test -f "$name.lsrk" || exit 2
     mkdir -p "$SESSION_RESULTS/kmutate"
     export TMPDIR="$SESSION_RESULTS"
-    exec kmutate "$name.lsrk" --root . --run "python3 -B oracle/recheck.py $name" \
-        --out "$SESSION_RESULTS/kmutate/$name.tsv" --timeout 90
+    # The view index owner is built alone and replayed against views.rs.
+    run="python3 -B oracle/recheck.py $name" limit=90
+    if [ "$name" = slots ]; then run="python3 -B oracle/slots.py .slots-work" limit=300; fi
+    exec kmutate "$name.lsrk" --root . --run "$run" \
+        --out "$SESSION_RESULTS/kmutate/$name.tsv" --timeout "$limit"
 fi
 python3 -B oracle/check.py "$@"
 if [ "$#" -eq 0 ]; then

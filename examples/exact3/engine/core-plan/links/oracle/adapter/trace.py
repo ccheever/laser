@@ -11,13 +11,24 @@ events = {
     "admit": "admission", "admit_tabbed": "admission", "in_forest": "forest_step",
     "materialize": "field", "shape": "components", "check": "lower", "lower": "lower",
     "selects_list_shape": "selects_list", "selected_regions": "selected_regions",
-    "acquire": "into_plan", "into_plan": "into_plan", "needs_layout": "needs_layout",
-    "admits": "route", "forest": "forest", "held": "compare",
+    "acquire": "into_plan cp_owner_take", "into_plan": "into_plan cp_owner_take", "needs_layout": "needs_layout",
+    "admits": "route", "forest": "forest", "forest_request": "forest",
+    "kept_rows": "forest", "held": "compare",
 }
+holders = {
+    "provide": "cp_owner_reserve", "retire": "cp_owner_recycle",
+    "resolve": "cp_owner_payload", "deref": "cp_owner_payload", "as_ref": "cp_owner_payload",
+    "share": "cp_owner_retain", "clone": "cp_owner_retain",
+    "upgrade": "cp_owner_retain", "downgrade": "cp_owner_retain",
+    "release_holder": "cp_owner_release", "drop": "cp_owner_release",
+    "new": "into_plan cp_owner_take", "strong_count": "cp_owner_strong",
+    "make_mut": "cp_owner_request cp_owner_answer cp_owner_payload",
+}
+
 def symbol(event):
     return event if event.startswith("cp_") else "cp_links_"+event
 
-symbols = {symbol(e) for row in events.values() for e in row.split()}
+symbols = {symbol(e) for row in [*events.values(),*holders.values()] for e in row.split()}
 symbols.update(symbol(e) for e in ("images","shape","remove","column_result"))
 bits = {name: 1<<i for i,name in enumerate(sorted(symbols))}
 assert len(bits)<=64
@@ -27,7 +38,16 @@ def mask(names):
 
 def bindings(abi):
     text=(abi/"production.rs").read_text()
+    owner=(abi.parent/"plans/holder.rs").read_text()
     for name,bit in bits.items():
+        if name.startswith("cp_owner_"):
+            method=name[len("cp_owner_"):]
+            start=owner.index(f"    pub fn r#{method}(")
+            end=owner.index("    }",start)
+            after=owner.index("?;",start)+2
+            assert after<end
+            owner=owner[:after]+f"\n        super::super::mark({bit});"+owner[after:]
+            continue
         pattern = rf"    let st = unsafe \{{ laser_{name}\(.*"
         after=f"\n    super::mark({bit});"
         # These calls depend on the actual K result. An unrelated call
@@ -39,9 +59,10 @@ def bindings(abi):
         text,n=re.subn(pattern,lambda m: m[0]+after,text)
         assert n==1,name
     text+=f"\nconst BINDING:u64={mask('images shape')};\n"
+    text+="\npub mod plans {\n"+owner+"\n}\n"
     return text+Path(__file__).with_suffix(".rs").read_text()
 
-def instrument(text):
+def instrument(text, table=events):
     if "Template::declared(" in text:
         # Wrap the callback from outside so substituting its entire body
         # with the Rust reference still executes the check on each row.
@@ -53,8 +74,8 @@ def instrument(text):
     edits=[]
     for m in re.finditer(r"\bfn (\w+)\b[^{]*\{",text):
         name=m[1]
-        if name not in events: continue
-        bit=str(mask(events[name]))
+        if name not in table: continue
+        bit=str(mask(table[name]))
         if name=="admission":
             bit+=f" | if a.missing.is_empty() {{ 0 }} else {{ {mask('remove')} }}"
         label=name

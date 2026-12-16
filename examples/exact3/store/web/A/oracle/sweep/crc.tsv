@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+crc.lsrk	11	1	<	<=	refused	1	for i in 0..<bytes.len:
+crc.lsrk	12	2	&	|	refused	1	let at=(c^as_u32(bytes[i]))&255
+crc.lsrk	13	2	>>	<<	refused	1	c=(c>>8)^table.read_u32_le(at*4)
+crc.lsrk	13	3	4	5	refused	1	c=(c>>8)^table.read_u32_le(at*4)
+crc.lsrk	13	3	8	9	refused	1	c=(c>>8)^table.read_u32_le(at*4)
+crc.lsrk	33	1	false	true	refused	2	if tables.len!=4096: return false
+crc.lsrk	33	1	tables.len!=4096	true	refused	1	if tables.len!=4096: return false
+crc.lsrk	33	1	tables.len!=4096	false	refused	1	if tables.len!=4096: return false
+crc.lsrk	33	1	!=	==	refused	1	if tables.len!=4096: return false
+crc.lsrk	34	1	<	<=	refused	1	for i in 0..<256:
+crc.lsrk	34	3	256	257	refused	2	for i in 0..<256:
+crc.lsrk	35	3	4	5	refused	1	tables[i]=SW_CAST.read_u32_le(i*4)
+crc.lsrk	36	1	<	<=	refused	1	for i in 256..<4096:
+crc.lsrk	36	3	4096	4097	refused	1	for i in 256..<4096:
+crc.lsrk	37	2	-	+	refused	1	let c=tables[i-256]
+crc.lsrk	38	2	>>	<<	refused	1	tables[i]=(c>>8)^tables[c&255]
+crc.lsrk	38	2	&	|	refused	1	tables[i]=(c>>8)^tables[c&255]
+crc.lsrk	38	3	255	256	refused	1	tables[i]=(c>>8)^tables[c&255]
+crc.lsrk	38	3	255	254	refused	1	tables[i]=(c>>8)^tables[c&255]
+crc.lsrk	38	3	8	9	refused	2	tables[i]=(c>>8)^tables[c&255]
+crc.lsrk	39	1	true	false	refused	1	return true
+crc.lsrk	44	1	==	!=	refused	2	requires tables.len==4096
+crc.lsrk	46	3	16	17	refused	1	let count=bytes.len/16
+crc.lsrk	46	3	16	15	refused	1	let count=bytes.len/16
+crc.lsrk	47	1	<	<=	refused	1	for i in 0..<count:
+crc.lsrk	49	3	0	1	refused	1	var acc: u32=0
+crc.lsrk	50	1	<	<=	refused	1	for j in 0..<16:
+crc.lsrk	51	2	+	-	refused	2	var n=as_u32(bytes[at+j])
+crc.lsrk	52	1	j<4	false	refused	2	if j<4: n=n^((c>>(j*8))&255)
+crc.lsrk	52	1	j<4	true	refused	2	if j<4: n=n^((c>>(j*8))&255)
+crc.lsrk	52	1	<	<=	refused	2	if j<4: n=n^((c>>(j*8))&255)
+crc.lsrk	52	2	&	|	refused	1	if j<4: n=n^((c>>(j*8))&255)
+crc.lsrk	52	2	>>	<<	refused	2	if j<4: n=n^((c>>(j*8))&255)
+crc.lsrk	52	3	4	5	refused	1	if j<4: n=n^((c>>(j*8))&255)
+crc.lsrk	53	2	+	-	refused	1	acc=acc^tables[(15-j)*256+n]
+crc.lsrk	53	2	-	+	refused	1	acc=acc^tables[(15-j)*256+n]
+crc.lsrk	55	3	16	17	refused	2	return sw_checksum(prior: ~c, bytes: bytes.tail(count*16))
+crc.lsrk	59	1	==	!=	refused	1	requires meter.len==1
+crc.lsrk	60	3	0	1	refused	1	let n=meter[0]
+crc.lsrk	61	3	0	1	refused	1	meter[0]=0

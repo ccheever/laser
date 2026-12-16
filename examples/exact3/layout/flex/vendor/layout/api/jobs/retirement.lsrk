@@ -102,9 +102,9 @@ fn la_live_job_close(edit links: Slice[u32], owner: u32, edit live: LaLiveJob, r
 	live.slot=0
 	return slot
 
-fn la_release_capacity(words: u32) -> u32:
+fn la_release_capacity(words: u64) -> u64:
 	if words<5: return 5
-	if words>0x7fffffff: return 0
+	if words>0x7fffffffffffffff: return 0
 	return words*2
 
 // An effect's result is consumed only by the cursor which issued it.
@@ -118,10 +118,7 @@ const LA_JOB_RELEASE_INVALID: u32=27
 fn la_layout_releases_poll(edit links: Slice[u32], edit budget: LaBudget, shutdown: bool, cursor: u32, reply: bool) -> u32:
 	if links.len<5: return LA_JOB_RELEASE_INVALID
 	if cursor!=0:
-		let action=cursor&255
-		let count=cursor>>8
-		if action==0 or action>LA_JOB_RELEASE_TAKE or count>=LA_JOB_RELEASE_RECORDS: return LA_JOB_RELEASE_INVALID
-		if count!=0 and (action<=LA_JOB_RELEASE_DRAIN or action>LA_JOB_RELEASE_EMPTY): return LA_JOB_RELEASE_INVALID
+		if not la_release_cursor(cursor): return LA_JOB_RELEASE_INVALID
 		if links[2]<5 or links[2]>=links.len: return LA_JOB_RELEASE_INVALID
 		if cursor==LA_JOB_RELEASE_TAKE: return la_job_release_begin(true)
 		if cursor==LA_JOB_RELEASE_DONE:
@@ -139,3 +136,60 @@ fn la_layout_releases_poll(edit links: Slice[u32], edit budget: LaBudget, shutdo
 	if picked==1: return LA_JOB_RELEASE_WAIT
 	if fresh: return LA_JOB_RELEASE_TAKE
 	return la_job_release_begin(false)
+
+// Native stores can be larger than one K slice. Lend just the header and
+// the requested link value. Header fields are head, tail, active, free,
+// high water, then one (slot, link) write for the storage provider.
+// A zero slot is the sink for a poll without a write.
+fn la_release_open(edit h: Slice[u64], free_next, capacity: u64) -> u64:
+	var slot=h[3]
+	if slot==0:
+		if h[4]>=capacity: return 0
+		slot=h[4]+1
+		h[4]=slot
+	else:
+		h[3]=free_next
+	h[5]=slot
+	h[6]=slot
+	return slot
+
+fn la_release_access(slot, link: u64) -> bool:
+	return slot!=0 and slot==link
+
+fn la_release_close(edit h: Slice[u64], slot, link: u64, owned, retire: bool) -> bool:
+	if retire and not owned: return false
+	if not la_release_access(slot:, link:): return false
+	h[5]=h[1]
+	h[6]=slot
+	if h[1]==0: h[0]=slot
+	h[1]=slot
+	return true
+
+fn la_release_poll(edit h: Slice[u64], head_next: u64, edit b: LaBudget, shutdown: bool, cursor: u32, reply: bool) -> u32:
+	h[5]=0
+	h[6]=0
+	if cursor!=0:
+		if h[2]==0 or not la_release_cursor(cursor): return LA_JOB_RELEASE_INVALID
+		if cursor==LA_JOB_RELEASE_TAKE: return la_job_release_begin(true)
+		if cursor==LA_JOB_RELEASE_DONE:
+			h[5]=h[2]
+			h[6]=h[3]
+			h[3]=h[2]
+			h[2]=0
+		else:
+			let action=la_job_release_next(cursor:, reply:)
+			if action!=0: return action
+	if h[0]==0 and h[2]==0: return LA_JOB_RELEASE_IDLE
+	if shutdown and b.remaining==0: b=la_budget_new(0xffffffff)
+	if not la_budget_charge(edit budget: b, units: 1): return LA_JOB_RELEASE_WAIT
+	if h[2]!=0: return la_job_release_begin(false)
+	h[2]=h[0]
+	h[0]=head_next
+	if head_next==0: h[1]=0
+	return LA_JOB_RELEASE_TAKE
+
+fn la_release_cursor(cursor: u32) -> bool:
+	let action=cursor&255
+	let count=cursor>>8
+	if action==0 or action>LA_JOB_RELEASE_TAKE or count>=LA_JOB_RELEASE_RECORDS: return false
+	return count==0 or (action>LA_JOB_RELEASE_DRAIN and action<=LA_JOB_RELEASE_EMPTY)

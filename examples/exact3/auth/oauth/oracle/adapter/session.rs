@@ -85,9 +85,21 @@ impl Frame {
     fn opt(&self, k: usize) -> Option<&str> {
         (self.m[k] != 0).then(|| self.text(k))
     }
-    fn put(&mut self, k: u32, s: &[u8]) {
-        self.d.resize(self.m[0] as usize + s.len(), 0);
-        assert!(ffi::oa_save(&mut self.m, &mut self.d, k, s).unwrap());
+    fn put(&mut self, k: u32, op: u64, s: &[u8]) -> Result<(), AuthError> {
+        let loan =
+            ffi::oa_input_loan(&self.m, op, s.len() as u64).map_err(|_| AuthError::Storage)?;
+        if loan.valid == 0 {
+            return Err(AuthError::Storage);
+        }
+        let size = loan.extent as usize;
+        self.d
+            .try_reserve_exact(size.saturating_sub(self.d.len()))
+            .map_err(|_| AuthError::Storage)?;
+        self.d.resize(size, 0);
+        if !ffi::oa_save(&mut self.m, &mut self.d, k, &s[..loan.count as usize]).unwrap_or(false) {
+            return Err(AuthError::Storage);
+        }
+        Ok(())
     }
     fn compact(&mut self) {
         let mut dst = vec![0; ffi::oa_bank_room(self.m[0]).unwrap() as usize];
@@ -174,7 +186,7 @@ impl Frame {
                             .read_credential(key)
                             .map_err(|e| secret(e, action == 14))?
                         {
-                            self.put(123, v.as_bytes())
+                            self.put(123, 0, v.as_bytes())?
                         }
                     }
                     6 | 15 => {
@@ -207,7 +219,7 @@ impl Frame {
                     9 | 12 => {
                         let mut bytes = vec![0; ffi::oa_entropy(action).unwrap() as usize];
                         getrandom::fill(&mut bytes).map_err(|_| AuthError::RandomUnavailable)?;
-                        self.put(123, &bytes);
+                        self.put(123, 0, &bytes)?;
                     }
                     10 => self.receive(123, self.exchange(transport.unwrap())?),
                     11 => flight = Some(backend.try_flight(self.text(124))?),
@@ -231,11 +243,67 @@ impl Frame {
     }
 }
 
+// The backing bytes are private to K. Lend one bounded window at a
+// time, keeping the potentially much larger scope suffix out of Frame.
+fn encode_scopes(values: &[String]) -> Result<Vec<u8>, AuthError> {
+    let mut stream = ffi::OaScopeStream::default();
+    let mut bytes = Vec::new();
+    for value in values {
+        for (index, part) in value.as_bytes().chunks(65536).enumerate() {
+            let start = stream.written as usize;
+            let n = ffi::oa_scope_room(part.len() as u64).map_err(|_| AuthError::Storage)? as usize;
+            bytes.try_reserve(n).map_err(|_| AuthError::Storage)?;
+            bytes.resize(start + n, 0);
+            if !ffi::oa_scope_part(part, index == 0, &mut stream, &mut bytes[start..])
+                .unwrap_or(false)
+            {
+                return Err(AuthError::Storage);
+            }
+            bytes.truncate(stream.written as usize);
+        }
+    }
+    Ok(bytes)
+}
+
+fn publish_url(base: &[u8], mut scopes: &[u8]) -> Result<String, AuthError> {
+    let total = base
+        .len()
+        .checked_add(scopes.len())
+        .ok_or(AuthError::Storage)?;
+    let mut result = Vec::new();
+    result
+        .try_reserve_exact(total)
+        .map_err(|_| AuthError::Storage)?;
+    result.resize(total, 0);
+    let mut offset = 0;
+    loop {
+        let (part, rest) = scopes.split_at(scopes.len().min(65536));
+        let room = (total - offset).min(u32::MAX as usize);
+        let n = ffi::oa_url_window(
+            base,
+            part,
+            offset as u64,
+            &mut result[offset..offset + room],
+        )
+        .map_err(|_| AuthError::Storage)?;
+        if n == 0 {
+            return Err(AuthError::Storage);
+        }
+        offset += n as usize;
+        if rest.is_empty() {
+            break;
+        }
+        scopes = rest;
+    }
+    String::from_utf8(result).map_err(|_| AuthError::Storage)
+}
+
 pub struct AuthSessionController<'a, B: LeasedBackend, T: TokenTransport> {
     frame: Frame,
     backend: &'a B,
     transport: T,
     snapshot: AccountSnapshot,
+    scopes: Vec<u8>,
     unsettled: Option<RefreshCompletion>,
     test_clock: Clock<'a>,
 }
@@ -243,8 +311,10 @@ impl<'a, B: LeasedBackend, T: TokenTransport> AuthSessionController<'a, B, T> {
     pub fn new(c: AuthConfig, backend: &'a B, transport: T) -> Result<Self, AuthError> {
         let (m, d) = c.checked()?;
         let frame = Frame { m, d };
+        let scopes = encode_scopes(&c.scopes)?;
         Ok(Self {
             snapshot: frame.view(),
+            scopes,
             frame,
             backend,
             transport,
@@ -285,7 +355,7 @@ impl<'a, B: LeasedBackend, T: TokenTransport> AuthSessionController<'a, B, T> {
     pub fn begin_sign_in(&mut self) -> Result<PendingAuthRequest, AuthError> {
         self.drive(4, None)?;
         Ok(PendingAuthRequest {
-            authorize_url: self.frame.text(131).into(),
+            authorize_url: publish_url(self.frame.bytes(131), &self.scopes)?,
             state: self.frame.text(115).into(),
             nonce_generation: self.frame.m[10],
         })
@@ -318,7 +388,7 @@ impl<'a, B: LeasedBackend, T: TokenTransport> AuthSessionController<'a, B, T> {
         hook: Hook<'_>,
     ) -> Result<AuthOutcome, AuthError> {
         self.frame.m[15] = nonce;
-        self.frame.put(122, url.as_bytes());
+        self.frame.put(122, 5, url.as_bytes())?;
         self.drive(5, hook)?;
         Ok(AuthOutcome::success(true))
     }
@@ -328,7 +398,7 @@ impl<'a, B: LeasedBackend, T: TokenTransport> AuthSessionController<'a, B, T> {
     }
     fn header(&self, name: &str, op: u64) -> Result<Option<String>, AuthError> {
         let mut f = self.frame.clone();
-        f.put(122, name.as_bytes());
+        f.put(122, op, name.as_bytes())?;
         f.drive(op, self.backend, None, self.test_clock, None, None)?;
         Ok(f.opt(132).map(str::to_owned))
     }

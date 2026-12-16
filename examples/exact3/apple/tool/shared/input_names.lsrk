@@ -1,0 +1,60 @@
+from "types.lsrk" import AtSpan
+
+// Ordered String -> typed arena slot. Each discovery job gives each
+// map its own row arena and lends all keys from the same byte arena.
+// This ordering is for Rust strings. Paths need component ordering.
+pub record AtInputName:
+	key: AtSpan
+	value: u32
+
+fn at_input_name_cmp(bytes: Arena[u8], a, b: AtSpan) -> i32:
+	facets no_gc, fuel
+	for i in 0..<a.length:
+		if i==b.length: return 1
+		let x=bytes.at(a.start+i)
+		let y=bytes.at(b.start+i)
+		if x<y: return -1
+		if x>y: return 1
+	if a.length<b.length: return -1
+	return 0
+
+pub fn at_input_name_new(key: AtSpan, value: u32) -> AtInputName:
+	requires value!=4294967295
+	return AtInputName(key:, value:)
+
+pub fn at_input_name_find(rows: Arena[AtInputName], bytes: Arena[u8], key: AtSpan) -> u32:
+	facets no_gc, fuel
+	requires key.start+key.length<=bytes.len
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let order=at_input_name_cmp(bytes:, a: row.key, b: key)
+		if order==0: return row.value
+	return 4294967295
+
+// Collect, like BTreeMap::insert, keeps the first key and last value.
+// A failed append leaves the old mapping available.
+pub fn at_input_name_put(edit rows: Arena[AtInputName], bytes: Arena[u8], entry: AtInputName, values: u32) -> bool:
+	facets fuel
+	let key=entry.key
+	if key.start>bytes.len or key.length>bytes.len-key.start: return false
+	if entry.value>=values: return false
+	let n=rows.len
+	var pos=n
+	for i in 0..<n:
+		let row=rows.at(i)
+		let order=at_input_name_cmp(bytes:, a: row.key, b: entry.key)
+		if order==0:
+			rows[i]=AtInputName(key: row.key, value: entry.value)
+			return true
+		if order>0:
+			pos=i
+			break
+	let appended=rows.push(entry)
+	// Only an actually allocated tail slot can receive the suffix.
+	for tail in n..<rows.len:
+		for j in 0..<tail-pos:
+			let i=tail-j
+			let prior=rows.at(i-1)
+			rows[i]=prior
+		rows[pos]=entry
+	return appended

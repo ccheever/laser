@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gm_resource_plan.lsrk	7	1	==	!=	refused	2	requires cursor.len==1
+gm_resource_plan.lsrk	8	1	==	!=	refused	4	if previous==0:
+gm_resource_plan.lsrk	8	1	previous==0	false	refused	4	if previous==0:
+gm_resource_plan.lsrk	8	1	previous==0	true	refused	3	if previous==0:
+gm_resource_plan.lsrk	11	1	==	!=	refused	4	if previous==1 and fragment: return 2
+gm_resource_plan.lsrk	11	1	previous==1 and fragment	true	refused	3	if previous==1 and fragment: return 2
+gm_resource_plan.lsrk	11	1	previous==1 and fragment	false	refused	2	if previous==1 and fragment: return 2
+gm_resource_plan.lsrk	11	1	and	or	refused	3	if previous==1 and fragment: return 2
+gm_resource_plan.lsrk	12	1	previous<=2	true	refused	6	if previous<=2: return 3
+gm_resource_plan.lsrk	12	1	<=	<	refused	4	if previous<=2: return 3
+gm_resource_plan.lsrk	12	1	previous<=2	false	refused	1	if previous<=2: return 3
+gm_resource_plan.lsrk	13	1	previous==4	true	refused	5	if previous==4: cursor[0]=cursor[0]+1
+gm_resource_plan.lsrk	13	1	previous==4	false	refused	1	if previous==4: cursor[0]=cursor[0]+1
+gm_resource_plan.lsrk	13	1	==	!=	refused	2	if previous==4: cursor[0]=cursor[0]+1
+gm_resource_plan.lsrk	13	2	+	-	refused	2	if previous==4: cursor[0]=cursor[0]+1
+gm_resource_plan.lsrk	14	1	<=	<	refused	2	if previous<=4:
+gm_resource_plan.lsrk	14	1	previous<=4	false	refused	3	if previous<=4:
+gm_resource_plan.lsrk	14	1	previous<=4	true	refused	2	if previous<=4:
+gm_resource_plan.lsrk	15	1	cursor[0]<targets	true	refused	2	if cursor[0]<targets: return 4
+gm_resource_plan.lsrk	15	1	<	<=	refused	2	if cursor[0]<targets: return 4
+gm_resource_plan.lsrk	15	1	cursor[0]<targets	false	refused	2	if cursor[0]<targets: return 4
+gm_resource_plan.lsrk	15	3	4	5	refused	3	if cursor[0]<targets: return 4
+gm_resource_plan.lsrk	16	1	depth	false	refused	1	if depth: return 5
+gm_resource_plan.lsrk	16	1	depth	true	refused	3	if depth: return 5
+gm_resource_plan.lsrk	17	1	previous==5 and enabled	true	refused	3	if previous==5 and enabled: return 6
+gm_resource_plan.lsrk	17	1	previous==5 and enabled	false	refused	4	if previous==5 and enabled: return 6
+gm_resource_plan.lsrk	17	1	and	or	refused	1	if previous==5 and enabled: return 6
+gm_resource_plan.lsrk	17	1	==	!=	refused	1	if previous==5 and enabled: return 6
+gm_resource_plan.lsrk	24	1	==	!=	refused	1	return not vertex or supplied==expected
+gm_resource_plan.lsrk	24	1	not	(removed)	refused	3	return not vertex or supplied==expected
+gm_resource_plan.lsrk	24	1	or	and	refused	5	return not vertex or supplied==expected
+gm_resource_plan.lsrk	31	1	or	and	refused	2	if kind==0 or kind==1 or kind==3: return 1
+gm_resource_plan.lsrk	31	1	or	and	refused	1	if kind==0 or kind==1 or kind==3: return 1
+gm_resource_plan.lsrk	31	1	kind==0 or kind==1 or kind==3	false	refused	2	if kind==0 or kind==1 or kind==3: return 1
+gm_resource_plan.lsrk	31	1	==	!=	refused	4	if kind==0 or kind==1 or kind==3: return 1
+gm_resource_plan.lsrk	31	1	==	!=	refused	2	if kind==0 or kind==1 or kind==3: return 1
+gm_resource_plan.lsrk	31	1	kind==0 or kind==1 or kind==3	true	refused	2	if kind==0 or kind==1 or kind==3: return 1
+gm_resource_plan.lsrk	31	1	==	!=	refused	2	if kind==0 or kind==1 or kind==3: return 1
+gm_resource_plan.lsrk	38	1	==	!=	refused	3	return compute and slot==count
+gm_resource_plan.lsrk	38	1	and	or	refused	4	return compute and slot==count

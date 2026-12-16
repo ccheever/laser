@@ -257,8 +257,43 @@ machine at load average about 100 on 96 cores, three runs):
 K now grows with N as Rust does, but takes 4–5 times as long. The K
 path includes encoding the arguments into words. The adapter also starts
 the body buffer at 256 bytes and doubles it, rerunning the whole build
-on each capacity status: about seven times at N=2000. An estimate from
-K of the needed size would remove those reruns. I have not measured that.
+on each capacity status: about seven times at N=2000.
+
+The third audit (P1) measured long request strings at 50–84 times Rust's
+time, the cost of those reruns. On 3214567e the adapter lends room for the
+whole request on the first call: six bytes per argument byte (`\u0001`),
+eight per word and 256 more. It sizes `order` at two entries per field row.
+K still returns only "more room", so templates that repeat an argument
+still retry. Same TIME=1 rule, three runs of the clean check's binary,
+load average 178–237 on 96 cores:
+
+| input | Rust ms | K ms | before |
+|---|---:|---:|---:|
+| F6 reverse 200 | 0.061–0.062 | 0.147–0.161 | 0.158–0.247 |
+| F6 reverse 500 | 0.146–0.152 | 0.417–0.446 | 0.376–0.500 |
+| F6 reverse 1000 | 0.289–0.311 | 0.781–0.840 | 0.835–1.225 |
+| F6 reverse 2000 | 0.572–0.628 | 1.612–4.473 | 1.703–2.536 |
+| P1 string 4,000 × `\u{1}é"` | 0.031–0.032 | 0.086–0.093 | |
+| P1 string 1,600,000 | 18.0–30.3 | 36.5–91.6 | 322 (Rust about 11, one run) |
+
+K is now 2–3 times Rust on these inputs, except one 4.5 ms reading at
+N=2000 under that load. The remaining gap is the argument encoding and
+K's byte-at-a-time escaping. I have not separated the two.
+
+The same audit measured IDNA hosts at 7–52 times Rust. Here the three
+regressions take:
+
+| host | bytes | Rust ms | K ms |
+|---|---:|---:|---:|
+| 10,000 × `é` + `.com` | 20,013 | 0.260–0.277 | 1.318–1.409 |
+| 4,000 × `é.` | 12,012 | 0.511–0.542 | 1.637–5.221 |
+| 40,000 × `a.` | 80,012 | 0.835–0.868 | 1.243–1.271 |
+
+That is 1.4–10 times. The adapter lends four bytes per input byte and
+doubles on K's retry status, while `fetch_host` asks for 32 bytes per byte
+before a non-ASCII host. So the first call always retries. Lending 32
+bytes per byte up front gave no clear gain in one measurement and
+zero-fills more memory, so I reverted it. Answers agree on all three.
 
 `oracle/grammar.rs` is a seeded grammar for URLs, Link headers, request
 plans (cyclic and duplicated shapes, NaN and mismatched values) and typed
@@ -311,7 +346,10 @@ The current pin rejects duplicate functions at the declaration.
 The generator also checks all top-level names.
 
 The separate kmutate sweep samples 40 changes in each of 11 modules.
-On 335a4d45 the reports record 424 refusals and 16 equivalent changes.
+The reports record 424 refusals and 16 equivalent changes. Each file's
+report names the compiler it ran on: select.lsrk was swept again on
+3214567e after its new probe (40 of 40 refused), and the other ten keep
+their 335a4d45 samples, since their text, vectors and tests are unchanged.
 After the URL, Link and request rewrites the first sample let 31 changes
 through: 11 in request.lsrk, 6 in url.lsrk, 5 in link.lsrk, 3 in
 select.lsrk, 3 in bound.lsrk, 2 in fields.lsrk and 1 in listed.lsrk. The
@@ -337,13 +375,13 @@ all 40 targeted changes on 2f0700f0.
 
 ## Reproduction notes
 
-The gate has 628 main three-arm tests on 335a4d45. These cover 352
+The gate has 629 main three-arm tests on 3214567e. These cover 352
 compact frames, 138 URL normalizations, 35 requests, 54 continuation
-checks, one capacity and retry test, one numeric comparison test and 47
+checks, one capacity and retry test, one numeric comparison test and 48
 private probes. The diagnostic suite includes five page errors, eight
 failure callbacks, seven private probes and two vendored js/value checks.
 The seed suite checks 36 main and four diagnostic changes. The audit
-stage replays 99 reported inputs and 1,000,000 grammar inputs for each
+stage replays 105 reported inputs and 1,000,000 grammar inputs for each
 of four entries. Counts for each integrated test executable are in
 evidence.json.
 

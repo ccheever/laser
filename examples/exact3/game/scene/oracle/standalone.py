@@ -6,6 +6,7 @@ from pathlib import Path
 here=Path.cwd()
 out=Path(tempfile.mkdtemp(prefix=here.name+"-k-",dir=os.environ["CARGO_TARGET_DIR"]))
 print(out,flush=True)
+subprocess.run([os.environ["LASER"],"check",here/"layout.lsrk"],check=True)
 for manifest in ["modules","indexed.modules"]:
     if not (here/manifest).exists(): continue
     name=manifest.split(".")[0]

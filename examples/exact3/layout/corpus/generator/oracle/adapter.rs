@@ -483,3 +483,113 @@ pub fn generate(seed: u64) -> Node {
         return node;
     }
 }
+
+// Rust lends disposable buffers. The K entry chooses the seed interval,
+// produces all three keys and publishes counts only for a complete set.
+#[cfg(test)]
+pub fn variety(corpus: crate::ranges::Corpus, set: crate::ranges::Set) -> [usize; 3] {
+    let id = crate::ranges::CORPORA
+        .iter()
+        .position(|&x| x == corpus)
+        .unwrap() as u32;
+    let mut words = 8192;
+    let mut capacity = 1024 * 1024;
+    let mut slots = 16384;
+    let mut counts = [u32::MAX; 3];
+    loop {
+        let status = k::lc_generate_population(
+            id,
+            set as u32,
+            &mut vec![0; words],
+            &mut vec![0; words],
+            &mut vec![0; words],
+            &mut vec![0; words],
+            &mut vec![0; words],
+            &mut vec![0; words],
+            &mut vec![0; words * 4],
+            &mut vec![0; capacity],
+            &mut vec![0; slots],
+            &mut vec![0; slots],
+            &mut vec![0; slots],
+            &mut counts,
+        )
+        .unwrap();
+        match status {
+            0 => return counts.map(|v| v as usize),
+            -1 => words *= 2,
+            -3 => capacity *= 2,
+            -4 => slots *= 2,
+            _ => panic!("invalid K variety result {status}"),
+        }
+    }
+}
+
+pub fn family_text(f: crate::generate::Family) -> String {
+    let mut name = [0; 64];
+    let len = usize::try_from(k::lc_generate_family_name(f as u32, &mut name).unwrap()).unwrap();
+    String::from_utf8(name[..len].to_vec()).unwrap()
+}
+
+pub fn family(seed: u64) -> crate::generate::Family {
+    use crate::generate::Family::*;
+    let values = [
+        Block,
+        Flex,
+        Grid,
+        Positioned,
+        Mixed,
+        Text,
+        Wrapping,
+        Inline,
+        Floats,
+        Scroll,
+        Margins,
+        Sizing,
+        Replaced,
+        Deep,
+        Columns,
+        LineClamp,
+        ButtonContent,
+        GridStyle,
+        LengthMath,
+    ];
+    *values
+        .get(k::lc_generate_family(seed).unwrap() as usize)
+        .expect("seed belongs to a declared range")
+}
+
+pub fn refusal(f: crate::generate::Family) -> Option<&'static str> {
+    static NAMES: [std::sync::OnceLock<String>; 19] = [const { std::sync::OnceLock::new() }; 19];
+    let name = NAMES[f as usize].get_or_init(|| {
+        let mut buf = [0; 64];
+        let n = usize::try_from(k::lc_generate_refusal(f as u32, &mut buf).unwrap()).unwrap();
+        String::from_utf8(buf[..n].to_vec()).unwrap()
+    });
+    (!name.is_empty()).then_some(name.as_str())
+}
+
+pub fn strata(f: crate::generate::Family) -> &'static [&'static str] {
+    static LABELS: [std::sync::OnceLock<Vec<String>>; 19] =
+        [const { std::sync::OnceLock::new() }; 19];
+    static VIEWS: [std::sync::OnceLock<Vec<&'static str>>; 19] =
+        [const { std::sync::OnceLock::new() }; 19];
+    let labels = LABELS[f as usize].get_or_init(|| {
+        (0..k::lc_generate_strata(f as u32).unwrap())
+            .map(|slot| {
+                let mut buf = [0; 128];
+                let len =
+                    usize::try_from(k::lc_generate_label_at(f as u32, slot, &mut buf).unwrap())
+                        .unwrap();
+                String::from_utf8(buf[..len].to_vec()).unwrap()
+            })
+            .collect()
+    });
+    VIEWS[f as usize].get_or_init(|| labels.iter().map(String::as_str).collect())
+}
+
+pub fn stratum(seed: u64) -> Option<&'static str> {
+    let f = family(seed);
+    strata(f)
+        .get(k::lc_generate_scenario(seed).unwrap() as usize)
+        .copied()
+}

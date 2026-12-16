@@ -33,6 +33,9 @@ def counts(log):
 def integrate(work,overlay,lower,run,entries,expected,*,probe_only=False):
     shutil.copytree(Path(os.environ['RUST_TREE'])/'contract/lower/src',lower,dirs_exist_ok=True)
     install(lower)
+    # The scratch Plan exposes raw-body admission in the integrated build.
+    # Never reuse the unmodified reference rlib for this different interface.
+    os.environ['CARGO_TARGET_DIR']=str(work/'adapter-target')
     os.environ.update(RUSTC_WRAPPER=str(here/'wrapper.py'),CL_ATTRIBUTES_LIB=str(work),
         RUST_TEST_THREADS='2',CARGO_ENCODED_RUSTDOCFLAGS='\x1f'.join(['-L',f'dependency={work}','--extern',f'cl_ffi={work}/libcl_ffi.rlib']))
     trace=work/'trace'

@@ -1,0 +1,92 @@
+// CSS projects small integral f32 values as their exact integer, even
+// when a shorter decimal would round to the same float.
+fn ks_rows_number(edit dst: Slice[u8],pos: u64,bits: u32) -> u64:
+	let mag=bits&0x7fffffff
+	let n=f32_to_f64(f32_from_bits(mag))
+	if n<1000000000.0 and base_truncf(mag)==mag:
+		var p=pos
+		if bits!=mag and mag!=0: p=num_byte(edit dst:,pos: p,c: 45)
+		return num_unsigned(edit dst:,pos: p,v: as_u64(f64_to_i64_sat(n)))
+	return num_float(edit dst:,pos:,bits: as_u64(bits),mode: 1,frac: 0)
+
+fn ks_rows_plus(edit dst: Slice[u8],pos: u64,bits: u32) -> u64:
+	var p=pos
+	if f32_from_bits(bits)<0.0: p=num_bytes(edit dst:,pos:,s: b" - ")
+	else: p=num_bytes(edit dst:,pos:,s: b" + ")
+	p=ks_rows_number(edit dst:,pos: p,bits: bits&0x7fffffff)
+	return num_bytes(edit dst:,pos: p,s: b"px)")
+
+fn ks_rows_view(edit dst: Slice[u8],pos: u64,unit: u32) -> u64:
+	var word=ks_viewport_unit_name(unit)
+	var p=pos
+	for i in 0..<4:
+		if word==0: break
+		p=num_byte(edit dst:,pos: p,c: word&255)
+		word=word>>8
+	return p
+
+// After dimension tags come line heights 29..31, a plain CSS
+// number, and rem and em. Segment and Compare request host callbacks.
+@export_abi
+fn ks_rows_css(tag,a,b,c: u32,edit dst: Slice[u8]) -> u64:
+	if tag==0: return num_bytes(edit dst:,pos: 0,s: b"auto")
+	if tag==26: return num_bytes(edit dst:,pos: 0,s: b"min-content")
+	if tag==27: return num_bytes(edit dst:,pos: 0,s: b"max-content")
+	if tag==28: return num_bytes(edit dst:,pos: 0,s: b"fit-content")
+	if tag==29: return num_bytes(edit dst:,pos: 0,s: b"normal")
+	if tag==30 or tag==31:
+		let end=num_float(edit dst:,pos: 0,bits: as_u64(a),mode: 1,frac: 0)
+		if tag==30: return end
+		return num_bytes(edit dst:,pos: end,s: b"px")
+	if tag==24: return 257
+	if tag>=8 and tag<=13: return 256
+	if tag>34: return 258
+	var p: u64=0
+	if (tag>=3 and tag<=6) or tag==25:
+		var edge=c
+		if tag!=25: edge=tag-3
+		let plus=f32_from_bits(a)!=0.0
+		if plus: p=num_bytes(edit dst:,pos: p,s: b"calc(")
+		p=num_bytes(edit dst:,pos: p,s: b"env(safe-area-inset-")
+		p=ks_wire_edge(edit dst:,pos: p,edge:)
+		p=num_byte(edit dst:,pos: p,c: 41)
+		if not plus: return p
+		return ks_rows_plus(edit dst:,pos: p,bits: a)
+	if tag==7: p=num_bytes(edit dst:,pos: 0,s: b"calc(")
+	p=ks_rows_number(edit dst:,pos: p,bits: a)
+	if tag==1: return num_bytes(edit dst:,pos: p,s: b"px")
+	if tag==2: return num_byte(edit dst:,pos: p,c: 37)
+	if tag==7:
+		p=num_byte(edit dst:,pos: p,c: 37)
+		return ks_rows_plus(edit dst:,pos: p,bits: b)
+	if tag==32: return p
+	if tag==33: return num_bytes(edit dst:,pos: p,s: b"rem")
+	if tag==34: return num_bytes(edit dst:,pos: p,s: b"em")
+	return ks_rows_view(edit dst:,pos: p,unit: tag-14)
+
+// A zero result declines emission. Codes 256..258 select the capped,
+// hairline or math emitter, all other lengths are written directly.
+@export_abi
+fn ks_rows_relative(kind,unit: u32,value,basis: f32,hair: bool,edit dst: Slice[u8]) -> u64:
+	if kind==5: return 256
+	if kind==6 and hair: return 257
+	if kind==7: return 258
+	if kind>=6 or (kind==3 and not hair): return 0
+	var tag: u32=33
+	var n=value
+	if kind==1: tag=34
+	if kind==2:
+		if unit>=10: return 0
+		tag=unit+14
+	if kind==3 or kind==4: n=value*basis/16.0
+	return ks_rows_css(tag:,a: f32_to_bits(n),b: 0,c: 0,edit dst:)
+
+@export_abi
+fn ks_rows_edge(s: Slice[u8]) -> u32:
+	if s.len==4 and s.eq_at(0,b"text"): return 1
+	if s.len==3 and s.eq_at(0,b"cap"): return 2
+	if s.len==2 and s.eq_at(0,b"ex"): return 3
+	if s.len==15 and s.eq_at(0,b"text-alphabetic"): return 4
+	if s.len==14 and s.eq_at(0,b"cap-alphabetic"): return 5
+	if s.len==13 and s.eq_at(0,b"ex-alphabetic"): return 6
+	return 0

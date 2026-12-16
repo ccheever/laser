@@ -82,6 +82,46 @@ fn probe_constants(out: &mut Vec<serde_json::Value>) {
         let compiled = contract::compile(&source).unwrap();
         record(&compiled, compiled.derives[0].body);
     }
+    // The constant evaluator must preserve the sign and payload of a
+    // quiet NaN and set the quiet bit when consuming a signaling NaN.
+    let q = 0xfffc224d919a8a2d_u64;
+    let s = 0x7ff0000000000001_u64;
+    let finite = 0x5145bfff8449b233_u64;
+    let mut arithmetic = vec![];
+    for op in 15..=19 {
+        for (a, b) in [(finite, q), (s, finite), (q, finite), (finite, s)] {
+            let mut bytes = vec![0];
+            bytes.extend(a.to_le_bytes());
+            bytes.push(0);
+            bytes.extend(b.to_le_bytes());
+            bytes.extend([op, 40]);
+            arithmetic.push(bytes);
+        }
+    }
+    // Both operands NaN, an infinity boundary and a subnormal.
+    for (a, b) in [(q, s), (s, q), (q, q ^ 1), (s, s ^ 2),
+                   (f64::INFINITY.to_bits(), 1), (f64::NEG_INFINITY.to_bits(), 0x8000000000000000)] {
+        let mut bytes = vec![0];
+        bytes.extend(a.to_le_bytes());
+        bytes.push(0);
+        bytes.extend(b.to_le_bytes());
+        bytes.extend([15, 40]);
+        arithmetic.push(bytes);
+    }
+    // Map a list item through the same binary operator in a child frame.
+    let mut mapped = vec![0];
+    mapped.extend(q.to_le_bytes());
+    mapped.extend([14, 1, 0, 0, 0, 48, 32, 0, 0, 0, 38, 0, 0, 0]);
+    mapped.extend(finite.to_le_bytes());
+    mapped.extend([15, 40]);
+    arithmetic.push(mapped);
+    for bytes in arithmetic {
+        let offset = base.code.len();
+        let root = Code { offset: offset as u32, len: bytes.len() as u32 };
+        base.code.to_mut().extend(bytes);
+        record(&base, root);
+        base.code.to_mut().truncate(offset);
+    }
     let mut samples = vec![
         vec![0, 0, 0, 0, 0, 0, 0, 0x14, 0x40, 5, 32, 40],
         vec![3, 32, 40],

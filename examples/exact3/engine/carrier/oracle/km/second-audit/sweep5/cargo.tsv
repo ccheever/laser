@@ -1,0 +1,61 @@
+file	line	class	was	became	result	seconds	source
+cargo.lsrk	5	1	==	!=	refused	13	if table==0 or e[table]>4: return pos
+cargo.lsrk	5	1	or	and	refused	14	if table==0 or e[table]>4: return pos
+cargo.lsrk	5	1	table==0 or e[table]>4	false	refused	16	if table==0 or e[table]>4: return pos
+cargo.lsrk	5	1	>	>=	refused	14	if table==0 or e[table]>4: return pos
+cargo.lsrk	5	1	table==0 or e[table]>4	true	refused	14	if table==0 or e[table]>4: return pos
+cargo.lsrk	8	1	!=	==	refused	14	while dep!=0:
+cargo.lsrk	8	1	dep!=0	false	refused	15	while dep!=0:
+cargo.lsrk	10	1	path!=0 and e[path]==14	true	refused	16	if path!=0 and e[path]==14:
+cargo.lsrk	10	1	!=	==	refused	13	if path!=0 and e[path]==14:
+cargo.lsrk	10	1	path!=0 and e[path]==14	false	refused	12	if path!=0 and e[path]==14:
+cargo.lsrk	10	1	==	!=	refused	15	if path!=0 and e[path]==14:
+cargo.lsrk	10	1	and	or	refused	13	if path!=0 and e[path]==14:
+cargo.lsrk	14	1	==	!=	refused	14	if p==STYLE_BAD: return p
+cargo.lsrk	33	1	count==-4294967297	false	refused	15	if count==-4294967297: return STYLE_BAD-6
+cargo.lsrk	34	1	count<0	false	refused	14	if count<0: return STYLE_BAD
+cargo.lsrk	36	1	mode==0	false	refused	15	if mode==0:
+cargo.lsrk	36	1	mode==0	true	refused	17	if mode==0:
+cargo.lsrk	38	1	==	!=	refused	14	if package==0: return 0
+cargo.lsrk	38	1	package==0	true	refused	14	if package==0: return 0
+cargo.lsrk	40	1	==	!=	refused	15	if name==0 or e[name]!=14: return 0
+cargo.lsrk	40	1	!=	==	refused	15	if name==0 or e[name]!=14: return 0
+cargo.lsrk	40	1	or	and	refused	17	if name==0 or e[name]!=14: return 0
+cargo.lsrk	42	1	e[name+7]==0	true	refused	15	if e[name+7]==0: return STYLE_BAD-4
+cargo.lsrk	46	1	mode==2	false	refused	14	if mode==2:
+cargo.lsrk	46	1	==	!=	refused	16	if mode==2:
+cargo.lsrk	46	1	mode==2	true	refused	14	if mode==2:
+cargo.lsrk	47	1	==	!=	refused	13	if patch==0: return 0
+cargo.lsrk	47	1	patch==0	true	refused	14	if patch==0: return 0
+cargo.lsrk	47	1	patch==0	false	refused	15	if patch==0: return 0
+cargo.lsrk	50	1	e[registry]>4	false	refused	15	if e[registry]>4: return STYLE_BAD-2
+cargo.lsrk	50	1	>	>=	refused	14	if e[registry]>4: return STYLE_BAD-2
+cargo.lsrk	50	1	e[registry]>4	true	refused	15	if e[registry]>4: return STYLE_BAD-2
+cargo.lsrk	54	1	targets!=0 and e[targets]<=4	true	refused	13	if targets!=0 and e[targets]<=4:
+cargo.lsrk	54	1	<=	<	refused	15	if targets!=0 and e[targets]<=4:
+cargo.lsrk	56	1	j!=0	false	refused	16	while j!=0:
+cargo.lsrk	59	1	patch!=0 and e[patch]<=4	false	refused	16	if patch!=0 and e[patch]<=4:
+cargo.lsrk	59	1	!=	==	refused	17	if patch!=0 and e[patch]<=4:
+cargo.lsrk	59	1	<=	<	refused	15	if patch!=0 and e[patch]<=4:
+cargo.lsrk	59	1	and	or	refused	13	if patch!=0 and e[patch]<=4:
+cargo.lsrk	61	1	j!=0	false	refused	14	while j!=0:
+cargo.lsrk	61	1	!=	==	refused	14	while j!=0:
+cargo.lsrk	74	1	count==-4294967297	false	refused	15	if count==-4294967297: return STYLE_BAD-6
+cargo.lsrk	75	1	count<0	true	refused	15	if count<0:
+cargo.lsrk	75	1	<	<=	SURVIVED	16	if count<0:
+cargo.lsrk	77	1	>	>=	SURVIVED	15	if n>dst.len: return STYLE_BAD-3
+cargo.lsrk	77	1	n>dst.len	true	refused	16	if n>dst.len: return STYLE_BAD-3
+cargo.lsrk	81	1	==	!=	refused	13	if patch==0: return STYLE_BAD
+cargo.lsrk	81	1	patch==0	true	refused	16	if patch==0: return STYLE_BAD
+cargo.lsrk	83	1	==	!=	refused	15	if registry==0 or e[registry]>4: return STYLE_BAD
+cargo.lsrk	83	1	or	and	SURVIVED	14	if registry==0 or e[registry]>4: return STYLE_BAD
+cargo.lsrk	83	1	registry==0 or e[registry]>4	false	SURVIVED	15	if registry==0 or e[registry]>4: return STYLE_BAD
+cargo.lsrk	85	1	bad==0 or e[bad]!=14	true	refused	13	if bad==0 or e[bad]!=14: return STYLE_BAD
+cargo.lsrk	85	1	bad==0 or e[bad]!=14	false	refused	15	if bad==0 or e[bad]!=14: return STYLE_BAD
+cargo.lsrk	85	1	!=	==	refused	15	if bad==0 or e[bad]!=14: return STYLE_BAD
+cargo.lsrk	85	1	==	!=	refused	15	if bad==0 or e[bad]!=14: return STYLE_BAD
+cargo.lsrk	87	1	==	!=	refused	14	if q==STYLE_BAD: return STYLE_BAD-3
+cargo.lsrk	87	1	q==STYLE_BAD	false	refused	12	if q==STYLE_BAD: return STYLE_BAD-3
+cargo.lsrk	90	1	p==STYLE_BAD	false	refused	14	if p==STYLE_BAD: return STYLE_BAD-3
+cargo.lsrk	90	1	==	!=	refused	13	if p==STYLE_BAD: return STYLE_BAD-3
+cargo.lsrk	90	1	p==STYLE_BAD	true	refused	13	if p==STYLE_BAD: return STYLE_BAD-3

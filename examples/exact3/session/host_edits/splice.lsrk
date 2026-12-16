@@ -1,0 +1,88 @@
+from "text.lsrk" import base_validate, base_compare
+from "digest.lsrk" import base_sha256
+from "editing.lsrk" import ses_edit_splice, ses_edit_changed_lines
+
+// The host build module shares private readers with its command codec.
+// Keep its two splice functions here under session names, byte-checked
+// against vendor/host/build.lsrk during assembly.
+// Byte boundaries are common to both inputs on the prefix. The suffix
+// starts at a boundary of the old text after rounding forward.
+fn ses_host_boundary(s: Slice[u8], p: u32) -> bool:
+	if p==s.len: return true
+	return (s[p]&192)!=128
+
+@export_abi
+pub fn ses_host_design(before, after: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(before)!=as_u64(before.len) or base_validate(after)!=as_u64(after.len): return 18446744073709551615
+	var left: u32=0
+	while left<before.len and left<after.len:
+		if before[left]!=after[left]: break
+		left+=1
+	while not ses_host_boundary(s: before, p: left) or not ses_host_boundary(s: after, p: left):
+		left-=1
+	var right=before.len
+	var end=after.len
+	while right>left and end>left:
+		if before[right-1]!=after[end-1]: break
+		right-=1
+		end-=1
+	while not ses_host_boundary(s: before, p: right):
+		right+=1
+	return (as_u64(left)<<32)|as_u64(right)
+
+fn ses_host_digit(n: u8) -> u8:
+	if n<10: return n+48
+	return n+87
+
+fn ses_host_digest(text: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<64: return false
+	var bytes: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: text,edit dst: bytes.as_mut_slice())!=32: return false
+	for i in 0..<32:
+		dst[i*2]=ses_host_digit(bytes[i]>>4)
+		dst[i*2+1]=ses_host_digit(bytes[i]&15)
+	return true
+
+// Keep each of the three String payloads on a separate loan. Their
+// combined size need not fit a single slice. The style caller supplies
+// the captured place, which need not be re-read from the edited file.
+@export_abi
+pub fn ses_host_splice(before, after, captured: Slice[u8], use_capture: bool, start, end: u32, edit digest: Slice[u8], edit was: Slice[u8], edit replacement: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if start>end or end>before.len: return -2
+	let suffix=before.len-end
+	if suffix>after.len or start>after.len-suffix: return -2
+	if base_validate(before)!=as_u64(before.len) or base_validate(after)!=as_u64(after.len): return -2
+	let stop=after.len-suffix
+	if not ses_host_boundary(s: before,p: start) or not ses_host_boundary(s: before,p: end): return -2
+	if not ses_host_boundary(s: after,p: start) or not ses_host_boundary(s: after,p: stop): return -2
+	var old=end-start
+	if use_capture:
+		if base_validate(captured)!=as_u64(captured.len): return -2
+		old=captured.len
+	let written=stop-start
+	let size=as_u64(old)+as_u64(written)+64
+	if old>was.len or written>replacement.len: return -1
+	if not ses_host_digest(text: after,edit dst: digest): return -1
+	if use_capture:
+		for i in 0..<old: was[i]=captured[i]
+	else:
+		for i in 0..<old: was[i]=before[start+i]
+	for i in 0..<written: replacement[i]=after[start+i]
+	return as_i64(size)
+
+// The journal's captured digest protects the entire file, even bytes
+// outside the cut. Only one version is read through InverseInputs.
+@export_abi
+pub fn ses_host_inverse(text, digest, was: Slice[u8], start, length: u32, edit after: Slice[u8], edit diff: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if start>text.len or length>text.len-start: return -2
+	var hex: FixedArray[u8,64]=fixed_new()
+	if not ses_host_digest(text:,edit dst: hex.as_mut_slice()): return -2
+	if base_compare(a: digest,b: hex.as_slice())!=0: return -2
+	let end=start+length
+	let bytes=ses_edit_splice(text:,replacement: was,start:,end:,edit dst: after)
+	if bytes<0: return -1
+	return ses_edit_changed_lines(text:,replacement: was,start:,end:,edit dst: diff)

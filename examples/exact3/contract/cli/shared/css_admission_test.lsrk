@@ -1,0 +1,51 @@
+from "shared.lsrk" import CliCompileSession
+from "context.lsrk" import CliDesignOverlay
+from "session_state.lsrk" import cli_session_new
+from "css_admission.lsrk" import CliCssAdmission, cli_css_admit, cli_css_file, cli_css_dispatch, cli_css_finish
+
+pub fn test_cli_admission_choices() -> bool:
+	facets no_gc, fuel
+	var choices: Arena[CliDesignOverlay]=arena_new(0)
+	for i in 0..<4:
+		var s=cli_session_new(store: 2,cache: 1)
+		var tokens: u32=0
+		var packages: u32=0
+		if i==1: tokens=1
+		if i==2: packages=1
+		var c=cli_css_admit(text: 9,svgs: 8,app: 7,path: 6,tokens:,packages:,failed: i==3)
+		if c.text!=9 or c.svgs!=8 or c.app!=7 or c.path!=6: return false
+		if cli_css_finish(edit call: c): return false
+		if i==0:
+			if c.op!=1 or cli_css_file(edit call: c,is_file: true): return false
+		else:
+			if c.op!=0 or cli_css_dispatch(edit call: c,edit session: s,edit designs: choices,empty_path: false)!=0: return false
+			if not cli_css_file(edit call: c,is_file: i!=1): return false
+		let op=cli_css_dispatch(edit call: c,edit session: s,edit designs: choices,empty_path: i==2)
+		if (i<2 and op!=1) or (i>=2 and op!=2): return false
+		if i<3 and s.design_overlay!=4294967295: return false
+		if cli_css_dispatch(edit call: c,edit session: s,edit designs: choices,empty_path: true)!=0: return false
+		if not cli_css_finish(edit call: c) or c.op!=4 or cli_css_finish(edit call: c): return false
+	return choices.len==1 and choices.at(0).text==9 and choices.at(0).key==6
+
+pub fn test_cli_admission_refusal() -> bool:
+	facets no_gc
+	var small: Arena[CliDesignOverlay]=arena_new(1)
+	var s=cli_session_new(store: 0,cache: 1)
+	var c=cli_css_admit(text: 0,svgs: 0,app: 4294967295,path: 4,tokens: 1,packages: 0,failed: false)
+	if not cli_css_file(edit call: c,is_file: true): return false
+	if cli_css_dispatch(edit call: c,edit session: s,edit designs: small,empty_path: true)!=0: return false
+	c.app=5
+	if cli_css_dispatch(edit call: c,edit session: s,edit designs: small,empty_path: false)!=0 or s.design_overlay!=4294967295: return false
+	s.design_overlay=2
+	return cli_css_dispatch(edit call: c,edit session: s,edit designs: small,empty_path: true)==0 and c.op==2 and s.design_overlay==2
+
+pub fn test_cli_admission_missing_input() -> bool:
+	facets no_gc, fuel
+	var s=cli_session_new(store: 2,cache: 1)
+	var choices: Arena[CliDesignOverlay]=arena_new(0)
+	var no_text=cli_css_admit(text: 4294967295,svgs: 8,app: 7,path: 6,tokens: 1,packages: 1,failed: false)
+	var no_svgs=cli_css_admit(text: 0,svgs: 4294967295,app: 7,path: 6,tokens: 0,packages: 0,failed: false)
+	if no_text.op!=5 or no_svgs.op!=5: return false
+	if cli_css_file(edit call: no_text,is_file: true) or cli_css_finish(edit call: no_svgs): return false
+	if cli_css_dispatch(edit call: no_text,edit session: s,edit designs: choices,empty_path: false)!=0: return false
+	return choices.len==0 and s.design_overlay==4294967295

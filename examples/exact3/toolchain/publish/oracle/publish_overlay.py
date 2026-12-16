@@ -17,8 +17,31 @@ def install_publish(base,replace):
     let text=std::str::from_utf8(&reason[..(action>>8) as usize]).unwrap();
     eprintln!("{}",exact_toolchain::Refusal::new("toolchain.unsupported-host",text));
     std::process::exit((action&255) as i32);'''))
+    file=src/'catalog.rs'
+    code=replace(file.read_text(),'install','        self.xtc_install_pages(origin)')
+    file.write_text(code+'\n'+Path(__file__).with_name('pages_driver.rs').read_text())
     file=src/'publish.rs'
     s=file.read_text()
+    i=s.index('    let current_hash = digest(current_record);')
+    j=s.index('    })?;',i)
+    s=s[:i]+'''    let current_hash = crate::xtc_publish::current_digest(current_record);
+    let rows = catalog::derive_rows(&heads, |h| {
+        crate::xtc_publish::record_of(&h.record_sha256, &current_hash, current_record, || signer.record(h))
+'''+s[j:]
+    j=s.index("impl<'a> Pending<'a> {")
+    s=s[:j]+replace(s[j:],'new','        Self::xtc_new(origin,held,path,bytes)')
+    s=s[:j]+replace(s[j:],'install','        self.xtc_install(directory,shown)')
+    s+='\n'+Path(__file__).with_name('staged_driver.rs').read_text()
+    s+='\n'+Path(__file__).with_name('held_driver.rs').read_text()
+    driver=Path(__file__).with_name('durable_driver.rs').read_text()
+    s=s.replace('struct Durable;', 'use exact_toolchain::release::sync_after_replace;\n'+driver)
+    s=s.replace('    observe("write", "head", head.len());','    _row.consume();\n    observe("write", "head", head.len());')
+    assert s.count('_row.consume();')==1
+    j=s.index('    fn settle(&self,')
+    s=s[:j]+replace(s[j:],'settle','        Durable::settle(file,&self.records,self.path.parent().expect("the ledger has a directory"))')
+    i=s.index('fn load_signer(')
+    s=replace(s,'load_signer','    xtc_load_signer(key_dir,key)')
+    s=s[:i]+Path(__file__).with_name('signer_driver.rs').read_text()+'\n'+s[i:]
     s=replace(s,'record_path','    crate::xtc_publish::record_path(&self.records,hash)')
     s=s[:s.index('fn parse_positive_canonical_u64(')]+s[s.index('fn parse_freshness('):]
     assert s.count('let bridge_now = now.max(head.signed_at);')==1
@@ -41,6 +64,14 @@ def install_publish(base,replace):
     file.write_text(s[:i]+'    let action=xtc_publish::action(args);\n    match (action,args) {'+arms+s[j:])
     file=src/'ledger.rs'
     s=file.read_text()
+    s=replace(s,'recorded','        self.xtc_recorded(commit)')
+    i=s.index('        self.bytes.extend_from_slice(head);')
+    j=s.index('        observe("write"',i)
+    s=s[:i]+'        self.xtc_extend(head);\n'+s[j:]
+    s+='\n'+Path(__file__).with_name('headlog_driver.rs').read_text()
+    i=s.index('        staged_file(parent, &self.bytes')
+    j=s.index('\n    }',i)
+    s=s[:i]+'        Durable::append(parent,&self.bytes,path,home)'+s[j:]
     i=s.index('        for line in bytes.split_inclusive')
     j=s.index('            heads.push(head);',i)
     s=s[:i]+'''        let mut rest=bytes.as_slice();
@@ -64,10 +95,9 @@ def install_publish(base,replace):
     driver=Path(__file__).with_name('legs_driver.rs').read_text()
     file.write_text(s[:start]+driver+'\n'+s[start:])
     file=src/'trust_ledger.rs'
-    s=file.read_text()
-    i=s.index('            if prev.domain != next.domain')
-    j=s.index('        let bytes = sign_signer_floor',i)
-    file.write_text(s[:i]+'            crate::xtc_publish::floor(prev,next)?;\n        }\n'+s[j:])
+    s=replace(file.read_text(),'load','        Self::xtc_load(home,name,trusted)')
+    s=replace(s,'commit','        self.xtc_commit(path,home,key,trusted,next)')
+    file.write_text(s+'\n'+Path(__file__).with_name('trustledger_driver.rs').read_text())
     file=src/'backup.rs'
     file.write_text(replace(file.read_text(),'domain_channel_sha256','    crate::xtc_publish::backup(domain,channel)'))
     shutil.copyfile(Path(__file__).with_name('origin_driver.rs'),src/'origin.rs')
@@ -104,4 +134,7 @@ def install_publish(base,replace):
     j=s.index('            if !confirmed',i)
     s=s[:i]+'''            let confirmed=crate::xtc_publish::ack(&stdout_buf,&trust_hash,truncated);
 '''+s[j:]
-    file.write_text(s)
+    i=s.index('        let directory = self.receipt.parent()')
+    j=s.index('\n    }',i)
+    s=s[:i]+'        self.xtc_install_receipts(signer,receipt,trust_receipt,failed)'+s[j:]
+    file.write_text(s+'\n'+Path(__file__).with_name('receipt_driver.rs').read_text())

@@ -1,0 +1,75 @@
+from "hazards.lsrk" import GvHazardEntry, gv_hazards_find, gv_hazards_store, gv_hazards_changed
+from "objects.lsrk" import GvObjectEntry, gv_objects_find, gv_objects_store, gv_objects_publish
+
+// The visibility span points into the caller's row until compaction.
+fn gv_access_decode(q:Slice[u64], p:u32) -> GvHazardEntry:
+	return GvHazardEntry(space:as_u32(q[p]),resource:as_u32(q[p+1]),mip:as_u32(q[p+2]),layer:as_u32(q[p+3]),layout:as_i32(as_u32(q[p+4])),write_stages:q[p+5],write_access:q[p+6],available:as_u32(q[p+7]),reads:q[p+8],visible:p+9,undefined:as_u32(q[p+20]))
+
+// Live generation, staged generation, base count, changed count, accepted.
+// Rows start at word 21. Keep the prior order and append newly touched keys.
+// A fresh recording or a refusal borrows the live prefix without publication.
+@export_abi
+pub fn gv_access_publish(edit q:Slice[u64]) -> u32:
+	facets fuel
+	if q.len<21: return 3
+	let room=(q.len-21)/21
+	if q[2]>as_u64(room) or q[3]>as_u64(room)-q[2]: return 3
+	if q[4]>1: return 2
+	let base=as_u32(q[2])
+	var n=base
+	if q[4]==1: n+=as_u32(q[3])
+	var live:Arena[GvHazardEntry]=arena_new(0)
+	var changed:Arena[GvHazardEntry]=arena_new(0)
+	var owners:Arena[GvObjectEntry]=arena_new(0)
+	for i in 0..<n:
+		let at=21+21*i
+		if q[at+20]>1: return 2
+		let item=gv_access_decode(q:,p:at)
+		if i<base:
+			if not gv_hazards_store(edit rows:live,item:): return 3
+		else:
+			if not gv_hazards_store(edit rows:changed,item:): return 3
+			let obj=GvObjectEntry(namespace:item.space,id:item.resource,generation:as_u32(q[1]),native:0,payload:i,retained:0,staged:1)
+			if not gv_objects_store(edit rows:owners,item:obj): return 3
+	for i in 0..<owners.len:
+		var obj=owners.at(i)
+		if not gv_objects_publish(edit row:obj,generation:as_u32(q[0])): return 4
+		owners[i]=obj
+	for i in 0..<changed.len:
+		let item=changed.at(i)
+		let pos=gv_objects_find(rows:owners,namespace:item.space,id:item.resource)
+		if pos==owners.len or owners.at(pos).staged!=0: return 4
+		let old=gv_hazards_find(rows:live,space:item.space,resource:item.resource,mip:item.mip,layer:item.layer)
+		if old==live.len:
+			if not gv_hazards_store(edit rows:live,item:): return 3
+	// Resolve every key before writing. Copy the visibility spans to an
+	// arena so that duplicate incoming keys cannot alias a later result.
+	var spans:Arena[u64]=arena_new(0)
+	for i in 0..<live.len:
+		let row=gv_hazards_changed(changes:changed,base:live.at(i))
+		live[i]=row
+		for j in 0..<11:
+			if not spans.push(q[row.visible+j]): return 3
+	for i in 0..<21:
+		q[i]=0
+	q[15]=as_u64(room)
+	q[16]=as_u64(live.len)
+	for i in 0..<live.len:
+		let row=live.at(i)
+		let p=21+21*i
+		q[p]=as_u64(row.space)
+		q[p+1]=as_u64(row.resource)
+		q[p+2]=as_u64(row.mip)
+		q[p+3]=as_u64(row.layer)
+		q[p+4]=as_u64(as_u32(row.layout))
+		q[p+5]=row.write_stages
+		q[p+6]=row.write_access
+		q[p+7]=as_u64(row.available)
+		q[p+8]=row.reads
+		for j in 0..<11:
+			q[p+9+j]=spans.at(11*i+j)
+		q[p+20]=as_u64(row.undefined)
+	for i in live.len..<room:
+		for j in 0..<21:
+			q[21+i*21+j]=0
+	return 0

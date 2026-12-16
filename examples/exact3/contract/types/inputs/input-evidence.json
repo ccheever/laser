@@ -1,0 +1,57 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "entry": "./check.sh inputs",
+  "commands": [
+    "(cd $RUST_TREE && cargo build --release --offline --locked --message-format=json -p contract-types -p contract-syntax -p exact-plan -p exact-num -p exact-route -p exact-stdlib)",
+    "(cd $RUST_TREE && rustc --edition=2021 -O -Clto=thin -Cpanic=abort ./oracle/provider_vectors.rs -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-syntax/6b51eb2bcd763ecd/out -Ldependency=$CARGO_TARGET_DIR/release/build/contract-types/c07afc27d209854c/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/bc79d42f0a03b80c/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/ad38e50beaee9984/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-stdlib/5ce7adc3868b0145/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/ab9905d8c95b8067/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern contract_types=$WORK/stock-archives/libcontract_types.rlib --extern contract_syntax=$WORK/stock-archives/libcontract_syntax.rlib --extern exact_plan=$WORK/stock-archives/libexact_plan.rlib --extern exact_route=$WORK/stock-archives/libexact_route.rlib -o $WORK/provider_vectors)",
+    "(cd $WORK && ./provider_vectors)",
+    "(cd $WORK && $LASER test input_tests.lsrk --json --native-timeout-ms 3600000)",
+    "(cd $WORK && $LASER verify input_tests.lsrk --lean --json)",
+    "(cd $WORK && $LASER verify input_tests.lsrk --lean --json --target=wasm32)",
+    "(cd $WORK && $LASER build input_tests.lsrk --lean --release --target=wasm32 -o input.wasm)",
+    "(cd $WORK && node ./oracle/wasm.js input.wasm)"
+  ],
+  "base": {
+    "vendor/base/fields.lsrk": "006",
+    "vendor/base/json.lsrk": "006",
+    "vendor/base/libm/integral.lsrk": "006",
+    "vendor/base/number.lsrk": "006",
+    "vendor/base/radix.lsrk": "006",
+    "vendor/base/text.lsrk": "006",
+    "vendor/engine/stdlib/vendor/base/text.lsrk": "006",
+    "vendor/num/vendor/base/006/text.lsrk": "006",
+    "vendor/route/vendor/base/text.lsrk": "006"
+  },
+  "inputs": {
+    "vendor/route/shared/route_table.lsrk": "b6c3169bcfd2ab71a8e45de4ca3edba53cf69cf278e5a155aaaf8d7bae73d72a",
+    "vendor/plan/shared/stdlib.lsrk": "42c3ca1bc701b91a1e78b140e86eb13cbf38f94e65a43a3d0bb588bb6e3ba09e",
+    "vendor/plan/shared/records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+    "inputs/roster.lsrk": "28316de5a533ad417226243d3f864d353d6a4dd185d4cda633c376ca1b28d1d8",
+    "inputs/route_loan.lsrk": "0e2b03a4d095eddb8736e02e3d26b5cc86e87faeec52ba1539019cccaa861236",
+    "inputs/branches.lsrk": "1b8eff70a24a6a08b05d8add47b02468dba1aa63acc17dd0e93dc5cf6111591b",
+    "oracle/provider-vectors.txt": "a5a2a0de65f1669af2ace91cffea0646de0bfcb6bbb4af28e69230089881f031",
+    "oracle/provider_tests.lsrk": "47b52e6159e498a3ffa6a5957f5bcdb59327501acf2b50f0bfa9b7ec58ffd8a5",
+    "oracle/branch_tests.lsrk": "15eed2f25eddbd59e0b13c3c03896c52106b19c421150459a5c3b856f00a5f4f",
+    "oracle/provider_vectors.rs": "fa79431f9c7fec0c2db2fe7248d832be8dffffbbf53192cc122c4968d50ca883",
+    "oracle/provider_exercise.rs": "c679ac03f2e9a3a4a61b7e06d9789cbb62d9859e28f21e3834795b0daf0de8d8",
+    "routes/oracle/table_input.rs": "06a14f09f7604b0e2b78449fef15d19821a658bc453327106892d2feba6ff622"
+  },
+  "source": "af3343f97245ceae75a00b63f3534ba38b9d91d83065b0ee4abe9a53e8669899",
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "passed": 68,
+  "native": {
+    "approved": 1320,
+    "residual": 273
+  },
+  "wasm32": {
+    "approved": 1320,
+    "residual": 273
+  }
+}

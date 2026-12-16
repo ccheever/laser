@@ -1,0 +1,96 @@
+// Metric indices and column ordinals are the schema's. Published
+// typed references never cross the slice boundary.
+@export_abi
+fn ks_len_column(stored: u32,neutral: bool) -> u32:
+	if stored>=1 and stored<=5: return stored
+	if neutral: return 3
+	return 0
+
+@export_abi
+fn ks_len_named(s: Slice[u8]) -> u32:
+	return sc_named(s)
+
+@export_abi
+fn ks_len_metric(id,column: u32,number: bool,em,rem: f32,edit dst: Slice[f32]) -> bool:
+	if number: return sc_number_in(id:,column:,edit dst:)
+	return sc_length_in(id:,column:,em:,rem:,edit dst:)
+
+// Number, text, em and rem use tags 0..3. Outcomes are absent,
+// number, original text, auto, percentage. The typed caller keeps
+// the static string alive.
+@export_abi
+fn ks_len_written(id,tag: u32,value: f64,s: Slice[u8],edit dst: Slice[f64]) -> u32:
+	if dst.len==0: return SC_NONE
+	if tag==0:
+		dst[0]=value
+		return 1
+	if tag!=1 or sc_eq(a: s,b: b"unset"): return 0
+	if sc_eq(a: s,b: b"auto") and ks_len_dimension(id): return 3
+	if s.len>0 and s[s.len-1]==37:
+		let v=num_parse_f64(s.take(s.len-1))
+		if v.status==0:
+			dst[0]=f64_from_bits(v.bits)
+			return 4
+	return 2
+
+@export_abi
+fn ks_len_override(column: u32,name: Slice[u8]) -> u32:
+	if column==2:
+		if sc_eq(a: name,b: b"grouped-card-fill"): return 1
+		if sc_eq(a: name,b: b"grouped-separator"): return 2
+	return 0
+
+fn ks_len_dimension(id: u32) -> bool:
+	let row=sc_row(key: b"styles",i: id)
+	return sc_is(p: sc_field(p: row,key: b"codec"),s: b"dimension")
+
+fn ks_len_at(p: u32,root: f32) -> f32:
+	var sizes: FixedArray[f32,13]=fixed_new()
+	for i in 0..<13: sizes[i]=sc_ramp_at(p:,i:)
+	return sc_ramp(sizes: sizes.as_slice(),root:)
+
+@export_abi
+fn ks_len_leading(id,column: u32,root: f32,edit dst: Slice[f32]) -> bool:
+	let style=sc_row(key: b"textStyles",i: id)
+	if style==0 or dst.len==0 or column>5: return false
+	let p=sc_child(p: sc_child(p: style,i: 6),i: sc_column_index(column))
+	if column==1:
+		dst[0]=ks_len_at(p:,root:)/sc_text_style_size(id:,root:)
+		return true
+	if p==0 or sc_kind(p)==110: return false
+	dst[0]=f64_to_f32(sc_num(p))
+	return true
+
+@export_abi
+fn ks_len_pixel(scale: f32) -> f32:
+	return 1.0/scale
+
+// The caller supplies the viewport or expression sample only when
+// the variant has such an external dependency. Unit tags are wire tags.
+@export_abi
+fn ks_len_basis(tag,id: u32,root,reference,device,sample: f32) -> f32:
+	if tag==0: return root
+	if tag==1: return reference
+	if tag==2 or tag==5: return sc_text_style_size(id:,root:)
+	if tag==3: return device
+	if tag==4:
+		let p=sc_row(key: b"lengthRamps",i: id)
+		if p!=0: return ks_len_at(p: sc_child(p:,i: 1),root:)
+	if tag==6: return sample/100.0
+	if tag==7 and sample>0.0: return sample
+	return 0.0
+
+@export_abi
+fn ks_len_px(tag: u32,basis,n: f32) -> f32:
+	if tag!=5: return basis*n
+	if n!=n or basis<n: return basis
+	if n==basis: return f32_from_bits(f32_to_bits(n)|f32_to_bits(basis))
+	return n
+
+@export_abi
+fn ks_len_capped(basis,n: f32,edit dst: Slice[u8]) -> u64:
+	var p=num_bytes(edit dst:,pos: 0,s: b"min(")
+	p=num_float(edit dst:,pos: p,bits: f64_to_bits(f32_to_f64(basis/16.0)),mode: 0,frac: 0)
+	p=num_bytes(edit dst:,pos: p,s: b"rem, ")
+	p=num_float(edit dst:,pos: p,bits: f64_to_bits(f32_to_f64(n)),mode: 0,frac: 0)
+	return num_bytes(edit dst:,pos: p,s: b"px)")

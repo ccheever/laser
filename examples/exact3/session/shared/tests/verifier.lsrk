@@ -1,0 +1,13 @@
+pub fn test_ses_verifier() -> bool:
+	var a=ses_verify_call(verifier: 0,app: 0,flags: 0,depth: 1,states: 2,merge: 0)
+	if ses_verify_take(edit call: a)!= -1 or a.depth!=0 or a.states!=0: return false
+	a=ses_verify_call(verifier: 2,app: 0,flags: 1,depth: 0,states: 1,merge: 0)
+	if ses_verify_take(edit call: a)!= -2 or a.flags!=1 or a.states!=0: return false
+	a=ses_verify_call(verifier: 3,app: 4,flags: 2,depth: 9,states: 0,merge: 5)
+	if a.flags!=2 or a.depth!=0 or a.states!=0: return false
+	a=ses_verify_call(verifier: 3,app: 4,flags: 3,depth: 7,states: 4294967299,merge: 5)
+	if a.depth!=7 or a.states!=4294967299 or a.merge!=5 or a.app!=4: return false
+	if ses_verify_return(edit call: a,verdict: 6) or ses_verify_take(edit call: a)!=3: return false
+	if ses_verify_take(edit call: a)!=0 or ses_verify_return(edit call: a,verdict: 0): return false
+	if not ses_verify_return(edit call: a,verdict: 8) or ses_verify_return(edit call: a,verdict: 9): return false
+	return a.state==2 and a.verdict==8

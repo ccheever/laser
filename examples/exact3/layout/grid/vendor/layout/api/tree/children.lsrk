@@ -36,7 +36,7 @@ pub fn la_box_children_restarted(walk: Slice[u32], edit other: Slice[u32], index
 	return la_tree_cursor_start(edit walk: other, raw: walk[0]!=0, key: LaNodeKey(index:, generation:))
 
 @export_abi
-pub fn la_box_children_has_raw_text(walk: Slice[u32], length: u32) -> bool:
+pub fn la_box_children_has_raw_text(walk: Slice[u32], length: u64) -> bool:
 	return walk.len>=5 and walk[0]!=0 and length!=0
 
 @export_abi

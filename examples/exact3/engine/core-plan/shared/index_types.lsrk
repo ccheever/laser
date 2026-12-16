@@ -1,0 +1,22 @@
+// An unpublished allocation. end is exclusive in the node arena.
+pub record CpIndexReserve:
+	first: u32
+	base: u32
+	end: u32
+	entries: u64
+
+pub record CpIndexWork:
+	entries: u64
+
+pub record CpIndexDebug:
+	rows: u32
+	base: u32
+	heights: u32
+	sums: u32
+	measured: u32
+	work: u32
+
+pub record CpIndexResolver:
+	old: u32
+	waiting: bool
+	answer: u32

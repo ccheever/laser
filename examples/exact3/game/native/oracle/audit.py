@@ -1,4 +1,5 @@
 """Check inventory integrity, source identity and runtime hit claims."""
+from results import evidence, cases as cases_file
 import csv
 import hashlib
 import json
@@ -17,7 +18,7 @@ assert len(rows)==len({row['rust_path'] for row in rows})==69
 assert sum(int(r['rust_lines']) for r in rows)==21873
 for row in rows:
     path=root/row['rust_path']
-    assert int(row['rust_lines'])==len(path.read_bytes().splitlines()),path
+    assert int(row['rust_lines'])==path.read_bytes().count(b'\n'),path
     for file in row['k_paths'].split():
         assert Path(file).is_file(), file
     assert row['kind']!='test' or row['status'] in ('replayed','untouched')
@@ -33,7 +34,9 @@ for path in Path('vendor').rglob('*.lsrk'):
     assert path.read_bytes()==parent.read_bytes(),path
 for path in Path('.').rglob('*.lsrk'):
     assert len(path.read_bytes().splitlines())<=1500,path
-e=json.loads(Path('evidence.json').read_text())
+e=json.loads(evidence.read_text())
+assert e['compiler']==os.environ['K_PIN']
+assert e['binary']==hashlib.sha256(Path(os.environ['LASER']).read_bytes()).hexdigest()
 assert e['rung1']['source']==hashlib.sha256(joined(files).encode()).hexdigest()
 assert e['rung2']['arms']==3
 assert e['rung2']['tests']==sum(len(p.read_text().splitlines()) for p in Path('oracle').glob('*.txt'))+sum(
@@ -45,10 +48,15 @@ if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
     # package exit code. The shell also fails on any additional failed test.
     assert all(packages[name]['exit']==0 and packages[name]['passed'] and packages[name]['entries']
                for name in ('exact-game-native','exact-game-guide'))
-    traces=list(csv.DictReader(Path('oracle/cases.tsv').open(),delimiter='\t'))
+    traces=list(csv.DictReader(cases_file.open(),delimiter='\t'))
     assert len(traces)==e['trace_rows']
     assert any(t['package']=='exact-game-guide' and t['thread'].endswith('guide_game_runs_end_to_end')
                and 'gn_capture' in t['entered'].split() for t in traces)
+    # Require both directions in the same end-to-end transaction.
+    # A hit from another reload test cannot mask a skipped conversion.
+    transaction='dev_reload_stdio::full_o14_transaction_carries_world_and_matches_uninterrupted_run'
+    row,=[t for t in traces if t['package']=='exact-game-native' and t['thread']==transaction]
+    assert {'gn_action','gn_action_text'}<=set(row['entered'].split()),row
     for package,stats in packages.items():
         seen={entry for row in traces if row['package']==package for entry in row['entered'].split()}
         assert seen==set(stats['entries']),package
@@ -61,7 +69,7 @@ if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
     for sample in samples.values(): calls.update(sample['entries'])
     skipped=set()
     if sys.platform!='darwin':
-        skipped.update(('gn_metal_admit','gn_metal_restart','gn_editor'))
+        skipped.update(('gn_metal_admit','gn_metal_restart','gn_metal_notice','gn_admit_bundle','gn_editor'))
     assert not (missing(calls)-skipped),missing(calls)
     for name in ('drift','wharf','lantern-field'):
         assert {'gn_fixture','gn_fixture_next','gn_register'}<=set(samples[name]['entries'])
@@ -75,10 +83,13 @@ if 'isolated' not in sys.argv and any(int(r['rung'])>=3 for r in rows):
         assert samples[name]['output']==samples[sample]['output'],sample
         assert 'gn_bundle_error' in samples[sample+'-directory']['entries']
     if sys.platform=='darwin':
-        assert 'gn_wharf_pin' in samples['wharf-metal-pin']['entries']
+        assert 'gn_admit_bundle' in samples['wharf-metal-pin']['entries']
     if skipped: print('Platform-only probes not run:',sorted(skipped))
     assert e['bypass']['wrappers']>=len(required_calls()) and not e['bypass']['observed']
     assert set(e['bypass']['missing'])==required_calls()
+    forwarded=e['bypass']['discarded_results']
+    assert len(forwarded)==len(set(forwarded))==e['bypass']['wrappers']
+    assert required_calls()<=set(forwarded)
     for call in required_calls()-skipped:
         assert missing(calls-{call})-skipped=={call},call
     scope={'game/native/'+r['rust_path']:set(r['required_native_calls'].split())

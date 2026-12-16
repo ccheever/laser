@@ -1,0 +1,104 @@
+// Unix Path components discard repeated separators and internal dots.
+// Remember the component before the last src. If it is the root itself,
+// joining "/" and "src" places two slashes before the component.
+fn xp_location(file: Slice[u8],edit dst: Slice[u8],edit p: u32) -> unit:
+	facets fuel
+	if file.len==0 or file[0]!=47:
+		xcli_p_b(edit d: dst,edit p:,s: file)
+		return
+	var previous: u32=0
+	var choice: u32=0
+	var seen=false
+	var at: u32=1
+	while at<file.len:
+		let start=at
+		while at<file.len and file[at]!=47: at+=1
+		let n=at-start
+		if n!=0 and (n!=1 or file[start]!=46):
+			if n==3 and file.eq_at(start,b"src"):
+				choice=previous
+				seen=true
+			previous=start
+		if at<file.len: at+=1
+	if not seen: choice=previous
+	at=choice
+	var separator=false
+	if at==0:
+		xcli_p_b(edit d: dst,edit p:,s: b"/")
+		at=1
+		separator=true
+	while at<file.len:
+		let start=at
+		while at<file.len and file[at]!=47: at+=1
+		let n=at-start
+		if n!=0 and (n!=1 or file[start]!=46):
+			if separator: xcli_p_b(edit d: dst,edit p:,s: b"/")
+			xcli_p_b(edit d: dst,edit p:,s: file.tail(start).take(n))
+			separator=true
+		if at<file.len: at+=1
+
+@export_abi
+pub fn xcli_public_location(file: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	xp_location(file:,edit dst:,edit p:)
+	return p
+
+// Kind 0 takes an already published location, 1 a panic hook, 2 an
+// opaque panic payload and 3 an output error. Publish only when the
+// entire packet fits. The host maps the identifier to its static row.
+@export_abi
+pub fn xcli_process_record(kind: u32,message,place: Slice[u8],present: bool,line,column: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	if kind>3: return 0
+	if kind==3:
+		xcli_p_u(edit d: dst,edit p:,x: 2)
+		let start=p
+		p+=4
+		xcli_p_b(edit d: dst,edit p:,s: b"exact could not print its result on ")
+		xcli_p_b(edit d: dst,edit p:,s: message)
+		xcli_p_close(edit d: dst,p:,start:)
+		xcli_p_s(edit d: dst,edit p:,s: b"The result was not printed whole; the command itself ran.")
+		xcli_p_u(edit d: dst,edit p:,x: 1)
+		let expected=p
+		p+=4
+		xcli_p_b(edit d: dst,edit p:,s: message)
+		xcli_p_b(edit d: dst,edit p:,s: b" to accept the result")
+		xcli_p_close(edit d: dst,p:,start: expected)
+		xcli_p_u(edit d: dst,edit p:,x: 1)
+		xcli_p_s(edit d: dst,edit p:,s: place)
+		xcli_p_s(edit d: dst,edit p:,s: b"Free the space, or send the output elsewhere, then run the command again")
+		xcli_p_u(edit d: dst,edit p:,x: 2)
+		xcli_p_s(edit d: dst,edit p:,s: b"exact")
+		xcli_p_s(edit d: dst,edit p:,s: b"help")
+	else:
+		xcli_p_u(edit d: dst,edit p:,x: 1)
+		let start=p
+		p+=4
+		xcli_p_b(edit d: dst,edit p:,s: b"exact panicked: ")
+		if kind==2: xcli_p_b(edit d: dst,edit p:,s: b"a panic without a message")
+		else: xcli_p_b(edit d: dst,edit p:,s: message)
+		xcli_p_close(edit d: dst,p:,start:)
+		xcli_p_s(edit d: dst,edit p:,s: b"The command did not finish.")
+		xcli_p_u(edit d: dst,edit p:,x: 0)
+		if present:
+			xcli_p_u(edit d: dst,edit p:,x: 1)
+			let actual=p
+			p+=4
+			xcli_p_b(edit d: dst,edit p:,s: b"a panic at ")
+			if kind==0: xcli_p_b(edit d: dst,edit p:,s: place)
+			else:
+				xp_location(file: place,edit dst:,edit p:)
+				xcli_p_b(edit d: dst,edit p:,s: b":")
+				xcli_p_decimal(edit d: dst,edit p:,bits: as_u64(line))
+				xcli_p_b(edit d: dst,edit p:,s: b":")
+				xcli_p_decimal(edit d: dst,edit p:,bits: as_u64(column))
+			xcli_p_close(edit d: dst,p:,start: actual)
+		else: xcli_p_u(edit d: dst,edit p:,x: 0)
+		xcli_p_s(edit d: dst,edit p:,s: b"Report this defect with the command and this output")
+		xcli_p_u(edit d: dst,edit p:,x: 3)
+		xcli_p_s(edit d: dst,edit p:,s: b"exact")
+		xcli_p_s(edit d: dst,edit p:,s: b"version")
+		xcli_p_s(edit d: dst,edit p:,s: b"--json")
+	return p

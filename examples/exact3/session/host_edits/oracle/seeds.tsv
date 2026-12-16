@@ -1,0 +1,16 @@
+return as_i64(i)+1	return as_i64(i)+2
+if inverse: return previous	if inverse: return current
+not replay or argument	not replay and argument
+if not in_place: return 1	if not in_place: return 4
+if at_site: return 3	if at_site: return 4
+if reply==1: return 22	if reply==1: return 7
+if status!=0: return 10	if status!=0: return 20
+if status==0: return 26	if status==0: return 27
+return n+87	return n+86
+if base_compare(a: digest,b: hex.as_slice())!=0: return -2	if base_compare(a: digest,b: hex.as_slice())==0: return -2
+if kind==5:	if kind==50:
+replacement[i]=after[start+i]	replacement[i]=before[start+i]
+if present and base_compare	if present or base_compare
+or request.serial!=done.serial	or request.serial==done.serial
+if inverse==0 and argument: mark=1	if inverse!=0 and argument: mark=1
+if answer==1 or answer==2: return answer	if answer==1 or answer==2: return 4

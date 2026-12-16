@@ -41,7 +41,7 @@ def require_calls(expected, reached):
     if missing:
         raise AssertionError("missing runtime K calls: " + ", ".join(sorted(missing)))
 
-def quote_control(run,work,game,copy,env,src):
+def quote_control(run,work,game,copy,env,src,artifacts):
     # Reproduce the audit bypass in a second build. Its bytes must match
     # stock and the same runtime gate must still reject the missing call.
     path=src/'json/encode.rs'
@@ -49,7 +49,8 @@ def quote_control(run,work,game,copy,env,src):
     signature='pub(super) fn quote('
     start=stock.index(signature)
     quote=stock[start:stock.index('\n}',start)+2]
-    path.write_text(path.read_text().split(signature)[0]+'use std::fmt::Write as _;\n'+quote+'\n')
+    prefix=path.read_text().split(signature)[0]
+    path.write_text(prefix+'use std::fmt::Write as _;\n'+quote+'\n')
     trace=work/'cases-bypass'
     trace.mkdir()
     calls=work/'bypass.calls'
@@ -66,8 +67,25 @@ def quote_control(run,work,game,copy,env,src):
         require_calls(expected,observed)
     except AssertionError as exc:
         assert expected-observed=={'pt_quote'}, exc
-        return dict(stock_bytes_equal=True, refused=str(exc))
-    raise AssertionError('stock quote bypass passed')
+        refused=str(exc)
+    else:
+        raise AssertionError('stock quote bypass passed')
+
+    # Audit seed D keeps a real checked K call, then discards its bytes.
+    from outputs import executables,try_output,require_outputs
+    discard=quote.replace('{', """{
+    let mut dst = vec![0; 6 * s.len() + 2];
+    pt::pt_quote(s.as_bytes(), &mut dst).unwrap();""",1)
+    path.write_text(prefix+'use std::fmt::Write as _;\n'+discard+'\n')
+    check_sites(src)
+    binary=executables(run,artifacts,copy,env)[case]
+    reason=try_output(run,work,copy,env,binary,case,'pt_quote','discard')
+    assert (work/'discard'/'pt_quote'/case/'changed').read_text()=='pt_quote'
+    try:
+        require_outputs({'pt_quote'},{'pt_quote':reason} if reason else {})
+    except AssertionError as exc:
+        return dict(stock_bytes_equal=True,refused=refused,discarded_output=str(exc))
+    raise AssertionError('discarded quote output passed')
 
 def instrument(src):
     for path, methods in ports.items():
@@ -122,16 +140,17 @@ def compare(run, work, game, copy, env, cases, rejected, artifacts):
     reached={line.split()[1] for line in (work/'mixed.extra.calls').read_text().splitlines()
              if line.startswith('supplemental_wire_cases ')}
     require_calls(used,rejected.keys() | reached)
-    built=run('cargo','test','--offline','--locked','-p','exact-game-playtest','--test','additional',
-              '--no-run','--message-format=json',cwd=copy,env=env)
-    binary,=[e['executable'] for e in artifacts(built) if e.get('executable') and e['target']['name']=='additional']
+    from outputs import executables,check_outputs
+    binaries=executables(run,artifacts,copy,env)
+    binary=binaries['supplemental_wire_cases']
     for fn in sorted(missing):
         failure=run(binary,'--exact','supplemental_wire_cases',cwd=copy/'playtest',
                     env=dict(env,PT_SKIP=fn,PT_TRACE=str(work/'skip.calls'),PT_CASES=str(work)),negative=True)
         assert 'test result: FAILED' in failure and 'Fail(4294967295)' in failure,(fn,failure[-1000:])
         rejected[fn]='supplemental_wire_cases'
     assert rejected.keys()==used
-    control=quote_control(run,work,game,copy,env,src)
+    rejected_outputs=check_outputs(run,work,copy,env,binaries)
+    control=quote_control(run,work,game,copy,env,src,artifacts)
     extra.unlink()
     shutil.rmtree(src)
     shutil.copytree(backup,src)
@@ -147,5 +166,5 @@ def compare(run, work, game, copy, env, cases, rejected, artifacts):
             raise AssertionError((path.name,i,raw[max(0,i-60):i+120],observed[max(0,i-60):i+120]))
         result[path.name]=dict(calls=raw.count(b'.result '),bytes=len(raw),
                                sha256=hashlib.sha256(raw).hexdigest())
-    assert set(result)=={case.replace('::','-') for case in cases}|{'supplemental_wire_cases'},result.keys()
-    return result,control
+    assert set(result)=={case.replace('::','-') for case in cases}|{'supplemental_wire_cases','provider_reset_and_sync'},result.keys()
+    return result,control,rejected_outputs

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+scene.lsrk	4	1	<	<=	SURVIVED	1	if a.address!=b.address: return a.address<b.address
+scene.lsrk	4	1	!=	==	refused	2	if a.address!=b.address: return a.address<b.address
+scene.lsrk	4	1	a.address!=b.address	true	refused	1	if a.address!=b.address: return a.address<b.address
+scene.lsrk	4	1	a.address!=b.address	false	refused	1	if a.address!=b.address: return a.address<b.address
+scene.lsrk	5	1	<	<=	refused	1	return a.keys<b.keys
+scene.lsrk	12	3	0	1	refused	2	var result=SesMounts(added: 0, removed: 0, ended: 0)
+scene.lsrk	12	3	0	1	refused	2	var result=SesMounts(added: 0, removed: 0, ended: 0)
+scene.lsrk	13	1	>	>=	refused	2	if prior>before.len or current>now.len: return result
+scene.lsrk	13	1	>	>=	refused	2	if prior>before.len or current>now.len: return result
+scene.lsrk	13	1	prior>before.len or current>now.len	false	refused	2	if prior>before.len or current>now.len: return result
+scene.lsrk	13	1	prior>before.len or current>now.len	true	refused	2	if prior>before.len or current>now.len: return result
+scene.lsrk	13	1	or	and	refused	2	if prior>before.len or current>now.len: return result
+scene.lsrk	14	1	added.len<current or removed.len<prior	false	refused	2	if added.len<current or removed.len<prior: return result
+scene.lsrk	14	1	or	and	refused	1	if added.len<current or removed.len<prior: return result
+scene.lsrk	14	1	<	<=	refused	1	if added.len<current or removed.len<prior: return result
+scene.lsrk	14	1	added.len<current or removed.len<prior	true	refused	1	if added.len<current or removed.len<prior: return result
+scene.lsrk	14	1	<	<=	refused	1	if added.len<current or removed.len<prior: return result
+scene.lsrk	16	3	0	1	refused	2	var j: u32=0
+scene.lsrk	17	3	0	1	refused	1	var a: u32=0
+scene.lsrk	19	1	and	or	refused	2	while i<prior and j<current:
+scene.lsrk	19	1	<	<=	refused	2	while i<prior and j<current:
+scene.lsrk	19	1	<	<=	refused	2	while i<prior and j<current:
+scene.lsrk	19	1	i<prior and j<current	false	refused	1	while i<prior and j<current:
+scene.lsrk	22	1	ses_resident_before(a: prev, b: next)	false	refused	2	if ses_resident_before(a: prev, b: next):
+scene.lsrk	22	1	ses_resident_before(a: prev, b: next)	true	refused	2	if ses_resident_before(a: prev, b: next):
+scene.lsrk	25	3	1	2	refused	2	i+=1
+scene.lsrk	25	3	1	0	refused	1	i+=1
+scene.lsrk	27	1	ses_resident_before(a: next, b: prev)	true	refused	2	if ses_resident_before(a: next, b: prev):
+scene.lsrk	27	1	ses_resident_before(a: next, b: prev)	false	refused	1	if ses_resident_before(a: next, b: prev):
+scene.lsrk	29	3	1	2	refused	1	a+=1
+scene.lsrk	33	3	1	0	refused	2	j+=1
+scene.lsrk	34	1	i<prior	false	refused	2	while i<prior:
+scene.lsrk	34	1	<	<=	refused	2	while i<prior:
+scene.lsrk	36	3	1	2	refused	2	b+=1
+scene.lsrk	37	3	1	0	refused	1	i+=1
+scene.lsrk	38	1	j<current	false	refused	2	while j<current:
+scene.lsrk	38	1	<	<=	refused	1	while j<current:
+scene.lsrk	40	3	1	2	refused	1	a+=1
+scene.lsrk	41	3	1	2	refused	1	j+=1
+scene.lsrk	41	3	1	0	refused	1	j+=1

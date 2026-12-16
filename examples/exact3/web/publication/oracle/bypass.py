@@ -26,7 +26,8 @@ out=work/'skip_bindings.rs'
 env['BINDINGS']=str(out)
 units={
     'bypass':['cover','fallback','admit','warning','layout_warning'],
-    'scale':['regions','embed_start','embed_usage','module','summary','web_bundle_module'],
+    'scale':['route_css','regions','embed_start','embed_usage','module','summary','web_bundle_module'],
+    'file_compare':['collect','seal','missing','provenance'],
     'effect_compare':['effects','request','accept'],
     'strings':['script','web_fragment_document'],
     'refusal':['order'],
@@ -48,13 +49,14 @@ if std::env::var("SKIP_PUBLICATION").as_deref()==Ok("{name}") {{
 '''+code[a:]
 out.write_text(code)
 for unit,entries in units.items():
-    source=(work if unit=='scale' else Path('oracle'))/(unit+'.rs')
+    source=(work if unit in ('scale','file_compare') else Path('oracle'))/(unit+'.rs')
     path=work/('skip_'+unit+'.rs')
     text=re.sub(r'\b1_000_000\b','256',source.read_text())
     text=text.replace('"adapter/effects.rs"', '"'+str(Path('oracle/adapter/effects.rs').resolve())+'"')
     path.write_text(text)
     exe=path.with_suffix('')
-    flags=['@'+str(work/'rust.args')] if unit in ('scale','identity') else []
+    flags=['@'+str(work/'rust.args')] if unit in ('scale','identity','file_compare') else []
+    if unit=='file_compare': flags=['@'+str(work/'file.args')]
     if unit in ('refusal','identity'): flags+=['--cfg','compare']
     subprocess.run(['rustc','--edition=2021','-Awarnings',path,*flags,'-L',work,
                     '-lstatic=publication','-o',exe],env=env,check=True)

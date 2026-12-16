@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+compile.lsrk	6	1	and	or	refused	2	if session and verification: return 0
+compile.lsrk	6	1	session and verification	false	refused	2	if session and verification: return 0
+compile.lsrk	6	1	session and verification	true	refused	3	if session and verification: return 0
+compile.lsrk	8	1	session	true	refused	3	if session: mode=2
+compile.lsrk	8	1	session	false	refused	2	if session: mode=2
+compile.lsrk	9	1	verification	false	refused	3	if verification: mode=3
+compile.lsrk	9	1	verification	true	refused	2	if verification: mode=3
+compile.lsrk	10	1	completed==0	true	refused	2	if completed==0: return mode
+compile.lsrk	10	1	completed==0	false	refused	2	if completed==0: return mode
+compile.lsrk	10	1	==	!=	refused	2	if completed==0: return mode
+compile.lsrk	11	1	==	!=	refused	3	if completed==mode:
+compile.lsrk	11	1	completed==mode	false	refused	2	if completed==mode:
+compile.lsrk	11	1	completed==mode	true	refused	2	if completed==mode:
+compile.lsrk	12	1	success	false	refused	2	if success: return 4
+compile.lsrk	12	1	success	true	refused	3	if success: return 4
+compile.lsrk	14	1	==	!=	refused	3	if completed==4 and success: return 6
+compile.lsrk	14	1	and	or	refused	2	if completed==4 and success: return 6
+compile.lsrk	14	1	completed==4 and success	true	refused	1	if completed==4 and success: return 6
+compile.lsrk	14	1	completed==4 and success	false	refused	2	if completed==4 and success: return 6
+compile.lsrk	24	1	true	false	refused	2	while true:
+compile.lsrk	24	1	true	false	refused	2	while true:
+compile.lsrk	26	1	next==0	true	refused	3	if next==0: return previous
+compile.lsrk	26	1	==	!=	refused	14	if next==0: return previous
+compile.lsrk	26	1	next==0	false	refused	14	if next==0: return previous
+compile.lsrk	36	1	<	<=	refused	1	for i in 0..<present.len:
+compile.lsrk	37	1	i>=count	true	refused	3	if i>=count: break
+compile.lsrk	37	1	i>=count	false	refused	2	if i>=count: break
+compile.lsrk	37	1	>=	>	refused	2	if i>=count: break
+compile.lsrk	38	1	present[i]==0	false	refused	2	if present[i]==0: continue
+compile.lsrk	38	1	present[i]==0	true	refused	2	if present[i]==0: continue
+compile.lsrk	38	1	==	!=	refused	2	if present[i]==0: continue
+compile.lsrk	39	1	==	!=	refused	2	if n==positions.len: return -1
+compile.lsrk	39	1	n==positions.len	true	refused	3	if n==positions.len: return -1
+compile.lsrk	39	1	n==positions.len	false	refused	3	if n==positions.len: return -1
+compile.lsrk	39	2	-	+	refused	1	if n==positions.len: return -1
+compile.lsrk	48	1	declaration==view	true	refused	3	if declaration==view: return 0
+compile.lsrk	48	1	==	!=	refused	2	if declaration==view: return 0
+compile.lsrk	48	1	declaration==view	false	refused	3	if declaration==view: return 0
+compile.lsrk	49	1	shared	true	refused	3	if shared: return 2
+compile.lsrk	49	1	shared	false	refused	2	if shared: return 2

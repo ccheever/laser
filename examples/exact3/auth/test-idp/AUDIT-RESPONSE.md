@@ -74,13 +74,33 @@ fail for each one.
 
 kmutate seed 17, 150 faults per file, on redirect, fields, wire and
 protocol: 8, 6, 9 and 10 survivors on the first run. Each one got a
-test or a line in mutation-survivors.tsv. oracle/kmutate.tsv keeps
-the first result and the result of the rerun after the new tests.
+test or a line in mutation-survivors.tsv. The same seed was rerun
+after the new tests and drew a partly different sample. That rerun
+left 7, 5, 3 and 2. oracle/kmutate.tsv holds the union of both
+samples with both results. The first redirect run overlapped edits
+to the test files, so its refusals at lines 257 and 285 cannot be
+trusted. The rerun found both surviving, and both now fail replay
+(traces 68 and 69 and test_id_redirect_survivors). The other five
+files (bytes, challenge, cli, service, store) were sampled once with
+the same seed. That run found the CLI fault bits unpinned in replay.
+The full differential compares them but kmutate runs only replay.
+It also found the configuration bound and held-row ordering in the
+store unpinned. test_id_arg_fault_bits, test_id_register_bounds and
+test_id_held_order now refuse those mutants (checked by hand).
+
+Totals over the nine files: 1,229 distinct mutants. 43 survived
+their last kmutate run and 10 of those were refused by hand after the
+new tests. The remaining 33 are in mutation-survivors.tsv. They are
+equivalent, need a failed allocation or need an input above
+1,431,655,765 bytes.
 
 - redirect: test_id_redirect_survivors refuses a bad second hex digit
   in a host escape and a leading single colon in an IPv6 literal. It
   accepts a `::` gap after the first word and keeps a quote unescaped
-  in the query of a non-special scheme. Traces 60 to 65 send the
+  in the query of a non-special scheme. The rerun added an invalid
+  scheme character in a configured scheme (`no_tes`) and a user name
+  or password on `notes`. Rust refuses them in traces 68 and 69 and
+  accepts `notes://:@h/cb` and a configured `a-b.c+d` scheme. Traces 60 to 65 send the
   same inputs to Rust. Four survivors are equivalent or need a failed
   allocation (lines 72, 90, 269, 303).
 - fields: test_id_field_empties and trace 66 cover runs of empty

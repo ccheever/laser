@@ -1,0 +1,90 @@
+@export_abi
+pub fn test_ce_projection_candidate() -> bool:
+	var pairs: FixedArray[u32,168]=fixed_new()
+	var dst: FixedArray[u32,88]=fixed_new()
+	for i in 0..<8:
+		let j=i*21
+		pairs[j]=7-i
+		pairs[j+11+i]=i+100
+	if ce_projection_stage_edits(pairs: pairs.as_slice(), edit result: dst.as_mut_slice())!=8: return false
+	for i in 0..<8:
+		if dst[i*11]!=i: return false
+		for j in 0..<10:
+			let value=dst[i*11+1+j]
+			if j==7-i:
+				if value!=107-i: return false
+			else if value!=0: return false
+	dst[0]=12
+	if ce_projection_stage_edits(pairs: pairs.as_slice(), edit result: dst.as_mut_slice().take_mut(87))!=4294967295: return false
+	if dst[0]!=12: return false
+	if ce_projection_stage_edits(pairs: pairs.as_slice().take(167), edit result: dst.as_mut_slice())!=4294967295: return false
+	return ce_projection_stage_edits(pairs: pairs.as_slice().take(0), edit result: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_ce_projection_equal_records() -> bool:
+	var pairs: FixedArray[u32,126]=fixed_new()
+	var dst: FixedArray[u32,44]=fixed_new()
+	pairs[5]=2147483648
+	pairs[27]=2139095040
+	pairs[37]=2139095040
+	pairs[49]=2143289345
+	pairs[59]=2143289345
+	pairs[71]=4286578688
+	pairs[83]=77
+	pairs[103]=17
+	pairs[125]=18
+	if ce_projection_stage_edits(pairs: pairs.as_slice(), edit result: dst.as_mut_slice())!=4: return false
+	if dst[7]!=2143289345 or dst[21]!=77 or dst[31]!=17 or dst[43]!=18: return false
+	pairs[5]=0
+	pairs[15]=2147483648
+	pairs[27]=2139095041
+	if ce_projection_stage_edits(pairs: pairs.as_slice().take(42), edit result: dst.as_mut_slice())!=1: return false
+	return dst[6]==2139095040
+
+@export_abi
+pub fn test_ce_projection_rank_ties() -> bool:
+	var r: Arena[CeProjectionRank]=arena_new(0)
+	for i in 0..<32:
+		if not r.push(CeProjectionRank(major: as_u64((31-i)%4), minor: as_u64((i/4)%2), ordinal: i)): return false
+	ce_projection_rank(edit rows: r)
+	for i in 0..<32:
+		let item=r.at(i)
+		if item.major!=as_u64(i/8) or item.minor!=as_u64((i/4)%2): return false
+		if item.ordinal!=3-i/8+4*((i/4)%2)+8*(i%4): return false
+	return true
+
+@export_abi
+pub fn test_ce_projection_command() -> bool:
+	var dst: FixedArray[u8,160]=fixed_new()
+	if ce_projection_command(place: b"", shortcut: b"", label: b"title", text: b"other", edit dst: dst.as_mut_slice())!=0: return false
+	let spec=b"1:x2:\xc2\xa310:1234567890"
+	if ce_projection_command(place: b"x", shortcut: b"\xc2\xa3", label: b"1234567890", text: b"", edit dst: dst.as_mut_slice().take_mut(spec.len))!=spec.len: return false
+	if not dst.as_slice().eq_at(0,spec): return false
+	if ce_projection_command(place: b"x", shortcut: b"\xc2\xa3", label: b"1234567890", text: b"", edit dst: dst.as_mut_slice().take_mut(spec.len-1))!=4294967295: return false
+	if ce_projection_command(place: b"\xff", shortcut: b"", label: b"", text: b"", edit dst: dst.as_mut_slice())!=4294967295: return false
+	if ce_projection_command(place: b"", shortcut: b"\xff", label: b"", text: b"", edit dst: dst.as_mut_slice())!=4294967295: return false
+	if ce_projection_command(place: b"x", shortcut: b"", label: b"\xff", text: b"", edit dst: dst.as_mut_slice())!=4294967295: return false
+	if ce_projection_command(place: b"x", shortcut: b"", label: b"", text: b"\xff", edit dst: dst.as_mut_slice())!=4294967295: return false
+	if ce_projection_command(place: b"", shortcut: b"x", label: b"", text: b"z", edit dst: dst.as_mut_slice().take_mut(7))!=4294967295: return false
+	if not dst.as_slice().eq_at(0,spec): return false
+	if ce_projection_command(place: b"", shortcut: b"x", label: b"", text: b"z", edit dst: dst.as_mut_slice().take_mut(8))!=8: return false
+	if not dst.as_slice().eq_at(0,b"0:1:x1:z"): return false
+	let name=b"1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890"
+	if ce_projection_command(place: b"123456789", shortcut: b"", label: name, text: b"x", edit dst: dst.as_mut_slice())!=117: return false
+	return dst.as_slice().eq_at(0,b"9:1234567890:100:") and dst.as_slice().eq_at(17,name)
+
+@export_abi
+pub fn test_ce_projection_signalling_nan() -> bool:
+	var pair: FixedArray[u32,21]=fixed_new()
+	var buffer: FixedArray[u32,11]=fixed_new()
+	for i in 0..<4:
+		pair[5+i]=2139095040
+		pair[15+i]=2139095040
+		if ce_projection_stage_edits(pairs: pair.as_slice(),edit result: buffer.as_mut_slice())!=0: return false
+		pair[5+i]=2139095041
+		pair[15+i]=2139095041
+		if ce_projection_stage_edits(pairs: pair.as_slice(),edit result: buffer.as_mut_slice())!=1: return false
+		if buffer[5+i]!=2139095041: return false
+		pair[5+i]=0
+		pair[15+i]=0
+	return true

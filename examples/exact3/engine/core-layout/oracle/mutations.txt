@@ -255,7 +255,7 @@ audit M13 huge | ratio>=4503599627370496.0 | ratio>=18446744073709551616.0
 # 25
 indexed bit | split=63-clz64 | split=62-clz64
 indexed leaf | if bit==64: return id | if bit==64: return 0
-indexed compare | old.eq_at(0,text) | false
+indexed compare | let same=old.len==text.len and old.eq_at(0,text) | let same=false
 indexed snapshot | if (flags&96)==32: return action | if (flags&96)==96: return action
 indexed capacity | if need>tree.len/3-1-tree[2] | if need>=tree.len/3-1-tree[2]
 indexed free | tree[1]=tree[3*free+1] | tree[1]=0
@@ -278,3 +278,21 @@ interior underflow | edge= -2147483648 | edge= -2147483647
 interior kind | kind==4 or kind==5 | kind==4 or kind==6
 interior precedence | if native and (kind==1 | if scroll and (kind==1
 interior omitted | if any_edge: return 1 | if any_edge: return 0
+# 25
+radix repeated bit | if bit>=limit: return 4294967295 | if bit>limit: return 4294967295
+# 9 10 24
+single copy flag | if state[1]>start or state[2]>start or state[3]>1: return 3 | if state[1]>start or state[2]>start: return 3
+# 25
+wide comparison | let equal=old.len==text.len and old.eq_at(0,text) | let equal=false
+wide reservation live | if (flags&128)==0 and op!=0 | if (flags&128)==0 or op!=0
+page generation | as_u64(generation>>14) | as_u64(generation>>13)
+# 21
+label carry | else: matched=matched&1 | else: matched=0
+label copy | dst[i]=title[i] | dst[i]=0
+label finish | if (state[0]&1)!=0: return 0 | if (state[0]&1)==0: return 0
+# 25
+reservation refused publication | if receipt==21474836480: return receipt | if false: return receipt
+reservation free cycle | if more==available: return 4294967295 | if false: return 4294967295
+reservation header success | dest[at+3]=as_u8(x>>24) | dest[at+3]=as_u8(x>>23)
+# 21
+wide title match | if has_reservation: | if true:

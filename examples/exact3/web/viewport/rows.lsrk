@@ -283,12 +283,12 @@ fn web_viewport_slot(table: Arena[u32], saved: Slice[u32], name: u32) -> u32:
 		if slot==table.len: slot=0
 	return 0
 
-// Opcode and first operand pairs from the plan's bytecode decoder.
+const WEB_VIEWPORT_REFRESH: u32=42
 @export_abi
 pub fn web_viewport_refresh(platforms: Slice[u8], instructions: Slice[u32]) -> bool:
 	facets fuel
 	for i in 0..<instructions.len/2:
-		if instructions[2*i]!=36: continue
+		if instructions[2*i]!=WEB_VIEWPORT_REFRESH: continue
 		let id=instructions[2*i+1]
 		if id<platforms.len and platforms[id]!=0: return true
 	return false

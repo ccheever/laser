@@ -59,6 +59,10 @@ map/design.lsrk	12	1	tag==100	true	refused	27	"if tag==100: p=cli_loc_raw(p:,byt
 map/design.lsrk	23	1	<	<=	SURVIVED	26	if p<0: return p
 map/design.lsrk	65	1	<	<=	refused	36	"if not app and (home.len<6 or not home.eq_at(home.len-6,b"".forma"")): return 0"
 map/design.lsrk	68	1	(status>>32)>2	false	refused	25	if (status>>32)>2: return -2
+map/dispatch.lsrk	16	1	and	or	refused	39	if first and n>0: n=1
+map/dispatch.lsrk	20	1	<	<=	refused	2	for i in 0..<n:
+map/dispatch.lsrk	84	1	not	(removed)	refused	39	if not cli_graph_manifests(owners: linked,start:,edit consulted:): return -1
+map/dispatch.lsrk	102	1	p>=dst.len	false	refused	38	if p>=dst.len: return -1
 map/document.lsrk	70	1	or	and	refused	26	if parent==CLI_LOC_NONE or source==CLI_LOC_NONE: break
 map/document.lsrk	102	1	<	<=	SURVIVED	26	if pos<0: return pos
 map/document.lsrk	179	1	!=	==	refused	24	if n!=64: return -2
@@ -67,6 +71,14 @@ map/encode.lsrk	82	1	>	>=	refused	14	if h>data.len or n>data.len-h or t>data.len
 map/encode.lsrk	84	1	not	(removed)	refused	16	if not cli_public_path(path): return -8
 map/encode.lsrk	98	1	dst.len-pos<33	false	refused	15	if dst.len-pos<33: return -1
 map/encode.lsrk	98	1	dst.len-pos<33	true	refused	17	if dst.len-pos<33: return -1
+map/leases.lsrk	45	1	!=	==	refused	23	if lease.len!=7 or lease[1]==CLI_LOC_NONE or lease[5]>1: return CLI_LOC_NONE
+map/leases.lsrk	46	1	not	(removed)	refused	36	if not maps.push(CliSourceMap(sites: lease[0],sources: lease[1],snapshot_input: lease[2],graph_base: lease[3],event_streams: lease[4],wrote_notfound: as_u8(lease[5]),collection: lease[6])): return CLI_LOC_NONE
+map/leases.lsrk	70	1	<	<=	refused	27	if dst.len<1 or (dst.len-1)/5<table.count: return -1
+map/leases.lsrk	101	1	not cli_source_relocate(edit units:,table:,paths:)	true	refused	0	if not cli_source_relocate(edit units:,table:,paths:): return CLI_LOC_NONE
+map/publication.lsrk	12	1	==	!=	refused	33	if stage==1 or (stage==2 and turn.stage==1):
+map/publication.lsrk	13	1	not cli_declarations_admit(edit turn:,widget:,success: stage==2 or success)	false	refused	1	if not cli_declarations_admit(edit turn:,widget:,success: stage==2 or success): return turn.stage
+map/publication.lsrk	18	1	id==CLI_LOC_NONE	true	refused	37	if id==CLI_LOC_NONE: return CLI_LOC_NONE
+map/publication.lsrk	26	1	turn.secondary	true	refused	34	if turn.secondary: dst[1]=1
 map/revision.lsrk	22	1	<	<=	refused	16	while lo<hi:
 map/revision.lsrk	60	1	==	!=	refused	18	if at==64:
 map/revision.lsrk	60	1	at==64	false	refused	16	if at==64:
@@ -79,10 +91,10 @@ map/snapshot.lsrk	7	1	!=	==	refused	37	if sources.len!=meta.len or meta.len%4!=0
 map/snapshot.lsrk	17	1	>	>=	refused	27	if first>data.len or n>data.len-first: return -2
 map/snapshot.lsrk	19	1	not	(removed)	refused	23	if not files.push(as_u8(n>>(8*k))): return -3
 map/snapshot.lsrk	19	1	not files.push(as_u8(n>>(8*k)))	false	refused	31	if not files.push(as_u8(n>>(8*k))): return -3
-map/table.lsrk	30	1	>	>=	refused	19	if bytes[p]>kind: return 1
-map/table.lsrk	113	1	==	!=	refused	19	if cmp==0: return mid-1
-map/table.lsrk	125	1	index.len==0	true	refused	27	if index.len==0: return 0
-map/table.lsrk	154	1	w>width	false	refused	22	if w>width: continue
+map/table.lsrk	37	1	s.read_u32_le(0)>s.read_u32_le(4)	false	refused	47	if s.read_u32_le(0)>s.read_u32_le(4): return false
+map/table.lsrk	64	1	<	<=	SURVIVED	49	if kind>8 or end-p<37: return -2
+map/table.lsrk	69	1	n>=index.len	false	refused	58	if n>=index.len: return -1
+map/table.lsrk	78	1	==	!=	refused	61	if cmp==0: return -2
 queries/callers.lsrk	74	1	!=	==	refused	30	if index.len%3!=0: return -2
 queries/callers.lsrk	82	1	>=	>	refused	33	if id>=index.len/3: return -4
 queries/callers.lsrk	143	1	or	and	refused	28	if p>data.len or n>data.len-p or t>data.len or m>data.len-t: return -9
@@ -91,6 +103,10 @@ queries/omitted_sites.lsrk	40	1	not	(removed)	refused	21	if size!=name.len or no
 queries/omitted_sites.lsrk	46	1	true	false	refused	23	else if tokens[winner]!=tokens[t]: ambiguous=true
 queries/omitted_sites.lsrk	48	1	tokens[winner+5]!=0	false	refused	23	if tokens[winner+5]!=0: return 3
 queries/omitted_sites.lsrk	122	1	<	<=	refused	19	if count>=index.len/4 or records.len-pos<3: return -1
+queries/projections.lsrk	8	1	a[i]<b[i]	true	refused	31	if a[i]<b[i]: return -1
+queries/projections.lsrk	35	1	order<0	false	refused	42	if order<0: lo=mid+1
+queries/projections.lsrk	60	1	>	>=	refused	38	if at>homes.len or size>homes.len-at: return -2
+queries/projections.lsrk	61	1	"size>=6 and homes.eq_at(at+size-6,b"".forma"")"	false	refused	46	"if size>=6 and homes.eq_at(at+size-6,b"".forma""): keep=true"
 queries/sites.lsrk	4	1	id>=ids.len	false	refused	32	if id>=ids.len: return CLI_LOC_NONE
 queries/sites.lsrk	51	1	span==CLI_LOC_NONE or dst.len<2	false	refused	31	if span==CLI_LOC_NONE or dst.len<2: return false
 queries/sites.lsrk	89	1	migrate[i]==0	false	refused	14	if migrate[i]==0: continue

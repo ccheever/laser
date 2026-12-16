@@ -19,13 +19,24 @@ pub(super) fn build_archive_with_options(
     debug: bool,
     snapshot: bool,
 ) -> Result<PathBuf> {
+    archive_from_pairs(root, app, &world_pairs(w)?, target, out, debug, snapshot)
+}
+
+pub(super) fn archive_from_pairs(
+    root: &Path,
+    app: &Path,
+    w: &k::Storage,
+    target: &str,
+    out: &Path,
+    debug: bool,
+    snapshot: bool,
+) -> Result<PathBuf> {
     let mut j = [0u64; 17];
     let mut c = [0u64; 8];
     j[0] = 1;
     let mut manifest = PathBuf::new();
     let mut dirs = k::Storage::default();
-    let rows: Vec<_> = w.iter().collect();
-    let mut verified = vec![0; w.len()];
+    let mut verified = vec![0; w.pair_count() as usize];
     let mut bundles = k::Storage::default();
     let mut bake_target = "";
     let mut read = vec![];
@@ -48,7 +59,7 @@ pub(super) fn build_archive_with_options(
             &mut j,
             &c,
             target.as_bytes(),
-            w.len().try_into().unwrap(),
+            w.pair_count(),
             cfg!(target_os = "macos"),
             debug,
             snapshot,
@@ -93,7 +104,7 @@ pub(super) fn build_archive_with_options(
                 2 => bake_target = world_audit::bake_target_name(target)?,
                 3 | 4 | 5 | 6 | 7 | 8 | 9 => {
                     use std::os::unix::ffi::OsStringExt;
-                    let (_, pkg) = rows[i];
+                    let pkg = &k::as_text(w.read(2 * i as u32 + 1)?);
                     let base = &PathBuf::from(std::ffi::OsString::from_vec(dirs.read(i as u32)?));
                     triple = bake_target;
                     context.clone_from(pkg);
@@ -170,11 +181,8 @@ pub(super) fn build_archive_with_options(
                     }
                 }
                 10 => {
-                    let pairs = k::frame(w.iter().flat_map(|(name, pkg)| [name, pkg]));
-                    let mut buf = vec![0; pairs.len() + 64 * w.len()];
-                    let source =
-                        k::bytes(|d| k::at_world_assembled(&pairs, &verified, &mut buf, d))?;
-                    fs::write(dir.join("lib.rs"), source).map_err(|e| e.to_string())?;
+                    fs::write(dir.join("lib.rs"), w.source(&verified)?)
+                        .map_err(|e| e.to_string())?;
                 }
                 11 => c[4] = json.is_file() as u64,
                 12 => {
@@ -188,7 +196,7 @@ pub(super) fn build_archive_with_options(
                     }
                 }
                 13 => {
-                    let names = k::frame(w.keys());
+                    let names = k::frame(k::frames(w.lend()).into_iter().step_by(2));
                     let list = k::tape(read.len(), |e, t, d| {
                         k::at_world_app_contacts(&read, &names, &k::display(&json), e, t, d)
                     })?;
@@ -259,14 +267,11 @@ pub(super) fn build_archive_with_options(
                     process = Some(Command::new("xcrun").args(args).output());
                 }
                 24 => {
-                    let decl = k::as_text(k::bytes(|d| {
-                        k::at_world_declared(flags & 8 != 0, flags & 16 != 0, d)
-                    })?);
-                    let expected = world_audit::expected_world_exports(&decl)?;
-                    world_audit::verify_isolated_exports(
-                        &String::from_utf8_lossy(&read),
-                        &expected,
-                    )?;
+                    let decl =
+                        k::bytes(|d| k::at_world_declared(flags & 8 != 0, flags & 16 != 0, d))?;
+                    let expected = k::bytes(|d| k::at_world_exports(&decl, d))?;
+                    let symbols = String::from_utf8_lossy(&read);
+                    k::bytes(|d| k::at_world_verify(symbols.as_bytes(), &expected, d))?;
                 }
                 25 => {
                     path = isolated.clone();

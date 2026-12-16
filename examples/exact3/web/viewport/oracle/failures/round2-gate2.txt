@@ -1,0 +1,51 @@
+> check
+> node scripts/check.mjs
+
+
+Checking budgets
+caps — budgets declared in rules/RULES.md
+
+  rules/RULES.md: 522 words
+  blocking checks: 1 (caps)
+  product-latency row: filled
+  working set: 15 of 15
+  foundation: 4 of 10
+  source files: 17204 scanned, 76 skipped as generated, 336 skipped as vendored
+  skills: 16, largest 954 words of 1100
+
+All budgets within cap. 7 categories inspected.
+
+Checking caps tests
+ok    missing rules file fails
+ok    unparseable budget fails closed
+ok    over the word cap fails
+ok    too many blocking checks fails
+ok    unfilled product-latency row fails
+ok    oversize source file fails
+ok    generated file is exempt
+ok    a marker matching every file is caught
+ok    an over-full working set fails
+ok    an over-full foundation fails
+ok    a large corpus with a small working set passes
+ok    a baseline tolerates pre-existing oversize files
+ok    a baseline still catches the file that exceeds it
+ok    llp/reviews are not counted as design docs
+ok    vendored source is not held to the line cap
+ok    an oversize skill fails
+ok    a skill within cap passes
+ok    an oversize Codex skill fails
+ok    an oversize Claude skill fails
+ok    oversize Laser source fails
+ok    a missing skill budget fails closed
+ok    a clean repository passes
+
+22/22 passed
+
+Checking issues
+Issue format passed.
+
+Checking LLP references and metadata
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.01s.

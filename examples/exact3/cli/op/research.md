@@ -1,6 +1,21 @@
 # Operation results
 
-## Audit revision
+## Update 7
+
+The public Handler type remains open to dependent functions. Storing a
+function in a row is rejected and passing it to an exported operation
+gives LSR0105. The private function parameter form requires every target
+to be named locally. See the lane blockers for scalar reproductions.
+
+Request selection now borrows sorted numeric rows through the generated
+record ABI. The Rust adapter contains no derived decoder or verdict cache.
+K selects the borrowed ordinal, formats panic messages and joins paths in
+one call. The operation envelope now returns a projection of handler and
+fix ordinals with its bytes. Rust maps ordinals to existing Diagnostic
+values. K still receives the foreign JSON Value and Diagnostic payloads
+as serialized arguments. No independent integration promotion is claimed.
+
+## Earlier audit revision
 
 See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and evidence.json for
 current ownership, counts, toolchains and limits. Earlier results

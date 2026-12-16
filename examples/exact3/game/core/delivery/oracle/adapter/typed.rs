@@ -13,6 +13,9 @@ fn materialize<T: Data>(payload: &[u8], cue: bool) -> Result<T, DecodeError> {
         Ok(checked(r)?.ty)
     }
 
+    if let Some(value) = T::delivery_leaf(payload, registered_leaf) {
+        return value;
+    }
     let mut reader = data::Reader::delivery(payload, if cue { read::<true> } else { read::<false> });
     let value = T::decode(&mut reader)?;
     reader.finish()?;

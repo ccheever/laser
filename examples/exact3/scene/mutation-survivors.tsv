@@ -3,3 +3,7 @@ reorder_payload.lsrk	137	test condition to false	The seed changes only the test.
 reorder_payload.lsrk	139	test return false to true	Only the failing branch of a test changes. The fixed empty destination is always refused and the branch is unreachable.
 symbol.lsrk	41	test condition to false	Only the test changes. The constant tint and palette produce exactly the five values checked by this branch on every invocation.
 wire_source.lsrk	36	spec.len<19 to spec.len<=19	A packet of 19 words has no room for even one version number or any of the four counted field lists. It is always refused.
+presented_stack.lsrk	44	slots[i]>slots[last] to >=	The slots form a permutation. Equality is possible only when i already equals last, so the extra assignment leaves last unchanged.
+presented_stack.lsrk	65	left-lo>1 to >=	The only extra range is a singleton. The hi-lo<2 guard discards it immediately, and at most one range per bit plus the current one fits in the 65 entries.
+presented_stack.lsrk	124	work>as_u64(count)*2 to >=	This branch runs only in the seeded linear test for count 64, where 2080 exceeds 128. No production path calls the helper.
+presented_stack.lsrk	200	sorted-order assertion to false	Only the failing arm of the fixed test changes. Its eight IDs are sorted by the unchanged partition, so this condition is always false.

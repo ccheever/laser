@@ -1,13 +1,20 @@
 impl Host {
     fn issue(&mut self, shape: Shape) -> Result<u64, String> {
+        let mut wrap = false;
         loop {
-            let slot = crate::k::ibx_local_ticket(&mut self.ids, false, 0).unwrap();
+            let slot =
+                crate::k::ibx_local_ticket(&mut self.ids, &mut self.rows, false, wrap, 0).unwrap();
             match slot {
                 4294967293 => {
-                    self.ids.push(0);
+                    self.rows.push(Default::default());
                     self.pending.push(None);
                 }
-                4294967294 => panic!("attempt to add with overflow"),
+                4294967294 => {
+                    // Only reached at MAX. Let the exact Rust overflow setting
+                    // decide whether K may commit a wrapped ticket.
+                    let _ = self.ids[0] + 1;
+                    wrap = true;
+                }
                 4294967295 => unreachable!(),
                 _ => {
                     self.pending[slot as usize] = Some(shape);
@@ -17,7 +24,8 @@ impl Host {
         }
     }
     fn consume(&mut self, id: u64) -> Result<Shape, String> {
-        let slot = crate::k::ibx_local_ticket(&mut self.ids, true, id).unwrap();
+        let slot =
+            crate::k::ibx_local_ticket(&mut self.ids, &mut self.rows, true, false, id).unwrap();
         self.pending
             .get_mut(slot as usize)
             .and_then(Option::take)

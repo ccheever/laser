@@ -240,14 +240,47 @@
       "failed": 0,
       "ignored": 0,
       "failures": []
+    },
+    {
+      "target": "exact_session",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "target": "exact_session_host_engine",
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
     }
   ],
   "passed": 446,
   "failed": 11,
   "ignored": 73,
-  "doc_errors": [
-    "exact-session: E0463",
-    "exact-session-host-engine: E0463"
+  "browser": "cached 1.65.2",
+  "wait_units": 10,
+  "exit": 101,
+  "web": {
+    "targets": [
+      {
+        "target": "tests/wait_conditions.rs",
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "failures": []
+      }
+    ],
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0,
+    "exit": 0
+  },
+  "commands": [
+    "cd $OUT_DIR/stock && cargo build --offline --locked -p exact-cli --bins",
+    "cd $OUT_DIR/stock && cargo test --offline --locked --no-fail-fast -p exact-session -p exact-session-host-engine -- --test-threads=1",
+    "cd $OUT_DIR/stock && cargo test --offline --locked -p exact-session --test wait_conditions -- --ignored hourly_web --test-threads=1"
   ],
   "failure_output": {
     "every_session_id_is_produced_by_its_fixture": "verify.incomplete: exact produces\n{\n\"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`. Or declare a bounded list type on the state slot, for example `state items: Item[256] = ...`.\",\n\"class\":",
@@ -259,30 +292,7 @@
     "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge": "the first badge must be selectable",
     "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call": "Absent { reason: Ambiguous }",
     "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes": "assertion `left == right` failed\nleft: \"4 tests, 0 failed\"\nright: \"3 tests, 0 failed\"\nfailures:",
-    "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine": "web token edit: \"kept\"\nweb CLI walk: 50 commands, 4.078s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\"",
+    "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine": "web token edit: \"kept\"\nweb CLI walk: 50 commands, 1.950s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\"",
     "verifying_accepts_a_concrete_launcher_in_an_arc": "called `Result::unwrap()` on an `Err` value: Refused { code: Missed, message: \"not within the bound; last seen: no node has test id module-failed\" }"
-  },
-  "doc_retry": {
-    "command": "cd $OUT_DIR/stock && cargo test --offline --locked --doc -p exact-session -p exact-session-host-engine",
-    "exit": 0,
-    "targets": [
-      {
-        "target": "exact_session",
-        "passed": 0,
-        "failed": 0,
-        "ignored": 0,
-        "failures": []
-      },
-      {
-        "target": "exact_session_host_engine",
-        "passed": 0,
-        "failed": 0,
-        "ignored": 0,
-        "failures": []
-      }
-    ],
-    "passed": 0,
-    "failed": 0,
-    "ignored": 0
   }
 }

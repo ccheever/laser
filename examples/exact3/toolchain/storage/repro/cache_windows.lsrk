@@ -1,0 +1,5 @@
+// Create a private file below an NT directory, then read it with the
+// bounded handle operation. A second private create must not replace it.
+@export_abi
+pub fn xtc_probe_private(created, collision: bool, bytes: Slice[u8]) -> bool:
+	return created and collision and bytes.len==5 and bytes.eq_at(0,b"prior")

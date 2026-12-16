@@ -1,13 +1,16 @@
 from pathlib import Path
 import shutil,hashlib,subprocess
+from .compile import install_calls
 
 adapter=Path(__file__).resolve().parent
 def install(tree,rust,work):
     assert tree.resolve()!=rust.resolve() and (tree/'.vocab-scratch').exists()
     subprocess.run(['rustc','--edition=2024','--crate-name','vocab_k','--crate-type','rlib','-O','tryabi/tryout.rs','-L','native=.','-l','static=tryout','-o','libvocab_k.rlib'],cwd=work,check=True)
-    digest=hashlib.sha256((work/'libvocab_k.rlib').read_bytes()).hexdigest()
+    subprocess.run(['rustc','--edition=2024','--crate-name','vocab_turn','--crate-type','rlib','-O','turn/abi/compile.rs','-L','native=turn','-l','static=turn','-o','libvocab_turn.rlib'],cwd=work,check=True)
+    digest=hashlib.sha256((work/'libvocab_k.rlib').read_bytes()+(work/'libvocab_turn.rlib').read_bytes()).hexdigest()
     dest=tree/'contract/cli/src'
     source=rust/'contract/cli/src'
+    install_calls(source,dest)
     def text(name):return (adapter/name).read_text()
     def tests(name):
         s=(source/name).read_text()

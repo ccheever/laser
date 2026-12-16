@@ -1,0 +1,38 @@
+from "cargo_metadata.lsrk" import AtCargoRange, at_cargo_fits
+
+// String and path handles are interned in the owning Cargo job. A
+// present empty source is distinct from the absent source of a local
+// package. Target rows stay in the order supplied by metadata.
+pub record AtCargoPackage:
+	id: u32
+	name: u32
+	version: u32
+	source: u32
+	manifest_path: u32
+	targets: AtCargoRange
+
+pub fn at_cargo_package_new(id, name, version, source, manifest_path: u32, targets: AtCargoRange) -> AtCargoPackage:
+	requires id!=4294967295
+	return AtCargoPackage(id:, name:, version:, source:, manifest_path:, targets:)
+
+pub fn at_cargo_package_local(row: AtCargoPackage) -> bool:
+	return row.source==4294967295
+
+pub fn at_cargo_package_append(edit rows: Arena[AtCargoPackage], row: AtCargoPackage, targets: u32) -> bool:
+	facets fuel
+	if not at_cargo_fits(range: row.targets, length: targets): return false
+	return rows.push(row)
+
+// A named root selects the first local match. Dependency lookups use
+// exact package IDs and also include registry packages.
+pub fn at_cargo_package_find(rows: Arena[AtCargoPackage], packages: AtCargoRange, key: u32, by_name: bool) -> u32:
+	facets no_gc, fuel
+	requires key!=4294967295
+	if not at_cargo_fits(range: packages, length: rows.len): return 4294967295
+	for i in 0..<packages.count:
+		let index=packages.first+i
+		let row=rows.at(index)
+		if by_name:
+			if row.name==key and at_cargo_package_local(row:): return index
+		else if row.id==key: return index
+	return 4294967295

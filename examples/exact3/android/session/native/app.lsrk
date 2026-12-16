@@ -1,0 +1,26 @@
+// Retain a verified baked plan once, even if its Rust caller releases
+// the input immediately. Failed initialization publishes no bytes.
+owner AndroidPlan:
+	data:Arena[u8]=arena_new(0)
+	ready:u32=0
+
+	fn retain(bytes:Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if ready!=0: return false
+		for i in 0..<bytes.len:
+			if not data.push(bytes[i]):
+				while data.len>0:
+					data.pop()
+				return false
+		ready=1
+		return true
+
+	fn length() -> u32:
+		return data.len
+
+	fn copy(edit dst:Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if ready==0 or dst.len!=data.len: return false
+		for i in 0..<dst.len:
+			dst[i]=data.at(i)
+		return true

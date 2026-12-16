@@ -25,8 +25,10 @@ def row(name='a.b', kind='finding', level='error', title='x', layer='x', rule='x
             f"title='{title}'\nlayer='{layer}'\nrule='{rule}'\n")
 
 
-def capture(rows, inventory, valid=False):
+def capture(rows, inventory, valid=False, schema=None):
     table = ('budget.ids=2\n' + rows).encode()
+    if schema is not None:
+        table = schema.encode()
     wire = bytearray()
     with tempfile.TemporaryDirectory(dir=work) as directory:
         root = Path(directory)
@@ -48,6 +50,11 @@ def capture(rows, inventory, valid=False):
         assert valid or result.stderr.startswith(b'error: '), result.stderr
         want = result.stderr.removeprefix(b'error: ').rstrip(b'\n')
     with (work / 'vectors').open('a') as vectors:
+        if schema is not None:
+            want = result.stderr.removeprefix(b'error: ').removesuffix(b'\n')
+            assert valid or want.startswith(b'tables/diagnostics.toml does not parse: ')
+            print(f'dg_schema_case(table: {blob(table)}, want: {blob(want)})', file=vectors)
+            return
         print(f'dg_preflight_case(table: {blob(table)}, inventory: {blob(wire)}, want: {blob(want)})',
               file=vectors)
 
@@ -67,3 +74,22 @@ capture(row() + row('X'), [extra])
 capture(row(), [present, extra])
 capture(row(), [present, ('.ignored', 0, 0)], valid=True)
 capture(row() + row('a.c'), [('a.c', 1, 1), present], valid=True)
+
+for bad in [
+    '', 'bad=1', 'budget.ids=1', 'budget.ids=true', 'budget=[]', 'budget={}',
+    'budget.ids=-1', 'budget.ids=1e999', 'budget.ids=1\ndiagnostic=[{}]',
+    'budget.ids=1\ndiagnostic=[[]]', 'budget.ids=1\ndiagnostic=[2001-01-01]',
+    'budget.ids=1\ndiagnostic=[{id=123}]', 'budget.ids=1\ndiagnostic=[{id=1.5}]',
+    'budget.ids=1\ndiagnostic=9223372036854775808',
+    'budget.ids=1\ndiagnostic=[9223372036854775808]',
+    'budget.ids=1\ndiagnostic=[{id=9223372036854775808}]',
+    'bad=1\nother=18446744073709551616', 'budget.ids=18446744073709551616',
+    'budget.ids=-9223372036854775809', 'budget.ids=0xfffffffffffffffff',
+    'budget.ids=1\ndiagnostic=[', 'budget.ids=1\ndiagnostic=[]\ndiagnostic=[]',
+    'budget.ids=1\ndiagnostic=[{id="z", title=true}]', 'budget.ids="\x01"',
+    'budget.ids=1\n' + row() + 'unknown = 1\n',
+]:
+    capture('', [], schema=bad)
+for budget in ['[1]', '[1,2]', '{ids=18446744073709551615}', '{ids=0xffffffffffffffff}',
+               '{ids=0o1000000000000000000000}', '{ids=+9_223_372_036_854_775_808}']:
+    capture('', [present], valid=True, schema='budget='+budget+"\ndiagnostic=[['a.b','x','usage','error','a','b']]")

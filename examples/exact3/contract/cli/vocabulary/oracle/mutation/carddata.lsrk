@@ -1,0 +1,8 @@
+pub fn test_cli_v_carddata_table_widths() -> bool:
+	if cli_v_start(t: CLI_V_OVERRIDES, id: 0)!=(CLI_V_OVERRIDES_COUNT*2+1)*4: return false
+	if cli_v_start(t: CLI_V_TAG_LINES, id: 0)!=(CLI_V_TAG_LINES_COUNT*3+1)*4: return false
+	if cli_v_start(t: CLI_V_POS, id: 0)!=(CLI_V_POS_COUNT*1+1)*4: return false
+	if cli_v_start(t: CLI_V_SYMBOLS, id: 0)!=(CLI_V_SYMBOLS_COUNT*1+1)*4: return false
+	if cli_v_start(t: CLI_V_PARTS, id: 0)!=(CLI_V_PARTS_COUNT*4+1)*4: return false
+	if cli_v_start(t: CLI_V_HOW, id: 0)!=(CLI_V_HOW_COUNT*4+1)*4: return false
+	return true

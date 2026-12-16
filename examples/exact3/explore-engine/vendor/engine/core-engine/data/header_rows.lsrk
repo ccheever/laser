@@ -1,0 +1,16 @@
+from "types.lsrk" import CeSpan
+
+pub fn ce_data_header_spans(raw: Slice[u8], rows: Slice[CeSpan], n: u32, edit saved: Slice[u64]) -> u32:
+	requires n<=rows.len
+	var flags: u32=0
+	for i in 0..<n/2:
+		let a=rows[i*2]
+		let b=rows[i*2+1]
+		let name=raw.tail(a.first).take(a.count)
+		let value=raw.tail(b.first).take(b.count)
+		let forbid=cd_forbids_keep(name:,value:)
+		if forbid==0xffffffff: return 0xffffffff
+		if forbid!=0: flags=flags|1
+		if ce_data_conditional(name): flags=flags|2
+		if not cd_extract_validators(name:,value:,edit offsets: saved,base: b.first): return 0xffffffff
+	return flags

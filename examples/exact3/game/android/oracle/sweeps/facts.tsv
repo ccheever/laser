@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+facts.lsrk	6	2	+	-	refused	1	let back=f32_to_f64(pt*density+0.5)
+facts.lsrk	11	1	<	<=	refused	1	if back<n: return f32_from_bits(bits+1)
+facts.lsrk	11	1	back<n	false	refused	1	if back<n: return f32_from_bits(bits+1)
+facts.lsrk	11	1	back<n	true	refused	1	if back<n: return f32_from_bits(bits+1)
+facts.lsrk	11	2	+	-	refused	1	if back<n: return f32_from_bits(bits+1)
+facts.lsrk	11	3	1	0	refused	1	if back<n: return f32_from_bits(bits+1)
+facts.lsrk	12	1	and	or	refused	2	if back>=n+1.0 and bits>0: return f32_from_bits(bits-1)
+facts.lsrk	12	1	back>=n+1.0 and bits>0	true	refused	1	if back>=n+1.0 and bits>0: return f32_from_bits(bits-1)
+facts.lsrk	12	1	back>=n+1.0 and bits>0	false	refused	1	if back>=n+1.0 and bits>0: return f32_from_bits(bits-1)
+facts.lsrk	12	1	>	>=	refused	1	if back>=n+1.0 and bits>0: return f32_from_bits(bits-1)
+facts.lsrk	12	1	>=	>	refused	1	if back>=n+1.0 and bits>0: return f32_from_bits(bits-1)
+facts.lsrk	12	2	+	-	refused	1	if back>=n+1.0 and bits>0: return f32_from_bits(bits-1)
+facts.lsrk	12	2	-	+	refused	1	if back>=n+1.0 and bits>0: return f32_from_bits(bits-1)
+facts.lsrk	12	3	0	1	refused	1	if back>=n+1.0 and bits>0: return f32_from_bits(bits-1)
+facts.lsrk	20	1	not gh_finite(density) or density<=0.0	false	refused	1	if not gh_finite(density) or density<=0.0: return result
+facts.lsrk	20	1	not	(removed)	refused	1	if not gh_finite(density) or density<=0.0: return result
+facts.lsrk	20	1	not gh_finite(density) or density<=0.0	true	refused	1	if not gh_finite(density) or density<=0.0: return result
+facts.lsrk	20	1	or	and	refused	1	if not gh_finite(density) or density<=0.0: return result
+facts.lsrk	20	1	<=	<	refused	1	if not gh_finite(density) or density<=0.0: return result
+facts.lsrk	22	1	>	>=	refused	1	if w<1 or h<1 or w>8192 or h>8192: return result
+facts.lsrk	22	1	<	<=	refused	1	if w<1 or h<1 or w>8192 or h>8192: return result
+facts.lsrk	22	1	>	>=	refused	1	if w<1 or h<1 or w>8192 or h>8192: return result
+facts.lsrk	22	1	or	and	refused	1	if w<1 or h<1 or w>8192 or h>8192: return result
+facts.lsrk	22	1	<	<=	refused	1	if w<1 or h<1 or w>8192 or h>8192: return result
+facts.lsrk	22	1	or	and	refused	1	if w<1 or h<1 or w>8192 or h>8192: return result
+facts.lsrk	22	1	or	and	refused	1	if w<1 or h<1 or w>8192 or h>8192: return result
+facts.lsrk	22	1	w<1 or h<1 or w>8192 or h>8192	true	refused	1	if w<1 or h<1 or w>8192 or h>8192: return result
+facts.lsrk	22	1	w<1 or h<1 or w>8192 or h>8192	false	refused	1	if w<1 or h<1 or w>8192 or h>8192: return result
+facts.lsrk	22	3	1	2	refused	1	if w<1 or h<1 or w>8192 or h>8192: return result
+facts.lsrk	22	3	1	2	refused	1	if w<1 or h<1 or w>8192 or h>8192: return result
+facts.lsrk	36	1	roundtrip.width==0	true	refused	1	if roundtrip.width==0: return 3
+facts.lsrk	36	1	==	!=	refused	1	if roundtrip.width==0: return 3
+facts.lsrk	36	1	roundtrip.width==0	false	refused	1	if roundtrip.width==0: return 3
+facts.lsrk	36	3	3	2	refused	1	if roundtrip.width==0: return 3
+facts.lsrk	37	1	or	and	refused	1	if roundtrip.width!=w or roundtrip.height!=h: return 4
+facts.lsrk	37	1	!=	==	refused	1	if roundtrip.width!=w or roundtrip.height!=h: return 4
+facts.lsrk	37	1	roundtrip.width!=w or roundtrip.height!=h	false	refused	1	if roundtrip.width!=w or roundtrip.height!=h: return 4
+facts.lsrk	37	1	roundtrip.width!=w or roundtrip.height!=h	true	refused	1	if roundtrip.width!=w or roundtrip.height!=h: return 4
+facts.lsrk	37	1	!=	==	refused	1	if roundtrip.width!=w or roundtrip.height!=h: return 4
+facts.lsrk	37	3	4	5	refused	1	if roundtrip.width!=w or roundtrip.height!=h: return 4

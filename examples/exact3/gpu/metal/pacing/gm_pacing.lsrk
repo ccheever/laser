@@ -49,3 +49,10 @@ pub fn gm_pacing_step(edit s: Slice[u64], op: u32, argument, now: u64, stopping,
 	if op!=4 or flag: s[7]=s[7]+1
 	s[0]=0
 	return 5
+
+// A CADisplayLink tick carries no drawable. A missing texture on a
+// Metal drawable is a mismatch, even when layout asks for zero pixels.
+@export_abi
+pub fn gm_pacing_matches(drawable, texture: bool, width, height: u64, w, h: u32) -> bool:
+	if not drawable: return true
+	return texture and width==as_u64(w) and height==as_u64(h)

@@ -43,8 +43,8 @@ pub fn lc_captures_sample(corpus, set_id: u32, rotation: u64, edit dst: Slice[u6
 	facets fuel
 	let size=lc_ranges_len(corpus)
 	if size==0 or set_id>1: return -2
-	let count=(size/500)*16
-	let first=(rotation%32)*count
+	let count=(size/LC_RANGES_PER_FAMILY)*LC_CAPTURES_SAMPLE
+	let first=(rotation%LC_CAPTURES_ROTATIONS)*count
 	let seed=lc_ranges_seeds(corpus:, set_id:)
 	if as_u64(dst.len)<count: return -1
 	for k in 0..<as_u32(count): dst[k]=seed+(first+as_u64(k))%size

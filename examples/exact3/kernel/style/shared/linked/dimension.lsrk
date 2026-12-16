@@ -1,0 +1,48 @@
+// Preserve the eight KsDimension fields from types.lsrk. IDs for
+// comparisons belong to the snapshot and refer to its retained pool.
+pub fn ks_dimension_new() -> KsDimension:
+	return KsDimension(tag: 0,kind: 0,edge: 0,x: 0,y: 0,aBits: 0,bBits: 0,comparison: 0)
+
+pub fn ks_dimension_valid(d: KsDimension) -> bool:
+	if d.tag==1: return d.kind<3
+	if d.tag==5: return d.edge<4
+	if d.tag==6: return d.kind<5 and d.edge<4
+	if d.tag==7: return d.kind<6 and d.x<16 and d.y<16
+	if d.tag==8: return d.kind<10
+	if d.tag==9: return d.comparison!=0
+	return d.tag<=4
+
+pub fn ks_dimension_read(data: Slice[u64],at: u32) -> KsDimension:
+	var v=ks_dimension_new()
+	if at>=data.len/3:
+		v.tag=10
+		return v
+	let i=3*at
+	let head=data[i]
+	let raw=data[i+1]
+	v.tag=as_u32(head)&255
+	v.kind=as_u32(head>>8)&255
+	v.edge=as_u32(head>>16)&255
+	v.x=as_u32(head>>24)&255
+	v.y=as_u32(head>>32)&255
+	v.aBits=as_u32(raw)
+	v.bBits=as_u32(raw>>32)
+	v.comparison=as_u32(data[i+2])
+	return v
+
+pub fn ks_dimension_set(edit data: Slice[u64],at: u32,v: KsDimension) -> bool:
+	if at>=data.len/3 or not ks_dimension_valid(v): return false
+	if (v.kind|v.edge|v.x|v.y)>255: return false
+	let i=at*3
+	data[i]=as_u64(v.tag)|(as_u64(v.kind)<<8)|(as_u64(v.edge)<<16)|(as_u64(v.x)<<24)|(as_u64(v.y)<<32)
+	data[i+1]=as_u64(v.aBits)|(as_u64(v.bBits)<<32)
+	data[i+2]=as_u64(v.comparison)
+	return true
+
+pub fn ks_dimension_find(data: Slice[u64],v: KsDimension) -> u32:
+	for i in 0..<(data.len/3):
+		let d=ks_dimension_read(data:,at: i)
+		if d.tag!=v.tag or d.kind!=v.kind or d.edge!=v.edge: continue
+		if d.x!=v.x or d.y!=v.y or d.comparison!=v.comparison: continue
+		if d.aBits==v.aBits and d.bBits==v.bBits: return i
+	return data.len/3

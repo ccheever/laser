@@ -1,0 +1,127 @@
+// Return the byte count, or NONE for invalid text or insufficient
+// room. A rejected output prefix is private to the caller.
+fn cp_data_encode(s: Slice[u8], edit dst: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var n=start
+	for i in 0..<s.len:
+		let c=as_u32(s[i])
+		if loc_escape_byte(c:, mode: 1):
+			if dst.len-n<3: return CP_DATA_NONE
+			dst[n]=37
+			dst[n+1]=as_u8(loc_nibble(c>>4))
+			dst[n+2]=as_u8(loc_nibble(c&15))
+			n+=3
+		else:
+			if n==dst.len: return CP_DATA_NONE
+			dst[n]=s[i]
+			n+=1
+	return n
+
+@export_abi
+pub fn cp_data_redirect_url(pattern, orig, fragment: Slice[u8], same, accepts: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if base_validate(pattern)!=as_u64(pattern.len): return CP_DATA_NONE
+	if base_validate(orig)!=as_u64(orig.len) or base_validate(fragment)!=as_u64(fragment.len): return CP_DATA_NONE
+	if pattern.len>dst.len: return CP_DATA_NONE
+	var separator: u8=63
+	var append=accepts and not same
+	for i in 0..<pattern.len:
+		dst[i]=pattern[i]
+		if pattern[i]==63: separator=38
+		if pattern.len-i>=5 and pattern.eq_at(i,b"next="): append=false
+	if not append: return pattern.len
+	let at=pattern.len
+	if dst.len-at<6: return CP_DATA_NONE
+	dst[at]=separator
+	let next=b"next="
+	for i in 0..<5:
+		dst[at+1+i]=next[i]
+	let end=cp_data_encode(s: orig, edit dst:, start: at+6)
+	if end==CP_DATA_NONE or fragment.len==0: return end
+	for i in 0..<orig.len:
+		if orig[i]==35: return end
+	let hash=cp_data_encode(s: b"#", edit dst:, start: end)
+	if hash==CP_DATA_NONE: return hash
+	return cp_data_encode(s: fragment, edit dst:, start: hash)
+
+// Rules use route, redirect, first resource, resource count, hold slot.
+// A request names the next rule in declaration order. A provider can
+// only grant a rule with Bool(true). The low word describes the reply:
+// allow, hold, redirect, run, invalid. The high word carries target or rule.
+@export_abi
+pub fn cp_data_guard_rule(rules, resources, settled: Slice[u32], route, start: u32, linked: bool) -> u64:
+	facets no_gc, fuel
+	if not linked: return 0
+	if rules.len%5!=0 or start>rules.len/5: return 4
+	let n=rules.len/5
+	for i in start..<n:
+		let at=i*5
+		if rules[at]!=route: continue
+		let lo=rules[at+2]
+		let count=rules[at+3]
+		if lo>resources.len or count>resources.len-lo: return 4
+		for j in 0..<count:
+			let id=resources[lo+j]
+			if cp_data_preimage(slots: settled, slot: id)==settled.len: return 1
+		return (as_u64(i)<<32)|3
+	return 0
+
+@export_abi
+pub fn cp_data_guard_result(target: u32, allowed: bool) -> u64:
+	facets no_gc
+	if allowed: return 0
+	return (as_u64(target)<<32)|2
+
+@export_abi
+pub fn cp_data_hold_slot(slots: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<slots.len:
+		if slots[i]!=CP_DATA_NONE: return slots[i]
+	return CP_DATA_NONE
+
+// A Hold stops one visit. A later forbidden visit overrides it.
+@export_abi
+pub fn cp_data_check_all_tabs(prior, verdict: u32) -> u32:
+	facets no_gc
+	if prior==2 or verdict==2: return 2
+	if prior==1 or verdict==1: return 1
+	return 0
+
+// Active stack. A failed replacement falls back to open. A failed
+// open refuses the entire turn. A held stack never enters background.
+@export_abi
+pub fn cp_data_guard_advance(verdict, depth: u32, held, redirected, same_tab, replacement_failed: bool) -> u32:
+	facets no_gc
+	if verdict==0: return 0
+	if verdict==1: return 1
+	if verdict!=2: return 4
+	if held and not redirected and depth>1 and same_tab and not replacement_failed: return 2
+	return 3
+
+@export_abi
+pub fn cp_data_guard_hop(done, count: u32) -> bool:
+	facets no_gc
+	return done==0 or done<count
+
+// Background choices: continue, remember hold, truncate, reset.
+@export_abi
+pub fn cp_data_guard_background(verdict, pos: u32) -> u32:
+	facets no_gc
+	if verdict==2 and pos==0: return 3
+	return verdict
+
+@export_abi
+pub fn cp_data_guard_finish(redirected, hold, refused: bool) -> u32:
+	facets no_gc
+	if refused: return 3
+	if redirected: return 2
+	if hold: return 1
+	return 0
+
+// Low bit writes the hold flag, next bit publishes the candidate.
+// Refusal has its own bit so no graph store can precede it.
+@export_abi
+pub fn cp_data_guard_boot(verdict: u32) -> u32:
+	facets no_gc
+	if verdict>2: return 4
+	return verdict

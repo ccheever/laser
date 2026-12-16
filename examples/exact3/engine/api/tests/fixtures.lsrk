@@ -1,3 +1,915 @@
+pub fn test_ea_styled_0() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(0), definite: true, offer: f32_from_bits(0))
+	return f32_to_bits(m.width)==0 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_1() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(0), definite: true, offer: f32_from_bits(0))
+	return f32_to_bits(m.width)==0 and f32_to_bits(m.height)==0 and f32_to_bits(m.baseline)==0
+
+pub fn test_ea_styled_2() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(0), definite: false, offer: f32_from_bits(0))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_3() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(0), definite: false, offer: f32_from_bits(0))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==0 and f32_to_bits(m.baseline)==0
+
+pub fn test_ea_styled_4() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(0), definite: false, offer: f32_from_bits(0))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_5() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(0), definite: false, offer: f32_from_bits(0))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==0 and f32_to_bits(m.baseline)==0
+
+pub fn test_ea_styled_6() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(2147483648), definite: true, offer: f32_from_bits(2147483648))
+	return f32_to_bits(m.width)==2147483648 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_7() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(2147483648), definite: true, offer: f32_from_bits(2147483648))
+	return f32_to_bits(m.width)==2147483648 and f32_to_bits(m.height)==2147483648 and f32_to_bits(m.baseline)==2147483648
+
+pub fn test_ea_styled_8() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(2147483648), definite: false, offer: f32_from_bits(2147483648))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_9() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(2147483648), definite: false, offer: f32_from_bits(2147483648))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==2147483648 and f32_to_bits(m.baseline)==2147483648
+
+pub fn test_ea_styled_10() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(2147483648), definite: false, offer: f32_from_bits(2147483648))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_11() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(2147483648), definite: false, offer: f32_from_bits(2147483648))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==2147483648 and f32_to_bits(m.baseline)==2147483648
+
+pub fn test_ea_styled_12() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(2139095040), definite: true, offer: f32_from_bits(2139095040))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_13() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(2139095040), definite: true, offer: f32_from_bits(2139095040))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==2139095040 and f32_to_bits(m.baseline)==2139095040
+
+pub fn test_ea_styled_14() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(2139095040), definite: false, offer: f32_from_bits(2139095040))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_15() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(2139095040), definite: false, offer: f32_from_bits(2139095040))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==2139095040 and f32_to_bits(m.baseline)==2139095040
+
+pub fn test_ea_styled_16() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(2139095040), definite: false, offer: f32_from_bits(2139095040))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_17() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(2139095040), definite: false, offer: f32_from_bits(2139095040))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==2139095040 and f32_to_bits(m.baseline)==2139095040
+
+pub fn test_ea_styled_18() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(4286578688), definite: true, offer: f32_from_bits(4286578688))
+	return f32_to_bits(m.width)==4286578688 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_19() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(4286578688), definite: true, offer: f32_from_bits(4286578688))
+	return f32_to_bits(m.width)==4286578688 and f32_to_bits(m.height)==4286578688 and f32_to_bits(m.baseline)==4286578688
+
+pub fn test_ea_styled_20() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(4286578688), definite: false, offer: f32_from_bits(4286578688))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_21() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(4286578688), definite: false, offer: f32_from_bits(4286578688))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==4286578688 and f32_to_bits(m.baseline)==4286578688
+
+pub fn test_ea_styled_22() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(4286578688), definite: false, offer: f32_from_bits(4286578688))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_23() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(4286578688), definite: false, offer: f32_from_bits(4286578688))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==4286578688 and f32_to_bits(m.baseline)==4286578688
+
+pub fn test_ea_styled_24() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(2143289344), definite: true, offer: f32_from_bits(2143289344))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_25() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(2143289344), definite: true, offer: f32_from_bits(2143289344))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==2143289344 and f32_to_bits(m.baseline)==2143289344
+
+pub fn test_ea_styled_26() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(2143289344), definite: false, offer: f32_from_bits(2143289344))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_27() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(2143289344), definite: false, offer: f32_from_bits(2143289344))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==2143289344 and f32_to_bits(m.baseline)==2143289344
+
+pub fn test_ea_styled_28() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(2143289344), definite: false, offer: f32_from_bits(2143289344))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_29() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(2143289344), definite: false, offer: f32_from_bits(2143289344))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==2143289344 and f32_to_bits(m.baseline)==2143289344
+
+pub fn test_ea_styled_30() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(1), definite: true, offer: f32_from_bits(1))
+	return f32_to_bits(m.width)==1 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_31() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(1), definite: true, offer: f32_from_bits(1))
+	return f32_to_bits(m.width)==1 and f32_to_bits(m.height)==1 and f32_to_bits(m.baseline)==1
+
+pub fn test_ea_styled_32() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(1), definite: false, offer: f32_from_bits(1))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_33() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(1), definite: false, offer: f32_from_bits(1))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1 and f32_to_bits(m.baseline)==1
+
+pub fn test_ea_styled_34() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(1), definite: false, offer: f32_from_bits(1))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_35() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(1), definite: false, offer: f32_from_bits(1))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1 and f32_to_bits(m.baseline)==1
+
+pub fn test_ea_styled_36() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(1108082688), definite: true, offer: f32_from_bits(1108082688))
+	return f32_to_bits(m.width)==1108082688 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_37() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(1108082688), definite: true, offer: f32_from_bits(1108082688))
+	return f32_to_bits(m.width)==1108082688 and f32_to_bits(m.height)==1108082688 and f32_to_bits(m.baseline)==1108082688
+
+pub fn test_ea_styled_38() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(1108082688), definite: false, offer: f32_from_bits(1108082688))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_39() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(1108082688), definite: false, offer: f32_from_bits(1108082688))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1108082688 and f32_to_bits(m.baseline)==1108082688
+
+pub fn test_ea_styled_40() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(1108082688), definite: false, offer: f32_from_bits(1108082688))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_41() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(1108082688), definite: false, offer: f32_from_bits(1108082688))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1108082688 and f32_to_bits(m.baseline)==1108082688
+
+pub fn test_ea_styled_42() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(1109393408), definite: true, offer: f32_from_bits(1109393408))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_43() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(1109393408), definite: true, offer: f32_from_bits(1109393408))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1109393408 and f32_to_bits(m.baseline)==1109393408
+
+pub fn test_ea_styled_44() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(1109393408), definite: false, offer: f32_from_bits(1109393408))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_45() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(1109393408), definite: false, offer: f32_from_bits(1109393408))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1109393408 and f32_to_bits(m.baseline)==1109393408
+
+pub fn test_ea_styled_46() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(1109393408), definite: false, offer: f32_from_bits(1109393408))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_47() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(1109393408), definite: false, offer: f32_from_bits(1109393408))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1109393408 and f32_to_bits(m.baseline)==1109393408
+
+pub fn test_ea_styled_48() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(1111752704), definite: true, offer: f32_from_bits(1111752704))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_49() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(1111752704), definite: true, offer: f32_from_bits(1111752704))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1111752704 and f32_to_bits(m.baseline)==1111752704
+
+pub fn test_ea_styled_50() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(1111752704), definite: false, offer: f32_from_bits(1111752704))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_51() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(1111752704), definite: false, offer: f32_from_bits(1111752704))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1111752704 and f32_to_bits(m.baseline)==1111752704
+
+pub fn test_ea_styled_52() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: false, first: f32_from_bits(1111752704), definite: false, offer: f32_from_bits(1111752704))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1098907648 and f32_to_bits(m.baseline)==1098907648
+
+pub fn test_ea_styled_53() -> bool:
+	facets no_gc
+	let m=ea_styled_metrics(has: true, first: f32_from_bits(1111752704), definite: false, offer: f32_from_bits(1111752704))
+	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1111752704 and f32_to_bits(m.baseline)==1111752704
+
+pub fn test_ea_effects_0() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 0, released: 0, cancelled: 0)
+	return ea_fixture_effects(rows.as_slice())==false
+
+pub fn test_ea_effects_1() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 1, released: 0, cancelled: 0)
+	return ea_fixture_effects(rows.as_slice())==true
+
+pub fn test_ea_effects_2() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 0, released: 2, cancelled: 0)
+	return ea_fixture_effects(rows.as_slice())==true
+
+pub fn test_ea_effects_3() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 1, released: 2, cancelled: 0)
+	return ea_fixture_effects(rows.as_slice())==true
+
+pub fn test_ea_effects_4() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 0, released: 0, cancelled: 4)
+	return ea_fixture_effects(rows.as_slice())==true
+
+pub fn test_ea_effects_5() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 1, released: 0, cancelled: 4)
+	return ea_fixture_effects(rows.as_slice())==true
+
+pub fn test_ea_effects_6() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 0, released: 2, cancelled: 4)
+	return ea_fixture_effects(rows.as_slice())==true
+
+pub fn test_ea_effects_7() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 1, released: 2, cancelled: 4)
+	return ea_fixture_effects(rows.as_slice())==true
+
+pub fn test_ea_fingerprints() -> bool:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,16]=fixed_new()
+	if ea_wanted_hex(hash: 1, edit dst: bytes.as_mut_slice().tail_mut(1)): return false
+	if not ea_wanted_hex(hash: 0, edit dst: bytes.as_mut_slice()): return false
+	if base_compare(a: bytes.as_slice(), b: b"0000000000000000")!=0: return false
+	if not ea_wanted_hex(hash: 1, edit dst: bytes.as_mut_slice()): return false
+	if base_compare(a: bytes.as_slice(), b: b"0100000000000000")!=0: return false
+	if not ea_wanted_hex(hash: 18446744073709551615, edit dst: bytes.as_mut_slice()): return false
+	if base_compare(a: bytes.as_slice(), b: b"ffffffffffffffff")!=0: return false
+	if not ea_wanted_hex(hash: 81985529216486895, edit dst: bytes.as_mut_slice()): return false
+	if base_compare(a: bytes.as_slice(), b: b"efcdab8967452301")!=0: return false
+	if not ea_wanted_hex(hash: 18364758544493064720, edit dst: bytes.as_mut_slice()): return false
+	if base_compare(a: bytes.as_slice(), b: b"1032547698badcfe")!=0: return false
+	if not ea_wanted_hex(hash: 11068047618721513987, edit dst: bytes.as_mut_slice()): return false
+	if base_compare(a: bytes.as_slice(), b: b"0302010fab9a9999")!=0: return false
+	return true
+
+pub fn test_ea_flight_0() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_1() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=256: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_2() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_3() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=257: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=0: return false
+	return flight.taken==false and flight.dialog==false
+
+pub fn test_ea_flight_4() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_5() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=256: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=0: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_6() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_7() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=257: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=0: return false
+	return flight.taken==false and flight.dialog==false
+
+pub fn test_ea_flight_8() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_9() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_10() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_11() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_12() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_13() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_14() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_15() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_16() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_17() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_18() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_19() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_20() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_21() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_22() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_23() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_24() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_25() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_26() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_27() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_28() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_29() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_30() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_31() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 23)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_32() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_33() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_34() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_35() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_36() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_37() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_38() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_39() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_40() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_41() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_42() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_43() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_44() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_45() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_46() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_47() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 17, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_48() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_49() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_50() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_51() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_52() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_53() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_54() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_55() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 11, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=13: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=13: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_56() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_57() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_58() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_59() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: false)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_60() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_61() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: false)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
+pub fn test_ea_flight_62() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: false, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==false and flight.dialog==true
+
+pub fn test_ea_flight_63() -> bool:
+	facets no_gc
+	var flight=EaFlight(header: EaAcknowledgement(session: 11, revision: 17, generation: 23), taken: true, dialog: true)
+	let a=EaAcknowledgement(session: 12, revision: 18, generation: 24)
+	let request=ea_flight_request(flight:, a:, refuse: true)
+	if request!=5: return false
+	if ea_finish_flight(edit flight:, request:, success: true)!=5: return false
+	return flight.taken==true and flight.dialog==true
+
 pub fn test_ea_alter_0() -> bool:
 	facets no_gc
 	var info=EaCapabilityInfo(ticket: 1, session: 8, generation: 12, owner: 17, kind: EA_ONE_SHOT, recovery: 0)

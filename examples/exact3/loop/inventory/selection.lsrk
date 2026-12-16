@@ -1,0 +1,46 @@
+// One relaxed load per field or a relaxed compare-exchange loop.
+// Only the six backing atomic words cross workers. State is private to
+// this reader or updater, so a failed CAS never publishes a delta.
+fn lo_inventory_atomic(edit s: Slice[u64], op, slot: u64) -> u32:
+	s[0]=op
+	s[1]+=1
+	s[2]=slot
+	s[3]=s[1]
+	s[11]=4
+	s[13]+=1
+	return as_u32(op)
+
+fn lo_inventory_selection_done(edit s: Slice[u64], status: u64) -> u32:
+	s[0]=0
+	s[11]=status
+	return 0
+
+@export_abi
+pub fn lo_inventory_selection(action, field: u32, amount: u64, edit s: Slice[u64], reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires s.len>=24
+	if action==0:
+		if s[1]!=0 or s[11]!=0: return 0
+		if field>6: return lo_inventory_selection_done(edit s:,status:1)
+		s[16]=as_u64(field)
+		s[17]=amount
+		if field==6: return lo_inventory_atomic(edit s:,op:35,slot:0)
+		return lo_inventory_atomic(edit s:,op:35,slot:as_u64(field))
+	if s[0]==0 or action>2 or reply.len!=6 or s[16]!=as_u64(field) or s[17]!=amount: return 0
+	if reply[0]!=s[1] or reply[3]!=s[2] or reply[4]!=s[3]: return 0
+	// A successful CAS is the commit even when cancellation races it.
+	if s[0]==36 and reply[2]==0:
+		s[12]=1
+		return lo_inventory_selection_done(edit s:,status:0)
+	if action==2: return lo_inventory_selection_done(edit s:,status:2)
+	if reply[2]!=0 and (s[0]!=36 or reply[2]!=1): return lo_inventory_selection_done(edit s:,status:1)
+	if field==6:
+		let next=s[2]+1
+		s[18+as_u32(s[2])]=reply[1]
+		if next==6:
+			s[12]=6
+			return lo_inventory_selection_done(edit s:,status:0)
+		return lo_inventory_atomic(edit s:,op:35,slot:next)
+	s[5]=reply[1]
+	s[6]=reply[1]+%amount
+	return lo_inventory_atomic(edit s:,op:36,slot:as_u64(field))

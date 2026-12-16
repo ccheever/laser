@@ -1,0 +1,14 @@
+// Exact scene array order, in bytes per native row. The header loan ends
+// at the last field. It must never include trailing C layout padding.
+const AND_STRIDE:Slice[u8]=b"\x28\x0c\x0c\x10\x08\x14\x30\x08\x5c\x18\x0c\x14\x10\x10\x10\x04\x10\x01\x28\x08\x20\x20\x08"
+
+@export_abi
+pub fn and_range(array:u32,count:u64) -> u64:
+	if array==4294967295: return 48
+	if array>=AND_STRIDE.len: return 0
+	// No Rust slice has a byte extent above isize::MAX. Refuse an
+	// impossible count before multiplication, including at the raw ABI.
+	let max:u64=0x7fffffffffffffff
+	let stride=as_u64(AND_STRIDE[array])
+	if count>max/stride: return 0
+	return count*stride

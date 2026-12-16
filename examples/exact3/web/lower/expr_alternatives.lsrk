@@ -73,6 +73,8 @@ fn web_lower_schedule(nodes, roots: Slice[u32], edit tape: Slice[u32], edit even
 				tape[cursor]=index
 				cursor+=1
 		if key!=0:
+			// A path can contain each condition at most once.
+			if path.len>=nodes.len/4: return -3
 			if not path.push(WebLowerPath(condition:, key:, left: true)): return -1
 			continue
 		if leaves==WEB_LOWER_LIMIT: return 65

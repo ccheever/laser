@@ -1,0 +1,120 @@
+// Invalid event streams have no typed Rust equivalent.
+pub fn test_writer_errors() -> bool:
+	var graph=gdr_graph()
+	var words: FixedArray[u64, 256]=fixed_new()
+	var bytes: FixedArray[u8, 16]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let zero=empty.as_slice().take(0)
+	let s=gdr_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x0b", names: b"", types: b"", defaults: b"", retired: zero, marks: zero)
+	if s.code!=0: return false
+	var values: FixedArray[GdrValue, 4]=fixed_new()
+	let r=gdr_decode(graph:, words: words.as_slice(), shape: s.shape, src: b"\x00\x00\x00\x00x", whole: true, edit events: values.as_mut_slice())
+	if r.code!=2 or r.at!=4 or r.why!=5: return false
+	if gdr_decode(graph:, words: words.as_slice(), shape: s.shape, src: b"\x00\x00\x00\x00", whole: true, edit events: values.as_mut_slice()).code!=0: return false
+	var short: FixedArray[GdrValue, 2]=fixed_new()
+	let tiny=gdr_decode(graph:, words: words.as_slice(), shape: s.shape, src: b"\x00\x00\x00\x00", whole: true, edit events: short.as_mut_slice())
+	if tiny.code!=8 or tiny.count!=2: return false
+	for i in 0..<5:
+		let w=gdr_encode(graph:, words: words.as_slice(), shape: s.shape, events: values.as_slice(), used: i, text: b"abcd", edit dst: bytes.as_mut_slice())
+		if i==3:
+			if w.code!=0 or w.pos!=4 or w.count!=3: return false
+		else:
+			if w.code!=9 or w.why!=6: return false
+	for i in 0..<4:
+		values[1]=GdrValue(op: 2, at: i, n: 1, bits: 0)
+		let a=gdr_encode(graph:, words: words.as_slice(), shape: s.shape, events: values.as_slice(), used: 3, text: b"xy", edit dst: bytes.as_mut_slice())
+		if i<2:
+			if a.code!=0 or bytes[4]!=120+as_u8(i): return false
+		else:
+			if a.code!=9 or a.count!=1: return false
+	values[1]=GdrValue(op: 2, at: 0, n: 1, bits: 0)
+	let bad=gdr_encode(graph:, words: words.as_slice(), shape: s.shape, events: values.as_slice(), used: 3, text: b"\xff", edit dst: bytes.as_mut_slice())
+	if bad.code!=9 or bad.why!=4: return false
+	let small=gdr_encode(graph:, words: words.as_slice(), shape: s.shape, events: values.as_slice(), used: 3, text: b"a", edit dst: bytes.as_mut_slice().take_mut(4))
+	return small.code==8 and small.count==1 and small.pos==0
+
+pub fn test_evolution_errors() -> bool:
+	var graph=gdr_graph()
+	var words: FixedArray[u64, 256]=fixed_new()
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	var offsets: FixedArray[u32, 4]=fixed_new()
+	var empty: FixedArray[u32, 4]=fixed_new()
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let none=empty.as_slice().take(0)
+	let x=gdr_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x0c\x01", names: b"", types: b"", defaults: b"", retired: none, marks: none)
+	if x.code!=0: return false
+	for i in 0..<5:
+		var old=x.shape
+		var now=x.shape
+		var room: u32=16
+		var expected: u32=1
+		if i==0:
+			old=999
+			expected=9
+		if i==4:
+			now=999
+			expected=9
+		if i==2:
+			room=3
+			expected=8
+		if i==3: expected=0
+		let src: Slice[u8]=b"\x01\x00\x00\x00x"
+		var n: u32=5
+		if i==1: n=2
+		let e=gdr_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old:, now:, src: src.take(n), edit dst: dst.as_mut_slice().take_mut(room), edit offsets: offsets.as_mut_slice())
+		if e.code!=expected: return false
+		if i==1 and e.written!=0: return false
+	return true
+
+// A variant whose fields have no explicit tag, retirement or default
+// cannot acquire a cursor plan even if the payload is never selected.
+pub fn test_variant_plan() -> bool:
+	var g=gdr_graph()
+	var words: FixedArray[u64, 512]=fixed_new()
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var offsets: FixedArray[u32, 3]=fixed_new()
+	var marks: FixedArray[u32, 3]=fixed_new()
+	marks[0]=4294967295
+	marks[2]=4294967295
+	let z=marks.as_slice().take(0)
+	let before: Slice[u8]=b"\x10\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	let after: Slice[u8]=b"\x10\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01"
+	let a=gdr_declare(edit graph: g, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: before, names: b"", types: b"", defaults: b"", retired: z, marks: z)
+	let b=gdr_declare(edit graph: g, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: after, names: b"", types: b"", defaults: b"", retired: z, marks: marks.as_slice())
+	if a.code!=0 or b.code!=0: return false
+	let v=gdr_evolve(graph: g, words: words.as_slice(), bytes: bytes.as_slice(), old: a.shape, now: b.shape, src: b"", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice())
+	return v.code==7 and v.ty==1 and v.read==0
+
+pub fn test_malformed_container() -> bool:
+	var g=gdr_graph()
+	var words: FixedArray[u64, 512]=fixed_new()
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var offsets: FixedArray[u32, 3]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let z=empty.as_slice().take(0)
+	let opt: Slice[u8]=b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x0e\x01"
+	let a=gdr_declare(edit graph: g, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: opt, names: b"", types: b"", defaults: b"", retired: z, marks: z)
+	if a.code!=0: return false
+	let v=gdr_evolve(graph: g, words: words.as_slice(), bytes: bytes.as_slice(), old: a.shape, now: a.shape, src: b"\x02xx", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice())
+	if v.code!=2 or v.read!=1 or v.written!=0: return false
+	let w=gdr_evolve(graph: g, words: words.as_slice(), bytes: bytes.as_slice(), old: a.shape, now: a.shape, src: b"\x01x", edit dst: dst.as_mut_slice().take_mut(0), edit offsets: offsets.as_mut_slice())
+	return w.code==8 and w.read==1 and w.written==0
+
+pub fn test_evolve_capacity() -> bool:
+	var g=gdr_graph()
+	var words: FixedArray[u64, 256]=fixed_new()
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	var marks: FixedArray[u32, 2]=fixed_new()
+	marks[0]=4294967295
+	marks[1]=1
+	let z=marks.as_slice().take(0)
+	let wire: Slice[u8]=b"\x0f\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x0b"
+	let a=gdr_declare(edit graph: g, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire:, names: b"", types: b"", defaults: b"", retired: z, marks: z)
+	let b=gdr_declare(edit graph: g, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire:, names: b"", types: b"", defaults: b"", retired: z, marks: marks.as_slice())
+	if a.code!=0 or b.code!=0: return false
+	let v=gdr_evolve(graph: g, words: words.as_slice(), bytes: bytes.as_slice(), old: a.shape, now: b.shape, src: b"\x02\x00\x00\x00ab", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice())
+	return v.code==6 and v.at==1 and v.why==2 and v.read==6 and v.written==0

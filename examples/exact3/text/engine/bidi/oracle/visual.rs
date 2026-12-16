@@ -1,4 +1,4 @@
-for text in ["","abc","אa א","ab\u{ad}\u{ad}א","\u{ad}\u{ad}a","a\u{2066}א\u{2069} \t","1א ()  ","אב (123)\n","a\u{202e}123 \u{202c}z"] {
+for text in ["\u{202b}א \u{ad}","","abc","אa א","ab\u{ad}\u{ad}א","\u{ad}\u{ad}a","a\u{2066}א\u{2069} \t","1א ()  ","אב (123)\n","a\u{202e}123 \u{202c}z"] {
     for base in 0..=1 {
         let p=resolve(text,Some(base));
         for variant in 0..8 {

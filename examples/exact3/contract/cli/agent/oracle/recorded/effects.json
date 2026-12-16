@@ -1,0 +1,15 @@
+{
+  "name": "audit_effects",
+  "cwd": "$WORK/faults/effects",
+  "command": "kmutate effects.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/effects-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 wasm.py effects'",
+  "exit": 1,
+  "inputs_sha256": "2d1869fe698ab67bf4220f39eefc1c60f968696b4fe26574d7ef18126a9c51d9",
+  "table_sha256": "61b6d4ddc27172d8da9205418b750d07d66c40f9844906afe9c3cbeeba14aec1",
+  "possible": 35,
+  "seeded": 35,
+  "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+  "changed_imports": [],
+  "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+  "replay_sha256": "fa9287ad53245475c5518bc6a69f940b5ff8ac1ddf664825de8abb59c3ad5d21"
+}

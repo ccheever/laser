@@ -222,16 +222,20 @@ fn cli_emit_call(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], m: Cl
 fn cli_emit_extension(p: Slice[u8], edit w: CliEmitWriter, edit dst: Slice[u8], extension: u32) -> bool:
 	facets fuel
 	let moduleCount=p.read_u32_le(44)
-	var named: Arena[u32]=arena_new(0)
+	var keys: Arena[CliEmitKey]=arena_new(0)
 	var owned=false
 	for i in 0..<moduleCount:
 		let m=cli_emit_module(p:, i: i)
 		if cli_emit_compare(p:, a: extension, b: m.extension)!=0: continue
 		let r=cli_emit_source(p:, i: m.source)
-		if not cli_emit_reach(p:, edit w:, edit dst:, edit named:, root: r.ty): return false
+		if not cli_emit_reach(p:, edit w:, edit dst:, edit keys:, root: r.ty): return false
 		for j in 0..<r.size:
-			if not cli_emit_reach(p:, edit w:, edit dst:, edit named:, root: cli_emit_param(p:, i: r.start+j)): return false
+			if not cli_emit_reach(p:, edit w:, edit dst:, edit keys:, root: cli_emit_param(p:, i: r.start+j)): return false
 		if cli_emit_has_owner(p:, m:): owned=true
+	var named: Arena[u32]=arena_new(0)
+	if not cli_emit_sorted(keys:, edit named:):
+		w.status=-3
+		return false
 	let _=cli_emit_put(edit w:, edit dst:, s: b"\n/// `")
 	let _=cli_emit_text(p:, edit w:, edit dst:, id: extension, style: 0)
 	let _=cli_emit_put(edit w:, edit dst:, s: b"`'s names (LLP 1133 \xc2\xa75).\npub mod ")

@@ -104,6 +104,28 @@ fn harvest() {
     for ids in [vec![],vec![0],vec![3,1,0,u32::MAX]] {
         save(&mut out,"handoff",0,&ids,"",Ok(clock::handoff(&ids.iter().map(|&x|x as usize).collect::<Vec<_>>())));
     }
+    for ids in [vec![1usize<<32],vec![u32::MAX as usize,1usize<<32,0,usize::MAX]] {
+        let pairs=ids.iter().flat_map(|&i|[i as u32,(i>>32) as u32]).collect::<Vec<_>>();
+        save(&mut out,"handoff",1,&pairs,"",Ok(clock::handoff(&ids)));
+    }
+    let epoch_src=include_str!("../tests/fixtures/wall-clock.contract")
+        .replace("elapsed = performanceNow()", "elapsed = 1");
+    let runtime="/*clock.entry*/A/*clock.sample*/()=>performance.now()B/*clock.prepare*/C/*clock.release*/D/*clock.retire*/E";
+    for (src,epoch) in [("component App:\n  view:\n    text \"none\"\n".into(),false),
+                        (epoch_src.clone(),true),
+                        (epoch_src.replace("  view:", "  task pulse when elapsed < 3:\n    every(50, sample)\n  view:"),true)] {
+        let raw=contract::compile(&src).unwrap();
+        for dev in [false,true] {
+            let mut plan=Plan::new(&raw);
+            plan.facts.development=dev;
+            assert!(!clock::action_clock(&plan));
+            assert_eq!(wall_time::reads(&plan).contains("epochAtZero"),epoch);
+            let (data,text)=inputs::wire(&plan,runtime.into(),false,false,false,epoch,reads).unwrap();
+            let result=clock::wire(&plan,runtime.into(),false,false);
+            assert_eq!(result.as_ref().unwrap().contains("function sessionElapsed()"),epoch);
+            save(&mut out,"clock",0,&data,&text,result);
+        }
+    }
     for frames in [false,true] {
         save(&mut out,"retire",frames as u32,&[],"",Ok(clock::retire(frames).into()));
     }
@@ -146,6 +168,14 @@ fn wall(out:&mut String) {
     let index=raw.resources.iter().position(|r|raw.str(r.source)=="exactTime").unwrap();
     let r=raw.resources[index].clone();
     let ty=raw.types[r.ty.0 as usize].clone();
+    let p=Plan::new(&raw);
+    let max=u32::MAX as usize;
+    for resource in p.resources.iter().filter(|r|p.str(r.source)==wall_time::SOURCE) {
+        for offset in [max-6,max-5,max-1,max,max+1,max+2,usize::MAX-6] {
+            let (data,text)=inputs::row(&p,resource,offset).unwrap();
+            save(out,"row",(offset>>32) as u32,&data,&text,wall_time::row(&p,resource,offset));
+        }
+    }
     for i in 0..9 {
         let mut bad=raw.clone();
         let row=&mut bad.resources[index];

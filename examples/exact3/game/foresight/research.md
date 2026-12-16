@@ -1,3 +1,9 @@
+## Update 7
+
+K checks the dense indices of FsBranch rows, orders the worker returns and computes sample totals, saturating page counts and truncation in one pass. The K ring replaces two shifting histories with one tick array, a head and a count. Overwriting the oldest handle is constant time. Reverse lookup respects duplicate and backward ticks.
+
+Rust retains generic Data codecs, checkpoint leases and live Sim, Game and observation handles. Both affected files remain partial. Negative Wasm calls exercise zero capacity, invalid heads and excessive counts and check that both the loan and the output stay unchanged.
+
 ## Hitstop
 
 K owns the captured ten pose words, countdown, amplitude and gain. It derives shake polarity from the elapsed frame count. A zero trigger leaves the old tracker untouched. No heap is used. The 27 vectors include the five-frame Drift test with its final live frame and seeded live positions, gain clipping and negative amplitudes. The vectors do not exercise simulation advancement or a real fork. The installed 26.5 SDK works with the pinned linker.
@@ -22,12 +28,11 @@ A stable permutation and binary search now match B observations. Repeated member
 checkpoint leases and opaque values, invokes PartialEq, Sim and job methods
 and allocates vectors. The Data derive, encode/decode, generic input, world,
 fork and worker interfaces are unavailable in the vendored modules.
-No local substitute for simulation is used. Window metadata is duplicated
-alongside the checkpoint handles. K's raw byte operations replace Rust's
+No local substitute for simulation is used. K stores tick metadata once and indexes the checkpoint handles. K's raw byte operations replace Rust's
 chunk assembly, endian read/write, CRC, Adler and stored-deflate helpers.
 
 The provider refresh replaces the initial offset insertion sort with
-base snapshot 006 base_sort32. It sorts the indices with original-position
+base snapshot 007 base_sort32. It sorts the indices with original-position
 tie breaking. The entity/tick result table still uses insertion.
 
 
@@ -37,11 +42,11 @@ Cairn's press_at helper and the original stable sort and due condition supply
 four tied and unsorted schedules. Recomputed CRCs isolate invalid magic,
 version and payload length. All previous damaged inputs remain in the suite.
 
-## Final integration
+## Earlier integration
 
 K owns the carry request and completion transitions. It selects checkpoint slots by tick, and the host retains the leases. Both branch loops pass a ten-word state to fs_resume. K requests an input, step or sample, processes success or refusal and stops on the corresponding budget boundary. The host drives actual game forks, threads, closures and generic comparisons. K orders worker results. fs_decode now requests capacity and copies the validated save into the caller's buffer. Private tests exercise refusal, missing samples and carry transitions. The 11 original local and seven Chronobounce tests passed.
 
-The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision 74a884c05. The module list names the exact files used. Snapshot 006 and the provider files are copied unchanged where used. There is no local game engine substitute.
+The checks scan joined declarations and calls, literal byte comparisons, integer slices and fixed local arrays. Floating-point arithmetic was reviewed separately. Both K targets also built with the Rust source path absent. The shared input is provider revision 03cc742837. The module list names the exact files used. Snapshot 007 and the provider files are copied unchanged where used. There is no local game engine substitute.
 
 ## Compiler and mutation audit
 
@@ -63,8 +68,14 @@ The archived run used Laser `9d7587d8` and `rustc 1.100.1 (20ddd0171 2026-11-25)
 
 The positive integration trace reached all 35 direct targets. The [finding-by-finding response](AUDIT-RESPONSE.md) describes the regressions and fixes. The fresh [mutation sample](oracle/kmutate.tsv) included 240 faults across 6 implementation files. Replay caught 225 immediately. Tests cover 9 more and 6 are equivalent. The ordinary gate runs the separate fixed list.
 
-## Final measurements
+## Earlier measurements
 
 Lean approved 560 of 912 sites per target under entry assumptions. The other 352 sites retain runtime checks.
 
 For hitstop_10000, 11 paired release samples had matching checksums. Rust took a median 320,625 ns and K including the ABI took 300,209 ns. Joint peak RSS was 2,129,920 bytes. These samples cannot isolate per-language memory or predict frame times. See [raw samples](oracle/bench.txt).
+
+## Update 7 measurements
+
+On Laser 3214567e, 115 Rust vectors and 20 private cases passed on each of native, sanitizer, Pilot and Wasm. All 58 fixed mutations were detected. The 40 new state mutations were also detected after targeted tests. The [evidence](evidence.json) records 11 default tests in both the reference and the overlay, plus 7 passing tests in chronobounce. Native integration reached 36 distinct binding targets. The source checks separately rejected 50 missing calls and 50 Rust-answer substitutions.
+
+Lean approved 568 of 923 sites per target under entry assumptions. The other 355 sites retain runtime checks. The [paired release samples](oracle/bench.txt) for hitstop_10000 gave medians of 898,042 ns for Rust and 298,708 ns for K including the ABI. Peak RSS was 2,129,920 bytes for the shared process. The machine was busy and these samples do not predict whole-game performance.

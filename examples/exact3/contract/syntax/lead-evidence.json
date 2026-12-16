@@ -3842,5 +3842,311 @@
     "accepted": 123,
     "tests": 123,
     "sums": 48
+  },
+  "shared_consumer_checks": {
+    "revision": "b338e55b73",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "note": "The projection check repeats the four document tests with additional assertions. No dependent coverage credited.",
+    "sources": {
+      "cursor/inspection.lsrk": "07afcab418d0bd92a315bcf46fd6414446375392bac6280d631b631dee255b7c",
+      "oracle/inspection.py": "7ec5d632a1c26667f0e3fc05996c1d987191d58c4ae88acbbeadf22e59f4e95a",
+      "shared/diagnostics-check.sh": "97aff14edfca5b44e7aadf2a06e33ddd2435c6be583cfa429c1c50e804b7448c",
+      "shared/diagnostics.js": "ffd98a2c8e2af0461d7f1a94a09f6fab0843ed736347348f86728f1db2db726d",
+      "shared/diagnostics.lsrk": "6b9edc8d4c8e41b428d16c24e8cb25e8a92db38867899942a0163f2013d1f2c1",
+      "shared/diagnostics_tests.lsrk": "4d6b0fb71c5d9b885b315e03e2267fcd90cff971e17c0d0fad3bf78e6ba35e7b",
+      "shared/document-check.sh": "596f9a13a6ae0d4c2ad9e34bfbe925137383bfc5c022c66f8b05691cb059eb98",
+      "shared/document.js": "e2ab756d399cf22332ca8f1d09ddef6d00307e84aad7eeebc2dc361a490c55a1",
+      "shared/document.lsrk": "3dfd2068349ed246f4e6ea40470d49bc003c609b1a24093c6e78d94bbac684be",
+      "shared/document_tests.lsrk": "437eec11ec64e8afb8be586d3589d5f046a08ada99ad4522a4ec50a4a99574d7",
+      "shared/file_vectors.py": "c94b839e731e0566707d93be1f0ae17bc094532c7f5ab31d89b6dc5db228b9d8",
+      "shared/partial-check.sh": "ee818c57ea6aaa8a6e1d105a5e92cb4de7dbb31ecdb600a027ce33b0cf89f38d",
+      "shared/partial.lsrk": "4f84776e3cf97d892bd35b7166ba9f75c517511832f9aae2311594e78161eff1",
+      "shared/partial_tests.lsrk": "cdd718916861bb3f11b456f17ce30db7c0d6e47936751e4b3aca5f94c5c72487",
+      "shared/session.lsrk": "ab38da7506f8df43cf028f284f04306b7ffd0ebf6a0b4a488361f2d04dff18a7"
+    },
+    "checks": {
+      "document": {
+        "command": "bash shared/document-check.sh",
+        "three_arm": 4,
+        "wasm": [
+          "5 Wasm expression leases matched",
+          "4 Wasm attribute leases matched",
+          "10 Wasm file leases matched"
+        ],
+        "mutation": {
+          "file": "shared/document.lsrk",
+          "seed": 1,
+          "max": 5,
+          "workers": 1,
+          "results": [
+            {
+              "file": "shared/document.lsrk",
+              "line": "154",
+              "class": "1",
+              "was": "!=",
+              "became": "==",
+              "result": "refused",
+              "seconds": "13",
+              "source": "if rows.len%4!=0 or ranges.len%2!=0 or ranges.len/2!=kinds.len: return false"
+            },
+            {
+              "file": "shared/document.lsrk",
+              "line": "212",
+              "class": "1",
+              "was": "id>=lease.rows",
+              "became": "true",
+              "result": "refused",
+              "seconds": "9",
+              "source": "if id>=lease.rows: return bad"
+            },
+            {
+              "file": "shared/document.lsrk",
+              "line": "430",
+              "class": "1",
+              "was": "row.first>links.len or row.count>links.len-row.first",
+              "became": "true",
+              "result": "refused",
+              "seconds": "9",
+              "source": "if row.first>links.len or row.count>links.len-row.first: return CS_DOC_NONE"
+            },
+            {
+              "file": "shared/document.lsrk",
+              "line": "494",
+              "class": "1",
+              "was": ">=",
+              "became": ">",
+              "result": "refused",
+              "seconds": "18",
+              "source": "if lease.generation==0 or index>=lease.errors or lease.first_error>links.len or index>=links.len-lease.first_error: return CS_DOC_NONE"
+            },
+            {
+              "file": "shared/document.lsrk",
+              "line": "667",
+              "class": "1",
+              "was": ">=",
+              "became": ">",
+              "result": "refused",
+              "seconds": "13",
+              "source": "if lease.rows>=rows.len/4 or lease.cells>cells.len or cells.len-lease.cells<29: return false"
+            }
+          ]
+        },
+        "sha256": "3dfd2068349ed246f4e6ea40470d49bc003c609b1a24093c6e78d94bbac684be"
+      },
+      "diagnostics": {
+        "command": "bash shared/diagnostics-check.sh",
+        "three_arm": 1,
+        "wasm": [
+          "13 Wasm diagnostic loans matched",
+          "69 Wasm statement refusals matched"
+        ],
+        "mutation": {
+          "file": "shared/diagnostics.lsrk",
+          "seed": 1,
+          "max": 5,
+          "workers": 1,
+          "results": [
+            {
+              "file": "shared/diagnostics.lsrk",
+              "line": "11",
+              "class": "1",
+              "was": "lease.generation==0 or lease.root!=CS_ERROR_NONE or lease.errors!=0",
+              "became": "true",
+              "result": "refused",
+              "seconds": "6",
+              "source": "if lease.generation==0 or lease.root!=CS_ERROR_NONE or lease.errors!=0: return CS_ERROR_NONE"
+            },
+            {
+              "file": "shared/diagnostics.lsrk",
+              "line": "17",
+              "class": "1",
+              "was": "<",
+              "became": "<=",
+              "result": "refused",
+              "seconds": "6",
+              "source": "if node>rows.len/4 or rows.len/4-node<2: return CS_ERROR_NONE"
+            },
+            {
+              "file": "shared/diagnostics.lsrk",
+              "line": "19",
+              "class": "1",
+              "was": "key>ranges.len/2 or ranges.len/2-key<2",
+              "became": "true",
+              "result": "refused",
+              "seconds": "7",
+              "source": "if key>ranges.len/2 or ranges.len/2-key<2: return CS_ERROR_NONE"
+            },
+            {
+              "file": "shared/diagnostics.lsrk",
+              "line": "23",
+              "class": "1",
+              "was": "message.len>text.len-mid",
+              "became": "true",
+              "result": "refused",
+              "seconds": "5",
+              "source": "if message.len>text.len-mid: return CS_ERROR_NONE"
+            },
+            {
+              "file": "shared/diagnostics.lsrk",
+              "line": "23",
+              "class": "1",
+              "was": "message.len>text.len-mid",
+              "became": "false",
+              "result": "refused",
+              "seconds": "7",
+              "source": "if message.len>text.len-mid: return CS_ERROR_NONE"
+            }
+          ]
+        },
+        "sha256": "6b9edc8d4c8e41b428d16c24e8cb25e8a92db38867899942a0163f2013d1f2c1"
+      },
+      "partial": {
+        "command": "bash shared/partial-check.sh",
+        "three_arm": 1,
+        "wasm": [
+          "19 Wasm raw and normalized File responses matched"
+        ],
+        "mutation": {
+          "file": "shared/partial.lsrk",
+          "seed": 1,
+          "max": 5,
+          "workers": 1,
+          "results": [
+            {
+              "file": "shared/partial.lsrk",
+              "line": "26",
+              "class": "1",
+              "was": "or",
+              "became": "and",
+              "result": "refused",
+              "seconds": "6",
+              "source": "if item.component!=CS_PARTIAL_NONE and (item.component>=nr or kinds[item.component]!=0): return CS_PARTIAL_NONE"
+            },
+            {
+              "file": "shared/partial.lsrk",
+              "line": "58",
+              "class": "1",
+              "was": "!=",
+              "became": "==",
+              "result": "refused",
+              "seconds": "6",
+              "source": "if row.kind!=19: return view"
+            },
+            {
+              "file": "shared/partial.lsrk",
+              "line": "58",
+              "class": "1",
+              "was": "row.kind!=19",
+              "became": "false",
+              "result": "refused",
+              "seconds": "5",
+              "source": "if row.kind!=19: return view"
+            },
+            {
+              "file": "shared/partial.lsrk",
+              "line": "92",
+              "class": "1",
+              "was": "!=",
+              "became": "==",
+              "result": "refused",
+              "seconds": "6",
+              "source": "if lease.errors==0 and (session.lexical!=0 or hidden.len!=0 or lease.root==CS_PARTIAL_NONE): return bad"
+            },
+            {
+              "file": "shared/partial.lsrk",
+              "line": "108",
+              "class": "1",
+              "was": "and",
+              "became": "or",
+              "result": "refused",
+              "seconds": "6",
+              "source": "return lease.generation!=0 and reply.generation==lease.generation and reply.file==lease.root and reply.errors==lease.errors and reply.first_error==lease.first_error"
+            }
+          ]
+        },
+        "sha256": "4f84776e3cf97d892bd35b7166ba9f75c517511832f9aae2311594e78161eff1"
+      },
+      "projection": {
+        "command": "python3 -B oracle/inspection.py",
+        "three_arm": 4,
+        "wasm": [],
+        "mutation": {
+          "file": "cursor/inspection.lsrk",
+          "seed": 1,
+          "max": 5,
+          "workers": 1,
+          "results": [
+            {
+              "file": "cursor/inspection.lsrk",
+              "line": "19",
+              "class": "1",
+              "was": "!=",
+              "became": "==",
+              "result": "refused",
+              "seconds": "9",
+              "source": "if row.kind!=51 and row.kind!=58 and row.kind!=55: continue"
+            },
+            {
+              "file": "cursor/inspection.lsrk",
+              "line": "19",
+              "class": "1",
+              "was": "row.kind!=51 and row.kind!=58 and row.kind!=55",
+              "became": "false",
+              "result": "refused",
+              "seconds": "8",
+              "source": "if row.kind!=51 and row.kind!=58 and row.kind!=55: continue"
+            },
+            {
+              "file": "cursor/inspection.lsrk",
+              "line": "29",
+              "class": "1",
+              "was": "==",
+              "became": "!=",
+              "result": "refused",
+              "seconds": "9",
+              "source": "if row.kind==51:"
+            },
+            {
+              "file": "cursor/inspection.lsrk",
+              "line": "38",
+              "class": "1",
+              "was": "count==CS_NONE or count>dst.len-used",
+              "became": "false",
+              "result": "refused",
+              "seconds": "12",
+              "source": "if count==CS_NONE or count>dst.len-used: return CS_NONE"
+            },
+            {
+              "file": "cursor/inspection.lsrk",
+              "line": "41",
+              "class": "1",
+              "was": "walk.failed!=0",
+              "became": "true",
+              "result": "refused",
+              "seconds": "9",
+              "source": "if walk.failed!=0: return CS_NONE"
+            }
+          ]
+        },
+        "sha256": "07afcab418d0bd92a315bcf46fd6414446375392bac6280d631b631dee255b7c"
+      }
+    },
+    "live_graph": {
+      "revision": "1198a7ef0b",
+      "traces": [
+        "44 Wasm statement rows, 69 refusals, 2 control requests",
+        "BRANCHES 40 Wasm control rows, 47 refusals",
+        "MATCHES 36 Wasm control rows, 55 refusals",
+        "120 Wasm syntax leases, 279 statements, 256 expressions",
+        "native session loans matched",
+        "120 native syntax leases matched",
+        "293 native statement traces matched"
+      ],
+      "sha256": "d8ed93ac7f7fc9b8129997ad4f7b39d8307d45c01605f784f38bc5f052335fe1",
+      "generated": [
+        "1000000 nested inputs, 279293648 bytes, 333692 roots, 666308 refusals, 125 peak rows",
+        "242883 if, 46266 option, 44543 multi-arm"
+      ]
+    }
   }
 }

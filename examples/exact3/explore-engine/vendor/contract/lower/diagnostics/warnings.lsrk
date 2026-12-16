@@ -1,0 +1,207 @@
+// The first ordinary sibling stops a header search. A leading when or
+// match can yield nothing, so all of its arms and the next node qualify.
+fn cl_diagnostics_metadata(d: Slice[u8], edit meta: Arena[u32]) -> bool:
+  facets no_gc, fuel
+  let size=cl_wl_end(d:, i: 0)
+  for j in 0..<size:
+    if not meta.push(0): return false
+  var i=size
+  while i>0:
+    i-=1
+    let k=cl_wl_kind(d:, i:)
+    if k==1:
+      meta[i]=cl_wl_y(d:, i:)&1
+    else if k==10:
+      meta[i]=1
+    else if (k>=3 and k<=8) or k==14:
+      var j=i+1
+      var only: u32=1
+      while j<cl_wl_end(d:, i:):
+        let child=cl_wl_kind(d:, i: j)
+        if child>=1 and child<=14 and meta.at(j)==0: only=0
+        j=cl_wl_end(d:, i: j)
+      meta[i]=only
+  return true
+
+fn cl_diagnostics_first(d: Slice[u8], meta: Arena[u32], route, node: u32) -> bool:
+  facets no_gc, fuel
+  var i=node
+  while i>route:
+    let arm=cl_wl_up(d:, i:)
+    var j=arm+1
+    while j<i:
+      let k=cl_wl_kind(d:, i: j)
+      if k>=1 and k<=13 and k!=3 and k!=5 and meta.at(j)==0: return false
+      j=cl_wl_end(d:, i: j)
+    let parent=cl_wl_up(d:, i: arm)
+    if parent==route: return true
+    let k=cl_wl_kind(d:, i: parent)
+    if k!=3 and k!=5: return false
+    i=parent
+  return false
+
+fn cl_diagnostics_literal(d: Slice[u8], i: u32, name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let attr=cl_wl_raw(d:, i:, s: name)
+  let value=cl_wl_val(d:, i: attr)
+  if cl_wl_kind(d:, i: value)!=31: return 0
+  return value
+
+fn cl_diagnostics_allow(d: Slice[u8], i: u32, name, value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let attr=cl_wl_raw(d:, i:, s: name)
+  if attr==0: return true
+  let e=cl_wl_val(d:, i: attr)
+  return cl_wl_kind(d:, i: e)==31 and cl_wl_is(d:, i: e, s: value)
+
+fn cl_diagnostics_drawn(d: Slice[u8], meta: Arena[u32], route, back, pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_diagnostics_allow(d:, i: route, name: b"navigationBar", value: b"auto"): return pos
+  if not cl_diagnostics_allow(d:, i: route, name: b"navigationPresentation", value: b""): return pos
+  var n=pos
+  var i=route+1
+  let stop=cl_wl_end(d:, i: route)
+  while i<stop:
+    if cl_wl_kind(d:, i:)!=1:
+      i+=1
+      continue
+    let display=cl_wl_raw(d:, i:, s: b"display")
+    let value=cl_wl_val(d:, i: display)
+    let hidden=display!=0 and (cl_wl_kind(d:, i: value)!=31 or cl_wl_is(d:, i: value, s: b"none"))
+    let header=cl_wl_is(d:, i:, s: b"header") and cl_diagnostics_first(d:, meta:, route:, node: i)
+    if header or hidden or cl_wl_raw(d:, i:, s: b"popover")!=0 or cl_wl_is(d:, i:, s: b"dialog"):
+      i=cl_wl_end(d:, i:)
+      continue
+    let id=cl_diagnostics_literal(d:, i:, name: b"id")
+    if id!=0 and cl_wl_same(d:, i: id, j: back):
+      n=cl_diagnostics_request(edit dst:, pos: n, op: 17, i:, j: back)
+      i=cl_wl_end(d:, i:)
+    else:
+      i+=1
+  return n
+
+record ClDiagnosticsNav:
+  stop: u32
+  back: u32
+
+fn cl_warnings_with_text_styles(d: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var meta: Arena[u32]=arena_new(0)
+  if not cl_diagnostics_metadata(d:, edit meta:): return CL_NONE
+  var seen: Arena[ClWlKey]=arena_new(0)
+  var nav: Arena[ClDiagnosticsNav]=arena_new(0)
+  var drag=false
+  var n: u32=0
+  for op in 1..<5:
+    n=cl_diagnostics_request(edit dst:, pos: n, op:, i: 0, j: 0)
+  for i in 1..<cl_wl_end(d:, i: 0):
+    if cl_wl_kind(d:, i:)!=1: continue
+    while nav.len>0:
+      let top=nav.at(nav.len-1)
+      if top.stop>i: break
+      nav.pop()
+    let duplicate=cl_wl_mark(d:, i:, name: 0, code: 0, edit seen:)
+    if duplicate==CL_NONE: return CL_NONE
+    let fresh=duplicate==0
+    let image=cl_wl_is(d:, i:, s: b"image")
+    if fresh:
+      if image and cl_wl_x(d:, i:)!=0: n=cl_diagnostics_request(edit dst:, pos: n, op: 5, i:, j: 0)
+      for op in 6..<11:
+        n=cl_diagnostics_request(edit dst:, pos: n, op:, i:, j: 0)
+    if cl_wl_raw(d:, i:, s: b"transformDragFor")!=0: drag=true
+    let keyed=cl_wl_raw(d:, i:, s: b"navigationKey")!=0
+    let root=keyed and nav.len==0
+    let flags=as_u32(fresh)+(as_u32(keyed)<<1)+(as_u32(root)<<2)
+    n=cl_diagnostics_request(edit dst:, pos: n, op: 11, i:, j: flags)
+    if image: n=cl_diagnostics_request(edit dst:, pos: n, op: 12, i:, j: flags)
+    if root: n=cl_diagnostics_request(edit dst:, pos: n, op: 13, i:, j: flags)
+    n=cl_diagnostics_request(edit dst:, pos: n, op: 14, i:, j: flags)
+    if keyed and not root and cl_wl_raw(d:, i:, s: b"navigationBack")==0:
+      let bar=cl_diagnostics_literal(d:, i:, name: b"navigationBar")
+      if not cl_wl_is(d:, i: bar, s: b"none"):
+        n=cl_diagnostics_request(edit dst:, pos: n, op: 15, i:, j: 0)
+        n=cl_diagnostics_request(edit dst:, pos: n, op: 16, i:, j: 0)
+        n=cl_diagnostics_request(edit dst:, pos: n, op: 18, i:, j: 0)
+      let active=nav.at(0)
+      if active.back!=0:
+        n=cl_diagnostics_drawn(d:, meta:, route: i, back: active.back, pos: n, edit dst:)
+    let role=cl_diagnostics_literal(d:, i:, name: b"role")
+    if cl_wl_is(d:, i: role, s: b"tablist"):
+      n=cl_diagnostics_request(edit dst:, pos: n, op: 19, i:, j: 0)
+      n=cl_diagnostics_request(edit dst:, pos: n, op: 20, i:, j: 0)
+    if root:
+      var back=cl_diagnostics_literal(d:, i:, name: b"navigationBack")
+      if cl_wl_len(d:, i: back)==0: back=0
+      if not nav.push(ClDiagnosticsNav(stop: cl_wl_end(d:, i:), back:)): return CL_NONE
+    if n==CL_NONE: return n
+  // Styles, screens, routing, content, clock, transforms, analysis,
+  // rank, platform append, uncapped summaries, name rewrite and distinct.
+  for op in 21..<52:
+    if (op==35 or op==36) and not drag: continue
+    n=cl_diagnostics_request(edit dst:, pos: n, op:, i: 0, j: 0)
+  return n
+
+fn cl_warnings(d: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_warnings_with_text_styles(d:, edit dst:)
+
+fn cl_warnings_refusals_view(edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return cl_diagnostics_request(edit dst:, pos: 0, op: 52, i: 0, j: 0)
+
+fn cl_diagnostics_select(d: Slice[u8], distinct: bool, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var seen: Arena[ClDiagnostic]=arena_new(0)
+  var n: u32=0
+  for rank in 0..<4:
+    var i: u32=1
+    var ordinal: u32=0
+    while i<cl_wl_end(d:, i: 0):
+      let m=cl_wl_val(d:, i:)
+      if m==0: return CL_NONE-1
+      let id=cl_wl_start(d:, i:)
+      let msg=cl_wl_start(d:, i: m)
+      let span=d.tail(i*48+20)
+      let row=ClDiagnostic(id_start: id, id_end: id+cl_wl_len(d:, i:), message_start: msg, message_end: msg+cl_wl_len(d:, i: m), source_id: span.read_u32_le(12), line: span.read_u32_le(0), col: span.read_u32_le(4), end_col: span.read_u32_le(8), expression: i)
+      var keep=true
+      if distinct:
+        for j in 0..<seen.len:
+          if cl_same_diag(data: d, a: row, b: seen.at(j)):
+            keep=false
+            break
+        if keep and not seen.push(row): return CL_NONE
+      else:
+        let key=d.take(row.id_end).tail(id)
+        let text=d.take(row.message_end).tail(msg)
+        keep=cl_warning_rank_rank(id: key, message: text)==rank
+      if keep:
+        n=cl_wl_word(edit o: dst, at: n, v: ordinal)
+        if n==CL_NONE or (not distinct and n==CL_MAX_WARNINGS*4): return n
+      ordinal+=1
+      i=cl_wl_end(d:, i:)
+    if distinct: break
+  return n
+
+fn cl_diagnostics_helper(d: Slice[u8], op: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if op==17:
+    let name=d.tail(cl_wl_start(d:, i: 0)).take(cl_wl_len(d:, i: 0))
+    let a=cl_wl_raw(d:, i: 0, s: name)
+    let v=cl_wl_val(d:, i: a)
+    let n=cl_wl_word(edit o: dst, at: 0, v: a)
+    return cl_wl_word(edit o: dst, at: n, v: as_u32(cl_wl_kind(d:, i: v)==31))
+  var meta: Arena[u32]=arena_new(0)
+  if not cl_diagnostics_metadata(d:, edit meta:): return CL_NONE
+  var i: u32=1
+  var skip: u32=0
+  while i<cl_wl_end(d:, i: 0):
+    if meta.at(i)==0: break
+    skip+=1
+    i=cl_wl_end(d:, i:)
+  return cl_wl_word(edit o: dst, at: 0, v: skip)
+
+fn cl_diagnostics_back(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:, pos: 0, part: b"this is the route's Back control (\x60id=\x22")
+  n=cl_put(edit dst:, pos: n, part: name)
+  return cl_put(edit dst:, pos: n, part: b"\x22\x60, which the root's \x60navigationBack\x60 names), drawn in the page: on iOS a pushed route's navigation bar has the system Back button, which presses this one, so the screen shows two. Delete it, and the platform's Back still goes back (the bar's button, the edge swipe, the browser's Back), through the root's \x60navigate\x60 or the router's own back; or move it into the route's \x60header\x60 beside one \x60text role=\x22heading\x22\x60, where it is the bar's Back button; or, for a full-bleed screen that draws its own chrome, say \x60navigationBar=\x22none\x22\x60 on the route (docs/recipes/navigation-stack.md)")

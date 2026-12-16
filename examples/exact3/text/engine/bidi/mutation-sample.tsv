@@ -1,26 +1,51 @@
 file	line	class	was	became	result	seconds
-bidi/bidi.lsrk	7	1	==	!=	refused	3
-bidi/bidi.lsrk	11	1	(level&1)==0	true	refused	3
-bidi/bidi.lsrk	22	1	==	!=	refused	3
-bidi/bidi.lsrk	34	1	==	!=	refused	4
-bidi/bidi.lsrk	35	1	==	!=	refused	3
-bidi/css.lsrk	17	1	or	and	refused	3
-bidi/css.lsrk	17	1	after==32 or after==9 or (before==173 and after==173)	true	refused	3
-bidi/css.lsrk	24	1	==	!=	refused	3
-bidi/css.lsrk	27	1	==	!=	refused	3
-bidi/css.lsrk	58	1	or	and	refused	3
-bidi/embedding.lsrk	21	1	iso or c==TT_BC_RLE or c==TT_BC_RLO or c==TT_BC_LRE or c==TT_BC_LRO	false	refused	3
-bidi/embedding.lsrk	37	1	c==TT_BC_PDI	true	refused	3
-bidi/embedding.lsrk	53	1	and	or	refused	3
-bidi/embedding.lsrk	55	1	!=	==	refused	3
-bidi/embedding.lsrk	68	1	q[132+at]==te_bidi_canonical(cp)	false	refused	3
-bidi/sequence.lsrk	28	1	>=	>	refused	2
-bidi/sequence.lsrk	38	1	==	!=	refused	3
-bidi/sequence.lsrk	85	1	c==TT_BC_EN and q[6]==TT_BC_L	true	refused	2
-bidi/sequence.lsrk	161	1	phase==10	false	refused	2
-bidi/sequence.lsrk	200	1	not te_seq_visit(edit q:, edit t:, n: count*5)	true	refused	2
-bidi/visual.lsrk	18	1	!=	==	refused	3
-bidi/visual.lsrk	36	1	abs==q[5]	true	refused	3
-bidi/visual.lsrk	42	1	q[18]>=i	false	refused	3
-bidi/visual.lsrk	80	1	==	!=	refused	3
-bidi/visual.lsrk	83	1	phase==2	true	refused	3
+bidi/bidi.lsrk	7	1	==	!=	refused	7
+bidi/bidi.lsrk	16	1	==	!=	refused	7
+bidi/bidi.lsrk	32	1	==	!=	refused	9
+bidi/bidi.lsrk	34	1	mode==3	false	refused	10
+bidi/bidi.lsrk	57	1	not uniform or base!=0	true	refused	8
+bidi/css.lsrk	19	1	a==TT_LB_SA and b==TT_LB_SA and word!=1	true	refused	7
+bidi/css.lsrk	29	1	==	!=	refused	8
+bidi/css.lsrk	39	1	==	!=	refused	7
+bidi/css.lsrk	48	1	!=	==	refused	8
+bidi/css.lsrk	48	1	row.len!=12	false	refused	8
+bidi/css_owner.lsrk	65	1	stage!=2	true	refused	9
+bidi/css_owner.lsrk	95	1	(generation==0 and stage!=3) or (generation!=0 and stage!=2)	false	refused	5
+bidi/css_owner.lsrk	119	1	!=	==	refused	6
+bidi/css_owner.lsrk	128	1	stage!=4 and stage!=6	false	refused	6
+bidi/css_owner.lsrk	128	1	!=	==	refused	5
+bidi/embedding.lsrk	28	1	c==TT_BC_LRO	false	refused	7
+bidi/embedding.lsrk	30	1	not te_status_push(edit rows: stack, level: next, direction: dir, isolate: iso)	false	refused	6
+bidi/embedding.lsrk	38	1	not te_status_pop(edit rows: stack, pdi: true)	true	refused	6
+bidi/embedding.lsrk	48	1	c==TT_BC_B	true	refused	6
+bidi/embedding.lsrk	62	1	q[5+at]==te_bidi_canonical(cp)	false	refused	6
+bidi/owner.lsrk	53	1	or	and	refused	5
+bidi/owner.lsrk	85	1	field==2 and value<=1	true	refused	5
+bidi/owner.lsrk	90	1	!=	==	refused	5
+bidi/owner.lsrk	98	1	te_visual_index(visual.as_slice())!=0xffffffff	true	refused	6
+bidi/owner.lsrk	116	1	job.phase!=21 or levels.len!=line.len or indices.len!=order.len	false	refused	5
+bidi/paragraph.lsrk	107	1	j.chunks>0	false	refused	26
+bidi/paragraph.lsrk	138	1	not te_bidi_ltr(c) and (phase==2 or c!=TT_BC_NSM)	false	refused	21
+bidi/paragraph.lsrk	168	1	phase==5	true	refused	29
+bidi/paragraph.lsrk	197	1	phase==7	true	refused	28
+bidi/paragraph.lsrk	205	1	not	(removed)	refused	22
+bidi/project.lsrk	105	1	or	and	refused	6
+bidi/project.lsrk	110	1	!=	==	refused	6
+bidi/project.lsrk	126	1	>	>=	refused	9
+bidi/project.lsrk	144	1	b.kind!=1	false	refused	6
+bidi/project.lsrk	197	1	exact>=0	true	refused	6
+bidi/sequence.lsrk	13	1	c==TT_BC_AL	true	refused	21
+bidi/sequence.lsrk	105	1	c==TT_BC_EN and q[6]==TT_BC_L	false	refused	21
+bidi/sequence.lsrk	166	1	<	<=	refused	26
+bidi/sequence.lsrk	169	1	or	and	refused	27
+bidi/sequence.lsrk	193	1	i>=n	true	refused	19
+bidi/tailor.lsrk	32	1	not te_bidi_charge(edit w:, amount: 1)	false	refused	8
+bidi/tailor.lsrk	50	1	j.pending==0 or j.pending!=generation	false	refused	7
+bidi/tailor.lsrk	109	1	==	!=	refused	7
+bidi/tailor.lsrk	116	1	==	!=	refused	7
+bidi/tailor.lsrk	191	1	index>=rows.len or dst.len!=8	false	refused	6
+bidi/visual.lsrk	41	1	==	!=	refused	10
+bidi/visual.lsrk	54	1	cls==TT_BC_B or cls==TT_BC_S	false	refused	10
+bidi/visual.lsrk	58	1	or	and	refused	8
+bidi/visual.lsrk	67	1	source==255 and q[18]>0	false	refused	10
+bidi/visual.lsrk	119	1	!=	==	refused	10

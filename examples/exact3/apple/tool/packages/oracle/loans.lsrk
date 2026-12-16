@@ -76,6 +76,7 @@ pub fn test_at_interface_bounds() -> bool:
 	var r: FixedArray[u64,8]=fixed_new()
 	if at_packages_cached(b"\x01\x00\x00\x00x"): return false
 	if at_packages_cached(b"bad"): return false
+	if at_packages_cache_flags(b"\xff"): return false
 	var job=AtPackagesCopy(generation: 7, seq: 1, p: 0, status: 0, errno: 0, raw: 0, data: 0, saved: MS_NONE, module: 0, required: 0)
 	if at_packages_copy_effect(log: b"bad", op: 8, handle: 1, flags: 0, count: 16384, offset: 0, arg: b"", edit job:, edit req: r.as_mut_slice(), edit dst: b.as_mut_slice()): return false
 	if job.status!=99 or job.seq!=1 or job.p!=0: return false

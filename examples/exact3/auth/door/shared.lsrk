@@ -1,25 +1,27 @@
-// Five words protected by the store's mutex. A failed reserve is read-only.
+from "types.lsrk" import AdId, AdReservation, AdPending
+// One reservation under the backend lock. Failed requests leave the
+// previous owner, its open attempt and the admission revision intact.
 @export_abi
-pub fn ad_reserve(edit slot: Slice[u64], hi, lo, attempt, revision: u64) -> bool:
-	if slot.len!=5: return false
-	if slot[0]!=0 and (slot[1]!=hi or slot[2]!=lo) and slot[4]>=revision: return false
-	slot[0]=1
-	slot[1]=hi
-	slot[2]=lo
-	slot[3]=attempt
-	slot[4]=revision
+pub fn ad_book(edit slot: AdReservation, hi, lo, attempt, revision: u64) -> bool:
+	if slot.active and (slot.door.hi!=hi or slot.door.lo!=lo) and slot.revision>=revision: return false
+	slot.door=AdId(hi:, lo:)
+	slot.attempt=attempt
+	slot.revision=revision
+	slot.active=true
 	return true
 
 @export_abi
-pub fn ad_release(edit slot: Slice[u64], hi, lo: u64) -> bool:
-	if slot.len!=5 or slot[0]==0 or slot[1]!=hi or slot[2]!=lo: return false
-	for i in 0..<5:
-		slot[i]=0
+pub fn ad_unbook(edit slot: AdReservation, hi, lo: u64) -> bool:
+	if not slot.active or slot.door.hi!=hi or slot.door.lo!=lo: return false
+	slot.active=false
+	slot.door=AdId(hi: 0, lo: 0)
+	slot.attempt=0
+	slot.revision=0
 	return true
 
 @export_abi
-pub fn ad_admits(slot: Slice[u64], hi, lo, attempt: u64) -> bool:
-	return slot.len==5 and slot[0]!=0 and slot[1]==hi and slot[2]==lo and slot[3]==attempt
+pub fn ad_reserved(slot: AdReservation, hi, lo, attempt: u64) -> bool:
+	return slot.active and slot.door.hi==hi and slot.door.lo==lo and slot.attempt==attempt
 
 // Host completion tags 0 success, 1 busy, 2 unreadable. Successful holds
 // are released by the host immediately after running the requested callback.
@@ -32,7 +34,7 @@ pub fn ad_hold(lease: u32, readable: bool, expected, committed: u64) -> u32:
 
 // Pending rotations must all commit in order before any fresh exchange.
 // 1 exchange, 2 commit pending[index], 0 publish last result.
-fn ad_rotation(count, index: u32) -> u32:
+fn ad_rotation(count, index: u64) -> u32:
 	if count==0 and index==0: return 1
 	if index<count: return 2
 	return 0
@@ -54,21 +56,19 @@ pub fn ad_lease(wait: bool, acquired: bool) -> u32:
 // [request, original count, next index]. 3 takes the queue under its lock,
 // 1 sends fresh, 2 takes exactly one cell, 0 returns the last result.
 @export_abi
-pub fn ad_batch(edit job: Slice[u32], count: u32) -> u32:
-	if job.len!=3: return 4
-	let last=job[0]
-	if last==0:
-		job[0]=3
+pub fn ad_pending(edit job: AdPending, count: u64) -> u32:
+	if job.phase==0:
+		job.phase=3
 		return 3
-	if last==3: job[1]=count
-	if last==4: return 4
-	let next=ad_rotation(count: job[1], index: job[2])
-	if next==0:
-		job[0]=4
+	if job.phase==3: job.count=count
+	if job.phase==4: return 4
+	let op=ad_rotation(count: job.count, index: job.index)
+	if op==0:
+		job.phase=4
 		return 0
-	job[0]=next
-	job[2]+=1
-	return next
+	job.phase=op
+	job.index+=1
+	return op
 
 // A commit either publishes once or returns an answer for disposition.
 // Only an unstored failure survives, still owning its flight.
@@ -82,9 +82,10 @@ pub fn ad_commit(again: bool, code: Slice[u8]) -> u32:
 // initialized slots followed by spare capacity. Request exact additional
 // cells before publication. A negative result refuses an invalid loan.
 @export_abi
-pub fn ad_queue(used, capacity: u64) -> i64:
-	if capacity>4294967295 or used>capacity or used==4294967295: return -1
+pub fn ad_growth(used, capacity, limit: u64) -> i64:
+	if limit>9223372036854775807 or capacity>limit or used>capacity or used==limit: return -1
 	if used<capacity: return 0
+	if limit<4: return as_i64(limit-used)
 	if used<4: return as_i64(4-used)
-	if used>2147483647: return as_i64(4294967295-used)
+	if used>limit/2: return as_i64(limit-used)
 	return as_i64(used)

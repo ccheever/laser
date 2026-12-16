@@ -1,4 +1,4 @@
-"""Use the sibling record for native calls and declare it locally for K test arrays."""
+"""Use the sibling record for complete builds. Inline it for focused source mutations."""
 from pathlib import Path
 
 key_import='from "shared.lsrk" import TermKey\n'

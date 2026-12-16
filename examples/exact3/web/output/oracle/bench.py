@@ -3,6 +3,8 @@ from pathlib import Path
 def benchmark(run,work,report):
     import shutil
     shutil.copy('oracle/bench.rs',work)
+    shared=Path('../shared/adapter/file_map.rs').resolve(strict=True)
+    (work/'host_map.rs').write_text('#[path="'+str(shared)+'"] mod file_map;\n')
     doc=Path('oracle/adapter/doc.rs').read_text()
     (work/'bench_adapter.rs').write_text(doc[doc.index('pub(crate) fn bytes'):doc.index('fn role(')])
     (work/'bench_delivery.rs').write_text('fn attach_k(canonical:Vec<u8>,files:&mut BTreeMap<String,Vec<u8>>){\n'+Path('oracle/adapter/delivery.rs').read_text())

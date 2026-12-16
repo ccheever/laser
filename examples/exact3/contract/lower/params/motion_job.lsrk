@@ -1,0 +1,69 @@
+from "types.lsrk" import ClNoted, ClTokens
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "design.lsrk" import ClDesignState, cl_design_note, cl_design_prepare, cl_design_motion, cl_design_reuse
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
+
+fn cl_params_present(yes: bool) -> u32:
+  if yes: return 0
+  return CL_NONE
+
+// The source generation is borrowed across a synchronous request and
+// completion. A return of 1 requests the merged fold, 2 a default fold,
+// 3 a separate variable merge, 4 reuse of the successful motion fold.
+@export_abi
+pub fn cl_motion_design(app, parsed, packages, merged, params, theme, complete, success: bool) -> u32:
+  facets fuel
+  var state=cl_design_note(generation: 0, design: cl_params_present(app), packages: cl_params_present(packages), theme: cl_params_present(theme))
+  var designs: Arena[FormaDesign]=arena_new(0)
+  var folds: Arena[FormaFolding]=arena_new(0)
+  var input=CL_NONE
+  var combined=CL_NONE
+  if app and parsed:
+    input=designs.len
+    if not designs.push(cl_params_source_design()): return 0
+  if merged:
+    combined=designs.len
+    if not designs.push(cl_params_source_design()): return 0
+  if not cl_design_prepare(edit state:, generation: 0, designs:, parsed: input, merged: combined, has_params: params): return 0
+  if state.phase==1:
+    if not complete:
+      if state.merged==CL_NONE: return 2
+      return 1
+    if success:
+      if not folds.push(FormaFolding(design: state.merged, tokens: 0, icons: 0, tuples: 0, warnings: 0, fallbacks: 0, dials: 0)): return 0
+    if not cl_design_motion(edit state:, generation: 0, folds:, result: cl_params_present(success)): return 0
+  else if complete: return 0
+  if cl_design_reuse(state:, generation: 0)!=CL_NONE: return 4
+  return 3
+
+// Preorder triples hold parent occurrence, scope and site presence.
+// A template publishes its own text after the sites in its holes.
+@export_abi
+pub fn cl_motion_order(tree: Slice[u32], edit order: Slice[u32]) -> u32:
+  facets fuel
+  if tree.len%3!=0: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var current=CL_NONE
+  var n: u32=0
+  let count=tree.len/3
+  let limit=count+1
+  for i in 0..<limit:
+    var parent=CL_NONE
+    if i<count: parent=tree[3*i]
+    while current!=parent:
+      if current==CL_NONE: return CL_NONE
+      let scope=tree[3*current+1]
+      let found=cl_occ_find(rows: visits, generation: 0, scope:, id: current)
+      if found==CL_NONE: return CL_NONE
+      let row=visits.at(found)
+      if tree[3*current+2]==1:
+        if n==order.len: return CL_NONE
+        order[n]=row.node
+        n=n+1
+      current=row.parent
+    if i==count: break
+    let scope=tree[3*i+1]
+    if scope==CL_NONE or tree[3*i+2]>1: return CL_NONE
+    current=cl_occ_add(edit rows: visits, generation: 0, node: i, parent:, scope:)
+    if current==CL_NONE: return CL_NONE
+  return n

@@ -1,0 +1,81 @@
+from "layout_rows.lsrk" import GsNode, GsRowPlan, GsHolePath
+
+fn gs_before(a, b: GsHolePath, tags: Slice[u32]) -> bool:
+	for i in 0..<a.size:
+		if i>=b.size: return false
+		let x=tags[a.start+i]
+		let y=tags[b.start+i]
+		if x!=y: return x<y
+	if a.size!=b.size: return true
+	return a.ordinal<b.ordinal
+
+fn gs_down(edit holes: Slice[GsHolePath], tags: Slice[u32], base, root, n: u32) -> bool:
+	requires base<=holes.len and n<=holes.len-base
+	var p=root
+	for depth in 0..<32:
+		if p>=n/2: break
+		var c=p*2+1
+		if c+1<n:
+			if gs_before(a: holes[base+c], b: holes[base+c+1], tags:): c+=1
+		let a=holes[base+p]
+		let b=holes[base+c]
+		if not gs_before(a:, b:, tags:): break
+		holes[base+p]=b
+		holes[base+c]=a
+		p=c
+	return true
+
+fn gs_order_paths(edit holes: Slice[GsHolePath], tags: Slice[u32], base, n: u32) -> bool:
+	requires base<=holes.len and n<=holes.len-base
+	for i in 0..<n/2:
+		let built=gs_down(edit holes:, tags:, base:, root: n/2-i-1, n:)
+	for i in 1..<n:
+		let end=base+(n-i)
+		let h=holes[base]
+		holes[base]=holes[end]
+		holes[end]=h
+		let moved=gs_down(edit holes:, tags:, base:, root: 0, n: n-i)
+	return true
+
+// Validate every node before publishing a row. Leave trailing, misplaced
+// holes unconsumed so the caller can deliver an earlier typed row failure.
+@export_abi
+pub fn gs_layout(nodes: Slice[GsNode], paths: Slice[u32], prefab: bool, tags: Slice[u32], edit holes: Slice[GsHolePath], edit rows: Slice[GsRowPlan]) -> u32:
+	facets fuel
+	var roots: u32=0
+	var at: u32=0
+	for i in 0..<nodes.len:
+		let node=nodes[i]
+		if node.parent==4294967295:
+			roots+=1
+		else:
+			if node.parent>=i: return 1
+		if node.first!=at or node.count>rows.len-at: return 1
+		at+=node.count
+	if at!=rows.len: return 2
+	for i in 0..<paths.len:
+		if paths[i]>=nodes.len: return 2
+		if i>0 and paths[i-1]>=paths[i]: return 2
+	if prefab and roots!=1: return 3
+	if prefab and paths.len>0:
+		if paths[0]==0: return 3
+	for i in 0..<holes.len:
+		let h=holes[i]
+		if h.start>tags.len: return 4
+		if h.size>tags.len-h.start: return 4
+	var next: u32=0
+	for i in 0..<nodes.len:
+		let node=nodes[i]
+		for j in 0..<node.count:
+			let r=node.first+j
+			let base=next
+			while next<holes.len:
+				var h=holes[next]
+				if h.row!=r: break
+				h.ordinal=next-base
+				holes[next]=h
+				next+=1
+			if next>base:
+				let ordered=gs_order_paths(edit holes:, tags:, base:, n: next-base)
+			rows[r]=GsRowPlan(node: i, begin: base, end: next)
+	return 0

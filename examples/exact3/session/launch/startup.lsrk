@@ -1,0 +1,157 @@
+from "../types.lsrk" import SesRequest, SesCompletion, SesAppPlan, SesBegun
+
+// A frame is private to one prepared launch. The app, suite, data, plan,
+// map and error slots belong to distinct registries. Zero is absent.
+pub record SesLaunchFrame:
+	request: SesRequest
+	plan: SesAppPlan
+	mode: u32
+	suite: u32
+	data: u32
+	link: u32
+	error: u32
+
+fn ses_launch_frame(session, epoch: u64, app, op, mode, suite, data, link: u32) -> SesLaunchFrame:
+	let request=SesRequest(session:,epoch:,serial:1,op:,resource:app,payload:0,capacity:0)
+	let plan=SesAppPlan(tag:0,plan:0,source_map:0)
+	return SesLaunchFrame(request:,plan:,mode:,suite:,data:,link:,error:0)
+
+// Select the app-specific startup before compiling. A fixed process
+// launcher bypasses selection, including in development with explicit data.
+@export_abi
+pub fn ses_start_app_verifying(session, epoch: u64, app, link: u32) -> SesLaunchFrame:
+	return ses_launch_frame(session:,epoch:,app:,op:1,mode:0,suite:0,data:0,link:)
+
+@export_abi
+pub fn ses_start_app(session, epoch: u64, app, link: u32) -> SesLaunchFrame:
+	return ses_start_app_verifying(session:,epoch:,app:,link:)
+
+fn ses_launch_compile(mode: u32) -> u32:
+	if mode==2: return 4
+	return 3
+
+@export_abi
+pub fn ses_start_chosen(session, epoch: u64, app, mode, suite, data, link: u32) -> SesLaunchFrame:
+	var op=ses_launch_compile(mode)
+	if suite!=0: op=2
+	var f=ses_launch_frame(session:,epoch:,app:,op:,mode:,suite:,data:,link:)
+	if mode>2 or app==0: f.request.op=0
+	return f
+
+@export_abi
+pub fn ses_start_app_with_data(session, epoch: u64, app, data, link: u32) -> SesLaunchFrame:
+	return ses_start_chosen(session:,epoch:,app:,mode:0,suite:0,data:,link:)
+
+@export_abi
+pub fn ses_app_calls(count: u64) -> bool:
+	return count!=0
+
+// The prepare and process phases have separate epochs. A prepared plan
+// changes hands exactly once at 7. Collection startup takes ready at 10.
+@export_abi
+pub fn ses_start_process(session, epoch: u64, begun: SesBegun, plan: SesAppPlan, origin: u32) -> SesLaunchFrame:
+	var f=ses_launch_frame(session:,epoch:,app:begun.app,op:11,mode:begun.mode,suite:0,data:0,link:origin)
+	f.plan=plan
+	if plan.tag==1:
+		f.request.op=10
+		if origin==0: f.request.op=22
+	if plan.tag>1 or plan.plan==0 or begun.app==0 or begun.mode>2 or (plan.tag==0 and plan.source_map==0):
+		f.request.op=0
+	return f
+
+// Status 1 is a refused operation, with the diagnostic in payload.
+// Only the exact lower-collection-port diagnostic permits the second compile.
+@export_abi
+pub fn ses_launch_compile_status(id: Slice[u8]) -> u32:
+	if id.len==21 and id.eq_at(0,b"lower-collection-port"): return 2
+	return 1
+
+fn ses_launch_prepared(edit f: SesLaunchFrame, c: SesCompletion, op: u32) -> u32:
+	if (op==3 or op==4) and c.status==2:
+		if f.link==0: return 8
+		f.request.payload=f.data
+		return 5
+	if c.status!=0:
+		f.error=c.payload
+		return 9
+	if op==1: return ses_launch_compile(f.mode)
+	if op==6: return 7
+	if op==2 and c.resource==0: return ses_launch_compile(f.mode)
+	if c.resource==0: return 0
+	if op==5:
+		f.plan=SesAppPlan(tag:1,plan:c.resource,source_map:0)
+		return 7
+	if c.payload==0: return 0
+	f.plan=SesAppPlan(tag:0,plan:c.resource,source_map:c.payload)
+	if op!=2 and f.suite!=0: return 6
+	return 7
+
+fn ses_launch_process_next(edit f: SesLaunchFrame, c: SesCompletion, op: u32) -> u32:
+	// Process launch failure belongs to the lazy carrier. A dropped
+	// readiness receiver does not undo creation of the engine.
+	if op==18: return 19
+	if op==19: return 20
+	if c.status!=0:
+		f.error=c.payload
+		return 21
+	if op==11: return 12
+	if op==12: return 13
+	if op==13: return 14
+	if op==14:
+		if c.payload==0: return 19
+		return 15
+	if op==15:
+		if c.payload==0: return 18
+		return 16
+	if op==16:
+		if c.payload==0: return 17
+		return 18
+	return 19
+
+// No writes on a stale completion, duplicate, malformed plan or terminal
+// handoff. The working copy is committed only after validation.
+@export_abi
+pub fn ses_launch_resume(edit frame: SesLaunchFrame, c: SesCompletion) -> bool:
+	let q=frame.request
+	if c.session!=q.session or c.epoch!=q.epoch or c.serial!=q.serial or c.count>q.capacity: return false
+	if q.serial==18446744073709551615: return false
+	var f=frame
+	var next:u32=0
+	f.request.payload=0
+	if q.op>=1 and q.op<=6:
+		next=ses_launch_prepared(edit f:,c:,op:q.op)
+	if q.op>=11 and q.op<=19:
+		next=ses_launch_process_next(edit f:,c:,op:q.op)
+	if next==0: return false
+	f.request.op=next
+	f.request.serial=q.serial+1
+	frame=f
+	return true
+
+// Operations 2 and 6 borrow the suite exclusively. The caller owns the
+// foreign objects and must complete any clone before the next request.
+// 1 compile, 2 borrow the published pair, 3 publish, 4 keep an earlier
+// publication. A rejected operation edits neither the frame nor the pair.
+@export_abi
+pub fn ses_launch_suite(edit frame: SesLaunchFrame, edit saved: SesAppPlan) -> u32:
+	requires frame.suite!=0
+	let q=frame.request
+	if q.op!=2 and q.op!=6: return 0
+	if saved.tag!=0 or (saved.plan==0)!=(saved.source_map==0): return 0
+	var c=SesCompletion(session:q.session,epoch:q.epoch,serial:q.serial,status:0,resource:0,payload:0,count:0)
+	var next=saved
+	var action:u32=1
+	if q.op==2 and saved.plan!=0:
+		c.resource=saved.plan
+		c.payload=saved.source_map
+		action=2
+	if q.op==6:
+		let plan=frame.plan
+		if plan.tag!=0 or plan.plan==0 or plan.source_map==0: return 0
+		action=4
+		if saved.plan==0:
+			next=plan
+			action=3
+	if not ses_launch_resume(edit frame:,c:): return 0
+	saved=next
+	return action

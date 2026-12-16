@@ -1,0 +1,51 @@
+// The two walks prune at literal tabs. Only single_tab gives a computed
+// role the benefit of the doubt. Search still descends through that box.
+fn cl_warnings_single_tab(w: Slice[u32], t: Slice[u8], root: u32, edit d: Slice[u8], edit r: Slice[u32]) -> u32:
+  facets fuel
+  var tabs: u32=0
+  var controls=false
+  var i=root+12
+  while i<w[root+1]:
+    if w[i]>=20:
+      i=w[i+1]
+      continue
+    if w[i]==1:
+      if cl_wn_computed(w:, t:, i:, key:b"role"): return 0
+      if cl_wn_lit(w:, t:, i:, key:b"role", val:b"tab"):
+        tabs+=1
+        if cl_wn_has(w:, t:, i:, key:b"aria-controls"): controls=true
+        i=w[i+1]
+        continue
+    else if w[i]!=15: return 0
+    i+=12
+  if controls and tabs<2:
+    return cl_wn_emit(w:, i:root, id:b"lower-single-tab", msg:b"this tab bar has 1 tab: a tab bar is for moving between two or more sections, and one tab is a bar that does nothing. For a single screen, drop the `role=\"tablist\"` and the `tabpanel` around the routes, so the routes are the navigation root's children (one stack); add the other tabs if the app has them (docs/contract-for-agents.md, \"Tabs and stacks\")", edit d:, edit r:, count:0)
+  return 0
+
+fn cl_warnings_search_tab(w: Slice[u32], t: Slice[u8], root: u32, edit d: Slice[u8], edit r: Slice[u32]) -> u32:
+  facets fuel
+  var first: u32=0
+  var second: u32=0
+  var last: u32=0
+  var i=root+12
+  while i<w[root+1]:
+    if w[i]>=20:
+      i=w[i+1]
+      continue
+    if w[i]==1:
+      if cl_wn_lit(w:, t:, i:, key:b"role", val:b"tab"):
+        last=i
+        let x=cl_wn_get(w:, t:, i:, key:b"rel")
+        if w[x]==30 and sc_rel_has(rel:t.tail(w[x+3]).take(w[x+4]), token:b"search"):
+          if first==0: first=i
+          else if second==0: second=i
+        i=w[i+1]
+        continue
+    else if w[i]!=15: return 0
+    i+=12
+  var count: u32=0
+  if second!=0:
+    count=cl_wn_emit(w:, i:second, id:b"lower-search-tab-second", msg:b"this tablist already has a search tab (the first tab with `rel=\"search\"`); this one is an ordinary tab on every host. Drop its `rel`, or move the word to the tab that is the app's search", edit d:, edit r:, count:)
+  if first!=0 and first!=last:
+    count=cl_wn_emit(w:, i:first, id:b"lower-search-tab-last", msg:b"write the search tab last: iOS 26 draws it at the trailing end of the tab bar, and the hosts that keep the written order (the web, the Mac's sidebar, Android) then agree with it", edit d:, edit r:, count:)
+  return count

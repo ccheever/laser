@@ -1,0 +1,8 @@
+pub fn test_cli_v_invalid_frames() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	if cli_frame_note(name: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_frame_note(name: b"partition", edit dst: dst.as_mut_slice())!=-1: return false
+	if cli_frame_command(name: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_frame_command(name: b"reload", edit dst: dst.as_mut_slice())!=-1: return false
+	return true

@@ -1,5 +1,6 @@
 crc	castagnoli: false	castagnoli: true
 png	size>chunk.len-12	size>=chunk.len-12
+png	size>chunk.len-12: return 0x300000000	size>chunk.len-11: return 0x300000000
 png	chunk[4]<=90	chunk[4]<65
 png	p==8 and not	p!=8 and not
 png	0x500000000	0x400000000
@@ -18,6 +19,7 @@ writer	request!=state[4]	request==state[4]
 apple	text or size==0	text and size==0
 code	index==11	index==10
 buffer	not input and size!=0	not input and size==0
+tracker	rows[node+5]=rows[slot+5]	rows[node+5]=rows[node+5]
 tracker	expiry<=time	expiry<time
 tracker	rows[at+4]=as_u32(time&0xffffffff)	rows[at+4]=0
 tracker	rows[3]-=1	rows[3]-=0

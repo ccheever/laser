@@ -33,8 +33,29 @@ impl Model<Fixture> {
         owner: u64,
         kind: u32,
     ) -> String {
+        self.execute(mode, data, app, press, ns, generation, owner, kind, None)
+    }
+    fn execute(
+        &mut self,
+        mode: u32,
+        data: &str,
+        app: u32,
+        press: u32,
+        ns: u64,
+        generation: u64,
+        owner: u64,
+        kind: u32,
+        image: Option<&Command>,
+    ) -> String {
         loop {
-            let mut scratch = vec![0; self.live.len()];
+            let mut scratch = Rows::new();
+            if let Some(command) = image {
+                scratch.resize(self.live[0] as usize, 0);
+                scratch.commands(37, std::slice::from_ref(command));
+                scratch[0] = scratch.len() as u64;
+            }
+            let size = scratch.len().max(self.live.len());
+            scratch.resize(size, 0);
             let mut dst = vec![0; self.live.len()];
             let code = {
                 #[cfg(test)]
@@ -80,10 +101,10 @@ impl Model<Fixture> {
                 continue;
             }
             assert_eq!(code >> 32, 0, "session mode {mode} {data}");
-            if mode == 8 {
-                // Consume returns the typed K snapshot even if its counters
-                // no longer admit a round trip through the public parser.
-                *self.live = scratch;
+            if mode == 8 || mode == 0 {
+                // Consume and history return typed rows even when a saved
+                // image no longer passes the external checkpoint parser.
+                self.live = scratch;
             }
             dst.truncate(code as u32 as usize);
             return String::from_utf8(dst).unwrap();
@@ -135,7 +156,11 @@ impl Model<Fixture> {
 }
 impl DoorSubject for Model<Fixture> {
     fn step(&mut self, c: Command) -> Response {
-        let snapshots = self.invoke(2, &c.to_text(), 0, 0, 0, 0, 0, 0);
+        let snapshots = if matches!(c, Command::RestoreFrom(_)) {
+            self.execute(14, "", 0, 0, 0, 0, 0, 0, Some(&c))
+        } else {
+            self.invoke(2, &c.to_text(), 0, 0, 0, 0, 0, 0)
+        };
         let r = self.live.current();
         let mut obs = snapshots.trim_end().rsplit("\n\n");
         let last = observation(obs.next().unwrap());
@@ -160,7 +185,9 @@ impl DoorSubject for Model<Fixture> {
         }
     }
     fn records(&self) -> Vec<Record> {
-        parse_trace(&self.query(0, 0)).unwrap()
+        let mut view = self.clone();
+        view.invoke(0, "", 0, 0, 0, 0, 0, 0);
+        view.live.get_records(34)
     }
     fn observe(&self) -> Observation {
         observation(&self.query(11, 0))

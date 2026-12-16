@@ -7,8 +7,8 @@ https://xn--bcher-kva.example	Some("https://xn--bcher-kva.example")	Some("https:
 https://xn--	None	None
 https://xn--a.example	None	None
 https://a..example	None	None
-https://مثال.example	Some("https://xn--mgbh0fb.example")	None
-https://हिन्दी.example	Some("https://xn--j2bd4cyah0f.example")	None
+https://مثال.example	Some("https://xn--mgbh0fb.example")	Some("https://xn--mgbh0fb.example")
+https://हिन्दी.example	Some("https://xn--j2bd4cyah0f.example")	Some("https://xn--j2bd4cyah0f.example")
 https://한글.example	Some("https://xn--bj0bj06e.example")	Some("https://xn--bj0bj06e.example")
 https://ä.example	Some("https://xn--4ca.example")	Some("https://xn--4ca.example")
 https://Übung.example	Some("https://xn--bung-zra.example")	Some("https://xn--bung-zra.example")

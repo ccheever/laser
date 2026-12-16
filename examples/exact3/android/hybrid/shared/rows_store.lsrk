@@ -1,0 +1,97 @@
+// The directory holds a count and (key, cumulative end) pairs.
+// The body packs variable-width values in key order. Empty values
+// have a directory entry, so lookup distinguishes them from misses.
+pub record AhNodeRows:
+	count: u32
+	used: u32
+
+pub record AhNodeRange:
+	rank: u32
+	first: u32
+	after: u32
+	found: bool
+
+pub fn ah_rows_create(edit dir: Slice[u32]) -> AhNodeRows:
+	requires dir.len>0
+	dir[0]=0
+	return AhNodeRows(count:0,used:0)
+
+pub fn ah_rows_find(s: AhNodeRows,dir: Slice[u32],id: u32) -> AhNodeRange:
+	facets fuel
+	requires dir.len>0
+	requires s.count<dir.len
+	if s.count>(dir.len-1)/2: return AhNodeRange(rank:0,first:0,after:0,found:false)
+	var lo: u32=0
+	var hi=s.count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if dir[1+2*mid]<id: lo=mid+1
+		else: hi=mid
+	var first: u32=0
+	if lo!=0: first=dir[2*lo]
+	let hit=lo<s.count and dir[1+2*lo]==id
+	var end=first
+	if hit: end=dir[2+2*lo]
+	return AhNodeRange(rank:lo,first:,after:end,found:hit)
+
+pub fn ah_rows_need(count,remaining,n: u32) -> u64:
+	if n>0xffffffff-remaining or count>0x7fffffff: return 0xffffffffffffffff
+	return (as_u64(1+2*count)<<32)|as_u64(remaining+n)
+
+pub fn ah_rows_fits(lengths: u64,directory,words: u32) -> bool:
+	return lengths!=0xffffffffffffffff and as_u32(lengths>>32)<=directory and as_u32(lengths)<=words
+
+// Report both required lengths on a short loan, all ones on
+// overflow. Failure never changes either bank.
+pub fn ah_rows_edit(edit s: AhNodeRows,edit dir: Slice[u32],edit data: Slice[u32],id: u32,src: Slice[u32],erase: bool) -> u64:
+	facets fuel
+	requires dir.len>0
+	requires s.count<dir.len
+	requires s.used<=data.len
+	if s.count>(dir.len-1)/2: return 0xffffffffffffffff
+	let r=ah_rows_find(s:,dir:,id:)
+	if erase and not r.found: return 0
+	if r.after<r.first or r.after>s.used: return 0xffffffffffffffff
+	var count=s.count
+	var n=src.len
+	if erase:
+		count-=1
+		n=0
+	else if not r.found: count+=1
+	let remaining=s.used-(r.after-r.first)
+	let lengths=ah_rows_need(count:,remaining:,n:)
+	if not ah_rows_fits(lengths:,directory:dir.len,words:data.len): return lengths
+	let size=as_u32(lengths)
+	let end=r.first+n
+	if end>r.after:
+		var i=s.used
+		while i>r.after:
+			i-=1
+			data[end+(i-r.after)]=data[i]
+	else if end<r.after:
+		for i in r.after..<s.used: data[end+(i-r.after)]=data[i]
+	for i in 0..<n: data[r.first+i]=src[i]
+	if erase:
+		for i in r.rank..<count: dir[1+2*i]=dir[3+2*i]
+	else:
+		if not r.found:
+			var j=s.count
+			while j>r.rank:
+				dir[1+2*j]=dir[2*j-1]
+				j-=1
+		dir[1+2*r.rank]=id
+	if not r.found:
+		var j=s.count
+		while j>r.rank:
+			dir[2+2*j]=end+(dir[2*j]-r.after)
+			j-=1
+	else:
+		for i in r.rank+1..<s.count:
+			var slot=i
+			if erase: slot-=1
+			dir[2+2*slot]=end+(dir[2+2*i]-r.after)
+	if not erase: dir[2+2*r.rank]=end
+	s.count=count
+	s.used=size
+	dir[0]=count
+	return 0

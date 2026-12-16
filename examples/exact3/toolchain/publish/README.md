@@ -44,8 +44,9 @@ exercise the application through the [scratch adapter](oracle/publish_overlay.py
 
 Rust supplies allocation, argument conversion, JSON decoding, cross-platform
 coverage checks, locks, keys, external processes, ledger storage and file operations.
-No K call retains a loan. The [ledger](coverage.csv) records partial
-ownership per file. The binary and library use the same instrumented
+No K call retains a native pointer. The [ledger](coverage.csv) marks
+src/origin.rs complete at rung 2. The other production files remain
+partial. The binary and library use the same instrumented
 archive in scratch. No shipping package or test source is changed.
 
 ## Evidence
@@ -70,8 +71,8 @@ signer state. A malformed receipt returns 2. An absent or regressed
 signer, a changed identity or conflicting equal-sequence hash returns 3.
 An advanced floor returns 0, which requires a new backup. An unchanged
 floor returns 1 only when the signed bytes also match. Bad host loans
-return 255. The adapter retains process execution and durable receipt
-publication.
+return 255. The host runs the process. K orders both receipt installs
+and directory sync.
 
 ## Unix publication stage
 
@@ -127,7 +128,32 @@ Use a fresh job for each check.
 After a successful backup process, `xtc_backup_ack` rejects truncation,
 an oversized response and invalid UTF-8 anywhere in the output. It
 matches a whole line after trimming Unicode whitespace at both ends.
-The host drains excess output and waits for the process. Its existing
-rename and directory sync publish the receipts. The comparison includes
+The host drains excess output and waits for the process.
+After acknowledgement, xtc_receipt_install requests private staging,
+persistence and directory sync before observing completion. The comparison includes
 the exact prefix observed, both receipt encodings, line endings, invalid
 bytes following an otherwise good line and 65,535 to 65,537 output bytes.
+
+## Shared state and callbacks
+
+The [shared interfaces](../EXPORTS.md) describe each field and its
+lifetime. The following operations are linked in the scratch publisher.
+
+* `xtc_signer_load` and `xtc_signer_name` sequence acquisition and
+  check the public key. The signing object stays in Rust.
+* `xtc_publish_lookup` scans authenticated ledger rows newest first.
+  `xtc_publish_frame` appends a signed head and one newline.
+  `xtc_publish_durable` requires successful staging and sync, or three
+  successful syncs in recovery, before head exposure.
+* `xtc_trust_step` keeps the old floor and signed bytes together until
+  sync succeeds. The signature operations still use ring.
+* `xtc_publish_held` compares the full observed size and reads only
+  a candidate of the right size. `xtc_publish_staged` orders observation
+  and rename. Only a successful replacement can print a notice.
+* The record and page drivers select current or stored bytes, then
+  install the immutable pages before switching the catalog head.
+
+The controlled comparisons use scripted signing and file completions.
+The 16 live Unix pairs separately exercise the publication stage.
+The three stage bindings each have both omission and substituted-answer
+controls. These checks do not fill missing calls in the original suite.

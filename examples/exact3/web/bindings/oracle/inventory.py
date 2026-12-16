@@ -26,4 +26,4 @@ def audit(body):
     duplicates=sorted(n for n,k in names.items() if k>1)
     if duplicates: raise ValueError('duplicates '+repr(duplicates))
     return dict(base=snapshots,declarations=len(names),duplicates=duplicates,
-                fields_sha256=hashlib.sha256(Path('vendor/base/006/fields.lsrk').read_bytes()).hexdigest())
+                fields_sha256=hashlib.sha256(Path('vendor/base/007/fields.lsrk').read_bytes()).hexdigest())

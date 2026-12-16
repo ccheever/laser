@@ -42,7 +42,9 @@ fn migration_driver(
     let mut data = Vec::new();
     let mut policy = None;
     let mut session = None;
-    let mut files = Vec::new();
+    let mut files = k::xcli_files_begin().unwrap();
+    let mut names = Vec::new();
+    let mut ends = Vec::new();
     let mut listed = 0;
     let mut cut = false;
     let mut reply = 0;
@@ -89,10 +91,15 @@ fn migration_driver(
                 let p = policy.as_ref().unwrap();
                 match p.list_contract_files(None, usize::MAX, st[6] as usize, usize::MAX) {
                     Ok((_, paths, truncated)) => {
-                        listed = paths.len().try_into().unwrap();
-                        cut = truncated;
-                        files = paths;
                         file = "";
+                        cut = truncated;
+                        ends.resize(paths.len(),0);
+                        for path in paths {
+                            while !k::xcli_files_push(&mut files, &mut ends, &mut names, path.as_bytes()).unwrap() {
+                                names.resize((names.len()*2).max(256),0);
+                            }
+                        }
+                        listed = files.count;
                         session = Some(contract::CompileSession::with_workspace_policy(p.clone()));
                     }
                     Err(e) => {
@@ -102,7 +109,9 @@ fn migration_driver(
                 }
             }
             4 => {
-                file = &files[st[2] as usize];
+                let span = k::xcli_files_select(files, &ends, st[2]).unwrap();
+                assert!(span.found);
+                file = std::str::from_utf8(&names[span.first as usize..span.end as usize]).unwrap();
                 let p = policy.as_ref().unwrap();
                 match p.read_relative_file(file, p.max_file_bytes()) {
                     Ok((full, _, text)) => {

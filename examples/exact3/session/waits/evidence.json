@@ -1,7 +1,7 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "environment": {
@@ -18,7 +18,7 @@
     "rustc --version"
   ],
   "rung1": {
-    "library": "1543/2476 CheckIr sites approved by Lean, 933 residual",
+    "library": "1568/2524 CheckIr sites approved by Lean, 956 residual",
     "commands": [
       "$LASER build $OUT_DIR/waits.lsrk --release --lean --emit-abi $OUT_DIR --static-lib $OUT_DIR/libwaits.a"
     ]
@@ -26,8 +26,8 @@
   "rung2": {
     "portable": {
       "lean": {
-        "approved": 3762,
-        "residual": 935
+        "approved": 3853,
+        "residual": 972
       },
       "tests": {
         "arms": [
@@ -35,13 +35,21 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 143,
+        "passed": 149,
         "failed": 0,
         "fuel_exhausted": 0,
-        "wasm32": 143
+        "test_report_version": 2,
+        "entry_errors": 0,
+        "wasm32": 149,
+        "entry": {
+          "path": "suite.lsrk",
+          "status": "complete",
+          "tests": 149
+        },
+        "ios_argv_checks": 4
       },
       "dependencies": {
-        "ce": "2444/3999 CheckIr sites approved by Lean, 1555 residual",
+        "ce": "2445/3999 CheckIr sites approved by Lean, 1554 residual",
         "redirect": "3624/4215 CheckIr sites approved by Lean, 591 residual",
         "plan": "1359/2016 CheckIr sites approved by Lean, 657 residual"
       },
@@ -52,7 +60,9 @@
         "$LASER verify $OUT_DIR/suite.lsrk --lean --json",
         "$LASER test $OUT_DIR/suite.lsrk --json",
         "$LASER build $OUT_DIR/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $OUT_DIR/suite.wasm",
-        "node oracle/wasm.js $OUT_DIR/suite.wasm 143"
+        "node oracle/wasm.js $OUT_DIR/suite.wasm 149",
+        "$LASER build repro/ios.lsrk --release --lean --target=wasm32 -o $OUT_DIR/ios.wasm",
+        "node oracle/ios.js $OUT_DIR/ios.wasm"
       ]
     },
     "native": {
@@ -65,6 +75,16 @@
         "evaluate": 5,
         "revisions": 18
       },
+      "file_refusals": [
+        "No such file or directory (os error 2)",
+        "stream did not contain valid UTF-8",
+        "stream did not contain valid UTF-8",
+        "stream did not contain valid UTF-8",
+        "stream did not contain valid UTF-8",
+        "give one Contract expression",
+        "1:11 [syntax-expected-name] expected a name, found `??`",
+        "reserved observation name `sessionWaitObservation2`; rename it"
+      ],
       "skips_refused": [
         "compile",
         "compile_checked",
@@ -73,6 +93,7 @@
         "presented",
         "evaluate",
         "paths",
+        "paths_table",
         "observed"
       ],
       "rust_substitutions_refused": {
@@ -80,11 +101,51 @@
           "ses_wait_read": {
             "normal": 19,
             "substitution": 1
+          },
+          "ses_wait_source": {
+            "normal": 19,
+            "substitution": 1
+          },
+          "ses_wait_prepare": {
+            "normal": 19,
+            "substitution": 1
+          },
+          "ses_wait_augment": {
+            "normal": 34,
+            "substitution": 2
+          },
+          "ses_wait_resolve": {
+            "normal": 16,
+            "substitution": 1
+          },
+          "ses_wait_freeze": {
+            "normal": 14,
+            "substitution": 1
           }
         },
         "compile_checked": {
           "ses_wait_read": {
             "normal": 19,
+            "substitution": 0
+          },
+          "ses_wait_source": {
+            "normal": 19,
+            "substitution": 0
+          },
+          "ses_wait_prepare": {
+            "normal": 19,
+            "substitution": 0
+          },
+          "ses_wait_augment": {
+            "normal": 34,
+            "substitution": 0
+          },
+          "ses_wait_resolve": {
+            "normal": 16,
+            "substitution": 0
+          },
+          "ses_wait_freeze": {
+            "normal": 14,
             "substitution": 0
           }
         },
@@ -115,6 +176,12 @@
         "paths": {
           "ses_wait_paths": {
             "normal": 40,
+            "substitution": 15
+          }
+        },
+        "paths_table": {
+          "ses_wait_paths": {
+            "normal": 40,
             "substitution": 0
           }
         },
@@ -127,6 +194,16 @@
         "paths,observed": {
           "ses_wait_paths": {
             "normal": 40,
+            "substitution": 15
+          },
+          "ses_observed": {
+            "normal": 27,
+            "substitution": 0
+          }
+        },
+        "paths,paths_table,observed": {
+          "ses_wait_paths": {
+            "normal": 40,
             "substitution": 0
           },
           "ses_observed": {
@@ -136,7 +213,7 @@
         }
       },
       "dependencies": {
-        "ce": "2444/3999 CheckIr sites approved by Lean, 1555 residual",
+        "ce": "2445/3999 CheckIr sites approved by Lean, 1554 residual",
         "redirect": "3624/4215 CheckIr sites approved by Lean, 591 residual",
         "plan": "1359/2016 CheckIr sites approved by Lean, 657 residual"
       },
@@ -145,7 +222,9 @@
         "utf8": 1000000,
         "typed": 1000000,
         "table_checks": 1000000,
-        "bytecode": 1000000
+        "bytecode": 1000006,
+        "augment": 1000000,
+        "source": 1000000
       },
       "generated_waits": {
         "damaged_inputs": 19867,
@@ -188,12 +267,14 @@
         "cd $RUST_TREE && cargo build --offline --locked -p exact-session --message-format=json",
         "cd $RUST_TREE && rustc @$OUT_DIR/original.flags",
         "cd $RUST_TREE && WAIT_IMAGES=$OUT_DIR/original.images $OUT_DIR/original",
+        "cd $RUST_TREE && WAIT_FILES=1 $OUT_DIR/original",
         "rustc @$OUT_DIR/generated.flags",
         "$OUT_DIR/generated",
         "cd $RUST_TREE && WAIT_TRIALS=1000000 $OUT_DIR/original",
         "cd $OUT_DIR/workspace && cargo build --offline --locked -p exact-session --message-format=json",
         "cd $OUT_DIR/workspace && rustc @$OUT_DIR/adapter.flags",
         "cd $OUT_DIR/workspace && WAIT_IMAGES=$OUT_DIR/adapter.images $OUT_DIR/adapter",
+        "cd $OUT_DIR/workspace && WAIT_FILES=1 $OUT_DIR/adapter",
         "cd $OUT_DIR/workspace && WAIT_GENERATE=1 $OUT_DIR/adapter",
         "cd $OUT_DIR/workspace && rustc @$OUT_DIR/skipped.flags",
         "cd $OUT_DIR/workspace && $OUT_DIR/skipped",
@@ -204,6 +285,7 @@
         "cd $OUT_DIR/workspace && SKIP_WAIT=presented $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && SKIP_WAIT=evaluate $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && SKIP_WAIT=paths $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && SKIP_WAIT=paths_table $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && SKIP_WAIT=observed $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && RUST_WAIT=compile $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && RUST_WAIT=compile_checked $OUT_DIR/skipped",
@@ -212,8 +294,10 @@
         "cd $OUT_DIR/workspace && RUST_WAIT=presented $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && RUST_WAIT=evaluate $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && RUST_WAIT=paths $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && RUST_WAIT=paths_table $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && RUST_WAIT=observed $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && RUST_WAIT=paths,observed $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && RUST_WAIT=paths,paths_table,observed $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && WAIT_TRIALS=1000000 $OUT_DIR/adapter"
       ]
     },
@@ -221,23 +305,28 @@
       "files": {
         "compile.lsrk": {
           "seeded": 40,
-          "refused": 40
+          "refused": 40,
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
         },
         "condition.lsrk": {
           "seeded": 40,
-          "refused": 40
+          "refused": 40,
+          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
         },
         "observed.lsrk": {
           "seeded": 96,
-          "refused": 95
+          "refused": 95,
+          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
         },
         "schedule.lsrk": {
           "seeded": 77,
-          "refused": 76
+          "refused": 76,
+          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
         },
         "snapshot.lsrk": {
           "seeded": 40,
-          "refused": 40
+          "refused": 40,
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
         }
       },
       "seed": 41,
@@ -257,13 +346,12 @@
         "M13",
         "M14"
       ],
+      "audit_compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "swept": [
+        "compile.lsrk"
+      ],
       "commands": [
-        "python3 oracle/audit.py",
-        "kmutate compile.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/mutations/compile.tsv",
-        "kmutate condition.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/mutations/condition.tsv",
-        "kmutate observed.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 96 --jobs 2 --out $OUT_DIR/mutations/observed.tsv",
-        "kmutate schedule.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 96 --jobs 2 --out $OUT_DIR/mutations/schedule.tsv",
-        "kmutate snapshot.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/mutations/snapshot.tsv"
+        "kmutate compile.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/mutations/compile.tsv"
       ]
     }
   },
@@ -561,7 +649,7 @@
       "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge": "the first badge must be selectable",
       "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call": "Absent { reason: Ambiguous }",
       "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes": "assertion `left == right` failed\nleft: \"4 tests, 0 failed\"\nright: \"3 tests, 0 failed\"\nfailures:",
-      "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine": "web token edit: \"kept\"\nweb CLI walk: 50 commands, 5.437s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\"",
+      "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine": "web token edit: \"kept\"\nweb CLI walk: 50 commands, 7.898s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\"",
       "verifying_accepts_a_concrete_launcher_in_an_arc": "called `Result::unwrap()` on an `Err` value: Refused { code: Missed, message: \"not within the bound; last seen: no node has test id module-failed\" }"
     },
     "stock_control": "oracle/stock.json",

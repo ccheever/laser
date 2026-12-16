@@ -1,41 +1,61 @@
 compiler	seed	file	line	class	was	became	result	source
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	clock.lsrk	11	1	op==0	true	refused	if op==0:
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	clock.lsrk	90	1	==	!=	refused	if k==39 or k==41 or k==48 or k==52 or k==53 or k==54: return a
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	clock.lsrk	170	1	==	!=	refused	if kind==4: v=4
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	clock.lsrk	335	1	==	!=	refused	if v==CL_NONE: return CL_NONE
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	50	1	s.len<15 or s[s.len-1]!=41	true	refused	if s.len<15 or s[s.len-1]!=41: return 0
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	57	1	comma!=0	true	refused	if comma!=0: return 0
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	106	1	or	and	refused	if cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word)):
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	colour.lsrk	106	1	cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word))	true	refused	if cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word)):
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	dispatch.lsrk	54	1	==	!=	refused	if op==26:
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	dispatch.lsrk	55	1	not cl_text(d)	true	refused	if not cl_text(d): return CL_NONE-1
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	dispatch.lsrk	57	1	==	!=	refused	if answer==CL_NONE or dst.len==0: return CL_NONE
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	dispatch.lsrk	77	1	op==12	false	refused	if op==12: return cl_lint_unused_with_views(d:, edit dst:)
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	hints.lsrk	3	1	and	or	refused	return s.len>=prefix.len and cl_same(a: s.take(prefix.len), b: prefix)
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	hints.lsrk	73	1	!=	==	refused	if table[i]!=0: continue
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	hints.lsrk	131	1	"cl_same(a: name, b: b""allowsPictureInPicturePlayback"")"	true	refused	"if cl_same(a: name, b: b""allowsPictureInPicturePlayback""):"
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	hints.lsrk	135	1	"cl_diagnostics_in(s: name, words: b""pointercancel\x00touchcancel\x00lostpointercapture\x00"")"	false	refused	"if cl_diagnostics_in(s: name, words: b""pointercancel\x00touchcancel\x00lostpointercapture\x00""):"
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	lint.lsrk	51	1	>	>=	refused	if count>frame.count+1:
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	lint.lsrk	61	1	not work.push(ClDiagnosticsArm(id: i, scope:, phase: 1, count:))	false	refused	if not work.push(ClDiagnosticsArm(id: i, scope:, phase: 1, count:)): return CL_NONE
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	lint.lsrk	112	1	true	false	refused	if cl_wl_kind(d:, i:)==61 and cl_wl_len(d:, i:)>0 and d[cl_wl_start(d:, i:)]==64 and cl_diagnostics_find(d:, root: i, kind: 64, name: a)!=0: return true
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	lint.lsrk	261	1	count==20	true	refused	if count==20: break
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	render.lsrk	12	1	site.token!=0	true	refused	if site.token!=0:
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	render.lsrk	17	1	==	!=	refused	if site.token==1:
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	render.lsrk	38	1	sites.len==1	true	refused	if sites.len==1:
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	render.lsrk	42	1	site.paint==2	false	refused	else if site.paint==2:
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	sites.lsrk	25	1	not	(removed)	refused	"if cl_wl_kind(d:, i: j)==14 and cl_diagnostics_find(d:, root: j, kind: 15, name: id)!=0 and not cl_wl_is(d:, i: id, s: b""_""): return true"
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	sites.lsrk	48	1	cl_wl_kind(d:, i: j)==45 and not cl_diagnostics_swatches(d:, id: j, first:, template: true, edit named:, edit colours:)	true	refused	if cl_wl_kind(d:, i: j)==45 and not cl_diagnostics_swatches(d:, id: j, first:, template: true, edit named:, edit colours:): return false
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	sites.lsrk	76	1	"role==0 or not cl_wl_in(d:, i: role, s: b""CanvasText|label|secondary-label|FieldText|Canvas|background|grouped-background|secondary-background|secondary-grouped-background|Field|separator|opaque-separator"")"	false	refused	"if role==0 or not cl_wl_in(d:, i: role, s: b""CanvasText|label|secondary-label|FieldText|Canvas|background|grouped-background|secondary-background|secondary-grouped-background|Field|separator|opaque-separator""): return true"
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	sites.lsrk	115	1	not accent.push(0)	false	refused	if not accent.push(0): return CL_NONE
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	style.lsrk	29	1	"cl_same(a:, b: b""gap"")"	false	refused	"if cl_same(a:, b: b""gap""): return cl_wl_one(s: b, words: b""row-gap|column-gap"", fold: false)"
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	style.lsrk	31	1	"cl_same(a:, b: b""flex-flow"")"	true	refused	"if cl_same(a:, b: b""flex-flow""): return cl_wl_one(s: b, words: b""flex-direction|flex-wrap"", fold: false)"
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	style.lsrk	71	1	true	false	refused	else if c==92: escaped=true
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	style.lsrk	124	1	c==34 or c==92	false	refused	"if c==34 or c==92: n=cl_put(edit dst:, pos: n, part: b""\x5c"")"
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	vocabulary.lsrk	5	1	"cl_same(a: name, b: b""page-break-before"") or cl_same(a: name, b: b""page-break-after"") or cl_same(a: name, b: b""page-break-inside"")"	false	refused	"if cl_same(a: name, b: b""page-break-before"") or cl_same(a: name, b: b""page-break-after"") or cl_same(a: name, b: b""page-break-inside""):"
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	vocabulary.lsrk	47	1	"cl_same(a: name, b: b""padding-x"")"	true	refused	"if cl_same(a: name, b: b""padding-x""):"
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	vocabulary.lsrk	67	1	"cl_same(a: name, b: b""inset-inline"")"	true	refused	"if cl_same(a: name, b: b""inset-inline""):"
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	vocabulary.lsrk	77	1	or	and	refused	"if cl_same(a: name, b: b""hatch"") or cl_same(a: name, b: b""hatchpath"") or cl_same(a: name, b: b""mesh"") or cl_same(a: name, b: b""meshgradient"") or cl_same(a: name, b: b""solidcolor""):"
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	warnings.lsrk	64	1	<	<=	refused	while i<stop:
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	warnings.lsrk	121	1	"not cl_wl_is(d:, i: bar, s: b""none"")"	false	refused	"if not cl_wl_is(d:, i: bar, s: b""none""):"
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	warnings.lsrk	172	1	keep and not seen.push(row)	true	refused	if keep and not seen.push(row): return CL_NONE
-335a4d4504eec71fe52b2eec6c4cfcbad0c7b039	2401	warnings.lsrk	187	1	op==17	true	refused	if op==17:
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	clock.lsrk	11	1	op==0	true	refused	if op==0:
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	clock.lsrk	83	1	x>=2	false	refused	if x>=2: return CL_DIAGNOSTICS_CONST
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	clock.lsrk	90	1	==	!=	refused	if k==39 or k==41 or k==48 or k==52 or k==53 or k==54: return a
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	clock.lsrk	170	1	==	!=	refused	if kind==4: v=4
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	clock.lsrk	287	1	state	true	refused	if state:
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	clock.lsrk	335	1	==	!=	refused	if v==CL_NONE: return CL_NONE
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	colour.lsrk	50	1	s.len<15 or s[s.len-1]!=41	true	refused	if s.len<15 or s[s.len-1]!=41: return 0
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	colour.lsrk	57	1	comma!=0	true	refused	if comma!=0: return 0
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	colour.lsrk	93	1	and	or	refused	if p.alpha<=0.0 or (p.tag==1 and f32_to_f64(f64_to_f32(p.alpha))<=0.0): return 0
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	colour.lsrk	106	1	or	and	refused	if cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word)):
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	colour.lsrk	106	1	cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word))	true	refused	if cl_same(a: spelling, b: word) or (cl_wl_x(d:, i: j)!=0 and cs_tree_case_eq(a: spelling, b: word)):
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	colour.lsrk	137	1	code==CL_NONE	false	refused	if code==CL_NONE: return false
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	dispatch.lsrk	54	1	==	!=	refused	if op==26:
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	dispatch.lsrk	55	1	not cl_text(d)	true	refused	if not cl_text(d): return CL_NONE-1
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	dispatch.lsrk	57	1	==	!=	refused	if answer==CL_NONE or dst.len==0: return CL_NONE
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	dispatch.lsrk	66	1	op==16	false	refused	if op==16: return cl_diagnostics_performance_now(d:, edit dst:)
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	dispatch.lsrk	73	1	op==25	false	refused	if op==25: return cl_diagnostics_one_scheme(d:, edit dst:)
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	dispatch.lsrk	77	1	op==12	false	refused	if op==12: return cl_lint_unused_with_views(d:, edit dst:)
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	hints.lsrk	3	1	and	or	refused	return s.len>=prefix.len and cl_same(a: s.take(prefix.len), b: prefix)
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	hints.lsrk	73	1	!=	==	refused	if table[i]!=0: continue
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	hints.lsrk	120	1	"cl_diagnostics_in(s: name, words: b""column-span\x00page-break-before\x00page-break-after\x00page-break-inside\x00"")"	true	refused	"if cl_diagnostics_in(s: name, words: b""column-span\x00page-break-before\x00page-break-after\x00page-break-inside\x00""):"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	hints.lsrk	131	1	"cl_same(a: name, b: b""allowsPictureInPicturePlayback"")"	true	refused	"if cl_same(a: name, b: b""allowsPictureInPicturePlayback""):"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	hints.lsrk	133	1	"cl_same(a: name, b: b""entersFullScreenWhenPlaybackBegins"")"	true	refused	"if cl_same(a: name, b: b""entersFullScreenWhenPlaybackBegins""):"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	hints.lsrk	135	1	"cl_diagnostics_in(s: name, words: b""pointercancel\x00touchcancel\x00lostpointercapture\x00"")"	false	refused	"if cl_diagnostics_in(s: name, words: b""pointercancel\x00touchcancel\x00lostpointercapture\x00""):"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	lint.lsrk	51	1	>	>=	refused	if count>frame.count+1:
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	lint.lsrk	61	1	not work.push(ClDiagnosticsArm(id: i, scope:, phase: 1, count:))	false	refused	if not work.push(ClDiagnosticsArm(id: i, scope:, phase: 1, count:)): return CL_NONE
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	lint.lsrk	77	1	body==0	true	refused	if body==0: return CL_NONE-1
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	lint.lsrk	112	1	true	false	refused	if cl_wl_kind(d:, i:)==61 and cl_wl_len(d:, i:)>0 and d[cl_wl_start(d:, i:)]==64 and cl_diagnostics_find(d:, root: i, kind: 64, name: a)!=0: return true
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	lint.lsrk	174	1	true	false	refused	return true
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	lint.lsrk	261	1	count==20	true	refused	if count==20: break
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	render.lsrk	12	1	site.token!=0	true	refused	if site.token!=0:
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	render.lsrk	17	1	==	!=	refused	if site.token==1:
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	render.lsrk	38	1	sites.len==1	true	refused	if sites.len==1:
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	render.lsrk	42	1	site.paint==2	false	refused	else if site.paint==2:
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	render.lsrk	61	1	<	<=	refused	if sites.len<2: return n
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	render.lsrk	72	1	tokens>0	true	refused	if tokens>0:
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	sites.lsrk	25	1	not	(removed)	refused	"if cl_wl_kind(d:, i: j)==14 and cl_diagnostics_find(d:, root: j, kind: 15, name: id)!=0 and not cl_wl_is(d:, i: id, s: b""_""): return true"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	sites.lsrk	30	1	false	true	refused	return false
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	sites.lsrk	48	1	cl_wl_kind(d:, i: j)==45 and not cl_diagnostics_swatches(d:, id: j, first:, capacity: 0, template: true, edit named:, edit colours:)	true	refused	if cl_wl_kind(d:, i: j)==45 and not cl_diagnostics_swatches(d:, id: j, first:, capacity: 0, template: true, edit named:, edit colours:): return false
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	sites.lsrk	52	1	not stack.push(ClDiagnosticsBranch(id: cl_wl_child(d:, i:, k: 1), depth:))	true	refused	if not stack.push(ClDiagnosticsBranch(id: cl_wl_child(d:, i:, k: 1), depth:)): return false
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	sites.lsrk	76	1	"role==0 or not cl_wl_in(d:, i: role, s: b""CanvasText|label|secondary-label|FieldText|Canvas|background|grouped-background|secondary-background|secondary-grouped-background|Field|separator|opaque-separator"")"	false	refused	"if role==0 or not cl_wl_in(d:, i: role, s: b""CanvasText|label|secondary-label|FieldText|Canvas|background|grouped-background|secondary-background|secondary-grouped-background|Field|separator|opaque-separator""): return true"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	sites.lsrk	115	1	not accent.push(0)	false	refused	if not accent.push(0): return CL_NONE
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	style.lsrk	29	1	"cl_same(a:, b: b""gap"")"	false	refused	"if cl_same(a:, b: b""gap""): return cl_wl_one(s: b, words: b""row-gap|column-gap"", fold: false)"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	style.lsrk	31	1	"cl_same(a:, b: b""flex-flow"")"	true	refused	"if cl_same(a:, b: b""flex-flow""): return cl_wl_one(s: b, words: b""flex-direction|flex-wrap"", fold: false)"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	style.lsrk	34	1	"cl_same(a:, b: b""place-self"")"	false	refused	"if cl_same(a:, b: b""place-self""): return cl_wl_one(s: b, words: b""align-self|justify-self"", fold: false)"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	style.lsrk	71	1	true	false	refused	else if c==92: escaped=true
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	style.lsrk	75	1	==	!=	refused	else if c==59 and depth==0: return i
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	style.lsrk	124	1	c==34 or c==92	false	refused	"if c==34 or c==92: n=cl_put(edit dst:, pos: n, part: b""\x5c"")"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	vocabulary.lsrk	5	1	"cl_same(a: name, b: b""page-break-before"") or cl_same(a: name, b: b""page-break-after"") or cl_same(a: name, b: b""page-break-inside"")"	false	refused	"if cl_same(a: name, b: b""page-break-before"") or cl_same(a: name, b: b""page-break-after"") or cl_same(a: name, b: b""page-break-inside""):"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	vocabulary.lsrk	47	1	"cl_same(a: name, b: b""padding-x"")"	true	refused	"if cl_same(a: name, b: b""padding-x""):"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	vocabulary.lsrk	61	1	"cl_same(a: name, b: b""margin-inline-start"")"	true	refused	"if cl_same(a: name, b: b""margin-inline-start""):"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	vocabulary.lsrk	65	1	"cl_same(a: name, b: b""inset-block"")"	true	refused	"if cl_same(a: name, b: b""inset-block""):"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	vocabulary.lsrk	67	1	"cl_same(a: name, b: b""inset-inline"")"	true	refused	"if cl_same(a: name, b: b""inset-inline""):"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	vocabulary.lsrk	77	1	or	and	refused	"if cl_same(a: name, b: b""hatch"") or cl_same(a: name, b: b""hatchpath"") or cl_same(a: name, b: b""mesh"") or cl_same(a: name, b: b""meshgradient"") or cl_same(a: name, b: b""solidcolor""):"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	warnings.lsrk	47	1	cl_wl_kind(d:, i: value)!=31	false	refused	if cl_wl_kind(d:, i: value)!=31: return 0
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	warnings.lsrk	64	1	<	<=	refused	while i<stop:
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	warnings.lsrk	121	1	"not cl_wl_is(d:, i: bar, s: b""none"")"	false	refused	"if not cl_wl_is(d:, i: bar, s: b""none""):"
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	warnings.lsrk	161	1	m==0	true	refused	if m==0: return CL_NONE-1
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	warnings.lsrk	172	1	keep and not seen.push(row)	true	refused	if keep and not seen.push(row): return CL_NONE
+3214567e49a7c269f30b969994aa3e2fde1541a2	2401	warnings.lsrk	187	1	op==17	true	refused	if op==17:

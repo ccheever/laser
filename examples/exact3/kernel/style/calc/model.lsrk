@@ -1,0 +1,56 @@
+from "types.lsrk" import KsCalcNode, KsEnvTerm, KsCalcState
+
+// A node borrows a preorder run. first is the first child index and
+// count the number of direct children. arg preserves the clamp mask.
+fn ks_calc_node_at(tree: Slice[u64],i: u32) -> KsCalcNode:
+	let code=as_u32(tree[i*2])
+	let tag=code&255
+	let arg=code>>8
+	var first: u32=0xffffffff
+	let count=ks_calc_arity(tag:,field: arg)
+	if count!=0: first=i+1
+	var unitCode: u32=0
+	if tag==0: unitCode=arg
+	return KsCalcNode(tag:,unit: unitCode,numberBits: tree[2*i+1],arg:,first:,count:)
+
+fn ks_calc_term_at(arg: u32) -> KsEnvTerm:
+	var term=KsEnvTerm(tag: 7,region: 0,edge: 0,variable: 0,x: 0,y: 0)
+	let t=arg&255
+	if t<4:
+		term.tag=0
+		term.edge=t
+	else if t<8:
+		term.tag=4
+		term.edge=t-4
+	else if t<=13:
+		term.tag=1
+		term.variable=t-8
+		term.x=(arg>>8)&255
+		term.y=arg>>16
+	else if t>=16 and t<=35:
+		term.tag=2
+		term.region=(t-16)/4
+		term.edge=t&3
+	else if t>=36 and t<=39:
+		term.tag=3
+		term.variable=t-36
+	else if t>=40 and t<=59:
+		term.tag=5
+		term.region=(t-40)/4
+		term.edge=t&3
+	else if t==60: term.tag=6
+	return term
+
+// Font operands are checked before simplification, including operands
+// that could otherwise disappear in a reduction. A wire font must
+// additionally use the compact carrier for a lone pixel value.
+fn ks_calc_font_allowed(tree: Slice[u64],line,wire: bool) -> bool:
+	if tree.len==0 or (tree.len&1)!=0: return false
+	for i in 0..<tree.len/2:
+		let node=ks_calc_node_at(tree:,i:)
+		if node.tag==1: return false
+		if node.tag==0:
+			if node.unit>=13 and node.unit<=18: return false
+			if node.unit==1 and line: return false
+			if node.unit==2 and wire and tree.len==2: return false
+	return true

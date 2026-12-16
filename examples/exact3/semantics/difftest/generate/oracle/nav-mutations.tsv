@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+generate/nav.lsrk	19	1	not	(removed)	refused	6	if not dt_gen_emit(edit dst:, edit at:, text: expr): return 0xffffffff
+generate/nav.lsrk	21	1	not dt_gen_emit(edit dst:, edit at:, text: b"\n")	true	refused	6	if not dt_gen_emit(edit dst:, edit at:, text: b"\n"): return 0xffffffff
+generate/nav.lsrk	33	1	==	!=	refused	6	if i==6: return dt_nav_row(name: b"navQ", expr: b"searchParam(top(nav), \"q\")", ty: 1, edit row:, edit dst:)
+generate/nav.lsrk	44	1	i>2 and not dt_rng_chance(edit state: seed, num: 1, den: 2)	true	refused	5	if i>2 and not dt_rng_chance(edit state: seed, num: 1, den: 2): continue
+generate/nav.lsrk	44	1	not	(removed)	refused	3	if i>2 and not dt_rng_chance(edit state: seed, num: 1, den: 2): continue
+generate/nav.lsrk	66	1	==	!=	refused	3	if verb==4: job[3]=dt_rng_pick(edit state:, count: 5)
+generate/nav.lsrk	67	1	or	and	refused	7	if verb==1 or verb==2 or verb==5:
+generate/nav.lsrk	77	1	and	or	refused	8	while job[5]<job[4] and job[5]<2:
+generate/nav.lsrk	87	1	number	true	refused	5	else if number: mode=2
+generate/nav.lsrk	90	1	==	!=	refused	5	if job[1]==6 and dt_rng_pick(edit state:, count: 2)==0: job[1]=7
+generate/nav.lsrk	90	1	==	!=	refused	3	if job[1]==6 and dt_rng_pick(edit state:, count: 2)==0: job[1]=7
+generate/nav.lsrk	90	1	job[1]==6 and dt_rng_pick(edit state:, count: 2)==0	false	refused	5	if job[1]==6 and dt_rng_pick(edit state:, count: 2)==0: job[1]=7
+generate/nav.lsrk	97	1	not	(removed)	refused	6	if not dt_gen_emit(edit dst:, edit at:, text: s): return false
+generate/nav.lsrk	103	1	mode==5	false	refused	4	if mode==5: return dt_gen_emit(edit dst:, edit at:, text: b"\"x y\"")
+generate/nav.lsrk	103	1	==	!=	refused	3	if mode==5: return dt_gen_emit(edit dst:, edit at:, text: b"\"x y\"")
+generate/nav.lsrk	110	1	or	and	refused	6	if (s.len==2 and s.eq_at(0,b"\"\"")) or (s.len==3 and s.eq_at(0,b"\".\"")) or (s.len==4 and s.eq_at(0,b"\"..\"")):
+generate/nav.lsrk	112	1	==	!=	refused	6	if mode==3:
+generate/nav.lsrk	113	1	false	true	refused	5	if not dt_gen_emit(edit dst:, edit at:, text: b"((("): return false
+generate/nav.lsrk	114	1	not dt_gen_emit(edit dst:, edit at:, text: s)	false	refused	4	if not dt_gen_emit(edit dst:, edit at:, text: s): return false
+generate/nav.lsrk	114	1	false	true	refused	4	if not dt_gen_emit(edit dst:, edit at:, text: s): return false
+generate/nav.lsrk	116	1	not dt_gen_emit(edit dst:, edit at:, text: s)	false	refused	6	if not dt_gen_emit(edit dst:, edit at:, text: s): return false
+generate/nav.lsrk	122	1	mode==2	true	refused	5	if mode==2:
+generate/nav.lsrk	122	1	mode==2	false	refused	6	if mode==2:
+generate/nav.lsrk	126	1	i==0	false	refused	5	if i==0: return dt_gen_emit(edit dst:, edit at:, text: b"\"/\"")
+generate/nav.lsrk	127	1	i==1	true	refused	4	if i==1: return dt_gen_emit(edit dst:, edit at:, text: b"\"/item/1\"")
+generate/nav.lsrk	128	1	i==2	true	refused	4	if i==2: return dt_gen_emit(edit dst:, edit at:, text: b"\"/item/a%20b/part/2\"")
+generate/nav.lsrk	128	1	i==2	false	refused	7	if i==2: return dt_gen_emit(edit dst:, edit at:, text: b"\"/item/a%20b/part/2\"")
+generate/nav.lsrk	130	1	i==4	false	refused	5	if i==4: return dt_gen_emit(edit dst:, edit at:, text: b"\"/other\"")
+generate/nav.lsrk	131	1	==	!=	refused	7	if i==5: return dt_gen_emit(edit dst:, edit at:, text: b"\"/note/n1\"")
+generate/nav.lsrk	133	1	i==7	false	refused	5	if i==7: return dt_gen_emit(edit dst:, edit at:, text: b"\"item/%7e/./../9\"")
+generate/nav.lsrk	142	1	verb==7	true	refused	6	if verb==7: return dt_gen_emit(edit dst:, edit at:, text: b"replace(")
+generate/nav.lsrk	146	1	<=	<	refused	6	requires at<=dst.len and job.len>=8
+generate/nav.lsrk	146	1	>=	>	refused	4	requires at<=dst.len and job.len>=8
+generate/nav.lsrk	149	1	not dt_gen_emit(edit dst:, edit at:, text: b", ")	false	refused	3	if not dt_gen_emit(edit dst:, edit at:, text: b", "): return false
+generate/nav.lsrk	158	1	job[4]==2	false	refused	4	else if job[4]==2:
+generate/nav.lsrk	162	1	not dt_nav_arg(edit dst:, edit at:, mode: job[6], s: a)	true	refused	3	if not dt_nav_arg(edit dst:, edit at:, mode: job[6], s: a): return false
+generate/nav.lsrk	163	1	==	!=	refused	4	if job[4]==2:
+generate/nav.lsrk	165	1	not dt_nav_arg(edit dst:, edit at:, mode: job[7], s: b)	false	refused	4	if not dt_nav_arg(edit dst:, edit at:, mode: job[7], s: b): return false
+generate/nav.lsrk	171	1	job[0]!=2	false	refused	6	if job[0]!=2: return 0xfffffffe
+generate/nav.lsrk	174	1	not dt_gen_emit(edit dst:, edit at:, text: b"nav = ")	false	refused	5	if not dt_gen_emit(edit dst:, edit at:, text: b"nav = "): return 0xffffffff

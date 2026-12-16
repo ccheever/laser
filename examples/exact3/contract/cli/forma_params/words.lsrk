@@ -1,0 +1,35 @@
+from "text.lsrk" import base_validate
+
+fn cli_fp_head(c: u8) -> bool:
+	return c==45 or c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn cli_fp_part(c: u8) -> bool:
+	return cli_fp_head(c) or c==46 or (c>=48 and c<=57)
+
+@export_abi
+pub fn cli_bare(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if text.len==0 or not cli_fp_head(text[0]): return false
+	for i in 1..<text.len:
+		if not cli_fp_part(text[i]): return false
+	return true
+
+// Rust match_indices consumes a whole match even if its neighbours
+// subsequently disqualify it. Empty needles visit UTF-8 boundaries.
+@export_abi
+pub fn cli_names(text, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(text)!=as_u64(text.len) or base_validate(name)!=as_u64(name.len): return false
+	var i: u32=0
+	while name.len<=text.len-i:
+		if text.eq_at(i,name):
+			let end=i+name.len
+			if i==0 or (text[i-1]!=35 and not cli_fp_part(text[i-1])):
+				if end==text.len or not cli_fp_part(text[end]): return true
+			if name.len!=0:
+				i=end
+				continue
+		if i==text.len: break
+		i+=1
+		while i<text.len and (text[i]&192)==128: i+=1
+	return false

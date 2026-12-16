@@ -1,3 +1,4 @@
-// Sources::call_arms needs the overlaid session's resolved function edges.
-fn need_edges(session, entry: u32, edit dst: Slice[u8]) -> i64:
-	return cli_compile_session_symbols_json(session:, entry:, edit dst:)
+// The session group's cli_compile_session_symbols_json queues request
+// 32. A K provider still has to resolve the overlay and return the edges.
+fn need_edges(session, entry: u32, edit edges: Slice[u32]) -> i64:
+	return cli_compile_session_symbol_edges(session:, entry:, edit edges:)

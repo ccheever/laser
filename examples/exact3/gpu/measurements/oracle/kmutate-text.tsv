@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+text.lsrk	12	1	>=	>	refused	37	return r.n>=t.len and s.eq_at(r.p,t)
+text.lsrk	62	1	end<s.len and s[end]!=10	false	refused	37	while end<s.len and s[end]!=10: end+=1
+text.lsrk	136	1	n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074	false	SURVIVED	52	if n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074:

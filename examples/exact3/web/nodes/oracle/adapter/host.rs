@@ -1,3 +1,4 @@
+mod plan_view;
 extern crate webnodes_k;
 mod nodes_adapter {
     use super::webnodes_k::ffi;

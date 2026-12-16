@@ -1,0 +1,19 @@
+from "types.lsrk" import FhEntry, FhNames
+from "log_call.lsrk" import log_call
+@export_abi
+pub fn test_fh_log_call() -> bool:
+	var e=FhEntry(number: 1,descriptor: 1,path: 2,id: 4,named: 1,measured: 0,length: 0,reserved: 0,synced: 0,kind: 1,contents: 3)
+	var n=FhNames(stopped: 0,armed: 0,failed: 0,made: 0,at_limit: 0,events: 0,trace: 0,fault: 0,io: 0,reads: 0,draws: 0)
+	if log_call(edit names: n,entry: e,arm: true,tag: 1)!=0 or n.armed!=0: return false
+	e.kind=2
+	if log_call(edit names: n,entry: e,arm: false,tag: 2)!=3 or n.armed!=0: return false
+	e.named=0
+	if log_call(edit names: n,entry: e,arm: true,tag: 0)!=1 or n.armed!=0: return false
+	e.named=1
+	return log_call(edit names: n,entry: e,arm: true,tag: 1)==2 and n.armed==1
+
+@export_abi
+pub fn refuse_fh_log_tag(i: u32) -> bool:
+	var e=FhEntry(number: 1,descriptor: 1,path: 2,id: 4,named: 1,measured: 0,length: 0,reserved: 0,synced: 0,kind: 1,contents: 3)
+	var n=FhNames(stopped: 0,armed: 0,failed: 0,made: 0,at_limit: 0,events: 0,trace: 0,fault: 0,io: 0,reads: 0,draws: 0)
+	return log_call(edit names: n,entry: e,arm: false,tag: 3+i)==0

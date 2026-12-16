@@ -1,5 +1,60 @@
 # Engine host audit response
 
+## Round 4
+
+The reviewer confirmed the three engine rows with gaps. The source
+remains partial. The two test modules are replayed unchanged.
+
+### F1 · Base snapshot and peer refresh
+
+I reproduced `fields.lsrk must match base 007` with the previous
+vendor directory. The old bytes were current. The directory name
+check failed after snapshot publication. The build compares the
+entire ordered base set with the latest published bytes and reports
+each match. Edited and superseded files fail. All seven base files
+are from 007. I refreshed the peers at e8e8008207, including the
+current host stage, identity and shared ignored-value reader.
+
+### F2 and F3 · Sibling API
+
+These findings concern the API. Its check now challenges successful
+checkpoint and refusal results and detects original-frame recoveries.
+The engine check uses the unmodified API. The pair run installs both
+ports under separate native symbol prefixes.
+
+### F4 · Linker and mutation coverage
+
+The reviewer could not link the native baselines on Darwin 27 and
+lacked wasm-ld. I used Linux x86-64. All four builds are required.
+A version 2 test report must have the intended path, a complete entry
+and all test statuses. A timeout or compile error cannot stand in for
+a failed test.
+
+The seven proposed mutations E1 through E7 follow the inline scroll
+mutation in oracle/mutations.tsv. test_journal_transitions checks
+failed typing, the inclusive clock boundary, applied versus presented
+revisions, style replay, both reset values and the session match
+with different owner and session IDs. test_inline_scroll checks
+the stored spans, exact scalar bits and absence of an external slot.
+The installed probe also round-trips all four ScrollMotion variants
+through Journal and checks signed zero and a NaN payload by bits.
+This extra probe runs separately from the original Cargo test cases.
+
+K stores typed scroll entries inline. Reply still uses an opaque
+slot. The adapter supplies the journal allocation across invocations,
+holds the client and scene, performs OS calls and invokes captured
+callbacks. Private named K functions cannot store or move an arbitrary
+Rust closure. The generated owner still fails the Send bound.
+
+### Verified on 3214567e
+
+The archive at 46215c253b built without RUST_TREE. The full run
+passed 189 cases on each of the four builds and rejected all 61
+directed changes. The generator matched one million inputs. All
+34 binding skips and 34 successful return changes were rejected.
+The engine and conformance suites passed 14 and 36 cases. Both
+adapters together passed 51 cases including the API reply limit.
+
 ## Round 3
 
 The reviewer reproduced the engine answers and found a gap in

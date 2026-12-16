@@ -1,0 +1,60 @@
+fn ce_geometry_compare(data: Slice[u8]) -> bool:
+	facets fuel
+	var words: FixedArray[u32,345]=fixed_new()
+	var pos: u32=0
+	while pos<data.len:
+		if data.len-pos<12: return false
+		let count=data.read_u32_le(pos)
+		if count>345 or count>(data.len-pos-12)/4: return false
+		pos+=4
+		for i in 0..<count:
+			words[i]=data.read_u32_le(pos)
+			pos+=4
+		if ce_geometry_eval(src:words.as_slice().take(count))!=data.read_u64_le(pos): return false
+		pos+=8
+	return pos!=0
+
+@export_abi
+fn test_ce_geometry_guards() -> bool:
+	if not ce_geometry_keyboard(tag:b"main",event:b"keyboardgeometrychange",first:true): return false
+	if ce_geometry_keyboard(tag:b"mainx",event:b"keyboardgeometrychange",first:true): return false
+	if not ce_geometry_keyboard(tag:b"main",event:b"keyboardgeometrychangeX",first:false): return false
+	if not ce_geometry_keyboard(tag:b"",event:b"keyboardgeometrychangx",first:false): return false
+	var row: FixedArray[u32,350]=fixed_new()
+	row[25]=1
+	if ce_geometry_eval(src:row.as_slice().take(29))!=0: return false
+	if ce_geometry_eval(src:row.as_slice().take(31))!=0: return false
+	row[0]=1
+	if ce_geometry_eval(src:row.as_slice().take(30))!=0: return false
+	for i in 0..<65: row[25+i*5]=1
+	row[0]=63
+	if ce_geometry_eval(src:row.as_slice().take(345))!=4294967296: return false
+	row[0]=64
+	if ce_geometry_eval(src:row.as_slice())!=0: return false
+	row[0]=0
+	row[25]=2
+	row[6]=3
+	row[7]=2
+	row[8]=5
+	row[27]=1
+	row[28]=1
+	if ce_geometry_eval(src:row.as_slice())!=0: return false
+	row[6]=1
+	row[7]=1
+	row[8]=4
+	row[27]=0
+	if ce_geometry_eval(src:row.as_slice())!=0: return false
+	row[27]=1
+	row[28]=0
+	if ce_geometry_eval(src:row.as_slice())!=0: return false
+	row[25]=4
+	if ce_geometry_eval(src:row.as_slice())!=0: return false
+	row[25]=5
+	row[26]=1
+	if ce_geometry_eval(src:row.as_slice())!=0: return false
+	row[26]=0
+	row[27]=1
+	if ce_geometry_eval(src:row.as_slice())!=0: return false
+	row[25]=0
+	row[27]=0
+	return ce_geometry_eval(src:row.as_slice())==0

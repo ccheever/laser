@@ -317,9 +317,9 @@ fn ms_validate(s: Slice[u8], schema: u32, edit dst: Slice[u8], edit n: u32) -> b
 	let text=s.tail(id+5).take(kind-id-5)
 	var valid=false
 	if ms_ord(s:, p: kind)==0:
-		valid=text.len>7 and text.eq_at(0,b"@exact/") and ms_slug_valid(v: text.tail(7), segments: false)
+		valid=text.eq_at(0,b"@exact/") and ms_slug_valid(v: text.tail(7), segments: false)
 	else:
-		valid=text.len>6 and text.eq_at(0,b"local/") and ms_slug_valid(v: text.tail(6), segments: false)
+		valid=text.eq_at(0,b"local/") and ms_slug_valid(v: text.tail(6), segments: false)
 	if not valid:
 		if not ms_issue(s:, issue: 0, a: id, b: 0, c: 0, edit dst:, edit n:): return false
 	if not ms_types_valid(s:, schema:, edit dst:, edit n:): return false
@@ -336,7 +336,11 @@ fn ms_validate(s: Slice[u8], schema: u32, edit dst: Slice[u8], edit n: u32) -> b
 @export_abi
 pub fn ms_module_schema_validate(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if not ms_rows(s) or s[4]!=27: return -2
+	if not ms_rows(s): return -2
+	var shape: u32=27
+	if s[4]==7: shape=42
+	let lease=schema_lease(s:, shape:)
+	if lease.end==0: return -2
 	var n: u32=0
-	if not ms_validate(s:, schema: 0, edit dst:, edit n:): return -1
+	if not ms_validate(s:, schema: lease.schema, edit dst:, edit n:): return -1
 	return as_i64(n)

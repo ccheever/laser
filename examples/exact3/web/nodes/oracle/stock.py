@@ -13,6 +13,8 @@ def capture(work,root,run):
     target.unlink(missing_ok=True)
     links=target.with_suffix('.links')
     links.unlink(missing_ok=True)
+    extra=target.with_suffix('.early')
+    extra.unlink(missing_ok=True)
     projection=(root/'web/src/projection.rs').read_text()
     original=(root/'web/src/nodes_tests.rs').read_text()
     generators=original[original.index('fn prop_values'):original.index('fn cases()')]
@@ -75,6 +77,8 @@ fn links(){
     let path=std::path::PathBuf::from(std::env::var_os("WEB_NODES_VECTORS").unwrap());
     let mut out=std::fs::File::create(path.with_extension("links")).unwrap();
 """+init+emit+'}\n'
+    import early
+    harness=harness.replace('    links();','    harvest_early();\n    links();')+early.harness(root)
     (src/'projection.rs').write_text(projection+prelude+generators+arrays+harness+'\n}\n')
     cmd=['cargo','test','--offline','--locked','--manifest-path',dest/'Cargo.toml','-p','exact-static-web',
          '--lib','--','--exact','projection::linked_nodes_oracle::harvest']
@@ -88,4 +92,5 @@ fn links(){
     assert len(expected)==1059
     assert links.read_bytes()==Path('oracle/links.tsv').read_bytes()
     assert len(links.read_text().splitlines())==116
+    assert extra.read_bytes()==Path('oracle/early.tsv').read_bytes()
     return len(expected)+116

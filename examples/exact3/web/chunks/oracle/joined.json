@@ -1,18 +1,19 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "integration": "513a16a2721815c52a9d2a446b9cd73a886a4025",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "integration": "03cc74283750b2001a8b4a514b5df1dc0ce1eae3",
   "command": "web/oracle/join.py build in GROUPS.tsv order",
   "all": {
-    "groups": 41,
-    "assembly": "edits/vendor/num/records.lsrk: duplicate NumWidth also defined in modes/vendor/modes_join.lsrk"
-  },
-  "without_records": {
-    "groups": 40,
-    "assembly": "edits/vendor/num/records.lsrk: duplicate NumWidth also defined in modes/vendor/modes_join.lsrk"
+    "groups": 42,
+    "assembly": "ok"
   },
   "seven": {
+    "peer_groups": [
+      "shared"
+    ],
+    "identical_vendor_declarations": 0,
     "sources": [
       "sanitize/vendor/base/ascii.lsrk",
+      "images/vendor/base/006/cursor.lsrk",
       "draw/vendor/base/006/ignore.lsrk",
       "chunks/vendor/base/codec.lsrk",
       "edits/vendor/base/fields.lsrk",
@@ -37,6 +38,9 @@
       "chunks/chunk_documents.lsrk",
       "chunks/chunk_js.lsrk",
       "chunks/chunk_closure.lsrk",
+      "chunks/unicode.lsrk",
+      "chunks/chunk_diagnostic.lsrk",
+      "chunks/chunk_semantic.lsrk",
       "sanitize/sanitize.lsrk",
       "facts/vendor/base/006/text.lsrk",
       "facts/vendor/plan/types.lsrk",
@@ -56,6 +60,9 @@
       "facts/vendor/base/006/json.lsrk",
       "facts/list_maximum.lsrk",
       "facts/list_hint.lsrk",
+      "facts/snapshot.lsrk",
+      "facts/address.lsrk",
+      "facts/payloads.lsrk",
       "images/imports.lsrk",
       "images/bytes.lsrk",
       "images/img_dims.lsrk",
@@ -101,36 +108,38 @@
       "edits/paint_parts.lsrk",
       "edits/paint_edit.lsrk",
       "edits/proof.lsrk",
-      "edits/omission.lsrk"
+      "edits/omission.lsrk",
+      "shared/plan_view.lsrk"
     ],
     "sha256": {
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "5b503839313c3a5009f68a4270e0bb25c6b61fb8f009b47b08cf82ad99e17f4c"
+      "webjoined.lsrk": "f88560c0bb0074db78e4fa835402449adfe59d43ed1d075fc638a4ad1872a2ad"
     },
     "native64": {
-      "approved": 6098,
-      "residual": 3119
+      "approved": 6656,
+      "residual": 3522
     },
     "wasm32": {
-      "approved": 6098,
-      "residual": 3119
+      "approved": 6656,
+      "residual": 3522
     },
     "public_functions": {
       "embed": 10,
-      "chunks": 13,
-      "sanitize": 16,
-      "facts": 24,
-      "images": 36,
-      "draw": 21,
+      "chunks": 14,
+      "sanitize": 26,
+      "facts": 39,
+      "images": 38,
+      "draw": 22,
       "edits": 46
     },
     "embed": {
       "calls": 189,
-      "bytes": 747758
+      "bytes": 797485
     }
   },
   "pair": {
+    "identical_vendor_declarations": 0,
     "sources": [
       "chunks/vendor/base/codec.lsrk",
       "embed/route_embed.lsrk",
@@ -140,7 +149,10 @@
       "chunks/chunk_policy.lsrk",
       "chunks/chunk_documents.lsrk",
       "chunks/chunk_js.lsrk",
-      "chunks/chunk_closure.lsrk"
+      "chunks/chunk_closure.lsrk",
+      "chunks/unicode.lsrk",
+      "chunks/chunk_diagnostic.lsrk",
+      "chunks/chunk_semantic.lsrk"
     ],
     "sha256": {
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
@@ -151,23 +163,23 @@
       "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
       "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "39ef62168b0c1e160b5f7e532ecefab340796d9092a911d0a1ede369db3de585"
+      "webjoined.lsrk": "baa24bb266e4f473df6f84c3cccd27cbbd78cd458c279f0d75774d0bf015b7c3"
     },
     "native64": {
-      "approved": 1153,
-      "residual": 753
+      "approved": 1320,
+      "residual": 855
     },
     "wasm32": {
-      "approved": 1153,
-      "residual": 753
+      "approved": 1320,
+      "residual": 855
     },
     "public_functions": {
       "embed": 10,
-      "chunks": 13
+      "chunks": 14
     },
     "embed": {
       "calls": 189,
-      "bytes": 215566
+      "bytes": 237112
     },
     "command": "./check.sh joined"
   }

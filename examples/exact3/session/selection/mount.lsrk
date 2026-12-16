@@ -1,0 +1,29 @@
+from "number.lsrk" import base_digits
+from "json.lsrk" import base_quote
+
+// The private identity encoder shares this alphabet with host/launch.
+const HOST_HEX: Slice[u8]=b"0123456789abcdef"
+
+// The journal hashes Option<Identity> in compact Debug form. The host
+// projection includes enclosing frames, which do not enter this digest.
+@export_abi
+pub fn ses_select_mount(src: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if src.len==0:
+		if dst.len<4: return -1
+		dst[0]=78
+		dst[1]=111
+		dst[2]=110
+		dst[3]=101
+		return 4
+	if dst.len<6: return -1
+	let n=host_identity(src:,edit dst: dst.tail_mut(5))
+	if n<0: return n
+	if n>=as_i64(dst.len)-5: return -1
+	dst[0]=83
+	dst[1]=111
+	dst[2]=109
+	dst[3]=101
+	dst[4]=40
+	dst[as_u32(n)+5]=41
+	return n+6

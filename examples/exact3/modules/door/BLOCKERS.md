@@ -6,7 +6,7 @@
 binding cannot run in Rust constant evaluation. The predicate is K at
 runtime. A const caller needs a const-capable binding for this pure K
 function. Checking [the minimal file](repro/const.lsrk) from repro with
-`$LASER check const.lsrk` on 335a4d45 gives
+`$LASER check const.lsrk` on 3214567e gives
 
 ```
 const.lsrk: K line 2: expected fn or pub fn
@@ -27,10 +27,10 @@ writer alone would change this API. A K request table can describe
 a closed set of operations but cannot implement the caller's open trait
 and its associated types. I want a generated trait binding for these
 public data declarations. The concrete blocker is shown in
-[serde.lsrk](repro/serde.lsrk). On 335a4d45, `$LASER check serde.lsrk` gave
+[serde.lsrk](repro/serde.lsrk). On 3214567e, `$LASER check serde.lsrk` gave
 
 ```
-check serde.lsrk: FAILED (0.21 ms, 3 diags, 0/0 checks deleted)
+check serde.lsrk: FAILED (1.05 ms, 3 diags, 0/0 checks deleted)
   [LSR0101] Error line 1:1 (0..67): unknown type `Serializer`
   [LSR0101] Error line 1:1 (0..67): unknown type `Serializer`
   [LSR0107] Error line 3:2 (83..118): unknown method `serialize_u64` for this receiver
@@ -49,7 +49,7 @@ They measure neither generated code size nor completion percentages.
 The lib.rs total with the const limitation is 14/1,375 (1.02%).
 The common blocker is an open Rust trait interface. Each file in the
 table needs it even if the remaining projection requirements below
-are resolved. The probes were rerun with compiler 335a4d45.
+are resolved. The probes were rerun with compiler 3214567e.
 
 ### Other host requirements by file
 
@@ -89,7 +89,7 @@ pub fn deliver(seq: u32, accept: fn(u32) -> bool) -> bool:
 Running `$LASER check callback.lsrk` in repro gave
 
 ```
-check callback.lsrk: FAILED (0.26 ms, 1 diags, 0/0 checks deleted)
+check callback.lsrk: FAILED (0.24 ms, 1 diags, 0/0 checks deleted)
   [LSR0105] Error line 2:1 (12..70): function parameters require a private function. Export a wrapper with a concrete target
 ```
 
@@ -110,7 +110,7 @@ owner DoorStream:
 	fn push(item: T) -> bool:
 		facets no_gc
 		return items.push(item)
-check generic.lsrk: FAILED (0.29 ms, 7 diags, 0/0 checks deleted)
+check generic.lsrk: FAILED (0.32 ms, 7 diags, 0/0 checks deleted)
   [LSR0101] Error line 3:2 (49..74): unknown type `T`
   [LSR0102] Error line 3:2 (49..74): Arena requires a record, scalar or handle element type
   [LSR0101] Error line 3:2 (49..74): unknown type `T`
@@ -129,7 +129,7 @@ copied messages. Keep these limitations visible in coverage.
 ### Wasm arenas resolved in compiler update 4
 
 The earlier build of [probe.lsrk](repro/probe.lsrk) reported
-`error: unknown type name 'LaserArena'`. On 335a4d45 the same
+`error: unknown type name 'LaserArena'`. On 3214567e the same
 `laser build probe.lsrk --target=wasm32 --lean -o probe.wasm` succeeds.
 That owner alone exports no runnable test. The additional stateful
 Wasm unit exercises the actual dispatch and arena algorithms in Node.
@@ -143,7 +143,7 @@ large loans as the Rust host. From repro, run
 "$LASER" build probe.lsrk --release --lean --owner DoorStore --emit-abi "$OUT" --static-lib "$OUT/libprobe.a"
 ```
 
-With 335a4d45, probe.rs line 129 checks
+With 3214567e, probe.rs line 129 checks
 `if arg_data.len() > i32::MAX as usize { return Err(Error::Bounds); }`.
 The slow path in probe.c line 1114 refuses an append at INT32_MAX
 elements. Even an unbudgeted arena has this limit. This cuts across
@@ -239,7 +239,7 @@ pub fn door_serialize(id: u64, edit serializer: Serializer) -> u64:
 	return serializer.serialize_u64(id)
 
 laser check serde.lsrk
-check serde.lsrk: FAILED (0.21 ms, 3 diags, 0/0 checks deleted)
+check serde.lsrk: FAILED (1.05 ms, 3 diags, 0/0 checks deleted)
   [LSR0101] Error line 1:1 (0..67): unknown type `Serializer`
   [LSR0101] Error line 1:1 (0..67): unknown type `Serializer`
   [LSR0107] Error line 3:2 (83..118): unknown method `serialize_u64` for this receiver
@@ -349,7 +349,7 @@ corresponding generated Rust binding at both switches.
 
 ### Residual checks in the shared decimal formatter
 
-On 335a4d45, run `"$LASER" verify vendor/base/number.lsrk --lean --json`.
+On 3214567e, run `"$LASER" verify vendor/base/number.lsrk --lean --json`.
 The unit passes certification. Eight sites in base_shortest at lines
 436–438, 441, 442, 444, 445 and 450 retain run-time checks. The first
 diagnostic is
@@ -360,5 +360,5 @@ producer emitted a certificate for site #215 (call_requires), but Checker.lean r
 ```
 
 The same eight sites appear in both larger verification units. I kept
-the published 006 source unchanged. I want the producer and checker
+the published 007 source unchanged. I want the producer and checker
 to agree on these calls. The guard remains in generated code.

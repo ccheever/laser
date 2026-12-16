@@ -97,7 +97,7 @@ fn cs_view_api_url(span, path: u32, tokens: Slice[u32], text: Slice[u8], edit f:
     n=cs_bytes(edit dst:, pos: n, src: base.take(f[14]-f[13]))
     if path!=CS_NONE and not slash: n=cs_bytes(edit dst:, pos: n, src: b"/")
   if path!=CS_NONE: n=cs_p_print_atom(t: cs_token_at(tokens:, idx: path), text:, edit dst:, pos: n)
-  if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
   f[3]=n
   return CsResult(status: CS_VIEW_QUOTED, value: span)
 
@@ -133,7 +133,7 @@ fn cs_view_lower_api(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit
     var n=cs_p_print_atom(t: cs_token_at(tokens:, idx: f[10]), text:, edit dst:, pos: 0)
     n=cs_bytes(edit dst:, pos: n, src: b"__")
     n=cs_p_print_atom(t: cs_token_at(tokens:, idx: rows[i+2]), text:, edit dst:, pos: n)
-    if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+    if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
     f[3]=n
     f[0]=5
     return CsResult(status: CS_VIEW_LOWER, value: rows[i+2])
@@ -158,7 +158,7 @@ fn cs_view_lower_api(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit
     if verb==1: n=cs_bytes(edit dst:, pos: n, src: b"PATCH")
     if verb==2: n=cs_bytes(edit dst:, pos: n, src: b"PUT")
     if verb==3: n=cs_bytes(edit dst:, pos: n, src: b"DELETE")
-    if n==CS_NONE: return CsResult(status: CS_TOKEN_FULL, value: 0)
+    if n==CS_NONE: return CsResult(status: CS_TEXT_FULL, value: 0)
     f[3]=n
     f[0]=6
     return CsResult(status: CS_VIEW_QUOTED, value: key)
@@ -209,7 +209,7 @@ fn cs_p_parse_api_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ed
   if f[0]==3:
     let lines=cs_view_local_lines(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
     if lines.status!=0: return lines
-    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
   while true:
     let action=cs_p_block_next(edit p:, tokens:, text:, edit frame: f.tail_mut(18))
     if action==0: break
@@ -230,10 +230,10 @@ fn cs_p_parse_api_decl(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], ed
       return CsResult(status: CS_VIEW_ENDPOINT, value: name.value)
     let line=cs_view_api_line(local: false, edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
     if line.status!=0: return line
-    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+    if not cs_view_item_done(edit p:, tokens:, edit f:, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
   let closed=cs_p_block_close(edit p:, tokens:, frame: f.tail(18), required: false, edit events:)
   if closed.status!=0: return closed
-  if not cs_p_finish(edit p:, tokens:, mark: f[12], kind: 11, edit events:): return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if not cs_p_finish(edit p:, tokens:, mark: f[12], kind: 11, edit events:): return CsResult(status: CS_STACK_FULL, value: 0)
   f[0]=4
   f[15]=0
   return cs_view_lower_api(edit p:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)

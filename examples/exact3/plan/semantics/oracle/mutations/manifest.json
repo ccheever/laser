@@ -1,0 +1,113 @@
+{
+  "paths.lsrk": {
+    "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "inputs": {
+      "paths.lsrk": "3807984a0ece36f7cbea3f4ae02561d3f40bf853112a81216cf54cfa940f52e4",
+      "oracle/paths.txt.gz": "3c92e6a556fb8a056543d29f2e8ff61bfa47b02f855821786d1891cb7e0c4de3",
+      "oracle/guard_paths.lsrk": "0064e11317a5073b8cd707a6a7ba69bf3fa665adeb2ce7bb62d94f5274940b93"
+    },
+    "sha256": "ec5b6f61e0078e248ba77ac827c80312901d0780227d042ad6966d941a82a5ae"
+  },
+  "sources.lsrk": {
+    "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "inputs": {
+      "sources.lsrk": "d78c2b3545188264549e38206e4846e161657d67c85364a15ef19ba96916d684",
+      "oracle/words.txt.gz": "9c66f49a88444674d4bb282ba596b58e58e34a92c1b437a15d6c8aad04ed668f",
+      "oracle/guard_words.lsrk": "58852a32f2010aeb9f2ca5a0c7ce653a9ce4435e1eeb75d2f18173bc0feed088"
+    },
+    "sha256": "b3320780616e9f380d168f05257a031e073cfe8d7fe735c9947d4293c15c7779"
+  },
+  "components.lsrk": {
+    "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "inputs": {
+      "components.lsrk": "8afa24b88731ee20c6eb9ab6b16343b416b47ebf4ead56a529229b77b8f10128",
+      "oracle/components.txt.gz": "4c026cda24e88429661ab717fd7b0bcf414e5dfbe42c9ac9a61c73831e60e85c"
+    },
+    "sha256": "29a94da6022fba68faf89571cb71061ef012e23cbf47cdd38dc1c38c572fdf7c"
+  },
+  "topology.lsrk": {
+    "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "inputs": {
+      "topology.lsrk": "30773e6a4862e6c00674335999d425b44508522c65f85f61a75329d349bbe9bc",
+      "oracle/validation.txt.gz": "0656416b7d2a1dbedb3ab64df663e9ab2822f72b621b8ea5da4fd12557e6d801",
+      "oracle/guard_topology.lsrk": "2e6c28870526d09e05bc07fed98d1200a9b175b34a082a3ac8da6244dfcee06d"
+    },
+    "sha256": "a921c990efcc6e997fff6717b30a309deb0717fd4787695d6694c622272e6ddd"
+  },
+  "base.lsrk": {
+    "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "inputs": {
+      "base.lsrk": "c98a8e87360384b68dfd015dfb4c28e2f985607723a340d967d10ad536fd2b11",
+      "oracle/validation.txt.gz": "0656416b7d2a1dbedb3ab64df663e9ab2822f72b621b8ea5da4fd12557e6d801",
+      "oracle/guard_base.lsrk": "ca62f1af9eb5382fa654dcf41b24cc31916c5bdedde4a428a34250e6d7b0838c"
+    },
+    "sha256": "8ec42b5b8eb1f496204e0479c5183247ba8e27f7e4f9ff0c5a7344fa648507b3"
+  },
+  "validate.lsrk": {
+    "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "inputs": {
+      "validate.lsrk": "c518d290711bc90ddc35742d18356da23792af48e43ab8ebf860bad744ef5ec1",
+      "oracle/validation.txt.gz": "0656416b7d2a1dbedb3ab64df663e9ab2822f72b621b8ea5da4fd12557e6d801",
+      "oracle/guard_validate.lsrk": "2324de63c1d2459f814fb4780b5bc42e040106e9d7871022e6d5406e43c2b338"
+    },
+    "sha256": "30decca2ad14b96098b649c61aa1c134c6236673913947326faf60fbef64cc83"
+  },
+  "lookups.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "lookups.lsrk": "d92d498e8c08230a5c493524e8d364f73148a003e797e73105cef8ad0c640287",
+      "oracle/edits.txt.gz": "b18b14ac3f27b1faeb880575f7320ff868c12b0a53a1e812f251811c07f90795",
+      "oracle/state.lsrk": "4c12d00a1d8239689cc6de5643aa4db7a8a8d717d38e35583ca94db1bb2f0df2",
+      "oracle/guard_edits.lsrk": "daaf192ec0a39693a84cea706c6d2e7fd161566438bf860b9c3d90e3d2dcf755",
+      "oracle/guard_lookups.lsrk": "07a8273b1543156d2eff8d949939ffea1e2b23384e606304e849742fcfbd5b37"
+    },
+    "sha256": "ccef48ffe4d957cb771f1895f08eed633673fb63eb896e5da5f9338fa694ec31"
+  },
+  "edits.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "edits.lsrk": "4ab4aaa9d704510758d56ccac178ef4c8f3319bf557c4d340ac7506c1845018c",
+      "oracle/edits.txt.gz": "b18b14ac3f27b1faeb880575f7320ff868c12b0a53a1e812f251811c07f90795",
+      "oracle/state.lsrk": "4c12d00a1d8239689cc6de5643aa4db7a8a8d717d38e35583ca94db1bb2f0df2",
+      "oracle/guard_edits.lsrk": "daaf192ec0a39693a84cea706c6d2e7fd161566438bf860b9c3d90e3d2dcf755"
+    },
+    "sha256": "44ce9bd6ce00d666fa0425691ecb5ffda46d4eabe49bcf887b75f238cc20add0"
+  },
+  "design.lsrk": {
+    "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "inputs": {
+      "design.lsrk": "c458852872a0c248fb13a77ab9dc451aeffbed6f41b3d188cf926e4cc2286af6",
+      "oracle/edits.txt.gz": "b18b14ac3f27b1faeb880575f7320ff868c12b0a53a1e812f251811c07f90795",
+      "oracle/state.lsrk": "4c12d00a1d8239689cc6de5643aa4db7a8a8d717d38e35583ca94db1bb2f0df2",
+      "oracle/guard_design.lsrk": "03d96f93e58079104a7b2c381ac4c37daaeaf746979528ba487e6b546b751008",
+      "oracle/guard_edits.lsrk": "daaf192ec0a39693a84cea706c6d2e7fd161566438bf860b9c3d90e3d2dcf755"
+    },
+    "sha256": "99923353744597a3a300abdc5392c0347b365122bd8fc49b876d14beb44075b6"
+  },
+  "diagnostics.lsrk": {
+    "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "inputs": {
+      "diagnostics.lsrk": "3756792b0720b24820751b8a4196c7670aa91d6a2ac5f821ab9f23b381289bd4",
+      "oracle/diagnostics.txt.gz": "306162aa884c0dcdf6b8a1758761b5d5f2b395ac14cf5d3c165b6e6ed2d6c5f1",
+      "oracle/guard_diagnostics.lsrk": "d7ac4d7b466cd9cf4fddcbf04140ab9a2e1b943bdd2d44baadbf7aa7b42c22c8"
+    },
+    "sha256": "4f9f394306955cbe111762a8816b46f7349a4199cc59ee7e0aa4420580e91842"
+  },
+  "redecode.lsrk": {
+    "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+    "inputs": {
+      "redecode.lsrk": "773fe5a4c1c998f75eba3544592b92dbf4b1239ef40b0a3c41c5824a009bf4b2",
+      "oracle/redecode.txt.gz": "3acb6ef8f36654b074c4823cd0b328b6ad03bc5c412a6cc5cbb442e44d44b220",
+      "oracle/guard_redecode.lsrk": "386e3e5a0938ae2a916d19a87a22b62cfb8a3fb02e9d494d4011f0fc005a1626"
+    },
+    "sha256": "4095f40cf63293b05e8a11e131762da64d22cd91d778292dd103d867f6b3f780"
+  },
+  "publication.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "publication.lsrk": "445b017845b66784ef44fdc7bfd5f0b799b54e8ac74e209fed5146c2f7bd277d",
+      "oracle/guard_publication.lsrk": "0f97a20f3445990a2d79b2cac030b722392ba6c2bcfb384ca3a05b8abfdb801f"
+    },
+    "sha256": "e3d7c3b3b9cace186ebb2eaf362174c8a341c49419f540f6791d247869f58beb"
+  }
+}

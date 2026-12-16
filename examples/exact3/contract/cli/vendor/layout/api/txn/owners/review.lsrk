@@ -1,0 +1,79 @@
+from "pages.lsrk" import LaPageSlot, la_value_grow, la_value_exchange, la_value_read
+from "cache.lsrk" import LaCacheClock, LaCacheLease, la_cache_clock, la_cache_lease, la_cache_reserve, la_cache_exchange, la_cache_find
+from "patches.lsrk" import LaPatchRow, la_patch_reserve, la_patch_publish, la_patch_find
+from "receipts.lsrk" import LaDiffOwner, la_diff_effect, la_diff_ack, la_diff_begin, la_diff_reserve, la_diff_save, la_diff_close
+
+// Project borrowed accepted, observed and patched rows into one review
+// decision. None is an empty slice. Fragment zero is a valid answer.
+// Flags are ready, accepted, patched, parent, ineligible and no questions.
+@export_abi
+pub fn la_txn_review_view(session,generation,node: u64, root,obs,patch: Slice[u64], edit view: Slice[u64]) -> u32:
+	facets fuel
+	if view.len!=5 or (root.len!=0 and root.len!=3): return 0
+	if (obs.len!=0 and obs.len!=74) or patch.len>1: return 0
+	for i in 0..<5: view[i]=0
+	var flags: u32=1
+	if root.len==3:
+		var slots: Arena[LaPageSlot]=arena_new(0)
+		var words: Arena[u64]=arena_new(0)
+		var triple: FixedArray[u64, 3]=fixed_new()
+		for i in 0..<3: triple[i]=root[i]
+		if not la_value_grow(edit slots:, edit words:, width: 3): return 0
+		if la_value_exchange(edit slots:, edit words:, slot: 0, lo: node, hi: 0, take: false, edit value: triple.as_mut_slice())!=1: return 0
+		if not la_value_read(slots:, words:, slot: 0, lo: node, hi: 0, edit dst: view.take_mut(3)): return 0
+		flags=flags|2
+	if patch.len==1:
+		var rows: Arena[LaPatchRow]=arena_new(0)
+		var old: FixedArray[u32, 1]=fixed_new()
+		if not la_patch_reserve(edit rows:): return 0
+		if la_patch_publish(edit rows:, slot: 0, node:, fragment: as_u32(patch[0]), edit reply: old.as_mut_slice())!=1: return 0
+		if not la_patch_find(rows:, slot: 0, node:): return 0
+		view[4]=as_u64(rows.at(0).fragment)
+		flags=flags|4
+	if obs.len==74:
+		var caches: Arena[LaPageSlot]=arena_new(0)
+		var cells: Arena[u64]=arena_new(0)
+		var clock: LaCacheClock=la_cache_clock(session:, generation:)
+		var loan: LaCacheLease=la_cache_lease(clock:, node:, slot: 0)
+		var data: FixedArray[u64, 132]=fixed_new()
+		var row: FixedArray[u64, 74]=fixed_new()
+		for i in 0..<74: row[i]=obs[i]
+		if not la_cache_reserve(edit slots: caches, edit words: cells): return 0
+		if la_cache_exchange(edit slots: caches, edit words: cells, edit clock:, edit loan:, take: false, observed: true, edit data: data.as_mut_slice(), edit obs: row.as_mut_slice())!=1: return 0
+		if not la_cache_find(slots: caches, words: cells, edit loan:, edit data: data.as_mut_slice(), edit obs: row.as_mut_slice()): return 0
+		if loan.observed==0: return 0
+		if row[0]!=0:
+			view[3]=row[1]
+			flags=flags|8
+		if row[8]!=0: flags=flags|16
+		if row[10]==0: flags=flags|32
+	return flags
+
+// Held roots have a separate lifetime from the caller's accepted
+// answer. Failed graph operations leave the same effect pending.
+fn la_txn_diff_holds(edit owner: LaDiffOwner, edit slots: Slice[u32], edit fifo: Slice[u64], closing: bool) -> bool:
+	facets fuel
+	if closing and owner.phase<4:
+		if not la_diff_close(edit owner:): return false
+	for i in 0..<2:
+		let effect=la_diff_effect(owner)
+		if effect==0: break
+		let id=as_u32(effect)
+		if (effect>>32)<3:
+			if not la_fragment_arena_retain(edit slots:, id:): return false
+		else:
+			if not la_fragment_arena_release(edit slots:, edit fifo:, id:): return false
+		if not la_diff_ack(edit owner:, effect:): return false
+	if closing: return owner.phase==6
+	return owner.phase==3
+
+// Only the scene owner interprets the 25 words. Its directory, heap,
+// chunk and stack loans stay with this job while the image is saved.
+fn la_txn_diff_step(job: LaLayoutJob, edit owner: LaDiffOwner, edit store: Arena[u64], cmd,base,root: u32, edit image: Slice[u64]) -> u64:
+	facets fuel
+	if image.len!=25 or not la_diff_reserve(edit store:): return 0
+	let ticket=la_diff_begin(edit owner:, session: job.session, job: job.serial, arena: job.arena, store:, edit image:)
+	if ticket==0: return 0
+	let result=la_scene_job(edit s: image, cmd:, base:, root:)
+	if not la_diff_save(edit owner:, ticket:, edit store:, image:): return 0
+	return 0x100000000|as_u64(result)

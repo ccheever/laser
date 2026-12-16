@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/floor/xtc_floor.lsrk	12	1	present and (live or prior>0)	false	refused	1	if present and (live or prior>0):
+shared/floor/xtc_floor.lsrk	12	1	and	or	refused	1	if present and (live or prior>0):
+shared/floor/xtc_floor.lsrk	12	1	present and (live or prior>0)	true	refused	1	if present and (live or prior>0):
+shared/floor/xtc_floor.lsrk	13	1	==	!=	refused	1	if prior==0xffffffffffffffff: return false
+shared/floor/xtc_floor.lsrk	15	1	head<=prior	false	refused	1	if head<=prior: next=prior+1
+shared/floor/xtc_floor.lsrk	19	1	time_floor>now	true	refused	1	if time_floor>now: row.effective_now=time_floor

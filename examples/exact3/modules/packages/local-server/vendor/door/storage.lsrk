@@ -1,3 +1,4 @@
+from "door_fields.lsrk" import DoorTrace
 // Session maintenance runs after the caller has consumed a result.
 // The cursor walks only the rest of the table. For a JSON child cursor
 // the next root closes the current tree.
@@ -104,12 +105,12 @@ fn door_mark_snapshots(edit rows: Arena[DoorRow]) -> bool:
 // followed by their context and pending row. Mark their roots first,
 // then move each live tree by a single displacement. A reply, rejected
 // argument or completed call has no root and therefore releases its bytes.
-fn door_collect(edit rows: Arena[DoorRow], edit loans: Arena[DoorChar], edit events: Arena[DoorRow], edit done: Arena[DoorId], snapshots: bool) -> bool:
+fn door_collect(edit rows: Arena[DoorRow], edit loans: Arena[DoorChar], edit events: Arena[DoorTrace], edit done: Arena[DoorId], snapshots: bool) -> bool:
 	facets no_gc, fuel
 	var kept: Arena[DoorChar]=arena_new(0)
 	return door_collect_into(edit rows:,edit loans:,edit events:,edit done:,snapshots:,edit kept:)
 
-fn door_collect_into(edit rows: Arena[DoorRow], edit loans: Arena[DoorChar], edit events: Arena[DoorRow], edit done: Arena[DoorId], snapshots: bool, edit kept: Arena[DoorChar]) -> bool:
+fn door_collect_into(edit rows: Arena[DoorRow], edit loans: Arena[DoorChar], edit events: Arena[DoorTrace], edit done: Arena[DoorId], snapshots: bool, edit kept: Arena[DoorChar]) -> bool:
 	facets no_gc, fuel
 	var marker: u32=0
 	if snapshots:
@@ -133,7 +134,8 @@ fn door_collect_into(edit rows: Arena[DoorRow], edit loans: Arena[DoorChar], edi
 		let tag=row.t
 		if tag==0 or tag==6 or (tag>=50 and tag<=62) or tag==74 or tag==87 or tag==100 or tag==123: continue
 		if tag==96:
-			if not events.push(row): return false
+			let event=DoorTrace(kind: row.a,id: row.b,package_id: row.c,name: row.d,detail: row.e,extra: row.f,lease: row.g,has_lease: row.h)
+			if not events.push(event): return false
 			continue
 		if tag==114:
 			if not done.push(DoorId(n: row.a)): return false
@@ -172,3 +174,83 @@ fn door_finished(done: Arena[DoorId], req: u64) -> bool:
 		let id=done.at(i)
 		if id.n==req: return true
 	return false
+
+// A host that needs a borrowed Rust result asks K for the dense ordinal
+// and the current source row in one pass. No host key index is needed.
+fn door_borrow(edit rows: Arena[DoorRow], tag,key: u64) -> u64:
+	facets no_gc, fuel
+	var ordinal: u64=0
+	for i in 1..<rows.len:
+		let row=rows.at(i)
+		if as_u64(row.t)!=tag: continue
+		ordinal+=1
+		if row.a==key:
+			rows[0]=door_row(t: 0,a: as_u64(i),b: 0)
+			return ordinal
+	return 0
+
+fn door_history(events: Arena[DoorTrace], pos,col: u64) -> u64:
+	facets no_gc
+	if pos>=as_u64(events.len): return 0
+	let event=events.at(as_u32(pos))
+	if col==0: return event.kind
+	if col==1: return event.id
+	if col==2: return event.package_id
+	if col==3: return event.name
+	if col==4: return event.detail
+	if col==5: return event.extra
+	if col==6: return event.lease
+	return event.has_lease
+
+// Validation keeps the leaf name and the owning JSON object in row 0.
+// Measure once, then fill from the right without allocating prefixes.
+// Array indices and the unnamed argument root never contribute a key.
+fn door_invalid_path(rows: Arena[DoorRow], text,loans: Arena[DoorChar], status: u64, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let error=rows.at(0)
+	var total: u64=0
+	for pass in 0..<2:
+		var parent: u64=0
+		if status>=4 and status<=20: parent=error.d
+		var key=error.b
+		var cursor=total
+		var leaf=true
+		while key!=0:
+			let temporary=key>=4294967296
+			var offset: u32=0
+			var size: u32=0
+			if temporary:
+				offset=as_u32(key-4294967296)
+				size=door_size(text: loans,p: offset)
+			else:
+				offset=as_u32(key-1)
+				size=door_size(text:,p: offset)
+			if pass==0:
+				total+=as_u64(size)+door_bit(not leaf)
+			else:
+				if not leaf:
+					cursor-=1
+					dst[as_u32(cursor)]=46
+				cursor-=as_u64(size)
+				for i in 0..<size:
+					let source=offset+4+i
+					var byte: u8=0
+					if temporary:
+						let part=loans.at(source)
+						byte=part.n
+					else:
+						let part=text.at(source)
+						byte=part.n
+					dst[as_u32(cursor)+i]=byte
+			leaf=false
+			key=0
+			while parent!=0:
+				let node=rows.at(as_u32(parent))
+				parent=node.a
+				if parent!=0:
+					let container=rows.at(as_u32(parent))
+					if container.c!=7: continue
+				key=node.b
+				break
+		if total>as_u64(dst.len): return total
+	return total

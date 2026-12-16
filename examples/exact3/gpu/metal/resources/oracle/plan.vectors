@@ -1,0 +1,70 @@
+gm_resources_slots(vertex: true, supplied: 0, expected: 1)==false
+gm_test_plan(fragment: false, targets: 0, depth: false, enabled: false, expected: 11)
+gm_resources_slots(vertex: true, supplied: 0, expected: 1)==false
+gm_test_plan(fragment: false, targets: 0, depth: true, enabled: false, expected: 93)
+gm_resources_slots(vertex: true, supplied: 0, expected: 1)==false
+gm_test_plan(fragment: false, targets: 0, depth: true, enabled: true, expected: 750)
+gm_resources_slots(vertex: true, supplied: 1, expected: 1)==true
+gm_test_plan(fragment: false, targets: 1, depth: false, enabled: false, expected: 92)
+gm_resources_slots(vertex: true, supplied: 1, expected: 1)==true
+gm_test_plan(fragment: false, targets: 1, depth: true, enabled: false, expected: 741)
+gm_resources_slots(vertex: true, supplied: 1, expected: 1)==true
+gm_test_plan(fragment: false, targets: 1, depth: true, enabled: true, expected: 5934)
+gm_resources_slots(vertex: true, supplied: 2, expected: 1)==false
+gm_test_plan(fragment: false, targets: 2, depth: false, enabled: false, expected: 740)
+gm_resources_slots(vertex: true, supplied: 2, expected: 1)==false
+gm_test_plan(fragment: false, targets: 2, depth: true, enabled: false, expected: 5925)
+gm_resources_slots(vertex: true, supplied: 2, expected: 1)==false
+gm_test_plan(fragment: false, targets: 2, depth: true, enabled: true, expected: 47406)
+gm_resources_slots(vertex: true, supplied: 8, expected: 1)==false
+gm_test_plan(fragment: false, targets: 8, depth: false, enabled: false, expected: 194136356)
+gm_resources_slots(vertex: true, supplied: 8, expected: 1)==false
+gm_test_plan(fragment: false, targets: 8, depth: true, enabled: false, expected: 1553090853)
+gm_resources_slots(vertex: true, supplied: 8, expected: 1)==false
+gm_test_plan(fragment: false, targets: 8, depth: true, enabled: true, expected: 12424726830)
+gm_resources_slots(vertex: true, supplied: 0, expected: 1)==false
+gm_resources_slots(vertex: false, supplied: 0, expected: 1)==true
+gm_test_plan(fragment: true, targets: 0, depth: false, enabled: false, expected: 83)
+gm_resources_slots(vertex: true, supplied: 0, expected: 1)==false
+gm_resources_slots(vertex: false, supplied: 0, expected: 1)==true
+gm_test_plan(fragment: true, targets: 0, depth: true, enabled: false, expected: 669)
+gm_resources_slots(vertex: true, supplied: 0, expected: 1)==false
+gm_resources_slots(vertex: false, supplied: 0, expected: 1)==true
+gm_test_plan(fragment: true, targets: 0, depth: true, enabled: true, expected: 5358)
+gm_resources_slots(vertex: true, supplied: 1, expected: 1)==true
+gm_resources_slots(vertex: false, supplied: 1, expected: 1)==true
+gm_test_plan(fragment: true, targets: 1, depth: false, enabled: false, expected: 668)
+gm_resources_slots(vertex: true, supplied: 1, expected: 1)==true
+gm_resources_slots(vertex: false, supplied: 1, expected: 1)==true
+gm_test_plan(fragment: true, targets: 1, depth: true, enabled: false, expected: 5349)
+gm_resources_slots(vertex: true, supplied: 1, expected: 1)==true
+gm_resources_slots(vertex: false, supplied: 1, expected: 1)==true
+gm_test_plan(fragment: true, targets: 1, depth: true, enabled: true, expected: 42798)
+gm_resources_slots(vertex: true, supplied: 2, expected: 1)==false
+gm_resources_slots(vertex: false, supplied: 2, expected: 1)==true
+gm_test_plan(fragment: true, targets: 2, depth: false, enabled: false, expected: 5348)
+gm_resources_slots(vertex: true, supplied: 2, expected: 1)==false
+gm_resources_slots(vertex: false, supplied: 2, expected: 1)==true
+gm_test_plan(fragment: true, targets: 2, depth: true, enabled: false, expected: 42789)
+gm_resources_slots(vertex: true, supplied: 2, expected: 1)==false
+gm_resources_slots(vertex: false, supplied: 2, expected: 1)==true
+gm_test_plan(fragment: true, targets: 2, depth: true, enabled: true, expected: 342318)
+gm_resources_slots(vertex: true, supplied: 8, expected: 1)==false
+gm_resources_slots(vertex: false, supplied: 8, expected: 1)==true
+gm_test_plan(fragment: true, targets: 8, depth: false, enabled: false, expected: 1402095908)
+gm_resources_slots(vertex: true, supplied: 8, expected: 1)==false
+gm_resources_slots(vertex: false, supplied: 8, expected: 1)==true
+gm_test_plan(fragment: true, targets: 8, depth: true, enabled: false, expected: 11216767269)
+gm_resources_slots(vertex: true, supplied: 8, expected: 1)==false
+gm_resources_slots(vertex: false, supplied: 8, expected: 1)==true
+gm_test_plan(fragment: true, targets: 8, depth: true, enabled: true, expected: 89734138158)
+gm_resources_charge(0)==1
+gm_resources_charge(1)==1
+gm_resources_charge(2)==0
+gm_resources_charge(3)==1
+gm_resources_charge(4)==0
+gm_resources_charge(5)==0
+gm_resources_charge(6)==0
+gm_resources_charge(7)==0
+gm_resources_charge(8)==0
+gm_resources_charge(9)==0

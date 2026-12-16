@@ -1,0 +1,91 @@
+// Each literal selects one complete sentence. Uppercase placeholders
+// following a percent sign borrow validated display bytes for this call.
+// A zero length loan measures first. No prefix publishes on a short loan.
+fn ses_origin_part(edit dst: Slice[u8], n: u64, bytes: Slice[u8]) -> u64:
+	let end=n+as_u64(bytes.len)
+	if end<=as_u64(dst.len):
+		for i in 0..<bytes.len: dst[as_u32(n)+i]=bytes[i]
+	return end
+
+fn ses_origin_format(pattern, name, path, id, detail, file, generated: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var i: u32=0
+	var start: u32=0
+	var n: u64=0
+	while i<pattern.len:
+		if pattern[i]!=37:
+			i+=1
+			continue
+		n=ses_origin_part(edit dst:, n:, bytes: pattern.tail(start).take(i-start))
+		i+=1
+		let field=pattern[i]
+		if field==78: n=ses_origin_part(edit dst:, n:, bytes: name)
+		else if field==80: n=ses_origin_part(edit dst:, n:, bytes: path)
+		else if field==73: n=ses_origin_part(edit dst:, n:, bytes: id)
+		else if field==68: n=ses_origin_part(edit dst:, n:, bytes: detail)
+		else if field==70: n=ses_origin_part(edit dst:, n:, bytes: file)
+		else if field==71: n=ses_origin_part(edit dst:, n:, bytes: generated)
+		i+=1
+		start=i
+	return ses_origin_part(edit dst:, n:, bytes: pattern.tail(start))
+
+// 0..11 follow Why. Store subcases, identity, filesystem errors,
+// observer refusals and fixed-engine diagnostics follow the enum.
+@export_abi
+pub fn ses_origin_message(tag: u32, name, path, id, detail, file, generated: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if base_validate(name)!=as_u64(name.len) or base_validate(path)!=as_u64(path.len): return 18446744073709551615
+	if base_validate(id)!=as_u64(id.len) or base_validate(detail)!=as_u64(detail.len): return 18446744073709551615
+	if base_validate(file)!=as_u64(file.len) or base_validate(generated)!=as_u64(generated.len): return 18446744073709551615
+	if tag==0 or tag==2 or tag==3 or tag==12:
+		return ses_origin_format(pattern: b"%D", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==1:
+		return ses_origin_format(pattern: b"the collection `%N` is kept under the app's id; state `id` in app.json", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==4:
+		return ses_origin_format(pattern: b"the collection `%N` cannot open %P: select a host with an account-capable directory", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==5:
+		return ses_origin_format(pattern: b"the collection `%N` uses `%D`. Declare `partition account keep-sealed` and select a host with account support.", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==6:
+		return ses_origin_format(pattern: b"the collection `%N` cannot open %P: %D", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==7:
+		return ses_origin_format(pattern: b"the collection `%N` was written by another declaration of its shape; this build has no migration yet; its rows are in `%P`: restore that declaration, or move or delete them to start with none", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==8 and generated.len!=0:
+		return ses_origin_format(pattern: b"the rows in `%P` are the collection `%N` of the app with id `%D`, and this app's id is `%I`: to open them, state `%D` as `app.id` in `%F` and `%G`", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==8:
+		return ses_origin_format(pattern: b"the rows in `%P` are the collection `%N` of the app with id `%D`, and this app's id is `%I`: to open them, state `%D` as `app.id` in `%F`", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==9:
+		return ses_origin_format(pattern: b"the collection `%N` cannot open %P: the path is not absolute; give an absolute data directory", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==10:
+		return ses_origin_format(pattern: b"the collection `%N` needs an account key of 64 lowercase hexadecimal digits", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==11:
+		return ses_origin_format(pattern: b"the collection `%N`'s writer did not launch", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==13:
+		return ses_origin_format(pattern: b"the collection `%N` cannot open %P: the directory holds %D. This build keeps collections in Exact's store. Move or remove the directory to start with no development rows.", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==14:
+		return ses_origin_format(pattern: b"the collection `%N` cannot open %P: its rows were written under another app id or collection name than `%I` / `%N`. To open them, restore the id and name they were written under. To start with no development rows, move the directory aside.", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==15:
+		return ses_origin_format(pattern: b"the collection `%N` cannot open %P: another session holds the directory open. End that session before opening it here.", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==16:
+		return ses_origin_format(pattern: b"the collection `%N` is kept under the app's id, and app.json states `%D` where the compile read `%I` from `%F`: make both state one id", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==17:
+		return ses_origin_format(pattern: b"the collection `%N` cannot open %P: the data path is a file. Provide a directory.", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==18:
+		return ses_origin_format(pattern: b"the collection `%N` cannot open %P: the data path is not a directory. Provide a directory.", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==19:
+		return ses_origin_format(pattern: b"the collection `%N` cannot open %P: the data path is a symbolic link to nothing. Provide a directory.", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==20:
+		return ses_origin_format(pattern: b"the collection `%N` cannot open %P: %D is a symbolic link to nothing. Provide a directory.", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==21:
+		return ses_origin_format(pattern: b"the app declares no origin collection; reopen it", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==22:
+		return ses_origin_format(pattern: b"the check needs an app source", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==23:
+		return ses_origin_format(pattern: b"Register an app.ts module carrier.", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==24:
+		return ses_origin_format(pattern: b"an app with an origin collection does not reload in place yet; restart the session", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==25:
+		return ses_origin_format(pattern: b"the collection writer did not drain and close", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==26:
+		return ses_origin_format(pattern: b"%P: %D", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	if tag==27:
+		return ses_origin_format(pattern: b"the platform's secure source refused a key's 16 bytes: %D", name:, path:, id:, detail:, file:, generated:, edit dst:)
+	return 18446744073709551615

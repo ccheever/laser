@@ -1,0 +1,103 @@
+from "types.lsrk" import SesRequest, SesCompletion
+from "carriers.lsrk" import ses_carrier_engine
+from "transport.lsrk" import ses_under_root, SesTransportRoot, SesTransportCursor
+
+@export_abi
+pub fn ses_origin_wait(launch: bool) -> u64:
+	if launch: return 120000
+	return 10000
+
+// Operation and nested ordinals come from session/api, studio/api,
+// engine/api and session/host. A rejected host record has no inner tag.
+@export_abi
+pub fn ses_origin_admit(fixed: bool, op, inner: u32) -> bool:
+	if not fixed: return true
+	if op==32 or (op>=34 and op<=38): return false
+	if op==5 or op==8: return inner!=4
+	if op==39: return inner!=20 and inner!=21
+	return true
+
+// Run, sync, deliver, resize, open, dispatch_type, deliver_recorded,
+// style_trace and located each release work even on an engine refusal.
+@export_abi
+pub fn ses_origin_release(call: u32) -> bool:
+	return call<9
+
+// Development and authored use mapped compilation. Only verification
+// captures the verification sites. A noncollection capture cannot open.
+@export_abi
+pub fn ses_origin_prepare(mode: u32, collection: bool) -> u32:
+	if mode==0: return 1
+	if mode==1: return 2
+	if mode==2 and collection: return 3
+	return 0
+
+// 0 declared, 1 process, 2 module.
+@export_abi
+pub fn ses_origin_start(sources, module: bool) -> u32:
+	if ses_carrier_engine(sources)==0: return 0
+	if module: return 2
+	return 1
+
+// 4 requests destination resolution. Transport then asks for a
+// canonical root (3), another page (2) or decides containment (1/0).
+@export_abi
+pub fn ses_origin_root(edit scan: SesTransportRoot, default_path: bool, phase: u32, root, path: Slice[u8], root_end, path_end: bool) -> u32:
+	if default_path: return 1
+	if phase==0: return 4
+	return ses_under_root(edit scan:, root:, dir: path, root_end:, dir_end: path_end, available: phase==1)
+
+// Start with parent preparation or the supplied session operation.
+// 1 parent, 2 ignore, 3 prepare, 4 start_reading, 5 receive, 6 pump,
+// 7 install and release, 8 ready, 9 arm carrier, 10 enter run.
+// A null request carries refusal in payload or a successful handoff (0).
+@export_abi
+pub fn ses_origin_launch(session, epoch: u64, parent, carried: bool) -> SesRequest:
+	var op: u32=3
+	if parent: op=1
+	var payload: u32=0
+	if carried: payload=1
+	return SesRequest(session:, epoch:, serial: 1, op:, resource: 1, payload:, capacity: 0)
+
+@export_abi
+pub fn ses_origin_pump(edit q: SesRequest, c: SesCompletion) -> bool:
+	if q.op==0 or c.session!=q.session or c.epoch!=q.epoch or c.serial!=q.serial: return false
+	if c.resource!=q.resource or c.count>q.capacity or q.serial==18446744073709551615: return false
+	let op=q.op
+	if op>10: return false
+	if c.status!=0:
+		q.op=0
+		q.payload=c.payload
+		if c.status==2:
+			// Host refusal. Directory/ignore wrap the I/O text, prepare
+			// propagates it and the writer supplies typed start refusals.
+			if op<=2: q.payload=6
+			else if op==3: q.payload=30
+			else if op==5: q.payload=11
+			else: q.payload=31
+	else if op==5:
+		// Collected and timeout pump. Other messages consume a receive.
+		if c.payload==2: q.op=5
+		else if c.payload<=1: q.op=6
+		else: return false
+	else if op==6:
+		if c.payload==0: q.op=5
+		else if c.payload==1: q.op=7
+		else: return false
+	else if op==7:
+		q.op=8
+		if q.payload!=0: q.op=9
+	else if op==9: q.op=8
+	else if op==8: q.op=10
+	else if op==10:
+		q.op=0
+		q.payload=0
+	else: q.op=op+1
+	q.serial+=1
+	return true
+
+// Millisecond conversion truncates fractions like Duration::as_millis
+// followed by as u64. The dependency owns the close and its debts.
+@export_abi
+pub fn ses_origin_end(seconds: u64, nanos: u32) -> u64:
+	return seconds*%1000+%as_u64(nanos/1000000)

@@ -1,0 +1,10 @@
+{
+  "retirement": "fast",
+  "link": "fast",
+  "ceiling equality": "fast",
+  "failed read": "fast",
+  "stream refusal": "fast",
+  "invalid source": "fast",
+  "revision reason": "fast",
+  "ordered observations": "fast"
+}

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+ordinary.lsrk	15	1	next.code!=0	false	refused	28	if next.code!=0: return 3
+ordinary.lsrk	15	1	next.code!=0	true	refused	33	if next.code!=0: return 3
+ordinary.lsrk	15	1	!=	==	refused	26	if next.code!=0: return 3
+ordinary.lsrk	21	1	!=	==	refused	28	if result!=1: return result
+ordinary.lsrk	28	1	not	(removed)	refused	51	if not gc_args_admit(edit state: args, edit rows: pending, now:, due: plan.due): return 3
+ordinary.lsrk	28	1	not gc_args_admit(edit state: args, edit rows: pending, now:, due: plan.due)	false	refused	31	if not gc_args_admit(edit state: args, edit rows: pending, now:, due: plan.due): return 3
+ordinary.lsrk	46	1	false	true	refused	34	if dst.len!=4: return false
+ordinary.lsrk	46	1	dst.len!=4	true	refused	40	if dst.len!=4: return false

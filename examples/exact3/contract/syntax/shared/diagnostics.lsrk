@@ -1,0 +1,51 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, cs_ast_extend
+
+// A parser or lexer owns the input UTF-8 only until the next request.
+// Copy both strings and all five coordinates into this document.
+// Publish neither a row nor a text length if the caller needs to grow.
+// The only possible failure after the capacity checks is an invalid
+// existing loan or a failed arena append. Retire that scratch suffix.
+const CS_ERROR_NONE: u32=4294967295
+
+pub fn cs_error_record(edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edges: Slice[u32], edit text: Slice[u8], site: CsAstSpan, code, message: Slice[u8]) -> u32:
+  if lease.generation==0 or lease.root!=CS_ERROR_NONE or lease.errors!=0: return CS_ERROR_NONE
+  if code.len==0 or lease.rows!=entries.len or lease.edges>edges.len: return CS_ERROR_NONE
+  let node=lease.rows
+  let first=lease.cells
+  let key=lease.ranges
+  let start=lease.bytes
+  if node>rows.len/4 or rows.len/4-node<2: return CS_ERROR_NONE
+  if first>cells.len or cells.len-first<8: return CS_ERROR_NONE
+  if key>ranges.len/2 or ranges.len/2-key<2: return CS_ERROR_NONE
+  if key>kinds.len or kinds.len-key<2: return CS_ERROR_NONE
+  if start>text.len or code.len>text.len-start: return CS_ERROR_NONE
+  let mid=start+code.len
+  if message.len>text.len-mid: return CS_ERROR_NONE
+  let end=mid+message.len
+  for i in 0..<code.len: text[start+i]=code[i]
+  for i in 0..<message.len: text[mid+i]=message[i]
+  ranges[2*key]=start
+  ranges[2*key+1]=mid
+  ranges[2*key+2]=mid
+  ranges[2*key+3]=end
+  kinds[key]=0
+  kinds[key+1]=0
+  rows[4*node]=2
+  rows[4*node+1]=0
+  rows[4*node+2]=first
+  rows[4*node+3]=first+5
+  rows[4*node+4]=145
+  rows[4*node+5]=0
+  rows[4*node+6]=first+5
+  rows[4*node+7]=first+8
+  cells[first]=as_u64(site.line)
+  cells[first+1]=as_u64(site.col)
+  cells[first+2]=as_u64(site.end_col)
+  cells[first+3]=as_u64(site.source_id)
+  cells[first+4]=as_u64(site.occurrence)
+  cells[first+5]=as_u64(key)
+  cells[first+6]=as_u64(key+1)
+  cells[first+7]=as_u64(node)
+  let used=lease.edges
+  if not cs_ast_extend(edit lease:, edit entries:, edit links:, rows: rows.take(4*node+8), cells: cells.take(first+8), ranges: ranges.take(2*key+4), kinds: kinds.take(key+2), edges: edges.take(used), text: text.take(end)): return CS_ERROR_NONE
+  return node+1

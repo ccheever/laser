@@ -77,8 +77,8 @@ fn main() {
 // The Rust API has no way to supply these capacities.
 fn test_buffers() {
     const HEADER: usize = 128;
-    const ROW: usize = 2016;
-    const SLOT: usize = 400;
+    const ROW: usize = 736;
+    const SLOT: usize = 144;
     const Q: usize = HEADER + 16;
     let mut edges = [0.; 2048];
     let mut s = vec![0; 16384];
@@ -116,14 +116,14 @@ fn test_buffers() {
     s[Q + 4 * SLOT + 35] = 91;
     s[Q + 4 * SLOT + 31] = 2;
     s[Q + 4 * SLOT + 112] = 3;
-    s[Q + 4 * SLOT + 253] = 4;
+    s[Q + 4 * SLOT + 123] = 4;
     assert_eq!(wm_call(&mut s, &a, b"", &mut b, &mut edges).unwrap(), 1);
     assert_eq!(
         (
             s[Q + 4 * SLOT],
             s[Q + 4 * SLOT + 31],
             s[Q + 4 * SLOT + 112],
-            s[Q + 4 * SLOT + 253]
+            s[Q + 4 * SLOT + 123]
         ),
         (0, 2, 3, 0)
     );
@@ -148,7 +148,7 @@ fn test_buffers() {
         0
     );
     assert_eq!(wm_call(&mut s, &a, b"", &mut b, &mut edges).unwrap(), 0);
-    assert_eq!(b[..2], [2144, 15634]);
+    assert_eq!(b[..2], [864, 15634]);
     s[Q + 11] = 0;
     s[Q + SLOT + 25] = 0;
     s[58] = 6;
@@ -156,40 +156,40 @@ fn test_buffers() {
     for op in [5, 33, 37] {
         a[0] = op;
         assert_eq!(wm_call(&mut s, &a, b"", &mut b, &mut edges).unwrap(), 0);
-        assert_eq!(b[..2], [if op == 33 { 4050 } else { 3872 }, 4321]);
+        assert_eq!(b[..2], [if op == 33 { 2770 } else { 2592 }, 4321]);
     }
     a[0] = 31;
     a[1] = 7;
     assert_eq!(
-        wm_call(&mut s[..3872], &a, b"tap;pan", &mut b, &mut edges).unwrap(),
+        wm_call(&mut s[..2592], &a, b"tap;pan", &mut b, &mut edges).unwrap(),
         0
     );
     assert_eq!(
-        wm_call(&mut s[..3872], &a, b"tap;pan", &mut b, &mut edges[..9]).unwrap(),
+        wm_call(&mut s[..2592], &a, b"tap;pan", &mut b, &mut edges[..9]).unwrap(),
         u32::MAX - 1
     );
     assert_eq!(b[0], 10);
     assert_eq!(
-        wm_call(&mut s[..3872], &a, b"tap;pan", &mut b, &mut edges[..10]).unwrap(),
+        wm_call(&mut s[..2592], &a, b"tap;pan", &mut b, &mut edges[..10]).unwrap(),
         0
     );
-    assert_eq!(b[..2], [5232, 257]);
+    assert_eq!(b[..2], [3952, 257]);
     for count in [255u32, 256, 257, 300] {
         let dsl = vec!["tap"; count as usize].join(";");
         assert_eq!(
-            wm_call(&mut s[..3872], &a, dsl.as_bytes(), &mut b, &mut edges).unwrap(),
+            wm_call(&mut s[..2592], &a, dsl.as_bytes(), &mut b, &mut edges).unwrap(),
             0
         );
-        let expected = 3872 + 144 + count.min(256) * 608 + count.saturating_sub(256) * 8;
+        let expected = 2592 + 144 + count.min(256) * 608 + count.saturating_sub(256) * 8;
         assert_eq!(b[..2], [u64::from(expected), 257]);
     }
     a[1] = 8;
     a[0] = 30;
     assert_eq!(
-        wm_call(&mut s[..3872], &a, b"", &mut b, &mut edges).unwrap(),
+        wm_call(&mut s[..2592], &a, b"", &mut b, &mut edges).unwrap(),
         0
     );
-    assert_eq!(b[..2], [6640, 256]);
+    assert_eq!(b[..2], [4080, 256]);
     a[0] = 0;
     assert_eq!(
         wm_call(&mut s[..HEADER], &a, b"", &mut b, &mut edges).unwrap(),

@@ -1,0 +1,6 @@
+// A stateful session owns exactly one state row. A root-font product
+// has a distinct representation even when no command created a font.
+pub record CpMountedState:
+	installed: bool
+	with_font: bool
+	font_present: bool

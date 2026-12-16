@@ -1,0 +1,26 @@
+// Optional typed interface. The packed low 14 bits identify a Slots
+// state. The packed parser reports the accepted role in the high byte.
+from "motion_slots.lsrk" import MotionSlots, motion_slots_unpack, motion_slots_fill, motion_slots_take
+
+pub fn motion_slots_pack(slots: MotionSlots) -> u32:
+	var bits=as_u32(slots.times)
+	if slots.eased: bits=bits|256
+	if slots.counted: bits=bits|512
+	if slots.directed: bits=bits|1024
+	if slots.filled: bits=bits|2048
+	if slots.stated: bits=bits|4096
+	if slots.named: bits=bits|8192
+	return bits
+
+pub fn motion_slots_fill_role(role: u32, edit slots: MotionSlots) -> bool:
+	requires role<7
+	let result=motion_slots_fill(state: motion_slots_pack(slots), role:)
+	slots=motion_slots_unpack(result)
+	return (result>>24)!=0
+
+pub fn motion_slots_take_word(word: Slice[u8], edit slots: MotionSlots) -> u32:
+	let result=motion_slots_take(state: motion_slots_pack(slots), word:)
+	slots=motion_slots_unpack(result)
+	let accepted=result>>24
+	if accepted==0: return 4294967295
+	return accepted-1

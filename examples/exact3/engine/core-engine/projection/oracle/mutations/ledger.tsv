@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+ledger.lsrk	11	1	<	<=	refused	0	for i in 0..<lengths.len:
+ledger.lsrk	13	1	false	true	refused	5	if n>4294967295-first: return false
+ledger.lsrk	14	1	not ce_children_append(edit ranges:, first:, count: n, size: first+n)	true	refused	5	if not ce_children_append(edit ranges:, first:, count: n, size: first+n): return false
+ledger.lsrk	16	1	true	false	refused	3	return true
+ledger.lsrk	19	1	>=	>	refused	8	if index>=ranges.len: return 18446744073709551615
+ledger.lsrk	19	1	index>=ranges.len	true	refused	4	if index>=ranges.len: return 18446744073709551615
+ledger.lsrk	32	1	pending!=0 or loans.len==4294967295	false	refused	4	if pending!=0 or loans.len==4294967295: return 0
+ledger.lsrk	32	1	!=	==	refused	2	if pending!=0 or loans.len==4294967295: return 0
+ledger.lsrk	33	1	views.len==0	false	refused	8	if views.len==0:
+ledger.lsrk	34	1	not views.push(ce_publication_new(scene: 1,generation:,sites: 1))	true	refused	4	if not views.push(ce_publication_new(scene: 1,generation:,sites: 1)): return 0
+ledger.lsrk	38	1	and	or	refused	1	if view.last!=0 and loans.at(view.last-1).children==1: page=2
+ledger.lsrk	38	1	!=	==	refused	2	if view.last!=0 and loans.at(view.last-1).children==1: page=2
+ledger.lsrk	39	1	page==1	false	refused	7	if page==1:
+ledger.lsrk	40	1	not ce_projection_ranges(lengths:,edit ranges: left)	true	refused	3	if not ce_projection_ranges(lengths:,edit ranges: left): return 0
+ledger.lsrk	42	1	not ce_projection_ranges(lengths:,edit ranges: right)	true	refused	8	if not ce_projection_ranges(lengths:,edit ranges: right): return 0
+ledger.lsrk	46	1	(flags&1)!=0	false	refused	3	if (flags&1)!=0: item.stacking_inputs=id
+ledger.lsrk	47	1	(flags&2)!=0	false	refused	5	if (flags&2)!=0: item.navigation=id
+ledger.lsrk	56	1	==	!=	refused	6	if pending==0 or id!=pending: return 0
+ledger.lsrk	60	1	==	!=	refused	5	if code==2: views[0]=view
+ledger.lsrk	65	1	views.len==0	true	refused	6	if views.len==0: return 0
+ledger.lsrk	65	1	==	!=	refused	2	if views.len==0: return 0
+ledger.lsrk	67	1	generation!=view.generation or not ce_projection_active(view:,edit loans:)	false	refused	5	if generation!=view.generation or not ce_projection_active(view:,edit loans:): return 0
+ledger.lsrk	67	1	generation!=view.generation or not ce_projection_active(view:,edit loans:)	true	refused	3	if generation!=view.generation or not ce_projection_active(view:,edit loans:): return 0
+ledger.lsrk	67	1	not	(removed)	refused	5	if generation!=view.generation or not ce_projection_active(view:,edit loans:): return 0
+ledger.lsrk	67	1	!=	==	refused	8	if generation!=view.generation or not ce_projection_active(view:,edit loans:): return 0
+ledger.lsrk	71	1	>	>=	refused	3	if id==0 or id>loans.len: return 18446744073709551615
+ledger.lsrk	71	1	==	!=	refused	3	if id==0 or id>loans.len: return 18446744073709551615
+ledger.lsrk	71	1	id==0 or id>loans.len	true	refused	5	if id==0 or id>loans.len: return 18446744073709551615
+ledger.lsrk	73	1	loan.live!=2	true	refused	10	if loan.live!=2: return 18446744073709551615
+ledger.lsrk	74	1	loan.children==1	true	refused	4	if loan.children==1: return ce_projection_child_range(edit ranges: left,index:)
+ledger.lsrk	74	1	loan.children==1	false	refused	5	if loan.children==1: return ce_projection_child_range(edit ranges: left,index:)
+ledger.lsrk	78	1	id==0 or id>loans.len or result.len<8	false	refused	3	if id==0 or id>loans.len or result.len<8: return false
+ledger.lsrk	78	1	or	and	refused	3	if id==0 or id>loans.len or result.len<8: return false
+ledger.lsrk	78	1	==	!=	refused	3	if id==0 or id>loans.len or result.len<8: return false
+ledger.lsrk	78	1	id==0 or id>loans.len or result.len<8	true	refused	6	if id==0 or id>loans.len or result.len<8: return false
+ledger.lsrk	78	1	<	<=	refused	7	if id==0 or id>loans.len or result.len<8: return false
+ledger.lsrk	80	1	loan.live!=2	false	refused	6	if loan.live!=2: return false
+ledger.lsrk	80	1	false	true	refused	6	if loan.live!=2: return false
+ledger.lsrk	80	1	loan.live!=2	true	refused	9	if loan.live!=2: return false
+ledger.lsrk	90	1	true	false	refused	9	return true

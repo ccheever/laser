@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+record.lsrk	22	1	>	>=	refused	1	if count>entries.len: return 0
+record.lsrk	24	1	lo<hi	false	refused	1	while lo<hi:
+record.lsrk	27	1	and	or	refused	1	if t<at or (inclusive and t==at):
+record.lsrk	38	1	>	>=	refused	1	if range>2 or n>length or cursor>count or count>entries.len: return -2
+record.lsrk	38	1	or	and	refused	1	if range>2 or n>length or cursor>count or count>entries.len: return -2
+record.lsrk	41	1	!=	==	refused	1	if range!=2:
+record.lsrk	45	1	kind!=11	true	refused	1	if kind!=11:
+record.lsrk	46	1	==	!=	refused	1	if rows.len==0: return -1
+record.lsrk	49	1	range==1	false	refused	1	if range==1: break
+record.lsrk	50	1	n==0	false	refused	1	if n==0: return 0
+record.lsrk	50	1	==	!=	refused	1	if n==0: return 0
+record.lsrk	51	1	==	!=	refused	1	if rows.len==0: return -1
+record.lsrk	57	1	true	false	refused	1	while true:
+record.lsrk	58	1	and	or	refused	1	while k<count and entries[k].turn==as_u64(i):
+record.lsrk	58	1	==	!=	refused	1	while k<count and entries[k].turn==as_u64(i):
+record.lsrk	61	1	kind==11	true	refused	1	if kind==11: continue
+record.lsrk	61	1	==	!=	refused	1	if kind==11: continue
+record.lsrk	62	1	used==rows.len	false	refused	1	if used==rows.len: return -1
+record.lsrk	62	1	==	!=	refused	1	if used==rows.len: return -1
+record.lsrk	65	1	i==length	false	refused	1	if i==length: break
+record.lsrk	66	1	used==rows.len	true	refused	1	if used==rows.len: return -1
+record.lsrk	77	1	==	!=	refused	2	if cause==2:
+record.lsrk	78	1	held	false	refused	1	if held: return SesResult(tag: 7,payload: 1)
+record.lsrk	81	1	==	!=	refused	3	if cause==4 or event==5: return SesResult(tag: 2,payload: 3)
+record.lsrk	82	1	event==2 or event==3	false	refused	1	if event==2 or event==3: return SesResult(tag: 6,payload: 2)
+record.lsrk	82	1	==	!=	refused	1	if event==2 or event==3: return SesResult(tag: 6,payload: 2)
+record.lsrk	82	1	==	!=	refused	1	if event==2 or event==3: return SesResult(tag: 6,payload: 2)
+record.lsrk	82	1	or	and	refused	2	if event==2 or event==3: return SesResult(tag: 6,payload: 2)
+record.lsrk	84	1	action	true	refused	1	if action: handler=0
+record.lsrk	84	1	action	false	refused	1	if action: handler=0
+record.lsrk	85	1	==	!=	refused	1	if event==4: return SesResult(tag: 1,payload: handler)
+record.lsrk	86	1	==	!=	refused	1	if event==0: return SesResult(tag: 4,payload: handler)
+record.lsrk	86	1	event==0	false	refused	1	if event==0: return SesResult(tag: 4,payload: handler)
+record.lsrk	87	1	event==1	false	refused	1	if event==1: return SesResult(tag: 5,payload: handler)
+record.lsrk	87	1	==	!=	refused	1	if event==1: return SesResult(tag: 5,payload: handler)
+record.lsrk	94	1	delivery	true	refused	1	if delivery: completed=1
+record.lsrk	96	1	verdict==21	false	refused	1	if verdict==21: return SesResult(tag: 2,payload: completed)
+record.lsrk	114	1	ranks.len!=released.len	false	refused	1	if ranks.len!=released.len: return -2
+record.lsrk	114	1	!=	==	refused	1	if ranks.len!=released.len: return -2
+record.lsrk	116	1	released[i]==ticket	true	refused	1	if released[i]==ticket: return as_i64(ranks[i])+1

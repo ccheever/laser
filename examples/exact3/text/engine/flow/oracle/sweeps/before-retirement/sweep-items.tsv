@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+items.lsrk	6	1	or	and	refused	7	if cp==13 or cp==10 or cp==11 or cp==12 or cp==0x85 or cp==0x2028 or cp==0x2029: return 5
+items.lsrk	6	1	==	!=	refused	4	if cp==13 or cp==10 or cp==11 or cp==12 or cp==0x85 or cp==0x2028 or cp==0x2029: return 5
+items.lsrk	6	1	cp==13 or cp==10 or cp==11 or cp==12 or cp==0x85 or cp==0x2028 or cp==0x2029	false	refused	6	if cp==13 or cp==10 or cp==11 or cp==12 or cp==0x85 or cp==0x2028 or cp==0x2029: return 5
+items.lsrk	6	1	==	!=	refused	6	if cp==13 or cp==10 or cp==11 or cp==12 or cp==0x85 or cp==0x2028 or cp==0x2029: return 5
+items.lsrk	6	1	==	!=	refused	6	if cp==13 or cp==10 or cp==11 or cp==12 or cp==0x85 or cp==0x2028 or cp==0x2029: return 5
+items.lsrk	7	1	==	!=	refused	6	if cp==9: return 6
+items.lsrk	8	1	cp==0xad	true	refused	6	if cp==0xad: return 7
+items.lsrk	8	1	cp==0xad	false	refused	5	if cp==0xad: return 7
+items.lsrk	18	1	>	>=	SURVIVED	7	if start>=text.len or source>0xffffffff-text.len: return bad
+items.lsrk	18	1	start>=text.len or source>0xffffffff-text.len	true	refused	6	if start>=text.len or source>0xffffffff-text.len: return bad
+items.lsrk	18	1	>=	>	refused	6	if start>=text.len or source>0xffffffff-text.len: return bad
+items.lsrk	22	1	<	<=	refused	6	while i<text.len:
+items.lsrk	25	1	==	!=	refused	6	if cp==0xffffffff: return bad
+items.lsrk	27	1	!=	==	refused	7	if tag!=0:
+items.lsrk	27	1	tag!=0	false	refused	6	if tag!=0:
+items.lsrk	28	1	==	!=	refused	7	if i==start:
+items.lsrk	30	1	tag==8	false	refused	6	if tag==8: payload=cp
+items.lsrk	38	1	kind==1 or kind==2	true	refused	4	if kind==1 or kind==2: return -1
+items.lsrk	39	1	==	!=	refused	6	if kind==3: return 0x2060
+items.lsrk	39	1	kind==3	false	refused	6	if kind==3: return 0x2060
+items.lsrk	41	1	kind==5	false	refused	7	if kind==5: return 0x2028
+items.lsrk	41	1	==	!=	refused	7	if kind==5: return 0x2028
+items.lsrk	42	1	kind==6	true	refused	6	if kind==6: return 9
+items.lsrk	57	1	==	!=	refused	6	if cp==0xffffffff: return -1
+items.lsrk	57	1	cp==0xffffffff	false	refused	6	if cp==0xffffffff: return -1
+items.lsrk	58	1	==	!=	refused	4	if n==pairs.len: return -2
+items.lsrk	64	1	n==pairs.len	false	refused	7	if n==pairs.len: return -2
+items.lsrk	64	1	==	!=	refused	6	if n==pairs.len: return -2
+items.lsrk	73	1	<	<=	refused	67	while lo<hi:
+items.lsrk	78	1	at<byte	false	refused	7	if at<byte: lo=mid+1
+items.lsrk	78	1	at<byte	true	refused	8	if at<byte: lo=mid+1
+items.lsrk	84	1	==	!=	refused	6	return kind==5 or kind==6 or (kind==8 and (cp==0x200e or cp==0x200f or cp==0x61c))
+items.lsrk	104	1	==	!=	refused	6	return (word>>24)==3
+items.lsrk	109	1	or	and	refused	7	return tag==4 or tag==5
+items.lsrk	109	1	==	!=	refused	7	return tag==4 or tag==5
+items.lsrk	113	1	==	!=	refused	8	return (word>>24)==4
+items.lsrk	134	1	==	!=	refused	6	return te_cell_is_tab(word) or te_cell_is_forced_break(word) or (te_cell_is_bidi_control(word) and (cp==0x200e or cp==0x200f or cp==0x61c))
+items.lsrk	134	1	or	and	refused	6	return te_cell_is_tab(word) or te_cell_is_forced_break(word) or (te_cell_is_bidi_control(word) and (cp==0x200e or cp==0x200f or cp==0x61c))
+items.lsrk	134	1	or	and	refused	7	return te_cell_is_tab(word) or te_cell_is_forced_break(word) or (te_cell_is_bidi_control(word) and (cp==0x200e or cp==0x200f or cp==0x61c))
+items.lsrk	134	1	==	!=	refused	6	return te_cell_is_tab(word) or te_cell_is_forced_break(word) or (te_cell_is_bidi_control(word) and (cp==0x200e or cp==0x200f or cp==0x61c))

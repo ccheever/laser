@@ -1,0 +1,177 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "joined_sha256": "9d606b4e05d38f6546313933f3b20d66368ded0a246288c584e1c0dae315f7d1",
+  "fixtures_sha256": "937a45a3a9e7b3d001ba65d93931fa2868b76140980d5e2532c921b0304c8164",
+  "commands": [
+    "rustc --version",
+    "cargo run -q --offline --locked -p exact-module-schema --example provider_fixture",
+    "$LASER test consumer.lsrk build_tests.lsrk apple.lsrk --native-timeout-ms 3600000 --json",
+    "$LASER build consumer.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o consumer.lsrk.wasm",
+    "node $SCHEMA_ROOT/oracle/wasm.js consumer.lsrk.wasm",
+    "$LASER build build_tests.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o build_tests.lsrk.wasm",
+    "node $SCHEMA_ROOT/oracle/wasm.js build_tests.lsrk.wasm",
+    "$LASER build apple.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o apple.lsrk.wasm",
+    "node $SCHEMA_ROOT/oracle/wasm.js apple.lsrk.wasm",
+    "$LASER test provider_faults.lsrk --native-timeout-ms 3600000 --json",
+    "./oracle/faults.sh shared/provider.lsrk shared/local_build.lsrk",
+    "$LASER build library.lsrk --target=native64 --release --lean --emit-abi . --static-lib libprovider.a",
+    "$LASER build library.lsrk --target=wasm32 --release --lean -o library.wasm",
+    "$LASER verify library.lsrk --lean --target=native64 --json",
+    "$LASER verify library.lsrk --lean --target=wasm32 --json"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "apple_sha256": "7952800e1c79b8b98b391795f824e8608c7c49d1e0a7b0339732b7fb5e231803",
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "passed_per_arm": {
+    "consumer.lsrk": 6,
+    "build_tests.lsrk": 100,
+    "apple.lsrk": 2
+  },
+  "named_refusals": {
+    "test_fault_schema_target_named": {
+      "test": "test_provider_selection",
+      "old": "b\"macos\"",
+      "new": "b\"macOS\""
+    },
+    "test_fault_schema_provider": {
+      "test": "test_provider_selection",
+      "old": "var status: u32=2",
+      "new": "var status: u32=1"
+    },
+    "test_fault_schema_adapter_paths": {
+      "test": "test_provider_selection",
+      "old": "!=target.ordinal",
+      "new": "==target.ordinal"
+    },
+    "test_fault_schema_operation": {
+      "test": "test_provider_binding",
+      "old": "column: 10",
+      "new": "column: 11"
+    },
+    "test_fault_schema_view": {
+      "test": "test_provider_binding",
+      "old": "column: 13",
+      "new": "column: 12"
+    },
+    "test_fault_schema_field_decl": {
+      "test": "test_provider_binding",
+      "old": "optional:, doc:",
+      "new": "optional: 1-optional, doc:"
+    },
+    "test_fault_schema_shape_fields": {
+      "test": "test_provider_binding",
+      "old": "column: 6",
+      "new": "column: 7"
+    },
+    "test_fault_schema_raw_string": {
+      "test": "test_provider_binding",
+      "old": "ty.kind==5",
+      "new": "ty.kind==4"
+    },
+    "test_fault_schema_binding": {
+      "test": "test_provider_streams",
+      "old": "if live: return stream",
+      "new": "if live: return SCHEMA_MISS"
+    },
+    "test_fault_schema_stream_contract": {
+      "test": "test_provider_streams",
+      "old": "amount: s.read_u32_le(amount+5)",
+      "new": "amount: s.read_u32_le(amount+5)+1"
+    },
+    "test_fault_schema_receipt": {
+      "test": "test_provider_receipt",
+      "old": "target:, surface:",
+      "new": "target: target+1, surface:"
+    },
+    "test_fault_schema_local_build": {
+      "test": "test_local_build_ios",
+      "old": "scan[p+8]==112",
+      "new": "scan[p+8]==99"
+    },
+    "test_fault_schema_apple_frame": {
+      "test": "test_local_build_ios",
+      "old": "b\"core\"",
+      "new": "b\"test\""
+    },
+    "test_fault_schema_apple_access": {
+      "test": "test_local_build_ios",
+      "old": "found.status!=0",
+      "new": "found.status==0"
+    }
+  },
+  "wasm_passed": {
+    "consumer.lsrk": 6,
+    "build_tests.lsrk": 100,
+    "apple.lsrk": 2
+  },
+  "kmutate": {
+    "shared/provider.lsrk": {
+      "seed": 1,
+      "line": 177,
+      "old": "or",
+      "new": "and",
+      "tests": 6,
+      "failed": 1
+    },
+    "shared/local_build.lsrk": {
+      "seed": 1,
+      "line": 113,
+      "old": "next==0 or next-p<=8",
+      "new": "false",
+      "tests": 100,
+      "failed": 2
+    }
+  },
+  "bindings": [
+    "schema_adapter_paths",
+    "schema_apple_access",
+    "schema_apple_frame",
+    "schema_apple_swift",
+    "schema_binding",
+    "schema_child",
+    "schema_contribution",
+    "schema_discover",
+    "schema_field_decl",
+    "schema_find",
+    "schema_framework_alias",
+    "schema_lease",
+    "schema_lease_field",
+    "schema_lease_replace",
+    "schema_local_build",
+    "schema_local_node",
+    "schema_local_provider",
+    "schema_local_workspace",
+    "schema_lookup",
+    "schema_module",
+    "schema_needs_latest",
+    "schema_operation",
+    "schema_provider",
+    "schema_raw_string",
+    "schema_receipt",
+    "schema_row_stop",
+    "schema_row_tag",
+    "schema_shape_fields",
+    "schema_stream_contract",
+    "schema_swift_type",
+    "schema_target",
+    "schema_target_apple",
+    "schema_target_named",
+    "schema_target_row",
+    "schema_text_is",
+    "schema_type_ref",
+    "schema_view"
+  ],
+  "native64": {
+    "approved": 6801,
+    "residual": 3281
+  },
+  "wasm32": {
+    "approved": 6801,
+    "residual": 3281
+  }
+}

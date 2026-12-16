@@ -1,0 +1,49 @@
+fn lo_inventory_sync_trace(phase, kind, wanted, executable: u8, same: bool, deny: u32, operations: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var input: FixedArray[u8,32]=fixed_new()
+	var b: FixedArray[u8,16]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var s: FixedArray[u64,40]=fixed_new()
+	input[0]=phase
+	input[8]=kind
+	input[16]=wanted
+	input[24]=executable
+	var op=lo_inventory_step(action:0,operation:2,input:input.as_slice(),edit state:s.as_mut_slice(),edit bytes:b.as_mut_slice(),reply:r.as_slice())
+	for i in 0..<operations.len:
+		if op!=as_u32(operations[i]): return false
+		r[0]=s[1]
+		r[4]=s[3]
+		r[5]=0
+		r[2]=0
+		if (op==6 and kind==0) or op==deny: r[2]=1
+		if op==19 or op==3 or s[4]==25 or s[4]==28:
+			b[as_u32(s[9])]=65
+			if s[4]==25 and not same: b[as_u32(s[9])]=66
+			r[5]=1
+		if op==4 or op==33:
+			if s[8]!=1 or b[as_u32(s[7])]!=65: return false
+		if op==34:
+			if executable==1 and s[5]!=493: return false
+			if executable==0 and s[5]!=420: return false
+		op=lo_inventory_step(action:1,operation:2,input:input.as_slice(),edit state:s.as_mut_slice(),edit bytes:b.as_mut_slice(),reply:r.as_slice())
+	if op!=0 or s[13]!=as_u64(operations.len): return false
+	if deny!=0: return s[11]==1
+	return s[11]==0
+
+pub fn test_lo_inventory_clean() -> bool:
+	facets no_gc, fuel
+	if not lo_inventory_sync_trace(phase:0,kind:0,wanted:0,executable:0,same:false,deny:0,operations:b"\x12"): return false
+	if not lo_inventory_sync_trace(phase:1,kind:1,wanted:1,executable:0,same:false,deny:0,operations:b"\x09"): return false
+	if not lo_inventory_sync_trace(phase:1,kind:1,wanted:0,executable:0,same:false,deny:0,operations:b"\x14\x07\x09"): return false
+	if not lo_inventory_sync_trace(phase:1,kind:0,wanted:1,executable:0,same:true,deny:0,operations:b"\x03\x14"): return false
+	if not lo_inventory_sync_trace(phase:1,kind:0,wanted:1,executable:0,same:false,deny:0,operations:b"\x03\x14\x09"): return false
+	if not lo_inventory_sync_trace(phase:1,kind:2,wanted:1,executable:0,same:false,deny:0,operations:b"\x09"): return false
+	return lo_inventory_sync_trace(phase:1,kind:2,wanted:2,executable:0,same:true,deny:0,operations:b"\x13\x14")
+
+pub fn test_lo_inventory_materialize() -> bool:
+	facets no_gc, fuel
+	if not lo_inventory_sync_trace(phase:2,kind:1,wanted:1,executable:1,same:false,deny:0,operations:b"\x06\x22"): return false
+	if not lo_inventory_sync_trace(phase:2,kind:0,wanted:2,executable:0,same:false,deny:0,operations:b"\x06\x12\x14\x21"): return false
+	if not lo_inventory_sync_trace(phase:2,kind:0,wanted:1,executable:1,same:false,deny:0,operations:b"\x06\x12\x14\x04\x22"): return false
+	if not lo_inventory_sync_trace(phase:2,kind:0,wanted:1,executable:0,same:false,deny:0,operations:b"\x06\x12\x14\x04\x22"): return false
+	return lo_inventory_sync_trace(phase:2,kind:0,wanted:1,executable:0,same:false,deny:4,operations:b"\x06\x12\x14\x04")

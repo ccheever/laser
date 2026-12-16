@@ -1,6 +1,22 @@
 // Scratch bridge. The generated bindings are compiled once in crate::xtc.
 use crate::{xtc, Component, Refusal, Result};
-use std::{ffi::OsStr, fs, io, os::unix::ffi::OsStrExt, os::unix::fs::MetadataExt, path::Path};
+#[cfg(unix)]
+use std::{
+    ffi::OsStr,
+    os::unix::{ffi::OsStrExt, fs::MetadataExt},
+};
+#[cfg(windows)]
+use std::{
+    ffi::OsString,
+    os::windows::{
+        ffi::{OsStrExt, OsStringExt},
+        fs::MetadataExt,
+    },
+};
+use std::{
+    fs, io,
+    path::{Path, PathBuf},
+};
 
 fn observe() {
     if let Some(path) = std::env::var_os("XTC_CALLS") {
@@ -77,19 +93,52 @@ fn get(bytes: &[u8], id: u64) -> &[u8] {
     &bytes[at + 4..at + 4 + len as usize]
 }
 
+// On Windows keep the native spelling next to the sortable encoded name.
+// K normalizes only the first span after stat. The second one preserves
+// even unpaired surrogates for OS calls and full-path diagnostics.
+fn put_name(bytes: &mut Vec<u8>, path: &Path) -> u64 {
+    let name = path.as_os_str();
+    let id = put(bytes, name.as_encoded_bytes());
+    #[cfg(windows)]
+    put(
+        bytes,
+        &name
+            .encode_wide()
+            .flat_map(u16::to_le_bytes)
+            .collect::<Vec<_>>(),
+    );
+    id
+}
+
+fn native_path(root: &Path, bytes: &[u8], id: u64) -> PathBuf {
+    if id == 0 {
+        return root.to_owned();
+    }
+    let name = get(bytes, id);
+    #[cfg(unix)]
+    return root.join(OsStr::from_bytes(name));
+    #[cfg(windows)]
+    {
+        let raw = get(bytes, id + 4 + name.len() as u64);
+        let units: Vec<_> = raw
+            .chunks_exact(2)
+            .map(|p| u16::from_le_bytes([p[0], p[1]]))
+            .collect();
+        root.join(OsString::from_wide(&units))
+    }
+}
+
 fn perform(
     job: &mut Vec<u64>,
     bytes: &mut Vec<u8>,
+    file: &mut Vec<u8>,
     root: &Path,
     dir: &mut Option<fs::ReadDir>,
     reply: &mut [u64; 8],
 ) -> io::Result<()> {
+    *file = Vec::new();
     bytes.truncate(job[7] as usize);
-    let path = if job[4] == 0 {
-        root.to_owned()
-    } else {
-        root.join(OsStr::from_bytes(get(bytes, job[4])))
-    };
+    let path = native_path(root, bytes, job[4]);
     match job[0] {
         1 => job.resize(usize::try_from(job[3]).unwrap(), 0),
         2 => {
@@ -99,15 +148,24 @@ fn perform(
         3 => drop(dir.take()),
         4 => {
             let meta = fs::symlink_metadata(&path)?;
-            reply[3] = u64::from(meta.mode());
+            #[cfg(unix)]
+            {
+                reply[3] = u64::from(meta.mode());
+            }
+            #[cfg(windows)]
+            {
+                reply[3] = (1u64 << 32) | u64::from(meta.file_attributes());
+            }
             reply[4] = meta.len();
         }
-        8 => reply[7] = put(bytes, &fs::read(&path)?),
+        8 => {
+            *file = fs::read(&path)?;
+            reply[7] = file.len() as u64;
+        }
         12 => {
             if let Some(entry) = dir.as_mut().unwrap().next().transpose()? {
                 let path = entry.path();
-                let name = path.strip_prefix(root).unwrap().as_os_str().as_bytes();
-                reply[7] = put(bytes, name);
+                reply[7] = put_name(bytes, path.strip_prefix(root).unwrap());
                 reply[1] = 1;
             }
         }
@@ -125,19 +183,23 @@ pub fn verify_directory(
     let mut input = vec![component as u8, u8::from(strict_host)];
     input.extend_from_slice(target.as_bytes());
     let mut bytes = vec![0; 4];
+    let mut file = Vec::new();
     let mut job = vec![0; 32];
     let mut reply = [0; 8];
     let mut action = 0;
     let mut dir = None;
     loop {
-        let op = xtc::xtc_payload_step(action, &input, &mut job, &mut bytes, &reply).unwrap();
+        let op =
+            xtc::xtc_payload_step(action, &input, &mut job, &mut bytes, &reply, &file).unwrap();
         assert_eq!(op as u64, job[0]);
         if op == 0 {
             break;
         }
         reply = [0; 8];
         reply[0] = job[1];
-        if let Err(e) = perform(&mut job, &mut bytes, directory, &mut dir, &mut reply) {
+        if let Err(e) = perform(
+            &mut job, &mut bytes, &mut file, directory, &mut dir, &mut reply,
+        ) {
             reply[2] = e.raw_os_error().unwrap_or(-1) as u64;
             reply[7] = put(&mut bytes, e.to_string().as_bytes());
         }
@@ -149,17 +211,17 @@ pub fn verify_directory(
         return Ok(());
     }
     let name = get(&bytes, job[16]);
-    let full = if name.is_empty() {
-        directory.to_owned()
-    } else {
-        directory.join(OsStr::from_bytes(name))
-    };
+    let full = native_path(directory, &bytes, job[16]);
     Err(error(
         job[15] as u32,
         job[25] as u32,
         target.as_bytes(),
         name,
         full.to_string_lossy().as_bytes(),
-        get(&bytes, job[17]),
+        if job[15] == 80 {
+            &file
+        } else {
+            get(&bytes, job[17])
+        },
     ))
 }

@@ -1,0 +1,4 @@
+record CoreColumnRead:
+	value: u64
+	present: bool
+

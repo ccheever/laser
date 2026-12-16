@@ -8,7 +8,7 @@ for method,code in [
     ('as_index','port_ffi::co_part_as_index(self.0).unwrap()'),
     ('bits','port_ffi::co_part_bits(self.0).unwrap()')]:
     t=body(t,'pub fn '+method+'(',code)
-p.write_text(t)
+p.write_text(t+"\nimpl Part {pub(crate) fn from_bits(bits:u64)->Self{Self(bits)}}\n")
 p=src/'pair.rs'
 t=body(p.read_text(),'pub fn overlaps(','pair_k(a,b,W::ZERO,0,0,&mut [0;8])==1')
 t=body(t,'fn search(','''let mut dst=[0;8];
@@ -41,10 +41,10 @@ t=body(p.read_text(),'pub fn new(a: Entity','''let (low,high)=match port_ffi::co
 };
 Contact{low,high,phase}''')
 t=body(t,'fn sorted(','''let mut rows=contact_rows(&list);
-let rc=port_ffi::co_contacts(&mut rows,true,cfg!(debug_assertions)&&_by_phase).unwrap();
+let rc=port_ffi::co_transitions(&mut rows,true,cfg!(debug_assertions)&&_by_phase).unwrap();
 let entity=|v:u64|Entity{index:(v>>32) as u32,generation:v as u32};
-for (c,r) in list.iter_mut().zip(rows.chunks_exact(3)){
-    *c=Contact{low:entity(r[0]),high:entity(r[1]),phase:if r[2]==0{Phase::Began}else{Phase::Ended}};
+for (c,r) in list.iter_mut().zip(rows){
+    *c=Contact{low:entity(r.low),high:entity(r.high),phase:if r.phase==0{Phase::Began}else{Phase::Ended}};
 }
 if rc!=0 {
     let a=list[rc as usize-1];
@@ -54,7 +54,7 @@ if rc!=0 {
 Contacts(list)''')
 a=t.index('        let mut previous')
 b=t.index('        Ok(Self(events))',a)
-t=t[:a]+'''        if port_ffi::co_contacts(&mut contact_rows(&events),false,false).unwrap()!=0{
+t=t[:a]+'''        if port_ffi::co_transitions(&mut contact_rows(&events),false,false).unwrap()!=0{
             return Err(DecodeError::Invalid{at,what:"expected ordered contact transitions"});
         }
 '''+t[b:]
@@ -103,9 +103,8 @@ for j in ((z>>32) as i32)..=(z as i32) {
 }''')
 a=t.index('        let kept = kept.filter')
 b=t.index('        if !held {',a)
-t=t[:a]+'''        let pack=|k:&([u32;4],[i32;4],u64)|[k.0[0],k.0[1],k.0[2],k.0[3],k.1[0] as u32,k.1[1] as u32,k.1[2] as u32,k.1[3] as u32];
-        let old=kept.map(|g|pack(&g.key));
-        let status=port_ffi::co_grid(old.as_ref().map_or(&[][..],|r|&r[..]),&pack(&key),kept.map_or(0,|g|g.key.2),version,self.seeds,seen.is_some()).unwrap();
+t=t[:a]+'''        let old=kept.map(|g|&g.key);
+        let status=port_ffi::co_compare_grid(&[old.copied().unwrap_or_default()],&[key],old.is_some(),self.seeds,seen.is_some()).unwrap();
         let held=status!=0;
         #[cfg(debug_assertions)]
         if status==2 {self.audit(&mut kept.unwrap().audit.borrow_mut());}
@@ -127,21 +126,27 @@ let digest=loop {
     if window.last-start<n as u64{break value}
     start+=n as u64;
 };
-match usize::try_from(window.slot).ok().and_then(|w|audit.read.get(w)){
-    Some(&v) if v!=digest=>crate::refusal::heights_changed(self.owner,self.version),
-    Some(_)=>{},
-    None=>audit.read.push(digest),
+let slot=usize::try_from(window.slot).unwrap();
+if audit.read.len()<=slot {audit.read.resize(slot+1,Default::default());}
+// Window the loan, not the address space of the audit history.
+let base=slot & !0xffff;
+if port_ffi::co_observe(&mut audit.read[base..][..(slot-base+1)],(slot-base) as u32,digest).unwrap()==319 {
+    crate::refusal::heights_changed(self.owner,self.version)
 }
 audit.next=window.next;''')
 p.write_text(t)
 p=src/'lib.rs'
 t=p.read_text().replace('if since == Some(now) {','let plan=port_ffi::co_refresh(since.is_some(),since==Some(now),seeds).unwrap();\n    if plan==0 {')
 t=t.replace('match since.filter(|_| !every)','match since.filter(|_| plan==1)')
-a=t.index('    let ours = match')
+t=t.replace('Vec<Option<Entity>>','Vec<port_ffi::CoOwner>').replace('read: Vec<Entity>', 'read: Vec<u64>')
+a=t.index('    if owners.len() <= index')
 b=t.index('        if w.remove::<Extent>',a)
-t=t[:a]+'''    let row=w.get::<WorldPose>(e).map(|p|*p);
-    let action=port_ffi::co_derive(collider.is_some(),row.is_some(),w.has::<Derived>(e),owners[index]==Some(e),w.has::<WorldMatrix>(e),seeds).unwrap();
-    owners[index]=(action&1!=0).then_some(e);
+t=t[:a]+'''    if owners.len()<=index { owners.resize(index+1,port_ffi::CoOwner::default()); }
+    let alive=w.alive(e);
+    let collider=alive.then(||w.get::<Collider>(e).map(|c|*c)).flatten();
+    let row=alive.then(||w.get::<WorldPose>(e).map(|p|*p)).flatten();
+    let action=port_ffi::co_update(owners,e.index,e.generation,alive,collider.is_some(),row.is_some(),
+        alive && w.has::<Derived>(e),alive && w.has::<WorldMatrix>(e),seeds).unwrap();
     if action&2!=0 {
 '''+t[b:]
 t=t.replace('        return;\n    };\n    owners[index] = Some(e);\n    if w.has::<WorldMatrix>(e) {','''    }
@@ -255,15 +260,7 @@ p=src/'placed.rs'
 t=p.read_text()
 t=t[:t.index("/// A quaternion's rotation")]+t[t.index('impl Placed {'):]
 t=t[:t.index('/// The smallest power')]+t[t.index('pub(crate) fn extent('):t.index('/// The bounds of a shape whose seeded')]
-t=body(t,'fn fmt(','''let (tag,a,b)=match self {
-    Unplaced::Size(v)=>(1,format!("{v:?}"),String::new()),
-    Unplaced::Pose(v)=>(2,format!("{v:?}"),String::new()),
-    Unplaced::Offset(v)=>(3,format!("{v:?}"),String::new()),
-    Unplaced::Stretched{shape,scale}=>(4,format!("{shape:?}"),format!("{scale:?}"))
-};
-let mut dst=vec![0;a.len()+b.len()+160];
-let n=port_ffi::co_unplaced(tag,a.as_bytes(),b.as_bytes(),&mut dst).unwrap();
-f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())''')
+t=body(t,'fn fmt(',Path('oracle/adapter/tokens.rs').read_text())
 p.write_text(t)
 p=src/'source.rs'
 t=p.read_text()
@@ -280,17 +277,21 @@ for corner in 0.. {
     a[3+corner as usize]=h([r.x,r.z]).to_bits();
 }''')
 a=t.index('        let version = match')
-b=t.index('        let key =',a)
+b=t.index('        let kept = seen',a)
 t=t[:a]+'''        let version=port_ffi::co_version(self.version,self.seeds).unwrap();
+        let key=port_ffi::CoGridRow{x:bits[0],y:bits[1],z:bits[2],spacing:bits[3],
+            left:self.min[0] as u32,low:self.min[1] as u32,right:self.max[0] as u32,high:self.max[1] as u32,version};
 '''+t[b:]
-a=t.index('match usize::try_from(window.slot)')
-b=t.index('audit.next=window.next',a)
-t=t[:a]+'''let prev=usize::try_from(window.slot).ok().and_then(|w|audit.read.get(w)).copied();
-match port_ffi::co_audit_result(prev.is_some(),prev.unwrap_or(0),digest).unwrap(){
-    319=>crate::refusal::heights_changed(self.owner,self.version),
-    1=>audit.read.push(digest),_=>{}
-}
-'''+t[b:]
+t=t.replace('key: ([u32; 4], [i32; 4], u64),','key: port_ffi::CoGridRow,').replace('read: Vec<u64>,','read: Vec<port_ffi::CoAuditRow>,')
+t=t.replace('''if let Err(at) = out.binary_search(&o) {
+                        out.insert(at, o);
+                    }''','''let pack=|e:Entity|((e.index as u64)<<32)|e.generation as u64;
+                    let key=pack(owner);
+                    let mut s=port_ffi::co_overlap_step(0,out.len() as u64,key,0,false).unwrap();
+                    while s.code==0 {
+                        s=port_ffi::co_overlap_step(s.lo,s.hi,key,pack(out[s.at as usize].entity),true).unwrap();
+                    }
+                    if s.code==1 {out.insert(s.at as usize,o);}''')
 a=t.index('            if let Some(origin) = ray')
 b=t.index('            hit(h);',a)
 t=t[:a]+'''            match port_ffi::co_source_hit(ray.is_some(),t.distance.to_bits(),t.depth.to_bits()).unwrap(){
@@ -301,8 +302,7 @@ t=t[:a]+'''            match port_ffi::co_source_hit(ray.is_some(),t.distance.to
 '''+t[b:]
 p.write_text(t)
 p=src/'world.rs'
-t=p.read_text().replace('    dirs: Vec<W>,','''    pub(crate) dirty: Vec<u64>,
-    pub(crate) indices: Vec<u32>,
+t=p.read_text().replace('    dirs: Vec<W>,','''    pub(crate) indices: Vec<u32>,
     dirs: Vec<W>,''')
 p.write_text(t)
 p=src/'lib.rs'
@@ -312,16 +312,18 @@ b=t.index('    match since.filter',a)
 t=t[:a]+'''    let columns=port_ffi::co_columns(plan,seeds,plan==1 && spatial::offsets(w)).unwrap();
 '''+t[b:]
 t=t.replace('if !has(seeds, Seed::DerivedOutsideSaved) {','if columns&1!=0 {',1).replace('if strays {','if columns&2!=0 {').replace('if !kept {','if columns&4!=0 {').replace('if spatial::offsets(w) && !has(seeds, Seed::OffsetUnread) {','if columns&8!=0 {')
+t=t.replace('if let Some(e) = owners.get(i as usize).copied().flatten() { read.push(e); }',
+    'if let Ok(g)=u32::try_from(port_ffi::co_marked(&owners,i).unwrap()) { read.push(((i as u64)<<32)|g as u64); }')
+t=t.replace('read.push(e)', 'read.push(((e.index as u64)<<32)|e.generation as u64)')
 a=t.index('    shared_sort_by_with(&mut read')
 b=t.index('        work.bump',a)
 t=t[:a]+'''    let mut lease=scratch.borrow_mut();
     let s=&mut *lease;
-    s.dirty.clear();
-    s.dirty.extend(read.iter().map(|e|((e.index as u64)<<32)|e.generation as u64));
     s.indices.resize(read.len(),0);
-    let n=port_ffi::co_dirty(&s.dirty,&mut s.indices).unwrap() as usize;
+    let n=port_ffi::co_dirty(&read,&mut s.indices).unwrap() as usize;
     for &i in &s.indices[..n] {
-        let e=read[i as usize];
+        let k=read[i as usize];
+        let e=Entity{index:(k>>32) as u32,generation:k as u32};
 '''+t[b:]
 t=t.replace('    (me.read, me.owners) = (read, owners);','    drop(lease);\n    (me.read, me.owners) = (read, owners);')
 t=t.replace('_seeds & (1 << _seed as u32) != 0','port_ffi::co_seed(_seeds,_seed as u32,false).unwrap()!=0')
@@ -329,25 +331,12 @@ t=t.replace('b | 1 << *s as u32','port_ffi::co_seed(b,*s as u32,true).unwrap()')
 t=t.replace('w.capability_mut::<Collide>().seeds |= 1 << seed as u32;','let c=w.capability_mut::<Collide>(); c.seeds=port_ffi::co_seed(c.seeds,seed as u32,true).unwrap();')
 p.write_text(t)
 p=src/'world.rs'
-t=p.read_text().replace('pub(crate) sort: SortScratch,','ordered: Vec<Hit>,')
+t=p.read_text().replace('pub(crate) sort: SortScratch,','ordered: Vec<port_ffi::CoHitRow>,')
 t=body(t,'fn spatial(','''let spec=port_ffi::co_spatial(self.layers,self.unlayered,seeds).unwrap();
 let f=match spec{0x100000000=>spatial::Filter::ALL,_=>spatial::Filter::layers(spec as u32)};
 self.except.map_or(f,|e|f.except(e))''')
 t=t.replace('if has(self.seeds(), Seed::FreshLists) {','let flags=port_ffi::co_prepare(n as u64,found.len() as u64,self.seeds()).unwrap();\n        if flags&1!=0 {').replace('if found.len() < n {','if flags&2!=0 {').replace('if has(self.seeds(), Seed::QueryScansAll) {','if flags&4!=0 {')
-t=body(t,'fn sort_hits(','''let mut lease=self.scratch.borrow_mut();
-let s=&mut *lease;
-for list in out{
-    s.dirty.clear();
-    for h in list.iter(){
-        let e=((h.entity.index as u64)<<32)|h.entity.generation as u64;
-        s.dirty.extend([h.distance.to_bits() as u64,e,h.part.is_some() as u64,h.part.map_or(0,crate::Part::bits)]);
-    }
-    s.indices.resize(list.len(),0);
-    assert!(port_ffi::co_hit_order(&s.dirty,&mut s.indices).unwrap());
-    s.ordered.clear();
-    s.ordered.extend(s.indices.iter().map(|&i|list[i as usize]));
-    list.copy_from_slice(&s.ordered);
-}''')
+t=body(t,'fn sort_hits(',Path('oracle/adapter/hits.rs').read_text())
 t=body(t,'fn boxed(','''let mut dst=[0;6];
 assert!(port_ffi::co_box_query(&[lo.x,lo.y,lo.z,hi.x,hi.y,hi.z].map(f64::to_bits),&mut dst).unwrap());
 let [a,b,c,d,e,f]=dst.map(f32::from_bits);

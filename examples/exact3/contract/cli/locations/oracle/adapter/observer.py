@@ -34,3 +34,20 @@ fn loc_observe(name:&str) {
 }
 '''
     (work/'loc_observed.rs').write_text(staged[:pos]+support+staged[pos:])
+
+def diagnostic_faults(source):
+    """Inject faults in a returned payload, after a successful native call."""
+    needle='errors[r[1] as usize].id.clone()'
+    assert source.count(needle)==1
+    replacement='''{
+                let mut id=errors[r[1] as usize].id.clone();
+                if std::env::var("LOC_DIAGNOSTIC").as_deref()==Ok("changed-id") {
+                    id.push_str("-changed");
+                }
+                id
+            }'''
+    source=source.replace(needle,replacement)
+    needle='words[..usize::try_from(n).unwrap() * 6]'
+    assert source.count(needle)==1
+    return source.replace(needle,'''let n=if std::env::var("LOC_DIAGNOSTIC").as_deref()==Ok("omitted") {0} else {n};
+    '''+needle)

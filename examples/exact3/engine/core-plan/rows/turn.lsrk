@@ -1,0 +1,117 @@
+// The discriminant separates list and record allocations, inline and
+// heap strings and the two option cases. Numbers carry raw binary64.
+@export_abi
+pub fn cp_rows_identical(a, b: u32, left, right: u64, x, y: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if a!=b or a>8: return false
+	if a==3: return x.len==y.len and x.eq_at(0,y) and base_validate(x)==as_u64(x.len)
+	if a==4 or a==5: return true
+	if a==1 and left>1: return false
+	return left==right
+
+// Metadata for a whole render. Index 0 is bytes, 1 common width,
+// 2 duplicate marker, 3 number of accepted occurrences.
+@export_abi
+pub fn cp_rows_whole(identity: Slice[u8], width: u32, bytes: u64, edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<4 or base_validate(identity)!=as_u64(identity.len): return 1
+	if state[0]>67108864 or bytes>67108864-state[0]: return 2
+	if state[3]==0:
+		state[1]=as_u64(width)
+	else if state[1]!=as_u64(width):
+		state[1]=4294967295
+	if identity.len!=0 and identity[0]==100: state[2]=1
+	state[0]+=bytes
+	state[3]+=1
+	return 0
+
+@export_abi
+pub fn cp_rows_placed(width, override_width, available: u32) -> u32:
+	var n=width
+	if override_width!=CP_ROWS_NONE: n=override_width
+	if n==CP_ROWS_NONE: return 0
+	if available<n: return available
+	return n
+
+@export_abi
+pub fn cp_rows_reads_any(subject, direct, child: bool) -> bool:
+	return subject or direct or child
+
+// The caller asks for a binding plan only on 2 and runs it only
+// after checking every requested leaf. 0 whole, 1 direct, 3 rekey.
+@export_abi
+pub fn cp_rows_turn(width, kept, dirty, inner, writes: u32, hook, subject, indexed, all_dirty: bool) -> u32:
+	if width==CP_ROWS_NONE: return 0
+	if subject and not indexed: return 3
+	if not subject and inner==0 and writes==0 and not hook and width==1 and (all_dirty or dirty!=0) and kept!=0: return 2
+	return 1
+
+// 0 keep, 1 enter nested only, 2 render. A run patch has already
+// proved that moving a surviving row cannot change an index read.
+@export_abi
+pub fn cp_rows_render(present, dirty, positions, moved, equivalent, nested: bool) -> u32:
+	if not present or dirty or (positions and moved) or not equivalent: return 2
+	if nested: return 1
+	return 0
+
+// Identity slots are ordered by old index, with NONE for new items.
+// Patience sorting replaces the first tail >= the next index.
+@export_abi
+pub fn cp_rows_increasing(values: Slice[u32], edit flags: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if flags.len!=values.len: return 1
+	var tails: Arena[u32]=arena_new(0)
+	var back: Arena[u32]=arena_new(0)
+	for i in 0..<values.len:
+		if not back.push(CP_ROWS_NONE): return 2
+		let v=values[i]
+		if v==CP_ROWS_NONE: continue
+		var lo: u32=0
+		var hi=tails.len
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let at=tails.at(mid)
+			if values[at]<v:
+				lo=mid+1
+			else:
+				hi=mid
+		if lo>0: back[i]=tails.at(lo-1)
+		if lo==tails.len:
+			if not tails.push(i): return 2
+		else:
+			tails[lo]=i
+	for i in 0..<flags.len:
+		flags[i]=0
+	if tails.len!=0:
+		var j=tails.at(tails.len-1)
+		while j!=CP_ROWS_NONE:
+			flags[j]=1
+			j=back.at(j)
+	return 0
+
+// Mark removals and emit moves in both phases. Each move carries
+// its old index, temporary tail position and final position.
+@export_abi
+pub fn cp_rows_structure(survivors: Slice[u32], edit kept: Slice[u8], edit steady: Slice[u8], edit moves: Slice[u32], edit count: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if count.len==0 or moves.len/3<survivors.len: return 1
+	for i in 0..<kept.len:
+		kept[i]=0
+	var length: u32=0
+	for i in 0..<survivors.len:
+		let j=survivors[i]
+		if j==CP_ROWS_NONE: continue
+		if j>=kept.len or kept[j]!=0: return 1
+		kept[j]=1
+		length+=1
+	let result=cp_rows_increasing(values: survivors, edit flags: steady)
+	if result!=0: return result
+	var n: u32=0
+	for i in 0..<survivors.len:
+		if survivors[i]!=CP_ROWS_NONE and steady[i]==0:
+			moves[3*n]=survivors[i]
+			moves[3*n+1]=length-1
+			moves[3*n+2]=i
+			n+=1
+	count[0]=n
+	return 0

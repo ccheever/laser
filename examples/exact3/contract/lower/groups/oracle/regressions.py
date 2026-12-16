@@ -1,4 +1,4 @@
-"""Recheck the two original survivors after extending the Rust corpus."""
+"""Recheck the two original and four audit survivors after extending the Rust corpus."""
 from pathlib import Path
 import os, subprocess, sys, tempfile, shutil
 
@@ -25,4 +25,23 @@ with tempfile.TemporaryDirectory(dir=work) as d:
         result=replay('survivor-'+str(op))
         assert result.returncode and f'op {op} case ' in result.stdout
         print(name,line,'refused by operation',op,flush=True)
+        path.write_text(original)
+    # The auditor's four non-equivalent survivors. Test the new scope
+    # stack at the same exclusive end boundary as the old traversal.
+    env.pop('CG_MUTANT')
+    for label,name,old,new,op in [
+        ('D2','disabled.lsrk','while active.len>0','if active.len>0',6),
+        ('M3','disabled.lsrk','.finish<=i:', '.finish<i:',6),
+        ('M5','inputs.lsrk','c<=90','c<90',9),
+        ('M8','inputs.lsrk','cl_g_str(x:, p: cl_g_first(x:, p: j), s: b"switch")',
+                            'cl_g_prefix(x:, p: cl_g_first(x:, p: j), s: b"switch")',10),
+    ]:
+        path=trial/name
+        original=path.read_text()
+        assert original.count(old)==1
+        path.write_text(original.replace(old,new))
+        result=replay(label)
+        assert result.returncode and f'op {op} case ' in result.stdout,(label,result.stdout[:400])
+        if label=='D2':assert 'op 7 case ' in result.stdout
+        print(label,name,'refused by operation',op,flush=True)
         path.write_text(original)

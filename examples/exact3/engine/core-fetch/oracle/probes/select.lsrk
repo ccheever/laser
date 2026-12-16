@@ -197,3 +197,19 @@ pub fn test_fetch_open_room() -> bool:
 		if t[0]==1: frame=true
 		n+=1
 	return false
+
+// The errors pass of a GraphQL reply keeps the root list frame it opened,
+// so the words in use (t[21], where a listing allocates next) include it.
+@export_abi
+pub fn test_fetch_graphql_errors_frame() -> bool:
+	var w: FixedArray[u32,256]=fixed_new()
+	var b: FixedArray[u8,16]=fixed_new()
+	var t: FixedArray[u64,24]=fixed_new()
+	w[0]=26
+	w[2]=16
+	w[6]=4
+	w[16]=FETCH_LIST
+	w[17]=21
+	w[21]=FETCH_NUM
+	let v=fetch_select(s: b"[1]", edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), edit t: t.as_mut_slice(), nodes: 0, bytes: 0)
+	return v!=0 and t[7]==0 and t[21]==132

@@ -1,0 +1,8 @@
+pub fn test_gn_asset_error() -> bool:
+	var d: FixedArray[u8, 64]=fixed_new()
+	let paths=b"0123456789abcdef a.png\n"
+	let cause=b"bad 0123456789abcdef"
+	let expected=b"bad 0123456789abcdef (assets/a.png)"
+	if gn_asset_error(paths:,cause:,edit dst: d.as_mut_slice().take_mut(0))!=as_u64(expected.len): return false
+	if gn_asset_error(paths:,cause:,edit dst: d.as_mut_slice())!=as_u64(expected.len) or not d.as_slice().eq_at(0,expected): return false
+	return gn_asset_error(paths: b"",cause:,edit dst: d.as_mut_slice())==as_u64(cause.len)

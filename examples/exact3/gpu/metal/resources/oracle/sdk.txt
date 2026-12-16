@@ -1,0 +1,73 @@
+gm_resources_enum(group: 0, tag: 0)==70
+gm_resources_enum(group: 0, tag: 1)==71
+gm_resources_enum(group: 0, tag: 2)==80
+gm_resources_enum(group: 0, tag: 3)==81
+gm_resources_enum(group: 0, tag: 4)==252
+gm_resources_enum(group: 0, tag: 5)==10
+gm_resources_enum(group: 0, tag: 6)==115
+gm_resources_enum(group: 0, tag: 7)==65
+gm_resources_enum(group: 0, tag: 8)==53
+gm_resources_enum(group: 0, tag: 9)==55
+gm_resources_enum(group: 0, tag: 10)==204
+gm_resources_enum(group: 0, tag: 11)==186
+gm_resources_enum(group: 0, tag: 12)==212
+gm_resources_enum(group: 0, tag: 13)==194
+gm_resources_enum(group: 0, tag: 14)==152
+gm_resources_enum(group: 0, tag: 15)==153
+gm_resources_enum(group: 1, tag: 0)==0
+gm_resources_enum(group: 1, tag: 1)==1
+gm_resources_enum(group: 1, tag: 2)==2
+gm_resources_enum(group: 1, tag: 3)==3
+gm_resources_enum(group: 1, tag: 4)==4
+gm_resources_enum(group: 1, tag: 5)==5
+gm_resources_enum(group: 1, tag: 6)==6
+gm_resources_enum(group: 1, tag: 7)==7
+gm_resources_enum(group: 2, tag: 0)==0
+gm_resources_enum(group: 2, tag: 1)==1
+gm_resources_enum(group: 2, tag: 2)==2
+gm_resources_enum(group: 2, tag: 3)==3
+gm_resources_enum(group: 2, tag: 4)==4
+gm_resources_enum(group: 2, tag: 5)==5
+gm_resources_enum(group: 2, tag: 6)==6
+gm_resources_enum(group: 2, tag: 7)==7
+gm_resources_enum(group: 2, tag: 8)==8
+gm_resources_enum(group: 2, tag: 9)==9
+gm_resources_enum(group: 2, tag: 10)==11
+gm_resources_enum(group: 2, tag: 11)==12
+gm_resources_enum(group: 3, tag: 0)==0
+gm_resources_enum(group: 3, tag: 1)==1
+gm_resources_enum(group: 3, tag: 2)==2
+gm_resources_enum(group: 3, tag: 3)==3
+gm_resources_enum(group: 3, tag: 4)==4
+gm_resources_enum(group: 4, tag: 0)==0
+gm_resources_enum(group: 4, tag: 1)==1
+gm_resources_enum(group: 4, tag: 2)==2
+gm_resources_enum(group: 4, tag: 3)==3
+gm_resources_enum(group: 4, tag: 4)==4
+gm_resources_enum(group: 5, tag: 0)==1
+gm_resources_enum(group: 5, tag: 1)==2
+gm_resources_enum(group: 5, tag: 2)==4
+gm_test_sampler(address: 0, low: 0, high: 0, mip: 0, mode: 0, a: 0, b: 0, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 0, low: 0, high: 0, mip: 1, mode: 0, a: 0, b: 0, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 0, low: 0, high: 1, mip: 0, mode: 0, a: 0, b: 1, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 0, low: 0, high: 1, mip: 1, mode: 0, a: 0, b: 1, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 0, low: 1, high: 0, mip: 0, mode: 0, a: 1, b: 0, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 0, low: 1, high: 0, mip: 1, mode: 0, a: 1, b: 0, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 0, low: 1, high: 1, mip: 0, mode: 0, a: 1, b: 1, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 0, low: 1, high: 1, mip: 1, mode: 0, a: 1, b: 1, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 0, high: 0, mip: 0, mode: 2, a: 0, b: 0, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 0, high: 0, mip: 1, mode: 2, a: 0, b: 0, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 0, high: 1, mip: 0, mode: 2, a: 0, b: 1, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 0, high: 1, mip: 1, mode: 2, a: 0, b: 1, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 1, high: 0, mip: 0, mode: 2, a: 1, b: 0, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 1, high: 0, mip: 1, mode: 2, a: 1, b: 0, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 1, high: 1, mip: 0, mode: 2, a: 1, b: 1, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 1, low: 1, high: 1, mip: 1, mode: 2, a: 1, b: 1, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 0, high: 0, mip: 0, mode: 3, a: 0, b: 0, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 0, high: 0, mip: 1, mode: 3, a: 0, b: 0, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 0, high: 1, mip: 0, mode: 3, a: 0, b: 1, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 0, high: 1, mip: 1, mode: 3, a: 0, b: 1, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 1, high: 0, mip: 0, mode: 3, a: 1, b: 0, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 1, high: 0, mip: 1, mode: 3, a: 1, b: 0, m: 2, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 1, high: 1, mip: 0, mode: 3, a: 1, b: 1, m: 1, compare: 0, anisotropy: 13)
+gm_test_sampler(address: 2, low: 1, high: 1, mip: 1, mode: 3, a: 1, b: 1, m: 2, compare: 0, anisotropy: 13)

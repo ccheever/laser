@@ -16,17 +16,20 @@ whole files. No new compiler defect is alleged.
 The reader accepts named and positional records, skips unknown fields
 and refuses duplicate or missing fields. Its -2 response loses the
 field name and position. On this path only, Rust invokes the reference
-Deserialize implementation for Vec of Artifact to obtain its error.
+row schema with a discarding serde sequence visitor to obtain its error.
+The visitor never returns a journal.
 A successful Rust decode after K refusal is itself an error. The host
-also retains the directory and lock operations, slot traversal and OS
-error construction. Whole-buffer reads can differ from a buffered reader
+also retains the directory and lock operations, marker and header
+checks, required identity observations and OS error construction.
+Shared K tables own slot selection, live handle lookup and transfer. Whole-buffer reads can differ from a buffered reader
 if the file fails late. The journal probe shows two distinct missing
 fields with the same K status.
 
 The manifest cursor requests auth before identity and hatches before
 navigation. The host still supplies check_build and hatch_rows, projects
-tool names and manifest values, applies updates and
-constructs top-level CompileError values. The separate K agent join
+tool names and manifest values, applies updates and converts the shared
+K diagnostic into the public Rust type. K resolves source IDs, including
+related locations that already carry a file. The separate K agent join
 supplies the tool signature and digest. The native, manifest, driver,
 analysis and command directories have only inventories. The two
 compiler test files need the producer chain through lowering, encoding,
@@ -61,6 +64,36 @@ provide them. No stubs are linked into the publisher.
 
 ## Friction
 
+The installed compiler rejects native owner imports of executable
+modules. After staging the same files as oracle/store.py, save the
+following sibling as owner.lsrk.
+
+```text
+from "artifacts.lsrk" import CliArtifact, cli_artifact_find
+
+owner CliPubRows:
+    rows: Arena[CliArtifact]=arena_new(0)
+
+    fn find(path: u32) -> u32:
+        facets no_gc, fuel
+        return cli_artifact_find(journal: rows,path:)
+```
+
+Running `laser build owner.lsrk --owner CliPubRows --lean --release --emit-abi owner_abi --static-lib librows.a`
+on 3214567e gives `owner dependencies must contain only public records and imports`.
+A native owner that can call the imported functions would retain the
+typed arenas directly. The ordinary multi-module build works with
+K-written checkpoints in private buffers. It has to reconstruct arena
+rows across calls, adding work proportional to the stored journal on
+each step. Reopening the slot image also repeats duplicate-name checks.
+
+* Importing cli_declarations_begin and the other turn functions without
+  their return type gave LSR0203, missing CliDeclarationTurn. Import
+  the record explicitly alongside its functions. The compiler resolves
+  the shared files as siblings. Hard links in scratch keep the imports
+  on the lead's originals. Relative imports from a shared module
+  directory would remove this staging step.
+
 * Joining space-indented base digest with tab-indented modules raised
   a mixed-indentation diagnostic. Normalize indentation in scratch and
   include each declaration once. Module-level imports of private helpers
@@ -92,6 +125,12 @@ provide them. No stubs are linked into the publisher.
 
 ## Wide declarations
 
+The lead's CliSourceMap and CliPublicationDeclarations support the
+TypeScript producer in src/map.rs. They carry no structured game
+argument rows, warning map, streaming input or wide Plan directory.
+The supplementary observation exercises that separate producer.
+It cannot remove the game reader's exceptional transport path.
+
 The [minimal entry](repro/wide.lsrk) returns a u64 length. Building
 with `laser build wide.lsrk --release --lean --emit-abi wide-abi --static-lib libwide.a`
 still generates the following input conversion.
@@ -109,8 +148,8 @@ input with wide offsets would let the K parser cover this case itself.
 ## Full integration
 
 Both stock and adapted Cargo runs exit 101 on rustc 1.100.1. The notes
-instruction ceiling is 33,762,858. This run measured 34,968,713 on stock
-and 34,468,077 on the adapter. The targets reporting failures were
+instruction ceiling is 33,762,858. This run measured 34,064,827 on stock
+and 34,189,424 on the adapter. The targets reporting failures were
 compile_cost, it, llp1248_wave1, pages, ported and vnext. Both runs
 also aborted with `fatal runtime error: stack overflow, aborting` in
 stack_depth::deep_whens_fit_a_small_stack. See the full failed names

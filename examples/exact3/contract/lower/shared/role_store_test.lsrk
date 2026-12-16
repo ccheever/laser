@@ -1,0 +1,63 @@
+from "role_store.lsrk" import ClRoleOverride, cl_roles_add, cl_roles_find, cl_roles_read, cl_roles_words
+
+pub fn test_cl_roles_names() -> bool:
+  facets fuel
+  var roles: Arena[ClRoleOverride]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var dst: FixedArray[u8,64]=fixed_new()
+  let none: u32=4294967295
+  let a=cl_roles_add(edit roles:, edit data:, generation: 1, span: 2, name: b"label", edit dst: dst.as_mut_slice())
+  if as_u32(a)!=12 or not dst.as_slice().eq_at(0,b"-exact-label"): return false
+  let b=cl_roles_add(edit roles:, edit data:, generation: 1, span: 3, name: b"canvastext", edit dst: dst.as_mut_slice())
+  if as_u32(b)!=10 or not dst.as_slice().eq_at(0,b"CanvasText"): return false
+  if cl_roles_add(edit roles:, edit data:, generation: 1, span: 4, name: b"-exact-Label", edit dst: dst.as_mut_slice())!=a: return false
+  if roles.len!=3 or data.len!=20: return false
+  let label=as_u32(a>>32)
+  if cl_roles_find(roles:, generation: 1, role: label, start: 0)!=0: return false
+  if cl_roles_find(roles:, generation: 1, role: label, start: 1)!=2: return false
+  if cl_roles_find(roles:, generation: 1, role: label, start: 3)!=none: return false
+  if cl_roles_find(roles:, generation: 2, role: label, start: 0)!=none: return false
+  if cl_roles_find(roles:, generation: 1, role: as_u32(b>>32), start: 0)!=1: return false
+  for i in 0..<3:
+    let n=cl_roles_read(roles:, data:, generation: 1, id: i, edit dst: dst.as_mut_slice())
+    if roles.at(i).span!=i+2: return false
+    if i==1:
+      if n!=10 or not dst.as_slice().eq_at(0,b"CanvasText"): return false
+    else if n!=5 or not dst.as_slice().eq_at(0,b"label"): return false
+  return true
+
+pub fn test_cl_roles_words() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,4096]=fixed_new()
+  if cl_roles_words(style: 0, css: false, edit dst: dst.as_mut_slice())!=0: return false
+  let n=cl_roles_words(style: 47, css: true, edit dst: dst.as_mut_slice())
+  if n==0 or n>4096 or dst[n-1]!=0: return false
+  var canvas=false
+  for i in 0..<n:
+    if dst.as_slice().eq_at(i,b"CanvasText\x00"): canvas=true
+  let m=cl_roles_words(style: 47, css: false, edit dst: dst.as_mut_slice())
+  if m==0 or m>4096 or dst[m-1]!=0 or not canvas: return false
+  for i in 0..<m:
+    if dst.as_slice().eq_at(i,b"label\x00"): return true
+  return false
+
+pub fn test_cl_roles_refusals() -> bool:
+  facets fuel
+  var roles: Arena[ClRoleOverride]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var other: Arena[u8]=arena_new(0)
+  var dst: FixedArray[u8,12]=fixed_new()
+  var short: FixedArray[u8,4]=fixed_new()
+  let bad: u64=0xffffffffffffffff
+  let none: u32=4294967295
+  if cl_roles_add(edit roles:, edit data:, generation: 5, span: 2, name: b"missing-role", edit dst: dst.as_mut_slice())!=0xffffffff00000000: return false
+  if cl_roles_add(edit roles:, edit data:, generation: 5, span: 2, name: b"\xff", edit dst: dst.as_mut_slice())!=bad: return false
+  if cl_roles_add(edit roles:, edit data:, generation: 5, span: 3, name: b"label", edit dst: short.as_mut_slice())!=bad: return false
+  if cl_roles_add(edit roles:, edit data:, generation: 5, span: 4, name: b"label", edit dst: dst.as_mut_slice())==bad: return false
+  if cl_roles_add(edit roles:, edit data:, generation: 6, span: 5, name: b"label", edit dst: dst.as_mut_slice())!=bad: return false
+  if roles.len!=1 or data.len!=5: return false
+  if cl_roles_read(roles:, data:, generation: 5, id: 1, edit dst: dst.as_mut_slice())!=none: return false
+  if cl_roles_read(roles:, data:, generation: 7, id: 0, edit dst: dst.as_mut_slice())!=none: return false
+  if cl_roles_read(roles:, data: other, generation: 5, id: 0, edit dst: dst.as_mut_slice())!=none: return false
+  if cl_roles_read(roles:, data:, generation: 5, id: 0, edit dst: short.as_mut_slice())!=none: return false
+  return cl_roles_words(style: 47, css: false, edit dst: short.as_mut_slice())==none

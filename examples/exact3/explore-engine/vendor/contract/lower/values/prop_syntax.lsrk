@@ -1,0 +1,119 @@
+// Static payloads in declaration order. Each starts with a label or reason, then words.
+const CL_VALUES_WORDS_0: Slice[u8]=b"\x00sync\x00async\x00auto"
+const CL_VALUES_WORDS_1: Slice[u8]=b"\x00lazy\x00eager"
+const CL_VALUES_WORDS_2: Slice[u8]=b"\x00high\x00low\x00auto"
+const CL_VALUES_WORDS_3: Slice[u8]=b"`status-bar-animation` takes \x22none\x22 or \x22fade\x22\x00none\x00fade"
+const CL_VALUES_WORDS_4: Slice[u8]=b"`navigationBar` takes \x22none\x22 (this route shows no navigation bar: a full-bleed screen that draws its own way back), \x22transparent\x22 (the bar drawn clear at the top of the route's scroller, whose content starts under it: a full-bleed picture) or \x22auto\x22 (the platform's bar, the default)\x00none\x00auto\x00transparent"
+const CL_VALUES_WORDS_5: Slice[u8]=b"`navigationGrabber` takes \x22visible\x22, \x22hidden\x22 or \x22auto\x22 (the default: the platform's, a grabber on a sheet with several detents)\x00visible\x00hidden\x00auto"
+const CL_VALUES_WORDS_6: Slice[u8]=b"`navigationHistory` takes \x22back forward\x22 (the default: Back and Forward, wherever the router has somewhere to go), \x22back\x22, \x22forward\x22 or \x22none\x22, the ways through history the navigation root offers now\x00back forward\x00back\x00forward\x00none"
+const CL_VALUES_WORDS_7: Slice[u8]=b"`-exact-return-presses` takes \x22descendants\x22 (Return presses a focused button under this node, as Space does) or \x22none\x22 (the default: Return is the dialog's default button's)\x00descendants\x00none"
+const CL_VALUES_WORDS_8: Slice[u8]=b"`focusGuide` takes \x22auto\x22\x00auto"
+const CL_VALUES_WORDS_9: Slice[u8]=b"`menuOrder` takes \x22fixed\x22 (the rows as written, wherever the menu opens), \x22priority\x22 (the first row nearest the finger) or \x22automatic\x22 (the default: the platform's order, which on iOS shows a menu that opens upward last row first)\x00fixed\x00priority\x00automatic"
+const CL_VALUES_WORDS_10: Slice[u8]=b"`wakelock` takes \x22screen\x22 (the display stays awake while this element is displayed) or \x22none\x22 (the default)\x00screen\x00none"
+const CL_VALUES_WORDS_11: Slice[u8]=b"`orientationlock` takes a Screen Orientation API lock type (\x22portrait\x22, \x22landscape\x22, \x22portrait-primary\x22, \x22portrait-secondary\x22, \x22landscape-primary\x22, \x22landscape-secondary\x22, \x22natural\x22, \x22any\x22), \x22current\x22 (the orientation the window has when the lock begins) or \x22none\x22 (the default)\x00portrait\x00landscape\x00portrait-primary\x00portrait-secondary\x00landscape-primary\x00landscape-secondary\x00natural\x00any\x00current\x00none"
+const CL_VALUES_WORDS_12: Slice[u8]=b"`aria-live` takes \x22off\x22, \x22polite\x22 or \x22assertive\x22\x00off\x00polite\x00assertive"
+const CL_VALUES_WORDS_13: Slice[u8]=b"`markup` is \x22markdown\x22 or \x22none\x22\x00markdown\x00none"
+const CL_VALUES_WORDS_14: Slice[u8]=b"aria-pressed\x00true\x00false\x00mixed"
+const CL_VALUES_WORDS_15: Slice[u8]=b"aria-invalid\x00true\x00false\x00grammar\x00spelling"
+const CL_VALUES_WORDS_16: Slice[u8]=b"aria-haspopup\x00true\x00false\x00menu\x00listbox\x00tree\x00grid\x00dialog"
+const CL_VALUES_WORDS_17: Slice[u8]=b"aria-current\x00true\x00false\x00page\x00step\x00location\x00date\x00time"
+const CL_VALUES_WORDS_18: Slice[u8]=b"aria-sort\x00ascending\x00descending\x00none\x00other"
+
+@export_abi
+pub fn cl_values_words(index: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if index==0: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_0)
+  if index==1: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_1)
+  if index==2: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_2)
+  if index==3: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_3)
+  if index==4: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_4)
+  if index==5: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_5)
+  if index==6: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_6)
+  if index==7: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_7)
+  if index==8: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_8)
+  if index==9: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_9)
+  if index==10: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_10)
+  if index==11: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_11)
+  if index==12: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_12)
+  if index==13: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_13)
+  if index==14: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_14)
+  if index==15: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_15)
+  if index==16: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_16)
+  if index==17: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_17)
+  if index==18: return cl_put(edit dst:, pos: 0, part: CL_VALUES_WORDS_18)
+  return CL_NONE
+
+@export_abi
+pub fn cl_values_aria_words(prop: u32) -> u32:
+  facets no_gc
+  if prop==224: return 14 // AccessibilityPressed
+  if prop==231: return 15 // AccessibilityInvalid
+  if prop==234: return 16 // AccessibilityHasPopup
+  if prop==240: return 17 // AccessibilityCurrent
+  if prop==294: return 18 // AccessibilitySort
+  return CL_NONE
+
+@export_abi
+pub fn cl_values_aria_takes_bool(first, second: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_same(a: first, b: b"true") and cl_same(a: second, b: b"false")
+
+@export_abi
+pub fn cl_values_aria_bool_literal(kind: u32, text: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if kind!=1: return CL_NONE
+  if cl_same(a: text, b: b"true"): return 1
+  if cl_same(a: text, b: b"false"): return 0
+  return CL_NONE
+
+const CL_VALUES_SPELL: Slice[u8]=b"true\x00false"
+const CL_VALUES_CORRECT: Slice[u8]=b"on\x00off"
+
+@export_abi
+pub fn cl_values_bool_words(prop: u32) -> u32:
+  facets no_gc
+  if prop==62: return 0
+  if prop==58: return 1
+  return CL_NONE
+
+// Low byte is the ClPropSyntax tag. The upper bytes identify immutable
+// vocabulary or the media literal. Media's two word lists need distinct IDs.
+@export_abi
+pub fn cl_values_prop_syntax(name: Slice[u8], prop: u32) -> u32:
+  facets no_gc, fuel
+  let ty=cl_tags_prop_ty(prop)
+  if ty==CL_NONE or not cl_text(name): return CL_NONE
+  if prop==312: return 2|(0<<8) // Decoding
+  if prop==310: return 2|(1<<8) // Loading
+  if prop==311: return 2|(2<<8) // Fetchpriority
+  let aria=cl_values_aria_words(prop)
+  if aria!=CL_NONE: return 4|(aria<<8)
+  let media=cl_media_literal(name)
+  if media==0x100000000: return 17|(6<<8)
+  if media!=CL_LOCALES_BAD: return 17|(as_u32(media)<<8)
+  if prop==255: return 3|(3<<8) // StatusBarAnimation
+  if prop==259: return 3|(4<<8) // NavigationBar
+  if prop==266: return 3|(5<<8) // NavigationGrabber
+  if prop==298: return 3|(6<<8) // NavigationHistory
+  if prop==299: return 3|(7<<8) // ReturnPresses
+  if prop==242: return 3|(8<<8) // FocusGuide
+  if prop==302: return 3|(9<<8) // MenuOrder
+  if prop==268: return 3|(10<<8) // Wakelock
+  if prop==290: return 3|(11<<8) // Orientationlock
+  if prop==28: return 3|(12<<8) // AccessibilityLive
+  if prop==111: return 3|(13<<8) // Markup
+  if prop==286: return 1 // Atoms
+  if prop==216: return 5 // GlassGroup
+  if prop==260: return 6 // IntersectMargin
+  if prop==1: return 7 // ImageSource
+  if prop==307: return 7 // TipImage
+  if prop==54: return 8 // BackgroundMaterial
+  if prop==21: return 9 // AccessibilityRole
+  if prop==229: return 10 // Target
+  if prop==254: return 11 // StatusBarStyle
+  if prop==72: return 12 // NavigationDetent
+  if prop==293: return 13 // ParagraphDirs
+  if prop==262: return 14 // NavigationSplit
+  if ty==2: return 15
+  if ty==1 and name.len>=5 and name.eq_at(0,b"aria-"): return 16
+  return 0

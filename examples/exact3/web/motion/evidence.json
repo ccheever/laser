@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "failures": [],
   "native_linker": "lld",
@@ -13,16 +13,16 @@
       "$LASER verify $TMPDIR/webmotion.lsrk --lean --target=native64 --json",
       "$LASER verify $TMPDIR/webmotion.lsrk --lean --target=wasm32 --json"
     ],
-    "sha256": "7a46f3f1604015995478c6b0e899e471a55038682c7cb2a076a4878a0e0be226",
+    "sha256": "d6c1f9fe0593b9d1d6cc4eda138b620a552eaa4da6d7ccaaa27e8575385acfec",
     "native64": {
-      "approved": 3159,
-      "residual": 2922,
-      "functions": 473
+      "approved": 3199,
+      "residual": 3044,
+      "functions": 483
     },
     "wasm32": {
-      "approved": 3159,
-      "residual": 2922,
-      "functions": 473
+      "approved": 3199,
+      "residual": 3044,
+      "functions": 483
     }
   },
   "rung2": {
@@ -41,13 +41,22 @@
       "$TMPDIR/rotation-k",
       "rustc --edition=2021 -O -Cpanic=abort oracle/rotation.rs --extern libm=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out/liblibm-e905c6e56b32fe70.rlib -Ldependency=$CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out --extern exact_color=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out/libexact_color-fc2bb55b0a2600f7.rlib -Ldependency=$CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out/libexact_num-ce37a458ea4fdb8e.rlib -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out --extern web=$CARGO_TARGET_DIR/release/libexact_web_motion.rlib --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib -Ldependency=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out -Lnative=$TMPDIR -lstatic=wm -o $TMPDIR/rotation-platform",
       "$TMPDIR/rotation-platform",
+      "BINDINGS=$TMPDIR/webmotion.rs rustc --edition=2021 -O -Cpanic=abort --crate-type=rlib --crate-name=scale_web oracle/adapter/lib.rs -L $CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L $CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L $CARGO_TARGET_DIR/release --extern exact_web_motion=$CARGO_TARGET_DIR/release/libexact_web_motion.rlib -L $CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib -o $TMPDIR/libscale_web.rlib",
+      "rustc --edition=2021 -O -Cpanic=abort oracle/scale.rs -L $CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L $CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L $CARGO_TARGET_DIR/release --extern exact_web_motion=$CARGO_TARGET_DIR/release/libexact_web_motion.rlib -L $CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib --extern web=$CARGO_TARGET_DIR/release/libexact_web_motion.rlib -Lnative=$TMPDIR -lstatic=wm -o $TMPDIR/nodes-rust",
+      "rustc --edition=2021 -O -Cpanic=abort oracle/scale.rs -L $CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L $CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L $CARGO_TARGET_DIR/release --extern exact_web_motion=$CARGO_TARGET_DIR/release/libexact_web_motion.rlib -L $CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib --extern web=$TMPDIR/libscale_web.rlib -Lnative=$TMPDIR -lstatic=wm -o $TMPDIR/nodes-k",
+      "Compare $TMPDIR/nodes-rust N and $TMPDIR/nodes-k N via oracle/scale.py for each node count",
       "rustc -Cpanic=abort --edition=2021 oracle/node.rs -L $CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L $CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L $CARGO_TARGET_DIR/release --extern exact_web_motion=$CARGO_TARGET_DIR/release/libexact_web_motion.rlib -L $CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib -o $TMPDIR/node",
       "$TMPDIR/node",
       "rustc -Cpanic=abort --edition=2021 oracle/codec.rs -L $CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L $CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L $CARGO_TARGET_DIR/release --extern exact_web_motion=$CARGO_TARGET_DIR/release/libexact_web_motion.rlib -L $CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib -o $TMPDIR/codec",
       "$TMPDIR/codec",
       "cargo build --locked --offline --manifest-path $RUST_TREE/Cargo.toml -p exact-web-motion --message-format=json",
-      "rustc --edition=2021 --crate-type=rlib $TMPDIR/probe.rs -L $CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -L $CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -L $CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -L $CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out --extern exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib -L $CARGO_TARGET_DIR/debug --extern exact_web_motion=$CARGO_TARGET_DIR/debug/libexact_web_motion.rlib -o $TMPDIR/libprobe.rlib",
-      "BINDINGS=$TMPDIR/webmotion.rs TESTS=$RUST_TREE/web/motion/src/tests.rs rustc --test --edition=2021 oracle/adapter/lib.rs -L $CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -L $CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -L $CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -L $CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out --extern exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib -L $CARGO_TARGET_DIR/debug --extern exact_web_motion=$CARGO_TARGET_DIR/debug/libexact_web_motion.rlib --extern probe=$TMPDIR/libprobe.rlib --cfg harvest -o $TMPDIR/trace",
+      "rustc --edition=2021 --crate-type=rlib $TMPDIR/probe.rs -L $CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -L $CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -L $CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -L $CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -L $CARGO_TARGET_DIR/debug --extern exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib -o $TMPDIR/libprobe.rlib",
+      "BINDINGS=$TMPDIR/webmotion.rs TESTS=$RUST_TREE/web/motion/src/tests.rs rustc --test --edition=2021 oracle/adapter/lib.rs -L $CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -L $CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -L $CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -L $CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -L $CARGO_TARGET_DIR/debug --extern exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib --extern probe=$TMPDIR/libprobe.rlib --cfg harvest -o $TMPDIR/platform-trace",
+      "$TMPDIR/platform-trace --test-threads=1 --nocapture",
+      "cargo build --locked --offline --manifest-path $RUST_TREE/Cargo.toml -p exact-web-motion --message-format=json",
+      "rustc --edition=2021 --crate-name=exact_motion --crate-type=rlib $TMPDIR/math-motion/lib.rs -L $CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -L $CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -L $CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -L $CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -L $CARGO_TARGET_DIR/debug --extern exact_num=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out/libexact_num-9653395620231365.rlib --extern libm=$CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out/liblibm-2c51d08dbc82c1be.rlib --extern exact_color=$CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out/libexact_color-a3b7755af7d22d37.rlib -o $TMPDIR/math-motion/libexact_motion.rlib",
+      "rustc --edition=2021 --crate-type=rlib $TMPDIR/probe.rs -L $CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -L $CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -L $CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -L $CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -L $CARGO_TARGET_DIR/debug -Ldependency=$TMPDIR/math-motion --extern exact_motion=$TMPDIR/math-motion/libexact_motion.rlib -o $TMPDIR/libprobe.rlib",
+      "BINDINGS=$TMPDIR/webmotion.rs TESTS=$RUST_TREE/web/motion/src/tests.rs rustc --test --edition=2021 oracle/adapter/lib.rs -L $CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -L $CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -L $CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -L $CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -L $CARGO_TARGET_DIR/debug -Ldependency=$TMPDIR/math-motion --extern exact_motion=$TMPDIR/math-motion/libexact_motion.rlib --extern probe=$TMPDIR/libprobe.rlib --cfg harvest -o $TMPDIR/trace",
       "$TMPDIR/trace --test-threads=1 --nocapture",
       "BINDINGS=$TMPDIR/webmotion.rs rustc --edition=2021 oracle/compare.rs -L $TMPDIR -lstatic=wm -o $TMPDIR/compare",
       "$TMPDIR/compare oracle/trace.txt",
@@ -55,8 +64,12 @@
       "node --v8-pool-size=1 oracle/wasm.mjs $CARGO_TARGET_DIR/wasm32-unknown-unknown/release/exact_web_motion.wasm $TMPDIR/k/wasm32-unknown-unknown/release/exact_web_motion.wasm $TMPDIR/wasm.jsonl",
       "python3 -B oracle/abi_bridge.py",
       " $LASER test $TMPDIR/replay.lsrk --json",
+      " $LASER test $TMPDIR/mutant.lsrk --json",
       "BINDINGS=$TMPDIR/webmotion.rs rustc --edition=2021 -O -Cpanic=abort oracle/generated.rs -L $CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -L $CARGO_TARGET_DIR/release/build/libm/e905c6e56b32fe70/out -L $CARGO_TARGET_DIR/release/build/exact-color/fc2bb55b0a2600f7/out -L $CARGO_TARGET_DIR/release --extern exact_web_motion=$CARGO_TARGET_DIR/release/libexact_web_motion.rlib -L $CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out --extern exact_motion=$CARGO_TARGET_DIR/release/build/exact-motion/d9c718a271a91af7/out/libexact_motion-d9c718a271a91af7.rlib -L $TMPDIR -lstatic=wm -o $TMPDIR/generated",
+      " $LASER test $TMPDIR/mutant.lsrk --json",
       "$TMPDIR/generated 1000000 $TMPDIR/corpus.bin",
+      " $LASER test $TMPDIR/mutant.lsrk --json",
+      " $LASER test $TMPDIR/mutant.lsrk --json",
       " $LASER test $TMPDIR/mutant.lsrk --json",
       " $LASER test $TMPDIR/mutant.lsrk --json",
       " $LASER test $TMPDIR/mutant.lsrk --json",
@@ -75,10 +88,6 @@
       " $LASER test $TMPDIR/mutant.lsrk --json",
       " $LASER test $TMPDIR/mutant.lsrk --json",
       " $LASER test $TMPDIR/mutant.lsrk --json",
-      " $LASER test $TMPDIR/mutant.lsrk --json",
-      " $LASER test $TMPDIR/mutant.lsrk --json",
-      " $LASER test $TMPDIR/mutant.lsrk --json",
-      " $LASER test $TMPDIR/mutant.lsrk --json",
       "python3 -B oracle/native_replay.py --browser A1",
       "python3 -B oracle/native_replay.py --browser A2",
       "python3 -B oracle/native_replay.py --browser A3",
@@ -87,6 +96,10 @@
       "python3 -B oracle/native_replay.py --browser M4",
       "python3 -B oracle/native_replay.py --browser M6",
       "python3 -B oracle/native_replay.py --browser M8",
+      "python3 -B oracle/native_replay.py --browser MA",
+      "python3 -B oracle/native_replay.py --browser MC",
+      "python3 -B oracle/native_replay.py --browser MD",
+      "python3 -B oracle/native_replay.py --browser MG",
       "Instrument each oracle/behavior.tsv edit once at its source line via oracle/mutate.py",
       "$LASER build $TMPDIR/mutations.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 --wasm-shim $TMPDIR/mutations.c -o $TMPDIR/mutations.wasm",
       "For each i in 0..34 run WM_FAULT=i UV_THREADPOOL_SIZE=1 node --v8-pool-size=1 oracle/wasm.mjs $CARGO_TARGET_DIR/wasm32-unknown-unknown/release/exact_web_motion.wasm $TMPDIR/mutations.wasm"
@@ -94,7 +107,7 @@
     "vectors": {
       "node": 142,
       "codec": 92,
-      "session": 445,
+      "session": 670,
       "abi": 827
     },
     "arms": [
@@ -227,15 +240,26 @@
         "max_ulp": 0
       }
     },
-    "extra_tests": 10,
-    "reply_words": 43605,
+    "node_counts": [
+      1000,
+      4000,
+      16000
+    ],
+    "platform_trace": {
+      "calls": 670,
+      "different_calls": 14,
+      "different_words": 56,
+      "max_ulp": 256
+    },
+    "extra_tests": 15,
+    "reply_words": 57439,
     "wasm32": {
       "exports": 39,
       "calls": 827,
       "words": 8825,
       "trap_pairs": 1,
       "rust_bytes": 668517,
-      "k_bytes": 365866
+      "k_bytes": 373591
     },
     "bridge_vectors": 827,
     "generated": {
@@ -257,7 +281,11 @@
       "M2",
       "M4",
       "M6",
-      "M8"
+      "M8",
+      "MA",
+      "MC",
+      "MD",
+      "MG"
     ],
     "skipped_browser_refused": true,
     "survived": []
@@ -265,10 +293,10 @@
   "rung3": {
     "commands": [
       "cargo build --locked --offline --manifest-path $RUST_TREE/Cargo.toml -p exact-web-motion --message-format=json",
-      "BINDINGS=$TMPDIR/webmotion.rs TESTS=$RUST_TREE/web/motion/src/tests.rs rustc --test --edition=2021 oracle/adapter/lib.rs -L $CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -L $CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -L $CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -L $CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out --extern exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib -L $CARGO_TARGET_DIR/debug -L $TMPDIR -lstatic=wm -o $TMPDIR/adapter",
+      "BINDINGS=$TMPDIR/webmotion.rs TESTS=$RUST_TREE/web/motion/src/tests.rs rustc --test --edition=2021 oracle/adapter/lib.rs -L $CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -L $CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -L $CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -L $CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -L $CARGO_TARGET_DIR/debug --extern exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib -L $TMPDIR -lstatic=wm -o $TMPDIR/adapter",
       "$TMPDIR/adapter --test-threads=1 --nocapture",
-      "BINDINGS=$TMPDIR/native_control/bindings.rs TESTS=$RUST_TREE/web/motion/src/tests.rs rustc --test --edition=2021 oracle/adapter/lib.rs -L $CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -L $CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -L $CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -L $CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out --extern exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib -L $CARGO_TARGET_DIR/debug -L $TMPDIR -lstatic=wm -o $TMPDIR/native_control/control",
-      "WM_SKIP= $TMPDIR/native_control/control --test-threads=1",
+      "BINDINGS=$TMPDIR/native_control/bindings.rs TESTS=$RUST_TREE/web/motion/src/tests.rs rustc --test --edition=2021 oracle/adapter/lib.rs -L $CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -L $CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -L $CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -L $CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -L $CARGO_TARGET_DIR/debug --extern exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib -L $TMPDIR -lstatic=wm -o $TMPDIR/native_control/control",
+      "WM_SKIP= $TMPDIR/native_control/control --test-threads=1 --nocapture",
       "WM_SKIP=session $TMPDIR/native_control/control --test-threads=1 tests::",
       "WM_SKIP=codec $TMPDIR/native_control/control --test-threads=1 tests::",
       "WM_SKIP=wm_node_from_f64 $TMPDIR/native_control/control --test-threads=1",
@@ -282,18 +310,21 @@
       "WM_SKIP=wm_touch_action $TMPDIR/native_control/control --test-threads=1",
       "WM_SKIP=wm_status $TMPDIR/native_control/control --test-threads=1",
       "WM_SKIP=wm_encode $TMPDIR/native_control/control --test-threads=1",
-      "BINDINGS=$TMPDIR/native_control/bindings.rs TESTS=$RUST_TREE/web/motion/src/tests.rs rustc --test --edition=2021 $TMPDIR/native_control/adapter/lib.rs -L $CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -L $CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -L $CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -L $CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out --extern exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib -L $CARGO_TARGET_DIR/debug -L $TMPDIR -lstatic=wm -o $TMPDIR/native_control/rust_codec",
+      "BINDINGS=$TMPDIR/native_control/bindings.rs TESTS=$RUST_TREE/web/motion/src/tests.rs rustc --test --edition=2021 $TMPDIR/native_control/adapter/lib.rs -L $CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -L $CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -L $CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -L $CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -L $CARGO_TARGET_DIR/debug --extern exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib -L $TMPDIR -lstatic=wm -o $TMPDIR/native_control/rust_codec",
       "WM_SKIP=codec $TMPDIR/native_control/rust_codec --test-threads=1",
+      "BINDINGS=$TMPDIR/native_control/bindings.rs TESTS=$RUST_TREE/web/motion/src/tests.rs rustc --test --edition=2021 $TMPDIR/native_control/pan/lib.rs -L $CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -L $CARGO_TARGET_DIR/debug/build/libm/2c51d08dbc82c1be/out -L $CARGO_TARGET_DIR/debug/build/exact-color/a3b7755af7d22d37/out -L $CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out -L $CARGO_TARGET_DIR/debug --extern exact_motion=$CARGO_TARGET_DIR/debug/build/exact-motion/15998a8d41fa9630/out/libexact_motion-15998a8d41fa9630.rlib -L $TMPDIR -lstatic=wm -o $TMPDIR/native_control/rust_pan",
+      "WM_SKIP= $TMPDIR/native_control/rust_pan --test-threads=1 --skip wm_methods",
+      "WM_SKIP= $TMPDIR/native_control/rust_pan --exact wm_methods",
       "CARGO_TARGET_DIR=$TMPDIR/k bun test $RUST_TREE/web/tests/motion-gesture-e2e.test.mjs"
     ],
     "adapter_tests": 13,
-    "additional_tests": 10,
+    "additional_tests": 15,
     "skipped_adapter_failures": {
       "session": 12,
       "codec": 3,
       "wm_node_from_f64": 1,
       "wm_decode_hit_chain": 1,
-      "wm_property": 3,
+      "wm_property": 4,
       "wm_property_code": 1,
       "wm_direction": 1,
       "wm_phase": 1,
@@ -302,6 +333,41 @@
       "wm_touch_action": 1,
       "wm_status": 1,
       "wm_encode": 2
+    },
+    "method_operations": {
+      "new": 0,
+      "transitions": 1,
+      "observe": 2,
+      "observe_with_cause": 2,
+      "height": 3,
+      "retire_height": 4,
+      "set_visible": 6,
+      "is_visible": 7,
+      "set_still": 8,
+      "is_still": 9,
+      "begin": 10,
+      "update": 13,
+      "track": 14,
+      "measured": 15,
+      "held": 17,
+      "live": 17,
+      "end": 16,
+      "begin_pair": 11,
+      "update_pair": 12,
+      "lower": 18,
+      "settle_time": 19,
+      "pan_sample": 20,
+      "pan_release": 21,
+      "register_gesture_program": 30,
+      "register_gesture_dsl": 31,
+      "gesture_touch_action": 32,
+      "gesture_pointer": 33,
+      "gesture_advance": 34,
+      "gesture_next_deadline": 35,
+      "remove_gesture_program": 36,
+      "gesture_cancel_node": 37,
+      "remove": 5,
+      "default": 0
     },
     "dependent": "web/src/motion-runtime.js",
     "tests": 1,

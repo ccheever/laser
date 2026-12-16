@@ -1,0 +1,221 @@
+fn cl_wn_top(w:Slice[u32], kind:u32) -> u32:
+  facets fuel
+  var i=w[13]
+  while i<w.len:
+    if w[i]==kind: return i
+    i=w[i+1]
+  return 0
+
+fn cl_wn_function(w: Slice[u32], t: Slice[u8], name:Slice[u8]) -> bool:
+  facets fuel
+  var i=w[13]
+  while i<w.len:
+    if w[i]==76 and cl_wn_eq(w:, t:, i:, s:name): return true
+    i=w[i+1]
+  return false
+
+fn cl_wn_fresh(w,r:Slice[u32], count,start,i:u32, full:bool) -> bool:
+  facets fuel
+  if count>r.len/9: return false
+  for j in start..<count:
+    let a=j*9
+    if r[a+4]==w[i+7] and r[a+5]==w[i+8] and r[a+6]==w[i+9] and (not full or r[a+7]==w[i+10]): return false
+  return true
+
+fn cl_wn_key(w: Slice[u32], t: Slice[u8], i:u32) -> u32:
+  let tpl=cl_wn_get(w:, t:, i:i, key:b"navigationKey")
+  let member=cl_wn_first(w:, i:tpl)
+  if w[tpl]!=42 or w[member]!=35 or cl_wn_next(w:, i:member)!=0 or not cl_wn_eq(w:, t:, i:member, s:b"id"): return 0
+  return cl_wn_first(w:, i:member)
+
+fn cl_wn_unary_call(w: Slice[u32], t: Slice[u8], i,nav:u32, name:Slice[u8]) -> bool:
+  let x=cl_wn_first(w:, i:i)
+  return w[i]==36 and cl_wn_eq(w:, t:, i:, s:name) and w[x]==31 and cl_wn_same(w:, t:, a:x, b:nav) and cl_wn_next(w:, i:x)==0
+
+fn cl_wn_inert(w: Slice[u32], t: Slice[u8], i:u32) -> bool:
+  if cl_wn_eq(w:, t:, i:i, s:b"dialog") or cl_wn_has(w:, t:, i:i, key:b"popover") or cl_wn_has(w:, t:, i:i, key:b"hidden") or cl_wn_has(w:, t:, i:i, key:b"inert") or cl_wn_has(w:, t:, i:i, key:b"class"): return true
+  let x=cl_wn_get(w:, t:, i:i, key:b"opacity")
+  if x!=0:
+    if w[x]!=32 or not (f64_from_bits((as_u64(w[x+6])<<32)|as_u64(w[x+5]))>=0.5): return true
+  return cl_wn_hidden(w:, t:, i:) or cl_wn_computed(w:, t:, i:i, key:b"visibility") or cl_wn_lit(w:, t:, i:i, key:b"visibility", val:b"hidden") or cl_wn_lit(w:, t:, i:i, key:b"visibility", val:b"collapse") or cl_wn_computed(w:, t:, i:i, key:b"pointer-events") or cl_wn_lit(w:, t:, i:i, key:b"pointer-events", val:b"none")
+
+fn cl_wn_literal_args(w:Slice[u32], i:u32) -> bool:
+  facets fuel
+  var x=i+12
+  while x<w[i+1]:
+    let k=w[x]
+    if k!=30 and k!=32 and k!=33 and k!=34 and k!=37 and k!=38 and k!=43 and k!=44: return false
+    x+=12
+  return true
+
+fn cl_wn_elsewhere(w: Slice[u32], t: Slice[u8], i,launched:u32) -> u32:
+  facets fuel
+  if w[i]!=30:
+    if w[i]!=36 or not cl_wn_eq(w:, t:, i:i, s:b"path"): return 0
+    var a=cl_wn_first(w:, i:i)
+    if a==0: return 0
+    while a!=0:
+      if w[a]!=30: return 0
+      a=cl_wn_next(w:, i:a)
+  let to=w[i+5]
+  if to>=w.len or w[to]!=78 or cl_wn_same(w:, t:, a:to, b:launched): return 0
+  return to
+
+// Zero rejects. A successful automatic check returns the action. A
+// successful button check returns the unique replace call.
+fn cl_wn_action(w: Slice[u32], t: Slice[u8], action,nav,launched:u32, automatic:bool) -> u32:
+  facets fuel
+  var found:u32=0
+  var i=action+12
+  while i<w[action+1]:
+    let k=w[i]
+    if (k==61 or k==62) and cl_wn_same(w:, t:, a:i, b:nav): return 0
+    if k==63 and cl_wn_same(w:, t:, a:i, b:nav):
+      let call=cl_wn_first(w:, i:i)
+      if not automatic or not cl_wn_unary_call(w:, t:, i:call, nav:, name:b"back"):
+        let x=cl_wn_first(w:, i:call)
+        let y=cl_wn_next(w:, i:x)
+        if w[call]!=36 or not cl_wn_eq(w:, t:, i:call, s:b"replace") or w[x]!=31 or not cl_wn_same(w:, t:, a:x, b:nav) or y==0 or cl_wn_next(w:, i:y)!=0: return 0
+        if (found!=0 and not automatic) or cl_wn_elsewhere(w:, t:, i:y, launched:)==0: return 0
+        found=call
+    else if not automatic and k>=62 and k<=70 and k!=66:
+      if (k!=63 and k!=64) or not cl_wn_literal_args(w:, i:): return 0
+    i+=12
+  if automatic: return action
+  return found
+
+fn cl_wn_automatic(w: Slice[u32], t: Slice[u8], action,root:u32) -> bool:
+  facets fuel
+  var i:u32=24
+  while i<w[13]:
+    if w[i]==20:
+      let owner=w[i+2]
+      if not (owner==root and cl_wn_eq(w:, t:, i:i, s:b"navigate")) and (w[owner]==5 or w[owner+6]==1 or not cl_wn_eq(w:, t:, i:i, s:b"press")):
+        var e=i+12
+        while e<w[i+1]:
+          if (w[e]==31 or w[e]==36) and cl_wn_same(w:, t:, a:e, b:action): return true
+          e+=12
+    i+=12
+  while i<w.len:
+    if w[i]>=71 and w[i]<=73 and cl_wn_same(w:, t:, a:i, b:action): return true
+    i=w[i+1]
+  return false
+
+fn cl_wn_other(w: Slice[u32], t: Slice[u8], i:u32, button:bool) -> bool:
+  facets fuel
+  if cl_wn_eq(w:, t:, i:i, s:b"link") or cl_wn_has(w:, t:, i:i, key:b"href"): return true
+  var a=cl_wn_first(w:, i:i)
+  while w[a]==20:
+    if not button or not cl_wn_eq(w:, t:, i:i, s:b"button") or not cl_wn_eq(w:, t:, i:a, s:b"press"):
+      var e=a+12
+      while e<w[a+1]:
+        if (w[e]==31 or w[e]==36) and cl_wn_find(w:, t:, kind:57, name:e)!=0: return true
+        e+=12
+    a=cl_wn_next(w:, i:a)
+  return false
+
+fn cl_wn_acts(w: Slice[u32], t: Slice[u8], i:u32) -> bool:
+  facets fuel
+  let list=cl_wn_list(w:, i:)
+  var x=list+12
+  while x<w[list+1]:
+    if w[x]<15 and (w[x]!=1 or cl_wn_other(w:, t:, i:x, button:false)): return true
+    x+=12
+  return false
+
+fn cl_wn_buttons(w: Slice[u32], t: Slice[u8], root,nav,launched:u32, edit d: Slice[u8], edit r: Slice[u32], start:u32) -> u32:
+  facets fuel
+  var count=start
+  var i=root
+  while i<w[root+1]:
+    if w[i]>=15:
+      i+=12
+      continue
+    if w[i]!=1 or cl_wn_inert(w:, t:, i:) or cl_wn_other(w:, t:, i:, button:true):
+      i=w[i+1]
+      continue
+    let handler=cl_wn_get(w:, t:, i:i, key:b"press")
+    if handler==0:
+      i+=12
+      continue
+    let disabled=cl_wn_get(w:, t:, i:i, key:b"disabled")
+    let acts=cl_wn_acts(w:, t:, i:)
+    i=w[i+1]
+    if acts or (disabled!=0 and (w[disabled]!=33 or not cl_wn_eq(w:, t:, i:disabled, s:b"false"))): continue
+    if w[handler]!=31 and (w[handler]!=36 or not cl_wn_literal_args(w:, i:handler)): continue
+    let action=cl_wn_find(w:, t:, kind:57, name:handler)
+    let call=cl_wn_action(w:, t:, action:, nav:, launched:, automatic:false)
+    if call!=0 and cl_wn_fresh(w:, r:, count:, start:0, i:call, full:false):
+      let x=cl_wn_first(w:, i:call)
+      let y=cl_wn_next(w:, i:x)
+      let to=w[y+5]
+      var p=cl_wn_begin(w:, i:call, id:b"lower-replace-root", edit d:, edit r:, count:)
+      p=cl_put(edit dst:d, pos:p, part:b"if the app boots and draws its launch screen, this `replace`, pressed there before anything else changes the router, is refused and `")
+      p=cl_put(edit dst:d, pos:p, part:t.tail(w[to+3]).take(w[to+4]))
+      p=cl_put(edit dst:d, pos:p, part:b"` does not open: a launch at `/` opens `")
+      p=cl_put(edit dst:d, pos:p, part:t.tail(w[launched+3]).take(w[launched+4]))
+      p=cl_put(edit dst:d, pos:p, part:b"` as the only screen of its stack, where the router keeps the stack's root route and returns `")
+      p=cl_put(edit dst:d, pos:p, part:t.tail(w[nav+3]).take(w[nav+4]))
+      p=cl_put(edit dst:d, pos:p, part:b"` unchanged (the log says \x22replace cannot change the tab's root route\x22). A screen the person leaves for good, such as a welcome, is not a route of its own: make the main screen the root route and, while a `persist` flag is unset, show what `")
+      p=cl_put(edit dst:d, pos:p, part:t.tail(w[launched+3]).take(w[launched+4]))
+      p=cl_put(edit dst:d, pos:p, part:b"` shows inside it (docs/recipes/first-launch.md). To open `")
+      p=cl_put(edit dst:d, pos:p, part:t.tail(w[to+3]).take(w[to+4]))
+      p=cl_put(edit dst:d, pos:p, part:b"` over `")
+      p=cl_put(edit dst:d, pos:p, part:t.tail(w[launched+3]).take(w[launched+4]))
+      p=cl_put(edit dst:d, pos:p, part:b"`, with a Back to it, write `push`")
+      count=cl_wn_end(edit r:, count:, pos:p)
+  return count
+
+fn cl_wn_replace(w: Slice[u32], t: Slice[u8], nav:u32, edit d: Slice[u8], edit r: Slice[u32]) -> u32:
+  facets fuel
+  let launched=cl_wn_top(w:, kind:77)
+  if launched==0 or (w[launched+1]<w.len and w[w[launched+1]]==77): return 0
+  if cl_wn_function(w:, t:, name:b"replace") or cl_wn_function(w:, t:, name:b"back") or cl_wn_function(w:, t:, name:b"path") or cl_wn_function(w:, t:, name:b"stack") or cl_wn_function(w:, t:, name:b"top"): return 0
+  var root=cl_wn_first(w:, i:12)
+  while root!=0:
+    if w[root]==1 and not cl_wn_has(w:, t:, i:root, key:b"press") and not cl_wn_has(w:, t:, i:root, key:b"href") and not cl_wn_eq(w:, t:, i:root, s:b"link") and not cl_wn_inert(w:, t:, i:root):
+      let key=cl_wn_key(w:, t:, i:root)
+      if cl_wn_unary_call(w:, t:, i:key, nav:, name:b"top"): break
+    root=cl_wn_next(w:, i:root)
+  if root==0: return 0
+  var a=w[13]
+  while a<w.len:
+    if w[a]==57 and cl_wn_automatic(w:, t:, action:a, root:) and cl_wn_action(w:, t:, action:a, nav:, launched:, automatic:true)==0: return 0
+    a=w[a+1]
+  var count:u32=0
+  let routes=cl_wn_list(w:, i:root)
+  var each=cl_wn_first(w:, i:routes)
+  while each!=0:
+    if w[each]==4 and cl_wn_unary_call(w:, t:, i:cl_wn_first(w:, i:each), nav:, name:b"stack"):
+      let body=cl_wn_list(w:, i:each)
+      var i=body+12
+      while i<w[body+1]:
+        if w[i]==15:
+          i+=12
+          continue
+        let cond=cl_wn_first(w:, i:i)
+        if w[i]!=2 or w[cond]!=40 or not cl_wn_eq(w:, t:, i:cond, s:b"Eq"):
+          i=w[i+1]
+          continue
+        var member=cl_wn_first(w:, i:cond)
+        var route=cl_wn_next(w:, i:member)
+        if w[member]==30:
+          route=member
+          member=cl_wn_next(w:, i:route)
+        let x=cl_wn_first(w:, i:member)
+        if w[member]!=35 or not cl_wn_eq(w:, t:, i:member, s:b"name") or w[route]!=30 or not ((w[x]==31 and cl_wn_same(w:, t:, a:x, b:each)) or cl_wn_unary_call(w:, t:, i:x, nav:, name:b"top")):
+          i=w[i+1]
+          continue
+        let yes=cl_wn_list(w:, i:)
+        if not cl_wn_same(w:, t:, a:route, b:launched):
+          i=w[yes+1]
+          continue
+        var child=cl_wn_first(w:, i:yes)
+        while child!=0:
+          let key=cl_wn_key(w:, t:, i:child)
+          if w[child]==1 and w[key]==31 and cl_wn_same(w:, t:, a:key, b:each):
+            count=cl_wn_buttons(w:, t:, root:child, nav:, launched:, edit d:, edit r:, start:count)
+          child=cl_wn_next(w:, i:child)
+        i=w[i+1]
+    each=cl_wn_next(w:, i:each)
+  return count

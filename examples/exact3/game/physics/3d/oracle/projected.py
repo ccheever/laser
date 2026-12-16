@@ -2,7 +2,7 @@
 from pathlib import Path
 import os, shutil, subprocess, sys, json, hashlib
 sys.path.insert(0,"oracle")
-from integration import summarize
+from integration import summarize, copy_workspace
 group=sys.argv[1]
 sys.path.insert(0,group+"/oracle")
 import project
@@ -12,9 +12,7 @@ game=Path(os.environ["RUST_TREE"])/"game"
 build=Path(os.environ["P3_BUILD"])
 work=build/"integrated"
 if work.exists(): shutil.rmtree(work)
-shutil.copytree(game,work/"game",symlinks=True,ignore=shutil.ignore_patterns("target"))
-for name in ("apple","android","gpu"):
-    (work/name).symlink_to(game.parent/name,target_is_directory=True)
+copy_workspace(game,work)
 crate=work/"game/physics/3d"
 install(crate/"src")
 for pkg in ("3d","hulls"):

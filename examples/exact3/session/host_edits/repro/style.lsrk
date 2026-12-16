@@ -1,0 +1,9 @@
+// A staged carrier retains an exclusive commit callback through its reply.
+// The real CheckedStyle claim and commit capture the permit and writer.
+pub record SesHostStage:
+	writer: u32
+	commit: fn(u32) -> bool
+
+@export_abi
+pub fn ses_host_repro_stage(stage: SesHostStage) -> bool:
+	return stage.commit(stage.writer)

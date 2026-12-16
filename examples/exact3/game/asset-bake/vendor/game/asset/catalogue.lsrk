@@ -37,12 +37,29 @@ pub fn ga_rect(b: Slice[u8], base, available: u32, e: Slice[u64], mode: u32, key
 	let a=as_u32(e[15])
 	let n=as_u32(e[16])
 	let i=as_u32(key)
-	let named=mode==2 and (i&GA_NAMED)!=0
+	// Mode 3 is Rust's Catalogue::unchecked, which only a shelf seeded
+	// FrameUnchecked calls: a grid's frame is not compared with its rows,
+	// zero rows count as one, and its key is a plain index.
+	// Rust's unchecked lookup of a rectangle table is its frame lookup.
+	var m=mode
+	if m==3 and e[7]!=0: m=2
+	let named=m==2 and (i&GA_NAMED)!=0
 	if e[7]==0:
-		if mode==1 or named or a==0 or n==0: return 0
-		if i/a>=n and seed!=15: return 0
+		var rows=n
+		if rows==0: rows=1
+		let h=as_u32(e[14])/rows
+		if mode==3:
+			// Rust sizes the tall sheet in u32 before it divides by the
+			// columns (zero counting as one): past u32, an add (4) or a
+			// multiply (3) panic.
+			var cols=a
+			if cols==0: cols=1
+			let q=i/cols
+			if q==4294967295: return 4
+			if as_u64(h)*(as_u64(q)+1)>4294967295: return 3
+		if mode==1 or named or a==0: return 0
+		if mode!=3 and (n==0 or i/a>=n): return 0
 		let w=as_u32(e[13])/a
-		let h=as_u32(e[14])/n
 		let border=e[8]
 		if border*2>as_u64(w) or border*2>as_u64(h): return 0
 		let x=e[11]+border+as_u64(i%a)*as_u64(w)

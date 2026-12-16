@@ -1,0 +1,31 @@
+// Lookup on a plan projection in declaration order. A module uses its
+// source name and a mutation uses its own name. Return the first row.
+@export_abi
+pub fn ah_local_named(names: Slice[u8], ends: Slice[u32], target: Slice[u8]) -> i64:
+	facets fuel
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return -2
+		if end-start==target.len and names.eq_at(start,target): return as_i64(i)
+		start=end
+	if start!=names.len: return -2
+	return -1
+
+// The shared continuation consumes the ticket after the engine fence.
+// On script failure publish Unavailable. Delivery accepts the original
+// Accepted and Queued verdict ordinals.
+@export_abi
+pub fn ah_local_result(phase, reply: u32) -> u32:
+	if phase==1:
+		if reply==1: return 3
+		return 2
+	if phase==2 and reply<=1: return 1
+	return 0
+
+@export_abi
+pub fn ah_local_failure(edit dst: Slice[u8]) -> i32:
+	facets fuel
+	var n: u32=0
+	if not ms_put(edit dst:, edit n:, v: b"Android module operation failed"): return -1
+	return as_i32(n)

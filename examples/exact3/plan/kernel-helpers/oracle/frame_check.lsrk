@@ -29,6 +29,10 @@ fn kh_resubmit(mode: u32, p: Slice[u8], edit q: Slice[u32], edit dst: Slice[u32]
 	while len<=p.len:
 		let r=kh_walk(mode:,p:p.take(len),edit q:,edit dst:)
 		let kind=as_u32(r>>32)
+		// A request leaves the step's mark; a finished walk clears it.
+		if dst.len>=32:
+			if kind==0 and dst[16]!=0: return 0x800000000
+			if kind>=1 and kind<=3 and (dst[16]!=KH_CHECK+mode or dst[17]!=q.len/10): return 0x800000000
 		if kind<1 or kind>3 or len==p.len: return r
 		let next=p.read_u32_le(len+8)
 		if next<=len or next>p.len: return 0x400000000

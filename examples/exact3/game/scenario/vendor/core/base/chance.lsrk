@@ -3,6 +3,34 @@
 // independent of the seed and of the purpose of any particular roll.
 const GC_CHANCE_ID: u64=0x14819e0325ef024d
 
+// Keep the bounded byte loop from Game Data ede7efbc at the two
+// certified roll boundaries. The joined Data reader uses base_validate.
+// Its scalar lookahead still has residual checks on compiler 335a4d45.
+fn gc_roll_utf8(src: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc, no_trap
+	var need: u32=0
+	var lo: u8=128
+	var hi: u8=191
+	for i in 0..<src.len:
+		let b=src[i]
+		if need>0:
+			if b<lo or b>hi: return false
+			lo=128
+			hi=191
+			need-=1
+			continue
+		if b<128: continue
+		if b<194 or b>244: return false
+		need=1
+		if b>=224: need=2
+		if b>=240: need=3
+		if b==224: lo=160
+		if b==237: hi=159
+		if b==240: lo=144
+		if b==244: hi=143
+	return need==0
+
 fn gc_mix(h, word: u64) -> u64:
 	facets no_gc
 	let x=(h+%0x9e3779b97f4a7c15)^word
@@ -45,7 +73,7 @@ fn gc_roll_key_words(kind, value: u64) -> GcRollKey:
 pub fn gc_draw(seed, tick: u64, index, selector: u32, kind, value: u64, name, purpose: Slice[u8]) -> GcDraw:
 	facets no_gc
 	certify no_alloc, no_trap
-	if not gd_utf8(purpose):
+	if not gc_roll_utf8(purpose):
 		return GcDraw(kind: 0, value: 0, draw: 0, status: 1)
 	var key=gc_roll_key_words(kind:, value:)
 	if selector==1:
@@ -54,7 +82,7 @@ pub fn gc_draw(seed, tick: u64, index, selector: u32, kind, value: u64, name, pu
 	else if selector==2:
 		key=gc_roll_key_words_u64(value)
 	else if selector==3:
-		if not gd_utf8(name):
+		if not gc_roll_utf8(name):
 			return GcDraw(kind: 0, value: 0, draw: 0, status: 2)
 		key=gc_roll_key_words_str(name)
 	else if selector!=0:
@@ -76,5 +104,5 @@ pub fn gc_entity_words(index, generation: u32) -> GcRollKey:
 @export_abi
 pub fn gc_name_words(text: Slice[u8]) -> GcRollKey:
 	facets no_gc
-	if not gd_utf8(text): return GcRollKey(kind: 0, value: 0)
+	if not gc_roll_utf8(text): return GcRollKey(kind: 0, value: 0)
 	return gc_roll_key_words_str(text)

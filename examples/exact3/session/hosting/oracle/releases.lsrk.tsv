@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+releases.lsrk	19	1	!=	==	refused	1	if a.session!=b.session or a.generation!=b.generation or a.owner!=b.owner: return false
+releases.lsrk	19	1	or	and	refused	1	if a.session!=b.session or a.generation!=b.generation or a.owner!=b.owner: return false
+releases.lsrk	19	1	or	and	refused	1	if a.session!=b.session or a.generation!=b.generation or a.owner!=b.owner: return false
+releases.lsrk	19	1	false	true	refused	1	if a.session!=b.session or a.generation!=b.generation or a.owner!=b.owner: return false
+releases.lsrk	19	1	!=	==	refused	1	if a.session!=b.session or a.generation!=b.generation or a.owner!=b.owner: return false
+releases.lsrk	19	1	a.session!=b.session or a.generation!=b.generation or a.owner!=b.owner	true	refused	1	if a.session!=b.session or a.generation!=b.generation or a.owner!=b.owner: return false
+releases.lsrk	20	1	and	or	refused	1	return a.ticket==b.ticket and (scoped or a.kind==b.kind)
+releases.lsrk	20	1	or	and	refused	1	return a.ticket==b.ticket and (scoped or a.kind==b.kind)
+releases.lsrk	20	1	==	!=	refused	1	return a.ticket==b.ticket and (scoped or a.kind==b.kind)
+releases.lsrk	20	1	==	!=	refused	1	return a.ticket==b.ticket and (scoped or a.kind==b.kind)
+releases.lsrk	24	1	==	!=	refused	1	if buckets.len==0 or count>rows.len: return false
+releases.lsrk	24	1	buckets.len==0 or count>rows.len	true	refused	1	if buckets.len==0 or count>rows.len: return false
+releases.lsrk	24	1	buckets.len==0 or count>rows.len	false	refused	1	if buckets.len==0 or count>rows.len: return false
+releases.lsrk	24	1	or	and	refused	1	if buckets.len==0 or count>rows.len: return false
+releases.lsrk	24	1	>	>=	refused	1	if buckets.len==0 or count>rows.len: return false
+releases.lsrk	25	1	<	<=	refused	0	for i in 0..<buckets.len: buckets[i]=0
+releases.lsrk	26	1	<	<=	refused	0	for i in 0..<count:
+releases.lsrk	32	1	true	false	refused	2	return true
+releases.lsrk	36	1	buckets.len==0 or count>rows.len	true	refused	1	if buckets.len==0 or count>rows.len: return SES_HOST_NONE
+releases.lsrk	36	1	>	>=	refused	1	if buckets.len==0 or count>rows.len: return SES_HOST_NONE
+releases.lsrk	36	1	buckets.len==0 or count>rows.len	false	refused	1	if buckets.len==0 or count>rows.len: return SES_HOST_NONE
+releases.lsrk	36	1	==	!=	refused	1	if buckets.len==0 or count>rows.len: return SES_HOST_NONE
+releases.lsrk	36	1	or	and	refused	1	if buckets.len==0 or count>rows.len: return SES_HOST_NONE
+releases.lsrk	39	1	cursor>count	true	refused	1	if cursor>count: return SES_HOST_NONE
+releases.lsrk	39	1	cursor>count	false	refused	1	if cursor>count: return SES_HOST_NONE
+releases.lsrk	41	1	row.previous>=cursor	true	refused	1	if row.previous>=cursor: return SES_HOST_NONE
+releases.lsrk	41	1	row.previous>=cursor	false	refused	1	if row.previous>=cursor: return SES_HOST_NONE
+releases.lsrk	41	1	>=	>	refused	1	if row.previous>=cursor: return SES_HOST_NONE
+releases.lsrk	42	1	ses_host_equal(a: row.capability, b: c, scoped:)	false	refused	1	if ses_host_equal(a: row.capability, b: c, scoped:): return cursor
+releases.lsrk	42	1	ses_host_equal(a: row.capability, b: c, scoped:)	true	refused	1	if ses_host_equal(a: row.capability, b: c, scoped:): return cursor
+releases.lsrk	47	1	>=	>	refused	1	return count>=capacity
+releases.lsrk	52	1	existing!=0	true	refused	1	if existing!=0: return existing
+releases.lsrk	52	1	existing!=0	false	refused	1	if existing!=0: return existing
+releases.lsrk	52	1	!=	==	refused	1	if existing!=0: return existing
+releases.lsrk	53	1	ses_host_full(count:,capacity: rows.len)	true	refused	1	if ses_host_full(count:,capacity: rows.len): return 0
+releases.lsrk	53	1	ses_host_full(count:,capacity: rows.len)	false	refused	1	if ses_host_full(count:,capacity: rows.len): return 0
+releases.lsrk	61	1	false	true	refused	1	return same_request and old.ticket==live.ticket and not ses_host_equal(a: old, b: live, scoped: false)
+releases.lsrk	61	1	and	or	refused	1	return same_request and old.ticket==live.ticket and not ses_host_equal(a: old, b: live, scoped: false)
+releases.lsrk	61	1	and	or	refused	1	return same_request and old.ticket==live.ticket and not ses_host_equal(a: old, b: live, scoped: false)
+releases.lsrk	61	1	not	(removed)	refused	1	return same_request and old.ticket==live.ticket and not ses_host_equal(a: old, b: live, scoped: false)

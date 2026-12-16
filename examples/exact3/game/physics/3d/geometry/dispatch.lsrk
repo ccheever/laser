@@ -1,0 +1,65 @@
+// The World supplies the optional columns. Only request owner motion
+// for a referenced terrain surface, never for a missing collider.
+@export_abi
+fn p3_geo_read(present, reference: bool, kind: u32) -> u32:
+	if not present: return 0
+	if not reference: return 1
+	if kind==2: return 3
+	return 2
+
+@export_abi
+fn p3_geo_empty() -> P3ConvexFrame:
+	return P3ConvexFrame(tag: 0, radius: 0.0, half: gm_v3_zero(), centre: gm_v3_zero(), x: gm_v3_x(), y: gm_v3_y(), z: gm_v3_z())
+
+@export_abi
+fn p3_geo_profile(frame: P3ConvexFrame) -> u32:
+	if frame.tag==2: return 0
+	if frame.tag==1 and frame.half.y!=0.0: return 2
+	return frame.tag
+
+@export_abi
+fn p3_query_planar() -> bool:
+	return false
+
+// Pose validation precedes the mesh check. The authored shape provider
+// resolves the table and validates the convex dimensions after this gate.
+@export_abi
+fn p3_cast_shape(reference: bool, kind: u32) -> bool:
+	return not reference or kind!=2
+
+@export_abi
+fn p3_query_finite(xyz: Slice[f64]) -> bool:
+	facets fuel
+	for i in 0..<xyz.len:
+		if (f64_to_bits(xyz[i])&0x7ff0000000000000)==0x7ff0000000000000: return false
+	return true
+
+// The cursor is an exclusive node position. Mode 0 ends the walk,
+// 1 requests the single convex core, 2 delivers a two-sided triangle.
+record P3GeoVisit:
+	mode: u32
+	next: u32
+	a: PcPoint
+	b: PcPoint
+	c: PcPoint
+
+@export_abi
+fn p3_query_parts(frame: P3ConvexFrame, s: Slice[u32], pose: GMPose, area: P3Box, start: u32) -> P3GeoVisit:
+	facets fuel
+	let zero=PcPoint(x: 0.0, y: 0.0, z: 0.0)
+	var visit=P3GeoVisit(mode: 0, next: start, a: zero, b: zero, c: zero)
+	if frame.tag==0: return visit
+	if frame.tag!=4:
+		if start==0:
+			visit.mode=1
+			visit.next=1
+		return visit
+	let basis=p3_query_frame(frame:, pose:)
+	let node=p3_query_node(frame: basis, s:, area:, start:)
+	if node==s[3]: return visit
+	visit.mode=2
+	visit.next=node+1
+	visit.a=p3_query_corner(frame: basis, s:, node:, j: 0)
+	visit.b=p3_query_corner(frame: basis, s:, node:, j: 1)
+	visit.c=p3_query_corner(frame: basis, s:, node:, j: 2)
+	return visit

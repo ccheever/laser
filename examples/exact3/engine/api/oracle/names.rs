@@ -26,11 +26,10 @@ fn emit<T:for<'de> Deserialize<'de>>(id:&str, prefix:&str){
     let bytes=expected.replace("\\x00","\0").len();
     println!(r#"pub fn test_ea_names_{id}() -> bool:
 	facets no_gc, fuel
-	var offsets: FixedArray[u32,{}]=fixed_new()
 	var dst: FixedArray[u8,{bytes}]=fixed_new()
-	let n=ea_census(prefix: b"{prefix}", names: b"{names}", edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let n=ea_census(prefix: b"{prefix}", names: b"{names}", budget: 0xffffffff, edit dst: dst.as_mut_slice())
 	return n=={bytes} and base_compare(a: dst.as_slice(), b: b"{expected}")==0
-"#,raw.len());
+"#);
 }
 fn main(){
     emit::<exact_engine_api::Event>("event","exact_engine_api::Event");

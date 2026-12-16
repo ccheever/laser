@@ -1,5 +1,54 @@
 # Canvas painter audit response
 
+## Ownership follow-up on compiler 3214567e
+
+The latest instruction calls for completing each remaining source row
+after demonstrating K ownership and agreement with Rust. This supersedes
+the earlier request to leave gradient.rs partial for the freeze. The
+earlier reviews below describe the code and evidence at those revisions.
+An independent freeze check remains external to the lane.
+
+The previous Rust adapter compared the current snapshot address with a
+stored address, held a second copy of the gradient kind and used two
+hash maps to deduplicate snapshots and paths while reversing a draw list.
+The standalone K definition now emits the normalized key on insertion,
+and its paint result specifies a new stop range or reuse of the current
+handle. K also supplies the gradient kind. For the public API cp_publish
+orders the commands and assigns path and stop handles, including aliases
+that are separated by other commands. The Rust adapter constructs the
+required Arc and PaintList values. K clears the temporary forwarding
+words before the next collection.
+
+The [revision probe](oracle/revisions.rs) compares the unmodified Rust
+gradient definition with K on one million paint attempts. Checks include
+900,000 samples, 100,000 refusals, 400,000 additions, 100,000 removal
+attempts and 300,000 reuses. The [bypass tests](oracle/skip.rs) require
+completed K calls even where a Rust answer would agree, including the
+head of a one-command list and a transparent empty gradient. The new
+private checks compare the returned handles and confirm the next
+collection drops every dead block.
+
+Seed 7 initially rejected 38 of 40 gradient edits and 16 of 16 store
+edits. The [remaining two edits](oracle/update7-faults.tsv) now fail.
+For a concentric radius shrinking from one to zero and a point at
+distance two, the later root 3 implies a negative radius. Only the
+earlier root −1 is valid. The other test samples a line at parameter
+zero with a first stop at 0.75. Skipping the first-stop case made
+the mutant access a nonexistent preceding stop. Both tests still
+pass in the unmodified suite. The twelve unchanged files retain
+their third review results under 335a4d45.
+
+The first post-change check stopped at the boundary probe because its
+instrumentation still looked for a read-only publication call. Commit
+0554bc7c5e updates that call site in the probe. The final clean run of
+that commit, including both expanded edge tests, completed all 128
+commands with the expected status. All 184 files in the archive kept
+their original hashes. The [evidence](evidence.json) records 465 passing
+three-arm cases, 47 rejected K mutations, 12 rejected adapter bypasses,
+51 painter and 32 dependent tests on both implementations, and 44 Wasm
+vectors. The 76,747-callback trace and 1,293 boundary attempts retained
+the original reference hashes.
+
 ## Third review on 2026-12-15
 
 The coordinator keeps gradient.rs partial at rung 2 pending the freeze
@@ -309,7 +358,7 @@ distances whose squares underflow, and zero radii.
 ### 3. Shared math and independent references
 
 The private turn implementation was removed. The four K files in
-[vendor/base/006/libm](vendor/base/006/libm) match the shared port
+[vendor/base/007/libm](vendor/base/007/libm) match the shared port
 byte for byte. The implementation calls the shared sincosf, hypot,
 square roots, fused multiply-add and Euclidean remainder.
 [The math probe](oracle/math/main.rs) links Rust libm 0.2.16 and the

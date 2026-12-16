@@ -76,13 +76,13 @@ Run `./check.sh bench` for the [raw pairs](oracle/bench.txt). The
 workload is the 11-node view in the first walk test, with optimized
 Rust and optimized native K folding node line numbers in preorder.
 The following figures are paired differences per traversal on the
-shared host, measured with compiler 335a4d45. The last column is the observed range over nine pairs.
+shared host, measured with compiler 3214567e. The last column is the observed range over nine pairs.
 
 | Later column minus earlier column | Median extra ns | Range in ns |
 | --- | ---: | ---: |
-| Prepacked K minus Rust | 512 | 493 to 658 |
-| Projected K minus Rust | 4,193 | 3,884 to 4,558 |
-| Rust control minus Rust | 1 | -18 to 6 |
+| Prepacked K minus Rust | 530 | 498 to 1,239 |
+| Projected K minus Rust | 4,123 | 3,570 to 7,457 |
+| Rust control minus Rust | -2 | -156 to 9 |
 
 Both K paths lost all nine pairs. The prepacked path includes the ABI,
 ID output and a lookup of each folded line. The projected path also
@@ -138,19 +138,22 @@ detection. The unmodified suites run with these faults disabled.
 ## Results on the integration pin
 
 The run recorded in [evidence.json](evidence.json) used compiler
-335a4d45 and rustc 1.100.1. It ran from a `git archive` of the branch
+3214567e and rustc 1.100.1. It ran from a `git archive` of the branch
 and wrote nothing into that tree. Lean approved 186 of 493 sites in the
-standalone module and 1,551 of 2,666 in the lex, tree, members and walk
+standalone module and 1,553 of 2,665 in the lex, tree, members and walk
 join. Both modules built for native64 and wasm32, also with no Rust
-tree present. 38 three-arm tests passed. The native corpus compared
+tree present. 39 three-arm tests passed. The native corpus compared
 13,142 distinct inputs from 159,284 boundary calls, including 13,086
 available trees, 21,625 nodes, 190,486 expressions and 315,517 span
-visits, now on the default main-thread stack. All 38 named faults were
+visits, now on the default main-thread stack. All 39 named faults were
 rejected.
 
 The [mutation sweeps](oracle/mutations.tsv) seeded every fault `kmutate`
-proposes in each implementation file under 335a4d45. binds.lsrk refused
-69 of 69, walk.lsrk 715 of 723 and spans.lsrk 535 of 544. All 17
+proposes in each implementation file. binds.lsrk refused 69 of 69 and
+walk.lsrk 715 of 723 under 335a4d45; their text, vectors and tests have
+not changed since. spans.lsrk was swept again under 3214567e after its
+tests gained `test_cs_walk_reply_count`, and refused 535 of 544, the
+same nine survivors as before. All 17
 survivors are listed with the reason each changed program equals the
 original in [mutation-survivors.tsv](mutation-survivors.tsv). They fall
 into four groups. Some write cursor fields their mode never reads, or a
@@ -173,13 +176,14 @@ K's keys ascend. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 ## Map rebuild cost
 
 `oracle/scale.sh` times reversed-key rebuilds as release builds, the
-stock crate against the K adapter. At 15,000 keys the K adapter took
-12.7 to 23.5 ms (BTreeMap) and 19.4 to 30.8 ms (NameSpans.extents),
-against 0.19 to 0.25 ms and 1.1 to 1.2 ms for Rust. Each figure is the
-best of five per round over three rounds, on a host with load average
-about 195. The insertion sort the audit measured took 873 ms and
-1,203 ms. Growth from 1,000 to 15,000 keys is now about 30 to 50 times,
-not quadratic. What remains is the cost of crossing the boundary: one
+stock crate against the K adapter. Under compiler 3214567e, at 15,000
+keys the K adapter took 7.9 to 13.3 ms (BTreeMap) and 8.5 to 18.4 ms
+(NameSpans.extents), against 0.22 to 0.23 ms and 0.91 to 1.03 ms for
+Rust. Each figure is the best of five per round over three rounds, on a
+host with load average about 195 to 205. The insertion sort the audit
+measured took 873 ms and 1,203 ms. Growth from 1,000 to 15,000 keys is
+about 16 to 38 times; n log n predicts about 21 and a quadratic sort
+225. What remains is the cost of crossing the boundary: one
 FFI step per comparison and the marshalling of rows.
 
 ## Pre-audit checks

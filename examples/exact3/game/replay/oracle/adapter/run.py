@@ -28,9 +28,25 @@ def integrate(s,r,run,evidence,deps):
     shutil.copy('oracle/adapter/bindings.rs',s)
     bindings=s/'abi/gr.rs'
     os.environ.pop('GR_SKIP_ENTRY',None)
+    os.environ.pop('GR_FORCE_EQUAL',None)
+    os.environ.pop('GR_FORCE_TEXT',None)
     def observe(m):
         skip='if super::skip_entry("'+m[1]+'") { return Err(LaserError::Fail(731921)); }\n    '
         count = {'gr_escape':'super::text_call(0);','gr_unescape':'super::text_call(1);'}.get(m[1],'')
+        if m[1] in ('gr_text_update','gr_finish_line','gr_scalar_write'):
+            alter={'gr_text_update':'out_ret.active=0;', 'gr_finish_line':'out_ret-=1;',
+                   'gr_scalar_write':'dst[0]^=1;'}[m[1]]
+            count += """
+    if super::force_text("ENTRY") {
+        ALTER
+        eprintln!("forced ENTRY");
+    }""".replace("ENTRY",m[1]).replace("ALTER",alter)
+        if m[1] == 'gr_frames_equal':
+            count += """
+    if let Some(forced) = std::env::var_os("GR_FORCE_EQUAL") {
+        out_ret = forced == "true";
+        eprintln!("forced gr_frames_equal={out_ret}");
+    }"""
         return skip+m[0]+count+"""
     std::thread_local! { static OBSERVED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
     if !OBSERVED.with(|v| v.replace(true)) { super::record_entry("ENTRY"); }""".replace("ENTRY",m[1])

@@ -68,3 +68,61 @@ pub fn test_tui_conversion_refusals() -> bool:
 	if dst[0]!=42: return false
 	if tui_wire_emit(action: 7,payload: 0xffffffff,text: b"",edit dst: dst.as_mut_slice())!=5: return false
 	return dst.as_slice().eq_at(0,b"\x07\xff\xff\xff\xff")
+
+// Exercise the same synchronous requests as the binding. Root and
+// schema numbers are deliberately different from node ordinals.
+fn tui_conversion_walk(reply: bool,arity,fail_at: u32,actions,want: Slice[u8]) -> bool:
+	facets fuel
+	var w: FixedArray[u64, 398]=fixed_new()
+	w[4]=80
+	var visit: u32=0
+	var action: u32=0
+	var token: u64=0
+	var failed=false
+	var calls: u32=0
+	for i in 0..<want.len:
+		let request=tui_wire_walk(edit w: w.as_mut_slice(),reply:,arity:,failed:,action:,root: token,first: visit*10,count: 2,fields: 1)
+		if request!=as_u32(want[i]) or w[0]!=as_u64(request): return false
+		if request==0 or request==12: return visit==actions.len and i+1==want.len and w[1]==0
+		failed=false
+		if request==1:
+			if w[2]!=as_u64(calls) or w[3]!=w[2]: return false
+			token=80
+		if request==2:
+			if visit>=actions.len or w[4]!=80+w[1]: return false
+			action=as_u32(actions[visit])
+			visit+=1
+			token=100+w[1]
+			if visit==fail_at: failed=true
+		if request>=3 and request<=5:
+			if w[7]+1!=80+w[1] or w[5]+1!=100+w[1]: return false
+			if w[6]>=2 or w[3]%10!=w[6]: return false
+			token=80+w[1]
+		if request==6 or request==7:
+			if w[5]+1!=100+w[1] or w[7]+1!=80+w[1]: return false
+			if fail_at==99: failed=true
+		if request==9: calls+=1
+		if request==8 or request==10 or request==11:
+			if w[5]!=100+w[1] or w[7]!=80+w[1]: return false
+	return false
+
+pub fn test_tui_conversion_walk() -> bool:
+	facets fuel
+	if not tui_conversion_walk(reply: false,arity: 0,fail_at: 0,actions: b"",want: b"\x00"): return false
+	if not tui_conversion_walk(reply: false,arity: 2,fail_at: 0,actions: b"\x00\x01",want: b"\x01\x02\x09\x01\x02\x09\x00"): return false
+	if not tui_conversion_walk(reply: false,arity: 1,fail_at: 0,actions: b"\x05\x06\x00\x07\x02",want: b"\x01\x02\x03\x02\x04\x02\x06\x04\x02\x05\x02\x07\x08\x06\x08\x09\x00"): return false
+	if not tui_conversion_walk(reply: true,arity: 1,fail_at: 0,actions: b"\x06\x07\x01\x05\x00",want: b"\x02\x04\x02\x05\x02\x08\x04\x02\x03\x02\x08\x00"): return false
+	if not tui_conversion_walk(reply: true,arity: 1,fail_at: 4,actions: b"\x06\x07\x05\x00",want: b"\x02\x04\x02\x05\x02\x03\x02\x0b\x0a\x0c"): return false
+	if not tui_conversion_walk(reply: false,arity: 1,fail_at: 99,actions: b"\x06\x02",want: b"\x01\x02\x04\x02\x06\x0a\x0c"): return false
+	if not tui_conversion_walk(reply: false,arity: 1,fail_at: 1,actions: b"\x00",want: b"\x01\x02\x0c"): return false
+	if not tui_conversion_walk(reply: true,arity: 1,fail_at: 1,actions: b"\x07",want: b"\x02\x0c"): return false
+	var w: FixedArray[u64, 398]=fixed_new()
+	if tui_wire_walk(edit w: w.as_mut_slice().take_mut(397),reply: true,arity: 1,failed: false,action: 0,root: 0,first: 0,count: 0,fields: 0)!=0xffffffff: return false
+	w[0]=2
+	w[1]=64
+	if tui_wire_walk(edit w: w.as_mut_slice(),reply: true,arity: 1,failed: false,action: 7,root: 54,first: 0,count: 2,fields: 0)!=8 or w[5]!=54: return false
+	w[0]=2
+	w[1]=65
+	if tui_wire_walk(edit w: w.as_mut_slice(),reply: true,arity: 1,failed: false,action: 5,root: 0,first: 0,count: 1,fields: 0)!=0xffffffff: return false
+	w[1]=66
+	return tui_wire_walk(edit w: w.as_mut_slice(),reply: true,arity: 1,failed: false,action: 0,root: 0,first: 0,count: 0,fields: 0)==0xffffffff

@@ -63,6 +63,8 @@ fn main() {
 }
 
 use contract_types::{Ref, Ty};
+#[path = "adapter/ty.rs"]
+mod ct_ty;
 include!(env!("CT_PINNED_FRAME"));
 #[path = "adapter/frame.rs"]
 mod adapted;

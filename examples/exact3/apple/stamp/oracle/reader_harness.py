@@ -22,4 +22,40 @@ use exact_apple_stamp::{host_manifest::HostTemplate,classify::NativeReason,manif
     path.write_text("mod original {\n"+original+"\n}\nmod current {\n"+current+"\n}\n")
     with path.open('a') as out:
         out.write('mod original_build {\n'+build+'\npub fn run() { main() }\n}\n')
+        # Use the same logical lengths even on filesystems that cannot
+        # represent a 2^50 byte file. Keep both dir_bytes bodies verbatim.
+        fs=(src/'src/fs_confined.rs').read_text()
+        kfs=(adapter/'fs_confined.rs').read_text()
+        out.write("""
+mod sparse {
+    type Sizes=Vec<(String,u64)>;
+    type Path=[u64];
+    type StampError=();
+    fn collect_sizes(_: &Path, sizes: &Path, files: &mut Sizes) -> Result<(),StampError> {
+        files.extend(sizes.iter().enumerate().rev().map(|(i,&n)|(i.to_string(),n)));
+        Ok(())
+    }
+    mod original {
+        use super::*;
+""" + fs[fs.index('pub fn dir_bytes('):fs.index('fn collect_sizes(')] + """
+    }
+    mod adapted {
+        use super::*;
+        fn walk(sizes: &Path, _: Option<&Path>, _: bool) -> Result<Sizes,StampError> {
+            let mut files=vec![];
+            collect_sizes(sizes,sizes,&mut files)?;
+            Ok(files)
+        }
+""" + kfs[kfs.index('fn ordered_with<'):kfs.index('pub(crate) fn sorted_entries(')] + kfs[kfs.index('pub fn dir_bytes('):] + """
+    }
+    pub fn check() {
+        for (count,total) in [(16383,u64::MAX-(1<<50)+1),(16384,0),(16385,1<<50)] {
+            let sizes=vec![1<<50; count];
+            let reference=original::dir_bytes(&sizes).unwrap();
+            assert_eq!(reference.0,total);
+            assert_eq!(adapted::dir_bytes(&sizes).unwrap(),reference);
+        }
+    }
+}
+""")
     os.environ['AST_READERS']=str(path)

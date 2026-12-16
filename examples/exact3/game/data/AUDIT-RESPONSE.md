@@ -232,6 +232,13 @@ run's output. The counts are:
 | wide (2^32) cases equal | none | 15 |
 
 The vector sha256 is `fe47c82d7bc0d3a59ecd87ef8eb558ada5ada1f3f1eb0dc337dd0da59afe85aa`.
+
+The final full check of this pass (2763c5cf7) ran on the pinned binary
+3214567e (update 7) and passed with the same crate counts in every row
+above. Its vectors.txt also holds the shared families, so its sha256 is
+`cbdf66f944524f10cbf5b8897a40749d1f72334d63ce0a16c0e3f69a3272870c`.
+evidence.json is that run's output, and adds a `shared` key for the
+modules other crates vendor.
 I did not run the check on Linux. The audit's Linux rerun was of the
 earlier revision.
 

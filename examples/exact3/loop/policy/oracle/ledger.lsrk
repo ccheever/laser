@@ -1,0 +1,94 @@
+pub fn test_lo_policy_projection() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,10]=fixed_new()
+	var f: FixedArray[u64,3]=fixed_new()
+	var d: FixedArray[u8,100]=fixed_new()
+	if lo_policy_freeze(table: t.as_slice().take(1), text: b"")!=~as_u64(0): return false
+	if lo_policy_freeze(table: t.as_slice().take(2), text: b"")!=8589934592: return false
+	t[0]=1
+	t[1]=1
+	t[2]=4
+	t[3]=17179869187
+	t[4]=1
+	t[5]=30064771073
+	t[6]=34359738369
+	t[7]=38654705665
+	let text=b"leafonexyk"
+	let m=t.as_slice().take(8)
+	if lo_policy_freeze(table: t.as_slice(), text:)!=34359738378: return false
+	if lo_policy_freeze(table: m.take(7), text:)!=~as_u64(0): return false
+	if lo_policy_freeze(table: m, text: text.take(9))!=~as_u64(0): return false
+	if lo_policy_view(table: m, text:, path: b"leaf/x", edit fields: f.as_mut_slice(), edit dst: d.as_mut_slice())!=0: return false
+	if f[0]!=4 or f[1]!=17179869187 or f[2]!=1: return false
+	if lo_policy_view(table: m, text:, path: b"z", edit fields: f.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(4))!=~as_u64(0): return false
+	let msg=b"owners.toml: no owner row allows z; add its owner before submitting"
+	if lo_policy_view(table: m, text:, path: b"z", edit fields: f.as_mut_slice(), edit dst: d.as_mut_slice())!=4294967296+as_u64(msg.len): return false
+	if not d.as_slice().eq_at(0,msg): return false
+	if lo_policy_view(table: m, text:, path: b"x", edit fields: f.as_mut_slice().take_mut(2), edit dst: d.as_mut_slice())!=~as_u64(0): return false
+	if lo_policy_view(table: m.take(4), text:, path: b"x", edit fields: f.as_mut_slice(), edit dst: d.as_mut_slice())!=LO_POLICY_ERROR: return false
+	var q: FixedArray[u64,8]=fixed_new()
+	if not lo_policy_join(merged: m, text: b"aaleafonexyk", offset: 2, edit dst: q.as_mut_slice()): return false
+	if q[0]!=1 or q[1]!=1 or q[4]!=1: return false
+	for i in 2..<8:
+		if i!=4 and q[i]!=m[i]+8589934592: return false
+	if lo_policy_join(merged: m, text:, offset: 11, edit dst: q.as_mut_slice()): return false
+	if lo_policy_join(merged: m, text:, offset: 1, edit dst: q.as_mut_slice()): return false
+	if lo_policy_join(merged: m, text:, offset: 0, edit dst: q.as_mut_slice().take_mut(7)): return false
+	return lo_policy_join(merged: m.take(0), text:, offset: 0, edit dst: q.as_mut_slice().take_mut(0))
+
+pub fn test_lo_policy_count_guards() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,5]=fixed_new()
+	for i in 0..<2:
+		t[i]=2
+		if lo_policy_freeze(table: t.as_slice(), text: b"")!=~as_u64(0): return false
+		t[i]=0
+	t[0]=1
+	t[4]=2
+	return lo_policy_freeze(table: t.as_slice(), text: b"") == ~as_u64(0)
+
+fn lo_policy_test_reply(action, status, limit: u32, edit state: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var reads: FixedArray[u64,4]=fixed_new()
+	var main: FixedArray[u64,2]=fixed_new()
+	var t: FixedArray[u64,512]=fixed_new()
+	var b: FixedArray[u8,512]=fixed_new()
+	var events: FixedArray[u32,512]=fixed_new()
+	var raw: FixedArray[u8,512]=fixed_new()
+	var rows: FixedArray[u32,512]=fixed_new()
+	var buf: FixedArray[u8,512]=fixed_new()
+	var records: FixedArray[u32,32]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let data=b"check='x'\npackage='p'"
+	reads[3]=as_u64(data.len)
+	return lo_policy_resume(action:, status:, value: as_u64(data.len), reads: reads.as_slice(), edit state:, main: main.as_slice(), merged: main.as_slice(), text: b"", file: b"loop/tables/units/z.toml", data:, edit t: t.as_mut_slice().take_mut(limit), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice(), edit records: records.as_mut_slice(), edit dst: dst.as_mut_slice())
+
+pub fn test_lo_policy_resume() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,11]=fixed_new()
+	if lo_policy_test_reply(action: 0, status: 0, limit: 512, edit state: s.as_mut_slice().take_mut(10))!=LO_POLICY_ERROR: return false
+	if lo_policy_test_reply(action: 0, status: 0, limit: 512, edit state: s.as_mut_slice())!=8589934592: return false
+	if s[10]!=2: return false
+	if lo_policy_test_reply(action: 5, status: 0, limit: 512, edit state: s.as_mut_slice())!=LO_POLICY_ERROR: return false
+	if lo_policy_test_reply(action: 3, status: 0, limit: 512, edit state: s.as_mut_slice())!=LO_POLICY_ERROR: return false
+	if lo_policy_test_reply(action: 2, status: 2, limit: 512, edit state: s.as_mut_slice())!=LO_POLICY_ERROR: return false
+	if lo_policy_test_reply(action: 2, status: 0, limit: 1, edit state: s.as_mut_slice())!=~as_u64(0): return false
+	if s[10]!=0 or s[4]!=0: return false
+	if lo_policy_test_reply(action: 5, status: 0, limit: 512, edit state: s.as_mut_slice())!=17179869185: return false
+	if s[10]!=4: return false
+	if lo_policy_test_reply(action: 4, status: 1, limit: 512, edit state: s.as_mut_slice())!=1: return false
+	return s[10]==0 and s[8]==1
+
+pub fn test_lo_policy_label_before_path() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,5]=fixed_new()
+	t[0]=1
+	t[2]=12884901892
+	t[3]=3
+	return lo_policy_freeze(table: t.as_slice(), text: b"oneleaf+")==21474836487
+
+pub fn test_lo_policy_duplicate_reply() -> bool:
+	facets no_gc, fuel
+	var replies: FixedArray[LoPolicyReply,5]=fixed_new()
+	if lo_policy_reply(edit replies: replies.as_mut_slice(), index: 5, status: 0, value: 0): return false
+	return not lo_policy_reply(edit replies: replies.as_mut_slice(), index: 2, status: 1, value: 0)

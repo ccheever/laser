@@ -1,0 +1,148 @@
+file	line	class	was	became	result	seconds	source
+unit_owner.lsrk	12	3	0x8000000000000000	0x8000000000000001	refused	3	const LO_OWNER_TOP: u64=0x8000000000000000
+unit_owner.lsrk	12	3	0x8000000000000000	0x7fffffffffffffff	refused	2	const LO_OWNER_TOP: u64=0x8000000000000000
+unit_owner.lsrk	15	2	>>	<<	refused	2	let start=word>>32
+unit_owner.lsrk	15	3	32	31	refused	3	let start=word>>32
+unit_owner.lsrk	15	3	32	33	refused	2	let start=word>>32
+unit_owner.lsrk	16	2	&	|	refused	2	let count=word&0xffffffff
+unit_owner.lsrk	16	3	0xffffffff	0xfffffffe	refused	4	let count=word&0xffffffff
+unit_owner.lsrk	16	3	0xffffffff	0x100000000	refused	2	let count=word&0xffffffff
+unit_owner.lsrk	17	1	and	or	refused	4	return start<=as_u64(text.len) and count<=as_u64(text.len)-start
+unit_owner.lsrk	17	1	<=	<	SURVIVED	7	return start<=as_u64(text.len) and count<=as_u64(text.len)-start
+unit_owner.lsrk	17	1	<=	<	refused	3	return start<=as_u64(text.len) and count<=as_u64(text.len)-start
+unit_owner.lsrk	17	2	-	+	refused	3	return start<=as_u64(text.len) and count<=as_u64(text.len)-start
+unit_owner.lsrk	25	1	slots.len==0	true	refused	2	if slots.len==0: return 1
+unit_owner.lsrk	25	1	==	!=	refused	2	if slots.len==0: return 1
+unit_owner.lsrk	25	1	slots.len==0	false	refused	2	if slots.len==0: return 1
+unit_owner.lsrk	25	3	1	2	SURVIVED	7	if slots.len==0: return 1
+unit_owner.lsrk	25	3	0	1	refused	2	if slots.len==0: return 1
+unit_owner.lsrk	25	3	1	0	refused	2	if slots.len==0: return 1
+unit_owner.lsrk	26	3	2166136261	2166136262	SURVIVED	7	var hash: u32=2166136261
+unit_owner.lsrk	26	3	2166136261	2166136260	SURVIVED	5	var hash: u32=2166136261
+unit_owner.lsrk	27	1	<	<=	refused	0	for i in 0..<dir.len:
+unit_owner.lsrk	28	3	16777619	16777618	SURVIVED	6	hash=(hash^as_u32(dir[i]))*%16777619
+unit_owner.lsrk	28	3	16777619	16777620	SURVIVED	7	hash=(hash^as_u32(dir[i]))*%16777619
+unit_owner.lsrk	30	1	<	<=	refused	0	for i in 0..<slots.len:
+unit_owner.lsrk	32	1	entry==0	false	refused	2	if entry==0: return slot
+unit_owner.lsrk	32	1	==	!=	refused	2	if entry==0: return slot
+unit_owner.lsrk	32	1	entry==0	true	refused	2	if entry==0: return slot
+unit_owner.lsrk	32	3	0	1	refused	3	if entry==0: return slot
+unit_owner.lsrk	33	1	entry>pairs.len/2	false	refused	2	if entry>pairs.len/2: return slots.len+1
+unit_owner.lsrk	33	1	entry>pairs.len/2	true	refused	2	if entry>pairs.len/2: return slots.len+1
+unit_owner.lsrk	33	1	>	>=	refused	2	if entry>pairs.len/2: return slots.len+1
+unit_owner.lsrk	33	2	+	-	refused	3	if entry>pairs.len/2: return slots.len+1
+unit_owner.lsrk	33	3	2	1	refused	3	if entry>pairs.len/2: return slots.len+1
+unit_owner.lsrk	33	3	1	2	SURVIVED	6	if entry>pairs.len/2: return slots.len+1
+unit_owner.lsrk	33	3	1	0	refused	2	if entry>pairs.len/2: return slots.len+1
+unit_owner.lsrk	33	3	2	3	refused	2	if entry>pairs.len/2: return slots.len+1
+unit_owner.lsrk	34	2	-	+	refused	3	let key=pairs[2*(entry-1)]
+unit_owner.lsrk	34	3	1	2	refused	2	let key=pairs[2*(entry-1)]
+unit_owner.lsrk	34	3	2	3	refused	2	let key=pairs[2*(entry-1)]
+unit_owner.lsrk	34	3	1	0	refused	2	let key=pairs[2*(entry-1)]
+unit_owner.lsrk	34	3	2	1	refused	2	let key=pairs[2*(entry-1)]
+unit_owner.lsrk	35	1	not lo_owner_fits(text:, word: key)	true	refused	2	if not lo_owner_fits(text:, word: key): return slots.len+1
+unit_owner.lsrk	35	1	not	(removed)	refused	2	if not lo_owner_fits(text:, word: key): return slots.len+1
+unit_owner.lsrk	35	1	not lo_owner_fits(text:, word: key)	false	refused	2	if not lo_owner_fits(text:, word: key): return slots.len+1
+unit_owner.lsrk	35	2	+	-	refused	3	if not lo_owner_fits(text:, word: key): return slots.len+1
+unit_owner.lsrk	35	3	1	0	refused	2	if not lo_owner_fits(text:, word: key): return slots.len+1
+unit_owner.lsrk	35	3	1	2	SURVIVED	7	if not lo_owner_fits(text:, word: key): return slots.len+1
+unit_owner.lsrk	36	1	==	!=	refused	3	if dir.len==as_u32(key) and text.eq_at(as_u32(key>>32), dir): return slot
+unit_owner.lsrk	36	1	dir.len==as_u32(key) and text.eq_at(as_u32(key>>32), dir)	true	refused	2	if dir.len==as_u32(key) and text.eq_at(as_u32(key>>32), dir): return slot
+unit_owner.lsrk	36	1	dir.len==as_u32(key) and text.eq_at(as_u32(key>>32), dir)	false	refused	2	if dir.len==as_u32(key) and text.eq_at(as_u32(key>>32), dir): return slot
+unit_owner.lsrk	36	1	and	or	refused	2	if dir.len==as_u32(key) and text.eq_at(as_u32(key>>32), dir): return slot
+unit_owner.lsrk	36	2	>>	<<	refused	2	if dir.len==as_u32(key) and text.eq_at(as_u32(key>>32), dir): return slot
+unit_owner.lsrk	36	3	32	33	refused	2	if dir.len==as_u32(key) and text.eq_at(as_u32(key>>32), dir): return slot
+unit_owner.lsrk	36	3	32	31	refused	2	if dir.len==as_u32(key) and text.eq_at(as_u32(key>>32), dir): return slot
+unit_owner.lsrk	37	3	1	2	refused	3	slot+=1
+unit_owner.lsrk	37	3	1	0	refused	2	slot+=1
+unit_owner.lsrk	38	1	==	!=	refused	3	if slot==slots.len: slot=0
+unit_owner.lsrk	38	1	slot==slots.len	false	refused	3	if slot==slots.len: slot=0
+unit_owner.lsrk	38	1	slot==slots.len	true	refused	4	if slot==slots.len: slot=0
+unit_owner.lsrk	38	3	0	1	SURVIVED	8	if slot==slots.len: slot=0
+unit_owner.lsrk	45	1	>	>=	refused	3	if slot>slots.len: return 0xffffffff
+unit_owner.lsrk	45	1	slot>slots.len	false	refused	2	if slot>slots.len: return 0xffffffff
+unit_owner.lsrk	45	1	slot>slots.len	true	refused	2	if slot>slots.len: return 0xffffffff
+unit_owner.lsrk	45	3	0xffffffff	0x100000000	refused	0	if slot>slots.len: return 0xffffffff
+unit_owner.lsrk	45	3	0xffffffff	0xfffffffe	refused	2	if slot>slots.len: return 0xffffffff
+unit_owner.lsrk	46	1	slot==slots.len	true	refused	3	if slot==slots.len: return 0
+unit_owner.lsrk	46	1	slot==slots.len	false	refused	2	if slot==slots.len: return 0
+unit_owner.lsrk	46	1	==	!=	refused	2	if slot==slots.len: return 0
+unit_owner.lsrk	46	3	0	1	refused	2	if slot==slots.len: return 0
+unit_owner.lsrk	55	1	or	and	refused	3	if pairs.len%2!=0 or pairs.len>0x7ffffffe: return LO_OWNER_TOP
+unit_owner.lsrk	55	1	!=	==	refused	3	if pairs.len%2!=0 or pairs.len>0x7ffffffe: return LO_OWNER_TOP
+unit_owner.lsrk	55	1	>	>=	SURVIVED	7	if pairs.len%2!=0 or pairs.len>0x7ffffffe: return LO_OWNER_TOP
+unit_owner.lsrk	55	1	pairs.len%2!=0 or pairs.len>0x7ffffffe	true	refused	2	if pairs.len%2!=0 or pairs.len>0x7ffffffe: return LO_OWNER_TOP
+unit_owner.lsrk	55	1	pairs.len%2!=0 or pairs.len>0x7ffffffe	false	refused	2	if pairs.len%2!=0 or pairs.len>0x7ffffffe: return LO_OWNER_TOP
+unit_owner.lsrk	55	3	0x7ffffffe	0x7ffffffd	SURVIVED	7	if pairs.len%2!=0 or pairs.len>0x7ffffffe: return LO_OWNER_TOP
+unit_owner.lsrk	55	3	0x7ffffffe	0x7fffffff	SURVIVED	5	if pairs.len%2!=0 or pairs.len>0x7ffffffe: return LO_OWNER_TOP
+unit_owner.lsrk	55	3	0	1	refused	2	if pairs.len%2!=0 or pairs.len>0x7ffffffe: return LO_OWNER_TOP
+unit_owner.lsrk	55	3	2	3	refused	2	if pairs.len%2!=0 or pairs.len>0x7ffffffe: return LO_OWNER_TOP
+unit_owner.lsrk	55	3	2	1	refused	2	if pairs.len%2!=0 or pairs.len>0x7ffffffe: return LO_OWNER_TOP
+unit_owner.lsrk	56	1	<	<=	refused	0	for i in 0..<pairs.len:
+unit_owner.lsrk	57	1	not lo_owner_fits(text:, word: pairs[i])	true	refused	2	if not lo_owner_fits(text:, word: pairs[i]): return LO_OWNER_TOP|as_u64(i+1)
+unit_owner.lsrk	57	1	not	(removed)	refused	2	if not lo_owner_fits(text:, word: pairs[i]): return LO_OWNER_TOP|as_u64(i+1)
+unit_owner.lsrk	57	1	not lo_owner_fits(text:, word: pairs[i])	false	refused	2	if not lo_owner_fits(text:, word: pairs[i]): return LO_OWNER_TOP|as_u64(i+1)
+unit_owner.lsrk	57	2	+	-	refused	3	if not lo_owner_fits(text:, word: pairs[i]): return LO_OWNER_TOP|as_u64(i+1)
+unit_owner.lsrk	57	2	|	&	refused	2	if not lo_owner_fits(text:, word: pairs[i]): return LO_OWNER_TOP|as_u64(i+1)
+unit_owner.lsrk	57	3	1	0	refused	2	if not lo_owner_fits(text:, word: pairs[i]): return LO_OWNER_TOP|as_u64(i+1)
+unit_owner.lsrk	57	3	1	2	refused	2	if not lo_owner_fits(text:, word: pairs[i]): return LO_OWNER_TOP|as_u64(i+1)
+unit_owner.lsrk	58	2	+	-	refused	2	let need=as_u64(pairs.len)+1
+unit_owner.lsrk	58	3	1	0	refused	2	let need=as_u64(pairs.len)+1
+unit_owner.lsrk	58	3	1	2	refused	2	let need=as_u64(pairs.len)+1
+unit_owner.lsrk	59	1	need>as_u64(slots.len)	false	refused	2	if need>as_u64(slots.len): return need
+unit_owner.lsrk	59	1	>	>=	refused	2	if need>as_u64(slots.len): return need
+unit_owner.lsrk	59	1	need>as_u64(slots.len)	true	refused	2	if need>as_u64(slots.len): return need
+unit_owner.lsrk	60	1	<	<=	refused	0	for i in 0..<slots.len:
+unit_owner.lsrk	61	3	0	1	refused	2	slots[i]=0
+unit_owner.lsrk	62	1	<	<=	refused	0	for p in 0..<pairs.len/2:
+unit_owner.lsrk	62	3	2	1	refused	3	for p in 0..<pairs.len/2:
+unit_owner.lsrk	62	3	2	3	refused	2	for p in 0..<pairs.len/2:
+unit_owner.lsrk	63	3	2	3	refused	2	let key=pairs[2*p]
+unit_owner.lsrk	63	3	2	1	refused	2	let key=pairs[2*p]
+unit_owner.lsrk	64	2	>>	<<	refused	2	let slot=lo_owner_slot(dir: text.tail(as_u32(key>>32)).take(as_u32(key)), pairs:, text:, slots:)
+unit_owner.lsrk	64	3	32	31	refused	2	let slot=lo_owner_slot(dir: text.tail(as_u32(key>>32)).take(as_u32(key)), pairs:, text:, slots:)
+unit_owner.lsrk	64	3	32	33	refused	2	let slot=lo_owner_slot(dir: text.tail(as_u32(key>>32)).take(as_u32(key)), pairs:, text:, slots:)
+unit_owner.lsrk	65	2	+	-	refused	3	slots[slot]=p+1
+unit_owner.lsrk	65	3	1	2	refused	2	slots[slot]=p+1
+unit_owner.lsrk	65	3	1	0	refused	3	slots[slot]=p+1
+unit_owner.lsrk	76	1	path.len>0xfffffffd	false	SURVIVED	6	if path.len>0xfffffffd: return 0xffffffffffffffff
+unit_owner.lsrk	76	1	>	>=	SURVIVED	6	if path.len>0xfffffffd: return 0xffffffffffffffff
+unit_owner.lsrk	76	1	path.len>0xfffffffd	true	refused	3	if path.len>0xfffffffd: return 0xffffffffffffffff
+unit_owner.lsrk	76	3	0xffffffffffffffff	0x10000000000000000	refused	0	if path.len>0xfffffffd: return 0xffffffffffffffff
+unit_owner.lsrk	76	3	0xfffffffd	0xfffffffe	SURVIVED	5	if path.len>0xfffffffd: return 0xffffffffffffffff
+unit_owner.lsrk	76	3	0xffffffffffffffff	0xfffffffffffffffe	SURVIVED	7	if path.len>0xfffffffd: return 0xffffffffffffffff
+unit_owner.lsrk	76	3	0xfffffffd	0xfffffffc	SURVIVED	6	if path.len>0xfffffffd: return 0xffffffffffffffff
+unit_owner.lsrk	77	3	1	2	refused	2	var checks: u64=1
+unit_owner.lsrk	77	3	1	0	refused	2	var checks: u64=1
+unit_owner.lsrk	80	1	==	!=	refused	3	while entry==0 and end>0:
+unit_owner.lsrk	80	1	>	>=	refused	3	while entry==0 and end>0:
+unit_owner.lsrk	80	1	and	or	refused	2	while entry==0 and end>0:
+unit_owner.lsrk	80	1	entry==0 and end>0	false	refused	3	while entry==0 and end>0:
+unit_owner.lsrk	80	3	0	1	refused	2	while entry==0 and end>0:
+unit_owner.lsrk	80	3	0	1	refused	2	while entry==0 and end>0:
+unit_owner.lsrk	81	3	1	0	refused	3	end-=1
+unit_owner.lsrk	81	3	1	2	refused	2	end-=1
+unit_owner.lsrk	82	1	==	!=	refused	2	if path[end]==47:
+unit_owner.lsrk	82	1	path[end]==47	false	refused	2	if path[end]==47:
+unit_owner.lsrk	82	1	path[end]==47	true	refused	2	if path[end]==47:
+unit_owner.lsrk	82	3	47	48	refused	2	if path[end]==47:
+unit_owner.lsrk	82	3	47	46	refused	2	if path[end]==47:
+unit_owner.lsrk	83	3	1	0	refused	2	checks+=1
+unit_owner.lsrk	83	3	1	2	refused	2	checks+=1
+unit_owner.lsrk	85	1	entry==0	false	refused	3	if entry==0:
+unit_owner.lsrk	85	1	entry==0	true	refused	2	if entry==0:
+unit_owner.lsrk	85	1	==	!=	refused	2	if entry==0:
+unit_owner.lsrk	85	3	0	1	refused	2	if entry==0:
+unit_owner.lsrk	86	3	1	0	refused	2	checks+=1
+unit_owner.lsrk	86	3	1	2	refused	3	checks+=1
+unit_owner.lsrk	88	1	entry==0xffffffff	false	refused	3	if entry==0xffffffff: return 0xffffffffffffffff
+unit_owner.lsrk	88	1	entry==0xffffffff	true	refused	3	if entry==0xffffffff: return 0xffffffffffffffff
+unit_owner.lsrk	88	1	==	!=	refused	2	if entry==0xffffffff: return 0xffffffffffffffff
+unit_owner.lsrk	88	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if entry==0xffffffff: return 0xffffffffffffffff
+unit_owner.lsrk	88	3	0xffffffff	0xfffffffe	refused	2	if entry==0xffffffff: return 0xffffffffffffffff
+unit_owner.lsrk	88	3	0xffffffff	0x100000000	refused	0	if entry==0xffffffff: return 0xffffffffffffffff
+unit_owner.lsrk	88	3	0xffffffffffffffff	0x10000000000000000	refused	0	if entry==0xffffffff: return 0xffffffffffffffff
+unit_owner.lsrk	89	2	<<	>>	refused	2	return (checks<<32)|as_u64(entry)
+unit_owner.lsrk	89	2	|	&	refused	2	return (checks<<32)|as_u64(entry)
+unit_owner.lsrk	89	3	32	31	refused	2	return (checks<<32)|as_u64(entry)
+unit_owner.lsrk	89	3	32	33	refused	2	return (checks<<32)|as_u64(entry)

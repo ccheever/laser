@@ -1,0 +1,26 @@
+from "gm_pacing_store.lsrk" import GmPacingCell, gm_pacing_exchange
+from "shared.lsrk" import GmPending, GmUpdate
+
+fn gm_test_cell(held, owned, incoming: bool, op: u32, serial, bits: u64, release: u32, stored: bool, next: u64) -> bool:
+	var row=GmPending(update: 0xffffffff,drawable: 0,run: 0)
+	if held:
+		row.run=1
+		row.update=0
+		if owned: row.drawable=1
+	let previous=GmUpdate(serial: 3,arrived_bits: 4,target_bits: 5,presentation_bits: 6,drawable_id: 7)
+	var cell=GmPacingCell(pending: row,update: previous)
+	var loan=GmUpdate(serial: 8,arrived_bits: bits,target_bits: 10,presentation_bits: 11,drawable_id: 12)
+	if gm_pacing_exchange(edit cell:,edit loan:,op:,serial:,retained: incoming)!=release: return false
+	if loan.serial!=3 or loan.arrived_bits!=4 or loan.target_bits!=5 or loan.presentation_bits!=6 or loan.drawable_id!=7: return false
+	if not stored: return cell.pending.run==0 and cell.pending.drawable==0 and cell.pending.update==0xffffffff
+	if cell.pending.run!=1 or cell.pending.update!=0: return false
+	if (cell.pending.drawable==1)!=incoming or cell.update.serial!=next: return false
+	return cell.update.arrived_bits==bits and cell.update.target_bits==10 and cell.update.presentation_bits==11 and cell.update.drawable_id==12
+
+pub fn test_gm_pacing_invalid_exchange() -> bool:
+	let p=GmPending(update: 0,drawable: 1,run: 1)
+	var u=GmUpdate(serial: 0,arrived_bits: 1,target_bits: 2,presentation_bits: 3,drawable_id: 4)
+	var cell=GmPacingCell(pending: p,update: u)
+	u.serial=22
+	if gm_pacing_exchange(edit cell:,edit loan: u,op: 3,serial: 17,retained: false)!=3: return false
+	return cell.update.serial==0 and cell.pending.drawable==1 and u.serial==22

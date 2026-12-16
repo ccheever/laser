@@ -1,0 +1,11 @@
+// The state selector and the installation use the same product bits
+// as links. Layout 2 has a font option with no current preference.
+pub fn cp_session_state_layout(selection: u32, command: bool) -> u32:
+	facets no_gc
+	return cp_state_selection(stateful: (selection&CP_LINKS_STATEFUL)!=0, rooted: (selection&CP_LINKS_ROOT_FONT)!=0, command:)
+
+pub fn cp_session_state_borrow(selection, layout: u32) -> u32:
+	facets no_gc
+	if layout>3: return 0
+	let mount=CpMountedState(installed: layout!=0, with_font: layout>=2, font_present: layout==3)
+	return cp_state_view(mount:, stateful: (selection&CP_LINKS_STATEFUL)!=0, rooted: (selection&CP_LINKS_ROOT_FONT)!=0)

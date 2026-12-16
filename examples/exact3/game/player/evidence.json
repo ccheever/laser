@@ -1,7 +1,11 @@
 {
-  "compiler_sha256": "875913d4e1366abb6081411e90899aa56ac4d7d786279352ea72195ebf4592d4",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
+    {
+      "command": "$LASER check transport.lsrk",
+      "exit": 0
+    },
     {
       "command": "rustc --version",
       "exit": 0
@@ -201,46 +205,53 @@
   ],
   "base_snapshots": {
     "vendor/audio/vendor/base/003/fields.lsrk": [
-      "006"
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
     ],
     "vendor/audio/vendor/base/003/number.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "vendor/base/text.lsrk": [
-      "006"
+      "005",
+      "006",
+      "007"
     ]
   },
   "audit": {
-    "declarations": 143,
+    "declarations": 151,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 10,
     "wasm_stack_bytes": 1048576
   },
-  "source_sha256": "f356ce500ba5173aa02d2cbaa2b2ca2a4d184bea0bb7153a92fab2f97044b48a",
-  "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "source_sha256": "13fc85196267f309a564c42dac2f43b455dc216254f8a315ad5f5f1283bf9c27",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native64": {
-    "lean_approved_sites": 239,
-    "lean_total_sites": 363,
+    "lean_approved_sites": 257,
+    "lean_total_sites": 391,
     "lean_certify_ok": true,
-    "residual": 124
+    "residual": 134
   },
   "wasm32": {
-    "lean_approved_sites": 239,
-    "lean_total_sites": 363,
+    "lean_approved_sites": 257,
+    "lean_total_sites": 391,
     "lean_certify_ok": true,
-    "residual": 124
+    "residual": 134
   },
   "audio_audit": {
-    "declarations": 726,
+    "declarations": 734,
     "unresolved": [],
     "duplicates": [],
     "largest_fixed_locals_bytes": 1940,
     "wasm_stack_bytes": 1048576
   },
-  "audio_sha256": "9376fbc41702d3102f49aba0f3baeaad8eb2380c2f688ed29dc8f31757af7fc2",
+  "audio_sha256": "7bd7f2830c5026d7436c1372da7f92407aad8bbe2a7098fc2c41a674bc64b05b",
   "audio_wasm_exports": [
     "laser_ply_admit",
     "laser_ply_all",
@@ -253,6 +264,7 @@
     "laser_ply_channel",
     "laser_ply_chunk",
     "laser_ply_clear",
+    "laser_ply_compact",
     "laser_ply_configure",
     "laser_ply_consume",
     "laser_ply_control",
@@ -260,8 +272,11 @@
     "laser_ply_decode_words",
     "laser_ply_drain",
     "laser_ply_empty",
+    "laser_ply_enqueue",
     "laser_ply_envelope",
     "laser_ply_fast",
+    "laser_ply_feed",
+    "laser_ply_fetch",
     "laser_ply_float",
     "laser_ply_gain_new",
     "laser_ply_generation",
@@ -279,6 +294,7 @@
     "laser_ply_music_step",
     "laser_ply_music_trim",
     "laser_ply_node",
+    "laser_ply_offset",
     "laser_ply_packet_read",
     "laser_ply_packet_write",
     "laser_ply_pause",
@@ -303,17 +319,20 @@
     "laser_ply_stereo",
     "laser_ply_stopped",
     "laser_ply_storage",
+    "laser_ply_storage_bytes",
+    "laser_ply_store",
     "laser_ply_stream",
     "laser_ply_stretch",
     "laser_ply_tail",
     "laser_ply_tick",
+    "laser_ply_transfer",
     "laser_ply_unmute",
     "laser_ply_unpack",
     "laser_ply_volume"
   ],
   "cargo_artifacts": {
-    "exact_game_host": "release/libexact_game_host.rlib",
     "exact_game_core": "release/libexact_game_core.rlib",
+    "exact_game_host": "release/libexact_game_host.rlib",
     "exact_game_audio": "release/libexact_game_audio.rlib",
     "exact_game_audio_player": "release/libexact_game_audio_player.rlib"
   },
@@ -358,22 +377,31 @@
     "audit_stereo_channels",
     "audit_pop_cursor",
     "audit_stopped_volume",
-    "audit_messages"
+    "audit_messages",
+    "audit_packets",
+    "audit_packet_offsets",
+    "audit_packet_lending",
+    "audit_fifo",
+    "audit_enqueue"
   ],
   "replay_audit": {
-    "declarations": 355,
+    "declarations": 373,
     "unresolved": [],
     "duplicates": [],
-    "largest_fixed_locals_bytes": 4220,
+    "largest_fixed_locals_bytes": 131074,
     "wasm_stack_bytes": 1048576
   },
+  "test_report_version": 2,
+  "completed_suites": [
+    "suite.lsrk"
+  ],
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "three_arm_passed": 183,
-  "wasm_passed": 183,
+  "three_arm_passed": 188,
+  "wasm_passed": 188,
   "mutations": [
     [
       "rate/1000",
@@ -383,7 +411,7 @@
     [
       "q.count>=q.capacity",
       "q.count>q.capacity",
-      10
+      12
     ],
     [
       "level>1000",
@@ -458,7 +486,7 @@
     [
       "meta[at]=arrived",
       "meta[at]=0",
-      6
+      7
     ],
     [
       "if not ready or refused: return 6",
@@ -572,7 +600,6 @@
         "ga_wire",
         "ga_wire_room",
         "game_music_mix",
-        "ply_admit",
         "ply_all",
         "ply_apply",
         "ply_bank",
@@ -581,12 +608,16 @@
         "ply_callback",
         "ply_channel",
         "ply_clear",
+        "ply_compact",
         "ply_consume",
         "ply_control",
         "ply_decode_words",
         "ply_drain",
         "ply_empty",
+        "ply_enqueue",
         "ply_envelope",
+        "ply_feed",
+        "ply_fetch",
         "ply_gain_new",
         "ply_generation",
         "ply_held",
@@ -600,12 +631,10 @@
         "ply_music_new",
         "ply_music_step",
         "ply_node",
-        "ply_packet_write",
         "ply_pause",
         "ply_plan",
         "ply_player_new",
         "ply_player_push",
-        "ply_post",
         "ply_produce",
         "ply_queue",
         "ply_ramp",
@@ -614,12 +643,13 @@
         "ply_sample_count",
         "ply_set_volume",
         "ply_silence_tail",
-        "ply_slot_capacity",
         "ply_stereo",
         "ply_stopped",
         "ply_storage",
+        "ply_storage_bytes",
+        "ply_store",
         "ply_tail",
-        "ply_tick",
+        "ply_transfer",
         "ply_unmute",
         "ply_unpack",
         "ply_volume"
@@ -718,7 +748,9 @@
         "ply_bank",
         "ply_batch",
         "ply_begin",
+        "ply_compact",
         "ply_decode_words",
+        "ply_feed",
         "ply_gain_new",
         "ply_held",
         "ply_ledger",
@@ -734,7 +766,6 @@
         "ply_sample_count",
         "ply_set_volume",
         "ply_stopped",
-        "ply_tick",
         "ply_volume"
       ],
       "k_threads": [
@@ -765,6 +796,7 @@
     "supplemental": {
       "command": "cargo test --offline --locked -p exact-game-audio-player --features music --test audit_controls -- --test-threads=1 --nocapture",
       "k_bodies": [
+        "ply_admit",
         "ply_bridge",
         "ply_chunk",
         "ply_configure",
@@ -773,12 +805,18 @@
         "ply_music_gains",
         "ply_music_trim",
         "ply_packet_read",
+        "ply_packet_write",
+        "ply_player_new",
         "ply_pop",
+        "ply_post",
         "ply_render",
         "ply_reserve",
+        "ply_slot_capacity",
         "ply_started",
         "ply_stream",
-        "ply_stretch"
+        "ply_stretch",
+        "ply_tick",
+        "ply_transfer"
       ],
       "passed": 2
     },
@@ -787,16 +825,37 @@
         "command": "cargo test --offline --locked -p exact-game-audio-player --features music --test audit_controls -- public_stretch --exact --nocapture",
         "exit": 101
       },
+      "ply_store": {
+        "command": "cargo test --offline --locked -p exact-game-audio-player --features music --test realtime_output -- master_volume_survives_silent_interruptions_and_route_changes --exact --nocapture",
+        "exit": 101
+      },
+      "ply_fetch": {
+        "command": "cargo test --offline --locked -p exact-game-audio-player --features music --test realtime_output -- master_volume_survives_silent_interruptions_and_route_changes --exact --nocapture",
+        "exit": 101
+      },
+      "ply_enqueue": {
+        "command": "cargo test --offline --locked -p exact-game-audio-player --features music --test handoff_and_music -- handoff_queue_enforces_capacity_and_size_bounds_without_blocking --exact --nocapture",
+        "exit": 101
+      },
+      "ply_transfer": {
+        "command": "cargo test --offline --locked -p exact-game-audio-player --features music --test handoff_and_music -- hosted_world_sound_sink_hands_off_batches_to_player_without_frame_thread_mixing --exact --nocapture",
+        "exit": 101
+      },
       "ply_volume": {
+        "command": "cargo test --offline --locked -p exact-game-audio-player --features music --test realtime_output -- master_volume_survives_silent_interruptions_and_route_changes --exact --nocapture",
+        "exit": 101
+      },
+      "ply_compact": {
         "command": "cargo test --offline --locked -p exact-game-audio-player --features music --test realtime_output -- master_volume_survives_silent_interruptions_and_route_changes --exact --nocapture",
         "exit": 101
       }
     },
-    "required_calls": 1473,
+    "required_calls": 1483,
     "exports": {
-      "total": 64,
-      "original": 51,
+      "total": 71,
+      "original": 53,
       "supplemental_only": [
+        "ply_admit",
         "ply_bridge",
         "ply_chunk",
         "ply_configure",
@@ -804,12 +863,16 @@
         "ply_music_gains",
         "ply_music_trim",
         "ply_packet_read",
+        "ply_packet_write",
         "ply_pop",
+        "ply_post",
         "ply_render",
         "ply_reserve",
+        "ply_slot_capacity",
         "ply_started",
         "ply_stream",
-        "ply_stretch"
+        "ply_stretch",
+        "ply_tick"
       ],
       "examples": []
     }

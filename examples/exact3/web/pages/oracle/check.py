@@ -32,7 +32,16 @@ def run(*args, fail=False, **kwargs):
                     kwargs['env']=dict(env,SDKROOT=str(sdk))
                     result['test_sdk']=sdk.name
                 break
+    testing=args[:2]==(laser,'test')
+    if testing:
+        args=(*args,'--native-timeout-ms','3600000')
+        stage['commands'][-1]=clean(shlex.join(list(map(str,args))))
     p = subprocess.run(args, capture_output=True, text=True, **kwargs)
+    if testing and p.returncode in (0,1):
+        report=json.loads(p.stdout)
+        assert not report['entry_errors'] and not report['fuel_exhausted'],clean(p.stdout[:1500])
+        assert [(Path(e['path']),e['status']) for e in report['entries']]==[(Path(args[2]),'complete')],clean(p.stdout[:1500])
+        assert report['ok']==(p.returncode==0)
     if bool(p.returncode) != fail:
         raise RuntimeError(clean(p.stdout[-3000:]+p.stderr[-3000:]))
     return p.stdout
@@ -94,13 +103,13 @@ def main():
     names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',text)
     assert len(names)==len(set(names)), 'duplicate declaration'
     stage['declarations']=len(names)
-    if mode!='replay':
+    if mode not in ('replay','mutant'):
         build(src)
     if mode=='build':
         Path(work/'build.json').write_text(json.dumps(result))
         return
     stage = result['rung2'] = dict(commands=[])
-    if mode not in ['k','replay']:
+    if mode not in ['k','replay','mutant']:
         stock()
         env['BINDINGS'] = str(work/'pages.rs')
         run('rustc','--edition=2021','-O','oracle/bench.rs','-L',work,'-lstatic=pages','-o',work/'bench')
@@ -117,21 +126,38 @@ def main():
             Path('oracle/baseline.txt').write_text('\n'.join(rows)+'\npeak_rss_bytes '+rss+'\n')
             return
     import fragments, observed, known, limits
-    if mode not in ['k','replay']:
+    if mode not in ['k','replay','mutant']:
         fragments.harvest(work,run,mode)
         known.harvest(work,run,mode)
         import grammar
         grammar.build(work,run)
+        import controls
+        stage["native_bypass"]=controls.check(work,run)
         stage['grammar']=json.loads(run(work/'generated'))
         g=stage['grammar']
         assert g['valid']>=1000000 and g['invalid']>0
+        assert g['maps_ok'] and g['maps_refused'] and g['maps_ok']+g['maps_refused']==g['valid']
+        required='affected any arms closure field file frontier handler is_static known markup navigate patch_end pending populate probe query_free record removed scalar settle split statuses timer visible written'
+        assert set(g['decisions'])=={'web_pages_'+name for name in required.split()}
+        assert all(n>0 for n in g['decisions'].values())
+        run('rustc','--edition=2021','-O','oracle/scale.rs','-L',work,'-lstatic=pages','-o',work/'scale')
+        stage['scale']=[]
+        for line in run(work/'scale').splitlines():
+            op,size,rust,k,answer=line.split()
+            stage['scale'].append(dict(operation=op,size=int(size),rust_ns=int(rust),k_ns=int(k),answer=int(answer)))
+        assert {row['operation'] for row in stage['scale']}=={'continuity','admit'}
         assert g['lists'] and g['absent'] and g['lists']+g['absent']==g['valid']+g['invalid']
-    tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),known.vectors(literal),limits.width_test(text),Path('oracle/private.lsrk').read_text()])
+    tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),known.vectors(literal),limits.width_test(text),Path('oracle/private.lsrk').read_text(),Path('oracle/audit.lsrk').read_text()])
     stage['admissions']=len(Path('oracle/known.tsv').read_text().splitlines())
     stage['fragments']=len(Path('oracle/fragment.tsv').read_text().splitlines())
     stage['observed']=len(Path('oracle/observed.tsv').read_text().splitlines())
     replay = work/'replay.lsrk'
     replay.write_text(text+'\n'+tests)
+    if mode=='mutant':
+        wasm=work/'mutant.wasm'
+        run(laser,'build',replay,'--target=wasm32','-o',wasm)
+        assert int(run('node','oracle/wasm.mjs',wasm))==tests.count('pub fn test_')
+        return
     info = json.loads(run(laser,'test',replay,'--json'))
     assert info['ok'] and info['passed']==tests.count('pub fn test_')
     assert info['arms']==['native-o3','native-asan-ubsan','pilot']
@@ -150,6 +176,7 @@ def main():
         assert bad['failed'] and not bad['ok']
         stage['refused'].append(before+' -> '+after)
     import faults
+    stage['audit_faults']=faults.audit(text,tests,work,laser,run)
     stage['export_faults']=faults.check(text,tests,work,laser,run)
     print(info['passed'],'tests per arm,',stage['export_faults']['refused'],'export faults refused',flush=True)
     if mode in ('k','harvest'): return
@@ -158,8 +185,10 @@ def main():
     from results import reference, compare
     from concurrent.futures import ThreadPoolExecutor
     # Keep the Cargo job count from the environment. One mutation at a time.
+    (work/'verified.json').write_text(json.dumps(result,indent=2)+'\n')
     with ThreadPoolExecutor(max_workers=1) as pool:
-        sweep=pool.submit(subprocess.run,['bash','oracle/mutate.sh'],capture_output=True,text=True)
+        from mutations import sweep
+        mutation_run=pool.submit(sweep,work)
         try:
             if mode=='differential':
                 return
@@ -170,14 +199,7 @@ def main():
             if mode=='check': reference()
             complete=compare(stage,run)
         finally:
-            m=sweep.result()
-            print(m.stdout,m.stderr,flush=True)
-            m.check_returncode()
-            from mutations import outcomes
-            seeds=[]
-            for path in sorted(Path('.').glob('*.lsrk')):
-                seeds.extend(outcomes(path,int(env.get('KMUTATE_MAX','5'))))
-            result['rung2']['kmutate']=dict(command='bash oracle/mutate.sh',seeds=seeds)
+            result['rung2']['kmutate']=mutation_run.result()
     if not complete: raise SystemExit(1)
 
 

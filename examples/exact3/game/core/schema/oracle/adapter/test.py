@@ -13,6 +13,7 @@ os.environ.update(RUST_TEST_THREADS="4",SCHEMA_ABI=instrument(),CARGO_TARGET_DIR
 os.environ.pop("SCHEMA_TEST_SKIP_ROWS",None)
 os.environ.pop("SCHEMA_SKIP_CALL",None)
 os.environ.pop("SCHEMA_ALTER",None)
+os.environ.pop("SCHEMA_DISCARD",None)
 os.environ.pop("SCHEMA_TEST_DISCARD_ROWS",None)
 os.environ.pop("SCHEMA_AUDIT_BUDGET",None)
 counts = {}

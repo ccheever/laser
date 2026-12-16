@@ -1,0 +1,193 @@
+// Pinned pages: a table of rows K keeps in words the host lends, one
+// row a page, in (file, offset) order. Row i is words 4i to 4i+3:
+// file, offset, bytes charged and mark. The host keeps each page's
+// loan at the same index as its row and moves it only as K says: a
+// turn returns an operation in its high 32 bits and the index in its
+// low 32. Two policies share the rows: least recently used, where the
+// mark is the tick of the last use, and a clock, where the mark is
+// set by a use and cleared as the hand passes.
+pub record SwPins:
+	count: u32
+	slots: u32
+	allocated: u32
+	hand: u32
+	width: u64
+	held: u64
+	limit: u64
+	tick: u64
+	steps: u64
+
+// One row, read out of the table.
+pub record SwPin:
+	file: u32
+	offset: u64
+	bytes: u64
+	mark: u64
+
+// Turn results: 0 ready, then (op << 32) | index: 1 remove the loan
+// at index, 2 insert the page's loan at index, 3 refused: the page is
+// not kept, 4 lend more words and call `sw_pins_grow`, then put again,
+// 5 the clock passed the row at index: call again.
+const SW_PINS_READY: u64=0
+const SW_PINS_REMOVE: u64=4294967296
+const SW_PINS_INSERT: u64=8589934592
+const SW_PINS_REFUSE: u64=12884901888
+const SW_PINS_GROW: u64=17179869184
+const SW_PINS_STEP: u64=21474836480
+const SW_PINS_NONE: u32=4294967295
+const SW_PINS_LAST: u64=18446744073709551615
+
+// An empty table of at most `slots` rows. Each row the table has
+// room for charges `width` bytes once the first page is put, and the
+// least recently used policy keeps the charge within `limit`.
+pub fn sw_pins_new(slots: u32, width, limit: u64) -> SwPins:
+	return SwPins(count: 0, slots:, allocated: 0, hand: 0, width:, held: 0, limit:, tick: 0, steps: 0)
+
+fn sw_pins_room(h: SwPins, t: Slice[u64]) -> bool:
+	return h.count<=h.slots and h.slots<=t.len/4
+
+// The row at `i`, or a zero row past the last.
+pub fn sw_pins_at(h: SwPins, t: Slice[u64], i: u32) -> SwPin:
+	if not sw_pins_room(h:, t:) or i>=h.count: return SwPin(file: 0, offset: 0, bytes: 0, mark: 0)
+	return SwPin(file: as_u32(t[i*4]), offset: t[i*4+1], bytes: t[i*4+2], mark: t[i*4+3])
+
+// The first row at or after (file, offset): where a row for it goes.
+// A table without room for its rows places nothing past 0.
+pub fn sw_pins_place(h: SwPins, t: Slice[u64], file: u32, offset: u64) -> u32:
+	facets no_gc, fuel
+	if not sw_pins_room(h:, t:): return 0
+	let wanted=as_u64(file)
+	for i in 0..<h.count:
+		let f=t[i*4]
+		if f>wanted or (f==wanted and t[i*4+1]>=offset): return i
+	return h.count
+
+// The row of (file, offset), or 4294967295.
+pub fn sw_pins_find(h: SwPins, t: Slice[u64], file: u32, offset: u64) -> u32:
+	if not sw_pins_room(h:, t:): return SW_PINS_NONE
+	let i=sw_pins_place(h:, t:, file:, offset:)
+	if i<h.count and t[i*4]==as_u64(file) and t[i*4+1]==offset: return i
+	return SW_PINS_NONE
+
+// The bytes the table charges: its room and its pages.
+pub fn sw_pins_bytes(h: SwPins) -> u64:
+	return as_u64(h.allocated)*h.width+h.held
+
+// The next tick, wrapping to 0 after the last.
+fn sw_pins_next(edit h: SwPins) -> u64:
+	if h.tick==SW_PINS_LAST:
+		h.tick=0
+	else:
+		h.tick=h.tick+1
+	return h.tick
+
+// A use of row `i` under the least recently used policy.
+pub fn sw_pins_touch(edit h: SwPins, edit t: Slice[u64], i: u32) -> bool:
+	if not sw_pins_room(h:, t:) or i>=h.count: return false
+	t[i*4+3]=sw_pins_next(edit h:)
+	return true
+
+// A use of row `i` under the clock.
+pub fn sw_pins_use(h: SwPins, edit t: Slice[u64], i: u32) -> bool:
+	if not sw_pins_room(h:, t:) or i>=h.count: return false
+	t[i*4+3]=1
+	return true
+
+// Removes row `i`; the host removes the loan at `i`.
+pub fn sw_pins_drop(edit h: SwPins, edit t: Slice[u64], i: u32) -> bool:
+	facets no_gc, fuel
+	if not sw_pins_room(h:, t:) or i>=h.count: return false
+	h.held=h.held-t[i*4+2]
+	let end=(h.count-1)*4
+	for w in i*4..<end:
+		t[w]=t[w+4]
+	h.count=h.count-1
+	return true
+
+fn sw_pins_add(edit h: SwPins, edit t: Slice[u64], file: u32, offset, bytes, mark: u64) -> u64:
+	facets no_gc, fuel
+	let i=sw_pins_place(h:, t:, file:, offset:)
+	let top=h.count*4
+	for k in 0..<top-i*4:
+		t[top+3-k]=t[top-1-k]
+	t[i*4]=as_u64(file)
+	t[i*4+1]=offset
+	t[i*4+2]=bytes
+	t[i*4+3]=mark
+	h.count=h.count+1
+	h.held=h.held+bytes
+	return SW_PINS_INSERT|as_u64(i)
+
+fn sw_pins_over(h: SwPins, bytes, limit: u64) -> bool:
+	return bytes>limit or sw_pins_bytes(h:)>limit-bytes
+
+// The row used least recently: the first of the smallest mark.
+pub fn sw_pins_oldest(h: SwPins, t: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not sw_pins_room(h:, t:): return SW_PINS_NONE
+	var at=SW_PINS_NONE
+	for i in 0..<h.count:
+		if at==SW_PINS_NONE or t[i*4+3]<t[at*4+3]: at=i
+	return at
+
+// One turn of putting a page under the least recently used policy.
+// The first put takes the table's room. A row already at the place
+// is removed, then the oldest row while the table is full or the page
+// does not fit under the limit; each removal is a turn. A page that
+// does not fit in an empty table is refused; otherwise it is inserted
+// with the next tick.
+pub fn sw_pins_put(edit h: SwPins, edit t: Slice[u64], file: u32, offset, bytes: u64) -> u64:
+	if not sw_pins_room(h:, t:): return SW_PINS_REFUSE
+	if h.allocated==0: h.allocated=h.slots
+	let same=sw_pins_find(h:, t:, file:, offset:)
+	if same!=SW_PINS_NONE:
+		if not sw_pins_drop(edit h:, edit t:, i: same): return SW_PINS_REFUSE
+		return SW_PINS_REMOVE|as_u64(same)
+	let limit=h.limit
+	if h.count==h.slots or sw_pins_over(h:, bytes:, limit:):
+		let old=sw_pins_oldest(h:, t:)
+		if not sw_pins_drop(edit h:, edit t:, i: old): return SW_PINS_REFUSE
+		return SW_PINS_REMOVE|as_u64(old)
+	let tick=sw_pins_next(edit h:)
+	return sw_pins_add(edit h:, edit t:, file:, offset:, bytes:, mark: tick)
+
+// The most bytes the table keeps.
+pub fn sw_pins_limit(edit h: SwPins, limit: u64) -> bool:
+	h.limit=limit
+	return true
+
+// Room for `slots` rows in the words now lent. Never fewer rows than
+// the table holds.
+pub fn sw_pins_grow(edit h: SwPins, t: Slice[u64], slots: u32) -> bool:
+	if slots<h.count or slots>t.len/4: return false
+	h.slots=slots
+	return true
+
+// One turn of making `bytes` more fit under `limit` by the clock: the
+// hand looks at one row, a step. A marked row is cleared and passed,
+// and the host calls again; a clear row is removed. Ready once they
+// fit; refused when nothing is left to remove.
+pub fn sw_pins_trim(edit h: SwPins, edit t: Slice[u64], bytes, limit: u64) -> u64:
+	if not sw_pins_room(h:, t:): return SW_PINS_REFUSE
+	if not sw_pins_over(h:, bytes:, limit:): return SW_PINS_READY
+	if h.count==0: return SW_PINS_REFUSE
+	h.hand=h.hand%h.count
+	h.steps=h.steps+1
+	let i=h.hand
+	if t[i*4+3]!=0:
+		t[i*4+3]=0
+		h.hand=i+1
+		return SW_PINS_STEP|as_u64(i)
+	if not sw_pins_drop(edit h:, edit t:, i:): return SW_PINS_REFUSE
+	return SW_PINS_REMOVE|as_u64(i)
+
+// One turn of putting a page under the clock: trims for it, then
+// inserts it marked, asking for more words when every row is taken.
+// The hand stays on the row it had reached.
+pub fn sw_pins_clock(edit h: SwPins, edit t: Slice[u64], file: u32, offset, bytes, limit: u64) -> u64:
+	let trimmed=sw_pins_trim(edit h:, edit t:, bytes:, limit:)
+	if trimmed!=SW_PINS_READY: return trimmed
+	if h.count==h.slots: return SW_PINS_GROW
+	let i=sw_pins_place(h:, t:, file:, offset:)
+	if i<=h.hand: h.hand=h.hand+1
+	return sw_pins_add(edit h:, edit t:, file:, offset:, bytes:, mark: 1)

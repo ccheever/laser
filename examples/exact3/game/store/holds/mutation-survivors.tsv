@@ -1,0 +1,12 @@
+file	line	was	became	reason
+holds/stack.lsrk	51	or	and	An empty stack also satisfies start>=stack.len. For a nonempty stack with start past the end the slot<=end loop is skipped and the same error returns without edits.
+holds/refusal.lsrk	49	n==GS_NONE	false	Every remaining gd_copy called with the failure offset returns that same offset without storing a byte.
+holds/refusal.lsrk	77	code==485	true	The invalid door returned earlier. Every other code rewrites the same zero tag and five code bytes at offset zero. With insufficient capacity only the common tag can fit.
+holds/guard.lsrk	48	false	true	Drop uses operation 2. Both covered and private exits return before reading written.
+holds/location.lsrk	10	10	11	A u32 line has at most ten decimal digits. Only the returned digit prefix is copied. The eleventh byte is unobservable.
+holds/location.lsrk	11	10	11	A u32 column has at most ten decimal digits. Only the returned digit prefix is copied. The eleventh byte is unobservable.
+holds/notice.lsrk	12	23	24	Only one marker, two colons and at most twenty decimal digits can be copied. The extra byte is never read.
+holds/notice.lsrk	27	>	>=	Every placeholder follows a nonempty literal, including the first. Backticks separate name markers and a space precedes either file.
+holds/notice.lsrk	27	i>start	true	The six templates and location suffix put at least one literal byte before each marker. Substituted names never enter this scan.
+holds/notice.lsrk	35	<	<=	Every successful rendering ends in a literal closing parenthesis after the final marker.
+holds/notice.lsrk	35	start<n	true	The literal closing parenthesis ensures a nonempty tail whenever formatting succeeds.

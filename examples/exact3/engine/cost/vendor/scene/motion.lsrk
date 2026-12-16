@@ -44,16 +44,19 @@ fn scene_easing(b: Slice[u8], edit dst: Slice[u8], edit c: SceneWireCursor) -> u
 fn scene_stop(b: Slice[u8], edit dst: Slice[u8], edit c: SceneWireCursor) -> unit:
 	facets no_gc, fuel
 	let offset=scene_transfer(b:, edit dst:, edit c:, width: 4)
+	if c.invalid==0:
+		if not scene_unit_interval(offset): c.invalid=8
+		else if (offset&0x7fffffff)<c.prev: c.invalid=9
+	c.prev=offset&0x7fffffff
+	// Encoding validates the typed stop before its easing. Decoding
+	// still gives a wire error priority over semantic validation.
+	if c.encode and c.invalid!=0: return
 	let has=scene_transfer(b:, edit dst:, edit c:, width: 1)
 	if has>1: c.error=6
 	if has==1:
 		let _=scene_easing(b:, edit dst:, edit c:)
 	let mask=scene_transfer(b:, edit dst:, edit c:, width: 1)
 	if mask>31: c.error=7
-	if c.invalid==0:
-		if not scene_unit_interval(offset): c.invalid=8
-		else if (offset&0x7fffffff)<c.prev: c.invalid=9
-	c.prev=offset&0x7fffffff
 	if (mask&1)!=0:
 		let opacity=scene_transfer(b:, edit dst:, edit c:, width: 4)
 		if c.invalid==0 and not scene_unit_interval(opacity): c.invalid=10

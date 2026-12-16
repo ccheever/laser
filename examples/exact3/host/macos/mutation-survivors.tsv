@@ -17,6 +17,5 @@ reader.lsrk	27	0xffffffffffffffff to 0xfffffffffffffffe	The error value is unrea
 reader.lsrk	27	0 to 1	The pinned directive offset is greater than one.
 documents.lsrk	17	>= to >	At offset zero the MIME header is empty and cannot match a supported header. Both variants fall through to the path check.
 documents.lsrk	24	>= to >	Only the five bytes app:/ can change branches. Both an empty tail and the original colon are rejected.
-package.lsrk	44	<= to <	At previous 10 both the guarded return and the next expression previous+1 yield 11.
-options.lsrk	135	bad event check to false	The workspace offset refers to an array validated by base_index. The array closes before EOF or an error token can occur. Invalid JSON is rejected before this projection.
 prebuilt.lsrk	142	n<0 to false	base_pull has validated this string. Unquoting cannot increase its byte length, and the remaining loan covers all unread source bytes, so base_unquote cannot return a negative status.
+prebuilt.lsrk	70	greater than to greater than or equal	Even an empty links string requires its own four-byte header in addition to every argument and source. At equality the exact field count check therefore rejects the packet with the same sentinel.

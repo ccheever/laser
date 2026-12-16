@@ -1,0 +1,6 @@
+from "checked_shapes.lsrk" import ct_shape_edit
+pub fn test_ct_short_shapes() -> bool:
+	var file: FixedArray[u32, 7]=fixed_new()
+	var shapes: FixedArray[u32, 2]=fixed_new()
+	var fields: FixedArray[u32, 2]=fixed_new()
+	return not ct_shape_edit(file: file.as_slice(), edit shapes: shapes.as_mut_slice(), edit fields: fields.as_mut_slice(), generation: 1, shape: 0, position: 0, name: 0, ty: 0)

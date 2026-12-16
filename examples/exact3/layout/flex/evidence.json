@@ -1,14 +1,14 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "ok": true,
   "combined": {
     "command": "./check.sh",
     "report": "vendor/link.json",
-    "sha256": "f88170b1bf106ad0dcbabc6805571fd079eba7650b301a5e1620ef3db6f0e9b2",
+    "sha256": "019f58d89f62c7fa02d621d10e7e8094168f579c014f91445fd9306fc5ebcb70",
     "checks": {
       "item": {
         "command": "item/check.sh",
@@ -44,8 +44,8 @@
       }
     },
     "targets": {
-      "native64": 3338,
-      "wasm32": 3307
+      "native64": 3457,
+      "wasm32": 3426
     },
     "schema": 1,
     "projections": 2
@@ -84,7 +84,7 @@
       }
     },
     "geometry_library": {
-      "sha256": "45be906c7eb8d77635697a7082bfdb7f08a5de851b78900142a7fe4fb4aa9fbe",
+      "sha256": "118c42597c56de1964d5e4c7228f519b508d23ccaac751d747c82ce03edb3667",
       "targets": {
         "native64": {
           "approved": 760,
@@ -707,7 +707,8 @@
             "fx_align",
             "fx_container_new",
             "fx_target"
-          ]
+          ],
+          "shared": {}
         }
       },
       {

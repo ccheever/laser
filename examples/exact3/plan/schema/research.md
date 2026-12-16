@@ -576,3 +576,167 @@ runs left the archived schema directory unchanged.
 validation. The standalone validator found zero errors. An unchanged
 retry passed in 58.20 seconds, including all 22 caps tests, issue
 format and 1,978 references in 299 LLP documents.
+
+## Compiler updates 6 and 7 and build ownership
+
+[observed] At merge e8e8008207 the direct preflight stopped at
+oracle/check.py's latest-snapshot assertion. The label was 006, the
+latest snapshot was 007 and all eight vendored files matched both
+snapshots byte for byte. Before changing the port I ran all 91 prior
+commands in an isolated plan checkout with the digest manifest and
+the committed mutation ledger checked against its original compiler.
+The new compiler was 3214567e. The three engines passed 192 tests
+each. Lean approval rose from 1,348 to 1,350 of 2,188 sites for
+schema, from 24 to 25 of 35 for wire and from 2,371 to 2,373 of
+3,294 for the store, on both targets. I advanced the snapshot label
+and manifest and kept the latest-snapshot assertion.
+
+[observed] The previous adapter projected tokens in Rust, chose
+defaults, built the sorted enum map and appended Stdlib. It parsed
+the same input again to request each digest. One plan_schema_build
+call now uses a validated index for source, arguments and hashes.
+PlanSchemaView holds positions into the declaration bytes. A single
+PlanSchemaArguments cursor tracks the two output slices. Strings
+are unescaped once per argument by K. A caller that gets a negative
+result discards both outputs. The separate loans allow Rust to
+convert to the companion signatures without searching or sorting.
+
+[observed] The Rust codec and check_code companions need header,
+tables, digest words, table names and all enum choices. Only the
+differential reader needs the remaining typed declarations. I removed
+the remaining Field derive by using the envelope group's K generator.
+The joined native and Wasm test library includes their ordered sources
+once because both groups call the same base definitions. This avoids
+a second set of global ABI symbols. The standalone emitter and hosted
+store still concatenate the lead's larger declaration graph, the
+private schema helpers and generated accessors in dependency order.
+The new build records are each defined and used in one module.
+
+[observed] The first driver assumed the envelope output order was
+also the file write order. Stock writes collection before account
+and paging. Moving that selection to K made the published file prefix
+match on every blocked write. Eleven cancellation checks compare
+stdout, failure exit and the names and bytes left on disk. They cover
+missing input, malformed UTF-8 and JSON, wrong version, the two
+missing auxiliary inputs, no OUT_DIR and all four blocked outputs.
+Ten driver omission and output perturbation pairs detect a bypass in
+the actual host. The generated format.rs contains compatibility calls
+and differs from the stock source. Its behavioral oracle is the
+unchanged Cargo suites. The other three outputs are byte-identical.
+
+[observed] Two initial handoff survivors identified an empty header
+fixture and a failure hidden by a later short write. The fixture now
+includes app_id, checks all sixty words and the exact string pool, and
+calls the field helper with space for its count alone. The handoff
+rerun refused all forty faults. The final driver sweep also refused
+all forty. The other seventeen units keep their 609 earlier results
+at 9d7587d8. The test manifest validates the joined text, raw records
+and separate pins. Laser test report v2 must show a complete entry
+and a per-test result, including for intentional failures.
+
+### Performance at 3214567e
+
+[observed] Eleven [paired core digest samples](oracle/update7-digest.csv)
+used the same byte input, optimization and column order as the third
+audit. Median ns were 182,232 for Rust, 543,104 for direct K, 188,159
+for the repeat and 694,267 for hosted Value. The paired ratio quartiles
+were 2.91, 2.96, 3.61 for direct K and 3.75, 3.83, 4.26 for hosted
+Value. The control quartiles were 0.89, 1.03, 1.12. Peak requested
+bytes were 381,269, 476,872 and 903,699 for Rust, K and hosted Value,
+with 3,056, 3 and 3,069 allocations or reallocations. None retained
+heap bytes. The digest still misses parity.
+
+[observed] The [integrated build pairs](oracle/update7-build.csv)
+time optimized stock build.rs and the hosted K overlay in fresh
+processes with the pinned inputs. The 31 alternating pairs exclude
+one warmup pair and include startup and all writes. Both Rust hosts
+use opt-level 3, one codegen unit and thin LTO. Release build
+dependencies use opt-level 3. The K library uses the release build
+from the emit check. Median wall times were 36.62 ms for stock and
+29.63 ms for hosted K. The paired ratio quartiles were 0.70, 0.95
+and 1.26. Median process peak RSS from wait4 was 6,242,304 bytes for
+stock and 4,620,288 for hosted K. The ratio quartiles were 0.73,
+0.74 and 0.76. These are whole processes on a shared macOS arm64 host.
+
+[inferred] The stock and compatibility scripts emit different amounts
+of source for format.rs, and the spread crosses one. These data cannot
+establish parity. Keep shipping Rust. A separate profiling pass should
+measure allocation and the time in canonicalization, hashing and the
+host conversion on matched output work. No panel was convened because
+the lane excludes reviewers and remote commands.
+
+### Clean build archive at e8e8008207
+
+[observed] The archive completed 96 commands with 194 tests on each of
+three engines, 29 explicit fault refusals and 110 native limits. All 17
+seeded entry points passed a million comparisons each. The new build
+accepted 589,599 schemas and refused 410,401 with Rust. Ten of the 86
+additional build variants succeeded. The bypass probe caught all 30
+omissions and 30 changed answers. The driver caught ten more pairs.
+The check matched 10,800 digest cases, 33 depths and 1,112,064 casing
+inputs. Stock and hosted Cargo each passed 164 plan tests with three
+existing ignores and three observer tests. Five boundary tests passed.
+Wasm passed 240 wire cases and 30 arena cases. Native64 and wasm32
+each approved 1,445 of 2,307 schema sites, 25 of 35 wire sites and
+3,002 of 4,005 store sites. The lead's 139-source join passed native
+Lean verification with 7,229 of 10,455 sites approved.
+
+## Row imports and the remaining ownership limit
+
+[observed] Merge cef3183c15 brought in origin/port/exact3 at 03cc742837.
+The plan source selector returned the identical 139-source module.
+The shared publication gained tables and more records. Its freshness
+check covers the producer files and the generated export list. The
+consumer now imports PlanBytes, PlanTable, PlanRowsIter and the
+plan_rows_* calls from the published modules. A scratch subdirectory
+avoids a filename collision with the joined rows.lsrk ABI library.
+The existing production sources, joined mutation fixtures and vectors
+for wire.lsrk and rows.lsrk did not change.
+
+[observed] In [the consumer](oracle/imported.lsrk), two imported
+PlanBytes spans live in a FixedArray. An edit Slice[PlanBytes] loan
+allows a helper to clear a span on successful lending. A rejected
+span and an insufficient cell budget leave the original available.
+One table materializes, replaces a row and appends. The other stays
+lent. The imported cursor steps from both ends. The PlanTable bool
+works in a record passed separately from the numeric array.
+
+[observed] Returning the edited arena in the [reproducer](repro/row_loan.lsrk)
+instead of completing a synchronous edit fails with LSR1012. A scalar
+arena push through a C entry works but the generated Rust binding states
+that the operation is C only. Neither a borrowed slice nor an ownership
+transfer would implement Rows::to_mut. The 138 lines of build/rows.rs
+stay partial pending a growable mutable loan across the Rust boundary
+or migration to the existing named edits. The lead owns that decision.
+
+[observed] The repository wrapper twice exceeded its 60-second
+deadline on this shared host. Before the merge it reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT`.
+After the merge the budget scan passed and the wrapper reported
+ETIMEDOUT for caps tests, issues and reference validation. Running
+the same components independently gave 22/22 caps tests, passing
+issue format and 2,305 references across 337 LLP documents and 60,874
+files with zero errors and zero unchecked. All seven budget categories
+passed. The wrapper itself remains a timeout.
+
+## Final clean archive on compiler 3214567e
+
+[observed] The final clean archive passed all 98 commands. The lead's
+publication check and importing consumer raised the count to 195 tests
+per backend including 48 short repeats. All 29 explicit faults and 110
+native limits passed their intended checks. Across 19 K files, 674 of
+689 seeded faults were refused and 15 were documented equivalents.
+The new driver and handoff refused all 80 fresh faults. The 609 earlier
+faults retain compiler 9d7587d8. All three libraries passed native64 and
+wasm32 Lean checks with the same counts as the build archive.
+
+[observed] Stock and hosted Cargo each passed 164 exact-plan tests
+including the five digest cases, with three existing ignores. The
+three exact-plan-observe tests and five boundary checks passed. All
+17 million seeded comparisons matched Rust. The build accepted 589,599
+and refused 410,401. All 86 build variants matched, ten accepted and
+76 refused. The probes detected 30 omissions, 30 changed answers, two
+Rust substitutions and ten more pairs in the build driver. All eleven
+cancellation traces matched. Other passes covered 10,800 digest cases,
+1,112,064 Unicode scalars, 33 depths, 240 Wasm wire cases and 30 Wasm
+arena cases. The Rust-free emitter also succeeded.

@@ -18,7 +18,7 @@ impl Graph {
         )
         .unwrap();
         if count == -4 {
-            return Err("visit writes need a structured expression stack".into());
+            return Err(failure(1));
         }
         if count < 0 {
             return Err(format!("visit graph refused ({count})"));
@@ -85,9 +85,7 @@ impl Graph {
                             ));
                             for i in args {
                                 if i >= aux as usize {
-                                    return Err(
-                                        "visit writes need a structured expression stack".into()
-                                    );
+                                    return Err(failure(1));
                                 }
                                 self.urls[extra as usize + i] = target as u32 + 1;
                             }

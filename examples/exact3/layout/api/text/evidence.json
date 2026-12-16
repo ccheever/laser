@@ -3,31 +3,37 @@
   "passed": true,
   "base": {
     "vendor/base/text.lsrk": {
-      "snapshot": "006",
+      "snapshot": "007",
       "sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
     }
   },
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "laser_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "joined_sha256": "29e77b1c74bf76a1688d24c8438ec7b74027b06e5e71c347cc0fd584dae34d25",
+  "module_sha256": {
+    "exchange.lsrk": "3bcc622d443397b2b94882a2d0dceed10be8b280ad045f7da8e2447eaa8094e3",
+    "postings.lsrk": "e5658138462eb18a6480b8de052ecab7d5fa4183920be6d85f02232bc0ffcf64"
+  },
+  "joined_sha256": "f02eae3fd58dc2583420d92f6710a063fa01b15a698b446c25081e9fdbe672da",
   "rung1": {
     "commands": [
       "laser verify text.lsrk --target={native64,wasm32} --lean --json",
       "laser build text.lsrk --release --lean --target=native64 --emit-abi . --static-lib libtext.a",
-      "laser build text.lsrk --release --lean --target=wasm32 -o text.wasm"
+      "laser build text.lsrk --release --lean --target=wasm32 -o text.wasm",
+      "laser build owned.lsrk --owner LaTextStorage --release --lean --emit-abi . --static-lib libowned.a"
     ],
     "native64": {
-      "approved": 1235,
-      "total": 2298,
-      "residual": 1063
+      "approved": 1494,
+      "total": 2686,
+      "residual": 1192
     },
     "wasm32": {
-      "approved": 1235,
-      "total": 2298,
-      "residual": 1063
-    }
+      "approved": 1494,
+      "total": 2686,
+      "residual": 1192
+    },
+    "owner_sha256": "e51fbaeecbc2f3dbaf770ca2e92cc565a19a7ee4f159f97ff0a2d05d59663f43"
   },
   "debug_table_sha256": "532d95848c14b78f13712d5b264d953be54b799e14757e17a0e0d47c683ee988",
   "rung2": {
@@ -37,6 +43,9 @@
       "rustc -Copt-level=3 --extern exact_layout=<rlib> oracle/check.rs -o make && ./make",
       "laser test replay.lsrk --json",
       "laser test mutation.lsrk",
+      "laser test replay.lsrk --json (retained line table and paragraph)",
+      "laser test replay.lsrk --json (shared shape dispatch, collector and posting lifetime)",
+      "oracle/owner.py replays owner mutations on Wasm",
       "rustc -Copt-level=3 oracle/generated.rs with stock exact_layout and text_k",
       "oracle/witness.py replays the kmutate survivors on Wasm",
       "node oracle/wasm.mjs text.wasm",
@@ -44,7 +53,7 @@
     ],
     "cases": 498,
     "test": {
-      "passed": 571,
+      "passed": 598,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -52,8 +61,30 @@
         "pilot"
       ]
     },
+    "owner": {
+      "passed": 8,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "dispatch": {
+      "passed": 1,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    "owner_witnesses_rejected": 14,
     "generated": {
       "seed": 20261215,
+      "ordering_seed": 20261216,
+      "ordering_cases": 1200000,
+      "float_cases": 30,
       "scalars": 1112064,
       "surrogates": 2048,
       "generated_text_shape_line": 1200000,
@@ -312,7 +343,7 @@
       }
     ],
     "mutations_rejected": 50,
-    "witnesses_rejected": 69,
+    "witnesses_rejected": 120,
     "wasm_vectors": 498,
     "vectors_sha256": "3a015a354f0fa1d56ce2ae48d15a654c1aebd62318000805abee4f6d076d3b8d",
     "line_vectors": 35,
@@ -328,17 +359,19 @@
   },
   "rung3": {
     "commands": [
-      "rustc --edition=2024 --crate-type=rlib --crate-name=text_k -Copt-level=3 text.rs -Lnative=. -lstatic=text -o libtext_k.rlib",
+      "rustc --edition=2024 --crate-type=rlib --crate-name=text_k -Copt-level=3 traced.rs -Lnative=. -lstatic=text -lstatic=owned -o libtext_k.rlib",
       "oracle/adapter/integrate.py runs each listed suite in the stock workspace and in the scratch overlay with --extern=text_k",
       "rustc --test oracle/refusals.rs against stock and overlay debug libraries",
       "oracle/wide.rs compares both libraries to the stock full-width fixtures",
-      "oracle/dispatch.rs compares stock and overlay with successful ABI returns traced per entry",
+      "oracle/dispatch.rs compares stock and overlay with successful ABI returns traced and perturbed per entry",
+      "oracle/large.rs compares stock and overlay on UTF-8 windows and 430 MB Debug",
       "relink oracle/check.rs against the release overlay and compare all public vectors"
     ],
     "suites": {
       "routes": {
         "wide_cases": 49,
-        "skips_rejected": 64,
+        "skips_rejected": 73,
+        "answers_rejected": 73,
         "entries": [
           "font",
           "default_font",
@@ -352,6 +385,8 @@
           "reserve",
           "from_str",
           "from_string",
+          "materialize",
+          "stored_hash",
           "ptr_eq",
           "eq",
           "eq_str",
@@ -360,16 +395,19 @@
           "deref",
           "debug",
           "push",
+          "detach",
           "digest",
           "paragraph_hash",
           "cmp",
           "partial_cmp",
+          "context_cmp",
           "wide_cmp",
           "wide_request",
           "request",
           "valid",
           "shaper",
           "shape",
+          "direct_shape",
           "accept",
           "glyph",
           "metrics",
@@ -384,6 +422,10 @@
           "capabilities",
           "glyph_eq",
           "glyph_hash",
+          "row_eq",
+          "extension_eq",
+          "range_eq",
+          "atomic_eq",
           "bounds",
           "empty_hash",
           "is_empty",
@@ -418,8 +460,16 @@
         "failed": 0,
         "ignored": 0
       },
-      "stock_refusals": 5,
-      "adapted_refusals": 5,
+      "stock_refusals": 6,
+      "adapted_refusals": 6,
+      "stock_large": {
+        "windows": 14,
+        "debug": 430000002
+      },
+      "adapted_large": {
+        "windows": 14,
+        "debug": 430000002
+      },
       "adapted_vectors": 498
     },
     "scope": "K line and shaping bodies at runtime. Stock graph, external trait dispatch and Rust API representations remain in the overlay."

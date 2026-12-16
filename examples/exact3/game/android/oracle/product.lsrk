@@ -1,0 +1,29 @@
+pub fn test_ga_product() -> bool:
+	facets fuel
+	for i in 0..<16:
+		let assets=(i&1)!=0
+		let kept=(i&2)!=0
+		let opening=(i&4)!=0
+		let ended=(i&8)!=0
+		var stage: u32=0
+		for j in 0..<8:
+			let q=ga_launch(done: stage, assets:, kept:, opening:, ended:)
+			if stage==0 and q!=27: return false
+			if stage==27 and ((assets and q!=28) or (not assets and q!=1)): return false
+			if stage==28 and q!=1: return false
+			if stage==1 and ((kept and q!=2) or (not kept and q!=3)): return false
+			if (stage==2 or stage==4) and q!=3: return false
+			if stage==3:
+				let actions=b"\x04\x05\x06\x05"
+				if q!=as_u32(actions[i/4]): return false
+			if stage>=5 and stage<=6:
+				if q!=0: return false
+				break
+			stage=q
+	return true
+
+pub fn test_ga_product_stopped() -> bool:
+	facets fuel
+	for i in 5..<31:
+		if i!=27 and i!=28 and ga_launch(done: i, assets: true, kept: true, opening: true, ended: true)!=0: return false
+	return true

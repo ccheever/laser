@@ -1,0 +1,24 @@
+@export_abi
+pub fn test_ah_app_registration() -> bool:
+	if ah_app_begin()!=1 or ah_app_reply(op:1,ok:false)!=0: return false
+	if ah_app_reply(op:1,ok:true)!=2 or ah_app_reply(op:2,ok:true)!=3: return false
+	if ah_app_register(op:3)!=4 or ah_app_register(op:2)!=0: return false
+	if ah_app_reply(op:4,ok:true)!=5 or ah_app_reply(op:4,ok:false)!=0: return false
+	if ah_app_reply(op:5,ok:true)!=6 or ah_app_reply(op:5,ok:false)!=0: return false
+	return ah_app_reply(op:6,ok:true)==0
+
+@export_abi
+pub fn test_ah_app_live() -> bool:
+	var s=ah_app_create()
+	if s.ready or ah_app_window(edit s:): return false
+	ah_app_complete(edit s:,ok:true)
+	if s.ready or s.op!=2: return false
+	ah_app_complete(edit s:,ok:true)
+	if not s.ready or not ah_app_window(edit s:): return false
+	if ah_app_window(edit s:) or s.op!=4: return false
+	s.ready=false
+	ah_app_complete(edit s:,ok:true)
+	if s.op!=0: return false
+	s.op=5
+	ah_app_complete(edit s:,ok:true)
+	return s.op==0

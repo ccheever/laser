@@ -1,18 +1,18 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "commands": [
       "cd $CARGO_TARGET_DIR/fh && $LASER verify $CARGO_TARGET_DIR/fh/host.lsrk --lean --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER build $CARGO_TARGET_DIR/fh/host.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/fh --static-lib $CARGO_TARGET_DIR/fh/libfh.a"
     ],
-    "verified_functions": 7,
-    "total_functions": 8,
+    "verified_functions": 10,
+    "total_functions": 13,
     "counterexamples": 0,
-    "approved": 1,
-    "residual": 1
+    "approved": 4,
+    "residual": 2
   },
   "rung2": {
     "commands": [
@@ -23,6 +23,11 @@
       "$CARGO_TARGET_DIR/fh/compare fh_head_generation (expect missing call)",
       "$CARGO_TARGET_DIR/fh/compare fh_head_witness (expect missing call)",
       "$CARGO_TARGET_DIR/fh/compare fh_durable_covers (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_head_offset (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_head_protect (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_head_resolved (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_resolve_slot (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_head_action (expect missing call)",
       "$CARGO_TARGET_DIR/fh/compare fh_certified_end (expect missing call)",
       "$CARGO_TARGET_DIR/fh/compare fh_chain_named (expect missing call)",
       "$CARGO_TARGET_DIR/fh/compare fh_recover_before_resume (expect missing call)",
@@ -58,21 +63,51 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_certified.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_previous.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_copied.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_no_durable.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_no_slot.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_resolve_skip.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_resolve_rests.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_resolve_spare.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_resolve_take.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_restore_cut.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_write_failure.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_no_target.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_pending.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_ends.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_single.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_restore_full.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_exhausted.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_plain.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_restated.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_flagged.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_publish.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_barrier.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_durable_publish.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_position.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_protected.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_resolved.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json"
     ],
-    "generated": {},
-    "vectors": 960,
+    "generated": {
+      "fh_head_action": 1000000
+    },
+    "vectors": 1392,
     "omission_rejected": [
       "fh_head_slot",
       "fh_head_generation",
       "fh_head_witness",
       "fh_durable_covers",
+      "fh_head_offset",
+      "fh_head_protect",
+      "fh_head_resolved",
+      "fh_resolve_slot",
+      "fh_head_action",
       "fh_certified_end",
       "fh_chain_named",
       "fh_recover_before_resume",
       "fh_settle_open"
     ],
-    "tests": 141,
+    "tests": 197,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -84,11 +119,11 @@
       "keep": 27,
       "vacant": 26,
       "oldest": 12,
-      "gen": 13,
-      "witness": 4,
-      "durable_root": 9,
-      "durable_first": 6,
-      "durable_last": 6,
+      "gen": 31,
+      "witness": 11,
+      "durable_root": 13,
+      "durable_first": 10,
+      "durable_last": 10,
       "apart": 21,
       "known": 11,
       "clamp": 6,
@@ -108,9 +143,32 @@
       "rested": 2,
       "certified": 1,
       "previous": 1,
-      "copied": 1
+      "copied": 1,
+      "no_durable": 12,
+      "no_slot": 10,
+      "resolve_skip": 18,
+      "resolve_rests": 17,
+      "resolve_spare": 4,
+      "resolve_take": 17,
+      "restore_cut": 6,
+      "write_failure": 18,
+      "no_target": 6,
+      "pending": 8,
+      "ends": 13,
+      "single": 4,
+      "restore_full": 5,
+      "exhausted": 18,
+      "plain": 5,
+      "restated": 6,
+      "flagged": 7,
+      "publish": 4,
+      "barrier": 9,
+      "durable_publish": 8,
+      "position": 1,
+      "protected": 2,
+      "resolved": 2
     },
-    "observed_vectors": 166
+    "observed_vectors": 180
   },
   "rung3": {
     "commands": [
@@ -129,23 +187,31 @@
       "ignored": 7
     },
     "observed": {
-      "fh_head_slot": 342,
+      "fh_head_slot": 346,
       "fh_head_generation": 348,
       "fh_head_witness": 338,
       "fh_durable_covers": 169,
+      "fh_head_offset": 344,
+      "fh_head_protect": 330,
+      "fh_head_resolved": 336,
+      "fh_resolve_slot": 216,
+      "fh_head_action": 348,
       "fh_certified_end": 333,
       "fh_chain_named": 216,
       "fh_recover_before_resume": 74,
       "fh_settle_open": 216
     },
     "tests_with_calls": 320,
-    "distinct_inputs": 166
+    "distinct_inputs": 180
   },
   "group": "recovery",
   "sources": [
     "recovery/heads.lsrk",
-    "recovery/open.lsrk"
+    "recovery/open.lsrk",
+    "recovery/publish.lsrk",
+    "types.lsrk",
+    "shared/resolution.lsrk"
   ],
-  "sha256": "8147cc004cef2e1fc2f2e7aaac7e9172805b5bcde72904c8b06bc8b9842c3b68",
+  "sha256": "403bef7db5e196f0b82c1879782e08ab81f55873965c7dd21c2e9d9d457b616a",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

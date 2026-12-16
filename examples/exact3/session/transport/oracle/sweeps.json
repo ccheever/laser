@@ -1,0 +1,31 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "run": "./oracle/sweep.sh client directories",
+  "files": {
+    "absolute.lsrk": {
+      "implementation_sha256": "6a784290a55878a363c3035dc9eca44006a938f548a7c9b8565daaf8125ae856",
+      "results": "oracle/absolute.tsv",
+      "sampled": 40,
+      "refused": 39,
+      "survived": 1
+    },
+    "directories.lsrk": {
+      "implementation_sha256": "b776fa5e6700c8f9bca7ffddc22f33ffe05ddbba9267f92db8c83cb09f03f90d",
+      "results": "oracle/directories.tsv",
+      "sampled": 40,
+      "refused": 38,
+      "survived": 2
+    },
+    "client.lsrk": {
+      "implementation_sha256": "eac7113b487395ac2b6962cc3299fa9fd82d61e7ea9d7523286b1bc996cf1cf1",
+      "results": "oracle/client.tsv",
+      "sampled": 40,
+      "refused": 38,
+      "survived": 2
+    }
+  },
+  "retained": [
+    "absolute.lsrk"
+  ]
+}

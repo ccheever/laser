@@ -535,3 +535,234 @@ and as the median of the integrated processes for the queue fixture.
 All snapshot pairs regressed. The mixed queue median improvement is
 smaller than the median variation between the two Rust arms. Process
 RSS includes shared engine and harness work. Keep shipping Rust.
+
+## Update 7, scene ownership
+
+Before editing the implementation I merged through 03cc742837. The first
+check rejected stale captured input and row-pair dependencies. After
+copying both from the merged providers, the unmodified implementation on
+3214567e verified 101 of 152 functions and approved 483 of 825 sites.
+The earlier run on 91ed8193 verified 100 of 151 and approved 479 of 799.
+The new denominator includes the provider changes. The baseline matched
+129 tests on all three arms and Wasm, 293 runtime observations, 222
+native scene observations and the three million generated cases.
+
+The ten flight words now live in AimStore. The transition functions are
+compiled as private functions in the native owner build and retained as
+exports in the independent portable trace. The engine gets an inner
+acknowledgement on a short edit loan. The owner chooses between refusal,
+acknowledgement and native dialog delivery. For reports it indexes the
+last authored role for each new node, adjusts child offsets and filters
+node removals. This eliminates the reverse scan for every new node.
+The original typed snapshot, table construction and walk remain Rust.
+See NOTES.md for the required provider interface.
+
+The first owner sweep found 33 survivors because the new assertions were
+only called by the scaling executable. They now run during every owner
+check, outside the timed region. An initial negative control shadowed a
+binding inside a conditional. The revised control changes the returned
+node IDs in the edit slice. Native acknowledgement controls return
+modified replies after the generated status check.
+
+The scene gate matched 65,536 projections including 1,025 errors, 1,600
+scroll row comparisons and 100 scroll steps. It retained 129 three-arm
+and Wasm cases, all three million generated inputs and 45 entry records.
+The mixed default suite passed 14 tests. The reports configuration passed
+16 image tests, one gesture test and 14 dependent tests. Each configuration
+still ignores two scroll tests. All 40 edited-owner mutations were refused.
+The archive retains the original pin for each unchanged implementation.
+
+## Update 7, the image session
+
+The private queue previously kept the complete Pending value in Rust
+after K assigned the slot. The new owner stores a vendored engine
+EaEvent together with an imported AimEnvelope. AppleTarget and AppleSpan
+come unchanged from the lead's module. The engine types are private in
+their source, so the build includes that file unchanged in the native
+entry. It imports the public records by name from sibling files.
+A separate owner method stores the displayed session and generation.
+The Rust adapter retains the exact ReplyStamp, a private NonZeroU64
+newtype with no public numeric constructor. It lends raw components to K
+and rebuilds the value only for a consumer. No design panel was convened
+under the lane's reviewer restriction.
+
+K stages variable data before publishing a queue slot. Each event carries
+its own observed byte span or UTF-8 bytes and an iterative list of any
+surrounding Shown revisions and generations. The physical offsets advance
+modulo 2^32. Each live range must fit its arena. Retiring the front
+occasionally moves the remaining contiguous data and advances the base
+by the same amount. Retired slots fail subsequent reads. The ordinary
+owner test compares 4,096 packets with a VecDeque, including exact retained
+lengths. A second build limits each payload arena to 4,096 bytes and
+tests failure before and after an earlier insertion.
+
+K's checked records help inside the owner. At the native boundary the
+adapter still decomposes variants into scalar fields and lent slices.
+The generated owner checks each slice against i32::MAX. The two arenas
+use u32 positions. No multi-gigabyte queue was exercised and capacity
+exhaustion is not a claimed equivalent public outcome. A retained typed
+loan to the shared captured loader remains the source-level blocker.
+Original fixtures directly access the displayed identity and inject
+faults through swap and back_mut. The first scratch build without that
+field produced E0609. The final fixture view reads its identity back
+from the owner and can stage a test-only edit. The initial use of a cfg
+attribute on a bare boolean expression produced E0658. A scoped argument
+block fixed it. No upstream test source changed.
+
+### Paired measurements
+
+[Raw measurements](oracle/update7-paired.json) include eleven rotated
+Rust, mixed and repeat-Rust trials per workload. The table gives the
+median of each time series, median of the within-trial ratios and the
+95% percentile interval of the paired median from 50,000 resamples with
+seed 3214567. The control divides repeat Rust by the original Rust run.
+RSS is peak bytes from a separate process for each export arm and the
+median of process peaks for the integrated test.
+
+| Workload | Rust ms | Mixed ms | Mixed / Rust | Control | Rust RSS | Mixed RSS |
+|---|---:|---:|---:|---:|---:|---:|
+| Snapshot exports ×100 | 7.84 | 19.10 | 2.71 (2.20–3.77) | 1.04 (0.73–1.25) | 3,112,960 | 2,867,200 |
+| Companion press at capacity | 233.01 | 237.64 | 1.02 (0.81–1.27) | 0.88 (0.81–1.11) | 42,614,784 | 42,057,728 |
+
+The export regression remains. The integrated interval includes both
+slowdown and speedup. Its timings include test process startup, plan
+compilation and the shared engine. The Rust side uses rustc -O for the
+measured crate and the same Cargo-built dependencies as the mixed arm.
+These are experimental comparisons. No shipping adoption follows.
+
+### Final gate
+
+The session commit kept all ten coverage rows at their previous rungs.
+The full run matched 37 export vectors, 293 runtime rows, 222 native scene
+rows, 129 tests on each of the three arms and Wasm, three million
+generated cases and the scene float counts above. All 123 entry records
+matched the reference, including the 78 queue cases. The generated call
+trace matched all 45 test rows. The stock exercises rejected 11 bypasses,
+14 altered replies and the separate changed pair-row result. Entry probes
+rejected five bypasses and distinguished nine altered replies including
+the queued bytes and header. The latest owner sweep rejected 40 of 40
+sampled edits. The full archive has 593 refusals and two documented
+equivalents across 595 edits. See evidence.json for the per-file pins.
+
+Repository checks on the staged files passed the seven budget categories.
+The npm wrapper hit its shared 60-second limit. Standalone checks passed
+22 budget tests, issue formatting and 2,305 references in 337 LLP
+documents across 60,869 files. No errors or unchecked references remained.
+
+## Review of the remaining adapter work on 3214567e
+
+### Queue and map limits
+
+[observed] The generated portable binding converts lengths to u32.
+The native owner binding also rejects lengths above i32::MAX. A single
+enqueue therefore needs two checks. Both loans must fit the binding,
+and both retained arenas must have space for the new spans. K now tests
+both bounds before the host lends any data. It selects each successive
+part by its remaining u64 length. An oversized message uses a K header
+and K owners for the successive parts. Rust holds those opaque handles
+alongside the private stamp, releases them with the slot and assembles
+the typed value on read. The common path does one additional owner call
+per enqueue. An empty Vec of handles adds three machine words per slot
+on this host. The rare split path adds an owner per part. Its physical
+cost at multi-gigabyte sizes has not been measured.
+
+The small-window test compares all 123 observations with the stock
+VecDeque path, including splits through a UTF-8 scalar and a shown layer
+pair. The native test compares lengths through u64::MAX without creating
+a huge Rust slice. A first sweep let a failed enqueue on a reused slot
+remove a live neighbor. Another mutation accepted an out-of-order
+packet if only one offset was wrong. The new 4096-byte budget cases
+expose both. All 40 sampled owner edits now fail.
+
+[observed] A half-full open-addressed table can no longer double once
+it reaches 2^31 slots. Growth now saturates at u32::MAX. Lookups stop
+after one lap, so a full table can report a miss and erase an entry.
+An actual seven-slot full table exercises deletion and reuse. Scalar
+tests check the last growth steps. The storage sweep rejected 38 of 40.
+The two [equivalent changes](mutation-survivors.tsv) retain their reasons.
+
+### Dependency controls and mutation evidence
+
+The [controls](oracle/entry-controls.tsv) cover 51 local entries and
+two generated Apple consumer operations. The inventory checks declarations
+and all twelve constructor expansions. The pure Rust producer and engine
+pass-through are outside that claim. Two binaries per fixture family
+share compilation work. A fresh process enables each entry in isolation.
+The stock body still computes the answer after a discarded call. A
+perturbed reply must distinguish the adapter from that control. Thirteen
+observations changed, including destructor counts. Forty invalid replies
+triggered a protocol or fixture assertion. This tests dependency on one
+selected reply per entry. It does not establish dependency on every
+helper or branch inside that entry.
+
+The archive uses the historical sweep sources at 93ed0d9f7c for the
+nine unchanged implementations run on 91ed8193. A report's input key
+includes its compiler and report, the executed driver prefix, K sources,
+fixtures, vectors, generators and the entire vendor tree. The checkout's
+inventory is checked independently. The older 515 trials remain historical.
+Only the two new sweeps, 78 refusals and two equivalents in 80 trials,
+match the current inputs. Changing a vendor, test, runtime vector, export
+vector, implementation, compiler record or report in a scratch copy
+invalidated the audit. A different active pin selected zero trials.
+
+[observed] The ported Rust functions do not use floating min or max.
+There is no zero-tie selector to tune for the target. The existing float
+checks still include both zeros, infinities, NaNs and subnormals. No
+moved arithmetic relies on a debug assertion to select overflow behavior.
+The export comparison repeats the 37 vectors with overflow checks on
+and debug assertions off, then with those settings reversed. It compares
+stock, direct and windowed paths. The ignored and supplemental failures
+are matched by test name in addition to the saved diagnostics.
+
+### Repeated paired comparison
+
+The [raw samples](oracle/review31-paired.json) repeat the eleven rotated
+triples on the same machine. Each ratio below is the median of paired
+ratios. Intervals use the middle 95% of 50,000 resamples of the eleven
+pairs, Python Random seed 3214567, in table order with K first. Times
+are arm medians in milliseconds. RSS is process peak in bytes, one run
+per export arm and the median of eleven runs for the integrated fixture.
+
+| Workload | Rust | Mixed | Mixed / Rust | Rust repeat / Rust | Rust RSS | Mixed RSS |
+|---|---:|---:|---|---|---:|---:|
+| 100 snapshot exports | 7.074 | 29.501 | 3.07 (1.26–5.33) | 0.91 (0.50–1.02) | 3,244,032 | 3,293,184 |
+| Capacity queue fixture | 192.746 | 145.590 | 0.76 (0.66–1.05) | 0.86 (0.81–1.13) | 42,598,400 | 42,336,256 |
+
+The queue trial includes startup and the shared engine. One Rust sample
+took 1.48 seconds. Other checks ran on this shared host during measurement.
+The queue interval admits a slowdown and the export path regressed.
+Keep shipping Rust. A separate optimization pass should measure the
+extra owner crossing and scratch copies before changing the API. No
+language change is proposed for splitting lengths or capping growth.
+The lane brief precludes external reviews. All panel seats remain open.
+
+The [scaling samples](oracle/review31-scale.json) repeat the same
+resampling method in the order below with a fresh seed of 3214567.
+Map rows use descending inserts and a BTreeMap control. Export rows
+use generated unique declarations. Each interval compares paired
+times. These microbenchmarks did not collect separate RSS.
+
+| Workload | Rows | Rust ms | K ms | K / Rust | Rust repeat / Rust |
+|---|---:|---:|---:|---|---|
+| map | 5,000 | 0.086 | 0.074 | 0.86 (0.81–0.92) | 1.00 (0.99–1.01) |
+| map | 10,000 | 0.169 | 0.154 | 0.91 (0.88–0.98) | 1.00 (0.99–1.01) |
+| map | 20,000 | 0.382 | 0.413 | 1.08 (1.07–1.14) | 1.00 (0.99–1.01) |
+| map | 40,000 | 0.783 | 0.916 | 1.16 (1.14–1.19) | 1.00 (1.00–1.00) |
+| exports | 10,000 | 2.698 | 4.039 | 1.50 (1.42–1.58) | 1.01 (0.96–1.09) |
+| exports | 20,000 | 5.388 | 8.184 | 1.52 (1.46–4.06) | 1.01 (1.00–1.07) |
+| exports | 40,000 | 11.143 | 16.964 | 1.52 (1.47–2.31) | 1.00 (0.87–1.29) |
+| exports | 80,000 | 23.561 | 44.017 | 1.68 (1.43–2.99) | 1.02 (0.99–1.32) |
+
+The map advantage at 5,000 and 10,000 rows reversed at 20,000 and
+40,000. Measure probing and growth separately before changing the
+algorithm. All four export sizes regressed.
+
+### Check diagnostics
+
+The first combined run reached integration and stopped with a missing
+stage 3 command list. The control step now initializes it before the
+first build. The repository wrapper passed seven budgets, 22 budget tests
+and issue formatting, then timed out during reference validation after
+60 seconds. Running the reference check separately covered 337 LLP
+documents and 2,305 references in 60,877 files with zero errors and
+zero unchecked references.

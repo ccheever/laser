@@ -3,7 +3,7 @@ from site_tests import lit
 import join, stock_tests
 
 names = dict(carried=['keyboard','source','payload','word'], controls=['progress','range'],
-             effects=['glass','points'], projection=['float','ordinal'], markdown=['md'], sides=['side'])
+             effects=['glass','points'], projection=['float','ordinal','window'], markdown=['md'], sides=['side'])
 
 
 for group in names:
@@ -24,7 +24,29 @@ def differs(call, expected):
     return f'{call}!={expected}'
 
 
-def test(kind, row):
+def zero_tie(kind,row):
+    if kind=='range' and row[:2] in (['0','-0'],['-0','0']):
+        return 5,64 if row[1]=='0' else 128
+    if kind=='points' and set(row[:2])=={'0',str(1<<31)}:
+        return 4,16 if row[0]!='0' else 32
+    return None
+
+
+def resolve_vectors(text,policy):
+    """Select one exact answer per mixed-zero pair before comparing Rust."""
+    lines=[]
+    for line in text.splitlines():
+        kind,*row=line.split('\t')
+        tie=zero_tie(kind,row)
+        if tie:
+            pos,mask=tie
+            second,first=row[pos].split('|')
+            row[pos]=first if policy[kind]&mask else second
+        lines.append('\t'.join([kind]+row))
+    return '\n'.join(lines)+'\n'
+
+
+def test(kind, row, flags=0):
     if kind=='side': return side_test(row)
     if kind=='keyboard':
         h,*answer=row
@@ -63,10 +85,18 @@ def test(kind, row):
         lo,hi,step,v,a,b,c,answer=row
         sanitize=f'ce_sanitize_range_value(low:bounds[0],high:bounds[1],step:bounds[2],value:{v})'
         return f'''	var bounds: FixedArray[u64,3]=fixed_new()
-	if ce_range_bounds_from_props(low:b"{lo}",high:b"{hi}",step:b"{step}",kinds:0,a:0,b:0,c:0,edit bounds:bounds.as_mut_slice())!=0: return false
+	if ce_range_bounds_from_props(low:b"{lo}",high:b"{hi}",step:b"{step}",kinds:{flags},a:0,b:0,c:0,edit bounds:bounds.as_mut_slice())!=0: return false
 	if bounds[0]!={a} or bounds[1]!={b} or bounds[2]!={c}: return false
 	if {differs(sanitize,answer)}: return false
 '''
+    if kind=='window':
+        key,*out=row
+        code=f"""	var row: FixedArray[u64,4]=fixed_new()
+	let rc=ce_windowed_children(node:4,present:31,declaration:0xffffffff,list:8,key:b"{key}",edit result:row.as_mut_slice())
+"""
+        if out==['-']: return code+'\tif rc!=5: return false\n'
+        node,group,offset=out
+        return code+f'\tif rc!=0 or row[0]!={node} or row[1]!={group} or row[2]!=0 or row[3]!={offset}: return false\n'
     if kind=='ordinal':
         key,n=row
         return f"""	var row: FixedArray[u64,4]=fixed_new()
@@ -77,7 +107,7 @@ def test(kind, row):
         r,c,v,mode,gap=row
         return f"""	var empty: FixedArray[u32,1]=fixed_new()
 	var row: FixedArray[u32,9]=fixed_new()
-	if ce_material_row(node:1,material:b"",style:b"",button:false,group_tag:3,group_bits:{v},display:3,direction:0,gap_tags:10,row_gap:{r},column_gap:{c},interactive:0,tint:empty.as_slice(),edit row:row.as_mut_slice())!=0: return false
+	if ce_material_row(node:1,material:b"",style:b"",button:false,group_tag:3,group_bits:{v},display:3,direction:0,gap_tags:{10|flags},row_gap:{r},column_gap:{c},interactive:0,tint:empty.as_slice(),edit row:row.as_mut_slice())!=0: return false
 	if row[2]!={mode} or row[3]!={gap}: return false
 """
     if kind=='glass':
@@ -113,7 +143,15 @@ def group_cases(rows, group):
     assert include
     tests=''
     for i,(kind,*r) in enumerate(include):
-        tests+=f'\n@export_abi\npub fn test_ce_fields_{kind}_{i}() -> bool:\n'+test(kind,r)+'\treturn true\n'
+        tie=zero_tie(kind,r)
+        variants=[(0,r)]
+        if tie:
+            pos,mask=tie
+            second,first=r[pos].split('|')
+            variants=[(0,r[:pos]+[second]+r[pos+1:]),(mask,r[:pos]+[first]+r[pos+1:])]
+        for flags,values in variants:
+            suffix='_first' if flags else ''
+            tests+=f'\n@export_abi\npub fn test_ce_fields_{kind}_{i}{suffix}() -> bool:\n'+test(kind,values,flags)+'\treturn true\n'
     extra=Path("oracle")/(group+"_test.lsrk")
     if extra.exists(): tests+="\n"+extra.read_text()
     return tests,len(include)

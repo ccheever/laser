@@ -1,0 +1,26 @@
+from "snapshot_rows.lsrk" import AtWatchedInput, at_snapshot_watch
+from "file_state.lsrk" import AtFileState, at_file_state_new
+from "snapshot_files.lsrk" import at_snapshot_capture, at_snapshot_observation
+
+@export_abi
+pub fn test_at_snapshot_capture() -> bool:
+	facets fuel
+	var files: Arena[AtWatchedInput]=arena_new(0)
+	var states: Arena[AtFileState]=arena_new(0)
+	var words: FixedArray[u64,16]=fixed_new()
+	let last: u32=4294967294
+	var row=at_file_state_new(dev: 42, ino: 1, changed: 2, changed_ns: 3, modified: 4, modified_ns: 5, size: 6, link_dev: 12, link_ino: 21, link_changed: 18, link_changed_ns: 38)
+	if not at_snapshot_capture(edit files:, edit states:, path: 2, present: false, row:): return false
+	if not at_snapshot_capture(edit files:, edit states:, path: 2, present: true, row:): return false
+	if not at_snapshot_capture(edit files:, edit states:, path: last, present: true, row:): return false
+	row.dev=66
+	if not at_snapshot_capture(edit files:, edit states:, path: last, present: true, row:): return false
+	if not at_snapshot_capture(edit files:, edit states:, path: 0, present: true, row:): return false
+	if files.len!=3 or states.len!=2: return false
+	if at_snapshot_observation(files:, states:, path: 2, edit words: words.as_mut_slice())!=0: return false
+	if at_snapshot_observation(files:, states:, path: 3, edit words: words.as_mut_slice())!= -1: return false
+	if at_snapshot_observation(files:, states:, path: last, edit words: words.as_mut_slice().take_mut(11))!= -2: return false
+	if at_snapshot_observation(files:, states:, path: last, edit words: words.as_mut_slice())!=12 or words[1]!=42: return false
+	if at_snapshot_observation(files:, states:, path: 0, edit words: words.as_mut_slice())!=12 or words[1]!=66: return false
+	if not at_snapshot_watch(edit files:, path: 4, state: 2): return false
+	return at_snapshot_observation(files:, states:, path: 4, edit words: words.as_mut_slice())== -1

@@ -4,6 +4,13 @@ static SKIP_ENTRY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsi
 fn skip(i: usize) -> bool {
     SKIP_ENTRY.load(std::sync::atomic::Ordering::Relaxed) == i
 }
+// The entry, by its number, that answers without K's answer: with
+// Rust's answer where Rust's body can be called with the entry's
+// arguments, else with K's answers unchanged by the poison layer.
+static CONTROL_ENTRY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+fn control(i: usize) -> bool {
+    CONTROL_ENTRY.load(std::sync::atomic::Ordering::Relaxed) == i
+}
 fn generated_op(r: u32, i: u32) -> Op {
     let word = |items: &[&str], shift: u32| items[((r >> shift) as usize) % items.len()].to_owned();
     let name = word(
@@ -193,11 +200,23 @@ fn main() {
         return stock_rows::harvest();
     }
     use std::collections::BTreeMap;
-    let n: u32 = std::env::args().nth(1).unwrap().parse().unwrap();
-    SKIP_ENTRY.store(
-        std::env::args().nth(2).unwrap().parse().unwrap(),
-        std::sync::atomic::Ordering::Relaxed,
-    );
+    if std::env::args().nth(1).as_deref() == Some("huge") {
+        return huge();
+    }
+    // `poison NAME CONTROL N`: compare only entry NAME, N inputs, with
+    // every K answer to the adapter changed; entry CONTROL answers
+    // without K's answer. Otherwise `N SKIP` compares every entry.
+    let args: Vec<String> = std::env::args().collect();
+    let focus: Option<String> = (args[1] == "poison").then(|| args[2].clone());
+    let args = if focus.is_some() { &args[2..] } else { &args[..] };
+    let n: u32 = args[if focus.is_some() { 2 } else { 1 }].parse().unwrap();
+    if focus.is_some() {
+        CONTROL_ENTRY.store(args[1].parse().unwrap(), std::sync::atomic::Ordering::Relaxed);
+        std::panic::set_hook(Box::new(|_| {}));
+    } else {
+        SKIP_ENTRY.store(args[2].parse().unwrap(), std::sync::atomic::Ordering::Relaxed);
+    }
+    let focus = focus.as_deref();
     let v = Vocab::default();
     let mut totals = BTreeMap::<&str, u64>::new();
     let mut seed = 1773u32;
@@ -255,32 +274,48 @@ fn main() {
         };
         macro_rules! same {
             ($name:literal,$a:expr,$b:expr) => {{
-                let a = $a;
-                let b = $b;
-                if a != b {
-                    println!(
-                        "DIFF {} i={i} seed={r} input={s:?} op={op:?} rust={a:?} k={b:?}",
-                        $name
-                    );
-                    std::process::exit(42)
+                if focus.map_or(true, |f| f == $name) {
+                    let a = $a;
+                    let b = poison::during(focus.is_some(), || $b);
+                    if b.as_ref() != Some(&a) {
+                        println!(
+                            "DIFF {} i={i} seed={r} input={s:?} op={op:?} rust={a:?} k={b:?}",
+                            $name
+                        );
+                        std::process::exit(42)
+                    }
+                    *totals.entry($name).or_default() += 1;
                 }
-                *totals.entry($name).or_default() += 1;
             }};
         }
+        // A name past a part, and past the 1024 bytes a refusal keeps,
+        // reaches K in parts: odd iterations split fields finely.
+        let part = if i % 2 == 1 { 1 + (r >> 9) as usize % 11 } else { u32::MAX as usize };
+        candidate::PART.store(part, std::sync::atomic::Ordering::Relaxed);
         let val = format!("#{v:06x}", v = r & 0xffffff);
+        let long = [
+            "q".repeat(1100),
+            format!("{}é", "q".repeat(970)),
+            format!("-exact-{}", "é".repeat(600)),
+            format!("dial:{}", "z".repeat(1030)),
+            format!("token:{}", "z".repeat(1030)),
+        ];
         let q = if i == 0 {
             "label"
         } else {
-            [
-                "ink",
-                "-exact-label",
-                "LABEL",
-                "Highlight",
-                "-exact-highlight",
-                "éCLAIR",
-                "",
-                "ink.dark",
-            ][r as usize % 8]
+            match r as usize % 13 {
+                8..=12 => long[r as usize % 13 - 8].as_str(),
+                k => [
+                    "ink",
+                    "-exact-label",
+                    "LABEL",
+                    "Highlight",
+                    "-exact-highlight",
+                    "éCLAIR",
+                    "",
+                    "ink.dark",
+                ][k],
+            }
         };
         let tag = if i % 2 == 0 { "zoom" } else { "ink" };
         // Sizes on each side of 2^32: Rust's u32 conversion decides the
@@ -320,7 +355,7 @@ fn main() {
         same!("valid", edit::valid(&op), candidate::valid(&op));
         let a = EditNames::parse(s, &v);
         let b = candidate::EditNames::parse(s, &v);
-        same!("parse", a.as_ref().map(|_| ()), b.as_ref().map(|_| ()));
+        same!("parse", a.as_ref().map(|_| ()).map_err(|e| e.clone()), candidate::EditNames::parse(s, &v).map(|_| ()));
         let lookup = if r & 16 != 0 { "dial:zoom" } else { q };
         let pair = match (&a, &b) {
             (Ok(a), Ok(b)) => (a, b),
@@ -429,9 +464,46 @@ fn main() {
         );
         wire[8] = 72;
     }
-    if n == 0 {
+    if n == 0 || focus.is_some() {
         println!("control ok")
     } else {
         println!("{}", serde_json::to_string(&totals).unwrap())
     }
+}
+
+// Fields past 2^32 bytes, which reach K in parts (audit F4). Each entry
+// gives Rust's answer. A design or an operation list past 2^32 bytes is
+// the remainder: printed, not compared.
+fn huge() {
+    let v = Vocab::default();
+    let big = "x".repeat((1usize << 32) + 3);
+    // A role table is lent to K whole: a role spelling long enough to
+    // match a 2^32-byte name does not fit one, and is the remainder.
+    let roles = vec![("label".to_string(), false), ("Highlight".to_string(), true)];
+    let base = "forma p\ndials\n  zoom: number = 1\ntheme\n  ink = #fff\n  label = #abc\n";
+    let design = parse(base).unwrap();
+    let rust_index = EditNames::parse(base, &v).unwrap();
+    let k_index = candidate::EditNames::parse(base, &v).unwrap();
+    let mut done = Vec::new();
+    macro_rules! same {
+        ($name:literal,$a:expr,$b:expr) => {{
+            let a = $a;
+            let b = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $b)).ok();
+            assert!(b.as_ref() == Some(&a), "DIFF huge {}", $name);
+            done.push($name);
+        }};
+    }
+    same!("role_key", edit::role_key(&roles, &big), candidate::role_key(&roles, &big));
+    same!("token_index", edit::token_index(&design, &roles, &big), candidate::token_index(&design, &roles, &big));
+    same!("resolve", rust_index.resolve(&big).map(|d| &d.name), k_index.resolve(&big).map(|d| &d.name));
+    same!("set", rust_index.resolve("zoom").unwrap().set(&big), k_index.resolve("zoom").unwrap().set(&big));
+    same!("meta_word", edit::meta_word("key", &big), candidate::meta_word("key", &big));
+    drop(big);
+    let quoted = "\"".repeat((1usize << 31) + 1);
+    same!("meta_word_quoted", edit::meta_word("key", &quoted), candidate::meta_word("key", &quoted));
+    drop(quoted);
+    let long = "x".repeat(1usize << 32);
+    let op = Op::SetDial { name: "zoom".into(), value: long };
+    let remainder = (format!("{:?}", edit::valid(&op)), format!("{:?}", candidate::valid(&op)));
+    println!("{}", serde_json::to_string(&serde_json::json!({"compared": done, "remainder_valid_4GiB_value": {"rust": remainder.0, "k": remainder.1}})).unwrap());
 }

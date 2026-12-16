@@ -1,0 +1,47 @@
+{
+  "checkout": "e8e8008207",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "unrestricted_error": "apple_join.lsrk: K line 26796: [LSR0102] unknown K function `base_toml_get`\napple_join.lsrk: K line 26869: [LSR0102] unknown K function `base_toml`\napple_join.lsrk: K line 26906: [LSR0102] unknown K function `base_toml`\napple_join.lsrk: K line 27514: [LSR0102] unknown K function `base_toml_sorted`\napple_join.lsrk: K line 27515: [LSR0105] integer literal 4294967297 does not fit `u32`\napple_join.lsrk: K line 27515: [LSR0105] integer literal -4294967297 does not fit `u32`\napple_join.lsrk: K line 27622: [LSR0102] unknown K function `base_toml_sorted`\napple_join.lsrk: K line 27623: [LSR0105] integer literal 4294967297 does not fit `u32`\napple_join.lsrk: K line 27623: [LSR0105] integer literal -4294967297 does not fit `u32`\n",
+  "excluding_catalogue_inputs": {
+    "groups": [
+      "controls",
+      "diagnostics",
+      "symbols",
+      "ordering",
+      "selection",
+      "seeds",
+      "world",
+      "packages",
+      "haptics",
+      "devices",
+      "catalogue"
+    ],
+    "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+    "sha256": "d5375c9c813723386b133cf3aeb3ae2dfff2c0e8e596dfef3d8e58bdaa4aadf1",
+    "approved": 13301,
+    "residual": 7491,
+    "sources": 338
+  },
+  "experiment": "Only after asserting reader byte equality, set combined.scoped_toml = lambda path, text: text in memory. No shared source changed.",
+  "shared_reader_experiment": {
+    "groups": [
+      "controls",
+      "diagnostics",
+      "symbols",
+      "ordering",
+      "selection",
+      "seeds",
+      "catalogue_inputs",
+      "world",
+      "packages",
+      "haptics",
+      "devices",
+      "catalogue"
+    ],
+    "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+    "sha256": "d1dd58c5db366c4737dfc6f493c8cf11cb7c5e1bf00aa053b7d79a8d123f7a13",
+    "approved": 13753,
+    "residual": 7732,
+    "sources": 353
+  }
+}

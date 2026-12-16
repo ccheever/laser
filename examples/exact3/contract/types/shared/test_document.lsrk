@@ -1,0 +1,53 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsExprView, cs_ast_open, cs_ast_release, cs_ast_span, cs_expr_read, cs_ast_stage, cs_ast_commit
+from "occurrences.lsrk" import CsOccurrenceTable, CsExpressionExtent, cs_occurrences, cs_occurrence_read, cs_occurrence_write
+from "checked.lsrk" import CtCheckedExpr, ct_checked_create, ct_checked_edit, ct_checked_expression, ct_checked_seal, ct_checked_release
+
+// Two expressions at the same coordinates. Replacing the first
+// expression changes its body while retaining the authored occurrence.
+pub fn test_ct_document() -> bool:
+	var ranges: FixedArray[u32, 20]=fixed_new()
+	var occurrences=cs_occurrences(count: 0, mark: 0)
+	var rows: FixedArray[u32, 16]=fixed_new()
+	var cells: FixedArray[u64, 14]=fixed_new()
+	for i in 0..<2:
+		let pair=CsExpressionExtent(first_line: 1, first_col: 2, first_end: 3, first_source: 42, first_id: i, last_line: 1, last_col: 2, last_end: 3, last_source: 42, last_id: i)
+		let occurrence=cs_occurrence_write(edit table: occurrences, edit dst: ranges.as_mut_slice(), prior: 0, pair:)
+		if occurrence!=i+1: return false
+		rows[4*i]=2
+		rows[4*i+2]=5*i
+		rows[4*i+3]=5*i+5
+		cells[5*i]=1
+		cells[5*i+1]=2
+		cells[5*i+2]=3
+		cells[5*i+3]=42
+		cells[5*i+4]=as_u64(occurrence)
+		rows[8+4*i]=58
+		rows[9+4*i]=3
+		rows[10+4*i]=10+2*i
+		rows[11+4*i]=12+2*i
+		cells[10+2*i]=as_u64(i)
+		cells[11+2*i]=as_u64(i)
+	var nodes: Arena[CsAstEntry]=arena_new(0)
+	var links: Arena[CsAstEdge]=arena_new(0)
+	let empty=rows.as_slice().take(0)
+	var lease=cs_ast_open(generation: 5, edit entries: nodes, edit links:, rows: rows.as_slice(), cells: cells.as_slice(), ranges: empty, kinds: b"", edges: empty, text: b"")
+	if lease.generation!=5: return false
+	if not cs_ast_stage(lease:, edit entries: nodes, generation: 5, revision: 0, node: 2, replacement: 3): return false
+	if not cs_ast_commit(edit lease:, edit entries: nodes, edit links:): return false
+	var header: FixedArray[u32, 7]=fixed_new()
+	var entries: FixedArray[u32, 18]=fixed_new()
+	if not ct_checked_create(edit file: header.as_mut_slice(), generation: lease.generation, authored: 0, expanded: 1, types: 0): return false
+	for i in 0..<2:
+		let expr=cs_expr_read(lease:, edit entries: nodes, cells: cells.as_slice(), node: i+2)
+		let site=cs_ast_span(lease:, edit entries: nodes, cells: cells.as_slice(), node: expr.node)
+		if expr.body!=3 or expr.tag!=3 or expr.bits!=1 or expr.span!=i or site.occurrence!=i+1: return false
+		let extent=cs_occurrence_read(src: ranges.as_slice(), id: site.occurrence)
+		if extent.first_source!=site.source_id or extent.first_id!=i: return false
+		let value=CtCheckedExpr(occurrence: site.occurrence, scope: 0, ty: 0, purity: 1, external: 0, expanded: expr.body, span: expr.span, kind: 4294967295, index: 4294967295)
+		if not ct_checked_edit(edit file: header.as_mut_slice(), edit entries: entries.as_mut_slice(), generation: lease.generation, row: value): return false
+	if not ct_checked_seal(edit file: header.as_mut_slice(), generation: lease.generation): return false
+	let a=ct_checked_expression(file: header.as_slice(), entries: entries.as_slice(), generation: lease.generation, slot: 0)
+	let b=ct_checked_expression(file: header.as_slice(), entries: entries.as_slice(), generation: lease.generation, slot: 1)
+	if a.occurrence!=1 or b.occurrence!=2 or a.expanded!=b.expanded or a.span==b.span: return false
+	if not ct_checked_release(edit file: header.as_mut_slice(), generation: lease.generation): return false
+	return cs_ast_release(edit lease:)

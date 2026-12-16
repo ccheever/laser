@@ -4,14 +4,20 @@ fn routes(plan: &exact_plan::Plan, p: &mut Packet) {
         p.row(
             1,
             i as u32,
-            r.parent.map_or(0, |v| v.0 + 1),
+            r.parent.and_then(|v| v.0.checked_add(1)).unwrap_or(0),
             r.tab as u32
                 + 2 * r.notfound as u32
                 + 4 * r.presentation as u32
                 + 16 * pages.is_some() as u32,
             plan.str(r.name),
             plan.str(r.pattern),
-            &[],
+            // Reserve a nonempty third span for the one parent whose
+            // one-based index would overflow the numeric column.
+            if r.parent.is_some_and(|v| v.0 == u32::MAX) {
+                &[1]
+            } else {
+                &[]
+            },
         );
         for page in pages.into_iter().flatten() {
             p.named(9, i as u32, &page)

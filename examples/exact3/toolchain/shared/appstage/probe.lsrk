@@ -1,0 +1,49 @@
+from "xtc_appstage.lsrk" import XtcAppStage, xtc_appstage_new, xtc_appstage_name, xtc_appstage_mode, xtc_appstage_finish
+
+pub fn test_appstage() -> bool:
+	facets no_gc, fuel
+	var name: FixedArray[u8,46]=fixed_new()
+	name[45]=211
+	let id=b"0123456789abcdef"
+	if xtc_appstage_name(id:,edit dst: name.as_mut_slice().take_mut(44))!=0 or name[0]!=0: return false
+	if xtc_appstage_name(id:,edit dst: name.as_mut_slice().take_mut(45))!=45: return false
+	if not name.as_slice().eq_at(0,b".trust-stage-30313233343536373839616263646566") or name[45]!=211: return false
+	for fault in 0..<7:
+		var row=xtc_appstage_new(mode: 493)
+		for op in 1..<7:
+			if row.pending!=op or row.failed!=0 or row.mode!=493: return false
+			if (row.cleanup==1)!=(op>=3): return false
+			var mode: u32=0
+			if op==2: mode=384
+			if op==4: mode=493
+			if xtc_appstage_mode(row:)!=mode: return false
+			if xtc_appstage_finish(edit row:,op: op+1,ok: true)!=255: return false
+			let next=xtc_appstage_finish(edit row:,op:,ok: fault!=op)
+			if next!=row.pending: return false
+			if fault==op: break
+		if fault>=3:
+			if row.pending!=7 or xtc_appstage_finish(edit row:,op: 7,ok: false)!=row.pending: return false
+		if row.cleanup!=0: return false
+		if fault==0 or fault==6:
+			if row.pending!=8 or row.failed!=0: return false
+		else if row.pending!=9 or row.failed!=fault: return false
+		let op=row.pending
+		if xtc_appstage_finish(edit row:,op:,ok: true)!=255: return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_appstage(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_appstage_contract(op,n: u32) -> u32:
+	facets no_gc, fuel
+	var row=xtc_appstage_new(mode: 0)
+	row.pending=n
+	if op==0: return xtc_appstage_mode(row:)
+	if op==1: return xtc_appstage_finish(edit row:,op: 1,ok: true)
+	var id: FixedArray[u8,17]=fixed_new()
+	var name: FixedArray[u8,45]=fixed_new()
+	return xtc_appstage_name(id: id.as_slice().take(n),edit dst: name.as_mut_slice())

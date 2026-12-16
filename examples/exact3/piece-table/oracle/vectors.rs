@@ -319,6 +319,7 @@ fn edges() {
     }
 
     audit_three();
+    diagnostics();
 }
 
 fn audit_three() {
@@ -374,5 +375,19 @@ fn audit_three() {
     }
     for text in ["x=01", "x=falsee", "x=0xG", "x=[0b2", "x=[1,0o8", "x=[0b2]", "x=[1,0o8]", "x=[ 0xG", "x=[ 10", "x=[ 10]"] {
         let _ = validate(text);
+    }
+}
+
+// Exercise real parser failures in place of fabricated parser offsets.
+fn diagnostics(){
+    for s in ["x\r","x\r\n","[[ [","=","0","","18446744073709551615","[","x=0xG","[0b2","1,0o8","1\n0xG","1 0xG","10xG","[[]\n","trueX","word","a.b=1\na.b=2","a=0b","a=0x","a=0o","a=1e999","a=1_","a=1\nb=\u{1}","a=\"é","[table\n","a=[[[[","q='\\'","path='foo' #comment\n?","[[piece]]\npath=\u{200a}'☃'\u{200a}\nx=?","[[piece]]\npath='a'\nx=0x\n[[piece]]\npath='b'","[[piece]]\nx=0b\npath='after'","x=1 # [[piece]]\nx=2","\u{2009}path = \'é\' \r\n=1","path=\"'foo'\"\n[","path=''\nx=?","xpath='no'\nx=?"] {let _=validate(s);}
+    for n in [79,80,81,100] {
+        let _=validate(&"[".repeat(n));
+        let _=validate(&format!("x={}1{}", "[".repeat(n), "]".repeat(n)));
+        let _=validate(&format!("{}[","x".repeat(n)));
+    }
+    for r in ["2000-01-01","12:35:00","2000-01-01T12:00:00Z","false","'x',2","[1]"]{
+        let s=format!("[[piece]]\npath='x'\nceiling=1\ngrow=[[1,{r}]]");
+        let _=validate(&s);
     }
 }

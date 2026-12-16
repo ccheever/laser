@@ -1,0 +1,57 @@
+from "rows.lsrk" import WebOutput, WebFrame
+
+// Startup: native callers can create a session immediately. A browser
+// first asks the instance hook to claim the single session. A denied
+// claim never allocates. The host retains the resulting box.
+@export_abi
+pub fn gw_start(browser: bool, completed: u32, claimed: bool) -> u32:
+	if completed==0:
+		if browser: return 1
+		return 2
+	if completed==1:
+		if claimed: return 2
+		return 3
+	return 0
+
+// 1 obtain producer hints, 2 encode a non-live frame, 3 propagate
+// refusal, 4 publish. No encoder may see a refused frame.
+@export_abi
+pub fn gw_warmup(completed: u32, failed: bool) -> u32:
+	if failed: return 3
+	if completed==0: return 1
+	if completed==1: return 2
+	return 4
+
+// Stable delivery diagnostics must remain readable after poisoning.
+@export_abi
+pub fn gw_message_slot(poisoned, immediate: bool) -> u32:
+	if not poisoned: return 0
+	if immediate: return 2
+	return 1
+
+@export_abi
+pub fn gw_message_code(edit dst: Slice[u8], slot: u32) -> u32:
+	facets fuel
+	if slot==1: return gd_copy(edit dst:, at: 0, src: b"E0001")
+	if slot==2: return gd_copy(edit dst:, at: 0, src: b"E0003")
+	return GW_BAD
+
+// A hidden output or an unrepresentable host loan publishes no bytes.
+// Diagnostic reads remain available after poisoning.
+@export_abi
+pub fn gw_abi_len(poisoned, diagnostic: bool, length: u64) -> u32:
+	if poisoned and not diagnostic: return 0
+	if length>4294967295: return 0
+	return as_u32(length)
+
+// Publish all scalar observations from a single snapshot. The exported
+// Rust methods cast their host lengths to u32 (including on 64-bit hosts).
+// Opaque addresses are only selected, never dereferenced here.
+@export_abi
+pub fn gw_public(frame: WebFrame, poisoned: bool, address, length, message: u64) -> WebOutput:
+	let ptr=gw_visible(poisoned:, value: address)
+	let bytes=gw_abi_len(poisoned:, diagnostic: false, length: length&0xffffffff)
+	let diagnostic=gw_abi_len(poisoned:, diagnostic: true, length: message&0xffffffff)
+	let arena=gw_visible(poisoned:, value: as_u64(frame.arena))
+	let staged=gw_visible(poisoned:, value: as_u64(frame.staged))
+	return WebOutput(address: ptr, length: bytes, diagnostic:, arena: as_u32(arena), staged: as_u32(staged))

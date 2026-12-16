@@ -1,6 +1,6 @@
     fn views_run(&mut self, settings:&Settings, explicit:bool) -> Result<PresentReport, PresentMismatch> {
         let mut proof=None;
-        let mut breaks=None;
+        let mut dependencies=None;
         let mut report=None;
         let mut difference=None;
         let mut run=crate::kv::GcViewsProof::default();
@@ -17,17 +17,16 @@
                 request,cfg!(test),difference.is_some(),faults,bit).unwrap();
             match phase {
                 1=>{
-                    let (looks,mut scopes)=(self.looks.clone(), self.scopes.clone());
-                    scopes.settings=None;
-                    #[cfg(debug_assertions)]
-                    scopes.faults.set(0);
-                    proof=Some((looks,scopes));
+                    let (looks,claims)=self.looks.views_snapshot();
+                    let (scopes,words)=self.scopes.views_detach();
+                    dependencies=Some(words);
+                    proof=Some((looks,scopes,claims));
                 }
                 #[cfg(all(test, debug_assertions))]
                 10=>proof.as_mut().unwrap().0.repack_proof(),
                 #[cfg(all(test, debug_assertions))]
                 11=>assert!(self.looks.storage_matches(&proof.as_ref().unwrap().0),"proof clone preserves storage"),
-                12=>breaks=Some(self.world.breaks.borrow().clone()),
+                12=>proof.as_mut().unwrap().2.capture(&dependencies.take().unwrap(),&self.world.breaks.borrow()),
                 2=>{
                     self.whole();
                     let read=Read{world:&self.world,epochs:&self.epochs,recorder:None};
@@ -36,10 +35,11 @@
                 #[cfg(debug_assertions)]
                 3=>crate::warn::after_present(self,report.as_ref().unwrap()),
                 4=>{
-                    let (looks,scopes)=proof.as_mut().unwrap();
-                    present::present(self.read(),looks,scopes,settings,self.calls.present,Some(breaks.take().unwrap()));
+                    let (looks,scopes,claims)=proof.as_mut().unwrap();
+                    let breaks=claims.resume(looks,scopes);
+                    present::present(self.read(),looks,scopes,settings,self.calls.present,Some(breaks));
                 }
-                5=>difference=self.looks.first_unlike(&proof.as_ref().unwrap().0),
+                5=>difference=self.looks.views_difference(&proof.as_ref().unwrap().0),
                 6=>return Ok(report.unwrap()),
                 7=>{
                     let (owner,id)=difference.unwrap();
@@ -63,5 +63,13 @@
 
     pub fn present_all(&mut self, settings:&Settings)->Result<PresentReport,PresentMismatch>{
         self.views_run(settings,true)
+    }
+
+    // Scene's present callback has no declarations. Pass this same
+    // callback to the active and detached presentation drivers.
+    pub(super) fn views_scene_present(_: &Read, _: &mut Present, _: &Settings) {
+        let mut scene = crate::scene::host::Session::new(1).unwrap();
+        scene.create(0).unwrap();
+        assert_eq!(scene.present(0).unwrap(),1,"resize Scene presentation refused");
     }
 

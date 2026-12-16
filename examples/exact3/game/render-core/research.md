@@ -670,3 +670,299 @@ trial. The full driver uses a separate target and binding identity.
 The original four displayed tick tests passed. Five independent wrong
 results reached the expected shader or byte diagnostic. No change to
 a test program was needed.
+
+### Cost of the shared writer at 335a4d45
+
+[observed] The [writer experiment](oracle/integrated/seam6/uniform.csv)
+feeds the same 336 bytes, tick and phase to the pinned Registrar
+callback, K and an optimized Rust slice implementation. The two Rust
+implementations use the actual pinned tail expression. Each arm
+writes 131,072 times to an opaque sink per round. The checksum and
+final bytes matched across three warmups and 21 measured triples,
+rotating first position. Percentages below use the median of the
+paired changes, with percentile intervals from 10,000 bootstrap
+draws. Times include the generated binding where K is called.
+
+| Cost change | Median | 95% interval |
+|---|---:|---:|
+| Writer vs shipping Rust | +76.95% | +57.78 to +94.89% |
+| Writer vs checked Rust slice | +69.51% | +50.33 to +87.42% |
+| [Ordinary frame](oracle/integrated/seam6/frame.csv) vs shipping | +59.54% | +21.09 to +192.07% |
+| [Time requested](oracle/integrated/seam6/timed.csv) vs shipping | +74.17% | −37.12 to +150.59% |
+
+The complete frame exercises the same hostless rendering path
+as the earlier study. Only the second configuration registers for
+displayed time. Both use the same original producer and renderer
+API on the shipping and integrated builds. The duplicate shipping
+process varied by +7.12% [−5.11, +50.67] and −17.54% [−70.61,
++30.51]. The host was busy. The interval on the second configuration
+does not resolve parity. There is no independent optimized Rust
+rewrite of the entire renderer. The section's slice control isolates
+only the encoding work. The earlier stand-alone sample is retained
+in oracle/integrated/uniform.csv.
+
+K stores a 16-byte registration header with identity, index and five
+flags. In the original those values occupy a u64, u32, four bools
+and an optional 8-byte static reference. The K session writer occupies
+four bytes in place of an eight-byte hook. Aggregate slot padding
+can absorb the difference. Each timed writer uses the same 352-byte
+stack buffer. Median process peak RSS for the ordinary frame was
+3,637,248 bytes for the join and 3,522,560 for shipping. With time
+requested the measurements were 3,637,248 and 3,555,328 bytes.
+
+[observed] A separate [call census](oracle/integrated/seam6/profile.csv)
+found 189,211 calls to 64 of 290 rc_ entries including 7,077 calls
+to the writer in 1,011 ordinary frames. Fault queries accounted for
+55,646 calls. The run counts calls without assigning durations.
+The plain writer now also copies the prefix. A useful optimization
+experiment would lend the destination command bytes to a single
+K encoder, conditional on the device owner's publication contract.
+Keep the per-call length checks and the exact refusal and output
+tests. Keep shipping Rust. This lane permits no reviewers. Astra
+6.3, Fable and Neon remain open.
+
+## Producer subscriptions at 335a4d45
+
+[observed] The previous deadline vector and two optional pointers
+are gone. A registration owns a 16-byte numeric link. The list roots
+occupy 16 bytes where the Rust Vec header occupied 24 plus 16 per
+subscriber. The two original per-slot hooks occupied 16 bytes.
+A known predicate selected by name handles inclusive tick comparison.
+A stored subscription selects the action. A dynamic producer can
+observe calls, so a batch that evaluates every deadline first would
+violate short circuiting. The adapter returns to the host only to
+obtain the requested producer's answer.
+
+The [dispatch benchmark](oracle/integrated/hook_section.csv) rotates
+the original vector algorithm with a dynamic callback, the joined
+K walk and a Rust implementation of the same links. Each sample
+performs 65,536 queries with sixteen producers and eight subscribers.
+The matched digest covers both misses and inclusive hits. K took
+211.66% longer than the vector (+210.19 to +212.80%) and 79.51%
+longer than the Rust links (+78.98 to +81.23%). This projects the
+dispatch work into a small dynamic producer. The complete call also
+involves seat, presentation and frame state. Investigate whether
+the next callback can run in K without observing additional producers.
+The 40 sampled source changes all failed. A first edge test used a
+raw data address for a Wasm slice. Passing a pointer to the two-word
+descriptor fixed the harness.
+
+## Producer Store at 335a4d45
+
+[observed] K now chooses the least free record and the trimmed prefix,
+using the existing free-run implementation. A lease retains generation
+and length in eight bytes, the same as the Rust pair. Its scope user
+map is still external. Never truncate the generation vector with the
+visible mirror. On exhaustion the lease and runs stay unchanged.
+
+The [metadata benchmark](oracle/integrated/lease_section.csv) times
+131,072 loans and releases over 256 rows. Each comparison checks the
+same issued generations and final states. K took 184.08% longer than
+the original tuple operations (+180.12 to +186.18%) and 181.31%
+longer than checked Rust record edits (+179.95 to +185.78%). These
+are projections of the operations, excluding the allocator, bytes and
+user maps on all three arms. Three binding crossings per round trip
+make a single loan and release a poor performance unit. Group leasing
+and free-run edits in one call once user references are also available.
+Of 30 sampled edits, 29 failed. Changing the extent comparison to
+strict inequality changes no returned value at equality.
+
+## Slot lookup at 335a4d45
+
+[observed] The dense producer order is independent of look order.
+Insertion shifts a sorted numeric prefix during registration. A
+lookup takes at most 32 halvings. A producer callback still owns
+its payload and its moved Owner values. The shared table occupies
+24 bytes, plus a 24-byte host Vec header and 16 bytes per reserved
+row. The original Rust KeyMap header alone occupies 112 bytes.
+Capacity and node storage matter. Header sizes alone establish no
+total memory advantage.
+
+The [lookup benchmark](oracle/integrated/slot_section.csv) uses
+131,072 queries, half hits and half misses, over 64 routes, with
+setup outside the interval. K was 69.59% slower than the actual
+shipping KeyMap (+40.65 to +70.90%) and 237.76% slower than
+optimized Rust binary search on the same numeric layout (+198.85
+to +253.11%). Compare a batched lookup against the same two controls
+before changing representations. The simple duplicate check during
+registration is linear. This workload tests query cost only.
+
+The first sample refused 35 mutations, timed out once and retained
+four altered invariants. With a bounded search the next sample
+refused 38 changes without a timeout. Both surviving edits change
+proof annotations only. The original and both mutants produced
+the same Wasm SHA256, eb5762ceb2913f51a4336b28361a21466037196ddf9a8052ea18e2cfa3812910.
+Both retain the original runtime predicates. Neither strict
+invariant should be adopted because the cursor starts at the
+upper bound.
+
+The local integration merge at 549c1a092f changed two game/data
+files and the mesh provider. This build uses their unchanged copies.
+The new private reader field and vertex routines are outside the
+renderer entry paths. No other crate's ownership type was replaced.
+
+## Device generation at 3214567e
+
+[observed] The epoch and three Rust u32 fields each take twelve bytes.
+A restore can lower current but cannot lower newest. Format refusal
+precedes the generation test. Neither path edits the epoch.
+The [epoch comparison](oracle/integrated/epoch_section.csv) projects
+131,072 attempts onto those fields, with mixed admissible formats,
+old generations and plain restores. K took 92.27% longer than the
+Rust field policy (+92.11 to +93.59%) and 93.81% longer than the same
+Rust record policy (+89.75 to +96.08%). These measurements exclude
+actual device work and refusal formatting. The sampled changes failed
+in 21 of 22 cases. Assigning an equal newest generation again leaves
+all fields and the return value unchanged. Investigate folding restore
+and target admission into one transaction once the borrowed resource
+list has a device contract.
+
+The first combined attempt began on 335a4d45. The compiler installation
+changed during the storage check. The run stopped before integration
+and received no credit. The repeated epoch build uses the new compiler
+and updated core and math copies after the merge of e8e8008207.
+The earlier epoch microbenchmark had returned +98.50% vs the field
+policy and +97.27% vs the record policy. Its layout was unchanged.
+The epoch mutation sweep dates from 335a4d45. The source and tests
+did not change. The shared code samples for registration, callbacks,
+payloads, route lookup and displayed time also ran on 335a4d45.
+
+### Update 7 compiler and harness checks
+
+The local array failure reported for slot rows on 335a4d45 now has a
+working example in shared/slot_test.lsrk. A fixed array of four
+imported RcSlotRoute rows can be lent to both bind and find.
+The earlier sibling, host Wasm and direct native tests remain. The
+40 edits to slots.lsrk were replayed on 3214567e with the extra
+test. The sites and outcomes match the previous ledger exactly.
+The two invariants still account for both survivors. The other
+shared source tests and vectors did not change.
+
+Each native command already selected one test entry. All positive
+and directed native runs in the new combined driver require a
+version 2 JSON report with exactly the requested path, all three
+arms, completed entry, nonempty tests, no fuel exhaustion and no
+invalidated or unrun cases. Negative runs additionally require a
+failed test_rc_ case. A separate one-case false test returned exit
+status 1 and a complete entry with a failed case, as expected.
+The test timeout is one hour per native executable on the shared
+machine. The keys differential gained a Lean approval on each
+target, from 226 to 227 of 359. The combined count increased from
+1,825 to 1,826 of 2,330. No per-group approval count fell.
+
+The first full benchmark attempt stopped when the component derive
+could not read CARGO_PKG_NAME. The harness now supplies the same
+package name as Cargo for both compilations of the original scene.
+The failed invocation earned no integrated performance result.
+
+### Integrated release measurements on 3214567e
+
+The [paired runs](oracle/integrated/seam10/) used byte-identical
+joined source and static library to the final check. Each sample
+rotates shipping Rust, the uninstrumented K adapter and a second
+shipping process. Reported changes are paired median elapsed time
+relative to the first Rust process. Intervals are the 2.5th and
+97.5th percentiles of 10,000 bootstrap medians over 21 triples
+after three warmups. The [repeat](oracle/integrated/seam10/repeat/)
+invoked the same binaries again with oracle/repeat.py. Positive
+numbers are slower. Peak resident sizes are process medians from
+the first run, in bytes.
+
+| Workload | K change [95% interval] | Repeat [95% interval] | Peak Rust | Peak K |
+|---|---:|---:|---:|---:|
+| Ordinary frame | +15.57% [−13.80, +38.46] | +43.11% [+30.11, +61.60] | 3,522,560 | 3,588,096 |
+| Displayed time | +54.90% [+36.90, +71.10] | +75.10% [+17.18, +149.11] | 3,555,328 | 3,588,096 |
+| Deadline and frame | +48.92% [+27.23, +84.11] | +52.53% [+32.42, +207.18] | 3,522,560 | 3,637,248 |
+| Payload sync | −23.56% [−42.08, −7.96] | −19.31% [−35.29, +11.14] | 4,587,520 | 4,620,288 |
+| Device generations | +24.47% [+3.88, +42.22] | +15.46% [+9.68, +107.28] | 2,686,976 | 2,686,976 |
+
+The first three include a fit, four tiles and a screen pass, with
+1,000 timed frames and output checks on the first eleven. The third
+also asserts one deadline callback per frame including setup.
+The payload workload uses the unit fixture's game and component
+declarations, 64 fresh renderers, 128 holes separated by live
+allocations, 385 leases per scene and a final coalesced allocation.
+It verifies placement and producer synchronization. It does not
+compare GPU packets. The device workload exercises 2,048 accepted
+changes interleaved with older restores and refused reuse. It checks
+the target format and total diagnostic lengths. The original tests
+and readbacks cover different correctness properties.
+
+[observed] Payload sync is the only workload with a favorable paired
+median in both rounds. The second interval includes a regression.
+The first duplicate Rust frame varied by −21.56% [−41.44, +0.71]
+on this busy machine. Rebuilds and all three frame configurations
+remain unresolved or slower. Keep shipping Rust.
+
+The same build reran the section comparisons. Each Rust control
+implements the same section on the same inputs. Linkage and inlining
+differ. Production method fragments are projections except for the
+original time callback and the actual KeyMap. The integrated
+reference is the unmodified shipping crate. The second shipping
+process is a noise control. There is no claim of an independently
+optimized full renderer with the new representations.
+
+| Section | K vs original [95%] | K vs equivalent optimized Rust [95%] |
+|---|---:|---:|
+| Uniform | +54.94% [+51.49, +57.74] | +49.72% [+49.63, +49.96] |
+| Deadline walk | +211.48% [+209.79, +218.38] | +81.96% [+79.50, +108.43] |
+| Payload metadata | +172.67% [+172.49, +173.72] | +169.07% [+168.26, +169.83] |
+| Slot lookup | +70.57% [+68.29, +72.25] | +198.25% [+195.75, +200.68] |
+| Epoch | +91.54% [+84.61, +92.63] | +90.63% [+88.77, +91.60] |
+
+The earlier compile-time fault gate experiment also ran on this
+join. The gated alternative vs the existing K arm measured −2.99%
+[−9.16, +9.68]. Retain the existing path. Before adopting, profile
+a dense producer workload separately and try combining the lease,
+allocator and mirror writes in a single borrowed transaction.
+
+### Calls in the ordinary frame
+
+[observed] The [separate profile](oracle/integrated/seam10/profile.csv)
+recorded 189,214 calls to 68 of 307 binding entries in setup and
+1,011 frames. The most frequent were rc_fault_active (55,646),
+rc_scope_pack (16,184) and rc_pass_target_extent (11,121). The
+displayed-time selector ran 7,077 times. Device initialization
+ran once. That scene never retargeted or restored the device and
+never allocated a payload. Use the separate device and payload
+workloads for those paths. Call counts alone do not measure cost.
+
+[inferred] A frame-level batch of scope and extent checks is worth
+testing against the same positive and negative witnesses. Keep the
+seeded fault path and the order of refusals. The separate fault gate
+comparison above does not justify adding a special production build.
+For registration, a [short read of the editable table](readonly.rfc.md)
+could remove a second search implementation. The proposal has no
+bearing on persistent owner lifetimes.
+
+## Instance references and frame publication
+
+[observed] New tests exercise the real provider's compacting arena.
+An early release guard checked the token and the provider repeated
+the lookup. One edit to the unreachable failure return survived.
+Checking only absence in the caller, then trying to release a stale
+claim in the test, removed the redundant lookup. The revised suite
+rejected 40 of 40 edits. Prefix accounting refused 39 of 39 and seat
+publication refused 40 of 40. The three Wasm builds approved 16/51,
+0/6 and 1/2 sites respectively. A capacity check against a mutable
+record still leaves checked arithmetic in the writer.
+
+[inferred] Keep the K claim local to its pool. Compare capacity and
+failure paths against the real caller before claiming a performance
+result. The contracts do not yet replace an integrated renderer path.
+No use of an instance token can remove the need for a live pool.
+
+### Declarations, geometry and passes
+
+[observed] A sample append with a zero offset or a zero count
+could not distinguish addition from subtraction. The test now
+includes multiple writes and a wrapped endpoint. Widening the sum
+also removed a redundant capacity guard. A reverse-only insertion
+sequence let the reach search ignore its early stop. The revised
+tests use both orders and equal starts with different counts.
+The comparator now compares two packed unsigned keys. Counted
+shifts need no explicit loop invariant. An empty plan starting at
+the end of the array exercises equality in the prefix guard.
+All 120 revised edits failed in Wasm. The three sibling builds
+approved 11/16, 12/26, 11/20 sites. No Rust implementation
+is displaced by this standalone publication.

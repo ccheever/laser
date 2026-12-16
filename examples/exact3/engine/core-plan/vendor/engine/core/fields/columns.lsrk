@@ -1,0 +1,316 @@
+// Carried columns of src/scene_delta_columns.rs. A node's set is one
+// immutable byte record in ordinal order, never edited after it is built.
+// Layout: u32 count, u32 text bytes, count rows of 12 bytes (u16 ordinal,
+// u8 kind, u8 zero, u64 word), then the text bytes of the string columns in
+// row order. A string row's word is its offset in that text area (low half)
+// and its length (high half). Rows are fixed width so a lookup is a binary
+// search, as Rust's binary_search_by_key, and equal sets have equal bytes.
+const CORE_COLUMN_STR: u32=0
+const CORE_COLUMN_BOOL: u32=1
+const CORE_COLUMN_INT: u32=2
+const CORE_COLUMN_FLOAT: u32=3
+const CORE_COLUMN_ROW: u32=12
+const CORE_COLUMN_HEAD: u32=8
+
+// Operand tags of scene_delta::Operand in declaration order.
+const CORE_OPERAND_TEXT: u32=0
+const CORE_OPERAND_BOOL: u32=1
+const CORE_OPERAND_LEVEL: u32=2
+const CORE_OPERAND_NUMBER: u32=3
+const CORE_OPERAND_OTHER: u32=4
+
+// The product's link interns the operand text, or formats the number
+// with its own formatter and interns that. Neither is a fault.
+const CORE_COLUMN_INTERN: u32=256
+const CORE_COLUMN_FORMAT: u32=257
+
+// Results of a set or record builder: the low byte is the outcome and the
+// high word the length written or needed.
+const CORE_BUILD_UNCHANGED: u64=0
+const CORE_BUILD_NONE: u64=1
+const CORE_BUILD_WRITTEN: u64=2
+const CORE_BUILD_SHORT: u64=3
+const CORE_BUILD_MALFORMED: u64=4
+
+fn core_fields_get16(s: Slice[u8], at: u32) -> u32:
+	facets no_gc
+	return as_u32(s[at])|(as_u32(s[at+1])<<8)
+
+fn core_fields_put(edit dst: Slice[u8], at, width: u32, bits: u64) -> unit:
+	facets no_gc, fuel
+	for i in 0..<width:
+		dst[at+i]=as_u8(bits>>(i*8))
+
+fn core_fields_copy(edit dst: Slice[u8], at: u32, src: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<src.len:
+		dst[at+i]=src[i]
+
+fn core_fields_same(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return a.len==b.len and a.eq_at(0,b)
+
+fn core_build(code: u64, len: u32) -> u64:
+	facets no_gc
+	return code|(as_u64(len)<<32)
+
+// The kind of value an operand gives a column of `kind`, by the current
+// engine's rule. An integer column takes a number its 64 bits hold exactly.
+@export_abi
+pub fn core_column_accept(kind, operand: u32, bits: u64, edit dst: Slice[u64]) -> u32:
+	facets no_gc
+	if dst.len==0: return CORE_OUT_OF_BOUNDS
+	if kind==CORE_COLUMN_STR and operand==CORE_OPERAND_TEXT: return CORE_COLUMN_INTERN
+	if kind==CORE_COLUMN_STR and operand==CORE_OPERAND_NUMBER: return CORE_COLUMN_FORMAT
+	if kind==CORE_COLUMN_BOOL and operand==CORE_OPERAND_BOOL:
+		dst[0]=bits&1
+		return CORE_OK
+	if kind==CORE_COLUMN_INT and operand==CORE_OPERAND_NUMBER:
+		let n=f64_from_bits(bits)
+		let finite=(bits&0x7ff0000000000000)!=0x7ff0000000000000
+		let whole=f64_to_i64_sat(n)
+		if finite and i64_to_f64(whole)==n and n>=-9223372036854775808.0 and n<9223372036854775808.0:
+			dst[0]=as_u64(whole)
+			return CORE_OK
+		return CORE_TYPE_MISMATCH
+	if kind==CORE_COLUMN_FLOAT and operand==CORE_OPERAND_NUMBER:
+		dst[0]=core_held_bits(bits)
+		return CORE_OK
+	return CORE_TYPE_MISMATCH
+
+@export_abi
+pub fn core_columns_count(set: Slice[u8]) -> u32:
+	facets no_gc
+	if set.len<CORE_COLUMN_HEAD: return 0
+	return set.read_u32_le(0)
+
+// The whole set is checked before any row is believed: sizes, strictly
+// ascending ordinals, known kinds, canonical booleans and string spans
+// that tile the text area in row order with valid UTF-8.
+@export_abi
+pub fn core_columns_valid(set: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if set.len<CORE_COLUMN_HEAD: return false
+	let n=set.read_u32_le(0)
+	let area=set.read_u32_le(4)
+	if n==0 or n>65536: return false
+	let rows=n*CORE_COLUMN_ROW
+	if as_u64(set.len)!=as_u64(CORE_COLUMN_HEAD)+as_u64(rows)+as_u64(area): return false
+	let text=set.tail(CORE_COLUMN_HEAD+rows)
+	var next: u32=0
+	for i in 0..<n:
+		let at=CORE_COLUMN_HEAD+i*CORE_COLUMN_ROW
+		let ordinal=core_fields_get16(s: set, at:)
+		if i!=0 and ordinal<=core_fields_get16(s: set, at: at-CORE_COLUMN_ROW): return false
+		let kind=as_u32(set[at+2])
+		let word=set.read_u64_le(at+4)
+		if kind>CORE_COLUMN_FLOAT or set[at+3]!=0: return false
+		if kind==CORE_COLUMN_BOOL and word>1: return false
+		if kind==CORE_COLUMN_STR:
+			let start=as_u32(word)
+			let len=as_u32(word>>32)
+			if start!=next or len>area-start: return false
+			if core_fields_utf8(text.tail(start).take(len))==false: return false
+			next=start+len
+	return next==area
+
+fn core_fields_utf8(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_validate(s)==as_u64(s.len)
+
+// Bit 32 says the ordinal is held; the low word is its row or the row
+// it would be inserted at.
+@export_abi
+pub fn core_columns_find(set: Slice[u8], column: u32) -> u64:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=core_columns_count(set)
+	if as_u64(set.len)<as_u64(CORE_COLUMN_HEAD)+as_u64(hi)*12: return 0
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let ordinal=core_fields_get16(s: set, at: CORE_COLUMN_HEAD+mid*CORE_COLUMN_ROW)
+		if ordinal==column: return (1<<32)|as_u64(mid)
+		if ordinal<column:
+			lo=mid+1
+		else:
+			hi=mid
+	return as_u64(lo)
+
+// One row as ordinal, kind, word, then the absolute offset and length of a
+// string's bytes in the set (zero for other kinds).
+@export_abi
+pub fn core_columns_row(set: Slice[u8], index: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc
+	let n=core_columns_count(set)
+	if index>=n or dst.len<5: return false
+	let rows=as_u64(n)*12
+	if as_u64(set.len)<as_u64(CORE_COLUMN_HEAD)+rows: return false
+	let at=CORE_COLUMN_HEAD+index*CORE_COLUMN_ROW
+	let kind=as_u32(set[at+2])
+	let word=set.read_u64_le(at+4)
+	dst[0]=as_u64(core_fields_get16(s: set, at:))
+	dst[1]=as_u64(kind)
+	dst[2]=word
+	dst[3]=0
+	dst[4]=0
+	if kind==CORE_COLUMN_STR:
+		dst[3]=as_u64(CORE_COLUMN_HEAD)+rows+(word&0xffffffff)
+		dst[4]=word>>32
+	return true
+
+// The absolute offset (low word) and length (high word) of a string row;
+// no bytes for a row of another kind.
+fn core_column_span(set: Slice[u8], n: u32, row: u32) -> u64:
+	facets no_gc
+	let at=CORE_COLUMN_HEAD+row*CORE_COLUMN_ROW
+	let area=CORE_COLUMN_HEAD+n*CORE_COLUMN_ROW
+	if as_u32(set[at+2])!=CORE_COLUMN_STR: return as_u64(area)
+	let word=set.read_u64_le(at+4)
+	return as_u64(area+as_u32(word))|(word&0xffffffff00000000)
+
+// Equal values, as Rust's Value equality: a string by its bytes, a float
+// by its bits.
+fn core_column_equal(set: Slice[u8], n, row, kind: u32, word: u64, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let at=CORE_COLUMN_HEAD+row*CORE_COLUMN_ROW
+	if as_u32(set[at+2])!=kind: return false
+	if kind!=CORE_COLUMN_STR: return set.read_u64_le(at+4)==word
+	let span=core_column_span(set:, n:, row:)
+	return core_fields_same(a: set.tail(as_u32(span)).take(as_u32(span>>32)), b: text)
+
+// The node's next set: `column` set to the value, or cleared. A write of an
+// equal value, or a clear of an absent column, changes nothing, and a set
+// that loses its last column is no set. The caller's set must be valid
+// (or empty for none); the value's word is canonical for its kind.
+@export_abi
+pub fn core_columns_write(set: Slice[u8], column: u32, present: bool, kind: u32, word: u64, text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if column>65535 or kind>CORE_COLUMN_FLOAT: return CORE_BUILD_MALFORMED
+	if set.len!=0 and not core_columns_valid(set): return CORE_BUILD_MALFORMED
+	if present and kind==CORE_COLUMN_BOOL and word>1: return CORE_BUILD_MALFORMED
+	if present and kind==CORE_COLUMN_STR and not core_fields_utf8(text): return CORE_BUILD_MALFORMED
+	let n=core_columns_count(set)
+	let found=core_columns_find(set:, column:)
+	let held=(found>>32)!=0
+	let at=as_u32(found)
+	if held and present and core_column_equal(set:, n:, row: at, kind:, word:, text:): return CORE_BUILD_UNCHANGED
+	if not held and not present: return CORE_BUILD_UNCHANGED
+	var area: u32=0
+	if n!=0: area=set.read_u32_le(4)
+	var old: u32=0
+	if held and as_u32(set[CORE_COLUMN_HEAD+at*CORE_COLUMN_ROW+2])==CORE_COLUMN_STR:
+		old=as_u32(set.read_u64_le(CORE_COLUMN_HEAD+at*CORE_COLUMN_ROW+4)>>32)
+	var count=n
+	if held and not present: count-=1
+	if not held and present: count+=1
+	if count==0: return CORE_BUILD_NONE
+	var added: u32=0
+	if present and kind==CORE_COLUMN_STR: added=text.len
+	let next_area=as_u64(area-old)+as_u64(added)
+	let size=as_u64(CORE_COLUMN_HEAD)+as_u64(count)*12+next_area
+	if size>4294967295: return CORE_BUILD_MALFORMED
+	if as_u64(dst.len)<size: return core_build(code: CORE_BUILD_SHORT, len: as_u32(size))
+	core_fields_put(edit dst:, at: 0, width: 4, bits: as_u64(count))
+	core_fields_put(edit dst:, at: 4, width: 4, bits: next_area)
+	let text_at=CORE_COLUMN_HEAD+count*CORE_COLUMN_ROW
+	var put_row: u32=0
+	var bytes: u32=0
+	for i in 0..<n:
+		if i==at and present:
+			core_column_place(edit dst:, row: put_row, text_at:, edit bytes:, column:, kind:, word:, text:)
+			put_row+=1
+		if i==at and held: continue
+		let r=CORE_COLUMN_HEAD+i*CORE_COLUMN_ROW
+		let k=as_u32(set[r+2])
+		let span=core_column_span(set:, n:, row: i)
+		core_column_place(edit dst:, row: put_row, text_at:, edit bytes:, column: core_fields_get16(s: set, at: r), kind: k, word: set.read_u64_le(r+4), text: set.tail(as_u32(span)).take(as_u32(span>>32)))
+		put_row+=1
+	if at==n and present:
+		core_column_place(edit dst:, row: put_row, text_at:, edit bytes:, column:, kind:, word:, text:)
+	return core_build(code: CORE_BUILD_WRITTEN, len: as_u32(size))
+
+fn core_column_place(edit dst: Slice[u8], row, text_at: u32, edit bytes: u32, column, kind: u32, word: u64, text: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	let r=CORE_COLUMN_HEAD+row*CORE_COLUMN_ROW
+	core_fields_put(edit dst:, at: r, width: 2, bits: as_u64(column))
+	dst[r+2]=as_u8(kind)
+	dst[r+3]=0
+	if kind==CORE_COLUMN_STR:
+		core_fields_put(edit dst:, at: r+4, width: 8, bits: as_u64(bytes)|(as_u64(text.len)<<32))
+		core_fields_copy(edit dst:, at: text_at+bytes, src: text)
+		bytes+=text.len
+	else:
+		core_fields_put(edit dst:, at: r+4, width: 8, bits: word)
+
+fn core_column_wire_value(kind: u32, word: u64) -> u32:
+	facets no_gc
+	if kind==CORE_COLUMN_STR: return 4+as_u32(word>>32)
+	if kind==CORE_COLUMN_BOOL: return 1
+	return 8
+
+// The bytes Set::encode appends: two for the count, then three per column
+// and its value.
+@export_abi
+pub fn core_columns_wire_size(set: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not core_columns_valid(set): return 0
+	let n=core_columns_count(set)
+	var size: u64=2
+	for i in 0..<n:
+		let r=CORE_COLUMN_HEAD+i*CORE_COLUMN_ROW
+		size+=3+as_u64(core_column_wire_value(kind: as_u32(set[r+2]), word: set.read_u64_le(r+4)))
+	return size
+
+// The count (as Rust's u16 cast of it), then each column's ordinal, kind
+// and value, little-endian. Returns the bytes written, or zero when the
+// destination is short or the set malformed.
+@export_abi
+pub fn core_columns_encode(set: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let size=core_columns_wire_size(set)
+	if size==0 or as_u64(dst.len)<size: return 0
+	return core_columns_emit(set:, edit dst:, at: 0)
+
+fn core_columns_emit(set: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	let n=core_columns_count(set)
+	core_fields_put(edit dst:, at:, width: 2, bits: as_u64(n&65535))
+	var pos=at+2
+	for i in 0..<n:
+		let r=CORE_COLUMN_HEAD+i*CORE_COLUMN_ROW
+		let kind=as_u32(set[r+2])
+		let word=set.read_u64_le(r+4)
+		core_fields_put(edit dst:, at: pos, width: 2, bits: as_u64(core_fields_get16(s: set, at: r)))
+		dst[pos+2]=as_u8(kind)
+		pos+=3
+		if kind==CORE_COLUMN_STR:
+			let span=core_column_span(set:, n:, row: i)
+			let text=set.tail(as_u32(span)).take(as_u32(span>>32))
+			core_fields_put(edit dst:, at: pos, width: 4, bits: as_u64(text.len))
+			core_fields_copy(edit dst:, at: pos+4, src: text)
+			pos+=4+text.len
+		else:
+			if kind==CORE_COLUMN_BOOL:
+				dst[pos]=as_u8(word)
+				pos+=1
+			else:
+				core_fields_put(edit dst:, at: pos, width: 8, bits: word)
+				pos+=8
+	return pos-at
+
+// Properties::flag: a boolean column's value; 2 for no such boolean.
+@export_abi
+pub fn core_columns_flag(set: Slice[u8], column: u32) -> u32:
+	facets no_gc, fuel
+	if not core_columns_valid(set): return 2
+	let found=core_columns_find(set:, column:)
+	if (found>>32)==0: return 2
+	let r=CORE_COLUMN_HEAD+as_u32(found)*CORE_COLUMN_ROW
+	if as_u32(set[r+2])!=CORE_COLUMN_BOOL: return 2
+	return as_u32(set.read_u64_le(r+4))
+
+// Set::same: two valid sets with equal bytes, as Rust compares the rows.
+@export_abi
+pub fn core_columns_same(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_fields_same(a:, b:) and core_columns_valid(a)

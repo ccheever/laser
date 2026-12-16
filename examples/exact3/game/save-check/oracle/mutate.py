@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 
 def suite():
-    files = Path("modules").read_text().split() + ["oracle/replay.lsrk"]
+    files = Path("modules").read_text().split() + ["oracle/registration.lsrk", "oracle/replay.lsrk", "oracle/registration_replay.lsrk"]
     source = "\n".join(Path(f).read_text() for f in files)
     groups = []
     for line in Path("oracle/vectors.txt").read_text().splitlines():

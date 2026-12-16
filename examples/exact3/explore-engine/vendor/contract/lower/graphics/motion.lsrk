@@ -1,0 +1,109 @@
+fn cl_graphics_parse_error(code: u32, text, key: Slice[u8], meta: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if code==MOTION_PARSE_SHORT or code==CL_NONE: return CL_NONE
+  let result=motion_anim_parse_message(code:,s: text,key:,meta:,edit dst:)
+  if result.status!=0: return CL_NONE
+  return result.end
+
+@export_abi
+pub fn cl_svg_animation_reason(bad, literal: bool, text: Slice[u8], edit rows: Slice[f64], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not bad or not literal: return 0
+  var meta: FixedArray[u32,9]=fixed_new()
+  let code=motion_animations_parse(s: text,linked: true,edit rows:,edit meta: meta.as_mut_slice())
+  if code==0: return 0
+  return cl_graphics_parse_error(code:,text:,key: b"",meta: meta.as_slice(),edit dst:)
+
+@export_abi
+pub fn cl_svg_timeline_bound(name: Slice[u8], literal: bool, value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_graphics_eq(s: name,t: b"animation-timeline"): return false
+  if not literal: return true
+  let range=cl_tags_trim(value)
+  let s=value.take(as_u32(range)).tail(as_u32(range>>32))
+  return not sc_ci(a: s,b: b"auto") and not svg_at(s:,p: 0,t: b"-exact-clock(")
+
+fn cl_graphics_frames(names: Slice[u8], decls: Slice[u32], name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<decls.len/3:
+    if cl_graphics_named(text: names,rows: decls,p: i*3,name:): return decls[i*3+2]
+  return CL_NONE
+
+fn cl_graphics_unpainted(mask: u32) -> u32:
+  facets no_gc, fuel
+  let paint=MOTION_PROPERTY_PAINT
+  for i in 4..<27:
+    if (mask&(1<<i))==0: continue
+    var allowed=false
+    for j in 0..<paint.len:
+      if as_u32(paint[j])==i: allowed=true
+    if not allowed: return i
+  return CL_NONE
+
+fn cl_graphics_motion_error(code, prop: u32, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n: u32=0
+  if code==1:
+    n=cl_put(edit dst:,pos: 0,part: b"`animation` names `")
+    n=cl_put(edit dst:,pos: n,part: name)
+    n=cl_put(edit dst:,pos: n,part: b"`, and no `keyframes ")
+    n=cl_put(edit dst:,pos: n,part: name)
+    n=cl_put(edit dst:,pos: n,part: b"` is declared")
+  else if code==2 or code==4:
+    n=cl_put(edit dst:,pos: 0,part: b"`keyframes ")
+    n=cl_put(edit dst:,pos: n,part: name)
+    if code==2:
+      n=cl_put(edit dst:,pos: n,part: b"` animates `r`, which only a `circle` has")
+    else:
+      let span=motion_property_name(prop)
+      n=cl_put(edit dst:,pos: n,part: b"` animates `")
+      n=cl_put(edit dst:,pos: n,part: MOTION_PROPERTY_NAMES.tail(span.first).take(span.count))
+      n=cl_put(edit dst:,pos: n,part: b"`, and this `animation` follows an `animation-timeline`: a timeline drives paint rows only (opacity, translate, scale, rotate, the colours, box-shadow), never layout or geometry (LLP 1057.003 Q1)")
+  else if code==3:
+    n=cl_put(edit dst:,pos: 0,part: b"`")
+    n=cl_put(edit dst:,pos: n,part: name)
+    n=cl_put(edit dst:,pos: n,part: b"` repeats forever, and this `animation` follows an `animation-timeline`: a timeline spans an animation's whole length, so it must end (LLP 1057.003)")
+  else:
+    n=cl_put(edit dst:,pos: 0,part: b"an `-exact-exit-animation` must end: its node is removed when it does, so it cannot be `infinite` or `paused`")
+  return cl_graphics_status(kind: code,n:)
+
+// Run every literal for one phase before moving to the next. A syntax
+// error belongs to the row parser and is ignored by these three checks.
+@export_abi
+pub fn cl_svg_motion(phase: u32, tag, text, names: Slice[u8], decls: Slice[u32], edit rows: Slice[f64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if phase>2 or not cl_graphics_ranges(text: names,rows: decls,stride: 3,field: 0): return 0xffffffffffffffff
+  var meta: FixedArray[u32,9]=fixed_new()
+  let code=motion_animations_parse(s: text,linked: true,edit rows:,edit meta: meta.as_mut_slice())
+  if code==MOTION_PARSE_SHORT or code==CL_NONE: return 0xffffffffffffffff
+  if code!=0: return 0
+  var i: u32=0
+  while i<meta[8]:
+    let name=text.tail(motion_anim_index(rows[i])).take(motion_anim_index(rows[i+1]))
+    let mask=cl_graphics_frames(names:,decls:,name:)
+    if phase==0:
+      if mask==CL_NONE: return cl_graphics_motion_error(code: 1,prop: 0,name:,edit dst:)
+      if (mask&64)!=0 and not cl_graphics_eq(s: tag,t: b"circle") and cl_svg_is_element(tag):
+        return cl_graphics_motion_error(code: 2,prop: 0,name:,edit dst:)
+    else if phase==1:
+      if not motion_finite(rows[i+4]): return cl_graphics_motion_error(code: 3,prop: 0,name:,edit dst:)
+      if mask!=CL_NONE:
+        let prop=cl_graphics_unpainted(mask)
+        if prop!=CL_NONE: return cl_graphics_motion_error(code: 4,prop:,name:,edit dst:)
+    else:
+      var a=motion_animation_default()
+      a.duration=rows[i+2]
+      a.delay=rows[i+3]
+      a.iterations=rows[i+4]
+      if rows[i+7]!=0.0 or not motion_finite(motion_animation_end_time(a)):
+        return cl_graphics_motion_error(code: 5,prop: 0,name:,edit dst:)
+    i+=17+2*motion_anim_index(rows[i+16])
+  return 0
+
+@export_abi
+pub fn cl_svg_checks(name: Slice[u8], timeline: bool) -> u32:
+  facets no_gc, fuel
+  if cl_graphics_eq(s: name,t: b"-exact-exit-animation"): return 5
+  if not cl_graphics_eq(s: name,t: b"animation"): return 0
+  if timeline: return 3
+  return 1

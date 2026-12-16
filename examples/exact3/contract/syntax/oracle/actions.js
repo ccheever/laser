@@ -12,8 +12,8 @@ function captureSet(name) {
 }
 let vectors=captureSet("STATEMENTS")
 const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("graph.wasm"))).exports
-const heap = api.memory.grow(2) * 65536
-const data = Buffer.from(api.memory.buffer)
+const heap = api.memory.grow(3) * 65536
+let data = Buffer.from(api.memory.buffer)
 const result = heap + 512
 let next = heap + 1024, pair = heap
 function loan(count, width=4) {
@@ -30,6 +30,8 @@ const text=loan(2048,1), stack=loan(4096), aliases=loan(0), names=loan(0,1)
 const state=loan(24), rows=loan(2048), cells=loan(2048,8), ranges=loan(1024)
 const kinds=loan(512,1), edges=loan(1024), buf=loan(4096,1), side=loan(1024)
 const events=loan(1024), msg=loan(2048,1), maps=loan(1024)
+const view=loan(8192), leased=[]
+let statements=0,expressions=0
 const args=[tokens,text,aliases,names,state,rows,cells,ranges,kinds,edges,buf,stack,side,events,msg,maps].map(x=>x.descriptor)
 let offset=0, success=0, refused=0, requests=0
 function word() {
@@ -97,6 +99,7 @@ function run(src,depth,origin,expected) {
   capture(events.start,16*state.word(7))
   capture(msg.start,state.word(14))
   capture(maps.start,16*state.word(21))
+  if(code===0) checkLease(id,label)
   return {code,id,label}
 }
 while(offset<vectors.length) {
@@ -166,6 +169,73 @@ function list(id) {
   assert(lo<=hi && hi<=state.word(19))
   return Array.from({length:hi-lo},(_,i)=>edges.word(lo+i))
 }
+// Compute the expected preorder independently from the raw grammar
+// fields used in the Rust differential checks. Keep ABI scratch and
+// the original capture separate so the existing trace is unchanged.
+function checkLease(root,label) {
+  const wanted=[]
+  function gate(subject) {
+    if(subject===0xffffffff) return []
+    const id=fields(subject,79)[2]
+    return id===0xffffffff ? [] : [id]
+  }
+  function walk(id,kind) {
+    const tag=rows.word(4*id+1),f=fields(id,kind),[a,b,c,d]=f
+    const site=fields(f.at(-1),2,0)
+    let children=[],values=[]
+    if(kind===51) {
+      statements++
+      switch(tag) {
+        case 0: case 1: values=[b]; break
+        case 2: values=list(b); break
+        case 3: values=list(c); break
+        case 4: case 5: case 6: break
+        case 7: values=[a];children=list(b).concat(list(c)); break
+        case 8: values=[a];children=list(fields(b,182)[1]).concat(list(c)); break
+        case 9: values=[a,...gate(b)];children=list(c).flatMap(x=>list(fields(x,83)[1])); break
+        case 10: values=list(b);children=list(c); break
+        default: assert.fail(label)
+      }
+    } else {
+      expressions++
+      switch(tag) {
+        case 0: case 1: case 3: case 4: case 7: case 19: break
+        case 2: children=list(a).filter(x=>rows.word(4*x+1)===1).map(x=>fields(x,59)[0]); break
+        case 5: children=list(a); break
+        case 6: case 8: case 20: case 23: children=[a]; break
+        case 9: children=[a,...list(b)]; break
+        case 10: children=list(b); break
+        case 11: case 12: case 21: children=[b]; break
+        case 13: case 22: children=[b,c]; break
+        case 14: children=[a,b,c]; break
+        case 15: children=[a,c,d]; break
+        case 16: children=[c]; break
+        case 17: children=list(c); break
+        case 18: children=[a,...gate(b),...list(c).map(x=>fields(x,81)[1])]; break
+        default: assert.fail(label)
+      }
+    }
+    wanted.push(id,kind,tag,site[3],site[4],children.length,...children)
+    for(const expr of values) walk(expr,58)
+    for(const child of children) walk(child,kind)
+  }
+  walk(root,51)
+  const pools=[rows,cells,ranges,kinds,edges,buf]
+  const capacities=pools.map(x=>data.readUInt32LE(x.descriptor+4))
+  const sizes=[4*state.word(16),state.word(17),2*state.word(18),state.word(18),state.word(19),state.word(20)]
+  for(const [i,x] of pools.entries()) data.writeUInt32LE(sizes[i],x.descriptor+4)
+  const inspect=api.laser_cs_p_tree_view
+  assert(wanted.length<=8192)
+  for(const size of [wanted.length-1,wanted.length]) {
+    data.writeUInt32LE(size,view.descriptor+4)
+    assert.equal(inspect(root,...pools.map(x=>x.descriptor),view.descriptor,result),0,label)
+    data=Buffer.from(api.memory.buffer)
+    assert.equal(data.readUInt32LE(result),size===wanted.length?size:0xffffffff,label)
+  }
+  assert.deepEqual(Array.from({length:wanted.length},(_,i)=>view.word(i)),wanted,label)
+  for(const [i,x] of pools.entries()) data.writeUInt32LE(capacities[i],x.descriptor+4)
+  leased.push(Buffer.from(data.subarray(result,result+4)),Buffer.from(data.subarray(view.start,view.start+wanted.length*4)))
+}
 function control(name,origin) {
   vectors=captureSet(name)
   offset=0
@@ -233,4 +303,9 @@ function control(name,origin) {
 }
 control("BRANCHES",93)
 control("MATCHES",97)
-if (process.argv[2]) fs.writeFileSync(process.argv[2],Buffer.concat(trace))
+assert.equal(leased.length,240)
+console.log(leased.length/2,"Wasm syntax leases,",statements,"statements,",expressions,"expressions")
+if (process.argv[2]) {
+  fs.writeFileSync(process.argv[2],Buffer.concat(trace))
+  fs.writeFileSync("leased.bin",Buffer.concat(leased))
+}

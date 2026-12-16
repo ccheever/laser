@@ -1,5 +1,23 @@
 ## For the lead
 
+The publication-files dependency of web/src/witness.rs is now
+satisfied by shared/file_map.lsrk. web_lower_artifact imports WebFile,
+web_files_load and web_files_count. The host calls shared/adapter/file_map.rs
+flat. The active walk now uses shared/adapter/plan_view.rs code and pack.
+
+Please remove web/src/witness.rs from the diagnostic row of SEAMS.tsv.
+At fa6a2bcc0b validate_witness returns Result<(), String> and has four
+plain string errors. There is no Diagnostic::new, diagnostic::refusal,
+catalogue id, source location, severity or display prefix in this file.
+dg_new, dg_range, dg_render, dg_set and dg_append are private in
+exact3/diag. A shared diagnostic interface for this API would need a
+raw UTF-8 message with no metadata or rendering, including exact Rust
+Debug escaping for lists of BodyWitness. web_lower_review already
+provides that result in K. A rendered Diagnostic would break the
+recorded comparisons. The open item is the generic serde visitor for
+BodyWitness and LoweringWitness. Please keep it separate from the
+publication map and the error string.
+
 No shared descriptor change required for call classification. Import
 `web_call_check(f: u8) -> u32` or `web_call_can_refuse(f: u8) -> bool`.
 Tags 0 through 3 follow CallCheck. Invalid ordinals return 4.
@@ -7,13 +25,29 @@ Tags 0 through 3 follow CallCheck. Invalid ordinals return 4.
 The parent joiner now normalizes indentation. Lower joins digest directly
 from the base 006 vendor and no longer needs a separate join copy.
 
-The facts view needed for web_lower is the ordered instruction list
-(pc, opcode, first operand, raw f64 bits or text byte length), a range
-per derive, a scalar-and-nonpersisted bit per slot and router presence.
-web_lower_derive_facts takes per-derive owner, read-refusal, capture,
-guarded and numeric bits. The expressions consumer supplies Entry choice
-edges, literal handles, predicate results and mapped leaf JS. An active
-walk and lower_checked callback are still required in the joined build.
+The active walk now comes from active/walk.lsrk. Its auth index helper
+is the unchanged declaration from active/auth.lsrk. Lower stages both in
+vendor/web/active and checks both against the checkout. Please define a
+WebExprArgs row with start and count (u32) into a one-based WebExpr
+handle stream, so the existing WebExpr.args can name variadic All and
+List children without changing their Rc identity in the active consumer.
+The current scalar argument import uses triples and no variadic All.
+
+Please add a WebExprEntry handle to the expression owner interface
+and publish web_expr_lower_checked_owner(scope: WebExprScope, derive:
+u32, owner: u32) returning an Entry handle for the shifted owner scope,
+with zero denoting failure. The finite visitor needs lazy owner lookup,
+value and condition handles, option, JS, template, trap delta and children.
+
+For general alternatives please provide web_expr_fold_value over the
+expression owner's Value table (including List and Record). For the
+unary case in repro/expr_alternatives.lsrk the inputs are a Stdlib
+ordinal and one Value handle. The output is a Value handle or zero.
+
+Analysis also needs web_expr_lower_checked(scope: WebExprScope, code:
+u32, edit facts: Slice[u32]) returning a lowered Entry handle. The
+facts are error count and forwards (absent, false, true). The navigation
+request carries the root id and a mutable hint delta.
 
 ## For expressions
 
@@ -53,29 +87,3 @@ are raw numbers. Check start and count against the table before slicing.
 Keep the existing packed web_expr_read boundary until the complete
 lower_checked provider and owner tables are available. The reader still
 uses one packed payload per instruction.
-
-## For the lead
-
-The active walk now comes from active/walk.lsrk. Its auth index helper
-is the unchanged declaration from active/auth.lsrk. Lower stages both in
-vendor/web/active and checks both against the checkout. Please define a
-WebExprArgs row with start and count (u32) into a one-based WebExpr
-handle stream, so the existing WebExpr.args can name variadic All and
-List children without changing their Rc identity in the active consumer.
-The current scalar argument import uses triples and no variadic All.
-
-Please add a WebExprEntry handle to the expression owner interface
-and publish web_expr_lower_checked_owner(scope: WebExprScope, derive:
-u32, owner: u32) returning an Entry handle for the shifted owner scope,
-with zero denoting failure. The finite visitor needs lazy owner lookup,
-value and condition handles, option, JS, template, trap delta and children.
-
-For general alternatives please provide web_expr_fold_value over the
-expression owner's Value table (including List and Record). For the
-unary case in repro/expr_alternatives.lsrk the inputs are a Stdlib
-ordinal and one Value handle. The output is a Value handle or zero.
-
-Analysis also needs web_expr_lower_checked(scope: WebExprScope, code:
-u32, edit facts: Slice[u32]) returning a lowered Entry handle. The
-facts are error count and forwards (absent, false, true). The navigation
-request carries the root id and a mutable hint delta.

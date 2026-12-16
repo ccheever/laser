@@ -1,0 +1,13 @@
+from "xtc_chain.lsrk" import XtcRootChain, xtc_chain_new, xtc_chain_bind, xtc_chain_digest
+
+// Metadata slots 1 and 2 are the active and predecessor roots in
+// the authenticated loan. The first root has no predecessor.
+@export_abi
+pub fn xtc_origin_digest(exists, previous: bool, digests: Slice[u8], version: u64, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=32: return false
+	var row=xtc_chain_new()
+	var prior: u32=0
+	if previous: prior=2
+	if not xtc_chain_bind(edit row:,active: 1,previous: prior,exists:,digests:): return false
+	return xtc_chain_digest(row:,digests:,version:,edit dst:)

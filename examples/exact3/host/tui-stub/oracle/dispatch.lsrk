@@ -1,0 +1,67 @@
+fn tui_dispatch_case(op: u32,index: f64,path: Slice[u8]) -> bool:
+	facets fuel
+	var next=tui_dispatch(op:,last: 0,answer: 0,index:)
+	var i: u32=0
+	while i<path.len:
+		if next!=as_u32(path[i]): return false
+		next=tui_dispatch(op:,last: next,answer: as_u32(path[i+1]),index:)
+		i+=2
+	return next==0
+
+pub fn test_tui_dispatch_bag() -> bool:
+	facets fuel
+	if not tui_dispatch_case(op: 1,index: 0.0,path: b"\x01\x00\x08\x01"): return false
+	if not tui_dispatch_case(op: 1,index: 0.0,path: b"\x01\x01\x02\x00\x09\x01\x08\x01"): return false
+	if not tui_dispatch_case(op: 1,index: 0.0,path: b"\x01\x01\x02\x01\x03\x01\x05\x01\x08\x01"): return false
+	if not tui_dispatch_case(op: 1,index: 0.0,path: b"\x01\x01\x02\x01\x03\x00\x08\x01"): return false
+	if not tui_dispatch_case(op: 1,index: 0.0,path: b"\x01\x01\x02\x02\x08\x01"): return false
+	if not tui_dispatch_case(op: 1,index: 0.0,path: b"\x01\x01\x02\x03\x04\x01\x06\x00\x07\x01\x08\x01"): return false
+	if not tui_dispatch_case(op: 1,index: 0.0,path: b"\x01\x01\x02\x03\x04\x00\x08\x01"): return false
+	return true
+
+pub fn test_tui_dispatch_listeners() -> bool:
+	facets fuel
+	if not tui_dispatch_case(op: 0,index: 0.0,path: b""): return false
+	if not tui_dispatch_case(op: 15,index: 0.0,path: b""): return false
+	if not tui_dispatch_case(op: 2,index: 0.0,path: b"\x14\x01\x15\x03\x18\x01"): return false
+	if not tui_dispatch_case(op: 2,index: 0.0,path: b"\x14\x01\x15\x02\x19\x01"): return false
+	if not tui_dispatch_case(op: 3,index: 0.0,path: b"\x14\x01\x16\x02\x1a\x01"): return false
+	if not tui_dispatch_case(op: 3,index: 0.0,path: b"\x14\x01\x16\x00"): return false
+	if not tui_dispatch_case(op: 4,index: 0.0,path: b"\x23\x01"): return false
+	if not tui_dispatch_case(op: 5,index: 0.0,path: b"\x14\x01\x17\x01\x1b\x01\x1c\x01"): return false
+	if not tui_dispatch_case(op: 5,index: 0.0,path: b"\x14\x01\x17\x00\x1d\x01"): return false
+	if not tui_dispatch_case(op: 9,index: 0.0,path: b"\x24\x01\x25\x01"): return false
+	if not tui_dispatch_case(op: 9,index: -1.0,path: b"\x24\x01"): return false
+	return true
+
+pub fn test_tui_dispatch_events() -> bool:
+	facets fuel
+	if not tui_dispatch_case(op: 6,index: 0.0,path: b"\x28\x0e\x29\x01\x2a\x00\x30\x01"): return false
+	if not tui_dispatch_case(op: 6,index: 0.0,path: b"\x28\x00"): return false
+	if not tui_dispatch_case(op: 12,index: 0.0,path: b"\x2b\x01\x2c\x01\x2d\x0f\x2e\x01\x2f\x01\x30\x01"): return false
+	if not tui_dispatch_case(op: 12,index: 0.0,path: b"\x2b\x01\x2c\x01\x2d\x00"): return false
+	return true
+
+pub fn test_tui_dispatch_pending() -> bool:
+	facets fuel
+	if not tui_dispatch_case(op: 7,index: 0.0,path: b"\x33\x01\x34\x0c\x38\x0c\x39\x01\x3c\x01\x3d\x01"): return false
+	if not tui_dispatch_case(op: 7,index: 0.0,path: b"\x33\x01\x34\x04\x37\x01\x3d\x01"): return false
+	if not tui_dispatch_case(op: 8,index: 0.0,path: b"\x33\x01\x35\x0d\x38\x0d\x3a\x01\x3c\x01\x3d\x01"): return false
+	if not tui_dispatch_case(op: 8,index: 0.0,path: b"\x33\x01\x35\x04\x37\x01\x3d\x01"): return false
+	if not tui_dispatch_case(op: 14,index: 0.0,path: b"\x32\x00\x33\x01\x36\x10\x38\x10\x3b\x01\x3c\x01\x3d\x01"): return false
+	if not tui_dispatch_case(op: 14,index: 0.0,path: b"\x32\x01\x33\x01\x36\x04\x37\x01\x3d\x01"): return false
+	return true
+
+pub fn test_tui_dispatch_timers() -> bool:
+	facets fuel
+	if not tui_dispatch_case(op: 10,index: 0.0,path: b"\x46\x00\x48\x01"): return false
+	if not tui_dispatch_case(op: 10,index: 0.0,path: b"\x46\x01\x49\x00"): return false
+	if not tui_dispatch_case(op: 11,index: 0.0,path: b"\x47\x01\x49\x02\x4a\x01"): return false
+	if not tui_dispatch_case(op: 11,index: 0.0,path: b"\x47\x00\x48\x01"): return false
+	return true
+
+pub fn test_tui_dispatch_metrics() -> bool:
+	facets fuel
+	if not tui_dispatch_case(op: 13,index: 0.0,path: b"\x50\x00\x52\x01\x53\x00\x55\x01"): return false
+	if not tui_dispatch_case(op: 13,index: 0.0,path: b"\x50\x01\x51\x01\x52\x01\x53\x01\x54\x01\x53\x01\x54\x01\x53\x00\x55\x01"): return false
+	return true

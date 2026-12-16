@@ -530,6 +530,11 @@ fn main() {
                         rng.pick(&[
                             "X",
                             "X-Example",
+                            "X-Build-/",
+                            "X-Build-0",
+                            "X-Build-8",
+                            "X-Build-9",
+                            "X-Build-:",
                             "Accept",
                             "Proxy-foo",
                             "a",

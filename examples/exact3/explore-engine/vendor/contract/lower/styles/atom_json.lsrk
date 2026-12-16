@@ -1,0 +1,121 @@
+// Both JSON tables measure and write through the same parser. CL_NONE
+// is reserved for a short buffer and for an unrepresentable length.
+fn cl_styles_json_piece(measure: bool, edit dst: Slice[u8], pos: u32, part: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not measure: return cl_put(edit dst:, pos:, part:)
+  if part.len>=CL_NONE-pos: return CL_NONE
+  return pos+part.len
+
+// Count unchanged UTF-8 bytes directly. Ask the same base encoder how
+// many bytes each escape uses, including the two surrounding quotes.
+fn cl_styles_json_quote(measure: bool, s: Slice[u8], edit dst: Slice[u8], at: u32) -> i64:
+  facets no_gc, fuel
+  if not measure: return base_quote(s:, edit dst: dst.tail_mut(at))
+  if not cl_text(s): return -2
+  var scratch: FixedArray[u8,8]=fixed_new()
+  var count=as_u64(s.len)+2
+  for i in 0..<s.len:
+    let x=s[i]
+    if x>=32 and x!=34 and x!=92: continue
+    let size=base_quote(s: s.tail(i).take(1), edit dst: scratch.as_mut_slice())
+    if size<3: return -2
+    count+=as_u64(size)-3
+  if count>=as_u64(CL_NONE-at): return -1
+  return as_i64(count)
+
+fn cl_styles_json_number_size(bits: u64, at: u32) -> i64:
+  facets no_gc, fuel
+  var scratch: FixedArray[u8,352]=fixed_new()
+  let size=base_display(bits:, single: false, json: true, edit dst: scratch.as_mut_slice())
+  if size<0 or as_u64(size)>=as_u64(CL_NONE-at): return -1
+  return size
+
+// Fields are gap, icon size, normalized form, local name, padding and
+// role. The optional fields are never empty in a checked declaration.
+fn cl_atom_member(measure: bool, row: Slice[u8], offset, pos, field: u32, comma: bool, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=pos
+  if comma: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b",")
+  if field==0: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"\x22gap\x22:")
+  if field==1: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"\x22iconSize\x22:")
+  if field==2: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"\x22link\x22:")
+  if field==3: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"\x22name\x22:")
+  if field==4: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"\x22padding\x22:")
+  if field==5: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"\x22prefix\x22:")
+  if field==6: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"\x22role\x22:")
+  let text=row.tail(offset+4).take(row.read_u32_le(offset))
+  if n==CL_NONE: return as_u64(CL_NONE)
+  let size=cl_styles_json_quote(measure:, s: text, edit dst:, at: n)
+  if size== -2: return CL_TAGS_BAD
+  if size<0: return as_u64(CL_NONE)
+  return as_u64(n)+as_u64(size)
+
+@export_abi
+pub fn cl_styles_atom_json_size(selected: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var scratch: FixedArray[u8,1]=fixed_new()
+  return cl_atom_render_json(measure: true, selected:, edit dst: scratch.as_mut_slice())
+
+@export_abi
+pub fn cl_styles_atom_json(selected: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  return cl_atom_render_json(measure: false, selected:, edit dst:)
+
+fn cl_atom_render_json(measure: bool, selected: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n=cl_styles_json_piece(measure:, edit dst:, pos: 0, part: b"[")
+  var p: u32=0
+  var starts: FixedArray[u32,7]=fixed_new()
+  while p<selected.len:
+    if selected.len-p<10: return CL_TAGS_BAD
+    let kind=selected[p]
+    let border=selected[p+1]
+    if (kind!=1 and kind!=2) or border>1: return CL_TAGS_BAD
+    if p>0: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b",")
+    n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"{")
+    var comma=false
+    if border==1:
+      let width=selected.read_u64_le(p+2)
+      if (width&0x7ff0000000000000)==0x7ff0000000000000: return CL_TAGS_BAD
+      n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"\x22border\x22:")
+      if n==CL_NONE: return as_u64(CL_NONE)
+      var length: i64=0
+      if measure:
+        length=cl_styles_json_number_size(bits: width, at: n)
+      else:
+        length=base_display(bits: width, single: false, json: true, edit dst: dst.tail_mut(n))
+      if length<0: return as_u64(CL_NONE)
+      n+=as_u32(length)
+      comma=true
+    p+=10
+    for i in 0..<7:
+      starts[i]=CL_NONE
+      if i==5: continue
+      if selected.len-p<4: return CL_TAGS_BAD
+      let count=selected.read_u32_le(p)
+      if count>selected.len-p-4: return CL_TAGS_BAD
+      if count!=0 or i==3: starts[i]=p
+      p+=4+count
+    if starts[2]==CL_NONE: return CL_TAGS_BAD
+    if kind==2:
+      starts[5]=starts[2]
+      starts[2]=CL_NONE
+    for i in 0..<7:
+      if starts[i]==CL_NONE: continue
+      let end=cl_atom_member(measure:, row: selected, offset: starts[i], pos: n, field: i, comma:, edit dst:)
+      if end>=as_u64(CL_NONE): return end
+      n=as_u32(end)
+      comma=true
+    n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"}")
+  return as_u64(cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"]"))
+
+// Request the kinds first and the paint second. A failure at the second
+// request leaves the already published first binding in place.
+@export_abi
+pub fn cl_styles_atom_publish(reply, offset, length: u32, edit row: Slice[u32]) -> u64:
+  facets no_gc
+  if reply==0: return (as_u64(1)<<32)
+  if reply==3: return (as_u64(4)<<32)
+  if reply!=1 and reply!=2: return CL_TAGS_BAD
+  if not cl_type_publish(index: 0, binding: 0, id: 285+reply, offset:, length:, written: false, edit dst: row): return CL_TAGS_BAD
+  return cl_tags_failure(p: reply+1, size: 1)

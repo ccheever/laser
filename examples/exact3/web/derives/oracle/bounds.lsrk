@@ -115,3 +115,40 @@ pub fn test_web_derives_seeds() -> bool:
 	actions[3]=2
 	handlers[1]=1
 	return web_derives_seeds(handlers: handlers.as_slice(), actions: actions.as_slice(), writes: writes.as_slice(), edit roots: roots.as_mut_slice())==-3
+
+pub fn test_web_derives_private_boundaries() -> bool:
+	facets fuel
+	var blank: FixedArray[u32,1]=fixed_new()
+	var arm: FixedArray[u32,3]=fixed_new()
+	arm[2]=1
+	if web_derives_repeated(nodes: blank.as_slice().take(0), arms: arm.as_slice(), start: 1)!=1: return false
+	if web_derives_repeated(nodes: blank.as_slice().take(0), arms: arm.as_slice(), start: 2)!=-1: return false
+	arm[0]=1
+	if web_derives_repeated(nodes: blank.as_slice().take(0), arms: arm.as_slice(), start: 1)!=-1: return false
+	var node: FixedArray[u32,3]=fixed_new()
+	if web_derives_repeated(nodes: node.as_slice(), arms: arm.as_slice(), start: 1)!=1: return false
+	var keys: FixedArray[u32,10]=fixed_new()
+	keys[5]=1
+	if web_derives_sink_cmp(rows: keys.as_slice(), a: 0, b: 1)!=-1: return false
+	if web_derives_sink_cmp(rows: keys.as_slice(), a: 1, b: 0)!=1: return false
+	var order: Arena[u32]=arena_new(0)
+	if not order.push(0) or not order.push(1): return false
+	if not web_derives_sift(rows: keys.as_slice(), edit order:, start: 0, end: 2): return false
+	if order.at(0)!=1 or order.at(1)!=0: return false
+	var buf: FixedArray[u8,8]=fixed_new()
+	if web_derives_span(edit dst: buf.as_mut_slice(), pos: 0, text: b"x", span: WebSpan(start: 2, count: 0))!=-3: return false
+	if web_derives_span(edit dst: buf.as_mut_slice(), pos: 0, text: b"x", span: WebSpan(start: 1, count: 1))!=-3: return false
+	if web_derives_span(edit dst: buf.as_mut_slice(), pos: 0, text: b"x", span: WebSpan(start: 1, count: 0))!=0: return false
+	if not web_derives_fold(s: b"AZ", lower: b"az"): return false
+	if web_derives_fold(s: b"@", lower: b"`"): return false
+	if web_derives_fold(s: b"[", lower: b"{"): return false
+	if web_derives_hook(edit buf: buf.as_mut_slice(), size: -1, needle: b"a", replacement: b"b", suffix: false, hook: 0)!=-1: return false
+	if web_derives_hook(edit buf: buf.as_mut_slice(), size: 0, needle: b"a", replacement: b"b", suffix: false, hook: 0)!=-4: return false
+	buf[0]=97
+	buf[1]=97
+	buf[2]=97
+	if web_derives_hook(edit buf: buf.as_mut_slice(), size: 3, needle: b"aa", replacement: b"b", suffix: false, hook: 1)!=2: return false
+	if buf[0]!=98 or buf[1]!=97: return false
+	if web_derives_hook(edit buf: buf.as_mut_slice(), size: 2, needle: b"ba", replacement: b"123456", suffix: true, hook: 2)!=8: return false
+	if web_derives_hook(edit buf: buf.as_mut_slice(), size: 8, needle: b"ba", replacement: b"12", suffix: false, hook: 2)!=8: return false
+	return buf[0]==49 and buf[1]==50 and buf[7]==54

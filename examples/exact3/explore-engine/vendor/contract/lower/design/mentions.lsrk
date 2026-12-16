@@ -1,0 +1,55 @@
+// Token names, then one default and all when values per token. Each
+// selected pair names the token and its profile origin. The two lookups
+// intentionally differ: spelling exempts a default, role identity
+// forbids a reference from any remaining expression.
+fn cl_design_piece(ends: Slice[u32], i: u32) -> ClRange:
+  requires i<ends.len
+  var start: u32=0
+  if i!=0: start=ends[i-1]
+  return ClRange(start:,length: ends[i]-start)
+
+@export_abi
+pub fn cl_theme_profile_mentions(pool: Slice[u8], ends, limits, active: Slice[u32], edit table, edit words, edit rejected: Slice[u32]) -> u32:
+  if active.len%2!=0 or ends.len<limits.len: return CL_NONE
+  var cursor: u32=0
+  for i in 0..<ends.len:
+    if ends[i]<cursor or ends[i]>pool.len: return CL_NONE
+    if not cl_text(pool.tail(cursor).take(ends[i]-cursor)): return CL_NONE
+    cursor=ends[i]
+  if cursor!=pool.len: return CL_NONE
+  table.fill(0,table.len,0)
+  for i in 0..<active.len/2:
+    let item=ClProfiled(name: active[2*i],value: active[2*i+1])
+    if item.name>=limits.len or item.value>=limits.len: return CL_NONE
+    let r=cl_design_piece(ends:,i: item.name)
+    let tag=cl_design_tag(pool:,r:,mode: 1)
+    if cl_design_item(pool:,r:,tag:,next: i,edit table:)==CL_NONE: return CL_NONE
+    if cl_design_item(pool:,r:,tag: 6,next: i,edit table:)==CL_NONE: return CL_NONE
+  var count: u32=0
+  cursor=limits.len
+  for i in 0..<limits.len:
+    let end=limits[i]
+    if end<=cursor or end>ends.len: return CL_NONE
+    let name=cl_design_piece(ends:,i:)
+    let k=cl_design_bucket(pool:,r: name,tag: 6,table:)
+    if k!=CL_NONE and table[k]!=0: cursor+=1
+    var found=false
+    for j in cursor..<end:
+      let r=cl_design_piece(ends:,i: j)
+      let n=cl_theme_scan_words(text: pool.tail(r.start).take(r.length),edit ranges: words)
+      if n==CL_NONE: return CL_NONE
+      for w in 0..<n:
+        let word=ClRange(start: r.start+words[2*w],length: words[2*w+1])
+        let tag=cl_design_tag(pool:,r: word,mode: 1)
+        let p=cl_design_bucket(pool:,r: word,tag:,table:)
+        if p!=CL_NONE and table[p]!=0:
+          found=true
+          break
+      if found: break
+    if found:
+      if count>=rejected.len: return CL_NONE
+      rejected[count]=i
+      count+=1
+    cursor=end
+  if cursor!=ends.len: return CL_NONE
+  return count

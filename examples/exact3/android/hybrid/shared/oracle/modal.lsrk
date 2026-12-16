@@ -1,0 +1,58 @@
+@export_abi
+pub fn test_ah_modal_stack() -> bool:
+	facets fuel
+	var st: FixedArray[u32,1]=fixed_new()
+	var bank: FixedArray[u32,6]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	rows[0]=8
+	rows[1]=7
+	rows[2]=0
+	rows[3]=3
+	rows[4]=0xffffffff
+	rows[5]=12
+	if ah_modal_publish(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),draft:rows.as_slice(),retired:0)!=6: return false
+	if st[0]!=3 or ah_modal_view(count:st[0],space:6)!=6: return false
+	for i in 0..<6:
+		if rows[i]!=bank[i]: return false
+	rows[0]=0
+	rows[1]=31
+	if ah_modal_publish(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),draft:rows.as_slice(),retired:0)!=0xffffffffffffffff: return false
+	if st[0]!=3 or bank[0]!=8 or bank[1]!=7: return false
+	if ah_modal_publish(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),draft:rows.as_slice(),retired:4)!=2: return false
+	if st[0]!=1 or bank[0]!=0 or bank[1]!=31: return false
+	if ah_modal_publish(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),draft:rows.as_slice(),retired:6)!=0: return false
+	return st[0]==0 and ah_modal_view(count:0,space:0)==0
+
+@export_abi
+pub fn test_ah_modal_refusals() -> bool:
+	facets fuel
+	var st: FixedArray[u32,1]=fixed_new()
+	var bank: FixedArray[u32,2]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	var odd: FixedArray[u32,3]=fixed_new()
+	st[0]=1
+	bank[0]=11
+	rows[0]=77
+	if ah_modal_publish(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),draft:rows.as_slice(),retired:0)!=0x400000000: return false
+	if ah_modal_publish(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),draft:rows.as_slice(),retired:6)!=0xffffffffffffffff: return false
+	if ah_modal_publish(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),draft:rows.as_slice(),retired:3)!=0xffffffffffffffff: return false
+	if ah_modal_publish(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),draft:odd.as_slice(),retired:2)!=0xffffffffffffffff: return false
+	if st[0]!=1 or bank[0]!=11: return false
+	st[0]=2
+	if ah_modal_publish(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),draft:rows.as_slice(),retired:4)!=0xffffffffffffffff: return false
+	st[0]=3
+	if ah_modal_publish(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),draft:rows.as_slice(),retired:4)!=0xffffffffffffffff: return false
+	return ah_modal_view(count:2,space:3)==0xffffffff
+
+@export_abi
+pub fn test_ah_modal_ranks() -> bool:
+	facets fuel
+	var bank: FixedArray[u32,4]=fixed_new()
+	bank[0]=4
+	bank[1]=5
+	bank[2]=6
+	bank[3]=7
+	if ah_modal_rank(count:2,bank:bank.as_slice(),id:6)!=2: return false
+	if ah_modal_rank(count:2,bank:bank.as_slice(),id:5)!=0: return false
+	if ah_modal_rank(count:3,bank:bank.as_slice(),id:4)!=0: return false
+	return ah_modal_rank(count:4,bank:bank.as_slice(),id:4)==0

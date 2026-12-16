@@ -1,0 +1,133 @@
+// 1 file, 2 board, 3 operate. Reject unsupported methods before paths.
+@export_abi
+pub fn ss_route(method,path:Slice[u8]) -> u32:
+	let post=method.len==4 and method.eq_at(0,b"POST")
+	if not post and (method.len!=3 or not method.eq_at(0,b"GET")): return 405
+	if path.len==0 or path[0]!=47: return 400
+	if post: return 3
+	if path.len>=6 and path.eq_at(0,b"/board") and (path.len==6 or path[6]==47): return 2
+	return 1
+
+// Rust u8::from_str_radix accepts a leading +. Malformed escapes
+// otherwise keep their percent sign and consume only that byte.
+@export_abi
+pub fn ss_decode(text:Slice[u8],edit tmp:Slice[u8],edit dst:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tmp.len<text.len: return SS_BAD
+	var n:u32=0
+	var i:u32=0
+	while i<text.len:
+		var c=text[i]
+		if c==37 and text.len-i>=3:
+			var a=base_nibble(as_u32(text[i+1]))
+			if text[i+1]==43: a=0
+			let b=base_nibble(as_u32(text[i+2]))
+			if a<16 and b<16:
+				c=as_u8(a*16+b)
+				i+=2
+		tmp[n]=c
+		n+=1
+		i+=1
+	let raw=tmp.take(n)
+	var pos:u32=0
+	i=0
+	// One iteration consumes at least one byte. Keep that bound explicit
+	// even on the incomplete tail where the scalar width is zero.
+	for step in 0..<n:
+		if i>=n: break
+		let scalar=base_scalar(s:raw,at:i)
+		let end=as_u32(scalar>>32)
+		if as_u32(scalar)==SS_BAD:
+			pos=ss_put(edit dst:,pos:,s:b"\xef\xbf\xbd")
+			if end==0: break
+			i+=end
+		else:
+			pos=ss_put(edit dst:,pos:,s:raw.tail(i).take(end-i))
+			i=end
+	return pos
+
+// Board JSON is a compact serialization with schema-defined ASCII keys.
+// JSON Pointer unescaping happens once per component, before lookup.
+@export_abi
+pub fn ss_pointer(doc,pointer:Slice[u8],edit key:Slice[u8],edit span:Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if span.len<2 or key.len<pointer.len or not st_valid(doc): return false
+	var p=base_space(s:doc,start:0)
+	var i:u32=0
+	while i<pointer.len:
+		if pointer[i]!=47: return false
+		i+=1
+		var n:u32=0
+		while i<pointer.len and pointer[i]!=47:
+			var c=pointer[i]
+			i+=1
+			if c==126 and i<pointer.len and (pointer[i]==48 or pointer[i]==49):
+				if pointer[i]==49: c=47
+				i+=1
+			key[n]=c
+			n+=1
+		if doc[p]==123:
+			p=st_find(s:doc,start:p,key:key.take(n))
+			if p<2: return false
+		else if doc[p]==91:
+			if n==0 or key[0]==43 or (n>1 and key[0]==48): return false
+			var idx:FixedArray[u64,1]=fixed_new()
+			if base_integer(s:key.take(n),is_signed:false,edit dst:idx.as_mut_slice())!=0: return false
+			p=base_space(s:doc,start:p+1)
+			var j:u64=0
+			while j<idx[0]:
+				if p>=doc.len or doc[p]==93: return false
+				p=base_space(s:doc,start:st_end(s:doc,start:p))
+				if p>=doc.len or doc[p]!=44: return false
+				p=base_space(s:doc,start:p+1)
+				j+=1
+			if p>=doc.len or doc[p]==93: return false
+		else:
+			return false
+	span[0]=p
+	span[1]=st_end(s:doc,start:p)
+	return true
+
+// Publish the length of the operation document, or SS_BAD on refusal.
+// The API codec owns schema checks. The server owns envelope construction.
+@export_abi
+pub fn ss_op(path,body:Slice[u8],edit tmp:Slice[u8],edit decoded:Slice[u8],edit dst:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if path.len==0 or path[0]!=47: return SS_BAD
+	let rest=path.tail(1)
+	let end=ss_find(s:rest,c:47)
+	let payload=body.len>0 or end<rest.len
+	var n:u32=0
+	if payload: n=ss_put(edit dst:,pos:0,s:b"{")
+	if n==SS_BAD: return SS_BAD
+	let q=base_quote(s:rest.take(end),edit dst:dst.tail_mut(n))
+	if q<0: return SS_BAD
+	n+=as_u32(q)
+	if not payload: return n
+	n=ss_put(edit dst:,pos:n,s:b":")
+	if n==SS_BAD: return SS_BAD
+	if body.len>0:
+		n=ss_put(edit dst:,pos:n,s:body)
+	else:
+		let count=ss_decode(text:rest.tail(end+1),edit tmp:,edit dst:decoded)
+		if count==SS_BAD: return SS_BAD
+		let v=base_quote(s:decoded.take(count),edit dst:dst.tail_mut(n))
+		if v<0: return SS_BAD
+		n+=as_u32(v)
+	return ss_put(edit dst:,pos:n,s:b"}")
+
+@export_abi
+pub fn ss_schema(s:Slice[u8],edit dst:Slice[u8]) -> i64:
+	facets no_gc, fuel
+	return st_codec(root:st_op,s:,edit dst:)
+
+@export_abi
+pub fn ss_outcome(ok:bool,payload:Slice[u8],edit dst:Slice[u8]) -> u32:
+	var n:u32=0
+	if ok:
+		n=ss_put(edit dst:,pos:0,s:b"{\x22accepted\x22:true,\x22refused\x22:null,\x22said\x22:")
+	else:
+		n=ss_put(edit dst:,pos:0,s:b"{\x22accepted\x22:false,\x22refused\x22:")
+	n=ss_put(edit dst:,pos:n,s:payload)
+	if not ok: n=ss_put(edit dst:,pos:n,s:b",\x22said\x22:null")
+	return ss_put(edit dst:,pos:n,s:b"}")

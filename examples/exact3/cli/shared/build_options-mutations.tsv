@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/build_options.lsrk	18	1	<=	<	refused	2	requires platform<=4
+shared/build_options.lsrk	19	1	>=	>	refused	3	requires flags.len>=10
+shared/build_options.lsrk	20	1	!=	==	refused	3	return XcliBuildOptions(platform:,profile: flags[1]!=0,release: flags[2]!=0,dmg: flags[3]!=0,identity: flags[4]!=0,notary: flags[5]!=0,export_pack: flags[6]!=0,plan: flags[7]!=0,destination: flags[8]!=0,phase: flags[9],first: 0,length: 0)
+shared/build_options.lsrk	20	1	!=	==	refused	3	return XcliBuildOptions(platform:,profile: flags[1]!=0,release: flags[2]!=0,dmg: flags[3]!=0,identity: flags[4]!=0,notary: flags[5]!=0,export_pack: flags[6]!=0,plan: flags[7]!=0,destination: flags[8]!=0,phase: flags[9],first: 0,length: 0)
+shared/build_options.lsrk	20	1	!=	==	refused	3	return XcliBuildOptions(platform:,profile: flags[1]!=0,release: flags[2]!=0,dmg: flags[3]!=0,identity: flags[4]!=0,notary: flags[5]!=0,export_pack: flags[6]!=0,plan: flags[7]!=0,destination: flags[8]!=0,phase: flags[9],first: 0,length: 0)
+shared/build_options.lsrk	20	1	!=	==	refused	2	return XcliBuildOptions(platform:,profile: flags[1]!=0,release: flags[2]!=0,dmg: flags[3]!=0,identity: flags[4]!=0,notary: flags[5]!=0,export_pack: flags[6]!=0,plan: flags[7]!=0,destination: flags[8]!=0,phase: flags[9],first: 0,length: 0)
+shared/build_options.lsrk	20	1	!=	==	refused	2	return XcliBuildOptions(platform:,profile: flags[1]!=0,release: flags[2]!=0,dmg: flags[3]!=0,identity: flags[4]!=0,notary: flags[5]!=0,export_pack: flags[6]!=0,plan: flags[7]!=0,destination: flags[8]!=0,phase: flags[9],first: 0,length: 0)
+shared/build_options.lsrk	20	1	!=	==	refused	2	return XcliBuildOptions(platform:,profile: flags[1]!=0,release: flags[2]!=0,dmg: flags[3]!=0,identity: flags[4]!=0,notary: flags[5]!=0,export_pack: flags[6]!=0,plan: flags[7]!=0,destination: flags[8]!=0,phase: flags[9],first: 0,length: 0)
+shared/build_options.lsrk	25	1	or	and	refused	3	return o.platform==3 or not (o.dmg or o.identity or o.notary or o.export_pack)
+shared/build_options.lsrk	25	1	or	and	refused	2	return o.platform==3 or not (o.dmg or o.identity or o.notary or o.export_pack)
+shared/build_options.lsrk	25	1	or	and	refused	3	return o.platform==3 or not (o.dmg or o.identity or o.notary or o.export_pack)
+shared/build_options.lsrk	25	1	==	!=	refused	3	return o.platform==3 or not (o.dmg or o.identity or o.notary or o.export_pack)
+shared/build_options.lsrk	25	1	or	and	refused	2	return o.platform==3 or not (o.dmg or o.identity or o.notary or o.export_pack)
+shared/build_options.lsrk	25	1	not	(removed)	refused	2	return o.platform==3 or not (o.dmg or o.identity or o.notary or o.export_pack)
+shared/build_options.lsrk	28	1	==	!=	refused	3	requires o.platform==3
+shared/build_options.lsrk	29	1	first>original.len or length>original.len-first	true	refused	3	if first>original.len or length>original.len-first: return false
+shared/build_options.lsrk	29	1	>	>=	refused	3	if first>original.len or length>original.len-first: return false
+shared/build_options.lsrk	29	1	or	and	refused	3	if first>original.len or length>original.len-first: return false
+shared/build_options.lsrk	29	1	first>original.len or length>original.len-first	false	refused	2	if first>original.len or length>original.len-first: return false
+shared/build_options.lsrk	29	1	>	>=	refused	2	if first>original.len or length>original.len-first: return false
+shared/build_options.lsrk	32	1	true	false	refused	3	return true
+shared/build_options.lsrk	35	1	==	!=	refused	3	if o.phase==0: return true
+shared/build_options.lsrk	35	1	o.phase==0	false	refused	2	if o.phase==0: return true
+shared/build_options.lsrk	35	1	true	false	refused	2	if o.phase==0: return true
+shared/build_options.lsrk	35	1	o.phase==0	true	refused	2	if o.phase==0: return true
+shared/build_options.lsrk	36	1	o.platform==2	false	refused	3	if o.platform==2: return o.phase<=2 or (o.phase==3 and not o.plan)
+shared/build_options.lsrk	36	1	not	(removed)	refused	4	if o.platform==2: return o.phase<=2 or (o.phase==3 and not o.plan)
+shared/build_options.lsrk	36	1	<=	<	refused	4	if o.platform==2: return o.phase<=2 or (o.phase==3 and not o.plan)
+shared/build_options.lsrk	36	1	o.platform==2	true	refused	2	if o.platform==2: return o.phase<=2 or (o.phase==3 and not o.plan)
+shared/build_options.lsrk	36	1	and	or	refused	3	if o.platform==2: return o.phase<=2 or (o.phase==3 and not o.plan)
+shared/build_options.lsrk	36	1	==	!=	refused	2	if o.platform==2: return o.phase<=2 or (o.phase==3 and not o.plan)
+shared/build_options.lsrk	36	1	or	and	refused	2	if o.platform==2: return o.phase<=2 or (o.phase==3 and not o.plan)
+shared/build_options.lsrk	37	1	==	!=	refused	3	return o.platform==0 and not o.plan and o.phase>=4 and o.phase<=7
+shared/build_options.lsrk	37	1	and	or	refused	2	return o.platform==0 and not o.plan and o.phase>=4 and o.phase<=7
+shared/build_options.lsrk	37	1	>=	>	refused	3	return o.platform==0 and not o.plan and o.phase>=4 and o.phase<=7
+shared/build_options.lsrk	37	1	and	or	refused	2	return o.platform==0 and not o.plan and o.phase>=4 and o.phase<=7
+shared/build_options.lsrk	37	1	not	(removed)	refused	3	return o.platform==0 and not o.plan and o.phase>=4 and o.phase<=7
+shared/build_options.lsrk	37	1	and	or	refused	2	return o.platform==0 and not o.plan and o.phase>=4 and o.phase<=7
+shared/build_options.lsrk	40	1	o.release	false	refused	3	if o.release: return 1
+shared/build_options.lsrk	40	1	o.release	true	refused	2	if o.release: return 1

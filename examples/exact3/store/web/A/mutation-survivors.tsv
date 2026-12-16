@@ -1,0 +1,3 @@
+file	line	was	became	reason
+layout.lsrk	21	<	<=	sw_held has already returned true on equality at line 20. Both branches therefore compare unequal numbers.
+layout.lsrk	34	>	>=	When end equals 4092 the extra assignment writes its existing value. The bound and every later read are identical.

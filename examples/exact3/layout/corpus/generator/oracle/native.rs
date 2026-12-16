@@ -2,12 +2,29 @@ mod k {
     include!(concat!(env!("LC_LIB"), "/generator.rs"));
 }
 fn main() {
+    if let Some(mode) = std::env::args().nth(1) {
+        if mode.starts_with("variety-") {
+            let corpus = ranges::CORPORA[1];
+            let set = ranges::Set::Development;
+            assert_eq!(
+                adapter::variety(corpus, set),
+                generate::variety(corpus, set),
+                "variety bypass"
+            );
+            return;
+        }
+        if mode == "labels-skip" {
+            check_labels(6000);
+            return;
+        }
+    }
     let mut counts = [0; 19];
     let mut w = vec![0; 16];
     let mut dst = vec![];
     let mut expected = vec![];
     let mut labels = 0;
     for seed in 0..19000u64 {
+        check_labels(seed);
         let family = generate::Family::for_seed(seed);
         assert_eq!(k::lc_generate_family(seed), Ok(family as u32));
         assert_eq!(
@@ -68,11 +85,29 @@ fn main() {
     );
 }
 
+fn check_labels(seed: u64) {
+    let family = generate::Family::for_seed(seed);
+    assert_eq!(adapter::family(seed), family, "family bypass");
+    assert_eq!(
+        adapter::family_text(family),
+        family.to_string(),
+        "label bypass"
+    );
+    assert_eq!(adapter::refusal(family), family.refusal());
+    assert_eq!(adapter::strata(family), family.strata());
+    assert_eq!(adapter::stratum(seed), generate::stratum(seed));
+}
+
 fn varieties() -> usize {
     let mut comparisons = 0;
     for &corpus in ranges::CORPORA {
         for set in ranges::Set::BOTH {
             let expected = generate::variety(corpus, set);
+            assert_eq!(
+                adapter::variety(corpus, set),
+                expected,
+                "variety {corpus:?} {set:?}"
+            );
             let mut keys: [Vec<u8>; 3] = Default::default();
             let mut ends: [Vec<u32>; 3] = Default::default();
             for seed in corpus.seeds(set) {

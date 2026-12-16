@@ -1,0 +1,4 @@
+gpu/manifest 9821df61c1cfa01514282e5f99763c12bd343ff8
+Production files through metal, in the owner order. The base text
+dependency uses layout/api/text's unchanged snapshot 007 copy.
+Used in the isolated Metal projection test, outside layout production.

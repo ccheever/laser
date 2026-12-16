@@ -1,0 +1,7 @@
+// The seeded predicate consumes its own incorrect argument list.
+// There is no production replay call on this path.
+fn gr_integer_row(arguments: u32) -> bool:
+	return arguments==0
+
+pub fn test_seeded_row() -> bool:
+	return not gr_integer_row(1)

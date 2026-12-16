@@ -1,0 +1,80 @@
+// The session lends backing memory and an opaque typed root per slot.
+// K owns the sorted window [first, end) and the permutation of roots.
+// A popped row outside the window holds a reusable slot, never a live Rc.
+pub record GcContentQueued:
+	tick: u64
+	id: u64
+	digest: u64
+	slot: u32
+	root: u32
+
+pub record GcContentWindow:
+	first: u32
+	end: u32
+
+// Recycle a free prefix slot before growing the tail. A full window
+// asks the host for space before changing a single row. Equal ticks keep
+// their enqueue order. Both paths move metadata only.
+@export_abi
+pub fn gc_content_offer(edit q: GcContentWindow, edit rows: Slice[GcContentQueued], tick, id, digest: u64, slot: u32) -> u32:
+	requires q.first<=q.end and q.end<=rows.len
+	facets fuel
+	var i=q.end
+	var root=i
+	if q.first>0:
+		i=q.first-1
+		root=rows[i].root
+		q.first=i
+		while i+1<q.end:
+			if rows[i+1].tick>tick: break
+			rows[i]=rows[i+1]
+			i=i+1
+	else:
+		if i==rows.len: return 0xffffffff
+		q.end=i+1
+		while i>q.first:
+			if rows[i-1].tick<=tick: break
+			rows[i]=rows[i-1]
+			i=i-1
+	rows[i]=GcContentQueued(tick:, id:, digest:, slot:, root:)
+	return root
+
+// Return the latest matching queued edit. A load also lends the initial
+// supplied roots. The index and source together select one typed loan.
+pub record GcContentLoan:
+	kind: u32
+	root: u32
+	slot: u32
+	digest: u64
+
+fn gc_content_no_loan() -> GcContentLoan:
+	return GcContentLoan(kind: 0, root: 0, slot: 0, digest: 0)
+
+fn gc_content_loan(row: GcContentQueued, kind: u32) -> GcContentLoan:
+	return GcContentLoan(kind:, root: row.root, slot: row.slot, digest: row.digest)
+
+@export_abi
+pub fn gc_content_latest(q: GcContentWindow, rows, initial: Slice[GcContentQueued], id, digest: u64, duplicate: bool) -> GcContentLoan:
+	requires q.first<=q.end and q.end<=rows.len
+	facets fuel
+	if duplicate: return gc_content_no_loan()
+	var i=q.end
+	while i>q.first:
+		i=i-1
+		let r=rows[i]
+		if r.id==id and r.digest==digest: return gc_content_loan(row: r, kind: 1)
+	for j in 0..<initial.len:
+		let seed=initial[j]
+		if seed.id==id and seed.digest==digest: return gc_content_loan(row: seed, kind: 2)
+	return gc_content_no_loan()
+
+// The caller commits this cursor with the root transfer. A miss does
+// not force a copy of a shared session or touch a typed resource.
+@export_abi
+pub fn gc_content_take_due(edit q: GcContentWindow, rows: Slice[GcContentQueued], tick: u64) -> GcContentLoan:
+	requires q.first<=q.end and q.end<=rows.len
+	if q.first==q.end: return gc_content_no_loan()
+	let r=rows[q.first]
+	if r.tick>tick: return gc_content_no_loan()
+	q.first=q.first+1
+	return gc_content_loan(row: r, kind: 1)

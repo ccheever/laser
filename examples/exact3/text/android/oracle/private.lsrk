@@ -1,0 +1,166 @@
+// Exercise the exact counts immediately before and at whole-cache
+// eviction without quadratic searches through 6,144 distinct keys.
+fn ta_limit(kind, limit: u32) -> bool:
+	facets fuel
+	var cache: Arena[u32]=arena_new(0)
+	var run: Arena[u32]=arena_new(0)
+	var v: FixedArray[u32, 10]=fixed_new()
+	if not run.push(0) or not run.push(1) or not run.push(2): return false
+	for i in 0..<limit:
+		v[1]=i
+		if not ta_save(edit cache:, v: v.as_slice(), key: b"ab", glyphs: run, kind:): return false
+	if cache[0]!=limit: return false
+	v[1]=limit
+	if not ta_save(edit cache:, v: v.as_slice(), key: b"ab", glyphs: run, kind:): return false
+	return cache[0]==1 and cache[2]==limit
+
+fn ta_protocol() -> bool:
+	facets fuel
+	var a: TaSession=TaSession()
+	var b: TaSession=TaSession()
+	var dst: FixedArray[u32, 64]=fixed_new()
+	var v: FixedArray[u32, 10]=fixed_new()
+	if a.step(v: v.as_slice(), text: b"", keys: b"")!=1: return false
+	if a.read(edit dst: dst.as_mut_slice()): return false
+	let n=a.catalogue()
+	if n!=16: return false
+	if not a.read(edit dst: dst.as_mut_slice().take_mut(n)): return false
+	if b.attach(data: dst.as_slice().take(1)) or b.attach(data: dst.as_slice().take(n-1)): return false
+	if not b.attach(data: dst.as_slice().take(n)): return false
+	if b.catalogue()!=n: return false
+	v[0]=11
+	if a.step(v: v.as_slice(), text: b"", keys: b"")!=0: return false
+	v[0]=16
+	if a.step(v: v.as_slice(), text: b"\xff", keys: b"")!=0: return false
+	if a.step(v: v.as_slice(), text: b"a", keys: b"")!=1: return false
+	v[0]=9
+	if a.step(v: v.as_slice(), text: b"", keys: b"")!=0: return false
+	v[0]=17
+	if a.step(v: v.as_slice(), text: b"a", keys: b"")!=1: return false
+	return true
+
+pub fn test_ta_eviction() -> bool:
+	return ta_limit(kind: 1, limit: 2048) and ta_limit(kind: 2, limit: 4096)
+pub fn test_ta_protocol() -> bool:
+	return ta_protocol()
+
+fn ta_font_limits() -> bool:
+	facets fuel
+	var names: Arena[u32]=arena_new(0)
+	var langs: Arena[u32]=arena_new(0)
+	var stacks: Arena[u32]=arena_new(0)
+	var key: Arena[u8]=arena_new(1)
+	if ta_weight(edit key:, weight: 12): return false
+	if not ta_init(edit faces: names, edit langs:): return false
+	var lengths: FixedArray[u32, 1]=fixed_new()
+	lengths[0]=3
+	if ta_register(edit stacks:, id: 8, lengths: lengths.as_slice(), text: b"ab"): return false
+	if ta_register(edit stacks:, id: 8, lengths: lengths.as_slice(), text: b"abcd"): return false
+	if ta_register(edit stacks:, id: 8, lengths: lengths.as_slice(), text: b"ab\xff"): return false
+	if not ta_register(edit stacks:, id: 8, lengths: lengths.as_slice(), text: b"abc"): return false
+	let id=ta_resolve(edit faces: names, stacks:, base: 0xfffc0009, weight: 400)
+	if id!=0: return false
+	var rows: Arena[u32]=arena_new(0)
+	if not ta_names(names:, start: 1, edit reply: rows): return false
+	return rows.len==1 and rows[0]==1
+
+fn ta_cache_limits() -> bool:
+	facets fuel
+	var v: FixedArray[u32, 10]=fixed_new()
+	var run: Arena[u32]=arena_new(0)
+	for i in 0..<8:
+		if not run.push(i): return false
+	var header: Arena[u32]=arena_new(28)
+	var payload: Arena[u32]=arena_new(48)
+	var cache: Arena[u32]=arena_new(0)
+	if ta_save(edit cache: header, v: v.as_slice(), key: b"x", glyphs: run, kind: 1): return false
+	if ta_save(edit cache: payload, v: v.as_slice(), key: b"x", glyphs: run, kind: 1): return false
+	if not ta_save(edit cache:, v: v.as_slice(), key: b"x", glyphs: run, kind: 1): return false
+	var short: Arena[u32]=arena_new(4)
+	if ta_hit(edit cache:, v: v.as_slice(), key: b"x", window: false, edit reply: short): return false
+	var reply: Arena[u32]=arena_new(0)
+	if not ta_hit(edit cache:, v: v.as_slice(), key: b"x", window: false, edit reply:): return false
+	if reply[7]!=0: return false
+	var faces: Arena[u32]=arena_new(0)
+	var stacks: Arena[u32]=arena_new(0)
+	var metrics: Arena[u32]=arena_new(0)
+	if not ta_metrics(edit faces:, stacks:, edit metrics:, v: v.as_slice(), edit reply:): return false
+	if ta_metrics(edit faces:, stacks:, edit metrics:, v: v.as_slice(), edit reply: short): return false
+	return true
+
+fn ta_shape_limits() -> bool:
+	facets fuel
+	var short: Arena[u32]=arena_new(4)
+	var body: Arena[u32]=arena_new(16)
+	var v: FixedArray[u32, 18]=fixed_new()
+	var units: Arena[u32]=arena_new(0)
+	if ta_glyphs(v: v.as_slice(), offset: 6, face: 0, origin: 0, rtl: false, units:, edit reply: short): return false
+	if ta_glyphs(v: v.as_slice(), offset: 6, face: 0, origin: 0, rtl: false, units:, edit reply: body): return false
+	var faces: Arena[u32]=arena_new(0)
+	var stacks: Arena[u32]=arena_new(0)
+	var langs: Arena[u32]=arena_new(0)
+	if not ta_init(edit faces:, edit langs:): return false
+	var windows: Arena[u32]=arena_new(0)
+	if ta_fallback(edit faces:, stacks:, units:, edit windows:, v: v.as_slice(), text: b"x", keys: b"", edit reply: short): return false
+	var reply: Arena[u32]=arena_new(0)
+	if ta_fallback(edit faces:, stacks:, units:, edit windows:, v: v.as_slice(), text: b"\xff", keys: b"", edit reply:): return false
+	return true
+
+pub fn test_ta_font_limits() -> bool:
+	return ta_font_limits()
+pub fn test_ta_cache_limits() -> bool:
+	return ta_cache_limits()
+pub fn test_ta_shape_limits() -> bool:
+	return ta_shape_limits()
+
+fn ta_private_text() -> bool:
+	facets fuel
+	if not ta_split(prev: TT_GCB_L, current: TT_GCB_T, indic: TT_INCB_None, linker: false, zwj: false, pict: false, odd: false): return false
+	for j in 0..<14:
+		let hangul=j==3 or j==11 or j==5 or j==6
+		if hangul and ta_split(prev: TT_GCB_L, current: j, indic: TT_INCB_None, linker: false, zwj: false, pict: false, odd: false): return false
+	var snap: Arena[u32]=arena_new(0)
+	if not ta_graphemes(text: b"\xe2\x80\x8d\xf0\x9f\x9a\x80", edit snap:): return false
+	if snap[3]!=3: return false
+	var langs: Arena[u32]=arena_new(0)
+	var v: FixedArray[u32, 4]=fixed_new()
+	v[0]=17
+	v[2]=1
+	var short: Arena[u32]=arena_new(4)
+	var end: Arena[u32]=arena_new(100)
+	if ta_words(langs:, text: b"a", v: v.as_slice(), edit reply: short): return false
+	if ta_words(langs:, text: b"a", v: v.as_slice(), edit reply: end): return false
+	var reply: Arena[u32]=arena_new(0)
+	return not ta_limited_words(langs:, text: b"ab", v: v.as_slice(), edit reply:)
+
+fn ta_transfers() -> bool:
+	facets fuel
+	var a: TaSession=TaSession()
+	var b: TaSession=TaSession()
+	var small: TaShort=TaShort()
+	var dst: FixedArray[u32, 64]=fixed_new()
+	var v: FixedArray[u32, 12]=fixed_new()
+	if not a.fill(text: b"abc") or a.offset(which: 0, index: 0)!=3: return false
+	v[0]=13
+	if a.step(v: v.as_slice(), text: b"a", keys: b"")!=0: return false
+	v[0]=18
+	if small.step(v: v.as_slice(), text: b"", keys: b"")!=0: return false
+	v[0]=3
+	v[1]=8
+	v[2]=3
+	if a.step(v: v.as_slice().take(3), text: b"abc", keys: b"")!=1: return false
+	let n=a.catalogue()
+	if n!=22 or not a.read(edit dst: dst.as_mut_slice().take_mut(n)): return false
+	if not b.attach(data: dst.as_slice().take(n)): return false
+	if b.catalogue()!=n: return false
+	var tiny: TaLimited=TaLimited()
+	if tiny.attach(data: dst.as_slice().take(n)): return false
+	dst[1]=1
+	if tiny.attach(data: dst.as_slice().take(n)): return false
+	dst[0]=99
+	return not b.attach(data: dst.as_slice().take(n))
+
+pub fn test_ta_transfers() -> bool:
+	return ta_transfers()
+pub fn test_ta_private_text() -> bool:
+	return ta_private_text()

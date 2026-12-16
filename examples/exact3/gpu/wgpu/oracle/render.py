@@ -32,7 +32,7 @@ def render(gpu,run,cargo,scratch,laser,record):
     dest=Path('oracle/render.txt')
     if record: dest.write_text('\n'.join(rows)+'\n')
     assert rows==dest.read_text().splitlines()
-    parts=['vendor/base/006/checksum','vendor/base/006/radix','schema','types','lifecycle','pacing',
+    parts=['vendor/base/007/checksum','vendor/base/007/radix','schema','types','lifecycle','pacing',
            'shader','wire','table','commands','bindings','compute','render','errors','validate','recorder','view']
     program='\n'.join((Path('vendor/device')/(name+'.lsrk')).read_text() for name in parts)
     program+='\n'+Path('oracle/render.lsrk').read_text()
@@ -40,8 +40,8 @@ def render(gpu,run,cargo,scratch,laser,record):
         program+=f'\npub fn test_wg_render_{i}() -> bool:\n\treturn {row}\n'
     dest=scratch/'render.lsrk'
     dest.write_text(program)
-    out=run(laser,'test',dest)
-    assert f'{len(rows)}/{len(rows)} passed' in out
+    from test_report import test_file
+    assert test_file(run,laser,dest)==len(rows)
     dest.write_text(program.replace('pub fn test_wg_', '@export_abi\npub fn test_wg_'))
     run(laser,'build',dest,'--release','--lean','--target=wasm32','-o',scratch/'render.wasm')
     run('node','oracle/wasm.js',scratch/'render.wasm',str(len(rows)))

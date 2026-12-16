@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+companion.lsrk	6	1	false	true	refused	10	if result.len!=4 or tag>3: return false
+companion.lsrk	6	1	or	and	refused	1	if result.len!=4 or tag>3: return false
+companion.lsrk	6	1	!=	==	refused	4	if result.len!=4 or tag>3: return false
+companion.lsrk	6	1	>	>=	refused	1	if result.len!=4 or tag>3: return false
+companion.lsrk	7	1	tag==2 and a>255	false	refused	7	if tag==2 and a>255: return false
+companion.lsrk	7	1	and	or	refused	2	if tag==2 and a>255: return false
+companion.lsrk	7	1	false	true	refused	3	if tag==2 and a>255: return false
+companion.lsrk	7	1	tag==2 and a>255	true	refused	5	if tag==2 and a>255: return false
+companion.lsrk	12	1	tag==0	false	refused	4	if tag==0: return true
+companion.lsrk	13	1	==	!=	refused	5	if tag==2:
+companion.lsrk	13	1	tag==2	true	refused	2	if tag==2:
+companion.lsrk	15	1	==	!=	refused	1	if kind==2: return true
+companion.lsrk	15	1	kind==2	true	refused	6	if kind==2: return true
+companion.lsrk	15	1	kind==2	false	refused	1	if kind==2: return true
+companion.lsrk	17	1	and	or	refused	3	if tag==3 and not layout: return true
+companion.lsrk	17	1	==	!=	refused	6	if tag==3 and not layout: return true
+companion.lsrk	17	1	true	false	refused	2	if tag==3 and not layout: return true
+companion.lsrk	17	1	tag==3 and not layout	true	refused	1	if tag==3 and not layout: return true
+companion.lsrk	18	1	==	!=	refused	2	if tag==1 or paired:
+companion.lsrk	18	1	or	and	refused	7	if tag==1 or paired:
+companion.lsrk	18	1	tag==1 or paired	true	refused	4	if tag==1 or paired:
+companion.lsrk	21	1	colour	true	refused	1	else if colour:
+companion.lsrk	21	1	colour	false	refused	1	else if colour:
+companion.lsrk	25	1	true	false	refused	3	return true
+companion.lsrk	32	1	or	and	refused	2	return not active or not retained or (site and equal)
+companion.lsrk	32	1	not	(removed)	refused	1	return not active or not retained or (site and equal)
+companion.lsrk	40	1	not updated	true	refused	3	if not updated: return 4294967295
+companion.lsrk	42	1	removed[i]!=0	false	refused	4	if removed[i]!=0: return 4294967295
+companion.lsrk	42	1	removed[i]!=0	true	refused	4	if removed[i]!=0: return 4294967295
+companion.lsrk	46	1	flags==0	false	refused	4	if flags==0: continue
+companion.lsrk	47	1	or	and	refused	4	if flags!=2 or n>=keep.len: return 4294967295
+companion.lsrk	47	1	flags!=2 or n>=keep.len	true	refused	5	if flags!=2 or n>=keep.len: return 4294967295
+companion.lsrk	47	1	!=	==	refused	3	if flags!=2 or n>=keep.len: return 4294967295
+companion.lsrk	57	1	or	and	refused	3	if removed!=0 or created!=0: return 1
+companion.lsrk	57	1	!=	==	refused	4	if removed!=0 or created!=0: return 1
+companion.lsrk	57	1	removed!=0 or created!=0	false	refused	3	if removed!=0 or created!=0: return 1
+companion.lsrk	57	1	!=	==	refused	7	if removed!=0 or created!=0: return 1
+companion.lsrk	57	1	removed!=0 or created!=0	true	refused	2	if removed!=0 or created!=0: return 1
+companion.lsrk	58	1	!=	==	refused	1	else if created!=0: return 2
+companion.lsrk	58	1	created!=0	true	refused	3	else if created!=0: return 2

@@ -46,7 +46,8 @@ python3 join.py > "$TMPDIR/analysis.lsrk"
 ```
 
 The order file selects the production authority. Only the test and
-development builds substitute oracle/linked.lsrk. The join removes import directives and selects the single referenced constant from the
+development builds substitute linked.lsrk. The join removes import
+directives and selects the single referenced constant from the
 unchanged seam request source. All other listed declarations join in full.
 
 ## Boundary and ownership
@@ -71,7 +72,7 @@ and supplies backing storage. Generated bindings are build output.
 | page reexports SOURCE, FIELDS, NAVIGATION_TYPES, GPU_TIERS, Page, default, from_bits, bits, in_background, gpu_tier, navigation_type, visibility_state, field | PLAN_PAGE_* constants, PlanPage, plan_page_* and pa_page projections of the caller's word |
 | canvas_performance SOURCE, MAX_BYTES, NUMBERS, STRINGS, validate | PA_CANVAS_* and pa_canvas own the metric vocabulary and first diagnostic |
 | delivery SOURCE, FIELDS, refuse_analysis, production, development_admitted | PA_DELIVERY_*, pa_refuse, pa_production, pa_admitted own metadata parsing |
-| delivery BuildAuthority, PRODUCTION, development_linked, is_development | pa_authority and PA_PRODUCTION, private tag with development constructor only in linked build |
+| delivery BuildAuthority, PRODUCTION, development_linked, is_development | PA_PRODUCTION and pa_authority in both builds, pa_development_linked only in the development link |
 | delivery Delivery, default, field, with_compat | pa_delivery owns default, projection and updated copy including executor and interpreted lists |
 | device Device, DEVICES, DeviceGrant, is_device_line, device_grants, granted, keeps_no_answers, permissions_policy | PA_DEVICES immutable platform columns and rules, pa_device_line, pa_device owns ordered grants, errors, predicates and feature union |
 | rows repeated | pa_repeated owns ancestry cursor |
@@ -88,8 +89,8 @@ and supplies backing storage. Generated bindings are build output.
 ## Call contract
 
 The exported `pa_*` entries take an operation number, a byte loan,
-a mutable output byte loan and mutable u32 scratch. The two scalar
-entries are `pa_background` and `pa_fits`. A returned length publishes
+a mutable output byte loan and mutable u32 scratch. Scalar entries are `pa_background`, `pa_fits`, `pa_authority` and
+the development-only `pa_development_linked`. A returned length publishes
 that many bytes. `PA_FULL` (u32::MAX) discards the candidate and requests
 a fresh loan. The adapter starts at 128 elements per loan and doubles
 both lengths on retry, stopping before either length exceeds u32.
@@ -141,41 +142,62 @@ assembles the pages and still needs memory for the final Vec.
 Rust supplies public types, constant representations, lifetimes, standard
 derived traits, immutable projections and backing allocations. The adapter
 converts the committed output into the requested Rust representation.
-The normal adapter calls K for both BuildAuthority methods at runtime.
-The alternate `--cfg pa_const_authority` adapter preserves the original
-Rust const signatures using a private Rust tag. It is checked against
-stock Rust by `oracle/const.rs`. Both versions restrict the development
-constructor to the test or development feature, and K decides admission.
-The const alternative leaves delivery.rs partial. See [BLOCKERS.md](BLOCKERS.md).
-Fold::FLAT and Preferences::NONE
-are literal Rust representations of the K defaults. The adapter never calls a stock Rust analysis body. The test generator retains the original
-test source, copies declarations with a guard against bodies and links
-exact-plan-kernel-helpers against the replacement rlib. Generated bindings
-and scratch files are excluded from all source counts.
+Fold::FLAT and Preferences::NONE are literal representations of the K
+defaults. The test generator retains the original test source, copies
+declarations with a guard against bodies and links exact-plan-kernel-helpers
+against the replacement library.
 
-The check wraps runtime entries before appending the original tests.
-A thread-local call count advances after a successful ABI return.
+### Const and runtime authority
+
+One adapter supplies both Rust const methods and the runtime interface.
+K defines the development constructor in linked.lsrk. Production omits it.
+Both link modes define pa_authority. K also decides development admission
+when it processes the compatibility receipt.
+
+Stable Rust cannot call native code in a const expression. The adapter
+therefore executes these two K exports as Wasm in both contexts.
+oracle/wasm_exports.py locates the named exports in the actual Laser
+modules and copies the original function bodies byte for byte. It never
+evaluates them. oracle/const_wasm.rs is a small interpreter for leaf
+functions using i32 local reads, literals, equality and a result store.
+It rejects unsupported instructions. The instruction bytes and direct
+Node comparison counts are in evidence.json. There is no stored answer
+table. Rust only converts between the returned tag and the private enum.
+
+oracle/const.rs compares the same calls in const declarations and at
+runtime with stock Rust. The normal runtime path fetches instructions
+through black_box. To check for skipped execution the probe injects Wasm
+unreachable into each body. Calls through the genuine methods must trap.
+A second copy with direct Rust answers must fail this execution check.
+Both configurations run the probe.
+
+### Native entries
+
+The check wraps the other runtime entries before appending the original
+tests. A thread-local call count advances after a successful ABI return.
 Each entry must reach K. In the probe build the first call also injects
 a return of its own correct answer with no ABI call. The same guard must
 reject this bypass and every generated wrapper must be observed.
+The driver checks the path, completion status and individual test outcomes
+in each version 2 Laser test report, including negative tests.
 The release generator runs against both implementations in one process.
 See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the grammars, boundary
 results and remaining limits.
 
 | Scaffolding | Physical lines |
 |---|---:|
-| Rust adapter including shared input codecs | 1,066 |
-| Rust oracle, boundary and dependent drivers, benchmark and Pilot driver | 2,328 |
-| Python check, integration and audit scripts in oracle | 551 |
+| Rust adapter including shared input codecs | 1,064 |
+| Rust oracle and drivers including 55 lines of Wasm execution support | 2,578 |
+| Python check, integration and audit scripts in oracle | 646 |
 | Production join helper | 47 |
-| JavaScript Wasm replay | 27 |
-| K replay, private tests and development link | 302 |
-| Hand-seeded mutation table | 84 |
+| JavaScript Wasm replay and scalar checks | 40 |
+| K replay and private tests | 300 |
+| Hand-seeded mutation table | 85 |
 | Shell driver | 6 |
 
 ## Supplementary audit
 
-`./check.sh` includes the permanent 85 negative tests. The larger
+`./check.sh` includes the permanent 86 negative tests. The larger
 `kmutate` campaign uses a separate Pilot driver linked to the compiler's
 own release libraries. Set `PA_PILOT_RUSTC` to the compiler used to build
 those libraries (Rust 1.93.1 for this run). This compiler builds only the
@@ -196,7 +218,9 @@ for each top-level file, with one job, the default seed and up to 40 faults.
 The command joins the affected suites in the temporary copy and checks
 the committed Rust vectors and private tests. For production delivery,
 development admission and authority must always be false.
-See [counts](oracle/kmutate-counts.tsv), [individual results](oracle/kmutate.tsv)
+The [counts](oracle/kmutate-counts.tsv) record the actual compiler pin
+for each file. Only authority.lsrk and linked.lsrk changed in Update 7.
+See [individual results](oracle/kmutate.tsv)
 and [equivalence arguments](mutation-survivors.tsv). After confirming each
 unchanged suite, the separate [entry check](oracle/reach.tsv) inserts an
 out-of-bounds read into one function at a time in scratch and requires an

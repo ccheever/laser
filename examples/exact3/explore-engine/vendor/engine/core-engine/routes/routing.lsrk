@@ -1,0 +1,143 @@
+// Projection consumes the route provider's visit stream. Keep global
+// order on portable catalogues and group-local order on native tabs.
+fn ce_routes_group(visit: u64) -> u32:
+	if visit>=4294967294: return 4294967295
+	return as_u32(visit)+1
+
+@export_abi
+pub fn ce_routes_entry(native, tab: bool, ordinal, presentation: u32, grouped: bool, root: u64, local, stack: u32, prior: Slice[u32], edit row: Slice[u32]) -> bool:
+	facets fuel
+	if row.len<5 or presentation>3: return false
+	row[0]=ordinal
+	row[1]=presentation
+	if presentation==3: row[1]=1
+	row[2]=0
+	if grouped: row[2]=ce_routes_group(root)
+	row[3]=0
+	row[4]=0
+	if not native: return true
+	if tab:
+		row[3]=stack
+		row[0]=0
+		if stack!=0: row[0]=local
+	if not grouped:
+		if (tab and local>0) or (not tab and ordinal>0): row[4]=1
+	else:
+		for i in 0..<prior.len:
+			if prior[i]==row[2]:
+				row[4]=1
+				break
+	return true
+
+@export_abi
+pub fn ce_routes_placeholder(route: u32) -> u64:
+	return (as_u64(1)<<63)|as_u64(route)
+
+@export_abi
+pub fn ce_routes_pair(group, column, route: u32, inspectors: Slice[u32]) -> bool:
+	facets fuel
+	if group!=0 or column==0 or route==0: return false
+	var lo: u32=0
+	var hi=inspectors.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let key=inspectors[mid]
+		if key==route-1: return true
+		if key<route-1: lo=mid+1
+		else: hi=mid
+	return false
+
+@export_abi
+pub fn ce_routes_keep_inspector(detail, visit, first, last: u64, paired, live: bool) -> bool:
+	return paired and live and detail==first and visit==last
+
+@export_abi
+pub fn ce_attach_inspector(visit, top: u64, node, presented: u32, mounted, attached, same: bool) -> bool:
+	return visit==top and mounted and node==presented and attached!=same
+
+@export_abi
+pub fn ce_routes_place_inspector(visit: u64, attach: bool) -> u64:
+	if attach: return as_u64(3)<<32
+	return as_u64(ce_routes_group(visit))
+
+@export_abi
+pub fn ce_routes_expire(held, opened, live: bool) -> bool:
+	return held and opened and not live
+
+@export_abi
+pub fn ce_routes_detail(live: bool, visit, top: u64) -> bool:
+	return live and visit==top
+
+@export_abi
+pub fn ce_routes_projection(linked, session_route, spelled: bool) -> u32:
+	if not linked or not session_route: return 0
+	if not spelled: return 1
+	return 2
+
+// Name handles are interned together for this reader epoch.
+@export_abi
+pub fn ce_routes_declared(names, tabs, active: Slice[u32]) -> bool:
+	facets fuel
+	if names.len!=tabs.len: return false
+	var explicit=false
+	for i in 0..<tabs.len:
+		if tabs[i]!=0: explicit=true
+	for i in 0..<active.len:
+		var found=false
+		for j in 0..<names.len:
+			if names[j]==active[i] and ((explicit and tabs[j]!=0) or (not explicit and j==0)):
+				found=true
+				break
+		if not found: return false
+	return true
+
+// The two missing levels of RouteLinks::spelled are separate refusals.
+@export_abi
+pub fn ce_session_routes(spelling: u32) -> bool:
+	return spelling==2
+
+@export_abi
+pub fn ce_selected_tab_orders(declared: bool, counts, matches: Slice[u32]) -> u64:
+	facets fuel
+	if not declared or counts.len!=matches.len: return 0
+	var before: u32=0
+	for i in 0..<counts.len:
+		if counts[i]>4294967295-before: return 0
+		let end=before+counts[i]
+		if matches[i]!=0: return (as_u64(before)<<32)|as_u64(end)
+		before=end
+	return 0
+
+fn ce_routes_px(units: i32) -> u32:
+	if units<=0: return 0
+	return as_u32(units)/64
+
+@export_abi
+pub fn ce_routes_geometry(width: i32, cols: u32, separating: bool, split: Slice[u32], edit dst: Slice[u32]) -> u32:
+	return ce_state_geometry(width:, cols:, separating:, split:, edit dst:)
+
+@export_abi
+pub fn ce_routes_regular(width: i32, minimum: u32) -> bool:
+	return ce_routes_px(width)>=minimum
+
+@export_abi
+pub fn ce_routes_crossed(old, next: i32, thresholds: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<thresholds.len:
+		if (ce_routes_px(old)>=thresholds[i])!=(ce_routes_px(next)>=thresholds[i]): return true
+	return false
+
+// Only the first laid-out back outlet fixes direction, even at zero
+// width. A later placeholder is independent of that choice.
+@export_abi
+pub fn ce_routes_outlet(back, layout: bool, x, width: i32, rtl, placeholder: bool, edit geom: Slice[u32]) -> bool:
+	if geom.len<5: return false
+	if placeholder: geom[3]=1
+	if geom[4]==0 and back and layout:
+		if ce_routes_px(width)>0:
+			geom[0]=ce_routes_px(x)
+			geom[1]=ce_routes_px(width)
+		geom[2]=0
+		if rtl: geom[2]=1
+		geom[4]=1
+	return true

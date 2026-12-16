@@ -102,7 +102,18 @@ def reachable(source, root):
 def joined():
     # The frozen base files keep their original import for native builds.
     # Both targets use one join because readers cross record boundaries.
-    src='\n'.join(Path(f).read_text() for f in Path('modules').read_text().split())
+    def source(path):
+        data=Path(path).read_text()
+        # Replay only decodes compact saves. Import the shared result
+        # helpers without the encoder's 16 KiB hash table. The save
+        # reader also needs only the version id from the roll provider.
+        cut={'vendor/core/base/lz.lsrk':'fn gc_lz_hash(',
+             'vendor/core/base/chance.lsrk':'fn gc_roll_utf8('}.get(path)
+        if cut:
+            assert data.count(cut)==1
+            return data.split(cut)[0]
+        return data
+    src='\n'.join(source(f) for f in Path('modules').read_text().split())
     return re.sub(r'(?m)^from "fields.lsrk" import base_Decimal, base_Width$', '', src).replace('pub record ', 'record ')
 
 def main():
@@ -138,25 +149,40 @@ def main():
     suite.write_text(portable)
     evidence['audit']['tests']=scan(suite.read_text())
     evidence['audit']['portable']=scan(portable)
-    result=run(laser,'test',suite)
-    print(result[-800:],flush=True)
-    assert '3-arm parity test' in result and 'Native -O3 == ASan/UBSan == Pilot' in result
-    suite=s/'portable.lsrk'
-    suite.write_text(portable)
-    run(laser,'build',suite,'--target=wasm32','--wasm-shim','oracle/wasm.c','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm')
-    wasm=run('node','oracle/wasm.mjs',s/'suite.wasm')
-    print(wasm)
+    # Collect Rust integration independently of the native test linker.
+    # Both checks must succeed for the full command to pass.
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=1) as worker:
         if "slice" not in sys.argv:
             from adapter.run import integrate
             integration=worker.submit(integrate,s,r,run,evidence,deps)
-        mutations(body,replay,tests,wasm)
-        if "slice" not in sys.argv:
-            integration.result()
-            evidence['rungs'][3]=dict(status='partial', integrated=evidence.pop('integrated'),
-                remaining=['core handles','capsule graph','event labels','recorder lifetime','replay construction and recovery','rollback maps and worlds'],
-                adapter='oracle/adapter/',crate_complete=False)
+        try:
+            wasm_suite=s/'portable.lsrk'
+            wasm_suite.write_text(portable)
+            run(laser,'build',wasm_suite,'--target=wasm32','--wasm-shim','oracle/wasm.c','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm')
+            wasm=run('node','oracle/wasm.mjs',s/'suite.wasm')
+            print(wasm,flush=True)
+            evidence['parity']=parity(suite)
+            print('3-arm parity tests passed', len(evidence['parity']), flush=True)
+            mutations(body,replay,tests,wasm)
+        finally:
+            if "slice" not in sys.argv:
+                integration.result()
+                evidence['rungs'][3]=dict(status='partial', integrated=evidence.pop('integrated'),
+                    remaining=['core handles','capsule graph','event labels','recorder lifetime','replay construction and recovery','rollback maps and worlds'],
+                    adapter='oracle/adapter/',crate_complete=False)
+
+def parity(path, negative=False):
+    report=json.loads(run(laser,'test','--json','--native-timeout-ms','3600000',path,negative=negative))
+    assert report['ok'] == (not negative) and report['entry_errors']==0
+    assert report['arms']==['native-o3','native-asan-ubsan','pilot']
+    entry,=report['entries']
+    assert entry['path']==str(path) and entry['status']=='complete'
+    statuses={t['name']:t['status'] for t in entry['tests']}
+    assert statuses and set(statuses)==set(re.findall(r'pub fn (test_gr_\w+)\(',path.read_text()))
+    assert set(statuses.values()) <= {'passed','failed'}
+    assert ('failed' in statuses.values())==negative
+    return statuses
 
 def mutations(body,replay,tests,wasm):
     killed=[]
@@ -166,9 +192,9 @@ def mutations(body,replay,tests,wasm):
         mutant=s/'mutant.lsrk'
         seeded=reachable(body.replace(old,new)+replay,"gr_check_"+family)
         mutant.write_text(seeded+tests[family])
-        result=run(laser,'test',mutant,negative=True)
-        if 'FAIL test_gr_'+family not in result:
-            raise RuntimeError(result[-1000:])
+        result=parity(mutant,negative=True)
+        assert any(name.startswith('test_gr_'+family+'_') and status=='failed'
+                   for name,status in result.items()), result
         killed.append(line)
         next(item for item in reversed(log) if item['cmd'].endswith('/mutant.lsrk'))['rejected']=line
     evidence['rungs'][2]=dict(vectors=sum(evidence['vectors'].values()),mutants=killed,wasm=wasm.strip(),

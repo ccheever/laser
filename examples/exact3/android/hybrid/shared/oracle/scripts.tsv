@@ -1,0 +1,15 @@
+file	line	class	was	became	result	seconds	source
+shared/scripts.lsrk	6	3	0	1	refused	1	return AhScriptCursor(at:0,retired:0)
+shared/scripts.lsrk	6	3	0	1	refused	1	return AhScriptCursor(at:0,retired:0)
+shared/scripts.lsrk	9	1	<	<=	SURVIVED	1	requires s.at<admitted.len
+shared/scripts.lsrk	10	1	==	!=	refused	1	return admitted[s.at]==0
+shared/scripts.lsrk	10	3	0	1	refused	1	return admitted[s.at]==0
+shared/scripts.lsrk	13	1	<	<=	SURVIVED	2	requires s.at<admitted.len
+shared/scripts.lsrk	14	1	<	<=	SURVIVED	1	requires s.at<ids.len
+shared/scripts.lsrk	15	1	<	<=	SURVIVED	2	requires s.retired<dst.len
+shared/scripts.lsrk	16	1	ah_scripts_find(s:,admitted:)	false	refused	1	if ah_scripts_find(s:,admitted:):
+shared/scripts.lsrk	16	1	ah_scripts_find(s:,admitted:)	true	refused	1	if ah_scripts_find(s:,admitted:):
+shared/scripts.lsrk	18	3	1	0	refused	1	s.retired+=1
+shared/scripts.lsrk	18	3	1	2	refused	1	s.retired+=1
+shared/scripts.lsrk	19	3	1	2	refused	1	s.at+=1
+shared/scripts.lsrk	19	3	1	0	refused	1	s.at+=1

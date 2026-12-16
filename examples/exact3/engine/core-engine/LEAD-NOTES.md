@@ -1,6 +1,6 @@
 # Engine group integration
 
-The frozen types.lsrk has 68 declarations. The 2f0700f0 compiler
+The frozen types.lsrk has 70 record declarations. The 2f0700f0 compiler
 accepts every layout as a parameter and result in a sibling module,
 including builds with explicit native64 and wasm32 targets. Import the
 records directly from a single unchanged copy beside the consumers.
@@ -13,13 +13,51 @@ harness and generated drivers out of the production join. List production
 K paths in join.list if they need an order, dependencies or subdirectories.
 Use one path per line, relative to the group, prerequisites first. Keep
 one copy of the root types.lsrk in the join. The lead supplies those
-types and the paint sources. Top-level K files excluding tests are the
+types. The paint group owns its production sources. Top-level K files excluding tests are the
 default when no list is present. Use group-specific ce_ names.
 
 Put shared type requests in a section named “For the lead” in your
 NOTES.md. Decisions and exact integration failures go below by group.
 
 ## engine
+
+For src/lifecycle.rs import shared/dispatch.lsrk and the original
+CeLifecycle. In with_publisher store ce_life_publisher with scoped
+and dialog support. Replace publisher and dialog routing with
+ce_life_request. Apply ce_life_present only after completion. For
+reply select with ce_life_reply before borrowing the capability. For
+drive retain ce_life_drive and advance using ce_life_advance around
+the existing ce_clock_turn calls. Use ce_life_record in record and
+ce_life_entry in session_records. Keep the opaque API reference until
+the borrow ends. The 554-line row still needs contiguous SessionRecord
+and Turn loans, stamps and a concrete publisher in the selected product.
+
+
+In src/lib.rs build_shell import shared/services.lsrk and construct
+CeEngineServices with the scene, generation, sites, receiver epoch and
+two empty receiver arenas. Leave view and receiver zero on ce_shell_new
+until ce_services_bind. Preserve the same row number through the engine
+lifetime. Use ce_services_get and ce_services_update around publication
+and receiver changes. For RowPairConfig::DEFAULT call ce_register_pairs
+with collect 1. Use ce_request_pairs before ce_collect_core_row_pairs.
+Pass indexed only for action 2, using the existing number and published
+row requests. Register other collectors at numbers above 1. Select the
+DataPath operation with ce_request_data before invoking the owner.
+These changes serve 1,374 lines. Session, projection and work payloads
+still need their owners.
+
+
+For the two KeptStore constructors in src/lib.rs use ce_conditional_new
+from shared/conditional.lsrk with an empty Arena[CeConditional]. Keep
+the map with the selected image until release. This supplies the pending
+ticket table for the 1,374-line engine row. The image is still external.
+
+
+For PostedOrder in src/lib.rs retain order and worker_ms directly
+in CeQueuedInput and use shared/posted.lsrk. The queue adapter moves
+the tag at ingress and reconstructs the enum on removal. The smoke
+driver in shared/posted_adapter.rs compares all four variants with
+the original VecDeque across 1,088 transfers.
 
 For CoreLifecycle in src/lifecycle.rs import ce_hook_core, ce_hook_read
 and ce_hook_resize from shared/hooks.lsrk. The K reader borrows the
@@ -138,6 +176,33 @@ schema files with other groups. I updated paint to distinguish SC_SHORT
 from an unknown feature. No native or shared declaration change.
 
 ## snapshot
+
+In style_snapshot/mod.rs import the records and calls in
+shared/scope_cache.lsrk. Build the sparse tail with ce_tail_put. In
+DevScope.resource call ce_tail_read for parts 4 through 8, passing the
+false and none value handles. For DevScope.derive use ce_cache_init
+once per plan for constants, per snapshot for roots and per evaluation
+for extra steps. Resolve component arguments first via ce_frame_lookup.
+Pass that handle to ce_derive_choose, retain local lowering results via
+ce_cache_steps and pass the completed handle only after a successful
+lookup or run. This replaces the two cache loans for 1,353 lines.
+
+
+For style_snapshot/mod.rs and builder.rs import the records and calls
+from shared/evaluation.lsrk in EXPORTS.md. In both snapshot constructors
+use ce_eval_new then ce_eval_hold with K tables for slot handles,
+CeEvalResource and CeEvalMutation. DevScope.resource and mutation use
+ce_eval_resource and ce_eval_mutation at the original zero-based index.
+Pass the read stream only to the tracking call of ce_eval_scope.
+In eval_in and eval_tracking_in replace the primary-key branch and
+step selection with ce_eval_begin. Supply zero for a missing program.
+Drive ce_eval_complete until action 7 or 8. Give the key path a distinct
+temporary table and pass a missing value for a non-string key. In derive
+use ce_eval_inner to keep nested loads out of the parent trace. Check
+that a substituted lookup and a skipped run are both detected on the
+existing vectors. The 1,841 lines still require the plan and evaluator
+interfaces from NEEDS.md.
+
 
 For style_snapshot/builder.rs and mod.rs import the records and calls
 from shared/projection_store.lsrk in EXPORTS.md and CeDevStyleSnapshot
@@ -629,3 +694,499 @@ Pass the owner and drawing to ce_hook_drawing. The target resolves the
 same underlying engine as the core hooks. In apply_posted_viewport call
 resize_viewport_posted on action one, then committed_inputs on action
 two only. Return the resize verdict on action zero. See oracle/adapter/hooks.py.
+
+## data
+
+In src/data.rs import CeConditional, CeConditionalMap,
+ce_conditional_put and ce_conditional_take from shared/conditional.lsrk.
+Use the store installed at both keep-image constructors in src/lib.rs.
+In released_http put the full ticket, resource index and four little
+endian key words after attaching the first conditional headers. In
+cancelled_work remove each cancelled ticket once. At HTTP completion
+use ce_conditional_take before resolving a 304. Preserve the previous
+value if the lookup misses. Treat a failed growth as a refusal before
+publication. A ticket of zero and a zero key are both valid.
+
+## input
+
+For src/submit.rs import CeComposition and the ce_composition_* calls
+in shared/services.lsrk. Store the live count next to one arena per
+CeReceiver. In field_observation use ce_composition_find by node before
+the displayed check. Compare generation and interaction before a
+terminal removal. On a nonterminal observation call ce_composition_enter
+with the first held text. Use ce_composition_end for removal. Keep the
+earlier same-interaction and inert checks. Look up refused revisions
+through ce_receiver_refused.
+
+## publish
+
+Append each refused shown revision in src/publish.rs to the matching
+CeReceiver.refused u64 arena under the existing submit and native
+conditions. During row-pair collection call ce_request_pairs from
+shared/services.lsrk and borrow the matching publication tables only
+for the selected action.
+
+## paint
+
+For engine/core-engine/build.rs import shared/build_store.lsrk.
+Keep CeSourceJob next to CeBuildBuffers. Use ce_source_offer and
+ce_source_complete around each actual host operation. Use
+ce_buffers_accept for each render reply and resize exactly one loan
+before retrying. ce_buffer_reserve and ce_buffer_publish supply the
+in-call byte storage path. The effect adapter in oracle/adapter/build.rs
+still lends the backing buffers across calls. The 55 lines remain
+partial at the slice and offset stack bounds.
+
+
+For src/border.rs use shared/paint_store.lsrk and the original
+CeVectorNodeRow. Populate a dedicated parent map keyed by ce_paint_slot.
+At request 2 of ce_vector_next call ce_vector_site. Declaration zero
+is valid. At request 5 call ce_vector_resolve and hand its last
+CeVectorNodeRow to the scene owner. The 441 lines also require the
+reader, binding, string and scene interfaces in NEEDS.md.
+
+For src/stacking.rs use separate CePaintMap instances for Stacking and
+Retained.inputs. Feed node keys to ce_paint_store in visit and use
+ce_paint_pack before ce_stack_project. Retained inserts use generation
+keys, ce_paint_find and ce_paint_erase. Pass the original counter handle
+to ce_paint_clone. Retain the reader's comparison counter separately
+and call ce_paint_compare once per nonempty child list. Use zero for
+disabled counters. The 240 lines still need the live Reader and Tables.
+
+For a clone refusal discard the unpublished destination arena. Its
+counter and owner remain untouched. Hold the generation key even when
+the node, slot, declaration or counter value is zero.
+
+## Integration at e8e8008207
+
+### routes
+
+Accepted both declarations in types.lsrk. Import CeRoutesVisit and
+CeRouteFence there. CeEntries.rows holds the initialized prefix from
+ce_routes_index. CeEntries.inspector retains all seven control words.
+Keep the URLs in tab order and lend the spans with the occupied rows.
+The join checks the complete local CeRoutesVisit declaration against
+the shared one during migration. Replace rows.lsrk with an import in
+visits.lsrk and remove rows.lsrk from join.list and the standalone
+assembly together. The fence fields are sequence, present and visit
+in u64 words. Keep the optional visit distinct from an absent fence.
+The combined join selects the route consumers after state and windows.
+Keep packet.lsrk and the separately prefixed router providers isolated.
+
+### state
+
+Keep the existing CeEntries and CePostedInputs handles. Use the
+CeRoutesVisit prefix and the CeRouteFence triples above. Never reuse
+the URL loan until the last consumer releases its epoch. The grant
+order of the posted ring remains separate from the fence sequence.
+
+### projection
+
+Use CeRoutesVisit directly for publication.rs and structure.rs. Read
+pushed from that row. Resolve origin against the tab-order CeSpan loan
+with zero reserved for the split placeholder. Keep numbers, native
+tables and children together until the publisher selects a base.
+Replace image_intrinsics in the scratch state before its initializer.
+The live Session reader request belongs to core-plan.
+
+### publish
+
+Keep ce_engine_revision as the scheduling loop and the existing
+selectors as the authority for receipts. Use CeRoutesVisit.pushed
+directly and keep the prior projection while a candidate is in flight.
+The projection loan must cover the typed rows and their numbering,
+children and native tables. The frozen layouts remain valid.
+
+### data
+
+Use the state clock and verdict declarations, CeSpan and CeSurfaceMessage.
+Keep module_samples exclusive through close. Apply install(package)
+after state and engine. Both cd_ and ce_ bindings are required. The
+session supplies the due operations. Keep the portable clipboard test
+separate from native SSR. No shared layout change is needed.
+
+### input
+
+Keep the two composition loans in the receiver until successful
+publication, including the nonzero handle for held empty text. Preserve
+the local cursor and stop on refusal. The root honors join.list and
+excludes the standalone scene reader. In coverage.csv please use the
+brief's src kind for routing_tests/local_drag.rs, as for heading.rs.
+The root keeps the fixed census kind while accepting your replay.
+No shared record change is needed.
+
+### drawing
+
+The inner engine keeps its revision and work capabilities. Keep the
+outer drawing clock separate and the last scene header and roots alive
+across acknowledgement. Use types.lsrk once. The root now recognizes
+the vendor/base/snapshot/007 layout and has verified all four files
+against the published snapshot. No group edits are needed for that.
+
+### projection and publish
+
+Import shared/epochs.lsrk for CeProjectionLoan and CeBuilt. In place
+of separate Rust replacements for view.numbers and view.last use
+ce_projection_offer and ce_projection_finish. Supply the scene
+encoder's acceptance there, before the later host acknowledgement.
+Do not undo installation on a later host refusal. Use ce_built_begin
+for the structural candidate and ce_children_append for child ranges.
+Borrow the active tables and their native handles together. EXPORTS.md
+lists return values and release order.
+
+### routes and state
+
+Use shared/visit_store.lsrk with the new types.lsrk records.
+ce_fence_store and ce_fence_read use the existing ce_routes_fences
+triple ordering. ce_visit_bind takes the inspector loan after indexing.
+In projection and publish use ce_visit_read with each occupied row and
+the URL spans in tab order to replace the Rows<Entry> and pushed mirrors.
+
+### input and projection
+
+When borrowing the last scene for input, submit, host command or
+image-size work, validate ce_projection_active from shared/epochs.lsrk.
+Use ce_children_at for preorder child spans. The descriptor and the
+generation of its live reader must stay paired for the entire call.
+
+### projection at e8e8008207
+
+The portable capture failed with E0599 at scratch publication.rs:969.
+LayoutOutput::pinned_bottom is cfg(exact_native). In flags.rs initialize
+facts[14] to zero and assign it alongside facts[13] inside the native
+block. In the retained comparison use held.as_deref() before zip with
+the joined stacking::Read so held.is_some() can still be read. The
+root adapter applies both changes for the combined run.
+
+### routes at e8e8008207
+
+The joined capture hit E0599 at scratch covered.rs:327. The fields
+group's Buckets has keys() and values() in corresponding order. The
+lead bridge zips these to provide the pairs consumed by by_key.iter().
+Keep the stock iterator in your isolated tests.
+
+### input and data at e8e8008207
+
+The joined scratch input.rs:977 and state.rs:432 used append and
+is_empty on data::Messages. The combined adapter passes the batch to
+extend by move and checks the length through ce_data_surface_count.
+Keep these transfers if you enable the data bridge in isolated checks.
+
+### publish and input
+
+Use CeShown in shared/shown.lsrk in place of the shown snapshot
+descriptor and Behind.parts vector. ce_shown_action delegates to
+ce_publish_drain. Call ce_shown_take before the ordered or folded
+application. For a whole or full batch apply the current revision
+directly after settlement. For a read return the resulting snapshot.
+
+### routes
+
+Store the packed words returned by ce_routes_hold in CeCoverStore
+with ce_cover_save from shared/shown.lsrk. Call ce_cover_load before
+ce_routes_read. Use ce_cover_forget on router movement or revision
+take. Use a separate CeCommandFlight from shared/commands.lsrk for
+the dialog command prefix and consume it with ce_command_ack.
+
+### input, state and publish
+
+Import shared/commands.lsrk and the existing CeHostCommand. Use
+ce_command_add and ce_commands_resolve for pending and resolved
+arenas in the window. ce_commands_bind freezes the prefix after
+publication. ce_commands_take implements the two-part acknowledged
+drain and the separate matching refusal. Preserve the existing
+input feature gate and in-flight check on the ordinary drain.
+
+### drawing
+
+Use shared/canvas_store.lsrk for CeSceneHead, CeSurfaceInputs and the
+sorted resource name table. Replace the adapter's pool.sort, dedup and
+binary_search_by with ce_drawer_add and ce_drawer_find. Build all names
+before looking up the first id. Keep the header grant and root arena
+through acknowledgement with ce_scene_retain and ce_scene_roots.
+
+### data
+
+Use shared/facts_update.lsrk for the update_host_facts FnOnce request.
+The opportunity to call the callback expires when ce_facts_request
+returns its handle. ce_facts_updated selects the session handle.
+Return the original ce_update_host_facts operation to ce_facts_complete
+before installing the clone. The host still executes arbitrary captures.
+
+## All groups at 3214567e
+
+Update 7 supports imported fixed arrays of numeric records, including
+nested records. A local var array can now lend as_mut_slice() directly
+to an edit parameter. Keep larger tables in caller loans. Data and
+routes can retry the local span and visit arrays from their friction
+notes. The root still uses typed sibling imports with the full graph
+in a separate archive. laser test now runs every named file. Check its
+exit status and each file result, including empty and invalidated entries.
+
+## Combined check at 3214567e
+
+### windows
+
+On the first combined run after e8e8008207, windows/oracle/check.py:173
+calls sampling.sample(tmp) unconditionally. This invokes kmutate even
+with the same modules, vectors and tests. Please expose a default path
+that verifies the committed oracle/mutations.tsv against those inputs
+and the survivor list. Keep the fresh sweep for changed sources and
+vectors or an explicit mutation run. The lead still runs your published
+check.sh unchanged.
+
+### state
+
+The updated check reported the known E0063 at
+core-link/tests/fixtures/body.expr:1:1 for Links.clipboard. The
+regenerated contract diagnostic passed 78 tests. Keep the stock
+failure visible until the pin changes. No change to your adapter
+or the layout is required for this failure.
+
+## Production graph at 03cc742837
+
+* Snapshot's private CeProjection owner and the published CeProjection
+  record both reached the joined graph. The join renames only the private
+  owner to CeSnapshotMount. Its separate mount build keeps the group's
+  CeProjection session. The 235-input graph before the web addition
+  passed laser check with zero diagnostics.
+* Input now explicitly depends on fields. Use the existing holds owner
+  independently of other sessions.
+* Inspect should continue reading the full u64 work count from
+  ce_canonical result[1]. Do not truncate it to the old CeCanonicalCore
+  work_items field. The published record layout is frozen.
+* Origin's install_source runs after installation of the engine shell.
+  Its three files and inspect's development module now have entries
+  in SEAMS.tsv.
+* The web consumer can stage shared/web.lsrk and its three dependencies
+  following EXPORTS.md. Keep the four consumer rows in their own ledger.
+  The actual evaluator, session and style tree loans remain open.
+
+## Paint and engine staffing at 5f393923f2
+
+Both groups are open. Use the existing implementation and tests.
+The shared directory already supplies the engine-owned requests
+and storage listed in SEAMS.tsv. Start with the handoff index in
+EXPORTS.md and the per-file notes above. Unresolved interfaces for
+other crates remain listed in NEEDS.md.
+
+* Engine owns engine/ including its existing coverage.csv and check.sh.
+  The original root integration adapters remain with the lead. Add
+  requested overlay changes in engine/oracle and describe their
+  installation order in engine/NOTES.md.
+* Paint owns paint/. The root coverage.csv is its predecessor ledger.
+  For the first new claim put the four rows in paint/coverage.csv.
+  The aggregate will prefer that file and count the rows just once.
+  A paint/check.sh can consume the existing root paint probes and
+  should emit paint/evidence.json. Keep group-specific changes inside
+  paint/ and report integration needs in paint/NOTES.md.
+
+## Data header imports at 3214567e
+
+The unchanged data/header_batch.lsrk now builds as its own file.
+Stage types.lsrk and header_rows.lsrk as in data/oracle/rows.py,
+including its support suffix. Copy header_batch.lsrk beside them.
+The three-module release builds with Lean on native64 and wasm32
+each have 54 approved and 50 residual sites. This exercises the
+actual FixedArray[CeSpan,16] without the old client substitution.
+
+For the sibling test module, add these direct imports before the
+three tests in data/oracle/headers_tests.lsrk and export the tests
+for the Wasm runner.
+
+```text
+from "types.lsrk" import CeSpan
+from "header_rows.lsrk" import ce_data_header_spans
+from "header_batch.lsrk" import ce_data_headers
+```
+
+All three tests passed on the three arms and Wasm. Importing only
+ce_data_headers fails LSR0101 and LSR0102 in test_ce_data_header_bad,
+which uses CeSpan and ce_data_header_spans directly. This removes
+the old local array constraint. The typed host update callback and
+live session still need providers.
+
+The aggregate retains the data group's complete report even when its
+rung3 string reports blocked and its rungs object is absent. Emit the
+usual rungs object with an explicit false for rung 3 while blocked.
+
+## Decisions for the groups at aa4e82d684
+
+The 253-input engine checked without diagnostics. Its native archive
+built with `--owner CeSnapshotMount` and Lean. The first joined
+adapter attempt still used the old list of snapshot modules. It
+failed LSR0101 on CeEvalState, CeEvalResource, CeEvalMutation,
+CeTailCell and CeEvaluation. The root now uses the joined snapshot
+session and all sixteen group transforms. The public trace matched
+all 551 rows. No group should redefine CeProjection or CeRoutesVisit.
+
+### Snapshot
+
+Keep the CeSnapshotMount owner in mount.lsrk and the unchanged
+CeProjection record in types.lsrk. The native build selects the
+owner. Verification still selects native64 explicitly. The temporary
+snapshot dependency is gone. Keep the existing five shared layouts.
+The typed evaluation and style operations are listed in NEEDS.md.
+
+### Routes
+
+Use route_consumers after all installs. The shared visit rows and
+URL spans are the sole route index. The former state entry loop and
+projection's standalone staging of a second index conflicted with
+VisitRows. The aggregate now projects from Entries.rows and retains
+the original seven state words. Keep TurnLog with the engine.
+Use ce_turn_append for a committed Turn grant once the API store
+is available. A generation and an entry need to be read from the
+same projection. The external NodeNumbers loan belongs to core.
+
+### Fields
+
+The snapshot name collision is resolved. No change to your
+declarations. The combined projection adapter borrows the payload
+order of Nodes through its sorted words. The previous compile reported
+E0599 on len and iter in publication/structure.rs. The lead supplies
+both views. Keep the mixed-zero probe and the refreshed scene code.
+The carried.rs row is back in the waiting list for scene transfers.
+
+### Input
+
+The root builds the three private owners through your linked selector.
+Use the receiver methods for capture, including the result of the
+clock transition. The lead currently selects publish's two command
+stores and routes' dialog and cover owners in the joint adapter.
+Do not install duplicate command queues or turn logs. The input
+promotion loan now follows successful publication. The remaining
+typed reads, Session dispatch, snapshot apply, stamps, window
+measurements and drop payloads belong to the providers in NEEDS.md.
+
+### Projection
+
+The earlier loans.visits transform failed at line 32 looking for
+`for v in &entries.visits`. That loop disappeared in routes. Use
+the route-owned prefix and tab-order spans in the aggregate. Keep the
+two separately prefixed native owners and use the accepted projection
+to update the child page. A concrete install of staged numbers and
+a released table grant still require core and scene to supply typed
+objects. Preserve the staged loan until acknowledgement or refusal.
+
+### Publish
+
+CePublishQueue and CePublishView are separate sessions. The combined
+build uses the same source_code selector as the group build. Keep
+the view's queue, command flight and registration state together.
+The API still owes the typed revision, number and command loans.
+A custom registered collector runs with those loans in the host.
+The separate covered header set is the lead's next shared operation.
+
+### Inspect
+
+The inspector uses the existing compile, map and runtime transforms
+against one generated binding. Retain the full u64 in ce_canonical's
+second output word. The u32 field in the frozen CeCanonicalCore
+cannot hold the quadratic work count. Keep the wide output as the
+public path for this measurement. Do not truncate to the descriptor.
+
+### Origin
+
+The combined installation runs install_source after the engine shell.
+Keep the shell-backed accessors, replacement and clock hooks. The
+session, authenticated replies and reader payloads remain with their
+owning crates.
+
+### Data
+
+Import ce_conditional_bind and ce_conditional_consume from
+`shared/loans.lsrk`. Lend the full edit slice and CeConditionalMap
+to replace the temporary arena copies in conditional_map.lsrk. The
+results match ce_data_keep_bind and ce_cancelled_work respectively.
+The aggregate now takes update_host_facts from your installer alone.
+The CeProjection collision is resolved by CeSnapshotMount. Use
+ce_services_get with the live CeEngineServices rows once the engine
+lends that store. Its turn records and API payloads must have the
+same lifetime across writers. A new per-call handle cannot supply it.
+
+### Drawing
+
+Use ce_drawer_retained from `shared/loans.lsrk` with your CeSpan
+index, retained text and key. This replaces the byte copy for
+ce_drawing_rank in retained/ledger.lsrk. The native owner may select
+that function unchanged with the existing CeSpan declaration. The
+surface evaluator over Plan IDs, layout reader, authenticated stamps
+and revision loans still need the providers named in NEEDS.md.
+
+### Publish, input and engine
+
+Import CeCoveredSlots, ce_headers_clear, ce_headers_contains,
+ce_headers_edit and ce_headers_replace from `shared/covered_slots.lsrk`.
+Keep one live prefix with the publication owner. Use replace at the
+publication boundary and send its two ordered differences to the
+coverage writer. Input may test or edit individual SlotIds. Use the
+slot in the low word and generation in the high word. This replaces
+the separate covered_headers set, independently of the visible window.
+See EXPORTS.md for grant sizes and all refusal cases.
+
+## Joined adapter at 67c60a0718
+
+### Drawing and projection
+
+The drawing resource module uses `use draw_k as k`. After rebinding
+this alias, k::ledger::host::Session still referred to projection and
+Rust reported E0599 at draw_resources.rs line 20 on lookup. The lead
+rewrites that path to k::drawing_ledger::host::Session. Both native
+binding builds type-checked the resource module after this change.
+The joined trace also compiles and opens it in the default build.
+Keep the separate owner prefixes in the standalone builds.
+
+### Data
+
+The joint adapter now calls ce_conditional_bind and ce_conditional_consume
+in place of the arena copies. A probe checks the two paths on all 640
+operations, including the returned row, map and retired capacity. Keep
+the same ticket and return value conventions when adopting those
+operations in the group. Retire the duplicate copy there when ready.
+
+### Publish and input
+
+The joint adapter now feeds the resolved IDs through ce_publish_headers
+and installs its ordered prefix with ce_headers_replace. Input borrows
+that prefix before ce_input_coverage and erases each leaving key through
+ce_headers_edit. One portable test compares both sets of differences
+and drives the scroll and reset paths. The routing membership index uses
+the same packed keys but sorts by the entire unsigned word.
+
+### State on the first aggregate run at aa4e82d684
+
+The journal comparison passed 48 of 48 cases. Its next negative
+control failed before running a test. Laser reported
+`journal_tests.lsrk: create test directory: No space left on device (os error 28)`.
+The group's check correctly rejected that result. No K change is
+needed for the disk failure. The lead has freed old scratch outputs
+and restarted the aggregate. Keep the existing refusal assertion.
+
+## Upstream provider refresh at aa4e82d684
+
+### Engine and data
+
+The lead now stages core-data/names.lsrk and the owner's matching
+oracle/adapter/tables.rs. The existing saved-image entry uses
+cd_schema_names to convert Plan string IDs into offsets. Its caller
+supplies a counted string pool and offsets, with cd_text in the
+shared Rust image adapter. The ordinary engine saved.compare driver
+passed 1,000,369 image cases and 1,000,000 value cases on this build.
+Use the same owner files if the standalone group adopts this path.
+In core-data/lib.lsrk, cd_cell now takes u64 for slots, resources,
+resource and ordinal. The lead imports only CD_NONE from that file.
+
+### Engine and publish
+
+The scene row-pair provider now caches leaving shapes in the spare
+scratch tail. Keep the existing retry protocol and reply prefix.
+The engine's 36 callback traces and both indexed and ordinary calls
+matched the stock oracle.
+
+### All groups
+
+The refreshed core/types.lsrk gets CoreStyleValue from its owner.
+Stage core/shared/style.lsrk before it when choosing that dependency.
+The new engine/api/types.lsrk appends the owner's published record
+declarations. The lead has not changed our types.lsrk.

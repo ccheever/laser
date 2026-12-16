@@ -481,3 +481,43 @@ pub fn gc_content_extent_text(r: GcContentExtent, tool: Slice[u8], nodes, spans:
 	let more=gc_content_command_text(r: r.failure, nodes:, spans:, names:, stack:, edit dst: dst.tail_mut(p))
 	if more==GC_CONTENT_NONE: return more
 	return p+more
+
+// Open listings supply a shape and a type name per request. Stop asking
+// for shapes immediately on the first invalid type, before duplicate checks.
+@export_abi
+pub fn gc_content_list_entry(edit dst: Slice[u64], role: u32, record_shape: bool, start, size, index: u32) -> bool:
+	requires dst.len==4
+	dst[0]=as_u64(role)
+	dst[1]=0
+	if record_shape: dst[1]=1
+	dst[2]=(as_u64(size)<<32)|as_u64(start)
+	dst[3]=as_u64(index)
+	return record_shape
+
+// The caller discards the scratch prefix if the message does not fit.
+@export_abi
+pub fn gc_content_eligible(listing: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let status=gc_authoring_describe(listing:, text:)
+	if status.code==0: return 0
+	if status.code!=1 and status.code!=2: return GC_CONTENT_NONE
+	let j=status.first*4
+	let span=listing[j+2]
+	let path=text.tail(as_u32(span)).take(as_u32(span>>32))
+	var p=gc_content_print(edit dst:, pos: 0, text: b"`")
+	p=gc_content_print(edit dst:, pos: p, text: path)
+	if status.code==1: p=gc_content_print(edit dst:, pos: p, text: b"` is listed as ")
+	else: p=gc_content_print(edit dst:, pos: p, text: b"` is listed twice as ")
+	let role=listing[j]
+	if role==2: p=gc_content_print(edit dst:, pos: p, text: b"a parameter record")
+	if role==3: p=gc_content_print(edit dst:, pos: p, text: b"a row type")
+	if role==4: p=gc_content_print(edit dst:, pos: p, text: b"a look row")
+	if status.code==1: return gc_content_print(edit dst:, pos: p, text: b" and is not a record; fix: list a record (a struct), or remove it from the game's `authoring::Authored`")
+	return gc_content_print(edit dst:, pos: p, text: b"; fix: list it once in the game's `authoring::Authored`")
+
+@export_abi
+pub fn gc_content_resource_sort(ids: Slice[u64], id: u64) -> u32:
+	facets fuel
+	for i in 0..<ids.len:
+		if ids[i]==id: return gc_content_sort(kind: 3, engine: false, content: true)
+	return gc_content_sort(kind: 3, engine: false, content: false)

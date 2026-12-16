@@ -1,0 +1,134 @@
+// A consumer of the shared row module. It imports the records and the
+// functions across the file boundary, as a group or another crate would,
+// and edits a descriptor and an arena it owns through each call.
+from "records.lsrk" import PlanBytes, PlanTable, PlanRowsIter
+from "rows.lsrk" import plan_rows_new, plan_rows_lent, plan_rows_iter, plan_rows_next, plan_rows_next_back, plan_schema_wire_row, plan_rows_fits, plan_rows_get, plan_rows_copy, plan_rows_materialize, plan_rows_replace, plan_rows_append, plan_rows_equal
+
+const PLAN_NONE: u32=4294967295
+
+pub fn test_plan_shared_descriptor_equality() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[u64]=arena_new(0)
+	let data=b"abc"
+	let layout=b"11"
+	var one=plan_rows_new(layout)
+	if not plan_rows_lent(edit t: one, data:, span: PlanBytes(offset: 0, len: 2), layout:): return false
+	if not plan_rows_equal(a: one, b: one, cells:, data:, layout:): return false
+	var ragged=one
+	ragged.source=PlanBytes(offset: 0, len: 3)
+	if plan_rows_fits(t: ragged, cells:, data:, layout:): return false
+	if plan_rows_equal(a: ragged, b: one, cells:, data:, layout:): return false
+	if plan_rows_equal(a: one, b: ragged, cells:, data:, layout:): return false
+	var empty=one
+	empty.rows=0
+	if plan_rows_fits(t: empty, cells:, data:, layout:): return false
+	empty.source=PlanBytes(offset: 0, len: 0)
+	if not plan_rows_fits(t: empty, cells:, data:, layout:): return false
+	if plan_rows_equal(a: empty, b: one, cells:, data:, layout:): return false
+	var row: FixedArray[u64,2]=fixed_new()
+	if plan_rows_append(edit t: empty, edit cells:, data:, layout:, row: row.as_slice(), limit: 0): return false
+	if plan_rows_append(edit t: empty, edit cells:, data:, layout:, row: row.as_slice(), limit: 1): return false
+	if not plan_rows_append(edit t: empty, edit cells:, data:, layout:, row: row.as_slice(), limit: 2): return false
+	return cells.len==2 and not empty.lent and empty.rows==1
+
+pub fn test_plan_shared_interleaving() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[u64]=arena_new(0)
+	let data=b"\x99\x01\x02\x03\x04"
+	let layout=b"22"
+	var t=plan_rows_new(layout)
+	if plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 0, len: 5), layout:): return false
+	if plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 2, len: 4), layout:): return false
+	if not plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 1, len: 4), layout:): return false
+	if t.rows!=1 or not t.lent or t.wire_size!=4: return false
+	if plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit: 1): return false
+	if cells.len!=0 or not t.lent: return false
+	if not plan_rows_materialize(edit t:, edit cells:, data:, layout:, limit: 2): return false
+	if cells.at(0)!=513 or cells.at(1)!=1027: return false
+	if not cells.push(99): return false
+	var row: FixedArray[u64,2]=fixed_new()
+	row[0]=22
+	row[1]=44
+	if plan_rows_append(edit t:, edit cells:, data:, layout:, row: row.as_slice(), limit: 6): return false
+	if t.first!=0 or cells.len!=3: return false
+	if not plan_rows_append(edit t:, edit cells:, data:, layout:, row: row.as_slice(), limit: 7): return false
+	if t.first!=3 or t.rows!=2 or cells.at(2)!=99 or cells.at(4)!=1027 or cells.at(6)!=44: return false
+	if plan_rows_replace(edit t:, edit cells:, data:, layout:, id: 2, row: row.as_slice(), limit: 7): return false
+	row[0]=5
+	if not plan_rows_replace(edit t:, edit cells:, data:, layout:, id: 1, row: row.as_slice(), limit: 7): return false
+	if cells.at(5)!=5 or cells.at(6)!=44: return false
+	if plan_rows_get(t:, cells:, data:, layout:, id: 0, edit row: row.as_mut_slice().take_mut(1)): return false
+	if not plan_rows_get(t:, cells:, data:, layout:, id: 0, edit row: row.as_mut_slice()): return false
+	return row[0]==513 and row[1]==1027
+
+pub fn test_plan_shared_cursor() -> bool:
+	facets no_gc, fuel
+	let data=b"\x01\x02\x03\x04\x05\x06"
+	let layout=b"2"
+	var t=plan_rows_new(layout)
+	if not plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 0, len: 6), layout:): return false
+	var it=plan_rows_iter(t)
+	if it.front!=0 or it.back!=3: return false
+	if plan_rows_next(edit it:)!=0: return false
+	if plan_rows_next_back(edit it:)!=2: return false
+	if plan_rows_next(edit it:)!=1: return false
+	if plan_rows_next(edit it:)!=PLAN_NONE or plan_rows_next_back(edit it:)!=PLAN_NONE: return false
+	var row: FixedArray[u64,1]=fixed_new()
+	var cells: Arena[u64]=arena_new(0)
+	if not plan_rows_get(t:, cells:, data:, layout:, id: 2, edit row: row.as_mut_slice()): return false
+	return row[0]==1541 and it.front==2 and it.back==2
+
+pub fn test_plan_shared_wire_edges() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u64,2]=fixed_new()
+	let data=b"\x55\x99"
+	row[0]=99
+	let empty=plan_rows_new(b"11")
+	if empty.lent or empty.rows!=0 or empty.first!=0 or empty.wire_size!=2 or empty.width!=2: return false
+	if plan_rows_new(b"13").wire_size!=0: return false
+	if plan_schema_wire_row(data:, layout: b"", index: 0, edit row: row.as_mut_slice()): return false
+	if plan_schema_wire_row(data:, layout: b"11", index: 1, edit row: row.as_mut_slice()): return false
+	if plan_schema_wire_row(data:, layout: b"11", index: 0, edit row: row.as_mut_slice().take_mut(1)): return false
+	if row[0]!=99: return false
+	if not plan_schema_wire_row(data:, layout: b"11", index: 0, edit row: row.as_mut_slice()): return false
+	return row[0]==85 and row[1]==153
+
+pub fn test_plan_shared_capacity_edges() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[u64]=arena_new(8)
+	var row: FixedArray[u64,2]=fixed_new()
+	let data=b"\x02\x03"
+	let layout=b"11"
+	var t=plan_rows_new(layout)
+	if not plan_rows_lent(edit t:, data:, span: PlanBytes(offset: 0, len: 2), layout:): return false
+	let saved=t
+	if plan_rows_replace(edit t:, edit cells:, data:, layout:, id: 0, row: row.as_slice(), limit: 1): return false
+	if plan_rows_copy(edit t:, edit cells:, data:, layout:, limit: 1): return false
+	if cells.len!=0 or not t.lent: return false
+	if not plan_rows_get(t:, cells:, data:, layout:, id: 0, edit row: row.as_mut_slice()): return false
+	if row[0]!=2 or row[1]!=3: return false
+	if plan_rows_get(t:, cells:, data:, layout:, id: 1, edit row: row.as_mut_slice()): return false
+	var owned: Arena[u64]=arena_new(0)
+	if not plan_rows_copy(edit t:, edit cells: owned, data:, layout:, limit: 2): return false
+	if t.lent or t.first!=0 or owned.len!=2: return false
+	if not plan_rows_equal(a: t, b: saved, cells: owned, data:, layout:): return false
+	row[0]=8
+	if not plan_rows_get(t:, cells: owned, data:, layout:, id: 0, edit row: row.as_mut_slice()): return false
+	if row[0]!=2 or row[1]!=3: return false
+	if plan_rows_append(edit t:, edit cells: owned, data:, layout:, row: row.as_slice(), limit: 1): return false
+	if plan_rows_replace(edit t:, edit cells: owned, data:, layout:, id: 0, row: row.as_slice().take(1), limit: 5): return false
+	if plan_rows_append(edit t:, edit cells: owned, data:, layout:, row: row.as_slice().take(1), limit: 7): return false
+	if plan_rows_append(edit t:, edit cells: owned, data:, layout: b"12", row: row.as_slice(), limit: 7): return false
+	if not plan_rows_append(edit t:, edit cells: owned, data:, layout:, row: row.as_slice(), limit: 4): return false
+	if t.first!=0 or owned.len!=4 or t.rows!=2: return false
+	if not owned.push(77) or not owned.push(88): return false
+	if plan_rows_get(t:, cells: owned, data:, layout:, id: t.rows, edit row: row.as_mut_slice()): return false
+	owned.pop()
+	owned.pop()
+	if plan_rows_fits(t:, cells: owned, data:, layout: b"2"): return false
+	if plan_rows_fits(t:, cells: owned, data:, layout: b"12"): return false
+	if plan_rows_fits(t: saved, cells: owned, data: b"", layout:): return false
+	t.first=1
+	if plan_rows_fits(t:, cells: owned, data:, layout:): return false
+	t.first=3
+	return not plan_rows_fits(t:, cells: owned, data:, layout:)

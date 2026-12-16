@@ -63,11 +63,21 @@ pub fn text(entry: &str, mut write: impl FnMut(&mut [u8]) -> Result<i64, k::Lase
     loop {
         let n = write(&mut buf).unwrap();
         if n == -1 {
-            buf.resize(buf.len().checked_mul(2).unwrap(), 0);
+            buf.resize(grow(buf.len()), 0);
             continue;
         }
         buf.truncate(n.try_into().unwrap());
         observed(entry);
         return String::from_utf8(buf).unwrap();
     }
+}
+
+#[path = "../../../shared/adapter/file_map.rs"]
+pub mod files;
+pub mod publication;
+
+// Never request a slice length that cannot cross the K binding.
+pub fn grow(size: usize) -> usize {
+    assert!(size < u32::MAX as usize, "output exceeds the K slice limit");
+    size.saturating_mul(2).clamp(1, u32::MAX as usize)
 }

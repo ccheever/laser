@@ -1,13 +1,13 @@
 file	line	class	was	became	result	seconds	source
-measure.lsrk	5	1	kind==0	false	refused	1	if kind==0:
-measure.lsrk	8	1	!=	==	refused	0	if kind==1 and whitespace!=1 and whitespace!=2: return 2147483648
-measure.lsrk	8	1	==	!=	refused	0	if kind==1 and whitespace!=1 and whitespace!=2: return 2147483648
-measure.lsrk	25	1	==	!=	refused	0	if (height&2139095040)==2139095040: return 0
-measure.lsrk	32	1	prepare	true	refused	0	if prepare:
-measure.lsrk	32	1	prepare	false	refused	0	if prepare:
-measure.lsrk	36	1	count<12	false	refused	0	if count<12: return 12
-measure.lsrk	47	1	not	(removed)	refused	0	if not (low>0.0): low=0.0
-measure.lsrk	49	1	not	(removed)	refused	0	if not (view>200.0): view=200.0
-measure.lsrk	51	1	top+f32_from_bits(height)<low	false	refused	0	if top+f32_from_bits(height)<low: return 0
-measure.lsrk	52	1	top>high	false	refused	1	if top>high: return 2
-measure.lsrk	52	1	top>high	true	refused	0	if top>high: return 2
+measure.lsrk	8	1	and	or	refused	1	if kind==1 and whitespace!=1 and whitespace!=2: return 2147483648
+measure.lsrk	8	1	==	!=	refused	1	if kind==1 and whitespace!=1 and whitespace!=2: return 2147483648
+measure.lsrk	20	1	and	or	refused	1	return flags==127 and bytes<=256
+measure.lsrk	27	1	ways==8	false	refused	1	if ways==8: return 2
+measure.lsrk	33	1	count<1	false	refused	1	if count<1: return 1
+measure.lsrk	34	1	>	>=	SURVIVED	1	if count>5000: return 5000
+measure.lsrk	47	1	>	>=	SURVIVED	1	if not (low>0.0): low=0.0
+measure.lsrk	49	1	>	>=	refused	1	if viewport<=0x43480000 or viewport>0x7f800000: view=200.0
+measure.lsrk	49	1	<=	<	SURVIVED	1	if viewport<=0x43480000 or viewport>0x7f800000: view=200.0
+measure.lsrk	63	1	product	true	refused	1	if product: return 1
+measure.lsrk	65	1	selected	false	refused	1	if selected: return 2
+measure.lsrk	70	1	not present or bytes==0	true	refused	1	if not present or bytes==0: return 0

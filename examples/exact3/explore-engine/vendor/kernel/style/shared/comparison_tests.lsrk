@@ -1,0 +1,58 @@
+from "records.lsrk" import KsComparisonPool, KsComparisonView
+from "comparison.lsrk" import ks_comparison_new, ks_comparison_insert, ks_comparison_remove, ks_comparison_find, ks_comparison_inputs
+
+@export_abi
+pub fn test_ks_comparison_pool() -> bool:
+	facets fuel
+	var pool=ks_comparison_new()
+	var data: FixedArray[u64,12]=fixed_new()
+	var pair: FixedArray[u64,2]=fixed_new()
+	pair[0]=256
+	pair[1]=31
+	let big: u64=4294967297
+	if ks_comparison_insert(edit pool:,edit data: data.as_mut_slice().take_mut(3),key: big,tree: pair.as_slice())!=4: return false
+	if pool.used!=0 or pool.count!=0 or data[0]!=0: return false
+	if ks_comparison_insert(edit pool:,edit data: data.as_mut_slice(),key: big,tree: pair.as_slice())!=4: return false
+	if ks_comparison_insert(edit pool:,edit data: data.as_mut_slice(),key: big,tree: pair.as_slice())!=4: return false
+	pair[1]=32
+	if ks_comparison_insert(edit pool:,edit data: data.as_mut_slice(),key: big,tree: pair.as_slice())!=0: return false
+	if ks_comparison_insert(edit pool:,edit data: data.as_mut_slice(),key: 1,tree: pair.as_slice())!=8: return false
+	pair[0]=32768
+	if ks_comparison_insert(edit pool:,edit data: data.as_mut_slice(),key: 3,tree: pair.as_slice())!=12: return false
+	if pool.count!=3 or pool.used!=12: return false
+	if not ks_comparison_remove(edit pool:,edit data: data.as_mut_slice(),key: 1): return false
+	if ks_comparison_remove(edit pool:,edit data: data.as_mut_slice(),key: 1): return false
+	let v=ks_comparison_find(pool:,data: data.as_slice(),key: 3)
+	if v.key!=3 or v.first!=6 or v.words!=2 or data[7]!=32: return false
+	if ks_comparison_inputs(data.as_slice().tail(v.first).take(v.words))!=2: return false
+	if ks_comparison_inputs(data.as_slice().tail(2).take(2))!=1: return false
+	return pool.count==2 and pool.used==8 and data[3]==31
+
+@export_abi
+pub fn test_ks_comparison_bounds() -> bool:
+	facets fuel
+	var pool=ks_comparison_new()
+	var data: FixedArray[u64,8]=fixed_new()
+	var tree: FixedArray[u64,6]=fixed_new()
+	tree[0]=514
+	tree[2]=256
+	tree[4]=32768
+	if ks_comparison_inputs(tree.as_slice())!=3: return false
+	if ks_comparison_inputs(tree.as_slice().take(2))!=0: return false
+	if ks_comparison_insert(edit pool:,edit data: data.as_mut_slice(),key: 1,tree: tree.as_slice().take(0))!=0: return false
+	if ks_comparison_insert(edit pool:,edit data: data.as_mut_slice(),key: 1,tree: tree.as_slice().take(1))!=0: return false
+	if ks_comparison_insert(edit pool:,edit data: data.as_mut_slice(),key: 0,tree: tree.as_slice())!=0: return false
+	if ks_comparison_insert(edit pool:,edit data: data.as_mut_slice(),key: 7,tree: tree.as_slice())!=8: return false
+	if ks_comparison_insert(edit pool:,edit data: data.as_mut_slice(),key: 7,tree: tree.as_slice().take(2))!=0: return false
+	if ks_comparison_find(pool:,data: data.as_slice(),key: 7).words!=6: return false
+	if ks_comparison_find(pool:,data: data.as_slice(),key: 8).key!=0: return false
+	pool.used=1
+	if ks_comparison_find(pool:,data: data.as_slice(),key: 7).key!=0: return false
+	pool.used=2
+	if ks_comparison_find(pool:,data: data.as_slice(),key: 7).key!=0: return false
+	data[1]=4294967296
+	if ks_comparison_find(pool:,data: data.as_slice(),key: 7).key!=0: return false
+	data[1]=6
+	pool.used=8
+	if not ks_comparison_remove(edit pool:,edit data: data.as_mut_slice(),key: 7): return false
+	return pool.used==0 and pool.count==0

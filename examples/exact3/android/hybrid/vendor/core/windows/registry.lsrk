@@ -1,0 +1,291 @@
+// The header packs used bytes above the count. Session and target occupy
+// the first two words of each dense callback slot. Every third word is
+// independent index storage. The set bits of count describe sorted runs
+// of slot numbers, largest run first. Appending merges only equal runs.
+// Its temporary output uses the high halves of the same index words.
+fn ce_windows_slot(rows: Slice[u64], index: u32) -> u32:
+	return as_u32(rows[3+3*index])
+
+fn ce_windows_sid(rows: Slice[u64], slot: u32) -> u64:
+	return rows[3*slot-2]
+
+fn ce_windows_find(rows: Slice[u64], sid: u64) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(rows[0])
+	var end=n
+	while end>0:
+		let start=end&(end-1)
+		var lo=start
+		var hi=end
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let key=ce_windows_sid(rows:, slot: ce_windows_slot(rows:, index: mid))
+			if key==sid: return mid
+			if key<sid:
+				lo=mid+1
+			else:
+				hi=mid
+		end=start
+	return n
+
+fn ce_windows_append(edit rows: Slice[u64], count: u32) -> u32:
+	facets no_gc, fuel
+	rows[3*count]=as_u64(count)
+	var width: u32=1
+	while (count&width)==0:
+		let mid=count-width
+		let start=mid-width
+		var left=start
+		var right=mid
+		for i in start..<count:
+			var slot: u32=0
+			if right==count or (left<mid and ce_windows_sid(rows:, slot: ce_windows_slot(rows:, index: left))<ce_windows_sid(rows:, slot: ce_windows_slot(rows:, index: right))):
+				slot=ce_windows_slot(rows:, index: left)
+				left+=1
+			else:
+				slot=ce_windows_slot(rows:, index: right)
+				right+=1
+			let p=3+3*i
+			rows[p]=(as_u64(slot)<<32)|rows[p]
+		for i in start..<count:
+			let p=3+3*i
+			rows[p]=rows[p]>>32
+		width=width*2
+	return count
+
+// Empty targets need no pool bytes. A one-based offset past the end of
+// a full u32 pool would spill into the length field.
+fn ce_windows_span(used, length: u32) -> u64:
+	if length==0: return 1
+	return (as_u64(length)<<32)|as_u64(used+1)
+
+fn ce_windows_target(edit rows: Slice[u64], edit pool: Slice[u8], index: u32, present: bool, target: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(rows[0])
+	let slot=2+3*index
+	let old=rows[slot]
+	let removed=as_u32(old>>32)
+	var used=as_u32(rows[0]>>32)-removed
+	if present:
+		if target.len>pool.len-used: return 1
+		if base_validate(target)!=as_u64(target.len): return 2
+	// No movement before capacity and encoding have been checked.
+	if removed>0:
+		let start=as_u32(old)-1
+		for j in start..<used:
+			pool[j]=pool[j+removed]
+		for i in 0..<n:
+			let p=2+3*i
+			if as_u32(rows[p])>as_u32(old): rows[p]=rows[p]-as_u64(removed)
+	rows[slot]=0
+	if present:
+		for i in 0..<target.len:
+			pool[used+i]=target[i]
+		rows[slot]=ce_windows_span(used:, length: target.len)
+		used+=target.len
+	rows[0]=(as_u64(used)<<32)|as_u64(n)
+	return 0
+
+@export_abi
+pub fn ce_exact_app_window_count(rows: Slice[u64]) -> u32:
+	if rows.len==0: return 0
+	return as_u32(rows[0])
+
+// Reserve a callback slot before publishing the sorted row. Result high
+// word is status, low word is the one-based host callback slot. Replacing
+// transfers the prior lease at that slot to the close operation.
+@export_abi
+pub fn ce_exact_app_register_window(edit rows: Slice[u64], edit pool: Slice[u8], sid: u64, present: bool, target: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if rows.len==0: return 4294967296
+	let n=as_u32(rows[0])
+	let at=ce_windows_find(rows:, sid:)
+	if at==n:
+		if n>=(rows.len-1)/3: return 4294967296
+		rows[2+3*n]=0
+		let status=ce_windows_target(edit rows:, edit pool:, index: n, present:, target:)
+		if status!=0: return as_u64(status)<<32
+		rows[1+3*n]=sid
+		rows[0]=rows[0]+1
+		return as_u64(ce_windows_append(edit rows:, count: n+1))
+	let slot=ce_windows_slot(rows:, index: at)
+	let status=ce_windows_target(edit rows:, edit pool:, index: slot-1, present:, target:)
+	if status!=0: return as_u64(status)<<32
+	return as_u64(slot)
+
+@export_abi
+pub fn ce_exact_app_update_window_target(edit rows: Slice[u64], edit pool: Slice[u8], sid: u64, present: bool, target: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rows.len==0: return 0
+	let at=ce_windows_find(rows:, sid:)
+	if at==as_u32(rows[0]): return 0
+	return ce_windows_target(edit rows:, edit pool:, index: ce_windows_slot(rows:, index: at)-1, present:, target:)
+
+@export_abi
+pub fn ce_exact_app_unregister_window(edit rows: Slice[u64], edit pool: Slice[u8], sid: u64) -> u32:
+	facets no_gc, fuel
+	if rows.len==0: return 0
+	let n=as_u32(rows[0])
+	let at=ce_windows_find(rows:, sid:)
+	if at==n: return 0
+	let handle=ce_windows_slot(rows:, index: at)
+	let _=ce_windows_target(edit rows:, edit pool:, index: handle-1, present: false, target: b"")
+	// Fill the index hole from the smallest run and insert its key in
+	// the affected run. The remaining suffix splits into smaller runs.
+	if at!=n-1:
+		var end=n
+		while (end&(end-1))>at:
+			end=end&(end-1)
+		let start=end&(end-1)
+		let last=ce_windows_slot(rows:, index: n-1)
+		let key=ce_windows_sid(rows:, slot: last)
+		var p=at
+		while p>start and ce_windows_sid(rows:, slot: ce_windows_slot(rows:, index: p-1))>key:
+			rows[3+3*p]=rows[3*p]
+			p-=1
+		while p+1<end and ce_windows_sid(rows:, slot: ce_windows_slot(rows:, index: p+1))<key:
+			rows[3+3*p]=rows[6+3*p]
+			p+=1
+		rows[3+3*p]=as_u64(last)
+	// Move the final live lease into the hole. The host performs the
+	// corresponding swap_remove on its opaque Arc loans.
+	if handle!=n:
+		rows[3*handle-2]=rows[3*n-2]
+		rows[3*handle-1]=rows[3*n-1]
+		for i in 0..<(n-1):
+			if rows[3+3*i]==as_u64(n): rows[3+3*i]=as_u64(handle)
+	rows[0]=rows[0]-1
+	return handle
+
+@export_abi
+pub fn ce_exact_app_find_window_by_target(rows: Slice[u64], pool, closed, target: Slice[u8], edit found: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if found.len==0 or base_validate(target)!=as_u64(target.len): return false
+	let n=ce_exact_app_window_count(rows)
+	var matched=false
+	for i in 0..<n:
+		let k=1+3*i
+		let span=rows[k+1]
+		if span!=0 and as_u32(span>>32)==target.len and i<closed.len and not ce_window_waker_is_closed(closed[i]):
+			if as_u32(span)!=0 and ce_windows_equal(src: pool, offset: as_u32(span)-1, needle: target):
+				if not matched or rows[k]<found[0]: found[0]=rows[k]
+				matched=true
+	return matched
+
+// The host retains exactly these leases under the registry lock, releases
+// the lock, then dispatches each with ce_window_waker_wake.
+@export_abi
+pub fn ce_windows_collect(rows: Slice[u64], closed: Slice[u8], origin: u64, edit wakes: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let n=ce_exact_app_window_count(rows)
+	if wakes.len<n or closed.len<n: return 4294967295
+	// Merge from the smallest run upwards, reading the unmerged run
+	// from rows and the already merged suffix from the end of wakes.
+	var end=n
+	while end>0:
+		let start=end&(end-1)
+		var left=start
+		var right=end
+		for i in start..<n:
+			if right==n or (left<end and ce_windows_sid(rows:, slot: ce_windows_slot(rows:, index: left))<ce_windows_sid(rows:, slot: wakes[right])):
+				wakes[i]=ce_windows_slot(rows:, index: left)
+				left+=1
+			else:
+				wakes[i]=wakes[right]
+				right+=1
+		end=start
+	var count: u32=0
+	for i in 0..<n:
+		let slot=wakes[i]
+		if slot>closed.len: return 4294967295
+		if ce_windows_sid(rows:, slot:)!=origin and not ce_window_waker_is_closed(closed[slot-1]):
+			wakes[count]=slot
+			count+=1
+	return count
+
+// Header holds the plan lease, epoch, scheme and URL length. The fence
+// and scheme use separate host synchronization domains after creation.
+@export_abi
+pub fn ce_exact_app_new(edit header: Slice[u64], edit url: Slice[u8], plan: u32) -> bool:
+	if header.len<4 or url.len==0: return false
+	header[0]=as_u64(plan)
+	header[1]=0
+	header[2]=0
+	header[3]=1
+	url[0]=47
+	return true
+
+@export_abi
+pub fn ce_exact_app_plan(header: Slice[u64]) -> u32:
+	return as_u32(header[0])
+
+@export_abi
+pub fn ce_exact_app_app_scheme(sample: u8) -> u8:
+	return sample
+
+@export_abi
+pub fn ce_exact_app_set_app_scheme(scheme: u8) -> u8:
+	// Every u8 is preserved and even a repeated store schedules collection.
+	return scheme
+
+@export_abi
+pub fn ce_exact_app_auth_epoch(sample: u64) -> u64:
+	return sample
+
+@export_abi
+pub fn ce_exact_app_fence_snapshot(header: Slice[u64], url: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=as_u32(header[3])
+	if n>dst.len or n>url.len: return 1
+	for i in 0..<n:
+		dst[i]=url[i]
+	return 0
+
+@export_abi
+pub fn ce_exact_app_broadcast_fence(edit header: Slice[u64], edit url: Slice[u8], next: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if header.len<4 or next.len>url.len: return 1
+	if base_validate(next)!=as_u64(next.len): return 2
+	for i in 0..<next.len:
+		url[i]=next[i]
+	header[3]=as_u64(next.len)
+	if header[1]!=18446744073709551615: header[1]=header[1]+1
+	return 0
+
+// Allocate the next backing loan only after a K capacity refusal. Never
+// enlarge the callback array merely because a target is long.
+@export_abi
+pub fn ce_windows_reserve(rows: Slice[u64], pool_size, incoming: u32, registering: bool, sid: u64, edit sizes: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	let count=ce_exact_app_window_count(rows)
+	var at=count
+	var bytes=as_u64(incoming)
+	if count!=0:
+		at=ce_windows_find(rows:, sid:)
+		bytes+=rows[0]>>32
+		if at!=count: bytes-=rows[3*ce_windows_slot(rows:, index: at)-1]>>32
+	return ce_windows_growth(count:, add: registering and at==count, bytes:, row_size: rows.len, pool_size:, edit sizes:)
+
+fn ce_windows_growth(count: u32, add: bool, bytes: u64, row_size, pool_size: u32, edit sizes: Slice[u32]) -> bool:
+	if sizes.len<2: return false
+	var need=as_u64(1)+as_u64(count)*3
+	if add: need+=3
+	if need>4294967295 or bytes>4294967295: return false
+	var cells=as_u64(row_size)
+	if cells<need:
+		cells=need
+		if need<=2147483647: cells=need*2
+	var size=as_u64(pool_size)
+	if size<bytes:
+		size=bytes
+		if bytes<=2147483647: size=bytes*2
+	sizes[0]=as_u32(cells)
+	sizes[1]=as_u32(size)
+	return true
+
+// Return the new loan length. Hysteresis leaves room for alternating
+// insertions and removals. An empty loan returns all of its storage.
+@export_abi
+pub fn ce_windows_trim(allocated, live: u32) -> u32:
+	if live<=allocated/4: return live
+	return allocated

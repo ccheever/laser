@@ -46,15 +46,18 @@ pub fn batch_price(batch: &StoreBatch, commit: &Cell<Commit>) -> Result<Price, S
     })
 }
 pub fn error(code: u32) -> &'static str {
-    use std::sync::OnceLock;
-    static TEXT: [OnceLock<String>; 93] = [const { OnceLock::new() }; 93];
-    TEXT[code as usize].get_or_init(|| {
-        let mut bytes = vec![0; 128];
-        let n = k::ch_reason(code, &mut bytes).unwrap();
-        assert_ne!(n, 0);
-        bytes.truncate(n as usize);
-        String::from_utf8(bytes).unwrap()
-    })
+    // The Rust signature needs a static borrow. Use the K source literals
+    // as immutable backing for the bytes returned by this invocation.
+    const TEXT: &str = concat!(
+        include_str!(concat!(env!("CH_ROOT"), "/reason.lsrk")),
+        include_str!(concat!(env!("CH_ROOT"), "/vendor/collection-api/remedy.lsrk")),
+    );
+    let mut bytes = [0; 128];
+    let n = k::ch_reason(code, &mut bytes).unwrap() as usize;
+    assert_ne!(n, 0);
+    let text = std::str::from_utf8(&bytes[..n]).unwrap();
+    let start = TEXT.find(text).expect("unknown K literal");
+    &TEXT[start..start + n]
 }
 fn refusal(e: Refusal) -> u32 {
     let mut tag = Vec::new();

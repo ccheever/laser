@@ -165,20 +165,33 @@ fn st_word_end(s: Slice[u8], start: u32, unlimited: bool, edit long_word: bool) 
 		i+=1
 	return i
 
-// On short storage (-1) discard and retry with a larger window. Invalid
-// UTF-8 (-2) never reaches the lexer. Allocation failure (-3) is distinct.
+// Offsets are relative to this loan. The caller retains the absolute
+// byte base and drops intermediate End rows. Commit only a whole page.
+pub record StLexCursor:
+	depth: i64
+	line: u32
+	col: u32
+	indent: u32
+	taken: u32
+	last: u8
+	middle: u8
+
+fn st_initial_cursor() -> StLexCursor:
+	return StLexCursor(depth: 0, line: 1, col: 1, indent: 0, taken: 0, last: 0, middle: 0)
+
 @export_abi
-pub fn st_lex(s: Slice[u8], ignore_nul, unlimited: bool, edit dst: Slice[u8]) -> i64:
+pub fn st_lex_page(s: Slice[u8], ignore_nul, unlimited, more: bool, goal: u32, edit cursor: StLexCursor, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
+	if goal==0: return -4
 	if base_validate(s)!=as_u64(s.len): return -2
 	var faults: Arena[StLexFault]=arena_new(0)
-	var p=StPos(line: 1, col: 1, byte: 0)
-	var depth: i64=0
-	var indent: u32=0
+	var p=StPos(line: cursor.line, col: cursor.col, byte: 0)
+	var depth=cursor.depth
+	var indent=cursor.indent
 	var n: u32=0
-	var line_start=true
-	var last: u8=0
-	while p.byte<s.len:
+	var line_start=cursor.middle==0
+	var last=cursor.last
+	while p.byte<s.len and p.byte<goal:
 		if line_start and depth<=0:
 			let start=p.byte
 			while st_peek(s:, i: p.byte)==32:
@@ -244,13 +257,27 @@ pub fn st_lex(s: Slice[u8], ignore_nul, unlimited: bool, edit dst: Slice[u8]) ->
 					continue
 				last=c
 		if not st_token(edit dst:, edit n:, tag: last, pos:, end: p.byte): return -1
-	if last!=0 and last!=ST_NL:
-		if not st_token(edit dst:, edit n:, tag: ST_NL, pos: p, end: p.byte): return -1
-	while indent>0:
-		if not st_token(edit dst:, edit n:, tag: ST_DEDENT, pos: p, end: p.byte): return -1
-		indent=indent-2
+	// The scanner can inspect two bytes beyond a lexeme (an
+	// exponent sign and digit). Retry with more lookahead if a
+	// non-final loan could have given the scanner a false EOF.
+	if more and s.len-p.byte<=2: return -4
+	if not more and p.byte==s.len:
+		if last!=0 and last!=ST_NL:
+			if not st_token(edit dst:, edit n:, tag: ST_NL, pos: p, end: p.byte): return -1
+		while indent>0:
+			if not st_token(edit dst:, edit n:, tag: ST_DEDENT, pos: p, end: p.byte): return -1
+			indent=indent-2
 	if not st_token(edit dst:, edit n:, tag: ST_END, pos: p, end: p.byte): return -1
 	let total=faults.len
 	for i in 0..<total:
 		if not st_lex_fault(edit dst:, edit n:, f: faults.at(i)): return -1
+	cursor=StLexCursor(depth:, line: p.line, col: p.col, indent:, taken: p.byte, last:, middle: as_u8(not line_start))
 	return as_i64(n)
+
+// On short storage (-1) discard and retry with a larger window. Invalid
+// UTF-8 (-2) never reaches the lexer. Allocation failure (-3) is distinct.
+@export_abi
+pub fn st_lex(s: Slice[u8], ignore_nul, unlimited: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var cursor=st_initial_cursor()
+	return st_lex_page(s:, ignore_nul:, unlimited:, more: false, goal: 0xffffffff, edit cursor:, edit dst:)

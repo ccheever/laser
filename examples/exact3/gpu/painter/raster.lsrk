@@ -398,14 +398,40 @@ pub fn gp_row_at(start,x: u32,bytes: Slice[u8]) -> u8:
 	if bytes.len==0: return 255
 	return bytes[x-start]
 
-// Binary search over the caller's discontiguous span loans. The caller
-// supplies the requested descriptor, never a flattened copy of the mask.
-// The packed result carries the next [lo,hi) interval.
+// The host lends the indicated RowSpan. Keep the probe and remaining
+// length in K so a wide host slice does not have to fit in a u32.
+pub record gp_Search:
+	base: u64
+	size: u64
+	index: u64
+
 @export_abi
-pub fn gp_lookup_step(lo,hi,x,y,sx,sy,width: u32) -> u64:
-	let mid=lo+(hi-lo)/2
-	if sy<y or (sy==y and sx+width<=x): return (as_u64(mid+1)<<32)|as_u64(hi)
-	return (as_u64(lo)<<32)|as_u64(mid)
+pub fn gp_lookup_start(count: u64,edit cursor: gp_Search) -> bool:
+	cursor=gp_Search(base: 0,size: count,index: count/2)
+	return true
+
+// Rust's partition_point uses binary_search_by with no Equal result.
+// The chosen half keeps its first element for the final comparison.
+// Even a false predicate removes only floor(size/2) elements. This
+// matters for unsorted public masks and for which endpoints are read.
+@export_abi
+pub fn gp_lookup_step(edit cursor: gp_Search,x,y,sx,sy,width: u32,checked: bool) -> bool:
+	let n=cursor.size
+	if n==0: return false
+	// Rust constructs both tuple fields before comparing either one.
+	if checked and width>4294967295-sx: return false
+	let end=sx+%width
+	let before=sy<y or (sy==y and end<=x)
+	var base=cursor.base
+	if n==1:
+		if before: base+=1
+		cursor=gp_Search(base:,size: 0,index: base)
+		return true
+	let half=n/2
+	if before: base+=half
+	let size=n-half
+	cursor=gp_Search(base:,size:,index: base+size/2)
+	return true
 
 @export_abi
 pub fn gp_lookup_byte(x,y,sx,sy: u32,bytes: Slice[u8]) -> u8:

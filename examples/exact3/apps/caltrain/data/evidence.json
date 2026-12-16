@@ -1,5 +1,5 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
@@ -79,7 +79,7 @@
         "command": "laser test tests.lsrk",
         "exit": 0,
         "counts": [
-          "3-arm parity test tests.lsrk: 271/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test tests.lsrk: 303/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ]
       },
       {
@@ -91,7 +91,7 @@
         "command": "node ./oracle/wasm.js",
         "exit": 0,
         "counts": [
-          "matched 271 Wasm tests"
+          "matched 303 Wasm tests"
         ]
       },
       {
@@ -99,7 +99,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 266/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 296/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "1.0-delta|1.0+delta"
       },
@@ -108,7 +108,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 266/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 293/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "#2980e6|#2980e7"
       },
@@ -117,7 +117,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 266/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 293/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "23.0*k|24.0*k"
       },
@@ -126,7 +126,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 264/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 296/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "row in 0..<20|row in 0..<19"
       },
@@ -135,7 +135,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 244/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 276/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if at<now: continue|if at>now: continue"
       },
@@ -144,7 +144,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 251/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 283/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "tier*120|tier*119"
       },
@@ -153,7 +153,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 185/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 217/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "12742000.0|12000000.0"
       },
@@ -162,7 +162,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 267/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 299/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "limit=as_u32(f64_to_i32_sat(count))|limit=1"
       },
@@ -171,7 +171,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 269/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 301/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "count>9.0|count>8.0"
       },
@@ -180,7 +180,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 250/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 282/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "\"location\"|\"locations\""
       },
@@ -189,7 +189,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 263/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 295/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "b\"station \"|b\"bad station \""
       },
@@ -198,7 +198,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 262/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 289/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if at==now: return 1.0|if at==now: return 0.0"
       },
@@ -207,7 +207,7 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 270/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 302/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if base_validate(src)!=as_u64(src.len): return 0|if false: return 0"
       },
@@ -216,9 +216,63 @@
         "exit": 1,
         "expected": "test failure",
         "counts": [
-          "3-arm parity test mut.lsrk: 270/271 passed (Native -O3 == ASan/UBSan == Pilot)"
+          "3-arm parity test mut.lsrk: 302/303 passed (Native -O3 == ASan/UBSan == Pilot)"
         ],
         "mutation": "if base_validate(surface)!=as_u64(surface.len): return 0|if false: return 0"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 300/303 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "lon<=180.0|lon<180.0"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 302/303 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": " or f64_round(count)!=count|"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 302/303 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "if folded<0: limit=0|if folded<0: limit=1"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 300/303 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "while op==4 and j>0:|while op==4 and j>1:"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 286/303 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "if tier==1: speed=0.8|if tier==1: speed=0.75"
+      },
+      {
+        "command": "laser test mut.lsrk",
+        "exit": 1,
+        "expected": "test failure",
+        "counts": [
+          "3-arm parity test mut.lsrk: 301/303 passed (Native -O3 == ASan/UBSan == Pilot)"
+        ],
+        "mutation": "(north==0 and i==8)|(north==0 and i==7)"
       },
       {
         "command": "rustc --edition=2021 -O $RUST_TREE/apps/caltrain/src/lib.rs -L dependency=$WORK/deps -o libcaltrain.rlib --crate-name caltrain --crate-type=rlib --extern caltrain_data=$WORK/libcaltrain_data.rlib --extern contract=$CARGO_TARGET_DIR/debug/build/contract/902e9af6ab29d680/out/libcontract-902e9af6ab29d680.rlib --extern exact_core_engine=$CARGO_TARGET_DIR/debug/build/exact-core-engine/44d05bb7a5f187c9/out/libexact_core_engine-44d05bb7a5f187c9.rlib --extern exact_core_plan=$CARGO_TARGET_DIR/debug/build/exact-core-plan/0b9800f74a1f129a/out/libexact_core_plan-0b9800f74a1f129a.rlib --extern exact_data_seam=$CARGO_TARGET_DIR/debug/build/exact-data-seam/898c447f1db05da1/out/libexact_data_seam-898c447f1db05da1.rlib --extern exact_engine_api=$CARGO_TARGET_DIR/debug/build/exact-engine-api/4190d97fafe7e35b/out/libexact_engine_api-4190d97fafe7e35b.rlib --extern exact_engine_carrier=$CARGO_TARGET_DIR/debug/build/exact-engine-carrier/f87f23ce7704406f/out/libexact_engine_carrier-f87f23ce7704406f.rlib --extern exact_plan=$CARGO_TARGET_DIR/debug/build/exact-plan/498f8963d9e05e2d/out/libexact_plan-498f8963d9e05e2d.rlib --extern exact_scene=$CARGO_TARGET_DIR/debug/build/exact-scene/299e23202fa330f3/out/libexact_scene-299e23202fa330f3.rlib",
@@ -337,7 +391,7 @@
     "vendor/seam/upload.lsrk": "seam"
   },
   "compiler_command": "LASER_PIN or K_PIN from the compiler environment",
-  "compiler_checkout": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_checkout": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "declarations": 150,
   "lean": {
@@ -373,10 +427,10 @@
     }
   },
   "generated": "matched 1000000 generated train boards and 18001 portable distances and 1000000 generated queries and 1112064 Unicode scalars",
-  "vectors": 263,
-  "parity_tests": 271,
-  "mutations": 14,
-  "adapter_vectors": 263,
+  "vectors": 293,
+  "parity_tests": 303,
+  "mutations": 20,
+  "adapter_vectors": 293,
   "adapter_calls": {
     "command": "./early_replay",
     "suites": [
@@ -473,7 +527,7 @@
       "clang -std=c11 -ffp-contract=off -O0 -Itrace hits.c -lm -o hits",
       "./hits"
     ],
-    "tests": 271,
+    "tests": 303,
     "executed": [
       "ct_answer",
       "ct_asin",

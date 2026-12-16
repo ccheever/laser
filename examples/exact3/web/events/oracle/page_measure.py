@@ -6,7 +6,7 @@ log=subprocess.check_output([sys.argv[1],'--exact','event_direct::publish','--no
 assert '1 passed' in log
 rss=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform=='darwin' else 1024)
 groups={}
-for name in ('rows','haptic','shortcuts','tooltip','all'):
+for name in ('rows','haptic','shortcuts','tooltip','events','all','commands','focus','ink'):
     rows=[list(map(int,t)) for t in re.findall(r'sample '+name+r' (\d+) (\d+) (\d+)',log)]
     assert len(rows)==15
     diff=sorted(100*(k/r-1) for r,k,c in rows)

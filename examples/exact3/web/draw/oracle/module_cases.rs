@@ -127,6 +127,8 @@ pub fn vectors() {
         r#"(global $base i32 (i32.const -1))
         (data (i32.add (i32.mul (i32.sub (global.get $base) (i32.const -129)) (i32.const 2)) (i32.const 0)) "\ff\80\40\ff") (data (i32.const 120) "earlier") (data "passive")"#,
         r#"(data (i32.const -1) "abcd")"#,
+        r#"(data (i32.const -64) "abcd")"#,
+        r#"(data (i32.const -8192) "abcd")"#,
         r#"(func $initialize) (start $initialize)"#,
         r#"(@custom "x" "private") (@custom "z" "hidden")"#,
         r#"(@custom "exact.drawer.layout" "more")"#,
@@ -146,6 +148,90 @@ pub fn vectors() {
     ] {
         check(&wat::parse_str(text).unwrap(), 1);
     }
+    // Audit F1 and F2: type forms, GC constants and heap globals that the
+    // validator accepts. Each module is otherwise a valid drawer.
+    let quoted: String = sig.iter().map(|b| format!("\\{b:02x}")).collect();
+    let whole = |pages: u32, body: &str| {
+        wat::parse_str(format!(
+            r#"(module (@custom "exact.drawer.layout" "{quoted}") (memory (export "memory") {pages} {pages}) {body})"#
+        ))
+        .unwrap()
+    };
+    let layout_fn = format!(r#"(func (export "draw_layout") (result i32) i32.const {id})"#);
+    let heap = r#"(global (export "__heap_base") i32 (i32.const 1024))"#;
+    for types in [
+        format!(r#"(rec (type $t (func (result i32)))) (func (export "draw_layout") (type $t) i32.const {id})"#),
+        format!(r#"(type $t (sub final (func (result i32)))) (func (export "draw_layout") (type $t) i32.const {id})"#),
+        format!(r#"(rec (type $t (sub final (func (result i32))))) (func (export "draw_layout") (type $t) i32.const {id})"#),
+        format!(r#"(type (struct)) {layout_fn}"#),
+        format!(r#"(type (func)) (type (func (param i64))) (type (array i8)) {layout_fn}"#),
+        format!(r#"(rec (type (func)) (type (func))) {layout_fn}"#),
+        format!(r#"(rec) {layout_fn}"#),
+        format!(r#"(type (sub (func))) {layout_fn}"#),
+        format!(r#"(type $a (sub (func))) (type (sub final $a (func))) {layout_fn}"#),
+        format!(r#"(rec (type (struct (field i32)))) {layout_fn}"#),
+        format!(r#"(type (func (param (ref null 0)))) {layout_fn}"#),
+        format!(r#"(type (func (param i31ref anyref eqref) (result (ref null func)))) {layout_fn}"#),
+        format!(r#"{layout_fn} (global i31ref (ref.i31 (i32.const 5)))"#),
+        format!(r#"{layout_fn} (global (mut i31ref) (ref.i31 (i32.const -2147483648)))"#),
+        format!(r#"{layout_fn} (global i31ref (ref.i31 (i32.mul (i32.add (i32.const 1) (i32.const 2)) (i32.sub (i32.const 7) (i32.const 3)))))"#),
+        format!(r#"{layout_fn} (global anyref (ref.i31 (i32.const 3))) (global eqref (ref.null eq)) (global externref (ref.null extern))"#),
+        format!(r#"{layout_fn} (global (ref null i31) (ref.null i31)) (global i64 (i64.const -9223372036854775808))"#),
+        format!(r#"{layout_fn} (global $g i32 (i32.const 9)) (global i31ref (ref.i31 (global.get $g)))"#),
+        format!(r#"{layout_fn} (tag $e) (table 1 funcref) (elem (i32.const 0) func $f) (func $f)"#),
+    ] {
+        check(&whole(1, &format!("{heap} {types} {run}")), 1);
+    }
+    // WAT writes `sub final` without supertypes as a bare 0x60. Splice the
+    // explicit forms into the type section of a plain drawer instead.
+    for prefix in [&[0x4fu8, 0x00][..], &[0x4e, 0x01, 0x4f, 0x00], &[0x4e, 0x01, 0x50, 0x00]] {
+        let bytes = whole(1, &format!("{heap} {layout_fn} {run}"));
+        let (mut at, mut out) = (8, bytes[..8].to_vec());
+        while at < bytes.len() {
+            let id = bytes[at];
+            let (mut len, mut shift, mut p) = (0usize, 0, at + 1);
+            loop {
+                let b = bytes[p];
+                len |= usize::from(b & 127) << shift;
+                shift += 7;
+                p += 1;
+                if b < 128 {
+                    break;
+                }
+            }
+            let mut body = bytes[p..p + len].to_vec();
+            if id == 1 {
+                let first = body.iter().position(|&b| b == 0x60).unwrap();
+                body.splice(first..first, prefix.iter().copied());
+            }
+            out.push(id);
+            let mut n = body.len();
+            while n >= 128 {
+                out.push((n as u8 & 127) | 128);
+                n >>= 7;
+            }
+            out.push(n as u8);
+            out.extend(body);
+            at = p + len;
+        }
+        check(&out, 1);
+    }
+    for (pages, global) in [
+        (65536, r#"(global (export "__heap_base") i32 (i32.const -2147483648))"#),
+        (65536, r#"(global (export "__heap_base") i32 (i32.const 2147483640))"#),
+        (65536, r#"(global (export "__heap_base") i32 (i32.const -8))"#),
+        // Sweep survivor wasm.lsrk:37: a last LEB byte of exactly 0x40.
+        (65536, r#"(global (export "__heap_base") i32 (i32.const -64))"#),
+        (65536, r#"(global (export "__heap_base") i32 (i32.const -8192))"#),
+        (1, r#"(global (export "__heap_base") (mut i32) (i32.const 1024))"#),
+        (1, r#"(global (export "__heap_base") i32 (i32.const 1024))"#),
+        (1, r#"(global (export "__heap_base") i64 (i64.const 1024))"#),
+        (1, r#"(global (export "__heap_base") i31ref (ref.i31 (i32.const 1024)))"#),
+        (1, r#"(global $a i32 (i32.const 1024)) (global (export "__heap_base") i32 (i32.add (global.get $a) (i32.const 0)))"#),
+    ] {
+        check(&whole(pages, &format!("{global} {layout_fn} {run}")), pages);
+    }
+    check(&whole(1, &format!(r#"{heap} (func (export "draw_layout") (result i32) i32.const -64) {run}"#)), 1);
     check(b"broken", 1);
     check(&build(&sig, id ^ 1, 1, 256, run, ""), 1);
     for pages in [1, 17, 18, 65536] {

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+route.lsrk	11	1	<	<=	refused	0	for i in 0..<sdk.len:
+route.lsrk	12	1	n>=dst.len	false	refused	5	if n>=dst.len: return GM_NONE
+route.lsrk	12	1	n>=dst.len	true	refused	5	if n>=dst.len: return GM_NONE
+route.lsrk	12	1	>=	>	refused	6	if n>=dst.len: return GM_NONE
+route.lsrk	14	1	c<97 or c>122	true	refused	5	if c<97 or c>122: return GM_NONE
+route.lsrk	14	1	>	>=	refused	5	if c<97 or c>122: return GM_NONE
+route.lsrk	14	1	<	<=	refused	5	if c<97 or c>122: return GM_NONE
+route.lsrk	14	1	c<97 or c>122	false	refused	5	if c<97 or c>122: return GM_NONE
+route.lsrk	14	1	or	and	refused	5	if c<97 or c>122: return GM_NONE
+route.lsrk	14	3	122	121	refused	6	if c<97 or c>122: return GM_NONE
+route.lsrk	14	3	122	123	refused	6	if c<97 or c>122: return GM_NONE
+route.lsrk	14	3	97	96	refused	6	if c<97 or c>122: return GM_NONE
+route.lsrk	15	2	-	+	refused	6	dst[n]=c-32
+route.lsrk	15	3	32	31	refused	5	dst[n]=c-32
+route.lsrk	15	3	32	33	refused	6	dst[n]=c-32
+route.lsrk	16	3	1	2	refused	6	n+=1
+route.lsrk	24	1	previous==0	true	refused	5	if previous==0:
+route.lsrk	24	1	==	!=	refused	5	if previous==0:
+route.lsrk	24	1	previous==0	false	refused	5	if previous==0:
+route.lsrk	25	3	1	0	refused	6	op=1
+route.lsrk	27	1	previous==1	false	refused	6	else if previous==1:
+route.lsrk	27	1	==	!=	refused	5	else if previous==1:
+route.lsrk	27	1	previous==1	true	refused	5	else if previous==1:
+route.lsrk	28	1	found	true	refused	5	if found:
+route.lsrk	28	1	found	false	refused	6	if found:
+route.lsrk	30	3	0	1	refused	5	n=gb_sdk_key(sdk:, edit dst:, at: 0)
+route.lsrk	32	3	3	4	refused	6	op=3
+route.lsrk	33	3	0	1	refused	6	n=gm_add(edit dst:, at: 0, text: b"xcrun\x00--sdk")
+route.lsrk	34	1	previous==2	false	refused	6	else if previous==2:
+route.lsrk	34	1	previous==2	true	refused	5	else if previous==2:
+route.lsrk	34	1	==	!=	refused	5	else if previous==2:
+route.lsrk	35	1	found	true	refused	5	if found:
+route.lsrk	35	1	found	false	refused	5	if found:
+route.lsrk	39	3	5	4	refused	6	op=5
+route.lsrk	45	1	n==GM_NONE	false	refused	6	if n==GM_NONE: return 0
+route.lsrk	45	1	n==GM_NONE	true	refused	5	if n==GM_NONE: return 0
+route.lsrk	45	1	==	!=	refused	5	if n==GM_NONE: return 0
+route.lsrk	45	3	0	1	refused	6	if n==GM_NONE: return 0
+route.lsrk	46	2	<<	>>	refused	6	return (op<<32)|as_u64(n)
+route.lsrk	46	2	|	&	refused	6	return (op<<32)|as_u64(n)

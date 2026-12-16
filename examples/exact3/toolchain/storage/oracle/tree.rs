@@ -7,7 +7,7 @@ fn cache_write_tree(root: &Path, hash: &str, archive_bytes: u64, files: Files) -
     let count = files.len() as u64;
     let mut entries = files.iter().enumerate();
     let mut digest = String::new();
-    let mut stamped = BTreeMap::new();
+    let mut stamped = StampLoans::default();
     let mut encoded = Vec::new();
     let mut failure = None;
     loop {
@@ -34,15 +34,10 @@ fn cache_write_tree(root: &Path, hash: &str, archive_bytes: u64, files: Files) -
                         *executable,
                     )?;
                 }
-                3 => cache_walk(root, false, &mut stamped)?,
+                3 => walk_table(root, false, &mut stamped)?,
                 4 => {
-                    let marker = Complete::verified(
-                        hash,
-                        archive_bytes,
-                        std::mem::take(&mut digest),
-                        std::mem::take(&mut stamped),
-                    );
-                    encoded = marker_encode(&marker);
+                    let (names, rows) = pack_table(&stamped);
+                    encoded = encode_table(hash.as_bytes(), Some(&digest), archive_bytes, &names, &rows);
                 }
                 5 => {
                     crate::xtc_storage::install(

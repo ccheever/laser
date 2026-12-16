@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+lower_fold.lsrk	7	1	result.len<2	false	refused	13	if result.len<2: return -1
+lower_fold.lsrk	10	1	or	and	refused	14	if a!=1 or f==4: return 0
+lower_fold.lsrk	17	1	==	!=	refused	12	if f==40 or f==22:
+lower_fold.lsrk	21	1	f==40	true	refused	11	if f==40:
+lower_fold.lsrk	28	1	==	!=	refused	24	if f==23:
+lower_fold.lsrk	33	1	f==36 and b==0 and c==0	false	refused	7	if f==36 and b==0 and c==0:
+lower_fold.lsrk	35	1	==	!=	refused	15	else if f==62:
+lower_fold.lsrk	42	1	n==CE_UNCHANGED	false	refused	13	if n==CE_UNCHANGED: return web_lower_put(edit dst:, pos: 0, s:)

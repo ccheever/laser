@@ -87,8 +87,11 @@ pub fn test_web_routespec_dynamic_text() -> bool:
 	if web_routespec_same(d:, r: row, name: d.tail(4).take(2)): return false
 	if web_routespec_same(d:, r: row, name: d.tail(2)): return false
 	var names: Arena[WebSpan]=arena_new(0)
+	var buckets: Arena[u32]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	if not buckets.push(0): return false
 	for i in 0..<4:
-		if not web_routespec_add_name(d:, edit names:, start: 2*i, count: 2, unique: true): return false
+		if not web_routespec_add_name(d:, edit names:, edit buckets:, edit links:, start: 2*i, count: 2, unique: true): return false
 	if names.len!=3: return false
 	return names.at(0).start==0 and names.at(1).start==2 and names.at(2).start==4
 
@@ -223,3 +226,302 @@ pub fn test_web_routespec_region_site() -> bool:
 	if not web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 41, x: 7, y: 2, z: 0, a: b"", b: b"", c: b""): return false
 	if web_routespec_admit(d: d.as_slice().take(w.n), snapshot: 1, edit site: site.as_mut_slice())!=2: return false
 	return site[0]==6
+
+// One decoded row. Returns features() on exactly that packet.
+fn web_routespec_check_one(tag, y, z: u32, a, b, c: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var d: FixedArray[u8,96]=fixed_new()
+	var w=web_routespec_writer()
+	if not web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag:, x: 0, y:, z:, a:, b:, c:): return -100
+	return web_routespec_features(d: d.as_slice().take(w.n), plan: 0)
+
+// Each decoder guard on both sides of its boundary.
+pub fn test_web_routespec_decode_boundaries() -> bool:
+	facets no_gc, fuel
+	if web_routespec_check_one(tag: 63, y: 0, z: 0, a: b"", b: b"", c: b"")<0: return false
+	if web_routespec_check_one(tag: 64, y: 0, z: 0, a: b"", b: b"", c: b"")!=-3: return false
+	if web_routespec_check_one(tag: 1, y: 0, z: 31, a: b"r", b: b"/", c: b"")<0: return false
+	if web_routespec_check_one(tag: 1, y: 0, z: 32, a: b"r", b: b"/", c: b"")!=-3: return false
+	for tag in 2..<4:
+		if web_routespec_check_one(tag:, y: 4, z: 3, a: b"p", b: b"", c: b"")<0: return false
+		if web_routespec_check_one(tag:, y: 5, z: 3, a: b"p", b: b"", c: b"")!=-3: return false
+		if web_routespec_check_one(tag:, y: 4, z: 4, a: b"p", b: b"", c: b"")!=-3: return false
+	// Tag 7 carries resource words in its third span.
+	if web_routespec_check_one(tag: 7, y: 0, z: 0, a: b"", b: b"", c: b"\xff\xff\xff\xff")<0: return false
+	if web_routespec_check_one(tag: 7, y: 0, z: 0, a: b"", b: b"", c: b"\x00\x00\x00")!=-3: return false
+	if web_routespec_check_one(tag: 7, y: 0, z: 0, a: b"", b: b"", c: b"\x00\x00\x00\x00\x00")!=-3: return false
+	// Text spans are UTF-8. Tags from 32 on carry bytecode.
+	if web_routespec_check_one(tag: 31, y: 0, z: 0, a: b"", b: b"", c: b"\xff")!=-2: return false
+	if web_routespec_check_one(tag: 32, y: 0, z: 0, a: b"", b: b"", c: b"\xff")<0: return false
+	if web_routespec_check_one(tag: 33, y: 0, z: 0, a: b"", b: b"", c: b"\xff")<0: return false
+	if web_routespec_check_one(tag: 0, y: 0, z: 0, a: b"\xff", b: b"", c: b"")!=-2: return false
+	if web_routespec_check_one(tag: 0, y: 0, z: 0, a: b"", b: b"\xff", c: b"")!=-2: return false
+	// Framing: a second row one byte short of its header, or of a span.
+	var d: FixedArray[u8,96]=fixed_new()
+	var w=web_routespec_writer()
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 0, x: 0, y: 0, z: 0, a: b"", b: b"", c: b"")
+	if web_routespec_features(d: d.as_slice().take(55), plan: 0)!=-3: return false
+	if web_routespec_features(d: d.as_slice().take(56), plan: 0)!=0: return false
+	w=web_routespec_writer()
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 0, x: 0, y: 0, z: 0, a: b"ab", b: b"cd", c: b"ef")
+	if web_routespec_features(d: d.as_slice().take(34), plan: 0)!=0: return false
+	if web_routespec_features(d: d.as_slice().take(33), plan: 0)!=-3: return false
+	for at in 16..<28:
+		d[at]+=1
+		if web_routespec_features(d: d.as_slice().take(34), plan: 0)!=-3: return false
+		d[at]-=1
+	return true
+
+pub fn test_web_routespec_names_modes() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,8]=fixed_new()
+	if web_routespec_names(d: b"", mode: 7, edit dst: dst.as_mut_slice())!=0: return false
+	if web_routespec_names(d: b"", mode: 8, edit dst: dst.as_mut_slice())!=-3: return false
+	if web_routespec_names(d: b"\x01", mode: 0, edit dst: dst.as_mut_slice())!=-3: return false
+	return web_routespec_names(d: b"\x01", mode: 4, edit dst: dst.as_mut_slice())==-3
+
+// Every refusal guard of the lookup, checked and table protocols, each
+// alone with the other inputs valid, and its valid neighbour.
+pub fn test_web_routespec_lookup_guards() -> bool:
+	var s: FixedArray[u32,1]=fixed_new()
+	if web_routespec_lookup(edit state: s.as_mut_slice().take_mut(0), bypass: 0, completion: 0)!=-1: return false
+	if web_routespec_lookup(edit state: s.as_mut_slice(), bypass: 2, completion: 0)!=-3: return false
+	if web_routespec_lookup(edit state: s.as_mut_slice(), bypass: 1, completion: 2)!=2: return false
+	if web_routespec_lookup(edit state: s.as_mut_slice(), bypass: 0, completion: 3)!=-3: return false
+	s[0]=3
+	if web_routespec_lookup(edit state: s.as_mut_slice(), bypass: 0, completion: 0)!=-3: return false
+	s[0]=2
+	if web_routespec_lookup(edit state: s.as_mut_slice(), bypass: 0, completion: 0)!=2: return false
+	s[0]=0
+	if web_routespec_lookup(edit state: s.as_mut_slice(), bypass: 0, completion: 2)!=2: return false
+	return s[0]==2
+
+fn web_routespec_check_call(c0, c1, c2: u32, bypass, observe, completion: u32, cost: u64, error: Slice[u8]) -> i64:
+	var c: FixedArray[u32,3]=fixed_new()
+	var v: FixedArray[u64,2]=fixed_new()
+	var e: FixedArray[u8,4]=fixed_new()
+	c[0]=c0
+	c[1]=c1
+	c[2]=c2
+	return web_routespec_checked(edit cache: c.as_mut_slice(), edit visits: v.as_mut_slice(), bypass:, observe:, completion:, cost:, error:, edit saved: e.as_mut_slice())
+
+pub fn test_web_routespec_checked_guards() -> bool:
+	var c: FixedArray[u32,3]=fixed_new()
+	var v: FixedArray[u64,2]=fixed_new()
+	var e: FixedArray[u8,4]=fixed_new()
+	if web_routespec_checked(edit cache: c.as_mut_slice().take_mut(2), edit visits: v.as_mut_slice(), bypass: 0, observe: 0, completion: 0, cost: 0, error: b"", edit saved: e.as_mut_slice())!=-1: return false
+	if web_routespec_checked(edit cache: c.as_mut_slice(), edit visits: v.as_mut_slice().take_mut(1), bypass: 0, observe: 0, completion: 0, cost: 0, error: b"", edit saved: e.as_mut_slice())!=-1: return false
+	// Each argument just past its range, then at its maximum.
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 0, bypass: 0, observe: 2, completion: 0, cost: 0, error: b"")!=-3: return false
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 0, bypass: 0, observe: 1, completion: 0, cost: 0, error: b"")!=4: return false
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 0, bypass: 2, observe: 0, completion: 0, cost: 0, error: b"")!=-3: return false
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 0, bypass: 1, observe: 0, completion: 0, cost: 0, error: b"")!=3: return false
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 1, bypass: 0, observe: 0, completion: 3, cost: 0, error: b"")!=-3: return false
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 1, bypass: 0, observe: 0, completion: 2, cost: 0, error: b"x")!=6: return false
+	if web_routespec_check_call(c0: 3, c1: 0, c2: 0, bypass: 0, observe: 0, completion: 0, cost: 0, error: b"")!=-3: return false
+	if web_routespec_check_call(c0: 2, c1: 4, c2: 0, bypass: 0, observe: 0, completion: 0, cost: 0, error: b"")!=2: return false
+	if web_routespec_check_call(c0: 2, c1: 5, c2: 0, bypass: 0, observe: 0, completion: 0, cost: 0, error: b"")!=-3: return false
+	// An empty cache holds no length; a table cache holds slot 1.
+	if web_routespec_check_call(c0: 0, c1: 1, c2: 0, bypass: 0, observe: 0, completion: 0, cost: 0, error: b"")!=-3: return false
+	if web_routespec_check_call(c0: 1, c1: 1, c2: 0, bypass: 0, observe: 0, completion: 0, cost: 0, error: b"")!=1: return false
+	if web_routespec_check_call(c0: 1, c1: 0, c2: 0, bypass: 0, observe: 0, completion: 0, cost: 0, error: b"")!=-3: return false
+	// Error bytes only accompany a refusal completion.
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 0, bypass: 0, observe: 0, completion: 0, cost: 0, error: b"x")!=-3: return false
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 1, bypass: 0, observe: 0, completion: 1, cost: 0, error: b"x")!=-3: return false
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 1, bypass: 0, observe: 0, completion: 1, cost: 0, error: b"")!=5: return false
+	// A start with a pending request or a cost is refused.
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 1, bypass: 0, observe: 0, completion: 0, cost: 0, error: b"")!=-3: return false
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 0, bypass: 0, observe: 0, completion: 0, cost: 1, error: b"")!=-3: return false
+	// A completion must answer the pending request of the same kind.
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 0, bypass: 0, observe: 0, completion: 1, cost: 0, error: b"")!=-3: return false
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 2, bypass: 0, observe: 0, completion: 1, cost: 0, error: b"")!=-3: return false
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 1, bypass: 1, observe: 0, completion: 1, cost: 0, error: b"")!=-3: return false
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 2, bypass: 1, observe: 0, completion: 1, cost: 0, error: b"")!=7: return false
+	// Only a bypass may complete over a cached outcome.
+	if web_routespec_check_call(c0: 1, c1: 1, c2: 1, bypass: 0, observe: 0, completion: 1, cost: 0, error: b"")!=-3: return false
+	if web_routespec_check_call(c0: 2, c1: 0, c2: 1, bypass: 0, observe: 0, completion: 1, cost: 0, error: b"")!=-3: return false
+	if web_routespec_check_call(c0: 1, c1: 1, c2: 2, bypass: 1, observe: 0, completion: 1, cost: 0, error: b"")!=7: return false
+	if web_routespec_check_call(c0: 2, c1: 0, c2: 2, bypass: 1, observe: 0, completion: 2, cost: 0, error: b"x")!=7: return false
+	// A refusal carries no validation cost.
+	if web_routespec_check_call(c0: 0, c1: 0, c2: 1, bypass: 0, observe: 0, completion: 2, cost: 1, error: b"x")!=-3: return false
+	// Visit counters saturate into a refusal, never a wrap.
+	c[0]=0
+	c[1]=0
+	c[2]=1
+	v[1]=0xfffffffffffffffe
+	if web_routespec_checked(edit cache: c.as_mut_slice(), edit visits: v.as_mut_slice(), bypass: 0, observe: 0, completion: 1, cost: 2, error: b"", edit saved: e.as_mut_slice())!=-3: return false
+	if web_routespec_checked(edit cache: c.as_mut_slice(), edit visits: v.as_mut_slice(), bypass: 0, observe: 0, completion: 1, cost: 1, error: b"", edit saved: e.as_mut_slice())!=5: return false
+	if v[1]!=0xffffffffffffffff: return false
+	c[0]=0
+	c[1]=0
+	c[2]=0
+	v[0]=0xffffffffffffffff
+	return web_routespec_checked(edit cache: c.as_mut_slice(), edit visits: v.as_mut_slice(), bypass: 0, observe: 0, completion: 0, cost: 0, error: b"", edit saved: e.as_mut_slice())==-3
+
+fn web_routespec_table_call(s0, s1, s2: u64, supplied, event: u32, count: u64) -> i64:
+	var s: FixedArray[u64,3]=fixed_new()
+	s[0]=s0
+	s[1]=s1
+	s[2]=s2
+	return web_routespec_table(edit state: s.as_mut_slice(), supplied:, event:, count:)
+
+pub fn test_web_routespec_table_guards() -> bool:
+	if web_routespec_table_call(s0: 0, s1: 0, s2: 0, supplied: 2, event: 0, count: 0)!=-3: return false
+	if web_routespec_table_call(s0: 0, s1: 0, s2: 0, supplied: 1, event: 0, count: 0)!=1: return false
+	if web_routespec_table_call(s0: 2, s1: 0, s2: 0, supplied: 0, event: 5, count: 0)!=-3: return false
+	if web_routespec_table_call(s0: 2, s1: 0, s2: 0, supplied: 0, event: 4, count: 0)!=4: return false
+	if web_routespec_table_call(s0: 2, s1: 0, s2: 0, supplied: 0, event: 3, count: 0)!=5: return false
+	if web_routespec_table_call(s0: 1, s1: 0, s2: 0, supplied: 0, event: 0, count: 0)!=-3: return false
+	if web_routespec_table_call(s0: 0, s1: 0, s2: 0, supplied: 0, event: 0, count: 1)!=-3: return false
+	if web_routespec_table_call(s0: 0, s1: 0, s2: 0, supplied: 0, event: 0, count: 0)!=2: return false
+	// A failed acquisition is final: no consumer completion follows it.
+	var s: FixedArray[u64,3]=fixed_new()
+	s[0]=1
+	if web_routespec_table(edit state: s.as_mut_slice(), supplied: 0, event: 2, count: 0)!=4: return false
+	if web_routespec_table(edit state: s.as_mut_slice(), supplied: 0, event: 3, count: 0)!=-3: return false
+	if web_routespec_table(edit state: s.as_mut_slice(), supplied: 0, event: 1, count: 0)!=-3: return false
+	// Published visits stop below a wrap.
+	if web_routespec_table_call(s0: 2, s1: 0, s2: 0xfffffffffffffffa, supplied: 0, event: 3, count: 5)!=5: return false
+	if web_routespec_table_call(s0: 2, s1: 0, s2: 0xfffffffffffffffa, supplied: 0, event: 3, count: 6)!=-3: return false
+	if web_routespec_table_call(s0: 2, s1: 3, s2: 0xfffffffffffffffa, supplied: 0, event: 3, count: 8)!=5: return false
+	return web_routespec_table_call(s0: 2, s1: 3, s2: 0xfffffffffffffffa, supplied: 0, event: 3, count: 9)==-3
+
+// Location projections over four routes: x0 tab with pages, x1 a
+// notfound child of x0 with pages, x2 with pages, x3 tab without the
+// pages flag but with a stray page row. A route row is 28 bytes plus its
+// spans; a copied page row is 28 plus its name.
+fn web_routespec_location_packet(edit d: Slice[u8], marker: Slice[u8], parent: u32) -> u32:
+	facets no_gc, fuel
+	var w=web_routespec_writer()
+	let _=web_routespec_send(edit w:, edit dst: d, tag: 1, x: 0, y: 0, z: 17, a: b"a", b: b"/a", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d, tag: 9, x: 0, y: 0, z: 0, a: b"p1", b: b"", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d, tag: 1, x: 1, y: 1, z: 18, a: b"b", b: b"/b", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d, tag: 9, x: 1, y: 0, z: 0, a: b"p9", b: b"", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d, tag: 1, x: 2, y: parent, z: 16, a: b"c", b: b"/c", c: marker)
+	let _=web_routespec_send(edit w:, edit dst: d, tag: 9, x: 2, y: 0, z: 0, a: b"p2", b: b"", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d, tag: 1, x: 3, y: 0, z: 1, a: b"d", b: b"/d", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d, tag: 9, x: 3, y: 0, z: 0, a: b"p3", b: b"", c: b"")
+	return w.n
+
+pub fn test_web_routespec_location_modes() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,512]=fixed_new()
+	var res: FixedArray[u8,1024]=fixed_new()
+	let n=web_routespec_location_packet(edit d: buf.as_mut_slice(), marker: b"", parent: 0)
+	let d=buf.as_slice().take(n)
+	if web_routespec_locations(d: b"\x01", mode: 0, limit: 0, edit dst: res.as_mut_slice())!=-3: return false
+	// Mode 3: limits count routes that are not notfound.
+	if web_routespec_locations(d:, mode: 3, limit: 0, edit dst: res.as_mut_slice())!=0: return false
+	if web_routespec_locations(d:, mode: 3, limit: 1, edit dst: res.as_mut_slice())!=59: return false
+	if res.as_slice().read_u32_le(4)!=0 or res.as_slice().read_u32_le(8)!=0 or res.as_slice().read_u32_le(12)!=16: return false
+	if res[28]!=97 or res.as_slice().read_u32_le(29)!=9 or res[29+28]!=112 or res[29+29]!=49: return false
+	if web_routespec_locations(d:, mode: 3, limit: 2, edit dst: res.as_mut_slice())!=118: return false
+	if res.as_slice().read_u32_le(59+4)!=2 or res.as_slice().read_u32_le(59+8)!=1 or res[59+28]!=99: return false
+	if web_routespec_locations(d:, mode: 3, limit: 3, edit dst: res.as_mut_slice())!=118: return false
+	if web_routespec_locations(d:, mode: 3, limit: 4, edit dst: res.as_mut_slice())!=118: return false
+	// Mode 0 declares every route and copies pages of flagged routes,
+	// notfound included.
+	if web_routespec_locations(d:, mode: 0, limit: 0, edit dst: res.as_mut_slice())!=4*31+3*30: return false
+	if res.as_slice().read_u32_le(12)!=17 or res.as_slice().read_u32_le(31+30+12)!=18: return false
+	// Mode 2: rows under the limit and not notfound, with the parent name.
+	if web_routespec_locations(d:, mode: 2, limit: 0, edit dst: res.as_mut_slice())!=0: return false
+	if web_routespec_locations(d:, mode: 2, limit: 1, edit dst: res.as_mut_slice())!=32: return false
+	if res.as_slice().read_u32_le(12)!=1 or res[31]!=97: return false
+	if web_routespec_locations(d:, mode: 2, limit: 2, edit dst: res.as_mut_slice())!=32: return false
+	if web_routespec_locations(d:, mode: 2, limit: 3, edit dst: res.as_mut_slice())!=64: return false
+	if res.as_slice().read_u32_le(32+12)!=0 or res[32+31]!=99: return false
+	if web_routespec_locations(d:, mode: 2, limit: 4, edit dst: res.as_mut_slice())!=96: return false
+	// The parent-range marker and a missing parent are refused only
+	// when the route is selected.
+	var marked: FixedArray[u8,512]=fixed_new()
+	let m=web_routespec_location_packet(edit d: marked.as_mut_slice(), marker: b"\x01", parent: 0)
+	if web_routespec_locations(d: marked.as_slice().take(m), mode: 2, limit: 2, edit dst: res.as_mut_slice())!=32: return false
+	if web_routespec_locations(d: marked.as_slice().take(m), mode: 2, limit: 3, edit dst: res.as_mut_slice())!=-3: return false
+	var orphan: FixedArray[u8,512]=fixed_new()
+	let k=web_routespec_location_packet(edit d: orphan.as_mut_slice(), marker: b"", parent: 9)
+	if web_routespec_locations(d: orphan.as_slice().take(k), mode: 2, limit: 2, edit dst: res.as_mut_slice())!=32: return false
+	return web_routespec_locations(d: orphan.as_slice().take(k), mode: 2, limit: 3, edit dst: res.as_mut_slice())==-3
+
+// Mode 3 lists shared queries only, repeats kept; route queries (tag 3)
+// belong to mode 1 alone.
+pub fn test_web_routespec_shared_names() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	var w=web_routespec_writer()
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 1, x: 0, y: 0, z: 0, a: b"r", b: b"/:p", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 4, x: 0, y: 0, z: 0, a: b"s", b: b"", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 3, x: 0, y: 0, z: 0, a: b"q", b: b"", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 4, x: 0, y: 0, z: 0, a: b"s", b: b"", c: b"")
+	var res: FixedArray[u8,64]=fixed_new()
+	let n=web_routespec_names(d: d.as_slice().take(w.n), mode: 3, edit dst: res.as_mut_slice())
+	if n!=9 or not res.as_slice().eq_at(0,b"[\"s\",\"s\"]"): return false
+	let m=web_routespec_names(d: d.as_slice().take(w.n), mode: 1, edit dst: res.as_mut_slice())
+	if m!=13 or not res.as_slice().eq_at(0,b"[\"s\",\"s\",\"q\"]"): return false
+	let k=web_routespec_names(d: d.as_slice().take(w.n), mode: 2, edit dst: res.as_mut_slice())
+	return k==5 and res.as_slice().eq_at(0,b"[\"p\"]")
+
+fn web_routespec_expr_rows(edit d: Slice[u8], kinds: Slice[u8], counts: Slice[u8], tag: u32) -> u32:
+	facets no_gc, fuel
+	var w=web_routespec_writer()
+	for i in 0..<kinds.len:
+		let _=web_routespec_send(edit w:, edit dst: d, tag:, x: as_u32(kinds[i]), y: as_u32(counts[i]), z: 0, a: b"x", b: b"v", c: b"")
+	return w.n
+
+fn web_routespec_expr_result(kinds: Slice[u8], counts: Slice[u8], tag: u32) -> i64:
+	facets no_gc, fuel
+	var d: FixedArray[u8,512]=fixed_new()
+	var buf: FixedArray[u8,256]=fixed_new()
+	var res: FixedArray[u8,256]=fixed_new()
+	let n=web_routespec_expr_rows(edit d: d.as_mut_slice(), kinds:, counts:, tag:)
+	return web_routespec_guard_expr(d: d.as_slice().take(n), edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice())
+
+// Prefix expressions: kinds 0 to 4 are leaves, 5 a slot, 6 Not (one
+// child), 7 And and 8 Or (y children). Anything else, a dangling or
+// surplus row, or a Not without exactly one child is refused.
+pub fn test_web_routespec_expr_guards() -> bool:
+	facets no_gc, fuel
+	if web_routespec_expr_result(kinds: b"\x00", counts: b"\x00", tag: 15)<=0: return false
+	if web_routespec_expr_result(kinds: b"\x00\x00", counts: b"\x00\x00", tag: 15)!=-3: return false
+	if web_routespec_expr_result(kinds: b"\x00", counts: b"\x00", tag: 14)!=-3: return false
+	if web_routespec_expr_result(kinds: b"\x09", counts: b"\x00", tag: 15)!=-3: return false
+	if web_routespec_expr_result(kinds: b"\x08\x00", counts: b"\x01\x00", tag: 15)<=0: return false
+	if web_routespec_expr_result(kinds: b"\x08", counts: b"\x00", tag: 15)!=5: return false
+	if web_routespec_expr_result(kinds: b"\x07", counts: b"\x00", tag: 15)!=4: return false
+	if web_routespec_expr_result(kinds: b"\x06\x00", counts: b"\x01\x00", tag: 15)<=0: return false
+	if web_routespec_expr_result(kinds: b"\x06\x00", counts: b"\x00\x00", tag: 15)!=-3: return false
+	if web_routespec_expr_result(kinds: b"\x06\x00\x00", counts: b"\x02\x00\x00", tag: 15)!=-3: return false
+	if web_routespec_expr_result(kinds: b"\x07\x00", counts: b"\x02\x00", tag: 15)!=-3: return false
+	// A quoting buffer too small for a leaf is a capacity refusal.
+	var d: FixedArray[u8,64]=fixed_new()
+	var buf: FixedArray[u8,2]=fixed_new()
+	var res: FixedArray[u8,64]=fixed_new()
+	let n=web_routespec_expr_rows(edit d: d.as_mut_slice(), kinds: b"\x00", counts: b"\x00", tag: 15)
+	if web_routespec_guard_expr(d: d.as_slice().take(n), edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice())!=-1: return false
+	if web_routespec_guard_expr(d: b"\x01", edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice())!=-3: return false
+	return web_routespec_guards(d: b"\x01", edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice())==-3
+
+// Guard failures: only a tag 7 row with a failed expression and both
+// endpoints present is reported.
+pub fn test_web_routespec_failure_guards() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u8,256]=fixed_new()
+	var span: FixedArray[u32,2]=fixed_new()
+	var w=web_routespec_writer()
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 1, x: 0, y: 0, z: 1, a: b"a", b: b"/", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 1, x: 1, y: 1, z: 3, a: b"b", b: b"/b", c: b"")
+	let base=w.n
+	if web_routespec_guard_failure(d: d.as_slice().take(base), edit span: span.as_mut_slice().take_mut(1))!=-1: return false
+	if web_routespec_guard_failure(d: d.as_slice().take(base), edit span: span.as_mut_slice())!=0: return false
+	if web_routespec_guard_failure(d: b"\x01", edit span: span.as_mut_slice())!=-3: return false
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 7, x: 9, y: 0, z: 1, a: b"", b: b"bad", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 7, x: 0, y: 9, z: 1, a: b"", b: b"bad", c: b"")
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 7, x: 0, y: 1, z: 0, a: b"", b: b"fine", c: b"")
+	if web_routespec_guard_failure(d: d.as_slice().take(w.n), edit span: span.as_mut_slice())!=0: return false
+	// guards() refuses a failed expression only when both endpoints exist.
+	var buf: FixedArray[u8,4096]=fixed_new()
+	var res: FixedArray[u8,4096]=fixed_new()
+	if web_routespec_guards(d: d.as_slice().take(w.n), edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice())<0: return false
+	let _=web_routespec_send(edit w:, edit dst: d.as_mut_slice(), tag: 7, x: 1, y: 0, z: 1, a: b"", b: b"worse", c: b"")
+	if web_routespec_guard_failure(d: d.as_slice().take(w.n), edit span: span.as_mut_slice())!=1: return false
+	if span[1]!=5 or not d.as_slice().eq_at(span[0],b"worse"): return false
+	return web_routespec_guards(d: d.as_slice().take(w.n), edit buf: buf.as_mut_slice(), edit dst: res.as_mut_slice())==-3

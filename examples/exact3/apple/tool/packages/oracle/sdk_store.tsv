@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+sdk_store.lsrk	20	1	kind==0	false	refused	29	if kind==0: return graph.packages
+sdk_store.lsrk	45	1	not at_packages_sdk_rows(s: previous, edit graph:)	true	refused	32	if not at_packages_sdk_rows(s: previous, edit graph:): return AT_PACKAGES_INVALID
+sdk_store.lsrk	45	1	not	(removed)	refused	30	if not at_packages_sdk_rows(s: previous, edit graph:): return AT_PACKAGES_INVALID
+sdk_store.lsrk	53	1	required==0	false	refused	33	if required==0:

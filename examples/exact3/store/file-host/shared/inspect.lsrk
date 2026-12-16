@@ -1,0 +1,45 @@
+// OpenReader::inspect. Request 1 begins a read. Requests 2, 3, 4 run
+// get, get_many or range. A visitor can stop the scan with no error.
+// Request 5 settles even a failed read. A failed begin never settles.
+sum InspectKind:
+	One
+	Many
+	Range
+
+fn inspect_kind(tag: u32) -> InspectKind:
+	if tag==0: return InspectKind.One
+	if tag==1: return InspectKind.Many
+	return InspectKind.Range
+
+pub record Inspection:
+	tag: u32
+	op: u32
+	seen: u64
+	error: u32
+
+pub fn inspect_begin(tag: u32) -> Inspection:
+	requires tag<3
+	return Inspection(tag:,op: 1,seen: 0,error: 0)
+
+pub fn inspect_next(edit s: Inspection, error: u32, row: bool, more: bool) -> u32:
+	if s.op==0: return 0
+	if s.op==1:
+		if error!=0:
+			s.error=error
+			s.op=0
+			return 0
+		match inspect_kind(s.tag):
+			InspectKind.One: s.op=2
+			InspectKind.Many: s.op=3
+			InspectKind.Range: s.op=4
+		return s.op
+	if s.op==5:
+		if error!=0: s.error=error
+		s.op=0
+		return 0
+	if s.op==4 and row and error==0:
+		s.seen=s.seen+%1
+		if more: return 4
+	s.error=error
+	s.op=5
+	return 5

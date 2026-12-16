@@ -1,0 +1,76 @@
+from "types.lsrk" import GaSeq
+
+// Files use the request number, with separate codes for a rename source
+// and for launch assets. The OS joins the returned leaf to its directory.
+@export_abi
+pub fn ga_leaf(game: Slice[u8], op: u32, seq: GaSeq, edit buf: Slice[u8]) -> u32:
+	facets fuel
+	if game.len>buf.len or buf.len-game.len<64: return 0
+	var pos=ga_piece(edit buf:, pos: 0, text: game)
+	if op==1: return ga_piece(edit buf:, pos:, text: b".lock")
+	if op==2 or op==14 or op==18 or op==21: return ga_piece(edit buf:, pos:, text: b".envelope")
+	if op==3 or op==7 or op==22: return ga_piece(edit buf:, pos:, text: b".seq")
+	if op==4 or op==5 or op==8: return ga_piece(edit buf:, pos:, text: b".save")
+	if op==6 or op==13: return ga_piece(edit buf:, pos:, text: b".envelope.tmp")
+	if op==10 or op==12 or op==23: return ga_piece(edit buf:, pos:, text: b".mounts")
+	if op==11: return ga_piece(edit buf:, pos:, text: b".mounts.tmp")
+	if op==15: return ga_piece(edit buf:, pos:, text: b".aside.tmp")
+	if op==16:
+		pos=ga_piece(edit buf:, pos:, text: b".aside-")
+		pos=ga_num(edit buf:, pos:, n: seq.mount)
+		pos=ga_piece(edit buf:, pos:, text: b"-")
+		pos=ga_num(edit buf:, pos:, n: seq.serial)
+		return ga_piece(edit buf:, pos:, text: b".save")
+	if op==25: return ga_piece(edit buf:, pos:, text: b".ticks")
+	if op==26: return ga_piece(edit buf:, pos:, text: b".readings")
+	if op==27: return ga_piece(edit buf:, pos:, text: b".shaders")
+	if op==28: return ga_piece(edit buf:, pos:, text: b".assets")
+	return 0
+
+fn ga_seq_text(edit buf: Slice[u8], at: u32, value: GaSeq) -> u32:
+	facets fuel
+	var pos=ga_piece(edit buf:, pos: at, text: b"SaveSeq { mount_id: ")
+	pos=ga_num(edit buf:, pos:, n: value.mount)
+	pos=ga_piece(edit buf:, pos:, text: b", seq: ")
+	pos=ga_num(edit buf:, pos:, n: value.serial)
+	return ga_piece(edit buf:, pos:, text: b" }")
+
+@export_abi
+pub fn ga_io_code(op: u32, missing,interrupted: bool) -> u32:
+	if op==1 and interrupted: return 3
+	if missing and (op==2 or op==3 or op==4 or op==7 or op==8 or op==10): return 1
+	return 2
+
+@export_abi
+pub fn ga_reason(op: u32, offer,newest: GaSeq, path,detail: Slice[u8], edit buf: Slice[u8]) -> u32:
+	facets fuel
+	if path.len>buf.len or detail.len>buf.len-path.len or buf.len-path.len-detail.len<256: return 0
+	var pos: u32=0
+	if op==20:
+		pos=ga_piece(edit buf:, pos:, text: b"refused stale save sequence ")
+		pos=ga_seq_text(edit buf:, at: pos, value: offer)
+		pos=ga_piece(edit buf:, pos:, text: b" (newest written is ")
+		pos=ga_seq_text(edit buf:, at: pos, value: newest)
+		return ga_piece(edit buf:, pos:, text: b")")
+	if op==24: return ga_piece(edit buf:, pos:, text: b"mount numbers exhausted; clear the game's saves")
+	if op>=21 and op<=23:
+		pos=ga_piece(edit buf:, pos:, text: path)
+		if op==21: return ga_piece(edit buf:, pos:, text: b" does not begin with its save header; set it aside and reopen the game")
+		if op==22: return ga_piece(edit buf:, pos:, text: b" is not a `mount:seq` line; set the legacy save aside and reopen the game")
+		return ga_piece(edit buf:, pos:, text: b" is not a number line; remove it and reopen the game")
+	if op==2 or op==3 or op==4 or op==5 or op==10:
+		pos=ga_piece(edit buf:, pos:, text: b"read ")
+		pos=ga_piece(edit buf:, pos:, text: path)
+	else if op==1: pos=ga_piece(edit buf:, pos:, text: b"lock Android save")
+	else if op==17: pos=ga_piece(edit buf:, pos:, text: b"create Android save dir")
+	else if op==7 or op==8: pos=ga_piece(edit buf:, pos:, text: b"remove the migrated legacy save")
+	else if op==11: pos=ga_piece(edit buf:, pos:, text: b"write the mount reservation")
+	else if op==12: pos=ga_piece(edit buf:, pos:, text: b"rename the mount reservation")
+	else if op==6 or op==13: pos=ga_piece(edit buf:, pos:, text: b"write temp save")
+	else if op==14 or op==18: pos=ga_piece(edit buf:, pos:, text: b"rename save")
+	else if op==15: pos=ga_piece(edit buf:, pos:, text: b"write aside temp save")
+	else if op==16: pos=ga_piece(edit buf:, pos:, text: b"rename aside save")
+	else if op==19: pos=ga_piece(edit buf:, pos:, text: b"open Android save lock")
+	else: return 0
+	pos=ga_piece(edit buf:, pos:, text: b" failed: ")
+	return ga_piece(edit buf:, pos:, text: detail)

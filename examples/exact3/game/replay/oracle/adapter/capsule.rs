@@ -21,8 +21,9 @@ impl Capsule {
     pub(crate) fn validate(&self, _options: &crate::codec::CodecOptions) -> Result<(), Error> {
         let mut reason = [0; 192];
         let delivery = exact_game_core::development::DELIVERY;
-        let pending = exact_game_data::encode(&self.pending);
-        let status = k::gr_pending_gate(&pending, delivery, &mut reason).unwrap();
+        let frame = crate::codec::frame_bytes(0,&self.pending);
+        let pending = &frame[8..];
+        let status = k::gr_pending_gate(pending, delivery, &mut reason).unwrap();
         if status != 0 {
             return Err(pending_error(status, &reason));
         }
@@ -58,7 +59,7 @@ impl Capsule {
                 x if x == u32::MAX - 1 => self.starting_save.as_ref().unwrap(),
                 x => &self.checkpoints[x as usize].1,
             };
-            exact_game_core::Sim::inspect_capsule(save)
+            crate::codec::saved(save,true)
                 .map_err(|e| Error(crate::cause::load(e)))?;
         }
         let h = &self.header;

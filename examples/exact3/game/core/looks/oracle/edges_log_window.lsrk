@@ -18,7 +18,7 @@ pub fn test_gc_looks_log_advance() -> bool:
 fn gc_looks_test_cut(bound: u64, expire: bool) -> u64:
 	var p=gc_looks_log_probe(first: 0, end: 5, bound:, event: 0, resume: false, expire:)
 	// The serials are 7,7,8,8,9.
-	for i in 0..<3:
+	for i in 0..<4:
 		if p.action==0: return p.index
 		if p.action!=1 or p.index>=5: return 99
 		p=gc_looks_log_probe(first: p.first, end: p.end, bound:, event: 7+p.index/2, resume: true, expire:)
@@ -47,3 +47,20 @@ pub fn test_gc_looks_log_limits() -> bool:
 	let keep=gc_looks_log_probe(first: max-1, end: max, bound: max, event: max-1, resume: true, expire: true)
 	let read=gc_looks_log_probe(first: max-1, end: max, bound: max, event: max, resume: true, expire: false)
 	return bad.action==2 and keep.action==0 and keep.index==max-1 and read.action==0 and read.index==max
+
+// For [1,2,3,4,MAX] the partition at 5 never evaluates MAX+1.
+// At 6 the final row is probed, so checked expiry must report overflow.
+pub fn test_gc_looks_log_last_overflow() -> bool:
+	for i in 0..<2:
+		let bound=5+as_u64(i)
+		var p=gc_looks_log_probe(first: 0, end: 5, bound:, event: 0, resume: false, expire: true)
+		for j in 0..<4:
+			if p.action!=1: break
+			var event=p.index+1
+			if p.index==4: event=18446744073709551615
+			p=gc_looks_log_probe(first: p.first, end: p.end, bound:, event:, resume: true, expire: true)
+		if i==0:
+			if p.action!=0 or p.index!=3: return false
+		else:
+			if p.action!=2: return false
+	return true

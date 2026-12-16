@@ -1,8 +1,11 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "native_link": {
+    "linker": "lld"
+  },
   "limits_command": [
     "$LASER",
     "test",
@@ -13,7 +16,7 @@
   ],
   "limits": {
     "ok": true,
-    "passed": 5,
+    "passed": 7,
     "failed": 0,
     "pilot_fuel": 2000000000,
     "fuel_exhausted": 0,
@@ -23,7 +26,48 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 28489.583
+    "elapsed_ms": 22819.162,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "limits.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_ce_order",
+            "status": "passed"
+          },
+          {
+            "name": "test_ce_numbers",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_alias_limit",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_depth_limit",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_leaf_depth",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_budget_limit",
+            "status": "passed"
+          },
+          {
+            "name": "test_cli_projection_invalid_rows",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
   },
   "build": [
     "$LASER",
@@ -38,7 +82,7 @@
     "--json"
   ],
   "lean": {
-    "lean_approved": 1897,
+    "lean_approved": 1899,
     "lean_total": 3291
   },
   "command": [

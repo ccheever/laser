@@ -1,10 +1,46 @@
+warning: unused import: `collections::BTreeMap`
+ --> web/src/expr_alternatives.rs:6:11
+  |
+6 | use std::{collections::BTreeMap, rc::Rc};
+  |           ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Opcode`
+ --> web/src/expr_analysis.rs:3:24
+  |
+3 | use exact_plan::{Code, Opcode, Value};
+  |                        ^^^^^^
+
 warning: unused imports: `stdlib_checks_string_extent` and `stdlib_list_stepped`
  --> web/src/expr_calls.rs:4:28
   |
 4 | use exact_plan::bytecode::{stdlib_checks_string_extent, stdlib_list_stepped};
   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `exact_plan::bytecode::instructions`
+ --> web/src/expr_finite.rs:9:5
   |
-  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+9 | use exact_plan::bytecode::instructions;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `TypeKind` and `Value`
+ --> web/src/lowering.rs:8:40
+  |
+8 | use exact_plan::{Code, Opcode, Stdlib, TypeKind, Value};
+  |                                        ^^^^^^^^  ^^^^^
+
+warning: unused imports: `Expr` and `self`
+ --> web/src/witness.rs:7:23
+  |
+7 | use crate::lowering::{self, Expr};
+  |                       ^^^^  ^^^^
+
+warning: unused import: `crate::plan::Plan`
+ --> web/src/witness.rs:8:5
+  |
+8 | use crate::plan::Plan;
+  |     ^^^^^^^^^^^^^^^^^
 
 warning: unused import: `Sha256`
   --> web/src/witness.rs:10:20
@@ -28,6 +64,12 @@ warning: method `count` is never used
    |
    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
+warning: function `mapped` is never used
+   --> web/src/expr_finite.rs:192:4
+    |
+192 | fn mapped(rows:&mut [u32],root:u32,dimension:bool,text:&str,names:&str,spans:&[u32])->String {
+    |    ^^^^^^
+
 warning: function `definitions` is never used
    --> web/src/dataset.rs:121:15
     |
@@ -40,9 +82,9 @@ warning: function `number` is never used
 17 | pub(crate) fn number(source: &str) -> Result<String, String> {
    |               ^^^^^^
 
-warning: `exact-static-web` (lib) generated 6 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+warning: `exact-static-web` (lib) generated 13 warnings (run `cargo fix --lib -p exact-static-web` to apply 8 suggestions)
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
-    Finished `test` profile [unoptimized] target(s) in 18.08s
+    Finished `test` profile [unoptimized] target(s) in 54.60s
      Running tests/scope_publications.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/db933ce5392e4e47/out/scope_publications-db933ce5392e4e47)
 
 running 20 tests
@@ -53,7 +95,7 @@ failures:
 
 ---- cold_and_prunes_only_route_invariant_guards stdout ----
 
-thread 'cold_and_prunes_only_route_invariant_guards' (30243) panicked at web/tests/scope_publications.rs:103:5:
+thread 'cold_and_prunes_only_route_invariant_guards' (1650379) panicked at web/tests/scope_publications.rs:103:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: 1
  right: 0
@@ -61,7 +103,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- scalar_cold_counter_selects_its_fixed_helper stdout ----
 
-thread 'scalar_cold_counter_selects_its_fixed_helper' (30468) panicked at web/tests/scope_publications.rs:103:5:
+thread 'scalar_cold_counter_selects_its_fixed_helper' (1650863) panicked at web/tests/scope_publications.rs:103:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: 1
  right: 0
@@ -71,26 +113,26 @@ failures:
     cold_and_prunes_only_route_invariant_guards
     scalar_cold_counter_selects_its_fixed_helper
 
-test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 1.68s
+test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 7.51s
 
 error: test failed, to rerun pass `-p exact-static-web --test scope_publications`
      Running tests/shadow.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/616fedbc5922f695/out/shadow-616fedbc5922f695)
 
 running 19 tests
 
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.14s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.62s
 
      Running tests/support/source_state-test.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1fe3bfeaaa38fea2/out/source_state-1fe3bfeaaa38fea2)
 
 running 17 tests
 
-test result: ok. 9 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 1.65s
+test result: ok. 9 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 1.38s
 
      Running tests/sources.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/a6d5a8e3c2d2c4ed/out/sources-a6d5a8e3c2d2c4ed)
 
 running 13 tests
 
-test result: ok. 5 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 0.50s
+test result: ok. 5 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 5.05s
 
 error: 1 target failed:
     `-p exact-static-web --test scope_publications`

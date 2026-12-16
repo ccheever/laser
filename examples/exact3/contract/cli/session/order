@@ -1,9 +1,12 @@
 imports
+storage
 path_order
 observe
 cache
 cache_paths
 cache_loan
+file_load
+leases
 cx
 session
 retained
@@ -11,3 +14,5 @@ callbacks
 overlays
 watch
 cx_keys
+scope
+kept_slot

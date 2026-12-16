@@ -1,0 +1,56 @@
+from "types.lsrk" import CpDestination
+from "bound_types.lsrk" import CpStyleCall
+from "bound.lsrk" import cp_style_publish
+
+// A graph binding keeps the index of its immutable destination.
+// Use the slot word for the full-width resource index.
+pub fn cp_destination_resource(edit rows: Arena[CpDestination], resource: u64) -> bool:
+	facets no_gc
+	return rows.push(CpDestination(tag: 0, slot: resource, field: 0, binding: 0, style: 0, ordinal: 0))
+
+// Derives have no scene field. Keep the declared type in that word
+// and the derive index in the reader id.
+pub fn cp_destination_derive(edit rows: Arena[CpDestination], slot, ty, id: u32) -> bool:
+	facets no_gc
+	return rows.push(CpDestination(tag: 3, slot: as_u64(slot), field: ty, binding: id, style: 0, ordinal: 0))
+
+// Keep the full generation and slot bits. The field is a loan into
+// the core field table. A prepared style needs its publisher and
+// view ordinal. Ordinary property destinations keep neither.
+pub fn cp_destination_field(edit rows: Arena[CpDestination], edit styles: Arena[CpStyleCall], site: u64, field, view: u32, call: CpStyleCall) -> bool:
+	facets no_gc
+	var row=CpDestination(tag: 1, slot: site, field:, binding: call.binding, style: 0, ordinal: 0)
+	if call.request==0: return rows.push(row)
+	if cp_style_publish(call:, binding: call.binding, enabled: true, present: true)>=10: return false
+	if not styles.push(call): return false
+	row.tag=2
+	row.style=styles.len
+	row.ordinal=view
+	if rows.push(row): return true
+	styles.pop()
+	return false
+
+pub fn cp_destination_style(row: CpDestination, styles: Arena[CpStyleCall], enabled, present: bool) -> u32:
+	facets no_gc
+	if row.tag!=2 or row.style==0 or row.style>styles.len: return 10
+	return cp_style_publish(call: styles.at(row.style-1), binding: row.binding, enabled:, present:)
+
+// Translate a failed evaluation into a reader frame for ce_chain.
+// A refused property can clear the value if its core field allows
+// that. A style, resource or derive always preserves the trap.
+// 0 invalid, 1 clear, 2 propagate. Only 2 writes the four words.
+pub fn cp_destination_trap(row: CpDestination, refused, unsets: bool, offset, length: u32, edit dst: Slice[u64]) -> u32:
+	facets no_gc
+	if row.tag==1 and refused and unsets: return 1
+	if row.tag>3 or dst.len<4: return 0
+	var reader: u64=2
+	var id=as_u64(row.binding)
+	if row.tag==0:
+		reader=3
+		id=row.slot
+	else if row.tag==3: reader=1
+	dst[0]=reader
+	dst[1]=id
+	dst[2]=as_u64(offset)
+	dst[3]=as_u64(length)
+	return 2

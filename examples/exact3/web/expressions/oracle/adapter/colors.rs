@@ -1,8 +1,8 @@
 pub(crate) fn surface_colors<'a>(plan:&'a Plan,code:Code)->Checked<Vec<(&'static str,&'a str)>> {
     use crate::expr_k as k;
     let bytes=plan.code(code);
-    if !exact_plan::bytecode::instructions(bytes).flatten().any(|i| i.op==Opcode::Str &&
-        k::web_dataset_color(plan.str(exact_plan::StrId(i.args[0] as u32)).as_bytes()).unwrap()!=0) {
+    let view=shared::view(plan);
+    if !k::web_dataset_has_colors(bytes,&view.strs,&view.text).unwrap() {
         return Ok(vec![]);
     }
     let mut out=vec![];

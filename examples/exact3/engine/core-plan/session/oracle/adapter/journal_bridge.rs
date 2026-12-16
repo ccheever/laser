@@ -64,22 +64,9 @@ impl Journal {
             let mut packed = vec![0; width[0] as usize + 1];
             assert_eq!(host.send(0, 50, &[], &[], &mut packed).unwrap(), 0);
             assert_eq!(packed[0], width[0]);
-            let mut lines = Vec::new();
-            let mut cursor = 1;
-            while cursor < packed.len() {
-                let header = packed[cursor];
-                assert_eq!(header as u32, 0);
-                cursor += 1;
-                let len = (header >> 32) as usize;
-                let end = cursor + len.div_ceil(8);
-                let mut bytes = Vec::with_capacity((end - cursor) * 8);
-                for word in &packed[cursor..end] {
-                    bytes.extend_from_slice(&word.to_le_bytes());
-                }
-                bytes.truncate(len);
-                lines.push(String::from_utf8(bytes).unwrap());
-                cursor = end;
-            }
+            let words = &packed[1..];
+            let lines: Vec<_> = queue_view(words, 0)
+                .map(|row| queue_name(words, &row)).collect();
             if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
                 std::eprintln!("K journal view {} words {}", lines.len(), width[0]);
             }

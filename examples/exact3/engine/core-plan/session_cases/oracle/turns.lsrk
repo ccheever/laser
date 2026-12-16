@@ -1,0 +1,29 @@
+// One independent transition per observed sample. Preserve the tentative
+// time across the event and pass the actual turn outcome to the same owner.
+fn cp_session_cases_sample(before, present, now, tentative, accepted, after: u64, mounted: bool, finish: u32) -> bool:
+	facets no_gc
+	var s=cp_session_empty()
+	s.ready=true
+	s.mounted=mounted
+	s.clock=before
+	var msg: FixedArray[u64,10]=fixed_new()
+	msg[0]=present
+	msg[1]=now
+	if cp_session_cases_call(edit s:, op: 16, edit msg: msg.as_mut_slice())!=0: return false
+	if s.clock!=before or msg[0]!=tentative: return false
+	msg[1]=accepted
+	if cp_session_cases_call(edit s:, op: finish, edit msg: msg.as_mut_slice())!=0: return false
+	return msg[0]==after and s.clock==after and not s.sampling
+
+// The observed write fixtures have primitive destinations. Their type
+// needs only its tag. Keep the proposed value in its original wire format.
+const CP_SESSION_CASES_WRITE: u32=1
+
+fn cp_session_cases_write(tag: u32, edit value: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var table: FixedArray[u32,5]=fixed_new()
+	var aux: FixedArray[u32,1]=fixed_new()
+	var stack: FixedArray[u32,192]=fixed_new()
+	table[0]=tag
+	table[1]=0xffffffff
+	return cp_session_candidate(use_case: CP_SESSION_CASES_WRITE, ty: 0, rows: table.as_slice(), fields: aux.as_slice().take(0), names: b"", edit value:, edit stack: stack.as_mut_slice())

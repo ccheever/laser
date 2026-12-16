@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+text.lsrk	6	1	pos>dst.len or s.len>dst.len-pos	false	refused	5	if pos>dst.len or s.len>dst.len-pos: return EC_SHORT
+text.lsrk	6	1	or	and	refused	4	if pos>dst.len or s.len>dst.len-pos: return EC_SHORT
+text.lsrk	7	1	<	<=	refused	0	for i in 0..<s.len: dst[pos+i]=s[i]
+text.lsrk	12	1	pos>=dst.len	false	refused	5	if pos>=dst.len: return EC_SHORT
+text.lsrk	12	1	pos>=dst.len	true	refused	4	if pos>=dst.len: return EC_SHORT
+text.lsrk	14	1	<	<=	SURVIVED	5	if n<0: return EC_SHORT
+text.lsrk	20	1	false	true	refused	5	let n=base_display(bits: f64_to_bits(x), single: false, json: false, edit dst: dst.tail_mut(pos))
+text.lsrk	20	1	false	true	refused	5	let n=base_display(bits: f64_to_bits(x), single: false, json: false, edit dst: dst.tail_mut(pos))
+text.lsrk	21	1	n<0	false	refused	4	if n<0: return EC_SHORT
+text.lsrk	29	1	or	and	refused	4	if dst.len<3 or offer>2: return false
+text.lsrk	29	1	dst.len<3 or offer>2	true	refused	4	if dst.len<3 or offer>2: return false
+text.lsrk	32	1	<	<=	refused	4	while at<text.len:
+text.lsrk	34	1	false	true	refused	4	if as_u32(step)==0xffffffff: return false
+text.lsrk	42	1	offer==2	true	refused	4	if offer==2: w=f32_from_bits(0x7f800000)
+text.lsrk	47	1	w>0.0	true	refused	5	if w>0.0:
+text.lsrk	47	1	>	>=	refused	4	if w>0.0:
+text.lsrk	49	1	>	>=	SURVIVED	5	if q>1.0:
+text.lsrk	51	1	<	<=	SURVIVED	5	if q<8388608.0:
+text.lsrk	51	1	q<8388608.0	false	refused	4	if q<8388608.0:
+text.lsrk	55	1	>	>=	refused	4	if bytes>0: lines=f64_to_f32(u32_to_f64(bytes))
+text.lsrk	57	1	or	and	refused	4	if w<natural or natural!=natural: measured=w
+text.lsrk	57	1	w<natural or natural!=natural	true	refused	4	if w<natural or natural!=natural: measured=w
+text.lsrk	57	1	w<natural or natural!=natural	false	refused	4	if w<natural or natural!=natural: measured=w
+text.lsrk	57	1	<	<=	SURVIVED	7	if w<natural or natural!=natural: measured=w
+text.lsrk	60	1	==	!=	refused	4	if natural==0.0 and w==0.0:
+text.lsrk	60	1	natural==0.0 and w==0.0	false	refused	4	if natural==0.0 and w==0.0:
+text.lsrk	62	1	prefer_width	true	refused	5	if prefer_width: measured=w
+text.lsrk	66	1	true	false	refused	4	return true
+text.lsrk	74	1	i!=0	false	refused	4	if i!=0: pos=ec_put(edit dst:, pos:, s: b",")
+text.lsrk	80	1	and	or	refused	5	if mode==2 or (mode==1 and i==0): pos=ec_put(edit dst:, pos:, s: b"x")
+text.lsrk	80	1	mode==2 or (mode==1 and i==0)	true	refused	4	if mode==2 or (mode==1 and i==0): pos=ec_put(edit dst:, pos:, s: b"x")
+text.lsrk	80	1	==	!=	refused	4	if mode==2 or (mode==1 and i==0): pos=ec_put(edit dst:, pos:, s: b"x")
+text.lsrk	82	1	pos==EC_SHORT	true	refused	4	if pos==EC_SHORT: return EC_SHORT
+text.lsrk	88	1	!=	==	refused	5	if base_validate(name)!=as_u64(name.len) or kind>5: return EC_SHORT
+text.lsrk	90	1	==	!=	refused	4	if kind==0: pos=ec_put(edit dst:, pos:, s: b"State:")
+text.lsrk	90	1	kind==0	true	refused	4	if kind==0: pos=ec_put(edit dst:, pos:, s: b"State:")
+text.lsrk	91	1	==	!=	refused	4	if kind==1: pos=ec_put(edit dst:, pos:, s: b"Derive:")
+text.lsrk	92	1	kind==2	true	refused	4	if kind==2: pos=ec_put(edit dst:, pos:, s: b"Resource:")
+text.lsrk	93	1	kind==3	true	refused	5	if kind==3: pos=ec_put(edit dst:, pos:, s: b"Mutation:")
+text.lsrk	94	1	kind==4	false	refused	4	if kind==4: pos=ec_put(edit dst:, pos:, s: b"Param:")

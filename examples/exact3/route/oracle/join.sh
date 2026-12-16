@@ -1,4 +1,4 @@
-source "$(dirname "$0")/env.sh"
+source "$(dirname "$BASH_SOURCE")/env.sh"
 # Only scalar and validate are needed. Keep the Unicode case data out of the join.
 sed -n '/^pub fn base_scalar(/,/^\/\/ Case data/{ /^\/\/ Case data/d; /^@export_abi/d; s/^pub fn /fn /; p; }' vendor/base/text.lsrk | expand -t 2 > "$S/route.lsrk"
 grep -q '^fn base_validate(' "$S/route.lsrk"

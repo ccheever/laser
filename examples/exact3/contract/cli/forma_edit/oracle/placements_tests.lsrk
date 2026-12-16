@@ -1,0 +1,33 @@
+pub fn test_cli_fe_shorthand_empty_and_bad_ranges() -> bool:
+	var attrs: FixedArray[u32,7]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	attrs[0]=1
+	attrs[2]=6
+	attrs[4]=1
+	if cli_style_attr(names: b"border",row: b"unknown",attrs: attrs.as_slice(),ids: ids.as_slice())!=0: return false
+	attrs[6]=1
+	if cli_style_attr(names: b"border",row: b"border-left",attrs: attrs.as_slice(),ids: ids.as_slice())!=1: return false
+	for i in 3..<7:
+		let old=attrs[i]
+		attrs[i]=2
+		if cli_style_attr(names: b"border",row: b"border",attrs: attrs.as_slice(),ids: ids.as_slice())!=-2: return false
+		attrs[i]=old
+	return true
+
+pub fn test_cli_fe_row_admission() -> bool:
+	let hashes=b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+	var p: FixedArray[u32,12]=fixed_new()
+	var order: FixedArray[u32,3]=fixed_new()
+	for i in 0..<3:
+		p[4*i]=1
+		p[4*i+1]=1
+		p[4*i+3]=64
+	p[11]=63
+	if cli_splice(text: b"",hashes:,places: p.as_slice(),edit order: order.as_mut_slice())!=-4 or order[0]!=2: return false
+	p[11]=64
+	if cli_splice(text: b"",hashes:,places: p.as_slice(),edit order: order.as_mut_slice())!=-5 or order[0]!=1: return false
+	p[9]=3
+	p[4]=2
+	if cli_splice(text: b"",hashes:,places: p.as_slice(),edit order: order.as_mut_slice())!=3: return false
+	if order[0]!=1 or order[1]!=2 or order[2]!=0: return false
+	return cli_splice(text: b"",hashes:,places: p.as_slice(),edit order: order.as_mut_slice().take_mut(2))==-1

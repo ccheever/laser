@@ -1,0 +1,176 @@
+@export_abi
+pub fn test_cl_design_rows_folded() -> bool:
+  var ends: FixedArray[u32,8]=fixed_new()
+  var groups: FixedArray[u32,6]=fixed_new()
+  var meta: FixedArray[u32,6]=fixed_new()
+  var ids: FixedArray[u32,6]=fixed_new()
+  var edges: FixedArray[u32,4]=fixed_new()
+  var hit: FixedArray[u8,6]=fixed_new()
+  var words: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u32,2]=fixed_new()
+  for i in 0..<8: ends[i]=i+1
+  groups[0]=3
+  groups[1]=3
+  groups[2]=4
+  groups[3]=4
+  groups[4]=5
+  groups[5]=6
+  meta[2]=7
+  meta[5]=8
+  let text=b"abaxcbxc"
+  if cl_rows_folded(generation: 7,text:,ends: ends.as_slice(),roots: 1,groups: groups.as_slice(),stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit edges: edges.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+  if dst[0]!=1 or edges[0]!=0 or edges[1]!=1 or edges[2]!=1 or edges[3]!=4: return false
+  for i in 0..<4:
+    if cl_rows_folded(generation: 7,text:,ends: ends.as_slice(),roots: 1,groups: groups.as_slice(),stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit edges: edges.as_mut_slice().take_mut(i),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_folded(generation: 7,text:,ends: ends.as_slice(),roots: 1,groups: groups.as_slice(),stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit edges: edges.as_mut_slice(),edit hit: hit.as_mut_slice().take_mut(5),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_folded(generation: 7,text:,ends: ends.as_slice(),roots: 1,groups: groups.as_slice(),stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice().take_mut(5),edit edges: edges.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  groups[2]=3
+  if cl_rows_folded(generation: 7,text: b"aba",ends: ends.as_slice().take(3),roots: 1,groups: groups.as_slice().take(3),stale: false,styles: b"",meta: meta.as_slice().take(0),edit ids: ids.as_mut_slice(),edit edges: edges.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_folded(generation: 7,text:,ends: ends.as_slice(),roots: 1,groups: groups.as_slice(),stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit edges: edges.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  groups[2]=7
+  if cl_rows_folded(generation: 7,text:,ends: ends.as_slice(),roots: 1,groups: groups.as_slice(),stale: false,styles: b"",meta: meta.as_slice(),edit ids: ids.as_mut_slice(),edit edges: edges.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  return cl_rows_folded(generation: 0,text: b"",ends: ends.as_slice().take(0),roots: 0,groups: groups.as_slice().take(0),stale: false,styles: b"",meta: meta.as_slice().take(0),edit ids: ids.as_mut_slice(),edit edges: edges.as_mut_slice(),edit hit: hit.as_mut_slice(),edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_cl_design_rows_class() -> bool:
+  var decl: FixedArray[u32,9]=fixed_new()
+  var handles: FixedArray[u32,3]=fixed_new()
+  var index: FixedArray[u32,9]=fixed_new()
+  var pool: FixedArray[u8,10]=fixed_new()
+  var dst: FixedArray[u32,2]=fixed_new()
+  for i in 0..<3:
+    decl[3*i]=i+1
+    decl[3*i+1]=i+5
+    decl[3*i+2]=1
+    handles[i]=i+4
+  decl[8]=3
+  for i in 0..<3:
+    if cl_rows_class(text: b"",decl: decl.as_slice().take(0),handles: handles.as_slice().take(0),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice().take_mut(i),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_class(text: b"",decl: decl.as_slice().take(1),handles: handles.as_slice().take(0),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
+  if dst[0]!=5 or dst[1]!=6: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: 5,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or dst[0]!=4: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"B",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=1: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"C",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice().take_mut(9),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice().take_mut(8),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  for i in 0..<9:
+    let saved=decl[i]
+    decl[i]=CL_NONE
+    if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+    decl[i]=saved
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"\xff",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"\xff",source: 5,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  var names: FixedArray[u32,7]=fixed_new()
+  names[5]=4
+  names[6]=6
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: names.as_slice(),own: handles.as_slice().take(1),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or dst[0]!=6: return false
+  if cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: names.as_slice().take(6),own: handles.as_slice().take(1),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  handles[2]=CL_NONE
+  return cl_rows_class(text: b"ABA",decl: decl.as_slice(),handles: handles.as_slice(),name: b"A",source: CL_NONE,names: handles.as_slice().take(0),own: handles.as_slice().take(0),edit index: index.as_mut_slice(),edit pool: pool.as_mut_slice(),edit dst: dst.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_design_rows_theme() -> bool:
+  var input: FixedArray[u32,14]=fixed_new()
+  var tuples: FixedArray[u32,2]=fixed_new()
+  var dst: FixedArray[u32,2]=fixed_new()
+  var flags: FixedArray[u8,2]=fixed_new()
+  input[2]=CL_NONE
+  input[3]=11
+  input[4]=8
+  input[6]=2
+  input[7]=1
+  input[10]=12
+  input[13]=2
+  tuples[0]=22
+  tuples[1]=23
+  if cl_rows_theme(generation: 17,input: input.as_slice(),tuples: tuples.as_slice(),mode: CL_NONE,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or dst[0]!=11 or dst[1]!=12: return false
+  if flags[0]!=0 or flags[1]!=1: return false
+  if cl_rows_theme(generation: 17,input: input.as_slice(),tuples: tuples.as_slice(),mode: 0,edit flags: flags.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  for i in 0..<2:
+    if cl_rows_theme(generation: 17,input: input.as_slice(),tuples: tuples.as_slice(),mode: i,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or dst[0]!=22+i or dst[1]!=12: return false
+  if cl_rows_theme(generation: 17,input: input.as_slice(),tuples: tuples.as_slice(),mode: 2,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=2 or dst[0]!=11: return false
+  if cl_rows_theme(generation: 17,input: input.as_slice(),tuples: tuples.as_slice(),mode: 0,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=CL_NONE: return false
+  if cl_rows_theme(generation: 17,input: input.as_slice().take(13),tuples: tuples.as_slice(),mode: 0,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  for i in 0..<7:
+    if i==2 or i==5: continue
+    let saved=input[i]
+    input[i]=CL_NONE
+    if cl_rows_theme(generation: 17,input: input.as_slice(),tuples: tuples.as_slice(),mode: 0,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+    input[i]=saved
+  input[6]=1
+  input[13]=1
+  if cl_rows_theme(generation: 17,input: input.as_slice(),tuples: tuples.as_slice(),mode: 0,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  input[6]=2
+  input[13]=1
+  if cl_rows_theme(generation: 17,input: input.as_slice(),tuples: tuples.as_slice(),mode: 0,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  input[13]=2
+  tuples[1]=CL_NONE
+  return cl_rows_theme(generation: 17,input: input.as_slice(),tuples: tuples.as_slice(),mode: 0,edit flags: flags.as_mut_slice(),edit dst: dst.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_design_rows_leaf_shape() -> bool:
+  var c: FixedArray[u64,1]=fixed_new()
+  var empty: FixedArray[u32,1]=fixed_new()
+  var input: FixedArray[u32,5]=fixed_new()
+  var names: FixedArray[u32,1]=fixed_new()
+  var nodes: FixedArray[u32,5]=fixed_new()
+  var work: FixedArray[u32,8]=fixed_new()
+  var leaves: FixedArray[u32,1]=fixed_new()
+  for i in 0..<6:
+    if i==4: continue
+    if cl_rows_leaf_order(cells: c.as_slice().take(0),ends: empty.as_slice().take(0),input: input.as_slice().take(i),edit names: names.as_mut_slice(),edit nodes: nodes.as_mut_slice().take_mut(i),edit work: work.as_mut_slice(),edit leaves: leaves.as_mut_slice())!=18446744073709551615: return false
+  return cl_rows_leaf_order(cells: c.as_slice().take(0),ends: empty.as_slice().take(0),input: input.as_slice().take(4),edit names: names.as_mut_slice(),edit nodes: nodes.as_mut_slice(),edit work: work.as_mut_slice(),edit leaves: leaves.as_mut_slice())==18446744073709551615
+
+@export_abi
+pub fn test_cl_design_rows_style_places() -> bool:
+  var places: FixedArray[u32,21]=fixed_new()
+  var spans: FixedArray[u32,12]=fixed_new()
+  var after: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u32,6]=fixed_new()
+  places[4]=9
+  places[7]=1
+  places[8]=1
+  places[11]=6
+  places[14]=2
+  places[15]=1
+  places[18]=3
+  after[0]=2
+  after[1]=2
+  after[2]=2
+  if cl_rows_first_failing(after: after.as_slice(),places: places.as_slice(),spans: spans.as_slice(),stale: false,edit dst: dst.as_mut_slice())!=1 or dst[0]!=2: return false
+  if cl_rows_check(after: after.as_slice(),places: places.as_slice(),spans: spans.as_slice(),before: b"\x01\x01\x01",edit dst: dst.as_mut_slice())!=1 or dst[0]!=2: return false
+  spans[4]=5
+  if cl_rows_check(after: after.as_slice(),places: places.as_slice(),spans: spans.as_slice(),before: b"\x01\x01\x01",edit dst: dst.as_mut_slice())!=2 or dst[0]!=2 or dst[2]!=0: return false
+  places[18]=6
+  places[20]=2
+  return cl_rows_check(after: after.as_slice(),places: places.as_slice(),spans: spans.as_slice(),before: b"\x01\x01\x01",edit dst: dst.as_mut_slice())==2 and dst[0]==1
+
+@export_abi
+pub fn test_cl_design_rows_implicit_number() -> bool:
+  var words: FixedArray[u32,1]=fixed_new()
+  if not cl_rows_reached(stale: false,fonts: false,computed: true,unbound: false,styles: b"",hit: b"",words: words.as_slice().take(0)): return false
+  if cl_rows_reached(stale: true,fonts: true,computed: true,unbound: true,styles: b"",hit: b"",words: words.as_slice().take(0)): return false
+  return not cl_rows_reached(stale: false,fonts: false,computed: false,unbound: false,styles: b"",hit: b"",words: words.as_slice().take(0))
+
+// Validate postorder even for rows outside the selected root's subtree.
+@export_abi
+pub fn test_cl_design_rows_leaf_forward() -> bool:
+  var c: FixedArray[u64,1]=fixed_new()
+  var names: FixedArray[u32,1]=fixed_new()
+  var empty: FixedArray[u32,1]=fixed_new()
+  var input: FixedArray[u32,12]=fixed_new()
+  var nodes: FixedArray[u32,12]=fixed_new()
+  var work: FixedArray[u32,15]=fixed_new()
+  var leaves: FixedArray[u32,1]=fixed_new()
+  input[4]=1
+  input[9]=2
+  for i in 0..<4:
+    input[6]=i&1
+    input[7]=i>>1
+    let n=cl_rows_leaf_order(cells: c.as_slice().take(0),ends: empty.as_slice().take(0),input: input.as_slice(),edit names: names.as_mut_slice(),edit nodes: nodes.as_mut_slice(),edit work: work.as_mut_slice(),edit leaves: leaves.as_mut_slice())
+    if i==0:
+      if n!=4294967297 or leaves[0]!=2: return false
+    else if n!=18446744073709551615: return false
+  return true

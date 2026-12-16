@@ -1,0 +1,10 @@
+// A protocol mismatch may retain a string or a nested result.
+// The API owns the underlying bytes and the vector of ticket IDs.
+pub sum SesTransportAnswer:
+	Held(text: Slice[u8])
+	Tickets(ids: Slice[u64])
+
+pub fn ses_transport_is_held(answer: SesTransportAnswer) -> bool:
+	match answer:
+		SesTransportAnswer.Held(text): return true
+		SesTransportAnswer.Tickets(ids): return false

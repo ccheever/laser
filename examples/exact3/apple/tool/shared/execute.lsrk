@@ -1,0 +1,69 @@
+from "types.lsrk" import AtRequest, AtCompletion
+
+// A worker borrows one entry at a time from at_catalogue_next. The
+// host can invoke its captured callback once, using the job share in
+// count. K consumes the returned payload or the original refusal.
+pub record AtRecipeExecution:
+	request: AtRequest
+	status: u32
+	payload: u32
+
+sum AtExecutionMode:
+	Sequential
+	Worker
+
+fn at_execution_mode(flags: u32) -> AtExecutionMode:
+	if flags==0: return AtExecutionMode.Sequential
+	return AtExecutionMode.Worker
+
+fn at_execution_serial_failure() -> u32:
+	return 2
+
+fn at_execution_worker_failure() -> u32:
+	return 3
+
+fn at_execution_status(error: i32, reject: fn() -> u32) -> u32:
+	if error==0: return 1
+	return reject()
+
+pub fn at_recipe_execute_begin(generation, sequence: u64, worker, entry: u32, jobs: u64, parallel: bool) -> AtRecipeExecution:
+	requires worker!=4294967295 and entry!=4294967295
+	var flags: u32=0
+	if parallel: flags=1
+	var op: u32=19
+	var status: u32=0
+	if jobs==0:
+		op=0
+		status=4
+	let request=AtRequest(generation:, sequence:, op:, handle: entry, argument: worker, offset: 0, count: jobs, flags:)
+	return AtRecipeExecution(request:, status:, payload: 4294967295)
+
+pub fn at_recipe_execute_find(tasks: Arena[AtRecipeExecution], worker: u32) -> u32:
+	facets no_gc, fuel
+	requires worker!=4294967295
+	for i in 0..<tasks.len:
+		let task=tasks.at(i)
+		if task.request.argument==worker and task.request.op==19: return i
+	return 4294967295
+
+// 1 collect this worker's result, 2 propagate immediately, 3 notify
+// the shared queue of failure before returning the worker's error.
+pub fn at_recipe_execute_complete(edit task: AtRecipeExecution, done: AtCompletion) -> bool:
+	requires task.request.flags<=1
+	let sent=task.request
+	if sent.op!=19 or done.op!=sent.op or done.handle!=sent.handle: return false
+	if done.generation!=sent.generation or done.sequence!=sent.sequence: return false
+	if done.data==4294967295: return false
+	match at_execution_mode(flags: sent.flags):
+		AtExecutionMode.Sequential: task.status=at_execution_status(error: done.error, reject: at_execution_serial_failure)
+		AtExecutionMode.Worker: task.status=at_execution_status(error: done.error, reject: at_execution_worker_failure)
+	task.payload=done.data
+	var closed=sent
+	closed.op=0
+	task.request=closed
+	return true
+
+pub fn at_recipe_execute_take(edit task: AtRecipeExecution) -> u32:
+	let result=task.payload
+	task.payload=4294967295
+	return result

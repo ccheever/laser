@@ -1,0 +1,167 @@
+pub fn test_layout_guards() -> bool:
+	var rows: FixedArray[GdrField, 3]=fixed_new()
+	var retired: FixedArray[u32, 4]=fixed_new()
+	var tags: FixedArray[u32, 3]=fixed_new()
+	var marks: FixedArray[u32, 3]=fixed_new()
+	var wire: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<21:
+		rows[0]=GdrField(parent: 0, kind: 15, tag: 0, flags: 0, param: 0, id: 1)
+		rows[1]=GdrField(parent: 0, kind: 3, tag: 0, flags: 0, param: 0, id: 0)
+		rows[2]=rows[1]
+		var n: u32=0
+		var room: u32=23
+		var expected=i
+		retired[0]=0
+		retired[1]=2
+		if i==1: n=1
+		if i==2:
+			n=2
+			retired[0]=1
+		if i==3:
+			n=4
+			retired[3]=2
+		if i==4: rows[1]=GdrField(parent: 0, kind: 3, tag: 4294967295, flags: 1, param: 0, id: 0)
+		if i==5: rows[2]=GdrField(parent: 0, kind: 3, tag: 0, flags: 1, param: 0, id: 0)
+		if i==6:
+			n=2
+			retired[1]=1
+		if i==7: rows[2]=GdrField(parent: 0, kind: 11, tag: 0, flags: 0, param: 4294967295, id: 0)
+		if i==8: room=22
+		if i==9: rows[2]=GdrField(parent: 0, kind: 1, tag: 0, flags: 4, param: 0, id: 0)
+		if i==11:
+			rows[2]=GdrField(parent: 0, kind: 3, tag: 0, flags: 8, param: 0, id: 0)
+			expected=0
+		if i==12:
+			rows[2]=GdrField(parent: 2, kind: 0, tag: 0, flags: 0, param: 0, id: 0)
+			expected=1
+		if i==13:
+			n=2
+			retired[0]=3
+			expected=2
+		if i==14:
+			room=16
+			expected=8
+		if i==15:
+			rows[0]=GdrField(parent: 0, kind: 16, tag: 0, flags: 0, param: 0, id: 1)
+			rows[1]=GdrField(parent: 0, kind: 17, tag: 0, flags: 0, param: 0, id: 0)
+			rows[2]=GdrField(parent: 1, kind: 0, tag: 0, flags: 2, param: 0, id: 0)
+			room=26
+			expected=0
+		if i==16:
+			rows[2]=GdrField(parent: 0, kind: 12, tag: 0, flags: 0, param: 2, id: 0)
+			expected=1
+		if i==17:
+			rows[2]=GdrField(parent: 1, kind: 1, tag: 0, flags: 0, param: 0, id: 0)
+			expected=1
+		if i==18:
+			n=2
+			expected=0
+		if i==19:
+			rows[0]=GdrField(parent: 0, kind: 16, tag: 0, flags: 0, param: 0, id: 1)
+			rows[1]=GdrField(parent: 0, kind: 17, tag: 0, flags: 4, param: 0, id: 0)
+			rows[2]=GdrField(parent: 1, kind: 0, tag: 0, flags: 0, param: 0, id: 0)
+			room=26
+			expected=0
+		if i==20:
+			rows[2]=GdrField(parent: 4, kind: 1, tag: 0, flags: 0, param: 0, id: 0)
+			expected=1
+		let r=gdr_layout(rows: rows.as_slice(), retired: retired.as_slice().take(n), copyable: i<10 or i>=12, edit tags: tags.as_mut_slice(), edit marks: marks.as_mut_slice(), edit wire: wire.as_mut_slice().take_mut(room))
+		if r.code!=expected: return false
+		if i==0 and r.inline_value!=1: return false
+		if i==15 and marks[1]!=1: return false
+		if i==11 and r.inline_value!=0: return false
+	return true
+
+pub fn test_sections() -> bool:
+	if gdr_section(name: b"saved", seen: false, populated: false)!=0: return false
+	if gdr_section(name: b"engine_saved", seen: false, populated: false)!=1: return false
+	if gdr_section(name: b"derived", seen: false, populated: false)!=2: return false
+	if gdr_section(name: b"engine", seen: false, populated: false)!=3: return false
+	if gdr_section(name: b"looks", seen: false, populated: false)!=4: return false
+	if gdr_section(name: b"tracks", seen: false, populated: false)!=5: return false
+	if gdr_section(name: b"resources", seen: false, populated: false)!=6: return false
+	if gdr_section(name: b"cues", seen: false, populated: false)!=7: return false
+	let cats: Slice[u8]=b"\x00\x00\x01\x01\x02\x02\x00\x03"
+	for i in 0..<8:
+		if gdr_class(i)!=as_u32(cats[i]) or gdr_engine(i)!=(i==1 or i==3): return false
+	var m: FixedArray[u32, 2]=fixed_new()
+	if gdr_member(types: b"aa", members: m.as_slice(), tracked: 3)!=1: return false
+	if gdr_member(types: b"aa", members: m.as_slice(), tracked: 2)!=2: return false
+	m[1]=2
+	if gdr_member(types: b"aa", members: m.as_slice(), tracked: 2)!=1: return false
+	var rows: FixedArray[GdrEntry, 2]=fixed_new()
+	rows[0]=GdrEntry(path: 0, section: 5, short_id: 5, named_id: 1)
+	rows[1]=rows[0]
+	if gdr_component(rows: rows.as_slice(), at: 1).code!=3: return false
+	if gdr_component(rows: rows.as_slice(), at: 2).code!=1: return false
+	return true
+
+pub fn test_attributes() -> bool:
+	if gdr_type(generic: true, union_type: false, enum_type: false, retired: false)!=1: return false
+	if gdr_type(generic: false, union_type: true, enum_type: false, retired: false)!=2: return false
+	if gdr_type(generic: false, union_type: false, enum_type: true, retired: true)!=3: return false
+	if gdr_type(generic: false, union_type: false, enum_type: true, retired: false)!=0: return false
+	if not gdr_attribute(b"tag") or not gdr_attribute(b"retired") or not gdr_attribute(b"name") or not gdr_attribute(b"unit"): return false
+	if not gdr_attribute(b"default") or not gdr_attribute(b"owned") or gdr_attribute(b"foo"): return false
+	if gdr_about(form: 0, flags: 0, unit_name: b"bad", hint_count: 2, clauses: b"").code!=2: return false
+	if gdr_about(form: 3, flags: 0, unit_name: b"", hint_count: 0, clauses: b"").code!=1: return false
+	if gdr_about(form: 0, flags: 0, unit_name: b"m", hint_count: 0, clauses: b"").code!=2: return false
+	let a=gdr_about(form: 2, flags: 6, unit_name: b"ticks", hint_count: 1, clauses: b"\x00\x01\x02\x04")
+	if a.code!=0 or a.hints!=15 or a.style!=2 or a.form!=2 or a.unit_name!=1 or a.defaulted!=1 or a.owned!=1: return false
+	let b=gdr_about(form: 1, flags: 0, unit_name: b"srgb8", hint_count: 1, clauses: b"\x03")
+	if b.code!=0 or b.hints!=8 or b.style!=1 or b.unit_name!=2: return false
+	let flags: Slice[u8]=b"\x00\x02"
+	if gdr_action(flags:, next: 2, planned: true)!=0 or gdr_action(flags:, next: 1, planned: true)!=12884901889: return false
+	if gdr_action(flags:, next: 0, planned: true)!=8589934592 or gdr_action(flags:, next: 0, planned: false)!=4294967296: return false
+	if not gdr_planned(flags:, retired: false) or not gdr_planned(flags: b"", retired: true) or gdr_planned(flags: b"\x04", retired: false): return false
+	var tags: FixedArray[u32, 2]=fixed_new()
+	tags[1]=7
+	let none=tags.as_slice().take(0)
+	if gdr_tag(prior: none, retired: none, explicit: false, value: 1).code!=0: return false
+	if gdr_tag(prior: none, retired: none, explicit: false, value: 1).tag!=0: return false
+	if gdr_tag(prior: tags.as_slice(), retired: none, explicit: false, value: 0).tag!=8: return false
+	if gdr_tag(prior: tags.as_slice(), retired: none, explicit: true, value: 0).code!=5: return false
+	if gdr_tag(prior: none, retired: tags.as_slice(), explicit: true, value: 7).code!=6: return false
+	return gdr_alt(tags: tags.as_slice(), tag: 7)==1
+
+pub fn test_assets_and_build() -> bool:
+	if gdr_asset(path: b"", kind: 3, generated: 0, line: 0, first: 0, count: 0, facts: 0).handle!=0: return false
+	if gdr_asset(path: b"x", kind: 3, generated: 0, line: 0, first: 1, count: 0, facts: 1).code!=2: return false
+	if gdr_asset(path: b"#", kind: 3, generated: 0, line: 0, first: 1, count: 0, facts: 1).code!=0: return false
+	if gdr_asset(path: b"x", kind: 1, generated: 0, line: 0, first: 2, count: 0, facts: 1).code!=1: return false
+	if gdr_asset(path: b"x", kind: 1, generated: 0, line: 0, first: 1, count: 1, facts: 1).code!=1: return false
+	if gdr_asset(path: b"\xff", kind: 1, generated: 0, line: 0, first: 0, count: 0, facts: 0).code!=1: return false
+	if not gdr_facts(b"facts") or gdr_facts(b"other") or gdr_facts(b"facts!"): return false
+	if gdr_development(debug: false, enabled: false) or not gdr_development(debug: true, enabled: false) or not gdr_development(debug: false, enabled: true): return false
+	if gdr_bake(present: false, delivery: false, package_name: b"a", actual: b"", digest: b"", expected: 0)!=0: return false
+	if gdr_bake(present: false, delivery: true, package_name: b"a", actual: b"", digest: b"", expected: 0)!=2: return false
+	if gdr_bake(present: true, delivery: true, package_name: b"a", actual: b"a", digest: b"+18446744073709551615", expected: 18446744073709551615)!=1: return false
+	if gdr_bake(present: true, delivery: true, package_name: b"a", actual: b"a", digest: b"18446744073709551616", expected: 0)!=3: return false
+	if gdr_bake(present: true, delivery: true, package_name: b"a", actual: b"a", digest: b"", expected: 0)!=3: return false
+	if gdr_bake(present: true, delivery: true, package_name: b"a", actual: b"a", digest: b":", expected: 0)!=3: return false
+	if gdr_bake(present: true, delivery: true, package_name: b"a", actual: b"a", digest: b"/", expected: 0)!=3: return false
+	if gdr_bake(present: true, delivery: true, package_name: b"a", actual: b"b", digest: b"09", expected: 0)!=4: return false
+	return gdr_bake(present: true, delivery: false, package_name: b"a", actual: b"a", digest: b"09", expected: 7)==5
+
+pub fn test_list_order() -> bool:
+	if gdr_section(name: b"oops", seen: false, populated: true)!=8: return false
+	var rows: FixedArray[GdrEntry, 7]=fixed_new()
+	for i in 0..<7:
+		rows[i]=GdrEntry(path: 1, section: 4, short_id: 9, named_id: 8)
+	rows[0]=GdrEntry(path: 1, section: 5, short_id: 9, named_id: 8)
+	rows[3]=rows[0]
+	rows[4]=GdrEntry(path: 2, section: 4, short_id: 9, named_id: 8)
+	rows[5]=GdrEntry(path: 3, section: 7, short_id: 9, named_id: 8)
+	rows[6]=GdrEntry(path: 4, section: 8, short_id: 9, named_id: 8)
+	if gdr_component(rows: rows.as_slice(), at: 3).code!=3: return false
+	if gdr_component(rows: rows.as_slice(), at: 4).index!=1: return false
+	if gdr_component(rows: rows.as_slice(), at: 5).id!=8: return false
+	if gdr_component(rows: rows.as_slice(), at: 6).code!=1: return false
+	return true
+
+pub fn test_qualified_errors() -> bool:
+	var dst: FixedArray[u8, 3]=fixed_new()
+	if gdr_qualified(prefix: b"\xff", name: b"a", edit dst: dst.as_mut_slice())!=0: return false
+	if gdr_qualified(prefix: b"a", name: b"\xff", edit dst: dst.as_mut_slice())!=0: return false
+	if gdr_qualified(prefix: b"a", name: b"b", edit dst: dst.as_mut_slice())!=4: return false
+	return dst[0]==0 and dst[1]==0 and dst[2]==0

@@ -31,10 +31,10 @@ fn independent_turns(plan: &Plan) -> bool {
             22 => crate::admission::clock::enabled(plan),
             23 => crate::admission::clock::action_clock(plan),
             24 => !plan.list_maxima.is_empty(),
-            25 => crate::active::writable(plan)
+            25 => crate::resource_closure::writable(plan)
                 .iter()
                 .any(|&id| crate::list_maximum::contains(plan, plan.slots[id as usize].ty)),
-            26 => active::changing_regions(plan),
+            26 => crate::resource_closure::changing(plan),
             _ => unreachable!(),
         };
         let mask = 1u32 << (next - 2);
@@ -139,7 +139,7 @@ pub(crate) fn link_color(plan: &Plan, b: &exact_plan::BindingsRow, tag: &str) ->
 pub(crate) fn slots<'a>(plan: &'a Plan) -> &'a [u32] {
     match web_resource_slot_source(plan.facts.cold_region.is_some() as u8).unwrap() {
         1 => &plan.facts.cold_region.as_ref().unwrap().slots,
-        0 => plan.facts.slots.get_or_init(|| active::reached(plan)),
+        0 => plan.facts.slots.get_or_init(|| crate::resource_closure::reached(plan)),
         _ => unreachable!(),
     }
 }

@@ -40,3 +40,7 @@ viewport127	boundary	q>=128.0	q>=127.0
 wrapsuccessor	boundary	seq!=18446744073709551615 and seq+1==	seq+%1==
 bothzero	boundary	(bits&0x7fffffffffffffff)==0: return 1	(bits&0x7fffffffffffffff)==0: return 0
 nextinfinity	boundary	if bits==0x7ff0000000000000: return bits	if bits==0x7ff0000000000001: return bits
+landedroot	boundary	at:OS_LANDED,kind:2	at:OS_HEAD,kind:2
+stagewidth	boundary	if kind==9: size=9	if kind==9: size=8
+landedequal	boundary	shows=os_load(h:,p:head)>=	shows=os_load(h:,p:head)>
+unkeyed	boundary	if os_keyed(h:,row:):	if os_key(h:,row:)!=0:

@@ -6,7 +6,7 @@ import json
 import os
 from pathlib import Path
 from adapter.overlay import install
-from bypass import instrument, negative
+from bypass import ROWS, instrument, negative
 import platform
 import re
 import shlex
@@ -29,10 +29,30 @@ bench = sys.argv[1:] == ["bench"]
 assert bench or not sys.argv[1:]
 rust = lane / "rust/store/web"
 sources = ["vendor/api/" + n for n in ["utf8", "bytes", "api", "batch"]]
-sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay", "D/index", "D/open", "D/points", "D/cache", "D/build", "D/pointers", "E/plan", "E/cut", "E/table", "E/parts", "E/tree", "E/edit", "F/segment", "F/group", "F/packet", "F/chain", "G/space", "G/files", "G/quota", "G/policy", "G/trigger", "H/batch", "H/scan", "H/leases", "H/commit", "K/policy", "J/budget", "J/spare", "I/cache", "I/window", "I/blocks", "H/open", "I/values", "I/chain", "J/write", "H/observe", "I/list", "J/clean", "J/slice", "J/hold", "J/relocate", "J/victim", "J/transfer", "J/walk", "J/walking", "J/registry", "J/jobpins", "H/clock", "H/recording", "H/requests", "G/retire", "I/charges", "I/levels", "I/relist", "J/append", "J/cleaning", "J/publish", "I/detached", "D/cursor", "D/reader", "D/answers","D/block", "E/frames", "K/extent", "K/worker", "J/holder", "J/reserve", "G/maintenance", "G/rewrite", "G/seal", "G/turn", "I/fill", "I/query", "I/range"]
+sources += ["vendor/files/utf8", "vendor/files/files", "types", "A/crc", "A/eight", "A/format", "A/header", "A/manifest", "A/layout", "A/slot", "A/heads", "A/work", "B/rows", "B/order", "C/manifest", "C/log", "C/frame", "C/replay", "D/index", "D/open", "D/points", "D/cache", "D/build", "D/pointers", "E/plan", "E/cut", "E/table", "E/parts", "E/tree", "E/edit", "F/segment", "F/group", "F/packet", "F/chain", "G/space", "G/files", "G/quota", "G/policy", "G/trigger", "H/batch", "H/scan", "H/leases", "H/commit", "K/policy", "J/budget", "J/spare", "I/cache", "I/window", "I/blocks", "H/open", "I/values", "I/chain", "J/write", "H/observe", "I/list", "J/clean", "J/slice", "J/hold", "J/relocate", "J/victim", "J/transfer", "J/walk", "J/walking", "J/registry", "J/jobpins", "H/clock", "H/recording", "H/requests", "G/retire", "I/charges", "I/levels", "I/relist", "J/append", "J/cleaning", "J/publish", "I/detached", "I/valuing", "D/cursor", "D/reader", "D/answers","D/block", "E/frames", "K/extent", "K/worker", "J/holder", "J/reserve", "G/maintenance", "G/rewrite", "G/seal", "G/turn", "I/fill", "I/query", "I/range"]
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in sources)
+# K imports only sibling files. The published modules of shared/ sit
+# beside every program this check writes, and each program imports, at
+# its top, those of their names it uses.
+IMPORT = re.compile(r'(?m)^from "(\w+)\.lsrk" import ([\w, ]+)\n')
+imported = {}
+for path in Path("shared").glob("*.lsrk"):
+    if not path.stem.endswith("_tests"):
+        shutil.copy(path, d / path.name)
+for text in [raw] + [Path(p).read_text() for p in Path("oracle").glob("*.lsrk")]:
+    for m in IMPORT.finditer(text):
+        assert (d / (m[1] + ".lsrk")).exists(), m[0]
+        imported.setdefault(m[1], set()).update(n.strip() for n in m[2].split(","))
+def k_program(text):
+    body = IMPORT.sub("", text)
+    head = ""
+    for module, names in sorted(imported.items()):
+        used = sorted(n for n in names if re.search(r"\b" + n + r"\b", body))
+        if used:
+            head += f'from "{module}.lsrk" import {", ".join(used)}\n'
+    return head + body
 src = d / "web.lsrk"
-src.write_text(raw)
+src.write_text(k_program(raw))
 proof = {"rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
          "compiler_pin": os.environ["K_PIN"], "host": platform.platform(),
          "sources": sources, "sha256": hashlib.sha256(raw.encode()).hexdigest(),
@@ -267,8 +287,11 @@ def inventory():
         assert r["status"] in {"partial","complete","replayed","untouched","adapter"}
         assert (r["status"]=="untouched")== (r["rung"]=="0")
         assert (r["rung"]=="0")== (not r["k_paths"])
-        assert all(path[:-5] in sources and path.endswith(".lsrk") for path in r["k_paths"].split())
-    assert hashlib.sha256(Path("types.lsrk").read_bytes()).hexdigest()=="2a25f34f586c516441046f5cb5af3e90eeba2fe0f2d9c61fa778fc866ad3ac40"
+        assert all(path.endswith(".lsrk") and (path[:-5] in sources or
+                   path.startswith("shared/") and Path(path).exists()) for path in r["k_paths"].split())
+
+    assert {row for row,_,_ in ROWS}<={r["rust_path"] for r in rows if r["status"]=="complete"}
+    assert hashlib.sha256(Path("types.lsrk").read_bytes()).hexdigest()=="f879e2c7bc63d32df48346597f1b929fcbd70afaa0f6ae7f084ef556ab8e73b1"
     for path in Path(".").rglob("*.lsrk"):
         assert len(path.read_text().splitlines())<=1500,path
     proof["inventory"]={"rust_files":len(rows),"rust_lines":sum(expected.values())}
@@ -344,10 +367,10 @@ def check():
     vectors=make_vectors()
     tests=d/"replay.lsrk"
     (d/"vectors.lsrk").write_text(vectors)
-    tests.write_text(raw+"\n"+vectors)
+    tests.write_text(k_program(raw+"\n"+vectors))
     program=re.sub(r'//.*|b"[^"]*"','',tests.read_text())
     calls=set(re.findall(r'(?<![.\w])(\w+)\(',program))
-    defined=set(re.findall(r'(?:fn|record|sum) (\w+)',program))
+    defined=set(re.findall(r'(?:fn|record|sum) (\w+)',program))|{n for names in imported.values() for n in names}
     unknown=calls-defined-{"as_u8","as_u32","as_u64","fixed_new"}
     assert not unknown,unknown
     names=re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) (\w+)",program)
@@ -385,7 +408,7 @@ def check():
         mutant=d/(name+".lsrk")
         subset=slice_for_mutation(raw+"\n"+vectors.partition("@export_abi")[0],"".join("@export_abi"+t for t in cases))
         assert old in subset,(name,old)
-        mutant.write_text(subset.replace(old,new,1))
+        mutant.write_text(k_program(subset.replace(old,new,1)))
         # Separate programs and cache entries. Keep the two workers
         # independent and publish the results in the manifest order.
         args=[laser,"test",mutant,"--json"]
@@ -400,7 +423,7 @@ def check():
             info["commands"].append(cmd)
             info["rejected"].append({"name":name,"failed":failed})
             print("Rejected",name,failed,flush=True)
-    assert src.read_text()==raw and tests.read_text()==raw+"\n"+vectors
+    assert src.read_text()==k_program(raw) and tests.read_text()==k_program(raw+"\n"+vectors)
     env.update(SW_LIB=str(d))
     entries=instrument(d,env)
     tree=install(lane,d)
@@ -432,7 +455,7 @@ def check():
     info["targets"]["file_host"]=dict(passed=sum(int(n) for n,_ in hosts),
         ignored=sum(int(i) for _,i in hosts),binaries=len(hosts))
     info["passed"]+=info["targets"]["file_host"]["passed"]
-    assert src.read_text()==raw and tests.read_text()==raw+"\n"+vectors
+    assert src.read_text()==k_program(raw) and tests.read_text()==k_program(raw+"\n"+vectors)
     info["negative_control"]=negative(tree,d,env,entries)
     print("Integrated",info["targets"],flush=True)
 

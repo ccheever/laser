@@ -1,0 +1,35 @@
+file	line	class	was	became	result	seconds	source
+between.lsrk	6	1	argument	false	refused	5	if argument: return SesResult(tag: 1, payload:)
+between.lsrk	6	1	argument	true	refused	4	if argument: return SesResult(tag: 1, payload:)
+between.lsrk	6	3	1	0	refused	3	if argument: return SesResult(tag: 1, payload:)
+between.lsrk	6	3	1	2	refused	3	if argument: return SesResult(tag: 1, payload:)
+between.lsrk	7	3	0	1	refused	4	return SesResult(tag: 0, payload:)
+between.lsrk	11	1	==	!=	refused	4	if tag==0:
+between.lsrk	11	1	tag==0	true	refused	4	if tag==0:
+between.lsrk	11	1	tag==0	false	refused	4	if tag==0:
+between.lsrk	11	3	0	1	refused	3	if tag==0:
+between.lsrk	12	3	0	1	refused	2	return SesBetween(turn:, tag:, payload: op, arrival: 0, edit: change, source:)
+between.lsrk	13	1	tag==1	true	refused	4	if tag==1:
+between.lsrk	13	1	==	!=	refused	5	if tag==1:
+between.lsrk	13	1	tag==1	false	refused	4	if tag==1:
+between.lsrk	13	3	1	0	refused	3	if tag==1:
+between.lsrk	13	3	1	2	refused	2	if tag==1:
+between.lsrk	14	3	0	1	refused	4	return SesBetween(turn:, tag:, payload: op, arrival:, edit: 0, source: 0)
+between.lsrk	14	3	0	1	refused	3	return SesBetween(turn:, tag:, payload: op, arrival:, edit: 0, source: 0)
+between.lsrk	15	3	2	1	refused	3	return SesBetween(turn:, tag: 2, payload: 0, arrival: 0, edit: 0, source: 0)
+between.lsrk	15	3	2	3	refused	3	return SesBetween(turn:, tag: 2, payload: 0, arrival: 0, edit: 0, source: 0)
+between.lsrk	15	3	0	1	refused	3	return SesBetween(turn:, tag: 2, payload: 0, arrival: 0, edit: 0, source: 0)
+between.lsrk	15	3	0	1	refused	3	return SesBetween(turn:, tag: 2, payload: 0, arrival: 0, edit: 0, source: 0)
+between.lsrk	15	3	0	1	refused	2	return SesBetween(turn:, tag: 2, payload: 0, arrival: 0, edit: 0, source: 0)
+between.lsrk	15	3	0	1	refused	3	return SesBetween(turn:, tag: 2, payload: 0, arrival: 0, edit: 0, source: 0)
+between.lsrk	19	1	entry.tag<=1	true	refused	3	if entry.tag<=1: return entry.payload
+between.lsrk	19	1	<=	<	refused	4	if entry.tag<=1: return entry.payload
+between.lsrk	19	1	entry.tag<=1	false	refused	5	if entry.tag<=1: return entry.payload
+between.lsrk	19	3	1	2	refused	3	if entry.tag<=1: return entry.payload
+between.lsrk	19	3	1	0	refused	3	if entry.tag<=1: return entry.payload
+between.lsrk	20	3	0	1	refused	3	return 0
+between.lsrk	24	1	entry.tag==0	false	refused	3	if entry.tag==0: return entry.edit
+between.lsrk	24	1	entry.tag==0	true	refused	4	if entry.tag==0: return entry.edit
+between.lsrk	24	1	==	!=	refused	3	if entry.tag==0: return entry.edit
+between.lsrk	24	3	0	1	refused	2	if entry.tag==0: return entry.edit
+between.lsrk	25	3	0	1	refused	2	return 0

@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+admission.lsrk	14	1	and	or	SURVIVED	8	if sym.len==9 and sym.eq_at(0,b"navigator"): return true
+admission.lsrk	16	1	sym.len==4 and sym.eq_at(0,b"self")	true	SURVIVED	14	if sym.len==4 and sym.eq_at(0,b"self"): return true
+admission.lsrk	16	1	==	!=	SURVIVED	7	if sym.len==4 and sym.eq_at(0,b"self"): return true
+admission.lsrk	56	1	false	true	refused	9	let finding=ts_first(report:report.take(n),prelude:false,dep:origin==1)
+admission.lsrk	62	1	==	!=	SURVIVED	10	if location==0: job[6]=line+1
+admission.lsrk	68	1	>	>=	SURVIVED	13	if size>dst.len-offset:

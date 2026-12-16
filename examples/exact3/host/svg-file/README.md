@@ -34,7 +34,7 @@ in scratch. The check compares their bytes and checks the SHA-256 of each
 document against oracle/documents.sha256. It replaces the SVG bodies only in
 the copy, checks the original three inline test modules are intact, then
 runs exact-svg-file and contract-lower. The nonzero mutation exit is
-required. Each named edited test must fail. Scaffolding comprises 1,919
+required. Each named edited test must fail. Scaffolding comprises 1,931
 harness lines and 779 adapter lines, excluding generated bindings, the
 shell entry point, vectors and the original Rust public types and tests.
 
@@ -127,4 +127,9 @@ by test and XML mode. The same probes on stock Rust first demonstrate
 that identical public results alone would miss a fallback. See
 AUDIT-RESPONSE.md for the required calls and added boundary vectors.
 The build compares all six vendored base files with the latest numbered
-snapshot in the checkout. This run uses snapshot 006.
+snapshot in the checkout. This run uses snapshot 007.
+
+The compiler's version 2 test report must list the selected file as
+complete. The checker verifies its path and status totals before
+replacing the scratch prefix with `$TMPDIR` in the evidence. Unchanged
+mutation samples retain their original pin in oracle/km/update5/compiler.txt.

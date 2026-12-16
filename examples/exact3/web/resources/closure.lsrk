@@ -1,0 +1,45 @@
+from "walk.lsrk" import web_active_changing_regions, web_active_walk, web_active_resource_inputs
+
+// Build the input table in declaration order. Each range ends after
+// its optional page expressions, including when several ranges are empty.
+fn web_resources_inputs(rows: Slice[u32], args, pages: Slice[u64], edit spans: Slice[u64], edit ends: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len%7!=0 or pages.len%3!=0: return -3
+	if ends.len<rows.len/7: return -1
+	var used: u32=0
+	for i in 0..<rows.len/7:
+		let n=web_active_resource_inputs(row: rows.tail(i*7).take(7), args:, pages:, edit dst: spans.tail_mut(used))
+		if n<0: return n
+		used+=as_u32(n)
+		ends[i]=used
+	return as_i64(used)
+
+// 0 instructions for a pane, 1 written slots, 2 reached slots,
+// 3 reads from baked region expressions. Only the full slot closure
+// roots every resource even when no expression names it directly.
+// The caller discards every scratch prefix on refusal and can retry.
+@export_abi
+pub fn web_resource_walk(query, router: u32, data: Slice[u8], roots, derives, args, pages: Slice[u64], rows: Slice[u32], init: Slice[u64], seeds: Slice[u32], edit spans: Slice[u64], edit ends: Slice[u32], edit stack, edit dst: Slice[u64]) -> i64:
+	facets fuel
+	if query>3: return -3
+	let n=web_resources_inputs(rows:, args:, pages:, edit spans:, edit ends:)
+	if n<0: return n
+	let used=as_u32(n)
+	let count=rows.len/7
+	if query==2:
+		if roots.len>spans.len-used: return -1
+		for i in 0..<roots.len: spans[used+i]=roots[i]
+		return web_active_walk(mode: 2, wanted: 6, router:, data:, roots: spans.take(used+roots.len), derives:, resources: spans.take(used), ends: ends.take(count), init:, seeds:, edit stack:, edit dst:)
+	var mode=query
+	var wanted: u32=34
+	if query==3:
+		mode=1
+		wanted=6
+	return web_active_walk(mode:, wanted:, router:, data:, roots:, derives:, resources: spans.take(used), ends: ends.take(count), init:, seeds:, edit stack:, edit dst:)
+
+// Reads include only regions on baked paths. Existence over the union
+// is equivalent to testing each subject and key in turn.
+@export_abi
+pub fn web_resource_changing(router: u32, reads, fixed: Slice[u32]) -> bool:
+	facets fuel
+	return web_active_changing_regions(baked: 1, router:, reads:, fixed:)

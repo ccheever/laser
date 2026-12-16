@@ -1,0 +1,68 @@
+// Context::on_adapter. Only publish after both allocator loans succeed.
+// The caller supplies a completion in word 17. A failed staging allocation
+// releases the first pool before the existing context teardown protocol.
+fn gv_bootstrap_allocator(edit q: Slice[u64]) -> u32:
+	q[10]=16777216
+	q[11]=4194304
+	q[12]=0
+	return 17
+
+@export_abi
+pub fn gv_bootstrap_next(edit q: Slice[u64], status: u32, code: i32) -> u32:
+	if q.len<18: return 0
+	let op=q[0]
+	var next: u32=0
+	if op==1:
+		q[7]=0
+		q[8]=0
+		q[9]=0
+		q[13]=0
+		q[14]=0
+		q[15]=0
+		q[16]=0
+		next=11
+	else if op==11:
+		if status!=0: next=91
+		else:
+			q[7]=q[17]
+			next=12
+	else if op==12:
+		if q[1]!=0: next=13
+		else: next=14
+	else if op==13: next=14
+	else if op==14: next=15
+	else if op==15:
+		if status!=0:
+			q[16]=92
+			next=20
+		else:
+			q[8]=q[17]
+			q[9]=as_u64(as_u32(code))
+			next=16
+	else if op==16: next=gv_bootstrap_allocator(edit q:)
+	else if op==17:
+		if status!=0:
+			q[16]=93
+			next=20
+		else:
+			q[13]=q[17]
+			next=18
+	else if op==18:
+		if status!=0:
+			q[16]=93
+			next=19
+		else:
+			q[14]=q[17]
+			q[15]=1
+			next=90
+	else if op==19:
+		q[13]=0
+		next=20
+	else if op==20:
+		next=as_u32(q[16])
+		q[7]=0
+		q[8]=0
+		q[9]=0
+	else: return 0
+	q[0]=as_u64(next)
+	return next

@@ -1,0 +1,50 @@
+from "lower.lsrk" import cl_warning_rank_rank, cl_warning_rank_web_only, cl_warning_rank_information
+from "text.lsrk" import base_find, base_validate
+from "cursor.lsrk" import base_append
+from "radix.lsrk" import base_padded
+
+@export_abi
+pub fn cli_warning_rank(id, message: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return cl_warning_rank_rank(id:, message:)
+
+@export_abi
+pub fn cli_web_only(id, message: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return cl_warning_rank_web_only(id:, message:)
+
+@export_abi
+pub fn cli_information(id: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return cl_warning_rank_information(id)
+
+@export_abi
+pub fn cli_web_only_said(said: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(said)!=as_u64(said.len): return false
+	let at=base_find(s: said, needle: b" warning [", start: 0)
+	if at<0: return false
+	let body=said.tail(as_u32(at)+10)
+	let end=base_find(s: body, needle: b"] ", start: 0)
+	if end<0: return false
+	return cli_web_only(id: body.take(as_u32(end)), message: body.tail(as_u32(end)+2))
+
+@export_abi
+pub fn cli_web_only_line(first: Slice[u8], count: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(first)!=as_u64(first.len): return -2
+	let at=base_find(s: first, needle: b" warning [", start: 0)
+	var n: u32=0
+	if at>=0: n=as_u32(at)
+	var pos: FixedArray[u32,2]=fixed_new()
+	if not base_append(s: first.take(n), edit dst:, edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: b" warning [lower-symbol-platform] ", edit dst:, edit state: pos.as_mut_slice()): return -1
+	let end=base_padded(x: count, hex: false, upper: false, width: 0, at: pos[0], edit dst:)
+	if end<0: return -1
+	pos[0]=as_u32(end)
+	if count==1:
+		if not base_append(s: b" SF Symbol use draws", edit dst:, edit state: pos.as_mut_slice()): return -1
+	else:
+		if not base_append(s: b" SF Symbol uses draw", edit dst:, edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: b" blank on the web, here first: an icon token or a role draws on every host (`contract build --json` says each, and how)", edit dst:, edit state: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])

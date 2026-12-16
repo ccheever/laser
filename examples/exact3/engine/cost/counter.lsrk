@@ -1,3 +1,5 @@
+from "types.lsrk" import EcCost
+
 // A host record answers a process-counter request. Only status 0 can
 // authorize a timed callback or publish its charge.
 @export_abi

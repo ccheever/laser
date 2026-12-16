@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+terminal_reload.lsrk	28	1	d==64	false	refused	16	if d==64: return false
+terminal_reload.lsrk	48	1	==	!=	refused	16	if d==64: return false
+terminal_reload.lsrk	61	1	id>=count or owned or late	false	refused	14	if id>=count or owned or late: return false
+terminal_reload.lsrk	83	1	not same_source or not same_count or not equivalent	false	refused	13	if not same_source or not same_count or not equivalent: return 0
+terminal_reload.lsrk	112	1	==	!=	refused	15	else if tag==1: dialog=true
+terminal_reload.lsrk	117	1	carried[j]==value	false	refused	15	if carried[j]==value: picked=value
+terminal_reload.lsrk	120	1	dialog or has_id	false	refused	20	if dialog or has_id: return 1
+terminal_reload.lsrk	121	1	dynamic	true	refused	19	if dynamic:

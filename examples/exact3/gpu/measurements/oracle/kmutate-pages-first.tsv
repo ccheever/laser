@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+pages.lsrk	11	1	>=	>	SURVIVED	1	requires d.len>=s.len
+pages.lsrk	19	1	false	true	refused	1	var short=false
+pages.lsrk	21	1	k>=s.len-i or s[i+k]==10 or s[i+k]==13	false	refused	1	if k>=s.len-i or s[i+k]==10 or s[i+k]==13: short=true

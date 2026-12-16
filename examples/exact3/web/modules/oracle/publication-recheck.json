@@ -1,0 +1,1127 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "$LASER check $TMPDIR/webmodules.lsrk",
+    "$LASER test $TMPDIR/replay.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/webmodules.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebmodules.a",
+    "$LASER build $TMPDIR/webmodules.lsrk --release --lean --target=wasm32 -o $TMPDIR/webmodules.wasm",
+    "$LASER build $TMPDIR/replay.lsrk --release --lean --target=wasm32 -o $TMPDIR/replay.wasm",
+    "node oracle/wasm.mjs $TMPDIR/replay.wasm 216"
+  ],
+  "rung1": {
+    "native": {
+      "approved": 2327,
+      "residual": 1548
+    },
+    "wasm32": {
+      "approved": 2327,
+      "residual": 1548
+    }
+  },
+  "rung2": {
+    "isolated": {
+      "ok": true,
+      "passed": 216,
+      "failed": 0,
+      "pilot_fuel": 5000000,
+      "fuel_exhausted": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "failures": [],
+      "elapsed_ms": 34092.428,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "replay.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_web_modules_wire_0",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_1",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_2",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_3",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_4",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_5",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_6",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_7",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_8",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_9",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_10",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_11",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_12",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_13",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_14",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_15",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_16",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_17",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_18",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_wire_19",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_schema_1",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_schema_2",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_schema_3",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_schema_4",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_schema_5",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_surface_6",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_surface_7",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_surface_8",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_surface_9",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_surface_10",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_surface_11",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_12",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_13",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_14",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_15",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_16",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_17",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_18",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_19",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_20",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_21",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_22",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_23",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_24",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_25",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_26",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_27",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_28",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_29",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_30",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_31",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_32",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_33",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_34",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_35",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_36",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_37",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_38",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_39",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_40",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_41",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_42",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_43",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_44",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_45",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_46",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_47",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_48",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_49",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_50",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_51",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_52",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_53",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_54",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_55",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_56",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_57",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_58",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_59",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_60",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_61",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_62",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_63",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_64",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_65",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_66",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_67",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_68",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_send_69",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_70",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_71",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_72",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_73",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_74",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_75",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_76",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_77",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_78",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_79",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_80",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_81",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_82",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_83",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_84",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_85",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_86",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_87",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_88",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_89",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_90",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_91",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_92",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_93",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_94",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_95",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_96",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_97",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_98",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_99",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_100",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_101",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_102",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_103",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_104",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_105",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_106",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_107",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_108",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_109",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_110",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_111",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_112",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_113",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_114",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_origin_115",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_policy_116",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_policy_117",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_policy_118",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_policy_119",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_policy_120",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_policy_121",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_policy_122",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_policy_123",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_policy_124",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_policy_125",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_policy_126",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_policy_127",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_head_128",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_head_129",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_head_130",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_head_131",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_head_132",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_head_133",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_head_134",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_head_135",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_head_136",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_head_137",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_head_138",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_head_139",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_host_140",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_host_141",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_runtime_142",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_runtime_143",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_mount_144",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_mount_145",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_mount_146",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_mount_147",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_mount_148",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_mount_149",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_mount_150",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_mount_151",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_world_152",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_world_153",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_asset_154",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_digest_155",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_invalid_text",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_offsets",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_loader_prefix",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_event_capacity",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_private_writers",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_bridge",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_effects",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_grants_and_paths",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_bridge_invalid",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_relative",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_provider_capacity",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_exports",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_option_commit",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_world_transfer",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_world_transfer_disjoint",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_selection_capacity",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_variable_needle",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_bridge_declarations",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_message_internal_guards",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_message_empty_topic",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_message_table_and_space",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_bridge_ignored_depth",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_common_capacity",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_walk_assets",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_graph",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_manifest_reach",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_bridge_diagnostic",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_bridge_positional",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_bridge_diagnostic_negative_zero",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_bridge_diagnostic_duplicate",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_diagnostic_null_full_prefix",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_graph_wrong_inputs",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_message_integer_bounds",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_table_large_end",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_children_options",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_file_insert",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_file_keys",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_world_files",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_local_files",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_bundle_files",
+              "status": "passed"
+            },
+            {
+              "name": "test_web_modules_preview_files",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ]
+    },
+    "wasm32": {
+      "passed": 216,
+      "failures": []
+    },
+    "private": 41,
+    "vectors": 175,
+    "recheck": [
+      {
+        "command": "kmutate publication.lsrk --root . --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py --trial' --jobs 1 --seed 1241 --max 16 --out $TMPDIR/recheck/publication.tsv",
+        "exit": 1,
+        "failed": false,
+        "rows": [
+          {
+            "file": "publication.lsrk",
+            "line": "23",
+            "class": "1",
+            "was": "not web_files_load(edit index:, edit bytes:, flat: prior)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if not web_files_load(edit index:, edit bytes:, flat: prior): return -3"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "25",
+            "class": "1",
+            "was": "kind==0",
+            "became": "false",
+            "result": "refused",
+            "seconds": "10",
+            "source": "if kind==0:"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "25",
+            "class": "1",
+            "was": "kind==0",
+            "became": "true",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if kind==0:"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "27",
+            "class": "1",
+            "was": "kind==1",
+            "became": "true",
+            "result": "refused",
+            "seconds": "8",
+            "source": "else if kind==1:"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "29",
+            "class": "1",
+            "was": "kind==2",
+            "became": "true",
+            "result": "refused",
+            "seconds": "8",
+            "source": "else if kind==2:"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "45",
+            "class": "1",
+            "was": "not web_files_load(edit index:, edit bytes:, flat: prior)",
+            "became": "false",
+            "result": "refused",
+            "seconds": "9",
+            "source": "if not web_files_load(edit index:, edit bytes:, flat: prior): return -3"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "60",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "9",
+            "source": "if count>=0: info[0]=as_u32(n)"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "69",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "1",
+            "source": "for i in 0..<name.len:"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "86",
+            "class": "1",
+            "was": "or",
+            "became": "and",
+            "result": "refused",
+            "seconds": "11",
+            "source": "else if status[i]!=1 or late==0 or end!=at: return -3"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "101",
+            "class": "1",
+            "was": "not web_modules_keyed_file(edit index: files, edit bytes: output, prefix:, name:, content: contents.tail(value.start).take(value.count))",
+            "became": "false",
+            "result": "refused",
+            "seconds": "15",
+            "source": "if not web_modules_keyed_file(edit index: files, edit bytes: output, prefix:, name:, content: contents.tail(value.start).take(value.count)): return -4"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "112",
+            "class": "1",
+            "was": "offsets.len!=status.len or status.len>ends.len or late>1",
+            "became": "false",
+            "result": "refused",
+            "seconds": "13",
+            "source": "if offsets.len!=status.len or status.len>ends.len or late>1: return -3"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "113",
+            "class": "1",
+            "was": "not",
+            "became": "(removed)",
+            "result": "refused",
+            "seconds": "11",
+            "source": "if not web_modules_valid(dir) or not web_modules_table(data: names, ends:): return -2"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "127",
+            "class": "1",
+            "was": "web_files_insert(edit index: files, edit bytes: output, path: marker, content: value)==web_files_none()",
+            "became": "false",
+            "result": "refused",
+            "seconds": "11",
+            "source": "if web_files_insert(edit index: files, edit bytes: output, path: marker, content: value)==web_files_none(): return -4"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "133",
+            "class": "1",
+            "was": "done<0",
+            "became": "true",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if done<0: return done"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "133",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if done<0: return done"
+          },
+          {
+            "file": "publication.lsrk",
+            "line": "136",
+            "class": "1",
+            "was": "size<0",
+            "became": "true",
+            "result": "refused",
+            "seconds": "8",
+            "source": "if size<0: return size"
+          }
+        ]
+      }
+    ]
+  },
+  "rung3": {},
+  "audit": {
+    "declarations": 148,
+    "largest_local_upper_bound": 4096,
+    "variable_needles": [
+      "return x.len==y.len and x.eq_at(0,y)",
+      "if span.count==name.len and data.eq_at(span.start,name): return true",
+      "if root.len==0 or canonical.len<root.len or not canonical.eq_at(0,root): return -5",
+      "if end-at==key.len and doc.eq_at(at,key): return end+1",
+      "if first<doc.len and web_modules_end(doc:, start: first)-first==key.len and doc.eq_at(first,key):",
+      "if n!=as_i64(origin.len) or not scratch.eq_at(0,origin): return -6",
+      "if len!=as_i64(span.count) or not dst.eq_at(0,origin): return -6",
+      "if bounds[0]<=suffix.len or not descriptor.eq_at(bounds[0]-suffix.len,suffix): return -3",
+      "if span.count==name.len and names.eq_at(span.start,name): return codes[i]"
+    ],
+    "unique_paths": 10
+  },
+  "sha256": "cd9c5a9e2cef6d4cae4621a2727549d129ab98432ce852c325b582c33abc045a",
+  "dependencies": {
+    "sanitize.lsrk": "863d0f526988697d6c01fc673adec3f0809b5eeaa83a79d1f16d6fd01511cf16",
+    "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+    "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+    "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+    "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+    "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
+    "url.lsrk": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256"
+  },
+  "sample_sha256": "56fba06ad563e4c8782a4323d75c680499170e7d6444d287721e1b55e5471189"
+}

@@ -1,0 +1,8 @@
+// The caller supplies one new slot. Consume the OS result exactly at
+// the outstanding cursor before considering a direct continuation.
+pub fn fs_complete(previous: FsIo, row: Slice[u64], edit log: Slice[u64], edit b: Slice[u8]) -> FsIo:
+	facets no_gc, fuel
+	requires row.len==6
+	requires previous.pos+6==log.len
+	for i in 0..<6: log[previous.pos+i]=row[i]
+	return fs_pump(previous:, count: as_u32(row[0]), error: as_u32(row[1]), edit b:)

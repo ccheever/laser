@@ -10,7 +10,7 @@ import shutil
 import sys
 
 from schema import generate
-import seams
+import seams, laser_report
 from inventory import combined_coverage
 
 S = Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"vulkan_join"
@@ -56,26 +56,59 @@ def providers(group):
         yield "manifest/hash",Path("vendor/manifest/hash.lsrk").read_text().split("\n// Opaque continuation",1)[0]
 
 
-def combine(rows):
-    schema = generate(S)
-    assert schema["records"]>=64
-    result = json.loads(run([laser,"test",S/"consumer.lsrk","--json"],"schema"))
-    assert result["ok"] and result["passed"]==schema["records"] and len(result["arms"])==3
-    schema.update(passed=result["passed"],arms=result["arms"])
-    run([laser,"build",S/"consumer.lsrk","--target=native64","--release","--lean"],"schema_native64",cwd=S)
+def stage_interfaces():
+    # A public Arena helper in the root would become an invalid Wasm export.
+    # Keep the published bodies together behind the root's real imports.
+    with Path("SEAMS.tsv").open() as f:
+        names = [r["seam"] for r in csv.DictReader(f, delimiter="\t") if r["state"] != "open"]
+    files = [Path("shared", name+".lsrk") for name in names]
+    actual = {p for p in Path("shared").glob("*.lsrk") if not p.name.endswith("_tests.lsrk")}
+    if len(files) != len(set(files)) or set(files) != actual:
+        raise SystemExit("SEAMS.tsv must list each published shared source exactly once")
+    imports = set()
+    bodies = []
+    for path in files:
+        body = path.read_text()
+        for line in re.findall(r'^from "shared\.lsrk" import (.+)$', body, re.M):
+            imports.update(line.split(", "))
+        body = re.sub(r'^from "shared\.lsrk" import .+$', "", body, flags=re.M)
+        bodies.append("// "+str(path)+"\n"+body)
+    header = 'from "shared.lsrk" import '+", ".join(sorted(imports))+"\n" if imports else ""
+    (S/"interfaces.lsrk").write_text(header+"\n".join(bodies))
+    shutil.copyfile("shared.lsrk", S/"shared.lsrk")
+    return {p.stem: seams.sha(p) for p in files}
+
+
+def compile_target(target, output, magic, options, log):
+    # A warm directory must not make a missing output look successful.
+    output.unlink(missing_ok=True)
+    text = run([laser, "build", S/"vulkan.lsrk", "--target="+target, "--release", "--lean",
+                *options, output], log)
+    match = re.search(r"\bLEAN (\d+)/(\d+)", text)
+    if not match or not output.is_file():
+        raise SystemExit(f"{target} build missing Lean result or {output.name}")
+    with output.open("rb") as f:
+        if f.read(len(magic)) != magic or not f.read(1):
+            raise SystemExit(f"invalid {target} output {output.name}")
+    print(text.splitlines()[0], flush=True)
+    return list(map(int, match.groups()))
+
+
+def build(rows):
+    groups = [row["group"] for row in rows]
+    manifests = {p.parent.name for p in Path(".").glob("*/join.txt")}
+    if len(groups) != len(set(groups)) or set(groups) != manifests:
+        raise SystemExit("GROUPS.tsv must list each production manifest exactly once")
+    shared = stage_interfaces()
     parts = {}
     files = []
     order = []
     for item in rows:
         group = item["group"]
         folder = Path(group)
-        if not folder.is_dir():
-            continue
         join = folder/"join.txt"
-        if not join.exists():
-            # An oracle-only group may have no production K.
-            assert not list(folder.glob("*.lsrk")),f"{group} needs a join.txt for its production sources"
-            continue
+        if not join.is_file():
+            raise SystemExit(f"missing production manifest {join}")
         order.append(group)
         for key,source in providers(group):
             parts.setdefault(key,source)
@@ -83,9 +116,14 @@ def combine(rows):
             if not name.strip() or name.startswith("#"):
                 continue
             path = folder/name
-            assert path.resolve().is_relative_to(folder.resolve()) and path.suffix==".lsrk"
-            assert path not in files
+            if not path.resolve().is_relative_to(folder.resolve()) or path.suffix != ".lsrk" or path in files:
+                raise SystemExit(f"invalid or duplicate production source {path}")
             files.append(path)
+        missing = set(folder.glob("*.lsrk")) - set(files)
+        if missing:
+            raise SystemExit(f"{join} omits {sorted(map(str, missing))}")
+    if not files:
+        raise SystemExit("empty production graph")
     bodies = []
     for path in files:
         body = re.sub(r'^from "[^"]+\.lsrk" import [^\n]+$',"",path.read_text(),flags=re.M)
@@ -93,26 +131,50 @@ def combine(rows):
     source = "\n\n".join([*parts.values(),*bodies])+"\n"
     types = re.findall(r"^pub record (\w+):",Path("shared.lsrk").read_text(),re.M)
     code = re.sub(r'//[^\n]*|"(?:[^"\\]|\\.)*"',"",source)
-    used = [t for t in types if re.search(r"\b"+t+r"\b",code)]
-    source = 'from "shared.lsrk" import '+", ".join(used)+"\n"+source
-    seams.stage(S)
-    source=source.replace('from "shared.lsrk" import ', 'from "shared.lsrk" import GvSubmitError, ', 1)
-    source='from "native_result.lsrk" import gv_native_error, gv_native_lost, gv_submit_error\n'+source
+    identifiers = set(re.findall(r"\b\w+\b", code))
+    used = [t for t in types if t in identifiers]
+    # The inferred return type of gv_submit_error must be in scope too.
+    used = list(dict.fromkeys(["GvSubmitError", *used]))
+    public = re.findall(r"^pub (?:fn|record) (\w+)", (S/"interfaces.lsrk").read_text(), re.M)
+    symbols = [name for name in public if name in identifiers]
+    source = ('from "interfaces.lsrk" import '+", ".join(symbols)+"\n"+
+              'from "shared.lsrk" import '+", ".join(used)+"\n"+source)
     (S/"vulkan.lsrk").write_text(source)
-    out = run([laser,"build",S/"vulkan.lsrk","--lean","--release","--emit-abi",S/"abi",
-               "--static-lib",S/"libvulkan.a"],"joined")
-    print(out.splitlines()[0],flush=True)
-    match = re.search(r"LEAN (\d+)/(\d+)",out)
-    assert match and (S/"libvulkan.a").stat().st_size>0
-    wasm=run([laser,"build",S/"vulkan.lsrk","--target=wasm32","--release","--lean","-o",S/"vulkan.wasm"],"joined-wasm")
-    stats=list(map(int,re.search(r"LEAN (\d+)/(\d+)",wasm).groups()))
+    print(f"Joining {len(files)} sources from {len(order)} group manifests and "
+          f"{len(shared)} shared modules with shared.lsrk", flush=True)
+    native = compile_target("native64", S/"libvulkan.a", b"!<arch>\n",
+                            ["--emit-abi", S/"abi", "--static-lib"], "joined")
+    wasm = compile_target("wasm32", S/"vulkan.wasm", b"\0asm\1\0\0\0", ["-o"], "joined-wasm")
+    return dict(wasm_lean=wasm, shared=shared, order=order, sources=list(map(str, files)),
+                providers=list(parts), approved=native[0], sites=native[1],
+                sha256=seams.sha(S/"vulkan.lsrk"), interfaces_sha256=seams.sha(S/"interfaces.lsrk"),
+                schema_sha256=seams.sha(S/"shared.lsrk"))
+
+
+def combine(rows):
+    schema = generate(S)
+    assert schema["records"]>=64
+    result = json.loads(run([laser,"test",S/"consumer.lsrk","--json"],"schema"))
+    laser_report.check(result,S/"consumer.lsrk")
+    assert result["ok"] and result["passed"]==schema["records"] and len(result["arms"])==3
+    schema.update(passed=result["passed"],arms=result["arms"])
+    run([laser,"build",S/"consumer.lsrk","--target=native64","--release","--lean"],"schema_native64",cwd=S)
+    combined = build(rows)
     actual=int(run(["node","adapter/oracle/render.cjs",S/"vulkan.wasm","adapter/oracle/native-vectors"],"joined-render"))
     assert actual==len(Path("adapter/oracle/native-vectors").read_bytes().splitlines())
-    return dict(wasm_lean=stats,wasm_results=actual,shared={n:seams.sha(S/(n+".lsrk")) for n in seams.inventory()},order=order,sources=list(map(str,files)),providers=list(parts),schema=schema,
-                approved=int(match[1]),sites=int(match[2]),sha256=hashlib.sha256(source.encode()).hexdigest())
+    flow=int(run(["node","adapter/oracle/runtime.cjs",S/"vulkan.wasm","adapter/oracle/runtime-vectors"],"joined-runtime"))
+    assert flow==Path("adapter/oracle/runtime-vectors").read_text().count("step ")
+    requests={}
+    for name in ("submit","rules","lifetime","probe","model","audit","note","device","instance","bootstrap","dispatch"):
+        vectors=Path("adapter/oracle")/(name+"-vectors")
+        count=int(run(["node","adapter/oracle/driver.cjs",S/"vulkan.wasm",vectors,"gv_"+name+"_next"],"joined-"+name))
+        assert count==vectors.read_text().count("step ")
+        requests[name]=count
+    combined.update(wasm_results=actual, wasm_runtime=flow, wasm_requests=requests, schema=schema)
+    return combined
 
 
-def exercise_archive():
+def exercise_archive(checks):
     # Link the worker test adapter against the combined archive. A group
     # archive cannot satisfy this test if the joint export was omitted.
     target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
@@ -127,7 +189,7 @@ def exercise_archive():
             extra={"GV_TRACES":str(S/"archive-traces")})
     assert (S/"archive-traces").read_bytes()==Path("workers/oracle/traces").read_bytes()
     passed=int(re.search(r"test result: ok\. (\d+) passed",log)[1])
-    assert passed==json.loads(Path("workers/evidence.json").read_text())["native"]["passed_per_side"]
+    assert passed==checks["workers"]["threads"]
     result=dict(threads=passed,android="target unavailable")
     data=json.loads(Path("evidence.json").read_text())["integration"]["android"]
     if not isinstance(data,dict):
@@ -160,9 +222,30 @@ def exercise_archive():
     return result
 
 
+def adapter_reports(folder):
+    counts = {}
+    for name in ("native","runtime","submit","rules","lifetime","probe","model","audit","note","device","instance","bootstrap","dispatch"):
+        report = folder/(name+"-evidence.json")
+        data = json.loads(report.read_text())
+        assert data["compiler"]==os.environ["K_PIN"] and data["exact3"]==os.environ["EXACT3_PIN"]
+        assert data["sha256"]==seams.sha(folder/"oracle"/(name+"-vectors"))
+        replay = data["replay"]
+        assert replay["tests"]==replay["wasm"]>0
+        controls = data["controls"]
+        damaged = 2 if name=="native" else sum(map(len,controls.values()))
+        assert sum(c["exit"]!=0 for c in data["commands"])==damaged
+        counts[name] = dict(evidence_sha256=seams.sha(report),lean=data["lean"],
+                            tests=replay["tests"],controls=damaged,
+                            comparisons=replay.get("requests",replay.get("vectors")))
+    return counts
+
+
 def main():
     with open("GROUPS.tsv") as f:
         rows = list(csv.DictReader(f,delimiter="\t"))
+    if sys.argv[1:] == ["build"]:
+        build(rows)
+        return
     full = sys.argv[1:]==["check"]
     checks = {}
     failures = []
@@ -184,7 +267,7 @@ def main():
                 # A checker may regenerate tracked evidence. Keep another
                 # writer's checkout clean and preserve sibling paths.
                 working = root
-                if group!="workers" and row["state"]!="lead":
+                if row["state"]!="lead":
                     working = S/"checkout"/"examples/exact3/gpu/vulkan"
                     if working.exists():
                         shutil.rmtree(working)
@@ -192,8 +275,25 @@ def main():
                 run(["./check.sh"],group,cwd=working/path,group=group)
                 evidence=working/path/"evidence.json"
             checks[group]=dict(exit=0)
-            if evidence.is_file():
-                checks[group]["evidence_sha256"]=hashlib.sha256(evidence.read_bytes()).hexdigest()
+            raw=evidence.read_bytes()
+            observed=json.loads(raw)
+            assert observed["compiler"]==os.environ["K_PIN"] and observed["exact3"]==os.environ["EXACT3_PIN"]
+            checks[group].update(evidence_sha256=hashlib.sha256(raw).hexdigest(),
+                                 lean=observed.get("rung1",observed.get("lean")))
+            if group!="corpus":
+                replay=observed["rung2" if group in ("workers","core") else "replay"]
+                checks[group]["tests"]=replay["tests"]
+            if group=="adapter":
+                checks[group]["additional"]=adapter_reports(working/path)
+            if group=="workers":
+                worker=S.parent/"vulkan_workers"
+                laser_report.check(json.loads((worker/"test.log").read_text()),worker/"replay.lsrk")
+                checks[group]["threads"]=observed["native"]["passed_per_side"]
+            if row["state"]=="open":
+                # Preserve each writer's ledger and evidence. Save our actual run separately.
+                copy=S/"reports"/(group+".json")
+                copy.parent.mkdir(exist_ok=True)
+                copy.write_bytes(raw)
         except (AssertionError,SystemExit,OSError) as err:
             failures.append(f"{group}: {err}")
             checks[group]=dict(error=str(err))
@@ -203,8 +303,12 @@ def main():
     if failures:
         sys.exit("\n".join(failures))
     if full:
+        totals = checks["adapter"]["additional"]
+        for name, count in {"native":combined["wasm_results"],"runtime":combined["wasm_runtime"],
+                            **combined["wasm_requests"]}.items():
+            assert count==totals[name]["comparisons"]
         if "workers" in combined["order"]:
-            combined["archive_tests"]=exercise_archive()
+            combined["archive_tests"]=exercise_archive(checks)
         data = dict(exact3=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],
                     groups=checks,coverage=combined_coverage(rows,checks),joined=combined,commands=commands)
         Path("combined-evidence.json").write_text(json.dumps(data,indent=2)+"\n")

@@ -1,0 +1,66 @@
+{
+  "ok": false,
+  "passed": 6,
+  "failed": 1,
+  "pilot_fuel": 5000000,
+  "fuel_exhausted": 0,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "failures": [
+    {
+      "test": "test_overrun",
+      "path": "repro/eq_at.lsrk",
+      "pilot": "Err(\"Trap(Bounds { detail: \\\"slice.take(2) out of bounds (len=1)\\\" })\")",
+      "native-o3": "test_overrun 1 0",
+      "native-asan-ubsan": "test_overrun 1 0",
+      "o3_success": true,
+      "checked_success": true
+    }
+  ],
+  "test_report_version": 2,
+  "entry_errors": 0,
+  "entries": [
+    {
+      "path": "repro/eq_at.lsrk",
+      "status": "complete",
+      "tests": [
+        {
+          "name": "test_short",
+          "status": "passed"
+        },
+        {
+          "name": "test_long",
+          "status": "passed"
+        },
+        {
+          "name": "test_first_byte",
+          "status": "passed"
+        },
+        {
+          "name": "test_last_byte",
+          "status": "passed"
+        },
+        {
+          "name": "test_empty",
+          "status": "passed"
+        },
+        {
+          "name": "test_one_byte",
+          "status": "passed"
+        },
+        {
+          "name": "test_overrun",
+          "status": "failed"
+        }
+      ],
+      "imported_tests": [],
+      "fuel_exhausted": 0,
+      "error": null
+    }
+  ],
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "laser test repro/eq_at.lsrk --json"
+}

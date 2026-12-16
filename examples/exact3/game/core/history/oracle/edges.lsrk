@@ -6,9 +6,9 @@ fn gc_history_signed(bits: u32, tick: u64, live, twin: bool, digest, saved: u64)
 	var state=gc_history_vacant()
 	if not gc_sim_new(edit serial:, seed: 1, identity: GcIdentity(logic: 0, content: 0), edit s: state): return false
 	var bytes: FixedArray[u8, 4]=fixed_new()
-	if gd_put(edit dst: bytes.as_mut_slice(), at: 0, kind: 9, bits: as_u64(bits))!=4: return false
-	var reader=gd_reader()
-	let canonical=gd_read(edit r: reader, src: bytes.as_slice(), kind: 9)
+	if gc_history_encode(tag: 4, bits: as_u64(bits), edit dst: bytes.as_mut_slice())!=4: return false
+	let reader=gc_history_decode(tag: 4, raw: bytes.as_slice())
+	let canonical=reader.ty
 	if reader.code!=0 or reader.pos!=4: return false
 	var messages: FixedArray[u8, 25]=fixed_new()
 	var cues: FixedArray[u8, 4]=fixed_new()
@@ -41,8 +41,7 @@ fn gc_history_signed(bits: u32, tick: u64, live, twin: bool, digest, saved: u64)
 fn gc_history_uneven(byte: u8, refused, unchanged: bool, tick: u64) -> bool:
 	var src: FixedArray[u8, 1]=fixed_new()
 	src[0]=byte
-	var reader=gd_reader()
-	let value=gd_read(edit r: reader, src: src.as_slice(), kind: 0)
+	let reader=gc_history_decode(tag: 1, raw: src.as_slice())
 	let result=gc_queue_finish(request: GC_QUEUE_ARGS, decoded: reader.code==0, accept_any: false, content_code: 0)
 	if (result==GC_QUEUE_DECODE)!=refused: return false
 	var serial: u64=0
@@ -53,3 +52,18 @@ fn gc_history_uneven(byte: u8, refused, unchanged: bool, tick: u64) -> bool:
 	if result==0: used=gc_sim_set_args(edit dst: staged.as_mut_slice(), now: s.state.clock.tick, same_type: true, encoded: src.as_slice())
 	if used!=0 and (used!=18 or staged[17]!=byte): return false
 	return (used==0)==unchanged and s.state.clock.tick==tick
+
+fn gc_history_unread(message: Slice[u8]) -> bool:
+	facets fuel
+	var desc: FixedArray[u64, 4]=fixed_new()
+	desc[0]=2
+	var col=gc_rebuild_new(body: 1, limit: 1)
+	var rows: Arena[GcRebuildSource]=arena_new(0)
+	var cells: Arena[GcRebuildCell]=arena_new(0)
+	let code=gc_history_check_reads(col:, descriptors: desc.as_slice())
+	if code==0:
+		let ran=gc_rebuild_run(edit col:, edit cells:, edit rows:, n: 0)
+		return false
+	var text: FixedArray[u8, 160]=fixed_new()
+	let n=gc_schema_message(code:, name: b"Cache", other: b"", first: 0, second: 0, edit dst: text.as_mut_slice())
+	return code==5 and n==message.len and text.as_slice().eq_at(0, message)

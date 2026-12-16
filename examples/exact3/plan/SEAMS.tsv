@@ -1,5 +1,16 @@
 seam	kind	rows waiting	lines waiting	state
 Plan	storage	plan/src/lib.rs,plan/src/builder.rs,plan/build/rows.rs	3127	published
-Builder indices	map	plan/src/builder.rs	1488	open
+Builder indices	map	plan/src/builder.rs	1488	published
 Schema	object	plan/build.rs	937	open
 WriteSites	storage	plan/src/collection/write_sites.rs	110	open
+Plan for contract/cli	storage	contract/cli	11685	published
+Asm and Code for contract/lower	operation	contract/lower	10377	published
+Plan admit and encode for contract/lower	operation	contract/lower	8090	published
+Value for contract/cli	storage	contract/cli	5493	published
+BindingsRow for contract/lower	operation	contract/lower	4473	published
+Code for contract/cli	operation	contract/cli	1842	published
+Stdlib for contract/types	operation	contract/types	1497	published
+Plan for apple/tool	storage	apple/tool	1343	published
+CollectionPlan for contract/lower	operation	contract/lower	781	published
+typed plan rows for web	storage	web	0	published
+Value for web	storage	web	0	published

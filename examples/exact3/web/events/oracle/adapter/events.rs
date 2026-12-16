@@ -1,4 +1,8 @@
 extern crate event_bindings as k;
+// Both the library and the unmodified standalone events test include this module.
+#[path = "event_view.rs"]
+pub(crate) mod event_view;
+use self::event_view::view;
 use std::sync::OnceLock;
 #[path = "reach.rs"]
 pub(crate) mod reach;
@@ -101,14 +105,32 @@ fn codes(events: impl IntoIterator<Item = EventKind>) -> Vec<u8> {
     events.into_iter().map(|x| x as u8).collect()
 }
 pub(crate) fn form(p: &Plan, n: &exact_plan::NodesRow) -> bool {
-    k::web_events_form(
-        (n.node_type == exact_kernel_style::NodeType::TextInput as u8) as u32,
-        &codes(n.handlers.iter().map(|h| p.handler(h).event)),
+    k::web_events_view_form(
+        n.node_type as u32,
+        exact_kernel_style::NodeType::TextInput as u32,
+        n.handlers.start,
+        n.handlers.len,
+        &view(p).handlers,
+        &[],
+    )
+    .unwrap()
+}
+fn features(p: &Plan) -> u32 {
+    let v = view(p);
+    k::web_events_view_flags(
+        &v.nodes,
+        &v.bindings,
+        &v.handlers,
+        &v.actions,
+        &[],
+        &v.strs,
+        &v.text,
+        &p.code,
     )
     .unwrap()
 }
 pub(crate) fn multiple(p: &Plan) -> bool {
-    k::web_events_multiple(&p.nodes.iter().map(|n| n.handlers.len).collect::<Vec<_>>()).unwrap()
+    features(p) & 1 != 0
 }
 pub(crate) fn extended_events(
     nodes: impl Iterator<Item = exact_plan::NodesRow>,
@@ -121,67 +143,48 @@ pub(crate) fn extended_events(
     .unwrap()
 }
 pub(crate) fn kinds(p: &Plan) -> Vec<EventKind> {
-    let list = codes(p.handlers.iter().map(|h| h.event));
-    let mut dst = vec![0; list.len()];
-    assert_eq!(
-        k::web_events_kinds(&list, &mut dst).unwrap(),
-        list.len() as i64
-    );
+    let v = view(p);
+    let mut dst = vec![0; p.handlers.len()];
+    let n = k::web_events_view_kinds(&v.handlers, &[], &mut dst).unwrap();
+    dst.truncate(n.try_into().unwrap());
     dst.into_iter()
         .map(|x| EventKind::from_wire(x).unwrap())
         .collect()
 }
 pub(crate) fn binding_declares_gesture(p: &Plan, code: exact_plan::Code) -> bool {
-    exact_plan::bytecode::instructions(p.code(code))
-        .flatten()
-        .filter(|i| k::web_events_gesture_request(0, i.op as u32).unwrap())
-        .any(|i| {
-            k::web_events_declares(p.str(exact_plan::StrId(i.args[0] as u32)).as_bytes()).unwrap()
-        })
+    let v = view(p);
+    k::web_events_view_declares(&v.strs, &v.text, &p.code, code.offset, code.len).unwrap()
 }
 pub(crate) fn node_has_gesture(p: &Plan, site: usize) -> bool {
-    p.node(exact_plan::NodesId(site as u32))
-        .bindings
-        .iter()
-        .any(|i| {
-            let b = p.binding(i);
-            let dataset =
-                k::web_events_gesture_request(1, ((b.kind as u32) << 16) | u32::from(b.id))
-                    .unwrap();
-            k::web_events_gesture(
-                dataset as u32,
-                (dataset && binding_declares_gesture(p, b.expr)) as u32,
-            )
-            .unwrap()
-        })
+    let v = view(p);
+    k::web_events_view_gesture(
+        &v.nodes,
+        &v.bindings,
+        &v.strs,
+        &v.text,
+        &p.code,
+        site as u32,
+    )
+    .unwrap()
 }
 pub(crate) fn layout_pan(p: &Plan) -> bool {
-    let list = codes(p.handlers.iter().map(|h| h.event));
-    match k::web_events_pan_request(&list).unwrap() {
-        0 => false,
-        1 => true,
-        _ => p.nodes.iter().enumerate().any(|(i, n)| {
-            let local = codes(n.handlers.iter().map(|h| p.handler(h).event));
-            let mut request = k::web_events_pan_site(&local, 0).unwrap();
-            if request == 2 {
-                request =
-                    k::web_events_pan_site(&local, 1 + node_has_gesture(p, i) as u32).unwrap();
-            }
-            request == 1
-        }),
-    }
+    features(p) & 64 != 0
 }
 pub(crate) fn keyboard(e: EventKind) -> bool {
     k::web_events_keyboard(e as u32).unwrap()
 }
+fn record(p: &Plan, h: &exact_plan::HandlersRow, key: u32) -> bool {
+    let row = [h.event as u32, h.action.0, h.args.start, h.args.len];
+    k::web_events_view_record(&row, &view(p).actions, &[], 0, key).unwrap()
+}
 pub(crate) fn menu_record(p: &Plan, h: &exact_plan::HandlersRow) -> bool {
-    k::web_events_menu(h.event as u32, p.action(h.action).params.len, h.args.len).unwrap()
+    record(p, h, 0)
 }
 pub(crate) fn key_record(p: &Plan, h: &exact_plan::HandlersRow) -> bool {
-    k::web_events_key(h.event as u32, p.action(h.action).params.len, h.args.len).unwrap()
+    record(p, h, 1)
 }
 pub(crate) fn hover(p: &Plan) -> bool {
-    k::web_events_hover(&codes(p.handlers.iter().map(|h| h.event))).unwrap()
+    features(p) & 16 != 0
 }
 pub(crate) fn focused_blur(p: &Plan) -> String {
     k::text(|dst| k::web_events_blur(multiple(p) as u32, dst))
@@ -252,16 +255,17 @@ pub(crate) fn direct_form_runtime() -> String {
     )
 }
 pub(crate) fn runtime(p: &Plan, input: bool) -> String {
+    let bits = features(p);
     runtime_for(
         &kinds(p),
-        multiple(p),
+        bits & 1 != 0,
         input,
         false,
         false,
         &RowHooks {
-            retired_events: hover(p),
-            layout_pan: layout_pan(p),
-            menu_pointer: p.handlers.iter().any(|h| menu_record(p, &h)),
+            retired_events: bits & 16 != 0,
+            layout_pan: bits & 64 != 0,
+            menu_pointer: bits & 32 != 0,
             settle_cancelled_input: p.router.is_none(),
             route_blur: p.router.is_some(),
             ..Default::default()

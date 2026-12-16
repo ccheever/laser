@@ -1,0 +1,37 @@
+from "types.lsrk" import ClJob, ClTyping
+from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push
+from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_active
+
+@export_abi
+pub fn cl_checked_guard(op, value: u32) -> bool:
+  facets fuel
+  var args: FixedArray[u32,7]=fixed_new()
+  if op>=7: return false
+  args[op]=value
+  var state=cl_checked_open(generation: 1, checked: args[0], syntax: args[1], shapes: args[2], lowerer: args[3], builder: args[4], sites: 0, options: 0)
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  if cl_locals_push(edit frames:, edit names:, generation: 1, parent: 4294967295, scope: 0, base: 0, mode: 0, motion: false, pairs: args.as_slice().take(0))!=0: return false
+  return cl_checked_enter(edit state:, edit regions:, frames:, generation: 1, owner_id: args[5], assembler: args[6], frame: 0)==0
+
+@export_abi
+pub fn cl_checked_capacity() -> bool:
+  facets fuel
+  var state=cl_checked_open(generation: 1, checked: 1, syntax: 2, shapes: 3, lowerer: 4, builder: 5, sites: 6, options: 7)
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var args: FixedArray[u32,2]=fixed_new()
+  if cl_locals_push(edit frames:, edit names:, generation: 1, parent: 4294967295, scope: 0, base: 0, mode: 0, motion: false, pairs: args.as_slice())!=0: return false
+  if cl_checked_enter(edit state:, edit regions:, frames:, generation: 1, owner_id: 0, assembler: 2, frame: 0)!=0: return false
+  if cl_checked_enter(edit state:, edit regions:, frames:, generation: 1, owner_id: 42, assembler: 2, frame: 0)!=4294967295: return false
+  if regions.len!=1 or state.job.work!=0 or state.builder!=5: return false
+  var empty: Arena[ClCheckedRegion]=arena_new(0)
+  if cl_checked_active(state:, regions: empty, generation: 1, region: 0): return false
+  var foreign: Arena[ClValueScope]=arena_new(0)
+  var other: Arena[ClLocalName]=arena_new(0)
+  if cl_locals_push(edit frames: foreign, edit names: other, generation: 2, parent: 4294967295, scope: 0, base: 0, mode: 0, motion: false, pairs: args.as_slice())!=0: return false
+  if cl_checked_enter(edit state:, edit regions:, frames: foreign, generation: 1, owner_id: 0, assembler: 2, frame: 0)!=4294967295: return false
+  var wrong=cl_checked_open(generation: 2, checked: 1, syntax: 2, shapes: 3, lowerer: 4, builder: 5, sites: 6, options: 7)
+  return cl_checked_enter(edit state: wrong, edit regions:, frames: foreign, generation: 2, owner_id: 0, assembler: 2, frame: 0)==4294967295

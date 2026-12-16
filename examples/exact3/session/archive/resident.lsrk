@@ -1,0 +1,114 @@
+from "types.lsrk" import SesAbandoned
+from "../shared/abandoned.lsrk" import SesArchivePage, SesArchivePages, ses_pages_begin, ses_pages_extend, ses_pages_address
+from "../shared/borrows.lsrk" import SesArchiveBorrow, ses_borrow_empty, ses_borrow_replace, ses_borrow_lookup, ses_borrow_retire
+from "../shared/source_path.lsrk" import SesSourcePath
+from "../shared/spill_handle.lsrk" import SesSpillHandle, ses_spill_empty, ses_spill_bind, ses_spill_directory, ses_spill_release
+
+// Each one-based RAM slot has one generation and one published entry.
+// The host retains the displaced backing through the final spill ack.
+@export_abi
+pub fn ses_archive_assign(s: Slice[u64], slot: u32, edit cell: SesArchiveBorrow, edit displaced: SesAbandoned) -> u64:
+	if not ses_archive_live(s) or slot==0 or as_u64(slot)>s[SES_AR_LEN]: return 0
+	if cell.generation==0: cell=ses_borrow_empty()
+	let payload=as_u32(s[ses_archive_row(slot)+8])
+	let entry=SesAbandoned(capability: slot, requested: payload, sequence: 0)
+	if s[SES_AR_PENDING]!=0 and s[SES_AR_PENDING]!=as_u64(cell.entry.requested): return 0
+	if not ses_borrow_replace(edit cell:, entry:, edit displaced:): return 0
+	if s[SES_AR_PENDING]!=0: displaced.sequence=s[SES_AR_SEQ]
+	return cell.generation
+
+@export_abi
+pub fn ses_archive_access(s: Slice[u64], slot: u32, cell: SesArchiveBorrow, generation: u64) -> u32:
+	if not ses_archive_live(s) or slot==0 or as_u64(slot)>s[SES_AR_LEN]: return 0
+	if cell.entry.capability!=slot: return 0
+	let payload=ses_borrow_lookup(cell:, generation:)
+	if as_u64(payload)!=s[ses_archive_row(slot)+8]: return 0
+	return payload
+
+@export_abi
+pub fn ses_archive_unpublish(edit cell: SesArchiveBorrow, generation: u64) -> bool:
+	return ses_borrow_retire(edit cell:, generation:)
+
+// Equal-sized backing allocations on both channels. The final page
+// holds exactly the remaining initialized words or bytes.
+fn ses_archive_stride(channel: u32) -> u64:
+	if channel==0: return 65536
+	return 524288
+
+fn ses_archive_count(length: u64, channel: u32) -> u64:
+	if length==0: return 0
+	return (length-1)/ses_archive_stride(channel)+1
+
+@export_abi
+pub fn ses_archive_plan(entry: SesAbandoned, words, bytes: u64, edit item: SesArchivePages) -> bool:
+	if entry.capability==0 or entry.requested<SES_AR_FOREIGN or words<7: return false
+	// Uniform pages need only their extents and count. Build a physical
+	// directory row on access, even at the last representable page ID.
+	let count=ses_archive_count(length: words, channel: 0)+ses_archive_count(length: bytes, channel: 1)
+	if count>0xffffffff: return false
+	var next=ses_pages_begin(value: entry, first: 0)
+	next.words=words
+	next.bytes=bytes
+	next.count=as_u32(count)
+	item=next
+	return true
+
+// Reconstruct only the selected directory row in the call-local arena.
+// A full rescan on every page would make wide projections quadratic.
+@export_abi
+pub fn ses_archive_page(item: SesArchivePages, channel: u32, at: u64) -> SesArchivePage:
+	let missing=SesArchivePage(first: 0, page: 0, size: 0, channel:)
+	if channel>1: return missing
+	var length=item.words
+	var base: u64=0
+	if channel==1:
+		length=item.bytes
+		base=ses_archive_count(length: item.words, channel: 0)
+	if at>=length: return missing
+	let stride=ses_archive_stride(channel)
+	let index=base+at/stride
+	if index>=as_u64(item.count): return missing
+	let first=at-at%stride
+	var size=stride
+	if length-first<size: size=length-first
+	var pages: Arena[SesArchivePage]=arena_new(0)
+	var part=ses_pages_begin(value: item.value, first: 0)
+	if channel==0: part.words=first
+	else: part.bytes=first
+	if not ses_pages_extend(edit item: part, edit pages:, page: as_u32(index)+1, size: as_u32(size), channel:): return missing
+	let address=ses_pages_address(item: part, edit pages:, channel:, at:)
+	if address==0: return missing
+	let offset=address&0xffffffff
+	return SesArchivePage(first: at-offset, page: as_u32(address>>32), size: as_u32(size), channel:)
+
+// Build only the compact wire tuple for the wide route. The capability
+// and Kind discriminants are in the first word page, even for Durable.
+@export_abi
+pub fn ses_archive_compact(entry: SesAbandoned, words: Slice[u64], edit dst: Slice[u64]) -> u32:
+	if entry.requested!=SES_AR_WIDE or words.len<7 or words[4]>2: return 0
+	var n: u32=5
+	if words[4]==2: n=6
+	if words.len<n+2 or words[n]!=1 or dst.len<n+2: return 0
+	for i in 0..<n:
+		dst[i]=words[i]
+	dst[n]=0
+	dst[n+1]=entry.sequence
+	return n+2
+
+// OPEN_DIR binds the exact Unix path. Segment operations and END
+// require a live token. DROP_DIR consumes it after both cleanups.
+@export_abi
+pub fn ses_archive_bind(edit h: SesSpillHandle, req: Slice[u64], directory: u32, name: Slice[u8], edit pool: Slice[u8]) -> bool:
+	if req.len<7 or req[3]!=as_u64(SES_AR_OPEN_DIR) or directory==0 or h.directory!=0: return false
+	h=ses_spill_empty()
+	return ses_spill_bind(edit h:, session: req[0], epoch: req[1], directory:, name:, edit pool:)
+
+@export_abi
+pub fn ses_archive_directory_token(edit h: SesSpillHandle, req: Slice[u64]) -> u32:
+	if req.len<7: return 0
+	let path: SesSourcePath=h.path
+	if path.size==0: return 0
+	let op=req[3]
+	if op==as_u64(SES_AR_DROP_DIR): return ses_spill_release(edit h:, session: req[0], epoch: req[1], op: SES_AR_DROP_DIR)
+	if op!=as_u64(SES_AR_UNLINK) and op!=as_u64(SES_AR_APPEND) and op!=as_u64(SES_AR_READ_OPEN) and op!=as_u64(SES_AR_CLEAN) and op!=as_u64(SES_AR_END): return 0
+	return ses_spill_directory(h:, session: req[0], epoch: req[1])

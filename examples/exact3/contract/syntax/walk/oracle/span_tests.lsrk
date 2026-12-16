@@ -470,6 +470,32 @@ pub fn test_cs_walk_rekey_single() -> bool:
   if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice().take(0), replies: replies.as_slice().take(0), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
   return edges[0]==1 and ranges[1]==1
 
+// Exactly five reply words per request. One spare reply (10 words for
+// one request) is refused before any cell changes, as are 4 and 6 words
+// (not a multiple of five); exactly 5 words commit.
+pub fn test_cs_walk_reply_count() -> bool:
+  var rows: FixedArray[u32, 4]=fixed_new()
+  var cells: FixedArray[u64, 5]=fixed_new()
+  var ranges: FixedArray[u32, 1]=fixed_new()
+  var edges: FixedArray[u32, 1]=fixed_new()
+  var maps: FixedArray[u32, 1]=fixed_new()
+  var ids: FixedArray[u32, 2]=fixed_new()
+  var replies: FixedArray[u32, 10]=fixed_new()
+  var scratch: FixedArray[u32, 1]=fixed_new()
+  rows[0]=2
+  rows[3]=5
+  for i in 0..<10: replies[i]=i+1
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice().take(1), replies: replies.as_slice(), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
+  if cells[0]!=0 or cells[4]!=0: return false
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice().take(1), replies: replies.as_slice().take(6), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice().take(1), replies: replies.as_slice().take(4), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
+  if cells[0]!=0: return false
+  // Two requests with 5 words is one reply short.
+  if cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice(), replies: replies.as_slice().take(5), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
+  if cells[0]!=0: return false
+  if not cs_spans_commit(rows: rows.as_slice(), requests: ids.as_slice().take(1), replies: replies.as_slice().take(5), maps: maps.as_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit edges: edges.as_mut_slice(), edit scratch: scratch.as_mut_slice()): return false
+  return cells[0]==1 and cells[4]==5
+
 // The comparison stands for Rust's Ordering: exactly -1, 0 or 1 on both
 // the source-key arm (175) and the four-word span arm.
 pub fn test_cs_walk_compare_values() -> bool:

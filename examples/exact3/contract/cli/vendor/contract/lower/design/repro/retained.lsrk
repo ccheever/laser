@@ -1,0 +1,5 @@
+from "types.lsrk" import ClDesignScan
+
+// Reuse needs font file contents from the offered generation.
+fn font_files(offer: ClDesignScan) -> u32:
+  return offer.declared.files

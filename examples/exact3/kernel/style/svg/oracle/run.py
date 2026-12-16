@@ -21,6 +21,9 @@ def code():
     base="vendor/base/snapshot/007/"
     body=source([base+"text",base+"libm/integral","types","words","ratio","style_viewport"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
     body+=runpy.run_path(str(root/"shapes/oracle/provider.py"))["providers"](source)
+    from schema import provider as schema
+    body+=schema()+source(["shared/linked/dimension","rows/style","calc/value"])
+    body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
     main=source(["svg/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
     return focus(body+main,main,tests())
 
@@ -34,5 +37,5 @@ if __name__=='__main__' and sys.argv[1:]==['--joined']:
     print(result['tests'],len(result['refused']))
 elif __name__=='__main__':
     path=Path(os.environ['KMUTATE_ROOT'])/'svg_replay.lsrk'
-    path.write_text(code()+'\n'+tests())
+    path.write_text(code()+'\n'+tests()+'\n'+(here/'percent.lsrk').read_text())
     os.execv(os.environ['LASER'],[os.environ['LASER'],'test',str(path),'--json'])

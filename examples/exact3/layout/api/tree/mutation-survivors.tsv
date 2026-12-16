@@ -1,2 +1,3 @@
 file	line	was	became	reason
 heap.lsrk	49	<	<=	A block enters the free list only on the last live drop. Before insertion its id cannot be in that list, so next == id is unreachable.
+scan.lsrk	93	>	>=	When class equals state[0], the extra assignment stores exactly the value already there. No other state changes.

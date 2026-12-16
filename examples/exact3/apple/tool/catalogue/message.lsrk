@@ -1,0 +1,45 @@
+// Paths and OS errors are the platform's Display bytes. K owns all
+// message and record bytes, including the exact newline in sha256.
+@export_abi
+pub fn at_store_message(kind: u32, path, key, before, after, reason: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var p=AtCatPath(used: 0, slash: false)
+	if kind==0:
+		at_cat_append(edit p:, part: key, edit dst:)
+		at_cat_append(edit p:, part: b"\n", edit dst:)
+		at_cat_append(edit p:, part: after, edit dst:)
+	else if kind==1:
+		at_cat_append(edit p:, part: b"Apple catalogue store at ", edit dst:)
+		at_cat_append(edit p:, part: path, edit dst:)
+		at_cat_append(edit p:, part: b" bypassed: ", edit dst:)
+		at_cat_append(edit p:, part: reason, edit dst:)
+		at_cat_append(edit p:, part: b"; using local builds", edit dst:)
+	else if kind==2:
+		at_cat_append(edit p:, part: b"Apple catalogue entry ", edit dst:)
+		at_cat_append(edit p:, part: path, edit dst:)
+		at_cat_append(edit p:, part: b" is corrupt; rebuilding it", edit dst:)
+	else if kind==4:
+		at_cat_append(edit p:, part: b"Apple archive key ", edit dst:)
+		at_cat_append(edit p:, part: key, edit dst:)
+		at_cat_append(edit p:, part: b" differs for recipe ", edit dst:)
+		at_cat_append(edit p:, part: path, edit dst:)
+		at_cat_append(edit p:, part: b": first ", edit dst:)
+		at_cat_append(edit p:, part: before, edit dst:)
+		at_cat_append(edit p:, part: b", second ", edit dst:)
+		at_cat_append(edit p:, part: after, edit dst:)
+		if reason.len!=0:
+			at_cat_append(edit p:, part: b"; cannot remove entry: ", edit dst:)
+			at_cat_append(edit p:, part: reason, edit dst:)
+		at_cat_append(edit p:, part: b"; check the recipe's inputs and reproducibility", edit dst:)
+	else if kind==7:
+		at_cat_append(edit p:, part: b"invalid archive key", edit dst:)
+	else:
+		if kind==3: at_cat_append(edit p:, part: b"check staged Apple archive ", edit dst:)
+		else if kind==5: at_cat_append(edit p:, part: b"publish Apple catalogue ", edit dst:)
+		else if kind==6: at_cat_append(edit p:, part: b"write catalogue archive ", edit dst:)
+		else: return 0
+		at_cat_append(edit p:, part: path, edit dst:)
+		at_cat_append(edit p:, part: b": ", edit dst:)
+		at_cat_append(edit p:, part: reason, edit dst:)
+	if p.used>as_i64(dst.len): return -p.used
+	return p.used

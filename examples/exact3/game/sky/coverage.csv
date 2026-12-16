@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/sky/src/lib.rs,9,src,untouched,0,,Rust module visibility and reexports. K joins files via order.
+game/sky/src/sky.rs,351,src,partial,3,sky.lsrk,"Lighting, validation, payload, shader and producer decisions. Rust retains typed registration, report and handles."
+game/sky/src/vortex.rs,171,src,partial,3,vortex.lsrk effect.lsrk,"Default, validation and parameter publication. Effect constants, Data and registration remain Rust."
+game/sky/tests/sky_and_vortex.rs,466,test,replayed,3,sky.lsrk vortex.lsrk effect.lsrk,All four cases including GPU readback via adapter.

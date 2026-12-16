@@ -1,0 +1,13 @@
+from "hook.lsrk" import AhWindowHook, ah_hook_create, ah_hook_find, ah_hook_reply
+
+@export_abi
+pub fn ah_window_hook_begin(tag: u32,primary,rooted: bool) -> u32:
+	let s=ah_hook_create(tag:,primary:,rooted:)
+	let request=ah_hook_find(s:)
+	if request!=0 and s.kept: return request|8
+	return request
+
+@export_abi
+pub fn ah_window_hook_complete(request,reply: u32) -> u32:
+	var s=AhWindowHook(tag:request&0xfffffff7,kept:(request&8)!=0)
+	return ah_hook_reply(edit s:,reply:)

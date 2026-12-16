@@ -1,0 +1,197 @@
+// UTF-8 endpoints are exclusive. Attributes have name bounds, leaf
+// range and span. Leaves carry kind, start and end. Ternaries have
+// a marker followed by both arms in source order. Other syntax is opaque.
+fn cl_dr_range(text: Slice[u8], a,b: u32) -> bool:
+  return a<=b and b<=text.len and cl_text(text.take(b).tail(a))
+
+fn cl_dr_valid(text: Slice[u8], attrs,expr,classes: Slice[u32]) -> bool:
+  if attrs.len%5!=0 or expr.len%3!=0 or classes.len%4!=0: return false
+  for i in 0..<attrs.len/5:
+    let p=i*5
+    if not cl_dr_range(text:,a: attrs[p],b: attrs[p+1]): return false
+    if attrs[p+2]>=attrs[p+3] or attrs[p+3]>expr.len/3: return false
+  for i in 0..<expr.len/3:
+    let p=i*3
+    if expr[p]>5 or not cl_dr_range(text:,a: expr[p+1],b: expr[p+2]): return false
+  for i in 0..<classes.len/4:
+    let p=i*4
+    if not cl_dr_range(text:,a: classes[p],b: classes[p+1]): return false
+    if classes[p+2]>classes[p+3] or classes[p+3]>attrs.len/5: return false
+  return true
+
+// Every matching declaration contributes, including duplicate names.
+fn cl_dr_given(text,words: Slice[u8], classes: Slice[u32], edit ids: Arena[u32]) -> bool:
+  var i: u32=0
+  while i<words.len:
+    let skip=sc_ws_width(s: words,i:)
+    if skip!=0:
+      i+=skip
+      continue
+    let a=i
+    while i<words.len and sc_ws_width(s: words,i:)==0: i+=1
+    let name=words.take(i).tail(a)
+    for j in 0..<classes.len/4:
+      let p=j*4
+      if not cl_same(a: name,b: text.take(classes[p+1]).tail(classes[p])): continue
+      for k in classes[p+2]..<classes[p+3]:
+        if not ids.push(k): return false
+  return true
+
+record ClDrBranch:
+  lo: u32
+  hi: u32
+
+fn cl_dr_extend(text: Slice[u8],expr,classes: Slice[u32],lo,hi: u32,old: ClDrBranch,edit ids: Arena[u32],edit branches: Arena[ClDrBranch]) -> bool:
+  for k in lo..<hi:
+    let q=k*3
+    if expr[q]!=1 and expr[q]!=2: continue
+    let first=ids.len
+    for r in old.lo..<old.hi:
+      let id=ids.at(r)
+      if not ids.push(id): return false
+    let names=text.take(expr[q+2]).tail(expr[q+1])
+    if not cl_dr_given(text:,words: names,classes:,edit ids:): return false
+    if not branches.push(ClDrBranch(lo: first,hi: ids.len)): return false
+  return true
+
+// Branches are persistent ranges into ids. Extend the previous layer
+// once per alternative. An opaque class resets to one empty branch.
+fn cl_control_roles_rows(text: Slice[u8], attrs,expr,classes: Slice[u32], lo,hi: u32, edit ids: Arena[u32], edit branches: Arena[ClDrBranch]) -> u32:
+  if lo>hi or hi>attrs.len/5: return CL_NONE
+  if not branches.push(ClDrBranch(lo: 0,hi: 0)): return CL_NONE
+  var start: u32=0
+  for i in lo..<hi:
+    let p=i*5
+    if not cl_same(a: text.take(attrs[p+1]).tail(attrs[p]),b: b"class"): continue
+    let end=branches.len
+    for j in start..<end:
+      let old=branches.at(j)
+      if not cl_dr_extend(text:,expr:,classes:,lo: attrs[p+2],hi: attrs[p+3],old:,edit ids:,edit branches:): return CL_NONE
+    start=end
+    if branches.len==end:
+      if not branches.push(ClDrBranch(lo: 0,hi: 0)): return CL_NONE
+  return start
+
+@export_abi
+pub fn cl_control_roles_all(text: Slice[u8],attrs,expr,classes: Slice[u32],lo,hi: u32,edit dst: Slice[u32]) -> u32:
+  if not cl_dr_valid(text:,attrs:,expr:,classes:): return CL_NONE-1
+  var ids: Arena[u32]=arena_new(0)
+  var branches: Arena[ClDrBranch]=arena_new(0)
+  let start=cl_control_roles_rows(text:,attrs:,expr:,classes:,lo:,hi:,edit ids:,edit branches:)
+  if start==CL_NONE: return CL_NONE-1
+  var n: u32=0
+  for i in lo..<hi:
+    if n==dst.len: return CL_NONE
+    dst[n]=i
+    n+=1
+  for i in start..<branches.len:
+    let b=branches.at(i)
+    for j in b.lo..<b.hi:
+      if n==dst.len: return CL_NONE
+      dst[n]=ids.at(j)
+      n+=1
+  return n
+
+// Last own row wins over last class row. Store one-based ordinals.
+fn cl_dr_hold(text: Slice[u8],attrs: Slice[u32],id: u32,edit holds: Slice[u32]) -> bool:
+  let p=id*5
+  let name=text.take(attrs[p+1]).tail(attrs[p])
+  let slot=sc_word_index(list: b"appearance role type buttonStyle disabled value start accent-color background-color background color",s: name)
+  if slot!=CL_NONE: holds[slot]=id+1
+  if cl_same(a: name,b: b"::placeholder color"): holds[11]=id+1
+  return true
+
+fn cl_dr_written(attrs,expr: Slice[u32],id: u32) -> bool:
+  return id!=0 and expr[attrs[(id-1)*5+2]*3]!=3
+
+fn cl_dr_always(attrs,expr: Slice[u32],id: u32) -> bool:
+  if id==0: return false
+  let p=(id-1)*5
+  for i in attrs[p+2]..<attrs[p+3]:
+    if expr[i*3]==0: return false
+  return true
+
+fn cl_dr_accent(text: Slice[u8],attrs,expr: Slice[u32],id,around: u32) -> u32:
+  if id==0: return around
+  let p=(id-1)*5
+  var clear=false
+  for i in attrs[p+2]..<attrs[p+3]:
+    let q=i*3
+    if expr[q]==5: continue
+    if expr[q]==0:
+      clear=true
+      continue
+    if expr[q]!=1 or not cl_same(a: text.take(expr[q+2]).tail(expr[q+1]),b: b"auto"): return attrs[p+4]
+  if clear: return around
+  return CL_NONE
+
+// Slots 0,1,2,3 ask for appearance, role, input types and button styles.
+fn cl_dr_values(text: Slice[u8],attrs,expr: Slice[u32],h: Slice[u32],slot: u32) -> u32:
+  if h[slot]==0:
+    if slot==2: return 8192
+    return 0
+  let p=(h[slot]-1)*5
+  var value: u32=0
+  for i in attrs[p+2]..<attrs[p+3]:
+    let q=i*3
+    if slot==0 and expr[q]==0: return 0
+    if expr[q]!=1 and expr[q]!=2: continue
+    let s=text.take(expr[q+2]).tail(expr[q+1])
+    if slot==0:
+      if not sc_ci(a: s,b: b"none"): return 0
+      value=1
+    else if slot==1:
+      if sc_ci(a: s,b: b"switch"): return 1
+    else if slot==2:
+      if sc_ci(a: s,b: b"checkbox"): value=value|4
+      if sc_ci(a: s,b: b"radio"): value=value|16
+      if sc_ci(a: s,b: b"range"): value=value|64
+      if s.len==0 or sc_ci(a: s,b: b"text") or sc_ci(a: s,b: b"search") or sc_ci(a: s,b: b"email") or sc_ci(a: s,b: b"url") or sc_ci(a: s,b: b"tel") or sc_ci(a: s,b: b"password") or sc_ci(a: s,b: b"number"): value=value|8192
+    else:
+      if sc_ci(a: s,b: b"filled") or sc_ci(a: s,b: b"bordered-prominent") or sc_ci(a: s,b: b"prominent-glass") or sc_ci(a: s,b: b"prominent-clear-glass"): return 2048
+  return value
+
+// Bits name schema control rows. The timed bit is resolved per host.
+// Multiple alternatives for the same control share the same first use.
+fn cl_dr_control(text,tag: Slice[u8],attrs,expr,h: Slice[u32],positional: bool) -> u32:
+  if cl_dr_values(text:,attrs:,expr:,h:,slot: 0)!=0: return 0
+  var bits: u32=0
+  if cl_same(a: tag,b: b"input"):
+    bits=cl_dr_values(text:,attrs:,expr:,h:,slot: 2)
+    if (bits&4)!=0 and (positional or cl_dr_values(text:,attrs:,expr:,h:,slot: 1)!=0): bits=bits-3
+    if (bits&8192)!=0 and not cl_dr_always(attrs:,expr:,id: h[8]) and not cl_dr_always(attrs:,expr:,id: h[9]): bits=bits|8192
+    else: bits=bits&127
+  else if cl_same(a: tag,b: b"progress"):
+    if cl_dr_written(attrs:,expr:,id: h[5]): return 256
+    if cl_dr_written(attrs:,expr:,id: h[6]): return 524288
+    return 512
+  else if cl_same(a: tag,b: b"select"): return 1024
+  else if cl_same(a: tag,b: b"textarea"): return 65536
+  else if cl_same(a: tag,b: b"button"): bits=cl_dr_values(text:,attrs:,expr:,h:,slot: 3)
+  if cl_dr_written(attrs:,expr:,id: h[4]): bits=(bits&8192)|((bits&2133)<<1)
+  return bits
+
+record ClDrUse:
+  bits: u32
+  line: u32
+  accent: u32
+
+fn cl_dr_element(text: Slice[u8],attrs,expr,classes,node: Slice[u32],around: u32,edit used: Arena[ClDrUse]) -> u64:
+  var ids: Arena[u32]=arena_new(0)
+  var branches: Arena[ClDrBranch]=arena_new(0)
+  let start=cl_control_roles_rows(text:,attrs:,expr:,classes:,lo: node[2],hi: node[3],edit ids:,edit branches:)
+  if start==CL_NONE: return 4294967296
+  var accent=CL_NONE
+  for i in start..<branches.len:
+    let b=branches.at(i)
+    var holds: FixedArray[u32,12]=fixed_new()
+    for j in b.lo..<b.hi:
+      let saved=cl_dr_hold(text:,attrs:,id: ids.at(j),edit holds: holds.as_mut_slice())
+    for j in node[2]..<node[3]:
+      let saved=cl_dr_hold(text:,attrs:,id: j,edit holds: holds.as_mut_slice())
+    let here=cl_dr_accent(text:,attrs:,expr:,id: holds[7],around:)
+    if accent==CL_NONE: accent=here
+    let tag=text.take(node[1]).tail(node[0])
+    let bits=cl_dr_control(text:,tag:,attrs:,expr:,h: holds.as_slice(),positional: node[5]!=0)
+    if bits!=0 and not used.push(ClDrUse(bits:,line: node[4],accent: here)): return 4294967296
+  return as_u64(accent)

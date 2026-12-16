@@ -49,6 +49,19 @@ pub struct TimeContext {
     pub time_zone: String,
 }
 
+// Keep the owner key small. The exceptional path lends the original
+// public context strings in bounded pieces with no combined allocation.
+fn streamed(locale: &str, zone: &str) -> bool {
+    locale.len().saturating_add(zone.len()) >= 65536
+}
+
+fn chunks(ctx: &TimeContext) -> impl Iterator<Item = u8> + '_ {
+    ctx.locale
+        .bytes()
+        .chain([b'/'])
+        .chain(ctx.time_zone.bytes())
+}
+
 fn context(
     defaults: bool,
     epoch: f64,
@@ -56,6 +69,9 @@ fn context(
     locale: &str,
     zone: &str,
 ) -> ([u64; 4], Vec<u8>) {
+    if !defaults && streamed(locale, zone) {
+        return ([epoch.to_bits(), offset.to_bits(), 0, 0], Vec::new());
+    }
     let mut bytes = vec![0; 9.max(locale.len() + 1 + zone.len())];
     let mut meta = [0; 4];
     assert_eq!(
@@ -92,6 +108,14 @@ impl TimeContext {
     }
 
     pub fn from_host_facts(f: &exact_core_data::host_facts::HostFacts) -> Self {
+        if streamed(&f.locale, &f.time_zone) {
+            return Self {
+                epoch_at_zero: f.epoch_at_zero,
+                utc_offset: f.utc_offset,
+                locale: f.locale.clone(),
+                time_zone: f.time_zone.clone(),
+            };
+        }
         Self::decode(context(
             false,
             f.epoch_at_zero,
@@ -214,17 +238,49 @@ impl LiveTimes {
             &ctx.locale,
             &ctx.time_zone,
         );
-        dispatch(k::cp_live_times_stage_context(
-            &mut rows,
-            &mut bytes,
-            &mut effects,
-            now_ms,
-            &self.meta,
-            &meta,
-            &self.key,
-            &key,
-            cfg!(debug_assertions),
-        ))?;
+        if streamed(&ctx.locale, &ctx.time_zone)
+            || streamed(&self.context.locale, &self.context.time_zone)
+        {
+            let mut left = chunks(&self.context);
+            let mut right = chunks(ctx);
+            let mut a = Vec::with_capacity(4096);
+            let mut b = Vec::with_capacity(4096);
+            let mut state = [0; 2];
+            let mut tail = [0; 704];
+            loop {
+                a.clear();
+                b.clear();
+                a.extend(left.by_ref().take(4096));
+                b.extend(right.by_ref().take(4096));
+                if a.is_empty() && b.is_empty() {
+                    break;
+                }
+                dispatch(k::cp_clocks_context_chunk(&a, &b, &mut state, &mut tail))?;
+            }
+            dispatch(k::cp_clocks_stage_stream(
+                &mut rows,
+                &mut bytes,
+                &mut effects,
+                now_ms,
+                &self.meta,
+                &meta,
+                &state,
+                &tail,
+                cfg!(debug_assertions),
+            ))?;
+        } else {
+            dispatch(k::cp_live_times_stage_context(
+                &mut rows,
+                &mut bytes,
+                &mut effects,
+                now_ms,
+                &self.meta,
+                &meta,
+                &self.key,
+                &key,
+                cfg!(debug_assertions),
+            ))?;
+        }
         let mut cursor = [0; 5];
         let mut role = false;
         let mut result = Ok(());

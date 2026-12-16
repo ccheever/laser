@@ -1,0 +1,26 @@
+pub fn test_ce_drawing_posted() -> bool:
+	let owner=CeLifecycle(engine:2,publisher:3,records:4,posted_viewport:5)
+	let drawing=CeCoreDrawing(engine:1,records:6,resources:7,flight:8)
+	if ce_drawing_posted(owner:,drawing:,prior:0,verdict:7)!=1: return false
+	if ce_drawing_posted(owner:,drawing:,prior:1,verdict:0)!=2: return false
+	if ce_drawing_posted(owner:,drawing:,prior:1,verdict:1)!=0: return false
+	if ce_drawing_posted(owner:,drawing:,prior:2,verdict:0)!=0: return false
+	var life=owner
+	life.engine=1
+	if ce_drawing_posted(owner:life,drawing:,prior:0,verdict:0)!=1: return false
+	life.engine=0
+	if ce_drawing_posted(owner:life,drawing:,prior:1,verdict:0)!=3: return false
+	var empty=drawing
+	empty.engine=0
+	if ce_drawing_posted(owner:,drawing:empty,prior:1,verdict:0)!=3: return false
+	if ce_drawing_posted(owner:,drawing:,prior:3,verdict:0)!=3: return false
+	if ce_drawing_commit(delivery:false,verdict:1) or not ce_drawing_commit(delivery:false,verdict:0): return false
+	return ce_drawing_commit(delivery:true,verdict:4)
+
+pub fn test_ce_drawing_data() -> bool:
+	if ce_drawing_data(data:2,select:0,op:0,same:true)!=0: return false
+	if ce_drawing_data(data:1,select:0,op:12,same:true)!=0: return false
+	for i in 0..<12:
+		if ce_drawing_data(data:1,select:0,op:i,same:false)!=1: return false
+		if i>=8 and ce_drawing_data(data:0,select:1,op:i,same:true)!=6: return false
+	return ce_drawing_data(data:0,select:0,op:2,same:false)==3 and ce_drawing_data(data:0,select:0,op:2,same:true)==2 and ce_drawing_data(data:0,select:262144,op:4,same:true)==1 and ce_drawing_data(data:0,select:0,op:4,same:true)==5

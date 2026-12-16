@@ -1,0 +1,56 @@
+from "types.lsrk" import FhResolution
+from "resolution.lsrk" import PendingClass, resolve_class, resolve_take
+
+// Slot 4 is absent. Protect the class's oldest member even when the
+// two ends coincide. The decoded layout stays on loan until completion.
+@export_abi
+pub fn fh_resolve_slot(newest: u32, oldest: u32, spare: u32, rests: bool) -> u32:
+	if newest==4: return 4
+	let pair=FhResolution(newest:,oldest:,layout: 0)
+	var s=resolve_class(newest: pair.newest,oldest: pair.oldest,layout: pair.layout)
+	let slot=resolve_take(edit s:,spare:,rests_on_first: rests)
+	if slot==4294967295: return 4
+	return slot
+
+// Commands are write (0), sync (1) and resolve (2). Each step consumes
+// one completion. Only a successful put can publish a slot, and only a
+// successful barrier can publish a durable head. The final put is a
+// witness, so its failure must leave that new durable head in place.
+@export_abi
+pub fn fh_head_action(mode: u32, completed: u32, failed: bool, current: u64, pending: bool, target: u32) -> u32:
+	if failed:
+		if mode==2: return 5
+		return 1
+	var phase=completed
+	if mode==2:
+		if target==4: return 0
+	else:
+		if pending: return 3
+		if completed==0: return 6
+		phase=completed-1
+	if phase==0:
+		var count: u64=2
+		if mode==0: count=1
+		if fh_head_generation(current:,count:)==18446744073709551615:
+			if mode==2: return 4
+			return 2
+		if mode==0: return 7
+		if mode==2: return 12
+		return 8
+	if mode==0: return 11
+	if phase==1: return 9
+	if phase==2: return 10
+	return 11
+
+@export_abi
+pub fn fh_head_offset(slot: u32) -> u64:
+	return (3+as_u64(slot))*4096
+
+@export_abi
+pub fn fh_head_protect(durable: u32, overwrite: bool) -> u32:
+	if overwrite: return 4
+	return durable
+
+@export_abi
+pub fn fh_head_resolved(pending: bool) -> bool:
+	return not pending

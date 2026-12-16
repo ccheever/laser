@@ -171,6 +171,17 @@ fn haptic_vectors_bindings() {
         &[path, wave].repeat(all.len()),
         true,
     );
+    // H: eight bytes ends in '/', nine is the shortest usable waveform.
+    let short = "haptics/a.ahap";
+    for name in ["haptics", "haptics/", "haptics/w", "haptics/ww"] {
+        fs::write(app.join(short), MIXED.replace(wave, name)).unwrap();
+        if name.len() <= 8 {
+            record(manifest(short), &[short], false);
+        } else {
+            fs::write(app.join(name), "audio").unwrap();
+            record(manifest(short), &[short, name], false);
+        }
+    }
     fs::remove_file(app.join(wave)).unwrap();
     record(manifest(path), &[path, wave], false);
     for bad in [

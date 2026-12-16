@@ -1,0 +1,18 @@
+owner CpDataJournal:
+	ids: Arena[u32]=arena_new(0)
+	writes: Arena[u32]=arena_new(0)
+	used: u32=0
+
+	fn remember(slot: u32) -> u64:
+		facets no_gc, fuel
+		return cp_data_remember(edit ids:, slot:)
+
+	fn append(more: Slice[u32], initial: bool) -> u32:
+		facets no_gc, fuel
+		let n=cp_data_journal_append(edit writes:, used:, more:, initial:)
+		if n!=CP_DATA_NONE: used=n
+		return n
+
+	fn read(index: u32) -> u64:
+		facets no_gc, fuel
+		return cp_data_journal_read(ids:, writes:, used:, index:)

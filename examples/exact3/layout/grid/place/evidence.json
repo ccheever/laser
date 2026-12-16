@@ -1,6 +1,6 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
     "$LASER build $WORK/place.lsrk --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libplace.a --json",
@@ -9,15 +9,19 @@
     "printenv K_PIN",
     "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-    "rustc $CARGO_TARGET_DIR/grid-place-e749hk2p/place/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
+    "rustc $CARGO_TARGET_DIR/grid-place-f0bw8yps/place/oracle/harvest.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/harvest",
     "$WORK/harvest",
-    "rustc --edition=2021 -O $CARGO_TARGET_DIR/grid-place-e749hk2p/place/oracle/owner.rs -Lnative=$WORK/abi -lstatic=cells -o $WORK/cell-owner",
+    "rustc --edition=2021 -O $CARGO_TARGET_DIR/grid-place-f0bw8yps/place/oracle/owner.rs -Lnative=$WORK/abi -lstatic=cells -o $WORK/cell-owner",
     "$WORK/cell-owner",
     "$LASER build $WORK/portable.lsrk --target=wasm32 --release --lean -o $WORK/place.wasm",
     "node oracle/wasm.js $WORK/place.wasm",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER build $WORK/arena_replay.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=2097152 -o $WORK/arena_replay.wasm",
     "node ../oracle/table.js $WORK/arena_replay.wasm",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
+    "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
     "$LASER test $WORK/replay.lsrk --json",
@@ -78,23 +82,23 @@
     "residual": 37,
     "source_sha256": "2b2676e55536473321e4e0242345e7ab0c5db2cd437df55f7b2e5acc89319dd8",
     "cells": {
-      "approved": 214,
-      "residual": 116,
-      "source_sha256": "16372b9d2231b0ec040c2829eb9a81c99eefc4154e1bc960eaa7e1e1a1394f4e"
+      "approved": 220,
+      "residual": 117,
+      "source_sha256": "22e530bb0ca9b368ce704d6c4c550ad253083086149a2180150f070e19a7bd23"
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "owner_cycles": 243,
+  "owner_cycles": 258,
   "supplemental": {
-    "phase_sequences": 69,
-    "steps": 5492
+    "phase_sequences": 84,
+    "steps": 9798
   },
   "wasm": 227,
   "targets": {
-    "arena_tests": 472
+    "arena_tests": 488
   },
   "rung2": {
-    "tests": 472,
+    "tests": 488,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -169,12 +173,12 @@
       [
         "high-low>as_i64(maximum)",
         "high-low>=as_i64(maximum)",
-        8
+        9
       ],
       [
         "if end>high: high=end",
         "if end<high: high=end",
-        13
+        14
       ],
       [
         "if first<low: low=first",
@@ -244,12 +248,12 @@
       [
         "if b.last>as_i64(s.maximum): return 2",
         "if b.last>=as_i64(s.maximum): return 2",
-        2
+        3
       ],
       [
         "if s.head1==0 and s.head2==0:",
         "if s.head1==0 or s.head2==0:",
-        5
+        8
       ],
       [
         "if at<minor: major+=1",
@@ -259,7 +263,7 @@
       [
         "s.lock_row+=1",
         "s.lock_row+=2",
-        22
+        28
       ],
       [
         "v.minor+=minor",
@@ -274,23 +278,43 @@
       [
         "if s.cursors==0:",
         "if s.cursors<=1:",
-        1
+        3
       ],
       [
         "if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return false",
         "if not gd_cursor_put(edit s:, edit table:, edit values:, key: left, minor: 1, major: 0): return true",
         2
+      ],
+      [
+        "for n in 0..<GD_CELLS_PER_CHARGE:",
+        "for n in 0..<GD_CELLS_PER_CHARGE-1:",
+        4
+      ],
+      [
+        "for n in 0..<GD_CELLS_PER_CHARGE:",
+        "for n in 0..<GD_CELLS_PER_CHARGE+1:",
+        4
+      ],
+      [
+        "\tif high.tag==3: return 2",
+        "\tif high.tag==4: return 2",
+        1
+      ],
+      [
+        "else if not s.column and i.last>s.auto_span:",
+        "else if s.column and i.last>s.auto_span:",
+        2
       ]
     ]
   },
-  "vectors_sha256": "6de35c1af826a9131ab20f0aaec0aeeb7128232bd1915518cdf63bd8d1281392",
+  "vectors_sha256": "d6b6111cab7d12cbfa908332853cd740f99f9b7e7f23142c0d98b86c06ffc978",
   "wasm_linker": {
     "source": "rustc --print target-libdir",
     "version": "LLD 23.1.5"
   },
   "fixtures": {
     "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "commands": [
       "rustc --version",
@@ -301,11 +325,11 @@
       "printenv K_PIN",
       "printenv EXACT3_PIN",
       "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-      "rustc $CARGO_TARGET_DIR/grid-place-e749hk2p/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
+      "rustc $CARGO_TARGET_DIR/grid-place-f0bw8yps/place/oracle/stock/boundaries.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib -o $WORK/boundaries",
       "$WORK/boundaries",
       "$LASER test $WORK/stock.lsrk --json",
       "$LASER build $WORK/stock.lsrk --target=wasm32 --lean --release -o $WORK/stock.wasm",
-      "node oracle/stock/wasm.js $WORK/stock.wasm 578",
+      "node oracle/stock/wasm.js $WORK/stock.wasm 594",
       "$LASER test $WORK/audit.lsrk --json",
       "$LASER test $WORK/audit.lsrk --json",
       "$LASER test $WORK/audit.lsrk --json",
@@ -339,9 +363,446 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 16305.287
+      "elapsed_ms": 20782.615,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "$WORK/stock.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_gd_repeat_axis_boundary",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_cell_storage",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_cell_resume_limit",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_child_loan",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_lock_does_not_retreat",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_span_waits_for_auto_group",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_growth_at_limit",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_sparse_and_invalid_phase",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_host_limits",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_edges_0",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_edges_1",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_edges_2",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_edges_3",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_edges_4",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_edges_5",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_edges_6",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_7",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_8",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_9",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_10",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_11",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_12",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_13",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_14",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_15",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_16",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_17",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_18",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_19",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_20",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_21",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_22",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_23",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_24",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_25",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_26",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_27",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_28",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_29",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_30",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_31",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_32",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_33",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_34",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_35",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_36",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_37",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_38",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_39",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_40",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_41",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_42",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_43",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_44",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_45",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_46",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_47",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_48",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_49",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_50",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_51",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_52",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_53",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_54",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_55",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_56",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_57",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_phase_58",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_59",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_60",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_61",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_62",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_63",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_64",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_65",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_66",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_67",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_68",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_69",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_70",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_71",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_72",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_73",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_74",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_75",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_76",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_77",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_78",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_79",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_80",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_81",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_82",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_83",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_84",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_85",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_86",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_87",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_88",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_89",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_90",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_repeat_91",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_extent_92",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_extent_93",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_extent_94",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_extent_95",
+              "status": "passed"
+            },
+            {
+              "name": "test_gd_extent_96",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ]
     },
-    "wasm": 578,
+    "wasm": 594,
     "audit_controls": {
       "A7": {
         "domain": "K presence flag only",
@@ -363,9 +824,10 @@
   },
   "adapter": {
     "cases": 59,
+    "entries": 26,
+    "refused": 26,
+    "zero_delta_refused": true,
     "skipped_calls_refused": [
-      "gd_repeat_host_count",
-      "gd_repeat_oversize",
       "gd_absolute_edges",
       "gd_in_flow_pair",
       "gd_extent_after",
@@ -378,16 +840,18 @@
       "gd_repeat_plan_count",
       "gd_repeat_plan_fit_range",
       "gd_repeat_plan_track",
+      "gd_repeat_host_count",
+      "gd_repeat_oversize",
       "create",
       "destroy",
-      "clear_step",
-      "init",
       "advance",
+      "clear_step",
+      "coverage",
+      "init",
       "item",
       "positioned",
-      "delta",
-      "set",
-      "scan"
+      "scan",
+      "set"
     ],
     "retirement_skips_refused": [
       "retire",
@@ -398,8 +862,9 @@
       "printenv K_PIN",
       "printenv EXACT3_PIN",
       "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
-      "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-e749hk2p/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
-      "rustc $CARGO_TARGET_DIR/grid-place-e749hk2p/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
+      "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/lib.rs -Lnative=$CARGO_TARGET_DIR/grid-place-f0bw8yps/bindings -lstatic=place -lstatic=cells -o $WORK/libgd_place.rlib",
+      "rustc $CARGO_TARGET_DIR/grid-place-f0bw8yps/place/oracle/stock/calls.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/419641e45cdff904/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/6dd3fdc9ca47efa6/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/ddc7cf17f48196e1/out --extern=exact_layout=$CARGO_TARGET_DIR/release/build/exact-layout/731865124b67572a/out/libexact_layout-731865124b67572a.rlib --extern=exact_layout_grid=$CARGO_TARGET_DIR/release/libexact_layout_grid.rlib --cfg test --extern=gd_place=$WORK/libgd_place.rlib -o $WORK/calls",
+      "$WORK/calls",
       "$WORK/calls",
       "$WORK/calls",
       "$WORK/calls",
@@ -431,7 +896,7 @@
   },
   "retirement": {
     "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
     "commands": [
       "./check.sh owner",
@@ -444,8 +909,8 @@
       "$WORK/retire"
     ],
     "rung3": null,
-    "owner_sha256": "10e809bccec92e59fe0299150a65ad451d4ed4755e5af39decb75ce0be1f6d2d",
-    "owner_cycles": 243,
+    "owner_sha256": "3d34bd17d48e2933e43c701727513b6112735590cdfdb138d8fd53693571cc2d",
+    "owner_cycles": 258,
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
     "prefixes": [
       "dense=false, prefixes=225, mismatches=0, max=90",

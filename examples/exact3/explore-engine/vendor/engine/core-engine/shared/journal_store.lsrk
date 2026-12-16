@@ -1,0 +1,62 @@
+from "types.lsrk" import CeTurnLog, CeSpan
+
+// The payload column is indexed by nonzero handles owned by the API.
+// The active prefix reuses released capacity. The session keeps one
+// current turn when forgetting, even for a request beyond the last turn.
+pub record CeTurnStore:
+	log: CeTurnLog
+	count: u32
+
+pub fn ce_turn_store(turns, refused: u32) -> CeTurnStore:
+	let log=CeTurnLog(turns:,forgotten:0,refused:,resize_refused:0)
+	return CeTurnStore(log:,count:0)
+
+pub fn ce_turn_append(edit store: CeTurnStore, edit rows: Arena[u32], handle: u32) -> bool:
+	requires store.count<=rows.len
+	if handle==0: return false
+	if store.log.forgotten>=18446744073709551615-as_u64(store.count): return false
+	if store.count==rows.len:
+		let added=rows.push(handle)
+		store.count=rows.len
+		return added
+	rows[store.count]=handle
+	store.count+=1
+	return true
+
+// Never narrow a turn index until it has been checked against the length.
+@export_abi
+pub fn ce_turn_suffix(forgotten: u64, count: u32, start: u64) -> CeSpan:
+	if start<=forgotten: return CeSpan(first:0,count:)
+	let distance=start-forgotten
+	if distance>=as_u64(count): return CeSpan(first:count,count:0)
+	let first=as_u32(distance)
+	return CeSpan(first:,count:count-first)
+
+pub fn ce_turn_lookup(store: CeTurnStore, edit rows: Arena[u32], index: u64) -> u32:
+	requires store.count<=rows.len
+	if index<store.log.forgotten: return 0
+	let span=ce_turn_suffix(forgotten:store.log.forgotten,count:store.count,start:index)
+	if span.count==0: return 0
+	return rows.at(span.first)
+
+// A short loan receives the required handle count, without a partial
+// drain. Release the returned handles only after capacity suffices.
+pub fn ce_turn_discard(edit store: CeTurnStore, edit rows: Arena[u32], before: u64, edit released: Slice[u32]) -> u32:
+	requires store.count<=rows.len
+	if store.count==0: return 0
+	let span=ce_turn_suffix(forgotten:store.log.forgotten,count:store.count-1,start:before)
+	let drop=span.first
+	if drop==0 or drop>released.len: return drop
+	for i in 0..<drop:
+		released[i]=rows.at(i)
+	let kept=store.count-drop
+	for i in 0..<kept:
+		let row=rows.at(i+drop)
+		rows[i]=row
+	for i in kept..<store.count:
+		rows[i]=0
+	store.count=kept
+	var log=store.log
+	log.forgotten+=as_u64(drop)
+	store.log=log
+	return drop

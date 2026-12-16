@@ -59,4 +59,10 @@ fn lo_decode_cases() {
     for text in lo_decode_numbers() {
         let _ = parse_unit("loop/tables/units/numbers.toml", text);
     }
+    // A file name longer than every byte the projection writes, so the
+    // refusal prefix sets the least dst loan of an accepted declaration.
+    let long = format!("loop/tables/units/{}.toml", "n".repeat(180));
+    for text in ["check = \"x\"\n", "check = \"x\"\nwhole_tables = true\n", "check = 1\n"] {
+        let _ = parse_unit(&long, text);
+    }
 }

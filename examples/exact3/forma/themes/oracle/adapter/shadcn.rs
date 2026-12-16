@@ -2,7 +2,7 @@
 use super::{engine::{self,Decl,Names},theme_css as css,Import,Mapped,Unmapped};
 use crate::{k,twire,xwire,View,Design,Diagnostic,Vocab};
 
-fn axis(decls:&[Decl],design:&Design,vocab:&Vocab)->Result<Vec<String>,Vec<Diagnostic>>{
+fn axis(decls:&[Decl],design:&Design,vocab:&Vocab)->Result<(String,Vec<String>,Vec<(String,Vec<String>)>),Vec<Diagnostic>>{
     let data=xwire::declarations(decls,None,&[],&[]);
     let n=decls.iter().map(|d|d.3.len()).sum::<usize>();
     let mut tab=vec![0;5*(2*n+1)];
@@ -10,12 +10,16 @@ fn axis(decls:&[Decl],design:&Design,vocab:&Vocab)->Result<Vec<String>,Vec<Diagn
     let bytes=crate::loan(|dst|k::forma_import_shadcn_import(&data,&d,&mut tab,dst).unwrap());
     let mut v=View(&bytes);
     if v.word()!=0{return Err(vec![super::theme_diagnostic(&mut v)])}
+    let axes=crate::loan(|dst|k::forma_theme_axes(v.0,dst).unwrap());
+    let mut view=View(&axes);
+    let name=view.text();
+    let axes=(0..view.word()).map(|_|(name.clone(),(0..view.word()).map(|_|view.text()).collect())).collect();
     let mut values=vec![];
     while !v.0.is_empty(){values.push(v.text())}
-    Ok(values)
+    Ok((name,values,axes))
 }
 
-fn select(decls:&[Decl],names:&Names,themes:&[String],full:&[Decl],plan:&css::Decisions)->Vec<twire::Draft>{
+fn select(decls:&[Decl],names:&Names,themes:&[String],full:&[Decl],plan:&css::Decisions)->Vec<u8>{
     let data=xwire::declarations(decls,Some(names),&[],themes);
     let n=decls.len();let m=decls.iter().map(|d|d.3.len()).sum::<usize>();
     let mut tab=vec![0;4+6*n+11*(2*m+1)];let mut order=vec![0;m];
@@ -26,27 +30,26 @@ fn select(decls:&[Decl],names:&Names,themes:&[String],full:&[Decl],plan:&css::De
         let id=k::forma_theme_token_of(&plan.data,key.as_bytes(),&plan.tab).unwrap();
         id.checked_sub(1).map(|i|names.names[&full[i as usize].1].clone())
     };
-    let mut v=View(&raw);let mut rows=vec![];
-    while !v.0.is_empty(){
-        let own=(0..v.word()).map(|_|v.word() as usize).collect::<Vec<_>>();
-        let kind=["","length","box-shadow","family"][plan.other[own[0]].1 as usize];
-        let msg=v.text();let mut values=vec![];
-        let mut why=(!msg.is_empty()).then_some(msg);
-        if why.is_none(){
-            for _ in 0..v.word(){
-                let theme=v.text();let text=v.borrow();
-                if why.is_some(){continue}
-                match super::kinds::bare(text,token){
-                    Ok(value)=>values.push((theme,value)),Err(e)=>why=Some(e)
-                }
-            }
-        }
-        rows.push((own,kind.to_string(),values,why))
+    let mut cursor=0;
+    let mut failed=false;
+    let mut answers=vec![];
+    loop{
+        cursor=k::forma_theme_bare(cursor,&raw,failed).unwrap();
+        if cursor==0{break}
+        let val=View(&raw[cursor as u32 as usize..]).borrow();
+        let answer=super::kinds::bare(val,token);
+        failed=answer.is_err();
+        answers.extend((failed as u32).to_le_bytes());
+        let text=match answer{Ok(v)|Err(v)=>v};
+        answers.extend(u32::try_from(text.len()).unwrap().to_le_bytes());
+        answers.extend(text.as_bytes())
     }
-    rows
+    let kinds=plan.other.iter().map(|&(_,tag)|tag).collect::<Vec<_>>();
+    let base=twire::drafts(decls,names,&[]);
+    crate::loan(|dst|k::forma_theme_replies(&base,&raw,&answers,&kinds,dst).unwrap())
 }
 
-fn propose(data:&[u8],tokens:&mut Vec<Mapped>,unmapped:&mut Vec<Unmapped>)->Vec<usize>{
+fn propose(data:&[u8],axis:&str,tokens:&mut Vec<Mapped>,unmapped:&mut Vec<Unmapped>)->Vec<usize>{
     let bytes=crate::loan(|dst|k::forma_theme_drafts(data,dst).unwrap());
     let mut v=View(&bytes);let mut made=vec![];
     while !v.0.is_empty(){
@@ -54,7 +57,7 @@ fn propose(data:&[u8],tokens:&mut Vec<Mapped>,unmapped:&mut Vec<Unmapped>)->Vec<
         if id==0{for _ in 0..v.word(){unmapped.push(super::theme_report(&mut v))}continue}
         made.push(id as usize-1);
         let name=v.text();let kind=super::theme_kind(v.borrow());let value=v.text();
-        let whens=(0..v.word()).map(|_|(vec![("theme".into(),v.text())],v.text())).collect();
+        let whens=(0..v.word()).map(|_|(vec![(axis.into(),v.text())],v.text())).collect();
         tokens.push(Mapped{name,kind,value,whens})
     }
     made
@@ -81,19 +84,15 @@ pub fn import(css:&str,prefix:&str,design:&Design,vocab:&Vocab)->Result<Import,V
 fn resolve(css:&str,prefix:&str,d:&Design,vocab:&Vocab)->Result<Import,Vec<Diagnostic>>{
     let sheet=css::read(css,false)?;
     let decls=sheet.decls;let mut unmapped=sheet.unmapped;
-    let themes=axis(&decls,d,vocab)?;
+    let (axis_name,themes,axes)=axis(&decls,d,vocab)?;
     let names=engine::name(&decls,|key|Some(css::name(key,prefix,2).1));
     let (mut all,fates)=engine::assemble(&decls,&names,&themes,&css::literal);
     let plan=css::decide(&decls,&names,&fates,false,&mut unmapped);
-    let axes=if themes.is_empty(){vec![]}else{
-        vec![("theme".into(),std::iter::once("default".to_string()).chain(themes.iter().cloned()).collect())]
-    };
     let start=all.len();
     let other=plan.other.iter().map(|&(i,_)|decls[i].clone()).collect::<Vec<_>>();
-    let rows=select(&other,&names,&themes,&decls,&plan);
-    let data=twire::drafts(&other,&names,&rows);
-    let made=propose(&data,&mut all,&mut unmapped);
-    let vars=made.iter().map(|&i|other[rows[i].0[0]].1.clone()).collect::<Vec<_>>();
+    let data=select(&other,&names,&themes,&decls,&plan);
+    let made=propose(&data,&axis_name,&mut all,&mut unmapped);
+    let vars=made.iter().map(|&i|other[k::forma_theme_owner(&data,i as u32).unwrap() as usize].1.clone()).collect::<Vec<_>>();
     let extra=radius(prefix,&mut all,&vars);
     let why=super::kinds::unfolded(&all,&axes,d,vocab);
     let s=twire::review(data,&all,start,&made,&extra,&why);
@@ -103,7 +102,7 @@ fn resolve(css:&str,prefix:&str,d:&Design,vocab:&Vocab)->Result<Import,Vec<Diagn
     let mut tokens=(0..v.word()).map(|_|all[v.word() as usize].clone()).collect::<Vec<_>>();
     let sources=super::theme_sources(&mut v);
     super::theme_reports(&mut v,&mut unmapped);
-    let owned=&["theme"];
+    let owned=&[axis_name.as_str()];
     let moved=super::theme_settle(&mut tokens,(sources,&plan.sources),(&axes,owned),d,vocab,&mut unmapped)?;
     let ops=super::reconcile(d,&axes,owned,&tokens);
     let offers=super::theme_offers(true,prefix,d,vocab,&axes,&tokens);

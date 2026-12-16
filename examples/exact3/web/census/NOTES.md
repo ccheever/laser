@@ -61,3 +61,55 @@ pair at operation 3. A reply carries status 0 for success or 5 for a
 domain refusal. See repro/admission.lsrk for both paths. Neither the
 editor nor the census can reconstruct the prepared warnings or findings
 from the plan alone.
+
+### Diagnostic consumer for census.rs
+
+The merged shared/ publishes plan_view and file_map. The diagnostic
+entry in LEAD-NOTES points at ../../diag. Its DgRange, dg_new, dg_set,
+dg_append, dg_render and dg_range are private. WebDiagnostic in
+types.lsrk has no expected, fixes, host_fact, related or consequences
+slots. The group imports that record and web_records_diagnostic from
+the records owner. web_census_change returns exact-diag builder requests
+30, 33 and 36. The diagnostic transport imports dg_run from the runtime
+assembled by the diagnostic owner. It carries arbitrary previously
+attached fields through each operation. The normal web join exports the
+request functions. To consume replies in the common web build, stage
+the exact-diag runtime once (see oracle/stage.py) and expose this import
+to every group that issues record updates.
+
+    from "dg_owner.lsrk" import dg_run
+
+It needs the owner's signature dg_run(op: u32, s, aux: Slice[u8],
+edit t: Slice[u64], edit b: Slice[u8], edit dst: Slice[u8]) -> u64.
+A full diagnostic can then stay behind a payload handle for the web
+attempt. Provide a mutable message update for lib.rs:1128, which
+currently obtains a mutable Diagnostic for the 404 prefix. The census
+adapter reconstructs the host value for that callback only as needed.
+
+### Diagnostic consumer for admission.rs
+
+The consumer now uses web_records_compiler_refusal for generic compiler
+issues and web_records_location for account ranges, both using the
+records owner's DgRange and dg_range. It also needs the expected field
+(operation 32), independent of actual and source_range. A zero actual
+handle must continue to differ from a handle containing the empty text.
+Use the same dg_run binding requested above. A complete mapped result
+needs a Diagnostic payload handle, the compiled file identities and
+the matching source map for one session generation. The Contract
+session and the 92-field census aggregate remain open in SEAMS.tsv.
+
+For diagnostic transport above u32::MAX bytes, dg_run needs chunked
+input and output with continuation state for the current record. The
+adapter saturates scratch sizes at the binding's limit. Inputs and
+encoded replies larger than one slice remain unsupported.
+
+### Integration update at aa4e82d684
+
+The diagnostic owner now publishes a version 1 projection under
+../../diag/shared. It supports one command fix, one related range and
+terminal rendering. EXPORTS.md directs consumers that need repeated
+fixes and consequences to the full tree API. Census receives arbitrary
+existing diagnostics, can append a style fix and must preserve every
+earlier action and consequence. It therefore consumes dg_run from the
+updated tree. The requested web payload handle should keep that full
+tree. The projection alone would lose existing fields on update.

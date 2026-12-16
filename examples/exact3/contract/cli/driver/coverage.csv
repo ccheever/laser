@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/lib.rs,1467,src,untouched,0,,driver
-contract/cli/src/properties.rs,206,src,untouched,0,,driver
-contract/cli/src/testing.rs,75,src,untouched,0,,driver
-contract/cli/tests/account_work.rs,27,test,untouched,0,,driver
-contract/cli/tests/compile_cost.rs,121,test,untouched,0,,driver
-contract/cli/tests/growth.rs,474,test,untouched,0,,driver
-contract/cli/tests/it/properties.rs,477,test,untouched,0,,driver
-contract/cli/tests/plan_bytes.rs,143,test,untouched,0,,driver
+contract/cli/src/lib.rs,1466,src,partial,2,warnings.lsrk compile.lsrk unresolved.lsrk shape.lsrk bake.lsrk display.lsrk profiles.lsrk,Warning display and ordering. Compile pass selection and import refusal. First frame facts and resource policy. Rust retains graph analysis lowering and bake session.
+contract/cli/src/properties.rs,205,src,partial,2,properties.lsrk sequence.lsrk,Launch selection and root diagnostics plus expansion routing. Rust provides AST and analysis leases.
+contract/cli/src/testing.rs,74,src,partial,2,sequence.lsrk testing.lsrk,Snapshot pass order and diagnostic selection. Rust retains provider objects and warning storage.
+contract/cli/tests/account_work.rs,26,test,untouched,0,,All cases call the analysis group collection producer directly.
+contract/cli/tests/compile_cost.rs,120,test,partial,0,compile.lsrk,Path requests cross K. Rust runs the compiler. The stock instruction ceiling fails.
+contract/cli/tests/growth.rs,473,test,partial,0,compile.lsrk,Driver calls include K. Direct syntax and analysis cases remain Rust.
+contract/cli/tests/it/properties.rs,476,test,partial,0,properties.lsrk,Adapted calls pass all ten tests. Command and analysis cases still use Rust.
+contract/cli/tests/plan_bytes.rs,142,test,replayed,0,compile.lsrk,All four cases exercise K request selection. Rust produces and encodes the plan.

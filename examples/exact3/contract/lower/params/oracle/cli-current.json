@@ -8,9 +8,15 @@
       "-p contract --test ported",
       "-p contract --test vnext"
     ],
+    "completed_summaries": 25,
+    "summary_totals": [
+      456,
+      9,
+      1
+    ],
     "stack_abort": true,
     "notes": [
-      "34478596 instructions exceed 33762858"
+      "33903785 instructions exceed 33762858"
     ],
     "reported": {
       "ok": 1793,
@@ -27,9 +33,15 @@
       "-p contract --test ported",
       "-p contract --test vnext"
     ],
+    "completed_summaries": 25,
+    "summary_totals": [
+      456,
+      9,
+      1
+    ],
     "stack_abort": true,
     "notes": [
-      "34015230 instructions exceed 33762858"
+      "36977685 instructions exceed 33762858"
     ],
     "reported": {
       "ok": 1793,

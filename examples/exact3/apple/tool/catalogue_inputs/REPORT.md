@@ -1,93 +1,130 @@
-# Apple catalogue inputs on Update 6
+# Apple catalogue inputs
 
-Keep shipping Rust. No row moved to a higher rung or status. K owns
-more of the three partial files. The remaining blockers are listed
-below, with the compiler diagnostics in the lane-root BLOCKERS.md.
+All 13 shared interfaces requested at aa4e82d684 are connected in
+catalogue_inputs.rs. No row advanced. The 1,487-line discovery row
+remains partial at rung 2 because the producer still constructs
+canonical lockfile bytes and drives part of discovery in Rust.
+Keep shipping Rust. See NOTES.md for the exact provider request
+and AUDIT-RESPONSE.md for the earlier archive repair.
 
 | Rung | Files | Rust lines | Status |
 | --- | ---: | ---: | --- |
 | 0 | 2 | 2,103 | Two test files await catalogue providers. |
 | 1 | 0 | 0 | |
 | 2 | 5 | 1,912 | One complete, three partial, one replayed. |
-| 3 | 0 | 0 | Ownership and the Swift gate remain open. |
-| 4 | 0 | 0 | Independent review excluded by the brief. |
+| 3 | 0 | 0 | Adapter ownership and the Swift gate remain open. |
+| 4 | 0 | 0 | Coordinator re-audit pending. |
 | Total | 7 | 4,015 | See coverage.csv. |
 
-## Changes and blockers
+## Changes and outstanding work
 
-* catalogue_inputs.rs (1,487 lines) now uses AtCiWatchRow for the
-  sorted first-observation table and AtCiGraphRow for Cargo nodes and
-  edges. K owns the identifier index, dependency-kind predicate, visit
-  stack and unresolved-edge position. Exact toml::to_string bytes
-  for Cargo.lock remain missing. Rust also decodes Cargo metadata,
-  maintains package and directory maps and calls std::fs.
-* device_inputs_tests.rs (1,154 lines) calls host_artifacts directly.
-  The catalogue group has yet to publish at_catalogue_host_artifacts.
-* catalogue_metadata_tests.rs (949 lines) calls root_manifest_input
-  directly. It needs the catalogue group's at_catalogue_manifest.
-* catalogue_recipe_runner.rs (106 lines) now uses K receipt links for
-  cancellation, join order and the first failed worker. K distinguishes
-  a valid zero share from invalid input. Rust still runs a captured
-  callback in std::thread::scope and retains the caller-defined T.
-* catalogue_recipe.rs (66 lines) now selects success, Environment or
-  Internal in K. The host supplies std::process::Command::output.
-  The catalogue provider still owns the three actual HostInputs paths.
-  The existing shared handles need a backing path store.
-* archive_recipes.rs stays complete. The three original cases in
-  catalogue_recipe_runner_tests.rs stay replayed. No float parameter
-  occurs in the group's public operations.
+* catalogue_inputs.rs now borrows the watched-file slice and uses
+  shared K callbacks for metadata observation and resolution. K
+  freezes the common and shared paths, selects loader and exempt
+  paths, merges source roots and owners, compares manifests before
+  listings, resolves lock identities and digest slots and manages
+  host, wrapper and digest bytes. Rust supplies decoded metadata,
+  canonical dependency-free TOML and lock-wide projection, field and
+  edge ordering, filesystem observations, discovery loops and host
+  buffers. No change to the shared layouts or pinned Rust checkout.
+* catalogue_recipe_runner.rs (106 lines, 017af11a0b) uses K entries,
+  operation 19, reply checks, verification decisions and ordered totals.
+  Rust holds the scoped callback, threads, argument vectors and opaque
+  results. The shared protocol rejects zero jobs. The original serial
+  runner can invoke the callback with zero. The adapter preserves
+  that case outside the protocol.
+* catalogue_recipe.rs (66 lines, ba38b48954) selects the launcher,
+  both archive TOML settings and three host artifacts in K. Rust
+  decodes raw Cargo lines, owns paths and the command environment and
+  performs process I/O.
+* device_inputs_tests.rs (1,154 lines) needs the lead's raw stream
+  decoder and device operations. catalogue_metadata_tests.rs (949
+  lines) needs the lead's root_manifest_input projection. Linked
+  tests exercise the original callers. Neither entire file has K
+  replay credit.
+* archive_recipes.rs (137 lines) emits ordered SDK arguments, flag
+  text and configuration fragments in K. Rust supplies bounded loans,
+  owns the returned strings and interns the K token bytes.
+  catalogue_recipe_runner_tests.rs (116 lines) remains replayed
+  at rung 2, covering all three original cases.
 
-## Evidence
+## Verification
 
-Laser 335a4d45 and Rust fa6a2bcc were used throughout. Before editing,
-the whole check reproduced 458 cases per build, 29 detected bypasses
-and the Swift ceiling failure. The final checks ran in stages with a
-warm private Cargo workspace. An intermediate linked run was stopped
-to restart on the corrected missing-edge behavior. The harvest and
-unmodified control precede that correction. No original assertion or
-Rust reference file changed.
+The lane and laser --version selected 3214567e. The Rust checkout
+was fa6a2bcc and rustc reported 1.100.1. All five vendored files
+matched snapshot 007. The full Apple join at aa4e82d684 failed
+with LSR0102 for NumDecimal, NumWidth and numeric functions duplicated
+between the core_plan and canvas vendors. The duplicates persisted
+without this group. The 12-group join excluding canvas compiled 409
+sources with 14,780 Lean approvals and 8,309 residuals.
 
-* Five Rust harvests reproduced 377 observations. With 67 job vectors
-  and 23 other checks, 467 cases passed per build on optimized native,
-  ASan/UBSan, Pilot and Wasm. Lean approved 1,361 sites with 755
-  residuals in the library and 4,705 with 776 residuals in Wasm.
-* Native comparisons passed for one million each of job limits,
-  UTF-8 outputs and Unix path lookups, 10,002 runner cases and
-  120 process outcomes. The updated sweep refused 58 of 60 sampled
-  changes. The two equivalent mutations are documented. All 17
-  targeted faults were detected. Unchanged samples keep their pins.
-* The 325-source lead build failed with duplicate plan declarations
-  including PLAN_RUNNER_OWNED_SOURCES. Without haptics the 316-source
-  diagnostic build passed with 12,330 approvals and 6,900 residuals.
-  The isolated catalogue pair also needs the full base number module
-  selected in the lead join. See NOTES.md for both requests.
-* The unmodified Rust control failed at ratchets_tests.rs:119 with
-  "Swift has 23066 lines, ceiling 23000; reduce its source".
-* The npm gate exceeded 60 seconds twice. All components passed when
-  run separately, including seven budget categories, 22 cap tests,
-  issue format and 2,233 references across 328 LLP documents. There
-  were zero errors and zero unchecked references.
+All 501 cases passed on optimized native, ASan/UBSan, Pilot and
+Wasm. Lean approved 2,203 native sites with 1,332 residuals and
+7,169 Wasm sites with 1,600 residuals. The archive differential
+matched all 179 fixed comparisons and 5.4 million generated calls.
+The earlier archive audit separately checked physical 4 GiB cases. Other
+comparisons matched one million job values, one million lossy UTF-8
+conversions, one million Unix path lookups, 10,002 runner cases
+and 120 process results. The loan checks and five Rust harvest
+tests passed.
+
+The edited files were watch.lsrk and storage.lsrk. Seven of eight
+seeded changes failed. The eighth removed a check on a locally
+constructed span in an append-only arena. Its invariant is recorded
+in mutation-survivors.tsv. All five targeted changes failed. The
+148 earlier sampled and 24 targeted cases retain their original pins
+under historical and are excluded from the new counts.
+
+The initial ./check.sh exited 1. The linked library had a second
+failure in catalogue_private_publication_cannot_be_found_by_its_key
+with "invalid input loan". A default job held no wrapper slot. The
+adapter now initializes the empty wrapper and a 32-byte zero digest
+through K. The original private-publication test passed on its own,
+and the probe covers both default slots.
+
+The full ./check.sh rerun exited 0 in a fresh Rust workspace. It passed
+22 group tests, 12 opt-in SDK metadata tests and 13 exact-macos
+library tests with one ignored. The linked and unmodified
+exact-apple-tool library suites
+each passed 424 tests, ignored 43 and failed one. The same test at
+ratchets_tests.rs:119 reported "Swift has 23066 lines, ceiling 23000;
+reduce its source" in both runs. Each library command exited 101.
+The comparison gate requires a complete summary, matching failed
+test names and matching suite counts. These were library targets.
+No Linux run is claimed.
+
+The linked probe matched 2,048 generated batches and caught all
+89 disabled K calls through 77 assertion failures and 12 vector
+differences. All 23 replacements of a returned answer in the two
+edited K modules failed. The five archive substitutions were checked
+separately. The independent timings use the same library.
+
+The repository command npm run check timed out. Its output ended
+with "Gate exceeded its 60-second budget" and "4 check(s) failed in
+60.10s." A retry reached reference validation and timed out at
+60.23 seconds. After the default-input fix the aggregate command
+again timed out during reference validation at 60.01 seconds.
+All four commands passed separately, including seven budget
+categories, 22 cap tests, issue format and 2,371 references in 337
+LLP documents. See evidence.json for the outputs.
 
 ## Performance
 
-Nine paired samples per workload on this shared host gave median K to
-Rust time ratios of 0.624 for the raw sentinel parser, 1.804 for the
-linked Result API and 2.834 for 50 entries sharing a directory.
-The first comparison charges only Rust for error construction.
-The paired ranges for the latter two were 1.695–2.044 and 1.769–6.599.
-The linked job processes both used 2,719,744 median peak RSS bytes.
-The runner used 3,063,808 bytes for K and 2,916,352 for Rust.
-See oracle/pairs.json for raw times and research.md for uncertainty,
-retained state costs and the proposed profiling pass. Integrated
-performance parity remains unresolved. The lane excludes reviewers
-and remote commands. Astra, Fable and Neon were left open.
+For 96 paths the linked shared watch list took 3.40 times the
+elapsed time of optimized Rust at the median of nine paired runs
+(range 1.82–4.65). At 512 paths it took 8.41 times as long
+(range 7.06–10.53). Median process peaks were 2.78 versus 2.55 MiB
+and 2.94 versus 2.64 MiB respectively. The ID-only call was also
+slower. See oracle/storage-pairs.json and research.md. Full discovery
+has no paired result.
 
-## Linked checks
-
-The corrected build passed all 22 enabled group tests.
-All 12 opt-in SDK metadata cases passed. The exact-macos library
-passed 13 tests with one ignored. The unmodified exact-apple-tool
-library tests over the adapter passed 424, failed the same Swift
-ceiling as the control and ignored 43. The staged check exited 1.
-The independent bypass binary detected all 36 disabled K calls.
-These were library tests. No dependent integration target is claimed.
+The earlier repaired archive benchmark took 2.233 times the elapsed time of
+optimized Rust at the median of nine paired runs. Ratios ranged from
+1.300 to 3.094. Median peak RSS was 3,293,184 bytes for K and
+3,457,024 for Rust. The linked single-directory runner and downstream
+recipe batch took 4.538 and 24.028 times as long as Rust. The raw
+parser ratio was 0.592 and the linked Result ratio was 1.808. Only
+Rust pays for constructing errors in the raw parser. Measurements
+exclude Cargo, filesystem work and complete discovery. Parity is
+unresolved. See research.md and oracle/pairs.json for the method,
+uncertainty and raw data.

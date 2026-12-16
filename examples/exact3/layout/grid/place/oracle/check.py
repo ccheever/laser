@@ -21,6 +21,23 @@ def run(*args, cwd=root, reject=False):
         raise RuntimeError(cmd)
     return p.stdout
 
+def test_file(src, reject=False):
+    """Distinguish a failing test from an invalidated or rejected entry."""
+    report = json.loads(run(laser, "test", src, "--json", reject=reject))
+    assert report["test_report_version"] == 2 and report["entry_errors"] == 0
+    entry, = report["entries"]
+    assert entry["path"] == str(src) and entry["status"] == "complete", entry
+    assert set(report["arms"]) == {"native-o3", "native-asan-ubsan", "pilot"}
+    assert report["ok"] == (not reject) and not report["fuel_exhausted"]
+    assert bool(report["failed"]) == reject
+    expected = re.findall(r"(?m)^(?:pub )?fn (test_\w+)\(", src.read_text())
+    assert expected and [t["name"] for t in entry["tests"]] == expected
+    for status in ("passed", "failed"):
+        assert sum(t["status"] == status for t in entry["tests"]) == report[status]
+    assert report["passed"] + report["failed"] == len(expected)
+    entry["path"] = "$WORK/" + src.name
+    return report
+
 def harness():
     evidence["rustc"]=run("rustc","--version",cwd=rust).strip()
     pin="GRID_COMPILER_COMMIT" if os.environ.get("GRID_COMPILER_COMMIT") else "K_PIN"
@@ -122,7 +139,15 @@ def main():
     print(evidence["rung1"],flush=True)
     cells=native()
     owner=work/'cells.lsrk'
-    owner.write_text((prod+cells).replace('@export_abi\n','').replace('pub fn ','fn ')+Path('owner.lsrk').read_text())
+    # Native owners require executable dependencies in the entry file.
+    # Resolve the shared import once, then join the private cursor bridge.
+    imports, body = Path('owner.lsrk').read_text().split('\n', 1)
+    module, names = imports.split(' import ')
+    assert module == 'from "coverage.lsrk"'
+    coverage = Path('../shared/coverage.lsrk').read_text()
+    assert names.split(', ') == re.findall(r'^pub (?:record|fn) (\w+)', coverage, re.M)
+    core = prod + cells + coverage + Path('../shared/lookup.lsrk').read_text()
+    owner.write_text(core.replace('@export_abi\n','').replace('pub fn ','fn ')+body)
     report=json.loads(run(laser,'build',owner,'--owner','GdPlacementCells','--release','--lean','--emit-abi',abi,'--static-lib',abi/'libcells.a','--json'))
     assert report['verification_mode']=='lean4' and report['owner']=='GdPlacementCells'
     sites=report['lean_ir']
@@ -167,7 +192,7 @@ def main():
     tests=helpers+"\n".join(suite)
     src=work/'replay.lsrk'
     src.write_text(prod+tests)
-    result=json.loads(run(laser,"test",src,"--json"))
+    result=test_file(src)
     print(result,flush=True)
     assert result["ok"] and result["passed"]==len(suite)+helpers.count('pub fn test_gd_')
     from runpy import run_path
@@ -177,11 +202,12 @@ def main():
     for row in Path('oracle/mutations.tsv').read_text().splitlines():
         kind,old,new=row.split('\t')
         old,new = (v.replace(r'\t','\t') for v in (old,new))
-        assert prod.count(old)==1 and old!=new,old
+        # Indented anchors must start at the beginning of a line.
+        prefix = "\n" if old.startswith("\t") else ""
+        assert prod.count(prefix+old)==1 and old!=new,old
         cases=[t for t in suite if 'test_gd_'+kind+'_' in t]
-        src.write_text(prod.replace(old,new)+helpers+"\n".join(cases))
-        bad=json.loads(run(laser,'test',src,'--json',reject=True))
-        assert bad['failed']>0
+        src.write_text(prod.replace(prefix+old,prefix+new)+helpers+"\n".join(cases))
+        bad=test_file(src, reject=True)
         evidence['rung2']['rejected'].append([old,new,bad['failed']])
     from integrated import integration
     evidence['rung3']=integration(run,rust,abi,work,['repeat.rs','placement.rs'])

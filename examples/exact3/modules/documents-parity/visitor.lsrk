@@ -1,0 +1,97 @@
+// Serde supplies the actual Serializer or Deserializer. K controls the
+// schema, order, required fields and the choice of the next request.
+// 6 entry, 7 identity, 8..11 its payloads, 12 policy, 13 protection.
+@export_abi
+pub fn doc_arity(kind: u32) -> u32:
+  if kind<6 or kind>13: return 0
+  if kind==13: return 4
+  return doc_width(kind)
+
+@export_abi
+pub fn doc_variant(kind: u32,index: u64) -> u32:
+  if kind!=7 and kind!=13: return DOC_BAD
+  if index>=4: return DOC_BAD
+  return as_u32(index)
+
+@export_abi
+pub fn doc_key(kind: u32,key: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if kind==13: return doc_protection_tag(key)
+  if kind==12:
+    if base_compare(a: key,b: b"ios_protection")==0: return 0
+    if base_compare(a: key,b: b"exclude_from_icloud_backup")==0: return 1
+    return DOC_BAD
+  var field: FixedArray[u8,32]=fixed_new()
+  let n=doc_arity(kind)
+  for j in 0..<n:
+    let len=doc_label(i: doc_first(kind)+j,edit dst: field.as_mut_slice())
+    if base_compare(a: key,b: field.as_slice().take(len))==0: return j
+  return DOC_BAD
+
+// Event 0 map key, 1 map end, 2 ordered transfer (write or sequence).
+// Requests 0..3 transfer, 4 ignore, 5..8 duplicate, 9..12 missing,
+// 13 end. One word holds the set of initialized fields.
+@export_abi
+pub fn doc_fields(kind,event: u32,index: u64,edit seen: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let n=doc_arity(kind)
+  if seen.len==0 or n==0 or kind==7 or kind==13 or event>2: return DOC_BAD
+  if event==0:
+    if index>=as_u64(n): return 4
+    let i=as_u32(index)
+    let bit: u32=1<<i
+    if (seen[0]&bit)!=0: return 5+i
+    seen[0]=seen[0]|bit
+    return i
+  for i in 0..<n:
+    let bit: u32=1<<i
+    if (seen[0]&bit)==0:
+      if event==1: return 9+i
+      seen[0]=seen[0]|bit
+      return i
+  return 13
+
+@export_abi
+pub fn doc_serde_expect(kind: u32,sequence: bool,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if doc_arity(kind)==0: return DOC_BAD
+  if kind==13: return doc_put(edit dst:,p: 0,s: b"enum FileProtectionClass")
+  var p: u32=0
+  if kind==12:
+    p=doc_put(edit dst:,p: 0,s: b"struct FileStoragePolicy")
+  else:
+    p=doc_expected(edit dst:,p: 0,kind:)
+  if not sequence: return p
+  p=doc_put(edit dst:,p:,s: b" with ")
+  p=doc_num(edit dst:,p:,x: as_u64(doc_arity(kind)))
+  if doc_arity(kind)==1: return doc_put(edit dst:,p:,s: b" element")
+  return doc_put(edit dst:,p:,s: b" elements")
+
+// Project the one affected slot after doc_keep. The low word is the
+// logical slot in the K index. The high word tells the host to insert
+// a vacant reference slot (1) or release an overwritten projection (0).
+@export_abi
+pub fn doc_view_change(index: Slice[u64],previous: u32) -> u64:
+  requires index.len>=3
+  facets no_gc, fuel
+  if index[0]==0: return 0xffffffff
+  let i=doc_find(index:,number: index[0]-1)
+  if previous==doc_count(index): return as_u64(i)
+  return 0x100000000|as_u64(i)
+
+// Request the next frame only when it will be consumed. Status 3
+// continues with the current frame, body or separator.
+@export_abi
+pub fn doc_frame(state: Slice[u32],kinds: Slice[u8],room: u32) -> u32:
+  requires state.len>=3
+  if room==0 or state[0]!=0 or state[1]!=0: return 3
+  let i=state[2]
+  if i>=kinds.len: return 2
+  if kinds[i]==0: return 0
+  return 1
+
+@export_abi
+pub fn doc_part(stream: bool,name: Slice[u8]) -> u8:
+  if not stream: return 0
+  if name.len==0: return 2
+  return 1

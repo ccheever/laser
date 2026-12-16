@@ -53,3 +53,14 @@ def validation(s):
         s[s.index('    if !boot_ranges'):s.index('pub(crate) fn dependencies')],
         function(s,'projected'), Path('oracle/derive_cases.rs').read_text(), '}'
     ])
+
+
+def audit(src):
+    from pathlib import Path
+    visit=(src/'visit_writes.rs').read_text()
+    derive=(src/'derive.rs').read_text()
+    fields=derive[derive.index('Opcode::PendingResource =>'):derive.index('op => match crate::expr::page_read')]
+    return '\n'.join([Path('oracle/audit.rs').read_text(),
+        function(visit,'first_sensitive_field'),function(visit,'sensitive'),
+        function(visit,'autofill'),function(derive,'resource_input'),
+        'fn field(op:Opcode,id:u32)->String {match op {',fields,'}}'])

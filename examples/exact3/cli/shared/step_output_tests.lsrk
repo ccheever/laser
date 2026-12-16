@@ -1,0 +1,18 @@
+from "step_output.lsrk" import XcliStepOutput, xcli_step_output, xcli_step_next
+
+pub fn test_step_fields() -> bool:
+	facets fuel
+	for mask in 0..<4:
+		let status=(mask&1)!=0
+		let elapsed=(mask&2)!=0
+		var c=xcli_step_output(status:,elapsed:)
+		if c.status!=status or c.elapsed!=elapsed or c.field!=0: return false
+		for i in 0..<8:
+			if i==3 and not status: continue
+			if i==4 and not elapsed: continue
+			if xcli_step_next(edit state: c)!=i+1 or c.field!=i+1: return false
+	return true
+
+@export_abi
+pub fn xcli_test_step_output() -> bool:
+	return test_step_fields()

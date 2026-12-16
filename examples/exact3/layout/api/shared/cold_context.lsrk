@@ -1,0 +1,106 @@
+// Include with jobs/cold.lsrk. The job lends the original LaColdContext,
+// its eight-word observation rows and its three-word bookmark rows.
+// The binding and stack are owned by one Work item, never a global.
+pub record LaColdStores:
+	session: u64
+	generation: u64
+	job: u64
+	tree: u32
+	arena: u32
+	memos: u32
+	declined: u32
+	pool: u32
+	builtin: u32
+	registry: u32
+	caches: u64
+	patched: u64
+	bookmarks: u64
+	any_patched: bool
+	sink: u64
+
+pub record LaColdBorrow:
+	stores: LaColdStores
+	issued: u64
+	open: u64
+	depth: u32
+
+pub record LaColdCheckpoint:
+	id: u64
+	parent: u64
+	records: u32
+	marks: u32
+	previous: u32
+	has_previous: bool
+
+fn la_cold_borrow(stores: LaColdStores) -> LaColdBorrow:
+	return LaColdBorrow(stores:, issued: 0, open: 0, depth: 0)
+
+fn la_cold_bound(b: LaColdBorrow, session,generation,job: u64, tree,arena: u32) -> bool:
+	let s=b.stores
+	return s.session==session and s.generation==generation and s.job==job and s.tree==tree and s.arena==arena
+
+// Optional service ids are zero for absent or 1<<32 | id. Ordinary
+// handles may be zero. The recording bit follows the sink alone.
+fn la_cold_open_context(b: LaColdBorrow, prev: LaOptionalId, serial: u64) -> LaColdContext:
+	return la_cold_context_new(leaf_memos: b.stores.memos, prev:, recording: b.stores.sink!=0, serial:)
+
+fn la_cold_matches(b: LaColdBorrow, c: LaColdContext) -> bool:
+	return b.stores.memos==c.leaf_memos and (b.stores.sink!=0)==c.recording
+
+// A recursive call borrows the same caches, decline marks and staged
+// vectors. Only the previous fragment is shadowed during the call.
+fn la_cold_enter(edit b: LaColdBorrow, edit stack: Arena[LaColdCheckpoint], edit c: LaColdContext, prev: LaOptionalId) -> u64:
+	if not la_cold_matches(b:, c:) or b.depth>stack.len or b.issued==0xffffffffffffffff: return 0
+	let mark=la_cold_context_obs_mark(c)
+	let id=b.issued+1
+	let frame=LaColdCheckpoint(id:, parent: b.open, records: mark.first, marks: mark.second, previous: c.prev.id, has_previous: c.prev.present)
+	if b.depth==stack.len:
+		if not stack.push(frame): return 0
+	else: stack[b.depth]=frame
+	b.depth=b.depth+1
+	b.issued=id
+	b.open=id
+	c.prev=prev
+	return id
+
+fn la_cold_current(b: LaColdBorrow, c: LaColdContext, id: u64) -> bool:
+	return id!=0 and b.open==id and la_cold_matches(b:, c:)
+
+// Reserve both loans before publishing a record and its optional
+// bookmark. la_cold_context_record_bookmark suppresses a zero serial.
+fn la_cold_stage(b: LaColdBorrow, edit c: LaColdContext, id: u64, edit staged: Slice[u64], edit marks: Slice[u64], obs: LaColdObs, node: LaNodeKey, fragment: u32, serial: u64) -> bool:
+	if not la_cold_current(b:, c:, id:): return false
+	if not c.recording: return true
+	if c.records>=staged.len/8 or (serial!=0 and c.bookmarks>=marks.len/3): return false
+	if not la_cold_context_record_obs(edit c:, edit rows: staged, obs:): return false
+	return la_cold_context_record_bookmark(edit c:, edit data: marks, key: node, fragment:, serial:)
+
+// Decline truncates only the two staged ranges. Allocated serials and
+// transient decline state remain visible to the caller.
+fn la_cold_leave(edit b: LaColdBorrow, stack: Arena[LaColdCheckpoint], edit c: LaColdContext, id: u64, accepted: bool) -> bool:
+	if not la_cold_current(b:, c:, id:) or b.depth==0 or b.depth>stack.len: return false
+	let frame=stack.at(b.depth-1)
+	if frame.id!=id or frame.records>c.records or frame.marks>c.bookmarks: return false
+	if not accepted: la_cold_context_truncate_obs(edit c:, mark: LaIndexPair(first: frame.records, second: frame.marks))
+	c.prev=LaOptionalId(present: frame.has_previous, id: frame.previous)
+	b.open=frame.parent
+	b.depth=b.depth-1
+	return true
+
+// Clear preserves pass_serial. Reset starts a new pass. Both preserve
+// accumulated question counts until the owner explicitly takes them.
+fn la_cold_clear(b: LaColdBorrow, edit c: LaColdContext, reset: bool, serial: u64) -> bool:
+	if b.open!=0 or not la_cold_matches(b:, c:): return false
+	c.records=0
+	c.bookmarks=0
+	c.last_serial=0
+	if reset: c.pass_serial=serial
+	return true
+
+fn la_cold_take_counts(edit c: LaColdContext, debug: bool) -> LaIndexPair:
+	var leaves: u32=0
+	if debug: leaves=c.leaves
+	let result=LaIndexPair(first: c.drained, second: leaves)
+	c.drained=0
+	c.leaves=0
+	return result

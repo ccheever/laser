@@ -97,9 +97,13 @@ also exercise exact yank capacity and byte movement in undo history.
 
 ## Results at the pin
 
-The three native arms and Wasm each passed 167 tests. All 11 seeded
-mutations failed parity. The adapter matched 162 reference vectors.
-The main K unit has 444 sites approved by Lean and 354 residual sites.
+At compiler 335a4d45 the three native arms and Wasm each passed
+840 tests. All 15 seeded mutations failed parity. The
+adapter matched 822 reference vectors. The main K unit has
+460 sites approved by Lean and 380 residual sites.
+
+The paired timings below were measured at compiler 2f0700f0 and were not
+repeated in this round.
 
 In pairs 1 through 9 the Rust median was 271,648 ns per batch
 and the K median was 22,824,058 ns. The median paired K/Rust
@@ -113,9 +117,10 @@ K was slower. Shipping Rust remains in place.
 The private boundary suite passed 7 more tests on all three native arms
 and on Wasm. Its results are separate in evidence.json.
 
-The original kmutate logs in oracle/kmutate cover 4 K files. Of 92
-sampled changes, 81 were refused immediately, 11 survived and
-0 timed out. The expanded checks rejected 9 on replay. See
-oracle/rechecked.tsv for the individual outcomes. The remaining 2
-changes preserve behavior for the reasons in mutation-survivors.tsv.
-These are samples. They cannot establish full branch coverage.
+kmutate sampled every condition and arithmetic fault and 30 constants in
+each of the 4 K files, seed 2. Of 1167 sampled changes, 1102 were
+refused at once and 65 survived. None timed out. After the added
+vectors and tests, 38 of the survivors are refused on recheck. The
+other 27 preserve behavior for the reasons in mutation-survivors.tsv.
+oracle/rechecked.tsv has each outcome. These are samples. They cannot
+establish full branch coverage.

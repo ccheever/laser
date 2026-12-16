@@ -1,0 +1,80 @@
+// Source identifiers are local to the same tree's measured leaf table.
+// The tree and the undo stack each own their active source holds.
+pub record LaLeafValue:
+	state: u32
+	source: u32
+
+pub record LaLeafSave:
+	tree: u64
+	node: u64
+	depth: u32
+	value: LaLeafValue
+	live: u32
+
+pub fn la_source_empty() -> LaLeafValue:
+	return LaLeafValue(state: 0, source: 0)
+
+pub fn la_source_blank() -> LaLeafSave:
+	return LaLeafSave(tree: 0, node: 0, depth: 0, value: la_source_empty(), live: 0)
+
+fn la_source_clone(source: u32, edit refs: Slice[u32]) -> bool:
+	if refs[source]==0xffffffff: return false
+	refs[source]=refs[source]+1
+	return true
+
+fn la_source_drop(source: u32, edit refs: Slice[u32]) -> bool:
+	refs[source]=refs[source]-1
+	return true
+
+// Absent and awaiting have no dynamic source. Posted and final own one.
+fn la_source_change(value: LaLeafValue, edit refs: Slice[u32], apply: fn(source: u32, edit refs: Slice[u32]) -> bool) -> bool:
+	if value.state>3: return false
+	if value.state<2: return true
+	let source=value.source
+	if source>=refs.len or refs[source]==0: return false
+	return apply(source:, edit refs:)
+
+// Reserve the leaf group's SAVE capacity before capture. The transaction
+// keeps even absent tickets. Only members consume a leaf undo index.
+pub fn la_source_save(tree,node: u64, depth: u32, value: LaLeafValue, edit refs: Slice[u32], edit saved: LaLeafSave) -> bool:
+	if saved.live!=0 or (value.state!=0 and depth==0xffffffff): return false
+	if not la_source_change(value:, edit refs:, apply: la_source_clone): return false
+	saved=LaLeafSave(tree:, node:, depth:, value:, live: 1)
+	return true
+
+// 2 remove, 4 restore, 5 retire, 6 discard an absent ticket locally.
+// Zero is invalid. The ordinal is the depth before the SAVE.
+pub fn la_source_action(saved: LaLeafSave, tree,node: u64, depth: u32, retire: bool) -> u32:
+	if saved.live==0 or saved.tree!=tree or saved.node!=node: return 0
+	if saved.value.state==0:
+		if depth!=saved.depth: return 0
+		if retire: return 6
+		return 2
+	if depth==0 or saved.depth!=depth-1: return 0
+	if retire: return 5
+	return 4
+
+sum LaSourceAction:
+	Restore
+	Retire
+
+fn la_source_mode(retire: bool) -> LaSourceAction:
+	if retire: return LaSourceAction.Retire
+	return LaSourceAction.Restore
+
+// Apply once after a successful page edit. Restoring moves the saved
+// reference to the node. Retiring releases it without touching the node.
+pub fn la_source_finish(edit saved: LaLeafSave, tree,node: u64, depth: u32, retire: bool, edit current: LaLeafValue, edit refs: Slice[u32]) -> bool:
+	if la_source_action(saved:, tree:, node:, depth:, retire:)==0: return false
+	let old=saved.value
+	match la_source_mode(retire):
+		LaSourceAction.Retire:
+			if not la_source_change(value: old, edit refs:, apply: la_source_drop): return false
+		LaSourceAction.Restore:
+			if old.state>=2:
+				if old.source>=refs.len or refs[old.source]==0: return false
+				if current.state>=2 and current.source==old.source and refs[old.source]<2: return false
+			if not la_source_change(value: current, edit refs:, apply: la_source_drop): return false
+			current=old
+	saved=la_source_blank()
+	return true

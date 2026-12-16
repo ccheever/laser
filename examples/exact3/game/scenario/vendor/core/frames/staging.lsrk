@@ -1,0 +1,70 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_stage, gc_buffer_find
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_empty, gc_box_fill, gc_box_clone
+from "equality.lsrk" import GcLookRule, gc_look_rule, gc_look_same
+from "declaration.lsrk" import GcDeclProbe, GcDeclaration, GcLookSlot, GcResolved, gc_decl_probe, gc_decl_new
+
+pub record GcFramesProbes:
+	reads: u64
+	judged: u64
+
+// A sorted, fresh arrival band appends directly. Only the candidate
+// bank may be modified. The caller cancels even a partially filled box.
+pub fn gc_frames_append(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit slots: Arena[GcLookSlot], edit life: GcLookLife, edit decl: GcDeclaration, epoch, bits: u64) -> u32:
+	facets fuel
+	requires rows.len<=pool.limit
+	if epoch==0 or decl.prepared or decl.value.token!=0 or decl.hint.spare.token!=0: return 3
+	let at=slots.len
+	let look=decl.value.look
+	if at>0:
+		let prev=slots.at(at-1)
+		if prev.owner>decl.owner or (prev.owner==decl.owner and prev.current.look>=look): return 3
+	var candidate=decl.value
+	if not gc_box_fill(edit pool:, edit rows:, edit box: candidate, value: bits): return 4
+	decl.value=candidate
+	var spare=gc_box_empty(look)
+	let code=gc_box_clone(edit life:, edit rows:, source: candidate, edit dst: spare)
+	if code!=1: return code
+	decl.hint=GcResolved(slot: at, born: epoch, added: true, changed: false, same: 0, spare:)
+	let empty=gc_box_empty(look)
+	if not slots.push(GcLookSlot(owner: decl.owner, born: 0, changed: 0, busy: true, current: empty, before: empty)): return 4
+	decl.prepared=true
+	return 1
+
+// Same-key word specialization. A retained reservation borrows the old
+// claim on equality. A replacement transfers at gc_decl_publish only.
+pub fn gc_frames_stage_word(edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit slots: Arena[GcLookSlot], edit decl: GcDeclaration, edit work: GcFramesProbes, bits: u64) -> u32:
+	facets fuel
+	requires rows.len<=pool.limit
+	if decl.prepared or decl.value.token!=0 or decl.hint.spare.token!=0: return 3
+	let probe=gc_decl_probe(edit slots:, decl:)
+	work.reads+=probe.reads
+	if probe.slot==slots.len: return 0
+	var old=slots.at(probe.slot)
+	if old.busy: return 3
+	let current=old.current.token
+	let look=decl.value.look
+	let token=gc_buffer_stage(edit pool:, edit rows:, current:, look:, value: bits)
+	if token==0: return 4
+	let before=gc_buffer_find(edit rows:, token: current)
+	let after=gc_buffer_find(edit rows:, token:)
+	var rule=gc_look_rule(kind: 0, armed: false)
+	let same=gc_look_same(edit rule:, before:, after:)
+	work.judged+=1
+	if token!=current: decl.value=GcLookBox(look:, token:, serial: 0)
+	if same>1 or after.value!=bits: return 3
+	decl.hint=GcResolved(slot: probe.slot, born: old.born, added: false, changed: same==0, same: 2-same, spare: gc_box_empty(look))
+	old.busy=true
+	slots[probe.slot]=old
+	decl.prepared=true
+	return 1
+
+// Repeated declarations overwrite their own input. Reject another
+// attempt while a reservation or its displaced value is outstanding.
+pub fn gc_frames_record(edit bank: Arena[GcDeclaration], at: u32, owner, look: u64) -> bool:
+	facets fuel
+	if at>bank.len: return false
+	if at==bank.len: return bank.push(gc_decl_new(owner:, look:))
+	let saved=bank.at(at)
+	if saved.prepared or saved.value.token!=0 or saved.hint.spare.token!=0: return false
+	if saved.owner!=owner or saved.value.look!=look: bank[at]=gc_decl_new(owner:, look:)
+	return true

@@ -21,6 +21,16 @@ fn folded((tree,value):(Term,Option<Value>))->(Vec<u32>,Vec<u8>,Option<Value>) {
     (packet.words,packet.text,value)
 }
 fn main(){
+    // Test the actual Rust retry path's arithmetic without a huge allocation.
+    let max=u32::MAX as usize;
+    assert_eq!(k::next_size(0),Some(1));
+    assert_eq!(k::next_size(max/2),Some(max-1));
+    assert_eq!(k::next_size(max/2+1),Some(max));
+    assert_eq!(k::next_size(max),None);
+    for scale in [3,12] {
+        assert_eq!(k::loan_size(max/scale,scale),max/scale*scale);
+        assert_eq!(k::loan_size(max/scale+1,scale),max);
+    }
     let fault=std::env::args().nth(1);
     let count=if let Some(key)=fault {SKIP.set(key).unwrap();512} else {1_000_000};
     let mut seed=1212u32;
@@ -55,6 +65,27 @@ fn main(){
             }}
         }
         let s=raw.as_str();
+        let parent=bit(1).then_some(f);
+        let missing=bit(2);
+        let name=if bit(4) {piece} else {"n"};
+        let row=url_expected(name,s,parent,missing);
+        check!("routing_url",s,adapter::url_json(name,s,parent,missing),row.to_string());
+        let (fields,ends)=adapter::route_json_fields([name,s,piece]);
+        let tags=bit(8) as u32 | (missing as u32)<<1 | (parent.is_some() as u32)<<2;
+        let key=json!([[[name,s,parent,bit(8),missing]],[piece],bit(16),bit(32).then_some(1)]);
+        check!("routing_record",s,adapter::key_json(&fields,&ends,&[f,tags],bit(16),bit(32)),key.to_string());
+        check!("routing_list",s,adapter::manifest_json(&[row.to_string(),key.to_string()]),json!([row,key]).to_string().into_bytes());
+        let pattern=format!("/:a/{s}/:b/:a");
+        let table=exact_route::Table{routes:vec![
+            exact_route::Route{name:"old".into(),pattern:"/:b/:p".into(),parent:None,tab:false,notfound:bit(16),allowed_values:None},
+            exact_route::Route{name:"r".into(),pattern:pattern.clone(),parent:None,tab:false,notfound:missing,allowed_values:None}]};
+        let pool=format!("old/:b/:pr{pattern}");
+        let strs=[0,3,3,6,9,1,10,pattern.len() as u32];
+        let initial=bit(32);
+        let render=(f>>6)%3;
+        let rows=[0,1,bit(16) as u32,1,2,3,missing as u32,render];
+        let want=(!missing&&(initial||render==1||render==2)).then(||(1,own_params(&table,1)));
+        check!("routing_resolve",s,adapter::resolve_rows(initial,"r",pool.as_bytes(),&strs,&rows,&[1,2]),want);
         let mut bytes=s.as_bytes();
         if i%9==0 {
             special.clear();special.extend(bytes);special.push((i/9) as u8);
@@ -178,6 +209,17 @@ fn main(){
         check!("routing_decide",&t,folded(adapter::decide(&t,own,"a")),folded(decide(&t,own,"a")));
         let mut boot=format!("{piece}{s}\n{}{}{}", "/*work{*/a/*}else{*/b/*}work*/".repeat(8),"/*args{*/c/*}else{*/d/*}args*/".repeat(2),piece);
         let mut sender=format!("{s}/*request.options*//*request.dispatch*//*request.finish*/{} {piece}/*keep-headers{{*/keep/*}}keep-headers*/{piece}","/*reply{*/a/*}else{*/b/*}reply*/".repeat(4));
+        if i%4096==0 {
+            let reversed=sender.replace("/*keep-headers{*/","@KH@").replace("/*}keep-headers*/","/*keep-headers{*/").replace("@KH@","/*}keep-headers*/");
+            let old=std::panic::take_hook();
+            std::panic::set_hook(Box::new(|_|{}));
+            let expected=std::panic::catch_unwind(||requests::transport_with_headers(&reversed,bit(1),bit(2),bit(4),bit(8)));
+            let actual=std::panic::catch_unwind(||adapter::transport_with_headers(&reversed,bit(1),bit(2),bit(4),bit(8)));
+            std::panic::set_hook(old);
+            assert!(expected.is_err());
+            check!("routing_sender_checked",&reversed,actual.is_err(),expected.is_err());
+            check!("routing_sender_checked",&reversed,k::web_routing_sender_checked(reversed.as_bytes(),f&15,&mut dst).unwrap(),-11);
+        }
         let mut wire=format!("{s}{WIRE}");
         if bit(32) {
             let break_marker=|body:&mut String,markers:&[&str]|{

@@ -55,6 +55,9 @@ stage = report["rung1"]
 
 
 def run(*args, cwd=root, reject=False, env=None):
+    parity = args[:2]==(laser, "test") and "--json" in args
+    if parity and "--native-timeout-ms" not in args:
+        args = (*args, "--native-timeout-ms", "3600000")
     cmd = shlex.join(list(map(str, args)))
     if env:
         cmd = " ".join(f"{k}={shlex.quote(v)}" for k, v in env.items()) + " " + cmd
@@ -66,6 +69,17 @@ def run(*args, cwd=root, reject=False, env=None):
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if bool(p.returncode) != reject:
         raise RuntimeError(f"{cmd} exited {p.returncode}\n{p.stdout}\n{p.stderr}")
+    if parity:
+        result = json.loads(p.stdout)
+        expected = [str(arg) for arg in args[2:] if str(arg).endswith(".lsrk")]
+        entries = result["entries"]
+        assert result["test_report_version"] == 2 and expected
+        assert [e["path"] for e in entries] == expected, (expected, entries)
+        assert not result["entry_errors"] and all(e["status"]=="complete" for e in entries), entries
+        tests = [t["status"] for e in entries for t in e["tests"]]
+        assert all(e["tests"] for e in entries) and set(tests) <= {"passed", "failed"}, entries
+        assert result["passed"]==tests.count("passed") and result["failed"]==tests.count("failed")
+        assert result["ok"] == (not reject) and p.returncode==int(reject)
     return p.stdout
 
 

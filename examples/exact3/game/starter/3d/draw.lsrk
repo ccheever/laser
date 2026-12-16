@@ -1,0 +1,35 @@
+from "fields.lsrk" import CtDraw
+
+// A presentation submits ordinary solids, emissive solids and the
+// local lamp in order. The rover query runs independently.
+pub fn ct_draw(edit item:CtDraw,glow:Slice[f32],edit pose:Slice[f32],edit name:Slice[u8]) -> u32:
+	requires item.cursor<=57
+	if item.cursor==57: return 4
+	if glow.len<6: return 0
+	var ids:FixedArray[u32,2]=fixed_new()
+	let n=ct_scene(i:item.cursor,edit dst:pose,edit name:,edit ids:ids.as_mut_slice())
+	if n==0: return 0
+	item.cursor+=1
+	item.shape=ids[0]
+	item.material=ids[1]
+	item.length=n
+	if ids[0]==255:
+		item.r=1.0
+		item.g=0.64
+		item.b=0.26
+		item.gain=glow[4]
+		item.radius=11.0
+		return 3
+	var rgb:FixedArray[f32,3]=fixed_new()
+	if ct_emission(shape:ids[0],material:ids[1],values:glow,edit rgb:rgb.as_mut_slice()):
+		item.r=rgb[0]
+		item.g=rgb[1]
+		item.b=rgb[2]
+		return 2
+	return 1
+
+// The engine can skip an unchanged global scope while running each().
+pub fn ct_rover_draw(edit ids:Slice[u32]) -> bool:
+	var name:FixedArray[u8,16]=fixed_new()
+	var pose:FixedArray[f32,8]=fixed_new()
+	return ct_scene(i:57,edit dst:pose.as_mut_slice(),edit name:name.as_mut_slice(),edit ids:)==255

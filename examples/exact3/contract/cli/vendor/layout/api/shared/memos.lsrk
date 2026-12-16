@@ -1,0 +1,51 @@
+// Numeric slot for the natural and last-known-width measurements.
+// All i32 bit patterns, including NO_LEAF_UNIT, survive an exchange.
+pub record LaMemoHeight:
+	height: i32
+	baseline: i32
+	cap: i32
+
+pub record LaMemoCell:
+	node: u64
+	epoch: u64
+	env: u64
+	minimum: i32
+	maximum: i32
+	natural: LaMemoHeight
+	width: i32
+	last: LaMemoHeight
+	live: u32
+
+pub fn la_memo_new(node,epoch,env: u64) -> LaMemoCell:
+	let empty=LaMemoHeight(height: 0, baseline: -2147483648, cap: -2147483648)
+	return LaMemoCell(node:, epoch:, env:, minimum: -2147483648, maximum: 0, natural: empty, width: -2147483648, last: empty, live: 1)
+
+fn la_memo_vacant() -> LaMemoCell:
+	var cell=la_memo_new(node: 0, epoch: 0, env: 0)
+	cell.live=0
+	return cell
+
+pub fn la_memo_reserve(edit rows: Arena[LaMemoCell]) -> bool:
+	return rows.push(la_memo_vacant())
+
+pub fn la_memo_find(rows: Arena[LaMemoCell], slot: u32, node,epoch,env: u64, edit cell: LaMemoCell) -> bool:
+	if slot>=rows.len: return false
+	let old=rows.at(slot)
+	if old.live==0 or old.node!=node or old.epoch!=epoch or old.env!=env: return false
+	cell=old
+	return true
+
+// Invalidate on removal, rollback and edits even when an epoch is
+// stale. A mismatched generation never removes a reused slot.
+pub fn la_memo_exchange(edit rows: Arena[LaMemoCell], slot: u32, node: u64, take: bool, edit cell: LaMemoCell) -> u32:
+	if slot>=rows.len: return 0
+	let old=rows.at(slot)
+	if old.live!=0 and old.node!=node: return 0
+	if take:
+		if old.live==0: return 0
+		rows[slot]=la_memo_vacant()
+	else:
+		if cell.live!=1 or cell.node!=node: return 0
+		rows[slot]=cell
+	cell=old
+	return old.live+1

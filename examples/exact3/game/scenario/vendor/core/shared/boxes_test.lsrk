@@ -1,0 +1,175 @@
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_new, gc_buffer_find
+from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_life, gc_box_empty, gc_box_fill, gc_box_clone, gc_box_clear
+
+pub fn test_gc_look_box_retry() -> bool:
+	facets no_gc, fuel
+	var pool: GcLookPool=gc_buffer_new(2)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var life: GcLookLife=gc_box_life(3)
+	var a: GcLookBox=gc_box_empty(8)
+	var b=gc_box_empty(8)
+	if gc_box_clone(edit life:, edit rows:, source: a, edit dst: b)!=1: return false
+	if not gc_box_fill(edit pool:, edit rows:, edit box: a, value: 9): return false
+	if gc_box_clone(edit life:, edit rows:, source: a, edit dst: b)!=1: return false
+	if gc_buffer_find(edit rows:, token: a.token).claims!=2: return false
+	life.armed=true
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: b, edit trace:)!=2: return false
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: b, edit trace:)!=1: return false
+	if life.armed or b.token!=0 or b.serial!=0: return false
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: a, edit trace:)!=1: return false
+	return trace.len==2 and trace.at(0)==1 and trace.at(1)==0
+
+fn gc_box_drop_twice(edit life: GcLookLife, edit pool: GcLookPool, edit rows: Arena[GcLookBuffer], edit box: GcLookBox, edit trace: Arena[u64]) -> u64:
+	let status=gc_box_clear(edit life:, edit pool:, edit rows:, edit box:, edit trace:)
+	if box.token!=0 or box.serial!=0: return 0
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box:, edit trace:)!=1: return 0
+	return as_u64(status)
+
+@export_abi
+pub fn gc_box_trace(kind, n, serial: u32) -> u64:
+	facets no_gc, fuel
+	var pool=gc_buffer_new(1)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var life=gc_box_life(kind)
+	var a=gc_box_empty(91)
+	var b=gc_box_empty(91)
+	var c=gc_box_empty(91)
+	if not gc_box_fill(edit pool:, edit rows:, edit box: a, value: 7): return 0
+	let token=a.token
+	if kind==2:
+		life.remaining=n
+		life.armed=true
+		life.value=7
+		life.serial=serial
+	let first=gc_box_clone(edit life:, edit rows:, source: a, edit dst: b)
+	var source=a
+	if kind==2 and first==1: source=b
+	let second=gc_box_clone(edit life:, edit rows:, source:, edit dst: c)
+	if first>2 or second>2: return 0
+	if (first==1)!=(b.token==token) or (second==1)!=(c.token==token): return 0
+	var result=b.serial*10+c.serial
+	if kind==3:
+		result=life.next
+		life.armed=n==0
+	result=result*10+gc_box_drop_twice(edit life:, edit pool:, edit rows:, edit box: b, edit trace:)
+	if kind==3: life.armed=n==1
+	result=result*10+gc_box_drop_twice(edit life:, edit pool:, edit rows:, edit box: c, edit trace:)
+	if kind==3: life.armed=n==2
+	result=result*10+gc_box_drop_twice(edit life:, edit pool:, edit rows:, edit box: a, edit trace:)
+	if gc_buffer_find(edit rows:, token:).claims!=0: return 0
+	if kind==3:
+		if trace.len!=3: return 0
+		for i in 0..<3: result=result*10+trace.at(i)
+		return result
+	if trace.len!=0: return 0
+	result=result*10
+	if life.armed: result+=1
+	return result*10+as_u64(life.remaining)
+
+pub fn test_gc_look_box_refusals() -> bool:
+	facets no_gc, fuel
+	var pool=gc_buffer_new(2)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var trace: Arena[u64]=arena_new(1)
+	var life=gc_box_life(1)
+	var a=gc_box_empty(8)
+	var b=gc_box_empty(8)
+	var other=gc_box_empty(9)
+	if gc_box_clone(edit life:, edit rows:, source: a, edit dst: b)!=1: return false
+	if not gc_box_fill(edit pool:, edit rows:, edit box: a, value: 3): return false
+	if gc_box_fill(edit pool:, edit rows:, edit box: a, value: 5): return false
+	pool.limit=1
+	if gc_box_fill(edit pool:, edit rows:, edit box: b, value: 6): return false
+	if gc_box_clone(edit life:, edit rows:, source: a, edit dst: other)!=3: return false
+	if gc_box_clone(edit life:, edit rows:, source: a, edit dst: b)!=2: return false
+	life=gc_box_life(4)
+	if gc_box_clone(edit life:, edit rows:, source: a, edit dst: b)!=3: return false
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: a, edit trace:)!=3: return false
+	life=gc_box_life(3)
+	life.next=18446744073709551615
+	if gc_box_clone(edit life:, edit rows:, source: a, edit dst: b)!=4: return false
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: a, edit trace:)!=4: return false
+	if a.token==0 or trace.len!=0: return false
+	life=gc_box_life(2)
+	a.serial=4294967295
+	if gc_box_clone(edit life:, edit rows:, source: a, edit dst: b)!=4: return false
+	a.serial=0
+	life=gc_box_life(0)
+	if gc_box_clone(edit life:, edit rows:, source: a, edit dst: b)!=1: return false
+	if gc_box_clone(edit life:, edit rows:, source: a, edit dst: b)!=3: return false
+	if b.serial!=0: return false
+	let stale=b
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: b, edit trace:)!=1: return false
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: a, edit trace:)!=1: return false
+	if gc_box_clone(edit life:, edit rows:, source: stale, edit dst: b)!=3: return false
+	a=stale
+	return gc_box_clear(edit life:, edit pool:, edit rows:, edit box: a, edit trace:)==3
+
+pub fn test_gc_look_box_rust() -> bool:
+	facets no_gc, fuel
+	if gc_box_trace(kind: 2, n: 0, serial: 0)!=1211200: return false
+	if gc_box_trace(kind: 2, n: 0, serial: 1)!=1221100: return false
+	if gc_box_trace(kind: 2, n: 0, serial: 2)!=1212100: return false
+	if gc_box_trace(kind: 2, n: 0, serial: 3)!=1211110: return false
+	if gc_box_trace(kind: 2, n: 0, serial: 4)!=1211110: return false
+	if gc_box_trace(kind: 2, n: 1, serial: 0)!=111200: return false
+	if gc_box_trace(kind: 2, n: 1, serial: 1)!=112100: return false
+	if gc_box_trace(kind: 2, n: 1, serial: 2)!=111110: return false
+	if gc_box_trace(kind: 2, n: 1, serial: 3)!=111110: return false
+	if gc_box_trace(kind: 2, n: 1, serial: 4)!=111110: return false
+	if gc_box_trace(kind: 2, n: 2, serial: 0)!=1011200: return false
+	if gc_box_trace(kind: 2, n: 2, serial: 1)!=1021100: return false
+	if gc_box_trace(kind: 2, n: 2, serial: 2)!=1011110: return false
+	if gc_box_trace(kind: 2, n: 2, serial: 3)!=1011110: return false
+	if gc_box_trace(kind: 2, n: 2, serial: 4)!=1011110: return false
+	if gc_box_trace(kind: 2, n: 3, serial: 0)!=1211201: return false
+	if gc_box_trace(kind: 2, n: 3, serial: 1)!=1221101: return false
+	if gc_box_trace(kind: 2, n: 3, serial: 2)!=1212101: return false
+	if gc_box_trace(kind: 2, n: 3, serial: 3)!=1211111: return false
+	if gc_box_trace(kind: 2, n: 3, serial: 4)!=1211111: return false
+	if gc_box_trace(kind: 2, n: 4, serial: 0)!=1211202: return false
+	if gc_box_trace(kind: 2, n: 4, serial: 1)!=1221102: return false
+	if gc_box_trace(kind: 2, n: 4, serial: 2)!=1212102: return false
+	if gc_box_trace(kind: 2, n: 4, serial: 3)!=1211112: return false
+	if gc_box_trace(kind: 2, n: 4, serial: 4)!=1211112: return false
+	if gc_box_trace(kind: 3, n: 0, serial: 0)!=2211120: return false
+	if gc_box_trace(kind: 3, n: 1, serial: 0)!=2121120: return false
+	if gc_box_trace(kind: 3, n: 2, serial: 0)!=2112120: return false
+	if gc_box_trace(kind: 3, n: 3, serial: 0)!=2111120: return false
+	return true
+
+pub fn test_gc_look_box_identity() -> bool:
+	facets no_gc, fuel
+	var pool=gc_buffer_new(1)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var life=gc_box_life(2)
+	if life.armed or life.next!=0 or life.value!=0 or life.serial!=0 or life.remaining!=0: return false
+	var a=gc_box_empty(91)
+	var b=gc_box_empty(91)
+	if a.look!=91 or a.serial!=0 or a.token!=0: return false
+	if not gc_box_fill(edit pool:, edit rows:, edit box: a, value: 3): return false
+	a.look=92
+	b.look=92
+	if gc_box_clone(edit life:, edit rows:, source: a, edit dst: b)!=3: return false
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: a, edit trace:)!=3: return false
+	a.look=91
+	b.look=91
+	a.serial=4294967294
+	if gc_box_clone(edit life:, edit rows:, source: a, edit dst: b)!=1: return false
+	if b.serial!=4294967295 or life.next!=0: return false
+	life.armed=true
+	life.value=4
+	life.serial=4294967295
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: b, edit trace:)!=1: return false
+	if b.look!=91 or not life.armed: return false
+	life=gc_box_life(1)
+	if gc_box_clear(edit life:, edit pool:, edit rows:, edit box: a, edit trace:)!=1: return false
+	if not gc_box_fill(edit pool:, edit rows:, edit box: a, value: 5): return false
+	var row=rows.at(0)
+	row.claims=18446744073709551615
+	rows[0]=row
+	life=gc_box_life(3)
+	return gc_box_clone(edit life:, edit rows:, source: a, edit dst: b)==4 and b.token==0 and life.next==0

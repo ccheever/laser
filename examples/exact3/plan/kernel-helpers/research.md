@@ -484,3 +484,79 @@ private checks passed on each build. The integrated adapter matched
 all 874 vectors and passed nine crate tests and 21 apple-stamp tests.
 The final evidence was checked against the joined source hash, the
 compiler binary hash and the lane pin.
+
+## Response to the independent audit, on compiler 335a4d45
+
+The audit of f871cbfb9 found two quadratic paths, two surviving sample
+mutations, stale vendored base, private colour math in the vendored
+Motion copy and an x86-64 constant joined on every host.
+AUDIT-RESPONSE.md answers each one. The head walk now saves its step in
+the reply tape and resumes, and json.lsrk links each child through a
+tail pointer and merge-sorts object keys on close. The scaling test
+times both against stock Rust at N = 1,000 to 8,000. In the recorded
+run K grew 7.97x (head_of) and 8.40x (decode) against Rust's 10.01x and
+7.83x; earlier runs gave K 4.73x and 5.95x on a quiet host and 7.52x and
+12.72x under load. The growth moves with host load, but none is near
+quadratic (64x). K's head_of is still 9x to 12x slower than Rust per
+call, because each reply resubmits the tape across the ABI. Decode is
+within 1.3x to 1.4x.
+
+The audit's point about mutations was that a sample proves little. A
+kmutate sweep of every implementation file tried 532 faults; 71 passed
+the probe at first. Most were boundary guards that no vector reached:
+the optional plan header fields, refusals that only a short destination
+or a small scratch can trigger, and a pending-request guard inside the
+resumed walk. Writing inputs for them found three replay rows that had
+gone stale without failing, because the batch check aborted at its
+first survivor and had not completed since 7ef54ee33. A scratch runner
+now reports every batch at once. Five files changed after their first sweep, so they were swept again
+on 335a4d45. head.lsrk then showed that the tests could not tell a
+resumed walk from a restarted one, because the answer is the same; the
+resubmission replay now checks the saved mark and private test 19
+checks kh_resume. Over the final 532 faults, 66 passed at first: 51 are
+now refused by rows of oracle/mutations.tsv, 14 are documented as the
+same program and one hangs.
+
+Wrong guesses along the way: theme.lsrk 147 looked equivalent until it
+turned out that `var(--exact-NAME,fallback)` ignores the fallback, so
+invalid UTF-8 there is refused only by that guard (private test 16), and head.lsrk
+229 looked equivalent until a tab panel that is the binding column's
+last child reached it.
+
+The check ran on 335a4d45 after merging port/exact3: 3,890 of 6,730
+sites approved by Lean, 1,123 cases on three arms and in Wasm, 230
+refused faults, 27 million generated comparisons. The mixed-grant
+baseline is now 5.674 ms for Rust and 18.375 ms for K (median paired
+ratio 3.03), against 21.948 ms and 83.232 ms in the earlier record on a
+more loaded host; the ratio, not the absolute time, is the comparable
+figure. LSR1002 (no returned slice view) still applies.
+
+## Compiler update 7 and the two partial files
+
+The check passed on 3214567e before any change and again after the one
+change to the scripts, with the same K library (SHA-256 7e1148e5). Lean
+approved 3,894 of 6,730 sites, four more than on 335a4d45; no count
+fell. The native three-arm suite took 172 s to 208 s on a host at a
+load average near 250, so both suite runs now pass
+`--native-timeout-ms 3600000`. Mutant batches keep the five-minute
+default: a hung mutant becomes `invalidated`, which the check already
+counts as not refused. The suite and every mutant file are single
+files, so update 7's change to multi-file `laser test` did not apply.
+
+STEER asked to move what Rust still holds in bridge.rs and
+decorations.rs into K. Reading the adapter line by line, what remains
+is either a call into exact-kernel-style (StyleProps::set_dynamic,
+theme tables, metrics, the wide, profiled and platform colour
+interners, the roles install, color_text) or the conversion of K's
+answers into kernel-style and Motion Rust types for Rust callers. Every
+one of those kernel files is partial in the kernel/style lane at this
+merge. Updates 6 and 7 (shared records, row arrays lent for editing)
+are what that lane needs to move the patch into K, but doing it here
+would fork its types file. The rows stay partial, BLOCKERS.md names the
+capability per file with its reproducer and the 406 lines held back,
+and no row was raised.
+
+The mixed-grant baseline on 3214567e is 11.778 ms for Rust and
+43.122 ms for K (median paired ratio 2.95, range 1.30 to 5.10) at a
+load average near 250. The ratio is in line with 335a4d45 (3.03); the
+absolute times follow the load.

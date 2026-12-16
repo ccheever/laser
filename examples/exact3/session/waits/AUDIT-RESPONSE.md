@@ -23,8 +23,8 @@ Plan decoder normally rejects an invalid derive index before the walk.
 
 [The reviewer replay](oracle/audit.py) applies M01 through M14 to the
 joined program one at a time. It first runs the unmodified copy. All
-14 modified programs failed. The full check reruns the same experiment
-and records the refused IDs.
+14 modified programs failed. The current check retains the refused IDs at 91ed8193 while the
+corresponding files, vectors, tests and audit edits are unchanged.
 
 A larger kmutate sample exposed four more gaps. `test_ses_alias_limits`
 uses an alias whose target ends one byte outside the pool, then an
@@ -42,10 +42,12 @@ two equivalent changes the reviewer confirmed.
 
 ## G2. Returning the correct answer from Rust
 
-The original eight early-error controls remain. The check now also
+The original eight early-error controls remain. A ninth covers the
+packed-table path entry used by compilation. The check also
 builds the original Rust functions in a separate namespace and injects
-each one as a replacement in the adapter. A ninth substitution replaces
-both paths and observed as in the review. The harness requires the same
+each one as a replacement in the adapter. Two joint substitutions replace
+paths and observed, first as in the review and then with the table
+entry included as well. The harness requires the same
 answer bytes for each replacement. A change to stdout would invalidate
 the experiment.
 
@@ -57,9 +59,10 @@ adapter already returns the original Rust answer and the replacement
 therefore removes no calls. The normal and substituted counts are in
 `rung2.native.rust_substitutions_refused`. The two compile entries
 share the read operation, so replacing only the public entry still
-leaves the direct private admission probe. With paths and observed
-both replaced, the path count fell from 40 to zero and the binding
-count from 27 to zero.
+leaves the direct private admission probe. The check now also requires a drop in the raw
+source, draft, augmentation, type resolution and publication calls
+for both compile substitutions. Replacing paths, paths_table and
+observed together reduced the two counts from 40 and 27 to zero.
 
 ## G3. Reproducibility and load
 
@@ -72,15 +75,16 @@ the stage, including when kmutate would otherwise treat the failing
 command as a rejected mutation. A missing baseline or incomplete
 sample also fails the stage.
 
-I merged the integration branch and used the compiler and Lean checker
-selected by the environment. The active compiler was update 5,
-`91ed8193`. I exported committed waits files, the shared types and
-snapshot 006 to a clean directory, used a separate target directory,
-ran `./check.sh build` with RUST_TREE unset, ran `./check.sh bench`,
-then ran `./check.sh`. All 21 base copies matched snapshot 006.
-The portable test count is 143 on each of the four targets. No Pilot
-test exhausted its fuel. [Evidence](evidence.json) records the exact
-pin, approvals, residual checks and executed commands.
+With compiler 3214567e the pre-edit check reproduced the 143 portable
+passes. After changes, the build with RUST_TREE unset and the full
+check each passed 149 tests on all four targets. The version 2 report
+checked every test name, the path and the complete entry status. All
+21 vendored base files matched snapshot 007. The new mutation runs
+rejected all 80 changes to compile and snapshot after three added
+boundaries. The [manifest](oracle/mutation-pins.json) keeps per-file
+source and rendered-test digests and compiler pins, plus the digest
+of the ledger. The [evidence](evidence.json) separates those results
+from the 213 sampled changes and 14 reviewer edits retained at 91ed8193.
 
 ## G4. Generated comparisons
 
@@ -99,6 +103,12 @@ and damaged plans, repeated and missing names, prefix and Unicode
 lookups, duplicate and absent state paths, malformed and extra values,
 and mutation reads. A disagreement reports the trial, plan, exact
 byte change, names, paths, values and both answers.
+
+Two additional million-input checks compare raw file reception to
+Rust Read::read_to_string and the complete augmented source and name
+table to the original insertion block. Eight filesystem cases compare
+the public diagnostics. The instruction generator adds six explicit
+floating-point cases and checks non-NaN values by bits.
 
 The separate [Plan codec test](oracle/damaged.rs) uses five images,
 including a minimal Plan, arithmetic and alias derives, a mutation,
@@ -128,8 +138,8 @@ the full check returned 1 for the eleven existing failures. No rung 3
 credit is claimed. [The report](REPORT.md) and [evidence](evidence.json)
 retain the failure excerpts.
 
-The benchmark median for 20,000 presentation decisions was 10.872 ms
-in Rust and 16.585 ms through K. See the report for allocation counts.
+The benchmark median for 20,000 presentation decisions was 3.923 ms
+in Rust and 4.601 ms through K. See the report for allocation counts.
 [All nine timing pairs](oracle/samples.csv) are retained. The dedicated
 iOS case requires a simulator unavailable on this Linux host. The
 Contract driver entry is still absent in the merged K sources. See

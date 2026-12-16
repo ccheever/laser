@@ -1,10 +1,6 @@
 use super::ffi;
 use std::time::Instant;
-#[derive(Default, Clone)]
-pub struct Cost {
-    pub instructions: u64,
-    pub ns: u64,
-}
+pub use ffi::EcCost as Cost;
 fn record() -> (bool, u64, u64) {
     #[cfg(target_os = "macos")]
     let (success, a, b) = unsafe {

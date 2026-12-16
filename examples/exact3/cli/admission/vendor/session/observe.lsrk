@@ -1,0 +1,44 @@
+// Inputs are interned path IDs in Unix Path order. A nested callback
+// borrows a suffix, then leaves its unique paths in the parent's prefix.
+const CLI_SESSION_NONE: u32=4294967295
+
+@export_abi
+pub fn cli_compile_session_record_input_lookup(edit paths: Slice[u32], used, path: u32, active: bool) -> u32:
+	if not active: return used
+	if used>=paths.len: return CLI_SESSION_NONE
+	paths[used]=path
+	return used+1
+
+@export_abi
+pub fn cli_compile_session_observe_source_paths(edit paths: Slice[u32], start, used: u32) -> u32:
+	facets no_gc, fuel
+	var empty: FixedArray[u32, 1]=fixed_new()
+	return cli_session_observe_paths(edit paths:, start:, used:, blob: b"", offsets: empty.as_slice().take(0))
+
+// An empty offset loan denotes already interned, ordered path IDs.
+// Otherwise the IDs address the borrowed workspace byte strings.
+@export_abi
+pub fn cli_session_observe_paths(edit paths: Slice[u32], start, used: u32, blob: Slice[u8], offsets: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if start>used or used>paths.len: return CLI_SESSION_NONE
+	if offsets.len!=0:
+		for i in start..<used:
+			let id=paths[i]
+			if id>=offsets.len-1 or offsets[id]>offsets[id+1] or offsets[id+1]>blob.len: return CLI_SESSION_NONE
+	var count=start
+	for i in start..<used:
+		let path=paths[i]
+		var lo=start
+		var hi=count
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if cli_session_id_order(blob:, offsets:, a: paths[mid], b: path)<0: lo=mid+1
+			else: hi=mid
+		if lo<count and cli_session_id_order(blob:, offsets:, a: paths[lo], b: path)==0: continue
+		var cursor=count
+		while cursor>lo:
+			paths[cursor]=paths[cursor-1]
+			cursor-=1
+		paths[lo]=path
+		count+=1
+	return count

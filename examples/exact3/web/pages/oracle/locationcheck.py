@@ -12,7 +12,7 @@ def location(run):
     dest.mkdir(exist_ok=True)
     src=dest/'location.lsrk'
     order=(owner/'order').read_text().splitlines()
-    parts=[Path('vendor/base/006/text.lsrk')]+[owner/(name+'.lsrk') for name in order]
+    parts=[Path('vendor/base/007/text.lsrk')]+[owner/(name+'.lsrk') for name in order]
     for path in parts[1:]:
         assert path.read_bytes()==(Path('../../location')/path.name).read_bytes()
     src.write_text('\n'.join(p.read_text().expandtabs(2) for p in parts))

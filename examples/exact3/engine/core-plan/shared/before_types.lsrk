@@ -1,0 +1,7 @@
+pub record CpBefore:
+	turn: u32
+	state: u32
+	count: u64
+	next: u64
+	phase: u32
+	fault: u32

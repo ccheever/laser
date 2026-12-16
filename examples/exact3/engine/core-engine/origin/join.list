@@ -1,0 +1,17 @@
+vendor/base/007/text.lsrk
+vendor/plan/types.lsrk
+support/sources.lsrk
+../types.lsrk
+../shared/shell.lsrk
+../shared/services.lsrk
+origin_hooks.lsrk
+terminal_reload.lsrk
+../shared/journal_store.lsrk
+../data/turns.lsrk
+../engine/queue.lsrk
+inspection.lsrk
+access.lsrk
+terminal_companion.lsrk
+mounted.lsrk
+catalog.lsrk
+staging.lsrk

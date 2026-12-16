@@ -1,0 +1,517 @@
+// The demand graph of src/demand.rs and src/demand/edges.rs. K owns every
+// cell: its journaled state (source, committed memo, root counts, the
+// intrusive reader list and the live-path proof count) and the bookkeeping
+// a turn keeps on it. The graph is one u64 table: a 16-word header, then
+// one 44-word row per cell. The first 26 words of a row are the state Rust
+// journals as `CellState`; an edit copies them to the log in the work area
+// the first time a journal stamp touches the cell, and the adapter hands
+// each entry to the session's journal.
+//
+// A value is a tag (1 integer, 2 boolean, 0 none) and a word. A port is
+// (reader<<1|operand)+1, zero for none. An edge's input is id+1.
+const CORE_DEMAND_HEAD: u32=16
+const CORE_DEMAND_ROW: u32=44
+const CORE_DEMAND_STATE: u32=26
+const CORE_DEMAND_INT: u64=1
+const CORE_DEMAND_BOOL: u64=2
+
+// Header words: cell count, row capacity, then the development counters
+// of DemandCounters in declaration order.
+const CORE_DG_N: u32=0
+const CORE_DG_CAP: u32=1
+const CORE_DG_BODIES: u32=2
+const CORE_DG_DORMANT: u32=3
+const CORE_DG_FRONTIER: u32=4
+const CORE_DG_CUTOFFS: u32=5
+const CORE_DG_RECHECKS: u32=6
+const CORE_DG_RETIRED: u32=7
+const CORE_DG_NOTIFIED: u32=8
+
+// Row words. 0..25 are the journaled state.
+const CORE_DC_SRC_TAG: u32=0
+const CORE_DC_SRC_VAL: u32=1
+const CORE_DC_MEMO: u32=2
+const CORE_DC_READ: u32=5
+const CORE_DC_ROOTS: u32=13
+const CORE_DC_HEAD: u32=18
+const CORE_DC_EDGE: u32=19
+const CORE_DC_PROVEN: u32=25
+const CORE_DC_OP: u32=26
+const CORE_DC_A: u32=27
+const CORE_DC_B: u32=28
+const CORE_DC_C: u32=29
+const CORE_DC_OUTPUT: u32=30
+const CORE_DC_VISIT_STAMP: u32=31
+const CORE_DC_VISIT_TRAV: u32=32
+const CORE_DC_MARK_TURN: u32=33
+const CORE_DC_MARK_WM: u32=34
+const CORE_DC_SOURCE_MARK: u32=35
+const CORE_DC_MOUNT_MARK: u32=36
+const CORE_DC_CAND_STAMP: u32=37
+const CORE_DC_CAND_INDEX: u32=38
+const CORE_DC_FRONTIER: u32=39
+const CORE_DC_LIVE_REV: u32=40
+const CORE_DC_LIVE: u32=41
+const CORE_DC_BODY_COUNT: u32=42
+
+// Turn header words, held by the adapter's DemandTurn.
+const CORE_DT_PHASE: u32=0
+const CORE_DT_REV: u32=1
+const CORE_DT_TRAV: u32=2
+const CORE_DT_STAMP: u32=3
+const CORE_DT_NCAND: u32=4
+const CORE_DT_NFRONT: u32=5
+const CORE_DT_NSRC: u32=6
+const CORE_DT_NCHG: u32=7
+const CORE_DT_NLOG: u32=8
+const CORE_DT_JTURN: u32=9
+const CORE_DT_JWM: u32=10
+const CORE_DT_NOUT: u32=11
+const CORE_DT_WORDS: u32=16
+
+// Root kinds in declaration order.
+const CORE_ROOT_ACTION: u64=0
+const CORE_ROOT_SETTLEMENT: u64=1
+const CORE_ROOT_MOUNTED: u64=2
+const CORE_ROOT_INTO_VIEW: u64=3
+const CORE_ROOT_LAYOUT: u64=4
+
+// Expression operators in declaration order of `Expr`, after 0 for a source.
+const CORE_EXPR_READ: u64=1
+const CORE_EXPR_ADD: u64=2
+const CORE_EXPR_DIVIDE: u64=3
+const CORE_EXPR_EQUAL: u64=4
+const CORE_EXPR_IF: u64=5
+const CORE_EXPR_AND: u64=6
+const CORE_EXPR_OR: u64=7
+const CORE_EXPR_INDEX: u64=8
+
+// The work area. A candidate is 19 words: id, verified revision, memo
+// (tag, value, changed_at, two reads of id+1, tag, value, changed_at),
+// trace (two ids), active, scoped counts of Action and IntoView, and the
+// trace's presence bits. A trace keeps any id, even one past every cell.
+const CORE_CAND_WORDS: u32=19
+const CORE_CAND_TRACE: u32=13
+const CORE_CAND_ACTIVE: u32=15
+const CORE_CAND_SCOPED: u32=16
+const CORE_CAND_TRACED: u32=18
+const CORE_LOG_WORDS: u32=29
+const CORE_CHANGE_WORDS: u32=6
+const CORE_FRAME_WORDS: u32=26
+const CORE_DEMAND_DEPTH: u64=64
+// The most cells whose work area (78 words a cell, 2, and 65 frames of 26)
+// has a u32 length.
+const CORE_DEMAND_MAX_CAP: u64=55063661
+
+fn core_demand_cand(cap: u64) -> u32:
+	facets no_gc
+	return 0
+
+fn core_demand_front(cap: u64) -> u32:
+	facets no_gc
+	return as_u32(cap)*CORE_CAND_WORDS
+
+fn core_demand_sources(cap: u64) -> u32:
+	facets no_gc
+	return as_u32(cap)*(CORE_CAND_WORDS+1)
+
+fn core_demand_changes(cap: u64) -> u32:
+	facets no_gc
+	return as_u32(cap)*(CORE_CAND_WORDS+2)
+
+fn core_demand_outputs(cap: u64) -> u32:
+	facets no_gc
+	return as_u32(cap)*(CORE_CAND_WORDS+2+3*CORE_CHANGE_WORDS)
+
+fn core_demand_log(cap: u64) -> u32:
+	facets no_gc
+	return as_u32(cap)*(CORE_CAND_WORDS+5+3*CORE_CHANGE_WORDS)
+
+fn core_demand_path(cap: u64) -> u32:
+	facets no_gc
+	return as_u32(cap)*(CORE_CAND_WORDS+5+3*CORE_CHANGE_WORDS+CORE_LOG_WORDS)
+
+fn core_demand_work(cap: u64) -> u32:
+	facets no_gc
+	return as_u32(cap)*(CORE_CAND_WORDS+7+3*CORE_CHANGE_WORDS+CORE_LOG_WORDS)
+
+fn core_demand_detached(cap: u64) -> u32:
+	facets no_gc
+	return as_u32(cap)*(CORE_CAND_WORDS+10+3*CORE_CHANGE_WORDS+CORE_LOG_WORDS)+2
+
+fn core_demand_stack(cap: u64) -> u32:
+	facets no_gc
+	return as_u32(cap)*(CORE_CAND_WORDS+12+3*CORE_CHANGE_WORDS+CORE_LOG_WORDS)+2
+
+// Words of the graph table and of the work area for `cap` cells. Zero
+// where a table would not be addressable: K slices are indexed by u32, and
+// the work area, the larger table, reaches 2^32 words just past
+// CORE_DEMAND_MAX_CAP cells. Rust's Vec has no bound short of memory.
+@export_abi
+pub fn core_demand_max_cap() -> u64:
+	facets no_gc
+	return CORE_DEMAND_MAX_CAP
+
+@export_abi
+pub fn core_demand_graph_words(cap: u64) -> u64:
+	facets no_gc
+	if cap>CORE_DEMAND_MAX_CAP: return 0
+	return as_u64(CORE_DEMAND_HEAD)+cap*as_u64(CORE_DEMAND_ROW)
+
+@export_abi
+pub fn core_demand_work_words(cap: u64) -> u64:
+	facets no_gc
+	if cap>CORE_DEMAND_MAX_CAP: return 0
+	return as_u64(core_demand_stack(cap:))+(CORE_DEMAND_DEPTH+1)*as_u64(CORE_FRAME_WORDS)
+
+// Where the work area keeps the turn's changes (0), mounted outputs (1)
+// and the first-touch log (2), for the adapter that reads them.
+@export_abi
+pub fn core_demand_area(cap: u64, which: u32) -> u64:
+	facets no_gc
+	if cap>CORE_DEMAND_MAX_CAP: return 0
+	if which==0: return as_u64(core_demand_changes(cap:))
+	if which==1: return as_u64(core_demand_outputs(cap:))
+	return as_u64(core_demand_log(cap:))
+
+fn core_demand_ok(g, t, w: Slice[u64]) -> bool:
+	facets no_gc
+	if g.len<CORE_DEMAND_HEAD or t.len<CORE_DT_WORDS: return false
+	let cap=g[CORE_DG_CAP]
+	if g[CORE_DG_N]>cap or as_u64(g.len)<core_demand_graph_words(cap:): return false
+	return as_u64(w.len)>=core_demand_work_words(cap:)
+
+fn core_demand_at(id: u64) -> u32:
+	facets no_gc
+	return CORE_DEMAND_HEAD+as_u32(id)*CORE_DEMAND_ROW
+
+fn core_demand_bump(edit g: Slice[u64], counter: u32) -> unit:
+	facets no_gc
+	if g[counter]<0xffffffffffffffff: g[counter]=g[counter]+1
+
+// A new cell, which `define` gives the next id. A source carries its value
+// and the revision it was defined at; a body carries its operator and
+// operands. Returns the id, or a fault code above 2^32.
+@export_abi
+pub fn core_demand_define(edit g: Slice[u64], op, a, b, c: u64, output: bool, tag, value, at: u64) -> u64:
+	facets no_gc, fuel
+	if g.len<CORE_DEMAND_HEAD or op>CORE_EXPR_INDEX or tag>CORE_DEMAND_BOOL: return (1<<32)|as_u64(CORE_INVALID_PLAN)
+	let n=g[CORE_DG_N]
+	let cap=g[CORE_DG_CAP]
+	if n>=cap or as_u64(g.len)<core_demand_graph_words(cap:): return (1<<32)|as_u64(CORE_ALLOCATION_REFUSED)
+	let row=core_demand_at(id: n)
+	for k in 0..<CORE_DEMAND_ROW:
+		g[row+k]=0
+	g[row+CORE_DC_OP]=op
+	g[row+CORE_DC_A]=a
+	g[row+CORE_DC_B]=b
+	g[row+CORE_DC_C]=c
+	if output: g[row+CORE_DC_OUTPUT]=1
+	if tag!=0:
+		g[row+CORE_DC_SRC_TAG]=tag
+		g[row+CORE_DC_SRC_VAL]=value
+		g[row+CORE_DC_MEMO]=tag
+		g[row+CORE_DC_MEMO+1]=value
+		g[row+CORE_DC_MEMO+2]=at
+	g[CORE_DG_N]=n+1
+	return n
+
+// Room for more cells: the adapter gives larger tables and K moves the
+// rows and the turn's work into them.
+@export_abi
+pub fn core_demand_grow(g: Slice[u64], w: Slice[u64], edit ng: Slice[u64], edit nw: Slice[u64], cap: u64) -> u32:
+	facets no_gc, fuel
+	if g.len<CORE_DEMAND_HEAD: return CORE_INVALID_PLAN
+	let old=g[CORE_DG_CAP]
+	let n=g[CORE_DG_N]
+	if cap<old or n>old or as_u64(ng.len)<core_demand_graph_words(cap:) or as_u64(nw.len)<core_demand_work_words(cap:): return CORE_INVALID_PLAN
+	if as_u64(g.len)<core_demand_graph_words(cap: old) or as_u64(w.len)<core_demand_work_words(cap: old): return CORE_INVALID_PLAN
+	let used=as_u32(core_demand_graph_words(cap: n))
+	for k in 0..<used:
+		ng[k]=g[k]
+	ng[CORE_DG_CAP]=cap
+	core_demand_move(w:, at: core_demand_cand(cap: old), edit nw:, to: core_demand_cand(cap:), words: as_u32(old)*CORE_CAND_WORDS)
+	core_demand_move(w:, at: core_demand_front(cap: old), edit nw:, to: core_demand_front(cap:), words: as_u32(old))
+	core_demand_move(w:, at: core_demand_sources(cap: old), edit nw:, to: core_demand_sources(cap:), words: as_u32(old))
+	core_demand_move(w:, at: core_demand_changes(cap: old), edit nw:, to: core_demand_changes(cap:), words: as_u32(old)*3*CORE_CHANGE_WORDS)
+	core_demand_move(w:, at: core_demand_outputs(cap: old), edit nw:, to: core_demand_outputs(cap:), words: as_u32(old)*3)
+	core_demand_move(w:, at: core_demand_log(cap: old), edit nw:, to: core_demand_log(cap:), words: as_u32(old)*CORE_LOG_WORDS)
+	return CORE_OK
+
+fn core_demand_move(w: Slice[u64], at: u32, edit nw: Slice[u64], to, words: u32) -> unit:
+	facets no_gc, fuel
+	for k in 0..<words:
+		nw[to+k]=w[at+k]
+
+// The first touch of a cell under the journal stamp copies its state to
+// the log; the adapter journals the log after the call.
+fn core_demand_touch(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	if id>=g[CORE_DG_N]: return CORE_OUT_OF_BOUNDS
+	let row=core_demand_at(id:)
+	if g[row+CORE_DC_MARK_TURN]==t[CORE_DT_JTURN] and g[row+CORE_DC_MARK_WM]==t[CORE_DT_JWM]: return CORE_OK
+	let cap=g[CORE_DG_CAP]
+	let n=t[CORE_DT_NLOG]
+	if n>=cap: return CORE_RESOURCE_EXHAUSTED
+	let at=core_demand_log(cap:)+as_u32(n)*CORE_LOG_WORDS
+	w[at]=id
+	w[at+1]=g[row+CORE_DC_MARK_TURN]
+	w[at+2]=g[row+CORE_DC_MARK_WM]
+	for k in 0..<CORE_DEMAND_STATE:
+		w[at+3+k]=g[row+k]
+	t[CORE_DT_NLOG]=n+1
+	g[row+CORE_DC_MARK_TURN]=t[CORE_DT_JTURN]
+	g[row+CORE_DC_MARK_WM]=t[CORE_DT_JWM]
+	return CORE_OK
+
+// Journal replay: the state and the stamp a cell had before a touch.
+@export_abi
+pub fn core_demand_restore(edit g: Slice[u64], id: u64, image: Slice[u64], turn, watermark: u64) -> u32:
+	facets no_gc, fuel
+	if g.len<CORE_DEMAND_HEAD or image.len!=CORE_DEMAND_STATE: return CORE_INVALID_PLAN
+	if id>=g[CORE_DG_N] or as_u64(g.len)<core_demand_graph_words(cap: g[CORE_DG_N]): return CORE_OUT_OF_BOUNDS
+	let row=core_demand_at(id:)
+	for k in 0..<CORE_DEMAND_STATE:
+		g[row+k]=image[k]
+	g[row+CORE_DC_MARK_TURN]=turn
+	g[row+CORE_DC_MARK_WM]=watermark
+	return CORE_OK
+
+fn core_demand_rooted(g: Slice[u64], row: u32) -> bool:
+	facets no_gc, fuel
+	for k in 0..<5:
+		if g[row+CORE_DC_ROOTS+k]!=0: return true
+	return false
+
+fn core_demand_unused(g: Slice[u64], row: u32) -> bool:
+	facets no_gc, fuel
+	return g[row+CORE_DC_HEAD]==0 and not core_demand_rooted(g:, row:)
+
+fn core_demand_port(reader, index: u64) -> u64:
+	facets no_gc
+	return (reader<<1|index)+1
+
+// The edge a port names, as the row word of its input, or zero where the
+// port's reader is missing (out of bounds) or holds no edge there.
+fn core_demand_edge(g: Slice[u64], port: u64, edit fault: Slice[u32]) -> u32:
+	facets no_gc
+	let reader=(port-1)>>1
+	if reader>=g[CORE_DG_N]:
+		fault[0]=CORE_OUT_OF_BOUNDS
+		return 0
+	let at=core_demand_at(id: reader)+CORE_DC_EDGE+as_u32((port-1)&1)*3
+	if g[at]==0:
+		fault[0]=CORE_INVALID_PLAN
+		return 0
+	return at
+
+fn core_demand_proof(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id: u64, add: bool) -> u32:
+	facets no_gc, fuel
+	var next=id
+	while true:
+		let s=core_demand_touch(edit g:, edit t:, edit w:, id: next)
+		if s!=0: return s
+		let row=core_demand_at(id: next)
+		let count=g[row+CORE_DC_PROVEN]
+		var now: u64=0
+		if add:
+			if count==0xffffffffffffffff: return CORE_INTEGER_OVERFLOW
+			now=count+1
+		else:
+			if count==0: return CORE_INTEGER_OVERFLOW
+			now=count-1
+		g[row+CORE_DC_PROVEN]=now
+		if (count==0)==(now==0): return CORE_OK
+		let input=g[row+CORE_DC_EDGE]
+		if input==0: return CORE_OK
+		next=input-1
+	return CORE_OK
+
+// DemandGraph::root: a held or released root of `kind`.
+@export_abi
+pub fn core_demand_root(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id, kind: u64, add: bool) -> u32:
+	facets no_gc, fuel
+	if not core_demand_ok(g:, t:, w:) or kind>CORE_ROOT_LAYOUT: return CORE_INVALID_PLAN
+	let s=core_demand_touch(edit g:, edit t:, edit w:, id:)
+	if s!=0: return s
+	let at=core_demand_at(id:)+CORE_DC_ROOTS+as_u32(kind)
+	let count=g[at]
+	if add:
+		if count==0xffffffff: return CORE_INVALID_PLAN
+		g[at]=count+1
+	else:
+		if count==0: return CORE_INVALID_PLAN
+		g[at]=count-1
+	return core_demand_proof(edit g:, edit t:, edit w:, id:, add:)
+
+fn core_demand_neighbour(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], port: u64, edit fault: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let s=core_demand_touch(edit g:, edit t:, edit w:, id: (port-1)>>1)
+	if s!=0:
+		fault[0]=s
+		return 0
+	return core_demand_edge(g:, port:, edit fault:)
+
+fn core_demand_link(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], reader, index, input: u64) -> u32:
+	facets no_gc, fuel
+	if input>=g[CORE_DG_N]: return CORE_OUT_OF_BOUNDS
+	let head=g[core_demand_at(id: input)+CORE_DC_HEAD]
+	var s=core_demand_touch(edit g:, edit t:, edit w:, id: reader)
+	if s!=0: return s
+	if index>1: return CORE_INVALID_PLAN
+	let port=core_demand_port(reader:, index:)
+	let at=core_demand_at(id: reader)+CORE_DC_EDGE+as_u32(index)*3
+	g[at]=input+1
+	g[at+1]=0
+	g[at+2]=head
+	var fault: FixedArray[u32, 1]=fixed_new()
+	if head!=0:
+		let old=core_demand_neighbour(edit g:, edit t:, edit w:, port: head, edit fault: fault.as_mut_slice())
+		if old==0: return fault[0]
+		g[old+1]=port
+	s=core_demand_touch(edit g:, edit t:, edit w:, id: input)
+	if s!=0: return s
+	g[core_demand_at(id: input)+CORE_DC_HEAD]=port
+	if g[core_demand_at(id: reader)+CORE_DC_PROVEN]!=0 and index==0: return core_demand_proof(edit g:, edit t:, edit w:, id: input, add: true)
+	return CORE_OK
+
+// Unlink the edge at a port. The input is written to out[0].
+fn core_demand_unlink(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], reader, index: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var fault: FixedArray[u32, 1]=fixed_new()
+	let port=core_demand_port(reader:, index:)
+	let e=core_demand_edge(g:, port:, edit fault: fault.as_mut_slice())
+	if e==0: return fault[0]
+	let input=g[e]-1
+	let prev=g[e+1]
+	let next=g[e+2]
+	var s: u32=0
+	if prev!=0:
+		let p=core_demand_neighbour(edit g:, edit t:, edit w:, port: prev, edit fault: fault.as_mut_slice())
+		if p==0: return fault[0]
+		g[p+2]=next
+	else:
+		s=core_demand_touch(edit g:, edit t:, edit w:, id: input)
+		if s!=0: return s
+		g[core_demand_at(id: input)+CORE_DC_HEAD]=next
+	if next!=0:
+		let q=core_demand_neighbour(edit g:, edit t:, edit w:, port: next, edit fault: fault.as_mut_slice())
+		if q==0: return fault[0]
+		g[q+1]=prev
+	s=core_demand_touch(edit g:, edit t:, edit w:, id: reader)
+	if s!=0: return s
+	let at=core_demand_at(id: reader)+CORE_DC_EDGE+as_u32(index)*3
+	g[at]=0
+	g[at+1]=0
+	g[at+2]=0
+	if g[core_demand_at(id: reader)+CORE_DC_PROVEN]!=0 and index==0:
+		s=core_demand_proof(edit g:, edit t:, edit w:, id: input, add: false)
+		if s!=0: return s
+	core_demand_bump(edit g:, counter: CORE_DG_RETIRED)
+	res[0]=input
+	return CORE_OK
+
+// Retire a cell nothing reads or roots, and each input it leaves unused.
+fn core_demand_retire(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	let cap=g[CORE_DG_CAP]
+	let base=core_demand_work(cap:)
+	let limit=as_u64(cap)*3+2
+	var n: u64=1
+	w[base]=id
+	var res: FixedArray[u64, 1]=fixed_new()
+	while n>0:
+		n=n-1
+		let cell=w[base+as_u32(n)]
+		if cell>=g[CORE_DG_N]: return CORE_OUT_OF_BOUNDS
+		let row=core_demand_at(id: cell)
+		if g[row+CORE_DC_OP]!=0 and core_demand_unused(g:, row:):
+			let in0=g[row+CORE_DC_EDGE]
+			let in1=g[row+CORE_DC_EDGE+3]
+			var s=core_demand_touch(edit g:, edit t:, edit w:, id: cell)
+			if s!=0: return s
+			for k in 0..<11:
+				g[row+CORE_DC_MEMO+k]=0
+			for index in 0..<2:
+				var present=in0!=0
+				if index==1: present=in1!=0
+				if present:
+					s=core_demand_unlink(edit g:, edit t:, edit w:, reader: cell, index: as_u64(index), edit res: res.as_mut_slice())
+					if s!=0: return s
+					if n>=limit: return CORE_ALLOCATION_REFUSED
+					w[base+as_u32(n)]=res[0]
+					n=n+1
+	return CORE_OK
+
+// Test and seed access to an edge: link or unlink a port directly.
+@export_abi
+pub fn core_demand_wire(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], reader, index, input: u64, link: bool) -> u32:
+	facets no_gc, fuel
+	if not core_demand_ok(g:, t:, w:): return CORE_INVALID_PLAN
+	if link: return core_demand_link(edit g:, edit t:, edit w:, reader:, index:, input:)
+	if reader>=g[CORE_DG_N]: return CORE_OUT_OF_BOUNDS
+	if index>1: return CORE_INVALID_PLAN
+	var res: FixedArray[u64, 1]=fixed_new()
+	return core_demand_unlink(edit g:, edit t:, edit w:, reader:, index:, edit res: res.as_mut_slice())
+
+// Readers of a cell's state for the session's accessors. `what` selects:
+// 0 committed sample (tag, value, changed_at), 1 body count, 2 root count
+// of out kind `arg`, 3 direct reads (two id+1), 4 source (tag, value),
+// 5 operator and operands, 6 whether it has an output, 7 counters.
+@export_abi
+pub fn core_demand_read(g, t, w: Slice[u64], id: u64, what, arg: u32, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not core_demand_ok(g:, t:, w:) or res.len<7: return CORE_INVALID_PLAN
+	if what==7:
+		for k in 0..<7:
+			res[k]=g[CORE_DG_BODIES+k]
+		return CORE_OK
+	if id>=g[CORE_DG_N]: return CORE_OUT_OF_BOUNDS
+	let row=core_demand_at(id:)
+	if what==0:
+		res[0]=g[row+CORE_DC_MEMO]
+		res[1]=g[row+CORE_DC_MEMO+1]
+		res[2]=g[row+CORE_DC_MEMO+2]
+	if what==1: res[0]=g[row+CORE_DC_BODY_COUNT]
+	if what==2:
+		if arg>4: return CORE_INVALID_PLAN
+		res[0]=core_demand_roots(g:, t:, w:, row:, kind: as_u64(arg))
+	if what==3:
+		res[0]=0
+		res[1]=0
+		if g[row+CORE_DC_MEMO]!=0:
+			res[0]=g[row+CORE_DC_READ]
+			res[1]=g[row+CORE_DC_READ+4]
+	if what==4:
+		res[0]=g[row+CORE_DC_SRC_TAG]
+		res[1]=g[row+CORE_DC_SRC_VAL]
+	if what==5:
+		res[0]=g[row+CORE_DC_OP]
+		res[1]=g[row+CORE_DC_A]
+		res[2]=g[row+CORE_DC_B]
+		res[3]=g[row+CORE_DC_C]
+	if what==6: res[0]=g[row+CORE_DC_OUTPUT]
+	if what>7: return CORE_INVALID_PLAN
+	return CORE_OK
+
+// A root count. Action and IntoView roots last one scope of this turn and
+// are counted on its candidate; the others are cell state.
+fn core_demand_roots(g, t, w: Slice[u64], row: u32, kind: u64) -> u64:
+	facets no_gc
+	if kind==CORE_ROOT_ACTION or kind==CORE_ROOT_INTO_VIEW:
+		if g[row+CORE_DC_CAND_INDEX]==0 or g[row+CORE_DC_CAND_STAMP]!=t[CORE_DT_STAMP]: return 0
+		let i=g[row+CORE_DC_CAND_INDEX]-1
+		let port=as_u32(kind/CORE_ROOT_INTO_VIEW)
+		return w[core_demand_cand(cap: g[CORE_DG_CAP])+as_u32(i)*CORE_CAND_WORDS+CORE_CAND_SCOPED+port]
+	return g[row+CORE_DC_ROOTS+as_u32(kind)]
+
+// The whole row, for a probe that compares states word for word.
+@export_abi
+pub fn core_demand_row(g: Slice[u64], id: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if g.len<CORE_DEMAND_HEAD or id>=g[CORE_DG_N] or res.len<CORE_DEMAND_ROW: return CORE_OUT_OF_BOUNDS
+	if as_u64(g.len)<core_demand_graph_words(cap: g[CORE_DG_N]): return CORE_OUT_OF_BOUNDS
+	let row=core_demand_at(id:)
+	for k in 0..<CORE_DEMAND_ROW:
+		res[k]=g[row+k]
+	return CORE_OK

@@ -1,0 +1,23 @@
+from "cargo_metadata.lsrk" import AtCargoRange
+from "cargo_dependency.lsrk" import AtCargoDependency, at_cargo_dependency_new, at_cargo_dependency_append, at_cargo_dependency_find
+
+@export_abi
+pub fn test_at_dependency_alias() -> bool:
+	facets fuel
+	var rows: Arena[AtCargoDependency]=arena_new(0)
+	let kinds=AtCargoRange(first: 3, count: 1)
+	let a=at_cargo_dependency_new(name: 3, pkg: 7, dep_kinds: kinds)
+	let b=at_cargo_dependency_new(name: 4294967294, pkg: 7, dep_kinds: kinds)
+	let c=at_cargo_dependency_new(name: 4294967294, pkg: 4294967294, dep_kinds: AtCargoRange(first: 4, count: 0))
+	if at_cargo_dependency_append(edit rows:, row: a, kinds: 3): return false
+	if not at_cargo_dependency_append(edit rows:, row: a, kinds: 4): return false
+	if not at_cargo_dependency_append(edit rows:, row: b, kinds: 4): return false
+	if not at_cargo_dependency_append(edit rows:, row: c, kinds: 4): return false
+	if not at_cargo_dependency_append(edit rows:, row: b, kinds: 4): return false
+	if rows.len!=4 or rows.at(1).name!=4294967294 or rows.at(1).pkg!=7 or rows.at(2).dep_kinds.count!=0: return false
+	let deps=AtCargoRange(first: 1, count: 3)
+	if at_cargo_dependency_find(rows:, deps:, name: 4294967294, pkg: 7)!=1: return false
+	if at_cargo_dependency_find(rows:, deps:, name: 4294967294, pkg: 4294967294)!=2: return false
+	if at_cargo_dependency_find(rows:, deps:, name: 3, pkg: 7)!=4294967295: return false
+	if at_cargo_dependency_find(rows:, deps:, name: 4294967294, pkg: 9)!=4294967295: return false
+	return at_cargo_dependency_find(rows:, deps: AtCargoRange(first: 1, count: 4), name: 4294967294, pkg: 7)==4294967295

@@ -13,7 +13,7 @@ if production:
 assert names,file
 parts=list(dict.fromkeys(p for name in names for p in modules[name].split()))
 if production:
-    parts[parts.index('oracle/linked')]='authority'
+    parts[parts.index('linked')]='authority'
     parts.append('oracle/production_test')
 if 'page' in names:
     parts.append('oracle/refusal')

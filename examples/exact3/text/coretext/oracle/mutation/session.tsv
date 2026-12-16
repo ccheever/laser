@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-session.lsrk	26	1	true	false	refused	2	return true
-session.lsrk	41	1	i>=keys.len	true	refused	2	if i>=keys.len: return 0xffffffff
-session.lsrk	43	1	r.a!=a or r.b!=b or r.c!=c	true	refused	3	if r.a!=a or r.b!=b or r.c!=c: return 0xffffffff
-session.lsrk	44	1	scalar and (r.count<4 or data.at(r.first)>(r.count-4)/5)	false	refused	2	if scalar and (r.count<4 or data.at(r.first)>(r.count-4)/5): return 0xffffffff
-session.lsrk	47	1	scalar	true	refused	2	if scalar:
-session.lsrk	55	1	true	false	refused	2	if event==0: return true
-session.lsrk	60	1	==	!=	refused	2	else if action==2:
-session.lsrk	66	1	false	true	refused	2	else: return false
-session.lsrk	91	1	not names.push(r)	false	refused	3	if not names.push(r):
-session.lsrk	95	1	j>lo	false	refused	2	while j>lo:
-session.lsrk	110	1	!=	==	refused	2	if text.len>4096 or rows.len%8!=0 or raw.len%5!=0: return false
-session.lsrk	110	1	>	>=	refused	2	if text.len>4096 or rows.len%8!=0 or raw.len%5!=0: return false
-session.lsrk	110	1	or	and	refused	3	if text.len>4096 or rows.len%8!=0 or raw.len%5!=0: return false
-session.lsrk	123	1	or	and	refused	2	if octets.len-w.text!=text.len or glyphs.len-w.glyph!=raw.len/5 or runs.len-w.first!=w.count or not windows.push(w):
-session.lsrk	124	1	>	>=	refused	2	while octets.len>w.text: octets.pop()
-session.lsrk	126	1	runs.len>w.first	false	refused	3	while runs.len>w.first: runs.pop()
-session.lsrk	130	1	true	false	refused	2	return true
-session.lsrk	138	1	!=	==	refused	2	if sub==1 and rtl!=0: break
-session.lsrk	142	1	w.lang!=lang or w.features!=features	false	refused	2	if w.lang!=lang or w.features!=features: continue
-session.lsrk	142	1	!=	==	refused	2	if w.lang!=lang or w.features!=features: continue
-session.lsrk	147	1	or	and	refused	2	if r.available==0 or r.font!=font or r.size!=size: continue
-session.lsrk	147	1	!=	==	refused	2	if r.available==0 or r.font!=font or r.size!=size: continue
-session.lsrk	153	1	r.clean==0 or needle.len>=n	false	refused	2	if r.clean==0 or needle.len>=n: continue
-session.lsrk	156	1	>	>=	refused	2	if a>n-needle.len: continue
-session.lsrk	182	1	true	false	refused	3	return true
-session.lsrk	189	1	>=	>	refused	2	if info[0]>=w.count: return false
-session.lsrk	195	1	false	true	refused	2	if r.end-r.start>text.len or r.count>triples.len/3: return false
-session.lsrk	209	1	g.cluster<info[2] or g.cluster-info[2]>0xffffffff-target	true	refused	2	if g.cluster<info[2] or g.cluster-info[2]>0xffffffff-target: return false
-session.lsrk	209	1	<	<=	refused	2	if g.cluster<info[2] or g.cluster-info[2]>0xffffffff-target: return false
-session.lsrk	226	1	==	!=	refused	2	if r.a<a or (r.a==a and (r.b<b or (r.b==b and r.c<c))):
-session.lsrk	226	1	or	and	refused	2	if r.a<a or (r.a==a and (r.b<b or (r.b==b and r.c<c))):
-session.lsrk	226	1	r.a<a or (r.a==a and (r.b<b or (r.b==b and r.c<c)))	true	refused	2	if r.a<a or (r.a==a and (r.b<b or (r.b==b and r.c<c))):
-session.lsrk	240	1	==	!=	refused	3	if old.a==a and old.b==b and old.c==c:
-session.lsrk	248	1	room<words.len	false	refused	2	if room<words.len: room=words.len
-session.lsrk	250	1	<	<=	refused	0	for j in 0..<room:
-session.lsrk	251	1	not data.push(0)	false	refused	3	if not data.push(0):
-session.lsrk	253	1	false	true	refused	3	return false
-session.lsrk	257	1	data.len>mark	false	refused	3	while data.len>mark: data.pop()
-session.lsrk	266	1	true	false	refused	2	return true
-session.lsrk	275	1	<	<=	refused	1	for i in drop.glyph..<glyphs.len:
+session.lsrk	28	1	true	false	refused	24	return true
+session.lsrk	39	1	true	false	refused	13	return true
+session.lsrk	46	1	as_u32(resolutions.at(i)>>32)==plan	true	refused	15	if as_u32(resolutions.at(i)>>32)==plan:
+session.lsrk	48	1	true	false	refused	15	return true
+session.lsrk	64	1	>=	>	refused	16	if scalar and keys.len>=2048:
+session.lsrk	64	1	scalar and keys.len>=2048	true	refused	16	if scalar and keys.len>=2048:
+session.lsrk	75	1	i>=keys.len	true	refused	10	if i>=keys.len: return 0xffffffff
+session.lsrk	79	1	<	<=	refused	18	if dst.len<r.count: return r.count
+session.lsrk	89	1	event==0	false	refused	14	if event==0: return true
+session.lsrk	89	1	true	false	refused	14	if event==0: return true
+session.lsrk	93	1	slot!=keys.len+1	true	refused	15	if slot!=keys.len+1: return false
+session.lsrk	93	1	!=	==	refused	14	if slot!=keys.len+1: return false
+session.lsrk	97	1	slot!=1	true	refused	10	if slot!=1: return false
+session.lsrk	97	1	!=	==	refused	23	if slot!=1: return false
+session.lsrk	115	1	and	or	refused	7	if j==r.count or (j<name.len and letters.at(r.first+j)<name[j]):
+session.lsrk	143	1	rows.len==0	false	refused	13	if rows.len==0: return true
+session.lsrk	143	1	rows.len==0	true	refused	19	if rows.len==0: return true
+session.lsrk	153	1	not glyphs.push(CtGlyph(id: g[0],advance: g[1],x: g[2],y: g[3],cluster: g[4]))	true	refused	14	if not glyphs.push(CtGlyph(id: g[0],advance: g[1],x: g[2],y: g[3],cluster: g[4])): break
+session.lsrk	157	1	or	and	refused	9	if octets.len-w.text!=text.len or glyphs.len-w.glyph!=raw.len/5 or runs.len-w.first!=w.count or not windows.push(w):
+session.lsrk	157	1	!=	==	refused	19	if octets.len-w.text!=text.len or glyphs.len-w.glyph!=raw.len/5 or runs.len-w.first!=w.count or not windows.push(w):
+session.lsrk	158	1	octets.len>w.text	false	refused	15	while octets.len>w.text: octets.pop()
+session.lsrk	160	1	runs.len>w.first	false	refused	13	while runs.len>w.first: runs.pop()
+session.lsrk	187	1	==	!=	refused	16	if r.clean==0 or needle.len>=n: continue
+session.lsrk	189	1	not	(removed)	refused	13	while a<=n-needle.len and not ct_bytes_match(octets:,pos: w.text+r.start+a,needle:): a=a+1
+session.lsrk	190	1	a>n-needle.len	false	refused	7	if a>n-needle.len: continue
+session.lsrk	196	1	<	<=	refused	12	while lo<hi and glyphs.at(p+lo).cluster<a: lo=lo+1
+session.lsrk	196	1	lo<hi and glyphs.at(p+lo).cluster<a	false	refused	14	while lo<hi and glyphs.at(p+lo).cluster<a: lo=lo+1
+session.lsrk	199	1	lo==hi	true	refused	16	if lo==hi: continue
+session.lsrk	221	1	or	and	refused	16	if info.len<10 or info[1]>=windows.len: return false
+session.lsrk	227	1	or	and	refused	14	if lo>hi or hi>r.count or hi-lo>dst.len/5: return false
+session.lsrk	229	1	>	>=	refused	15	if r.end-r.start>text.len or r.count>triples.len/3: return false
+session.lsrk	272	1	i<keys.len	false	refused	27	if i<keys.len:
+session.lsrk	274	1	old.a==a and old.b==b and old.c==c	true	refused	12	if old.a==a and old.b==b and old.c==c:
+session.lsrk	282	1	<	<=	SURVIVED	14	if room<words.len: room=words.len
+session.lsrk	283	1	false	true	refused	15	if room>0xffffffff-mark: return false
+session.lsrk	286	1	data.len>mark	false	refused	11	while data.len>mark: data.pop()
+session.lsrk	289	1	not	(removed)	refused	16	if not exists:
+session.lsrk	289	1	not exists	false	refused	29	if not exists:
+session.lsrk	290	1	not	(removed)	refused	9	if not keys.push(row):
+session.lsrk	324	1	true	false	refused	14	return true

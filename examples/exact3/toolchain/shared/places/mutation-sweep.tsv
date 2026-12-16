@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/places/xtc_places.lsrk	19	1	n==0 and p!=0	false	refused	1	if n==0 and p!=0: return false
+shared/places/xtc_places.lsrk	20	1	!=	==	refused	1	if n>0 and ends[n-1]!=p: return false
+shared/places/xtc_places.lsrk	40	1	<=	<	refused	1	requires row.count<=ends.len and span.len==2
+shared/places/xtc_places.lsrk	43	1	>	>=	refused	1	if index>=as_u64(row.count) or row.count>seen.len/3: return place
+shared/places/xtc_places.lsrk	47	1	start>ends[i] or ends[i]>row.used or seen[i*3]>1	true	refused	1	if start>ends[i] or ends[i]>row.used or seen[i*3]>1: return place
+shared/places/xtc_places.lsrk	47	1	start>ends[i] or ends[i]>row.used or seen[i*3]>1	false	refused	1	if start>ends[i] or ends[i]>row.used or seen[i*3]>1: return place

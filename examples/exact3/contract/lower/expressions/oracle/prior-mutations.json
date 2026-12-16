@@ -1,0 +1,132 @@
+{
+  "commit": "e879b9dfc",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "files": {
+    "commands.lsrk": "db13e65cc726a862ca467f1271354c44f980b7e187055b3c41fd8da56babee05",
+    "shape_types.lsrk": "b04d8f275f177c2386e7dafa380d368a4de7ee59cd84172784de6fcd6e930e3a",
+    "tagged_enums.lsrk": "0714c6bae440a82823cb37ef1d2149f26f28ebf43ecf8451b8f15bc5d5f109f8",
+    "stmts.lsrk": "102172fb6297ee471deb8d50e5a42dc5ecda864879d7bf0ad33ada22e651e3d4",
+    "static_data.lsrk": "549fac6d459b6bb85e42bc8072fe6f1dfe3a6fe675aa0f9c697cbbe1bbacfe82",
+    "expr.lsrk": "f18dd86190b59133a1ac6d63bde8d23fae9c69ac394c3e22b337dc80961d819d",
+    "asserts.lsrk": "ae9b34c1501c6b3ad8fa89af9fa0d592694f430e3087b5663cb1f10f9a8d8600",
+    "callbacks.lsrk": "a5eefd73b587bca26b1410eae29c745e9a1fc49d39826729ca4e654e3d33407f",
+    "templates.lsrk": "f3ebf753d7e1212dfe955c4e133f42e76b0666f1e70d8cf663332cceea234d00",
+    "limits.lsrk": "9bc24319260a385c056bd26e45b2f3bf9c11e79c6ba03be8bddd946cb8c49375",
+    "callback_scope.lsrk": "4ba6ddc1b5b628a5f7b00112ee9535db47f537ac937097793ce81678640ae9f2",
+    "oracle/replay.lsrk": "ba41326c253238cdcb47a385419f88b861d539cd49087c1d089a6bb884371d67",
+    "oracle/vectors.tsv": "bcfb9565865f1c6b11f4a1264758de0592c0c01c5cc97665c496a0f1e73f9b33",
+    "repro/checked_scope.lsrk": "39c9b3f77a510b4d46b0625121a417312571c257d98ae82f7adc764518561e83"
+  },
+  "results": {
+    "commands.lsrk": {
+      "sampled": 4,
+      "refused": 4,
+      "command": "kmutate commands.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../commands.lsrk.tsv"
+    },
+    "shape_types.lsrk": {
+      "sampled": 4,
+      "refused": 4,
+      "command": "kmutate shape_types.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../shape_types.lsrk.tsv"
+    },
+    "tagged_enums.lsrk": {
+      "sampled": 4,
+      "refused": 4,
+      "command": "kmutate tagged_enums.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../tagged_enums.lsrk.tsv"
+    },
+    "stmts.lsrk": {
+      "sampled": 4,
+      "refused": 4,
+      "command": "kmutate stmts.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../stmts.lsrk.tsv"
+    },
+    "static_data.lsrk": {
+      "sampled": 4,
+      "refused": 4,
+      "command": "kmutate static_data.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../static_data.lsrk.tsv"
+    },
+    "expr.lsrk": {
+      "sampled": 4,
+      "refused": 4,
+      "command": "kmutate expr.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../expr.lsrk.tsv"
+    },
+    "asserts.lsrk": {
+      "sampled": 4,
+      "refused": 4,
+      "command": "kmutate asserts.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../asserts.lsrk.tsv"
+    },
+    "callbacks.lsrk": {
+      "sampled": 4,
+      "refused": 4,
+      "command": "kmutate callbacks.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../callbacks.lsrk.tsv"
+    },
+    "templates.lsrk": {
+      "sampled": 4,
+      "refused": 4,
+      "command": "kmutate templates.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../templates.lsrk.tsv"
+    },
+    "limits.lsrk": {
+      "sampled": 4,
+      "refused": 4,
+      "command": "kmutate limits.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../limits.lsrk.tsv"
+    },
+    "callback_scope.lsrk": {
+      "sampled": 4,
+      "refused": 4,
+      "command": "kmutate callback_scope.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../callback_scope.lsrk.tsv"
+    },
+    "stmts.lsrk_default": {
+      "sampled": 40,
+      "refused": 40,
+      "command": "kmutate stmts.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head stmts.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 2 --out ../statements.tsv"
+    },
+    "tagged_enums.lsrk_default": {
+      "sampled": 40,
+      "refused": 38,
+      "command": "kmutate tagged_enums.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head tagged_enums.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../tagged.tsv"
+    },
+    "asserts.lsrk_default": {
+      "sampled": 40,
+      "refused": 40,
+      "command": "kmutate asserts.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head asserts.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../assertions.tsv"
+    },
+    "static_data.lsrk_default": {
+      "sampled": 40,
+      "refused": 40,
+      "command": "kmutate static_data.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head static_data.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../static.tsv"
+    },
+    "shape_types.lsrk_default": {
+      "sampled": 40,
+      "refused": 39,
+      "command": "kmutate shape_types.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head shape_types.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../shapes.tsv"
+    },
+    "expr.lsrk_default": {
+      "sampled": 40,
+      "refused": 40,
+      "command": "kmutate expr.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head expr.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../expr.tsv"
+    },
+    "callbacks.lsrk_default": {
+      "sampled": 40,
+      "refused": 40,
+      "command": "kmutate callbacks.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head callbacks.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../callbacks.tsv"
+    },
+    "commands.lsrk_default": {
+      "sampled": 40,
+      "refused": 40,
+      "command": "kmutate commands.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../commands.tsv"
+    },
+    "templates.lsrk_default": {
+      "sampled": 40,
+      "refused": 40,
+      "command": "kmutate templates.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head templates.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../templates.tsv"
+    },
+    "limits.lsrk_default": {
+      "sampled": 40,
+      "refused": 36,
+      "command": "kmutate limits.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head limits.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../limits.tsv"
+    },
+    "callback_scope.lsrk_default": {
+      "sampled": 40,
+      "refused": 40,
+      "command": "kmutate callback_scope.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../callback_scope.tsv"
+    }
+  }
+}

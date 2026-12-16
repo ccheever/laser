@@ -50,4 +50,17 @@ fn core_protocol_outcomes(data: Slice[u8]) -> bool:
 				records.pop()
 			let blank=CoreTurnRecord(revision: CoreRevision(value: 0), has_completion: false, completion: core_empty_capability(), refused: false, refusal: CoreRefusalCause(fault: core_allocation_refused()))
 			if core_turn_finish(edit r:, edit records:, outcome: blank, finalized: 0)!=12: return false
-	return pos==data.len
+	return pos==data.len and core_protocol_forget_all()
+
+// Forgetting every completed record when none is reserved past them, with
+// keep at the end: nothing moves and the log empties.
+fn core_protocol_forget_all() -> bool:
+	facets no_gc, fuel
+	var records: Arena[CoreTurnRecord]=arena_new(0)
+	let limits=core_limits_default()
+	var r=core_reserve_new()
+	for i in 0..<2:
+		if core_turn_reserve(edit r:, edit records:, limits:)!=0: return false
+		if core_turn_finish(edit r:, edit records:, outcome: records.at(i), finalized: 0)!=0: return false
+	if r.completed!=2 or records.len!=2: return false
+	return core_turn_forget(edit r:, edit records:, requested: 2, keep: 2)==2 and records.len==0 and r.completed==0

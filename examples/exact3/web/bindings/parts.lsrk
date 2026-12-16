@@ -1,0 +1,48 @@
+from "types.lsrk" import WebStyleParts
+
+// Name/value fragments, routed-link ink and the first disagreement
+// between pattern-length modes all use the same borrowed output.
+@export_abi
+pub fn web_bindings_style_text(op: u32, value, name, other: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if op==0: return web_bindings_quoted(s: value, edit dst:)
+	var n: u32=0
+	if op==1:
+		if not web_sanitize_append(s: b"((v)=>{if(v==='inherit')return '", edit dst:, edit n:): return -1
+		if not web_sanitize_append(s: name, edit dst:, edit n:): return -1
+		if not web_sanitize_append(s: b"';if(v==='LinkText')return ", edit dst:, edit n:): return -1
+		let size=web_bindings_quoted(s: other, edit dst: dst.tail_mut(n))
+		if size<0: return size
+		n+=as_u32(size)
+		if not web_sanitize_append(s: b";throw Error('A live routed link tint needs LinkText or inherit')})(", edit dst:, edit n:): return -1
+		if not web_sanitize_append(s: value, edit dst:, edit n:): return -1
+		if not web_sanitize_append(s: b")", edit dst:, edit n:): return -1
+	else if op==2:
+		if not web_sanitize_append(s: name, edit dst:, edit n:): return -1
+		if not web_sanitize_append(s: b":", edit dst:, edit n:): return -1
+		if not web_sanitize_append(s: value, edit dst:, edit n:): return -1
+	else if op==3:
+		if base_compare(a: value, b: other)==0: return 0
+		if not web_sanitize_append(s: b"SVG pattern ", edit dst:, edit n:): return -1
+		if not web_sanitize_append(s: name, edit dst:, edit n:): return -1
+		if not web_sanitize_append(s: b" needs the same tile length in each theme mode or an explicit state binding", edit dst:, edit n:): return -1
+	else: return -2
+	return as_i64(n)
+
+// A single lowered CSS expression supplies handle one. Each emitted bit
+// describes a write for the census owner, in source order. The caller
+// applies these writes once and supplies its own binding and style ids.
+@export_abi
+pub fn web_bindings_style_parts(flags: u32, css: Slice[u8]) -> u32:
+	facets fuel
+	let literal=(web_bindings_css(s: css)&1)!=0
+	var parts=WebStyleParts(constant_css: 0, dynamic_css: 0, stops: 0)
+	if literal: parts.constant_css=1
+	else: parts.dynamic_css=1
+	var writes=parts.constant_css+parts.dynamic_css*2
+	if (flags&1)!=0: writes+=4
+	if (flags&6)==6:
+		writes+=8
+		if not literal: writes+=16
+	if literal and (flags&8)!=0 and (flags&48)!=0: writes+=32
+	return writes

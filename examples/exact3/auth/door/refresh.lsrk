@@ -1,3 +1,4 @@
+from "types.lsrk" import AdId, AdRefresh
 // One atomic byte belongs to all clones of a work item. The host applies
 // these transitions with sequentially consistent read-modify-write.
 const AD_FRESH: u8=0
@@ -88,8 +89,7 @@ pub fn ad_issue(edit flight: Slice[u64], hi, lo, revision, turn: u64, wrap: bool
 	flight[5]=turn
 	return flight[0]
 
-@export_abi
-pub fn ad_claim(edit flight: Slice[u64], ticket, done: Slice[u64]) -> bool:
+fn ad_claim(edit flight: Slice[u64], ticket, done: Slice[u64]) -> bool:
 	if flight.len!=6 or ticket.len!=5 or done.len!=5: return false
 	if flight[1]!=1 or ticket[0]!=flight[0]: return false
 	for i in 0..<5:
@@ -191,3 +191,27 @@ pub fn ad_detach(edit flight: Slice[u64], alive, retiring: bool) -> u32:
 	if not ad_finish(edit flight:): return 32
 	if retiring: return 31
 	return 1
+
+// A ticket is a detached copy of the outstanding flight. New issues
+// never consult the controller again to assemble it on the Rust side.
+@export_abi
+pub fn ad_refresh_ticket(flight: Slice[u64]) -> AdRefresh:
+	requires flight.len==6
+	return AdRefresh(door: AdId(hi: flight[2], lo: flight[3]), attempt: flight[0], revision: flight[4], turn: flight[5])
+
+fn ad_ticket_words(ticket: AdRefresh, edit words: Slice[u64]) -> unit:
+	requires words.len==5
+	words[0]=ticket.attempt
+	words[1]=ticket.door.hi
+	words[2]=ticket.door.lo
+	words[3]=ticket.revision
+	words[4]=ticket.turn
+	return
+
+@export_abi
+pub fn ad_receive(edit flight: Slice[u64], ticket, done: AdRefresh) -> bool:
+	var sent: FixedArray[u64, 5]=fixed_new()
+	var got: FixedArray[u64, 5]=fixed_new()
+	ad_ticket_words(ticket:, edit words: sent.as_mut_slice())
+	ad_ticket_words(ticket: done, edit words: got.as_mut_slice())
+	return ad_claim(edit flight:, ticket: sent.as_slice(), done: got.as_slice())

@@ -1,0 +1,89 @@
+from "shape_spans.lsrk" import P3ShapeSpan, p3_shape_span, p3_shape_append, p3_shape_find, p3_shape_reset
+
+fn span(kind, ordinal, start: u32) -> P3ShapeSpan:
+	return p3_shape_span(kind:, ordinal:, start:, length: 8)
+
+pub fn test_shape_tables() -> bool:
+	facets fuel
+	var rows: Arena[P3ShapeSpan]=arena_new(0)
+	if p3_shape_find(rows:, hulls: 0, kind: 2, ordinal: 0)!=0: return false
+	for i in 0..<4:
+		if not p3_shape_append(edit rows:, row: span(kind: 1+i/2, ordinal: i%2, start: 3+8*i), total: 35): return false
+	for i in 0..<4:
+		let slot=p3_shape_find(rows:, hulls: 2, kind: 1+i/2, ordinal: as_u64(i%2))
+		if slot!=i: return false
+		let row=rows.at(slot)
+		if row.start!=3+8*i or row.length!=8: return false
+	if p3_shape_find(rows:, hulls: 2, kind: 1, ordinal: 2)!=4: return false
+	if p3_shape_find(rows:, hulls: 2, kind: 2, ordinal: 2)!=4: return false
+	if p3_shape_find(rows:, hulls: 2, kind: 3, ordinal: 0)!=4: return false
+	if p3_shape_find(rows:, hulls: 2, kind: 2, ordinal: 4294967297)!=4: return false
+	if p3_shape_find(rows:, hulls: 2, kind: 1, ordinal: 4)!=4: return false
+	if p3_shape_find(rows:, hulls: 1, kind: 2, ordinal: 1)!=4: return false
+	if p3_shape_reset(edit rows:)!=4 or rows.len!=0: return false
+	return p3_shape_append(edit rows:, row: span(kind: 2, ordinal: 0, start: 3), total: 11)
+
+pub fn test_shape_refusals() -> bool:
+	facets fuel
+	var rows: Arena[P3ShapeSpan]=arena_new(0)
+	var tiny: Arena[P3ShapeSpan]=arena_new(1)
+	let a=span(kind: 1, ordinal: 0, start: 3)
+	if p3_shape_append(edit rows: tiny, row: a, total: 11): return false
+	if p3_shape_append(edit rows:, row: a, total: 10): return false
+	if p3_shape_append(edit rows:, row: a, total: 2): return false
+	if p3_shape_append(edit rows:, row: span(kind: 1, ordinal: 1, start: 3), total: 11): return false
+	if p3_shape_append(edit rows:, row: span(kind: 1, ordinal: 0, start: 2), total: 11): return false
+	var empty=a
+	empty.length=0
+	if p3_shape_append(edit rows:, row: empty, total: 11): return false
+	if not p3_shape_append(edit rows:, row: a, total: 11): return false
+	if p3_shape_append(edit rows:, row: span(kind: 2, ordinal: 0, start: 12), total: 20): return false
+	if p3_shape_append(edit rows:, row: span(kind: 1, ordinal: 0, start: 11), total: 19): return false
+	if p3_shape_append(edit rows:, row: span(kind: 2, ordinal: 1, start: 11), total: 19): return false
+	if not p3_shape_append(edit rows:, row: span(kind: 2, ordinal: 0, start: 11), total: 19): return false
+	if p3_shape_append(edit rows:, row: span(kind: 1, ordinal: 0, start: 19), total: 27): return false
+	return rows.len==2 and tiny.len==0
+
+pub fn test_shape_overflow() -> bool:
+	facets fuel
+	var rows: Arena[P3ShapeSpan]=arena_new(0)
+	var old=span(kind: 1, ordinal: 0, start: 0xfffffffe)
+	if not rows.push(old): return false
+	let item=span(kind: 1, ordinal: 1, start: 6)
+	if p3_shape_append(edit rows:, row: item, total: 14): return false
+	old.start=3
+	old.ordinal=0xffffffff
+	rows[0]=old
+	if p3_shape_append(edit rows:, row: span(kind: 1, ordinal: 0, start: 11), total: 19): return false
+	return rows.len==1
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_shape_tables(): return 1
+	if not test_shape_refusals(): return 2
+	if not test_shape_overflow(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_shape_kind(kind: u32) -> u32:
+	return span(kind:, ordinal: 0, start: 3).kind
+
+@export_abi
+pub fn p3_guard_shape_length(code: u32) -> u32:
+	return p3_shape_span(kind: 1, ordinal: 0, start: 3, length: 1-code).length
+
+@export_abi
+pub fn p3_guard_shape_append(kind: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3ShapeSpan]=arena_new(0)
+	var row=span(kind: 1, ordinal: 0, start: 3)
+	row.kind=kind
+	if p3_shape_append(edit rows:, row:, total: 11): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_shape_count(count: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3ShapeSpan]=arena_new(0)
+	return p3_shape_find(rows:, hulls: count, kind: 2, ordinal: 0)

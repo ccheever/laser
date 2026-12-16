@@ -9,7 +9,7 @@ def literal(s):
 
 unpack = Path('values_test.in').read_text().split('fn cli_test_value')[0].split('\n',1)[1]
 imports = dict(mcp='cli_mcp_progressive',manifest_value='cli_to_json, cli_manifest_hash',
-               web='cli_public_web',projection='cli_project')
+               web='cli_public_web, cli_web_manifest',projection='cli_project')
 dispatch = dict(
     mcp='cli_mcp_progressive(summary: mode==4, src:, data:, edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())',
     manifest_value='cli_to_json(kind: mode-4, src:, data:, edit used: used.as_mut_slice(), edit rows: rows.as_mut_slice(), edit buf: buf.as_mut_slice())',
@@ -37,8 +37,10 @@ fn cli_result(mode: u32, packed, data, expected: Slice[u8]) -> bool:
 	// Exactly enough, then each possible incomplete output record.
 	if @SHORT@!=count: return false
 	let num=nr/6
-	for index in 0..<num:
+	var index: u32=0
+	while index<num:
 		let room=index*6+5
+		index+=1
 		if @SHORT_ROWS@!=-1: return false
 	if nb>0:
 		if @SHORT_BYTES@!=-1: return false
@@ -51,7 +53,7 @@ hash_call = '''if mode==11:
 		let size=cli_manifest_hash(rows: src, buf: data, edit stack: stack.as_mut_slice(), edit order: order.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit body: buf.as_mut_slice(), edit dst: dst.as_mut_slice())
 		return size==64 and dst.as_slice().eq_at(0,expected)'''
 web = '''
-fn cli_selected(packed, data, tools, shapes: Slice[u8]) -> bool:
+fn cli_selected(packed, data, tools, shapes, expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var words: FixedArray[u32, 512]=fixed_new()
 	let n=cli_unpack_words(raw: packed, edit words: words.as_mut_slice())
@@ -60,7 +62,10 @@ fn cli_selected(packed, data, tools, shapes: Slice[u8]) -> bool:
 	var ids: FixedArray[u32, 96]=fixed_new()
 	var counts: FixedArray[u32, 2]=fixed_new()
 	let cap=n/6
-	for fault in 0..<4:
+	var next_fault: u32=0
+	while next_fault<4:
+		let fault=next_fault
+		next_fault+=1
 		var marks=cap
 		var queue_len=cap
 		var results=cap
@@ -76,17 +81,25 @@ fn cli_selected(packed, data, tools, shapes: Slice[u8]) -> bool:
 			return false
 	let count=cli_public_web(src: words.as_slice().take(n), data:, edit keep: keep.as_mut_slice().take_mut(cap), edit queue: queue.as_mut_slice().take_mut(cap), edit ids: ids.as_mut_slice().take_mut(cap), edit counts: counts.as_mut_slice())
 	if count!=as_i64(tools.len+shapes.len) or counts[0]!=tools.len or counts[1]!=shapes.len: return false
-	for i in 0..<tools.len:
+	var next_i: u32=0
+	while next_i<tools.len:
+		let i=next_i
+		next_i+=1
 		if ids[i]!=as_u32(tools[i]): return false
-	for i in 0..<shapes.len:
+	var next_i: u32=0
+	while next_i<shapes.len:
+		let i=next_i
+		next_i+=1
 		if ids[i+tools.len]!=as_u32(shapes[i]): return false
-	return true
+	return cli_public_tuple(src: words.as_slice().take(n), data:, expected:)
 '''
 tests = {}
 for module, symbols in imports.items():
     header = f'from "{module}.lsrk" import {symbols}\n'
-    if module!='web':
-        header += 'from "values.lsrk" import cli_canonical\n'
+    header += 'from "values.lsrk" import cli_canonical\n'
+    if module=='web':
+        header += 'from "manifest_value.lsrk" import cli_to_json\n'
+
     body = web if module=='web' else normal.replace('@CALL@',dispatch[module]).replace(
         '@HASH@',hash_call if module=='manifest_value' else 'if mode>11: return false')
     if module!='web':
@@ -111,8 +124,10 @@ for module, symbols in imports.items():
 		// Every identifier in these fixtures needs nonzero scratch,
 		// including an empty identifier whose initial put must fit.
 		let limit=size+1
-		for room in 0..<limit:
+		var room: u32=0
+		while room<limit:
 			if {short}!=-1: return false
+			room+=1
 		if size>0:
 			let room=size+1
 			if {short}!=-1: return false
@@ -125,9 +140,15 @@ for module, symbols in imports.items():
     guard='if mode==4:' if module=='mcp' else 'if n>=6:'
     guard_test=f'''{guard}
 		var invalid: FixedArray[u32, 512]=fixed_new()
-		for j in 0..<n:
+		var next_j: u32=0
+		while next_j<n:
+			let j=next_j
+			next_j+=1
 			invalid[j]=words[j]
-		for bad in 0..<3:
+		var next_bad: u32=0
+		while next_bad<3:
+			let bad=next_bad
+			next_bad+=1
 			var size=n
 			if bad==0: size={limit}
 			invalid[0]=7
@@ -136,14 +157,28 @@ for module, symbols in imports.items():
 			if bad==2: invalid[5]=size-1
 			if {header_call}!=-2: return false
 	'''
+    if module in ('web', 'projection'):
+        header += 'from "manifest_value.lsrk" import cli_item\n'
+        guard_test += f'''if n>=48:
+		var malformed: FixedArray[u32, 512]=fixed_new()
+		let size=cli_unpack_words(raw: packed, edit words: malformed.as_mut_slice())
+		let first=cli_item(src: malformed.as_slice().take(size), record_at: 0, index: 6)+6
+		if first<size:
+			malformed[first]=8
+			if {header_call.replace('invalid.', 'malformed.')}!=-2: return false
+	'''
     body=body.replace('let count=cli_',guard_test+'let count=cli_',1)
+    if module=='web':
+        body += Path('web_test.in').read_text()
     tests[module] = [header,unpack,body]
 for i,line in enumerate(Path('projections.tsv').read_text().splitlines()):
     mode, raw, data, expected, *extra = line.split('\t')
+    if mode=='10':
+        public_body=expected
     if mode=='web':
         module = 'web'
-        call = 'cli_selected(packed: {}, data: {}, tools: {}, shapes: {})'.format(
-            *(literal(v) for v in (raw,data,expected,extra[0])))
+        call = 'cli_selected(packed: {}, data: {}, tools: {}, shapes: {}, expected: {})'.format(
+            *(literal(v) for v in (raw,data,expected,extra[0],public_body)))
     else:
         if mode=='hash':
             mode='11'

@@ -1,0 +1,128 @@
+from "fields.lsrk" import BaseJsonStep
+from "json.lsrk" import base_quote, base_unquote, base_json
+from "pull.lsrk" import base_pull
+from "number.lsrk" import base_digits, base_display
+
+fn web_design_emit(edit buf: Slice[u8], edit p: i64, s: Slice[u8]) -> unit:
+	if p<0: return
+	let start=as_u32(p)
+	if s.len>buf.len-start:
+		p=-1
+		return
+	p=as_i64(web_design_write(edit dst: buf, pos: start, src: s))
+
+fn web_design_atom(edit buf: Slice[u8], edit p: i64, tag: u64, bits: u64, text: Slice[u8]) -> unit:
+	if p<0: return
+	var size: i64=-3
+	if tag==6:
+		size=base_quote(s: text, edit dst: buf.tail_mut(as_u32(p)))
+	if tag==9 or tag==10:
+		size=base_digits(bits:, is_signed: tag==10, edit dst: buf.tail_mut(as_u32(p)))
+	if tag==11:
+		if (bits&0x7ff0000000000000)!=0x7ff0000000000000:
+			size=base_display(bits:, single: false, json: true, edit dst: buf.tail_mut(as_u32(p)))
+	if size<0: p=size
+	else: p+=size
+
+// pairs of unsigned index and byte count. Numeric style keys become
+// strings before Value ordering. Dial tuples stay in source order.
+fn web_design_pairs(dials: bool, data: Slice[u8], rows: Slice[u64], edit buf: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%2!=0: return -3
+	var p: i64=0
+	var at: u32=0
+	if dials: web_design_emit(edit buf:, edit p:, s: b"[")
+	else: web_design_emit(edit buf:, edit p:, s: b"{")
+	for i in 0..<rows.len/2:
+		if rows[2*i+1]>as_u64(data.len-at): return -3
+		let n=as_u32(rows[2*i+1])
+		if i!=0: web_design_emit(edit buf:, edit p:, s: b",")
+		if dials: web_design_emit(edit buf:, edit p:, s: b"[")
+		else: web_design_emit(edit buf:, edit p:, s: b"\"")
+		web_design_atom(edit buf:, edit p:, tag: 9, bits: rows[2*i], text: b"")
+		if dials: web_design_emit(edit buf:, edit p:, s: b",")
+		else: web_design_emit(edit buf:, edit p:, s: b"\":")
+		web_design_atom(edit buf:, edit p:, tag: 6, bits: 0, text: data.tail(at).take(n))
+		if dials: web_design_emit(edit buf:, edit p:, s: b"]")
+		at+=n
+	if at!=data.len: return -3
+	if dials: web_design_emit(edit buf:, edit p:, s: b"]")
+	else: web_design_emit(edit buf:, edit p:, s: b"}")
+	return p
+
+// Borrow a typed preorder walk. Tags match base_pull. The payload
+// of a string is its byte count. Numeric payloads are exact bits.
+fn web_design_nodes(data: Slice[u8], rows: Slice[u64], edit buf: Slice[u8]) -> i64:
+	facets fuel
+	if rows.len%2!=0: return -3
+	var p: i64=0
+	var at: u32=0
+	var prev: u64=0
+	for i in 0..<rows.len/2:
+		let tag=rows[2*i]
+		let x=rows[2*i+1]
+		if prev!=0 and prev!=1 and prev!=3 and prev!=5 and tag!=2 and tag!=4:
+			web_design_emit(edit buf:, edit p:, s: b",")
+		if tag==1: web_design_emit(edit buf:, edit p:, s: b"[")
+		if tag==2: web_design_emit(edit buf:, edit p:, s: b"]")
+		if tag==3: web_design_emit(edit buf:, edit p:, s: b"{")
+		if tag==4: web_design_emit(edit buf:, edit p:, s: b"}")
+		if tag==5 or tag==6:
+			if x>as_u64(data.len-at): return -3
+			web_design_atom(edit buf:, edit p:, tag: 6, bits: 0, text: data.tail(at).take(as_u32(x)))
+			at+=as_u32(x)
+			if tag==5: web_design_emit(edit buf:, edit p:, s: b":")
+		if tag==7: web_design_emit(edit buf:, edit p:, s: b"null")
+		if tag==8: web_design_emit(edit buf:, edit p:, s: b"true")
+		if tag==12: web_design_emit(edit buf:, edit p:, s: b"false")
+		if tag==0 or (tag>=9 and tag!=12): web_design_atom(edit buf:, edit p:, tag:, bits: x, text: b"")
+		prev=tag
+	if at!=data.len: return -3
+	return p
+
+// The raw and canonical loans are disjoint. Only publish a successful prefix.
+// 0 string, 1 styles, 2 dial sites, 3 typed sites or Shift, 4/5 timing.
+@export_abi
+pub fn web_design_payload(mode: u8, data: Slice[u8], rows: Slice[u64], edit scratch: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode==0:
+		if rows.len!=0: return -3
+		return base_quote(s: data, edit dst:)
+	if mode==2: return web_design_pairs(dials: true, data:, rows:, edit buf: dst)
+	var n: i64=0
+	if mode==1: n=web_design_pairs(dials: false, data:, rows:, edit buf: scratch)
+	if mode==3: n=web_design_nodes(data:, rows:, edit buf: scratch)
+	if mode==4 and rows.len==3 and data.len==0:
+		web_design_emit(edit buf: scratch, edit p: n, s: b"{\"bytes\":")
+		web_design_atom(edit buf: scratch, edit p: n, tag: 9, bits: rows[1], text: b"")
+		web_design_emit(edit buf: scratch, edit p: n, s: b",\"routes\":")
+		web_design_atom(edit buf: scratch, edit p: n, tag: 9, bits: rows[0], text: b"")
+		web_design_emit(edit buf: scratch, edit p: n, s: b",\"stored\":")
+		web_design_atom(edit buf: scratch, edit p: n, tag: 9, bits: rows[2], text: b"")
+		web_design_emit(edit buf: scratch, edit p: n, s: b"}")
+	if mode==5 and rows.len==0 and data.len==0:
+		web_design_emit(edit buf: scratch, edit p: n, s: b"{\"shifts\":1,\"sites\":0}")
+	if mode>5 or mode==4 and (rows.len!=3 or data.len!=0) or mode==5 and (rows.len!=0 or data.len!=0): return -3
+	if n<0: return n
+	return base_json(s: scratch.take(as_u32(n)), edit tape:, edit dst:)
+
+fn web_design_decode(doc: Slice[u8], start: u32, edit dst: Slice[u8]) -> BaseJsonStep:
+	facets fuel
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s: doc, start:, edit next: next.as_mut_slice(), edit dst:)
+	if n<0: return BaseJsonStep(end: start, written: 0, status: n)
+	return BaseJsonStep(end: next[0], written: as_u32(n), status: 0)
+
+// One event per call. The caller owns the 135-word cursor and returns
+// completed typed nodes to the public API without invoking a Rust parser.
+@export_abi
+pub fn web_design_event(doc: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<135: return -1
+	let tag=base_pull(s: doc, edit state:)
+	if tag==5 or tag==6:
+		let step=web_design_decode(doc:, start: state[3], edit dst:)
+		if step.status!=0: return step.status
+		if step.end!=state[4]: return -3
+		state[5]=step.written
+	return as_i64(tag)

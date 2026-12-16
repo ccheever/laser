@@ -46,38 +46,62 @@ six Rust paths. Only tables and scroll bounds are complete.
   determines the runs that need a body. The caller reconstructs the
   selected nodes. Scroll calculations use the values group's flex
   expansion and basis checks, including invalid shorthand fallback.
-* Attributes implement special dispatch, positional text conversion,
-  transfer-field ordering and refusal, owner clearance, pan admission
-  and two ordered tag checks around the external shorthand and field
-  checks. The surrounding visitor still handles geometry, list mapping,
-  special-property rewrites, ordinary style and property compilation,
-  control checks, font state and final binding publication.
-* Handlers implement event validation, toggle advice, signature choice,
-  parameter naming, arity, diagnostic generation, payload rules and
-  argument progress. The adapter lends the active component's action
-  lookup, typed parameter projections, argument inference, the expression
-  compiler and event IDs. K selects each next argument and publishes
-  the action ID only after all offsets and lengths are present.
-* Routes implement the first back and scroll field selection, declarative
-  mode, stack and arm recognition, policy validation and navigation
-  predicates. Guard deduplication and path operation flags have local
-  tests. Rust still synthesizes syntax, registers routes and guards,
-  expands paths with checked types, handles linked tabs, validates
-  scroll placement and walks navigation context.
-* View matches implement subject classification and refusal, inherited
-  default selection, pattern programs and binding loads. Local checks
-  also exercise binding ordinals, field overflow, branch order and
-  shadowed reads. Rust supplies scope, inference, field resolution,
-  assembler, zero emission, unsettled derives, site and node publication
-  and the recursive let, style and arm visits.
+* Attributes dispatch special names, rewrite link targets and tab
+  accessories, parse literal and template inset geometry, select drag
+  instructions, check transfer fields in order and publish the
+  successfully compiled prefix through a K Plan batch. The ordered tag
+  checks now call the K shorthand and field providers. K also checks owner
+  clearance,   pan admission and numeric text conversion. It selects valued
+  descriptors   from the tags provider, stores messages with their original
+  span   handles and patches the drag loop at the current assembler
+  position.   K admits ordinary and transfer batches via cl_admit_bindings.
+  Each   batch borrows its code window, checks Return and materializes Plan
+  rows with the original offsets. Rust supplies live control and surface
+  context, checks   style and font rules, compiles typed values and applies
+  Plan edits.
+* Handlers index unordered action names with open addressing. Lifted
+  action properties use binary search on ascending action IDs. K runs   the
+  event checks, selects the signature, validates arity before payload,
+  renders type names, emits errors and commits the action when all code
+  ranges are present. K classifies raw parameter tags, records diagnostic
+  inference replies by occurrence and emits closed literal bodies   through
+  cl_checked_emit. K calls cl_admit_pending with a projection   of the
+  current code pool and active body index. The host applies the   K-selected
+  append or reuses the admitted range. K creates the ordered   PlanArgsRow
+  values and one PlanHandlersRow. Rust supplies the sharing and inline
+  budget decisions,   scoped inference, general expression compilation and
+  event IDs.
+* Routes select metadata, sort and deduplicate query keys, map redirect
+  names and select split settings. K builds ClViewRow links from raw
+  subtree widths and walks the sealed tree to link tabs. K schedules
+  ancestor   guards outermost first and emits unique target and predicate
+  ranges after each   compilation. K selects the slot, pending name and
+  sorted unique resource   IDs. Rust supplies predicate compilation,
+  resource references, synthetic   syntax, registration, typed path
+  expansion and navigation context,   including scroll placement. K uses
+  PlanAsm to emit each literal load   or typed path suffix, including
+  conversion, encoding and concatenation.   The adapter appends the bytes
+  without terminating the expression. The isolated cl_compile_route_guards
+  helper has local   tests. The integrated path uses cl_routes_guard_chain
+  and   cl_routes_guard_row.
+* View matches classify subjects, resolve binding ordinals and sources,
+  issue pattern and load instructions, select inherited defaults, plan
+  regions and count unshadowed reads through ClScopeWalk. ClValueScope
+  keeps the queried capture, and ClOccurrence tracks each resolution.   K
+  assembles leaf operands and drives each match receipt through the
+  subject, key, region, optional site and both arm callbacks. Rust   owns
+  the live branch labels, shape and scope handles, derive, site   and node
+  edits. Child, let and style visits still use the Rust job.
 
 ## Calls and storage
 
-Use [sources.txt](sources.txt) with the parent join. The group driver
-uses that manifest and selects live declarations from the same providers.
-Only the parent defines Cl records. The types event and algebra files
-under vendor are unchanged copies. The parent supplies the base, syntax,
-kernel style, number and Plan sources. The group has no host requests.
+Use [sources.txt](sources.txt) with the parent join. The group driver uses
+that manifest and selects live declarations from the same providers. The
+parent owns shared Cl records. The group uses the parent builder_sources
+selector and the components region schedule. ClAttributesTab is private to
+the group. The types event and algebra files under vendor are unchanged
+copies. The parent supplies the base, syntax, kernel style, number and Plan
+sources. The group has no host requests.
 
 The tags stream contains a kind byte followed by little-endian u32 name
 and value lengths, then the two byte ranges. Kinds 0 through 8 represent
@@ -90,17 +114,29 @@ payload is a diagnostic ID, NUL and UTF-8 message. CL_NONE selects
 the enclosing location where applicable. An all-ones status is a bad
 projection or insufficient scratch. Drop private output before retry.
 
-A table tree row has one kind byte, a u32 list ID and a u32 end.
-The route directory has u32 stream lengths and one flag byte per row.
-The result starts with the back offset, then alternating route indices
-and scroll offsets. Render, activation and paint use the enum orders
-in oracle/adapter/routes.rs. Inherited frames run outer to inner and
-return selected attribute ordinals from the end. Match programs use
-the opcode key in match_view.lsrk and six labels private to each call.
-The handler publication buffer holds completed count, pending or final
-action ID and pairs of code offsets and lengths. Release all scratch
-at synchronous return. The caller retains earlier committed bindings
-if a later transfer field fails.
+A table tree row has one kind byte, a u32 list ID and a u32 end. The parent
+presence bit distinguishes an absent parent (default view) from a present
+parent whose spelling is empty. The route directory has u32 stream lengths
+and one flag byte per row. The result starts with the back offset, then
+alternating route indices and scroll offsets. Render, activation and paint
+use the enum orders in oracle/adapter/routes.rs. Inherited frames run outer
+to inner and return selected attribute ordinals from the end. Match programs
+use the opcode key in match_view.lsrk and six labels private to each call. A
+guard ledger holds its count followed by triples of target, code offset and
+code length. Resource indices use Plan order. The private tab arena retains
+parent and panel links by preorder index. The geometry reader returns two
+pairs of u64 words, each containing either f64 bits or an expression ordinal
+followed by its splice flag. It parses pixels at f32 precision before exact
+widening. The handler publication buffer holds completed count, pending or
+final action ID and pairs of code offsets and lengths. Release all scratch
+at synchronous return. The caller retains earlier committed bindings if a
+later transfer field fails. A transfer queue starts with the accepted count
+and failing ordinal, then schema indices and list flags in source order. The
+binding batch holds kind, property ID, offset, length and written bit. The
+batch and its generation are private to a single call. Rebuilding the body
+index for each literal costs time proportional to the current code pool and
+index size. The host retains its canonical pool between calls. The job owns
+the actual admitted code ranges and the destination Plan.
 
 ## Reproduction
 
@@ -108,19 +144,34 @@ Run `./check.sh` with the compiler, Lean checker, pins, caches and
 Rust workspace from PORTING.md. It reharvests the vectors in a private
 copy, checks exact equality, runs all three test arms and Wasm, verifies
 and builds the static library, then runs the Rust suites and bypass
-probes. The last step samples eight kmutate edits per implementation
-file with seed 1153. Logs and audit.tsv are under
-`$CARGO_TARGET_DIR/lower_attributes_check/group`. A successful run
-writes [evidence.json](evidence.json).
+probes. The geometry comparison regenerates a million cases in both
+the reference and control runs. The binary answers stay in scratch.
+NaN numeric results compare by class. Other numbers compare by bits,
+including signed zero. A splice compares by original ordinal.
+Logs and fresh evidence go to
+`$CARGO_TARGET_DIR/lower_attributes_check/group`. The driver leaves
+tracked inputs and reports untouched. For the parent check it creates
+a report in a private stage when the parent has removed the old one.
+After a successful check, publish `evidence.json` and `mutation-pins.json`
+from the output directory and save `audit.tsv` as `mutation-audit.tsv`.
+The committed [evidence](evidence.json) includes the observed compiler
+and rustc versions, hashes, Lean counts, vector families and runtime hits.
 
-`./check.sh replay` needs no Rust source. `./check.sh harvest` writes
-a candidate ledger in scratch. `./check.sh sweep` reruns the sampled
-mutation check. `./check.sh bench` records six alternating optimized
-pairs in [oracle/baseline.json](oracle/baseline.json), with the ordinary
-generated bindings and no tracing.
+* With `RUST_TREE` unset, `./check.sh k-only` builds and verifies the
+  K library, runs native, sanitizer, Pilot and Wasm replay and checks
+  the seeded faults. `./check.sh replay` runs just the three-arm suite.
+* `./check.sh harvest` writes candidate vectors in scratch. After harvest,
+  `./check.sh probe` runs just the integrated observations and bypasses.
+* `./check.sh sweep` checks recorded samples and sweeps changed modules.
+  An explicit filename forces a new sample. The driver binds each
+  eight-edit sample at seed 1153 to its compiler pin, source, test helpers
+  and vector cases in [mutation-pins.json](mutation-pins.json).
+* `./check.sh bench` records six alternating optimized pairs with
+  uninstrumented bindings under `$CARGO_TARGET_DIR/lower_attributes_check/bench`.
+  See [baseline.json](oracle/baseline.json) for the published run.
 
-The oracle has 1,791 lines of Rust, Python, K and JavaScript outside
-the adapter and 1,028 adapter lines, including installer and forwarding
-fragments. There are 969 separate vector rows. These counts exclude
-generated bindings, data files, vendored code and the shell launcher.
-None contributes to ported Rust coverage.
+The oracle has 3,820 lines of Rust, Python, K and JavaScript including
+the four repros. The adapter adds 1,757 lines including the installer
+and forwarding fragments. The ledger contains 1,523 vector rows.
+Counts exclude generated bindings, data files, vendored code and the
+shell launcher. None contributes to ported Rust coverage.

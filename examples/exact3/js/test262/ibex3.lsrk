@@ -1,0 +1,156 @@
+from "shared.lsrk" import T262Span, T262Row, T262Index
+
+@export_abi
+pub fn t262_profile(es: bool,field: u32,edit dst: Slice[u8]) -> u32:
+	if field==0:
+		if es: return t262_put(edit dst:,pos:0,s:b"ibex3-es2024")
+		return t262_put(edit dst:,pos:0,s:b"ibex3")
+	if field==1:
+		if not es: return t262_put(edit dst:,pos:0,s:b"Atomics cross-realm IsHTMLDDA host-gc-required Temporal")
+		return t262_put(edit dst:,pos:0,s:b"Atomics Atomics.pause Atomics.waitAsync SharedArrayBuffer cross-realm IsHTMLDDA host-gc-required caller legacy-regexp tail-call-optimization dynamic-import Temporal Array.fromAsync await-dictionary Error.isError Float16Array Iterator.prototype.join Math.sumPrecise RegExp.escape ShadowRealm decorators error-stack-accessor explicit-resource-management immutable-arraybuffer import-bytes import-defer import-text iterator-chunking iterator-helpers iterator-includes iterator-sequencing joint-iteration json-parse-with-source promise-try regexp-duplicate-named-groups regexp-modifiers set-methods source-phase-imports source-phase-imports-module-source uint8array-base64 upsert FinalizationRegistry WeakRef regexp-unicode-property-escapes")
+	if field==2:
+		if es: return t262_put(edit dst:,pos:0,s:b"test/intl402/ test/annexB/")
+		return 0
+	if field==3: return t262_put(edit dst:,pos:0,s:b"eval Function")
+	return 0xffffffff
+
+@export_abi
+pub fn t262_thrown(text: Slice[u8]) -> u32:
+	if text.len==0 or text[0]!=1: return 0
+	let end=t262_byte(s:text,p:1,ch:1)
+	if end==text.len: return 0
+	return end
+
+@export_abi
+pub fn t262_limit(memory,fuel: bool,error: u32) -> u32:
+	if memory: return 1
+	if fuel: return 2
+	return error
+
+@export_abi
+pub fn t262_on_graph(dynamic,entry,reachable: bool) -> bool:
+	return not dynamic and (entry or reachable)
+
+// Entry module and fixture resolution. 0 ESM, 1 JSON, 2 wrong asset
+// extension, 3 missing assertion.
+@export_abi
+pub fn t262_format(asset: bool,id: Slice[u8]) -> u32:
+	let json=id.len>=5 and id.eq_at(id.len-5,b".json")
+	if asset:
+		if json: return 1
+		return 2
+	if json: return 3
+	return 0
+
+@export_abi
+pub fn t262_origin(id,message: Slice[u8],json: bool) -> bool:
+	if not t262_at(s:message,p:0,word:id): return false
+	if not t262_at(s:message,p:id.len,word:b": "): return false
+	return json or t262_at(s:message,p:id.len+2,word:b"SyntaxError: ")
+
+@export_abi
+pub fn t262_rejection(parse_error,request,unresolved,link: bool) -> u32:
+	if parse_error: return 1
+	if unresolved: return 2
+	if request and link: return 3
+	return 4
+
+@export_abi
+pub fn t262_one_line(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var space=false
+	var p: u32=0
+	var n: u32=0
+	var chars: u32=0
+	while p<s.len and chars<240:
+		let x=base_scalar(s:,at:p)
+		let q=as_u32(x>>32)
+		if base_whitespace(as_u32(x)):
+			space=n>0
+		else:
+			if space:
+				n=t262_put(edit dst:,pos:n,s:b" ")
+				chars+=1
+				if chars==240: break
+				space=false
+			n=t262_put(edit dst:,pos:n,s:s.take(q).tail(p))
+			chars+=1
+		p=q
+	return n
+
+// Effects of running a compiled unit, requested only after successful
+// completion of the previous step. Failure ends the unit immediately.
+@export_abi
+pub fn t262_unit(step: u32,lockdown,harness,modu: bool) -> u32:
+	if step==0: return 1
+	if step<2 and lockdown: return 2
+	if step<3 and harness: return 3
+	if step<4: return 4
+	if step==4 and modu: return 5
+	return 0
+
+@export_abi
+pub fn t262_pending(before,after: u64) -> bool:
+	return after<=before
+
+// A module loads its harness separately. A strict script compiles the
+// entire program as one unit. Sloppy scripts cannot enter this compiler.
+@export_abi
+pub fn t262_compile_base(kind,prelude: u32) -> u64:
+	if kind==1: return 0xffffffffffffffff
+	if kind==4: return as_u64(prelude)
+	return 0
+
+// Select the first failure. An unresolved edge outranks a broken
+// fixture even when that fixture was visited first.
+@export_abi
+pub fn t262_graph_origin(state: T262Index,rows: Slice[T262Row],data,message: Slice[u8],edit dst: Slice[u8]) -> u64:
+	requires state.size<=rows.len and state.used<=data.len
+	let u=state.unresolved
+	if u.hi!=0: return (as_u64(1)<<32)|as_u64(t262_put(edit dst:,pos:0,s:data.take(u.hi).tail(u.lo)))
+	let b=state.broken
+	if b.hi!=0: return (as_u64(2)<<32)|as_u64(t262_put(edit dst:,pos:0,s:data.take(b.hi).tail(b.lo)))
+	for i in 0..<state.size:
+		let record=rows[i]
+		let id=data.take(record.key.hi).tail(record.key.lo)
+		if t262_origin(id:,message:,json:(record.tag&2)!=0):
+			return (as_u64(2)<<32)|as_u64(t262_one_line(s:message,edit dst:))
+	return 0
+
+// Encodings for the compiler, print sink and thrown values.
+@export_abi
+pub fn t262_engine_text(tag: u32,a,b: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if tag==0 or tag==1:
+		var n=t262_put(edit dst:,pos:0,s:b"unresolved ")
+		if tag==1: n=t262_put(edit dst:,pos:0,s:b"no fixture ")
+		return t262_debug(edit dst:,pos:n,s:a)
+	if tag==5:
+		var n=t262_put(edit dst:,pos:0,s:b"\x01")
+		n=t262_put(edit dst:,pos:n,s:a)
+		n=t262_put(edit dst:,pos:n,s:b"\x01")
+		return t262_put(edit dst:,pos:n,s:b)
+	var n=t262_put(edit dst:,pos:0,s:a)
+	if tag==2: return t262_put(edit dst:,pos:n,s:b": an asset import names no JSON file")
+	if tag==3: return t262_put(edit dst:,pos:n,s:b": a JSON module is imported without type")
+	if tag==4:
+		n=t262_put(edit dst:,pos:n,s:b": ")
+		return t262_put(edit dst:,pos:n,s:b)
+	if tag==6: return t262_put(edit dst:,pos:n,s:b"\x0a")
+	return 0xffffffff
+
+@export_abi
+pub fn t262_capacity(current,extra: u32) -> u32:
+	if extra>0xffffffff-current: return 0xffffffff
+	let need=current+extra
+	if current==0 and need<8: return 8
+	if current>=2147483648: return 0xffffffff
+	if need>current*2: return need
+	return current*2
+
+@export_abi
+pub fn t262_host(edit dst: Slice[u8]) -> u32:
+	return t262_put(edit dst:,pos:0,s:b"(function () {\x0a  const apply = Function.prototype.call.bind(Function.prototype.call);\x0a  const transfer = ArrayBuffer.prototype.transferToFixedLength;\x0a  const detached = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'detached').get;\x0a  globalThis.$262 = {\x0a    global: globalThis,\x0a    detachArrayBuffer(buffer) {\x0a      if (!apply(detached, buffer)) apply(transfer, buffer, 0);\x0a    },\x0a  };\x0a})();\x0a")
+
+@export_abi
+pub fn t262_inspect(state: T262Index,track,json: bool) -> bool:
+	return track and not json and state.broken.hi==0

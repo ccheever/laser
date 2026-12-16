@@ -55,14 +55,12 @@ pub fn run(count:u64,held:u64,size:u64,fifth:bool,synced:bool)->u32 {
     v.plan
 }
 }''')
-pre=extract(r,'        let files = self.unlinked.names.len() + 1;', '        exact_store_files::NativeNames::unlink')
 cap=16<<20
 inputs=[(n,x,y,f,t) for n,f,t in p(range(6),[False,True],[False,True]) for x,y in [(0,0),(0,cap),(0,cap+1),(1,cap-1),(1,cap),(cap,cap+1)] if n or x==0]
 inputs+=[(1,1,2**64-2,True,False),(1,0,2**64-2,True,False)]
 inputs+=[(rng.randint(1,5),rng.randrange(cap+1),rng.randrange(2*cap),False,False) for _ in range(32)]
-case('fh_retire',r,pre,'self.unlinked.names.len() as u64, self.unlinked.names.iter().map(|u|u.1).sum(), length,self.seeded_with("FifthUnlinked"),self.seeded_with("UnlinkSynced")',inputs,
-     answer='retirement::run(count,held,size,fifth,synced)',
-     replace='        let plan=CALL;\n        if plan & 1 != 0 { self.carry_unlinked()?; }\n')
-change(r,'if length > BYTES || self.seeded_with("UnlinkSynced") {','if plan & 2 != 0 {')
-case('fh_retired_log',r,'l.allocated.max(l.physical)','l.allocated,l.physical',p(edge,repeat=2),
-     answer='allocated.max(physical)')
+# Keep the original cap and log comparisons. The request driver now
+# invokes both bindings at the steps chosen by K.
+case('fh_retire',r,None,'',inputs,answer='retirement::run(count,held,size,fifth,synced)')
+case('fh_retired_log',r,None,'',p(edge,repeat=2),answer='allocated.max(physical)')
+change(r,source(r),Path('handles/oracle/adapter/retire.rs').read_text())

@@ -74,10 +74,25 @@
       ]
     ]
   },
-  "rung3": null,
+  "rung3": {
+    "contract-lower": {
+      "command": "cargo test --offline --locked --no-fail-fast -p contract-lower",
+      "status": 0,
+      "passed": 205,
+      "failed": 0,
+      "ignored": 3
+    },
+    "exact-core-eval": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
+      "status": 0,
+      "passed": 25,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
   "applications": {
     "cmd": "rustc oracle/corpus.rs against original and adapted lower",
-    "matched": 77,
-    "sha256": "89e0c548262a0455aa21dd6c3db0593ad8c0745638b2bfc73d3f44d5f3392b7c"
+    "matched": 102,
+    "sha256": "fd4cf49e45d1d2e08e7d7d5de393940b2e46664f774f7b1a66cbeb47b21cd5bd"
   }
 }

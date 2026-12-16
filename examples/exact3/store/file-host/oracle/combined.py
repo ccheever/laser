@@ -1,5 +1,6 @@
 """Check the full inventory, import graph, native join and individual groups."""
 import csv
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -175,10 +176,11 @@ def join(order, names):
 def group_check(g):
     # Keep group-generated evidence in scratch so the lead never edits another writer's files.
     dest = root
-    env = dict(os.environ)
+    env = dict(os.environ, FH_SWEEP_DIR=str(run.target))
     import verified
     ours=g=='core' or Path(g,'oracle/adapter/cases.py').is_file()
-    reuse=ours and os.environ.get('FH_RESUME')=='1' and verified.valid(g)
+    reuse=(ours and os.environ.get('FH_RESUME')=='1'
+           and os.environ.get('FH_FORCE_MUTATIONS')!='1' and verified.valid(g))
     if not ours:
         dest = work/"checks"/g/"file-host"
         if dest.exists():
@@ -189,20 +191,25 @@ def group_check(g):
     log = work/(g+".log")
     if reuse:
         print("Verified unchanged inputs and evidence",g,flush=True)
-        info.setdefault("reused",[]).append(g)
     else:
         print("Running",g+"/check.sh",flush=True)
-        info["commands"].append("cd $CRATE/"+g+" && ./check.sh")
         with log.open('w') as stream:
             code = subprocess.call(["./check.sh"],cwd=dest/g,stdout=stream,stderr=subprocess.STDOUT,env=env)
         if code:
             raise RuntimeError(f"{g}/check.sh exited {code}\n"+log.read_text()[-3000:])
-    record = dest/g/"evidence.json"
-    if record.exists():
-        result = json.loads(record.read_text())
-        if result.get("failure"):
-            raise RuntimeError(f"{g} reported {result['failure']}")
-        info.setdefault("group_evidence", {})[g] = hashlib.sha256(record.read_bytes()).hexdigest()
+    return dest/g/"evidence.json",reuse
+
+
+def record_group(g,record,reuse):
+    if reuse:
+        info.setdefault("reused",[]).append(g)
+    else:
+        info["commands"].append("cd $CRATE/"+g+" && ./check.sh")
+    assert record.is_file(),record
+    result = json.loads(record.read_text())
+    if result.get("failure"):
+        raise RuntimeError(f"{g} reported {result['failure']}")
+    info.setdefault("group_evidence", {})[g] = hashlib.sha256(record.read_bytes()).hexdigest()
     info["groups"][g] = "passed"
     if g == 'core':
         core = json.loads(Path("core/evidence.json").read_text())
@@ -231,17 +238,28 @@ def combined(build_only):
         errors.append("native join: "+context+str(e))
         print(errors[-1],file=sys.stderr,flush=True)
     if not build_only:
-        for g in order:
-            if not Path(g,"check.sh").is_file():
-                if group_files(g):
-                    errors.append(f"{g} has K sources but no check.sh")
-                continue
-            try:
-                group_check(g)
-            except Exception as e:
-                info["groups"][g] = "failed"
-                errors.append(str(e))
-                print(errors[-1],file=sys.stderr,flush=True)
+        # All published groups are standalone. They use separate Cargo
+        # targets. Collect results in ledger order even on parallel runs.
+        jobs=int(os.environ.get("FH_JOBS","1"))
+        assert 1<=jobs<=4
+        with ThreadPoolExecutor(max_workers=jobs) as workers:
+            tasks={g:workers.submit(group_check,g) for g in order
+                   if Path(g,"check.sh").is_file()}
+            for g in order:
+                if g not in tasks:
+                    if group_files(g):
+                        errors.append(f"{g} has K sources but no check.sh")
+                    continue
+                try:
+                    record_group(g,*tasks[g].result())
+                except Exception as e:
+                    info["groups"][g] = "failed"
+                    errors.append(str(e))
+                    print(errors[-1],file=sys.stderr,flush=True)
+        if not errors:
+            for g in order:
+                if g!="core" and info["groups"][g]=="passed":
+                    run.run("joined",sys.executable,"-B","checks/trace.py",g,cwd=root)
     if errors:
         raise RuntimeError("\n".join(errors))
 

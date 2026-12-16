@@ -29,9 +29,8 @@ pub fn leases_main() -> Result<String,String> {
                 Err(e)=>failure=Some(e.to_string())
             }
             5|6=>{
-                let mut tape=vec![0;value.len()];
                 loop {
-                    let n=k::ios_lease_json(&value,at,step==6,&mut tape,&mut dst,&mut error).unwrap();
+                    let n=k::ios_lease_json(&value,at,step==6,&mut dst,&mut error).unwrap();
                     if n == -1 { dst.resize(dst.len()*2,0); continue }
                     if n<0 {
                         failure=Some(String::from_utf8(error[..(-n-2) as usize].to_vec()).unwrap());

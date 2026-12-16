@@ -246,22 +246,9 @@ impl Store {
         }
     }
     pub fn invalid(&self, status: u64) -> DoorError {
-        let mut field = self.text(self.answer(1));
+        let field = self.validation_path(status);
         let ty = self.answer(0);
         let v = self.answer(2);
-        if (4..=20).contains(&status) {
-            let mut parent = self.answer(3);
-            while parent != 0 {
-                let key = self.get(parent, 1);
-                parent = self.get(parent, 0);
-                if parent != 0 && self.get(parent, 2) == 7 {
-                    field = reason(41, 0, 0, &self.text(key), &field, "");
-                }
-                if parent == 0 && key != 0 {
-                    field = reason(41, 0, 0, &self.text(key), &field, "");
-                }
-            }
-        }
         let reason = match status {
             3 => reason(status, v, self.answer(3), "", "", ""),
             12 | 14 | 16 => reason(status, self.get(v, 4), self.get(ty, 1), "", "", ""),

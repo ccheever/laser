@@ -1,0 +1,10 @@
+workload,iterations,pair,rust_ns,k_ns
+indexed-depth-encode,250,0,3008584,22813417
+indexed-depth-encode,250,1,2799291,21448750
+indexed-depth-encode,250,2,2759833,15320917
+indexed-depth-encode,250,3,2560750,16469333
+indexed-depth-encode,250,4,3265500,18764584
+indexed-depth-encode,250,5,1638125,17315333
+indexed-depth-encode,250,6,1596791,19385375
+indexed-depth-encode,250,7,2122667,19025250
+peak_RSS_KiB,2224

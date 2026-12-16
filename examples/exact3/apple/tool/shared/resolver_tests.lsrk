@@ -1,0 +1,30 @@
+from "metadata_call.lsrk" import AtMetadataCall, at_metadata_call_new, at_metadata_call_take, at_metadata_call_finish
+
+@export_abi
+pub fn test_at_resolve_once() -> bool:
+	let last: u32=4294967294
+	var call=at_metadata_call_new(generation: 4294967301, recipe: last, loader: 3, recorded: false, bypass: false)
+	if call.generation!=4294967301 or call.recipe!=last or call.loader!=3 or call.provider!=0 or call.value!=4294967295: return false
+	if at_metadata_call_finish(edit call:, generation: 4294967301, recipe: last, loader: 3, value: 0, length: 1, failed: false): return false
+	if at_metadata_call_take(edit call:)!=1 or call.phase!=1: return false
+	if at_metadata_call_take(edit call:)!=0: return false
+	if at_metadata_call_finish(edit call:, generation: 5, recipe: last, loader: 3, value: 0, length: 1, failed: false): return false
+	if at_metadata_call_finish(edit call:, generation: 4294967301, recipe: 7, loader: 3, value: 0, length: 1, failed: false): return false
+	if at_metadata_call_finish(edit call:, generation: 4294967301, recipe: last, loader: 2, value: 0, length: 1, failed: false): return false
+	if at_metadata_call_finish(edit call:, generation: 4294967301, recipe: last, loader: 3, value: 1, length: 1, failed: false): return false
+	if call.phase!=1 or call.value!=4294967295: return false
+	if not at_metadata_call_finish(edit call:, generation: 4294967301, recipe: last, loader: 3, value: 0, length: 1, failed: false): return false
+	if at_metadata_call_finish(edit call:, generation: 4294967301, recipe: last, loader: 3, value: 8, length: 9, failed: true): return false
+	return call.phase==2 and call.value==0 and at_metadata_call_take(edit call:)==0
+
+@export_abi
+pub fn test_at_recorded_or_bypassed() -> bool:
+	var skipped=at_metadata_call_new(generation: 2, recipe: 1, loader: 0, recorded: false, bypass: true)
+	if at_metadata_call_take(edit call: skipped)!=0 or skipped.phase!=4: return false
+	var fixture=at_metadata_call_new(generation: 3, recipe: 0, loader: 4294967294, recorded: true, bypass: false)
+	var invalid=fixture
+	invalid.provider=2
+	if at_metadata_call_take(edit call: invalid)!=0 or invalid.phase!=0: return false
+	if fixture.provider!=1 or at_metadata_call_take(edit call: fixture)!=2: return false
+	if not at_metadata_call_finish(edit call: fixture, generation: 3, recipe: 0, loader: 4294967294, value: 7, length: 8, failed: true): return false
+	return fixture.phase==3 and fixture.value==7 and at_metadata_call_take(edit call: fixture)==0

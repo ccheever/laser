@@ -1,19 +1,22 @@
-file	seeded	initially_refused	timeout	initially_survived	rejected_on_replay	equivalent
-answers.lsrk	40	40	0	0	0	0
-bridge.lsrk	40	36	0	4	4	0
-capture.lsrk	40	40	0	0	0	0
-collector.lsrk	40	25	0	15	15	0
-debug.lsrk	40	31	1	8	8	0
-debug_data.lsrk	0	0	0	0	0	0
-fold.lsrk	40	39	1	0	0	0
-heap.lsrk	40	36	0	4	1	3
-lib.lsrk	40	38	0	2	0	2
-messages.lsrk	0	0	0	0	0	0
-owner.lsrk	2	2	0	0	0	0
-paged.lsrk	40	40	0	0	0	0
-plan.lsrk	40	31	0	9	6	3
-time.lsrk	40	40	0	0	0	0
-turn.lsrk	40	40	0	0	0	0
-types.lsrk	40	37	0	3	2	1
-wasm.lsrk	18	18	0	0	0	0
-window.lsrk	40	40	0	0	0	0
+file	seeded	initially_refused	timeout	initially_survived	rejected_on_replay	equivalent	compiler
+answers.lsrk	40	40	0	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+bridge.lsrk	40	36	0	4	4	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+capture.lsrk	40	40	0	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+collector.lsrk	40	25	0	15	15	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+debug.lsrk	40	31	1	8	8	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+debug_data.lsrk	0	0	0	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+fold.lsrk	40	39	1	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+heap.lsrk	40	36	0	4	1	3	91ed8193ec878057442a32463ff2c33e4a7b57be
+lib.lsrk	40	38	0	2	0	2	91ed8193ec878057442a32463ff2c33e4a7b57be
+messages.lsrk	0	0	0	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+owner.lsrk	2	2	0	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+paged.lsrk	40	40	0	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+plan.lsrk	40	31	0	9	6	3	91ed8193ec878057442a32463ff2c33e4a7b57be
+time.lsrk	40	40	0	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+turn.lsrk	40	40	0	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+types.lsrk	40	37	0	3	2	1	91ed8193ec878057442a32463ff2c33e4a7b57be
+wasm.lsrk	18	18	0	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+window.lsrk	40	40	0	0	0	0	91ed8193ec878057442a32463ff2c33e4a7b57be
+answers.lsrk	40	40	0	0	0	0	3214567e49a7c269f30b969994aa3e2fde1541a2
+collector.lsrk	40	40	0	0	0	0	3214567e49a7c269f30b969994aa3e2fde1541a2
+window.lsrk	40	33	0	7	7	0	3214567e49a7c269f30b969994aa3e2fde1541a2

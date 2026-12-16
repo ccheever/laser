@@ -38,6 +38,8 @@ def install(rust, src):
             hook = '        Ok(value)\n'
             assert hook in code
             code = code.replace(hook,'        crate::crossed();\n'+hook)
+        else:
+            code = instrument_predicate(code)
         path.write_text(code)
     with (src/'lib.rs').open('a') as f:
         f.write('''
@@ -81,3 +83,40 @@ def controls(expected, target, comparisons, tree):
                 rejected[key]=example
                 break
     return rejected
+
+
+def instrument_predicate(code):
+    """Observe the specific schema return and perturb only its answer byte."""
+    start = code.index('pub fn ms_evaluate_response_predicate(')
+    end = code.index('\n}', start)
+    body = code[start:end]
+    assert body.count('Ok(out_ret)') == 1 and 'LaserError::from_status(st)?;' in body
+    hook = """if out_ret == 1 {
+        let bit = dst[0];
+        assert!(matches!(bit, b'0' | b'1'));
+        eprintln!("@door-predicate {}", bit as char);
+        if std::env::var("DOOR_FLIP_PREDICATE").unwrap_or_default().as_bytes() == [bit] {
+            dst[0] ^= 1;
+        }
+    }
+    Ok(out_ret)"""
+    return code[:start] + body.replace('Ok(out_ret)', hook) + code[end:]
+
+
+def predicate_controls(reference, target, tree):
+    """A call elsewhere in resolve cannot stand in for the evaluator."""
+    import os, subprocess
+    expected = re.findall(r'^predicate ([01])$', reference, re.M)
+    assert set(expected) == {'0', '1'}, reference
+    results = {}
+    for flip in ('', '0', '1'):
+        run = subprocess.run([target/'debug/examples/ownership', '--predicate-probe'],
+            cwd=tree, env={**os.environ, 'DOOR_FLIP_PREDICATE':flip},
+            text=True, capture_output=True, timeout=15, check=True)
+        seen = re.findall(r'^@door-predicate ([01])$', run.stderr, re.M)
+        assert seen == expected, ('ms_evaluate_response_predicate returns', seen, expected)
+        want = [str(1-int(b)) if b == flip else b for b in expected]
+        assert run.stdout == ''.join('predicate '+b+'\n' for b in want), (flip,run.stdout,want)
+        results['flip_'+flip if flip else 'normal'] = dict(
+            evaluator_returns=len(seen), accepted=want.count('1'), refused=want.count('0'))
+    return results

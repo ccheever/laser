@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+vulkan.lsrk	5	1	and	or	refused	0	return success and gm_eq(s: stdout, p: 0, text: b"SPIRV-Tools v2025.1 ")
+vulkan.lsrk	10	1	>	>=	refused	0	if words.len>dst.len/4: return false
+vulkan.lsrk	10	1	false	true	refused	0	if words.len>dst.len/4: return false
+vulkan.lsrk	10	1	words.len>dst.len/4	false	refused	6	if words.len>dst.len/4: return false
+vulkan.lsrk	10	1	words.len>dst.len/4	true	refused	6	if words.len>dst.len/4: return false
+vulkan.lsrk	11	1	<	<=	refused	0	for i in 0..<words.len:
+vulkan.lsrk	13	1	true	false	refused	0	return true
+vulkan.lsrk	20	1	job.len!=2	false	refused	0	if job.len!=2: return 9
+vulkan.lsrk	20	1	!=	==	refused	0	if job.len!=2: return 9
+vulkan.lsrk	20	1	job.len!=2	true	refused	7	if job.len!=2: return 9
+vulkan.lsrk	20	3	9	8	refused	6	if job.len!=2: return 9
+vulkan.lsrk	23	1	op==0	false	refused	0	if op==0:
+vulkan.lsrk	23	1	op==0	true	refused	0	if op==0:
+vulkan.lsrk	23	1	==	!=	refused	0	if op==0:
+vulkan.lsrk	25	1	==	!=	refused	0	else if op==1:
+vulkan.lsrk	25	1	op==1	false	refused	0	else if op==1:
+vulkan.lsrk	25	1	op==1	true	refused	0	else if op==1:
+vulkan.lsrk	26	3	2	1	refused	6	next=2
+vulkan.lsrk	27	1	completion!=0	true	refused	6	if completion!=0: next=5
+vulkan.lsrk	27	1	completion!=0	false	refused	0	if completion!=0: next=5
+vulkan.lsrk	27	1	!=	==	refused	7	if completion!=0: next=5
+vulkan.lsrk	28	1	==	!=	refused	0	else if op==2:
+vulkan.lsrk	28	1	op==2	false	refused	0	else if op==2:
+vulkan.lsrk	28	1	op==2	true	refused	6	else if op==2:
+vulkan.lsrk	28	3	2	3	refused	6	else if op==2:
+vulkan.lsrk	31	1	op==3	false	refused	0	else if op==3:
+vulkan.lsrk	31	1	op==3	true	refused	0	else if op==3:
+vulkan.lsrk	31	1	==	!=	refused	0	else if op==3:
+vulkan.lsrk	32	3	4	5	refused	6	next=4
+vulkan.lsrk	33	1	completion==1	false	refused	0	if completion==1:
+vulkan.lsrk	33	1	completion==1	true	refused	0	if completion==1:
+vulkan.lsrk	33	1	==	!=	refused	7	if completion==1:
+vulkan.lsrk	35	1	completion==2	true	refused	0	else if completion==2:
+vulkan.lsrk	35	1	==	!=	refused	0	else if completion==2:
+vulkan.lsrk	35	1	completion==2	false	refused	6	else if completion==2:
+vulkan.lsrk	37	1	job[1]!=0	false	refused	0	else if job[1]!=0:
+vulkan.lsrk	37	1	job[1]!=0	true	refused	0	else if job[1]!=0:
+vulkan.lsrk	37	1	!=	==	refused	6	else if job[1]!=0:
+vulkan.lsrk	45	1	probe	true	refused	6	if probe: return gm_add(edit dst:, at: 0, text: b"--version")
+vulkan.lsrk	45	1	probe	false	refused	0	if probe: return gm_add(edit dst:, at: 0, text: b"--version")

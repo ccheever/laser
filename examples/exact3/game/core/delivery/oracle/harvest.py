@@ -13,6 +13,8 @@ def replace(file, anchor, code):
     path = src / file
     text = path.read_text()
     assert text.count(anchor) == 1, anchor
+    if src.parents[2].name == 'integrated':
+        code = code.replace('outbox.borrow().digest', 'outbox.borrow().digest()')
     path.write_text(text.replace(anchor, code))
 
 

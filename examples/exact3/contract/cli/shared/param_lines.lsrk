@@ -1,0 +1,58 @@
+from "shared.lsrk" import CliParamLine
+
+// The syntax producer supplies the attribute's ordinal in ATTRIBUTES.
+// Strings and numbers are already serialized with the Contract spelling.
+pub record CliParamAttribute:
+	key: u32
+	value: u32
+
+pub record CliParamAttributes:
+	first: u32
+	count: u32
+
+fn cli_param_word_start(c: u8) -> bool:
+	return c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+
+pub fn cli_param_word(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0 or not cli_param_word_start(s[0]): return false
+	for i in 1..<s.len:
+		let c=s[i]
+		if not cli_param_word_start(c) and c!=45 and (c<48 or c>57): return false
+	return true
+
+pub fn cli_attributes_new(attrs: Arena[CliParamAttribute]) -> CliParamAttributes:
+	return CliParamAttributes(first: attrs.len,count: 0)
+
+pub fn cli_attribute_insert(edit attrs: Arena[CliParamAttribute], edit list: CliParamAttributes, key, value: u32) -> bool:
+	facets no_gc, fuel
+	requires list.first<=attrs.len
+	if list.count!=attrs.len-list.first or key>=8 or value==4294967295: return false
+	var pos=attrs.len
+	for i in list.first..<attrs.len:
+		let entry=attrs.at(i)
+		if entry.key==key: return false
+		if entry.key>key:
+			pos=i
+			break
+	let row=CliParamAttribute(key: key,value: value)
+	if not attrs.push(row): return false
+	var j=attrs.len-1
+	while j>pos:
+		attrs[j]=attrs.at(j-1)
+		j-=1
+	attrs[pos]=row
+	list.count+=1
+	return true
+
+pub fn cli_param_line_add(edit lines: Arena[CliParamLine], line: CliParamLine, name, kind: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not cli_param_word(name) or not cli_param_word(kind): return false
+	return lines.push(line)
+
+pub fn cli_param_line_find(lines: Arena[CliParamLine], component, name: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<lines.len:
+		let row=lines.at(i)
+		if row.component==component and row.name==name: return i
+	return 4294967295

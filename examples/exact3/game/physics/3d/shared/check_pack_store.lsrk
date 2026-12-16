@@ -1,0 +1,100 @@
+fn sample_lane() -> P3PackLane:
+	var bytes: FixedArray[u8, 864]=fixed_new()
+	let w=p3_rt_work(d: bytes.as_slice(), i: 0)
+	let row=p3_rt_row(d: bytes.as_slice(), n: w.n)
+	let v=GMV2(x: 0.0, y: 0.0)
+	return P3PackLane(row:, work: w, index: 3, slot: 0, reach: v, speed_a: v, speed_b: v)
+
+fn sample_pack(n: u32) -> P3Packed:
+	let lane=sample_lane()
+	return P3Packed(l0: lane, l1: lane, l2: lane, l3: lane, len: n, uniform: false, full: false, whole: false, bounced: false, closing: false, may_bounce: false, visits: 0)
+
+pub fn test_store_packs() -> bool:
+	facets fuel
+	var packs: Arena[P3Packed]=arena_new(0)
+	var tiny: Arena[P3Packed]=arena_new(1)
+	if p3_pack_store(edit packs:, slot: 1, value: sample_pack(3)): return false
+	if p3_pack_store(edit packs:, slot: 0, value: sample_pack(1)): return false
+	if p3_pack_store(edit packs: tiny, slot: 0, value: sample_pack(2)): return false
+	if not p3_pack_store(edit packs:, slot: 0, value: sample_pack(2)): return false
+	if not p3_pack_store(edit packs:, slot: 1, value: sample_pack(3)): return false
+	if not p3_pack_store(edit packs:, slot: 0, value: sample_pack(4)): return false
+	return packs.len==2 and packs.at(0).len==4 and packs.at(1).len==3
+
+pub fn test_store_points() -> bool:
+	facets fuel
+	var points: Arena[P3RowWork]=arena_new(0)
+	var tiny: Arena[P3RowWork]=arena_new(1)
+	var value=sample_lane().work
+	if p3_points_store(edit points:, slot: 1, value:): return false
+	if p3_points_store(edit points: tiny, slot: 0, value:): return false
+	if not p3_points_store(edit points:, slot: 0, value:): return false
+	value.visits=7
+	if not p3_points_store(edit points:, slot: 0, value:): return false
+	return points.len==1 and points.at(0).visits==7
+
+pub fn test_store_shadow() -> bool:
+	facets fuel
+	var rows: Arena[P3ScalarCopy]=arena_new(0)
+	var bodies: Arena[P3RowEnd]=arena_new(0)
+	let lane=sample_lane()
+	var row=lane.row
+	var work=lane.work
+	work.visits=9
+	row.count=1
+	work.n=GMV3(x: 1.0, y: 0.0, z: 0.0)
+	var point=work.p0
+	point.j=2.0
+	work.p0=point
+	if p3_shadow_copy(edit rows:, row:, work:, bodies: 1): return false
+	if not p3_shadow_copy(edit rows:, row:, work:, bodies: 2): return false
+	var g=P3BatchGroup(count: 1, slot: 4, a: 0, b: 1, c: 0, d: 0)
+	let limits=P3RowLimit(h: 1.0, threshold: 0.0, cap: 1.0, slop: 0.2)
+	if p3_shadow_group(edit rows:, edit bodies:, group: g, op: 2, limits:)!=0xffffffffffffffff: return false
+	var a=work.a
+	a.mass=0.5
+	var b=work.b
+	b.mass=0.25
+	if not bodies.push(a) or not bodies.push(b): return false
+	g.count=2
+	if p3_shadow_group(edit rows:, edit bodies:, group: g, op: 2, limits:)!=0xffffffffffffffff: return false
+	if rows.at(0).work.visits!=9: return false
+	g.count=1
+	if p3_shadow_group(edit rows:, edit bodies:, group: g, op: 2, limits:)!=0: return false
+	if rows.at(0).work.visits!=0 or rows.at(0).work.a.mass!=0.5: return false
+	if bodies.at(0).vel.v.x!= -1.0 or bodies.at(1).vel.v.x!=0.5: return false
+	if p3_shadow_group(edit rows:, edit bodies:, group: g, op: 2, limits:)!=0: return false
+	if bodies.at(0).vel.v.x!= -2.0 or bodies.at(1).vel.v.x!=1.0: return false
+	g.count=0
+	if p3_shadow_group(edit rows:, edit bodies:, group: g, op: 2, limits:)!=0xffffffffffffffff: return false
+	g.count=5
+	if p3_shadow_group(edit rows:, edit bodies:, group: g, op: 2, limits:)!=0xffffffffffffffff: return false
+	row.ends=P3PartPair(i: 1, j: 1)
+	if p3_shadow_copy(edit rows:, row:, work:, bodies: 2): return false
+	row.ends=P3PartPair(i: 2, j: 1)
+	return not p3_shadow_copy(edit rows:, row:, work:, bodies: 2) and rows.len==1
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_store_packs(): return 1
+	if not test_store_points(): return 2
+	if not test_store_shadow(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_pack_width(n: u32) -> u32:
+	facets fuel
+	var packs: Arena[P3Packed]=arena_new(0)
+	if p3_pack_store(edit packs:, slot: 0, value: sample_pack(n)): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_shadow_width(n: u32) -> u32:
+	facets fuel
+	var rows: Arena[P3ScalarCopy]=arena_new(0)
+	let lane=sample_lane()
+	var row=lane.row
+	row.count=n
+	if p3_shadow_copy(edit rows:, row:, work: lane.work, bodies: 2): return 1
+	return 0

@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+preview.lsrk	9	1	i<s.len	false	SURVIVED	6	while i<s.len:
+preview.lsrk	16	1	web_modules_eq(x: t, y: b"allow-scripts")	false	SURVIVED	6	if web_modules_eq(x: t, y: b"allow-scripts"): bits=bits|1
+preview.lsrk	36	1	s[i]<48 or s[i]>57	false	SURVIVED	5	if s[i]<48 or s[i]>57: return 0xffffffff
+preview.lsrk	106	1	not web_modules_put(edit dst:, edit pos:, s: b"https://")	true	refused	5	if not web_modules_put(edit dst:, edit pos:, s: b"https://"): return -1
+preview.lsrk	126	1	and	or	refused	6	if i<limit and source[i]!=47 and source[i]!=92 and source[i]!=35 and source[i]!=63: return -5
+preview.lsrk	129	1	port>65535	false	refused	6	if port>65535: return -5
+preview.lsrk	140	1	==	!=	refused	5	if form>2 or form==0 or ends.len==0 or (form==1 and ends.len!=1): return -5
+preview.lsrk	201	1	count>=order.len	false	SURVIVED	5	if count>=order.len: return -1
+preview.lsrk	203	1	>	>=	refused	5	while j>at:
+preview.lsrk	239	1	host[at]==48	false	refused	5	if host[at]==48:
+preview.lsrk	251	1	>=	>	SURVIVED	5	if d>=radix: return -5
+preview.lsrk	255	1	at==host.len	true	refused	6	if at==host.len:

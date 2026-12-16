@@ -1,0 +1,59 @@
+from "fix_file.lsrk" import XcliFixFile, xcli_fix_file_find
+
+// The schedule loan starts at the edit count. Its sixteen-byte rows
+// contain the record, fix, file-edit and applicability ordinals.
+pub record XcliFixAsked:
+	record_id: u32
+	fix_id: u32
+	edit_id: u32
+	level: u32
+	file: u32
+
+pub record XcliFixAsks:
+	count: u32
+	bound: u32
+	used: u32
+
+fn xc_asked_word(edit d: Slice[u8],at,n: u32) -> unit:
+	d[at]=as_u8(n)
+	d[at+1]=as_u8(n>>8)
+	d[at+2]=as_u8(n>>16)
+	d[at+3]=as_u8(n>>24)
+
+pub fn xcli_asks_open(order: Slice[u8],edit groups: Slice[u8]) -> XcliFixAsks:
+	let bad=XcliFixAsks(count: 0,bound: 0,used: 0)
+	if order.len<4 or groups.len<4: return bad
+	let count=order.read_u32_le(0)
+	if count!=(order.len-4)/16 or (order.len-4)%16!=0: return bad
+	xc_asked_word(edit d: groups,at: 0,n: count)
+	return XcliFixAsks(count:,bound: 0,used: 4)
+
+pub fn xcli_asks_get(s: XcliFixAsks,order: Slice[u8],files: Slice[u32],index: u32) -> XcliFixAsked:
+	requires s.bound<=files.len
+	let none=XcliFixAsked(record_id: 0,fix_id: 0,edit_id: 0,level: 3,file: ~0)
+	if s.used==0 or index>=s.count or index>s.bound: return none
+	if order.len<4 or index>=(order.len-4)/16: return none
+	let at=4+16*index
+	let level=order.read_u32_le(at+12)
+	if level>2: return none
+	var file: u32=~0
+	if index<s.bound: file=files[index]
+	return XcliFixAsked(record_id: order.read_u32_le(at),fix_id: order.read_u32_le(at+4),edit_id: order.read_u32_le(at+8),level:,file:)
+
+pub fn xcli_asks_bind(edit s: XcliFixAsks,order,names: Slice[u8],at: u32,edit files: Slice[u32],edit groups: Slice[u8]) -> bool:
+	requires s.bound<=files.len
+	requires s.used<=groups.len
+	facets fuel
+	if s.bound==files.len: return false
+	let row=xcli_asks_get(s:,order:,files:,index: s.bound)
+	if row.level==3: return false
+	let name=xcli_fix_file_find(data: names,at:)
+	if name.end==at: return false
+	let n=name.written-at
+	if groups.len-s.used<4 or n>groups.len-s.used-4: return false
+	xc_asked_word(edit d: groups,at: s.used,n: row.level)
+	for i in 0..<n: groups[s.used+4+i]=names[at+i]
+	files[s.bound]=at
+	s.used+=4+n
+	s.bound+=1
+	return true

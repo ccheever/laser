@@ -1,0 +1,242 @@
+fn ce_origin_dark_case(initial, dark, changed, expected: bool) -> bool:
+	var current=initial
+	if ce_set_platform_dark(edit current:,dark:)!=changed: return false
+	return ce_platform_dark(current)==expected
+
+fn ce_origin_clock_case(opened: bool, bits: u64, expected: u32, end, start: u64) -> bool:
+	let cutoff=f64_from_bits(bits)
+	if ce_clock_to(opened:,cutoff:)!=expected: return false
+	if expected!=0: return start==end
+	let now=f64_from_bits(start)
+	return now+ce_origin_advance(cutoff:,now:)==f64_from_bits(end)
+
+@export_abi
+pub fn test_ce_origin_stalled_batch() -> bool:
+	if ce_origin_clock_budget()!=4096: return false
+	var remaining:u32=2
+	var first:u32=0
+	if not ce_origin_drive(remaining:,cutoff:5.0,pending:true,due:5.0): return false
+	if ce_origin_drive(remaining:,cutoff:4.0,pending:true,due:5.0): return false
+	if ce_origin_drive(remaining:,cutoff:5.0,pending:false,due:5.0): return false
+	if not ce_origin_fired(edit remaining:,edit first:,verdict:15,halted:true,at:1.0,pending:true,due:2.0): return false
+	if first!=15 or remaining!=1: return false
+	if ce_origin_fired(edit remaining:,edit first:,verdict:16,halted:true,at:2.0,pending:true,due:2.0): return false
+	if first!=15 or remaining!=0: return false
+	if ce_origin_fired(edit remaining:,edit first:,verdict:0,halted:true,at:2.0,pending:false,due:0.0): return false
+	if ce_origin_drive(remaining:,cutoff:3.0,pending:true,due:2.0): return false
+	remaining=3
+	if not ce_origin_fired(edit remaining:,edit first:,verdict:0,halted:true,at:2.0,pending:true,due:2.0): return false
+	if not ce_origin_fired(edit remaining:,edit first:,verdict:15,halted:true,at:2.0,pending:false,due:2.0): return false
+	if ce_origin_fired(edit remaining:,edit first:,verdict:0,halted:false,at:2.0,pending:true,due:2.0): return false
+	return first==15 and remaining==0 and ce_clock_to(opened:true,cutoff:9007199254740991.0)==0
+
+fn ce_origin_write_case(opened,valid,facts,verdict,invoked:u32) -> bool:
+	var step:u32=0
+	var fallback:u32=0
+	var installed=false
+	var recorded=false
+	for i in 0..<8:
+		step=ce_apply_origin_writes(prior:step,opened:opened!=0,success:valid!=0,routed:false,facts:facts!=0)
+		if step==8: fallback+=1
+		if step==9: installed=true
+		if step==11 or step==5: recorded=true
+		if step==7: return verdict==0 and recorded and fallback==invoked
+		if step==12: return verdict==15 and recorded and installed==(facts!=0) and fallback==invoked
+		if step==13: return verdict==17 and not recorded and fallback==invoked
+	return false
+
+fn ce_origin_reply_case(seal,admission,saw,ok,verdict:u32) -> bool:
+	if ce_new_with_accounts()!=3 or not ce_account_seal(opened:true,enabled:seal==32): return false
+	let check=ce_deliver_recorded(prior:0,admitted:false)
+	if check!=1: return false
+	let op=ce_deliver_recorded(prior:check,admitted:ce_admits_reply(admission))
+	if op==4: return saw==0 and ok==0 and verdict==admission
+	if op!=2 or saw!=1: return false
+	return ce_deliver_recorded(prior:op,admitted:true)==3 and ok==1 and verdict==0
+
+fn ce_origin_field_case(opened,matches,expected:u32) -> bool:
+	var step:u32=0
+	var chosen=false
+	var verdict:u32=2
+	for i in 0..<7:
+		step=ce_type_from_host(prior:step,opened:opened!=0,chosen:,verdict:)
+		if step==3: chosen=ce_origin_field(selected:chosen,matches:matches!=0,field:true,numbered:true,covered:false)
+		if step==4: verdict=1
+		if step==5: verdict=0
+		if step==8: return expected==117
+		if step==6 or step==7: return expected==step
+	return false
+
+@export_abi
+pub fn test_ce_origin_loans() -> bool:
+	if ce_set_action_hook(opened:false,present:true)!=0: return false
+	if ce_set_action_hook(opened:true,present:true)!=1: return false
+	if ce_set_action_hook(opened:true,present:false)!=2: return false
+	if ce_new_origin(false)!=1 or ce_enable_accounts(false) or not ce_enable_accounts(true): return false
+	if ce_account_seal(opened:false,enabled:true) or ce_account_seal(opened:true,enabled:false): return false
+	if ce_wall_time(host:true,session:true)!=1 or ce_wall_time(host:false,session:true)!=2: return false
+	if ce_wall_time(host:false,session:false)!=0: return false
+	var boot:f64=1.0
+	ce_set_boot_clock(edit boot:,start:4.5)
+	var live=false
+	ce_lend_uncaptured_clock(edit uncaptured:live)
+	if not live or ce_now_ms(opened:true,now:boot)!=4.5 or ce_now_ms(opened:false,now:boot)!=0.0: return false
+	if ce_origin_field(selected:true,matches:true,field:true,numbered:true,covered:false): return false
+	if ce_origin_field(selected:false,matches:true,field:false,numbered:true,covered:false): return false
+	if ce_origin_field(selected:false,matches:true,field:true,numbered:false,covered:false): return false
+	if ce_origin_field(selected:false,matches:true,field:true,numbered:true,covered:true): return false
+	if ce_type_from_host(prior:2,opened:true,chosen:true,verdict:0)!=4: return false
+	if ce_type_from_host(prior:4,opened:true,chosen:true,verdict:20)!=9: return false
+	if ce_type_from_host(prior:5,opened:true,chosen:true,verdict:1)!=9: return false
+	if not ce_origin_routed(routes:true,router:true,changed:true): return false
+	if ce_origin_routed(routes:false,router:true,changed:true) or ce_origin_routed(routes:true,router:false,changed:true): return false
+	if ce_origin_routed(routes:true,router:true,changed:false): return false
+	for i in 1..<7:
+		if ce_apply_origin_writes(prior:i,opened:true,success:true,routed:true,facts:false)!=i+1: return false
+	if ce_apply_origin_writes(prior:7,opened:true,success:true,routed:true,facts:false)!=0: return false
+	if ce_apply_origin_writes(prior:12,opened:true,success:false,routed:true,facts:false)!=0: return false
+	if ce_deliver_recorded(prior:3,admitted:true)!=0: return false
+	return ce_type_from_host(prior:6,opened:true,chosen:true,verdict:0)==0
+
+fn ce_origin_refresh_case(opened,expected,tickets:u32) -> bool:
+	var step=ce_refresh_terminal_sources(prior:0,opened:opened!=0,success:true,changed:false)
+	if ce_drain_terminal_live_tickets(opened!=0)!=(opened==1): return false
+	if step==1: step=ce_refresh_terminal_sources(prior:1,opened:true,success:true,changed:false)
+	return step==2 and expected==0 and tickets==0
+
+fn ce_origin_launch_case(url,expected:u32) -> bool:
+	var step:u32=0
+	var published=false
+	for i in 0..<10:
+		step=ce_origin_open_carry(prior:step,routes:true,router:false,url:,success:true)
+		if step==3: return expected==0 and not published
+		if step==9: published=true
+		if step==12: return expected==1 and published
+	return false
+
+fn ce_origin_reload_case(opened,url,staged,reset,carried:u32) -> bool:
+	var step:u32=0
+	var retry=false
+	var live=false
+	for i in 0..<8:
+		step=ce_reload_terminal_plan(prior:step,opened:opened!=0,url:,success:step!=4,same:true)
+		if step==1: live=true
+		if step==6: retry=true
+		if step==8 or step==9:
+			if live!=(opened!=0) or (carried!=0 and not live): return false
+			return staged==1 and (step==9)==(reset==1) and retry==(url==3)
+	return false
+
+fn ce_origin_open_step(prior:u32,success:bool) -> u32:
+	return ce_origin_open_carry(prior:,routes:true,router:true,url:3,success:)
+
+fn ce_origin_retry(prior:u32,success,same:bool) -> u32:
+	return ce_reload_terminal_plan(prior:,opened:true,url:3,success:,same:)
+
+@export_abi
+pub fn test_ce_origin_retry_release() -> bool:
+	if ce_origin_url(b"")!=1 or ce_origin_url(b"/")!=2 or ce_origin_url(b"//")!=3: return false
+	if ce_origin_url(b"x")!=3 or ce_origin_url(b"\xff")!=0: return false
+	if ce_open_terminal_with_surface(reloading:false,opened:true)!=2: return false
+	if ce_origin_open_step(prior:0,success:true)!=1: return false
+	if ce_origin_open_carry(prior:0,routes:false,router:true,url:2,success:true)!=2: return false
+	if ce_origin_open_step(prior:1,success:false)!=13 or ce_origin_open_step(prior:1,success:true)!=4: return false
+	if ce_origin_open_step(prior:4,success:false)!=13 or ce_origin_open_step(prior:4,success:true)!=5: return false
+	if ce_origin_open_step(prior:5,success:false)!=6 or ce_origin_open_step(prior:6,success:true)!=7: return false
+	if ce_origin_open_step(prior:7,success:true)!=0 or ce_origin_open_step(prior:5,success:true)!=8: return false
+	for i in 8..<12:
+		if ce_origin_open_step(prior:i,success:true)!=i+1: return false
+	if ce_origin_open_step(prior:12,success:true)!=0: return false
+	if ce_origin_retry(prior:3,success:false,same:false)!=10: return false
+	if ce_origin_retry(prior:4,success:true,same:false)!=9 or ce_origin_retry(prior:4,success:true,same:true)!=8: return false
+	if ce_origin_retry(prior:5,success:false,same:false)!=10: return false
+	if ce_origin_retry(prior:6,success:false,same:false)!=10: return false
+	if ce_origin_retry(prior:7,success:false,same:false)!=10: return false
+	if ce_origin_retry(prior:8,success:true,same:true)!=0: return false
+	if ce_refresh_terminal_sources(prior:1,opened:true,success:false,changed:true)!=3: return false
+	if ce_refresh_terminal_sources(prior:1,opened:true,success:true,changed:true)!=4: return false
+	return ce_refresh_terminal_sources(prior:2,opened:true,success:true,changed:true)==0
+
+fn ce_origin_cycle(edit stage:CeOriginReload, ok:bool, canonical:Slice[u8]) -> u32:
+	return ce_origin_resume(edit stage:,success:ok,current:b"/old",canonical:)
+
+@export_abi
+pub fn test_ce_origin_stage_retry() -> bool:
+	for i in 0..<8:
+		var s=ce_origin_stage(next_id:99,opened:i!=0,current:b"/old")
+		if s.next_id!=99 or s.target!=0 or s.reset!=0 or s.published!=0: return false
+		let first=ce_origin_cycle(edit stage:s,ok:true,canonical:b"")
+		if i==0 and first!=2: return false
+		if i!=0 and first!=1: return false
+		if ce_origin_cycle(edit stage:s,ok:true,canonical:b"")!=3 or s.target!=0: return false
+		if i==1:
+			if ce_origin_cycle(edit stage:s,ok:false,canonical:b"")!=6: return false
+			if ce_origin_cycle(edit stage:s,ok:true,canonical:b"")!=0: return false
+			continue
+		if ce_origin_cycle(edit stage:s,ok:true,canonical:b"")!=4 or s.open_current!=1: return false
+		if i==2:
+			if ce_origin_cycle(edit stage:s,ok:true,canonical:b"/old")!=5 or s.reset!=0: return false
+		else:
+			if i==3 or i==4:
+				if i==3 and ce_origin_cycle(edit stage:s,ok:true,canonical:b"/new")!=5: return false
+				if i==4 and ce_origin_cycle(edit stage:s,ok:true,canonical:b"/old/")!=5: return false
+			else:
+				if ce_origin_cycle(edit stage:s,ok:false,canonical:b"")!=3 or s.target!=1: return false
+				if s.published!=0: return false
+				if i==5:
+					if ce_origin_cycle(edit stage:s,ok:false,canonical:b"")!=6: return false
+					continue
+				if ce_origin_cycle(edit stage:s,ok:true,canonical:b"")!=4 or s.open_current!=0: return false
+				if i==6:
+					if ce_origin_cycle(edit stage:s,ok:false,canonical:b"")!=6: return false
+					continue
+				if ce_origin_cycle(edit stage:s,ok:true,canonical:b"/")!=5: return false
+			if s.reset!=1: return false
+		if s.published!=1 or ce_origin_cycle(edit stage:s,ok:true,canonical:b"")!=0: return false
+	var bad=ce_origin_stage(next_id:0,opened:false,current:b"\xff")
+	if ce_origin_cycle(edit stage:bad,ok:true,canonical:b"")!=0: return false
+	var root=ce_origin_stage(next_id:1,opened:false,current:b"")
+	if ce_origin_cycle(edit stage:root,ok:true,canonical:b"")!=2: return false
+	if ce_origin_cycle(edit stage:root,ok:true,canonical:b"")!=3: return false
+	if ce_origin_cycle(edit stage:root,ok:true,canonical:b"")!=4 or root.open_current!=0: return false
+	return ce_origin_cycle(edit stage:root,ok:false,canonical:b"") == 6 and root.published==0
+
+@export_abi
+pub fn test_ce_origin_messages() -> bool:
+	var dst:FixedArray[u8,64]=fixed_new()
+	let first=b"open / for a plan without routes (got /abc)"
+	if ce_origin_reason(tag:1,detail:b"/abc",edit dst:dst.as_mut_slice())!=as_u64(first.len): return false
+	if not dst.as_slice().eq_at(0,first): return false
+	let second=b"/ launches at a location the table refuses"
+	if ce_origin_reason(tag:2,detail:b"/",edit dst:dst.as_mut_slice())!=as_u64(second.len): return false
+	if not dst.as_slice().eq_at(0,second): return false
+	let last=b"terminal source refresh failed: x"
+	if ce_origin_reason(tag:3,detail:b"x",edit dst:dst.as_mut_slice())!=as_u64(last.len): return false
+	if not dst.as_slice().eq_at(0,last): return false
+	if ce_origin_reason(tag:0,detail:b"",edit dst:dst.as_mut_slice())!=8589934592: return false
+	if ce_origin_reason(tag:2,detail:b"\xff",edit dst:dst.as_mut_slice())!=8589934592: return false
+	var short:FixedArray[u8,2]=fixed_new()
+	if ce_origin_reason(tag:1,detail:b"",edit dst:short.as_mut_slice())!=4294967296: return false
+	if ce_origin_reason(tag:2,detail:b"ab",edit dst:short.as_mut_slice())!=4294967296: return false
+	if ce_origin_reason(tag:2,detail:b"abc",edit dst:short.as_mut_slice())!=4294967296: return false
+	return short[0]==0 and short[1]==0
+
+@export_abi
+pub fn test_ce_origin_launch_grants() -> bool:
+	var shell=ce_origin_fixture(false)
+	if ce_origin_record_events(engine:shell,generation:1,data:true,select:0)!=6: return false
+	if ce_origin_launch(edit engine:shell,prior:0,routes:false,router:true,url:2,projected:false,ok:true,closed:false)!=2: return false
+	if ce_origin_launch(edit engine:shell,prior:4,routes:false,router:true,url:2,projected:false,ok:false,closed:false)!=13: return false
+	if ce_origin_launch(edit engine:shell,prior:5,routes:false,router:true,url:2,projected:false,ok:true,closed:false)!=6: return false
+	if shell.session!=0 or shell.url!=0 or shell.closed!=0: return false
+	if ce_origin_launch(edit engine:shell,prior:6,routes:false,router:true,url:2,projected:false,ok:true,closed:true)!=7: return false
+	if shell.closed!=1 or shell.session!=0: return false
+	if ce_origin_launch(edit engine:shell,prior:6,routes:false,router:true,url:2,projected:false,ok:true,closed:false)!=7: return false
+	if shell.closed!=0: return false
+	if ce_origin_launch(edit engine:shell,prior:5,routes:true,router:true,url:3,projected:true,ok:false,closed:false)!=8: return false
+	if shell.session!=0 or shell.url!=0: return false
+	if ce_origin_launch(edit engine:shell,prior:8,routes:true,router:true,url:3,projected:true,ok:true,closed:false)!=9: return false
+	if shell.session!=1 or shell.url!=1 or shell.session_id!=42: return false
+	if ce_origin_record_events(engine:shell,generation:7,data:true,select:0)!=1: return false
+	if ce_origin_record_events(engine:shell,generation:7,data:false,select:0)!=6: return false
+	return ce_origin_record_events(engine:shell,generation:7,data:false,select:262145)==6

@@ -1,0 +1,110 @@
+// Closed view vocabulary shared by the display and framed tiers.
+// Tag codes distinguish plain roots, SVG, interactive roots, body-only
+// elements, and the vector-only primitives.
+fn cl_components_tag(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_same(a: name,b: b"svg"): return 2
+  if cl_same(a: name,b: b"button"): return 3
+  if cl_same(a: name,b: b"link"): return 4
+  if cl_same(a: name,b: b"input"): return 5
+  if cl_same(a: name,b: b"image") or cl_same(a: name,b: b"hr"): return 6
+  if cl_same(a: name,b: b"view") or cl_same(a: name,b: b"column") or cl_same(a: name,b: b"row") or cl_same(a: name,b: b"text") or cl_same(a: name,b: b"progress"): return 1
+  if cl_same(a: name,b: b"g") or cl_same(a: name,b: b"path") or cl_same(a: name,b: b"circle") or cl_same(a: name,b: b"rect") or cl_same(a: name,b: b"line") or cl_same(a: name,b: b"polyline") or cl_same(a: name,b: b"polygon"): return 7
+  return 0
+
+fn cl_components_placed(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if name.len>=10 and name.eq_at(0,b"navigation"): return true
+  if cl_same(a: name,b: b"-exact-menu-keys") or cl_same(a: name,b: b"-exact-menu-remove"): return true
+  if cl_same(a: name,b: b"contextTarget") or cl_same(a: name,b: b"delete") or cl_same(a: name,b: b"historyswipe"): return true
+  if cl_same(a: name,b: b"listStyle") or cl_same(a: name,b: b"navigate") or cl_same(a: name,b: b"popover"): return true
+  if cl_same(a: name,b: b"role") or cl_same(a: name,b: b"surface"): return true
+  return cl_same(a: name,b: b"swipeLeading") or cl_same(a: name,b: b"swipeTrailing") or cl_same(a: name,b: b"wrap-flow")
+
+// Each event is (kind, payload, text start, text length). List events
+// before the root enforce a singleton through all WithStyle wrappers.
+// Element attributes immediately follow their element.
+@export_abi
+pub fn cl_components_frames(text: Slice[u8], events: Slice[u32], classes, framed: bool) -> u32:
+  facets no_gc, fuel
+  if events.len%4!=0 or not cl_text(data: text): return CL_NONE
+  var root: u32=0
+  var tag: u32=0
+  var feature=false
+  var local_actions=false
+  var unread=false
+  for i in 0..<events.len/4:
+    let p=i*4
+    let op=events[p]
+    let arg=events[p+1]
+    let start=events[p+2]
+    let length=events[p+3]
+    if start>text.len or length>text.len-start: return CL_NONE
+    let name=text.tail(start).take(length)
+    if op==0:
+      if arg!=0: return 0
+    else if op==1:
+      if arg!=1: return 0
+    else if op==2:
+      if not framed: return 0
+      feature=true
+      if arg==1: local_actions=true
+    else if op==3:
+      if arg==0: unread=true
+    else if op==4:
+      if root==0 and arg!=1: return 0
+    else if op==5:
+      tag=cl_components_tag(name)
+      if tag==0: return 0
+      if root==0:
+        if tag>4: return 0
+        root=tag
+      if tag>=3 and tag<=5:
+        if not framed: return 0
+        feature=true
+      if root==2 and tag!=2 and tag!=7: return 0
+      if root!=2 and tag==7: return 0
+    else if op==6:
+      if cl_components_placed(name): return 0
+      if not classes and cl_same(a: name,b: b"class"): return 0
+      if (arg&1)!=0: return 0
+      if not framed and ((arg&2)!=0 or cl_same(a: name,b: b"a11y-merge")): return 0
+      if tag==3 and (arg&4)!=0 and cl_same(a: name,b: b"appearance"): return 0
+    else if op==7:
+      if not framed or (arg==0 and root==0): return 0
+      feature=true
+    else if op==8:
+      if root==0 or root==2: return 0
+    else if op==9:
+      if root==0: return 0
+    else if op==10:
+      return 0
+    else:
+      return CL_NONE
+  if root==0 or (local_actions and unread): return 0
+  if feature: return 2
+  return 1
+
+@export_abi
+pub fn cl_components_split_action(kind, args: u32) -> u32:
+  if kind==1: return 0
+  if kind==2: return args
+  return CL_NONE
+
+@export_abi
+pub fn cl_components_children(nodes: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  for i in 0..<nodes.len:
+    if nodes[i]==1: return true
+  return false
+
+@export_abi
+pub fn cl_components_targets(nodes: Slice[u32], edit targets: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var n: u32=0
+  for i in 0..<nodes.len:
+    if nodes[i]==2:
+      if n==targets.len: return CL_NONE
+      targets[n]=i
+      n+=1
+  return n

@@ -1,0 +1,208 @@
+// The comparators of collection_fixture.rs's tests. shared/check.py
+// appends this file to plan_test.lsrk after the generated tests.
+
+fn plan_fixture_view() -> PlanCodecView:
+	facets no_gc
+	// Each record is written out: one value copied into two fields of a
+	// record makes clang call memmove, which wasm32 does not link (see
+	// BLOCKERS.md).
+	return PlanCodecView(header: PlanHeader(kernel_schema_digest: 0, compiler_identity: 0, app_id: PlanText(offset: 0, len: 0, lent: true), router: 0, locale: 0, format: 0, snapshot_entry: PlanText(offset: 0, len: 0, lent: true), surface: PlanText(offset: 0, len: 0, lent: true), snapshot_refresh: 0), code: PlanBytes(offset: 0, len: 0), bytes: PlanBytes(offset: 0, len: 0))
+
+// A collection a refusal must leave as it was: every field is 7.
+fn plan_fixture_unopened() -> PlanCollectionPlan:
+	facets no_gc
+	let d=PlanDeclaration(name: PlanText(offset: 7, len: 7, lent: true), shape: 7, key: 7, authority: 7, order: PlanBytes(offset: 7, len: 7), region: 7, pitch: 7, pending: 7, current: 7, failure: 7, sites: PlanWriteSites(rows: PlanRange(start: 7, len: 7), work: 7), entities: PlanRange(start: 7, len: 7), served: 7)
+	return PlanCollectionPlan(declaration: d, account: 7, projected: 7, descending: true, paging: 7, classification: 7)
+
+fn plan_fixture_untouched(p: PlanCollectionPlan) -> bool:
+	facets no_gc
+	let d=p.declaration
+	if p.account!=7 or p.projected!=7 or not p.descending or p.paging!=7 or p.classification!=7: return false
+	return d.pitch==7 and d.name.len==7 and d.sites.rows.start==7 and d.served==7
+
+// An answer no save gives (tag 99).
+fn plan_fixture_placeholder() -> PlanCollectionError:
+	facets no_gc
+	return PlanCollectionError(tag: 99, name: PlanText(offset: 0, len: 0, lent: true), refusal: PlanRefusal(reason: 0, source: PlanText(offset: 0, len: 0, lent: true), error: PlanError(tag: 99, table: 0, row: 0, field: 0, x: 0, y: 0, code: PlanCodeError(tag: 0, pc: 0, name: 0, value: 0))))
+
+fn plan_fixture_zeros(edit dst: Arena[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if not dst.push(0): return false
+	return true
+
+// Open data, make edit (1: add the hatch "lookup", 2: give the header a
+// snapshot entry), save the collection of d and
+// compare with Rust's from_plan. On tag 0: the envelope (want) after a
+// byte dst already held, the projected order and the opened declaration.
+// Otherwise: the tag, the reason, the nested error's tag and the Display
+// (the nested error's labels in a, b and c), with dst and opened as they
+// were. ordinary is the plan's encoded length, the body bytes needed.
+// wrap selects from_plan (0), from_plan_paged with paging (1) or
+// from_plan_account with keep_sealed (2).
+fn plan_fixture_collect(data: Slice[u8], mode, edit, ordinary: u32, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], parts: Arena[PlanServedPart], texts: Arena[PlanText], wrap: u32, paging: PlanPaging, paging_text: Slice[u8], tag, reason, error: u32, shown, a, b, c, want: Slice[u8], projected: u32, descending: bool) -> bool:
+	facets no_gc, fuel
+	var view=plan_fixture_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	var scratch: FixedArray[u32,1024]=fixed_new()
+	var map: FixedArray[u64,1024]=fixed_new()
+	if plan_open(data:, mode:, entry: b"", edit view:, edit spans:, edit tables:, edit cells:, edit scratch: scratch.as_mut_slice()).tag!=0: return false
+	if edit==2: view.header.snapshot_entry=PlanText(offset: 0, len: 8, lent: true)
+	if edit==1:
+		var pool=plan_pool(spans)
+		if not plan_edit_add_hatch(edit tables:, edit cells:, edit pool:, edit spans:, edit owned:, data:, word: b"lookup", platforms: 5): return false
+	var body: Arena[u8]=arena_new(0)
+	if not plan_fixture_zeros(edit dst: body, n: ordinary): return false
+	var work: Arena[u64]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	if not dst.push(7): return false
+	var opened=plan_fixture_unopened()
+	let code=data.tail(view.code.offset).take(view.code.len)
+	let bytes=data.tail(view.bytes.offset).take(view.bytes.len)
+	var pagings: Arena[PlanPaging]=arena_new(0)
+	var e=plan_fixture_placeholder()
+	if wrap==1:
+		e=plan_collection_save_paged(header: view.header, tables:, cells:, spans:, owned:, data:, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, paging:, paging_text:, edit body: body.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit map: map.as_mut_slice(), edit dst:, edit pagings:, edit opened:)
+	else if wrap==2:
+		e=plan_collection_save_account(header: view.header, tables:, cells:, spans:, owned:, data:, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, partition: PlanAccountPartition(policy: 0), edit body: body.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit map: map.as_mut_slice(), edit dst:, edit opened:)
+	else:
+		e=plan_collection_save(header: view.header, tables:, cells:, spans:, owned:, data:, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, edit body: body.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit map: map.as_mut_slice(), edit dst:, edit opened:)
+	if e.tag!=tag or dst.at(0)!=7: return false
+	var text: Arena[u8]=arena_new(0)
+	if not text.push(7): return false
+	// An account refusal quotes a source name from the plan's text.
+	let showed=plan_collection_display(e:, source:, resource: data, a:, b:, c:, edit dst: text)
+	if tag==0:
+		if showed or text.len!=1: return false
+		if opened.projected!=projected or opened.descending!=descending or opened.classification!=0: return false
+		var account=PLAN_NONE
+		if wrap==2: account=0
+		if opened.account!=account: return false
+		if wrap==1:
+			if opened.paging!=0 or pagings.len!=1: return false
+			let q=pagings.at(0)
+			if q.next_kind!=paging.next_kind or q.max_pages!=paging.max_pages or q.cursor_pointer.len!=paging.cursor_pointer.len or q.query_param.offset!=paging.query_param.offset: return false
+		else if opened.paging!=PLAN_NONE or pagings.len!=0: return false
+		let o=opened.declaration
+		if o.pitch!=d.pitch or o.name.offset!=d.name.offset or o.name.len!=d.name.len or o.shape!=d.shape or o.key!=d.key: return false
+		if o.sites.rows.len!=d.sites.rows.len or o.entities.len!=d.entities.len or o.served!=d.served: return false
+		return plan_fixture_same(a: dst, skip: 1, b: want)
+	if dst.len!=1 or pagings.len!=0 or not plan_fixture_untouched(opened): return false
+	if tag==1 and e.refusal.error.tag!=error: return false
+	// Reason 23 is Refusal::Declaration, which nests a plan error.
+	if tag==2 and (e.refusal.reason!=reason or (reason==23 and e.refusal.error.tag!=error)): return false
+	if not showed: return false
+	return plan_fixture_same(a: text, skip: 1, b: shown)
+
+// One save of the Notes collection with the given workspace lengths.
+fn plan_fixture_try(source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], parts: Arena[PlanServedPart], texts: Arena[PlanText], body_len, scratch_len, map_len: u32, edit dst: Arena[u8], edit opened: PlanCollectionPlan) -> PlanCollectionError:
+	facets no_gc, fuel
+	let refused=plan_fixture_placeholder()
+	let data=PLAN_FIXTURE_NOTES
+	var view=plan_fixture_view()
+	var spans: Arena[PlanText]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	var scratch: FixedArray[u32,1024]=fixed_new()
+	var map: FixedArray[u64,1024]=fixed_new()
+	if scratch_len>1024 or map_len>1024: return refused
+	if plan_open(data:, mode: 0, entry: b"", edit view:, edit spans:, edit tables:, edit cells:, edit scratch: scratch.as_mut_slice()).tag!=0: return refused
+	var body: Arena[u8]=arena_new(0)
+	if not plan_fixture_zeros(edit dst: body, n: body_len): return refused
+	var work: Arena[u64]=arena_new(0)
+	let code=data.tail(view.code.offset).take(view.code.len)
+	let bytes=data.tail(view.bytes.offset).take(view.bytes.len)
+	return plan_collection_save(header: view.header, tables:, cells:, spans:, owned:, data:, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, edit body: body.as_mut_slice(), edit scratch: scratch.as_mut_slice().take_mut(scratch_len), edit map: map.as_mut_slice().take_mut(map_len), edit dst:, edit opened:)
+
+// A capacity answer for workspace which: x needed, y supplied, nothing
+// written.
+fn plan_fixture_short(e: PlanCollectionError, which: u32, have: u32, dst: Arena[u8], opened: PlanCollectionPlan) -> bool:
+	facets no_gc
+	let r=e.refusal.error
+	if e.tag!=1 or r.tag!=PLAN_CAPACITY or r.table!=which or r.y!=as_u64(have) or r.x<=r.y: return false
+	return dst.len==1 and plan_fixture_untouched(opened)
+
+// The workspace contract: each short buffer (body, then map, then
+// scratch) answers its selector, the size needed and the size supplied;
+// that size, and not one less, then suffices.
+fn plan_fixture_room(source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], parts: Arena[PlanServedPart], texts: Arena[PlanText], ordinary: u32, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: Arena[u8]=arena_new(0)
+	if not dst.push(7): return false
+	var opened=plan_fixture_unopened()
+	var e=plan_fixture_try(source:, d:, sites:, parts:, texts:, body_len: 0, scratch_len: 0, map_len: 0, edit dst:, edit opened:)
+	if not plan_fixture_short(e:, which: 0, have: 0, dst:, opened:) or e.refusal.error.x!=as_u64(ordinary): return false
+	e=plan_fixture_try(source:, d:, sites:, parts:, texts:, body_len: ordinary-1, scratch_len: 0, map_len: 0, edit dst:, edit opened:)
+	if not plan_fixture_short(e:, which: 0, have: ordinary-1, dst:, opened:) or e.refusal.error.x!=as_u64(ordinary): return false
+	// The map is checked twice, for the guard and for the decoded pass.
+	var map: u32=0
+	var words: u32=1024
+	var rounds: u32=0
+	while true:
+		e=plan_fixture_try(source:, d:, sites:, parts:, texts:, body_len: ordinary, scratch_len: words, map_len: map, edit dst:, edit opened:)
+		if e.tag==0: break
+		if not plan_fixture_short(e:, which: 2, have: map, dst:, opened:) or rounds==2: return false
+		map=as_u32(e.refusal.error.x)
+		rounds+=1
+	if rounds==0 or map==0: return false
+	if not plan_fixture_same(a: dst, skip: 1, b: want): return false
+	var again: Arena[u8]=arena_new(0)
+	if not again.push(7): return false
+	var fresh=plan_fixture_unopened()
+	e=plan_fixture_try(source:, d:, sites:, parts:, texts:, body_len: ordinary, scratch_len: words, map_len: map-1, edit dst: again, edit opened: fresh)
+	if not plan_fixture_short(e:, which: 2, have: map-1, dst: again, opened: fresh): return false
+	e=plan_fixture_try(source:, d:, sites:, parts:, texts:, body_len: ordinary, scratch_len: 0, map_len: map, edit dst: again, edit opened: fresh)
+	if not plan_fixture_short(e:, which: 1, have: 0, dst: again, opened: fresh): return false
+	words=as_u32(e.refusal.error.x)
+	e=plan_fixture_try(source:, d:, sites:, parts:, texts:, body_len: ordinary, scratch_len: words-1, map_len: map, edit dst: again, edit opened: fresh)
+	if not plan_fixture_short(e:, which: 1, have: words-1, dst: again, opened: fresh) or e.refusal.error.x!=as_u64(words): return false
+	e=plan_fixture_try(source:, d:, sites:, parts:, texts:, body_len: ordinary, scratch_len: words, map_len: map, edit dst: again, edit opened: fresh)
+	if e.tag!=0 or fresh.projected!=PLAN_NONE: return false
+	return plan_fixture_same(a: again, skip: 1, b: want)
+
+// One instruction against entry i of want: 40 bytes each (pc, op as
+// u32, the three arguments and the number bits as u64), as
+// code_fixture.rs writes them. An entry with op 255 is Rust's
+// DecodeError, which has only its pc.
+fn plan_fixture_ins(ins: PlanInstruction, want: Slice[u8], i: u32) -> bool:
+	facets no_gc
+	let at=i*40
+	if at>want.len or want.len-at<40: return false
+	if ins.pc!=want.read_u32_le(at) or as_u32(ins.op)!=want.read_u32_le(at+4): return false
+	if ins.op==255: return true
+	if ins.arg0!=want.read_u64_le(at+8) or ins.arg1!=want.read_u64_le(at+16): return false
+	return ins.arg2==want.read_u64_le(at+24) and ins.number==want.read_u64_le(at+32)
+
+// bytecode::instructions over body: Rust's decoded prefix (want), then
+// done, or failed at pc at with every later step done.
+fn plan_fixture_walk(body, want: Slice[u8], failed: bool, at: u32) -> bool:
+	facets no_gc, fuel
+	var r=plan_code_cursor()
+	var n: u32=0
+	while n<=body.len:
+		let ins=plan_code_next(edit r:, body:)
+		if plan_code_failed(r):
+			if not failed or ins.pc!=at or n*40!=want.len: return false
+			return plan_code_next(edit r:, body:).op==255 and plan_code_failed(r)
+		if ins.op==255: return not failed and n*40==want.len
+		if not plan_fixture_ins(ins:, want:, i: n): return false
+		n+=1
+	return false
+
+// transitive_instructions over body (its DecodeErrors included as op
+// 255 entries): want when ok, else a refusal that leaves result as it
+// was.
+fn plan_fixture_deps(rows: Slice[u32], code, body, want: Slice[u8], ok: bool) -> bool:
+	facets no_gc, fuel
+	var result: Arena[PlanInstruction]=arena_new(0)
+	if not result.push(PlanInstruction(pc: 7, op: 7, arg0: 7, arg1: 7, arg2: 7, number: 7)): return false
+	let status=plan_code_dependencies(rows:, code:, body:, edit result:)
+	if not ok: return status!=0 and result.len==1
+	if status!=0 or (result.len-1)*40!=want.len: return false
+	for i in 1..<result.len:
+		if not plan_fixture_ins(ins: result.at(i), want:, i: i-1): return false
+	return true

@@ -52,37 +52,16 @@ record WebCensusItem:
 	build: bool
 	constant: u32
 
-fn web_census_lower(rows: Arena[WebCensusItem], data,key: Slice[u8]) -> u32:
-	facets no_gc, fuel
-	var left: u32=0
-	var right=rows.len
-	while left<right:
-		let mid=left+(right-left)/2
-		let row=rows.at(mid)
-		let cmp=base_compare(a: data.tail(row.start).take(row.size), b: key)
-		if cmp<0:
-			left=mid+1
-		else:
-			right=mid
-	return left
-
+// The stable sort presents equal keys together, in original event order.
 fn web_census_want(edit rows: Arena[WebCensusItem], data: Slice[u8], key: WebSpan) -> u32:
 	facets no_gc, fuel
-	let word=data.tail(key.start).take(key.count)
-	let at=web_census_lower(rows:, data:, key: word)
 	let end=rows.len
-	if at<end:
-		let prev=rows.at(at)
-		if prev.size==word.len and data.eq_at(prev.start,word): return at
+	if end>0:
+		let prev=rows.at(end-1)
+		if prev.size==key.count and data.eq_at(prev.start,data.tail(key.start).take(key.count)): return end-1
 	let row=WebCensusItem(start: key.start, size: key.count, wanted: false, first: 0, length: 0, classes: 0, build: false, constant: 0)
-	if not rows.push(row): return end
-	var j=end
-	while j>at:
-		let prior=rows.at(j-1)
-		rows[j]=prior
-		j=j-1
-	rows[at]=row
-	return at
+	if not rows.push(row): return rows.len
+	return end
 
 fn web_census_class(item: WebCensusItem, data: Slice[u8], label: WebSpan) -> WebCensusItem:
 	facets no_gc, fuel
@@ -111,6 +90,7 @@ fn web_census_read(data: Slice[u8], edit rows: Arena[WebCensusItem]) -> i64:
 	facets no_gc, fuel
 	var pos: u32=0
 	var ordinal: u32=0
+	var events: Arena[WebCensusEntry]=arena_new(0)
 	while pos<data.len:
 		if data.len-pos<9: return -3
 		let tag=data[pos]
@@ -119,13 +99,21 @@ fn web_census_read(data: Slice[u8], edit rows: Arena[WebCensusItem]) -> i64:
 		pos+=9
 		if tag>3 or (tag!=1 and m!=0): return -3
 		if n>data.len-pos: return -3
-		let key=WebSpan(start: pos,count: n)
+		let start=pos
 		if web_census_record(data.tail(pos).take(n))==0: return -2
 		pos+=n
 		if m>data.len-pos: return -3
-		let label=WebSpan(start: pos,count: m)
+		let middle=pos
 		if base_validate(data.tail(pos).take(m))!=as_u64(m): return -2
 		pos+=m
+		if tag>=2: ordinal+=1
+		if not events.push(WebCensusEntry(start:,middle:,end: pos,ordinal:)): return -1
+	if not web_census_sort(data:,mode: 0,edit rows: events): return -1
+	for i in 0..<events.len:
+		let event=events.at(i)
+		let tag=data[event.start-9]
+		let key=WebSpan(start: event.start,count: event.middle-event.start)
+		let label=WebSpan(start: event.middle,count: event.end-event.middle)
 		let at=web_census_want(edit rows:, data:, key:)
 		if at==rows.len: return -1
 		var row=rows.at(at)
@@ -133,9 +121,7 @@ fn web_census_read(data: Slice[u8], edit rows: Arena[WebCensusItem]) -> i64:
 			row.wanted=true
 		else if tag==1:
 			row=web_census_class(item: row,data:,label:)
-		else:
-			ordinal+=1
-			if tag==2 and row.constant==0: row.constant=ordinal
+		else if tag==2 and row.constant==0: row.constant=event.ordinal
 		rows[at]=row
 	return as_i64(ordinal)
 
@@ -166,7 +152,7 @@ pub fn web_census_finish(data: Slice[u8], live,mixed: bool, edit settled: Slice[
 // Each dead-arm candidate supplies bits for dead length, included node,
 // and a Navigate event respectively. A cold region excludes navigation.
 @export_abi
-pub fn web_census_handler_count(data,dead: Slice[u8], count,total,selected: u32, routed,cold: bool, edit dst: Slice[u8]) -> i64:
+pub fn web_census_handler_count(data,dead: Slice[u8], count,total,selected: u32, routed,cold,checked: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	var rows: Arena[WebCensusItem]=arena_new(0)
 	let result=web_census_read(data:,edit rows:)
@@ -175,19 +161,24 @@ pub fn web_census_handler_count(data,dead: Slice[u8], count,total,selected: u32,
 	for i in 0..<rows.len:
 		let row=rows.at(i)
 		if row.classes!=0 and not row.build and row.size>=8 and data.eq_at(row.start,b"handler "): recorded+=1
-	var planned=total
-	if routed: planned=selected
+	var planned=as_u64(total)
+	if routed: planned=as_u64(selected)
 	for i in 0..<dead.len:
 		let bits=dead[i]
 		if bits>7: return -3
 		if (bits&3)==3 and (not cold or (bits&4)==0):
-			if planned==0: return -3
-			planned=planned-1
-	if count==recorded and count==planned: return 0
+			if planned==0:
+				if checked: return -3
+				planned=0xffffffffffffffff
+			else:
+				planned=planned-1
+	if count==recorded and as_u64(count)==planned: return 0
 	var pos=web_census_put(edit dst:,pos: 0,s: b"Handler census: ")
 	pos=web_census_num(edit dst:,pos:,n: count)
 	pos=web_census_put(edit dst:,pos:,s: b" emitted, ")
 	pos=web_census_num(edit dst:,pos:,n: recorded)
 	pos=web_census_put(edit dst:,pos:,s: b" recorded, ")
-	pos=web_census_num(edit dst:,pos:,n: planned)
+	var digits: FixedArray[u8,20]=fixed_new()
+	let size=base_digits(bits: planned,is_signed: false,edit dst: digits.as_mut_slice())
+	pos=web_census_put(edit dst:,pos:,s: digits.as_slice().take(as_u32(size)))
 	return web_census_put(edit dst:,pos:,s: b" planned")

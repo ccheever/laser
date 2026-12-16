@@ -51,8 +51,8 @@ def suite():
     case('distinct_literals',[('NUMBER','10'),('NUMBER','110'),('STR','10'),('NUMBER','-10')],'''
         if ca_same_lit(x:, a: 5, b: @1): return false
         if ca_same_lit(x:, a: @1, b: @3): return false
-        if ca_same_lit(x:, a: @1, b: 0x80000000+@2): return false
-        return ca_same_lit(x:, a: @1, b: 0x80000000+@4)
+        if ca_same_lit(x:, a: @1, b: 20+@2): return false
+        return ca_same_lit(x:, a: @1, b: 20+@4)
     ''')
     case('slot_spelling',[('MEMBER','field',('IDENT','owner#7')),('IDENT','owner@2')],'''
         if ca_path(x:, node: @1)!=@2: return false
@@ -341,8 +341,8 @@ def suite():
         return (w[12]&1)==1
     ''','96',180)
     case('write_annotation',[('AFTER','go'),('ACTION','go',('CAP','focus'),('WRITE','a')),('ALLOW','a')],'''
-        return ca_check_only_writes(x:, D!)==12 and d[9]==97
-    ''',0,60)
+        return ca_check_only_writes(x:, W!, D!)==12 and d[9]==97
+    ''','0',60)
     case('hold_retry',[('STATE','n',('NUMBER','1')),('HOLD','n',('WHOLE',''))],'''
         w[23]=x.len
         return ca_hold(x:, c: 1, line: @3, W!, D!, pos: 0)==CA_FULL
@@ -558,4 +558,65 @@ def suite():
         let b=ca_advice(x:, c: @1, i: @2, a: 0, sig: 0, r: 0, D!, pos: 0)
         return a==b and a<256
     ''',output=256)
+    case('literal_or_function',[('COMPONENT','C'),('FUNCTION','pick',('TYPE','Pair')),('SHAPE','Pair',('FIELD','length',('TYPE','string'))),('MEMBER','length',('STR','pick')),('MEMBER','length',('INVOKE','pick'))],'''
+        if ca_path_type(x:, c: @1, arg: @7)!=0: return false
+        if ca_path_type(x:, c: @1, arg: @9)!=@6: return false
+        if ca_arg_leaf(x:, c: @1, arg: @7, D!, pos: 0)!=6: return false
+        if not d.as_slice().eq_at(0,b"number"): return false
+        if ca_arg_leaf(x:, c: @1, arg: @9, D!, pos: 0)!=6: return false
+        return d.as_slice().eq_at(0,b"string")
+    ''',output=6)
+    case('typed_advice',[('TYPED','number[]',('LIST',''))],'''
+        if ca_arg_type(x:, c: 1, arg: @1, D!, pos: 0)!=8: return false
+        return d.as_slice().eq_at(0,b"number[]")
+    ''',output=8)
+    case('class_and_flips',[('NUMBER','2.5'),('STR','word'),('BOOL','false'),('BOOL','true')],'''
+        if ca_lit(x:, i: @3)!=5 or ca_lit(x:, i: @4)!=6: return false
+        w[23]=x.len
+        let number=ca_literal_value(W!, item: @1)
+        if ca_class(x:, W?, v: number)!=3: return false
+        let neg=ca_negate(x:, W!, v: number)
+        if ca_equal_value(x:, W?, left: neg, right: number): return false
+        let twice=ca_negate(x:, W!, v: neg)
+        if not ca_equal_value(x:, W?, left: twice, right: number): return false
+        let text=ca_literal_value(W!, item: @2)
+        let mix=ca_merge_values(x:, W!, a: number, b: text)
+        return ca_class(x:, W?, v: mix)==1
+    ''',space='40')
+    # A true handle (6) is not a numeric row, even when the document's
+    # low length byte at offset 6 equals the number tag (65).
+    case('boolean_at_number_tag',[],'''
+        return not ca_integer(x:, lit: 6)
+    ''',root='\0'+'x'*38)
+    case('list_no_space',[],'''
+        w[23]=25
+        if ca_list_value(W!, v: 2)!=1: return false
+        return w[24]==1 and w[23]==25
+    ''',space=26)
+    case('literal_prefix_equality',[],'''
+        w[5]=2
+        w[6]=5
+        w[7]=6
+        w[8]=2
+        w[9]=5
+        w[10]=5
+        if ca_equal_value(x:, W?, left: 5, right: 8): return false
+        w[10]=6
+        return ca_equal_value(x:, W?, left: 5, right: 8)
+    ''',space=11)
+    case('first_vector_slot',[],'''
+        w[23]=26
+        w[5]=1
+        w[6]=5
+        w[7]=1
+        w[8]=6
+        let pair=ca_merge_values(x:, W!, a: 5, b: 7)
+        if pair!=26 or w[pair]!=2: return false
+        w[5]=33
+        w[6]=2
+        w[7]=33
+        w[8]=3
+        let joined=ca_join_value(x:, W!, left: 7, right: 5)
+        return joined>=5 and w[joined]==33 and w[joined+1]==3
+    ''',space=40)
     return ''.join(result)

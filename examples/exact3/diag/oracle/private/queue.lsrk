@@ -1,0 +1,17 @@
+pub fn test_dg_requests() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,12]=fixed_new()
+	let root=b"\x02\x00\x00\x00\x00"
+	let pair=b"\x02\x01\x00\x00\x00a\x01\x01\x00\x00\x00b"
+	let both=b"\x01\x01\x00\x00\x00c\x01\x01\x00\x00\x00b"
+	if dg_queue(op: 43,pending: b"",issued: b"",edit dst: dst.as_mut_slice())!=5 or not dst.as_slice().eq_at(0,root): return false
+	if dg_queue(op: 44,pending: root,issued: pair,edit dst: dst.as_mut_slice())!=12 or not dst.as_slice().eq_at(0,pair): return false
+	if dg_queue(op: 44,pending: pair,issued: both.take(6),edit dst: dst.as_mut_slice())!=12 or not dst.as_slice().eq_at(0,both): return false
+	if dg_queue(op: 44,pending: both,issued: b"",edit dst: dst.as_mut_slice())!=6 or not dst.as_slice().eq_at(0,both.tail(6)): return false
+	if dg_queue(op: 44,pending: pair,issued: pair,edit dst: dst.as_mut_slice())!=~as_u64(0): return false
+	if dg_queue(op: 44,pending: b"",issued: b"",edit dst: dst.as_mut_slice())!=4294967296: return false
+	if dg_queue(op: 44,pending: b"\x01",issued: b"",edit dst: dst.as_mut_slice())!=4294967296: return false
+	if dg_queue(op: 44,pending: b"\x03\x00\x00\x00\x00",issued: b"",edit dst: dst.as_mut_slice())!=4294967296: return false
+	if dg_queue(op: 45,pending: b"",issued: b"",edit dst: dst.as_mut_slice())!=1 or dst[0]!=0: return false
+	if dg_queue(op: 45,pending: b"",issued: b"x",edit dst: dst.as_mut_slice())!=1 or dst[0]!=1: return false
+	return dg_queue(op: 0,pending: root,issued: pair,edit dst: dst.as_mut_slice())==4294967296

@@ -1,0 +1,48 @@
+from "shared.lsrk" import CliResult
+from "session_keys.lsrk" import cli_cx_key_step
+
+sum CliMissingOperation:
+	Begin
+	Metadata
+	CanonicalParent
+	Directory
+	Invalid
+
+fn cli_missing_operation(tag: u32) -> CliMissingOperation:
+	if tag==0: return CliMissingOperation.Begin
+	if tag==1: return CliMissingOperation.Metadata
+	if tag==2: return CliMissingOperation.CanonicalParent
+	if tag==3: return CliMissingOperation.Directory
+	return CliMissingOperation.Invalid
+
+// Adapt the path group's two-word cursor to the session owner's native
+// request protocol. The canonical parent remains live for is_dir.
+@export_abi
+pub fn cli_missing(path, parent: Slice[u8], yes: bool, edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len<2: return -2
+	let op=cli_missing_operation(state[0])
+	var phase: u32=0
+	var answer: u32=0
+	match op:
+		CliMissingOperation.Begin: phase=0
+		CliMissingOperation.Metadata:
+			phase=2
+			if yes: answer=1
+		CliMissingOperation.CanonicalParent:
+			phase=3
+			if not yes: answer=2
+		CliMissingOperation.Directory:
+			phase=4
+			if not yes: answer=2
+		CliMissingOperation.Invalid: return -2
+	if as_u64(dst.len)<as_u64(path.len)+as_u64(parent.len)+1: return -1
+	let result=cli_cx_key_step(kind: 1,phase:,answer:,raw: path,reply: parent,edit dst:)
+	if result.status==4:
+		state[0]=result.value-1
+		state[1]=result.progress
+		return as_i64(state[0])
+	state[0]=4
+	state[1]=result.progress
+	if result.status==0: return 4
+	return 0

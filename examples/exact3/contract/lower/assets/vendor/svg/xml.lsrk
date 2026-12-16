@@ -272,6 +272,8 @@ fn svg_scan(s: Slice[u8],mode: u32,edit q: SvgScan,edit dst: Slice[u8],edit rows
 		if rc!=0: return rc
 		if mode==1 and q.n!=0 and rows[0]<=2: return 0
 		let end=q.pos
+		// No following event needs a line after the last input byte.
+		if end==s.len: break
 		for j in start..<end:
 			if s[j]==10: q.line+=1
 	if q.open!=SVG_NONE:
@@ -292,7 +294,8 @@ pub fn svg_xml(s: Slice[u8],mode: u32,limit: u64,edit dst: Slice[u8],edit rows: 
 	let rc=svg_scan(s:,mode:,edit q:,edit dst:,edit rows:)
 	if rc==1: return 1
 	if rc!=0:
-		let len=svg_error(s:,q:,rc:,edit dst:)
+		let bytes=svg_error(s:,q:,rc:,edit dst:)
+		let len=svg_diagnostic_len(len: bytes,edit dst:)
 		if len>as_u64(dst.len): return 1
 		meta[3]=q.line
 		meta[4]=as_u32(len)
@@ -301,3 +304,7 @@ pub fn svg_xml(s: Slice[u8],mode: u32,limit: u64,edit dst: Slice[u8],edit rows: 
 	meta[1]=q.used
 	meta[2]=q.flags&3
 	return 0
+
+fn svg_diagnostic_len(len: u64,edit dst: Slice[u8]) -> u64:
+	if len>as_u64(SVG_NONE): return num_bytes(edit dst:,pos: 0,s: b"SVG diagnostic exceeds the u32 buffer range")
+	return len

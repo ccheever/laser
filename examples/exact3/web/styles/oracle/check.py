@@ -38,7 +38,7 @@ def harvest():
     with (tree/'web/src/styles.rs').open('a') as f:
         f.write('\n#[cfg(test)]\ninclude!("generate.rs");\n')
     shutil.copyfile('oracle/generate.rs',tree/'web/src/generate.rs')
-    from bypass import probes,faults,dials
+    from bypass import probes,faults,dials,discard
     probes(work,tree,run)
     dials(work,tree)
     env['STYLE_LIB']=str(work)
@@ -52,6 +52,10 @@ def harvest():
     assert expected and sorted(t.split('::')[-1] for t in stage['harvest_tests'])==sorted(expected),log[-1000:]
     stage['bypasses_refused']=(work/'refused.txt').read_text().splitlines()
     assert sorted(stage['bypasses_refused'])==sorted(faults)
+    stage['keyframe_scale']=json.loads((work/'scale.json').read_text())
+    assert [r['names'] for r in stage['keyframe_scale']]==[512,1024,2048,4096,8192]
+    discard(work,tree,run)
+    stage['discard_refused']='reads_local_inset'
     run('rustc','--edition=2021','-Awarnings','-O','oracle/readers.rs','-L',work,'-lstatic=webstyles','-o',work/'readers',
         env=dict(env,BINDINGS=str(work/'webstyles.rs')))
     stage['readers']={}
@@ -148,9 +152,20 @@ def test(source):
     stage['wasm_replay']=wasm('replay.wasm',count)
     if mode!='k': witnesses(stage,work)
     if mode=='wasm': return
-    result=json.loads(run(laser,'test',path,'--json'))
-    assert result['ok'] and result['passed']==count
-    assert result['arms']==['native-o3','native-asan-ubsan','pilot']
+    def native(reject=False):
+        result=json.loads(run(laser,'test',path,'--json',reject=reject))
+        assert result['test_report_version']==2 and result['entry_errors']==0
+        entry,=result['entries']
+        assert P(entry['path']).resolve()==path and entry['status']=='complete'
+        assert result['arms']==['native-o3','native-asan-ubsan','pilot']
+        expected=re.findall(r'(?m)^pub fn (test_web_\w+)\(',tests)
+        assert sorted(row['name'] for row in entry['tests'])==sorted(expected)
+        assert all(row['status'] in ('passed','failed') for row in entry['tests'])
+        assert result['passed']+result['failed']==count
+        assert result['ok']==(not reject) and bool(result['failed'])==reject
+        return result
+    result=native()
+    assert result['passed']==count
     stage.update(passed=result['passed'], arms=result['arms'])
     print(result,flush=True)
     if mode=='k': return
@@ -158,8 +173,7 @@ def test(source):
     for a,b in [('&amp;', '&AMP;'),('context>2','context>3'),('b"@keyframes "','b"@keyframe "'),('kind==1 and id==111','kind==1 and id==112'),('op==5 and after==1','op==4 and after==1'),('restored[mid]==id: return -2','restored[mid]==id: return -1'),('s.len>dst.len-at','s.len>=dst.len-at')]:
         assert source.count(a)==1
         path.write_text(source.replace(a,b)+'\n'+tests)
-        bad=json.loads(run(laser,'test',path,'--json',reject=True))
-        assert bad['failed']>0
+        native(reject=True)
         stage['refused'].append(a)
 
 def save():

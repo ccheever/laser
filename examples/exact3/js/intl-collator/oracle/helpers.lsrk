@@ -207,7 +207,7 @@ pub fn test_jc_edge_trie_stable() -> bool:
 	var n=d.nfd
 	n.data=JcSpan(pos: 0, len: 12)
 	d.nfd=n
-	let marks=b"\x03\xd8\x00\x00\x01\xd8\x00\x00\x03\xd8\x00\x00"
+	let marks=b"\xe6\xd8\x00\x00\xdc\xd8\x00\x00\xe6\xd8\x00\x00"
 	var short: FixedArray[u32, 16]=fixed_new()
 	var full: FixedArray[u32, 34]=fixed_new()
 	var less: FixedArray[u32, 33]=fixed_new()
@@ -231,6 +231,11 @@ pub fn test_jc_edge_elements_leading() -> bool:
 	if jc_leading(b:, d:, text: b"@")!=0x10000000: return false
 	if jc_leading(b:, d:, text: b"A")!=0 or jc_leading(b:, d:, text: b"B")!=0: return false
 	if jc_leading(b:, d:, text: b"")!=0: return false
+	// A nonzero decomposition must prevent an otherwise decisive root weight.
+	d.nfd=root
+	if jc_leading(b:, d:, text: b"@")!=0: return false
+	let empty=jc_blank()
+	d.nfd=empty.nfd
 	d.flags=256
 	return jc_leading(b:, d:, text: b"@")==0
 
@@ -241,3 +246,27 @@ pub fn test_jc_edge_cache_early() -> bool:
 	if jc_test_pair(tag: b"en", a: text, other: b"b", option: 3)!=1: return false
 	if jc_test_pair(tag: b"en", a: b"b", other: text, option: 3)!=3: return false
 	return jc_test_pair(tag: b"en", a: text, other: b"a", option: 3)==4
+
+// Confirm a successful leading-primary shortcut and an ordinary retry
+// on opposite sides of its size guard, with exactly one scratch scalar.
+@export_abi
+pub fn test_jc_edge_cache_capacity() -> bool:
+	facets no_gc, fuel
+	var counters: FixedArray[u32, 3]=fixed_new()
+	counters[2]=9
+	if jc_length(counters.as_slice())!=9: return false
+	var state: FixedArray[u32, 836]=fixed_new()
+	var keys: FixedArray[u8, 64]=fixed_new()
+	var key: FixedArray[u8, 16]=fixed_new()
+	var table: FixedArray[u32, 19]=fixed_new()
+	if jc_open(b: JC_WINDOW, edit table: table.as_mut_slice())!=0: return false
+	let slot=jc_prepare(b: JC_WINDOW, table: table.as_slice(), tag: b"en-u-kf-upper", option: 3, edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit key: key.as_mut_slice())
+	if slot!=20: return false
+	var chars: FixedArray[u32, 1]=fixed_new()
+	var left: FixedArray[u64, 1]=fixed_new()
+	var right: FixedArray[u64, 1]=fixed_new()
+	let text=b"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	if jc_attempt(b: JC_WINDOW, table: table.as_slice(), state: state.as_slice(), slot:, a: text.take(64), other: b"b", edit chars: chars.as_mut_slice(), edit left: left.as_mut_slice(), edit right: right.as_mut_slice())!=5: return false
+	if jc_attempt(b: JC_WINDOW, table: table.as_slice(), state: state.as_slice(), slot:, a: b"b", other: text.take(64), edit chars: chars.as_mut_slice(), edit left: left.as_mut_slice(), edit right: right.as_mut_slice())!=5: return false
+	if jc_attempt(b: JC_WINDOW, table: table.as_slice(), state: state.as_slice(), slot:, a: text, other: b"b", edit chars: chars.as_mut_slice(), edit left: left.as_mut_slice(), edit right: right.as_mut_slice())!=1: return false
+	return jc_attempt(b: JC_WINDOW, table: table.as_slice(), state: state.as_slice(), slot:, a: b"A", other: b"a", edit chars: chars.as_mut_slice(), edit left: left.as_mut_slice(), edit right: right.as_mut_slice())==1

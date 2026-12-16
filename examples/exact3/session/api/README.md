@@ -14,12 +14,12 @@ failed prefix. No mutable state is shared between connections.
 | Ended, Called, EditRefused, EditedStyle, EditPlace | sa_encode nested schemas | K |
 | Refused, Code, Refused::new | sa_refused, sa_encode | K checks code and message |
 | checkpoint, parse_checkpoint | sa_checkpoint, sa_parse | K formats and validates both numbers |
-| send, receive | sa_send, sa_receive, sa_fill, sa_write | K frames, host executes stream calls |
+| send, receive | sa_plan, sa_send, sa_receive, sa_fill, sa_write | K frames, host executes stream calls |
 | Published, Unrouted, selection, Mount | borrowed foreign payloads | engine and host API |
-| OpenVerdict, WorkHandle | sa_encode handle schemas | K owns result Values and diagnostic records |
-| Range, Recorded, Input, Handler, Written, Issued, Commit, Revisions | sa_encode, sa_render | K formats turns and selects omissions |
-| Cited, Cited::of | sa_cite, sa_render | K selects fields, caller retains copy |
-| Settled, How, Requested, Stated, Noded, Absent, Excluded, ProvenanceExpired, Why | sa_encode, sa_render | K selects explanation and line order |
+| OpenVerdict, WorkHandle | sa_visit, sa_encode | K visits fields, orders keys and checks diagnostics. Serde supplies foreign payloads |
+| Range, Recorded, Input, Handler, Written, Issued, Commit, Revisions | sa_encode, sa_format | K formats turns and selects omissions |
+| Cited, Cited::of | sa_cite, sa_format | K selects fields, caller retains copy |
+| Settled, How, Requested, Stated, Noded, Absent, Excluded, ProvenanceExpired, Why | sa_encode, sa_format | K selects explanation and line order |
 
 Run ./check.sh with RUST_TREE pointing at the pin and the compiler and cache
 environment set. ./check.sh bench compares checkpoint formatting on the same
@@ -39,21 +39,31 @@ After both suites the runner links the oracle to the adapter and compares
 all 254 answers again. The handle cases cross send and receive. The text
 comparisons call Display and Cited::of on the installed implementation.
 
-For a record kind, sa_encode consumes one JSON value and emits fields in
+sa_plan takes a Rust type name and selects the schema, direction flag,
+initial output capacity and sizes for subsequent loans. Rust resizes the
+buffers to those sizes. For a record kind, sa_encode consumes one JSON value and emits fields in
 declaration order. The numeric row IDs and optional markers are documented
 in schema.lsrk. The schema stack is bounded to 128 frames.
 Bit 31 marks serialized output. Deep serialized values use a container
 stack in the caller's output loan and retain their supplied byte order. A negative length
 signals insufficient capacity (-1), invalid input (-2), or a request for
-more scratch space (-3). The caller
-must discard the destination on failure. sa_render expects the serialized
+more scratch space (-3). Three empty scratch loans select K arrays
+with 256 slots each for the key index, diagnostic pool and text. A
+larger retry uses caller storage. The caller
+must discard the destination on failure. sa_format selects the display
+mode and normalizes into a private byte arena before calling sa_render.
+It returns -4 for an unrepresentable temporary allocation.
+The internal sa_render operation expects the serialized
 form of a typed value, with kinds 0 to 6 for Input, Handler, Written,
 Commit, Recorded, Cited and Why. It has the same unpublished-buffer rule.
+An empty row loan selects a K byte arena for Recorded and Why. Its
+capacity is three times the input length plus 64. Allocation or size
+failure returns -3. Other display kinds use no row storage.
 sa_fill drives incremental reads using the upstream host protocol.
 sa_write supplies the next byte offset, flush request or terminal status.
 
 Rust still constructs and visits the foreign typed values using serde and
-serde_json, including the public derives. Its writer supplies the serialized
+serde_json, including 16 remaining Serde derives. Its writer supplies the serialized
 representation to K. Its reader converts the K result to T. K skips unknown
 fields of root record objects with a growable stack. Rust still handles
 foreign visitors, nested unknowns outside that path and error details. K
@@ -72,6 +82,11 @@ while sorting live keys and re-escaping strings. A finding uses the diagnostic n
 A short output or temporary loan invalidates the entire unpublished
 record. The installer generates the two consumer struct layouts from
 the K field table. The original handles.rs is absent from that build.
+sa_visit and sa_struct control the field order and map and sequence
+access for 17 public structs, even during direct consumer Serde calls.
+Each SaFields cursor keeps the set of fields already read. K handles
+duplicate keys, required fields and ordinal lookup. The generated bridge
+passes typed fields to the foreign trait and converts its errors.
 
 Recorded and Cited use the same schema visitor. The upstream Studio
 field table supplies operation and argument names. The engine arrival
@@ -88,10 +103,10 @@ The standalone mutation runner joins sources relative to its working
 directory. One example from this directory is
 `kmutate handles.lsrk --root . --run 'python3 -B oracle/replay.py' --jobs 1`.
 
-Scaffolding includes 683 Rust vector lines, 396 generated-input lines,
-310 probe lines, 35 benchmark lines, 458 Python runner, base check and observation
-lines, 22 replay lines, 11 Wasm driver lines and 337 adapter lines
-including the installer. The 244 private K test lines
+Scaffolding includes 683 Rust vector lines, 535 generated-input lines,
+432 probe lines, 35 benchmark lines, 578 Python runner, base check and observation
+lines, 38 replay lines, 11 Wasm driver lines and 395 adapter lines
+including the installer. The 416 private K test lines
 are separate from the implementation.
 
 Set `SESSION_MUTATION_JOBS=2` to replay two directed mutations at a
@@ -118,17 +133,33 @@ comparison must fail. The runner refuses a compile failure in place of
 a skipped call. The extra probe runs against both installations and
 compares their output byte for byte. See research.md for its scope.
 
-Nine isolated probes cover four reads, four writes and a display.
-Each must enter its own bindings and match the original Rust answer.
-The harness checks 26 early returns. The send probes compare bytes at
+The 24 isolated probes cover four reads, four writes, direct field
+visits, routing, framing, omission, display, citation, checkpoints and
+refusal construction. Each must enter its own bindings and match the
+original Rust answer. The harness checks 51 early returns and changes
+20 successful results in addition to the reader and writer byte checks.
+A rejected checkpoint
+and a skipped parser both yield None, so the invalid-input check
+changes the successful binding to return a specific pair. Other
+challenges independently change the formatted bytes, returned length,
+two parsed numbers, acceptance flag, refusal code and message. The send probes compare bytes at
 the native returns and the actual writer, including successful calls
 whose output has been changed in the scratch binding. The additional
 delivery_errors run compares one million refusal messages and cursors.
 The receive probes require a changed native digit to reach the returned
-record. number_sweep compares one million finite f64 sends and one million
-decimal receives against Serde on both installations.
+record. They also corrupt the output to verify that the observer
+detects a successful Serde recovery from an original frame. Any such
+recovery in the ordinary installed comparison fails the check.
+number_sweep compares one million finite f64 sends and one million
+decimal receives against Serde on both installations. It also checks
+signed zeros, both infinities, a NaN, a subnormal and the minimum normal.
+Nonfinite JSON output is null. Decoded numbers are compared by bits.
 
 The build verifies every vendor/base file against the newest published
-base snapshot in this checkout, currently 006. An edited, stale, extra
+base snapshot in this checkout, currently 007. An edited, stale, extra
 or missing file fails the check. See AUDIT-RESPONSE.md for the directed
-regressions and seed 593 replay.
+regressions and mutation samples. The check compares file contents
+even when a snapshot update leaves some files unchanged. Both the
+baseline and every directed mutant require a complete version 2 report
+for the exact source path and every case. A rejected or invalidated
+entry cannot count as a test failure.

@@ -74,3 +74,27 @@ private|  if answers.len==0:<NL>    if trust_ed25519(key:,msg:,sig:): return 1| 
 private|or answers[p]>1: return 99|or answers[p]>2: return 99
 verify_4709|y: 1632+j*96,n: 96)|y: 1632+j*96,n: 95)
 verify_4711|y: 1632+j*96,n: 96)|y: 1632+j*97,n: 96)
+abi_4730_1|  if r[11]>as_u64((data.len-start)/4): return 0|  if false: return 0
+verify_4772|  if r[11]>as_u64((data.len-start)/4): return 0|  if r[11]>as_u64((data.len-start)/5): return 0
+verify_4773|  let n=as_u32(a>>32)|  let n=as_u32(a>>31)
+verify_4774|  let m=as_u32(b>>32)|  let m=as_u32(b>>31)
+fit_4782|    if dst.len-p<4 or n>dst.len-p-4: return false|    if dst.len-p<=4 or n>dst.len-p-4: return false
+verify_4750|    if len!=n or not trust_equal(a: data,x: p,b: s,y: at,n: len):|    if len!=n and not trust_equal(a: data,x: p,b: s,y: at,n: len):
+verify_4733|    if size>32:|    if size>=32:
+verify_4749|  if r[11]==0 or r[11]==TRUST_UNKNOWN: return false|  if r[11]==0: return false
+abi_4730_3|    if data.len-p<4: return 0|    if data.len-p<3: return 0
+abi_4731_4|    if n>data.len-p or not validate_utf8_range|    if n>data.len-p and not validate_utf8_range
+verify_4808|  var floor=r[9]|  var floor=r[8]
+verify_4810|    if data.read_u64_le(120)==0: return 54|    if data.read_u64_le(119)==0: return 54
+verify_4816|    if mismatch!=0: return mismatch|    if false: return mismatch
+verify_4822|    if trust_future(issued: ts[8],now:): return trust_fail(edit r:,code: 47,role: 3|    if false: return trust_fail(edit r:,code: 47,role: 3
+verify_4825|  if identity!=0: return identity|  if false: return identity
+verify_4831|reset=r[7]>0 and|reset=r[7]>=0 and
+verify_4837|and r[11]>0 and r[11]!=TRUST_UNKNOWN and not trust_overlap|and r[11]>=0 and r[11]!=TRUST_UNKNOWN and not trust_overlap
+verify_4856|b: epoch.as_slice(),y: 0,n: 32):|b: epoch.as_slice(),y: 0,n: 31):
+verify_4859|b: tb.as_slice(),y: 0,n: 32): return 44|b: tb.as_slice(),y: 0,n: 31): return 44
+verify_4865|  for i in 32..<64:|  for i in 32..<63:
+verify_4866|  if tg[7]==r[8] and (r[8]>0 or not zero):|  if tg[7]==r[7] and (r[8]>0 or not zero):
+verify_4867|  if tg[7]==r[8] and (r[8]>0 or not zero):|  if tg[7]==r[8] and (r[7]>0 or not zero):
+verify_4876|  if not automated and root[11]<max_span: max_span=root[11]|  if not automated and root[10]<max_span: max_span=root[11]
+verify_4883|  let key_count=as_u32(root[18])|  let key_count=as_u32(root[17])

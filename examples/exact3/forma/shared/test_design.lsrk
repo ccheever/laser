@@ -1,0 +1,135 @@
+from "design.lsrk" import FormaDesignRows, forma_design_create, forma_design_parse, forma_design_merge, forma_design_find, forma_design_resolve, forma_design_value, forma_design_probe, forma_design_select
+
+const FORM_APP: Slice[u8]=b"forma app\naxes\n  mood = fast | slow\ntheme\n  lib.d = 12ms\nparams\n  Card.gap = 4px\n    when mood=slow: 8px\n  Row.n = 9\ncomponent Row\n  params\n    n: number = 2\n"
+const FORM_LIB: Slice[u8]=b"forma lib\ntheme\n  lib.d = 42ms\n    when mood=slow: 54ms\n  lib.e = ease-in\n    when mood=slow: ease\ncomponent Card\n  params\n    gap: length = 6px in 1..12\n"
+const FORM_ALT: Slice[u8]=b"forma other\ncomponent Card\n  params\n    size: length = 2px\n"
+
+fn forma_sample_parse(edit book: FormaDesignRows,src,home: Slice[u8],source,band: u32,edit dst: Slice[u8]) -> u32:
+	var lines: FixedArray[u32,128]=fixed_new()
+	var words: FixedArray[u32,256]=fixed_new()
+	var tmp: FixedArray[u8,256]=fixed_new()
+	var parsed: FixedArray[u8,1024]=fixed_new()
+	let n=forma_design_parse(edit book:,src:,home:,source:,band:,edit lines: lines.as_mut_slice(),edit words: words.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit parsed: parsed.as_mut_slice(),edit dst:)
+	return as_u32(n>>32)
+
+@export_abi
+pub fn test_forma_design_merge() -> bool:
+	var dst: FixedArray[u8,2048]=fixed_new()
+	var book=forma_design_create()
+	if book.end!=4 or book.app_end!=4 or book.sources!=0 or book.probes!=0: return false
+	if forma_sample_parse(edit book:,src: FORM_APP,home: b"app",source: 99,band: 0,edit dst: dst.as_mut_slice().take_mut(300))!=2: return false
+	if book.end!=4 or book.sources!=0 or book.probes!=0: return false
+	if forma_sample_parse(edit book:,src: FORM_APP,home: b"app",source: 99,band: 0,edit dst: dst.as_mut_slice())!=0: return false
+	let app=book.end
+	if app!=book.app_end or book.probes!=3 or book.sources!=1: return false
+	if forma_sample_parse(edit book:,src: FORM_APP,home: b"app",source: 98,band: 0,edit dst: dst.as_mut_slice())!=3: return false
+	if forma_sample_parse(edit book:,src: FORM_LIB,home: b"lib/view",source: 12,band: 268435456,edit dst: dst.as_mut_slice())!=0: return false
+	if book.app_end!=app or book.sources!=2 or book.probes!=3: return false
+	let gap=forma_design_resolve(book:,data: dst.as_slice(),name: b"Card.gap")
+	if gap==0 or gap!=forma_design_resolve(book:,data: dst.as_slice(),name: b"lib/view#Card.gap"): return false
+	if forma_design_resolve(book:,data: dst.as_slice(),name: b"app#Card.gap")!=0: return false
+	if forma_sample_parse(edit book:,src: FORM_ALT,home: b"other",source: 11,band: 269484032,edit dst: dst.as_mut_slice())!=0: return false
+	let data=dst.as_slice().take(book.end)
+	if forma_design_resolve(book:,data:,name: b"Card.gap")!=0xfffffffe: return false
+	if forma_design_resolve(book:,data:,name: b"lib/view#Card.gap")!=gap: return false
+	if forma_design_resolve(book:,data:,name: b"Card.none")!=0 or forma_design_resolve(book:,data:,name: b"")!=0: return false
+	if not data.eq_at(forma_design_value(data:,row: gap)+8,b"6px"): return false
+	let d=forma_design_find(book:,data:,tag: 4,name: b"lib.d")
+	if d==0 or data.read_u32_le(d+4)!=99 or data.read_u32_le(d+8)!=0 or data.read_u32_le(d+28)!=5 or data.read_u32_le(d+32)!=3: return false
+	if not data.eq_at(forma_design_value(data:,row: d)+8,b"12ms"): return false
+	let e=forma_design_find(book:,data:,tag: 4,name: b"lib.e")
+	if e==0 or data.read_u32_le(e+4)!=12 or data.read_u32_le(e+8)!=268435456 or data.read_u32_le(e+28)!=5 or data.read_u32_le(e+16)!=app: return false
+	if data.read_u32_le(app)!=e or data.read_u32_le(data.read_u32_le(e)+12)!=e: return false
+	if forma_design_find(book:,data:,tag: 4,name: b"lib")!=0 or forma_design_find(book:,data:,tag: 5,name: b"lib.d")!=0: return false
+	let first=forma_design_probe(book:,data:,i: 0)
+	let slow=forma_design_probe(book:,data:,i: 1)
+	let second=forma_design_probe(book:,data:,i: 2)
+	if first!=forma_design_find(book:,data:,tag: 6,name: b"Card.gap") or data.read_u32_le(slow+12)!=first or data.read_u32_le(slow+28)!=8: return false
+	if second!=forma_design_find(book:,data:,tag: 6,name: b"Row.n") or forma_design_probe(book:,data:,i: 3)!=0: return false
+	if not data.eq_at(forma_design_value(data:,row: slow)+8,b"8px"): return false
+	if data.read_u32_le(forma_design_value(data:,row: first))!=14: return false
+	var chosen: FixedArray[u32,3]=fixed_new()
+	chosen[0]=slow
+	chosen[1]=first
+	chosen[2]=second
+	if forma_design_select(data:,row: first,chosen: chosen.as_slice())!=slow or forma_design_select(data:,row: slow,chosen: chosen.as_slice())!=0: return false
+	if forma_design_select(data:,row: second,chosen: chosen.as_slice())!=second or forma_design_select(data:,row: slow,chosen: chosen.as_slice().take(0))!=slow: return false
+	return forma_design_select(data:,row: e,chosen: chosen.as_slice())==e and forma_design_select(data:,row: data.read_u32_le(e),chosen: chosen.as_slice())==data.read_u32_le(e)
+
+@export_abi
+pub fn test_forma_design_retries() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var book=forma_design_create()
+	if forma_sample_parse(edit book:,src: b"invalid",home: b"",source: 0,band: 0,edit dst: dst.as_mut_slice())!=1: return false
+	let header=b"\x15\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x07\x00\x00\x00\x01\x00\x00\x00a"
+	for j in 0..<21:
+		if forma_design_merge(edit book:,s: header.take(j),home: b"b",source: 5,band: 12,edit dst: dst.as_mut_slice())!=3: return false
+	if forma_design_merge(edit book:,s: header,home: b"b",source: 5,band: 12,edit dst: dst.as_mut_slice().take_mut(49))!=2: return false
+	if book.end!=4 or book.sources!=0: return false
+	if forma_design_merge(edit book:,s: header,home: b"b",source: 5,band: 12,edit dst: dst.as_mut_slice().take_mut(50))!=0: return false
+	if book.end!=50 or book.sources!=1 or book.app_end!=4: return false
+	if not dst.as_slice().eq_at(24,header) or not dst.as_slice().eq_at(45,b"\x01\x00\x00\x00b"): return false
+	if forma_design_find(book:,data: dst.as_slice().take(50),tag: 1,name: b"a")!=4 or forma_design_value(data: dst.as_slice(),row: 4)!=0: return false
+	return forma_design_value(data: b"",row: 0)==0
+
+@export_abi
+pub fn test_forma_design_invalid_stream() -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	var book=forma_design_create()
+	var raw: FixedArray[u8,48]=fixed_new()
+	raw[0]=16
+	raw[4]=1
+	raw[16]=16
+	raw[20]=4
+	if forma_design_merge(edit book:,s: raw.as_slice().take(32),home: b"a",source: 5,band: 1,edit dst: dst.as_mut_slice())!=3: return false
+	raw[16]=20
+	raw[32]=1
+	if forma_design_merge(edit book:,s: raw.as_slice().take(36),home: b"a",source: 5,band: 1,edit dst: dst.as_mut_slice())!=3: return false
+	raw[16]=15
+	if forma_design_merge(edit book:,s: raw.as_slice().take(31),home: b"a",source: 5,band: 1,edit dst: dst.as_mut_slice())!=3: return false
+	raw[16]=16
+	raw[20]=1
+	if forma_design_merge(edit book:,s: raw.as_slice().take(32),home: b"a",source: 5,band: 1,edit dst: dst.as_mut_slice())!=3: return false
+	raw[20]=0
+	if forma_design_merge(edit book:,s: raw.as_slice().take(32),home: b"a",source: 5,band: 1,edit dst: dst.as_mut_slice())!=3: return false
+	raw[20]=12
+	if forma_design_merge(edit book:,s: raw.as_slice().take(32),home: b"a",source: 5,band: 1,edit dst: dst.as_mut_slice())!=3: return false
+	raw[4]=2
+	return forma_design_merge(edit book:,s: raw.as_slice().take(16),home: b"a",source: 5,band: 1,edit dst: dst.as_mut_slice())==3 and book.end==4 and book.sources==0
+
+@export_abi
+pub fn test_forma_design_icons_and_kinds() -> bool:
+	var dst: FixedArray[u8,1536]=fixed_new()
+	var book=forma_design_create()
+	let src=b"forma x\ndials\n  n: number = 2\nicons\n  lib.i = sf(plus)\ntheme\n  lib.d: duration = 2ms\nparams\n  A.a = 5px\n    when m=n: 1px\n"
+	if forma_sample_parse(edit book:,src:,home: b"a",source: 1,band: 0,edit dst: dst.as_mut_slice())!=0: return false
+	let app=book.end
+	if forma_sample_parse(edit book:,src: b"forma lib\nicons\n  lib.i = sf(minus)\n  lib.j = sf(plus)\n",home: b"l",source: 2,band: 9,edit dst: dst.as_mut_slice())!=0: return false
+	let data=dst.as_slice().take(book.end)
+	let j=forma_design_find(book:,data:,tag: 5,name: b"lib.j")
+	if j==0 or j!=data.read_u32_le(app) or data.read_u32_le(j)!=book.end: return false
+	let d=forma_design_find(book:,data:,tag: 4,name: b"lib.d")
+	let n=forma_design_find(book:,data:,tag: 3,name: b"n")
+	if n==0 or d==0 or not data.eq_at(forma_design_value(data:,row: d)+8,b"2ms") or not data.eq_at(forma_design_value(data:,row: n)+8,b"2"): return false
+	let a=forma_design_probe(book:,data:,i: 0)
+	let b=forma_design_probe(book:,data:,i: 1)
+	var chosen: FixedArray[u32,2]=fixed_new()
+	chosen[1]=a
+	if a==0 or b==0 or forma_design_select(data:,row: b,chosen: chosen.as_slice())!=0: return false
+	if forma_design_find(book:,data:,tag: 11,name: b"")!=0 or forma_design_find(book:,data:,tag: 7,name: b"")!=0: return false
+	return forma_design_select(data:,row: 0,chosen: chosen.as_slice())==0
+
+@export_abi
+pub fn test_forma_design_same_identity_tail() -> bool:
+	var dst: FixedArray[u8,768]=fixed_new()
+	var book=forma_design_create()
+	if forma_sample_parse(edit book:,src: b"forma lib\ncomponent Card\n  params\n    gap: length = 3px\n",home: b"app",source: 81,band: 0,edit dst: dst.as_mut_slice())!=0: return false
+	let first=book.end
+	if forma_sample_parse(edit book:,src: FORM_LIB,home: b"lib",source: 93,band: 268435456,edit dst: dst.as_mut_slice())!=0: return false
+	let data=dst.as_slice().take(book.end)
+	if data.read_u32_le(first+24)!=1 or data.read_u32_le(first+4)!=93: return false
+	let a=forma_design_resolve(book:,data:,name: b"app#Card.gap")
+	let b=forma_design_resolve(book:,data:,name: b"lib#Card.gap")
+	if a==0 or b==0 or a==b: return false
+	if not data.eq_at(forma_design_value(data:,row: a)+8,b"3px") or not data.eq_at(forma_design_value(data:,row: b)+8,b"6px"): return false
+	return forma_design_resolve(book:,data:,name: b"Card.gap")==0xfffffffe

@@ -1,7 +1,7 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rung1": {},
   "rung2": {
     "provider_examples": {
@@ -42,7 +42,16 @@
           "pilot"
         ],
         "failures": [],
-        "elapsed_ms": 12907.644
+        "elapsed_ms": 17815.344,
+        "test_report_version": 2,
+        "entry_errors": 0,
+        "entries": [
+          {
+            "path": "provider_examples.lsrk",
+            "status": "complete",
+            "tests": 8
+          }
+        ]
       },
       "wasm": 8,
       "windows_sha256": "05688d26beb99280d3dd860d66c6f942d06116274543ab337c9e9f80d718ac7e",
@@ -52,10 +61,10 @@
   "rung3": {},
   "commands": [
     "rustc --version",
-    "$LASER test $TMPDIR/provider_examples.lsrk --json --pilot-fuel 200000000",
+    "$LASER test $TMPDIR/provider_examples.lsrk --json --native-timeout-ms 3600000 --pilot-fuel 200000000",
     "$LASER build $TMPDIR/provider_examples.lsrk --target=wasm32 --release --lean -o $TMPDIR/provider_examples.wasm",
     "node oracle/wasm.mjs $TMPDIR/provider_examples.wasm"
   ],
-  "source_sha256": "952e24c631a3575ab9f36af52a1c2550411055d8a0ec9418a3e3f4438de33e58",
+  "source_sha256": "c0c7f63f3729b3be1b3f9e61aabdfc5fae0e044611cf9055b4dffe21886dff91",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

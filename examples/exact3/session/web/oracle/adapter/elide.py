@@ -11,6 +11,8 @@ def elide(overlay,work,args,run,expected):
     assert code.count(binding)==1
     trace.write_text(code.replace(binding,Path('oracle/adapter/receipt_probe.rs').read_text()))
     changes=[
+        ('paths.rs','overlay_text','r[1]','r[0]'),
+        ('trace.rs','typed_answer','payload.applied.value','0u64'),
         ('trace.rs','session_revision','self.session.applied','0u64'),
         ('restore_cases.rs','restored_value','undo::restore(text,name)','None'),
         ('build.rs','changed','k::sw_changed(before.as_bytes(), after.as_bytes(), &mut span).unwrap()','0u32'),
@@ -42,7 +44,11 @@ def elide(overlay,work,args,run,expected):
             else: os.environ['SW_SKIP']=original
         rows=probe.stdout.splitlines()
         want=expected.splitlines()
-        if probe.returncode:
+        if entry=='overlay_text':
+            assert probe.returncode and 'app.contract changed during preparation' in probe.stderr,probe.stderr[-600:]
+            assert rows[:-1]==want[:len(rows)-1] and rows[-1].startswith('["invalid_plan",')
+            assert want[len(rows)].startswith('["inverse",')
+        elif probe.returncode:
             assert entry=='launched' and 'The inputs for the launch publication changed' in probe.stderr, (entry,probe.stderr[-600:])
             assert 'assertion `left == right` failed' in probe.stderr
         else:

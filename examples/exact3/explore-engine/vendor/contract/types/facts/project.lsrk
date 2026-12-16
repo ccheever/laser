@@ -1,0 +1,13 @@
+// Given the update's field tokens, K chooses the last assignment,
+// the declared refinement or the field's base type, in that order.
+@export_abi
+pub fn ct_facts_project(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if ct_ag_eq(a:,b: b"length"): return 0x100000000
+	let n=(p.len-2)/3
+	for i in 0..<n:
+		let j=2+3*(n-1-i)
+		if p[j]!=0 and ct_ag_eq(a:,b: b.tail(p[j+1]).take(p[j+2])):
+			return ct_ag_result(code: 3+n-i,n: 0)
+	if p[0]!=0: return 0x200000000
+	if p[1]!=0: return 0x300000000
+	return 0

@@ -1,0 +1,191 @@
+const CL_WC_ARIA: Slice[u8]=b"alert alertdialog application article banner blockquote button caption cell checkbox code columnheader combobox comment complementary contentinfo definition deletion dialog directory doc-abstract doc-acknowledgments doc-afterword doc-appendix doc-backlink doc-biblioentry doc-bibliography doc-biblioref doc-chapter doc-colophon doc-conclusion doc-cover doc-credit doc-credits doc-dedication doc-endnote doc-endnotes doc-epigraph doc-epilogue doc-errata doc-example doc-footnote doc-foreword doc-glossary doc-glossref doc-index doc-introduction doc-noteref doc-notice doc-pagebreak doc-pagefooter doc-pageheader doc-pagelist doc-part doc-preface doc-prologue doc-pullquote doc-qna doc-subtitle doc-tip doc-toc document emphasis feed figure form generic graphics-document graphics-object graphics-symbol grid gridcell group heading image img insertion link list listbox listitem log main mark marquee math menu menubar menuitem menuitemcheckbox menuitemradio meter navigation none note option paragraph presentation progressbar radio radiogroup region row rowgroup rowheader scrollbar search searchbox sectionfooter sectionheader separator slider spinbutton status strong subscript suggestion superscript switch tab table tablist tabpanel term textbox time timer toolbar tooltip tree treegrid treeitem"
+
+fn cl_wc_space(c:u8) -> bool:
+  return c==9 or c==10 or c==12 or c==13 or c==32
+
+// Return a range into the canonical ARIA spelling table.
+pub fn cl_warnings_applied(written:Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if base_validate(written)!=as_u64(written.len): return 0
+  var i:u32=0
+  while i<written.len:
+    if cl_wc_space(written[i]):
+      i+=1
+      continue
+    let start=i
+    while i<written.len and not cl_wc_space(written[i]): i+=1
+    let token=written.tail(start).take(i-start)
+    var a:u32=0
+    let table=CL_WC_ARIA
+    while a<table.len:
+      let lo=a
+      while a<table.len and table[a]!=32: a+=1
+      if cl_wc_ci(a:token,b:table.tail(lo).take(a-lo)): return (as_u64(lo)<<32)|as_u64(a-lo)
+      a+=1
+  return 0
+
+fn cl_wc_role(t:Slice[u8],p:u32) -> u64:
+  let a=cl_wc_attr(t:,p:p,name:b"role")
+  let x=cl_wc_literal(t:,p:a)
+  if x==0: return 0
+  return cl_warnings_applied(t.tail(x+21).take(t.read_u32_le(x+12)))
+
+fn cl_wc_handler(t:Slice[u8],p:u32) -> bool:
+  return cl_wc_attr(t:,p:p,name:b"keydown")!=0 or cl_wc_attr(t:,p:p,name:b"keycapture")!=0
+
+fn cl_wc_number(s:Slice[u8]) -> f64:
+  var bits:u64=0
+  for j in 0..<s.len:
+    bits=(bits<<4)|as_u64(base_nibble(as_u32(s[j])))
+  return f64_from_bits(bits)
+
+// Both inputs carry source spans. Compare expression structure only.
+fn cl_wc_unplaced(t:Slice[u8],x,y:u32) -> bool:
+  facets no_gc, fuel
+  var a=x
+  var b=y
+  while a<t.read_u32_le(x) and b<t.read_u32_le(y):
+    if t[a+20]!=t[b+20] or t.read_u32_le(a)-a!=t.read_u32_le(b)-b: return false
+    let value=t.tail(b+21).take(t.read_u32_le(b+12))
+    if t[a+20]==32:
+      // The AST derives PartialEq. Signed zeros compare equal, NaNs never do.
+      if cl_wc_number(t.tail(a+21).take(t.read_u32_le(a+12)))!=cl_wc_number(value): return false
+    else if not cl_wc_is(t:,p:a,name:value): return false
+    a=cl_wc_first(t:,p:a)
+    b=cl_wc_first(t:,p:b)
+  return a==t.read_u32_le(x) and b==t.read_u32_le(y)
+
+fn cl_wc_id_list(s,id:Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i:u32=0
+  while i<s.len:
+    if cl_wc_space(s[i]):
+      i+=1
+      continue
+    let start=i
+    while i<s.len and not cl_wc_space(s[i]): i+=1
+    if i-start==id.len and s.eq_at(start,id): return true
+  return false
+
+fn cl_wc_controls(t:Slice[u8],x,id:u32) -> bool:
+  facets no_gc, fuel
+  if t[id+20]!=20: return t[x+20]!=20 and cl_wc_unplaced(t:,x:,y:id)
+  var i=x
+  while i<t.read_u32_le(x):
+    if t[i+20]==20 and cl_wc_id_list(s:t.tail(i+21).take(t.read_u32_le(i+12)),id:t.tail(id+21).take(t.read_u32_le(id+12))): return true
+    if t[i+20]==26 or t[i+20]==27 or t[i+20]==28:
+      let first=cl_wc_first(t:,p:i)
+      if first>=t.read_u32_le(i): return false
+      i=t.read_u32_le(first)
+    else:
+      i=t.read_u32_le(i)
+  return false
+
+// The job lends a view after the element being tested. Retain row IDs
+// for the last aria-controls only. A use or children placeholder is opaque.
+fn cl_warnings_controlled(t:Slice[u8],view:u32,edit rows:Arena[u32]) -> bool:
+  facets no_gc, fuel
+  var i=view
+  while i<t.len:
+    if t[i+20]==2 or t[i+20]==3:
+      i=t.read_u32_le(i)
+      continue
+    if t[i+20]==1:
+      let a=cl_wc_attr(t:,p:i,name:b"aria-controls")
+      if a!=0 and not rows.push(a): return false
+    i=cl_wc_body(t:,p:i)
+  return true
+
+fn cl_wc_supplied(role:Slice[u8]) -> bool:
+  return cl_wc_word(s:role,list:b"radiogroup tablist menu")
+
+pub fn cl_warnings_keys(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  let p=cl_wc_first(t:,p:0)
+  if p==t.len: return CL_WC_BAD
+  let r=cl_wc_role(t:,p:)
+  if r==0: return 0
+  let role=CL_WC_ARIA.tail(as_u32(r>>32)).take(as_u32(r))
+  if not cl_wc_word(s:role,list:b"radiogroup tablist menu listbox tree treegrid grid toolbar menubar"): return 0
+  let a=cl_wc_attr(t:,p:p,name:b"role")
+  let value=cl_wc_literal(t:,p:a)
+  let written=t.tail(value+21).take(t.read_u32_le(value+12))
+  if cl_wc_supplied(written) or cl_wc_handler(t:,p:): return 0
+  if cl_wc_eq(a:role,b:b"toolbar") and cl_wc_attr(t:,p:p,name:b"toolbarPlacement")!=0: return 0
+  let attr=cl_wc_attr(t:,p:p,name:b"id")
+  if attr!=0:
+    var rows:Arena[u32]=arena_new(0)
+    if not cl_warnings_controlled(t:,view:t.read_u32_le(p),edit rows:): return CL_WC_FULL
+    for j in 0..<rows.len:
+      let target=rows.at(j)
+      let owner_id=t.read_u32_le(target+4)
+      if t.read_u32_le(owner_id+8)!=t.read_u32_le(p+8) and cl_wc_controls(t:,x:cl_wc_first(t:,p:target),id:cl_wc_first(t:,p:attr)): return 0
+  var i=cl_wc_body(t:,p:p)
+  while i<t.read_u32_le(p):
+    if t[i+20]==2 or t[i+20]==3 or (t[i+20]==1 and cl_wc_handler(t:,p:i)): return 0
+    i=cl_wc_body(t:,p:i)
+  var n:u32=0
+  let start=cl_wc_begin(edit dst:,edit n:,p:p,code:9)
+  cl_wc_put(edit dst:,edit n:,s:b"Exact supplies no keys for `role=\x22")
+  cl_wc_put(edit dst:,edit n:,s:written)
+  cl_wc_put(edit dst:,edit n:,s:b"\x22`: each member is its own Tab stop and the arrows do nothing. Write the keys in a `keydown` action on the group or its members")
+  if cl_wc_supplied(role):
+    cl_wc_put(edit dst:,edit n:,s:b"; or write `role=\x22")
+    cl_wc_put(edit dst:,edit n:,s:role)
+    cl_wc_put(edit dst:,edit n:,s:b"\x22`, in lower case and alone, for the keys Exact supplies")
+  cl_wc_finish(edit dst:,start:,n:)
+  return n
+
+pub fn cl_warnings_button(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  let p=cl_wc_first(t:,p:0)
+  if p==t.len or not cl_wc_is(t:,p:p,name:b"button"): return 0
+  var i=cl_wc_body(t:,p:p)
+  while i<t.read_u32_le(p):
+    if t[i+20]==1 and cl_wc_is(t:,p:i,name:b"button"):
+      var n:u32=0
+      let start=cl_wc_begin(edit dst:,edit n:,p:i,code:10)
+      cl_wc_put(edit dst:,edit n:,s:b"this `button` is inside another `button`. A press on it is its own (the outer one does not hear it, on every host), but the outer button's accessible name reads this one's words with its own, and HTML allows no button in a button. Put the two side by side: a `row` holding the outer's content as one `button` (`flex=1`) and this one after it, as a table cell holds its accessory button")
+      cl_wc_finish(edit dst:,start:,n:)
+      return n
+    if t[i+20]==2 or t[i+20]==3: i=t.read_u32_le(i)
+    else: i=cl_wc_body(t:,p:i)
+  return 0
+
+pub fn cl_warnings_dialog_role(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  let p=cl_wc_first(t:,p:0)
+  if p==t.len or cl_wc_is(t:,p:p,name:b"dialog") or cl_wc_attr(t:,p:p,name:b"popover")!=0 or cl_wc_attr(t:,p:p,name:b"navigationPresentation")!=0: return 0
+  let a=cl_wc_attr(t:,p:p,name:b"role")
+  let x=cl_wc_literal(t:,p:a)
+  if not cl_wc_is(t:,p:x,name:b"dialog") and not cl_wc_is(t:,p:x,name:b"alertdialog"): return 0
+  var n:u32=0
+  let start=cl_wc_begin(edit dst:,edit n:,p:p,code:11)
+  cl_wc_put(edit dst:,edit n:,s:b"`role=\x22")
+  cl_wc_put(edit dst:,edit n:,s:t.tail(x+21).take(t.read_u32_le(x+12)))
+  cl_wc_put(edit dst:,edit n:,s:b"\x22` on a `")
+  cl_wc_put(edit dst:,edit n:,s:t.tail(p+21).take(t.read_u32_le(p+12)))
+  cl_wc_put(edit dst:,edit n:,s:b"` names a dialog without making one: the box is drawn as written, with no Escape, no focus kept inside it (Tab reaches the page behind) and no iOS sheet. A modal you lay out (a form, an editor) is a sheet, a route with `navigationPresentation=\x22modal\x22`: UIKit's sheet on iOS, closed by Escape on the web, the page under it inert. A confirmation of text and buttons is `dialog role=\x22alertdialog\x22`, opened with `showModal(id)` (docs/recipes/navigation-stack.md)")
+  cl_wc_finish(edit dst:,start:,n:)
+  return n
+
+pub fn cl_warnings_level_without_heading(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  let p=cl_wc_first(t:,p:0)
+  if p==t.len or cl_wc_attr(t:,p:p,name:b"role")!=0: return 0
+  var i=cl_wc_first(t:,p:p)
+  while i<t.read_u32_le(p) and t[i+20]>=10:
+    if (t[i+20]==10 or t[i+20]==11) and cl_wc_is(t:,p:i,name:b"aria-level"):
+      var n:u32=0
+      let start=cl_wc_begin(edit dst:,edit n:,p:i,code:12)
+      cl_wc_put(edit dst:,edit n:,s:b"`aria-level` on a `")
+      cl_wc_put(edit dst:,edit n:,s:t.tail(p+21).take(t.read_u32_le(p+12)))
+      cl_wc_put(edit dst:,edit n:,s:b"` with no `role=\x22heading\x22` does not make a heading: a screen reader is not told it is one on any platform, it gets no heading style, and the iOS navigation bar does not take it for the screen's title. Write the role beside it: `text \x22Results\x22 role=\x22heading\x22 aria-level=2`")
+      cl_wc_finish(edit dst:,start:,n:)
+      return n
+    i=t.read_u32_le(i)
+  return 0

@@ -121,7 +121,7 @@ fn linked_tabs(children: &[Node]) -> (Vec<Expr>, bool) {
         let r =
             cl_ffi::cl_routes_linked_tabs(&tree, &fields.data, &mut links, &mut chosen).unwrap();
         assert_ne!(r, u64::MAX);
-        let count = r as u32 as usize;
+        let count = usize::try_from(r & u64::from(u32::MAX)).unwrap();
         if count > chosen.len() {
             chosen.resize(count, 0);
             continue;

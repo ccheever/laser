@@ -74,26 +74,33 @@ fn main() {
         digest::table_digest(&v["tables"][0], &v["opcodes"])
     );
     check!(
-        "generate",
+        "build",
         generate_source(include_bytes!("format.json")).0,
         include_bytes!("compat.rs").to_vec()
     );
     let input = include_bytes!("format.json");
     let original: serde_json::Value = serde_json::from_slice(input).unwrap();
     check!(
-        "digest",
-        table_digest(input, 0),
+        "build",
+        generate_source(input).1.digests[0],
         digest::table_digest(&original["tables"][0], &original["opcodes"])
     );
     check!(
-        "unquote",
+        "build",
         generate_source(input).1.tables[0].name.clone(),
         original["tables"][0]["name"].as_str().unwrap()
     );
+    check!("effect", request(5), (6, "tables/format.json".to_string()));
+    check!(
+        "section",
+        k::plan_schema_section(14, &[1, 3, 9]).unwrap(),
+        0x900000003
+    );
+    check!("assemble", assemble("a", b"b", "c"), b"abc}\n".to_vec());
     check!("pascal", pascal("ɷ_x"), "꟝X");
     check!("icon_path", icon_path("icons", "path"), true);
     check!(
-        "codec",
+        "codec_arg",
         matches!(parse_codec("idx:nodes"),Codec::Idx(n) if n=="nodes"),
         true
     );

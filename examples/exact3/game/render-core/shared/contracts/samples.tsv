@@ -1,0 +1,240 @@
+file	line	was	became	result
+instance_rows.lsrk	11	0	1	refused
+instance_rows.lsrk	14	row.key.claim.generation!=0 or source.claim.generation==0	true	refused
+instance_rows.lsrk	14	or	and	refused
+instance_rows.lsrk	14	row.key.claim.generation!=0 or source.claim.generation==0	false	refused
+instance_rows.lsrk	14	==	!=	refused
+instance_rows.lsrk	14	false	true	refused
+instance_rows.lsrk	14	!=	==	refused
+instance_rows.lsrk	14	0	1	refused
+instance_rows.lsrk	14	0	1	refused
+instance_rows.lsrk	16	false	true	refused
+instance_rows.lsrk	16	not gc_payload_share(edit cells:,source: source.claim,edit dst: copy)	false	refused
+instance_rows.lsrk	16	not	(removed)	refused
+instance_rows.lsrk	16	not gc_payload_share(edit cells:,source: source.claim,edit dst: copy)	true	refused
+instance_rows.lsrk	18	true	false	refused
+instance_rows.lsrk	23	order!=2	true	refused
+instance_rows.lsrk	23	order!=2	false	refused
+instance_rows.lsrk	23	!=	==	refused
+instance_rows.lsrk	23	2	3	refused
+instance_rows.lsrk	23	2	1	refused
+instance_rows.lsrk	24	left.look<right.look	false	refused
+instance_rows.lsrk	24	<	<=	refused
+instance_rows.lsrk	24	left.look<right.look	true	refused
+instance_rows.lsrk	24	1	0	refused
+instance_rows.lsrk	24	1	2	refused
+instance_rows.lsrk	25	>	>=	refused
+instance_rows.lsrk	25	left.look>right.look	true	refused
+instance_rows.lsrk	25	left.look>right.look	false	refused
+instance_rows.lsrk	25	3	2	refused
+instance_rows.lsrk	25	3	4	refused
+instance_rows.lsrk	26	2	1	refused
+instance_rows.lsrk	29	<=	<	refused
+instance_rows.lsrk	31	key.claim.generation==0	true	refused
+instance_rows.lsrk	31	==	!=	refused
+instance_rows.lsrk	31	false	true	refused
+instance_rows.lsrk	31	key.claim.generation==0	false	refused
+instance_rows.lsrk	32	not gc_instance_drop(edit pool:,edit cells:,edit bytes:,edit key:)	false	refused
+instance_rows.lsrk	32	not	(removed)	refused
+instance_rows.lsrk	32	not gc_instance_drop(edit pool:,edit cells:,edit bytes:,edit key:)	true	refused
+instance_rows.lsrk	32	false	true	refused
+instance_rows.lsrk	34	true	false	refused
+writer.lsrk	6	0	1	refused
+writer.lsrk	6	0	1	refused
+writer.lsrk	6	0	1	refused
+writer.lsrk	11	<=	<	refused
+writer.lsrk	12	<=	<	refused
+writer.lsrk	13	size>byte_limit-writer.length	true	refused
+writer.lsrk	13	size>byte_limit-writer.length	false	refused
+writer.lsrk	13	>	>=	refused
+writer.lsrk	13	-	+	refused
+writer.lsrk	13	4294967296	4294967295	refused
+writer.lsrk	13	4294967296	4294967297	refused
+writer.lsrk	14	emit and writer.count==command_limit	true	refused
+writer.lsrk	14	==	!=	refused
+writer.lsrk	14	emit and writer.count==command_limit	false	refused
+writer.lsrk	14	and	or	refused
+writer.lsrk	14	4294967296	4294967295	refused
+writer.lsrk	14	4294967296	4294967297	refused
+writer.lsrk	16	upload	false	refused
+writer.lsrk	16	upload	true	refused
+writer.lsrk	17	>	>=	refused
+writer.lsrk	17	as_u64(size)>18446744073709551615-writer.written	true	refused
+writer.lsrk	17	as_u64(size)>18446744073709551615-writer.written	false	refused
+writer.lsrk	17	-	+	refused
+writer.lsrk	17	18446744073709551615	18446744073709551616	refused
+writer.lsrk	17	4294967296	4294967297	refused
+writer.lsrk	17	4294967296	4294967295	refused
+writer.lsrk	17	18446744073709551615	18446744073709551614	refused
+writer.lsrk	19	emit	false	refused
+writer.lsrk	19	emit	true	refused
+writer.lsrk	19	1	2	refused
+writer.lsrk	19	1	0	refused
+writer.lsrk	26	<=	<	refused
+writer.lsrk	27	<=	<	refused
+writer.lsrk	28	size==0	false	refused
+writer.lsrk	28	==	!=	refused
+writer.lsrk	28	size==0	true	refused
+writer.lsrk	28	0	1	refused
+writer.lsrk	29	true	false	refused
+writer.lsrk	29	true	false	refused
+seats.lsrk	17	!=	==	refused
+seats.lsrk	17	generation!=row.seat.generation	false	refused
+seats.lsrk	17	false	true	refused
+seats.lsrk	18	row.phase==0	false	refused
+seats.lsrk	18	row.phase==0	true	refused
+seats.lsrk	19	generation==0xffffffff	false	refused
+seats.lsrk	19	false	true	refused
+seats.lsrk	19	generation==0xffffffff	true	refused
+seats.lsrk	23	or	and	refused
+seats.lsrk	23	false	true	refused
+seats.lsrk	23	!=	==	refused
+seats.lsrk	23	!=	==	refused
+seats.lsrk	23	row.phase!=2 or row.seat.view!=view	true	refused
+seats.lsrk	25	true	false	refused
+seats.lsrk	28	==	!=	refused
+seats.lsrk	28	==	!=	refused
+seats.lsrk	28	and	or	refused
+seats.lsrk	28	==	!=	refused
+seats.lsrk	28	and	or	refused
+seats.lsrk	28	and	or	refused
+seats.lsrk	28	and	or	refused
+seats.lsrk	33	!=	==	refused
+seats.lsrk	33	row.seat.generation!=generation	false	refused
+seats.lsrk	34	false	true	refused
+seats.lsrk	34	!=	==	refused
+seats.lsrk	35	action==0	true	refused
+seats.lsrk	36	!=	==	refused
+seats.lsrk	36	row.phase!=1	true	refused
+seats.lsrk	36	row.phase!=1	false	refused
+seats.lsrk	39	action==1	true	refused
+seats.lsrk	44	false	true	refused
+seats.lsrk	44	action!=2	true	refused
+seats.lsrk	50	row.phase!=2 or row.seat.view!=view or row.seat.generation!=generation	false	refused
+seats.lsrk	50	or	and	refused
+seats.lsrk	50	!=	==	refused
+seats.lsrk	50	!=	==	refused
+seats.lsrk	50	row.phase!=2 or row.seat.view!=view or row.seat.generation!=generation	true	refused
+seats.lsrk	50	false	true	refused
+seats.lsrk	50	!=	==	refused
+seats.lsrk	53	true	false	refused
+declarations.lsrk	13	<=	<	refused
+declarations.lsrk	14	0	1	refused
+declarations.lsrk	14	0	1	refused
+declarations.lsrk	14	0	1	refused
+declarations.lsrk	14	0	1	refused
+declarations.lsrk	14	0	1	refused
+declarations.lsrk	20	true	false	refused
+declarations.lsrk	23	front	false	refused
+declarations.lsrk	23	front	true	refused
+declarations.lsrk	25	1	2	refused
+declarations.lsrk	25	1	0	refused
+declarations.lsrk	28	1	2	refused
+declarations.lsrk	29	true	false	refused
+declarations.lsrk	32	+	-	refused
+declarations.lsrk	33	>=	>	refused
+declarations.lsrk	33	at>=as_u64(rows.len)	true	refused
+declarations.lsrk	33	false	true	refused
+declarations.lsrk	33	at>=as_u64(rows.len)	false	refused
+declarations.lsrk	36	true	false	refused
+declarations.lsrk	41	or	and	refused
+declarations.lsrk	41	book.owner.producer!=issuer.producer or book.owner.epoch!=issuer.epoch	false	refused
+declarations.lsrk	41	book.owner.producer!=issuer.producer or book.owner.epoch!=issuer.epoch	true	refused
+declarations.lsrk	41	!=	==	refused
+declarations.lsrk	41	!=	==	refused
+declarations.lsrk	42	==	!=	refused
+declarations.lsrk	42	p.role==0	false	refused
+declarations.lsrk	42	p.role==0	true	refused
+declarations.lsrk	43	targeted and (p.linear!=0)!=linear	true	refused
+declarations.lsrk	43	!=	==	refused
+declarations.lsrk	43	and	or	refused
+declarations.lsrk	43	targeted and (p.linear!=0)!=linear	false	refused
+declarations.lsrk	43	!=	==	refused
+declarations.lsrk	43	0	1	refused
+declarations.lsrk	43	4294967297	4294967296	refused
+declarations.lsrk	44	p.has_fragment==0	false	refused
+declarations.lsrk	44	==	!=	refused
+declarations.lsrk	44	p.has_fragment==0	true	refused
+declarations.lsrk	45	book.used>=rows.len	false	refused
+declarations.lsrk	45	book.used>=rows.len	true	refused
+declarations.lsrk	45	>=	>	refused
+reach.lsrk	19	!=	==	refused
+reach.lsrk	19	table.id.renderer!=id.renderer or table.id.owner!=id.owner or table.id.index!=id.index	false	refused
+reach.lsrk	19	false	true	refused
+reach.lsrk	19	table.id.renderer!=id.renderer or table.id.owner!=id.owner or table.id.index!=id.index	true	refused
+reach.lsrk	19	or	and	refused
+reach.lsrk	19	or	and	refused
+reach.lsrk	21	true	false	refused
+reach.lsrk	24	<	<=	refused
+reach.lsrk	28	<=	<	refused
+reach.lsrk	31	<	<=	refused
+reach.lsrk	32	lo>=hi	false	refused
+reach.lsrk	32	lo>=hi	true	refused
+reach.lsrk	32	>=	>	refused
+reach.lsrk	34	rc_reach_less(row: rows[mid],first:,count:)	false	refused
+reach.lsrk	38	<	<=	refused
+reach.lsrk	38	lo<table.used and rows[lo].first==first and rows[lo].count==count	true	refused
+reach.lsrk	38	and	or	refused
+reach.lsrk	38	and	or	refused
+reach.lsrk	38	==	!=	refused
+reach.lsrk	38	lo<table.used and rows[lo].first==first and rows[lo].count==count	false	refused
+reach.lsrk	38	==	!=	refused
+reach.lsrk	43	<=	<	refused
+reach.lsrk	44	>	>=	refused
+reach.lsrk	44	value.first>geometry.elements or value.count>geometry.elements-value.first	true	refused
+reach.lsrk	44	or	and	refused
+reach.lsrk	44	>	>=	refused
+reach.lsrk	44	value.first>geometry.elements or value.count>geometry.elements-value.first	false	refused
+reach.lsrk	49	rc_reach_less(row: prev,first: value.first,count: value.count)	false	refused
+reach.lsrk	49	rc_reach_less(row: prev,first: value.first,count: value.count)	true	refused
+reach.lsrk	50	prev.first==value.first and prev.count==value.count	true	refused
+reach.lsrk	50	prev.first==value.first and prev.count==value.count	false	refused
+reach.lsrk	50	==	!=	refused
+reach.lsrk	50	and	or	refused
+reach.lsrk	50	==	!=	refused
+reach.lsrk	51	==	!=	refused
+reach.lsrk	51	and	or	refused
+reach.lsrk	53	table.used==rows.len	true	refused
+reach.lsrk	53	table.used==rows.len	false	refused
+reach.lsrk	53	==	!=	refused
+reach.lsrk	54	<	<=	refused
+passes.lsrk	13	lit	true	refused
+passes.lsrk	13	lit	false	refused
+passes.lsrk	14	multi	true	refused
+passes.lsrk	26	tag==1	true	refused
+passes.lsrk	26	==	!=	refused
+passes.lsrk	27	tag==2	false	refused
+passes.lsrk	27	==	!=	refused
+passes.lsrk	28	==	!=	refused
+passes.lsrk	28	tag==3	true	refused
+passes.lsrk	28	tag==3	false	refused
+passes.lsrk	29	==	!=	refused
+passes.lsrk	29	tag==4	true	refused
+passes.lsrk	43	!=	==	refused
+passes.lsrk	44	true	false	refused
+passes.lsrk	47	mips	false	refused
+passes.lsrk	47	mips	true	refused
+passes.lsrk	50	hooks.layers==0	true	refused
+passes.lsrk	50	hooks.layers==0	false	refused
+passes.lsrk	59	>=	>	refused
+passes.lsrk	59	false	true	refused
+passes.lsrk	59	at>=as_u64(rows.len)	false	refused
+passes.lsrk	60	as_u64(value.spans)+as_u64(value.span_count)>as_u64(spans)	true	refused
+passes.lsrk	60	false	true	refused
+passes.lsrk	60	as_u64(value.spans)+as_u64(value.span_count)>as_u64(spans)	false	refused
+passes.lsrk	60	>	>=	refused
+passes.lsrk	61	value.clip_count!=0	true	refused
+passes.lsrk	61	value.clip_count!=0	false	refused
+passes.lsrk	62	false	true	refused
+passes.lsrk	62	value.clip_count!=value.span_count	true	refused
+passes.lsrk	63	as_u64(value.clips)+as_u64(value.clip_count)>as_u64(clips)	true	refused
+passes.lsrk	63	>	>=	refused
+passes.lsrk	63	as_u64(value.clips)+as_u64(value.clip_count)>as_u64(clips)	false	refused
+passes.lsrk	63	false	true	refused
+passes.lsrk	66	true	false	refused
+passes.lsrk	69	<=	<	refused
+passes.lsrk	70	<=	<	refused
+passes.lsrk	73	true	false	refused
+passes.lsrk	73	batch.count>=3 and batch.span_count!=0	false	refused
+passes.lsrk	73	>=	>	refused
+passes.lsrk	73	batch.count>=3 and batch.span_count!=0	true	refused

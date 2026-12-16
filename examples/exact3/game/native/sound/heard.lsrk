@@ -1,0 +1,37 @@
+pub fn ns_open(queued:bool,retry:u64,suspended:bool) -> bool:
+	return not queued and retry==0 and not suspended
+
+pub fn ns_retry(retry:u64) -> u64:
+	if retry==0: return 0
+	return retry-1
+
+// Lost, ready and refused completions request close, bind or retry.
+// Ignore late generations before looking at their status.
+pub fn ns_told(current,generation:u64,untagged,queued,ready:bool,event:u32,reported,panic_loss:bool) -> u32:
+	if generation!=current and not untagged: return 0
+	if event==1:
+		if not queued: return 0
+		if panic_loss: return 5
+		return 1
+	if event==2:
+		if queued and not ready: return 2
+		return 0
+	if reported: return 4
+	return 3
+
+pub fn ns_hand(commands,done,n:u64) -> bool:
+	let held=ns_done(taken:commands,held:done)
+	return held<=1024 and n<=1024-held
+
+pub fn ns_suspend(on,queued:bool) -> u32:
+	var request:u32=0
+	if on: request=1
+	if queued: request=request+2
+	return request
+
+pub fn ns_end(tick:u64,late:bool) -> u64:
+	if late: return tick+1
+	return tick
+
+pub fn ns_action(suspended,unsuspended:bool) -> bool:
+	return suspended and not unsuspended

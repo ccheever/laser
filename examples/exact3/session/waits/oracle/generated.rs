@@ -5,7 +5,28 @@ mod k {
     include!(concat!(env!("OUT_DIR"), "/waits.rs"));
 }
 
+include!(concat!(env!("OUT_DIR"), "/augment.rs"));
+
 fn main() {
+    let a = "component A:\n  view:\n    text \"é\"";
+    let apps = [
+        a.to_owned(),
+        format!("{a}\n"),
+        format!("{a}\ncomponent B:\n  view:\n    text \"\""),
+        a.replace('é', "sessionWaitObservation0"),
+        a.replace('é', "sessionWaitObservation1"),
+        a.replace('é', "sessionWaitObservation2"),
+        a.replace('\n', "\r\n"),
+    ];
+    let files = apps
+        .iter()
+        .map(|s| {
+            let file = contract_syntax::parse(s).unwrap();
+            let lines: Vec<_> = file.components.iter().map(|c| c.span.line).collect();
+            (file, lines)
+        })
+        .collect::<Vec<_>>();
+    let (mut sources, mut augmented) = (0, 0);
     let mut seed = 41_u64;
     let mut draw = |n: usize| {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -80,6 +101,64 @@ fn main() {
         };
         assert_eq!(actual, expected, "case {i} {s:?}");
         operands_count += 1;
+
+        // Test the same admission seam as the adapter. Keep non-comparisons
+        // among the generated inputs, including reserved operand names.
+        let mut expressions = vec![s.clone()];
+        let binary = match expected {
+            Ok(pair) if i % 5 != 0 => {
+                expressions.extend(pair);
+                5 + op as u32
+            }
+            _ => u32::MAX,
+        };
+        let mut draft = [k::SesWaitDraft::default()];
+        let size = k::ses_wait_prepare(
+            s.as_bytes(),
+            &[binary],
+            0,
+            1,
+            &mut stack,
+            &mut draft,
+            &mut buf,
+        )
+        .unwrap();
+        assert_eq!(size >> 32, 0, "{i} {s:?}");
+        let mut names = vec![0; size as usize];
+        let index = i % apps.len();
+        let app = &apps[index];
+        let (file, lines) = &files[index];
+        let expected = augment(app, file, &expressions);
+        let mut text = [0; 512];
+        let r = k::ses_wait_augment(
+            app.as_bytes(),
+            s.as_bytes(),
+            lines,
+            &draft[0],
+            &mut names,
+            &mut text,
+        )
+        .unwrap();
+        let answer = std::str::from_utf8(&text[..r as u32 as usize]).unwrap();
+        match expected {
+            Err(e) => assert_eq!((r >> 32, answer), (5, e.as_str()), "{i} {app:?} {s:?}"),
+            Ok((output, labels)) => {
+                assert_eq!((r >> 32, answer), (0, output.as_str()), "{i} {app:?} {s:?}");
+                let offset = |i: usize| {
+                    u32::from_le_bytes(names[i * 4..i * 4 + 4].try_into().unwrap()) as usize
+                };
+                assert_eq!(offset(0), (labels.len() + 1) * 4);
+                assert_eq!(offset(labels.len()), names.len());
+                for (j, label) in labels.iter().enumerate() {
+                    assert_eq!(
+                        &names[offset(j)..offset(j + 1)],
+                        label.as_bytes(),
+                        "{i} {app:?} {s:?}"
+                    );
+                }
+            }
+        }
+        augmented += 1;
         let mut raw = s.into_bytes();
         let len = draw(raw.len());
         raw[len] = draw(256) as u8;
@@ -90,11 +169,34 @@ fn main() {
             "input {i} {raw:?}"
         );
         utf8_count += 1;
+        use std::io::Read;
+        let mut input = String::new();
+        let expected = raw.as_slice().read_to_string(&mut input);
+        let mut ticket = [0; 3];
+        let request = k::ses_wait_read(i as u64 + 1, 1, &mut ticket, &mut buf).unwrap();
+        let done = k::SesCompletion {
+            session: request.session,
+            epoch: request.epoch,
+            serial: request.serial,
+            resource: request.resource,
+            count: raw.len() as u64,
+            ..Default::default()
+        };
+        let r = k::ses_wait_source(&done, &mut ticket, &raw, &mut buf).unwrap();
+        match expected {
+            Ok(n) => assert_eq!(r, n as u64, "{i} {raw:?}"),
+            Err(e) => assert_eq!(
+                (r >> 32, &buf[..r as u32 as usize]),
+                (5, e.to_string().as_bytes()),
+                "{i} {raw:?}"
+            ),
+        }
+        sources += 1;
     }
     let (typed_count, table_checks) = typed();
     let instructions = bytecode();
     println!(
-        r#"{{"operands":{operands_count},"utf8":{utf8_count},"typed":{typed_count},"table_checks":{table_checks},"bytecode":{instructions}}}"#
+        r#"{{"operands":{operands_count},"utf8":{utf8_count},"typed":{typed_count},"table_checks":{table_checks},"bytecode":{instructions},"augment":{augmented},"source":{sources}}}"#
     );
 }
 
@@ -202,13 +304,27 @@ fn bytecode() -> usize {
     let mut total = 0;
     let mut seed = 44_u64;
     let mut data = [0u8; 32];
-    for i in 0..1_000_000 {
+    let edges = [
+        0.0,
+        -0.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+    ];
+    for i in 0..1_000_000 + edges.len() {
         for part in data.chunks_exact_mut(8) {
             seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
             part.copy_from_slice(&seed.to_le_bytes());
         }
         data[0] = i as u8;
-        let s = &data[..(seed >> 32) as usize % 33];
+        let s = if i >= 1_000_000 {
+            data[0] = exact_plan::Opcode::Number as u8;
+            data[1..9].copy_from_slice(&edges[i - 1_000_000].to_le_bytes());
+            &data[..9]
+        } else {
+            &data[..(seed >> 32) as usize % 33]
+        };
         let mut cursor = [0; 2];
         let mut row = [0; 6];
         for step in exact_plan::bytecode::instructions(s) {

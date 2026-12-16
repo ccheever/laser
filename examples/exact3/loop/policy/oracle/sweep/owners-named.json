@@ -1,0 +1,9 @@
+{
+  "schema": "fast",
+  "duplicate path": "fast",
+  "blank owner": "fast",
+  "coverage ordering": "fast",
+  "shared pattern": "fast",
+  "Unicode path diagnostic": "fast",
+  "hex digit": "fast"
+}

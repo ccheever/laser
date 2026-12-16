@@ -1,5 +1,11 @@
 file	line	was	became
-copies.lsrk	36	==	!=
-copies.lsrk	60	control.clones==0	false
-copies.lsrk	66	not releases.push(fresh.current)	false
-copies.lsrk	81	control.timers==0	false
+copies.lsrk	33	==	!=
+copies.lsrk	64	result!=1	true
+copies.lsrk	64	result!=1	false
+copies.lsrk	84	not row.live	false
+copies.lsrk	90	due.status==2	false
+copies.lsrk	91	due.tick	0
+copies.lsrk	132	batch.serial==epoch	false
+copies.lsrk	130	if not gs_banks_batch	if false and not gs_banks_batch
+copies.lsrk	148	if not gc_proof_snapshot	if false and not gc_proof_snapshot
+copies.lsrk	158	let ok=gc_proof_retire	let ok=true or gc_proof_retire

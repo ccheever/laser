@@ -1,0 +1,21 @@
+from "types.lsrk" import SesRequest, SesCompletion
+
+// The transport owns both component comparisons. A direct hit avoids
+// canonicalization. Otherwise issue exactly one request for this root.
+pub record SesRootCheck:
+	request: SesRequest
+	contained: bool
+
+pub fn ses_root_begin(session, epoch, serial: u64, direct: bool) -> SesRootCheck:
+	var op: u32=3
+	if direct or serial==0: op=0
+	let request=SesRequest(session:,epoch:,serial:,op:,resource: 1,payload: 0,capacity: 0)
+	return SesRootCheck(request:,contained: direct)
+
+pub fn ses_root_finish(edit check: SesRootCheck, done: SesCompletion, matched: bool) -> bool:
+	var q=check.request
+	if q.op!=3 or done.session!=q.session or done.epoch!=q.epoch: return false
+	if done.serial!=q.serial or done.resource!=q.resource or done.count!=0: return false
+	q.op=0
+	check=SesRootCheck(request: q,contained: done.status==0 and matched)
+	return true

@@ -1,214 +1,300 @@
-file	line	class	was	became	result	seconds	source	rerun
-overlays.lsrk	7	1	<	<=	refused	14	while lo<hi:	-
-overlays.lsrk	7	1	lo<hi	false	refused	3	while lo<hi:	-
-overlays.lsrk	11	1	cmp<0	false	refused	6	if cmp<0: lo=mid+1	-
-overlays.lsrk	11	1	<	<=	refused	3	if cmp<0: lo=mid+1	-
-overlays.lsrk	11	1	cmp<0	true	refused	3	if cmp<0: lo=mid+1	-
-overlays.lsrk	16	1	>=	>	refused	3	if at>=count: return false	-
-overlays.lsrk	16	1	at>=count	false	refused	6	if at>=count: return false	-
-overlays.lsrk	23	1	false	true	refused	4	var found=false	-
-overlays.lsrk	27	1	>=	>	refused	3	if cmp>=0:	-
-overlays.lsrk	27	1	cmp>=0	true	refused	2	if cmp>=0:	-
-overlays.lsrk	27	1	cmp>=0	false	refused	3	if cmp>=0:	-
-overlays.lsrk	32	1	at<s.rows	false	refused	2	if at<s.rows: start=rows[at].start	-
-overlays.lsrk	32	1	<	<=	SURVIVED	4	if at<s.rows: start=rows[at].start	refused
-overlays.lsrk	35	1	found	false	refused	4	if found:	-
-overlays.lsrk	35	1	found	true	refused	2	if found:	-
-overlays.lsrk	40	1	!=	==	refused	7	if old!=end: bytes.copy(end,old,tail)	-
-overlays.lsrk	40	1	old!=end	false	refused	4	if old!=end: bytes.copy(end,old,tail)	-
-overlays.lsrk	40	1	old!=end	true	SURVIVED	7	if old!=end: bytes.copy(end,old,tail)	SURVIVED
-overlays.lsrk	41	1	not found	true	refused	3	if not found:	-
-overlays.lsrk	44	1	<	<=	refused	0	for i in 0..<key.len: bytes[start+i]=key[i]	-
-overlays.lsrk	48	1	<	<=	refused	0	for i in 0..<s.rows-at-2:	-
-overlays.lsrk	53	1	true	false	SURVIVED	11	return true	SURVIVED
-overlays.lsrk	61	1	!=	==	refused	2	if base_validate(text)!=as_u64(text.len): return r	-
-overlays.lsrk	61	1	base_validate(text)!=as_u64(text.len)	false	refused	2	if base_validate(text)!=as_u64(text.len): return r	-
-overlays.lsrk	69	1	>	>=	SURVIVED	4	if n>4294967295 or b>4294967295: return r	refused
-overlays.lsrk	69	1	or	and	SURVIVED	11	if n>4294967295 or b>4294967295: return r	refused
-overlays.lsrk	69	1	>	>=	SURVIVED	3	if n>4294967295 or b>4294967295: return r	refused
-overlays.lsrk	69	1	n>4294967295 or b>4294967295	true	refused	2	if n>4294967295 or b>4294967295: return r	-
-overlays.lsrk	73	1	<	<=	SURVIVED	8	if rows.len<r.value or bytes.len<r.remaining: return r	refused
-overlays.lsrk	73	1	<	<=	SURVIVED	2	if rows.len<r.value or bytes.len<r.remaining: return r	refused
-overlays.lsrk	73	1	rows.len<r.value or bytes.len<r.remaining	true	refused	6	if rows.len<r.value or bytes.len<r.remaining: return r	-
-overlays.lsrk	73	1	rows.len<r.value or bytes.len<r.remaining	false	refused	4	if rows.len<r.value or bytes.len<r.remaining: return r	-
-overlays.lsrk	74	1	alias	true	SURVIVED	2	if alias:	refused
-overlays.lsrk	86	1	cli_overlay_equal(rows:, count: s.rows, at: first, bytes:, key:)	true	refused	2	if cli_overlay_equal(rows:, count: s.rows, at: first, bytes:, key:): return rows[first+1]	-
-overlays.lsrk	88	1	cli_overlay_equal(rows:, count: s.rows, at: second, bytes:, key: raw)	false	refused	4	if cli_overlay_equal(rows:, count: s.rows, at: second, bytes:, key: raw): return rows[second+1]	-
-overlays.lsrk	88	1	cli_overlay_equal(rows:, count: s.rows, at: second, bytes:, key: raw)	true	refused	3	if cli_overlay_equal(rows:, count: s.rows, at: second, bytes:, key: raw): return rows[second+1]	-
-overlays.lsrk	99	1	<=	<	SURVIVED	5	requires s.rows<=rows.len and s.rows<=dst.len	refused
-overlays.lsrk	100	1	and	or	SURVIVED	4	requires s.bytes<=bytes.len and s.bytes<=buf.len	refused
-overlays.lsrk	102	1	<	<=	refused	0	for i in 0..<s.rows: dst[i]=rows[i]	-
-overlays.lsrk	103	1	<	<=	refused	0	for i in 0..<s.bytes: buf[i]=bytes[i]	-
-overlay_rows.lsrk	5	1	<=	<	refused	4	requires at<=count	-
-overlay_rows.lsrk	6	1	<=	<	SURVIVED	3	requires count+2<=rows.len	refused
-overlay_rows.lsrk	6	2	+	-	refused	5	requires count+2<=rows.len	-
-overlay_rows.lsrk	6	3	2	1	SURVIVED	2	requires count+2<=rows.len	SURVIVED
-overlay_rows.lsrk	6	3	2	3	SURVIVED	7	requires count+2<=rows.len	refused
-overlay_rows.lsrk	9	1	>	>=	refused	3	while i>at:	-
-overlay_rows.lsrk	9	1	i>at	false	refused	3	while i>at:	-
-overlay_rows.lsrk	10	3	1	2	refused	5	i-=1	-
-overlay_rows.lsrk	10	3	1	0	refused	15	i-=1	-
-overlay_rows.lsrk	11	2	+	-	refused	9	rows[i+2]=rows[i]	-
-overlay_rows.lsrk	11	3	2	3	refused	3	rows[i+2]=rows[i]	-
-overlay_rows.lsrk	11	3	2	1	refused	3	rows[i+2]=rows[i]	-
-overlay_rows.lsrk	12	1	true	false	SURVIVED	3	return true	SURVIVED
-watch.lsrk	5	1	s.generation==CLI_SESSION_NONE	true	refused	4	if s.generation==CLI_SESSION_NONE: return CliRange(start: CLI_SESSION_NONE, end: 0)	-
-watch.lsrk	5	1	==	!=	refused	7	if s.generation==CLI_SESSION_NONE: return CliRange(start: CLI_SESSION_NONE, end: 0)	-
-watch.lsrk	5	1	s.generation==CLI_SESSION_NONE	false	refused	3	if s.generation==CLI_SESSION_NONE: return CliRange(start: CLI_SESSION_NONE, end: 0)	-
-watch.lsrk	6	3	1	0	refused	3	s.generation+=1	-
-watch.lsrk	13	1	==	!=	refused	4	if s.generation==0: return r	-
-watch.lsrk	13	1	s.generation==0	true	refused	6	if s.generation==0: return r	-
-watch.lsrk	13	1	s.generation==0	false	refused	5	if s.generation==0: return r	-
-watch.lsrk	14	3	7	8	SURVIVED	5	r.status=7	refused
-watch.lsrk	14	3	7	6	SURVIVED	2	r.status=7	refused
-watch.lsrk	15	2	+	-	refused	1	let total=as_u64(s.bytes)+as_u64(path.len)	-
-watch.lsrk	16	1	>	>=	SURVIVED	5	if total>4294967295 or s.rows>4294967293: return r	refused
-watch.lsrk	16	1	total>4294967295 or s.rows>4294967293	true	refused	13	if total>4294967295 or s.rows>4294967293: return r	-
-watch.lsrk	16	1	or	and	SURVIVED	2	if total>4294967295 or s.rows>4294967293: return r	refused
-watch.lsrk	16	1	total>4294967295 or s.rows>4294967293	false	SURVIVED	3	if total>4294967295 or s.rows>4294967293: return r	refused
-watch.lsrk	16	1	>	>=	SURVIVED	5	if total>4294967295 or s.rows>4294967293: return r	refused
-watch.lsrk	18	2	+	-	refused	2	r.value=s.rows+2	-
-watch.lsrk	20	1	>	>=	refused	5	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r	-
-watch.lsrk	20	1	>	>=	refused	3	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r	-
-watch.lsrk	20	1	or	and	SURVIVED	5	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r	refused
-watch.lsrk	20	1	s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len	true	refused	3	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r	-
-watch.lsrk	20	1	>=	>	SURVIVED	3	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r	refused
-watch.lsrk	20	1	or	and	refused	3	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r	-
-watch.lsrk	20	1	s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len	false	refused	3	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r	-
-watch.lsrk	21	1	true	false	refused	4	let used=cli_compile_session_record_input_lookup(edit paths: ids, used: s.edges, path: s.rows, active: true)	-
-watch.lsrk	23	1	<	<=	refused	1	for i in 0..<path.len: bytes[s.bytes+i]=path[i]	-
-watch.lsrk	23	2	+	-	SURVIVED	2	for i in 0..<path.len: bytes[s.bytes+i]=path[i]	refused
-watch.lsrk	28	3	0	1	refused	3	r.status=0	-
-watch.lsrk	30	2	-	+	SURVIVED	2	r.remaining=bytes.len-s.bytes	refused
-watch.lsrk	35	1	s.generation==0 or frame.end!=s.generation	false	refused	5	if s.generation==0 or frame.end!=s.generation: return CLI_SESSION_NONE	-
-watch.lsrk	35	1	!=	==	refused	4	if s.generation==0 or frame.end!=s.generation: return CLI_SESSION_NONE	-
-watch.lsrk	35	1	or	and	refused	3	if s.generation==0 or frame.end!=s.generation: return CLI_SESSION_NONE	-
-watch.lsrk	35	1	==	!=	refused	4	if s.generation==0 or frame.end!=s.generation: return CLI_SESSION_NONE	-
-watch.lsrk	35	1	s.generation==0 or frame.end!=s.generation	true	refused	2	if s.generation==0 or frame.end!=s.generation: return CLI_SESSION_NONE	-
-watch.lsrk	37	1	end==CLI_SESSION_NONE	false	SURVIVED	4	if end==CLI_SESSION_NONE: return end	refused
-watch.lsrk	37	1	==	!=	refused	3	if end==CLI_SESSION_NONE: return end	-
-watch.lsrk	37	1	end==CLI_SESSION_NONE	true	refused	2	if end==CLI_SESSION_NONE: return end	-
-watch.lsrk	38	3	1	0	refused	1	s.generation-=1	-
-watch.lsrk	40	1	s.generation==0	false	refused	4	if s.generation==0:	-
-watch.lsrk	40	1	s.generation==0	true	refused	4	if s.generation==0:	-
-watch.lsrk	40	1	==	!=	refused	2	if s.generation==0:	-
-cache_loan.lsrk	4	1	==	!=	refused	3	requires stats.len==7	-
-cache_loan.lsrk	8	1	==	!=	refused	2	requires stats.len==7 and table.len>=9	-
-cache_loan.lsrk	8	1	and	or	SURVIVED	3	requires stats.len==7 and table.len>=9	refused
-cache_loan.lsrk	8	1	>=	>	SURVIVED	4	requires stats.len==7 and table.len>=9	refused
-cache_loan.lsrk	10	1	!=	==	refused	4	if table[3]!=0: return CLI_CACHE_BUSY	-
-cache_loan.lsrk	10	1	table[3]!=0	true	refused	4	if table[3]!=0: return CLI_CACHE_BUSY	-
-cache_loan.lsrk	10	1	table[3]!=0	false	refused	10	if table[3]!=0: return CLI_CACHE_BUSY	-
-cache_loan.lsrk	11	1	files and load.evicted==CLI_SESSION_NONE	true	refused	3	if files and load.evicted==CLI_SESSION_NONE:	-
-cache_loan.lsrk	11	1	files and load.evicted==CLI_SESSION_NONE	false	refused	7	if files and load.evicted==CLI_SESSION_NONE:	-
-cache_loan.lsrk	11	1	and	or	refused	4	if files and load.evicted==CLI_SESSION_NONE:	-
-cache_loan.lsrk	11	1	==	!=	refused	4	if files and load.evicted==CLI_SESSION_NONE:	-
-cache_loan.lsrk	16	1	>=	>	refused	6	if key>=CLI_PATH_GROW: return key	-
-cache_loan.lsrk	16	1	key>=CLI_PATH_GROW	true	refused	5	if key>=CLI_PATH_GROW: return key	-
-cache_loan.lsrk	16	1	key>=CLI_PATH_GROW	false	refused	4	if key>=CLI_PATH_GROW: return key	-
-cache_loan.lsrk	18	1	files	false	refused	4	if files: kind=0	-
-cache_loan.lsrk	18	1	files	true	refused	5	if files: kind=0	-
-cache_loan.lsrk	20	1	files or action!=CLI_SESSION_NONE	false	refused	3	if files or action!=CLI_SESSION_NONE: return action	-
-cache_loan.lsrk	20	1	or	and	refused	8	if files or action!=CLI_SESSION_NONE: return action	-
-cache_loan.lsrk	20	1	!=	==	refused	4	if files or action!=CLI_SESSION_NONE: return action	-
-cache_loan.lsrk	20	1	files or action!=CLI_SESSION_NONE	true	refused	5	if files or action!=CLI_SESSION_NONE: return action	-
-cache_loan.lsrk	22	1	true	false	refused	9	return cli_cache_settle(edit stats:, edit table:, limit:, clean: true)+33554432	-
-cache_loan.lsrk	25	1	>=	>	SURVIVED	6	requires stats.len==7 and table.len>=9	refused
-cache_loan.lsrk	25	1	and	or	SURVIVED	4	requires stats.len==7 and table.len>=9	SURVIVED
-cache_loan.lsrk	25	1	==	!=	SURVIVED	9	requires stats.len==7 and table.len>=9	refused
-cache_loan.lsrk	31	1	<	<=	SURVIVED	3	requires action<67108864	refused
-cache_loan.lsrk	32	1	or	and	refused	4	requires ((action>>12)&4095)==0 or ((action>>12)&4095)>CLI_MAX_CACHE_ENTRIES	-
-cache_loan.lsrk	32	1	>	>=	SURVIVED	5	requires ((action>>12)&4095)==0 or ((action>>12)&4095)>CLI_MAX_CACHE_ENTRIES	refused
-cache_loan.lsrk	32	1	==	!=	refused	5	requires ((action>>12)&4095)==0 or ((action>>12)&4095)>CLI_MAX_CACHE_ENTRIES	-
-cache_loan.lsrk	32	2	>>	<<	SURVIVED	4	requires ((action>>12)&4095)==0 or ((action>>12)&4095)>CLI_MAX_CACHE_ENTRIES	refused
-cache_loan.lsrk	32	2	&	|	refused	4	requires ((action>>12)&4095)==0 or ((action>>12)&4095)>CLI_MAX_CACHE_ENTRIES	-
-cache_loan.lsrk	32	2	>>	<<	refused	4	requires ((action>>12)&4095)==0 or ((action>>12)&4095)>CLI_MAX_CACHE_ENTRIES	-
-cache_loan.lsrk	33	2	&	|	refused	8	var r=CliResult(status: 0, value: action&4095, progress: action>>25, remaining: 0)	-
-cache_loan.lsrk	33	2	>>	<<	refused	4	var r=CliResult(status: 0, value: action&4095, progress: action>>25, remaining: 0)	-
-cache_loan.lsrk	34	2	>>	<<	refused	5	let swap=(action>>12)&4095	-
-cache_loan.lsrk	35	1	swap!=0	false	refused	3	if swap!=0:	-
-cache_loan.lsrk	35	1	!=	==	refused	3	if swap!=0:	-
-cache_loan.lsrk	35	1	swap!=0	true	refused	3	if swap!=0:	-
-cache_loan.lsrk	36	2	-	+	refused	7	r.remaining=swap-1-CLI_MAX_CACHE_ENTRIES	-
-cache_loan.lsrk	36	2	-	+	refused	4	r.remaining=swap-1-CLI_MAX_CACHE_ENTRIES	-
-cache_loan.lsrk	37	2	+	-	refused	4	r.status=1+((action>>24)&1)	-
-retained.lsrk	24	1	==	!=	refused	5	return stop==1	-
-retained.lsrk	28	1	and	or	refused	6	return parses and mapped_equal and strings_equal and cleared_equal	-
-retained.lsrk	28	1	and	or	refused	4	return parses and mapped_equal and strings_equal and cleared_equal	-
-retained.lsrk	31	1	state.offered==CLI_SESSION_NONE	false	refused	5	if state.offered==CLI_SESSION_NONE: return false	-
-retained.lsrk	32	1	==	!=	refused	5	if not cli_retention_matches(parses:, mapped_equal: offer.mapped==mapped, strings_equal: offer.strings==strings, cleared_equal: offer.file==file): return false	-
-retained.lsrk	32	1	not cli_retention_matches(parses:, mapped_equal: offer.mapped==mapped, strings_equal: offer.strings==strings, cleared_equal: offer.file==file)	true	refused	3	if not cli_retention_matches(parses:, mapped_equal: offer.mapped==mapped, strings_equal: offer.strings==strings, cleared_equal: offer.file==file): return false	-
-retained.lsrk	32	1	not cli_retention_matches(parses:, mapped_equal: offer.mapped==mapped, strings_equal: offer.strings==strings, cleared_equal: offer.file==file)	false	refused	5	if not cli_retention_matches(parses:, mapped_equal: offer.mapped==mapped, strings_equal: offer.strings==strings, cleared_equal: offer.file==file): return false	-
-retained.lsrk	32	1	==	!=	refused	8	if not cli_retention_matches(parses:, mapped_equal: offer.mapped==mapped, strings_equal: offer.strings==strings, cleared_equal: offer.file==file): return false	-
-retained.lsrk	32	1	not	(removed)	refused	4	if not cli_retention_matches(parses:, mapped_equal: offer.mapped==mapped, strings_equal: offer.strings==strings, cleared_equal: offer.file==file): return false	-
-retained.lsrk	39	1	==	!=	refused	3	if state.keep==0: return false	-
-retained.lsrk	39	1	false	true	refused	15	if state.keep==0: return false	-
-retained.lsrk	39	1	state.keep==0	true	refused	5	if state.keep==0: return false	-
-retained.lsrk	41	1	true	false	refused	5	return true	-
-retained.lsrk	44	1	state.keep==0	false	refused	5	if state.keep==0: return false	-
-retained.lsrk	44	1	false	true	refused	4	if state.keep==0: return false	-
-retained.lsrk	44	1	state.keep==0	true	refused	5	if state.keep==0: return false	-
-retained.lsrk	46	1	true	false	refused	3	return true	-
-retained.lsrk	50	1	types_equal and expanded_equal	false	refused	3	if types_equal and expanded_equal: return true	-
-retained.lsrk	50	1	and	or	refused	7	if types_equal and expanded_equal: return true	-
-retained.lsrk	50	1	true	false	refused	4	if types_equal and expanded_equal: return true	-
-retained.lsrk	50	1	types_equal and expanded_equal	true	refused	4	if types_equal and expanded_equal: return true	-
-retained.lsrk	53	1	false	true	refused	5	return false	-
-retained.lsrk	64	1	!=	==	refused	5	if errors.len!=0: first=errors[0]	-
-retained.lsrk	64	1	errors.len!=0	true	refused	7	if errors.len!=0: first=errors[0]	-
-retained.lsrk	64	1	errors.len!=0	false	refused	5	if errors.len!=0: first=errors[0]	-
-retained.lsrk	73	1	!=	==	refused	4	return environment_value!=CLI_SESSION_NONE	-
-retained.lsrk	79	1	not	(removed)	refused	4	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-
-retained.lsrk	79	1	or	and	refused	6	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-
-retained.lsrk	79	1	s.offered==CLI_SESSION_NONE or not accepted or done>count	true	refused	6	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-
-retained.lsrk	79	1	or	and	refused	6	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-
-retained.lsrk	79	1	>	>=	refused	6	if s.offered==CLI_SESSION_NONE or not accepted or done>count: return CLI_CACHE_INVALID	-
-retained.lsrk	80	1	done==count	true	refused	6	if done==count: return CLI_SESSION_NONE	-
-retained.lsrk	87	1	==	!=	refused	5	return cli_retention_verify(edit state:, types_equal: base_compare(a: fresh, b: reused)==0, expanded_equal:)	-
-retained.lsrk	92	1	not	(removed)	refused	2	if not cli_retention_keep_paths(edit state:, paths: 0): return false	-
-retained.lsrk	92	1	not cli_retention_keep_paths(edit state:, paths: 0)	false	refused	7	if not cli_retention_keep_paths(edit state:, paths: 0): return false	-
-retained.lsrk	92	1	false	true	refused	4	if not cli_retention_keep_paths(edit state:, paths: 0): return false	-
-retained.lsrk	97	1	true	false	refused	7	return true	-
-retained.lsrk	102	1	count==0	false	refused	10	if count==0: return cli_retention_check(state: s, errors: errors.as_slice().take(0))	-
-retained.lsrk	102	1	count==0	true	refused	2	if count==0: return cli_retention_check(state: s, errors: errors.as_slice().take(0))	-
-retained.lsrk	102	1	==	!=	refused	5	if count==0: return cli_retention_check(state: s, errors: errors.as_slice().take(0))	-
-cx_keys.lsrk	7	1	dst.len<name.len	false	refused	8	if dst.len<name.len: return r	-
-cx_keys.lsrk	10	1	value==0	true	refused	5	if value==0: r.status=0	-
-cx_keys.lsrk	10	1	value==0	false	refused	6	if value==0: r.status=0	-
-cx_keys.lsrk	16	1	kind==1	true	refused	7	if kind==1: return CliResult(status: 1, value: 0, progress: 0, remaining: 0)	-
-cx_keys.lsrk	23	1	>	>=	refused	4	if kind>2 or phase>4 or answer>2: return bad	-
-cx_keys.lsrk	23	1	>	>=	refused	4	if kind>2 or phase>4 or answer>2: return bad	-
-cx_keys.lsrk	23	1	or	and	refused	7	if kind>2 or phase>4 or answer>2: return bad	-
-cx_keys.lsrk	24	1	phase==0	false	refused	7	if phase==0:	-
-cx_keys.lsrk	27	1	==	!=	refused	4	if phase==1:	-
-cx_keys.lsrk	28	1	kind==1	false	refused	5	if kind==1: return bad	-
-cx_keys.lsrk	28	1	==	!=	refused	6	if kind==1: return bad	-
-cx_keys.lsrk	29	1	answer==0	true	refused	3	if answer==0: return cli_cx_output(value: 0, name: reply, edit dst:)	-
-cx_keys.lsrk	29	1	answer==0	false	refused	10	if answer==0: return cli_cx_output(value: 0, name: reply, edit dst:)	-
-cx_keys.lsrk	33	1	==	!=	refused	8	if phase==2:	-
-cx_keys.lsrk	34	1	==	!=	refused	4	if kind==2: return bad	-
-cx_keys.lsrk	34	1	kind==2	true	refused	4	if kind==2: return bad	-
-cx_keys.lsrk	35	1	answer!=1	false	refused	6	if answer!=1: return cli_cx_fallback(kind:, raw:, edit dst:)	-
-cx_keys.lsrk	35	1	!=	==	refused	7	if answer!=1: return cli_cx_fallback(kind:, raw:, edit dst:)	-
-cx_keys.lsrk	36	1	>=	>	refused	4	if phase>=3:	-
-cx_keys.lsrk	37	1	and	or	refused	4	if phase==4 and kind==2: return bad	-
-cx_keys.lsrk	37	1	phase==4 and kind==2	false	refused	5	if phase==4 and kind==2: return bad	-
-cx_keys.lsrk	37	1	phase==4 and kind==2	true	refused	6	if phase==4 and kind==2: return bad	-
-cx_keys.lsrk	38	1	!=	==	refused	4	if answer!=0: return cli_cx_fallback(kind:, raw:, edit dst:)	-
-cx_keys.lsrk	38	1	answer!=0	true	refused	9	if answer!=0: return cli_cx_fallback(kind:, raw:, edit dst:)	-
-cx_keys.lsrk	39	1	phase==3 and kind!=2	false	refused	6	if phase==3 and kind!=2: return cli_cx_output(value: 4, name: reply, edit dst:)	-
-cx_keys.lsrk	39	1	and	or	refused	8	if phase==3 and kind!=2: return cli_cx_output(value: 4, name: reply, edit dst:)	-
-cx_keys.lsrk	44	1	==	!=	refused	6	"if name.len==0 or (name.len==1 and name[0]==46) or (name.len==2 and name.eq_at(0,b"".."")):"	-
-cx_keys.lsrk	44	1	or	and	refused	5	"if name.len==0 or (name.len==1 and name[0]==46) or (name.len==2 and name.eq_at(0,b"".."")):"	-
-cx_keys.lsrk	44	1	"name.len==0 or (name.len==1 and name[0]==46) or (name.len==2 and name.eq_at(0,b""..""))"	false	refused	7	"if name.len==0 or (name.len==1 and name[0]==46) or (name.len==2 and name.eq_at(0,b"".."")):"	-
-cx_keys.lsrk	48	1	stop==0 and kind!=2	true	refused	5	"if stop==0 and kind!=2: return cli_cx_output(value: 3, name: b""."", edit dst:)"	-
-cx_keys.lsrk	48	1	stop==0 and kind!=2	false	refused	5	"if stop==0 and kind!=2: return cli_cx_output(value: 3, name: b""."", edit dst:)"	-
-cx_keys.lsrk	48	1	!=	==	refused	8	"if stop==0 and kind!=2: return cli_cx_output(value: 3, name: b""."", edit dst:)"	-
-cx_keys.lsrk	51	1	and	or	refused	8	let slash=reply.len>0 and reply[reply.len-1]!=47	-
-cx_keys.lsrk	51	1	!=	==	refused	4	let slash=reply.len>0 and reply[reply.len-1]!=47	-
-cx_keys.lsrk	53	1	>	>=	SURVIVED	6	if total>4294967295: return CliResult(status: 7, value: 0, progress: 0, remaining: 0)	refused native
-cx_keys.lsrk	53	1	total>4294967295	true	refused	6	if total>4294967295: return CliResult(status: 7, value: 0, progress: 0, remaining: 0)	-
-cx_keys.lsrk	54	1	>	>=	refused	7	if total>as_u64(dst.len): return CliResult(status: 2, value: 0, progress: 0, remaining: as_u32(total))	-
-cx_keys.lsrk	54	1	total>as_u64(dst.len)	true	refused	5	if total>as_u64(dst.len): return CliResult(status: 2, value: 0, progress: 0, remaining: as_u32(total))	-
-cx_keys.lsrk	57	1	slash	false	refused	4	if slash:	-
-cx_keys.lsrk	60	1	<	<=	refused	1	for i in 0..<name.len: dst[n+i]=name[i]	-
+file	line	class	was	became	result	seconds	source	initial	compiler
+cache_loan.lsrk	4	1	==	!=	refused	3	requires stats.len==7	-	335a4d45
+cache_loan.lsrk	8	1	==	!=	refused	2	requires stats.len==7 and table.len>=9	-	335a4d45
+cache_loan.lsrk	8	1	and	or	refused	3	requires stats.len==7 and table.len>=9	SURVIVED	335a4d45
+cache_loan.lsrk	8	1	>=	>	refused	4	requires stats.len==7 and table.len>=9	SURVIVED	335a4d45
+cache_loan.lsrk	10	1	!=	==	refused	4	if table[3]!=0: return CLI_CACHE_BUSY	-	335a4d45
+cache_loan.lsrk	10	1	table[3]!=0	true	refused	4	if table[3]!=0: return CLI_CACHE_BUSY	-	335a4d45
+cache_loan.lsrk	10	1	table[3]!=0	false	refused	10	if table[3]!=0: return CLI_CACHE_BUSY	-	335a4d45
+cache_loan.lsrk	11	1	files and load.evicted==CLI_SESSION_NONE	true	refused	3	if files and load.evicted==CLI_SESSION_NONE:	-	335a4d45
+cache_loan.lsrk	11	1	files and load.evicted==CLI_SESSION_NONE	false	refused	7	if files and load.evicted==CLI_SESSION_NONE:	-	335a4d45
+cache_loan.lsrk	11	1	and	or	refused	4	if files and load.evicted==CLI_SESSION_NONE:	-	335a4d45
+cache_loan.lsrk	11	1	==	!=	refused	4	if files and load.evicted==CLI_SESSION_NONE:	-	335a4d45
+cache_loan.lsrk	16	1	>=	>	refused	6	if key>=CLI_PATH_GROW: return key	-	335a4d45
+cache_loan.lsrk	16	1	key>=CLI_PATH_GROW	true	refused	5	if key>=CLI_PATH_GROW: return key	-	335a4d45
+cache_loan.lsrk	16	1	key>=CLI_PATH_GROW	false	refused	4	if key>=CLI_PATH_GROW: return key	-	335a4d45
+cache_loan.lsrk	18	1	files	false	refused	4	if files: kind=0	-	335a4d45
+cache_loan.lsrk	18	1	files	true	refused	5	if files: kind=0	-	335a4d45
+cache_loan.lsrk	20	1	files or action!=CLI_SESSION_NONE	false	refused	3	if files or action!=CLI_SESSION_NONE: return action	-	335a4d45
+cache_loan.lsrk	20	1	or	and	refused	8	if files or action!=CLI_SESSION_NONE: return action	-	335a4d45
+cache_loan.lsrk	20	1	!=	==	refused	4	if files or action!=CLI_SESSION_NONE: return action	-	335a4d45
+cache_loan.lsrk	20	1	files or action!=CLI_SESSION_NONE	true	refused	5	if files or action!=CLI_SESSION_NONE: return action	-	335a4d45
+cache_loan.lsrk	22	1	true	false	refused	9	return cli_cache_settle(edit stats:, edit table:, limit:, clean: true)+33554432	-	335a4d45
+cache_loan.lsrk	25	1	>=	>	refused	6	requires stats.len==7 and table.len>=9	SURVIVED	335a4d45
+cache_loan.lsrk	25	1	and	or	SURVIVED	4	requires stats.len==7 and table.len>=9	SURVIVED	335a4d45
+cache_loan.lsrk	25	1	==	!=	refused	9	requires stats.len==7 and table.len>=9	SURVIVED	335a4d45
+cache_loan.lsrk	31	1	<	<=	refused	3	requires action<67108864	SURVIVED	335a4d45
+cache_loan.lsrk	32	1	or	and	refused	4	requires ((action>>12)&4095)==0 or ((action>>12)&4095)>CLI_MAX_CACHE_ENTRIES	-	335a4d45
+cache_loan.lsrk	32	1	>	>=	refused	5	requires ((action>>12)&4095)==0 or ((action>>12)&4095)>CLI_MAX_CACHE_ENTRIES	SURVIVED	335a4d45
+cache_loan.lsrk	32	1	==	!=	refused	5	requires ((action>>12)&4095)==0 or ((action>>12)&4095)>CLI_MAX_CACHE_ENTRIES	-	335a4d45
+cache_loan.lsrk	32	2	>>	<<	refused	4	requires ((action>>12)&4095)==0 or ((action>>12)&4095)>CLI_MAX_CACHE_ENTRIES	SURVIVED	335a4d45
+cache_loan.lsrk	32	2	&	|	refused	4	requires ((action>>12)&4095)==0 or ((action>>12)&4095)>CLI_MAX_CACHE_ENTRIES	-	335a4d45
+cache_loan.lsrk	32	2	>>	<<	refused	4	requires ((action>>12)&4095)==0 or ((action>>12)&4095)>CLI_MAX_CACHE_ENTRIES	-	335a4d45
+cache_loan.lsrk	33	2	&	|	refused	8	var r=CliResult(status: 0, value: action&4095, progress: action>>25, remaining: 0)	-	335a4d45
+cache_loan.lsrk	33	2	>>	<<	refused	4	var r=CliResult(status: 0, value: action&4095, progress: action>>25, remaining: 0)	-	335a4d45
+cache_loan.lsrk	34	2	>>	<<	refused	5	let swap=(action>>12)&4095	-	335a4d45
+cache_loan.lsrk	35	1	swap!=0	false	refused	3	if swap!=0:	-	335a4d45
+cache_loan.lsrk	35	1	!=	==	refused	3	if swap!=0:	-	335a4d45
+cache_loan.lsrk	35	1	swap!=0	true	refused	3	if swap!=0:	-	335a4d45
+cache_loan.lsrk	36	2	-	+	refused	7	r.remaining=swap-1-CLI_MAX_CACHE_ENTRIES	-	335a4d45
+cache_loan.lsrk	36	2	-	+	refused	4	r.remaining=swap-1-CLI_MAX_CACHE_ENTRIES	-	335a4d45
+cache_loan.lsrk	37	2	+	-	refused	4	r.status=1+((action>>24)&1)	-	335a4d45
+cx_keys.lsrk	7	1	dst.len<name.len	false	refused	8	if dst.len<name.len: return r	-	335a4d45
+cx_keys.lsrk	10	1	value==0	true	refused	5	if value==0: r.status=0	-	335a4d45
+cx_keys.lsrk	10	1	value==0	false	refused	6	if value==0: r.status=0	-	335a4d45
+cx_keys.lsrk	16	1	kind==1	true	refused	7	if kind==1: return CliResult(status: 1, value: 0, progress: 0, remaining: 0)	-	335a4d45
+cx_keys.lsrk	23	1	>	>=	refused	4	if kind>2 or phase>4 or answer>2: return bad	-	335a4d45
+cx_keys.lsrk	23	1	>	>=	refused	4	if kind>2 or phase>4 or answer>2: return bad	-	335a4d45
+cx_keys.lsrk	23	1	or	and	refused	7	if kind>2 or phase>4 or answer>2: return bad	-	335a4d45
+cx_keys.lsrk	24	1	phase==0	false	refused	7	if phase==0:	-	335a4d45
+cx_keys.lsrk	27	1	==	!=	refused	4	if phase==1:	-	335a4d45
+cx_keys.lsrk	28	1	kind==1	false	refused	5	if kind==1: return bad	-	335a4d45
+cx_keys.lsrk	28	1	==	!=	refused	6	if kind==1: return bad	-	335a4d45
+cx_keys.lsrk	29	1	answer==0	true	refused	3	if answer==0: return cli_cx_output(value: 0, name: reply, edit dst:)	-	335a4d45
+cx_keys.lsrk	29	1	answer==0	false	refused	10	if answer==0: return cli_cx_output(value: 0, name: reply, edit dst:)	-	335a4d45
+cx_keys.lsrk	33	1	==	!=	refused	8	if phase==2:	-	335a4d45
+cx_keys.lsrk	34	1	==	!=	refused	4	if kind==2: return bad	-	335a4d45
+cx_keys.lsrk	34	1	kind==2	true	refused	4	if kind==2: return bad	-	335a4d45
+cx_keys.lsrk	35	1	answer!=1	false	refused	6	if answer!=1: return cli_cx_fallback(kind:, raw:, edit dst:)	-	335a4d45
+cx_keys.lsrk	35	1	!=	==	refused	7	if answer!=1: return cli_cx_fallback(kind:, raw:, edit dst:)	-	335a4d45
+cx_keys.lsrk	36	1	>=	>	refused	4	if phase>=3:	-	335a4d45
+cx_keys.lsrk	37	1	and	or	refused	4	if phase==4 and kind==2: return bad	-	335a4d45
+cx_keys.lsrk	37	1	phase==4 and kind==2	false	refused	5	if phase==4 and kind==2: return bad	-	335a4d45
+cx_keys.lsrk	37	1	phase==4 and kind==2	true	refused	6	if phase==4 and kind==2: return bad	-	335a4d45
+cx_keys.lsrk	38	1	!=	==	refused	4	if answer!=0: return cli_cx_fallback(kind:, raw:, edit dst:)	-	335a4d45
+cx_keys.lsrk	38	1	answer!=0	true	refused	9	if answer!=0: return cli_cx_fallback(kind:, raw:, edit dst:)	-	335a4d45
+cx_keys.lsrk	39	1	phase==3 and kind!=2	false	refused	6	if phase==3 and kind!=2: return cli_cx_output(value: 4, name: reply, edit dst:)	-	335a4d45
+cx_keys.lsrk	39	1	and	or	refused	8	if phase==3 and kind!=2: return cli_cx_output(value: 4, name: reply, edit dst:)	-	335a4d45
+cx_keys.lsrk	44	1	==	!=	refused	6	"if name.len==0 or (name.len==1 and name[0]==46) or (name.len==2 and name.eq_at(0,b"".."")):"	-	335a4d45
+cx_keys.lsrk	44	1	or	and	refused	5	"if name.len==0 or (name.len==1 and name[0]==46) or (name.len==2 and name.eq_at(0,b"".."")):"	-	335a4d45
+cx_keys.lsrk	44	1	"name.len==0 or (name.len==1 and name[0]==46) or (name.len==2 and name.eq_at(0,b""..""))"	false	refused	7	"if name.len==0 or (name.len==1 and name[0]==46) or (name.len==2 and name.eq_at(0,b"".."")):"	-	335a4d45
+cx_keys.lsrk	48	1	stop==0 and kind!=2	true	refused	5	"if stop==0 and kind!=2: return cli_cx_output(value: 3, name: b""."", edit dst:)"	-	335a4d45
+cx_keys.lsrk	48	1	stop==0 and kind!=2	false	refused	5	"if stop==0 and kind!=2: return cli_cx_output(value: 3, name: b""."", edit dst:)"	-	335a4d45
+cx_keys.lsrk	48	1	!=	==	refused	8	"if stop==0 and kind!=2: return cli_cx_output(value: 3, name: b""."", edit dst:)"	-	335a4d45
+cx_keys.lsrk	51	1	and	or	refused	8	let slash=reply.len>0 and reply[reply.len-1]!=47	-	335a4d45
+cx_keys.lsrk	51	1	!=	==	refused	4	let slash=reply.len>0 and reply[reply.len-1]!=47	-	335a4d45
+cx_keys.lsrk	53	1	>	>=	refused	6	if total>4294967295: return CliResult(status: 7, value: 0, progress: 0, remaining: 0)	SURVIVED	335a4d45
+cx_keys.lsrk	53	1	total>4294967295	true	refused	6	if total>4294967295: return CliResult(status: 7, value: 0, progress: 0, remaining: 0)	-	335a4d45
+cx_keys.lsrk	54	1	>	>=	refused	7	if total>as_u64(dst.len): return CliResult(status: 2, value: 0, progress: 0, remaining: as_u32(total))	-	335a4d45
+cx_keys.lsrk	54	1	total>as_u64(dst.len)	true	refused	5	if total>as_u64(dst.len): return CliResult(status: 2, value: 0, progress: 0, remaining: as_u32(total))	-	335a4d45
+cx_keys.lsrk	57	1	slash	false	refused	4	if slash:	-	335a4d45
+cx_keys.lsrk	60	1	<	<=	refused	1	for i in 0..<name.len: dst[n+i]=name[i]	-	335a4d45
+file_load.lsrk	7	1	<	<=	refused	1	for i in 0..<as_u32(saved[0]):	refused	3214567e
+file_load.lsrk	9	1	saved[row]==4294967296	false	refused	9	if saved[row]==4294967296: continue	SURVIVED	3214567e
+file_load.lsrk	9	1	saved[row]==4294967296	true	refused	8	if saved[row]==4294967296: continue	refused	3214567e
+file_load.lsrk	11	1	<	<=	refused	1	for j in 0..<4:	refused	3214567e
+file_load.lsrk	12	1	!=	==	refused	8	if saved[row+2+j]!=table[5+j]: same=false	refused	3214567e
+file_load.lsrk	12	1	saved[row+2+j]!=table[5+j]	true	refused	8	if saved[row+2+j]!=table[5+j]: same=false	refused	3214567e
+file_load.lsrk	12	1	saved[row+2+j]!=table[5+j]	false	refused	8	if saved[row+2+j]!=table[5+j]: same=false	refused	3214567e
+file_load.lsrk	13	1	not same	true	refused	10	if not same: continue	refused	3214567e
+file_load.lsrk	23	1	<	<=	refused	8	if table.len<9+limit*12 or table[3]!=1 or table[1]!=0: return CLI_CACHE_BUSY	refused	3214567e
+file_load.lsrk	23	1	table.len<9+limit*12 or table[3]!=1 or table[1]!=0	false	refused	14	if table.len<9+limit*12 or table[3]!=1 or table[1]!=0: return CLI_CACHE_BUSY	SURVIVED	3214567e
+file_load.lsrk	23	1	table.len<9+limit*12 or table[3]!=1 or table[1]!=0	true	refused	14	if table.len<9+limit*12 or table[3]!=1 or table[1]!=0: return CLI_CACHE_BUSY	refused	3214567e
+file_load.lsrk	23	1	or	and	refused	8	if table.len<9+limit*12 or table[3]!=1 or table[1]!=0: return CLI_CACHE_BUSY	SURVIVED	3214567e
+file_load.lsrk	23	1	!=	==	refused	6	if table.len<9+limit*12 or table[3]!=1 or table[1]!=0: return CLI_CACHE_BUSY	refused	3214567e
+file_load.lsrk	24	1	or	and	refused	9	if saved.len<2+limit*6 or saved[0]>as_u64(limit) or saved[1]>as_u64(names.len): return CLI_CACHE_BUSY	SURVIVED	3214567e
+file_load.lsrk	24	1	or	and	refused	8	if saved.len<2+limit*6 or saved[0]>as_u64(limit) or saved[1]>as_u64(names.len): return CLI_CACHE_BUSY	SURVIVED	3214567e
+file_load.lsrk	24	1	>	>=	refused	9	if saved.len<2+limit*6 or saved[0]>as_u64(limit) or saved[1]>as_u64(names.len): return CLI_CACHE_BUSY	refused	3214567e
+file_load.lsrk	24	1	<	<=	refused	7	if saved.len<2+limit*6 or saved[0]>as_u64(limit) or saved[1]>as_u64(names.len): return CLI_CACHE_BUSY	refused	3214567e
+file_load.lsrk	27	1	or	and	refused	8	if not clean or action>=CLI_CACHE_BUSY: return action	SURVIVED	3214567e
+file_load.lsrk	27	1	not	(removed)	refused	7	if not clean or action>=CLI_CACHE_BUSY: return action	refused	3214567e
+file_load.lsrk	29	1	table[1]==0	false	refused	15	if table[1]==0:	refused	3214567e
+file_load.lsrk	29	1	==	!=	refused	11	if table[1]==0:	refused	3214567e
+file_load.lsrk	30	1	promote==CLI_SESSION_NONE	false	refused	10	if promote==CLI_SESSION_NONE: return slot	refused	3214567e
+file_load.lsrk	35	1	==	!=	refused	11	if index==CLI_SESSION_NONE:	refused	3214567e
+file_load.lsrk	35	1	index==CLI_SESSION_NONE	false	refused	13	if index==CLI_SESSION_NONE:	refused	3214567e
+file_load.lsrk	35	1	index==CLI_SESSION_NONE	true	refused	7	if index==CLI_SESSION_NONE:	SURVIVED	3214567e
+file_load.lsrk	37	1	==	!=	refused	14	if index==limit: return CLI_CACHE_BUSY	refused	3214567e
+file_load.lsrk	37	1	index==limit	false	refused	9	if index==limit: return CLI_CACHE_BUSY	SURVIVED	3214567e
+file_load.lsrk	49	1	<	<=	refused	2	for j in 0..<4: saved[row+2+j]=table[victim+1+j]	refused	3214567e
+file_load.lsrk	53	1	>=	>	refused	9	requires stats.len==7 and table.len>=9	SURVIVED	3214567e
+file_load.lsrk	53	1	==	!=	refused	8	requires stats.len==7 and table.len>=9	refused	3214567e
+file_load.lsrk	55	1	==	!=	refused	7	if limit==0 or limit>CLI_MAX_CACHE_ENTRIES or saved.len<2+limit*6 or table[3]!=0: return CLI_CACHE_BUSY	refused	3214567e
+file_load.lsrk	55	1	limit==0 or limit>CLI_MAX_CACHE_ENTRIES or saved.len<2+limit*6 or table[3]!=0	true	refused	7	if limit==0 or limit>CLI_MAX_CACHE_ENTRIES or saved.len<2+limit*6 or table[3]!=0: return CLI_CACHE_BUSY	refused	3214567e
+file_load.lsrk	56	1	>	>=	refused	9	if saved[0]>as_u64(limit) or saved[1]>as_u64(names.len): return CLI_CACHE_BUSY	SURVIVED	3214567e
+file_load.lsrk	57	1	pool.len>names.len-as_u32(saved[1])	true	refused	12	if pool.len>names.len-as_u32(saved[1]): return CLI_PATH_GROW	refused	3214567e
+file_load.lsrk	57	1	pool.len>names.len-as_u32(saved[1])	false	refused	8	if pool.len>names.len-as_u32(saved[1]): return CLI_PATH_GROW	refused	3214567e
+file_load.lsrk	59	1	true	false	refused	9	let action=cli_cache_acquire_at(edit stats:, edit table:, edit load:, edit pool:, edit ends:, path:, src:, files: true, limit:)	refused	3214567e
+file_load.lsrk	60	1	action!=CLI_SESSION_NONE	true	refused	8	if action!=CLI_SESSION_NONE: return action	refused	3214567e
+file_load.lsrk	60	1	action!=CLI_SESSION_NONE	false	refused	16	if action!=CLI_SESSION_NONE: return action	SURVIVED	3214567e
+file_load.lsrk	62	1	promote==CLI_SESSION_NONE	false	refused	15	if promote==CLI_SESSION_NONE: return action	refused	3214567e
+file_load.lsrk	68	1	==	!=	refused	9	requires stats.len==7 and table.len>=9	SURVIVED	3214567e
+leases.lsrk	5	3	2	1	refused	9	return cli_cache_owner(files: 0, designs: 1, data: 2, stats: 3)	refused	3214567e
+leases.lsrk	5	3	1	2	refused	8	return cli_cache_owner(files: 0, designs: 1, data: 2, stats: 3)	refused	3214567e
+leases.lsrk	5	3	1	0	refused	8	return cli_cache_owner(files: 0, designs: 1, data: 2, stats: 3)	refused	3214567e
+leases.lsrk	10	1	not cli_cache_reserve(edit slots:, files:)	true	refused	8	if not cli_cache_reserve(edit slots:, files:): return 0	refused	3214567e
+leases.lsrk	10	1	not cli_cache_reserve(edit slots:, files:)	false	refused	12	if not cli_cache_reserve(edit slots:, files:): return 0	refused	3214567e
+leases.lsrk	10	1	not	(removed)	refused	5	if not cli_cache_reserve(edit slots:, files:): return 0	refused	3214567e
+leases.lsrk	15	3	0	1	refused	10	var slots: Arena[CliCacheValue]=arena_new(0)	refused	3214567e
+leases.lsrk	16	1	not cli_cache_reserve(edit slots:, files:)	false	refused	9	if not cli_cache_reserve(edit slots:, files:): return 0	refused	3214567e
+leases.lsrk	16	1	not cli_cache_reserve(edit slots:, files:)	true	refused	8	if not cli_cache_reserve(edit slots:, files:): return 0	refused	3214567e
+leases.lsrk	16	1	not	(removed)	refused	9	if not cli_cache_reserve(edit slots:, files:): return 0	refused	3214567e
+leases.lsrk	20	1	files	false	refused	10	if files: return cli_cache_file(CliCachedFileUnit(file: id, summary: id))	refused	3214567e
+leases.lsrk	20	1	files	true	refused	5	if files: return cli_cache_file(CliCachedFileUnit(file: id, summary: id))	refused	3214567e
+leases.lsrk	25	3	0	1	refused	9	let invalid=CliResult(status: 3, value: CLI_SESSION_NONE, progress: 0, remaining: 0)	SURVIVED	3214567e
+leases.lsrk	26	1	>=	>	refused	9	if movement.value>=CLI_MAX_CACHE_ENTRIES or movement.remaining>=CLI_MAX_CACHE_ENTRIES: return invalid	SURVIVED	3214567e
+leases.lsrk	26	1	or	and	refused	7	if movement.value>=CLI_MAX_CACHE_ENTRIES or movement.remaining>=CLI_MAX_CACHE_ENTRIES: return invalid	SURVIVED	3214567e
+leases.lsrk	26	1	movement.value>=CLI_MAX_CACHE_ENTRIES or movement.remaining>=CLI_MAX_CACHE_ENTRIES	false	refused	10	if movement.value>=CLI_MAX_CACHE_ENTRIES or movement.remaining>=CLI_MAX_CACHE_ENTRIES: return invalid	SURVIVED	3214567e
+leases.lsrk	26	1	movement.value>=CLI_MAX_CACHE_ENTRIES or movement.remaining>=CLI_MAX_CACHE_ENTRIES	true	refused	9	if movement.value>=CLI_MAX_CACHE_ENTRIES or movement.remaining>=CLI_MAX_CACHE_ENTRIES: return invalid	refused	3214567e
+leases.lsrk	26	1	>=	>	refused	9	if movement.value>=CLI_MAX_CACHE_ENTRIES or movement.remaining>=CLI_MAX_CACHE_ENTRIES: return invalid	SURVIVED	3214567e
+leases.lsrk	27	1	not	(removed)	refused	8	if not files and movement.status!=0: return invalid	refused	3214567e
+leases.lsrk	27	1	and	or	refused	9	if not files and movement.status!=0: return invalid	refused	3214567e
+leases.lsrk	27	1	not files and movement.status!=0	true	refused	8	if not files and movement.status!=0: return invalid	refused	3214567e
+leases.lsrk	27	1	!=	==	refused	8	if not files and movement.status!=0: return invalid	refused	3214567e
+leases.lsrk	27	1	not files and movement.status!=0	false	refused	8	if not files and movement.status!=0: return invalid	refused	3214567e
+leases.lsrk	28	3	0	1	refused	9	var slots: Arena[CliCacheValue]=arena_new(0)	refused	3214567e
+leases.lsrk	29	1	not	(removed)	refused	7	if not cli_cache_reserve(edit slots:, files:): return invalid	refused	3214567e
+leases.lsrk	29	1	not cli_cache_reserve(edit slots:, files:)	true	refused	7	if not cli_cache_reserve(edit slots:, files:): return invalid	refused	3214567e
+leases.lsrk	29	1	not cli_cache_reserve(edit slots:, files:)	false	refused	7	if not cli_cache_reserve(edit slots:, files:): return invalid	refused	3214567e
+leases.lsrk	31	2	+	-	refused	6	let index=CLI_MAX_CACHE_ENTRIES+movement.remaining	refused	3214567e
+leases.lsrk	32	1	movement.status!=0	true	refused	8	if movement.status!=0: slots[index]=cli_lease_value(id: 1, files:)	refused	3214567e
+leases.lsrk	32	1	!=	==	refused	8	if movement.status!=0: slots[index]=cli_lease_value(id: 1, files:)	refused	3214567e
+leases.lsrk	32	1	movement.status!=0	false	refused	6	if movement.status!=0: slots[index]=cli_lease_value(id: 1, files:)	refused	3214567e
+leases.lsrk	32	3	0	1	refused	8	if movement.status!=0: slots[index]=cli_lease_value(id: 1, files:)	refused	3214567e
+leases.lsrk	34	1	fresh	true	refused	8	if fresh: source=2	SURVIVED	3214567e
+leases.lsrk	34	1	fresh	false	refused	10	if fresh: source=2	refused	3214567e
+leases.lsrk	35	1	and	or	refused	9	let promote=movement.status!=0 and not fresh	refused	3214567e
+leases.lsrk	35	1	not	(removed)	refused	8	let promote=movement.status!=0 and not fresh	refused	3214567e
+leases.lsrk	35	1	!=	==	refused	8	let promote=movement.status!=0 and not fresh	refused	3214567e
+leases.lsrk	37	1	not cli_cache_apply(edit owner:, edit slots:, movement:, fresh: next, promote:, tick:)	true	refused	2	if not cli_cache_apply(edit owner:, edit slots:, movement:, fresh: next, promote:, tick:): return invalid	refused	3214567e
+leases.lsrk	37	1	not	(removed)	refused	9	if not cli_cache_apply(edit owner:, edit slots:, movement:, fresh: next, promote:, tick:): return invalid	refused	3214567e
+leases.lsrk	37	1	not cli_cache_apply(edit owner:, edit slots:, movement:, fresh: next, promote:, tick:)	false	refused	1	if not cli_cache_apply(edit owner:, edit slots:, movement:, fresh: next, promote:, tick:): return invalid	refused	3214567e
+overlay_rows.lsrk	5	1	<=	<	refused	6	requires at<=count	-	3214567e
+overlay_rows.lsrk	6	1	<=	<	refused	2	requires count+2<=rows.len	-	3214567e
+overlay_rows.lsrk	6	2	+	-	refused	2	requires count+2<=rows.len	-	3214567e
+overlay_rows.lsrk	6	3	2	1	SURVIVED	3	requires count+2<=rows.len	-	3214567e
+overlay_rows.lsrk	6	3	2	3	refused	2	requires count+2<=rows.len	-	3214567e
+overlay_rows.lsrk	9	1	>	>=	refused	6	while i>at:	-	3214567e
+overlay_rows.lsrk	9	1	i>at	false	refused	2	while i>at:	-	3214567e
+overlay_rows.lsrk	10	3	1	2	refused	2	i-=1	-	3214567e
+overlay_rows.lsrk	10	3	1	0	refused	14	i-=1	-	3214567e
+overlay_rows.lsrk	11	2	+	-	refused	2	rows[i+2]=rows[i]	-	3214567e
+overlay_rows.lsrk	11	3	2	3	refused	2	rows[i+2]=rows[i]	-	3214567e
+overlay_rows.lsrk	11	3	2	1	refused	2	rows[i+2]=rows[i]	-	3214567e
+overlay_rows.lsrk	12	1	true	false	SURVIVED	3	return true	-	3214567e
+overlays.lsrk	7	1	lo<hi	false	refused	6	while lo<hi:	refused	3214567e
+overlays.lsrk	7	1	<	<=	refused	18	while lo<hi:	refused	3214567e
+overlays.lsrk	11	1	<	<=	refused	8	if cmp<0: lo=mid+1	refused	3214567e
+overlays.lsrk	11	1	cmp<0	true	refused	20	if cmp<0: lo=mid+1	refused	3214567e
+overlays.lsrk	11	1	cmp<0	false	refused	13	if cmp<0: lo=mid+1	refused	3214567e
+overlays.lsrk	16	1	at>=count	true	refused	8	if at>=count: return false	refused	3214567e
+overlays.lsrk	24	1	at<s.rows	false	refused	7	while at<s.rows:	refused	3214567e
+overlays.lsrk	24	1	<	<=	refused	13	while at<s.rows:	refused	3214567e
+overlays.lsrk	27	1	>=	>	refused	6	if cmp>=0:	refused	3214567e
+overlays.lsrk	27	1	cmp>=0	false	refused	10	if cmp>=0:	refused	3214567e
+overlays.lsrk	32	1	at<s.rows	true	refused	10	if at<s.rows: start=rows[at].start	refused	3214567e
+overlays.lsrk	35	1	found	false	refused	4	if found:	refused	3214567e
+overlays.lsrk	35	1	found	true	refused	9	if found:	refused	3214567e
+overlays.lsrk	40	1	!=	==	refused	8	if old!=end: bytes.copy(end,old,tail)	refused	3214567e
+overlays.lsrk	40	1	old!=end	false	refused	7	if old!=end: bytes.copy(end,old,tail)	refused	3214567e
+overlays.lsrk	40	1	old!=end	true	SURVIVED	10	if old!=end: bytes.copy(end,old,tail)	SURVIVED	3214567e
+overlays.lsrk	41	1	not found	false	refused	14	if not found:	refused	3214567e
+overlays.lsrk	41	1	not found	true	refused	8	if not found:	refused	3214567e
+overlays.lsrk	44	1	<	<=	refused	2	for i in 0..<key.len: bytes[start+i]=key[i]	refused	3214567e
+overlays.lsrk	45	1	<	<=	refused	4	for i in 0..<text.len: bytes[middle+i]=text[i]	refused	3214567e
+overlays.lsrk	61	1	!=	==	refused	8	if base_validate(text)!=as_u64(text.len): return r	refused	3214567e
+overlays.lsrk	61	1	base_validate(text)!=as_u64(text.len)	false	refused	7	if base_validate(text)!=as_u64(text.len): return r	refused	3214567e
+overlays.lsrk	65	1	alias	true	refused	10	if alias:	refused	3214567e
+overlays.lsrk	69	1	or	and	refused	7	if n>4294967295 or b>4294967295: return r	refused	3214567e
+overlays.lsrk	69	1	>	>=	refused	7	if n>4294967295 or b>4294967295: return r	refused	3214567e
+overlays.lsrk	69	1	>	>=	refused	16	if n>4294967295 or b>4294967295: return r	refused	3214567e
+overlays.lsrk	73	1	or	and	refused	5	if rows.len<r.value or bytes.len<r.remaining: return r	refused	3214567e
+overlays.lsrk	73	1	<	<=	refused	9	if rows.len<r.value or bytes.len<r.remaining: return r	refused	3214567e
+overlays.lsrk	73	1	rows.len<r.value or bytes.len<r.remaining	false	refused	8	if rows.len<r.value or bytes.len<r.remaining: return r	refused	3214567e
+overlays.lsrk	73	1	<	<=	refused	8	if rows.len<r.value or bytes.len<r.remaining: return r	refused	3214567e
+overlays.lsrk	74	1	alias	true	refused	6	if alias:	refused	3214567e
+overlays.lsrk	86	1	cli_overlay_equal(rows:, count: s.rows, at: first, bytes:, key:)	false	refused	8	if cli_overlay_equal(rows:, count: s.rows, at: first, bytes:, key:): return rows[first+1]	refused	3214567e
+overlays.lsrk	86	1	cli_overlay_equal(rows:, count: s.rows, at: first, bytes:, key:)	true	refused	9	if cli_overlay_equal(rows:, count: s.rows, at: first, bytes:, key:): return rows[first+1]	refused	3214567e
+overlays.lsrk	88	1	cli_overlay_equal(rows:, count: s.rows, at: second, bytes:, key: raw)	false	refused	6	if cli_overlay_equal(rows:, count: s.rows, at: second, bytes:, key: raw): return rows[second+1]	refused	3214567e
+overlays.lsrk	88	1	cli_overlay_equal(rows:, count: s.rows, at: second, bytes:, key: raw)	true	refused	14	if cli_overlay_equal(rows:, count: s.rows, at: second, bytes:, key: raw): return rows[second+1]	refused	3214567e
+overlays.lsrk	95	1	true	false	refused	6	return true	refused	3214567e
+overlays.lsrk	99	1	<=	<	refused	7	requires s.rows<=rows.len and s.rows<=dst.len	refused	3214567e
+overlays.lsrk	99	1	and	or	refused	10	requires s.rows<=rows.len and s.rows<=dst.len	SURVIVED	3214567e
+overlays.lsrk	102	1	<	<=	refused	1	for i in 0..<s.rows: dst[i]=rows[i]	refused	3214567e
+overlays.lsrk	103	1	<	<=	refused	2	for i in 0..<s.bytes: buf[i]=bytes[i]	refused	3214567e
+scope.lsrk	8	1	policy.root!=CLI_SESSION_NONE	false	refused	7	if policy.root!=CLI_SESSION_NONE:	-	3214567e
+scope.lsrk	8	1	policy.root!=CLI_SESSION_NONE	true	refused	8	if policy.root!=CLI_SESSION_NONE:	-	3214567e
+scope.lsrk	8	1	!=	==	refused	7	if policy.root!=CLI_SESSION_NONE:	-	3214567e
+scope.lsrk	9	1	not	(removed)	refused	4	if not policies.push(policy): return call	-	3214567e
+scope.lsrk	9	1	not policies.push(policy)	false	refused	6	if not policies.push(policy): return call	-	3214567e
+scope.lsrk	9	1	not policies.push(policy)	true	refused	7	if not policies.push(policy): return call	-	3214567e
+scope.lsrk	13	1	watching	true	refused	7	if watching: session.observed_paths=0	-	3214567e
+scope.lsrk	13	1	watching	false	refused	9	if watching: session.observed_paths=0	-	3214567e
+scope.lsrk	14	1	not	(removed)	refused	7	if not cli_call_open(edit call:, session:, policies:, edit active:, request:): return call	-	3214567e
+scope.lsrk	14	1	not cli_call_open(edit call:, session:, policies:, edit active:, request:)	false	refused	2	if not cli_call_open(edit call:, session:, policies:, edit active:, request:): return call	-	3214567e
+scope.lsrk	14	1	not cli_call_open(edit call:, session:, policies:, edit active:, request:)	true	refused	2	if not cli_call_open(edit call:, session:, policies:, edit active:, request:): return call	-	3214567e
+scope.lsrk	15	1	call.context.policy!=CLI_SESSION_NONE	true	refused	8	if call.context.policy!=CLI_SESSION_NONE: current=active.at(call.context.policy)	-	3214567e
+scope.lsrk	15	1	call.context.policy!=CLI_SESSION_NONE	false	refused	6	if call.context.policy!=CLI_SESSION_NONE: current=active.at(call.context.policy)	-	3214567e
+scope.lsrk	15	1	!=	==	refused	6	if call.context.policy!=CLI_SESSION_NONE: current=active.at(call.context.policy)	-	3214567e
+scope.lsrk	21	1	!=	==	refused	7	if call.context.policy!=CLI_SESSION_NONE:	-	3214567e
+scope.lsrk	21	1	call.context.policy!=CLI_SESSION_NONE	false	refused	11	if call.context.policy!=CLI_SESSION_NONE:	-	3214567e
+scope.lsrk	22	1	not	(removed)	refused	7	if not active.push(current): return CliResult(status: 2, value: 0, progress: 0, remaining: 0)	-	3214567e
+scope.lsrk	35	1	present	false	refused	6	if present: id=0	-	3214567e
+scope.lsrk	35	1	present	true	refused	9	if present: id=0	-	3214567e
+scope.lsrk	43	1	has_map	false	refused	4	if has_map: map=0	-	3214567e
+scope.lsrk	43	1	has_map	true	refused	5	if has_map: map=0	-	3214567e
+scope.lsrk	50	1	<	<=	refused	1	for i in 0..<count:	-	3214567e
+scope.lsrk	52	1	not cli_diagnostic_push(edit rows:, batch:, row:)	false	refused	1	if not cli_diagnostic_push(edit rows:, batch:, row:): return CLI_SESSION_NONE	-	3214567e
+scope.lsrk	52	1	not	(removed)	refused	7	if not cli_diagnostic_push(edit rows:, batch:, row:): return CLI_SESSION_NONE	-	3214567e
+scope.lsrk	54	1	not cli_diagnostic_write(rows:, batch:, index: 0, edit dst: dst.as_mut_slice())	true	refused	1	if not cli_diagnostic_write(rows:, batch:, index: 0, edit dst: dst.as_mut_slice()): return CLI_SESSION_NONE	-	3214567e
+scope.lsrk	54	1	not cli_diagnostic_write(rows:, batch:, index: 0, edit dst: dst.as_mut_slice())	false	refused	1	if not cli_diagnostic_write(rows:, batch:, index: 0, edit dst: dst.as_mut_slice()): return CLI_SESSION_NONE	-	3214567e
+scope.lsrk	54	1	not	(removed)	refused	7	if not cli_diagnostic_write(rows:, batch:, index: 0, edit dst: dst.as_mut_slice()): return CLI_SESSION_NONE	-	3214567e
+scope.lsrk	65	1	cli_session_path_order(a: raw, b: key)!=0	true	refused	8	if cli_session_path_order(a: raw, b: key)!=0: canonical=1	-	3214567e
+scope.lsrk	65	1	!=	==	refused	7	if cli_session_path_order(a: raw, b: key)!=0: canonical=1	-	3214567e
+scope.lsrk	65	1	cli_session_path_order(a: raw, b: key)!=0	false	refused	7	if cli_session_path_order(a: raw, b: key)!=0: canonical=1	-	3214567e
+scope.lsrk	66	1	not	(removed)	refused	6	if not cli_session_contract(edit overlays: rows, session:, raw: 0, key: canonical, text: 0): return false	-	3214567e
+scope.lsrk	66	1	false	true	SURVIVED	6	if not cli_session_contract(edit overlays: rows, session:, raw: 0, key: canonical, text: 0): return false	-	3214567e
+scope.lsrk	66	1	not cli_session_contract(edit overlays: rows, session:, raw: 0, key: canonical, text: 0)	false	refused	2	if not cli_session_contract(edit overlays: rows, session:, raw: 0, key: canonical, text: 0): return false	-	3214567e
+scope.lsrk	66	1	not cli_session_contract(edit overlays: rows, session:, raw: 0, key: canonical, text: 0)	true	refused	1	if not cli_session_contract(edit overlays: rows, session:, raw: 0, key: canonical, text: 0): return false	-	3214567e
+scope.lsrk	72	1	>=	>	refused	4	requires order.len>=ranks.len	-	3214567e
+scope.lsrk	76	1	not rows.push(CliRankedWarning(row:, rank: ranks[i]))	true	refused	4	if not rows.push(CliRankedWarning(row:, rank: ranks[i])): return CLI_SESSION_NONE	-	3214567e
+scope.lsrk	76	1	not	(removed)	refused	4	if not rows.push(CliRankedWarning(row:, rank: ranks[i])): return CLI_SESSION_NONE	-	3214567e
+scope.lsrk	76	1	not rows.push(CliRankedWarning(row:, rank: ranks[i]))	false	refused	4	if not rows.push(CliRankedWarning(row:, rank: ranks[i])): return CLI_SESSION_NONE	-	3214567e
+scope.lsrk	77	1	not cli_compile_warnings(turn:, edit rows:, first: 0, syntax_errors:)	true	refused	2	if not cli_compile_warnings(turn:, edit rows:, first: 0, syntax_errors:): return CLI_SESSION_NONE	-	3214567e
+scope.lsrk	77	1	not cli_compile_warnings(turn:, edit rows:, first: 0, syntax_errors:)	false	refused	2	if not cli_compile_warnings(turn:, edit rows:, first: 0, syntax_errors:): return CLI_SESSION_NONE	-	3214567e
+storage.lsrk	2	3	0	1	refused	8	return CliStore(generation: 0, rows: 0, cells: 0, edges: 0, bytes: 0, root: 0)	-	3214567e
+storage.lsrk	2	3	0	1	refused	8	return CliStore(generation: 0, rows: 0, cells: 0, edges: 0, bytes: 0, root: 0)	-	3214567e
+storage.lsrk	2	3	0	1	refused	9	return CliStore(generation: 0, rows: 0, cells: 0, edges: 0, bytes: 0, root: 0)	-	3214567e
+storage.lsrk	2	3	0	1	refused	9	return CliStore(generation: 0, rows: 0, cells: 0, edges: 0, bytes: 0, root: 0)	-	3214567e
+storage.lsrk	2	3	0	1	refused	8	return CliStore(generation: 0, rows: 0, cells: 0, edges: 0, bytes: 0, root: 0)	-	3214567e
+storage.lsrk	2	3	0	1	refused	10	return CliStore(generation: 0, rows: 0, cells: 0, edges: 0, bytes: 0, root: 0)	-	3214567e
+watch.lsrk	5	1	s.generation==CLI_SESSION_NONE	true	refused	4	if s.generation==CLI_SESSION_NONE: return CliRange(start: CLI_SESSION_NONE, end: 0)	-	335a4d45
+watch.lsrk	5	1	==	!=	refused	7	if s.generation==CLI_SESSION_NONE: return CliRange(start: CLI_SESSION_NONE, end: 0)	-	335a4d45
+watch.lsrk	5	1	s.generation==CLI_SESSION_NONE	false	refused	3	if s.generation==CLI_SESSION_NONE: return CliRange(start: CLI_SESSION_NONE, end: 0)	-	335a4d45
+watch.lsrk	6	3	1	0	refused	3	s.generation+=1	-	335a4d45
+watch.lsrk	13	1	==	!=	refused	4	if s.generation==0: return r	-	335a4d45
+watch.lsrk	13	1	s.generation==0	true	refused	6	if s.generation==0: return r	-	335a4d45
+watch.lsrk	13	1	s.generation==0	false	refused	5	if s.generation==0: return r	-	335a4d45
+watch.lsrk	14	3	7	8	refused	5	r.status=7	SURVIVED	335a4d45
+watch.lsrk	14	3	7	6	refused	2	r.status=7	SURVIVED	335a4d45
+watch.lsrk	15	2	+	-	refused	1	let total=as_u64(s.bytes)+as_u64(path.len)	-	335a4d45
+watch.lsrk	16	1	>	>=	refused	5	if total>4294967295 or s.rows>4294967293: return r	SURVIVED	335a4d45
+watch.lsrk	16	1	total>4294967295 or s.rows>4294967293	true	refused	13	if total>4294967295 or s.rows>4294967293: return r	-	335a4d45
+watch.lsrk	16	1	or	and	refused	2	if total>4294967295 or s.rows>4294967293: return r	SURVIVED	335a4d45
+watch.lsrk	16	1	total>4294967295 or s.rows>4294967293	false	refused	3	if total>4294967295 or s.rows>4294967293: return r	SURVIVED	335a4d45
+watch.lsrk	16	1	>	>=	refused	5	if total>4294967295 or s.rows>4294967293: return r	SURVIVED	335a4d45
+watch.lsrk	18	2	+	-	refused	2	r.value=s.rows+2	-	335a4d45
+watch.lsrk	20	1	>	>=	refused	5	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r	-	335a4d45
+watch.lsrk	20	1	>	>=	refused	3	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r	-	335a4d45
+watch.lsrk	20	1	or	and	refused	5	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r	SURVIVED	335a4d45
+watch.lsrk	20	1	s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len	true	refused	3	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r	-	335a4d45
+watch.lsrk	20	1	>=	>	refused	3	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r	SURVIVED	335a4d45
+watch.lsrk	20	1	or	and	refused	3	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r	-	335a4d45
+watch.lsrk	20	1	s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len	false	refused	3	if s.edges>=ids.len or r.value>ends.len or r.remaining>bytes.len: return r	-	335a4d45
+watch.lsrk	21	1	true	false	refused	4	let used=cli_compile_session_record_input_lookup(edit paths: ids, used: s.edges, path: s.rows, active: true)	-	335a4d45
+watch.lsrk	23	1	<	<=	refused	1	for i in 0..<path.len: bytes[s.bytes+i]=path[i]	-	335a4d45
+watch.lsrk	23	2	+	-	refused	2	for i in 0..<path.len: bytes[s.bytes+i]=path[i]	SURVIVED	335a4d45
+watch.lsrk	28	3	0	1	refused	3	r.status=0	-	335a4d45
+watch.lsrk	30	2	-	+	refused	2	r.remaining=bytes.len-s.bytes	SURVIVED	335a4d45
+watch.lsrk	35	1	s.generation==0 or frame.end!=s.generation	false	refused	5	if s.generation==0 or frame.end!=s.generation: return CLI_SESSION_NONE	-	335a4d45
+watch.lsrk	35	1	!=	==	refused	4	if s.generation==0 or frame.end!=s.generation: return CLI_SESSION_NONE	-	335a4d45
+watch.lsrk	35	1	or	and	refused	3	if s.generation==0 or frame.end!=s.generation: return CLI_SESSION_NONE	-	335a4d45
+watch.lsrk	35	1	==	!=	refused	4	if s.generation==0 or frame.end!=s.generation: return CLI_SESSION_NONE	-	335a4d45
+watch.lsrk	35	1	s.generation==0 or frame.end!=s.generation	true	refused	2	if s.generation==0 or frame.end!=s.generation: return CLI_SESSION_NONE	-	335a4d45
+watch.lsrk	37	1	end==CLI_SESSION_NONE	false	refused	4	if end==CLI_SESSION_NONE: return end	SURVIVED	335a4d45
+watch.lsrk	37	1	==	!=	refused	3	if end==CLI_SESSION_NONE: return end	-	335a4d45
+watch.lsrk	37	1	end==CLI_SESSION_NONE	true	refused	2	if end==CLI_SESSION_NONE: return end	-	335a4d45
+watch.lsrk	38	3	1	0	refused	1	s.generation-=1	-	335a4d45
+watch.lsrk	40	1	s.generation==0	false	refused	4	if s.generation==0:	-	335a4d45
+watch.lsrk	40	1	s.generation==0	true	refused	4	if s.generation==0:	-	335a4d45
+watch.lsrk	40	1	==	!=	refused	2	if s.generation==0:	-	335a4d45

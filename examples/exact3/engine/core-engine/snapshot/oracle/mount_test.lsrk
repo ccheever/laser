@@ -1,0 +1,252 @@
+pub fn test_ce_snapshot_branch() -> bool:
+	var s: CeSnapshotMount=CeSnapshotMount()
+	if not s.begin() or s.begin(): return false
+	let a=s.push_frame(prev:0,tag:1,region:8,position:4,value:9,key_text:17,key_value:19,definition:0,caller:0)
+	let b=s.push_frame(prev:a,tag:3,region:0,position:0,value:0,key_text:0,key_value:0,definition:1,caller:3)
+	let c=s.push_frame(prev:b,tag:2,region:6,position:1,value:12,key_text:0,key_value:0,definition:0,caller:0)
+	if a!=1 or b!=2 or c!=3 or s.frame_count()!=3: return false
+	if not s.bind(leaf:a,kind:4,key:0,payload:2): return false
+	if s.bind(leaf:a,kind:5,key:0,payload:2): return false
+	if not s.bind(leaf:b,kind:5,key:0,payload:3): return false
+	if not s.bind(leaf:b,kind:6,key:0,payload:4): return false
+	if not s.bind(leaf:c,kind:4,key:0,payload:7): return false
+	if s.lookup(leaf:b,kind:4,key:0)!=2 or s.lookup(leaf:c,kind:4,key:0)!=7: return false
+	if s.lookup(leaf:c,kind:5,key:0)!=3 or s.lookup(leaf:c,kind:6,key:0)!=4: return false
+	if s.branch_depth(leaf:c)!=3 or s.binding_count()!=4: return false
+	var links: FixedArray[u32,21]=fixed_new()
+	var keys: FixedArray[u32,3]=fixed_new()
+	var words: FixedArray[u32,16]=fixed_new()
+	if s.read_scope(leaf:c,query:1,key:1,rooted:false,edit links:links.as_mut_slice(),edit payloads:keys.as_mut_slice(),edit entries:words.as_mut_slice())!=9: return false
+	if s.read_scope(leaf:c,query:3,key:0,rooted:false,edit links:links.as_mut_slice(),edit payloads:keys.as_mut_slice(),edit entries:words.as_mut_slice())!=12: return false
+	if s.path(leaf:c,rendered:false,edit links:links.as_mut_slice(),edit keys:keys.as_mut_slice(),edit steps:words.as_mut_slice())!=2: return false
+	if words[0]!=0 or words[1]!=8 or words[2]!=19 or words[3]!=1 or words[4]!=6 or words[5]!=1: return false
+	if s.path(leaf:c,rendered:true,edit links:links.as_mut_slice(),edit keys:keys.as_mut_slice(),edit steps:words.as_mut_slice())!=2: return false
+	return words[2]==17
+
+pub fn test_ce_snapshot_identity() -> bool:
+	var s: CeSnapshotMount=CeSnapshotMount()
+	if not s.begin() or s.mount(node:0,leaf:0,tuple:7)!=1: return false
+	if s.dark() or s.resolve(node:1)!=0 or not s.publish(identity:true,applied:false): return false
+	if s.publish(identity:true,applied:true) or s.mount(node:1,leaf:0,tuple:1)!=0: return false
+	return s.resolve(node:1)==1 and s.reverse(view:1,strict:true)==1 and not s.dark()
+
+pub fn test_ce_snapshot_mounts() -> bool:
+	var s: CeSnapshotMount=CeSnapshotMount()
+	if not s.begin(): return false
+	let a=s.mount(node:25,leaf:0,tuple:7)
+	let b=s.mount(node:0,leaf:0,tuple:0)
+	let c=s.mount(node:3,leaf:0,tuple:8)
+	if s.view_count()!=3 or not s.set_tuple(id:a,tuple:9): return false
+	if not s.list_begin(id:a,count:64) or not s.list_begin(id:b,count:3): return false
+	if not s.list_add(id:a,index:0,root:b) or not s.list_add(id:b,index:2,root:c): return false
+	if not s.list_add(id:a,index:31,root:c) or s.list_add(id:a,index:32,root:c): return false
+	var data: FixedArray[u32,7]=fixed_new()
+	data[0]=45
+	data[1]=37
+	if not s.put_token(id:a,style:5,text:4,labels:data.as_slice().take(2)): return false
+	if not s.put_token(id:a,style:8,text:2,labels:data.as_slice().take(1)): return false
+	if not s.view(id:a,edit dst:data.as_mut_slice()): return false
+	if data[0]!=25 or data[1]!=0 or data[2]!=9 or data[3]!=2 or data[4]!=1 or data[5]!=64 or data[6]!=1: return false
+	if not s.list_next(link:1,edit dst:data.as_mut_slice()) or data[0]!=0 or data[1]!=b or data[2]!=3: return false
+	if not s.list_next(link:3,edit dst:data.as_mut_slice()) or data[0]!=31 or data[1]!=c or data[2]!=0: return false
+	if s.find_token(id:b,style:5)!=0 or s.find_token(id:a,style:5)!=1: return false
+	if not s.token(link:2,edit dst:data.as_mut_slice()): return false
+	if data[0]!=8 or data[1]!=2 or data[2]!=1 or data[3]!=2 or data[4]!=1: return false
+	if s.label(index:1)!=37 or s.label(index:2)!=45: return false
+	if not s.note(text:5) or not s.note(text:6) or s.note_count()!=2 or s.message_at(index:1)!=6: return false
+	if s.activate(region:2,arm:4294967296,present:1,caller:0)!=1: return false
+	if s.activate(region:2,arm:4294967296,present:0,caller:0)!=1: return false
+	if s.activate(region:2,arm:4294967296,present:1,caller:0)!=2: return false
+	var active: FixedArray[u64,4]=fixed_new()
+	if s.region_count()!=2 or not s.region_at(index:1,edit dst:active.as_mut_slice()): return false
+	if active[0]!=2 or active[1]!=4294967296 or active[2]!=1 or active[3]!=0: return false
+	if not s.pair(node:0,view:a) or not s.publish(identity:false,applied:true): return false
+	if s.resolve(node:0)!=a or s.reverse(view:a,strict:true)!=0 or s.reverse(view:b,strict:true)!= -1: return false
+	if s.reverse(view:b,strict:false)!=2 or s.pair_count()!=1: return false
+	return s.pair_at(index:0,edit dst:data.as_mut_slice()) and data[0]==0 and data[1]==25
+
+pub fn test_ce_snapshot_slots_and_ops() -> bool:
+	var s: CeSnapshotMount=CeSnapshotMount()
+	if s.append_op(handle:1) or not s.begin(): return false
+	let frame=s.push_frame(prev:0,tag:0,region:7,position:0,value:0,key_text:0,key_value:0,definition:0,caller:0)
+	let a=s.enter(prev:0,definition:2,arm:3,has_arm:1,leaf:0,caller:0,has_caller:0)
+	let b=s.enter(prev:a,definition:0,arm:0,has_arm:1,leaf:frame,caller:0,has_caller:1)
+	let c=s.enter(prev:b,definition:2,arm:8,has_arm:0,leaf:frame,caller:9,has_caller:1)
+	if a!=1 or b!=2 or c!=3: return false
+	var data: FixedArray[u32,5]=fixed_new()
+	if s.slot(head:c,definition:2,edit dst:data.as_mut_slice())!=0: return false
+	if s.slot(head:c,definition:0,edit dst:data.as_mut_slice())!=1: return false
+	if data[0]!=a or data[1]!=0 or data[2]!=frame or data[3]!=0 or data[4]!=1: return false
+	if s.slot(head:a,definition:2,edit dst:data.as_mut_slice())!=1: return false
+	if data[0]!=0 or data[1]!=3 or data[2]!=0 or data[4]!=0: return false
+	if s.append_op(handle:0) or not s.append_op(handle:15) or not s.append_op(handle:3): return false
+	if s.publish(identity:false,applied:true) or s.pending()!=2: return false
+	var first: FixedArray[u32,2]=fixed_new()
+	var last: FixedArray[u32,1]=fixed_new()
+	if s.batch(edit dst:last.as_mut_slice()) or s.pending()!=2: return false
+	if not s.batch(edit dst:first.as_mut_slice()) or first[0]!=15 or first[1]!=3: return false
+	if s.pending()!=0 or not s.append_op(handle:9) or s.pending()!=1: return false
+	if not s.batch(edit dst:last.as_mut_slice()) or last[0]!=9: return false
+	if s.publish(identity:false,applied:false) or not s.publish(identity:false,applied:true): return false
+	return not s.append_op(handle:1) and s.pending()==0
+
+pub fn test_ce_snapshot_storage_edges() -> bool:
+	var s: CeSnapshotMount=CeSnapshotMount()
+	var bad: FixedArray[u32,1]=fixed_new()
+	var tmp: FixedArray[u32,7]=fixed_new()
+	var small: FixedArray[u64,3]=fixed_new()
+	if s.publish(identity:true,applied:true) or s.mount(node:0,leaf:0,tuple:0)!=0: return false
+	if s.push_frame(prev:0,tag:0,region:0,position:0,value:0,key_text:0,key_value:0,definition:0,caller:0)!=0: return false
+	if s.enter(prev:0,definition:0,arm:0,has_arm:0,leaf:0,caller:0,has_caller:0)!=0: return false
+	if not s.begin(): return false
+	if s.enter(prev:1,definition:0,arm:0,has_arm:0,leaf:0,caller:0,has_caller:0)!=0: return false
+	if s.enter(prev:0,definition:0,arm:0,has_arm:0,leaf:1,caller:0,has_caller:0)!=0: return false
+	if s.enter(prev:0,definition:0,arm:0,has_arm:2,leaf:0,caller:0,has_caller:0)!=0: return false
+	if s.enter(prev:0,definition:0,arm:0,has_arm:0,leaf:0,caller:0,has_caller:2)!=0: return false
+	if s.slot(head:1,definition:0,edit dst:tmp.as_mut_slice())!= -1: return false
+	if s.slot(head:0,definition:0,edit dst:bad.as_mut_slice())!= -1: return false
+	if s.mount(node:7,leaf:1,tuple:0)!=0 or s.mount(node:7,leaf:0,tuple:0)!=1: return false
+	if s.bind(leaf:0,kind:4,key:0,payload:1) or s.bind(leaf:1,kind:4,key:0,payload:1): return false
+	if s.lookup(leaf:1,kind:4,key:0)!=0 or s.lookup(leaf:0,kind:3,key:0)!=0 or s.lookup(leaf:0,kind:7,key:0)!=0: return false
+	if s.branch_depth(leaf:1)!=0: return false
+	if s.set_tuple(id:0,tuple:2) or s.set_tuple(id:2,tuple:2): return false
+	if s.view(id:0,edit dst:tmp.as_mut_slice()) or s.view(id:2,edit dst:tmp.as_mut_slice()): return false
+	if s.view(id:1,edit dst:bad.as_mut_slice()): return false
+	if s.put_token(id:0,style:1,text:1,labels:bad.as_slice()) or s.put_token(id:2,style:1,text:1,labels:bad.as_slice()): return false
+	if s.find_token(id:0,style:1)!=0 or s.find_token(id:2,style:1)!=0: return false
+	if s.token(link:0,edit dst:tmp.as_mut_slice()) or s.token(link:1,edit dst:tmp.as_mut_slice()): return false
+	if not s.put_token(id:1,style:1,text:2,labels:bad.as_slice()) or s.token(link:1,edit dst:bad.as_mut_slice()): return false
+	if s.label(index:1)!=0 or s.message_at(index:0)!=0 or s.note(text:0): return false
+	if s.list_begin(id:0,count:3) or s.list_begin(id:2,count:3): return false
+	if s.list_add(id:0,index:0,root:1) or s.list_add(id:2,index:0,root:1): return false
+	if s.list_next(link:0,edit dst:tmp.as_mut_slice()) or s.list_next(link:1,edit dst:tmp.as_mut_slice()): return false
+	if not s.list_begin(id:1,count:1) or not s.list_add(id:1,index:0,root:1): return false
+	if s.list_next(link:1,edit dst:bad.as_mut_slice()): return false
+	if s.activate(region:0,arm:0,present:2,caller:0)!=0 or s.activate(region:0,arm:0,present:0,caller:0)!=1: return false
+	if s.region_at(index:0,edit dst:small.as_mut_slice()): return false
+	if s.pair(node:0,view:0) or s.pair(node:0,view:2) or not s.pair(node:0,view:1): return false
+	if s.pair_at(index:1,edit dst:tmp.as_mut_slice()) or s.pair_at(index:0,edit dst:bad.as_mut_slice()): return false
+	if s.resolve(node:0)!=0 or s.reverse(view:1,strict:false)!= -1: return false
+	if s.publish(identity:true,applied:true) or not s.publish(identity:false,applied:false): return false
+	if s.reverse(view:0,strict:true)!= -1 or s.pair(node:2,view:1): return false
+	if s.set_tuple(id:1,tuple:2) or s.note(text:1) or s.activate(region:1,arm:0,present:0,caller:0)!=0: return false
+	if s.put_token(id:1,style:1,text:4,labels:bad.as_slice()) or s.list_add(id:1,index:0,root:1): return false
+	return s.enter(prev:0,definition:0,arm:0,has_arm:0,leaf:0,caller:0,has_caller:0)==0
+
+pub fn test_ce_snapshot_deep_chain() -> bool:
+	facets fuel
+	var s: CeSnapshotMount=CeSnapshotMount()
+	if not s.begin(): return false
+	let root=s.push_frame(prev:0,tag:1,region:4294967295,position:4294967295,value:7,key_text:8,key_value:9,definition:0,caller:0)
+	if not s.bind(leaf:root,kind:4,key:4294967295,payload:11): return false
+	var leaf=root
+	var head: u32=0
+	for i in 0..<4096:
+		head=s.enter(prev:head,definition:i,arm:0,has_arm:1,leaf:,caller:0,has_caller:1)
+		leaf=s.push_frame(prev:leaf,tag:3,region:i,position:0,value:0,key_text:0,key_value:0,definition:i,caller:0)
+		if head==0 or leaf==0: return false
+	if s.branch_depth(leaf:)!=4097 or s.lookup(leaf:,kind:4,key:4294967295)!=11: return false
+	var link: FixedArray[u32,5]=fixed_new()
+	if s.slot(head:,definition:0,edit dst:link.as_mut_slice())!=1 or link[0]!=0 or link[2]!=root: return false
+	if s.mount(node:4294967295,leaf:,tuple:4294967295)!=1: return false
+	if not s.pair(node:4294967295,view:1) or not s.publish(identity:false,applied:false): return false
+	return s.resolve(node:4294967295)==1 and s.reverse(view:1,strict:true)==4294967295
+
+pub fn test_ce_snapshot_short_loans() -> bool:
+	var s: CeSnapshotMount=CeSnapshotMount()
+	if not s.begin(): return false
+	let leaf=s.push_frame(prev:0,tag:1,region:2,position:3,value:11,key_text:6,key_value:12,definition:0,caller:0)
+	if not s.bind(leaf:,kind:4,key:0,payload:2): return false
+	var links: FixedArray[u32,7]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	var long: FixedArray[u32,2]=fixed_new()
+	var entries: FixedArray[u32,4]=fixed_new()
+	var steps: FixedArray[u32,3]=fixed_new()
+	links[0]=55
+	if s.read_scope(leaf:,query:1,key:0,rooted:false,edit links:links.as_mut_slice(),edit payloads:short.as_mut_slice(),edit entries:entries.as_mut_slice().take_mut(3))!= -2: return false
+	if links[0]!=55 or short[0]!=0 or entries[0]!=0: return false
+	if s.path(leaf:,rendered:false,edit links:links.as_mut_slice(),edit keys:short.as_mut_slice(),edit steps:steps.as_mut_slice().take_mut(2))!= -1: return false
+	if s.path(leaf:,rendered:false,edit links:links.as_mut_slice(),edit keys:long.as_mut_slice(),edit steps:steps.as_mut_slice())!= -2: return false
+	if s.path(leaf:2,rendered:false,edit links:links.as_mut_slice(),edit keys:short.as_mut_slice(),edit steps:steps.as_mut_slice())!= -2: return false
+	if s.path(leaf:0,rendered:false,edit links:links.as_mut_slice(),edit keys:short.as_mut_slice(),edit steps:steps.as_mut_slice())!= -2: return false
+	if s.path(leaf:,rendered:false,edit links:links.as_mut_slice(),edit keys:short.as_mut_slice().take_mut(0),edit steps:steps.as_mut_slice())!= -2: return false
+	if s.mount(node:0,leaf:,tuple:0)!=1 or not s.publish(identity:true,applied:false): return false
+	if s.bind(leaf:,kind:4,key:0,payload:3) or s.list_begin(id:1,count:0): return false
+	if s.push_frame(prev:leaf,tag:3,region:0,position:0,value:0,key_text:0,key_value:0,definition:0,caller:0)!=0: return false
+	return s.lookup(leaf:,kind:4,key:0)==2 and not s.batch(edit dst:entries.as_mut_slice().take_mut(0))
+
+pub fn test_ce_snapshot_eval_storage() -> bool:
+	var s: CeSnapshotMount=CeSnapshotMount()
+	if s.time_ms()!=0.0 or s.evaluate(plan:1,leaf:0,offset:0,size:1,pk:0,tracking:false)!=0: return false
+	if not s.hold(count:2,routes:1,now_ms:42.5) or s.hold(count:2,routes:0,now_ms:0.0): return false
+	if s.time_ms()!=42.5 or s.write_slot(id:1,value:8) or s.write_slot(id:0,value:0): return false
+	if not s.write_slot(id:0,value:8) or not s.write_slot(id:0,value:6): return false
+	if s.root_slot(id:0)!=6 or s.root_slot(id:1)!=0: return false
+	if not s.add_resource(value:17,failure:8,placeholder:true,pending:true,current:false): return false
+	if s.resource(id:0,part:9)!=17 or s.resource(id:0,part:10)!=3 or s.resource(id:0,part:11)!=8: return false
+	if s.resource(id:1,part:9)!=0 or s.resource(id:1,part:10)!=2 or s.resource(id:1,part:11)!=4: return false
+	if s.resource(id:0,part:12)!=0 or s.mutation(id:0,query:3)!=0: return false
+	if not s.put_tail(index:4294967295,more:1,capped:2,pending:3,failed:4,failure:5): return false
+	if not s.put_tail(index:4294967295,more:6,capped:7,pending:8,failed:9,failure:10): return false
+	return as_u32(s.resource(id:4294967295,part:8))==10 and as_u32(s.resource(id:0,part:8))==4
+
+pub fn test_ce_snapshot_eval_jobs() -> bool:
+	var s: CeSnapshotMount=CeSnapshotMount()
+	var q: FixedArray[u32,9]=fixed_new()
+	if s.advance(value:1,error:0)!=0 or s.finish() or s.request(edit dst:q.as_mut_slice()): return false
+	if s.track(inner:false,opcode:6,id:0) or s.read_at(i:0)!=0: return false
+	if not s.hold(count:0,routes:0,now_ms:0.0) or s.hold(count:0,routes:0,now_ms:1.0): return false
+	if s.evaluate(plan:0,leaf:3,offset:5,size:8,pk:19,tracking:false)!=0: return false
+	if s.evaluate(plan:1,leaf:3,offset:5,size:8,pk:19,tracking:true)!=4: return false
+	if s.advance(value:0,error:0)!=0 or s.advance(value:1,error:1)!=0: return false
+	if s.advance(value:11,error:0)!=6: return false
+	if not s.track(inner:false,opcode:7,id:1) or not s.track(inner:true,opcode:6,id:0): return false
+	if s.evaluate(plan:1,leaf:4,offset:0,size:1,pk:21,tracking:true)!=0: return false
+	if s.evaluate(plan:1,leaf:4,offset:0,size:1,pk:21,tracking:false)!=1: return false
+	if s.request(edit dst:q.as_mut_slice().take_mut(8)) or not s.request(edit dst:q.as_mut_slice()): return false
+	if q[0]!=21 or q[4]!=2 or q[5]!=4: return false
+	if s.advance(value:8,error:0)!=2 or s.advance(value:9,error:0)!=3: return false
+	if not s.request(edit dst:q.as_mut_slice()) or q[1]!=8 or q[2]!=9: return false
+	if s.advance(value:3,error:0)!=7 or s.advance(value:4,error:0)!=0: return false
+	if not s.request(edit dst:q.as_mut_slice()) or q[3]!=3 or not s.finish(): return false
+	if not s.request(edit dst:q.as_mut_slice()) or q[0]!=11 or q[4]!=1 or q[5]!=3 or q[6]!=5 or q[7]!=8 or q[8]!=1: return false
+	if s.read_count()!=1 or s.read_at(i:0)!=30064771073 or s.read_at(i:1)!=0: return false
+	if s.advance(value:0,error:33)!=8 or not s.request(edit dst:q.as_mut_slice()) or q[3]!=33 or not s.finish(): return false
+	if s.evaluate(plan:2,leaf:0,offset:0,size:1,pk:19,tracking:false)!=5 or s.advance(value:0,error:7)!=8 or not s.finish(): return false
+	if s.evaluate(plan:1,leaf:0,offset:0,size:1,pk:19,tracking:false)!=1 or s.advance(value:0,error:0)!=4: return false
+	if not s.request(edit dst:q.as_mut_slice()) or q[4]!=1 or q[0]!=0: return false
+	return s.advance(value:1,error:0)==6 and s.advance(value:2,error:0)==7 and s.finish()
+
+pub fn test_ce_snapshot_eval_caches() -> bool:
+	var s: CeSnapshotMount=CeSnapshotMount()
+	var dst: FixedArray[u32,2]=fixed_new()
+	if not s.cache_init(count:3) or s.cache_init(count:1) or s.hold(count:1,routes:0,now_ms:0.0): return false
+	if s.remember(id:3,handle:1) or s.remember(id:0,handle:0) or not s.remember(id:2,handle:12): return false
+	if s.cached(id:2)!=12 or s.cached(id:3)!=0: return false
+	if s.choose(id:0,component:0,compiled:1,plan_value:0,root_value:0,completed:0,same:true,owned:false,constant:false,find:false,edit dst:dst.as_mut_slice().take_mut(1))!=8: return false
+	if s.choose(id:2,component:0,compiled:1,plan_value:7,root_value:9,completed:0,same:false,owned:false,constant:true,find:true,edit dst:dst.as_mut_slice())!=5 or dst[1]!=12: return false
+	if s.choose(id:2,component:0,compiled:1,plan_value:7,root_value:9,completed:0,same:true,owned:false,constant:true,find:true,edit dst:dst.as_mut_slice())!=1 or dst[1]!=7: return false
+	if s.choose(id:2,component:0,compiled:1,plan_value:7,root_value:0,completed:11,same:true,owned:false,constant:false,find:false,edit dst:dst.as_mut_slice())!=2 or dst[0]!=2 or dst[1]!=11: return false
+	if s.choose(id:2,component:0,compiled:1,plan_value:0,root_value:0,completed:0,same:true,owned:false,constant:false,find:true,edit dst:dst.as_mut_slice())!=3: return false
+	if s.choose(id:4294967295,component:13,compiled:0,plan_value:0,root_value:0,completed:0,same:true,owned:false,constant:false,find:false,edit dst:dst.as_mut_slice())!=0 or dst[1]!=13: return false
+	return s.choose(id:3,component:0,compiled:0,plan_value:0,root_value:0,completed:0,same:true,owned:false,constant:false,find:false,edit dst:dst.as_mut_slice())==7
+
+fn ce_snapshot_replay_resource_scope(inputs, values, opcodes: Slice[u8]) -> bool:
+	var s: CeSnapshotMount=CeSnapshotMount()
+	var failure: u32=0
+	if inputs.read_u32_le(8)!=0: failure=12
+	var value: u32=0
+	if inputs.read_u32_le(0)!=0: value=5
+	if not s.add_resource(value:,failure:,placeholder:false,pending:inputs.read_u32_le(4)!=0,current:inputs.read_u32_le(12)!=0): return false
+	if inputs.read_u32_le(16)!=0 and not s.put_tail(index:0,more:6,capped:7,pending:8,failed:9,failure:10): return false
+	failure=0
+	if inputs.read_u32_le(24)!=0 and inputs.read_u32_le(28)==0: failure=11
+	if not s.add_mutation(pending:inputs.read_u32_le(20)!=0,failure:): return false
+	for part in 0..<9:
+		let reply=s.resource(id:0,part:)
+		if as_u32(reply)!=values.read_u32_le(part*4)+1 or as_u32(reply>>32)!=opcodes.read_u32_le(part*4): return false
+	for query in 0..<2:
+		if s.mutation(id:0,query:)!=values.read_u32_le(36+query*4)+2: return false
+	var tag: u32=2
+	if s.mutation(id:0,query:2)==11: tag=3
+	return values.read_u32_le(44)==tag

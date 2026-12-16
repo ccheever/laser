@@ -1,0 +1,44 @@
+pub fn test_gc_saves_convert() -> bool:
+	facets no_gc, fuel
+	let saved=b"\x0f\x09\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x00\x07\x00\x00\x00\x01"
+	let now=b"\x0f\x09\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x07\x00\x00\x00\x01"
+	var retired: FixedArray[u32, 2]=fixed_new()
+	retired[1]=3
+	var dst: FixedArray[u8, 3]=fixed_new()
+	let n=gc_saves_convert(saved:, wire: now, retired: retired.as_slice(), src: b"\x01X", edit dst: dst.as_mut_slice())
+	if n!=1 or dst[0]!=88: return false
+	if gc_saves_convert(saved:, wire: now, retired: retired.as_slice(), src: b"\x01Xy", edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gc_saves_convert(saved:, wire: now, retired: retired.as_slice(), src: b"\x01", edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gc_saves_convert(saved:, wire: now, retired: retired.as_slice().take(0), src: b"\x01X", edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gc_saves_convert(saved: b"\x00X", wire: now, retired: retired.as_slice(), src: b"\x01", edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gc_saves_convert(saved: b"\x00", wire: b"\x00", retired: retired.as_slice().take(1), src: b"\x01", edit dst: dst.as_mut_slice())!=4294967295: return false
+	return gc_saves_convert(saved: b"\x00", wire: b"\x00", retired: retired.as_slice().take(0), src: b"\x01", edit dst: dst.as_mut_slice())==1 and dst[0]==1
+
+pub fn test_gc_saves_convert_bounds() -> bool:
+	facets no_gc, fuel
+	var retired: FixedArray[u32, 1]=fixed_new()
+	let none=retired.as_slice().take(0)
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if gc_saves_convert(saved: b"\x00X", wire: b"\x00", retired: none, src: b"\x01", edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gc_saves_convert(saved: b"\x09", wire: b"\x09", retired: none, src: b"abcd", edit dst: dst.as_mut_slice())!=4294967295: return false
+	if gc_saves_convert(saved: b"\x0e\x01", wire: b"\x0e\x01", retired: none, src: b"\x00", edit dst: dst.as_mut_slice())!=4294967295: return false
+	let old=b"\x0f\x09\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x03\x00\x00\x00\x00\x07\x00\x00\x00\x01"
+	let now=b"\x0f\x09\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x07\x00\x00\x00\x01\x03\x00\x00\x00\x00"
+	if gc_saves_convert(saved: old, wire: now, retired: none, src: b"\x01X", edit dst: dst.as_mut_slice())!=2: return false
+	return dst[0]==88 and dst[1]==1
+
+pub fn test_gc_saves_convert_limits() -> bool:
+	facets no_gc, fuel
+	let wire=b"\x0f\x09\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x08\x01\x00\x00\x00\x08\x02\x00\x00\x00\x08\x03\x00\x00\x00\x08\x04\x00\x00\x00\x08\x05\x00\x00\x00\x08\x06\x00\x00\x00\x08\x07\x00\x00\x00\x08"
+	let too=b"\x0f\x09\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x08\x01\x00\x00\x00\x08\x02\x00\x00\x00\x08\x03\x00\x00\x00\x08\x04\x00\x00\x00\x08\x05\x00\x00\x00\x08\x06\x00\x00\x00\x08\x07\x00\x00\x00\x08\x08\x00\x00\x00\x08"
+	var graph=gds_graph()
+	var words: FixedArray[u64, 640]=fixed_new()
+	let outside=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: too)
+	if outside.code!=0 or gc_saves_flat_nodes(graph:, words: words.as_slice(), shape: outside.shape): return false
+	var retired: FixedArray[u32, 34]=fixed_new()
+	for i in 0..<17: retired[i*2+1]=i+9
+	var src: FixedArray[u8, 64]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if gc_saves_convert(saved: wire, wire:, retired: retired.as_slice().take(32), src: src.as_slice(), edit dst: dst.as_mut_slice())!=64: return false
+	if gc_saves_convert(saved: wire, wire:, retired: retired.as_slice(), src: src.as_slice(), edit dst: dst.as_mut_slice())!=4294967295: return false
+	return gc_saves_convert(saved: b"\\x00", wire: b"\\x09", retired: retired.as_slice().take(0), src: b"\\x00", edit dst: dst.as_mut_slice())==4294967295

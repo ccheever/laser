@@ -1,0 +1,120 @@
+@export_abi
+fn ks_pt_control(node: u32,kind,role: Slice[u8],present: bool) -> u32:
+	return sc_control(node:,kind:,role:,has_value: present)
+
+fn ks_pt_size_pair(x,y: f32) -> u64:
+	return as_u64(f32_to_bits(x))|(as_u64(f32_to_bits(y))<<32)
+
+// A negative NaN payload denotes a metric request. Resolve the two
+// axes independently, so a missing value falls back to zero.
+@export_abi
+fn ks_pt_size(kind: u32) -> u64:
+	if kind==0 or kind==2: return 0xffc00001ffc00001
+	if kind==1: return 0xffc00003ffc00002
+	if kind==3: return ks_pt_size_pair(x: 347.0,y: 25.0)
+	if kind==4: return ks_pt_size_pair(x: 46.0,y: 36.0)
+	if kind==5: return 0xffc0000400000000|as_u64(f32_to_bits(129.0))
+	if kind==6: return ks_pt_size_pair(x: 164.0,y: 36.0)
+	if kind==7: return ks_pt_size_pair(x: 131.79688,y: 36.0)
+	if kind==8: return ks_pt_size_pair(x: 247.0,y: 36.0)
+	if kind==9: return ks_pt_size_pair(x: 64.0,y: 34.0)
+	if kind==10: return ks_pt_size_pair(x: 20.0,y: 20.0)
+	return ks_pt_size_pair(x: 160.0,y: 16.0)
+
+@export_abi
+fn ks_pt_option(text: bool,tag: Slice[u8]) -> bool:
+	return text and sc_eq(a: tag,b: b"option")
+
+@export_abi
+fn ks_pt_label(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var p: u64=0
+	var sep=false
+	for i in 0..<s.len:
+		if ks_space(s[i]):
+			sep=p!=0
+		else:
+			if sep: p=num_byte(edit dst:,pos: p,c: 32)
+			p=num_byte(edit dst:,pos: p,c: as_u32(s[i]))
+			sep=false
+	return p
+
+fn ks_pt_number(s: Slice[u8],fallback: f64) -> f64:
+	let t=sc_trim(s)
+	let v=num_parse_f64(s.take(t.b).tail(t.a))
+	if v.status!=0 or (v.bits&0x7ff0000000000000)==0x7ff0000000000000: return fallback
+	return f64_from_bits(v.bits)
+
+@export_abi
+fn ks_pt_range(low,high,step: Slice[u8],edit dst: Slice[f64]) -> bool:
+	if dst.len<3: return false
+	let a=ks_pt_number(s: low,fallback: 0.0)
+	var b=ks_pt_number(s: high,fallback: 100.0)
+	if b<a: b=a
+	else if b==a: b=f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
+	dst[0]=a
+	dst[1]=b
+	let t=sc_trim(step)
+	if ks_word(text: step,first: t.a,end: t.b,pattern: b"any"): dst[2]=0.0
+	else:
+		let delta=ks_pt_number(s: step,fallback: 1.0)
+		if delta>0.0: dst[2]=delta
+		else: dst[2]=1.0
+	return true
+
+fn ks_pt_bound(v,low,high: f64) -> f64:
+	if v<low: return low
+	if v>high: return high
+	return v
+
+// The caller can also construct Range directly. False requests the
+// same invalid clamp panic as the public Rust operation.
+@export_abi
+fn ks_pt_sanitize(low,high,step: f64,stepped: bool,x: f64,shown: bool,s: Slice[u8],edit dst: Slice[f64]) -> bool:
+	if dst.len==0 or not (low<=high): return false
+	var v=x
+	if shown: v=ks_pt_number(s:,fallback: low+(high-low)/2.0)
+	let clamped=ks_pt_bound(v:,low:,high:)
+	if not stepped:
+		dst[0]=clamped
+		return true
+	let whole=f64_from_bits(base_floor(f64_to_bits((clamped-low)/step+0.5)))
+	var snapped=low+whole*step
+	if snapped>high: snapped-=step
+	let tidy=f64_from_bits(base_round(f64_to_bits(snapped*1000000000.0)))/1000000000.0
+	dst[0]=ks_pt_bound(v: tidy,low:,high:)
+	return true
+
+@export_abi
+fn ks_pt_progress(value,high: Slice[u8],edit dst: Slice[f64]) -> bool:
+	if dst.len<2: return false
+	var b=ks_pt_number(s: high,fallback: 1.0)
+	if b<=0.0: b=1.0
+	let v=ks_pt_number(s: value,fallback: 0.0)
+	dst[0]=ks_pt_bound(v:,low: 0.0,high: b)
+	dst[1]=b
+	return true
+
+@export_abi
+fn ks_pt_fraction(value,high: f64) -> f64:
+	return value/high
+
+@export_abi
+fn ks_pt_maxlength(tag,kind: Slice[u8],limit: i64,maxIndex: u64) -> i64:
+	if limit<0 or as_u64(limit)>maxIndex: return -1
+	if sc_eq(a: tag,b: b"textarea"): return limit
+	if sc_word_index(list: b"text search url tel email password",s: kind)==SC_NONE: return -1
+	return limit
+
+@export_abi
+fn ks_pt_limit(s: Slice[u8],limit: u64) -> u32:
+	facets fuel
+	var p: u32=0
+	var used: u64=0
+	while p<s.len:
+		let v=base_scalar(s:,at: p)
+		if as_u32(v)==0xffffffff: return 0xffffffff
+		used+=as_u64(ks_pt_units(as_u32(v)))
+		if used>limit: break
+		p=as_u32(v>>32)
+	return p

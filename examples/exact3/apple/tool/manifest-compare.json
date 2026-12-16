@@ -1,0 +1,59 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "graph": "7c884a068aac0a05df3ef215fa118f6a3dc57b39d78c045a72a8bc088493dd82",
+  "cases": [
+    {
+      "input_sha256": "b62daca9ddde476c9b2950daa5f033c72200817083bb86da1c96dc2556ba8e1c",
+      "error": false,
+      "bytes": 1622,
+      "output_sha256": "385dbd8810d75ea7e3f111bed0ab2cfc8bd23fb6b70e514de38958219271a5b7"
+    },
+    {
+      "input_sha256": "f9d92f759b1e880d88e162e9850eb6c01dad67ccb031e5c3c918272f32bebb47",
+      "error": false,
+      "bytes": 52,
+      "output_sha256": "c343b800ca5669d19dfdf594f5eb9f6b53a98e6388ba66a272f1d32182a688e1"
+    },
+    {
+      "input_sha256": "012d8dfeb7f8dab1e36ec5c2ea7edb948dceafece5ed6bf9159f564b0f5e1d0a",
+      "error": false,
+      "bytes": 12,
+      "output_sha256": "434e102c861f994d2aace9114d392dbc162190e00be8fe357d472150ca439614"
+    },
+    {
+      "input_sha256": "f220838794087b08b7e1fdc89174048dde91c279bf4899c765eead436fadba86",
+      "error": false,
+      "bytes": 15,
+      "output_sha256": "c1d68a031f0b5c19a1f1f0ee522a07e1fbfdf9b1321e5dd1fe09e94010c047c3"
+    },
+    {
+      "input_sha256": "acdff77449ec60b5b11ac5c8c5b909da8c02d8af777543f6fbab9987e5d80ec3",
+      "error": true,
+      "bytes": 149,
+      "output_sha256": "e975fa48a345acf273025f7afa4003e8affdd2056d6384bb8dcbb3779d5a6966"
+    },
+    {
+      "input_sha256": "41add8152e6530cd1f5030084f5c4fd3a28b735897c8c8801e3f4eec08c62028",
+      "error": true,
+      "bytes": 93,
+      "output_sha256": "dda1e82a501d9fd6822fca5b6c1893e5481bd3d74b413b9711bfb263b0851de8"
+    },
+    {
+      "input_sha256": "873492f2e51df8df12df28cbdb6f69c1fddb36f81cde5e16a97c3d2cf7839672",
+      "error": true,
+      "bytes": 90,
+      "output_sha256": "4a4bb2c1759e522506a00de997079b0c9099682eced99d0dc33acdb6c1ac78ab"
+    },
+    {
+      "input_sha256": "504a81a1f109879affbc134468815736183e135d24bbbb8e18e4da6fc4b06ede",
+      "error": true,
+      "bytes": 93,
+      "output_sha256": "7ce53204e67f105a6b5aa6f6c719cf52977e7c86c5921cf873b066a58b18b822"
+    }
+  ],
+  "native": 8,
+  "wasm": 8
+}

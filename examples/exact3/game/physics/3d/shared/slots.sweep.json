@@ -1,0 +1,45 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "shared/slots.lsrk",
+  "sha256": "c1803b470c97f8040cdf260543f58613d00752e7399b8d8809a08dae005d78ed",
+  "command": [
+    "kmutate",
+    "shared/slots.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "./shared/check.sh audit slots",
+    "--max",
+    "150"
+  ],
+  "tried": 79,
+  "refused": 76,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "10",
+      "was": "1",
+      "became": "2"
+    },
+    {
+      "line": "19",
+      "was": "0xffffffff",
+      "became": "0xfffffffe"
+    },
+    {
+      "line": "29",
+      "was": "1",
+      "became": "2"
+    }
+  ],
+  "rechecked": {
+    "rejected": [
+      "odd slot 5",
+      "slot_reject"
+    ],
+    "equivalent": [
+      "p3_proxy_create precondition"
+    ]
+  }
+}

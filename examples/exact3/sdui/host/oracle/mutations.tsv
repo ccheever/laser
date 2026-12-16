@@ -26,3 +26,20 @@ if size>65535: return (size<<32)|5	if size>65536: return (size<<32)|5	test_sh_la
 if xs[low]<pointer: idx+=1	if xs[low]<=pointer: idx+=1	test_sh_scrub_nan_neighbor
 if x<xmin or (x==xmin and f64_to_bits(x)>f64_to_bits(xmin)): xmin=x	if x<xmin: xmin=x	test_sh_zero_line
 if y<ymin or (y==ymin and f64_to_bits(y)>f64_to_bits(ymin)): ymin=y	if y<ymin: ymin=y	test_sh_zero_bar
+or old.len!=cur.len or old[3]!=as_u64(since)	or old.len!=cur.len	test_sh_delta_topology
+or cur[p+1]!=old[p+1] or cur[p+4]!=old[p+4]	or cur[p+1]!=old[p+1]	test_sh_delta_topology
+if dx<1.0e-12: dx=1.0	if dx<1.0e-13: dx=1.0	test_sh_plot_bounds
+if k>=128: k-=110	if k>=128: k-=109	test_sh_island_tags
+and ymin>0.0: ymin=0.0	and ymin>0.0: ymin=-0.0	test_sh_plot_bounds
+raw!=0 and raw%alignment==0	raw!=0 and raw%alignment!=0	test_sh_jni
+cell and value>65535	cell and value>=65535	test_sh_jni
+if probe and status==-5: return 1	if probe and status==-5: return 0	test_sh_jni
+n-before!=before	n-before==before	test_sh_cell_snapshot
+row=old+index[key]-1	row=old+index[key]	test_sh_stage_slots
+len[1]=len[0]	len[1]=0	test_sh_pending
+if old>n or rows.len<t.len: return SH_ABSENT	if old>=n or rows.len<t.len: return SH_ABSENT	test_sh_stage_slots
+tape[pos]+=as_u64(src.len)	tape[pos]+=as_u64(src.len)+1	test_sh_publish
+p.refused=s[12]	p.refused=s[11]	test_sh_receive
+words: as_u32(size),bytes: as_u32(size>>32)	words: as_u32(size),bytes: as_u32(size>>31)	test_sh_receive
+if step==0 or probe: return sh_result(c)	if step==0 and probe: return sh_result(c)	test_sh_reply
+rows[i*3+2]=state[i*2+2]	rows[i*3+2]=state[i*2+1]	test_sh_checkpoint

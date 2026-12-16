@@ -1,0 +1,161 @@
+// Plan and roster use the same pool of exact UTF-8 strings. Zero is a
+// valid index. No case folding, prefix matching or normalization.
+@export_abi
+fn ce_requires_draws(surfaces, drawers: Slice[u32]) -> bool:
+	facets fuel
+	for i in 0..<surfaces.len:
+		for j in 0..<drawers.len:
+			if surfaces[i]==drawers[j]: return true
+	return false
+
+// Failure codes identify the three public constructor errors in order.
+@export_abi
+fn ce_core_drawing_new(session, incarnation: u64, open, selected: bool, scale: u64) -> u32:
+	if session!=incarnation: return 1
+	if open or not selected: return 2
+	if scale==0 or scale>=0x7ff0000000000000: return 3
+	return 0
+
+// A construction lends one 12-word clock. Session and generation are
+// independent of the inner revision. Outer numbers start at one.
+// 2 issued, 3/4 shown, 5/6 previous, 7/8 flight, 9 owes inner ack,
+// 10 whole resync requested, 11 core scene head.
+@export_abi
+fn ce_drawing_clock(edit c: Slice[u64], session: u64) -> bool:
+	facets fuel
+	if c.len!=12: return false
+	for i in 0..<c.len: c[i]=0
+	c[0]=session
+	c[1]=1
+	return true
+
+@export_abi
+fn ce_core_drawing_drawing_only(c: Slice[u64]) -> bool:
+	return c.len==12 and c[7]!=0 and c[9]==0
+
+@export_abi
+fn ce_core_drawing_image_sizes(c: Slice[u64], session, revision: u64) -> u32:
+	if c.len!=12 or c[3]==0: return 4
+	if session!=c[0]: return 5
+	if revision!=c[3]: return 4
+	return 0
+
+@export_abi
+fn ce_core_drawing_finish_journal_replay(edit c: Slice[u64], finished: bool) -> bool:
+	facets fuel
+	if c.len!=12 or not finished: return false
+	for i in 3..<10: c[i]=0
+	return true
+
+// Phase one returns the action before any core revision is consumed.
+// 0 wait, 1 poll normal, 2 poll whole, 3 revision exhaustion.
+@export_abi
+fn ce_core_drawing_take_canvas_revision(c: Slice[u64], mounting: bool) -> u32:
+	if c.len!=12 or c[7]!=0 or mounting: return 0
+	if c[2]==0xffffffffffffffff: return 3
+	if c[10]!=0: return 2
+	return 1
+
+// Phase two chooses a scene source. 1 core, 2 retained head, 3
+// fallback projection, 4 lists arrived before the first scene.
+@export_abi
+fn ce_drawing_source(c: Slice[u64], core, ready: bool) -> u32:
+	if c.len!=12 or c[7]!=0: return 0
+	if core: return 1
+	if c[10]!=0: return 3
+	if not ready: return 0
+	if c[11]==0: return 4
+	return 2
+
+@export_abi
+fn ce_drawing_publish_clock(edit c: Slice[u64], core: bool, revision: u64, generation: u32, native, whole: bool, base: u64, edit header: Slice[u64]) -> bool:
+	if c.len!=12 or header.len<3 or c[7]!=0 or c[2]==0xffffffffffffffff: return false
+	if core:
+		c[11]=revision
+		if native: c[1]=as_u64(generation)
+	else:
+		if c[11]==0: return false
+	c[2]+=1
+	c[7]=c[2]
+	c[8]=c[11]
+	c[9]=0
+	if core: c[9]=1
+	c[10]=0
+	header[0]=c[2]
+	header[1]=c[1]
+	header[2]=base
+	if not whole: header[2]=c[3]
+	return true
+
+// The API checks its opaque Arc before exposing the acknowledgement.
+// Return the public verdict in the low word. Action 1 is idempotent,
+// 2 settles locally, 3 asks the core to settle first.
+@export_abi
+fn ce_drawing_ack(c: Slice[u64], session, revision: u64, generation: u32, refuse: bool) -> u64:
+	if c.len!=12 or c[0]!=session: return 5
+	if c[1]!=as_u64(generation): return 6
+	if not refuse and revision!=0 and c[3]==revision: return 4294967296
+	if c[7]==0 or c[7]!=revision: return 13
+	if c[9]!=0: return 12884901888
+	return 8589934592
+
+@export_abi
+fn ce_core_drawing_acknowledge_canvas(edit c: Slice[u64], revision: u64, result: u32) -> u32:
+	if c.len!=12 or c[7]==0 or c[7]!=revision: return 13
+	if result!=0: return result
+	c[5]=c[3]
+	c[6]=c[4]
+	c[3]=c[7]
+	c[4]=c[8]
+	c[7]=0
+	c[8]=0
+	c[9]=0
+	return 0
+
+@export_abi
+fn ce_core_drawing_refuse_canvas(edit c: Slice[u64], revision: u64, result: u32) -> u32:
+	if c.len!=12 or c[7]==0 or c[7]!=revision: return 13
+	if result!=0: return result
+	if c[9]==0: c[10]=1
+	c[7]=0
+	c[8]=0
+	c[9]=0
+	return 0
+
+// Only a matching submit may use the immediately previous shown pair.
+@export_abi
+fn ce_drawing_translate(c: Slice[u64], outer: u64, submit: bool, target: u64) -> u64:
+	if c.len!=12 or outer==0: return 0
+	if submit and target!=outer: return 0
+	if c[3]==outer: return c[4]
+	if c[7]==outer: return c[8]
+	if submit and c[5]==outer: return c[6]
+	return 0
+
+@export_abi
+fn ce_drawing_ticket(version: u64) -> u64:
+	return 0xffffffffffffffff-version
+
+@export_abi
+fn ce_core_drawing_deliver(draw: bool, session, incoming: u64, current: bool) -> u32:
+	if session!=incoming:
+		if draw: return 5
+		return 0
+	if not current: return 6
+	return 0
+
+// Idle allows the synchronous request. Retry ordinary arrivals, but
+// suspend the drain for queue pressure or a failed commit.
+@export_abi
+fn ce_drawing_drain(verdict: u32) -> u32:
+	if verdict==2: return 0
+	if verdict==7 or verdict==20 or verdict==15: return 2
+	return 1
+
+@export_abi
+fn ce_lifecycle_take_draws(suspended: bool) -> bool:
+	return not suspended
+
+@export_abi
+fn ce_lifecycle_acknowledge_canvas(verdict: u32) -> bool:
+	return verdict==0

@@ -22,11 +22,11 @@ The full check compares all tag bytes and lengths 0 through 67 against the Rust 
 
 ## Audit checks
 
-Keep the repository's examples/exact3/base/snapshot directory available. Every mode reports matching snapshots for each vendored base file and requires the newest one. This revision uses 006.
+Keep the repository's examples/exact3/base/snapshot directory available. Every mode reports matching snapshots for each vendored base file and requires the newest one. This revision uses 007.
 
 The full run compares AES-GCM in both directions, HMAC signing and verification, HKDF, PBKDF2, Ed25519 verification, P-256 signing and verification, and RSA DER verification against the original Rust crate. The generator in oracle/differential.rs takes seed 7315309 and runs one million cases per listed operation. On a mismatch the assertion reports the case and input. Public-key cases mix malformed lengths and tags with sparse valid inputs. The counts include refusals. They do not represent a million successful signature operations. Fixed-size seed construction and Ed25519 signing use the separate vectors.
 
-The unmodified crate tests and registry tests run with the K adapter. A separate test build records successful calls in the generated bindings. Each test in oracle/adapter/calls.rs has to fail for a missing call on the original Rust implementation and pass with K. The evidence records both lists.
+The unmodified crate tests and registry tests run with the K adapter. A separate test build runs each operation twice, changing one successful K return on the second run. The 16 probes in oracle/adapter/calls.rs require a change in the public answer or effect and must each fail on plain Rust for a missing call. Another scratch copy of Rust calls sc_verify inside hmac_verify and throws the answer away. The full check requires calls::verify to fail specifically for ignoring that answer. See rung3.result_dependencies, rust_bypass_refused and discard_refused in evidence.json.
 
 ## Reproduction
 
@@ -40,11 +40,11 @@ env -u RUST_TREE ./check.sh k
 ./check.sh bench
 ```
 
-The first command regenerates the Rust vectors and compares their bytes to oracle/vectors.txt. It joins K files in oracle/order, runs the three test builds with oracle/limits.lsrk, verifies native64 and wasm32 with Lean, builds the static library, executes Wasm and runs the Rust integrations. The K-only command uses committed inputs and skips Cargo, Rust and fault seeding. The bench command warms both arms, checks their outputs and alternates seven pairs of release runs. The workload is AES-256-GCM sealing of the registry payload.
+The first command regenerates the Rust vectors and compares their bytes to oracle/vectors.txt. It joins K files in oracle/order, runs the three test builds with oracle/limits.lsrk, verifies native64 and wasm32 with Lean, builds the static library, executes Wasm and runs the Rust integrations. Each laser test invocation checks that its one joined input completed and every test ran. Only a reported test failure can reject a fixed mutation. The K-only command uses committed inputs and skips Cargo, Rust and fault seeding. The bench command warms both arms, checks their outputs and alternates seven pairs of release runs. The workload is AES-256-GCM sealing of the registry payload.
 
 All outputs, including vectors.txt, evidence.json and baseline.json, go under `$CARGO_TARGET_DIR/module-audit/subtle-crypto/`. Committed evidence and oracle/baseline.json are snapshots. Rust tests run in a private workspace. Its Cargo.lock is pruned with offline cargo tree and checked against the source lock before offline locked builds. Only the selected package is overlaid. The registry uses all three as dev dependencies. Supplemental adapter tests run separately after the unmodified suites.
 
-For a mutation sweep run the following loop. The replay command uses the files in each copy created by kmutate. See mutation-survivors.tsv for equivalent changes.
+For a mutation sweep run the following loop. The replay command uses the files in each copy created by kmutate. The rows of mutation-sweep.tsv record the compiler, source digest and counts for the last sweep of each file. The explanations in mutation-survivors.tsv include earlier revisions.
 
 ```sh
 for file in *.lsrk vendor/*/*.lsrk
@@ -59,4 +59,4 @@ The crypto mutation driver splits the joined declarations by algorithm, compiles
 
 ## Scaffolding
 
-The Rust vector and comparison harnesses use 790 lines, the benchmark 14, the adapter 325 and its supplemental tests 170. The three Python drivers use 416 lines, the Node runner 15 and the supplemental K tests 437. Generated ABI bindings stay in the build directory.
+The Rust vector and comparison harnesses use 790 lines, the benchmark 14, the adapter 325 and its supplemental tests 184. The three Python drivers use 473 lines, the Node runner 15 and the supplemental K tests 437. Generated ABI bindings stay in the build directory.

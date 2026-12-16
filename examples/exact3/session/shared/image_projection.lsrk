@@ -1,0 +1,92 @@
+// One unpublished session transaction. The slot is a resolved core
+// slot, independent of the reported node. Keep both generations.
+// The caller retains the immutable source pool until commit or discard.
+pub record SesImageProjection:
+	session: u64
+	revision: u64
+	identity: u64
+	source: u64
+	dimensions: u64
+	slot: u64
+
+pub record SesImageChange:
+	slot: u64
+	dimensions: u64
+
+fn ses_image_row_valid(report: Slice[u64], pool: Slice[u8]) -> bool:
+	if report.len!=6 or report[2]>4294967295 or report[3]>4294967295: return false
+	let at=as_u32(report[4])
+	return at<=pool.len and as_u32(report[4]>>32)<=pool.len-at
+
+// Receive the engine API's six words. Keep duplicates in input order.
+// Do not filter stale rows or change float bits before engine validation.
+pub fn ses_image_add(edit rows: Arena[SesImageProjection], report: Slice[u64], pool: Slice[u8], slot: u64) -> bool:
+	if not ses_image_row_valid(report:,pool:): return false
+	let row=SesImageProjection(session: report[0],revision: report[1],identity: report[2]|(report[3]<<32),source: report[4],dimensions: report[5],slot:)
+	return rows.push(row)
+
+// A zero-based start and a one-based hit allow iteration over duplicates.
+pub fn ses_image_find(rows: Arena[SesImageProjection], session: u64, node, generation, start: u32) -> u32:
+	facets fuel
+	let key=as_u64(node)|(as_u64(generation)<<32)
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.session==session and row.identity==key: return i+1
+	return 0
+
+// Remeasure only the same report on the same pool before sealing.
+pub fn ses_image_measure(edit rows: Arena[SesImageProjection], hit: u32, report: Slice[u64], pool: Slice[u8]) -> bool:
+	if hit==0 or hit>rows.len or not ses_image_row_valid(report:,pool:): return false
+	var row=rows.at(hit-1)
+	if row.session!=report[0] or row.revision!=report[1] or row.source!=report[4]: return false
+	if row.identity!=(report[2]|(report[3]<<32)): return false
+	row.dimensions=report[5]
+	rows[hit-1]=row
+	return true
+
+// Join each observation with the nine reader/scene words in the same
+// order. Return the exact prefix to pass to ce_image_sizes or zero.
+pub fn ses_image_packet(rows: Arena[SesImageProjection], header, view: Slice[u64], edit packet: Slice[u64]) -> u32:
+	facets fuel
+	if header.len!=7 or packet.len<7 or rows.len>(packet.len-7)/16: return 0
+	if view.len!=rows.len*9: return 0
+	for k in 0..<7: packet[k]=header[k]
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let pos=7+i*16
+		packet[pos]=row.session
+		packet[pos+1]=row.revision
+		packet[pos+2]=row.identity&0xffffffff
+		packet[pos+3]=row.identity>>32
+		packet[pos+4]=row.source
+		packet[pos+5]=row.dimensions&0xffffffff
+		packet[pos+6]=row.dimensions>>32
+		for k in 0..<9: packet[pos+7+k]=view[i*9+k]
+	return 7+rows.len*16
+
+// Only consume the accepted update prefix from this exact packet.
+// Validate the whole selection before publishing even its first slot.
+pub fn ses_image_changes(rows: Arena[SesImageProjection], header, updates: Slice[u64], edit changes: Slice[SesImageChange]) -> u32:
+	facets fuel
+	if header.len!=7 or updates.len<8: return 0
+	let n=updates[0]
+	if updates[6]!=5 or updates[7]!=3: return 0
+	if n==0 or n>as_u64((updates.len-8)/2) or n>as_u64(changes.len): return 0
+	for k in 1..<4:
+		if header[k]!=updates[k]: return 0
+	for i in 0..<as_u32(n):
+		let index=updates[8+i*2]
+		let set=updates[9+i*2]
+		if index>=as_u64(rows.len) or set>1: return 0
+		if i!=0 and index<=updates[6+i*2]: return 0
+		let row=rows.at(as_u32(index))
+		if row.session!=updates[1]: return 0
+		if i==0 and (updates[4]!=(row.identity&0xffffffff) or updates[5]!=(row.identity>>32)): return 0
+		let clear=(row.dimensions&0x7fffffff7fffffff)==0
+		if clear!=(set==0): return 0
+	for i in 0..<as_u32(n):
+		let row=rows.at(as_u32(updates[8+i*2]))
+		var dimensions=row.dimensions
+		if updates[9+i*2]==0: dimensions=0
+		changes[i]=SesImageChange(slot: row.slot,dimensions:)
+	return as_u32(n)

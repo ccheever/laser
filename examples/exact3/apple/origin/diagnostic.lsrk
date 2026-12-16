@@ -46,4 +46,111 @@ pub fn ao_diagnostic(code: u32, bits: u64, first, second: Slice[u8], edit dst: S
 	if code==11: return ao_join(edit dst:, a: b"dialog acknowledgement ", b: first, c: b"; acknowledge the applied revision", d: b"", e: b"")
 	if code==12: return ao_join(edit dst:, a: b"image size records and source arena must be present; report the shown source", b: b"", c: b"", d: b"", e: b"")
 	if code==13: return ao_join(edit dst:, a: b"image size source is outside its UTF-8 arena; report the shown source", b: b"", c: b"", d: b"", e: b"")
+	if code==14: return ao_name(tag: bits, reason: false, edit dst:)
+	if code==15:
+		var empty: FixedArray[u8,1]=fixed_new()
+		let need=ao_refusal(edit dst: empty.as_mut_slice().take_mut(0), tag: bits, detail: first, fix: second)
+		if need==0 or need>as_u64(dst.len): return need
+		return ao_refusal(edit dst:, tag: bits, detail: first, fix: second)
 	return 0
+
+// Debug spellings are fixed by exact_model and exact_location. Their
+// declaration order is checked against the Rust providers in generated.rs.
+fn ao_name(tag: u64, reason: bool, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if reason:
+		if tag==0: return ao_join(edit dst:, a: b"Table", b: b"", c: b"", d: b"", e: b"")
+		if tag==1: return ao_join(edit dst:, a: b"Syntax", b: b"", c: b"", d: b"", e: b"")
+		if tag==2: return ao_join(edit dst:, a: b"Escape", b: b"", c: b"", d: b"", e: b"")
+		if tag==3: return ao_join(edit dst:, a: b"Utf8", b: b"", c: b"", d: b"", e: b"")
+		if tag==4: return ao_join(edit dst:, a: b"UnknownRoute", b: b"", c: b"", d: b"", e: b"")
+		if tag==5: return ao_join(edit dst:, a: b"UnknownParameter", b: b"", c: b"", d: b"", e: b"")
+		if tag==6: return ao_join(edit dst:, a: b"Duplicate", b: b"", c: b"", d: b"", e: b"")
+		if tag==7: return ao_join(edit dst:, a: b"Missing", b: b"", c: b"", d: b"", e: b"")
+		if tag==8: return ao_join(edit dst:, a: b"Type", b: b"", c: b"", d: b"", e: b"")
+		if tag==9: return ao_join(edit dst:, a: b"Placement", b: b"", c: b"", d: b"", e: b"")
+		if tag==10: return ao_join(edit dst:, a: b"Limit", b: b"", c: b"", d: b"", e: b"")
+		return 0
+	if tag==0: return ao_join(edit dst:, a: b"Accepted", b: b"", c: b"", d: b"", e: b"")
+	if tag==1: return ao_join(edit dst:, a: b"Queued", b: b"", c: b"", d: b"", e: b"")
+	if tag==2: return ao_join(edit dst:, a: b"Idle", b: b"", c: b"", d: b"", e: b"")
+	if tag==3: return ao_join(edit dst:, a: b"Delayed", b: b"", c: b"", d: b"", e: b"")
+	if tag==4: return ao_join(edit dst:, a: b"Dropped", b: b"", c: b"", d: b"", e: b"")
+	if tag==5: return ao_join(edit dst:, a: b"WrongSession", b: b"", c: b"", d: b"", e: b"")
+	if tag==6: return ao_join(edit dst:, a: b"StaleGeneration", b: b"", c: b"", d: b"", e: b"")
+	if tag==7: return ao_join(edit dst:, a: b"Suspended", b: b"", c: b"", d: b"", e: b"")
+	if tag==8: return ao_join(edit dst:, a: b"OwnerGone", b: b"", c: b"", d: b"", e: b"")
+	if tag==9: return ao_join(edit dst:, a: b"OwnerPaused", b: b"", c: b"", d: b"", e: b"")
+	if tag==10: return ao_join(edit dst:, a: b"OwnerInactive", b: b"", c: b"", d: b"", e: b"")
+	if tag==11: return ao_join(edit dst:, a: b"UnknownCapability", b: b"", c: b"", d: b"", e: b"")
+	if tag==12: return ao_join(edit dst:, a: b"Consumed", b: b"", c: b"", d: b"", e: b"")
+	if tag==13: return ao_join(edit dst:, a: b"OutOfOrder", b: b"", c: b"", d: b"", e: b"")
+	if tag==14: return ao_join(edit dst:, a: b"Cancelled", b: b"", c: b"", d: b"", e: b"")
+	if tag==15: return ao_join(edit dst:, a: b"CommitRefused", b: b"", c: b"", d: b"", e: b"")
+	if tag==16: return ao_join(edit dst:, a: b"AppRefused", b: b"", c: b"", d: b"", e: b"")
+	if tag==17: return ao_join(edit dst:, a: b"Ended", b: b"", c: b"", d: b"", e: b"")
+	if tag==18: return ao_join(edit dst:, a: b"NotEnded", b: b"", c: b"", d: b"", e: b"")
+	if tag==19: return ao_join(edit dst:, a: b"InvalidOwner", b: b"", c: b"", d: b"", e: b"")
+	if tag==20: return ao_join(edit dst:, a: b"QueueFull", b: b"", c: b"", d: b"", e: b"")
+	if tag==21: return ao_join(edit dst:, a: b"ReplyRefused", b: b"", c: b"", d: b"", e: b"")
+	return 0
+
+fn ao_piece(edit dst: Slice[u8], start: u64, part: Slice[u8]) -> u64:
+	facets fuel
+	let end=start+as_u64(part.len)
+	if end<=as_u64(dst.len):
+		let next=ao_append(edit dst:, pos: as_u32(start), part:)
+	return end
+
+fn ao_escape(edit dst: Slice[u8], start: u64, c: u32) -> u64:
+	facets fuel
+	if c==0: return ao_piece(edit dst:, start:, part: b"\\0")
+	if c==9: return ao_piece(edit dst:, start:, part: b"\\t")
+	if c==10: return ao_piece(edit dst:, start:, part: b"\\n")
+	if c==13: return ao_piece(edit dst:, start:, part: b"\\r")
+	if c==34: return ao_piece(edit dst:, start:, part: b"\\\x22")
+	if c==92: return ao_piece(edit dst:, start:, part: b"\\\\")
+	let hex=b"0123456789abcdef"
+	var digits: FixedArray[u8,6]=fixed_new()
+	var n: u32=6
+	var v=c
+	for i in 0..<6:
+		n-=1
+		digits[n]=hex[v&15]
+		v=v>>4
+		if v==0: break
+	let p=ao_piece(edit dst:, start:, part: b"\\u{")
+	let q=ao_piece(edit dst:, start: p, part: digits.as_slice().tail(n))
+	return ao_piece(edit dst:, start: q, part: b"}")
+
+fn ao_quoted(edit dst: Slice[u8], start: u64, text: Slice[u8]) -> u64:
+	facets fuel
+	var pos=ao_piece(edit dst:, start:, part: b"\x22")
+	var at: u32=0
+	for i in 0..<text.len:
+		if at>=text.len: break
+		let scalar=base_scalar(s: text, at:)
+		let c=as_u32(scalar&0xffffffff)
+		if c==0xffffffff: return 0
+		let end=as_u32(scalar>>32)
+		if c==34 or c==92 or ca_escape_debug(c:):
+			pos=ao_escape(edit dst:, start: pos, c:)
+		else:
+			pos=ao_piece(edit dst:, start: pos, part: text.tail(at).take(end-at))
+		at=end
+	return ao_piece(edit dst:, start: pos, part: b"\x22")
+
+fn ao_refusal(edit dst: Slice[u8], tag: u64, detail, fix: Slice[u8]) -> u64:
+	facets fuel
+	var name: FixedArray[u8,20]=fixed_new()
+	let n=ao_name(tag:, reason: true, edit dst: name.as_mut_slice())
+	if n==0: return 0
+	let p=ao_piece(edit dst:, start: 0, part: b"Refusal { reason: ")
+	let q=ao_piece(edit dst:, start: p, part: name.as_slice().take(as_u32(n)))
+	let r=ao_piece(edit dst:, start: q, part: b", detail: ")
+	let s=ao_quoted(edit dst:, start: r, text: detail)
+	if s==0: return 0
+	let t=ao_piece(edit dst:, start: s, part: b", fix: ")
+	let u=ao_quoted(edit dst:, start: t, text: fix)
+	if u==0: return 0
+	return ao_piece(edit dst:, start: u, part: b" }")

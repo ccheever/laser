@@ -5,7 +5,7 @@ def compare(work,libs,deps,n=1_000_000):
     sources(work)
     args=['rustc','--edition=2021','-Cstrip=debuginfo','-O','-Ldependency='+str(work),*deps,'--extern',f'ast={work}/libast.rlib']
     more=[]
-    for name in 'rustix libc serde exact_core_link exact_scene exact_scene_images exact_session_host'.split():
+    for name in 'rustix serde exact_core_link exact_scene exact_scene_images exact_session_host'.split():
         more.extend(['--extern',f'{name}={libs[name]}'])
     from bypass import rust_fallbacks
     faults=rust_fallbacks(work,args,more)

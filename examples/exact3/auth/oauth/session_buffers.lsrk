@@ -1,0 +1,59 @@
+// Spans in a controller use u32 offsets. The lengths arrive from the
+// host as u64. Decide which bytes are needed before growing either loan.
+pub record OaInputLoan:
+  count: u32
+  extent: u32
+  valid: u32
+
+@export_abi
+pub fn oa_input_loan(m: Slice[u64],op,bytes: u64) -> OaInputLoan:
+  requires m.len>=135
+  var n=bytes
+  if op==7 or op==8:
+    if bytes!=as_u64(oa_len(m[OA_SECRET])): n=0
+  if op==5:
+    if m[6]!=0 or m[9]==0 or m[10]!=m[15]: n=0
+  let used=m[0]
+  if used>=4294967295 or n>4294967295-used:
+    return OaInputLoan(count: 0,extent: 0,valid: 0)
+  return OaInputLoan(count: as_u32(n),extent: as_u32(used+n),valid: 1)
+
+// Scopes are immutable across sign-ins. Keep the encoded suffix outside
+// the mutable credential bank, so no step clones or re-escapes it.
+pub record OaScopeStream:
+  written: u64
+
+@export_abi
+pub fn oa_scope_room(bytes: u64) -> u64:
+  return oa_capacity(used: bytes,factor: 3,extra: 7)
+
+@export_abi
+pub fn oa_scope_part(s: Slice[u8],first: bool,edit stream: OaScopeStream,edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len==0 or dst.len<7 or s.len>(dst.len-7)/3: return false
+  if stream.written>18446744073709551615-as_u64(dst.len): return false
+  var p: u32=0
+  if stream.written==0:
+    p=gr_put(edit dst:,p: 0,s: b"&scope=")
+  else if first:
+    dst[0]=43
+    p=1
+  let end=oa_form(edit dst:,start: p,name: b"",s:)
+  stream.written+=as_u64(end)
+  return true
+
+// The first output window carries the complete base URL. A scope byte
+// may start a new window even inside one percent escape.
+@export_abi
+pub fn oa_url_window(base,part: Slice[u8],offset: u64,edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p: u32=0
+  if offset==0:
+    if base.len>dst.len: return 0
+    p=base.len
+  if part.len>dst.len-p: return 0
+  for i in 0..<p:
+    dst[i]=base[i]
+  for i in 0..<part.len:
+    dst[p+i]=part[i]
+  return p+part.len

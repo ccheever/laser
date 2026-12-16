@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owner.lsrk	8	1	not te_slots_append(edit rows: cells, byte: row.byte, packed: row.cp|(row.tag<<24))	true	refused	4	if not te_slots_append(edit rows: cells, byte: row.byte, packed: row.cp|(row.tag<<24)): return false
+owner.lsrk	9	1	row.hi<row.lo	true	SURVIVED	8	if row.hi<row.lo:
+owner.lsrk	9	1	<	<=	SURVIVED	6	if row.hi<row.lo:
+owner.lsrk	12	1	false	true	SURVIVED	6	if not columns.push(entry): return false
+owner.lsrk	12	1	not columns.push(entry)	false	SURVIVED	6	if not columns.push(entry): return false
+owner.lsrk	14	1	true	false	refused	4	return true
+owner.lsrk	18	1	!=	==	refused	5	if j.phase!=10 or start>j.written or dst.len%7!=0: return false
+owner.lsrk	18	1	>	>=	refused	4	if j.phase!=10 or start>j.written or dst.len%7!=0: return false
+owner.lsrk	18	1	or	and	refused	6	if j.phase!=10 or start>j.written or dst.len%7!=0: return false
+owner.lsrk	18	1	false	true	refused	5	if j.phase!=10 or start>j.written or dst.len%7!=0: return false
+owner.lsrk	20	1	false	true	refused	5	if count>j.written-start: return false
+owner.lsrk	20	1	>	>=	refused	5	if count>j.written-start: return false
+owner.lsrk	34	1	tag==2 or tag==3	false	refused	8	if tag==2 or tag==3: dst[p+6]=slot.index
+owner.lsrk	35	1	true	false	refused	4	return true
+owner.lsrk	47	1	>	>=	refused	4	if j.phase!=0 or flags>3 or scheduled>1: return false
+owner.lsrk	47	1	!=	==	refused	4	if j.phase!=0 or flags>3 or scheduled>1: return false
+owner.lsrk	51	1	true	false	refused	5	return true
+owner.lsrk	56	1	result<0	true	refused	6	if result<0: j.phase=11
+owner.lsrk	56	1	result<0	false	SURVIVED	6	if result<0: j.phase=11
+owner.lsrk	62	1	and	or	refused	5	if result==0 and not te_flow_seal(rows:, j:, edit cells:, edit columns:):
+owner.lsrk	65	1	result<0	true	refused	4	if result<0: j.phase=11
+owner.lsrk	65	1	<	<=	refused	5	if result<0: j.phase=11
+owner.lsrk	74	1	j.phase!=10	true	refused	5	if j.phase!=10: return -1
+owner.lsrk	74	1	j.phase!=10	false	refused	7	if j.phase!=10: return -1
+owner.lsrk	74	1	!=	==	refused	5	if j.phase!=10: return -1
+owner.lsrk	79	1	j.phase!=10	true	refused	5	if j.phase!=10: return -1
+owner.lsrk	92	1	!=	==	refused	4	if j.phase!=10: return -1
+owner.lsrk	92	1	j.phase!=10	true	refused	4	if j.phase!=10: return -1
+owner.lsrk	101	1	!=	==	refused	4	if j.phase!=10: return -1
+owner.lsrk	101	1	j.phase!=10	true	refused	4	if j.phase!=10: return -1
+owner.lsrk	101	1	j.phase!=10	false	refused	7	if j.phase!=10: return -1
+owner.lsrk	106	1	or	and	refused	4	if hash.len!=1 or dst.len!=j.bytes: return false
+owner.lsrk	106	1	false	true	refused	6	if hash.len!=1 or dst.len!=j.bytes: return false
+owner.lsrk	109	1	not allocation.ok	true	refused	5	if not allocation.ok: return false
+owner.lsrk	111	1	not la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p:)	false	SURVIVED	6	if not la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p:): return false
+owner.lsrk	111	1	not	(removed)	refused	5	if not la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p:): return false
+owner.lsrk	112	1	false	true	SURVIVED	7	if p.text.count!=dst.len: return false
+owner.lsrk	112	1	p.text.count!=dst.len	false	SURVIVED	7	if p.text.count!=dst.len: return false
+owner.lsrk	112	1	p.text.count!=dst.len	true	refused	9	if p.text.count!=dst.len: return false
+owner.lsrk	118	1	j.phase!=10	false	refused	4	if j.phase!=10: return -1

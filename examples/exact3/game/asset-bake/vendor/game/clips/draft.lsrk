@@ -1,0 +1,88 @@
+from "draft_rows.lsrk" import GcxKey, GcxChannel, GcxFault
+from "named.lsrk" import GcxNamed
+
+// The native draft and wire decoder share validation. Only a newly
+// constructed draft orders its markers. Decode requires canonical order.
+@export_abi
+pub fn gcx_markers(ticks: Slice[u32], edit order: Slice[GcxNamed]) -> bool:
+	facets fuel
+	requires ticks.len==order.len
+	var sorted=true
+	for i in 0..<ticks.len:
+		let id=(as_u64(ticks[i])<<32)|as_u64(i)
+		order[i]=GcxNamed(id:, start: 0, size: 0, ordinal: i)
+		if i>0 and ticks[i]<ticks[i-1]: sorted=false
+	if not sorted:
+		let ordered=gcx_directory(edit rows: order, pool: b"")
+	return sorted
+
+fn gcx_same_name(a, b: GcxChannel, names: Slice[u8]) -> bool:
+	if a.size!=b.size: return false
+	for i in 0..<a.size:
+		if names[a.start+i]!=names[b.start+i]: return false
+	return true
+
+fn gcx_fault(code, channel, key: u32) -> GcxFault:
+	return GcxFault(status: code, channel:, key:, value: 0.0, mid: 0.0)
+
+fn gcx_validate_keys(c: GcxChannel, keys: Slice[GcxKey], channel, length: u32) -> GcxFault:
+	facets fuel
+	requires c.first<=keys.len and c.count<=keys.len-c.first
+	var previous: u32=0
+	var v: FixedArray[f32, 16]=fixed_new()
+	for i in 0..<c.count:
+		let a=keys[c.first+i]
+		v[0]=a.x
+		v[1]=a.y
+		v[2]=a.z
+		v[3]=a.w
+		v[4]=a.ox
+		v[5]=a.oy
+		v[6]=a.oz
+		v[7]=a.ow
+		v[8]=a.ix
+		v[9]=a.iy
+		v[10]=a.iz
+		v[11]=a.iw
+		let code=gcx_check_key(kind: c.kind, tick: a.tick, length:, previous:, first: i==0, interp: a.tag, lanes: v.as_slice())
+		if code!=0: return gcx_fault(code:, channel:, key: i)
+		previous=a.tick
+		if a.tag!=2 or i+1>=c.count: continue
+		let b=keys[c.first+i+1]
+		if b.tick<=a.tick: continue
+		v[4]=b.x
+		v[5]=b.y
+		v[6]=b.z
+		v[7]=b.w
+		v[8]=a.ox
+		v[9]=a.oy
+		v[10]=a.oz
+		v[11]=a.ow
+		v[12]=a.ix
+		v[13]=a.iy
+		v[14]=a.iz
+		v[15]=a.iw
+		let bound=gcx_cubic_bound(kind: c.kind, ticks: b.tick-a.tick, v: v.as_slice())
+		if bound.status!=0:
+			return GcxFault(status: bound.status, channel:, key: i, value: bound.value, mid: bound.mid)
+	return gcx_fault(code: 0, channel:, key: 0)
+
+@export_abi
+pub fn gcx_draft(length: u32, channels: Slice[GcxChannel], names: Slice[u8], keys: Slice[GcxKey], ticks: Slice[u32], rooted: bool, root: u32) -> GcxFault:
+	facets fuel
+	if length==0 or length>GCX_MAX_LENGTH: return gcx_fault(code: 802, channel: 0, key: 0)
+	for i in 0..<channels.len:
+		let c=channels[i]
+		if c.start>names.len or c.first>keys.len: return gcx_fault(code: 1, channel: i, key: 0)
+		if c.size>names.len-c.start or c.count>keys.len-c.first: return gcx_fault(code: 1, channel: i, key: 0)
+		for j in 0..<i:
+			if gcx_same_name(a: c, b: channels[j], names:): return gcx_fault(code: 803, channel: i, key: 0)
+		if c.count==0: return gcx_fault(code: 804, channel: i, key: 0)
+		let error=gcx_validate_keys(c:, keys:, channel: i, length:)
+		if error.status!=0: return error
+	for i in 0..<ticks.len:
+		if ticks[i]>length: return gcx_fault(code: 814, channel: 0, key: i)
+	if rooted:
+		if root>=channels.len: return gcx_fault(code: 815, channel: 0, key: 0)
+		if channels[root].kind!=2: return gcx_fault(code: 815, channel: 0, key: 0)
+	return gcx_fault(code: 0, channel: 0, key: 0)

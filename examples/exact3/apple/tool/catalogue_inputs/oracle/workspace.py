@@ -12,12 +12,20 @@ def prepare():
     if copy.exists():
         if not (work/"owned-copy").exists():
             raise RuntimeError("unexpected directory at scratch destination")
+        # Cargo fingerprints track the disposable tree. Keep only its
+        # compiled dependency cache, never source or test observations.
+        debug=copy/"target/debug"
+        if debug.is_dir() and not debug.is_symlink() and not (work/"warm-debug").exists():
+            debug.rename(work/"warm-debug")
         shutil.rmtree(copy)
     (work/"owned-copy").touch()
     if sys.platform=="darwin" and not (tree/".git").exists() and not (tree/"target").exists():
         subprocess.run(["cp","-cR",tree,copy],check=True)
     else:
         shutil.copytree(tree,copy,symlinks=True,ignore=lambda d,n: {".git","target"} if Path(d)==tree else set())
+    if (work/"warm-debug").is_dir():
+        (copy/"target").mkdir(exist_ok=True)
+        (work/"warm-debug").rename(copy/"target/debug")
     subprocess.run(["git","init","-q"],cwd=copy,check=True)
 if __name__=="__main__": prepare()
 
@@ -46,6 +54,10 @@ def test(package, name, filters=()):
     result=dict(command=" ".join(args),exit=status)
     if totals:
         result.update(zip(('passed','failed','ignored','measured','filtered'),map(int,totals[-1])))
+    result['failed_tests']=[]
+    if totals and result['failed']:
+        summary=output.rsplit('\nfailures:\n',1)[-1].split('\ntest result:',1)[0]
+        result['failed_tests']=sorted(line.strip() for line in summary.splitlines() if line.startswith('    '))
     if status or not totals:
         result['failure']=output[-2800:].replace(str(work),'$W')
     print(result,flush=True)
@@ -73,10 +85,18 @@ def restore_tool():
     # marker before replacing any of them.
     if not (work/'owned-copy').is_file() or copy.resolve()==tree:
         raise RuntimeError("disposable checkout only")
-    for name in ['catalogue_recipe_runner','catalogue_recipe','catalogue_inputs','archive_recipes']:
+    for name in ['catalogue','catalogue_recipe_runner','catalogue_recipe','catalogue_inputs','archive_recipes']:
         dest=src/(name+'.rs')
         shutil.copyfile(tree/dest.relative_to(copy),dest)
     shutil.copyfile(tree/'apple/tool/src/lib.rs',tool/'src/lib.rs')
     for p in [tool/'src/at_ci.rs',tool/'build.rs']:
         assert not (tree/p.relative_to(copy)).exists()
         if p.exists(): p.unlink()
+
+def complete(row):
+    return (row.get('passed',0)>0 and row['failed']==len(row['failed_tests'])
+            and row['exit']==(101 if row['failed'] else 0))
+
+def same_results(stock,linked):
+    return complete(stock) and complete(linked) and all(stock[k]==linked[k] for k in
+        ('failed_tests','passed','ignored','failed','filtered','measured','command'))

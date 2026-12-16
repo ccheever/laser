@@ -1,0 +1,46 @@
+// Lossless door state followed by the published byte count. A short loan
+// may dirty the spare suffix. No header or visible record changes on retry.
+@export_abi
+pub fn nt_enqueue(edit state: Slice[u64], wake: bool, id, label: Slice[u8], flag, has_url: bool, url, data: Slice[u8], edit dst: Slice[u8]) -> i64:
+  facets fuel
+  requires state.len>=3
+  var trial: FixedArray[u64, 2]=fixed_new()
+  trial[0]=state[0]
+  trial[1]=state[1]
+  let rank=nt_batch(edit state: trial.as_mut_slice(), op: 31)
+  var end=state[2]
+  if rank!=0:
+    if end>as_u64(dst.len): return -1
+    let mark=as_u32(end)
+    var p=nt_begin(mark)
+    if p>dst.len: return -1
+    if wake:
+      // Silent push. Store optional-string presence separately from length.
+      if dst.len-p<2: return -1
+      dst[p]=0
+      dst[p+1]=0
+      if flag: dst[p]=1
+      if has_url: dst[p+1]=1
+      p=nt_put(edit dst:, p: p+2, value: id)
+      if flag: p=nt_put(edit dst:, p:, value: label)
+      if has_url: p=nt_put(edit dst:, p:, value: url)
+    else:
+      let n=nt_action(id:, action: label, foreground: flag, has_url:, url:, data:, edit dst: dst.tail_mut(p))
+      if n<0: return n
+      p=p+as_u32(n)
+    let written=nt_end(edit dst:, mark:, p:)
+    if written==NT_FULL: return -1
+    end=as_u64(written)
+  state[0]=trial[0]
+  state[1]=trial[1]
+  state[2]=end
+  return as_i64(rank)
+
+@export_abi
+pub fn nt_take(edit state: Slice[u64]) -> u64:
+  facets fuel
+  requires state.len>=3
+  if nt_batch(edit state:, op: 34)==0: return 0
+  let end=state[2]
+  state[2]=0
+  return end

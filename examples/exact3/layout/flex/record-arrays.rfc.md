@@ -66,3 +66,14 @@ fn trial(index: u32) -> i32:
 	rows[index]=FxTarget(through: 0, sign: 1, base: 1, low: 0, high: 1, grow: 0, shrink: 0, size: 1, frozen: 0)
 	return rows[index].size
 ```
+
+## Compiler 3214567e follow-up
+
+[observed] The [sibling test](shared/test_targets.lsrk) now
+imports the original FxTarget and lends two local rows directly
+to the published edit and read operations. It passed on native
+optimized, sanitizer and Pilot arms. The same caller builds on
+wasm32. This resolves the imported array case within the current
+limit. The full 128-row replay still exceeds the local byte budget.
+The production table must also persist across offers, so it uses
+a borrowed span. No larger local limit is requested for this port.

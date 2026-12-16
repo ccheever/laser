@@ -1,0 +1,37 @@
+from "types.lsrk" import XtcPlace, XtcStamp
+
+pub fn xtc_place_make(path: u32, ancestors: u32, identity: u32, held: u32) -> XtcPlace:
+	requires path>=1
+	return XtcPlace(path:,ancestors:,identity:,held:)
+
+pub record XtcParent:
+	kind: u32
+	slot: u32
+
+pub fn xtc_parent_make(kind: u32, slot: u32) -> XtcParent:
+	requires kind<=1
+	return XtcParent(kind:,slot:)
+
+pub fn xtc_stamp_make(name: u32, identity: u32, size: u64, modified: i64, changed: i64, mode: u32) -> XtcStamp:
+	requires name>=1 and identity>=1
+	return XtcStamp(name:,identity:,size:,modified:,changed:,mode:)
+
+pub record XtcStampNanos:
+	modified_ns: i64
+	changed_ns: i64
+
+pub fn xtc_stamp_nanos_make(modified_ns: i64, changed_ns: i64) -> XtcStampNanos:
+	return XtcStampNanos(modified_ns:,changed_ns:)
+
+// Slot zero is CWD. A malformed held parent must never become CWD.
+pub fn xtc_parent_held(row: XtcParent) -> u32:
+	if row.kind==0 and row.slot==0: return 0
+	if row.kind==1 and row.slot!=0: return row.slot
+	return 0xffffffff
+
+pub fn xtc_place_confirm(row: XtcPlace,through_handle: bool,found: bool,expected_dev,expected_ino,dev,ino: u64) -> bool:
+	if row.identity==0: return not through_handle
+	return found and expected_dev==dev and expected_ino==ino
+
+pub fn xtc_stamp_equal(a,b: XtcStamp,x,y: XtcStampNanos) -> bool:
+	return a.identity==b.identity and a.mode==b.mode and a.size==b.size and a.modified==b.modified and a.changed==b.changed and x.modified_ns==y.modified_ns and x.changed_ns==y.changed_ns

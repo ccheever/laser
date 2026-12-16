@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from laser_test import report as test_report
 import platform
 import shutil
 import subprocess
@@ -38,7 +39,7 @@ for item in [dict(module="text", seam="OwnedText")] + catalog:
     tests = shared if key == "text" else shared / "tests"
     parts.append((tests / (key + "_test.lsrk")).read_text())
     entry.write_text(combine(parts))
-    result = json.loads(subprocess.check_output([laser, "test", entry, "--json"]))
+    result = test_report(subprocess.check_output([laser, "test", entry, "--json"]), entry)
     assert result["ok"] and not result["fuel_exhausted"]
     assert set(result["arms"]) == {"pilot", "native-o3", "native-asan-ubsan"}
     subprocess.run([laser, "build", entry, "--release", "--lean", "--target=wasm32",

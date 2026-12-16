@@ -6,24 +6,24 @@ game/scene/src/bundle.rs,117,src,partial,2,bundle.lsrk,"K validates all structur
 game/scene/src/keys.rs,220,src,partial,2,keys.lsrk,"K owns both AVL directories, remove-before-insert, counters and lookup. Rust supplies mark and query streams, revision and backing buffers."
 game/scene/src/lib.rs,351,src,partial,2,lib.lsrk bundle.lsrk,"K owns the reader length gate, binary search and byte assembly. Rust owns resources, publication, Data field decoding and callback invocation."
 game/scene/src/refusal.rs,36,src,partial,2,refusal.lsrk sentences.lsrk,"18 delivery signatures, wire output and development sentences. Rust allocates typed Fragments and raises errors."
-game/scene/src/resolve.rs,787,src,partial,2,resolve.lsrk,"Header, order, node rows and table permutation. Rust owns schema resolution, typed probes and evolution."
+game/scene/src/resolve.rs,787,src,partial,2,resolve.lsrk layout_rows.lsrk layout.lsrk,"K validates nodes, plans every row and orders its hole paths plus header, id and permutation checks. Rust invokes registered shape readers and migration callbacks."
 game/scene/src/spawn.rs,293,src,partial,2,spawn.lsrk keys.lsrk,"Path grammar, key conflict order and node ordinals. Rust owns staging, parameter encoding, parent links and commit."
 game/scene/src/tables.rs,172,src,partial,2,tables.lsrk,"K parses sidecar labels, checks digest and admission, computes distance and selects the nearest candidate. Rust encodes the sidecar, retains strings, hashes the bundle and decodes typed rows."
 game/scene/tests/bundle.rs,62,test,replayed,2,bundle.lsrk,Field and byte equality plus seeded rate change and every truncated or corrupt input.
-game/scene/tests/common/mod.rs,258,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/content_ceiling.rs,59,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/convert.rs,332,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/cost.rs,244,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/current.rs,55,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/holes.rs,319,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/hostile.rs,336,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/lantern.rs,65,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/lifecycle.rs,109,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/look_boundary.rs,455,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/probe/mod.rs,192,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/resolve.rs,398,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/spawn.rs,321,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/spawn_cost.rs,296,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/spawn_measure.rs,98,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/suite.rs,46,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
-game/scene/tests/tables.rs,117,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
+game/scene/tests/common/mod.rs,258,test,untouched,0,,Incomplete replay. Baking with caller-supplied game types and computing the reference digest.
+game/scene/tests/content_ceiling.rs,59,test,untouched,0,,Incomplete replay. Inserting the resource into Sim and starting the game at the size ceiling. The bytes already run through native and Wasm K.
+game/scene/tests/convert.rs,332,test,untouched,0,,Incomplete replay. The game-defined reader and shape used in conversion tests.
+game/scene/tests/cost.rs,244,test,untouched,0,,Incomplete replay. Observing registered-column counters across resolution and decoding.
+game/scene/tests/current.rs,55,test,untouched,0,,Incomplete replay. Evolving a concrete authored type and retaining the rebake error.
+game/scene/tests/holes.rs,319,test,untouched,0,,Incomplete replay. Assembly against typed parameter fields and their lengths.
+game/scene/tests/hostile.rs,336,test,untouched,0,,Incomplete replay. Testing a hostile carried shape with a registered reader.
+game/scene/tests/lantern.rs,65,test,untouched,0,,"Incomplete replay. Spawning the fixture in a World, including its canonical hash and refused key."
+game/scene/tests/lifecycle.rs,109,test,untouched,0,,Incomplete replay. Retaining and restoring a shared resource by digest across saves.
+game/scene/tests/look_boundary.rs,455,test,untouched,0,,Incomplete replay. Launching the compiler for visibility and trait-bound probes.
+game/scene/tests/probe/mod.rs,192,test,untouched,0,,Incomplete replay. The registered fixture game and its setup and tick callbacks.
+game/scene/tests/resolve.rs,398,test,untouched,0,,Incomplete replay. Migrating saved fields under the game-specific added-field policy.
+game/scene/tests/spawn.rs,321,test,untouched,0,,Incomplete replay. Atomic insertion and inspection of the rich prefab in a game World.
+game/scene/tests/spawn_cost.rs,296,test,untouched,0,,Incomplete replay. Counting marks and column edits from staged transactions.
+game/scene/tests/spawn_measure.rs,98,test,untouched,0,,Incomplete replay. Timing the complete game spawn using host clocks.
+game/scene/tests/suite.rs,46,test,untouched,0,,Incomplete replay. The registration subprocess requires the pinned Bun runtime.
+game/scene/tests/tables.rs,117,test,untouched,0,,Incomplete replay. Counting decodes by the registered TableRow reader across a lookup.

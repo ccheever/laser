@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+list.lsrk	17	1	subject or subject_reads or change==3	false	refused	13	if subject or subject_reads or change==3:
+list.lsrk	30	1	i<prefix	false	refused	7	if i<prefix: return 0x200000000|as_u64(prefix-1-i)
+list.lsrk	34	1	<	<=	refused	18	if i<suffix: return 0x400000000|as_u64(i)
+list.lsrk	41	1	==	!=	refused	8	if start==0 and dest==0 and count==old and fresh>old: return 1
+list.lsrk	43	1	start==0 and dest==0 and count==fresh and fresh<old and old-fresh<=suffix	true	refused	23	if start==0 and dest==0 and count==fresh and fresh<old and old-fresh<=suffix: return 3
+list.lsrk	43	1	==	!=	refused	14	if start==0 and dest==0 and count==fresh and fresh<old and old-fresh<=suffix: return 3

@@ -9,6 +9,7 @@ import sys
 import check
 import snapshots
 check.evidence["base"] = snapshots.verify()
+check.evidence["providers"] = snapshots.providers()
 
 here = Path.cwd()
 sys.path.insert(0,str(here.parent/'oracle'))

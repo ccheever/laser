@@ -1,0 +1,234 @@
+from "types.lsrk" import CeSpan, CeSsrCollection, CeSsrCollectionRow, CeDevStyleSnapshot
+from "../shared/frames.lsrk" import CeDevFrame, CeFrameBinding, ce_frame_push, ce_frame_get, ce_frame_put, ce_frame_lookup, ce_frame_export
+from "../shared/views.lsrk" import CeMountedView, CeViewToken, CeCollectionLink, CeActiveRegion, ce_view_new, ce_view_tuple, ce_view_get, ce_token_find, ce_token_put, ce_collection_begin, ce_collection_add, ce_collection_next, ce_region_insert, ce_region_lower, ce_snapshot_note
+from "../shared/projection_store.lsrk" import CeDevBuilder, CeSnapshotOwner, CeSnapshotPair, ce_builder_new, ce_snapshot_pair, ce_snapshot_view, ce_snapshot_node, ce_builder_publish
+from "snapshot.lsrk" import ce_snapshot_scope_read, ce_dev_style_snapshot_view_site_path
+
+// One session slot per candidate. Each single-instance table or external
+// loan has handle 1 in its own namespace. Zero denotes absence.
+owner CeProjection:
+	builders: Arena[CeDevBuilder]=arena_new(0)
+	snapshots: Arena[CeSnapshotOwner]=arena_new(0)
+	ops: Arena[u32]=arena_new(0)
+	frames: Arena[CeDevFrame]=arena_new(0)
+	bindings: Arena[CeFrameBinding]=arena_new(0)
+	views: Arena[CeMountedView]=arena_new(0)
+	tokens: Arena[CeViewToken]=arena_new(0)
+	names: Arena[u32]=arena_new(0)
+	rows: Arena[CeCollectionLink]=arena_new(0)
+	regions: Arena[CeActiveRegion]=arena_new(0)
+	journal: Arena[u32]=arena_new(0)
+	pairs: Arena[CeSnapshotPair]=arena_new(0)
+
+	fn begin() -> bool:
+		if builders.len!=0: return false
+		let b=ce_builder_new(plan:1,index:1,eval:1,ops:1,views:1,frames:1,tokens:1,collections:1,regions:1,journal:1,keyframes:1)
+		return builders.push(b)
+
+	fn push_frame(prev, tag, region, position, value, key_text, key_value, definition, caller: u32) -> u32:
+		if builders.len==0 or snapshots.len!=0: return 0
+		let item=CeDevFrame(tag:,prev:,region:,position:,value:,key_text:,key_value:,def_id:definition,slot:0,caller:,bindings:0)
+		return ce_frame_push(edit frames:,item:)
+
+	fn bind(leaf, kind, key, payload: u32) -> bool:
+		if snapshots.len!=0 or leaf==0 or leaf>frames.len: return false
+		var old: u32=0
+		return ce_frame_put(edit frames:,edit bindings:,leaf:,kind:,key:,payload:,edit old:)
+
+	fn lookup(leaf, kind, key: u32) -> u32:
+		facets fuel
+		if leaf>frames.len or kind<4 or kind>6: return 0
+		return ce_frame_lookup(edit frames:,edit bindings:,leaf:,kind:,key:)
+
+	fn frame_count() -> u32:
+		return frames.len
+
+	fn binding_count() -> u32:
+		return bindings.len
+
+	fn read_scope(leaf, query, key: u32, rooted: bool, edit links: Slice[u32], edit payloads: Slice[u32], edit entries: Slice[u32]) -> i64:
+		facets fuel
+		if not ce_frame_export(edit frames:,edit bindings:,edit links:,edit payloads:,edit pairs:entries): return -2
+		return ce_snapshot_scope_read(frames:links,payloads:,bindings:entries,leaf:,query:,key:,rooted:)
+
+	// Pack just this branch in root-first order. The path reader elides
+	// component frames. Live matching uses text and inspection uses Value.
+	fn branch_depth(leaf: u32) -> u32:
+		facets fuel
+		if leaf>frames.len: return 0
+		var depth: u32=0
+		var id=leaf
+		while id!=0:
+			let f=ce_frame_get(edit frames:,leaf:id)
+			id=f.prev
+			depth+=1
+		return depth
+
+	fn path(leaf: u32, rendered: bool, edit links: Slice[u32], edit keys: Slice[u32], edit steps: Slice[u32]) -> i64:
+		facets fuel
+		if leaf>frames.len or keys.len>links.len/7: return -2
+		var id=leaf
+		var left=keys.len
+		while id!=0:
+			if left==0: return -2
+			left-=1
+			let f=ce_frame_get(edit frames:,leaf:id)
+			id=f.prev
+			let p=left*7
+			links[p]=f.tag
+			links[p+1]=left
+			links[p+2]=f.region
+			links[p+3]=f.position
+			keys[left]=f.key_value
+			if rendered: keys[left]=f.key_text
+		if left!=0: return -2
+		return ce_dev_style_snapshot_view_site_path(frames:links,keys:,leaf:keys.len,edit path:steps)
+
+	fn mount(node, leaf, tuple: u32) -> u32:
+		if builders.len==0 or snapshots.len!=0 or leaf>frames.len: return 0
+		return ce_view_new(edit views:,node:,leaf:,tuple:)
+
+	fn set_tuple(id, tuple: u32) -> bool:
+		if id==0 or id>views.len or snapshots.len!=0: return false
+		let old=ce_view_tuple(edit views:,id:,tuple:)
+		return true
+
+	fn view_count() -> u32:
+		return views.len
+
+	fn view(id: u32, edit dst: Slice[u32]) -> bool:
+		if id==0 or id>views.len or dst.len<7: return false
+		let v=ce_view_get(edit views:,id:)
+		let c: CeSsrCollection=v.collection
+		dst[0]=v.node
+		dst[1]=v.leaf
+		dst[2]=v.tuple
+		dst[3]=v.tokens
+		dst[4]=as_u32(v.list)
+		dst[5]=c.count
+		dst[6]=c.rows
+		return true
+
+	fn put_token(id, style, text: u32, labels: Slice[u32]) -> bool:
+		facets fuel
+		if id==0 or id>views.len or snapshots.len!=0: return false
+		let span=CeSpan(first:names.len,count:labels.len)
+		for i in 0..<labels.len:
+			if not names.push(labels[i]): return false
+		return ce_token_put(edit views:,edit tokens:,id:,style:,names:span,text:)
+
+	fn find_token(id, style: u32) -> u32:
+		facets fuel
+		if id==0 or id>views.len: return 0
+		let v=ce_view_get(edit views:,id:)
+		return ce_token_find(view:v,edit tokens:,style:)
+
+	fn token(link: u32, edit dst: Slice[u32]) -> bool:
+		if link==0 or link>tokens.len or dst.len<5: return false
+		let t=tokens.at(link-1)
+		dst[0]=t.style
+		dst[1]=t.names.first
+		dst[2]=t.names.count
+		dst[3]=t.text
+		dst[4]=t.next
+		return true
+
+	fn label(index: u32) -> u32:
+		if index>=names.len: return 0
+		return names.at(index)
+
+	fn list_begin(id, count: u32) -> bool:
+		if id==0 or id>views.len or snapshots.len!=0: return false
+		return ce_collection_begin(edit views:,id:,count:)
+
+	fn list_add(id, index, root: u32) -> bool:
+		if id==0 or id>views.len or snapshots.len!=0: return false
+		let row=CeSsrCollectionRow(index:,root:)
+		return ce_collection_add(edit views:,edit links:rows,id:,row:)
+
+	fn list_next(link: u32, edit dst: Slice[u32]) -> bool:
+		if link==0 or link>rows.len or dst.len<3: return false
+		let entry=ce_collection_next(edit links:rows,id:link)
+		dst[0]=entry.row.index
+		dst[1]=entry.row.root
+		dst[2]=entry.next
+		return true
+
+	fn activate(region: u32, arm: u64, present, caller: u32) -> u32:
+		facets fuel
+		if snapshots.len!=0 or present>1: return 0
+		let key=CeActiveRegion(region:,arm:,present:,caller:)
+		return ce_region_insert(edit regions:,key:)
+
+	fn region_count() -> u32:
+		return regions.len
+
+	fn region_at(index: u32, edit dst: Slice[u64]) -> bool:
+		facets fuel
+		let zero=CeActiveRegion(region:0,arm:0,present:0,caller:0)
+		let first=ce_region_lower(edit regions:,key:zero)
+		if index>=regions.len-first or dst.len<4: return false
+		let r=regions.at(first+index)
+		dst[0]=as_u64(r.region)
+		dst[1]=r.arm
+		dst[2]=as_u64(r.present)
+		dst[3]=as_u64(r.caller)
+		return true
+
+	fn note(text: u32) -> bool:
+		if snapshots.len!=0 or text==0: return false
+		return ce_snapshot_note(edit journal:,text:)
+
+	fn note_count() -> u32:
+		return journal.len
+
+	fn message_at(index: u32) -> u32:
+		if index>=journal.len: return 0
+		return journal.at(index)
+
+	fn pair(node, view: u32) -> bool:
+		if view==0 or view>views.len or snapshots.len!=0: return false
+		return ce_snapshot_pair(edit pairs:,node:,view:)
+
+	fn publish(identity, applied: bool) -> bool:
+		facets fuel
+		if builders.len==0 or snapshots.len!=0: return false
+		if identity:
+			if pairs.len!=0: return false
+			for i in 0..<views.len:
+				if not ce_snapshot_pair(edit pairs:,node:i+1,view:i+1): return false
+		var b=builders.at(0)
+		let result=ce_builder_publish(edit builder:b,edit snapshots:,edit ops:,tree:1,roots:1,pairs:1,reads:1,applied:)
+		if result==0: return false
+		builders[0]=b
+		return true
+
+	fn dark() -> bool:
+		if snapshots.len==0: return false
+		let s=snapshots.at(0)
+		let image: CeDevStyleSnapshot=s.image
+		return image.tree!=0 and s.dark!=0
+
+	fn resolve(node: u32) -> u32:
+		facets fuel
+		if snapshots.len==0: return 0
+		return ce_snapshot_view(edit pairs:,node:)
+
+	fn reverse(view: u32, strict: bool) -> i64:
+		facets fuel
+		if snapshots.len==0: return -1
+		let node=ce_snapshot_node(edit pairs:,view:)
+		if strict:
+			if view==0 or ce_snapshot_view(edit pairs:,node:)!=view: return -1
+		return as_i64(node)
+
+	fn pair_count() -> u32:
+		return pairs.len
+
+	fn pair_at(index: u32, edit dst: Slice[u32]) -> bool:
+		if index>=pairs.len or dst.len<2: return false
+		let p=pairs.at(index)
+		let v=ce_view_get(edit views:,id:p.view)
+		dst[0]=p.node
+		dst[1]=v.node
+		return true

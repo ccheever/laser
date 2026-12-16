@@ -58,7 +58,7 @@ pub fn emit() {
         );
     }
     println!("\treturn true");
-    let store = backend.oauth_store().unwrap();
+    let store = backend.file_oauth_store().unwrap();
     let lease = store.lease().unwrap();
     let oauth = dir.join(".oauth~");
     start("publication");
@@ -164,7 +164,7 @@ pub fn emit() {
     let moved = temp.path().join("moved");
     fs::rename(&dir, &moved).unwrap();
     let new = LoggedFileBackend::new(&moved, Default::default())
-        .oauth_store()
+        .file_oauth_store()
         .unwrap();
     new.lease().unwrap();
     assert_ne!(original, inode(&moved.join(".oauth~/.lease~")));
@@ -241,7 +241,7 @@ pub fn emit() {
     for mode in [0o700, 0o770, 0o1700, 0o1300, 0o705] {
         let parent = temp.path().join(format!("mode{mode}"));
         let s = LoggedFileBackend::new(&parent, Default::default())
-            .oauth_store()
+            .file_oauth_store()
             .unwrap();
         s.lease()
             .unwrap()

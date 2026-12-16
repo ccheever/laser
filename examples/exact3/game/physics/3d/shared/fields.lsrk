@@ -1,0 +1,79 @@
+// An optional index entry for each mesh in Shapes3D. The provider
+// owns the sealed geometry and the concrete index identified by slot.
+pub record P3GridSlot:
+	slot: u32
+	clusters: u32
+
+pub record P3Fields:
+	ready: bool
+	digest: u64
+	indexed: bool
+	cold: bool
+	low: u64
+	high: u64
+
+pub fn p3_fields() -> P3Fields:
+	return P3Fields(ready: false, digest: 0, indexed: false, cold: false, low: 0, high: 0)
+
+pub fn p3_grid_read(edit grids: Arena[P3GridSlot], slot, clusters: u32) -> bool:
+	return grids.push(P3GridSlot(slot:, clusters:))
+
+pub fn p3_fields_begin(edit state: P3Fields, digest: u64) -> bool:
+	state.cold=false
+	return not state.ready or state.digest!=digest
+
+// Build in a separate directory. Never expose a partial rebuild.
+pub fn p3_fields_publish(edit state: P3Fields, digest: u64, grids: Arena[P3GridSlot], meshes: u32) -> bool:
+	facets fuel
+	if grids.len!=meshes: return false
+	var indexed=false
+	for i in 0..<grids.len:
+		if grids.at(i).slot!=0xffffffff: indexed=true
+	state.ready=true
+	state.digest=digest
+	state.indexed=indexed
+	state.cold=false
+	return true
+
+pub fn p3_grid_slot(grids: Arena[P3GridSlot], kind, ordinal: u32) -> u32:
+	if kind!=2 or ordinal>=grids.len: return 0xffffffff
+	return grids.at(ordinal).slot
+
+pub fn p3_fields_pair(edit state: P3Fields, low, high: u64) -> bool:
+	requires state.ready
+	if state.cold and state.low==low and state.high==high: return false
+	state.cold=true
+	state.low=low
+	state.high=high
+	return true
+
+fn p3_cluster_select(slot, count: u32, id: u64, intersects: bool) -> bool:
+	return slot!=0xffffffff and id<as_u64(count) and intersects
+
+fn p3_cluster_apply(grid: P3GridSlot, id: u64, intersects: bool, visit: fn(slot: u32, count: u32, id: u64, intersects: bool) -> bool) -> bool:
+	return visit(slot: grid.slot, count: grid.clusters, id:, intersects:)
+
+pub fn p3_cluster_visit(edit ids: Arena[u32], grid: P3GridSlot, id: u64, intersects: bool) -> u32:
+	if not p3_cluster_apply(grid:, id:, intersects:, visit: p3_cluster_select): return 0
+	if not ids.push(as_u32(id)): return 2
+	return 1
+
+// Each source triangle has seven names from the rigid provider.
+// Keep the exposure flag even though feature() reads only ordinal.
+pub record P3FeatureName:
+	ordinal: u32
+	exposed: bool
+
+pub fn p3_names_append(edit names: Arena[P3FeatureName], ordinals: Slice[u32], exposed: u32) -> bool:
+	facets fuel
+	requires exposed<128
+	if ordinals.len!=7: return false
+	for i in 0..<7:
+		if not names.push(P3FeatureName(ordinal: ordinals[i], exposed: (exposed&(1<<i))!=0)):
+			for j in 0..<i: names.pop()
+			return false
+	return true
+
+pub fn p3_feature_name(names: Arena[P3FeatureName], raw: u32) -> u32:
+	requires raw<names.len
+	return names.at(raw).ordinal

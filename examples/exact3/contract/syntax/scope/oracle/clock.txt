@@ -1,0 +1,17 @@
+P false true false 1
+P false true true 0
+P false true false 1
+P true true false 2
+P true true false 2
+--p true false false 0
+P true true true 0
+auto true true false 0
+unset true true false 0
+NONE true true false 0
+Inherit true true false 0
+initial true true false 0
+revert true true false 0
+REVERT-layer true true false 0
+Auto2 true true false 2
+P true true false 2
+LongClockNameX true true false 2

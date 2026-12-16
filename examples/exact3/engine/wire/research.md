@@ -1,6 +1,31 @@
 # Wire port study
 
-## Audit revision
+## Build ownership on 3214567e
+
+The old parser could mistake a bracket inside a string for an array
+delimiter. The shared TOML tree lets all three emitters use the same
+typed integer conversions, key order and decoded names. The variant
+index uses a heap sort with ordinal tie breaking. Rereading the
+original key text would lose escaped characters and duplicate values.
+
+The native comparison embeds the complete unmodified build.rs in a
+module. In-memory files intercept only the table read and two writes.
+Cargo rerun output is checked in a macro. The harness uses unwind for
+this binary to observe panics as rejections. The ordinary file-based
+reference still supplies the committed vectors. Neither output is used
+to build the K implementation. The one-million-input generator includes
+invalid UTF-8, controls, arrays, dotted and inline tables, a 65536-byte
+name, a deep value, empty fields and a 5000-element ignored array.
+The original build script panics on bad input. K returns zero to its
+caller and leaves any temporary bytes unpublished. Diagnostic text of
+private build-time panics is outside the file interface.
+
+The integration harness runs a control test on the pinned crate and
+on the adapter. It injects a failing return at one binding at a time in
+scratch and requires the same test to fail at each binding. The emitter
+has separate bypass mutations. See evidence.json for executed counts.
+
+## Earlier audit revision
 
 See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) and evidence.json for
 current ownership, counts, toolchains and limits. Earlier results

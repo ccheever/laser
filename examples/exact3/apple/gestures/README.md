@@ -45,12 +45,11 @@ The five header words are two owner-local slots and three published
 counts. Slot 1 names the engine and slot 2 the runtime of the containing
 session. Indices into payload vectors are private to that session. K
 reserves both queue sizes before either is published. A transfer word
-selects an old item or an event in the new batch. All six synchronous
+selects an old item or an event in the new batch. All seven synchronous
 callback kinds use the same per-session cursor. The request identifies the
 operation, generation, ticket and loan. Native callbacks cannot suspend.
 
-The generated native session holds one AppleGestureStore. Its five
-K arenas retain haptic nodes and kinds, commit nodes, packed payload
+The generated native session holds one AppleGestureStore. Five K arenas retain haptic nodes and kinds, commit nodes, packed payload
 rows and variable-length bytes. Detach compacts those bytes in place.
 The store uses u32 counts. The generated native owner methods reject
 single slice arguments longer than i32::MAX. K packs nine commit
@@ -60,6 +59,20 @@ on entry and drain. K validates each text range before publication.
 The motion cursor matches operation, session, generation and ticket.
 An idle style observation compares every component of the motion value,
 including its colour space.
+
+The shared K helpers come from the lead’s hooks, queues and reorder
+modules. The portable join imports them as siblings, including queues
+under the name gesture_loans.lsrk. The native owner driver accepts only
+declarations in siblings. Its build therefore joins the published bodies
+in scratch after the import from types.lsrk. The guest tests and the
+native build use the same definitions.
+
+The owner also stores the latest event IDs, visited rows and UTF-8
+bytes. An event ID indexes the provider’s typed batch. The high tag
+bit marks a loan so haptic and commit tags do not enqueue twice.
+The shared hook begins each visit and haptic transfer. Finish consumes
+only matching completions. Projection of a descriptor uses a caller
+buffer, then the owner clears both visitor arenas.
 
 This is a partial port. The Rust adapter stores the typed engine, runtime
 and last event batch. It lends scratch space for column projections,
@@ -79,11 +92,12 @@ use the same toolchain for the isolated cases and Cargo workspace.
 * `./check.sh build` verifies and builds the two native K archives without
   reading Rust sources. APPLE_LIBRARIES optionally receives both paths.
 * `./check.sh record` regenerates the reference vectors. Review any diff.
-* `./check.sh` checks those answers, tests native and Wasm, seeds twelve
+* `./check.sh` checks those answers, tests native and Wasm, seeds twenty-four
   faults in each local implementation file, compares the adapted native
   executable and runs the focused and full Cargo suites. It checks all
-  23 C entry points with injected skips and compares one million generated
-  registration inputs and text splits. See evidence.json
+  23 C entry points with injected skips and verifies the scroll mask and
+  drop limit by changing K answers after successful calls. It compares a
+  million generated registration inputs and text splits. See evidence.json
   and suite.log in the pin-specific build directory. When the image suite
   fails, the check also runs the Cargo gesture consumer by itself, the
   full session and inputs suites, and the two Swift source checks on
@@ -96,12 +110,23 @@ use the same toolchain for the isolated cases and Cargo workspace.
 On clean build output the mutation sweep runs in full. A local matching
 sweep survives compiler updates. The check compares SHA-256 hashes of
 the K file, shared inputs, vectors, replay tests and TSV, and reports the
-original pin, seed and sample count. To force a file after a group build,
+original pin, seed and sample count. Each seeded copy runs all common
+tests and vectors, plus the section of oracle/boundary.lsrk for its
+implementation. The normal replay includes every section. This keeps
+new queue cases from invalidating an unchanged bridge sample.
+
+To force a file after a group build,
 set TMPDIR to the pin-specific output directory and run
 `python3 -B oracle/mutations.py store` (or another local file stem).
 
-The oracle directory is scaffolding. The adapter has 1,141 Rust lines.
-The rest has 484 Rust lines, 746 Python lines, 14 JavaScript lines and
-466 K test lines. The launcher has eight shell lines. There are 184
-recorded rows. The 656 local implementation lines exclude the unchanged
+The oracle directory is scaffolding. The adapter has 1,216 Rust lines.
+The rest has 560 Rust lines, 832 Python lines, 14 JavaScript lines and
+668 K test lines. The launcher has eight shell lines. There are 191
+recorded rows. The 747 local implementation lines exclude the unchanged
 vendor tree, the lead's shared types, the reproducer and generated bindings.
+
+
+Floating inputs are recorded as bits. A NaN result is compared by class
+where the trace can produce one. Signed zeros and finite output values
+retain their bit patterns. The clock fixture uses NaN as an input and
+compares the resulting finite clock bit for bit.

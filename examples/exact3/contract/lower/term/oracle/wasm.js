@@ -95,9 +95,9 @@ const lines = (files.length ? files : ["plans.txt"]).flatMap(f => fs.readFileSyn
 for (const line of lines) {
     const [name,mode,...fields] = line.split(" ");
     current = name;
-    const [plan,text,code,d,spans,w] = fields.map(hex => Buffer.from(hex,"hex"));
+    const [plan,text,code,d,spans,w,checked,compiled] = fields.map(hex => Buffer.from(hex,"hex"));
     cursor = first;
-    const b = slice(Buffer.alloc(2*w.length+1024), 1);
+    const b = slice(Buffer.alloc(2*w.length+(compiled?compiled.length:0)+1024), 1);
     const p = slice(plan,4), t = slice(text,1), c = slice(code,1), s = slice(spans,4);
     const cell = i => mem.getBigUint64(m+8+i*8,true);
     const u = i => Number(cell(i));
@@ -127,7 +127,8 @@ for (const line of lines) {
         }
     }
     assert.equal(off,d.length);
-    function rows(pos) {
+    function rows(pos, map=spans, w0=w) {
+        const w=w0, spans=map;
         assert.equal(u(55),w.readUInt32LE(pos),name);
         pos+=4;
         for(let at=u(53);at;at=u(at)){
@@ -153,9 +154,21 @@ for (const line of lines) {
     if (mapped) entry(api.laser_cl_termination_plan_warnings_mapped,b,p,t,c,s);
     else entry(api.laser_cl_termination_plan_warnings,b,p,t,c);
     let pos=rows(0);
+    // Clear the published list first, so an append that does no work
+    // cannot pass on the rows of the call before it.
+    const clear = () => { for (const i of [53,54,55]) mem.setBigUint64(m+8+i*8,0n,true); };
     if (mapped) {
+        clear();
         entry(api.laser_cl_termination_append_warnings,b,p,t,c,s,1);
         assert.equal(rows(0),pos);
+    }
+    // A compiled contract: the compiler's own termination warnings,
+    // mapped through the checked root's spans as well.
+    if (compiled) {
+        const cs = slice(checked,4);
+        clear();
+        entry(api.laser_cl_termination_append_warnings,b,p,t,c,cs,1);
+        assert.equal(rows(0,checked,compiled),compiled.length,name+" compiled warnings");
     }
     // The second list is Check::warnings, with render rows when mapped.
     check(p,t,c,Number(mode),0);

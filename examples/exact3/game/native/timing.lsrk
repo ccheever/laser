@@ -1,0 +1,29 @@
+from "vendor/base/order.lsrk" import base_sort64
+
+// f64::total_cmp in unsigned key space. No floating conversion of
+// the samples, including signalling NaNs and the two signed zeros.
+fn gn_float_order(bits: u64) -> u64:
+	if (bits&0x8000000000000000)!=0: return ~bits
+	return bits^0x8000000000000000
+
+fn gn_timing_rank(last: u32, p: f64) -> u32:
+	let position=u32_to_f64(last)*p
+	let lo=as_u32(f64_to_i64_sat(position))
+	if position-u32_to_f64(lo)>=0.5: return lo+1
+	return lo
+
+@export_abi
+pub fn gn_quantiles(samples: Slice[u64],edit keys: Slice[u64],edit ids: Slice[u32],edit dst: Slice[u64]) -> bool:
+	if keys.len!=samples.len or ids.len<samples.len or dst.len<5: return false
+	if samples.len==0:
+		for i in 0..<5: dst[i]=0x7ff8000000000000
+		return true
+	for i in 0..<samples.len: keys[i]=gn_float_order(samples[i])
+	if not base_sort64(keys:,edit p: ids): return false
+	let last=samples.len-1
+	dst[0]=samples[ids[gn_timing_rank(last:,p: 0.05)]]
+	dst[1]=samples[ids[gn_timing_rank(last:,p: 0.5)]]
+	dst[2]=samples[ids[gn_timing_rank(last:,p: 0.95)]]
+	dst[3]=samples[ids[gn_timing_rank(last:,p: 0.99)]]
+	dst[4]=samples[ids[last]]
+	return true

@@ -1,0 +1,62 @@
+from "shared.lsrk" import CliBakedSession
+from "bake_wire.lsrk" import cli_bake_catalog
+
+// Kind 9 revision. A single binary catalog replaces the four flag lists.
+// The evaluator and the session may borrow the same resource row.
+pub record CliCatalogSession:
+	plan: u32
+	tree: u32
+	frames: u32
+	roots: u32
+	sites: u32
+	journal: u32
+	resource_sources: u32
+	resources: u32
+	resource_args: u32
+	catalog: u32
+	bake_warnings: u32
+	viewport: u32
+	epoch_at_zero: u64
+	utc_offset: u64
+	root_font_size: u32
+	eval: u32
+
+pub fn cli_catalog_session(s: CliBakedSession, catalog: u32) -> CliCatalogSession:
+	return CliCatalogSession(plan: s.plan,tree: s.tree,frames: s.frames,roots: s.roots,sites: s.sites,journal: s.journal,resource_sources: s.resource_sources,resources: s.resources,resource_args: s.resource_args,catalog:,bake_warnings: s.bake_warnings,viewport: s.viewport,epoch_at_zero: s.epoch_at_zero,utc_offset: s.utc_offset,root_font_size: s.root_font_size,eval: s.eval)
+
+pub fn cli_catalog_find(rows: Arena[CliCatalogSession], plan, eval: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.plan==plan and row.eval==eval: return i
+	return 4294967295
+
+// The caller lends a fresh, unpublished row for scratch. Publish only
+// the returned prefix on success. A retry leaves the old catalog live.
+pub fn cli_catalog_publish(edit rows: Arena[CliCatalogSession], session: CliCatalogSession, input: Slice[u8], edit scratch: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	requires session.plan!=4294967295
+	requires session.eval!=4294967295
+	if input.len==0 or input[0]!=0 or session.catalog==4294967295: return -2
+	let index=cli_catalog_find(rows:,plan: session.plan,eval: session.eval)
+	if index!=4294967295 and rows.at(index).catalog==session.catalog: return -2
+	let size=cli_bake_catalog(s: input,edit d: scratch)
+	if size<4: return size
+	if index!=4294967295: rows[index]=session
+	else if not rows.push(session): return -1
+	return size
+
+// Borrow the published prefix, starting with the count word.
+pub fn cli_catalog_flags(data: Slice[u8], index: u32) -> u32:
+	facets fuel
+	if data.len<9 or index>=data.read_u32_le(0): return 4294967295
+	var at: u32=4
+	for i in 0..<index+1:
+		if data.len-at<5: return 4294967295
+		let mask=as_u32(data[at])
+		let len=data.read_u32_le(at+1)
+		at+=5
+		if mask>15 or len>data.len-at: return 4294967295
+		if i==index: return mask
+		at+=len
+	return 4294967295

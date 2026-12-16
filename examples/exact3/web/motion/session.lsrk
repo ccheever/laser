@@ -1,10 +1,10 @@
-// The session header holds node count, next serial, clock, stillness,
-// pan identity and tracker, last program ID and recognizer time.
-// Node rows are sorted by ID. Keep declarations even before adoption.
+// The session stores dense nodes, optional curve pages, programs and the
+// gesture arena. A binary radix tree orders the nodes by unsigned ID.
+// Word 80 is the tree root. 81 marks pending animation. 82 counts pages.
 const WM_HEADER: u32=128
-const WM_ROW: u32=2016
+const WM_ROW: u32=736
 const WM_PROGRAM: u32=288
-const WM_SLOT: u32=400
+const WM_SLOT: u32=144
 const WM_FIRST: u32=16
 
 fn wm_flag(x: bool) -> u64:
@@ -15,38 +15,149 @@ fn wm_f(s: Slice[u64], i: u32) -> f64:
 	return f64_from_bits(s[i])
 
 fn wm_program(s: Slice[u64],i: u32) -> u32:
-	return WM_HEADER+as_u32(s[0])*WM_ROW+i*WM_PROGRAM
-
-fn wm_find(s: Slice[u64], id: u64) -> u32:
-	var lo=0
-	var hi=as_u32(s[0])
-	while lo<hi:
-		let mid=(lo+hi)/2
-		if s[WM_HEADER+mid*WM_ROW]<id: lo=mid+1
-		else: hi=mid
-	return WM_HEADER+lo*WM_ROW
+	return WM_HEADER+as_u32(s[0]+s[82])*WM_ROW+i*WM_PROGRAM
 
 fn wm_slot(node,p: u32) -> u32:
 	return node+WM_FIRST+p*WM_SLOT
 
-fn wm_insert(edit s: Slice[u64], node: u32, id: u64) -> bool:
-	let end=wm_program(s:,i: as_u32(s[58]))+as_u32(s[77])
-	if s.len-end<WM_ROW: return false
-	var i=end
-	while i>node:
+// Each node has a leaf at offset 0. The first n-1 nodes also lend
+// four independent words at offset 4 to branches. Each branch splits
+// on the highest differing bit of its keys. Masks decrease on descent.
+// The fourth word in either kind of entry points to its incoming link.
+fn wm_leaf(s: Slice[u64],id: u64) -> u32:
+	var at=as_u32(s[80])
+	while (at&4)!=0:
+		if (id&s[at])==0: at=as_u32(s[at+1])
+		else: at=as_u32(s[at+2])
+	return at
+
+fn wm_find(s: Slice[u64], id: u64) -> u32:
+	if s[0]!=0:
+		var at=WM_HEADER
+		if s[0]>1: at=wm_leaf(s:,id:)
+		if s[at]==id: return at
+	return wm_program(s:,i: 0)
+
+fn wm_link(edit s: Slice[u64],link,child: u32) -> unit:
+	s[link]=as_u64(child)
+	s[child+3]=as_u64(link)
+
+fn wm_index_add(edit s: Slice[u64],node: u32,id: u64) -> unit:
+	if node==WM_HEADER:
+		wm_link(edit s:,link: 80,child: node)
+		return
+	let other=wm_leaf(s:,id:)
+	let diff=id^s[other]
+	let mask=as_u64(1)<<(as_u32(63)-clz64(diff))
+	var link=80
+	var at=as_u32(s[link])
+	while (at&4)!=0 and s[at]>mask:
+		link=at+1
+		if (id&s[at])!=0: link+=1
+		at=as_u32(s[link])
+	let branch=node-WM_ROW+4
+	s[branch]=mask
+	wm_link(edit s:,link:,child: branch)
+	var side=1
+	if (id&mask)!=0: side=2
+	wm_link(edit s:,link: branch+side,child: node)
+	wm_link(edit s:,link: branch+3-side,child: at)
+
+fn wm_next_node(s: Slice[u64],node: u32) -> u32:
+	var at=as_u32(s[80])
+	if node!=0:
+		var link=as_u32(s[node+3])
+		while link!=80 and (link&3)==2:
+			link=as_u32(s[link+1])
+		if link==80: return 0
+		at=as_u32(s[link+1])
+	while (at&4)!=0:
+		at=as_u32(s[at+1])
+	return at
+
+fn wm_index_drop(edit s: Slice[u64],node,last: u32) -> unit:
+	if last==WM_HEADER:
+		s[80]=0
+		return
+	let link=as_u32(s[node+3])
+	let branch=link-(link&3)
+	let sibling=as_u32(s[branch+3-(link&3)])
+	wm_link(edit s:,link: as_u32(s[branch+3]),child: sibling)
+	// Compact the branch pool independently of the payload move.
+	let tail=last-WM_ROW+4
+	if branch!=tail:
+		s[branch]=s[tail]
+		wm_link(edit s:,link: as_u32(s[tail+3]),child: branch)
+		wm_link(edit s:,link: branch+1,child: as_u32(s[tail+1]))
+		wm_link(edit s:,link: branch+2,child: as_u32(s[tail+2]))
+	if node!=last:
+		wm_link(edit s:,link: as_u32(s[last+3]),child: node)
+
+// Each optional page holds five separate lists of up to 65 stop
+// pairs. Its first word identifies the owning node's page link.
+fn wm_move_page(edit s: Slice[u64],src,dst: u32) -> unit:
+	for i in 0..<WM_ROW:
+		s[dst+i]=s[src+i]
+	s[as_u32(s[dst])]=as_u64(dst)
+
+fn wm_shift_programs(edit s: Slice[u64],words: u32) -> unit:
+	let first=wm_program(s:,i: 0)
+	var i=wm_program(s:,i: as_u32(s[58]))+as_u32(s[77])
+	while i>first:
 		i-=1
-		s[i+WM_ROW]=s[i]
+		s[i+words]=s[i]
+
+fn wm_stop_pages(edit s: Slice[u64],node: u32) -> unit:
+	if s[node+8]!=0: return
+	let dst=wm_program(s:,i: 0)
+	wm_shift_programs(edit s:,words: 2*WM_ROW)
+	for i in 0..<2:
+		let page=dst+i*WM_ROW
+		s[page]=as_u64(node+8+i)
+		s[node+8+i]=as_u64(page)
+	s[82]+=2
+
+fn wm_stops(s: Slice[u64],q,running: u32) -> u32:
+	let node=q-((q-WM_HEADER)%WM_ROW)
+	let prop=(q-node-WM_FIRST)/WM_SLOT
+	return as_u32(s[node+8+running])+1+prop*130
+
+fn wm_insert(edit s: Slice[u64], id: u64) -> u32:
+	let end=wm_program(s:,i: as_u32(s[58]))+as_u32(s[77])
+	if s.len-end<WM_ROW: return 0
+	let node=WM_HEADER+as_u32(s[0])*WM_ROW
+	wm_shift_programs(edit s:,words: WM_ROW)
+	if s[82]!=0:
+		wm_move_page(edit s:,src: node,dst: wm_program(s:,i: 0))
 	for j in 0..<WM_ROW:
 		s[node+j]=0
 	s[node]=id
+	wm_index_add(edit s:,node:,id:)
 	s[0]+=1
-	return true
+	return node
 
 fn wm_erase(edit s: Slice[u64], node: u32) -> bool:
+	let last=WM_HEADER+(as_u32(s[0])-1)*WM_ROW
+	let programs=wm_program(s:,i: 0)
+	wm_index_drop(edit s:,node:,last:)
+	if s[node+8]!=0:
+		for i in 0..<2:
+			let dst=as_u32(s[node+8+i])
+			s[82]-=1
+			let tail=wm_program(s:,i: 0)
+			if dst!=tail: wm_move_page(edit s:,src: tail,dst:)
+	if node!=last:
+		for i in 0..<WM_ROW:
+			if i<3 or i>=8: s[node+i]=s[last+i]
+		if s[node+8]!=0:
+			for i in 0..<2:
+				s[as_u32(s[node+8+i])]=as_u64(node+8+i)
 	s[0]-=1
-	let end=wm_program(s:,i: as_u32(s[58]))+as_u32(s[77])
-	for i in node..<end:
-		s[i]=s[i+WM_ROW]
+	let dst=wm_program(s:,i: 0)
+	if s[82]!=0: wm_move_page(edit s:,src: dst,dst: last)
+	let words=as_u32(s[58])*WM_PROGRAM+as_u32(s[77])
+	for i in 0..<words:
+		s[dst+i]=s[programs+i]
 	return true
 
 // Trackers keep their exact chronological sequence across the slice ABI.

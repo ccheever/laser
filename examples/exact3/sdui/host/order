@@ -8,3 +8,5 @@ runtime.lsrk
 remote_runtime.lsrk
 ffi.lsrk
 json.lsrk
+jni.lsrk
+storage.lsrk

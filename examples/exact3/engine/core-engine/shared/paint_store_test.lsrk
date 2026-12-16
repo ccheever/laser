@@ -1,0 +1,124 @@
+from "types.lsrk" import CeVectorNodeRow
+from "paint_store.lsrk" import CePaintMap, CePaintEntry, ce_paint_map, ce_paint_slot, ce_paint_store, ce_paint_erase, ce_paint_find, ce_paint_compare, ce_paint_clone, ce_paint_pack, ce_vector_site, ce_vector_resolve
+
+@export_abi
+fn test_ce_paint_storage() -> bool:
+	var rows: Arena[CePaintEntry]=arena_new(0)
+	var other: Arena[CePaintEntry]=arena_new(0)
+	var counters: Arena[u64]=arena_new(0)
+	if not counters.push(0) or not counters.push(10): return false
+	var map=ce_paint_map(written:1)
+	let key=ce_paint_slot(slot:3,generation:1)
+	if key!=4294967299 or ce_paint_slot(slot:4294967295,generation:4294967295)!=18446744073709551615: return false
+	if not ce_paint_store(edit map:,edit rows:,edit counters:,key:,value:9): return false
+	if not ce_paint_store(edit map:,edit rows:,edit counters:,key:3,value:0): return false
+	if map.count!=2 or ce_paint_find(map:,edit rows:,key:)!=2: return false
+	if not ce_paint_store(edit map:,edit rows:,edit counters:,key:4,value:7): return false
+	if not ce_paint_store(edit map:,edit rows:,edit counters:,key:,value:4294967295): return false
+	if counters.at(0)!=4 or map.count!=3 or rows.len!=3: return false
+	var decl: u32=7
+	if not ce_vector_site(map:,edit rows:,slot:3,generation:0,edit declaration:decl) or decl!=0: return false
+	if not ce_vector_site(map:,edit rows:,slot:3,generation:1,edit declaration:decl) or decl!=4294967295: return false
+	if ce_vector_site(map:,edit rows:,slot:2,generation:1,edit declaration:decl) or decl!=4294967295: return false
+	if ce_paint_find(map:,edit rows:,key:4294967300)!=0: return false
+	if not ce_paint_erase(edit map:,edit rows:,key:3) or ce_paint_erase(edit map:,edit rows:,key:3): return false
+	var copy=ce_paint_map(written:0)
+	if not ce_paint_clone(map:,edit rows:,edit counters:,edit target:other,edit owner:copy): return false
+	if copy.count!=2 or other.len!=2 or copy.written!=1 or counters.at(0)!=6: return false
+	if not ce_paint_store(edit map:copy,edit rows:other,edit counters:,key:4,value:4294967296): return false
+	if ce_vector_site(map:copy,edit rows:other,slot:4,generation:0,edit declaration:decl): return false
+	var words: FixedArray[u64,7]=fixed_new()
+	words[0]=91
+	if ce_paint_pack(map:,edit rows:,edit words:words.as_mut_slice().take_mut(0)): return false
+	if ce_paint_pack(map:,edit rows:,edit words:words.as_mut_slice().take_mut(4)) or words[0]!=91: return false
+	if not ce_paint_pack(map:,edit rows:,edit words:words.as_mut_slice().take_mut(5)): return false
+	if words[0]!=2 or words[1]!=4 or words[2]!=7 or words[3]!=key or words[4]!=4294967295: return false
+	if not ce_paint_store(edit map:,edit rows:,edit counters:,key:2,value:2) or rows.len!=3: return false
+	ce_paint_compare(edit counters:,id:0,children:1)
+	ce_paint_compare(edit counters:,id:2,children:4294967295)
+	return counters.at(0)==8 and counters.at(1)==8589934600
+
+@export_abi
+fn test_ce_paint_resolve() -> bool:
+	var vectors: Arena[CeVectorNodeRow]=arena_new(0)
+	var src: FixedArray[u32,12]=fixed_new()
+	src[0]=15
+	src[1]=7
+	src[3]=4
+	src[4]=13
+	src[5]=20
+	src[9]=3
+	src[10]=44
+	src[11]=33
+	if ce_vector_resolve(src:src.as_slice(),edit vectors:)!=0: return false
+	let row=vectors.at(0)
+	if row.node!=15 or row.site!=7 or row.current_kind!=1 or row.current_light!=13 or row.current_dark!=20: return false
+	if row.fill_kind!=1 or row.fill_light!=13 or row.fill_dark!=20 or row.stroke_kind!=1 or row.stroke_light!=44 or row.stroke_dark!=33: return false
+	src[3]=2
+	src[4]=99
+	if ce_vector_resolve(src:src.as_slice(),edit vectors:)!=1: return false
+	return ce_vector_resolve(src:src.as_slice().take(11),edit vectors:)==2 and vectors.len==1
+
+@export_abi
+fn ce_probe_paint_contract(op: u32) -> u32:
+	var rows: Arena[CePaintEntry]=arena_new(0)
+	var target: Arena[CePaintEntry]=arena_new(0)
+	var counters: Arena[u64]=arena_new(0)
+	var map=ce_paint_map(written:0)
+	var copy=map
+	map.count=1
+	if op==0: return ce_paint_find(map:,edit rows:,key:0)
+	if op==1 or op==2:
+		if op==2:
+			map.count=0
+			map.written=1
+		if ce_paint_store(edit map:,edit rows:,edit counters:,key:0,value:0): return 1
+		return 0
+	if op==3:
+		if ce_paint_erase(edit map:,edit rows:,key:0): return 1
+		return 0
+	if op<=6:
+		if op>4: map.count=0
+		if op==5: map.written=1
+		if op==6 and not target.push(CePaintEntry(key:0,value:0)): return 0
+		if ce_paint_clone(map:,edit rows:,edit counters:,edit target:,edit owner:copy): return 1
+		return 0
+	if op==7:
+		ce_paint_compare(edit counters:,id:1,children:1)
+		return 0
+	var words: FixedArray[u64,1]=fixed_new()
+	if ce_paint_pack(map:,edit rows:,edit words:words.as_mut_slice()): return 1
+	return 0
+
+@export_abi
+fn test_ce_paint_full_map() -> bool:
+	var rows: Arena[CePaintEntry]=arena_new(0)
+	var other: Arena[CePaintEntry]=arena_new(0)
+	var counters: Arena[u64]=arena_new(0)
+	if not counters.push(0): return false
+	var map=ce_paint_map(written:1)
+	var copy=ce_paint_map(written:0)
+	if not ce_paint_store(edit map:,edit rows:,edit counters:,key:3,value:9): return false
+	if not ce_paint_store(edit map:,edit rows:,edit counters:,key:3,value:12): return false
+	if rows.len!=1 or map.count!=1: return false
+	var words: FixedArray[u64,3]=fixed_new()
+	if not ce_paint_pack(map:,edit rows:,edit words:words.as_mut_slice()) or words[2]!=12: return false
+	if not ce_paint_clone(map:,edit rows:,edit counters:,edit target:other,edit owner:copy): return false
+	return copy.count==1 and other.len==1 and counters.at(0)==3
+
+@export_abi
+fn ce_probe_clone_limit() -> u32:
+	facets fuel
+	var rows: Arena[CePaintEntry]=arena_new(0)
+	var target: Arena[CePaintEntry]=arena_new(0)
+	var counters: Arena[u64]=arena_new(0)
+	if not counters.push(0): return 0
+	var map=ce_paint_map(written:1)
+	var copy=ce_paint_map(written:0)
+	for i in 0..<65536:
+		if not rows.push(CePaintEntry(key:as_u64(i),value:0)): break
+	if rows.len==0: return 0
+	map.count=rows.len
+	if ce_paint_clone(map:,edit rows:,edit counters:,edit target:,edit owner:copy): return 0
+	if copy.count!=0 or counters.at(0)!=0: return 0
+	return 1

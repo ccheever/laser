@@ -1,0 +1,11 @@
+// Test-only counterpart of tests/registration.rs::refusal. The Rust test
+// runner catches the callback unwind. InitialContent carries a Fragment
+// whose Display view is the stored development text.
+@export_abi
+pub fn gsc_registration(tag: u32, code: Slice[u8], count: u64, message: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if tag!=2: return false
+	if code.len!=5 or not code.eq_at(0,b"E0138"): return false
+	if count!=6: return false
+	if base_find(s: message, needle: b"identity", start: 0)<0: return false
+	return base_find(s: message, needle: b"list", start: 0)>=0

@@ -73,8 +73,7 @@ def probe(root,work):
     assert '1/1 passed' in log, log[-1200:]
     result['three_arm']=True
     result['edited']=len(rows)
-    # Compile the slice interfaces separately. A local fixed array of
-    # imported rows is still outside the fixed-array constructor subset.
+    # Use the same imported row and sibling copy for K-local and host storage.
     imports='from "types.lsrk" import '+', '.join(rows)+'\n'
     copies=imports
     tables=imports+'from "copies.lsrk" import '+', '.join('xtc_copy'+str(n) for n in range(len(rows)))+'\n'
@@ -82,7 +81,30 @@ def probe(root,work):
         signature=f'(src: Slice[{r}],edit dst: Slice[{r}]) -> bool:\n\tfacets no_gc, fuel\n'
         copies+=f'\npub fn xtc_copy{n}'+signature+'\tif src.len==0 or dst.len==0: return false\n\tdst[0]=src[0]\n\treturn true\n'
         tables+=f'\n@export_abi\npub fn xtc_table{n}'+signature+f'\treturn xtc_copy{n}(src:,edit dst:)\n'
+    # Read both rows once the mutable loan ends. Use a private
+    # local per type so the frame limits apply to one three-row trial.
+    arrays=imports+'from "copies.lsrk" import '+', '.join('xtc_copy'+str(n) for n in range(len(rows)))+'\n'
+    for n,(r,fields) in enumerate(rows.items()):
+        args=', '.join(f'{k}: {-(i+1) if kind.startswith("i") else i+1}'
+                       for i,(k,kind) in enumerate(fields))
+        arrays+=f"""
+fn local_{n}() -> bool:
+    facets no_gc, fuel
+    var src:FixedArray[{r},1]=fixed_new()
+    var dst:FixedArray[{r},2]=fixed_new()
+    src[0]={r}({args})
+    if not xtc_copy{n}(src:src.as_slice(),edit dst:dst.as_mut_slice()): return false
+"""
+        for field,_ in fields:
+            arrays+=f'    if dst[0].{field}!=src[0].{field} or dst[1].{field}!=0: return false\n'
+        arrays+='    return true\n'
+    arrays+='\n@export_abi\npub fn test_local_rows() -> bool:\n    facets no_gc, fuel\n'
+    arrays+=''.join(f'    if not local_{n}(): return false\n' for n in range(len(rows)))
+    (work/'arrays.lsrk').write_text((arrays+'    return true\n').replace('    ','\t'))
     (work/'copies.lsrk').write_text(copies)
+    log=call(laser,'test','arrays.lsrk')
+    assert '1/1 passed' in log, log[-1200:]
+    result['local_row_copies']=len(rows)
     (work/'tables.lsrk').write_text(tables)
     call(laser,'check','tables.lsrk')
     result['row_signatures_checked']=len(rows)
@@ -116,6 +138,11 @@ if(m.laser_test_xtc_shared(pos)!==0 || new Uint8Array(m.memory.buffer)[pos]!==1)
 """)
         call('node','records.js')
         result['wasm32']=True
+        call(laser,'build','arrays.lsrk','--release','--lean','--target=wasm32','-o','arrays.wasm')
+        arrays_js=(work/'records.js').read_text().replace('records.wasm','arrays.wasm').replace('laser_test_xtc_shared','laser_test_local_rows')
+        (work/'arrays.js').write_text(arrays_js)
+        call('node','arrays.js')
+        result['wasm_local_row_copies']=len(rows)
     return result
 
 if __name__=='__main__':

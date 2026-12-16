@@ -1,0 +1,453 @@
+pub fn test_identity() -> bool:
+	return gwf_identity(false)==110442557371393 and gwf_identity(true)==0 and gwf_schema()==59144312598626305 and gwf_compact()
+pub fn test_inspect_0() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: false, x: 17, a: as_i32(2147483648), b: as_i32(2147483647), edit dst: dst.as_mut_slice().take_mut(42))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: false, x: 17, a: as_i32(2147483648), b: as_i32(2147483647), edit dst: dst.as_mut_slice().take_mut(43))!=43: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":0,\"pointer\":[-2147483648, 2147483647]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: false, x: 17, a: as_i32(2147483648), b: as_i32(2147483647), edit dst: dst.as_mut_slice().take_mut(46))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: false, x: 17, a: as_i32(2147483648), b: as_i32(2147483647), edit dst: dst.as_mut_slice().take_mut(47))!=47: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":0,\"pointer\":[-2147483648,2147483647]}"): return false
+	return true
+pub fn test_inspect_1() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 0, a: as_i32(0), b: as_i32(4294967295), edit dst: dst.as_mut_slice().take_mut(24))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 0, a: as_i32(0), b: as_i32(4294967295), edit dst: dst.as_mut_slice().take_mut(25))!=25: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":0,\"pointer\":[0, -1]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 0, a: as_i32(0), b: as_i32(4294967295), edit dst: dst.as_mut_slice().take_mut(28))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 0, a: as_i32(0), b: as_i32(4294967295), edit dst: dst.as_mut_slice().take_mut(29))!=29: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":0,\"pointer\":[0,-1]}"): return false
+	return true
+pub fn test_inspect_2() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 2147483648, a: as_i32(2147483648), b: as_i32(2147483647), edit dst: dst.as_mut_slice().take_mut(43))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 2147483648, a: as_i32(2147483648), b: as_i32(2147483647), edit dst: dst.as_mut_slice().take_mut(44))!=44: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":-0,\"pointer\":[-2147483648, 2147483647]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 2147483648, a: as_i32(2147483648), b: as_i32(2147483647), edit dst: dst.as_mut_slice().take_mut(55))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 2147483648, a: as_i32(2147483648), b: as_i32(2147483647), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":2147483648,\"pointer\":[-2147483648,2147483647]}"): return false
+	return true
+pub fn test_inspect_3() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 1, a: as_i32(1), b: as_i32(4294967294), edit dst: dst.as_mut_slice().take_mut(70))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 1, a: as_i32(1), b: as_i32(4294967294), edit dst: dst.as_mut_slice().take_mut(71))!=71: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":0.000000000000000000000000000000000000000000001,\"pointer\":[1, -2]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 1, a: as_i32(1), b: as_i32(4294967294), edit dst: dst.as_mut_slice().take_mut(28))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 1, a: as_i32(1), b: as_i32(4294967294), edit dst: dst.as_mut_slice().take_mut(29))!=29: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":1,\"pointer\":[1,-2]}"): return false
+	return true
+pub fn test_inspect_4() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 2139095039, a: as_i32(2139095039), b: as_i32(2155872256), edit dst: dst.as_mut_slice().take_mut(80))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 2139095039, a: as_i32(2139095039), b: as_i32(2155872256), edit dst: dst.as_mut_slice().take_mut(81))!=81: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":340282350000000000000000000000000000000,\"pointer\":[2139095039, -2139095040]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 2139095039, a: as_i32(2139095039), b: as_i32(2155872256), edit dst: dst.as_mut_slice().take_mut(55))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 2139095039, a: as_i32(2139095039), b: as_i32(2155872256), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":2139095039,\"pointer\":[2139095039,-2139095040]}"): return false
+	return true
+pub fn test_inspect_5() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 4286578688, a: as_i32(4286578688), b: as_i32(8388607), edit dst: dst.as_mut_slice().take_mut(39))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 4286578688, a: as_i32(4286578688), b: as_i32(8388607), edit dst: dst.as_mut_slice().take_mut(40))!=40: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":-inf,\"pointer\":[-8388608, 8388607]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 4286578688, a: as_i32(4286578688), b: as_i32(8388607), edit dst: dst.as_mut_slice().take_mut(49))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 4286578688, a: as_i32(4286578688), b: as_i32(8388607), edit dst: dst.as_mut_slice().take_mut(50))!=50: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":4286578688,\"pointer\":[-8388608,8388607]}"): return false
+	return true
+pub fn test_inspect_6() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 2139095040, a: as_i32(2139095040), b: as_i32(2155872255), edit dst: dst.as_mut_slice().take_mut(44))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 2139095040, a: as_i32(2139095040), b: as_i32(2155872255), edit dst: dst.as_mut_slice().take_mut(45))!=45: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":inf,\"pointer\":[2139095040, -2139095041]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 2139095040, a: as_i32(2139095040), b: as_i32(2155872255), edit dst: dst.as_mut_slice().take_mut(55))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 2139095040, a: as_i32(2139095040), b: as_i32(2155872255), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":2139095040,\"pointer\":[2139095040,-2139095041]}"): return false
+	return true
+pub fn test_inspect_7() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 2143289344, a: as_i32(2143289344), b: as_i32(2151677951), edit dst: dst.as_mut_slice().take_mut(44))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 2143289344, a: as_i32(2143289344), b: as_i32(2151677951), edit dst: dst.as_mut_slice().take_mut(45))!=45: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":NaN,\"pointer\":[2143289344, -2143289345]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 2143289344, a: as_i32(2143289344), b: as_i32(2151677951), edit dst: dst.as_mut_slice().take_mut(55))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 2143289344, a: as_i32(2143289344), b: as_i32(2151677951), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":2143289344,\"pointer\":[2143289344,-2143289345]}"): return false
+	return true
+pub fn test_inspect_8() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 1036831949, a: as_i32(1036831949), b: as_i32(3258135346), edit dst: dst.as_mut_slice().take_mut(44))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 1036831949, a: as_i32(1036831949), b: as_i32(3258135346), edit dst: dst.as_mut_slice().take_mut(45))!=45: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":0.1,\"pointer\":[1036831949, -1036831950]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 1036831949, a: as_i32(1036831949), b: as_i32(3258135346), edit dst: dst.as_mut_slice().take_mut(55))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 1036831949, a: as_i32(1036831949), b: as_i32(3258135346), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":1036831949,\"pointer\":[1036831949,-1036831950]}"): return false
+	return true
+pub fn test_inspect_9() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 1073741824, a: as_i32(1073741824), b: as_i32(3221225471), edit dst: dst.as_mut_slice().take_mut(42))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 1073741824, a: as_i32(1073741824), b: as_i32(3221225471), edit dst: dst.as_mut_slice().take_mut(43))!=43: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":2,\"pointer\":[1073741824, -1073741825]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 1073741824, a: as_i32(1073741824), b: as_i32(3221225471), edit dst: dst.as_mut_slice().take_mut(55))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 1073741824, a: as_i32(1073741824), b: as_i32(3221225471), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":1073741824,\"pointer\":[1073741824,-1073741825]}"): return false
+	return true
+pub fn test_inspect_10() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 1727856724, a: as_i32(1727856724), b: as_i32(2567110571), edit dst: dst.as_mut_slice().take_mut(65))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 1727856724, a: as_i32(1727856724), b: as_i32(2567110571), edit dst: dst.as_mut_slice().take_mut(66))!=66: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":597382400000000000000000,\"pointer\":[1727856724, -1727856725]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 1727856724, a: as_i32(1727856724), b: as_i32(2567110571), edit dst: dst.as_mut_slice().take_mut(55))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 1727856724, a: as_i32(1727856724), b: as_i32(2567110571), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":1727856724,\"pointer\":[1727856724,-1727856725]}"): return false
+	return true
+pub fn test_inspect_11() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 1302163363, a: as_i32(1302163363), b: as_i32(2992803932), edit dst: dst.as_mut_slice().take_mut(50))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 1302163363, a: as_i32(1302163363), b: as_i32(2992803932), edit dst: dst.as_mut_slice().take_mut(51))!=51: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":330167400,\"pointer\":[1302163363, -1302163364]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 1302163363, a: as_i32(1302163363), b: as_i32(2992803932), edit dst: dst.as_mut_slice().take_mut(55))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 1302163363, a: as_i32(1302163363), b: as_i32(2992803932), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":1302163363,\"pointer\":[1302163363,-1302163364]}"): return false
+	return true
+pub fn test_inspect_12() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 3469971622, a: as_i32(3469971622), b: as_i32(824995673), edit dst: dst.as_mut_slice().take_mut(50))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 3469971622, a: as_i32(3469971622), b: as_i32(824995673), edit dst: dst.as_mut_slice().take_mut(51))!=51: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":-1774736100,\"pointer\":[-824995674, 824995673]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 3469971622, a: as_i32(3469971622), b: as_i32(824995673), edit dst: dst.as_mut_slice().take_mut(53))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 3469971622, a: as_i32(3469971622), b: as_i32(824995673), edit dst: dst.as_mut_slice().take_mut(54))!=54: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":3469971622,\"pointer\":[-824995674,824995673]}"): return false
+	return true
+pub fn test_inspect_13() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 688222157, a: as_i32(688222157), b: as_i32(3606745138), edit dst: dst.as_mut_slice().take_mut(62))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 688222157, a: as_i32(688222157), b: as_i32(3606745138), edit dst: dst.as_mut_slice().take_mut(63))!=63: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":0.000000000000029628904,\"pointer\":[688222157, -688222158]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 688222157, a: as_i32(688222157), b: as_i32(3606745138), edit dst: dst.as_mut_slice().take_mut(52))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 688222157, a: as_i32(688222157), b: as_i32(3606745138), edit dst: dst.as_mut_slice().take_mut(53))!=53: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":688222157,\"pointer\":[688222157,-688222158]}"): return false
+	return true
+pub fn test_inspect_14() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 1732660936, a: as_i32(1732660936), b: as_i32(2562306359), edit dst: dst.as_mut_slice().take_mut(65))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 1732660936, a: as_i32(1732660936), b: as_i32(2562306359), edit dst: dst.as_mut_slice().take_mut(66))!=66: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":936481800000000000000000,\"pointer\":[1732660936, -1732660937]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 1732660936, a: as_i32(1732660936), b: as_i32(2562306359), edit dst: dst.as_mut_slice().take_mut(55))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 1732660936, a: as_i32(1732660936), b: as_i32(2562306359), edit dst: dst.as_mut_slice().take_mut(56))!=56: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":1732660936,\"pointer\":[1732660936,-1732660937]}"): return false
+	return true
+pub fn test_inspect_15() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 804037511, a: as_i32(804037511), b: as_i32(3490929784), edit dst: dst.as_mut_slice().take_mut(58))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 804037511, a: as_i32(804037511), b: as_i32(3490929784), edit dst: dst.as_mut_slice().take_mut(59))!=59: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":0.00000000043044343,\"pointer\":[804037511, -804037512]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 804037511, a: as_i32(804037511), b: as_i32(3490929784), edit dst: dst.as_mut_slice().take_mut(52))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 804037511, a: as_i32(804037511), b: as_i32(3490929784), edit dst: dst.as_mut_slice().take_mut(53))!=53: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":804037511,\"pointer\":[804037511,-804037512]}"): return false
+	return true
+pub fn test_inspect_16() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 3972664122, a: as_i32(3972664122), b: as_i32(322303173), edit dst: dst.as_mut_slice().take_mut(68))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 3972664122, a: as_i32(3972664122), b: as_i32(322303173), edit dst: dst.as_mut_slice().take_mut(69))!=69: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":-1954048300000000000000000000,\"pointer\":[-322303174, 322303173]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 3972664122, a: as_i32(3972664122), b: as_i32(322303173), edit dst: dst.as_mut_slice().take_mut(53))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 3972664122, a: as_i32(3972664122), b: as_i32(322303173), edit dst: dst.as_mut_slice().take_mut(54))!=54: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":3972664122,\"pointer\":[-322303174,322303173]}"): return false
+	return true
+pub fn test_inspect_17() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	dst[0]=77
+	if gwf_inspect(delivery: false, present: true, x: 3688145233, a: as_i32(3688145233), b: as_i32(606822062), edit dst: dst.as_mut_slice().take_mut(58))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: false, present: true, x: 3688145233, a: as_i32(3688145233), b: as_i32(606822062), edit dst: dst.as_mut_slice().take_mut(59))!=59: return false
+	if not dst.as_slice().eq_at(0,b"{\"x\":-119700130000000000,\"pointer\":[-606822063, 606822062]}"): return false
+	dst[0]=77
+	if gwf_inspect(delivery: true, present: true, x: 3688145233, a: as_i32(3688145233), b: as_i32(606822062), edit dst: dst.as_mut_slice().take_mut(53))!=0 or dst[0]!=77: return false
+	if gwf_inspect(delivery: true, present: true, x: 3688145233, a: as_i32(3688145233), b: as_i32(606822062), edit dst: dst.as_mut_slice().take_mut(54))!=54: return false
+	if not dst.as_slice().eq_at(0,b"{\"x_bits\":3688145233,\"pointer\":[-606822063,606822062]}"): return false
+	return true
+pub fn test_tick_0() -> bool:
+	let args=gwf_setup(bodies: 64,rest: false,panic_at: 0)
+	if args.bodies!=64 or args.rest!=false or args.panic_at!=0: return false
+	// advance 60: 0 ""
+	if gwf_tick(now: 0,at: 0)!=0: return false
+	if gwf_tick(now: 1,at: 0)!=0: return false
+	if gwf_tick(now: 2,at: 0)!=0: return false
+	if gwf_tick(now: 3,at: 0)!=0: return false
+	if gwf_tick(now: 4,at: 0)!=0: return false
+	if gwf_tick(now: 5,at: 0)!=0: return false
+	if gwf_tick(now: 6,at: 0)!=0: return false
+	if gwf_tick(now: 7,at: 0)!=0: return false
+	if gwf_tick(now: 8,at: 0)!=0: return false
+	if gwf_tick(now: 9,at: 0)!=0: return false
+	if gwf_tick(now: 10,at: 0)!=0: return false
+	if gwf_tick(now: 11,at: 0)!=0: return false
+	if gwf_tick(now: 12,at: 0)!=0: return false
+	if gwf_tick(now: 13,at: 0)!=0: return false
+	if gwf_tick(now: 14,at: 0)!=0: return false
+	if gwf_tick(now: 15,at: 0)!=0: return false
+	if gwf_tick(now: 16,at: 0)!=0: return false
+	if gwf_tick(now: 17,at: 0)!=0: return false
+	if gwf_tick(now: 18,at: 0)!=0: return false
+	if gwf_tick(now: 19,at: 0)!=0: return false
+	if gwf_tick(now: 20,at: 0)!=0: return false
+	if gwf_tick(now: 21,at: 0)!=0: return false
+	if gwf_tick(now: 22,at: 0)!=0: return false
+	if gwf_tick(now: 23,at: 0)!=0: return false
+	if gwf_tick(now: 24,at: 0)!=0: return false
+	if gwf_tick(now: 25,at: 0)!=0: return false
+	if gwf_tick(now: 26,at: 0)!=0: return false
+	if gwf_tick(now: 27,at: 0)!=0: return false
+	if gwf_tick(now: 28,at: 0)!=0: return false
+	if gwf_tick(now: 29,at: 0)!=0: return false
+	if gwf_tick(now: 30,at: 0)!=0: return false
+	if gwf_tick(now: 31,at: 0)!=0: return false
+	if gwf_tick(now: 32,at: 0)!=0: return false
+	if gwf_tick(now: 33,at: 0)!=0: return false
+	if gwf_tick(now: 34,at: 0)!=0: return false
+	if gwf_tick(now: 35,at: 0)!=0: return false
+	if gwf_tick(now: 36,at: 0)!=0: return false
+	if gwf_tick(now: 37,at: 0)!=0: return false
+	if gwf_tick(now: 38,at: 0)!=0: return false
+	if gwf_tick(now: 39,at: 0)!=0: return false
+	if gwf_tick(now: 40,at: 0)!=0: return false
+	if gwf_tick(now: 41,at: 0)!=0: return false
+	if gwf_tick(now: 42,at: 0)!=0: return false
+	if gwf_tick(now: 43,at: 0)!=0: return false
+	if gwf_tick(now: 44,at: 0)!=0: return false
+	if gwf_tick(now: 45,at: 0)!=0: return false
+	if gwf_tick(now: 46,at: 0)!=0: return false
+	if gwf_tick(now: 47,at: 0)!=0: return false
+	if gwf_tick(now: 48,at: 0)!=0: return false
+	if gwf_tick(now: 49,at: 0)!=0: return false
+	if gwf_tick(now: 50,at: 0)!=0: return false
+	if gwf_tick(now: 51,at: 0)!=0: return false
+	if gwf_tick(now: 52,at: 0)!=0: return false
+	if gwf_tick(now: 53,at: 0)!=0: return false
+	if gwf_tick(now: 54,at: 0)!=0: return false
+	if gwf_tick(now: 55,at: 0)!=0: return false
+	if gwf_tick(now: 56,at: 0)!=0: return false
+	if gwf_tick(now: 57,at: 0)!=0: return false
+	if gwf_tick(now: 58,at: 0)!=0: return false
+	if gwf_tick(now: 59,at: 0)!=0: return false
+	return true
+pub fn test_tick_1() -> bool:
+	let args=gwf_setup(bodies: 64,rest: false,panic_at: 0)
+	if args.bodies!=64 or args.rest!=false or args.panic_at!=0: return false
+	// advance 59: 0 ""
+	if gwf_tick(now: 0,at: 0)!=0: return false
+	if gwf_tick(now: 1,at: 0)!=0: return false
+	if gwf_tick(now: 2,at: 0)!=0: return false
+	if gwf_tick(now: 3,at: 0)!=0: return false
+	if gwf_tick(now: 4,at: 0)!=0: return false
+	if gwf_tick(now: 5,at: 0)!=0: return false
+	if gwf_tick(now: 6,at: 0)!=0: return false
+	if gwf_tick(now: 7,at: 0)!=0: return false
+	if gwf_tick(now: 8,at: 0)!=0: return false
+	if gwf_tick(now: 9,at: 0)!=0: return false
+	if gwf_tick(now: 10,at: 0)!=0: return false
+	if gwf_tick(now: 11,at: 0)!=0: return false
+	if gwf_tick(now: 12,at: 0)!=0: return false
+	if gwf_tick(now: 13,at: 0)!=0: return false
+	if gwf_tick(now: 14,at: 0)!=0: return false
+	if gwf_tick(now: 15,at: 0)!=0: return false
+	if gwf_tick(now: 16,at: 0)!=0: return false
+	if gwf_tick(now: 17,at: 0)!=0: return false
+	if gwf_tick(now: 18,at: 0)!=0: return false
+	if gwf_tick(now: 19,at: 0)!=0: return false
+	if gwf_tick(now: 20,at: 0)!=0: return false
+	if gwf_tick(now: 21,at: 0)!=0: return false
+	if gwf_tick(now: 22,at: 0)!=0: return false
+	if gwf_tick(now: 23,at: 0)!=0: return false
+	if gwf_tick(now: 24,at: 0)!=0: return false
+	if gwf_tick(now: 25,at: 0)!=0: return false
+	if gwf_tick(now: 26,at: 0)!=0: return false
+	if gwf_tick(now: 27,at: 0)!=0: return false
+	if gwf_tick(now: 28,at: 0)!=0: return false
+	if gwf_tick(now: 29,at: 0)!=0: return false
+	if gwf_tick(now: 30,at: 0)!=0: return false
+	if gwf_tick(now: 31,at: 0)!=0: return false
+	if gwf_tick(now: 32,at: 0)!=0: return false
+	if gwf_tick(now: 33,at: 0)!=0: return false
+	if gwf_tick(now: 34,at: 0)!=0: return false
+	if gwf_tick(now: 35,at: 0)!=0: return false
+	if gwf_tick(now: 36,at: 0)!=0: return false
+	if gwf_tick(now: 37,at: 0)!=0: return false
+	if gwf_tick(now: 38,at: 0)!=0: return false
+	if gwf_tick(now: 39,at: 0)!=0: return false
+	if gwf_tick(now: 40,at: 0)!=0: return false
+	if gwf_tick(now: 41,at: 0)!=0: return false
+	if gwf_tick(now: 42,at: 0)!=0: return false
+	if gwf_tick(now: 43,at: 0)!=0: return false
+	if gwf_tick(now: 44,at: 0)!=0: return false
+	if gwf_tick(now: 45,at: 0)!=0: return false
+	if gwf_tick(now: 46,at: 0)!=0: return false
+	if gwf_tick(now: 47,at: 0)!=0: return false
+	if gwf_tick(now: 48,at: 0)!=0: return false
+	if gwf_tick(now: 49,at: 0)!=0: return false
+	if gwf_tick(now: 50,at: 0)!=0: return false
+	if gwf_tick(now: 51,at: 0)!=0: return false
+	if gwf_tick(now: 52,at: 0)!=0: return false
+	if gwf_tick(now: 53,at: 0)!=0: return false
+	if gwf_tick(now: 54,at: 0)!=0: return false
+	if gwf_tick(now: 55,at: 0)!=0: return false
+	if gwf_tick(now: 56,at: 0)!=0: return false
+	if gwf_tick(now: 57,at: 0)!=0: return false
+	if gwf_tick(now: 58,at: 0)!=0: return false
+	return true
+pub fn test_tick_2() -> bool:
+	let args=gwf_setup(bodies: 64,rest: false,panic_at: 0)
+	if args.bodies!=64 or args.rest!=false or args.panic_at!=0: return false
+	// advance 60: 0 ""
+	if gwf_tick(now: 0,at: 0)!=0: return false
+	if gwf_tick(now: 1,at: 0)!=0: return false
+	if gwf_tick(now: 2,at: 0)!=0: return false
+	if gwf_tick(now: 3,at: 0)!=0: return false
+	if gwf_tick(now: 4,at: 0)!=0: return false
+	if gwf_tick(now: 5,at: 0)!=0: return false
+	if gwf_tick(now: 6,at: 0)!=0: return false
+	if gwf_tick(now: 7,at: 0)!=0: return false
+	if gwf_tick(now: 8,at: 0)!=0: return false
+	if gwf_tick(now: 9,at: 0)!=0: return false
+	if gwf_tick(now: 10,at: 0)!=0: return false
+	if gwf_tick(now: 11,at: 0)!=0: return false
+	if gwf_tick(now: 12,at: 0)!=0: return false
+	if gwf_tick(now: 13,at: 0)!=0: return false
+	if gwf_tick(now: 14,at: 0)!=0: return false
+	if gwf_tick(now: 15,at: 0)!=0: return false
+	if gwf_tick(now: 16,at: 0)!=0: return false
+	if gwf_tick(now: 17,at: 0)!=0: return false
+	if gwf_tick(now: 18,at: 0)!=0: return false
+	if gwf_tick(now: 19,at: 0)!=0: return false
+	if gwf_tick(now: 20,at: 0)!=0: return false
+	if gwf_tick(now: 21,at: 0)!=0: return false
+	if gwf_tick(now: 22,at: 0)!=0: return false
+	if gwf_tick(now: 23,at: 0)!=0: return false
+	if gwf_tick(now: 24,at: 0)!=0: return false
+	if gwf_tick(now: 25,at: 0)!=0: return false
+	if gwf_tick(now: 26,at: 0)!=0: return false
+	if gwf_tick(now: 27,at: 0)!=0: return false
+	if gwf_tick(now: 28,at: 0)!=0: return false
+	if gwf_tick(now: 29,at: 0)!=0: return false
+	if gwf_tick(now: 30,at: 0)!=0: return false
+	if gwf_tick(now: 31,at: 0)!=0: return false
+	if gwf_tick(now: 32,at: 0)!=0: return false
+	if gwf_tick(now: 33,at: 0)!=0: return false
+	if gwf_tick(now: 34,at: 0)!=0: return false
+	if gwf_tick(now: 35,at: 0)!=0: return false
+	if gwf_tick(now: 36,at: 0)!=0: return false
+	if gwf_tick(now: 37,at: 0)!=0: return false
+	if gwf_tick(now: 38,at: 0)!=0: return false
+	if gwf_tick(now: 39,at: 0)!=0: return false
+	if gwf_tick(now: 40,at: 0)!=0: return false
+	if gwf_tick(now: 41,at: 0)!=0: return false
+	if gwf_tick(now: 42,at: 0)!=0: return false
+	if gwf_tick(now: 43,at: 0)!=0: return false
+	if gwf_tick(now: 44,at: 0)!=0: return false
+	if gwf_tick(now: 45,at: 0)!=0: return false
+	if gwf_tick(now: 46,at: 0)!=0: return false
+	if gwf_tick(now: 47,at: 0)!=0: return false
+	if gwf_tick(now: 48,at: 0)!=0: return false
+	if gwf_tick(now: 49,at: 0)!=0: return false
+	if gwf_tick(now: 50,at: 0)!=0: return false
+	if gwf_tick(now: 51,at: 0)!=0: return false
+	if gwf_tick(now: 52,at: 0)!=0: return false
+	if gwf_tick(now: 53,at: 0)!=0: return false
+	if gwf_tick(now: 54,at: 0)!=0: return false
+	if gwf_tick(now: 55,at: 0)!=0: return false
+	if gwf_tick(now: 56,at: 0)!=0: return false
+	if gwf_tick(now: 57,at: 0)!=0: return false
+	if gwf_tick(now: 58,at: 0)!=0: return false
+	if gwf_tick(now: 59,at: 0)!=0: return false
+	return true
+pub fn test_tick_3() -> bool:
+	let args=gwf_setup(bodies: 64,rest: true,panic_at: 0)
+	if args.bodies!=64 or args.rest!=true or args.panic_at!=0: return false
+	// advance 1: 0 ""
+	if gwf_tick(now: 0,at: 0)!=0: return false
+	return true
+pub fn test_tick_4() -> bool:
+	let args=gwf_setup(bodies: 64,rest: false,panic_at: 3)
+	if args.bodies!=64 or args.rest!=false or args.panic_at!=3: return false
+	// advance 3: 2 "fixture panic at tick 3; poisoned; fix: open a new session from a save"
+	if gwf_tick(now: 0,at: 3)!=0: return false
+	if gwf_tick(now: 1,at: 3)!=0: return false
+	if gwf_tick(now: 2,at: 3)!=2: return false
+	var buf: FixedArray[u8, 23]=fixed_new()
+	if gwf_panic(at: 3,edit dst: buf.as_mut_slice().take_mut(22))!=0: return false
+	if gwf_panic(at: 3,edit dst: buf.as_mut_slice())!=23 or not buf.as_slice().eq_at(0,b"fixture panic at tick 3"): return false
+	return true
+pub fn test_tick_5() -> bool:
+	let args=gwf_setup(bodies: 64,rest: true,panic_at: 0)
+	if args.bodies!=64 or args.rest!=true or args.panic_at!=0: return false
+	// advance 0: 0 ""
+	return true
+pub fn test_tick_6() -> bool:
+	let args=gwf_setup(bodies: 64,rest: true,panic_at: 4294967295)
+	if args.bodies!=64 or args.rest!=true or args.panic_at!=4294967295: return false
+	// advance 1: 2 "an atlas of 2 by 3 pixels is 24 bytes, and 0 were given: pass four bytes a pixel; poisoned; fix: open a new session from a save"
+	if gwf_tick(now: 0,at: 4294967295)!=1: return false
+	return true
+pub fn test_tick_7() -> bool:
+	let args=gwf_setup(bodies: 64,rest: false,panic_at: 1)
+	if args.bodies!=64 or args.rest!=false or args.panic_at!=1: return false
+	// advance 1: 2 "fixture panic at tick 1; poisoned; fix: open a new session from a save"
+	if gwf_tick(now: 0,at: 1)!=2: return false
+	var buf: FixedArray[u8, 23]=fixed_new()
+	if gwf_panic(at: 1,edit dst: buf.as_mut_slice().take_mut(22))!=0: return false
+	if gwf_panic(at: 1,edit dst: buf.as_mut_slice())!=23 or not buf.as_slice().eq_at(0,b"fixture panic at tick 1"): return false
+	return true
+pub fn test_tick_8() -> bool:
+	let args=gwf_setup(bodies: 64,rest: false,panic_at: 4)
+	if args.bodies!=64 or args.rest!=false or args.panic_at!=4: return false
+	// advance 3: 0 ""
+	if gwf_tick(now: 0,at: 4)!=0: return false
+	if gwf_tick(now: 1,at: 4)!=0: return false
+	if gwf_tick(now: 2,at: 4)!=0: return false
+	return true
+pub fn test_tick_9() -> bool:
+	let args=gwf_setup(bodies: 64,rest: true,panic_at: 18446744073709551615)
+	if args.bodies!=64 or args.rest!=true or args.panic_at!=18446744073709551615: return false
+	// advance 2: 0 ""
+	if gwf_tick(now: 0,at: 18446744073709551615)!=0: return false
+	if gwf_tick(now: 1,at: 18446744073709551615)!=0: return false
+	return true
+pub fn test_unsigned() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	return gwf_panic(at: 18446744073709551615,edit dst: dst.as_mut_slice())==42 and dst.as_slice().eq_at(0,b"fixture panic at tick 18446744073709551615")
+pub fn test_tick_limit() -> bool:
+	return gwf_tick_mode(now: 18446744073709551615,at: 1,checked: true)==3 and gwf_tick_mode(now: 18446744073709551615,at: 1,checked: false)==0
+pub fn test_precedence() -> bool:
+	return gwf_tick(now: 4294967294,at: 4294967295)==1 and gwf_tick(now: 18446744073709551615,at: 0)==0

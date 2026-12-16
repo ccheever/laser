@@ -1,0 +1,34 @@
+// 1 queues the new replies behind pending replies. 2 publishes both.
+@export_abi
+pub fn gn_pending(awaiting,pending: bool) -> u32:
+	if awaiting: return 1
+	if pending: return 2
+	return 0
+
+@export_abi
+pub fn gn_surface_fault(reason: Slice[u8]) -> bool:
+	for i in 0..<reason.len:
+		if reason.len-i>=22 and reason.eq_at(i,b"ERROR_SURFACE_LOST_KHR"): return true
+	return false
+
+// A device loss must be handled first. The host lends the selected
+// prefix to the device-first operation, including the losing reply.
+@export_abi
+pub fn gn_device_prefix(tags: Slice[u8]) -> u32:
+	for i in 0..<tags.len:
+		if tags[i]==1: return i+1
+	return 0
+
+// Tags 2..4 describe this submission only. Mark discarded replies
+// in place with tag 5. A skip overrides a commitment in either order.
+// Outcome 1 clears the replacement budget, 2 retries, 3 renews.
+@export_abi
+pub fn gn_poll_surface(edit tags: Slice[u8],lost,shown: bool) -> u32:
+	var outcome: u32=0
+	for i in 0..<tags.len:
+		if tags[i]==2 and shown and outcome==0: outcome=1
+		if tags[i]==3:
+			outcome=2
+			if lost: outcome=3
+		if tags[i]==4 and lost: tags[i]=5
+	return outcome

@@ -1,0 +1,92 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "workload": "// One million SDK parses with alternating 28 and 34",
+  "pairs": [
+    {
+      "rust": {
+        "ns": 24500312,
+        "checksum": 31000000,
+        "maxrss": 18048
+      },
+      "k": {
+        "ns": 15898841,
+        "checksum": 31000000,
+        "maxrss": 18048
+      }
+    },
+    {
+      "k": {
+        "ns": 20159135,
+        "checksum": 31000000,
+        "maxrss": 18048
+      },
+      "rust": {
+        "ns": 14026021,
+        "checksum": 31000000,
+        "maxrss": 18048
+      }
+    },
+    {
+      "rust": {
+        "ns": 15470930,
+        "checksum": 31000000,
+        "maxrss": 18048
+      },
+      "k": {
+        "ns": 11152065,
+        "checksum": 31000000,
+        "maxrss": 18048
+      }
+    },
+    {
+      "k": {
+        "ns": 15777802,
+        "checksum": 31000000,
+        "maxrss": 18048
+      },
+      "rust": {
+        "ns": 19482252,
+        "checksum": 31000000,
+        "maxrss": 18048
+      }
+    },
+    {
+      "rust": {
+        "ns": 30989651,
+        "checksum": 31000000,
+        "maxrss": 18048
+      },
+      "k": {
+        "ns": 14241420,
+        "checksum": 31000000,
+        "maxrss": 18048
+      }
+    },
+    {
+      "k": {
+        "ns": 10549543,
+        "checksum": 31000000,
+        "maxrss": 18048
+      },
+      "rust": {
+        "ns": 15295107,
+        "checksum": 31000000,
+        "maxrss": 18048
+      }
+    },
+    {
+      "rust": {
+        "ns": 14014530,
+        "checksum": 31000000,
+        "maxrss": 18048
+      },
+      "k": {
+        "ns": 6958667,
+        "checksum": 31000000,
+        "maxrss": 18048
+      }
+    }
+  ]
+}

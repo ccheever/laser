@@ -1,3 +1,4 @@
+from "door_fields.lsrk" import DoorTrace
 fn door_step(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	facets no_gc, fuel
 	requires x.len==12
@@ -8,14 +9,12 @@ fn door_step(edit r: Arena[DoorRow], op: u32, x: Slice[u64]) -> u64:
 	if op==2: return as_u64(door_nth(r:,t: as_u32(x[0]),n: as_u32(x[1])))
 	if op==3: return as_u64(door_find(r:,t: as_u32(x[0]),a: x[1],b: x[2]))
 	if op==4: return as_u64(door_first(r:,t: as_u32(x[0]),a: x[1]))
-	if op==6:
-		let p=door_find(r:,t: 6,a: x[0],b: x[1])
-		if p!=0: return as_u64(p)
-		return as_u64(door_put(edit r:,v: door_row(t: 6,a: x[0],b: x[1])))
+	if op==6: return door_intern_key(edit rows: r,pkg: x[0],name: x[1])
 	r[0]=door_row(t: 0,a: 0,b: 0)
-	if op>=10 and op<=15: return door_handle(edit r:,op:,x:)
+	if op>=10 and op<=17: return door_handle(edit r:,op:,x:)
 	if op>=20 and op<=24: return door_latest(edit r:,op:,x:)
 	if op>=30 and op<=38: return door_stream(edit r:,op:,x:)
+	if op==39: return door_stream_compare(r:,x:)
 	if op>=40 and op<=46: return door_view(edit r:,op:,x:)
 	if op>=47 and op<=49: return door_snapshot(edit r:,op:,x:)
 	if op==5: return door_field(v: r.at(door_nth(r:,t: as_u32(x[0]),n: as_u32(x[1]))),col: x[2])
@@ -51,45 +50,67 @@ owner DoorStore:
 	blob: Arena[DoorChar]=arena_new(0)
 	text: Arena[DoorChar]=arena_new(0)
 	rows: Arena[DoorRow]=arena_new(0)
+	loans: Arena[DoorChar]=arena_new(0)
+	events: Arena[DoorTrace]=arena_new(0)
+	done: Arena[DoorId]=arena_new(0)
 	fn step(op: u32, x: Slice[u64]) -> u64:
 		facets no_gc, fuel
+		if x.len!=12: return 18446744073709551615
+		if op==7: return door_after(r: rows,tag: x[0],start: x[1],parent: x[2])
+		if op==139: return door_receive(edit rows:,words: x)
+		if op==137: return door_borrow(edit rows:,tag: x[0],key: x[1])
+		if op==138: return door_history(events:,pos: x[0],col: x[1])
+		if op==130 and x[0]!=0:
+			let error=x[0]
+			for i in 1..<rows.len:
+				let item=rows.at(i)
+				if item.t==96 and item.a==2: rows[i].f=error
+		if op==130 or op==136: return door_bit(door_collect(edit rows:,edit loans:,edit events:,edit done:,snapshots: op==136))
+		if op==131: return as_u64(door_put(edit r: rows,v: door_row(t: 131,a: 0,b: 0)))
+		if op==132: return as_u64(events.len)
+		if op==133:
+			if x[0]==1: return as_u64(loans.len)
+			if x[0]==2: return as_u64(text.len)
+			if x[0]==3: return as_u64(blob.len)
+			return as_u64(rows.len)
+		// Replace a borrowed registry or lease manager as a whole.
+		if op==134:
+			rows.clear()
+			text.clear()
+			return 0
+		if op==135: return door_bit(door_repack(edit rows:,edit blob:))
+		// Without a live call the normal reply path returns duplicate,
+		// except if a cancellation was also recorded. Resolution wins.
+		if op==113 and door_first(r: rows,t: 58,a: x[0])!=0 and door_finished(done:,req: x[0]):
+			let cleared=door_clear(edit r: rows,t: 59)
+			return 1
 		return door_step(edit r: rows,op:,x:)
 
 	fn name(data: Slice[u8]) -> u64:
 		facets no_gc, fuel
 		return door_name(edit text:,data:)
 
+	fn temporary(data: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		if not gr_utf8(data): return 0
+		let existing=door_lookup(text:,data:)
+		if existing!=0: return existing
+		let pos=door_save(edit text: loans,data:)
+		if pos==4294967295: return 0
+		return pos+4294967296
+
 	fn save(data: Slice[u8]) -> u64:
 		facets no_gc, fuel
-		let id=blob.len
-		let ok=blob.push(DoorChar(n: data.len))
-		let checked=door_pushed(ok:,slot: id)
-		for i in 0..<data.len:
-			let stored=blob.push(DoorChar(n: as_u32(data[i])))
-			let saved=door_pushed(ok: stored,slot: i)
-		return as_u64(id)
+		return door_save(edit text: blob,data:)
 
 	fn load(id: u64, edit dst: Slice[u8]) -> u32:
 		facets no_gc, fuel
-		let p=as_u32(id)
-		let header=blob.at(p)
-		let n=header.n
-		if dst.len<n: return n
-		for i in 0..<n:
-			let v=blob.at(p+1+i)
-			dst[i]=as_u8(v.n)
-		return n
+		return door_load(text: blob,p: as_u32(id),edit dst:)
 
 	fn spelling(id: u64, edit dst: Slice[u8]) -> u32:
 		facets no_gc, fuel
-		let p=as_u32(id-1)
-		let header=text.at(p)
-		let n=header.n
-		if dst.len<n: return n
-		for i in 0..<n:
-			let v=text.at(p+1+i)
-			dst[i]=as_u8(v.n)
-		return n
+		if id>=4294967296: return door_load(text: loans,p: as_u32(id-4294967296),edit dst:)
+		return door_load(text:,p: as_u32(id-1),edit dst:)
 
 	// Private clone channel between two live owners. Only the Rust
 	// projection calls this, copying the chunks in order to a new owner.
@@ -106,6 +127,11 @@ owner DoorStore:
 			let v=text.at(p)
 			dst[0]=as_u64(v.n)
 			return 1
+		if part==3:
+			if p>=loans.len: return 0
+			let v=loans.at(p)
+			dst[0]=as_u64(v.n)
+			return 1
 		if p>=blob.len: return 0
 		let v=blob.at(p)
 		dst[0]=as_u64(v.n)
@@ -114,6 +140,23 @@ owner DoorStore:
 	fn append_chunk(part: u32, x: Slice[u64]) -> bool:
 		facets no_gc
 		if part==0: return rows.push(door_input(t: as_u32(x[8]),x:))
-		let v=DoorChar(n: as_u32(x[0]))
+		let v=DoorChar(n: as_u8(x[0]))
 		if part==1: return text.push(v)
+		if part==3: return loans.push(v)
 		return blob.push(v)
+
+	fn upload(data: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return door_catalog(s: data,edit rows:,edit bytes: blob,edit text:)
+
+	fn xfer(leases: bool, cursor: u32, edit dst: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		return door_send(rows:,leases:,cursor:,edit dst:)
+
+	fn yield_releases(start: u64, edit dst: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		return door_released(rows:,start:,edit dst:)
+
+	fn validation_path(status: u64, edit dst: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		return door_invalid_path(rows:,text:,loans:,status:,edit dst:)

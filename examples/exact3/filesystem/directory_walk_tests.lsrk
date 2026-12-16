@@ -1,0 +1,135 @@
+fn fs_walk_done(edit w: FsDirectoryWalk, edit row: Directory, bytes: Slice[u8], error, fd, a, b, c, detail: u32) -> bool:
+	let ticket=w.ticket
+	return fs_directory_finish(edit w:, edit row:, bytes:, ticket:, error:, fd:, a:, b:, c:, detail:)
+
+fn fs_walk_enter(edit w: FsDirectoryWalk, edit row: Directory, op, fd: u32) -> bool:
+	if not fs_directory_request(edit w:, row:, capacity: 2, op:, limit: 0): return false
+	return fs_walk_done(edit w:, edit row:, bytes: b"", error: 0, fd:, a: 0, b: 0, c: 0, detail: 0)
+
+pub fn test_fs_walk_frames() -> bool:
+	facets no_gc, fuel
+	var row=Directory(fd: 0, base: 0, table: 0, count: 0, truncated: 0, end: 0)
+	var w=fs_directory_walk()
+	if not fs_walk_enter(edit w:, edit row:, op: 1, fd: 11): return false
+	if not fs_directory_request(edit w:, row:, capacity: 2, op: 6, limit: 1): return false
+	if w.pending!=6 or w.depth!=1 or w.ticket!=2 or w.fd!=11 or w.base!=0 or w.arg!=1: return false
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let bytes=buf.as_mut_slice()
+	var history: FixedArray[u64, 30]=fixed_new()
+	history[0]=24
+	history[12]=1
+	let log=history.as_slice()
+	let wait=fs_probe(op: w.pending, arg: w.arg, name: b"", log: log.take(12), edit b: bytes)
+	if wait.op!=12: return false
+	if fs_walk_done(edit w:, edit row:, bytes:, error: wait.err, fd: wait.fd, a: wait.a, b: wait.b, c: wait.c, detail: wait.detail): return false
+	bytes[wait.a]=97
+	let list=fs_probe(op: w.pending, arg: w.arg, name: b"", log:, edit b: bytes)
+	if not fs_walk_done(edit w:, edit row:, bytes:, error: list.err, fd: list.fd, a: list.a, b: list.b, c: list.c, detail: list.detail): return false
+	if w.status!=0 or row.table!=list.a or row.end!=list.a+4 or row.count!=1: return false
+	if not fs_directory_pick(edit w:, frame: row, bytes:, index: 0) or w.status!=0 or w.size!=1 or bytes[w.at]!=97: return false
+	let end=row.end
+	if not fs_directory_request(edit w:, row:, capacity: 2, op: 2, limit: 0) or w.base!=end or w.fd!=11: return false
+	var child=row
+	if w.slot!=1: return false
+	if not fs_walk_done(edit w:, edit row: child, bytes:, error: 0, fd: 21, a: 0, b: 0, c: 0, detail: 0): return false
+	if w.depth!=2 or child.fd!=21 or child.base!=end or child.end!=end: return false
+	if fs_directory_request(edit w:, row: child, capacity: 2, op: 2, limit: 0): return false
+	if not fs_directory_request(edit w:, row: child, capacity: 2, op: 6, limit: 1) or w.fd!=21: return false
+	if fs_walk_done(edit w:, edit row: child, bytes: b"", error: 5, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	bytes[end]=1
+	bytes[end+4]=98
+	if not fs_walk_done(edit w:, edit row: child, bytes:, error: 0, fd: 0, a: 6, b: 1, c: 1, detail: 0): return false
+	if w.status!=2 or child.truncated!=1 or child.end!=end+10: return false
+	if not fs_directory_pick(edit w:, frame: child, bytes:, index: 0) or w.at!=end+4 or bytes[w.at]!=98: return false
+	if not fs_directory_pick(edit w:, frame: child, bytes:, index: 1) or w.status!=1 or w.size!=0 or w.at!=0: return false
+	if not fs_directory_pick(edit w:, frame: child, bytes:, index: 4294967296) or w.status!=1: return false
+	if not fs_directory_request(edit w:, row: child, capacity: 2, op: 5, limit: 0) or w.slot!=1: return false
+	if fs_walk_done(edit w:, edit row: child, bytes: b"", error: 5, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	if not fs_walk_done(edit w:, edit row: child, bytes:, error: 5, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	if not fs_directory_request(edit w:, row: child, capacity: 2, op: 3, limit: 0) or w.fd!=21 or w.slot!=1: return false
+	if not fs_walk_done(edit w:, edit row: child, bytes:, error: 4, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	if w.error!=4 or w.status!=1 or w.depth!=1 or child.fd!=0 or child.count!=0 or child.end!=0: return false
+	if not fs_directory_pick(edit w:, frame: row, bytes:, index: 0) or bytes[w.at]!=97 or w.error!=0: return false
+	if not fs_directory_request(edit w:, row:, capacity: 2, op: 3, limit: 0) or w.fd!=11: return false
+	if not fs_walk_done(edit w:, edit row:, bytes:, error: 0, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	return w.depth==0 and row.fd==0 and w.status==0 and not fs_directory_request(edit w:, row:, capacity: 2, op: 3, limit: 0)
+
+pub fn test_fs_walk_receipts() -> bool:
+	facets no_gc, fuel
+	var row=Directory(fd: 0, base: 0, table: 0, count: 0, truncated: 0, end: 0)
+	var w=fs_directory_walk()
+	if fs_directory_request(edit w:, row:, capacity: 0, op: 1, limit: 0): return false
+	if fs_directory_pick(edit w:, frame: row, bytes: b"", index: 0): return false
+	if fs_directory_request(edit w:, row:, capacity: 2, op: 2, limit: 0): return false
+	if not fs_directory_request(edit w:, row:, capacity: 2, op: 1, limit: 0): return false
+	if fs_directory_request(edit w:, row:, capacity: 2, op: 1, limit: 0): return false
+	if fs_directory_finish(edit w:, edit row:, bytes: b"", ticket: 0, error: 0, fd: 7, a: 0, b: 0, c: 0, detail: 0): return false
+	if fs_walk_done(edit w:, edit row:, bytes: b"", error: 0, fd: 2147483648, a: 0, b: 0, c: 0, detail: 0): return false
+	if not fs_walk_done(edit w:, edit row:, bytes: b"", error: 13, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	if w.status!=1 or w.depth!=0 or w.error!=13 or w.pending!=0: return false
+	if fs_walk_done(edit w:, edit row:, bytes: b"", error: 0, fd: 7, a: 0, b: 0, c: 0, detail: 0): return false
+	if not fs_walk_enter(edit w:, edit row:, op: 1, fd: 2147483647): return false
+	if fs_directory_request(edit w:, row:, capacity: 2, op: 1, limit: 0): return false
+	if fs_directory_request(edit w:, row:, capacity: 2, op: 4, limit: 0): return false
+	if not fs_directory_request(edit w:, row:, capacity: 2, op: 2, limit: 0): return false
+	if fs_directory_pick(edit w:, frame: row, bytes: b"", index: 0): return false
+	if not fs_walk_done(edit w:, edit row:, bytes: b"", error: 2, fd: 0, a: 0, b: 0, c: 0, detail: 0) or w.depth!=1: return false
+	for i in 0..<3:
+		if not fs_directory_request(edit w:, row:, capacity: 2, op: 7, limit: 0) or w.fd!=2147483647: return false
+		if not fs_walk_done(edit w:, edit row:, bytes: b"", error: 0, fd: 0, a: 0, b: 0, c: 0, detail: i): return false
+		if (i==0 and w.status!=1) or (i==1 and w.status!=3) or (i==2 and w.status!=2): return false
+	if not fs_directory_request(edit w:, row:, capacity: 2, op: 5, limit: 1): return false
+	if fs_walk_done(edit w:, edit row:, bytes: b"xyz", error: 0, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	if fs_walk_done(edit w:, edit row:, bytes: b"\x02\x00\x00\x00a", error: 0, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	if fs_walk_done(edit w:, edit row:, bytes: b"\x02\x00\x00\x00ab", error: 0, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	if not fs_walk_done(edit w:, edit row:, bytes: b"\x01\x00\x00\x00a", error: 0, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	if w.at!=4 or w.size!=1 or w.status!=0 or w.limit!=1: return false
+	w.ticket=18446744073709551615
+	return not fs_directory_request(edit w:, row:, capacity: 2, op: 5, limit: 0)
+
+pub fn test_fs_walk_limits() -> bool:
+	facets no_gc, fuel
+	var row=Directory(fd: 0, base: 0, table: 0, count: 0, truncated: 0, end: 0)
+	var w=fs_directory_walk()
+	if fs_directory_bound(0)!=0 or fs_directory_bound(4294967294)!=4294967294 or fs_directory_bound(4294967295)!=4294967295 or fs_directory_bound(4294967296)!=4294967295: return false
+	if not fs_walk_enter(edit w:, edit row:, op: 1, fd: 0): return false
+	if fs_directory_request(edit w:, row:, capacity: 0, op: 6, limit: 0): return false
+	if not fs_directory_request(edit w:, row:, capacity: 1, op: 6, limit: 1): return false
+	let bytes=b"\x01\x00\x00\x00a\x00\x00\x00\x00\x00"
+	if fs_walk_done(edit w:, edit row:, bytes:, error: 0, fd: 0, a: 2, b: 2, c: 0, detail: 0): return false
+	if fs_walk_done(edit w:, edit row:, bytes:, error: 0, fd: 0, a: 6, b: 1, c: 2, detail: 0): return false
+	if fs_walk_done(edit w:, edit row:, bytes:, error: 0, fd: 0, a: 7, b: 1, c: 0, detail: 0): return false
+	if fs_walk_done(edit w:, edit row:, bytes:, error: 0, fd: 0, a: 4294967295, b: 1, c: 0, detail: 0): return false
+	if not fs_walk_done(edit w:, edit row:, bytes:, error: 0, fd: 0, a: 6, b: 1, c: 1, detail: 0): return false
+	if fs_directory_pick(edit w:, frame: row, bytes: bytes.take(9), index: 0): return false
+	if fs_directory_pick(edit w:, frame: row, bytes: b"\x01\x00\x00\x00a\x00\xff\xff\xff\xff", index: 0): return false
+	if fs_directory_pick(edit w:, frame: row, bytes: b"\x00\x00\x00\x00a\x00\x00\x00\x00\x00", index: 0): return false
+	if fs_directory_pick(edit w:, frame: row, bytes: b"\x03\x00\x00\x00a\x00\x00\x00\x00\x00", index: 0): return false
+	if not fs_directory_pick(edit w:, frame: row, bytes: b"\x02\x00\x00\x00ab\x00\x00\x00\x00", index: 0) or w.size!=2: return false
+	if not fs_directory_pick(edit w:, frame: row, bytes:, index: 0) or w.at!=4 or w.size!=1: return false
+	if not fs_directory_request(edit w:, row:, capacity: 1, op: 6, limit: 0) or w.base!=0 or w.arg!=0: return false
+	if not fs_walk_done(edit w:, edit row:, bytes:, error: 5, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	return row.count==0 and row.end==0 and row.truncated==0 and row.table==0 and w.status==1 and w.error==5
+
+pub fn test_fs_walk_empty() -> bool:
+	var w=fs_directory_walk()
+	var row=Directory(fd: 0, base: 0, table: 0, count: 0, truncated: 0, end: 0)
+	if not fs_walk_enter(edit w:, edit row:, op: 1, fd: 3): return false
+	if not fs_directory_request(edit w:, row:, capacity: 1, op: 6, limit: 0): return false
+	if not fs_walk_done(edit w:, edit row:, bytes: b"", error: 5, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	if not fs_directory_request(edit w:, row:, capacity: 1, op: 5, limit: 0): return false
+	if not fs_walk_done(edit w:, edit row:, bytes: b"\x00\x00\x00\x00", error: 0, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	return w.status==0 and w.size==0 and w.at==4
+
+pub fn test_fs_walk_last_ticket() -> bool:
+	var w=fs_directory_walk()
+	var row=Directory(fd: 0, base: 0, table: 0, count: 0, truncated: 0, end: 0)
+	w.ticket=18446744073709551614
+	if fs_walk_enter(edit w:, edit row:, op: 1, fd: 6): return false
+	w.ticket=18446744073709551613
+	if not fs_walk_enter(edit w:, edit row:, op: 1, fd: 6): return false
+	if fs_directory_request(edit w:, row:, capacity: 2, op: 7, limit: 0): return false
+	if fs_directory_request(edit w:, row:, capacity: 2, op: 2, limit: 0): return false
+	if not fs_directory_request(edit w:, row:, capacity: 2, op: 3, limit: 0) or w.fd!=6: return false
+	if not fs_walk_done(edit w:, edit row:, bytes: b"", error: 0, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	return w.ticket==18446744073709551615 and w.depth==0

@@ -1,0 +1,48 @@
+pub fn test_gn_groups() -> bool:
+	var rows: FixedArray[GnGroup, 5]=fixed_new()
+	var ids: FixedArray[u32, 5]=fixed_new()
+	var counts: FixedArray[u32, 5]=fixed_new()
+	var ranks: FixedArray[u32, 5]=fixed_new()
+	let bytes=b"bazaba"
+	rows[0]=GnGroup(start: 0,mid: 1,end: 2)
+	rows[1]=GnGroup(start: 1,mid: 2,end: 3)
+	rows[2]=GnGroup(start: 4,mid: 5,end: 6)
+	rows[3]=GnGroup(start: 3,mid: 4,end: 5)
+	rows[4]=rows[0]
+	if gn_groups(bytes:,rows: rows.as_slice(),edit ids: ids.as_mut_slice(),edit ranks: ranks.as_mut_slice(),edit counts: counts.as_mut_slice())!=3: return false
+	if ranks[0]!=0 or ranks[1]!=0 or ranks[2]!=1 or ranks[3]!=0 or ranks[4]!=2: return false
+	if ids[0]!=3 or ids[1]!=1 or ids[2]!=0 or counts[2]!=3: return false
+	if gn_groups(bytes:,rows: rows.as_slice(),edit ids: ids.as_mut_slice(),edit ranks: ranks.as_mut_slice(),edit counts: counts.as_mut_slice().take_mut(4))!=-1: return false
+	if gn_groups(bytes:,rows: rows.as_slice(),edit ids: ids.as_mut_slice(),edit ranks: ranks.as_mut_slice().take_mut(4),edit counts: counts.as_mut_slice())!=-1: return false
+	if gn_groups(bytes:,rows: rows.as_slice(),edit ids: ids.as_mut_slice().take_mut(4),edit ranks: ranks.as_mut_slice(),edit counts: counts.as_mut_slice())!=-1: return false
+	rows[4]=GnGroup(start: 1,mid: 0,end: 2)
+	if gn_groups(bytes:,rows: rows.as_slice(),edit ids: ids.as_mut_slice(),edit ranks: ranks.as_mut_slice(),edit counts: counts.as_mut_slice())!=-1: return false
+	rows[4]=GnGroup(start: 1,mid: 3,end: 2)
+	if gn_groups(bytes:,rows: rows.as_slice(),edit ids: ids.as_mut_slice(),edit ranks: ranks.as_mut_slice(),edit counts: counts.as_mut_slice())!=-1: return false
+	rows[4]=GnGroup(start: 1,mid: 3,end: 7)
+	if gn_groups(bytes:,rows: rows.as_slice(),edit ids: ids.as_mut_slice(),edit ranks: ranks.as_mut_slice(),edit counts: counts.as_mut_slice())!=-1: return false
+	return counts[0]==1 and ranks[2]==1
+
+pub fn test_gn_palette() -> bool:
+	var k: FixedArray[u32, 6]=fixed_new()
+	var c: FixedArray[u32, 6]=fixed_new()
+	let picture=b"\xff\xff\xff\xff01230123011301220113x"
+	if gn_palette(picture:,edit keys: k.as_mut_slice().take_mut(5),edit counts: c.as_mut_slice())!=-1: return false
+	if gn_palette(picture:,edit keys: k.as_mut_slice(),edit counts: c.as_mut_slice().take_mut(5))!=-1: return false
+	if gn_palette(picture:,edit keys: k.as_mut_slice(),edit counts: c.as_mut_slice())!=4: return false
+	if k[0]!=0x30313133 or k[1]!=0x30313232 or k[2]!=0x30313233 or k[3]!=0xffffffff: return false
+	if c[0]!=2 or c[1]!=1 or c[2]!=2 or c[3]!=1: return false
+	return gn_palette(picture: b"",edit keys: k.as_mut_slice().take_mut(0),edit counts: c.as_mut_slice().take_mut(0))==0
+
+// Descending input must stop sifting at a larger parent. Both halves
+// may be empty, including a zero length pair at the end of the loan.
+pub fn test_gn_descending_groups() -> bool:
+	var rows: FixedArray[GnGroup, 3]=fixed_new()
+	var ids: FixedArray[u32, 3]=fixed_new()
+	var ranks: FixedArray[u32, 3]=fixed_new()
+	var counts: FixedArray[u32, 3]=fixed_new()
+	rows[0]=GnGroup(start: 0,mid: 1,end: 1)
+	rows[1]=GnGroup(start: 1,mid: 1,end: 2)
+	rows[2]=GnGroup(start: 2,mid: 2,end: 2)
+	if gn_groups(bytes: b"ab",rows: rows.as_slice(),edit ids: ids.as_mut_slice(),edit ranks: ranks.as_mut_slice(),edit counts: counts.as_mut_slice())!=3: return false
+	return ids[0]==2 and ids[1]==1 and ids[2]==0

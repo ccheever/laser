@@ -1,0 +1,53 @@
+// Reader::count requires one trailing byte per advertised command.
+pub fn ns_commands(bytes:Slice[u8]) -> u64:
+	var reader=gd_reader()
+	if not gd_take(edit r:reader,limit:bytes.len,size:28): return 0
+	return as_u64(gd_length(edit r:reader,src:bytes,count:true))
+
+pub fn ns_done(taken,held:u64) -> u64:
+	if taken<held: return 0
+	return taken-held
+
+pub fn ns_stride(arrived,next:u64,backlog:bool) -> u64:
+	if not backlog or arrived<=next or arrived-next<=2: return 1
+	return arrived-next-1
+
+// Player output is planar. Normal calls leave any incomplete frame
+// unchanged. Suspended calls silence the entire loan.
+pub fn ns_mix(planar:Slice[f32],edit dst:Slice[f32],channels,stride:u32,silent,swap,suspended:bool) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if suspended:
+		for i in 0..<dst.len:
+			dst[i]=0.0
+		return true
+	if channels==0 or stride==0: return false
+	let frames=dst.len/channels
+	if frames>(planar.len/2)/stride: return false
+	let width=frames*stride
+	for i in 0..<frames:
+		let index=i*stride
+		var l=planar[index]
+		var r=planar[index+width]
+		if swap:
+			l=planar[index+width]
+			r=planar[index]
+		let base=i*channels
+		if silent:
+			for j in 0..<channels:
+				dst[base+j]=0.0
+		else if channels==1:
+			dst[base]=(l+r)*0.5
+		else:
+			dst[base]=l
+			dst[base+1]=r
+			for c in 2..<channels:
+				dst[base+c]=0.0
+	return true
+
+// The counter bank is shared by the callback and the game.
+pub fn ns_count(group,index:u32) -> u32:
+	if group==0: return index
+	if group==1: return 34+index
+	if group==2: return 40+index
+	return 46

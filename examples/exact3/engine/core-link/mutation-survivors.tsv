@@ -17,3 +17,11 @@ style.lsrk	26	next==CE_BAD	false	ce_instruction fails before writing args. Initi
 surface.lsrk	49	bit==0 or (bit&result)!=0	false	The skipped lookup can only OR in zero or an already present bit. It writes temporary scratch only. Each new lookup initializes its own result and the returned mask is unchanged.
 box_values.lsrk	13	>2147483647	>2147483646	At scale 64 the adjacent f32 products are 2147483520 and 2147483648. At scale 100 they are 2147483600 and 2147483800. None rounds to 2147483647.
 vendor/engine/core-layout/math.lsrk	31	>33554432.0	>33554433.0	The next f32 above 33554432 is 33554436. The entire changed interval rounds to the clamp result. A change to 33554436 is rejected by the replay.
+template_store.lsrk	7	>=	>	The second comparison alone changes. At used = UINT32_MAX - 20480 the returned sum is UINT32_MAX, the same refusal. The free-space comparison is separately refused at 20480.
+template_store.lsrk	7	20480	20479	Subtracting 20479 in the used bound admits one more offset, whose sum with 20480 is exactly the refusal sentinel. The independent free-space mutation fails at 20479.
+template_store.lsrk	13	2	1	With one end slot the second condition is index >= 0, true for every u32. Zero slots still fail the first condition.
+padding.lsrk	32	pending	true	Writing a word for a non-Str instruction is unobservable. Only a Str sets pending, overwriting word before it can be read.
+easing.lsrk	10	0x7fffffff	0x7ffffffe	Clearing the low mantissa bit preserves the exponent and the finite threshold. The stored words use the unmasked values.
+border.lsrk	4	<	<=	The only caller masks the side to two bits and always lends four rows. The relaxed precondition has no additional reachable input.
+border.lsrk	13	true	false	The private helper mutates the row in place. Its return flag is unused and is never exported.
+dimension_store.lsrk	32	false	true	Only two Compare tags consult same. The loop already returns for that pair, so every call here ignores it.

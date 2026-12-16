@@ -71,6 +71,27 @@ pub fn test_cli_projection_depth_limit() -> bool:
 		if b!=0: return false
 	return true
 
+// A chain ending at a literal (without a prop callback) charges all
+// 64 calls to the same depth counter in unsettled mode.
+pub fn test_cli_projection_leaf_depth() -> bool:
+	var words: FixedArray[u32,1643]=fixed_new()
+	var bytes: FixedArray[u8,1939]=fixed_new()
+	if not cli_projection_chain(edit p: words.as_mut_slice(), edit b: bytes.as_mut_slice()): return false
+	var steps: FixedArray[u64,512]=fixed_new()
+	var mem: FixedArray[u32,128]=fixed_new()
+	var h: FixedArray[u8,64]=fixed_new()
+	var view: FixedArray[u32,3]=fixed_new()
+	words[36]=4
+	words[37]=3
+	for mode in 0..<2:
+		for i in 1..<66: words[33+5*i]=mode
+		for depth in 63..<66:
+			let v=cli_resolved_node_literal_value(p: words.as_slice(), bytes: bytes.as_slice(), view: view.as_slice(), offset: 7+6*depth, length: 6, edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice())
+			if depth==65:
+				if v!=0: return false
+			else if (v>>32)!=2 or h[as_u32(v)]!=1 or h[as_u32(v)+1]!=1: return false
+	return true
+
 // Sixteen binary levels make 65,535 derives. Append one or two leaves.
 pub fn test_cli_projection_budget_limit() -> bool:
 	var words: FixedArray[u32,1643]=fixed_new()
@@ -109,3 +130,34 @@ pub fn test_cli_projection_budget_limit() -> bool:
 				if a!=0: return false
 			else if (a>>32)!=2 or h[as_u32(a)]!=1 or h[as_u32(a)+1]!=1: return false
 	return true
+
+// Invalid records must not revive a prior prop result, publish a view,
+// or index a missing type. These are private loan checks, not Rust inputs.
+pub fn test_cli_projection_invalid_rows() -> bool:
+	var words: FixedArray[u32,1644]=fixed_new()
+	var bytes: FixedArray[u8,1939]=fixed_new()
+	if not cli_projection_chain(edit p: words.as_mut_slice(), edit b: bytes.as_mut_slice()): return false
+	words[11]=1644
+	words[1643]=1
+	var view: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u32,8]=fixed_new()
+	var steps: FixedArray[u64,128]=fixed_new()
+	var mem: FixedArray[u32,128]=fixed_new()
+	var h: FixedArray[u8,128]=fixed_new()
+	if cli_resolved_node_argument_alias(p: words.as_slice(), bytes: bytes.as_slice(), view: view.as_slice().take(2), offset: 7, length: 6, edit dst: dst.as_mut_slice())!=-2: return false
+	let row=b"\x01\x01\x0d\x00\x00\x00\x00\x28"
+	let valid=cli_resolved_node_literal_value(p: words.as_slice(), bytes: row, view: view.as_slice(), offset: 0, length: row.len, edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice())
+	if (valid>>32)!=7 or h[as_u32(valid)]!=7: return false
+	let bad=b"\x01\x01\x0d\x01\x00\x00\x00\x28"
+	if cli_resolved_node_literal_value(p: words.as_slice(), bytes: bad, view: view.as_slice(), offset: 0, length: bad.len, edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+	// Two props, only one argument. The first load succeeds and is popped.
+	words[24]=2
+	let args=b"\x07\x00\x00\x00\x00\x24\x07\x01\x00\x00\x00\x28"
+	for i in 0..<args.len: bytes[7+i]=args[i]
+	if cli_resolved_node_literal_value(p: words.as_slice(), bytes: bytes.as_slice(), view: view.as_slice(), offset: 7, length: args.len, edit steps: steps.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+	if cli_use_views_nodes(p: words.as_slice(), edit dst: dst.as_mut_slice())!=3: return false
+	words[22]=1
+	if cli_use_views_nodes(p: words.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	words[22]=0
+	words[25]=1
+	return cli_use_views_nodes(p: words.as_slice(), edit dst: dst.as_mut_slice())==-2

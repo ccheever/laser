@@ -1,1 +1,1 @@
-vendor/base/text.lsrk json.lsrk diag.lsrk request.lsrk records.lsrk envelope.lsrk oracle/replay.lsrk oracle/vectors.lsrk
+vendor/base/text.lsrk json.lsrk diag.lsrk request.lsrk records.lsrk debug_data.lsrk debug.lsrk lookup.lsrk envelope.lsrk oracle/base_tests.lsrk oracle/replay.lsrk oracle/vectors.lsrk

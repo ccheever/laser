@@ -221,6 +221,7 @@ fn ab_budget_case(src: Slice[u8], nodes, base, limit, used, family: u64, code: u
 	if ab_meter(prior:7, bytes:10, descriptors:2, curve_width:24, key_width:56, capacity:cap.as_slice())!=345: return false
 	state[1]=limit
 	if ab_json(s:src, edit t:t.as_mut_slice(), edit text:text.as_mut_slice())!=0: return false
+	if src.len==2 and src.eq_at(0,b"{}") and ab_animation_count(t:t.as_slice(), text:text.as_slice(), hz:0)!=0: return false
 	let result=ab_preflight(t:t.as_slice(), text:text.as_slice(), bin:b"", nodes:, edit state:state.as_mut_slice())
 	if result!=code or state[0]!=used or state[6]!=family: return false
 	if result==0: return true
@@ -395,13 +396,13 @@ fn ab_modelstats_case(src, expected: Slice[u8], mask: u32) -> bool:
 	return ab_fit(values:values.as_slice(), limits:limits.as_slice(), mask:present, edit extra:extra.as_mut_slice())==mask
 
 fn ab_normalize_case(src, expected: Slice[u8], bits,code: u32) -> bool:
-	var dst: FixedArray[u8,2048]=fixed_new()
+	var dst: FixedArray[u8,36000]=fixed_new()
 	let n=src.len
-	if n>2048: return false
-	let result=ab_normalize(src:, bits:, edit dst:dst.as_mut_slice().tail_mut(2048-n))
+	if n>36000: return false
+	let result=ab_normalize(src:, bits:, edit dst:dst.as_mut_slice().tail_mut(36000-n))
 	if result!=code: return false
 	if result!=0: return expected.len==0
-	return n==expected.len and dst.as_slice().eq_at(2048-n,expected)
+	return n==expected.len and dst.as_slice().eq_at(36000-n,expected)
 
 fn ab_walk_case(src, expected: Slice[u8], injected: bool) -> bool:
 	var s: FixedArray[u32,8]=fixed_new()
@@ -1328,6 +1329,7 @@ fn ab_fact_error_case(code,bits: u32, src,why,fix: Slice[u8]) -> bool:
 fn ab_error_case(code: u32, s: Slice[u32], wire: Slice[u8]) -> bool:
 	var msg: FixedArray[u8,384]=fixed_new()
 	let status=ab_animation_error(index:0, code:, s:, fallback:b"index past its array", edit dst:msg.as_mut_slice())
+	if code==13 and (status>>32)!=8: return false
 	return as_u32(status)==wire.len and msg.as_slice().eq_at(0,wire)
 
 // A cold textured model must open one geometry job and reuse one
@@ -1391,9 +1393,10 @@ fn ab_layout_case(header,names,rects,why,fix: Slice[u8]) -> bool:
 	if not ab_layout_error(code:, name:names.tail(a).take(b-a), h:h.as_slice(), ext:extent.as_slice(), edit dst:msg.as_mut_slice(), edit fix:advice.as_mut_slice(), edit ends:ends.as_mut_slice()): return false
 	return ends[0]==why.len and ends[1]==fix.len and msg.as_slice().eq_at(0,why) and advice.as_slice().eq_at(0,fix)
 
-fn ab_bundle_text_case(stage,code: u32, why,fix: Slice[u8]) -> bool:
+fn ab_bundle_text_case(stage,code: u32, digest: u64, why,fix: Slice[u8]) -> bool:
 	var msg: FixedArray[u8,192]=fixed_new()
 	var advice: FixedArray[u8,128]=fixed_new()
 	var ends: FixedArray[u32,2]=fixed_new()
-	if ab_bundle_error(stage:, code:, digest:0, edit msg:msg.as_mut_slice(), edit fix:advice.as_mut_slice(), edit ends:ends.as_mut_slice())!=1: return false
+	if ab_bundle_error(stage:, code:, digest:, edit msg:msg.as_mut_slice().tail_mut(1), edit fix:advice.as_mut_slice(), edit ends:ends.as_mut_slice())!=0: return false
+	if ab_bundle_error(stage:, code:, digest:, edit msg:msg.as_mut_slice(), edit fix:advice.as_mut_slice(), edit ends:ends.as_mut_slice())!=1: return false
 	return ends[0]==why.len and ends[1]==fix.len and msg.as_slice().eq_at(0,why) and advice.as_slice().eq_at(0,fix)

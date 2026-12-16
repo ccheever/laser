@@ -86,7 +86,7 @@ def carried(code):
     };
     let n=fields_bindings::ce_progress_valued_state(value.is_some(),value.as_deref().unwrap_or("").as_bytes(),max.as_bytes()).unwrap();
     Ok(u32::try_from(n).ok())''')
-    return code
+    return code+'\n#[cfg(exact_native)]\n'+Path('oracle/adapter/zero.rs').read_text()
 
 
 def columns(code):
@@ -149,7 +149,7 @@ def columns(code):
     let mut out=[0;3];
     let [a,b,c]=bits;
     assert_eq!(fields_bindings::ce_range_bounds_from_props(texts[0].as_bytes(),
-        texts[1].as_bytes(),texts[2].as_bytes(),kinds,a,b,c,&mut out).unwrap(),0);
+        texts[1].as_bytes(),texts[2].as_bytes(),kinds|fields_zero::range(),a,b,c,&mut out).unwrap(),0);
     let [lo,hi,step]=out.map(f64::from_bits);
     (lo,hi,(step!=0.0).then_some(step))''')
     code=body(code,'sanitize_range_value(','''

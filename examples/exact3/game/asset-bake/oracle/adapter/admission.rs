@@ -17,8 +17,8 @@
         let n=&all[i];
         let old=&all[p as usize];
         let (f,l)=place(old);
-        let which=|code:bool|[""," (a sound made in code)"][code as usize];
-        let message=format!("`{}`{} and `{}`{} ({f}:{l}) have one id, {:#018x}",n.text,which(n.code),old.text,which(old.code),hashes[i]);
+        let code=n.code as u32+2*(old.code as u32);
+        let (fault,_)=bake_issue(8,code,l,hashes[i],0,n.text,old.text,&f);
         let (file,line)=place(n);
-        refused.push(Fault::new("A-collision",message,"rename one of them").at(file,line));
+        refused.push(fault.at(file,line));
     }

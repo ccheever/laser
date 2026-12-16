@@ -169,6 +169,23 @@ fn slot_cases() {
         walk(&c.view, u32::MAX, &mut nodes, &mut spans);
         let mut errors = vec![];
         let path = placement(c, &mut errors);
+        let view=AnatomyView::new(&c.view);
+        let lines:Vec<_>=view.spans.iter().map(|s| s.line).collect();
+        let mut raw=Vec::new();
+        let mut messages=Vec::new();
+        if let Some(chain)=&path {
+            for &node in chain {
+                raw.push(view.nodes.iter().position(|item|item.is_some_and(|n|std::ptr::eq(n,node))).unwrap() as u32);
+            }
+        }
+        for err in &errors {
+            messages.extend_from_slice(err.message.as_bytes());
+            raw.extend([messages.len() as u32,view.nodes.iter()
+                .position(|item|item.is_some_and(|n|n.span()==err.span))
+                .map_or(u32::MAX,|i|i as u32)]);
+        }
+        println!("placement\t{:?}\t{:?}\t{lines:?}\t{:?}\t{raw:?}\t{messages:?}\t{}",
+            view.data,view.payload,c.name.as_bytes(),u32::from(path.is_none()));
         let mut expected = vec![];
         if let Some(chain) = path {
             for node in chain {

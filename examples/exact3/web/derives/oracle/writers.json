@@ -1,7 +1,7 @@
 {
   "per_entry": 1000000,
   "invalid_utf8": 71424,
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     "rustc --edition=2021 -O --cfg writers $TMPDIR/writers.rs -L $TMPDIR -lstatic=webderives -o $TMPDIR/writers",

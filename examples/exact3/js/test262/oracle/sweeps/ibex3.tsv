@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+ibex3.lsrk	32	1	and	or	refused	5	return not dynamic and (entry or reachable)
+ibex3.lsrk	47	1	not	(removed)	refused	6	if not t262_at(s:message,p:0,word:id): return false
+ibex3.lsrk	68	1	base_whitespace(as_u32(x))	true	refused	5	if base_whitespace(as_u32(x)):
+ibex3.lsrk	88	1	step<4	false	refused	5	if step<4: return 4
+ibex3.lsrk	143	1	extra>0xffffffff-current	false	refused	5	if extra>0xffffffff-current: return 0xffffffff

@@ -1,0 +1,45 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName, at_input_name_put, at_input_name_find
+
+// Path::file_name ignores trailing separators and dot components.
+// Keep the original full string when comparing the manifest sets.
+pub fn at_manifest_name(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var manifest=false
+	var start: u32=0
+	for i in 0..<name.len:
+		if name[i]==47:
+			if i>start and (i-start!=1 or name[start]!=46):
+				manifest=i-start==10 and name.eq_at(start,b"Cargo.toml")
+			start=i+1
+	if name.len>start and (name.len-start!=1 or name[start]!=46):
+		return name.len-start==10 and name.eq_at(start,b"Cargo.toml")
+	return manifest
+
+fn at_manifest_add(edit rows: Arena[AtInputName], edit bytes: Arena[u8], name: Slice[u8]) -> bool:
+	facets fuel
+	if not at_manifest_name(name:): return true
+	let first=bytes.len
+	var ok=true
+	for i in 0..<name.len:
+		ok=ok and bytes.push(name[i])
+	let slot=AtInputName(key: AtSpan(start: first, length: name.len), value: first)
+	return ok and at_input_name_put(edit rows:, bytes:, entry: slot, values: bytes.len)
+
+pub fn at_manifest_collect(edit rows: Arena[AtInputName], edit bytes: Arena[u8], listing: Slice[u8]) -> bool:
+	facets fuel
+	requires rows.len==0
+	var start: u32=0
+	var ok=true
+	for i in 0..<listing.len:
+		if listing[i]!=0: continue
+		ok=ok and at_manifest_add(edit rows:, edit bytes:, name: listing.tail(start).take(i-start))
+		start=i+1
+	return ok and at_manifest_add(edit rows:, edit bytes:, name: listing.tail(start))
+
+pub fn at_manifest_same(before, after: Arena[AtInputName], bytes: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	if before.len!=after.len: return false
+	for i in 0..<after.len:
+		if at_input_name_find(rows: before, bytes:, key: after.at(i).key)==4294967295: return false
+	return true

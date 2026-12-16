@@ -1,0 +1,15 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "file": "header.lsrk",
+  "sha256": "022e6dde63d4c4762a3ea73705796e2808df7ac90ccfce048a566e28ed23b71d",
+  "replay": "afa5417ff5b41bdfac59207583a0bd78238f891b1e87958d512fe630da055da1",
+  "limit": 3,
+  "exit": 0,
+  "summary": "kmutate: header.lsrk: 11 possible faults, trying 3; unchanged copy passed in 26 s\nkmutate: header.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "rows": [
+    "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+    "header.lsrk\t10\t1\tpos>as_u64(cap)\ttrue\trefused\t22\tif pos>as_u64(cap): return 0-as_i64(pos)",
+    "header.lsrk\t10\t1\t>\t>=\trefused\t24\tif pos>as_u64(cap): return 0-as_i64(pos)",
+    "header.lsrk\t17\t1\t<\t<=\trefused\t0\tfor i in 0..<at_canvas_replay.len:"
+  ]
+}

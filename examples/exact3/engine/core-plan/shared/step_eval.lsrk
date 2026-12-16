@@ -1,0 +1,14 @@
+from "step_types.lsrk" import CpStepSpan, CpStepTable
+from "steps.lsrk" import cp_steps_install
+from "eval.lsrk" import ce_eval_lower
+
+// Return the provider's original error on decode or link refusal.
+// A refused table insertion returns CE_BAD in the high word with
+// the plan id below. The caller can discard its scratch on return.
+pub fn cp_steps_lower(table: CpStepTable, edit rows: Arena[CpStepSpan], edit words: Arena[u64], id: u32, code: Slice[u8], edit scratch: Slice[u64]) -> u64:
+	facets fuel
+	let n=ce_eval_lower(code:, edit steps: scratch)
+	if (n>>32)!=0: return n
+	if not cp_steps_install(table:, edit rows:, edit words:, id:, body: scratch.take(as_u32(n)*3)):
+		return 0xffffffff00000000|as_u64(id)
+	return n

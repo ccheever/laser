@@ -1,0 +1,158 @@
+from "payload_row.lsrk" import CeDrawPart, CeDrawGradient
+from "types.lsrk" import CeSpan
+from "canvas_store.lsrk" import CeSurfaceInputs
+
+fn ce_surface_descriptor(node,handle,count:u32) -> CeSurfaceInputs:
+	return CeSurfaceInputs(node:,name:handle,names:CeSpan(first:handle+1,count:),values:CeSpan(first:handle,count:1))
+
+fn ce_surface_equal(part:CeDrawPart,bytes:Arena[u8],key:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if key.len!=part.size: return false
+	for i in 0..<key.len:
+		if bytes.at(part.first+i)!=key[i]: return false
+	return true
+
+// K retains the surface name and arguments (1,2), ordered argument
+// names (3) and draw lists (4). A kind 5 row records a frame request.
+owner CeDrawPayload:
+	parts: Arena[CeDrawPart]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	gradients: Arena[CeDrawGradient]=arena_new(0)
+
+	inputs: Arena[CeSurfaceInputs]=arena_new(0)
+
+	// Parts for a live surface are contiguous in name, arguments, keys
+	// order. Name handles are one based. Spans index parts from zero.
+	fn surface_save(slot,node,count:u32) -> bool:
+		facets no_gc, fuel
+		if slot==0 or parts.len<2 or count>parts.len-2: return false
+		let at=parts.len-2-count
+		for i in at..<parts.len:
+			let p=parts.at(i)
+			if p.slot!=slot or (i-at<2 and p.kind!=i-at+1) or (i-at>=2 and p.kind!=3): return false
+		while inputs.len<slot:
+			if not inputs.push(ce_surface_descriptor(node:0,handle:0,count:0)): return false
+		inputs[slot-1]=ce_surface_descriptor(node:,handle:at+1,count:)
+		return true
+
+	fn surface_match(slot,node:u32,name,text:Slice[u8],ends:Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if slot==0 or slot>inputs.len: return false
+		let row=inputs.at(slot-1)
+		if row.node!=node or row.name==0 or ends.len!=row.names.count: return false
+		if not ce_surface_equal(part:parts.at(row.name-1),bytes:,key:name): return false
+		var start:u32=0
+		for i in 0..<ends.len:
+			let end=ends[i]
+			if end<start or end>text.len: return false
+			if not ce_surface_equal(part:parts.at(row.names.first+i),bytes:,key:text.tail(start).take(end-start)): return false
+			start=end
+		return start==text.len
+
+	fn append(slot, kind: u32, data: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		if slot==0 or kind==0 or kind>5: return false
+		let first=bytes.len
+		if data.len>4294967295-first: return false
+		for i in 0..<data.len:
+			if not bytes.push(data[i]):
+				while bytes.len>first: bytes.pop()
+				return false
+		if parts.push(CeDrawPart(slot:,kind:,first:,size:data.len)): return true
+		while bytes.len>first: bytes.pop()
+		return false
+
+	// Compact in source order. No borrow of a returned object points
+	// inside the arena. All reads transfer into caller-owned output.
+	fn discard(slot: u32, lists_only: bool) -> u32:
+		facets no_gc, fuel
+		var used: u32=0
+		var dst: u32=0
+		let count=parts.len
+		for i in 0..<count:
+			let row=parts.at(i)
+			if row.slot==slot and (not lists_only or row.kind>=4): continue
+			if row.kind==1 and row.slot<=inputs.len:
+				let old=inputs.at(row.slot-1)
+				if old.name==i+1:
+					inputs[row.slot-1]=ce_surface_descriptor(node:old.node,handle:used+1,count:old.names.count)
+			if row.first!=dst:
+				for j in 0..<row.size:
+					bytes[dst+j]=bytes.at(row.first+j)
+			parts[used]=CeDrawPart(slot:row.slot,kind:row.kind,first:dst,size:row.size)
+			used+=1
+			dst+=row.size
+		while bytes.len>dst: bytes.pop()
+		while parts.len>used: parts.pop()
+		if not lists_only and slot!=0 and slot<=inputs.len:
+			inputs[slot-1]=ce_surface_descriptor(node:0,handle:0,count:0)
+		return count-used
+
+	fn extent(slot, kind: u32) -> u32:
+		facets no_gc, fuel
+		var n: u32=0
+		for i in 0..<parts.len:
+			let row=parts.at(i)
+			if row.slot==slot and row.kind==kind: n+=1
+		return n
+
+	fn read_part(slot, kind, index: u32, edit dst: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		if slot!=0 and slot<=inputs.len and kind==2:
+			let row=inputs.at(slot-1)
+			if row.name!=0:
+				if index>=row.values.count: return 4294967296
+				let arg=parts.at(row.values.first+index)
+				if arg.size<=dst.len:
+					for j in 0..<arg.size: dst[j]=bytes.at(arg.first+j)
+				return as_u64(arg.size)
+		var seen: u32=0
+		for i in 0..<parts.len:
+			let row=parts.at(i)
+			if row.slot!=slot or row.kind!=kind: continue
+			if seen==index:
+				if row.size<=dst.len:
+					for j in 0..<row.size:
+						dst[j]=bytes.at(row.first+j)
+				return as_u64(row.size)
+			seen+=1
+		return 4294967296
+
+	fn set_gradients(slot:u32, ids: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if slot==0: return false
+		let before=gradients.len
+		for i in 0..<ids.len:
+			if not gradients.push(CeDrawGradient(slot:,id:ids[i])):
+				while gradients.len>before: gradients.pop()
+				return false
+		var used:u32=0
+		let n=gradients.len
+		for i in 0..<n:
+			let g=gradients.at(i)
+			if i<before and g.slot==slot: continue
+			gradients[used]=g
+			used+=1
+		while gradients.len>used: gradients.pop()
+		return true
+
+	fn get_gradients(slot:u32, edit dst: Slice[u32]) -> u32:
+		facets no_gc, fuel
+		var n:u32=0
+		for i in 0..<gradients.len:
+			let g=gradients.at(i)
+			if g.slot!=slot: continue
+			if n<dst.len: dst[n]=g.id
+			n+=1
+		return n
+
+	fn describe(error: Slice[u8], edit dst: Slice[u8]) -> u64:
+		facets no_gc, fuel
+		let prefix=b"invalid canvas list: malformed canvas list: "
+		let n=as_u64(prefix.len)+as_u64(error.len)
+		if n>as_u64(dst.len): return n
+		for i in 0..<prefix.len:
+			dst[i]=prefix[i]
+		for i in 0..<error.len:
+			dst[prefix.len+i]=error[i]
+		return n

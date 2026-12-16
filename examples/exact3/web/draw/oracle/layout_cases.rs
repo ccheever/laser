@@ -214,6 +214,72 @@ pub fn differences() {
             crate::hex(err.as_bytes())
         );
     }
+    // Every JSON kind where the reader expects another, stray bytes after
+    // an externally tagged enum and values cut off inside a list (sweep
+    // survivors signature.lsrk:36, :100 and :239). Two cut-off lists where
+    // the texts still differ are in repro/drawing_layout.lsrk.
+    let kinds = ["null", "true", "1.5", "-1", "7", "\"x\"", "[]", "{}", "[1]", "{\"a\":1}"];
+    let mut probes = Vec::new();
+    for k in kinds {
+        probes.push(format!(r#"{{"version":{k},"args":[]}}"#));
+        probes.push(format!(r#"{{"version":3,"args":{k}}}"#));
+        probes.push(format!(r#"{{"version":3,"args":[{k}]}}"#));
+        probes.push(format!(r#"{{"version":3,"args":[{{"Scalar":{k}}}]}}"#));
+        probes.push(format!(r#"{{"version":3,"args":[{{"Scalar":{{"Enum":{k}}}}}]}}"#));
+        probes.push(format!(r#"{{"version":3,"args":[{{"Record":{k}}}]}}"#));
+        probes.push(format!(r#"{{"version":3,"args":[{{"Record":[{k}]}}]}}"#));
+        probes.push(format!(r#"{{"version":3,"args":[{{"Record":[[{k},"Number"]]}}]}}"#));
+        probes.push(format!(r#"{{"version":3,"args":[{{"Record":[["a",{k}]]}}]}}"#));
+        probes.push(format!(r#"{{"version":3,"args":[{{"List":{k}}}]}}"#));
+        probes.push(format!(r#"{{"version":2,"args":[{{"List":[{{"Scalar":"Number"}},{k}]}}]}}"#));
+        probes.push(k.to_string());
+    }
+    for tail in [
+        r#"{"Scalar":"Number"x}"#,
+        r#"{"Scalar":"Number","x":1}"#,
+        r#"{"Scalar":{"Enum":["A"]}x}"#,
+        r#"{"Record":[["a","Number"]]x}"#,
+        r#"{"List":{"Scalar":"Number"}x}"#,
+        r#"{"List":{"List":{"Scalar":"Number"}x}}"#,
+        r#"{"List":{"Scalar":"Number"},"x":1}"#,
+        r#"{"List":[{"Scalar":"Number"},1,2]}"#,
+        r#"{"List":{"X":1}}"#,
+        r#"{"List":[{"X":1}"#,
+        r#"{"List":"#,
+    ] {
+        probes.push(format!(r#"{{"version":3,"args":[{tail}]}}"#));
+    }
+    // Sweep survivors signature.lsrk:54, :71 and :166: an ignored field
+    // whose value is malformed (base_skip_field refuses, the reader reports),
+    // an empty variant list, and non-object list items.
+    for raw in [
+        r#"{"version":3,"args":[],"x":[1,]}"#,
+        r#"{"version":3,"args":[],"x":{"a":1,}}"#,
+        r#"{"x":[{"a":[1,]}],"version":3,"args":[]}"#,
+        r#"{"x":{"a":[{"b":2,}]},"version":3,"args":[]}"#,
+        r#"{"x":[1 2],"version":3,"args":[]}"#,
+        r#"{"version":3,"x":tru,"args":[]}"#,
+        r#"{"x":{"a":},"version":3,"args":[]}"#,
+        r#"{"x":"\u12","version":3,"args":[]}"#,
+        r#"{"x":01,"version":3,"args":[]}"#,
+        r#"{"x":[[[]]],"version":3,"args":[]}"#,
+        r#"{"x":[1,2","version":3,"args":[]}"#,
+        r#"{"version":3,"args":[{"Scalar":{"Enum":[]}}]}"#,
+        r#"{"version":3,"args":[{"Record":[["a",{"Scalar":{"Enum":[]}}]]}]}"#,
+        r#"{"version":3,"args":[1,{"Scalar":"Number"}]}"#,
+        r#"{"version":3,"args":[{"Scalar":"Number"},[]]}"#,
+        r#"{"version":3,"args":[{"Scalar":1}],"version":3}"#,
+    ] {
+        probes.push(raw.to_string());
+    }
+    for raw in &probes {
+        let err = known.verify(raw.as_bytes(), id).err().unwrap_or_default();
+        println!(
+            "diff\t1\t0600\t{}\t{id}\t{}",
+            crate::hex(raw.as_bytes()),
+            crate::hex(err.as_bytes())
+        );
+    }
     known.verify(legacy, id).unwrap();
     println!("diff\t1\t0600\t{}\t{id}\t", crate::hex(legacy));
 }

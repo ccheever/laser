@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+assets.lsrk	3	3	2	1	refused	38	var span: FixedArray[u32, 2]=fixed_new()
+assets.lsrk	4	1	gn_source_file(paths:,refusal: cause,edit span: span.as_mut_slice())	false	refused	44	if gn_source_file(paths:,refusal: cause,edit span: span.as_mut_slice()):
+assets.lsrk	4	1	gn_source_file(paths:,refusal: cause,edit span: span.as_mut_slice())	true	refused	49	if gn_source_file(paths:,refusal: cause,edit span: span.as_mut_slice()):
+assets.lsrk	5	2	-	+	refused	52	return gn_message(a: cause,b: b" (assets/",c: paths.tail(span[0]).take(span[1]-span[0]),d: b")",e: b"",edit dst:)
+assets.lsrk	5	3	1	2	refused	48	return gn_message(a: cause,b: b" (assets/",c: paths.tail(span[0]).take(span[1]-span[0]),d: b")",e: b"",edit dst:)

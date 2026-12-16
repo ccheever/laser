@@ -2,7 +2,7 @@
 from pathlib import Path
 import json, os, re, shutil
 
-def compare(w,src,run,stage):
+def compare(w,src,run,stage,bench=False):
     body=(src/'routes.rs').read_text()
     # Replace the two sibling callbacks by observations of their request and argument.
     href=body[body.index('pub(crate) fn href('):body.index('pub(crate) fn href_helper(')]
@@ -25,11 +25,23 @@ fn finish(source:String,flags:u32,root:u32,blur:&str)->Result<String,String>{
     let pane=format!("r.querySelector('[data-k=n{root}]')");
 """+tail)
     a=Path('oracle/adapter/requests.rs').read_text()
-    part=a[:a.index('pub(crate) fn startup_activation')]+a[a.index('pub(crate) fn wire_transport'):a.index('fn own_params')]
+    part=a[:a.index('pub(crate) fn startup_activation')]+a[a.index('pub(crate) fn wire_transport'):]
     part=part.replace('fn launch_template','pub fn launch_template').replace('fn transport_with_headers','pub fn transport_with_headers')
     part+=Path('oracle/adapter/terms.rs').read_text().replace('\nfn decide(', '\npub fn decide(').replace('\nfn js_for_kind(', '\npub fn js_for_kind(')
+    part+=Path('oracle/adapter/rows.rs').read_text().split('pub(crate) fn url_row')[0].replace('\nfn ', '\npub fn ')
+    url=body[body.index('    let parts: Vec<_> = if r.notfound'):body.index('pub(crate) fn emit_url_rows(')]
+    url=url.replace('plan.str(r.name)','name').replace('r.notfound','missing').replace('r.parent.map(|p|p.0)','parent')
+    with (w/'grammar.rs').open('a') as stream:
+        stream.write('fn url_expected(name:&str,pattern:&str,parent:Option<u32>,missing:bool)->serde_json::Value{\n'+url)
+    part+='\npub '+Path('oracle/adapter/resolve.rs').read_text().split('fn route_for')[0]
+    original=(src/'route_requests.rs').read_text()
+    with (w/'grammar.rs').open('a') as stream:
+        stream.write(original[original.index('fn own_params('):original.index('/// A gate at a document')])
     (w/'driver.rs').write_text(part)
-    shutil.copy('oracle/generated.rs',w)
+    program=Path('oracle/generated.rs').read_text()
+    if bench:
+        program=program.replace('fn main(){','fn differential(){')+Path('oracle/seam_bench.rs').read_text()+'\nfn main(){routing_pairs()}\n'
+    (w/'generated.rs').write_text(program)
     shutil.copy('oracle/adapter/lib.rs',w/'adapter.rs')
     code=(w/'webrouting.rs').read_text()
     # An early successful empty answer in place of the call. Run one fault at a
@@ -39,6 +51,13 @@ fn finish(source:String,flags:u32,root:u32,blur:&str)->Result<String,String>{
     (w/'fault.rs').write_text(code)
     run('rustc','--edition=2021','-O',w/'generated.rs','@'+str(w/'args'),'-L',w,'-lstatic=webrouting','-o',w/'generated',
         env=dict(os.environ,BINDINGS=str(w/'fault.rs')))
+    if bench:
+        results={}
+        for line in run(w/'generated').splitlines():
+            label,*nums=line.split()
+            results.setdefault(label,[]).append(list(map(int,nums)))
+        assert set(results)=={'url','record','resolve'} and all(len(rows)==15 for rows in results.values())
+        return results
     stage['generated']=json.loads(run(w/'generated'))
     skipped=[]
     for entry,total in stage['generated'].items():

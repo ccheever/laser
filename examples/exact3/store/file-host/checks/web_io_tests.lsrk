@@ -1,0 +1,23 @@
+from "types.lsrk" import FhExtent, FhCounters
+from "io.lsrk" import SwIo, sw_io_new, sw_io_ask, sw_io_answer, sw_io_holds, sw_io_take
+from "read_trace.lsrk" import trace_read, io_empty
+
+// Web owns the I/O row. This probe uses its answer as the number of
+// completed bytes. File-host charges a short read only for those bytes.
+@export_abi
+pub fn test_fh_web_short_read() -> bool:
+	facets fuel
+	var r=sw_io_new()
+	var rows: Arena[FhExtent]=arena_new(0)
+	var counters=io_empty(descriptors: 1)
+	if not sw_io_ask(edit r:,op: 12,file: 31,offset: 4294967293,length: 9,tag: 18,count: 1): return false
+	if sw_io_take(edit r:)!=0 or not sw_io_holds(r:,op: 12,tag: 18): return false
+	if not sw_io_answer(edit r:,state: 3,answer: 7) or sw_io_take(edit r:)!=3: return false
+	if not trace_read(edit rows:,edit counters:,recording: true,advisory: false,file: r.file,at: r.offset,bytes: r.answer): return false
+	let e=rows.at(0)
+	if e.file!=31 or e.at!=4294967293 or e.bytes!=7 or counters.read_bytes!=7 or counters.read_calls!=1: return false
+	if not sw_io_ask(edit r:,op: 12,file: e.file,offset: e.at+e.bytes,length: 2,tag: 19,count: 1): return false
+	if not sw_io_answer(edit r:,state: 2,answer: 2) or sw_io_take(edit r:)!=2: return false
+	if not trace_read(edit rows:,edit counters:,recording: true,advisory: false,file: r.file,at: r.offset,bytes: r.answer): return false
+	let second=rows.at(1)
+	return second.at==4294967300 and second.bytes==2 and counters.read_bytes==9 and counters.read_calls==2 and sw_io_take(edit r:)==0

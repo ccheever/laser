@@ -5,18 +5,18 @@ cell.lsrk	99	1	or	and	refused	25	if one==CL_NONE or not cl_g_trailing(x:, node: 
 cell.lsrk	151	1	==	!=	refused	26	if k==1 or k==8 or k==9 or k==10:	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
 cells.lsrk	14	1	kind==1 or kind==8 or kind==10	true	refused	22	if kind==1 or kind==8 or kind==10:	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
 cells.lsrk	21	1	"grouped or not cl_g_tag(x:, p: node, s: b""list"")"	true	refused	24	"if grouped or not cl_g_tag(x:, p: node, s: b""list""): return false"	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-column.lsrk	101	1	not stack.push(fallback)	false	refused	20	if not stack.push(fallback): return CL_NONE	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-column.lsrk	131	1	pos==CL_NONE	false	SURVIVED	20	if pos==CL_NONE: return CL_NONE	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-disabled.lsrk	18	1	false	true	refused	28	return false	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-disabled.lsrk	40	1	i-a==n and names.eq_at(a,x.tail(p+9).take(n))	true	refused	23	if i-a==n and names.eq_at(a,x.tail(p+9).take(n)): return true	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-dispatch.lsrk	26	1	==	!=	refused	12	if op==25 or op==26 or op==27 or op==28: return cl_grouped_mark(button: op>=27, acting: op==26 or op==28, edit dst:)	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-dispatch.lsrk	72	1	or	and	refused	15	if op==78 or op==79 or op==80 or op==81: return cl_grouped_row(x:, separated: op>=80, swiped: op==79 or op==81, edit dst:)	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-grouped.lsrk	44	1	pos<dst.len	false	refused	10	if pos<dst.len: dst[pos]=action	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-grouped.lsrk	174	1	true	false	refused	19	if not sc_set(edit words: seen.as_mut_slice(), id: as_u32(ids[i]), on: true): return CL_NONE	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-inputs.lsrk	28	1	cl_g_kind(x:, p: node)!=1	true	refused	16	if cl_g_kind(x:, p: node)!=1: return 0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-inputs.lsrk	44	1	and	or	refused	13	"if cl_g_is(x:, p: j, s: b""role"") and cl_g_str(x:, p: cl_g_first(x:, p: j), s: b""switch""): return true"	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-lines.lsrk	29	1	<	<=	SURVIVED	11	if a<b: return a	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-lines.lsrk	54	1	==	!=	refused	15	f.known=cl_g_yes(cond==CL_NONE)	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+column.lsrk	101	1	not stack.push(fallback)	false	refused	14	if not stack.push(fallback): return CL_NONE-2	3214567e49a7c269f30b969994aa3e2fde1541a2
+column.lsrk	131	1	pos==CL_NONE	false	SURVIVED	15	if pos==CL_NONE: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+disabled.lsrk	52	1	==	!=	refused	13	if i-a==n and names.eq_at(a,x.tail(p+9).take(n)): return true	3214567e49a7c269f30b969994aa3e2fde1541a2
+disabled.lsrk	84	1	cl_g_member(x:, p: a, names: CL_GROUPS_PAINT)	true	refused	12	if cl_g_member(x:, p: a, names: CL_GROUPS_PAINT):	3214567e49a7c269f30b969994aa3e2fde1541a2
+dispatch.lsrk	26	1	==	!=	refused	14	if op==25 or op==26 or op==27 or op==28: return cl_grouped_mark(button: op>=27, acting: op==26 or op==28, edit dst:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+dispatch.lsrk	72	1	or	and	refused	17	if op==78 or op==79 or op==80 or op==81: return cl_grouped_row(x:, separated: op>=80, swiped: op==79 or op==81, edit dst:)	3214567e49a7c269f30b969994aa3e2fde1541a2
+grouped.lsrk	44	1	pos<dst.len	false	refused	12	if pos<dst.len: dst[pos]=action	3214567e49a7c269f30b969994aa3e2fde1541a2
+grouped.lsrk	174	1	true	false	refused	10	if not sc_set(edit words: seen.as_mut_slice(), id: as_u32(ids[i]), on: true): return CL_NONE-2	3214567e49a7c269f30b969994aa3e2fde1541a2
+inputs.lsrk	28	1	cl_g_kind(x:, p: node)!=1	true	refused	13	if cl_g_kind(x:, p: node)!=1: return 0	3214567e49a7c269f30b969994aa3e2fde1541a2
+inputs.lsrk	44	1	and	or	refused	12	"if cl_g_is(x:, p: j, s: b""role"") and cl_g_str(x:, p: cl_g_first(x:, p: j), s: b""switch""): return true"	3214567e49a7c269f30b969994aa3e2fde1541a2
+lines.lsrk	29	1	<	<=	SURVIVED	14	if a<b: return a	3214567e49a7c269f30b969994aa3e2fde1541a2
+lines.lsrk	54	1	==	!=	refused	12	f.known=cl_g_yes(cond==CL_NONE)	3214567e49a7c269f30b969994aa3e2fde1541a2
 messages.lsrk	90	1	cl_g_kind(x:, p: chain)!=2	false	refused	15	if cl_g_kind(x:, p: chain)!=2: return 0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
 messages.lsrk	147	1	"cl_same(a: flow, b: b""for"")"	false	refused	15	"if cl_same(a: flow, b: b""for""):"	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
 native.lsrk	5	1	<	<=	refused	14	while i<cl_g_end(x:, p: attrs):	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
@@ -25,12 +25,12 @@ projection.lsrk	49	1	==	!=	refused	16	if j==end: return CL_NONE	335a4d4504eec71f
 projection.lsrk	68	1	cl_g_is(x:, p: j, s: key)	true	refused	22	if cl_g_is(x:, p: j, s: key):	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
 row_look.lsrk	4	1	>=	>	refused	14	"return (name.len>=10 and name.eq_at(0,b""background"")) or (name.len>=6 and name.eq_at(0,b""border"")) or (name.len>=7 and name.eq_at(0,b""padding"")) or (name.len>=10 and name.eq_at(0,b""box-shadow""))"	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
 row_look.lsrk	4	1	>=	>	refused	14	"return (name.len>=10 and name.eq_at(0,b""background"")) or (name.len>=6 and name.eq_at(0,b""border"")) or (name.len>=7 and name.eq_at(0,b""padding"")) or (name.len>=10 and name.eq_at(0,b""box-shadow""))"	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-rows.lsrk	38	1	cond==CL_NONE	true	refused	18	if cond==CL_NONE:	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-rows.lsrk	95	1	first and symbol!=CL_NONE and accessory==0	true	refused	18	if first and symbol!=CL_NONE and accessory==0:	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+rows.lsrk	38	1	cond==CL_NONE	true	refused	11	if cond==CL_NONE:	3214567e49a7c269f30b969994aa3e2fde1541a2
+rows.lsrk	95	1	first and symbol!=CL_NONE and accessory==0	true	refused	11	if first and symbol!=CL_NONE and accessory==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
 sections.lsrk	83	1	"id==cl_g_style_id(b""margin-top"") or id==cl_g_style_id(b""margin-bottom"")"	true	refused	21	"if id==cl_g_style_id(b""margin-top"") or id==cl_g_style_id(b""margin-bottom""): continue"	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
 sections.lsrk	167	1	dst.len<3	true	refused	14	if dst.len<3: return CL_NONE	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-shadow.lsrk	38	1	base_whitespace(as_u32(cp))	true	refused	37	if base_whitespace(as_u32(cp)): break	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
-shadow.lsrk	158	1	!=	==	refused	29	if status!=0: return status!=MOTION_PARSE_SHORT	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+shadow.lsrk	84	1	==	!=	refused	15	if kind==19 or kind==23 or kind==24:	3214567e49a7c269f30b969994aa3e2fde1541a2
+shadow.lsrk	89	1	==	!=	refused	12	else if kind==21 or kind==22:	3214567e49a7c269f30b969994aa3e2fde1541a2
 title.lsrk	17	1	<	<=	refused	12	while i<end:	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
 title.lsrk	41	1	"not cl_grouped_hidden(x:, node: i) and (cl_g_tag(x:, p: i, s: b""button"") or cl_g_tag(x:, p: i, s: b""link""))"	true	refused	13	"if not cl_grouped_hidden(x:, node: i) and (cl_g_tag(x:, p: i, s: b""button"") or cl_g_tag(x:, p: i, s: b""link"")):"	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
 value.lsrk	47	1	<	<=	refused	28	while j<cl_g_end(x:, p: children):	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039

@@ -30,12 +30,12 @@ or establish performance for large stores.
 1,259 commands in the frozen Rust trace. Optimized native,
 ASan/UBSan with forced checks and Pilot agreed. The separate native
 and Wasm runs each matched 1,259 debug and
-1,112 release commands. Tests rejected 26 source mutations.
+1,112 release commands. Tests rejected 27 source mutations.
 The Rust adapter runs passed 46 tests with 0 ignored.
 These counts include dependent tests.
 
-On compiler 335a4d45 Lean approved 272/397 sites on
-each target, leaving 125 checked. The joined module includes the
+On compiler 3214567e Lean approved 278/408 sites on
+each target, leaving 130 checked. The joined module includes the
 trace entry and adapter ABI. Lean does not establish output equality.
 The v1 session declarations use fixed-width public records in
 [shared/session.lsrk](shared/session.lsrk). The private provider still
@@ -58,6 +58,13 @@ wrong provider and stale tickets, short reads and retries. The device
 callback contract is tested with supplied completions. This experiment
 does not exercise a physical device or replace the consumer's host loop.
 The full exact-game-core Rust suite remains outside this check.
+
+## Third audit
+
+[observed] The [audit response](AUDIT-RESPONSE.md) describes the
+runtime call probes and seeded comparisons recorded under
+`rungs.3.adapter` in the evidence. Earlier timing results below predate
+these probes. The timing binary runs without instrumentation.
 
 ## One bench run before round 2
 

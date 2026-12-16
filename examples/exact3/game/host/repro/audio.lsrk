@@ -1,0 +1,3 @@
+@export_abi
+pub fn pull(rate: u32, render: fn(u32) -> u32) -> u32:
+	return render(rate)

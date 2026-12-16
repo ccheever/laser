@@ -1,0 +1,78 @@
+from "types.lsrk" import ClLocalScope
+from "occurrences.lsrk" import ClOccurrence, cl_occ_resolve
+
+// A private, append-only set of lexical snapshots. The parent is
+// the return frame even for an isolated inline function. The checked
+// scope and type IDs borrow contract-types in this generation.
+pub record ClValueScope:
+  generation: u64
+  scope: u32
+  parent: u32
+  first: u32
+  count: u32
+  locals: u32
+  motion: bool
+  isolated: bool
+
+pub record ClLocalName:
+  name: u32
+  slot: u32
+  type_id: u32
+
+// Pairs of interned name and type in source order. base includes any
+// anonymous temporaries below this frame. Mode 0 inherits lexical names,
+// 1 is parameters only, 2 is an arrow with two VM slots even for ().
+pub fn cl_locals_push(edit frames: Arena[ClValueScope], edit names: Arena[ClLocalName], generation: u64, parent, scope, base, mode: u32, motion: bool, pairs: Slice[u32]) -> u32:
+  facets fuel
+  requires scope<4294967295 and base<=65535 and mode<=2
+  let none: u32=4294967295
+  let id=frames.len
+  if id!=0 and frames.at(0).generation!=generation: return none
+  if parent!=none:
+    if parent>=id or base<frames.at(parent).locals: return none
+  if pairs.len%2!=0: return none
+  let count=pairs.len/2
+  var slots=count
+  if mode==2:
+    if count>2: return none
+    slots=2
+  if slots>65535-base: return none
+  let first=names.len
+  for i in 0..<count:
+    let name=pairs[2*i]
+    let type_id=pairs[2*i+1]
+    if name==none or type_id==none or not names.push(ClLocalName(name:, slot: base+i, type_id:)):
+      while names.len>first: names.pop()
+      return none
+  let frame=ClValueScope(generation:, scope:, parent:, first:, count:, locals: base+slots, motion: motion and mode!=2, isolated: mode==1)
+  if not frames.push(frame):
+    while names.len>first: names.pop()
+    return none
+  return id
+
+// A nearer frame wins. Within a frame the first declaration wins.
+// Stop at an inline fn even if the caller has a matching binding.
+pub fn cl_locals_find(frames: Arena[ClValueScope], names: Arena[ClLocalName], generation: u64, frame, name: u32) -> u32:
+  facets fuel
+  var at=frame
+  while at<frames.len:
+    let row=frames.at(at)
+    if row.generation!=generation: break
+    for i in 0..<row.count:
+      let item=row.first+i
+      if names.at(item).name==name: return item
+    if row.isolated: break
+    at=row.parent
+  return 4294967295
+
+pub fn cl_locals_cursor(row: ClValueScope) -> ClLocalScope:
+  return ClLocalScope(scope: row.scope, locals: row.locals)
+
+// Ref::Local is tag 10 for both the checked types and expressions.
+// Keep misses unresolved for the checked scope provider.
+pub fn cl_locals_resolve(frames: Arena[ClValueScope], names: Arena[ClLocalName], edit visits: Arena[ClOccurrence], generation: u64, frame, name, visit: u32) -> bool:
+  facets fuel
+  let hit=cl_locals_find(frames:, names:, generation:, frame:, name:)
+  if hit==4294967295: return false
+  let local=names.at(hit)
+  return cl_occ_resolve(edit rows: visits, generation:, scope: frames.at(frame).scope, id: visit, kind: 10, target: local.slot, type_id: local.type_id)

@@ -5,8 +5,8 @@ This answers `AUDIT.md` (round 2, opus, revision `513a16a27`) and
 `./check.sh` in this directory unless the line says otherwise. STEER named
 compiler `91ed8193`; Update 6 of `COMPILER.md` moved the pin to `335a4d45`
 during this round, and the branch merges `origin/port/exact3` at that pin.
-The final check ran under `335a4d45` with Rust 1.100.1. Counts are from the
-run recorded in `evidence.json`.
+The final check ran under `335a4d45` with Rust 1.100.1. Its counts are in
+`evidence.json`.
 
 ## AUDIT.md
 
@@ -80,12 +80,37 @@ row, slices past a line or splits a character. The adapter's assertion
 then panics as Rust does. The scripts mark each of these calls, 596 in
 total, and require K to refuse.
 
+### K trapped or looped where Rust answers: public view sizes below the minimum
+
+A kmutate survivor in `vim_cursor` led here. `VimHost.view_cols` and
+`view_rows` are public. The constructor and `on_resize` clamp them to at
+least 10 and 4, but a caller can assign smaller values. Rust then still
+answers: `text_rows` is `max(view_rows-2, 1)` and the cursor and command
+row saturate. K did not:
+
+- `vim_cursor` and `vim_top` subtracted 3 and 2 from the row count and
+  trapped below 3 rows;
+- `vim_frame` refused fewer than 10 columns or 4 rows, so the adapter's
+  grow-and-retry loop never ended;
+- the adapter passed `view_rows - 2` to the reducer.
+
+The failing vectors came first. Cursors with the first visible row far
+above the cursor and with 3, 2 and 0 rows, views at 9×3, 1×2 and 0×0, and
+seeded walks at 9×3, 12×2 and 5×0 failed 162 vectors against the old
+K. `vim_text_rows` in `lib.lsrk` now gives Rust's row count to all
+three, and the adapter calls it for the reducer. `calls.tsv` requires it
+from `process_key`. `test_frame_bounds` had asserted the old refusal; it
+now requires a frame at 9 columns and at 3 rows.
+
+`lib.lsrk` was sampled again under 335a4d45 after the fix.
+
 ## Every implementation file under kmutate (STEER 2)
 
 `kmutate` ran on `lib`, `buffer`, `message` and `wire` with every
 condition and arithmetic fault plus 30 constants, seed 2. The samples are
-in `oracle/kmutate`. `buffer.lsrk` alone left 130 survivors, mostly in the
-undo history. The answers:
+in `oracle/kmutate`. The first `buffer.lsrk` sample left 130 survivors,
+mostly in the undo history. After the history refusal changed the file,
+it was sampled again and left 56. The answers:
 
 - `oracle/ref.rs` `edit_scripts`: 52 seeded scripts of 40, 120 and 700
   calls through the public `Buffer`. They use insert, newline, backspace,
@@ -94,16 +119,39 @@ undo history. The answers:
   each call the hash takes the returned position, the dirty flag, the
   register and every line. `vim_script` in `oracle/test.lsrk` drives
   `vim_edit` with the arguments each adapter method passes.
+- 14 directed scripts follow the seeded ones. They:
+  - undo and redo joins, splits and pastes of a lone LF, also after a
+    public line edit;
+  - undo past a shortened or multibyte line, where Rust panics;
+  - undo and redo records of different sizes;
+  - yank across lines.
+- Each yank now hashes the message `yank_range` returns.
 - `walks`, `scripted`, `cursors` and `ex_ops` in `ref.rs` compare reducer
   states, frames and ex parses.
-- K tests: `test_buffer_guards`, `test_intent_codes`, `test_reducer_steps`,
-  `test_intent_positions`, `test_fault_text`, `test_frame_bounds` and
-  `test_frame_exact_loan`.
+- K tests:
+  - `test_buffer_guards`, `test_intent_codes`, `test_reducer_steps`,
+    `test_intent_positions`, `test_fault_text`, `test_frame_bounds` and
+    `test_frame_exact_loan`;
+  - `test_edit_loans` lends the document, history and scratch loans one
+    byte short and then exact, for each guard of an edit, undo and redo.
+    It also checks that a new edit drops the undone history bytes;
+  - `test_scratch_loans` covers deletes and yanks. It also checks that
+    operations outside 1 to 12 are refused.
+- `vim_historycase` cycles three letters. With two, the 257-edit history
+  repeated with period two, and an offset error of two bytes went
+  unseen.
+- `vim_commit` and `vim_history` write `m[13]` to `m[15]`, which no code
+  reads. The writes are left in place so the committed sample still
+  matches the source line for line. A survivor row records them.
 - `mutation-survivors.tsv` gives the reason for each equivalent change.
 
 `python3 oracle/recheck.py oracle/kmutate/*.tsv` reapplies every survivor
 to the current source. Its output is `oracle/rechecked.tsv`: every row is
 `refused` or `equivalent`.
+
+Counts: 1167 sampled changes, 1102 refused at once, 65 survived, none timed
+out. On recheck 38 are refused and 27 are equivalent. The recheck
+ran under 335a4d45.
 
 ## Coverage
 

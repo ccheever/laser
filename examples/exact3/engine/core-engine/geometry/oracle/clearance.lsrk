@@ -1,0 +1,20 @@
+// Feed the same tagged attributes to both lowerer operations. An owner
+// conflict carries its diagnostic id in the output, a value refusal
+// carries its id in the high word of the reply.
+fn ce_geometry_clearance(a, rows, id, message: Slice[u8]) -> bool:
+  facets fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  let owner=cl_check_owner_clearance(a:,edit dst:dst.as_mut_slice())
+  if owner==CL_TAGS_BAD: return false
+  if owner!=0:
+    if as_u32(owner)!=id.len+1+message.len: return false
+    return dst.as_slice().eq_at(0,id) and dst[id.len]==0 and dst.as_slice().eq_at(id.len+1,message)
+  let name=b"-exact-safe-area-ignore"
+  let p=cl_tags_get(a:,name:,last:false)
+  if p==CL_NONE: return false
+  var kind: u32=6
+  if a[p]==1: kind=1
+  let text=a.take(cl_tags_after(a:,p:)).tail(cl_tags_start(a:,p:))
+  let reply=cl_values_check_style_value(name:,rows:,kind:,text:,edit dst:dst.as_mut_slice())
+  if (reply>>32)!=1 or not cl_same(a:id,b:b"lower-attr-value"): return false
+  return as_u32(reply)==message.len and dst.as_slice().eq_at(0,message)

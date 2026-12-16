@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/build.rs,42,build,complete,2,build.lsrk,K schedules commands and checks completions. Host supplies Cargo paths and OS process status. Four original command vectors
+web/build.rs,42,build,complete,2,build.lsrk,K schedules commands and checks completions and panic text. Host supplies Cargo variables and paths and process status and OS error detail
 web/src/active.rs,1029,src,partial,2,active_store.lsrk state/active_fields.lsrk walk.lsrk active.lsrk effects.lsrk stage.lsrk control.lsrk writer.lsrk vendor/plan,K owns the ordered page collections and reachability with per-handler delivery and JS fragments. Rust retains lowered Expr and Stage objects plus root collection and control and census calls
-web/src/auth.rs,274,src,complete,2,auth.lsrk runtime.lsrk templates.lsrk,Contract supplies auth config and resources supplies quoted JS
+web/src/auth.rs,274,src,complete,2,auth.lsrk runtime.lsrk templates.lsrk,K resolves intern IDs and owns fetch rows and ordered activation edits including progress on error. Contract supplies WebAuth and Plan supplies fetch_named and resources quotes JS. Individual drafts require u32 lengths
 web/src/auth_tests.rs,139,test,replayed,0,oracle/adapter,4 original cases in the linked library
-web/src/live_reader.rs,50,src,complete,2,live_reader.lsrk vendor/markdown,Parse and resize with instance storage supplied by the Wasm ABI
+web/src/live_reader.rs,50,src,complete,2,live_reader.lsrk vendor/markdown,K prepares and parses through 512 pieces and reports size. Wasm shim lends input and output plus 16 MiB static scratch per instance
 web/src/live_replies.rs,183,src,partial,2,reply_store.lsrk state/reply_fields.lsrk live_replies.lsrk effects.lsrk templates.lsrk,K owns reader sets and ordered stream records and clone contents and callback validation. Rust lends Contract SourceMap and Plan data and invokes Census::action_expression in turn scope
 web/tests/account_admission.rs,386,test,replayed,0,oracle/adapter,12 original cases against the linked publisher
 web/tests/reply_mount.rs,126,test,replayed,0,oracle/adapter,2 cases including the opt-in publisher under an isolated output directory

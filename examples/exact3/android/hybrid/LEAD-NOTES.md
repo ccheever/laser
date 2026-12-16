@@ -1,10 +1,11 @@
 # Hybrid group integration
 
-The launcher manifest is fixed. Keep each group in its directory. The
-lead owns fields and navigation. No group requests had landed at the
-first integration pass. For shared type requests write a section called
-`## For the lead` in your group's NOTES.md. Decisions appear here under
-your group name.
+Check [GROUPS.tsv](GROUPS.tsv) for current ownership. Each group has
+one writer. Commit shared requests under `## For the lead` in your
+group's NOTES.md. All 41 listed seams have K interfaces. Follow the
+[group index](shared/README.md) to find the module for a Rust path.
+The earlier checkpoints below describe how the group harnesses landed.
+See [handoff](#handoff-after-9980dd6e74) for the current procedure.
 
 ## Shared types
 
@@ -62,7 +63,7 @@ their providers as listed in GROUPS.tsv.
 
 ## Effects
 
-The lead now handles the open groups one at a time. The K library
+At this checkpoint the lead handled each open group in turn. The K library
 joins the clipboard, timer, HTTP and local ticket modules with fields
 and navigation. A group using oracle/group.py can register its capture
 and temporary adapter via oracle/setup.py. The combined check installs
@@ -218,3 +219,810 @@ The snapshot and engine acknowledgement are still separate calls.
 Import `shared/frame_api.lsrk`. In jni.rs use `ah_buffer_view` on
 the selected flight before lending bytes to the VM. Never expose
 spare capacity. Java references and copying remain host operations.
+
+## Session diagnostics
+
+### Effects
+
+Import `shared/error_api.lsrk` in the deadlines.rs release.
+Forward the failure slot from `ah_deadline_step` and the model
+verdict to `ah_message_write`. K replaces all three formatted
+messages. The clock and deadline token still need their own stores.
+
+### Flight
+
+Import `shared/error_api.lsrk` in flight.rs. Use
+`ah_message_write` with source zero for a rejected engine revision
+or snapshot, and source four for missing colour support. Engine
+calls and the scene allocation remain outside this crate.
+
+### Window
+
+Import `shared/error_api.lsrk` in window.rs. Pass the result of
+`ah_window_url_named` with the location reason and repair to
+`ah_message_write` for source five. Source zero accepts the restore
+failure. The registered app and intent callbacks are still external.
+
+### Session
+
+Import `shared/error.lsrk` for lib.rs. Keep the header created by
+`ah_diagnostic_create` and its byte bank together. Read last_error
+through `ah_message_view` instead of storing an owned Rust String.
+The engine handle and the other caches are independent of this change.
+
+### JNI
+
+Import `shared/error_api.lsrk`. In jni.rs lend only the
+`ah_message_view` prefix to new_jstring. Copy before the next write.
+This removes the Rust-owned error string behind the current getter.
+The VM owns the Java allocation.
+
+## Gesture style cache
+
+### Motion
+
+Import `shared/rows_api.lsrk` for gestures.rs. Use `ah_index_get`
+to lend the previous mask and six raw float words. After
+`ah_gesture_tail` emits a style, commit those seven words with
+`ah_index_set`. A removal uses its erase bit. This replaces
+prev_gesture_styles. The engine handle and pending payloads remain.
+
+### Delta
+
+Import `shared/rows_store.lsrk` for delta.rs. Lend the style directory
+and packed values to the gesture writer. Keep the two loans separate
+from the outgoing frame. `ah_rows_edit` invalidates outstanding
+ranges when a value changes size.
+
+### Flight
+
+Import `shared/rows_api.lsrk`. In flight.rs invalidate the gesture
+cache with `ah_index_reset` on refusal. The next frame must publish
+each style before consulting it again.
+
+### Session
+
+Import `shared/rows_store.lsrk` for lib.rs. Call `ah_rows_create` for
+prev_gesture_styles. Preserve the two loans between frames and drop
+both at session release. This removes one Rust map from the session.
+
+## Ordered open dialogs
+
+### Dialogs
+
+Import `shared/modal_api.lsrk` for dialogs.rs. Keep the existing
+open, close and reconcile drafts. Replace assignment to the retained
+pair vector with `ah_modal_publish`. Read the retirement event suffix
+at the returned position. Obtain the presented pairs with
+`ah_modal_view`. Hidden roots, the tail cache and invoker commands
+have separate lifetimes.
+
+### Session
+
+Import `shared/modal.lsrk` for lib.rs. Keep one
+`ah_stack_create` header and a pair bank in the dialog state. The
+session tests emptiness using the length from `ah_modal_view`.
+
+### Delta
+
+Import `shared/modal_api.lsrk` for delta.rs. When writing the
+dialog projection, pass only the active prefix from `ah_modal_view`
+to the tail writer. Keep the previous tail until the writer succeeds.
+
+### Flight
+
+Import `shared/modal_api.lsrk` for flight.rs. The dialog command
+receiver reads the active prefix through `ah_modal_view` and uses
+`ah_modal_publish` after settlement. Refusing a frame invalidates
+the encoded projection separately from the ordered open dialogs.
+
+## Handoff after 9980dd6e74
+
+The lead maintains shared files. Dialogs adopted the stack, frame
+store and invoker queue. Other groups can adopt them independently. Add
+the named API file to your join.txt using a relative path such as
+`../shared/rows_api.lsrk`. Put dependencies before their callers and
+keep the current group implementation files in the list. The release
+composer resolves sibling imports. Run the group check with the
+original capture and replacement paths before raising coverage.
+Keep the frozen declarations unchanged. Tell the lead when a shared
+interface is adopted so the combined result can be recorded.
+
+## Dynamic colour indexes
+
+### Colours
+
+Import `shared/rows_api.lsrk` and `shared/accent_api.lsrk` for
+dynamic_colours.rs. Replace the ancestor map and reverse subscriber
+sets together with `ah_accent_change`. Pass the scene's ancestor
+order unchanged. Read chains through `ah_index_get` and dirty
+subscribers through `ah_accent_members`. The latter returns
+unique IDs ordered within each ancestor.
+
+### Delta
+
+Import `shared/accent_api.lsrk` in delta.rs. After a scope change
+obtain the old subscribers before publishing a replacement chain.
+Revision rows and the supplied scene remain external.
+
+### Flight
+
+Import `shared/accent_api.lsrk` in flight.rs. On invalidation use
+`ah_accent_reset` once for both directories. Never clear a
+single direction independently.
+
+### Session
+
+Import `shared/accent.lsrk` and `shared/rows_store.lsrk` for lib.rs.
+Retain one ordered edge bank beside the forward directory and
+packed chain words. Release all three loans with the session.
+
+## Session handles
+
+### JNI
+
+Import `shared/handle_api.lsrk` for jni.rs, jni/gestures.rs and
+jni/window.rs. Use `ah_handle_dispatch` before making a reference
+from a raw handle. Mode one covers flight acknowledgement. Use
+the reference modes for operations that also require Java objects.
+The VM owns the local references and the engine owns its session.
+
+### Session
+
+Import `shared/handle.lsrk` for lib.rs. Keep the opaque handle in
+`AhHandleCall` while binding arguments with `ah_handle_bind`. Only
+a nonzero `ah_handle_find` result permits access. The caller still
+has to obey the lifetime and thread rules of the session.
+
+## Paragraph requests
+
+### Text
+
+Import `shared/paragraph_api.lsrk` for measure.rs.
+After `ah_measure_measure_paragraph`, pass its result to
+`ah_measure_start`. Follow `ah_measure_continue` for lookup, platform
+callback and insertion. Drop the cache borrow while measuring.
+For tier2_text.rs, keep one header per nested paragraph so the
+shaper can make another request. The shaper itself belongs to
+exact-text-android.
+
+### Session
+
+Import `shared/paragraph.lsrk` for core_engine.rs. Install the
+platform bridge when creating the engine. A call to
+`ah_paragraph_create` owns its own continuation. Resume with
+`ah_paragraph_reply` using the current byte end after the
+callback. The typed engine instance remains with its provider.
+
+### JNI
+
+Import `shared/paragraph_api.lsrk` in jni.rs. Enter the Java
+measurer only on operation two. Pass the supplied width and run
+bytes, then resume with `ah_measure_continue`. References and
+VM exception checks still use the host table.
+
+## Test names
+
+### Delta
+
+Import `shared/names_api.lsrk` for delta.rs. Replace the ID map
+with `ah_label_reset` and one `ah_label_put` per name received
+from the engine. Resolve names during encoding with
+`ah_label_find`. Keep the old snapshot readable until the scan
+has produced a complete new one.
+
+### Session
+
+Import `shared/names.lsrk` in lib.rs. Keep the two-word header
+and three loans together for the session. `ah_names_find`
+replaces the borrowed string lookup. Return only the named byte
+interval and end the borrow before the next refresh.
+
+### Dialogs
+
+Import `shared/names_api.lsrk` for dialogs.rs. Use the same
+snapshot as delta for `ah_label_find` while emitting host IDs.
+No second map is required.
+
+## Tier 2 face cursor
+
+### Text
+
+Import `shared/faces_api.lsrk` for tier2_text.rs. Ask the shaper
+for entries since `ah_face_start`. Commit the count returned by
+`ah_tier2_text_encode_glyph_lines_tail` through `ah_face_commit`.
+The shaper owns the face entries and the shaping implementation.
+
+### Session
+
+Import `shared/faces.lsrk` in lib.rs. Replace the sent face count
+with one `AhFaceCursor` initialized via `ah_faces_create`. Keep it
+alive until the associated Tier 2 session ends.
+
+### Delta
+
+Import `shared/faces_api.lsrk` for delta.rs. Keep the face loan
+between start and commit. A full snapshot requests the entire
+table. Empty deltas keep the cursor returned by the encoder.
+
+### Flight
+
+Import `shared/faces_api.lsrk` for flight.rs. On resetting a
+session, use `ah_face_reset` to discard the pending loan as well
+as the old face count.
+
+## Native views
+
+### Views
+
+Import `shared/nodes_api.lsrk`, `shared/rows_api.lsrk` and
+`shared/flags_api.lsrk` for native_views.rs. Use `ah_live_index`
+for the ordered union and `ah_live_publish` for its live subset.
+After `ah_nv_paths`, replace the Rust ancestor map with
+`ah_path_publish`. Read previous inert and covered flags through
+`ah_path_mark`. The external scene lends rows without choosing
+which nodes survive.
+
+### Delta
+
+Import `shared/flags_api.lsrk` and `shared/rows_api.lsrk` for
+delta.rs. Use `ah_path_live` and `ah_index_count` to test for an
+empty live set and path index. Keep `ah_path_reset` at retirement.
+
+### Flight
+
+Import `shared/nodes_api.lsrk` and `shared/flags_api.lsrk` for
+flight.rs. Reset membership and flags together at teardown.
+
+### Session
+
+Import `shared/flags.lsrk` and `shared/nodes.lsrk` for lib.rs.
+Retain two independent banks for the path directory and values
+beside one live membership loan. Their contents can be discarded
+with the session.
+
+## Dialog projection bytes
+
+### Dialogs
+
+Import `shared/frame_api.lsrk` for dialogs.rs. Keep the last
+tail in its own frame store. Pass the prefix from `ah_buffer_view`
+to `ah_dialogs_encode_dialog_tail`. Its publication action requests
+preservation, clearing via `ah_buffer_begin` or replacement via
+`ah_buffer_reserve` and `ah_buffer_write`.
+
+### Delta
+
+Import `shared/frame_store.lsrk` in delta.rs. The dialog cache
+has a distinct owner. Append only the bytes the encoder emits
+in this revision to the session frame.
+
+### Flight
+
+Import `shared/frame_api.lsrk` in flight.rs. On invalidation,
+`ah_dialogs_clear_cache` directs the host to reset the dialog
+extent through `ah_buffer_begin`. Release both frame loans at
+session teardown.
+
+## Previous quiet interval
+
+### Delta
+
+Import `shared/retained_api.lsrk` for delta.rs. Replace the
+insert and comparison of the two quiet endpoints with one
+`ah_retained_update`. Pass both f32 bit patterns without
+normalization. A missing row is a change.
+
+### Flight
+
+Import `shared/rows_api.lsrk` for flight.rs. On invalidation call
+`ah_index_reset` before the next comparison.
+
+### Session
+
+Import `shared/rows_store.lsrk` for lib.rs. Keep a separate
+`AhNodeRows` directory and two words per retained node. Discard
+both with the session.
+
+## Snapshot roots
+
+### Delta
+
+Import `shared/retained_api.lsrk` for delta.rs. Publish the exact
+ordered root prefix with `ah_retained_update` on key zero.
+`ah_index_get` lends this sequence to the traversal and encoder.
+
+### Flight
+
+Import `shared/rows_api.lsrk` for flight.rs. Read the stored
+order with `ah_index_get` to decide whether a refresh has roots.
+
+### Session
+
+Import `shared/rows_store.lsrk` for lib.rs. Retain one row for
+the ordered root sequence. The public roots view borrows the
+published prefix until the next revision.
+
+## Previous child sequences
+
+### Delta
+
+Import `shared/retained_api.lsrk` in delta.rs. Publish borrowed
+child order with `ah_retained_update`. Read a preceding child
+range through `ah_index_get` before computing reparenting masks.
+Remove old IDs through `ah_index_set` with erase enabled.
+
+### Flight
+
+Import `shared/rows_api.lsrk` for flight.rs. Use `ah_index_reset`
+when invalidating encoded child lists.
+
+### Session
+
+Import `shared/rows_store.lsrk` for lib.rs. Retain a directory
+with a variable-width list for every sent parent, including
+parents with an empty list.
+
+## Sent generations
+
+### Delta
+
+Import `shared/retained_api.lsrk` in delta.rs. Pass the
+generation as a single word to `ah_retained_update`. Use
+`ah_index_get` for the preceding value and `ah_index_set`
+with erase on retirement.
+
+### Flight
+
+Import `shared/rows_api.lsrk` in flight.rs. Invalidate retained
+generations with `ah_index_reset` alongside the child directory.
+
+### Session
+
+Import `shared/rows_store.lsrk` for lib.rs. Keep one word per
+ID for generations in an independent directory. A generation
+of zero is present.
+
+## Popped visits
+
+### Flight
+
+Import `shared/visits_api.lsrk` for flight.rs. On operation 25
+lend the returned engine visits to `ah_popped_publish`. On 26
+publish an empty list. Keep the provider's order and every bit
+of each opaque ID.
+
+### Session
+
+Import `shared/visits.lsrk` for lib.rs. Store the visit bank
+with its `AhPoppedVisits` header and release them at teardown.
+
+### Delta
+
+Import `shared/visits_api.lsrk` for delta.rs. Lend the
+`ah_popped_view` prefix to the entries encoder. The provider
+owns column geometry and the visit placeholder interpretation.
+
+## String and array loans
+
+### JNI
+
+Import `shared/loans_api.lsrk` for jni.rs and jni/raw.rs.
+`ah_transfer_start` replaces null handling, outbound size checks
+and operation selection. `ah_transfer_complete` chooses each
+following call, including release on a failed array element.
+Keep separate headers for the outer array and its nested string.
+The VM joins hold only references and the requested buffers.
+Gesture and window string arrays flow through that same writer.
+For jni/layout.rs the four-word float sample still has its own
+size and publication checks. The K transfer handles byte and
+integer regions. The VM owns global and local reference lifetimes.
+The refusal formatter is still host code.
+
+## Local call payloads
+
+### Effects
+
+Import `shared/pending_api.lsrk` for local_calls.rs. Use
+`ah_call_reserve` instead of sizing the pending bank from
+capability map length and Rust arithmetic. Lend the returned
+capacity to `ah_local_issue`. After checking admission through
+the engine, use `ah_call_output` before the existing K drain.
+
+### Session
+
+Import `shared/pending.lsrk` for lib.rs. Keep the table and
+payload together and preserve each on growth. A capability
+and any script promise are still owned by the engine.
+
+### JNI
+
+Import `shared/pending_api.lsrk` for jni.rs. Publish exactly
+the K drain result to the byte-array writer. The table and
+argument bytes never become Java-owned state.
+
+## Deadline arms
+
+### Effects
+
+Import `shared/arm_api.lsrk` for deadlines.rs. Compose the
+EaDeadline declaration with `shared/oracle/deadline.py`.
+Use `ah_alarm_stage` and `ah_alarm_read` to schedule. On action
+four give the `ah_alarm_post` result and original construction
+to the engine. A stale token never consumes an occupied slot.
+
+### Session
+
+Import `shared/arm.lsrk` for lib.rs. Keep the opaque construction
+with the arm until `ah_alarm_release` or successful post. The
+stamp belongs to the provider and cannot be synthesized from a
+scene generation.
+
+### JNI
+
+Import `shared/arm_api.lsrk` in jni.rs. Keep the scheduled
+token as its full u64 bit pattern until it is handed back on
+wake. No Java object owns the provider construction.
+
+## Pauseable clock
+
+### Effects
+
+Import `shared/clock_api.lsrk` in deadlines.rs. Supply seconds
+and subsecond nanoseconds from the sampled Instant. Use the
+two results from `ah_clock_sample` for live reads and pause
+transitions. Pass the engine's original verdict ordinal to
+`ah_clock_verdict` before `ah_deadline_step`.
+
+### Session
+
+Import `shared/clock.lsrk` for lib.rs. Hold the origin with the
+host. Keep the K schedule words alive while the engine has a
+clock callback. A stale wake preserves the original loan.
+
+### JNI
+
+Import `shared/clock_api.lsrk` in jni.rs. Forward lifecycle
+transitions to the existing K pause operation and supply the
+same clock's current duration. No Java clock offset is required.
+
+## Pending requests
+
+### Effects
+
+Import `shared/packets_api.lsrk` in http.rs. Use the ID assigned
+by `ah_http_start` once. Retry `ah_packet_start` with more space
+as requested. Read the fields by ID and retire each delivered
+record. A cancellation before dispatch also retires its packet.
+
+### JNI
+
+In jni.rs, use the same `ah_packet_read` ranges for conversion
+to a PendingHttp value before encoding. Do not retain byte
+slices across a retirement.
+
+### Session
+
+In lib.rs, hold the two banks with the transport and pass their
+live prefix sizes to `ah_packet_start`. The loader owns Exchange
+independently of the request payload.
+
+## Abort notifications
+
+### Effects
+
+Import `shared/aborted_api.lsrk` in http.rs. Pass the assigned
+ID and publication flag from `ah_http_retire` directly to
+`ah_cancel_enqueue` for every retired exchange.
+
+### Session
+
+In lib.rs, use `ah_cancel_take` for the previous take of the
+aborted Vec. Use the returned prefix once.
+
+### JNI
+
+In jni.rs, transfer that prefix to the VM as u64 IDs without
+sorting or deduplication. Retiring a request before dispatch
+does not generate a host cancellation.
+
+## Deferred dialog commands
+
+### Dialogs
+
+Import `shared/invokers_api.lsrk` in dialogs.rs and route
+`ah_dg_pressed` result 2 to `ah_invoker_defer`. Use the live
+prefix from `ah_invoker_view` for pending and dismissal checks.
+Detach once before delivery. This prevents a reentrant command
+from being consumed in the current turn.
+
+### Flight
+
+Use `ah_invoker_view` in flight.rs to populate the pending flag
+on the existing flight loan. Forward the normal flush to the
+dialog owner after advancing the snapshot.
+
+### Session
+
+Hold the queue with DialogHostState in lib.rs. Keep imperative
+close suppression independent of queue storage. Multiple
+commands for a target must survive until the flush.
+
+## JNI measurer lifetime
+
+### JNI
+
+Import `shared/measurer_api.lsrk`. In jni.rs use `ah_jm_admit` for the
+VM status and handle check. In jni/window.rs keep the measurer global
+reference alive for the lifetime selected by `ah_jm_begin` and
+`ah_jm_complete`. The VM performs exactly the requested table calls.
+
+### Text
+
+The host invokes the transfer in jni_measure.rs with the existing run
+loan. Supply run presence independently of whether inline text is
+compiled in.
+
+## VM attachment lifetime
+
+### JNI
+
+Import `shared/envguard_api.lsrk`. In jni.rs and jni/window.rs use
+`ah_vm_query` and `ah_vm_complete` to drive GetEnv and
+AttachCurrentThread. Pass the final tag to `ah_vm_release` from
+ScopedEnv drop. A failed attach has no detach request.
+
+### Window
+
+Invoke the same guard for wake and release callbacks. Keep the actual VM
+and environment pointers within the scope of the operation.
+
+## Scope traversal
+
+### Colours
+
+Import `shared/traversal_api.lsrk` in material.rs. Pass the
+scope delta action to `ah_walk_append` with masks 1 and 2
+for the scheme and accent roots. Keep a separate root set
+for each walk. Feed `ah_walk_next` to `ah_scope_visit` and
+return its flags with mask 2 for output and 4 for children.
+
+### Delta
+
+Use each `ah_walk_view` prefix as the ordered list returned
+from collect_scope_invalidations in delta.rs. Children are
+visited last to first. Never sort or deduplicate the result
+again in the encoder.
+
+## Gesture frame callbacks
+
+### Motion
+
+Import `shared/drive_api.lsrk`. In gestures.rs replace the frame call
+chain with `ah_motion_begin` and `ah_motion_complete`. Invoke the
+requested operation on the linked motion engine and supply its actual
+result. Seeding and sampling have different refusal rules from scale and
+style changes.
+
+### JNI
+
+In jni/gestures.rs forward a frame request to the same controller.
+Return the resulting frame without issuing a second advance.
+
+## Gesture registration
+
+### Motion
+
+Import `shared/binding_api.lsrk`. Replace the named height and
+declarative registration branches in gestures.rs with
+`ah_registration_start` and `ah_registration_reply`. Use
+`ah_registration_value` only for an absent property. Preserve an
+existing presentation value.
+
+### JNI
+
+In jni/gestures.rs use the returned ID after publication. Keep the
+command closure with the provider and leave the property order to K.
+
+## Gesture commit payloads
+
+### Motion
+
+Import `shared/commits_api.lsrk`. In gestures.rs replace pending_commits
+with `ah_commit_keep`, `ah_commit_view` and `ah_commit_retire`. Keep the
+returned ID in the mixed event queue. A view is invalidated by
+compaction or growth.
+
+### JNI
+
+For jni/gestures.rs project the payload returned by the motion drain. Do
+not retain references into a bank across callbacks.
+
+## Gesture haptic cues
+
+### Motion
+
+Import `shared/haptics_api.lsrk`. In gestures.rs size the mixed event
+bank with `ah_event_space`, append with `ah_cue_post` and drain with
+`ah_cue_take`. The queue retains commit order across a cue drain.
+
+### JNI
+
+In jni/gestures.rs hand off only the returned cue prefix. The code
+already represents the provider cue kind.
+
+## Android app registration
+
+### Window
+
+Import `shared/appslot_api.lsrk`. In window.rs replace the construction
+and boot branches with `ah_app_begin`, `ah_app_reply` and
+`ah_app_register`. The public AndroidApp still contains only its Arc.
+Install the upstream registry with `shared/oracle/app_provider.py`.
+Pass the path to `$TMPDIR/app-provider` and the scratch Rust workspace
+root after the ordinary workspace setup. Keep AH_ADAPTER set to the
+parent of app-provider during the build. Use a fresh oracle workspace
+on each run. The script refuses to replace real engine sources.
+
+### JNI
+
+In jni/window.rs hand a successful plan to the same registration path.
+Preserve the app and engine references and consume the measurement and
+wake closures once.
+
+## JNI wake callbacks
+
+### JNI
+
+Import `shared/wakebox_api.lsrk`. In jni/window.rs replace JniWakeBox
+lookup and failure branches with `ah_waker_begin` and `ah_waker_next`.
+Preserve the second exception sample before clearing. Pass the
+attachment result to `ah_waker_use` for both wake and drop.
+
+### Window
+
+In window.rs lend the wake callback to the shared application boot. Keep
+its VM identity alive until the release request. The callback uses the
+scoped environment guard.
+
+## Pre-open hook
+
+### Window
+
+Import `shared/hook_api.lsrk`. In window.rs replace the before_open
+dispatch and the primary and rooted filters with `ah_window_hook_begin`
+and `ah_window_hook_complete`. The plain constructor has no external
+hook operation.
+
+### JNI
+
+In jni/window.rs select the JNI constructor and invoke the requested
+shaper installer once. Propagate its refusal before opening a carrier or
+restoring navigation.
+
+## Active capability slots
+
+### Effects
+
+Import `shared/active_api.lsrk`. In local_calls.rs replace the active
+BTreeMap with `ah_slot_find` and `ah_slot_change`. Move each opaque
+capability to the returned rank. Retry an insertion after satisfying a
+growth request.
+
+### Session
+
+In lib.rs retain the slot bank with LocalCalls. Pass fence checks to the
+owning engine. Drop each removed value only after K has removed its
+identity.
+
+## Local continuations
+
+### Effects
+
+Import `shared/continuations_api.lsrk`. In local_calls.rs pass the
+release to `ah_local_resume` once after the engine fence. Supply the
+returned script and request IDs to the selected reply route.
+
+### Session
+
+In lib.rs retain the existing ticket table until the callback has
+consumed the release. A resumed script uses the provider loan held by
+LocalCalls.
+
+## Script retirement
+
+### Effects
+
+Import `shared/scripts_api.lsrk`. In local_calls.rs replace the script
+map with `ah_slot_change` and `ah_slot_find` from
+`shared/active_api.lsrk`. Supply engine admission bytes to
+`ah_script_prune`. Remove the returned IDs before releasing the
+corresponding LocalCall objects.
+
+### Session
+
+In lib.rs keep the script bank with LocalCalls and let the engine
+resolve each current capability fence. Preserve the return order during
+cancellation.
+
+## Local sample sequencing
+
+### Effects
+
+Import `shared/sequences_api.lsrk`. In local_calls.rs replace the
+sequence map with the per-ticket sequence field. Use `ah_sample_next` to
+drive decode, publish and settlement. Write the new sequence only after
+the accepted verdict.
+
+### Session
+
+In lib.rs keep the outstanding ticket with LocalCalls until the engine
+has replied. A stale sample does not schedule another decode.
+
+### Motion provider refresh
+
+The lead claimed motion in fb89cd75ed. The selected owner files from
+aa4e82d684 are unchanged, including clock_rows and timeline_rows.
+The first combined check encountered this error when both the parent
+and standalone motion checks imported the provider.
+
+```text
+File "motion/vendor/motion/oracle/schemas.py", line 3
+    from test_report import complete, TIMEOUT
+ModuleNotFoundError: No module named 'test_report'
+```
+
+The provider needs oracle/test_report.py beside schemas.py. The lead
+copied it from the owner in 3ca308c0b6. The isolated provider then built
+on native and wasm32 and installed its adapter into a clean scratch
+workspace. Keep that file with the assembly recipe on future refreshes.
+
+## HTTP exchange slots
+
+### Effects
+
+Import `shared/exchanges_api.lsrk`. In http.rs replace the exchange map
+with `ah_slot_change` and `ah_slot_find` from `shared/active_api.lsrk`.
+Use `ah_exchange_size` to reserve the transport and
+`ah_exchange_pending` to allocate its dispatch output.
+
+### Session
+
+In lib.rs retain the transport until queued start notifications and
+aborts are both drained. A completed loader loan can be absent while the
+corresponding notification is still queued.
+
+## Tier 2 shaper callbacks
+
+### Text
+
+Import `shared/shaper_api.lsrk`. In tier2_text.rs replace
+Tier2SessionOps callback selection with `ah_tier_request` and
+`ah_tier_reply`. Pass the current face cursor to the entries operation
+and commit the returned count only after transfer.
+
+### JNI
+
+In jni/tier2.rs preserve the environment and shaper handle for the
+request. Perform only the returned reset, publish, entries or count
+operation.
+
+## Group handoff after the motion refresh
+
+### Lead
+
+The group named lead owns fields.rs and fields_1246.rs. Its directory
+is open for the assigned fields lane. The original harness, field
+receipt and ledger live in the parent. Keep the four existing field
+implementations in the joined release. If a standalone check and
+ledger are added under lead/, tell the parent through NOTES.md so the
+combined runner can execute the new harness alongside the parent
+field controls. The 31 frozen record layouts are unchanged. Keep
+the source-only and Rust mirror cases distinct from field calls.
+
+### Effects
+
+The parent runs effects/check.sh in a private copy and leaves the
+group receipt unchanged. All local requests in the shared index
+are available. Keep each adopted interface in the group release
+list and record new consumer requirements in NOTES.md.

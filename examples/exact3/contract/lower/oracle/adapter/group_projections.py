@@ -103,6 +103,11 @@ def assets(lower,overlay,work):
                     r'u32::try_from(\1.len()).expect("SVG offset exceeds u32")',body)
         body=re.sub(r'\b(rel|len) as u32',r'u32::try_from(\1).expect("SVG output exceeds u32")',body)
         path.write_text(body+marker+tests)
+    # The asset shims project syntax rows through the same document
+    # module as the standalone assets installer.
+    shutil.copyfile(here.parent/'document.rs',lower/'asset_document.rs')
+    with (lower/'lib.rs').open('a') as f:
+        f.write('\nmod asset_document;\n')
     starts={'font_axes':'/// The `wght`','confined':'/// The bytes of',
             'icon_svg':'/// The fix for a property','icons':'impl Resolved'}
     for module in sorted(here.glob('*.rs')):
@@ -121,13 +126,50 @@ def assets(lower,overlay,work):
         path.write_text(body)
 
 
+def function_loans(lower):
+    # Styles, values and sources install call sites after the expression
+    # adapter has moved lookups into K. get() now returns the pair by value.
+    edits={
+        'states.rs':('fns.get(f).map(|(_,b)|*b)', 'fns.get(f).map(|(_,b)|b)'),
+        'values/style_syntax.rs':('self.fns.get(name).copied()', 'self.fns.get(name)'),
+        # Graph::project still takes a sorted loan. Source names index
+        # only pairs selected by the K function lookup, including repeats.
+        'resource_args.rs':('&self.fns,',"""&self.collection_file.fns.iter().filter_map(|decl| {
+                        self.fns.get(&decl.name).map(|pair| (decl.name.as_str(),pair))
+                    }).collect(),"""),
+    }
+    for name,(before,after) in edits.items():
+        path=lower/name
+        text=path.read_text()
+        assert text.count(before)==1,name
+        path.write_text(text.replace(before,after))
+
+
 def collections(lower):
     here=root/'collections/oracle/adapter'
     path=lower/'collection.rs'
     original=path.read_text()
     a=original.index('/// Refuse publication')
     b=original.index('fn is_virtual_list',a)
-    path.write_text(original[:a]+(here/'port.rs').read_text()+'\n'+original[b:])
+    staged=original[:a]+(here/'port.rs').read_text()+'\n'+original[b:]
+    # The expression projection changed fns.get to return a pair by value.
+    # This call belongs to the collection visitor in the combined build.
+    lookup='self.fns.get(name)'
+    assert staged.count(lookup)==1
+    path.write_text(staged.replace(lookup,'self.collection_function(name)'))
+    # Expressions already split PlanBuilder::code at the interning
+    # boundary. Both consumers need the same pool for complete bodies.
+    builder=lower.parents[2]/'plan/src/builder.rs'
+    code=builder.read_text()
+    if 'pub fn expressions_body(' in code:
+        marker='    /// Intern a complete body assembled by the K evaluation adapter.'
+        assert code.count(marker)==1 and 'pub fn collection_body(' not in code
+        builder.write_text(code.replace(marker,"""    /// Intern a complete body from the typed collection visitor.
+    pub fn collection_body(&mut self, bytes: Vec<u8>) -> Code {
+        self.expressions_body(bytes)
+    }
+
+"""+marker))
     runpy.run_path(str(here/'install.py'))['install'](lower)
     # The joint cl_col_reach calls the locale parser internally.
     # Check every accepted reply against the public locale bindings,

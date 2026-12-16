@@ -39,7 +39,24 @@ def install():
     with (src/'lib.rs').open('a') as f:
         for m in ['reference_leaf','reference_derive','derives_reference']:
             f.write('#[cfg(test)] #[allow(dead_code)] mod '+m+';\n')
-    binding=(work/'webderives.rs').read_text()
+    # The executable and the generated ABI must come from the same join.
+    binding=(work/'combined/webjoined.rs').read_text()
+    walk=Path('../active/oracle/adapter/walk.rs').read_text()
+    view=Path('../shared/adapter/plan_view.rs').resolve()
+    with (src/'lib.rs').open('a') as f:
+        f.write('#[path = r"'+str(view)+'"] mod shared_plan_view;\n')
+    active=(adapter/'access.rs').read_text()
+    active+=walk[walk.index('pub(crate) fn walk('):walk.index('pub(crate) fn handler_codes')]
+    active+=walk[walk.index('pub(crate) fn writable'):walk.index('pub(crate) fn changing_regions')]
+    active+='''
+pub(crate) fn numeric(plan: &Plan, id: exact_plan::TypesId) -> bool {
+    let ty=plan.type_(id);
+    let elem=ty.elem.map_or(u32::MAX, |e| plan.type_(e).kind as u32);
+    k::web_active_numeric(ty.kind as u32, elem).unwrap()
+}
+'''
+    (src/'derives_active.rs').write_text(active)
+    with (src/'lib.rs').open('a') as f:f.write('mod derives_active;\n')
     def observe(m):
         return m[0]+r"""
     if std::env::var_os("DERIVES_TRACE").is_some(){
@@ -51,15 +68,17 @@ def install():
     }""".replace('SYMBOL',m[1])
     (work/'observed.rs').write_text(re.sub(r'(?m)^pub fn (web_\w+)\([^\n]+\{',observe,binding))
     subprocess.run(['rustc','--edition=2021','--crate-name','derives_k','--crate-type=rlib','-O',
-                    '-L','native='+str(work),'-l','static=webderives',work/'observed.rs',
+                    '-L','native='+str(work/'combined'),'-l','static=webjoined',work/'observed.rs',
                     '-o',work/'libderives_k.rlib'],check=True)
     leaf=(original/'leaf_updates.rs').read_text()
+    leaf=leaf.replace('use crate::{active,','use crate::{derives_active as active,')
+    leaf=leaf.replace('plan::Plan, projection::props','plan::Plan').replace('BindingKind, NodesId, Opcode','BindingKind, Opcode')
     hooks=leaf[leaf.index('const HOOKS'):leaf.index('pub(crate) fn turn')]
     hooks+='#[cfg(test)]\n'+leaf[leaf.index('const WORK'):leaf.index('fn instrument')]
     (src/'leaf_updates.rs').write_text(leaf[:leaf.index('pub(crate) fn flat_controls')]+
         (adapter/'leaf.rs').read_text()+'\n#[cfg(test)]\n'+hooks+leaf[leaf.index('#[cfg(test)]'):])
     visit=(original/'visit_writes.rs').read_text()
-    visit=visit[:visit.index('fn autofill(')]+(adapter/'visit.rs').read_text()+visit[visit.index("fn credential<'p>"):]
+    visit=visit[:visit.index('fn sensitive(')]+(adapter/'visit.rs').read_text()+visit[visit.index("fn credential<'p>"):]
     visit=visit.replace('value.eq_ignore_ascii_case("password")','password(value)')
     visit=visit[:visit.index('    Ok(reached')]+'''    let mask=slots.iter().map(|&b|b as u8).collect::<Vec<_>>();
     let mut dst=vec![0;reached.len()];
@@ -69,6 +88,13 @@ def install():
 }
 
 '''+visit[visit.index('pub(crate) type Excluded'):]
+    # The provider uses the same shared converter and joined ABI. The
+    # derives wrapper supplies tracing and fault injection for every call.
+    payload=Path('../facts/oracle/adapter/address_payloads.rs').read_text()
+    payload=payload.replace('use crate::facts_k::traced;', 'use crate::derives_k as web_facts_k;')
+    payload=payload.replace('    traced(entry);','')
+    payload=payload.replace('"a windowed scroll record needs its keyed list".to_string()', 'super::failure(2)')
+    (src/'derives_payloads.rs').write_text(payload)
     visit=visit.replace('struct Graph {','struct Graph {\n    program:Vec<u32>, urls:Vec<u32>,')
     visit=visit.replace('edges: vec![Vec::new(); next],','''edges: vec![Vec::new(); next],
             program:vec![derives as u32,resources as u32,arms as u32,clean as u32],urls:vec![],''')
@@ -76,6 +102,7 @@ def install():
     visit=visit[:visit.index('    fn close(')]+'}\n'+(adapter/'graph.rs').read_text()+visit[visit.index('#[cfg(test)]'):]
     original_excluded=visit.index('fn excluded(',visit.index("fn credential<'p>"))
     visit=visit[:original_excluded]+visit[visit.index('#[path = "address_payloads.rs"]',original_excluded):]
+    visit=visit.replace('#[path = "address_payloads.rs"]','#[path = "derives_payloads.rs"]')
     visit=visit.replace('collections::{BTreeMap, BTreeSet}', 'collections::BTreeMap')
     visit=visit.replace('let mut leaks = BTreeSet::new();','''let mut leaks=Vec::new();
     let rows=sink_rows(&graph);
@@ -90,6 +117,8 @@ def install():
 }
 
 '''+visit[visit.index('// A vertex names'):]
+    import view_adapter
+    visit=view_adapter.install(visit)
     (src/'visit_writes.rs').write_text(visit.replace('RegionKind, Stdlib, StrId','RegionKind, StrId'))
     derive=(original/'derive.rs').read_text()
     runtime=ast.literal_eval(next(l.split('=',1)[1] for l in Path('runtime.lsrk').read_text().splitlines() if l.startswith('const WEB_DERIVES_RUNTIME:')))
@@ -106,6 +135,8 @@ def install():
         import runpy
         derive=runpy.run_path(str(adapter/'derive.py'))['patch'](derive)
     derive=derive.replace('    read: std::cell::','    pub(crate) read: std::cell::').replace('    candidate: std::cell::','    pub(crate) candidate: std::cell::')
+    for fn in ['walk','access','writable','depends','numeric']:
+        derive=derive.replace('crate::active::'+fn+'(', 'crate::derives_active::'+fn+'(')
     (src/'derive.rs').write_text(derive)
     for line in Path('coverage.csv').read_text().splitlines()[1:]:
         path,_,kind,*_=line.split(',')

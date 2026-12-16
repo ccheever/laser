@@ -1,16 +1,16 @@
 {
   "package": "exact-game-mesh",
-  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 705,
-        "residual": 503
+        "approved": 706,
+        "residual": 502
       },
       "wasm32": {
-        "approved": 705,
-        "residual": 503
+        "approved": 706,
+        "residual": 502
       }
     },
     "2": {
@@ -420,71 +420,71 @@
       "code": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/a35342a91714b19d/out/port_extra-a35342a91714b19d --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/cd09b02174c6d931/out/port_extra-cd09b02174c6d931 --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/095c2dbc91468ffb/out/meshes-095c2dbc91468ffb --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-game-mesh/fe502ccee59f291d/out/meshes-fe502ccee59f291d --test-threads=1",
       "code": 101
     },
     {
@@ -492,13 +492,14 @@
       "code": 0
     }
   ],
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "providers": {
-    "vendor/base/006/text.lsrk": [
+    "vendor/base/007/text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "vendor/math/definitions.lsrk": "game/math/shaders/definitions.lsrk",
     "vendor/math/mix.lsrk": "game/math/mix.lsrk",
@@ -508,17 +509,17 @@
     "vendor/math/types.lsrk": "game/math/types.lsrk",
     "vendor/math/vector.lsrk": "game/math/vector.lsrk"
   },
-  "source_sha256": "4f70c4b740495160ad36fdc60bddcf55cb5114d34dc5c26641eeaaf3f8027550",
+  "source_sha256": "a664a320512651d4e3e6be2c056f8a64d27ced39187cf4e0f48e0052688a2dec",
   "generated": {
     "model": 1000000
   },
   "renderer_frames": 512,
   "owner_stress_ns": {
-    "64": 39700,
-    "256": 186541,
-    "512": 366511,
-    "1024": 770688,
-    "2048": 1913551
+    "64": 40882,
+    "256": 194371,
+    "512": 367862,
+    "1024": 811428,
+    "2048": 8200507
   },
   "stock": {
     "passed": 13,

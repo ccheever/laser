@@ -1,0 +1,23 @@
+fn cl_anatomy_class_match(dst: Slice[u32], want: Slice[u8]) -> bool:
+  facets fuel
+  for i in 0..<dst.len:
+    if dst[i]!=want.read_u32_le(4*i): return false
+  return true
+
+fn cl_anatomy_test_classes(styles, selected, attrs, ids, want: Slice[u8]) -> bool:
+  facets fuel
+  var sources: FixedArray[u32,8]=fixed_new()
+  var keys: FixedArray[u32,4]=fixed_new()
+  var data: FixedArray[u32,64]=fixed_new()
+  var raw: FixedArray[u32,16]=fixed_new()
+  var kept: FixedArray[u32,16]=fixed_new()
+  var omitted: FixedArray[u32,16]=fixed_new()
+  var dst: FixedArray[u32,16]=fixed_new()
+  let n=cl_anatomy_unpack(src: styles,edit dst: sources.as_mut_slice())
+  let m=cl_anatomy_unpack(src: selected,edit dst: keys.as_mut_slice())
+  let k=cl_anatomy_unpack(src: attrs,edit dst: data.as_mut_slice())
+  let count=want.len/4
+  let used=cl_anatomy_slot_attrs(styles: sources.as_slice().take(n),selected: keys.as_slice().take(m),attrs: data.as_slice().take(k),ids:,edit raw: raw.as_mut_slice(),edit kept: kept.as_mut_slice(),edit omitted: omitted.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(count))
+  if used!=count: return false
+  if not cl_anatomy_class_match(dst: dst.as_slice().take(count),want:): return false
+  return cl_anatomy_slot_attrs(styles: sources.as_slice().take(n),selected: keys.as_slice().take(m),attrs: data.as_slice().take(k),ids:,edit raw: raw.as_mut_slice(),edit kept: kept.as_mut_slice(),edit omitted: omitted.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(count-1))==CL_NONE

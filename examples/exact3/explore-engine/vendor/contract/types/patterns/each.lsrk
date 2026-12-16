@@ -1,0 +1,37 @@
+// Type tags follow CtTy. A provider error is forwarded unchanged.
+// The page cursor always wins when both syntactic clauses are set.
+fn ct_pa_scalar(tag: u32) -> bool:
+	return tag==0 or tag==1 or (tag>=3 and tag<=5)
+
+fn ct_pa_list(tag: u32) -> bool:
+	return tag==8 or tag==9
+
+@export_abi
+pub fn ct_patterns_each(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let mode=p[0]
+	let tag=p[1]
+	if mode==0:
+		if tag==12: return 0
+		if p[2]!=0: return 0x100000000
+		if p[3]!=0: return 0x200000000
+		return 0
+	if mode==1:
+		if ct_pa_list(tag:) and (p[2]!=0 or p[3]!=0): return 0x300000000
+		return 0
+	if mode==2:
+		if p[2]!=0: return 0x400000000
+		if p[3]!=0: return 0x500000000
+		return 0
+	if mode==3:
+		if not ct_pa_list(tag:):
+			return ct_ag_msg(code: 6,fmt: b"`$a`'s `for` needs a list, given `$c`",a:,b:,c:,d:,edit dst:)
+		if p[2]==0:
+			return ct_ag_msg(code: 7,fmt: b"cannot infer what `$b` holds: a resource over a list needs a typed list",a:,b:,c:,d:,edit dst:)
+		return 0x800000000
+	if mode==4:
+		if ct_pa_scalar(tag:) or tag==12: return 0
+		if p[2]!=0:
+			return ct_ag_msg(code: 9,fmt: b"a key must be a string, number, or bool, not `$c`",a:,b:,c:,d:,edit dst:)
+		return ct_ag_msg(code: 10,fmt: b"`$a`'s elements are `$c`: add `key=$b.<its id field>`, a string, number or bool no two elements share",a:,b:,c:,d:,edit dst:)
+	if tag==5: return 0
+	return ct_ag_msg(code: 11,fmt: b"`$a`'s `when` is a `bool`, given `$c`",a:,b:,c:,d:,edit dst:)

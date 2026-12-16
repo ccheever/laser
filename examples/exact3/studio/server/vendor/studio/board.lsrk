@@ -1,0 +1,204 @@
+// The borrowed block belongs to a single board. Word zero is the pending
+// effect. Only K advances cursors and publishes rows. The carrier provides
+// one immutable scenario and replaceable preview, failure and copy slots
+// for each published index. Nothing can remove or reorder an entry.
+const SB_PC: u32=0
+const SB_OP: u32=1
+const SB_LEN: u32=2
+const SB_SERIAL: u32=3
+const SB_BUSY: u32=4
+const SB_LIVE: u32=5
+const SB_LIMIT: u32=6
+const SB_BOUND: u32=7
+const SB_REV: u32=8
+const SB_AT: u32=9
+const SB_SCAN: u32=10
+const SB_ARG: u32=11
+const SB_FAULT: u32=12
+const SB_COUNT: u32=13
+const SB_FIRST: u32=14
+const SB_GEN: u32=15
+const SB_FLAGS: u32=16
+const SB_START: u32=17
+const SB_HEAD: u32=18
+const SB_STRIDE: u32=8
+
+// A revision from the session is sixteen lowercase hex digits. A client
+// may supply any cached string. Preserve noncanonical text but never
+// match it against a session digest.
+record StudioRevision:
+	valid: bool
+	key: u64
+
+fn studio_revision(s: Slice[u8]) -> StudioRevision:
+	facets fuel
+	var key: u64=0
+	let invalid=StudioRevision(valid: false, key: 0)
+	if s.len!=16: return invalid
+	for i in 0..<16:
+		let c=as_u64(s[i])
+		if c>=48 and c<=57:
+			key=(key<<4)|(c-48)
+		else:
+			if c<97 or c>102: return invalid
+			key=(key<<4)|(c-87)
+	return StudioRevision(valid: true, key:)
+
+// Every ABI loan has a u32 length. The empty board still has a header,
+// so zero unambiguously refuses an unrepresentable allocation.
+const SB_MAX_ROWS: u64=536870909
+
+@export_abi
+pub fn studio_fits(n: u64) -> bool:
+	return n<=4294967295
+
+@export_abi
+pub fn studio_size(total: u64) -> u64:
+	if total>SB_MAX_ROWS: return 0
+	return as_u64(SB_HEAD)+total*as_u64(SB_STRIDE)
+
+@export_abi
+pub fn studio_new(edit b: Slice[u64], live, refreshes: u64, revision: Slice[u8]) -> bool:
+	facets fuel
+	let r=studio_revision(revision)
+	if not r.valid or b.len<SB_HEAD: return false
+	for i in 0..<SB_HEAD:
+		b[i]=0
+	b[SB_LIMIT]=live
+	b[SB_BOUND]=refreshes
+	b[SB_REV]=r.key
+	return true
+
+// Entry words relative to the slot start.
+const SB_OPEN: u32=0
+const SB_EPOCH: u32=1
+const SB_REFRESH: u32=2
+const SB_HAS: u32=3
+const SB_MADE: u32=4
+const SB_ERROR: u32=5
+const SB_FAILED: u32=6
+const SB_EDIT: u32=7
+
+fn studio_row(index: u64) -> u32:
+	return SB_HEAD+as_u32(index)*SB_STRIDE
+
+fn studio_store(edit b: Slice[u64], at: u32, made: StudioRevision) -> bool:
+	b[at+SB_HAS]=2
+	if made.valid: b[at+SB_HAS]=1
+	b[at+SB_MADE]=made.key
+	b[at+SB_ERROR]=0
+	return true
+
+fn studio_current(b: Slice[u64], at: u32) -> bool:
+	return b[at+SB_HAS]==1 and b[at+SB_MADE]==b[SB_REV]
+
+fn studio_refused(b: Slice[u64], at: u32) -> bool:
+	return b[at+SB_ERROR]!=0 and b[at+SB_FAILED]==b[SB_REV]
+
+fn studio_request(edit b: Slice[u64], pc: u32) -> u32:
+	b[SB_PC]=as_u64(pc)
+	return pc
+
+fn studio_show(edit b: Slice[u64], index: u64) -> u32:
+	if index==b[SB_LEN]: return studio_request(edit b:, pc: 0)
+	b[SB_AT]=index
+	let at=studio_row(index)
+	var flags: u64=0
+	if b[at+SB_OPEN]!=0: flags+=1
+	if b[at+SB_REFRESH]!=0: flags+=2
+	if studio_current(b:, at:): flags+=4
+	if studio_refused(b:, at:): flags+=8
+	if b[at+SB_HAS]!=0: flags+=16
+	b[SB_FLAGS]=flags
+	return studio_request(edit b:, pc: 10)
+
+fn studio_close(edit b: Slice[u64], at: u32, resume: u32) -> u32:
+	b[at+SB_OPEN]=0
+	b[SB_LIVE]-=1
+	return studio_request(edit b:, pc: resume)
+
+fn studio_launch(edit b: Slice[u64], refresh: bool) -> u32:
+	b[SB_SERIAL]+=1
+	if refresh:
+		let at=studio_row(b[SB_AT])
+		b[at+SB_EPOCH]+=1
+		b[at+SB_REFRESH]=b[at+SB_EPOCH]
+		b[SB_GEN]=b[at+SB_EPOCH]
+		b[SB_BUSY]+=1
+		b[SB_FLAGS]=0
+		if b[SB_FAULT]==5: b[SB_FLAGS]=1
+		return studio_request(edit b:, pc: 31)
+	return studio_request(edit b:, pc: 16)
+
+// The batch is checked against earlier members and published entries
+// before the first slot is allocated. Seed 1 deliberately launches all.
+fn studio_declare(edit b: Slice[u64], pc: u32, x: u64, a, other: Slice[u8]) -> u32:
+	facets fuel
+	if pc==11:
+		if host_equal(a:, b: other): return studio_request(edit b:, pc: 102)
+		b[SB_SCAN]+=1
+	if pc==12:
+		if x==0: return studio_request(edit b:, pc: 103)
+		b[SB_AT]+=1
+		b[SB_SCAN]=0
+	if pc==13:
+		let p=studio_row(b[SB_LEN])
+		for j in 0..<SB_STRIDE:
+			b[p+j]=0
+		if x!=0:
+			let ok=studio_store(edit b:, at: p, made: studio_revision(a))
+		b[SB_LEN]+=1
+		b[SB_AT]+=1
+		if b[SB_FAULT]==1:
+			b[SB_AT]=b[SB_LEN]-1
+			return studio_launch(edit b:, refresh: false)
+	if pc==0 or pc==11 or pc==12:
+		if b[SB_AT]<b[SB_ARG]:
+			if b[SB_SCAN]<b[SB_LEN]+b[SB_AT]: return studio_request(edit b:, pc: 11)
+			return studio_request(edit b:, pc: 12)
+		b[SB_AT]=0
+	if b[SB_AT]<b[SB_ARG]: return studio_request(edit b:, pc: 13)
+	return studio_show(edit b:, index: 0)
+
+fn studio_target(edit b: Slice[u64], pc: u32, x: u64, a, other: Slice[u8]) -> u32:
+	facets fuel
+	if pc==0 or pc==14:
+		if pc==0 or not host_equal(a:, b: other):
+			if pc==14: b[SB_AT]+=1
+			if b[SB_AT]==b[SB_LEN]: return studio_request(edit b:, pc: 101)
+			return studio_request(edit b:, pc: 14)
+		let p=studio_row(b[SB_AT])
+		if b[SB_OP]==3:
+			if b[p+SB_OPEN]!=0: return studio_close(edit b:, at: p, resume: 15)
+			return studio_show(edit b:, index: 0)
+		let pick=studio_select(selected: b[p+SB_OPEN]!=0, live: b[SB_LIVE], limit: b[SB_LIMIT])
+		if pick==1:
+			for i in 0..<as_u32(b[SB_LEN]):
+				if b[studio_row(as_u64(i))+SB_OPEN]!=0:
+					b[SB_SCAN]=as_u64(i)
+					return studio_request(edit b:, pc: 18)
+			return studio_request(edit b:, pc: 104)
+		if pick==2: return studio_launch(edit b:, refresh: false)
+	if pc==18:
+		b[SB_COUNT]+=1
+		for i in as_u32(b[SB_SCAN])+1..<as_u32(b[SB_LEN]):
+			if b[studio_row(as_u64(i))+SB_OPEN]!=0:
+				b[SB_SCAN]=as_u64(i)
+				return studio_request(edit b:, pc: 18)
+		return studio_request(edit b:, pc: 104)
+	if pc==16 or pc==17:
+		if x==0: return studio_request(edit b:, pc: 105)
+		let p=studio_row(b[SB_AT])
+		let ok=studio_store(edit b:, at: p, made: studio_revision(a))
+		b[p+SB_EPOCH]+=1
+		b[p+SB_REFRESH]=0
+		if pc==16:
+			b[p+SB_OPEN]=1
+			b[SB_LIVE]+=1
+		return studio_request(edit b:, pc: 19)
+	if pc==19 and b[SB_OP]==1:
+		b[SB_AT]=b[SB_LEN]-b[SB_START]
+		return studio_declare(edit b:, pc: 19, x:, a:, other:)
+	if pc!=17 and b[SB_OP]==4 and (pc!=19 or x==0):
+		return studio_request(edit b:, pc: 17)
+	return studio_show(edit b:, index: 0)

@@ -1,4 +1,5 @@
 use super::*;
+include!("reference_chain.rs");
 pub fn run() {
     let seed = 0x74727573746f7267u64;
     let mut state = seed;
@@ -15,8 +16,20 @@ pub fn run() {
         scan_state ^= scan_state << 17;
         scan_state
     };
-    let mut hits = [0; 10];
+    let mut hits = [0; 11];
+    let chain = Chain { root_digests: (0..17).map(|n| [n; 32]).collect() };
+    let mut versions = seed;
     for i in 0..1_000_000 {
+        versions = versions.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let v = match i % 5 {
+            0 => versions,
+            1 => (1u64 << 32) + 1 + versions % 17,
+            2 => 0,
+            _ => 1 + versions % 18,
+        };
+        let expected = chain.root_digest(v);
+        assert_eq!(driver::root_digest(&chain.root_digests, i % 2 == 0, true, v), expected, "chain {i}");
+        hits[10] += usize::from(expected.is_some());
         let mut digest = [0; 32];
         for b in digest.chunks_exact_mut(8) {
             b.copy_from_slice(&next().to_le_bytes());
@@ -61,7 +74,7 @@ pub fn run() {
         hits[5] += scan::random(&mut draw) as usize;
         hits[4] += stage::compare((next() % 8) as u8, (next() % 8) as u8, false) as usize;
     }
-    for (kind, ok) in ["targets", "timestamp", "clock", "marker", "stage", "scan", "signer", "bound", "finish", "preserve"]
+    for (kind, ok) in ["targets", "timestamp", "clock", "marker", "stage", "scan", "signer", "bound", "finish", "preserve", "chain"]
         .into_iter()
         .zip(hits)
     {

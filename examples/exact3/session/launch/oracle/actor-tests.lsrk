@@ -1,0 +1,109 @@
+pub fn test_ses_launch_connection() -> bool:
+	var line=ses_launch_line(next:18446744073709551615,seq:18446744073709551615,parsed:true,closing:false)
+	if line.action!=4 or line.next!=0: return false
+	line=ses_launch_line(next:18446744073709551614,seq:18446744073709551614,parsed:true,closing:false)
+	if line.action!=0 or line.next!=18446744073709551615: return false
+	line=ses_launch_line(next:1,seq:2,parsed:true,closing:true)
+	if line.action!=2 or line.next!=1 or line.seq!=2: return false
+	line=ses_launch_line(next:1,seq:7,parsed:false,closing:false)
+	if line.action!=1 or line.next!=1 or line.seq!=0: return false
+	line=ses_launch_line(next:1,seq:1,parsed:true,closing:false)
+	if line.action!=0 or line.next!=2 or line.seq!=1: return false
+	line=ses_launch_line(next:2,seq:2,parsed:true,closing:true)
+	if line.action!=3 or line.next!=2 or line.seq!=2: return false
+	line=ses_launch_line(next:4294967296,seq:4294967296,parsed:true,closing:false)
+	return line.next==4294967297 and line.seq==4294967296
+
+pub fn test_ses_launch_closing() -> bool:
+	if ses_launch_flush(true)!=250 or ses_launch_flush(false)!=0: return false
+	if not ses_launch_shutdown(true) or ses_launch_shutdown(false): return false
+	if ses_launch_end(unsaved:0,replies:0,store:false): return false
+	if not ses_launch_end(unsaved:1,replies:0,store:false): return false
+	if not ses_launch_end(unsaved:0,replies:1,store:false): return false
+	if not ses_launch_end(unsaved:0,replies:0,store:true): return false
+	if ses_close(stage:0,failed:false,unsaved:false)!=1: return false
+	if ses_close(stage:0,failed:true,unsaved:false)!=2: return false
+	if ses_close(stage:1,failed:true,unsaved:false)!=3: return false
+	if ses_close(stage:1,failed:false,unsaved:true)!=4: return false
+	return ses_close(stage:1,failed:false,unsaved:false)==5
+
+pub fn test_ses_launch_copy_paths() -> bool:
+	if ses_launch_copy(true,b".exact")!=0: return false
+	if ses_launch_copy(false,b".exact")!=2: return false
+	if ses_launch_copy(true,b".exactly")!=1: return false
+	if ses_launch_copy(true,b".exac")!=1: return false
+	return ses_launch_copy(true,b".Exact")==1
+
+fn ses_launch_link(step: u32, ok, exists: bool, old, current: u64) -> u32:
+	return ses_launch_claim(step:,ok:,exists:,previous:old,inode:current)
+
+pub fn test_ses_launch_claim() -> bool:
+	if ses_launch_link(step:1,ok:true,exists:false,old:0,current:0)!=7: return false
+	if ses_launch_link(step:1,ok:false,exists:false,old:0,current:0)!=9: return false
+	if ses_launch_link(step:1,ok:false,exists:true,old:0,current:0)!=2: return false
+	if ses_launch_link(step:2,ok:true,exists:false,old:0,current:0)!=8: return false
+	if ses_launch_link(step:2,ok:false,exists:false,old:0,current:0)!=3: return false
+	if ses_launch_link(step:3,ok:true,exists:false,old:0,current:0)!=4: return false
+	if ses_launch_link(step:4,ok:true,exists:true,old:1,current:0)!=1: return false
+	if ses_launch_link(step:4,ok:false,exists:true,old:1,current:0)!=5: return false
+	if ses_launch_link(step:4,ok:false,exists:false,old:0,current:0)!=1: return false
+	if ses_launch_link(step:5,ok:true,exists:false,old:42,current:43)!=1: return false
+	if ses_launch_link(step:5,ok:false,exists:false,old:0,current:0)!=1: return false
+	if ses_launch_link(step:5,ok:true,exists:false,old:0,current:0)!=6: return false
+	return ses_launch_link(step:6,ok:false,exists:false,old:1,current:0)==1
+
+pub fn test_ses_launch_attach() -> bool:
+	if ses_start_for(step:2,ok:true,special:true,app:true)!=13: return false
+	if ses_start_for(step:2,ok:false,special:true,app:true)!=3: return false
+	if ses_start_for(step:2,ok:false,special:false,app:true)!=12: return false
+	if ses_start_for(step:3,ok:true,special:false,app:true)!=11: return false
+	if ses_start_for(step:3,ok:false,special:false,app:true)!=4: return false
+	if ses_start_for(step:3,ok:false,special:false,app:false)!=5: return false
+	if ses_start_for(step:6,ok:true,special:true,app:true)!=11: return false
+	for i in 1..<10:
+		if i!=3 and ses_start_for(step:i,ok:true,special:false,app:true)!=i+1: return false
+	return true
+
+pub fn test_ses_launch_serve() -> bool:
+	var msg=SesMsg(tag:2,seq:2,payload:3,reply:9)
+	if ses_serve(msg:,op:25,blocked:true)!=12: return false
+	if ses_serve(msg:,op:22,blocked:true)!=13: return false
+	if ses_serve(msg:,op:22,blocked:false)!=14: return false
+	if ses_serve(msg:,op:24,blocked:false)!=15: return false
+	if ses_serve(msg:,op:23,blocked:false)!=16: return false
+	if ses_serve(msg:,op:31,blocked:false)!=17: return false
+	if ses_serve(msg:,op:26,blocked:false)!=2: return false
+	msg.tag=4
+	if ses_serve(msg:,op:25,blocked:true)!=4: return false
+	if ses_launch_wait(admitted:true,within:86400000,fits:true)!=0: return false
+	if ses_launch_wait(admitted:true,within:86400001,fits:true)!=2: return false
+	if ses_launch_wait(admitted:true,within:0,fits:false)!=2: return false
+	if ses_launch_wait(admitted:false,within:86400001,fits:false)!=1: return false
+	if ses_launch_probe(blocked:true,asked:false,moved:true,expired:false)!=0: return false
+	if ses_launch_probe(blocked:true,asked:false,moved:true,expired:true)!=2: return false
+	if ses_launch_probe(blocked:false,asked:false,moved:false,expired:false)!=1: return false
+	if ses_launch_probe(blocked:false,asked:true,moved:false,expired:false)!=0: return false
+	if ses_launch_probe(blocked:false,asked:true,moved:true,expired:false)!=1: return false
+	if ses_launch_probe(blocked:false,asked:true,moved:false,expired:true)!=1: return false
+	if ses_launch_hold(host:true,calling:true)!=0: return false
+	if ses_launch_hold(host:false,calling:false)!=0: return false
+	if ses_launch_hold(host:false,calling:true)!=30000: return false
+	if not ses_launch_release(quiet:true,due:false) or not ses_launch_release(quiet:false,due:true): return false
+	return not ses_launch_release(quiet:false,due:false)
+
+pub fn test_ses_launch_ask() -> bool:
+	var work=SesAsked(epoch:3,ticket:1,source:1,args:1,saved:1)
+	if ses_launch_ask(work:,faults:true,live:false,delivered:false,configured:true)!=1: return false
+	work.saved=0
+	if ses_launch_ask(work:,faults:true,live:false,delivered:false,configured:true)!=2: return false
+	if ses_launch_ask(work:,faults:true,live:true,delivered:true,configured:true)!=2: return false
+	if ses_launch_ask(work:,faults:true,live:true,delivered:false,configured:false)!=3: return false
+	if ses_launch_ask(work:,faults:true,live:true,delivered:false,configured:true)!=4: return false
+	return ses_launch_ask(work:,faults:false,live:false,delivered:false,configured:true)==4
+
+pub fn test_ses_launch_drain() -> bool:
+	for i in 0..<14:
+		if ses_launch_drain(step:i,closing:true)!=i+1: return false
+		if i<12 and ses_launch_drain(step:i,closing:false)!=i+1: return false
+	if ses_launch_drain(step:12,closing:false)!=0: return false
+	return ses_launch_drain(step:14,closing:true)==0

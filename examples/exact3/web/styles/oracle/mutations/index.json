@@ -1,0 +1,79 @@
+{
+  "escape.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "d38a4b2d4927cb6a8cd879b705943f71e500cc3f6458ce403b166ef4b156fab9",
+    "log_sha256": "e461348a634fbc5d3bc786e9e0bfa70228785b3fb0068fff510bcfd324abe40d",
+    "command": "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=escape.lsrk kmutate escape.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/escape.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+    "source_sha256": "fa25c385641e1901f8f2f8d23c6c18a9a41be34866e9f389133c87a527334be6"
+  },
+  "option_color.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "5fb358fa49823c9031499afa027a14107684a8e1eb4551fadea93c826f2e6dff",
+    "log_sha256": "cd418fc338f3270d60cff8bded0c2a72cc59363709c5c486b2f570c5117f54d1",
+    "command": "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=option_color.lsrk kmutate option_color.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/option_color.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+    "source_sha256": "2fd4a6af3c8b8c242fa336b5004b40ffabc5013160bfdb68547d780f58c11ff1"
+  },
+  "keyframes.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "7c085c98426e413b56fc25cd80534dd57a6b036669b2a721a4bf59e585e36eff",
+    "log_sha256": "efa0d3fa18a62b1f650a01078c12b9e98021ce44accdc4f2b378c13a56a1ba50",
+    "command": "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=keyframes.lsrk kmutate keyframes.lsrk --root . --jobs 2 --max 40 --seed 1055 --out \"$TMPDIR/mutations/keyframes.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+    "source_sha256": "ca4067dbb8e90f74f40b86e72ee5c74c7889ae60367e6b7fb3aad6ec63798940"
+  },
+  "registry.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "c0af53b457aebb6b87ef09294f54b5f7e314e4ac9e418bbd85f26547b765355a",
+    "log_sha256": "cd1797f4d95a31c1e154392c17127a23e40a4740e5ae65d84e4058e0b912eccb",
+    "command": "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=registry.lsrk kmutate registry.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/registry.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+    "source_sha256": "11c1b17ecdb9067a03bf3472980436a8e74e5bec4ae5b1436fd015110f7a628d"
+  },
+  "layout.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "c0af53b457aebb6b87ef09294f54b5f7e314e4ac9e418bbd85f26547b765355a",
+    "log_sha256": "4883664f949066b78d26dc6e8162bb8b4e6a97db241e4c26e6374ff338b77790",
+    "command": "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=layout.lsrk kmutate layout.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/layout.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+    "source_sha256": "8676da9076fd0c93927b5892d6e643b5b9e5b5ab6b8a53e721fd6790618eee8d"
+  },
+  "styles.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "c0af53b457aebb6b87ef09294f54b5f7e314e4ac9e418bbd85f26547b765355a",
+    "log_sha256": "1ca907566c194aecf86b0cc4997e01b708d3c234923f16e14d119720c4da2f6a",
+    "command": "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=styles.lsrk kmutate styles.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/styles.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+    "source_sha256": "bd87b31f10ebea918b5ac4613705b898566b2e39160e555f60db20d5d1869be6"
+  },
+  "projection.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "d6249e72a173d78ad3bae90bc34c21874b82e1e89b3e16714d2ac74a30d74c11",
+    "log_sha256": "2e45f5084dc9a304300f04b5edd60e4736eab4583caa970ab0c3bd7aec329bbc",
+    "command": "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=projection.lsrk kmutate projection.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/projection.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+    "source_sha256": "57aa754c37922018578a0a30c3548b365eb9006672864883b3ed27a4ce8f2978"
+  },
+  "lengths.lsrk": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "596e5cd5f8d039e36cb5d930446dc3355430332b7b835c2beff6b962988e7b78",
+    "log_sha256": "8f6c54fa20bdb1ae411bba4127d5e07bd05e5eea296c8516e594e5fe7f7d47c8",
+    "command": "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=lengths.lsrk kmutate lengths.lsrk --root . --jobs 2 --max 40 --seed 1055 --out \"$TMPDIR/mutations/lengths.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+    "source_sha256": "a68083d5292d10435b0ebb52b3fb98a17413717161fe5bcf7a7bbf606294e3d8"
+  },
+  "validation.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "b532f44ab559b22b1c44842878187ae727050d804932f945b4b74aa784d8b17d",
+    "log_sha256": "716a250ebe742a70699e8c8815c336b427efd4da8e14487bf07db273f3fcf3c0",
+    "command": "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=validation.lsrk kmutate validation.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/validation.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+    "source_sha256": "f6c2164e1f0431087cad06be90450c486d3c72697fec9045a5702d942fcc23b7"
+  },
+  "requests.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "fae48f07b479e5cda6709a170b00786022286e4c4161e3d3ce5ffc31c2924966",
+    "log_sha256": "2da9b8d927f018bbddc30e8fae1aec9eeb3748a674e436a6a14a5a094595b93b",
+    "command": "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=requests.lsrk kmutate requests.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/requests.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+    "source_sha256": "8a082761debf0ee9c90df976a35d43816e714a01e029464efd13cc895848cdad"
+  },
+  "families.lsrk": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs": "cbc04beeb0aee78488c330846b4f77fb2264082030b64cb371e514c3dab1ee12",
+    "log_sha256": "5b66fd9c3288582e63695382550dd99cf9f2a6a1b915985f5b35824745a73247",
+    "command": "STYLE_TYPES=\"$(realpath ../types.lsrk)\" STYLE_EDIT=families.lsrk kmutate families.lsrk --root . --jobs 1 --max 40 --seed 1055 --out \"$TMPDIR/mutations/families.lsrk.tsv\" --run 'if [ -n \"$STYLE_SHELL_INIT\" ]; then . \"$STYLE_SHELL_INIT\"; fi; python3 -B oracle/mutate.py'",
+    "source_sha256": "c74c1efc54eaa13c66312495584cb0bbdf31c65088795b8bd835674de1f5a58f"
+  }
+}

@@ -1,0 +1,103 @@
+from "types.lsrk" import AtSpan, AtRequest, AtCompletion
+from "shared/recipe_rows.lsrk" import AtRecipeRange, at_recipe_append
+from "shared/entry.lsrk" import AtCatalogueEntry, AtRecipeDirectory, at_entry_append, at_entry_find, at_entry_directory
+from "shared/execute.lsrk" import AtRecipeExecution, at_recipe_execute_begin, at_recipe_execute_complete, at_recipe_execute_take
+from "shared/outcome.lsrk" import AtRecipeOutcome, AtCatalogueTotals, at_outcome_new, at_outcome_verify, at_outcome_find, at_outcome_append, at_outcome_totals, at_outcome_join, at_outcome_ready
+
+// Archive and key handles are indices in parallel payload columns.
+// Only grouping and generation substitution request a directory.
+@export_abi
+pub fn at_catalogue_entries(raw: Slice[u8], cuts, counts: Slice[u32], grouping: bool, edit entries: Slice[AtCatalogueEntry], edit dirs: Slice[AtRecipeDirectory]) -> u32:
+	facets fuel
+	if entries.len!=counts.len or dirs.len!=counts.len: return 3
+	var rows: Arena[AtCatalogueEntry]=arena_new(0)
+	var recipes: Arena[AtRecipeRange]=arena_new(0)
+	var words: Arena[AtSpan]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var first: u32=0
+	var base: u32=0
+	for i in 0..<counts.len:
+		let n=counts[i]
+		if n>=cuts.len-first: return 3
+		let length=cuts[first+n]
+		if length>raw.len-base: return 3
+		if not at_recipe_append(edit recipes:,edit words:,edit data: bytes,args: raw.tail(base).take(length),cuts: cuts.tail(first).take(n+1)): return 3
+		if not at_entry_append(edit entries: rows,recipe: recipes.at(i),archive: i,key: i): return 3
+		base+=length
+		first+=n+1
+	if first!=cuts.len or base!=raw.len: return 3
+	for i in 0..<counts.len:
+		let slot=at_entry_find(entries: rows,archive: i)
+		if slot==4294967295: return 3
+		let entry=rows.at(slot)
+		if grouping:
+			let dir=at_entry_directory(entry:,words:,data: bytes)
+			if dir.argument==4294967295: return 1
+			if dir.name.length==0: return 2
+			dirs[i]=dir
+		entries[i]=entry
+	return 4
+
+@export_abi
+pub fn at_catalogue_claim(generation, sequence: u64, worker, entry: u32, jobs: u64, parallel: bool, edit tasks: Slice[AtRecipeExecution]) -> u32:
+	if tasks.len!=1 or worker==4294967295 or entry==4294967295: return 0
+	let task=at_recipe_execute_begin(generation:,sequence:,worker:,entry:,jobs:,parallel:)
+	tasks[0]=task
+	if task.status==4: return 4
+	let request: AtRequest=task.request
+	return request.op
+
+// The result handle is consumed here. A duplicate reply cannot take
+// the same value, including when the callback returned an error.
+@export_abi
+pub fn at_catalogue_reply(generation, sequence: u64, entry, payload: u32, error: i32, edit tasks: Slice[AtRecipeExecution], edit result: Slice[u32]) -> u32:
+	if tasks.len!=1 or result.len!=1: return 0
+	var task=tasks[0]
+	if task.request.flags>1: return 0
+	let done=AtCompletion(generation:,sequence:,op: 19,handle: entry,result: 0,error:,data: payload,count: 0)
+	if not at_recipe_execute_complete(edit task:,done:): return 0
+	result[0]=at_recipe_execute_take(edit task:)
+	tasks[0]=task
+	return task.status
+
+@export_abi
+pub fn at_catalogue_audit(entry: u32, hit, unkeyable, store: bool, edit result: Slice[AtRecipeOutcome]) -> u32:
+	if entry==4294967295 or result.len!=1: return 0
+	let row=at_outcome_new(entry:,hit:,unkeyable:)
+	result[0]=row
+	if at_outcome_verify(row:,store:): return 2
+	return 1
+
+fn at_ci_worker_outcomes(batch: Slice[AtRecipeOutcome], start, stop, expected: u32, edit totals: AtCatalogueTotals) -> bool:
+	facets fuel
+	var rows: Arena[AtRecipeOutcome]=arena_new(0)
+	if start>stop or stop>batch.len: return false
+	for i in start..<stop:
+		let row=batch[i]
+		if row.entry>=expected or not at_outcome_append(edit rows:,row:): return false
+		if at_outcome_find(rows:,entry: row.entry)!=i-start: return false
+	return at_outcome_join(edit totals:,rows:,expected:)
+
+// Only a successful queue publication supplies this full permutation.
+@export_abi
+pub fn at_catalogue_totals(private: bool, expected: u32, outcomes: Slice[AtRecipeOutcome], workers: Slice[u32], edit result: Slice[AtCatalogueTotals]) -> bool:
+	facets fuel
+	if outcomes.len!=workers.len or result.len!=1: return false
+	var seen: Arena[u8]=arena_new(0)
+	for i in 0..<outcomes.len:
+		if not seen.push(0): return false
+	for i in 0..<outcomes.len:
+		let slot=outcomes[i].entry
+		if slot>=seen.len or seen.at(slot)!=0: return false
+		seen[slot]=1
+	var totals=at_outcome_totals(private:)
+	var start: u32=0
+	for i in 0..<workers.len:
+		if workers[i]<workers[start]: return false
+		if workers[i]!=workers[start]:
+			if not at_ci_worker_outcomes(batch: outcomes,start:,stop: i,expected:,edit totals:): return false
+			start=i
+	if not at_ci_worker_outcomes(batch: outcomes,start:,stop: outcomes.len,expected:,edit totals:): return false
+	if not at_outcome_ready(totals:,expected:): return false
+	result[0]=totals
+	return true

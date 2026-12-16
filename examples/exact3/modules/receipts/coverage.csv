@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/receipts/src/beta_roster.rs,214,src,complete,3,beta_roster.lsrk api.lsrk order.lsrk wire.lsrk,K owns roster differences and pin diagnostics. rc_unique heap sorts extras. Rust exposes the constant and public derives. The adapter calls no serde codec.
+modules/receipts/src/beta_roster.rs,214,src,complete,3,beta_roster.lsrk api.lsrk order.lsrk wire.lsrk,K owns roster differences and pin diagnostics. Rust exposes the constant and public derives. No serde codec runs. Packed inputs require u32 lengths and outputs require less than u32::MAX bytes.
 modules/receipts/src/beta_roster_tests.rs,145,test,replayed,3,oracle/harvest.py oracle/vectors.rs,All three cases
-modules/receipts/src/lib.rs,276,src,complete,3,lib.lsrk api.lsrk order.lsrk wire.lsrk beta_roster.lsrk,K owns qualification and scan results including tag-aware deduplication and ordering. Rust presents the typed status map and public derives and raises the byte-12 panic requested by K. No serde codec runs in this adapter.
+modules/receipts/src/lib.rs,276,src,complete,3,lib.lsrk api.lsrk order.lsrk wire.lsrk beta_roster.lsrk,K decides qualification and scans and emits ordered references. Rust materializes the map and owned leak strings and raises the requested digest panic. No serde codec runs. Scan answers over 4 GiB tested. Packed inputs require u32 lengths. Inline vector and promotion outputs require less than u32::MAX bytes.
 modules/receipts/src/tests.rs,211,test,replayed,3,oracle/harvest.py oracle/vectors.rs,All three cases

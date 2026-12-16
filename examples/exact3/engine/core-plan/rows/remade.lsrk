@@ -1,0 +1,105 @@
+// Replace the complete old charge before applying the limit, including
+// the charges of child regions which turned without an outer render.
+// Status 1 requests a core overflow, 2 a ValueTooLarge at the region.
+@export_abi
+pub fn cp_rows_recharge(bytes, limit: u64, old, fresh: Slice[u64], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if dst.len==0: return 3
+	var total=bytes
+	for i in 0..<old.len:
+		if old[i]>total: return 1
+		total-=old[i]
+	for i in 0..<fresh.len:
+		if fresh[i]>18446744073709551615-total: return 1
+		total+=fresh[i]
+	if total>limit: return 2
+	dst[0]=total
+	return 0
+
+@export_abi
+pub fn cp_rows_address(path, identity: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if base_validate(path)!=as_u64(path.len) or base_validate(identity)!=as_u64(identity.len): return 0
+	var digits: u32=1
+	var rest=identity.len
+	while rest>=10:
+		rest=rest/10
+		digits+=1
+	let n=as_u64(path.len)+as_u64(identity.len)+as_u64(digits)+2
+	if n>as_u64(dst.len): return n
+	for i in 0..<path.len:
+		dst[i]=path[i]
+	dst[path.len]=58
+	rest=identity.len
+	for i in 0..<digits:
+		dst[path.len+digits-i]=as_u8(48+rest%10)
+		rest=rest/10
+	let start=path.len+digits+2
+	dst[start-1]=58
+	for i in 0..<identity.len:
+		dst[start+i]=identity[i]
+	return n
+
+@export_abi
+pub fn cp_rows_under(path, site: Slice[u8], separator: u8) -> bool:
+	facets no_gc, fuel
+	return site.len>path.len and site[path.len]==separator and site.eq_at(0,path) and base_validate(path)==as_u64(path.len) and base_validate(site)==as_u64(site.len)
+
+// Zero is a whole render. Other values pack byte offset and byte count.
+// A leading plus is legal for Rust's unsigned decimal parser.
+@export_abi
+pub fn cp_rows_owner(path, address: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not cp_rows_under(path:, site: address, separator: 58): return 0
+	var i=path.len+1
+	if i<address.len and address[i]==43: i+=1
+	let first=i
+	var n: u64=0
+	while i<address.len and address[i]>=48 and address[i]<=57:
+		n=n*10+as_u64(address[i]-48)
+		if n>4294967295: return 0
+		i+=1
+	if i==first or i==address.len or address[i]!=58: return 0
+	i+=1
+	if n>as_u64(address.len-i): return 0
+	let end=i+as_u32(n)
+	if end<address.len and address[end]!=47: return 0
+	return cp_rows_pair(hi: i, lo: as_u32(n))
+
+// 0 skip, 1 enter frames, 2 retire nested work and rerender the owner.
+@export_abi
+pub fn cp_rows_turn_nested(writes, reads, parent, admitted, turned: bool) -> u32:
+	if not writes and not reads: return 0
+	if not parent or not admitted or not turned: return 2
+	return 1
+
+@export_abi
+pub fn cp_rows_kept_under(fresh, present: bool, paths: Slice[u32], matches: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if not present: return 0
+	for i in 0..<paths.len:
+		if paths[i]==1:
+			if not fresh:
+				for j in 0..<matches.len:
+					if matches[j]==i: return cp_rows_pair(hi: j+1, lo: i+1)
+			return as_u64(i)+1
+	return 0
+
+// A fresh outer record hides its old children. A site which has no
+// holding identity requires a whole render.
+@export_abi
+pub fn cp_rows_remake_at(found, fresh: bool, children: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not found: return 0
+	if not fresh:
+		for i in 0..<children.len:
+			if children[i]==1: return as_u64(i)+2
+	return 1
+
+@export_abi
+pub fn cp_rows_remake(slots, width: u32, same: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if width!=slots or same.len!=slots: return false
+	for i in 0..<same.len:
+		if same[i]!=1: return false
+	return true

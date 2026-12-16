@@ -1,0 +1,32 @@
+
+pub fn test_tui_facade_0() -> bool:
+	facets fuel
+	return tui_face_case(flags: 0,expected: b"+reload\n+serve_js\n+surface_js\n-wake\n+wire\n+worker\n=reload/FailureOrigin\n=reload/KernelMetricsEntry\n=reload/KernelMetricsRegistry\n=reload/KernelOverrideSnapshot\n=reload/OverlayMode\n=reload/ReloadDiagnostic\n=reload/ReloadPhase\n=reload/ReloadResult\n=reload/ReloadStatus\n=reload/WorkerReloadEvent\n=reload/current_stub_profile\n=worker/AotBootSpec\n=worker/TsWorkerBridge\n=worker/WorkerConfig\n=worker/wait_for_async_settle\n")
+
+pub fn test_tui_facade_1() -> bool:
+	facets fuel
+	return tui_face_case(flags: 1,expected: b"+reload\n+serve_js\n+surface_js\n-wake\n+wire\n+worker\n=reload/FailureOrigin\n=reload/KernelMetricsEntry\n=reload/KernelMetricsRegistry\n=reload/KernelOverrideSnapshot\n=reload/OverlayMode\n=reload/ReloadDiagnostic\n=reload/ReloadPhase\n=reload/ReloadResult\n=reload/ReloadStatus\n=reload/WorkerReloadEvent\n=reload/current_stub_profile\n=worker/AotBootSpec\n=worker/TsWorkerBridge\n=worker/WorkerConfig\n=worker/wait_for_async_settle\n")
+
+pub fn test_tui_facade_2() -> bool:
+	facets fuel
+	return tui_face_case(flags: 2,expected: b"+kernel_override\n+reload\n+serve_js\n+surface_js\n-wake\n+wire\n+worker\n=kernel_override/VmRasterKernelOverride\n=reload/FailureOrigin\n=reload/KernelMetricsEntry\n=reload/KernelMetricsRegistry\n=reload/KernelOverrideSnapshot\n=reload/OverlayMode\n=reload/ReloadDiagnostic\n=reload/ReloadPhase\n=reload/ReloadResult\n=reload/ReloadStatus\n=reload/WorkerReloadEvent\n=reload/current_stub_profile\n=worker/AotBootSpec\n=worker/TsWorkerBridge\n=worker/WorkerConfig\n=worker/wait_for_async_settle\n")
+
+pub fn test_tui_facade_3() -> bool:
+	facets fuel
+	return tui_face_case(flags: 3,expected: b"+dev_driver\n+ipc\n+kernel_override\n+reload\n+serve_js\n+surface_js\n-wake\n+wire\n+worker\n=dev_driver/DevReloadDriver\n=kernel_override/VmRasterKernelOverride\n=reload/FailureOrigin\n=reload/KernelMetricsEntry\n=reload/KernelMetricsRegistry\n=reload/KernelOverrideSnapshot\n=reload/OverlayMode\n=reload/ReloadDiagnostic\n=reload/ReloadPhase\n=reload/ReloadResult\n=reload/ReloadStatus\n=reload/WorkerReloadEvent\n=reload/current_stub_profile\n=worker/AotBootSpec\n=worker/TsWorkerBridge\n=worker/WorkerConfig\n=worker/wait_for_async_settle\n")
+
+pub fn test_tui_facade_4() -> bool:
+	facets fuel
+	return tui_face_case(flags: 4,expected: b"+reload\n+serve_js\n+surface_js\n-wake\n+wire\n+worker\n=reload/FailureOrigin\n=reload/KernelMetricsEntry\n=reload/KernelMetricsRegistry\n=reload/KernelOverrideSnapshot\n=reload/OverlayMode\n=reload/ReloadDiagnostic\n=reload/ReloadPhase\n=reload/ReloadResult\n=reload/ReloadStatus\n=reload/WorkerReloadEvent\n=reload/current_stub_profile\n=worker/AotBootSpec\n=worker/TsWorkerBridge\n=worker/WorkerConfig\n=worker/wait_for_async_settle\n")
+
+pub fn test_tui_facade_5() -> bool:
+	facets fuel
+	return tui_face_case(flags: 5,expected: b"+reload\n+serve_js\n+supervisor\n+surface_js\n-wake\n+wire\n+worker\n=reload/FailureOrigin\n=reload/KernelMetricsEntry\n=reload/KernelMetricsRegistry\n=reload/KernelOverrideSnapshot\n=reload/OverlayMode\n=reload/ReloadDiagnostic\n=reload/ReloadPhase\n=reload/ReloadResult\n=reload/ReloadStatus\n=reload/WorkerReloadEvent\n=reload/current_stub_profile\n=worker/AotBootSpec\n=worker/TsWorkerBridge\n=worker/WorkerConfig\n=worker/wait_for_async_settle\n")
+
+pub fn test_tui_facade_6() -> bool:
+	facets fuel
+	return tui_face_case(flags: 6,expected: b"+kernel_override\n+reload\n+serve_js\n+surface_js\n-wake\n+wire\n+worker\n=kernel_override/VmRasterKernelOverride\n=reload/FailureOrigin\n=reload/KernelMetricsEntry\n=reload/KernelMetricsRegistry\n=reload/KernelOverrideSnapshot\n=reload/OverlayMode\n=reload/ReloadDiagnostic\n=reload/ReloadPhase\n=reload/ReloadResult\n=reload/ReloadStatus\n=reload/WorkerReloadEvent\n=reload/current_stub_profile\n=worker/AotBootSpec\n=worker/TsWorkerBridge\n=worker/WorkerConfig\n=worker/wait_for_async_settle\n")
+
+pub fn test_tui_facade_7() -> bool:
+	facets fuel
+	return tui_face_case(flags: 7,expected: b"+dev_driver\n+ipc\n+kernel_override\n+reload\n+serve_js\n+supervisor\n+surface_js\n-wake\n+wire\n+worker\n=dev_driver/DevReloadDriver\n=kernel_override/VmRasterKernelOverride\n=reload/FailureOrigin\n=reload/KernelMetricsEntry\n=reload/KernelMetricsRegistry\n=reload/KernelOverrideSnapshot\n=reload/OverlayMode\n=reload/ReloadDiagnostic\n=reload/ReloadPhase\n=reload/ReloadResult\n=reload/ReloadStatus\n=reload/WorkerReloadEvent\n=reload/current_stub_profile\n=worker/AotBootSpec\n=worker/TsWorkerBridge\n=worker/WorkerConfig\n=worker/wait_for_async_settle\n")

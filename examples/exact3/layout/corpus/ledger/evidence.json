@@ -1,40 +1,86 @@
 {
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "b940e064d175de71b6e7714c3d6ffaba45a7a3231e52fc5ec533ce000ae0c478",
-  "source_sha256": "c660717d8c2861a796bc95ca30788d2374b2b3b99d20c413021efd679dce65ab",
-  "records": 258,
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "source_sha256": "f8a4fc4fdfd38d3cbf0ac2801e0366094cb69dd19d4bbf315def4ad05d7d62c8",
+  "records": 392,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
-    "rustc $TMPDIR/ledger_vectors-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -Clto=thin -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/c8aa81f479170f78/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/25f556624600c58a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/45382c5b98f846be/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/1cef7c1f7e6666b2/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/bac7ab6c92df9dd5/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/9a99540e8d8e539c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/59606c2ebeff88dd/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/08b84c04f591a935/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/f6af0135efff890d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/94e0aec70c084218/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/c3a33306acd817ad/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/cf4d6e522f8d2bdf/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/d2744c4cbc97cc23/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/f88cd0edd519236f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/a5321194642b1867/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/0b6cb1dfe05592ac/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/2f3599479e33ea55/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/fe353c8d31272459/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/libc/9d4ae7f53e226637/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/fcd4112265cd1d11/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/a6824e85c8184c26/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/223592f098bbfc4c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/0c2a2f5423b2e445/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/fb45370b37f5e131/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/4902ca3d525390fc/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/0efd358014760404/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/9a99540e8d8e539c/out/libexact_layout-9a99540e8d8e539c.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/59606c2ebeff88dd/out/libexact_layout_block-59606c2ebeff88dd.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/08b84c04f591a935/out/libexact_layout_columns-08b84c04f591a935.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/f6af0135efff890d/out/libexact_layout_flex-f6af0135efff890d.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/94e0aec70c084218/out/libexact_layout_grid-94e0aec70c084218.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/cf4d6e522f8d2bdf/out/libexact_text-cf4d6e522f8d2bdf.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/d2744c4cbc97cc23/out/libexact_text_balance-d2744c4cbc97cc23.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/223592f098bbfc4c/out/libserde_json-223592f098bbfc4c.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/0c2a2f5423b2e445/out/libsha2-0c2a2f5423b2e445.rlib -o $TMPDIR/ledger_vectors",
+    "rustc $TMPDIR/ledger_vectors-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/0f1695b95f9ecd8f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/8f8bb75a5f92ed2e/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/a95e9d2ebf1c6665/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/76fad13ea0077166/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/77fb9202ebb54354/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/c3586b50bb90cd45/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/c6936c1583be60c4/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/96e10ec8b7aff51a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/ad569ad896098049/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/f055866b32a7d85b/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/77cb3c86c02bbfee/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/074090f8755e1a90/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/004f26057cce2bbd/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/35f2eeea6c87149d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/f5319617809a4989/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/ccc9053093aed494/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/ea3522439f45b300/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/2f88c0ec8c5ed536/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/bd9f24bc6c6fd417/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/36c04b071d1b050d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/a3e231e752f4e9ef/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/e083a895975bf193/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/c578accf84de2b49/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/2842dc2337f832e9/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/e5b9eb56c1bbaf1b/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/c3586b50bb90cd45/out/libexact_layout-c3586b50bb90cd45.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/c6936c1583be60c4/out/libexact_layout_block-c6936c1583be60c4.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/96e10ec8b7aff51a/out/libexact_layout_columns-96e10ec8b7aff51a.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/ad569ad896098049/out/libexact_layout_flex-ad569ad896098049.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/f055866b32a7d85b/out/libexact_layout_grid-f055866b32a7d85b.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/074090f8755e1a90/out/libexact_text-074090f8755e1a90.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/004f26057cce2bbd/out/libexact_text_balance-004f26057cce2bbd.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/a3e231e752f4e9ef/out/libserde_json-a3e231e752f4e9ef.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/e083a895975bf193/out/libsha2-e083a895975bf193.rlib -o $TMPDIR/ledger_vectors",
     "$TMPDIR/ledger_vectors",
     "rustc --version",
-    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
     "laser build $TMPDIR/ledger.lsrk --release --lean --static-lib $TMPDIR/native/libledger.a --emit-abi $TMPDIR/native --json",
     "laser build $TMPDIR/wasmcheck.lsrk --release --lean --target=wasm32 -o $TMPDIR/wasmcheck.wasm --json",
     "node oracle/wasm.js $TMPDIR/wasmcheck.wasm",
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
-    "rustc $TMPDIR/ledger_native-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -Clto=thin -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/c8aa81f479170f78/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/25f556624600c58a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/45382c5b98f846be/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/1cef7c1f7e6666b2/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/bac7ab6c92df9dd5/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/9a99540e8d8e539c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/59606c2ebeff88dd/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/08b84c04f591a935/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/f6af0135efff890d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/94e0aec70c084218/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/c3a33306acd817ad/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/cf4d6e522f8d2bdf/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/d2744c4cbc97cc23/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/f88cd0edd519236f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/a5321194642b1867/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/0b6cb1dfe05592ac/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/2f3599479e33ea55/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/fe353c8d31272459/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/libc/9d4ae7f53e226637/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/fcd4112265cd1d11/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/a6824e85c8184c26/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/223592f098bbfc4c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/0c2a2f5423b2e445/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/fb45370b37f5e131/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/4902ca3d525390fc/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/0efd358014760404/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/9a99540e8d8e539c/out/libexact_layout-9a99540e8d8e539c.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/59606c2ebeff88dd/out/libexact_layout_block-59606c2ebeff88dd.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/08b84c04f591a935/out/libexact_layout_columns-08b84c04f591a935.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/f6af0135efff890d/out/libexact_layout_flex-f6af0135efff890d.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/94e0aec70c084218/out/libexact_layout_grid-94e0aec70c084218.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/cf4d6e522f8d2bdf/out/libexact_text-cf4d6e522f8d2bdf.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/d2744c4cbc97cc23/out/libexact_text_balance-d2744c4cbc97cc23.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/223592f098bbfc4c/out/libserde_json-223592f098bbfc4c.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/0c2a2f5423b2e445/out/libsha2-0c2a2f5423b2e445.rlib -Lnative=$TMPDIR -lstatic=ledger -o $TMPDIR/ledger_native",
+    "rustc $TMPDIR/ledger_native-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/0f1695b95f9ecd8f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/8f8bb75a5f92ed2e/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/a95e9d2ebf1c6665/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/76fad13ea0077166/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/77fb9202ebb54354/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/c3586b50bb90cd45/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/c6936c1583be60c4/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/96e10ec8b7aff51a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/ad569ad896098049/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/f055866b32a7d85b/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/77cb3c86c02bbfee/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/074090f8755e1a90/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/004f26057cce2bbd/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/35f2eeea6c87149d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/f5319617809a4989/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/ccc9053093aed494/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/ea3522439f45b300/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/2f88c0ec8c5ed536/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/bd9f24bc6c6fd417/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/36c04b071d1b050d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/a3e231e752f4e9ef/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/e083a895975bf193/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/c578accf84de2b49/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/2842dc2337f832e9/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/e5b9eb56c1bbaf1b/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/c3586b50bb90cd45/out/libexact_layout-c3586b50bb90cd45.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/c6936c1583be60c4/out/libexact_layout_block-c6936c1583be60c4.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/96e10ec8b7aff51a/out/libexact_layout_columns-96e10ec8b7aff51a.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/ad569ad896098049/out/libexact_layout_flex-ad569ad896098049.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/f055866b32a7d85b/out/libexact_layout_grid-f055866b32a7d85b.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/074090f8755e1a90/out/libexact_text-074090f8755e1a90.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/004f26057cce2bbd/out/libexact_text_balance-004f26057cce2bbd.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/a3e231e752f4e9ef/out/libserde_json-a3e231e752f4e9ef.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/e083a895975bf193/out/libsha2-e083a895975bf193.rlib -Lnative=$TMPDIR -lstatic=ledger -o $TMPDIR/ledger_native",
     "$TMPDIR/ledger_native",
     "$TMPDIR/ledger_native skip",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
-    "laser test $TMPDIR/replay.lsrk --json",
+    "laser test $TMPDIR/faults.lsrk --native-timeout-ms 3600000 --json",
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
-    "rustc $TMPDIR/ledger_offline-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -Clto=thin -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/c8aa81f479170f78/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/25f556624600c58a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/45382c5b98f846be/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/1cef7c1f7e6666b2/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/bac7ab6c92df9dd5/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/9a99540e8d8e539c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/59606c2ebeff88dd/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/08b84c04f591a935/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/f6af0135efff890d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/94e0aec70c084218/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/c3a33306acd817ad/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/cf4d6e522f8d2bdf/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/d2744c4cbc97cc23/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/f88cd0edd519236f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/a5321194642b1867/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/0b6cb1dfe05592ac/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/2f3599479e33ea55/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/fe353c8d31272459/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/libc/9d4ae7f53e226637/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/fcd4112265cd1d11/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/a6824e85c8184c26/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/223592f098bbfc4c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/0c2a2f5423b2e445/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/fb45370b37f5e131/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/4902ca3d525390fc/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/0efd358014760404/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/9a99540e8d8e539c/out/libexact_layout-9a99540e8d8e539c.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/59606c2ebeff88dd/out/libexact_layout_block-59606c2ebeff88dd.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/08b84c04f591a935/out/libexact_layout_columns-08b84c04f591a935.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/f6af0135efff890d/out/libexact_layout_flex-f6af0135efff890d.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/94e0aec70c084218/out/libexact_layout_grid-94e0aec70c084218.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/cf4d6e522f8d2bdf/out/libexact_text-cf4d6e522f8d2bdf.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/d2744c4cbc97cc23/out/libexact_text_balance-d2744c4cbc97cc23.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/223592f098bbfc4c/out/libserde_json-223592f098bbfc4c.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/0c2a2f5423b2e445/out/libsha2-0c2a2f5423b2e445.rlib -Lnative=$TMPDIR -lstatic=ledger -o $TMPDIR/ledger_offline",
-    "$TMPDIR/ledger_offline"
+    "rustc $TMPDIR/ledger_offline-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/0f1695b95f9ecd8f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/8f8bb75a5f92ed2e/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/a95e9d2ebf1c6665/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/76fad13ea0077166/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/77fb9202ebb54354/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/c3586b50bb90cd45/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/c6936c1583be60c4/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/96e10ec8b7aff51a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/ad569ad896098049/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/f055866b32a7d85b/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/77cb3c86c02bbfee/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/074090f8755e1a90/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/004f26057cce2bbd/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/35f2eeea6c87149d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/f5319617809a4989/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/ccc9053093aed494/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/ea3522439f45b300/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/2f88c0ec8c5ed536/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/bd9f24bc6c6fd417/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/36c04b071d1b050d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/a3e231e752f4e9ef/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/e083a895975bf193/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/c578accf84de2b49/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/2842dc2337f832e9/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/e5b9eb56c1bbaf1b/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/c3586b50bb90cd45/out/libexact_layout-c3586b50bb90cd45.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/c6936c1583be60c4/out/libexact_layout_block-c6936c1583be60c4.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/96e10ec8b7aff51a/out/libexact_layout_columns-96e10ec8b7aff51a.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/ad569ad896098049/out/libexact_layout_flex-ad569ad896098049.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/f055866b32a7d85b/out/libexact_layout_grid-f055866b32a7d85b.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/074090f8755e1a90/out/libexact_text-074090f8755e1a90.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/004f26057cce2bbd/out/libexact_text_balance-004f26057cce2bbd.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/a3e231e752f4e9ef/out/libserde_json-a3e231e752f4e9ef.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/e083a895975bf193/out/libsha2-e083a895975bf193.rlib -Lnative=$TMPDIR -lstatic=ledger -o $TMPDIR/ledger_offline",
+    "$TMPDIR/ledger_offline",
+    "laser build $TMPDIR/connected.lsrk --release --lean --static-lib $TMPDIR/native/libconnected.a --emit-abi $TMPDIR/native --json",
+    "laser build $TMPDIR/connected.lsrk --release --lean --target=wasm32 -o $TMPDIR/connected.wasm --json",
+    "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/stock-target -p exact-layout-corpus -- --test-threads=2 --show-output",
+    "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/stock-target -p exact-layout-parity -- --test-threads=2 --show-output",
+    "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/adapter-target -p exact-layout-corpus -- --test-threads=2 --show-output",
+    "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/adapter-target -p exact-layout-parity -- --test-threads=2 --show-output",
+    "$TMPDIR/stock-target/release/exact-layout-corpus",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus",
+    "$TMPDIR/stock-target/release/exact-layout-corpus unknown",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus unknown",
+    "$TMPDIR/stock-target/release/exact-layout-corpus capture no-such-family",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus capture no-such-family",
+    "$TMPDIR/stock-target/release/exact-layout-corpus case bad",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus case bad",
+    "$TMPDIR/stock-target/release/exact-layout-corpus cluster a b",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus cluster a b",
+    "$TMPDIR/stock-target/release/exact-layout-corpus",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus",
+    "$TMPDIR/adapter-target/release/exact-layout-corpus",
+    "$TMPDIR/adapter-target/release/build/exact-layout-corpus/39deed6cc68ea4fc/out/exact_layout_corpus-39deed6cc68ea4fc --exact reduce::tests::cluster_keys_keep_declaration_values_and_the_delta",
+    "$TMPDIR/adapter-target/release/build/exact-layout-corpus/39deed6cc68ea4fc/out/exact_layout_corpus-39deed6cc68ea4fc --exact reduce::tests::cluster_keys_keep_declaration_values_and_the_delta",
+    "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
+    "rustc $TMPDIR/ledger_guard-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/0f1695b95f9ecd8f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/8f8bb75a5f92ed2e/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/a95e9d2ebf1c6665/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/76fad13ea0077166/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/77fb9202ebb54354/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/c3586b50bb90cd45/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/c6936c1583be60c4/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/96e10ec8b7aff51a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/ad569ad896098049/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/f055866b32a7d85b/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/77cb3c86c02bbfee/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/074090f8755e1a90/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/004f26057cce2bbd/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/35f2eeea6c87149d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/f5319617809a4989/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/ccc9053093aed494/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/ea3522439f45b300/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/2f88c0ec8c5ed536/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/bd9f24bc6c6fd417/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/36c04b071d1b050d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/a3e231e752f4e9ef/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/e083a895975bf193/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/c578accf84de2b49/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/2842dc2337f832e9/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/e5b9eb56c1bbaf1b/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/c3586b50bb90cd45/out/libexact_layout-c3586b50bb90cd45.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/c6936c1583be60c4/out/libexact_layout_block-c6936c1583be60c4.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/96e10ec8b7aff51a/out/libexact_layout_columns-96e10ec8b7aff51a.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/ad569ad896098049/out/libexact_layout_flex-ad569ad896098049.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/f055866b32a7d85b/out/libexact_layout_grid-f055866b32a7d85b.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/074090f8755e1a90/out/libexact_text-074090f8755e1a90.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/004f26057cce2bbd/out/libexact_text_balance-004f26057cce2bbd.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/a3e231e752f4e9ef/out/libserde_json-a3e231e752f4e9ef.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/e083a895975bf193/out/libsha2-e083a895975bf193.rlib -Lnative=$TMPDIR -lstatic=ledger -o $TMPDIR/ledger_guard",
+    "$TMPDIR/ledger_guard",
+    "$TMPDIR/ledger_guard observe",
+    "$TMPDIR/ledger_guard notice",
+    "$TMPDIR/ledger_guard line",
+    "$TMPDIR/ledger_guard seed_number",
+    "$TMPDIR/ledger_guard frame_text",
+    "$TMPDIR/ledger_guard floor_error",
+    "$TMPDIR/ledger_guard io_message",
+    "$TMPDIR/ledger_guard rejected",
+    "$TMPDIR/ledger_guard shape",
+    "$TMPDIR/ledger_guard difference",
+    "$TMPDIR/ledger_guard runs",
+    "$TMPDIR/ledger_guard check_floor",
+    "$TMPDIR/ledger_guard plan",
+    "$TMPDIR/ledger_guard fields",
+    "$TMPDIR/ledger_guard verdict",
+    "$TMPDIR/ledger_guard matched",
+    "$TMPDIR/ledger_guard strata",
+    "$TMPDIR/ledger_guard row",
+    "$TMPDIR/ledger_guard index",
+    "$TMPDIR/ledger_guard score",
+    "$TMPDIR/ledger_guard parse",
+    "$TMPDIR/ledger_guard parse_table",
+    "$TMPDIR/ledger_guard declarations",
+    "$TMPDIR/ledger_guard simpler",
+    "$TMPDIR/ledger_guard score_tree",
+    "$TMPDIR/ledger_guard candidates",
+    "$TMPDIR/ledger_guard recoverable",
+    "$TMPDIR/ledger_guard binding",
+    "$TMPDIR/ledger_guard verify_clusters",
+    "$TMPDIR/ledger_guard publish",
+    "$TMPDIR/ledger_guard target",
+    "$TMPDIR/ledger_guard reduction",
+    "$TMPDIR/ledger_guard measure"
   ],
   "rung": 2,
   "replay": {
@@ -43,20 +89,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 326,
+    "passed": 504,
     "failed": 0
   },
   "native": {
-    "approved": 970,
-    "total": 1346,
-    "residual": 376
+    "approved": 2808,
+    "total": 4108,
+    "residual": 1300
   },
   "wasm32": {
-    "approved": 1378,
-    "total": 1777,
-    "residual": 399
+    "approved": 3971,
+    "total": 5334,
+    "residual": 1363
   },
-  "wasm_tests": 326,
+  "wasm_tests": 504,
   "differential": {
     "bad_good_cli": [
       750511,
@@ -67,97 +113,831 @@
       365673
     ],
     "candidate_sets": 405,
+    "cluster_rows": 18,
+    "compact_frames": 19000,
+    "debug_scalars": 1112064,
+    "declarations": [
+      556,
+      609,
+      372,
+      389,
+      1240,
+      513,
+      1205,
+      887,
+      3180,
+      2330,
+      337,
+      386,
+      407,
+      982
+    ],
     "floor_invalid_valid": [
       561030,
       438970
+    ],
+    "html_cluster_rejected_accepted": [
+      [
+        828224,
+        171776
+      ],
+      [
+        726133,
+        273867
+      ]
     ],
     "invalid_valid_utf8": [
       499968,
       500032
     ],
+    "observations": 19000,
+    "row_scans_and_seeds": 1000000,
     "runs_floors_verdicts": 65536,
+    "temporary_paths": 1000000,
     "text_edits": 1000000,
     "trees": 19000,
     "unchanged_changed": [
       282515,
       717485
     ],
+    "witness_contexts": 19000,
     "bypass_refused": true
   },
   "mutations": {
+    "bad_floor": {
+      "was": "b\": invalid floor seed \"",
+      "became": "b\": invalid seed \"",
+      "failed": 1,
+      "tests": 1
+    },
+    "quote": {
+      "was": "if x==34 or x==92:",
+      "became": "if x==34 and x==92:",
+      "failed": 1,
+      "tests": 3
+    },
+    "temp": {
+      "was": "b\"tmp-\"",
+      "became": "b\"tmp_\"",
+      "failed": 1,
+      "tests": 1
+    },
+    "read_error": {
+      "was": "b\"read \"",
+      "became": "b\"open \"",
+      "failed": 1,
+      "tests": 1
+    },
+    "refused_debug": {
+      "was": "b\"the engine now reads Refused(\"",
+      "became": "b\"the engine now reads Trapped(\"",
+      "failed": 1,
+      "tests": 1
+    },
+    "comments": {
+      "was": "file[at]!=35",
+      "became": "file[at]==35",
+      "failed": 1,
+      "tests": 1
+    },
+    "bad_seed": {
+      "was": "b\"bad seed\"",
+      "became": "b\"bad row\"",
+      "failed": 1,
+      "tests": 1
+    },
+    "frames_text": {
+      "was": "if dst[i]==9: dst[i]=32\n\treturn n",
+      "became": "if dst[i]==9: dst[i]=9\n\treturn n",
+      "failed": 1,
+      "tests": 1
+    },
+    "context": {
+      "was": "if display==14: context=parent",
+      "became": "if display==13: context=parent",
+      "failed": 1,
+      "tests": 3
+    },
+    "notice": {
+      "was": "b\"read clusters: \"",
+      "became": "b\"read cluster: \"",
+      "failed": 1,
+      "tests": 2
+    },
+    "observe": {
+      "was": "row[2]=bits",
+      "became": "row[2]=0",
+      "failed": 1,
+      "tests": 2
+    },
+    "mask": {
+      "was": "projected[p+13]=as_i32(row.piece_first)",
+      "became": "projected[p+13]=frames[p+13]",
+      "failed": 1,
+      "tests": 1
+    },
+    "session": {
+      "was": "count!=r.count",
+      "became": "count==r.count",
+      "failed": 1,
+      "tests": 2
+    },
+    "plan": {
+      "was": "info[i*2+1]=child.child_count",
+      "became": "info[i*2+1]=0",
+      "failed": 1,
+      "tests": 1
+    },
+    "attribution": {
+      "was": "row[0]!=35 and base_compare",
+      "became": "row[0]==35 and base_compare",
+      "failed": 1,
+      "tests": 2
+    },
+    "compact": {
+      "was": "if dst[i]==9: dst[i]=32",
+      "became": "if dst[i]==9: dst[i]=9",
+      "failed": 2,
+      "tests": 2
+    },
+    "stop": {
+      "was": "if op==11: return 1",
+      "became": "if op==11: return 0",
+      "failed": 1,
+      "tests": 1
+    },
+    "details": {
+      "was": "b\"expected refusal \"",
+      "became": "b\"expected \"",
+      "failed": 1,
+      "tests": 2
+    },
+    "finish": {
+      "was": "if rows[8*i]==0:",
+      "became": "if rows[8*i]!=0:",
+      "failed": 1,
+      "tests": 1
+    },
+    "replies": {
+      "was": "if state[1]!=0:",
+      "became": "if state[1]==0:",
+      "failed": 1,
+      "tests": 1
+    },
+    "declarations": {
+      "was": "if cmp<0:",
+      "became": "if cmp>0:",
+      "failed": 1,
+      "tests": 2
+    },
+    "winner": {
+      "was": "return counts[a]>counts[b]",
+      "became": "return counts[a]<counts[b]",
+      "failed": 1,
+      "tests": 1
+    },
+    "batch": {
+      "was": "state[3]+=state[2]-at",
+      "became": "state[3]+=state[2]",
+      "failed": 1,
+      "tests": 2
+    },
+    "witness": {
+      "was": "if lc_reduce_kept(want:, got:):",
+      "became": "if not lc_reduce_kept(want:, got:):",
+      "failed": 2,
+      "tests": 2
+    },
+    "recover": {
+      "was": "as_u32(frames[row.first])==count",
+      "became": "as_u32(frames[row.first])!=count",
+      "failed": 3,
+      "tests": 15
+    },
+    "promotion": {
+      "was": "if op==2: span[1]=first+1",
+      "became": "if op==1: span[1]=first+1",
+      "failed": 1,
+      "tests": 1
+    },
+    "score": {
+      "was": "score[0]=ids.len",
+      "became": "score[0]=ids.len+1",
+      "failed": 1,
+      "tests": 1
+    },
+    "rank": {
+      "was": "return a[i]>b[i]",
+      "became": "return a[i]<b[i]",
+      "failed": 1,
+      "tests": 1
+    },
+    "refresh": {
+      "was": "if r.expected!=0:",
+      "became": "if r.expected==0:",
+      "failed": 1,
+      "tests": 1
+    },
+    "verify": {
+      "was": "op==4 and not failed",
+      "became": "op==4 and failed",
+      "failed": 1,
+      "tests": 1
+    },
+    "dimension": {
+      "was": "d[0]>65535",
+      "became": "d[0]>65536",
+      "failed": 1,
+      "tests": 21
+    },
+    "entity": {
+      "was": "prefix: b\"&gt;\"",
+      "became": "prefix: b\"&zz;\"",
+      "failed": 2,
+      "tests": 21
+    },
+    "nesting": {
+      "was": "b\"expected closing span\"",
+      "became": "b\"expected closing div\"",
+      "failed": 1,
+      "tests": 21
+    },
+    "spelling": {
+      "was": "b\"unknown declaration \"",
+      "became": "b\"bad declaration \"",
+      "failed": 1,
+      "tests": 21
+    },
+    "generation": {
+      "was": "let key=b\"generation \"",
+      "became": "let key=b\"generation!\"",
+      "failed": 1,
+      "tests": 1
+    },
+    "membership": {
+      "was": "if found!=1:",
+      "became": "if found==1:",
+      "failed": 6,
+      "tests": 13
+    },
+    "bound": {
+      "was": "b\"# layout corpus clusters; \"",
+      "became": "b\"# corpus clusters; \"",
+      "failed": 12,
+      "tests": 13
+    },
+    "admission": {
+      "was": "b\": accepted \"",
+      "became": "b\": allowed \"",
+      "failed": 28,
+      "tests": 28
+    },
+    "variety": {
+      "was": "projection: j, edit counts:",
+      "became": "projection: 0, edit counts:",
+      "failed": 26,
+      "tests": 28
+    },
+    "scenario": {
+      "was": "index: 26+scenario",
+      "became": "index: 25+scenario",
+      "failed": 26,
+      "tests": 29
+    },
+    "recapture": {
+      "was": "b\"Recaptured \"",
+      "became": "b\"Replayed \"",
+      "failed": 1,
+      "tests": 2
+    },
+    "dispatch": {
+      "was": "if req.op!=13:",
+      "became": "if req.op==13:",
+      "failed": 1,
+      "tests": 2
+    },
+    "digest": {
+      "was": "base_compare(a: digest, b: actual.as_slice())!=0",
+      "became": "base_compare(a: digest, b: actual.as_slice())==0",
+      "failed": 8,
+      "tests": 21
+    },
+    "refused": {
+      "was": "return as_i32(reading.tag+1)",
+      "became": "return as_i32(reading.tag)",
+      "failed": 6,
+      "tests": 21
+    },
+    "row": {
+      "was": "b\"unpublished\\t\"",
+      "became": "b\"unpublished \"",
+      "failed": 2,
+      "tests": 22
+    },
+    "visible": {
+      "was": "if visible.len==1",
+      "became": "if visible.len==2",
+      "failed": 4,
+      "tests": 35
+    },
+    "stratum": {
+      "was": "b\"right-to-left\"",
+      "became": "b\"left-to-right\"",
+      "failed": 29,
+      "tests": 35
+    },
     "splice": {
       "was": "children[2*i]!=target",
       "became": "children[2*i]==target",
-      "failed": 1
+      "failed": 2,
+      "tests": 3
     },
     "grid": {
       "was": "props[i]==43 and not item",
       "became": "props[i]==43 and not grid",
-      "failed": 1
+      "failed": 1,
+      "tests": 2
     },
     "delta": {
       "was": "return as_i64(actual)-as_i64(expected)",
       "became": "return as_i64(expected)-as_i64(actual)",
-      "failed": 17
+      "failed": 17,
+      "tests": 99
     },
     "key": {
       "was": "b\"@natural=\"",
       "became": "b\"@natural:\"",
-      "failed": 4
+      "failed": 4,
+      "tests": 98
     },
     "marker": {
       "was": "b\"+text\"",
       "became": "b\"+letter\"",
-      "failed": 13
+      "failed": 13,
+      "tests": 98
     },
     "newline": {
       "was": "b\"  final newline changed\"",
       "became": "b\"newline changed\"",
-      "failed": 3
+      "failed": 3,
+      "tests": 79
     },
     "runs": {
       "was": "seeds[i-1]+%1",
       "became": "seeds[i-1]+%2",
-      "failed": 3
+      "failed": 4,
+      "tests": 21
     },
     "overlap": {
       "was": "last<first or first<next",
       "became": "last<first or first+1<next",
-      "failed": 1
+      "failed": 1,
+      "tests": 16
     },
     "floor": {
       "was": "if not refresh and not lcl_missing",
       "became": "if refresh and not lcl_missing",
-      "failed": 16
+      "failed": 16,
+      "tests": 20
     },
     "fields": {
       "was": "offsets[14]=start",
       "became": "offsets[14]=0",
-      "failed": 1
+      "failed": 1,
+      "tests": 80
     },
     "verdict": {
       "was": "b\"the cluster key is now \"",
       "became": "b\"cluster key changed \"",
-      "failed": 1
+      "failed": 1,
+      "tests": 79
     },
     "command": {
       "was": "b\"refresh-ledger\"",
       "became": "b\"refresh\"",
-      "failed": 14
+      "failed": 14,
+      "tests": 113
     },
     "seed": {
       "was": "action==5 or action==6",
       "became": "action==5 or action==7",
-      "failed": 12
+      "failed": 12,
+      "tests": 113
+    }
+  },
+  "base": {
+    "captures/vendor/base/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "captures/vendor/base/digest.lsrk": [
+      "006",
+      "007"
+    ],
+    "captures/vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "captures/vendor/base/json.lsrk": [
+      "006",
+      "007"
+    ],
+    "captures/vendor/base/number.lsrk": [
+      "006",
+      "007"
+    ],
+    "captures/vendor/base/pull.lsrk": [
+      "006",
+      "007"
+    ],
+    "captures/vendor/base/radix.lsrk": [
+      "006",
+      "007"
+    ],
+    "captures/vendor/base/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "computed/vendor/base/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "computed/vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "computed/vendor/base/number.lsrk": [
+      "006",
+      "007"
+    ],
+    "computed/vendor/base/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "engine/vendor/base/libm/integral.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "engine/vendor/base/order.lsrk": [
+      "002",
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "engine/vendor/base/table.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "engine/vendor/base/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "generator/vendor/base/table.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "inline/vendor/base/digest.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/base/cursor.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "vendor/base/fields.lsrk": [
+      "003",
+      "004",
+      "005",
+      "006",
+      "007"
+    ],
+    "vendor/base/number.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/base/pull.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/base/radix.lsrk": [
+      "006",
+      "007"
+    ],
+    "vendor/base/text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ]
+  },
+  "sweeps": {
+    "ledger_batch": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sampled": 40,
+      "refused": 37
+    },
+    "representative_rows": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sampled": 40,
+      "refused": 39
+    },
+    "witness_context": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sampled": 40,
+      "refused": 40
     }
   },
   "offline": [
     "ledger::tests::seeded_match_swap_is_refused_by_seed_in_both_sets",
     "ledger::tests::seeded_ledger_refuses_a_changed_detail_even_with_equal_totals",
+    "ledger::tests::seeded_outcomes_keep_refusals_distinct_and_held_out_differences_bare",
+    "ledger::tests::seeded_held_out_digest_is_keyed_by_its_document_and_compares_what_development_compares",
+    "ledger::tests::seeded_masked_digest_is_refused_by_the_equal_verdict_check",
+    "ledger::tests::strata_are_read_from_the_document",
     "reduce::tests::seeded_reducer_refuses_lost_target_and_changed_sign_or_magnitude",
     "reduce::tests::cluster_keys_keep_declaration_values_and_the_delta",
     "reduce::tests::clusters_are_bound_to_the_ledger_reducer_and_captures",
     "representatives::tests::text_that_spells_host_attributes_is_only_text",
     "representatives::tests::seeded_representative_refuses_stale_engine_frames"
-  ]
+  ],
+  "integration": {
+    "corpus": {
+      "stock": {
+        "visited": [],
+        "diagnostic": [
+          "controls-paragraph-line-edges-differing.tsv is not the list the controls give; refresh it with EXACT_CONTROLS_REFRESH=1 and read the change",
+          "not kept: 8 rows",
+          "nested 2 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "kept and gone: 0 rows"
+        ],
+        "passed": 304,
+        "failed": 1,
+        "ignored": 130,
+        "exit": 101,
+        "failures": [
+          "controls::paragraph_edges::paragraph_edges_match_the_browser"
+        ],
+        "group": [
+          "ledger::rule_seeds::the_button_family_needs_its_fit",
+          "ledger::rule_seeds::the_clamp_family_needs_its_clamp",
+          "ledger::rule_seeds::the_grid_style_family_needs_its_alignment",
+          "ledger::rule_seeds::the_length_math_family_needs_its_comparison",
+          "ledger::tests::corpus_matches_ledger",
+          "ledger::tests::seeded_held_out_digest_is_keyed_by_its_document_and_compares_what_development_compares",
+          "ledger::tests::seeded_ledger_refuses_a_changed_detail_even_with_equal_totals",
+          "ledger::tests::seeded_masked_digest_is_refused_by_the_equal_verdict_check",
+          "ledger::tests::seeded_match_swap_is_refused_by_seed_in_both_sets",
+          "ledger::tests::seeded_outcomes_keep_refusals_distinct_and_held_out_differences_bare",
+          "ledger::tests::strata_are_read_from_the_document",
+          "reduce::tests::cluster_keys_keep_declaration_values_and_the_delta",
+          "reduce::tests::clusters_are_bound_to_the_ledger_reducer_and_captures",
+          "reduce::tests::seeded_reducer_refuses_lost_target_and_changed_sign_or_magnitude",
+          "representatives::tests::seeded_representative_refuses_stale_engine_frames",
+          "representatives::tests::text_that_spells_host_attributes_is_only_text"
+        ]
+      },
+      "adapter": {
+        "visited": [
+          "lc_box_page_page",
+          "lc_box_page_size",
+          "lc_captures_diagnostic",
+          "lc_captures_digest",
+          "lc_captures_header",
+          "lc_captures_hex",
+          "lc_captures_is_digest",
+          "lc_captures_pair",
+          "lc_captures_parse_frames",
+          "lc_captures_render_frames",
+          "lc_captures_sample",
+          "lc_document_browser_html_as",
+          "lc_engine_axis_extent",
+          "lc_engine_browser_pixels",
+          "lc_engine_face_metrics",
+          "lc_engine_line_extent",
+          "lc_engine_overflow_directions",
+          "lc_engine_project",
+          "lc_engine_solve",
+          "lc_generate_generate",
+          "lc_ledger_accept",
+          "lc_ledger_check_floor",
+          "lc_ledger_difference",
+          "lc_ledger_finish",
+          "lc_ledger_from_reading",
+          "lc_ledger_hook",
+          "lc_ledger_matched_seeds",
+          "lc_ledger_notice",
+          "lc_ledger_observe",
+          "lc_ledger_recoverable",
+          "lc_ledger_row",
+          "lc_ledger_scored",
+          "lc_ledger_strata",
+          "lc_ledger_summary",
+          "lc_ledger_verify",
+          "lc_lines_holds",
+          "lc_lines_legacy_candidates",
+          "lc_lines_legacy_ranges",
+          "lc_lines_legacy_window",
+          "lc_lines_member",
+          "lc_reduce_assess",
+          "lc_reduce_binding",
+          "lc_reduce_candidate",
+          "lc_reduce_order",
+          "lc_reduce_plan",
+          "lc_reduce_target",
+          "lc_reduce_verify_clusters",
+          "lc_representatives_declarations",
+          "lc_representatives_fields",
+          "lc_representatives_frames",
+          "lc_representatives_next",
+          "lc_representatives_parse",
+          "lc_representatives_reply",
+          "lc_representatives_seed",
+          "lc_representatives_verify",
+          "lc_shape_key"
+        ],
+        "diagnostic": [
+          "controls-paragraph-line-edges-differing.tsv is not the list the controls give; refresh it with EXACT_CONTROLS_REFRESH=1 and read the change",
+          "not kept: 8 rows",
+          "nested 2 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 2 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 30px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 40px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 50px\t1 pieces 3 2",
+          "nested 3 space continues false Rtl BreakSpaces 80px\t1 pieces 3 2",
+          "kept and gone: 0 rows"
+        ],
+        "passed": 304,
+        "failed": 1,
+        "ignored": 130,
+        "exit": 101,
+        "failures": [
+          "controls::paragraph_edges::paragraph_edges_match_the_browser"
+        ],
+        "group": [
+          "ledger::rule_seeds::the_button_family_needs_its_fit",
+          "ledger::rule_seeds::the_clamp_family_needs_its_clamp",
+          "ledger::rule_seeds::the_grid_style_family_needs_its_alignment",
+          "ledger::rule_seeds::the_length_math_family_needs_its_comparison",
+          "ledger::tests::corpus_matches_ledger",
+          "ledger::tests::seeded_held_out_digest_is_keyed_by_its_document_and_compares_what_development_compares",
+          "ledger::tests::seeded_ledger_refuses_a_changed_detail_even_with_equal_totals",
+          "ledger::tests::seeded_masked_digest_is_refused_by_the_equal_verdict_check",
+          "ledger::tests::seeded_match_swap_is_refused_by_seed_in_both_sets",
+          "ledger::tests::seeded_outcomes_keep_refusals_distinct_and_held_out_differences_bare",
+          "ledger::tests::strata_are_read_from_the_document",
+          "reduce::tests::cluster_keys_keep_declaration_values_and_the_delta",
+          "reduce::tests::clusters_are_bound_to_the_ledger_reducer_and_captures",
+          "reduce::tests::seeded_reducer_refuses_lost_target_and_changed_sign_or_magnitude",
+          "representatives::tests::seeded_representative_refuses_stale_engine_frames",
+          "representatives::tests::text_that_spells_host_attributes_is_only_text"
+        ]
+      }
+    },
+    "parity": {
+      "stock": {
+        "visited": [],
+        "diagnostic": [],
+        "passed": 161,
+        "failed": 0,
+        "ignored": 39,
+        "exit": 0,
+        "failures": [],
+        "group": []
+      },
+      "adapter": {
+        "visited": [
+          "lc_box_page_page",
+          "lc_box_page_size"
+        ],
+        "diagnostic": [],
+        "passed": 161,
+        "failed": 0,
+        "ignored": 39,
+        "exit": 0,
+        "failures": [],
+        "group": []
+      }
+    }
+  },
+  "connected": {
+    "groups": [
+      "styles",
+      "generator",
+      "engine",
+      "captures",
+      "ledger"
+    ],
+    "sha256": "2253f2b8c346415d2e9715d5104777e073e500b92e266d60f393d621c169601b",
+    "native": {
+      "approved": 4990,
+      "total": 7256,
+      "residual": 2266
+    },
+    "wasm32": {
+      "approved": 4990,
+      "total": 7256,
+      "residual": 2266
+    }
+  },
+  "process": {
+    "argv": [
+      [],
+      [
+        "unknown"
+      ],
+      [
+        "capture",
+        "no-such-family"
+      ],
+      [
+        "case",
+        "bad"
+      ],
+      [
+        "cluster",
+        "a",
+        "b"
+      ]
+    ],
+    "replacements_refused": [
+      "lc_main_run",
+      "lc_run",
+      "lc_main_status",
+      "lc_shape_key"
+    ]
+  },
+  "rung3_passed": false,
+  "adapter_controls": {
+    "entries": 33,
+    "refused": [
+      "observe",
+      "notice",
+      "line",
+      "seed_number",
+      "frame_text",
+      "floor_error",
+      "io_message",
+      "rejected",
+      "shape",
+      "difference",
+      "runs",
+      "check_floor",
+      "plan",
+      "fields",
+      "verdict",
+      "matched",
+      "strata",
+      "row",
+      "index",
+      "score",
+      "parse",
+      "parse_table",
+      "declarations",
+      "simpler",
+      "score_tree",
+      "candidates",
+      "recoverable",
+      "binding",
+      "verify_clusters",
+      "publish",
+      "target",
+      "reduction",
+      "measure"
+    ]
+  }
 }

@@ -1,6 +1,6 @@
 use crate::store::host::Session;
 use crate::{abi, ct, fields, refusal::error, Curve, Picture, Tick};
-use std::{borrow::Cow, sync::Mutex};
+use std::sync::Mutex;
 /// Index in the game's effects table; a table refuses the wrong kind or an absent id.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Id(pub u32);
@@ -328,11 +328,6 @@ const fn compiled(row: Named, w: [u32; 7]) -> Compiled {
     assert!(ct::fx_materialize(&mut raw));
     from_words(row, w, raw)
 }
-fn runtime_compiled(row: Named, w: [u32; 7]) -> Compiled {
-    let mut raw = fields::raw(row.definition);
-    assert!(abi::fx_materialize(&mut raw).unwrap());
-    from_words(row, w, raw)
-}
 const fn from_words(row: Named, w: [u32; 7], raw: [u32; 32]) -> Compiled {
     let effect = from_fields(raw);
     Compiled {
@@ -400,8 +395,9 @@ impl std::fmt::Debug for Store {
 }
 #[derive(Debug)]
 pub struct Table {
-    store: Option<Store>,
-    rows: Cow<'static, [(Named, Compiled)]>,
+    store: Store,
+    // Rust references returned by rows(), effect() and trail() borrow this view.
+    rows: Box<[(Named, Compiled)]>,
     pub build: Build,
 }
 /// Game-wide history retention, independent of any effect's lifetime.
@@ -422,31 +418,48 @@ impl Table {
         Self::build_with(rows, hz, cells, Build::default())
     }
     pub fn build_with(rows: &[Named], hz: u32, cells: u32, build: Build) -> Result<Self, Refusal> {
+        Self::install(rows, hz, cells, build, None)
+    }
+    fn install(
+        rows: &[Named],
+        hz: u32,
+        cells: u32,
+        build: Build,
+        timings: Option<&[[u32; 7]]>,
+    ) -> Result<Self, Refusal> {
         u32::try_from(rows.len()).expect("FX table exceeds u32");
         let mut store = Session::new(1).unwrap();
         store.create(0).unwrap();
         let mut view = Vec::with_capacity(rows.len());
-        for &row in rows {
-            let mut meta = [0; 7];
-            match store
+        for (i, &row) in rows.iter().enumerate() {
+            let mut raw = fields::raw(row.definition);
+            let mut meta = timings.map_or([0; 7], |t| t[i]);
+            let code = store
                 .append_row(
                     0,
-                    &fields::raw(row.definition),
+                    &mut raw,
                     hz,
                     cells,
                     valid(row, cells),
+                    timings.is_some(),
                     &mut meta,
                 )
-                .unwrap()
-            {
-                0 => view.push((row, runtime_compiled(row, meta))),
+                .unwrap();
+            match code {
+                0 => view.push((row, from_words(row, meta, raw))),
                 99 => panic!("cannot allocate FX row"),
-                code => return Err(error(code, row.name)),
+                _ => {
+                    let mut r = error(code, row.name);
+                    if code == 14 {
+                        r.rates = Some((std::num::NonZeroU32::new(meta[4]).unwrap(), hz));
+                    }
+                    return Err(r);
+                }
             }
         }
         Ok(Self {
-            store: Some(Store(Mutex::new(store))),
-            rows: Cow::Owned(view),
+            store: Store(Mutex::new(store)),
+            rows: view.into_boxed_slice(),
             build,
         })
     }
@@ -469,27 +482,25 @@ impl Table {
         ))
     }
     fn get(&self, id: Id, trail: bool) -> Result<&(Named, Compiled), Refusal> {
-        let found = match &self.store {
-            Some(store) => store.0.lock().unwrap().lookup(0, id.0, trail).unwrap(),
-            None => {
-                let kind = self
-                    .rows
-                    .get(id.0 as usize)
-                    .map(|r| fields::raw(r.0.definition)[28])
-                    .unwrap_or_default();
-                abi::fx_lookup(
-                    id.0,
-                    u32::try_from(self.rows.len()).expect("FX span exceeds u32"),
-                    kind,
-                    trail,
-                )
-                .unwrap()
-            }
-        };
+        let found = self.store.0.lock().unwrap().lookup(0, id.0, trail).unwrap();
         if found {
             Ok(&self.rows[id.0 as usize])
         } else {
             Err(error(if trail { 16 } else { 15 }, "table"))
+        }
+    }
+    pub(crate) fn generation_deadline(&self, g: &[u32; 19]) -> Result<Tick, Refusal> {
+        let mut tick = [0];
+        match self
+            .store
+            .0
+            .lock()
+            .unwrap()
+            .generation_deadline(0, g, &mut tick)
+            .unwrap()
+        {
+            0 => Ok(Tick(tick[0])),
+            code => Err(error(code, "table")),
         }
     }
     pub fn effect(&self, id: Id) -> Result<&Compiled, Refusal> {
@@ -506,16 +517,14 @@ impl Table {
         payloads: &mut Vec<[u8; 48]>,
         mut resolve: impl FnMut(Frame) -> [u8; 48],
     ) {
-        let runs: Vec<_> = self
-            .rows
-            .iter()
-            .map(|(r, _)| match r.definition {
-                Definition::Framed(_, frames) => {
-                    u32::try_from(frames.len()).expect("FX span exceeds u32")
-                }
-                _ => 0,
-            })
-            .collect();
+        let mut runs = vec![0; self.rows.len()];
+        assert!(self
+            .store
+            .0
+            .lock()
+            .unwrap()
+            .frame_runs(0, &mut runs)
+            .unwrap());
         let mut cursor = [0; 3];
         loop {
             let n = u32::try_from(payloads.len()).expect("FX span exceeds u32");
@@ -536,7 +545,7 @@ impl Table {
         }
     }
 }
-/// Content checked and packed together at its declared tick rate.
+/// Content with immutable timing words checked at its declared tick rate.
 ///
 /// Cached rows and payloads cannot be supplied independently.
 /// ```compile_fail
@@ -547,45 +556,29 @@ impl Table {
 #[derive(Debug)]
 pub struct Constants<const N: usize> {
     named: [Named; N],
-    rows: [(Named, Compiled); N],
-    packed: [[u8; 192]; N],
-    regions: bool,
+    timings: [[u32; 7]; N],
 }
 impl<const N: usize> Constants<N> {
-    /// Checks every definition and packs its payload; refuses invalid content or tick rate.
+    /// Validate declarations in const contexts. Native installation packs the bytes.
     pub const fn new(named: [Named; N], hz: u32) -> Result<Self, Refusal> {
-        const EMPTY: Named = Named::new("", Effect::burst(1).definition());
         assert!(N <= u32::MAX as usize);
-        let mut rows = [(EMPTY, EMPTY.checked(1)); N];
-        let mut packed = [[0; 192]; N];
-        let mut cursor = [0; 2];
-        while (cursor[0] as usize) < N {
-            let at = cursor[0] as usize;
-            let row = named[at];
-            let mut meta = [0; 7];
-            let code = ct::fx_stage(
+        let mut timings = [[0; 7]; N];
+        let mut i = 0;
+        while i < N {
+            let row = named[i];
+            let code = ct::fx_compile(
                 &fields::raw(row.definition),
                 hz,
                 u32::MAX,
                 declaration_valid(row),
-                false,
-                0,
-                &mut cursor,
-                &mut meta,
-                &mut packed[at],
+                &mut timings[i],
             );
             if code != 0 {
                 return Err(error(code, row.name));
             }
-            rows[at] = (row, compiled(row, meta));
+            i += 1;
         }
-        let regions = cursor[1] != 0;
-        Ok(Self {
-            named,
-            rows,
-            packed,
-            regions,
-        })
+        Ok(Self { named, timings })
     }
 }
 impl<const N: usize> std::ops::Deref for Constants<N> {
@@ -611,12 +604,20 @@ impl Named {
 #[derive(Debug)]
 pub struct Prepared {
     table: Table,
-    packed: Vec<[u8; 192]>,
 }
 impl Prepared {
     /// Transfers the checked table and its corresponding payloads to a producer.
     pub fn into_parts(self) -> (Table, Vec<[u8; 192]>) {
-        (self.table, self.packed)
+        let mut packed = vec![[0; 192]; self.table.rows.len()];
+        assert!(self
+            .table
+            .store
+            .0
+            .lock()
+            .unwrap()
+            .publish(0, packed.as_flattened_mut())
+            .unwrap());
+        (self.table, packed)
     }
 }
 /// Supplies checked content and its effect payloads; constant sources run no compiler.
@@ -636,8 +637,7 @@ impl Content for &[Named] {
     }
     fn compile(self, hz: u32, cells: u32) -> Result<Prepared, Refusal> {
         let table = Table::build(self, hz, cells)?;
-        let packed = table.rows.iter().map(|(_, c)| c.payload()).collect();
-        Ok(Prepared { table, packed })
+        Ok(Prepared { table })
     }
 }
 impl<const N: usize> Content for &[Named; N] {
@@ -650,39 +650,16 @@ impl<const N: usize> Content for &[Named; N] {
 }
 impl<const N: usize> Content for &'static Constants<N> {
     fn regions(&self) -> bool {
-        self.regions
+        self.named.as_slice().regions()
     }
     fn compile(self, hz: u32, cells: u32) -> Result<Prepared, Refusal> {
-        let mut cursor = [0; 2];
-        while (cursor[0] as usize) < N {
-            let (row, c) = &self.rows[cursor[0] as usize];
-            let code = abi::fx_stage(
-                &fields::raw(row.definition),
-                hz,
-                cells,
-                valid(*row, cells),
-                true,
-                c.hz,
-                &mut cursor,
-                &mut [],
-                &mut [],
-            )
-            .unwrap();
-            if code != 0 {
-                let mut r = error(code, row.name);
-                if code == 14 {
-                    r.rates = Some((std::num::NonZeroU32::new(c.hz).unwrap(), hz));
-                }
-                return Err(r);
-            }
-        }
-        Ok(Prepared {
-            table: Table {
-                store: None,
-                rows: Cow::Borrowed(&self.rows),
-                build: Build::default(),
-            },
-            packed: self.packed.to_vec(),
-        })
+        let table = Table::install(
+            &self.named,
+            hz,
+            cells,
+            Build::default(),
+            Some(&self.timings),
+        )?;
+        Ok(Prepared { table })
     }
 }

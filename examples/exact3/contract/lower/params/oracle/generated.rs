@@ -13,11 +13,16 @@ mod cl_ffi {
     include!("faults.rs");
     include!(concat!(env!("CL_ADAPTER"), "/abi.rs"));
 }
+mod live {
+    use crate::cl_ffi;
+    include!(concat!(env!("CL_ADAPTER"), "/live.rs"));
+}
 mod names {
     include!(concat!(env!("CL_ADAPTER"), "/shown.rs"));
     use super::*;
     use contract_syntax::File;
     use params::{ParamToken, design_tokens};
+    include!(concat!(env!("CL_ADAPTER"), "/file.rs"));
     include!(concat!(env!("CL_ADAPTER"), "/names.rs"));
     include!(concat!(env!("CL_ADAPTER"), "/resolve.rs"));
     include!(concat!(env!("CL_ADAPTER"), "/entries.rs"));
@@ -54,7 +59,18 @@ mod timing {
         use crate::cl_ffi;
         include!(concat!(env!("CL_ADAPTER"), "/motion.rs"));
         include!(concat!(env!("CL_ADAPTER"), "/template.rs"));
-        include!("timing_k.rs");
+        include!(concat!(env!("CL_ADAPTER"), "/motion_job.rs"));
+        pub fn phase(i:usize) {
+            let (app,ok,pkg,has,params,inline,success)=(i&1!=0,i&2!=0,i&4!=0,i&8!=0,i&16!=0,i&32!=0,i&64!=0);
+            let merged=has && (!app||ok);
+            let inputs=[app,ok,pkg,merged,params,inline];
+            let expected=if app&&!ok {3} else if merged {1} else if params {2} else {3};
+            assert_eq!(motion_phase(inputs,None),expected,"{inputs:?}");
+            if expected!=3 {
+                let reuse=success && merged && !params && (app||!inline);
+                assert_eq!(motion_phase(inputs,Some(success)),if reuse{4}else{3},"{inputs:?}");
+            }
+        }
         pub fn compare(
             s: &str,
             g: (bool, bool),
@@ -101,7 +117,7 @@ mod timing {
             );
         }
     }
-    pub use k::compare;
+    pub use k::{compare,phase};
 }
 mod theme {
     include!("role.rs");
@@ -220,8 +236,14 @@ mod scaling {
         use crate::cl_ffi;
         include!(concat!(env!("CL_ADAPTER"), "/scale.rs"));
         pub fn witnesses() {
+            assert_eq!(column_names().collect::<Vec<_>>(),scale::COLUMNS.map(|c| c.0));
+            for kind in [forma::Kind::BoxShadow,forma::Kind::TextShadow] {
+                for s in ["0 1px 2px -exact-platform-color(ios named:space.md, #000000)","0 space.md -1px red","space.md 0 1px 2px red","space.md 0","0 space.md red,0 0 blue"] {
+                    assert_eq!(refusal(kind,"id",s),super::refusal(kind,"id",s),"{s:?}");
+                }
+            }
             for (i,(_,c)) in scale::COLUMNS.into_iter().enumerate() {
-                for s in ["space.lg", "radius.sm", "calc(space.md - 12px)", "0px space.md red", "0px min(space.md, 8px) inset"] {
+                for s in ["space.lg", "radius.sm", "CaLc(radius.full", "calc(space.md - 12px)", "0px space.md red", "0px min(space.md, 8px) inset"] {
                     assert_eq!(evaluate(s,i),scale::evaluate(s,c),"{s:?} {i}");
                     assert_eq!(shadow(s,i),scale::fold_lengths(s, |n| scale::of(n,c).map(scale::css)),"{s:?} {i}");
                 }
@@ -506,7 +528,7 @@ fn main() {
         assert!(OBSERVED[i].get().is_some(), "missing K receipt for {name}");
     }
     println!("invalid_utf8 {invalid}");
-    for entry in "variable_selection motion_selection unused expanded place found written param_words call_name helper_literal grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed scale_substitute scale_shadow columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
+    for entry in "motion_phase class_sources occurrence_ids variable_cache carried_ids probe_stem probe_tables variable_selection motion_selection unused expanded place found written param_words call_name helper_literal grouped scoped source symbolic motion_text motion_template folded row layout var_text refusal whole_var reads_owner host_property completed scale_substitute scale_shadow columns ranged unfolded shadow_columns scale_refusal values px token_name full_name shown shown_index resolve names_a_param identities tokens declared unknown collisions folds fallback_warning number range byte_tag".split_whitespace(){
  println!("{entry} {count}");
  }
 }
@@ -569,6 +591,9 @@ fn errors(v: Vec<LowerError>) -> Vec<(&'static str, String, Span)> {
     v.into_iter().map(|e| (e.id, e.message, e.span)).collect()
 }
 fn witnesses() {
+    probes::material();
+    probes::checked();
+    package_test::check();
     for value in [
         ParamValue::Number(f64::MAX.next_down()),
         ParamValue::Number(f64::MAX),
@@ -600,6 +625,33 @@ fn witnesses() {
     }
 
     use cl_ffi::*;
+    {
+        use contract_syntax::{Attr,Expr,Node};
+        let span=Span::at(1,2,3,4);
+        let attr=|value|Attr{name:"color".into(),value,span,written:true};
+        let word=Expr::Str("VAR(--x)".into(),span);
+        let binding=Expr::Let{name:"t".into(),value:Box::new(word.clone()),body:Box::new(Expr::Str("y".into(),span)),span};
+        assert_eq!(live::parts(&binding),[3,0,1]);
+        let add=Expr::Binary(contract_syntax::BinOp::Add,Box::new(Expr::Str("symbol:".into(),span)),Box::new(word.clone()),span);
+        assert_eq!(live::parts(&add),[2]);
+        let node=Node::Element{tag:"box".into(),attrs:vec![attr(word),attr(binding)],positional:vec![],children:vec![],span,instance:0};
+        let Node::Element{attrs,..}=&node else{unreachable!()};
+        let mut motion=attrs.clone();
+        for a in &mut motion {a.name="animation".into();}
+        assert_eq!(live::motion_rows(&motion),[0,1]);
+        motion[0].name="unknown".into();
+        assert_eq!(live::motion_rows(&motion),[1]);
+        let mut batch=live::Batch::new();
+        batch.group(attrs,|a|Some((Expr::Str("changed".into(),span),matches!(a.value,Expr::Let{..}))));
+        let mut written=batch.commit();
+        assert_eq!(written.next(),Some(Some(Expr::Str("changed".into(),span))));
+        assert_eq!(written.next(),Some(None));
+        let mut doc=live::View::new();
+        let root=doc.project(std::iter::once(std::slice::from_ref(&node)),|_|true);
+        assert_eq!(doc.scan(true,&[]).len(),3);
+        let expanded=doc.project(std::iter::once(std::slice::from_ref(&node)),|_|true);
+        assert_eq!(doc.scan(false,&[root,expanded,0]),[(0,span,1),(1,span,3)]);
+    }
     let mut file=contract_syntax::parse("component App\n  params\n    x: length = \"4px\"\n    y: number = \"2\"\n  view\n    text \"t\"\n").unwrap();
     file.components[0].params.identity = Some("app.forma#App".into());
     assert_eq!(names::identities(&file), params::identities(&file));
@@ -812,7 +864,86 @@ fn declarations(
     );
 }
 
+mod style_rows {
+    use crate::cl_ffi;
+    include!(concat!(env!("CL_ADAPTER"),"/source_ids.rs"));
+    pub fn compare(i:usize) {
+        let k=(i%4) as u32;
+        let other=(i%3) as u32;
+        let (own,attrs,hits)=class_sources(&[k,1,2,k,1,3,4,2,3],&[1,0,0],&[k,1,k,other,4,2],&[1,2,3]);
+        let sole=if other==1{1}else{u32::MAX};
+        assert_eq!(own,[sole,sole,2]);
+        assert_eq!(attrs,[1,0,0]);
+        assert_eq!(hits,[0,2,u32::MAX]);
+        let (flags,ids)=occurrence_ids(&[u32::MAX,1,k,0,2,other,1,2,1],&[2,2,1,2]);
+        let value=k&1!=0 && other&1!=0;
+        let quote=k&2!=0 || other&2!=0;
+        let result=value as u32 + 2*quote as u32;
+        assert_eq!(flags,[k,result,result]);
+        assert_eq!(ids,[2,1]);
+    }
+}
+mod storage {
+    use crate::{cl_ffi,Span};
+    include!(concat!(env!("CL_ADAPTER"),"/storage.rs"));
+    pub fn compare(i:usize) {
+        let (app,packages,theme,ok)=(i&1!=0,i&2!=0,i&4!=0,i&8!=0);
+        let mut job=note_sources(app,packages,theme);
+        assert_eq!(job[0],if app {0} else {u32::MAX});
+        assert_eq!(cache_step(&mut job,1,[false;3],false),1);
+        assert_eq!(cache_step(&mut job,2,[false;3],ok),2);
+        assert_eq!(cache_step(&mut job,1,[false;3],false),2);
+        assert_eq!(&job[4..],&[0,(app||packages||theme) as u32,(!app||ok) as u32]);
+        let a=Span::at(1,2,3,4);
+        let b=Span::at(1,2,3,5);
+        let c=Span::at(1,2,4,4);
+        let own=[a,a,if app {b} else {a}];
+        let extra=[c,b,if theme {b} else {a}];
+        let mut expected=vec![0];
+        if packages && !own.contains(&b) && own.contains(&extra[2]) {expected.push(1);}
+        assert_eq!(carried_ids(&own,&extra,&[1,4,4,packages as u32,5,6]),expected,"{i}");
+    }
+}
+mod probes {
+    use exact_forma as forma;
+    include!(concat!(env!("CL_ADAPTER"), "/checked.rs"));
+    include!(concat!(env!("CL_ADAPTER"), "/fold.rs"));
+    pub fn checked() {
+        let mut f=exact_forma::check("forma app\ntheme\n  app.fast = 7ms\n  app.slow = 8ms\n",&exact_forma::Vocab::default()).unwrap();
+        f.tokens.push(f.tokens[0].clone());
+        assert_eq!(motion_projection(&f),vec![("app.fast".into(),"7ms".into()),("app.slow".into(),"8ms".into()),("app.fast".into(),"7ms".into())]);
+        let index=Folded::new(&f);
+        assert_eq!(index.pick("app.fast",false),Some(0));
+        assert_eq!(index.pick("app.slow",false),Some(1));
+        assert_eq!(index.pick("app.slow",true),None);
+    }
+    use crate::cl_ffi;
+    include!(concat!(env!("CL_ADAPTER"), "/probe.rs"));
+    pub fn material() {
+        let design=exact_forma::parse("forma app\nparams\n  Tile.gap = 1px\n").unwrap();
+        let v=exact_forma::At{line:22,col:7,value:"18px".to_owned()};
+        let probe=probe_tables(&design,&[(0,&v)],"exact.probe0");
+        assert_eq!(probe.params[0].value,v);
+        assert_eq!(design.params[0].value.value,"1px");
+    }
+    pub fn compare(s:&str,i:usize) {
+        let candidate=format!("exact.probe{}{}",i%8,s);
+        let names=["exact.probe0","exact.probe1.dial2","exact.probe03",s,&candidate];
+        let expected=(0..).map(|n|format!("exact.probe{n}"))
+            .find(|stem| !names.iter().any(|n| n==stem || n.starts_with(&format!("{stem}.")))).unwrap();
+        assert_eq!(probe_stem(names.into_iter()),expected,"{names:?}");
+        let changes=[(i%7) as u32,3,(i%5) as u32];
+        let mut want=[u32::MAX;9];
+        want[..2].fill(1);
+        for (ordinal,&index) in changes.iter().enumerate() {want[2+index as usize]=ordinal as u32;}
+        assert_eq!(probe_plan(7,&changes),want,"{changes:?}");
+    }
+}
 fn selections(s: &str, i: usize) {
+    probes::compare(s,i);
+    storage::compare(i);
+    style_rows::compare(i);
+    timing::phase(i);
     let declarations = [s, "param.x", "ink", "duration.fast"];
     let table = cl_ffi::pairs(declarations.iter().map(|&n| (n, "")));
     let mut rows = [0; 8];
@@ -892,4 +1023,30 @@ fn uses(file: &mut contract_syntax::File, s: &str, i: usize) {
         })
         .collect();
     assert_eq!(&indices[..n as usize], expected, "{read:?} {a:?} {b:?}");
+}
+
+mod package_test {
+    use crate::cl_ffi;
+    use exact_forma as forma;
+    use contract_syntax::DesignSource;
+    include!(concat!(env!("CL_ADAPTER"),"/package.rs"));
+    mod vars {
+        use super::*;
+        use crate::probes::Folded;
+        include!(concat!(env!("CL_ADAPTER"),"/declarations.rs"));
+        pub fn compare() {
+            let f=forma::check("forma app\ntheme\n  app.fast = 7ms\n  app.slow = 8ms\n",&forma::Vocab::default()).unwrap();
+            let names=vec!["param.x".to_owned(),"app.slow".to_owned()];
+            assert_eq!(variable_projection(&names,Some(&f),true),vec![(names[1].clone(),Some(forma::Kind::Duration))]);
+        }
+    }
+    pub fn check() {
+        vars::compare();
+        let design=forma::parse("forma app\ntheme\n  kit.fast = 3ms\n").unwrap();
+        let source=DesignSource{path:"kit.forma".into(),home:"kit".into(),source_id:7,bindable:false,package:Some("@scope/kit".into()),root:None,text:"forma kit\ntheme\n  kit.fast = 4ms\n  kit.next = 6ms\n".into()};
+        let d=merged_design(Some(design),&[source]).unwrap();
+        assert_eq!(d.tokens.len(),2);
+        assert_eq!(d.tokens[0].value.value,"3ms");
+        assert_eq!(d.tokens[1].name.line,(1<<28)+4);
+    }
 }

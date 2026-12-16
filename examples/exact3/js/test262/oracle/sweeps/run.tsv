@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+run.lsrk	80	1	end==1	false	refused	7	if end==1:
+run.lsrk	81	1	>=	>	refused	6	let own=known and at>=start
+run.lsrk	124	1	phase==3	false	refused	6	if phase==3:
+run.lsrk	140	1	index-base>=includes	false	refused	7	if index-base>=includes: return 0
+run.lsrk	187	1	>=	>	refused	7	requires slots.len>=4

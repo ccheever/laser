@@ -116,16 +116,59 @@ impl Fonts {
         children: bool,
         declared: &Arc<Declared>,
     ) -> Option<Self> {
-        let style = |name: &str| {
-            file.styles
-                .iter()
-                .rfind(|s| s.name == name)
-                .map(|s| s.attrs.as_slice())
+        let source = std::cell::OnceCell::new();
+        let style = |name: &str, explicit: &[Attr]| -> Option<Vec<&Attr>> {
+            let (names, decl, handles, values) = source.get_or_init(|| authored::project(file));
+            let mut keys = Tape::default();
+            for a in values.iter().copied().chain(explicit) {
+                keys.text(&a.name);
+                keys.finish();
+            }
+            let keys = keys.ids();
+            let (fields, own) = keys.split_at(values.len());
+            let mut selected = vec![0; handles.len()];
+            let n = k::cl_rows_class(
+                names,
+                decl,
+                handles,
+                name.as_bytes(),
+                u32::MAX,
+                fields,
+                own,
+                &mut vec![0; decl.len() + 3],
+                &mut vec![0; names.len() + 4 * file.styles.len()],
+                &mut selected,
+            )
+            .unwrap();
+            assert_ne!(n, u32::MAX);
+            if n == 0 {
+                return None;
+            }
+            Some(
+                selected[..(n - 1) as usize]
+                    .iter()
+                    .map(|&id| values[id as usize])
+                    .collect(),
+            )
         };
-        let class = crate::class::rows(attrs, &style, &[]).ok()?;
+        let class = match attrs.iter().find(|a| a.name == "class").map(|a| &a.value) {
+            None => vec![],
+            Some(Expr::Ident(name, _)) => style(name, attrs)?.into_iter().cloned().collect(),
+            Some(Expr::Ternary(..)) => {
+                // Conditional pairing and side expansion belong to class::rows.
+                let a = std::cell::OnceCell::new();
+                let b = std::cell::OnceCell::new();
+                let arms = |name: &str| -> Option<&[Attr]> {
+                    let slot = if a.get().is_none() { &a } else { &b };
+                    let rows = style(name, &[])?.into_iter().cloned().collect::<Vec<_>>();
+                    Some(slot.get_or_init(|| rows).as_slice())
+                };
+                crate::class::rows(attrs, &arms, &[]).ok()??.1
+            }
+            _ => return None,
+        };
         let attrs = class
             .into_iter()
-            .flat_map(|(_, rows)| rows)
             .chain(attrs.iter().cloned())
             .filter(|a| k::cl_rows_fonts_of(a.name.as_bytes()).unwrap())
             .collect();
@@ -247,22 +290,63 @@ pub(crate) fn typed(v: &Expr, typing: &Typing) -> Option<Ty> {
     let result = k::cl_rows_calls(&kinds, &mut code, &mut calls).unwrap();
     assert_ne!(result, u64::MAX);
     let count = low_word(result) as usize;
-    let mut scopes = vec![None; count + 1];
+    let calls = &calls[..5 * count];
+    let mut names = Tape::default();
+    let mut ends = vec![];
+    let mut loads = vec![];
+    for req in calls.chunks_exact(5) {
+        let e = nodes[req[1] as usize];
+        match (req[0], e) {
+            (10, _) => e.walk().for_each(|n| {
+                if let Expr::Ident(id, _) = n {
+                    loads.push(id);
+                    names.text(id);
+                    names.finish();
+                }
+            }),
+            (6, Expr::Let { name, .. }) | (8, Expr::Ident(name, _)) => {
+                loads.push(name);
+                names.text(name);
+                names.finish();
+            }
+            _ => {}
+        }
+        ends.push(word(loads.len()));
+    }
+    let mut hits = vec![0; loads.len()];
+    let n = k::cl_rows_lexical(
+        calls,
+        &names.ids(),
+        &ends,
+        &mut vec![0; 7 + 4 * count],
+        &mut vec![0; 4 * count],
+        &mut hits,
+    )
+    .unwrap();
+    assert_eq!(n, word(count + 1));
+    let mut end = 0;
     let mut types: Vec<Option<Ty>> = vec![None; count + 1];
-    scopes[0] = Some(typing.clone());
+
     for (i, request) in calls[..5 * count].chunks_exact(5).enumerate() {
-        let t = scopes[request[2] as usize].as_ref()?;
+        let start = end;
+        end = ends[i] as usize;
         let e = nodes[request[1] as usize];
         let left = request[3] as usize;
         let right = request[4] as usize;
         match (request[0], e) {
             (10, _) => {
-                let mut refs = vec![];
-                e.walk().for_each(|n| {
-                    if let Expr::Ident(id, _) = n {
-                        refs.push(t.scope.lookup(id).map_or(255, |(r, _)| reference(r)));
-                    }
-                });
+                let refs = (start..end)
+                    .map(|j| {
+                        if hits[j] != u32::MAX {
+                            10
+                        } else {
+                            typing
+                                .scope
+                                .lookup(loads[j])
+                                .map_or(255, |(r, _)| reference(r))
+                        }
+                    })
+                    .collect::<Vec<_>>();
                 if k::cl_rows_typed(&syntax(e).0, &refs).unwrap() == 0 {
                     return None;
                 }
@@ -272,17 +356,21 @@ pub(crate) fn typed(v: &Expr, typing: &Typing) -> Option<Ty> {
             (4, _) => {
                 let a = types[left].take()?;
                 let b = types[right].take()?;
-                types[i + 1] = Some(a.unify(&b).unwrap_or(Ty::Unknown));
+                types[i + 1] = Some(row_types::merge(&a, &b));
             }
-            (6, Expr::Let { name, .. }) => {
-                let bound = types[left].take()?;
-                scopes[i + 1] = Some(t.pushed(|s| s.push_let(name, 0, bound)));
+            (6, Expr::Let { .. }) => {
+                types[hits[start] as usize].as_ref()?;
             }
-            (11, _) => scopes[request[2] as usize] = None,
-            (8, Expr::Ident(n, _)) => types[i + 1] = Some(t.scope.lookup(n)?.1.clone()),
+            (11, _) => {}
+            (8, Expr::Ident(n, _)) => {
+                types[i + 1] = Some(match hits[start] {
+                    u32::MAX => typing.scope.lookup(n)?.1.clone(),
+                    slot => types[slot as usize].clone()?,
+                })
+            }
             (9, Expr::Member(_, f, _)) => {
                 let obj = types[left].take()?;
-                types[i + 1] = Some(t.shapes.member(&obj, f)?.1.clone());
+                types[i + 1] = Some(typing.shapes.member(&obj, f)?.1.clone());
             }
             _ => unreachable!(),
         }
@@ -305,7 +393,13 @@ pub(crate) fn grouped(attrs: Vec<Said>) -> Vec<Row> {
     let mut spans = vec![];
     let mut refs = vec![];
     let mut offers = vec![];
-    for s in &attrs {
+    let mut types = TypeRows::default();
+    let roots = attrs
+        .iter()
+        .map(|s| s.computed.as_ref().map(|(ty, _)| types.push(ty)))
+        .collect::<Vec<_>>();
+    let ids_by_type = types.ids();
+    for (s, root) in attrs.iter().zip(roots) {
         let a = &s.attr;
         let (kinds, nodes) = syntax(&a.value);
         let mut ids = vec![0; 2 * kinds.len()];
@@ -332,8 +426,8 @@ pub(crate) fn grouped(attrs: Vec<Said>) -> Vec<Row> {
             }
         }
         let context = data.finish();
-        if let Some((ty, _)) = &s.computed {
-            data.ty(ty);
+        if let Some(root) = root {
+            data.put(ids_by_type[root as usize]);
         }
         let ty = data.finish();
         for pair in ids[..n as usize * 2].chunks_exact(2) {

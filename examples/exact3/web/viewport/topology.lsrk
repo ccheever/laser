@@ -188,7 +188,7 @@ fn web_viewport_difference(mask, whole: u32, meta: Slice[u32]) -> u32:
 		else: selected=selected|((~holds)&6)
 	return selected
 
-fn web_viewport_paint_guard(mask, whole: u32, text: Slice[u8], meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+fn web_viewport_paint_guard(mask, whole, groups: u32, indirect: bool, text: Slice[u8], meta: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	var p: i64=0
 	if (mask&1024)==0:
@@ -255,6 +255,13 @@ fn web_viewport_paint_guard(mask, whole: u32, text: Slice[u8], meta: Slice[u32],
 			if field==2: p=web_viewport_put(edit dst:,p:,s: b"false")
 			if field==3: p=web_viewport_put(edit dst:,p:,s: b"\"continuous\"")
 			if field==4 or field==5: p=web_viewport_put(edit dst:,p:,s: b"1.0")
+		else if indirect:
+			if not web_viewport_has(mask: groups,field:): continue
+			if not first: p=web_viewport_put(edit dst:,p:,s: b"||")
+			first=false
+			p=web_viewport_put(edit dst:,p:,s: b"\x02")
+			p=web_viewport_number(edit dst:,p:,n: field)
+			p=web_viewport_number(edit dst:,p:,n: index-1)
 		else:
 			for j in 0..<meta.len/6:
 				let row=meta.tail(j*6)
@@ -289,7 +296,7 @@ fn web_viewport_topology_emit(op, flags, id: u32, source, extra: Slice[u8], meta
 	if op==9 and id<6: return web_viewport_valid(edit dst:,start: 0,field: id,input: source)
 	if op>=10 and op<=12: return web_viewport_watches(edit dst:,start: 0,op:,mask: flags,changed: source)
 	if op==13: return web_viewport_comparison(edit dst:,start: 0,input: source,text: extra,row: meta)
-	if op==14: return web_viewport_paint_guard(mask: flags,whole: id,text: source,meta:,edit dst:)
+	if op==14: return web_viewport_paint_guard(mask: flags,whole: id,groups: 0,indirect: false,text: source,meta:,edit dst:)
 	return -3
 
 // The projection owner lends an optional read set. Do not query the

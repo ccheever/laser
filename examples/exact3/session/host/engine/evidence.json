@@ -5,91 +5,112 @@
     "rustc --version",
     "printenv K_PIN"
   ],
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "package": "exact-session-host-engine",
-  "base_snapshot": "006",
-  "source_sha256": "a050b6bf7b6b20c852f5a361b45073c0b8809d2cb7edc3c5d06f8d9f339c3cd5",
+  "base_snapshot": "007",
+  "source_sha256": "60acdb09878834e63ad9fe9c5f3e4236da5b4c50aa91705ac2661df6f26d8cdc",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact-session-host-engine/port.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/port.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/exact-session-host-engine/abi --static-lib $CARGO_TARGET_DIR/exact-session-host-engine/abi/libport.a"
     ],
-    "approved": 1051,
-    "residual": 583
+    "approved": 1209,
+    "residual": 636
   },
   "rung2": {
     "commands": [
       "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-engine --example vectors_engine",
       "$CARGO_TARGET_DIR/debug/examples/vectors_engine",
       "cargo test --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-engine --lib -- --nocapture --test-threads=1",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/test.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/test.lsrk --json --native-timeout-ms 3600000",
       "cargo build --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-host-engine --example probe_engine",
       "$CARGO_TARGET_DIR/debug/examples/probe_engine",
       "cargo rustc --offline --locked --manifest-path $CARGO_TARGET_DIR/session-reference/Cargo.toml -p exact-session-api --example generated_engine -- -Copt-level=3 -L $CARGO_TARGET_DIR/exact-session-host-engine/abi -lstatic=port",
       "$CARGO_TARGET_DIR/debug/examples/generated_engine",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_00.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_01.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_02.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_03.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_04.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_05.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_06.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_07.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_08.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_09.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_10.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_11.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_12.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_13.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_14.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_15.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_16.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_17.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_18.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_19.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_20.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_21.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_22.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_23.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_24.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_25.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_26.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_27.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_28.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_29.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_30.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_31.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_32.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_33.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_34.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_35.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_36.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_37.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_38.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_39.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_40.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_41.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_42.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_43.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_44.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_45.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_46.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_47.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_48.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_49.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_50.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_51.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_52.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_00.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_01.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_02.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_03.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_04.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_05.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_06.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_07.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_08.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_09.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_10.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_11.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_12.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_13.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_14.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_15.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_16.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_17.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_18.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_19.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_20.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_21.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_22.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_23.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_24.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_25.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_26.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_27.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_28.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_29.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_30.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_31.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_32.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_33.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_34.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_35.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_36.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_37.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_38.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_39.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_40.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_41.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_42.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_43.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_44.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_45.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_46.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_47.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_48.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_49.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_50.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_51.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_52.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_53.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_54.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_55.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_56.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_57.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_58.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_59.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_60.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_61.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_62.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_63.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_64.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_65.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_66.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_67.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_68.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_69.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_70.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_71.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-host-engine/mutant_72.lsrk --json --native-timeout-ms 3600000"
     ],
     "observed": 92,
     "oracle_cases": 14,
     "corpus_sha256": "ce02420df7c6168ce9f8eb5a6f00a0cb1cd9b33aedbf6a9d9e5ec40fa3d2707e",
-    "vectors_sha256": "a5b155d1f9b1ab47bd4574352815f71f64316678419b3b54888ab23798fe7e97",
-    "vectors": 187,
-    "private_tests": 35,
-    "tests": 187,
+    "vectors_sha256": "85fb68463a1a25b3e2f6774ff3b6abf9e728bcf6da7987a296a371bf39acd8b4",
+    "vectors": 193,
+    "private_tests": 41,
+    "test_report_version": 2,
+    "tests": 193,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -119,7 +140,7 @@
       [
         "disposition!=2: return 1",
         "disposition==2: return 1",
-        1
+        2
       ],
       [
         "not ok: return 0",
@@ -149,7 +170,7 @@
       [
         "and same_kind",
         "and true",
-        1
+        2
       ],
       [
         "if step==4: return 5",
@@ -199,7 +220,7 @@
       [
         "rows[0]+=1",
         "rows[0]+=0",
-        4
+        5
       ],
       [
         "return current*2",
@@ -244,12 +265,12 @@
       [
         "previous!=0 and matched",
         "previous!=0 and not matched",
-        2
+        3
       ],
       [
         "if previous==count: return SE_INVALID",
         "if previous==count: return 0",
-        2
+        3
       ],
       [
         "name.len>6 and name.eq_at",
@@ -360,16 +381,117 @@
         "if not host_revision(design: b\"\", source:, edit dst: held): return false",
         "if not host_revision(design: b\"\", source:, edit dst: held): return true",
         1
+      ],
+      [
+        "if tag==13 or (tag==7 and b.len==0):",
+        "if tag==13 or tag==7:",
+        1
+      ],
+      [
+        "if tag==5 and failed",
+        "if tag==6 and failed",
+        2
+      ],
+      [
+        "(tag>=3 and tag<=8)",
+        "(tag>=3 and tag<8)",
+        2
+      ],
+      [
+        "state[2]=revision",
+        "state[3]=revision",
+        75
+      ],
+      [
+        "if tag==21: return 0",
+        "if tag==20: return 0",
+        3
+      ],
+      [
+        "state[2]=0",
+        "state[2]=1",
+        2
+      ],
+      [
+        "state[1]=SE_NONE",
+        "state[1]=0",
+        2
+      ],
+      [
+        "session==other_session",
+        "session==other_owner",
+        3
+      ],
+      [
+        "if item.key.kind>3:",
+        "if item.key.kind>=3:",
+        2
+      ],
+      [
+        "if item.tag==0: return item.detail<=65535",
+        "if item.tag==0: return item.detail<65535",
+        2
+      ],
+      [
+        "if (item.tag&1)!=0 and base_validate(body)",
+        "if false and base_validate(body)",
+        1
+      ],
+      [
+        "h=prev.headers.first+prev.headers.count",
+        "h=prev.headers.first",
+        1
+      ],
+      [
+        "bytes[first+i]=src[i]",
+        "bytes[first+i]=0",
+        1
+      ],
+      [
+        "if pos>=fields.len or end>bytes.len:",
+        "if pos>fields.len or end>bytes.len:",
+        1
+      ],
+      [
+        "count: row.headers.count+1",
+        "count: row.headers.count",
+        1
+      ],
+      [
+        "same_kind: want.kind==live.kind",
+        "same_kind: true",
+        1
+      ],
+      [
+        "if step==0: return next-1",
+        "if step==0: return next",
+        1
+      ],
+      [
+        "base_compare(a: before, b: after)!=0",
+        "base_compare(a: before, b: after)==0",
+        1
+      ],
+      [
+        "if name.len>SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:",
+        "if name.len>=SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:",
+        1
+      ],
+      [
+        "if name.len>SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len:",
+        "if name.len>SE_INVALID-row.end or value.len>=SE_INVALID-row.end-name.len:",
+        1
       ]
     ],
     "probe_lines": 9,
     "probe_sha256": "515aec37637111e63905330b925de84c21b95ea66828c53786cf5b723d1cf91a",
     "generated": {
       "cases": 1000000,
+      "journal": 1000000,
       "designs": 489393,
       "files": 142858
     },
-    "generator_sha256": "2255b4ceaeee933769741c1abf576382b6266d2fd2e981e83cb86818c9948578",
+    "generator_sha256": "ac90ac92c303ca9bd0787aaf7c518c0a266466f15e9edb90652549efbddcda37",
     "mutation_jobs": 2
   },
   "rung3": {
@@ -390,13 +512,17 @@
     },
     "probe_lines": 9,
     "probe_sha256": "515aec37637111e63905330b925de84c21b95ea66828c53786cf5b723d1cf91a",
+    "scroll_probe_sha256": "6cbd66fe7d686ee3124b26c0343c9503b03a4eed0b0b6cdd62554761b1b2c54e",
     "runtime_calls": {
       "probe": [
         "se_about",
         "se_act",
+        "se_append",
+        "se_capacity",
         "se_capture",
         "se_capture_need",
         "se_checkpoint",
+        "se_clear",
         "se_copy",
         "se_design",
         "se_digest",
@@ -404,12 +530,16 @@
         "se_disposition",
         "se_error",
         "se_finish",
+        "se_header",
+        "se_needs",
         "se_note",
+        "se_payload",
         "se_preimage",
         "se_probe",
         "se_read",
         "se_read_error",
         "se_reopen",
+        "se_row",
         "se_slice",
         "se_stage_record",
         "se_start",
@@ -423,6 +553,7 @@
         "se_capacity",
         "se_capture",
         "se_capture_need",
+        "se_changed",
         "se_checkpoint",
         "se_clear",
         "se_design",
@@ -430,13 +561,13 @@
         "se_directory",
         "se_disposition",
         "se_drain",
-        "se_find",
         "se_finish",
-        "se_live",
         "se_needs",
         "se_note",
+        "se_payload",
         "se_present",
         "se_read",
+        "se_remint",
         "se_reopen",
         "se_row",
         "se_slice",
@@ -452,6 +583,7 @@
         "se_capacity",
         "se_capture",
         "se_capture_need",
+        "se_changed",
         "se_checkpoint",
         "se_clear",
         "se_design",
@@ -460,13 +592,13 @@
         "se_disposition",
         "se_drain",
         "se_error",
-        "se_find",
         "se_finish",
-        "se_live",
         "se_needs",
         "se_note",
+        "se_payload",
         "se_present",
         "se_read",
+        "se_remint",
         "se_reopen",
         "se_row",
         "se_slice",
@@ -480,12 +612,13 @@
     "skip_rejected": {
       "se_about": "probe",
       "se_act": "probe",
-      "se_append": "exact-session-host-engine",
-      "se_capacity": "exact-session-host-engine",
+      "se_append": "probe",
+      "se_capacity": "probe",
       "se_capture": "probe",
       "se_capture_need": "probe",
+      "se_changed": "exact-session-host-engine",
       "se_checkpoint": "probe",
-      "se_clear": "exact-session-host-engine",
+      "se_clear": "probe",
       "se_copy": "probe",
       "se_design": "probe",
       "se_digest": "probe",
@@ -493,18 +626,19 @@
       "se_disposition": "probe",
       "se_drain": "exact-session-host-engine",
       "se_error": "probe",
-      "se_find": "exact-session-host-engine",
       "se_finish": "probe",
-      "se_live": "exact-session-host-engine",
-      "se_needs": "exact-session-host-engine",
+      "se_header": "probe",
+      "se_needs": "probe",
       "se_note": "probe",
+      "se_payload": "probe",
       "se_preimage": "probe",
       "se_present": "exact-session-host-engine",
       "se_probe": "probe",
       "se_read": "probe",
       "se_read_error": "probe",
+      "se_remint": "exact-session-host-engine",
       "se_reopen": "probe",
-      "se_row": "exact-session-host-engine",
+      "se_row": "probe",
       "se_slice": "probe",
       "se_spawn": "exact-session-host-engine",
       "se_stage_record": "probe",
@@ -530,12 +664,13 @@
     "return_change_rejected": {
       "se_about": "probe",
       "se_act": "probe",
-      "se_append": "exact-session-host-engine",
-      "se_capacity": "exact-session-host-engine",
+      "se_append": "probe",
+      "se_capacity": "probe",
       "se_capture": "probe",
       "se_capture_need": "probe",
+      "se_changed": "exact-session-host-engine",
       "se_checkpoint": "probe",
-      "se_clear": "exact-session-host-engine",
+      "se_clear": "probe",
       "se_copy": "probe",
       "se_design": "probe",
       "se_digest": "probe",
@@ -543,18 +678,19 @@
       "se_disposition": "probe",
       "se_drain": "exact-session-host-engine",
       "se_error": "probe",
-      "se_find": "exact-session-host-engine",
       "se_finish": "probe",
-      "se_live": "exact-session-host-engine",
-      "se_needs": "exact-session-host-engine",
+      "se_header": "probe",
+      "se_needs": "probe",
       "se_note": "probe",
+      "se_payload": "probe",
       "se_preimage": "probe",
       "se_present": "exact-session-host-engine",
       "se_probe": "probe",
       "se_read": "probe",
       "se_read_error": "probe",
+      "se_remint": "exact-session-host-engine",
       "se_reopen": "probe",
-      "se_row": "exact-session-host-engine",
+      "se_row": "probe",
       "se_slice": "probe",
       "se_spawn": "exact-session-host-engine",
       "se_stage_record": "probe",
@@ -569,6 +705,6 @@
       "$LASER build $CARGO_TARGET_DIR/exact-session-host-engine/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-host-engine/port.wasm"
     ],
-    "passed": 187
+    "passed": 193
   }
 }

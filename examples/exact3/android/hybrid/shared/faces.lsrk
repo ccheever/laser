@@ -1,0 +1,25 @@
+// One cursor per shaping session. A pending loan never advances
+// the published cursor until a complete tail has been accepted.
+pub record AhFaceCursor:
+	sent: u32
+	pending: bool
+
+pub fn ah_faces_create() -> AhFaceCursor:
+	return AhFaceCursor(sent:0,pending:false)
+
+pub fn ah_faces_find(s: AhFaceCursor,whole: bool) -> u32:
+	if whole: return 0
+	return s.sent
+
+pub fn ah_faces_request(edit s: AhFaceCursor,whole: bool) -> u64:
+	if s.pending: return 0xffffffffffffffff
+	let start=ah_faces_find(s:,whole:)
+	s.pending=true
+	return as_u64(start)
+
+pub fn ah_faces_reply(edit s: AhFaceCursor,count: u32,written: i64) -> bool:
+	if not s.pending: return false
+	s.pending=false
+	if written<0: return false
+	s.sent=count
+	return true

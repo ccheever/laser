@@ -26,7 +26,7 @@ normal success. Discard unpublished output on a trap.
 | desktop::DesktopPlatform {WindowsCredentialManager, LinuxSecretService, AppleKeychain}, OsStoreProbe {Available, Locked, Absent} | route | Host supplies platform and current probe. |
 | desktop::OsCredentialBackend {platform, probe, read_target, write_target} | route requests | Host supplies injected backend and owns its values. |
 | desktop::FallbackJournalEvent {seq, event, target_hash} | journal | One event per installed update. Host appends and syncs. |
-| desktop::JournaledFileFallback {open, read, write, read_journal} | open_read, slot, latest, commit, journal, next | Host owns descriptor, lock and temporary file counter. K selects the slot and drives replacement, cleanup and audit. |
+| desktop::JournaledFileFallback {open, read, write, read_journal} | open_read, slot_size, slot, latest, commit, journal, next | Host owns descriptor, lock and temporary file counter. K selects the slot and drives replacement, cleanup and audit. |
 | desktop::DesktopSecretStore {new, read_secret, write_secret, fallback_journal} | route, target, latest | Host retains scope and both handles. Only absent Linux service may use a configured fallback. |
 | windows::WindowsCredentialBackend {new, TypedBackend} | Windows host | Platform interface including service string, wide buffers and CredFree stays native under PORTING.md. |
 
@@ -47,9 +47,12 @@ The check builds one portable source join and a native SecRecords owner.
 It compares fresh Rust outputs to committed vectors, runs optimized
 native, sanitized native and Pilot, exercises Wasm under Node, and
 compares unmodified test inventories for the crate and local-auth.
-On Apple the public OAuth constructor refuses a file store. The runner
-records the skipped generation of that Linux group and still runs the
-committed K replay. Only Linux has been exercised here.
+On Unix the file vectors come from a test module appended to a temporary
+copy of the pinned Rust source. It uses the file constructor that the
+upstream Unix tests use. The public constructor has a separate contract
+probe for the Apple refusal and Linux success. On macOS the runner uses
+Apple clang for native test links and the selected LLVM for Wasm.
+This lane has exercised Linux only.
 
 The release ABI comparison uses a fixed seed and a million iterations
 of the generators in oracle/generated.rs. The Rust oracle uses public
@@ -62,10 +65,11 @@ For efficiency, oracle/batch.py builds independent mutations together.
 It copies the changed implementation and all transitive callers, giving
 each copy a unique prefix. Vector inputs and expected values stay intact.
 Each fault needs a failing test under its own prefix. An unexpected
-failure in a baseline test fails the batch. Separately, observe.py logs
-binding calls in the scratch integration build. For each adapter binding
-it reruns a calling test with an early error in place of the K call and
-requires both a skip marker and a failed assertion or test panic.
+failure in a baseline test fails the batch. Separately, oracle/adapter/bindings.tsv names the required calls and
+a different possible successful answer for each. Each binding needs
+a trace, a failing test when the call is skipped, and a failing test
+when its successful result changes. The check injects two faulty
+versions of the actual file entry adapter to exercise both guards.
 
 ## Ownership
 
@@ -77,8 +81,10 @@ executes the clock and mutex requests. K orders release around a
 reentrant permit and reacquisition before a write. A native path key
 is an opaque byte sequence. Temporary ancestor sets belong to one call.
 
-K builds the slot map in caller workspace, sorts offsets and computes
-the checksum. Unknown JSON fields use the unchanged base 006 reader.
+K owns both temporary slot arenas and calculates the required output
+capacity. Rust supplies the output buffer. K sorts offsets, keeps the
+last occurrence of each key and computes the checksum. Unknown JSON
+fields use the unchanged base 007 reader.
 On stack exhaustion K retries using a local arena bounded by input size.
 Rust keeps descriptors and guards alive across each request loop.
 The adapter still has host-specific decisions and public serde traits.
@@ -96,11 +102,13 @@ None count as ported Rust.
 
 | Component | Lines |
 |---|---:|
-| Rust vector emitters, generator and additional probes | 1,377 |
+| Rust vector emitters, generator and additional probes | 1,395 |
 | Rust paired benchmark | 61 |
-| Rust adapter modules and fragments | 989 |
-| Overlay and skip instrumentation | 178 + 77 |
-| Python runner, mutation batch and kmutate commands | 244 + 61 + 27 + 37 |
-| Wasm runner and shell entry | 11 + 23 |
-| Generated replay vectors | 978 |
-| Private K cases and separate limit reproducer | 221 + 6 |
+| Rust adapter modules and fragments | 991 |
+| Python overlay, observation and controls | 178 + 123 + 50 |
+| Binding inventory including header | 54 |
+| Python runner, batch, file oracle and Darwin linker selector | 264 + 62 + 43 + 11 |
+| Python kmutate commands | 27 + 37 |
+| Wasm runner and shell entry | 11 + 31 |
+| Generated replay vectors | 1,017 |
+| Private K cases and separate limit reproducer | 320 + 6 |

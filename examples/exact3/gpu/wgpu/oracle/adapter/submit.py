@@ -43,6 +43,28 @@ def submit(src):
     b=s.index('                let built:',a)
     s=s[:a]+'''                let chunk_size=k::wg_chunk(total,workers as u32).unwrap() as usize;
 '''+s[b:]
+    s=replace(s,'let mut pending_pipelines: Vec<(usize, Handle<RenderPipeline>, &PipelineDesc)> = Vec::new();','''let (pending_pipelines,total)={
+            let tags:Vec<_>=frame.commands.iter().map(crate::tag::tag).collect();
+            let mut rows=vec![k::WgPipeline::default();tags.len()];
+            let used=k::wg_pipelines(&tags,&mut rows).unwrap();
+            (rows,used)
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut jobs=pending_pipelines[..total as usize].iter().peekable();''')
+    s=replace(s,'''if let Command::CreateRenderPipeline(h, d) = command {
+                pending_pipelines.push((index, *h, d));''','''if jobs.peek().is_some_and(|row|row.command as usize==index) {
+                jobs.next();''')
+    s=replace(s,'if !pending_pipelines.is_empty() {','if total!=0 {')
+    s=replace(s,'let total=pending_pipelines.len() as u32;', '')
+    s=replace(s,'for (index, _, _) in pending_pipelines {','for row in &pending_pipelines[..total as usize] {let index=row.command as usize;')
+    s=replace(s,'for chunk in pending_pipelines.chunks(chunk_size) {','''let mut first=0;
+                        while first<total {
+                            let end=k::wg_worker_end(total,first,chunk_size as u32).unwrap();
+                            let chunk=&pending_pipelines[first as usize..end as usize];
+                            first=end;''')
+    s=replace(s,'.map(|&(cmd_idx, h, d)| {','''.map(|row| {
+                                        let cmd_idx=row.command;
+                                        let Command::CreateRenderPipeline(h,d)=&frame.commands[cmd_idx as usize] else{unreachable!()};''')
     s=s[:s.index('    fn open_pass_encoder(')]+s[s.index('    fn finish('):]
     s=body(s,'finish(', (here/'finish.rs').read_text())
     p.write_text(s)
@@ -51,6 +73,16 @@ def submit(src):
     s=replace(s,'if !deferred_pass_time {','if crate::k::wg_fallback_time(false,false,deferred_pass_time).unwrap(){')
     s=s[:s.index('    pub(crate) fn alloc(')]+s[s.index('    pub(crate) fn encode_resolve('):]
     s=s.replace('    capacity: u32,','').replace('            capacity: count,','')
-    s=replace(s,'    passes: Vec<u32>,','    pub(crate) passes: Vec<u32>,')
-    s=replace(s,'    overflow: Vec<u32>,','    pub(crate) overflow: Vec<u32>,')
+    s=replace(s,'    passes: Vec<u32>,','    pub(crate) rows: Vec<crate::k::WgPass>,')
+    s=replace(s,'    overflow: Vec<u32>,','    pub(crate) counts: [u32;2],')
+    s=replace(s,'raw: &wgpu::Device, pass_count: u32','raw: &wgpu::Device, pass_count: u32,total:u32')
+    s=replace(s,'passes: Vec::with_capacity(count as usize),','rows: vec![Default::default();total as usize],')
+    s=replace(s,'overflow: Vec::new(),','counts:[0;2],')
+    s=replace(s,'self.passes.len() as u32','self.counts[0]')
+    s=replace(s,'ts.passes.is_empty()','ts.counts[0]==0')
+    s=replace(s,'let passes = ts.passes;','let rows=ts.rows;')
+    s=replace(s,'let overflow = ts.overflow;','let [measured,total]=ts.counts;')
+    s=replace(s,'for (slot, pass) in passes.into_iter().enumerate() {','for &crate::k::WgPass{id:pass,slot} in &rows[..measured as usize] {')
+    s=replace(s,'for pass in overflow {','for &crate::k::WgPass{id:pass,..} in &rows[measured as usize..total as usize] {')
+    s=replace(s,'        let count=bytes/16;', '')
     p.write_text(s)

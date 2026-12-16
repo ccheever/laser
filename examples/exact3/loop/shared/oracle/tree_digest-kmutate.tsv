@@ -1,0 +1,285 @@
+file	line	class	was	became	result	seconds	source
+tree_digest.lsrk	16	3	0x8000000000000000	0x7fffffffffffffff	refused	4	const LO_DIGEST_TOP: u64=0x8000000000000000
+tree_digest.lsrk	16	3	0x8000000000000000	0x8000000000000001	refused	7	const LO_DIGEST_TOP: u64=0x8000000000000000
+tree_digest.lsrk	17	3	0xffffffffffffffff	0x10000000000000000	refused	0	const LO_DIGEST_ABSENT: u64=0xffffffffffffffff
+tree_digest.lsrk	17	3	0xffffffffffffffff	0xfffffffffffffffe	refused	6	const LO_DIGEST_ABSENT: u64=0xffffffffffffffff
+tree_digest.lsrk	20	2	>>	<<	refused	6	let start=word>>32
+tree_digest.lsrk	20	3	32	31	refused	6	let start=word>>32
+tree_digest.lsrk	20	3	32	33	refused	6	let start=word>>32
+tree_digest.lsrk	21	2	&	|	refused	5	let count=word&0xffffffff
+tree_digest.lsrk	21	3	0xffffffff	0x100000000	refused	6	let count=word&0xffffffff
+tree_digest.lsrk	21	3	0xffffffff	0xfffffffe	refused	7	let count=word&0xffffffff
+tree_digest.lsrk	22	1	and	or	refused	4	return start<=as_u64(text.len) and count<=as_u64(text.len)-start
+tree_digest.lsrk	22	1	<=	<	refused	5	return start<=as_u64(text.len) and count<=as_u64(text.len)-start
+tree_digest.lsrk	22	1	<=	<	refused	7	return start<=as_u64(text.len) and count<=as_u64(text.len)-start
+tree_digest.lsrk	22	2	-	+	refused	5	return start<=as_u64(text.len) and count<=as_u64(text.len)-start
+tree_digest.lsrk	28	3	0	1	refused	8	var need: u64=0
+tree_digest.lsrk	29	1	<	<=	refused	0	for i in 0..<parts.len:
+tree_digest.lsrk	30	2	&	|	refused	6	need+=8+(parts[i]&0xffffffff)
+tree_digest.lsrk	30	2	+	-	refused	8	need+=8+(parts[i]&0xffffffff)
+tree_digest.lsrk	30	3	0xffffffff	0x100000000	refused	6	need+=8+(parts[i]&0xffffffff)
+tree_digest.lsrk	30	3	8	9	refused	6	need+=8+(parts[i]&0xffffffff)
+tree_digest.lsrk	30	3	0xffffffff	0xfffffffe	refused	8	need+=8+(parts[i]&0xffffffff)
+tree_digest.lsrk	30	3	8	7	refused	5	need+=8+(parts[i]&0xffffffff)
+tree_digest.lsrk	37	1	<	<=	refused	0	for i in 0..<parts.len:
+tree_digest.lsrk	38	2	&	|	refused	6	let count=parts[i]&0xffffffff
+tree_digest.lsrk	38	3	0xffffffff	0x100000000	refused	6	let count=parts[i]&0xffffffff
+tree_digest.lsrk	38	3	0xffffffff	0xfffffffe	refused	5	let count=parts[i]&0xffffffff
+tree_digest.lsrk	39	1	<	<=	refused	0	for j in 0..<8:
+tree_digest.lsrk	39	3	8	9	refused	9	for j in 0..<8:
+tree_digest.lsrk	39	3	8	7	refused	7	for j in 0..<8:
+tree_digest.lsrk	40	2	+	-	refused	4	m[k+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	40	2	&	|	refused	7	m[k+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	40	2	>>	<<	refused	8	m[k+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	40	3	8	9	refused	6	m[k+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	40	3	255	256	refused	5	m[k+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	40	3	8	7	refused	11	m[k+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	40	3	255	254	refused	7	m[k+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	41	3	8	7	refused	9	k+=8
+tree_digest.lsrk	41	3	8	9	refused	6	k+=8
+tree_digest.lsrk	42	2	>>	<<	refused	5	let start=as_u32(parts[i]>>32)
+tree_digest.lsrk	42	3	32	31	refused	6	let start=as_u32(parts[i]>>32)
+tree_digest.lsrk	42	3	32	33	refused	7	let start=as_u32(parts[i]>>32)
+tree_digest.lsrk	43	1	<	<=	refused	0	for j in 0..<as_u32(count):
+tree_digest.lsrk	44	2	+	-	refused	4	m[k+j]=text[start+j]
+tree_digest.lsrk	44	2	+	-	refused	6	m[k+j]=text[start+j]
+tree_digest.lsrk	51	1	<=	<	SURVIVED	11	requires sum.len==32 and at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	51	1	<=	<	refused	5	requires sum.len==32 and at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	51	1	and	or	SURVIVED	11	requires sum.len==32 and at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	51	1	and	or	SURVIVED	18	requires sum.len==32 and at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	51	1	==	!=	refused	7	requires sum.len==32 and at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	51	2	-	+	SURVIVED	15	requires sum.len==32 and at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	51	3	32	33	refused	7	requires sum.len==32 and at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	51	3	64	65	refused	6	requires sum.len==32 and at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	51	3	64	63	SURVIVED	24	requires sum.len==32 and at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	51	3	32	31	refused	7	requires sum.len==32 and at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	52	1	<	<=	refused	0	for i in 0..<32:
+tree_digest.lsrk	52	3	32	31	refused	6	for i in 0..<32:
+tree_digest.lsrk	52	3	32	33	refused	6	for i in 0..<32:
+tree_digest.lsrk	53	2	>>	<<	refused	5	let high=as_u32(sum[i])>>4
+tree_digest.lsrk	53	3	4	5	refused	5	let high=as_u32(sum[i])>>4
+tree_digest.lsrk	53	3	4	3	refused	6	let high=as_u32(sum[i])>>4
+tree_digest.lsrk	54	2	&	|	refused	6	let low=as_u32(sum[i])&15
+tree_digest.lsrk	54	3	15	16	refused	8	let low=as_u32(sum[i])&15
+tree_digest.lsrk	54	3	15	14	refused	8	let low=as_u32(sum[i])&15
+tree_digest.lsrk	55	2	+	-	refused	5	var a=high+48
+tree_digest.lsrk	55	3	48	49	refused	5	var a=high+48
+tree_digest.lsrk	55	3	48	47	refused	8	var a=high+48
+tree_digest.lsrk	56	1	high>9	false	refused	5	if high>9: a=high+87
+tree_digest.lsrk	56	1	high>9	true	refused	6	if high>9: a=high+87
+tree_digest.lsrk	56	1	>	>=	refused	4	if high>9: a=high+87
+tree_digest.lsrk	56	2	+	-	refused	5	if high>9: a=high+87
+tree_digest.lsrk	56	3	87	86	refused	6	if high>9: a=high+87
+tree_digest.lsrk	56	3	9	8	refused	4	if high>9: a=high+87
+tree_digest.lsrk	56	3	87	88	refused	6	if high>9: a=high+87
+tree_digest.lsrk	56	3	9	10	refused	7	if high>9: a=high+87
+tree_digest.lsrk	57	2	+	-	refused	6	var b=low+48
+tree_digest.lsrk	57	3	48	47	refused	6	var b=low+48
+tree_digest.lsrk	57	3	48	49	refused	5	var b=low+48
+tree_digest.lsrk	58	1	low>9	true	refused	3	if low>9: b=low+87
+tree_digest.lsrk	58	1	low>9	false	refused	6	if low>9: b=low+87
+tree_digest.lsrk	58	1	>	>=	refused	6	if low>9: b=low+87
+tree_digest.lsrk	58	2	+	-	refused	5	if low>9: b=low+87
+tree_digest.lsrk	58	3	87	88	refused	5	if low>9: b=low+87
+tree_digest.lsrk	58	3	87	86	refused	8	if low>9: b=low+87
+tree_digest.lsrk	58	3	9	10	refused	8	if low>9: b=low+87
+tree_digest.lsrk	58	3	9	8	refused	7	if low>9: b=low+87
+tree_digest.lsrk	59	2	+	-	refused	8	hex[at+2*i]=as_u8(a)
+tree_digest.lsrk	59	3	2	1	refused	7	hex[at+2*i]=as_u8(a)
+tree_digest.lsrk	59	3	2	3	refused	6	hex[at+2*i]=as_u8(a)
+tree_digest.lsrk	60	2	+	-	refused	6	hex[at+2*i+1]=as_u8(b)
+tree_digest.lsrk	60	2	+	-	refused	6	hex[at+2*i+1]=as_u8(b)
+tree_digest.lsrk	60	3	1	2	refused	4	hex[at+2*i+1]=as_u8(b)
+tree_digest.lsrk	60	3	1	0	refused	6	hex[at+2*i+1]=as_u8(b)
+tree_digest.lsrk	60	3	2	1	refused	7	hex[at+2*i+1]=as_u8(b)
+tree_digest.lsrk	60	3	2	3	refused	4	hex[at+2*i+1]=as_u8(b)
+tree_digest.lsrk	61	1	true	false	refused	6	return true
+tree_digest.lsrk	65	1	<=	<	SURVIVED	14	requires at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	65	1	and	or	SURVIVED	13	requires at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	65	1	<=	<	refused	6	requires at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	65	2	-	+	SURVIVED	17	requires at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	65	3	64	63	SURVIVED	17	requires at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	65	3	64	65	refused	6	requires at<=hex.len and 64<=hex.len-at
+tree_digest.lsrk	66	3	32	31	refused	5	var sum: FixedArray[u8,32]=fixed_new()
+tree_digest.lsrk	66	3	32	33	refused	7	var sum: FixedArray[u8,32]=fixed_new()
+tree_digest.lsrk	67	1	base_sha256(s: m, edit dst: sum.as_mut_slice())!=32	true	refused	3	if base_sha256(s: m, edit dst: sum.as_mut_slice())!=32: return false
+tree_digest.lsrk	67	1	false	true	SURVIVED	10	if base_sha256(s: m, edit dst: sum.as_mut_slice())!=32: return false
+tree_digest.lsrk	67	1	!=	==	refused	4	if base_sha256(s: m, edit dst: sum.as_mut_slice())!=32: return false
+tree_digest.lsrk	67	1	base_sha256(s: m, edit dst: sum.as_mut_slice())!=32	false	refused	4	if base_sha256(s: m, edit dst: sum.as_mut_slice())!=32: return false
+tree_digest.lsrk	67	3	32	33	refused	8	if base_sha256(s: m, edit dst: sum.as_mut_slice())!=32: return false
+tree_digest.lsrk	67	3	32	31	refused	7	if base_sha256(s: m, edit dst: sum.as_mut_slice())!=32: return false
+tree_digest.lsrk	76	1	>=	>	refused	7	requires hex.len>=64
+tree_digest.lsrk	76	3	64	65	refused	5	requires hex.len>=64
+tree_digest.lsrk	76	3	64	63	SURVIVED	13	requires hex.len>=64
+tree_digest.lsrk	77	1	<	<=	refused	0	for i in 0..<parts.len:
+tree_digest.lsrk	78	1	not lo_digest_fits(text:, word: parts[i])	true	refused	4	if not lo_digest_fits(text:, word: parts[i]): return LO_DIGEST_TOP|as_u64(i+1)
+tree_digest.lsrk	78	1	not lo_digest_fits(text:, word: parts[i])	false	refused	6	if not lo_digest_fits(text:, word: parts[i]): return LO_DIGEST_TOP|as_u64(i+1)
+tree_digest.lsrk	78	1	not	(removed)	refused	4	if not lo_digest_fits(text:, word: parts[i]): return LO_DIGEST_TOP|as_u64(i+1)
+tree_digest.lsrk	78	2	+	-	refused	7	if not lo_digest_fits(text:, word: parts[i]): return LO_DIGEST_TOP|as_u64(i+1)
+tree_digest.lsrk	78	2	|	&	refused	5	if not lo_digest_fits(text:, word: parts[i]): return LO_DIGEST_TOP|as_u64(i+1)
+tree_digest.lsrk	78	3	1	2	refused	5	if not lo_digest_fits(text:, word: parts[i]): return LO_DIGEST_TOP|as_u64(i+1)
+tree_digest.lsrk	78	3	1	0	refused	5	if not lo_digest_fits(text:, word: parts[i]): return LO_DIGEST_TOP|as_u64(i+1)
+tree_digest.lsrk	80	1	need>0xffffffff	false	SURVIVED	12	if need>0xffffffff: return LO_DIGEST_TOP
+tree_digest.lsrk	80	1	>	>=	SURVIVED	12	if need>0xffffffff: return LO_DIGEST_TOP
+tree_digest.lsrk	80	1	need>0xffffffff	true	refused	8	if need>0xffffffff: return LO_DIGEST_TOP
+tree_digest.lsrk	80	3	0xffffffff	0xfffffffe	SURVIVED	17	if need>0xffffffff: return LO_DIGEST_TOP
+tree_digest.lsrk	80	3	0xffffffff	0x100000000	SURVIVED	16	if need>0xffffffff: return LO_DIGEST_TOP
+tree_digest.lsrk	81	1	>	>=	refused	8	if need>as_u64(scratch.len): return need
+tree_digest.lsrk	81	1	need>as_u64(scratch.len)	true	refused	7	if need>as_u64(scratch.len): return need
+tree_digest.lsrk	81	1	need>as_u64(scratch.len)	false	refused	5	if need>as_u64(scratch.len): return need
+tree_digest.lsrk	82	3	0	1	refused	6	let end=lo_digest_message(parts:, text:, edit m: scratch, at: 0)
+tree_digest.lsrk	83	1	not	(removed)	refused	4	if not lo_digest_hex(m: scratch.take(end), edit hex:, at: 0): return LO_DIGEST_TOP
+tree_digest.lsrk	83	1	not lo_digest_hex(m: scratch.take(end), edit hex:, at: 0)	true	refused	4	if not lo_digest_hex(m: scratch.take(end), edit hex:, at: 0): return LO_DIGEST_TOP
+tree_digest.lsrk	83	1	not lo_digest_hex(m: scratch.take(end), edit hex:, at: 0)	false	refused	4	if not lo_digest_hex(m: scratch.take(end), edit hex:, at: 0): return LO_DIGEST_TOP
+tree_digest.lsrk	83	3	0	1	refused	6	if not lo_digest_hex(m: scratch.take(end), edit hex:, at: 0): return LO_DIGEST_TOP
+tree_digest.lsrk	96	1	>=	>	refused	5	requires hex.len>=64
+tree_digest.lsrk	96	3	64	63	SURVIVED	14	requires hex.len>=64
+tree_digest.lsrk	96	3	64	65	refused	5	requires hex.len>=64
+tree_digest.lsrk	97	1	!=	==	refused	3	if names.len!=prints.len: return LO_DIGEST_TOP
+tree_digest.lsrk	97	1	names.len!=prints.len	true	refused	3	if names.len!=prints.len: return LO_DIGEST_TOP
+tree_digest.lsrk	97	1	names.len!=prints.len	false	refused	3	if names.len!=prints.len: return LO_DIGEST_TOP
+tree_digest.lsrk	98	1	not lo_digest_fits(text:, word: identity)	false	refused	4	if not lo_digest_fits(text:, word: identity): return LO_DIGEST_TOP|1
+tree_digest.lsrk	98	1	not	(removed)	refused	3	if not lo_digest_fits(text:, word: identity): return LO_DIGEST_TOP|1
+tree_digest.lsrk	98	1	not lo_digest_fits(text:, word: identity)	true	refused	5	if not lo_digest_fits(text:, word: identity): return LO_DIGEST_TOP|1
+tree_digest.lsrk	98	2	|	&	refused	5	if not lo_digest_fits(text:, word: identity): return LO_DIGEST_TOP|1
+tree_digest.lsrk	98	3	1	0	refused	3	if not lo_digest_fits(text:, word: identity): return LO_DIGEST_TOP|1
+tree_digest.lsrk	98	3	1	2	refused	6	if not lo_digest_fits(text:, word: identity): return LO_DIGEST_TOP|1
+tree_digest.lsrk	99	1	<	<=	refused	0	for i in 0..<names.len:
+tree_digest.lsrk	100	1	not lo_digest_fits(text:, word: names[i])	true	refused	3	if not lo_digest_fits(text:, word: names[i]): return LO_DIGEST_TOP|as_u64(i+2)
+tree_digest.lsrk	100	1	not lo_digest_fits(text:, word: names[i])	false	refused	6	if not lo_digest_fits(text:, word: names[i]): return LO_DIGEST_TOP|as_u64(i+2)
+tree_digest.lsrk	100	1	not	(removed)	refused	6	if not lo_digest_fits(text:, word: names[i]): return LO_DIGEST_TOP|as_u64(i+2)
+tree_digest.lsrk	100	2	|	&	refused	5	if not lo_digest_fits(text:, word: names[i]): return LO_DIGEST_TOP|as_u64(i+2)
+tree_digest.lsrk	100	2	+	-	refused	7	if not lo_digest_fits(text:, word: names[i]): return LO_DIGEST_TOP|as_u64(i+2)
+tree_digest.lsrk	100	3	2	1	refused	6	if not lo_digest_fits(text:, word: names[i]): return LO_DIGEST_TOP|as_u64(i+2)
+tree_digest.lsrk	100	3	2	3	refused	7	if not lo_digest_fits(text:, word: names[i]): return LO_DIGEST_TOP|as_u64(i+2)
+tree_digest.lsrk	101	1	<	<=	refused	0	for i in 0..<prints.len:
+tree_digest.lsrk	102	1	and	or	refused	4	if prints[i]!=LO_DIGEST_ABSENT and not lo_digest_fits(text:, word: prints[i]): return LO_DIGEST_TOP|(as_u64(names.len)+as_u64(i+2))
+tree_digest.lsrk	102	1	!=	==	refused	4	if prints[i]!=LO_DIGEST_ABSENT and not lo_digest_fits(text:, word: prints[i]): return LO_DIGEST_TOP|(as_u64(names.len)+as_u64(i+2))
+tree_digest.lsrk	102	1	not	(removed)	refused	3	if prints[i]!=LO_DIGEST_ABSENT and not lo_digest_fits(text:, word: prints[i]): return LO_DIGEST_TOP|(as_u64(names.len)+as_u64(i+2))
+tree_digest.lsrk	102	1	prints[i]!=LO_DIGEST_ABSENT and not lo_digest_fits(text:, word: prints[i])	false	refused	4	if prints[i]!=LO_DIGEST_ABSENT and not lo_digest_fits(text:, word: prints[i]): return LO_DIGEST_TOP|(as_u64(names.len)+as_u64(i+2))
+tree_digest.lsrk	102	1	prints[i]!=LO_DIGEST_ABSENT and not lo_digest_fits(text:, word: prints[i])	true	refused	7	if prints[i]!=LO_DIGEST_ABSENT and not lo_digest_fits(text:, word: prints[i]): return LO_DIGEST_TOP|(as_u64(names.len)+as_u64(i+2))
+tree_digest.lsrk	102	2	|	&	refused	6	if prints[i]!=LO_DIGEST_ABSENT and not lo_digest_fits(text:, word: prints[i]): return LO_DIGEST_TOP|(as_u64(names.len)+as_u64(i+2))
+tree_digest.lsrk	102	2	+	-	refused	6	if prints[i]!=LO_DIGEST_ABSENT and not lo_digest_fits(text:, word: prints[i]): return LO_DIGEST_TOP|(as_u64(names.len)+as_u64(i+2))
+tree_digest.lsrk	102	2	+	-	refused	5	if prints[i]!=LO_DIGEST_ABSENT and not lo_digest_fits(text:, word: prints[i]): return LO_DIGEST_TOP|(as_u64(names.len)+as_u64(i+2))
+tree_digest.lsrk	102	3	2	1	refused	7	if prints[i]!=LO_DIGEST_ABSENT and not lo_digest_fits(text:, word: prints[i]): return LO_DIGEST_TOP|(as_u64(names.len)+as_u64(i+2))
+tree_digest.lsrk	102	3	2	3	refused	7	if prints[i]!=LO_DIGEST_ABSENT and not lo_digest_fits(text:, word: prints[i]): return LO_DIGEST_TOP|(as_u64(names.len)+as_u64(i+2))
+tree_digest.lsrk	103	2	&	|	refused	6	var key=identity&0xffffffff
+tree_digest.lsrk	103	3	0xffffffff	0x100000000	refused	5	var key=identity&0xffffffff
+tree_digest.lsrk	103	3	0xffffffff	0xfffffffe	refused	7	var key=identity&0xffffffff
+tree_digest.lsrk	104	3	0	1	refused	9	var absent: u64=0
+tree_digest.lsrk	105	1	<	<=	refused	0	for i in 0..<names.len:
+tree_digest.lsrk	106	1	prints[i]==LO_DIGEST_ABSENT	true	refused	4	if prints[i]==LO_DIGEST_ABSENT:
+tree_digest.lsrk	106	1	prints[i]==LO_DIGEST_ABSENT	false	refused	4	if prints[i]==LO_DIGEST_ABSENT:
+tree_digest.lsrk	106	1	==	!=	refused	9	if prints[i]==LO_DIGEST_ABSENT:
+tree_digest.lsrk	107	3	64	65	refused	5	key+=64
+tree_digest.lsrk	107	3	64	63	refused	7	key+=64
+tree_digest.lsrk	108	2	+	-	refused	4	let size=22+(names[i]&0xffffffff)
+tree_digest.lsrk	108	2	&	|	refused	5	let size=22+(names[i]&0xffffffff)
+tree_digest.lsrk	108	3	22	23	refused	6	let size=22+(names[i]&0xffffffff)
+tree_digest.lsrk	108	3	0xffffffff	0xfffffffe	refused	7	let size=22+(names[i]&0xffffffff)
+tree_digest.lsrk	108	3	22	21	refused	5	let size=22+(names[i]&0xffffffff)
+tree_digest.lsrk	108	3	0xffffffff	0x100000000	refused	7	let size=22+(names[i]&0xffffffff)
+tree_digest.lsrk	109	1	size>absent	true	refused	4	if size>absent: absent=size
+tree_digest.lsrk	109	1	>	>=	SURVIVED	12	if size>absent: absent=size
+tree_digest.lsrk	109	1	size>absent	false	refused	7	if size>absent: absent=size
+tree_digest.lsrk	111	2	&	|	refused	9	key+=prints[i]&0xffffffff
+tree_digest.lsrk	111	3	0xffffffff	0xfffffffe	refused	8	key+=prints[i]&0xffffffff
+tree_digest.lsrk	111	3	0xffffffff	0x100000000	refused	5	key+=prints[i]&0xffffffff
+tree_digest.lsrk	112	2	+	-	refused	8	let need=key+absent
+tree_digest.lsrk	113	1	need>0xffffffff	false	SURVIVED	12	if need>0xffffffff: return LO_DIGEST_TOP
+tree_digest.lsrk	113	1	>	>=	SURVIVED	10	if need>0xffffffff: return LO_DIGEST_TOP
+tree_digest.lsrk	113	1	need>0xffffffff	true	refused	5	if need>0xffffffff: return LO_DIGEST_TOP
+tree_digest.lsrk	113	3	0xffffffff	0x100000000	SURVIVED	15	if need>0xffffffff: return LO_DIGEST_TOP
+tree_digest.lsrk	113	3	0xffffffff	0xfffffffe	SURVIVED	20	if need>0xffffffff: return LO_DIGEST_TOP
+tree_digest.lsrk	114	1	>	>=	refused	3	if need>as_u64(scratch.len): return need
+tree_digest.lsrk	114	1	need>as_u64(scratch.len)	true	refused	4	if need>as_u64(scratch.len): return need
+tree_digest.lsrk	114	1	need>as_u64(scratch.len)	false	refused	7	if need>as_u64(scratch.len): return need
+tree_digest.lsrk	115	3	0	1	refused	7	var k: u32=0
+tree_digest.lsrk	116	2	>>	<<	refused	5	let start=as_u32(identity>>32)
+tree_digest.lsrk	116	3	32	31	refused	6	let start=as_u32(identity>>32)
+tree_digest.lsrk	116	3	32	33	refused	5	let start=as_u32(identity>>32)
+tree_digest.lsrk	117	1	<	<=	refused	0	for j in 0..<as_u32(identity&0xffffffff):
+tree_digest.lsrk	117	2	&	|	refused	6	for j in 0..<as_u32(identity&0xffffffff):
+tree_digest.lsrk	117	3	0xffffffff	0xfffffffe	refused	9	for j in 0..<as_u32(identity&0xffffffff):
+tree_digest.lsrk	117	3	0xffffffff	0x100000000	refused	7	for j in 0..<as_u32(identity&0xffffffff):
+tree_digest.lsrk	118	2	+	-	refused	7	scratch[k+j]=text[start+j]
+tree_digest.lsrk	118	2	+	-	refused	8	scratch[k+j]=text[start+j]
+tree_digest.lsrk	119	2	&	|	refused	4	k+=as_u32(identity&0xffffffff)
+tree_digest.lsrk	119	3	0xffffffff	0xfffffffe	refused	8	k+=as_u32(identity&0xffffffff)
+tree_digest.lsrk	119	3	0xffffffff	0x100000000	refused	6	k+=as_u32(identity&0xffffffff)
+tree_digest.lsrk	120	1	<	<=	refused	0	for i in 0..<names.len:
+tree_digest.lsrk	121	1	prints[i]==LO_DIGEST_ABSENT	true	refused	4	if prints[i]==LO_DIGEST_ABSENT:
+tree_digest.lsrk	121	1	==	!=	refused	6	if prints[i]==LO_DIGEST_ABSENT:
+tree_digest.lsrk	121	1	prints[i]==LO_DIGEST_ABSENT	false	refused	6	if prints[i]==LO_DIGEST_ABSENT:
+tree_digest.lsrk	125	3	32	31	refused	4	var sum: FixedArray[u8,32]=fixed_new()
+tree_digest.lsrk	125	3	32	33	refused	6	var sum: FixedArray[u8,32]=fixed_new()
+tree_digest.lsrk	126	1	base_sha256(s: scratch.tail(as_u32(key)).take(end-as_u32(key)), edit dst: sum.as_mut_slice())!=32	false	refused	3	if base_sha256(s: scratch.tail(as_u32(key)).take(end-as_u32(key)), edit dst: sum.as_mut_slice())!=32: return LO_DIGEST_TOP
+tree_digest.lsrk	126	1	!=	==	refused	3	if base_sha256(s: scratch.tail(as_u32(key)).take(end-as_u32(key)), edit dst: sum.as_mut_slice())!=32: return LO_DIGEST_TOP
+tree_digest.lsrk	126	1	base_sha256(s: scratch.tail(as_u32(key)).take(end-as_u32(key)), edit dst: sum.as_mut_slice())!=32	true	refused	8	if base_sha256(s: scratch.tail(as_u32(key)).take(end-as_u32(key)), edit dst: sum.as_mut_slice())!=32: return LO_DIGEST_TOP
+tree_digest.lsrk	126	2	-	+	refused	7	if base_sha256(s: scratch.tail(as_u32(key)).take(end-as_u32(key)), edit dst: sum.as_mut_slice())!=32: return LO_DIGEST_TOP
+tree_digest.lsrk	126	3	32	33	refused	7	if base_sha256(s: scratch.tail(as_u32(key)).take(end-as_u32(key)), edit dst: sum.as_mut_slice())!=32: return LO_DIGEST_TOP
+tree_digest.lsrk	126	3	32	31	refused	4	if base_sha256(s: scratch.tail(as_u32(key)).take(end-as_u32(key)), edit dst: sum.as_mut_slice())!=32: return LO_DIGEST_TOP
+tree_digest.lsrk	127	1	not lo_digest_write(sum: sum.as_slice(), edit hex: scratch, at: k)	false	refused	3	if not lo_digest_write(sum: sum.as_slice(), edit hex: scratch, at: k): return LO_DIGEST_TOP
+tree_digest.lsrk	127	1	not lo_digest_write(sum: sum.as_slice(), edit hex: scratch, at: k)	true	refused	4	if not lo_digest_write(sum: sum.as_slice(), edit hex: scratch, at: k): return LO_DIGEST_TOP
+tree_digest.lsrk	127	1	not	(removed)	refused	5	if not lo_digest_write(sum: sum.as_slice(), edit hex: scratch, at: k): return LO_DIGEST_TOP
+tree_digest.lsrk	128	3	64	63	refused	6	k+=64
+tree_digest.lsrk	128	3	64	65	refused	4	k+=64
+tree_digest.lsrk	130	2	>>	<<	refused	4	let p=as_u32(prints[i]>>32)
+tree_digest.lsrk	130	3	32	33	refused	4	let p=as_u32(prints[i]>>32)
+tree_digest.lsrk	130	3	32	31	refused	8	let p=as_u32(prints[i]>>32)
+tree_digest.lsrk	131	1	<	<=	refused	0	for j in 0..<as_u32(prints[i]&0xffffffff):
+tree_digest.lsrk	131	2	&	|	refused	5	for j in 0..<as_u32(prints[i]&0xffffffff):
+tree_digest.lsrk	131	3	0xffffffff	0x100000000	refused	4	for j in 0..<as_u32(prints[i]&0xffffffff):
+tree_digest.lsrk	131	3	0xffffffff	0xfffffffe	refused	7	for j in 0..<as_u32(prints[i]&0xffffffff):
+tree_digest.lsrk	132	2	+	-	refused	5	scratch[k+j]=text[p+j]
+tree_digest.lsrk	132	2	+	-	refused	7	scratch[k+j]=text[p+j]
+tree_digest.lsrk	133	2	&	|	refused	5	k+=as_u32(prints[i]&0xffffffff)
+tree_digest.lsrk	133	3	0xffffffff	0x100000000	refused	6	k+=as_u32(prints[i]&0xffffffff)
+tree_digest.lsrk	133	3	0xffffffff	0xfffffffe	refused	7	k+=as_u32(prints[i]&0xffffffff)
+tree_digest.lsrk	134	1	not lo_digest_hex(m: scratch.take(k), edit hex:, at: 0)	true	refused	3	if not lo_digest_hex(m: scratch.take(k), edit hex:, at: 0): return LO_DIGEST_TOP
+tree_digest.lsrk	134	1	not lo_digest_hex(m: scratch.take(k), edit hex:, at: 0)	false	refused	4	if not lo_digest_hex(m: scratch.take(k), edit hex:, at: 0): return LO_DIGEST_TOP
+tree_digest.lsrk	134	1	not	(removed)	refused	7	if not lo_digest_hex(m: scratch.take(k), edit hex:, at: 0): return LO_DIGEST_TOP
+tree_digest.lsrk	134	3	0	1	refused	5	if not lo_digest_hex(m: scratch.take(k), edit hex:, at: 0): return LO_DIGEST_TOP
+tree_digest.lsrk	140	3	6	5	refused	4	m[at]=6
+tree_digest.lsrk	140	3	6	7	refused	6	m[at]=6
+tree_digest.lsrk	141	1	<	<=	refused	0	for j in 1..<8:
+tree_digest.lsrk	141	3	8	7	refused	7	for j in 1..<8:
+tree_digest.lsrk	141	3	8	9	SURVIVED	17	for j in 1..<8:
+tree_digest.lsrk	142	2	+	-	refused	8	m[at+j]=0
+tree_digest.lsrk	142	3	0	1	refused	5	m[at+j]=0
+tree_digest.lsrk	144	1	<	<=	refused	0	for j in 0..<6:
+tree_digest.lsrk	144	3	6	7	refused	6	for j in 0..<6:
+tree_digest.lsrk	144	3	6	5	refused	6	for j in 0..<6:
+tree_digest.lsrk	145	2	+	-	refused	6	m[at+8+j]=word[j]
+tree_digest.lsrk	145	2	+	-	refused	6	m[at+8+j]=word[j]
+tree_digest.lsrk	145	3	8	7	refused	4	m[at+8+j]=word[j]
+tree_digest.lsrk	145	3	8	9	refused	5	m[at+8+j]=word[j]
+tree_digest.lsrk	146	2	&	|	refused	7	let count=name&0xffffffff
+tree_digest.lsrk	146	3	0xffffffff	0x100000000	refused	6	let count=name&0xffffffff
+tree_digest.lsrk	146	3	0xffffffff	0xfffffffe	refused	6	let count=name&0xffffffff
+tree_digest.lsrk	147	1	<	<=	refused	0	for j in 0..<8:
+tree_digest.lsrk	147	3	8	9	refused	6	for j in 0..<8:
+tree_digest.lsrk	147	3	8	7	refused	9	for j in 0..<8:
+tree_digest.lsrk	148	2	&	|	refused	5	m[at+14+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	148	2	+	-	refused	7	m[at+14+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	148	2	>>	<<	refused	7	m[at+14+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	148	2	+	-	refused	6	m[at+14+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	148	3	14	15	refused	4	m[at+14+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	148	3	14	13	refused	6	m[at+14+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	148	3	8	9	refused	8	m[at+14+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	148	3	8	7	refused	6	m[at+14+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	148	3	255	256	refused	6	m[at+14+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	148	3	255	254	refused	5	m[at+14+j]=as_u8((count>>(8*as_u64(j)))&255)
+tree_digest.lsrk	149	2	>>	<<	refused	6	let start=as_u32(name>>32)
+tree_digest.lsrk	149	3	32	31	refused	5	let start=as_u32(name>>32)
+tree_digest.lsrk	149	3	32	33	refused	4	let start=as_u32(name>>32)
+tree_digest.lsrk	150	1	<	<=	refused	0	for j in 0..<as_u32(count):
+tree_digest.lsrk	151	2	+	-	refused	5	m[at+22+j]=text[start+j]
+tree_digest.lsrk	151	2	+	-	refused	8	m[at+22+j]=text[start+j]
+tree_digest.lsrk	151	2	+	-	refused	8	m[at+22+j]=text[start+j]
+tree_digest.lsrk	151	3	22	21	refused	5	m[at+22+j]=text[start+j]
+tree_digest.lsrk	151	3	22	23	refused	5	m[at+22+j]=text[start+j]
+tree_digest.lsrk	152	2	+	-	refused	5	return at+22+as_u32(count)
+tree_digest.lsrk	152	2	+	-	refused	6	return at+22+as_u32(count)
+tree_digest.lsrk	152	3	22	23	refused	6	return at+22+as_u32(count)
+tree_digest.lsrk	152	3	22	21	refused	6	return at+22+as_u32(count)

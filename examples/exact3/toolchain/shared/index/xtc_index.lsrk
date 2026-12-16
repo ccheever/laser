@@ -1,0 +1,65 @@
+from "types.lsrk" import XtcFile
+
+pub fn xtc_file_make(name: u32, data: u32, executable: u32, digest: u32) -> XtcFile:
+	requires name>=1 and data>=1 and executable<=1
+	return XtcFile(name:,data:,executable:,digest:)
+
+pub record XtcPathIndex:
+	first: u32
+	count: u32
+	kind: u32
+
+pub fn xtc_path_index_make(first: u32, count: u32, kind: u32) -> XtcPathIndex:
+	requires kind>=1 and kind<=3
+	return XtcPathIndex(first:,count:,kind:)
+
+// Slots are one-based row IDs. Keys are concatenated with exclusive
+// ends in row order. Each nested JSON object starts a fresh index above
+// the parent's live prefix. Files reject duplicates. Stamps replace.
+pub fn xtc_index_room(row: XtcPathIndex) -> bool:
+	return row.kind!=1 or row.count<4096
+
+pub fn xtc_index_put(edit row: XtcPathIndex,edit slots: Slice[u32],keys: Slice[u8],ends: Slice[u32],id: u32) -> u32:
+	facets no_gc, fuel
+	if id==0 or id>ends.len or row.first>slots.len or row.count>slots.len-row.first: return 0xffffffff
+	if not xtc_index_room(row:): return 0xffffffff
+	var start: u32=0
+	if id>1: start=ends[id-2]
+	let stop=ends[id-1]
+	if stop<start or stop>keys.len: return 0xffffffff
+	let key=keys.tail(start).take(stop-start)
+	var at=row.first
+	let top=row.first+row.count
+	while at<top:
+		let old=slots[at]
+		if old==0 or old>ends.len: return 0xffffffff
+		var pos: u32=0
+		if old>1: pos=ends[old-2]
+		let end=ends[old-1]
+		if end<pos or end>keys.len: return 0xffffffff
+		let name=keys.tail(pos).take(end-pos)
+		var lt=name.len<key.len
+		var same=name.len==key.len
+		for i in 0..<name.len:
+			if i>=key.len: break
+			if name[i]<key[i]:
+				lt=true
+				same=false
+				break
+			if name[i]>key[i]:
+				lt=false
+				same=false
+				break
+		if same:
+			if row.kind==2: slots[at]=id
+			return old
+		if not lt: break
+		at+=1
+	if top==slots.len: return 0xffffffff
+	var j=top
+	while j>at:
+		slots[j]=slots[j-1]
+		j-=1
+	slots[at]=id
+	row.count+=1
+	return 0

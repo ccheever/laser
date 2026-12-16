@@ -8,3 +8,4 @@ surface.lsrk	64	<	<=	After an array in a validated canonical object there is sti
 surface.lsrk	131	<	<=	The error formatter always emits at least the nonempty message and location suffix on success. It can return a negative status but never a zero length.
 surface.lsrk	177	false	true	The step-zero predicate tests only whether the source is recognized. Both literal flags give zero for unrelated sources and a positive code for the two recognized sources.
 surface.lsrk	242	<	<=	Here step is nonzero and ok is false. The formatter returns -1 or a message length biased by four. The zero callback status requires a different step or ok.
+publish_seams.lsrk	136	!=	==	Only wrote_notfound in the call-local map changes. cli_map_find reads sites and graph_base, then cli_declarations_begin reads only snapshot_input. Neither the map nor that flag escapes. This holds for all declaration stages, including omission and producer errors.

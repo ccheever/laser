@@ -1,0 +1,3 @@
+// A single word stands for the plan payload. Retain the same allocation.
+pub fn cp_links_repro_clone(plan: Arc[u32]) -> Arc[u32]:
+	return plan.clone()

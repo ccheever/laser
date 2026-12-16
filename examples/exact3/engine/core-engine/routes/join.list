@@ -6,6 +6,12 @@ dialogs.lsrk
 guards.lsrk
 diagnostic.lsrk
 names.lsrk
-rows.lsrk
 visits.lsrk
 actions.lsrk
+mounts.lsrk
+cursor.lsrk
+flight_row.lsrk
+flight.lsrk
+reader_row.lsrk
+reader.lsrk
+selection.lsrk

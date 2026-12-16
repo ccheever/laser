@@ -7,6 +7,7 @@ fn main() {
         if len==0 { break }
         let symbol=std::str::from_utf8(&name[..len]).unwrap();
         if !k::apple_link_presenter(index).unwrap() { print!("#[cfg(test)] "); }
-        println!("selector!({symbol}, {index});");
+        let always = match symbol { "lists" | "list_seek" => "any()", _ => "all()" };
+        println!("selector!({symbol}, {index}, {always});");
     }
 }

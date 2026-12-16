@@ -1,0 +1,424 @@
+// The placement of a repeated child interval in a validated, acyclic
+// declaration tree (src/keyed/schedule.rs): the mount order with the
+// interval's marker, the narrowest interval holding a set of declarations,
+// and the grouping and walk of a region forest's sites.
+//
+// An optional id is packed as id+1, 0 for none. An interval is three words:
+// its parent (packed, 0 for none), its first and last order.
+
+// The narrowest interval holding sites at (parent, order), given each node's
+// (parent, order) in `tree`. `sites` and `tree` take two words an entry.
+// `work` takes one word a node. res[0..3] is the interval, res[0] 0 where
+// none holds them all or there are no sites.
+@export_abi
+pub fn core_keyed_common(sites, tree: Slice[u64], edit work: Slice[u64], edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if res.len<3 or sites.len%2!=0 or tree.len%2!=0: return CORE_OUT_OF_BOUNDS
+	let nodes=tree.len/2
+	if work.len<nodes*3: return CORE_OUT_OF_BOUNDS
+	res[0]=0
+	res[1]=0
+	res[2]=0
+	let count=sites.len/2
+	if count==0: return CORE_OK
+	// The first site's ancestors, nearest first. The kth holds its first
+	// and last order in work[k], its id and hits in work[2*nodes+k]; each
+	// node's place on the chain (k+1) is at work[nodes+id].
+	for i in 0..<nodes:
+		work[nodes+i]=0
+	var length: u32=0
+	var node=sites[0]
+	var order=sites[1]
+	while node!=0:
+		if node>as_u64(nodes): return CORE_OUT_OF_BOUNDS
+		if length>=nodes: return CORE_INVALID_PLAN
+		let id=as_u32(node)-1
+		work[nodes+id]=as_u64(length)+1
+		work[length]=(order<<32)|order
+		work[2*nodes+length]=(as_u64(id)<<32)|1
+		length+=1
+		node=tree[id*2]
+		order=tree[id*2+1]
+	for s in 1..<count:
+		node=sites[s*2]
+		order=sites[s*2+1]
+		var steps: u32=0
+		while node!=0:
+			if node>as_u64(nodes): return CORE_OUT_OF_BOUNDS
+			if steps>=nodes: return CORE_INVALID_PLAN
+			steps+=1
+			let id=as_u32(node)-1
+			let at=work[nodes+id]
+			if at!=0:
+				let k=as_u32(at)-1
+				work[2*nodes+k]=work[2*nodes+k]+1
+				var first=work[k]>>32
+				var last=work[k]&0xffffffff
+				if order<first: first=order
+				if order>last: last=order
+				work[k]=(first<<32)|last
+			node=tree[id*2]
+			order=tree[id*2+1]
+	for k in 0..<length:
+		if (work[2*nodes+k]&0xffffffff)==as_u64(count):
+			res[0]=(work[2*nodes+k]>>32)+1
+			res[1]=work[k]>>32
+			res[2]=work[k]&0xffffffff
+			return CORE_OK
+	return CORE_OK
+
+// The narrowest interval from the first site's parent: res[0..3], res[0] 0
+// where there are no sites or the first has no parent.
+@export_abi
+pub fn core_keyed_interval(sites: Slice[u64], edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if res.len<3 or sites.len%2!=0: return CORE_OUT_OF_BOUNDS
+	res[0]=0
+	res[1]=0
+	res[2]=0
+	if sites.len==0 or sites[0]==0: return CORE_OK
+	var first=sites[1]
+	var last=sites[1]
+	for s in 1..<sites.len/2:
+		let order=sites[s*2+1]
+		if order<first: first=order
+		if order>last: last=order
+	res[0]=sites[0]
+	res[1]=first
+	res[2]=last
+	return CORE_OK
+
+// Whether a site at (parent, order) lies in the interval.
+@export_abi
+pub fn core_keyed_contains(span: Slice[u64], parent, order: u64) -> bool:
+	facets no_gc
+	if span.len<3 or span[0]==0: return false
+	return parent==span[0] and order>=span[1] and order<=span[2]
+
+// Whether entry a sorts before entry b, three words an entry.
+fn core_ks_less(w: Slice[u64], a, b: u32) -> bool:
+	facets no_gc
+	if w[a*3]!=w[b*3]: return w[a*3]<w[b*3]
+	if w[a*3+1]!=w[b*3+1]: return w[a*3+1]<w[b*3+1]
+	return w[a*3+2]<w[b*3+2]
+
+fn core_ks_swap(edit w: Slice[u64], a, b: u32) -> unit:
+	facets no_gc
+	for k in 0..<3:
+		let t=w[a*3+k]
+		w[a*3+k]=w[b*3+k]
+		w[b*3+k]=t
+
+fn core_ks_sift(edit w: Slice[u64], start, n: u32) -> unit:
+	facets no_gc, fuel
+	var root=start
+	var more=true
+	while more:
+		let child=root*2+1
+		if child>=n:
+			more=false
+		else:
+			var big=child
+			if child+1<n and core_ks_less(w:, a: child, b: child+1): big=child+1
+			if core_ks_less(w:, a: root, b: big):
+				core_ks_swap(edit w:, a: root, b: big)
+				root=big
+			else:
+				more=false
+
+// Heap sort of n three-word entries.
+fn core_ks_sort(edit w: Slice[u64], n: u32) -> unit:
+	facets no_gc, fuel
+	var i=n/2
+	while i>0:
+		i-=1
+		core_ks_sift(edit w:, start: i, n:)
+	var end=n
+	while end>1:
+		end-=1
+		core_ks_swap(edit w:, a: 0, b: end)
+		core_ks_sift(edit w:, start: 0, n: end)
+
+// The first of n sorted entries whose first word is at least `key`.
+fn core_ks_find(w: Slice[u64], n: u32, key: u64) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if w[mid*3]<key:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+// Words of the work area the mount order needs for `nodes` nodes.
+@export_abi
+pub fn core_keyed_schedule_words(nodes: u32) -> u64:
+	facets no_gc
+	return (as_u64(nodes)+1)*5
+
+// The mount order of nodes (id, parent, order), three words each, past the
+// interval `span` (none where span[0] is 0): parents before children,
+// siblings by order and then id, from the nodes without a parent. A node in
+// the interval is left out, and the interval's marker sits among its
+// parent's children at its first order, before a node of the same order.
+// `order` takes the ids, res[0] their count, res[1] 1 where the marker was
+// placed and res[2] how many ids precede it.
+@export_abi
+pub fn core_keyed_schedule(nodes, span: Slice[u64], edit work: Slice[u64], edit order: Slice[u64], edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if res.len<3 or span.len<3 or nodes.len%3!=0: return CORE_OUT_OF_BOUNDS
+	let n=nodes.len/3
+	if as_u64(work.len)<core_keyed_schedule_words(nodes: n): return CORE_OUT_OF_BOUNDS
+	res[0]=0
+	res[1]=0
+	res[2]=0
+	// Entries (parent, order, id+1), the marker's id 0; a parent's run of
+	// children is taken once, so the first entry of a taken run is marked
+	// in its third word's top bit.
+	var e: u32=0
+	for i in 0..<n:
+		let id=nodes[i*3]
+		let parent=nodes[i*3+1]
+		let at=nodes[i*3+2]
+		if id>=0xffffffff or parent>0xffffffff or at>0xffffffff: return CORE_OUT_OF_BOUNDS
+		if not core_keyed_contains(span:, parent:, order: at):
+			work[e*3]=parent
+			work[e*3+1]=at
+			work[e*3+2]=id+1
+			e+=1
+	if span[0]!=0:
+		work[e*3]=span[0]
+		work[e*3+1]=span[1]
+		work[e*3+2]=0
+		e+=1
+	core_ks_sort(edit w: work, n: e)
+	// A stack of runs, two words each: the next entry and the run's end.
+	let stack=e*3
+	var depth: u32=0
+	let taken: u64=1<<63
+	var count: u32=0
+	var start=core_ks_find(w: work, n: e, key: 0)
+	var end=start
+	while end<e and work[end*3]==0:
+		end+=1
+	if start<end:
+		work[start*3+2]=work[start*3+2]|taken
+		work[stack]=as_u64(start)
+		work[stack+1]=as_u64(end)
+		depth=1
+	while depth>0:
+		let top=stack+(depth-1)*2
+		let next=as_u32(work[top])
+		if next>=as_u32(work[top+1]):
+			depth-=1
+		else:
+			work[top]=as_u64(next)+1
+			let site=work[next*3+2]&~taken
+			if site==0:
+				res[1]=1
+				res[2]=as_u64(count)
+			else:
+				if order.len<=count: return CORE_OUT_OF_BOUNDS
+				order[count]=site-1
+				count+=1
+				let from=core_ks_find(w: work, n: e, key: site)
+				if from<e and work[from*3]==site and (work[from*3+2]&taken)==0:
+					var to=from
+					while to<e and work[to*3]==site:
+						to+=1
+					work[from*3+2]=work[from*3+2]|taken
+					if stack+(depth+1)*2>work.len: return CORE_OUT_OF_BOUNDS
+					work[stack+depth*2]=as_u64(from)
+					work[stack+depth*2+1]=as_u64(to)
+					depth+=1
+	res[0]=as_u64(count)
+	return CORE_OK
+
+// Site kinds of a region forest.
+const CORE_KS_NODE: u64=0
+const CORE_KS_BRANCH: u64=1
+const CORE_KS_USE: u64=2
+const CORE_KS_SLOT: u64=3
+// Groups: a node's children, or an arm root's.
+const CORE_KG_ARM: u64=1<<32
+// The forest's refusals.
+const CORE_KS_CONTAINER: u32=1
+const CORE_KS_DEPTH: u32=2
+
+// The group of a place (arm, parent, order packed): its parent node, else
+// its arm, else none (0xffffffffffffffff).
+fn core_ks_group(arm, parent: u64) -> u64:
+	facets no_gc
+	if parent!=0: return parent-1
+	if arm!=0: return CORE_KG_ARM|(arm-1)
+	return 0xffffffffffffffff
+
+// Words of the work area grouping needs for this many places.
+@export_abi
+pub fn core_keyed_topology_words(nodes, regions, uses, slots: u32) -> u64:
+	facets no_gc
+	return (as_u64(nodes)+as_u64(regions)+as_u64(uses)+as_u64(slots))*3
+
+// Group a forest's sites, each place three words (arm, parent, order, the
+// optional ones packed), under the interval `span`. `skip` holds a word a
+// region, nonzero to leave it out. `topology` takes three words a site,
+// sorted: the group (a node id, or CORE_KG_ARM with an arm id), the order
+// and the site (kind<<32|index), sites of one group by order and then
+// regions, uses, slots and nodes in turn. res[0] is the site count.
+// Returns CORE_OK, CORE_KS_CONTAINER where a region, use or slot has no
+// container or a parent in another arm, or CORE_OUT_OF_BOUNDS.
+@export_abi
+pub fn core_keyed_topology(span, nodes, regions, uses, slots, skip: Slice[u64], edit topology: Slice[u64], edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if res.len<1 or span.len<3 or span[0]==0: return CORE_OUT_OF_BOUNDS
+	if nodes.len%3!=0 or regions.len%3!=0 or uses.len%3!=0 or slots.len%3!=0: return CORE_OUT_OF_BOUNDS
+	let n=nodes.len/3
+	let r=regions.len/3
+	let u=uses.len/3
+	let s=slots.len/3
+	if as_u64(topology.len)<core_keyed_topology_words(nodes: n, regions: r, uses: u, slots: s): return CORE_OUT_OF_BOUNDS
+	res[0]=0
+	var e: u32=0
+	// The parts in insertion order; the sort keeps it within an order.
+	for part in 0..<4:
+		var count=r
+		if part==1: count=u
+		if part==2: count=s
+		if part==3: count=n
+		for index in 0..<count:
+			var arm: u64=0
+			var parent: u64=0
+			var at: u64=0
+			var keep=true
+			if part==0:
+				arm=regions[index*3]
+				parent=regions[index*3+1]
+				at=regions[index*3+2]
+				keep=index>=skip.len or skip[index]==0
+			if part==1:
+				arm=uses[index*3]
+				parent=uses[index*3+1]
+				at=uses[index*3+2]
+				keep=arm!=0 or parent!=span[0] or core_keyed_contains(span:, parent:, order: at)
+			if part==2:
+				arm=slots[index*3]
+				parent=slots[index*3+1]
+				at=slots[index*3+2]
+			if part==3:
+				arm=nodes[index*3]
+				parent=nodes[index*3+1]
+				at=nodes[index*3+2]
+				keep=arm!=0 or parent!=span[0] or core_keyed_contains(span:, parent:, order: at)
+			if keep:
+				if part!=3 and parent!=0:
+					if parent>as_u64(n): return CORE_OUT_OF_BOUNDS
+					if nodes[(as_u32(parent)-1)*3]!=arm: return CORE_KS_CONTAINER
+				let group=core_ks_group(arm:, parent:)
+				if group==0xffffffffffffffff:
+					if part!=3: return CORE_KS_CONTAINER
+				else:
+					var kind=CORE_KS_BRANCH
+					if part==1: kind=CORE_KS_USE
+					if part==2: kind=CORE_KS_SLOT
+					if part==3: kind=CORE_KS_NODE
+					topology[e*3]=group
+					// The order and the insertion count break ties as Rust's
+					// stable sort does.
+					topology[e*3+1]=(at<<32)|as_u64(e)
+					topology[e*3+2]=(kind<<32)|as_u64(index)
+					e+=1
+	core_ks_sort(edit w: topology, n: e)
+	for k in 0..<e:
+		topology[k*3+1]=topology[k*3+1]>>32
+	res[0]=as_u64(e)
+	return CORE_OK
+
+// Words of the work area the walk needs: the stack's first room and a bit
+// for each arm a use names.
+@export_abi
+pub fn core_keyed_walk_words(sites, arms: u32) -> u64:
+	facets no_gc
+	return as_u64(sites)*2+2+(as_u64(arms)+63)/64
+
+// Walk the forest from the interval's parent (`root`): each node's children,
+// each branch's arms (`branches` gives a region's first arm and count),
+// each use's definition and slot arms (`use_arms`, packed, each arm taken
+// once over the walk). `found` takes the nodes in the order met, res[0]
+// their count. CORE_KS_DEPTH past 128 levels; CORE_ALLOCATION_REFUSED
+// where the stack or `found` needs more room than given, for the host to
+// grow and walk again.
+@export_abi
+pub fn core_keyed_walk(topology: Slice[u64], sites: u32, root: u64, branches, use_arms: Slice[u64], arms: u32, edit work: Slice[u64], edit found: Slice[u64], edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if res.len<1 or as_u64(topology.len)<as_u64(sites)*3: return CORE_OUT_OF_BOUNDS
+	if branches.len%2!=0 or use_arms.len%2!=0: return CORE_OUT_OF_BOUNDS
+	res[0]=0
+	let marks=(arms+63)/64
+	if work.len<marks+2: return CORE_ALLOCATION_REFUSED
+	for k in 0..<marks:
+		work[k]=0
+	let room=(work.len-marks)/2
+	let stack=marks
+	var depth: u32=0
+	var count: u32=0
+	work[stack]=root
+	work[stack+1]=0
+	depth=1
+	while depth>0:
+		depth-=1
+		let group=work[stack+depth*2]
+		let level=work[stack+depth*2+1]
+		if level>128: return CORE_KS_DEPTH
+		var k=core_ks_find(w: topology, n: sites, key: group)
+		while k<sites and topology[k*3]==group:
+			let site=topology[k*3+2]
+			let kind=site>>32
+			let index=site&0xffffffff
+			if kind==CORE_KS_NODE:
+				if count>=found.len or depth>=room: return CORE_ALLOCATION_REFUSED
+				found[count]=index
+				count+=1
+				work[stack+depth*2]=index
+				work[stack+depth*2+1]=level+1
+				depth+=1
+			if kind==CORE_KS_BRANCH:
+				if index*2+1>=as_u64(branches.len): return CORE_OUT_OF_BOUNDS
+				let from=branches[as_u32(index)*2]
+				let len=as_u32(branches[as_u32(index)*2+1])
+				for a in 0..<len:
+					if depth>=room: return CORE_ALLOCATION_REFUSED
+					work[stack+depth*2]=CORE_KG_ARM|(from+as_u64(a))
+					work[stack+depth*2+1]=level+1
+					depth+=1
+			if kind==CORE_KS_USE:
+				if index*2+1>=as_u64(use_arms.len): return CORE_OUT_OF_BOUNDS
+				for side in 0..<2:
+					let arm=use_arms[as_u32(index)*2+side]
+					if arm!=0:
+						if arm>as_u64(arms): return CORE_OUT_OF_BOUNDS
+						let bit=as_u32(arm)-1
+						if ((work[bit/64]>>as_u64(bit%64))&1)==0:
+							work[bit/64]=work[bit/64]|(1<<as_u64(bit%64))
+							if depth>=room: return CORE_ALLOCATION_REFUSED
+							work[stack+depth*2]=CORE_KG_ARM|(arm-1)
+							work[stack+depth*2+1]=level+1
+							depth+=1
+			k+=1
+	res[0]=as_u64(count)
+	return CORE_OK
+
+// A group's sites in a sorted topology of `sites` sites: res[0] the first,
+// res[1] one past the last.
+@export_abi
+pub fn core_keyed_children(topology: Slice[u64], sites: u32, group: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if res.len<2 or as_u64(topology.len)<as_u64(sites)*3: return CORE_OUT_OF_BOUNDS
+	let first=core_ks_find(w: topology, n: sites, key: group)
+	var end=first
+	while end<sites and topology[end*3]==group:
+		end+=1
+	res[0]=as_u64(first)
+	res[1]=as_u64(end)
+	return CORE_OK

@@ -1,0 +1,71 @@
+// Only a chain with one load followed by exactly the expected wrappers
+// can be edited through. A constructor can span several derive bodies.
+@export_abi
+pub fn cli_resolved_node_argument_alias_in(p: Slice[u32], bytes: Slice[u8], call, offset, length, arm: u32, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if cli_use_views_new(p)==0: return -2
+	var constructors: FixedArray[u32,321]=fixed_new()
+	var depth: u32=0
+	var current=arm
+	var start=offset
+	var size=length
+	var args: FixedArray[u64,4]=fixed_new()
+	var chain: Arena[u32]=arena_new(0)
+	for hop in 0..<321:
+		if start>bytes.len or size>bytes.len-start: return 0
+		let code=bytes.tail(start).take(size)
+		if size<2 or code[size-1]!=40: return 0
+		var pos=ce_instruction(s: code, pc: 0, edit args: args.as_mut_slice())
+		if pos>=size: return 0
+		let op=as_u32(args[0])
+		let arg=as_u32(args[1])
+		var matched: u32=0
+		var wrappers: FixedArray[u32,321]=fixed_new()
+		while pos<size-1:
+			pos=ce_instruction(s: code, pc: pos, edit args: args.as_mut_slice())
+			if pos>=size or matched==depth: return 0
+			wrappers[matched]=as_u32(args[0])
+			if args[0]==14 and args[1]!=1: return 0
+			matched+=1
+		depth-=matched
+		for j in 0..<matched:
+			if constructors[depth+j]!=wrappers[j]: return 0
+		if op==7:
+			let result=cli_resolved_node_argument(p:, bytes:, call:, derive: arg, edit dst:)
+			if result!=0:
+				if depth!=0: return 0
+				return result
+			let d=cli_use_row(p:, k: 7, id: arg)
+			if d==CLI_USE_NONE: return 0
+			current=p[d+1]
+			start=p[d+2]
+			size=p[d+3]
+			continue
+		if op!=10 and op!=11: return 0
+		let levels=arg+1
+		for i in 0..<levels:
+			let r=cli_use_row(p:, k: 2, id: cli_use_region(p:, arm: current))
+			if r==CLI_USE_NONE: return 0
+			while chain.len>0: chain.pop()
+			let n=cli_use_chain(p:, parent: p[r], arm: p[r+1], edit chain:)
+			if n<0: return n
+			current=CLI_USE_NONE
+			if n>0: current=chain.at(0)
+			if i==arg:
+				if op==10 and p[r+2]==2: constructors[depth]=14
+				else if op==11 and p[r+2]==1: constructors[depth]=5
+				else: return 0
+				depth+=1
+				start=p[r+3]
+				size=p[r+4]
+	return 0
+
+@export_abi
+pub fn cli_resolved_node_argument_alias(p: Slice[u32], bytes: Slice[u8], view: Slice[u32], offset, length: u32, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	let count=cli_resolved_node_arms(view)
+	if count==CLI_USE_NONE: return -2
+	var arm=CLI_USE_NONE
+	for i in 0..<count:
+		if view[4+2*i]!=CLI_USE_NONE: arm=view[3+2*i]
+	return cli_resolved_node_argument_alias_in(p:, bytes:, call: view[1], offset:, length:, arm:, edit dst:)

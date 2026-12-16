@@ -1,0 +1,18 @@
+// The immutable grant table is a length-prefixed UTF-8 packet. A match
+// selects the OAuth reader (1) or the ordinary typed store (2).
+@export_abi
+pub fn ad_reader(grants, name, oauth: Slice[u8]) -> u32:
+	facets fuel
+	var pos: u32=0
+	while pos<grants.len:
+		if grants.len-pos<4: return 0
+		var width: u32=0
+		for i in 0..<4:
+			width=width|(as_u32(grants[pos+i])<<(8*i))
+		pos+=4
+		if width>grants.len-pos: return 0
+		if width==name.len and grants.eq_at(pos, name):
+			if base_compare(a: name, b: oauth)==0: return 1
+			return 2
+		pos+=width
+	return 0

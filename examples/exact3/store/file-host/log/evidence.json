@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "commands": [
@@ -20,24 +20,30 @@
       "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libfh_k.rlib -Ldependency=$CARGO_TARGET_DIR/fh compare.rs -o $CARGO_TARGET_DIR/fh/compare",
       "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/compare",
       "$CARGO_TARGET_DIR/fh/compare fh_log_field (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare spoil_fh_log_field (expect wrong answer)",
       "$CARGO_TARGET_DIR/fh/compare fh_log_resume (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare spoil_fh_log_resume (expect wrong answer)",
       "$CARGO_TARGET_DIR/fh/compare fh_log_end (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare spoil_fh_log_end (expect wrong answer)",
       "$CARGO_TARGET_DIR/fh/compare fh_log_allocated (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare spoil_fh_log_allocated (expect wrong answer)",
       "$CARGO_TARGET_DIR/fh/compare fh_log_keep (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare spoil_fh_log_keep (expect wrong answer)",
       "$CARGO_TARGET_DIR/fh/compare fh_log_close (expect missing call)",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/vectors.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_epoch.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_first.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_floor.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_physical.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_allocated.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_repair.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_failure.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_publish.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_finish.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_cover.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_barrier.lsrk --json",
-      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json"
+      "$CARGO_TARGET_DIR/fh/compare spoil_fh_log_close (expect wrong answer)",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/vectors.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_epoch.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_first.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_floor.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_physical.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_allocated.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_repair.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_failure.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_publish.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_finish.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_cover.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_barrier.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json --native-timeout-ms 3600000"
     ],
     "generated": {
       "fh_log_field": 1000000,
@@ -52,12 +58,33 @@
       "fh_log_keep",
       "fh_log_close"
     ],
+    "answer_rejected": [
+      "fh_log_field",
+      "fh_log_resume",
+      "fh_log_end",
+      "fh_log_allocated",
+      "fh_log_keep",
+      "fh_log_close"
+    ],
     "tests": 34,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
+    "mutation_inputs": {
+      "source_sha256": "02f13802252fa019d6da3b35abfa5d21aa44ac8d3b1679d7762b54a51b431db3",
+      "files_sha256": "73d1fffa96195f6bb225327cd8f7747eb299087820a63b4a0469f40733074ee6",
+      "files": 172,
+      "tests": {
+        "log/oracle/mutations.tsv": "b8d71f790efc35f089e1375c5aeca25be8e7bcfc66b5f8d32e3e88b883c30a90"
+      },
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+      "host": "macOS-27.0.1-arm64-arm-64bit",
+      "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+    },
+    "mutation_reused": false,
     "rejected": {
       "epoch": 6,
       "first": 6,
@@ -71,6 +98,7 @@
       "cover": 4,
       "barrier": 2
     },
+    "mutation_sha256": "813ee56f1a7a90f8662c60c00e59da343be836549d3f941e951612e40dafbb42",
     "observed_vectors": 50
   },
   "rung3": {

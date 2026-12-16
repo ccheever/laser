@@ -1,0 +1,58 @@
+{
+  "workload": "10000 clone and resolve local timeline P",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "samples": [
+    {
+      "adapted": {
+        "ns": 97742556,
+        "peak_rss_bytes": 3932160
+      },
+      "probe": {
+        "ns": 31175135,
+        "peak_rss_bytes": 3932160
+      }
+    },
+    {
+      "probe": {
+        "ns": 23451609,
+        "peak_rss_bytes": 3932160
+      },
+      "adapted": {
+        "ns": 53159923,
+        "peak_rss_bytes": 3932160
+      }
+    },
+    {
+      "adapted": {
+        "ns": 57273138,
+        "peak_rss_bytes": 3932160
+      },
+      "probe": {
+        "ns": 15672420,
+        "peak_rss_bytes": 3932160
+      }
+    },
+    {
+      "probe": {
+        "ns": 14098577,
+        "peak_rss_bytes": 3932160
+      },
+      "adapted": {
+        "ns": 50650565,
+        "peak_rss_bytes": 3932160
+      }
+    },
+    {
+      "adapted": {
+        "ns": 56972266,
+        "peak_rss_bytes": 3932160
+      },
+      "probe": {
+        "ns": 13698036,
+        "peak_rss_bytes": 3932160
+      }
+    }
+  ]
+}

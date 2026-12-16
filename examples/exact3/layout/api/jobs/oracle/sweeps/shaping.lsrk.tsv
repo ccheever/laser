@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shaping.lsrk	32	1	run_index==0xffffffff	false	refused	5	if run_index==0xffffffff: return LaJobIssued(ok: false, ticket:)
+shaping.lsrk	63	1	data[p+8]!=0	false	refused	5	if data[p+8]!=0:
+shaping.lsrk	69	1	==	!=	refused	4	return a.session==b.session and a.generation==b.generation and a.job_id==b.job_id and a.node.index==b.node.index and a.node.generation==b.node.generation and a.epoch==b.epoch and a.run_index==b.run_index
+shaping.lsrk	75	1	data.len<12	false	refused	4	if data.len<12: return 0
+shaping.lsrk	96	1	used>=cap	false	refused	6	if used>=cap: return 0
+shaping.lsrk	115	1	and	or	refused	4	if live and job.received==0xffffffffffffffff: return la_job_none()
+shaping.lsrk	115	1	live and job.received==0xffffffffffffffff	true	refused	6	if live and job.received==0xffffffffffffffff: return la_job_none()
+shaping.lsrk	122	1	>	>=	refused	5	if start>end: return 0
+shaping.lsrk	138	1	same_source	true	refused	4	if same_source: return 1
+shaping.lsrk	138	1	same_source	false	refused	6	if same_source: return 1
+shaping.lsrk	149	1	<	<=	refused	0	for i in 0..<n:
+shaping.lsrk	156	1	rows[p+i]!=key[i]	false	refused	5	if rows[p+i]!=key[i]: return false
+shaping.lsrk	163	1	la_job_key_matches(rows:, p: 2+i*12, key:)	true	refused	6	if la_job_key_matches(rows:, p: 2+i*12, key:):
+shaping.lsrk	175	1	n==LA_JOB_METRICS	true	refused	5	if n==LA_JOB_METRICS:
+shaping.lsrk	191	1	not la_shape_request_accepts_glyph(req:, store:, glyph:, previous: prev)	true	refused	5	if not la_shape_request_accepts_glyph(req:, store:, glyph:, previous: prev): return false
+shaping.lsrk	230	1	==	!=	refused	5	if action==0 or action==LA_POST_HIT or action==LA_POST_INVALID or action==LA_POST_ISSUE:
+shaping.lsrk	235	1	action==LA_POST_READ	true	refused	5	if action==LA_POST_READ:
+shaping.lsrk	240	1	state[1]==0xffffffffffffffff	true	refused	5	if state[1]==0xffffffffffffffff: return LA_POST_COUNT
+shaping.lsrk	243	1	same	true	refused	4	if same: return LA_POST_REUSE
+shaping.lsrk	243	1	same	false	refused	6	if same: return LA_POST_REUSE
+shaping.lsrk	245	1	action==LA_POST_REUSE	false	refused	4	if action==LA_POST_REUSE: return LA_POST_STANDING
+shaping.lsrk	246	1	action==LA_POST_STANDING	false	refused	4	if action==LA_POST_STANDING:
+shaping.lsrk	251	1	==	!=	refused	5	if action==LA_POST_COMPARE:
+shaping.lsrk	252	1	reply>1	false	refused	5	if reply>1:
+shaping.lsrk	256	1	decision==1	false	refused	5	if decision==1: return LA_POST_LOOKUP
+shaping.lsrk	260	1	==	!=	refused	4	if decision==3: return LA_POST_SHARE
+shaping.lsrk	262	1	action==LA_POST_SHARE	true	refused	4	if action==LA_POST_SHARE: return LA_POST_LOOKUP
+shaping.lsrk	262	1	==	!=	refused	7	if action==LA_POST_SHARE: return LA_POST_LOOKUP
+shaping.lsrk	277	1	la_job_compare_text(text:, cached:, start: 0)==1	false	refused	6	if la_job_compare_text(text:, cached:, start: 0)==1: return 2
+shaping.lsrk	281	1	and	or	refused	4	if live and received[0]==0xffffffffffffffff: return 3
+shaping.lsrk	283	1	not success	true	refused	4	if not success: return 0
+shaping.lsrk	288	1	not live	true	refused	6	if not live: return 0
+shaping.lsrk	305	1	<	<=	refused	0	for i in 0..<n:
+shaping.lsrk	317	1	posting	true	refused	6	if posting:
+shaping.lsrk	317	1	posting	false	refused	7	if posting:
+shaping.lsrk	322	1	after<8	true	refused	6	if after<8: return after+1
+shaping.lsrk	329	1	phase==0	true	refused	5	if phase==0:
+shaping.lsrk	333	1	not held	false	refused	6	if not held: return 4
+shaping.lsrk	351	1	count==0	true	refused	6	if count==0: return true
+shaping.lsrk	359	1	true	false	refused	4	return true

@@ -1,0 +1,71 @@
+// Sibling tool lookup. The state carries the outstanding request,
+// forwarded argument mode, selected candidate and signed exit bits.
+// Replies 1 and 2 mean present and absent for path requests. A child
+// returns 1 and its status, 2 for a signal or 3 for a launch error.
+@export_abi
+pub fn xcli_launch_step(tui: bool,n: u32,first: Slice[u8],request,reply,status: u32,edit s: Slice[u32]) -> u32:
+	if s.len<4 or request!=s[0] or request>6: return 0
+	if request==0:
+		if reply!=0: return 0
+		s[1]=0
+		if not tui:
+			s[1]=1
+			if n==0: s[1]=2
+		s[2]=0
+		s[3]=2
+		if not tui and (n>1 or (n==1 and first.len!=0 and first[0]==45)):
+			s[0]=7
+		else: s[0]=1
+		return s[0]
+	if reply==0 or reply>3: return 0
+	if request==6:
+		s[0]=9
+		s[3]=status
+		if reply==2: s[3]=1
+		if reply==3:
+			s[0]=8
+			s[3]=2
+		return s[0]
+	if reply==3: return 0
+	if reply==1:
+		s[2]=request
+		s[0]=6
+	else if request==1: s[0]=2
+	else if request==2: s[0]=3
+	else if request==3: s[0]=4
+	else if request==4 and tui: s[0]=5
+	else:
+		s[2]=0
+		s[0]=6
+	return s[0]
+
+@export_abi
+pub fn xcli_delegate_text(tui: bool,part: u32,path,error: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	if part==0:
+		if tui: xcli_p_b(edit d: dst,edit p:,s: b"exact-tui-build")
+		else: xcli_p_b(edit d: dst,edit p:,s: b"exact-agent-mcp")
+	else if part==1:
+		if tui: xcli_p_b(edit d: dst,edit p:,s: b"EXACT_TUI_BUILD")
+		else: xcli_p_b(edit d: dst,edit p:,s: b"EXACT_AGENT_MCP")
+	else if part==3: xcli_p_b(edit d: dst,edit p:,s: b"target/release")
+	else if part==4: xcli_p_b(edit d: dst,edit p:,s: b"target/debug")
+	else if part==5: xcli_p_b(edit d: dst,edit p:,s: b"host/tui-stub/target/release")
+	else if part==7:
+		xcli_p_b(edit d: dst,edit p:,s: b"exact dev-preflight: expected \x60exact dev-preflight [workspace_root]\x60\n")
+	else if part==8:
+		if tui: xcli_p_b(edit d: dst,edit p:,s: b"exact tui: could not launch \x60")
+		else: xcli_p_b(edit d: dst,edit p:,s: b"exact dev-preflight: could not launch \x60")
+		if p>dst.len: return 4294967295
+		let bytes=xcli_ce_lossy(s: path,edit tmp: dst.tail_mut(p))
+		if bytes<0: return 4294967295
+		p+=as_u32(bytes)
+		xcli_p_b(edit d: dst,edit p:,s: b"\x60 (")
+		xcli_p_b(edit d: dst,edit p:,s: error)
+		if tui: xcli_p_b(edit d: dst,edit p:,s: b"); build it with \x60./host/tui-stub/build-stubs.sh\x60 or set \x60EXACT_TUI_BUILD\x60\n")
+		else: xcli_p_b(edit d: dst,edit p:,s: b"); build it with \x60cargo build -p exact-agent-mcp\x60 or set \x60EXACT_AGENT_MCP\x60\n")
+	else if part==10:
+		xcli_p_b(edit d: dst,edit p:,s: b"dev-preflight")
+	else if part==11: xcli_p_b(edit d: dst,edit p:,s: b".")
+	return p

@@ -1,0 +1,43 @@
+// The return word selects a type borrowed from the prepared argument,
+// a fixed slot, a constructor base, or a list element. Bit 4 requests
+// the item and index bindings before entering a callback body.
+@export_abi
+pub fn ct_holes_call(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let expr=p[0]!=0
+	let index=p[5]
+	let count=p[6]
+	let parent=p[8]
+	let other=p[9]
+	var arg: u32=0
+	if p[10]!=12: arg=10
+	if expr and p[1]!=0:
+		if p[3]!=0 and p[4]==0: return ct_ag_msg(code: 11,fmt: b"$a base",a:,b:,c:,d:,edit dst:)
+		if p[11]!=0: arg=10
+		return ct_ag_msg(code: arg,fmt: b"$a.$b",a:,b:,c:,d:,edit dst:)
+	if expr and p[2]!=0: return ct_ag_msg(code: arg,fmt: b"fn $a arg",a:,b:,c:,d:,edit dst:)
+	if expr and count>=2 and ct_ho_in(key: a,options: b"map|filter|find|some|every|sortBy|"):
+		if index==0: return ct_ag_msg(code: 5,fmt: b"$a list",a:,b:,c:,d:,edit dst:)
+		if index==1:
+			var cb: u32=0
+			if p[7]!=0:
+				cb=18
+				if ct_ag_eq(a:,b: b"sortBy"): cb=20
+				if ct_ag_eq(a:,b: b"map"):
+					cb=16
+					if parent==8 or parent==9: cb=25
+			return ct_ag_msg(code: cb,fmt: b"$a callback",a:,b:,c:,d:,edit dst:)
+		arg=3
+	else if expr and ct_ho_in(key: a,options: b"min|max|floor|ceil|round|toFixed|"): arg=1
+	else if expr and ct_ho_in(key: a,options: b"trim|toLowerCase|toUpperCase|parseNumber|startsWith|endsWith|split|replaceAll|"): arg=3
+	else if expr and count==2 and ct_ag_eq(a:,b: b"at"):
+		if index==0: return ct_ag_msg(code: 5,fmt: b"at list",a:,b:,c:,d:,edit dst:)
+		return ct_ag_msg(code: 1,fmt: b"at index",a:,b:,c:,d:,edit dst:)
+	else if expr and count==2 and ct_ag_eq(a:,b: b"includes"):
+		var want: u32=0
+		if index==0:
+			if p[12]!=0 and other!=12: want=12
+			return ct_ag_msg(code: want,fmt: b"includes receiver",a:,b:,c:,d:,edit dst:)
+		if other==8 or other==9: want=13
+		if other==4: want=3
+		return ct_ag_msg(code: want,fmt: b"includes value",a:,b:,c:,d:,edit dst:)
+	return ct_ag_msg(code: arg,fmt: b"$a arg",a:,b:,c:,d:,edit dst:)

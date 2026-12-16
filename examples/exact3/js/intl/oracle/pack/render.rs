@@ -254,12 +254,20 @@ fn calendars() {
             (d, "ym0d"),
             (m, "3"),
             (m, "5"),
+            // Numeric months load the root's numeric month names.
+            (m, "1"),
             (y, "3"),
             (y, "4"),
             (y, "5"),
             (CalendarJapaneseModernV1::INFO, ""),
+            // Unresolved Hijri loads the region's preference, as ICU does.
+            (icu_calendar::provider::CalendarPreferredV1::INFO, ""),
         ] {
-            let lang = if info.is_singleton || info == DecimalDigitsV1::INFO {
+            let lang = if info.is_singleton
+                || info == DecimalDigitsV1::INFO
+                || info == icu_calendar::provider::CalendarPreferredV1::INFO
+                || attr == "1"
+            {
                 "und"
             } else {
                 language
@@ -845,6 +853,8 @@ fn main() {
         (DatetimeNamesWeekdayV1::INFO, "5"),
         (DatetimeNamesMonthGregorianV1::INFO, "5"),
         (DatetimeNamesMonthGregorianV1::INFO, "3"),
+        // A numeric month loads the root's numeric month names.
+        (DatetimeNamesMonthGregorianV1::INFO, "1"),
         (DatetimeNamesYearGregorianV1::INFO, "3"),
         (DatetimeNamesDayperiodV1::INFO, "3"),
         (DatetimePatternsTimeV1::INFO, "j"),
@@ -855,9 +865,15 @@ fn main() {
         (TimezoneNamesSpecificShortV1::INFO, ""),
         (TimezoneIdentifiersIanaCoreV1::INFO, ""),
         (TimezonePeriodsV1::INFO, ""),
+        // An unset calendar loads the region's preference, as ICU does.
+        (icu_calendar::provider::CalendarPreferredV1::INFO, ""),
     ] {
+        let preferred = m == icu_calendar::provider::CalendarPreferredV1::INFO
+            || (m == DatetimeNamesMonthGregorianV1::INFO && attr == "1");
         let loc = if m.is_singleton {
             DataLocale::default()
+        } else if preferred {
+            "und".parse().unwrap()
         } else {
             "en".parse().unwrap()
         };
@@ -867,7 +883,7 @@ fn main() {
             &loc,
         );
         let r = DynamicDataProvider::<BufferMarker>::load_data(cat.provider(), m, req).unwrap();
-        let tag = if m == DecimalDigitsV1::INFO {
+        let tag = if m == DecimalDigitsV1::INFO || preferred {
             "und"
         } else {
             "en"
@@ -1062,4 +1078,331 @@ fn main() {
         );
     }
     println!("\treturn true");
+    mutated(&blob);
+}
+
+// The blob wire form, enough to replace one entry's payload. The 1M
+// provider mutation (oracle/providers.rs) found these damaged payloads
+// answering differently in K; each replays here as a fixed vector.
+struct Wire {
+    payloads: Vec<Vec<u8>>,
+    markers: Vec<([u8; 4], Option<u64>, bool, Vec<(Vec<u8>, Vec<u8>, usize)>)>,
+}
+fn wire_var(b: &[u8], at: &mut usize) -> u64 {
+    let (mut v, mut shift) = (0u64, 0);
+    loop {
+        let x = b[*at];
+        *at += 1;
+        v |= u64::from(x & 127) << shift;
+        if x < 128 {
+            return v;
+        }
+        shift += 7;
+    }
+}
+fn wire_bytes(b: &[u8], at: &mut usize) -> Vec<u8> {
+    let n = wire_var(b, at) as usize;
+    *at += n;
+    b[*at - n..*at].to_vec()
+}
+fn wire_put(b: &mut Vec<u8>, mut n: u64) {
+    while n >= 128 {
+        b.push((n as u8 & 127) | 128);
+        n >>= 7;
+    }
+    b.push(n as u8);
+}
+impl Wire {
+    fn parse(b: &[u8]) -> Wire {
+        assert_eq!(&b[..8], b"EXICU02\0");
+        let mut at = 8;
+        let payloads = (0..wire_var(b, &mut at)).map(|_| wire_bytes(b, &mut at)).collect();
+        let markers = (0..wire_var(b, &mut at))
+            .map(|_| {
+                let hash = [b[at], b[at + 1], b[at + 2], b[at + 3]];
+                at += 4;
+                at += 1;
+                let checksum = (b[at - 1] == 1).then(|| wire_var(b, &mut at));
+                at += 1;
+                let singleton = b[at - 1] == 1;
+                let entries = (0..wire_var(b, &mut at))
+                    .map(|_| (wire_bytes(b, &mut at), wire_bytes(b, &mut at), wire_var(b, &mut at) as usize))
+                    .collect();
+                (hash, checksum, singleton, entries)
+            })
+            .collect();
+        Wire { payloads, markers }
+    }
+    fn encode(&self) -> Vec<u8> {
+        let mut b = b"EXICU02\0".to_vec();
+        wire_put(&mut b, self.payloads.len() as u64);
+        for p in &self.payloads {
+            wire_put(&mut b, p.len() as u64);
+            b.extend_from_slice(p);
+        }
+        wire_put(&mut b, self.markers.len() as u64);
+        for (hash, checksum, singleton, entries) in &self.markers {
+            b.extend_from_slice(hash);
+            match checksum {
+                Some(c) => {
+                    b.push(1);
+                    wire_put(&mut b, *c);
+                }
+                None => b.push(0),
+            }
+            b.push(u8::from(*singleton));
+            wire_put(&mut b, entries.len() as u64);
+            for (l, a, i) in entries {
+                wire_put(&mut b, l.len() as u64);
+                b.extend_from_slice(l);
+                wire_put(&mut b, a.len() as u64);
+                b.extend_from_slice(a);
+                wire_put(&mut b, *i as u64);
+            }
+        }
+        b
+    }
+    fn find(&self, m: DataMarkerInfo, loc: &str, attr: &str) -> (usize, usize) {
+        let hash = m.id.hashed().to_bytes();
+        let k = self.markers.iter().position(|x| x.0 == hash).unwrap();
+        // A locale without its own entry reads the root one; a singleton
+        // has the empty locale.
+        let at = |loc: &str| {
+            self.markers[k].3.iter().position(|(l, a, _)| l == loc.as_bytes() && a == attr.as_bytes())
+        };
+        let e = at(loc).or_else(|| at("und")).or_else(|| at("")).unwrap_or_else(|| panic!("no {loc}/{attr} in {:?}", m.id));
+        (k, e)
+    }
+    fn get(&self, m: DataMarkerInfo, loc: &str, attr: &str) -> Vec<u8> {
+        let (k, e) = self.find(m, loc, attr);
+        self.payloads[self.markers[k].3[e].2].clone()
+    }
+    fn set(&mut self, m: DataMarkerInfo, loc: &str, attr: &str, payload: Vec<u8>) {
+        let (k, e) = self.find(m, loc, attr);
+        self.payloads.push(payload);
+        self.markers[k].3[e].2 = self.payloads.len() - 1;
+    }
+    // A blob of just these entries, as K reads them.
+    fn pack(&self, list: &[(DataMarkerInfo, &str, &str)]) -> Vec<u8> {
+        let mut b = BlobBuilder::new();
+        for &(m, loc, attr) in list {
+            let (k, e) = self.find(m, loc, attr);
+            let loc = String::from_utf8(self.markers[k].3[e].0.clone()).unwrap();
+            b.insert_entry(m, self.markers[k].1, &loc, attr, self.get(m, &loc, attr));
+        }
+        b.finish().unwrap()
+    }
+}
+
+// A VarZeroVec16 of strings in Postcard: length, count, offsets, bytes.
+fn vzv(names: &[&str]) -> Vec<u8> {
+    let mut body = (names.len() as u16).to_le_bytes().to_vec();
+    let mut at = 0u16;
+    for n in &names[..names.len() - 1] {
+        at += n.len() as u16;
+        body.extend_from_slice(&at.to_le_bytes());
+    }
+    for n in names {
+        body.extend_from_slice(n.as_bytes());
+    }
+    let mut b = vec![];
+    wire_put(&mut b, body.len() as u64);
+    b.extend(body);
+    b
+}
+
+fn mutated(blob: &[u8]) {
+    use icu_calendar::provider::CalendarPreferredV1;
+    use icu_datetime::provider::{names::*, semantic_skeletons::*, time_zones::*};
+    use icu_experimental::dimension::provider::currency::{
+        essentials::CurrencyEssentialsV1, fractions::CurrencyFractionsV1,
+    };
+    use icu_time::provider::{iana::TimezoneIdentifiersIanaCoreV1, TimezonePeriodsV1};
+    let base = Wire::parse(blob);
+    let open = |w: &Wire| IntlCatalogue::from_postcard(&w.encode()).unwrap();
+    let dates: &[(DataMarkerInfo, &str, &str)] = &[
+        (DecimalSymbolsV1::INFO, "en", ""),
+        (DecimalDigitsV1::INFO, "und", "latn"),
+        (DatetimePatternsDateGregorianV1::INFO, "en", "ym0d"),
+        (DatetimePatternsDateGregorianV1::INFO, "en", "ym0de"),
+        (DatetimeNamesWeekdayV1::INFO, "en", "5"),
+        (DatetimeNamesMonthGregorianV1::INFO, "en", "5"),
+        (DatetimeNamesMonthGregorianV1::INFO, "en", "3"),
+        (DatetimeNamesMonthGregorianV1::INFO, "und", "1"),
+        (DatetimeNamesYearGregorianV1::INFO, "en", "3"),
+        (DatetimeNamesDayperiodV1::INFO, "en", "3"),
+        (DatetimePatternsTimeV1::INFO, "en", "j"),
+        (DatetimePatternsTimeV1::INFO, "und", "h0"),
+        (DatetimePatternsGlueV1::INFO, "en", "mdtz"),
+        (DatetimePatternsGlueV1::INFO, "en", "mtz"),
+        (DatetimePatternsGlueV1::INFO, "en", "mdt"),
+        (DatetimePatternsGlueV1::INFO, "en", "ldt"),
+        (TimezoneNamesEssentialsV1::INFO, "en", ""),
+        (TimezoneNamesSpecificShortV1::INFO, "", ""),
+        (TimezoneIdentifiersIanaCoreV1::INFO, "", ""),
+        (TimezonePeriodsV1::INFO, "", ""),
+        (CalendarPreferredV1::INFO, "und", ""),
+    ];
+    let month = DatetimeNamesMonthGregorianV1::INFO;
+    let time = DatetimePatternsTimeV1::INFO;
+    let mut cases: Vec<(&str, Wire, &str, Option<StyleLength>, Option<StyleLength>, Option<&str>, i64)> = vec![];
+    use StyleLength::*;
+    // Numeric months read the loaded names: Linear names print a name,
+    // a non-canonical Numeric tag prints the number, and a missing name
+    // prints the month code.
+    let mut w = Wire::parse(blob);
+    w.set(month, "und", "1", base.get(month, "en", "3"));
+    cases.push(("linear", w, "en", Some(Short), None, None, -1));
+    let mut w = Wire::parse(blob);
+    assert_eq!(base.get(month, "und", "1"), [4]);
+    w.set(month, "und", "1", vec![0x84, 0x80, 0x00]);
+    cases.push(("tag", w, "en", Some(Short), None, None, -1));
+    let mut w = Wire::parse(blob);
+    let mut one = vec![0];
+    one.extend(vzv(&["Jan"]));
+    w.set(month, "und", "1", one);
+    cases.push(("code", w, "en", Some(Short), None, None, -1));
+    // A weekday or day period without a name prints ICU's fallback.
+    let mut w = Wire::parse(blob);
+    w.set(DatetimeNamesWeekdayV1::INFO, "en", "5", vzv(&["Sun"]));
+    cases.push(("weekday", w, "en", Some(Full), None, None, 0));
+    let mut w = Wire::parse(blob);
+    w.set(DatetimeNamesDayperiodV1::INFO, "en", "3", vzv(&["xm"]));
+    cases.push(("am", w, "en", None, Some(Short), None, 3600000));
+    let mut w = Wire::parse(blob);
+    w.set(DatetimeNamesDayperiodV1::INFO, "en", "3", vzv(&["xm"]));
+    cases.push(("pm", w, "en", None, Some(Short), None, 46800000));
+    // An explicit hour cycle rewrites the hour field of whatever time
+    // pattern loads, here a 12-hour pattern served for h23.
+    let mut w = Wire::parse(blob);
+    w.set(time, "und", "h0", base.get(time, "en", "j"));
+    cases.push(("cycle", w, "en-u-hc-h23", None, Some(Short), None, 46800000));
+    // A header whose six variant cells all name pattern 7 (I6) points
+    // past the three English time patterns: ICU formats the empty one.
+    let mut w = Wire::parse(blob);
+    let mut j = base.get(time, "en", "j");
+    assert!(j[0] >= 128 && j[1] >= 128 && j[2] < 128);
+    j[..3].copy_from_slice(&[0xf8, 0xff, 0x7f]);
+    w.set(time, "en", "j", j);
+    cases.push(("empty", w, "en", Some(Medium), Some(Short), None, 0));
+    // A trie value that resolves Paris to a fixed zone: the offsets
+    // disagree, so the zone and its offset become unknown.
+    let mut w = Wire::parse(blob);
+    let mut iana = base.get(TimezoneIdentifiersIanaCoreV1::INFO, "", "");
+    let at = iana.windows(6).position(|x| x == b"ris\x95_d").unwrap();
+    iana[at + 4] = 0x80;
+    w.set(TimezoneIdentifiersIanaCoreV1::INFO, "", "", iana);
+    cases.push(("fixed", w, "en", None, Some(Long), Some("Europe/Paris"), 0));
+    let db = std::fs::read("paris.bin").unwrap();
+    for (name, w, tag, d, t, z, ms) in cases {
+        let opts = DateTimeOptions {
+            date_style: d,
+            time_style: t,
+            time_zone: z.map(String::from),
+        };
+        let want = open(&w).format_datetime(tag, &opts, ms).unwrap();
+        start(&format!("dates_damaged_{name}"));
+        println!("\tlet wire: Slice[u8]={}", lit(&w.pack(dates)));
+        println!("\tlet db: Slice[u8]={}", lit(&db));
+        println!("\tvar index: FixedArray[u32, 64]=fixed_new()\n\tvar scratch: FixedArray[u8, 1024]=fixed_new()\n\tvar state: FixedArray[u64, 5128]=fixed_new()\n\tvar keys: FixedArray[u8, 512]=fixed_new()\n\tvar work: FixedArray[u8, 1024]=fixed_new()\n\tvar aux: FixedArray[u8, 1024]=fixed_new()\n\tvar extra: FixedArray[u8, 1024]=fixed_new()\n\tvar dst: FixedArray[u8, 512]=fixed_new()");
+        println!("\tif intl_decode(src: wire, edit index: index.as_mut_slice())<0: return false");
+        println!("\tif intl_datetime(src: wire, index: index.as_slice(), tag: {}, date: {}, time: {}, zoned: {}, zone: {}, db:, epoch: {ms}, validate: false, edit scratch: scratch.as_mut_slice(), edit state: state.as_mut_slice(), edit keys: keys.as_mut_slice(), edit work: work.as_mut_slice(), edit aux: aux.as_mut_slice(), edit extra: extra.as_mut_slice(), edit dst: dst.as_mut_slice())!={}: return false",lit(tag.as_bytes()),d.map_or(0,|x|x as u32+1),t.map_or(0,|x|x as u32+1),z.is_some(),lit(z.unwrap_or("").as_bytes()),want.len());
+        println!("\treturn dst.as_slice().eq_at(0, {})", lit(want.as_bytes()));
+    }
+    // Currency patterns: an alpha index past the table falls back to the
+    // standard pattern; a standard index past it is ICU's empty pattern.
+    let essentials = CurrencyEssentialsV1::INFO;
+    let fractions = base.get(CurrencyFractionsV1::INFO, "und", "");
+    let digits = base.get(DecimalDigitsV1::INFO, "und", "latn");
+    let symbols = base.get(DecimalSymbolsV1::INFO, "en", "");
+    let real = base.get(essentials, "en", "");
+    let table = {
+        let mut at = 0;
+        wire_bytes(&real, &mut at);
+        at
+    };
+    for (name, offset, value) in [("alpha", 2, 1234.5), ("standard", 0, 1234.5), ("negative", 0, -1234.5)] {
+        let mut p = real.clone();
+        // The first pair is (standard, None): the alpha index follows it.
+        assert_eq!(p[table + 1], 0);
+        p[table + offset] = 0x80;
+        let mut w = Wire::parse(blob);
+        w.set(essentials, "en", "", p.clone());
+        let opts = NumberOptions {
+            style: NumberStyle::Currency { code: "USD".into(), display: CurrencyDisplay::Code },
+            ..Default::default()
+        };
+        let want = open(&w).format_number("en", &opts, value).unwrap();
+        start(&format!("money_damaged_{name}"));
+        writer();
+        answer(format!("intl_currency(essentials: {}, fractions: {}, symbol: b\"\", code: b\"USD\", symbols: {}, digits: {}, compact: b\"\", rules: b\"\", bits: {}, minimum: 256, maximum: 256, edit rendered: work.as_mut_slice(), edit sample: aux.as_mut_slice(), edit tmp: extra.as_mut_slice(), edit dst: dst.as_mut_slice())", lit(&p), lit(&fractions), lit(&symbols), lit(&digits), f64::to_bits(value)), &want);
+    }
+    // Payloads ICU's deserializer refuses: the K checks must refuse them
+    // and still accept the real payload.
+    start("validate_damaged");
+    let currency = NumberOptions {
+        style: NumberStyle::Currency { code: "USD".into(), display: CurrencyDisplay::Symbol },
+        ..Default::default()
+    };
+    let refuse = |w: &Wire, call: &dyn Fn(&mut IntlCatalogue) -> Result<String, String>| {
+        let err = call(&mut open(w)).unwrap_err();
+        assert!(err.contains("Deserialize"), "{err}");
+    };
+    // Fractions: the default's Rounding variant is at most 3.
+    let mut p = fractions.clone();
+    let n = p.len();
+    assert_eq!(&p[n - 3..], [0, 0, 0]);
+    p[n - 3] = 4;
+    let mut w = Wire::parse(blob);
+    w.set(CurrencyFractionsV1::INFO, "und", "", p.clone());
+    refuse(&w, &|c| c.format_number("en", &currency, 1.0));
+    println!("\tif not intl_payload_ok(data: {}, slot: 9): return false", lit(&fractions));
+    println!("\tif intl_payload_ok(data: {}, slot: 9): return false", lit(&p));
+    // Essentials: the fourth index pair's Option tag is 0 or 1. In the
+    // English data it is Some, followed by its index.
+    let mut p = real.clone();
+    let n = p.len();
+    assert_eq!(p[n - 2], 1);
+    p[n - 2] = 2;
+    let mut w = Wire::parse(blob);
+    w.set(essentials, "en", "", p.clone());
+    refuse(&w, &|c| c.format_number("en", &currency, 1.0));
+    println!("\tif not intl_payload_ok(data: {}, slot: 8): return false", lit(&real));
+    println!("\tif intl_payload_ok(data: {}, slot: 8): return false", lit(&p));
+    // Essentials: a double placeholder pattern needs two distinct keys.
+    let mut p = real.clone();
+    let mut at = 0;
+    let body = wire_bytes(&real, &mut at);
+    let count = usize::from(u16::from_le_bytes([body[0], body[1]]));
+    let start_of = at - body.len() + 2 * count;
+    assert!(p[start_of] < 128 && p[start_of + 1] < 128);
+    p[start_of + 1] = (p[start_of + 1] & !1) | (p[start_of] & 1);
+    let mut w = Wire::parse(blob);
+    w.set(essentials, "en", "", p.clone());
+    refuse(&w, &|c| c.format_number("en", &currency, 1.0));
+    println!("\tif intl_payload_ok(data: {}, slot: 8): return false", lit(&p));
+    // Plural rules: a relation's operand is 0..7.
+    let rules = base.get(PluralsCardinalV1::INFO, "en", "");
+    let mut p = rules.clone();
+    let lead = p.iter().position(|&b| b & 63 <= 7 && b & 192 != 0).unwrap();
+    p[lead] |= 63;
+    let mut w = Wire::parse(blob);
+    w.set(PluralsCardinalV1::INFO, "en", "", p.clone());
+    refuse(&w, &|c| c.select_plural("en", PluralKind::Cardinal, 1.0).map(String::from));
+    println!("\tif intl_category(data: {}, digits: b\"0\")==6: return false", lit(&rules));
+    println!("\tif intl_category(data: {}, digits: b\"0\")!=6: return false", lit(&p));
+    // CalendarPreference is one byte; an empty payload fails to load.
+    let pref = CalendarPreferredV1::INFO;
+    let k = base.markers.iter().position(|x| x.0 == pref.id.hashed().to_bytes()).unwrap();
+    let (loc, attr, _) = base.markers[k].3[0].clone();
+    let loc = String::from_utf8(loc).unwrap();
+    let attr = String::from_utf8(attr).unwrap();
+    let mut w = Wire::parse(blob);
+    w.set(pref, &loc, &attr, vec![]);
+    let err = open(&w).format_datetime("en", &DateTimeOptions::default(), 0).unwrap_err();
+    assert!(err.contains("Deserialize"), "{err}");
+    println!("\tlet prefs: Slice[u8]={}", lit(&w.pack(&[(pref, &loc, &attr)])));
+    println!("\tvar index: FixedArray[u32, 8]=fixed_new()");
+    println!("\tif intl_decode(src: prefs, edit index: index.as_mut_slice())<0: return false");
+    println!("\treturn intl_calendar_id(src: prefs, index: index.as_slice(), locale: {}, calendar: b\"\")==257", lit(loc.as_bytes()));
 }

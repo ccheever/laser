@@ -1,0 +1,13 @@
+{
+  "entry": "fh_load_layout",
+  "inputs": {
+    "native::explore_tests::readers_tests::head_sync_tests::r4_tests::r4_open_classes_keep_their_write_and_barrier_counts": "28672 false 0",
+    "native::explore_tests::readers_tests::head_sync_tests::r4_tests::r4_real_head_work_is_bounded": "28672 false 0",
+    "native::explore_tests::readers_tests::head_sync_tests::r4_tests::r4_refused_restatement_leaves_the_class_for_a_retry": "28672 false 0",
+    "native::explore_tests::readers_tests::head_sync_tests::r4_tests::r4_second_process_cannot_open_during_restatement": "28672 false 0",
+    "native::explore_tests::readers_tests::head_sync_tests::r4_tests::r4_three_slot_file_is_refused_without_a_write": "24576 false 65540",
+    "native::explore_tests::readers_tests::head_sync_tests::r4_tests::r4_unequal_class_is_refused_without_a_write": "28672 false 0"
+  },
+  "native_sha256": "3b6600daae0eb501b159b5a8f0bfe6d6f846222ed4e2a64cc34293a96b6d459e",
+  "volume_sha256": "118323f57e52342a71afd7d75806f37804118f0b02a9de7c743898a1012f347a"
+}

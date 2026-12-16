@@ -1,0 +1,104 @@
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "folding.lsrk" import forma_folds_find
+from "digest.lsrk" import base_sha256
+
+// Index into one session's append-only design and result arenas. A
+// generation can include an app and several package source revisions.
+pub record FormaGeneration:
+	generation: u64
+	source: u32
+	design: u32
+	fold: u32
+	header: u32
+	probe: u32
+	themes: u32
+	params: u32
+	first: u64
+	second: u64
+	third: u64
+	fourth: u64
+
+pub fn forma_generation_find(rows: Arena[FormaGeneration],generation: u64,source: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.generation==generation and row.source==source: return i
+	return 0xffffffff
+
+// A parse-cache hit may reuse an earlier immutable design index. Never
+// overwrite a published (generation, source) pair. A later check may
+// attach its result once, without losing a parse-only cache entry.
+pub fn forma_generation_create(edit rows: Arena[FormaGeneration],generation: u64,source: u32,text: Slice[u8],designs: Arena[FormaDesign],design: u32) -> u32:
+	if design>=designs.len or forma_generation_find(rows:,generation:,source:)!=0xffffffff: return 0xffffffff
+	var digest: FixedArray[u8,32]=fixed_new()
+	let n=base_sha256(s: text,edit dst: digest.as_mut_slice())
+	let d=designs.at(design)
+	let data=digest.as_slice()
+	let row=FormaGeneration(generation:,source:,design:,fold: 0xffffffff,header: 0,probe: 0,themes: d.tokens,params: d.params,first: data.read_u64_le(0),second: data.read_u64_le(8),third: data.read_u64_le(16),fourth: data.read_u64_le(24))
+	let index=rows.len
+	if not rows.push(row): return 0xffffffff
+	return index
+
+pub fn forma_generation_current(rows: Arena[FormaGeneration],index: u32,generation: u64) -> bool:
+	return index<rows.len and rows.at(index).generation==generation
+
+pub fn forma_generation_bind(edit rows: Arena[FormaGeneration],index: u32,generation: u64,folds: Arena[FormaFolding],fold,probe: u32,results: Slice[u8]) -> bool:
+	if not forma_generation_current(rows:,index:,generation:) or fold>=folds.len: return false
+	var row=rows.at(index)
+	let f=folds.at(fold)
+	let h=f.tokens
+	if row.fold!=0xffffffff or f.design!=row.design or f.icons!=h: return false
+	if h<4 or h>results.len or results.len-h<20: return false
+	let end=results.read_u32_le(h)
+	if end<h+20 or end>results.len or results.read_u32_le(h+16)!=0: return false
+	if results.read_u32_le(h+4)!=row.design or results.read_u32_le(h+8)!=probe: return false
+	if results.read_u32_le(h+12)!=f.tuples: return false
+	row.fold=fold
+	row.header=h
+	row.probe=probe
+	rows[index]=row
+	return true
+
+// Return the cache's 32 raw bytes or the serve protocol's 64 lower-case
+// hex bytes. Digest and text come from the same publication.
+pub fn forma_generation_digest(rows: Arena[FormaGeneration],index: u32,generation: u64,hex: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not forma_generation_current(rows:,index:,generation:): return 0
+	var size: u32=32
+	if hex: size=64
+	if dst.len<size: return 0
+	let row=rows.at(index)
+	let digits=b"0123456789abcdef"
+	for i in 0..<32:
+		var word=row.first
+		if i>=24: word=row.fourth
+		else if i>=16: word=row.third
+		else if i>=8: word=row.second
+		let byte=as_u32((word>>((i&7)*8))&255)
+		if hex:
+			dst[i*2]=digits[byte>>4]
+			dst[i*2+1]=digits[byte&15]
+		else: dst[i]=as_u8(byte)
+	return size
+
+// Return the original materialized frame, in declaration order. Its
+// name is the counted string at +36. Source at +4 and original handles
+// at +8 and +12 remain distinct even for a conditional replacement.
+pub fn forma_generation_entry(rows: Arena[FormaGeneration],index: u32,generation: u64,tables: Slice[u8],param: bool,ordinal: u32) -> u32:
+	facets no_gc, fuel
+	if not forma_generation_current(rows:,index:,generation:): return 0
+	let row=rows.at(index)
+	var p=row.themes
+	if param: p=row.params
+	for j in 0..<ordinal:
+		if p==0: return 0
+		p=tables.read_u32_le(p)
+	return p
+
+// Parameters use their resolved token names, including any home
+// qualification. Return a typed tuple row in the generation's loan.
+pub fn forma_generation_value(rows: Arena[FormaGeneration],index: u32,generation: u64,results,name: Slice[u8],tuple: u32) -> u32:
+	if not forma_generation_current(rows:,index:,generation:): return 0
+	let row=rows.at(index)
+	if row.header==0: return 0
+	return forma_folds_find(data: results,h: row.header,name:,tuple:,icon: false)

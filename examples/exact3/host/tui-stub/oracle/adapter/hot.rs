@@ -16,8 +16,11 @@ impl<T> TuiRoots<T> {
     }
 
     fn add(&mut self, key: u64, resource: T) {
-        self.keys.push(key);
-        self.slots.push(Some(resource));
+        self.keys.push(0);
+        let next = ffi::tui_pin(self.role, key, &mut self.keys).unwrap() as usize;
+        assert_ne!(next, 0);
+        self.slots.push(None);
+        self.slots[next - 1] = Some(resource);
     }
 
     fn take(&mut self, key: u64) -> Vec<T> {
@@ -50,18 +53,4 @@ impl HotReloadCtx {
         assert_ne!(action, u32::MAX);
         action
     }
-}
-
-fn request(op: u16) -> (u32, u64) {
-    let code = match op {
-        OP_HOT_APPLY => 7,
-        OP_HOT_ROLLBACK => 8,
-        OP_HOT_RESET_KERNEL => 9,
-        _ => unreachable!(),
-    };
-    HOT_CTX.with(|c| {
-        let mut b = c.borrow_mut();
-        let ctx = b.as_mut().expect("HOT_CTX");
-        (ctx.step(code, 0), ctx.session[4])
-    })
 }

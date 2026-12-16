@@ -1,0 +1,205 @@
+// Edges are grouped by importer, in load order. Include members and
+// proposed edges for cycle checks, only applicable fixes for reachability.
+@export_abi
+pub fn cli_import_reaches(from_unit,to: u32,ends,edges: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if from_unit>=ends.len or to>=ends.len: return -2
+	var seen: Arena[u8]=arena_new(0)
+	var stack: Arena[u32]=arena_new(0)
+	for i in 0..<ends.len:
+		if not seen.push(0): return -1
+	if not stack.push(from_unit): return -1
+	seen[from_unit]=1
+	var cursor: u32=0
+	while cursor<stack.len:
+		let unit=stack.at(cursor)
+		if unit==to: return 1
+		cursor+=1
+		var lo: u32=0
+		if unit>0: lo=ends[unit-1]
+		let hi=ends[unit]
+		if hi<lo or hi>edges.len: return -2
+		for i in lo..<hi:
+			let next=edges[i]
+			if next>=ends.len: return -2
+			if seen.at(next)==0:
+				if not stack.push(next): return -1
+				seen[next]=1
+	return 0
+
+// Iterative postorder is the import scope publication order. Declaration
+// edges that consult only unique shapes are excluded at construction.
+@export_abi
+pub fn cli_import_scopes(ends,edges: Slice[u32],edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if order.len<ends.len: return -1
+	var colors: Arena[u8]=arena_new(0)
+	var next: Arena[u32]=arena_new(0)
+	var stack: Arena[u32]=arena_new(0)
+	var prev: u32=0
+	for i in 0..<ends.len:
+		if ends[i]<prev or ends[i]>edges.len: return -2
+		if not colors.push(0) or not next.push(prev) or not stack.push(0): return -1
+		prev=ends[i]
+	if prev!=edges.len: return -2
+	var count: u32=0
+	for root in 0..<ends.len:
+		if colors.at(root)==2: continue
+		stack[0]=root
+		colors[root]=1
+		var depth: u32=1
+		while depth>0:
+			let unit=stack.at(depth-1)
+			let i=next.at(unit)
+			if i==ends[unit]:
+				order[count]=unit
+				count+=1
+				colors[unit]=2
+				depth-=1
+				continue
+			next[unit]=i+1
+			let child=edges[i]
+			if child>=ends.len: return -2
+			if colors.at(child)==1: return -4
+			if colors.at(child)==0:
+				colors[child]=1
+				stack[depth]=child
+				depth+=1
+	return as_i64(count)
+
+// Decide one namespace collision, after command aliases have been added.
+// Re-importing the same declaration is idempotent even at a local name.
+@export_abi
+pub fn cli_scope_of(present,same,local: bool) -> u32:
+	if not present: return 0
+	if same: return 1
+	if local: return 2
+	return 3
+
+fn cli_imp_indent(text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<text.len:
+		let cp=base_scalar(s: text,at:)
+		if not base_whitespace(as_u32(cp)): break
+		at=as_u32(cp>>32)
+	return at
+
+fn cli_imp_tail(text: Slice[u8]) -> u32:
+	let at=base_find(s: text,needle: b"from \"",start: 0)
+	if at<0: return text.len
+	let end=base_find(s: text,needle: b"\"",start: as_u32(at)+6)
+	if end<0: return text.len
+	return as_u32(end)+1
+
+fn cli_imp_line(src,text: Slice[u8],edits: Slice[u32],line: u32,edit dst: Slice[u8],edit flags: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=edits.len/3
+	var buf: Arena[u8]=arena_new(0)
+	let first=buf.len
+	for j in 0..<src.len:
+		if not buf.push(src[j]): return -1
+	var left=first
+	var last=buf.len
+	var lo: u32=0
+	for e in 0..<n:
+		let hi=edits[e*3+2]
+		if edits[e*3]!=0 and edits[e*3+1]==line:
+			var indent: u32=0
+			var suffix: u32=0
+			if true:
+				let view=buf.as_slice().tail(left).take(last-left)
+				indent=cli_imp_indent(view)
+				suffix=cli_imp_tail(view)
+			let base=buf.len
+			let limit=left+indent
+			for j in left..<limit:
+				let b=buf.at(j)
+				if not buf.push(b): return -1
+			for j in lo..<hi:
+				if not buf.push(text[j]): return -1
+			let tail_at=left+suffix
+			for j in tail_at..<last:
+				let b=buf.at(j)
+				if not buf.push(b): return -1
+			left=base
+			last=buf.len
+		lo=hi
+	let value=buf.as_slice().tail(left).take(last-left)
+	let trimmed=value.tail(cli_imp_indent(value))
+	if value.len>dst.len: return -1
+	let size=cs_bytes(edit dst:,pos: 0,src: value)
+	flags[0]=0
+	if cli_imp_prefix(a: trimmed,b: b"//"): flags[0]=1
+	if cli_imp_prefix(a: trimmed,b: b"use "): flags[0]=2
+	return as_i64(size)
+
+// Edits are triples (has line, line number, exclusive text end). Keep
+// working lines separate from the final output so duplicate replacements
+// see the preceding edit, including its indentation and trailing comment.
+@export_abi
+pub fn cli_apply_uses(src,text: Slice[u8],edits: Slice[u32],edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(src)!=as_u64(src.len) or edits.len%3!=0: return -2
+	let n=edits.len/3
+	var lo: u32=0
+	for i in 0..<n:
+		let hi=edits[i*3+2]
+		if hi<lo or hi>text.len or edits[i*3]>1: return -2
+		if base_validate(text.tail(lo).take(hi-lo))!=as_u64(hi-lo): return -2
+		lo=hi
+	if lo!=text.len: return -2
+	var at: u32=0
+	if cli_imp_prefix(a: src,b: b"\xef\xbb\xbf"): at=3
+	if at>dst.len: return -1
+	for j in 0..<at: dst[j]=src[j]
+	var pos=at
+	var line: u32=0
+	var insert=pos
+	var header=true
+	var before: u32=0
+	var flags: FixedArray[u8,1]=fixed_new()
+	while at<src.len:
+		if line!=0:
+			if pos==dst.len: return -1
+			dst[pos]=10
+			pos+=1
+		line+=1
+		let start=at
+		while at<src.len and src[at]!=10: at+=1
+		var end=at
+		if at<src.len:
+			if end>start and src[end-1]==13: end-=1
+			at+=1
+		let size=cli_imp_line(src: src.tail(start).take(end-start),text:,edits:,line:,edit dst: dst.tail_mut(pos),edit flags: flags.as_mut_slice())
+		if size<0: return size
+		pos+=as_u32(size)
+		if flags[0]!=1: header=false
+		if header or flags[0]==2:
+			insert=pos
+			before=line
+	lo=0
+	for e in 0..<n:
+		let hi=edits[e*3+2]
+		if edits[e*3]==0:
+			var extra=as_u64(hi-lo)
+			if line!=0: extra+=1
+			if extra>as_u64(dst.len-pos): return -1
+			var k=pos
+			while k>insert:
+				k-=1
+				dst[k+as_u32(extra)]=dst[k]
+			if before!=0:
+				dst[insert]=10
+				insert+=1
+			insert=cs_bytes(edit dst:,pos: insert,src: text.tail(lo).take(hi-lo))
+			if before==0 and line!=0: dst[insert]=10
+			pos+=as_u32(extra)
+			before+=1
+			line+=1
+		lo=hi
+	if src.len!=0 and src[src.len-1]==10:
+		if pos==dst.len: return -1
+		dst[pos]=10
+		pos+=1
+	return as_i64(pos)

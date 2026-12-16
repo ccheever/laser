@@ -47,6 +47,19 @@ fn main() {
         shape.miter = miter;
         let _ = capture(&encode(&record));
     }
+    for depth in [7, 8, 9] {
+        let mut r = fixture(0);
+        r.nodes.truncate(1);
+        for parent in 0..depth {
+            r.nodes.push(Node { parent: Some(parent), ..r.nodes[0].clone() });
+        }
+        let _ = capture(&encode(&r));
+    }
+    for len in [65535, 65536, 65537] {
+        let mut bytes = encode(&fixture(0));
+        bytes.resize(len, 0);
+        let _ = capture(&bytes);
+    }
     let mut seed = 12345u32;
     for i in 0..64 {
         let mut b = encode(&fixture(i));

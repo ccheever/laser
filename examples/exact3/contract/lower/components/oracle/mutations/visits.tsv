@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+visits.lsrk	10	1	!=	==	refused	15	while at!=CL_NONE:
+visits.lsrk	10	1	at!=CL_NONE	false	refused	28	while at!=CL_NONE:
+visits.lsrk	11	1	cl_occ_find(rows:,generation:,scope: at,id: at)==CL_NONE	true	refused	0	if cl_occ_find(rows:,generation:,scope: at,id: at)==CL_NONE: return CL_NONE
+visits.lsrk	14	1	!=	==	refused	19	if row.node!=0: start=events[4*row.node-1]
+visits.lsrk	14	1	row.node!=0	true	refused	13	if row.node!=0: start=events[4*row.node-1]
+visits.lsrk	15	1	<	<=	refused	0	for i in start..<events[4*row.node+3]:
+visits.lsrk	16	1	binds[i]==name	true	refused	6	if binds[i]==name: return at
+visits.lsrk	16	1	binds[i]==name	false	refused	14	if binds[i]==name: return at
+visits.lsrk	26	1	events.len%4!=0	false	refused	10	if events.len%4!=0: return CL_NONE
+visits.lsrk	37	1	or	and	refused	8	if depth>path.len or end<start or end>binds.len or role>2: return CL_NONE
+visits.lsrk	37	1	>	>=	refused	12	if depth>path.len or end<start or end>binds.len or role>2: return CL_NONE
+visits.lsrk	37	1	<	<=	refused	16	if depth>path.len or end<start or end>binds.len or role>2: return CL_NONE
+visits.lsrk	39	1	path.len>depth	false	refused	16	while path.len>depth: path.pop()
+visits.lsrk	41	1	depth!=0	false	refused	12	if depth!=0: parent=path.at(depth-1)
+visits.lsrk	43	1	==	!=	refused	15	if id==CL_NONE or not path.push(id): return CL_NONE
+visits.lsrk	43	1	not	(removed)	refused	10	if id==CL_NONE or not path.push(id): return CL_NONE
+visits.lsrk	44	1	role==0	false	refused	9	if role==0: continue
+visits.lsrk	45	1	==	!=	refused	16	if name==CL_NONE: return CL_NONE
+visits.lsrk	45	1	name==CL_NONE	false	refused	11	if name==CL_NONE: return CL_NONE
+visits.lsrk	47	1	owner!=CL_NONE	true	refused	23	if owner!=CL_NONE:
+visits.lsrk	48	1	not cl_occ_resolve(edit rows:,generation:,scope: i,id:,kind: 10,target: owner,type_id: CL_NONE)	true	refused	1	if not cl_occ_resolve(edit rows:,generation:,scope: i,id:,kind: 10,target: owner,type_id: CL_NONE): return CL_NONE
+visits.lsrk	49	1	==	!=	refused	13	let hidden=role==2 or rows.at(id).ref_kind==10
+visits.lsrk	50	1	not	(removed)	refused	5	if hidden and not derives: continue
+visits.lsrk	50	1	and	or	refused	31	if hidden and not derives: continue
+visits.lsrk	51	1	>=	>	refused	46	if used>=refs.len/3: return CL_NONE
+visits.lsrk	54	1	hidden	true	refused	21	if hidden: refs[3*used+1]=CL_NONE
+visits.lsrk	54	1	hidden	false	refused	14	if hidden: refs[3*used+1]=CL_NONE
+visits.lsrk	57	1	start!=binds.len	false	refused	10	if start!=binds.len: return CL_NONE
+visits.lsrk	57	1	start!=binds.len	true	refused	12	if start!=binds.len: return CL_NONE
+visits.lsrk	67	1	==	!=	refused	14	if input.len%3!=0 or target==CL_NONE: return 5
+visits.lsrk	67	1	!=	==	refused	17	if input.len%3!=0 or target==CL_NONE: return 5
+visits.lsrk	67	1	input.len%3!=0 or target==CL_NONE	true	refused	65	if input.len%3!=0 or target==CL_NONE: return 5
+visits.lsrk	68	1	<	<=	refused	25	if sites.len<input.len: return 2
+visits.lsrk	70	1	<	<=	refused	0	for i in 0..<slots.len: slots[i]=0
+visits.lsrk	74	1	subject==CL_NONE	false	refused	16	if subject==CL_NONE: return 5
+visits.lsrk	76	1	id==CL_NONE	false	refused	12	if id==CL_NONE: return 2
+visits.lsrk	76	1	id==CL_NONE	true	refused	11	if id==CL_NONE: return 2
+visits.lsrk	76	1	==	!=	refused	16	if id==CL_NONE: return 2
+visits.lsrk	78	1	head!=id	false	SURVIVED	8	if head!=id: return 5
+visits.lsrk	78	1	head!=id	true	refused	11	if head!=id: return 5

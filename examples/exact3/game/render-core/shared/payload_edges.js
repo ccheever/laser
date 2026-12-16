@@ -1,0 +1,12 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const {exports:k} = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("tests.wasm")));
+const row=k.memory.grow(1)*65536, out=row+16;
+const bytes=new Uint8Array(k.memory.buffer,row,32);
+assert.equal(k.laser_rc_payload_vacant(row),0);
+assert.equal(k.laser_rc_payload_issue(row,1,out),0);
+const before=bytes.slice();
+assert.equal(k.laser_rc_payload_issue(row,0,out),4);
+assert.equal(k.laser_rc_payload_extent(0,0,0,out),4);
+assert.equal(k.laser_rc_payload_extent(0,4294967295,1,out),4);
+assert.deepEqual(bytes,before);

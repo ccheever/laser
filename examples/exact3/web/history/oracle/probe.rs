@@ -21,12 +21,79 @@ mod history_probe {
             input.record("stores_live",&[answer.is_some() as u8]);
         }
     }
+    fn text(raw:&mut exact_plan::Plan,s:&str)->exact_plan::StrId {
+        raw.strings.push(s);
+        exact_plan::StrId(raw.strings.len() as u32-1)
+    }
+    // Window runtimes over the routing conformance app (route guards, two
+    // identity queries) and the multi-window app, with policy and parameter
+    // rows reordered, repeated and past the routes, and route names that
+    // need inline-script escaping.
+    fn window_cases() {
+        use crate::route_window as w;
+        use exact_plan::RoutesId;
+        let conf=include_str!("../tests/route_conformance.rs");
+        let rich=conf.split_once("let rich_src = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+        let multi=include_str!("../tests/multi_window_1212.rs");
+        let with_window=multi.split_once("let with_window = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+        let origins=[Option::None,Option::Some(""),Option::Some("/"),Option::Some("///"),Option::Some("https://app.exact.test"),
+                     Option::Some("https://app.exact.test//"),Option::Some("a/b/")];
+        for src in [rich,with_window] {
+            let base=contract::compile(src).unwrap();
+            for variant in 0..7 {
+                let mut raw=base.clone();
+                let routes=raw.routes.len() as u32;
+                match variant {
+                    0=>{}
+                    1=>raw.route_guards.clear(),
+                    2=>for (i,name) in ["</script>","<!--a","zz","a\u{2028}"].iter().enumerate() {
+                        if let Option::Some(r)=raw.routes.get(i) {let id=r.name.0 as usize;raw.strings.set(id,*name);}
+                    },
+                    3=>{
+                        raw.route_windows.reverse();
+                        let first=raw.route_windows[0].clone();
+                        let mut again=first.clone();again.policy=first.policy+5;raw.route_windows.push(again);
+                        let mut far=first.clone();far.route=RoutesId(routes);raw.route_windows.push(far);
+                        let mut root=first;root.route=RoutesId(0);root.policy=3;raw.route_windows.insert(0,root);
+                    }
+                    4=>{
+                        let template=raw.route_params[0].clone();
+                        for (route,name,query,identity,default) in [(routes-1,"b",true,true,"1"),(0,"z",true,true,""),
+                            (routes-1,"a",true,true,"x</script>"),(routes,"far",true,true,""),(0,"q",true,false,""),(0,"p",false,true,"")] {
+                            let mut row=template.clone();
+                            row.route=RoutesId(route);row.is_query=query;row.identity=identity;
+                            row.name=text(&mut raw,name);row.default_value=text(&mut raw,default);
+                            raw.route_params.push(row);
+                        }
+                    }
+                    5=>raw.route_params.reverse(),
+                    _=>raw.router=Option::None,
+                }
+                let plan=Plan::new(&raw);
+                for (i,origin) in origins.iter().enumerate() {
+                    let id=[Option::None,Option::Some("com.exact.conformance")][i%2];
+                    Input::window(&plan,id,*origin).record("window_emit",w::runtime(&plan,id,*origin).as_bytes());
+                }
+            }
+        }
+        // Split widths are keyed by route name too.
+        let split=multi.split_once("let split_app = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+        let mut raw=contract::compile(split).unwrap();
+        for (i,name) in ["</script>","<!--b"].iter().enumerate() {
+            let id=raw.routes[i].name.0 as usize;
+            raw.strings.set(id,*name);
+        }
+        sample(&Plan::new(&raw));
+    }
     #[test]
     fn history_vectors() {
         route_instances::sample_instances();
         crate::web_persist::Settings::sample_shape();
         for authored in [true,false] {
-            for root in [Option::None,Option::Some(""),Option::Some("root"),Option::Some("</script>\u{2028}-->\"Λ")] {
+            // Long roots cross the 32-byte parts of the streamed writer with
+            // scalars, comment dashes and closing tags at every offset.
+            let long=[format!("{}<!--{}-->{}</ScRiPt>",&"a".repeat(29),"λ🔥".repeat(5),"-".repeat(40)),"é".repeat(41),format!("{}\u{2028}</script>{}","🔥".repeat(9),"<!-".repeat(15))];
+            for root in [Option::None,Option::Some(""),Option::Some("root"),Option::Some("</script>\u{2028}-->\"Λ")].into_iter().chain(long.iter().map(|s|Option::Some(s.as_str()))) {
                 let mut html=Vec::new();
                 crate::tab_keys::emit(&mut html,root,authored);
                 let mut input=Input::new(&[authored as u32,root.is_some() as u32]);
@@ -44,6 +111,24 @@ mod history_probe {
         }
         let test=include_str!("../tests/multi_window_1212.rs");
         let window=test.split_once("let with_window = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+        let links=test.split_once("let link_window_app = r#\"").unwrap().1.split_once("\"#;").unwrap().0;
+        for src in [links,window] {
+            let mut raw=contract::compile(src).unwrap();
+            let router=raw.router;
+            let target=raw.strings.iter().position(|s|s=="_exact_reuse");
+            if src==links {assert!(target.is_some());}
+            for value in ["_exact_auto","_exact_new","_exact_reuse","_exact_ne","_exact_newx","_blank",""]{
+                if let Option::Some(index)=target {raw.strings.set(index,value);}
+                for enabled in [false,true]{
+                    raw.router=if enabled{router}else{Option::None};
+                    let plan=Plan::new(&raw);
+                    let mut args=Input::new(&[plan.router.is_some() as u32,crate::commands::selected(&plan).open_window as u32]);
+                    args.targets(&plan);
+                    use crate::route_window as w;
+                    args.record("window_enabled",&[w::has_link_window(&plan) as u8,w::enabled(&plan) as u8]);
+                }
+            }
+        }
         let plan=contract::compile(window).unwrap();
         sample(&Plan::new(&plan));
         for value in [r#""/ok""#,r#""/a#title""#,"label","encodeURIComponent(label)",r#"label == "x" ? "allowed" : "no""#,r##"label == "x" ? "#allowed" : "no""##] {
@@ -65,6 +150,41 @@ mod history_probe {
         sample_tabs(&Plan::new(&contract::compile(&src).unwrap()));
         src.push_str(parts.next().unwrap().split_once("\"#").unwrap().0);
         sample_tabs(&Plan::new(&contract::compile(&src).unwrap()));
+        // Ancestor walks: through a list whose role is conditional up to the
+        // root, stopping at an inner list that is always a list, from a keyed
+        // non-tab, from a keyed list, and from a list inside the last arm.
+        let walks=r#"component App
+  state wide = false
+  state lastKey = ""
+  action keySeen(k: string)
+    lastKey = k
+  view
+    main
+      row role=(wide ? "tablist" : "list")
+        column
+          button role="tab" keydown=keySeen
+            text "A"
+      row role="tablist"
+        row role="tablist"
+          button role="tab" keydown=keySeen
+            text "B"
+        button role="tab"
+          text "C"
+      row role="tablist"
+        button role="button" keydown=keySeen
+          text "D"
+      column role="tablist" keydown=keySeen
+        button role="tab"
+          text "E"
+      if wide
+        row role="tablist"
+          button role="tab" keydown=keySeen
+            text "F"
+"#;
+        sample_tabs(&Plan::new(&contract::compile(walks).unwrap()));
+        for (from,to) in [("role=(wide ? \"tablist\" : \"list\")","role=\"tablist\""),("role=\"button\" keydown","role=\"tab\" keydown")] {
+            sample_tabs(&Plan::new(&contract::compile(&walks.replace(from,to)).unwrap()));
+        }
         for header in ["", "  header \"X-Test\" \"yes\"","  header \"Authorization\" \"x\"","  header \"Cookie\" \"y\""] {
             let src=format!(r#"type Note = {{ title: string }}
 source allNotes() -> Note[]:
@@ -85,6 +205,7 @@ component App:
         }
         sample_persist();
         sample_guards();
+        window_cases();
         for label in ["link_window_app","split_app","source"] {
             let part=test.split_once(&format!("let {label} = r#\"")).unwrap().1.split_once("\"#;").unwrap().0;
             let plan=contract::compile(part).unwrap();
@@ -96,8 +217,13 @@ component App:
         for path in ["tests/routes/history-commits-scalar.contract","tests/routes/history-commits-split.contract",
                      "tests/routes/cold-fragment.contract","tests/routes/private-scroll-key-row.contract",
                      "tests/routes/declared-split.contract","../apps/web-fixture/back-hint/app.contract",
-                     "../apps/web-fixture/tabs/app.contract","../apps/web-fixture/routes/app.contract"] {
-            let source=std::fs::read_to_string(root.join(path)).unwrap();
+                     "../apps/web-fixture/tabs/app.contract","../apps/web-fixture/routes/app.contract",
+                     "pages"] {
+            // "pages" is the paged feed of contract/cli/tests/pages.rs.
+            let source=if path=="pages" {
+                let all=include_str!("../../contract/cli/tests/pages.rs");
+                all.split_once("const FEED: &str = r#\"").unwrap().1.split_once("\"#;").unwrap().0.to_string()
+            } else {std::fs::read_to_string(root.join(path)).unwrap()};
             let raw=contract::compile(&source).unwrap_or_else(|why|panic!("{path}: {why:?}"));
             let plan=Plan::new(&raw);
             for action in &plan.actions {
@@ -110,23 +236,28 @@ component App:
                     Input::fragments(&plan,row.expr).record("fragment_link",&[fragments::fragment_link(&plan,row.expr) as u8]);
                 }
             }
-            if path.contains("back-hint") {
+            // The paged feed has resource pages; back-hint has none.
+            if path.contains("back-hint") || path=="pages" {
+                assert_eq!(plan.resource_pages.is_empty(),path.contains("back-hint"));
                 let mut digest=Input::default();
                 digest.data=plan.encode();
                 digest.record("keep_digest",crate::web_keep::plan_digest12(&plan).as_bytes());
                 for ids in [vec![],vec![7],vec![3,2,18]] {
                     let input=Input{m:ids.iter().map(|&i|i as u32).collect(),data:crate::web_keep::plan_digest12(&plan).into_bytes()};
                     input.record("web_keep_emit",crate::web_keep::runtime(&plan,&ids).as_bytes());
-                    let rt="r.active={resource:index,request:r.request(),forced:forced.has(index)||before[index]===false};row.active=enabled?{resource:index,request:f.request(args),forced:force}:null;if(success)row.value=answer.value;";
+                    let rt="r.active={resource:index,request:r.request(),forced:forced.has(index)||before[index]===false};row.active=enabled?{resource:index,request:f.request(args),forced:force}:null;if(success)row.value=answer.value;row.active={resource:index,request,forced:refresh};";
                     let header="row.active={resource:index,request:row.request(),forced:!!row.force||row.enabled===false};";
+                    for routed in [true,false] {
                     let mut head=header.to_string();
-                    let result=crate::web_keep::wire_runtime(&plan,&ids,true,rt.into(),&mut head);
+                    let result=crate::web_keep::wire_runtime(&plan,&ids,routed,rt.into(),&mut head);
+                    let pages=!plan.resource_pages.is_empty() as u32;
                     for (which,src,answer) in [(0,rt,result),(1,header,head)] {
-                        let mut args=Input::new(&[which,1,0]);
+                        let mut args=Input::new(&[which,routed as u32,pages]);
                         args.m.extend(&input.m);
                         args.data.extend(&input.data);
                         args.data.extend(src.as_bytes());
                         args.record("keep_wire",answer.as_bytes());
+                    }
                     }
                 }
             }

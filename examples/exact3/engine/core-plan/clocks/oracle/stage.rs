@@ -34,6 +34,10 @@ fn cp_clock_stage_vectors() {
         .into_iter()
         .map(|r| (false, r, 0., "UTC"))
         .collect();
+    cases.splice(0..0, [
+        (true, (0., "-", Some(0.), "-", 0.), 0., "UTC"),
+        (true, (0., "span", Some(0.), "-", 0.), 0., "UTC"),
+    ]);
     for (fmt, zone, next_zone, at, next, offset, off2, epoch, epoch2) in [
         ("timer", "UTC", "UTC", 5000., f64::NAN, 0., 0., 0., 0.),
         ("timer", "UTC", "UTC", f64::NAN, 5000., 0., 0., 0., 0.),

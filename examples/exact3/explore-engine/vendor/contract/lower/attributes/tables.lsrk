@@ -1,0 +1,164 @@
+@export_abi
+pub fn cl_tables_is_div(tag: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  return cl_same(a:tag,b:b"view") or cl_same(a:tag,b:b"column") or cl_same(a:tag,b:b"row")
+
+// Low byte is the semantic name. Upper bytes select no fixed styles,
+// centred text or bold centred text in that order. Fallback is dd.
+@export_abi
+pub fn cl_tables_tag(name: Slice[u8]) -> u32:
+  if not cl_text(name): return CL_NONE
+  if cl_same(a:name,b:b"table"): return 0
+  if cl_same(a:name,b:b"caption"): return 257
+  if cl_same(a:name,b:b"thead"): return 2
+  if cl_same(a:name,b:b"tbody"): return 3
+  if cl_same(a:name,b:b"tfoot"): return 4
+  if cl_same(a:name,b:b"tr"): return 5
+  if cl_same(a:name,b:b"th"): return 518
+  if cl_same(a:name,b:b"td"): return 7
+  if cl_same(a:name,b:b"dl"): return 8
+  if cl_same(a:name,b:b"dt"): return 9
+  return 10
+
+fn cl_attributes_table_kind(tag: Slice[u8]) -> u32:
+  let t=cl_tables_tag(tag)&255
+  if t!=10 or cl_same(a:tag,b:b"dd"): return t
+  if cl_tables_is_div(tag): return 11
+  return 12
+
+fn cl_attributes_parent(tag,parent: Slice[u8],present,group: bool,t,p: u32,edit dst: Slice[u8]) -> u64:
+  if group:
+    if t!=9 and t!=10:
+      let msg=b"lower-dl-content\x00a `\x01` in a `dl` holds one group, `dt` then `dd`, not `\x02`"
+      if not present: return cl_attributes_diag(p:CL_NONE,fmt:msg,a:b"view",b:tag,c:b"",edit dst:)
+      return cl_attributes_diag(p:CL_NONE,fmt:msg,a:parent,b:tag,c:b"",edit dst:)
+  else:
+    let fmt=b"lower-table-content\x00`\x01` belongs in \x02"
+    if t>=1 and t<=4 and p!=0: return cl_attributes_diag(p:CL_NONE,fmt:,a:tag,b:b"a `table`",c:b"",edit dst:)
+    if t==5 and p!=0 and (p<2 or p>4): return cl_attributes_diag(p:CL_NONE,fmt:,a:tag,b:b"a `table`, `thead`, `tbody` or `tfoot`",c:b"",edit dst:)
+    if (t==6 or t==7) and p!=5: return cl_attributes_diag(p:CL_NONE,fmt:,a:tag,b:b"a `tr`",c:b"",edit dst:)
+    if (t==9 or t==10) and p!=8: return cl_attributes_diag(p:CL_NONE,fmt:b"lower-dl-content\x00`\x01` belongs in a `dl`",a:tag,b:b"",c:b"",edit dst:)
+  let holds=b"lower-table-content\x00a `\x01` holds \x02, not `\x03`"
+  if p==0 and (t<1 or t>5): return cl_attributes_diag(p:CL_NONE,fmt:holds,a:parent,b:b"`caption`, `thead`, `tbody`, `tfoot` and `tr`",c:tag,edit dst:)
+  if p>=2 and p<=4 and t!=5: return cl_attributes_diag(p:CL_NONE,fmt:holds,a:parent,b:b"`tr`s",c:tag,edit dst:)
+  if p==5 and t!=6 and t!=7: return cl_attributes_diag(p:CL_NONE,fmt:holds,a:parent,b:b"`th` and `td`",c:tag,edit dst:)
+  if p==8 and (t<9 or t>11): return cl_attributes_diag(p:CL_NONE,fmt:b"lower-dl-content\x00a `dl` holds groups of `dt` then `dd`, or a `view`, `column` or `row` around each group, not `\x01`",a:tag,b:b"",c:b"",edit dst:)
+  return 0
+
+fn cl_attributes_cell(a: Slice[u8],p,t: u32,edit dst: Slice[u8]) -> u64:
+  let k=a[p]
+  if cl_tags_named(a:,p:,name:b"scope"):
+    if t!=6: return cl_attributes_error(p:,msg:b"lower-attr-tag\x00`scope` belongs to `th`",edit dst:)
+    if (k==1 and not cl_tags_is(a:,p:,word:b"col") and not cl_tags_is(a:,p:,word:b"row")) or (k>=2 and k<=4):
+      return cl_attributes_error(p:,msg:b"lower-attr-value\x00`scope` takes \x22col\x22 (the header of its column) or \x22row\x22 (of its row)",edit dst:)
+    return 0
+  let col=cl_tags_named(a:,p:,name:b"colspan")
+  if not col and not cl_tags_named(a:,p:,name:b"rowspan"): return 0
+  let name=a.take(cl_tags_start(a:,p:)).tail(p+9)
+  if t!=6 and t!=7: return cl_attributes_diag(p:,fmt:b"lower-attr-tag\x00`\x01` belongs to `th` or `td`",a:name,b:b"",c:b"",edit dst:)
+  if k==0 or k>4: return 0
+  if k==4:
+    let n=cl_attributes_number(a:,p:)
+    if i64_to_f64(f64_to_i64_sat(n))==n:
+      if col and n>=1.0 and n<=1000.0: return 0
+      if not col and n>=0.0 and n<=65534.0: return 0
+  let fmt=b"lower-attr-value\x00`\x01` is a whole number of \x02 (HTML's limit), written as a number: `\x01=2`"
+  if col: return cl_attributes_diag(p:,fmt:,a:name,b:b"columns from 1 to 1000",c:b"",edit dst:)
+  return cl_attributes_diag(p:,fmt:,a:name,b:b"rows from 0 (the rest of its row group) to 65534",c:b"",edit dst:)
+
+// Child stream has one row per direct node. A non-element has kind zero.
+fn cl_attributes_dl(children: Slice[u8],split: bool,base: u32,edit dst: Slice[u8]) -> u64:
+  facets fuel
+  var p: u32=0
+  var last=CL_NONE
+  var bare=CL_NONE
+  var divided=false
+  while p<children.len:
+    if children[p]==1:
+      let name=children.take(cl_tags_start(a:children,p:)).tail(p+9)
+      if cl_tables_is_div(name): divided=true
+      else if bare==CL_NONE: bare=p
+    last=p
+    p=cl_tags_after(a:children,p:)
+  if split and divided and bare!=CL_NONE:
+    let name=children.take(cl_tags_start(a:children,p:bare)).tail(bare+9)
+    return cl_attributes_diag(p:base+bare,fmt:b"lower-dl-content\x00a `dl` whose groups are each in a `view`, `column` or `row` holds no bare `\x01`: put it in a group too",a:name,b:b"",c:b"",edit dst:)
+  if last==CL_NONE: return 0
+  if children[0]==1 and cl_tags_named(a:children,p:0,name:b"dd"):
+    return cl_attributes_error(p:base,msg:b"lower-dl-content\x00a `dl`'s first group starts with its `dt`: each group is one or more `dt` (the terms) then one or more `dd` (their descriptions)",edit dst:)
+  if children[last]==1 and cl_tags_named(a:children,p:last,name:b"dt"):
+    return cl_attributes_error(p:base+last,msg:b"lower-dl-content\x00a `dt` is followed by its `dd`: each group in a `dl` is one or more `dt` then one or more `dd`",edit dst:)
+  return 0
+
+@export_abi
+pub fn cl_tables(tag,parent: Slice[u8], present,group: bool, a,children: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  if not cl_text(tag) or not cl_text(parent) or not cl_tags_valid(a) or not cl_tags_valid(children): return CL_TAGS_BAD
+  if not present and parent.len!=0: return CL_TAGS_BAD
+  if children.len>CL_NONE-a.len: return CL_TAGS_BAD
+  let t=cl_attributes_table_kind(tag)
+  let parent_kind=cl_attributes_table_kind(parent)
+  let check=cl_attributes_parent(tag:,parent:,present:,group:,t:,p:parent_kind,edit dst:)
+  if check!=0: return check
+  var p: u32=0
+  while p<a.len:
+    let attr=cl_attributes_cell(a:,p:,t:,edit dst:)
+    if attr!=0: return attr
+    p=cl_tags_after(a:,p:)
+  if t==8 or (parent_kind==8 and t==11): return cl_attributes_dl(children:,split:t==8,base:a.len,edit dst:)
+  return 0
+
+// Preorder records of kind, list ID and exclusive subtree end (nine bytes).
+// Kinds 0 non-row leaf, 1 tr, 2 rewritable region, 3 other transparent
+// region. flags[i] starts as (any row, all rows), then becomes the number
+// of consecutive sibling nodes to wrap at this occurrence, or zero.
+@export_abi
+pub fn cl_tables_implied_bodies(tag,tree: Slice[u8], edit flags: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_text(tag) or tree.len%9!=0: return CL_NONE
+  if not cl_same(a:tag,b:b"table"): return 0
+  let count=tree.len/9
+  if flags.len<count: return CL_NONE
+  var i=count
+  var found=false
+  while i>0:
+    i-=1
+    let at=i*9
+    let kind=tree[at]
+    let end=tree.read_u32_le(at+5)
+    if kind>3 or end<=i or end>count: return CL_NONE
+    var state: u32=0
+    if kind<2:
+      if end!=i+1: return CL_NONE
+      if kind==1:
+        state=3
+        found=true
+    else:
+      state=2
+      var child=i+1
+      while child<end:
+        let sub=flags[child]
+        state=((state|sub)&1)|((state&sub)&2)
+        child=tree.read_u32_le(child*9+5)
+      if child!=end: return CL_NONE
+    flags[i]=state
+  if not found: return 0
+  var first=CL_NONE
+  var list=CL_NONE
+  var skip: u32=0
+  for index in 0..<count:
+    let state=flags[index]
+    flags[index]=0
+    if index<skip: continue
+    let at=index*9
+    let group=tree.read_u32_le(at+1)
+    if (state&2)!=0:
+      if first==CL_NONE or group!=list:
+        first=index
+        list=group
+      flags[first]+=1
+      skip=tree.read_u32_le(at+5)
+    else:
+      first=CL_NONE
+      if tree[at]!=2: skip=tree.read_u32_le(at+5)
+  return 1

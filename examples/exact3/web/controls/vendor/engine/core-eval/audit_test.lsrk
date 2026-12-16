@@ -20,7 +20,7 @@ pub fn test_ce_callback_errors() -> bool:
 	var steps: FixedArray[u64, 2]=fixed_new()
 	var w=ce_writer(64)
 	f.op=39
-	f.cp=21
+	f.cp=23
 	f.lp=6
 	mem[12]=4
 	if ce_callback(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:, steps: steps.as_slice(), arg: 0)!=1: return false
@@ -186,7 +186,7 @@ pub fn test_ce_writer_refusals() -> bool:
 	return pending.err==CE_SPACE
 
 pub fn test_ce_cause_boundaries() -> bool:
-	var e: FixedArray[u32, 12]=fixed_new()
+	var e: FixedArray[u64, 12]=fixed_new()
 	var dst: FixedArray[u8, 128]=fixed_new()
 	e[0]=22
 	e[4]=1

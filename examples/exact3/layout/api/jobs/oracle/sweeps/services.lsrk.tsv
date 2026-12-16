@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+services.lsrk	9	1	capture==0	true	refused	4	if capture==0: capture=size+1
+services.lsrk	32	1	!=	==	refused	4	let row=LaQueuedWrite(owner: saved, operation: 1, capture: token[2], live: token[2]!=0)
+services.lsrk	33	1	not rows.push(row)	false	refused	4	if not rows.push(row): return 0
+services.lsrk	33	1	not rows.push(row)	true	refused	4	if not rows.push(row): return 0
+services.lsrk	33	1	not	(removed)	refused	4	if not rows.push(row): return 0
+services.lsrk	36	1	apply	true	refused	5	if apply:
+services.lsrk	36	1	apply	false	refused	4	if apply:
+services.lsrk	42	1	not	(removed)	refused	4	if not la_write_with(owner:, edit rows:, id: 0, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit removed: removed.as_mut_slice(), edit state: state.as_mut_slice(), edit result:, apply: la_job_native_edit): return 0
+services.lsrk	44	1	not	(removed)	refused	4	else if not la_write_discard(owner:, edit rows:, id: 0, edit capture:): return 0
+services.lsrk	53	1	==	!=	refused	4	if action==0: events[0]=3
+services.lsrk	53	1	action==0	false	refused	4	if action==0: events[0]=3
+services.lsrk	63	1	!=	==	refused	5	if header[0]!=0:
+services.lsrk	63	1	header[0]!=0	false	refused	4	if header[0]!=0:
+services.lsrk	68	1	la_inline_close(edit service:, owner:, kind:, edit table: header, edit retire: events.as_mut_slice(), edit count: result, close: la_job_inline_retire)	false	refused	0	if la_inline_close(edit service:, owner:, kind:, edit table: header, edit retire: events.as_mut_slice(), edit count: result, close: la_job_inline_retire): header[0]=0
+services.lsrk	68	1	la_inline_close(edit service:, owner:, kind:, edit table: header, edit retire: events.as_mut_slice(), edit count: result, close: la_job_inline_retire)	true	refused	0	if la_inline_close(edit service:, owner:, kind:, edit table: header, edit retire: events.as_mut_slice(), edit count: result, close: la_job_inline_retire): header[0]=0
+services.lsrk	71	1	events[0]!=0	true	refused	4	if events[0]!=0:
+services.lsrk	71	1	events[0]!=0	false	refused	4	if events[0]!=0:
+services.lsrk	71	1	!=	==	refused	4	if events[0]!=0:
+services.lsrk	82	1	not la_post_answer(code:, edit answer:)	true	refused	0	if not la_post_answer(code:, edit answer:): return 0
+services.lsrk	82	1	not	(removed)	refused	4	if not la_post_answer(code:, edit answer:): return 0
+services.lsrk	83	1	or	and	refused	4	if length>0xffffffff or index>=0xffffffff or glyphs>0xffffffff:
+services.lsrk	83	1	>=	>	refused	4	if length>0xffffffff or index>=0xffffffff or glyphs>0xffffffff:
+services.lsrk	84	1	answer.run!=0	false	refused	4	if answer.run!=0: return 0
+services.lsrk	84	1	answer.run!=0	true	refused	5	if answer.run!=0: return 0
+services.lsrk	84	1	!=	==	refused	4	if answer.run!=0: return 0
+services.lsrk	96	1	not	(removed)	refused	4	if not la_post_add(edit post:, edit rows:, ticket:, input:, index: as_u32(index)): return 0
+services.lsrk	97	1	not la_post_seal(edit post:, rows:, remaining: false)	false	refused	4	if not la_post_seal(edit post:, rows:, remaining: false): return 0
+services.lsrk	101	1	not la_post_receive(post:, edit rows:, ticket:, answer:, run:)	false	refused	4	if not la_post_receive(post:, edit rows:, ticket:, answer:, run:): return 0
+services.lsrk	101	1	not	(removed)	refused	4	if not la_post_receive(post:, edit rows:, ticket:, answer:, run:): return 0
+services.lsrk	102	1	not la_post_finish(edit rows:, ticket:, id:, accepted: valid and answer.ok)	false	refused	4	if not la_post_finish(edit rows:, ticket:, id:, accepted: valid and answer.ok): return 0
+services.lsrk	102	1	not la_post_finish(edit rows:, ticket:, id:, accepted: valid and answer.ok)	true	refused	4	if not la_post_finish(edit rows:, ticket:, id:, accepted: valid and answer.ok): return 0
+services.lsrk	104	1	status==1	false	SURVIVED	4	if status==1:
+services.lsrk	105	1	la_post_release(edit rows:, session: ticket.session, generation: ticket.generation, id:)!=2	true	refused	4	if la_post_release(edit rows:, session: ticket.session, generation: ticket.generation, id:)!=2: return 0
+services.lsrk	113	1	not la_post_retain(edit rows:, session: ticket.session, generation: ticket.generation, id:)	true	refused	0	if not la_post_retain(edit rows:, session: ticket.session, generation: ticket.generation, id:): return 0
+services.lsrk	113	1	not la_post_retain(edit rows:, session: ticket.session, generation: ticket.generation, id:)	false	refused	0	if not la_post_retain(edit rows:, session: ticket.session, generation: ticket.generation, id:): return 0
+services.lsrk	114	1	la_post_release(edit rows:, session: ticket.session, generation: ticket.generation, id:)!=1	true	refused	4	if la_post_release(edit rows:, session: ticket.session, generation: ticket.generation, id:)!=1: return 0
+services.lsrk	114	1	la_post_release(edit rows:, session: ticket.session, generation: ticket.generation, id:)!=1	false	refused	4	if la_post_release(edit rows:, session: ticket.session, generation: ticket.generation, id:)!=1: return 0
+services.lsrk	114	1	!=	==	refused	4	if la_post_release(edit rows:, session: ticket.session, generation: ticket.generation, id:)!=1: return 0
+services.lsrk	116	1	!=	==	refused	4	if la_post_release(edit rows:, session: ticket.session, generation: ticket.generation, id:)!=2: return 0
+services.lsrk	116	1	la_post_release(edit rows:, session: ticket.session, generation: ticket.generation, id:)!=2	false	refused	5	if la_post_release(edit rows:, session: ticket.session, generation: ticket.generation, id:)!=2: return 0

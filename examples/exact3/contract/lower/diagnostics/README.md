@@ -66,6 +66,10 @@ and indices are little-endian u32. A reply is a byte count. On 0xffffffff
 discard the buffer and retry with more space. On 0xfffffffe reject the
 projection. The framing checks cover extents, parents and UTF-8. Tree
 kinds, arity and semantic indices are private to the typed producer.
+Each projected input must fit in a u32 byte slice. The two reserved
+return values leave a maximum reply size of 4,294,967,293 bytes.
+The adapter checks lengths and refuses growth above the limit.
+It cannot transport larger projections or replies in one call.
 
 | Op | Input | Reply |
 |---|---|---|
@@ -96,16 +100,27 @@ coordinates and occurrence, followed by message bytes. See
 Run `./check.sh` with the environment from PORTING.md, including
 `RUST_TREE` pointing to the pinned workspace. It stages private Cargo
 copies, rebuilds with Lean, compares a fresh harvest to [the vectors](oracle/vectors.tsv),
-checks skipped calls, runs three-build and Wasm replay, refuses seeded
-faults and runs the unmodified lowerer and evaluation suites. The
+tests both skipped calls and discarded replies, checks the versioned
+three-arm report and Wasm replay, refuses seeded faults and runs the
+stock lowerer and evaluation suites. A separate integrated test asserts
+the public lint and warning results and ten operation skips. The
 [receipts](evidence.json) record the actual pins, commands and counts.
 
+Use `python3 -B oracle/colour_check.py` for both colour snapshots with
+each tie setting. Use `./check.sh stress` for large component, filter and ternary cases.
 Use `./check.sh combined` to build the complete K library and
 `./check.sh k` for K-only replay. Neither needs RUST_TREE. Use
 `./check.sh record` to harvest vectors, `./check.sh mutate` for a fresh
-kmutate sweep, and `./check.sh bench` for the paired baseline.
+kmutate sweep, `./check.sh audit` for the six review mutations and
+`./check.sh bench` for the paired baseline. The sweep uses the fast
+vector replay as its only command. Run `./check.sh sweep` to validate
+the recorded outcomes, compiler pin and SHA-256 hashes of the joined K,
+private vendor files, shared types, scripts, tests and vectors. The
+full check also performs this validation. Regenerate the receipt when
+a probe input changes.
 Outputs live under `$CARGO_TARGET_DIR/cl_diagnostics`. Review
-`check/evidence.json`, `record/vectors.tsv` and `sample/kmutate.tsv`
+`check/evidence.json`, `record/vectors.tsv`, `sample/kmutate.tsv` and
+`sample/sweep.json`
 before copying them into the checkout. The root group runner removes
 the staged receipt first, so that copy gets a new receipt directly.
 Existing files stay untouched.
@@ -117,7 +132,7 @@ enters the Rust link. The integrated suites link the original archive.
 The colour interface reports classifications and text, with no public
 floating-point output or NaN payload comparison.
 
-The differential harness, tests and benchmark total 1,631 lines. The
-adapter and its staging script total 1,251 lines. Both counts exclude
+The differential harness, tests and benchmark total 2,244 lines. The
+adapter and its staging script total 1,350 lines. Both counts exclude
 generated bindings, sibling scaffolding, logs and data files. No
 scaffolding counts toward port coverage.

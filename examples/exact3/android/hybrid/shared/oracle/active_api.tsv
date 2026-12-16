@@ -1,0 +1,27 @@
+file	line	class	was	became	result	seconds	source
+shared/active_api.lsrk	6	1	st.len==0 or st[0]>ids.len	false	refused	2	if st.len==0 or st[0]>ids.len: return 0
+shared/active_api.lsrk	6	1	==	!=	refused	2	if st.len==0 or st[0]>ids.len: return 0
+shared/active_api.lsrk	6	1	st.len==0 or st[0]>ids.len	true	refused	2	if st.len==0 or st[0]>ids.len: return 0
+shared/active_api.lsrk	6	1	or	and	refused	2	if st.len==0 or st[0]>ids.len: return 0
+shared/active_api.lsrk	6	1	>	>=	refused	2	if st.len==0 or st[0]>ids.len: return 0
+shared/active_api.lsrk	6	3	0	1	refused	2	if st.len==0 or st[0]>ids.len: return 0
+shared/active_api.lsrk	6	3	0	1	refused	2	if st.len==0 or st[0]>ids.len: return 0
+shared/active_api.lsrk	6	3	0	1	refused	2	if st.len==0 or st[0]>ids.len: return 0
+shared/active_api.lsrk	7	3	0	1	refused	2	let s=AhLoanTable(count:st[0])
+shared/active_api.lsrk	9	1	r.found	true	refused	2	if r.found: return r.rank+1
+shared/active_api.lsrk	9	1	r.found	false	refused	2	if r.found: return r.rank+1
+shared/active_api.lsrk	9	2	+	-	refused	2	if r.found: return r.rank+1
+shared/active_api.lsrk	9	3	1	2	refused	1	if r.found: return r.rank+1
+shared/active_api.lsrk	9	3	1	0	refused	2	if r.found: return r.rank+1
+shared/active_api.lsrk	10	3	0	1	refused	2	return 0
+shared/active_api.lsrk	15	1	st.len==0 or st[0]>ids.len	false	refused	2	if st.len==0 or st[0]>ids.len: return 0xffffffffffffffff
+shared/active_api.lsrk	15	1	or	and	refused	2	if st.len==0 or st[0]>ids.len: return 0xffffffffffffffff
+shared/active_api.lsrk	15	1	>	>=	refused	3	if st.len==0 or st[0]>ids.len: return 0xffffffffffffffff
+shared/active_api.lsrk	15	1	st.len==0 or st[0]>ids.len	true	refused	1	if st.len==0 or st[0]>ids.len: return 0xffffffffffffffff
+shared/active_api.lsrk	15	1	==	!=	refused	2	if st.len==0 or st[0]>ids.len: return 0xffffffffffffffff
+shared/active_api.lsrk	15	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len==0 or st[0]>ids.len: return 0xffffffffffffffff
+shared/active_api.lsrk	15	3	0	1	refused	2	if st.len==0 or st[0]>ids.len: return 0xffffffffffffffff
+shared/active_api.lsrk	15	3	0xffffffffffffffff	0xfffffffffffffffe	refused	2	if st.len==0 or st[0]>ids.len: return 0xffffffffffffffff
+shared/active_api.lsrk	15	3	0	1	refused	2	if st.len==0 or st[0]>ids.len: return 0xffffffffffffffff
+shared/active_api.lsrk	17	3	0	1	refused	3	s.count=st[0]
+shared/active_api.lsrk	19	3	0	1	refused	2	st[0]=s.count

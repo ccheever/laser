@@ -6,16 +6,16 @@
       "fs_carry_start",
       "fs_carry_complete",
       "fs_window_capacity",
-      "fs_capture",
+      "fs_ring_write",
       "fs_window_len",
       "fs_window_empty",
-      "fs_at_or_before",
-      "fs_carry_start",
+      "fs_ring_find",
+      "fs_ring_find",
       "fs_carry_complete",
       "fs_carry_complete",
       "fs_reason"
     ],
-    "sha256": "4b3a15deecdf365684d5cc6ebddcb26077fde42c1479712922c2c3c8a67776ea"
+    "sha256": "5e8050a16c9f02bb55949cdb62e77f98d6348068d07c182be30d9a28357d4ad2"
   },
   "src/hitstop.rs": {
     "calls": [
@@ -38,8 +38,7 @@
       "fs_schedule",
       "fs_resume",
       "fs_charge",
-      "fs_schedule",
-      "fs_charge",
+      "fs_collect",
       "fs_schedule",
       "fs_due",
       "fs_diverges",
@@ -49,7 +48,7 @@
       "fs_remember",
       "fs_remaining"
     ],
-    "sha256": "4e5fb31b8dedad3264b1aeab3244cdc771020190bd6ba86ef8997d736d07fb95"
+    "sha256": "bbc2b07f095f2a51a273af36907b31e4ac56670f788b1ad07a162a974d746364"
   },
   "src/moment.rs": {
     "calls": [

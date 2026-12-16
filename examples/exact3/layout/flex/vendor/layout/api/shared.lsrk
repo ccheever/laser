@@ -1265,3 +1265,10 @@ record LaDefaultHasher:
 record LaNodeMarks:
 	entries: u32
 	count: u32
+
+// The owner of a live accepted root holds one space and one fragment.
+// A removed or replaced row transfers both holds back to its caller.
+record LaAcceptedRoot:
+	space: u32
+	solver: u32
+	fragment: u32

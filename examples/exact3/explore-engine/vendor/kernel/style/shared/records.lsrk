@@ -1,0 +1,12 @@
+// A pool publishes a prefix of a caller-supplied u64 array. Only the
+// comparison module may edit that prefix. Keys are nonzero identities.
+pub record KsComparisonPool:
+	used: u32
+	count: u32
+
+// The first word is a header in the calc preorder encoding. A view
+// borrows its pool until the next edit. A zero key means absent.
+pub record KsComparisonView:
+	key: u64
+	first: u32
+	words: u32

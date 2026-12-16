@@ -1,4 +1,5 @@
 """Keep named threads separate from anonymous worker and process calls."""
+from results import cases as cases_file
 from pathlib import Path
 
 def save(paths):
@@ -10,5 +11,5 @@ def save(paths):
                 entries.setdefault(name,[]).append(probe.name)
         for name in sorted(entries):
             rows.append('\t'.join([directory.name,name,' '.join(entries[name])]))
-    Path('oracle/cases.tsv').write_text('package\tthread\tentered\n'+'\n'.join(rows)+'\n')
+    cases_file.write_text('package\tthread\tentered\n'+'\n'.join(rows)+'\n')
     return len(rows)

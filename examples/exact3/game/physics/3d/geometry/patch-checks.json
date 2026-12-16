@@ -1,0 +1,108 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_probe_geometry",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_fault_0_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_fault_1_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_fault_2_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_fault_3_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_fault_4_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_fault_5_probe_geometry",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/geometry/oracle/vectors.txt p3_fault_6_probe_geometry",
+      "exit": 1
+    }
+  ],
+  "native_adapter": {
+    "rows": 1695,
+    "bypass_differences": {
+      "sweep_regions": 104,
+      "seal": 10,
+      "shape": 1,
+      "encode": 30,
+      "decode": 30,
+      "cluster_patch": 293,
+      "covers": 507,
+      "query_triangles": 563,
+      "authored_support": 196,
+      "support_plane": 196,
+      "canonical": 202,
+      "front": 236,
+      "face_height": 28,
+      "capsule_travel": 25,
+      "arm": 162,
+      "clamp_normal": 146,
+      "separating_axis": 146,
+      "nearest": 358,
+      "contact": 455,
+      "from_shape": 96,
+      "attach": 196,
+      "place": 196,
+      "bounds": 1002,
+      "sweep_slop": 201,
+      "child_reach": 174,
+      "lowest": 168,
+      "interior": 228,
+      "turn": 174,
+      "reach": 174,
+      "len": 174,
+      "cluster_intersects": 174,
+      "volume_moment": 144,
+      "query_core": 144
+    }
+  },
+  "generated": {
+    "accepted": 387038,
+    "end": 237244,
+    "invalid_count": 240590,
+    "invalid_topology": 135128
+  },
+  "rejected": [
+    "patch_keys",
+    "patch_normal",
+    "patch_point",
+    "patch_reverse",
+    "patch_feature",
+    "patch_missing",
+    "patch_gap"
+  ],
+  "sha256": "225581e15f2e4d710cc44bd6f216278e37be8f428f44bca26bd78531fd0c8962",
+  "replay": "ea185ed119d7142c485987061689aadb1727bad016de4a0d20f1ba883fbdcd5f",
+  "vectors_sha256": "2ec58ef73960f4c8e3dd7d2d09d86cbb4897b842986929f9c7283f6ab02c42aa"
+}

@@ -220,8 +220,9 @@ def combined():
     run(1,laser,'build','page_user.lsrk','--target=native64','--release','--lean','--static-lib','libpage.a','--emit-abi','pageabi')
     run(1,laser,'build','page_user.lsrk','--target=wasm32','--release','--lean','-o','page.wasm')
     # The published K modules (shared/): fresh, Lean-verified and tested
-    # by a separate importing module on both targets, with R9 skips.
-    log=run(2,'bash',src/'shared/check.sh',output='shared.log')
+    # by a separate importing module on both targets, with R9 skips (all
+    # row functions, every tenth table; shared/README.md has the full sweep).
+    log=run(2,'env','SHARED_SKIPS=sample','bash',src/'shared/check.sh',output='shared.log')
     evidence['shared']=json.loads(log.strip().splitlines()[-1])
     results=groups.checks(work, ['envelopes'] if lead_only else None)
     evidence['groups']=results

@@ -1,11 +1,16 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_sha256": "7ff02d44a8b0b5928abf4b962bf3af9b4590a4358d795a468731b01a4b53f8dc",
-  "compiler_sha256": "cf78cd1676c602a8fb3781061496a2d77029328f7ef0bbd4bd6c061c77e8ad73",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "6341f3c2bbf59a1fc4fb162532214ac5537c1249775af8a752caa57ea254f5b3",
+  "source_sha256": "a1be63aca5933d3222a804e9c26a6d5d2ccd466580f41c52c66fcaccdc22f72f",
+  "shared_sha256": {
+    "shared/pages.lsrk": "4d673ad5593e8373c14eb7a127d20d5c3e1209061a024df13de22678af75de03",
+    "shared/bookmarks.lsrk": "a155ab7d53bb1a4560863297cd68ae7863f0f2d97c0d6ed7b2aea473fb4f9d8a",
+    "oracle/storage/bookmarks.lsrk": "257fd650f99c4ae1e78f5b6576d7519613bba2aa3b83e51a800d3f79eabd222d"
+  },
   "rung1": {
     "commands": [
       "laser verify observe.lsrk --target={native64,wasm32} --lean --json",
@@ -13,14 +18,14 @@
     ],
     "targets": {
       "native64": {
-        "approved": 575,
-        "total": 1006,
-        "residual": 431
+        "approved": 621,
+        "total": 1099,
+        "residual": 478
       },
       "wasm32": {
-        "approved": 575,
-        "total": 1006,
-        "residual": 431
+        "approved": 621,
+        "total": 1099,
+        "residual": 478
       }
     }
   },
@@ -46,13 +51,13 @@
     },
     "harvest": {
       "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
-      "passed": 123,
+      "passed": 129,
       "ignored": 0,
       "failed": 0,
       "state_vectors": 3,
-      "transition_vectors": 407,
-      "effect_sequences": 175,
-      "arena_actions": 225,
+      "transition_vectors": 428,
+      "effect_sequences": 178,
+      "arena_actions": 232,
       "distinct_entries": 6,
       "fixtures": 53
     },
@@ -60,7 +65,7 @@
     "command": "laser test replay.lsrk --json",
     "tests": {
       "ok": true,
-      "passed": 57,
+      "passed": 62,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -70,25 +75,300 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 7668.689
+      "elapsed_ms": 7243.264,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "replay.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_la_observe_entries",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_bookmarks",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_ancestry",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_enter",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_sparse_reuse",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_resume_transfer",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_refusal_order",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_short_children",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_inverted",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_chunk_size",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_unsorted_counts",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_sparse_directory",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_wide_poll",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_wide_begin",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_skipped_prefix",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_changed_length",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_overlay_view",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_segmented_index",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_stable_pages",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_slot_refusals",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_saved_cold_view",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_compare_invalid",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_compare_boundaries",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_compare_limits",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_0",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_24",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_48",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_72",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_96",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_120",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_144",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_168",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_192",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_216",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_240",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_264",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_288",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_312",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_336",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_360",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_384",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_batch_408",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_message_3",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_message_5",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_message_4",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_lifetime",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_pending_and_mismatch",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_short_summary",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_audit_order",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_dump_limits",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_txn_bits",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_limits",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_span_limits",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_reverse_tables",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_owned_debug",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_accepted_again",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_pending_standing",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_input_flags",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_obs_state_window",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_observe_dump_0",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_observe_dump_1",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_observe_dump_2",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ]
     },
     "exercised": {
       "command": "python3 oracle/exercised.py",
-      "functions": 96,
+      "functions": 103,
       "by_file": {
         "unfinished.lsrk": 3,
         "observe.lsrk": 23,
         "summary.lsrk": 1,
-        "index.lsrk": 12,
+        "index.lsrk": 13,
         "children.lsrk": 32,
         "compare.lsrk": 3,
-        "state.lsrk": 22
+        "state.lsrk": 22,
+        "saved.lsrk": 5,
+        "oracle/storage/bookmarks.lsrk": 1
       }
     },
-    "wasm_passed": 57,
-    "wasm_command": "laser build wasm.lsrk --target=wasm32 --release --lean -o replay.wasm --wasm-ld-arg -zstack-size=1048576 && node oracle/wasm.mjs replay.wasm 57",
+    "wasm_passed": 62,
+    "wasm_command": "laser build wasm.lsrk --target=wasm32 --release --lean -o replay.wasm && node oracle/wasm.mjs replay.wasm 62",
     "mutation_command": "laser test fault.lsrk --json",
     "mutants_refused": [
+      "M3 zero parent run",
+      "M7 resumed budget",
+      "M12 isolated fragment",
+      "live overlay insertion",
+      "live overlapping retained ranges",
+      "skip bookmark exchange",
+      "replace bookmark serial",
+      "skip range edit",
+      "replace ordered child",
+      "skip page publication",
+      "forget freed slot",
+      "return wrong overlay",
       "ordered overlay view",
       "wide literal offset",
       "left window edge",
@@ -145,7 +425,11 @@
       "allowed set",
       "turn guard"
     ],
-    "mutations_refused": 55
+    "mutations_refused": 67,
+    "compatibility_only": [
+      "set insertion",
+      "overlapping retained ranges"
+    ]
   },
   "producers": {
     "command": "python3 oracle/join.py",
@@ -161,8 +445,25 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 22699.269,
-      "base_table_snapshot": "006"
+      "elapsed_ms": 24478.478,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "join.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_la_obs_producers",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ],
+      "base_table_snapshot": "007"
     }
   },
   "rung3": {
@@ -197,11 +498,16 @@
       "la_obs_poll",
       "la_obs_put",
       "la_obs_range",
+      "la_obs_saved_change",
+      "la_obs_saved_read",
       "la_obs_state_plan",
+      "la_obs_window",
       "la_parent_summary_eq",
       "la_saved_children_resolve",
+      "la_saved_view",
       "la_step_context_previous_child"
     ],
+    "expected_answer_bypasses_rejected": 38,
     "suites": [
       {
         "command": "cargo test --offline --locked -p exact-layout -- --include-ignored --test-threads=1",
@@ -217,11 +523,84 @@
       },
       {
         "command": "cargo test --offline --locked -p exact-layout --lib vectors -- --include-ignored --test-threads=1",
-        "passed": 8,
+        "passed": 15,
         "ignored": 0,
         "failed": 0,
-        "matched_vectors": 407
+        "matched_vectors": 428
       }
-    ]
+    ],
+    "cold_faults": {
+      "command": "python3 oracle/saved_faults.py",
+      "results": {
+        "control": {
+          "traces": 3,
+          "different": 0
+        },
+        "skip_dirty": {
+          "traces": 3,
+          "different": 3
+        },
+        "serial": {
+          "traces": 3,
+          "different": 3
+        },
+        "child": {
+          "traces": 3,
+          "different": 3
+        }
+      }
+    },
+    "cold_sha256": "d69e28caf2a8c49f7b4b9c84f1aada6c8bb116fa1d19f93a72a468e42c3a5a2e",
+    "adapter_calls": {
+      "entries": [
+        "la_active_frame_finished_children",
+        "la_bookmarks_clear",
+        "la_bookmarks_is_empty",
+        "la_finished",
+        "la_in_turn",
+        "la_job_state_abandoned",
+        "la_job_state_enter",
+        "la_layout_job_accepted_child_layout",
+        "la_layout_job_asked_by_accepted_layout",
+        "la_layout_job_changed_leaf_membership",
+        "la_layout_job_child_changed",
+        "la_layout_job_compare_observations",
+        "la_layout_job_forget_parent_run",
+        "la_layout_job_isolates",
+        "la_layout_job_record_observation",
+        "la_layout_job_record_observation_inner",
+        "la_layout_job_unfinished",
+        "la_obs_begin",
+        "la_obs_child_range",
+        "la_obs_clone_list",
+        "la_obs_comparison_message",
+        "la_obs_debug",
+        "la_obs_find",
+        "la_obs_frame_refusal",
+        "la_obs_lifetime",
+        "la_obs_poll",
+        "la_obs_put",
+        "la_obs_saved_change",
+        "la_obs_saved_read",
+        "la_obs_state_plan",
+        "la_obs_window",
+        "la_parent_summary_eq",
+        "la_saved_children_resolve",
+        "la_saved_view",
+        "la_step_context_previous_child"
+      ],
+      "rust_fallback_rejected": "la_step_context_previous_child"
+    },
+    "overflow_modes": {
+      "-Coverflow-checks=yes -Cdebug-assertions=yes": "panic",
+      "-Coverflow-checks=yes -Cdebug-assertions=no": "panic",
+      "-Coverflow-checks=no -Cdebug-assertions=yes": "wrap",
+      "-Coverflow-checks=no -Cdebug-assertions=no": "wrap"
+    },
+    "reviewer_faults": {
+      "M3": "ancestry_epoch_vectors",
+      "M7": "sparse_budget_vectors",
+      "M12": "isolated_serial_vectors"
+    }
   }
 }

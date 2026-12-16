@@ -1,0 +1,122 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsDeclaration, cs_ast_open, cs_file_add, cs_file_collect, cs_file_publish
+from "session.lsrk" import CsParseSession, cs_session_open
+from "diagnostics.lsrk" import cs_error_record
+from "partial.lsrk" import CsHiddenView, CsParseReply, cs_partial_error, cs_hidden_add, cs_hidden_read, cs_partial_hidden, cs_parse_finish
+
+const MISS: u32=4294967295
+
+@export_abi
+pub fn cs_probe_partial(mode: u32) -> u32:
+  var rows: FixedArray[u32, 36]=fixed_new()
+  var cells: FixedArray[u64, 58]=fixed_new()
+  var ranges: FixedArray[u32, 64]=fixed_new()
+  var kinds: FixedArray[u8, 32]=fixed_new()
+  var edges: FixedArray[u32, 3]=fixed_new()
+  var text: FixedArray[u8, 13]=fixed_new()
+  var diagnostics: FixedArray[u32, 1]=fixed_new()
+  var hidden: FixedArray[u32, 2]=fixed_new()
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var declarations: Arena[CsDeclaration]=arena_new(0)
+  // NameSpans with an empty source map and three text ranges.
+  rows[0]=17
+  rows[3]=1
+  rows[4]=16
+  rows[6]=1
+  rows[7]=8
+  cells[6]=4294967295
+  cells[7]=4294967295
+  kinds[0]=1
+  ranges[3]=5
+  ranges[4]=5
+  ranges[5]=8
+  ranges[6]=8
+  ranges[7]=11
+  let src=b"statekeyApp"
+  for i in 0..<src.len: text[i]=src[i]
+  var lease=cs_ast_open(generation: 17, edit entries:, edit links:, rows: rows.as_slice().take(8), cells: cells.as_slice().take(8), ranges: ranges.as_slice().take(8), kinds: kinds.as_slice().take(4), edges: edges.as_slice().take(0), text: text.as_slice().take(11))
+  if lease.generation==0: return 1
+  var lexical: u32=0
+  var refused: u32=0
+  var nh: u32=0
+  if mode==2 or mode==9: lexical=1
+  if mode!=0 and mode!=9:
+    var item=CsHiddenView(name: 2, kind: 1, component: 3, first: 3, last: 12)
+    if mode==10: item.component=MISS
+    if mode==11: item.name=0
+    if mode==12: item.last=2
+    if mode==13: item.last=MISS
+    if mode==17: item.component=0
+    if mode==18: item.component=4
+    var nr: u32=16
+    var nc: u32=14
+    var np: u32=8
+    var nk: u32=4
+    var nt: u32=11
+    if mode==5: nt=10
+    if mode==7: nr=15
+    if mode==14: nc=13
+    if mode==15: np=7
+    if mode==16: nk=3
+    hidden[0]=cs_hidden_add(edit lease:, edit entries:, edit links:, edit rows: rows.as_mut_slice().take_mut(nr), edit cells: cells.as_mut_slice().take_mut(nc), ranges: ranges.as_slice().take(np), kinds: kinds.as_slice().take(nk), edges: edges.as_slice(), text: text.as_slice().take(nt), item:)
+    if mode==5 or mode==7 or mode>=10:
+      if hidden[0]==MISS and lease.rows==2 and entries.len==2: return 42
+      return 2
+    if hidden[0]!=3: return 3
+    item.component=MISS
+    item.first=MISS
+    item.last=MISS
+    hidden[1]=cs_hidden_add(edit lease:, edit entries:, edit links:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text: text.as_slice(), item:)
+    if hidden[1]!=4: return 4
+    nh=2
+    let wrong=cs_hidden_read(lease:, edit entries:, cells: cells.as_slice(), node: 1)
+    if wrong.name!=MISS or wrong.component!=MISS: return 25
+    let site=CsAstSpan(line: 9, col: 7, end_col: 10, source_id: 29, occurrence: 11)
+    diagnostics[0]=cs_error_record(edit lease:, edit entries:, edit links:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edges: edges.as_slice(), edit text: text.as_mut_slice(), site:, code: b"E", message: b"!")
+    if diagnostics[0]!=6: return 5
+    refused=1
+  if mode==3:
+    if not cs_file_publish(edit lease:, edit entries:, edit links:, cells: cells.as_slice(), root: MISS, diagnostics: diagnostics.as_slice()): return 6
+  else:
+    if not cs_file_add(edit declarations:, field: 0, id: 1): return 7
+    if not cs_file_collect(edit lease:, edit entries:, edit links:, edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), text: text.as_slice(), edit declarations:, diagnostics: diagnostics.as_slice().take(refused)): return 8
+  var session=cs_session_open(mode: 1+mode%2, source_id: 29, tokens: 4, start: 0, lexical:)
+  let original=lease.root
+  let count=lease.rows
+  var pos: u32=3
+  if mode==4: hidden[0]=1
+  if mode==6: pos=5
+  if mode==8: hidden[1]=MISS
+  let result=cs_parse_finish(edit session:, edit lease:, edit entries:, edit links:, hidden: hidden.as_slice().take(nh), pos:, margins: 2, edits: 5)
+  if mode>=4:
+    if result.generation==0 and lease.rows==count and lease.root==original and entries.len==count and session.phase==1+mode%2: return 42
+    return 9
+  if result.generation!=17 or session.edits!=5 or session.pos!=3 or session.failed!=refused: return 10
+  let again=cs_parse_finish(edit session:, edit lease:, edit entries:, edit links:, hidden: hidden.as_slice().take(nh), pos:, margins: 2, edits: 5)
+  if again.generation!=0: return 11
+  if mode==0:
+    if result.file==2 and result.errors==0 and result.hidden==0 and lease.root==2 and session.file==2 and session.phase==8: return 42
+    return 12
+  if mode==1 and (session.file!=7 or session.phase!=8 or session.margins!=2): return 13
+  if mode==2 and (session.file!=MISS or session.phase!=6): return 14
+  if mode==3 and (session.file!=MISS or session.phase!=8 or session.margins!=0): return 15
+  if lease.root!=session.file or result.file!=lease.root or result.hidden!=2 or result.errors!=1: return 16
+  var stale=result
+  stale.generation=18
+  if cs_partial_error(lease:, reply: stale, edit links:, index: 0)!=MISS: return 17
+  if cs_partial_error(lease:, reply: result, edit links:, index: 0)!=6: return 18
+  if cs_partial_hidden(lease:, reply: result, edit links:, index: 2)!=MISS: return 19
+  if cs_partial_hidden(lease:, reply: stale, edit links:, index: 0)!=MISS: return 24
+  for i in 0..<2:
+    let node=cs_partial_hidden(lease:, reply: result, edit links:, index: i)
+    if node!=3+i: return 20
+    let h=cs_hidden_read(lease:, edit entries:, cells: cells.as_slice(), node:)
+    if h.name!=2 or h.kind!=1: return 21
+    if i==0 and (h.component!=3 or h.first!=3 or h.last!=12): return 22
+    if i==1 and (h.component!=MISS or h.first!=MISS or h.last!=MISS): return 23
+  return 42
+
+pub fn test_cs_live_partial() -> bool:
+  for i in 0..<19:
+    if cs_probe_partial(i)!=42: return false
+  return true

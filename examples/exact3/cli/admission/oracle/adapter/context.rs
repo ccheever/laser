@@ -29,25 +29,13 @@ fn ranges(
     key: &str,
     listed: bool,
     missing: bool,
-    set: Option<&BTreeSet<AdmissionSite>>,
+    ids: &[u32],
 ) -> Vec<(String, Range)> {
     use exact_plan::ResourcesId;
     use std::os::unix::ffi::OsStrExt;
     let plan = ctx.plan;
     let map = ctx.map;
     let tables = cli_projection::Tables::new(plan);
-    let mut ids = Vec::new();
-    for entry in set.into_iter().flatten() {
-        ids.extend(match *entry {
-            AdmissionSite::Node(n) => [0, n.0, 0],
-            AdmissionSite::Handler(n, h) => [1, n.0, h.0],
-            AdmissionSite::ModuleSource(s) => [2, s.0, 0],
-            AdmissionSite::Send(s) => [3, s.0, 0],
-            AdmissionSite::Binding(b) => [4, b.0, 0],
-            AdmissionSite::NodeBinding(n, b) => [5, n.0, b.0],
-            AdmissionSite::Resource(r) => [6, r.0, 0],
-        });
-    }
     let mut extra = Vec::new();
     let mut names = Vec::new();
     for n in plan.nodes.iter() {
@@ -72,7 +60,7 @@ fn ranges(
             ctx.host.as_bytes(),
             listed,
             missing,
-            &ids,
+            ids,
             &tables.p,
             &tables.text,
             &plan.code,
@@ -175,7 +163,8 @@ pub(super) fn refusal_ranges(
     key: Option<&str>,
     sites: &BTreeSet<AdmissionSite>,
 ) -> Vec<(String, Range)> {
-    ranges(ctx, key.unwrap_or_default(), true, false, Some(sites))
+    let ids: Vec<_> = sites.iter().copied().flat_map(site_id).collect();
+    ranges(ctx, key.unwrap_or_default(), true, false, &ids)
 }
 
 pub(super) fn push_admission_missing(
@@ -192,20 +181,15 @@ pub(super) fn push_admission_missing(
         word(&mut keys, key.as_bytes());
         keys.extend((*count as u64).to_le_bytes());
     }
-    let mut sites = Vec::new();
-    for key in admission_sites.keys() {
-        word(&mut sites, key.as_bytes())
-    }
+    let sites = &admission_sites.names[..admission_sites.map.bytes as usize];
     let mut reply = [0; 4];
     let mut cursor = 0;
-    while k::xcli_admit_next(&keys, &sites, cursor, *error_count as u64, &mut reply).unwrap() {
+    while k::xcli_admit_next(&keys, sites, cursor, *error_count as u64, &mut reply).unwrap() {
         let key = Reader(&keys[cursor as usize..]).text();
         cursor = reply[0] as u32;
         *error_count = reply[3] as usize;
-        let entry = reply[2]
-            .checked_sub(1)
-            .map(|i| admission_sites.values().nth(i as usize).unwrap());
-        let ranges = ranges(ctx, &key, entry.is_some(), true, entry);
+        let entry = (reply[2] != 0).then(|| admission_sites.ids(reply[2] as u32));
+        let ranges = ranges(ctx, &key, entry.is_some(), true, entry.as_deref().unwrap_or_default());
         let (hint, msg) = advice(
             ctx.host,
             &key,

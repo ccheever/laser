@@ -64,7 +64,7 @@ fn error(n: u32, msg: impl Into<String>) -> FsError {
         6 => FsError::OutsideRoot(m),
         7 => FsError::Unavailable(m),
         8 => FsError::InvalidArgument(m),
-        9 if payload == u32::MAX => FsError::Io(RESULT_LIMIT.into()),
+        9 if payload == u32::MAX => FsError::Io(unix_detail(12)),
         _ => FsError::Io(m),
     }
 }
@@ -164,7 +164,7 @@ fn rows(g: &GrantSet, real: bool) -> Vec<u8> {
             _ => continue,
         };
         let mut prefix = grants::spelling(p);
-        if real && prefix.starts_with('/') {
+        if real && efs_root_target(prefix.as_bytes(), false).unwrap() == 1 {
             prefix = realize(Path::new(&prefix)).to_string_lossy().into_owned();
         }
         rows.push(family);
@@ -706,26 +706,35 @@ pub fn admit_fs(g: &GrantSet, op: FsOp, p: &Path, to: Option<&Path>) -> Answer<(
     }
     Ok(())
 }
+fn parts(path: &Path) -> (Option<&Path>, Option<&std::ffi::OsStr>, bool) {
+    use std::os::unix::ffi::OsStrExt;
+    let bytes = path.as_os_str().as_bytes();
+    let mut span = [0; 3];
+    let status = efs_host_parts(bytes, &mut span).unwrap();
+    let parent =
+        (status != 0).then(|| Path::new(std::ffi::OsStr::from_bytes(&bytes[..span[0] as usize])));
+    let leaf = (status >= 2)
+        .then(|| std::ffi::OsStr::from_bytes(&bytes[span[1] as usize..span[2] as usize]));
+    (parent, leaf, status == 3)
+}
 pub fn realize(path: &Path) -> PathBuf {
+    use std::os::unix::ffi::{OsStrExt, OsStringExt};
     let mut existing = path;
     loop {
         let at = existing.canonicalize();
-        let event = efs_realize(
-            at.is_ok(),
-            existing.file_name().is_some(),
-            existing.parent().is_some(),
-        )
-        .unwrap();
-        match event {
+        let (parent, leaf, _) = parts(existing);
+        match efs_realize(at.is_ok(), leaf.is_some(), parent.is_some()).unwrap() {
             0 => return path.into(),
             1 => {
-                let mut result = at.unwrap();
-                for part in path.strip_prefix(existing).unwrap().components() {
-                    result.push(part)
-                }
-                return result;
+                let base = at.unwrap();
+                let raw = base.as_os_str().as_bytes();
+                let tail = &path.as_os_str().as_bytes()[existing.as_os_str().len()..];
+                let mut dst = vec![0; raw.len() + 1 + tail.len()];
+                let n = efs_realized(raw, tail, &mut dst).unwrap();
+                dst.truncate(n as usize);
+                return std::ffi::OsString::from_vec(dst).into();
             }
-            _ => existing = existing.parent().unwrap(),
+            _ => existing = parent.unwrap(),
         }
     }
 }

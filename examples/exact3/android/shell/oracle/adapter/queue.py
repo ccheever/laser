@@ -61,6 +61,9 @@ def patch(data,adapter,replace):
     data=data.replace('self.pointers[id] = Some(sample);', 'self.contacts.write(id, sample);')
     data=data.replace('self.pointers[id] = None;', 'self.contacts.end(id);')
     data=data.replace('self.pointers[id]', 'self.contacts.read(id)')
+    data=data.replace('anchors: [[f64; 2]; POINTER_IDS]', 'anchors: [ash::AshAnchor; POINTER_IDS]')
+    data=data.replace('self.anchors[id] = sample.points_f64();',
+        'assert!(ash::ash_origin(&mut self.anchors,id as u32,sample.x_px.to_bits(),sample.y_px.to_bits(),sample.density.to_bits()).unwrap());')
     # Preserve the deliberate linear scan used by the original cost test.
     data=data.replace('inputs\n                .pointers\n                .iter()', '(0..POINTER_IDS).map(|i|inputs.contacts.read(i))')
     data=data.replace('.and_then(|(_, held)| *held)', '.and_then(|(_, held)| held)')

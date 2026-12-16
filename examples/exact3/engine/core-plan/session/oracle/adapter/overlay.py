@@ -1,6 +1,7 @@
 """Replace the selected bodies in an isolated copy. Keep test sources intact."""
 from pathlib import Path
 import shutil
+import re
 
 
 def replace(path, start, end, code):
@@ -15,7 +16,7 @@ def install(root):
     state = root / "src/state.rs"
     directory = state.with_suffix("")
     shutil.copyfile(Path(__file__).with_name("session.rs"), directory / "port.rs")
-    for name in ("action_bridge.rs", "command_bridge.rs", "journal_bridge.rs", "settings_bridge.rs", "publication.rs"):
+    for name in ("declarations.rs", "action_bridge.rs", "command_bridge.rs", "journal_bridge.rs", "settings_bridge.rs", "publication.rs"):
         shutil.copyfile(Path(__file__).with_name(name), directory / name)
     shutil.copyfile(Path(__file__).with_name("params.rs"), directory / "params.rs")
     shutil.copyfile(Path(__file__).with_name("number_pages.rs"), directory / "number_pages.rs")
@@ -79,24 +80,6 @@ def install(root):
         msg[2] = self.state.as_ref().is_some_and(|s| s.action_hook.is_some()) as u64;
         assert_eq!(self.port.call(15, &mut msg), 0);
         msg[0] != 0""")
-    replace(directory / "actions.rs", "        let row = plan\n            .actions", "        for (id, value)", """        let maybe = plan.actions.get(id.0 as usize);
-        let expected = maybe.map_or(0, |r| r.params.len as usize);
-        match port::native::ffi::cp_session_preflight(
-            id.0.into(), plan.actions.len() as u64, expected as u64, params.len() as u64
-        ).unwrap() {
-            0 => (),
-            9 => return Err(ActionError::UnknownAction(id)),
-            11 => return Err(ActionError::Arity {
-                action: plan.str(maybe.unwrap().name).into(),
-                expected,
-                actual: params.len(),
-            }),
-            code => panic!("action status {code}"),
-        }
-        let row = maybe.unwrap();
-""")
-    replace(directory / "actions.rs", "        for (id, value) in row.params.iter().zip(params)",
-            "        let writes = |plan: &Plan", "        port::check_parameters(&plan, row, params)?;\n")
     replace(directory / "turns.rs", "        if modal_group == 0", "        let snapshot = state.split_saved_styles.clone();", """        let state = self.state.as_mut();
         let prior = state.as_ref().and_then(|s| s.split_saved_styles.modal_bounds.get(&modal_group).copied());
         let (w, h) = bounds.unwrap_or_default();
@@ -218,19 +201,23 @@ def install(root):
     install_value_checks(directory / "settlement.rs")
     install_fold(state, directory / "settlement.rs")
     install_spend(directory / "settlement.rs")
+    from .door_overlay import install_door
+    install_door(directory / "settlement.rs", replace)
     install_guard(directory / "settlement.rs")
     install_urls(state, directory)
     install_answers(directory)
     install_effects(directory / "settlement.rs")
     install_agenda(directory / "settlement.rs")
     install_region_work(directory / "settlement.rs")
-    install_intents(state, directory / "actions.rs")
+    install_intents(state)
+    replace(mount, "    for row in &p.actions {", "\n",
+            "    session.port.declarations(p)?;\n    for row in &p.actions {")
     install_live_time(root, state, directory / "turns.rs")
     install_viewport(directory)
     install_mount(mount)
     install_settings(directory)
     from .image_overlay import install_image
-    install_image(state, directory, replace)
+    install_image(state, directory, replace, session_abi=True)
     install_boot_order(mount)
     replace(mount, "    if const { SELECT & crate::WINDOWS == 0 }", "\n}", """
     if port::native::ffi::cp_session_parent(SELECT, u32::MAX, &[], &[]).unwrap() == 0 {
@@ -272,11 +259,7 @@ impl Session {
             f"                    {handle}.set_change(old_key);")
     replace(state, "    #[cfg(not(exact_core_no_std))]\n    running_action:", "\n}", "")
     replace(state, "        if let Some(action) = self.state.running_action.get()", "\n        self.writes.push",
-            f"        self.{handle}.store_pc(slot, u32::try_from(pc).unwrap());")
-    replace(directory / "actions.rs", "                state.last_write_pcs.borrow_mut().clear();", "\n            }",
-            f"                {handle}.begin_action(id.0);")
-    replace(directory / "actions.rs", "                state.running_action.set(None);", "\n",
-            f"                {handle}.end_action();")
+            f"        self.{handle}.store_pc(slot, pc as u64);")
     replace(hooks, "        self.state\n            .as_ref()?\n            .last_write_pcs",
             "\n    }", "        self.port.last_pc(slot)")
     replace(hooks, "            state.last_write_pcs.borrow_mut().clear();", "\n",
@@ -368,7 +351,40 @@ impl Session {
             state.data.as_mut().unwrap().reschedule_poll(index, nominal, done, cutoff);
         }""")
     from .run_overlay import install_run
-    install_run(state, directory, replace)
+    install_run(state, directory)
+    from .timer_overlay import install_table
+    install_table(state, directory, replace, session_abi=True)
+    from .style_overlay import install_styles
+    install_styles(state, directory, replace)
+    from .region_overlay import install_region_loans
+    install_region_loans(state, directory, replace)
+    from .live_overlay import install_snapshot
+    install_snapshot(root, replace, session_abi=True)
+    from .live_overlay import install_session_pages
+    install_session_pages(root, replace)
+    from .write_overlay import install_writers
+    install_writers(state, directory, replace)
+    from .state_overlay import install_state
+    install_state(state, directory, replace)
+    from .before_overlay import install_before
+    install_before(directory / "settlement.rs", replace)
+    replace(directory / "settlement.rs", "        if result.is_err() {\n            if let Some(prev) = pane_styles_before", "\n    }\n}",
+            Path(__file__).with_name("conclude.rs").read_text().rstrip())
+    shutil.copyfile(Path(__file__).with_name("prepared_bridge.rs"), state.parent / "prepared_bridge.rs")
+    replace(state, "    sites.names = prepared.names;", "\n}", '    include!("prepared_bridge.rs");')
+    from .guard_overlay import install_bank
+    install_bank(state, directory, replace)
+    from .derived_overlay import install_derives
+    install_derives(state, directory, replace)
+    from .binding_overlay import install_bindings
+    install_bindings(directory, replace)
+    # include! resolves from the declaring file, even for modules
+    # whose other sources live one directory below it.
+    for source in (root / "src").rglob("*.rs"):
+        for name in re.findall(r'include!\("([^"]*bridge.rs)"\)', source.read_text()):
+            if not (source.parent / name).is_file():
+                raise FileNotFoundError(f"{source} includes missing {name}")
+
 
 def install_timers(path, handle):
     """Mount the clocks adapter in the session module, retaining the pinned tests."""
@@ -668,13 +684,6 @@ def install_value_checks(path):
     source = path.read_text()
     for before, after, count in [
         ("        let mut next_size = None;", "        let checker = port::TypeCheck::default();\n        let mut next_size = None;", 1),
-        ("match (cap, delivered::door(&reply, &self.core))", "match (cap, reply.as_ref())", 1),
-        ("is_ok_and(|v| !v.conforms(&self.plan, ty))", """is_ok_and(|v| {
-                    let refused = checker.check(&self.plan, 3, ty, v) == 4;
-                    #[cfg(debug_assertions)]
-                    self.core.table_work().count(|c| c.rows_visited += u64::from(checker.1.get()));
-                    refused
-                })""", 1),
         ("check_value(&self.plan, row.ty, &value, false)", "checker.write(&self.plan, row.ty, &value)", 1),
         ("if !v.conforms(&self.plan, ty) {", "if let code @ 1..=2 = checker.check(&self.plan, 2, ty, &v) {", 2),
         ("let cause = if v.typed(&self.plan, ty)", "let cause = if code == 2", 2),
@@ -702,13 +711,17 @@ def install_fold(state, settle):
             for (id, value) in &writes {
                 let row = self.plan.slot(*id);
                 let name = self.plan.str(row.name);
-                checker.write(&self.plan, row.ty, value)
-                    .map_err(|e| refuse(ActionError::write(e, name), CoreFault::TypeMismatch))?;
+                let status = checker.check(&self.plan, 1, row.ty, value);
+                if status != 0 {
+                    return Err(refuse(port::boundary(status, None, name, None), CoreFault::TypeMismatch));
+                }
             }
             let (final_writes, pos) = port::fold(writes, self.plan.router);
             let router_value = pos.map(|i| &final_writes[i].1);
             if !admits(state, &self.plan, router_value) {
 """)
+    replace(settle, "            let cause = if typed {", "\n        }",
+            "            port::boundary(0, None, plan.str(plan.slots[slot].name), Some(typed))")
     replace(settle, "                        let next_val = final_writes.get(&slot)?;", "\n",
             "                        let next_val = router_value?;")
     replace(settle, "                                let mut check = BTreeMap::new();", "                                    return Err(refuse(",
@@ -788,44 +801,38 @@ def install_guard(path):
                         }""")
 
 
-def install_intents(state, actions):
-    replace(state, "    allowed: Option<(&'a Plan, exact_plan::WritesRange)>,", "    sends:", """    allowed: Option<(&'a Plan, exact_plan::WritesRange)>,
-    declared: Vec<u64>,
+def install_intents(state):
+    replace(state, "    allowed: Option<(&'a Plan, exact_plan::WritesRange)>,", "    sends:", """    allowed: Option<(&'a Plan, ActionsId)>,
     writes: Vec<(SlotsId, Value)>,
     demands: Vec<(usize, Demand)>,
 """)
     replace(state, "            allowed: None,", "            sends:", """            allowed: None,
-            declared: Vec::new(),
             writes: Vec::new(),
             demands: Vec::new(),
 """)
-    replace(actions, "            scope.allowed = Some((plan, row.writes));", "\n",
-            """            scope.allowed = Some((plan, row.writes));
-            scope.declared = row.writes.iter().map(|id| plan.write(id).slot.0.into()).collect();""")
-    replace(actions, "                demands: scope.demands,", "\n", "                demands: port::demands(scope.demands),")
     replace(state, "        if !DATA\n            || self.state.data.is_none()\n            || !self.allowed", "        self.sends.push(",
             """        let slot = if DATA && self.state.data.is_some() {
             self.allowed.map_or(0, |(plan, _)| plan.mutations[index].slot.0)
         } else { 0 };
-        if port::access(1, self.allowed.is_some(), DATA, self.state.data.is_some(), false, false,
-                        slot, &self.declared) != 0 {
+        if self.state.session_port.as_ref().unwrap().access(1, self.allowed.map(|a| a.1), DATA, self.state.data.is_some(), false, false,
+                        slot) != 0 {
             return Err(Trap::Malformed { pc });
         }
 """)
     replace(state, "        let Some((plan, _)) = self.allowed else {", "        self.commands.push(",
-            """        if port::access(2, self.allowed.is_some(), DATA, false, false, false, 0, &[]) != 0 {
+            """        if self.state.session_port.as_ref().unwrap().access(2, self.allowed.map(|a| a.1), DATA, false, false, false, 0) != 0 {
             return Err(Trap::Malformed { pc });
         }
         let plan = self.allowed.unwrap().0;
 """)
-    replace(state, "        if !DATA || self.allowed.is_none() {", "        Ok(())", """        if port::access(3, self.allowed.is_some(), DATA, false, false, false, 0, &[]) != 0 {
+    replace(state, "        if !DATA || self.allowed.is_none() {", "        Ok(())", """        if self.state.session_port.as_ref().unwrap().access(3, self.allowed.map(|a| a.1), DATA, false, false, false, 0) != 0 {
             return Err(Trap::Malformed { pc });
         }
         self.demands.push((index, demand));
 """)
     replace(state, "        if !self\n            .allowed", "        #[cfg(not(exact_core_no_std))]", """        let root = self.state.graph.slots.get(slot.0 as usize).is_some_and(|s| s.cell.is_some());
         let local = !root && self.context.owner_slot(slot.0).is_some();
-        match port::access(0, self.allowed.is_some(), DATA, false, root, local, slot.0, &self.declared) {
+        match self.state.session_port.as_ref().unwrap().access(0, self.allowed.map(|a| a.1), DATA, false, root, local, slot.0) {
             0 => (),
             13 => return Err(Trap::WriteNotDeclared { pc, slot: slot.0 }),
             19 => return Err(Trap::BadScope { pc, depth: 0 }),
@@ -979,7 +986,10 @@ def install_boot_order(path):
 def install_forward(state, directory):
     shutil.copyfile(Path(__file__).with_name("forward.rs"), directory / "forward.rs")
     replace(state, "mod port;", "\n", "mod port;\nmod forward;")
-    replace(state, "        // Resolve framed component action-prop", "                let code = self.plan.code(self.plan.arg(arg_id).expr);", """        let (tables, defs, uses) = forward::frame_bytes(&self.plan);
+    shutil.copyfile(Path(__file__).with_name("curry.rs"), directory / "curry.rs")
+    replace(state, "mod forward;", "\n", 'mod forward;\ninclude!("state/curry.rs");')
+    replace(state, "        // Resolve framed component action-prop", "        Ok((action, args, snapshot.context))", """        let (tables, defs, uses) = forward::frame_bytes(&self.plan);
+        let mut curried = Curried::default();
         let mut depth = 0;
         loop {
             let mut msg = [defs, uses, u64::from(action.0), depth, 0, 0];
@@ -1004,11 +1014,11 @@ def install_forward(state, directory):
             depth = msg[1];
             if msg[0] == 2 { continue; }
             assert_eq!(msg[0], 3);
-            let curried = exact_plan::ArgsRange { start: msg[3] as u32, len: msg[4] as u32 };
-            let mut combined = Vec::with_capacity(curried.len as usize + args.len());
-            for arg_id in curried.iter() {
+            curried.bind(&self.plan, &mut snapshot, msg[3], msg[4])?;
+            action = ActionsId(msg[2] as u32);
+        }
+        args = curried.finish(args);
 """)
-    replace(state, "            action = ua.target;", "\n", "            action = ActionsId(msg[2] as u32);")
 
 
 def install_urls(state, directory):

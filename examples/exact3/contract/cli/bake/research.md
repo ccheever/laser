@@ -536,3 +536,270 @@ samples](oracle/update6-bench.csv) have median elapsed times of
 checks. Packing precedes timing. The Rust allocator counted zero
 bytes in both loops. The K call borrows 441 input bytes and 256 output
 bytes. This result measures one diagnostic path only.
+
+## Adoption of the shared bake modules
+
+I merged 3dfd1fda9d and started with the 1,421-line session file. The
+group stages the lead's current shared.lsrk and seven modules alongside
+the entry. The compiler checks the imports on both targets. No group
+copy of a shared declaration is needed. A mutation sandbox locates
+these modules with BAKE_CLI, set by the campaign and recheck scripts.
+
+The session transfer contains a 48-byte header, 16 bytes per resource
+and 12 bytes per derive. The first two words are status and next
+resource. The remaining fields in order are viewport dimensions,
+epoch and offset as f64, font bits and the resource count. Resource
+and derive words follow the shared field order. K restores the typed
+arenas, updates them, and returns a replacement transfer. The host
+keeps one loan per living typed value and executable. Reset and save
+are K operations. A failed refresh retains earlier writes and the
+previous derive results. Successful completion clears derives.
+The index of the next provider request comes from cli_refresh_fact.
+
+For the frame stack, K restores the shared frames and cells from
+28-byte events. Tags 0 through 3 push a frame. Tags 4 through 6 set a
+slot, argument code or precomputed argument value on the top frame.
+Map IDs come from the frame position. Popping or selecting a prefix
+removes its suffix before a sibling can reuse an ID. The adapter holds
+typed Code and Value loans behind handles. It does not keep a second
+binding map. cli_bake_dispatch handles slots, properties and derives.
+Only the supplied live prefix is visible to an argument evaluation.
+The old memo, slot and scope byte entry points retain their original
+regression suites. Live evaluation now uses the shared operation path.
+
+### Layout frames
+
+The fragment walk now carries the imported CliLayoutFrame inside each
+pending position. cli_layout_child adds converted offsets. A mapped
+visit calls cli_view_frame_set in depth-first order so the last visit
+wins. The frame transfer is merged into the published table by K.
+Both the session getter and fit_content_height ask cli_view_frame_get
+for a view, including the zero box on a miss. Rust lends initialized
+bytes and the solver's raw child edges. The adapted session and layout
+job no longer keep a Rust frame map.
+
+### Tree builder and publication
+
+The adapter packs a node ID on entry to emit_node. cli_view_site_add
+returns the allocated view ID. It calls cli_builder_alloc internally.
+There is no subsequent sites.insert. Attached roots go to
+cli_builder_root. The dense sites, ordered roots and view frames share
+one opaque transfer with three counts. On publication the session's
+previous table stays live while cli_builder_publish consumes the
+kernel result. Success publishes the staged rows with an empty frame
+table. Failure returns the previous table. The Rust probe forces a
+kernel refusal with a negative document font and checks retention
+against the original project method, including the old journal.
+The 29 entry points rejected 29 skips and 29 changed results in a
+short native run. All four inline test cases passed in the adapted
+scratch copy. No shared module or pinned Rust file changed.
+
+### Applying the kernel graph
+
+The style provider now exports a tree batch. Staging its unchanged
+`tree` module in vendor/style_api.lsrk lets K apply the fresh batch,
+reject unknown destinations, select the ordered root set, commit child
+lists and route payloads by operation ordinal. The probe compares the
+result with the Rust tree after apply, including duplicate roots, empty
+batches, both missing-ID messages and the full u32 ID range. Bake assigns
+each node a fresh view ID. The conversion relies on this invariant and
+does not support replacements of existing views across sessions.
+The typed Rust consumer still needs a StyleTree. Its private storage can
+only be constructed through apply. The adapter reconstructs that input
+from K's answer. It retains typed property and patch values by handle.
+Root-font installation is a separate missing provider.
+
+### Counter exhaustion and compiler update
+
+After merging e8e8008207 I checked the unchanged lead instructions
+and read compiler update 7. The driver invokes laser test once per
+entry. It requires successful exit and the exact native count for
+the valid suite. For each named change it requires a failing exit,
+a parity summary and a named failing test. No multi-entry invocation
+or empty entry is involved. The update's small fixed arrays do not
+replace the arbitrary-size graph, text and resource loans.
+
+The projection initially rebound a local slice to select old frames.
+LSR1013 led to scalar offsets over the whole loan. I moved serialization
+to cli_projection_write after a repeated Lean cutpoint failure. Details
+and the attempted code are in [BLOCKERS.md](BLOCKERS.md).
+
+A serialized table cannot contain enough u32 sites to reach the final
+reserved view ID. [The exhaustion probe](oracle/site_refusal.py)
+sets the local counter to that ID just before the shared allocation in
+a scratch copy. The real allocator returns zero. The guard returns -1
+to the caller. Removing it incorrectly returns 16 bytes of success.
+Neither the shared allocator nor the pinned Rust source is modified.
+
+### Mutation coverage after the merge
+
+Only session, live, projection, fragments and batch changed in K.
+I ran kmutate on those five files with seed 2 and
+`--run './oracle/audit.sh'`. Of [200 changes](oracle/seams-seeds.tsv),
+184 were refused initially, with no timeouts. The log lacks column
+numbers. [The recheck](oracle/seams-recheck.tsv) exercised all 21
+possible locations for the 16 remaining changes. All four comparisons
+on live line 87 now fail a row or bound lookup. The private graph
+test rejects inconsistent roots, child spans and payload slots.
+Short destination and child scratch cases exercise the ABI. Together
+these checks caught ten more seeded changes. One further refusal
+comes from the [separate allocation probe](oracle/site_refusal.py)
+described above. Its Wasm result is included in the projection row's
+recheck count. The other five changes preserve results on the admitted
+domain. For session line 95 one of three positions is equivalent,
+so I counted that change as equivalent.
+
+[Per-file counts](oracle/mutation-files.tsv) identify the exact source
+hash and compiler for each campaign. Seven unchanged files on 335a4d45
+account for 280 refusals. The 16 files on 91ed8193 retain 632 refusals
+and eight equivalent changes. The current 28-file total is 1,107
+refusals and 13 equivalent changes out of 1,120. Earlier historical
+reasons remain in [the explanations](mutation-survivors.tsv).
+The superseded fragments bounds are in the prior revision of that
+table. A refusal count includes compiler and run-time failures.
+
+### Public layout API correction
+
+The first full run completed all K comparisons. Stock contract passed
+2,275 and failed 116 with four ignored. The dependent passed all 19.
+The adapted integration build stopped before vnext ran.
+
+```text
+error[E0308]: mismatched types
+   --> contract/cli/tests/vnext/../support/test_kernel.rs:170:13
+170 |             &mut self.frames,
+    |             ^^^^^^^^^^^^^^^^ expected `&mut Projection`, found `&mut HashMap<u32, Frame>`
+error: could not compile `contract` (test "vnext") due to 1 previous error
+```
+
+The inline tests use the private session and did not reveal the
+re-export through contract::testing. I restored both public signatures
+and kept the private session on the K projection. Each public call now
+borrows a fresh frame-only K output and copies those rows into the
+caller-supplied map, preserving existing unrelated entries. The
+correction changes only the Rust adapter. I restarted the full check
+and kept the mutation results for the same K files and tests.
+
+The separate vnext compile first reported two instances of
+`error: missing documentation for a function` for the restored
+public entry points. With the API docs in place, the original vnext
+binary built. In a direct run, 17 of 21 passed. Its four failing names
+all occurred in stock as well. No test source changed.
+
+## Shared evaluator cache and session catalog
+
+The next merge (03cc742837) published three more bake helpers. The
+first two address mod.rs. I used the lead's stage_bake.py on the
+group sources for bake_wire.lsrk. The three wire implementations are
+compiled once, imported by the public entry points and the lead's
+modules. Named mutation tests that target those implementations
+import an isolated changed wire module. The ordinary build imports
+the originals. This keeps the original marker locations for kmutate.
+
+The cached_derives table and its private list of value IDs now form
+a CliBakeMemo pair. The K transfer keeps both rows and a pool of
+length-prefixed Value encodings. The table occupies 8 + 4n bytes.
+The next 4n bytes hold the private IDs, each an offset in the pool.
+K resets the pair on boot and invalidation, records successful
+unowned evaluations and resolves a hit back to the original bytes.
+The adapter no longer holds a Vec of cached Values. The trusted VM
+conversion must preserve nonfinite numeric bits and deeply nested
+values. exact_plan::Value::from_bytes rejects these on its untrusted
+plan path. The adapter converts the VM's own encoding directly.
+
+The initial memo reset used d.fill(pair.values,4*n,0). The second
+argument is the end offset. A prefilled native output retained 0xa5
+in its unused ID words. Changing the end to 8 + 8n fixed the failure.
+The fresh Rust probes consult eval_derive and the real resource getters.
+The first short run after this change passed all 32 entry points and
+64 fault controls, plus 2,756 fixed Wasm cases.
+
+The catalog now takes ordered observations and the source reader bits.
+K reduces the reader column for the store closure and builds interleaved
+flags for publication. The adapter adds names, calls cli_catalog_publish
+through the public entry, and retains only the prefix selected in the
+CliCatalogSession. K finds the session and reads flags by resource ID.
+The old four-column constructor remains available to the Rust oracle.
+
+### Rechecking layout.rs
+
+The lead marks FixedLeaf, TextLeaf and key_to_view adopted. I traced
+the two callback paths in oracle/adapter/measure.rs to cli_layout_measure
+and cli_layout_text. The temporary node and generation pairs enter
+cli_layout_fragments. The K index does lookup and the K view table
+retains frames. I kept all three implementations unchanged as advised.
+The public map conversion is still required by the unmodified tests.
+The new layout job API expects a solver continuation and a LaSolverReply
+per turn. The Rust layout job returns an accepted layout, a budget yield,
+a shaping batch or refusal. It does not expose those internal solver
+turns. An actual solver for each display mode and the inherited style
+provider are still necessary for full ownership.
+
+### TreeBuilder operations
+
+The typed Rust operation vector has left TreeBuilder. The adapter
+converts each event to words and borrows just the children, property
+values and patches. K uses cli_ops_begin, cli_ops_push and cli_ops_write
+on an arena of the kernel's KsStyleOp. Only the returned prefix reaches
+ks_style_tree_apply. The projected payload handle now comes from its
+operation's value or patch field, independently of operation position.
+The Rust probe snapshots the actual graph and compares dense payload
+IDs in source order. The already adopted K index supplies ordered
+children and owner slots. Bake has no by-view search through past
+operations. cli_ops_last is available for that query if needed.
+
+### Evidence for the three revised K files
+
+The style batch changed again. The earlier batch campaign is historical.
+This sweep covers leases, publication and batch only. [The seed
+log](oracle/revision-seeds.tsv) records 105 initial refusals out of 120,
+with no timeouts. [Nine more](oracle/revision-recheck.tsv) failed under
+augmented boundary checks. These include misaligned lease rows, invalid
+payload references, missing operation storage, exact child spans and
+the transition from 1,073,741,823 to 1,073,741,824 flag rows.
+
+The normal fresh-session comparison cannot expose stale catalog IDs.
+[The separate probe](oracle/catalog_refusal.py) advances the caller's
+handle immediately after publishing an empty catalog in a private copy.
+The accepted row has the previous handle. The unmodified check returns
+-2. [Five more mutants](oracle/catalog-refusal.tsv) returned a length
+of four, incorrectly indicating success. They count as Wasm recheck
+refusals. The remaining size comparison is equivalent because one-byte
+rows cannot reach u32::MAX after the header and four-byte rows have
+length divisible by four. Across all 30 source hashes 1,188 changes
+were refused and 12 are equivalent. The unchanged implementations
+retain their original campaign pins.
+
+The first named wire-fault probe tried to import a second changed module
+beside the original shared dependency. It produced LSR0203 duplicate
+native exports even after removing export markers. I stopped that run
+and changed the harness to stage a complete private import graph per
+wire mutation. The catalog fault then failed 12 of 170 parity tests
+instead of failing compilation. I started a clean full check.
+
+### Final comparison after the revised shared modules
+
+The complete native generator checked 52,001,408 calls, with at least
+one million per entry. The 2,756 fixed vectors and 76 guards passed
+the native, sanitizer and Pilot arms. WebAssembly passed the same
+2,756 fixed vectors plus the boundary assertions. Native and Wasm
+each recorded 1,713 Lean approvals and 1,079 residual sites. Both
+builds include the three new shared helpers. The total rose from
+1,598 approvals in the previous 12-module build.
+
+The final check rejected 32 entry bypasses, 32 changed answers and
+43 named K changes by observed mismatches. The integrated command
+exited 1. Stock and adapted contract each passed 2,275, failed 116
+and ignored four. The two failure sets were identical. The scoped
+outputs match after thread ID and test order normalization. This
+includes one failure in baked_release and five in refreshes. The
+four inline tests, all five MIDI tests and all 19 exact-agent-mcp
+tests passed in both runs. The three test sources, core_runner.rs
+and the inline bake test body match the pinned files byte for byte.
+
+[The nine paired MIDI samples](oracle/revision-bench.csv) have median
+times of 7,843,496 ns in Rust and 124,785,285 ns in K over 100,000
+calls. No timed loop allocated through the Rust allocator. The K loans
+used 441 input and 256 output bytes. This sample is slower than the
+earlier baseline and the host load varied. It excludes packing and
+does not measure the new evaluator or kernel paths.

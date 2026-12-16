@@ -169,36 +169,38 @@ pub fn cl_bundled_refusal(what,s: Slice[u8], edit dst: Slice[u8]) -> u32:
 // Node rows have four words (kind, first edge, edge count, text end).
 // A root list, positional slot, named attribute, literal, folded template,
 // ternary, let body, ignored expression or element uses tags 0..8.
-// The mutable stack stores node and inherited source kind. The result
+// K owns the pending occurrences, each scoped to its source kind. The result
 // publishes literal row and kind pairs in source order.
 @export_abi
-pub fn cl_assets_sources(text: Slice[u8], nodes,edges: Slice[u32], edit stack: Slice[u32], edit result: Slice[u32]) -> u32:
+pub fn cl_assets_sources(text: Slice[u8], nodes,edges: Slice[u32], edit result: Slice[u32]) -> u32:
   facets no_gc, fuel
-  if nodes.len%4!=0 or nodes.len==0 or stack.len<2: return CL_NONE
+  if nodes.len%4!=0 or nodes.len==0: return CL_NONE
   let count=nodes.len/4
   var previous: u32=0
   for i in 0..<count:
     let end=nodes[4*i+3]
     if end<previous or end>text.len or not cl_text(text.take(end).tail(previous)): return CL_NONE
     previous=end
-  var top: u32=2
-  stack[0]=0
-  stack[1]=0
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var stack: Arena[u32]=arena_new(0)
+  let root=cl_occ_add(edit rows: visits,generation: 1,node: 0,parent: CL_NONE,scope: 0)
+  if root==CL_NONE or not stack.push(root): return CL_NONE
   var n: u32=0
-  var seen: u32=0
-  while top!=0:
-    if seen>=count: return CL_NONE
-    seen+=1
-    top-=2
-    let node=stack[top]
-    let what=stack[top+1]
+  while stack.len!=0:
+    let id=stack.at(stack.len-1)
+    stack.pop()
+    let row=visits.at(id)
+    let node=row.node
+    let what=row.scope
     let at=node*4
     let kind=nodes[at]
     if kind==7: continue
     if kind==3 or kind==4:
       if what!=0:
         if result.len-n<2: return CL_NONE
-        result[n]=node
+        let ref=cl_occ_find(rows: visits,generation: 1,scope: what,id:)
+        if ref==CL_NONE: return CL_NONE
+        result[n]=visits.at(ref).node
         result[n+1]=what
         n+=2
       continue
@@ -221,10 +223,9 @@ pub fn cl_assets_sources(text: Slice[u8], nodes,edges: Slice[u32], edit stack: S
           if slot==1 and j!=0: continue
           source=cl_bundled_source(tag:,attr:,positional: slot==1)
           if source==0: continue
-      if stack.len-top<2: return CL_NONE
-      stack[top]=child
-      stack[top+1]=source
-      top+=2
+      if visits.len>=count: return CL_NONE
+      let next=cl_occ_add(edit rows: visits,generation: 1,node: child,parent: id,scope: source)
+      if next==CL_NONE or not stack.push(next): return CL_NONE
   return n
 
 // Each observation has a source kind, byte start/end, and four span

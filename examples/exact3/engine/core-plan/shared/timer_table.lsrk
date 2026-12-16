@@ -1,0 +1,178 @@
+from "timer_types.lsrk" import CpTimerWords
+from "timer_types.lsrk" import CpTimerEdit
+
+// Capacity arithmetic is independent of the allocator. A live image
+// needs the header and eight words per slot before any key bytes.
+pub fn cp_timer_width(count: u32) -> u32:
+	facets no_gc
+	if count>0x1fffffff: return 0
+	return 4+8*count
+
+pub fn cp_timer_fits(initial, width: u32) -> bool:
+	facets no_gc
+	return width<=0xffffffff-initial
+
+// Header: number of slots, end of live image, next slot, changes.
+// Both images place eight words per slot before their packed keys.
+// Key offsets are relative to the image, so publication never allocates.
+// The caller lends one arena, modified only through this module.
+fn cp_timer_grow(edit rows: Arena[u64], width: u32) -> bool:
+	facets no_gc, fuel
+	let initial=rows.len
+	if not cp_timer_fits(initial:, width:): return false
+	for i in 0..<width:
+		if not rows.push(0):
+			while rows.len>initial: rows.pop()
+			return false
+	return true
+
+pub fn cp_timer_open(edit rows: Arena[u64], count: u32) -> bool:
+	facets no_gc, fuel
+	requires count>0
+	let width=cp_timer_width(count:)
+	if rows.len!=0 or width==0: return false
+	if not cp_timer_grow(edit rows:, width:): return false
+	rows[0]=as_u64(count)
+	let top=rows.len
+	rows[1]=as_u64(top)
+	return true
+
+pub fn cp_timer_slot(words: Slice[u64]) -> CpTimerWords:
+	facets no_gc
+	requires words.len==7
+	return CpTimerWords(armed: words[0], tag: words[1], payload: words[2], deadline: words[3], base: words[4], beat: words[5], rearmed: words[6])
+
+fn cp_timer_write(edit rows: Arena[u64], at: u32, slot: CpTimerWords) -> unit:
+	facets no_gc
+	rows[at]=slot.armed
+	rows[at+1]=slot.tag
+	rows[at+2]=slot.payload
+	rows[at+3]=slot.deadline
+	rows[at+4]=slot.base
+	rows[at+5]=slot.beat
+	rows[at+6]=slot.rearmed
+
+// Initial clocks and post-fire edits keep the existing key identity.
+pub fn cp_timer_adjust(edit rows: Arena[u64], update: CpTimerEdit) -> bool:
+	facets no_gc
+	if rows.len<4 or as_u64(rows.len)!=rows.at(1) or as_u64(update.index)>=rows.at(0): return false
+	let at=4+8*update.index
+	if rows.at(at+1)!=update.slot.tag or rows.at(at+2)!=update.slot.payload: return false
+	cp_timer_write(edit rows:, at:, slot: update.slot)
+	return true
+
+// An eight-word view suffices to size
+// a second loan. The eighth word reports the key byte count.
+pub fn cp_timer_read(rows: Arena[u64], index: u32, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires dst.len>=8
+	if rows.len<4 or as_u64(index)>=rows.at(0): return 8
+	let at=4+8*index
+	for i in 0..<7: dst[i]=rows.at(at+i)
+	let range=rows.at(at+7)
+	let size=as_u32(range>>32)
+	dst[7]=as_u64(size)
+	let n=size/8+as_u32((as_u64(size%8)+7)/8)
+	if n>dst.len-8: return 6
+	let start=4+as_u32(range)
+	for i in 0..<n: dst[8+i]=rows.at(start+i)
+	return 0
+
+pub fn cp_timer_discard(edit rows: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	if rows.len<4: return false
+	let end=as_u32(rows.at(1))
+	while rows.len>end: rows.pop()
+	rows[2]=0
+	rows[3]=0
+	return true
+
+pub fn cp_timer_begin(edit rows: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	if not cp_timer_discard(edit rows:): return false
+	let count=as_u32(rows.at(0))
+	return cp_timer_grow(edit rows:, width: count*8)
+
+// Carry the unchanged prefix into the candidate, including each key
+// exactly once. Pending edits arrive in increasing declaration order.
+fn cp_timer_carry(edit rows: Arena[u64], stop: u32) -> bool:
+	facets no_gc, fuel
+	let first=as_u32(rows.at(2))
+	let base=as_u32(rows.at(1))
+	for i in first..<stop:
+		let at=4+8*i
+		let dst=base+8*i
+		let range=rows.at(at+7)
+		let size=as_u32(range>>32)
+		let n=size/8+as_u32((as_u64(size%8)+7)/8)
+		let start=4+as_u32(range)
+		let target=rows.len
+		if not cp_timer_grow(edit rows:, width: n): return false
+		for j in 0..<7:
+			let word=rows.at(at+j)
+			rows[dst+j]=word
+		rows[dst+7]=(as_u64(size)<<32)|as_u64(target-base)
+		for j in 0..<n:
+			let word=rows.at(start+j)
+			rows[target+j]=word
+		rows[2]=as_u64(i+1)
+	return true
+
+pub fn cp_timer_stage(edit rows: Arena[u64], update: CpTimerEdit, key: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if rows.len<4 or as_u64(rows.len)==rows.at(1): return false
+	if as_u64(update.index)<rows.at(2) or as_u64(update.index)>=rows.at(0): return false
+	if key.len!=0 and update.slot.tag!=1: return false
+	if not cp_timer_carry(edit rows:, stop: update.index): return false
+	let base=as_u32(rows.at(1))
+	let target=rows.len
+	let n=key.len/8+as_u32((as_u64(key.len%8)+7)/8)
+	if not cp_timer_grow(edit rows:, width: n): return false
+	let at=base+update.index*8
+	cp_timer_write(edit rows:, at:, slot: update.slot)
+	rows[at+7]=(as_u64(key.len)<<32)|as_u64(target-base)
+	for i in 0..<key.len:
+		let j=target+i/8
+		let word=rows.at(j)
+		rows[j]=word|(as_u64(key[i])<<((i%8)*8))
+	let changes=rows.at(3)
+	rows[3]=changes+1
+	rows[2]=as_u64(update.index+1)
+	return true
+
+// Finish all allocations before graph publication. Return the number
+// of staged updates, or all ones on refusal.
+pub fn cp_timer_seal(edit rows: Arena[u64]) -> u32:
+	facets no_gc, fuel
+	if rows.len<4 or as_u64(rows.len)==rows.at(1): return 0xffffffff
+	let count=as_u32(rows.at(0))
+	if not cp_timer_carry(edit rows:, stop: count): return 0xffffffff
+	return as_u32(rows.at(3))
+
+pub fn cp_timer_publish(edit rows: Arena[u64], changes: u32) -> bool:
+	facets no_gc, fuel
+	if rows.len<4 or rows.at(2)!=rows.at(0) or rows.at(3)!=as_u64(changes): return false
+	let base=as_u32(rows.at(1))
+	let width=rows.len-base
+	for i in 0..<width:
+		let word=rows.at(base+i)
+		rows[4+i]=word
+	rows[1]=as_u64(4+width)
+	return cp_timer_discard(edit rows:)
+
+// A new initialization replaces the old table only after the new
+// capacity is available. The lowered gate and key code is ready.
+pub fn cp_timer_reset(edit rows: Arena[u64], count: u32) -> bool:
+	facets no_gc, fuel
+	requires count>0
+	if rows.len==0: return cp_timer_open(edit rows:, count:)
+	let size=cp_timer_width(count:)
+	if size==0: return false
+	let before=rows.len
+	if size>before:
+		if not cp_timer_grow(edit rows:, width: size-before): return false
+	while rows.len>size: rows.pop()
+	for i in 2..<size: rows[i]=0
+	rows[0]=as_u64(count)
+	rows[1]=as_u64(size)
+	return true

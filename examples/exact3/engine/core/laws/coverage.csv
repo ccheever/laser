@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core/tests/turn_laws.rs,981,test,untouched,0,,O laws
-engine/core/tests/turn_laws/generator.rs,1441,test,untouched,0,,O laws
-engine/core/tests/turn_laws/host.rs,661,test,untouched,0,,O laws
-engine/core/tests/turn_laws/seeded.rs,109,test,untouched,0,,O laws
-engine/core/tests/dep_gate.rs,459,test,untouched,0,,O laws
+engine/core/tests/turn_laws.rs,981,test,replayed,3,oracle/check.py,"Runs unmodified with every group's K adapter on one tree over the production join (every group's K at once): each law, the generated sequences (the seeded sample and the wide run of 64 sequences of 400 steps) and the scripted cases pass, and one seeded mutation of each group's K is put to it."
+engine/core/tests/turn_laws/generator.rs,1441,test,replayed,3,oracle/check.py,"The law generator and its checks; runs unmodified as part of turn_laws against every group's K."
+engine/core/tests/turn_laws/host.rs,661,test,replayed,3,oracle/check.py,"The host's wire reader the laws decode each revision with; runs unmodified against every group's K."
+engine/core/tests/turn_laws/seeded.rs,109,test,replayed,3,oracle/check.py,"Each law refuses its seeded Rust defect. It is compiled into exact-core's library tests (src/lib.rs, mod turn_laws) and runs unmodified there against every group's K."
+engine/core/tests/dep_gate.rs,459,test,replayed,3,oracle/check.py,"Runs unmodified against every group's K: the product dependency graphs and exact-core's no_std build, which links the K bridge (oracle/adapter/rustc.sh)."

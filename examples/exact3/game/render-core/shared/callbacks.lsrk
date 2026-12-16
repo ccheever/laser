@@ -1,0 +1,71 @@
+// Each producer chooses stored operations once. Indices are one-based u64
+// so the last legal u32 id is distinct from both terminal values.
+pub record RcProducerCalls:
+	until: u32
+	pending: u32
+	next: u64
+
+pub record RcDeadlines:
+	first: u64
+	last: u64
+
+sum RcHook:
+	Deadline
+	Arrival
+
+fn rc_hook_kind(event: u32) -> RcHook:
+	if event==0: return RcHook.Deadline
+	return RcHook.Arrival
+
+@export_abi
+pub fn rc_hook_install(edit calls: RcProducerCalls, event: u32) -> bool:
+	requires event<2
+	let hook=rc_hook_kind(event:)
+	match hook:
+		RcHook.Deadline:
+			calls.until=1
+			return true
+		RcHook.Arrival:
+			calls.pending=1
+			return true
+
+@export_abi
+pub fn rc_hook_pending(calls: RcProducerCalls, tick: u64, edit previous: Slice[u64]) -> bool:
+	requires previous.len==1
+	if calls.pending==0: return false
+	previous[0]=tick
+	return true
+
+// Return the prior tail to link once the caller can borrow its row.
+// A zero reply means no edit is needed. The host never scans idle slots.
+@export_abi
+pub fn rc_deadline_admit(edit list: RcDeadlines, calls: RcProducerCalls, owner: u32) -> u64:
+	if calls.until==0: return 0
+	let before=list.last
+	let index=as_u64(owner)+1
+	if before==0: list.first=index
+	list.last=index
+	return before
+
+@export_abi
+pub fn rc_deadline_link(edit prior: RcProducerCalls, list: RcDeadlines) -> bool:
+	if prior.until==0 or prior.next!=0 or list.last==0: return false
+	prior.next=list.last
+	return true
+
+@export_abi
+pub fn rc_deadline_first(list: RcDeadlines, paused, force, scheduled: bool) -> u64:
+	if paused or (force and scheduled): return 0
+	return list.first
+
+fn rc_deadline_includes(tick, end: u64) -> bool:
+	return tick<=end
+
+fn rc_deadline_visit(after, tick, end: u64, has: bool, accept: fn(tick: u64,end: u64) -> bool) -> u64:
+	if has and accept(tick:,end:): return 0xffffffffffffffff
+	return after
+
+// An absent deadline still visits the next subscribed producer.
+@export_abi
+pub fn rc_deadline_resume(calls: RcProducerCalls, tick: u64, has: bool, end: u64) -> u64:
+	return rc_deadline_visit(after: calls.next,tick:,end:,has:,accept: rc_deadline_includes)

@@ -46,38 +46,65 @@ fn painted_blocked(rows: Slice[u8], i: u32, authored: bool) -> bool:
 fn painted_rank(rows: Slice[u8], i: u32) -> u64:
 	return rows.read_u64_le(i*PAINTED_ROW+88)^0x8000000000000000
 
-// Find the next sibling by (signed rank, structural slot). The root
-// list retains structural order. No retained pointers or recursion.
-fn painted_child(rows: Slice[u8], parent, after: u32) -> u32:
-	facets no_gc, fuel
-	let n=rows.len/PAINTED_ROW
-	var best=n
-	for i in parent..<n:
-		let p=painted_word(rows:, i:, field: 1)
-		if p<parent: break
-		if p!=parent: continue
-		if parent==0:
-			if after==n or i>after: return i
-			continue
-		let rank=painted_rank(rows:, i:)
-		if after!=n:
-			let prev=painted_rank(rows:, i: after)
-			if rank<prev or (rank==prev and i<=after): continue
-		if best==n or rank<painted_rank(rows:, i: best): best=i
-	return best
+// Sort by parent and then signed rank. Stable merges preserve ties and
+// the original order of roots, which have no stacking context.
+fn painted_before(rows: Slice[u8], a, b: u32) -> bool:
+	let pa=painted_word(rows:, i: a, field: 1)
+	let pb=painted_word(rows:, i: b, field: 1)
+	if pa!=pb: return pa<pb
+	return pa!=0 and painted_rank(rows:, i: a)<painted_rank(rows:, i: b)
 
-fn painted_next(rows: Slice[u8], i: u32) -> u32:
+// Three regions: sorted ids (later preorder), merge space (later next
+// sibling), and first child by one-based parent, including parent zero.
+// n <= u32::MAX/100. Each edge is descended and ascended at most once.
+fn painted_order(rows: Slice[u8], edit slots: Arena[u32]) -> bool:
 	facets no_gc, fuel
 	let n=rows.len/PAINTED_ROW
-	let child=painted_child(rows:, parent: i+1, after: n)
-	if child!=n: return child
-	var slot=i
-	while true:
-		let parent=painted_word(rows:, i: slot, field: 1)
-		let next=painted_child(rows:, parent:, after: slot)
-		if next!=n or parent==0: return next
-		slot=parent-1
-	return n
+	if not slots.fill(n*3+1, n): return false
+	for i in 0..<n:
+		slots[i]=i
+	var width: u32=1
+	while width<n:
+		var start: u32=0
+		while start<n:
+			var middle=start+width
+			if middle>=n: break
+			var end=middle+width
+			if end>n: end=n
+			var left=start
+			var right=middle
+			for j in start..<end:
+				if left==middle or (right<end and painted_before(rows:, a: slots.at(right), b: slots.at(left))):
+					slots[n+j]=slots.at(right)
+					right+=1
+				else:
+					slots[n+j]=slots.at(left)
+					left+=1
+			for j in start..<end:
+				slots[j]=slots.at(n+j)
+			start=end
+		width=width*2
+	let first=n*2
+	var remaining=n
+	while remaining!=0:
+		remaining-=1
+		let id=slots.at(remaining)
+		let parent=painted_word(rows:, i: id, field: 1)
+		slots[n+id]=slots.at(first+parent)
+		slots[first+parent]=id
+	var slot=slots.at(first)
+	for j in 0..<n:
+		slots[j]=slot
+		let child=slots.at(first+slot+1)
+		if child!=n:
+			slot=child
+			continue
+		while slots.at(n+slot)==n:
+			let parent=painted_word(rows:, i: slot, field: 1)
+			if parent==0: return true
+			slot=parent-1
+		slot=slots.at(n+slot)
+	return true
 
 fn painted_rect(rows: Slice[u8], i, field: u32) -> PaintedRect:
 	let x=f32_from_bits(painted_word(rows:, i:, field:))
@@ -97,17 +124,27 @@ fn painted_frame(rows: Slice[u8], i: u32) -> PaintedRect:
 		parent=painted_word(rows:, i: parent-1, field: 1)
 	return r
 
-fn painted_intersect(a, b: PaintedRect) -> PaintedRect:
-	var x=a.x
-	var y=a.y
-	var endx=a.x+a.w
-	var endy=a.y+a.h
-	if x<b.x: x=b.x
-	if y<b.y: y=b.y
-	if endx>b.x+b.w: endx=b.x+b.w
-	if endy>b.y+b.h: endy=b.y+b.h
-	if endx<x: endx=x
-	if endy<y: endy=y
+// A single NaN yields the numeric operand. For ties the desktop
+// references differ only for signed zero. AND picks +0, OR picks -0.
+fn painted_max(x, y: f32, ordered: bool) -> f32:
+	if x!=x or x<y: return y
+	if x==y and not ordered: return y
+	if ordered and x==y: return f32_from_bits(f32_to_bits(x)&f32_to_bits(y))
+	return x
+
+fn painted_min(x, y: f32, ordered: bool) -> f32:
+	if x!=x or x>y: return y
+	if x==y and not ordered: return y
+	if ordered and x==y: return f32_from_bits(f32_to_bits(x)|f32_to_bits(y))
+	return x
+
+fn painted_intersect(a, b: PaintedRect, ordered: bool) -> PaintedRect:
+	let x=painted_max(x: a.x, y: b.x, ordered:)
+	let y=painted_max(x: a.y, y: b.y, ordered:)
+	let right=painted_min(x: a.x+a.w, y: b.x+b.w, ordered:)
+	let bottom=painted_min(x: a.y+a.h, y: b.y+b.h, ordered:)
+	let endx=painted_max(x: right, y: x, ordered:)
+	let endy=painted_max(x: bottom, y:, ordered:)
 	return PaintedRect(x:, y:, w: endx-x, h: endy-y)
 
 // The outermost native control draws the entire descendant face.

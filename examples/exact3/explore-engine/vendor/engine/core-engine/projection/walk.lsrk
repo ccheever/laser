@@ -1,0 +1,125 @@
+// A reader epoch supplies slot, host number, layout parent, first edge,
+// edge count and back-action presence for each live row in storage order.
+// K builds its own slot index and walks child order. The output carries
+// row index, number and nearest outlet. No handle outlives the loan.
+const CE_PROJECTION_LIMIT: u32=65536
+
+fn ce_projection_push(edit pending: Arena[u64], children: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var i=children.len
+	while i>0:
+		i-=1
+		if not pending.push(children[i]): return false
+	return true
+
+fn ce_projection_visit(nodes,edges: Slice[u64], slots: Arena[u32], edit pending: Arena[u64], edit below: Arena[u64], navigation: bool, edit order: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	while pending.len!=0:
+		let last=pending.len-1
+		let id=pending.at(last)
+		let slot=as_u32(id)
+		if slot>=slots.len or slots.at(slot)==0: return 5
+		let at=(slots.at(slot)-1)*6
+		if nodes[at]!=id: return 5
+		if below.at(slot)!=0: return 6
+		let removed=pending.pop()
+		var number=as_u32(nodes[at+1])
+		if (id>>32)==0: number=slot+1
+		var outlet: u32=0
+		if navigation:
+			let pid=nodes[at+2]
+			let parent=as_u32(pid)
+			if parent<slots.len and slots.at(parent)!=0:
+				let p=(slots.at(parent)-1)*6
+				if nodes[p]==pid: outlet=as_u32(below.at(parent))
+		order[n]=at/6
+		order[n+1]=number
+		order[n+2]=outlet
+		n+=3
+		var next=outlet
+		if navigation and nodes[at+5]!=0: next=number
+		below[slot]=4294967296|as_u64(next)
+		if nodes[at+3]>as_u64(edges.len): return 7
+		let first=as_u32(nodes[at+3])
+		if nodes[at+4]>as_u64(edges.len-first): return 7
+		let children=edges.tail(first).take(as_u32(nodes[at+4]))
+		if not ce_projection_push(edit pending:, children:): return 1
+	if n!=nodes.len/2: return 6
+	return 0
+
+@export_abi
+pub fn ce_project(nodes,edges,roots: Slice[u64], navigation: bool, edit order: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if nodes.len%6!=0: return 2
+	if order.len<nodes.len/2: return 1
+	let count=nodes.len/6
+	if count>CE_PROJECTION_LIMIT: return 2
+	var slots: Arena[u32]=arena_new(0)
+	var below: Arena[u64]=arena_new(0)
+	var pending: Arena[u64]=arena_new(0)
+	for i in 0..<count:
+		let slot=as_u32(nodes[i*6])
+		if slot>=CE_PROJECTION_LIMIT: return 2
+		while slots.len<=slot:
+			if not slots.push(0): return 1
+			if not below.push(0): return 1
+		if slots.at(slot)!=0: return 2
+		slots[slot]=i+1
+	if not ce_projection_push(edit pending:, children: roots): return 1
+	return ce_projection_visit(nodes:, edges:, slots:, edit pending:, edit below:, navigation:, edit order:)
+
+// A split placeholder fans out to all otherwise empty placeholder visits.
+// An ordinary key fills at most one entry. Never replace a filled target.
+@export_abi
+pub fn ce_projection_entries(key: u64, node,outlet: u32, edit visits: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if visits.len%3!=0: return false
+	let n=visits.len/3
+	for i in 0..<n:
+		let k=i*3
+		if visits[k+1]!=0: continue
+		if key==9223372036854775808:
+			if (visits[k]>>63)==0: continue
+		else:
+			if visits[k]!=key: continue
+		visits[k+1]=as_u64(node)
+		visits[k+2]=as_u64(outlet)
+	return true
+
+@export_abi
+pub fn ce_stage(node: u32, mounted,held: u64, navigation,key,back: bool, entries: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if mounted!=as_u64(node) or held!=mounted: return false
+	if navigation and (key or back): return false
+	for i in 0..<entries.len:
+		if entries[i]==node: return false
+	return true
+
+// A snapshot uses a private number map. The three answers indicate
+// whether to build tables, collect media and retain list parent IDs.
+@export_abi
+pub fn ce_project_tables(mounted: bool, mode: u32) -> u32:
+	if not mounted: return 0
+	if mode==0: return 1
+	if mode==1: return 3
+	if mode==2: return 7
+	return 0
+
+@export_abi
+pub fn ce_project_companion_snapshot(mounted: bool) -> u32:
+	return ce_project_tables(mounted:, mode: 2)
+
+@export_abi
+pub fn ce_has_image_nodes(kinds: Slice[u32], image: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<kinds.len:
+		if kinds[i]==image: return true
+	return false
+
+@export_abi
+pub fn ce_image_and_vector_rows(image,svg,part,numbered,mounted: bool) -> u32:
+	if not numbered or not mounted: return 0
+	if image: return 1
+	if svg or part: return 2
+	return 0

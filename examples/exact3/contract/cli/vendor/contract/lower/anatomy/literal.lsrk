@@ -1,0 +1,136 @@
+// Match the kernel's named-length units against its frozen schema.
+// The caller has already trimmed the expression word.
+fn cl_anatomy_length_name(value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not ks_word(text: value,first: 0,end: 7,pattern: b"-exact-"): return false
+  let key=value.tail(7)
+  for kind in 0..<2:
+    var group=sc_group(b"lengths")
+    if kind==1: group=sc_group(b"lengthRamps")
+    for i in 0..<sc_len(group):
+      var p=sc_child(p: group,i:)
+      if kind==1: p=sc_child(p:,i: 0)
+      if sc_ci(a: key,b: SC_ROM.tail(p+5).take(sc_len(p))): return true
+  return false
+
+// Table entries are live theme names and measures. Nonempty values
+// denote case-insensitive role entries in the bound theme. The schema
+// covers static roles, scale rows and named lengths even without a theme.
+fn cl_anatomy_bound_name(bindings,value: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_params_scale_row(value)!=CL_NONE: return true
+  if cl_anatomy_length_name(value): return true
+  var canonical: FixedArray[u8,128]=fixed_new()
+  if as_u32(cl_theme_role_named(name: value,edit dst: canonical.as_mut_slice())>>32)!=CL_NONE: return true
+  var pos: u32=0
+  while pos<bindings.len:
+    let p=cl_params_pair(data: bindings,pos:)
+    pos=p.end
+    if p.value-p.key!=value.len: continue
+    if bindings.eq_at(p.key,value): return true
+    if p.end==p.value: continue
+    var equal=true
+    for j in 0..<value.len:
+      var a=value[j]
+      var b=bindings[p.key+j]
+      if a>=65 and a<=90: a+=32
+      if b>=65 and b<=90: b+=32
+      if a!=b:
+        equal=false
+        break
+    if equal: return true
+  return false
+
+// 0 unknown, 1 zero or keyword, 2 theme name. Only literal zero
+// permits the px suffix. Plain numbers in a function are factors.
+fn cl_anatomy_knob_atom(v,bindings: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if v.len==0: return 1
+  if cl_anatomy_is(value: v,list: b"transparent currentcolor auto none inherit initial unset",fold: true): return 1
+  var end=v.len
+  if end>=2 and v.eq_at(end-2,b"px"): end-=2
+  var bits: FixedArray[u64,1]=fixed_new()
+  if base_float(s: v.take(end),single: false,edit dst: bits.as_mut_slice())==0 and (bits[0]<<1)==0: return 1
+  if cl_anatomy_bound_name(bindings:,value: v): return 2
+  return 0
+
+fn cl_anatomy_mix_word(v: Slice[u8],mix: bool) -> bool:
+  facets no_gc, fuel
+  if cl_anatomy_is(value: v,list: b"+ - in srgb srgb-linear display-p3 a98-rgb prophoto-rgb rec2020 lab oklab lch oklch hsl hwb xyz xyz-d50 xyz-d65 hue shorter longer increasing decreasing",fold: true): return true
+  var n=v.len
+  if mix and n!=0 and v[n-1]==37: n-=1
+  var bits: FixedArray[u64,1]=fixed_new()
+  return base_float(s: v.take(n),single: false,edit dst: bits.as_mut_slice())==0
+
+// Return argument start in the high word, mode in the low word.
+// A parenthesized group inherits its enclosing mode.
+fn cl_anatomy_argument(v: Slice[u8],mode: u32) -> u64:
+  facets no_gc, fuel
+  if v.len<2 or v[v.len-1]!=41: return 0
+  if v[0]==40 and mode!=0: return (as_u64(1)<<32)|as_u64(mode)
+  for i in 0..<v.len:
+    if v[i]!=40: continue
+    let r=cl_params_trim(v.take(i))
+    let name=v.tail(r.start).take(r.length)
+    if cl_anatomy_is(value: name,list: b"color-mix",fold: true): return (as_u64(i+1)<<32)|as_u64(2)
+    if cl_anatomy_is(value: name,list: b"light-dark calc min max clamp",fold: true): return (as_u64(i+1)<<32)|as_u64(1)
+    break
+  return 0
+
+fn cl_anatomy_argument_end(v: Slice[u8],start,end: u32) -> u32:
+  facets no_gc, fuel
+  var depth: i64=0
+  var i=start
+  while i<end:
+    let c=v[i]
+    if c==40: depth+=1
+    else if c==41: depth-=1
+    if depth==0 and (c==32 or c==9 or c==10 or c==12 or c==13 or c==44 or c==42 or c==47): break
+    i+=1
+  return i
+
+// One string or unfilled-template leaf. Return 0 allowed, 1 literal,
+// 2 insufficient frames, 5 invalid projection. Each nested function
+// or parenthesized group consumes one (cursor, end, mode) frame.
+@export_abi
+pub fn cl_anatomy_library_literal(text,bindings: Slice[u8],edit frames: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(text) or not cl_params_table(bindings): return 5
+  let r=cl_params_trim(text)
+  let v=text.tail(r.start).take(r.length)
+  let root=cl_anatomy_argument(v:,mode: 0)
+  if root==0:
+    if cl_anatomy_knob_atom(v:,bindings:)==0: return 1
+    return 0
+  if frames.len<3: return 2
+  frames[0]=as_u32(root>>32)
+  frames[1]=v.len-1
+  frames[2]=as_u32(root)
+  var depth: u32=1
+  var named=false
+  while depth>0:
+    let at=(depth-1)*3
+    let start=frames[at]
+    let end=frames[at+1]
+    if start>=end:
+      depth-=1
+      continue
+    let mode=frames[at+2]
+    let stop=cl_anatomy_argument_end(v:,start:,end:)
+    frames[at]=stop+1
+    if start==stop: continue
+    let word=v.take(stop).tail(start)
+    let inner=cl_anatomy_argument(v: word,mode:)
+    if inner!=0:
+      if depth>=frames.len/3: return 2
+      frames[at+3]=start+as_u32(inner>>32)
+      frames[at+4]=stop-1
+      frames[at+5]=as_u32(inner)
+      depth+=1
+      continue
+    if cl_anatomy_mix_word(v: word,mix: mode==2): continue
+    let kind=cl_anatomy_knob_atom(v: word,bindings:)
+    if kind==0: return 1
+    if kind==2: named=true
+  if named: return 0
+  return 1

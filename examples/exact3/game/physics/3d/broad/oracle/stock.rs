@@ -14,3 +14,11 @@ fn describe(t:&Tree,w:&mut Vec<u32>){
     for &(i,j) in &t.overlaps{take(i);take(j);}
     w.push(hash);
 }
+
+fn slot_extent(view:&Derived,limit:u32)->usize {
+    if view.slots.len()>limit as usize {
+        view.slots.iter().rposition(Option::is_some).map_or(0,|i|i+1)
+    } else {
+        view.slots.len()
+    }
+}

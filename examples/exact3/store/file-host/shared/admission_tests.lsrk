@@ -1,0 +1,14 @@
+from "admission.lsrk" import AdmissionCall, admission_begin, admission_empty, admission_read, admission_synced
+@export_abi
+pub fn test_fh_admission() -> bool:
+	var s=admission_begin()
+	if s.saved!=0 or s.decided!=0 or s.accepted!=0 or s.unnamed!=0 or admission_empty(edit s:,token: 0,still_absent: true): return false
+	if not admission_empty(edit s:,token: 9,still_absent: true) or s.decided!=1: return false
+	if admission_read(edit s:,recorded: false,answered: false,token: 0,made: true,found_empty: false)!=2 or s.accepted!=9 or s.decided!=0: return false
+	if not admission_synced(edit s:,error: 0) or admission_synced(edit s:,error: 8) or s.unnamed!=8 or s.accepted!=0: return false
+	s=admission_begin()
+	if not admission_empty(edit s:,token: 0,still_absent: false): return false
+	if admission_read(edit s:,recorded: true,answered: false,token: 0,made: false,found_empty: true)!=1: return false
+	if admission_read(edit s:,recorded: true,answered: true,token: 7,made: false,found_empty: true)!=2: return false
+	if admission_read(edit s:,recorded: true,answered: true,token: 1,made: false,found_empty: false)!=3: return false
+	return admission_read(edit s:,recorded: false,answered: true,token: 0,made: true,found_empty: true)==0

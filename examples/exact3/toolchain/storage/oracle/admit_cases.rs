@@ -97,27 +97,7 @@ pub fn admit_pairs() -> usize {
             assert!(stock.is_err(), "{case}");
         }
         pairs += 1;
-        // Compare the fast path separately. In this harness the stock
-        // functions also supply the raw metadata and marker to the bridge.
-        let kfast = (|| -> Result<bool> {
-            let Some(m) = cache_read_marker(root)? else {
-                return Ok(false);
-            };
-            let mut f = BTreeMap::new();
-            cache_walk(root, false, &mut f)?;
-            key_result(
-                crate::xtc::xtc_cache_names(&key_tape(&f), &key_tape(&m.files)).unwrap(),
-                &key_tape(&f),
-                &key_tape(&m.files),
-            )?;
-            Ok(crate::xtc::xtc_cache_fast(
-                m.hash.as_bytes(),
-                b"pin",
-                &stamp_words(&m.files),
-                &stamp_words(&f),
-            )
-            .unwrap())
-        })();
+        let kfast = cache_fast_table(root, "pin");
         let view = |v: Result<bool>| v.map_err(|e| (e.code, e.reason, e.remedy));
         assert_eq!(view(fast(root, "pin")), view(kfast), "fast {case}");
         pairs += 1;

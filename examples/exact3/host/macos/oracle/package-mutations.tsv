@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-package.lsrk	4	1	and	or	refused	3	return base_validate(id)==as_u64(id.len) and not mac_blank(id) and base_compare(a:status,b:b"Accepted")==0
-package.lsrk	4	1	and	or	refused	1	return base_validate(id)==as_u64(id.len) and not mac_blank(id) and base_compare(a:status,b:b"Accepted")==0
-package.lsrk	17	1	reply!=0	true	refused	2	if reply!=0: return 0
-package.lsrk	26	1	or	and	refused	2	if not ok or previous>6: return 0
-package.lsrk	40	1	previous>=2 and previous<7	false	refused	1	if previous>=2 and previous<7: return previous+1
-package.lsrk	41	1	previous==7 and identity	true	refused	1	if previous==7 and identity: return 8
-package.lsrk	43	1	and	or	refused	2	if previous<=9 and notary: return 10
-package.lsrk	44	1	<=	<	SURVIVED	1	if previous<=10: return 11
+package.lsrk	16	1	==	!=	refused	5	if reply==3: return 5
+package.lsrk	17	1	reply!=0	true	refused	4	if reply!=0: return 0
+package.lsrk	35	1	not ok or previous>12	false	refused	10	if not ok or previous>12: return 0
+package.lsrk	36	1	or	and	refused	3	if previous==0 and (signed or hardened): return 1
+package.lsrk	37	1	<=	<	refused	3	if previous<=1:
+package.lsrk	38	1	and	or	refused	8	if identity and not hardened: return 2
+package.lsrk	53	1	==	!=	refused	7	if tag==1:
+package.lsrk	59	1	==	!=	refused	6	if tag==2:

@@ -30,14 +30,20 @@ fn pack_spec(s: &CodecSpec) -> Packet {
         p.row(
             1,
             id,
-            r.parent.map_or(0, |v| v + 1),
+            r.parent.and_then(|v| v.checked_add(1)).unwrap_or(0),
             r.tab as u32
                 + 2 * r.notfound as u32
                 + 4 * r.presentation as u32
                 + 16 * r.static_pages.is_some() as u32,
             &r.name,
             &r.pattern,
-            &[],
+            // Reserve a nonempty third span for the one parent whose
+            // one-based index would overflow the numeric column.
+            if r.parent.is_some_and(|v| v == u32::MAX) {
+                &[1]
+            } else {
+                &[]
+            },
         );
         for item in &r.path_params {
             parameter(item, 2, id, &mut p);
@@ -91,7 +97,7 @@ fn pack_expr(root: &GuardExpr) -> Packet {
             QueryEq { name, value } => p.row(15, 2, 0, 0, name, value, &[]),
             QueryNe { name, value } => p.row(15, 3, 0, 0, name, value, &[]),
             QueryPresent { name } => p.row(15, 4, 0, 0, name, "", &[]),
-            StateSlot { slot } => p.simple(15, 5, *slot as u32, 0),
+            StateSlot { slot } => p.simple(15, 5, *slot as u32, (*slot as u64 >> 32) as u32),
             Not(inner) => {
                 p.simple(15, 6, 1, 0);
                 pending.push(inner)

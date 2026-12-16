@@ -270,6 +270,8 @@ fn generated_mutation_cases() {
     // Budget stores (oracle/budget.lsrk): K reads each with every arena budget
     // from its size up and must answer 21 or Rust's answer, so a capacity
     // branch that is ignored (log.lsrk:95, :116) shows as a third answer.
+    // The first store's witness is also the main scan's first boundary, whose
+    // probe needs the same bytes first; the second's is not.
     let mut budget: Vec<(&str, &str, crate::writer_tests::Files)> = Vec::new();
     {
         use crate::writer_tests as w;
@@ -283,7 +285,29 @@ fn generated_mutation_cases() {
         w::put_record(&mut lost, 3 * UNIT, UNIT, (5, 3, 0x1234), &body);
         lost.resize(4 * UNIT, 0);
         budget.push(("records then a lost flush witness three units on", "CannotRecover(LostFlushed)", g_store(3, 1, &[], vec![lost])));
+        // The main scan probes only the first boundary, which here holds
+        // nothing, so the witness scan's probe of unit 4 is the first to need
+        // the record's 3,040 bytes (log.lsrk:116 holds that failure).
+        let mut later_lost = log.bytes.clone();
+        w::put_record(&mut later_lost, 4 * UNIT, UNIT, (5, 3, 0x1234), &body);
+        later_lost.resize(5 * UNIT, 0);
+        budget.push(("records, an empty unit, then a lost flush witness", "CannotRecover(LostFlushed)", g_store(3, 1, &[], vec![later_lost])));
         budget.push(("two records", "Store", g_store(3, 1, &[], vec![plain.clone()])));
+        // Four relaxed records in one unit under a boundary that claims a
+        // 4,000-byte record and fails its checksum: every record's scan probes
+        // that claim, and each failed probe must release its copy
+        // (log.lsrk:32), or the read needs some 16 KB more than the sweep's span.
+        let mut claimed = w::Log::new(3, 1);
+        for k in 0..4u8 {
+            claimed.relaxed(&[(vec![b'k', b'a' + k], Some(vec![b'v'; 8]))]);
+        }
+        let mut claimed = claimed.bytes.clone();
+        assert!(claimed.len() < UNIT + 400);
+        claimed.resize(2 * UNIT, 0);
+        claimed.extend(4000u32.to_le_bytes());
+        claimed.extend((!4000u32).to_le_bytes());
+        claimed.resize(3 * UNIT, 0);
+        budget.push(("four records under a failed boundary claim", "Store", g_store(3, 1, &[], vec![claimed])));
         let run = w::run(&[(b"ra".to_vec(), vec![7u8; 40]), (b"rb".to_vec(), vec![8u8; 9])], 1);
         let mut later = w::Log::new(3, 2);
         later.strict(&[kv("ka", "v3")]);

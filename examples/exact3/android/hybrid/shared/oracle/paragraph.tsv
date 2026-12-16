@@ -1,0 +1,92 @@
+file	line	class	was	became	result	seconds	source
+shared/paragraph.lsrk	12	1	>=	>	refused	1	requires key.len>=32
+shared/paragraph.lsrk	12	3	32	33	refused	1	requires key.len>=32
+shared/paragraph.lsrk	12	3	32	31	SURVIVED	0	requires key.len>=32
+shared/paragraph.lsrk	13	3	28	27	refused	1	let n=key.read_u32_le(28)
+shared/paragraph.lsrk	13	3	28	29	refused	1	let n=key.read_u32_le(28)
+shared/paragraph.lsrk	14	3	1	2	refused	1	var phase: u32=1
+shared/paragraph.lsrk	14	3	1	0	refused	1	var phase: u32=1
+shared/paragraph.lsrk	15	3	0	1	refused	0	var spans: u32=0
+shared/paragraph.lsrk	16	1	n>key.len-32 or style>1	false	refused	1	if n>key.len-32 or style>1: phase=0
+shared/paragraph.lsrk	16	1	or	and	refused	1	if n>key.len-32 or style>1: phase=0
+shared/paragraph.lsrk	16	1	n>key.len-32 or style>1	true	refused	1	if n>key.len-32 or style>1: phase=0
+shared/paragraph.lsrk	16	1	>	>=	refused	1	if n>key.len-32 or style>1: phase=0
+shared/paragraph.lsrk	16	1	>	>=	refused	1	if n>key.len-32 or style>1: phase=0
+shared/paragraph.lsrk	16	2	-	+	refused	1	if n>key.len-32 or style>1: phase=0
+shared/paragraph.lsrk	16	3	32	31	refused	1	if n>key.len-32 or style>1: phase=0
+shared/paragraph.lsrk	16	3	1	0	refused	1	if n>key.len-32 or style>1: phase=0
+shared/paragraph.lsrk	16	3	1	2	refused	1	if n>key.len-32 or style>1: phase=0
+shared/paragraph.lsrk	16	3	32	33	refused	1	if n>key.len-32 or style>1: phase=0
+shared/paragraph.lsrk	16	3	0	1	refused	0	if n>key.len-32 or style>1: phase=0
+shared/paragraph.lsrk	17	2	+	-	refused	1	else: spans=32+n
+shared/paragraph.lsrk	17	3	32	31	refused	1	else: spans=32+n
+shared/paragraph.lsrk	17	3	32	33	refused	1	else: spans=32+n
+shared/paragraph.lsrk	18	3	0	1	refused	1	return AhParagraphCall(phase:,style:,width:key.read_u32_le(24),spans:,length:key.len,capacity:0)
+shared/paragraph.lsrk	18	3	24	23	refused	1	return AhParagraphCall(phase:,style:,width:key.read_u32_le(24),spans:,length:key.len,capacity:0)
+shared/paragraph.lsrk	18	3	24	25	refused	0	return AhParagraphCall(phase:,style:,width:key.read_u32_le(24),spans:,length:key.len,capacity:0)
+shared/paragraph.lsrk	21	1	call.phase>4	false	refused	1	if call.phase>4: return 0
+shared/paragraph.lsrk	21	1	call.phase>4	true	refused	1	if call.phase>4: return 0
+shared/paragraph.lsrk	21	1	>	>=	refused	1	if call.phase>4: return 0
+shared/paragraph.lsrk	21	3	0	1	refused	1	if call.phase>4: return 0
+shared/paragraph.lsrk	21	3	4	5	refused	1	if call.phase>4: return 0
+shared/paragraph.lsrk	21	3	4	3	refused	0	if call.phase>4: return 0
+shared/paragraph.lsrk	30	1	>=	>	refused	1	requires op>=1
+shared/paragraph.lsrk	30	3	1	2	refused	1	requires op>=1
+shared/paragraph.lsrk	30	3	1	0	SURVIVED	1	requires op>=1
+shared/paragraph.lsrk	31	1	<=	<	refused	1	requires op<=3
+shared/paragraph.lsrk	31	3	3	2	refused	1	requires op<=3
+shared/paragraph.lsrk	31	3	3	4	SURVIVED	0	requires op<=3
+shared/paragraph.lsrk	32	1	op==1	true	refused	1	if op==1: return AhMeasureStep.Lookup
+shared/paragraph.lsrk	32	1	op==1	false	refused	1	if op==1: return AhMeasureStep.Lookup
+shared/paragraph.lsrk	32	1	==	!=	refused	1	if op==1: return AhMeasureStep.Lookup
+shared/paragraph.lsrk	32	3	1	2	refused	1	if op==1: return AhMeasureStep.Lookup
+shared/paragraph.lsrk	32	3	1	0	refused	1	if op==1: return AhMeasureStep.Lookup
+shared/paragraph.lsrk	33	1	==	!=	refused	1	if op==2: return AhMeasureStep.Platform
+shared/paragraph.lsrk	33	1	op==2	false	refused	1	if op==2: return AhMeasureStep.Platform
+shared/paragraph.lsrk	33	1	op==2	true	refused	1	if op==2: return AhMeasureStep.Platform
+shared/paragraph.lsrk	33	3	2	1	refused	1	if op==2: return AhMeasureStep.Platform
+shared/paragraph.lsrk	33	3	2	3	refused	0	if op==2: return AhMeasureStep.Platform
+shared/paragraph.lsrk	39	1	>=	>	refused	1	requires op>=1
+shared/paragraph.lsrk	39	3	1	2	refused	1	requires op>=1
+shared/paragraph.lsrk	39	3	1	0	SURVIVED	0	requires op>=1
+shared/paragraph.lsrk	40	1	<=	<	refused	1	requires op<=3
+shared/paragraph.lsrk	40	3	3	2	refused	1	requires op<=3
+shared/paragraph.lsrk	40	3	3	4	SURVIVED	1	requires op<=3
+shared/paragraph.lsrk	41	1	call.phase!=op	false	refused	1	if call.phase!=op: return 0
+shared/paragraph.lsrk	41	1	call.phase!=op	true	refused	1	if call.phase!=op: return 0
+shared/paragraph.lsrk	41	1	!=	==	refused	1	if call.phase!=op: return 0
+shared/paragraph.lsrk	41	3	0	1	refused	1	if call.phase!=op: return 0
+shared/paragraph.lsrk	42	3	0	1	refused	1	call.phase=0
+shared/paragraph.lsrk	45	1	==	!=	refused	1	if status==1: call.phase=4
+shared/paragraph.lsrk	45	1	status==1	false	refused	1	if status==1: call.phase=4
+shared/paragraph.lsrk	45	1	status==1	true	refused	1	if status==1: call.phase=4
+shared/paragraph.lsrk	45	3	4	5	refused	1	if status==1: call.phase=4
+shared/paragraph.lsrk	45	3	4	3	refused	1	if status==1: call.phase=4
+shared/paragraph.lsrk	45	3	1	2	refused	0	if status==1: call.phase=4
+shared/paragraph.lsrk	45	3	1	0	refused	0	if status==1: call.phase=4
+shared/paragraph.lsrk	46	1	status==0	true	refused	1	if status==0: call.phase=2
+shared/paragraph.lsrk	46	1	==	!=	refused	1	if status==0: call.phase=2
+shared/paragraph.lsrk	46	1	status==0	false	refused	1	if status==0: call.phase=2
+shared/paragraph.lsrk	46	3	2	3	refused	1	if status==0: call.phase=2
+shared/paragraph.lsrk	46	3	2	1	refused	1	if status==0: call.phase=2
+shared/paragraph.lsrk	46	3	0	1	refused	0	if status==0: call.phase=2
+shared/paragraph.lsrk	48	1	status==1 and used<=0xffffffff-call.length	false	refused	1	if status==1 and used<=0xffffffff-call.length:
+shared/paragraph.lsrk	48	1	<=	<	refused	1	if status==1 and used<=0xffffffff-call.length:
+shared/paragraph.lsrk	48	1	status==1 and used<=0xffffffff-call.length	true	refused	1	if status==1 and used<=0xffffffff-call.length:
+shared/paragraph.lsrk	48	1	and	or	refused	1	if status==1 and used<=0xffffffff-call.length:
+shared/paragraph.lsrk	48	1	==	!=	refused	0	if status==1 and used<=0xffffffff-call.length:
+shared/paragraph.lsrk	48	2	-	+	refused	1	if status==1 and used<=0xffffffff-call.length:
+shared/paragraph.lsrk	48	3	1	2	refused	1	if status==1 and used<=0xffffffff-call.length:
+shared/paragraph.lsrk	48	3	0xffffffff	0xfffffffe	refused	1	if status==1 and used<=0xffffffff-call.length:
+shared/paragraph.lsrk	48	3	1	0	refused	1	if status==1 and used<=0xffffffff-call.length:
+shared/paragraph.lsrk	48	3	0xffffffff	0x100000000	refused	0	if status==1 and used<=0xffffffff-call.length:
+shared/paragraph.lsrk	49	2	+	-	refused	1	call.capacity=used+call.length
+shared/paragraph.lsrk	50	3	3	4	refused	0	call.phase=3
+shared/paragraph.lsrk	50	3	3	2	refused	0	call.phase=3
+shared/paragraph.lsrk	52	1	status==1	true	refused	1	if status==1: call.phase=4
+shared/paragraph.lsrk	52	1	==	!=	refused	1	if status==1: call.phase=4
+shared/paragraph.lsrk	52	1	status==1	false	refused	1	if status==1: call.phase=4
+shared/paragraph.lsrk	52	3	1	0	refused	1	if status==1: call.phase=4
+shared/paragraph.lsrk	52	3	4	3	refused	0	if status==1: call.phase=4
+shared/paragraph.lsrk	52	3	1	2	refused	0	if status==1: call.phase=4
+shared/paragraph.lsrk	52	3	4	5	refused	0	if status==1: call.phase=4

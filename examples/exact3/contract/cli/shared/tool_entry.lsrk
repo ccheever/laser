@@ -1,0 +1,26 @@
+from "shared.lsrk" import CliToolEntry
+from "manifest_tools.lsrk" import CliToolBatch, cli_tools_add
+
+// Input is the agent writer's trusted six-word tree. Each child is a
+// complete subtree with its exclusive end at word five. Validate the
+// tuple boundary and the five bool tags before exposing typed fields.
+pub fn cli_tool_extract(edit tools: Arena[CliToolEntry], edit batch: CliToolBatch, rows: Slice[u32], start: u32) -> bool:
+	facets no_gc, fuel
+	if start>rows.len or rows.len-start<6 or rows[start]!=7: return false
+	let end=rows[start+5]
+	if end>rows.len: return false
+	var fields: FixedArray[u32,15]=fixed_new()
+	var pos=start+6
+	for i in 0..<15:
+		if pos>end or end-pos<6: return false
+		let next=rows[pos+5]
+		if next<pos+6 or next>end: return false
+		if i>=4 and i<9:
+			if rows[pos]!=1 and rows[pos]!=2: return false
+		fields[i]=pos
+		pos=next
+	if pos!=end: return false
+	var digest=fields[14]
+	if rows[digest]==0: digest=4294967295
+	let tool=CliToolEntry(name: fields[0],title: fields[1],description: fields[2],consequence: fields[3],additive: as_u8(rows[fields[4]]-1),idempotent: as_u8(rows[fields[5]]-1),closed: as_u8(rows[fields[6]]-1),has_available_guard: as_u8(rows[fields[7]]-1),has_fails_guard: as_u8(rows[fields[8]]-1),input_schema: fields[9],parameter_entities: fields[10],output_schema: fields[11],annotations: fields[12],doors: fields[13],face_digest: digest)
+	return cli_tools_add(edit rows: tools,edit batch:,tool:)

@@ -1,0 +1,152 @@
+// The same agenda visits checked rows for both collectors and rewriting.
+// Expand one row in encounter order and reverse only its newly queued work.
+// This preserves sibling order without native recursion or a depth limit.
+record CsScopeJob:
+  op: u32
+  id: u32
+  aux: u32
+
+const CS_SC_ROW: u32=0
+const CS_SC_BIND: u32=1
+const CS_SC_OPEN: u32=2
+const CS_SC_CLOSE: u32=3
+const CS_SC_MEMBERS: u32=4
+const CS_SC_GLOBAL: u32=5
+const CS_SC_CALL: u32=7
+const CS_SC_SOURCE: u32=8
+const CS_SC_COMMAND: u32=9
+const CS_SC_NAMED: u32=10
+const CS_SC_DATA: u32=11
+const CS_SC_SHAPE: u32=12
+const CS_SC_ACTION: u32=13
+const CS_SC_STYLE: u32=15
+const CS_SC_CLASS: u32=16
+const CS_SC_CLOCK: u32=17
+const CS_SC_ANIM: u32=18
+const CS_SC_NAMES: u32=19
+const CS_SC_REKEY: u32=37
+const CS_SC_CANVAS: u32=38
+const CS_SC_ARG: u32=40
+const CS_SC_DECOR: u32=41
+const CS_SC_ATOM: u32=42
+const CS_SC_BLOCK: u32=43
+const CS_SC_PARAM: u32=44
+const CS_SC_PLACEHOLDER: u32=45
+const CS_SC_OUTER: u32=46
+const CS_SC_PAGES: u32=47
+
+fn cs_sc_queue(edit jobs: Arena[CsScopeJob],op,id,aux: u32) -> bool:
+  if id==CS_NONE: return true
+  return jobs.push(CsScopeJob(op:,id:,aux:))
+
+fn cs_sc_many(edit jobs: Arena[CsScopeJob],op,list,aux: u32,ranges,edges: Slice[u32]) -> bool:
+  for i in 0..<cs_walk_len(id:list,ranges:):
+    let id=edges[ranges[list*2]+i]
+    if not cs_sc_queue(edit jobs:,op:,id:,aux:): return false
+  return true
+
+fn cs_sc_reverse(edit jobs: Arena[CsScopeJob],base: u32) -> unit:
+  let n=jobs.len-base
+  for i in 0..<n/2:
+    let j=jobs.len-1-i
+    let a=jobs[base+i]
+    let b=jobs[j]
+    jobs[base+i]=b
+    jobs[j]=a
+  return
+
+// Four summary sets, the legacy type set and the ordered command stream.
+// IDs can differ for equal spellings, so deduplicate on bytes.
+fn cs_sc_seen(edit p: CsScopePass,edit log: Slice[u32],ns,key: u32,ranges: Slice[u32],buf: Slice[u8]) -> bool:
+  if p.mode==2: return true
+  if ns!=5:
+    for i in 0..<p.count:
+      if log[4*i]==ns and cs_sc_eq(a:key,b:log[4*i+1],ranges:,buf:): return true
+  return cs_sc_event(edit p:,edit log:,op:ns,a:key,b:0,c:0)
+
+fn cs_sc_binding(job: CsScopeJob,edit p: CsScopePass,edit log: Slice[u32],edit bound: Arena[u64],rows: Slice[u32],cells: Slice[u64],ranges: Slice[u32],buf: Slice[u8]) -> bool:
+  facets fuel
+  if job.op==CS_SC_OPEN: return bound.push(as_u64(CS_NONE))
+  if job.op==CS_SC_CLOSE:
+    while bound.len>0:
+      let top=bound[bound.len-1]
+      bound.pop()
+      if as_u32(top)==CS_NONE: return true
+    return false
+  if job.op==CS_SC_MEMBERS or job.op==CS_SC_GLOBAL:
+    p.members=job.op==CS_SC_MEMBERS
+    return true
+  var key=job.id
+  var callable=job.aux
+  if job.op==CS_SC_PARAM or job.op==CS_SC_OUTER:
+    key=cs_sc_get(id:job.id,n:0,rows:,cells:)
+    if job.op==CS_SC_OUTER: callable=cs_sc_get(id:job.id,n:1,rows:,cells:)
+  if not bound.push((as_u64(callable)<<32)|as_u64(key)): return false
+  var ns=0
+  if p.members and p.mode==0: ns=1
+  return cs_sc_seen(edit p:,edit log:,ns:,key:,ranges:,buf:)
+
+fn cs_sc_declared(root,key: u32,rows: Slice[u32],cells: Slice[u64],ranges,edges: Slice[u32],buf: Slice[u8]) -> bool:
+  let fields=b"\x14\x05\x06"
+  for i in 0..<fields.len:
+    let list=cs_sc_get(id:root,n:as_u32(fields[i]),rows:,cells:)
+    for j in 0..<cs_walk_len(id:list,ranges:):
+      let decl=cs_sc_item(list:,n:j,ranges:,edges:)
+      if cs_sc_eq(a:key,b:cs_sc_get(id:decl,n:0,rows:,cells:),ranges:,buf:): return true
+  return false
+
+fn cs_sc_schedule(job: CsScopeJob,root,vn,mode: u32,edit jobs: Arena[CsScopeJob],rows: Slice[u32],cells: Slice[u64],ranges,edges,table: Slice[u32],buf: Slice[u8]) -> bool:
+  let k=rows[4*job.id]
+  if k==58: return cs_sc_expr(job:,root:,vn:,mode:,edit jobs:,rows:,cells:,ranges:,edges:,table:,buf:)
+  if k==55: return cs_sc_attr(job:,root:,vn:,mode:,edit jobs:,rows:,cells:,ranges:,edges:,table:,buf:)
+  if k==51 or k==54 or (k>=81 and k<=83): return cs_sc_stmt(job:,root:,vn:,mode:,edit jobs:,rows:,cells:,ranges:,edges:,table:,buf:)
+  if k==39 or k==42 or k==45 or k==49 or k==71 or k==92 or k==93: return cs_sc_component(job:,root:,vn:,mode:,edit jobs:,rows:,cells:,ranges:,edges:,table:,buf:)
+  if (k>=84 and k<=98) or (k>=187 and k<=193): return cs_sc_vnext(job:,root:,vn:,mode:,edit jobs:,rows:,cells:,ranges:,edges:,table:,buf:)
+  return cs_sc_file(job:,root:,vn:,mode:,edit jobs:,rows:,cells:,ranges:,edges:,table:,buf:)
+
+fn cs_sc_vn(root: u32, rows: Slice[u32], cells: Slice[u64]) -> u32:
+  if rows[4*root]!=20: return CS_NONE
+  let names=cs_sc_get(id:root,n:0,rows:,cells:)
+  return cs_sc_get(id:names,n:6,rows:,cells:)
+
+fn cs_sc_is_binding(op: u32) -> bool:
+  return (op>=CS_SC_BIND and op<=CS_SC_GLOBAL) or op==CS_SC_PARAM or op==CS_SC_OUTER
+
+fn cs_sc_is_name(op: u32) -> bool:
+  return (op>=CS_SC_CALL and op<=CS_SC_ACTION) or (op>=20 and op<=36) or op==CS_SC_PLACEHOLDER
+
+fn cs_sc_collect(root,mode: u32,rows: Slice[u32],cells: Slice[u64],ranges,edges: Slice[u32],buf: Slice[u8],edit log: Slice[u32]) -> u32:
+  facets fuel
+  var p=CsScopePass(texts:0,bytes:0,count:0,status:0,unit:0,mode:,members:false)
+  let vn=cs_sc_vn(root:,rows:,cells:)
+  var jobs: Arena[CsScopeJob]=arena_new(0)
+  var bound: Arena[u64]=arena_new(0)
+  if not cs_sc_queue(edit jobs:,op:0,id:root,aux:0): return CS_NONE
+  while jobs.len>0:
+    let job=jobs[jobs.len-1]
+    jobs.pop()
+    let op=job.op
+    if cs_sc_is_binding(op):
+      if not cs_sc_binding(job:,edit p:,edit log:,edit bound:,rows:,cells:,ranges:,buf:): return CS_NONE
+    else if cs_sc_is_name(op):
+      if op==CS_SC_CALL or op==CS_SC_SOURCE or op==CS_SC_COMMAND or op==CS_SC_PLACEHOLDER or (op==CS_SC_NAMED and mode!=0):
+        let key=as_u32(cells[job.id])
+        var ns=3
+        if op==CS_SC_NAMED: ns=4
+        if op==CS_SC_CALL: ns=2
+        if op==CS_SC_COMMAND and rows[4*root]==39:
+          if not cs_sc_seen(edit p:,edit log:,ns:5,key:,ranges:,buf:): return CS_NONE
+        if not cs_sc_seen(edit p:,edit log:,ns:,key:,ranges:,buf:): return CS_NONE
+    else if op!=CS_SC_REKEY:
+      let base=jobs.len
+      if not cs_sc_schedule(job:,root:,vn:,mode:,edit jobs:,rows:,cells:,ranges:,edges:,table:rows.take(0),buf:): return CS_NONE
+      cs_sc_reverse(edit jobs:,base:)
+  return p.count
+
+@export_abi
+pub fn cs_summary(root: u32,rows: Slice[u32],cells: Slice[u64],ranges,edges: Slice[u32],buf: Slice[u8],edit log: Slice[u32]) -> u32:
+  return cs_sc_collect(root:,mode:0,rows:,cells:,ranges:,edges:,buf:,edit log:)
+
+@export_abi
+pub fn cs_scope_collect(root: u32,rows: Slice[u32],cells: Slice[u64],ranges,edges: Slice[u32],buf: Slice[u8],edit log: Slice[u32]) -> u32:
+  return cs_sc_collect(root:,mode:1,rows:,cells:,ranges:,edges:,buf:,edit log:)

@@ -45,3 +45,15 @@ locked-once	if s[2]==1:	if true:
 badge-limit	if badge>maximum:	if false:
 exact-cache	pool.len<at+len	pool.len<=at+len
 empty-first-line	if doc[0]!=0:	if doc[1]!=0:
+apple_utf16	55296+((cp-65536)>>10)	55297+((cp-65536)>>10)
+apple_height	let height: f32=1.15	let height: f32=1.12
+apple_metrics	if a>b: return a	if a>=b: return a
+apple_source	if end<start: end=start	if end<start: end=0
+apple_ui	line.kind=3	line.kind=2
+apple_traits	(result&8192)!=0	(result&4096)!=0
+apple_name	let emoji=b"emoji"	let emoji=b"emojj"
+apple_slots	book.slot=book.count	book.slot=0
+apple_capacity	if book.count==GOT_APPLE_FACES:	if book.count>=255:
+apple_origin	dst.draw_y=i32_to_f64(as_i32(-bottom))	dst.draw_y=i32_to_f64(as_i32(bottom))
+apple_size	>threshold: return 2	>=threshold: return 2
+apple_alpha	dst.stride=width*4	dst.stride=width*3

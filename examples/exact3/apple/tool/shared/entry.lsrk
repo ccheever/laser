@@ -1,0 +1,59 @@
+from "types.lsrk" import AtSpan
+from "recipe_rows.lsrk" import AtRecipeRange, at_recipe_find, at_recipe_word
+
+// The recipe retains the original ordered argument loan. Archive and
+// key are handles into the catalogue's path and digest byte tables.
+pub record AtCatalogueEntry:
+	recipe: AtRecipeRange
+	archive: u32
+	key: u32
+
+pub record AtRecipeDirectory:
+	argument: u32
+	name: AtSpan
+
+pub fn at_entry_append(edit entries: Arena[AtCatalogueEntry], recipe: AtRecipeRange, archive, key: u32) -> bool:
+	facets fuel
+	requires archive!=4294967295 and key!=4294967295
+	return entries.push(AtCatalogueEntry(recipe:, archive:, key:))
+
+pub fn at_entry_find(entries: Arena[AtCatalogueEntry], archive: u32) -> u32:
+	facets no_gc, fuel
+	requires archive!=4294967295
+	for i in 0..<entries.len:
+		if entries.at(i).archive==archive: return i
+	return 4294967295
+
+// Equivalent to Path::file_name on Unix. Skip trailing separators
+// and current-directory components. A final parent has no file name.
+fn at_entry_component(data: Arena[u8], word: AtSpan) -> AtSpan:
+	facets no_gc, fuel
+	requires word.start+word.length<=data.len
+	var name=AtSpan(start: word.start, length: 0)
+	var begin=word.start
+	for offset in 0..<word.length:
+		let i=word.start+offset
+		let separator=data.at(i)==47
+		if not separator and offset+1!=word.length: continue
+		var end=i
+		if not separator: end+=1
+		let size=end-begin
+		if size!=0:
+			let dot=data.at(begin)==46
+			if size==2 and dot and data.at(begin+1)==46:
+				name=AtSpan(start: word.start, length: 0)
+			else if size!=1 or not dot:
+				name=AtSpan(start: begin, length: size)
+		begin=i+1
+	return name
+
+// The scheduler must not ask for this loan for jobs=1 or n<=1. In
+// those cases the Rust runner invokes the callback without grouping.
+// Missing argument and empty name are distinct errors, in that order.
+pub fn at_entry_directory(entry: AtCatalogueEntry, words: Arena[AtSpan], data: Arena[u8]) -> AtRecipeDirectory:
+	facets no_gc, fuel
+	requires entry.recipe.start+entry.recipe.count<=words.len
+	let argument=at_recipe_find(recipe: entry.recipe, words:, data:, name: b"--target-dir")
+	if argument==4294967295: return AtRecipeDirectory(argument:, name: AtSpan(start: 0, length: 0))
+	let word=at_recipe_word(recipe: entry.recipe, words:, index: argument)
+	return AtRecipeDirectory(argument:, name: at_entry_component(data:, word:))

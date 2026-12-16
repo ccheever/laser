@@ -1,0 +1,66 @@
+// Timestamps retain their signed two's-complement bits in the u64
+// observation tape. Symlink and resolved target identities are distinct.
+pub record AtFileState:
+	dev: u64
+	ino: u64
+	changed: u64
+	changed_ns: u64
+	modified: u64
+	modified_ns: u64
+	size: u64
+	link_dev: u64
+	link_ino: u64
+	link_changed: u64
+	link_changed_ns: u64
+	digest: bool
+	a: u64
+	b: u64
+	c: u64
+	d: u64
+
+pub fn at_file_state_new(dev, ino, changed, changed_ns, modified, modified_ns, size, link_dev, link_ino, link_changed, link_changed_ns: u64) -> AtFileState:
+	return AtFileState(dev:, ino:, changed:, changed_ns:, modified:, modified_ns:, size:, link_dev:, link_ino:, link_changed:, link_changed_ns:, digest: false, a: 0, b: 0, c: 0, d: 0)
+
+// Optional Linux digest, four little-endian words. The caller uses
+// at_catalogue_recent to decide whether to request it.
+pub fn at_file_state_digest(edit row: AtFileState, a, b, c, d: u64) -> unit:
+	row.digest=true
+	row.a=a
+	row.b=b
+	row.c=c
+	row.d=d
+
+pub fn at_file_state_publish(edit rows: Arena[AtFileState], row: AtFileState) -> bool:
+	facets fuel
+	return rows.push(row)
+
+// The path index holds the stable state slot. MAX denotes absence,
+// which is an empty observation, including for a dangling symlink.
+pub fn at_file_state_find(rows: Arena[AtFileState], slot: u32) -> u32:
+	facets no_gc, fuel
+	if slot>=rows.len: return 4294967295
+	return slot
+
+pub fn at_file_state_write(row: AtFileState, edit words: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var n: u32=12
+	if row.digest: n=16
+	if words.len<n: return 0
+	words[0]=1
+	words[1]=row.dev
+	words[2]=row.ino
+	words[3]=row.changed
+	words[4]=row.changed_ns
+	words[5]=row.modified
+	words[6]=row.modified_ns
+	words[7]=row.size
+	words[8]=row.link_dev
+	words[9]=row.link_ino
+	words[10]=row.link_changed
+	words[11]=row.link_changed_ns
+	if row.digest:
+		words[12]=row.a
+		words[13]=row.b
+		words[14]=row.c
+		words[15]=row.d
+	return n

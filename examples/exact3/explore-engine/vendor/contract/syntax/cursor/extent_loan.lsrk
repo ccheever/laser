@@ -1,0 +1,41 @@
+// Project the final coordinate map at the file boundary, or look up a
+// single binding while the grammar is open. The append-only input is a
+// loan of pairs of complete spans, including expression occurrences.
+// Return input ordinals for first keys and final values.
+@export_abi
+pub fn cs_p_span_map(pairs, key: Slice[u32], edit ids: Slice[u32]) -> u32:
+  if pairs.len%10!=0 or (key.len!=0 and key.len!=5): return CS_NONE
+  var index: Arena[CsSpanEntry]=arena_new(0)
+  let count=pairs.len/10
+  for i in 0..<count:
+    let j=i*10
+    let item=CsSpanEntry(line: pairs[j], col: pairs[j+1], end_col: pairs[j+2], source_id: pairs[j+3], key: i, value: i)
+    if not cs_span_set(edit rows: index, item:): return CS_NONE
+  if key.len!=0:
+    let item=CsSpanEntry(line: key[0], col: key[1], end_col: key[2], source_id: key[3], key: 0, value: 0)
+    let id=cs_span_find(edit rows: index, item:)
+    if id==CS_NONE: return 0
+    if ids.len<1: return CS_NONE
+    ids[0]=id
+    return 1
+  let size=index.len
+  if size>ids.len/2: return CS_NONE
+  for i in 0..<size:
+    let entry=index.at(i)
+    ids[2*i]=entry.key
+    ids[2*i+1]=entry.value
+  return size
+
+@export_abi
+pub fn cs_p_store_extent(count, prior: u32, pair: Slice[u32], edit dst: Slice[u32]) -> CsResult:
+  if pair.len!=10: return CsResult(status: 0, value: count)
+  var table=cs_occurrences(count:, mark: 0)
+  let item=cs_occurrence_read(src: pair, id: 1)
+  let id=cs_occurrence_write(edit table:, edit dst:, prior:, pair: item)
+  return CsResult(status: id, value: table.count)
+
+@export_abi
+pub fn cs_p_extent_close(count, mark: u32, keep: bool) -> u32:
+  if mark>count: return CS_NONE
+  var table=cs_occurrences(count:, mark:)
+  return cs_occurrence_close(edit table:, keep:)

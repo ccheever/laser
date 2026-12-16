@@ -1,0 +1,212 @@
+// Codes 1..26 select exact diagnostics in output.lsrk. Errors 1..4
+// point to the escape introducer, independent of the surrounding literal.
+fn ja_literal(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8], edit t: Slice[u32], quote: u32) -> u32:
+  facets no_gc, fuel
+  let start=cur.pos
+  let line=cur.line
+  let lo=cur.used
+  let template=quote==96
+  if not template: cur.pos=cur.pos+1
+  while cur.pos<s.len:
+    let i=cur.pos
+    let c=as_u32(s[i])
+    let lt=ja_lt(s:,i:)
+    if lt!=0:
+      if not template: break
+      buf[cur.used]=10
+      cur.used=cur.used+1
+      cur.line=cur.line+1
+      cur.pos=i+lt
+      continue
+    if c==92:
+      let err=ja_escape(s:,edit cur:,edit buf:)
+      if err!=0:
+        var end=i+2
+        if end>s.len: end=s.len
+        return ja_error(edit t:,code:err,line:cur.line,start:i,end:)
+      continue
+    if template and (c==96 or (c==36 and ja_byte(s:,i:i+1)==123)):
+      let chunk=ja_token(edit t:,k:JA_STR,line:,start:,lo:,edit cur:)
+      var k=JA_END
+      cur.pos=i+1
+      if c==36:
+        k=JA_OPEN
+        cur.pos=i+2
+      let snapshot=cur
+      let mark=ja_token(edit t:,k:,line:snapshot.line,start:i,lo:snapshot.used,edit cur:)
+      return 0
+    cur.pos=i+1
+    if c==quote:
+      let str=ja_token(edit t:,k:JA_STR,line:,start:,lo:,edit cur:)
+      return 0
+    buf[cur.used]=as_u8(c)
+    cur.used=cur.used+1
+  if template: return ja_error(edit t:,code:5,line:,start:,end:s.len)
+  return ja_error(edit t:,code:10,line:,start:,end:s.len)
+
+fn ja_identifier(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8], edit t: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let start=cur.pos
+  let lo=cur.used
+  while cur.pos<s.len:
+    let i=cur.pos
+    let cp=ja_scalar(s:,i:)
+    if ja_class(cp)!=0:
+      cur.used=ja_encode(edit buf:,at:cur.used,cp:)
+      cur.pos=i+ja_width(as_u32(s[i]))
+    else if cp==92 and ja_byte(s:,i:i+1)==117:
+      let esc=ja_unicode(s:,edit cur:)
+      if esc==JA_BAD: return ja_error(edit t:,code:23,line:cur.line,start:,end:i+2)
+      let cls=ja_class(esc)
+      if cls==0 or (cls==1 and cur.used==lo):
+        return ja_error(edit t:,code:24,line:cur.line,start:i,end:cur.pos)
+      cur.used=ja_encode(edit buf:,at:cur.used,cp:esc)
+    else: break
+  let k=ja_word(buf:,lo:,hi:cur.used)
+  let snapshot=cur
+  let added=ja_token(edit t:,k:,line:snapshot.line,start:,lo:,edit cur:)
+  return 0
+
+fn ja_regex(s: Slice[u8], edit cur: JaCursor) -> bool:
+  facets no_gc, fuel
+  cur.pos=cur.pos+1
+  var cls=false
+  while cur.pos<s.len:
+    if ja_lt(s:,i:cur.pos)!=0: break
+    let c=as_u32(s[cur.pos])
+    cur.pos=cur.pos+1
+    if c==92:
+      if cur.pos>=s.len or ja_lt(s:,i:cur.pos)!=0: break
+      cur.pos=cur.pos+ja_width(as_u32(s[cur.pos]))
+      continue
+    if c==91: cls=true
+    if c==93: cls=false
+    if c==47 and not cls:
+      while cur.pos<s.len:
+        let d=as_u32(s[cur.pos]) | 32
+        if d<97 or d>122: break
+        cur.pos=cur.pos+1
+      return true
+  return false
+
+fn ja_comment(s: Slice[u8], edit cur: JaCursor, block: bool) -> bool:
+  facets no_gc, fuel
+  cur.pos=cur.pos+2
+  while cur.pos<s.len:
+    let i=cur.pos
+    let lt=ja_lt(s:,i:)
+    if lt!=0:
+      if not block: return true
+      cur.line=cur.line+1
+      cur.pos=i+lt
+    else if block and s[i]==42 and ja_byte(s:,i:i+1)==47:
+      cur.pos=i+2
+      return true
+    else: cur.pos=i+1
+  return not block
+
+// Reserve by actual token count once the initial loan fills. Lexical
+// stacks use the spare columns of rows already reserved for their openers.
+// JA_BAD asks the caller for more rows without publishing a lexical error.
+fn ja_tokenize(s: Slice[u8], edit cur: JaCursor, edit buf: Slice[u8], edit t: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let capacity=t.len/JA_STRIDE
+  while cur.pos<s.len or cur.chunk:
+    if cur.chunk:
+      if cur.count+2>capacity: return JA_BAD
+      cur.chunk=false
+      let err=ja_literal(s:,edit cur:,edit buf:,edit t:,quote:96)
+      if err!=0: return err
+      if ja_prev(t:,i:cur.count,back:1)==JA_OPEN:
+        t[cur.templates*JA_STRIDE+6]=0
+        cur.templates+=1
+      continue
+    let i=cur.pos
+    let line=cur.line
+    let lt=ja_lt(s:,i:)
+    if lt!=0:
+      cur.line=line+1
+      cur.pos=i+lt
+      continue
+    let c=as_u32(s[i])
+    let d=ja_byte(s:,i:i+1)
+    if c==32 or c==9 or c==12:
+      cur.pos=i+1
+      continue
+    if c==47 and (d==47 or d==42):
+      if not ja_comment(s:,edit cur:,block:d==42):
+        return ja_error(edit t:,code:6,line:,start:i,end:s.len)
+      continue
+    if cur.count>=capacity: return JA_BAD
+    // Pilot clones a whole slice at a call. Keep the unbounded
+    // punctuation walk local even for the 20,000-level matrix case.
+    var prev=JA_EOF
+    var dotted=false
+    if cur.count>=1: prev=t[(cur.count-1)*JA_STRIDE]
+    if cur.count>=2: dotted=ja_member(t[(cur.count-2)*JA_STRIDE])
+    var k=c
+    if c==47 and (prev==125 or (not dotted and (prev==JA_of or prev==JA_await or prev==JA_yield))):
+      return ja_error(edit t:,code:7,line:,start:i,end:i+1)
+    if c==47 and ja_regex_allowed(k:prev,dotted:):
+      if not ja_regex(s:,edit cur:): return ja_error(edit t:,code:8,line:,start:i,end:cur.pos)
+      k=JA_REGEX
+    else if c==96:
+      cur.pos=i+1
+      k=JA_TEMPLATE
+      cur.chunk=true
+    else if c==34 or c==39:
+      let err=ja_literal(s:,edit cur:,edit buf:,edit t:,quote:c)
+      if err!=0: return err
+      continue
+    else if ja_digit(c)<10 or (c==46 and ja_digit(d)<10):
+      let err=ja_number(s:,edit cur:)
+      if err!=0: return ja_error(edit t:,code:err,line:,start:i,end:cur.pos)
+      k=JA_NUM
+    else if ja_class(ja_scalar(s:,i:))==2 or (c==92 and d==117):
+      let err=ja_identifier(s:,edit cur:,edit buf:,edit t:)
+      if err!=0: return err
+      continue
+    else:
+      cur.pos=i+1
+      if (c==43 or c==45) and c==d:
+        k=JA_PRE
+        if ja_postfix(t:,n:cur.count,line:,dotted:): k=JA_POST
+        cur.pos=i+2
+      else if c==40:
+        var control: u32=0
+        if not dotted and (prev==JA_if or prev==JA_while or prev==JA_for or prev==JA_with): control=1
+        t[cur.parens*JA_STRIDE+7]=control
+        cur.parens+=1
+      else if c==41 and cur.parens!=0:
+        cur.parens-=1
+        if t[cur.parens*JA_STRIDE+7]!=0: k=JA_CTRL
+      else if (c==123 or c==125) and cur.templates!=0:
+        let slot=(cur.templates-1)*JA_STRIDE+6
+        let depth=t[slot]
+        if c==123: t[slot]=depth+1
+        else if depth==0:
+          cur.templates-=1
+          k=JA_CLOSE
+          cur.chunk=true
+        else: t[slot]=depth-1
+      else if c==63 and d==46 and ja_digit(ja_byte(s:,i:i+2))>=10:
+        cur.pos=i+2
+        k=JA_OPT
+      else if c>=128:
+        return ja_error(edit t:,code:25,line:,start:i,end:i+ja_width(c))
+    let row=cur.count*JA_STRIDE
+    t[row]=k
+    t[row+1]=line
+    t[row+2]=i
+    t[row+3]=cur.pos
+    t[row+4]=cur.used
+    t[row+5]=cur.used
+    cur.count=cur.count+1
+  if cur.templates!=0: return ja_error(edit t:,code:26,line:cur.line,start:s.len,end:s.len)
+  let n=cur.count
+  if n+4>capacity: return JA_BAD
+  for pad in 0..<4:
+    let snapshot=cur
+    let stop=ja_token(edit t:,k:JA_EOF,line:snapshot.line,start:s.len,lo:snapshot.used,edit cur:)
+  cur.count=n
+  return 0

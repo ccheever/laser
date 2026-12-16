@@ -1,0 +1,78 @@
+from "context.lsrk" import GvContextLease, gv_context_can_release
+
+// The host owns handles. K owns their publication and retirement order.
+// On successful creation word 17 is the new handle. A failed creation
+// never publishes it. The caller can begin teardown on any partial row.
+fn gv_lifetime_completion(q: Slice[u64]) -> u32:
+	if q[2]!=0: return 15
+	return 16
+
+fn gv_lifetime_cache(edit q: Slice[u64]) -> u32:
+	if q[15]!=0 or q[3]==0: return 14
+	return 13
+
+fn gv_lifetime_pool(edit q: Slice[u64]) -> u32:
+	if q[1]==0:
+		q[19]=2
+		return 12
+	return gv_lifetime_cache(edit q:)
+
+fn gv_lifetime_destroyable(q: Slice[u64]) -> bool:
+	let cx=GvContextLease(generation: 0, instance: q[4], physical: 0, device: q[5], queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: as_u32(q[6]), lost: 0)
+	return gv_context_can_release(row: cx)
+
+@export_abi
+pub fn gv_lifetime_next(edit q: Slice[u64], status: u32, code: i32) -> u32:
+	if q.len<20: return 0
+	let op=q[0]
+	var next: u32=0
+	if op==0:
+		q[15]=0
+		q[16]=0
+		if q[3]!=0: next=11
+		else: next=gv_lifetime_pool(edit q:)
+	else if op==11:
+		if status!=0:
+			q[15]=1
+			q[16]=as_u64(as_u32(code))
+		next=gv_lifetime_pool(edit q:)
+	else if op>=12 and op<=18:
+		if status!=0:
+			if op==13:
+				q[15]=1
+				q[16]=as_u64(as_u32(code))
+				next=14
+			else:
+				q[18]=as_u64(as_u32(code))
+				next=91
+		else if op==12:
+			q[8]=q[17]
+			next=gv_lifetime_cache(edit q:)
+		else if op==13 or op==14:
+			q[9]=q[17]
+			next=gv_lifetime_completion(q)
+		else if op==15:
+			q[10]=q[17]
+			next=90
+		else:
+			q[as_u32(op)-5]=q[17]
+			if op==18: next=90
+			else: next=as_u32(op)+1
+	else if op==1:
+		if not gv_lifetime_destroyable(q): next=20
+		else if q[7]!=0: next=21
+		else: next=22
+	else if op==20: next=92
+	else if op>=21 and op<=25: next=as_u32(op)+1
+	else if op==26:
+		if q[8]!=0: next=27
+		else if q[14]!=0: next=28
+		else: next=29
+	else if op==27:
+		if q[14]!=0: next=28
+		else: next=29
+	else if op==28: next=29
+	else if op==29: next=93
+	else: return 0
+	q[0]=as_u64(next)
+	return next

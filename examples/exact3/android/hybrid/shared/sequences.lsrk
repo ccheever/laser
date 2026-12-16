@@ -1,0 +1,21 @@
+// States 1 and 2 request decoding and publication. States 3 and
+// 4 settle the outstanding sequence with refusal or acceptance.
+pub record AhSampleRequest:
+	op: u32
+
+pub fn ah_sample_create(candidate: bool) -> AhSampleRequest:
+	if candidate: return AhSampleRequest(op:1)
+	return AhSampleRequest(op:0)
+
+pub fn ah_sample_find(s: AhSampleRequest) -> u32:
+	return s.op
+
+pub fn ah_sample_reply(edit s: AhSampleRequest,reply: u32) -> unit:
+	if s.op==1:
+		s.op=3
+		if reply==1: s.op=2
+	else if s.op==2:
+		s.op=3
+		// The engine's exact-model Accepted verdict is ordinal zero.
+		if reply==0: s.op=4
+	else: s.op=0

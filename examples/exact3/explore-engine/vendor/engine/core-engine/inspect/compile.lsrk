@@ -1,0 +1,50 @@
+// Initial request 1 mapped, 2 explicit session, 3 verification.
+// 4 resolves the app directory. 5 consumes the compiler diagnostic
+// exactly once. 6 transfers to the map transaction. 0 rejects misuse.
+@export_abi
+pub fn ce_compiled_new(completed: u32, session, verification, success: bool) -> u32:
+	if session and verification: return 0
+	var mode: u32=1
+	if session: mode=2
+	if verification: mode=3
+	if completed==0: return mode
+	if completed==mode:
+		if success: return 4
+		return 5
+	if completed==4 and success: return 6
+	return 0
+
+// End of the parent in the original Unix path. Zero requests ".".
+// The host canonicalizes only that directory after compilation succeeds.
+@export_abi
+pub fn ce_inspect_directory(app: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var previous: u32=0
+	var pos: u32=0
+	while true:
+		let next=ce_inspect_component(path:app,cursor:pos)
+		if next==0: return previous
+		previous=pos
+		pos=as_u32(next)
+	return 0
+
+// Skip missing program counters and truncate at the number of writes.
+// Publish the original write positions in order for table kind 1.
+@export_abi
+pub fn ce_inspect_writes(present: Slice[u8], count: u32, edit positions: Slice[u32]) -> i64:
+	var n: u32=0
+	for i in 0..<present.len:
+		if i>=count: break
+		if present[i]==0: continue
+		if n==positions.len: return -1
+		positions[n]=i
+		n+=1
+	return as_i64(n)
+
+// Site zero is a valid declaration. View-only nodes have no source.
+// A component-aware lookup charges one debug visit.
+@export_abi
+pub fn ce_inspect_site(declaration, view: u32, shared: bool) -> u32:
+	if declaration==view: return 0
+	if shared: return 2
+	return 1

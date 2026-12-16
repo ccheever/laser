@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
@@ -22,24 +22,64 @@
         "command": "$LASER build publisher.lsrk --release --lean --emit-abi abi --static-lib libpublisher.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 1373,
+        "approved": 1376,
         "total": 2036,
-        "residual": 663
+        "residual": 660
+      },
+      {
+        "name": "shared_native",
+        "command": "$LASER build publish_seams.lsrk --release --lean --symbol-prefix cli_pub_seam_ --emit-abi seam_abi --static-lib libseams.a",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 110,
+        "total": 156,
+        "residual": 46
+      },
+      {
+        "name": "shared_wasm",
+        "command": "$LASER build seam_replay.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_publish_failure_files --wasm-export laser_test_cli_publish_failure_text --wasm-export laser_test_cli_publish_effect_messages --wasm-export laser_test_cli_publish_source_units --wasm-export laser_test_cli_publish_face_ids --wasm-export laser_test_cli_publish_manifest_errors --wasm-export laser_test_cli_publish_surface_diagnostics --wasm-export laser_test_cli_publish_map_turns --wasm-export laser_test_cli_publish_related_files --wasm-export laser_test_cli_publish_map_bounds -o seams.wasm",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 285,
+        "total": 333,
+        "residual": 48
+      },
+      {
+        "name": "store_native",
+        "command": "$LASER build publish_store.lsrk --release --lean --symbol-prefix cli_pub_store_ --emit-abi store_abi --static-lib libstore.a",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 117,
+        "total": 166,
+        "residual": 49
+      },
+      {
+        "name": "store_wasm",
+        "command": "$LASER build store_replay.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_publish_artifacts --wasm-export laser_test_cli_publish_invalid_artifacts --wasm-export laser_test_cli_publish_slot_transfer --wasm-export laser_test_cli_publish_slot_limits --wasm-export laser_test_cli_publish_store_transaction --wasm-export laser_test_cli_publish_store_stale -o store.wasm",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 248,
+        "total": 305,
+        "residual": 57
       },
       {
         "name": "wasm_build",
         "command": "$LASER build wasm_cases.lsrk --release --lean --target=wasm32 $EXPORTED_TESTS -o publisher.wasm",
         "cwd": "$WORK",
         "exit": 0,
-        "exported_tests": 301,
-        "approved": 2687,
-        "residual": 696
+        "approved": 2690,
+        "total": 3383,
+        "residual": 693,
+        "exported_tests": 301
       },
       {
         "name": "agent_faces",
         "command": "$LASER build faces.lsrk --symbol-prefix cli_agent_ --release --lean --emit-abi abi --static-lib libfaces.a",
         "cwd": "$WORK/face_module",
-        "exit": 0
+        "exit": 0,
+        "approved": 789,
+        "total": 1385,
+        "residual": 596
       }
     ],
     "2": [
@@ -86,6 +126,36 @@
         "passed": 300,
         "tests": 301,
         "refused": true
+      },
+      {
+        "name": "shared_replay",
+        "command": "$LASER test seam_replay.lsrk",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 10,
+        "tests": 10
+      },
+      {
+        "name": "shared_node",
+        "command": "node $GROUP/oracle/wasm.js seams.wasm",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 10
+      },
+      {
+        "name": "store_replay",
+        "command": "$LASER test store_replay.lsrk",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 6,
+        "tests": 6
+      },
+      {
+        "name": "store_node",
+        "command": "node $GROUP/oracle/wasm.js store.wasm",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 6
       },
       {
         "name": "sweep_build",
@@ -211,8 +281,8 @@
         "passed": 301
       },
       {
-        "name": "audit_json_view",
-        "command": "kmutate json_view.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/json_view.tsv",
+        "name": "audit_publish_store",
+        "command": "kmutate publish_store.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/store.py' --jobs 2 --out $WORK/publish_store.tsv",
         "exit": 0,
         "cwd": "$GROUP",
         "seeded": 40,
@@ -224,56 +294,6 @@
         "command": "cargo test --offline --locked -p contract --lib -- --exact publish_entry_observations",
         "cwd": "$WORK/tree",
         "exit": 0
-      },
-      {
-        "name": "audit_surface",
-        "command": "kmutate surface.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/surface.tsv",
-        "exit": 1,
-        "cwd": "$GROUP",
-        "seeded": 40,
-        "refused": 35,
-        "survivors": [
-          {
-            "line": "47",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "source": "while i<doc.len and doc[i]!=125:",
-            "equivalent": "The input is a validated canonical object. The cursor starts after the opening brace and stops at the closing brace. Every accepted member leaves that brace unconsumed."
-          },
-          {
-            "line": "64",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "source": "if i<doc.len and doc[i]==44: i+=1",
-            "equivalent": "After an array in a validated canonical object there is still a comma or the enclosing closing brace. The byte after the bracket is strictly inside the document."
-          },
-          {
-            "line": "131",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "source": "if m<0: return cli_surface_failure(m)",
-            "equivalent": "The error formatter always emits at least the nonempty message and location suffix on success. It can return a negative status but never a zero length."
-          },
-          {
-            "line": "177",
-            "was": "false",
-            "became": "true",
-            "result": "SURVIVED",
-            "source": "if cli_surface_shape(source:,literal: false,shaped: false,valid: false,used: false)==0: return 0",
-            "equivalent": "The step-zero predicate tests only whether the source is recognized. Both literal flags give zero for unrelated sources and a positive code for the two recognized sources."
-          },
-          {
-            "line": "242",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "source": "if result<0: return -1",
-            "equivalent": "Here step is nonzero and ok is false. The formatter returns -1 or a message length biased by four. The zero callback status requires a different step or ok."
-          }
-        ]
       },
       {
         "name": "adapter_observations",
@@ -300,17 +320,8 @@
         "exit": 0
       },
       {
-        "name": "audit_publication",
-        "command": "kmutate publication.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/publication.tsv",
-        "exit": 0,
-        "cwd": "$GROUP",
-        "seeded": 40,
-        "refused": 40,
-        "survivors": []
-      },
-      {
         "name": "wide_build",
-        "command": "cargo rustc --locked --offline -p contract --example publish_wide -- --extern cli_k=$WORK/libcli_k.rlib -L native=$WORK -l static=publisher",
+        "command": "cargo rustc --locked --offline -p contract --example publish_wide -- --extern cli_k=$WORK/libcli_k.rlib -L native=$WORK -l static=publisher -l static=seams -l static=store",
         "cwd": "$WORK/tree",
         "exit": 0
       },
@@ -366,6 +377,31 @@
         "refused": true
       },
       {
+        "name": "diagnostic_faults",
+        "command": "PUBLISH_SEAM_FAULT=$fault <lib test> --exact publish_entry_observations",
+        "cwd": "$WORK/tree/contract/cli",
+        "refused": [
+          "omit_cli_publish_failure",
+          "id_cli_publish_failure",
+          "omit_cli_reach_source",
+          "id_cli_reach_source",
+          "omit_cli_reach_failure",
+          "id_cli_reach_failure",
+          "omit_cli_surface_failure",
+          "id_cli_surface_failure",
+          "omit_cli_surface_declarations",
+          "id_cli_surface_declarations",
+          "omit_cli_reach_resolve",
+          "id_cli_reach_resolve",
+          "omit_cli_store_artifact",
+          "id_cli_store_artifact",
+          "omit_cli_store_step",
+          "id_cli_store_step",
+          "omit_cli_store_slot",
+          "id_cli_store_slot"
+        ]
+      },
+      {
         "name": "skip_each_adapter",
         "cwd": "$WORK/tree/contract/cli",
         "command": "SKIP_ENTRY=$entry <lib test> --exact publish_entry_observations",
@@ -380,24 +416,6 @@
           "from_manifest"
         ],
         "tested": 8
-      },
-      {
-        "name": "audit_reach",
-        "command": "kmutate reach.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/reach.tsv",
-        "exit": 0,
-        "cwd": "$GROUP",
-        "seeded": 40,
-        "refused": 40,
-        "survivors": []
-      },
-      {
-        "name": "audit_scan",
-        "command": "kmutate scan.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/mutant.py scan' --jobs 2 --out $WORK/scan.tsv",
-        "exit": 0,
-        "cwd": "$GROUP",
-        "seeded": 40,
-        "refused": 40,
-        "survivors": []
       }
     ],
     "3": [
@@ -406,7 +424,7 @@
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
         "cwd": "$WORK/tree",
-        "output": "_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "output": "_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "outcomes_sha256": "30c894aea3241c2db0dc76493fd81dee3fc6c9c7a0607940c676a3d46066af48",
         "aborted_tests": [
           "stack_depth::deep_whens_fit_a_small_stack"
@@ -417,7 +435,7 @@
             "exit": -6,
             "attempted": 2,
             "aborted": "stack_depth::deep_whens_fit_a_small_stack",
-            "output": "\nrunning 350 tests\ntest shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically ... ok\ntest stack_depth::deep_whens_fit_a_small_stack ... \nthread '<unknown>' (204801510) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
+            "output": "\nrunning 350 tests\ntest shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically ... ok\ntest stack_depth::deep_whens_fit_a_small_stack ... \nthread '<unknown>' (213510977) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
           },
           {
             "command": "it --test-threads=1 --exact <remaining names>",
@@ -573,7 +591,7 @@
       },
       {
         "name": "bindings",
-        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O traced.rs -L native=. -l static=publisher -o $WORK/libcli_k.rlib",
+        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O traced.rs -L native=. -l static=publisher -l static=seams -l static=store -o $WORK/libcli_k.rlib",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -627,7 +645,7 @@
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
         "cwd": "$WORK/tree",
-        "output": "_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "output": "_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/499a5a711b88288a/out/mcp-499a5a711b88288a)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 6 targets failed:\n    `-p contract --test compile_cost`\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "k_entries": [
           "arguments",
           "from_manifest",
@@ -649,7 +667,7 @@
             "exit": -6,
             "attempted": 2,
             "aborted": "stack_depth::deep_whens_fit_a_small_stack",
-            "output": "\nrunning 350 tests\ntest shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically ... ok\ntest stack_depth::deep_whens_fit_a_small_stack ... \nthread '<unknown>' (204918973) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
+            "output": "\nrunning 350 tests\ntest shared_derives::component_form_stays_within_ten_percent_of_its_root_twin_and_edits_identically ... ok\ntest stack_depth::deep_whens_fit_a_small_stack ... \nthread '<unknown>' (213661988) has overflowed its stack\nfatal runtime error: stack overflow, aborting\n"
           },
           {
             "command": "it --test-threads=1 --exact <remaining names>",
@@ -805,7 +823,7 @@
       },
       {
         "name": "joined_bindings",
-        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O joined.rs -L native=. -L native=face_module -l static=publisher -l static=faces -o $WORK/libcli_k.rlib",
+        "command": "rustc --edition=2024 --crate-name cli_k --crate-type rlib -O joined.rs -L native=. -L native=face_module -l static=publisher -l static=seams -l static=store -l static=faces -o $WORK/libcli_k.rlib",
         "cwd": "$WORK",
         "exit": 0
       },
@@ -848,6 +866,131 @@
   "compiler_inputs": 30,
   "vectors": 265,
   "joined_declarations": 409,
+  "retained_mutations": [
+    {
+      "name": "audit_json_view",
+      "command": "kmutate json_view.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/json_view.tsv",
+      "exit": 0,
+      "cwd": "$GROUP",
+      "seeded": 40,
+      "refused": 40,
+      "survivors": [],
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "source_commit": "9c76b6f606",
+      "sha256": "ae4c76bbc0ddeea7423a041fee79ff08c945819ac5c332d1e19e217678bf3132"
+    },
+    {
+      "name": "audit_surface",
+      "command": "kmutate surface.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/surface.tsv",
+      "exit": 1,
+      "cwd": "$GROUP",
+      "seeded": 40,
+      "refused": 35,
+      "survivors": [
+        {
+          "line": "47",
+          "was": "<",
+          "became": "<=",
+          "result": "SURVIVED",
+          "source": "while i<doc.len and doc[i]!=125:",
+          "equivalent": "The input is a validated canonical object. The cursor starts after the opening brace and stops at the closing brace. Every accepted member leaves that brace unconsumed."
+        },
+        {
+          "line": "64",
+          "was": "<",
+          "became": "<=",
+          "result": "SURVIVED",
+          "source": "if i<doc.len and doc[i]==44: i+=1",
+          "equivalent": "After an array in a validated canonical object there is still a comma or the enclosing closing brace. The byte after the bracket is strictly inside the document."
+        },
+        {
+          "line": "131",
+          "was": "<",
+          "became": "<=",
+          "result": "SURVIVED",
+          "source": "if m<0: return cli_surface_failure(m)",
+          "equivalent": "The error formatter always emits at least the nonempty message and location suffix on success. It can return a negative status but never a zero length."
+        },
+        {
+          "line": "177",
+          "was": "false",
+          "became": "true",
+          "result": "SURVIVED",
+          "source": "if cli_surface_shape(source:,literal: false,shaped: false,valid: false,used: false)==0: return 0",
+          "equivalent": "The step-zero predicate tests only whether the source is recognized. Both literal flags give zero for unrelated sources and a positive code for the two recognized sources."
+        },
+        {
+          "line": "242",
+          "was": "<",
+          "became": "<=",
+          "result": "SURVIVED",
+          "source": "if result<0: return -1",
+          "equivalent": "Here step is nonzero and ok is false. The formatter returns -1 or a message length biased by four. The zero callback status requires a different step or ok."
+        }
+      ],
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "source_commit": "9c76b6f606",
+      "sha256": "be0b2cd7ef1dd92cf479b9199e73bbd7997fa84af0ec092a90c3fbaf4de434cc"
+    },
+    {
+      "name": "audit_publication",
+      "command": "kmutate publication.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/publication.tsv",
+      "exit": 0,
+      "cwd": "$GROUP",
+      "seeded": 40,
+      "refused": 40,
+      "survivors": [],
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "source_commit": "9c76b6f606",
+      "sha256": "f23b6dc873f66995a87dcf2d93d69672e32ee3fbdcfb2915f6acc4d83a76a820"
+    },
+    {
+      "name": "audit_reach",
+      "command": "kmutate reach.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/mutant.py' --jobs 2 --out $WORK/reach.tsv",
+      "exit": 0,
+      "cwd": "$GROUP",
+      "seeded": 40,
+      "refused": 40,
+      "survivors": [],
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "source_commit": "9c76b6f606",
+      "sha256": "e8a975688a6207c216bd69e572b044953b47808b640426c7c70a0194305e05c9"
+    },
+    {
+      "name": "audit_scan",
+      "command": "kmutate scan.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/mutant.py scan' --jobs 2 --out $WORK/scan.tsv",
+      "exit": 0,
+      "cwd": "$GROUP",
+      "seeded": 40,
+      "refused": 40,
+      "survivors": [],
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "source_commit": "9c76b6f606",
+      "sha256": "6d6bfa3196965eaa23def11304d8028e0962087a0e96165352eeb0b0887f359f"
+    },
+    {
+      "name": "audit_publish_seams",
+      "command": "kmutate publish_seams.lsrk --root . --run 'if [ -n \"$PUBLISH_SHELL_INIT\" ]; then . \"$PUBLISH_SHELL_INIT\"; fi; python3 oracle/seams.py' --jobs 2 --out $WORK/publish_seams.tsv",
+      "exit": 1,
+      "cwd": "$GROUP",
+      "seeded": 40,
+      "refused": 39,
+      "survivors": [
+        {
+          "line": "136",
+          "was": "!=",
+          "became": "==",
+          "result": "SURVIVED",
+          "source": "if not cli_map_create(edit maps:,sites: fields[0],sources: fields[1],snapshot: fields[2],graph: fields[3],streams: fields[4],collection: fields[5],widgets: fields[6],activities: fields[7],watch: fields[8],notfound: fields[9]!=0): return 99",
+          "equivalent": "Only wrote_notfound in the call-local map changes. cli_map_find reads sites and graph_base, then cli_declarations_begin reads only snapshot_input. Neither the map nor that flag escapes. This holds for all declaration stages, including omission and producer errors."
+        }
+      ],
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_commit": "c2a4af5552",
+      "sha256": "e2eadcfbc953a7f76d38fb58ea67339d99c1930854a0f250365436d119df26ce",
+      "test_sha256": "47208d2edae05254371d5886bac279b2fcf90f419a13e14f38b30a87b4cd331a"
+    }
+  ],
   "integration_delta": {
     "stock_only": [],
     "adapter_only": []

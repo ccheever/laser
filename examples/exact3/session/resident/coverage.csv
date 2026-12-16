@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/state.rs,1492,src,partial,1,journal.lsrk scene.lsrk auth.lsrk presentation.lsrk books.lsrk state.lsrk rebuild.lsrk queries.lsrk tickets.lsrk mounts.lsrk,K owns ticket sets and map indices plus ask and cancel queues and mount sorting. Rust owns Engine and its factory plus capability Seen Reply and Entry payloads and Debug bytes. Selection and history still drive replay. std::fs executes file effects.
+session/src/state_tests.rs,1436,test,untouched,0,,Rust controls exercise projected decisions. Full engine and event replay still requires history.
+session/src/state_tests/audit_regressions.rs,250,test,untouched,0,,Rust audit needs selection and typed style edits to replay every case in K.
+session/tests/fixtures.rs,446,test,untouched,0,,Stock verify.incomplete mismatch and absent web carrier block full diagnostic replay.
+session/tests/notes_slice.rs,74,test,untouched,0,,Rust socket and reorder controls still need the complete K actor and engine responses.

@@ -1,0 +1,32 @@
+from "text.lsrk" import base_validate, base_scalar, base_compare, base_whitespace
+
+@export_abi
+pub fn lo_inventory_under(path, directory: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(path)!=as_u64(path.len) or base_validate(directory)!=as_u64(directory.len): return false
+	if directory.len==0: return true
+	if path.len<directory.len or not path.eq_at(0,directory): return false
+	return path.len==directory.len or path[directory.len]==47
+
+@export_abi
+pub fn lo_inventory_validate(path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if path.len==0 or path[0]==47 or base_validate(path)!=as_u64(path.len): return false
+	var start: u32=0
+	while start<path.len:
+		var end=start
+		while end<path.len and path[end]!=47:
+			end=end+1
+		if start==0 and end==1 and path[0]==46: return false
+		if end-start==2 and path.eq_at(start,b".."): return false
+		if end==path.len: break
+		start=end+1
+	return true
+
+@export_abi
+pub fn lo_inventory_input(path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if path.len<10 or base_validate(path)!=as_u64(path.len): return false
+	let at=path.len-10
+	if at!=0 and path[at-1]!=47: return false
+	return path.eq_at(at,b"Cargo.lock") or path.eq_at(at,b"Cargo.toml")

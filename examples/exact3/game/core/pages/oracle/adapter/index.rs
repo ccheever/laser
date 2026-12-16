@@ -27,10 +27,10 @@ fn extend(pool: &mut Vec<u64>, pages: u32) {
 impl<K: Copy + Ord + 'static> Clone for Index<K> {
     fn clone(&self) -> Self {
         let mut pool = self.pool.borrow_mut();
-        let mut root = gc_paged_map_clone(&mut pool, self.root).unwrap();
+        let mut root = gc_pages_clone_loan(&mut pool, self.root).unwrap();
         if root == 0 {
             extend(&mut pool, 1);
-            root = gc_paged_map_clone(&mut pool, self.root).unwrap();
+            root = gc_pages_clone_loan(&mut pool, self.root).unwrap();
         }
         assert_ne!(root, 0);
         Self {

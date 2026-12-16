@@ -1,0 +1,210 @@
+from "file_map.lsrk" import WebFile, web_files_none, web_files_count, web_files_valid, web_files_lower, web_files_find, web_files_insert, web_files_remove, web_files_splice, web_files_path_len, web_files_content_len, web_files_path_ends_with, web_files_content_is, web_files_content_rfind, web_files_load, web_files_store, web_files_stored_len
+
+// Four files inserted out of order land in byte order of path, a prefix
+// before its extensions and a multibyte path after ASCII.
+pub fn test_web_files_order() -> bool:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if web_files_insert(edit index:, edit bytes:, path: b"index.html", content: b"<p>")!=0: return false
+	if web_files_insert(edit index:, edit bytes:, path: b"app.js", content: b"x")!=0: return false
+	if web_files_insert(edit index:, edit bytes:, path: b"\xc3\xa9.css", content: b"")!=2: return false
+	if web_files_insert(edit index:, edit bytes:, path: b"app", content: b"a")!=0: return false
+	if web_files_insert(edit index:, edit bytes:, path: b"b/index.html", content: b"b")!=2: return false
+	if web_files_count(index:)!=5 or not web_files_valid(index:, bytes:): return false
+	// app, app.js, b/index.html, index.html, é.css
+	if web_files_find(index:, bytes:, path: b"app")!=0 or web_files_find(index:, bytes:, path: b"app.js")!=1: return false
+	if web_files_find(index:, bytes:, path: b"b/index.html")!=2 or web_files_find(index:, bytes:, path: b"index.html")!=3: return false
+	if web_files_find(index:, bytes:, path: b"\xc3\xa9.css")!=4: return false
+	if web_files_find(index:, bytes:, path: b"ap")!=web_files_none() or web_files_find(index:, bytes:, path: b"z")!=web_files_none(): return false
+	if web_files_lower(index:, bytes:, path: b"ap")!=0 or web_files_lower(index:, bytes:, path: b"c")!=3 or web_files_lower(index:, bytes:, path: b"\xff")!=5: return false
+	return web_files_content_is(index:, bytes:, r: 3, want: b"<p>") and web_files_content_len(index:, r: 4)==0 and web_files_path_len(index:, r: 1)==6 and web_files_path_len(index:, r: 5)==web_files_none()
+
+// insert replaces content in place; remove drops the row once.
+pub fn test_web_files_replace_remove() -> bool:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if web_files_insert(edit index:, edit bytes:, path: b"a.js", content: b"one")!=0: return false
+	if web_files_insert(edit index:, edit bytes:, path: b"b.js", content: b"two")!=1: return false
+	if web_files_insert(edit index:, edit bytes:, path: b"a.js", content: b"three")!=0: return false
+	if web_files_count(index:)!=2 or not web_files_content_is(index:, bytes:, r: 0, want: b"three"): return false
+	if not web_files_content_is(index:, bytes:, r: 1, want: b"two"): return false
+	if not web_files_remove(edit index:, bytes:, path: b"a.js"): return false
+	if web_files_remove(edit index:, bytes:, path: b"a.js") or web_files_remove(edit index:, bytes:, path: b"c.js"): return false
+	if web_files_count(index:)!=1 or web_files_find(index:, bytes:, path: b"b.js")!=0: return false
+	if not web_files_remove(edit index:, bytes:, path: b"b.js"): return false
+	return web_files_count(index:)==0 and web_files_find(index:, bytes:, path: b"b.js")==web_files_none() and web_files_valid(index:, bytes:)
+
+// The delivery edit: a tag before the last </body> of each .html file.
+pub fn test_web_files_splice() -> bool:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	let other=web_files_insert(edit index:, edit bytes:, path: b"docs/a.htm", content: b"</body>")
+	let page=web_files_insert(edit index:, edit bytes:, path: b"docs/a.html", content: b"<body></body>x</body>")
+	if page!=1 or other!=0: return false
+	if not web_files_path_ends_with(index:, bytes:, r: page, suffix: b".html") or web_files_path_ends_with(index:, bytes:, r: other, suffix: b".html"): return false
+	if web_files_path_ends_with(index:, bytes:, r: 2, suffix: b""): return false
+	let at=web_files_content_rfind(index:, bytes:, r: page, needle: b"</body>")
+	if at!=14 or web_files_content_rfind(index:, bytes:, r: page, needle: b"</head>")!=web_files_none(): return false
+	if web_files_content_rfind(index:, bytes:, r: other, needle: b"</body>")!=0: return false
+	if not web_files_splice(edit index:, edit bytes:, r: page, at:, remove: 0, insert: b"<s>"): return false
+	if not web_files_content_is(index:, bytes:, r: page, want: b"<body></body>x<s></body>"): return false
+	// Replace "x" by nothing, then refuse ranges outside the content.
+	if not web_files_splice(edit index:, edit bytes:, r: page, at: 13, remove: 1, insert: b""): return false
+	if not web_files_content_is(index:, bytes:, r: page, want: b"<body></body><s></body>"): return false
+	if web_files_splice(edit index:, edit bytes:, r: page, at: 24, remove: 0, insert: b"!"): return false
+	if web_files_splice(edit index:, edit bytes:, r: page, at: 20, remove: 4, insert: b"!"): return false
+	if web_files_splice(edit index:, edit bytes:, r: 2, at: 0, remove: 0, insert: b"!"): return false
+	// A full-length splice at the end appends.
+	if not web_files_splice(edit index:, edit bytes:, r: page, at: 23, remove: 0, insert: b"!"): return false
+	return web_files_content_is(index:, bytes:, r: page, want: b"<body></body><s></body>!") and web_files_content_is(index:, bytes:, r: other, want: b"</body>") and web_files_valid(index:, bytes:)
+
+// The host list: a later duplicate wins, the stored list is in path order,
+// and a malformed list stops the load.
+pub fn test_web_files_flat() -> bool:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	// b.js "1", a.js "22", b.js "333"
+	let flat=b"\x04\x00\x00\x00b.js\x01\x00\x00\x001\x04\x00\x00\x00a.js\x02\x00\x00\x0022\x04\x00\x00\x00b.js\x03\x00\x00\x00333"
+	if not web_files_load(edit index:, edit bytes:, flat:): return false
+	if web_files_count(index:)!=2 or not web_files_content_is(index:, bytes:, r: 1, want: b"333"): return false
+	var stored: FixedArray[u8, 64]=fixed_new()
+	let want=b"\x04\x00\x00\x00a.js\x02\x00\x00\x0022\x04\x00\x00\x00b.js\x03\x00\x00\x00333"
+	if web_files_stored_len(index:)!=as_u64(want.len): return false
+	let n=web_files_store(index:, bytes:, edit dst: stored.as_mut_slice())
+	if n!=as_i64(want.len) or not stored.as_slice().take(want.len).eq_at(0, want): return false
+	var short: FixedArray[u8, 20]=fixed_new()
+	if web_files_store(index:, bytes:, edit dst: short.as_mut_slice())!=-1: return false
+	// A truncated length, then a length past the end.
+	if web_files_load(edit index:, edit bytes:, flat: b"\x04\x00\x00"): return false
+	if web_files_load(edit index:, edit bytes:, flat: b"\x09\x00\x00\x00c.js\x00\x00\x00\x00"): return false
+	if web_files_load(edit index:, edit bytes:, flat: b"\x04\x00\x00\x00c.js\x05\x00\x00\x00abc"): return false
+	if web_files_find(index:, bytes:, path: b"c.js")!=web_files_none(): return false
+	// An empty list loads nothing.
+	return web_files_load(edit index:, edit bytes:, flat: b"") and web_files_count(index:)==2
+
+// valid refuses rows out of order and spans outside the byte arena.
+pub fn test_web_files_valid() -> bool:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if web_files_insert(edit index:, edit bytes:, path: b"a", content: b"1")!=0: return false
+	if web_files_insert(edit index:, edit bytes:, path: b"b", content: b"2")!=1: return false
+	if not web_files_valid(index:, bytes:): return false
+	let a=index[0]
+	let b=index[1]
+	index[0]=b
+	index[1]=a
+	if web_files_valid(index:, bytes:): return false
+	index[0]=a
+	index[1]=a
+	if web_files_valid(index:, bytes:): return false
+	index[1]=WebFile(path: b.path, path_len: b.path_len, body: bytes.len, body_len: 1)
+	if web_files_valid(index:, bytes:): return false
+	index[1]=WebFile(path: bytes.len+1, path_len: 0, body: b.body, body_len: b.body_len)
+	if web_files_valid(index:, bytes:): return false
+	index[1]=b
+	return web_files_valid(index:, bytes:)
+
+// A row whose span lies outside the byte arena is never found, read or
+// stored, and the calls return their refusals instead of trapping.
+pub fn test_web_files_outside() -> bool:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if web_files_insert(edit index:, edit bytes:, path: b"a.html", content: b"</body>")!=0: return false
+	if web_files_insert(edit index:, edit bytes:, path: b"b.html", content: b"x")!=1: return false
+	let a=index[0]
+	let far=bytes.len+1
+	index[0]=WebFile(path: far, path_len: 6, body: a.body, body_len: a.body_len)
+	if web_files_valid(index:, bytes:) or web_files_find(index:, bytes:, path: b"a.html")!=web_files_none(): return false
+	if web_files_path_ends_with(index:, bytes:, r: 0, suffix: b".html"): return false
+	index[0]=WebFile(path: a.path, path_len: a.path_len, body: far, body_len: 7)
+	if web_files_valid(index:, bytes:) or web_files_content_is(index:, bytes:, r: 0, want: b"</body>"): return false
+	if web_files_content_rfind(index:, bytes:, r: 0, needle: b"</body>")!=web_files_none(): return false
+	if web_files_splice(edit index:, edit bytes:, r: 0, at: 0, remove: 0, insert: b"!"): return false
+	var stored: FixedArray[u8, 64]=fixed_new()
+	if web_files_store(index:, bytes:, edit dst: stored.as_mut_slice())!=-2: return false
+	index[0]=a
+	return web_files_valid(index:, bytes:) and web_files_content_is(index:, bytes:, r: 0, want: b"</body>")
+
+// Order across unequal paths: a later first byte wins over a later
+// second byte, and a path orders after its own prefix.
+pub fn test_web_files_order_pairs() -> bool:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if web_files_insert(edit index:, edit bytes:, path: b"ab", content: b"1")!=0: return false
+	if web_files_insert(edit index:, edit bytes:, path: b"ba", content: b"2")!=1: return false
+	if web_files_insert(edit index:, edit bytes:, path: b"a", content: b"3")!=0: return false
+	if not web_files_valid(index:, bytes:): return false
+	let a=index[0]
+	let ab=index[1]
+	let ba=index[2]
+	index[1]=ba
+	index[2]=ab
+	if web_files_valid(index:, bytes:): return false
+	index[1]=ab
+	index[2]=ba
+	index[0]=ab
+	index[1]=a
+	if web_files_valid(index:, bytes:): return false
+	index[0]=a
+	index[1]=ab
+	return web_files_valid(index:, bytes:)
+
+// Reads past the last row or past the content are refused, a same-length
+// different content is unequal, and replacing content appends only the
+// new content bytes.
+pub fn test_web_files_bounds() -> bool:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if web_files_insert(edit index:, edit bytes:, path: b"a.js", content: b"abc")!=0: return false
+	let before=bytes.len
+	if web_files_insert(edit index:, edit bytes:, path: b"a.js", content: b"abd")!=0 or bytes.len!=before+3: return false
+	if web_files_content_is(index:, bytes:, r: 0, want: b"abc") or not web_files_content_is(index:, bytes:, r: 0, want: b"abd"): return false
+	if web_files_content_is(index:, bytes:, r: 1, want: b"abd") or web_files_content_len(index:, r: 1)!=web_files_none(): return false
+	if web_files_content_rfind(index:, bytes:, r: 1, needle: b"a")!=web_files_none(): return false
+	if web_files_content_rfind(index:, bytes:, r: 0, needle: b"abdx")!=web_files_none(): return false
+	if web_files_path_ends_with(index:, bytes:, r: 0, suffix: b"xa.js") or not web_files_path_ends_with(index:, bytes:, r: 0, suffix: b"a.js"): return false
+	return web_files_content_rfind(index:, bytes:, r: 0, needle: b"")==3
+
+// A file with an empty path and content loads; a list cut after a path
+// does not; a destination of exactly the stored size is enough.
+pub fn test_web_files_flat_edges() -> bool:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_files_load(edit index:, edit bytes:, flat: b"\x00\x00\x00\x00\x00\x00\x00\x00"): return false
+	if web_files_count(index:)!=1 or web_files_find(index:, bytes:, path: b"")!=0: return false
+	if web_files_load(edit index:, edit bytes:, flat: b"\x04\x00\x00\x00c.js\x05"): return false
+	if web_files_insert(edit index:, edit bytes:, path: b"a", content: b"bc")!=1: return false
+	var exact: FixedArray[u8, 19]=fixed_new()
+	let n=web_files_store(index:, bytes:, edit dst: exact.as_mut_slice())
+	if n!=19 or web_files_stored_len(index:)!=19: return false
+	return exact.as_slice().eq_at(0, b"\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00a\x02\x00\x00\x00bc")
+
+// A single row's path outside the arena is refused by valid itself, and
+// a path ordered after its own prefix is refused even when the byte after
+// the prefix in the arena is larger.
+pub fn test_web_files_valid_edges() -> bool:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if web_files_insert(edit index:, edit bytes:, path: b"a", content: b"z")!=0: return false
+	let a=index[0]
+	index[0]=WebFile(path: bytes.len+1, path_len: 0, body: a.body, body_len: a.body_len)
+	if web_files_valid(index:, bytes:): return false
+	index[0]=a
+	if web_files_insert(edit index:, edit bytes:, path: b"ab", content: b"1")!=1: return false
+	let ab=index[1]
+	index[0]=ab
+	index[1]=a
+	if web_files_valid(index:, bytes:): return false
+	index[0]=a
+	index[1]=ab
+	return web_files_valid(index:, bytes:)

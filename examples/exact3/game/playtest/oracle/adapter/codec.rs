@@ -1,3 +1,16 @@
+fn diagnostic(tag: u32, values: &[u64], a: &str, b: &str) -> String {
+    let mut fields = Vec::new();
+    for x in values {
+        fields.extend(x.to_le_bytes());
+    }
+    crate::clock::field(&mut fields, a.as_bytes());
+    crate::clock::field(&mut fields, b.as_bytes());
+    let mut dst = vec![0; fields.len() + 256];
+    let n = pt::pt_report(tag, &fields, &mut dst).unwrap();
+    dst.truncate(usize::try_from(n).unwrap());
+    String::from_utf8(dst).unwrap()
+}
+
 const QUADS: usize = 16384;
 
 pub fn base64_encode(input: &[u8]) -> String {
@@ -31,16 +44,15 @@ pub fn base64_decode(input: &str) -> Result<Vec<u8>, PlaytestError> {
     for src in std::iter::once(a).chain(b.chunks(window)) {
         let out = &mut dst[used..][..src.len() / 4 * 3];
         let n = pt::pt_decode64(src, out).unwrap();
-        let msg = match n {
-            -2 => "invalid base64 length",
-            -3 => "invalid base64 character",
-            -4 => "invalid base64 padding",
-            _ => {
-                used += usize::try_from(n).unwrap();
-                continue;
-            }
-        };
-        return Err(PlaytestError::InputRefused(msg.into()));
+        if n < 0 {
+            return Err(PlaytestError::InputRefused(diagnostic(
+                20 + (-n) as u32,
+                &[],
+                "",
+                "",
+            )));
+        }
+        used += usize::try_from(n).unwrap();
     }
     dst.truncate(used);
     Ok(dst)

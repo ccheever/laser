@@ -1,0 +1,3 @@
+pub fn invalid_pending() -> u32:
+	var a=AsStream(pending:9,failure:0,rate:0,code:0)
+	return as_drive(edit job:a,rc:0,present:false)

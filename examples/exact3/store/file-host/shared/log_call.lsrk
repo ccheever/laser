@@ -1,0 +1,21 @@
+from "types.lsrk" import FhEntry, FhNames
+sum LogEffect:
+	Cover
+	Segment
+	Append
+
+fn log_effect(tag: u32) -> LogEffect:
+	if tag==0: return LogEffect.Cover
+	if tag==1: return LogEffect.Segment
+	return LogEffect.Append
+
+// With a successful descriptor loan, reject non-log entries before
+// arming. Return 1 cover, 2 frame a segment, 3 append, 0 invalid data.
+pub fn log_call(edit names: FhNames, entry: FhEntry, arm: bool, tag: u32) -> u32:
+	requires tag<3
+	if entry.kind!=2: return 0
+	if arm and entry.named!=0: names.armed=1
+	match log_effect(tag):
+		LogEffect.Cover: return 1
+		LogEffect.Segment: return 2
+		LogEffect.Append: return 3

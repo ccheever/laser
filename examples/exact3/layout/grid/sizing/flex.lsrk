@@ -33,6 +33,17 @@ fn gd_sz_overflow(x: i64, y: LuWide) -> bool:
 	if high.hi!=0 or hi<low.hi or hi>LU_SIGN: return true
 	return hi==LU_SIGN and (low.lo!=0 or (x<0)==negative)
 
+// The first Rust operation that overflows. Checked builds panic there with
+// the operator's message; release builds wrap and continue.
+const GD_SZ_MUL: u32=1
+const GD_SZ_ADD: u32=2
+const GD_SZ_NEG: u32=3
+
+// Keep the first overflow. Return true when a checked search stops on it.
+fn gd_sz_seen(edit f: GdSzSearch, kind: u32) -> bool:
+	if f.overflow==0: f.overflow=kind
+	return f.checked
+
 fn gd_sz_include(a, b: GdSzFraction) -> GdSzFraction:
 	if gd_sz_signed_less(a: gd_sz_cross(x: a.n, y: b.d), b: gd_sz_cross(x: b.n, y: a.d)): return b
 	return a
@@ -43,34 +54,58 @@ record GdSzSearch:
 	remaining: i64
 	weights: LuWide
 	checked: bool
+	overflow: u32
+	// A checked stop on a weight sum holds the wrapped sum. 1 resumes a
+	// freeze, 2 resumes the accumulation and moves to the next track.
+	pending: u32
+	held: LuWide
 	freezing: bool
 	fraction: GdSzFraction
 	changed: bool
 	count: u32
 
 fn gd_sz_find_new(span: GdRange, target, gaps: i64) -> GdSzSearch:
-	return GdSzSearch(end: span.end, index: span.start, remaining: target-gaps, weights: lu_wide(0), checked: false, freezing: false, fraction: gd_sz_fraction(n: 0, d: lu_wide(0)), changed: false, count: 0)
+	return GdSzSearch(end: span.end, index: span.start, remaining: target-gaps, weights: lu_wide(0), checked: false, overflow: 0, pending: 0, held: lu_wide(0), freezing: false, fraction: gd_sz_fraction(n: 0, d: lu_wide(0)), changed: false, count: 0)
 
 // Return 0 for more, 1 for ready 2 for an allocation refusal and 3 for overflow.
+// An unchecked search records the first overflow in f.overflow and wraps.
+// A checked search stops where Rust panics, with Rust's partial state, and
+// can then resume unchecked from that point.
 fn gd_sz_find_step(edit f: GdSzSearch, edit tracks: Arena[GdTrack], edit candidates: Arena[u32], definite: bool) -> u32:
 	facets no_gc, fuel
+	if f.pending!=0:
+		f.weights=f.held
+		if f.pending==2: f.index=f.index+1
+		else: f.changed=true
+		f.pending=0
+		return 0
 	if f.freezing and f.index<f.count:
 		let at=candidates[f.index]
-		f.index=f.index+1
 		var t=tracks[at]
 		let weight=gd_track_bits(gd_track_weight(t))
 		let q=f.fraction
-		if t.fr_frozen!=0: return 0
+		if t.fr_frozen!=0:
+			f.index=f.index+1
+			return 0
 		let base=as_i64(t.base)
-		if f.checked and (gd_sz_overflow(x: base, y: q.d) or gd_sz_overflow(x: q.n, y: weight)): return 3
+		if gd_sz_overflow(x: base, y: q.d) or gd_sz_overflow(x: q.n, y: weight):
+			if gd_sz_seen(edit f:, kind: GD_SZ_MUL): return 3
+		f.index=f.index+1
 		if gd_sz_signed_less(a: gd_sz_cross(x: q.n, y: weight), b: gd_sz_cross(x: base, y: q.d)):
-			if f.checked and weight.hi==LU_SIGN and weight.lo==0: return 3
+			// Rust freezes the track and takes its base before negating the weight.
 			t.fr_frozen=1
 			tracks[at]=t
 			f.remaining=f.remaining-as_i64(t.base)
 			let old=f.weights
 			let next=gd_sz_add_weight(a: old, b: weight, subtract: true, definite:)
-			if f.checked and not definite and ((old.hi^next.hi)&(old.hi^weight.hi)&LU_SIGN)!=0: return 3
+			var stop=false
+			if weight.hi==LU_SIGN and weight.lo==0: stop=gd_sz_seen(edit f:, kind: GD_SZ_NEG)
+			if not stop and not definite and ((old.hi^next.hi)&(old.hi^weight.hi)&LU_SIGN)!=0:
+				stop=gd_sz_seen(edit f:, kind: GD_SZ_ADD)
+			if stop:
+				f.held=next
+				f.pending=1
+				return 3
 			f.weights=next
 			f.changed=true
 		return 0
@@ -88,7 +123,11 @@ fn gd_sz_find_step(edit f: GdSzSearch, edit tracks: Arena[GdTrack], edit candida
 			tracks[at]=t
 			let before=f.weights
 			let after=gd_sz_add_weight(a: before, b: w, subtract: false, definite:)
-			if f.checked and not definite and ((before.hi^after.hi)&(w.hi^after.hi)&LU_SIGN)!=0: return 3
+			if not definite and ((before.hi^after.hi)&(w.hi^after.hi)&LU_SIGN)!=0:
+				if gd_sz_seen(edit f:, kind: GD_SZ_ADD):
+					f.held=after
+					f.pending=2
+					return 3
 			f.weights=after
 		else:
 			f.remaining=f.remaining-as_i64(t.base)

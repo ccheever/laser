@@ -71,8 +71,9 @@ fn la_job_finish_provisional(edit slots: Slice[u32], edit rows: Slice[u64], edit
 	facets fuel
 	if not la_fragment_arena_contains(slots:, id:): return la_job_none()
 	var f=la_fragment_arena_get(slots:, rows:, id:)
-	if f.key.space!=key.space or f.key.epoch!=key.epoch: return la_job_none()
-	if not inherited.present or f.provisional.present: return LaOptionalId(present: true, id:)
+	let plan=la_job_finish_plan(space: key.space, epoch: key.epoch, actual_space: f.key.space, actual_epoch: f.key.epoch, stamped: f.provisional.present, inherited: inherited.present, evict: false)
+	if plan==0: return la_job_none()
+	if plan==1: return LaOptionalId(present: true, id:)
 	if not reserved or not la_graph_room(fifo:, count: 1): return la_job_none()
 	f.provisional=inherited
 	let fresh=la_fragment_arena_insert(edit slots:, edit rows:, fragment: f, children:, reserved:)

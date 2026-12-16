@@ -574,17 +574,22 @@ fn pt_check_search(v: Slice[u8]) -> bool:
 	return false
 
 fn pt_check_names(v: Slice[u8]) -> bool:
-	var buf: FixedArray[u8,64]=fixed_new()
-	let n=pt_name(domain: 0,tag: as_u32(v[0]),edit dst: buf.as_mut_slice())
+	let code=pt_name(domain: 0,tag: as_u32(v[0]))
+	let n=as_u32(code>>32)
 	let s=v.tail(6)
 	if n!=v.read_u32_le(2): return false
 	for i in 0..<n:
-		if buf[i]!=s[i]: return false
-	let m=pt_name(domain: 1,tag: as_u32(v[1]),edit dst: buf.as_mut_slice())
+		if PT_CODES[as_u32(code)+i]!=s[i]: return false
+	let phase=pt_name(domain: 1,tag: as_u32(v[1]))
+	let m=as_u32(phase>>32)
 	if n+m!=s.len: return false
 	for i in 0..<m:
-		if buf[i]!=s[n+i]: return false
+		if PT_ERROR_PHASES[as_u32(phase)-PT_CODES.len+i]!=s[n+i]: return false
 	return true
+
+@export_abi
+pub fn test_pt_names_absent() -> bool:
+	return pt_name(domain: 0,tag: 18)==0 and pt_name(domain: 1,tag: 3)==0 and pt_name(domain: 2,tag: 25)==0
 
 fn pt_check_reply(v: Slice[u8]) -> bool:
 	return pt_check_render(v)
@@ -603,10 +608,9 @@ fn pt_check_invalid(v: Slice[u8]) -> bool:
 	if as_u8(dst[0])!=v[0]: return false
 	let slot=as_u32(dst[0]>>8)
 	if slot==0: return s.len==n
-	var buf: FixedArray[u8,64]=fixed_new()
-	let size=pt_name(domain: 2,tag: slot-1,edit dst: buf.as_mut_slice())
-	let key=buf.as_slice()
-	return pt_equal(a: key.take(size),b: s.tail(n))
+	let span=pt_name(domain: 2,tag: slot-1)
+	let key=PT_KEYS.tail(as_u32(span)-PT_CODES.len-PT_ERROR_PHASES.len)
+	return pt_equal(a: key.take(as_u32(span>>32)),b: s.tail(n))
 
 fn pt_check_request(v: Slice[u8]) -> bool:
 	let n=v.read_u32_le(1)
@@ -1224,3 +1228,224 @@ pub fn test_pt_owners_guards() -> bool:
 	names[10]=121
 	if pt_owner_eq(src: names.as_slice(),a: 0,b: 5): return false
 	return pt_owner_eq(src: names.as_slice(),a: 5,b: 5)
+
+fn pt_check_wire(row: Slice[u8]) -> bool:
+	var v: FixedArray[u64,16]=fixed_new()
+	for i in 0..<16: v[i]=row.read_u64_le(4+8*i)
+	let a=as_u32(row[2])
+	let b=as_u32(row[3])
+	let data=row.tail(132)
+	let want=data.tail(a+b)
+	var dst: FixedArray[u8,70]=fixed_new()
+	let packed=pt_wire(tag: as_u32(row[0]),recorded: row[1]!=0,v: v.as_slice(),first: as_u64(a),second: as_u64(b),edit dst: dst.as_mut_slice())
+	let cut=packed>>8
+	let n=packed&255
+	if cut>n or n+a+b!=want.len: return false
+	for i in 0..<cut:
+		if dst[i]!=want[i]: return false
+	for i in 0..<a:
+		if data[i]!=want[cut+i]: return false
+	for i in cut..<n:
+		if dst[i]!=want[a+i]: return false
+	for i in 0..<b:
+		if data[a+i]!=want[n+a+i]: return false
+	return true
+
+@export_abi
+pub fn test_pt_wire_bounds() -> bool:
+	var v: FixedArray[u64,16]=fixed_new()
+	var dst: FixedArray[u8,70]=fixed_new()
+	if pt_wire(tag: 9,recorded: false,v: v.as_slice(),first: 0,second: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if pt_wire(tag: 7,recorded: false,v: v.as_slice().take(15),first: 0,second: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if pt_wire(tag: 7,recorded: false,v: v.as_slice(),first: 0,second: 0,edit dst: dst.as_mut_slice().tail_mut(1))!=0: return false
+	dst[0]=91
+	if pt_wire(tag: 5,recorded: true,v: v.as_slice(),first: 4294967296,second: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if pt_wire(tag: 5,recorded: true,v: v.as_slice(),first: 0,second: 4294967296,edit dst: dst.as_mut_slice())!=0: return false
+	if dst[0]!=91: return false
+	if pt_wire(tag: 5,recorded: true,v: v.as_slice(),first: 4294967295,second: 4294967295,edit dst: dst.as_mut_slice())!=6429: return false
+	dst[0]=92
+	v[3]=4294967296
+	if pt_wire(tag: 7,recorded: false,v: v.as_slice(),first: 0,second: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if dst[0]!=92: return false
+	v[3]=4294967295
+	if pt_wire(tag: 7,recorded: false,v: v.as_slice(),first: 0,second: 0,edit dst: dst.as_mut_slice())!=1056: return false
+	v[9]=2
+	return pt_wire(tag: 3,recorded: true,v: v.as_slice(),first: 0,second: 0,edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_pt_contacts_0() -> bool:
+	var a: FixedArray[u8,96]=fixed_new()
+	var b: FixedArray[u8,96]=fixed_new()
+	var order: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[PtContact,1]=fixed_new()
+	let first=PtContact(player: 255,view: 99,x: 0x80000000,y: 1,width: 412,height: 93,scale: 0x40000000)
+	let invalid=PtContact(player: 256,view: 0,x: 0,y: 0,width: 0,height: 0,scale: 0)
+	if pt_pointer_commit(s: b"",id: b"",phase: 0,row: invalid,edit dst: a.as_mut_slice())!=-2: return false
+	if pt_pointer_commit(s: b"",id: b"",phase: 4,row: first,edit dst: a.as_mut_slice())!=-2: return false
+	if pt_pointer_commit(s: b"",id: b"",phase: 3,row: first,edit dst: a.as_mut_slice())!=0: return false
+	if pt_pointer_commit(s: b"",id: b"g",phase: 0,row: first,edit dst: a.as_mut_slice())!=38: return false
+	if pt_contacts(s: a.as_slice().take(38),tag: 3,player: 255,edit order: order.as_mut_slice(),edit dst: rows.as_mut_slice())!=1: return false
+	let r=rows[0]
+	if r.player!=255 or r.view!=99 or r.x!=0x80000000 or r.y!=1 or r.width!=412 or r.height!=93 or r.scale!=0x40000000: return false
+	if pt_contacts(s: a.as_slice().take(38),tag: 1,player: 256,edit order: order.as_mut_slice(),edit dst: rows.as_mut_slice())!=1: return false
+	if rows[0].player!=255 or rows[0].view!=0 or rows[0].x!=0 or rows[0].y!=0 or rows[0].width!=0 or rows[0].height!=0 or rows[0].scale!=0: return false
+	if pt_pointer_commit(s: a.as_slice().take(38),id: b"g",phase: 1,row: first,edit dst: b.as_mut_slice())!=38: return false
+	if pt_pointer_commit(s: b.as_slice().take(38),id: b"g",phase: 2,row: first,edit dst: a.as_mut_slice())!=7 or a[0]!=4: return false
+	if pt_contacts(s: b"\x01\x02\x00\x00\x00\x00\x01\x03\x00\x00\x00\x00",tag: 1,player: 256,edit order: order.as_mut_slice(),edit dst: rows.as_mut_slice())!=0xffffffff: return false
+	if pt_submit(s: b"",operation: 1,admitted: false,player: 4,id: b"a",name: b"run",edit dst: a.as_mut_slice())!=-3: return false
+	if pt_submit(s: b"",operation: 8,admitted: true,player: 4,id: b"",name: b"",edit dst: a.as_mut_slice())!=-3: return false
+	if pt_submit(s: b"",operation: 1,admitted: true,player: 4,id: b"a",name: b"run",edit dst: a.as_mut_slice())!=16: return false
+	if pt_submit(s: a.as_slice().take(16),operation: 2,admitted: true,player: 4,id: b"a",name: b"run",edit dst: b.as_mut_slice())!=7 or b[0]!=4: return false
+	if pt_submit(s: b"",operation: 0,admitted: true,player: 4,id: b"a",name: b"run",edit dst: a.as_mut_slice().tail_mut(83))!=7 or a[83]!=4: return false
+	if pt_id_detail(size: 0,edit dst: a.as_mut_slice())!=17 or not a.as_slice().eq_at(0,b"must be non-empty"): return false
+	return pt_id_detail(size: 129,edit dst: a.as_mut_slice())==28 and a.as_slice().eq_at(0,b"length 129 exceeds 128 bytes")
+
+@export_abi
+pub fn test_pt_contacts_detail() -> bool:
+	var d: FixedArray[u8,192]=fixed_new()
+	if pt_point_detail(code: 3,x: 0x80000000,y: 0,edit dst: d.as_mut_slice())!=31 or not d.as_slice().eq_at(0,b"scale -0 must be finite and > 0"): return false
+	if pt_point_detail(code: 4,x: 0x3f800000,y: 0x40000000,edit dst: d.as_mut_slice())!=40 or not d.as_slice().eq_at(0,b"pointer (1, 2) exceeds i32 1/64-pt range"): return false
+	if pt_point_detail(code: 5,x: 7,y: 9,edit dst: d.as_mut_slice())!=42 or not d.as_slice().eq_at(0,b"view_size [7, 9] exceeds u32 1/64-pt range"): return false
+	return true
+
+@export_abi
+pub fn test_pt_reports_0() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	if pt_report(tag: 1,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=21 or not d.as_slice().eq_at(0,b"player 7 at tick 8 $#"): return false
+	if pt_report(tag: 2,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=6 or not d.as_slice().eq_at(0,b"absent"): return false
+	if pt_report(tag: 3,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=55 or not d.as_slice().eq_at(0,b"Input frame 7, event 8. Baseline $# against candidate B"): return false
+	if pt_report(tag: 4,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=32 or not d.as_slice().eq_at(0,b"export_capsule reload failed: $#"): return false
+	if pt_report(tag: 5,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=25 or not d.as_slice().eq_at(0,b"recorder start failed: $#"): return false
+	if pt_report(tag: 6,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=20 or not d.as_slice().eq_at(0,b"recording tick 7: $#"): return false
+	if pt_report(tag: 7,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=27 or not d.as_slice().eq_at(0,b"recorder observe failed: $#"): return false
+	if pt_report(tag: 8,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=26 or not d.as_slice().eq_at(0,b"recorder finish failed: $#"): return false
+	if pt_report(tag: 9,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=19 or not d.as_slice().eq_at(0,b"$# failed replay: B"): return false
+	if pt_report(tag: 10,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=21 or not d.as_slice().eq_at(0,b"invalid capsule: $# B"): return false
+	if pt_report(tag: 11,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=160 or not d.as_slice().eq_at(0,b"capsule identity Identity { logic: 7, content: 8 } does not match build identity Identity { logic: 9, content: 10 }; use verify_held_save for cross-build reload"): return false
+	if pt_report(tag: 12,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=81 or not d.as_slice().eq_at(0,b"recording ends in a panic. Use Replay::step_pending to replay the unfinished tick"): return false
+	if pt_report(tag: 13,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=4 or not d.as_slice().eq_at(0,b"$# B"): return false
+	if pt_report(tag: 14,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=97 or not d.as_slice().eq_at(0,b". Recorded hash 0x0000000000000007, emitted 0x0000000000000008. Replay emitted 0x0000000000000009"): return false
+	if pt_report(tag: 15,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=28 or not d.as_slice().eq_at(0,b"candidate restart failed: $#"): return false
+	if pt_report(tag: 16,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=43 or not d.as_slice().eq_at(0,b"world state diverged past Section::Identity"): return false
+	if pt_report(tag: 17,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=19 or not d.as_slice().eq_at(0,b"diff load error: $#"): return false
+	if pt_report(tag: 18,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x09\x00\x00\x00\x00\x00\x00\x00\x0a\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=35 or not d.as_slice().eq_at(0,b"pixel (7, 8) outside id buffer 9x10"): return false
+	if pt_report(tag: 19,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=8 or not d.as_slice().eq_at(0,b"E0971 $#"): return false
+	if pt_report(tag: 20,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=6 or not d.as_slice().eq_at(0,b"E07 $#"): return false
+	if pt_report(tag: 22,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=21 or not d.as_slice().eq_at(0,b"invalid base64 length"): return false
+	if pt_report(tag: 23,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=24 or not d.as_slice().eq_at(0,b"invalid base64 character"): return false
+	if pt_report(tag: 24,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=22 or not d.as_slice().eq_at(0,b"invalid base64 padding"): return false
+	if pt_report(tag: 30,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x08\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=66 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidDimensions { width: 7, height: 8 }"): return false
+	if pt_report(tag: 31,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=31 or not d.as_slice().eq_at(0,b"geometry id-pass failed: ZeroId"): return false
+	if pt_report(tag: 32,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=38 or not d.as_slice().eq_at(0,b"geometry id-pass failed: IdOverflow(7)"): return false
+	if pt_report(tag: 33,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=88 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidGeometry(\"triangle index count must be a multiple of 3\")"): return false
+	if pt_report(tag: 34,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=79 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidGeometry(\"triangle index out of vertex bounds\")"): return false
+	if pt_report(tag: 35,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=77 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidGeometry(\"vertex coordinates must be finite\")"): return false
+	if pt_report(tag: 36,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=77 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidGeometry(\"MVP matrix entries must be finite\")"): return false
+	if pt_report(tag: 37,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=82 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidGeometry(\"alpha mask dimensions must be positive\")"): return false
+	if pt_report(tag: 38,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=74 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidGeometry(\"alpha mask dimensions overflow\")"): return false
+	if pt_report(tag: 39,s: b"\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=75 or not d.as_slice().eq_at(0,b"geometry id-pass failed: InvalidGeometry(\"alpha mask byte length mismatch\")"): return false
+	if pt_report(tag: 40,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=30 or not d.as_slice().eq_at(0,b"pick failed: UnregisteredId(7)"): return false
+	if pt_report(tag: 41,s: b"\x07\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=44 or not d.as_slice().eq_at(0,b"pick failed: TranslucentAttributed { id: 7 }"): return false
+	if pt_report(tag: 0,s: b"\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=24 or not d.as_slice().eq_at(0,b"Recorded prefixes differ"): return false
+	if pt_report(tag: 0,s: b"\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=2 or not d.as_slice().eq_at(0,b"$#"): return false
+	if pt_report(tag: 0,s: b"\x02\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=1 or not d.as_slice().eq_at(0,b"B"): return false
+	if pt_report(tag: 0,s: b"\x03\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x24\x23\x01\x00\x00\x00\x42",edit dst: d.as_mut_slice())!=11 or not d.as_slice().eq_at(0,b"$#. Saved B"): return false
+	if pt_report(tag: 2,s: b"12345678",edit dst: d.as_mut_slice().tail_mut(251))!=-1: return false
+	return pt_report(tag: 21,s: b"12345678",edit dst: d.as_mut_slice())== -2
+
+@export_abi
+pub fn test_pt_decisions_0() -> bool:
+	var d: FixedArray[u8,96]=fixed_new()
+	let d0=pt_check_nodes(nodes: b"",limit: 99,edit dst: d.as_mut_slice())
+	if d0.status!=0 or d0.length!=0 or d0.requested!=0: return false
+	let d1=pt_check_nodes(nodes: b"\x03\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",limit: 99,edit dst: d.as_mut_slice())
+	if d1.status!=256 or d1.length!=0 or d1.requested!=0: return false
+	let d2=pt_check_nodes(nodes: b"\x01\x09\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",limit: 99,edit dst: d.as_mut_slice())
+	if d2.status!=1 or d2.length!=41 or d2.requested!=0: return false
+	if not d.as_slice().eq_at(0,b"StopOn nesting exceeds MAX_STOP_DEPTH (8)"): return false
+	let d3=pt_check_nodes(nodes: b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",limit: 99,edit dst: d.as_mut_slice())
+	if d3.status!=2 or d3.length!=49 or d3.requested!=0: return false
+	if not d.as_slice().eq_at(0,b"StopOn::Ticks(0) is refused; fix: pass ticks >= 1"): return false
+	let d4=pt_check_nodes(nodes: b"\x05\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x64\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",limit: 99,edit dst: d.as_mut_slice())
+	if d4.status!=3 or d4.length!=0 or d4.requested!=100: return false
+	let d5=pt_check_nodes(nodes: b"\x04\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",limit: 99,edit dst: d.as_mut_slice())
+	if d5.status!=4 or d5.length!=57 or d5.requested!=0: return false
+	if not d.as_slice().eq_at(0,b"FactThreshold requires FactValue::Int or FactValue::Milli"): return false
+	let d6=pt_check_nodes(nodes: b"\x05\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00",limit: 99,edit dst: d.as_mut_slice())
+	if d6.status!=5 or d6.length!=60 or d6.requested!=0: return false
+	if not d.as_slice().eq_at(0,b"StopOn::Any([]) is empty; fix: supply at least one predicate"): return false
+	let d7=pt_check_nodes(nodes: b"\x78",limit: 99,edit dst: d.as_mut_slice())
+	if d7.status!=6 or d7.length!=0 or d7.requested!=0: return false
+	for mask in 0..<128:
+		let r=pt_plan_channels(mask:,looks: true,audio: true,capture: true)
+		if (r.read==1)!=((mask&6)!=0): return false
+		if r.facts!=((mask>>1)&1) or r.delta!=((mask>>2)&1) or r.events!=((mask>>3)&1): return false
+		if r.looks!=((mask>>4)&1) or r.audio!=((mask>>5)&1) or r.capture!=((mask>>6)&1): return false
+	let none=pt_plan_channels(mask: 127,looks: false,audio: false,capture: false)
+	return none.looks==0 and none.audio==0 and none.capture==0
+
+@export_abi
+pub fn test_pt_request_optional_fields() -> bool:
+	var args: FixedArray[u64,64]=fixed_new()
+	if pt_request_line(v: b"{\"kind\":\"press\",\"action\":\"a\",\"hold_ticks\":false,\"view\":false}",edit dst: args.as_mut_slice())!=1: return false
+	if pt_request_line(v: b"{\"kind\":\"pointer\",\"phase\":\"down\",\"x\":1}",edit dst: args.as_mut_slice())!=0 or args[0]!=2570: return false
+	if pt_request_line(v: b"{\"kind\":\"longpress\",\"entity\":[1,2]}",edit dst: args.as_mut_slice())!=14: return false
+	return pt_request_line(v: b"{\"kind\":\"longpress\"}",edit dst: args.as_mut_slice())==0 and args[0]==5898
+
+@export_abi
+pub fn test_pt_queue_0() -> bool:
+	var state: FixedArray[u64,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	var rows: FixedArray[PtEvent,2]=fixed_new()
+	var small: FixedArray[PtEvent,1]=fixed_new()
+	if pt_drain(s: b"",edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
+	if pt_enqueue(tick: 15,name: b"x",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice().tail_mut(48))!=-1 or state[2]!=0: return false
+	if pt_enqueue(tick: 0x100000002,name: b"x",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice().tail_mut(47))!=17: return false
+	let _=pt_session(edit state: state.as_mut_slice(),op: 0,saved: 1)
+	if pt_enqueue(tick: 0x100000002,name: b"x",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=17: return false
+	if pt_enqueue(tick: 19,name: b"yz",used: 17,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=31: return false
+	if pt_drain(s: storage.as_slice().take(31),edit state: state.as_mut_slice(),edit rows: small.as_mut_slice())!=-1 or state[2]!=2: return false
+	if pt_drain(s: storage.as_slice().take(31),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())!=2: return false
+	if rows[0].tick!=0x100000002 or rows[0].start!=16 or rows[0].end!=17 or storage[16]!=120: return false
+	if rows[1].tick!=19 or rows[1].start!=29 or rows[1].end!=31 or storage[29]!=121 or storage[30]!=122: return false
+	return state[2]==0 and state[3]==0
+
+// Seed the eviction boundary with a small live suffix. Exercise the
+// equal-size compaction threshold separately from the full Rust run.
+@export_abi
+pub fn test_pt_queue_compact() -> bool:
+	var state: FixedArray[u64,4]=fixed_new()
+	var storage: FixedArray[u8,96]=fixed_new()
+	state[2]=511
+	if pt_enqueue(tick: 1,name: b"a",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=17: return false
+	storage[17]=2
+	storage[29]=120
+	storage[30]=121
+	if pt_enqueue(tick: 2,name: b"b",used: 31,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=44: return false
+	if storage[0]!=17 or state[3]!=1 or state[2]!=512: return false
+	if pt_enqueue(tick: 3,name: b"c",used: 44,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=30: return false
+	if storage[0]!=4 or storage[16]!=98 or storage[29]!=99 or state[3]!=2: return false
+	if pt_enqueue(tick: 4,name: b"d",used: 30,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=30: return false
+	return storage[0]==4 and storage[16]==99 and storage[29]==100 and state[3]==3
+
+@export_abi
+pub fn test_pt_queue_wrap() -> bool:
+	var state: FixedArray[u64,4]=fixed_new()
+	var storage: FixedArray[u8,16384]=fixed_new()
+	var used: u32=0
+	let names=b"xyz"
+	for i in 0..<1031:
+		let n=pt_enqueue(tick: as_u64(i),name: names.take(i%4),used:,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())
+		if n<0: return false
+		used=as_u32(n)
+		if i<512 and state[2]!=as_u64(i+1): return false
+		if i>=512 and (state[2]!=512 or state[3]!=as_u64(i-511)): return false
+	let s=storage.as_slice()
+	var p=s.read_u32_le(0)
+	for i in 519..<1031:
+		let size=i%4
+		if s.read_u32_le(p)!=size or s.read_u64_le(p+4)!=as_u64(i): return false
+		let field=s.tail(p+12)
+		if not pt_equal(a: field.take(size),b: names.take(size)): return false
+		p+=12+size
+	return p==used

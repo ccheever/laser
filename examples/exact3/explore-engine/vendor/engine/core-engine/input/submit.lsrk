@@ -1,0 +1,332 @@
+from "types.lsrk" import CeReceiver, CeExternalHrefOutcome
+
+fn ce_input_receiver_new(epoch:u32) -> CeReceiver:
+	return CeReceiver(epoch:,captured:0,refused:0,held_text:0,composing:0)
+
+fn ce_shown_identity(edit receiver:CeReceiver) -> u32:
+	receiver.captured=1
+	return receiver.epoch
+
+@export_abi
+pub fn ce_input_needs_text_comparison(held:bool,count:u32) -> bool:
+	return held or count!=0
+
+// Sorted rows (node, generation, interaction, optional text handle).
+// The count is separate from allocated capacity. Status zero leaves the
+// table untouched. Status 1 means hold, 2 replaced by the existing hold,
+// 3 stale generation or interaction, 4 more space required.
+fn ce_input_lower(rows:Slice[u32],count,node:u32) -> u32:
+	var lo:u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[mid*4]<node:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+@export_abi
+pub fn ce_input_hold_text(edit rows:Slice[u32],count,node,generation,interaction,text:u32) -> u32:
+	if count>rows.len/4: return 0
+	let index=ce_input_lower(rows:,count:,node:)
+	let at=index*4
+	if index<count and rows[at]==node:
+		if rows[at+1]!=generation or rows[at+2]!=interaction: return 3
+		return 2
+	if count==rows.len/4: return 4
+	var i=count*4
+	while i>at:
+		i-=1
+		rows[i+4]=rows[i]
+	rows[at]=node
+	rows[at+1]=generation
+	rows[at+2]=interaction
+	rows[at+3]=text
+	return 1
+
+@export_abi
+pub fn ce_input_retire(edit rows:Slice[u32],count:u32,retired:Slice[u32]) -> u32:
+	if count>rows.len/4: return 4294967295
+	var n=count
+	for i in 0..<retired.len:
+		let at=ce_input_lower(rows:,count:n,node:retired[i])
+		if at==n or rows[at*4]!=retired[i]: continue
+		n-=1
+		for j in at*4..<n*4: rows[j]=rows[j+4]
+	return n
+
+// Hold projection uses the same generation check as shown_target.
+// A missing text handle removes the old text only on a live node.
+@export_abi
+pub fn ce_input_hold_action(live,present:bool) -> u32:
+	if not live: return 0
+	if present: return 1
+	return 2
+
+// Return verdict or an instruction (32 hold, 33 ordinary text,
+// 34 change, 35 release and accept, 36 release and drop, 37 release
+// and dispatch). The host lends the captured text only on first hold.
+@export_abi
+pub fn ce_input_field_observation(composition:bool,phase:u32,held,same,displayed,inert,change:bool,offset,size:u32,value:Slice[u8]) -> u32:
+	let terminal=phase==2 or phase==3
+	if not displayed:
+		if composition and terminal and held and same and inert: return 36
+		return 4
+	if held and not same: return 4
+	if composition and not terminal: return 32
+	if composition and held:
+		if phase==2: return 35
+		return 37
+	if phase==2: return 0
+	if not composition and phase==3 and change:
+		if offset>value.len or value.len-offset!=size: return 4
+		let before=value.take(offset)
+		if base_validate(before)!=as_u64(offset): return 4
+		if offset==size and value.eq_at(offset,before): return 0
+		return 34
+	return 33
+
+@export_abi
+pub fn ce_input_validate_refresh(target:bool,request,bytes,revision,held:u64) -> u32:
+	if request!=0 or bytes!=0: return 16
+	if target and (revision==0 or (held!=0 and revision>held)): return 4
+	return 0
+
+@export_abi
+pub fn ce_input_live_native(mounted,disabled,check_disabled,inert:bool) -> bool:
+	return mounted and not (disabled and check_disabled) and not inert
+
+@export_abi
+pub fn ce_live_external_href(blocked:bool,url:Slice[u8]) -> u32:
+	if blocked or base_validate(url)!=as_u64(url.len): return 1
+	if url.len==0 or (url[0]==47 and (url.len==1 or url[1]!=47)): return 2
+	return 0
+
+fn ce_input_external(tag,url:u32) -> CeExternalHrefOutcome:
+	if tag==0 and url!=0: return CeExternalHrefOutcome(tag:0,url:)
+	if tag==2: return CeExternalHrefOutcome(tag:2,url:0)
+	return CeExternalHrefOutcome(tag:1,url:0)
+
+@export_abi
+pub fn ce_input_size(request:u64,value:Slice[u8],edit size:Slice[u32]) -> u32:
+	if request!=0 or value.len>64 or size.len<2: return 16
+	var at:u32=0
+	while at<value.len and value[at]!=44: at+=1
+	if at==value.len: return 16
+	let x=base_read_decimal(s:value.take(at),single:true)
+	let y=base_read_decimal(s:value.tail(at+1),single:true)
+	if x.status!=0 or y.status!=0: return 16
+	let w=as_u32(x.bits)
+	let h=as_u32(y.bits)
+	if ((w|h)&2147483647)==0: return 0
+	if not ce_input_dimension(w) or not ce_input_dimension(h): return 16
+	size[0]=w
+	size[1]=h
+	return 1
+
+// Post accepts only composition observations. All other admitted inputs
+// receive a shown wrapper (32) before transfer to the engine ring.
+@export_abi
+pub fn ce_post_shown(captured:bool,tag,kind:u32,submit:bool,request,bytes:u64,composition:bool,revision,reported:u64,generation,actual:u32) -> u32:
+	if not captured: return 6
+	if tag==9 and not submit: return 16
+	if tag==0:
+		if not ce_key_payload_bound(kind:,bytes:): return 16
+		if kind==28 and (request!=0 or bytes!=0): return 16
+	if tag==7:
+		if not composition: return 16
+		if revision!=reported or generation!=actual: return 4
+		return 33
+	return 32
+
+@export_abi
+pub fn ce_dispatch_published_shown(captured,queued:bool,tag,kind:u32,submit,key,hover:bool,bytes:u64) -> u32:
+	if not captured: return 6
+	if queued: return 13
+	if tag==8: return 4
+	if tag==9:
+		if not submit: return 16
+		return 32
+	if tag==0:
+		if kind==6 and (not key or bytes>256): return 16
+		if (kind==7 or kind==8) and not hover: return 16
+		if kind==28: return 33
+	return 34
+
+// Return 32 to unwrap, 33 to retry as leave and 34 to check navigation.
+// The retry is a distinct step so no second projection is read on success.
+@export_abi
+pub fn ce_input_admit(kind:u32,revision,reported:u64,generation,actual:u32,key,hover:bool,step:u32,allowed:bool) -> u32:
+	if step==0:
+		if kind==6 and not key: return 16
+		if (kind==7 or kind==8) and not hover: return 16
+		if revision!=reported or generation!=actual or kind>39: return 4
+		if kind==39: return 32
+		return 34
+	if allowed: return 32
+	if kind==36 and step==1: return 33
+	return 4
+
+@export_abi
+pub fn ce_input_submit_field(enabled:bool,revision,reported:u64,generation,actual:u32,refused:bool) -> u32:
+	if not enabled: return 16
+	if revision!=reported or generation!=actual or refused: return 4
+	return 32
+
+@export_abi
+pub fn ce_input_field_flags(literal,editable:u32,handlers:Slice[u32],submit,text_input:bool) -> u32:
+	var flags:u32=32
+	if literal==1: flags=flags|64
+	if literal==2: flags=flags|128
+	if editable==1: flags=flags|256
+	if editable==2: flags=flags|512
+	for i in 0..<handlers.len:
+		let e=handlers[i]
+		if e==3: flags=flags|4096
+		if e==4: flags=flags|8192
+		if e==37: flags=flags|1024
+		if e==1: flags=flags|2048
+		if e==5: flags=flags|16384
+		if e==6 and submit and text_input: flags=flags|65536
+	return flags
+
+@export_abi
+pub fn ce_input_native_flags(initial:u32,view,hover,appkit,suppress:bool,handlers:Slice[u32]) -> u64:
+	var flags=initial
+	var preview:u64=0
+	if appkit and suppress: flags=flags|134217728
+	for i in 0..<handlers.len:
+		let e=handlers[i]
+		if e==0 and view: flags=flags|5
+		if e==2 and hover: flags=flags|32768
+		if e==68: preview=preview|1
+		if e==90: preview=preview|2
+		if e==69: preview=preview|4
+		if appkit and e==9: flags=flags|4194304
+		if appkit and e==59: flags=flags|536887296
+		if e==5: flags=flags|16384
+		if e==3: flags=flags|4096
+		if e==4: flags=flags|8192
+	return (preview<<32)|as_u64(flags)
+
+// A receiver uses two backing loans. Rows are ordered by node, strings
+// are length-prefixed in acquisition order. Empty text has a nonzero
+// handle. Freeing a hold closes its byte gap and rebases later handles.
+@export_abi
+pub fn ce_input_lookup(rows:Slice[u32],node:u32) -> u32:
+	let n=rows.len/4
+	let i=ce_input_lower(rows:,count:n,node:)
+	if i==n or rows[i*4]!=node: return 0
+	return i*4+1
+
+fn ce_input_word(s:Slice[u8],i:u32) -> u32:
+	return as_u32(s[i])|(as_u32(s[i+1])<<8)|(as_u32(s[i+2])<<16)|(as_u32(s[i+3])<<24)
+
+@export_abi
+pub fn ce_input_overlay(edit rows:Slice[u32],node,generation,interaction:u32,edit pool:Slice[u8],used:u32,present:bool,text:Slice[u8]) -> u32:
+	if rows.len<4 or rows.len%4!=0 or used>pool.len: return 0
+	var handle:u32=0
+	if present:
+		if pool.len-used<4 or text.len>pool.len-used-4: return 4
+		handle=used+1
+	let result=ce_input_hold_text(edit rows:,count:rows.len/4-1,node:,generation:,interaction:,text:handle)
+	if result!=1 or not present: return result
+	for i in 0..<4: pool[used+i]=as_u8((text.len>>(8*i))&255)
+	for i in 0..<text.len: pool[used+4+i]=text[i]
+	return 1
+
+@export_abi
+pub fn ce_input_release(edit rows:Slice[u32],edit pool:Slice[u8],retired:Slice[u32]) -> u64:
+	var used=pool.len
+	var n=rows.len/4
+	for i in 0..<retired.len:
+		let at=ce_input_lower(rows:,count:n,node:retired[i])
+		if at==n or rows[at*4]!=retired[i]: continue
+		let handle=rows[at*4+3]
+		if handle!=0:
+			let start=handle-1
+			let width=ce_input_word(s:pool,i:start)+4
+			used-=width
+			for j in start..<used: pool[j]=pool[j+width]
+			for j in 0..<n:
+				if rows[j*4+3]>handle: rows[j*4+3]-=width
+		n=ce_input_retire(edit rows:,count:n,retired:retired.tail(i).take(1))
+	return (as_u64(used)<<32)|as_u64(n*4)
+
+// Scan one body, appending each unsettled derive at most once to the
+// work list. The reader supplies the requested body or signals absence.
+// u32::MAX is malformed, MAX-1 asks for more work space.
+@export_abi
+pub fn ce_input_literal(code:Slice[u8],edit queue:Slice[u32],count:u32) -> u32:
+	if count>queue.len: return 4294967294
+	var seen:Arena[u32]=arena_new(0)
+	for i in 0..<count:
+		if not seen.push(queue[i]): return 4294967294
+	let result=ce_input_scan(code:,edit queue:seen,capacity:queue.len)
+	for i in count..<seen.len: queue[i]=seen.at(i)
+	return result
+
+fn ce_input_scan(code:Slice[u8],edit queue:Arena[u32],capacity:u32) -> u32:
+	var i:u32=0
+	while i<code.len:
+		let op=code[i]
+		i+=1
+		var size:u32=0
+		if op==0:
+			size=8
+		else if op==1:
+			size=1
+		else if op==2 or op==7:
+			size=4
+		else if op!=3 and op!=4 and op!=5 and op!=40:
+			return 4294967295
+		if size>code.len-i: return 4294967295
+		if op==7:
+			let index=ce_input_word(s:code,i:)
+			var found=false
+			for j in 0..<queue.len:
+				if queue.at(j)==index: found=true
+			if not found:
+				if queue.len==capacity or not queue.push(index): return 4294967294
+		i+=size
+	return queue.len
+
+// An unsettled load is followed once, including cycles. The plan loans its
+// bytecode and (offset, length, unsettled) triples, never a work queue.
+@export_abi
+pub fn ce_input_is_literal(root,code:Slice[u8],derives:Slice[u32]) -> bool:
+	if derives.len%3!=0: return false
+	var queue:Arena[u32]=arena_new(0)
+	let cap=derives.len/3
+	if ce_input_scan(code:root,edit queue:,capacity:cap)>cap: return false
+	var i:u32=0
+	while i<queue.len:
+		let index=queue.at(i)
+		if index>=cap: return false
+		let at=index*3
+		if derives[at+2]==0: return false
+		let start=derives[at]
+		let n=derives[at+1]
+		if start>code.len or n>code.len-start: return false
+		if ce_input_scan(code:code.tail(start).take(n),edit queue:,capacity:cap)>cap: return false
+		i+=1
+	return true
+
+// Ancestors arrive leaf first. The modal slot participates and then
+// stops the walk. Deliver capture handlers in the opposite direction.
+@export_abi
+pub fn ce_input_captures(flags:Slice[u8],edit dst:Slice[u32]) -> u32:
+	if dst.len<flags.len: return 4294967295
+	var stop=flags.len
+	for i in 0..<flags.len:
+		if (flags[i]&12)!=0:
+			stop=i+1
+			break
+	var n:u32=0
+	while stop!=0:
+		stop-=1
+		if (flags[stop]&3)==1:
+			dst[n]=stop
+			n+=1
+	return n

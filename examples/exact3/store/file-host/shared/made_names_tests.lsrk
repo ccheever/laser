@@ -1,0 +1,23 @@
+from "made_names.lsrk" import made_add, made_rename, made_remove
+@export_abi
+pub fn test_fh_made_names() -> bool:
+	facets fuel
+	var p: Arena[u32]=arena_new(0)
+	if made_remove(edit paths: p,target: 0)!=0: return false
+	if not made_add(edit paths: p,token: 1) or not made_add(edit paths: p,token: 4) or not made_add(edit paths: p,token: 3): return false
+	if not made_add(edit paths: p,token: 1) or not made_add(edit paths: p,token: 6): return false
+	if made_rename(edit paths: p,old: 1,new: 3)!=2 or p.at(0)!=3 or p.at(3)!=3: return false
+	if made_remove(edit paths: p,target: 3)!=3 or p.len!=2 or p.at(0)!=4 or p.at(1)!=6: return false
+	return made_rename(edit paths: p,old: 3,new: 0)==0 and made_remove(edit paths: p,target: 6)==1 and p.len==1
+
+@export_abi
+pub fn refuse_fh_add(i: u32) -> bool:
+	facets fuel
+	var paths: Arena[u32]=arena_new(0)
+	return made_add(edit paths:,token: 4294967295-i)
+
+@export_abi
+pub fn refuse_fh_rename(i: u32) -> bool:
+	facets fuel
+	var paths: Arena[u32]=arena_new(0)
+	return made_rename(edit paths:,old: 0,new: 4294967295-i)==0

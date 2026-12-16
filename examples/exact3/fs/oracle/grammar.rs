@@ -44,6 +44,52 @@ pub fn compare(i: usize, rng: &mut Rng, tail: &str) {
         assert_eq!(status, 1, "root {i} {raw:?}");
     }
 
+    let mut parts = [0; 3];
+    let kind = efs_host_parts(&raw, &mut parts).unwrap();
+    let expected = match (p.parent(), p.file_name()) {
+        (None, _) => 0,
+        (_, None) => 1,
+        (_, Some(name)) if name.to_str().is_none() => 2,
+        _ => 3,
+    };
+    assert_eq!(kind, expected, "parts {i} {raw:?}");
+    if let Some(leaf) = p.file_name() {
+        assert_eq!(
+            &raw[parts[1] as usize..parts[2] as usize],
+            leaf.as_bytes(),
+            "parts leaf {i} {raw:?}"
+        );
+    }
+    let mut actual = vec![0; raw.len() + 10];
+    let n = efs_realized(b"/base", &raw, &mut actual).unwrap();
+    let mut wanted = Path::new("/base").to_path_buf();
+    for part in p.components() {
+        use std::path::Component::*;
+        if let Normal(_) | ParentDir = part {
+            wanted.push(part)
+        }
+    }
+    assert_eq!(
+        &actual[..n as usize],
+        wanted.as_os_str().as_bytes(),
+        "realized {i} {raw:?}"
+    );
+    let root = ["", "app:", "win:C", "doc:"][i % 4];
+    let text = format!("{root}{tail}");
+    let ends = [root.len() as u32, text.len() as u32];
+    let n = efs_grant_spelling(text.as_bytes(), &ends, &mut actual).unwrap();
+    let head = if root == "win:C" { "C:" } else { root };
+    assert_eq!(
+        &actual[..n as usize],
+        format!("{head}/{tail}").as_bytes(),
+        "grant {i} {text:?}"
+    );
+    assert_eq!(
+        efs_sqlite_app(text.as_bytes()).unwrap(),
+        text.starts_with("app:"),
+        "sqlite {i} {text:?}"
+    );
+
     let prefix = match i % 4 {
         0 => &raw[..split],
         1 => rng
@@ -84,6 +130,71 @@ pub fn compare(i: usize, rng: &mut Rng, tail: &str) {
         &dst[span as u32 as usize..(span >> 32) as usize],
         super::stock::argument(Some(&bytes)).as_bytes(),
         "lossy {i} {bytes:?}"
+    );
+    for trim in [false, true] {
+        let mut state = [0; 2];
+        let mut pending = &bytes[..];
+        let mut decoded = Vec::new();
+        while !pending.is_empty() {
+            let at = pending.len().min(i % 7 + 1);
+            let part = &pending[..pending.len().min(at + 3)];
+            let window = efs_decode_part(part, at as u32, trim, &mut state, &mut dst).unwrap();
+            assert!(
+                window != u64::MAX && window >> 32 != 0,
+                "window {i} {bytes:?}"
+            );
+            decoded.extend_from_slice(&dst[..window as u32 as usize]);
+            pending = &pending[(window >> 32) as usize..];
+        }
+        decoded.truncate(state[1] as usize);
+        let reference = String::from_utf8_lossy(&bytes);
+        let expected = if trim {
+            reference.trim()
+        } else {
+            reference.as_ref()
+        };
+        assert_eq!(&decoded, expected.as_bytes(), "window {i} {bytes:?} {trim}");
+    }
+    let mut compact = [0; 21];
+    let mut state = [0; 2];
+    let mut pending = &bytes[..];
+    let mut ok = true;
+    while !pending.is_empty() {
+        let at = pending.len().min(i % 7 + 1);
+        let part = &pending[..pending.len().min(at + 3)];
+        let len = efs_decimal_part(part, at as u32, &mut state, &mut compact).unwrap();
+        if len == u32::MAX {
+            ok = false;
+            break;
+        }
+        assert!(len > 0, "decimal {i} {bytes:?}");
+        pending = &pending[len as usize..];
+    }
+    let digits = if ok {
+        &compact[..state[0] as usize]
+    } else {
+        &[]
+    };
+    let argument = super::stock::argument(Some(&bytes));
+    assert_eq!(
+        efs_timeout(digits).unwrap(),
+        argument.parse::<u64>().unwrap_or(0).min(600000),
+        "decimal {i} {bytes:?}"
+    );
+    assert_eq!(
+        efs_access_mode(digits).unwrap(),
+        argument
+            .parse::<i32>()
+            .map(|n| n as u32 as u64)
+            .unwrap_or(u64::MAX),
+        "decimal {i} {bytes:?}"
+    );
+    let mut upper = bytes.clone();
+    assert_eq!(efs_digest_part(&mut upper).unwrap() as usize, bytes.len());
+    assert_eq!(
+        upper,
+        bytes.to_ascii_uppercase(),
+        "digest part {i} {bytes:?}"
     );
     let words: Vec<_> = bytes
         .chunks_exact(2)

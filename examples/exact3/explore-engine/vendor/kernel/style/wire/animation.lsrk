@@ -1,0 +1,131 @@
+// One wire byte per decision. Invalid ordinals do not reach a typed
+// animation. A property returns width and the dark-pair flag.
+@export_abi
+fn ks_wire_motion(field: u32,v: u8) -> u32:
+	let n=as_u32(v)
+	if field==0 and n<=MOTION_ANIMATION_MAX_ANIMATIONS: return n
+	if field==1: return motion_direction_from_wire(v)
+	if field==2: return motion_fill_mode_from_wire(v)
+	if field==3 and n<=MOTION_ANIMATION_MAX_KEYFRAMES: return n
+	if field==4 and n<=MOTION_ANIMATION_MAX_VALUES: return n
+	if field==5:
+		let p=motion_property_from_wire(v)
+		if p==MOTION_NONE: return p
+		let count=motion_property_components(p)
+		if motion_property_is_color(p): return count|8
+		return count
+	if field==6 and n<=1: return n
+	if field==7 and n<=MOTION_TRANSITION_MAX_TRANSITIONS: return n
+	if field==8:
+		if n==0: return MOTION_TRANSITION_ALL
+		if n==MOTION_PROPERTY_COUNT+1: return MOTION_TRANSITION_BORDER
+		if n==29: return 28
+		let p=motion_property_from_wire(as_u8(n-1))
+		if p!=23: return p
+	if field==9: return motion_step_position_from_wire(n)
+	if field==10 and n<=MOTION_EASING_MAX_LINEAR_STOPS: return n
+	if field==11 and n<=8: return n
+	if field==12:
+		if n!=0: return 1
+		return 0
+	return MOTION_NONE
+
+// The byte grammar is separate from the evaluator's semantic checks.
+// d[0] is the next byte, d[1] is the first missing width or bad tag.
+fn ks_wire_get(s: Slice[u8],n: u32,edit d: Slice[u64]) -> bool:
+	let p=as_u32(d[0])
+	if s.len-p<n:
+		d[1]=as_u64(n)
+		return false
+	d[0]=as_u64(p+n)
+	return true
+
+fn ks_wire_bad(code: u32,v: u8,edit d: Slice[u64]) -> u32:
+	d[1]=as_u64(v)
+	return code
+
+fn ks_wire_curve(s: Slice[u8],animation: bool,edit d: Slice[u64]) -> u32:
+	let pos=as_u32(d[0])
+	if not ks_wire_get(s:,n: 1,edit d:): return 1
+	let tag=ks_wire_motion(field: 11,v: s[pos])
+	if tag==MOTION_NONE: return ks_wire_bad(code: 16,v: s[pos],edit d:)
+	if tag<5: return 0
+	if tag==6:
+		if not ks_wire_get(s:,n: 2,edit d:): return 1
+		if not ks_wire_get(s:,n: 1,edit d:): return 1
+		let code=s[pos+3]
+		if ks_wire_motion(field: 9,v: code)==MOTION_NONE: return ks_wire_bad(code: 17,v: code,edit d:)
+		return 0
+	var count: u32=4
+	if tag==7: count=3
+	if tag==8:
+		if not ks_wire_get(s:,n: 1,edit d:): return 1
+		let stops=ks_wire_motion(field: 10,v: s[pos+1])
+		if stops==MOTION_NONE: return ks_wire_bad(code: 18,v: s[pos+1],edit d:)
+		count=2*stops
+	for i in 0..<count:
+		if not ks_wire_get(s:,n: 4,edit d:): return 1
+	if animation and tag==7: return 13
+	return 0
+
+fn ks_wire_frame(s: Slice[u8],edit d: Slice[u64]) -> u32:
+	if not ks_wire_get(s:,n: 4,edit d:): return 1
+	if not ks_wire_get(s:,n: 1,edit d:): return 1
+	let easing=ks_wire_motion(field: 6,v: s[as_u32(d[0])-1])
+	if easing==MOTION_NONE: return 13
+	if easing==1:
+		let err=ks_wire_curve(s:,animation: true,edit d:)
+		if err!=0: return err
+	if not ks_wire_get(s:,n: 1,edit d:): return 1
+	let n=ks_wire_motion(field: 4,v: s[as_u32(d[0])-1])
+	if n==MOTION_NONE: return 13
+	for i in 0..<n:
+		if not ks_wire_get(s:,n: 1,edit d:): return 1
+		let descriptor=ks_wire_motion(field: 5,v: s[as_u32(d[0])-1])
+		if descriptor==MOTION_NONE: return 13
+		for j in 0..<(descriptor&7):
+			if not ks_wire_get(s:,n: 4,edit d:): return 1
+		if (descriptor&8)!=0:
+			if not ks_wire_get(s:,n: 1,edit d:): return 1
+			let dark=ks_wire_motion(field: 6,v: s[as_u32(d[0])-1])
+			if dark==MOTION_NONE: return 13
+			if dark==1:
+				for j in 0..<4:
+					if not ks_wire_get(s:,n: 4,edit d:): return 1
+	return 0
+
+@export_abi
+fn ks_wire_sequence(mode: u32,s: Slice[u8],edit d: Slice[u64]) -> u32:
+	facets fuel
+	if d.len<7 or mode>2: return 12
+	for i in 0..<7: d[i]=0
+	if mode==2: return ks_wire_curve(s:,animation: false,edit d:)
+	if not ks_wire_get(s:,n: 1,edit d:): return 1
+	let count=as_u32(s[0])
+	if mode==0 and ks_wire_motion(field: 7,v: s[0])==MOTION_NONE: return ks_wire_bad(code: 14,v: s[0],edit d:)
+	if mode==1 and ks_wire_motion(field: 0,v: s[0])==MOTION_NONE: return 13
+	for i in 0..<count:
+		let start=as_u32(d[0])
+		if mode==0:
+			if not ks_wire_get(s:,n: 1,edit d:): return 1
+			if ks_wire_motion(field: 8,v: s[start])==MOTION_NONE: return ks_wire_bad(code: 15,v: s[start],edit d:)
+		else:
+			let result=ks_wire_string(s:,at: start,edit dst: d)
+			if result!=0: return result
+		for j in 0..<2:
+			if not ks_wire_get(s:,n: 4,edit d:): return 1
+		let status=ks_wire_curve(s:,animation: mode==1,edit d:)
+		if status!=0: return status
+		if mode==1:
+			if not ks_wire_get(s:,n: 4,edit d:): return 1
+			for k in 1..<3:
+				if not ks_wire_get(s:,n: 1,edit d:): return 1
+				if ks_wire_motion(field: k,v: s[as_u32(d[0])-1])==MOTION_NONE: return 13
+			if not ks_wire_get(s:,n: 1,edit d:): return 1
+			if not ks_wire_get(s:,n: 1,edit d:): return 1
+			let frames=ks_wire_motion(field: 3,v: s[as_u32(d[0])-1])
+			if frames==MOTION_NONE: return 13
+			for j in 0..<frames:
+				let error=ks_wire_frame(s:,edit d:)
+				if error!=0: return error
+	return 0

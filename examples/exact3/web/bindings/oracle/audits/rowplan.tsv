@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+rowplan.lsrk	18	1	fields.len<5	false	refused	5	if fields.len<5: return -1
+rowplan.lsrk	18	1	fields.len<5	true	refused	5	if fields.len<5: return -1
+rowplan.lsrk	19	1	deps>ends.len or base_validate(outer)!=as_u64(outer.len)	true	refused	5	if deps>ends.len or base_validate(outer)!=as_u64(outer.len): return -2
+rowplan.lsrk	19	1	>	>=	refused	6	if deps>ends.len or base_validate(outer)!=as_u64(outer.len): return -2
+rowplan.lsrk	19	1	deps>ends.len or base_validate(outer)!=as_u64(outer.len)	false	refused	6	if deps>ends.len or base_validate(outer)!=as_u64(outer.len): return -2
+rowplan.lsrk	19	1	!=	==	refused	6	if deps>ends.len or base_validate(outer)!=as_u64(outer.len): return -2
+rowplan.lsrk	22	1	not	(removed)	refused	4	if not buf.push(91): return -1
+rowplan.lsrk	22	1	not buf.push(91)	false	refused	4	if not buf.push(91): return -1
+rowplan.lsrk	23	1	<	<=	refused	0	for i in 0..<ends.len:
+rowplan.lsrk	25	1	or	and	refused	4	if end<start or end>text.len: return -2
+rowplan.lsrk	25	1	<	<=	refused	4	if end<start or end>text.len: return -2
+rowplan.lsrk	25	1	>	>=	refused	6	if end<start or end>text.len: return -2
+rowplan.lsrk	27	1	!=	==	refused	5	if base_validate(s)!=as_u64(s.len): return -2
+rowplan.lsrk	27	1	base_validate(s)!=as_u64(s.len)	false	refused	5	if base_validate(s)!=as_u64(s.len): return -2
+rowplan.lsrk	27	1	base_validate(s)!=as_u64(s.len)	true	refused	4	if base_validate(s)!=as_u64(s.len): return -2
+rowplan.lsrk	28	1	i<deps or (flags&64)!=0	false	refused	7	if i<deps or (flags&64)!=0:
+rowplan.lsrk	28	1	i<deps or (flags&64)!=0	true	refused	5	if i<deps or (flags&64)!=0:
+rowplan.lsrk	28	1	<	<=	refused	5	if i<deps or (flags&64)!=0:
+rowplan.lsrk	28	1	!=	==	refused	5	if i<deps or (flags&64)!=0:
+rowplan.lsrk	28	1	or	and	refused	5	if i<deps or (flags&64)!=0:
+rowplan.lsrk	29	1	and	or	refused	5	if i!=0 and not buf.push(44): return -1
+rowplan.lsrk	29	1	i!=0 and not buf.push(44)	false	refused	5	if i!=0 and not buf.push(44): return -1
+rowplan.lsrk	29	1	not	(removed)	refused	4	if i!=0 and not buf.push(44): return -1
+rowplan.lsrk	30	1	not web_bindings_put(edit buf:, s: s)	true	refused	5	if not web_bindings_put(edit buf:, s: s): return -1
+rowplan.lsrk	30	1	not	(removed)	refused	4	if not web_bindings_put(edit buf:, s: s): return -1
+rowplan.lsrk	30	1	not web_bindings_put(edit buf:, s: s)	false	refused	8	if not web_bindings_put(edit buf:, s: s): return -1
+rowplan.lsrk	32	1	!=	==	refused	5	if start!=text.len: return -2
+rowplan.lsrk	32	1	start!=text.len	true	refused	5	if start!=text.len: return -2
+rowplan.lsrk	32	1	start!=text.len	false	refused	7	if start!=text.len: return -2
+rowplan.lsrk	33	1	>	>=	refused	6	if not buf.push(93) or buf.len>dst.len: return -1
+rowplan.lsrk	33	1	or	and	SURVIVED	5	if not buf.push(93) or buf.len>dst.len: return -1
+rowplan.lsrk	33	1	not buf.push(93) or buf.len>dst.len	false	refused	5	if not buf.push(93) or buf.len>dst.len: return -1
+rowplan.lsrk	33	1	not	(removed)	refused	7	if not buf.push(93) or buf.len>dst.len: return -1
+rowplan.lsrk	33	1	not buf.push(93) or buf.len>dst.len	true	refused	7	if not buf.push(93) or buf.len>dst.len: return -1
+rowplan.lsrk	37	1	fast.len!=0	true	refused	6	if fast.len!=0:
+rowplan.lsrk	37	1	fast.len!=0	false	refused	5	if fast.len!=0:
+rowplan.lsrk	37	1	!=	==	refused	5	if fast.len!=0:
+rowplan.lsrk	39	1	web_bindings_row_action(op: 0, flags: flags&0xfffffff7, enclosing: outer, key: b"")==2	true	refused	5	else if web_bindings_row_action(op: 0, flags: flags&0xfffffff7, enclosing: outer, key: b"")==2:
+rowplan.lsrk	39	1	web_bindings_row_action(op: 0, flags: flags&0xfffffff7, enclosing: outer, key: b"")==2	false	refused	7	else if web_bindings_row_action(op: 0, flags: flags&0xfffffff7, enclosing: outer, key: b"")==2:
+rowplan.lsrk	39	1	==	!=	refused	8	else if web_bindings_row_action(op: 0, flags: flags&0xfffffff7, enclosing: outer, key: b"")==2:

@@ -2,6 +2,8 @@ use super::*;
 
 pub fn entries() {
     let text=r#"{"a":"value","b":false}"#;
+    println!("unbase64 {:?}",encoding::unbase64("YQ=="));
+    println!("loopback {:?}",auth::loopback_callback("http://127.0.0.1:1234/cb"));
     println!("field {:?}",encoding::field_str(text,"a"));
     println!("redacted {:?}",grants::redacted("https://user@example.org/x?token=secret"));
     for name in ["offline","timeout","refused","shape","storage","error","unknown"] {

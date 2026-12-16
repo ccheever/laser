@@ -14,14 +14,9 @@ type Keys = BTreeMap<String, Args>;
 type Maps = Result<Option<(Args, Keys)>, CompileError>;
 
 fn refusal(path: &Path, message: String) -> CompileError {
-    CompileError {
-        pass: "analyze",
-        id: "analyze-surface-declaration".into(),
-        message,
-        span: Default::default(),
-        file: Some(path.into()),
-        related: Box::new([]),
-    }
+    let mut words = [0; 6];
+    assert_eq!(cli_k::cli_surface_failure(false, &mut words).unwrap(), 0);
+    crate::publication::diagnostic::error(words, message, &[path])
 }
 
 // No K slice can describe a wider document. Keep the original I/O snapshot
@@ -282,6 +277,24 @@ pub(super) fn newer_rust_than(root: &Path, decl: &str) -> Option<PathBuf> {
 #[path = "publish_plan_loan.rs"]
 mod loan;
 
+fn lint(message: String) -> BakeError {
+    let mut words = [0; 6];
+    assert_eq!(cli_k::cli_surface_failure(true, &mut words).unwrap(), 0);
+    assert_eq!(words[0], 3);
+    assert_eq!(&words[2..], &[0, 0, u32::MAX, 0]);
+    BakeError::Lint {
+        site: None,
+        id: crate::publication::diagnostic::IDS[words[1] as usize],
+        message,
+    }
+}
+fn fallback_shape(plan: &Plan) -> Result<(), BakeError> {
+    wide_shape(plan).map_err(|error| match error {
+        BakeError::Lint { message, .. } => lint(message),
+        other => other,
+    })
+}
+
 pub(super) fn shape(plan: &Plan) -> Result<(), BakeError> {
     // Guard the packed table extent before narrowing any offset.
     let size = 124u128
@@ -298,7 +311,7 @@ pub(super) fn shape(plan: &Plan) -> Result<(), BakeError> {
         + plan.code.len() as u128
         + 4 * plan.surfaces.len() as u128;
     if size > ABI_LIMIT as u128 {
-        return wide_shape(plan);
+        return fallback_shape(plan);
     }
     let doc = loan::surface_loan(plan);
     let mut previous = 0;
@@ -316,14 +329,11 @@ pub(super) fn shape(plan: &Plan) -> Result<(), BakeError> {
             -1 => continue,
             n if n < 0 || n as usize > size => break,
             n => {
-                return Err(BakeError::Lint {
-                    site: None,
-                    id: "bake-surface-record",
-                    message: String::from_utf8(dst[..usize::try_from(n).unwrap()].to_vec())
-                        .unwrap(),
-                });
+                return Err(lint(
+                    String::from_utf8(dst[..usize::try_from(n).unwrap()].to_vec()).unwrap(),
+                ));
             }
         }
     }
-    wide_shape(plan)
+    fallback_shape(plan)
 }

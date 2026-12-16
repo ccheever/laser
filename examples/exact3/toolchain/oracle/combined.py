@@ -4,7 +4,7 @@ from pathlib import Path
 from source import plan,groups
 from records import probe
 from preflight import validate
-from scope import scope,check_receipt,seam_table
+from scope import scope,check_receipt,seam_table,mirrored,mirror_path
 
 root=Path.cwd()
 work=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'xtc'
@@ -58,6 +58,8 @@ def main():
         print('Coverage preflight failed',exc,flush=True)
         out['failures'].append('coverage preflight')
     try:
+        from sweep_inputs import verify
+        out['pinned_samples']=verify(root)
         counts=validate(root)
         print('Unambiguous mutation targets',sum(counts.values()),flush=True)
     except (OSError,AssertionError,ValueError) as exc:
@@ -97,8 +99,8 @@ def main():
             out['failures'].append(name+' missing check.sh')
             continue
         # Foreign group checks may rewrite their evidence. Use a disposable copy.
-        if row['state']=='open' or (name not in ('storage','rotation') and row['state']=='done'):
-            mirror=work/'review'/name/'examples/exact3/toolchain'
+        if mirrored(row):
+            mirror=mirror_path(work,name)
             if mirror.exists():shutil.rmtree(mirror)
             shutil.copytree(root,mirror,symlinks=True)
             for dep in ('base','filesystem','trust','grants'):

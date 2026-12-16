@@ -1,0 +1,30 @@
+pub fn test_ce_data_clock_turns() -> bool:
+	var s=ce_data_turn_begin(forgotten:4294967296,retained:3)
+	if s.count!=0 or s.log.turns!=1 or s.log.refused!=0: return false
+	var a: FixedArray[u32,2]=fixed_new()
+	let first=ce_data_turn_index(s)
+	if first!=4294967299: return false
+	if ce_data_turn_get(store:s,handles:a.as_slice(),index:first)!=0: return false
+	if ce_data_turn_append(edit store:s,edit handles:a.as_mut_slice(),index:first,handle:0)!=0: return false
+	if ce_data_turn_append(edit store:s,edit handles:a.as_mut_slice(),index:3,handle:4)!=0: return false
+	if ce_data_turn_append(edit store:s,edit handles:a.as_mut_slice().take_mut(0),index:first,handle:4)!=0: return false
+	if s.count!=0 or a[0]!=0: return false
+	if ce_data_turn_append(edit store:s,edit handles:a.as_mut_slice(),index:first,handle:4)!=4: return false
+	if ce_data_turn_append(edit store:s,edit handles:a.as_mut_slice(),index:first+1,handle:5)!=5: return false
+	if ce_data_turn_append(edit store:s,edit handles:a.as_mut_slice(),index:first+2,handle:6)!=0: return false
+	if s.count!=2 or ce_data_turn_index(s)!=first+2: return false
+	if ce_data_turn_get(store:s,handles:a.as_slice(),index:first)!=4: return false
+	if ce_data_turn_get(store:s,handles:a.as_slice(),index:first+1)!=5: return false
+	if ce_data_turn_get(store:s,handles:a.as_slice(),index:first+2)!=0: return false
+	if ce_data_turn_get(store:s,handles:a.as_slice(),index:first-1)!=0: return false
+	if ce_data_turn_get(store:s,handles:a.as_slice().take(1),index:first)!=0: return false
+	if ce_data_turn_get(store:s,handles:a.as_slice(),index:18446744073709551615)!=0: return false
+	return a[0]==4 and a[1]==5
+
+pub fn test_ce_data_turn_edge() -> bool:
+	var s=ce_data_turn_begin(forgotten:18446744073709551614,retained:0)
+	var a: FixedArray[u32,2]=fixed_new()
+	if ce_data_turn_append(edit store:s,edit handles:a.as_mut_slice(),index:18446744073709551614,handle:1)!=1: return false
+	if ce_data_turn_append(edit store:s,edit handles:a.as_mut_slice(),index:18446744073709551615,handle:2)!=0: return false
+	if ce_data_turn_get(store:s,handles:a.as_slice(),index:18446744073709551614)!=1: return false
+	return s.count==1 and ce_data_turn_index(s)==18446744073709551615

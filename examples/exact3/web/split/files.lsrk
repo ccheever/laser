@@ -1,0 +1,71 @@
+from "file_map.lsrk" import WebFile, web_files_load, web_files_find, web_files_none, web_files_insert, web_files_store
+
+// Each edit has a path span, activation start and end, markup and boot spans.
+// Asset rows pair an address with module bytes. As in Files::append, a
+// region file wins a collision. Inline-only edits publish no region files.
+// The caller commits only a successful flat result. dst doubles as scratch.
+@export_abi
+pub fn web_split_files(flat, store: Slice[u8], edits, assets: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if edits.len%8!=0 or assets.len%4!=0: return -3
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+	let count=index.len
+	for i in 0..<count:
+		let f=index[i]
+		if not web_split_span(store: bytes.as_slice(), start: f.path, count: f.path_len): return -2
+	var scripted=false
+	for i in 0..<edits.len/8:
+		let q=i*8
+		if not web_split_span(store:, start: edits[q], count: edits[q+1]): return -2
+		if not web_split_span(store:, start: edits[q+4], count: edits[q+5]): return -2
+		if not web_split_span(store:, start: edits[q+6], count: edits[q+7]): return -2
+		let path=store.tail(edits[q]).take(edits[q+1])
+		let r=web_files_find(index:, bytes:, path:)
+		if r==web_files_none(): return -4
+		let row=index[r]
+		let markup=store.tail(edits[q+4]).take(edits[q+5])
+		let boot=store.tail(edits[q+6]).take(edits[q+7])
+		let n=web_split_document(html: bytes.as_slice().tail(row.body).take(row.body_len), start: edits[q+2], end: edits[q+3], markup:, boot:, edit dst:)
+		if n<0: return n
+		if web_files_insert(edit index:, edit bytes:, path:, content: dst.take(as_u32(n)))==web_files_none(): return -5
+		if markup.len>0: scripted=true
+	if scripted:
+		let added=web_split_assets(store:, assets:, edit index:, edit bytes:)
+		if added<0: return added
+	return web_files_store(index:, bytes:, edit dst:)
+
+fn web_split_assets(store: Slice[u8], assets: Slice[u32], edit index: Arena[WebFile], edit bytes: Arena[u8]) -> i64:
+	facets fuel
+	if not web_split_valid_pairs(store:, rows: assets): return -2
+	for i in 0..<assets.len/4:
+		let q=i*4
+		let path=store.tail(assets[q]).take(assets[q+1])
+		let content=store.tail(assets[q+2]).take(assets[q+3])
+		if web_files_insert(edit index:, edit bytes:, path:, content:)==web_files_none(): return -5
+	return 0
+
+// Query all source ranges against one pre-edit map. Each request carries
+// a path span followed by the half-open byte interval in that document.
+@export_abi
+pub fn web_split_activations(flat, names: Slice[u8], requests: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if requests.len%4!=0: return -3
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+	var pos: u32=0
+	for j in 0..<requests.len/4:
+		let q=j*4
+		if not web_split_span(store: names, start: requests[q], count: requests[q+1]): return -2
+		let path=names.tail(requests[q]).take(requests[q+1])
+		let r=web_files_find(index:, bytes:, path:)
+		if r==web_files_none(): return -4
+		let row=index[r]
+		let lo=requests[q+2]
+		let hi=requests[q+3]
+		if lo>hi or hi>row.body_len: return -3
+		let source=bytes.as_slice().tail(row.body).take(row.body_len)
+		if not web_split_put(edit dst:, edit pos:, text: source.tail(lo).take(hi-lo)): return -1
+	return as_i64(pos)

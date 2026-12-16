@@ -39,7 +39,7 @@ Keep the faster optimized Rust baseline as the target.
 
 [observed] Update 6. The [batch during tests](oracle/bench-during-tests.csv)
 had a control interval of 0.314 to 1.017. The [same optimized driver
-rerun](oracle/bench.csv) had median times of 194,708 ns for equivalent
+rerun](oracle/bench-before-shared.csv) had median times of 194,708 ns for equivalent
 Rust, 281,250 ns for K and 403,500 ns for shipping Rust per 256 calls.
 The median paired K/Rust ratio was 1.445, with second and eighth
 ratios 1.424 and 1.762. Control was 1.006 with the same interval
@@ -58,8 +58,8 @@ The final integrations reused this pinned stock run, then rebuilt
 the adapted suite from its own isolated tree. All Cargo calls used
 the locked offline workspace and rustc 1.100.1.
 
-[observed] Both release builds report 2,223 of 3,893 CheckIr sites
-approved by Lean and 1,670 residual. All 154 tests passed on native O3,
+[observed] Both release builds report 2,431 of 4,223 CheckIr sites
+approved by Lean and 1,792 residual. All 161 tests passed on native O3,
 native ASan/UBSan and Pilot without fuel exhaustion. The 122 Rust
 vectors comprise 119 also replayed in Node against Wasm and three
 fixture comparisons on the three K arms. The extra cases cover the
@@ -67,11 +67,12 @@ hello plan and costs, its complete map after normalizing the checkout
 prefix and the Forma starter app. The latter compares all 15 keyed
 omissions, ordered style IDs, counts, digests, ranges and refusal text.
 
-[observed] All 17 directed mutations were detected. The separate
-[sample](oracle/mutations.tsv) covered 112 faults in 19 files, using
-seed 1 on the same compiler. Each edited implementation was resampled.
-109 were refused and the three remaining comparisons are equivalent
-at unreachable zero lengths. See [the reasons](mutation-survivors.tsv).
+[observed] All 22 directed mutations were detected. The separate
+[sample](oracle/mutations.tsv) covered 128 faults in 23 files, using
+seed 1. The five edited implementations were resampled on 3214567e.
+The other 108 samples retain their original 335a4d45 results.
+124 were refused. Three equivalent guards differ at unreachable zero
+lengths and one differs only for a row without room for a path. See [the reasons](mutation-survivors.tsv).
 The sample exposed gaps in span interning, binding membership,
 ambiguous aliases, diagnostic dispatch, path checks, lookup order and
 short buffers. The sample is finite and cannot prove branch completeness.
@@ -125,12 +126,12 @@ JSON string escaping. Control characters in an unobserved diagnostic
 could differ from Rust Debug escaping. The checker and vocabulary for
 conditional tuples, the validated Plan and graph and the source
 capture driver remain outside this group. See [the join notes](NOTES.md).
-Base 006 supplies SHA-256, UTF-8, whitespace, JSON escaping and digits.
+Base 007 supplies SHA-256, UTF-8, whitespace, JSON escaping and digits.
 
 ## Author assessment
 
-[observed] A loop bound of sites.len divided by seven still
-fails the Lean cutpoint check in cli_loc_encode. The same expression
+[observed] On 335a4d45 a loop bound of sites.len divided by seven
+failed the Lean cutpoint check in cli_loc_encode. The same expression
 works in isolation. Binding the count ahead of the loop succeeds. Two
 other failures disappeared after extracting cli_loc_seen and
 cli_loc_node_costs. See the lane BLOCKERS.md for reproduction. An
@@ -161,9 +162,9 @@ A trace marker follows successful native status at each binding.
 Each isolated source-map and portable-map case observed its required
 entry. Twelve of the thirteen compiler cases happened to use digest
 or path helpers and one bypassed all location code. The driver still
-owns all thirteen results. For every one of the 29 adapter bindings a
+owns all thirteen results. For every one of the 39 adapter bindings a
 second execution skipped that binding before its native call. All
-29 negative runs failed with an observed skip and no success marker
+39 negative runs failed with an observed skip and no success marker
 for the skipped entry.
 
 Each Contract run passed 2,275 tests, failed 116, ignored two, and
@@ -178,11 +179,11 @@ each run. See the recorded output and comparison in evidence.json.
 
 [observed] The notes app instruction ceiling was 33,762,858. The
 reference minimum was 34,923,374 and the final adapted minimum was
-35,547,840. Matching failures do not exclude a regression. This
+35,580,336. Matching failures do not exclude a regression. This
 observation is a reason to measure the integrated path under controlled
 load. Keep shipping Rust and leave rung 3 open.
 
-## Repository check
+## Repository check before the shared interface pass
 
 [observed] The aggregate npm run check exceeded its deadline.
 
@@ -206,3 +207,76 @@ formatting passed within the gate. The last step printed
 Running python3 ref-check on its own then passed across 328 LLP
 documents and 2,171 references in 49,178 files, with zero errors
 and zero unchecked references.
+
+## Shared interface pass
+
+[observed] The first sample on the shared XST reader changed the
+insertion loop from `lo<hi` to `lo<=hi`. At equality the mutant
+can leave both bounds unchanged. The original implementation always
+halves a nonempty interval. The new counted loop allows at most 32
+steps for u32 offsets. The generated check exercises descending
+inputs of eight through fifteen rows, all intervening missing keys
+and full decoded shared records for generated valid envelopes.
+
+[observed] The first attempt recorded one timeout in four sampled
+faults, in [the unbounded version](oracle/table-before-bound.tsv).
+On the bounded reader the four samples finished. The guard for 37
+bytes was equivalent for a row with no possible valid path. Its
+reason is in mutation-survivors.tsv.
+
+[observed] The initial provider adapter encoded one home window per
+entry in Sources.homes. The actual source API accepts a missing
+trailing home. The unmodified corpus-wide test stopped with
+
+    map::portable_tests::portable_every_compiling_input_constructs_a_matching_table
+    panicked at contract/cli/src/map.rs:1389:39
+    called `Result::unwrap()` on an `Err` value: TryFromIntError(NegOverflow)
+
+The source table rejected the wrong number of windows. Emit one
+window per path using Sources::home(id), with an absent handle and
+empty window for a miss. All six original portable tests passed on
+the corrected build, including the failing case.
+
+
+[observed] Update 7 replaced the compiler during verification. I
+retired the unfinished old runs and tested with 3214567e. The test
+driver checks the complete entry, every selected test name, exit
+status, report version and invalidations. All 22 directed mutations
+failed with at least one failed test. The home-window and source
+table samples first exposed two untested boundaries. A present empty
+window can start at the end of storage. An empty source table needs
+one output cell for the absent design. After adding those cases,
+both files rejected all four samples apiece. The
+[projection](oracle/projections-before-boundary.tsv) and
+[lease](oracle/leases-before-boundary.tsv) reports preserve the
+original survivors.
+
+[observed] Compared with unmodified Rust, both graph views and both
+local declaration settings agreed across 182 plans, 364 outputs in
+each category. A failed move and a successful move preserved a
+second map on its original generation. Three capture modes gave six
+successful builds and four maps across disk and supplied text. Three
+invalid supplied sources agreed on the diagnostic. The measured bake
+case rejected a dropped diagnostic and a changed ID independently
+of skipping the K binding.
+
+[inferred] Shared records removed local decisions about publication
+order, snapshot retention and the matching source. A typed leaf
+lookup limits reconstruction to eight development rows, but each call
+still creates a temporary arena. The source and extent loans still
+copy columns across the ABI. Repeated selection and style passes
+should share an immutable generation before profiling integrated
+performance. No syntax change is proposed. The remaining producer
+requirements and local conversions are in [NOTES.md](NOTES.md).
+The graph producer already adds manifests, so graph agreement alone
+does not establish K ownership of manifest collection.
+
+[observed] In the [latest digest batches](oracle/bench.csv) the
+median of nine paired K to equivalent Rust time ratios was 1.429.
+The second and eighth ratios were 1.418 and 1.440. Duplicate Rust
+gave a median of 1.001 and limits of 0.987 and 1.007. Per 256 calls
+the medians in nanoseconds were 287,208 K, 201,792 optimized Rust and
+393,334 shipping Rust. Each K and optimized Rust digest requested
+64 measured bytes in one allocation. Shipping Rust requested 368 in
+35 allocations. No integrated peak memory or speed parity claim.
+Keep shipping Rust.

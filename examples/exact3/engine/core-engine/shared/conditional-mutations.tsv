@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/conditional.lsrk	18	1	>	>=	refused	4	requires rows>0
+shared/conditional.lsrk	25	1	<	<=	refused	3	while lo<hi:
+shared/conditional.lsrk	25	1	lo<hi	false	refused	3	while lo<hi:
+shared/conditional.lsrk	28	1	row.ticket<ticket	false	refused	3	if row.ticket<ticket: lo=mid+1
+shared/conditional.lsrk	28	1	<	<=	refused	3	if row.ticket<ticket: lo=mid+1
+shared/conditional.lsrk	28	1	row.ticket<ticket	true	refused	3	if row.ticket<ticket: lo=mid+1
+shared/conditional.lsrk	35	1	==	!=	refused	3	if i==map.count: return 0
+shared/conditional.lsrk	35	1	i==map.count	true	refused	3	if i==map.count: return 0
+shared/conditional.lsrk	35	1	i==map.count	false	refused	3	if i==map.count: return 0
+shared/conditional.lsrk	37	1	==	!=	refused	4	if row.ticket==ticket: return i+1
+shared/conditional.lsrk	37	1	row.ticket==ticket	true	refused	3	if row.ticket==ticket: return i+1
+shared/conditional.lsrk	37	1	row.ticket==ticket	false	refused	3	if row.ticket==ticket: return i+1
+shared/conditional.lsrk	42	1	==	!=	refused	4	requires map.count<=rows.len and (map.store.conditional!=0 or map.count==0)
+shared/conditional.lsrk	42	1	<=	<	refused	4	requires map.count<=rows.len and (map.store.conditional!=0 or map.count==0)
+shared/conditional.lsrk	42	1	and	or	refused	5	requires map.count<=rows.len and (map.store.conditional!=0 or map.count==0)
+shared/conditional.lsrk	42	1	or	and	refused	3	requires map.count<=rows.len and (map.store.conditional!=0 or map.count==0)
+shared/conditional.lsrk	42	1	!=	==	refused	2	requires map.count<=rows.len and (map.store.conditional!=0 or map.count==0)
+shared/conditional.lsrk	44	1	index<map.count	false	refused	3	if index<map.count:
+shared/conditional.lsrk	44	1	index<map.count	true	refused	3	if index<map.count:
+shared/conditional.lsrk	44	1	<	<=	refused	2	if index<map.count:
+shared/conditional.lsrk	46	1	==	!=	refused	4	if row.ticket==item.ticket:
+shared/conditional.lsrk	46	1	row.ticket==item.ticket	false	refused	3	if row.ticket==item.ticket:
+shared/conditional.lsrk	48	1	true	false	refused	3	return true
+shared/conditional.lsrk	51	1	false	true	refused	4	if map.store.conditional==0 or (map.count==rows.len and not rows.push(item)): return false
+shared/conditional.lsrk	51	1	==	!=	refused	4	if map.store.conditional==0 or (map.count==rows.len and not rows.push(item)): return false
+shared/conditional.lsrk	51	1	or	and	refused	2	if map.store.conditional==0 or (map.count==rows.len and not rows.push(item)): return false
+shared/conditional.lsrk	51	1	map.store.conditional==0 or (map.count==rows.len and not rows.push(item))	false	refused	3	if map.store.conditional==0 or (map.count==rows.len and not rows.push(item)): return false
+shared/conditional.lsrk	51	1	not	(removed)	refused	3	if map.store.conditional==0 or (map.count==rows.len and not rows.push(item)): return false
+shared/conditional.lsrk	51	1	and	or	refused	3	if map.store.conditional==0 or (map.count==rows.len and not rows.push(item)): return false
+shared/conditional.lsrk	51	1	map.store.conditional==0 or (map.count==rows.len and not rows.push(item))	true	refused	3	if map.store.conditional==0 or (map.count==rows.len and not rows.push(item)): return false
+shared/conditional.lsrk	53	1	i>index	false	refused	3	while i>index:
+shared/conditional.lsrk	53	1	>	>=	refused	3	while i>index:
+shared/conditional.lsrk	59	1	true	false	refused	2	return true
+shared/conditional.lsrk	63	1	<=	<	refused	3	requires map.count<=rows.len
+shared/conditional.lsrk	65	1	pos==0	false	refused	3	if pos==0: return false
+shared/conditional.lsrk	65	1	false	true	refused	3	if pos==0: return false
+shared/conditional.lsrk	65	1	pos==0	true	refused	3	if pos==0: return false
+shared/conditional.lsrk	65	1	==	!=	refused	3	if pos==0: return false
+shared/conditional.lsrk	67	1	<	<=	refused	0	for i in pos..<map.count:
+shared/conditional.lsrk	71	1	true	false	refused	2	return true

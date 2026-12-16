@@ -16,7 +16,7 @@ evidence = dict(compiler_pin=env.get('K_PIN') or env['LASER_PIN'], host=platform
                 files={}, failures=[])
 commands = evidence['commands'] = []
 # Each shared file with the test file beside it.
-FILES = {'plan_view.lsrk': 'tests.lsrk'}
+FILES = {'plan_view.lsrk': 'tests.lsrk', 'file_map.lsrk': 'file_map_tests.lsrk'}
 # (label, good, bad): the good text occurs exactly once in its file.
 FAULTS = {'plan_view.lsrk': [
     ('containing parent', 'p=regions[r*WEB_VIEW_REGION+1]', 'p=regions[r*WEB_VIEW_REGION+2]'),
@@ -33,6 +33,24 @@ FAULTS = {'plan_view.lsrk': [
     ('handler action', 'if handlers[h*WEB_VIEW_HANDLER+1]>=nc: return false', 'if handlers[h*WEB_VIEW_HANDLER+1]>nc: return false'),
     ('loop bound', 'if a==WEB_VIEW_NONE or a>=arms.len: return WEB_VIEW_NONE', 'if a==WEB_VIEW_NONE: return WEB_VIEW_NONE'),
     ('string length', 'len!=want.len', 'len<want.len'),
+    ('node parent', 'web_view_ref(id: nodes[at+1], size: nn)', 'web_view_ref(id: nodes[at+1], size: nr)'),
+], 'file_map.lsrk': [
+    ('prefix order', '\tif len<key.len: return -1', '\tif len<key.len: return 1'),
+    ('byte order', '\t\tif a<b: return -1', '\t\tif a<=b: return -1'),
+    ('lower step', '<0: lo=mid+1', '<=0: lo=mid+1'),
+    ('replace in place', 'found=web_files_cmp(bytes:, off: f.path, len: f.path_len, key: path)==0', 'found=false'),
+    ('replaced length', 'index[r]=WebFile(path: f.path, path_len: f.path_len, body:, body_len: content.len)', 'index[r]=WebFile(path: f.path, path_len: f.path_len, body:, body_len: f.body_len)'),
+    ('insert shift', 'while i>r:', 'while i>r+1:'),
+    ('remove shift', 'for i in r+1..<index.len:', 'for i in r+2..<index.len:'),
+    ('splice suffix', 'for i in at+remove..<f.body_len:', 'for i in at..<f.body_len:'),
+    ('splice range', 'if at>f.body_len or remove>f.body_len-at: return false', 'if at>f.body_len: return false'),
+    ('suffix offset', 'at: f.path_len-suffix.len, want: suffix', 'at: 0, want: suffix'),
+    ('rfind start', 'var at=f.body_len-needle.len+1', 'var at=f.body_len-needle.len'),
+    ('store length', 'v: f.body_len', 'v: f.path_len'),
+    ('load bound', '\t\tif m>flat.len-at: return false\n', ''),
+    ('valid order', '!=-1: return false', '==1: return false'),
+    ('span end', 'return off<=size and len<=size-off', 'return off<=size'),
+    ('stored size', 'n+=8+', 'n+=4+'),
 ]}
 
 
@@ -54,12 +72,23 @@ def run(*cmd, reject=False):
 
 
 def test(folder, tests):
-    p = subprocess.run([laser, 'test', str(folder/tests), '--json'], capture_output=True, text=True)
-    commands.append(clean(shlex.join([laser, 'test', str(folder/tests), '--json'])))
+    # Update 7: one file per call, a long native timeout on a loaded
+    # machine, and the file's entry must be complete. An entry error or
+    # an invalidated (timed out) entry is neither a pass nor a refusal.
+    cmd = [laser, 'test', str(folder/tests), '--json', '--native-timeout-ms', '3600000']
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    commands.append(clean(shlex.join(cmd)))
     try:
-        return json.loads(p.stdout)
+        result = json.loads(p.stdout)
     except ValueError:
-        return dict(ok=False, passed=0, failed=0, error=clean(p.stdout[-1500:]+p.stderr[-1500:]))
+        raise RuntimeError(clean('no JSON from laser test\n'+p.stdout[-1500:]+p.stderr[-1500:]))
+    entries = result.get('entries', [])
+    if (result.get('test_report_version') != 2 or len(entries) != 1
+            or entries[0]['status'] != 'complete' or result.get('entry_errors')):
+        raise RuntimeError(clean(f'incomplete laser test run (exit {p.returncode}): '
+                                 + json.dumps({k: result.get(k) for k in ('entry_errors', 'entries')})[:3000]))
+    result['exit'] = p.returncode
+    return result
 
 
 def main():
@@ -72,7 +101,7 @@ def main():
                                residual=data['lean_total_sites']-data['lean_approved_sites'])
         result = test(Path('.'), tests)
         declared = Path(tests).read_text().count('pub fn test_')
-        assert result['ok'] and result['passed'] == declared and result['failed'] == 0, result
+        assert result['ok'] and result['exit'] == 0 and result['passed'] == declared and result['failed'] == 0, result
         assert result['arms'] == ['native-o3', 'native-asan-ubsan', 'pilot'], result['arms']
         row.update(passed=result['passed'], arms=result['arms'])
         wasm = work/(Path(tests).stem+'.wasm')
@@ -92,7 +121,7 @@ def main():
                 shutil.copyfile(other, seeded/other.name)
             (seeded/name).write_text(source.replace(good, bad))
             refused = test(seeded, tests)
-            assert not refused['ok'], (name, label)
+            assert not refused['ok'] and refused['exit'] == 1 and refused['failed'] > 0, (name, label, refused)
             row['refused'].append(label)
         print(name, row['passed'], 'tests,', row['wasm_tests'], 'on wasm,', len(row['refused']), 'faults refused', flush=True)
 

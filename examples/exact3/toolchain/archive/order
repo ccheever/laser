@@ -3,6 +3,7 @@ layout
 size
 windows
 manifest
+part_index
 participant
 bootstrap
 pin

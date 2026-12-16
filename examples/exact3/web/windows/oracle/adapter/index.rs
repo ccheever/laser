@@ -1,44 +1,26 @@
-// Borrow plan columns once per list cache fill. The shared facts module
-// builds and queries the sorted index in K.
-struct WindowIndex {
-    rows: Vec<u32>,
-    regions: Vec<u32>,
-    arms: Vec<u32>,
+use crate::shared_plan_view::{view, baked, View};
+fn route_inputs(plan:&Plan)->Vec<u32> {
+    plan.facts.route_inputs.iter().map(|&id|id as u32).collect()
 }
-impl WindowIndex {
-    fn new(plan: &Plan) -> Self {
-        let mut pairs = Vec::new();
-        let mut regions = Vec::new();
-        let mut components = Vec::new();
-        let baked = plan.baked_arms();
-        for n in plan.nodes.iter() {
-            pairs.extend([
-                n.parent.map_or(u32::MAX, |v| v.0),
-                n.arm.map_or(u32::MAX, |v| v.0),
-            ]);
-        }
-        for (i, r) in plan.regions.iter().enumerate() {
-            let id = RegionsId(i as u32);
-            let parent = r.parent.map_or(u32::MAX, |v| v.0);
-            let arm = r.arm.map_or(u32::MAX, |v| v.0);
-            pairs.extend([parent, arm]);
-            components.push(plan.is_component_region(id) as u8);
-            regions.extend([
-                parent,
-                arm,
-                r.arms.iter().next().map_or(0, |v| v.0),
-                r.arms.len as u32,
-                baked.get(&id).map_or(u32::MAX, |&v| v as u32),
-            ]);
-        }
-        let arms = plan.arms.iter().map(|a| a.region.0).collect();
-        let mut rows = vec![0; pairs.len() * 2];
-        let count = crate::windows_k::web_window_index(&pairs, &components, &mut rows).unwrap();
+struct WindowIndex<'a> {
+    view:&'a View,
+    inputs:Vec<u32>,
+    derives:Vec<u32>,
+    rows:Vec<u32>,
+    regions:Vec<u32>,
+}
+impl<'a> WindowIndex<'a> {
+    fn new(plan:&Plan,v:&'a View)->Self {
+        let baked=baked(plan.regions.len(),plan.baked_arms().iter().map(|(id,&arm)|(id.0 as usize,arm as usize)));
+        let components:Vec<_>=(0..plan.regions.len()).map(|i|plan.is_component_region(RegionsId(i as u32)) as u8).collect();
+        let mut pairs=vec![0;2*(plan.nodes.len()+plan.regions.len())];
+        let mut rows=vec![0;pairs.len()*2];
+        let mut regions=vec![0;5*plan.regions.len()];
+        let count=k::web_window_view_index(&v.nodes,&v.regions,&baked,&components,&mut pairs,&mut regions,&mut rows).unwrap();
         rows.truncate(count.try_into().unwrap());
-        Self {
-            rows,
-            regions,
-            arms,
-        }
+        let derives=plan.derives.iter().flat_map(|d|[
+            d.body.offset,d.body.len,d.owner.map_or(u32::MAX,|id|id.0),d.unsettled as u32,d.ty.0
+        ]).collect();
+        Self{view:v,inputs:route_inputs(plan),derives,rows,regions}
     }
 }

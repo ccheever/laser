@@ -212,6 +212,8 @@ mutations=[line.split('\t') for line in (oracle/'seeds.tsv').read_text().splitli
 assert set(parts)=={stem for stem,_,_ in mutations}
 for i,(stem,before,after) in enumerate(mutations):
     source=(src/(stem+'.lsrk')).read_text()
+    # Anchor repeated conditions to the next statement in the same function.
+    before,after=(s.replace(r'\n','\n') for s in (before,after))
     assert source.count(before)==1 and code.count(source)==1,stem
     mutated=code.replace(source,source.replace(before,after))
     output=parity(focus(mutated+tests,stem),'fault'+str(i),True)
@@ -240,20 +242,34 @@ ev['rung2']['json_min_us']=[dict(keys=int(n),order=order,bytes=int(size),rust_re
 ev['rung2']['paging_byte_pairs']=int(re.search(r'(\d+) paging byte pairs',generated)[1])
 ev['rung2']['request_reasons']=list(map(int,re.findall(r'\d+',re.search(r'request reasons (.*)',generated)[1])))
 ev['rung2']['request_orders']=json.loads('['+re.search(r'request orders \{(.*)\}',generated)[1]+']')
-# The lead also runs a reduced stage containing just contract/lower and
-# the published base snapshots. That stage has no compiler Cargo workspace.
-fresh=None
-if (src.parents[4]/'crates/laser-pilot/Cargo.toml').is_file() and shutil.which('kmutate'):
+# Update 6 preserves each sweep until the implementation or its actual
+# focused test program (including all selected vectors) changes.
+archive=json.loads((oracle/'kmutate-inputs.json').read_text())
+recorded=archive['inputs']
+assert set(recorded)==set(parts)
+assert archive['sample_sha256']==digest((oracle/'kmutate.tsv').read_text())
+changed=[]
+for stem in parts:
+    source_hash=digest((src/(stem+'.lsrk')).read_text())
+    # Pruning unrelated empty batches can leave extra blank lines at EOF.
+    replay_hash=digest(focus(code+tests,stem).rstrip('\n'))
+    previous=recorded[stem]
+    if (previous['source'],previous['replay'])!=(source_hash,replay_hash):
+        changed.append(stem)
+        recorded[stem]=dict(compiler=pins['laser'],replay=replay_hash,source=source_hash)
+fresh={}
+campaign=dict(file='oracle/kmutate.tsv',sha256=archive['sample_sha256'],rerun=changed)
+if changed:
+    if not (src.parents[4]/'crates/laser-pilot/Cargo.toml').is_file() or not shutil.which('kmutate'):
+        sys.exit(f'Changed mutation inputs {changed} need kmutate in a full compiler checkout')
     env.update(CL_FAULTS='40', CL_JOBS='2')
-    run(sys.executable,'-B',oracle/'mutate.py',log='campaign')
-    fresh=target/'sources-mutation/kmutate.tsv'
-    print('Executed kmutate sample',sample(fresh),flush=True)
-else:
-    print('No kmutate or compiler workspace. Validated archived sample only.',flush=True)
-ev['rung2']['sampled_campaign']=dict(executed=fresh is not None,file='oracle/kmutate.tsv',
-    sha256=digest((oracle/'kmutate.tsv').read_text()),**sample(fresh))
-if fresh is not None:
-    ev['rung2']['sampled_campaign']['command']='CL_FAULTS=40 CL_JOBS=2 python3 -B oracle/mutate.py'
+    run(sys.executable,'-B',oracle/'mutate.py',*changed,log='campaign')
+    fresh={stem:target/'sources-mutation'/(stem+'.tsv') for stem in changed}
+    campaign['command']='CL_FAULTS=40 CL_JOBS=2 python3 -B oracle/mutate.py '+' '.join(changed)
+campaign.update(sample(fresh),compiler_by_file={name:r['compiler'] for name,r in recorded.items()})
+(work/'kmutate-inputs.json').write_text(json.dumps(archive,indent=2)+'\n')
+ev['rung2']['sampled_campaign']=campaign
+print('Validated kmutate sample. Reran',changed,flush=True)
 ev['rung2']['rust_baseline']=['rustc --edition=2024 -Cpanic=abort baseline.rs with Cargo artifacts','./baseline']
 ev['rung3']=json.loads((work/'integration.json').read_text())
 print((work/'adapter.log').read_text(),flush=True)

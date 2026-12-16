@@ -592,3 +592,319 @@ reruns the shared consumer on every target. It rebuilds the group
 sources and replay text in scratch, requiring the same hashes, compiler,
 provider set and counts before carrying forward the group results.
 The default check never uses this shortcut.
+
+## Publishing the other interfaces
+
+The [40 interfaces](SEAMS.tsv) refer to 5,822 distinct lines. The first
+two adopted calls for the writer share one file. Counting every
+interface separately would include the same 133 lines three times.
+The accepted name offset starts after two header words. A path store
+uses (offset - 2) / 7, while a path lookup returns rank + 1 and reserves
+zero for absence. The source consumer tests both conventions.
+
+A caller places a mapped node, source binding, target, ID, call site,
+hit or error in its own arena. That arena stays inside one invocation.
+For later calls, use retained byte ranges and the owner's generation.
+Known operations for visiting calls, formatting target names, requesting
+compilation and admitting a delivery have private function parameters.
+A stored process or module choice retains a tag and resolves it with
+match. The test driver can settle the same fault ticket only once.
+The provenance reader checks both the snapshot and the request serial
+before accepting an engine reference. The reference itself belongs to
+the engine. See [the requests to other owners](NEEDS.md).
+
+The final shared consumer has 41 portable cases and 56 deliberately
+invalid native and Pilot calls. It checks row borrowing through the
+Rust and Node bindings as well. Across 39 K modules, 316 changes were
+rejected and [seven](shared/mutation-survivors.tsv) were equivalent.
+Three changes to body_view initially survived. The added cases
+distinguish a count larger than the tape, a misaligned node and a
+byte extent outside the data. The final body_view sample refused all
+eight. The 12 path wrapper changes were refused. Ten of 12 storage
+wrapper changes were refused. A u32 process id cannot be negative when
+widened and base_digits cannot return zero. No original layout changed.
+
+## Joined library identity
+
+The leading group and jobs reused a Cargo target across scratch trees.
+Two nested bindings packages had the same relative path. A stale
+build script linked the earlier archive. The first repair selected
+the manifest directory at run time, but the cached executable still
+contained the earlier path. Both [linker failures](checks/oracle/stale-link.json)
+are retained. The installer now names the package and static library
+from the archive and generated interface together. The overlay still
+imports ses_bindings. The generated build output selected session_oracle
+and the archive actually linked contained both laser_ses_edit_image
+and laser_ses_sources_path_add. The repeat of both unfiltered suites
+matched the stock failure lists. The browser case passed separately
+on both paths.
+
+The run begun with three shared tests was stopped after sources, ahead
+of a second automatic sweep of unchanged waits code. The writer's
+previous 293 mutations were reproduced on 335a4d45 in ecd0d75589.
+The lead checks the digest of the code, vendor tree, shared records,
+test inputs, replay driver and sample. The waits writer's own
+summarizer must accept every entry and both equivalent results. The
+lead still runs the portable build, all 14 audit edits, generated
+workloads, adapter checks and unfiltered gate. A different digest
+selects the original group command.
+
+## Update 7 and the syntax document
+
+The merge at e8e8008207 changed the compiler from 335a4d45 to 3214567e
+as the earlier unfiltered checks comparison was finishing. I let the
+comparison finish, stopped that driver before its archive stage and
+started the full command with the new pin. This keeps the library and
+all current reports on the same compiler. The joined implementation
+digest is unchanged. Lean approved 3,352 sites on each target, up three.
+The shared consumer kept 163 approvals. All 1,005 portable cases passed.
+Every Laser invocation requests one test file. The lead scripts check
+its path, complete status, counts and outcomes in the version 2 report.
+The entry checks also cover omitted tests and invalidated native runs.
+
+The syntax owner published shared/document.lsrk in that merge.
+editing/attribute.lsrk reads checked spans and attributes directly
+from this document using the generation saved with the source file.
+The scratch test builds an element with an implicit attribute, repeated
+names, an attribute longer than the requested property and a use at
+the same position. It checks which authored ID wins after an overlay
+redirect, a stale revision, a release, an unrelated file and a missing
+file. Only an element at the same line and column qualifies. Both
+invalid loans must trap before the stale revision can return.
+
+The editing check tests that consumer with the vendored document and
+the real source_files imports. This exercises the cross-file interface
+before the end-to-end parser exists. It runs three cases on every arm
+and two negative contracts on native and Pilot. A consumer
+of cs_ast_span and cs_attr_read must import CsAstSpan
+and CsAttrView explicitly even where K infers the type of the result.
+The sample on attribute.lsrk rejected 46 of 48 faults. Both survivors
+leave additional bounded scans on absence. They are explained in
+editing/mutation-survivors.tsv. The K reader has no end-to-end
+adapter credit. The Rust parser, Plan bindings and edit proof still
+own parts of edit_component.rs.
+
+## Joining transport and the archive page loan
+
+Transport added 101 portable tests and 443 captured client calls to
+the group replay. The named test entry constructs the same line,
+answer, error and send-failure cases as the group renderer and harvest.
+The generated Rust adapter now installs the transport driver against
+the joined bindings. Each wasm32 export can grow memory, so the Node
+test reads a fresh view after each return. The larger stack used by
+archive tests cannot use the borrowed arena link path. Only the test
+assembly inlines the unchanged page operations with private visibility.
+The production module still imports the provider.
+
+The client log separates aggregate u64 ordinals from page-local u32
+indices. Changing the first out-of-range ordinal from inclusive to
+exclusive initially survived. Holding a snapshot across a later append
+on the same page exposed the difference. All twelve sampled changes
+then failed. Another twelve failed for the canonical root operation.
+
+## Session image projection
+
+The engine API defines ImageSize. The consumer, core-engine, validates
+a seven-word header and 16 words per report. The API reader packs two
+f32 values into its sixth word. The consumer needs their raw bits in
+separate words and nine more words from the scene. The new session
+projection packs the reported identity and retains a separate resolved
+slot. A scene node and a layout slot can both be zero and can have
+different generations. Reusing the reported identity as the slot would
+write to the wrong layout object.
+
+The test builds the unchanged engine API in scratch with its own
+assembler and uses the projection owner's image_sizes.lsrk and
+image.jsonl. It recovers API reports from all 50 captured batches,
+compares each staged row to ea_image_row, checks the entire reconstructed
+packet and calls the original primary or companion scene entry.
+Accepted operations carry the expected dimension bits and resolve
+by input ordinal to distinct fixture slots. For a clear the raw report
+retains signed zeros and the accepted optional dimension becomes absent.
+The test does not run core-plan's layout turn or change another owner's
+coverage. See [the report](oracle/image_projection.json).
+
+An unneeded search limit was removed after the first mutation sample.
+A duplicate ordinal test now uses the same operation tag twice so a
+clear versus set mismatch cannot mask an ordering bug. The final
+sample left only the eight-word header equivalence documented in
+shared/mutation-survivors.tsv.
+
+## Recovering the authored declaration for replay
+
+The edit.rs lookup takes a byte prefix of UTF-8 source. A valid start
+on the third byte of a line is column three even if the first two
+bytes encode one character. I placed an element at the intervening
+column as well. A coordinate query finds that element, while the
+offset query must reject the split encoding. The source loan begins
+two bytes into the pool and includes a CRLF and an ordinary LF.
+
+The fixture uses the syntax owner's unmodified document schema and
+opens a real CsAstLease. It publishes two components and a members
+component. A use and a later element at the same coordinates check
+the node tag, and a duplicate member distinguishes the walk order.
+The visitor's depth and failure must be checked separately. Running
+out of frame storage must stop the walk before another component can
+claim the same coordinates. A successful lookup returns the original
+node ID so that cs_ast_span can recover its exact authored span.
+The separate consumer has three portable tests and a bad rank call.
+These cases exercise the K lookup on supplied trees. They do not
+establish end-to-end parsing or complete edit.rs.
+
+Removing the failure check after cs_visit_next survived the first
+mutation sample. I broke a child range in the earlier component while
+leaving a later matching element in the second. The new case rejects
+a search that continues after visitor failure. The repeated sample
+caught 23 of 24 changes. An absent members component is already
+rejected by cs_component_view. Both member-free cases pass with the
+extra provider call. The original early exit remains.
+
+## Editing through the joined archive
+
+The group now stages the Contract lexer, the Plan bytecode reader and
+the num and kernel/style Debug writers from their owners. Each joined
+duplicate is checked against the copy held by waits or checks. The
+private writer selection follows session/verify. No changes were made
+to the provider files. The joined production build imports the shared
+arena APIs. The large-stack replay embeds those same bodies in the
+test module to keep the archive workload's linker stack setting.
+
+The compiler refusal comparison initially differed in four cases.
+When the input is an ancestor of the app, PathBuf joins an empty
+child and retains the trailing separator. Both captured and ordinary
+hosts produce the public outside-app message. The corrected writer
+retains that separator. The compiler is asked for canonicalization
+only after K classifies the error as an unreadable input.
+
+The header lookahead starts at the beginning of the token sequence.
+Synthetic newlines can share a span with the supplied head. A case at
+that newline separates strict and inclusive skip conditions. Quoted
+punctuation and a colon before a continuation separate the final
+delimiter rule from a text comparison. The first header sample caught
+11 changes. The repeat caught 14. Both remaining changes leave the
+same empty token iteration, documented in editing/mutation-survivors.tsv.
+
+The compiled map and Plan references exercise actual reference methods.
+The single-value check covers all 61 opcodes and compares f64 bit
+patterns. Alias chains cover settled and unsettled rows, malformed
+bodies and both sides of the 64-hop bound. The original component
+program supplies the file, node order, authored coordinates and missing
+queries for the mapped lookup. The live adapter keeps the source map
+and Plan borrowed from the same compilation.
+
+## Proof and overlay loans
+
+The proof oracle extracts both private Rust functions and their nested
+attribute removal helper from the pinned tree. The candidate must
+preserve every byte before and after the cut. Equal trees alone would
+allow comment and whitespace changes. The stock cases also exercise
+a change to a nested child. K directs parse, removal on each side and
+comparison in that order. The host still walks and modifies the AST.
+The empty literal and a cut on an empty string distinguish inclusive
+length checks from strict ones.
+
+The compiler callback receives the original path and all unmodified
+overlays in order, followed by one replacement. Per-call path tokens
+avoid retaining Rust pointers. Byte comparisons on raw Unix components
+collapse repeated separators. The path result still borrows a contiguous
+range of the original path. The before and after loans are distinct
+even when their contents compare equal.
+
+## Literal admission in a compiled view
+
+The Contract CLI projection now supplies the component view resolver
+and binding queries. Each lookup borrows the same Plan used for the
+source map. The static-ID request uses Contract's
+K projection over the engine's K value evaluator. The query fixture preserves the late and persistent variants
+and the case where a file is absent. Rust still owns the parsed source
+and the live map. The adapter copies the CLI projection fields without
+creating a second K schema.
+
+Style uses the owner's scale and role readers and schema vocabulary.
+The check compares each source against its owner before selecting the
+required private functions. The current num UTF-8 reader and the older
+waits copy have different implementations. The style reader's private
+symbol is scoped to editing during staging. The owner file is unchanged.
+The Contract CLI forma_params row for forma_uses.rs is still untouched.
+ses_edit_mention is a local implementation of its names predicate.
+It considers nonoverlapping exact matches, rejects word continuations
+and excludes identifiers after a hash. Replace it when that port lands.
+
+The compiler refused two negative replay fixtures with LSR1003. A
+zero-length loan kept the original array shared while the test changed
+the next input. Separate empty storage permits the mutation without
+changing the production code.
+
+## Component replacement, diagnostic records and selected callers
+
+Use the CLI evaluator only after resolving an actual mounted node.
+The resolver borrows the same Plan projection as origin lookup. An
+empty static ID must survive the round trip, so a present value
+stores its length plus one in the high word. The engine's evaluator
+source also declares two tests. The standalone build keeps those
+files verbatim and stages just their implementation definitions.
+
+An origin lookup originally tested only whether a name started inside
+the pool and had the requested declared size. A truncated loan could
+still reach eq_at. Checking the size against the remaining pool fixes
+that case. Two of twenty sampled literal mutations escaped the first
+run. The new missing-origin and malformed instruction cases pass on
+the unchanged reader and reject the changed guards. Both replacements
+of an individual or in the name guard were tested.
+
+An argument edit borrows the full use and the authored declaration
+from one Plan. A candidate may be assembled before the caller proves
+the syntax, but the signed diff stays unpublished until proof succeeds.
+The selection protocol separately verifies the held declaration,
+revision, keys, use and caller. A held identity can legitimately have
+no caller even when the mapped instance has one. K preserves that
+distinction. The range loan on a refusal belongs to Diag.
+
+### Original edit replay
+
+The binding recorder lives at the generated crate root. A first
+instrumented Cargo build failed with E0425 because the public entries
+live inside ffi. Qualifying the recorder at the crate root allowed
+the same tests to run unchanged. The logged returns cover 30 original
+edit cases and one component case across 42 entries. This catches a
+case that never reached K even when Cargo reports success. A missed
+call within a case still needs the individual ABI fault checks.
+
+The new candidate tests also distinguish the end of a valid expression
+from a truncated alias. Checking the name span before eq_at lets the
+entry reject a bad byte loan before comparing a single byte.
+
+### Recorded edit admission
+
+The application can replay an admitted edit when the same file also
+contains a computed test ID. This is different from fresh admission,
+where the computed site can still veto a single literal. The replay
+selector consumes the ordered candidate projection and clears every
+unused name request. The position selector reuses the writer's
+preorder spans and distinguishes a byte start from a mapped line
+and column. Duplicate literal IDs remain accessible by source place.
+The linked Rust syntax tree still supplies parse results.
+
+### CSS admission
+
+The style row provider now supplies ks_rows_takes and the matching
+relative policy, replacing the local F32 list. Codecs here use two
+different numberings. Schema F32 is 2 and the style row adapter's F32
+selector is 1. K also calls ks_rows_scan and ks_rows_unsets, carrying
+the returned byte cursor across writes. The runtime style object,
+platform metric lookup and individual set_dynamic operations still
+come from kernel/style. The role and shorthand control decisions
+are tested against the Rust style_text body and its write outcomes.
+
+### Restored spelling and compiler ranges
+
+The original undo reader parses the design once for name resolution
+and again to recover the authored text. The K implementation reuses
+the declaration offset in the same packet. The eight vendored Forma
+files are byte copies of the provider. The scratch build selects the
+grammar and name index declarations alongside the existing schema,
+number and style providers. Duplicate names, an explicit dial and an
+explicit token with the same spelling exercise different outcomes.
+Contract source positions use byte columns. The returned diagnostic
+reports a character column. A two-byte initial letter on the second
+line reveals an accidental conversion in either direction.

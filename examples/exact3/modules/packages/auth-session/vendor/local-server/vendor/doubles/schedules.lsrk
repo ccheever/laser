@@ -22,21 +22,25 @@ fn db_row(edit dst: Slice[u32], p, n, a, b: u32) -> u32:
   return at
 
 @export_abi
-pub fn db_bounded_reorder_schedules(n, bound: u32, edit dst: Slice[u32]) -> i64:
+pub fn db_bounded_reorder_schedules(n: u32, bound: u64, checked: bool, edit dst: Slice[u32]) -> i64:
   facets fuel
+  // Rust computes (i + bound - 1) before clamping it to the last index.
+  // Report checked addition overflow or use the release wrapping result.
+  if checked and n>0 and bound>18446744073709551615-as_u64(n-1): return -2
   var p=db_row(edit dst:, p: 0, n:, a: n, b: n)
   if p==DB_FULL: return -1
   if bound==0: return as_i64(p)
   for i in 0..<n:
     var end=n
-    if bound<n-i: end=i+bound
+    let last=(as_u64(i)+%bound)-%1
+    if last<as_u64(n): end=as_u32(last)+1
     var j=i+1
     while j<end:
       p=db_row(edit dst:, p:, n:, a: i, b: j)
       if p==DB_FULL: return -1
       j=j+1
   for i in 0..<n:
-    if i>=bound: break
+    if as_u64(i)>=bound: break
     p=db_row(edit dst:, p:, n:, a: i, b: i)
     if p==DB_FULL: return -1
   return as_i64(p)

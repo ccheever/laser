@@ -1,0 +1,51 @@
+@export_abi
+pub fn lo_policy_replay_name(index: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var w=pt_writer()
+	var ok=false
+	if index==0: ok=pt_put(edit w:, edit dst:, v: b"loop/src/hourly/replay-ceilings.toml")
+	if index==1: ok=pt_put(edit w:, edit dst:, v: b"loop/tables/replay-ceilings.toml")
+	if index==2: ok=pt_put(edit w:, edit dst:, v: b"seconds")
+	if index==3: ok=pt_put(edit w:, edit dst:, v: b"shared_writers")
+	if index==4: ok=pt_put(edit w:, edit dst:, v: b"measured_seconds")
+	if not ok: return LO_POLICY_NONE
+	return w.pos
+
+@export_abi
+pub fn lo_policy_bounds(file, s: Slice[u8], edit t: Slice[u64], edit b: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], edit bounds: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not pt_init(edit t:) or bounds.len<3: return ~0
+	var w=pt_writer()
+	if not pt_utf(file): return LO_POLICY_ERROR
+	var p=pt_state()
+	let root=pt_table(edit p:, edit t:, edit b:, edit events:, edit raw:, s:)
+	if p.err==1: return ~0
+	if root==0:
+		let path=pt_put(edit w:, edit dst:, v: file)
+		let colon=pt_put(edit w:, edit dst:, v: b": ")
+		return lo_policy_syntax(s:, events:, edit w:, edit dst:)
+	var label: FixedArray[u8,32]=fixed_new()
+	var totals: FixedArray[u64,3]=fixed_new()
+	for i in 0..<3:
+		let count=lo_policy_replay_name(index: i+2, edit dst: label.as_mut_slice())
+		let key=label.as_slice().take(count)
+		let n=pt_get(t:, b:, n: root, key:)
+		var err: u32=3
+		if t[n]==4: err=pt_row(edit t:, b:, n:)
+		if err==0 and pt_has(t:, n:):
+			totals[i]=t[n+10]
+			continue
+		let path=pt_put(edit w:, edit dst:, v: file)
+		let mark=pt_byte(edit w:, edit dst:, x: 35)
+		let section=pt_put(edit w:, edit dst:, v: key)
+		let colon=pt_put(edit w:, edit dst:, v: b": ")
+		if err==3:
+			let missing=pt_put(edit w:, edit dst:, v: b"retain this bound table")
+		else if err==0:
+			let absent=pt_put(edit w:, edit dst:, v: b"state the base")
+		else:
+			let invalid=pt_total(edit t:, b:, root: n, edit w:, edit dst:)
+		return lo_policy_result(w)
+	for i in 0..<3:
+		bounds[i]=totals[i]
+	return 0

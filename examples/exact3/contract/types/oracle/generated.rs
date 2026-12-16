@@ -25,6 +25,67 @@ fn stock_values(i: u32, span: Span, values: Vec<Ty>) -> Vec<Ty> {
     c.surface_arguments(i, span).unwrap().to_owned()
 }
 
+fn diagnostic(i: u32, name: &str, value: &str) {
+    use crate::{holes::HoleInfo, TypeError};
+    let site = Span::at(i % 11, i % 29, i % 29 + 1, i);
+    let id = [
+        "type-hole",
+        "syntax-missing-prop",
+        "type-missing-prop",
+        "type-unknown-component",
+        "syntax-unknown-component",
+        "other",
+    ][(i % 6) as usize];
+    let error = TypeError {
+        id,
+        message: name.to_owned(),
+        span: site,
+    };
+    let mut stock = crate::stock_sink::Sink::default();
+    let mut actual = crate::sink::Sink::default();
+    macro_rules! both {
+        ($x:ident) => {{
+            $x.push(error.clone());
+            $x.keep_unit(Err(TypeError {
+                id: "syntax-missing-prop",
+                message: value.to_owned(),
+                span: site,
+            }));
+            let ty = $x.keep(Err(TypeError {
+                id: "other",
+                message: "`?`".into(),
+                span: site,
+            }));
+            $x.errors.push(error.clone());
+            $x.errors.retain(|e| e.id != "type-hole");
+            let tail = $x.errors.split_off(i as usize % ($x.errors.len() + 1));
+            let hole = HoleInfo {
+                context: name.to_owned(),
+                expected: value.to_owned(),
+                in_scope: vec![(value.to_owned(), name.to_owned())],
+                candidates: vec![String::new(), name.to_owned()],
+            };
+            $x.holes.insert(site, hole.clone());
+            $x.holes.insert(Span::point(0, i), hole.clone());
+            $x.holes.insert(
+                site,
+                HoleInfo {
+                    candidates: vec![],
+                    ..hole
+                },
+            );
+            (ty, tail, $x.holes.contains_key(&site))
+        }};
+    }
+    assert_eq!(both!(stock), both!(actual), "sink {i} {name:?}");
+    assert_eq!(
+        stock.errors,
+        actual.errors.into_vec(),
+        "errors {i} {name:?}"
+    );
+    assert_eq!(stock.holes, actual.holes.into_map(), "holes {i} {name:?}");
+}
+
 pub fn run() {
     let mut seed = 0x7209dadc6b44ab29u64;
     let mut next = || {
@@ -239,6 +300,22 @@ pub fn run() {
                 Ty::BoundedList(Box::new(Ty::List(Box::new(Ty::Number))), i as u32),
             ])),
         ];
+        // Read the initial binding, then edit a cloned frame. The
+        // stock public field and K projection must agree after both.
+        diagnostic(i as u32, &custom, &scalar);
+        let name = custom.clone();
+        let entries = vec![(name.clone(), crate::Ref::Slot(i as u32), values[0].clone())];
+        let region = i % 2 == 0;
+        let stock = crate::stock_frame::Frame::new(entries.clone(), region);
+        let frame = crate::frame::Frame::new(entries, region);
+        assert_eq!(frame.find(&name), stock.find(&name), "find {i} {name:?}");
+        assert_eq!(frame.names, stock.names, "first {i} {name:?}");
+        let mut changed = frame.clone();
+        let mut expected = stock.clone();
+        changed.retype(0, values[1].clone());
+        expected.names[0].2 = values[1].clone();
+        assert_eq!(changed.names, expected.names, "edit {i} {name:?}");
+        assert_eq!(frame.names, stock.names, "shared {i} {name:?}");
         let mut state = Sink::default();
         state.surfaces = Some(Default::default());
         state.surface_arguments(i as u32, span, values.clone());

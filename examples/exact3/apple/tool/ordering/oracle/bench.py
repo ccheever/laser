@@ -7,7 +7,7 @@ else:
     def sample(kind):
         return json.loads(subprocess.check_output([sys.executable,__file__,kind,workload]))
     results={}
-    for workload in ("parse","map","combined"):
+    for workload in ("parse","map","combined","repeated"):
         pairs=[{k:sample(k) for k in (["rust","k","noise"] if n%2==0 else ["k","rust","noise"])} for n in range(11)]
         def ratio(arm):
             data=[p[arm][0]/p["rust"][0] for p in pairs]

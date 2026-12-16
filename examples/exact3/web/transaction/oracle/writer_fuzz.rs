@@ -7,6 +7,7 @@ fn compare_writers() {
     let (mut accepted,mut deferred,mut checked)=(0,0,0);
     let raw=format!("const regionViews=new Map();const r=document.currentScript.parentElement;document.currentScript.remove();coldPatch=true;{LOAD_REGION_ORIG}function regionRunLink(){{}}function regionEntryChange(){{}}routeURL(routeAddress(),true),routeAddress(),x===routeAddress()");
     let needles=["const r=document.currentScript.parentElement;",LOAD_REGION_ORIG,"function regionRunLink(","function regionEntryChange(","coldPatch=true","const regionViews=new Map("];
+    let verify=verified_script();
     let mut plan=Plan::default();
     let (mut path,mut sri,mut sizes)=([0;54],[0;51],[0]);
     for i in 0..1_000_000 {
@@ -31,7 +32,7 @@ fn compare_writers() {
                 assert_eq!(msg.as_bytes(),&error[..msg.len()],"error {i}");
             }
         }
-        let variant=(seed>>16)%32;
+        let variant=if i==0 {27} else {(seed>>16)%32};
         let doc=TxDoc{url:String::new(),file:String::new(),route_name:String::new(),
             has_inline_tabs:variant==1,has_reactive_each:variant==2,has_cold_handlers:variant==3||variant==4};
         plan.timers.resize((variant==5) as usize,());
@@ -52,6 +53,7 @@ fn compare_writers() {
             22=>body.push_str("document.currentScript"),
             23=>body.push_str("})();</script>"),
             24=>body.push_str("routeURL(routeAddress(),true)"),
+            25|26=>body.push_str(&verify.repeat((variant-24) as usize)),
             _=>()
         }
         let html=format!("<head></head><p data-k=\"n{seed}\">é<script>(()=>{{{body}}})();</script>tail{i}");
@@ -59,17 +61,26 @@ fn compare_writers() {
         let mut integrity=BTreeMap::new();
         if seed&1!=0 {integrity.insert(format!("/x{seed}"),"sha256-è".into());}
         if seed&2!=0 {integrity.insert("/b".into(),"sha256-\"a".into());}
+        if variant==27 {
+            integrity.insert(String::new(),"\0\t\r\n\x7f\u{2028}雪".into());
+            integrity.insert("\\\"".into(),String::new());
+        }
+        if i==0 {
+            for j in 0..2000 {integrity.insert(format!("/m{j}"),format!("v{j}"));}
+        }
         let mut store=Vec::new();
         let mut pairs=Vec::new();
         for (name,value) in &integrity {
             for s in [name,value]{pairs.extend([store.len() as u32,s.len() as u32]);store.extend(s.as_bytes());}
         }
+        assert_eq!(adapter_limits::pairs_tx(&integrity).unwrap(),(store.clone(),pairs.clone()));
         let want=maybe_defer_boot(&plan,variant!=0,&doc,&html,&integrity,&mut files).unwrap();
         let count=k::web_transaction_maybe_defer_boot(html.as_bytes(),variant!=0,doc.has_inline_tabs,
             doc.has_reactive_each,doc.has_cold_handlers,!plan.timers.is_empty(),!plan.resources.is_empty(),
             !plan.module_events.is_empty(),!plan.tools.is_empty(),!plan.sequences.is_empty(),
             plan.facts.drawings.0,plan.facts.media.0,plan.facts.modules.0,false,
             &store,&pairs,&mut dst,&mut tmp,&mut path,&mut sri,&mut sizes).unwrap();
+        if i==0 {assert!(want.is_some());}
         if let Some(w)=want{
             deferred+=1;
             assert_eq!(count,w.html.len() as i64,"wake {i}");

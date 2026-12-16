@@ -11,6 +11,7 @@ import tempfile
 returns = {
     "clip_code": 'dst[..2].copy_from_slice(b"OK"); return Ok(2);',
     "clip_bridge": "return Ok(3u64<<32);",
+    "clip_crc": "return Ok(if data.is_empty() { 1 } else { 0 });",
     "clip_reserve": "return Ok(8192);",
     "clip_utf8_window": "return Ok(-1);",
 }
@@ -112,12 +113,19 @@ fn tracker_retention() {
 }
 '''}
 
-# Two negative controls reproduce both auditors' call-and-ignore adapters.
+# Negative controls substitute complete or length-dependent Rust answers.
 # Only the disposable test build includes this stock module.
 controls_rs = r'''
 pub fn crc32_ieee(data:&[u8])->u32 {
+    let partial=std::env::var("CLIP_FALLBACK").unwrap_or_default();
+    if partial=="skip_long" && data.len()>64 {
+        return reference::crc32_ieee(data);
+    }
     let answer=checked_crc(data);
-    if std::env::var("CLIP_FALLBACK").as_deref()==Ok("clip_crc") {
+    if partial=="ignore_long" && data.len()>64 {
+        return reference::crc32_ieee(data);
+    }
+    if partial=="clip_crc" {
         return reference::crc32_ieee(data);
     }
     answer
@@ -153,9 +161,23 @@ def audit(crate, tree, work, env, stage):
     saved={name:(crate/"src"/(name+".rs")).read_text() for name in [*extras,"sanitize"]}
     try:
         kernel.write_text(instrument(original,names))
+        corpus=[json.loads(row) for row in Path("oracle/vectors.jsonl").read_text().splitlines()]
+        # Each input needs an isolated baseline and bypass. A failing short
+        # assertion in a loop would conceal a passing long-input fallback.
+        crc_cases={}
+        crc_tests=[]
+        for i,(op,*args) in enumerate(corpus):
+            if op!="crc": continue
+            data,expected=args
+            assert expected != (0 if data else 1)
+            case=f"checksum_{i}_len_{len(data)}"
+            crc_cases["ffi::"+case]=len(data)
+            crc_tests.append(f"#[test]\nfn {case}() {{ assert_eq!(crate::crc32_ieee(&{data}),{expected}); }}\n")
+        assert {0,63,64,65,66,4097} <= set(crc_cases.values())
         additional=[]
         for name,snippet in extras.items():
             src=saved[name]
+            if name=="ffi": snippet+="".join(crc_tests)
             if name=="writer":
                 src=src.replace("self.close();","self.close(); CLOSED.with(|v|v.set(Some(self.0)));")
             (crate/"src"/(name+".rs")).write_text(src+snippet)
@@ -179,7 +201,8 @@ def audit(crate, tree, work, env, stage):
                                  cwd=crate,env=dict(env,TMPDIR=tmp,CLIP_SKIP=skip,CLIP_FALLBACK=fallback),
                                  text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=90)
             assert r.returncode in (0,101), (case,skip,r.returncode,r.stdout[-500:])
-            assert "running 1 test" in r.stdout and (not skip or "BYPASS "+skip in r.stdout)
+            assert "running 1 test" in r.stdout
+            if skip and not fallback: assert "BYPASS "+skip in r.stdout,(case,skip)
             if r.returncode:
                 assert "test result: FAILED. 0 passed; 1 failed" in r.stdout,(case,r.stdout[-800:])
             else:
@@ -198,7 +221,6 @@ def audit(crate, tree, work, env, stage):
         source=(crate/"src/tests.rs").read_text()
         samples=re.search(r"for leaked in (\[.*?\]) \{",source,re.S)[1]
         inputs=json.loads(re.sub(r",\s*\]$","]",samples))
-        corpus=[json.loads(row) for row in Path("oracle/vectors.jsonl").read_text().splitlines()]
         assert inputs and set(inputs)<={row[1] for row in corpus if row[0]=="html"}
         reached=set().union(*(hits.keys() for hits in baseline.values()))
         assert reached==names,("missing runtime calls",names-reached)
@@ -208,6 +230,27 @@ def audit(crate, tree, work, env, stage):
             # A passing test is always an accepted bypass. Trace counts
             # establish the path taken and cannot establish dependence.
             return code==101
+        def verdict(case, name, fallback=""):
+            code,hits,entered=execute(case,name,fallback)
+            if not entered[name]: return "missing call",code
+            assert hits[name]==0,(case,name)
+            return ("refused" if rejected(code) else "accepted bypass"),code
+
+        crc_results={}
+        controls_by_size={}
+        for case,size in crc_cases.items():
+            assert baseline[case]["clip_crc"]>0,("missing call","clip_crc",case)
+            outcome,code=verdict(case,"clip_crc")
+            assert outcome=="refused",(outcome,"clip_crc",case)
+            crc_results[case]=dict(bytes=size,exit=code)
+            if size in (64,65):
+                for fallback in ("skip_long","ignore_long"):
+                    outcome,code=verdict(case,"clip_crc",fallback)
+                    expected="refused" if size==64 else (
+                        "missing call" if fallback=="skip_long" else "accepted bypass")
+                    assert outcome==expected and code==(101 if size==64 else 0),(case,fallback,outcome)
+                    controls_by_size.setdefault(fallback,{})[size]=outcome
+        print(len(crc_results),"isolated CRC bypasses refused",controls_by_size,flush=True)
         for name in sorted(names):
             options=[c for c,h in baseline.items() if h[name]]
             # Exercise both call-and-ignore controls on the very same inputs.
@@ -233,6 +276,7 @@ def audit(crate, tree, work, env, stage):
                 negative[name]=dict(case=case,exit=code,accepted_bypass=True)
         stage["skip_audit"]=dict(command="python3 -B oracle/boundary.py",refused=refused,
            rust_fallback_controls=negative,scope="every invocation",
+           crc_by_input=crc_results,partial_crc_controls=controls_by_size,
            original_cases_calling_k=[c for c in stage["cases"] if baseline[c]],
            completed_by_case={case:dict(sorted(hits.items())) for case,hits in baseline.items()},
            original_controls_without_calls=controls, markup_inputs_replayed=len(inputs),

@@ -1,0 +1,115 @@
+// The row form reads one entity at a time. It shares setup, arithmetic
+// primitives and hashing with the run form, but scans the Heat query
+// to select the ordinal to replace. This path never asks for a run.
+fn gc_twin_ordinary(edit rows: Slice[u32], edit a: GsAllocator, layout: GcTwinLayout, tick: u32, edit watch: GcTwinWrite) -> u32:
+	if watch.poison: return GS_NONE
+	watch.seen=0
+	for i in 0..<a.len:
+		let at=9*i
+		let flags=rows[at+1]
+		if (flags&7)!=7: continue
+		let before=rows[at+3]
+		let count=before*%31+%gc_twin_step(flags)
+		if watch.index==i:
+			watch.before=before
+			watch.after=count
+			watch.seen+=1
+		rows[at+3]=count
+		rows[at+2]=rows[at+2]+%(count>>7)
+		if layout.panic_at!=0 and tick==layout.panic_at:
+			watch.poison=true
+			return GS_NONE
+	let rise: f32=0.25
+	for i in 0..<a.len:
+		let at=9*i
+		let flags=rows[at+1]
+		if (flags&8)==0: continue
+		let step=gc_twin_quat(rows:, at: gc_twin_spin(flags:, size: rows.len))
+		let rotation=gc_twin_quat(rows:, at: at+5)
+		let spun=gc_twins_math_q_mul(a: step, b: rotation)
+		let _=gc_twin_write(edit rows:, at: at+5, q: gc_twins_math_q_normalize(spun))
+		rows[at+4]=f32_to_bits(f32_from_bits(rows[at+4])+rise)
+	if tick%37!=36 or layout.n<=1: return a.len
+	var live: u32=0
+	for i in 0..<a.len:
+		if (rows[9*i+1]&1)!=0: live+=1
+	if live==0: return GS_NONE
+	let ordinal=as_u32((as_u64(tick)*13)%as_u64(live))
+	var seen: u32=0
+	for i in 0..<a.len:
+		if (rows[9*i+1]&1)==0: continue
+		if seen==ordinal:
+			rows[9*i]=gs_allocator_despawn(edit a:, index: i, generation: rows[9*i], keep: false)
+			rows[9*i+1]=0
+			break
+		seen+=1
+	for i in 0..<a.len:
+		if rows[9*i+1]!=0 or rows[9*i]==GS_NONE: continue
+		let slot=gs_allocator_spawn(edit a:, candidate: i)
+		if slot!=i: return GS_NONE
+		rows[9*i+1]=7
+		rows[9*i+2]=0
+		rows[9*i+3]=7
+		return a.len
+	return GS_NONE
+
+// Each physical entity retains a generation and one K pool token.
+// Publish a before-value only on a change within the same lifetime.
+// The output is a copy. No host storage is needed to retain a Shown.
+fn gc_twin_publish_shown(rows: Slice[u32], high: u32, edit pool: GcLookPool, edit values: Arena[GcLookBuffer], edit prior, edit published: Slice[u32]) -> u32:
+	if high>rows.len/9 or high>prior.len/3 or high>published.len/5: return GS_NONE
+	var count: u32=0
+	for i in 0..<high:
+		let old=3*i
+		let at=9*i
+		let token=(as_u64(prior[old+1])<<32)|as_u64(prior[old+2])
+		if (rows[at+1]&2)==0:
+			if token!=0 and not gc_buffer_release(edit pool:, edit rows: values, token:): return GS_NONE
+			prior[old+1]=0
+			prior[old+2]=0
+			continue
+		let gen=rows[at]
+		let value=rows[at+3]
+		var current: u64=0
+		if prior[old]==gen: current=token
+		let fresh=gc_buffer_stage(edit pool:, edit rows: values, current:, look: 1, value: as_u64(value))
+		if fresh==0: return GS_NONE
+		let p=5*count
+		let shown=gc_buffer_find(edit rows: values, token: fresh)
+		if shown.claims==0: return GS_NONE
+		published[p]=i
+		published[p+1]=gen
+		published[p+2]=as_u32(shown.value)
+		published[p+3]=0
+		published[p+4]=0
+		if current!=0 and current!=fresh:
+			let before=gc_buffer_find(edit rows: values, token: current)
+			if before.claims==0: return GS_NONE
+			published[p+3]=1
+			published[p+4]=as_u32(before.value)
+		if token!=0 and token!=fresh:
+			if not gc_buffer_release(edit pool:, edit rows: values, token:): return GS_NONE
+		prior[old]=gen
+		prior[old+1]=as_u32(fresh>>32)
+		prior[old+2]=as_u32(fresh&4294967295)
+		count+=1
+	return count
+
+@export_abi
+pub fn gc_ordinary_digest(ticks: u32) -> u64:
+	var storage: FixedArray[u32, 14640]=fixed_new()
+	let rows=storage.as_mut_slice()
+	var result: u64=0xcbf29ce484222325
+	for i in 0..<3:
+		var n: u32=1
+		if i==1: n=513
+		if i==2: n=1600
+		let layout=GcTwinLayout(n:, holes: i==2, empty: i==2, panic_at: 0)
+		var a=gc_twin_setup(edit rows:, layout:)
+		var watch=gc_twin_watch(GS_NONE)
+		for tick in 0..<ticks:
+			let high=gc_twin_ordinary(edit rows:, edit a:, layout:, tick:, edit watch:)
+			if high==GS_NONE: return 0
+			let hash=gc_twin_hash(rows:, layout:, high:, tick: tick+1)
+			result=(result^hash)*%0x100000001b3
+	return result

@@ -1,0 +1,260 @@
+// One event loan per callback, including reentrant callbacks. The host
+// keeps the sender alive across calls that can dispatch recursively.
+// Commands 1..16 are platform calls, 17/18 return 1/the default result,
+// 21..28 post Input variants, 30 reads the suggested DPI rectangle.
+fn win_word(raw: u32) -> u32:
+	let n=raw&65535
+	if n>=32768: return n|0xffff0000
+	return n
+
+// Input::Stroke requires a static borrow. Return its byte range into
+// this literal so the host can lend it without interning or allocation.
+const WIN_KEYS: Slice[u8]=b"ArrowLeft|ArrowRight|ArrowUp|ArrowDown|Tab|Enter|Escape| |Home|End|PageDown|PageUp|BrowserBack|"
+
+fn win_key(vk: u32,system,alt: bool) -> u32:
+	if vk==37 and alt: return 13
+	if system: return 0
+	if vk==37: return 1
+	if vk==39: return 2
+	if vk==38: return 3
+	if vk==40: return 4
+	if vk==9: return 5
+	if vk==13: return 6
+	if vk==27: return 7
+	if vk==32: return 8
+	if vk==36: return 9
+	if vk==35: return 10
+	if vk==34: return 11
+	if vk==33: return 12
+	if vk==166: return 13
+	return 0
+
+fn win_first(msg: u32,wp: u64,lp: u32,edit data: Slice[u32]) -> u32:
+	requires data.len>=10
+	if msg==16: return 21
+	if msg==17: return 17
+	if msg==22 and wp!=0: return 21
+	if msg==32769: return 3
+	if msg==130: return 4
+	if msg==15: return 5
+	if msg==5 and wp!=1:
+		data[0]=lp&65535
+		data[1]=lp>>16
+		return 22
+	if msg==736: return 30
+	if msg==513 or msg==514 or msg==522:
+		data[0]=win_word(lp)
+		data[1]=win_word(lp>>16)
+		if msg==513: return 8
+		if msg==514: return 24
+		return 11
+	if msg==533 or msg==8 or msg==31: return 25
+	if msg==256 or msg==260:
+		data[3]=0
+		data[4]=(lp>>30)&1
+		return 12
+	return 2
+
+@export_abi
+pub fn win_event(prev,msg: u32,wp: u64,lp: u32,reply: i32,edit data: Slice[u32]) -> u32:
+	if data.len<10: return 99
+	if prev==0: return 1
+	if prev==1:
+		if reply==0: return 2
+		return win_first(msg:,wp:,lp:,edit data:)
+	if prev==2: return 18
+	if prev==4 or prev==25: return 2
+	if prev==5: return 6
+	if prev==6: return 26
+	if prev==30:
+		data[7]=data[7]-%data[5]
+		data[8]=data[8]-%data[6]
+		data[9]=20
+		return 7
+	if prev==8: return 23
+	if prev==24: return 9
+	if prev==9 and reply!=0: return 10
+	if prev==11 and reply!=0:
+		let delta=i32_to_f64(as_i32(win_word(as_u32(wp)>>16)))
+		let scale: f32=48.0
+		let unit_size: f32=120.0
+		data[2]=f32_to_bits(-f64_to_f32(delta)*scale/unit_size)
+		return 27
+	if prev>=12 and prev<=16:
+		if reply<0:
+			var bit=prev-12
+			if bit==4: bit=3
+			data[3]=data[3]|(1<<bit)
+		if prev<15 or (prev==15 and reply>=0): return prev+1
+		let key=win_key(vk: as_u32(wp)&65535,system: msg==260,alt: (data[3]&4)!=0)
+		if key==0: return 2
+		var id: u32=1
+		var start: u32=0
+		for i in 0..<WIN_KEYS.len:
+			if WIN_KEYS[i]==124:
+				if id==key:
+					data[0]=start
+					data[1]=i
+					return 28
+				start=i+1
+				id=id+1
+	return 0
+
+// The window thread owns the OS handles. state[0] keeps the first
+// refusal through cleanup. A failed join supersedes a pump failure.
+// 1 OLE, 2 DPI, 3 register, 4 create, 5 attach, 6 client rectangle,
+// 7 show, 8 spawn, 9 receive, 10 dispatch, 11 close, 12 join,
+// 13 destroy, 14 unregister, 15 uninitialize, 16 read OS error. Zero terminates.
+@export_abi
+pub fn win_window(prev: u32,reply: i32,parameter: bool,edit state: Slice[u32]) -> u32:
+	if state.len<8: return 99
+	if prev==0:
+		state[0]=0
+		state[1]=0
+		state[2]=640
+		state[3]=480
+		state[4]=8388608
+		state[5]=32769
+		state[6]=13565952
+		state[7]=1
+		return 1
+	if prev==1:
+		if reply<0:
+			state[0]=1
+			state[1]=as_u32(reply)
+			return 0
+		return 2
+	if prev>=2 and prev<=8:
+		if reply==0:
+			state[0]=prev
+			if prev==8: return 13
+			return 16
+		return prev+1
+	if prev==9:
+		if reply==-1:
+			state[0]=9
+			return 16
+		else:
+			if reply!=0: return 10
+			if parameter: state[0]=10
+		return 11
+	if prev==16:
+		if state[0]<=4: return 15
+		if state[0]==9: return 11
+		return 13
+	if prev==10: return 9
+	if prev==11: return 12
+	if prev==12:
+		if reply==1: state[0]=11
+		if reply==2: state[0]=12
+		return 13
+	if prev==13: return 14
+	if prev==14: return 15
+	return 0
+
+// A successful engine dispatch is followed by a deadline observation,
+// one blocking or timed receive and a wake before the next dispatch.
+// 1 boot, 2 lend clock, 3 start presenter, 4 dispatch Tick, 5 deadline,
+// 6 dispatch event, 7 timed wait, 8 blocking wait, 9 wake for event,
+// 10 wake for timeout, 11 propagate error.
+@export_abi
+pub fn win_engine(prev,reply: u32) -> u32:
+	if reply==3: return 11
+	if prev<4: return prev+1
+	if prev==4 or prev==6:
+		if reply==0: return 0
+		return 5
+	if prev==5:
+		if reply==1: return 7
+		return 8
+	if prev==7 or prev==8:
+		if reply==2: return 0
+		if reply==1: return 10
+		return 9
+	if prev==9: return 6
+	return 4
+
+@export_abi
+pub fn win_time(seconds: f64) -> f64:
+	return seconds*1000.0
+
+@export_abi
+pub fn win_wait(at,now: f64) -> f64:
+	let delay=at-now
+	if not (delay>0.0): return 0.0
+	return delay/1000.0
+
+// A synchronous send and receive permit only one outstanding frame.
+// 1 send, 2 receive, 3 stopped, 4 propagate the presenter result.
+// 5 next frame, 6 present, 7 send result.
+@export_abi
+pub fn win_frame(prev: u32,ok: bool) -> u32:
+	if prev==0: return 1
+	if prev==1 or prev==2:
+		if not ok: return 3
+		if prev==1: return 2
+		return 4
+	if prev==6: return 7
+	if not ok: return 0
+	if prev==5: return 6
+	return 5
+
+// GDI always releases the DC before checking for an iconic window.
+@export_abi
+pub fn win_paint(prev,width,height: u32,ok: bool,edit dib: Slice[u32]) -> u32:
+	if dib.len<5: return 99
+	if prev==0:
+		dib[0]=width
+		dib[1]=0-%height
+		dib[2]=1
+		dib[3]=32
+		dib[4]=0
+		return 1
+	if prev==1:
+		if not ok: return 5
+		return 2
+	if prev==2:
+		if ok: return 3
+		return 4
+	if prev==4: return 7
+	if prev==7 and not ok: return 6
+	return 0
+
+fn win_prefix(code: u32,edit dst: Slice[u8]) -> u32:
+	if code==2: return win_copy(text: b"SetThreadDpiAwarenessContext: ",edit dst:)
+	if code==3: return win_copy(text: b"RegisterClassW: ",edit dst:)
+	if code==4: return win_copy(text: b"CreateWindowExW: ",edit dst:)
+	if code==5: return win_copy(text: b"SetWindowLongPtrW: ",edit dst:)
+	if code==6: return win_copy(text: b"GetClientRect: ",edit dst:)
+	if code==8: return win_copy(text: b"engine thread: ",edit dst:)
+	if code==9: return win_copy(text: b"GetMessageW: ",edit dst:)
+	if code==13: return win_copy(text: b"GetDC: ",edit dst:)
+	return 0
+
+@export_abi
+pub fn win_fault(code,hr: u32,detail: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if as_u64(dst.len)<as_u64(detail.len)+64: return 0
+	if code==1:
+		let n=win_copy(text: b"OleInitialize failed (0x",edit dst:)
+		let digits=b"0123456789abcdef"
+		for i in 0..<8:
+			dst[n+i]=digits[(hr>>(28-4*i))&15]
+		dst[n+8]=41
+		return n+9
+	if code==10: return win_copy(text: b"window procedure failed",edit dst:)
+	if code==11: return win_copy(text: b"worker failed",edit dst:)
+	if code==14: return win_copy(text: b"could not display the window frame",edit dst:)
+	if code==15: return win_copy(text: b"engine panicked",edit dst:)
+	if code==16: return win_copy(text: b"presenter stopped",edit dst:)
+	let prefix=win_prefix(code:,edit dst:)
+	if prefix==0: return 0
+	return win_append(text: detail,at: prefix,edit dst:)
+
+// An unwound message handler requests a nonzero quit. The engine
+// thread always posts STOPPED and turns its own unwind into fault 15.
+@export_abi
+pub fn win_unwind(worker,failed: bool) -> u32:
+	if not failed: return 0
+	if worker: return 15
+	return 1

@@ -1,0 +1,41 @@
+from "types.lsrk" import AtInputs
+from "catalogue_rows.lsrk" import AtCatalogue, at_catalogue_new, at_catalogue_rows_put, at_catalogue_find, at_catalogue_entry, at_catalogue_read
+
+fn at_test_catalogue_inputs(reason: u32) -> AtInputs:
+	return AtInputs(common: 0, bypass: reason, snapshot: 0, loader: 0, wrapper: 0, packages: 0, covered: 0, common_files: 0, shared_watch: 0, exempt: 0, host_library_directory: 0, targets: 0, source_roots: 0, source_owners: 0)
+
+@export_abi
+pub fn test_at_catalogue_lifetime() -> bool:
+	facets fuel
+	var rows: Arena[AtCatalogue]=arena_new(0)
+	var inputs: Arena[AtInputs]=arena_new(0)
+	let none: u32=4294967295
+	let last: u32=4294967294
+	let row=at_catalogue_new(first: 2, count: 3, key: last, directory: last, scratch: last, inputs: 1)
+	if not inputs.push(at_test_catalogue_inputs(reason: last)): return false
+	if at_catalogue_rows_put(edit rows:, row:, entries: 5, inputs:): return false
+	if at_catalogue_read(row:, inputs:, directory_ok: true, snapshot_ok: true)!=4: return false
+	if not inputs.push(at_test_catalogue_inputs(reason: none)): return false
+	if at_catalogue_rows_put(edit rows:, row:, entries: 1, inputs:): return false
+	if at_catalogue_rows_put(edit rows:, row:, entries: 4, inputs:): return false
+	if not at_catalogue_rows_put(edit rows:, row:, entries: 5, inputs:): return false
+	let empty=at_catalogue_new(first: 5, count: 0, key: last, directory: 8, scratch: 9, inputs: 0)
+	if not at_catalogue_rows_put(edit rows:, row: empty, entries: 5, inputs:): return false
+	if rows.len!=2 or rows.at(1).scratch!=9 or rows.at(0).inputs!=1: return false
+	if at_catalogue_find(rows:, key: last, directory: 8)!=1: return false
+	if at_catalogue_find(rows:, key: last, directory: 9)!=none: return false
+	if at_catalogue_find(rows:, key: 2, directory: 8)!=none: return false
+	if at_catalogue_entry(row: empty, index: 0)!=none or at_catalogue_entry(row:, index: 3)!=none: return false
+	if at_catalogue_entry(row:, index: 0)!=2 or at_catalogue_entry(row:, index: 2)!=4: return false
+	if at_catalogue_read(row: empty, inputs:, directory_ok: false, snapshot_ok: false)!=1: return false
+	if at_catalogue_read(row:, inputs:, directory_ok: false, snapshot_ok: false)!=2: return false
+	if at_catalogue_read(row:, inputs:, directory_ok: true, snapshot_ok: false)!=3: return false
+	return at_catalogue_read(row:, inputs:, directory_ok: true, snapshot_ok: true)==0
+
+@export_abi
+pub fn test_at_catalogue_last_entry() -> bool:
+	let row=at_catalogue_new(first: 4294967293, count: 2, key: 0, directory: 0, scratch: 0, inputs: 0)
+	let broken=at_catalogue_new(first: 4294967294, count: 2, key: 0, directory: 0, scratch: 0, inputs: 0)
+	if at_catalogue_entry(row: broken, index: 0)!=4294967295: return false
+	if at_catalogue_entry(row:, index: 2)!=4294967295: return false
+	return at_catalogue_entry(row:, index: 1)==4294967294

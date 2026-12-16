@@ -1,8 +1,8 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "3e9bb2f90da658b4b05873084183f03fc5a8df51c62a91e55829ec83c96195a9",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "rungs": {
     "1": [
       {
@@ -16,8 +16,8 @@
         ],
         "exit": 0,
         "log": "scene-verify-native64.log",
-        "approved": 1740,
-        "residual": 1233
+        "approved": 1816,
+        "residual": 1271
       },
       {
         "stage": "verify-wasm32",
@@ -30,8 +30,8 @@
         ],
         "exit": 0,
         "log": "scene-verify-wasm32.log",
-        "approved": 1740,
-        "residual": 1233
+        "approved": 1816,
+        "residual": 1271
       },
       {
         "stage": "build",
@@ -106,7 +106,7 @@
         ],
         "exit": 0,
         "log": "scene-wasm-run.log",
-        "passed": 67
+        "passed": 69
       }
     ],
     "2": [
@@ -155,11 +155,17 @@
           "$LASER",
           "test",
           "replay.lsrk",
-          "--target=native64"
+          "--target=native64",
+          "--json"
         ],
         "exit": 0,
         "log": "scene-replay.log",
-        "passed": 72,
+        "passed": 74,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
         "vector_groups": 28
       },
       {
@@ -173,13 +179,25 @@
         "log": "scene-compare.log",
         "matches": [
           "1000022 reorder results matched",
+          "12 sparse grid updates and 86052 frames matched",
           "400 grid updates and 13200 frames matched",
           "1112064 Unicode White_Space and upper/lower mappings matched",
           "2000600 role lookups and 1024 image styles matched",
           "1000000 generated raw and base64 cases per EXGL, shadow and motion decoder and motion encoder matched",
           "44 retained navigation updates matched",
           "10000 producer transitions matched",
-          "10130 mask and node key pairs matched"
+          "10130 mask and node key pairs matched",
+          "105009 strided stack lookups and counts matched"
+        ],
+        "stack_builds": [
+          "5000 strided visits indexed by Rust in 221.373\u00b5s, K in 456.806\u00b5s",
+          "20000 strided visits indexed by Rust in 821.844\u00b5s, K in 5.059516ms",
+          "80000 strided visits indexed by Rust in 8.743035ms, K in 13.599086ms"
+        ],
+        "sparse_builds": [
+          "1024 sparse IDs, four K updates in 1.046551ms",
+          "4096 sparse IDs, four K updates in 4.649452ms",
+          "16384 sparse IDs, four K updates in 46.482762ms"
         ]
       },
       {
@@ -271,9 +289,9 @@
         ],
         "exit": 0,
         "log": "scene-mutation.log",
-        "rejected": 121,
+        "rejected": 130,
         "modules": {
-          "pixel_grid": 9,
+          "pixel_grid": 12,
           "entry_index": 5,
           "producer": 5,
           "read": 3,
@@ -287,7 +305,7 @@
           "vector_build": 7,
           "text": 3,
           "row_pairs": 11,
-          "presented_stack": 6,
+          "presented_stack": 9,
           "native_build": 2,
           "shadow": 4,
           "motion": 8,
@@ -297,7 +315,7 @@
           "walk_stub": 4,
           "exgl": 5,
           "symbol": 2,
-          "reorder_payload": 8,
+          "reorder_payload": 11,
           "revision": 4
         }
       }
@@ -311,7 +329,7 @@
         ],
         "exit": 101,
         "log": "scene-integration.log",
-        "failure": "ns<'a> {\n    |      ^^^^^^^^^\n\nwarning: `exact-scene-images` (lib) generated 16 warnings (run `cargo fix --lib -p exact-scene-images` to apply 2 suggestions)\nwarning: unused import: `crate::*`\n --> $TMPDIR/stock-facts.rs:1:5\n  |\n1 | use crate::*;\n  |     ^^^^^^^^\n  |\n  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `exact-scene-images` (example \"scene_forwarding\") generated 1 warning (run `cargo fix --example \"scene_forwarding\" -p exact-scene-images` to apply 1 suggestion)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.91s\n     Running `$TMPDIR/integration-target/debug/examples/scene_forwarding`\nsupplemental image adapter records 64\nobserved integration calls base_encode64 scene_authored scene_collect_pairs scene_decode_exgl scene_decode_exgl64 scene_decode_shadow scene_effect_wire scene_emit_layout scene_encode_exgl scene_encode_shadow scene_for_image scene_generate_exgl scene_generate_motion scene_generate_native scene_generate_shadow scene_grid_slot scene_index_finish scene_index_prepare scene_inert scene_input_count scene_motion scene_node_key scene_parse_reorder_drop_payload scene_positions scene_present scene_references_end scene_referring scene_role_error scene_snapshot_covered_entry_roots scene_sparse_frame scene_sparse_update scene_stack scene_table_bit scene_tier scene_vector_select\nintegration call audit passed\n",
+        "failure": "  |      ^^^^^^^^^\n\nwarning: `exact-scene-images` (lib) generated 16 warnings (run `cargo fix --lib -p exact-scene-images` to apply 2 suggestions)\nwarning: unused import: `crate::*`\n --> $TMPDIR/stock-facts.rs:1:5\n  |\n1 | use crate::*;\n  |     ^^^^^^^^\n  |\n  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `exact-scene-images` (example \"scene_forwarding\") generated 1 warning (run `cargo fix --example \"scene_forwarding\" -p exact-scene-images` to apply 1 suggestion)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.56s\n     Running `$TMPDIR/integration-target/debug/examples/scene_forwarding`\nsupplemental image adapter records 64\nobserved integration calls base_encode64 scene_authored scene_collect_pairs scene_decode_exgl scene_decode_exgl64 scene_decode_shadow scene_effect_wire scene_emit_layout scene_encode_exgl scene_encode_shadow scene_for_image scene_generate_exgl scene_generate_motion scene_generate_native scene_generate_shadow scene_grid_slot scene_index_finish scene_index_prepare scene_inert scene_input_count scene_motion scene_node_key scene_parse_reorder_drop_payload scene_positions scene_present scene_references_end scene_referring scene_role_error scene_snapshot_covered_entry_roots scene_sparse_frame scene_sparse_update scene_stack scene_table_bit scene_tier scene_vector_select\nintegration call audit passed\n",
         "counts": {
           "passed": 180,
           "failed": 5,
@@ -382,10 +400,10 @@
     ]
   },
   "base": {
-    "codec.lsrk": "006",
-    "text.lsrk": "006"
+    "codec.lsrk": "007",
+    "text.lsrk": "007"
   },
-  "audited_declarations": 315,
+  "audited_declarations": 323,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vectors": {
     "navigation": {
@@ -399,9 +417,9 @@
       "sha256": "009ffa23e66dfa457e577608b50069338e4725d1d67b7cb1a0477fc30e21f099"
     },
     "payload": {
-      "cases": 74,
-      "bytes": 9780,
-      "sha256": "7ffbcb3f5da1d68a3d4299cf1d70cf1224e231a7578f4c909979d9db65e8cf97"
+      "cases": 87,
+      "bytes": 10366,
+      "sha256": "2ac4ef960236c0eb1de0e0e4aba7fab87273d33588eb9ac021037573b48bfd8a"
     },
     "roles": {
       "cases": 99,
@@ -558,7 +576,7 @@
       "sha256": "77ea15917db34d47ae110aba0326d6f79d77962e22566171dbad69fe8e01a52a"
     }
   },
-  "replay_declarations": 397,
+  "replay_declarations": 406,
   "standalone_checks_passed": true,
   "row_vectors": {
     "scene/build.rs": [
@@ -676,10 +694,10 @@
   },
   "coverage": {
     "status": {
-      "partial": 17,
+      "partial": 16,
       "untouched": 18,
-      "replayed": 5,
-      "complete": 6
+      "complete": 7,
+      "replayed": 5
     },
     "rung": {
       "2": 28,

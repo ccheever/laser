@@ -1,5 +1,85 @@
 # Game host port study
 
+## Compiler updates 6 and 7 at 3214567e
+
+[observed] After merging 03cc742837 I first ran the unchanged check.
+The 87 distinct tests, stock and integrated suites, nine integrated
+mutations and 56 K mutations passed. Lean approvals rose on every build.
+
+| Build | Before update | Same source on 3214567e | Revised source on 3214567e | Revised residual |
+| --- | ---: | ---: | ---: | ---: |
+| Native and Wasm suite, each | 688/1123 | 695/1123 | 724/1164 | 440 |
+| Native API | 171/381 | 174/381 | 183/402 | 219 |
+| Native comparison | 239/528 | 241/528 | 250/549 | 299 |
+| Wasm stack probe | 181/394 | 184/394 | 193/415 | 222 |
+
+[observed] The new shared record shapes cover the API's concrete data.
+The port already keeps a single K definition of each shared type and
+uses compiler-generated Rust bindings. The join also provides private
+helpers and the per-test call graphs for mutation isolation. The new
+audio limits and write plan each have one public record definition
+beside their constructor. No duplicate K definitions were needed.
+
+K now supplies all 18 public numeric constants for the private Rust
+client. This includes the six portable declarations in audio.rs. The
+adapter generator replaces only literal constant values at build time.
+The two constant clients compare the entire public set. The native
+comparison also calls gh_audio_limits and checks its fields against the
+stock Rust names. The remaining audio surface consists of two open
+platform interfaces.
+
+[observed] gh_write_plan now selects identity and decides whether to
+invoke the writer in one K call. The Rust client supplies only the result
+of comparing the previous foreign object with the candidate. A writer
+can capture arbitrary application state. Its invocation, the stored
+value, equality and destructor remain in the Rust client. K owns staging,
+growth, refusal, invalidation, the commit decision and sequence.
+
+[observed] The four examples in repro/ fail on this compiler. A
+Registered constructor and an OsTextBridge shaper cannot be stored
+in a record. An exported audio operation parameter gets LSR0105. The
+generic field record is rejected on its declaration. A closed callback
+set cannot express operations supplied later by applications or JNI.
+Numeric Copy rows would also lose the ownership and lifetime semantics
+of an arbitrary S. No source file was newly classified complete.
+
+[observed] Base 007 replaces the pre-snapshot text module. The only
+local additions to the old file were two tests. Both moved to the host
+suite. The 48 replay groups now run without the base tests duplicated.
+The 41 direct tests include both base tests and the two new host tests.
+The version 2 report must show every named test passed in a complete
+entry with all three arms. All 89 distinct tests passed on Wasm too.
+Regenerating the Rust answers left the committed corpus unchanged.
+
+[observed] One million iterations with seed 0x871fed54 compared all
+seven byte and text entry points. 548,812 restores succeeded. For the
+rest we compared the refusal text. Malformed UTF-8 cannot be passed to
+a Rust str, so 966,606 invalid inputs also checked the byte boundary
+against Rust UTF-8 validation. A further 203 special float inputs cover
+both signs of zero, both infinities, NaN and signed subnormals at each
+parameter. NaNs compare by class and other values by bits. These are
+native comparisons. The portable suite replays the separate committed
+corpus from the unmodified crate.
+
+[observed] The new mutation sweep covered only audio and record.
+It rejected 12 of 12 and 38 of 40 changes respectively. The two
+surviving record changes assign a capacity equal to the old value.
+[mutation-survey.tsv](mutation-survey.tsv) records the compiler pin for
+each file. Eight unchanged implementation files retain their previous
+sample and the corresponding tests and replay inputs. The survey is
+separate from the hand-seeded mutations rerun by check.sh.
+
+[observed] The two clients agreed on all 18 constants. For the skip
+check a separate build instruments the generated Rust binding at the
+entry to each ordinary host operation. The instrumented entry returns
+a distinctive error before it can call K. A probe must see that error.
+The fault-only helpers, two internal record helpers and the standalone
+audio constant accessor have no ordinary runtime adapter call. As a
+control I restored the stock implementation of Origin::read in a
+disposable copy. All eleven output probes still passed. The skip check
+failed at gh_origin as required. The extra build never replaces the
+bindings used in the ordinary Cargo and mutation checks.
+
 ## Final audit at 378c10b8
 
 [observed] The reference marks the corners [1, 1, 1] and [−1, −1, 0]

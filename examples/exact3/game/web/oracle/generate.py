@@ -27,6 +27,11 @@ def prepare(game):
         '}',
         section(web/'src/panic.rs','const CAPACITY','static TAKEN:'),
     ]
+    from overlay import gpu_types
+    gpu_types(web/'examples')
+    shutil.copyfile(adapter/'holding.rs',web/'examples/web_holding.in')
+    shutil.copyfile(adapter/'frame.rs',web/'examples/web_frame.in')
+    shutil.copyfile(adapter/'event.rs',web/'examples/web_event.in')
     dest=web/'examples/generated.rs'
     dest.write_text(Path('oracle/generated.rs').read_text()+'\n'+'\n'.join(pieces))
     shutil.copyfile(adapter/'build.rs',web/'build.rs')

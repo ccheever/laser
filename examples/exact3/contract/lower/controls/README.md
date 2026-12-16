@@ -9,7 +9,7 @@ in order. All operations are synchronous.
 |---|---|---|
 | fields::Profile (Web, Terminal) | ClProfile (0, 1), cl_fields_default | Job owns profile, Web is the default |
 | controls::PICKER_ADMISSION | CL_CONTROLS_PICKER_ADMISSION | Immutable K bytes |
-| controls::accept_tokens | cl_controls_accept_tokens | K writes normalized tokens in order into a caller loan |
+| controls::accept_tokens | cl_controls_accept_tokens and cl_controls_accept_part | K writes normalized tokens in order into a caller loan |
 | controls::media_accept | cl_controls_media_accept | Pure predicate on borrowed UTF-8 |
 | controls::{canonical_type_attrs,range_attrs} | cl_controls_{canonical_type_attrs,range_attrs} | K selects replacements, builder retains source spans |
 | controls::{check_material_placement,check_link_interactions,check_search_results,control,check_nesting,check_progress,check_zero_size} | cl_controls_{check_material_placement,check_link_interactions,check_search_results,control,check_nesting,check_progress,check_zero_size} | K chooses first failure and control kind |
@@ -46,23 +46,37 @@ evidence file to receive a copy of that output. The optional
 `bash check.sh k-only` uses the committed inputs without the Rust checkout.
 The driver compares fresh captures against both TSVs without modifying them.
 For a deliberate refresh, review picker.log and test.tsv in the scratch
-directory. Per-file seed 41 sweep records in oracle/mutations.json include
-the compiler output, K file hash, generated replay hash and actual kmutate
-rows. Changed inputs rerun their sweep. `bash check.sh resweep` forces
-all sweeps. Review the scratch mutations.json before publishing a refresh.
+directory. A clean target runs kmutate on every implementation file.
+Only the local target's mutations.json is a cache. Its fingerprint includes
+the compiler, joined program, raw shared and vendored sources, schema,
+replay code, vectors, kmutate executable, seed and sample size. The
+committed oracle/mutations.json records the actual rows for inspection.
+Use `bash check.sh resweep` to force all sweeps. The four targeted audit
+mutations run on every full invocation, even with a warm target.
 `python3 -B oracle/anatomy.py` runs the supplemental joined fixture.
 
 Use the parent's oracle/groups.py and [sources.txt](sources.txt) for
 production order. The group check uses the parent's base and schema
 snapshot, syntax state, tag lookup, numeric conversion and the numeric
-literal function from values. The dependency files under vendor are
-byte copies from the lower snapshot. The root assembler deduplicates
+literal function from values. Color and motion files match the parent
+vendor tree. The base files are checked against the latest published
+snapshot, including the shared math used by motion. The assembler deduplicates
 those paths. The controls adapter installs with
 `oracle/adapter/install.py`'s `install(lower)`, where lower is the
 scratch copy of contract/lower/src. It expects generated cl_ffi bindings
-for cl_controls_run, cl_fields_default and the two public picker functions.
+for cl_controls_run, cl_fields_default, cl_controls_accept_tokens,
+cl_controls_accept_part and cl_controls_media_accept.
 
 ## Ownership at the call
+
+Public picker inputs longer than 1 MiB use bounded loans. On a list,
+K publishes the bytes to append, the last non-whitespace byte count
+and the end of each token. Rust owns the growing Vec and passes the
+two u64 byte counts to the next call. The media check validates the
+prefix with the first chunk and lends that same prefix with successive
+subtype chunks. Private syntax packets still use one u32-addressable
+occurrence tree. Reply growth saturates at the ABI maximum.
+
 
 The caller lends a checked tree of source occurrences. Each record starts
 with an absolute little-endian u32 end offset, one byte of kind, and a
@@ -109,7 +123,10 @@ without the observer or extra probes for both stock suites. Afterwards
 it adds the probes and traces the generated bindings. A separate process
 skips each entry by returning an empty reply, false, or the wrong profile.
 The probes compare private replies to the reference trace before decoding
-and check public results directly. The stock suites never load that trace.
+and check public results directly. A second negative run for every
+operation substitutes the exact Rust answer. The adapter verifies the
+native call completed on the same thread. Neither stock suite reads
+those reference answers.
 
 The seeded generator streams fresh Rust observations to the native K
 library. It checks valid and invalid picker bytes, every Unicode scalar's
@@ -118,6 +135,9 @@ inputs, local drop types, heading levels, transitions and animations.
 The seed and the failing packet identify the first mismatch. Numeric
 results here are public strings or decision codes. NaN payloads are never
 compared. Raw UTF-8 bytes and all other reply bytes must match exactly.
+The separate motion math harness compares each entry against libm 0.2.16
+by bits, including signed zeros, and treats two NaNs as equal. Counts
+and maximum ULP differences against platform math are host measurements.
 
 Scaffolding, captured data, generated bindings and vendored dependencies
 are excluded from the controls implementation and coverage totals.

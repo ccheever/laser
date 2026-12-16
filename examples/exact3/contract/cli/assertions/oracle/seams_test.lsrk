@@ -1,0 +1,258 @@
+fn cli_test_request(op, index, arg, status, value: u32, accept: bool, plan, args: Slice[u32], edit state: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var answer: FixedArray[u64,4]=fixed_new()
+	if not cli_machine(op:,count: 1,index:,argument: arg,pc: 4294967299,ok: accept,plan:,args:,edit saved: state,edit answer: answer.as_mut_slice()): return false
+	return answer[0]==as_u64(status) and answer[1]==as_u64(index) and answer[2]==as_u64(value) and answer[3]==4294967299
+
+pub fn test_cli_transaction_cells() -> bool:
+	facets no_gc, fuel
+	var spec: FixedArray[u32,9]=fixed_new()
+	var args: FixedArray[u32,1]=fixed_new()
+	var state: FixedArray[u32,13]=fixed_new()
+	let none: u32=4294967295
+	spec[0]=10
+	spec[1]=none
+	spec[3]=11
+	spec[4]=none
+	spec[5]=77
+	spec[6]=11
+	spec[7]=1
+	let plan=spec.as_slice()
+	for turn in 0..<4:
+		if turn==0:
+			if not cli_test_request(op: 0,index: 0,arg: 0,status: 0,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if state[0]!=3: return false
+			if not cli_test_request(op: 2,index: 0,arg: 0,status: 1,value: none,accept: true,plan:,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		else:
+			if not cli_test_request(op: 7,index: 1,arg: 1,status: 0,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 6,index: 0,arg: 0,status: 0,value: 3,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 6,index: none,arg: 0,status: 4,value: none,accept: true,plan:,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 6,index: 1,arg: 0,status: 4,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 1,index: 0,arg: 0,status: 0,value: 0,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 14,index: 0,arg: 0,status: 0,value: 3,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 2,index: 0,arg: 0,status: 0,value: 1,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 5,index: 0,arg: 0,status: 0,value: 0,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			if not cli_test_request(op: 5,index: 1,arg: 0,status: 3,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if turn==1:
+			if not cli_test_request(op: 8,index: 0,arg: 0,status: 1,value: none,accept: false,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			continue
+		if not cli_test_request(op: 8,index: 0,arg: 1,status: 0,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if not cli_test_request(op: 9,index: 0,arg: 0,status: 0,value: 0,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if not cli_test_request(op: 2,index: 0,arg: 0,status: 1,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if turn==2:
+			if not cli_test_request(op: 10,index: 0,arg: 0,status: 1,value: none,accept: false,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+			continue
+		if not cli_test_request(op: 10,index: 0,arg: 0,status: 0,value: 4,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if not cli_test_request(op: 2,index: 0,arg: 0,status: 0,value: 4,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if not cli_test_request(op: 9,index: 0,arg: 0,status: 0,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if not cli_test_request(op: 11,index: 0,arg: 0,status: 0,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+		if state[0]!=0 or state[1]!=0 or state[2]!=3 or state[3]!=1 or state[8]!=4 or state[9]!=2: return false
+	if state[7]!=3: return false
+	if not cli_test_request(op: 12,index: 10,arg: 0,status: 0,value: 0,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+	if not cli_test_request(op: 13,index: 11,arg: 0,status: 0,value: 1,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+	if not cli_test_request(op: 3,index: 0,arg: 0,status: 0,value: 77,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+	if not cli_test_request(op: 4,index: none,arg: 0,status: 0,value: 0,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice()): return false
+	return cli_test_request(op: 4,index: 0,arg: 0,status: 2,value: none,accept: true,plan: plan,args: args.as_slice(),edit state: state.as_mut_slice())
+
+pub fn test_cli_report_capacity() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,6]=fixed_new()
+	if cli_report(kind: 0,code: 1,span: 0,message: 0,limit: 0,edit dst: dst.as_mut_slice()): return false
+	if cli_report(kind: 0,code: 1,span: 0,message: 0,limit: 1,edit dst: dst.as_mut_slice().tail_mut(1)): return false
+	for i in 1..<12:
+		if not cli_report(kind: 0,code: i,span: 10,message: 20,limit: 1,edit dst: dst.as_mut_slice()): return false
+		var id: u32=4
+		if i==1: id=3
+		if i==3 or i==5 or i==7 or i==8: id=2
+		if dst[0]!=1 or dst[1]!=id or dst[2]!=20 or dst[3]!=10 or dst[4]!=4294967295 or dst[5]!=0: return false
+	return true
+
+pub fn test_cli_constant_memo() -> bool:
+	facets no_gc, fuel
+	var memo: FixedArray[u32,7]=fixed_new()
+	var reply: FixedArray[u32,2]=fixed_new()
+	let none: u32=4294967295
+	if not cli_constant(op: 0,index: 1,code: 2,pc: 7,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	if not cli_constant(op: 1,index: 1,code: 2,pc: 7,name: b"#locale",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	if reply[0]!=4 or reply[1]!=2: return false
+	if not cli_constant(op: 1,index: 1,code: 2,pc: 7,name: b"#local",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	if reply[0]!=1 or reply[1]!=7: return false
+	for i in 0..<2:
+		if not cli_constant(op: 2,index: i,code: none,pc: 7,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+		if reply[0]!=2 or reply[1]!=none: return false
+		if not cli_constant(op: 3,index: i,code: 5,pc: 7,name: b"@data_x",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+		if reply[0]!=4 or reply[1]!=5: return false
+		if not cli_constant(op: 4,index: i,code: 5,pc: 7,name: b"",success: false,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+		if reply[0]!=1 or reply[1]!=7 or memo[2]!=i: return false
+		if not cli_constant(op: 4,index: i,code: 5,pc: 7,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+		if reply[0]!=0 or reply[1]!=i or memo[2]!=i+1: return false
+		if not cli_constant(op: 2,index: i,code: none,pc: 7,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+		if reply[0]!=0 or reply[1]!=i: return false
+	if cli_constant(op: 4,index: 2,code: 0,pc: 0,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	if not cli_constant(op: 4,index: 1,code: 0,pc: 0,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	return memo[2]==2 and reply[1]==1
+
+pub fn test_cli_overlay_lease() -> bool:
+	facets no_gc, fuel
+	var held: FixedArray[u32,5]=fixed_new()
+	if not cli_query_overlay(op: 9,key: 1,raw: 0,text: 0,edit held: held.as_mut_slice()): return false
+	if cli_query_overlay(op: 5,key: 1,raw: 0,text: 0,edit held: held.as_mut_slice()): return false
+	if not cli_query_overlay(op: 4,key: 2,raw: 1,text: 3,edit held: held.as_mut_slice()): return false
+	if held[0]!=1 or held[1]!=2 or held[2]!=3 or held[3]!=3 or held[4]!=2: return false
+	if not cli_query_overlay(op: 5,key: 2,raw: 6,text: 4,edit held: held.as_mut_slice()): return false
+	if held[3]!=3: return false
+	if not cli_query_overlay(op: 9,key: 6,raw: 1,text: 4,edit held: held.as_mut_slice()): return false
+	if held[3]!=3: return false
+	if cli_query_overlay(op: 9,key: 6,raw: 7,text: 4,edit held: held.as_mut_slice()): return false
+	if not cli_query_overlay(op: 5,key: 1,raw: 1,text: 4,edit held: held.as_mut_slice()): return false
+	return held[3]==4 and held[4]==1
+
+pub fn test_cli_query_resolve() -> bool:
+	facets no_gc, fuel
+	var paths: FixedArray[u32,2]=fixed_new()
+	var locations: FixedArray[u32,6]=fixed_new()
+	var files: FixedArray[u32,3]=fixed_new()
+	paths[0]=23
+	paths[1]=19
+	locations[0]=1
+	locations[1]=9
+	locations[3]=4294967295
+	locations[4]=8
+	locations[5]=12
+	paths[0]=4294967295
+	if cli_query_sources(op: 0,source: 0,paths: paths.as_slice(),locations: locations.as_slice(),edit files: files.as_mut_slice()): return false
+	paths[0]=23
+	if not cli_query_sources(op: 0,source: 1,paths: paths.as_slice(),locations: locations.as_slice(),edit files: files.as_mut_slice()): return false
+	if files[0]!=1: return false
+	if not cli_query_sources(op: 2,source: 1,paths: paths.as_slice(),locations: locations.as_slice(),edit files: files.as_mut_slice()): return false
+	if files[0]!=19: return false
+	if cli_query_sources(op: 2,source: 2,paths: paths.as_slice(),locations: locations.as_slice(),edit files: files.as_mut_slice()): return false
+	if not cli_query_sources(op: 1,source: 0,paths: paths.as_slice(),locations: locations.as_slice(),edit files: files.as_mut_slice()): return false
+	if files[0]!=19 or files[1]!=23 or files[2]!=12: return false
+	locations[5]=4294967295
+	if cli_query_sources(op: 1,source: 0,paths: paths.as_slice(),locations: locations.as_slice(),edit files: files.as_mut_slice()): return false
+	return files[2]==12
+
+pub fn test_cli_route_batch() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,12]=fixed_new()
+	if not cli_report(kind: 2,code: 7,span: 16,message: 0,limit: 2,edit dst: dst.as_mut_slice()): return false
+	if cli_report(kind: 2,code: 8,span: 17,message: 1,limit: 1,edit dst: dst.as_mut_slice()): return false
+	if cli_report(kind: 2,code: 8,span: 17,message: 1,limit: 2,edit dst: dst.as_mut_slice().tail_mut(1)): return false
+	if not cli_report(kind: 2,code: 8,span: 17,message: 1,limit: 2,edit dst: dst.as_mut_slice()): return false
+	for i in 0..<2:
+		let at=6*i
+		if dst[at]!=2 or dst[at+1]!=7+i or dst[at+2]!=i or dst[at+3]!=16+i or dst[at+4]!=4294967295 or dst[at+5]!=0: return false
+	if not cli_report(kind: 1,code: 2,span: 0,message: 0,limit: 1,edit dst: dst.as_mut_slice()): return false
+	return dst[0]==1 and dst[1]==2 and dst[2]==0 and dst[3]==0
+
+pub fn test_cli_bad_report() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32,6]=fixed_new()
+	if cli_report(kind: 3,code: 1,span: 1,message: 0,limit: 1,edit dst: dst.as_mut_slice()): return false
+	if cli_report(kind: 0,code: 0,span: 1,message: 0,limit: 1,edit dst: dst.as_mut_slice()): return false
+	if cli_report(kind: 0,code: 12,span: 1,message: 0,limit: 1,edit dst: dst.as_mut_slice()): return false
+	if cli_report(kind: 1,code: 4,span: 1,message: 0,limit: 1,edit dst: dst.as_mut_slice()): return false
+	if cli_report(kind: 1,code: 0,span: 1,message: 0,limit: 1,edit dst: dst.as_mut_slice()): return false
+	if cli_report(kind: 2,code: 4294967295,span: 1,message: 0,limit: 1,edit dst: dst.as_mut_slice()): return false
+	if cli_report(kind: 0,code: 1,span: 4294967295,message: 0,limit: 1,edit dst: dst.as_mut_slice()): return false
+	if cli_report(kind: 0,code: 1,span: 1,message: 4294967295,limit: 1,edit dst: dst.as_mut_slice()): return false
+	return true
+
+pub fn test_cli_bad_constant() -> bool:
+	facets no_gc, fuel
+	var memo: FixedArray[u32,3]=fixed_new()
+	var reply: FixedArray[u32,2]=fixed_new()
+	if not cli_constant(op: 2,index: 0,code: 0,pc: 0,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	if reply[0]!=2: return false
+	if cli_constant(op: 5,index: 1,code: 2,pc: 0,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	if cli_constant(op: 2,index: 1,code: 2,pc: 0,name: b"",success: true,edit memo: memo.as_mut_slice().tail_mut(1),edit reply: reply.as_mut_slice()): return false
+	if cli_constant(op: 2,index: 1,code: 2,pc: 0,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice().tail_mut(1)): return false
+	return true
+
+pub fn test_cli_bad_query_overlay() -> bool:
+	facets no_gc, fuel
+	var held: FixedArray[u32,5]=fixed_new()
+	if cli_query_overlay(op: 3,key: 3,raw: 4,text: 0,edit held: held.as_mut_slice()): return false
+	if cli_query_overlay(op: 4,key: 4294967295,raw: 4,text: 0,edit held: held.as_mut_slice()): return false
+	if cli_query_overlay(op: 4,key: 3,raw: 4294967295,text: 0,edit held: held.as_mut_slice()): return false
+	if cli_query_overlay(op: 4,key: 3,raw: 4,text: 4294967295,edit held: held.as_mut_slice()): return false
+	if cli_query_overlay(op: 4,key: 3,raw: 4,text: 0,edit held: held.as_mut_slice().tail_mut(1)): return false
+	return true
+
+pub fn test_cli_bad_query_sources() -> bool:
+	facets no_gc, fuel
+	var paths: FixedArray[u32,1]=fixed_new()
+	var pairs: FixedArray[u32,4]=fixed_new()
+	var files: FixedArray[u32,2]=fixed_new()
+	if cli_query_sources(op: 3,source: 0,paths: paths.as_slice(),locations: pairs.as_slice(),edit files: files.as_mut_slice()): return false
+	if cli_query_sources(op: 1,source: 0,paths: paths.as_slice(),locations: pairs.as_slice().take(0),edit files: files.as_mut_slice()): return false
+	if cli_query_sources(op: 1,source: 0,paths: paths.as_slice(),locations: pairs.as_slice(),edit files: files.as_mut_slice().tail_mut(1)): return false
+	if cli_query_sources(op: 1,source: 0,paths: paths.as_slice(),locations: pairs.as_slice(),edit files: files.as_mut_slice().tail_mut(2)): return false
+	if cli_query_sources(op: 1,source: 0,paths: paths.as_slice(),locations: pairs.as_slice().take(3),edit files: files.as_mut_slice()): return false
+	if cli_query_sources(op: 0,source: 1,paths: paths.as_slice(),locations: pairs.as_slice(),edit files: files.as_mut_slice()): return false
+	return true
+
+pub fn test_cli_bad_machine() -> bool:
+	facets no_gc, fuel
+	var spec: FixedArray[u32,3]=fixed_new()
+	var saved: FixedArray[u32,7]=fixed_new()
+	var answer: FixedArray[u64,4]=fixed_new()
+	if cli_machine(op: 15,count: 1,index: 0,argument: 0,pc: 0,ok: true,plan: spec.as_slice(),args: spec.as_slice().take(0),edit saved: saved.as_mut_slice(),edit answer: answer.as_mut_slice()): return false
+	if cli_machine(op: 0,count: 2,index: 0,argument: 0,pc: 0,ok: true,plan: spec.as_slice(),args: spec.as_slice().take(0),edit saved: saved.as_mut_slice(),edit answer: answer.as_mut_slice()): return false
+	if cli_machine(op: 0,count: 1,index: 0,argument: 0,pc: 0,ok: true,plan: spec.as_slice(),args: spec.as_slice().take(0),edit saved: saved.as_mut_slice().tail_mut(1),edit answer: answer.as_mut_slice()): return false
+	if cli_machine(op: 0,count: 1,index: 0,argument: 0,pc: 0,ok: true,plan: spec.as_slice(),args: spec.as_slice().take(0),edit saved: saved.as_mut_slice().tail_mut(4),edit answer: answer.as_mut_slice()): return false
+	if cli_machine(op: 0,count: 1,index: 0,argument: 0,pc: 0,ok: true,plan: spec.as_slice(),args: spec.as_slice().take(0),edit saved: saved.as_mut_slice(),edit answer: answer.as_mut_slice().tail_mut(1)): return false
+	if cli_machine(op: 0,count: 0,index: 0,argument: 0,pc: 0,ok: true,plan: spec.as_slice().take(2),args: spec.as_slice().take(0),edit saved: saved.as_mut_slice(),edit answer: answer.as_mut_slice()): return false
+	if cli_machine(op: 14,count: 1,index: 0,argument: 0,pc: 0,ok: true,plan: spec.as_slice(),args: spec.as_slice().take(0),edit saved: saved.as_mut_slice(),edit answer: answer.as_mut_slice()): return false
+	if cli_machine(op: 7,count: 1,index: 0,argument: 1,pc: 0,ok: true,plan: spec.as_slice(),args: spec.as_slice().take(0),edit saved: saved.as_mut_slice(),edit answer: answer.as_mut_slice()): return false
+	if cli_machine(op: 11,count: 1,index: 0,argument: 0,pc: 0,ok: true,plan: spec.as_slice(),args: spec.as_slice().take(0),edit saved: saved.as_mut_slice(),edit answer: answer.as_mut_slice()): return false
+	return true
+
+pub fn test_cli_resolver_capacity() -> bool:
+	facets no_gc, fuel
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	let unit=CliSourceUnit(path: 17,origin: 0,home: 0,digest: 0,text: 0)
+	if not cli_source_append(edit units:,edit table:,unit:): return false
+	var loc: FixedArray[u32,4]=fixed_new()
+	var files: FixedArray[u32,2]=fixed_new()
+	loc[3]=4294967295
+	for i in 0..<4:
+		var a: u32=0
+		var b: u32=0
+		var c: u32=0
+		if i==0: a=1
+		if i==1: b=1
+		if i==2: c=1
+		let ok=cli_resolve_locations(units:,table:,locations: loc.as_slice(),edit files: files.as_mut_slice(),span_bytes: a,list_bytes: b,related_bytes: c)
+		if ok!=(i==3): return false
+		if not ok and (files[0]!=0 or files[1]!=0): return false
+	return files[0]==17 and files[1]==17
+
+pub fn test_cli_loan_limits() -> bool:
+	facets no_gc, fuel
+	var spec: FixedArray[u32,6]=fixed_new()
+	var saved: FixedArray[u32,10]=fixed_new()
+	var answer: FixedArray[u64,4]=fixed_new()
+	var dst: FixedArray[u32,6]=fixed_new()
+	var memo: FixedArray[u32,7]=fixed_new()
+	var reply: FixedArray[u32,2]=fixed_new()
+	var held: FixedArray[u32,5]=fixed_new()
+	saved[0]=27
+	spec[0]=4294967295
+	if cli_machine(op: 0,count: 1,index: 0,argument: 0,pc: 0,ok: true,plan: spec.as_slice(),args: spec.as_slice(),edit saved: saved.as_mut_slice(),edit answer: answer.as_mut_slice()): return false
+	spec[0]=0
+	if cli_bounded_machine(op: 0,count: 1,index: 0,argument: 0,pc: 0,ok: true,plan: spec.as_slice(),args: spec.as_slice(),edit saved: saved.as_mut_slice(),edit answer: answer.as_mut_slice(),slot_bytes: 1,derive_bytes: 0): return false
+	if cli_bounded_machine(op: 0,count: 1,index: 0,argument: 0,pc: 0,ok: true,plan: spec.as_slice(),args: spec.as_slice(),edit saved: saved.as_mut_slice(),edit answer: answer.as_mut_slice(),slot_bytes: 0,derive_bytes: 1): return false
+	if saved[0]!=27: return false
+	if cli_bounded_report(kind: 1,code: 2,span: 8,message: 0,limit: 1,edit dst: dst.as_mut_slice(),row_bytes: 1): return false
+	if cli_bounded_constant(op: 4,index: 0,code: 0,pc: 0,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice(),memo_bytes: 1): return false
+	if memo[2]!=0: return false
+	if not cli_constant(op: 4,index: 0,code: 0,pc: 0,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice()): return false
+	if cli_bounded_constant(op: 2,index: 0,code: 0,pc: 0,name: b"",success: true,edit memo: memo.as_mut_slice(),edit reply: reply.as_mut_slice(),memo_bytes: 1): return false
+	if cli_bounded_query_overlay(op: 4,key: 1,raw: 0,text: 3,edit held: held.as_mut_slice(),overlay_bytes: 1): return false
+	if not cli_query_overlay(op: 4,key: 1,raw: 0,text: 3,edit held: held.as_mut_slice()): return false
+	if cli_bounded_query_overlay(op: 5,key: 1,raw: 0,text: 3,edit held: held.as_mut_slice(),overlay_bytes: 1): return false
+	if cli_bounded_query_sources(op: 2,source: 0,paths: spec.as_slice(),locations: spec.as_slice(),edit files: dst.as_mut_slice(),unit_bytes: 1): return false
+	return dst[0]==0 and memo[2]==1 and held[3]==3

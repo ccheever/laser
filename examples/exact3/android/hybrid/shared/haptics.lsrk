@@ -1,0 +1,20 @@
+// A host operation for the existing mixed gesture queue. Motion
+// owns the cue declaration. Queue tag 2 retains its wire code.
+pub record AhCueRequest:
+	op: u32
+	node: u64
+
+pub fn ah_cue_create() -> AhCueRequest:
+	return AhCueRequest(op:14,node:0)
+
+pub fn ah_cue_find(s: AhCueRequest) -> u32:
+	return s.op
+
+pub fn ah_cue_bind(edit s: AhCueRequest,node: u64,kind: u32) -> unit:
+	requires kind<=3
+	s.node=node
+	s.op=7+kind
+
+pub fn ah_cue_space(count: u64) -> u64:
+	if count>1431655763: return 0xffffffffffffffff
+	return 5+3*count

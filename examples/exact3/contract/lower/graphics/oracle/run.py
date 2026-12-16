@@ -11,7 +11,8 @@ cmds=[]
 if not __debug__:
     sys.exit('graphics checks require Python assertions')
 def run(label,*args,cwd=work,fail=False):
-    cmd=' '.join(map(str,args)).replace(laser,'laser').replace(str(work),'$WORK').replace(str(root),'graphics').replace(str(env.get('RUST_TREE','@unset')),'$RUST_TREE')
+    cmd=' '.join(map(str,args)).replace(laser,'laser').replace(str(work),'$WORK').replace(str(work.parent),'$CARGO_TARGET_DIR').replace(str(root),'graphics').replace(str(env.get('RUST_TREE','@unset')),'$RUST_TREE')
+    cmd=re.sub(r'\b[0-9a-f]{16}\b','<hash>',cmd)
     print(label,cmd[:120],flush=True)
     cmds.append(cmd)
     r=subprocess.run(args,cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)

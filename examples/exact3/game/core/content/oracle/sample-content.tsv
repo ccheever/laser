@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+content.lsrk	78	1	and	or	refused	21	if at<n and seen[at]==0:
+content.lsrk	157	1	codec==10	true	refused	34	if codec==10:
+content.lsrk	168	1	resolver==2	false	refused	29	if resolver==2:
+content.lsrk	336	1	==	!=	refused	30	if at<n and seen[at]==0:
+content.lsrk	346	1	>	>=	refused	21	if seen.len<n or active>plan.len/6 or active>table.len/5 or pending>table.len/5-active: return 8
+content.lsrk	369	1	plan[p]!=request.resource	false	refused	26	if plan[p]!=request.resource: continue
+content.lsrk	441	1	!=	==	refused	31	if plan[p+2]!=0:
+content.lsrk	442	1	true	false	refused	25	session.supplied=true

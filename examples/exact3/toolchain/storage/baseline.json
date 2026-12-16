@@ -1,0 +1,170 @@
+{
+  "workload": "marker round trip",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "source": "8c7b8baa9a9e71df64f3aedf893915fd1d4276122b884946d6b3271aa5b25669",
+  "pairs": [
+    [
+      {
+        "bytes": 4318000,
+        "engine": "rust",
+        "inputs": 70000,
+        "ns": 50295125,
+        "rss_bytes": 6520832
+      },
+      {
+        "bytes": 4318000,
+        "engine": "k",
+        "inputs": 70000,
+        "ns": 57834291,
+        "rss_bytes": 6799360
+      },
+      {
+        "bytes": 4318000,
+        "engine": "rust",
+        "inputs": 70000,
+        "ns": 30692625,
+        "rss_bytes": 6537216
+      }
+    ],
+    [
+      {
+        "bytes": 4318000,
+        "engine": "k",
+        "inputs": 70000,
+        "ns": 43876542,
+        "rss_bytes": 6799360
+      },
+      {
+        "bytes": 4318000,
+        "engine": "rust",
+        "inputs": 70000,
+        "ns": 71225959,
+        "rss_bytes": 6553600
+      },
+      {
+        "bytes": 4318000,
+        "engine": "rust",
+        "inputs": 70000,
+        "ns": 31831041,
+        "rss_bytes": 6537216
+      }
+    ],
+    [
+      {
+        "bytes": 4318000,
+        "engine": "rust",
+        "inputs": 70000,
+        "ns": 54935042,
+        "rss_bytes": 6553600
+      },
+      {
+        "bytes": 4318000,
+        "engine": "k",
+        "inputs": 70000,
+        "ns": 41226125,
+        "rss_bytes": 6832128
+      },
+      {
+        "bytes": 4318000,
+        "engine": "rust",
+        "inputs": 70000,
+        "ns": 23083334,
+        "rss_bytes": 6553600
+      }
+    ],
+    [
+      {
+        "bytes": 4318000,
+        "engine": "k",
+        "inputs": 70000,
+        "ns": 63284042,
+        "rss_bytes": 6799360
+      },
+      {
+        "bytes": 4318000,
+        "engine": "rust",
+        "inputs": 70000,
+        "ns": 30000500,
+        "rss_bytes": 6569984
+      },
+      {
+        "bytes": 4318000,
+        "engine": "rust",
+        "inputs": 70000,
+        "ns": 32686792,
+        "rss_bytes": 6504448
+      }
+    ],
+    [
+      {
+        "bytes": 4318000,
+        "engine": "rust",
+        "inputs": 70000,
+        "ns": 29398292,
+        "rss_bytes": 6569984
+      },
+      {
+        "bytes": 4318000,
+        "engine": "k",
+        "inputs": 70000,
+        "ns": 47278792,
+        "rss_bytes": 6750208
+      },
+      {
+        "bytes": 4318000,
+        "engine": "rust",
+        "inputs": 70000,
+        "ns": 28987209,
+        "rss_bytes": 6553600
+      }
+    ],
+    [
+      {
+        "bytes": 4318000,
+        "engine": "k",
+        "inputs": 70000,
+        "ns": 63202750,
+        "rss_bytes": 6684672
+      },
+      {
+        "bytes": 4318000,
+        "engine": "rust",
+        "inputs": 70000,
+        "ns": 39254750,
+        "rss_bytes": 6553600
+      },
+      {
+        "bytes": 4318000,
+        "engine": "rust",
+        "inputs": 70000,
+        "ns": 33453417,
+        "rss_bytes": 6553600
+      }
+    ],
+    [
+      {
+        "bytes": 4318000,
+        "engine": "rust",
+        "inputs": 70000,
+        "ns": 25545250,
+        "rss_bytes": 6553600
+      },
+      {
+        "bytes": 4318000,
+        "engine": "k",
+        "inputs": 70000,
+        "ns": 53354708,
+        "rss_bytes": 6799360
+      },
+      {
+        "bytes": 4318000,
+        "engine": "rust",
+        "inputs": 70000,
+        "ns": 32156584,
+        "rss_bytes": 6504448
+      }
+    ]
+  ]
+}

@@ -22,6 +22,11 @@ def omissions(abi,d,target,files,call):
     # Keep the call and all buffer edits. Change only its successful
     # return value, then require a mismatch in the original test suite.
     replacements={
+        "motion_clock_find":"Default::default()",
+        "motion_clock_apply":"MotionClockEdit {code: 1, words: 0, bytes: 0}",
+        "motion_clock_pending":"!out_ret",
+        "motion_clock_start":"false",
+        "motion_engine_join_clocks":"0",
         "motion_engine_timeline_bound":"u32::MAX",
         "motion_engine_set_animation_timeline":"Default::default()",
         "motion_timeline_read":"Default::default()",

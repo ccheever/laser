@@ -84,6 +84,11 @@ fn main() {
     location_cases();
     policy::declaration_cases();
     literal_cases();
+    rounds_cases();
+    visit_cases();
+    policy::class_cases();
+    viewport_cases();
+    view_cases();
     #[cfg(bench_run)]
     bench(&f);
 }

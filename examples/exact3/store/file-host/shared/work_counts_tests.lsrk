@@ -1,0 +1,43 @@
+from "types.lsrk" import FhCount
+from "work_counts.lsrk" import work_empty, work_start, work_put, work_take
+@export_abi
+pub fn test_fh_work_counts() -> bool:
+	facets fuel
+	var rows: Arena[FhCount]=arena_new(0)
+	var r=work_empty()
+	if r.opens!=0 or r.reads!=0 or r.read_bytes!=0 or r.lengths!=0 or r.listings!=0 or r.creates!=0 or r.unlinks!=0: return false
+	r.opens=2
+	if work_put(edit rows:,kind: 0,row: r) or not work_start(edit rows:) or rows.len!=8: return false
+	if not work_put(edit rows:,kind: 7,row: r): return false
+	let last=work_take(edit rows:,kind: 7)
+	let now=rows.at(7)
+	let first=rows.at(0)
+	return last.opens==2 and now.opens==0 and first.opens==0 and work_start(edit rows:) and rows.len==8
+
+@export_abi
+pub fn refuse_fh_put(i: u32) -> bool:
+	facets fuel
+	var rows: Arena[FhCount]=arena_new(0)
+	if not work_start(edit rows:): return false
+	return work_put(edit rows:,kind: 8+i,row: work_empty())
+
+@export_abi
+pub fn refuse_fh_take(i: u32) -> bool:
+	facets fuel
+	var rows: Arena[FhCount]=arena_new(0)
+	if not work_start(edit rows:): return false
+	let r=work_take(edit rows:,kind: 8+i)
+	return r.opens==0
+
+@export_abi
+pub fn refuse_fh_uninitialized(i: u32) -> bool:
+	facets fuel
+	var rows: Arena[FhCount]=arena_new(0)
+	let r=work_take(edit rows:,kind: i)
+	return r.opens==0
+
+@export_abi
+pub fn test_fh_work_counts_capacity() -> bool:
+	facets fuel
+	var rows: Arena[FhCount]=arena_new(56)
+	return not work_start(edit rows:) and rows.len==0

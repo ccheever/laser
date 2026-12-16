@@ -50,6 +50,14 @@ fn transport_vectors() {
     let sender=include_str!("request-transport.js");
     let emit=|s:&str,f:u32| vector("sender",f,s,"",&transport_with_headers(s,f&1!=0,f&2!=0,f&4!=0,f&8!=0).unwrap_or_else(|_|"REFUSE".into()));
     for f in 0..16 { emit(sender,f); }
+    let (start,end)=("/*keep-headers{*/","/*}keep-headers*/");
+    let reversed=sender.replace(start,"@KEEP@").replace(end,start).replace("@KEEP@",end);
+    for f in [8,0] {
+        let result=std::panic::catch_unwind(|| transport_with_headers(&reversed,false,false,false,f==8));
+        assert!(result.is_err());
+        vector("sender_checked",f,&reversed,"","PANIC");
+        vector("sender_checked",f,sender,"",&transport_with_headers(sender,false,false,false,f==8).unwrap());
+    }
     for key in ["/*request.options*/","/*request.dispatch*/","/*request.finish*/","/*reply{*/","/*}reply*/","/*}else{*/","/*keep-headers{*/","/*}keep-headers*/"] {
         for n in [0,2] { emit(&sender.replacen(key,&key.repeat(n),1),3); }
     }

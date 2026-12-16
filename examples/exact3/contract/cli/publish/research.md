@@ -20,7 +20,7 @@ measure only the selector under this machine's varying load.
 
 ## Surface maps and Plan loans
 
-Base 006 supplies UTF-8, JSON event reading, key sorting, number rendering,
+Base 007 supplies UTF-8, JSON event reading, key sorting, number rendering,
 quoting and SHA-256. The check verifies the snapshot before staging it.
 The argument reader needs Value semantics, including duplicate replacement.
 The keys reader needs typed validation before normalization. A malformed
@@ -59,12 +59,38 @@ real owner files, marker-before-pending failure, journal bytes, slot
 spellings and stage ownership. The protocol tests check stale completions,
 cancellation, failure ordering and restore identities.
 
+The publication module now uses the shared artifact, slot and
+transaction operations. oracle/store.py imports all three unchanged,
+and calls the lead's staging helper to extract the driver. The
+overlapping function names use separate native symbol prefixes.
+The transaction stores its stage dictionary ID, session, generation,
+output count, sequence, opcode, index, commit and recovery flags and
+completion status separately from the original driver cursor. K checks
+the two representations before accepting another completion. The host
+dispatches just the current request. A stale checkpoint cannot trigger
+a second effect. The typed owner restriction and reproducer are
+recorded in [BLOCKERS.md](BLOCKERS.md).
+
+The artifact image has six words per row. K returns flags, the path
+and optional label IDs and a selected slot base, name and placement.
+The host resolves those IDs into OS paths. Decoded journals preserve
+order, including repeated paths. New outputs are checked separately in
+the sorted lock table. On metadata completion K sets the had-file bit
+via cli_artifact_metadata after finding the path ID. A missing external
+ownership marker skips opening. An actual NotFound records two absent
+handle IDs. Each live lease belongs to the private stage or an output
+ordinal. K borrows it for restoration and takes it for final removal.
+The host drops the child Directory before removing it through its
+parent. An interrupted external-slot fixture verifies recovery of a
+destination outside the stage's parent without writing a new plan.
+
 The Artifact decoder reads named objects or positional sequences. An
 event stream preserves duplicate fields that a map would collapse. The
 shared ignore scanner skips unknown values with caller-provided storage.
 Each record publishes flags plus two string ranges. The K result for
-typed rejection lacks serde's details. The adapter calls the reference
-reader for that diagnostic and refuses even if Rust would have accepted.
+typed rejection lacks serde's details. A discarding serde visitor
+reads the original schema solely for that diagnostic and refuses even
+if Rust would have accepted. No typed Rust journal is returned.
 This leaves a real ownership gap. Whole-buffer reading also observes
 late I/O failures that a streaming decoder might never reach. The
 descriptor checks and OS operations retained in the scratch host are
@@ -112,7 +138,44 @@ successful native calls per adapter function. Substitution controls
 use the original arguments and keys bodies in turn. Returning the right
 map passes the value test and fails the invocation check. See [audit response](AUDIT-RESPONSE.md).
 
-## Differential results on compiler 335a4d45
+## Shared records and runtime controls
+
+The eight vendored base files match snapshot 007 byte for byte. The
+new K translation unit imports the lead's diagnostic, source table,
+map and declaration modules directly. The native binding and the Wasm
+tests use these same imports. Each invocation creates local arenas and
+returns dictionary IDs while all backing values are still borrowed.
+
+In publication the transaction cursor keeps the first failure's opcode
+and index through recovery. The host returns an effect tag or OS text.
+K selects the original path, formats the refusal and appends recovery
+context if needed. Manifest errors use the active cursor operation and
+face status to select the app diagnostic. The temporary auth provider
+changes only the type of its borrowed Sources parameter. Its logic
+still runs in Rust. K resolves the primary path and all related files
+before returning a result. An explicit related path is preserved even
+if its span belongs to another graph.
+
+For game declaration failures K publishes the reader's exact message
+and a file ID. For a malformed Plan it selects a lint ID and no file.
+The other declaration type belongs to src/map.rs. In the supplementary
+scratch test the provider lends a live map to the K declaration turns.
+K selects admission, omission, export or failure, retrieves committed
+text, replay and widget IDs and returns them to the observing test.
+The test compares omission and local text with stock, then validates
+Plan shape before the map is released. The K cases also exercise widget
+selection, producer refusal and invalid leases. No map adapter is
+installed in the unmodified suites.
+
+The six diagnostic and map bindings and the three new publication
+bindings each have two independent controls.
+One returns before invoking K. One changes the selected ID or replay
+bit after K completes. For the publication bindings the replacements
+alter a replacement flag, a saved sequence or a borrowed path ID. The supplementary Rust test must fail its value
+assertion in every case. The existing reader substitutions independently
+check whether a correct value came from a skipped K invocation.
+
+## Differential results on compiler 3214567e
 
 The silent-result audit found no conflicting declarations, unresolved
 calls, f32 arithmetic, signed 64-bit slice exports or oversized local
@@ -123,8 +186,14 @@ workarounds were unnecessary. The Plan projection remains an indexed
 byte loan because its variable-width string table crosses the ABI.
 
 All 265 Rust observations and 36 private traces passed under optimized
-native, sanitizer, Pilot and Wasm. Lean approved 1,373 of 2,036 native
-sites with 663 residual and 2,687 of 3,383 Wasm sites with 696 residual.
+native, sanitizer, Pilot and Wasm. Lean approved 1,376 of 2,036 native
+sites with 660 residual and 2,690 of 3,383 Wasm sites with 693 residual.
+The ten shared diagnostic and map tests and six publication store tests
+passed on all four engines. Shared
+builds had 110/156 native and 285/333 Wasm approvals. The publication store had
+117/166 native and 248/305 Wasm approvals. The compiler's version 2
+JSON report marked all three files complete with 301, 10 and 6 tests. The harness gives each invocation a single
+file and independently verifies its exit and count.
 The Wasm image includes the replay exports. The new loops over journal
 rows, Plan offsets and mutable output windows retain runtime checks.
 The approval counts do not establish termination or host correctness.
@@ -178,7 +247,7 @@ The mutation counts cover only the seeded sample and the replay command.
 The cursor run includes the selector, all timestamp vectors and the
 scan protocol traces. Other runs use the entire replay.
 
-The final run rejected 40 of 40 changes each in json_view, publication,
+The original five-file run rejected 40 of 40 changes each in json_view, publication,
 reach and scan. Surface rejected 35 of 40. Its five remaining changes
 affect two positions inside validated objects, two comparisons where
 zero is unreachable and the literal flag in a source-only predicate.
@@ -186,11 +255,38 @@ No job timed out. The surface mutation tool exited 1 and its five changes
 matched the documented reasons. All nine new cases of changed behavior
 were detected on the rerun.
 
+The shared-module campaign retained the five unchanged campaigns from 9c76b6f606
+with source hashes and the compiler pin. The first shared-module sweep
+refused 38 of 40 changes. The survivors disabled the field-count guard
+and conflated a failed arena insertion with a provider refusal. Added
+short and long field vectors and a direct test of both uncommitted
+stages. The allocation case tests the returned state, without forcing
+a real out-of-memory condition.
+
+After adding the source resolver and boundary cases, the shared sweep
+rejected 39 of 40. The remaining flip affects only wrote_notfound on
+the temporary map. The shared lookup compares sites and graph_base.
+The declaration turn consults snapshot_input alone. No returned field
+depends on wrote_notfound and the map is released before return.
+The first full run flagged this unclassified survivor. Its equivalence
+is recorded in mutation-survivors.tsv.
+
+The first store sweep refused 38 of 40 changes. A flipped session
+guard survived because the tests had changed the saved
+transaction independently of its cursor. The redundant cursor check
+still rejected such a mismatch. A removed cleanup guard survived because
+ordinary traces never request cleanup before committing. Two new
+cases change only the caller identifiers and resume a self-consistent
+cursor with the wrong commit bit. Both specific mutants failed those
+cases on the direct rerun. The revised store sweep rejected all 40
+changes with zero timeouts. The six other implementation files retain
+their original campaign evidence and pins.
+
 ## Timing and memory
 
 Nine paired samples after warmup each made one million newest-source
-comparisons. The median on macOS arm64 was 28.871 ms for Rust and
-8.246 ms for K. Both implementations selected 261,905 paths per sample.
+comparisons. The median on macOS arm64 was 59.809 ms for Rust and
+17.969 ms for K. Both implementations selected 261,905 paths per sample.
 The paired process peaked at 2,097,152 bytes. The samples include Path
 operations and the generated K binding. They do not include directory
 I/O, compilation or publication. The machine was shared. See the
@@ -205,8 +301,8 @@ test aborted on its own. The comparison retains the abort as well as
 the named results. The two logs include the following output.
 
 ```text
-stock    apps/notes/app.contract: 34968713 instructions exceed 33762858
-adapted  apps/notes/app.contract: 34468077 instructions exceed 33762858
+stock    apps/notes/app.contract: 34064827 instructions exceed 33762858
+adapted  apps/notes/app.contract: 34189424 instructions exceed 33762858
 fatal runtime error: stack overflow, aborting
 error: 6 targets failed:
     `-p contract --test compile_cost`
@@ -227,7 +323,11 @@ mutation checks. Both are covered separately in the final harness.
 Earlier in preparation, a generator build failed after moving its tool
 name into a byte buffer. Retaining the name fixed that build before the
 generated comparisons ran. The initial scratch trace preflight also
-found and fixed a local Python name collision.
+found and fixed a local Python name collision. For the publication
+store, the new generated binding was one module deeper than the
+original trace helper. The first preflight failed to resolve completed.
+Correcting the module path fixed the build. The standalone observation
+now creates its scratch examples directory even without a harvest.
 
 The final run recorded 2,275 passes, 116 failures, two ignored cases
 and the same stack abort in both Contract builds. All 19 dependent

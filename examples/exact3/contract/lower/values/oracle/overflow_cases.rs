@@ -70,6 +70,16 @@ fn overflow_cases(buf: &mut String) {
                 "  \t",
                 "(a b) c d",
                 "a) b (c",
+                "hidden\u{a0}auto",
+                "clip\x0cvisible",
+                "auto\u{85}",
+                "hidden\rauto",
+                "Hidden AUTO",
+                "visible visible visible",
+                "\u{3000}",
+                "unset auto",
+                "))) hidden",
+                "hidden\x0bauto",
                 "é",
             ] {
                 check(vec![attr(name, literal(s))], y);

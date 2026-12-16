@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
@@ -20,12 +20,12 @@
       "node oracle/wasm.mjs $TMPDIR/resources.wasm"
     ],
     "native64": {
-      "approved": 374,
-      "residual": 142
+      "approved": 378,
+      "residual": 204
     },
     "wasm32": {
-      "approved": 374,
-      "residual": 142
+      "approved": 378,
+      "residual": 204
     },
     "wasm_runtime": {
       "calls": 529
@@ -34,8 +34,15 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung2": {
     "commands": [
-      "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
-      "$LASER test $TMPDIR/fault.lsrk --json --pilot-fuel 200000000"
+      "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+      "$LASER test $TMPDIR/fault.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
+      "cargo build --offline --locked -p exact-plan --message-format=json",
+      "rustc --edition=2021 -O $TMPDIR/walk.rs --extern exact_plan=$CARGO_TARGET_DIR/debug/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/cb56bce7fa180a05/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/585dfa08dc8d80a2/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/c37350e984d613f1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/5cec12179ea8d740/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/8e2aaed750d3abea/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/6e96c37313b8fe6e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9b66be6bf7ed4ec3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/ab50ef7a94159f11/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/d0d22575839be67b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/0a0fffd7550b2abe/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libc/c6b52f6c872eee40/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/1025884ed6d0fea6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/ffe252b1f16a96f8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/40216a6be18e72b6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/82235fb5667676a0/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/07b9da1a82d2e566/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/b0984f54cf88ef4a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/50766fe352423f45/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/9d882593ce0fbf49/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/d8d02a6534484ad6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/0b076be9f5c701a9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/db96385ad435e764/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/620b7e86fa30cb0b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/f5fb12853a76b407/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/96de15ccd7448996/out -L $TMPDIR -lstatic=resources -o $TMPDIR/walk",
+      "$TMPDIR/walk",
+      "$TMPDIR/walk skip",
+      "$TMPDIR/walk replace",
+      "$TMPDIR/walk skip-pane",
+      "$TMPDIR/walk replace-pane"
     ],
     "plan_reference": {
       "command": [
@@ -59,14 +66,39 @@
       "regions": 96,
       "script": 96
     },
-    "passed": 405,
+    "passed": 409,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "mutations_refused": 12,
+    "mutations_refused": 17,
     "faults": [
+      [
+        "id: 52)==none",
+        "id: 53)==none",
+        "outlet()"
+      ],
+      [
+        "selected[r]!=i",
+        "selected[r]==i",
+        "shell()"
+      ],
+      [
+        "op>=53",
+        "op>53",
+        "pane()"
+      ],
+      [
+        "ends[i]=used",
+        "ends[i]=0",
+        "inputs()"
+      ],
+      [
+        "wanted: u32=34",
+        "wanted: u32=6",
+        "walk()"
+      ],
       [
         "level==0: level=2",
         "level==0: level=3",
@@ -127,13 +159,31 @@
         "order[prev]<order[i]",
         "view_rows"
       ]
-    ]
+    ],
+    "bytecode": {
+      "accepted": 1000000,
+      "refused": 218148,
+      "pane": 1000000,
+      "depth": 16384,
+      "dangling": 3972,
+      "refused_faults": [
+        "skip",
+        "replace",
+        "skip-pane",
+        "replace-pane"
+      ]
+    }
   },
   "audit": {
     "command": "./check.sh audit",
     "seed": 1,
     "max_per_source": 1,
     "files": {
+      "closure.lsrk": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seeded": 1,
+        "refused": 1
+      },
       "decisions.lsrk": {
         "pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
         "seeded": 1,
@@ -150,7 +200,7 @@
         "refused": 1
       },
       "heading.lsrk": {
-        "pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "seeded": 1,
         "refused": 1
       },
@@ -264,8 +314,126 @@
           "resource::resource_tests::requests_tests::requests_graphql_native_variables_keep_integer_tokens",
           "resource::resource_tests::sources_tests::sources_without_a_session_origin_keep_the_absolute_address_rule"
         ],
-        "tail": "lure_and_release_omits_logger ... ok\ntest resource::resource_tests::sources_tests::enum_publications_match_native_decoding ... ok\ntest resource::resource_tests::sources_tests::seeded_sources_decoders_are_refused ... ok\ntest resource::resource_tests::sources_tests::seeded_sources_internal_turn_is_spent_without_retry ... ok\ntest resource::resource_tests::sources_tests::source_failure_preparation_ships_only_the_selected_rollback ... ok\ntest resource::resource_tests::sources_tests::sources_pointer_matches_engine ... ok\ntest resource::resource_tests::sources_tests::sources_record_refresh_matches_engine ... ok\ntest resource::resource_tests::sources_tests::sources_invalid_reply_matches_engine ... ok\ntest resource::resource_tests::sources_tests::sources_recorded_browser_matches_engine ... ok\ntest resource::resource_tests::sources_tests::sources_without_a_session_origin_keep_the_absolute_address_rule ... ok\ntest resource::resource_tests::sources_tests::sources_table_matches_engine ... ok\ntest resource::resource_tests::sources_tests::sources_without_mutations_match_engine ... ok\ntest resource::resource_tests::status_tests::sources_status_derives_match_queued_failures_and_stalls has been running for over 60 seconds\ntest resource::resource_tests::status_tests::sources_status_derives_match_queued_failures_and_stalls ... ok\n\nfailures:\n\n---- resource::resource_tests::requests_tests::requests_index_inside_a_joined_visit_matches_engine stdout ----\n\nthread 'resource::resource_tests::requests_tests::requests_index_inside_a_joined_visit_matches_engine' (11692526) panicked at web/src/../tests/sources-requests.rs:172:5:\nerror: Cannot find module '$TMPDIR/linked/node_modules/playwright-core' from '$TMPDIR/linked/tools/browser/launch.mjs'\n\nBun v1.3.12 (macOS arm64)\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- resource::resource_tests::requests_tests::requests_index_used_only_by_a_joined_handler_matches_engine stdout ----\n\nthread 'resource::resource_tests::requests_tests::requests_index_used_only_by_a_joined_handler_matches_engine' (11693102) panicked at web/src/../tests/sources-requests.rs:172:5:\nerror: Cannot find module '$TMPDIR/linked/node_modules/playwright-core' from '$TMPDIR/linked/tools/browser/launch.mjs'\n\nBun v1.3.12 (macOS arm64)\n\n\n\nfailures:\n    resource::resource_tests::requests_tests::requests_index_inside_a_joined_visit_matches_engine\n    resource::resource_tests::requests_tests::requests_index_used_only_by_a_joined_handler_matches_engine\n\ntest result: FAILED. 59 passed; 2 failed; 0 ignored; 0 measured; 511 filtered out; finished in 336.16s\n\nerror: test failed, to rerun pass `-p exact-static-web --lib`\nerror: 1 target failed:\n    `-p exact-static-web --lib`\n"
+        "tail": "lure_and_release_omits_logger ... ok\ntest resource::resource_tests::sources_tests::enum_publications_match_native_decoding ... ok\ntest resource::resource_tests::sources_tests::seeded_sources_decoders_are_refused ... ok\ntest resource::resource_tests::sources_tests::seeded_sources_internal_turn_is_spent_without_retry ... ok\ntest resource::resource_tests::sources_tests::source_failure_preparation_ships_only_the_selected_rollback ... ok\ntest resource::resource_tests::sources_tests::sources_pointer_matches_engine ... ok\ntest resource::resource_tests::sources_tests::sources_record_refresh_matches_engine ... ok\ntest resource::resource_tests::sources_tests::sources_invalid_reply_matches_engine ... ok\ntest resource::resource_tests::sources_tests::sources_recorded_browser_matches_engine ... ok\ntest resource::resource_tests::sources_tests::sources_without_a_session_origin_keep_the_absolute_address_rule ... ok\ntest resource::resource_tests::sources_tests::sources_table_matches_engine ... ok\ntest resource::resource_tests::sources_tests::sources_without_mutations_match_engine ... ok\ntest resource::resource_tests::status_tests::sources_status_derives_match_queued_failures_and_stalls has been running for over 60 seconds\ntest resource::resource_tests::status_tests::sources_status_derives_match_queued_failures_and_stalls ... ok\n\nfailures:\n\n---- resource::resource_tests::requests_tests::requests_index_inside_a_joined_visit_matches_engine stdout ----\n\nthread 'resource::resource_tests::requests_tests::requests_index_inside_a_joined_visit_matches_engine' (11692526) panicked at web/src/../tests/sources-requests.rs:172:5:\nerror: Cannot find module '$TMPDIR/linked/node_modules/playwright-core' from '$TMPDIR/linked/tools/browser/launch.mjs'\n\nBun v1.3.12 (macOS arm64)\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- resource::resource_tests::requests_tests::requests_index_used_only_by_a_joined_handler_matches_engine stdout ----\n\nthread 'resource::resource_tests::requests_tests::requests_index_used_only_by_a_joined_handler_matches_engine' (11693102) panicked at web/src/../tests/sources-requests.rs:172:5:\nerror: Cannot find module '$TMPDIR/linked/node_modules/playwright-core' from '$TMPDIR/linked/tools/browser/launch.mjs'\n\nBun v1.3.12 (macOS arm64)\n\n\n\nfailures:\n    resource::resource_tests::requests_tests::requests_index_inside_a_joined_visit_matches_engine\n    resource::resource_tests::requests_tests::requests_index_used_only_by_a_joined_handler_matches_engine\n\ntest result: FAILED. 59 passed; 2 failed; 0 ignored; 0 measured; 511 filtered out; finished in 336.16s\n\nerror: test failed, to rerun pass `-p exact-static-web --lib`\nerror: 1 target failed:\n    `-p exact-static-web --lib`\n",
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+      },
+      "fixtures": {
+        "exit": 101,
+        "counts": [
+          33,
+          4,
+          0
+        ],
+        "command": [
+          "cargo",
+          "test",
+          "--offline",
+          "--locked",
+          "--no-fail-fast",
+          "-p",
+          "exact-static-web",
+          "--test",
+          "bar",
+          "--test",
+          "feed",
+          "--test",
+          "source_state",
+          "--test",
+          "resource_reuse",
+          "--",
+          "--include-ignored"
+        ],
+        "observed": [
+          "a_mounted_scalar_read_tracks_inputs_as_the_engine_does",
+          "an_unmounted_instance_retires_on_the_web_as_on_the_engine",
+          "bar_publication",
+          "constructor_state_matches_independent_runner_instances",
+          "continuation_omits_request_delivery",
+          "dialog_commands_release_only_after_the_runner_accepts",
+          "feed_admits_a_press_inside_a_keyed_row",
+          "feed_admits_live_width_and_refuses_an_unbounded_margin",
+          "feed_builds_a_first_paint_before_its_reply",
+          "feed_closure_and_handwritten_bytes",
+          "feed_hourly_hostless_product",
+          "feed_refuses_projections_beyond_its_compared_slice",
+          "feed_unreached_state_actions_and_sources_cost_no_bytes",
+          "forwarding_the_carried_address_needs_no_extra_template",
+          "initializer_activation_order_retention_and_retirement_match_engine",
+          "item_resources_generated_scalar_keys_all_reach_the_comparison",
+          "item_resources_keep_keys_while_arguments_and_membership_change",
+          "item_resources_match_runner",
+          "item_resources_refresh_duplicates_and_single_key_share_the_row_mechanism",
+          "publish_late_resource",
+          "publish_resource_reuse",
+          "seeded_a_keyed_page_retires_an_unmounted_instance_as_the_engine_does",
+          "seeded_an_account_wrapped_gate_puts_the_stand_in_back_on_remount",
+          "seeded_constructor_initializers_cannot_share_mutable_objects",
+          "seeded_feed_hostless_forced_refresh",
+          "seeded_item_resource_comparison_refuses_identity_and_lifetime_defects",
+          "seeded_pages_without_a_mount_entry_publish_mains_bytes",
+          "seeded_web_unmount_that_keeps_the_old_answer_is_refused"
+        ],
+        "unobserved": [
+          "apps_without_a_mount_entry_emit_no_stand_in_reset",
+          "closing_a_pending_query_retires_its_ticket_before_reopening",
+          "feed_bounded_engine_schedules",
+          "feed_product_generates_valid_plans_for_every_fixture_choice",
+          "feed_two_press_handlers_are_refused_before_publication",
+          "item_resource_helper_bytes_stay_under_their_rows",
+          "seeded_feed_byte_growth_is_refused",
+          "settling_a_detail_then_going_back_reasks_on_return",
+          "settling_a_query_then_closing_its_gate_reasks_on_return"
+        ],
+        "tail": ", 32384, 32512, 32640, 32768, 32896, 33024, 33152, 33280, 33408, 33536, 33664, 33792, 33920, 34048, 34176, 34304, 34432, 34560, 34688, 34816, 34944, 35072, 35200, 35328, 35456, 35584, 35712, 35840, 35968, 36096, 36224, 36352, 36480, 36608, 36736, 36864, 36992, 37120, 37248, 37376, 37504, 37632, 37760, 37888, 38016, 38144, 38272, 38400, 38528, 38656, 38784, 38912, 39040, 39168, 39296, 39424, 39552, 39680, 39808, 39936, 40064, 40192, 40320, 40448, 40576, 40704, 40832, 40960, 41088, 41216, 41344, 41472, 41600, 41728, 41856, 41984, 42034]\n\n\nfailures:\n    feed_bounded_engine_schedules\n    feed_closure_and_handwritten_bytes\n    feed_hourly_hostless_product\n    seeded_feed_hostless_forced_refresh\n\ntest result: FAILED. 8 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9440.61s\n\nerror: test failed, to rerun pass `-p exact-static-web --test feed`\n     Running tests/resource_reuse.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/e78ae096acfef5b3/out/resource_reuse-e78ae096acfef5b3)\n\nrunning 5 tests\ntest closing_a_pending_query_retires_its_ticket_before_reopening ... ok\ntest publish_late_resource ... ok\ntest settling_a_detail_then_going_back_reasks_on_return ... ok\ntest settling_a_query_then_closing_its_gate_reasks_on_return ... ok\ntest publish_resource_reuse ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.44s\n\n     Running tests/support/source_state-test.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/09512963916e376e/out/source_state-09512963916e376e)\n\nrunning 17 tests\ntest a_mounted_scalar_read_tracks_inputs_as_the_engine_does ... ok\ntest apps_without_a_mount_entry_emit_no_stand_in_reset ... ok\ntest an_unmounted_instance_retires_on_the_web_as_on_the_engine ... ok\ntest constructor_state_matches_independent_runner_instances ... ok\ntest dialog_commands_release_only_after_the_runner_accepts ... ok\ntest item_resource_helper_bytes_stay_under_their_rows ... ok\ntest initializer_activation_order_retention_and_retirement_match_engine ... ok\ntest item_resources_keep_keys_while_arguments_and_membership_change ... ok\ntest item_resources_match_runner ... ok\ntest item_resources_generated_scalar_keys_all_reach_the_comparison ... ok\ntest item_resources_refresh_duplicates_and_single_key_share_the_row_mechanism ... ok\ntest seeded_a_keyed_page_retires_an_unmounted_instance_as_the_engine_does ... ok\ntest seeded_constructor_initializers_cannot_share_mutable_objects ... ok\ntest seeded_item_resource_comparison_refuses_identity_and_lifetime_defects ... ok\ntest seeded_an_account_wrapped_gate_puts_the_stand_in_back_on_remount ... ok\ntest seeded_pages_without_a_mount_entry_publish_mains_bytes ... ok\ntest seeded_web_unmount_that_keeps_the_old_answer_is_refused ... ok\n\ntest result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 142.75s\n\nerror: 1 target failed:\n    `-p exact-static-web --test feed`\n",
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       }
+    }
+  },
+  "seam_comparison": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "build": "rustc --test with cached Cargo dependencies from the locked offline build and the generated resource ABI",
+    "suite": "exact-static-web --lib",
+    "seams": {
+      "filter": "--nocapture web_resource_seams",
+      "counts": [
+        1,
+        0,
+        0
+      ],
+      "failed": [],
+      "compared": {
+        "plans": 7,
+        "writes": 12,
+        "slots": 14,
+        "outlets": 3,
+        "shells": 1,
+        "headings": 7
+      }
+    },
+    "focused": {
+      "filter": "--include-ignored resource::resource_tests::",
+      "counts": [
+        59,
+        2,
+        0
+      ],
+      "failed": [
+        "resource::resource_tests::requests_tests::requests_index_inside_a_joined_visit_matches_engine",
+        "resource::resource_tests::requests_tests::requests_index_used_only_by_a_joined_handler_matches_engine"
+      ],
+      "observed": 57,
+      "unobserved": [
+        "resource::resource_tests::item_tests::apps_without_a_mount_entry_emit_no_stand_in_reset",
+        "resource::resource_tests::item_tests::item_resource_helper_bytes_stay_under_their_rows",
+        "resource::resource_tests::requests_tests::requests_graphql_native_variables_keep_integer_tokens",
+        "resource::resource_tests::sources_tests::sources_without_a_session_origin_keep_the_absolute_address_rule"
+      ],
+      "errors": [
+        "error: Cannot find module '$RUST_TREE/node_modules/playwright-core' from '$RUST_TREE/tools/browser/launch.mjs'",
+        "error: Cannot find module '$RUST_TREE/node_modules/playwright-core' from '$RUST_TREE/tools/browser/launch.mjs'"
+      ]
     }
   }
 }

@@ -12,4 +12,8 @@ if [[ "${1:-}" = audit ]]; then
     shift
     exec python3 oracle/audit.py "$@"
 fi
+if [[ -z "${1:-}" || "${1:-}" == providers ]]; then
+    python3 oracle/providers.py
+    if [[ "${1:-}" == providers ]]; then exit 0; fi
+fi
 exec python3 oracle/run.py "$@"

@@ -1,0 +1,112 @@
+// Link after substitution. Rows contain five paint words, a color
+// span, a color tag and the low and high halves of the packed value.
+pub record KsShadowList:
+	kind: u32
+	status: u32
+	count: u32
+	at: u32
+
+pub fn ks_shadow_new(kind: u32) -> KsShadowList:
+	var code: u32=0
+	if kind!=1 and kind!=2: code=19
+	return KsShadowList(kind:,status: code,count: 0,at: 0)
+
+pub fn ks_shadow_find(list: KsShadowList,rows: Slice[u32],index: u32) -> u32:
+	if list.status!=0 or index>=list.count or index>=rows.len/10: return 0xffffffff
+	return 10*index
+
+fn ks_shadow_pair(s: Slice[u8]) -> u64:
+	let body=s.tail(11).take(s.len-12)
+	let sep=svg_top_level_comma(body)
+	let light=as_u32(ks_color_parse(body.take(sep)))
+	let dark=as_u32(ks_color_parse(body.tail(sep+1)))
+	return as_u64(light)|(as_u64(dark)<<32)
+
+fn ks_shadow_color(s: Slice[u8]) -> KsPackedColor:
+	let fixed=ks_color_parse(s)
+	if (fixed>>32)!=0: return KsPackedColor(tag: 0,bits: as_u64(as_u32(fixed)))
+	if ks_link_pair(s): return KsPackedColor(tag: 1,bits: ks_shadow_pair(s))
+	let role=ks_role(s)
+	if role<256: return KsPackedColor(tag: 2,bits: as_u64(role))
+	var lanes: FixedArray[u64,11]=fixed_new()
+	var tmp: FixedArray[u8,1]=fixed_new()
+	if ks_wide_parse(text: s,legacy: false,edit v: lanes.as_mut_slice(),edit dst: tmp.as_mut_slice())!= -1: return KsPackedColor(tag: 4,bits: 0)
+	return KsPackedColor(tag: 7,bits: 0)
+
+@export_abi
+pub fn ks_shadow_link(kind: u32,text: Slice[u8],edit rows: Slice[u32]) -> KsShadowList:
+	facets fuel
+	var list=ks_shadow_new(kind)
+	if list.status!=0: return list
+	var state: FixedArray[u32,14]=fixed_new()
+	var event: u32=0
+	var color=KsPackedColor(tag: 8,bits: 0)
+	for step in 0..<17:
+		let code=ks_fx_paint(kind:,s: text,event:,edit v: state.as_mut_slice())
+		if code==0: return list
+		if code==1:
+			let a=state[11]
+			color=ks_shadow_color(text.tail(a).take(state[12]-a))
+			if color.tag==7: return KsShadowList(kind:,status: 7,count: 0,at: a)
+			event=1
+		else if code==2:
+			if list.count>=rows.len/10: return KsShadowList(kind:,status: 21,count: 0,at: state[0])
+			let p=10*list.count
+			for i in 0..<5: rows[p+i]=state[6+i]
+			rows[p+5]=state[11]
+			rows[p+6]=state[12]-state[11]
+			rows[p+7]=color.tag
+			rows[p+8]=as_u32(color.bits)
+			rows[p+9]=as_u32(color.bits>>32)
+			list.count+=1
+			color=KsPackedColor(tag: 8,bits: 0)
+			event=3
+		else:
+			return KsShadowList(kind:,status: code,count: 0,at: state[0])
+	return KsShadowList(kind:,status: 19,count: 0,at: 0)
+
+fn ks_shadow_hex(color: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if color[0]==0: return as_u32(ks_role_hex(v: color[1],pos: 0,edit dst:))
+	if color[0]!=1: return 0
+	var n=num_bytes(edit dst:,pos: 0,s: b"light-dark(")
+	n=ks_role_hex(v: color[1],pos: n,edit dst:)
+	n=num_bytes(edit dst:,pos: n,s: b", ")
+	n=ks_role_hex(v: color[2],pos: n,edit dst:)
+	return as_u32(num_byte(edit dst:,pos: n,c: 41))
+
+fn ks_shadow_write(kind: u32,more: bool,row: Slice[u32],text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var color: FixedArray[u8,40]=fixed_new()
+	let n=ks_shadow_hex(color: row.tail(7),edit dst: color.as_mut_slice())
+	if n!=0 or row[7]==8:
+		return ks_fx_paint_css(kind:,more:,data: row,color: color.as_slice().take(n),edit dst:)
+	if row[5]>text.len or row[6]>text.len-row[5]: return 0xffffffffffffffff
+	let original=text.tail(row[5]).take(row[6])
+	return ks_fx_paint_css(kind:,more:,data: row,color: original,edit dst:)
+
+@export_abi
+pub fn ks_shadow_css(list: KsShadowList,rows: Slice[u32],text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if list.status!=0 or list.count>rows.len/10: return 0xffffffffffffffff
+	if list.count==0: return num_bytes(edit dst:,pos: 0,s: b"none")
+	var size: u64=0
+	for i in 0..<list.count:
+		var p=dst.len
+		if size<as_u64(dst.len): p=as_u32(size)
+		let n=ks_shadow_write(kind: list.kind,more: i!=0,row: rows.tail(i*10).take(10),text:,edit dst: dst.tail_mut(p))
+		if n==0xffffffffffffffff: return n
+		size+=n
+	return size
+
+pub fn ks_shadow_reason(code: u32,edit dst: Slice[u8]) -> u64:
+	if code==3: return num_bytes(edit dst:,pos: 0,s: b"at most 8 shadows in one box-shadow")
+	if code==4: return num_bytes(edit dst:,pos: 0,s: b"`inset` once per shadow")
+	if code==5: return num_bytes(edit dst:,pos: 0,s: b"the lengths are written together: <offset-x> <offset-y> [<blur> [<spread>]]")
+	if code==6: return num_bytes(edit dst:,pos: 0,s: b"one colour, and lengths in px (unitless zero)")
+	if code==7: return num_bytes(edit dst:,pos: 0,s: b"a word is neither a length in px (unitless zero) nor a colour")
+	if code==8: return num_bytes(edit dst:,pos: 0,s: b"two to four lengths: <offset-x> <offset-y> [<blur> [<spread>]]")
+	if code==9: return num_bytes(edit dst:,pos: 0,s: b"a blur radius is never negative")
+	if code==10: return num_bytes(edit dst:,pos: 0,s: b"write the colour: CSS's default, currentcolor, is not one a shadow row holds")
+	if code==11: return num_bytes(edit dst:,pos: 0,s: b"one shadow: CSS's comma-separated list is not implemented")
+	if code==12: return num_bytes(edit dst:,pos: 0,s: b"a text shadow has no spread: <offset-x> <offset-y> [<blur>]")
+	if code==13: return num_bytes(edit dst:,pos: 0,s: b"two or three lengths: <offset-x> <offset-y> [<blur>]")
+	return 0

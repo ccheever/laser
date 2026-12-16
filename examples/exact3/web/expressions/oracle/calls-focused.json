@@ -2,8 +2,8 @@
   "command": "python3 -B oracle/quick.py focused",
   "observed": {
     "expr::dataset::tests::generated_dataset_expressions_carry_their_helpers": {
-      "web_dataset_color": 30,
-      "web_dataset_walk": 8,
+      "web_dataset_has_colors": 2,
+      "web_dataset_plan": 14,
       "web_expr_conditional": 2,
       "web_expr_disposition": 28,
       "web_expr_finish": 58,
@@ -25,8 +25,9 @@
       "web_expr_schedule": 1
     },
     "expr_tests::every_lowered_row_presents_what_the_runner_presents": {
-      "web_dataset_status": 101,
-      "web_dataset_walk": 2,
+      "web_dataset_guard_runtime": 1,
+      "web_dataset_plan": 13,
+      "web_dataset_turn": 4,
       "web_expr_arity": 182,
       "web_expr_conditional": 19,
       "web_expr_disposition": 1188,
@@ -46,8 +47,9 @@
       "web_number_rows": 1
     },
     "expr_tests::expr_cases_for_the_browser": {
-      "web_dataset_status": 101,
-      "web_dataset_walk": 2,
+      "web_dataset_guard_runtime": 1,
+      "web_dataset_plan": 13,
+      "web_dataset_turn": 4,
       "web_expr_arity": 182,
       "web_expr_conditional": 19,
       "web_expr_disposition": 836,
@@ -67,7 +69,7 @@
     },
     "expr_tests::finite_condition_derives_stay_compact_and_refuse_eager_inlining_seed": {
       "web_checked_concat": 8,
-      "web_dataset_walk": 1,
+      "web_dataset_plan": 1,
       "web_expr_arity": 36754,
       "web_expr_conditional": 1417,
       "web_expr_finish": 1440,
@@ -88,7 +90,7 @@
       "web_expr_schedule": 2
     },
     "expr_tests::interpolated_lengths_check_each_reachable_string_once": {
-      "web_dataset_walk": 5,
+      "web_dataset_plan": 5,
       "web_expr_arity": 31,
       "web_expr_conditional": 1707,
       "web_expr_finish": 39,
@@ -97,7 +99,7 @@
       "web_expr_schedule": 31
     },
     "expr_tests::interpolated_lengths_work_with_derive_cache_enabled": {
-      "web_dataset_walk": 1,
+      "web_dataset_plan": 1,
       "web_expr_arity": 3,
       "web_expr_conditional": 7,
       "web_expr_finish": 5,
@@ -118,7 +120,7 @@
       "web_expr_schedule": 2
     },
     "expr_tests::only_state_access_needs_the_page_slot_numbers": {
-      "web_dataset_walk": 1,
+      "web_dataset_plan": 1,
       "web_expr_disposition": 1,
       "web_expr_finish": 2,
       "web_expr_literal": 1,
@@ -144,8 +146,9 @@
       "web_function_helper": 1
     },
     "expr_tests::seeded_wrong_lowerings_and_an_unused_helper_are_refused": {
-      "web_dataset_status": 101,
-      "web_dataset_walk": 2,
+      "web_dataset_guard_runtime": 1,
+      "web_dataset_plan": 13,
+      "web_dataset_turn": 4,
       "web_expr_arity": 182,
       "web_expr_conditional": 19,
       "web_expr_disposition": 836,
@@ -165,7 +168,7 @@
       "web_number_rows": 1
     },
     "expr_tests::slot_numbers_follow_shared_initializers_and_skip_unread_state": {
-      "web_dataset_walk": 1
+      "web_dataset_plan": 1
     },
     "expr_tests::the_fixture_is_generated_from_the_table": {
       "web_expr_disposition": 100

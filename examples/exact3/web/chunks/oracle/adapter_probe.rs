@@ -2,6 +2,8 @@ use std::collections::BTreeMap;
 
 macro_rules! compare {
     ($candidate:ident) => {{
+        let session = "function s(){let π=1}";
+        let templates = BTreeMap::from([("a".to_string(),"()=>π++".to_string())]);
         let spans = [reference::FunctionSpan {
             nested: true,
             bytes: 4096,
@@ -21,6 +23,10 @@ macro_rules! compare {
             };
         }
         [
+            probe!(web_chunks_resolve, $candidate::session_names(session)==reference::session_names(session)),
+            probe!(web_chunks_resolve, $candidate::close_templates(&templates,session)==reference::close_templates(&templates,session)),
+            probe!(web_chunks_resolve, $candidate::missing_session_helpers("π()", &["π"])==reference::missing_session_helpers("π()", &["π"])),
+            probe!(web_chunks_resolve, $candidate::session_names("function f(){")==reference::session_names("function f(){")),
             probe!(web_check_chunk_ratchets, $candidate::check_chunk_ratchets(4, &spans)
                 == reference::check_chunk_ratchets(4, &spans)),
             probe!(web_digest, $candidate::digest(b"abc") == reference::digest(b"abc")),
@@ -36,12 +42,21 @@ macro_rules! compare {
     }};
 }
 fn main() {
+    let max = u32::MAX as usize;
+    assert_eq!(adapted::next_capacity(max/2), Some(max-1));
+    assert_eq!(adapted::next_capacity(max/2+1), Some(max));
+    assert_eq!(adapted::next_capacity(max-1), Some(max));
+    assert_eq!(adapted::next_capacity(max), None);
     let compared = compare!(adapted);
     let bypass = compare!(skipped);
     let rust = compare!(forwarded);
     chunks::inject_fault(true);
     let corrupted = compare!(adapted);
+    let discarded = compare!(discarded);
     chunks::inject_fault(false);
+    // Discarding K's answer conceals every injected fault. The check
+    // requires an observable difference on each such call.
+    assert!(discarded.iter().all(|v| *v == (true, true)), "{discarded:?}");
     assert!(compared.iter().all(|v| *v == (true, true)), "{compared:?}");
     assert!(bypass.iter().all(|v| *v == (false, false)), "{bypass:?}");
     assert!(rust.iter().all(|v| *v == (true, false)), "{rust:?}");
@@ -77,5 +92,5 @@ fn main() {
         assert!(chunks::took("web_check_chunk_ratchets"), "skipped K on case {i}");
         done += 1;
     }
-    println!("{} {} {} {done}", bypass.len(), rust.len(), corrupted.len());
+    println!("{} {} {} {} {done}", bypass.len(), rust.len(), corrupted.len(), discarded.len());
 }

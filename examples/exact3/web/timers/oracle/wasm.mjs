@@ -70,12 +70,12 @@ for (const line of readFileSync('oracle/vectors.tsv','utf8').trimEnd().split('\n
         turn:['turn_work_emit',[v,t],true],
         interval:['clock_interval',[t],true],
         retire:['clock_retire',[v]],
-        handoff:['clock_handoff',[w]],
+        handoff:[v?'clock_handoff_wide':'clock_handoff',[w]],
         cold:['clock_cold_origin',[w.slice(0,v),w.slice(v)]],
         sample:['wall_time_sample',[v,w,t]],
         events:['wall_time_events',[v,w,t]],
         admit:['wall_time_admit',[w,t],true],
-        row:['wall_time_emit',[w,t],true]
+        row:v?['wall_time_emit_wide',[v,w,t],true]:['wall_time_emit',[w,t],true]
     }
     if(entry==='requirement') table[entry]=['clock_reason',[call('clock_requirement',[v,w],0,false,true)]]
     const [name,args,status]=table[entry]
@@ -84,9 +84,19 @@ for (const line of readFileSync('oracle/vectors.tsv','utf8').trimEnd().split('\n
     assert.equal(s,Number(code))
     assert.deepEqual(actual,want,entry)
     if(want.length) assert.equal(call(name,args,want.length-1,status)[0],-1,entry)
+    if(entry==='row' && v===0xffffffff && w[6]===7) {
+        // usize::MAX - 6 fits exactly with all seven field positions.
+        // One step further is an invalid descriptor on a 64-bit host.
+        const offset=7+w[6]*2
+        assert.equal(w[offset],0xfffffff9)
+        const past=w.slice()
+        past[offset]++
+        assert.equal(call(name,[v,past,t],want.length+64,true)[0],-3)
+    }
     checks++
 }
 assert.ok(calls)
+if(process.argv[4]==='limits') assert.equal(call('timers_clock_limits',[],0,false,true),0,'clock failure paths')
 
 // The Rust types rule out these calls. Verify negative lengths and preserve
 // caller canaries on either side of the published payload.
@@ -104,6 +114,13 @@ function reject(name,args,n=-3,withStatus=true) {
 for(const key of [3,4,255,256,0xffffffff]) reject('turn_work_emit',[key,empty])
 for(const key of [0,1,2]) reject('turn_work_emit',[key,invalid],-2)
 reject('clock_interval',[invalid],-2)
+reject('clock_handoff_wide',[words(1)],-3,false)
+if(k.laser_web_clock_handoff_wide) {
+    const [n,,emptyList]=call('clock_handoff_wide',[words()],256)
+    assert.ok(n>0)
+    assert.deepEqual(emptyList,call('clock_handoff',[words()],256)[2])
+    misuse++
+}
 reject('clock_reason',[5],-3,false)
 reject('clock_retire',[2],-3,false)
 reject('clock_cold_origin',[words(2),words()],-3,false)
@@ -132,6 +149,15 @@ if(k.laser_web_clock_requirement){
         assert.equal(call('clock_requirement',[flag,w],0,false,true),5)
         misuse++
     }
+}
+if(k.laser_web_wall_time_emit) {
+    // A baked-value span can be empty at the end of the final field.
+    // Its end cannot move back into the last name.
+    const row=end=>words(0,6,0,0,0,0,1,0,4,0,0,0,end,0,8)
+    const names=Buffer.from('seedseed')
+    assert.ok(call('wall_time_emit',[row(4),names],1024,true)[0]>0)
+    misuse++
+    reject('wall_time_emit',[row(3),names])
 }
 for(const key of ['admit','emit']) {
     const name='wall_time_'+key

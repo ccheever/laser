@@ -1,0 +1,89 @@
+// Words were a BTreeSet. Heap-sort unique byte ranges without a second
+// copy of the text or an unbounded insertion walk for reverse inputs.
+fn cl_design_less(pool: Slice[u8], pairs: Slice[u32], i: u32, j: u32) -> bool:
+  let a=pool.tail(pairs[2*i]).take(pairs[2*i+1])
+  let b=pool.tail(pairs[2*j]).take(pairs[2*j+1])
+  return base_compare(a:,b:)<0
+
+fn cl_design_sift(pool: Slice[u8], edit pairs: Slice[u32], root, n: u32, less: fn(pool: Slice[u8], pairs: Slice[u32], i: u32, j: u32) -> bool) -> unit:
+  facets fuel
+  var i=root
+  while i<n/2:
+    var child=2*i+1
+    if child+1<n and less(pool:,pairs:,i: child,j: child+1): child+=1
+    if not less(pool:,pairs:,i:,j: child): break
+    pairs.swap(2*i,2*child)
+    pairs.swap(2*i+1,2*child+1)
+    i=child
+
+fn cl_design_sort(pool: Slice[u8], edit pairs: Slice[u32], n: u32) -> unit:
+  requires n<=pairs.len
+  for k in 0..<n/2:
+    cl_design_sift(pool:,edit pairs:,root: n/2-1-k,n:,less: cl_design_less)
+  for k in 1..<n:
+    let last=n-k
+    pairs.swap(0,2*last)
+    pairs.swap(1,2*last+1)
+    cl_design_sift(pool:,edit pairs:,root: 0,n: last,less: cl_design_less)
+
+// Names precede literals. Words are sorted unique ranges in pool.
+// The candidate array holds (start, length, literal ordinal) and the
+// chosen array names those to publish, in original expression order.
+// High word is the word count. Low word is the chosen count.
+@export_abi
+pub fn cl_theme_scan_read(pool: Slice[u8], ends: Slice[u32], strict: Slice[u8], edit table, edit hits, edit ranges, edit words, edit rows, edit ids: Slice[u32], edit priority: Slice[u8], edit slots, edit chosen: Slice[u32]) -> u64:
+  if strict.len>ends.len: return 0xffffffffffffffff
+  let names=cl_design_names(count: ends.len-strict.len,pool:,ends:,edit table:)
+  if names==CL_NONE: return 0xffffffffffffffff
+  var start: u32=0
+  var nw: u32=0
+  var count: u32=0
+  if names!=0: start=ends[names-1]
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  for i in names..<ends.len:
+    let end=ends[i]
+    if end<start or end>pool.len: return 0xffffffffffffffff
+    let text=pool.tail(start).take(end-start)
+    let line=i-names
+    let visit=cl_occ_add(edit rows: visits,generation: 0,node: line,parent: CL_NONE,scope: names)
+    if visit==CL_NONE: return 0xffffffffffffffff
+    if strict[line]>1: return 0xffffffffffffffff
+    let n=cl_theme_scan_words(text:,edit ranges: hits)
+    if n==CL_NONE: return 0xffffffffffffffff
+    var h: u32=0
+    for j in 0..<n:
+      let offset=hits[2*j]
+      let r=ClRange(start: start+offset,length: hits[2*j+1])
+      let key=cl_design_item(pool:,r:,tag: 4,next: nw,edit table:)
+      if key==CL_NONE: return 0xffffffffffffffff
+      if key==nw:
+        if nw>=words.len/2: return 0xffffffffffffffff
+        words[2*nw]=r.start
+        words[2*nw+1]=r.length
+        nw+=1
+      let tag=cl_design_tag(pool:,r:,mode: 1)
+      let p=cl_design_bucket(pool:,r:,tag:,table:)
+      if p!=CL_NONE and table[p]!=0:
+        hits[h]=offset
+        h+=1
+    let m=cl_theme_scan_expressions(text:,hits: hits.take(h),edit ranges:)
+    if m==CL_NONE: return 0xffffffffffffffff
+    if m==CL_NONE-1: return 0xfffffffffffffffe
+    for j in 0..<m:
+      if count>=rows.len/3 or count>=ids.len or count>=priority.len: return 0xffffffffffffffff
+      let r=ClRange(start: start+ranges[2*j],length: ranges[2*j+1])
+      let key=cl_design_item(pool:,r:,tag: 5,next: count,edit table:)
+      if key==CL_NONE: return 0xffffffffffffffff
+      let item=ClSynthetic(expr: key,span: visits.at(visit).node,strict: strict[line])
+      ids[count]=item.expr
+      priority[count]=item.strict
+      rows[3*count]=r.start
+      rows[3*count+1]=r.length
+      rows[3*count+2]=item.span
+      count+=1
+    start=end
+  if start!=pool.len: return 0xffffffffffffffff
+  let kept=cl_theme_scan_bind(ids: ids.take(count), strict: priority.take(count), edit slots:, edit chosen:)
+  if kept==CL_NONE: return 0xffffffffffffffff
+  cl_design_sort(pool:, edit pairs: words,n: nw)
+  return (as_u64(nw)<<32)|as_u64(kept)

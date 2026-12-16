@@ -1,7 +1,7 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "b940e064d175de71b6e7714c3d6ffaba45a7a3231e52fc5ec533ce000ae0c478",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5e415e8e96258aab0154d945b7419d4346b0521c87d914570234ed6bfcda5eb8",
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": {
@@ -13,8 +13,8 @@
       "laser build $TMPDIR/imports/ranges.lsrk --release --lean --static-lib $TMPDIR/imports/libranges.a --json"
     ],
     "rung2": [
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
+      "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
+      "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
       "laser build $TMPDIR/wtests.lsrk --release --lean --target=wasm32 -o $TMPDIR/wtests.wasm --json",
       "node oracle/wasm.js $TMPDIR/wtests.wasm",
       "rustc -O --edition=2021 --test oracle/owner.rs -Lnative=$TMPDIR -lstatic=measurements -o $TMPDIR/owner-test",
@@ -24,40 +24,7 @@
       "cargo test --offline --locked --release --no-fail-fast -p exact-layout-corpus --bin exact-layout-corpus lc_oracle -- --test-threads=1",
       "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
       "rustc $TMPDIR/grammar_corpus-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -Clto=thin -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/c8aa81f479170f78/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/25f556624600c58a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/45382c5b98f846be/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/1cef7c1f7e6666b2/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/bac7ab6c92df9dd5/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/9a99540e8d8e539c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/59606c2ebeff88dd/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/08b84c04f591a935/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/f6af0135efff890d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/94e0aec70c084218/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/c3a33306acd817ad/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/cf4d6e522f8d2bdf/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/d2744c4cbc97cc23/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/f88cd0edd519236f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/a5321194642b1867/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/0b6cb1dfe05592ac/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/2f3599479e33ea55/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/fe353c8d31272459/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/libc/9d4ae7f53e226637/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/fcd4112265cd1d11/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/a6824e85c8184c26/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/223592f098bbfc4c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/0c2a2f5423b2e445/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/fb45370b37f5e131/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/4902ca3d525390fc/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/0efd358014760404/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/9a99540e8d8e539c/out/libexact_layout-9a99540e8d8e539c.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/59606c2ebeff88dd/out/libexact_layout_block-59606c2ebeff88dd.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/08b84c04f591a935/out/libexact_layout_columns-08b84c04f591a935.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/f6af0135efff890d/out/libexact_layout_flex-f6af0135efff890d.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/94e0aec70c084218/out/libexact_layout_grid-94e0aec70c084218.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/cf4d6e522f8d2bdf/out/libexact_text-cf4d6e522f8d2bdf.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/d2744c4cbc97cc23/out/libexact_text_balance-d2744c4cbc97cc23.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/223592f098bbfc4c/out/libserde_json-223592f098bbfc4c.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/0c2a2f5423b2e445/out/libsha2-0c2a2f5423b2e445.rlib -Lnative=$TMPDIR -lstatic=corpus -o $TMPDIR/grammar_corpus",
-      "$TMPDIR/grammar_corpus",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser test $TMPDIR/replay.lsrk --json",
-      "laser build $TMPDIR/mutated/measurements.lsrk --release --lean --owner LcMeasurements --static-lib $TMPDIR/mutated/libmeasurements.a --emit-abi $TMPDIR/mutated --json",
-      "rustc -O --edition=2021 --test oracle/owner.rs -Lnative=$TMPDIR/mutated -lstatic=measurements -o $TMPDIR/mutated/owner-test",
-      "$TMPDIR/mutated/owner-test"
+      "$TMPDIR/grammar_corpus"
     ],
     "rung3": [
       "laser build $TMPDIR/inline.lsrk --release --lean --static-lib $TMPDIR/native/libinline.a --emit-abi $TMPDIR/native --json",
@@ -77,9 +44,9 @@
   },
   "rung1": {
     "native": {
-      "approved": 7227,
-      "total": 9425,
-      "residual": 2198
+      "approved": 7507,
+      "total": 9863,
+      "residual": 2356
     },
     "owner": {
       "approved": 9,
@@ -87,9 +54,9 @@
       "residual": 12
     },
     "wasm32": {
-      "approved": 7227,
-      "total": 9425,
-      "residual": 2198
+      "approved": 7507,
+      "total": 9863,
+      "residual": 2356
     },
     "imports": {
       "geometry": {
@@ -98,9 +65,9 @@
         "residual": 225
       },
       "ranges": {
-        "approved": 128,
+        "approved": 129,
         "total": 195,
-        "residual": 67
+        "residual": 66
       }
     }
   },
@@ -330,9 +297,9 @@
     "inline": {
       "producers": 15,
       "lean": {
-        "approved": 1241,
-        "total": 1730,
-        "residual": 489
+        "approved": 1252,
+        "total": 1742,
+        "residual": 490
       }
     },
     "parity": {
@@ -408,7 +375,7 @@
     "passed": false,
     "debug_measurement": {
       "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-      "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
       "commands": [
         "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus scrollbar_measurement_observes_each_scroller_once_per_round -- --nocapture --test-threads=1",
@@ -509,6 +476,93 @@
         "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus controls::justify_spaces::justified_break_spaces_match_the_browser -- --exact --test-threads=1",
         "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus controls::justify_spaces::seeded_rounding_the_line_once_is_refused -- --exact --test-threads=1",
         "cargo test --offline --locked -p exact-layout-corpus --bin exact-layout-corpus controls::paragraph_runs::intrinsic_widths_include_the_first_line_indent -- --exact --test-threads=1"
+      ]
+    },
+    "inline_replies": {
+      "entries": 19,
+      "refused": [
+        "controls::inline::lc_accept_reply_pieces",
+        "controls::justify_spaces::lc_accept_reply_controls",
+        "controls::leading::lc_accept_reply_controls",
+        "controls::leading::lc_accept_reply_mixed",
+        "controls::bidi_wrap::lc_accept_reply_controls",
+        "controls::bidi_pieces::lc_accept_reply_controls",
+        "controls::trailing_space::lc_accept_reply_controls",
+        "controls::vertical_align::lc_accept_reply_controls",
+        "controls::wrapping::lc_accept_reply_pre_wrap",
+        "controls::wrapping::lc_accept_reply_justify",
+        "controls::wrapping::lc_accept_reply_long_words",
+        "controls::wrapping::lc_accept_reply_last_space",
+        "controls::repairs::lc_accept_reply_controls",
+        "controls::paragraph_edges::lc_accept_reply_cases",
+        "controls::paragraph_edges::lc_accept_reply_placed",
+        "controls::inline::lc_accept_reply_span",
+        "controls::inline::lc_accept_reply_harness",
+        "controls::inline::lc_accept_reply_control_digest",
+        "controls::paragraph_edges::lc_accept_reply_digest"
+      ],
+      "tags": {
+        "controls::inline::lc_accept_reply_pieces": "0",
+        "controls::justify_spaces::lc_accept_reply_controls": "1",
+        "controls::leading::lc_accept_reply_controls": "2",
+        "controls::leading::lc_accept_reply_mixed": "3",
+        "controls::bidi_wrap::lc_accept_reply_controls": "4",
+        "controls::bidi_pieces::lc_accept_reply_controls": "5",
+        "controls::trailing_space::lc_accept_reply_controls": "6",
+        "controls::vertical_align::lc_accept_reply_controls": "7",
+        "controls::wrapping::lc_accept_reply_pre_wrap": "8",
+        "controls::wrapping::lc_accept_reply_justify": "9",
+        "controls::wrapping::lc_accept_reply_long_words": "10",
+        "controls::wrapping::lc_accept_reply_last_space": "11",
+        "controls::repairs::lc_accept_reply_controls": "12",
+        "controls::paragraph_edges::lc_accept_reply_cases": "13",
+        "controls::paragraph_edges::lc_accept_reply_placed": "14",
+        "controls::inline::lc_accept_reply_span": "span",
+        "controls::inline::lc_accept_reply_harness": "harness",
+        "controls::inline::lc_accept_reply_control_digest": "digest",
+        "controls::paragraph_edges::lc_accept_reply_digest": "digest"
+      },
+      "bypass": "LC_RETURN_STOCK=1",
+      "commands": [
+        "cargo test --offline --locked --no-run --message-format=json -p exact-layout-corpus --bin exact-layout-corpus",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::inline::lc_accept_reply_pieces --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::inline::lc_accept_reply_pieces --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::justify_spaces::lc_accept_reply_controls --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::justify_spaces::lc_accept_reply_controls --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::leading::lc_accept_reply_controls --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::leading::lc_accept_reply_controls --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::leading::lc_accept_reply_mixed --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::leading::lc_accept_reply_mixed --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::bidi_wrap::lc_accept_reply_controls --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::bidi_wrap::lc_accept_reply_controls --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::bidi_pieces::lc_accept_reply_controls --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::bidi_pieces::lc_accept_reply_controls --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::trailing_space::lc_accept_reply_controls --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::trailing_space::lc_accept_reply_controls --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::vertical_align::lc_accept_reply_controls --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::vertical_align::lc_accept_reply_controls --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::wrapping::lc_accept_reply_pre_wrap --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::wrapping::lc_accept_reply_pre_wrap --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::wrapping::lc_accept_reply_justify --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::wrapping::lc_accept_reply_justify --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::wrapping::lc_accept_reply_long_words --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::wrapping::lc_accept_reply_long_words --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::wrapping::lc_accept_reply_last_space --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::wrapping::lc_accept_reply_last_space --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::repairs::lc_accept_reply_controls --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::repairs::lc_accept_reply_controls --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::paragraph_edges::lc_accept_reply_cases --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::paragraph_edges::lc_accept_reply_cases --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::paragraph_edges::lc_accept_reply_placed --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::paragraph_edges::lc_accept_reply_placed --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::inline::lc_accept_reply_span --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::inline::lc_accept_reply_span --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::inline::lc_accept_reply_harness --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::inline::lc_accept_reply_harness --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::inline::lc_accept_reply_control_digest --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::inline::lc_accept_reply_control_digest --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::paragraph_edges::lc_accept_reply_digest --test-threads=1",
+        "$TMPDIR/adapter-target/debug/build/exact-layout-corpus/ebf90fb81a9a240f/out/exact_layout_corpus-ebf90fb81a9a240f --exact controls::paragraph_edges::lc_accept_reply_digest --test-threads=1"
       ]
     }
   }

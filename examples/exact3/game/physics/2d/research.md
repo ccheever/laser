@@ -775,3 +775,95 @@ are seconds for the three runs, measured on the shared host.
 | 140338 | 11.297 | 16.105 |
 | 152324 | 7.835 | 11.357 |
 | 177602 | 15.162 | 18.775 |
+
+## Third review on 3214567e
+
+The [audit response](AUDIT-RESPONSE.md) lists the wrong bit, the
+rolling boundary, the dependency refresh and the direct-call bypass.
+The current [evidence](evidence.json) replaces the Update 6 counts.
+I used the Update 7 tools on Linux x86-64 and the unmodified Exact3
+fa6a2bcc reference. The game snapshot is 03cc742837, with all four
+base files matching publication 007.
+
+I ran the check in stages. The reference and latest builds used
+separate target directories. Contacts, schedule-tests and body-tests
+used the stock artifacts reported by Cargo. Trace ran in a clean
+copy with a separate scratch workspace. I reran differential after
+adding the operation 6 boundary, sampled the three edited K files and
+kept the earlier 108 trials with their original pins. Bench and
+report used these outputs. The two generated test suites require
+successful processes and complete test entries under Update 7.
+
+### What changed
+
+The target flag is an input to the K library. Its signed-zero minimum
+works with both native Rust conventions on one host. The x86-64
+fixture for approach -0 and vn +0 returns +0. Its arm64 counterpart
+returns -0. Both are observed as bits, including when the two body
+indices alias. The additional cases with gap and depth both -0 in the
+soft solve still agree. The scalar row stays partial at rung 1 pending
+native macOS arm64 validation. There are 14 other partial source
+files at rung 2, 31 replayed tests at rung 1 and 36 entries at rung 0.
+
+Earlier traces counted a successful call inside K as evidence of
+reachability. That remains useful for private work reached through
+another export, but cannot prove that a Rust caller used its own
+binding. Without the capture_point_2d replacement the packed test
+still calls K capture through the row. The new direct check fails at
+that exact case. In the restored run the per-case operation log was
+byte-identical to the previous publication.
+
+### Measurements
+
+The final differential passed 2,586 native Rust vectors and 15
+alternate zero ties on the three builds and wasm, 64,718 generated
+inputs, 30 separate ABI cases, 80 bypass controls and 174 fault
+seeds. The two Lean targets each approved 1,028 sites and retained
+458 checks. Both approval counts held. The previous compiler had
+455 residual checks. For log2f the platform differed from the libm
+reference on five of 262 inputs, by at most one ulp.
+
+All 16 groups matched on cases, outcomes and assertions. The report
+still exits 1. Default planar had 305 passes, 119 ignored cases and
+the reserved flag failure. Wharf passed 20 cases. Both intermediate
+contact comparisons had 45 passes and the clamp control failure.
+Body admission had 50 passes, one ignored and the reserved flag
+failure. Bare ignored units had 91 passes and seven failures,
+including six missing sweep selections. With the configured ranges,
+all 66 sweep invocations passed and 40 captured files agreed. Both
+builds passed nine release and three profiling tests. Two ignored
+drawn controls failed in both.
+
+For nine paired samples of 200,000 square validations the medians
+were 5.985 ms Rust, 6.922 ms K and 5.818 ms Rust repeat. The combined
+process reached 12,216 KiB. The bare ignored unit run took 406.19 s
+for Rust and 571.66 s for the adapter. The shared machine and the
+cost of moving solver state through the adapter limit what these
+times say about a future K engine.
+
+Wide adjudication agreed with the recorded causes over 200,000
+in-domain and 20,000 outside-domain scenes per build. The full
+report diff contains the slow counts and examples and the resulting
+total. Stock recorded eight slow scenes among 794 findings. The
+adapter recorded ten among 796. Neither reported outside-domain
+findings.
+
+The two reports printed ten distinct slow seeds between them. I
+replayed each in both release binaries with DRAWN_SEED and
+`--ignored --exact drawn::one --show-output --test-threads=1`.
+All 20 passed. The paired outputs agreed byte for byte after removing
+the three-run, judge and libtest elapsed values. The adapter took
+longer in each pair. Times below are seconds for the three runs.
+
+| Seed | Rust | Adapter |
+|---:|---:|---:|
+| 12048 | 12.561 | 20.912 |
+| 17538 | 4.993 | 7.131 |
+| 28465 | 7.169 | 7.642 |
+| 109678 | 12.079 | 16.143 |
+| 111831 | 5.175 | 5.778 |
+| 123234 | 3.965 | 4.283 |
+| 123643 | 9.712 | 12.739 |
+| 140338 | 10.328 | 13.492 |
+| 152324 | 7.335 | 11.134 |
+| 177602 | 11.202 | 18.799 |

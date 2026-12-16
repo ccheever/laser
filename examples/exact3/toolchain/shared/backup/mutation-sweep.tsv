@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/backup/xtc_backup.lsrk	16	1	and	or	refused	1	requires row.pending>=1 and row.pending<=8
+shared/backup/xtc_backup.lsrk	25	1	and	or	refused	1	requires row.pending>=1 and row.pending<=8
+shared/backup/xtc_backup.lsrk	27	1	row.pending!=op or op>6	false	refused	1	if row.pending!=op or op>6: return 255
+shared/backup/xtc_backup.lsrk	28	1	not ok	true	refused	1	if not ok:
+shared/backup/xtc_backup.lsrk	33	1	op==2 and row.trust==0	true	refused	1	if op==2 and row.trust==0: row.pending=5
+shared/backup/xtc_backup.lsrk	33	1	==	!=	refused	1	if op==2 and row.trust==0: row.pending=5

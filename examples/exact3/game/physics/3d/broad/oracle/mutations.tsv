@@ -16,7 +16,7 @@ contain@tree	if old!=0xffffffff and p3_tree_contains	if false and p3_tree_contai
 suspend@query	r.count<ids.len	r.count<=ids.len
 prune@query	r.prior==parent and p3_mesh_overlaps	r.prior==parent and not p3_mesh_overlaps
 resume@query	r.prior==left and s[at+9]!=0	false
-admission@query	other>id or not p3_tree_gone	other<id or not p3_tree_gone
+admission@query	other<id and p3_tree_gone	other>id and p3_tree_gone
 retain@query	if not p3_tree_gone(s: moves, n:, id: a) and	if true and
 unique@query	if count==0 or value!=s[(count-1)]:	if true:
 partial@query	t.partial=t.partial+1	t.partial=t.partial+2
@@ -25,7 +25,7 @@ bound@query	if seed: return limit	if false: return limit
 stack@list	stack.len<512	stack.len<=512
 split@list	if s[left+9]>=s[right+9]:	if s[left+9]>s[right+9]:
 order@list	depth: x, a:, b:)	depth: x, a: b, b: a)
-replay@list	output[2*r.count]=pairs[2*r.skip]	output[2*r.count]=pairs[2*r.skip+1]
+replay@list	first: pairs[2*r.skip]	first: pairs[2*r.skip+1]
 cache@list	if r.t.pairs<=r.bound:	if r.t.pairs<r.bound:
 publish@list	r.t.listed=r.t.pairs<=r.bound	r.t.listed=r.t.pairs<r.bound
 both_masks@predict	(a.on&b.touches)!=0 and (b.on&a.touches)!=0	(a.on&b.touches)!=0 or (b.on&a.touches)!=0
@@ -51,3 +51,108 @@ command@predict	if wake_holds: return false	if false: return false
 held@predict	if p3_dynamic(b) and p3_awake(b):	if false:
 targets@predict	return p3_tree_gone(s: targets	return not p3_tree_gone(s: targets
 cold@predict	if p3_awake(b): return stored	if false: return stored
+proxy_masks@proxy	on: row.on	on: row.touches
+proxy_layers@proxy	touches: row.touches	touches: row.on
+proxy_relation@proxy	root_b: b.root	root_b: a.root
+proxy_area@proxy	right: p3_proxy_box(b)	right: p3_proxy_box(a)
+proxy_material	if not p3_proxy_finite(friction): return 1	if false: return 1
+proxy_restitution	restitution<=1.0	restitution<1.0
+proxy_no_collider	if not present and arm!=0.0: return 3	if false: return 3
+proxy_negative	if arm<0.0: return 4	if arm<=0.0: return 4
+slot_length@slots	count>loan.len	count>=loan.len
+slot_output@slots	count>ids.len	count>=ids.len
+slot_hole@slots	if row.occupied==0:	if false:
+slot_tag@slots	row.occupied!=1	row.occupied==1
+slot_index@slots	key&0xffffffff)!=i	key&0xffffffff)==i
+slot_trim@slots	edit slots:, limit:)	edit slots:, limit: 0)
+slot_origin@slots	ids[n]=next	ids[n]=n
+slot_start@slots	start=next+1	start=next
+slot_count@slots	count: n, extent:	count: 0, extent:
+node_height@nodes	if row.height==0:	if row.height!=0:
+node_parent@nodes	var next=row.parent	var next=0xffffffff
+node_left@nodes	else: next=row.left	else: next=row.right
+node_right@nodes	row.height!=0: next=row.right	row.height!=0: next=row.left
+node_leaf@nodes	other: row.first	other: 0
+node_charge@nodes	r.visits=r.visits+1	r.visits=r.visits+2
+node_failure@nodes	refused.count=0xffffffff	refused.count=0
+node_end@nodes	if r.at!=0xffffffff: r.count=0xffffffff	if false: r.count=0xffffffff
+hit_cursor@nodes	slot: r.count	slot: 0
+hit_count@nodes	r.count=p3_hit_id	let dropped=p3_hit_id
+hit_self@../shared/tree_hits	other==id or	false or
+hit_order@../shared/tree_hits	other<id and moved	other>id and moved
+hit_low@../shared/tree_hits	dst[2*slot]=id	dst[2*slot]=other
+hit_high@../shared/tree_hits	dst[2*slot+1]=other	dst[2*slot+1]=id
+hit_bound@../shared/tree_hits	if kept>bound:	if kept>=bound:
+hit_advance@../shared/tree_hits:1	return slot+1	return slot
+incidence_current@incidence	if not live: return current	if false: return current
+incidence_lower@incidence	if b>top:	if b<top:
+incidence_shrink@incidence	if top<current:	if top>current:
+incidence_extent@incidence	return top+1	return top
+incidence_max@incidence	if top==0xffffffff:	if false:
+incidence_size@incidence	words.len<6 or count>	words.len<6 or count>=
+incidence_side@incidence	words[0]!=owner and	words[0]!=owner or
+incidence_other@incidence	words[at]!=owner and	words[at]!=owner or
+incidence_order@incidence	if i>0 and	if false and
+incidence_action@incidence	row: change, live:	row: change, live: not live
+incidence_room@incidence	rows.len>dst.len/6	rows.len>=dst.len/6
+incidence_part@incidence	low: words[start+4]	low: words[start+5]
+incidence_gen@incidence	dst[j+3]=as_u32(row.b	dst[j+3]=as_u32(row.a
+slot_failed_count@slots	status: 1, count: 0	status: 1, count: 1
+slot_failed_extent@slots	count: 0, extent: 0	count: 0, extent: 1
+slot_presence@slots	row.proxy.present>1	row.proxy.present>=1
+slot_present@slots	row.proxy.present>1	row.proxy.present>0
+node_two@nodes	3*nodes.len	2*nodes.len
+node_four@nodes	3*nodes.len	4*nodes.len
+node_stop@nodes	r.at==0xffffffff	r.at==0xfffffffe
+node_exhaust@nodes	if r.at!=0xffffffff:	if true:
+node_finish@nodes	if r.at!=0xffffffff:	if r.at!=0xfffffffe:
+pair_first@list	pairs[2*slot]=row.first	pairs[2*slot]=row.second
+pair_second@list	pairs[2*slot+1]=row.second	pairs[2*slot+1]=row.first
+pair_slot@list	let slot=base+k	let slot=k
+pair_replay_short@list:0	if r.t.pairs>pairs.len/2:	if false:
+pair_skip@list	r.skip=r.skip+1	r.skip=r.skip+2
+pair_output	dst[2*kept]=first	dst[2*kept]=second
+pair_other	dst[2*kept+1]=second	dst[2*kept+1]=first
+pair_cursor	return kept+1	return kept
+pair_retain	if rows.len>bound: return true	if rows.len==0: return true
+family_action@family	action>2	action>=2
+family_root@family	root==0xffffffff	root==0xfffffffe
+family_cycle@family	if id==root:	if false:
+family_self@family	if child==root:	if false:
+family_remove@family	if action==2:	if false:
+family_append@family	if action==1:	if false:
+family_header@family	dst[0]=root	dst[0]=child
+family_first@family	count=1	count=0
+family_order@family	start=at+1	start=at
+family_edge@family	dst[count]=links.at(at).child	dst[count]=root
+family_end@family	links.len>=dst.len	links.len>dst.len
+family_fit@family	links.len>dst.len	links.len>=dst.len
+mover_empty@family	if kept.len>dst.len:	if kept.len>=dst.len:
+mover_drop@family	id:)!=removed.len	id:)==removed.len
+mover_value@family	dst[j]=kept.at(j)	dst[j]=movers[j]
+slot_root_limit@slots	limit: 0xffffffff	limit: 0xfffffffe
+owner_initial@path	action: 0	action: 1
+owner_done@path	if r.action!=0:	if false:
+owner_rigid@path	if rigid:	if false:
+owner_noparent@path	if not parent:	if parent:
+owner_present@path	if present:	if true:
+owner_error@path	r.status=checked.status	r.status=1
+owner_shape@path	if checked.status!=0:	if false:
+owner_compose@path	a: checked.pose, b: step.local	a: step.local, b: checked.pose
+owner_skip@path	r.local=gm_compose(a: checked.pose, b: step.local)	r.local=step.local
+expand_child@expand	return collider and not rigid	return false
+expand_first@expand	if r.refused==0xffffffff:	if true:
+expand_prior@expand	ids[n]=row.previous	ids[n]=row.id
+expand_current@expand	ids[n]=row.current	ids[n]=row.id
+expand_refused@expand	if row.failed==0 and row.current!=0xffffffff:	if row.current!=0xffffffff:
+expand_length@expand	if need>as_u64(ids.len):	if need>=as_u64(ids.len):
+expand_return@expand	if depth==0: return rigid	if depth==0: return not rigid
+expand_branch@expand	return not rigid	return true
+expand_saved@expand	ids[r.count]=saved[i]	ids[r.count]=0xffffffff
+expand_live@expand	walk[r.depth]=live[j]	walk[r.depth]=0xffffffff
+expand_descendant@expand	ids[r.count]=walk[r.depth]	ids[r.count]=0xffffffff
+expand_front@expand	r.cursor=r.cursor+1	r.cursor=r.cursor+2
+expand_short@expand	saved.len>ids.len-r.count	false
+expand_stack@expand	if descend and live.len>walk.len:	if descend and live.len>=walk.len:
+expand_finish@expand	r.cursor!=r.roots	r.cursor==r.roots
+expand_unique@expand	return p3_tree_unique(edit s: ids, n: r.count)	return r.count

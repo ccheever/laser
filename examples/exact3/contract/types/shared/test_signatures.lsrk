@@ -1,0 +1,88 @@
+from "signatures.lsrk" import CtSignature, CtVariantFields, ct_signatures_create, ct_signature_find, ct_signature_at, ct_signature_edit, ct_variant_fields
+
+pub fn test_ct_source_signatures() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u32, 12]=fixed_new()
+	var p: FixedArray[u32, 4]=fixed_new()
+	var a: FixedArray[u32, 2]=fixed_new()
+	a[0]=2
+	a[1]=3
+	if ct_signatures_create(edit table: d.as_mut_slice(), generation: 4294967295, kind: 0): return false
+	if ct_signatures_create(edit table: d.as_mut_slice(), generation: 1, kind: 3): return false
+	if not ct_signatures_create(edit table: d.as_mut_slice(), generation: 1, kind: 0): return false
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 0, name: 20, result: 0, values: a.as_slice(), first_only: true)!=3: return false
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 1, name: 20, result: 0, values: a.as_slice(), first_only: true)!=0: return false
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 1, name: 20, result: 9, values: a.as_slice().take(1), first_only: true)!=1: return false
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 1, name: 10, result: 1, values: a.as_slice(), first_only: false)!=0: return false
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 1, name: 30, result: 7, values: a.as_slice().take(0), first_only: false)!=2: return false
+	let first=ct_signature_at(table: d.as_slice(), items: p.as_slice(), generation: 1, slot: 0)
+	let last=ct_signature_find(table: d.as_slice(), items: p.as_slice(), generation: 1, name: 20)
+	if first.name!=10 or first.first!=2 or first.count!=2 or first.generation!=1 or first.kind!=0 or first.result!=1: return false
+	if last.name!=20 or last.first!=0 or last.count!=2 or last.result!=0 or last.status!=2: return false
+	a[0]=6
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 1, name: 10, result: 4, values: a.as_slice().take(1), first_only: false)!=2: return false
+	if p[2]!=2 or d[7]!=1: return false
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 1, name: 10, result: 4, values: a.as_slice(), first_only: false)!=0: return false
+	if p[0]!=2 or p[1]!=3 or p[2]!=6 or p[3]!=3 or d[2]!=2 or d[3]!=4 or d[7]!=4: return false
+	let stale=ct_signature_find(table: d.as_slice(), items: p.as_slice(), generation: 2, name: 10)
+	let absent=ct_signature_find(table: d.as_slice(), items: p.as_slice(), generation: 1, name: 11)
+	let end=ct_signature_at(table: d.as_slice(), items: p.as_slice(), generation: 1, slot: 2)
+	return stale.status==3 and absent.status==0 and end.status==0
+
+pub fn test_ct_variant_fields() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u32, 8]=fixed_new()
+	var p: FixedArray[u32, 4]=fixed_new()
+	var a: FixedArray[u32, 4]=fixed_new()
+	a[0]=9
+	a[1]=6
+	a[2]=3
+	a[3]=7
+	if not ct_signatures_create(edit table: d.as_mut_slice(), generation: 0, kind: 2): return false
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 0, name: 0, result: 4294967295, values: a.as_slice().take(3), first_only: false)!=3: return false
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 0, name: 0, result: 0, values: a.as_slice(), first_only: false)!=3: return false
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 0, name: 0, result: 4294967295, values: a.as_slice(), first_only: false)!=0: return false
+	let one=ct_variant_fields(table: d.as_slice(), items: p.as_slice(), generation: 0, name: 0, index: 0)
+	let two=ct_variant_fields(table: d.as_slice(), items: p.as_slice(), generation: 0, name: 0, index: 1)
+	let end=ct_variant_fields(table: d.as_slice(), items: p.as_slice(), generation: 0, name: 0, index: 2)
+	if one.status!=2 or one.name!=9 or one.shape!=6 or two.name!=3 or two.shape!=7 or end.status!=0: return false
+	d[6]=3
+	let bad=ct_variant_fields(table: d.as_slice(), items: p.as_slice(), generation: 0, name: 0, index: 0)
+	return bad.status==3
+
+pub fn test_ct_function_signature() -> bool:
+	facets no_gc, fuel
+	var d: FixedArray[u32, 8]=fixed_new()
+	var p: FixedArray[u32, 2]=fixed_new()
+	var a: FixedArray[u32, 2]=fixed_new()
+	if not ct_signatures_create(edit table: d.as_mut_slice(), generation: 0, kind: 1): return false
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 0, name: 0, result: 0, values: a.as_slice(), first_only: true)!=3: return false
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 0, name: 0, result: 4294967293, values: a.as_slice(), first_only: false)!=3: return false
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 0, name: 0, result: 0, values: a.as_slice().take(0), first_only: false)!=0: return false
+	a[1]=4294967293
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 0, name: 0, result: 0, values: a.as_slice(), first_only: false)!=3: return false
+	a[1]=5
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 0, name: 0, result: 1, values: a.as_slice(), first_only: false)!=0: return false
+	let invalid=ct_variant_fields(table: d.as_slice(), items: p.as_slice(), generation: 0, name: 0, index: 0)
+	let fnrow=ct_signature_find(table: d.as_slice(), items: p.as_slice(), generation: 0, name: 0)
+	return invalid.status==3 and fnrow.status==2 and fnrow.kind==1 and fnrow.count==2 and fnrow.result==1 and p[1]==5
+
+pub fn test_ct_signature_layout() -> bool:
+	facets no_gc, fuel
+	var empty: FixedArray[u32, 4]=fixed_new()
+	var d: FixedArray[u32, 12]=fixed_new()
+	var p: FixedArray[u32, 4]=fixed_new()
+	var a: FixedArray[u32, 1]=fixed_new()
+	if not ct_signatures_create(edit table: empty.as_mut_slice(), generation: 0, kind: 1): return false
+	if ct_signature_edit(edit table: empty.as_mut_slice(), edit items: p.as_mut_slice(), generation: 0, name: 3, result: 4, values: a.as_slice(), first_only: false)!=2: return false
+	if not ct_signatures_create(edit table: d.as_mut_slice(), generation: 0, kind: 0): return false
+	for i in 0..<2:
+		a[0]=i
+		if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 0, name: i, result: i, values: a.as_slice(), first_only: false)!=0: return false
+	a[0]=2
+	if ct_signature_edit(edit table: d.as_mut_slice(), edit items: p.as_mut_slice(), generation: 0, name: 0, result: 3, values: a.as_slice(), first_only: false)!=0: return false
+	let second=ct_signature_find(table: d.as_slice(), items: p.as_slice(), generation: 0, name: 1)
+	if second.status!=2 or p[second.first]!=1 or d[3]!=2 or p[0]!=2: return false
+	d[5]=2
+	let invalid=ct_signature_at(table: d.as_slice(), items: p.as_slice(), generation: 0, slot: 0)
+	return invalid.status==3

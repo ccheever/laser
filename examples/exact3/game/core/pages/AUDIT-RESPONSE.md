@@ -1,4 +1,121 @@
-# Pages audit response
+# Pages response to the independent audit of 03cc742837
+
+The reviewer confirmed 13 files and 3,101 Rust lines on rung 2.
+No unmodified result differed across the reviewer's 1,200,000 decode
+inputs, 29 edge cases or 280 public API scenarios. The new work keeps
+one source complete, two partial and ten test files replayed. The
+previous review and its fixes are recorded below.
+
+## G1. Refusals at allocation and clone
+
+I seeded N8 and N12 separately before changing the pool. The new
+serial test failed only N8, and the new poison test failed only N12.
+The clean file passed both. All three entries completed on all three
+arms. The check now requires those specific test failures from
+oracle/mutate.py. The original raw guards remain in pool.lsrk.
+
+* test_gc_pages_new_serial issues the last available descriptor and
+  checks refusal with unused space and again with recycled pages.
+  It checks the header before and after refusal.
+* test_gc_pages_clone_poison checks the node reference count, next
+  serial and poison word. It clears the word, accepts a valid clone,
+  then checks exhaustion with the descriptor back on the free list.
+* The new pool sweep found additional cases. test_gc_pages_pool_header
+  exercises the short loan, four-word header, first complete page,
+  invalid handle, empty root and poisoned first-key lookup. One free
+  credit isolates the header calculation without dereferencing a
+  nonexistent page. See mutation-survivors.tsv for equal outcomes.
+
+A separate typed-only function, gc_pages_clone_loan, handles exhaustion
+for private owners. The index and block adapters never expose a handle.
+Each live owner has a unique descriptor offset, and Drop retires it
+before reuse. The K helper rolls over the serial only for these private
+pools and restores it on failure. test_gc_pages_private_rollover keeps
+two roots alive during rollover and checks the original after both
+clones are dropped. Use gc_paged_map_clone for public raw handles.
+It still refuses exhaustion to keep a stale handle invalid.
+test_gc_pages_capacity_limit checks the last doubling, saturation and
+the largest extension of one whole page. No 32 GiB allocation is
+needed to exercise those calculations.
+
+## G2. Reproducible evidence
+
+The group now fingerprints the shared prelude and Store projection
+in addition to the compiler executable, production join, test join
+and adapter files. The receipt checks the actual source bytes against
+the manifests, including the prelude of the Store replay. Both targets
+get fresh Lean counts. The JSON test reader checks exit code, ok,
+entry path, complete status and every test outcome. A compile error,
+missing test or timeout cannot count as a refused focused mutation.
+See REPORT.md for the tested tree, pin and measured counts. A compiler
+executable hash describes that build on that host.
+
+## G3. Successful calls whose answers are ignored
+
+The original test probe now requires a noninitial feedback command in
+both stream machines. A single discarded initial call cannot provide
+one. The check reruns the original range test twice, changing only
+the returned command after a successful reader or writer call. Both
+runs must fail the named test and print the exact challenge marker.
+A Rust loop that ignores those replies would still pass and fail the
+gate. The production implementation and the Rust tests are unchanged
+by this instrumentation. The scratch ABI contains the probe.
+
+The release check uses dispatch.txt as the operation list and checks
+that perturb.txt assigns one required return to every operation.
+For each, causal.py requires the challenged client to give a different
+answer or a Rust panic after the marker. A process crash, missing
+marker or timeout is an error. Each separate stock control is compiled
+with one IGNORE_ENTRY. At that operation it runs the linked client
+with the same input and challenge in a child process, drops the result
+and uses the original Rust body. The caller must give the entire stock
+answer despite that successful K call. The same sensitivity check
+must reject it. Process isolation keeps an intentional panic or a
+changed map from affecting the stock operation. The controls test
+the operation boundary. They do not prove use of every bit returned
+by every helper. The previous trace omissions still run separately.
+
+The linked and stock suites now run in each profile. profiles.py
+compares individual names and outcomes, result totals and the exact
+failure multiset. A missing test, new failure, failed build or
+different outcome fails the check. Shared failures stay visible in
+evidence.json and prevent an all-green integration claim.
+
+## G4. Memory debt
+
+The review measured these allocated bytes per retained edit on
+335a4d45. The client keeps 200 snapshots per trial.
+
+| Implementation | 1,000 | 4,000 | 16,000 | 64,000 |
+|---|---:|---:|---:|---:|
+| Stock map | 5,672 | 5,929 | 6,476 | 6,671 |
+| Linked map | 29,245 | 32,976 | 23,766 | 26,794 |
+| Stock set | 1,287 | 1,498 | 1,859 | 1,941 |
+| Linked set | 7,736 | 11,525 | 2,432 | 2,432 |
+
+This is a memory debt of 3.7–5.6 times stock for maps and 1.3–7.7
+times for sets. Snapshot edits copy bounded chunks and columns, and
+each numeric cell reserves all three payload fields. At 64,000 keys
+the map spent an extra 20,123 bytes per edit. The existing growth
+check still compares 1,000 with 64,000 entries. It cannot certify
+a low constant cost. The reviewer's 200-insert timing sample ranged
+from 0.6–1.8 µs in Rust and 21–223 µs linked at 1,000–256,000 entries.
+Host load exceeded 700 and repeats varied by over tenfold. No growth
+rate follows from that sample. Current figures are in retained.csv.
+
+## G5. One prelude
+
+oracle/join_sources.py reads the lead's base/join in order. The
+production build, focused mutations, Store projection, Store fixtures
+and sampled mutations all use it. For isolated kmutate copies the
+sweep passes the original core directory as the read-only source
+of the prelude. Group code and vectors come from the copied group.
+The current manifest names the four current Game Data modules. Pages
+holds no private base snapshot and has no STALE-BASE.tsv entry.
+
+---
+
+# Earlier Pages audit response
 
 The second review covered 48057eb81 in the 3b5476346 integration tree.
 It confirmed rung 2 with gaps. It found a wrong answer from a seeded

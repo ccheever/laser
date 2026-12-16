@@ -1,0 +1,232 @@
+// A borrowed XST v1 table keeps offsets into the immutable envelope.
+// index[0] holds the revision payload offset (zero for none). The rest
+// are row starts sorted by (kind, id). Only publish after validation.
+const CLI_LOC_NONE: u32=0xffffffff
+
+@export_abi
+pub fn cli_public_path(path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if base_validate(path)!=as_u64(path.len): return false
+	var start: u32=0
+	if path.len>=6 and path.eq_at(0,b"exact:"): start=6
+	for i in start..<path.len:
+		let c=path[i]
+		if c==0 or c==92 or c==58: return false
+		if c==47:
+			if not cli_loc_segment(path.tail(start).take(i-start)): return false
+			start=i+1
+	return cli_loc_segment(path.tail(start))
+
+fn cli_loc_segment(s: Slice[u8]) -> bool:
+	if s.len==0: return false
+	if s.len==1: return s[0]!=46 and s[0]!=126
+	return s.len!=2 or not s.eq_at(0,b"..")
+
+fn cli_loc_pos(line, col: u32) -> u64:
+	return (as_u64(line)<<32)|as_u64(col)
+
+fn cli_loc_order(bytes: Slice[u8], p: u32, kind: u8, id: u64) -> i32:
+	if bytes[p]<kind: return -1
+	if bytes[p]>kind: return 1
+	let other=bytes.read_u64_le(p+1)
+	if other<id: return -1
+	if other>id: return 1
+	return 0
+
+fn cli_loc_valid_position(s: Slice[u8]) -> bool:
+	if s.read_u32_le(0)>s.read_u32_le(4): return false
+	let first=s.read_u32_le(8)
+	let left=s.read_u32_le(12)
+	let last=s.read_u32_le(16)
+	let right=s.read_u32_le(20)
+	if first==0 or left==0 or last==0 or right==0: return false
+	return cli_loc_pos(line: first,col: left)<=cli_loc_pos(line: last,col: right)
+
+@export_abi
+pub fn cli_source_map_read_development_table(bytes, plan: Slice[u8], edit index: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if bytes.len<68 or not bytes.eq_at(0,b"XST\x01"): return -2
+	let digest=sha256_digest(plan)
+	if not bytes.eq_at(4,digest.as_slice()): return -4
+	let end=bytes.len-32
+	let checksum=sha256_digest(bytes.take(end))
+	if not bytes.eq_at(end,checksum.as_slice()): return -2
+	if index.len==0: return -1
+	index[0]=0
+	var n: u32=1
+	var p: u32=36
+	while p<end:
+		let kind=bytes[p]
+		if kind==9:
+			if end-p!=33: return -2
+			index[0]=p+1
+			break
+		if kind>8 or end-p<37: return -2
+		let len=bytes.read_u32_le(p+9)
+		if len>end-p-37: return -2
+		if not cli_public_path(bytes.tail(p+13).take(len)): return -2
+		if not cli_loc_valid_position(bytes.tail(p+13+len)): return -2
+		if n>=index.len: return -1
+		let id=bytes.read_u64_le(p+1)
+		var lo: u32=1
+		var hi=n
+		// A u32 index needs at most 32 halvings, even for a full loan.
+		for depth in 0..<32:
+			if lo>=hi: break
+			let mid=lo+(hi-lo)/2
+			let cmp=cli_loc_order(bytes:,p: index[mid],kind:,id:)
+			if cmp==0: return -2
+			if cmp<0: lo=mid+1
+			else: hi=mid
+		var i=n
+		while i>lo:
+			index[i]=index[i-1]
+			i-=1
+		index[lo]=p
+		n+=1
+		p+=37+len
+	return as_i64(n)
+
+pub fn cli_development_table_plan_digest(bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if bytes.len<68: return -2
+	if dst.len<32: return -1
+	for i in 0..<32: dst[i]=bytes[i+4]
+	return 32
+
+pub fn cli_development_table_contract_revision(bytes: Slice[u8], index: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if index.len==0: return -2
+	let at=index[0]
+	if at==0: return 0
+	if at>bytes.len or bytes.len-at!=64: return -2
+	return cli_contract_revision_label(raw: bytes.tail(at).take(32), edit dst:)
+
+fn cli_loc_entries(bytes: Slice[u8], index: Slice[u32], table: CliDevelopmentTable, edit entries: Arena[CliDevelopmentEntry]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<index.len:
+		let p=index[i]
+		if p>bytes.len or bytes.len-p<37: return false
+		let width=bytes.read_u32_le(p+9)
+		if width>bytes.len-p-37: return false
+		let location=CliDevelopmentLocation(path: p+9,range: p+13+width,position: p+21+width)
+		if not cli_development_add(edit rows: entries,table:,kind: bytes[p],id: bytes.read_u64_le(p+1),location:): return false
+	return true
+
+// The host retains the immutable envelope and sorted offsets between
+// calls. Narrow to a leaf before materializing shared rows for lookup.
+@export_abi
+pub fn cli_loc_rank(bytes: Slice[u8], index: Slice[u32], kind: u8, id: u64) -> u32:
+	facets no_gc, fuel
+	if index.len<2: return CLI_LOC_NONE
+	var lo: u32=1
+	var hi=index.len
+	while hi-lo>8:
+		let mid=lo+(hi-lo)/2
+		let p=index[mid]
+		if p>bytes.len or bytes.len-p<37: return CLI_LOC_NONE
+		if cli_loc_order(bytes:,p:,kind:,id:)<0: lo=mid+1
+		else: hi=mid+1
+	var entries: Arena[CliDevelopmentEntry]=arena_new(0)
+	let table=cli_development_begin(rows: entries,digest: 4,revision: index[0])
+	if not cli_loc_entries(bytes:,index: index.tail(lo).take(hi-lo),table:,edit entries:): return CLI_LOC_NONE
+	let found=cli_development_find(rows: entries,table:,end: entries.len,kind:,id:)
+	if found==CLI_LOC_NONE: return CLI_LOC_NONE
+	return lo-1+found
+
+pub fn cli_development_table_component_use(bytes: Slice[u8], index: Slice[u32], id: u32) -> u32:
+	facets no_gc, fuel
+	return cli_development_table_get(bytes:, index:, kind: 8, id: as_u64(id))
+
+pub fn cli_development_table_node_locations(bytes: Slice[u8], index: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	if index.len==0: return 0
+	for i in 1..<index.len:
+		if index[i]>=bytes.len or bytes[index[i]]!=0: break
+		n+=1
+	return n
+
+// Return every equal narrowest match, preserving ascending IDs. Delay a
+// short-buffer refusal until later rows have had a chance to narrow it.
+@export_abi
+pub fn cli_development_table_nodes_at(bytes: Slice[u8], index: Slice[u32], path: Slice[u8], line,col: u32, edit dst: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	if base_validate(path)!=as_u64(path.len): return -2
+	if line==0 or col==0: return 0
+	let pos=cli_loc_pos(line:,col:)
+	var width: u32=0xffffffff
+	var count: u32=0
+	let n=cli_development_table_node_locations(bytes:, index:)
+	for i in 0..<n:
+		let p=index[i+1]
+		if bytes.len-p<37: return -2
+		let len=bytes.read_u32_le(p+9)
+		if len>bytes.len-p-37: return -2
+		if len!=path.len or not bytes.eq_at(p+13,path): continue
+		let s=bytes.tail(p+13+len)
+		let start=cli_loc_pos(line: s.read_u32_le(8),col: s.read_u32_le(12))
+		let stop=cli_loc_pos(line: s.read_u32_le(16),col: s.read_u32_le(20))
+		if pos<start or pos>=stop: continue
+		if s.read_u32_le(4)<s.read_u32_le(0): return -2
+		let w=s.read_u32_le(4)-s.read_u32_le(0)
+		if w>width: continue
+		if w<width:
+			width=w
+			count=0
+		if count<dst.len: dst[count]=bytes.read_u64_le(p+1)
+		count+=1
+	if count>dst.len: return -1
+	return as_i64(count)
+
+@export_abi
+pub fn cli_development_table_get(bytes: Slice[u8],index: Slice[u32],kind: u8,id: u64) -> u32:
+	let i=cli_loc_rank(bytes:,index:,kind:,id:)
+	if i==CLI_LOC_NONE: return CLI_LOC_NONE
+	return index[i+1]
+
+// Human-facing errors belong to the writer, including empty strings.
+@export_abi
+pub fn cli_loc_error(code: i64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==-10: return cli_loc_raw(p: 0,bytes: b"selection source needs a public identity",edit dst:)
+	if code==-11: return cli_loc_raw(p: 0,bytes: b"missing declaration line",edit dst:)
+	if code==-12: return cli_loc_raw(p: 0,bytes: b"attribute arm source needs a public identity",edit dst:)
+	if code==-13: return cli_loc_raw(p: 0,bytes: b"invalid signed number range",edit dst:)
+	if code==-14: return cli_loc_raw(p: 0,bytes: b"invalid attribute arm range",edit dst:)
+	if code==-5: return cli_loc_raw(p: 0,bytes: b"development sites: invalid line",edit dst:)
+	if code==-6: return cli_loc_raw(p: 0,bytes: b"development sites: invalid column",edit dst:)
+	if code==-7: return cli_loc_raw(p: 0,bytes: b"development sites: invalid offset",edit dst:)
+	if code==-8: return cli_loc_raw(p: 0,bytes: b"development sites: source needs a public identity; name its package",edit dst:)
+	if code==-3: return cli_loc_raw(p: 0,bytes: b"development sites: source exceeds u32 offsets",edit dst:)
+	if code==-4: return cli_loc_raw(p: 0,bytes: b"development sites: plan digest mismatch; rebuild the development bundle",edit dst:)
+	if code==-2: return cli_loc_raw(p: 0,bytes: b"development sites: corrupt table; rebuild the development bundle",edit dst:)
+	if code==-15: return cli_loc_raw(p: 0,bytes: b"a token's source line is absent",edit dst:)
+	return cli_loc_raw(p: 0,bytes: b"development sites: missing source range; rebuild the mapped plan",edit dst:)
+
+// The row order, extent decoding and lookup index are published together.
+// The host mirrors the public Rust strings and arrays for borrowed returns.
+@export_abi
+pub fn cli_loc_table(bytes,plan: Slice[u8],edit index: Slice[u32],edit rows: Slice[u64],edit digest: Slice[u8],edit label: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let n=cli_source_map_read_development_table(bytes:,plan:,edit index:)
+	if n<0: return n
+	let count=as_u32(n)-1
+	if count>rows.len/10: return -1
+	if cli_development_table_plan_digest(bytes:,edit dst: digest)!=32: return -1
+	let size=cli_development_table_contract_revision(bytes:,index: index.take(count+1),edit dst: label)
+	if size<0: return size
+	var entries: Arena[CliDevelopmentEntry]=arena_new(0)
+	let table=cli_development_begin(rows: entries,digest: 4,revision: index[0])
+	if not cli_loc_entries(bytes:,index: index.tail(1).take(count),table:,edit entries:): return -2
+	for i in 0..<entries.len:
+		let entry=entries.at(i)
+		let loc=entry.location
+		let base=10*i
+		rows[base]=as_u64(entry.kind)
+		rows[base+1]=entry.id
+		rows[base+2]=as_u64(loc.path+4)
+		rows[base+3]=as_u64(bytes.read_u32_le(loc.path))
+		for j in 0..<2: rows[base+4+j]=as_u64(bytes.read_u32_le(loc.range+4*j))
+		for j in 0..<4: rows[base+6+j]=as_u64(bytes.read_u32_le(loc.position+4*j))
+	return as_i64(entries.len)

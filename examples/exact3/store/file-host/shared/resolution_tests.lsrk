@@ -1,0 +1,34 @@
+from "types.lsrk" import FhResolution
+from "resolution.lsrk" import PendingClass, resolve_class, resolve_take, resolve_complete
+@export_abi
+pub fn test_fh_resolution() -> bool:
+	var s=resolve_class(newest: 3,oldest: 3,layout: 7)
+	if s.valid!=1 or s.busy!=0 or resolve_complete(edit s:,success: true): return false
+	if resolve_take(edit s:,spare: 1,rests_on_first: false)!=1 or s.valid!=0 or s.busy!=1: return false
+	if resolve_take(edit s:,spare: 2,rests_on_first: false)!=4294967295: return false
+	if not resolve_complete(edit s:,success: false) or s.valid!=1 or s.busy!=0 or s.pair.layout!=7: return false
+	if resolve_take(edit s:,spare: 2,rests_on_first: true)!=4294967295 or s.valid!=0: return false
+	s=resolve_class(newest: 2,oldest: 1,layout: 0)
+	return resolve_take(edit s:,spare: 0,rests_on_first: false)==2 and resolve_complete(edit s:,success: true) and s.valid==0 and s.busy==0
+
+@export_abi
+pub fn refuse_fh_newest(i: u32) -> bool:
+	let s=resolve_class(newest: 4+i,oldest: 0,layout: 0)
+	return s.valid==1
+
+@export_abi
+pub fn refuse_fh_oldest(i: u32) -> bool:
+	let s=resolve_class(newest: 0,oldest: 4+i,layout: 0)
+	return s.valid==1
+
+@export_abi
+pub fn refuse_fh_spare(i: u32) -> bool:
+	var s=resolve_class(newest: 3,oldest: 3,layout: 7)
+	return resolve_take(edit s:,spare: 4+i,rests_on_first: false)==1
+
+@export_abi
+pub fn test_fh_resolution_spare() -> bool:
+	var s=resolve_class(newest: 0,oldest: 0,layout: 3)
+	if resolve_take(edit s:,spare: 3,rests_on_first: false)!=3: return false
+	if not resolve_complete(edit s:,success: true): return false
+	return resolve_take(edit s:,spare: 3,rests_on_first: false)==4294967295 and s.busy==0

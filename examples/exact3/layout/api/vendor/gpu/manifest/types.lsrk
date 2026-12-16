@@ -1,0 +1,35 @@
+record GMReader:
+	p: u32
+	err: u32
+
+record GMRecord:
+	base: u32
+	layouts: u32
+	abi: u32
+	reflection: u32
+	stages: u32
+	payload: u32
+	end: u32
+
+record GMStage:
+	name: u32
+	msl: u32
+	stage: u32
+	bindings: u32
+	vertices: u32
+	sizes: u32
+	fields: u32
+	flags: u32
+
+record GMSlot:
+	base: u32
+	stage: u32
+	buffer: u32
+	texture: u32
+	sampler: u32
+	array: bool
+
+record GMCodec:
+	wire: u32
+	trace: u32
+	arena: u32

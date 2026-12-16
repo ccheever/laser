@@ -1,0 +1,23 @@
+from "cli_plan.lsrk" import ClPlanLowering, cl_cli_plan_begin, cl_cli_plan_warnings, cl_cli_plan_finish
+
+@export_abi
+pub fn cl_cli_plan_guard(op, value: u32) -> bool:
+  var checked: u32=0
+  var flags: u32=0
+  if op==0: checked=value
+  if op==1: flags=value
+  let job=cl_cli_plan_begin(generation: 0, checked:, wrapper: false, flags:)
+  return job.phase==1
+
+@export_abi
+pub fn cl_cli_plan_capacity() -> bool:
+  facets fuel
+  var job=cl_cli_plan_begin(generation: 2, checked: 1, wrapper: false, flags: 0)
+  job.phase=14
+  job.pending=8
+  var rows: FixedArray[u32,18]=fixed_new()
+  var order: FixedArray[u32,1]=fixed_new()
+  rows[13]=1
+  if cl_cli_plan_warnings(data: b"", rows: rows.as_slice(), ranked: 0, edit order: order.as_mut_slice())!=4294967295: return false
+  if cl_cli_plan_finish(edit state: job, generation: 2, data: b"", errors: rows.as_slice(), assets: 1, edit order: order.as_mut_slice())!=4294967295: return false
+  return job.phase==14 and job.pending==8 and job.result==4294967295

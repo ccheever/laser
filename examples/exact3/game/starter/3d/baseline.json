@@ -1,0 +1,92 @@
+{
+  "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "workload": "// One million mood transitions, cycling all four input tags",
+  "pairs": [
+    {
+      "rust": {
+        "ns": 5372878,
+        "checksum": 1500000,
+        "maxrss": 18304
+      },
+      "k": {
+        "ns": 5468220,
+        "checksum": 1500000,
+        "maxrss": 18304
+      }
+    },
+    {
+      "k": {
+        "ns": 4773513,
+        "checksum": 1500000,
+        "maxrss": 18304
+      },
+      "rust": {
+        "ns": 4464958,
+        "checksum": 1500000,
+        "maxrss": 18304
+      }
+    },
+    {
+      "rust": {
+        "ns": 1749334,
+        "checksum": 1500000,
+        "maxrss": 18304
+      },
+      "k": {
+        "ns": 3601103,
+        "checksum": 1500000,
+        "maxrss": 18304
+      }
+    },
+    {
+      "k": {
+        "ns": 5687935,
+        "checksum": 1500000,
+        "maxrss": 18304
+      },
+      "rust": {
+        "ns": 1910058,
+        "checksum": 1500000,
+        "maxrss": 18304
+      }
+    },
+    {
+      "rust": {
+        "ns": 1977777,
+        "checksum": 1500000,
+        "maxrss": 18304
+      },
+      "k": {
+        "ns": 2774506,
+        "checksum": 1500000,
+        "maxrss": 18304
+      }
+    },
+    {
+      "k": {
+        "ns": 5156047,
+        "checksum": 1500000,
+        "maxrss": 18304
+      },
+      "rust": {
+        "ns": 1845927,
+        "checksum": 1500000,
+        "maxrss": 18304
+      }
+    },
+    {
+      "rust": {
+        "ns": 1775413,
+        "checksum": 1500000,
+        "maxrss": 18304
+      },
+      "k": {
+        "ns": 9859990,
+        "checksum": 1500000,
+        "maxrss": 18304
+      }
+    }
+  ]
+}

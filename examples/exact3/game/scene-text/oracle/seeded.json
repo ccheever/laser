@@ -1,0 +1,558 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined": "e810ac7594c2bb3265534d61acb267662f242f0df1dd1ceba53864e59ed6beee",
+    "files": {
+      "modules": "818655c380d7c8d32fbb1a893b09fe5573fc309b4104652d9841afb1d27a3684",
+      "oracle/audit.py": "1a59acc9664daad78ffb9e8a54e34c1bb3f19a606e04ee21a587027255a680d4",
+      "oracle/bounds.hex": "f8a68a6701ea04b658ffad0bf2e83dc1103ef99b2ab909332486a6de0b41d5e4",
+      "oracle/check.py": "bf64a744e99bb4f3b13591a9e20b1ce5aac44c934cfe37d022b8fb38a969a84b",
+      "oracle/colors.hex": "48229d7ca35fe587234b3fee41f6e326406819af13723a6e08de07d6d11c072c",
+      "oracle/controls.hex": "f3c87f5eda6d8902424c5d86c2385f8014be6fc8a020e6f1e03dacd3697f2170",
+      "oracle/cycles.hex": "5028fcf55521e3c1b63efccd6b4c6963e9a4ab0785930eb5116ed1f4457500c3",
+      "oracle/edits.hex": "857b3ad388e82d94b5b583207967c4dd6ac9285ee52a73be190d2b6a43daaa23",
+      "oracle/exact.hex": "795a1d7c02cfc2f5ae22a2b17bcf629c0eb61f7b96c94cda1bcd95f90072fee7",
+      "oracle/grammar.hex": "525edec76cbd58db6c249d82c22c82221c62cdf0e0dbe3e1580e1896d9d2dbac",
+      "oracle/join.py": "9fa1f347118973da2fbcaa91d6ecd706ac4c7d094b12a22f94fba32c2b53e98f",
+      "oracle/keychecks.lsrk": "e8a209b18f576533018e60723837f181a796a38a3d37338f74c169790f0966e8",
+      "oracle/keyed.hex": "c72001c9c1aa0e10df9efeeb0a088a88e98a5987ce0b25bbca7cc2f2b36851d3",
+      "oracle/lex.hex": "8f514a4b800e04246898f09d2cd97abd99f97bc334011641b1ea5e010facc23c",
+      "oracle/lex_limits.tsv": "f1e08e518678f687646e50700f3dbee1911b19a32748be74ad976e4efbb50e1d",
+      "oracle/mutate.py": "59707787dce9922c69f7913a3b422dd2e31d9e75e72fab881ebd12b1c488d539",
+      "oracle/near.hex": "bb53293e66e24d73386b008c6e3c04165a1cd84b32889798fc2470006977effa",
+      "oracle/numbers.hex": "2bee36b945ce313fcc0c8fb18cf625f4933681d9b8ecfc1182a3a4683c181236",
+      "oracle/panel.hex": "08a6db2b8b1b9680def94ddaaec2e7e5820ca85fd6cbd87c57c7a315d252c518",
+      "oracle/paths.hex": "e4f96807a2d90e7290a582ada2f09455f5557ac00e44ecec982ee2486db9587f",
+      "oracle/projection.hex": "dc52849fa1e6bf0983dc39a379e978fe951d2ed96c4735f449e6affc29941da6",
+      "oracle/reasons.hex": "f357ec90fd947bb788c885a53309d7836cc1ff1fa73cfc3f77d46a89204bb8bb",
+      "oracle/replay.lsrk": "8a24685bcef4415e6945038827905a7edd4fccd99fcee069cf3ac62b318815e5",
+      "oracle/reports.hex": "51acfc700ce1d0f8c11ecad36716a85a1ef732a3bfdb1540c0aecac524c1f35d",
+      "oracle/sample.py": "c81b3d670f846e780edeb2474910170463577bbb14ed1f03a384b041031d6b32",
+      "oracle/seeded.py": "e5931f984e6607dc78999ef3173a46106f80f57e1a840df758704ebacd956cfa",
+      "oracle/shapes.hex": "b5238d510c1f1c1e1f2e95564dcfdb9b3b776176d92e93fa8aae3856b0915cd9",
+      "oracle/transport.hex": "0a8830535a8982e2da75d209bea114f4d58a45479cdfde02f3e4394a27fffceb",
+      "oracle/transport.lsrk": "946b5ae980a896b79575066729245d24de4527fbf63051b6d3eeac971ecf1b0b",
+      "oracle/types.hex": "9d4144a689fb9abf6c5ced9bc67b5e3a85ee26702e466af86533da22ad387098",
+      "vendor/base/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
+      "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/game/asset/bundle.lsrk": "1264f1603f8e57b7de70a15514be8dbaab820389b9780bef7e079cdb2018adc3",
+      "vendor/game/asset/lib.lsrk": "f34db04c9ff34762857b7abb2636b49d75209960584d8034f8e0264b0ceecb2a",
+      "vendor/game/asset/types.lsrk": "aacada1ae1f0a562650129a78790b9fc7091147aeb3ce422efa7e34db551ddc9",
+      "vendor/game/asset-bake/disk.lsrk": "2576a44ea35beae656a0d1cd464d7b071c8d4821b4777d92150939b8f2906a86",
+      "vendor/game/asset-bake/lib.lsrk": "5489bae95a81bd58b8325e9e97721a97ba01ed055553a160869f3a434b161d56",
+      "vendor/game/asset-bake/types.lsrk": "52d5b31497ed12a0b92dced52443cca621e26ed8cf60434c529f44c9b526a676",
+      "vendor/game/core/content/authoring.lsrk": "bdffd249453fa31cf19d468cf0157cdba6f8364950ec2eaaac039097dd8578b2",
+      "vendor/game/core/content/command_value.lsrk": "efc6857ee6fd75cb7643e3c60b6ee55adabeb681258d7153bc06db90a8a62d66",
+      "vendor/game/core/content/content.lsrk": "3ad094d5f34e78bac6187e5e3047987cc016f080e72da453fe0fff7b4178e3d6",
+      "vendor/game/core/content/display.lsrk": "dfa09c3ff9c37ae33ca81a0745765df5ca9a354680267c48125432b3b5490f87",
+      "vendor/game/core/content/look_rows.lsrk": "41396f1d2904e3fc8ef1b90c3173e8c4d0b02a822cc0b643e8a34ac82abac32b",
+      "vendor/game/core/content/oracle/adapter/command_value.rs": "e29cb61c1223948793665b1d032e0b49a06348a75315930ec8fecd7e56d2fa58",
+      "vendor/game/core/content/oracle/adapter/pack.rs": "f5c469816b072895eeeeb91c9a77245159f5f4db41a3f9623a4aa51f3923a899",
+      "vendor/game/core/types.lsrk": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
+      "vendor/game/data/digest.lsrk": "817b8454b3398edf496fee86feea4fda75bb9551b1c23fea338b24085f70fb93",
+      "vendor/game/data/text.lsrk": "d04a5820e2021f95fb1168027b7934a5eeff6d194110ee751d3e48101d4c6f3f",
+      "vendor/game/data/types.lsrk": "bde6b93e53d4cec8309844f492ea743fcbdb4f7c584dc547fc24372481a0c8af",
+      "vendor/game/scene/bundle.lsrk": "fb2badc19d0d4cbfbeedb73c2685e5c6d1afa10273c777796214ded6b6e33729",
+      "vendor/game/scene/types.lsrk": "cd94162d9e475ebe682a57cca6bd3751019bc4fbff5881f406da9f368fbfbb57"
+    }
+  },
+  "results": {
+    "if slots[j]<w:": {
+      "family": "keyed",
+      "change": "if slots[j]>w:",
+      "failures": 1,
+      "witness": "test_st_binding_limits"
+    },
+    "order[source]=i": {
+      "family": "keyed",
+      "change": "order[source]=source",
+      "failures": 1,
+      "witness": "st_keyed"
+    },
+    "if name.len>6 and name.eq_at": {
+      "family": "transport",
+      "change": "if name.len>=6 and name.eq_at",
+      "failures": 1,
+      "witness": "test_st_directory"
+    },
+    "if count==offsets.len: return -2": {
+      "family": "transport",
+      "change": "if count!=offsets.len: return -2",
+      "failures": 1,
+      "witness": "test_st_register"
+    },
+    "work.near=extra": {
+      "family": "transport",
+      "change": "work.near=count",
+      "failures": 1,
+      "witness": "test_st_work_events"
+    },
+    "if last==1 and same: return 4": {
+      "family": "transport",
+      "change": "if last==1 and not same: return 4",
+      "failures": 1,
+      "witness": "test_st_change_windows"
+    },
+    "if kind>3 or (calls.len": {
+      "family": "transport",
+      "change": "if kind>=3 or (calls.len",
+      "failures": 1,
+      "witness": "test_st_change_windows"
+    },
+    "if tag==6: return st_emit(edit dst:, edit n:, s: b\",": {
+      "family": "shapes",
+      "change": "if tag==5: return st_emit(edit dst:, edit n:, s: b\",",
+      "failures": 1,
+      "witness": "test_st_display_graph"
+    },
+    "if compare and not ok: return 7": {
+      "family": "projection",
+      "change": "if compare and ok: return 7",
+      "failures": 1,
+      "witness": "test_st_scan_paths"
+    },
+    "if row.child>=f.node: return -2\n\t\t\tframes[top]": {
+      "family": "shapes",
+      "change": "if false: return -2\n\t\t\tframes[top]",
+      "failures": 1,
+      "witness": "test_st_display_bad"
+    },
+    "\t\t\tif not st_emit(edit dst:, edit n:, s: b\"`\"): return false\n\t\t\tlet j=base_encode_scalar(x: f.x, at: n, edit dst:)": {
+      "family": "lex",
+      "change": "\t\t\tif not st_emit(edit dst:, edit n:, s: b\"`\"): return true\n\t\t\tlet j=base_encode_scalar(x: f.x, at: n, edit dst:)",
+      "failures": 1,
+      "witness": "test_st_fault_short_writes"
+    },
+    "\tif tags[p.i]==ST_END: return true": {
+      "family": "grammar",
+      "change": "\tif tags[p.i]==ST_END: return false",
+      "failures": 1,
+      "witness": "test_st_grammar_rows"
+    },
+    "\tif tags[h]==ST_WORD_TAG:": {
+      "family": "grammar",
+      "change": "\tif true:",
+      "failures": 1,
+      "witness": "test_st_grammar_rows"
+    },
+    "\t\t\t\tif close==ST_NONE: return 2\n\t\t\tif tok!=ST_END: p.i+=1": {
+      "family": "grammar",
+      "change": "\t\t\t\tif false: return 2\n\t\t\tif tok!=ST_END: p.i+=1",
+      "failures": 1,
+      "witness": "test_st_grammar_rows"
+    },
+    "\t\tif start>end or end>past or past>text.len: return -2": {
+      "family": "edits",
+      "change": "\t\tif start>=end or end>past or past>text.len: return -2",
+      "failures": 1,
+      "witness": "test_st_empty_edits"
+    },
+    "return a<b\n\nfn st_sift": {
+      "family": "keyed",
+      "change": "return a>b\n\nfn st_sift",
+      "failures": 1,
+      "witness": "st_keyed"
+    },
+    "cmp==0 and upper": {
+      "family": "keyed",
+      "change": "cmp==0 and not upper",
+      "failures": 1,
+      "witness": "test_st_binding_limits"
+    },
+    "if duplicate and mode!=2:": {
+      "family": "keyed",
+      "change": "if duplicate and mode==2:",
+      "failures": 1,
+      "witness": "st_keyed"
+    },
+    "if rows.len%7!=0: return -2": {
+      "family": "transport",
+      "change": "if rows.len%7==0: return -2",
+      "failures": 1,
+      "witness": "test_st_reply_bounds"
+    },
+    "let past=base_padded(x: description, hex: true": {
+      "family": "transport",
+      "change": "let past=base_padded(x: digest, hex: true",
+      "failures": 1,
+      "witness": "st_transport"
+    },
+    "if x<=0x10ffff: x=x*16+d": {
+      "family": "lex",
+      "change": "if x<0x10ffff: x=x*16+d",
+      "failures": 1,
+      "witness": "st_lex_vectors"
+    },
+    "start>end or end>past or past>text.len": {
+      "family": "edits",
+      "change": "start>end or past>text.len",
+      "failures": 1,
+      "witness": "test_st_edit_limits"
+    },
+    "if total<=67108864: frame[n]": {
+      "family": "transport",
+      "change": "if total<67108864: frame[n]",
+      "failures": 1,
+      "witness": "test_st_header_order"
+    },
+    "nodes[j+1]>0xffffffff or nodes[j+2]>0xffffffff": {
+      "family": "types",
+      "change": "nodes[j+1]>0xffffffff and nodes[j+2]>0xffffffff",
+      "failures": 1,
+      "witness": "test_st_wide_graph"
+    },
+    "if ah!=0 and bh!=0:": {
+      "family": "bounds",
+      "change": "if ah!=0 or bh!=0:",
+      "failures": 1,
+      "witness": "test_st_wide_counts"
+    },
+    "if child_size>0xffffffffffffffff-f.size:": {
+      "family": "shapes",
+      "change": "if child_size>=0xffffffffffffffff-f.size:",
+      "failures": 1,
+      "witness": "test_st_shape_limits"
+    },
+    "s: b\"exact.dev/\"": {
+      "family": "panel",
+      "change": "s: b\"exact.dec/\"",
+      "failures": 1,
+      "witness": "test_st_topic"
+    },
+    "op.len==5 and op.eq_at": {
+      "family": "transport",
+      "change": "op.len>=5 and op.eq_at",
+      "failures": 1,
+      "witness": "test_st_responses"
+    },
+    "dst[3]=255": {
+      "family": "colors",
+      "change": "dst[3]=254",
+      "failures": 1,
+      "witness": "st_colors"
+    },
+    "proposed>ceiling and not unchecked": {
+      "family": "transport",
+      "change": "proposed>=ceiling and not unchecked",
+      "failures": 1,
+      "witness": "test_st_bake_credit"
+    },
+    "not faults and start==0": {
+      "family": "grammar",
+      "change": "faults and start==0",
+      "failures": 1,
+      "witness": "test_st_span"
+    },
+    "if unit==2: skip=3": {
+      "family": "exact",
+      "change": "if unit==2: skip=2",
+      "failures": 1,
+      "witness": "st_exact"
+    },
+    "single: single and not through": {
+      "family": "exact",
+      "change": "single: false",
+      "failures": 1,
+      "witness": "test_st_fraction_limits"
+    },
+    "if total>=8: shown=6": {
+      "family": "cycles",
+      "change": "if total>8: shown=6",
+      "failures": 1,
+      "witness": "st_graphs"
+    },
+    "if tag==3: size=5": {
+      "family": "shapes",
+      "change": "if tag==3: size=4",
+      "failures": 1,
+      "witness": "st_shapes"
+    },
+    "if base_control(x):": {
+      "family": "shapes",
+      "change": "if x==0:",
+      "failures": 1,
+      "witness": "st_shapes"
+    },
+    "if ok: return base_hex": {
+      "family": "shapes",
+      "change": "if not ok: return base_hex",
+      "failures": 1,
+      "witness": "test_st_view"
+    },
+    "if key==path.len: return key": {
+      "family": "shapes",
+      "change": "if key==path.len: return 0",
+      "failures": 1,
+      "witness": "st_shapes"
+    },
+    "if paths[i]>ST_TYPE_PATH": {
+      "family": "shapes",
+      "change": "if paths[i]>=ST_TYPE_PATH",
+      "failures": 1,
+      "witness": "st_shapes"
+    },
+    "if tag==5: d+=1": {
+      "family": "shapes",
+      "change": "if tag==6: d+=1",
+      "failures": 1,
+      "witness": "test_st_wide_graph"
+    },
+    "v: tag)\n\tif base_hex": {
+      "family": "shapes",
+      "change": "v: 0)\n\tif base_hex",
+      "failures": 1,
+      "witness": "test_st_command_buffer"
+    },
+    "size>=max_made": {
+      "family": "bounds",
+      "change": "size>max_made",
+      "failures": 1,
+      "witness": "st_bounds"
+    },
+    "proposed>ST_PATHS_HELD": {
+      "family": "bounds",
+      "change": "proposed>=ST_PATHS_HELD",
+      "failures": 1,
+      "witness": "test_st_nesting_and_paths"
+    },
+    "if i>0 and not st_emit(edit dst:, edit n:, s: b\"\\x0a\")": {
+      "family": "reports",
+      "change": "if i>1 and not st_emit(edit dst:, edit n:, s: b\"\\x0a\")",
+      "failures": 1,
+      "witness": "test_st_empty_report_item"
+    },
+    "shape==16 and index<count": {
+      "family": "controls",
+      "change": "shape==16 and index<=count",
+      "failures": 1,
+      "witness": "st_controls"
+    },
+    "not source or not written": {
+      "family": "controls",
+      "change": "not source and not written",
+      "failures": 1,
+      "witness": "st_controls"
+    },
+    "a==0 or a>b": {
+      "family": "types",
+      "change": "a==0 or a>=b",
+      "failures": 1,
+      "witness": "test_st_fit_edges"
+    },
+    "if k==1: return st_emit": {
+      "family": "types",
+      "change": "if k==9: return st_emit",
+      "failures": 1,
+      "witness": "test_st_descriptor_limits"
+    },
+    "if role==3:": {
+      "family": "projection",
+      "change": "if role==4:",
+      "failures": 1,
+      "witness": "st_projection_vectors"
+    },
+    "a.len==b.len and a.eq_at(0,b)": {
+      "family": "projection",
+      "change": "a.len==b.len",
+      "failures": 1,
+      "witness": "test_st_view"
+    },
+    "tool and tags[i]!=6": {
+      "family": "panel",
+      "change": "tool and tags[i]==6",
+      "failures": 1,
+      "witness": "st_panel_vectors"
+    },
+    "if success: return -1-as_i64(stage)": {
+      "family": "panel",
+      "change": "if success: return -1",
+      "failures": 1,
+      "witness": "test_st_admission"
+    },
+    "if why==5: return st_emit(edit dst:, edit n:, s: b\"variant\")": {
+      "family": "reasons",
+      "change": "if why==9: return st_emit(edit dst:, edit n:, s: b\"variant\")",
+      "failures": 1,
+      "witness": "st_reasons"
+    },
+    "next==3 and job[1]>=files": {
+      "family": "edits",
+      "change": "next==3 and job[1]>files",
+      "failures": 1,
+      "witness": "test_st_edit_protocol"
+    },
+    "if not bare: sep=2": {
+      "family": "edits",
+      "change": "if bare: sep=2",
+      "failures": 1,
+      "witness": "st_edits"
+    },
+    "if tag==17: return 4": {
+      "family": "edits",
+      "change": "if tag==17: return 6",
+      "failures": 1,
+      "witness": "st_edits"
+    },
+    "depth>ST_ENTITY_NESTING": {
+      "family": "grammar",
+      "change": "depth>=ST_ENTITY_NESTING",
+      "failures": 1,
+      "witness": "st_grammar_vectors"
+    },
+    "if code==17:": {
+      "family": "grammar",
+      "change": "if code==70:",
+      "failures": 1,
+      "witness": "st_grammar_vectors"
+    },
+    "if whole>8 and i==4": {
+      "family": "transport",
+      "change": "if whole>9 and i==4",
+      "failures": 1,
+      "witness": "st_transport"
+    },
+    "count==ST_TYPE_SEGMENTS": {
+      "family": "transport",
+      "change": "count>ST_TYPE_SEGMENTS",
+      "failures": 1,
+      "witness": "st_transport"
+    },
+    "digest(data.take(split))!=": {
+      "family": "transport",
+      "change": "digest(data.take(split))==",
+      "failures": 1,
+      "witness": "st_transport"
+    },
+    "if memo[child]==2": {
+      "family": "transport",
+      "change": "if memo[child]==1",
+      "failures": 1,
+      "witness": "st_transport"
+    },
+    "word: description, rounds: 1": {
+      "family": "transport",
+      "change": "word: description, rounds: 2",
+      "failures": 1,
+      "witness": "st_transport"
+    },
+    "if suggested:": {
+      "family": "transport",
+      "change": "if not suggested:",
+      "failures": 1,
+      "witness": "st_transport"
+    },
+    "total>67108864": {
+      "family": "transport",
+      "change": "total>=67108864",
+      "failures": 1,
+      "witness": "test_st_header_order"
+    },
+    "if c<32:": {
+      "family": "transport",
+      "change": "if c<=32:",
+      "failures": 1,
+      "witness": "st_transport"
+    },
+    "if not held: return true": {
+      "family": "transport",
+      "change": "if held: return true",
+      "failures": 1,
+      "witness": "test_st_stream"
+    },
+    "flag==0 or flag==7": {
+      "family": "transport",
+      "change": "flag==0 and flag==7",
+      "failures": 1,
+      "witness": "st_transport"
+    },
+    "job[2]<1023": {
+      "family": "transport",
+      "change": "job[2]<1022",
+      "failures": 1,
+      "witness": "test_st_file_jobs"
+    },
+    "last==2 and status==2": {
+      "family": "transport",
+      "change": "last==2 and status==1",
+      "failures": 1,
+      "witness": "test_st_file_jobs"
+    },
+    "if job[1]==3": {
+      "family": "transport",
+      "change": "if job[1]==0",
+      "failures": 1,
+      "witness": "test_st_session"
+    },
+    "if s.len/2>dst.len: return -3": {
+      "family": "transport",
+      "change": "if s.len/2>=dst.len: return -3",
+      "failures": 1,
+      "witness": "st_transport"
+    },
+    "if failed or last>6": {
+      "family": "transport",
+      "change": "if failed and last>6",
+      "failures": 1,
+      "witness": "test_st_publication"
+    },
+    "winner[i]=candidate[i]": {
+      "family": "near",
+      "change": "winner[i]=0",
+      "failures": 1,
+      "witness": "test_st_near_boundary"
+    },
+    "state[2]<cost": {
+      "family": "near",
+      "change": "state[2]>cost",
+      "failures": 1,
+      "witness": "test_st_near_boundary"
+    },
+    "next>ST_ROWS_HELD": {
+      "family": "near",
+      "change": "next>=ST_ROWS_HELD",
+      "failures": 1,
+      "witness": "st_near_vectors"
+    },
+    "carry!=0": {
+      "family": "numbers",
+      "change": "carry==0",
+      "failures": 1,
+      "witness": "test_st_invalid_digits"
+    },
+    "not point and not exp": {
+      "family": "numbers",
+      "change": "not point or not exp",
+      "failures": 1,
+      "witness": "test_st_typed_storage"
+    },
+    "width%2!=0": {
+      "family": "lex",
+      "change": "width%2==0",
+      "failures": 1,
+      "witness": "test_st_lex_pages"
+    },
+    "segments==ST_KEY_SEGMENTS": {
+      "family": "paths",
+      "change": "segments>ST_KEY_SEGMENTS",
+      "failures": 1,
+      "witness": "st_paths"
+    },
+    "and digit>5": {
+      "family": "paths",
+      "change": "and digit>=5",
+      "failures": 1,
+      "witness": "st_paths"
+    },
+    "return as_i64(written)\n\t\tdst": {
+      "family": "paths",
+      "change": "return -1\n\t\tdst",
+      "failures": 1,
+      "witness": "st_paths"
+    }
+  }
+}

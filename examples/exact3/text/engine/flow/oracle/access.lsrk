@@ -1,0 +1,91 @@
+// Run the projected public calls against the same stock Flow answers.
+fn te_flow_access(rows: Arena[TeFlowRaw], edges: Arena[TeFlowEdge], j: TeFlowTask, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u32, 64]=fixed_new()
+	var atomics: FixedArray[u32, 64]=fixed_new()
+	if edges.len>64: return false
+	let n=edges.len
+	for i in 0..<n:
+		keys[i]=edges.at(i).at
+	let all=keys.as_slice()
+	let ks=all.take(n)
+	var count: u32=0
+	var p: u32=4
+	var flags: u32=0
+	for i in 0..<j.written:
+		let r=rows.at(i)
+		let kind=data.read_u32_le(p)
+		let expected=data.read_u32_le(p+4)
+		let word=r.cp|(r.tag<<24)
+		let item=te_flow_item_kind(word)
+		if item.tag!=kind or (kind!=4 and item.payload!=expected): return false
+		if kind==4:
+			if count==64: return false
+			atomics[count]=i
+			count+=1
+		let plan=te_flow_raw_plan(byte: r.byte, cp: r.cp, kind:, flag: as_u32(item.payload!=0), start: r.lo, end: r.hi, style: r.style)
+		if as_u32(plan)!=word: return false
+		let bits=as_u32(plan>>32)
+		flags=flags|(bits&15)
+		if ((bits&16)!=0)!=(data.read_u32_le(p+16)!=0xffffffff): return false
+		let pair=te_flow_source_pair(byte: r.byte, word:, start: r.lo, end: r.hi, present: (bits&1)!=0)
+		if as_u32(pair)!=r.lo or as_u32(pair>>32)!=r.hi: return false
+		if i>0:
+			let left=rows.at(i-1)
+			if te_flow_same_run(keys: ks, left: left.byte, right: r.byte, style_left: left.style, style_right: r.style)!=(data.read_u32_le(p+12)==1): return false
+		p+=20
+	if flags!=(data.read_u32_le(0)&15): return false
+	let ids=atomics.as_slice()
+	let selected=ids.take(count)
+	var cursor: u32=0
+	let size=j.written+1
+	for i in 0..<size:
+		let at=te_flow_atomic_slot(keys: selected, index: i)
+		if i<j.written and data.read_u32_le(4+20*i)==4:
+			if at!=as_i64(cursor): return false
+			cursor+=1
+		else if at!=-1: return false
+		let b=te_flow_byte(rows:, j:, index: i)
+		let span=te_flow_edge_range(keys: ks, byte: as_u64(b))
+		if span.count!=data.read_u32_le(p): return false
+		var marks: u32=0
+		for k in 0..<span.count:
+			let edge=edges.at(span.start+k)
+			if edge.at!=b: return false
+			marks+=as_u32(te_flow_decoration(kind: edge.kind, paint_only: edge.paint_only!=0)+1)
+		if marks!=data.read_u32_le(p+4): return false
+		p+=16
+	return p==data.len
+
+pub fn test_te_access_bounds() -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		var cp: u32=0x7f
+		if i==1: cp=0x7ff
+		if i==2: cp=0xffff
+		if i==3: cp=0x10ffff
+		let last=0xffffffff-(i+1)
+		if te_flow_raw_plan(byte: last, cp:, kind: 0, flag: 0, start: last, end: 0xffffffff, style: 0)!=as_u64(cp): return false
+		if te_flow_raw_plan(byte: last+1, cp:, kind: 0, flag: 0, start: 0, end: 0, style: 0)!=0xffffffffffffffff: return false
+	for i in 0..<6:
+		var cp: u32=0x110000
+		var kind: u32=0
+		var flag: u32=0
+		if i>0: cp=0xd800
+		if i>=2:
+			cp=0
+			kind=i-1
+		if i==4: kind=9
+		if i==5: flag=2
+		if te_flow_raw_plan(byte: 0, cp:, kind:, flag:, start: 0, end: 0, style: 0)!=0xffffffffffffffff: return false
+	var keys: FixedArray[u32, 4]=fixed_new()
+	keys[1]=5
+	keys[2]=5
+	keys[3]=0xffffffff
+	let span=te_flow_edge_range(keys: keys.as_slice(), byte: 5)
+	if span.start!=1 or span.count!=2: return false
+	let wide=te_flow_edge_range(keys: keys.as_slice(), byte: 0x100000000)
+	if wide.start!=4 or wide.count!=0: return false
+	if te_flow_atomic_slot(keys: keys.as_slice(), index: 4)!=-1: return false
+	if te_flow_same_run(keys: keys.as_slice(), left: 5, right: 6, style_left: 1, style_right: 0): return false
+	return te_flow_same_run(keys: keys.as_slice(), left: 5, right: 6, style_left: 1, style_right: 1)

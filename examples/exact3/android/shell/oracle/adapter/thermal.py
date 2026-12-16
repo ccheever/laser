@@ -76,7 +76,44 @@ def patch(src,replace):
 
 ''')
     from . import worker
-    path.write_text(worker.patch(data,replace))
+    data=worker.patch(data,replace)
+    errors=[
+        ('"Acquire the Android thermal service.".into()',0,'0'),
+        ('format!("Register the Android thermal listener: {code}")',1,'code'),
+        ('format!("Read the initial Android thermal status: {status}")',2,'status'),
+        ('"Publish the initial Android thermal status. Reopen the Activity.".into()',3,'0'),
+        ('"The initial Android thermal status kept changing. Reopen the Activity.".into()',4,'0'),
+        ('"The Android frame thread ended before startup. Reopen the Activity.".into()',5,'0'),
+    ]
+    for expr,kind,status in errors:
+        assert data.count(expr)==1,expr
+        data=data.replace(expr,f'thermal_error({kind},{status})')
+    data=replace(data, '    if let Some(main) = main.upgrade() {', 'impl Thermal {', """    let mut live=None;
+    let mut stamps=None;
+    let mut request=ash::ash_notice(0,false).unwrap();
+    loop {
+        match request {
+            0=>return,
+            1=>live=main.upgrade(),
+            2=>stamps=Some(clock.stamps()),
+            3=>{
+                let (wall,input)=stamps.take().unwrap();
+                MainHandle(live.take().unwrap()).background_lifecycle(Lifecycle::Thermal(status),wall,input);
+            },
+            _=>unreachable!()
+        }
+        request=ash::ash_notice(request,live.is_some()).unwrap();
+    }
+}
+
+fn thermal_error(kind:u32,code:i32)->String {
+    let mut bytes=[0;96];
+    let n=ash::ash_thermal_error(kind,code,&mut bytes).unwrap();
+    String::from_utf8(bytes[..n as usize].to_vec()).unwrap()
+}
+
+""")
+    path.write_text(data)
 
 def darwin_fixture(src):
     # Only the extra test invocation enables these modules. The standard

@@ -1,0 +1,120 @@
+fn gv_step_word(b: Slice[u8], i: u32) -> u64:
+	return as_u64(b.read_u32_le(i))|(as_u64(b.read_u32_le(i+4))<<32)
+
+fn gv_step_case(data: Slice[u8]) -> bool:
+	facets fuel
+	var q: FixedArray[u64, 64]=fixed_new()
+	let size=as_u32(data[0])
+	var p: u32=1
+	for i in 0..<size:
+		q[i]=gv_step_word(b: data, i: p)
+		p+=8
+	let count=as_u32(data[p])
+	p+=1
+	for i in 0..<count:
+		let status=data.read_u32_le(p)
+		let code=as_i32(data.read_u32_le(p+4))
+		let expected=as_u32(data[p+8])
+		let n=as_u32(data[p+9])
+		p+=10
+		let got=gv_rules_next(edit q: q.as_mut_slice(), status:, code:)
+		if got!=expected or q[0]!=as_u64(expected): return false
+		for j in 0..<n:
+			if q[as_u32(data[p])]!=gv_step_word(b: data, i: p+1): return false
+			p+=9
+	return p==data.len
+
+@export_abi
+pub fn test_gv_rules_bounds_1() -> bool:
+	facets fuel
+	var short: FixedArray[u64,36]=fixed_new()
+	var exact: FixedArray[u64,37]=fixed_new()
+	short[0]=1
+	exact[0]=1
+	if gv_rules_next(edit q: short.as_mut_slice(), status: 0, code: 0)!=0: return false
+	return gv_rules_next(edit q: exact.as_mut_slice(), status: 0, code: 0)==90
+
+@export_abi
+pub fn test_gv_rules_bounds_2() -> bool:
+	facets fuel
+	var short: FixedArray[u64,56]=fixed_new()
+	var exact: FixedArray[u64,57]=fixed_new()
+	short[0]=2
+	exact[0]=2
+	if gv_rules_next(edit q: short.as_mut_slice(), status: 0, code: 0)!=0: return false
+	return gv_rules_next(edit q: exact.as_mut_slice(), status: 0, code: 0)==90
+
+@export_abi
+pub fn test_gv_rules_bounds_3() -> bool:
+	facets fuel
+	var short: FixedArray[u64,5]=fixed_new()
+	var exact: FixedArray[u64,6]=fixed_new()
+	short[0]=3
+	exact[0]=3
+	if gv_rules_next(edit q: short.as_mut_slice(), status: 0, code: 0)!=0: return false
+	return gv_rules_next(edit q: exact.as_mut_slice(), status: 0, code: 0)==90
+
+@export_abi
+pub fn test_gv_rules_bounds_4() -> bool:
+	facets fuel
+	var short: FixedArray[u64,8]=fixed_new()
+	var exact: FixedArray[u64,9]=fixed_new()
+	short[0]=4
+	exact[0]=4
+	if gv_rules_next(edit q: short.as_mut_slice(), status: 0, code: 0)!=0: return false
+	return gv_rules_next(edit q: exact.as_mut_slice(), status: 0, code: 0)==90
+
+@export_abi
+pub fn test_gv_rules_bounds_5() -> bool:
+	facets fuel
+	var short: FixedArray[u64,4]=fixed_new()
+	var exact: FixedArray[u64,5]=fixed_new()
+	short[0]=5
+	exact[0]=5
+	if gv_rules_next(edit q: short.as_mut_slice(), status: 0, code: 0)!=0: return false
+	return gv_rules_next(edit q: exact.as_mut_slice(), status: 0, code: 0)==90
+
+@export_abi
+pub fn test_gv_rules_bounds_6() -> bool:
+	facets fuel
+	var short: FixedArray[u64,4]=fixed_new()
+	var exact: FixedArray[u64,5]=fixed_new()
+	short[0]=6
+	exact[0]=6
+	if gv_rules_next(edit q: short.as_mut_slice(), status: 0, code: 0)!=0: return false
+	return gv_rules_next(edit q: exact.as_mut_slice(), status: 0, code: 0)==90
+
+@export_abi
+pub fn test_gv_rules_bounds_7() -> bool:
+	facets fuel
+	var short: FixedArray[u64,4]=fixed_new()
+	var exact: FixedArray[u64,5]=fixed_new()
+	short[0]=7
+	exact[0]=7
+	if gv_rules_next(edit q: short.as_mut_slice(), status: 0, code: 0)!=0: return false
+	return gv_rules_next(edit q: exact.as_mut_slice(), status: 0, code: 0)==90
+
+@export_abi
+pub fn test_gv_rules_bounds_8() -> bool:
+	facets fuel
+	var short: FixedArray[u64,4]=fixed_new()
+	var exact: FixedArray[u64,5]=fixed_new()
+	short[0]=8
+	exact[0]=8
+	if gv_rules_next(edit q: short.as_mut_slice(), status: 0, code: 0)!=0: return false
+	return gv_rules_next(edit q: exact.as_mut_slice(), status: 0, code: 0)==90
+
+@export_abi
+pub fn test_gv_rules_length() -> bool:
+	facets fuel
+	var one: FixedArray[u64,1]=fixed_new()
+	var row: FixedArray[u64,6]=fixed_new()
+	if gv_rules_next(edit q: one.as_mut_slice(), status: 0, code: 0)!=0: return false
+	row[0]=7
+	row[3]=4294967296
+	if gv_rules_next(edit q: row.as_mut_slice(), status: 0, code: 0)!=0: return false
+	row[3]=9
+	if gv_rules_next(edit q: row.as_mut_slice(), status: 0, code: 0)!=0: return false
+	row[3]=8
+	if gv_rules_next(edit q: row.as_mut_slice(), status: 0, code: 0)!=90: return false
+	return gv_rules_next(edit q: row.as_mut_slice(), status: 0, code: 0)==0

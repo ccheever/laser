@@ -1,39 +1,41 @@
-// Lend immutable code ranges from the owners of the selected view, reader
-// and route facts. K selects the roots and follows all reachable edges.
-fn mutation_walk(plan:&Plan, root:Option<exact_plan::Code>, query:u32, router:u32)->bool {
-    let mut rows=Vec::new();
-    let mut add=|kind:u32,id:u32,code:exact_plan::Code|{
-        rows.push(k::WebMutationCode{kind,id,offset:code.offset,length:code.len});
-    };
-    if let Some(code)=root { add(0,0,code); }
+// The region owner supplies settled ordinals (including sparse guards).
+// Columns outside the shared view retain their original action and arg ids.
+fn mutation_walk(plan:&Plan,root:Option<exact_plan::Code>,query:u32,router:u32)->bool {
+    let view=mutation_view::view(plan);
+    let code=mutation_view::code(plan);
+    let none=mutation_view::NONE;
     let routed=plan.facts.route_arms.is_some();
-    if query==0 && root.is_none() && !routed {
-        for b in plan.view_bindings(){add(1,0,b.expr);}
-        for r in &plan.regions {add(1,0,r.subject);add(1,0,r.key);}
-        for h in plan.view_handlers(){
-            for c in crate::active::handler_codes(plan,&h){ add(1,0,c); }
+    let roots:Vec<_>=root.into_iter().map(|c|k::WebMutationCode{
+        kind:0,id:0,offset:c.offset,length:c.len}).collect();
+    let baked=mutation_view::baked(plan.regions.len(),
+        plan.baked_arms().iter().map(|(id,n)|(id.0 as usize,*n)));
+    let route:Vec<_>=(0..plan.regions.len()).map(|i|
+        plan.route_arm(i as u32).map_or(none,|n|n.try_into().unwrap())).collect();
+    let inputs:Vec<_>=plan.facts.route_inputs.iter().map(|&i|i.try_into().unwrap()).collect();
+    let mut extra=Vec::new();
+    for m in &plan.mutations {
+        extra.extend([0,0,0,0,0,m.then.map_or(none,|a|a.0)]);
+    }
+    for t in plan.timers.iter() {
+        extra.extend([1,t.gate.offset,t.gate.len,t.key.offset,t.key.len,t.action.0]);
+    }
+    for (i,u) in plan.component_uses.iter().enumerate() {
+        let parent=u.parent.map_or(none,|p|p.0);
+        let arm=u.arm.map_or(none,|a|a.0);
+        extra.extend([2,parent,arm,u.args.start,u.args.len,none]);
+        if let Some(frame)=plan.use_frame(exact_plan::ComponentUsesId(i as u32)) {
+            for id in frame.action_args.iter() {
+                let a=plan.component_use_action(id);
+                extra.extend([3,parent,arm,a.curried.start,a.curried.len,a.target.0]);
+            }
         }
-        for m in &plan.mutations {
-            if let Some(a)=m.then {add(1,0,plan.action(a).body);}
-        }
-        for t in plan.timers.iter() {
-            add(1,0,t.gate);
-            add(1,0,t.key);
-            add(1,0,plan.action(t.action).body);
-        }
     }
-    if query==2 || (query==0 && root.is_none() && routed) {
-        for c in crate::regions::codes(plan){add(2,0,c);}
-    }
-    if query==2 {
-        for (i,s) in plan.slots.iter().enumerate(){add(3,i.try_into().unwrap(),s.init);}
-    }
-    for (i,d) in plan.derives.iter().enumerate(){
-        add(4+d.owner.is_some() as u32,i.try_into().unwrap(),d.body);
-    }
-    for (i,r) in plan.resources.iter().enumerate(){
-        for c in crate::active::resource_inputs(plan,r){add(6,i.try_into().unwrap(),c);}
-    }
-    let value=k::web_mutation_walk(&plan.code,&rows,query,routed as u8,router).unwrap();
+    let owners:Vec<_>=plan.derives.iter().map(|d|d.owner.is_some() as u8).collect();
+    let mut scratch=vec![0;code.args.len()*3+2];
+    let value=k::web_mutation_view_walk(&plan.code,&roots,query,routed as u8,router,
+        &view.nodes,&view.regions,&view.arms,&view.bindings,&view.handlers,&view.actions,
+        &baked,&route,&inputs,plan.facts.cold_region.is_some() as u8,
+        exact_plan::EventKind::Navigate as u32,&extra,&code.derives,&owners,&code.init,
+        &code.resources,&code.args,&code.pages,&mut scratch).unwrap();
     k::checked(value).expect("validated code descriptors")==1
 }

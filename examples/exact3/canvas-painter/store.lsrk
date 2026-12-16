@@ -173,3 +173,53 @@ pub fn cp_size(h: Slice[u64]) -> u64:
 @export_abi
 pub fn cp_fits(n: u64) -> bool:
 	return n<=4294967295
+
+// Assign handles while the collector's forwarding words are idle. Zero
+// tells the caller to create a handle. Positive values name earlier ones.
+fn cp_public_handle(edit h: Slice[u64],block: u32,edit count: u64) -> u64:
+	let slot=h[block-1]
+	if slot==0:
+		count+=1
+		h[block-1]=count
+	return slot
+
+// Call once after the last successful list. The commands are temporary.
+// Relink them in paint order, then number each path and stop revision once.
+@export_abi
+pub fn cp_publish(edit h: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires h.len>=300
+	var p=as_u32(h[22])
+	var first=0
+	while p!=0:
+		let prev=as_u32(h[p])
+		h[p]=as_u64(first)
+		first=p
+		p=prev
+	h[22]=as_u64(first)
+	var paths: u64=0
+	var stops: u64=0
+	p=first
+	while p!=0:
+		if h[p+1]>=4:
+			let path=as_u32(h[p+2])
+			let handle=cp_public_handle(edit h:,block: path,edit count: paths)
+			h[p+23]=handle
+			if h[p+5]==2:
+				let snap=as_u32(h[p+7])
+				let revision=cp_public_handle(edit h:,block: snap,edit count: stops)
+				h[p+24]=revision
+				h[p+25]=3*h[snap]
+		p=as_u32(h[p])
+	// Live blocks can survive into the next callback. Restore their marks
+	// before cp_collect traverses the roots, including retained geometry.
+	p=first
+	while p!=0:
+		if h[p+1]>=4:
+			let path=as_u32(h[p+2])
+			h[path-1]=0
+			if h[p+5]==2:
+				let snap=as_u32(h[p+7])
+				h[snap-1]=0
+		p=as_u32(h[p])
+	return first

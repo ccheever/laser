@@ -1,0 +1,23 @@
+// The registration order is significant. Look up the first matching
+// list even when consecutive lists start at the same physical slot.
+record GcResourceBase:
+	list: u64
+	base: u32
+
+owner GcResourceLists:
+	bases: Arena[GcResourceBase]=arena_new(0)
+
+	fn register(list: u64, base: u32) -> bool:
+		facets no_gc
+		return bases.push(GcResourceBase(list:, base:))
+
+	fn slot(list: u64, index: u32) -> u64:
+		facets no_gc
+		for i in 0..<bases.len:
+			let row=bases.at(i)
+			if row.list==list:
+				var pair: FixedArray[u64, 2]=fixed_new()
+				pair[0]=row.list
+				pair[1]=as_u64(row.base)
+				return gs_listed_slot(bases: pair.as_slice(), list:, index:)
+		return 4294967296

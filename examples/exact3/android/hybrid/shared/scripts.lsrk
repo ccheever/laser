@@ -1,0 +1,19 @@
+pub record AhScriptCursor:
+	at: u32
+	retired: u32
+
+pub fn ah_scripts_create() -> AhScriptCursor:
+	return AhScriptCursor(at:0,retired:0)
+
+pub fn ah_scripts_find(s: AhScriptCursor,admitted: Slice[u8]) -> bool:
+	requires s.at<admitted.len
+	return admitted[s.at]==0
+
+pub fn ah_scripts_edit(edit s: AhScriptCursor,ids: Slice[u64],admitted: Slice[u8],edit dst: Slice[u64]) -> unit:
+	requires s.at<admitted.len
+	requires s.at<ids.len
+	requires s.retired<dst.len
+	if ah_scripts_find(s:,admitted:):
+		dst[s.retired]=ids[s.at]
+		s.retired+=1
+	s.at+=1

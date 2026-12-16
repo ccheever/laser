@@ -6,8 +6,10 @@ vendor/base/pull.lsrk
 vendor/base/ignore.lsrk
 vendor/base/json.lsrk
 types.lsrk
+serial.lsrk
 model.lsrk
 reply_authority.lsrk
+clock.lsrk
 arrival.lsrk
 viewport.lsrk
 drawing.lsrk
@@ -28,3 +30,7 @@ vendor/collection/remedy.lsrk
 wire.lsrk
 oracle/census.lsrk
 oracle/fixtures.lsrk
+inventory.lsrk
+flight.lsrk
+receivers.lsrk
+oracle/borrowing.lsrk

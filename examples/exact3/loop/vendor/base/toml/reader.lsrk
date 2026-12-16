@@ -1,10 +1,10 @@
 from "text.lsrk" import base_validate, base_compare
 from "number.lsrk" import base_float
 
-// Event offsets are multiples of 13. Zero is the root and the null link.
+// Event offsets are multiples of 16. Zero is the root and the null link.
 // Internal only. Conversion follows the completed tree, after syntax checks.
 const bt_conversion: u32=15
-const bt_stride: u32=13
+const bt_stride: u32=16
 const bt_full: i64=-4294967297
 
 record bt_Cursor:
@@ -15,14 +15,152 @@ record bt_Cursor:
 	table_error: i64
 	width: u32
 	bits: u64
+	problem: u32
+	highlight: u32
+	conflict_code: u32
+	table_code: u32
 
 // Syntax errors take precedence over decoding, which precedes conversion.
 fn bt_error(at: u32) -> i64:
 	return -1-as_i64(at)
 
-fn bt_bad(edit p: bt_Cursor, at: u32) -> bool:
-	if p.err==0: p.err=bt_error(at)
+fn bt_report(edit p: bt_Cursor, at, code, width: u32) -> i64:
+	p.problem=code
+	p.highlight=width
+	return bt_error(at)
+
+fn bt_bad(edit p: bt_Cursor, at, code, width: u32) -> bool:
+	if p.err==0:
+		p.err=bt_error(at)
+		p.problem=code
+		p.highlight=width
 	return false
+
+fn bt_quote_code(q: u8, multi, control: bool) -> u32:
+	if q==34:
+		if multi:
+			if control: return 54
+			return 53
+		if control: return 21
+		return 20
+	if multi:
+		if control: return 57
+		return 56
+	if control: return 51
+	return 50
+
+fn bt_run(s: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var i=at
+	while i<s.len and s[i]>=48 and s[i]<=57: i+=1
+	return i
+
+// Datetime's lexer reads all components before checking their widths.
+fn bt_date_code(s: Slice[u8]) -> u32:
+	let year=bt_run(s:, at: 0)
+	if year==0: return 39
+	if year==s.len: return 38
+	let date=s[year]==45
+	var i: u32=0
+	if date:
+		let month=bt_run(s:, at: year+1)
+		if month==year+1: return 35
+		if month==s.len or s[month]!=45: return 26
+		let day=bt_run(s:, at: month+1)
+		if day==month+1: return 30
+		if year!=4: return 27
+		if month!=year+3: return 29
+		if day!=month+3: return 28
+		let m=bt_pair(s:, at: 5)
+		let d=bt_pair(s:, at: 8)
+		if m==0 or m>12: return 36
+		var last: u32=31
+		if m==2:
+			let y=bt_pair(s:, at: 0)*100+bt_pair(s:, at: 2)
+			last=28
+			if y%4==0 and (y%100!=0 or y%400==0): last=29
+		else if m==4 or m==6 or m==9 or m==11: last=30
+		if d==0 or d>last: return last+3
+		if day==s.len or (s[day]!=32 and s[day]!=84 and s[day]!=116): return 37
+		i=day+1
+	let h=bt_run(s:, at: i)
+	if h==i: return 71
+	if h==s.len or s[h]!=58: return 67
+	let m=bt_run(s:, at: h+1)
+	if m==h+1: return 73
+	var end=m
+	let has=m<s.len and s[m]==58
+	var sec=m
+	if has:
+		sec=bt_run(s:, at: m+1)
+		if sec==m+1: return 76
+		end=sec
+		if end<s.len and s[end]==46:
+			end=bt_run(s:, at: sec+1)
+			if end==sec+1: return 75
+	if h!=i+2: return 68
+	if m!=h+3: return 69
+	if has and sec!=m+3: return 70
+	if bt_pair(s:, at: i)>23: return 72
+	if bt_pair(s:, at: h+1)>59: return 74
+	if has and bt_pair(s:, at: m+1)>60: return 77
+	if not date or end==s.len or s[end]==90 or s[end]==122: return 38
+	if s[end]!=43 and s[end]!=45: return 60
+	let oh=bt_run(s:, at: end+1)
+	if oh==end+1: return 63
+	if oh==s.len or s[oh]!=58: return 59
+	let om=bt_run(s:, at: oh+1)
+	if om==oh+1: return 65
+	if oh!=end+3: return 61
+	if om!=oh+3: return 62
+	if bt_pair(s:, at: end+1)>23: return 64
+	if bt_pair(s:, at: oh+1)>59: return 66
+	return 38
+
+fn bt_extension(tag, pending: u32) -> u32:
+	if tag==4: return 4
+	if tag==5: return 2
+	// A path conflict can precede the delayed numeric conversion error.
+	if tag==bt_conversion and pending==17: return 123
+	if tag==7 or tag==bt_conversion: return 5
+	if tag==8: return 123
+	if tag==9: return 3
+	if tag>=10 and tag<=13: return 124
+	if tag==14: return 6
+	return 9
+
+fn bt_key_width(s: Slice[u8], at: u32) -> u32:
+	facets fuel
+	var i=at
+	if i<s.len and (s[i]==34 or s[i]==39):
+		i+=1
+		while i<s.len:
+			if s[i]==s[at]: return i+1-at
+			if s[i]==92 and s[at]==34 and i+1<s.len: i+=1
+			i+=1
+	else:
+		while i<s.len and bt_inside(s[i]): i+=1
+	return i-at
+
+fn bt_unquoted(s: Slice[u8], edit p: bt_Cursor, at: u32) -> u32:
+	if s.len>0:
+		let q=s[s.len-1]
+		let multi=s.len>=3 and s[s.len-2]==q and s[s.len-3]==q
+		if q==34:
+			if multi: return bt_invalid(edit p:, at:, code: 98, width: 0)
+			return bt_invalid(edit p:, at:, code: 99, width: 0)
+		if q==39:
+			if multi: return bt_invalid(edit p:, at:, code: 100, width: 0)
+			return bt_invalid(edit p:, at:, code: 101, width: 0)
+	return bt_invalid(edit p:, at:, code: 110, width: s.len)
+
+fn bt_decimal_error(s: Slice[u8], edit p: bt_Cursor, at, first, bad: u32) -> u32:
+	if bad==first and first<s.len and s[first]==48: return bt_invalid(edit p:, at: at+bad, code: 120, width: 1)
+	if bad==first or bad==0: return bt_invalid(edit p:, at: at+bad, code: 52, width: 0)
+	let c=s[bad-1]
+	if c==46: return bt_invalid(edit p:, at: at+bad, code: 44, width: 0)
+	if c==69 or c==101 or c==43 or c==45: return bt_invalid(edit p:, at: at+bad, code: 40, width: 0)
+	return bt_invalid(edit p:, at: at+bad, code: 43, width: s.len-bad)
 
 fn bt_ws(c: u8) -> bool:
 	return c==32 or c==9
@@ -90,23 +228,31 @@ fn bt_decode(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor, start, first
 		let c=s[i]
 		i+=1
 		if multi and c==13:
-			if i==end or s[i]!=10: return bt_bad(edit p:, at: i)
+			if i==end or s[i]!=10: return bt_bad(edit p:, at: i, code: 8, width: 0)
 		else if bt_control(c) and not (multi and c==10):
-			return bt_bad(edit p:, at: i-1)
+			var length: u32=0
+			if s[start]==34:
+				length=1
+				var cursor=i
+				while cursor<end and bt_control(s[cursor]):
+					if multi and bt_line(s[cursor]): break
+					length+=1
+					cursor+=1
+			return bt_bad(edit p:, at: i-1, code: bt_quote_code(q: s[start], multi:, control: true), width: length)
 		if c!=92 or s[start]==39:
 			text[dst]=c
 			dst+=1
 			continue
-		if i==end: return bt_bad(edit p:, at: i)
+		if i==end: return bt_bad(edit p:, at: i, code: 94, width: 0)
 		let esc=s[i]
 		if multi and (bt_ws(esc) or bt_line(esc)):
 			i=bt_space(s:, start: i)
-			if i==end or not bt_line(s[i]): return bt_bad(edit p:, at: i)
+			if i==end or not bt_line(s[i]): return bt_bad(edit p:, at: i, code: 55, width: 0)
 			while i<end:
 				let b=s[i]
 				if not bt_ws(b) and not bt_line(b): break
 				i+=1
-				if b==13 and (i==end or s[i]!=10): return bt_bad(edit p:, at: i)
+				if b==13 and (i==end or s[i]!=10): return bt_bad(edit p:, at: i, code: 8, width: 0)
 			continue
 		i+=1
 		if esc==120 or esc==117 or esc==85:
@@ -116,16 +262,16 @@ fn bt_decode(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor, start, first
 			let n=count
 			var x: u32=0
 			for j in 0..<n:
-				if i==end: return bt_bad(edit p:, at: i)
+				if i==end: return bt_bad(edit p:, at: i, code: 111, width: 0)
 				let digit=bt_digit(s[i])
-				if digit>=16: return bt_bad(edit p:, at: i)
+				if digit>=16: return bt_bad(edit p:, at: i, code: 111, width: 0)
 				x=(x<<4)|digit
 				i+=1
-			if x>1114111 or (x>=55296 and x<=57343): return bt_bad(edit p:, at: i-n)
+			if x>1114111 or (x>=55296 and x<=57343): return bt_bad(edit p:, at: i-n, code: 86, width: 0)
 			dst=bt_encode(edit text:, at: dst, x:)
 		else:
 			let b=bt_escape(esc)
-			if b>255: return bt_bad(edit p:, at: i-1)
+			if b>255: return bt_bad(edit p:, at: i-1, code: 94, width: 0)
 			text[dst]=as_u8(b)
 			dst+=1
 	p.width=dst-start
@@ -144,7 +290,9 @@ fn bt_quote(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor, key: bool) ->
 	var i=first
 	p.width=0
 	if key and multi:
-		let ignored=bt_bad(edit p:, at: start)
+		var reason: u32=88
+		if q==39: reason=89
+		let ignored=bt_bad(edit p:, at: start, code: reason, width: 0)
 	while i<s.len:
 		let c=s[i]
 		if c==10 and not multi: break
@@ -157,6 +305,7 @@ fn bt_quote(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor, key: bool) ->
 					i+=1
 				if i-run<3: continue
 			p.pos=i
+			if key and multi and p.err==bt_error(start): p.highlight=i-start
 			return bt_decode(s:, edit text:, edit p:, start:, first:, end: i-size, multi:)
 		i+=1
 		if q==34 and c==92 and i<s.len:
@@ -166,7 +315,7 @@ fn bt_quote(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor, key: bool) ->
 		return bt_decode(s:, edit text:, edit p:, start:, first:, end: i-3, multi:)
 	if not multi and i>first and s[i-1]==q:
 		return bt_decode(s:, edit text:, edit p:, start:, first:, end: i-1, multi:)
-	return bt_bad(edit p:, at: i)
+	return bt_bad(edit p:, at: i, code: bt_quote_code(q:, multi:, control: false), width: 0)
 
 fn bt_pair(s: Slice[u8], at: u32) -> u32:
 	let a=bt_digit(s[at])
@@ -216,8 +365,8 @@ fn bt_datetime(s: Slice[u8]) -> u32:
 	if bt_pair(s:, at: i+1)>23 or bt_pair(s:, at: i+4)>59: return 0
 	return 13
 
-fn bt_invalid(edit p: bt_Cursor, at: u32) -> u32:
-	let marked=bt_bad(edit p:, at:)
+fn bt_invalid(edit p: bt_Cursor, at, code, width: u32) -> u32:
+	let marked=bt_bad(edit p:, at:, code:, width:)
 	return 0
 
 fn bt_digits(s: Slice[u8], start: u32, leading: bool) -> i64:
@@ -252,13 +401,14 @@ fn bt_float(clean: Slice[u8], edit p: bt_Cursor) -> u32:
 	var bits: FixedArray[u64, 1]=fixed_new()
 	let code=base_float(s: clean, single: false, edit dst: bits.as_mut_slice())
 	if code!=0 or (bits[0]&0x7fffffffffffffff)==0x7ff0000000000000:
+		p.bits=17
 		return bt_conversion
 	p.bits=bits[0]
 	return 8
 
 fn bt_number(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor, at: u32) -> u32:
 	facets fuel
-	if s.len==0: return bt_invalid(edit p:, at:)
+	if s.len==0: return bt_unquoted(s:, edit p:, at:)
 	if s.len==4 and s.eq_at(0,b"true"):
 		p.bits=1
 		return 9
@@ -266,7 +416,7 @@ fn bt_number(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor, at: u32) -> 
 	let neg=s[0]==45
 	var first: u32=0
 	if neg or s[0]==43: first=1
-	if first==s.len: return bt_invalid(edit p:, at:)
+	if first==s.len: return bt_unquoted(s:, edit p:, at:)
 	let c=s[first]
 	if s.len-first==3 and (s.eq_at(first,b"inf") or s.eq_at(first,b"nan")):
 		p.bits=0x7ff0000000000000
@@ -278,23 +428,39 @@ fn bt_number(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor, at: u32) -> 
 	for j in first..<s.len:
 		if s[j]==32: space=true
 		if s[j]==46 or s[j]==69 or s[j]==101: real=true
-	if first==1 and space: return bt_invalid(edit p:, at:)
-	if c==45 or c==43: return bt_invalid(edit p:, at: at+first)
-	if c==105 or c==73 or c==110 or c==78: return bt_invalid(edit p:, at: at+first)
-	if bt_digit(c)>=10 and c!=95 and c!=46: return bt_invalid(edit p:, at:)
+	if space and bt_digit(s[0])>=10: return bt_unquoted(s:, edit p:, at:)
+	if c==45 or c==43: return bt_invalid(edit p:, at: at+first, code: 109, width: 1)
+	if first==0 and (c==102 or c==70): return bt_invalid(edit p:, at:, code: 23, width: s.len)
+	if first==0 and (c==116 or c==84): return bt_invalid(edit p:, at:, code: 24, width: s.len)
+	if c==105 or c==73: return bt_invalid(edit p:, at: at+first, code: 41, width: s.len-first)
+	if c==110 or c==78: return bt_invalid(edit p:, at: at+first, code: 42, width: s.len-first)
+	if bt_digit(c)>=10 and c!=95 and c!=46: return bt_unquoted(s:, edit p:, at:)
 	var radix: u32=10
 	if c==48 and first+1<s.len:
 		let b=s[first+1]
-		if b==88 or b==79 or b==66 or b==68 or b==100: return bt_invalid(edit p:, at:)
+		if b==88 or b==79 or b==66 or b==68 or b==100:
+			if space: return bt_unquoted(s:, edit p:, at:)
+			if first!=0: return bt_invalid(edit p:, at:, code: 19, width: 1)
+			var reason: u32=108
+			if b==88: reason=106
+			if b==79: reason=105
+			if b==66: reason=104
+			return bt_invalid(edit p:, at:, code: reason, width: 2)
 		if b==120: radix=16
 		if b==111: radix=8
 		if b==98: radix=2
 		if radix!=10:
-			if first!=0 or space: return bt_invalid(edit p:, at:)
+			if space: return bt_unquoted(s:, edit p:, at:)
+			if first!=0: return bt_invalid(edit p:, at:, code: 19, width: 1)
 			real=false
 			first=2
 			for j in 2..<s.len:
-				if s[j]!=95 and bt_digit(s[j])>=radix: return bt_invalid(edit p:, at: at+j)
+				if s[j]!=95 and bt_digit(s[j])>=radix:
+					if j==2 and (s[j]==43 or s[j]==45): return bt_invalid(edit p:, at: at+j, code: 121, width: 1)
+					var reason: u32=22
+					if radix==8: reason=58
+					if radix==16: reason=45
+					return bt_invalid(edit p:, at: at+j, code: reason, width: 0)
 	if radix==10:
 		var i=first
 		while i<s.len:
@@ -302,17 +468,17 @@ fn bt_number(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor, at: u32) -> 
 			i+=1
 		if i<s.len and (s[i]==45 or s[i]==58):
 			let tag=bt_datetime(s)
-			if tag==0: return bt_invalid(edit p:, at:)
+			if tag==0: return bt_invalid(edit p:, at:, code: bt_date_code(s), width: s.len)
 			return tag
-		if space: return bt_invalid(edit p:, at:)
+		if space: return bt_unquoted(s:, edit p:, at:)
 		if real:
 			var frompos=first
 			if c==46: frompos=0
 			let result=bt_fraction(s:, start: frompos)
-			if result<0: return bt_invalid(edit p:, at: at+as_u32(-1-result))
+			if result<0: return bt_decimal_error(s:, edit p:, at:, first:, bad: as_u32(-1-result))
 		else:
-			if i<s.len and s[i]!=95: return bt_invalid(edit p:, at:)
-			if c==48 and s.len-first>1: return bt_invalid(edit p:, at: at+first)
+			if i<s.len and s[i]!=95: return bt_unquoted(s:, edit p:, at:)
+			if c==48 and s.len-first>1: return bt_invalid(edit p:, at: at+first, code: 120, width: 1)
 	var value: u64=0
 	var limit: u64=9223372036854775807
 	if neg: limit=limit+1
@@ -327,7 +493,7 @@ fn bt_number(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor, at: u32) -> 
 		let b=s[j]
 		if b==95:
 			if j==first or j+1==s.len or bt_digit(s[j-1])>=adjacent or bt_digit(s[j+1])>=adjacent:
-				return bt_invalid(edit p:, at: at+j)
+				return bt_invalid(edit p:, at: at+j, code: 1, width: 1)
 		else if real:
 			text[dst]=b
 			dst+=1
@@ -362,102 +528,89 @@ fn bt_scalar_end(s: Slice[u8], start: u32) -> u32:
 			i+=1
 	return i
 
+// An AVL index per table. Children of node n in its parent's index
+// occupy 13/14. Containers use 8/9 for their own count and index root.
+// A u32 word offset allows <2^28 rows. AVL height is below 42 here.
+fn bt_height(e: Slice[u32], n: u32) -> u32:
+	if n==0: return 0
+	return e[n+15]
+
+fn bt_raise(edit e: Slice[u32], n: u32) -> bool:
+	let l=bt_height(e:, n: e[n+13])
+	let r=bt_height(e:, n: e[n+14])
+	e[n+15]=l+1
+	if r>l: e[n+15]=r+1
+	return true
+
+fn bt_turn(edit e: Slice[u32], n, side: u32) -> u32:
+	let opposite=27-side
+	let pivot=e[n+side]
+	e[n+side]=e[pivot+opposite]
+	e[pivot+opposite]=n
+	let lower=bt_raise(edit e:, n:)
+	let upper=bt_raise(edit e:, n: pivot)
+	return pivot
+
+pub fn base_toml_balance(edit e: Slice[u32], n: u32) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	let updated=bt_raise(edit e:, n:)
+	for side in 13..<15:
+		let other=27-side
+		let child=e[n+side]
+		if bt_height(e:, n: child)>1+bt_height(e:, n: e[n+other]):
+			if bt_height(e:, n: e[child+other])>bt_height(e:, n: e[child+side]):
+				let inner=bt_turn(edit e:, n: child, side: other)
+				e[n+side]=inner
+			return bt_turn(edit e:, n:, side:)
+	return n
+
+fn bt_index(edit e: Slice[u32], text: Slice[u8], parent, n: u32) -> bool:
+	facets fuel
+	var path: FixedArray[u32, 48]=fixed_new()
+	var depth: u32=0
+	var link=parent+9
+	let key=text.tail(e[n+2]).take(e[n+4])
+	while e[link]!=0:
+		let node=e[link]
+		let cmp=base_compare(a: key, b: text.tail(e[node+2]).take(e[node+4]))
+		if cmp==0: return false
+		path[depth]=link
+		depth+=1
+		link=node+13
+		if cmp>0: link+=1
+	e[link]=n
+	e[n+15]=1
+	while depth>0:
+		depth-=1
+		let slot=path[depth]
+		let at=e[slot]
+		let top=base_toml_balance(edit e:, n: at)
+		e[slot]=top
+	return true
+
 @export_abi
 pub fn base_toml_get(events: Slice[u32], text: Slice[u8], parent: u32, key: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	certify no_alloc
 	if parent>=events.len or events.len-parent<bt_stride: return 0
 	if events[parent]<1 or events[parent]>4: return 0
-	var node=events[parent+10]
-	// Sorted siblings can point backwards. Limit visits even on malformed tapes.
-	var left=events.len/bt_stride
-	while node>parent and node<events.len and left>0:
-		if events.len-node<bt_stride: return 0
+	var node=events[parent+9]
+	for step in 0..<48:
+		if node==0 or node>=events.len or events.len-node<bt_stride: return 0
 		let a=events[node+2]
-		if a<=text.len and key.len<=text.len-a and events[node+4]==key.len:
-			var same=true
-			for j in 0..<key.len:
-				if text[a+j]!=key[j]:
-					same=false
-					break
-			if same: return node
-		left-=1
-		node=events[node+11]
+		let size=events[node+4]
+		if a>text.len or size>text.len-a: return 0
+		let cmp=base_compare(a: key, b: text.tail(a).take(size))
+		if cmp==0 and events[node+4]==key.len: return node
+		if cmp<0: node=events[node+13]
+		else: node=events[node+14]
 	return 0
-
-// During parsing, links 10 and 11 are left and right child offsets
-// within a sibling tree. Slot 12 holds the tree root for a table and
-// the last element for an array. The document root has no siblings,
-// so slots 10 and 11 there serve as the two temporary list heads.
-fn bt_cmp_key(e: Slice[u32], text, key: Slice[u8], other: u32) -> i64:
-	return as_i64(base_compare(a: key, b: text.tail(e[other+2]).take(e[other+4])))
-
-// Top-down splay. Access costs O(log n) amortized. On a miss the
-// predecessor or successor becomes the root, ready for an insertion.
-fn bt_access(edit e: Slice[u32], text: Slice[u8], parent: u32, key: Slice[u8]) -> u32:
-	facets fuel
-	if e[parent]>4: return 0
-	var node=e[parent+12]
-	if node==0: return 0
-	var lo: u32=11
-	var hi: u32=10
-	var found: u32=0
-	while true:
-		let cmp=bt_cmp_key(e:, text:, key:, other: node)
-		if cmp==0:
-			found=node
-			break
-		if cmp<0:
-			let left=e[node+10]
-			if left==0: break
-			if bt_cmp_key(e:, text:, key:, other: left)<0:
-				e[node+10]=e[left+11]
-				e[left+11]=node
-				node=left
-				if e[node+10]==0: break
-			e[hi]=node
-			hi=node+10
-			node=e[hi]
-		else:
-			let right=e[node+11]
-			if right==0: break
-			if bt_cmp_key(e:, text:, key:, other: right)>0:
-				e[node+11]=e[right+10]
-				e[right+10]=node
-				node=right
-				if e[node+11]==0: break
-			e[lo]=node
-			lo=node+11
-			node=e[lo]
-	e[lo]=e[node+10]
-	e[hi]=e[node+11]
-	e[node+10]=e[11]
-	e[node+11]=e[10]
-	e[10]=0
-	e[11]=0
-	e[parent+12]=node
-	return found
-
-fn bt_insert(edit e: Slice[u32], text: Slice[u8], parent, node: u32) -> bool:
-	if e[parent]>4: return false
-	let other=e[parent+12]
-	if other!=0:
-		let key=text.tail(e[node+2]).take(e[node+4])
-		if base_compare(a: key, b: text.tail(e[other+2]).take(e[other+4]))<0:
-			e[node+10]=e[other+10]
-			e[other+10]=0
-			e[node+11]=other
-		else:
-			e[node+11]=e[other+11]
-			e[other+11]=0
-			e[node+10]=other
-	e[parent+12]=node
-	return true
 
 fn bt_add(edit e: Slice[u32], edit p: bt_Cursor, parent, tag, start, end, size: u32) -> u32:
 	let n=p.used
 	if n>e.len or e.len-n<bt_stride: return 0
-	for i in 0..<13:
+	for i in 0..<16:
 		e[n+i]=0
 	e[n]=tag
 	e[n+1]=parent
@@ -466,9 +619,11 @@ fn bt_add(edit e: Slice[u32], edit p: bt_Cursor, parent, tag, start, end, size: 
 	e[n+4]=size
 	e[n+5]=start
 	e[n+6]=end
-	if n!=0 and (e[parent]==5 or e[parent]==6):
+	if n!=0:
+		if e[parent]<=6: e[parent+8]+=1
 		let tail=e[parent+12]
-		if tail!=0: e[tail+11]=n
+		if tail==0: e[parent+10]=n
+		else: e[tail+11]=n
 		e[parent+12]=n
 	p.used=n+bt_stride
 	return n
@@ -483,12 +638,18 @@ fn bt_key(s: Slice[u8], edit text: Slice[u8], edit p: bt_Cursor) -> bool:
 		let c=s[i]
 		if not bt_inside(c): break
 		if c!=45 and c!=95 and not (c>=48 and c<=57) and not (c>=65 and c<=90) and not (c>=97 and c<=122):
-			let marked=bt_bad(edit p:, at: i)
+			if p.err==0:
+				var end=i+1
+				while end<s.len and bt_inside(s[end]):
+					let b=s[end]
+					if b==45 or b==95 or (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122): break
+					end+=1
+				let marked=bt_bad(edit p:, at: i, code: 85, width: end-i)
 		text[i]=c
 		i+=1
 	p.width=i-start
 	p.pos=i
-	if i==start: return bt_bad(edit p:, at: i)
+	if i==start: return bt_bad(edit p:, at: i, code: 122, width: 0)
 	return true
 
 // Materialize implicit table paths. Header traversal follows the most
@@ -498,17 +659,21 @@ fn bt_path(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_Cu
 	var parent=scope
 	var depth: u32=0
 	var conflict: u32=0
+	var reason: u32=9
+	let dot=p.pos<s.len and s[p.pos]==46
 	while true:
 		let a=bt_space(s:, start: p.pos)
 		p.pos=a
-		if depth==81: return bt_error(a)
+		if depth==81: return bt_report(edit p:, at: a, code: 7, width: 1)
 		let ok=bt_key(s:, edit text:, edit p:)
 		let end=p.pos
 		let size=p.width
 		let next=bt_space(s:, start: end)
 		let more=next<s.len and s[next]==46
-		if header==0 and scope==0 and next==s.len: return bt_error(next)
-		let prior=bt_access(edit e:, text:, parent:, key: text.tail(a).take(size))
+		if header==0 and scope==0 and next==s.len:
+			if dot: return bt_report(edit p:, at: next, code: 103, width: 0)
+			return bt_report(edit p:, at: next, code: 87, width: 0)
+		let prior=base_toml_get(events: e, text:, parent:, key: text.tail(a).take(size))
 		var tag: u32=0
 		if more:
 			tag=2
@@ -520,7 +685,8 @@ fn bt_path(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_Cu
 		if prior==0:
 			node=bt_add(edit e:, edit p:, parent:, tag:, start: a, end:, size:)
 			if node==0: return bt_full
-			let added=bt_insert(edit e:, text:, parent:, node:)
+			if e[parent]>=1 and e[parent]<=4:
+				let indexed=bt_index(edit e:, text:, parent:, n: node)
 		else if more:
 			let old=e[node]
 			if old==6:
@@ -530,15 +696,22 @@ fn bt_path(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_Cu
 				if header==0: e[node]=3
 			else if old!=1 or header==0:
 				if header==2:
-					if p.table_error==0: p.table_error=bt_error(a)
-				else if conflict==0: conflict=a+2
+					if p.table_error==0:
+						p.table_error=bt_error(a)
+						p.table_code=bt_extension(tag: old, pending: e[node+7])
+				else if conflict==0:
+					conflict=a+2
+					reason=bt_extension(tag: old, pending: e[node+7])
+					if old==4 and e[scope]==4: reason=9
 		else if header==1 and e[node]==2:
 			e[node]=1
 			e[node+2]=a
 			e[node+3]=end
 		else if header!=2 or e[node]!=6:
 			if header==2:
-				if p.table_error==0: p.table_error=bt_error(a)
+				if p.table_error==0:
+					p.table_error=bt_error(a)
+					p.table_code=9
 			else if header==0:
 				if conflict==0: conflict=1
 			else:
@@ -550,8 +723,10 @@ fn bt_path(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_Cu
 		if not more:
 			if conflict==1: conflict=a+2
 			if header==1 and conflict>1:
-				let marked=bt_bad(edit p:, at: conflict-2)
-			else if conflict>1: e[node+7]=conflict-1
+				let marked=bt_bad(edit p:, at: conflict-2, code: reason, width: bt_key_width(s:, at: conflict-2))
+			else if conflict>1:
+				e[node+7]=conflict-1
+				p.conflict_code=reason
 			if depth==80 and p.err==0: p.err=-4294967298
 			if header!=0:
 				if next>=s.len or s[next]!=93:
@@ -564,16 +739,15 @@ fn bt_path(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_Cu
 								let ignored=bt_quote(s:, edit text:, edit p:, key: false)
 								recover=p.pos
 							else if bt_atom(s[recover]):
-								while recover<s.len:
-									if not bt_inside(s[recover]): break
-									recover+=1
+								recover+=bt_key_width(s:, at: recover)
 							else: recover+=1
 						p.pos=recover
 						return as_i64(node)
-					return bt_error(end)
+					if header==2: return bt_report(edit p:, at: end, code: 113, width: 0)
+					return bt_report(edit p:, at: end, code: 117, width: 0)
 				p.pos=next+1
 				if header==2:
-					if p.pos>=s.len or s[p.pos]!=93: return bt_error(p.pos)
+					if p.pos>=s.len or s[p.pos]!=93: return bt_report(edit p:, at: next+1, code: 114, width: 0)
 					p.pos=p.pos+1
 					node=bt_add(edit e:, edit p:, parent: node, tag: 1, start: 0, end: 0, size: 0)
 					if node==0: return bt_full
@@ -592,11 +766,11 @@ fn bt_trivia(s: Slice[u8], edit p: bt_Cursor) -> i64:
 			i+=1
 			while i<s.len:
 				if bt_line(s[i]): break
-				if bt_control(s[i]): return bt_error(i)
+				if bt_control(s[i]): return bt_report(edit p:, at: i, code: 25, width: 0)
 				i+=1
 		else if c==13:
 			i+=1
-			if i==s.len or s[i]!=10: return bt_error(i)
+			if i==s.len or s[i]!=10: return bt_report(edit p:, at: i, code: 8, width: 0)
 			i+=1
 		else if c==10 or bt_ws(c): i+=1
 		else: break
@@ -652,7 +826,10 @@ fn bt_scalar(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_
 		p.pos=end
 		let kind=bt_number(s: s.tail(a).take(end-a), edit text:, edit p:, at: a)
 		e[node]=kind
-		if kind==bt_conversion: p.late=true
+		if kind==bt_conversion:
+			p.late=true
+			e[node+7]=18
+			if p.bits==17: e[node+7]=17
 		e[node+8]=as_u32(p.bits)
 		e[node+9]=as_u32(p.bits>>32)
 		if kind>=10 and kind<=13:
@@ -676,7 +853,7 @@ fn bt_value(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_C
 			let conflict=e[node+7]
 			e[node+5]=start
 			if start<s.len and (s[start]==91 or s[start]==123):
-				if depth>=80: return bt_error(start)
+				if depth>=80: return bt_report(edit p:, at: start, code: 7, width: 1)
 				stack[depth]=scope
 				depth+=1
 				scope=node
@@ -685,11 +862,20 @@ fn bt_value(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_C
 				p.pos=start+1
 				comma=false
 			else:
-				if start<s.len and (s[start]==61 or s[start]==93 or (depth==0 and s[start]==125) or (depth!=0 and s[start]==44)): return bt_error(start)
+				if start<s.len:
+					if s[start]==61:
+						if depth==0: return bt_report(edit p:, at: start, code: 10, width: 1)
+						return bt_report(edit p:, at: start, code: 12, width: 0)
+					if s[start]==93: return bt_report(edit p:, at: start, code: 90, width: 0)
+					if depth==0 and s[start]==125: return bt_report(edit p:, at: start, code: 95, width: 0)
+					if depth!=0 and s[start]==44: return bt_report(edit p:, at: start, code: 16, width: 0)
+					if depth!=0 and s[start]==125:
+						let marked=bt_bad(edit p:, at: start, code: 50, width: 0)
 				e[node+7]=0
 				let read=bt_scalar(s:, edit e:, edit text:, edit p:, node:)
 				if conflict!=0:
-					let duplicate=bt_bad(edit p:, at: conflict-1)
+					let why=p.conflict_code
+					let duplicate=bt_bad(edit p:, at: conflict-1, code: why, width: bt_key_width(s:, at: conflict-1))
 				comma=true
 			last=p.pos
 			node=0
@@ -697,30 +883,45 @@ fn bt_value(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_C
 		let skip=bt_trivia(s:, edit p:)
 		if skip<0: return skip
 		let i=p.pos
-		if i==s.len: return bt_error(last)
+		if i==s.len:
+			if e[scope]==5: return bt_report(edit p:, at: last, code: 115, width: 0)
+			return bt_report(edit p:, at: last, code: 116, width: 0)
 		let c=s[i]
 		let array=e[scope]==5
 		if (array and c==93) or (not array and c==125):
 			last=i+1
 			e[scope+6]=last
 			if e[scope+7]!=0:
-				let duplicate=bt_bad(edit p:, at: e[scope+7]-1)
+				let why=p.conflict_code
+				let duplicate=bt_bad(edit p:, at: e[scope+7]-1, code: why, width: bt_key_width(s:, at: e[scope+7]-1))
 				e[scope+7]=0
 			p.pos=last
 			depth-=1
 			scope=stack[depth]
 			comma=true
 		else if comma:
-			if c!=44: return bt_error(i)
+			if c!=44:
+				if array:
+					if c==61: return bt_report(edit p:, at: i, code: 118, width: 1)
+					return bt_report(edit p:, at: i, code: 92, width: 0)
+				if c==61: return bt_report(edit p:, at: i, code: 11, width: 0)
+				if c==93: return bt_report(edit p:, at: i, code: 46, width: 0)
+				if c==123 or c==91: return bt_report(edit p:, at: i, code: 96, width: 0)
+				return bt_report(edit p:, at: i, code: 93, width: 0)
 			last=i+1
 			p.pos=last
 			comma=false
-		else if c==44 or c==93 or c==125: return bt_error(i)
+		else if c==44 or c==93 or c==125:
+			if c==93: return bt_report(edit p:, at: i, code: 48, width: 0)
+			if c==125: return bt_report(edit p:, at: i, code: 95, width: 0)
+			if array: return bt_report(edit p:, at: i, code: 13, width: 1)
+			return bt_report(edit p:, at: i, code: 15, width: 0)
 		else if array:
+			if c==61: return bt_report(edit p:, at: i, code: 118, width: 1)
 			node=bt_add(edit e:, edit p:, parent: scope, tag: 0, start: 0, end: 0, size: 0)
 			if node==0: return bt_full
 		else:
-			if c==91 or c==123: return bt_error(i)
+			if c==91 or c==123: return bt_report(edit p:, at: i, code: 97, width: 0)
 			let found=bt_path(s:, edit e:, edit text:, edit p:, scope:, header: 0)
 			if found<0: return found
 			node=as_u32(found)
@@ -730,69 +931,61 @@ fn bt_value(s: Slice[u8], edit e: Slice[u32], edit text: Slice[u8], edit p: bt_C
 				var previous=e[node+3]
 				if previous==e[node+2]:
 					while previous>0 and bt_ws(s[previous-1]): previous-=1
-				return bt_error(previous)
+				return bt_report(edit p:, at: previous, code: 116, width: 0)
 			if s[p.pos]==125:
 				let pos=p.pos
-				let missing=bt_bad(edit p:, at: pos)
+				let missing=bt_bad(edit p:, at: pos, code: 50, width: 0)
 				node=0
 				continue
-			if s[p.pos]!=61: return bt_error(p.pos)
+			if s[p.pos]!=61:
+				let pos=p.pos
+				if s[pos]==44: return bt_report(edit p:, at: pos, code: 14, width: 0)
+				if s[pos]==93: return bt_report(edit p:, at: pos, code: 47, width: 0)
+				return bt_report(edit p:, at: pos, code: 91, width: 0)
 			last=p.pos+1
 			p.pos=last
 			let padding=bt_trivia(s:, edit p:)
 			if padding<0: return padding
-			if p.pos==s.len: return bt_error(last)
+			if p.pos==s.len: return bt_report(edit p:, at: last, code: 116, width: 0)
 	return bt_full
 
-// Every parent precedes its children on the physical tape. Processing
-// a parent frees its children's tree links before they need slot 10.
+// Materialize sorted sibling links by walking each index once.
+fn bt_order(edit e: Slice[u32], parent: u32) -> bool:
+	facets fuel
+	var path: FixedArray[u32, 48]=fixed_new()
+	var depth: u32=0
+	var node=e[parent+9]
+	var tail: u32=0
+	while node!=0 or depth!=0:
+		while node!=0:
+			path[depth]=node
+			depth+=1
+			node=e[node+13]
+		depth-=1
+		node=path[depth]
+		if tail==0: e[parent+10]=node
+		else: e[tail+11]=as_u32(node)
+		tail=node
+		node=e[node+14]
+	e[parent+12]=tail
+	if tail!=0: e[tail+11]=0
+	return true
+
 fn bt_sort(edit e: Slice[u32], used: u32) -> bool:
 	facets fuel
 	var parent: u32=0
 	while parent<used:
-		if e[parent]<=4:
-			var node=e[parent+12]
-			var link=parent+10
-			var last: u32=0
-			while node!=0:
-				let left=e[node+10]
-				if left!=0:
-					e[node+10]=e[left+11]
-					e[left+11]=node
-					node=left
-				else:
-					e[link]=node
-					last=node
-					link=node+11
-					node=e[link]
-			e[parent+12]=last
-		else if e[parent]==5 or e[parent]==6:
-			if e[parent+12]!=0: e[parent+10]=parent+bt_stride
+		if e[parent]>=1 and e[parent]<=4:
+			let ordered=bt_order(edit e:, parent:)
 		parent+=bt_stride
 	return true
 
-fn bt_document_order(edit e: Slice[u32], used: u32) -> bool:
-	facets fuel
-	var n: u32=0
-	while n<used:
-		e[n+10]=0
-		e[n+11]=0
-		e[n+12]=0
-		if n!=0:
-			let parent=e[n+1]
-			let tail=e[parent+12]
-			if tail==0: e[parent+10]=n
-			else: e[tail+11]=n
-			e[parent+12]=n
-		n+=bt_stride
-	return true
-
 // Rust converts numbers during a depth-first walk of the BTreeMaps.
-fn bt_first_error(e: Slice[u32]) -> i64:
+fn bt_first_error(e: Slice[u32], edit p: bt_Cursor) -> i64:
 	facets fuel
 	var node=e[10]
 	while node!=0:
-		if e[node]==bt_conversion: return bt_error(e[node+5])
+		if e[node]==bt_conversion: return bt_report(edit p:, at: e[node+5], code: e[node+7], width: e[node+6]-e[node+5])
 		if e[node+10]!=0:
 			node=e[node+10]
 		else:
@@ -805,8 +998,25 @@ fn bt_read(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8], sorted: 
 	facets no_gc, fuel
 	if events.len<bt_stride or text.len<s.len: return bt_full
 	let valid=as_u32(base_validate(s))
-	if valid!=s.len: return bt_error(valid)
-	var p=bt_Cursor(pos: 0, used: 0, err: 0, late: false, table_error: 0, width: 0, bits: 0)
+	if valid!=s.len:
+		events[0]=0
+		events[1]=valid
+		events[2]=0
+		return bt_error(valid)
+	var p=bt_Cursor(pos: 0, used: 0, err: 0, late: false, table_error: 0, width: 0, bits: 0, problem: 0, highlight: 0, conflict_code: 9, table_code: 9)
+	let result=bt_parse(s:, edit events:, edit text:, sorted:, edit p:)
+	if result<0 and result!=bt_full:
+		events[0]=p.problem
+		events[1]=as_u32(-1-result)
+		events[2]=p.highlight
+		if result==-4294967298:
+			events[0]=107
+			events[1]=0
+			events[2]=0
+	return result
+
+fn bt_parse(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8], sorted: bool, edit p: bt_Cursor) -> i64:
+	facets no_gc, fuel
 	let root=bt_add(edit e: events, edit p:, parent: 0, tag: 1, start: 0, end: 0, size: 0)
 	events[6]=s.len
 	if s.len>=3 and s.eq_at(0,b"\xef\xbb\xbf"): p.pos=3
@@ -818,7 +1028,10 @@ fn bt_read(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8], sorted: 
 		if a==s.len: break
 		let c=s[a]
 		if c==91:
-			if p.err==0: p.err=p.table_error
+			if p.err==0 and p.table_error!=0:
+				p.err=p.table_error
+				p.problem=p.table_code
+				p.highlight=bt_key_width(s:, at: as_u32(-1-p.err))
 			var header: u32=1
 			if a+1<s.len and s[a+1]==91: header=2
 			p.pos=a+header
@@ -829,27 +1042,32 @@ fn bt_read(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8], sorted: 
 			events[scope+6]=p.pos
 			if header==2:
 				let parent=events[scope+1]
-				if parent+bt_stride==scope:
+				if events[parent+10]==scope:
 					events[parent+5]=a
 					events[parent+6]=p.pos
 		else:
-			if c==93 or c==123 or c==125 or c==44: return bt_error(a)
+			if c==93: return bt_report(edit p:, at: a, code: 102, width: 0)
+			if c==123 or c==125 or c==44: return bt_report(edit p:, at: a, code: 49, width: 0)
 			let found=bt_path(s:, edit e: events, edit text:, edit p:, scope:, header: 0)
 			if found<0: return found
-			if p.pos>=s.len or s[p.pos]!=61: return bt_error(p.pos)
+			if p.pos>=s.len or s[p.pos]!=61:
+				let pos=p.pos
+				if c==46: return bt_report(edit p:, at: pos, code: 103, width: 0)
+				return bt_report(edit p:, at: pos, code: 87, width: 0)
 			p.pos=bt_space(s:, start: p.pos+1)
 			let result=bt_value(s:, edit e: events, edit text:, edit p:, target: as_u32(found))
 			if result<0: return result
 		let end=bt_space(s:, start: p.pos)
-		if end<s.len and s[end]!=35 and not bt_line(s[end]): return bt_error(end)
+		if end<s.len and s[end]!=35 and not bt_line(s[end]): return bt_report(edit p:, at: end, code: 119, width: 0)
 		p.pos=end
 	if p.err!=0: return p.err
-	if p.table_error!=0: return p.table_error
+	if p.table_error!=0:
+		p.problem=p.table_code
+		p.highlight=bt_key_width(s:, at: as_u32(-1-p.table_error))
+		return p.table_error
 	if sorted or p.late:
 		let ordered=bt_sort(edit e: events, used: p.used)
-		if p.late: return bt_first_error(events)
-	else:
-		let linked=bt_document_order(edit e: events, used: p.used)
+		if p.late: return bt_first_error(e: events, edit p:)
 	return as_i64(p.used)
 
 @export_abi

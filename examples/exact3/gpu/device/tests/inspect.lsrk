@@ -35,18 +35,21 @@ pub fn test_gd_inspect() -> bool:
 	if gd_prepare(edit w: w.as_mut_slice(), native: true, runs: true, web: false)!=0: return false
 	let m=gd_map(edit w: w.as_mut_slice(), buckets: 4)
 	w[26]=m
+	w[39]=m
 	if gd_insert(edit w: w.as_mut_slice(), m: m, kind: 0, key: 7, value: h, aux: 0)!=0: return false
 	if gd_inspect(edit w: w.as_mut_slice(), op: 8, key: 7, generation: 1)!=113: return false
 	w[23]=t+35
 	w[25]=t+24
 	for i in 0..<10:
 		let status=gd_inspect(edit w: w.as_mut_slice(), op: i, key: 7, generation: 1)
-		if i<9 and status!=0: return false
+		// Inside a render pass compute_group (6) has no groups, as in Rust.
+		if i<9 and i!=6 and status!=0: return false
+		if i==6 and status!=113: return false
 		if i<2 and w[60]!=t+3: return false
 		if i==2 and (w[60]!=8 or w[61]!=3): return false
 		if i==3 and w[60]!=t+31: return false
 		if i==4 and w[60]!=t+30: return false
-		if (i==5 or i==6) and w[60]!=t+32: return false
+		if i==5 and w[60]!=t+32: return false
 		if i==7 and (w[60]!=h or w[61]!=1 or w[62]!=2): return false
 		if i==8 and (w[60]!=t+35 or w[61]!=t+33): return false
 		if i==9 and status!=113: return false
@@ -55,6 +58,9 @@ pub fn test_gd_inspect() -> bool:
 			if gd_inspect(edit w: w.as_mut_slice(), op: i, key: 8, generation: 1)!=39: return false
 			w[15]=0
 		else if gd_inspect(edit w: w.as_mut_slice(), op: i, key: 8, generation: 1)!=113: return false
+	w[24]=1
+	if gd_inspect(edit w: w.as_mut_slice(), op: 6, key: 7, generation: 1)!=0 or w[60]!=t+32: return false
+	w[24]=0
 	if gd_inspect(edit w: w.as_mut_slice(), op: 7, key: 7, generation: 2)!=38: return false
 	if gd_inspect(edit w: w.as_mut_slice(), op: 7, key: 7, generation: 1)!=113: return false
 	return gd_cancel(edit w: w.as_mut_slice())
@@ -162,3 +168,50 @@ pub fn test_gd_inspect_edges() -> bool:
 	let noncreate=b"unknown IndirectFirstInstance handle 7; x"
 	let m=gd_preflight_error(edit w: w.as_mut_slice(), msg: noncreate, edit dst: dst.as_mut_slice())
 	return m==noncreate.len and gd_equal(a: dst.as_slice(), b: noncreate, n: m) and w[45]==0
+
+// A preflight message never runs into a reply queue reserved at the end
+// of the loan: one word short of the free space between the cursor and
+// the queue refuses, an exact fit succeeds.
+pub fn test_gd_preflight_reserved() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 640]=fixed_new()
+	var dst: FixedArray[u8, 96]=fixed_new()
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+	let h=gd_handle(edit w: w.as_mut_slice(), index: 42, generation: 1)
+	let p=gd_alloc(edit w: w.as_mut_slice(), n: 16)
+	w[1]=p
+	w[p]=p+2
+	w[p+2]=2
+	w[p+4]=p+6
+	w[p+6]=0
+	w[p+7]=h
+	if gd_prepare(edit w: w.as_mut_slice(), native: true, runs: false, web: false)!=0: return false
+	w[16]=1
+	w[54]=10
+	w[55]=640
+	w[0]=640-10-4
+	if gd_preflight_error(edit w: w.as_mut_slice(), msg: b"error", edit dst: dst.as_mut_slice())!=0: return false
+	if w[45]!=1 or w[16]!=1: return false
+	// A destination exactly as long as the message completes the refusal.
+	var exact: FixedArray[u8, 5]=fixed_new()
+	w[0]=640-10-5
+	if gd_preflight_error(edit w: w.as_mut_slice(), msg: b"error", edit dst: exact.as_mut_slice())!=5: return false
+	return w[45]==0 and exact[0]==101 and exact[4]==114
+
+// A compute pass starts its own group map and leaves the last render
+// pass's map (word 39) in place, as Rust keeps render groups until the
+// next BeginRenderPass.
+pub fn test_gd_render_groups_kept() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 2048]=fixed_new()
+	if not gd_init(edit w: w.as_mut_slice(), generation: 1, caps: 0): return false
+	if gd_pass_init(edit w: w.as_mut_slice(), desc: 200, compute: false)!=0: return false
+	let render=w[39]
+	if render==0 or w[26]!=render or w[23]!=200: return false
+	if gd_insert(edit w: w.as_mut_slice(), m: render, kind: 0, key: 0, value: 77, aux: 0)!=0: return false
+	if gd_pass_init(edit w: w.as_mut_slice(), desc: 300, compute: true)!=0: return false
+	if w[39]!=render or w[26]==render or w[24]!=300 or w[23]!=0: return false
+	if gd_lookup(w: w.as_slice(), m: w[39], kind: 0, key: 0)!=77: return false
+	if gd_lookup(w: w.as_slice(), m: w[26], kind: 0, key: 0)!=0: return false
+	if gd_pass_init(edit w: w.as_mut_slice(), desc: 400, compute: false)!=0: return false
+	return w[39]==w[26] and w[39]!=render and gd_lookup(w: w.as_slice(), m: w[39], kind: 0, key: 0)==0

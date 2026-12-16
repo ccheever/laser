@@ -1,0 +1,23 @@
+from "types.lsrk" import ClParamToken
+from "cli_params.lsrk" import ClCliResolver, ClCliFold, cl_cli_params_fold, cl_cli_params_new, cl_cli_params_resolve
+
+@export_abi
+pub fn cl_cli_params_guard(op, value: u32) -> bool:
+  facets fuel
+  var declaration=ClParamToken(token: 0, full: 0, identity: 0, param: 0, package: 0, root: 0)
+  if op==0: declaration.token=value
+  if op==1: declaration.full=value
+  var why: FixedArray[u8,1]=fixed_new()
+  let fold=cl_cli_params_fold(declaration:, identity: b"", file: b"", present: false, bounded: false, text: b"", edit why: why.as_mut_slice())
+  return fold.status==3
+
+@export_abi
+pub fn cl_cli_params_capacity() -> bool:
+  facets fuel
+  var slots: FixedArray[u32,5]=fixed_new()
+  var meta: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,1]=fixed_new()
+  let data=b"\x05\x00\x00\x00\x01\x00\x00\x00a#X.pt"
+  let resolver=cl_cli_params_new(generation: 1, data:, edit slots: slots.as_mut_slice())
+  if resolver.status!=2: return false
+  return cl_cli_params_resolve(resolver:, generation: 1, data:, slots: slots.as_slice(), name: b"X.p", edit meta: meta.as_mut_slice(), edit dst: dst.as_mut_slice())==5

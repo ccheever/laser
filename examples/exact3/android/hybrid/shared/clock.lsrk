@@ -1,0 +1,26 @@
+// The host samples its monotonic origin. K derives both representations
+// used by the session from the same raw duration.
+pub record AhClockSample:
+	seconds: u64
+	nanos: u32
+
+pub fn ah_clock_create() -> AhClockSample:
+	return AhClockSample(seconds:0,nanos:0)
+
+pub fn ah_clock_observe(edit sample: AhClockSample,seconds: u64,nanos: u32) -> unit:
+	requires nanos<1000000000
+	sample.seconds=seconds
+	sample.nanos=nanos
+
+pub fn ah_clock_find(sample: AhClockSample) -> u64:
+	return sample.seconds*%1000000000+%as_u64(sample.nanos)
+
+pub fn ah_clock_ms(sample: AhClockSample) -> f64:
+	var whole: f64=0.0
+	if sample.seconds<0x8000000000000000:
+		whole=i64_to_f64(as_i64(sample.seconds))
+	else:
+		let half=(sample.seconds>>1)|(sample.seconds&1)
+		whole=2.0*i64_to_f64(as_i64(half))
+	let fraction=i64_to_f64(as_i64(sample.nanos))/1000000000.0
+	return (whole+fraction)*1000.0

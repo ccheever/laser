@@ -1,0 +1,27 @@
+from "source_path.lsrk" import SesSourcePath, ses_path_new, ses_path_store
+
+// A design index belongs to the previous live token request on one host.
+pub record SesDesign:
+	path: SesSourcePath
+	names: u32
+	host: u32
+
+pub fn ses_design_empty() -> SesDesign:
+	return SesDesign(path: ses_path_new(at: 0),names: 0,host: 0)
+
+pub fn ses_design_bind(edit design: SesDesign, host, names: u32, path: Slice[u8], edit pool: Slice[u8]) -> bool:
+	requires host!=0 and names!=0
+	if design.names!=0 or path.len==0: return false
+	var stored=ses_path_new(at: 0)
+	if not ses_path_store(edit row: stored,edit pool:,name: path): return false
+	design=SesDesign(path: stored,names:,host:)
+	return true
+
+pub fn ses_design_get(edit design: SesDesign, host: u32, live: bool) -> u32:
+	if not live or host!=design.host: design=ses_design_empty()
+	return design.names
+
+pub fn ses_design_clear(edit design: SesDesign) -> u32:
+	let old=design.names
+	design=ses_design_empty()
+	return old

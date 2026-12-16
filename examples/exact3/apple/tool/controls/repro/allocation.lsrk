@@ -1,0 +1,6 @@
+from "cursor.lsrk" import base_append
+pub fn write(edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	var state: FixedArray[u32, 2]=fixed_new()
+	return base_append(s: b"x", edit dst:, edit state: state.as_mut_slice())

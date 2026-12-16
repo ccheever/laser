@@ -1095,3 +1095,95 @@ pub fn test_st_scan_index() -> bool:
 	if st_subpath(path: b"a", name: b"x", index: 0, edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"a/0"): return false
 	if st_subpath(path: b"a", name: b"x", index: 26, edit dst: dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0,b"a/26"): return false
 	return st_subpath(path: b"a", name: b"x", index: -1, edit dst: dst.as_mut_slice())==3 and dst.as_slice().eq_at(0,b"a/x")
+
+pub fn test_st_lex_pages() -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	var c=st_initial_cursor()
+	if st_lex_page(s: b"a", ignore_nul: false, unlimited: false, more: false, goal: 0, edit cursor: c, edit dst: buf.as_mut_slice())!=-4: return 1
+	if st_lex_page(s: b"a b", ignore_nul: false, unlimited: false, more: true, goal: 1, edit cursor: c, edit dst: buf.as_mut_slice())!=-4: return 2
+	if c.taken!=0 or c.col!=1: return 3
+	if st_lex_page(s: b"a bc", ignore_nul: false, unlimited: false, more: true, goal: 1, edit cursor: c, edit dst: buf.as_mut_slice())!=34: return 4
+	if c.taken!=1 or c.col!=2 or c.middle!=1 or c.last!=1 or buf[17]!=6: return 5
+	if st_lex_page(s: b" bc", ignore_nul: false, unlimited: false, more: false, goal: 1, edit cursor: c, edit dst: buf.as_mut_slice())!=17: return 6
+	if c.taken!=1 or c.col!=3 or c.last!=1: return 7
+	if st_lex_page(s: b"bc", ignore_nul: false, unlimited: false, more: false, goal: 1, edit cursor: c, edit dst: buf.as_mut_slice().take_mut(50))!=-1: return 8
+	if c.taken!=1 or c.col!=3: return 9
+	if st_lex_page(s: b"bc", ignore_nul: false, unlimited: false, more: false, goal: 1, edit cursor: c, edit dst: buf.as_mut_slice())!=51: return 10
+	if c.taken!=2 or c.col!=5 or buf[17]!=3 or buf[34]!=6: return 11
+	return 0
+
+pub fn test_st_row_capacity() -> u32:
+	facets no_gc, fuel
+	if st_row_space(tokens: 429496730, words: 0xfffffffe): return 1
+	if not st_row_space(tokens: 429496730, words: 0xffffffff): return 2
+	if not st_row_space(tokens: 429496729, words: 0xfffffffe): return 3
+	if st_row_space(tokens: 0, words: 2): return 4
+	if not st_row_space(tokens: 0, words: 3): return 5
+	var p=StParser(i: 0, n: 3, flags: 0, joined: 0, part: 0, start: 0, end: 0, error: 0, where_at: 0)
+	var rows: FixedArray[u32,8]=fixed_new()
+	if st_row(edit p:, edit rows: rows.as_mut_slice().take_mut(7), kind: 1, first: 2, past: 3, a: 4, b: 5)!=ST_NONE: return 6
+	if p.n!=3: return 7
+	if st_row(edit p:, edit rows: rows.as_mut_slice(), kind: 1, first: 2, past: 3, a: 4, b: 5)!=3: return 8
+	if p.n!=8 or rows[7]!=5: return 9
+	if st_row(edit p:, edit rows: rows.as_mut_slice().take_mut(7), kind: 1, first: 2, past: 3, a: 4, b: 5)!=ST_NONE: return 10
+	return 0
+
+pub fn test_st_fault_short_writes() -> u32:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,256]=fixed_new()
+	for kind in 1..<9:
+		var reason=kind
+		var x: u32=64
+		if kind==8:
+			reason=3
+			x=127
+		let fault=StLexFault(line: 1, col: 1, reason:, x:)
+		var full: u32=0
+		if not st_lex_fault(edit dst: bytes.as_mut_slice(), edit n: full, f: fault): return 1
+		for width in 0..<full:
+			var n: u32=0
+			if st_lex_fault(edit dst: bytes.as_mut_slice().take_mut(width), edit n:, f: fault): return kind+1
+		var n: u32=0
+		if not st_lex_fault(edit dst: bytes.as_mut_slice().take_mut(full), edit n:, f: fault): return 10
+		if n!=full: return 11
+	return 0
+
+pub fn test_st_grammar_rows() -> u32:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,5]=fixed_new()
+	var rows: FixedArray[u32,53]=fixed_new()
+	ends[0]=5
+	for i in 1..<5:
+		ends[i]=6
+	let head=b"\x01\x01\x06"
+	let quoted=b"\x02\x01\x06"
+	let indented=b"\x01\x01\x03\x04\x06"
+	let pool=b"scenex"
+	if st_parse(tags: head, pool:, ends: ends.as_slice().take(3), flags: 0, single: false, edit rows: rows.as_mut_slice())!=0: return 1
+	if rows[0]!=13 or rows[3]!=1: return 2
+	if st_parse(tags: quoted, pool:, ends: ends.as_slice().take(3), flags: 0, single: false, edit rows: rows.as_mut_slice())!=0: return 3
+	if rows[0]!=8 or rows[3]!=118: return 4
+	if st_parse_rows(tags: indented, pool:, ends: ends.as_slice(), flags: 0, single: false, edit rows: rows.as_mut_slice().take_mut(12))!=2: return 5
+	if st_parse_rows(tags: indented, pool:, ends: ends.as_slice(), flags: 0, single: false, edit rows: rows.as_mut_slice().take_mut(13))!=0: return 6
+	if st_parse_rows(tags: head, pool:, ends: ends.as_slice().take(3), flags: 0, single: false, edit rows: rows.as_mut_slice().take_mut(12))!=2: return 7
+	if st_parse_rows(tags: quoted, pool:, ends: ends.as_slice().take(3), flags: 0, single: false, edit rows: rows.as_mut_slice().take_mut(7))!=2: return 8
+	if st_parse_rows(tags: head, pool:, ends: ends.as_slice().take(3), flags: 0, single: false, edit rows: rows.as_mut_slice().take_mut(7))!=4: return 9
+	return 0
+
+pub fn test_st_empty_edits() -> u32:
+	facets no_gc, fuel
+	var tape: FixedArray[u32,3]=fixed_new()
+	tape[0]=3
+	var place: FixedArray[u32,3]=fixed_new()
+	let nil=tape.as_slice().take(0)
+	if st_locate(path: b"T/y", pool: b"", ends: nil, rows: tape.as_slice(), spans: nil, anywhere: false, bare: false, short: false, edit place: place.as_mut_slice())!=1: return 1
+	var fields: FixedArray[u64,4]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	fields[1]=1
+	fields[2]=1
+	fields[3]=1
+	if st_ambiguity(text: b"x", fields: fields.as_slice(), edit dst: text.as_mut_slice())!=0: return 2
+	fields[2]=0
+	if st_ambiguity(text: b"x", fields: fields.as_slice(), edit dst: text.as_mut_slice())!= -2: return 3
+	return 0

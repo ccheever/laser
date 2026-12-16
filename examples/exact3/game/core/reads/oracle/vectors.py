@@ -39,11 +39,15 @@ pub fn test_gc_read_batch_{group}() -> u32:
     return text
 
 
-def sources(core):
+def source_files(core):
     files = [core / 'types.lsrk']
     world = core / 'world'
     providers = (world / 'join').read_text().splitlines()
     files += [world / f for f in providers[:providers.index('staged.lsrk')+1]]
     files.append(core / 'tree/api.lsrk')
     files += [home / f for f in (home / 'join').read_text().splitlines()]
-    return '\n'.join(f.read_text() for f in files)
+    return files
+
+
+def sources(core):
+    return '\n'.join(f.read_text() for f in source_files(core))

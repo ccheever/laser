@@ -1,0 +1,22 @@
+fn cp_admission_trace(bits, failure: u32) -> u32:
+  var last:u32=0
+  var trace:u32=0
+  for i in 0..<8:
+    last=cp_admission_driver(last:last,ok:last==0 or last!=failure,adopt:(bits&1)!=0,factory:(bits&2)!=0,shaper:(bits&4)!=0,grid:(bits&8)!=0,math:(bits&16)!=0,typography:(bits&32)!=0,product:(bits&64)!=0,measures:(bits&128)!=0)
+    trace=trace*10+last
+    if last==0 or last>=8: return trace
+  return 4294967295
+
+@export_abi
+pub fn test_cp_admission_session() -> u32:
+  if cp_needs_session(regions:0,defs:0,uses:0,slots:0,resources:0,actions:0,derives:0,timers:0): return 1
+  if not cp_needs_session(regions:1,defs:0,uses:0,slots:0,resources:0,actions:0,derives:0,timers:0): return 2
+  if not cp_needs_session(regions:0,defs:1,uses:0,slots:0,resources:0,actions:0,derives:0,timers:0): return 3
+  if not cp_needs_session(regions:0,defs:0,uses:1,slots:0,resources:0,actions:0,derives:0,timers:0): return 4
+  if not cp_needs_session(regions:0,defs:0,uses:0,slots:1,resources:0,actions:0,derives:0,timers:0): return 5
+  if not cp_needs_session(regions:0,defs:0,uses:0,slots:0,resources:1,actions:0,derives:0,timers:0): return 6
+  if not cp_needs_session(regions:0,defs:0,uses:0,slots:0,resources:0,actions:1,derives:0,timers:0): return 7
+  if not cp_needs_session(regions:0,defs:0,uses:0,slots:0,resources:0,actions:0,derives:1,timers:0): return 8
+  if not cp_needs_session(regions:0,defs:0,uses:0,slots:0,resources:0,actions:0,derives:0,timers:1): return 9
+  if not cp_needs_session(regions:1,defs:1,uses:1,slots:1,resources:1,actions:1,derives:1,timers:1): return 10
+  return 0

@@ -36,6 +36,16 @@ pub fn ce_is_split_placeholder(split: Slice[u8]) -> bool:
 pub fn ce_navigates(key, back: bool, split: Slice[u8]) -> bool:
 	return key or back or ce_is_split_placeholder(split)
 
+fn ce_fields_node_bound(rows: Slice[u64], count: u32, want: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let i=lo+(hi-lo)/2
+		if (rows[1+3*i]>>32)<want: lo=i+1
+		else: hi=i
+	return 1+3*lo
+
 // Each node has one row in ascending node order. Words are node+flags
 // (1 back, 2 keyed), key, outlet. Project by key from the same rows to
 // prevent a stale reverse membership on replacement. Word zero is count.
@@ -45,8 +55,7 @@ fn ce_fields_keyed_change(edit rows: Slice[u64], node, set_bits, clear_bits: u32
 	if rows[0]>as_u64((rows.len-1)/3): return 2
 	let count=as_u32(rows[0])
 	let end=1+count*3
-	var p: u32=1
-	while p<end and as_u32(rows[p]>>32)<node: p+=3
+	var p=ce_fields_node_bound(rows:,count:,want:as_u64(node))
 	let found=p<end and as_u32(rows[p]>>32)==node
 	var flags=set_bits
 	if found: flags=flags|(as_u32(rows[p])&(~clear_bits))
@@ -98,11 +107,13 @@ pub fn ce_fields_keyed_find(rows: Slice[u64], by_key: bool, want: u64, start: u3
 	if rows.len==0 or rows[0]>as_u64((rows.len-1)/3): return 0
 	let n=as_u32(rows[0])
 	if start>=n: return 0
+	if not by_key:
+		let p=ce_fields_node_bound(rows:,count:n,want:)
+		if p<1+3*start or p==1+3*n or (rows[p]>>32)!=want: return 0
+		return p
 	for i in start..<n:
 		let at=1+3*i
-		if by_key:
-			if (rows[at]&2)!=0 and rows[at+1]==want: return at
-		else if (rows[at]>>32)==want: return at
+		if (rows[at]&2)!=0 and rows[at+1]==want: return at
 	return 0
 
 @export_abi
@@ -115,23 +126,152 @@ fn ce_fields_rank(order: Slice[u32], table: u32) -> u32:
 		if order[i]==table: return i+1
 	return 0
 
+// A stable binary partition. Each prefix is a stack of completed
+// power-of-two runs. Merge [zeros ones] [zeros ones] by rotating the
+// middle runs. Only their zero counts need to live across iterations.
+fn ce_fields_reverse(a, b: u32, edit tables: Slice[u32], edit keys: Slice[u64]) -> u32:
+	facets fuel
+	var i=a
+	var end=b
+	while i<end:
+		end-=1
+		let k=keys[i]
+		let t=tables[i]
+		keys[i]=keys[end]
+		tables[i]=tables[end]
+		keys[end]=k
+		tables[end]=t
+		i+=1
+	return 0
+
+fn ce_fields_partition(order: Slice[u32], by_rank: bool, mask: u64, edit tables: Slice[u32], edit keys: Slice[u64]) -> u32:
+	facets fuel
+	var zeros: FixedArray[u32,32]=fixed_new()
+	let n=tables.len
+	for i in 0..<n:
+		var value=keys[i]
+		if by_rank: value=as_u64(ce_fields_rank(order:,table:tables[i]))
+		var right: u32=0
+		if (value&mask)==0: right=1
+		var split=i
+		var size: u32=1
+		var depth: u32=0
+		while split>0 and ((split&size)!=0 or i==n-1):
+			if (split&size)!=0:
+				let left=zeros[depth]
+				let a=split-size+left
+				if a<split and right!=0:
+					let _=ce_fields_reverse(a:,b:split,edit tables:,edit keys:)
+					let _=ce_fields_reverse(a:split,b:split+right,edit tables:,edit keys:)
+					let _=ce_fields_reverse(a:,b:split+right,edit tables:,edit keys:)
+				right+=left
+				split-=size
+			// Only the final row can consume bit 31. Finish the
+			// merge before terminating, with no shift past that bit.
+			if i==n-1 and split==0: break
+			depth+=1
+			size=size<<1
+		zeros[depth]=right
+	return 0
+
+// Scatter low bytes first. A variable byte costs one histogram and one
+// stable pass. A failure to reserve temporary rows leaves both inputs
+// intact, so we can still use the in-place binary partition.
+fn ce_fields_radix(order: Slice[u32], varying: u64, ranks: u32, edit tables: Slice[u32], edit keys: Slice[u64]) -> bool:
+	facets fuel
+	let n=tables.len
+	if n>536870911: return false
+	var ts: Arena[u32]=arena_new(n*4)
+	var ks: Arena[u64]=arena_new(n*8)
+	for j in 0..<n:
+		if not ts.push(0) or not ks.push(0): return false
+	for pass_no in 0..<12:
+		let by_rank=pass_no>=8
+		let shift=(pass_no&7)*8
+		var bits=varying
+		if by_rank: bits=as_u64(ranks)
+		if ((bits>>shift)&255)==0: continue
+		var counts: FixedArray[u32,256]=fixed_new()
+		for j in 0..<n:
+			var v=keys[j]
+			if by_rank: v=as_u64(ce_fields_rank(order:,table:tables[j]))
+			let digit=as_u32((v>>shift)&255)
+			counts[digit]+=1
+		var at: u32=0
+		for j in 0..<256:
+			let count=counts[j]
+			counts[j]=at
+			at+=count
+		for j in 0..<n:
+			var v=keys[j]
+			if by_rank: v=as_u64(ce_fields_rank(order:,table:tables[j]))
+			let digit=as_u32((v>>shift)&255)
+			let p=counts[digit]
+			ts[p]=tables[j]
+			ks[p]=keys[j]
+			counts[digit]=p+1
+		for j in 0..<n:
+			tables[j]=ts.at(j)
+			keys[j]=ks.at(j)
+	return true
+
+// In a paged merge the caller lends a prefix of each run. Stop when
+// either loan ends. Left wins ties even for different unknown tables.
+@export_abi
+pub fn ce_fields_merge_page(order, lt, rt: Slice[u32], lk, rk: Slice[u64], edit tables: Slice[u32], edit keys: Slice[u64]) -> u64:
+	facets fuel
+	if lt.len!=lk.len or rt.len!=rk.len or tables.len!=keys.len: return 0
+	var left: u32=0
+	var right: u32=0
+	for i in 0..<tables.len:
+		if left==lt.len or right==rt.len: break
+		let a=ce_fields_rank(order:,table:lt[left])
+		let b=ce_fields_rank(order:,table:rt[right])
+		if a<b or (a==b and lk[left]<=rk[right]):
+			tables[i]=lt[left]
+			keys[i]=lk[left]
+			left+=1
+		else:
+			tables[i]=rt[right]
+			keys[i]=rk[right]
+			right+=1
+	return (as_u64(left)<<32)|as_u64(right)
+
+// Stable LSD ordering preserves input order for different unknown
+// tables with equal keys. Skip all bit positions constant in this batch.
 @export_abi
 pub fn ce_sort_removals(order: Slice[u32], edit tables: Slice[u32], edit keys: Slice[u64]) -> u32:
 	facets fuel
 	if tables.len!=keys.len: return 2
-	for i in 0..<tables.len:
-		let table=tables[i]
-		let rank=ce_fields_rank(order:,table:)
-		let key=keys[i]
-		var j=i
-		while j>0:
-			let prev=ce_fields_rank(order:,table:tables[j-1])
-			if prev<rank or (prev==rank and keys[j-1]<=key): break
-			tables[j]=tables[j-1]
-			keys[j]=keys[j-1]
-			j-=1
-		tables[j]=table
-		keys[j]=key
+	if tables.len<2: return 0
+	var varying: u64=0
+	var ranks: u32=0
+	let first=ce_fields_rank(order:,table:tables[0])
+	var last=first
+	var ascending=true
+	var descending=true
+	for i in 1..<tables.len:
+		let rank=ce_fields_rank(order:,table:tables[i])
+		if rank<last or (rank==last and keys[i]<keys[i-1]): ascending=false
+		else: descending=false
+		last=rank
+		varying=varying|(keys[i]^keys[0])
+		ranks=ranks|(rank^first)
+	if ascending: return 0
+	if descending: return ce_fields_reverse(a:0,b:tables.len,edit tables:,edit keys:)
+	if ce_fields_radix(order:,varying:,ranks:,edit tables:,edit keys:): return 0
+	var mask: u64=1
+	while varying!=0:
+		if (varying&1)!=0:
+			let _=ce_fields_partition(order:,by_rank:false,mask:,edit tables:,edit keys:)
+		varying=varying>>1
+		mask=mask<<1
+	mask=1
+	while ranks!=0:
+		if (ranks&1)!=0:
+			let _=ce_fields_partition(order:,by_rank:true,mask:,edit tables:,edit keys:)
+		ranks=ranks>>1
+		mask=mask<<1
 	return 0
 
 // Size words are supplied by the target layout. Each side contributes
@@ -285,3 +425,55 @@ pub fn ce_fields_bind_step(parsed: u64, literal: Slice[u8], edit values: Slice[u
 		if values[3]==0: values[3]=id
 	else if op!=0: return 2
 	return 0
+
+// The public projection borrows sorted u32 node sets and u64 bucket
+// keys. K owns the search and shifts. The host keeps the associated
+// typed payloads in the same positions for readers borrowing references.
+fn ce_fields_index_word(ids: Slice[u32], buckets: Slice[u64], i: u32) -> u64:
+	if ids.len!=0: return as_u64(ids[i])
+	return buckets[i]
+
+fn ce_fields_lower(ids: Slice[u32], buckets: Slice[u64], count: u32, key: u64) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=count
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if ce_fields_index_word(ids:,buckets:,i:mid)<key: lo=mid+1
+		else: hi=mid
+	return lo
+
+@export_abi
+pub fn ce_fields_index_get(ids: Slice[u32], buckets: Slice[u64], key: u64) -> u32:
+	if ids.len!=0 and buckets.len!=0: return 0
+	let n=ids.len+buckets.len
+	let i=ce_fields_lower(ids:,buckets:,count:n,key:)
+	if i==n or ce_fields_index_word(ids:,buckets:,i:)!=key: return 0
+	return i+1
+
+// Insert receives one extra slot. Return the changed one-based position,
+// zero for an idempotent operation, or -1 for an invalid loan.
+@export_abi
+pub fn ce_fields_index_edit(edit ids: Slice[u32], edit buckets: Slice[u64], insert: bool, key: u64) -> i64:
+	facets fuel
+	if ids.len!=0 and (buckets.len!=0 or key>4294967295): return -1
+	var n=ids.len+buckets.len
+	if insert:
+		if n==0: return -1
+		n-=1
+	let i=ce_fields_lower(ids:,buckets:,count:n,key:)
+	let present=i<n and ce_fields_index_word(ids:,buckets:,i:)==key
+	if present==insert: return 0
+	if insert:
+		var j=n
+		while j>i:
+			if ids.len!=0: ids[j]=ids[j-1]
+			else: buckets[j]=buckets[j-1]
+			j-=1
+		if ids.len!=0: ids[i]=as_u32(key)
+		else: buckets[i]=key
+	else:
+		for j in i+1..<n:
+			if ids.len!=0: ids[j-1]=ids[j]
+			else: buckets[j-1]=buckets[j]
+	return as_i64(i+1)

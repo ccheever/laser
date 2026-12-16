@@ -1,0 +1,39 @@
+from "fields.lsrk" import NsQueue, NsMessage
+
+// FIFO and free list share a typed loan. Slot numbers start at one.
+// A host token names the same slot until pop releases the message.
+// Zero requests growth. The caller must retry with the old prefix.
+pub fn ns_push(edit q:NsQueue,edit rows:Slice[NsMessage],generation:u64,rate,channels,kind:u32) -> u32:
+	requires q.used<=rows.len and q.last<=q.used and q.free<=q.used
+	var slot=q.free
+	if slot==0:
+		if q.used==rows.len: return 0
+		slot=q.used+1
+		q.used=slot
+	else:
+		q.free=rows[slot-1].link
+	rows[slot-1]=NsMessage(generation:,rate:,channels:,kind:,link:0)
+	if q.last==0:
+		q.first=slot
+	else:
+		var old=rows[q.last-1]
+		old.link=slot
+		rows[q.last-1]=old
+	q.last=slot
+	return slot
+
+pub fn ns_pop(edit q:NsQueue,edit rows:Slice[NsMessage],edit result:NsMessage) -> u32:
+	requires q.first<=rows.len
+	let slot=q.first
+	if slot==0: return 0
+	let row=rows[slot-1]
+	result.generation=row.generation
+	result.rate=row.rate
+	result.channels=row.channels
+	result.kind=row.kind
+	result.link=0
+	q.first=row.link
+	if q.first==0: q.last=0
+	rows[slot-1]=NsMessage(generation:0,rate:0,channels:0,kind:0,link:q.free)
+	q.free=slot
+	return slot

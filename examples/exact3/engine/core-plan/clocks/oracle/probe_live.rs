@@ -60,6 +60,36 @@ fn cp_clock_probe_live() {
         next.due(),
         next.has_text(id)
     );
+    let mut sample = next.clone();
+    let mut wide = ctx.clone();
+    wide.time_zone = "x".repeat(65530);
+    for (at, suffix) in [
+        (5000., ""),
+        (36000000., "/0/0"),
+        (0., ""),
+        (3600000., ""),
+        (0., "z"),
+    ] {
+        wide.time_zone.truncate(65530);
+        wide.time_zone.push_str(suffix);
+        let (s, changed) = core
+            .turn(|turn| sample.stage(turn, &mut names, at, &wide))
+            .unwrap();
+        println!("PROBE long {changed} {:?} {:?}", s.due(), s.has_text(id));
+        sample = s;
+    }
+    wide.time_zone = "x".repeat(131072);
+    for (at, suffix) in [(5000., 'a'), (0., 'b'), (100., 'b')] {
+        wide.time_zone.truncate(131072);
+        wide.time_zone.push(suffix);
+        // replace_host_facts updates this carrier before settlement.
+        sample.context = wide.clone();
+        let (s, changed) = core
+            .turn(|turn| sample.stage(turn, &mut names, at, &wide))
+            .unwrap();
+        println!("PROBE replaced {changed} {:?} {:?}", s.due(), s.has_text(id));
+        sample = s;
+    }
     for (at, first, second, off1, off2) in [
         (5000., f64::NAN, 5000., 0., 0.),
         (

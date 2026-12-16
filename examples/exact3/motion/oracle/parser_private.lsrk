@@ -1,0 +1,13 @@
+// Only the implementation copy in scratch sees these tests. Public
+// transition validation uses inputs with equal displacement and speed
+// magnitudes, so it cannot distinguish choosing the wrong scale here.
+@export_abi
+pub fn test_motion_parser_spring_scale() -> bool:
+	let curve=motion_spring_coefficients(stiffness: 6.0, damping: 5.0, mass: 1.0)
+	if curve.error!=0 or curve.regime!=2: return false
+	let limit=f64_from_bits(0x7fefffffffffffff)
+	let result=motion_spring_eval(curve:, a: limit, v: 0.0, t: 1.0)
+	let unit=motion_spring_eval(curve:, a: 1.0, v: 0.0, t: 1.0)
+	if not motion_finite(result.displacement) or not motion_finite(result.velocity): return false
+	if motion_magnitude(result.displacement/limit-unit.displacement)>0.000000000000001: return false
+	return motion_magnitude(result.velocity/limit-unit.velocity)<=0.000000000000001

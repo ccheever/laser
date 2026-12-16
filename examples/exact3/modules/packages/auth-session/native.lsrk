@@ -44,10 +44,12 @@ pub fn au_scenario(step: u32) -> u32:
 // The host lends the two enum payloads and their discriminants. The
 // formatted public error belongs to the package. All appends are into
 // unpublished scratch, sized for the worst possible escaped expansion.
-fn au_debug_string(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+fn au_debug_string(s: Slice[u8], begin, finish: bool, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var n: u32=1
-	dst[0]=34
+	var n: u32=0
+	if begin:
+		dst[0]=34
+		n=1
 	var pos: u32=0
 	while pos<s.len:
 		let scalar=base_scalar(s:,at: pos)
@@ -69,6 +71,7 @@ fn au_debug_string(s: Slice[u8], edit dst: Slice[u8]) -> u32:
 				dst[n]=125
 				n+=1
 			else: n=base_emit(edit dst:,at: n,x:)
+	if not finish: return n
 	dst[n]=34
 	return n+1
 
@@ -82,28 +85,34 @@ fn au_loop_error(kind: u32, edit dst: Slice[u8]) -> u32:
 	return 0
 
 @export_abi
-pub fn au_message(tag, kind: u32, first, second: Slice[u8], edit dst: Slice[u8]) -> u32:
+pub fn au_message(tag, kind: u32, first, second: Slice[u8], begin, more_first, more_second, resume_second: bool, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if tag==0 or tag>10: return 0
 	if dst.len<96 or (as_u64(first.len)+as_u64(second.len))*6>as_u64(dst.len-96): return 0
 	if base_validate(first)!=as_u64(first.len) or base_validate(second)!=as_u64(second.len): return 0
 	if tag==1: return au_copy(src: b"Destroyed",edit dst:)
-	var n=au_text(tag:,edit dst:)
+	var n: u32=0
+	if begin: n=au_text(tag:,edit dst:)
 	if tag==2 or tag==5 or tag==8: return n
 	if tag==6 or tag==7:
-		n+=au_copy(src: b" { expected: ",edit dst: dst.tail_mut(n))
-		n+=au_debug_string(s: first,edit dst: dst.tail_mut(n))
-		n+=au_copy(src: b", actual: ",edit dst: dst.tail_mut(n))
-		n+=au_debug_string(s: second,edit dst: dst.tail_mut(n))
+		if not resume_second:
+			if begin: n+=au_copy(src: b" { expected: ",edit dst: dst.tail_mut(n))
+			n+=au_debug_string(s: first,begin:,finish: not more_first,edit dst: dst.tail_mut(n))
+			if more_first: return n
+			n+=au_copy(src: b", actual: ",edit dst: dst.tail_mut(n))
+		n+=au_debug_string(s: second,begin: not resume_second,finish: not more_second,edit dst: dst.tail_mut(n))
+		if more_second: return n
 		return n+au_copy(src: b" }",edit dst: dst.tail_mut(n))
-	if tag==10:
-		n=au_copy(src: b"Loopback(",edit dst:)
-		let size=au_loop_error(kind:,edit dst: dst.tail_mut(n))
-		if size==0: return 0
-		n+=size
-		if kind==4: return n+au_copy(src: b")",edit dst: dst.tail_mut(n))
-	n+=au_copy(src: b"(",edit dst: dst.tail_mut(n))
-	n+=au_debug_string(s: first,edit dst: dst.tail_mut(n))
+	if begin:
+		if tag==10:
+			n=au_copy(src: b"Loopback(",edit dst:)
+			let size=au_loop_error(kind:,edit dst: dst.tail_mut(n))
+			if size==0: return 0
+			n+=size
+			if kind==4: return n+au_copy(src: b")",edit dst: dst.tail_mut(n))
+		n+=au_copy(src: b"(",edit dst: dst.tail_mut(n))
+	n+=au_debug_string(s: first,begin:,finish: not more_first,edit dst: dst.tail_mut(n))
+	if more_first: return n
 	if tag==10: return n+au_copy(src: b"))",edit dst: dst.tail_mut(n))
 	return n+au_copy(src: b")",edit dst: dst.tail_mut(n))
 

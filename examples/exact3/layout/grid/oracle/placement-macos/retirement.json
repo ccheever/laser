@@ -1,11 +1,11 @@
 {
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     "./check.sh owner",
     "rustc --version",
-    "printenv K_PIN",
+    "printenv GRID_COMPILER_COMMIT",
     "printenv EXACT3_PIN",
     "cargo build --offline --locked --release -p exact-layout-grid --message-format=json",
     "rustc --edition=2021 -O -Cpanic=abort --crate-name=gd_place --crate-type=rlib $WORK/abi/lib.rs -Lnative=$WORK/abi -lstatic=place -lstatic=cells -o $WORK/abi/libgd_place.rlib",
@@ -30,7 +30,7 @@
       "ignored": 21
     }
   },
-  "owner_sha256": "10e809bccec92e59fe0299150a65ad451d4ed4755e5af39decb75ce0be1f6d2d",
+  "owner_sha256": "3d34bd17d48e2933e43c701727513b6112735590cdfdb138d8fd53693571cc2d",
   "owner_cycles": 243,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "prefixes": [

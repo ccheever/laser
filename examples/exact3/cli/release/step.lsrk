@@ -1,0 +1,42 @@
+from "step_output.lsrk" import XcliStepOutput, xcli_step_output, xcli_step_next
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_digits
+
+// A short scratch or destination never issues an effect. All loans may
+// be dropped after the host consumes the one complete line.
+@export_abi
+pub fn xcli_step_line(event,step,status: Slice[u8],done,present,timed: bool,elapsed: u64,edit tmp: Slice[u8],edit d: Slice[u8],edit state: XcliStepOutput) -> i64:
+	facets fuel
+	var c=xcli_step_output(status: present,elapsed: timed)
+	var p: u64=0
+	for i in 0..<6:
+		let field=xcli_step_next(edit state: c)
+		var n: i64=0
+		if field==1:
+			p=xcli_copy(edit dst: d,at: p,text: b"{\"event\":")
+			n=base_quote(s: event,edit dst: tmp)
+		else if field==2:
+			p=xcli_copy(edit dst: d,at: p,text: b",\"step\":")
+			n=base_quote(s: step,edit dst: tmp)
+		else if field==3:
+			if (ast_event(done:)&1)==0: p=xcli_copy(edit dst: d,at: p,text: b",\"phase\":\"start\"")
+			else: p=xcli_copy(edit dst: d,at: p,text: b",\"phase\":\"done\"")
+		else if field==4:
+			p=xcli_copy(edit dst: d,at: p,text: b",\"status\":")
+			n=base_quote(s: status,edit dst: tmp)
+		else if field==5:
+			p=xcli_copy(edit dst: d,at: p,text: b",\"elapsed_ms\":")
+			n=base_digits(bits: elapsed,is_signed: false,edit dst: tmp)
+		else:
+			p=xcli_copy(edit dst: d,at: p,text: b"}\n")
+			if p>as_u64(d.len): return -1
+			state=c
+			return as_i64(p)
+		if n<0: return n
+		p=xcli_copy(edit dst: d,at: p,text: tmp.take(as_u32(n)))
+	return -2
+
+@export_abi
+pub fn xcli_step_finish(edit state: XcliStepOutput) -> u32:
+	requires state.field==6 or state.field==7
+	return xcli_step_next(edit state:)

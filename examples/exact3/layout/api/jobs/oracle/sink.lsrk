@@ -1,0 +1,79 @@
+pub fn test_la_jobs_sink_counts() -> bool:
+	facets fuel
+	var row: FixedArray[u64, 6]=fixed_new()
+	row[0]=0x200000003
+	row[1]=11
+	row[2]=17
+	row[3]=8
+	if la_job_sink(edit row: row.as_mut_slice(), command: 0, serial: 15, debug: false)!=1: return false
+	if row[0]!=0x200000003 or row[1]!=0 or row[2]!=17 or row[3]!=8: return false
+	row[1]=13
+	if la_job_sink(edit row: row.as_mut_slice(), command: 1, serial: 0xffffffffffffffff, debug: true)!=1: return false
+	if row[0]!=0xffffffffffffffff or row[1]!=0 or row[2]!=17 or row[3]!=8: return false
+	row[1]=12
+	if la_job_sink(edit row: row.as_mut_slice(), command: 2, serial: 1, debug: true)!=2: return false
+	if row[0]!=0xffffffffffffffff or row[1]!=12 or row[2]!=0 or row[3]!=0 or row[4]!=17 or row[5]!=8: return false
+	row[2]=9
+	row[3]=4
+	if la_job_sink(edit row: row.as_mut_slice(), command: 2, serial: 1, debug: false)!=2: return false
+	return row[2]==0 and row[3]==0 and row[4]==9 and row[5]==0
+
+pub fn test_la_jobs_nested_cold_loans() -> bool:
+	facets fuel
+	var s: FixedArray[u64, 6]=fixed_new()
+	var parent: FixedArray[u64, 6]=fixed_new()
+	var nested: FixedArray[u64, 6]=fixed_new()
+	for i in 0..<4:
+		var n: u64=4
+		var m: u64=7
+		if i==1: n=0xffffffff
+		if i==2: n=0x100000001
+		if i==3: m=0x100000000
+		s[3]=n
+		s[4]=m
+		let issued=s[0]
+		if not la_job_scope(edit state: s.as_mut_slice(), edit saved: parent.as_mut_slice(), enter: true, accepted: false, recording: true, child: 0x100000000): return false
+		if s[0]!=issued+1 or s[1]!=s[0] or s[2]!=0x100000000 or parent[1]!=0: return false
+		s[3]=n+1
+		s[4]=m+2
+		if not la_job_scope(edit state: s.as_mut_slice(), edit saved: nested.as_mut_slice(), enter: true, accepted: false, recording: true, child: 0x100000008): return false
+		if s[0]!=issued+2 or s[1]!=s[0] or s[2]!=0x100000008 or nested[1]!=parent[0]: return false
+		if la_job_scope(edit state: s.as_mut_slice(), edit saved: parent.as_mut_slice(), enter: false, accepted: true, recording: true, child: 0): return false
+		s[3]=n+3
+		s[4]=m+4
+		if not la_job_scope(edit state: s.as_mut_slice(), edit saved: nested.as_mut_slice(), enter: false, accepted: true, recording: true, child: 0): return false
+		if s[2]!=0x100000000 or s[3]!=n+3 or s[4]!=m+4 or s[1]!=parent[0]: return false
+		if not la_job_scope(edit state: s.as_mut_slice(), edit saved: parent.as_mut_slice(), enter: false, accepted: false, recording: true, child: 0): return false
+		if s[0]!=issued+2 or s[1]!=0 or s[2]!=0 or s[3]!=n or s[4]!=m: return false
+	s[5]=1
+	if not la_job_scope(edit state: s.as_mut_slice(), edit saved: parent.as_mut_slice(), enter: true, accepted: false, recording: true, child: 0): return false
+	if s[5]!=0 or parent[5]!=1: return false
+	s[3]=2
+	s[4]=1
+	if not la_job_scope(edit state: s.as_mut_slice(), edit saved: parent.as_mut_slice(), enter: false, accepted: false, recording: true, child: 0): return false
+	if s[3]!=2 or s[4]!=1 or s[5]!=1 or parent[5]!=0: return false
+	let silent=la_job_cold_loan(false)
+	if silent.stores.sink!=0 or silent.stores.any_patched: return false
+	if la_job_cold_loan(true).stores.sink!=0x100000000: return false
+	s[0]=0xffffffffffffffff
+	return not la_job_scope(edit state: s.as_mut_slice(), edit saved: parent.as_mut_slice(), enter: true, accepted: false, recording: false, child: 0)
+
+pub fn test_la_jobs_cold_wire() -> bool:
+	facets fuel
+	var v: FixedArray[u64, 16]=fixed_new()
+	var row: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<16: v[i]=as_u64(i)+1
+	v[3]=0xffffffffffffffff
+	v[14]=0xfffffffe
+	if la_job_stage(v: v.as_slice(), edit row: row.as_mut_slice().take_mut(7)): return false
+	if not la_job_stage(v: v.as_slice(), edit row: row.as_mut_slice()): return false
+	if row[0]!=0x200000001 or row[1]!=v[3] or row[2]!=0x600000005 or row[3]!=9: return false
+	if row[4]!=0xb0000000a or row[5]!=0x700000003 or row[6]!=15 or row[7]!=0x10fffffffe: return false
+	for i in 0..<16: v[i]=0
+	if not la_job_stage(v: v.as_slice(), edit row: row.as_mut_slice()): return false
+	for i in 0..<8:
+		if row[i]!=0: return false
+	if la_job_stage_mark(index: 5, generation: 6, fragment: 7, serial: 0, edit row: row.as_mut_slice())!=0: return false
+	if la_job_stage_mark(index: 5, generation: 6, fragment: 7, serial: 8, edit row: row.as_mut_slice().take_mut(2))!=2: return false
+	if la_job_stage_mark(index: 5, generation: 6, fragment: 7, serial: 8, edit row: row.as_mut_slice())!=1: return false
+	return row[0]==0x600000005 and row[1]==7 and row[2]==8

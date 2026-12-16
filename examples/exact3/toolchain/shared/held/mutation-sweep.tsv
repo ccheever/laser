@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/held/xtc_held.lsrk	8	1	>=	>	refused	2	requires kind>=4 and kind<=6
+shared/held/xtc_held.lsrk	19	1	row.kind==4	false	refused	2	if row.kind==4: row.action=3
+shared/held/xtc_held.lsrk	27	1	or	and	refused	2	if row.action!=1 or row.size!=as_u64(expected.len): return 255
+shared/held/xtc_held.lsrk	27	1	row.action!=1 or row.size!=as_u64(expected.len)	true	refused	2	if row.action!=1 or row.size!=as_u64(expected.len): return 255
+shared/held/xtc_held.lsrk	29	1	not ok	false	refused	2	if not ok: row.action=5
+shared/held/xtc_held.lsrk	30	1	==	!=	refused	1	else if data.len==expected.len and data.eq_at(0,expected): row.action=2

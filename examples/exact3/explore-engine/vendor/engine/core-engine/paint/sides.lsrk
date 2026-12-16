@@ -56,6 +56,8 @@ fn ce_visit_image(db: Slice[u8], edit dst: Slice[u8]) -> i64:
 			pos=ce_cfg(db:,feature:,sparse:,pos:,edit dst:)
 			if pos==SC_SHORT: return -1
 			if pos==SC_NONE:
+				let rejected=db.tail(feature+5).take(db.read_u32_le(feature+1))
+				if not ce_feature_error(edit dst:,name:rejected,sparse:): return -1
 				if sparse: return -4
 				return -3
 			if pass==0:
@@ -73,11 +75,46 @@ fn ce_visit_image(db: Slice[u8], edit dst: Slice[u8]) -> i64:
 	if pos==SC_SHORT: return -1
 	return as_i64(pos)
 
+fn ce_render(src: Slice[u8], edit db: Slice[u8], edit refs: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var status=ce_catalogue(s:src,edit dst:db,edit refs:)
+	if status==0: status=ce_visit_image(db:,edit dst:)
+	if status==0-2:
+		if not ce_catalogue_error(s:src,edit dst:): status=0-1
+	return status
+
+// Single-call ABI. All three shortages request more workspace.
 @export_abi
 fn ce_sides(src: Slice[u8], edit db: Slice[u8], edit refs: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
-	if not ce_catalogue(s:src,edit dst:db,edit refs:): return -2
-	return ce_visit_image(db:,edit dst:)
+	let status=ce_render(src:,edit db:,edit refs:,edit dst:)
+	if status==0-1 or status<=0-5:
+		let _=sc_put_word(edit dst:,at:0,value:0)
+		return -1
+	return status
+
+// Separate loans let an input with many spaces or an early error use
+// bounded scratch. All retries replay pure parsing from the same bytes.
+fn ce_build_grow(room, kind: u32) -> u64:
+	if room>=4294967293: return 17179869184
+	var next: u32=4294967293
+	if room<128: next=256
+	else if room<2147483647: next=room*2
+	return (as_u64(kind)<<32)|as_u64(next)
+
+// High word requests image bytes (1), offset words (2), output bytes
+// (3), or refusal (4). Zero commits the low word's visitor length.
+@export_abi
+fn ce_build_render(src: Slice[u8], edit db: Slice[u8], edit refs: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let status=ce_render(src:,edit db:,edit refs:,edit dst:)
+	if status>=0: return as_u64(status)
+	if status==0-5 or status==0-6 or status==0-1:
+		let _=sc_put_word(edit dst:,at:0,value:0)
+		if status==0-5: return ce_build_grow(room:db.len,kind:1)
+		if status==0-6: return ce_build_grow(room:refs.len,kind:2)
+		return ce_build_grow(room:dst.len,kind:3)
+	return 17179869184
 
 // Host operation codes. Print, read environment, read catalogue, write output.
 // The host feeds back the presence bits in no_std, back_fence, dialogs order.

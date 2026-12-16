@@ -1,0 +1,38 @@
+from "builder_stderr.lsrk" import XcliBuilderStderr, xcli_stderr_tail, xcli_stderr_join
+
+fn xc_tail(s: Slice[u8],first,end,lines: u32) -> bool:
+	facets fuel
+	let t=xcli_stderr_tail(raw: s)
+	return t.first==first and t.end==end and t.lines==lines
+
+pub fn test_stderr_lines() -> bool:
+	facets fuel
+	if not xc_tail(s: b"",first: 0,end: 0,lines: 0): return false
+	if not xc_tail(s: b"\n",first: 0,end: 0,lines: 1): return false
+	if not xc_tail(s: b"\r",first: 0,end: 1,lines: 1): return false
+	if not xc_tail(s: b"\r\n",first: 0,end: 0,lines: 1): return false
+	if not xc_tail(s: b"\n\r\n",first: 0,end: 1,lines: 2): return false
+	if not xc_tail(s: b"xx\n\n",first: 0,end: 3,lines: 2): return false
+	if not xc_tail(s: b"a\n\r\rx",first: 0,end: 5,lines: 2): return false
+	return xc_tail(s: b"a\n\r\r\n",first: 0,end: 3,lines: 2)
+
+pub fn test_stderr_limit() -> bool:
+	facets fuel
+	let s=b"0\n1\n2\n3\n4\n5\n6\n7\n8\n9\na\nb\nc\nd\ne\nf\ng\nh\ni\nj\n"
+	if not xc_tail(s: s.take(36),first: 0,end: 35,lines: 18): return false
+	if not xc_tail(s: s.take(37),first: 2,end: 37,lines: 18): return false
+	return xc_tail(s:,first: 4,end: 39,lines: 18)
+
+pub fn test_stderr_join() -> bool:
+	facets fuel
+	let s=b"a\r\n\n\r\rb\r\n\r"
+	let expected=b"a\n\n\r\rb\n\r"
+	var d: FixedArray[u8,32]=fixed_new()
+	if xcli_stderr_join(text: b"",edit dst: d.as_mut_slice().take_mut(0))!=0: return false
+	if xcli_stderr_join(text: s,edit dst: d.as_mut_slice().take_mut(expected.len-1))!= -1: return false
+	if xcli_stderr_join(text: s,edit dst: d.as_mut_slice().take_mut(expected.len))!=as_i64(expected.len): return false
+	return d.as_slice().eq_at(0,expected)
+
+@export_abi
+pub fn xcli_test_stderr() -> bool:
+	return test_stderr_lines() and test_stderr_limit() and test_stderr_join()

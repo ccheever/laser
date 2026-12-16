@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+release/files.lsrk	9	1	<=	<	refused	9	requires files.used<=store.len
+release/files.lsrk	10	1	<=	<	refused	9	requires files.count<=ends.len
+release/files.lsrk	16	1	<=	<	refused	10	requires files.count<=ends.len

@@ -32,6 +32,11 @@ pub fn sc_range(last: bool, ticks: u64, edit dst: Slice[u8]) -> u32:
 	let n=sc_number(edit dst:,pos: start,value: ticks)
 	return sc_write(edit dst:,pos: n,src: b" ticks")
 
+// SC_NONE is reserved. Widen before multiplying so an odd remaining
+// capacity can still use the last complete hex pair.
+fn sc_text_room(pos,count,width: u32) -> bool:
+	return as_u64(pos)+as_u64(count)*as_u64(width)<as_u64(SC_NONE)
+
 // A template's control bytes are typed slots. 1 and 2 are integer
 // operands, 3 is the key, 4 is a formatted host value, 5 is the range.
 // Inserted text is copied literally, even if it contains a slot byte.
@@ -45,7 +50,7 @@ fn sc_expand(pattern: Slice[u8], a,b: u64, key,detail,scope: Slice[u8], edit dst
 		else if slot==4: n=sc_write(edit dst:,pos: n,src: detail)
 		else if slot==5: n=sc_write(edit dst:,pos: n,src: scope)
 		else:
-			if n>=SC_NONE-1: return SC_NONE
+			if not sc_text_room(pos: n,count: 1,width: 1): return SC_NONE
 			if n<dst.len: dst[n]=slot
 			n+=1
 	return n
@@ -114,7 +119,7 @@ pub fn sc_target(tag,first,second,offset,length: u32, data: Slice[u8], edit dst:
 		return sc_expand(pattern: b"entity \x03",a: 0,b: 0,key:,detail: b"",scope: b"",edit dst:)
 	if target.tag!=1: return SC_NONE
 	var n=sc_expand(pattern: b"instance scope \x01:\x02 key ",a: as_u64(first),b: as_u64(second),key: b"",detail: b"",scope: b"",edit dst:)
-	if key.len>=(SC_NONE-n)/2: return SC_NONE
+	if not sc_text_room(pos: n,count: key.len,width: 2): return SC_NONE
 	let hex=b"0123456789abcdef"
 	for i in 0..<key.len:
 		let v=as_u32(key[i])
@@ -175,9 +180,9 @@ fn sc_shape(tag: u32) -> u32:
 	return 1
 
 @export_abi
-pub fn sc_payload(tag: u32, values: Slice[u64], key,blob: Slice[u8], edit row: Slice[u64], edit bytes: Slice[u8]) -> u32:
+pub fn sc_payload(tag: u32, values: Slice[u64], key,blob: Slice[u8], edit row: Slice[ScAuthored], edit bytes: Slice[u8]) -> u32:
 	let fields=sc_shape(tag)
-	if fields==SC_NONE or fields!=values.len or row.len!=11: return SC_NONE
+	if fields==SC_NONE or fields!=values.len or row.len!=1: return SC_NONE
 	if not gd_utf8(key) or blob.len>=SC_NONE-key.len: return SC_NONE
 	if key.len!=0 and (tag==3 or (tag>=6 and tag!=7 and tag!=12 and tag!=13 and tag!=14 and tag!=18)): return SC_NONE
 	if blob.len!=0 and tag!=4 and tag!=9 and tag!=15 and tag!=17: return SC_NONE
@@ -188,12 +193,11 @@ pub fn sc_payload(tag: u32, values: Slice[u64], key,blob: Slice[u8], edit row: S
 	if bytes.len<need: return need
 	let mid=sc_write(edit dst: bytes,pos: 0,src: key)
 	let end=sc_write(edit dst: bytes,pos: mid,src: blob)
-	for i in 0..<8:
-		row[1+i]=0
-		if i<fields: row[1+i]=values[i]
-	row[9]=as_u64(mid)
-	row[10]=as_u64(end)
-	row[0]=as_u64(tag)
+	var v: FixedArray[u64,8]=fixed_new()
+	for i in 0..<fields:
+		v[i]=values[i]
+	let args=ScOperands(a: v[0],b: v[1],c: v[2],d: v[3],e: v[4],f: v[5],g: v[6],h: v[7])
+	row[0]=ScAuthored(tag:,key_end: mid,blob_end: end,args:)
 	return end
 
 // Retain exact float bits and distinguish no minimum from a zero minimum.

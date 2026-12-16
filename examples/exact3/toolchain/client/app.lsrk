@@ -1,0 +1,28 @@
+from "xtc_app.lsrk" import XtcApp, xtc_app_new, xtc_app_read, xtc_app_stamp
+
+// Low byte 0 or 1 for a valid migration flag, otherwise 2 invalid
+// JSON, 3 invalid pin, 4 invalid flag. The high bytes give text length.
+@export_abi
+pub fn xtc_enroll_app(s: Slice[u8], edit state: Slice[u32], edit text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len!=4 or text.len<64: return 255
+	var row=xtc_app_new()
+	let err=xtc_app_read(edit row:,s:)
+	if err==1: return 2+256*xtc_state_copy(s: b"repair app.json: it is not JSON",edit dst: text)
+	if err==2: return 3+256*xtc_state_copy(s: b"set app.json toolchain to sha256:<hash>",edit dst: text)
+	if err==3: return 4+256*xtc_state_copy(s: b"toolchainTrustMigrated must be a boolean",edit dst: text)
+	state[0]=row.length
+	state[1]=row.close
+	state[2]=row.pin
+	state[3]=row.migration
+	return row.migration
+
+@export_abi
+pub fn xtc_enroll_stamp(s: Slice[u8], state: Slice[u32], edit raw: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len!=4 or state[0]!=s.len or state[1]>=s.len or state[3]!=0: return -2
+	if as_u64(raw.len)<as_u64(s.len)+32 or tape.len<raw.len: return -1
+	let row=XtcApp(length: state[0],close: state[1],pin: state[2],migration: state[3])
+	let size=xtc_app_stamp(row:,s:,edit raw:,edit tape:,edit dst:)
+	if size>1048576 or (size == -1 and dst.len>=1048576): return -3
+	return size

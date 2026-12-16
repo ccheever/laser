@@ -4,3 +4,6 @@ terrain/ordinary.lsrk	6	0	1	initial cluster count	Mesh placement overwrites it f
 terrain/ordinary.lsrk	12	0	1	left key	The two private rows live for one independent cartesian product. Only their counts cross into the walk. No key lookup happens here.
 terrain/ordinary.lsrk	13	1	2	right key	The cursor cannot observe the per-call right key. The caller passes the right store directly.
 terrain/ordinary.lsrk	13	1	0	right key	The call uses the counts of two local rows. It never indexes by the temporary key, even when keys compare equal.
+terrain/owned.lsrk	14	32	31	attempts	From zero the first growth chooses eight or the cap. Doubling through 2^28 consumes at most 26 growths. One more growth reaches the limit and a final refusal still fits.
+terrain/owned.lsrk	14	32	33	attempts	No request can reach iteration 33 after clamping to at most 536870911 entries.
+terrain/owned.lsrk	18	result.status==0	true	charge	Source contact returns only 0 and 8. A failed growth returns before charge and the retry bound cannot be exhausted, so every fallthrough has status 0.

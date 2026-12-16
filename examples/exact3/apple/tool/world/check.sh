@@ -24,6 +24,20 @@ if [[ $(uname) == Darwin ]]; then
         export AT_SDKROOT="${location%/}/$rel"
     fi
 fi
+# A game checkout can have its pinned Bun cached alongside an older PATH
+# executable. Use the exact cached binary in place, without installing.
+if [[ $# == 0 || ${1:-} == controls || ${1:-} == simulator ]]; then
+    pin=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["packageManager"].split("@")[1])' "$RUST_TREE/package.json")
+    for dir in "$HOME/.bun-$pin/bin" "$HOME/.bun/install/cache/@oven/bun-darwin-aarch64@$pin"@@@*/bin; do
+        if [[ -x $dir/bun && $("$dir/bun" --version) == "$pin" ]]; then
+            export PATH="$dir:$PATH"
+            break
+        fi
+    done
+fi
+if [[ ${1:-} == simulator ]]; then
+    exec python3 -B oracle/controls/simulator.py "${@:2}"
+fi
 if [[ ${1:-} == pipeline ]]; then
     python3 -B oracle/check.py harvest
     exec python3 -B oracle/controls/pipeline.py

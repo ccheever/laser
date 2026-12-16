@@ -1,0 +1,35 @@
+from "types.lsrk" import FhEdit
+
+// Keys are u32 stored big endian in the guest. Numeric order therefore
+// agrees with lexicographic order. The repeated word stays compressed.
+pub fn rows_apply(edit rows: Arena[FhEdit], item: FhEdit) -> bool:
+	facets fuel
+	for i in 0..<rows.len:
+		let old=rows.at(i)
+		if old.key==item.key:
+			if item.present==0:
+				for j in i+1..<rows.len:
+					rows[j-1]=rows.at(j)
+				rows.pop()
+			else:
+				rows[i]=item
+			return true
+	if item.present==0: return true
+	var k=rows.len
+	if not rows.push(item): return false
+	for step in 0..<k:
+		let prior=rows.at(k-1)
+		if prior.key<item.key: break
+		rows[k]=prior
+		k-=1
+	rows[k]=item
+	return true
+
+pub fn rows_equal(row: FhEdit, key: Slice[u8], value: Slice[u8]) -> bool:
+	facets fuel
+	if key.len!=4 or as_u64(value.len)!=row.length: return false
+	for i in 0..<4:
+		if key[i]!=as_u8((row.key>>(8*(3-i)))&255): return false
+	for i in 0..<value.len:
+		if value[i]!=as_u8((row.value>>as_u64(8*(i%8)))&255): return false
+	return true

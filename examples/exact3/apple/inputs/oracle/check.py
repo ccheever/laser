@@ -1,4 +1,6 @@
-from audit import audit
+import canvas
+import owned
+from audit import audit,parity
 import csv, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
 import schedule,arm, linked, edge, integration, mutants, fixture
@@ -20,7 +22,8 @@ def run(*args, cwd=None, allow_survivors=False, expect_failure=None):
         label=re.sub(r'(--extern \w+)=\S+',r'\1=<cargo-artifact>',label)
         commands[stage][-1]=label+' (dependency directories from Cargo JSON)'
     print(label, flush=True)
-    p=subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    p=subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                     timeout=60 if mode=="mutant" and cmd[0]=="node" else None)
     if expect_failure:
         assert p.returncode==101 and expect_failure in p.stdout and '1 failed' in p.stdout,p.stdout
         return p.stdout
@@ -37,29 +40,29 @@ def source():
 
 def build():
     program=root/'inputs.lsrk'
-    program.write_text(audit(source()))
+    program.write_text(audit(owned.stage(root,source())))
     proof=json.loads(run(laser,'verify',program,'--lean','--json'))
     assert proof['ok'] and proof['lean_certify_ok']
-    print(run(laser,'build',program,'--release','--lean','--emit-abi',root/'abi',
-              '--static-lib',root/'libinputs.a').splitlines()[0],flush=True)
+    headline=run(laser,'build',program,'--release','--lean','--emit-abi',root/'abi',
+              '--static-lib',root/'libinputs.a').splitlines()[0]
+    print(headline,flush=True)
+    approved,sites=map(int,re.search(r'LEAN (\d+)/(\d+)',headline).groups())
     data={key:proof[key] for key in ['verified_fns','total_fns','lean_approved_sites','lean_total_sites']}
     data['residual']=data['lean_total_sites']-data['lean_approved_sites']
+    data['graph']=dict(approved=approved,sites=sites,residual=sites-approved)
     return data
 
 def replay(work):
     program=work/'cases.lsrk'
-    tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()+schedule.cases()
-    program.write_text(audit(source()+tests))
-    result=run(laser,'test',program)
-    print(result,flush=True)
-    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
-    assert passed==total==tests.count('pub fn test_') and passed>0
+    tests=arm.replay()+edge.replay()+Path('oracle/private.lsrk').read_text()+schedule.cases()+owned.lease_cases()
+    program.write_text(audit(owned.stage(work,source()+tests)))
+    passed=parity(run,laser,program,tests.count('pub fn test_'))
     if mode=='replay': return
     wasm=work/'cases.wasm'
     run(laser,'build',program,'--release','--lean','--target=wasm32','-o',wasm)
     count=int(run('node','oracle/wasm.js',wasm).split()[0])
     assert count==passed
-    return dict(three_arm=passed,wasm=count)
+    return dict(three_arm=passed,wasm=count,records={key:owned.vectors(key,wasm,run) for key in owned.graphs})
 
 def coverage(tree):
     rows=list(csv.DictReader(Path('coverage.csv').open()))
@@ -75,6 +78,8 @@ def coverage(tree):
 def main():
     global stage
     if mode=='mutant':
+        if sys.argv[2].startswith('state/'):
+            return owned.replay(sys.argv[2],root,laser,run)
         return mutants.replay(sys.argv[2],root,laser,run)
     if mode=='seeds':
         return mutants.seeds(root,run,refresh=True)
@@ -92,6 +97,8 @@ def main():
         assert name.read_bytes()==original.read_bytes(),name
     proof=build()
     if mode!='bench': proof['json']=fixture.build(root,laser,run)
+    if env.get('APPLE_LIBRARIES') and mode!='bench':
+        Path(env['APPLE_LIBRARIES']).write_text(''.join(str(root/name)+'\n' for name in ('libinputs.a','libfixture.a')))
     if mode=='build': return
     tree=Path(env['RUST_TREE']).resolve()
     counts=coverage(tree)
@@ -110,6 +117,9 @@ def main():
     observations=run(root/'edge')
     assert observations==Path('oracle/edge.tsv').read_text()
     diff=dict(private_observations=len(observations.splitlines()),isolated_rust=len(answers.splitlines()),**replay(root))
+    diff['native_records']=owned.native(tree,root,run)
+    diff['identifier_frames']=owned.projection(tree,root,run)
+    diff['route_batches']=owned.routes(tree,root,run)
     diff['json']=fixture.replay(root,laser,run)
     evidence=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),
                   host=platform.platform(),rust_lines=counts,rung1=proof,rung2=diff,rung3=None,commands_by_rung=commands)
@@ -117,6 +127,8 @@ def main():
     if mode in ('full','integrate'):
         diff['linked_rust']=linked.compare(run,tree,root)
         flags,libs=linked.libraries(run,tree,'exact-apple-inputs')
+        diff['module_transitions']=owned.leases(tree,root,flags,libs,run)
+        diff['canvas']=canvas.compare(run,tree,root,flags,libs)
         diff['generated']=fixture.compare(tree,root,run,flags,libs)
         stage='3'
         evidence['rung3']=integration.integrated(run,tree,root)

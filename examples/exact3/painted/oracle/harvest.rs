@@ -52,7 +52,10 @@ fn encode(r: &Read) -> Vec<u8> {
                 d.paint.is_some() as u32,
                 d.heading.is_some() as u32,
                 d.colour.is_some() as u32,
-                d.font.map_or(u32::MAX, |f| f.size.to_bits()),
+                d.font.map_or(u32::MAX, |f| match f.size.to_bits() {
+                    u32::MAX => f32::NAN.to_bits(), // all-ones is the absence tag
+                    bits => bits,
+                }),
                 d.drawn_by_role.map_or(u32::MAX, |x| x.role as u32),
                 d.drawn_by_role.map_or(0, |x| x.flags),
             ],
@@ -73,7 +76,7 @@ fn encode(r: &Read) -> Vec<u8> {
     b
 }
 fn emit(s: &Snapshot, full: bool, answer: Result<Vec<u8>, &String>) {
-    let (rows, pool) = wire::input(s);
+    let (rows, pool) = wire::fixture(s);
     let colour = wire::colours(s);
     let (ok, expect) = match answer {
         Ok(b) => (true, b),

@@ -25,7 +25,7 @@ def native_fields(code, owner, helper, expected):
     body = lines[send + 2].strip().removeprefix("return ")
     assert body.startswith(helper + "(")
     # The encoded frame supplies a prefix of the fixed scratch arrays.
-    arg, n = ("args", "n") if helper == "cp_session_send_registered" else ("ends", "count")
+    arg, n = ("args", "n") if helper == "cp_session_send_regions" else ("ends", "count")
     assert body.endswith(f", op:, key:, {arg}:, edit msg:)")
     body = body.replace(f"{arg}:,", f"{arg}: {arg}.as_slice().take({n}),")
     body = body.replace("edit msg:)", "edit msg: msg.as_mut_slice())")

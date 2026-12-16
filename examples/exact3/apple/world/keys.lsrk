@@ -1,0 +1,36 @@
+from "types.lsrk" import AwKeyRow, AwKeys, AwKeyCursor
+
+// Lend at most two adjacent rows starting at cursor.at. The table has
+// one spare slot, even for empty names. A fresh cursor starts each event.
+// 0 done, 1 compare bytes, 2 move successor here, 3 store bytes and
+// press, 4 release, 5 deliver cancellation, 6 advance, 7 invalid loan.
+@export_abi
+pub fn aw_keys(edit keys: AwKeys, edit cursor: AwKeyCursor, edit rows: Slice[AwKeyRow], size: u64, down, drain, same: bool) -> u32:
+	if cursor.at>keys.count or rows.len==0: return 7
+	if drain:
+		if cursor.at==keys.count:
+			keys.count=0
+			return 0
+		cursor.at+=1
+		return 5
+	if cursor.at<keys.count:
+		if cursor.op==2 or (cursor.op==1 and same):
+			if keys.count-cursor.at>1:
+				if rows.len<2: return 7
+				rows[0]=rows[1]
+				cursor.at+=1
+				cursor.op=2
+				return 2
+			keys.count-=1
+		else if cursor.op==0 and rows[0].size==size:
+			cursor.op=1
+			return 1
+		else:
+			cursor.op=0
+			cursor.at+=1
+			return 6
+	if not down: return 4
+	if keys.count==18446744073709551615: return 7
+	rows[0]=AwKeyRow(size:)
+	keys.count+=1
+	return 3

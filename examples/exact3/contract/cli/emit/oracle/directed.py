@@ -5,6 +5,15 @@ from audit import stage
 
 # Match each site exactly once. A moved or deleted site needs a new seed.
 faults = [
+    ('driver', 'id: fields[at+1]', 'id: fields[at+2]'),
+    ('driver', 'if not cli_diagnostic_push(edit rows:, batch:, row:): return -3', 'if i>0 and not cli_diagnostic_push(edit rows:, batch:, row:): return -3'),
+    ('driver', 'dst[pos+4]=unit.text', 'dst[pos+4]=unit.digest'),
+    ('driver', 'dst[pos]=pkg.name', 'dst[pos]=pkg.version'),
+    ('driver', 'request[3]=31', 'request[3]=25'),
+    ('driver', 'if op==27: return as_i64(cli_design_text(designs:, cx:, key:))', 'if op==27: return as_i64(cli_design_text(designs:, cx:, key: raw))'),
+    ('driver', 'if kind==1:\n\t\tstatus=cli_emit_resume', 'if false:\n\t\tstatus=cli_emit_resume'),
+    ('driver', 'request[4]=as_u64(turn.plan)', 'request[4]=as_u64(turn.source)'),
+    ('driver', 'request[5]=as_u64(turn.errors)', 'request[5]=1'),
     ('rust', 'item: b"ContractJson"', 'item: b"ContractJsoN"'),
     ('rust', 'item: b"dispatch_source"', 'item: b"dispatch_sourcE"'),
     ('rust', 'item: b"Sources"', 'item: b"SourceS"'),
@@ -24,7 +33,16 @@ faults = [
     ('index', 'if node.item!=CLI_EMIT_NONE: return as_i64(node.item)', 'if false: return as_i64(node.item)'),
 
     ('editor', ' and w.status!=-4: return w.status', ': return w.status'),
-    ('editor', 'if found.len<=noted.len:', 'if found.len<=noted.len+1:'),
+    ('editor', '(found.len-1)/2<noted.len:', '(found.len-1)/2<=noted.len:'),
+    ('editor', 'alias:, present: true', 'alias: CLI_EMIT_NONE, present: true'),
+    ('editor', 'let node=cli_ts_checked_node(row:)', 'let node=cli_ts_plan_node(row:)'),
+    ('editor', 'found[count*2+2]=t.name', 'found[count*2+2]=id'),
+    ('editor', 'if node.kind==6:', 'if node.kind==5:'),
+    ('editor', 'if not cli_ts_note(edit nodes:, id:, node:): return -2', 'if id>0 and not cli_ts_note(edit nodes:, id:, node:): return -2'),
+    ('summary', 'if t.anonymous:', 'if false:'),
+    ('summary', 'if not cli_ts_note(edit nodes:, id: i, node: cli_ts_plan_node(row:))',
+     'if t.kind==2 and not cli_ts_note(edit nodes:, id: i, node: cli_ts_checked_node(row:)): return false\n\t\tif t.kind!=2 and not cli_ts_note(edit nodes:, id: i, node: cli_ts_plan_node(row:))'),
+    ('summary', 'let t=cli_ts_lookup(nodes:, id: frame.id)', 'let t=cli_ts_lookup(nodes:, id: 0)'),
     ('rust', 'opts.emit_sources==1 and opts.emit_value==0', 'false'),
     ('rust', 'opts.emit_sources==1 and sources.len>0', 'false'),
     ('rust', 'if opts.emit_json==1:\n\t\tlet _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_JSON)', 'if opts.emit_json==0:\n\t\tlet _=cli_emit_put(edit w:, edit dst:, s: CLI_EMIT_JSON)'),
@@ -53,7 +71,9 @@ def directed(work):
     code={name:(d/name).read_text() for name in ['header',*files,'tests']}
     command=[os.environ['LASER'],'test','trial.lsrk','--json','--pilot-fuel','20000000']
     results=[]
-    for f,old,new in [('', '', ''),*faults]:
+    changed=os.environ.get('EMIT_MUTATE_FILES','').split()
+    trials=[r for r in faults if not changed or r[0]+'.lsrk' in changed]
+    for f,old,new in [('', '', ''),*trials]:
         trial=code.copy()
         if f:
             file=f+'.lsrk'
@@ -62,6 +82,7 @@ def directed(work):
         (d/'trial.lsrk').write_text('\n'.join(trial.values()))
         p=subprocess.run(command,cwd=d,text=True,stdout=subprocess.PIPE)
         arm=json.loads(p.stdout)
+        assert arm['entry_errors']==0 and [(e['path'],e['status']) for e in arm['entries']]==[('trial.lsrk','complete')], (f,old,arm['entries'][0].get('error'))
         print(f or 'control',repr(old),arm['passed'],arm['failed'],flush=True)
         if not f:
             assert p.returncode==0 and arm['ok'] and arm['passed'] and not arm['fuel_exhausted']
@@ -70,7 +91,8 @@ def directed(work):
             assert not arm['fuel_exhausted'], (f,old)
             results.append(dict(file=file,was=old,became=new,failed_tests=arm['failed']))
     assert all(r['failed_tests']>0 for r in results), [r for r in results if not r['failed_tests']]
-    return dict(command='python3 -B oracle/directed.py',control=total,refused=len(results),trials=results)
+    prefix='EMIT_MUTATE_FILES="'+ ' '.join(changed)+'" ' if changed else ''
+    return dict(command=prefix+'python3 -B oracle/directed.py',control=total,refused=len(results),trials=results)
 
 if __name__=='__main__':
     work=Path(os.environ['CARGO_TARGET_DIR']).resolve().parent/'emit'

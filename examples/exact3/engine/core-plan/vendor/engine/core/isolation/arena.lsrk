@@ -1,0 +1,320 @@
+// A sub-arena's accounting (src/sub_arena.rs `SubArenaTable`,
+// `SubArenaTurn`): admission against its slot and byte quotas and the
+// sandboxed aggregate, the counts a create, a byte change and a removal
+// move, the ack-quarantined batches and their release, the slot list's
+// constant-time detach, and the rollback of each.
+//
+// A table's state, four words: the last incarnation issued, the sandboxed
+// aggregate (live and ack-quarantined slots across sandboxed arenas), the
+// number of quarantined batches, and the number of poison entries
+// (isolation/poison.lsrk). An arena's entry, seven words: its incarnation,
+// profile, slot and byte quotas, live slots, quarantined slots and live
+// bytes. A quarantined batch, five words: the epoch its slot was removed
+// at, the arena, its incarnation, its profile and the count. A slot list
+// holds slots packed as (generation<<32|slot)+1.
+
+const CORE_ST_INCARNATION: u32=0
+const CORE_ST_AGGREGATE: u32=1
+const CORE_ST_BATCHES: u32=2
+const CORE_ST_POISON: u32=3
+const CORE_ST_WORDS: u32=4
+
+const CORE_SE_INCARNATION: u32=0
+const CORE_SE_PROFILE: u32=1
+const CORE_SE_MAX_SLOTS: u32=2
+const CORE_SE_MAX_BYTES: u32=3
+const CORE_SE_LIVE: u32=4
+const CORE_SE_QUARANTINED: u32=5
+const CORE_SE_BYTES: u32=6
+const CORE_SE_WORDS: u32=7
+
+const CORE_SB_WORDS: u32=5
+
+const CORE_SP_FIRST_PARTY: u64=0
+const CORE_SP_SANDBOXED: u64=1
+// Live and ack-quarantined slots across every sandboxed arena of a session.
+const CORE_SANDBOXED_AGGREGATE_MAX_SLOTS: u64=8192
+// A quota that is the arena's own: nothing to change.
+const CORE_SUB_SAME: u32=1
+
+fn core_sub_sat_sub(a, b: u64) -> u64:
+	facets no_gc
+	if b>a: return 0
+	return a-b
+
+fn core_sub_sat_add(a, b: u64) -> u64:
+	facets no_gc
+	if a>0xffffffffffffffff-b: return 0xffffffffffffffff
+	return a+b
+
+// Register an arena: CORE_STALE_SCOPE for the host's id (0) or one already
+// registered; otherwise the next incarnation (saturating) and an empty entry.
+@export_abi
+pub fn core_sub_register(edit state: Slice[u64], edit entry: Slice[u64], id: u32, exists: bool, profile, max_slots, max_bytes: u64) -> u32:
+	facets no_gc
+	if state.len<CORE_ST_WORDS or entry.len<CORE_SE_WORDS or profile>1: return CORE_OUT_OF_BOUNDS
+	if id==0 or exists: return CORE_STALE_SCOPE
+	state[CORE_ST_INCARNATION]=core_sub_sat_add(a: state[CORE_ST_INCARNATION], b: 1)
+	for k in 0..<CORE_SE_WORDS:
+		entry[k]=0
+	entry[CORE_SE_INCARNATION]=state[CORE_ST_INCARNATION]
+	entry[CORE_SE_PROFILE]=profile
+	entry[CORE_SE_MAX_SLOTS]=max_slots
+	entry[CORE_SE_MAX_BYTES]=max_bytes
+	return CORE_OK
+
+// One entry word, 0 for a missing entry (an empty slice).
+@export_abi
+pub fn core_sub_word(entry: Slice[u64], word: u32) -> u64:
+	facets no_gc
+	if entry.len<CORE_SE_WORDS or word>=CORE_SE_WORDS: return 0
+	return entry[word]
+
+// One table state word.
+@export_abi
+pub fn core_sub_state(state: Slice[u64], word: u32) -> u64:
+	facets no_gc
+	if state.len<CORE_ST_WORDS or word>=CORE_ST_WORDS: return 0
+	return state[word]
+
+// Whether a turn or an eviction may act on the arena as `expected`:
+// CORE_STALE_SCOPE for a missing entry or another profile.
+@export_abi
+pub fn core_sub_scope(entry: Slice[u64], expected: u64) -> u32:
+	facets no_gc
+	if entry.len<CORE_SE_WORDS or entry[CORE_SE_PROFILE]!=expected: return CORE_STALE_SCOPE
+	return CORE_OK
+
+// Whether a quota may replace the arena's: CORE_SUB_SAME where it is the
+// arena's own, CORE_BUDGET_EXCEEDED where the live slots or bytes exceed it.
+@export_abi
+pub fn core_sub_quota(entry: Slice[u64], max_slots, max_bytes: u64) -> u32:
+	facets no_gc
+	if entry.len<CORE_SE_WORDS: return CORE_STALE_SCOPE
+	if entry[CORE_SE_MAX_SLOTS]==max_slots and entry[CORE_SE_MAX_BYTES]==max_bytes: return CORE_SUB_SAME
+	if entry[CORE_SE_LIVE]>max_slots or entry[CORE_SE_BYTES]>max_bytes: return CORE_BUDGET_EXCEEDED
+	return CORE_OK
+
+@export_abi
+pub fn core_sub_set_quota(edit entry: Slice[u64], max_slots, max_bytes: u64) -> u32:
+	facets no_gc
+	if entry.len<CORE_SE_WORDS: return CORE_STALE_SCOPE
+	entry[CORE_SE_MAX_SLOTS]=max_slots
+	entry[CORE_SE_MAX_BYTES]=max_bytes
+	return CORE_OK
+
+// Whether an arena may be unregistered: CORE_STALE_SCOPE while it has live
+// slots. Its quarantined batches stay, to debit the aggregate on ack.
+@export_abi
+pub fn core_sub_unregister(entry: Slice[u64]) -> u32:
+	facets no_gc
+	if entry.len>=CORE_SE_WORDS and entry[CORE_SE_LIVE]!=0: return CORE_STALE_SCOPE
+	return CORE_OK
+
+// Admit a new text slot of `bytes`, in Rust's order: a length past 32 bits,
+// a missing arena (CORE_STALE_SCOPE), the slot quota, the byte quota, the
+// sandboxed aggregate.
+@export_abi
+pub fn core_sub_admit(entry, state: Slice[u64], bytes: u64) -> u32:
+	facets no_gc
+	if bytes>0xffffffff: return CORE_BUDGET_EXCEEDED
+	if entry.len<CORE_SE_WORDS or state.len<CORE_ST_WORDS: return CORE_STALE_SCOPE
+	if entry[CORE_SE_LIVE]>=entry[CORE_SE_MAX_SLOTS]: return CORE_BUDGET_EXCEEDED
+	if core_sub_sat_add(a: entry[CORE_SE_BYTES], b: bytes)>entry[CORE_SE_MAX_BYTES]: return CORE_BUDGET_EXCEEDED
+	if entry[CORE_SE_PROFILE]==CORE_SP_SANDBOXED and state[CORE_ST_AGGREGATE]>=CORE_SANDBOXED_AGGREGATE_MAX_SLOTS: return CORE_BUDGET_EXCEEDED
+	return CORE_OK
+
+// An admitted slot was made: it counts as live, its bytes as used, and a
+// sandboxed one toward the aggregate.
+@export_abi
+pub fn core_sub_created(edit entry: Slice[u64], edit state: Slice[u64], bytes: u64) -> u32:
+	facets no_gc
+	if entry.len<CORE_SE_WORDS or state.len<CORE_ST_WORDS: return CORE_STALE_SCOPE
+	entry[CORE_SE_LIVE]=entry[CORE_SE_LIVE]+1
+	entry[CORE_SE_BYTES]=entry[CORE_SE_BYTES]+bytes
+	if entry[CORE_SE_PROFILE]==CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=state[CORE_ST_AGGREGATE]+1
+	return CORE_OK
+
+// Admit replacing a field of `prev` bytes with `next` bytes, in Rust's
+// order: a slot not the arena's (CORE_STALE_SCOPE), a length past 32 bits,
+// a missing arena, the arithmetic and the byte quota. res[0] the arena's
+// bytes after.
+@export_abi
+pub fn core_sub_replace(entry: Slice[u64], owned: bool, prev, next: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc
+	if res.len<1: return CORE_OUT_OF_BOUNDS
+	if not owned: return CORE_STALE_SCOPE
+	if next>0xffffffff: return CORE_BUDGET_EXCEEDED
+	if entry.len<CORE_SE_WORDS: return CORE_STALE_SCOPE
+	if prev>entry[CORE_SE_BYTES]: return CORE_BUDGET_EXCEEDED
+	let kept=entry[CORE_SE_BYTES]-prev
+	if kept>0xffffffffffffffff-next: return CORE_BUDGET_EXCEEDED
+	if kept+next>entry[CORE_SE_MAX_BYTES]: return CORE_BUDGET_EXCEEDED
+	res[0]=kept+next
+	return CORE_OK
+
+// The arena's live bytes after a change (or its rollback).
+@export_abi
+pub fn core_sub_set_bytes(edit entry: Slice[u64], bytes: u64) -> u32:
+	facets no_gc
+	if entry.len<CORE_SE_WORDS: return CORE_STALE_SCOPE
+	entry[CORE_SE_BYTES]=bytes
+	return CORE_OK
+
+// A changed field's rollback: the bytes it had back.
+@export_abi
+pub fn core_sub_unchange(edit entry: Slice[u64], prev, next: u64) -> u32:
+	facets no_gc
+	if entry.len<CORE_SE_WORDS: return CORE_STALE_SCOPE
+	entry[CORE_SE_BYTES]=core_sub_sat_add(a: core_sub_sat_sub(a: entry[CORE_SE_BYTES], b: next), b: prev)
+	return CORE_OK
+
+// A slot of the arena was removed with `refunded` bytes: no longer live. A
+// slot a reader could see stays counted, quarantined, until the host
+// acknowledges `epoch`: the batch is appended and 1 returned. Otherwise a
+// sandboxed slot leaves the aggregate and 0 is returned.
+// CORE_ALLOCATION_REFUSED where the batches are full: the host grows them
+// and asks again; nothing changed.
+@export_abi
+pub fn core_sub_removed(edit entry: Slice[u64], edit state: Slice[u64], edit batches: Slice[u64], arena: u32, refunded, epoch: u64, visible: bool) -> u32:
+	facets no_gc
+	if entry.len<CORE_SE_WORDS or state.len<CORE_ST_WORDS: return CORE_STALE_SCOPE
+	let n=state[CORE_ST_BATCHES]
+	if visible and (n+1)*as_u64(CORE_SB_WORDS)>as_u64(batches.len): return CORE_ALLOCATION_REFUSED
+	entry[CORE_SE_LIVE]=core_sub_sat_sub(a: entry[CORE_SE_LIVE], b: 1)
+	entry[CORE_SE_BYTES]=core_sub_sat_sub(a: entry[CORE_SE_BYTES], b: refunded)
+	if visible:
+		entry[CORE_SE_QUARANTINED]=entry[CORE_SE_QUARANTINED]+1
+		let at=as_u32(n)*CORE_SB_WORDS
+		batches[at]=epoch
+		batches[at+1]=as_u64(arena)
+		batches[at+2]=entry[CORE_SE_INCARNATION]
+		batches[at+3]=entry[CORE_SE_PROFILE]
+		batches[at+4]=1
+		state[CORE_ST_BATCHES]=n+1
+		return 1
+	if entry[CORE_SE_PROFILE]==CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=core_sub_sat_sub(a: state[CORE_ST_AGGREGATE], b: 1)
+	return 0
+
+// Words the batches need to hold one more.
+@export_abi
+pub fn core_sub_batches_words(state: Slice[u64]) -> u64:
+	facets no_gc
+	if state.len<CORE_ST_WORDS: return 0
+	return (state[CORE_ST_BATCHES]+1)*as_u64(CORE_SB_WORDS)
+
+// The host acknowledged `epoch`: every batch removed at or before it is
+// released. The batches still waiting keep their order at the front; the
+// released ones are copied to `released`, in order, for the host to debit
+// their arenas (core_sub_release). res[0] the number released.
+@export_abi
+pub fn core_sub_ack(edit state: Slice[u64], edit batches: Slice[u64], edit released: Slice[u64], epoch: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<CORE_ST_WORDS or res.len<1: return CORE_OUT_OF_BOUNDS
+	let n=as_u32(state[CORE_ST_BATCHES])
+	if as_u64(n)*as_u64(CORE_SB_WORDS)>as_u64(batches.len) or as_u64(n)*as_u64(CORE_SB_WORDS)>as_u64(released.len): return CORE_OUT_OF_BOUNDS
+	var kept: u32=0
+	var gone: u32=0
+	for k in 0..<n:
+		let from=k*CORE_SB_WORDS
+		if batches[from]<=epoch:
+			for w in 0..<CORE_SB_WORDS:
+				released[gone*CORE_SB_WORDS+w]=batches[from+w]
+			gone+=1
+		else:
+			if kept!=k:
+				for w in 0..<CORE_SB_WORDS:
+					batches[kept*CORE_SB_WORDS+w]=batches[from+w]
+			kept+=1
+	state[CORE_ST_BATCHES]=as_u64(kept)
+	res[0]=as_u64(gone)
+	return CORE_OK
+
+// Debit one released batch: from its arena's quarantined slots where the
+// arena (an empty slice where it is gone) is the same incarnation, and from
+// the aggregate where it was sandboxed.
+@export_abi
+pub fn core_sub_release(edit entry: Slice[u64], edit state: Slice[u64], batch: Slice[u64]) -> u32:
+	facets no_gc
+	if state.len<CORE_ST_WORDS or batch.len<CORE_SB_WORDS: return CORE_OUT_OF_BOUNDS
+	if entry.len>=CORE_SE_WORDS and entry[CORE_SE_INCARNATION]==batch[2]:
+		entry[CORE_SE_QUARANTINED]=core_sub_sat_sub(a: entry[CORE_SE_QUARANTINED], b: batch[4])
+	if batch[3]==CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=core_sub_sat_sub(a: state[CORE_ST_AGGREGATE], b: batch[4])
+	return CORE_OK
+
+// One batch word.
+@export_abi
+pub fn core_sub_batch(state, batches: Slice[u64], index, word: u32) -> u64:
+	facets no_gc
+	if state.len<CORE_ST_WORDS or word>=CORE_SB_WORDS or as_u64(index)>=state[CORE_ST_BATCHES]: return 0
+	let at=index*CORE_SB_WORDS+word
+	if at>=batches.len: return 0
+	return batches[at]
+
+// A created slot's rollback: no longer live, its bytes no longer used, and
+// a sandboxed one out of the aggregate.
+@export_abi
+pub fn core_sub_uncreate(edit entry: Slice[u64], edit state: Slice[u64], bytes: u64) -> u32:
+	facets no_gc
+	if entry.len<CORE_SE_WORDS or state.len<CORE_ST_WORDS: return CORE_STALE_SCOPE
+	entry[CORE_SE_LIVE]=core_sub_sat_sub(a: entry[CORE_SE_LIVE], b: 1)
+	entry[CORE_SE_BYTES]=core_sub_sat_sub(a: entry[CORE_SE_BYTES], b: bytes)
+	if entry[CORE_SE_PROFILE]==CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=core_sub_sat_sub(a: state[CORE_ST_AGGREGATE], b: 1)
+	return CORE_OK
+
+// A removal's rollback: live again with its bytes. A quarantined one leaves
+// quarantine and its batch, the last one for its epoch, arena and
+// incarnation, is taken out (the rest keep their order); otherwise a
+// sandboxed one rejoins the aggregate.
+@export_abi
+pub fn core_sub_unremove(edit entry: Slice[u64], edit state: Slice[u64], edit batches: Slice[u64], arena: u32, incarnation, bytes: u64, quarantined: bool, epoch: u64) -> u32:
+	facets no_gc, fuel
+	if entry.len<CORE_SE_WORDS or state.len<CORE_ST_WORDS: return CORE_STALE_SCOPE
+	entry[CORE_SE_LIVE]=core_sub_sat_add(a: entry[CORE_SE_LIVE], b: 1)
+	entry[CORE_SE_BYTES]=core_sub_sat_add(a: entry[CORE_SE_BYTES], b: bytes)
+	if not quarantined:
+		if entry[CORE_SE_PROFILE]==CORE_SP_SANDBOXED: state[CORE_ST_AGGREGATE]=core_sub_sat_add(a: state[CORE_ST_AGGREGATE], b: 1)
+		return CORE_OK
+	entry[CORE_SE_QUARANTINED]=core_sub_sat_sub(a: entry[CORE_SE_QUARANTINED], b: 1)
+	let n=as_u32(state[CORE_ST_BATCHES])
+	if as_u64(n)*as_u64(CORE_SB_WORDS)>as_u64(batches.len): return CORE_OUT_OF_BOUNDS
+	var k=n
+	while k>0:
+		k-=1
+		let at=k*CORE_SB_WORDS
+		if batches[at]==epoch and batches[at+1]==as_u64(arena) and batches[at+2]==incarnation:
+			var from=at+CORE_SB_WORDS
+			while from<n*CORE_SB_WORDS:
+				batches[from-CORE_SB_WORDS]=batches[from]
+				from+=1
+			state[CORE_ST_BATCHES]=as_u64(n-1)
+			return CORE_OK
+	return CORE_OK
+
+// Detach the slot at `pos` from a list of `len` in constant time: the last
+// slot takes its place. The moved slot (packed, 0 where none moved) is
+// returned for the host to update its position; the list is one shorter.
+@export_abi
+pub fn core_sub_detach(edit slots: Slice[u64], len, pos: u32) -> u64:
+	facets no_gc
+	if len>slots.len or pos>=len: return 0
+	let last=len-1
+	slots[pos]=slots[last]
+	slots[last]=0
+	if pos==last: return 0
+	return slots[pos]
+
+// Put a slot back at `pos` in a list of `len` (the host made room for one
+// more at `len`): the slot there moves to the end and is returned (packed,
+// 0 where the slot was appended).
+@export_abi
+pub fn core_sub_restore(edit slots: Slice[u64], len, pos: u32, slot: u64) -> u64:
+	facets no_gc
+	if len>=slots.len: return 0
+	if pos<len:
+		let moved=slots[pos]
+		slots[len]=moved
+		slots[pos]=slot
+		return moved
+	slots[len]=slot
+	return 0

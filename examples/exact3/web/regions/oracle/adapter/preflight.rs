@@ -14,5 +14,5 @@
         let Some(needs_entry)=needs_entry else {continue;};
         let index=regions_k::web_regions_route_lookup(&route_names,&route_offsets,&route_table,
             name.as_bytes()).unwrap().checked_sub(1).expect("settled route name") as usize;
-        let routes=links.get(file).into_iter().flatten().map(|h|plan.route_pattern(h.as_str()).map_or(u32::MAX,|id|id as u32)).collect::<Vec<_>>();
+        let routes=links.get(file).into_iter().flatten().map(|h|targets[regions_k::web_regions_route_lookup(&href_bytes,&href_offsets,&href_table,h.as_bytes()).unwrap() as usize]).collect::<Vec<_>>();
         let press=regions_k::web_regions_press_targets(index as u32,&routes).unwrap();

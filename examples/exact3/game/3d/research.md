@@ -13,11 +13,23 @@ The 91 fixed-integer records declare 502 fields. Their imported constructor
 and readback tests catch provider drift. The one schema is frozen by digest.
 Raw binary32 words retain negative zero and NaN payloads across typed calls.
 They also let a record travel between native modules. The module graph constructs a material, applies a finish and validates
-it in another file. On 335a4d45 both material and override encoders
+it in another file. On 3214567e both material and override encoders
 also fill caller-owned buffers across that boundary. The graph checks
 a short buffer and an exact fit for each encoder. All 91 records can
 be edited by a sibling with a separate destination slice. Private
 provider declarations and the tests that reach them still share a unit.
+
+## Why the Wasm link differed across machines
+
+The joined program needs overlapping row copies. A toolchain targeting
+the original Wasm instruction set may emit a call to `memmove`. There
+is no libc in this link. The wrapper enables bulk memory on Wasm alone.
+The production unit and request 59 both reproduced the failure with
+Clang 20's MVP target, then linked with the flag added. Each clean
+output had zero imports and all 449 expected ABI functions. Off the
+build path, I checked both 72-byte copies and the intervening flag for
+256 rows. See [the controls](oracle/wasm-build.json) and
+[the reproduction commands](BLOCKERS.md#friction).
 
 ## What the integrated evidence establishes
 
@@ -26,9 +38,26 @@ and separately checks the terrain and foliage receivers. The device,
 renderer, game simulation and typed handles still belong to their
 providers. The adapter lends their inputs and executes the operations
 selected by K. The check compares all 16 shader expansions at six
-capacities apiece. The native early-return probes check that
+capacities apiece. The 449 native early-return probes check that
 independent clients can detect a bypassed export. They do not prove
 every path through each export.
+
+A direct probe can still pass after a Rust caller stops using K.
+The [caller manifest](oracle/adapter/consumers.tsv) names a test or
+client and a trace for each of 371 bindings observed across 19 traces.
+The gate requires the completed call from that caller. It removes
+one distinct call at a time in memory, leaving all other callers
+intact, and requires each omission to fail. The other 78 bindings
+have direct probes only in this comparison. A trace records that a
+call returned. The separate substitutions test how clients use results.
+
+The model shader adapter now saturates its output buffer growth at
+the native slice limit. An insufficient buffer at that size stops
+the retry. Compile-time checks cover zero, both sides of the doubling
+boundary and the maximum. Replacing the saturating operation with
+multiplication in an isolated build produced E0080 at 2,147,483,648.
+The boundary check exercises the length calculation without allocating
+a four-gigabyte shader.
 
 The unfiltered development run on the same archive passed 354 tests,
 ignored 44 and failed only the registration program. The installed
@@ -45,6 +74,12 @@ in a separate test copy and requires both to be recomputed. Another
 case rescales one inverse bind, so choosing the world matrix when
 the checksum asks for the palette is observable. The ordinary
 entry runs against the unmodified crowd matrices separately.
+
+The joined library passed 374 replay batches and refused 1,544
+directed edits on 3214567e. The native and Wasm Lean reports each
+recorded 4,852 approvals and 3,766 residual checks. All 179 Laser
+test entries, including the mutation batches, completed. Each original
+client was also checked without a substitution before any seeded run.
 
 ## Three shared operations
 
@@ -131,7 +166,7 @@ comparison tests that dependency explicitly. In the joined run, Rust provides co
 carriers, the renderer and the external device callbacks. The other
 twelve groups supply their own K exports and adapters. The replay and the integration cover different boundaries.
 
-The manifest in vendor/sources.sha256 pins 350 unchanged copies. Providers
+The manifest in vendor/sources.sha256 pins 501 unchanged copies. Providers
 are game asset, clips and its indexed module, core, render-core and GPU
 device, with the required files of game math, game data and base snapshot
 007. The build selects the original base UTF-8 functions, game data FNV,
@@ -219,7 +254,7 @@ large. The measurement covers shader preparation alone. It establishes
 neither parity nor a whole-frame cost.
 
 
-### Joined library on compiler 335a4d45
+### Joined library on compiler 3214567e
 
 Each row uses eleven alternating pairs after two warmups on the shared
 arm64 host. Times are sample medians in milliseconds. Change is the
@@ -228,19 +263,19 @@ for the complete process. The input label links to the original samples.
 
 | Input | Rust ms | K ms | Paired change | Rust RSS | K RSS | Rust repeat change |
 |---|---:|---:|---:|---:|---:|---:|
-| [256 shader preparations](oracle/bench.json) | 2.917 | 14.408 | +385.2% | 2,113,536 | 2,113,536 | +5.2% |
-| [Three high-quality cascades](sun/oracle/bench.json) | 1.089 | 1.511 | +45.9% | 2,097,152 | 2,097,152 | +0.3% |
-| [144,384 point and spot samples](clusters/oracle/bench.json) | 1.090 | 1.722 | +56.5% | 2,129,920 | 2,129,920 | +1.5% |
-| [96 boulders](geometry/oracle/bench.json) | 2.272 | 1.587 | -29.0% | 2,637,824 | 2,228,224 | -6.7% |
+| [256 shader preparations](oracle/bench.json) | 5.251 | 31.487 | +514.9% | 2,113,536 | 2,113,536 | +0.2% |
+| [Three high-quality cascades](sun/oracle/bench.json) | 2.643 | 4.661 | +51.3% | 2,097,152 | 2,097,152 | -0.5% |
+| [144,384 point and spot samples](clusters/oracle/bench.json) | 1.119 | 4.567 | +171.0% | 2,113,536 | 2,113,536 | −0.04% |
+| [96 boulders](geometry/oracle/bench.json) | 6.919 | 2.136 | -44.8% | 2,605,056 | 2,211,840 | -39.3% |
 
-The largest regression here is shader preparation. The K path takes
-a median 14.408 ms per 256 preparations. The three numerical workloads
-move in different directions. The boulder generator was faster and
-used 409,600 fewer peak resident bytes in this run. The other three
-workloads had equal process peaks. The Rust repeat changed by as much
-as 6.7% and concurrent builds shared this machine. These samples do
-not isolate individual instructions or predict frame time. Earlier
-measurements below refer to the named compiler revisions.
+The largest measured slowdown was shader preparation. The K path
+took 31.487 ms per 256 preparations. The boulder run showed a lower
+K median and 393,216 fewer peak resident bytes, but the Rust repeat
+also ran 39.3% faster. That control makes the size of the timing
+gain unreliable. The other three workloads had equal process peaks.
+Concurrent builds shared this machine. These samples cannot predict
+frame time or isolate the cost of a compiler change. Earlier results
+below refer to the named compiler revisions.
 
 ## Native readers and adapter failures
 

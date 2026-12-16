@@ -1,0 +1,30 @@
+from "types.lsrk" import AwKeyRow, AwKeys, AwKeyCursor
+from "keys.lsrk" import aw_keys
+
+pub fn test_aw_key_order() -> bool:
+	facets fuel
+	var keys=AwKeys(count: 0)
+	var cur=AwKeyCursor(at: 0, op: 0)
+	var rows: FixedArray[AwKeyRow,2]=fixed_new()
+	var one: FixedArray[AwKeyRow,1]=fixed_new()
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: rows.as_mut_slice(), size: 7, down: true, drain: false, same: false)!=3 or rows[0].size!=7 or keys.count!=1: return false
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: rows.as_mut_slice(), size: 7, down: false, drain: false, same: false)!=1 or cur.op!=1: return false
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: rows.as_mut_slice(), size: 7, down: false, drain: false, same: false)!=6 or cur.at!=1 or cur.op!=0: return false
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: one.as_mut_slice(), size: 0, down: true, drain: false, same: false)!=3 or keys.count!=2: return false
+	cur.at=0
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: rows.as_mut_slice(), size: 7, down: true, drain: false, same: false)!=1: return false
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: one.as_mut_slice(), size: 7, down: true, drain: false, same: true)!=7: return false
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: rows.as_mut_slice(), size: 7, down: true, drain: false, same: true)!=2 or rows[0].size!=0 or cur.at!=1 or cur.op!=2: return false
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: one.as_mut_slice(), size: 7, down: true, drain: false, same: false)!=3 or keys.count!=2 or one[0].size!=7: return false
+	cur=AwKeyCursor(at: 0, op: 0)
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: rows.as_mut_slice(), size: 7, down: false, drain: false, same: true)!=6 or cur.at!=1: return false
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: one.as_mut_slice(), size: 7, down: false, drain: false, same: false)!=1: return false
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: one.as_mut_slice(), size: 7, down: false, drain: false, same: true)!=4 or keys.count!=1: return false
+	cur.at=0
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: rows.as_mut_slice(), size: 0, down: false, drain: true, same: false)!=5 or cur.at!=1: return false
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: one.as_mut_slice(), size: 0, down: false, drain: true, same: false)!=0 or keys.count!=0: return false
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: one.as_mut_slice(), size: 0, down: false, drain: false, same: false)!=7: return false
+	keys.count=18446744073709551615
+	cur.at=keys.count
+	if aw_keys(edit keys:, edit cursor: cur, edit rows: one.as_mut_slice(), size: 0, down: true, drain: false, same: false)!=7: return false
+	return aw_keys(edit keys:, edit cursor: cur, edit rows: one.as_mut_slice(), size: 0, down: false, drain: false, same: false)==4

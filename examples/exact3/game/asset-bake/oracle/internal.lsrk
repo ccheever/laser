@@ -1,0 +1,31 @@
+// The animation reader normally diagnoses an invalid channel before
+// calling the error renderer. Probe the private ID dispatch directly.
+@export_abi
+pub fn test_ab_internal_sampler_ids() -> bool:
+	if ab_motion_id(code:13,c:0)!=8: return false
+	if ab_motion_id(code:17,c:0)!=8: return false
+	if ab_motion_id(code:18,c:0)!=10: return false
+	return ab_motion_id(code:15,c:0)==2
+
+// No successful bundle operation should request a diagnostic. Exercise
+// each separate precondition without another short argument masking it.
+@export_abi
+pub fn test_ab_internal_bundle_arguments() -> bool:
+	var msg: FixedArray[u8,192]=fixed_new()
+	var fix: FixedArray[u8,128]=fixed_new()
+	var ends: FixedArray[u32,2]=fixed_new()
+	for i in 0..<6:
+		var stage: u32=2
+		var code: u32=835
+		var n: u32=192
+		var m: u32=128
+		var k: u32=2
+		if i==0: code=0
+		if i==1: stage=3
+		if i==2: n-=1
+		if i==3: m-=1
+		if i==4: k-=1
+		let result=ab_bundle_error(stage:, code:, digest:0, edit msg:msg.as_mut_slice().take_mut(n), edit fix:fix.as_mut_slice().take_mut(m), edit ends:ends.as_mut_slice().take_mut(k))
+		if i<5 and result!=0: return false
+		if i==5 and result!=1: return false
+	return ends[0]==34 and msg.as_slice().eq_at(0,b"asset bundle decode refused: E0835")

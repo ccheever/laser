@@ -38,3 +38,8 @@ vendor/replay/refusal.lsrk
 reply.lsrk
 request.lsrk
 diagnostic.lsrk
+drive.lsrk
+contacts.lsrk
+reports.lsrk
+decisions.lsrk
+queue.lsrk

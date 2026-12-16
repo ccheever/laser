@@ -6,18 +6,39 @@ import shutil
 from pathlib import Path
 from check import OUT, LASER, build, run
 
-def probe():
-    work=OUT/'schema'
+def declarations(work):
     work.mkdir(exist_ok=True)
     src=Path('shared.lsrk')
-    shutil.copyfile(src,work/src.name)
-    rows=re.findall(r'^pub record (\w+):\n((?:\t.+\n)+)',src.read_text(),re.M)
-    assert rows and len(rows)==src.read_text().count('record ')
-    names=[name for name,_ in rows]
+    # Keep record identities intact. In particular, do not flatten the
+    # declarations of the six shared operations into the frozen module.
+    files=[src,*sorted(Path('shared').glob('*.lsrk')),
+           Path('generator/vendor/base/table.lsrk'),Path('engine/engine.lsrk')]
+    rows=[]
+    imports=[]
+    owners={}
+    for path in files:
+        shutil.copyfile(path,work/path.name)
+        text=path.read_text()
+        found=re.findall(r'^pub record (\w+):\n((?:\t.+\n)+)',text,re.M)
+        assert len(found)==len(re.findall(r'^pub record ',text,re.M)),path
+        if not found: continue
+        if path==src: assert len(found)==28
+        for name,_ in found:
+            assert name not in owners,name
+            owners[name]=str(path)
+        imports.append('from "'+path.name+'" import '+', '.join(name for name,_ in found))
+        rows.extend(found)
     fields={name:re.findall(r'^\t(\w+): (\w+)$',body,re.M) for name,body in rows}
-    header='from "shared.lsrk" import '+', '.join(names)+'\n'
-    helper=[header]
-    app=[header,'from "roundtrip.lsrk" import '+', '.join('lc_pass_'+n for n in names),
+    return rows,imports,owners,fields
+
+
+def probe():
+    work=OUT/'schema'
+    src=Path('shared.lsrk')
+    rows,imports,owners,fields=declarations(work)
+    names=list(owners)
+    helper=list(imports)
+    app=[*imports,'from "roundtrip.lsrk" import '+', '.join('lc_pass_'+n for n in names),
          '@export_abi','pub fn lc_probe() -> u32:', '\tfacets no_gc']
     count=0
     for name,body in rows:
@@ -42,7 +63,7 @@ def probe():
     run('node','-e',"""const a=new WebAssembly.Instance(new WebAssembly.Module(require('fs').readFileSync(process.argv[1]))).exports;
 const p=a.memory.grow(1)*65536; const d=new DataView(a.memory.buffer); d.setUint32(p,1,true);
 if(a.laser_lc_probe(p)||d.getUint32(p,true))throw Error("record mismatch")""",work/'schema.wasm')
-    return dict(records=names,fields=count,native=native,wasm32=wasm,
+    return dict(records=names,owners=owners,fields=count,native=native,wasm32=wasm,
                 shared_sha256=hashlib.sha256(src.read_bytes()).hexdigest())
 
 if __name__=='__main__':

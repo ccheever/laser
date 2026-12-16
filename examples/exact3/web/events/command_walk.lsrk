@@ -1,0 +1,103 @@
+from "walk.lsrk" import web_active_resource_inputs, web_active_walk
+
+// Flatten all resource inputs once. A short workspace is retried by the caller.
+@export_abi
+pub fn web_commands_resources(rows: Slice[u32], args, pages: Slice[u64], edit scratch, edit ranges: Slice[u64], edit ends: Slice[u32]) -> i64:
+	facets fuel
+	if rows.len%7!=0 or ends.len!=rows.len/7: return -3
+	var used: u32=0
+	for i in 0..<ends.len:
+		let count=web_active_resource_inputs(row: rows.tail(i*7).take(7), args:, pages:, edit dst: scratch)
+		if count<0: return count
+		let n=as_u32(count)
+		if n>ranges.len-used: return -1
+		for j in 0..<n: ranges[used+j]=scratch[j]
+		used+=n
+		ends[i]=used
+	return as_i64(used)
+
+fn web_events_fold_ops(query, router, worlds: u32, gated: bool, strs: Slice[u32], text, modules, name: Slice[u8], ops: Slice[u64]) -> i64:
+	facets fuel
+	var flags: u32=0
+	var shows=false
+	var stores=false
+	for i in 0..<ops.len/6:
+		let op=as_u32(ops[i*6+1])
+		let arg=as_u32(ops[i*6+2])
+		if query==0 and not gated:
+			if op==34 and router!=0 and arg==router-1: stores=true
+			if op==33 and (arg==31 or arg==32): flags=flags|web_commands_select(tag: 16, worlds:, module_cmd: 0)
+		if op!=35: continue
+		if arg>=strs.len/2: return -3
+		let off=strs[arg*2]
+		let size=strs[arg*2+1]
+		if off>text.len or size>text.len-off: return -3
+		if query==1:
+			if web_commands_reaches(value: text.tail(off).take(size), name:): return 1
+			continue
+		let tag=web_commands_tag(name: text.tail(off).take(size))
+		if query==2:
+			if web_events_propagation(tag): return 1
+		else if gated:
+			if web_commands_activation(tag): return as_i64(flags|32768)
+		else:
+			if arg>=modules.len: return -3
+			if web_events_shows(tag): shows=true
+			flags=flags|web_commands_select(tag:, worlds:, module_cmd: as_u32(modules[arg]))
+	if shows and stores: flags=flags|8
+	return as_i64(flags)
+
+fn web_events_access(query, router: u32, data: Slice[u8], roots, derives, ranges: Slice[u64], ends: Slice[u32], init: Slice[u64], edit stack, edit ops: Slice[u64]) -> i64:
+	facets fuel
+	var empty: FixedArray[u32,1]=fixed_new()
+	var wanted: u32=34
+	if query==4: wanted=6
+	let n=web_active_walk(mode: 1, wanted:, router:, data:, roots:, derives:, resources: ranges, ends:, init:, seeds: empty.as_slice().take(0), edit stack:, edit dst: ops)
+	if n<0 or query!=5: return n
+	for i in 0..<as_u32(n):
+		if router!=0 and ops[i]==as_u64(router-1): return 1
+	return 0
+
+fn web_events_command_roots(query, router, worlds: u32, data: Slice[u8], roots, derives, ranges: Slice[u64], ends: Slice[u32], init: Slice[u64], strs: Slice[u32], text, modules, name: Slice[u8], edit stack, edit ops: Slice[u64]) -> i64:
+	facets fuel
+	var empty: FixedArray[u32,1]=fixed_new()
+	var flags: u32=0
+	var groups: u32=1
+	if query==0:
+		// With a router, showModal and StoreSlot must share a root.
+		if router!=0: groups=roots.len
+	for i in 0..<groups:
+		var n: i64=0
+		if query==0 and router!=0:
+			n=web_active_walk(mode: 0, wanted: 0, router:, data:, roots: roots.tail(i).take(1), derives:, resources: ranges, ends:, init:, seeds: empty.as_slice().take(0), edit stack:, edit dst: ops)
+		else:
+			n=web_active_walk(mode: 0, wanted: 0, router:, data:, roots:, derives:, resources: ranges, ends:, init:, seeds: empty.as_slice().take(0), edit stack:, edit dst: ops)
+		if n<0: return n
+		let bits=web_events_fold_ops(query:, router:, worlds:, gated: false, strs:, text:, modules:, name:, ops: ops.take(as_u32(n)))
+		if bits<0 or query!=0: return bits
+		flags=flags|as_u32(bits)
+	return as_i64(flags)
+
+// Query 0 selects runtime features. Queries 1 and 2 check a name and
+// propagation commands. Queries 3 and 4 return write and read sets.
+// Query 5 asks whether a router can be written.
+@export_abi
+pub fn web_commands_walk(query, router, worlds: u32, data: Slice[u8], roots, derives, ranges: Slice[u64], ends: Slice[u32], init: Slice[u64], strs: Slice[u32], text, modules, name, events: Slice[u8], sync: Slice[u64], edit stack, edit ops: Slice[u64]) -> i64:
+	facets fuel
+	var empty: FixedArray[u32,1]=fixed_new()
+	if query>5: return -3
+	if query>=3:
+		return web_events_access(query:, router:, data:, roots:, derives:, ranges:, ends:, init:, edit stack:, edit ops:)
+	if events.len>sync.len: return -3
+	let result=web_events_command_roots(query:, router:, worlds:, data:, roots:, derives:, ranges:, ends:, init:, strs:, text:, modules:, name:, edit stack:, edit ops:)
+	if result<0 or query!=0: return result
+	var flags=as_u32(result)
+	if web_events_has(kinds: events, kind: 63): flags=flags|8
+	for h in 0..<sync.len:
+		if h<events.len and not web_commands_sync(event: as_u32(events[h])): continue
+		let n=web_active_walk(mode: 0, wanted: 0, router:, data:, roots: sync.tail(h).take(1), derives:, resources: ranges, ends:, init:, seeds: empty.as_slice().take(0), edit stack:, edit dst: ops)
+		if n<0: return n
+		let bits=web_events_fold_ops(query:, router:, worlds:, gated: true, strs:, text:, modules:, name:, ops: ops.take(as_u32(n)))
+		if bits<0: return bits
+		if bits!=0: return as_i64(flags|32768)
+	return as_i64(flags)

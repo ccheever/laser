@@ -1,0 +1,22 @@
+from "rows_store.lsrk" import AhNodeRows, AhNodeRange, ah_rows_find, ah_rows_edit
+
+// Presence is independent of length. Compare before publication so a
+// new empty child list is a change while a repeated empty list is not.
+// Zero means unchanged, one changed. A larger result is a growth
+// request in the same format as ah_index_set, or all ones on error.
+@export_abi
+pub fn ah_retained_update(edit dir: Slice[u32],edit data: Slice[u32],id: u32,value: Slice[u32]) -> u64:
+	facets fuel
+	if dir.len==0 or dir[0]>(dir.len-1)/2: return 0xffffffffffffffff
+	var s=AhNodeRows(count:dir[0],used:dir[2*dir[0]])
+	if s.used>data.len: return 0xffffffffffffffff
+	let r: AhNodeRange=ah_rows_find(s:,dir:,id:)
+	if r.first>r.after or r.after>s.used: return 0xffffffffffffffff
+	if r.found and r.after-r.first==value.len:
+		var same=true
+		for i in 0..<value.len:
+			if data[r.first+i]!=value[i]: same=false
+		if same: return 0
+	let need=ah_rows_edit(edit s:,edit dir:,edit data:,id:,src:value,erase:false)
+	if need!=0: return need
+	return 1

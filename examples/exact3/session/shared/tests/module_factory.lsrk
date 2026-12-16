@@ -1,0 +1,14 @@
+pub fn test_ses_module_factory() -> bool:
+	var a=ses_factory_new(kind: 1,callback: 2)
+	if ses_factory_take(edit f: a,app: 1,plan: 0,notice: 4)!=0: return false
+	if ses_factory_take(edit f: a,app: 0,plan: 3,notice: 4)!=0: return false
+	if ses_factory_take(edit f: a,app: 1,plan: 3,notice: 0)!=0: return false
+	if ses_factory_take(edit f: a,app: 1,plan: 3,notice: 4)!=2: return false
+	if a.plan!=3 or a.app!=1 or a.notice!=4 or a.state!=1: return false
+	if ses_factory_take(edit f: a,app: 1,plan: 7,notice: 8)!=0: return false
+	if ses_factory_finish(edit f: a,notice: 1,result: 5,ok: true) or ses_factory_finish(edit f: a,notice: 4,result: 0,ok: true): return false
+	if not ses_factory_finish(edit f: a,notice: 4,result: 5,ok: true) or a.result!=5 or a.state!=2: return false
+	if ses_factory_finish(edit f: a,notice: 4,result: 6,ok: false): return false
+	var b=ses_factory_new(kind: 0,callback: 8)
+	if ses_factory_take(edit f: b,app: 1,plan: 7,notice: 4)!=8 or b.plan!=0: return false
+	return ses_factory_finish(edit f: b,notice: 4,result: 6,ok: false) and b.result==6 and b.state==3

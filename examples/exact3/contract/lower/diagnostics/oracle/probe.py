@@ -6,7 +6,7 @@ import struct
 import subprocess
 
 
-def replay(work, here, source, raw, lit, run):
+def replay(work, here, source, raw, run):
 
     tests = (here / 'tests.lsrk').read_text()
     tests = tests.replace('fn cl_diagnostics_batch(', '@export_abi\npub fn cl_diagnostics_batch(')
@@ -39,7 +39,22 @@ int main(void) {
 '''+checks+'''    return 0;
 }
 ''')
-    run(shlex.split(os.environ.get('CC', 'cc')) + ['-std=c11', '-Iabi', 'main.c',
+    run(shlex.split(os.environ.get('CC', 'cc')) + ['-std=c11', '-ffp-contract=off', '-Iabi', 'main.c',
         'probe.a', '-lm', '-o', 'replay'], 'link')
     with (work / 'cases').open('rb') as cases:
-        subprocess.run([work/'replay'], cwd=work, stdin=cases, check=True, timeout=30)
+        result = subprocess.run([work/'replay'], cwd=work, stdin=cases, timeout=30)
+        if result.returncode: raise SystemExit(result.returncode)
+
+
+if __name__=='__main__':
+    from assembly import here,library
+    from pathlib import Path
+    root=Path(os.environ['CARGO_TARGET_DIR']).resolve()/'cl_diagnostics'/'probe'
+    work=root/os.environ.get('CD_TRIAL','trial')/Path(os.environ.get('KMUTATE_ROOT','base')).name
+    work.mkdir(parents=True,exist_ok=True)
+    os.environ['TMPDIR']=str(work)
+    _,source=library(work)
+    def run(cmd,tag):
+        with (work/(tag+'.log')).open('w') as log:
+            subprocess.run(cmd,cwd=work,stdout=log,stderr=subprocess.STDOUT,check=True)
+    replay(work,here,source,(here/'vectors.tsv').read_text(),run)

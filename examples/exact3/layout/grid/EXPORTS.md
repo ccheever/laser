@@ -35,7 +35,9 @@ loan returns false without editing the cursor.
 
 Join the layout API's [schema](vendor/layout/api/shared.lsrk),
 [child cursor](vendor/layout/api/tree/children.lsrk) and
-[scan](vendor/layout/api/tree/scan.lsrk) once, before the selector.
+[scan](vendor/layout/api/tree/scan.lsrk) through `la_text_scan_step`
+once, before the selector. The subsequent `la_tree_class_page` belongs
+to layout admission and needs its separate text classifier.
 Use `la_box_children_request`, `la_text_scan_step` and
 `la_box_children_step` with the active tree. The API owns the format,
 restart semantics and next request. The borrower keeps the same text
@@ -61,3 +63,27 @@ in the owner build. The methods insert and lookup check the complete
 64-bit key before narrowing. An invalid key or empty loan gives status
 0 on lookup. A miss gives 1 and a hit gives 2. Each frame drops its
 owners before reuse. No arena references escape a call.
+
+## Optional layout API provider
+
+The [frame-stack test](oracle/provider_turns.lsrk) shows the current
+binding points for the layout API request. Use LA_SOLVER_GRID in
+LaFramePayload. Its continuation indexes an arena of GdFrame owned
+by the provider. The API owns the stack and the ticket. Match the
+generation before reading the continuation.
+
+* Call gd_register_grid or gd_register_measured_grid and pass its result
+  to gd_frame_new with ten output words. Word 9 selects the stored child
+  walk and word 0 is the initial phase.
+* Open a step with la_frame_begin and la_solver_open. Project the phase,
+  pending request and remaining credits into the first three of the
+  twelve facts used by gd_frame_charge. Its two credit words are
+  remaining and spent. Action 1 yields. An accepted Continue returns
+  through la_solver_return and la_frame_end. Drop an unwound ticket.
+* Use gd_frame_allows_cold_inline_dispatch for opt-in. The API decides
+  caller permission. A completed turn cannot be dispatched.
+
+The [test join](oracle/job_loans.py) exercises those operations, including
+the first charged initialize action. It does not execute the resulting
+tree calls. Full dispatch, inline answers and fragment retirement still
+need the real job storage described in [NEEDS.md](NEEDS.md).

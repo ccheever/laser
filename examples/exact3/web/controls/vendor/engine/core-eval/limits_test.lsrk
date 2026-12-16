@@ -58,13 +58,14 @@ pub fn test_ce_callback_fuel() -> bool:
 	var mem: FixedArray[u32, 32]=fixed_new()
 	var w=ce_writer(32)
 	var f=ce_frame(n: 0, limit: 5, depth: 0)
-	f.cp=23
+	f.cp=25
 	f.fuel=65535
 	mem[15]=91
+	mem[23]=1
 	if ce_begin(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:)!=0: return false
 	if f.fuel!=65536 or f.lp!=7: return false
 	if ce_begin(edit f:, edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit w:)!=14: return false
-	if f.fuel!=65537 or f.pc!=91 or f.lp!=7: return false
+	if f.fuel!=65537 or f.pc!=4294967387 or f.lp!=7: return false
 	f.fuel=65535
 	return ce_charge(edit f:, n: 1) and not ce_charge(edit f:, n: 1)
 

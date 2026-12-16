@@ -1,0 +1,35 @@
+fn jp_case(s: Slice[u8], fault: bool, name: Slice[u8]) -> bool:
+	facets fuel
+	var t: FixedArray[u32,4096]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var d: FixedArray[u8,2048]=fixed_new()
+	var state: FixedArray[u32,24]=fixed_new()
+	let r=jp_check(s:,edit tokens:t.as_mut_slice(),edit buf:b.as_mut_slice(),edit report:d.as_mut_slice(),edit state:state.as_mut_slice())
+	if not fault: return r==0
+	let p=as_u32(r>>32)
+	return p!=0 and as_u32(r)==name.len and d.as_slice().eq_at(p,name)
+
+pub fn test_jp_names() -> bool:
+	facets fuel
+	var d: FixedArray[u8,9]=fixed_new()
+	if jp_global(index:4,edit dst:d.as_mut_slice())!=0: return false
+	if jp_global(index:1,edit dst:d.as_mut_slice().take_mut(8))!=9 or d[0]!=0: return false
+	if jp_global(index:1,edit dst:d.as_mut_slice())!=9 or not d.as_slice().eq_at(0,b"navigator"): return false
+	return jp_refuse(symbol:b"",reason:b"unknown syntax build-refused") and jp_refuse(symbol:b"x",reason:b"malformed") and jp_refuse(symbol:b"",reason:b"unterminated")
+
+// The Rust str boundary precludes invalid bytes. At the portable ABI the
+// caller also owns a continuation, which cannot be reused after completion.
+pub fn test_jp_retry() -> bool:
+	facets fuel
+	var t: FixedArray[u32,256]=fixed_new()
+	var b: FixedArray[u8,6]=fixed_new()
+	var d: FixedArray[u8,256]=fixed_new()
+	var state: FixedArray[u32,24]=fixed_new()
+	if jp_check(s:b"\xff",edit tokens:t.as_mut_slice(),edit buf:b.as_mut_slice(),edit report:d.as_mut_slice(),edit state:state.as_mut_slice())!=2: return false
+	let s=b"window"
+	if jp_check(s:,edit tokens:t.as_mut_slice().take_mut(0),edit buf:b.as_mut_slice(),edit report:d.as_mut_slice(),edit state:state.as_mut_slice())!=3: return false
+	if jp_check(s:,edit tokens:t.as_mut_slice(),edit buf:b.as_mut_slice(),edit report:d.as_mut_slice().take_mut(27),edit state:state.as_mut_slice())!=4: return false
+	if jp_check(s:,edit tokens:t.as_mut_slice(),edit buf:b.as_mut_slice(),edit report:d.as_mut_slice().take_mut(28),edit state:state.as_mut_slice())!=4: return false
+	let span=jp_check(s:,edit tokens:t.as_mut_slice(),edit buf:b.as_mut_slice(),edit report:d.as_mut_slice(),edit state:state.as_mut_slice())
+	if as_u32(span)!=6 or not d.as_slice().eq_at(as_u32(span>>32),s): return false
+	return jp_check(s:,edit tokens:t.as_mut_slice(),edit buf:b.as_mut_slice(),edit report:d.as_mut_slice(),edit state:state.as_mut_slice())==1

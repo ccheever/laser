@@ -1,0 +1,37 @@
+from "types.lsrk" import AtReadFiles
+
+// Every ID belongs to this resident build. Keep the original home
+// separate from its resolved ancestor, used to pin the Cargo process.
+pub fn at_read_files_new(snapshot, dirs, home, configs: u32) -> AtReadFiles:
+	requires snapshot!=4294967295
+	requires dirs!=4294967295
+	requires configs!=4294967295
+	return AtReadFiles(snapshot:, dirs:, cargo_home: home, ancestor_cargo_home: 4294967295, cargo_home_configs: configs)
+
+pub fn at_read_files_find(rows: Arena[AtReadFiles], snapshot: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		if rows.at(i).snapshot==snapshot: return i
+	return 4294967295
+
+// Supply the canonical path on success or the original on failure.
+pub fn at_read_files_ancestor(edit row: AtReadFiles, home, candidate: u32) -> bool:
+	if row.cargo_home==4294967295 or home==4294967295 or home!=candidate: return false
+	row.ancestor_cargo_home=home
+	return true
+
+// After watching and reading, bit 0 requests chain tracking and bit 1
+// requests a private copy. A release config always requires the chain.
+pub fn at_read_files_action(row: AtReadFiles, parent: u32, name: Slice[u8], cargo_parent, release: bool) -> u32:
+	facets no_gc, fuel
+	let config=(name.len==6 and name.eq_at(0,b"config")) or (name.len==11 and name.eq_at(0,b"config.toml"))
+	let at_home=config and row.cargo_home==parent
+	let freeze=at_home and row.ancestor_cargo_home==4294967295
+	var action: u32=0
+	if release or (config and not freeze and (at_home or cargo_parent)): action=1
+	if freeze: action+=2
+	return action
+
+pub fn at_read_files_changed(directory, file: u32) -> u32:
+	if directory!=4294967295: return directory
+	return file

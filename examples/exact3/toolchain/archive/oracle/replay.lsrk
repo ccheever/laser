@@ -47,6 +47,24 @@ fn xtc_test_archive_limit(raw: Slice[u8], limit: u64, zipped, expected: Slice[u8
 
 pub fn test_xtc_archive_private() -> bool:
 	facets no_gc, fuel
+	var part_ends: FixedArray[u32,3]=fixed_new()
+	part_ends[0]=7
+	part_ends[1]=17
+	part_ends[2]=24
+	let keys=b"browserjavascriptbrowser"
+	if xtc_part_lookup(keys:,ends: part_ends.as_slice(),name: b"browser")!=3: return false
+	if xtc_part_lookup(keys:,ends: part_ends.as_slice(),name: b"javascript")!=2: return false
+	if xtc_part_lookup(keys:,ends: part_ends.as_slice(),name: b"web-motion")!=0: return false
+	if xtc_part_lookup(keys:,ends: part_ends.as_slice(),name: b"core")!=0: return false
+	if xtc_part_lookup(keys:,ends: part_ends.as_slice(),name: b"unknown")!=0: return false
+	if xtc_part_lookup(keys:,ends: part_ends.as_slice().take(2),name: b"browser")!=0xffffffff: return false
+	part_ends[1]=6
+	if xtc_part_lookup(keys:,ends: part_ends.as_slice(),name: b"browser")!=0xffffffff: return false
+	part_ends[0]=25
+	if xtc_part_lookup(keys:,ends: part_ends.as_slice(),name: b"browser")!=0xffffffff: return false
+	part_ends[0]=4
+	if xtc_part_lookup(keys: b"core",ends: part_ends.as_slice().take(1),name: b"core")!=0xffffffff: return false
+	if xtc_part_lookup(keys: b"nope",ends: part_ends.as_slice().take(1),name: b"nope")!=0xffffffff: return false
 	if not xtc_gunzip_loans(): return false
 	if xtc_archive_retention(integer: false,keep: 1,rows: 2)!=-1: return false
 	if xtc_archive_live(hashes: b"short",name: b"")!=2: return false

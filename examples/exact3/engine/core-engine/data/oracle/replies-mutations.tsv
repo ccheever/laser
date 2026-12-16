@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-replies.lsrk	9	1	!=	==	refused	1	if current!=supplied: return EA_WRONG_SESSION
-replies.lsrk	9	1	current!=supplied	false	refused	1	if current!=supplied: return EA_WRONG_SESSION
-replies.lsrk	9	1	current!=supplied	true	refused	1	if current!=supplied: return EA_WRONG_SESSION
-replies.lsrk	10	1	not data	true	refused	1	if not data: return CE_DATA_UNKNOWN
-replies.lsrk	11	1	or	and	refused	1	if not session or not epoch: return EA_STALE_GENERATION
-replies.lsrk	11	1	not session or not epoch	false	refused	1	if not session or not epoch: return EA_STALE_GENERATION
-replies.lsrk	13	1	state>2	true	refused	1	if state>2: return CE_DATA_UNKNOWN
-replies.lsrk	14	1	owner!=ticket	true	refused	1	if owner!=ticket: return EA_OWNER_GONE
-replies.lsrk	15	1	state==1	false	refused	1	if state==1: return CE_DATA_CONSUMED
-replies.lsrk	16	1	state==2	true	refused	1	if state==2: return CE_DATA_CANCELLED
-replies.lsrk	16	1	state==2	false	refused	1	if state==2: return CE_DATA_CANCELLED
-replies.lsrk	25	1	==	!=	refused	1	return current==supplied and state==0
-replies.lsrk	29	1	not	(removed)	refused	1	if not present: return 0
-replies.lsrk	38	1	not data	false	refused	1	if not data: return CE_DATA_UNKNOWN
-replies.lsrk	38	1	not	(removed)	refused	1	if not data: return CE_DATA_UNKNOWN
-replies.lsrk	39	1	not http	true	refused	1	if not http:
-replies.lsrk	40	1	tag!=2	true	refused	1	if tag!=2: return 59
-replies.lsrk	43	1	tag==0	false	refused	1	if tag==0:
+replies.lsrk	9	1	!=	==	refused	2	if current!=supplied: return EA_WRONG_SESSION
+replies.lsrk	9	1	current!=supplied	true	refused	2	if current!=supplied: return EA_WRONG_SESSION
+replies.lsrk	10	1	not	(removed)	refused	1	if not data: return CE_DATA_UNKNOWN
+replies.lsrk	11	1	not	(removed)	refused	2	if not session or not epoch: return EA_STALE_GENERATION
+replies.lsrk	12	1	construction!=EA_ACCEPTED	false	refused	2	if construction!=EA_ACCEPTED: return construction
+replies.lsrk	13	1	>	>=	refused	2	if state>2: return CE_DATA_UNKNOWN
+replies.lsrk	13	1	state>2	false	refused	1	if state>2: return CE_DATA_UNKNOWN
+replies.lsrk	25	1	==	!=	refused	2	return current==supplied and state==0
+replies.lsrk	29	1	not	(removed)	refused	2	if not present: return 0
+replies.lsrk	39	1	not	(removed)	refused	2	if not http:
+replies.lsrk	40	1	tag!=2	false	refused	2	if tag!=2: return 59
+replies.lsrk	40	1	!=	==	refused	2	if tag!=2: return 59
+replies.lsrk	43	1	tag==0	true	refused	2	if tag==0:
 replies.lsrk	43	1	==	!=	refused	1	if tag==0:
-replies.lsrk	44	1	status==304	false	refused	1	if status==304: return 51
-replies.lsrk	45	1	status>=200 and status<300	false	refused	1	if status>=200 and status<300: return 50
-replies.lsrk	48	1	failure<3	false	refused	1	if failure<3: return 53+failure
-replies.lsrk	48	1	<	<=	SURVIVED	1	if failure<3: return 53+failure
+replies.lsrk	44	1	status==304	true	refused	2	if status==304: return 51
+replies.lsrk	44	1	==	!=	refused	2	if status==304: return 51
+replies.lsrk	44	1	status==304	false	refused	2	if status==304: return 51
+replies.lsrk	45	1	and	or	refused	2	if status>=200 and status<300: return 50
+replies.lsrk	47	1	tag==1	false	refused	2	if tag==1:
+replies.lsrk	48	1	failure<3	true	refused	2	if failure<3: return 53+failure
+replies.lsrk	50	1	tag==2	true	refused	2	if tag==2: return 60
 replies.lsrk	50	1	tag==2	false	refused	1	if tag==2: return 60
-replies.lsrk	51	1	==	!=	refused	1	if tag==3: return 61
-replies.lsrk	56	1	not	(removed)	refused	1	if not data: return CE_DATA_UNKNOWN
-replies.lsrk	56	1	not data	true	refused	1	if not data: return CE_DATA_UNKNOWN
-replies.lsrk	61	1	not room	false	refused	1	if not room: return 1
-replies.lsrk	62	1	and	or	refused	1	if decoded and conforms: return 0
-replies.lsrk	62	1	decoded and conforms	false	refused	1	if decoded and conforms: return 0
-replies.lsrk	67	1	live	false	refused	1	if live:
-replies.lsrk	68	1	suspended	true	refused	1	if suspended: return CE_DATA_SUSPENDED
-replies.lsrk	76	1	invalid	false	refused	1	if invalid: return EA_REPLY_REFUSED
-replies.lsrk	81	1	or	and	refused	1	if http or not committed: return 0
-replies.lsrk	83	1	paged or not resource	true	refused	1	if paged or not resource: return 0
-replies.lsrk	83	1	not	(removed)	refused	1	if paged or not resource: return 0
-replies.lsrk	83	1	paged or not resource	false	refused	1	if paged or not resource: return 0
-replies.lsrk	88	1	keep	false	refused	1	if keep: return visits+1+settled
-replies.lsrk	101	1	and	or	refused	1	return routes and router and written
-replies.lsrk	101	1	and	or	refused	1	return routes and router and written
+replies.lsrk	51	1	==	!=	refused	2	if tag==3: return 61
+replies.lsrk	51	1	tag==3	false	refused	2	if tag==3: return 61
+replies.lsrk	56	1	not	(removed)	refused	2	if not data: return CE_DATA_UNKNOWN
+replies.lsrk	62	1	decoded and conforms	false	refused	2	if decoded and conforms: return 0
+replies.lsrk	68	1	suspended	false	refused	2	if suspended: return CE_DATA_SUSPENDED
+replies.lsrk	68	1	suspended	true	refused	2	if suspended: return CE_DATA_SUSPENDED
+replies.lsrk	69	1	door	true	refused	2	if door: return CE_DATA_UNKNOWN
+replies.lsrk	69	1	door	false	refused	2	if door: return CE_DATA_UNKNOWN
+replies.lsrk	76	1	invalid	true	refused	2	if invalid: return EA_REPLY_REFUSED
+replies.lsrk	81	1	not	(removed)	refused	2	if http or not committed: return 0
+replies.lsrk	81	1	http or not committed	true	refused	2	if http or not committed: return 0
+replies.lsrk	82	1	member	true	refused	2	if member: return 2
+replies.lsrk	95	1	>	>=	refused	2	if visits>limit or settled>limit: return 4
+replies.lsrk	95	1	visits>limit or settled>limit	true	refused	1	if visits>limit or settled>limit: return 4
+replies.lsrk	97	1	keep	true	refused	2	if keep: extra=settled
+replies.lsrk	100	1	>=	>	refused	2	if extra>=room:
+replies.lsrk	104	1	settled==limit	false	refused	2	if settled==limit:
+replies.lsrk	104	1	==	!=	refused	2	if settled==limit:

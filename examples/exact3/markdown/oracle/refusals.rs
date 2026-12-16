@@ -73,16 +73,16 @@ mod admission {
         for i in 0..4 {
             let mut lengths = [2049, 0, 0, 0];
             lengths[i] = max + 1;
-            assert_eq!(initial_words(10, lengths), None);
+            assert_eq!(initial_words(lengths), None);
             lengths[i] = max;
-            assert_eq!(initial_words(3, lengths), Some(12288));
+            assert_eq!(initial_words(lengths), Some(12288));
         }
-        assert_eq!(initial_words(10, [max, 0, 0, 0]), Some(3));
-        assert_eq!(initial_words(10, [2048, 0, 0, 0]), Some(12288));
+        assert_eq!(initial_words([max, 0, 0, 0]), Some(12288));
+        assert_eq!(initial_words([2048, 0, 0, 0]), Some(12288));
         for n in [
             8_388_543, 8_388_544, 8_506_923, 9_000_000, 11_184_767, 11_184_768, 12_000_000,
         ] {
-            assert_eq!(initial_words(3, [n, 0, 0, 0]), Some(12288));
+            assert_eq!(initial_words([n, 0, 0, 0]), Some(12288));
         }
         assert_eq!(grow(u32::MAX, 0), None);
         assert_eq!(grow(8192, 0), Some(16384));

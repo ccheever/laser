@@ -22,34 +22,27 @@ impl Rows {
     pub fn current(&self) -> Record {
         self.get_records(52).pop().unwrap()
     }
-    fn strings(&mut self, values: &[&str]) {
-        self.list(46, values, 1, |s, j, v| {
+    pub fn strings(&mut self, head: usize, values: &[&str]) {
+        self.list(head, values, 1, |s, j, v| {
             let a = s.len();
             s.extend(v.as_bytes().iter().map(|&x| x as u64));
             s[j] = a as u64 | ((s.len() as u64) << 32);
         })
     }
-    pub fn slots_json(values: &[&str]) -> String {
-        let mut m = Self::new();
-        m.strings(values);
-        m.encode(17)
-    }
-    pub fn instance_json(v: &InstanceKey) -> String {
-        let mut m = Self::new();
-        m[44] = v.parent_instance;
-        m[45] = v.use_or_slot_site as u64;
-        m[47] = v.mount_incarnation;
-        m.strings(
+    pub fn instance(&mut self, p: usize, v: &InstanceKey) {
+        self[p] = v.parent_instance;
+        self[p + 1] = v.use_or_slot_site as u64;
+        self[p + 3] = v.mount_incarnation;
+        self.strings(
+            p + 2,
             &v.keyed_row_path
                 .iter()
                 .map(String::as_str)
                 .collect::<Vec<_>>(),
         );
-        m.encode(16)
     }
-    pub fn instance_from_json(data: &str) -> InstanceKey {
-        let m = Self::parse(data, 16).unwrap();
-        let p = m[44] as usize;
+    pub fn get_instance(&self, p: usize) -> InstanceKey {
+        let m = self;
         let path = m.read(p + 2, |s, j| {
             let span = s[j];
             String::from_utf8(
@@ -486,7 +479,7 @@ impl Rows {
             s[j + 11] = r.index
         })
     }
-    fn get_records(&self, p: usize) -> Vec<Record> {
+    pub fn get_records(&self, p: usize) -> Vec<Record> {
         self.read(p, |s, j| Record {
             index: s[j + 11],
             input: s.get_command(s[j] as usize + 1),

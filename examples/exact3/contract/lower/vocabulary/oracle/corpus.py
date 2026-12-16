@@ -1,4 +1,6 @@
 """Run supplemental application fixtures in the original and adapted crates."""
+from vocabulary_bypass import instrument, skipped, build_bypasses
+import re
 import json
 import os
 import subprocess
@@ -23,7 +25,7 @@ def compare(work,tree,abi,records):
         cmd=[*args,*extra,src,'-o',work/name]
         for dep in extern: cmd+=['--extern',f'{dep}={paths[dep]}']
         subprocess.run(cmd,check=True)
-    deps=['contract_lower','contract_analyze','contract_syntax','contract_types','exact_kernel_style']
+    deps=['contract_lower','contract_analyze','contract_syntax','contract_types','exact_kernel_style','exact_plan']
     compile_file('oracle/corpus.rs','original',deps)
     def execute(name):
         with (work/(name+'.out')).open('wb') as f: subprocess.run([work/name],stdout=f,check=True)
@@ -31,6 +33,14 @@ def compare(work,tree,abi,records):
     expected=execute('original')
     assert 'style-undrawn' in expected and 'lower-gesture-spec' in expected
     assert 'set 2 times' in expected
+    assert expected.count('is not a valid `color`')>=2
+    assert sum('notacolor' in line and line.startswith('lower Err(') for line in expected.splitlines())==2
+    assert '[lower-appearance] `background-color`' in expected
+    rows=expected.splitlines()
+    assert sum(line.startswith('paint ') for line in rows)==13
+    sliders=[line for line in rows if line.startswith('slider ')]
+    assert len(sliders)==4 and sum(line.endswith('Ok(())') for line in sliders)==2
+    assert sum('[lower-attr-tag]' in line for line in sliders)==2
     from adapter.install import install
     import shutil
     lower=work/'corpus/contract/lower'
@@ -38,15 +48,21 @@ def compare(work,tree,abi,records):
     shutil.copytree(tree/'contract/lower',lower)
     install(lower/'src')
     with (lower/'src/lib.rs').open('a') as f: f.write('\nextern crate cl_ffi;\n')
-    compile_file(abi,'libcl_ffi.rlib',[],'--crate-name','cl_ffi','--crate-type','rlib')
+    probed=instrument(abi,work)
+    build_entries=build_bypasses(work,tree,probed)
+    compile_file(probed,'libcl_ffi.rlib',[],'--crate-name','cl_ffi','--crate-type','rlib')
     paths['cl_ffi']=work/'libcl_ffi.rlib'
     os.environ.update(OUT_DIR=str(work),CARGO_MANIFEST_DIR=str(lower),CARGO_PKG_VERSION='0.1.0')
     compile_file(lower/'src/lib.rs','libcontract_lower.rlib',
-                 deps[1:]+['exact_svg_file','exact_plan','exact_route','exact_motion','exact_num',
+                 deps[1:]+['exact_svg_file','exact_route','exact_motion','exact_num',
                           'exact_color','exact_forma','icu_locale','sha2','serde_json','cl_ffi'],
                  '--crate-name','contract_lower','--crate-type','rlib')
     paths['contract_lower']=work/'libcontract_lower.rlib'
     compile_file('oracle/corpus.rs','adapted',deps,'-l','static=vocabulary')
     result=execute('adapted')
     assert result==expected,'compare original.out and adapted.out'
-    return len(expected.splitlines())
+    entries=set()
+    for module in ('vocab','dataset','editor_grammar','style_hosts','part_colors'):
+        entries.update(re.findall(r'cl_ffi::(\w+)',(lower/'src'/(module+'.rs')).read_text()))
+    runtime=skipped([work/'adapted'],expected.encode(),entries)
+    return len(expected.splitlines()),dict(build=build_entries,runtime=runtime)

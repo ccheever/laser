@@ -22,7 +22,7 @@ def session(code,body):
         }""")
     code=body(code,'    fn pointer(', """
         let i=self.view_index(view).ok_or_else(||crate::drive::sc_drive_message(4,view as u64,"",""))?;
-        self.input(player,InputKind::Pointer(self.specs[i].pointer(phase,point)))""")
+        self.input(player,InputKind::Pointer(self.specs[i].spec().pointer(phase,point)))""")
     return body(code,'fn journal_entry(', """
     let (cue,replayed)=match outbound{
         Outbound::Message(m)=>return JournalEntry::message(m),

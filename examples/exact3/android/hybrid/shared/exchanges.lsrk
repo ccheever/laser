@@ -1,0 +1,23 @@
+// Some completed IDs still need a start notification. The number
+// of loader loans therefore cannot size the dispatch destination.
+pub record AhExchangeBuffer:
+	words: u32
+	queued: u32
+
+pub fn ah_exchanges_create() -> AhExchangeBuffer:
+	return AhExchangeBuffer(words:2,queued:0)
+
+pub fn ah_exchanges_space(count: u64) -> u64:
+	if count>1431655763: return 0xffffffffffffffff
+	return 5+3*count
+
+pub fn ah_exchanges_find(s: AhExchangeBuffer,start: bool) -> u64:
+	if start: return as_u64(s.words)+3
+	return as_u64(s.queued)
+
+pub fn ah_exchanges_visit(edit s: AhExchangeBuffer,status: u64) -> bool:
+	requires s.words<=0xfffffffc
+	if status>2: return false
+	s.words+=3
+	if status!=0: s.queued+=1
+	return true

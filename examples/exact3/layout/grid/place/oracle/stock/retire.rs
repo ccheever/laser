@@ -75,7 +75,7 @@ fn schedule(dense: bool, column: bool, mask: u8, count: i32, refuse: bool) -> (u
         for axis in 0..2 {
             if mask & (1 << axis) != 0 {
                 r.coverage[axis] = Some(BTreeMap::new());
-                k.coverage[axis] = Some(BTreeMap::new());
+                k.repeat_flags |= 4 << axis;
             }
         }
         let ctx = StepContext {
@@ -103,7 +103,17 @@ fn schedule(dense: bool, column: bool, mask: u8, count: i32, refuse: bool) -> (u
                     assert_eq!(x.range(axis, r.first[axis]), y.range(axis, k.first[axis]));
                 }
             }
-            assert_eq!(r.coverage, k.coverage);
+            for axis in 0..2 {
+                let map = r.coverage[axis].as_ref();
+                for line in r.first[axis] - 1..=r.end[axis] + 1 {
+                    let expected = map.and_then(|m| m.get(&line)).copied();
+                    assert_eq!(
+                        k.covered_line(axis, line),
+                        expected,
+                        "coverage mismatch at {axis}/{line}"
+                    );
+                }
+            }
             assert_eq!(r.items.len(), k.items.len());
         }
         r.retire(&a);
@@ -178,6 +188,47 @@ fn guards() {
     }
     assert!(!s.release(0, 0).unwrap());
     assert!(!s.release(0, 1).unwrap());
+    s.destroy(0).unwrap();
+
+    // Two adjacent unit items retain the zero delta at their common edge.
+    s.create(0).unwrap();
+    assert_eq!(s.init(0, 2, 1, 4096, false, false).unwrap(), 0);
+    for node in 0..2 {
+        let mut data = [0; 13];
+        data[0] = 2;
+        data[1] = node;
+        assert_eq!(s.advance(0, &data, 15, &mut [0; 8]).unwrap(), 0);
+    }
+    let mut dst = [0; 8];
+    let mut code = s.advance(0, &[1], 15, &mut dst).unwrap();
+    for _ in 0..64 {
+        if code != 0 {
+            break;
+        }
+        code = s.advance(0, &[], 15, &mut dst).unwrap();
+    }
+    assert_eq!(code, 1);
+    let mut delta = [42];
+    for (axis, line, status, value) in [
+        (0, 0, 2, 1),
+        (0, 1, 2, 0),
+        (0, 2, 2, -1),
+        (1, 1, 2, -2),
+        (1, 2, 1, 0),
+    ] {
+        assert_eq!(s.coverage(0, axis, line, &mut delta).unwrap(), status);
+        assert_eq!(delta, [value]);
+    }
+    assert!(s.retire(0, &mut sizes).unwrap());
+    assert_eq!(sizes[3..], [3, 2], "unequal release queue lengths");
+    // An invalid group must leave the live block keys untouched.
+    assert!(!s.release(0, 5).unwrap());
+    for which in [4, 3, 3, 4, 3] {
+        assert!(s.release(0, which).unwrap());
+    }
+    for which in [3, 4] {
+        assert!(!s.release(0, which).unwrap());
+    }
     s.destroy(0).unwrap();
 }
 

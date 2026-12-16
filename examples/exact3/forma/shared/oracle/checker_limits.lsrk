@@ -1,0 +1,20 @@
+// This caller runs only in the private copy made for the guard tests.
+// It exercises typed signed zero equality and a short dial reply.
+pub fn forma_probe_limits(original: Slice[u8],edit tab: Slice[u32],edit g: Slice[u32],edit vals: Slice[u8],edit err: Slice[u8],edit tmp: Slice[u8],edit buf: Slice[u8]) -> bool:
+	let x=forma_pr_store(kind: 2,tag: 1,data: b"\x00\x00\x00\x00\x00\x00\x00\x00",at: 4,edit vals:)
+	let y=forma_pr_store(kind: 2,tag: 1,data: b"\x00\x00\x00\x00\x00\x00\x00\x80",at: x,edit vals:)
+	if x!=24 or y!=44: return false
+	if forma_graph_start(n: 1,d: 1,tuples: 1,traced: 0,edit g:)>g.len: return false
+	if forma_pr_changed(vals:,a: 4,b: x,d: 0,i: 0,edit g:)!=0: return false
+	if forma_count(s: original,field: 8)!=1: return false
+	if forma_check_registry(s: original,edit tab:)==FORMA_SHORT: return false
+	var state: FixedArray[u32,2]=fixed_new()
+	if forma_pr_dials(s: original,edit tab:,edit g:,edit state: state.as_mut_slice(),edit vals:,edit err:,edit tmp:,edit buf: buf.take_mut(0)): return false
+	if forma_check_registry(s: original,edit tab: tab.take_mut(778))==FORMA_SHORT: return false
+	if not forma_pr_dials(s: original,edit tab: tab.take_mut(778),edit g:,edit state: state.as_mut_slice(),edit vals:,edit err:,edit tmp:,edit buf:): return false
+	if state[0]==0: return false
+	var r: FixedArray[u32,5]=fixed_new()
+	r[0]=4
+	r[3]=forma_entry(s: original,field: 12,i: 0)
+	r[4]=r[3]+12
+	return forma_pr_operand(s: original,tab: tab.take(780),r: r.as_slice(),vals:,edit g:,edit dst: tmp,edit err:)==FORMA_PR_SHORT

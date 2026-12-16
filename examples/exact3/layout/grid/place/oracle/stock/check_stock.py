@@ -32,7 +32,7 @@ def replay(rows):
     edges = Path("oracle/edges.lsrk").read_text()
     edges = edges.replace("gd_line_test(first,", "gd_line_test(explicit, first,")
     edges = edges.replace("explicit: 2", "explicit:")
-    # All traces share the same K functions. The two private allocation
+    # All traces share the same K functions. The private phase
     # checks belong to the targeted suite and run once in the Wasm join.
     phase = Path("oracle/phase_replay.lsrk").read_text().split("// Eight hash")[0]
     base = c.source() + c.native() + edges + Path("oracle/replay.lsrk").read_text()
@@ -41,7 +41,7 @@ def replay(rows):
     stock = limits + "\n".join(cases(rows))
     src = c.work / "stock.lsrk"
     src.write_text(base + phase + stock)
-    result = json.loads(c.run(c.laser, "test", src, "--json"))
+    result = c.test_file(src)
     print(result, flush=True)
     assert result["ok"] and result["passed"] == len(rows) + private and not result["fuel_exhausted"]
     assert result["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
@@ -51,9 +51,10 @@ def replay(rows):
     targeted = Path("oracle/vectors.txt").read_text().splitlines()
     tests = "\n".join(c.replay(targeted)).replace("gd_line_test(", "gd_line_test(explicit: 2, ")
     tests = tests.replace("test_gd_", "test_gd_targeted_")
-    suite = c.phase_helpers() + tests + stock
+    helpers = c.phase_helpers()
+    suite = helpers + tests + stock
     count = suite.count("pub fn test_gd_")
-    assert count == len(targeted) + len(rows) + private + 2
+    assert count == len(targeted) + len(rows) + private + helpers.count("pub fn test_gd_")
     src.write_text(base + suite.replace("pub fn test_gd_", "pub fn gd_check_"))
     wasm = c.work / "stock.wasm"
     c.run(c.laser, "build", src, "--target=wasm32", "--lean", "--release", "-o", wasm)
@@ -76,7 +77,7 @@ def audit_controls(boundary):
 
     def check(code, reject=False):
         path.write_text(code + tests)
-        return json.loads(c.run(c.laser, "test", path, "--json", reject=reject))
+        return c.test_file(path, reject=reject)
 
     base = check(source)
     assert base["ok"] and base["passed"] == tests.count("pub fn test_gd_")

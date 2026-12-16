@@ -2,7 +2,7 @@ Compiling ring v0.17.14
    Compiling exact-trust v0.1.0 ($TMPDIR/stock/trust)
    Compiling exact-delivery v0.1.0 ($TMPDIR/stock/delivery)
    Compiling exact-static-web v0.1.0 ($TMPDIR/stock/web)
-    Finished `test` profile [unoptimized] target(s) in 31.15s
+    Finished `test` profile [unoptimized] target(s) in 47.38s
      Running tests/draft.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/c9a1a6589bfb7409/out/draft-c9a1a6589bfb7409)
 
 running 1 test
@@ -12,7 +12,7 @@ failures:
 
 ---- draft_is_emitted_before_publication stdout ----
 
-thread 'draft_is_emitted_before_publication' (1023290526) panicked at web/tests/draft.rs:42:13:
+thread 'draft_is_emitted_before_publication' (1049023671) panicked at web/tests/draft.rs:42:13:
 draft.raw = 7138: growth needs a recorded exception
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -20,7 +20,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     draft_is_emitted_before_publication
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.22s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.08s
 
 error: test failed, to rerun pass `-p exact-static-web --test draft`
      Running tests/events.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/f157feafd626b77d/out/events-f157feafd626b77d)
@@ -34,7 +34,7 @@ failures:
 
 ---- control_free_apps_keep_current_main_artifacts stdout ----
 
-thread 'control_free_apps_keep_current_main_artifacts' (1023291913) panicked at web/tests/events.rs:239:5:
+thread 'control_free_apps_keep_current_main_artifacts' (1049027538) panicked at web/tests/events.rs:239:5:
 assertion `left == right` failed: apps/apple-appearance: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property keyboardDismissMode projection: this property needs host behaviour beyond an HTML attribute", range: Some(Range { file: "apple-appearance/app.contract", start: 1340, end: 1359, line: 33, column: 35 }), lost: Some("No site is published."), expected: None, actual: Some("prop `keyboardDismissMode` (binding:73)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: 1
  right: 0
@@ -42,14 +42,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- root_all_published_artifacts_keep_main_bytes stdout ----
 
-thread 'root_all_published_artifacts_keep_main_bytes' (1023291977) panicked at web/tests/events.rs:239:5:
+thread 'root_all_published_artifacts_keep_main_bytes' (1049027639) panicked at web/tests/events.rs:239:5:
 assertion `left == right` failed: apps/apple-appearance: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property keyboardDismissMode projection: this property needs host behaviour beyond an HTML attribute", range: Some(Range { file: "apple-appearance/app.contract", start: 1340, end: 1359, line: 33, column: 35 }), lost: Some("No site is published."), expected: None, actual: Some("prop `keyboardDismissMode` (binding:73)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: 1
  right: 0
 
 ---- events_unchanged_pages_keep_all_main_artifacts stdout ----
 
-thread 'events_unchanged_pages_keep_all_main_artifacts' (1023291914) panicked at web/tests/events.rs:317:5:
+thread 'events_unchanged_pages_keep_all_main_artifacts' (1049027539) panicked at web/tests/events.rs:317:5:
 apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
 apps/notes/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
 apps/notes/regions/8MdiLojMMlY77Rp1tz19ri3df77LVlg_CTb0L0O0Jho.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
@@ -146,7 +146,7 @@ failures:
     events_unchanged_pages_keep_all_main_artifacts
     root_all_published_artifacts_keep_main_bytes
 
-test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 26 filtered out; finished in 2.17s
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 26 filtered out; finished in 1.77s
 
 error: test failed, to rerun pass `-p exact-static-web --test events`
 error: 2 targets failed:

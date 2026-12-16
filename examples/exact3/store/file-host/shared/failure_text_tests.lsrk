@@ -1,0 +1,37 @@
+from "failure_text.lsrk" import FailureText, failure_empty, failure_save, failure_reset
+
+@export_abi
+pub fn test_fh_failure_text() -> bool:
+	facets fuel
+	let message=b"the native writer stopped after a failed file operation (abc); reopen the store"
+	var first: FixedArray[u8, 3]=fixed_new()
+	var stop: FixedArray[u8, 79]=fixed_new()
+	var s=failure_empty()
+	if s.first!=0 or s.stop!=0 or s.first_bytes!=0 or s.stop_bytes!=0: return false
+	if failure_save(edit state: s,edit first: first.as_mut_slice(),edit stop: stop.as_mut_slice(),flags: 1,kind: 4,text: b"abcd"): return false
+	if failure_save(edit state: s,edit first: first.as_mut_slice(),edit stop: stop.as_mut_slice(),flags: 2,kind: 5,text: b"abcd"): return false
+	if not failure_save(edit state: s,edit first: first.as_mut_slice(),edit stop: stop.as_mut_slice(),flags: 1,kind: 2,text: b"xyz"): return false
+	if s.stop!=0 or s.first!=2 or s.first_bytes!=3: return false
+	if not failure_reset(edit state: s) or s.first!=0 or s.first_bytes!=0: return false
+	if not failure_save(edit state: s,edit first: first.as_mut_slice(),edit stop: stop.as_mut_slice(),flags: 3,kind: 5,text: b"abc"): return false
+	if not failure_save(edit state: s,edit first: first.as_mut_slice(),edit stop: stop.as_mut_slice(),flags: 3,kind: 4,text: b"xxx"): return false
+	if failure_reset(edit state: s) or s.first!=5 or s.stop!=5 or s.stop_bytes!=message.len: return false
+	if not stop.as_slice().eq_at(0,message) or not first.as_slice().eq_at(0,b"abc"): return false
+	var g=failure_empty()
+	return failure_save(edit state: g,edit first: first.as_mut_slice(),edit stop: stop.as_mut_slice(),flags: 2,kind: 2,text: b"abc") and g.stop==4 and g.first==0
+
+@export_abi
+pub fn refuse_fh_failure_flag(i: u32) -> bool:
+	facets fuel
+	var state=failure_empty()
+	var a: FixedArray[u8, 1]=fixed_new()
+	var b: FixedArray[u8, 1]=fixed_new()
+	return failure_save(edit state:,edit first: a.as_mut_slice(),edit stop: b.as_mut_slice(),flags: 4+i,kind: 1,text: b"")
+
+@export_abi
+pub fn refuse_fh_failure_kind(i: u32) -> bool:
+	facets fuel
+	var state=failure_empty()
+	var a: FixedArray[u8, 1]=fixed_new()
+	var b: FixedArray[u8, 1]=fixed_new()
+	return failure_save(edit state:,edit first: a.as_mut_slice(),edit stop: b.as_mut_slice(),flags: 1,kind: i,text: b"")

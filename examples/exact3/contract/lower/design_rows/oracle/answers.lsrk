@@ -1,0 +1,97 @@
+@export_abi
+pub fn test_cl_design_rows_messages() -> bool:
+  var sel: FixedArray[u32,4]=fixed_new()
+  var places: FixedArray[u32,14]=fixed_new()
+  var spans: FixedArray[u32,8]=fixed_new()
+  var offsets: FixedArray[u32,6]=fixed_new()
+  var origins: FixedArray[u32,2]=fixed_new()
+  var words: FixedArray[u32,18]=fixed_new()
+  var bytes: FixedArray[u8,6]=fixed_new()
+  for i in 0..<8: spans[i]=13+i
+  sel[0]=1
+  sel[1]=1
+  places[7]=1
+  offsets[1]=1
+  offsets[2]=3
+  offsets[3]=3
+  offsets[4]=5
+  offsets[5]=6
+  if cl_rows_messages(selected: sel.as_slice().take(3), places: places.as_slice(), spans: spans.as_slice(), offsets: offsets.as_slice(), text: b"a12bc3", edit origins: origins.as_mut_slice(), edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice())!=CL_NONE: return false
+  for i in 0..<7:
+    let n=cl_rows_messages(selected: sel.as_slice(), places: places.as_slice(), spans: spans.as_slice(), offsets: offsets.as_slice(), text: b"a12bc3", edit origins: origins.as_mut_slice(), edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice().take_mut(i))
+    if (i==6)!=(n==2): return false
+  if origins[0]!=1 or origins[1]!=0 or words[0]!=0 or words[1]!=2 or words[3]!=3 or words[8]!=1 or words[17]!=0: return false
+  for i in 0..<4:
+    if words[4+i]!=17+i or words[13+i]!=13+i: return false
+  if not cl_same(a: bytes.as_slice(),b: b"bc3a12"): return false
+  for j in 0..<4:
+    let old=sel[j]
+    sel[j]=2
+    if cl_rows_messages(selected: sel.as_slice(), places: places.as_slice(), spans: spans.as_slice(), offsets: offsets.as_slice(), text: b"a12bc3", edit origins: origins.as_mut_slice(), edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice())!=CL_NONE: return false
+    sel[j]=old
+  for i in 0..<6:
+    let old=offsets[i]
+    offsets[i]=CL_NONE
+    if cl_rows_messages(selected: sel.as_slice(), places: places.as_slice(), spans: spans.as_slice(), offsets: offsets.as_slice(), text: b"a12bc3", edit origins: origins.as_mut_slice(), edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice())!=CL_NONE: return false
+    offsets[i]=old
+  return cl_rows_messages(selected: sel.as_slice(), places: places.as_slice(), spans: spans.as_slice(), offsets: offsets.as_slice(), text: b"a12bc\xff", edit origins: origins.as_mut_slice(), edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_design_rows_measure() -> bool:
+  var input: FixedArray[u32,6]=fixed_new()
+  var css: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u32,3]=fixed_new()
+  input[1]=1
+  input[2]=1
+  input[3]=3
+  input[4]=8
+  input[5]=4
+  css[1]=6
+  css[2]=5
+  css[3]=6
+  for i in 0..<4:
+    let n=cl_rows_measure(input: input.as_slice(), css: css.as_slice(), key: 3, edit dst: dst.as_mut_slice().take_mut(i))
+    if (i==3)!=(n==3): return false
+  if dst[0]!=2 or dst[1]!=6 or dst[2]!=5: return false
+  if cl_rows_measure(input: input.as_slice(), css: css.as_slice(), key: 1, edit dst: dst.as_mut_slice())!=1 or dst[0]!=0: return false
+  for i in 0..<6:
+    let old=input[i]
+    input[i]=CL_NONE
+    if cl_rows_measure(input: input.as_slice(), css: css.as_slice(), key: 3, edit dst: dst.as_mut_slice())!=CL_NONE: return false
+    input[i]=old
+  input[5]=3
+  return cl_rows_measure(input: input.as_slice(), css: css.as_slice(), key: 3, edit dst: dst.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_design_rows_declared() -> bool:
+  var input: FixedArray[u32,9]=fixed_new()
+  var pairs: FixedArray[u32,4]=fixed_new()
+  for i in 0..<3:
+    input[3*i]=i
+    input[3*i+1]=i/2
+    input[3*i+2]=i*2
+  pairs[0]=800
+  pairs[2]=700
+  pairs[3]=1
+  if cl_rows_declared(input: input.as_slice(),pairs: pairs.as_slice(),key: 0)!=2: return false
+  if cl_rows_declared(input: input.as_slice(),pairs: pairs.as_slice(),key: 1)!=4: return false
+  if cl_rows_declared(input: input.as_slice(),pairs: pairs.as_slice(),key: 2)!=1: return false
+  for i in 0..<9:
+    let old=input[i]
+    input[i]=CL_NONE
+    if cl_rows_declared(input: input.as_slice(),pairs: pairs.as_slice(),key: 2)!=CL_NONE: return false
+    input[i]=old
+  pairs[3]=2
+  return cl_rows_declared(input: input.as_slice(),pairs: pairs.as_slice(),key: 1)==CL_NONE
+
+@export_abi
+pub fn test_cl_design_rows_style() -> bool:
+  var tasks: FixedArray[u8,3]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  let name=b"-exact-safe-area-ignore"
+  if cl_rows_style(name:,rows: b"",kinds: b"\x01",text: b"bottom",string: true,edit tasks: tasks.as_mut_slice(),edit dst: dst.as_mut_slice())!=4294967296: return false
+  let reason=cl_rows_style(name:,rows: b"",kinds: b"\x01",text: b"bad",string: true,edit tasks: tasks.as_mut_slice(),edit dst: dst.as_mut_slice())
+  if (reason>>32)!=2 or dst[0]!=96: return false
+  let r=cl_rows_style(name: b"row-gap",rows: b"\x1c",kinds: b"\x07\x01\x04",text: b"",string: true,edit tasks: tasks.as_mut_slice(),edit dst: dst.as_mut_slice())
+  if (r>>32)!=12 or tasks[0]!=0 or tasks[1]!=17 or tasks[2]!=2: return false
+  return cl_rows_style(name:,rows: b"",kinds: b"",text: b"",string: true,edit tasks: tasks.as_mut_slice(),edit dst: dst.as_mut_slice())==0xffffffffffffffff

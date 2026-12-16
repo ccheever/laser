@@ -1,5 +1,8 @@
 file	line	was	became	reason
 app_fs.lsrk	70	>	>=	The equality case item 18 returns identity on the preceding line. Both predicates are identical for the remaining items.
 documents.lsrk	194	n==gr_NONE	false	A failed UTF-8 output write sets n to gr_NONE. Every subsequent gr_utf8_put rejects that offset before writing. Malformed input also returns gr_NONE. The output and final failure are identical.
-fs.lsrk	141	>	>=	The only extra comparison is at n equal to best. The guarded assignment would write the existing best value back unchanged.
 fs_roots.lsrk	220	>	>=	At at equal to rows.len the next disjunct rejects zero remaining words. Neither spelling reaches an array read.
+fs_more.lsrk	213	n<0	false	base_digits returns only -1 on failure. Narrowing that i64 to u32 gives gr_NONE (4294967295). Both paths leave the short buffer unchanged.
+fs_more.lsrk	96	or	and	base_integer rejects an empty destination before writing and only accepts ASCII digits with optional plus. Trimming consumes only complete whitespace scalars so invalid UTF-8 cannot become a number.
+fs_more.lsrk	205	false	true	efs_trim_span already stripped both ends. The guard requires a digit immediately after minus so the unsigned magnitude has no outer whitespace to trim.
+fs_more.lsrk	207	false	true	efs_trim_span already removed exactly the same leading and trailing whitespace using gr_skip and gr_trim.

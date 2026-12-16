@@ -1,0 +1,6 @@
+// A nonzero reply is the number of the attempt to start. Exhaustion
+// publishes the pending update for help, including a zero initial budget.
+@export_abi
+pub fn ash_retry(tried, budget: u64) -> u64:
+	if not ash_attempt(tried:, budget:): return 0
+	return tried+1

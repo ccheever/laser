@@ -1,0 +1,126 @@
+from "break_ops.lsrk" import GcEntity
+from "breaks.lsrk" import GcBreakPair, GcPresentBreaks, gc_breaks_empty, gc_breaks_push, gc_breaks_copy
+
+fn gc_breaks_hash(edit state: GcPresentBreaks, edit rows: Arena[GcEntity], take: bool, at: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	requires state.count<=rows.len
+	var raw: FixedArray[u64, 96]=fixed_new()
+	let n=gc_breaks_copy(edit state:, edit rows:, take:, edit dst: raw.as_mut_slice())
+	if n>96: return false
+	var hash: u64=0
+	for i in 0..<as_u32(n): hash=hash*%257+%raw[i]
+	dst[at]=n
+	dst[at+1]=hash
+	return true
+
+@export_abi
+pub fn gc_breaks_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if src.len!=704 or dst.len!=720: return false
+	var state=gc_breaks_empty()
+	var links: Arena[u32]=arena_new(0)
+	var pairs: Arena[GcBreakPair]=arena_new(0)
+	var rows: Arena[GcEntity]=arena_new(0)
+	var pos: u32=0
+	var at: u32=0
+	for turn in 0..<8:
+		if src[pos]!=43: return false
+		let take=src[pos+1]!=0
+		pos+=2
+		for i in 0..<43:
+			let entity=GcEntity(index: as_u32(src[pos]), generation: as_u32(src[pos+1]))
+			pos+=2
+			if state.count>rows.len: return false
+			if not gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity:): return false
+			if state.count>rows.len: return false
+			if not gc_breaks_hash(edit state:, edit rows:, take: false, at:, edit dst:): return false
+			at+=2
+		if state.count>rows.len: return false
+		if not gc_breaks_hash(edit state:, edit rows:, take:, at:, edit dst:): return false
+		at+=2
+		if state.count>rows.len: return false
+		if not gc_breaks_hash(edit state:, edit rows:, take: false, at:, edit dst:): return false
+		at+=2
+	return pos==src.len and at==dst.len and state.pages==4
+
+@export_abi
+pub fn test_gc_breaks_address() -> bool:
+	var state=gc_breaks_empty()
+	var links: Arena[u32]=arena_new(0)
+	var pairs: Arena[GcBreakPair]=arena_new(0)
+	var rows: Arena[GcEntity]=arena_new(0)
+	var raw: FixedArray[u64, 8]=fixed_new()
+	for i in 0..<16:
+		let index=((i%4)<<24)|(i%2)
+		if state.count>rows.len: return false
+		if not gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity: GcEntity(index:, generation: i)): return false
+	if state.count!=4 or state.count>rows.len: return false
+	let high=GcEntity(index: 4294967295, generation: 4294967295)
+	if not gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity: high): return false
+	if state.pages!=5 or state.tables!=11 or state.count!=5 or state.count>rows.len: return false
+	if gc_breaks_copy(edit state:, edit rows:, take: true, edit dst: raw.as_mut_slice().take_mut(4))!=18446744073709551615: return false
+	if state.count!=5 or state.count>rows.len: return false
+	if gc_breaks_copy(edit state:, edit rows:, take: true, edit dst: raw.as_mut_slice().take_mut(5))!=5: return false
+	if state.count!=0 or raw[4]!=18446744073709551615: return false
+	for i in 0..<4:
+		if (raw[i]>>32)!=as_u64(12+i): return false
+		if as_u32(raw[i])!=((i<<24)|(i%2)): return false
+	return gc_breaks_copy(edit state:, edit rows:, take: false, edit dst: raw.as_mut_slice())==0
+
+@export_abi
+pub fn test_gc_breaks_retry() -> bool:
+	var state=gc_breaks_empty()
+	var links: Arena[u32]=arena_new(4096)
+	var pairs: Arena[GcBreakPair]=arena_new(4096)
+	var rows: Arena[GcEntity]=arena_new(4096)
+	var short: Arena[u32]=arena_new(1)
+	var small: Arena[GcBreakPair]=arena_new(1)
+	var tiny: Arena[GcEntity]=arena_new(1)
+	let e=GcEntity(index: 0, generation: 4)
+	if gc_breaks_push(edit state:, edit links: short, edit pairs:, edit rows:, entity: e): return false
+	if state.count!=0 or state.tables!=0: return false
+	if gc_breaks_push(edit state:, edit links:, edit pairs: small, edit rows:, entity: e): return false
+	if state.count!=0 or state.tables!=3 or state.pages!=0: return false
+	if gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows: tiny, entity: e): return false
+	if state.count!=0 or state.pages!=1: return false
+	if not gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity: e): return false
+	if state.pages!=1 or state.count!=1 or rows.at(0).index!=0 or rows.at(0).generation!=4: return false
+	return pairs.at(0).even==0 and pairs.at(0).odd==4294967295
+
+@export_abi
+pub fn test_gc_breaks_limits() -> bool:
+	var state=gc_breaks_empty()
+	var links: Arena[u32]=arena_new(4096)
+	var pairs: Arena[GcBreakPair]=arena_new(4096)
+	var rows: Arena[GcEntity]=arena_new(4096)
+	if not gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity: GcEntity(index: 0, generation: 1)): return false
+	// Inject saturated counters without allocating the full directory.
+	// An absent branch must fail before growing or linking any backing.
+	state.tables=65793
+	if state.count>rows.len: return false
+	if gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity: GcEntity(index: 65536, generation: 2)): return false
+	if state.count!=1 or state.tables!=65793 or links.len!=768 or links.at(257)!=0: return false
+	state.tables=3
+	state.pages=16777216
+	if state.count>rows.len: return false
+	if gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity: GcEntity(index: 256, generation: 2)): return false
+	return state.pages==16777216 and state.count==1 and pairs.len==128 and links.at(513)==0
+
+@export_abi
+pub fn test_gc_breaks_recycle() -> bool:
+	var state=gc_breaks_empty()
+	var links: Arena[u32]=arena_new(4096)
+	var pairs: Arena[GcBreakPair]=arena_new(4096)
+	var rows: Arena[GcEntity]=arena_new(4096)
+	var raw: FixedArray[u64, 3]=fixed_new()
+	for i in 0..<5:
+		var index=i
+		if i>=2: index=4-i
+		if state.count>rows.len: return false
+		if not gc_breaks_push(edit state:, edit links:, edit pairs:, edit rows:, entity: GcEntity(index:, generation: i)): return false
+		if state.count>rows.len: return false
+		if i==1:
+			if gc_breaks_copy(edit state:, edit rows:, take: true, edit dst: raw.as_mut_slice())!=2: return false
+	if state.count!=3 or state.count>rows.len or rows.len!=3: return false
+	if gc_breaks_copy(edit state:, edit rows:, take: false, edit dst: raw.as_mut_slice())!=3: return false
+	return state.count==3 and raw[0]==8589934594 and raw[1]==12884901889 and raw[2]==17179869184

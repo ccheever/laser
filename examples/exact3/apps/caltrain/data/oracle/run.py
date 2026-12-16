@@ -15,6 +15,8 @@ e = dict(compiler=None,
          host=platform.platform(),rungs={'1':[], '2':[], '3':[]})
 from verify_vendor import verify_vendor
 e["vendor"] = verify_vendor()
+import sweep_inputs
+e["mutation_sweeps"] = sweep_inputs.verify()
 def save():
     if not bench and not build_only:
         (work/'evidence.json').write_text(json.dumps(e,indent=2)+'\n')
@@ -147,7 +149,7 @@ e['vectors']=len(vectors.splitlines())
 if Path('oracle/test.lsrk').exists(): test+=Path('oracle/test.lsrk').read_text()
 audit(src+test)
 (work/'tests.lsrk').write_text(src+test)
-result=run(2,laser,'test','tests.lsrk')
+result=run(2,laser,'test','tests.lsrk','--native-timeout-ms','3600000')
 e['parity_tests']=int(re.search(r'(\d+)/\d+ passed',result).group(1))
 run(2,laser,'build','tests.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=1048576')
 wasm=run(2,'node',root/'oracle/wasm.js')
@@ -156,7 +158,7 @@ for line in Path('oracle/mutations').read_text().splitlines():
     before,after=line.split('|')
     assert before in body
     (work/'mut.lsrk').write_text(base+'\n'+body.replace(before,after,1)+test)
-    run(2,laser,'test','mut.lsrk',refuse=True)
+    run(2,laser,'test','mut.lsrk','--native-timeout-ms','3600000',refuse=True)
     e['rungs']['2'][-1]['mutation']=line
 e['mutations']=len(Path('oracle/mutations').read_text().splitlines())
 save()
@@ -207,6 +209,14 @@ import call_probe
 required, substitutes = call_probe.prepare(root, work, name, early)
 crate=pkg.replace('-','_')
 actual_deps=['exact_data_seam'] if name=='data' else deps
+if name=='data':
+    # The Rust substitutes in calls.tsv answer with the original crate itself,
+    # compiled under another name beside the observed adapter.
+    original=depdir/'librust_original.rlib'
+    compile_rs(portable/'lib.rs',original,['caltrain_math_oracle','exact_data_seam'],
+               '--crate-type=rlib','--crate-name','rust_original')
+    libs['rust_original']=str(original)
+    actual_deps=actual_deps+['rust_original']
 out=fault_dir/('lib'+crate+'.rlib')
 compile_rs(fault_dir/'lib.rs',out,actual_deps,'--crate-name',crate,'--crate-type=rlib',*link)
 libs[crate]=str(out)

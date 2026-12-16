@@ -35,12 +35,7 @@ fn point_margin(d: Dimension) -> Dimension {
     }
 }
 
-fn measure_length_in(
-    text: &str,
-    table: &theme::Table,
-    column: Column,
-    depth: u8,
-) -> Option<Box<str>> {
+fn measure_length_in(text: &str, table: &theme::Table, column: u32, depth: u8) -> Option<Box<str>> {
     let text = text.trim();
     if k::cl_col_measure(text.as_bytes(), &[], &[], depth.into(), false, false).unwrap() == 1 {
         if let Some(expr) = theme::math_with(text, |word| {
@@ -58,43 +53,100 @@ fn measure_length_in(
             u32::from(e.kind == theme::Kind::Length),
         ]);
     }
+    let cell = collection_cell(text, column);
     let result = k::cl_col_measure(
         text.as_bytes(),
         &names,
         &rows,
         depth.into(),
         true,
-        scale::is_base(text),
+        cell.is_some(),
     )
     .unwrap();
     let entry = match result as u32 {
         0 => return None,
-        2 => return Some(scale::css(scale::of(text, column)?).into()),
+        2 => return cell,
         3 => &table[(result >> 32) as usize],
         _ => unreachable!(),
     };
     let alias = entry.value.trim();
+    let base = collection_cell(alias, column);
     match k::cl_col_alias(
         alias.as_bytes(),
         entry.name.as_bytes(),
-        scale::is_base(alias),
+        base.is_some(),
         depth.into(),
     )
     .unwrap()
     {
         0 => {}
         1 => return measure_length_in(alias, table, column, depth + 1),
-        2 => return Some(scale::css(scale::of(alias, column)?).into()),
+        2 => return base,
         3 => {
-            if !scale::named_in(alias).is_empty() {
-                let substituted = scale::substitute_with(alias, |base| {
-                    measure_length_in(base, table, column, depth + 1).map(String::from)
-                })?;
-                let px = scale::fold(&substituted)?;
+            let mut rest = alias;
+            let mut substituted = String::new();
+            while let Some((before, word, after)) = collection_token(rest, column) {
+                substituted.push_str(before);
+                let value = measure_length_in(word, table, column, depth + 1)?;
+                let trimmed = value.trim();
+                let group = k::cl_col_group(trimmed.as_bytes()).unwrap();
+                if group {
+                    substituted.push('(');
+                }
+                substituted.push_str(trimmed);
+                if group {
+                    substituted.push(')');
+                }
+                rest = after;
+            }
+            if rest.len() != alias.len() {
+                substituted.push_str(rest);
+                let px = collection_fold(&substituted, column, true)?;
                 return Some(format!("{}px", exact_num::Shortest32(px)).into());
             }
         }
         _ => unreachable!(),
     }
     Some(entry.value.clone())
+}
+
+fn collection_cell(text: &str, column: u32) -> Option<Box<str>> {
+    let mut n = [0.0];
+    let unit = match k::cl_col_scale(text.as_bytes(), column, &mut n).unwrap() {
+        0 => return None,
+        1 => "px",
+        2 => "ch",
+        _ => unreachable!(),
+    };
+    Some(format!("{}{unit}", exact_num::Shortest(n[0])).into())
+}
+
+fn collection_token(text: &str, column: u32) -> Option<(&str, &str, &str)> {
+    let range = k::cl_col_token(text.as_bytes(), column).unwrap();
+    let start = range as u32 as usize;
+    let end = (range >> 32) as usize;
+    (range != 0).then(|| (&text[..start], &text[start..end], &text[end..]))
+}
+
+fn collection_fold(text: &str, column: u32, substituted: bool) -> Option<f32> {
+    let word = k::cl_col_fold(text.as_bytes(), column, substituted).unwrap();
+    (word != 0).then(|| f32::from_bits(word as u32))
+}
+
+fn collection_column(column: u32, terminal: bool, name: &mut [u8; 8]) -> Option<&str> {
+    let n = k::cl_col_column(column, terminal, name).unwrap() as usize;
+    (n != 0).then(|| std::str::from_utf8(&name[..n]).unwrap())
+}
+
+fn collection_style(value: &StyleValue) -> Option<f32> {
+    let (tag, bits, text, x, y) = match value {
+        StyleValue::Number(n) => (0, n.to_bits(), "", 0, 0),
+        StyleValue::Text(s) => (1, 0, s.as_ref(), 0, 0),
+        StyleValue::Percent(n) => (2, n.to_bits(), "", 0, 0),
+        StyleValue::Auto => (3, 0, "", 0, 0),
+        StyleValue::Vec2(x, y) => (4, 0, "", x.to_bits(), y.to_bits()),
+    };
+    let word =
+        k::cl_col_style(StyleId::MarginTop as u32, tag, bits, text.as_bytes(), x, y).unwrap();
+    (word != 0).then(|| f32::from_bits(word as u32))
 }

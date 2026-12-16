@@ -1,0 +1,8 @@
+from "payload.lsrk" import GcPayload, gc_payload_empty
+
+owner GcSealedRoot:
+	roots: Arena[GcPayload]=arena_new(0)
+
+	fn register(kind: u64) -> bool:
+		facets no_gc
+		return roots.push(gc_payload_empty(kind))

@@ -1,11 +1,12 @@
 {
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_pin_command": "$K_PIN",
-  "compiler_sha256": "883ad10007dbf06a2205c3e944dd2106abc980d97acee9a5217df9f855ca2cca",
+  "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
   "rung1": {
     "commands": [
+      "$LASER --version",
       "rustc --version",
       "$LASER build corepkg.lsrk --lean --release --emit-abi $WORK --static-lib libcorepkg.a",
       "$LASER verify corepkg.lsrk --lean --json",
@@ -13,24 +14,29 @@
     ],
     "vendor": {
       "media/ignore.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "media/pull.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "media/radix.lsrk": [
-        "006"
+        "006",
+        "007"
       ],
       "media/text.lsrk": [
         "005",
-        "006"
+        "006",
+        "007"
       ]
     },
     "definitions": 96,
     "source_sha256": "2972540a641030366cc5b2389e14486aaa58172cfca0406692e702b90656db86",
+    "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "approved": 735,
-    "residual": 265
+    "approved": 736,
+    "residual": 264
   },
   "rung2": {
     "commands": [
@@ -39,10 +45,10 @@
       "cargo test --offline --locked -p exact-pkg-media --lib",
       "cargo run --offline --locked -p exact-pkg-media -q --example refusals",
       "cargo run --offline --locked -p exact-pkg-media -q --example vectors",
-      "$LASER test replay.lsrk --json",
+      "$LASER test replay.lsrk --native-timeout-ms 3600000 --json",
       "$LASER build wasmtest.lsrk --target=wasm32 --lean --release --wasm-ld-arg -zstack-size=1048576 -o test.wasm",
       "node wasm.js",
-      "$LASER test mutant.lsrk --json"
+      "$LASER test mutant.lsrk --native-timeout-ms 3600000 --json"
     ],
     "generated": {
       "entries": {
@@ -135,12 +141,29 @@
   "rung3": {
     "commands": [
       "cargo run --offline --locked -p exact-pkg-media -q --example refusals",
+      "EXACT_TEST_SKIP_K=native cargo test --offline --locked -p exact-pkg-media --lib -- --test-threads=1",
       "EXACT_TEST_SKIP_K=1 cargo test --offline --locked -p exact-pkg-media --lib -- --test-threads=1",
       "EXACT_TRACE_K=$WORK/package.calls cargo test --offline --locked -p exact-pkg-media",
       "EXACT_TRACE_K=$WORK/dependent.calls cargo test --offline --locked -p exact-module-registry"
     ],
     "profile_cases": 54,
     "panics": 26,
+    "required_native_entries": [
+      "med_admission",
+      "med_bridge",
+      "med_file",
+      "med_filename",
+      "med_host",
+      "med_message",
+      "med_request",
+      "med_scenario",
+      "med_text"
+    ],
+    "native_control_calls": [
+      "med_request",
+      "med_scenario"
+    ],
+    "skip_native_refused": true,
     "skip_k_refused": true,
     "matched_package_tests": 8,
     "package": {

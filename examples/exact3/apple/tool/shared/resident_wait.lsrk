@@ -1,0 +1,44 @@
+from "lock.lsrk" import AtStoreLock
+
+// The waiting callback fires once, only on WouldBlock from try_lock.
+// An observer records that event before asking for the blocking lock.
+pub record AtResidentWait:
+	file: u32
+	provider: u32
+	phase: u32
+	error: i32
+
+sum AtWaitProvider:
+	Quiet
+	Observe
+
+fn at_wait_provider(tag: u32) -> AtWaitProvider:
+	if tag==0: return AtWaitProvider.Quiet
+	return AtWaitProvider.Observe
+
+pub fn at_resident_wait_new(file: u32, observe: bool) -> AtResidentWait:
+	requires file!=4294967295
+	var provider: u32=0
+	if observe: provider=1
+	return AtResidentWait(file:, provider:, phase: 0, error: 0)
+
+// 0 rejects the completion, 1 transfers a held lock, 2 requests a
+// blocking lock, 3 notifies then blocks, 4 reports the lock failure.
+pub fn at_resident_wait_step(edit call: AtResidentWait, edit loan: AtStoreLock, blocking, would_block: bool, error: i32) -> u32:
+	if call.provider>1 or loan.file!=call.file or loan.held!=0: return 0
+	var expected: u32=0
+	if blocking: expected=1
+	if call.phase!=expected: return 0
+	if would_block:
+		if blocking or error!=0: return 0
+		call.phase=1
+		match at_wait_provider(tag: call.provider):
+			AtWaitProvider.Quiet: return 2
+			AtWaitProvider.Observe: return 3
+	if error!=0:
+		call.phase=3
+		call.error=error
+		return 4
+	loan.held=1
+	call.phase=2
+	return 1

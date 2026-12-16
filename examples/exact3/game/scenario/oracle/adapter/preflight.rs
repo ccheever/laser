@@ -1,17 +1,17 @@
         let start=scenario.start.as_ref().unwrap();
         let mut out=Vec::new();
         let mut valid=true;
-        let ids=self.specs.iter().map(|s|s.id).collect::<Vec<_>>();
+        let ids=self.specs.iter().map(|s|s.data.id).collect::<Vec<_>>();
         for (index,(spec,view)) in self.specs.iter().zip(&self.views).enumerate(){
             let pixels=view.size_pixels();
-            let facts=spec.size.into_iter().chain([spec.scale]).chain(spec.safe_area).map(f32::to_bits).collect::<Vec<_>>();
+            let facts=[spec.data.width,spec.data.height,spec.data.scale].into_iter().chain(spec.safe()).collect::<Vec<_>>();
             match scenario_k::sc_dimensions(&facts,pixels[0],pixels[1]).unwrap(){
-                1=>{out.push(run_text!(1,spec.id));valid=false;}
-                2=>{out.push(run_text!(2,spec.id,pixels[0],pixels[1]));valid=false;}
+                1=>{out.push(run_text!(1,spec.data.id));valid=false;}
+                2=>{out.push(run_text!(2,spec.data.id,pixels[0],pixels[1]));valid=false;}
                 0=>{}
                 _=>unreachable!()
             }
-            if scenario_k::sc_view_index(&ids[..index],spec.id).unwrap()!=u32::MAX{out.push(run_text!(3,spec.id));}
+            if scenario_k::sc_view_index(&ids[..index],spec.data.id).unwrap()!=u32::MAX{out.push(run_text!(3,spec.data.id));}
         }
         for (i,line) in scenario.lines.iter().enumerate(){
             let pos=i+1;
@@ -32,7 +32,7 @@
                 _=>continue
             };
             let spec=self.view_index(id).map(|j|&self.specs[j]);
-            let [w,h]=spec.map_or([0.;2],|v|v.size);
+            let [w,h]=spec.map_or([0.;2],|v|v.size());
             let point=scenario_k::sc_point(spec.is_some(),coords[0].to_bits(),coords[1].to_bits(),w.to_bits(),h.to_bits()).unwrap();
             let code=scenario_k::sc_validate(tag,bound,spec.is_some(),point,count,false,false).unwrap();
             match code{

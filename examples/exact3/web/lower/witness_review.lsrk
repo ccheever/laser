@@ -1,0 +1,33 @@
+fn web_lower_review_spans(previous: Slice[u8], rows: Slice[u32]) -> bool:
+	facets fuel
+	if rows.len%6!=0: return false
+	for i in 0..<rows.len/2:
+		if not web_lower_span_ok(store: previous, start: rows[2*i], count: rows[2*i+1]): return false
+	return true
+
+fn web_lower_review_result(prefix: u32, combined: Slice[u8], rows: Slice[u32], edit index: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	// Both sets now borrow the same byte buffer. Rebase only the
+	// admitted triples. The list of refused names is not compared.
+	let count=index[4]
+	for i in 0..<count*3:
+		let at=6+2*i
+		index[at]=index[at]+prefix
+	return web_lower_verify_bodies(text: combined, rows:, expected: index.tail(6).take(count*6), edit dst:)
+
+// Witness failures are Result<(), String>. Emit the first message
+// directly, without a Diagnostic id, location or severity prefix.
+// Zero is success. A negative result discards all scratch state.
+@export_abi
+pub fn web_lower_review(artifact, claimed, recipe, expected, previous: Slice[u8], unknown, rows: Slice[u32], closed: bool, text: Slice[u8], strings, candidates: Slice[u32], derives: u32, slots: Slice[u8], routed: bool, edit code: Slice[u64], edit graph: Slice[u64], edit scratch: Slice[u32], edit store: Slice[u8], edit spans: Slice[u32], edit pool: Slice[u8], edit tmp: Slice[u8], edit kept: Slice[u8], edit rebuilt: Slice[u8], edit index: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var digest: FixedArray[u8,64]=fixed_new()
+	let hash=web_lower_sha256(data: artifact, edit dst: digest.as_mut_slice())
+	if hash<0: return hash
+	let header=web_lower_verify_header(artifact: claimed, actual: digest.as_slice(), recipe:, expected:, closed:, text: previous, unknown:, edit dst:)
+	if header!=0: return header
+	if not web_lower_review_spans(previous:, rows:): return -3
+	if web_lower_put(edit dst: rebuilt, pos: 0, s: previous)<0: return -1
+	let n=web_lower_publish(digest: digest.as_slice(), recipe: expected, text:, strings:, candidates:, derives:, slots:, routed:, edit code:, edit graph:, edit scratch:, edit store:, edit spans:, edit pool:, edit tmp:, edit kept:, edit dst: rebuilt.tail_mut(previous.len), edit index:)
+	if n<0: return n
+	return web_lower_review_result(prefix: previous.len, combined: rebuilt.take(previous.len+as_u32(n)), rows:, edit index:, edit dst:)

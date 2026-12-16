@@ -368,6 +368,55 @@ pub fn test_ses_archive_saturated() -> bool:
 	if not ses_archive_lost_boundary(best: 18446744073709551615, last: 18446744073709551615, tag: 2): return false
 	if not ses_archive_lost_boundary(best: 18446744073709551615, last: 18446744073709551614, tag: 0): return false
 	return true
+pub fn test_ses_archive_rust_compact() -> bool:
+	var src: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u64,8]=fixed_new()
+	src[0]=13
+	src[1]=42
+	src[2]=1
+	src[3]=7
+	src[4]=2
+	src[5]=1
+	src[6]=1
+	src[7]=13
+	let entry=SesAbandoned(capability: 1, requested: SES_AR_WIDE, sequence: 1)
+	if ses_archive_compact(entry:, words: src.as_slice(), edit dst: dst.as_mut_slice())!=8: return false
+	if dst[0]!=13: return false
+	if dst[1]!=42: return false
+	if dst[2]!=1: return false
+	if dst[3]!=7: return false
+	if dst[4]!=2: return false
+	if dst[5]!=1: return false
+	if dst[6]!=0: return false
+	if dst[7]!=1: return false
+	return true
+pub fn test_ses_archive_rust_displaced() -> bool:
+	var a: FixedArray[u64,16980]=fixed_new()
+	if not ses_archive_new(edit s: a.as_mut_slice(), ram: 1, disk: 2000, session: 8, epoch: 5): return false
+	var cell=ses_borrow_empty()
+	var old=cell.entry
+	if ses_archive_insert(edit s: a.as_mut_slice(), session: 42, generation: 1, owner: 7, kind: 3, ticket: 13, payload: 9)!=1: return false
+	if ses_archive_assign(s: a.as_slice(), slot: 1, edit cell:, edit displaced: old)!=1: return false
+	if (ses_archive_access(s: a.as_slice(), slot: 1, cell:, generation: 1)!=0)!=true: return false
+	if ses_archive_insert(edit s: a.as_mut_slice(), session: 42, generation: 2, owner: 7, kind: 0, ticket: 13, payload: 10)!=1: return false
+	if (ses_archive_access(s: a.as_slice(), slot: 1, cell:, generation: 1)!=0)!=false: return false
+	return true
+pub fn test_ses_archive_rust_chunks() -> bool:
+	let entry=SesAbandoned(capability: 1, requested: SES_AR_FOREIGN, sequence: 0)
+	var item=ses_pages_begin(value: entry, first: 0)
+	if ses_archive_plan(entry:, words: 6, bytes: 0, edit item:)!=false: return false
+	if ses_archive_plan(entry:, words: 7, bytes: 0, edit item:)!=true: return false
+	if not ses_archive_plan(entry:, words: 65536, bytes: 524289, edit item:): return false
+	if item.count!=3: return false
+	let row0=ses_archive_page(item:, channel: 1, at: 0)
+	if row0.page!=2 or row0.first!=0 or row0.size!=524288: return false
+	let row1=ses_archive_page(item:, channel: 1, at: 524288)
+	if row1.page!=3 or row1.first!=524288 or row1.size!=1: return false
+	item.count=3
+	if ses_archive_page(item:, channel: 1, at: 524288).page!=3: return false
+	item.count=2
+	if ses_archive_page(item:, channel: 1, at: 524288).page!=0: return false
+	return true
 pub fn test_ses_archive_wire_0() -> bool:
 	var w: FixedArray[u64,20]=fixed_new()
 	w[0]=0

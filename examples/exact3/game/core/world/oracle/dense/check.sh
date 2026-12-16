@@ -23,4 +23,4 @@ rustc --edition 2021 -O -C overflow-checks=yes -C codegen-units=1 "$d/native.rs"
 cd "$d"
 ./run-dense | tee native-replay.log
 node "$here/wasm.mjs" | tee wasm.log
-python3 "$here/mutate.py" | tee dense-edits.log
+python3 "$here/../sweep.py" "$here/mutate.py" -- driver.lsrk dense.txt dense-*.bin "$here/wasm.mjs" "$here/check.sh" | tee dense-edits.log

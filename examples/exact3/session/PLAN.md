@@ -3,7 +3,10 @@
 [GROUPS.tsv](GROUPS.tsv) assigns the 109 files and 46,576 physical lines in
 the brief to 18 groups. Only the lead writes files at this level. Use a
 directory matching the group name for K, vendor, oracle, check.sh, coverage,
-evidence and notes. The lead writes checks/, sources/, jobs/, editing/ and the crate entry points.
+evidence and notes. The lead currently writes editing/, shared/ and the crate entry points.
+Checks, sources and jobs are ready for new writers. Keep their existing
+directories and continue from their published coverage and adapters.
+GROUPS.tsv determines ownership as more groups start.
 The sibling crates api/, host/, ios/ and verify/ are separate assignments.
 Never take over a path from another row. Each coverage row belongs only
 to its own group. Treat cfg(test) children under origin_tests and
@@ -31,7 +34,10 @@ No shared record requires a source join. Keep the published layouts.
 Update 6 also accepts single boolean fields and nested public records.
 Import each referenced inner type directly from its defining file.
 For record slices all fields must still be numeric, including nested
-ones. The existing integer flags remain unchanged.
+ones. The existing integer flags remain unchanged. As of update 7,
+a consumer can create an imported numeric row locally with fixed_new
+and lend the array directly with as_mut_slice(). The large path index
+still uses a caller loan. A K arena serves the growing capture.
 
 ## Joined build
 

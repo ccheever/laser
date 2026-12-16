@@ -1,38 +1,55 @@
 ## For the lead
 
-Keep the frozen descriptors. Publication uses private attempt state and the
-existing WebBuild, WebDevSession, WebPrepared, WebCensus and WebProgress.
-The group needs projection_page, projection_document and output_write to
-execute builds. Please confirm their concrete argument lists, the table
-owning page, path and asset handles and the release operations. The embed
-writer takes validated HTML, shape, activation, CSS, deployment hash and
-optional tag bytes plus history, router and haptic flags. Empty tag means
-absent after validation. Preserve the private constants in the embed group.
+No frozen descriptor change is needed. The publication join uses embed,
+sanitize, history, pages and output in GROUPS.tsv order. The stylesheet
+calls web_covering_css and web_append_scheme. The isolated replay stages
+those functions with their owning constants and byte writer.
 
-The focused lead join passes for embed, sanitize, history, pages and
-publication in GROUPS.tsv order. History currently supplies routing_bytes.
-With routing added, web_routing_select shadows the import and
-web_routing_hook is exported twice. At b6a8643bd, the all-group join
-reports 34 conflicting declarations. Applying oracle/held.tsv leaves nine.
-The dependency walker re-adds styles via css/attributes.lsrk importing
-web_styles_html_css from escape.lsrk. Consider including only the escape
-provider for that import while the printer is held. None of the conflicts
-name publication.
+The previous missing-symbol probes are obsolete. Run
+`TMPDIR="$CARGO_TARGET_DIR/publication" python3 -B oracle/peers.py`
+after check.sh. The probe selects actual provider declarations through
+the lead assembler and runs three tests on native-o3, native-asan-ubsan
+and Pilot. They exercise one admitted preorder node through page and
+document output, that document through scoped fragment rendering and a
+one-file publication with successful rename or failed rename followed
+by receipt and staging cleanup. A failed commit drops the wasm and asset
+handles. Filesystem replies and prepared handles are supplied in the test.
 
-### Minimal consumers for the missing providers
+For an integrated attempt publication still needs the following inputs.
 
-The three files in repro use the following proposed signatures. The
-consumer needs an admitted page, the completed document file and the
-outcome of an atomic publish. Each result is a handle into the provider's
-table. We still need the diagnostic channel on failure, explicit handoff
-and release, and the settlement handle from engine boot. The publication
-attempt must not retain a loan into a provider after it returns.
+* The compiler and engine must lend one generation of settled roots,
+  spans, ordered regions, plan and asset identities. Projection takes
+  admitted rows and document parts. It cannot create those from WebBuild.
+* Census, activation and page owners must supply matching refusals,
+  emitted bytes, script, shape, sheet and asset table lifetimes.
+* Output must accept the ordered file table, live fingerprint cache,
+  staged receipt and real host completions. The current output state
+  machine operates on flags and replies. Publication cannot release
+  another owner's tables just by clearing a handle.
 
-```text
-web_projection_page(plan: WebPlan, settled: u32, edit census: WebCensus) -> u32
-web_projection_document(plan: WebPlan, page: u32, edit census: WebCensus) -> u32
-web_output_write(destination: u32, draft: WebPrepared, measure: WebMeasure) -> u32
-```
+Use one attempt to own the handoff. A failed draft is discarded before
+a full retry. Return the asset cache to the session only after commit.
 
-Run `python3 -B oracle/blockers.py` with the lane scratch TMPDIR to see
-the unresolved calls. They are excluded from the production order.
+### publication-files at 03cc742837
+
+lib.rs imports WebFile and web_files_* from shared/file_map.lsrk for
+collection, post-split editing, the missing-page fallback and provenance.
+The generated host module uses the shared Rust flat and unflat codecs.
+These four operations need no additional map field or export.
+
+What still prevents the whole lib.rs row from moving is the handoff
+between operations. Prepared.files is still a Rust BTreeMap consumed by
+Rust output. CSS finalization needs mutable region scripts and activation
+ranges. Status rewriting and region splits need the ordered document set
+and tab state. Lazy wrapping, SDUI, manifest, delivery, policy and witness
+providers need to accept the same borrowed index and byte arenas plus
+their own metadata and error channel. The lead's flat interchange suffices
+for each call but cannot keep arenas alive across those Rust interfaces.
+A K entry point owning all those loans, including the prepared receipt,
+would avoid flattening after each operation. Settled roots and compiled
+plan ownership remain prerequisites, as described above.
+
+The shared map shifts rows on insertion and copies a complete body on
+splice. Please consider a bulk load for unsorted producers and a suffix
+append for document and script endings. These are performance requests.
+The current map produced the expected results.

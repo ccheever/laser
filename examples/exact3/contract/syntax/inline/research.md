@@ -1,0 +1,177 @@
+# Inline expansion study
+
+## Names
+
+The primary workload for this first boundary is 100,000 owned UTF-8
+strings from lifted("viewport", i), i from 0 through 99,999. Run eight
+alternating paired samples and retain all elapsed nanoseconds and byte
+totals. Both drivers materialize and drop each String. K borrows a
+zeroed buffer with eleven spare bytes. Include the generated binding
+and Rust output validation. The allocation sizes and host conversions
+differ, so these samples describe the boundary and cannot establish
+shipping parity. Timing does not gate further work.
+
+The 44 name cases passed all three test builds and Wasm. Each call
+checked exact and spare capacity and an unchanged short destination.
+The device fixture comes from the gated viewport test. The two
+delimiter faults failed 40 and four tests respectively. The paired
+samples are in oracle/bench.csv. Each side produced 1,388,890 bytes.
+The K entry uses no heap and needs at most 19 caller bytes for these
+inputs. Rust owns each returned allocation. The machine was shared.
+
+## Normalized input and route expansion
+
+The private generation borrows the landed normalize/store and objects
+functions. Each object holds type, tag, length, capacity and payload
+offset. Null is internal zero. The caller must discard the work slice
+on a poisoned cursor. Moving the field schedule out of the iterative
+shape constructor cleared a Lean cutpoint failure on cs_in_zero and
+its caller. The initial failing log is recorded in the lane blockers.
+The adapter ABI needs only one edit loan and three argument IDs.
+Nested expressions, lists and style children can therefore be shared
+between a route use and a pending frame without aliasing two loans.
+
+The initial native driver matched 88 AST queries. With visit selection,
+outlets, gates and slots it matched 170. The tests compare logical
+fields, order, type IDs, tags, spans and floating payloads across
+different layouts. The initial and expanded scratch adapters each
+passed all 167 syntax tests and one validation test. This does not
+establish standalone expansion. Each call currently marshals a new
+document and can allocate far more memory than the Rust walk.
+
+The full 214-case check on 5dc4938dbf also passed 214 Wasm replays
+and rejected 15 chosen faults. The extra sweep found two gaps. A
+command inside a match arm needed a separate search, and a literal
+path segment with the same suffix as a prop could appear to be a
+parameter. These get dedicated regression inputs. For the two
+additional null binders the work list changes but no name can match
+zero. See mutation-survivors.tsv.
+
+## Owned requests
+
+The expansion decides placement before issuing any substitution.
+The next call consumes the replies and emits owned rows, actions,
+resources, mutations and errors. The only request transform the
+adapter still asks Rust for is the substitute group's subst_request
+and subst_expr. The K map and stack operations are local to the
+normalizer workspace. With the new request code the 167 syntax
+tests and the dependent test passed. The preliminary query driver
+matched 211 cases, including early allocation cycles and message text.
+
+The first test-only identity peer published a null result when a short
+loan poisoned the cursor. The Rust driver refused it at the assertion
+on words[0] with both sides equal to zero. Checking the cursor before
+publication made the peer request the same retry as the real entry.
+The repaired 256 test run passed optimized, checked and Pilot.
+Subsequent native comparisons include action captures, transitive
+clock reads, panel exclusions and free identifiers. The adapter now
+sends rename jobs to renamed_locals in the substitute group.
+
+## Continuations and frame ownership
+
+The view pass suspends a list of siblings at a request for substitution,
+a use, or a fill. Region IDs advance in preorder. The current route,
+gate, tab state, depth and binder scope are local to the pending frame.
+An extra visit variable is captured only for a route with data requests.
+The caller answers expression jobs and resumes K with the new next-tag
+value after a nested expansion. K selects props, closes action values
+over hidden parameters, checks shadowing and schedules sharing. The
+adapter still maintains the Rust substitution environment, provider
+and fill stack, call expansion, derive cache, implicit not-found parser
+and top-level result. Checked and mapped expansion are consequently
+not standalone K entries.
+
+The temporary normalizer object format let the group build against
+real shared type ordinals before the result schema and substitute
+environment existed. The price is repeated copying. The Rust harness
+clones a projected document and backs off to larger buffers on each
+retry. The process can hold several copies of a nested AST at once.
+The internal entry assumes trusted object offsets. A full document
+boundary needs the public codec and validation.
+There is no direct exact-motion dependency. Sorted work lists replace
+Rust maps and sets. The work stack, byte comparison, UTF-8 name
+construction and small decimal formatting use K, including the
+normalizer's landed helpers. No local external crate implementation
+or shipping Rust dependency was added.
+
+## Evidence and limits
+
+The unchanged Rust test suite passed with the route, owned-request
+and vNext bodies replaced. The scratch adapter also replaces the
+implemented portions of inline.rs and use_node.rs. The Rust crate
+still owns the rest. Bypassing the K outlet operation alone made
+route_screens_and_their_subsections_refuse_visit_owned_pages fail.
+The source assertion then passed in the ordinary integrated run.
+Instrumentation recorded at least one graph call from 13 inline tests.
+Four tests exercise only substitution or derive placement. The test
+file stays at rung zero. A passing dependent test is evidence about
+linkage and compatibility. It does not establish that the dependent
+calls every helper.
+
+The driver links the unchanged crate, reads the gated viewport fixture
+from the test source and compares its pinned copy. For private helpers
+it also compiles unedited reference functions from the same checkout.
+The larger view probes issue identity replies only on values with no
+references to replace. The direct request tests also compare real
+expansion results. The trace checks object shape, ordinal and primitive
+values independently of allocation order. Only the public part of
+Span can be round-tripped by the external Rust driver. The in-crate
+adapter preserves expression IDs. The vector inventory is a sample.
+It does not cover arbitrary input files or every cross-group refusal.
+
+A missing thunk import caused E0425 and E0277 in the first scratch
+codec for captures. An invalid slotless test fixture first produced
+syntax-children-without-slot. The corrected fixture declares a slot
+and renders children. The later navigation cases separately assert
+missing slots and distinct errors at one span. An initial view build
+passed an extra workspace argument to cs_in_site (LSR0106). A probe
+used the reserved word out (LSR0002). Splitting the probe dispatch
+also cleared a second Lean cutpoint failure. See the lane friction log.
+
+## Faults
+
+The normal check builds each of 26 deliberately changed Wasm modules
+and requires an assertion failure on its own replay. The additional
+[bounded kmutate sweep](oracle/sweep.tsv) records the final sample
+per implementation file. It spans several iterations as the suite
+grew. The counts per file are the sample limits. The original name
+pass used 40. Other samples use two to six. Rerun a file using the
+recipe in README.md with the indicated limit. Unchanged baselines
+passed before seeding. Every file had at least one rejected mutation.
+
+Of 103 sampled changes, 97 were refused, five preserved the logical
+results for the reasons in mutation-survivors.tsv, and one hung.
+Changing the nonempty work-list check in cs_mounts to allow zero
+causes repeated pops from an empty list. It reached the 300-second
+timeout. No successful execution or assertion rejection is credited
+for that change. Extra absent binders in the two owned.rs survivors
+can change scratch demand. Their equivalence is for successful
+answers after retry, excluding the temporary allocation count.
+
+Earlier survivors led to regression inputs for match commands, suffix
+path literals, virtualized panels, constructor and component indexes,
+action-prop exclusions, mutation callbacks, transfer fields, section
+conditions, optional enums, a unary none, forwarded values, nested
+visits and same-span refusals. Replaying through the exported graph
+entry exposed dispatch changes which direct helper calls missed.
+One early sweep used moving inputs from a different graph and failed
+the unchanged-copy check. Its results were discarded. Subsequent
+sweeps used a frozen graph and comparison file for each run.
+
+## Final run
+
+The 69-source production join certified 5,685 of 7,043 sites. The
+isolated graph with test peers certified 2,946 of 3,219, with 273
+residual sites. These are different graphs, so their counts do not
+compare proof strength. Both pins and the source digests are in
+evidence.json. The last replay passed 320 structural queries and
+44 name tests on native O3, ASan/UBSan, Pilot and Wasm. It rejected
+all 26 targeted changes. All 167 syntax tests and the one dependent
+test passed. The outlet bypass control failed as intended.
+
+Across the eight samples in oracle/bench.csv, median elapsed time
+per 100,000 lifted names was 3.647 ms in Rust and 1.696 ms through
+the generated K binding. The largest name required 14 output bytes
+and the driver lent 19 bytes. This measures one name operation on
+a shared machine. It cannot predict full-view performance or peak
+resident memory.

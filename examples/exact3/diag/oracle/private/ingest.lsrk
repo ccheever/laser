@@ -99,6 +99,10 @@ pub fn test_dg_frame_storage() -> bool:
 	p=dg_state()
 	if dg_catalog(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), table: b"\x01\x00\x00\x001x")!=0: return false
 	p=dg_state()
+	if dg_catalog(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), table: b"\x01\x00\x00\x001\x08\x00\x00\x00")!=0: return false
+	p=dg_state()
+	if dg_catalog(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), table: b"\x14\x00\x00\x0018446744073709551615")!=16 or t[23]!=~as_u64(0): return false
+	p=dg_state()
 	let frame=b"\x01\x00\x00\x001\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
 	p.used=2
 	if dg_catalog(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), table: frame)!=0 or p.err!=1: return false
@@ -114,3 +118,36 @@ pub fn test_dg_conversion_precedence() -> bool:
 	facets no_gc, fuel
 	// Rust deserializes a before z. Both values exceed u64.
 	return dg_compile_case(op: 28, table: b"z=99999999999999999999\na=99999999999999999999", s: b"", status: 8589934617, want: b"")
+
+fn dg_import(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var w=dg_writer()
+	var dst: FixedArray[u8,1]=fixed_new()
+	return dg_table_read(edit p:, edit t:, edit b:, s:, edit events:, edit raw:, report: false, edit w:, edit dst: dst.as_mut_slice())
+
+fn dg_schema_case(table, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,1024]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var raw: FixedArray[u8,512]=fixed_new()
+	var events: FixedArray[u32,1024]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=dg_compile(op: 42, table:, s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if want.len==0: return n==0
+	return n==12884901888+as_u64(want.len) and dg_at(s: dst.as_slice(), i: 0, v: want)
+
+
+pub fn test_dg_table_limits() -> bool:
+	facets no_gc, fuel
+	var v: u64=0
+	if dg_wide(token: b"", edit value: v): return false
+	if dg_wide(token: b"0x", edit value: v): return false
+	if not dg_wide(token: b"0b1000", edit value: v) or v!=8: return false
+	var t: FixedArray[u64,256]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var raw: FixedArray[u8,256]=fixed_new()
+	var events: FixedArray[u32,256]=fixed_new()
+	var tiny: FixedArray[u8,1]=fixed_new()
+	if dg_compile(op: 28, table: b"x=", s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: tiny.as_mut_slice())!=8589934594: return false
+	var dst: FixedArray[u8,48]=fixed_new()
+	return dg_compile(op: 42, table: b"bad=1", s: b"", edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice())==~as_u64(0)

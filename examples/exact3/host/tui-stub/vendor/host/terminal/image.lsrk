@@ -1,3 +1,5 @@
+from "shared.lsrk" import TermKey
+
 fn term_be32(s: Slice[u8],i: u32) -> u32:
 	return (as_u32(s[i])<<24)|(as_u32(s[i+1])<<16)|(as_u32(s[i+2])<<8)|as_u32(s[i+3])
 
@@ -49,6 +51,45 @@ fn term_image_older(rows: Slice[u64],a,b: u32) -> bool:
 @export_abi
 pub fn term_image_evict(rows: Slice[u64],charge,limit: u64,cap: u32,prune: bool,edit heap: Slice[u32],edit remove: Slice[u8]) -> u32:
 	facets fuel
+	return term_image_run(rows:,data: b"",paths: rows.take(0),charge:,limit:,cap:,prune:,edit heap:,edit remove:)
+
+fn term_image_before(rows: Slice[u64],data: Slice[u8],paths: Slice[u64],a,b: u32) -> bool:
+	facets fuel
+	if paths.len==0 or rows[a*3+1]!=rows[b*3+1]: return term_image_older(rows:,a:,b:)
+	let x=paths[a]
+	let y=paths[b]
+	let n=as_u32(x>>32)
+	let m=as_u32(y>>32)
+	for i in 0..<n:
+		if i==m: return false
+		let u=data[as_u32(x)+i]
+		let v=data[as_u32(y)+i]
+		if u!=v: return u<v
+	return n<m
+
+// Visible paths may repeat. After probing, reuse the hash workspace
+// for byte spans. Compare UTF-8 bytes only on a last-use tie.
+@export_abi
+pub fn term_image_cache(data: Slice[u8],keys,visible: Slice[TermKey],edit rows: Slice[u64],edit charge: Slice[u64],limit: u64,cap: u32,prune: bool,edit slots: Slice[u64],edit heap: Slice[u32],edit remove: Slice[u8]) -> u32:
+	facets fuel
+	if charge.len==0 or rows.len/3!=keys.len or slots.len<keys.len: return 0xffffffff
+	if not term_key_indices(data:,keys: visible,queries: keys,edit slots:,edit indices: heap): return 0xffffffff
+	for i in 0..<keys.len:
+		let key=keys[i]
+		slots[i]=(as_u64(key.size)<<32)|as_u64(key.at)
+		rows[i*3+2]=rows[i*3+2]&2
+		if heap[i]!=0: rows[i*3+2]+=1
+	let visits=term_image_run(rows:,data:,paths: slots.take(keys.len),charge: charge[0],limit:,cap:,prune:,edit heap:,edit remove:)
+	if visits==0xffffffff: return visits
+	for i in 0..<keys.len:
+		if remove[i]!=0:
+			let cost=rows[i*3]
+			if charge[0]<cost: charge[0]=0
+			else: charge[0]-=cost
+	return visits
+
+fn term_image_run(rows: Slice[u64],data: Slice[u8],paths: Slice[u64],charge,limit: u64,cap: u32,prune: bool,edit heap: Slice[u32],edit remove: Slice[u8]) -> u32:
+	facets fuel
 	let n=rows.len/3
 	if rows.len%3!=0 or heap.len<n or remove.len<n: return 0xffffffff
 	var count=n
@@ -72,7 +113,7 @@ pub fn term_image_evict(rows: Slice[u64],charge,limit: u64,cap: u32,prune: bool,
 		while pos>0:
 			let parent=(pos-1)/2
 			let prev=heap[parent]
-			if not term_image_older(rows:,a: i,b: prev): break
+			if not term_image_before(rows:,data:,paths:,a: i,b: prev): break
 			heap[pos]=prev
 			pos=parent
 		heap[pos]=i
@@ -90,9 +131,9 @@ pub fn term_image_evict(rows: Slice[u64],charge,limit: u64,cap: u32,prune: bool,
 		var p: u32=0
 		while p<used/2:
 			var child=2*p+1
-			if child+1<used and term_image_older(rows:,a: heap[child+1],b: heap[child]): child+=1
+			if child+1<used and term_image_before(rows:,data:,paths:,a: heap[child+1],b: heap[child]): child+=1
 			let next=heap[child]
-			if not term_image_older(rows:,a: next,b: last): break
+			if not term_image_before(rows:,data:,paths:,a: next,b: last): break
 			heap[p]=next
 			p=child
 		heap[p]=last

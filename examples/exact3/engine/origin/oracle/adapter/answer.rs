@@ -1,5 +1,5 @@
         let (epoch,counter)=answered_op.map_or((0,0),|op|(op.epoch,op.counter));
-        let ticket=k::eo_local(capability.ticket).unwrap();
+        let ticket=capability.ticket;
         let kind=capability.kind;
         let code=k::eo_admit(self.door.page(capability.ticket),ticket,capability.owner,kind as u32+1,
             reply.kind() as u32+1,answered_op.is_some(),epoch,counter).unwrap();

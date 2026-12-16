@@ -1,0 +1,143 @@
+// The cache is a prefix of a private loan. Clear releases the whole
+// allocation. Forget retains its tab interval across revision changes.
+@export_abi
+pub fn ce_routes_clear() -> u32:
+	return 0
+
+@export_abi
+pub fn ce_routes_forget(size: u32) -> u32:
+	if size>2: return 2
+	return size
+
+@export_abi
+pub fn ce_routes_is_held(size: u32) -> bool:
+	return size>2
+
+@export_abi
+pub fn ce_routes_seat(held: Slice[u64], start, end: u32) -> u64:
+	if held.len>=2: return (held[0]<<32)|held[1]
+	return (as_u64(start)<<32)|as_u64(end)
+
+@export_abi
+pub fn ce_routes_number(slot, generation: u32) -> u64:
+	return (as_u64(generation)<<32)|as_u64(slot)
+
+@export_abi
+pub fn ce_routes_hold(moved, nodes: Slice[u64], edit held: Slice[u64]) -> bool:
+	facets fuel
+	if held.len<3 or moved.len>held.len-3: return false
+	let base=moved.len+3
+	if nodes.len>held.len-base: return false
+	held[2]=as_u64(moved.len)
+	for i in 0..<moved.len: held[3+i]=moved[i]
+	for i in 0..<nodes.len:
+		var j=base+i
+		while j>base:
+			if held[j-1]<=nodes[i]: break
+			held[j]=held[j-1]
+			j-=1
+		held[j]=nodes[i]
+	return true
+
+@export_abi
+pub fn ce_routes_read(held, moved: Slice[u64]) -> u32:
+	facets fuel
+	if held.len<3 or held[2]!=as_u64(moved.len) or moved.len>held.len-3: return 0
+	for i in 0..<moved.len:
+		if moved[i]!=held[3+i]: return 0
+	return 3+moved.len
+
+@export_abi
+pub fn ce_routes_contains(nodes: Slice[u64], key: u64) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=nodes.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if nodes[mid]==key: return true
+		if nodes[mid]<key: lo=mid+1
+		else: hi=mid
+	return false
+
+@export_abi
+pub fn ce_routes_navigates(native_bar, navigation, routes, router: bool) -> bool:
+	return (native_bar and navigation) or (routes and router)
+
+// 0 snapshot, 1 publication, 2 lookup/project, 3 read delta.
+@export_abi
+pub fn ce_routes_judge(navigates, dirty, routed, known: bool, moved: u32) -> u32:
+	if not navigates: return 0
+	if dirty and not known: return 3
+	if not routed and moved==0: return 1
+	return 2
+
+@export_abi
+pub fn ce_routes_published(mounted, session: bool, node, held: u32) -> u32:
+	if mounted or not session: return node
+	return held
+
+// Each visit above a selected order changes the effective outlet only
+// when mounted. A missing row inherits the preceding outlet.
+@export_abi
+pub fn ce_routes_over(original, prior, node, outlet: u32) -> u64:
+	var current=prior
+	if node!=0: current=outlet
+	if current==original: return as_u64(current)|(as_u64(1)<<32)
+	return as_u64(current)
+
+@export_abi
+pub fn ce_routes_entry_coverage(node, actual: u32, exists, selected: bool) -> u32:
+	if not exists or node!=actual: return 0
+	if not selected: return 1
+	return 2
+
+@export_abi
+pub fn ce_routes_whole(native_dialogs, native_navigation, recovering, change, last: bool) -> bool:
+	return native_dialogs or native_navigation or recovering or not change or not last
+
+@export_abi
+pub fn ce_routes_key(raw: Slice[u8], outlet: bool, edit key: Slice[u64]) -> bool:
+	if not outlet: return false
+	return base_integer(s: raw, is_signed: false, edit dst: key)==0
+
+// Each delta row carries slot, presence, key, back, old presence, old
+// key, old back and deletion. Published keys include multiplicity.
+@export_abi
+pub fn ce_routes_moved(epoch: u64, changes, keys: Slice[u64], parents: bool, edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if changes.len%8!=0 or dst.len==0: return 4294967295
+	let n=changes.len/8
+	if n>dst.len/3: return 4294967295
+	if parents:
+		for i in 1..<keys.len:
+			if keys[i]==keys[i-1]:
+				dst[0]=epoch
+				return 1
+	var size: u32=0
+	for i in 0..<n:
+		let p=i*8
+		var key=changes[p+2]
+		var flags=changes[p+1]|(changes[p+3]<<1)
+		let old=changes[p+4]|(changes[p+6]<<1)
+		if changes[p+7]!=0:
+			if old==0: continue
+			flags=4
+			key=0
+		else if old==flags and key==changes[p+5]: continue
+		if parents and (flags&1)!=0:
+			var repeated=ce_routes_contains(nodes: keys, key:)
+			for j in 0..<size/3:
+				let at=j*3
+				if (dst[at+1]&1)!=0 and dst[at+2]==key: repeated=true
+			if repeated:
+				dst[0]=epoch
+				return 1
+		dst[size]=changes[p]
+		dst[size+1]=flags
+		dst[size+2]=key
+		size+=3
+	return size
+
+@export_abi
+pub fn ce_routes_live_node(node: u32, inert: bool) -> bool:
+	return node!=0 and inert

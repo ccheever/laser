@@ -66,7 +66,7 @@ def apply(dest):
     # Only the separately compiled copy requests K's ordered traversal.
     p=src.parent/'k_build/mask_overlay.rs'
     s=p.read_text()
-    p.write_text(s.replace('    text\n}', '''    let from="match self.mask.iter().find(|&id| !self.get(id).is_finite())";
+    p.write_text(s.replace('    text\n}', '''    let from="match self.mask.iter().find(|&id| !self.get(id).is_finite()) { Some(id) => Err(id), None => Ok(()) }";
     assert!(text.contains(from));
     text.push_str("pub const FAMILIES:[[StyleId;4];10]=[");
     for i in 0..40 {
@@ -76,5 +76,5 @@ def apply(dest):
         if i%4==3 {text.push_str("],");}
     }
     text.push_str("];");
-    text.replace(from, "let mut ids=[0;256]; let n=laser_style::ks_rows_ids(&self.mask.words,&mut ids).unwrap() as usize; match ids[..n].iter().map(|&i|StyleId::from_bit(i as u32).unwrap()).find(|&id| !self.get(id).is_finite())")
+    text.replace(from, "self.k_check_finite()")
 }''',1))

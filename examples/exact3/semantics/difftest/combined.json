@@ -1,9 +1,10 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "checks": {
     "joined": 0,
+    "category_sample": 0,
     "generate": 0,
     "driver": 0,
     "scripts": 0,
@@ -13,7 +14,7 @@
     "validation": 0,
     "verification": 0,
     "commands": 0,
-    "lead": 1
+    "lead": 0
   },
   "imports": {
     "records": 42,
@@ -27,15 +28,55 @@
     "tests": 42,
     "wasm": 42
   },
+  "shared": {
+    "sha256": {
+      "shared/cases.lsrk": "c2b89ee365ef7634906d2f42ea8f69303334813b8e89787e6354a97f44d3cb8a",
+      "shared/generator.lsrk": "725e1cf619f770a869e7e7ed9b24e1d804bbce7cff1d3a73845d99e5389de3f7",
+      "shared/jobs.lsrk": "ce080cbb83794ae49f3830e96db2a5fae04297ef44ae9eea45f0fd48913c8932",
+      "shared/oracles.lsrk": "7c3348ba3dc6b6e6f42efc081c1144b282457f7d88b8d1544df1a8b585f3b3e8",
+      "shared/ordered.lsrk": "eea3306481bcd9a7073e4998a369aa4ddd9f736c915797b6b4f3a34066410573",
+      "shared/outcomes.lsrk": "e5273c97ee626aa0f8af4ec133bd8b83bb9917ddd7e6d812d532f54929874421",
+      "shared/outcomes_gate.lsrk": "b18cdfc9b9051c0224531a3852b543194db78eb65a7edcf541797cb4e93cea07",
+      "shared/property_rows.lsrk": "5d690770200cefe3cdb3b37a756c3b1c26989dd0541d0d13a1006660dec7a4d7",
+      "shared/receipts.lsrk": "d18605231673c721a74b6b08fa1843fe126c3be939268fe1e3af45a45301e3e3",
+      "shared/runner.lsrk": "146aee57e25c0f9c867abe498dfbb020e708894d6587ac5c1a9c54af3c686f80",
+      "shared/semantic_rows.lsrk": "3bfe5cca36f0afd0d298d017778f719385ec1c2c50de487e8629018dffb348c0",
+      "shared/strings.lsrk": "14d25f7efe8505488afaeffbab478875d5e1175cea43c21e0e4e48187f9eddce",
+      "shared/validation_rows.lsrk": "b281c908868134d94cb7410d16edaa9143a11d5c4b0b1a7fa86b9ba11809d783",
+      "shared/visitors.lsrk": "9fa307db662272613170083a629e4b0da030ba60de51cbfe9acf84a0714eca71",
+      "shared/walk_rows.lsrk": "05c204d4bcfea8c84503ef99e42b11c36ccb2db5483b2e71995dfa168662601b",
+      "vendor/contract/cli/shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+      "vendor/contract/types/shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
+      "vendor/engine/core-plan/types.lsrk": "1179b1e13d9842059808def9b316b95a8f9365ab12fccbcbb3e578783cc24680",
+      "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "vendor/num/records.lsrk": "72c896d56d31b4acf50c93c06acbe8516a075534c78ca0b020ec7190bac735d3",
+      "vendor/num/decimal.lsrk": "c261a567d081235b869ee0eaf4313cd218656d739291a4614feb707c35164e08",
+      "vendor/engine/origin-state/types.lsrk": "1b480e90b9f68cacf320fd0a0fd49a53d42089bd6e8d5f67189ef7c833a247e9",
+      "vendor/engine/origin-state/time.lsrk": "9a0d5c1575dd57bd070ce5f96a3e25b33beb34f51f80184eca41c21fe30aabc6"
+    },
+    "tests": 101,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 101,
+    "approved": 459,
+    "residual": 338
+  },
   "order": [
     "vendor/plan/types.lsrk",
+    "vendor/engine/core/shared/style.lsrk",
     "vendor/engine/core/types.lsrk",
     "lead/rng.lsrk",
     "lead/state_path.lsrk",
     "lead/census.lsrk",
     "lead/mirror.lsrk",
+    "vendor/contract/cli/proof/literal.lsrk",
     "generate/choice.lsrk",
     "generate/names.lsrk",
+    "generate/reads.lsrk",
+    "generate/nav.lsrk",
     "driver/printer.lsrk",
     "scripts/script.lsrk",
     "properties/steps.lsrk",
@@ -59,13 +100,13 @@
     "verification/checks.lsrk",
     "commands/options.lsrk"
   ],
-  "source_sha256": "2bf752ed453b549b879396af8618a9369d2faf8ae8517d9d37b2799a1c21646b",
+  "source_sha256": "87d3390eb1af1598a8af5fd456d17907e56427f9bb641e3972b72526576ff616",
   "native": {
-    "approved": 1958,
-    "residual": 1490
+    "approved": 2156,
+    "residual": 1632
   },
   "wasm32": {
-    "approved": 1958,
-    "residual": 1490
+    "approved": 2156,
+    "residual": 1632
   }
 }

@@ -16,9 +16,9 @@ fn append(dst:&mut Vec<u8>,(s,i,tag):&Key)->u32{
 impl TextStyles{
     pub(crate) fn new()->Self{Self{keys:vec![],rows:vec![],values:vec![],slots:vec![]}}
     fn find(&self,key:&Key)->(usize,usize){
-        let mut keys=self.keys.clone();
-        let start=append(&mut keys,key);
-        let r=super::wc::api::cl_warnings_style_find(&keys,&self.rows,u32::try_from(self.values.len()).unwrap(),start).unwrap();
+        let mut query=Vec::with_capacity(24+key.2.len());
+        append(&mut query,key);
+        let r=super::wc::api::cl_warnings_style_lookup(&self.keys,&self.rows,u32::try_from(self.values.len()).unwrap(),&query).unwrap();
         assert_ne!(r,u64::MAX);
         ((r>>32) as usize,r as u32 as usize)
     }

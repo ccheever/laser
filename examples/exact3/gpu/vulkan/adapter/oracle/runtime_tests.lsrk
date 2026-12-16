@@ -1,0 +1,81 @@
+fn gv_flow_word(bytes: Slice[u8], i: u32) -> u64:
+	return as_u64(bytes.read_u32_le(i))|(as_u64(bytes.read_u32_le(i+4))<<32)
+
+// The Rust harness records each request and its arguments before returning
+// the scripted host completion. Nothing here generates a reference answer.
+fn gv_flow_case(data: Slice[u8]) -> bool:
+	facets fuel
+	var q: FixedArray[u64,15]=fixed_new()
+	var devices: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u8,129]=fixed_new()
+	var p: u32=1
+	for i in 0..<as_u32(data[0]):
+		q[as_u32(data[p])]=gv_flow_word(bytes: data, i: p+1)
+		p+=9
+	let count=as_u32(data[p])
+	p+=1
+	for i in 0..<count:
+		let bad=as_u32(data[p])
+		let code=as_i32(data.read_u32_le(p+1))
+		let value=gv_flow_word(bytes: data, i: p+5)
+		let n=as_u32(data[p+13])
+		p+=14
+		for j in 0..<n:
+			devices[j]=gv_flow_word(bytes: data, i: p)
+			p+=8
+		let size=as_u32(data[p])
+		p+=1
+		let text=data.tail(p).take(size)
+		p+=size
+		let got=gv_runtime(edit q: q.as_mut_slice(), failed: bad, code:, value:, devices: devices.as_slice().take(n), detail: text, edit dst: dst.as_mut_slice())
+		if got!=as_u32(data[p]) or q[0]!=as_u64(got): return false
+		let args=as_u32(data[p+1])
+		p+=2
+		for j in 0..<args:
+			if q[as_u32(data[p])]!=gv_flow_word(bytes: data, i: p+1): return false
+			p+=9
+	let size=as_u32(data[p])
+	p+=1
+	if q[12]!=as_u64(size) or p+size!=data.len or dst[size]!=0: return false
+	for i in 0..<size:
+		if dst[i]!=data[p+i]: return false
+	return true
+
+@export_abi
+pub fn test_gv_runtime_guard() -> bool:
+	facets fuel
+	var q: FixedArray[u64,15]=fixed_new()
+	var bad: FixedArray[u64,14]=fixed_new()
+	var ids: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var short: FixedArray[u8,127]=fixed_new()
+	var long: FixedArray[u8,129]=fixed_new()
+	var equal: FixedArray[u8,129]=fixed_new()
+	if gv_runtime(edit q: bad.as_mut_slice(), failed: 0, code: 0, value: 0, devices: ids.as_slice(), detail: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if gv_runtime(edit q: q.as_mut_slice(), failed: 0, code: 0, value: 0, devices: ids.as_slice(), detail: b"", edit dst: short.as_mut_slice())!=0: return false
+	if gv_runtime(edit q: q.as_mut_slice(), failed: 0, code: 0, value: 0, devices: ids.as_slice(), detail: long.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	q[0]=1
+	if gv_runtime(edit q: q.as_mut_slice(), failed: 1, code: 0, value: 0, devices: ids.as_slice(), detail: dst.as_slice(), edit dst: long.as_mut_slice())!=11: return false
+	if q[12]!=128: return false
+	q[0]=1
+	if gv_runtime(edit q: q.as_mut_slice(), failed: 1, code: 0, value: 0, devices: ids.as_slice(), detail: equal.as_slice(), edit dst: long.as_mut_slice())!=11: return false
+	return q[12]==129
+
+@export_abi
+pub fn test_gv_runtime_repeat() -> bool:
+	facets fuel
+	var q: FixedArray[u64,15]=fixed_new()
+	var ids: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	q[0]=38
+	q[3]=4294967298
+	q[7]=9
+	q[12]=17
+	q[14]=5
+	if gv_runtime(edit q: q.as_mut_slice(), failed: 0, code: 0, value: 0, devices: ids.as_slice(), detail: b"", edit dst: dst.as_mut_slice())!=35: return false
+	if q[3]!=4294967298 or q[7]!=0 or q[12]!=0 or q[14]!=0: return false
+	q[0]=39
+	q[10]=71
+	if gv_runtime(edit q: q.as_mut_slice(), failed: 0, code: 0, value: 0, devices: ids.as_slice(), detail: b"", edit dst: dst.as_mut_slice())!=40: return false
+	if q[3]!=0 or q[10]!=0: return false
+	return gv_runtime(edit q: q.as_mut_slice(), failed: 0, code: 0, value: 0, devices: ids.as_slice(), detail: b"", edit dst: dst.as_mut_slice())==0

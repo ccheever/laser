@@ -455,7 +455,12 @@ pub fn codecs() {
             quoted.as_bytes(),
         );
     }
+    for text in [r#""k":true"#,r#"{}"k":true"#,r#"}"k":true"#,r#"{"k":true}"#,r#"{"nested":{"k":true}}"#] {
+        println!("seam_encoding_bool(s: {},key: {})=={}",lit(text),lit("k"),encoding::field_bool(text,"k"));
+    }
     for s in [
+        r#""a":1,"a":2"#,
+        r#"{"a":1,"a":2}"#,
         r#"{"url":"https://good.example/auth","url":"https://evil.example/steal","callback":"myapp:/cb","state":"s1"}"#,
         r#"{"url":"\ud83d\ude00","nested":{"url":"x"}}"#,
         r#"{"a":1,"\u0061":2}"#,

@@ -1,0 +1,72 @@
+from "types.lsrk" import CeEngine, CeDevStyleSnapshot
+from "shell.lsrk" import ce_shell_new
+from "projection_store.lsrk" import CeDevBuilder, CeSnapshotOwner, ce_builder_new
+from "web.lsrk" import CeWebJob, CeWebWork, CeWebReply, CeWebView, ce_web_boot, ce_web_open, ce_web_settle, ce_web_resources, ce_web_mount, ce_web_publish, ce_web_snapshot, ce_web_child, ce_web_view_node
+
+// Each batch has a row count followed by (URL, GET, body length).
+// The engine's verdicts and failed-resource list are provider responses.
+fn web_product(url, request, body, failures, expected: u32, batches, verdicts, rows, links: Slice[u8]) -> bool:
+	facets fuel
+	var engine=ce_shell_new(id:1,plan:1,links:2,admitted:3,queue:4,fences:5,receiver:6,epoch:7,window:8,host:9,log:10,timing:11,view:12,calls:13,modules:14,inspection:0)
+	var job=ce_web_boot(plan:1,url:)
+	if ce_web_open(edit job:,edit engine:,session:1,diagnostic:0)!=2: return false
+	var work: Arena[CeWebWork]=arena_new(0)
+	var replies: Arena[CeWebReply]=arena_new(0)
+	if body!=0 and not replies.push(CeWebReply(url:request,body:,answered:0)): return false
+	var p: u32=0
+	var sent: u32=0
+	while job.phase==2 or job.phase==3:
+		var verdict: u32=0
+		if job.phase==2:
+			if p>=batches.len: return false
+			let n=batches.read_u32_le(p)
+			p+=4
+			for i in 0..<n:
+				let item=CeWebWork(url:batches.read_u32_le(p),capability:work.len+1,get:batches.read_u32_le(p+4),body_len:batches.read_u32_le(p+8))
+				if not work.push(item): return false
+				p+=12
+		else:
+			if job.capability!=sent+1 or job.body!=body or job.status!=200: return false
+			if sent>=verdicts.len/4: return false
+			verdict=verdicts.read_u32_le(sent*4)
+			sent+=1
+		let next=ce_web_settle(edit job:,edit work:,edit replies:,verdict:)
+		if next!=job.phase: return false
+	if sent!=verdicts.len/4 or p!=batches.len: return false
+	if job.phase==4:
+		let next=ce_web_resources(edit job:,failures:)
+		if next!=job.phase: return false
+	if job.phase==0:
+		return expected==job.error and job.snapshot==0 and rows.len==0 and links.len==0
+	if job.phase!=5 or expected!=0: return false
+	var views: Arena[CeWebView]=arena_new(0)
+	var owners: Arena[CeSnapshotOwner]=arena_new(0)
+	var ops: Arena[u32]=arena_new(0)
+	var builder=ce_builder_new(plan:1,index:2,eval:3,ops:4,views:5,frames:6,tokens:7,collections:8,regions:9,journal:10,keyframes:11)
+	let count=rows.len/16
+	for i in 0..<count:
+		let a=i*16
+		let view=CeWebView(parent:rows.read_u32_le(a),site:rows.read_u32_le(a+4),mapped:rows.read_u32_le(a+8),inactive:rows.read_u32_le(a+12),path:0,props:0,style:0,collection:0,text:0,navigation_key:0,href:0)
+		if ce_web_mount(edit job:,edit views:,row:view)!=i+1: return false
+		if not ops.push(i+1): return false
+	if ce_web_publish(edit job:,edit builder:,edit snapshots:owners,edit ops:,tree:3,roots:4,pairs:5,reads:6,applied:true,diagnostic:0)==0: return false
+	let image=ce_web_snapshot(job:,edit snapshots:owners)
+	if image.plan!=1 or image.views!=5: return false
+	// Read roots, then each node's child_nodes from the published image.
+	// This tape comes from tree iteration independently of node.parent.
+	p=0
+	var visited: u32=0
+	for parent in 0..<count+1:
+		var after: u32=0
+		while true:
+			let id=ce_web_child(job:,edit views:,parent:,after:)
+			if links.read_u32_le(p)!=id: return false
+			p+=4
+			if id==0: break
+			let node=ce_web_view_node(job:,edit views:,id:)
+			let a=(id-1)*16
+			if node.parent!=parent or node.site!=rows.read_u32_le(a+4): return false
+			if node.mapped!=rows.read_u32_le(a+8) or node.inactive!=rows.read_u32_le(a+12): return false
+			visited+=1
+			after=id
+	return visited==count and links.len==p

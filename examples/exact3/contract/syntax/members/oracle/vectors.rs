@@ -2,6 +2,39 @@ use contract_syntax::{anatomy::*, idioms::*, params::*, tool::*, *};
 use std::collections::BTreeSet;
 use std::fmt::Write;
 
+// Evaluate the public body twice on identical inputs. Only the second call
+// gets an altered result from the targeted successful K binding.
+fn checked<T: PartialEq>(key: &str, call: impl Fn() -> T) -> T {
+    let actual = call();
+    #[cfg(all(adapted, trace))]
+    {
+        let changed = members_ffi::challenge(key, call);
+        assert!(changed != actual, "adapter ignored K result: {key}");
+    }
+    #[cfg(not(all(adapted, trace)))]
+    let _ = key;
+    actual
+}
+
+#[cfg(all(adapted, trace))]
+fn rejected(key: &str, reason: &str, call: impl FnOnce()) {
+    // Opaque handles and empty rows have no other valid representation.
+    // Require the matching adapter guard, not just an arbitrary panic.
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let result = members_ffi::challenge(key, || {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(call))
+    });
+    std::panic::set_hook(hook);
+    let error = result.expect_err(key);
+    assert!(
+        error
+            .downcast_ref::<String>()
+            .is_some_and(|s| s.contains(reason)),
+        "{key}: expected {reason}"
+    );
+}
+
 fn hex(s: &str) -> String {
     s.bytes().fold(String::new(), |mut a, b| {
         write!(a, "{b:02x}").unwrap();
@@ -102,30 +135,38 @@ fn diagnostic(input: &str) {
     };
     let h = || decode(a[1]);
     let answer = match a[0] {
-        "is_method" => is_method(&h()).to_string(),
-        "method_fix" => hex(&method_fix(&h())),
-        "refusal" => refusal(&h()).map(|s| hex(&s)).unwrap_or("-".into()),
-        "arg" => hex(&argument(&h(), a[2].parse().unwrap())),
+        "is_method" => checked("cs_is_method", || is_method(&h())).to_string(),
+        "method_fix" => hex(&checked("cs_method_fix", || method_fix(&h()))),
+        "refusal" => checked("cs_refusal", || refusal(&h()))
+            .map(|s| hex(&s))
+            .unwrap_or("-".into()),
+        "arg" => hex(&checked("cs_argument", || {
+            argument(&h(), a[2].parse().unwrap())
+        })),
         "form" => {
             let mut args = vec![Expr::None(Span::default()); a[2].parse().unwrap()];
             if a[3] != "-" {
                 args[0] = Expr::Ident(decode(a[3]), Span::default());
             }
-            hex(&method_form(&h(), &args))
+            hex(&checked("cs_method_form", || method_form(&h(), &args)))
         }
-        "consequence" => hex([
-            Consequence::Reads,
-            Consequence::Writes,
-            Consequence::Destroys,
-        ][a[1].parse::<usize>().unwrap()]
-        .word()),
-        "tool" => hex(&Tool::derive(&h(), &decode(a[2]))),
+        "consequence" => hex(checked("cs_consequence_word", || {
+            [
+                Consequence::Reads,
+                Consequence::Writes,
+                Consequence::Destroys,
+            ][a[1].parse::<usize>().unwrap()]
+            .word()
+        })),
+        "tool" => hex(&checked("cs_tool_derive", || {
+            Tool::derive(&h(), &decode(a[2]))
+        })),
         "named" => {
             let word = decode(a[2]);
             let id = if a[1] == "CallFailure" {
-                CallFailure::named(&word).map(|x| x as u32)
+                checked("cs_failure_named/true", || CallFailure::named(&word)).map(|x| x as u32)
             } else {
-                FetchFailure::named(&word).map(|x| x as u32)
+                checked("cs_failure_named/false", || FetchFailure::named(&word)).map(|x| x as u32)
             };
             id.unwrap_or(u32::MAX).to_string()
         }
@@ -154,8 +195,17 @@ fn failures(inputs: &mut BTreeSet<String>) {
         CallFailure::Unavailable,
     ];
     for (family, names) in [
-        ("FetchFailure", fetch.map(|x| x.word()).to_vec()),
-        ("CallFailure", call.map(|x| x.word()).to_vec()),
+        (
+            "FetchFailure",
+            fetch
+                .map(|x| checked("cs_failure_word/false", || x.word()))
+                .to_vec(),
+        ),
+        (
+            "CallFailure",
+            call.map(|x| checked("cs_failure_word/true", || x.word()))
+                .to_vec(),
+        ),
     ] {
         for (i, name) in names.iter().enumerate() {
             println!("word\t{family}\t{i}\t{}", hex(name));
@@ -184,7 +234,7 @@ fn failures(inputs: &mut BTreeSet<String>) {
                     kind.map(|x| x as u32).unwrap_or(u32::MAX),
                     times.is_some(),
                     times.unwrap_or(0),
-                    hex(&step.failure_line().unwrap())
+                    hex(&checked("cs_failure_line", || step.failure_line()).unwrap())
                 );
             }
         }
@@ -199,11 +249,11 @@ fn failures(inputs: &mut BTreeSet<String>) {
                 "line\t11\t{}\t{}\ttrue\t42\t{}",
                 hex(s),
                 kind as u32,
-                hex(&step.failure_line().unwrap())
+                hex(&checked("cs_failure_line", || step.failure_line()).unwrap())
             );
         }
     }
-    assert!(Step::Back { span }.failure_line().is_none());
+    assert!(checked("cs_failure_line", || Step::Back { span }.failure_line()).is_none());
     println!("line\t35\t\t0\tfalse\t0\t-");
 }
 
@@ -236,14 +286,17 @@ fn params() {
     ) {
         println!(
             "number\t{bits}\t{}",
-            hex(&ParamValue::Number(f64::from_bits(bits)).text())
+            hex(&checked("cs_param_text", || ParamValue::Number(
+                f64::from_bits(bits)
+            )
+            .text()))
         );
     }
     for s in ["", "☘\0é", "numeric"] {
         println!(
             "string\t{}\t{}",
             hex(s),
-            hex(&ParamValue::Str(s.into()).text())
+            hex(&checked("cs_param_text", || ParamValue::Str(s.into()).text()))
         );
     }
     for names in [vec![], vec!["", "aa", "bb", "aa", "λ", "a\0"]] {
@@ -278,7 +331,12 @@ fn params() {
         };
         let (text, ends) = strings(names.into_iter());
         for name in ["", "aa", "bb", "λ", "a\0", "a", "z"] {
-            let attr = p.attr(name).map(|v| {
+            let attr = (if p.attrs.is_empty() {
+                p.attr(name)
+            } else {
+                checked("cs_param_attr", || p.attr(name))
+            })
+            .map(|v| {
                 p.attrs
                     .iter()
                     .position(|a| std::ptr::eq(&a.value, v))
@@ -286,7 +344,12 @@ fn params() {
                     .try_into()
                     .unwrap()
             });
-            let option = seq.option(name).map(|v| {
+            let option = (if seq.options.is_empty() {
+                seq.option(name)
+            } else {
+                checked("cs_sequence_option", || seq.option(name))
+            })
+            .map(|v| {
                 seq.options
                     .iter()
                     .position(|a| std::ptr::eq(&a.1, v))
@@ -320,6 +383,29 @@ fn main() {
     }
     #[cfg(trace)]
     members_ffi::begin_trace();
+    // Supporting ABI operations have no standalone Rust method. Exercise
+    // their loans here and compare the public compositions in limits.rs.
+    #[cfg(adapted)]
+    {
+        assert_eq!(
+            checked("cs_mem_window", || members_ffi::cs_mem_window(
+                1 << 32,
+                0,
+                1
+            )
+            .unwrap()),
+            u32::MAX - 1
+        );
+        assert!(checked("cs_argument_overflows", || {
+            members_ffi::cs_argument_overflows(b"foo", u64::MAX, true).unwrap()
+        }));
+        let escaped = checked("cs_failure_fragment", || {
+            let mut d = [0; 16];
+            let n = members_ffi::cs_failure_fragment(b"\n", 0, &mut d).unwrap();
+            d[..n as usize].to_vec()
+        });
+        assert_eq!(escaped, b"\\n");
+    }
     let mut inputs = std::fs::read_to_string("inputs.tsv")
         .unwrap()
         .lines()
@@ -353,13 +439,17 @@ fn main() {
         inputs.insert(format!("tool\t{}\t{}", hex(name), hex(clause)));
     }
     for name in ["", "é\"", "go"] {
-        println!("written\t{}\t{}", hex(name), hex(&written(name)));
+        println!(
+            "written\t{}\t{}",
+            hex(name),
+            hex(&checked("cs_anatomy_written", || written(name)))
+        );
         for groups in [vec![], vec!["control"], vec!["", "中", "", "end"]] {
             let (text, ends) = strings(groups.iter().copied());
             println!(
                 "declared\t{}\t{text}\t{ends}\t{}",
                 hex(name),
-                hex(&declared(name, &groups))
+                hex(&checked("cs_anatomy_declared", || declared(name, &groups)))
             );
         }
     }
@@ -371,11 +461,12 @@ fn main() {
         diagnostic(&s);
     }
     #[cfg(trace)]
-    std::fs::write(
-        std::env::var("CS_ROUTES").unwrap(),
-        members_ffi::end_trace().join("\n"),
-    )
-    .unwrap();
+    {
+        let path = std::env::var("CS_ROUTES").unwrap();
+        let (calls, counts) = members_ffi::end_trace();
+        std::fs::write(&path, calls.join("\n")).unwrap();
+        std::fs::write(format!("{path}.flow"), counts.join("\n")).unwrap();
+    }
 }
 mod edits;
 #[path = "adapter/view.rs"]

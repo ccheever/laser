@@ -1,0 +1,194 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "commands": [
+    "rustc --edition=2021 -O --crate-type=rlib --crate-name web_bindings_adapter -L native=$TMPDIR/integration -l static=webbindings oracle/adapter/lib.rs -o $TMPDIR/integration/libweb_bindings_adapter.rlib",
+    "cargo test --manifest-path $TMPDIR/provider-timing/Cargo.toml --offline --locked --release --lib -p exact-static-web --no-run --message-format=json",
+    "EDGE_READS=1 CONSTANT_SAMPLE={rust,k} CONSTANT_REPEATS=512 $test_bin --exact bindings::timing::compare_provider_batch --nocapture"
+  ],
+  "sha256": "ea3e7810f6a6b143f410f7aa84a8b53202ce9dd188b826e11e11b2b1914a251a",
+  "samples": [
+    {
+      "k": {
+        "elapsed_ns": 9729917,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 4571136
+      },
+      "rust": {
+        "elapsed_ns": 4676458,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 5062656
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 4957042,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 5062656
+      },
+      "k": {
+        "elapsed_ns": 9662083,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 4587520
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 9292083,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 4587520
+      },
+      "rust": {
+        "elapsed_ns": 4486167,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 5046272
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 5148875,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 5062656
+      },
+      "k": {
+        "elapsed_ns": 8607958,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 4571136
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 8507125,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 4554752
+      },
+      "rust": {
+        "elapsed_ns": 7766875,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 5029888
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 4375291,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 5013504
+      },
+      "k": {
+        "elapsed_ns": 8608542,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 4571136
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 8318584,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 4554752
+      },
+      "rust": {
+        "elapsed_ns": 3841500,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 5029888
+      }
+    },
+    {
+      "rust": {
+        "elapsed_ns": 5147667,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 5046272
+      },
+      "k": {
+        "elapsed_ns": 8586500,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 4603904
+      }
+    },
+    {
+      "k": {
+        "elapsed_ns": 10376166,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 4587520
+      },
+      "rust": {
+        "elapsed_ns": 5175542,
+        "checksum": 18215201290410191022,
+        "calls": 512,
+        "peak_rss_bytes": 5079040
+      }
+    }
+  ],
+  "workload": "One call-site lookup per compiler reply",
+  "paired_ratio": {
+    "low": 1.6680371904398634,
+    "median": 1.9675358736138922,
+    "high": 2.080616783043919
+  },
+  "medians": {
+    "elapsed_ns": {
+      "rust": 4957042,
+      "k": 8608542
+    },
+    "peak_rss_bytes": {
+      "rust": 5046272,
+      "k": 4571136
+    }
+  },
+  "rust_rust_elapsed_ns": [
+    [
+      4591291,
+      4874208
+    ],
+    [
+      4587959,
+      5026709
+    ],
+    [
+      4809000,
+      9026667
+    ],
+    [
+      5198709,
+      4273917
+    ],
+    [
+      6019750,
+      6655375
+    ],
+    [
+      5256666,
+      3793125
+    ],
+    [
+      15214000,
+      5425709
+    ],
+    [
+      9565917,
+      20976750
+    ],
+    [
+      4790500,
+      4317292
+    ]
+  ]
+}

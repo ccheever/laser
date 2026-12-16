@@ -1,0 +1,84 @@
+from "types.lsrk" import CeDevStyleSnapshot
+from "projection_store.lsrk" import CeDevBuilder, CeDevSlotLink, CeSnapshotOwner, CeSnapshotPair, ce_builder_new, ce_builder_op, ce_slot_enter, ce_slot_find, ce_slot_caller, ce_snapshot_pair, ce_snapshot_view, ce_snapshot_node, ce_builder_publish
+
+fn ce_example_builder() -> CeDevBuilder:
+	return ce_builder_new(plan:1,index:2,eval:3,ops:4,views:5,frames:6,tokens:7,collections:8,regions:9,journal:10,keyframes:11)
+
+fn ce_example_link(prev, definition, present, caller: u32) -> CeDevSlotLink:
+	return CeDevSlotLink(prev:,definition:,arm:0,has_arm:present,leaf:9,caller:7,has_caller:caller)
+
+@export_abi
+fn test_ce_scope_slots() -> bool:
+	var links: Arena[CeDevSlotLink]=arena_new(0)
+	if ce_slot_find(edit links:,head:0,definition:0)!=0: return false
+	if ce_slot_enter(edit links:,item:ce_example_link(prev:0,definition:0,present:1,caller:1))!=1: return false
+	if ce_slot_enter(edit links:,item:ce_example_link(prev:1,definition:5,present:1,caller:0))!=2: return false
+	if ce_slot_enter(edit links:,item:ce_example_link(prev:2,definition:0,present:0,caller:1))!=3: return false
+	if ce_slot_find(edit links:,head:3,definition:0)!=0: return false
+	if ce_slot_find(edit links:,head:3,definition:5)!=2: return false
+	let last=ce_slot_caller(edit links:,id:3)
+	if last.prev!=2 or last.has_arm!=0: return false
+	let outer=ce_slot_caller(edit links:,id:2)
+	if outer.prev!=1 or outer.has_caller!=0 or outer.leaf!=9: return false
+	if ce_slot_find(edit links:,head:outer.prev,definition:5)!=0: return false
+	if ce_slot_find(edit links:,head:outer.prev,definition:0)!=1: return false
+	let first=ce_slot_caller(edit links:,id:1)
+	return first.has_arm==1 and first.arm==0 and first.caller==7 and first.has_caller==1
+
+@export_abi
+fn test_ce_snapshot_pair_handles() -> bool:
+	var pairs: Arena[CeSnapshotPair]=arena_new(0)
+	if ce_snapshot_node(edit pairs:,view:8)!=8: return false
+	if ce_snapshot_view(edit pairs:,node:8)!=0: return false
+	if not ce_snapshot_pair(edit pairs:,node:4294967295,view:1): return false
+	if not ce_snapshot_pair(edit pairs:,node:0,view:17): return false
+	if ce_snapshot_node(edit pairs:,view:1)!=4294967295: return false
+	if ce_snapshot_node(edit pairs:,view:17)!=0: return false
+	if ce_snapshot_view(edit pairs:,node:0)!=17: return false
+	return ce_snapshot_view(edit pairs:,node:4294967295)==1 and ce_snapshot_node(edit pairs:,view:3)==3
+
+@export_abi
+fn test_ce_snapshot_transfer() -> bool:
+	var owner: Arena[CeSnapshotOwner]=arena_new(0)
+	var ops: Arena[u32]=arena_new(0)
+	var builder=ce_example_builder()
+	if builder.published!=0 or builder.index!=2 or builder.ops!=4 or builder.keyframes!=11: return false
+	if ce_builder_publish(edit builder:,edit snapshots:owner,edit ops:,tree:0,roots:20,pairs:21,reads:22,applied:true)!=0: return false
+	if not ce_builder_op(builder:,edit ops:,handle:1): return false
+	if not ce_builder_op(builder:,edit ops:,handle:2): return false
+	if ce_builder_publish(edit builder:,edit snapshots:owner,edit ops:,tree:19,roots:20,pairs:21,reads:22,applied:false)!=0: return false
+	if owner.len!=0 or builder.published!=0 or ops.len!=2 or ops.at(0)!=1: return false
+	if ce_builder_publish(edit builder:,edit snapshots:owner,edit ops:,tree:19,roots:20,pairs:21,reads:22,applied:true)!=1: return false
+	if ce_builder_publish(edit builder:,edit snapshots:owner,edit ops:,tree:19,roots:20,pairs:21,reads:22,applied:true)!=0: return false
+	if builder.published!=1 or owner.len!=1: return false
+	let row=owner.at(0)
+	let image=row.image
+	if image.plan!=1 or image.tree!=19 or image.roots!=20 or image.views!=5 or image.regions!=9: return false
+	if image.frames!=6 or image.tokens!=7 or image.collections!=8 or image.reads!=22: return false
+	if row.eval!=3 or row.journal!=10 or row.pairs!=21 or row.dark!=0: return false
+	var empty: Arena[u32]=arena_new(0)
+	var second=ce_example_builder()
+	return ce_builder_publish(edit builder:second,edit snapshots:owner,edit ops:empty,tree:1,roots:0,pairs:1,reads:0,applied:false)==2 and second.published==2
+
+@export_abi
+fn ce_probe_builder_contract(op: u32) -> u32:
+	var links: Arena[CeDevSlotLink]=arena_new(0)
+	var ops: Arena[u32]=arena_new(0)
+	var pairs: Arena[CeSnapshotPair]=arena_new(0)
+	var builder=ce_example_builder()
+	if op==0:
+		if ce_builder_op(builder:,edit ops:,handle:0): return 1
+		return 0
+	if op==1:
+		builder.published=1
+		if ce_builder_op(builder:,edit ops:,handle:1): return 1
+		return 0
+	if op==2: return ce_slot_enter(edit links:,item:ce_example_link(prev:1,definition:1,present:1,caller:1))
+	if op==3: return ce_slot_enter(edit links:,item:ce_example_link(prev:0,definition:1,present:2,caller:1))
+	if op==4: return ce_slot_enter(edit links:,item:ce_example_link(prev:0,definition:1,present:1,caller:2))
+	if op==5: return ce_slot_find(edit links:,head:1,definition:1)
+	if op==6 or op==7:
+		let row=ce_slot_caller(edit links:,id:op-6)
+		return row.leaf
+	if ce_snapshot_pair(edit pairs:,node:1,view:0): return 1
+	return 0

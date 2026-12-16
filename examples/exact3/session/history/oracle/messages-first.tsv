@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+messages.lsrk	8	1	end<=as_u64(dst.len)	true	SURVIVED	2	if end<=as_u64(dst.len):
+messages.lsrk	23	1	edge.read_u32_le(4*mid)<=cp	true	refused	2	if edge.read_u32_le(4*mid)<=cp: lo=mid+1
+messages.lsrk	37	1	cp==34 or cp==92	false	refused	2	if cp==34 or cp==92: esc=as_u8(cp)
+messages.lsrk	38	1	cp==0	false	refused	2	else if cp==0: esc=48
+messages.lsrk	41	1	cp==13	false	refused	2	else if cp==13: esc=114
+messages.lsrk	45	1	ses_history_escape(cp)	true	refused	2	else if ses_history_escape(cp):
+messages.lsrk	48	1	shift!=0 and (cp>>shift)==0	false	refused	2	while shift!=0 and (cp>>shift)==0:
+messages.lsrk	50	1	true	false	refused	2	while true:
+messages.lsrk	50	1	true	false	refused	2	while true:
+messages.lsrk	52	1	shift==0	false	refused	2	if shift==0: break
+messages.lsrk	69	1	!=	==	refused	2	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len) or base_validate(c)!=as_u64(c.len): return -2
+messages.lsrk	85	1	kind==4	true	refused	2	if kind==4:
+messages.lsrk	93	1	==	!=	refused	2	if kind==6:
+messages.lsrk	101	1	==	!=	refused	2	if kind==8:
+messages.lsrk	105	1	==	!=	refused	2	if kind==9:
+messages.lsrk	105	1	kind==9	false	refused	2	if kind==9:
+messages.lsrk	109	1	==	!=	refused	2	if kind==10:
+messages.lsrk	127	1	kind==14	true	refused	2	if kind==14:
+messages.lsrk	138	1	kind==16	true	refused	2	if kind==16:
+messages.lsrk	170	1	kind==22	true	refused	2	if kind==22:
+messages.lsrk	191	1	==	!=	refused	2	if kind==27:
+messages.lsrk	199	1	kind==29	false	refused	2	if kind==29:
+messages.lsrk	205	1	kind==31	true	refused	2	if kind==31:
+messages.lsrk	205	1	==	!=	refused	2	if kind==31:
+messages.lsrk	211	1	kind==33	false	refused	2	if kind==33:
+messages.lsrk	214	1	kind==34	true	refused	2	if kind==34:
+messages.lsrk	223	1	kind==37	false	refused	2	if kind==37:
+messages.lsrk	223	1	kind==37	true	refused	2	if kind==37:
+messages.lsrk	241	1	kind==43	true	refused	2	if kind==43:
+messages.lsrk	241	1	kind==43	false	refused	2	if kind==43:
+messages.lsrk	253	1	kind==47	false	refused	2	if kind==47:
+messages.lsrk	268	1	==	!=	refused	2	if kind==52:
+messages.lsrk	274	1	kind==54	true	refused	2	if kind==54:
+messages.lsrk	280	1	kind==56	true	refused	2	if kind==56:
+messages.lsrk	280	1	==	!=	refused	2	if kind==56:
+messages.lsrk	283	1	kind==57	true	refused	2	if kind==57:
+messages.lsrk	296	1	kind==61	false	refused	2	if kind==61:
+messages.lsrk	300	1	kind==62	false	refused	2	if kind==62:
+messages.lsrk	300	1	==	!=	refused	2	if kind==62:
+messages.lsrk	311	1	kind==65	false	refused	2	if kind==65:

@@ -1,0 +1,142 @@
+from "types.lsrk" import SesRequest, SesCompletion
+from "jobs.lsrk" import ses_paint_publish
+
+// Target resolution precedes the send charge. A host refusal to select
+// wins over a missing local identity on a held host.
+@export_abi
+pub fn ses_host_select(named, held, refuses, identity: bool) -> u32:
+	if named: return 1
+	if not held: return 2
+	if refuses: return 3
+	if not identity: return 2
+	return 4
+
+// Selection and inspection have disjoint successful replies. A carrier
+// diagnostic is forwarded unchanged at either boundary.
+@export_abi
+pub fn ses_host_read(inspect: bool, answer: u32) -> u32:
+	if answer==0: return 0
+	if inspect:
+		if answer==3: return 3
+	else:
+		if answer==1 or answer==2: return answer
+	return 4
+
+// Plain, in-place, candidate, staged, scoped and staged-at are the
+// carrier's capabilities projected by the caller. The availability of
+// staging is independent of support for staging at a selected place.
+@export_abi
+pub fn ses_host_style(style, refused, app, in_place, selected, staged, at_site: bool) -> u32:
+	if not style or refused: return 0
+	if not app: return 1
+	if in_place: return 2
+	if selected:
+		if at_site: return 3
+		return 4
+	if staged: return 5
+	return 6
+
+@export_abi
+pub fn ses_host_shift(prior, now: u64, identity, changed: bool) -> bool:
+	return prior!=now and identity and changed
+
+@export_abi
+pub fn ses_host_revision(current, published: Slice[u8], permit: u8) -> u32:
+	if current.len!=published.len or not current.eq_at(0,published): return 1
+	if ses_paint_publish(before: permit,request: 0)!=0: return 2
+	return 0
+
+// A request remains outstanding until one matching completion consumes
+// it. Operations 1..10 are requests and 20..29 are terminal outcomes.
+// The request resource is the held host. Payload identifies the offer.
+// Mode 2 runs in place, 3 or 5 delegates staging, 6 requires rollback,
+// 7 and 8 apply style and token inverses. The journal tag is 1 for
+// Styled and 2 for Record. An inverse chooses its tag after the answer.
+pub record SesHostOffer:
+	request: SesRequest
+	mode: u32
+	journal: u32
+
+@export_abi
+pub fn ses_host_offer(session, epoch, serial: u64, resource, payload, mode: u32) -> SesHostOffer:
+	var op: u32=0
+	if mode==2: op=1
+	if mode==3 or mode==5: op=2
+	if mode==6: op=3
+	if mode==7 or mode==8: op=4
+	let request=SesRequest(session:,epoch:,serial:,op:,resource:,payload:,capacity: 0)
+	var journal: u32=0
+	if mode>=2 and mode<=4: journal=1
+	if mode==5 or mode==6: journal=2
+	return SesHostOffer(request:,mode:,journal:)
+
+// Answer tags: diagnostic, style, token, reopened token, other.
+// Journal result: echo diagnostic, protocol refusal, accept, reopen.
+@export_abi
+pub fn ses_host_reply(token: bool, answer: u32) -> u32:
+	if answer==0: return 0
+	if token:
+		if answer==3: return 3
+		if answer==2: return 2
+	else:
+		if answer==1: return 2
+	return 1
+
+// Completion status is 0 success, 1 failure, 2 moved, 3 cancelled.
+// A matched answer uses count for its answer tag. A refusal after an
+// ordinary host accepted must first attempt restoration.
+fn ses_host_next(op, mode, status: u32, answer: u64) -> u32:
+	if op==10:
+		if status==0: return 26
+		return 27
+	if op==8 or op==9:
+		if status!=0: return 10
+		if op==8: return 9
+		return 20
+	if op==7:
+		if status==2 and (mode==7 or mode==8): return 25
+		if status!=0: return 24
+		return 20
+	if status==3: return 28
+	if op==2:
+		if status!=0: return 21
+		return 20
+	if op==3:
+		if status!=0: return 24
+		return 1
+	if op==4:
+		if status!=0: return 24
+		return 1
+	if op==1:
+		if status==2 and (mode==7 or mode==8): return 25
+		if status!=0:
+			if mode==7 or mode==8: return 24
+			return 23
+		return 5
+	if op==5:
+		if status!=0 or answer>4: return 22
+		let reply=ses_host_reply(token: mode==8,answer: as_u32(answer))
+		if reply==0: return 21
+		if reply==1: return 22
+		if mode==6: return 8
+		if reply==3: return 6
+		return 7
+	if op==6:
+		if status==2: return 25
+		if status!=0: return 24
+		return 20
+	return 0
+
+@export_abi
+pub fn ses_host_complete(edit offer: SesHostOffer, done: SesCompletion) -> u32:
+	var request=offer.request
+	if request.serial==18446744073709551615: return 0
+	if request.session!=done.session or request.epoch!=done.epoch or request.serial!=done.serial: return 0
+	if request.resource!=done.resource or request.payload!=done.payload: return 0
+	if request.op==0 or request.op>=20 or done.status>3: return 0
+	let op=ses_host_next(op: request.op,mode: offer.mode,status: done.status,answer: done.count)
+	if op==0: return 0
+	request.op=op
+	request.serial+=1
+	offer.request=request
+	return op

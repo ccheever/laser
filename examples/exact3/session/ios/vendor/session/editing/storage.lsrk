@@ -1,0 +1,27 @@
+from "source_path.lsrk" import SesSourcePath
+from "staged.lsrk" import SesStaged, ses_staged_new, ses_staged_size, ses_staged_store
+from "number.lsrk" import base_digits
+
+@export_abi
+pub fn ses_edit_capacity(path, before, after: u32) -> u64:
+	return ses_staged_size(path:,before:,after:)
+
+@export_abi
+pub fn ses_edit_image(path, before, after: Slice[u8], edit pool: Slice[u8]) -> SesStaged:
+	var image=ses_staged_new()
+	if not ses_staged_store(edit image:,path:,before:,after:,edit pool:): return ses_staged_new()
+	return image
+
+@export_abi
+pub fn ses_edit_writer(pid: u32, edit dst: Slice[u8]) -> i64:
+	if dst.len<8: return -1
+	let n=base_digits(bits: as_u64(pid),is_signed: false,edit dst: dst.tail_mut(7))
+	if n<0: return -1
+	let _=ses_edit_copy(s: b"writer-",at: 0,edit dst:)
+	return n+7
+
+@export_abi
+pub fn ses_edit_resource(canonical: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if dst.len<5 or canonical.len>dst.len-5: return -1
+	let _=ses_edit_copy(s: b"edit:",at: 0,edit dst:)
+	return as_i64(ses_edit_copy(s: canonical,at: 5,edit dst:))

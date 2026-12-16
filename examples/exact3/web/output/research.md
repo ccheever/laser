@@ -476,3 +476,76 @@ next line matched for all six. The suite counts equal the pre-edit run.
 No row gained a rung. The remaining cases and ownership boundaries are
 listed in BLOCKERS.md. The lane excludes reviewers. No change to the
 language or the shared web record definitions is proposed.
+
+## Shared publication file map
+
+[observed] The lead supplies WebFile and the ordered arena operations from
+shared/file_map.lsrk. Each new entry loads a flat list into private arenas.
+The publisher keeps original row descriptors to distinguish an empty file
+from a missing file, inserts missing asset keys, then resolves fingerprint
+handles against the final sorted rows. Indexed spans reference the stored
+map, so the host can drop the source map before performing writes.
+Signed delivery inserts both reserved files, finds the final closing
+body and splices the tag for valid HTML. The private output prefix doubles
+as tag storage. The sidecar first handles failed projection, then checks
+file keys in byte order before considering authored asset keys. Only an
+accepted packet can produce a changed file map. All three share the lead’s
+flat conversion and retain no generated K copy.
+
+[observed] The old adapter lent each document separately. The new one
+crosses with the entire site. For 1,000 root and nested attachments,
+median optimized times in baseline.json were 273.80 ms for K with its
+adapter, 8.78 ms for shipping Rust and 2.82 ms for the Rust control.
+The median of the nine paired K/Rust ratios was 42.40, with second and
+eighth ratios 21.45 and 197.69. The control ratios were 0.80, 0.15 and
+1.28 respectively. Median peak RSS was 3,915,776 bytes for K, 3,014,656
+for Rust and 3,031,040 for the control. The host was heavily loaded.
+Every paired ratio favored Rust. The sizes, raw timings and memory are
+retained. This is a regression and precludes adoption.
+
+[inferred] Carrying one K map across all three operations could avoid
+reloading and serializing whole sites. The current top-level exports
+cannot exchange arena loans. A grouped root is worth profiling with
+the upstream build owner. Large inputs need a way to report exhaustion
+independently of malformed bytes. Neither a new language feature nor a
+change to the lead's file layout is needed for the tested cases.
+
+[observed] The first sweep caught eight of the nine new seeds.
+Disabling the up-front length check in web_output_agent_map still
+returned a short-buffer error from web_files_store. A first row had
+already been serialized, overwriting the private packet. The test now
+checks the start of that packet and a sentinel immediately beyond it.
+The first guard draft indexed from the backing buffer instead of the
+one-byte tail and failed on unchanged K. With the correct offsets, all
+300 cases passed on three arms and Wasm, and all three sidecar mutations
+were refused. The two other map files kept their six refusals. The first
+result is in oracle/pre-map/first-sidecar-sweep.tsv. Fourteen unchanged
+implementations retained the prior pin and results. This bounded sample
+covers 51 faults, with 49 refused and two equivalent.
+
+[observed] The integrated timing uses the original three-file library
+test, once with the stock binary built before adapter installation and
+once with the mixed binary from the current Cargo run. Both passed on
+warm-up and in every timed process. The median paired mixed/Rust ratio
+was 0.91, with the second and eighth values at 0.66 and 1.83. The Rust
+control had a median ratio of 0.89 and bounds 0.61 and 1.63. Median
+process times were 128.14 ms mixed, 94.20 ms stock and 118.58 ms control.
+Median peak RSS was 14,073,856, 15,810,560 and 15,564,800 bytes
+respectively. Rust was unoptimized in both test binaries, with release K
+in the mixed one. This result cannot establish parity.
+
+[observed] The 3214567e49a7 run verified the complete single test entry
+under report version 2, including all 300 named results. Both targets
+approved 1,378 sites and retained 819 checks. The five-group join covered
+71 sources. The three roots appeared in the original web tests 6,854,
+two and one times respectively. Removing any of 32 required counts
+individually failed trace validation. All 38 binding substitutions failed.
+
+[observed] The unmodified web and routes suites again exited 101, with
+1,038 and 85 passes, 46 and six failures, and 250 and 21 ignored cases.
+The archived stock runs cover every failing name. The mixed browser
+fixture for seeded_text_geometry reached the loopback refusal at
+browser_fixture.rs line 288 this time. The stock hook timed out. All
+other compared web bodies and all six routes panic locations and first
+diagnostic lines matched. The original gates remain in force. The lead
+requests and coverage limits are in NOTES.md and BLOCKERS.md.

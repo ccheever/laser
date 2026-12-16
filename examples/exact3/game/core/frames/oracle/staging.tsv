@@ -1,0 +1,12 @@
+file	line	was	became
+staging.lsrk	44	actual.status==2	true
+staging.lsrk	56	or	and
+staging.lsrk	61	old.busy	false
+staging.lsrk	85	or	and
+staging.lsrk	117	<=	<
+staging.lsrk	134	commit	true
+staging.lsrk	64	gc_buffer_stage(edit pool:, edit rows:, current:, look:, value: bits)	as_u64(0)
+staging.lsrk	64	gc_buffer_stage(edit pool:, edit rows:, current:, look:, value: bits)	current
+staging.lsrk	102	gc_calls_present(state: game, edit rows: values, edit frame:, edit seen:)	1
+staging.lsrk	123	gc_instance_token(edit cells:, key: next)	as_u64(0)
+staging.lsrk	43	box: current	box: candidate

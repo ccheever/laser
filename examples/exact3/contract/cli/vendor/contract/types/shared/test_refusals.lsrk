@@ -1,0 +1,38 @@
+from "refusals.lsrk" import CtRefusalRow, ct_refusal_create, ct_refusal_find, ct_refusal_edit, ct_refusal_cut, ct_refusal_retain
+
+pub fn test_ct_refusal_projection() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32, 31]=fixed_new()
+	var raw: FixedArray[u32, 10]=fixed_new()
+	for j in 0..<10:
+		raw[j]=10+j
+	let row=ct_refusal_create(raw.as_slice())
+	if ct_refusal_edit(edit w: w.as_mut_slice(), index: 1, row:): return false
+	if not ct_refusal_edit(edit w: w.as_mut_slice(), index: 0, row:): return false
+	raw[9]=50
+	if not ct_refusal_edit(edit w: w.as_mut_slice(), index: 1, row: ct_refusal_create(raw.as_slice())): return false
+	if not ct_refusal_edit(edit w: w.as_mut_slice(), index: 2, row:): return false
+	if ct_refusal_retain(edit w: w.as_mut_slice(), keep: b"\x01\x02\x01"): return false
+	if ct_refusal_retain(edit w: w.as_mut_slice(), keep: b"\x00\x01"): return false
+	if not ct_refusal_retain(edit w: w.as_mut_slice(), keep: b"\x00\x01\x01"): return false
+	if w[0]!=2 or w[10]!=50: return false
+	let x=ct_refusal_find(w: w.as_slice(), index: 1)
+	if x.id_at!=10 or x.id_len!=11 or x.message_at!=12 or x.message_len!=13: return false
+	if x.line!=14 or x.col!=15 or x.end_col!=16 or x.source_id!=17 or x.expression!=18 or x.identifier!=19: return false
+	if ct_refusal_cut(edit w: w.as_mut_slice(), at: 3)!=4294967295: return false
+	if ct_refusal_cut(edit w: w.as_mut_slice(), at: 1)!=1 or w[0]!=1 or w[20]!=19: return false
+	return ct_refusal_cut(edit w: w.as_mut_slice(), at: 1)==0
+
+pub fn test_ct_refusal_capacity() -> bool:
+	facets no_gc, fuel
+	var empty: FixedArray[u32, 1]=fixed_new()
+	if ct_refusal_cut(edit w: empty.as_mut_slice(), at: 0)!=0: return false
+	if not ct_refusal_retain(edit w: empty.as_mut_slice(), keep: b""): return false
+	var w: FixedArray[u32, 11]=fixed_new()
+	var raw: FixedArray[u32, 10]=fixed_new()
+	if not ct_refusal_edit(edit w: w.as_mut_slice(), index: 0, row: ct_refusal_create(raw.as_slice())): return false
+	raw[4]=7
+	if not ct_refusal_edit(edit w: w.as_mut_slice(), index: 0, row: ct_refusal_create(raw.as_slice())): return false
+	if w[0]!=1 or w[5]!=7: return false
+	if ct_refusal_cut(edit w: w.as_mut_slice(), at: 1)!=0: return false
+	return ct_refusal_cut(edit w: w.as_mut_slice(), at: 0)==1 and w[0]==0

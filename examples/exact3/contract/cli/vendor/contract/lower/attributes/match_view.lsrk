@@ -1,0 +1,271 @@
+from "types.lsrk" import ClMatchSubject, ClArmBindingSource
+
+// An inherited frame stream is flattened outermost first. Preserve the
+// last occurrence of each applicable name and publish in reverse order.
+fn cl_attributes_style_bit(name: Slice[u8]) -> u32:
+  if cl_same(a:name,b:b"color-scheme"): return 1
+  if cl_same(a:name,b:b"direction"): return 2
+  if cl_same(a:name,b:b"color"): return 4
+  if cl_same(a:name,b:b"font-size"): return 8
+  if cl_same(a:name,b:b"font-weight"): return 16
+  if cl_same(a:name,b:b"font-family"): return 32
+  if cl_same(a:name,b:b"font-style"): return 64
+  if cl_same(a:name,b:b"line-height"): return 128
+  if cl_same(a:name,b:b"letter-spacing"): return 256
+  if cl_same(a:name,b:b"text-align"): return 512
+  if cl_same(a:name,b:b"accent-color"): return 1024
+  return 0
+
+fn cl_attributes_inline(tag: Slice[u8]) -> bool:
+  return cl_same(a:tag,b:b"text") or cl_same(a:tag,b:b"strong") or cl_same(a:tag,b:b"em") or cl_same(a:tag,b:b"time")
+
+fn cl_attributes_style_mask(tag,parent: Slice[u8]) -> u32:
+  let inline=cl_attributes_inline(tag)
+  let para=cl_attributes_inline(parent) or cl_same(a:parent,b:b"p")
+  if inline and para: return 2046
+  if inline or cl_same(a:tag,b:b"p") or cl_same(a:tag,b:b"button") or cl_same(a:tag,b:b"link"): return 2047
+  if cl_same(a:tag,b:b"input") or cl_same(a:tag,b:b"textarea") or cl_same(a:tag,b:b"select") or cl_same(a:tag,b:b"progress"): return 2047
+  if cl_same(a:tag,b:b"svg"): return 7
+  return 3
+
+@export_abi
+pub fn cl_with_style_defaults(tag,parent,existing,frames: Slice[u8], edit chosen: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_text(tag) or not cl_text(parent) or not cl_tags_valid(existing) or not cl_tags_valid(frames): return CL_NONE
+  var mask=cl_attributes_style_mask(tag:,parent:)
+  var p: u32=0
+  while p<existing.len:
+    let bit=cl_attributes_style_bit(existing.take(cl_tags_start(a:existing,p:)).tail(p+9))
+    mask=mask&(~bit)
+    p=cl_tags_after(a:existing,p:)
+  var positions: Arena[u32]=arena_new(0)
+  p=0
+  while p<frames.len:
+    if not positions.push(p): return CL_NONE
+    p=cl_tags_after(a:frames,p:)
+  var n: u32=0
+  var i=positions.len
+  while i>0:
+    i-=1
+    let pos=positions.at(i)
+    let name=frames.take(cl_tags_start(a:frames,p:pos)).tail(pos+9)
+    let bit=cl_attributes_style_bit(name)
+    if (mask&bit)==0: continue
+    if n>=chosen.len: return CL_NONE
+    chosen[n]=i
+    n+=1
+    mask=mask&(~bit)
+  return n
+
+// Checked scope replies give reference class 0 other, 1 resource,
+// 2 mutation. Inference replies are 0 other, 1 tagged, 2 enum, 3 string.
+// The payload is a handle to the corresponding checked row.
+pub fn cl_classify_subject(outcome,reference,inferred,payload: u32) -> ClMatchSubject:
+  if outcome==1 and reference==1: return ClMatchSubject(tag:0,payload:)
+  if outcome==2 and reference==2: return ClMatchSubject(tag:1,payload:)
+  if outcome==0:
+    if inferred==1: return ClMatchSubject(tag:2,payload:)
+    if inferred==2 or inferred==3: return ClMatchSubject(tag:3,payload:CL_NONE)
+  return ClMatchSubject(tag:CL_NONE,payload:outcome)
+
+// Skip unnamed and excess bindings. CL_NONE-1 signals a field operand
+// overflow. Resource and mutation payloads consume only the first slot.
+pub fn cl_resolve_arm_bindings(kind: ClMatchSubject,variant,name: Slice[u8],ordinal,fields,offset,index: u32) -> ClArmBindingSource:
+  let empty=ClArmBindingSource(tag:CL_NONE,payload:CL_NONE)
+  if cl_same(a:name,b:b"_"): return empty
+  if kind.tag==2:
+    if ordinal>=fields: return empty
+    if offset>65535 or ordinal>65535-offset: return ClArmBindingSource(tag:CL_NONE-1,payload:ordinal)
+    return ClArmBindingSource(tag:4,payload:offset+ordinal)
+  if ordinal!=0 or kind.tag>1: return empty
+  if cl_same(a:variant,b:b"Ok"):
+    if kind.tag==0: return ClArmBindingSource(tag:0,payload:CL_NONE)
+    return ClArmBindingSource(tag:1,payload:index)
+  if cl_same(a:variant,b:b"Failed"): return ClArmBindingSource(tag:2+kind.tag,payload:index)
+  return empty
+
+// A match chain is a sequence of two-way When regions. Each row gives
+// the condition arm (absent for constant true), true arm, final else arm
+// or absent, enclosing else depth and order. The visitor holds the
+// shared derive through the final child.
+@export_abi
+pub fn cl_match_view(arms,order: u32,edit rows: Slice[u32]) -> u32:
+  facets fuel
+  if arms==0: return 0
+  var n=arms-1
+  if arms==1: n=1
+  if n>rows.len/5: return CL_NONE
+  for i in 0..<n:
+    let p=i*5
+    rows[p]=i
+    if arms==1: rows[p]=CL_NONE
+    rows[p+1]=i
+    rows[p+2]=CL_NONE
+    if i+2==arms: rows[p+2]=i+1
+    rows[p+3]=i
+    rows[p+4]=0
+    if i==0: rows[p+4]=order
+  return n
+
+// One byte per preorder occurrence. Bit zero denotes a read, bit one
+// introduces a shadow on this edge. The checked tree supplies subtree ends.
+pub fn cl_lower_let_node(reads: Slice[u8],ends: Slice[u32]) -> u32:
+  facets fuel
+  if reads.len!=ends.len: return CL_NONE
+  var total: u32=0
+  var i: u32=0
+  while i<reads.len:
+    if ends[i]<=i or ends[i]>reads.len: return CL_NONE
+    if (reads[i]&2)!=0:
+      i=ends[i]
+      continue
+    if (reads[i]&1)!=0: total+=1
+    i+=1
+  return total
+// Plan assembly requests. The single-byte tokens leave expression calls
+// and builder string handles in source order. The caller emits operations
+// into the enclosing body, whose labels may already be in use.
+//
+// T/F booleans, ! Not, = Eq, s subject, v variant, l next literal,
+// z field zero, g gate, P/D pending/failed resource, M/R mutation,
+// S mutation slot, - Pop. Six local labels are a..f. ? and : branch
+// on false to a and c, ~ branches on none to e, 1/3/5 jump to b/d/f.
+@export_abi
+pub fn cl_emit_pattern_cond(kind,pattern: u32,variant: Slice[u8],gate: bool,literals: u32,edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if kind>3 or pattern>2 or not cl_text(variant): return CL_NONE
+  if pattern==0: return cl_put(edit dst:,pos:0,part:b"T")
+  if pattern==1:
+    if literals==0: return cl_put(edit dst:,pos:0,part:b"F")
+    if dst.len<5 or literals>(dst.len-5)/5: return CL_NONE
+    var p: u32=0
+    for i in 0..<literals:
+      p=cl_put(edit dst:,pos:p,part:b"sl=!?")
+    return cl_put(edit dst:,pos:p,part:b"F1aTb")
+  if kind==2: return cl_put(edit dst:,pos:0,part:b"szv=")
+  if kind==3: return cl_put(edit dst:,pos:0,part:b"F")
+  if cl_same(a:variant,b:b"Pending"):
+    if kind==0: return cl_put(edit dst:,pos:0,part:b"P")
+    return cl_put(edit dst:,pos:0,part:b"M")
+  if cl_same(a:variant,b:b"Failed"):
+    if kind==0: return cl_put(edit dst:,pos:0,part:b"D")
+    return cl_put(edit dst:,pos:0,part:b"R")
+  let ok=cl_same(a:variant,b:b"Ok")
+  let idle=cl_same(a:variant,b:b"Idle")
+  if kind==0:
+    if ok:
+      if gate: return cl_put(edit dst:,pos:0,part:b"P!?D!:g3cFd1aFb")
+      return cl_put(edit dst:,pos:0,part:b"P!?D!1aFb")
+    if idle and gate: return cl_put(edit dst:,pos:0,part:b"g!")
+  else:
+    if ok: return cl_put(edit dst:,pos:0,part:b"M!?R!:S~-T5e-Ff3cFd1aFb")
+    if idle: return cl_put(edit dst:,pos:0,part:b"M!?R!:S~-T5e-Ff!3cFd1aFb")
+  return cl_put(edit dst:,pos:0,part:b"F")
+
+// U unwrap, Z zero of the checked inner type. The jump of an absent
+// option leaves its original value on the stack, so emit Pop first.
+pub fn cl_emit_guarded_unwrap(start: u32,edit dst: Slice[u8]) -> u32:
+  return cl_put(edit dst:,pos:start,part:b"~U5e-Zf")
+
+@export_abi
+pub fn cl_emit_arm_binding_value(source: u32,edit dst: Slice[u8]) -> u32:
+  if source==0: return cl_put(edit dst:,pos:0,part:b"s")
+  if source==4: return cl_put(edit dst:,pos:0,part:b"si")
+  if source>4 or dst.len==0: return CL_NONE
+  dst[0]=83
+  if source==2: dst[0]=114
+  if source==3: dst[0]=109
+  return cl_emit_guarded_unwrap(start:1,edit dst:)
+
+// Scope and type IDs stay in the checked generation. A resource success
+// asks the caller for inference. A mutation reads the option payload only
+// when present. Scope mismatches precede all expression service requests.
+@export_abi
+pub fn cl_attributes_subject(outcome,reference,inferred: u32,optional: bool,name,display: Slice[u8],edit reply: Slice[u32],edit dst: Slice[u8]) -> u64:
+  if outcome>2 or reference>2 or inferred>3 or not cl_text(name) or not cl_text(display) or reply.len<2: return CL_TAGS_BAD
+  let k=cl_classify_subject(outcome:,reference:,inferred:,payload:0)
+  if k.tag==CL_NONE:
+    if outcome==0:
+      return cl_attributes_diag(p:1,fmt:b"lower-match-subject\x00exhaustive `match` needs a declared `enum`, string `enum<...>`, `string`, or outcome, given `\x01`",a:display,b:b"",c:b"",edit dst:)
+    if outcome==2:
+      return cl_attributes_diag(p:0,fmt:b"lower-match-subject\x00outcome subject `\x01` is not a mutation in scope",a:name,b:b"",c:b"",edit dst:)
+    return cl_attributes_diag(p:0,fmt:b"lower-match-subject\x00outcome subject `\x01` is not a resource in scope",a:name,b:b"",c:b"",edit dst:)
+  reply[0]=k.tag
+  reply[1]=sc_flag(on:k.tag==1 and optional,mask:1)
+  return 0
+
+// One type-shape row per variant. The declaration order supplies the
+// flattened field base. Only the selected variant contributes bindings.
+// Result rows hold name ordinal, source tag, operand and variant ordinal.
+@export_abi
+pub fn cl_attributes_bindings(kind,index: u32,variant,names,shapes: Slice[u8],counts: Slice[u32],edit result: Slice[u32]) -> u32:
+  facets fuel
+  if kind>3 or not cl_text(variant) or not cl_tags_valid(names) or not cl_tags_valid(shapes): return CL_NONE
+  var offset: u32=1
+  var fields: u32=0
+  var chosen=CL_NONE
+  var p: u32=0
+  for i in 0..<counts.len:
+    if p>=shapes.len: return CL_NONE
+    if chosen==CL_NONE:
+      if cl_tags_named(a:shapes,p:,name:variant):
+        chosen=i
+        fields=counts[i]
+      else:
+        if counts[i]>CL_NONE-offset: return CL_NONE
+        offset+=counts[i]
+    p=cl_tags_after(a:shapes,p:)
+  if p!=shapes.len: return CL_NONE
+  let subject=ClMatchSubject(tag:kind,payload:index)
+  var ordinal: u32=0
+  var emitted: u32=0
+  p=0
+  while p<names.len:
+    let name=names.take(cl_tags_start(a:names,p:)).tail(p+9)
+    let source=cl_resolve_arm_bindings(kind:subject,variant:,name:,ordinal:,fields:,offset:,index:)
+    if source.tag==CL_NONE-1:
+      if result.len<2 or ordinal>CL_NONE-offset: return CL_NONE
+      result[0]=ordinal
+      result[1]=offset+ordinal
+      return CL_NONE-1
+    if source.tag!=CL_NONE:
+      if emitted>=result.len/4: return CL_NONE
+      let start=emitted*4
+      result[start]=ordinal
+      result[start+1]=source.tag
+      result[start+2]=source.payload
+      result[start+3]=chosen
+      emitted+=1
+    ordinal+=1
+    p=cl_tags_after(a:names,p:)
+  return emitted
+
+// Events are a projection of scoped operands and child lists. A binder
+// opens a scope, an identifier is a leaf, and an opaque event closes a
+// scope. Pending ends hold stack links until their closing event arrives.
+@export_abi
+pub fn cl_attributes_reads(events,name: Slice[u8],edit reads: Slice[u8],edit ends: Slice[u32]) -> u32:
+  facets fuel
+  if not cl_tags_valid(events) or not cl_text(name): return CL_NONE
+  var p: u32=0
+  var n: u32=0
+  var top=CL_NONE
+  while p<events.len:
+    let kind=events[p]
+    if kind==0:
+      if top==CL_NONE: return CL_NONE
+      let previous=ends[top]
+      ends[top]=n
+      top=previous
+    else:
+      if n>=reads.len or n>=ends.len or kind>2: return CL_NONE
+      reads[n]=0
+      if cl_tags_named(a:events,p:,name:): reads[n]=kind
+      if kind==2:
+        ends[n]=top
+        top=n
+      else: ends[n]=n+1
+      n+=1
+    p=cl_tags_after(a:events,p:)
+  if top!=CL_NONE: return CL_NONE
+  return cl_lower_let_node(reads:reads.take(n),ends:ends.take(n))

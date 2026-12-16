@@ -1,0 +1,59 @@
+// The same key and intentionally lossy hash as maps.rs. Derive
+// the bucket from the input key without reading the stock hash.
+fn la_trace_key_hash(key: u64, context: Slice[u64]) -> u64:
+	return as_u64(as_u32(key)*%2654435761)&context[0]
+
+fn la_trace_key_eq(left,right: u64, context: Slice[u64]) -> bool:
+	return left==right
+
+fn la_trace_wrong_eq(left,right: u64, context: Slice[u64]) -> bool:
+	return true
+
+fn la_entry_trace(data: Slice[u8], mask,set: u32) -> bool:
+	facets fuel
+	var buckets: FixedArray[u64, 32]=fixed_new()
+	var meta: FixedArray[u64, 27]=fixed_new()
+	var rows: Arena[LaMapEntry]=arena_new(0)
+	var ctx: FixedArray[u64, 1]=fixed_new()
+	ctx[0]=as_u64(mask)
+	for i in 0..<data.len/32:
+		let at=i*32
+		let op=data.read_u32_le(at)
+		if (op==9)!=(set==1): continue
+		let key=as_u64(data.read_u32_le(at+4))
+		let input=data.read_u32_le(at+12)
+		let query=la_key_with(key:, context: ctx.as_slice(), hash: la_trace_key_hash)
+		if query.code!=as_u64(data.read_u32_le(at+8)): return false
+		var pair=LaMapEntry(key:, value: as_u64(input))
+		var action: u32=0
+		if op==1: action=1
+		if op==5 or op==6 or op==9: action=2
+		if op==6: pair.value=0
+		if op==4: action=3
+		let status=la_entry_with(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: action, edit pair:, context: ctx.as_slice(), query:, equal: la_trace_key_eq)
+		if (status>>32)>2: return false
+		var present: u32=1
+		var answer: u32=0
+		let found=(status>>32)==1
+		if op==1 or op==2 or op==4 or op==10:
+			if found: answer=as_u32(pair.value)
+			else: present=0
+		if op==3 and found: answer=1
+		if op==5: answer=as_u32(pair.value)
+		if op==6 or (op==10 and found):
+			if op==6: answer=as_u32(pair.value)+%input
+			else: answer=answer^input
+			pair.value=as_u64(answer)
+			let update=la_entry_with(edit buckets: buckets.as_mut_slice(), edit meta: meta.as_mut_slice(), edit rows:, op: 1, edit pair:, context: ctx.as_slice(), query:, equal: la_trace_key_eq)
+			if (update>>32)!=1: return false
+		if op==7: answer=la_map_empty(meta.as_slice())
+		if op==8:
+			var id: u32=0
+			while true:
+				id=la_entry_next(meta: meta.as_slice(), rows:, after: id, edit pair:)
+				if id==0: break
+				answer=answer+%((as_u32(pair.key)*%65599)^as_u32(pair.value))
+		if op==9 and not found: answer=1
+		if present!=data.read_u32_le(at+16) or answer!=data.read_u32_le(at+20): return false
+		if la_map_len(meta.as_slice())!=data.read_u32_le(at+24+4*set): return false
+	return true

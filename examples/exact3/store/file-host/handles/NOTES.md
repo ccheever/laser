@@ -8,35 +8,44 @@ closing. The gather cursor carries unread progress across contiguous
 buffers. A return of u64::MAX means the first buffer is still partial.
 A real Rust slice is at most isize::MAX bytes.
 
-Retirement returns two independent bits. The first requires carrying
-previous unlinks before removal. The second requires a directory sync
-afterwards. Equality at four files and 16 MiB is allowed. An oversized
-first unlink requires only the second barrier. The differential executes
-the original private Rust method with recording sync and unlink effects.
-The seeded fifth-unlink and immediate-sync paths enter K too. For logs
-K retains the larger of allocation and physical length.
+## Retirement
 
-Rust owns the ordered maps, descriptor cells, open and retry loop, sync
-and metadata checks, syscall and observer results, list of outstanding
-paths, lengths sum, error strings and effects. Actual failures stop the
-original caller before any later effect. The test harness exercises the
-integrated replacements against the original volume and web engine.
+The replacement for src/native/retire.rs keeps a K NameJournal and the
+initialized bytes it indexes. A NameJob is live until completion or the
+first failed effect. The K steps select metadata, log length or the
+known run length, request space, plan the barriers and commit the unlink.
+An unsuccessful sync leaves outstanding names intact. A barrier on a
+different directory has no effect. K computes the held total, selects
+the Unix leaf, and updates idle, sweep and sync observations.
+
+The host converts the surrounding volume's Entry into the four input
+kinds, lends the requested capacity, supplies the seed switches and
+executes the requested stat, armed barrier and unlink. It converts leaf
+bytes to a lossy String for the observer. Outside retirement, the
+descriptor map, opening and retry loop, volume and web bindings still
+live in Rust. See [the shared contract](../EXPORTS.md).
 
 ## Checks
 
-Run `./check.sh` in this directory. The shared runner records the Rust
-fragments in oracle/adapter/cases.py, replaces them in a scratch copy,
-and checks the file-host and SQLite suites. Read coverage.csv for the
-scope of each claim. The other groups retain their Rust implementations
-during this check.
+Run `./check.sh` here for this group. The shared runner replaces the
+entire retirement module in scratch. The other groups retain their Rust
+implementations during this check. Run `./check.sh` at the crate root
+for the combined tests and negative controls.
 
-* Lean approved 2 sites and retained 0 checks.
+* The group Lean pass approved 21 sites and retained 16 checks.
 * All three arms replayed 438 fixed and seeded vectors and 174 distinct observations.
 * The check rejected 18 targeted changes and 7 skipped calls.
-* The independent kmutate sweep rejected 57 of 58 changes.
-* File-host passed 1007 tests and SQLite passed 56.
-  Together they skipped 124 by default.
+* File-host passed 1,007 tests and SQLite passed 56, with 124 ignored by default.
+* The joined check compares the reference and candidate against a
+  recording host after each of 525 steps. It tests a million generated
+  Unix leaf lookups and rejects both omitting and replacing the result
+  of each of five runtime bindings. The recorded steps run on wasm32 too.
+* The unchanged descriptor and scalar retirement sources keep their
+  original sweep. See [the additional sweeps](../shared/sweeps.tsv)
+  and [two equivalent changes](../shared/mutation-survivors.tsv).
 
 ## For the lead
 
-No change to the frozen shared declarations.
+The initial shared declarations remain frozen. The native retirement
+path uses the name operations and journal. Other users of Names still
+need to adopt the complete session table.

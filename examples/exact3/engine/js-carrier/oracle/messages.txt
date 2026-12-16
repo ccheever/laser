@@ -1,0 +1,28 @@
+1 0 0 app.ts requires a runaway backstop. Set a positive timeout.
+2 0 0 app.ts requires a bundle deadline. Set a positive bundle timeout.
+3 0 0 app.ts release requires freeze_intrinsics and disable_eval. Enable both options.
+4 0 0 The app.ts module thread closed. Reopen the session.
+5 0 0 app.ts has no verified exports. Export the app's sources.
+6 0 0 app.ts bundle deadline expired
+7 0 0 app.ts
+8 0 0 app.bundle.mjs
+9 0 0 exact-app-module
+10 0 0 [js:bundle-timeout] π: app.ts bundle build exceeded 0 ms. Check the compiler or increase the bundle timeout.
+10 0 999999 [js:bundle-timeout] π: app.ts bundle build exceeded 0 ms. Check the compiler or increase the bundle timeout.
+10 0 1000000 [js:bundle-timeout] π: app.ts bundle build exceeded 1 ms. Check the compiler or increase the bundle timeout.
+10 0 123456789 [js:bundle-timeout] π: app.ts bundle build exceeded 123 ms. Check the compiler or increase the bundle timeout.
+10 1 0 [js:bundle-timeout] π: app.ts bundle build exceeded 1000 ms. Check the compiler or increase the bundle timeout.
+10 1 1000000 [js:bundle-timeout] π: app.ts bundle build exceeded 1001 ms. Check the compiler or increase the bundle timeout.
+10 4 90000000 [js:bundle-timeout] π: app.ts bundle build exceeded 4090 ms. Check the compiler or increase the bundle timeout.
+10 30 987654321 [js:bundle-timeout] π: app.ts bundle build exceeded 30987 ms. Check the compiler or increase the bundle timeout.
+10 18446744073709551615 999999999 [js:bundle-timeout] π: app.ts bundle build exceeded 18446744073709551615999 ms. Check the compiler or increase the bundle timeout.
+11 0 0 the app.ts module thread panicked while answering π. Reopen the session.
+12 0 0 start app.ts's module thread: bad
+13 0 0 app.ts: bad
+14 0 0 [wire:v2] encode π: 123
+15 0 0 [wire:v2] decode π: malformed request frame
+16 0 0 [wire:v2] encode reply π: 123
+17 0 0 [wire:v2] decode reply π: 123
+18 0 0 [wire:v2] decode reply π: unexpected frame kind
+19 0 0 app.ts π: bad
+20 0 0 π: bad

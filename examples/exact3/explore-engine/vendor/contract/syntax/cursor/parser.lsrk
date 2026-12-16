@@ -8,23 +8,37 @@ const CS_P_NEWLINE: u32=11
 fn cs_p_init(count: u32) -> CsParser:
   return CsParser(source: 0, lines: 0, tokens: count, pos: 0, names: 0, margin_ranges: 0, expression_ranges: 0, depth: 0, type_depth: 0, stmt_depth: 0, view_depth: 0, last: 0, free: 0, retired: 0, edits: 0, canonical_option_edits: CS_NONE, methods: 0, in_block: false, recover: false, recovered: 0, hidden: 0, first_refused: false, opt_seq: 0, cst: CS_NONE, stop_before_strict_eq: false)
 
+// Distinguish the token selected at a saturated cursor from the
+// position left after next. A caller already beyond EOF stays there.
+@export_abi
+pub fn cs_p_position(start, count: u32) -> CsResult:
+  if count==0: return CsResult(status: CS_NONE, value: start)
+  let last=count-1
+  if start>=last: return CsResult(status: last, value: start)
+  return CsResult(status: start, value: start+1)
+
+@export_abi
+pub fn cs_p_lookahead(start, count: u32) -> u32:
+  if count==0: return CS_NONE
+  if start>=count-1: return count-1
+  return start+1
+
 fn cs_p_peek(p: CsParser, tokens: Slice[u32]) -> CsToken:
-  var pos=p.pos
-  if pos>=p.tokens: pos=p.tokens-1
-  return cs_token_at(tokens:, idx: pos)
+  let current=cs_p_position(start: p.pos, count: p.tokens)
+  return cs_token_at(tokens:, idx: current.status)
 
 fn cs_p_peek_kind(p: CsParser, tokens: Slice[u32]) -> u32:
   let t=cs_p_peek(p:, tokens:)
   return t.kind
 
 fn cs_p_peek2(p: CsParser, tokens: Slice[u32]) -> u32:
-  var pos=p.tokens-1
-  if p.pos<pos: pos=p.pos+1
+  let pos=cs_p_lookahead(start: p.pos, count: p.tokens)
   return tokens[pos*11]
 
 fn cs_p_next(edit p: CsParser, tokens: Slice[u32]) -> CsToken:
-  let t=cs_p_peek(p:, tokens:)
-  if p.pos<p.tokens-1: p.pos=p.pos+1
+  let current=cs_p_position(start: p.pos, count: p.tokens)
+  let t=cs_token_at(tokens:, idx: current.status)
+  p.pos=current.value
   return t
 
 fn cs_p_at_ident(p: CsParser, tokens: Slice[u32], text, word: Slice[u8]) -> bool:
@@ -291,3 +305,100 @@ fn cs_p_call_resume(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], arg: 
   if end.status!=0: return end
   p.last=frame[1]
   return CsResult(status: CS_P_ARGS_DONE, value: end.value)
+
+// Trusted lexer rows. Return the next position after a match, or the
+// diagnostic length on refusal. A failed loan never advances the caller.
+@export_abi
+pub fn cs_p_consume(mode, start: u32, tokens: Slice[u32], text, word: Slice[u8], edit dst: Slice[u8]) -> CsResult:
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or mode>4: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  var token=invalid
+  if mode==0: token=cs_p_expect_punct(edit p:, tokens:, text:, word:)
+  else if mode==1: token=cs_p_expect_word(edit p:, tokens:, text:, word:)
+  else if mode==2: token=cs_p_case_word(edit p:, tokens:, text:, word:)
+  else if mode==3: token=cs_p_ident(edit p:, tokens:, text:)
+  else: token=cs_p_field_name(edit p:, tokens:)
+  if token.status==CS_OK: return CsResult(status: CS_OK, value: p.pos)
+  var size: u32=0
+  if mode<3:
+    size=cs_p_expected_message(tokens:, text:, word:, id: start, option_case: mode==2, edit dst:)
+  else:
+    size=cs_p_name_message(tokens:, text:, id: start, edit dst:)
+  if size==CS_NONE: return invalid
+  return CsResult(status: token.status, value: size)
+
+// Test an identifier (0) or punctuation (1), or consume punctuation
+// on a match (2). The caller lends the same token prefix on retries.
+@export_abi
+pub fn cs_p_word(mode, start: u32, tokens: Slice[u32], text, word: Slice[u8]) -> CsResult:
+  let count=tokens.len/11
+  let invalid=CsResult(status: CS_NONE, value: start)
+  if tokens.len%11!=0 or count==0 or mode>2: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  var hit=false
+  if mode==0: hit=cs_p_at_ident(p:, tokens:, text:, word:)
+  else if mode==1: hit=cs_p_at_punct(p:, tokens:, text:, word:)
+  else: hit=cs_p_eat_punct(edit p:, tokens:, text:, word:)
+  if hit: return CsResult(status: 1, value: p.pos)
+  return CsResult(status: 0, value: p.pos)
+
+// A missing child requests the next argument. A returned child first
+// records its handle, then consumes a separator or the closing token.
+// Only the published count makes a provisional item visible on retry.
+@export_abi
+pub fn cs_p_call_step(start, last, child: u32, tokens: Slice[u32], text: Slice[u8], edit state, edit items: Slice[u32], edit dst: Slice[u8]) -> CsResult:
+  facets no_gc, fuel
+  let invalid=CsResult(status: CS_NONE, value: 0)
+  let count=tokens.len/11
+  if tokens.len%11!=0 or start>=count or state.len<5: return invalid
+  if tokens[(count-1)*11]!=CS_T_EOF: return invalid
+  var p=cs_p_init(count)
+  p.pos=start
+  p.last=last
+  var frame: FixedArray[u32, 2]=fixed_new()
+  frame[0]=state[0]
+  frame[1]=state[1]
+  var r=invalid
+  var size: u32=0
+  var key=CS_NONE
+  if child==CS_NONE:
+    r=cs_p_call_next(edit p:, tokens:, text:, deepest: frame[1], edit dst:)
+    if r.status==CS_TEXT_FULL: return invalid
+    if r.status==CS_OK:
+      size=r.value
+      if size!=0: key=start
+    else if r.status==CS_P_ARG_COLON:
+      let name=cs_token_at(tokens:, idx: start)
+      size=cs_p_arg_colon_message(t: name, text:, edit dst:)
+  else:
+    r=cs_p_call_resume(edit p:, tokens:, text:, arg: child, edit frame: frame.as_mut_slice(), edit items:)
+    if r.status==CS_TOKEN_FULL: return invalid
+    if r.status==CS_P_EXPECTED:
+      size=cs_p_expected_message(tokens:, text:, word: b")", id: r.value, option_case: false, edit dst:)
+  if size==CS_NONE: return invalid
+  state[0]=frame[0]
+  state[1]=frame[1]
+  state[2]=p.pos
+  state[3]=p.last
+  state[4]=key
+  return CsResult(status: r.status, value: size)
+
+// Standalone token projections share the exact spelling used inside
+// syntax diagnostics. A short destination does not publish a prefix.
+@export_abi
+pub fn cs_p_spelling(row: Slice[u32], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if row.len!=11 or row[0]>CS_T_EOF: return CS_NONE
+  if row[6]>row[7] or row[7]>text.len: return CS_NONE
+  let t=cs_token_at(tokens: row, idx: 0)
+  return cs_p_describe(t:, text:, edit dst:, pos: 0)
+
+@export_abi
+pub fn cs_p_repeated(line, col: u32, what, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  let first=CsSpan(line:, col:, end_col: col, source_id: 0, expression: 0)
+  return cs_p_duplicate(what:, name:, first:, edit dst:)

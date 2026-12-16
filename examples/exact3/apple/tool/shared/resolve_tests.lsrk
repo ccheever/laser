@@ -1,0 +1,25 @@
+from "cargo_metadata.lsrk" import AtCargoRange
+from "cargo_resolve.lsrk" import AtCargoResolve, at_cargo_resolve_new, at_cargo_resolve_add, at_cargo_resolve_publish, at_cargo_resolve_find, at_cargo_resolve_node
+
+@export_abi
+pub fn test_at_cargo_resolve_ranges() -> bool:
+	facets fuel
+	var rows: Arena[AtCargoResolve]=arena_new(0)
+	var owner=at_cargo_resolve_new(first: 3)
+	if owner.nodes.first!=3 or owner.nodes.count!=0: return false
+	if not at_cargo_resolve_publish(edit rows:, resolve: owner, nodes: 3): return false
+	if at_cargo_resolve_add(edit resolve: owner, node: 2) or at_cargo_resolve_add(edit resolve: owner, node: 4): return false
+	if not at_cargo_resolve_add(edit resolve: owner, node: 3): return false
+	if at_cargo_resolve_add(edit resolve: owner, node: 3): return false
+	if not at_cargo_resolve_add(edit resolve: owner, node: 4): return false
+	if owner.nodes.count!=2 or owner.nodes.first!=3: return false
+	if at_cargo_resolve_publish(edit rows:, resolve: owner, nodes: 4): return false
+	if not at_cargo_resolve_publish(edit rows:, resolve: owner, nodes: 5): return false
+	if at_cargo_resolve_node(resolve: owner, nodes: 5, index: 1)!=4: return false
+	if at_cargo_resolve_node(resolve: owner, nodes: 5, index: 2)!=4294967295: return false
+	if at_cargo_resolve_find(rows:, node: 2)!=4294967295 or at_cargo_resolve_find(rows:, node: 5)!=4294967295: return false
+	if at_cargo_resolve_find(rows:, node: 3)!=1 or at_cargo_resolve_find(rows:, node: 4)!=1: return false
+	var high=at_cargo_resolve_new(first: 4294967294)
+	if not at_cargo_resolve_add(edit resolve: high, node: 4294967294): return false
+	if not at_cargo_resolve_publish(edit rows:, resolve: high, nodes: 4294967295): return false
+	return at_cargo_resolve_find(rows:, node: 4294967294)==2

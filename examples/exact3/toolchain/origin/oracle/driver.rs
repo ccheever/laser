@@ -93,3 +93,15 @@ pub(crate) fn marker(kind: u32, version: u64) -> String {
     assert_ne!(len, 0);
     std::str::from_utf8(&text[..len as usize]).unwrap().into()
 }
+
+pub(crate) fn root_digest(
+    roots: &[[u8; 32]],
+    exists: bool,
+    previous: bool,
+    version: u64,
+) -> Option<[u8; 32]> {
+    let mut digest = [0; 32];
+    xtc::xtc_origin_digest(exists, previous, roots.as_flattened(), version, &mut digest)
+        .unwrap()
+        .then_some(digest)
+}

@@ -1,0 +1,3 @@
+// The data/crypto replay adds std/utf8.lsr to the lowered file.
+pub fn valid(label: Slice[u8]) -> bool:
+	return validate_utf8_range(bytes: label, start: 0, end: label.len)

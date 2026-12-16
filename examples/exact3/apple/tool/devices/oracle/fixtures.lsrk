@@ -2,9 +2,37 @@
 // Their input is canonical serde_json::Value bytes, including the source
 // row for each recorded error. This file stays outside the library.
 fn at_devices_equal_value(raw: Slice[u8], t: Arena[AtDevicesToken], a, b: u32) -> bool:
-	let x=t.at(a)
-	let y=t.at(b)
-	return at_devices_same(a: raw.take(x.raw_end).tail(x.raw_start), b: raw.take(y.raw_end).tail(y.raw_start))
+	facets fuel
+	// serde_json serializes each map in key order. Walk preorder tokens,
+	// checking subtree widths as well as scalars, including signed float zero.
+	if a==0: return b==0 or t.at(b).tag==7
+	if b==0: return t.at(a).tag==7
+	let width=t.at(a).end-a
+	if width!=t.at(b).end-b: return false
+	for i in 0..<width:
+		let x=t.at(a+i)
+		let y=t.at(b+i)
+		if x.tag!=y.tag or x.end-a!=y.end-b: return false
+		if x.tag==11:
+			if f64_from_bits(x.bits)!=f64_from_bits(y.bits): return false
+		else:
+			if x.tag==5 or x.tag==6:
+				if not at_devices_same(a: raw.take(x.raw_end).tail(x.raw_start), b: raw.take(y.raw_end).tail(y.raw_start)): return false
+			else:
+				if x.bits!=y.bits and (x.tag==9 or x.tag==10): return false
+	return true
+
+fn at_devices_receipt(b: Slice[u8], t: Arena[AtDevicesToken], row: u32) -> bool:
+	facets fuel
+	if t.at(row).tag!=3: return false
+	var i=row+1
+	var count: u32=0
+	while i<t.at(row).end:
+		let key=t.at(i)
+		if not at_devices_eq(b:, token: key, key: b"node") and not at_devices_eq(b:, token: key, key: b"generation") and not at_devices_eq(b:, token: key, key: b"revision"): return false
+		count+=1
+		i=t.at(i+1).end
+	return count==3
 
 fn at_devices_field_equal(s,b: Slice[u8], t: Arena[AtDevicesToken], x,y: u32, key: Slice[u8]) -> bool:
 	facets fuel
@@ -37,6 +65,7 @@ fn at_devices_press(s,b: Slice[u8], t: Arena[AtDevicesToken], edit d: Slice[u8])
 			if j>=end:
 				mismatch=true
 			else:
+				if not at_devices_receipt(b:, t:, row: j): mismatch=true
 				if not at_devices_field_equal(s:, b:, t:, x: j, y: shown, key: b"generation"): mismatch=true
 				if not at_devices_field_equal(s:, b:, t:, x: j, y: shown, key: b"revision"): mismatch=true
 				if not at_devices_field_equal(s:, b:, t:, x: j, y: press, key: b"node"): mismatch=true
@@ -59,6 +88,35 @@ fn at_devices_seen(b: Slice[u8], t: Arena[AtDevicesToken], list, end: u32, name:
 		i=t.at(i).end
 	return false
 
+// Split on every lowercase 0x before trimming the following hex run.
+// In particular, the zero in an adjacent 0x belongs to the next part.
+fn at_devices_address(s: Slice[u8], i: u32) -> bool:
+	return i<s.len and s.len-i>=2 and s[i]==48 and s[i+1]==120
+
+fn at_devices_after_hex(s: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var i=start
+	while i<s.len and not at_devices_address(s:, i:):
+		let c=s[i]
+		if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): break
+		i+=1
+	return i
+
+fn at_devices_diagnostic_match(a,b: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	while i<a.len and j<b.len:
+		if at_devices_address(s: a, i:):
+			if not at_devices_address(s: b, i: j): return false
+			i=at_devices_after_hex(s: a, start: i+2)
+			j=at_devices_after_hex(s: b, start: j+2)
+		else:
+			if a[i]!=b[j] or at_devices_address(s: b, i: j): return false
+			i+=1
+			j+=1
+	return i==a.len and j==b.len
+
 fn at_devices_qualify(s,b: Slice[u8], t: Arena[AtDevicesToken], edit d: Slice[u8]) -> u32:
 	facets fuel
 	let cases=at_devices_member(b:, t:, parent: 1, key: b"cases")
@@ -68,23 +126,56 @@ fn at_devices_qualify(s,b: Slice[u8], t: Arena[AtDevicesToken], edit d: Slice[u8
 	for k in 0..<t.len:
 		if not used.push(0): return at_devices_bad
 	var p: u32=0
-	var i=rows+1
+	var wanted: Arena[u32]=arena_new(0)
+	var duplicate=false
+	var i=cases+1
+	while i<t.at(cases).end:
+		let id=at_devices_member(b:, t:, parent: i, key: b"name")
+		let key=t.at(id)
+		if key.tag!=6: return 0xfffffffe
+		var pos: u32=0
+		while pos<wanted.len and at_devices_cmp(b:, x: t.at(wanted.at(pos)), y: key)<0: pos+=1
+		if pos<wanted.len and at_devices_cmp(b:, x: t.at(wanted.at(pos)), y: key)==0:
+			duplicate=true
+		else:
+			var j=wanted.len
+			if not wanted.push(id): return at_devices_bad
+			while j>pos:
+				wanted[j]=wanted.at(j-1)
+				j-=1
+			wanted[pos]=id
+		i=t.at(i).end
+	if duplicate: p=at_devices_note(edit d:, p:, a: b"submitted names are duplicated", b: b"", c: b"")
+	i=rows+1
 	while i<t.at(rows).end:
 		let n=t.at(at_devices_member(b:, t:, parent: i, key: b"name"))
+		if n.tag!=6:
+			p=at_devices_note(edit d:, p:, a: b"result has no name", b: b"", c: b"")
+			i=t.at(i).end
+			continue
 		let name=b.take(n.hi).tail(n.lo)
 		if not at_devices_seen(b:, t:, list: cases, end: t.at(cases).end, name:): p=at_devices_note(edit d:, p:, a: b"unexpected case ", b: name, c: b"")
 		if at_devices_seen(b:, t:, list: rows, end: i, name:): p=at_devices_note(edit d:, p:, a: b"duplicate case ", b: name, c: b"")
 		let errors=at_devices_member(b:, t:, parent: i, key: b"failures")
+		if t.at(errors).tag!=1:
+			p=at_devices_note(edit d:, p:, a: name, b: b": missing observations", c: b"")
+			i=t.at(i).end
+			continue
 		var j=errors+1
 		while j<t.at(errors).end:
 			var k=awaited+1
 			var found=false
 			while k<t.at(awaited).end:
 				if used.at(k)!=i and at_devices_has(b:, t:, parent: k, key: b"case", value: name):
-					if at_devices_field_equal(s:, b:, t:, x: k, y: j, key: b"step") and at_devices_field_equal(s:, b:, t:, x: k, y: j, key: b"observation") and at_devices_field_equal(s:, b:, t:, x: k, y: j, key: b"diagnostic"):
-						found=true
-						used[k]=i
-						break
+					if at_devices_field_equal(s:, b:, t:, x: k, y: j, key: b"step") and at_devices_field_equal(s:, b:, t:, x: k, y: j, key: b"observation"):
+						let actual=t.at(at_devices_member(b:, t:, parent: j, key: b"diagnostic"))
+						if actual.tag==6:
+							let expect=t.at(at_devices_member(b:, t:, parent: k, key: b"diagnostic"))
+							if expect.tag!=6: return 0xfffffffe
+							if at_devices_diagnostic_match(a: b.take(actual.hi).tail(actual.lo), b: b.take(expect.hi).tail(expect.lo)):
+								found=true
+								used[k]=i
+								break
 				k=t.at(k).end
 			let e=t.at(j)
 			if not found: p=at_devices_note(edit d:, p:, a: name, b: b": unexpected ", c: s.take(e.raw_end).tail(e.raw_start))
@@ -96,12 +187,10 @@ fn at_devices_qualify(s,b: Slice[u8], t: Arena[AtDevicesToken], edit d: Slice[u8
 				p=at_devices_note(edit d:, p:, a: name, b: b": awaited observation no longer fails: ", c: s.take(e.raw_end).tail(e.raw_start))
 			k=e.end
 		i=t.at(i).end
-	i=cases+1
-	while i<t.at(cases).end:
-		let n=t.at(at_devices_member(b:, t:, parent: i, key: b"name"))
+	for index in 0..<wanted.len:
+		let n=t.at(wanted.at(index))
 		let name=b.take(n.hi).tail(n.lo)
 		if not at_devices_seen(b:, t:, list: rows, end: t.at(rows).end, name:): p=at_devices_note(edit d:, p:, a: b"missing case ", b: name, c: b"")
-		i=t.at(i).end
 	return p
 
 fn at_devices_fixture(s: Slice[u8], press: bool, edit d: Slice[u8]) -> u32:

@@ -30,7 +30,7 @@ pub fn show_files(f: &[FixtureFile]) -> String {
 }
 impl Entry {
     pub fn diagnostic(&self) -> Option<crate::Diagnostic> {
-        serde_json::from_slice(&run(5, self.record.as_bytes(), &[])?).ok()
+        Some(crate::typed::receive(&run(5, self.record.as_bytes(), &[])?))
     }
     pub fn explain(&self) -> String {
         let metadata = crate::encode(&(

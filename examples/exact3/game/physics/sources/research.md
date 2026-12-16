@@ -312,3 +312,89 @@ kernel and hook counts from the actual fixtures and parse the timing
 columns without Python 3.10's strict zip. I reran the harvest and native
 probe with both changes. They reproduced all 1,162 rows, both kernel and
 both hook observations, and all one million ordered-index outcomes.
+
+## Typed storage on compiler 3214567e
+
+Before editing the implementation I repeated the full check. Its first
+attempt found an upstream addition to GDReader. Refreshing that vendored
+file in scratch preserved the byte hash of the joined K program. The
+baseline ran 158 cases on each engine, detected 72 named faults and
+matched the 1,051 consumer outcomes and the three failed assertions.
+Lean approved 376 of 808 sites, two more than on 91ed8193. The dependent
+gate still exited 1.
+
+The compiler now accepts imported numeric records in editable slices.
+The port declares eight such records in rows.lsrk. The generated Rust
+types supply backing memory. K chooses keys, ordering, logical lengths,
+moves and lookup results. K cannot retain the loan after returning.
+The adapter grows and truncates the backing buffers and applies host
+operations requested by K.
+
+| Partial source | Work transferred in this pass | Boundary still in Rust |
+| --- | --- | --- |
+| candidates.rs | K searches and extends sorted path rows, unions bounds, sets retry and finds the swept range. | The live spatial query and solver visitors borrow proxies and the awake set. |
+| contact_world.rs | K canonicalizes invalidation pairs, preserves the full optional slot range, sorts, removes duplicates and tests membership. | World and Derived provide the live query and mutable wake pass. |
+| selection.rs | K chooses the next edge, accumulates ghost vertices, closes cycles and switches direction at gaps or six links. | The driver fetches geometry on demand. The public held and closed visitors capture live state. |
+| revise.rs | K compares both six-patch snapshots and selects the stale assigned slots, including matching patches without a slot. | The caller supplies a World validator and the provider reports changes through a closure. |
+| slots.rs | One sorted K directory replaces two Rust vectors and their insertion code. K resolves distinct far names for a contact. | Three durable PagedMaps carry registered Data types. Rust applies the page edits. |
+| prescribed.rs | K emits both directions and constructs each polygon key, endpoint order, subshape pair and surface index. | The geometry visitor can change scratch or return a refusal during the query. |
+| saved.rs | K advances the record cursor, remembers the last owner and requests each validation in order. | The Data schema stores type-specific shape and skip operations. Rust still encodes and decodes the bytes. |
+
+The final link of a six-step fan still requests the next part. Dropping
+that fetch would change credit and hide a provenance refusal. A stored
+slot of 0xffffffff also needs a representation distinct from a missing
+slot. Invalidation rows use a 64-bit code, reserving zero for all slots.
+The reference probe compares ordered invalidations with a Rust BTreeSet
+and reverse names with a BTreeMap. These structures are test oracles.
+They are absent from the implementation.
+
+Named operation inputs work for private, statically chosen targets.
+The public solver interfaces accept closures from outside the crate
+and two schema types store operations. A numeric handle alone would
+leave those operations in Rust. Each of the seven cases has a small
+compiler input in repro/. The affected line ranges in the lane's
+BLOCKERS.md measure code touching those interfaces, including calls and
+argument construction. They do not measure lines fully replaced by K.
+
+The nine release pairs in oracle/baseline-current.txt agree on the digest
+for 128,400 calls. Median time was 8.713 ms for Rust and 58.375 ms for K.
+Combined peak RSS was 2,555,904 bytes. The variation across pairs was
+large on the shared machine. The measurement covers motion windows only.
+
+The final no-Rust build ran all 168 tests under native optimization,
+ASan/UBSan, Pilot and Node. The joined library has 493 Lean approvals
+and 504 residual checks. The update adds 189 sites. The complete test
+program carries 1,162 motion vectors and four separate arm64 zero ties.
+The linked driver also compared 6,144 path decisions and bounds against
+the unmodified Rust operations. Each input coordinate received both
+zero signs, both infinities, a NaN and subnormals. The fan transfer test
+compares the raw bits of all three coordinates.
+
+The new mutation sweep initially rejected 34 of 40 faults. Four survived
+and two stalled. The final replay rejected 38, without a timeout.
+A separate native contract test detects the weakened slice guard. The
+remaining change exchanges equal unsigned keys and is equivalent.
+The eight records in rows.lsrk have no mutation sites. The previous
+440 trials remain attributed to 91ed8193 in oracle/km/refresh.
+See oracle/km/rows for both new samples and the contract driver output.
+
+### Final integration
+
+After the merge of aa4e82d684, all 12 vendor files and the snapshot
+007 license still matched upstream. The new Data field readers expose
+declared layouts. They do not supply the registered generic shape and
+skip operations used by Kept and the persistent slot pages.
+
+The full run rejected 86 named changes. The 39 consumer and targeted
+skips and 14 direct ABI skips cover 46 distinct names. Seven of the
+new exports failed a linked terrain case when skipped. For the other
+six, the direct driver caught the skip but the regular terrain cases
+did not. Those six are sweep_span, invalidate, invalid_order,
+invalid_hit, walk_fan and change_slots, all with the ps_ prefix. Four
+window operations separately detected bypasses.
+
+Both source tests and both wide terrain cases passed. The regular
+terrain tests passed 62/62. Stock and adapted runs each returned Cargo
+101 with 764 passes, 284 ignored and three failures. Per-test outcomes
+and assertion operands matched, including both byte offsets from the
+table above. The full check returned 1. No file gained a rung.

@@ -1,8 +1,8 @@
 {
   "adapter": {
-    "passed": 76,
+    "passed": 183,
     "failed": 0,
-    "ignored": 1,
+    "ignored": 12,
     "bypass_refused": [
       "ah_clipboard_observe",
       "ah_clipboard_active_ticket",
@@ -15,6 +15,8 @@
       "ah_http_launch_requests",
       "ah_http_launch_urls",
       "ah_http_start",
+      "ah_http_unpack",
+      "ah_http_take_aborts",
       "ah_http_dispatch",
       "ah_http_retire",
       "ah_deadlines_install_live_clock",
@@ -26,6 +28,15 @@
       "ah_http_preload_stands_in",
       "ah_http_failure_kind_from_wire",
       "ah_deadlines_set_clock_paused",
+      "ah_alarm_post",
+      "ah_clock_sample",
+      "ah_clock_verdict",
+      "ah_exchange_size",
+      "ah_exchange_pending",
+      "ah_packet_start",
+      "ah_packet_read",
+      "ah_packet_retire",
+      "ah_local_named",
       "ah_local_activate",
       "ah_local_route",
       "ah_local_issue",
@@ -33,11 +44,120 @@
       "ah_local_calls_take_local_calls",
       "ah_local_calls_publish_local_sample",
       "ah_local_calls_complete_local_call",
-      "ah_local_next"
+      "ah_local_next",
+      "ah_local_result",
+      "ah_local_failure",
+      "ah_call_reserve",
+      "ah_call_output",
+      "ah_sample_next",
+      "ah_slot_find",
+      "ah_slot_change",
+      "ah_local_resume",
+      "plan_values_decode_abi",
+      "ah_script_prune",
+      "ah_local_batch",
+      "ah_local_advance",
+      "ah_flight_step",
+      "ah_session_admit",
+      "ah_session_route",
+      "ah_session_target",
+      "ah_message_write",
+      "ah_message_view"
+    ],
+    "effect_entries": [
+      "ah_alarm_post",
+      "ah_call_output",
+      "ah_call_reserve",
+      "ah_clipboard_active_ticket",
+      "ah_clipboard_finish",
+      "ah_clipboard_next",
+      "ah_clipboard_observe",
+      "ah_clipboard_push",
+      "ah_clock_sample",
+      "ah_clock_verdict",
+      "ah_deadline_step",
+      "ah_deadlines_install_live_clock",
+      "ah_deadlines_next_deadline",
+      "ah_deadlines_now",
+      "ah_deadlines_set_clock_paused",
+      "ah_deadlines_set_test_clock_ms",
+      "ah_deadlines_wake_deadline",
+      "ah_exchange_pending",
+      "ah_exchange_size",
+      "ah_http_decode_http_headers",
+      "ah_http_dispatch",
+      "ah_http_encode_http_headers",
+      "ah_http_encode_http_requests",
+      "ah_http_failure_kind_from_wire",
+      "ah_http_launch_requests",
+      "ah_http_launch_urls",
+      "ah_http_preload_stands_in",
+      "ah_http_retire",
+      "ah_http_start",
+      "ah_http_take_aborts",
+      "ah_http_unpack",
+      "ah_local_activate",
+      "ah_local_advance",
+      "ah_local_batch",
+      "ah_local_calls_complete_local_call",
+      "ah_local_calls_publish_local_sample",
+      "ah_local_calls_take_local_calls",
+      "ah_local_drain",
+      "ah_local_failure",
+      "ah_local_issue",
+      "ah_local_named",
+      "ah_local_next",
+      "ah_local_result",
+      "ah_local_resume",
+      "ah_local_route",
+      "ah_packet_read",
+      "ah_packet_retire",
+      "ah_packet_start",
+      "ah_sample_next",
+      "ah_script_prune",
+      "ah_slot_change",
+      "ah_slot_find"
+    ],
+    "capability_door": [
+      "capability_door::a_mismatched_ticket_cannot_settle_the_active_publication",
+      "capability_door::a_refused_press_cannot_publish_a_scene_or_start_a_request",
+      "capability_door::back_retires_the_old_request_even_when_the_same_detail_reopens"
+    ],
+    "extra_probes": [
+      "local_calls::ah_carrier_loans",
+      "local_calls::ah_local_script_serial",
+      "local_calls::ah_sample_bytes",
+      "ah_pause_at_due_time_retires_arm",
+      "ah_simultaneous_requests"
+    ],
+    "upstream_passed": 178,
+    "ignored_cases": [
+      "android_outside_process_assistive_tree_and_seeded_regressions",
+      "android_control_writer_development_and_release_parity",
+      "android_dropped_back_or_dismissal_focus_and_seeded_regression",
+      "android_real_ime_composition_and_seeded_regressions",
+      "android_inactive_route_never_paints_through_and_refuses_seeded_visibility",
+      "android_pointer_occlusion_blocks_covered_targets_and_refuses_seeds",
+      "android_quiet_scroll_wake_and_seeded_regression",
+      "android_rtl_bidi_composition_and_selection_witnesses",
+      "android_spurious_history_entries_and_seeded_regression",
+      "android_hybrid_kotlin_compiles_full_and_stub_and_passes_jvm_regressions",
+      "native_view_tests::jvm_native_view_host_suite_runs",
+      "jvm::android_predictive_back_jvm_compile_and_regressions"
+    ],
+    "groups": [
+      "effects",
+      "flight",
+      "session"
     ]
   },
   "mechanical": {
     "results": {
+      "effects/carrier.lsrk": {
+        "tried": 32,
+        "refused": 32,
+        "equivalent": 0
+      },
       "effects/clipboard.lsrk": {
         "tried": 32,
         "refused": 32,
@@ -45,8 +165,8 @@
       },
       "effects/deadlines.lsrk": {
         "tried": 32,
-        "refused": 31,
-        "equivalent": 1
+        "refused": 32,
+        "equivalent": 0
       },
       "effects/http.lsrk": {
         "tried": 32,
@@ -58,16 +178,49 @@
         "refused": 32,
         "equivalent": 0
       },
+      "effects/pending.lsrk": {
+        "tried": 32,
+        "refused": 32,
+        "equivalent": 0
+      },
       "effects/transport.lsrk": {
+        "tried": 32,
+        "refused": 30,
+        "equivalent": 2
+      },
+      "effects/turn.lsrk": {
         "tried": 32,
         "refused": 32,
         "equivalent": 0
       }
     },
     "reproduce": "./check.sh audit",
-    "fresh": false
+    "fresh": false,
+    "source_keys": {
+      "carrier.lsrk": "81aaad5e577762d32a06dc8bd49463661e12617ea158779be216c6971ebd6fd5",
+      "clipboard.lsrk": "517fbb6839391037b77f1f0f5cf5538a8856374e43db5e7e1869dcd4cbf2eed3",
+      "deadlines.lsrk": "6e8ed6ab5056e9ada29e437462ce5614ed037ee7c66c41465c017aeea40652b8",
+      "http.lsrk": "950744ccc8f632441a1912e67194e5d314f84f00be7bf07786b6770abda50ed1",
+      "local_calls.lsrk": "774614b466637a1cf4702792de1af44ac0528ce0493b1470f57910c5948ae0cc",
+      "pending.lsrk": "bfe588cb71a44d296c540a659d73cc3fe6eeecb23ac05f5c67f9e26d36c4a033",
+      "transport.lsrk": "edbb7a65a0052c0ee1bcdb01a0db1a8d2e0a4d7d202b5ca9901ab5290e54148d",
+      "turn.lsrk": "0427b8be0e7d3c7617400e54c0f51728884654f76dc792465f0e3c0e4f91f342"
+    },
+    "refresh": "./check.sh sweep"
   },
   "faults": [
+    [
+      "let fraction=i64_to_f64(as_i64(sample.nanos))/1000000000.0",
+      "let fraction=0.0"
+    ],
+    [
+      "if present: ah_arm_install(edit s:,owner:)",
+      "if not present: ah_arm_install(edit s:,owner:)"
+    ],
+    [
+      "dst[1]=f64_to_bits(time.now_ms)",
+      "dst[1]=f64_to_bits(time.at_ms)"
+    ],
     [
       "if st[5]==0xffffffffffffffff: return -3",
       "if true: return -3"
@@ -89,16 +242,24 @@
       "if false:"
     ],
     [
-      "if aborting and st[pos+2]==0:",
-      "if false:"
+      "if publish: release[1]=1",
+      "if false: release[1]=1"
+    ],
+    [
+      "if not publish: return 0",
+      "if publish: return 0"
+    ],
+    [
+      "index[7]=row.body_len",
+      "index[7]=0"
     ],
     [
       "if method.len==4 and method.eq_at(0,b\"POST\"):",
       "if false:"
     ],
     [
-      "if st[6]==0 or st[7]!=token:",
-      "if st[6]==0 or st[7]==token:"
+      "if not ah_arm_find(s: slot,token:):",
+      "if ah_arm_find(s: slot,token:):"
     ],
     [
       "if result!=st[12]:",
@@ -115,14 +276,34 @@
     [
       "released[0]=st[at+1]",
       "released[0]=0"
+    ],
+    [
+      "if phase==2 and reply<=1: return 1",
+      "if phase==2 and reply<1: return 1"
+    ],
+    [
+      "if op==4 and value==0:",
+      "if op==4 and value==1:"
+    ],
+    [
+      "if cursor[1]==cursor[2]: cursor[0]=3",
+      "if cursor[1]!=cursor[2]: cursor[0]=3"
+    ],
+    [
+      "if resume:\n\t\tif data: return 3",
+      "if not resume:\n\t\tif data: return 3"
+    ],
+    [
+      "if reply==0: s.op=4",
+      "if reply!=0: s.op=4"
     ]
   ],
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "reference": {
-    "passed": 84,
+    "passed": 86,
     "failed": 0,
     "ignored": 1
   },
@@ -141,10 +322,36 @@
       1000000,
       510797,
       489203
+    ],
+    "local_sample_decode": [
+      1000000,
+      388336,
+      611664
     ]
   },
   "inputs": [
     "vendor/scene/bytes.lsrk",
+    "shared/packets.lsrk",
+    "shared/packets_api.lsrk",
+    "shared/aborted.lsrk",
+    "shared/aborted_api.lsrk",
+    "shared/exchanges.lsrk",
+    "shared/exchanges_api.lsrk",
+    "shared/clock.lsrk",
+    "shared/clock_api.lsrk",
+    "shared/arm.lsrk",
+    "shared/arm_api.lsrk",
+    "shared/pending.lsrk",
+    "shared/pending_api.lsrk",
+    "shared/active.lsrk",
+    "shared/active_api.lsrk",
+    "shared/continuations.lsrk",
+    "shared/continuations_api.lsrk",
+    "shared/scripts.lsrk",
+    "shared/scripts_api.lsrk",
+    "shared/sequences.lsrk",
+    "shared/sequences_api.lsrk",
+    "shared/error_api.lsrk",
     "effects/vendor/schema/wire.lsrk",
     "effects/vendor/clipboard/identity.lsrk",
     "effects/vendor/clipboard/writer.lsrk",
@@ -153,21 +360,31 @@
     "effects/vendor/base/ascii.lsrk",
     "effects/http.lsrk",
     "effects/transport.lsrk",
+    "effects/pending.lsrk",
     "effects/deadlines.lsrk",
-    "effects/local_calls.lsrk"
+    "effects/local_calls.lsrk",
+    "effects/carrier.lsrk",
+    "effects/turn.lsrk",
+    "shared/error_api.lsrk",
+    "flight/state.lsrk",
+    "flight/take.lsrk",
+    "session/vendor/scene/read.lsrk",
+    "session/vendor/engine/core-link/predicates.lsrk",
+    "session/boot.lsrk",
+    "session/input.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 475,
-      "residual": 332
+      "approved": 890,
+      "residual": 640
     },
     "wasm32": {
-      "approved": 475,
-      "residual": 332
+      "approved": 890,
+      "residual": 640
     }
   },
   "replay": {
-    "vectors": 385,
+    "vectors": 539,
     "cases": {
       "0": 2,
       "2": 28,
@@ -175,37 +392,78 @@
       "1": 17,
       "5": 17,
       "4": 1,
+      "32": 96,
       "14": 6,
       "11": 8,
       "10": 79,
       "13": 41,
       "20": 35,
+      "26": 35,
       "21": 47,
       "22": 25,
+      "44": 16,
+      "40": 5,
+      "41": 8,
+      "43": 9,
       "25": 3,
       "24": 1,
       "23": 3,
       "12": 2,
       "30": 16,
       "31": 11,
-      "41": 6,
-      "40": 3,
-      "43": 6,
       "42": 6
     },
-    "tests": 13,
-    "arms": 3
+    "tests": 26,
+    "arms": 3,
+    "test_names": [
+      "test_ah_effects_queue_loans",
+      "test_ah_effects_limits",
+      "test_ah_effects_clock",
+      "test_ah_effects_dispatch",
+      "test_ah_effects_wake_failures",
+      "test_ah_effects_dispatch_boundary",
+      "test_ah_effects_transport_limits",
+      "test_ah_effects_call_boundaries",
+      "test_ah_effects_carriers",
+      "test_ah_effects_local_capacity",
+      "test_ah_effects_early_completion",
+      "test_ah_effects_malformed_count_and_empty_url",
+      "test_ah_effects_deadline_storage",
+      "test_ah_effects_arm_retry",
+      "test_ah_effects_pending_loans",
+      "test_ah_effects_abort_storage",
+      "test_ah_effects_names",
+      "test_ah_effects_scripts",
+      "test_ah_effects_replies",
+      "test_ah_effects_retire_distinct_slots",
+      "test_ah_effects_invalid_local_state",
+      "test_ah_effects_batch",
+      "test_ah_effects_advance",
+      "test_ah_effects_alarm_loan",
+      "test_ah_effects_packet_refusals",
+      "test_ah_effects_trace"
+    ],
+    "builds": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "inputs": [
+      "effects"
+    ],
+    "sha256": "64b484f98751be6bef054cac67def0e60a201285b3feb83ad3a63257e98144df",
+    "graph_key": "59486e0a67b929204861b5408387e73baedaea1fb3c0b6aab3e57269d0ff65a5"
   },
-  "wasm": 385,
+  "wasm": 539,
   "commands": [
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
     "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test apps --test deadlines --test http_transport --test native_views --test ibex_carrier",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test apps --test deadlines --test http_transport --test native_views --test ibex_carrier --test ah_promises",
     "$LASER test cases.lsrk --pilot-fuel 200000000",
-    "$LASER build cases.lsrk --target=wasm32 --release --lean -o cases.wasm",
+    "$LASER build cases.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=524288 -o cases.wasm",
     "node $ROOT/oracle/group.js effects",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test apps --test deadlines --test http_transport --test native_views --no-run --message-format=json",
-    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --lib --test apps --test deadlines --test http_transport --test native_views",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast --no-run --message-format=json",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast",
     "AH_SKIP=ah_clipboard_observe exact_android one_acknowledgement_releases",
     "AH_SKIP=ah_clipboard_active_ticket exact_android one_acknowledgement_releases",
     "AH_SKIP=ah_clipboard_push exact_android one_acknowledgement_releases",
@@ -217,6 +475,8 @@
     "AH_SKIP=ah_http_launch_requests apps android_http_headers_aborts",
     "AH_SKIP=ah_http_launch_urls apps a_launch_get_with_its_own_headers",
     "AH_SKIP=ah_http_start apps android_http_headers_aborts",
+    "AH_SKIP=ah_http_unpack apps android_http_headers_aborts",
+    "AH_SKIP=ah_http_take_aborts apps back_retires_the_old_request",
     "AH_SKIP=ah_http_dispatch apps android_http_headers_aborts",
     "AH_SKIP=ah_http_retire apps android_http_headers_aborts",
     "AH_SKIP=ah_deadlines_install_live_clock deadlines intervening_press_never",
@@ -226,8 +486,17 @@
     "AH_SKIP=ah_deadlines_wake_deadline deadlines repeating_every_timer_ticks",
     "AH_SKIP=ah_deadline_step deadlines repeating_every_timer_ticks",
     "AH_SKIP=ah_http_preload_stands_in apps a_launch_get_with_its_own_headers",
-    "AH_SKIP=ah_http_failure_kind_from_wire deadlines ah_pause_at_due_time",
-    "AH_SKIP=ah_deadlines_set_clock_paused deadlines ah_pause_at_due_time",
+    "AH_SKIP=ah_http_failure_kind_from_wire ah_probes ah_pause_at_due_time",
+    "AH_SKIP=ah_deadlines_set_clock_paused ah_probes ah_pause_at_due_time",
+    "AH_SKIP=ah_alarm_post deadlines repeating_every_timer_ticks",
+    "AH_SKIP=ah_clock_sample deadlines repeating_every_timer_ticks",
+    "AH_SKIP=ah_clock_verdict deadlines repeating_every_timer_ticks",
+    "AH_SKIP=ah_exchange_size apps android_http_headers_aborts",
+    "AH_SKIP=ah_exchange_pending apps android_http_headers_aborts",
+    "AH_SKIP=ah_packet_start apps android_http_headers_aborts",
+    "AH_SKIP=ah_packet_read apps android_http_headers_aborts",
+    "AH_SKIP=ah_packet_retire apps android_http_headers_aborts",
+    "AH_SKIP=ah_local_named native_views local_stream_preserves",
     "AH_SKIP=ah_local_activate native_views local_stream_preserves",
     "AH_SKIP=ah_local_route native_views local_stream_preserves",
     "AH_SKIP=ah_local_issue native_views local_stream_preserves",
@@ -236,7 +505,85 @@
     "AH_SKIP=ah_local_calls_publish_local_sample native_views local_stream_preserves",
     "AH_SKIP=ah_local_calls_complete_local_call native_views local_presentation_activation",
     "AH_SKIP=ah_local_next exact_android ah_local_script_serial",
+    "AH_SKIP=ah_local_result native_views local_presentation_activation",
+    "AH_SKIP=ah_local_failure exact_android ah_carrier_loans",
+    "AH_SKIP=ah_call_reserve native_views local_stream_preserves",
+    "AH_SKIP=ah_call_output native_views local_stream_preserves",
+    "AH_SKIP=ah_sample_next native_views local_stream_preserves",
+    "AH_SKIP=ah_slot_find ah_promises ah_simultaneous_requests",
+    "AH_SKIP=ah_slot_change ah_promises ah_simultaneous_requests",
+    "AH_SKIP=ah_local_resume ah_promises ah_simultaneous_requests",
+    "AH_SKIP=plan_values_decode_abi native_views local_stream_preserves",
+    "AH_SKIP=ah_script_prune exact_android ah_carrier_loans",
+    "AH_SKIP=ah_local_batch native_views local_stream_preserves",
+    "AH_SKIP=ah_local_advance ah_promises ah_simultaneous_requests",
+    "AH_SKIP=ah_flight_step flight_1247 one_in_flight_coalesces",
+    "AH_SKIP=ah_session_admit dynamic_colours check_colour_boot_admission_covers",
+    "AH_SKIP=ah_session_route exact_android dark_mode_switches",
+    "AH_SKIP=ah_session_target session a_box_with_a_press_handler",
+    "AH_SKIP=ah_message_write deadlines committed_due_action_still_reports_ran",
+    "AH_SKIP=ah_message_view deadlines committed_due_action_still_reports_ran",
     "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
-    "rustc --version"
-  ]
+    "rustc --version",
+    "$LASER test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000"
+  ],
+  "provider": {
+    "launch": {
+      "loader": {
+        "key": "20d26e9b3e5870df0f8c77ab71b47e9875b99d2b9df06f9e88e47b75f573059c",
+        "native64": {
+          "approved": 1264,
+          "residual": 1382,
+          "command": "build loader.lsrk --release --lean --target=native64 --json --symbol-prefix ah_loader_ --emit-abi ."
+        },
+        "wasm32": {
+          "approved": 1264,
+          "residual": 1382,
+          "command": "build loader.lsrk --release --lean --target=wasm32 --json -o loader.wasm"
+        }
+      },
+      "launch": {
+        "key": "a89b79f7de3279e1408d58b31366d2e8265781ba143a2cfca86047a911e34e46",
+        "native64": {
+          "approved": 3951,
+          "residual": 822,
+          "command": "build launch.lsrk --release --lean --target=native64 --json --symbol-prefix ah_launch_ --emit-abi ."
+        },
+        "wasm32": {
+          "approved": 3951,
+          "residual": 822,
+          "command": "build launch.lsrk --release --lean --target=wasm32 --json -o launch.wasm"
+        }
+      },
+      "provider": {
+        "key": "3b43f08bcec9e9184249c279480137e047535243f98c93a9e041076d06054346",
+        "native64": {
+          "approved": 1164,
+          "residual": 538,
+          "command": "build provider.lsrk --release --lean --target=native64 --json --symbol-prefix ah_provider_ --emit-abi ."
+        },
+        "wasm32": {
+          "approved": 1164,
+          "residual": 538,
+          "command": "build provider.lsrk --release --lean --target=wasm32 --json -o provider.wasm"
+        }
+      },
+      "values": {
+        "key": "af8a25f97a18c0611cc472f93058ceccf54c8c52ad69779f5b1c17c868c5dda0",
+        "native64": {
+          "approved": 235,
+          "residual": 77,
+          "command": "build values.lsrk --release --lean --target=native64 --json --symbol-prefix ah_values_ --emit-abi ."
+        },
+        "wasm32": {
+          "approved": 235,
+          "residual": 77,
+          "command": "build values.lsrk --release --lean --target=wasm32 --json -o values.wasm"
+        }
+      }
+    },
+    "workspace_dependents": 0,
+    "command": "cargo tree --locked --offline --workspace -i exact-android --depth 1"
+  },
+  "rustflags": "--cfg exact_android_canvas --cfg exact_native --cfg exact_scene_admission --cfg exact_typography --cfg exact_canvas_images --cfg exact_vectors --cfg exact_vector_images --cfg exact_video --cfg exact_transforms --cfg exact_hrefs --cfg exact_dynamic_colours --cfg exact_dialogs"
 }

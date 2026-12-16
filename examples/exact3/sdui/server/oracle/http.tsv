@@ -1,7 +1,7 @@
 transport	b"POST"	b"GET"	route_15
 transport	return 10	return 9	route_32
-transport	state[0]+=1	state[0]+=2	action_0
-transport	state[1]+=1	state[1]+=2	action_1
+transport	state[0]=state[0]+%1	state[0]=state[0]+%2	action_0
+transport	state[1]=state[1]+%1	state[1]=state[1]+%2	action_1
 transport	1-state[2]	state[2]	action_2
 transport	s[i+1]==120	s[i+1]==88	http_0
 transport	0xffffffffffffffff-x	0xfffffffffffffffe-x	http_4
@@ -88,3 +88,11 @@ messages	b"unknown style key '"	b"incorrect style key '"	stylemsg_0
 messages	if status==76: return ss_msg_put	if status==75: return ss_msg_put	stylemsg_6
 messages	b"invalid formula in '"	b"wrong formula in '"	seriesmsg_0
 messages	b"invalid formula for calc '"	b"bad formula for calc '"	seriesmsg_1
+transport	checked and state[0]	false and state[0]	overflow_6
+transport	checked and state[1]	false and state[1]	overflow_7
+transport	checked and state[0]	true and state[0]	overflow_0
+transport	checked and state[1]	true and state[1]	overflow_1
+messages	b"invalid interpolation in '"	b"invalid formula in '"	seriesmsg_2
+messages	b"invalid visibility formula in '"	b"invalid formula in '"	seriesmsg_3
+messages	b"missing required expression field '"	b"missing expression field '"	seriesfield_0
+messages	b"' must be a number, bool, or formula string"	b"' must be a number"	seriesfield_5

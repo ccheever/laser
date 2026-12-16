@@ -6,6 +6,7 @@ terminal_number	f64_from_bits(bits)!=0.0	f64_from_bits(bits)==0.0
 terminal_attr	code==0xffffffff: return cli_terminal_refuse	code==1: return cli_terminal_refuse
 picker_dynamic	!=CLI_PR_STR or cli_pr_same	==CLI_PR_STR or cli_pr_same
 picker_mime	if t.len<=6: return false	if t.len<=10: return false
+picker_media_underscore	b!=45 and b!=95: return false	b!=45: return false
 picker_accept	and not cli_picker_known(t:, names:)	and cli_picker_known(t:, names:)
 picker_route	if cli_share_parts(	if not cli_share_parts(
 picker_hint	if again==1:	if again==0:
@@ -15,6 +16,7 @@ watch_scroll	b"scroll|auto"	b"scroll|autom"
 watch_tabs	if first:	if not first:
 watch_calc	needle: b"calc("	needle: b"CalC("
 watch_state	b":disabled|:checked"	b":XXXXbled|:checked"
+watch_simple_duplicates	end:, unique: true)	end:, unique: false)
 watch_duplicates	if same: return p	if not same: return p
 columns_terminal	as_u32(CLI_TERMINAL[row])	0
 columns_watch	as_u32(CLI_WATCH_STYLE[row])	0

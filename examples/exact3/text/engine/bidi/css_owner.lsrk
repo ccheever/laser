@@ -1,0 +1,181 @@
+owner TeCssOwner:
+	m: TeCssMap=TeCssMap(size: 0, place: 0, ascii: 0, flags: 0, reads: 0)
+	w: TeSchedule=TeSchedule(steps: 0, scheduled: 0, pending: 0)
+	j: TeCssWalk=TeCssWalk(phase: 0, pos: 0, token: 0, start: 0, sa: 0, gather: 0, pages: 0, generation: 0, pending: 0)
+	r: TeRestore=TeRestore(phase: 0, at: 0, visited: 0, follows: 0, before: 0, place: 0, empty: 0, split: 0, gap: 0, tail: 0, extra: 0, kind: 0, pos: 0, hung: 0)
+	state: TeBreakState=TeBreakState(last_cp: 0, last_cls: 0, last_zwj: 0, before_cp: 0, before_cls: 0, before_zwj: 0, non_space: 0, initial_quote_after_prefix: 0, numeric: 0, numeric_close: 0, ri_odd: 0)
+	slots: Arena[TeFlowSlot]=arena_new(0)
+	columns: Arena[TeCellColumn]=arena_new(0)
+	edges: Arena[u32]=arena_new(0)
+	visible: Arena[TeCssCell]=arena_new(0)
+	map: Arena[TeProjectedByte]=arena_new(0)
+	hanging: Arena[u32]=arena_new(0)
+	clusters: Arena[u32]=arena_new(0)
+	words: Arena[u64]=arena_new(0)
+	ends: Arena[u32]=arena_new(0)
+	segment_at: u32=0
+	word_at: u32=0
+	in_segment: u32=0
+	tokens: Arena[TeToken]=arena_new(0)
+	found: Arena[TeBreakEntry]=arena_new(0)
+	dst: Arena[TeBreakEntry]=arena_new(0)
+	states: Arena[TeBreakState]=arena_new(0)
+	stage: u32=0
+	size: u32=0
+	charges: u32=0
+
+	fn begin(flags, length, page_cost: u32, scheduled: bool, steps: u8, seed: Slice[u32]) -> bool:
+		if stage!=0 or seed.len!=3 or flags>=64 or page_cost==0: return false
+		m=te_css_map(flags)
+		w=te_schedule(scheduled)
+		w.steps=steps
+		j=te_css_new()
+		r=te_css_reset()
+		state=te_lb_restore(last: seed[0], before: seed[1], flags: seed[2])
+		if not states.push(state): return false
+		size=length
+		charges=page_cost
+		stage=1
+		return true
+
+	fn charge() -> bool:
+		return te_bidi_charge(edit w:, amount: 1)
+
+	fn steps() -> u8:
+		return w.steps
+
+	fn sync(steps: u8) -> bool:
+		if w.pending!=0 or stage!=2: return false
+		w.steps=steps
+		return true
+
+	fn add(row: Slice[u32]) -> i32:
+		facets no_gc, fuel
+		if stage!=1 or row.len!=13: return -1
+		if row[1]>size or row[10]>row[11] or row[6]>4: return -1
+		let config=te_css_policy(white: row[5], line: row[6], word: row[7], overflow: row[8], lang: row[9])
+		let result=te_css_project(edit m:, edit slots:, edit columns:, edit edges:, edit visible:, edit map:, edit hanging:, byte: row[0], limit: row[1], packed: row[2], edge: row[3], white: row[4], config:)
+		if result<0: return -1
+		let id=columns.len-1
+		if not te_column_change(edit rows: columns, index: id, start: row[10], end: row[11], style: row[12]): return -1
+		return result
+
+	fn projection(edit bytes: Slice[u8], edit meta: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if stage!=2: return false
+		return te_css_export(m:, visible:, columns:, edit dst: bytes, edit meta:)
+
+	fn seal() -> bool:
+		if stage!=1: return false
+		if columns.len==0:
+			if size!=0: return false
+		else if columns.at(columns.len-1).limit!=size: return false
+		if not te_project_byte(edit rows: map, visible: m.size, original: size, mode: 0): return false
+		stage=2
+		return true
+
+	fn text(input: Slice[u8], config: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if stage!=1 or input.len!=size or config.len!=5 or config[1]>4: return false
+		let policy=te_css_policy(white: config[0], line: config[1], word: config[2], overflow: config[3], lang: config[4])
+		if not te_css_text(text: input, config: policy, edit visible:, edit map:): return false
+		stage=3
+		j.phase=2
+		return true
+
+	fn language(edit request: Slice[u32]) -> i32:
+		facets no_gc, fuel
+		if stage!=2: return -1
+		let result=te_for_flow(edit j:, edit w:, m:, visible:, map:, edit request:)
+		if result==0: stage=3
+		return result
+
+	fn word(generation: u32, offset: u64) -> i64:
+		if generation!=j.pending: return -1
+		if (generation==0 and stage!=3) or (generation!=0 and stage!=2): return -1
+		var byte=offset
+		if generation!=0: byte=offset+%as_u64(map.at(j.start).visible)
+		if not words.push(byte): return -1
+		return as_i64(as_u32(byte<offset))
+
+	fn reply(generation: u32, received: bool) -> bool:
+		if j.pending==0 or j.pending!=generation: return false
+		if received:
+			if not ends.push(words.len): return false
+		else if words.len!=word_at: return false
+		word_at=words.len
+		return te_css_reply(edit j:, generation:)
+
+	fn segment(index: u32, edit offsets: Slice[u64]) -> bool:
+		facets no_gc, fuel
+		if stage!=5 or index>=ends.len: return false
+		var start: u32=0
+		if index!=0: start=ends.at(index-1)
+		if offsets.len!=ends.at(index)-start: return false
+		for i in 0..<offsets.len: offsets[i]=words.at(start+i)
+		return true
+
+	fn cluster(byte: u32) -> bool:
+		if stage!=3 or byte>size or (slots.len!=0 and byte>m.size): return false
+		return clusters.push(byte)
+
+	fn poll() -> i32:
+		facets no_gc, fuel
+		if stage==3:
+			let code=te_tailored(edit j:, edit w:, visible:, map:, clusters:, words:, edit tokens:, edit state:, edit states:, edit found:, charges:)
+			if code!=0: return code
+			stage=4
+		if stage!=4 and stage!=6: return -3
+		if stage==4 and (m.flags&1)!=0:
+			let code=te_css_restore(edit r:, edit m:, edit work: w, slots:, columns:, edges:, visible:, map:, hanging:, found:, edit dst:)
+			if code!=0: return code
+			word_at=0
+			stage=6
+		if stage==6:
+			while segment_at<ends.len:
+				if in_segment==0:
+					if not te_bidi_charge(edit w:, amount: 1): return 1
+					in_segment=1
+				while word_at<ends.at(segment_at):
+					if not te_bidi_charge(edit w:, amount: 1): return 1
+					let mapped=te_css_source(map:, projected: m.size, original: size, byte: words.at(word_at))
+					words[word_at]=as_u64(mapped)
+					word_at+=1
+				segment_at+=1
+				in_segment=0
+			if not te_css_end(edit dst:, size:): return -2
+		stage=5
+		return 0
+
+	fn original(byte: u64) -> i64:
+		facets no_gc, fuel
+		if stage<2: return -1
+		return as_i64(te_css_source(map:, projected: m.size, original: size, byte:))
+
+	fn count() -> i64:
+		if stage!=5: return -1
+		if (m.flags&1)!=0: return as_i64(dst.len)
+		return as_i64(found.len)
+
+	fn read(index: u32, edit output: Slice[u32]) -> bool:
+		facets no_gc
+		if stage!=5: return false
+		if (m.flags&1)!=0: return te_css_read(rows: dst, states:, index:, edit dst: output)
+		return te_css_read(rows: found, states:, index:, edit dst: output)
+
+	fn visits() -> u32:
+		return slots.len
+
+	fn reads() -> u32:
+		return m.reads
+
+	fn inject(byte, kind: u32) -> bool:
+		if stage!=2 or kind>3 or byte>m.size: return false
+		return te_break_store(edit rows: found, byte: as_u64(byte), kind:, lookahead: 0, restart: 0)
+
+	fn restore() -> i32:
+		facets no_gc, fuel
+		if stage!=2: return -3
+		let result=te_css_restore(edit r:, edit m:, edit work: w, slots:, columns:, edges:, visible:, map:, hanging:, found:, edit dst:)
+		if result==0: stage=5
+		return result

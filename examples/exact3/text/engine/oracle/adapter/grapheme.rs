@@ -21,16 +21,17 @@ impl GraphemeState {
 }
 
 pub fn boundaries(text: &str) -> Vec<usize> {
-    Scan::synchronous(text, 1, &[]).offsets()
+    Scan::synchronous(text, 1, &[], |row| row[0] as usize)
 }
 
 pub(crate) async fn boundary_steps(text: &str, _: usize, work: &mut Work) -> Vec<usize> {
     let mut scan = Scan::begin(text, 1, &[], work.can_wait_for_shaping, work.steps);
+    let mut result = Vec::new();
     loop {
-        let status = scan.poll(false);
+        let status = scan.poll(false, &mut result, |row| row[0] as usize);
         work.steps = scan.steps();
         match status {
-            0 => return scan.offsets(),
+            0 => return result,
             1 => checkpoint().await,
             e => panic!("grapheme scan refused {e}"),
         }

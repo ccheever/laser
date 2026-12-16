@@ -206,3 +206,142 @@ cannot represent an arbitrarily large Rust string. Propagating checked
 writer errors removes the negative-to-usize panic in fallible paths.
 It cannot remove a host allocation limit or create a Rust error channel
 for an infallible API.
+
+## Shared records and compiler update 7
+
+On 3214567e the standalone check used 25 production files in
+sources.txt and 16 compiled modules. Lean approved 1,620 of 2,515
+production sites. The remaining 895 guards execute at runtime. The
+group's 393 tests and the design provider's 64 tests each ran in all
+four configurations. Each laser test invocation names one nonempty
+source. The harness checks the total returned by the native run and
+the generated Wasm driver count independently.
+
+The lead modules in oracle/shared.txt are imported as sibling files.
+The staging directory holds hard links to those modules. It never
+writes to them. Each group writer still owns its own implementation.
+The base text and digest providers now come from snapshot 007, as do
+the cursor and fields modules needed by lower. The unmodified copies in
+vendor/lower supply the declaration resolver, fold selector and shown
+index. oracle/vendor.py selects the required definitions for a separate
+dependency module, excluding their stand-alone ABI annotations.
+
+A frozen edit borrows interned fields and one ordered pair table.
+cli_contract_store admits the six layouts. cli_contract_declared and
+cli_contract_field determine the target, payload and order of work.
+The bridge keeps the returned field projection and pins its strings
+through the last edit or refusal. Each splice retains a typed selection
+arena until every stale and duplicate test finishes. Parameter insertion
+lends the offsets of the name, component, kind, default and attributes to
+the editor. An independent ABI call cannot borrow an arena that a previous
+call has dropped. Retaining the field projection is still necessary.
+
+The loader returns paths in encounter order. Graph storage joins those
+paths to their origins and pins package, owner, consulted and failure
+ranges while K tests eligibility. The app directory and candidate
+paths are OS byte strings. K tests directory boundaries, extension,
+hidden app output, installed package components, UTF-8 of the relative
+name and sort order. Rust reads directories, follows links and supplies
+manifest names. Owner and consulted records remain metadata. A loaded
+path is not proof that the path is writable.
+
+A diagnostic has one row for its pass, ID, message, span, file and related
+list. Contract planning consumes the primary location. The adapter lends
+the resolved path from the compiler for each primary span, including
+the empty path on a standalone diagnostic. K resolves that local loan,
+retains batch order and checks the component and parameter delimiters in
+one message. The full compiler source table and related locations remain
+outside this projection. A direct compile, retained check or supplied
+source snapshot uses the same session scope as an overlay compile.
+Cache identity is local to the host loan. File clearing, type checking
+and lowering still require the provider's Rust payloads.
+
+The application parameter table selects four load results and preserves
+the known roots on a failed package load. The borrowed token list owns
+the indexed spellings until the app load is dropped. Rust pins the
+backing arrays through OnceLock. The K lowerer builds the index, matches
+the longest spelling, resolves declaration names and reports ambiguous
+or missing names. The fold selector accepts only a matching, unpackaged
+design. The actual fold, range checks and package icon data are pending.
+
+The Rust library forbids unsafe code. A local dependency in the staged
+workspace contains the generated bindings. Only the disposable manifest
+and lockfile receive this path dependency and the stock stage restores
+both before each comparison. The program and its tests still build
+offline and locked. The runtime check verifies a skipped call for every
+binding and a post-call return replacement for the new shared bindings.
+Both controls must fail a test or change a stock answer.
+
+The Wasm backend rejects custom linker flags when an arena crosses
+modules. Removing the stack-size override allowed the unmodified replay
+to pass. The graph's first monolithic loop failed the Lean cutpoint
+check. Splitting ingestion and selection at the published graph ranges
+kept the same predicates and certified the build.
+
+## Shared selections, parameters and history
+
+A coordinate can appear twice in an invalid batch. Admission first
+checks every digest, so a stale third selection takes precedence over
+two identical coordinates. K hashes the file once and interns the
+matching digest as zero. The shared permutation returns original
+operation positions. The typed syntax loan keeps its original order.
+
+The original attribute table is ordered by syntax, while a JSON object
+arrives in map order. Invalid keys are diagnosed before any attribute
+value is examined. K inserts each key ordinal and the corresponding
+packet position, then serializes the sorted range. The result stays
+encoded until the edit or a Debug request. For removal the parsed
+declaration lends only a name and line. The lookup therefore uses
+absent IDs for fields outside that projection.
+
+History needs two identities. Numeric zero and negative zero compare
+equal, while the first source occurrence determines which spelling
+is returned. Literal IDs implement equality. Lookup by key supplies
+the source index. A later multiline occurrence can prevent a revert
+even if the first literal is single-line. A separate spread lookup
+preserves that case. The code outside the editable rows is interned
+per pair, and common-border order uses two order handles per block.
+Read and edit arenas live for the K call. Only the encoded result and
+source projections survive for serialization and revert.
+
+The initial linked history probe was built before the continuation
+binding was added. Its binding inventory check correctly failed. A
+fresh build exercised that binding and matched all 63 answers at that
+stage. The full run also includes parameter and split probes. The
+first parameter implementation failed Lean cutpoint checking inside
+cli_fe_param_line. Separating the attribute insertion loop into
+cli_fe_param_attrs preserved the checks and passed certification.
+
+The first parameter sample missed two internal Boolean returns. The
+caller also checks the writer status, so an end-to-end error vector
+alone could miss the wrong return. Focused tests now check both the
+Boolean and writer status, as well as a missing view and deletion
+without a final newline. History had a similar gap at a failed push.
+The audit keeps the original helper and its vectors, then instantiates
+the same trial's helper under a different name with a one-byte budget
+for the right-hand order. That budget cannot hold one u32. Success,
+a published edit or a partial write in that copy fails the audit.
+The production allocator and its limits are unchanged.
+
+The first 72-sample run after importing the four records also exposed
+an admission test which supplied a zero line but never varied the
+row, value and digest IDs separately. The freeze test now removes
+each required ID in isolation. A second mutation bypassed the check
+that the inserted index matched the lookup. The arena contains one
+entry and the lookup uses that entry's exact coordinates. Both
+indices are therefore zero. This equivalence would need review if
+the call ever accepted a batch.
+
+The updated standalone replay passed 401 group cases and 64 design
+cases on all four targets. Lean approved 1,655 group sites with 948
+residual guards. The operation, wire, line and design sweeps each
+processed a million inputs. Both adapters agreed on all 68 answers.
+All 82 assigned cases passed. The trace reached K in 81 but none of
+the assigned fixtures called the new history or selected-row bindings.
+Those bindings have direct differential evidence only. The three
+broader runs had identical named outcomes and six failed targets.
+The notes app instruction count rose from 34,301,479 in stock to
+35,438,706 with the group and 35,165,555 with the design provider.
+Both increases matter even though stock already exceeds its budget.
+The retry detected all seven non-equivalent survivors. The final
+ledger has 296 refused changes and four equivalent ones at seed 6.

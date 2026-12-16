@@ -9,7 +9,7 @@ sys.path.insert(0,str(web/'oracle'))
 import join
 
 # History already carries the required routing exports in routing_bytes.
-needed={'embed','sanitize','history','pages','publication'}
+needed={'embed','sanitize','history','pages','output','publication'}
 with open('GROUPS.tsv') as f:
     groups=[r['group'] for r in csv.DictReader(f,delimiter='\t') if r['group'] in needed]
 assert set(groups)==needed
@@ -21,5 +21,5 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as temp:
     assert check.returncode==0 and info['ok'],info
     result=dict(compiler_pin=os.environ['K_PIN'],groups=groups,sources=len(log['sources']),
                 modules=info['modules'],joined_sha256=log['sha256'][path.name],ok=True)
-    (root/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
+    (Path(os.environ['TMPDIR'])/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result)

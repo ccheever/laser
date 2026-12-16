@@ -99,3 +99,106 @@ pub fn test_model_consume_once() -> bool:
 	let saved=live[MODEL_SAVED]
 	if saved==0 or (model_try_session(edit live:, edit work:, edit dst:, mode: 8, text: b"")>>32)!=0: return false
 	return work[MODEL_SAVED]==saved and live[51]==0
+
+// A typed image from consumption can have exhausted counters. External
+// decoding of such an image remains a separate failure above.
+pub fn test_model_typed_restore() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 1024]=fixed_new()
+	var b: FixedArray[u64, 1024]=fixed_new()
+	var d: FixedArray[u8, 512]=fixed_new()
+	var t: FixedArray[u8, 1]=fixed_new()
+	let live: MutSlice[u64]=a.as_mut_slice()
+	let work: MutSlice[u64]=b.as_mut_slice()
+	let dst: MutSlice[u8]=d.as_mut_slice()
+	let tiny: MutSlice[u8]=t.as_mut_slice()
+	if model_try_session(edit live:, edit work:, edit dst:, mode: 1, text: b"")!=0: return false
+	let c=as_u32(live[0])
+	for trial in 0..<7:
+		for i in 0..<16:
+			work[c+i]=0
+		work[0]=live[0]+16
+		work[c+1]=15
+		work[c+8]=live[0]+9
+		work[c+9]=MODEL_MAX
+		if trial==0: work[0]=1025
+		if trial==1: work[0]=live[0]+15
+		if trial==2: work[c]=1
+		if trial==3: work[c+1]=14
+		if trial==4: work[c+8]+=1
+		if trial<5:
+			if model_try_session(edit live:, edit work:, edit dst:, mode: 14, text: b"")!=MODEL_INVALID: return false
+		if trial==5:
+			if model_try_session(edit live:, edit work:, edit dst: tiny, mode: 14, text: b"")!=MODEL_SHORT: return false
+		if trial==6:
+			if (model_try_session(edit live:, edit work:, edit dst:, mode: 14, text: b"")>>32)!=0: return false
+		else:
+			if live[0]!=as_u64(c) or live[MODEL_SESSION]!=100 or live[MODEL_TURN]!=0: return false
+	if live[MODEL_TYPED_IMAGE]!=0 or live[MODEL_TURN]!=1 or live[c+9]!=MODEL_MAX: return false
+	return live[MODEL_SESSION]==0 and live[MODEL_NEXT_TICKET]==0 and live[MODEL_NEXT_OP]==0
+
+pub fn test_model_session_headers() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 512]=fixed_new()
+	var b: FixedArray[u64, 512]=fixed_new()
+	var c: FixedArray[u64, 64]=fixed_new()
+	var t: FixedArray[u64, 63]=fixed_new()
+	var d: FixedArray[u8, 256]=fixed_new()
+	let live: MutSlice[u64]=a.as_mut_slice()
+	let work: MutSlice[u64]=b.as_mut_slice()
+	let header: MutSlice[u64]=c.as_mut_slice()
+	let tiny: MutSlice[u64]=t.as_mut_slice()
+	let dst: MutSlice[u8]=d.as_mut_slice()
+	if model_try_session(edit live: tiny, edit work:, edit dst:, mode: 13, text: b"")!=MODEL_SHORT: return false
+	if model_try_session(edit live:, edit work: tiny, edit dst:, mode: 13, text: b"")!=MODEL_SHORT: return false
+	if model_try_session(edit live:, edit work:, edit dst:, mode: 1, text: b"")!=0: return false
+	let used=live[0]
+	live[0]=63
+	if model_try_session(edit live:, edit work:, edit dst:, mode: 13, text: b"")!=MODEL_INVALID: return false
+	live[0]=513
+	if model_try_session(edit live:, edit work:, edit dst:, mode: 13, text: b"")!=MODEL_INVALID: return false
+	live[0]=used
+	live[51]=0
+	if model_try_session(edit live:, edit work:, edit dst:, mode: 13, text: b"")!=MODEL_INVALID: return false
+	live[51]=MODEL_SEAL
+	live[1]=44
+	if (model_try_session(edit live:, edit work:, edit dst:, mode: 5, text: b"")>>32)!=44: return false
+	live[1]=0
+	if (model_try_session(edit live:, edit work:, edit dst:, mode: 3, text: b"bad")>>32)!=12: return false
+	if model_try_session(edit live:, edit work:, edit dst:, mode: 3, text: b"drain")!=MODEL_INVALID: return false
+	if model_session(edit live:, edit m: work, data: b"deliver 1 0 value 0", edit dst:, mode: 3, app: 0, press: 0, session: 100, generation: 0, owner: 0, kind: 4)!=MODEL_INVALID: return false
+	if model_try_session(edit live:, edit work: header, edit dst:, mode: 0, text: b"")!=MODEL_SHORT: return false
+	return live[0]==used and live[MODEL_TURN]==0
+
+// Full header and the exact space for independent ticket and reply lists.
+pub fn test_model_recovery_rows() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 64]=fixed_new()
+	var b: FixedArray[u64, 112]=fixed_new()
+	let short: MutSlice[u64]=a.as_mut_slice()
+	let m: MutSlice[u64]=b.as_mut_slice()
+	short[0]=64
+	short[MODEL_SESSION]=64
+	short[MODEL_NEXT_TICKET]=72
+	if model_end(edit m: short)!=0 or short[1]!=1 or short[MODEL_DEAD]!=0: return false
+	short[1]=0
+	short[MODEL_NEXT_TICKET]=0
+	short[MODEL_GEN]=7
+	if model_detach(edit m: short, image: MODEL_SESSION)!=0 or short[0]!=64 or short[1]!=1: return false
+	m[0]=64
+	let image=model_alloc(edit m:, n: 7)
+	let q=model_row(edit m:, head: image+5, n: 10)
+	let t=model_append(edit m:, head: q+6, value: 31)
+	let reply=model_row(edit m:, head: q+7, n: 3)
+	m[reply+3]=47
+	if m[0]!=88: return false
+	let d=model_detach(edit m:, image:)
+	if d!=88 or m[1]!=0 or m[0]!=112: return false
+	let request=as_u32(m[d+5])
+	let ticket=as_u32(m[request+6])
+	let answer=as_u32(m[request+7])
+	if ticket==t or answer==reply or request==q: return false
+	if m[ticket+1]!=31 or m[answer+3]!=47: return false
+	m[ticket+1]=15
+	m[answer+3]=16
+	return m[t+1]==31 and m[reply+3]==47

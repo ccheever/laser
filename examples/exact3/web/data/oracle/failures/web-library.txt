@@ -1,10 +1,16 @@
+warning: unused imports: `active` and `plan as web_plan`
+ --> web/src/app_data_rust_plan.rs:4:13
+  |
+4 | use crate::{active, plan as web_plan};
+  |             ^^^^^^  ^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
 warning: unused imports: `Opcode` and `Stdlib`
  --> web/src/app_data_rust_plan.rs:6:40
   |
 6 | use exact_plan::{builder::PlanBuilder, Opcode, Plan, Stdlib, TypeKind, TypesId, Value};
   |                                        ^^^^^^        ^^^^^^
-  |
-  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 
 warning: unused import: `BTreeMap`
  --> web/src/app_data_rust_plan.rs:9:19
@@ -38,15 +44,15 @@ warning: constant `MAX_ESM_BYTES` is never used
 16 | const MAX_ESM_BYTES: usize = 256 * 1024;
    |       ^^^^^^^^^^^^^
 
-warning: `exact-static-web` (lib test) generated 6 warnings (run `cargo fix --lib -p exact-static-web --tests` to apply 3 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 15.35s
+warning: `exact-static-web` (lib test) generated 7 warnings (run `cargo fix --lib -p exact-static-web --tests` to apply 4 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 12.06s
      Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/87c7fb4f29872794/out/exact_static_web-87c7fb4f29872794)
 
 running 572 tests
 test app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases ... FAILED
-test expr_tests::lexical_concat_checks_at_most_one_pass_over_the_operands ... concat size=32 visits=64 elapsed_ms=0.5362089999999995
-concat size=256 visits=512 elapsed_ms=0.34744300000000017
-concat size=256 visits=1024 elapsed_ms=0.3006159999999998
+test expr_tests::lexical_concat_checks_at_most_one_pass_over_the_operands ... concat size=32 visits=64 elapsed_ms=0.3105639999999994
+concat size=256 visits=512 elapsed_ms=0.2369760000000003
+concat size=256 visits=1024 elapsed_ms=0.13171800000000022
 seed refused: concat work 1024 exceeds 512
 ok
 test modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies ... FAILED
@@ -57,27 +63,27 @@ failures:
 
 ---- app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases stdout ----
 
-thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (3574272) panicked at web/src/app_data_esm.rs:1011:6:
+thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (2112194) panicked at web/src/app_data_esm.rs:1013:6:
 called `Result::unwrap()` on an `Err` value: "missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies stdout ----
 
-thread 'modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies' (3582821) panicked at web/src/modules/local_tests.rs:101:5:
+thread 'modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies' (2120202) panicked at web/src/modules/local_tests.rs:101:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/one: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: Findings
  right: Pass
 
 ---- modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session stdout ----
 
-thread 'modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session' (3583075) panicked at web/src/modules/local_tests.rs:191:5:
+thread 'modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session' (2120629) panicked at web/src/modules/local_tests.rs:191:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/meter: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: Findings
  right: Pass
 
 ---- regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact stdout ----
 
-thread 'regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact' (3589994) panicked at web/src/regions/data_split_tests.rs:891:5:
+thread 'regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact' (2129267) panicked at web/src/regions/data_split_tests.rs:891:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/item-code: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: 1
  right: 0
@@ -89,7 +95,7 @@ failures:
     modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session
     regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact
 
-test result: FAILED. 451 passed; 4 failed; 117 ignored; 0 measured; 0 filtered out; finished in 440.99s
+test result: FAILED. 451 passed; 4 failed; 117 ignored; 0 measured; 0 filtered out; finished in 353.11s
 
 error: test failed, to rerun pass `-p exact-static-web --lib`
 error: 1 target failed:

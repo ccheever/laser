@@ -24,6 +24,39 @@ fn part(d: &mut Vec<u8>, raw: &[u8]) {
     put(d, raw.len());
     d.extend(raw)
 }
+// Independent stock serialization for the committed projection input.
+fn append_names(d: &mut Vec<u8>, item: &Item) -> (u32,u32) {
+    let first=d.len().try_into().unwrap();
+    part(d,item.file.identity.as_os_str().as_encoded_bytes());
+    let second=d.len().try_into().unwrap();
+    part(d,item.file.written.as_bytes());
+    (first,second)
+}
+fn append_reason(d:&mut Vec<u8>,r:&Reason) -> (u32,u32,u64,u32,u32,u32) {
+    let id=d.len().try_into().unwrap();
+    part(d,r.id.name.as_bytes());
+    let detail=d.len().try_into().unwrap();
+    part(d,r.detail.as_bytes());
+    let title=d.len().try_into().unwrap();
+    part(d,r.id.title.as_bytes());
+    (id,detail,0,r.id.class as u32,r.id.severity as u32,title)
+}
+fn append_written(d:&mut Vec<u8>,w:&Written) -> (u32,u32,u64,u32,u32,u32) {
+    let at=d.len().try_into().unwrap();
+    part(d,w.revision.as_bytes());
+    (0,at,w.bytes,0,0,0)
+}
+fn append_item(d: &mut Vec<u8>, words: [u32;14]) -> u32 {
+    let at=d.len().try_into().unwrap();
+    for word in words { d.extend(word.to_le_bytes()); }
+    at
+}
+fn commit_items(d:&mut Vec<u8>, offsets:&[u32]) {
+    let list=u32::try_from(d.len()).unwrap();
+    put(d,offsets.len());
+    for off in offsets { d.extend(off.to_le_bytes()); }
+    d[..4].copy_from_slice(&list.to_le_bytes());
+}
 fn render(items: &[Item], records: &[&Diagnostic], dry: bool) -> (Vec<u8>, Vec<u8>) {
     let producer = dry.then(|| vec!["exact".to_string(), "check".into(), "file".into()]);
     let mut data = loan::Data::items(items, records);
@@ -179,6 +212,17 @@ fn timing(task: &str) {
 
 fn main() {
     if let Some(task) = std::env::args().nth(1) {
+        if task=="payloads" {
+            let mut i=0;
+            cases::samples(|items, records| {
+                let dry=i%2!=0;
+                let groups=result(items,records,dry);
+                let written=artifacts(items).into_iter().map(|a| (a.path,a.revision,a.bytes)).collect::<Vec<_>>();
+                println!("{}",serde_json::to_string(&(groups,written)).unwrap());
+                i+=1;
+            });
+            return;
+        }
         return timing(&task);
     }
     use std::io::Write;

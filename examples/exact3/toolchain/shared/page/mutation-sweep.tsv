@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/page/xtc_page.lsrk	20	1	>	>=	refused	2	if (row.min_sequence>1)!=(row.prev_page_sha256!=0): return false
+shared/page/xtc_page.lsrk	20	1	!=	==	refused	3	if (row.min_sequence>1)!=(row.prev_page_sha256!=0): return false
+shared/page/xtc_page.lsrk	21	1	==	!=	refused	2	if row.has_head==0: return row.head_sequence==0 and row.head_targets_sha256==0
+shared/page/xtc_page.lsrk	22	1	and	or	refused	2	return row.head_targets_sha256!=0 and row.head_sequence==row.max_sequence
+shared/page/xtc_page.lsrk	22	1	==	!=	refused	2	return row.head_targets_sha256!=0 and row.head_sequence==row.max_sequence
+shared/page/xtc_page.lsrk	34	1	ok	false	refused	3	if ok:

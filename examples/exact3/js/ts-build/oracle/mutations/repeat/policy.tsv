@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+policy.lsrk	140	1	>	>=	refused	2	while n>0 and dst[n-1]!=47:
+policy.lsrk	205	1	not gc and not memory	true	refused	2	if not gc and not memory: flags+=2
+policy.lsrk	249	1	>	>=	refused	2	if op>9: return as_u32(op)
+policy.lsrk	287	1	>=	>	refused	2	if index>=13:
+policy.lsrk	363	1	space	true	refused	2	if space:
+policy.lsrk	403	1	and	or	SURVIVED	2	if s[i]==44 and comma==0: comma=i+1
+policy.lsrk	405	1	<=	<	SURVIVED	2	if left==0 or comma<=left: return 0
+policy.lsrk	420	1	!=	==	refused	2	if actual!=given: return false

@@ -1,0 +1,32 @@
+file	line	class	was	became	result	seconds	source
+shared/aborted.lsrk	5	3	0	1	refused	0	return AhAbortQueue(count:0)
+shared/aborted.lsrk	8	1	<	<=	refused	1	return rank<s.count
+shared/aborted.lsrk	11	1	==	!=	refused	0	if count==0xffffffff: return 0xffffffffffffffff
+shared/aborted.lsrk	11	1	count==0xffffffff	true	refused	0	if count==0xffffffff: return 0xffffffffffffffff
+shared/aborted.lsrk	11	1	count==0xffffffff	false	refused	1	if count==0xffffffff: return 0xffffffffffffffff
+shared/aborted.lsrk	11	3	0xffffffff	0xfffffffe	refused	1	if count==0xffffffff: return 0xffffffffffffffff
+shared/aborted.lsrk	11	3	0xffffffffffffffff	0x10000000000000000	refused	0	if count==0xffffffff: return 0xffffffffffffffff
+shared/aborted.lsrk	11	3	0xffffffff	0x100000000	refused	0	if count==0xffffffff: return 0xffffffffffffffff
+shared/aborted.lsrk	11	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if count==0xffffffff: return 0xffffffffffffffff
+shared/aborted.lsrk	12	2	+	-	refused	1	return as_u64(count)+1
+shared/aborted.lsrk	12	3	1	2	refused	0	return as_u64(count)+1
+shared/aborted.lsrk	12	3	1	0	refused	0	return as_u64(count)+1
+shared/aborted.lsrk	17	1	<=	<	refused	1	requires s.count<=bank.len
+shared/aborted.lsrk	18	1	not publish	true	refused	0	if not publish: return 0
+shared/aborted.lsrk	18	1	not	(removed)	refused	0	if not publish: return 0
+shared/aborted.lsrk	18	1	not publish	false	refused	0	if not publish: return 0
+shared/aborted.lsrk	18	3	0	1	refused	0	if not publish: return 0
+shared/aborted.lsrk	19	1	==	!=	refused	0	if s.count==bank.len: return ah_aborts_room(count:s.count)
+shared/aborted.lsrk	19	1	s.count==bank.len	true	refused	1	if s.count==bank.len: return ah_aborts_room(count:s.count)
+shared/aborted.lsrk	19	1	s.count==bank.len	false	refused	1	if s.count==bank.len: return ah_aborts_room(count:s.count)
+shared/aborted.lsrk	21	3	1	2	refused	0	s.count+=1
+shared/aborted.lsrk	21	3	1	0	refused	1	s.count+=1
+shared/aborted.lsrk	22	3	0	1	refused	1	return 0
+shared/aborted.lsrk	26	1	<=	<	refused	0	requires s.count<=bank.len
+shared/aborted.lsrk	27	1	dst.len<s.count	true	refused	1	if dst.len<s.count: return 0xffffffffffffffff
+shared/aborted.lsrk	27	1	<	<=	refused	0	if dst.len<s.count: return 0xffffffffffffffff
+shared/aborted.lsrk	27	1	dst.len<s.count	false	refused	0	if dst.len<s.count: return 0xffffffffffffffff
+shared/aborted.lsrk	27	3	0xffffffffffffffff	0x10000000000000000	refused	0	if dst.len<s.count: return 0xffffffffffffffff
+shared/aborted.lsrk	27	3	0xffffffffffffffff	0xfffffffffffffffe	refused	0	if dst.len<s.count: return 0xffffffffffffffff
+shared/aborted.lsrk	29	1	<	<=	refused	0	for i in 0..<n: dst[i]=bank[i]
+shared/aborted.lsrk	30	3	0	1	refused	1	s.count=0

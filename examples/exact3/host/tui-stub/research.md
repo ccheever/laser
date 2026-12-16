@@ -476,3 +476,91 @@ audit resolved an old scratch inventory generator as the seams module
 and raised `KeyError: 'helpers'`. Repeating it with Python's safe path
 option and only the repository oracle directory on PYTHONPATH loaded
 the intended checker. The committed check invokes that file directly.
+
+## Compiler update 7 and the crate facade
+
+The lead kept reload. All six remaining groups are ready and open.
+The 63 published interfaces already cover their required shared types.
+Base snapshot 007 supplies table.lsrk. The refreshed image and surface
+providers share TermKey. Join the defining file once, eliding only its
+imports in scratch. The update 7 test reader requires every expected
+entry to complete and verifies the counts against individual test
+statuses. Negative tests must also complete and report a failing test.
+
+The original lib.rs is declarative. K now produces a visibility and
+path manifest for a Unix, dev and builder feature vector. The scratch
+binding only renders declarations and cfg syntax. It gets no names or
+gate decisions from Rust. In the separate oracle, rustc evaluates the
+original gates with a synthetic Unix switch to reach both platforms.
+The eight projections agree, including private wake and public
+reexports. The standalone K replay and Wasm runner passed eight
+tests. Both skipping the K call and replacing its returned size
+produced empty manifests that failed comparison. All 20 available
+mutations were refused. There is no runtime cost in application code.
+Native K consumers still import from the defining module.
+
+### Release and cancellation
+
+The command frame in retire.lsrk directs root release, listener
+deletion, callback invocation and error continuation, timer cancellation
+and Promise settlement. The host borrows objects only for an action.
+A detached root stays live until an explicit unpin command. The first
+adapter compile reported Rust E0308, expected bool, found (). Unpin
+returns a flag. The command discards it after performing the effect.
+
+Five new native, Pilot and Wasm trace cases cover unknown and stale
+requests, absent roots, allocation failures and exception continuation.
+All 40 sampled changes failed. The private live comparison ran the
+original and adapted reload modules against Ibex and matched the full
+harvest. It also checked a removed listener, two replays of the same
+generation, a repeated settlement and thrown callbacks in each role.
+The visible effect sequence was 1234 and all three errors were logged.
+
+### Setup
+
+boot.lsrk selects the hot module, roots, field construction, optional
+attachment to an existing global TUI object and the session publication
+point. Timer installations use the shared timer hook tags. A separate
+command updates the staging flag even if no hot context exists. The
+visible-only path never touches that flag. Four additional tests and
+40 mutations passed on the same live differential baseline. The first
+test expression mixed a shift and inequality. LSR0010 required explicit
+parentheses around the shift.
+
+### Native callbacks
+
+Six new cases cover the continuation protocol for all fourteen native
+methods, including a disabled session, missing timer targets and invalid
+listener indices. The adapted VM matched the stock byte trace including
+native_errors and the retirement probes. The mutation sweep rejected 39
+of 40 edits. Changing the partition at action 10 sends that value to the
+other function. Both return zero there for all arguments. The ledger
+records that equivalence and the check rejects any additional survivor.
+
+### Diagnostic loans, snapshot reads and failure paths
+
+The adapter now starts from a list of ABI declarations. No function from
+the original reload.rs is copied. The diagnostic owner creates text spans
+in field order, builds a nested TuiReloadDiagnosticRow and only publishes
+the descriptor and bytes after every reservation succeeds. tui_pin owns
+the keys for later compaction and rejects duplicate promise tickets.
+The same K array loop constructs diagnostics and reset slots. A separate
+cursor orders metric reads under the registry lock and the VM text
+writer handles allocation diagnostics, name suffixes and thrown reports.
+
+The live package matched the original 148,930-byte harvest. Replacing the
+default crypto profile with zero originally yielded identical answers.
+The control now returns the sqlite tag and observes the difference.
+All 28 reload.rs exports rejected both skipping the call and replacing
+its returned value. The renderer for lib.rs runs on constant feature
+sets. The wake probe uses a private child for descriptor replacement.
+The new helpers and probes are excluded from the ownership totals.
+
+The first snapshot sweep accepted a redundant name read on every field.
+A new test clears the copied name and requires that later reads leave it
+cleared. All 40 snapshot mutations then failed. All 40 VM failure-text
+mutations failed. The initial loan sweep missed span allocation failure.
+Separating work credit from destination capacity exposed a second gap
+when the output length check was removed. The replay now checks each
+failure independently, including a zero-length destination.
+All 40 sampled diagnostic and root mutations then failed.

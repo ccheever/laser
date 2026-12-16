@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/journal/xtc_journal.lsrk	21	1	>=	>	refused	1	requires exact>=1 and state>=1
+shared/journal/xtc_journal.lsrk	52	1	==	!=	refused	1	return a.volume==b.volume and a.number==b.number
+shared/journal/xtc_journal.lsrk	58	1	or	and	refused	1	if not xtc_identity_equal(a: expected,b: held) or row.mode!=mode or row.bytes!=size or read!=size: return false
+shared/journal/xtc_journal.lsrk	58	1	!=	==	refused	1	if not xtc_identity_equal(a: expected,b: held) or row.mode!=mode or row.bytes!=size or read!=size: return false
+shared/journal/xtc_journal.lsrk	59	1	or	and	refused	1	if actual.len!=32 or digest.len!=32 or not digest.eq_at(0,actual): return false
+shared/journal/xtc_journal.lsrk	63	1	row.state!=0	false	refused	2	if row.state!=0: return false

@@ -1,0 +1,16 @@
+// Cargo stores the unit key as a little-endian u64, hex per byte.
+fn ea_hex_digit(x: u32) -> u8:
+	facets no_gc
+	if x<10: return as_u8(48+x)
+	return as_u8(87+x)
+
+fn ea_wanted_hex(hash: u64, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len<16: return false
+	var left=hash
+	for i in 0..<8:
+		let byte=as_u32(left&255)
+		dst[2*i]=ea_hex_digit(byte>>4)
+		dst[2*i+1]=ea_hex_digit(byte&15)
+		left=left>>8
+	return true

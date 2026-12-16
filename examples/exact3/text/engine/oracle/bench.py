@@ -1,4 +1,5 @@
 """Keep paired raw times and peak live allocation measurements."""
+import hashlib
 import json
 import os
 from workspace import prepare, dependency_paths
@@ -15,7 +16,7 @@ def bench(run, release):
     stock = prepare("stock")
     deps = dependency_paths(run, stock)
     engine = assemble()
-    integrated()
+    source = integrated()
     run(os.environ["LASER"], "build", "engine.lsrk", "--lean", "--release",
         "--target=native64", "--emit-abi", "native")
     retire.build(run)
@@ -41,7 +42,10 @@ def bench(run, release):
     raw = (stock / "text/engine/src/linebreak.rs").read_text()
     stream = raw[:raw.index("async fn tokens(")] + raw[raw.index("#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]"):raw.index("pub struct Opportunity")].rsplit("#[derive", 1)[0]
     (scratch / "stream.rs").write_text(stream[stream.index("#[cfg("):] + (here / "oracle/stream.rs").read_text())
-    result = {"before":run("uptime").strip(), "cases":{}}
+    from run import compiler_pin, pin, rust_pin
+    result = dict(compiler_pin=pin, rust_pin=rust_pin, rustc=run("rustc", "--version").strip(),
+                  sha256=hashlib.sha256(source.encode()).hexdigest(),
+                  before=run("uptime").strip(), cases={})
     for kind in ("ns", "peak_bytes"):
         extra = (["--cfg", "meter", "-l", "static=measured"] if kind == "peak_bytes"
                  else ["-l", "static=parts", "-l", "static=scan"])
@@ -70,4 +74,5 @@ def bench(run, release):
         case["peak"] = list(map(max, zip(*case["peak_bytes"])))
         print(name, {k:v for k,v in case.items() if k not in ("ns","peak_bytes")})
     result["after"] = run("uptime").strip()
+    assert compiler_pin() == pin
     (here / "bench.json").write_text(json.dumps(result, separators=(",",":"))+"\n")

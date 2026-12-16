@@ -4,7 +4,9 @@
 fn ea_static_key(schema:u32, i:u32, names:&'static [&'static str]) -> &'static str {
     let mut name=[0u8;16];
     let n=ea_k::ea_field_name(schema,i,&mut name).unwrap() as usize;
-    *names.iter().find(|s|s.as_bytes()==&name[..n]).unwrap()
+    let key=names[i as usize];
+    assert_eq!(key.as_bytes(),&name[..n]);
+    key
 }
 
 macro_rules! ea_record {
@@ -48,8 +50,9 @@ macro_rules! ea_record {
                             }
                         }
                         if !ea_k::ea_fields_complete($schema,seen).unwrap(){
-                            $(if $field.is_none(){return Err(M::Error::missing_field(stringify!($field)))} )+
-                            return Err(M::Error::custom("invalid field set"))
+                            let i=ea_k::ea_missing_field($schema,seen).unwrap();
+                            let key=ea_static_key($schema,i,&[$(stringify!($field)),+]);
+                            return Err(M::Error::missing_field(key))
                         }
                         Ok($ty{$($field:$field.unwrap()),+})
                     }

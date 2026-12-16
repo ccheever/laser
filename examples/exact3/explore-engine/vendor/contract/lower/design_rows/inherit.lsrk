@@ -1,0 +1,91 @@
+// The bound design retains ordinal handles. One pass over all declarations.
+@export_abi
+pub fn cl_theme_inherit_dials(flags: Slice[u8], edit dst: Slice[u32]) -> u32:
+  var n: u32=0
+  for i in 0..<flags.len:
+    if flags[i]>1: return CL_NONE
+    if flags[i]==1:
+      if n>=dst.len: return CL_NONE
+      dst[n]=i
+      n+=1
+  return n
+
+// Forma order differs from the kernel after TextShadow.
+@export_abi
+pub fn cl_theme_inherit_kind(kind: u32, rows: Slice[u8]) -> bool:
+  if rows.len==0 or kind==5 or kind==6 or kind>8: return false
+  var k=kind
+  if kind>=7: k=kind-2
+  for i in 0..<rows.len:
+    if not ks_len_admits(kind: k,id: as_u32(rows[i])): return false
+  return true
+
+// Triples of byte offset, length and Forma kind. Stop on the first
+// matching name, including a match that does not admit this style.
+@export_abi
+pub fn cl_theme_inherit(data: Slice[u8], dials: Slice[u32], literal: bool, name, rows: Slice[u8], edit work: Slice[u64]) -> u32:
+  if work.len<3 or dials.len%3!=0 or not cl_text(name): return 5
+  if not literal: return 0
+  let n=dials.len/3
+  for i in 0..<n:
+    let j=i*3
+    let at=dials[j]
+    let size=dials[j+1]
+    if at>data.len or size>data.len-at or dials[j+2]>8: return 5
+    let token=data.tail(at).take(size)
+    if not cl_text(token): return 5
+    if work[0]==18446744073709551615: return 5
+    work[0]+=1
+    if cl_same(a: token,b: name):
+      if work[1]==18446744073709551615: return 5
+      work[1]+=1
+      if cl_theme_inherit_kind(kind: dials[j+2],rows:): return 1
+      return 0
+  if work[2]==18446744073709551615: return 5
+  work[2]+=1
+  return 0
+
+// Each attribute supplies literal start (absent for nonstrings), length,
+// style start and count. Mode 0 borrows the original list when unchanged.
+// Modes 1 and 2 materialize the kept list. Only mode 2 saves omissions.
+@export_abi
+pub fn cl_theme_inherit_partition(data: Slice[u8], dials, attrs: Slice[u32], styles: Slice[u8], mode: u32, edit kept: Slice[u32], edit omitted: Slice[u32], edit work: Slice[u64]) -> u32:
+  if mode>2 or attrs.len%4!=0 or dials.len%3!=0 or work.len<5: return 5
+  work[3]=0
+  work[4]=0
+  if dials.len==0 and mode==0: return 3
+  let count=attrs.len/4
+  var scanning=mode==0
+  var i: u32=0
+  var a: u32=0
+  var b: u32=0
+  while i<count:
+    var drop=false
+    let p=i*4
+    if dials.len!=0 and attrs[p]!=CL_NONE:
+      let start=attrs[p]
+      let len=attrs[p+1]
+      let r=attrs[p+2]
+      let m=attrs[p+3]
+      if start>data.len or len>data.len-start or r>styles.len or m>styles.len-r: return 5
+      let action=cl_theme_inherit(data:,dials:,literal: true,name: data.tail(start).take(len),rows: styles.tail(r).take(m),edit work:)
+      if action>1: return 5
+      drop=action==1
+    if scanning:
+      if drop:
+        scanning=false
+        i=0
+        continue
+    else if not drop:
+      if a>=kept.len: return 2
+      kept[a]=i
+      a+=1
+    else if mode==2:
+      if b>=omitted.len: return 2
+      omitted[b]=i
+      b+=1
+    i+=1
+  if scanning: return 3
+  work[3]=as_u64(a)
+  work[4]=as_u64(b)
+  return 0

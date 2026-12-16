@@ -1,0 +1,34 @@
+// The depth is the index of the next open directory handle. 1 create,
+// 2 open, 3 read the next entry, 4 copy file, 5 release the directory.
+// Observations at read are 0 exhausted, 1 skip, 2 directory, 3 file.
+// An I/O failure unwinds all acquired iterators without further reads.
+pub record SesLaunchWalk:
+	op: u32
+	depth: u32
+	failed: u32
+
+@export_abi
+pub fn ses_launch_walk(edit frame: SesLaunchWalk, event: u32) -> bool:
+	let op=frame.op
+	if op==0 or op>5: return false
+	if op>=3 and frame.depth==0: return false
+	if event>4 or (op!=3 and event!=0 and event!=4): return false
+	if op==5: frame.depth=frame.depth-1
+	if event==4: frame.failed=1
+	if frame.failed!=0:
+		frame.op=5
+		if frame.depth==0: frame.op=0
+		return true
+	if op==1:
+		frame.op=2
+		return true
+	if op==2:
+		if frame.depth==4294967295: return false
+		frame.depth=frame.depth+1
+	frame.op=3
+	if op==3:
+		if event==0: frame.op=5
+		if event==3: frame.op=4
+		if event==2: frame.op=1
+	if op==5 and frame.depth==0: frame.op=0
+	return true

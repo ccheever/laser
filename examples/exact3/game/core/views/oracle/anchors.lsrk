@@ -9,6 +9,10 @@ pub fn test_gc_views_page_store() -> bool:
 	var row=gc_views_blank_row()
 	var page=gc_views_blank_page()
 	if gc_views_page_space(page:, count: 65536, split: true)!=0: return false
+	// Oversize beats rollover even when the page is already occupied.
+	page.rows=1
+	if gc_views_page_space(page:, count: 65537, split: true)!=2: return false
+	page.rows=0
 	if gc_views_page_space(page:, count: 65537, split: true)!=2: return false
 	if gc_views_page_space(page:, count: 4294967295, split: false)!=2: return false
 	let rect=GcRect(x: 1.0, y: 2.0, width: 3.0, height: 4.0)

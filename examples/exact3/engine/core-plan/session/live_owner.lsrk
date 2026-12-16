@@ -1,0 +1,12 @@
+owner CpLiveStore:
+	span: u64=0
+	block: u32=0
+	image: CpLiveImage=CpLiveImage(ready: false, words: 0, bytes: 0, key: 0, has_due: false, deadline: 0)
+	context: CpTimeContext=CpTimeContext(epoch_bits: 0, offset_bits: 0, locale: 0, time_zone: 0)
+	rows: Arena[u64]=arena_new(0)
+	data: Arena[u8]=arena_new(0)
+	names: Arena[u8]=arena_new(0)
+
+	fn send(op: u32, edit words: Slice[u64], edit bytes: Slice[u8], edit key: Slice[u8], edit meta: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		return cp_session_live(edit span:, edit block:, edit image:, edit context:, edit rows:, edit data:, edit names:, op:, edit words:, edit bytes:, edit key:, edit meta:)

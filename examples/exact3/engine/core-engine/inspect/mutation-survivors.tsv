@@ -1,0 +1,20 @@
+file	line	was	became	reason
+place.lsrk	7	22	23	Two decimal u32 fields use at most twenty digits and two separators. The spare byte is never read or emitted.
+place.lsrk	9	false	true	The surviving change selects upper case for a decimal field. Digits 0 through 9 have no case.
+place.lsrk	9	0	1	Line zero still emits one digit. Every other line also meets minimum width one.
+place.lsrk	11	false	true	The surviving change selects upper case for a decimal field. Digits 0 through 9 have no case.
+place.lsrk	11	0	1	Column zero still emits one digit. Every other column also meets minimum width one.
+place.lsrk	12	>	>=	When file and destination lengths coincide the nonempty suffix always exceeds the remaining zero bytes.
+publication.lsrk	70	or	and	When only one path ends its sentinel has length zero and the other component has positive length. The following length check returns false.
+selection.lsrk	60	<	<=	Equality has already exited the loop at the duplicate check.
+development.lsrk	26	n<0	false	A key event already passed base_pull string validation. The next slot exists and file capacity is at least the encoded document size, so unquoting the key cannot fail.
+development.lsrk	97	>	>=	The only extra probe is a lone d. Decimal scanning starts and ends at offset one. The following stop>1 guard leaves the payload unchanged.
+catalog.lsrk	11	and	or	Weaker entry precondition. All valid calls still meet it. Invalid loan sizes are checked in the native driver and are outside the positive Wasm sweep.
+ledger.lsrk	48	and	or	Weaker entry precondition. All valid calls still meet it. Invalid loan sizes are checked in the native driver and are outside the positive Wasm sweep.
+styles.lsrk	35	or	and	This call publishes pairs and tokens with handle one. After successful publication both fields are nonzero and the defensive guard is always false.
+styles.lsrk	35	owner.pairs==0 or owner.image.tokens==0	false	This call publishes pairs and tokens with handle one. After successful publication both fields are nonzero and the defensive guard is always false.
+subjects.lsrk	67	true	false	Only the edited slice is consumed. The caller ignores the private helper's return value and the mutation leaves every write unchanged.
+subjects.lsrk	81	true	false	Only the edited slice is consumed. The caller ignores the private helper's return value and the mutation leaves every write unchanged.
+subjects.lsrk	85	true	false	Only the edited slice is consumed. The caller ignores the private helper's return value and the mutation leaves every write unchanged.
+subjects.lsrk	130	and	or	Weaker entry precondition. All valid calls still meet it. Invalid loan sizes are checked in the native driver and are outside the positive Wasm sweep.
+subjects.lsrk	130	and	or	Weaker entry precondition. All valid calls still meet it. Invalid loan sizes are checked in the native driver and are outside the positive Wasm sweep.

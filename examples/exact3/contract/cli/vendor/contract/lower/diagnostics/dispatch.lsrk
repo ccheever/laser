@@ -1,0 +1,96 @@
+// Input 1 is the compact name-only projection. Input 2 adds an optional
+// literal and replacement. Ordered attribute lists use layout's checked tree.
+fn cl_diagnostics_attr(d: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if d.len<16: return CL_NONE-1
+  let a=d.read_u32_le(0)
+  let b=d.read_u32_le(4)
+  let c=d.read_u32_le(8)
+  let flags=d.read_u32_le(12)
+  let data=d.tail(16)
+  if a>data.len or b>data.len-a or c>data.len-a-b or flags>5: return CL_NONE-1
+  let tag=data.take(a)
+  let name=data.tail(a).take(b)
+  let target=data.tail(a+b).take(c)
+  let value=data.tail(a+b+c)
+  if not cl_text(tag) or not cl_text(name) or not cl_text(target) or not cl_text(value): return CL_NONE-1
+  if flags<2: return cl_lint_unknown_attr(tag:, name:, value:, literal: flags==1, edit dst:)
+  return cl_lint_attr_refusal(tag:, name:, value:, target:, literal: (flags&1)!=0, renamed: flags>=4, edit dst:)
+
+fn cl_diagnostics_conflict(a,b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_same(a:, b: b"inset-block-start"): return cl_wl_one(s: b, words: b"top|inset", fold: false)
+  if cl_same(a:, b: b"inset-block-end"): return cl_wl_one(s: b, words: b"bottom|inset", fold: false)
+  if cl_wl_one(s: a, words: b"inset-inline-start|inset-inline-end", fold: false): return cl_wl_one(s: b, words: b"left|right|inset", fold: false)
+  if cl_same(a:, b: b"padding-inline"): return cl_wl_one(s: b, words: b"padding|padding-left|padding-right", fold: false)
+  if cl_same(a:, b: b"padding-block"): return cl_wl_one(s: b, words: b"padding|padding-top|padding-bottom", fold: false)
+  if cl_same(a:, b: b"margin-inline"): return cl_wl_one(s: b, words: b"margin|margin-left|margin-right", fold: false)
+  if cl_same(a:, b: b"margin-block"): return cl_wl_one(s: b, words: b"margin|margin-top|margin-bottom", fold: false)
+  return false
+
+fn cl_lint_inset_conflict(d: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let end=cl_wl_end(d:, i: 0)
+  for i in 1..<end:
+    if cl_wl_x(d:, i:)==0: continue
+    let a=d.tail(cl_wl_start(d:, i:)).take(cl_wl_len(d:, i:))
+    if not cl_diagnostics_starts(s: a, prefix: b"inset-") and not cl_wl_in(d:, i:, s: b"padding-inline|padding-block|margin-inline|margin-block"): continue
+    for j in 1..<end:
+      if cl_wl_x(d:, i: j)==0: continue
+      let b=d.tail(cl_wl_start(d:, i: j)).take(cl_wl_len(d:, i: j))
+      if not cl_diagnostics_conflict(a:, b:): continue
+      var n=cl_wl_word(edit o: dst, at: 0, v: i)
+      n=cl_put(edit dst:, pos: n, part: b"lower-attr-value\x00")
+      n=cl_put(edit dst:, pos: n, part: b"\x60")
+      n=cl_put(edit dst:, pos: n, part: a)
+      n=cl_put(edit dst:, pos: n, part: b"\x60 and \x60")
+      n=cl_put(edit dst:, pos: n, part: b)
+      return cl_put(edit dst:, pos: n, part: b"\x60 can set the same edge. Contract cannot order these declarations. Use logical properties on that axis, or physical edges.")
+  return 0
+
+@export_abi
+pub fn cl_diagnostics(op: u32, d: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if op==26:
+    if not cl_text(d): return CL_NONE-1
+    let answer=cl_diagnostics_colour(d)
+    if answer==CL_NONE or dst.len==0: return CL_NONE
+    dst[0]=as_u8(as_u32(answer!=0))
+    return 1
+  if op==19:
+    if not cl_text(d): return CL_NONE-1
+    return cl_diagnostics_back(name: d, edit dst:)
+  if op>=8:
+    if not cl_wl_valid(d): return CL_NONE-1
+    if op==8: return cl_lint_inset_conflict(d:, edit dst:)
+    if op==16: return cl_diagnostics_performance_now(d:, edit dst:)
+    if op==17 or op==18: return cl_diagnostics_helper(d:, op:, edit dst:)
+    if op==20: return cl_warnings(d:, edit dst:)
+    if op==21: return cl_warnings_with_text_styles(d:, edit dst:)
+    if op==22 or op==23: return cl_diagnostics_select(d:, distinct: op==23, edit dst:)
+    if op==24: return cl_warnings_refusals_view(edit dst:)
+    if op==27: return cl_diagnostics_resume(d:, edit dst:)
+    if op==25: return cl_diagnostics_one_scheme(d:, edit dst:)
+    if op==9: return cl_lint(d:, edit dst:)
+    if op==10: return cl_lint_with_views(d:, edit dst:)
+    if op==11: return cl_lint_unused(d:, edit dst:)
+    if op==12: return cl_lint_unused_with_views(d:, edit dst:)
+    if op==13 or op==14: return cl_diagnostics_lint_finish(d:, unused: op==14, edit dst:)
+    if op==15: return cl_put(edit dst:, pos: 0, part: b"lower-attr-value\x00\x60a11y-merge\x60 requires a boolean literal (\x60true\x60 or \x60false\x60)")
+    return CL_NONE-1
+  if op==2: return cl_diagnostics_attr(d:, edit dst:)
+  if op>=3 and op<=6:
+    if not cl_text(d): return CL_NONE-1
+    if op==3: return cl_lint_unknown_tag(name: d, edit dst:)
+    if op==4: return cl_lint_css_hint(name: d, pos: 0, edit dst:)
+    if op==5: return cl_lint_fragmentation(name: d, pos: 0, edit dst:)
+    return cl_lint_react_native(name: d, pos: 0, edit dst:)
+  if (op!=1 and op!=7) or d.len<4: return CL_NONE-1
+  let size=d.read_u32_le(0)
+  let body=d.tail(4)
+  if size>body.len: return CL_NONE-1
+  let tag=body.take(size)
+  let name=body.tail(size)
+  if not cl_text(tag) or not cl_text(name): return CL_NONE-1
+  if op==7: return cl_lint_active_migration_hint(name: tag, target: name, pos: 0, edit dst:)
+  return cl_lint_unknown_attr(tag:, name:, value: b"", literal: false, edit dst:)

@@ -1,10 +1,10 @@
 {
   "workload": "publish_route_requests",
-  "profile": "Cargo test, debug=0, release K with history, expressions and routespec",
+  "profile": "Cargo test, debug=0, release K with history, expressions, mutation and routespec",
   "machine": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "stock_build": [
     "sandbox-exec",
     "-p",
@@ -29,14 +29,14 @@
         "providers"
       ],
       "stock": {
-        "elapsed_ns": 15726971750,
-        "cpu_s": 10.080793,
-        "peak_rss_bytes": 207618048
+        "elapsed_ns": 27251003292,
+        "cpu_s": 10.283686000000001,
+        "peak_rss_bytes": 212221952
       },
       "providers": {
-        "elapsed_ns": 23122688166,
-        "cpu_s": 12.607682,
-        "peak_rss_bytes": 222117888
+        "elapsed_ns": 17539530250,
+        "cpu_s": 11.791872,
+        "peak_rss_bytes": 212287488
       }
     },
     {
@@ -45,14 +45,14 @@
         "stock"
       ],
       "providers": {
-        "elapsed_ns": 18452551834,
-        "cpu_s": 12.501686000000001,
-        "peak_rss_bytes": 217939968
+        "elapsed_ns": 13651970125,
+        "cpu_s": 11.650568,
+        "peak_rss_bytes": 211795968
       },
       "stock": {
-        "elapsed_ns": 21017043542,
-        "cpu_s": 11.210645999999999,
-        "peak_rss_bytes": 215678976
+        "elapsed_ns": 11852008541,
+        "cpu_s": 9.567028,
+        "peak_rss_bytes": 220348416
       }
     },
     {
@@ -61,14 +61,14 @@
         "providers"
       ],
       "stock": {
-        "elapsed_ns": 10324324708,
-        "cpu_s": 10.642057999999999,
-        "peak_rss_bytes": 218185728
+        "elapsed_ns": 10533145625,
+        "cpu_s": 9.493870000000001,
+        "peak_rss_bytes": 224509952
       },
       "providers": {
-        "elapsed_ns": 22933313125,
-        "cpu_s": 13.95111,
-        "peak_rss_bytes": 212664320
+        "elapsed_ns": 14825730875,
+        "cpu_s": 11.719854,
+        "peak_rss_bytes": 216858624
       }
     },
     {
@@ -77,30 +77,30 @@
         "stock"
       ],
       "providers": {
-        "elapsed_ns": 12940789875,
-        "cpu_s": 13.75525,
-        "peak_rss_bytes": 208125952
+        "elapsed_ns": 14600879667,
+        "cpu_s": 11.668759999999999,
+        "peak_rss_bytes": 218906624
       },
       "stock": {
-        "elapsed_ns": 18147989375,
-        "cpu_s": 10.736971,
-        "peak_rss_bytes": 209158144
+        "elapsed_ns": 12166788625,
+        "cpu_s": 9.61466,
+        "peak_rss_bytes": 228081664
       }
     }
   ],
   "elapsed_ns_ratio": {
-    "minimum": 0.7130701703422173,
-    "median": 1.17411862103312,
-    "maximum": 2.22128940861669
+    "minimum": 0.6436287890783468,
+    "median": 1.1759650114298126,
+    "maximum": 1.4075311785124969
   },
   "cpu_s_ratio": {
-    "minimum": 1.115161963012658,
-    "median": 1.265887279273173,
-    "maximum": 1.3109409852868685
+    "minimum": 1.146658114609878,
+    "median": 1.2157129560212059,
+    "maximum": 1.234465397145737
   },
   "peak_rss_bytes_ratio": {
-    "minimum": 0.9746940001501839,
-    "median": 1.0027740761374613,
-    "maximum": 1.0698390151515151
+    "minimum": 0.9597730048128726,
+    "median": 0.9635532884461118,
+    "maximum": 1.000308808770169
   }
 }

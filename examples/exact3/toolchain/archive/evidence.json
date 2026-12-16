@@ -11,12 +11,13 @@
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
     "table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
-    "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225"
+    "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
+    "xtc_parts.lsrk": "db4d5d34ab718032b11e376e0c058fcf15d52178731517e49f7762a7dc8489d2"
   },
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "96a4fb13cdf5fdc9d71dbd44e715fbd5e13de29aa5c491c299d7398e8ee561b9",
+  "source_sha256": "ba3a7abd87d5d63c7486f623b7b56a8fb0170724b32834b1e79dae9a0275a496",
   "rungs": {
     "1": {
       "commands": [
@@ -1428,11 +1429,15 @@
           "seed": 278
         }
       ],
-      "approved": 3189,
-      "residual": 1559
+      "approved": 3210,
+      "residual": 1561
     },
     "2": {
       "commands": [
+        {
+          "command": "$CRATE/shared/parts/check.sh",
+          "exit": 0
+        },
         {
           "command": "rustc --version",
           "exit": 0
@@ -3483,6 +3488,12 @@
           "seed": 8390047142347105131
         },
         {
+          "kind": "part_index",
+          "ok": 423890,
+          "refused": 576110,
+          "seed": 8390047142347105131
+        },
+        {
           "kind": "gunzip",
           "ok": 467241,
           "refused": 532759,
@@ -3512,6 +3523,7 @@
       "status": "see the combined overlay"
     }
   },
+  "parts_sha256": "06523547e3f1cdd6b97406f4549f4f6dcb15acb92085b04127b2ae2a3dbc3c81",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "passed": true
 }

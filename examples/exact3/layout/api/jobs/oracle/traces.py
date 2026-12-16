@@ -4,6 +4,8 @@ def flag(n):
 
 def call(row):
     op,*a=row.split()
+    if op=="nested": return nested_call(a)
+    if op=="text": return text_call(a)
     if op=="action":
         labels="checking active batch posting waiting empty diff reclaim cold".split()
         args=", ".join(k+": "+flag(v) for k,v in zip(labels,a))
@@ -51,3 +53,38 @@ def replay_calls(corpus):
 	return true
 ''')
     return "\n".join(src)
+
+def text_call(args):
+    node,size,inverted,px,action,*payload=args
+    advances=payload[5:]
+    lines=["facets fuel","var state: FixedArray[u64, 11]=fixed_new()",
+           f"var glyphs: FixedArray[f32, {max(1,len(advances))}]=fixed_new()"]
+    if advances and len(set(advances))==1:
+        lines.extend([f"for g in 0..<{len(advances)}:",f"\tglyphs[g]=f32_from_bits({advances[0]})"])
+    else:
+        lines.extend(f"glyphs[{i}]=f32_from_bits({v})" for i,v in enumerate(advances))
+    def invoke(status):
+        return f"la_text_invoke(edit state: state.as_mut_slice(), node: {node}, size: {size}, inverted: {flag(inverted)}, status: {status}, advances: glyphs.as_slice(), px: f64_from_bits({px}))"
+    if action=="1":
+        lines.append("return "+invoke(0)+"==1")
+    else:
+        lines.append("if "+invoke(0)+"!=1: return false")
+        if action=="3":
+            lines.append("if "+invoke(0)+"!=3: return false")
+            lines.append("return "+" and ".join(f"state[{i+2}]=={w}" for i,w in enumerate(payload)))
+        else:
+            assert action=="4"
+            lines.append("if "+invoke(0)+"!=3: return false")
+            lines.append("if "+invoke(payload[4])+"!=4: return false")
+            lines.append("return "+" and ".join(f"state[{i+7}]=={w}" for i,w in enumerate(payload[:4])))
+    return "\n\t".join(lines)
+
+def nested_call(args):
+    stage,node,kind,value,child,fragment,proof,action,*expected=args
+    indices={"1":[1,2,3],"2":[5,6],"3":[7,8],"4":[7,8,9,6]}[action]
+    assert len(expected)==len(indices)
+    checks=" and ".join(f"state[{i}]=={w}" for i,w in zip(indices,expected))
+    return f"""var state: FixedArray[u64, 10]=fixed_new()
+	state[0]={stage}
+	if la_nested_invoke(edit state: state.as_mut_slice(), node: {node}, kind: {kind}, input: {value}, child: {child}, fragment: {fragment}, proof: {proof})!={action}: return false
+	return {checks}"""

@@ -53,12 +53,28 @@ fn gp_replay(mode: u32,src: Slice[u32],credit,left: u64,answer: Slice[u8],refuse
 		if steps!=left: return false
 		size=4
 	if mode==26:
-		let next=gp_lookup_step(lo: 0,hi: 1,x: src[0],y: src[1],sx: src[2],sy: src[3],width: src[4])
+		var cursor=gp_Search(base: 0,size: 0,index: 0)
+		if not gp_lookup_start(count: 1,edit cursor:): return false
+		if not gp_lookup_step(edit cursor:,x: src[0],y: src[1],sx: src[2],sy: src[3],width: src[4],checked: false): return false
 		var bytes: FixedArray[u8,2]=fixed_new()
 		bytes[0]=as_u8(src[5])
 		bytes[1]=as_u8(src[6])
 		dst[0]=0
-		if (next>>32)==0: dst[0]=as_u32(gp_lookup_byte(x: src[0],y: src[1],sx: src[2],sy: src[3],bytes: bytes.as_slice()))
+		if cursor.index==0: dst[0]=as_u32(gp_lookup_byte(x: src[0],y: src[1],sx: src[2],sy: src[3],bytes: bytes.as_slice()))
+		size=1
+	if mode==29:
+		var cursor=gp_Search(base: 0,size: 0,index: 0)
+		if not gp_lookup_start(count: as_u64(src[2]),edit cursor:): return false
+		while cursor.size!=0:
+			let pos=3+12*as_u32(cursor.index)
+			if not gp_lookup_step(edit cursor:,x: src[0],y: src[1],sx: src[pos],sy: src[pos+1],width: src[pos+2],checked: false): return false
+		dst[0]=0
+		if cursor.index<as_u64(src[2]):
+			let pos=3+12*as_u32(cursor.index)
+			var data: FixedArray[u8,8]=fixed_new()
+			for i in 0..<8:
+				data[i]=as_u8(src[pos+4+i])
+			dst[0]=as_u32(gp_lookup_byte(x: src[0],y: src[1],sx: src[pos],sy: src[pos+1],bytes: data.as_slice().take(src[pos+3])))
 		size=1
 	if mode==16:
 		var keys: FixedArray[u32,16]=fixed_new()

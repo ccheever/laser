@@ -1,0 +1,75 @@
+from "types.lsrk" import CeSpan
+from "canvas_store.lsrk" import CeSurfaceInputs, CeSceneHead, ce_drawer_add, ce_drawer_find, ce_scene_retain, ce_scene_roots
+
+@export_abi
+fn test_ce_canvas_names() -> bool:
+	let pool=b"baababbc"
+	var names: Arena[CeSpan]=arena_new(0)
+	if ce_drawer_find(edit names:,pool:,key:b"")!=0: return false
+	if ce_drawer_add(edit names:,pool:,span:CeSpan(first:9,count:0)): return false
+	if ce_drawer_add(edit names:,pool:,span:CeSpan(first:1,count:4294967295)): return false
+	if not ce_drawer_add(edit names:,pool:,span:CeSpan(first:0,count:2)): return false
+	if not ce_drawer_add(edit names:,pool:,span:CeSpan(first:2,count:2)): return false
+	if not ce_drawer_add(edit names:,pool:,span:CeSpan(first:4,count:2)): return false
+	if not ce_drawer_add(edit names:,pool:,span:CeSpan(first:6,count:2)): return false
+	if not ce_drawer_add(edit names:,pool:,span:CeSpan(first:8,count:0)): return false
+	if not ce_drawer_add(edit names:,pool:,span:CeSpan(first:2,count:1)): return false
+	if names.len!=5: return false
+	if ce_drawer_find(edit names:,pool:,key:b"")!=1: return false
+	if ce_drawer_find(edit names:,pool:,key:b"a")!=2: return false
+	if ce_drawer_find(edit names:,pool:,key:b"ab")!=3: return false
+	if ce_drawer_find(edit names:,pool:,key:b"ba")!=4: return false
+	if ce_drawer_find(edit names:,pool:,key:b"bc")!=5: return false
+	if ce_drawer_find(edit names:,pool:,key:b"b")!=0: return false
+	if ce_drawer_find(edit names:,pool:,key:b"bb")!=0: return false
+	if ce_drawer_find(edit names:,pool:,key:b"abc")!=0: return false
+	return ce_drawer_find(edit names:,pool:,key:b"z")==0
+
+@export_abi
+fn test_ce_canvas_roots() -> bool:
+	var roots: Arena[u32]=arena_new(0)
+	let span=CeSpan(first:0,count:0)
+	let inputs=CeSurfaceInputs(node:5,name:3,names:span,values:span)
+	var head=CeSceneHead(header:0,roots:span,outer:0,inner:0)
+	var nodes: FixedArray[u32,3]=fixed_new()
+	nodes[0]=inputs.node
+	nodes[1]=7
+	nodes[2]=9
+	if ce_scene_retain(edit head:,edit roots:,header:0,count:3,children:nodes.as_slice(),outer:4,inner:2): return false
+	if not ce_scene_retain(edit head:,edit roots:,header:6,count:3,children:nodes.as_slice(),outer:4294967296,inner:2): return false
+	if ce_scene_retain(edit head:,edit roots:,header:1,count:4,children:nodes.as_slice(),outer:1,inner:7): return false
+	if head.header!=6 or head.outer!=4294967296 or head.inner!=2: return false
+	var result: FixedArray[u32,3]=fixed_new()
+	if ce_scene_roots(head:,edit roots:,edit result:result.as_mut_slice().take_mut(2))!=3 or result[0]!=0: return false
+	if ce_scene_roots(head:,edit roots:,edit result:result.as_mut_slice())!=3: return false
+	if result[0]!=5 or result[1]!=7 or result[2]!=9: return false
+	nodes[0]=42
+	if not ce_scene_retain(edit head:,edit roots:,header:9,count:1,children:nodes.as_slice(),outer:3,inner:3): return false
+	if ce_scene_roots(head:,edit roots:,edit result:result.as_mut_slice())!=1: return false
+	return result[0]==42 and roots.len==3 and result[1]==7
+
+@export_abi
+fn ce_probe_canvas_limit(children: Slice[u32]) -> u32:
+	var roots: Arena[u32]=arena_new(0)
+	var head=CeSceneHead(header:0,roots:CeSpan(first:0,count:0),outer:0,inner:0)
+	if not ce_scene_retain(edit head:,edit roots:,header:1,count:1,children:,outer:4,inner:2): return 0
+	if ce_scene_retain(edit head:,edit roots:,header:2,count:children.len,children:,outer:5,inner:3): return 0
+	if head.header!=1 or head.outer!=4 or head.inner!=2 or roots.len>=children.len: return 0
+	return 1
+
+// Feed increasing, distinct big-endian keys. The first failed reserve
+// must leave the entire sorted prefix searchable and reject the new key.
+@export_abi
+fn ce_probe_names_limit(pool: Slice[u8]) -> u32:
+	facets fuel
+	var names: Arena[CeSpan]=arena_new(0)
+	for i in 0..<pool.len/2:
+		let span=CeSpan(first:i*2,count:2)
+		if not ce_drawer_add(edit names:,pool:,span:):
+			if i==0 or names.len!=i: return 0
+			if ce_drawer_find(edit names:,pool:,key:pool.tail(i*2).take(2))!=0: return 0
+			for j in 0..<i:
+				if ce_drawer_find(edit names:,pool:,key:pool.tail(j*2).take(2))!=j+1: return 0
+			return 1
+		if names.len!=i+1: return 0
+	return 0

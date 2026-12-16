@@ -1,0 +1,11 @@
+from "reader.lsrk" import cli_package_query
+
+// Even an empty group table needs the interface load for this name.
+// Resolve and admit the module before deciding which targets it covers.
+pub fn test_cli_provider_gap() -> bool:
+	facets fuel
+	var d: FixedArray[u64,512]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=cli_package_query(op: 5, src: b"{\"implements\":\"p@1\",\"targets\":[\"ios\"],\"names\":[{\"send\":\"f\",\"targets\":[\"web\"]}]}", arg: b"[]", edit d: d.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==1 and dst[0]==0

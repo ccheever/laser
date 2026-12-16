@@ -6,6 +6,31 @@ work=$(mktemp -d "${TMPDIR:-$CARGO_TARGET_DIR}/gc-fault.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 export TMPDIR="$work"
 case ${1:-delivery} in
+  registered)
+    for file in records shapes values; do
+        ln "${GC_DELIVERY_SHARED:-$PWD/shared}/$file.lsrk" "$work/"
+    done
+    cat delivery/registered.lsrk delivery/oracle/registered_cases.lsrk > "$work/trial.lsrk"
+    ;;
+  pending)
+    xargs cat < base/join > "$work/trial.lsrk"
+    (
+        cd delivery
+        xargs cat < join
+        cat pending.lsrk
+        # Repeat the real transfer helpers with a failing byte allocator.
+        # Exercise refusal after an existing prefix without exhausting the host.
+        sed -n '/^fn gc_pending_reserve(/,/^fn gc_pending_first(/{ /^fn gc_pending_first(/d; p; }' pending.lsrk |
+            sed 's/gc_pending_/gc_pending_oom_/g; s/dst.push(0)/false/g'
+        cat oracle/pending_cases.lsrk oracle/pending_replay.lsrk
+        awk '/^pub fn test_gc_/ {name=$0} /return gc_delivery_replay\(/ {
+            print name
+            sub(/gc_delivery_replay/, "gc_pending_replay")
+            print
+            n++
+        } END {if (n != 9) exit 1}' oracle/vectors.lsrk
+    ) >> "$work/trial.lsrk"
+    ;;
   delivery)
     xargs cat < base/join > "$work/trial.lsrk"
     (cd delivery && xargs cat < join && cat oracle/{replay,private,vectors}.lsrk) >> "$work/trial.lsrk"

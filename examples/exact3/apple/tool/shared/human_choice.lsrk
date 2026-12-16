@@ -1,0 +1,22 @@
+from "types.lsrk" import AtSelection
+
+// Retain the exact index or diagnostic loan produced by at_rank_rows.
+// Bit 40 is defined only for the Chosen variant. Never pass a sort
+// result. The count is in indices for tags 0 and 1, bytes for tag 2.
+pub record AtHumanChoice:
+	kind: AtSelection
+	count: u32
+	substring: bool
+
+pub fn at_human_choice_add(edit rows: Arena[AtHumanChoice], result: u64, slot, capacity: u32) -> bool:
+	facets fuel
+	let count=as_u32(result)
+	let code=as_u32(result>>32)
+	if slot==4294967295 or count>capacity: return false
+	var tag=code
+	if code==256: tag=0
+	if tag>2: return false
+	if tag==0 and count!=1: return false
+	if tag==1 and count<2: return false
+	let kind=AtSelection(tag:, payload: slot)
+	return rows.push(AtHumanChoice(kind:, count:, substring: code==256))

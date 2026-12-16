@@ -25,6 +25,9 @@ mod input;
 mod tables;''').replace('VecDeque<Pending>', 'store::Queue').replace('VecDeque::new()', 'store::Queue::new()')
     text=text.replace('use exact_apple_session::captured_session::{read, Session};',
         'mod admission; use admission::read; use exact_apple_session::captured_session::Session;')
+    text=text.replace('enum Pending {','#[cfg_attr(test,derive(Clone))]\nenum Pending {')
     text=calls(site,session(text),site.parents[1]/'adapter_out')
-    text=text.replace('self.shown==Some(shown)','admission::same(self.shown,shown)')
+    text=text.replace('self.shown==Some(shown)','admission::same(self.pending.shown(),shown)')
+    text=text.replace('    shown: Option<ShownIdentity>,','    #[cfg(test)] shown: Option<ShownIdentity>,').replace('            shown: None,','            #[cfg(test)] shown: None,')
+    text=text.replace('s.shown.is_some()', 's.pending.shown().is_some()').replace('s.shown = Some(*raw);','s.pending.remember(*raw); #[cfg(test)] {s.shown=s.pending.shown();}')
     lib.write_text(text)

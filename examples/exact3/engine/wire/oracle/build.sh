@@ -24,8 +24,8 @@ fields=','.join(f'"f{i}:u8"' for i in range(12))
 Path("wide.toml").write_text(base+f'\n[message.Wide]\nid = 9\nfields = [{fields}]\n')
 PY
   ../generator/emit < wide.toml
-  cp "$src/records.lsrk" "$src/budget.lsrk" "$src/vendor/base/text.lsrk" "$src/utf8.lsrk" "$src/codec.lsrk" "$src/oracle/wide.lsrk" .
+  cp "$src/records.lsrk" "$src/budget.lsrk" "$src/vendor/base/text.lsrk" "$src/utf8.lsrk" "$src/codec.lsrk" "$src/oracle/wide.lsrk" "$src/oracle/base_tests.lsrk" .
   mv wide.lsrk probe.lsrk
-  echo 'records.lsrk schema.lsrk budget.lsrk text.lsrk utf8.lsrk codec.lsrk probe.lsrk' > sources
+  echo 'records.lsrk schema.lsrk budget.lsrk text.lsrk utf8.lsrk codec.lsrk base_tests.lsrk probe.lsrk' > sources
   bash "$driver/check.sh" wide sources
 )

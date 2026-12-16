@@ -20,9 +20,9 @@ Use `./check.sh k` for standalone replay and `./check.sh bench` for paired measu
 | page_read, request_expr, page_budget, call | web_expr_page, web_expr_read, web_expr_budget, web_expr_call | Page scope owns budget, helpers and trap deltas |
 | scripts::finite_helper, SCRIPT_START, script | web_expr_finite_helper, WEB_SCRIPT_START, web_expr_script | K assembles bytes from head, helper and encoder provider results |
 | dataset::collect_dataset, collect_native_props, definitions | web_dataset_program, web_dataset_collect, web_dataset_emit, web_dataset_definitions | K owns key checks, field order, omissions and object bytes |
-| guarded_dataset_resources, guard_resource_turn | web_dataset_guarded, web_dataset_turn | Caller supplies plan facts. K selects and rewrites runtime |
+| guarded_dataset_resources, guard_resource_turn | web_dataset_plan, web_dataset_guarded, web_dataset_turn, web_dataset_guard_runtime | K selects roots, follows dependencies and rewrites runtime |
 | project_record, Scope::{Off,Live,Layout,NativeView}, live, enabled, string, group, lower_group | web_dataset_project, web_dataset_scope, web_dataset_group, web_dataset_emit | K owns stack projection and source ranges |
-| Word, surface_colors, snapshot_words | web_dataset_color, web_dataset_color_value, web_dataset_walk and web_expressions_group | K owns ordered word spans until transfer |
+| Word, surface_colors, snapshot_words | web_dataset_has_colors, web_dataset_color, web_dataset_color_value, web_dataset_plan and web_expressions_group | K scans the plan string table. Rust retains general layout and snapshot publication |
 | dataset::format::text | web_dataset_text | K unwraps one option and owns scalar formatting and NUL refusal |
 | number_rows::wire | web_number_rows | K selects hook, checks uniqueness and emits retained-row helper and body |
 
@@ -70,9 +70,24 @@ are the lead's declarations. They are not redeclared here.
   reader before admission and publishes only after both succeed.
   Discard all scratch on -1. The lower-level writer assumes admission.
   `web_dataset_status` checks both option jumps and `web_dataset_reads`
-  scans one reachable body. The plan owner supplies roots, derive ranges,
-  resource inputs and slot initializers. The K worklist in web_dataset_walk
-  deduplicates body indices and returns both runtime and status masks.
+  scans one reachable body. The flat worklist web_dataset_walk remains a
+  differential target. The linked adapter uses web_dataset_plan.
+* `web_dataset_plan` consumes the lead's [view and code tables](../shared/adapter/plan_view.rs).
+  Mode 0 takes a packed code span. Mode 1 selects visible Dataset
+  bindings, respecting router and resource guards. Mode 2 computes
+  the gate and status bits for turn recovery. K follows baked paths,
+  skips recognized Text status bindings, includes region and derive
+  spans and expands each visible handler's action and arguments.
+  Mode 3 takes the active owner's seeds and returns reached slot ids.
+  K expands the argument, gate, each and pagination spans by calling
+  the [active walk provider](../active/walk.lsrk). Scratch holds the
+  roots, resource spans, running ends, stack and result words. Retry
+  -1 with more space. A malformed table or bytecode returns -3.
+  The host supplies baked ordinals, the resource slot count and raw
+  rows. K also scans the string table for literal color properties.
+  The native constant map is decoded in K. Ordinary dataset maps still
+  use Rust serde_json for the path with paint side effects. Rust
+  retains constant evaluation, layout lowering and snapshot collection.
 * `web_expr_scope` writes names, routed item/index accesses, visible
   values or a slot. `web_expr_outer_reads` returns ordered ancestor edges.
   `web_expr_policy` consults lower for call refusals and takes a derive
@@ -101,9 +116,12 @@ targets in batches, the publication matrix and doc tests. Failures are preserved
 check exits unsuccessfully when integration fails.
 
 `./check.sh k` needs no Rust source. `./check.sh combined` checks the
-lead's sanitize, facts, edits, lower and expressions join. Only this
+lead's sanitize, facts, edits, lower, active walk and expressions join. Only this
 join includes paint.lsrk, which calls web_part_rule from edits. `./check.sh mutate` uses
-kmutate and the wasm probe. `./check.sh focused` additionally traces
+kmutate and the Wasm probe. It retains earlier results by source digest
+and pin. Pass stems explicitly to repeat a sweep after changing a test
+or vector, for example `./check.sh mutate scope page`. The three complete
+sources use all generated faults. Results for partial files are samples. `./check.sh focused` additionally traces
 the test bindings on this Linux Cargo build layout after the target and
 library have been built. The full Cargo trace is in oracle/calls.json. A focused relink writes
 oracle/calls-focused.json. On a busy
@@ -115,7 +133,9 @@ After building this library, ./check.sh controls-linked repeats the
 comparison with the cached Cargo test dependencies on Linux.
 The reference test binary is located through Cargo's JSON artifacts.
 The resource patch differential also runs via `./check.sh compare-turns`
-after the native library is built.
+after the native library is built. After the full build, `./check.sh wasm`
+replays the current Wasm probes on both artifacts and records their
+hashes and counts in oracle/wasm-replay.json.
 The generated comparison uses the original plan APIs, template printer,
 serde_json, quote, text, status and hook implementations as references.
 The adapter has no serde derives. Number results here are text, including
@@ -124,6 +144,6 @@ including both signed zeros. The controls first require the unchanged
 bindings to pass, then return success without writing output at each
 tested binding and require a failing result from that same comparison.
 
-The scaffold contains 278 Rust adapter lines and 2,594 harness lines
+The scaffold contains 354 Rust adapter lines and 3,208 harness lines
 including check.sh, Python, Rust, Node and K replay source. Counts exclude
 test data, generated bindings, evidence and diagnostics.

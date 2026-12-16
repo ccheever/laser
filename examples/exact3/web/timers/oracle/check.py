@@ -24,6 +24,7 @@ parts = ["turn_work","clock","wall_time","writer"]
 
 
 def clean(s):
+    s=s.replace(str(Path.cwd()),"$GROUP")
     for key in ("LASER","TMPDIR","RUST_TREE","CARGO_TARGET_DIR","HOME"):
         if env.get(key):
             s = s.replace(env[key],"$"+key)
@@ -46,7 +47,6 @@ def build():
     stage["base"]=clean(refresh.strip().splitlines()[-1])
     for module in Path("vendor/base").glob("*.lsrk"):
         shutil.copyfile(module,work/module.name)
-    shutil.copyfile("../types.lsrk",work/"types.lsrk")
     src = work/"timers.lsrk"
     src.write_text("\n".join(Path(f).read_text() for f in Path("order").read_text().splitlines()))
     names=Counter(re.findall(r"(?m)^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",src.read_text()))
@@ -98,6 +98,27 @@ def bench():
     Path("baseline.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 
+def native_environment():
+    # Only laser test invokes a native linker. Probe the same driver option
+    # before choosing the SDK linker on a Mac with incompatible ld64.lld.
+    if sys.platform!="darwin":
+        return env
+    clang=shutil.which("clang")
+    args=[clang,"-x","c","-fuse-ld=lld","-","-o",work/"link-probe"]
+    stage["commands"].append(clean(shlex.join(list(map(str,args)))))
+    probe=subprocess.run(args,input="int main(void){return 0;}",text=True,capture_output=True)
+    if not probe.returncode:
+        stage["native_linker"]="lld"
+        return env
+    stage["lld_error"]=clean(probe.stderr[-1200:])
+    stage["native_linker"]="clang default via oracle/native_link.py"
+    driver=work/"native-driver"
+    driver.mkdir(exist_ok=True)
+    shutil.copyfile("oracle/native_link.py",driver/"clang")
+    (driver/"clang").chmod(0o755)
+    return dict(env,TIMER_CLANG=clang,PATH=str(driver)+os.pathsep+env["PATH"])
+
+
 def differential(src):
     path=Path("oracle/vectors.tsv")
     if mode in ("check","harvest"):
@@ -110,14 +131,21 @@ def differential(src):
     stage["sha256"]=hashlib.sha256(path.read_bytes()).hexdigest()
     test=work/"replay.lsrk"
     test.write_text(src.read_text()+"\n"+replay(cases))
-    result=json.loads(run(laser,"test",test,"--json"))
+    stage["wasm"]=json.loads(run("node","oracle/wasm.mjs",work/"timers.wasm"))
+    assert stage["wasm"]["calls"]==len(cases.splitlines())
+    result=json.loads(run(laser,"test",test,"--native-timeout-ms","3600000","--json",env=native_environment()))
+    assert result["test_report_version"]==2 and not result["entry_errors"]
+    entry,=result["entries"]
+    assert Path(entry["path"]).resolve()==test.resolve() and entry["status"]=="complete"
+    assert len(entry["tests"])==len(cases.splitlines())
+    assert all(t["status"]=="passed" for t in entry["tests"])
+    stage["report_version"]=result["test_report_version"]
+    stage["entry"]=dict(path=clean(entry["path"]),status=entry["status"],tests=len(entry["tests"]))
     assert result["ok"] and result["passed"]==len(cases.splitlines())
     assert result["arms"]==["native-o3","native-asan-ubsan","pilot"]
     assert result["fuel_exhausted"]==0
     stage.update(arms=result["arms"],passed=result["passed"],fuel_exhausted=result["fuel_exhausted"])
-    print(result,flush=True)
-    stage["wasm"]=json.loads(run("node","oracle/wasm.mjs",work/"timers.wasm"))
-    assert stage["wasm"]["calls"]==result["passed"]
+    print({k:v for k,v in result.items() if k!='entries'},flush=True)
 
 
 def main():
@@ -127,7 +155,10 @@ def main():
     from stage import generated
     from integrate import integrate
     if mode=="audit":
-        audit(work,stage,sys.argv[2:] or parts)
+        chosen=sys.argv[2:] or parts
+        audit(work,stage,chosen)
+        result=dict(compiler_pin=env["K_PIN"],mutations=stage)
+        (work/("sweep-"+"-".join(chosen)+".json")).write_text(json.dumps(result,indent=2)+"\n")
         return
     if mode=="seeds":
         seeds(work,stage,clean)
@@ -155,7 +186,7 @@ def main():
         if mode=="generated": return
     def mutations(record):
         seeds(work,record,clean)
-        audit(work,record,parts)
+        audit(work,record,parts,reuse=True)
     with ThreadPoolExecutor(max_workers=1) as pool:
         pending=None
         if mode=="check":

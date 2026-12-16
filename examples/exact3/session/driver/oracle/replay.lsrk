@@ -1,0 +1,204 @@
+fn ses_driver_reply(req: SesRequest, status: u32) -> SesRequest:
+	return ses_driver_resume(req:, done: SesCompletion(session: req.session,epoch: req.epoch,serial: req.serial,status:,resource: 42,payload: 0,count: 0))
+
+pub fn test_ses_driver_lifetime() -> bool:
+	let first=ses_test_run(session: 98,epoch: 17,hosts: false)
+	if first.op!=1 or first.serial!=1 or first.session!=98 or first.epoch!=17: return false
+	var done=SesCompletion(session: 99,epoch: 17,serial: 1,status: 0,resource: 42,payload: 0,count: 0)
+	if ses_driver_resume(req: first,done:).serial!=1: return false
+	done.session=98
+	done.epoch=18
+	if ses_driver_resume(req: first,done:).serial!=1: return false
+	done.epoch=17
+	done.count=1
+	if ses_driver_resume(req: first,done:).serial!=1: return false
+	done.count=0
+	done.resource=0
+	if ses_driver_resume(req: first,done:).serial!=1: return false
+	done.resource=42
+	let start=ses_driver_resume(req: first,done:)
+	if start.op!=2 or start.resource!=42 or start.serial!=2: return false
+	if ses_driver_resume(req: start,done:).serial!=2: return false
+	done.serial=2
+	done.resource=43
+	if ses_driver_resume(req: start,done:).serial!=2: return false
+	let connect=ses_driver_reply(req: start,status: 0)
+	let drive=ses_driver_reply(req: connect,status: 0)
+	let close=ses_driver_reply(req: drive,status: 0)
+	let join=ses_driver_reply(req: close,status: 0)
+	let release=ses_driver_reply(req: join,status: 0)
+	let end=ses_driver_reply(req: release,status: 1)
+	if connect.op!=3 or drive.op!=4 or close.op!=5 or join.op!=6 or release.op!=7: return false
+	if end.op!=0 or end.serial!=8 or end.payload!=0 or end.resource!=0: return false
+	if ses_driver_reply(req: end,status: 0).serial!=8: return false
+	let hosted=ses_test_run(session: 1,epoch: 1,hosts: true)
+	if hosted.op!=0 or hosted.payload!=1: return false
+	let missing=ses_driver_reply(req: first,status: 1)
+	if missing.op!=0 or missing.payload!=2: return false
+	let failed=ses_driver_reply(req: start,status: 1)
+	if failed.op!=7 or failed.payload!=3: return false
+	let attached=ses_driver_reply(req: start,status: 2)
+	if attached.op!=7 or attached.payload!=4: return false
+	let lost=ses_driver_reply(req: connect,status: 1)
+	if lost.op!=5 or lost.payload!=5: return false
+	let read=ses_driver_reply(req: drive,status: 1)
+	if read.op!=5 or read.payload!=6: return false
+	let both=ses_driver_reply(req: read,status: 1)
+	let refused=ses_driver_reply(req: close,status: 1)
+	return both.op==7 and both.payload==6 and refused.op==7 and refused.payload==7
+
+pub fn test_ses_driver_directory() -> bool:
+	var dst: FixedArray[u8,27]=fixed_new()
+	if ses_driver_dir(attempt: 0,hash: 0,edit dst: dst.as_mut_slice().take_mut(26))!=1: return false
+	if ses_driver_dir(attempt: 99,hash: 0x0123456789abcdef,edit dst: dst.as_mut_slice())!=27: return false
+	if ses_driver_dir(attempt: 100,hash: 1,edit dst: dst.as_mut_slice())!=0: return false
+	if not dst.as_slice().eq_at(0,b"exact-test-0123456789abcdef"): return false
+	if ses_driver_entry(file: true,edit leaf: dst.as_mut_slice())!=0: return false
+	if ses_driver_entry(file: false,edit leaf: dst.as_mut_slice().take_mut(11))!=0xffffffff: return false
+	if ses_driver_entry(file: false,edit leaf: dst.as_mut_slice().take_mut(12))!=12: return false
+	return dst.as_slice().eq_at(0,b"app.contract")
+
+pub fn test_ses_driver_publication() -> bool:
+	let p=ses_driver_publish(assertions: 1,unmet: 2,errors: 3,hits: 4,refused: true,asks: 0x100000000)
+	if p.assertions!=1 or p.failures!=6 or p.hits!=4 or p.carrier_asks!=0x100000000: return false
+	if ses_driver_publish(assertions: 0,unmet: 2,errors: 3,hits: 0,refused: false,asks: 0).failures!=5: return false
+	if ses_driver_failure(index: 1,unmet: 2,errors: 3)!=0: return false
+	if ses_driver_failure(index: 2,unmet: 2,errors: 3)!=1: return false
+	if ses_driver_failure(index: 4,unmet: 2,errors: 3)!=1: return false
+	return ses_driver_failure(index: 5,unmet: 2,errors: 3)==2
+
+pub fn test_ses_driver_wait() -> bool:
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=4
+	ends[1]=15
+	ends[2]=26
+	if ses_settle(states: b"doneoutstandingoutstanding",ends: ends.as_slice())!=((as_u64(30000)<<32)|2): return false
+	if ses_settle(states: b"doneoutstandinGoutstandinG",ends: ends.as_slice())!=0: return false
+	if ses_settle(states: b"done",ends: ends.as_slice())!=0xffffffffffffffff: return false
+	ends[1]=3
+	if ses_settle(states: b"done",ends: ends.as_slice())!=0xffffffffffffffff: return false
+	ends[0]=11
+	return ses_settle(states: b"outstanding",ends: ends.as_slice().take(1))==((as_u64(30000)<<32)|1)
+
+pub fn test_ses_driver_names() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=2
+	ends[1]=5
+	if not ses_driver_declared(name: b"abc",names: b"xyabc",ends: ends.as_slice()): return false
+	if ses_driver_declared(name: b"ab",names: b"xyabc",ends: ends.as_slice()): return false
+	if ses_driver_declared(name: b"abc",names: b"xyab",ends: ends.as_slice()): return false
+	if ses_driver_declared(name: b"\xff",names: b"xyabc",ends: ends.as_slice()): return false
+	var dst: FixedArray[u8,10]=fixed_new()
+	if ses_driver_join(data: b"xyabc",ends: ends.as_slice(),sep: b",",quote: b"'",suffix: b"",edit dst: dst.as_mut_slice())!=10: return false
+	if not dst.as_slice().eq_at(0,b"'xy','abc'"): return false
+	if ses_driver_join(data: b"xyabc",ends: ends.as_slice(),sep: b"",quote: b"",suffix: b"!",edit dst: dst.as_mut_slice())!=6: return false
+	if not dst.as_slice().eq_at(0,b"xyabc!"): return false
+	if ses_driver_join(data: b"x",ends: ends.as_slice(),sep: b"",quote: b"",suffix: b"",edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_driver_hint(target: b"\xff",ids: b"xyabc",ends: ends.as_slice())!=0xffffffff: return false
+	return ses_driver_hint(target: b"abc",ids: b"xyab",ends: ends.as_slice())==0xffffffff
+
+pub fn test_ses_driver_window() -> bool:
+	var dst: FixedArray[u32,2]=fixed_new()
+	let flags=b"\x01\x01\x00\x01"
+	if ses_driver_hits(observed: 1,http: flags,edit selected: dst.as_mut_slice())!=2: return false
+	if dst[0]!=1 or dst[1]!=3: return false
+	if ses_driver_hits(observed: 0,http: flags,edit selected: dst.as_mut_slice())!= -1: return false
+	if ses_driver_hits(observed: 4,http: flags,edit selected: dst.as_mut_slice())!=0: return false
+	if ses_driver_hits(observed: 5,http: flags,edit selected: dst.as_mut_slice())!= -2: return false
+	return true
+
+pub fn test_ses_driver_compile() -> bool:
+	if ses_driver_mode(mode: 0)!=0 or ses_driver_mode(mode: 1)!=1 or ses_driver_mode(mode: 2)!=2 or ses_driver_mode(mode: 3)!=3: return false
+	if ses_driver_start(mode: 2,replay: true,suite: false)!=2: return false
+	if ses_driver_start(mode: 1,replay: false,suite: true)!=13: return false
+	if ses_driver_start(mode: 0,replay: false,suite: false)!=4: return false
+	if ses_driver_start(mode: 3,replay: true,suite: false)!=0xffffffff: return false
+	if ses_driver_standalone(count: 0)!=0 or ses_driver_standalone(count: 1)!=1: return false
+	var tags: FixedArray[u32,2]=fixed_new()
+	tags[0]=10
+	tags[1]=11
+	if ses_test_parse(tags: tags.as_slice(),mode: 2)!=1: return false
+	if ses_test_parse(tags: tags.as_slice().take(1),mode: 1)!=0: return false
+	return ses_test_parse(tags: tags.as_slice(),mode: 3)==2
+
+pub fn test_ses_driver_hints() -> bool:
+	if not ses_driver_hintable(tag: 0,error: b"found no control"): return false
+	if not ses_driver_hintable(tag: 16,error: b"x found no field y"): return false
+	if ses_driver_hintable(tag: 16,error: b"found a field"): return false
+	if ses_driver_hintable(tag: 35,error: b"found no field"): return false
+	if not ses_driver_equal(a: b"abc",b: b"abc"): return false
+	if ses_driver_equal(a: b"abc",b: b"abd") or ses_driver_equal(a: b"x",b: b"xy"): return false
+	if ses_driver_equal(a: b"\xff",b: b"\xff"): return false
+	return true
+
+pub fn test_ses_driver_diagnostics() -> bool:
+	var buf: FixedArray[u8,64]=fixed_new()
+	if ses_driver_number(value: 0.25,edit dst: buf.as_mut_slice())!=4: return false
+	if not buf.as_slice().eq_at(0,b"0.25"): return false
+	if ses_driver_message(code: 31,a: b"abc",b: b"d",c: b"",d: b"",e: b"",edit dst: buf.as_mut_slice().take_mut(3))!= -1: return false
+	if ses_driver_message(code: 0,a: b"",b: b"",c: b"",d: b"",e: b"",edit dst: buf.as_mut_slice())!= -2: return false
+	return true
+
+pub fn test_ses_driver_program() -> bool:
+	var tags: FixedArray[u32,7]=fixed_new()
+	tags[0]=5
+	tags[1]=8
+	tags[2]=5
+	tags[3]=2
+	tags[4]=9
+	tags[5]=0
+	tags[6]=44
+	var commands: FixedArray[u64,6]=fixed_new()
+	if ses_driver_schedule(tags: tags.as_slice(),edit commands: commands.as_mut_slice().take_mut(5))!= -1: return false
+	if ses_driver_schedule(tags: tags.as_slice(),edit commands: commands.as_mut_slice())!=6: return false
+	if commands[0]!=0x200000003 or commands[1]!=0x300000004 or commands[2]!=0xc00000003: return false
+	if commands[3]!=0xb00000005 or commands[4]!=0xa00000005 or commands[5]!=0x900000006: return false
+	if ses_driver_schedule(tags: tags.as_slice().take(0),edit commands: commands.as_mut_slice())!=1: return false
+	if commands[0]!=0xc00000000: return false
+	if ses_driver_schedule(tags: tags.as_slice().take(1),edit commands: commands.as_mut_slice().take_mut(0))!= -1: return false
+	if ses_driver_schedule(tags: tags.as_slice().take(1),edit commands: commands.as_mut_slice())!=1: return false
+	if commands[0]!=0xc00000001: return false
+	tags[0]=3
+	if ses_driver_schedule(tags: tags.as_slice(),edit commands: commands.as_mut_slice())!=1: return false
+	return commands[0]==0x400000000
+
+pub fn test_ses_driver_answers() -> bool:
+	if ses_driver_answer(op: 1,answer: 1)!=9 or ses_driver_answer(op: 1,answer: 2)!=19 or ses_driver_answer(op: 1,answer: 0)!=18: return false
+	if ses_driver_answer(op: 2,answer: 0)!=20 or ses_driver_answer(op: 3,answer: 0)!=17: return false
+	if ses_driver_answer(op: 4,answer: 0)!=16 or ses_driver_answer(op: 5,answer: 0)!=6: return false
+	if ses_driver_answer(op: 6,answer: 0)!=21 or ses_driver_answer(op: 7,answer: 0)!=27: return false
+	for i in 2..<8:
+		if ses_driver_answer(op: i,answer: 1)!=0: return false
+	if ses_driver_answer(op: 8,answer: 1)!=0xffffffff: return false
+	if ses_driver_no_requests(count: 0)!=0 or ses_driver_no_requests(count: 1)!=33: return false
+	if ses_driver_measured(pair: true,first: 9.0,other: 4.0)!=5.0: return false
+	return ses_driver_measured(pair: false,first: 9.0,other: 4.0)==9.0
+
+pub fn test_ses_driver_bad_handle() -> bool:
+	var req=SesRequest(session: 3,epoch: 4,serial: 0xffffffffffffffff,op: 5,resource: 42,payload: 0,capacity: 0)
+	if ses_driver_reply(req:,status: 1).serial!=req.serial: return false
+	req.serial=1
+	req.op=8
+	return ses_driver_reply(req:,status: 0).serial==1
+
+pub fn test_ses_driver_invalid_text() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	var dst: FixedArray[u8,2]=fixed_new()
+	if ses_driver_hint(target: b"a",ids: b"a\xff",ends: ends.as_slice())!=0xffffffff: return false
+	if ses_driver_join(data: b"a\xff",ends: ends.as_slice(),sep: b"",quote: b"",suffix: b"",edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_driver_join(data: b"ab",ends: ends.as_slice(),sep: b"",quote: b"",suffix: b"c",edit dst: dst.as_mut_slice())!= -1: return false
+	ends[1]=0
+	if ses_driver_join(data: b"ab",ends: ends.as_slice(),sep: b"",quote: b"",suffix: b"",edit dst: dst.as_mut_slice())!= -2: return false
+	return ses_driver_hint(target: b"a",ids: b"ab",ends: ends.as_slice())==0xffffffff
+
+pub fn test_ses_driver_short_program() -> bool:
+	var tags: FixedArray[u32,2]=fixed_new()
+	tags[0]=0
+	tags[1]=45
+	var commands: FixedArray[u64,4]=fixed_new()
+	for n in 0..<4:
+		if ses_driver_schedule(tags: tags.as_slice(),edit commands: commands.as_mut_slice().take_mut(n))!= -1: return false
+	if ses_driver_schedule(tags: tags.as_slice(),edit commands: commands.as_mut_slice())!=4: return false
+	return commands[0]==0xc00000000 and commands[1]==0xb00000000 and commands[2]==0xa00000000 and commands[3]==0x800000001

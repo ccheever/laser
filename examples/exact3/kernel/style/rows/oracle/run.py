@@ -21,7 +21,7 @@ def code():
     base="vendor/base/snapshot/007/"
     body=source([base+"text",base+"libm/integral","types","words","ratio"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
     from schema import provider as schema
-    body+=schema()+source(["shapes/corner","style_viewport","calc/value","wire/row_json","lengths/relative","environment/cells"])
+    body+=schema()+source(["shapes/corner","style_viewport","calc/value","wire/row_json","lengths/relative","environment/cells","shared/props"])
     if (here/"provider.py").is_file():body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
     main=source(["rows/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
     return focus(body+main,main,tests())

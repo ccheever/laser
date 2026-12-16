@@ -1,0 +1,50 @@
+from "types.lsrk" import AtSpan
+from "cargo_metadata.lsrk" import AtCargoRange, at_cargo_fits, at_cargo_slot
+from "input_names.lsrk" import AtInputName, at_input_name_find
+
+// Ordered loans into a job's path-ID arena. An individual list can
+// grow only while it is the final slice. IDs may repeat for loaders.
+pub record AtPathList:
+	items: AtCargoRange
+
+pub fn at_path_list_new(first: u32) -> AtPathList:
+	return AtPathList(items: AtCargoRange(first:, count: 0))
+
+pub fn at_path_list_add(edit row: AtPathList, edit paths: Arena[u32], path: u32) -> bool:
+	facets fuel
+	requires path!=4294967295
+	let r=row.items
+	if r.first>paths.len or r.count!=paths.len-r.first: return false
+	let appended=paths.push(path)
+	row.items=AtCargoRange(first: r.first, count: paths.len-r.first)
+	return appended
+
+pub fn at_path_list_get(row: AtPathList, paths: Arena[u32], index: u32) -> u32:
+	facets no_gc, fuel
+	let slot=at_cargo_slot(range: row.items, length: paths.len, index:)
+	if slot==4294967295: return 4294967295
+	return paths.at(slot)
+
+pub fn at_path_list_find(row: AtPathList, paths: Arena[u32], path: u32) -> u32:
+	facets no_gc, fuel
+	requires path!=4294967295
+	let r=row.items
+	if not at_cargo_fits(range: r, length: paths.len): return 4294967295
+	for i in 0..<r.count:
+		if paths.at(r.first+i)==path: return i
+	return 4294967295
+
+// Freeze the component-ordered set after the initial watches. On the
+// resolving path, add resolver files to that set before freezing.
+pub fn at_shared_watch(edit row: AtPathList, edit paths: Arena[u32], ordered: Arena[AtInputName]) -> bool:
+	facets fuel
+	if row.items.count!=0: return false
+	var ok=true
+	for i in 0..<ordered.len:
+		ok=ok and at_path_list_add(edit row:, edit paths:, path: ordered.at(i).value)
+	return ok
+
+pub fn at_watch_path(ordered: Arena[AtInputName], bytes: Arena[u8], key: AtSpan) -> u32:
+	facets no_gc, fuel
+	requires key.start+key.length<=bytes.len
+	return at_input_name_find(rows: ordered, bytes:, key:)

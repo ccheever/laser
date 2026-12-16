@@ -1,0 +1,46 @@
+// Rows 28 and 29 have a prefix of bindings followed by the returned body.
+// Fn expansion is charged after all arguments, just before the last edge.
+fn cl_expressions_scope_step(state: PlanAsm, edit dst: Arena[u8], frame: ClExpressionsFrame, edit cursor: ClLocalScope, edit budget: ClFnBudget, n, tag: u32) -> bool:
+  facets fuel
+  if n==0: return false
+  if frame.step==0 and tag==29:
+    if cl_expressions_charge(edit budget:, event: 1)!=0: return false
+  if frame.step==n:
+    if tag==29 and cl_expressions_charge(edit budget:, event: 3)!=0: return false
+    return cl_expressions_drop(state:, edit dst:, edit cursor:, base: frame.base)
+  if frame.step!=0 and not cl_expressions_bind(state:, edit dst:, edit cursor:): return false
+  if frame.step==n-1 and tag==29: return cl_expressions_charge(edit budget:, event: 2)==0
+  return true
+
+fn cl_expressions_drop(state: PlanAsm, edit dst: Arena[u8], edit cursor: ClLocalScope, base: u32) -> bool:
+  facets fuel
+  if base>cursor.locals: return false
+  while cursor.locals>base:
+    if not plan_asm_drop_local(state:, edit dst:): return false
+    cursor.locals=cursor.locals-1
+  return true
+
+// List and callback are separate edges. Each callback runtime installs
+// two locals even when the written arrow names only one parameter.
+fn cl_expressions_callback(edit state: PlanAsm, edit dst: Arena[u8], edit labels: Arena[u64], edit patches: Arena[PlanCodePatch], edit frame: ClExpressionsFrame, edit cursor: ClLocalScope, tag, argc, direction: u32) -> bool:
+  facets fuel
+  if argc>2 or direction>1: return false
+  if frame.step==0: return true
+  if frame.step==1:
+    if tag==43:
+      if not cl_expressions_bind(state:, edit dst:, edit cursor:): return false
+      if not plan_asm_load_local(state:, edit dst:, value: frame.base): return false
+      if not plan_asm_load_local(state:, edit dst:, value: frame.base): return false
+    if cursor.locals>65533: return false
+    cursor.locals+=2
+    let end=plan_asm_label(edit state:, edit labels:)
+    frame.finish=end.index
+    var op: u8=48
+    if tag==31: op=49
+    return plan_asm_each_item(edit state:, edit dst:, edit patches:, op:, label: end)
+  if not plan_asm_place(state:, dst:, edit labels:, label: PlanLabel(index: frame.finish)): return false
+  cursor.locals=frame.base
+  if tag!=43: return true
+  if not plan_asm_bool(state:, edit dst:, value: direction!=0): return false
+  if not plan_asm_call(state:, edit dst:, value: 55): return false
+  return plan_asm_drop_local(state:, edit dst:)

@@ -1,0 +1,79 @@
+from "types.lsrk" import CpState
+from "types.lsrk" import CpRootFont
+from "state_types.lsrk" import CpMountedState
+
+pub fn cp_state_empty() -> CpMountedState:
+	facets no_gc
+	return CpMountedState(installed: false, with_font: false, font_present: false)
+
+// Only a stateful product calls the state constructor. Select between
+// plain state, an empty font option and state with a live font.
+pub fn cp_state_selection(stateful, rooted, command: bool) -> u32:
+	facets no_gc
+	if not stateful: return 0
+	if not rooted: return 1
+	if not command: return 2
+	return 3
+
+// Check the selected product as well as the actual payload. A wrong
+// product cannot acquire either the immutable or mutable state loan.
+pub fn cp_state_view(mount: CpMountedState, stateful, rooted: bool) -> u32:
+	facets no_gc
+	if not mount.installed or mount.with_font!=rooted: return 0
+	return cp_state_selection(stateful:, rooted:, command: mount.font_present)
+
+pub fn cp_state_install(edit mount: CpMountedState, edit states: Arena[CpState], edit fonts: Arena[CpRootFont], state: CpState, font: CpRootFont, stateful, rooted, command: bool) -> bool:
+	facets no_gc
+	if mount.installed or states.len!=0 or fonts.len!=0: return false
+	let kind=cp_state_selection(stateful:, rooted:, command:)
+	if kind==0: return false
+	var next=state
+	next.root_font=0
+	if kind==3: next.root_font=1
+	if not states.push(next): return false
+	if kind==3 and not fonts.push(font):
+		states.pop()
+		return false
+	mount=CpMountedState(installed: true, with_font: rooted, font_present: kind==3)
+	return true
+
+pub fn cp_state_get(mount: CpMountedState, states: Arena[CpState]) -> CpState:
+	facets no_gc
+	requires mount.installed and states.len==1
+	return states.at(0)
+
+// The state callback can edit provider handles but cannot attach,
+// remove or replace the separately owned root font.
+pub fn cp_state_set(mount: CpMountedState, edit states: Arena[CpState], state: CpState) -> bool:
+	facets no_gc
+	if not mount.installed or states.len!=1: return false
+	if state.root_font!=states.at(0).root_font: return false
+	states[0]=state
+	return true
+
+pub fn cp_state_font(mount: CpMountedState, fonts: Arena[CpRootFont]) -> CpRootFont:
+	facets no_gc
+	requires mount.font_present and fonts.len==1
+	return fonts.at(0)
+
+// A rejected turn leaves the previous host size untouched.
+pub fn cp_state_resized(mount: CpMountedState, edit fonts: Arena[CpRootFont], accepted: bool, host: u64) -> bool:
+	facets no_gc
+	if not accepted or not mount.font_present or fonts.len!=1: return false
+	var font=fonts.at(0)
+	font.host_bits=host
+	fonts[0]=font
+	return true
+
+// The caller releases its nested provider loans before dropping
+// these rows. Both arenas are exclusively owned by this session.
+pub fn cp_state_drop(edit mount: CpMountedState, edit states: Arena[CpState], edit fonts: Arena[CpRootFont]) -> bool:
+	facets no_gc
+	if not mount.installed or states.len!=1: return false
+	if mount.font_present:
+		if fonts.len!=1: return false
+		fonts.pop()
+	else if fonts.len!=0: return false
+	states.pop()
+	mount=cp_state_empty()
+	return true

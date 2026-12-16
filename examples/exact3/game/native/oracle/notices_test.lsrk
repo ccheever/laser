@@ -1,0 +1,24 @@
+pub fn test_gn_archive() -> bool:
+	var buf: FixedArray[u8, 25]=fixed_new()
+	if gn_archive(manifest: b"",edit dst: buf.as_mut_slice().take_mut(24)): return false
+	if not gn_archive(manifest: b"",edit dst: buf.as_mut_slice()): return false
+	if not buf.as_slice().eq_at(0,b"cbf29ce484222325.metallib"): return false
+	if not gn_archive(manifest: b"hello",edit dst: buf.as_mut_slice()): return false
+	return buf.as_slice().eq_at(0,b"a430d84680aabd0b.metallib")
+
+fn gn_notice_case(kind: u32,wgpu: bool,text,expected: Slice[u8]) -> bool:
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if gn_metal_notice(kind:,wgpu:,text:,edit dst: dst.as_mut_slice().take_mut(expected.len-1))!=as_u64(expected.len): return false
+	if dst[0]!=0: return false
+	if gn_metal_notice(kind:,wgpu:,text:,edit dst: dst.as_mut_slice())!=as_u64(expected.len): return false
+	return dst.as_slice().eq_at(0,expected)
+pub fn test_gn_notices() -> bool:
+	if not gn_notice_case(kind: 1,wgpu: false,text: b"i",expected: b"this Mac's GPU (i) is not Apple's, and the Metal executor is admitted on Apple GPUs"): return false
+	if not gn_notice_case(kind: 2,wgpu: false,text: b"no",expected: b"the Metal executor refuses this system (no)"): return false
+	if not gn_notice_case(kind: 3,wgpu: false,text: b"lost",expected: b"window acquire: lost; fix: recover the device"): return false
+	if not gn_notice_case(kind: 4,wgpu: false,text: b"fix: this",expected: b"fix: this"): return false
+	if not gn_notice_case(kind: 4,wgpu: true,text: b"x fix: ",expected: b"x fix: "): return false
+	if not gn_notice_case(kind: 4,wgpu: true,text: b"x",expected: b"x; fix: start the game with exact_game_native::run, which stays on wgpu on this Mac"): return false
+	if not gn_notice_case(kind: 4,wgpu: false,text: b"x",expected: b"x; fix: build the game with the host's wgpu screen and start it with exact_game_native::run, which stays on wgpu on this Mac"): return false
+	if not gn_notice_case(kind: 0,wgpu: true,text: b"",expected: b"the Metal executor is admitted on Apple GPUs and this Mac has another; fix: start the game with exact_game_native::run, which stays on wgpu on this Mac"): return false
+	return gn_notice_case(kind: 0,wgpu: false,text: b"",expected: b"the Metal executor is admitted on Apple GPUs and this Mac has another; fix: build the game with the host's wgpu screen and start it with exact_game_native::run, which stays on wgpu on this Mac")

@@ -1,0 +1,62 @@
+// One reducer patch. The caller lends 20 bytes for the decimal map key
+// and 64 for an origin or refusal. A close carries only its map key.
+@export_abi
+pub fn ls_patch(tag: u32, id, closing: u64, result: Slice[u64], edit key: Slice[u8], edit value: Slice[u8]) -> u64:
+	facets fuel
+	if tag==2: return as_u64(ls_dec(edit dst: key, at: 0, n: closing))
+	if tag==3: return as_u64(ls_refusal(non_loopback: true, edit dst: value))<<32
+	if tag!=1: return 0
+	let k=ls_dec(edit dst: key, at: 0, n: id)
+	var start: u32=0
+	if result[0]==6: start=ls_put(edit dst: value, at: 0, data: b"http://[::1]:")
+	else: start=ls_put(edit dst: value, at: 0, data: b"http://127.0.0.1:")
+	let n=ls_dec(edit dst: value, at: start, n: result[1])
+	return (as_u64(n)<<32)|as_u64(k)
+
+// The worker carries immutable bytes and two words across thread startup.
+// The path ends at words[1]. The remaining bytes are the expected nonce.
+@export_abi
+pub fn ls_rule(port: u32, path, nonce: Slice[u8], edit words: Slice[u32], edit data: Slice[u8]) -> bool:
+	facets fuel
+	if words.len<2 or path.len>data.len or nonce.len>data.len-path.len: return false
+	words[0]=port
+	words[1]=ls_put(edit dst: data, at: 0, data: path)
+	let _=ls_put(edit dst: data, at: words[1], data: nonce)
+	return true
+
+// Parse before selecting the query. Failed heads have no query rows.
+// The signed result from ls_query preserves the first duplicate.
+@export_abi
+pub fn ls_callback_params(head: Slice[u8], words: Slice[u32], data: Slice[u8], captured: bool, edit meta: Slice[u32], edit tmp: Slice[u8], edit buf: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets fuel
+	var m: FixedArray[u32,4]=fixed_new()
+	let code=ls_head(s: head, port: words[0], oauth: true, captured:, path: data.take(words[1]), edit meta: m.as_mut_slice(), edit buf:, edit rows:)
+	meta[0]=code
+	meta[1]=words[1]
+	if code!=0: return 0
+	return ls_query(s: head.take(m[1]).tail(m[3]), edit tmp:, edit dst: buf, edit rows:)
+
+// Tags 1/2 are bind refusals, 3 is a queued scenario, 4 is an empty
+// state nonce. Debug representations remain foreign scalar inputs.
+@export_abi
+pub fn ls_door_error(tag: u32, request: u64, host, detail: Slice[u8], edit code: Slice[u8], edit message: Slice[u8]) -> u64:
+	facets fuel
+	var n: u32=0
+	var c: u32=0
+	if tag==4:
+		c=ls_put(edit dst: code, at: 0, data: b"expectedState")
+		n=ls_put(edit dst: message, at: 0, data: b"OAuth state nonce must not be empty")
+	else if tag==3:
+		c=ls_put(edit dst: code, at: 0, data: b"UNEXPECTED_PENDING")
+		n=ls_put(edit dst: message, at: 0, data: b"request ")
+		n=ls_dec(edit dst: message, at: n, n: request)
+		n=ls_put(edit dst: message, at: n, data: b" is queued behind a held lease")
+	else:
+		c=ls_refusal(non_loopback: tag==1, edit dst: code)
+		if tag==1: n=ls_put(edit dst: message, at: 0, data: b"refused non-loopback bind host ")
+		else: n=ls_put(edit dst: message, at: 0, data: b"binding ")
+		n=ls_put(edit dst: message, at: n, data: host)
+		if tag!=1:
+			n=ls_put(edit dst: message, at: n, data: b" failed: ")
+			n=ls_put(edit dst: message, at: n, data: detail)
+	return (as_u64(n)<<32)|as_u64(c)

@@ -1,0 +1,12 @@
+from "shared.lsrk" import CliRange
+
+// The caller reserves the two free rows and holds the byte loan.
+pub fn cli_overlay_open_pair(edit rows: Slice[CliRange], count, at: u32) -> bool:
+	requires at<=count
+	requires count+2<=rows.len
+	facets no_gc, fuel
+	var i=count
+	while i>at:
+		i-=1
+		rows[i+2]=rows[i]
+	return true

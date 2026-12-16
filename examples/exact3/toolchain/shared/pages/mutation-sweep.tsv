@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/pages/xtc_pages.lsrk	27	1	and	or	refused	2	if job.pending==2 and job.cursor<job.count: return row.history_pages
+shared/pages/xtc_pages.lsrk	27	1	==	!=	refused	2	if job.pending==2 and job.cursor<job.count: return row.history_pages
+shared/pages/xtc_pages.lsrk	36	1	>	>=	refused	2	if op==0 or op>4 or job.pending!=op or job.cursor!=index: return 255
+shared/pages/xtc_pages.lsrk	36	1	==	!=	refused	2	if op==0 or op>4 or job.pending!=op or job.cursor!=index: return 255
+shared/pages/xtc_pages.lsrk	44	1	==	!=	refused	2	if index==job.count: return 255
+shared/pages/xtc_pages.lsrk	55	1	need>as_u64(dst.len)	false	refused	2	if need>as_u64(dst.len): return need

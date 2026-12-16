@@ -232,16 +232,20 @@ fn ex_replay_next(edit m: Slice[u64], stage: u32, edit s: Slice[u64]) -> u32:
 	let app=as_u32(m[2])
 	let issue=ex_check(edit m:, before:, resp:, cmd:, app:, edit s:)
 	if issue==99: return 97
+	if issue==94 or issue==95: return issue
+	if m[resp+1]==0 and m[cmd]==13 and (app==6 or app==8 or app==9):
+		let state=ex_at(m:, p: before, k: 8)
+		let a=ex_find(m:, list: state, width: 2, col: 0, key: 0)
+		let b=ex_find(m:, list: state, width: 2, col: 0, key: 2)
+		if a==0 or b==0: return 94
+		m[37]=m[a+1]
+		m[38]=m[b+1]
 	if issue!=0:
 		m[8]=as_u64(issue)
 		m[11]=m[16]+1
 		m[0]=m[19]
 		return ex_go(edit m:, stage: back)
 	if m[resp+1]==0 and (app==6 or app==8 or app==9):
-		if m[cmd]==13:
-			let state=ex_at(m:, p: before, k: 8)
-			m[37]=m[state+2]
-			m[38]=m[state+6]
 		if m[cmd]==14:
 			let state=ex_at(m:, p: resp+5, k: 8)
 			if m[37]!=m[state+2] or m[38]!=m[state+6]:

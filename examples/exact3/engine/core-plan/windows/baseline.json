@@ -1,0 +1,94 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "workload": "1M next generations",
+  "pairs": [
+    {
+      "rust": {
+        "ns": 4874833,
+        "checksum": 499999500001,
+        "ru_maxrss": 1671168
+      },
+      "k": {
+        "ns": 7992459,
+        "checksum": 499999500001,
+        "ru_maxrss": 1671168
+      }
+    },
+    {
+      "k": {
+        "ns": 13229959,
+        "checksum": 499999500001,
+        "ru_maxrss": 1671168
+      },
+      "rust": {
+        "ns": 11705750,
+        "checksum": 499999500001,
+        "ru_maxrss": 1671168
+      }
+    },
+    {
+      "rust": {
+        "ns": 2323416,
+        "checksum": 499999500001,
+        "ru_maxrss": 1671168
+      },
+      "k": {
+        "ns": 827833,
+        "checksum": 499999500001,
+        "ru_maxrss": 1671168
+      }
+    },
+    {
+      "k": {
+        "ns": 2319416,
+        "checksum": 499999500001,
+        "ru_maxrss": 1671168
+      },
+      "rust": {
+        "ns": 2062167,
+        "checksum": 499999500001,
+        "ru_maxrss": 1671168
+      }
+    },
+    {
+      "rust": {
+        "ns": 428375,
+        "checksum": 499999500001,
+        "ru_maxrss": 1671168
+      },
+      "k": {
+        "ns": 1139250,
+        "checksum": 499999500001,
+        "ru_maxrss": 1671168
+      }
+    },
+    {
+      "k": {
+        "ns": 3905417,
+        "checksum": 499999500001,
+        "ru_maxrss": 1671168
+      },
+      "rust": {
+        "ns": 2047000,
+        "checksum": 499999500001,
+        "ru_maxrss": 1671168
+      }
+    },
+    {
+      "rust": {
+        "ns": 2140542,
+        "checksum": 499999500001,
+        "ru_maxrss": 1671168
+      },
+      "k": {
+        "ns": 9214750,
+        "checksum": 499999500001,
+        "ru_maxrss": 1671168
+      }
+    }
+  ]
+}

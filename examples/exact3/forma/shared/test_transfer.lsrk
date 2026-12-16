@@ -1,0 +1,111 @@
+from "forma_types.lsrk" import FormaDesign, FormaImport
+from "generation.lsrk" import FormaGeneration, forma_generation_create
+from "transfer.lsrk" import FormaTransfer, FormaBaseline, forma_transfer_create, forma_export_dtcg, forma_export_reimport_against, forma_import_dtcg_import_with, forma_import_dtcg_pen_import_with, forma_transfer_imported, forma_transfer_exported, forma_transfer_marks, forma_transfer_publish, forma_transfer_refuse, forma_transfer_find
+
+fn forma_job_sample(edit rows: Arena[FormaGeneration]) -> bool:
+	var designs: Arena[FormaDesign]=arena_new(0)
+	let d=FormaDesign(name: 4,axes: 0,dials: 0,tokens: 0,exports: 0,icons: 0,components: 0,params: 0)
+	if not designs.push(d): return false
+	return forma_generation_create(edit rows:,generation: 42,source: 12,text: b"forma lib\n",designs:,design: 0)==0
+
+fn forma_job_base(file,digest,keys,axes,mapping: u32) -> FormaBaseline:
+	return FormaBaseline(file:,digest:,keys:,axes:,mapping:)
+
+fn forma_job_import() -> FormaImport:
+	return FormaImport(ops: 9,offers: 15,unmapped: 3,counted: 1,dials: 22,pins: 27,notes: 31)
+
+@export_abi
+pub fn test_forma_transfer_baselines() -> bool:
+	var rows: Arena[FormaGeneration]=arena_new(0)
+	var kept: Arena[FormaBaseline]=arena_new(0)
+	var finished: Arena[FormaTransfer]=arena_new(0)
+	if not forma_job_sample(edit rows:): return false
+	let none: u32=0xffffffff
+	let from=forma_job_base(file: 1,digest: 4,keys: 5,axes: 6,mapping: 3)
+	let current=forma_job_base(file: 8,digest: 7,keys: 5,axes: 6,mapping: 3)
+	let stripped=forma_job_base(file: 2,digest: none,keys: 5,axes: none,mapping: none)
+	let job=forma_transfer_create(rows:,revision: 0,generation: 42,serial: 71)
+	var a=job
+	if not forma_export_reimport_against(edit job: a,incoming: from,explicit: none,kept:,fresh: current): return false
+	if a.phase!=6 or a.baseline!=none or a.op!=2 or a.files!=1: return false
+	if forma_transfer_publish(edit rows: finished,job: a)!=0: return false
+	var b=job
+	if not forma_export_reimport_against(edit job: b,incoming: from,explicit: none,kept:,fresh: from): return false
+	if b.phase!=1 or b.baseline!=1: return false
+	if not kept.push(forma_job_base(file: 9,digest: 4,keys: 5,axes: 6,mapping: 3)): return false
+	if not kept.push(forma_job_base(file: 10,digest: 4,keys: 5,axes: 6,mapping: 3)): return false
+	var c=job
+	if not forma_export_reimport_against(edit job: c,incoming: from,explicit: none,kept:,fresh: current): return false
+	if c.baseline!=9 or c.phase!=1: return false
+	if forma_export_reimport_against(edit job: c,incoming: from,explicit: 0,kept:,fresh: current): return false
+	var d=job
+	if not forma_export_reimport_against(edit job: d,incoming: stripped,explicit: none,kept:,fresh: current): return false
+	if d.phase!=7 or d.baseline!=none: return false
+	var e=job
+	if not forma_export_reimport_against(edit job: e,incoming: stripped,explicit: none,kept:,fresh: from): return false
+	if e.phase!=1 or e.baseline!=9: return false
+	var f=job
+	if forma_export_reimport_against(edit job: f,incoming: from,explicit: 2,kept:,fresh: current): return false
+	if not forma_export_reimport_against(edit job: f,incoming: stripped,explicit: 1,kept:,fresh: current): return false
+	if f.baseline!=10 or f.phase!=1 or f.files!=2: return false
+	if not kept.push(forma_job_base(file: 14,digest: 3,keys: 8,axes: 6,mapping: 1)): return false
+	if not kept.push(forma_job_base(file: 15,digest: 3,keys: 8,axes: 7,mapping: 3)): return false
+	for i in 2..<4:
+		var g=job
+		if not forma_export_reimport_against(edit job: g,incoming: from,explicit: i,kept:,fresh: current): return false
+		if g.phase!=8 or g.baseline!=12+i: return false
+	var h=job
+	let unknown=forma_job_base(file: 11,digest: none,keys: 9,axes: none,mapping: none)
+	if not forma_export_reimport_against(edit job: h,incoming: unknown,explicit: none,kept:,fresh: current): return false
+	return h.phase==6 and h.baseline==none
+
+@export_abi
+pub fn test_forma_transfer_replies() -> bool:
+	var rows: Arena[FormaGeneration]=arena_new(0)
+	var finished: Arena[FormaTransfer]=arena_new(0)
+	if not forma_job_sample(edit rows:): return false
+	let none: u32=0xffffffff
+	let answer=forma_job_import()
+	var stale=forma_transfer_create(rows:,revision: 0,generation: 43,serial: 4)
+	if stale.phase!=9 or forma_import_dtcg_import_with(edit job: stale,files: 1,prefix: 0,baseline: 0): return false
+	if forma_transfer_publish(edit rows: finished,job: stale)!=none: return false
+	var job=forma_transfer_create(rows:,revision: 0,generation: 42,serial: 5)
+	if job.phase!=0 or job.design!=0 or job.fold!=none or job.diagnostics!=none or job.answer.ops!=none: return false
+	if forma_export_dtcg(edit job:) or forma_import_dtcg_import_with(edit job:,files: none,prefix: 4,baseline: 1): return false
+	if not forma_import_dtcg_import_with(edit job:,files: 7,prefix: 4,baseline: 3): return false
+	if job.files!=7 or job.prefix!=4 or job.baseline!=3 or job.op!=3 or job.phase!=1: return false
+	if forma_transfer_exported(edit job:,generation: 42,output: 0) or forma_transfer_imported(edit job:,generation: 41,answer:): return false
+	if forma_transfer_publish(edit rows: finished,job:)!=none: return false
+	if not forma_transfer_imported(edit job:,generation: 42,answer:) or job.phase!=3: return false
+	if forma_transfer_refuse(edit job:,generation: 42,diagnostics: 1) or forma_transfer_imported(edit job:,generation: 42,answer:): return false
+	if forma_transfer_publish(edit rows: finished,job:)!=0 or forma_transfer_publish(edit rows: finished,job:)!=none: return false
+	if forma_transfer_find(rows: finished,generation: 42,serial: 5)!=0 or forma_transfer_find(rows: finished,generation: 41,serial: 5)!=none: return false
+	for i in 0..<2:
+		var pen=forma_transfer_create(rows:,revision: 0,generation: 42,serial: 6+i)
+		if not forma_import_dtcg_pen_import_with(edit job: pen,file: 5,prefix: 6,baseline: 7): return false
+		if pen.op!=4 or pen.files!=5 or pen.prefix!=6 or pen.baseline!=7 or pen.phase!=1: return false
+		if not forma_transfer_imported(edit job: pen,generation: 42,answer:) or pen.phase!=2: return false
+		if forma_transfer_publish(edit rows: finished,job: pen)!=none: return false
+		if forma_transfer_marks(edit job: pen,generation: 41,present: true,dials: 50,pins: 60): return false
+		if not forma_transfer_marks(edit job: pen,generation: 42,present: i==1,dials: 50,pins: 60): return false
+		if pen.phase!=3 or forma_transfer_marks(edit job: pen,generation: 42,present: true,dials: 4,pins: 9): return false
+		if forma_transfer_publish(edit rows: finished,job: pen)!=i+1: return false
+		let result=finished.at(i+1).answer
+		if result.ops!=9 or result.unmapped!=3 or result.notes!=31 or result.offers!=15 or result.counted!=1: return false
+		if i==0 and (result.dials!=22 or result.pins!=27): return false
+		if i==1 and (result.dials!=50 or result.pins!=60): return false
+	var rejected=forma_transfer_create(rows:,revision: 0,generation: 42,serial: 8)
+	if not forma_import_dtcg_import_with(edit job: rejected,files: 0,prefix: 0,baseline: 0): return false
+	if forma_transfer_refuse(edit job: rejected,generation: 43,diagnostics: 9) or forma_transfer_refuse(edit job: rejected,generation: 42,diagnostics: none): return false
+	if not forma_transfer_refuse(edit job: rejected,generation: 42,diagnostics: 9): return false
+	if rejected.phase!=4 or rejected.diagnostics!=9 or forma_transfer_publish(edit rows: finished,job: rejected)!=3: return false
+	var r=rows.at(0)
+	r.fold=3
+	rows[0]=r
+	var export_job=forma_transfer_create(rows:,revision: 0,generation: 42,serial: 9)
+	if not forma_export_dtcg(edit job: export_job) or export_job.op!=1 or export_job.phase!=1: return false
+	if forma_transfer_imported(edit job: export_job,generation: 42,answer:) or forma_export_dtcg(edit job: export_job): return false
+	if forma_transfer_exported(edit job: export_job,generation: 43,output: 22) or forma_transfer_exported(edit job: export_job,generation: 42,output: none): return false
+	if not forma_transfer_exported(edit job: export_job,generation: 42,output: 22) or export_job.phase!=3: return false
+	if forma_transfer_publish(edit rows: finished,job: export_job)!=4: return false
+	return finished.at(4).output==22 and finished.at(4).fold==3 and forma_transfer_find(rows: finished,generation: 42,serial: 9)==4

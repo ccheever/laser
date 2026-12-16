@@ -1,0 +1,27 @@
+from "cargo_metadata.lsrk" import AtCargoRange
+from "watch_list.lsrk" import AtPathList, at_path_list_get
+from "loader_paths.lsrk" import at_loader_capture, at_loader_find
+
+@export_abi
+pub fn test_at_loader_keeps_order() -> bool:
+	facets fuel
+	var rows: Arena[AtPathList]=arena_new(0)
+	var paths: Arena[u32]=arena_new(0)
+	var ids: FixedArray[u32,5]=fixed_new()
+	ids[0]=4294967294
+	ids[1]=4294967295
+	ids[2]=0
+	ids[3]=9
+	ids[4]=0
+	if at_loader_capture(edit rows:, edit paths:, ids: ids.as_slice(), keep: b""): return false
+	if at_loader_capture(edit rows:, edit paths:, ids: ids.as_slice(), keep: b"\x01\x00\x01\x01\x02"): return false
+	if at_loader_capture(edit rows:, edit paths:, ids: ids.as_slice(), keep: b"\x01\x01\x00\x00\x00"): return false
+	if paths.len!=0 or rows.len!=0: return false
+	if not at_loader_capture(edit rows:, edit paths:, ids: ids.as_slice(), keep: b"\x01\x00\x01\x01\x01"): return false
+	if not at_loader_capture(edit rows:, edit paths:, ids: ids.as_slice(), keep: b"\x00\x00\x00\x00\x00"): return false
+	if at_loader_find(rows:, paths:, slot: 0)!=0 or at_loader_find(rows:, paths:, slot: 1)!=1: return false
+	if at_loader_find(rows:, paths:, slot: 2)!=4294967295: return false
+	if paths.len!=4 or rows.at(1).items.first!=4 or rows.at(1).items.count!=0: return false
+	if at_path_list_get(row: rows.at(0), paths:, index: 0)!=4294967294 or paths.at(1)!=0 or paths.at(2)!=9 or paths.at(3)!=0: return false
+	if not rows.push(AtPathList(items: AtCargoRange(first: 3, count: 2))): return false
+	return at_loader_find(rows:, paths:, slot: 2)==4294967295

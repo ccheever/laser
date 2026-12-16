@@ -1,0 +1,82 @@
+{
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "target": "x86_64-unknown-linux-gnu",
+  "guest": "local Linux test posix.uname_result(sysname='Linux', nodename='(none)', release='6.8.0-117-generic', version='#117-Ubuntu SMP PREEMPT_DYNAMIC Thu May  7 17:26:37 UTC 2026', machine='aarch64')",
+  "execution": "Apple Virtualization, local Ubuntu arm64 kernel, Rosetta for Linux x86-64 user programs. No native x86-64 hardware or Linux compiler host.",
+  "build": [
+    "Copy pinned workspace and add oracle/generated.rs unchanged as painted/src/bin/paired.rs.",
+    "Compile Laser release C from the native64 Lean build using zig cc -target x86_64-linux-musl -std=c11 -O3 -fno-strict-aliasing. Archive with llvm-ar.",
+    "cargo rustc --offline --locked --release --target x86_64-unknown-linux-gnu -p exact-painted --bin paired -- -Lnative=. -lstatic=painted",
+    "rustc --edition=2021 --target x86_64-unknown-linux-gnu -O oracle/zeros.rs",
+    "Use +crt-static and Zig's static musl and unwind libraries. Link open64, fstat64, lseek64, stat64 and mmap64 to their 64-bit musl equivalents.",
+    "For the K tie probe, include the same generated C and invoke laser_painted_min and laser_painted_max with ordered=false for every pair of signed zeros."
+  ],
+  "zig": "0.17.1",
+  "executables": {
+    "generated": {
+      "format": "ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, with debug_info, not stripped",
+      "sha256": "de685bd263934fc96f87694dc909a15d561841ccae0e9f731a3f270536c68456"
+    },
+    "ties": {
+      "format": "ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, with debug_info, not stripped",
+      "sha256": "b95bcca25101b67ccba92e85750b9c8198446bdf1353f8a306776a342887e002"
+    },
+    "kzeros": {
+      "format": "ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, with debug_info, not stripped",
+      "sha256": "c4a4a319ff2d7f2fa9b3e61794d4636c2fb1cd928c7a71b864907cae4ecca111"
+    }
+  },
+  "inputs": {
+    "painted.lsrk": "785c030129700f7bc1e013787f2028c2cc2d6c691a40c3b0ffe63b591beea929",
+    "painted.c": "1947bf19d1e2cbb7273076ef6246b93e29667cd51360f346cd39402dba8691fe",
+    "laser_rt.h": "fdfec2693b88dd2b4996a0ee745aff7d23b9fe13217ead59043849857ca11a5b",
+    "painted.rs": "d098199aab8b92e7ab469781ba4707272884e5007d50ba20a86a5570a386f018",
+    "libpainted.a": "6886abf315dbc4c2cc0c43119f89f518e774a617353e26bfbae24a0513fd2f70"
+  },
+  "oracle_inputs": {
+    "generated.rs": "72a02c681177ebb81328ecfe6cea83b70a2db4abceaf3ee70ae09970d717f3e1",
+    "harvest.rs": "dd678710a271ff5f1e26c292f55d292fdec0e48e733a2c5b1f139b240935a16b",
+    "geometry.rs": "1be01fceb8232645929a93200d1341b171aeaab1ffde107f5ff4e08c2ee481d1",
+    "adapter/input.rs": "01399462163670313eb6a274ca26123c98b0669c08a9c50dcfa785fed9d68848",
+    "adapter/lines.rs": "38187c2a8404dd15cb3a343effd8aec7e5720ca76c949ce2034104331cbfdbeb",
+    "zeros.rs": "02d35442882c85d0f16d5d4f77698e330fbf8e5779ed72cbec898e7744e0f7e7"
+  },
+  "generated": {
+    "read": 1000000,
+    "read_accessibility": 1000000,
+    "accessibility_text": 1000000,
+    "display_text": 1000000,
+    "require_clips": 1000000
+  },
+  "zero_pairs_rust": [
+    "0 0 0 0 false",
+    "0 2147483648 2147483648 2147483648 false",
+    "2147483648 0 0 0 false",
+    "2147483648 2147483648 2147483648 2147483648 false"
+  ],
+  "zero_pairs_k": [
+    "0 0 0 0 false",
+    "0 2147483648 2147483648 2147483648 false",
+    "2147483648 0 0 0 false",
+    "2147483648 2147483648 2147483648 2147483648 false"
+  ],
+  "output": [
+    "0 0 0 0 false",
+    "0 2147483648 2147483648 2147483648 false",
+    "2147483648 0 0 0 false",
+    "2147483648 2147483648 2147483648 2147483648 false",
+    "status ties 0",
+    "('/mnt/ros/rosetta', './generated')",
+    "wide 1000 4661084 6530125",
+    "wide 4000 4387708 1003333",
+    "wide 16000 78524333 11419334",
+    "read 1000000",
+    "read_accessibility 1000000",
+    "accessibility_text 1000000",
+    "display_text 1000000",
+    "require_clips 1000000",
+    "status generated 0"
+  ]
+}

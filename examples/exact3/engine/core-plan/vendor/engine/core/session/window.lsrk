@@ -1,0 +1,205 @@
+// A logical list's window (src/window.rs): it owns slots only for its
+// visible range, and a seek walks the two range differences, keeping the
+// identities of their intersection.
+//
+// Window state, ten words: the list's length, the visible range's start
+// and end, the receipt version, then each request kind's queue head and
+// tail (sequence numbers that only grow). Each kind's queue is a ring of
+// two words a request (start, end) at sequence % capacity. The members are
+// a ring of one word an index, at index % capacity, holding the member's
+// slot packed as (generation<<32|slot)+1, 0 for none; the capacity covers
+// the visible range, so two visible indices never share a word.
+
+const CORE_WS_LEN: u32=0
+const CORE_WS_START: u32=1
+const CORE_WS_END: u32=2
+const CORE_WS_VERSION: u32=3
+const CORE_WS_QUEUES: u32=4
+const CORE_WS_WORDS: u32=10
+// Request kinds: a seek, a held edge, a deferred edge.
+const CORE_WK_KINDS: u32=3
+
+// A new window over `len` rows, nothing visible.
+@export_abi
+pub fn core_window_new(edit state: Slice[u64], len: u32) -> u32:
+	facets no_gc
+	if state.len<CORE_WS_WORDS: return CORE_OUT_OF_BOUNDS
+	for k in 0..<CORE_WS_WORDS:
+		state[k]=0
+	state[CORE_WS_LEN]=as_u64(len)
+	return CORE_OK
+
+// One state word: the length, the visible start or end, the version, or a
+// queue's head or tail.
+@export_abi
+pub fn core_window_word(state: Slice[u64], word: u32) -> u64:
+	facets no_gc
+	if state.len<CORE_WS_WORDS or word>=CORE_WS_WORDS: return 0
+	return state[word]
+
+// Queue a request of `kind` for rows start..end. CORE_OUT_OF_BOUNDS for an
+// inverted range or one past the list, CORE_RESOURCE_EXHAUSTED where the
+// queue's sequence would overflow, CORE_ALLOCATION_REFUSED where the ring
+// is full: the host grows it (core_window_queue_grow) and asks again.
+@export_abi
+pub fn core_window_queue(edit state: Slice[u64], edit ring: Slice[u64], kind: u32, start, end: u32) -> u32:
+	facets no_gc
+	if state.len<CORE_WS_WORDS or kind>=CORE_WK_KINDS: return CORE_OUT_OF_BOUNDS
+	if start>end or as_u64(end)>state[CORE_WS_LEN]: return CORE_OUT_OF_BOUNDS
+	let head=state[CORE_WS_QUEUES+kind*2]
+	let tail=state[CORE_WS_QUEUES+kind*2+1]
+	if tail==0xffffffffffffffff: return CORE_RESOURCE_EXHAUSTED
+	let cap=as_u64(ring.len/2)
+	if tail-head>=cap: return CORE_ALLOCATION_REFUSED
+	let at=as_u32(tail%cap)*2
+	ring[at]=as_u64(start)
+	ring[at+1]=as_u64(end)
+	state[CORE_WS_QUEUES+kind*2+1]=tail+1
+	return CORE_OK
+
+// Copy a kind's queued requests into a larger ring.
+@export_abi
+pub fn core_window_queue_grow(state: Slice[u64], kind: u32, ring: Slice[u64], edit grown: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<CORE_WS_WORDS or kind>=CORE_WK_KINDS: return CORE_OUT_OF_BOUNDS
+	let head=state[CORE_WS_QUEUES+kind*2]
+	let tail=state[CORE_WS_QUEUES+kind*2+1]
+	let cap=as_u64(ring.len/2)
+	let more=as_u64(grown.len/2)
+	if more<tail-head or (tail>head and cap==0): return CORE_OUT_OF_BOUNDS
+	var seq=head
+	while seq<tail:
+		let from=as_u32(seq%cap)*2
+		let to=as_u32(seq%more)*2
+		grown[to]=ring[from]
+		grown[to+1]=ring[from+1]
+		seq+=1
+	return CORE_OK
+
+// The request `offset` places after the head of a kind's queue: true and
+// res[0..2] its range, false where there is none.
+@export_abi
+pub fn core_window_queued(state, ring: Slice[u64], kind: u32, offset: u64, edit res: Slice[u64]) -> bool:
+	facets no_gc
+	if state.len<CORE_WS_WORDS or kind>=CORE_WK_KINDS or res.len<2: return false
+	let head=state[CORE_WS_QUEUES+kind*2]
+	let tail=state[CORE_WS_QUEUES+kind*2+1]
+	if offset>0xffffffffffffffff-head: return false
+	let seq=head+offset
+	if seq>=tail: return false
+	let cap=as_u64(ring.len/2)
+	if cap==0: return false
+	let at=as_u32(seq%cap)*2
+	res[0]=ring[at]
+	res[1]=ring[at+1]
+	return true
+
+// Take the request at the head of a kind's queue: true and res[0..2] its
+// range, false where the queue is empty.
+@export_abi
+pub fn core_window_take(edit state: Slice[u64], ring: Slice[u64], kind: u32, edit res: Slice[u64]) -> bool:
+	facets no_gc
+	if not core_window_queued(state:, ring:, kind:, offset: 0, edit res:): return false
+	state[CORE_WS_QUEUES+kind*2]=state[CORE_WS_QUEUES+kind*2]+1
+	return true
+
+// The rows of a not in b: res[0..2] and res[2..4], two ranges, either empty.
+@export_abi
+pub fn core_window_difference(a_start, a_end, b_start, b_end: u32, edit res: Slice[u64]) -> u32:
+	facets no_gc
+	if res.len<4: return CORE_OUT_OF_BOUNDS
+	var end=a_end
+	if b_start<end: end=b_start
+	res[0]=as_u64(a_start)
+	res[1]=as_u64(end)
+	if res[1]<res[0]: res[1]=res[0]
+	var start=a_start
+	if b_end>start: start=b_end
+	res[2]=as_u64(start)
+	res[3]=as_u64(a_end)
+	if res[3]<res[2]: res[3]=res[2]
+	return CORE_OK
+
+// The member at `index`: its packed slot, 0 where the index is not visible
+// or has no member.
+@export_abi
+pub fn core_window_member(state, members: Slice[u64], index: u32) -> u64:
+	facets no_gc
+	if state.len<CORE_WS_WORDS or members.len==0: return 0
+	if as_u64(index)<state[CORE_WS_START] or as_u64(index)>=state[CORE_WS_END]: return 0
+	return members[index%members.len]
+
+// Words of the member ring a visible range of `len` rows needs.
+@export_abi
+pub fn core_window_member_words(len: u32) -> u64:
+	facets no_gc
+	if len==0: return 1
+	return as_u64(len)
+
+// Copy the visible members into a larger ring.
+@export_abi
+pub fn core_window_members_grow(state, members: Slice[u64], edit grown: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<CORE_WS_WORDS or members.len==0 or grown.len==0: return CORE_OUT_OF_BOUNDS
+	let start=as_u32(state[CORE_WS_START])
+	let end=as_u32(state[CORE_WS_END])
+	if as_u64(grown.len)<as_u64(end-start): return CORE_OUT_OF_BOUNDS
+	for k in 0..<grown.len:
+		grown[k]=0
+	for index in start..<end:
+		grown[index%grown.len]=members[index%members.len]
+	return CORE_OK
+
+// Plan a seek to rows start..end from the visible range: CORE_OK and res[0]
+// the first row both keep, res[1] the member the arrivals before it are
+// placed before (0 for the window's end, where the ranges do not meet),
+// res[2] the next version; 1 where the range is the visible one (nothing
+// to do). CORE_RESOURCE_EXHAUSTED where the version would overflow,
+// CORE_STALE_SLOT where the first kept row has no member.
+@export_abi
+pub fn core_window_plan(state, members: Slice[u64], start, end: u32, edit res: Slice[u64]) -> u32:
+	facets no_gc
+	if state.len<CORE_WS_WORDS or res.len<3: return CORE_OUT_OF_BOUNDS
+	let previous_start=as_u32(state[CORE_WS_START])
+	let previous_end=as_u32(state[CORE_WS_END])
+	if start==previous_start and end==previous_end: return 1
+	if state[CORE_WS_VERSION]==0xffffffffffffffff: return CORE_RESOURCE_EXHAUSTED
+	var first=previous_start
+	if start>first: first=start
+	var last=previous_end
+	if end<last: last=end
+	res[0]=as_u64(first)
+	res[1]=0
+	if first<last:
+		let anchor=core_window_member(state:, members:, index: first)
+		if anchor==0: return CORE_STALE_SLOT
+		res[1]=anchor
+	res[2]=state[CORE_WS_VERSION]+1
+	return CORE_OK
+
+// A departing row's member, taken from the ring: its packed slot, 0 where
+// it has none (the host refuses with CORE_STALE_SLOT).
+@export_abi
+pub fn core_window_depart(state: Slice[u64], edit members: Slice[u64], index: u32) -> u64:
+	facets no_gc
+	let id=core_window_member(state:, members:, index:)
+	if id!=0: members[index%members.len]=0
+	return id
+
+// An arriving row's member. The ring must cover the next range.
+@export_abi
+pub fn core_window_arrive(edit members: Slice[u64], index: u32, id: u64) -> u32:
+	facets no_gc
+	if members.len==0 or id==0: return CORE_OUT_OF_BOUNDS
+	members[index%members.len]=id
+	return CORE_OK
+
+// The seek is done: the range is visible at the next version.
+@export_abi
+pub fn core_window_settle(edit state: Slice[u64], start, end: u32, version: u64) -> u32:
+	facets no_gc
+	if state.len<CORE_WS_WORDS or start>end: return CORE_OUT_OF_BOUNDS
+	state[CORE_WS_START]=as_u64(start)
+	state[CORE_WS_END]=as_u64(end)
+	state[CORE_WS_VERSION]=version
+	return CORE_OK

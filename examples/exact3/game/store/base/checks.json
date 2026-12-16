@@ -21,7 +21,10 @@
     "wide",
     "equalstats",
     "charges",
-    "schema"
+    "schema",
+    "registry",
+    "lifecycle",
+    "statlabels"
   ],
   "owners": [
     "page",

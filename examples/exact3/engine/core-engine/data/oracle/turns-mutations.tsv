@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+turns.lsrk	9	3	1	0	refused	1	var store=ce_turn_store(turns:1,refused:0)
+turns.lsrk	9	3	0	1	refused	1	var store=ce_turn_store(turns:1,refused:0)
+turns.lsrk	9	3	1	2	refused	1	var store=ce_turn_store(turns:1,refused:0)
+turns.lsrk	11	2	+	-	refused	1	log.forgotten=forgotten+as_u64(retained)
+turns.lsrk	17	2	+	-	refused	1	return store.log.forgotten+as_u64(store.count)
+turns.lsrk	24	1	>=	>	refused	1	if store.count>=handles.len or index!=ce_data_turn_index(store): return 0
+turns.lsrk	24	1	or	and	refused	1	if store.count>=handles.len or index!=ce_data_turn_index(store): return 0
+turns.lsrk	24	1	store.count>=handles.len or index!=ce_data_turn_index(store)	true	refused	1	if store.count>=handles.len or index!=ce_data_turn_index(store): return 0
+turns.lsrk	24	1	!=	==	refused	1	if store.count>=handles.len or index!=ce_data_turn_index(store): return 0
+turns.lsrk	24	1	store.count>=handles.len or index!=ce_data_turn_index(store)	false	refused	1	if store.count>=handles.len or index!=ce_data_turn_index(store): return 0
+turns.lsrk	24	3	0	1	refused	2	if store.count>=handles.len or index!=ce_data_turn_index(store): return 0
+turns.lsrk	25	3	0	1	refused	1	var suffix=ce_data_turn_begin(forgotten:index,retained:0)
+turns.lsrk	26	3	0	1	refused	1	var rows: Arena[u32]=arena_new(0)
+turns.lsrk	27	1	not ce_turn_append(edit store:suffix,edit rows:,handle:)	true	refused	1	if not ce_turn_append(edit store:suffix,edit rows:,handle:): return 0
+turns.lsrk	27	1	not	(removed)	refused	1	if not ce_turn_append(edit store:suffix,edit rows:,handle:): return 0
+turns.lsrk	27	1	not ce_turn_append(edit store:suffix,edit rows:,handle:)	false	refused	1	if not ce_turn_append(edit store:suffix,edit rows:,handle:): return 0
+turns.lsrk	27	3	0	1	refused	1	if not ce_turn_append(edit store:suffix,edit rows:,handle:): return 0
+turns.lsrk	30	3	1	0	refused	1	store.count+=1
+turns.lsrk	30	3	1	2	refused	2	store.count+=1
+turns.lsrk	35	1	or	and	refused	1	if store.count>handles.len or index<store.log.forgotten: return 0
+turns.lsrk	35	1	<	<=	refused	1	if store.count>handles.len or index<store.log.forgotten: return 0
+turns.lsrk	35	1	store.count>handles.len or index<store.log.forgotten	true	refused	1	if store.count>handles.len or index<store.log.forgotten: return 0
+turns.lsrk	35	1	store.count>handles.len or index<store.log.forgotten	false	refused	1	if store.count>handles.len or index<store.log.forgotten: return 0
+turns.lsrk	35	1	>	>=	refused	1	if store.count>handles.len or index<store.log.forgotten: return 0
+turns.lsrk	35	3	0	1	refused	1	if store.count>handles.len or index<store.log.forgotten: return 0
+turns.lsrk	37	1	==	!=	refused	1	if span.count==0: return 0
+turns.lsrk	37	1	span.count==0	true	refused	1	if span.count==0: return 0
+turns.lsrk	37	1	span.count==0	false	refused	2	if span.count==0: return 0
+turns.lsrk	37	3	0	1	refused	1	if span.count==0: return 0
+turns.lsrk	37	3	0	1	refused	1	if span.count==0: return 0

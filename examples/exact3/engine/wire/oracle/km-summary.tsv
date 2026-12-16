@@ -1,9 +1,12 @@
-file	seeded	refused	survived
-budget.lsrk	40	33	7
-codec.lsrk	40	39	1
-generate.lsrk	40	38	2
-project.lsrk	40	40	0
-records.lsrk	0	0	0
-schema.lsrk	40	40	0
-table.lsrk	40	40	0
-utf8.lsrk	8	8	0
+file	seeded	refused	survived	compiler_pin
+budget.lsrk	40	33	7	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe
+codec.lsrk	40	39	1	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe
+debug.lsrk	40	39	1	3214567e49a7c269f30b969994aa3e2fde1541a2
+debug_data.lsrk	0	0	0	3214567e49a7c269f30b969994aa3e2fde1541a2
+generate.lsrk	40	40	0	3214567e49a7c269f30b969994aa3e2fde1541a2
+project.lsrk	40	38	2	3214567e49a7c269f30b969994aa3e2fde1541a2
+records.lsrk	0	0	0	3214567e49a7c269f30b969994aa3e2fde1541a2
+rust.lsrk	40	40	0	3214567e49a7c269f30b969994aa3e2fde1541a2
+schema.lsrk	40	40	0	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe
+table.lsrk	40	38	2	3214567e49a7c269f30b969994aa3e2fde1541a2
+utf8.lsrk	8	8	0	378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe

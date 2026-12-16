@@ -1,0 +1,103 @@
+fn ses_edit_at(text: Slice[u8], pos: u32) -> bool:
+	if pos>text.len: return false
+	return pos==text.len or (text[pos]&192)!=128
+
+@export_abi
+pub fn ses_edit_offset(text: Slice[u8], line, col: u32) -> i64:
+	if line==0 or col==0 or base_validate(text)!=as_u64(text.len): return -1
+	var start: u32=0
+	var left=line-1
+	while left!=0 and start<text.len:
+		if text[start]==10: left-=1
+		start+=1
+	return as_i64(start)+as_i64(col)-1
+
+fn ses_edit_begin(text: Slice[u8], pos: u32) -> u32:
+	var at=pos
+	while at>0 and text[at-1]!=10: at-=1
+	return at
+
+@export_abi
+pub fn ses_edit_line_start(text: Slice[u8], pos: u32) -> i64:
+	if not ses_edit_at(text:,pos:) or base_validate(text)!=as_u64(text.len): return -1
+	return as_i64(ses_edit_begin(text:,pos:))
+
+fn ses_edit_end(text: Slice[u8], pos: u32) -> u32:
+	var at=pos
+	while at<text.len and text[at]!=10: at+=1
+	return at
+
+fn ses_edit_blank(text: Slice[u8], start, end: u32) -> bool:
+	var at=start
+	while at<end:
+		let next=base_scalar(s: text,at:)
+		if not base_whitespace(as_u32(next)): return false
+		at=as_u32(next>>32)
+	return true
+
+fn ses_edit_range(text: Slice[u8], start, end: u32) -> bool:
+	if start>end or not ses_edit_at(text:,pos: start) or not ses_edit_at(text:,pos: end): return false
+	return base_validate(text)==as_u64(text.len)
+
+// trim() follows Unicode White_Space. At an inline boundary only
+// literal spaces and tabs are removed.
+@export_abi
+pub fn ses_edit_removal(text: Slice[u8], start, end: u32, edit dst: Slice[u32]) -> bool:
+	if dst.len<2 or not ses_edit_range(text:,start:,end:): return false
+	let first=ses_edit_begin(text:,pos: start)
+	let last=ses_edit_end(text:,pos: end)
+	var a=start
+	var b=end
+	if ses_edit_blank(text:,start: first,end: start):
+		if ses_edit_blank(text:,start: end,end: last):
+			a=first
+			b=last
+			if b<text.len: b+=1
+		else:
+			while b<last and (text[b]==32 or text[b]==9): b+=1
+	else:
+		while a>first and (text[a-1]==32 or text[a-1]==9): a-=1
+	dst[0]=a
+	dst[1]=b
+	return true
+
+@export_abi
+pub fn ses_edit_splice(text, replacement: Slice[u8], start, end: u32, edit dst: Slice[u8]) -> i64:
+	if not ses_edit_range(text:,start:,end:) or base_validate(replacement)!=as_u64(replacement.len): return -1
+	let n=as_i64(text.len)-as_i64(end-start)+as_i64(replacement.len)
+	if n>as_i64(dst.len): return -1
+	for i in 0..<start: dst[i]=text[i]
+	for i in 0..<replacement.len: dst[start+i]=replacement[i]
+	let base=start+replacement.len
+	for i in end..<text.len: dst[base+(i-end)]=text[i]
+	return n
+
+// A line is emitted with its sign and an LF terminator. CR and NUL
+// stay in the payload. Concatenation spans the three candidate parts.
+fn ses_edit_piece(s: Slice[u8], sign: u8, at: i64, finish: bool, edit dst: Slice[u8]) -> i64:
+	if at<0: return -1
+	var n=as_u32(at)
+	for i in 0..<s.len:
+		if n>=dst.len: return -1
+		if n==0 or dst[n-1]==10:
+			dst[n]=sign
+			n+=1
+		if n>=dst.len: return -1
+		dst[n]=s[i]
+		n+=1
+	if finish and n!=0 and dst[n-1]!=10:
+		if n>=dst.len: return -1
+		dst[n]=10
+		n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn ses_edit_changed_lines(text, replacement: Slice[u8], start, end: u32, edit dst: Slice[u8]) -> i64:
+	if not ses_edit_range(text:,start:,end:) or base_validate(replacement)!=as_u64(replacement.len): return -1
+	let first=ses_edit_begin(text:,pos: start)
+	var last=end
+	if end==0 or text[end-1]!=10: last=ses_edit_end(text:,pos: end)
+	let a=ses_edit_piece(s: text.tail(first).take(last-first),sign: 45,at: 0,finish: true,edit dst:)
+	let b=ses_edit_piece(s: text.tail(first).take(start-first),sign: 43,at: a,finish: false,edit dst:)
+	let c=ses_edit_piece(s: replacement,sign: 43,at: b,finish: false,edit dst:)
+	return ses_edit_piece(s: text.tail(end).take(last-end),sign: 43,at: c,finish: true,edit dst:)

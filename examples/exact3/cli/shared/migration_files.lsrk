@@ -1,0 +1,38 @@
+// One immutable prefix of names. The caller can grow both stores
+// between calls. A failed append leaves the prefix and stores intact.
+pub record XcliMigrationFiles:
+	count: u32
+	used: u32
+
+pub record XcliMigrationFile:
+	first: u32
+	end: u32
+	found: bool
+
+pub fn xcli_migration_empty() -> XcliMigrationFiles:
+	return XcliMigrationFiles(count: 0,used: 0)
+
+pub fn xcli_migration_add(edit files: XcliMigrationFiles,edit ends: Slice[u32],edit store: Slice[u8],name: Slice[u8]) -> bool:
+	requires files.used<=store.len
+	requires files.count<=ends.len
+	facets fuel
+	if files.count==ends.len or name.len>store.len-files.used: return false
+	for i in 0..<name.len:
+		store[files.used+i]=name[i]
+	files.used+=name.len
+	ends[files.count]=files.used
+	files.count+=1
+	return true
+
+pub fn xcli_migration_at(files: XcliMigrationFiles,ends: Slice[u32],index: u32) -> XcliMigrationFile:
+	requires files.count<=ends.len
+	var span=XcliMigrationFile(first: 0,end: 0,found: false)
+	if index>=files.count: return span
+	let last=ends[index]
+	var first: u32=0
+	if index>0: first=ends[index-1]
+	if last<first or last>files.used: return span
+	span.first=first
+	span.end=last
+	span.found=true
+	return span

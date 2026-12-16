@@ -76,17 +76,22 @@ pub fn test_cli_cache_boundary_widths() -> bool:
 	if cli_cache_settle(edit stats: s.as_mut_slice(), edit table: full.as_mut_slice(), limit: 1, clean: true)!=CLI_CACHE_BUSY: return false
 	return full[3]==1 and full[1]==1 and s[6]==2
 
-pub fn test_cli_cache_production_size() -> bool:
+@export_abi
+pub fn cli_production_table(edit files: Slice[u64]) -> bool:
+	requires files.len==12297
 	var s: FixedArray[u64, 7]=fixed_new()
-	var files: FixedArray[u64, 12297]=fixed_new()
 	if CLI_MAX_CACHE_ENTRIES!=1024: return false
-	if cli_parse_unit(edit stats: s.as_mut_slice(), edit table: files.as_mut_slice(), path: 1, src: b"x")!=CLI_SESSION_NONE: return false
-	if cli_session_cache_complete(edit stats: s.as_mut_slice(), edit table: files.as_mut_slice(), clean: true)!=0: return false
-	if cli_parse_unit(edit stats: s.as_mut_slice(), edit table: files.as_mut_slice(), path: 1, src: b"x")!=0: return false
-	if not cli_session_cache_clear(edit table: files.as_mut_slice()): return false
-	if cli_intern_data_bytes(edit stats: s.as_mut_slice(), edit table: files.as_mut_slice(), path: 2, src: b"\x80")!=CLI_CACHE_INVALID: return false
-	if cli_session_cache_parse_design(edit stats: s.as_mut_slice(), edit table: files.as_mut_slice(), src: b"")!=CLI_SESSION_NONE: return false
-	return cli_session_cache_complete(edit stats: s.as_mut_slice(), edit table: files.as_mut_slice(), clean: false)==CLI_SESSION_NONE
+	if cli_parse_unit(edit stats: s.as_mut_slice(), edit table: files, path: 1, src: b"x")!=CLI_SESSION_NONE: return false
+	if cli_session_cache_complete(edit stats: s.as_mut_slice(), edit table: files, clean: true)!=0: return false
+	if cli_parse_unit(edit stats: s.as_mut_slice(), edit table: files, path: 1, src: b"x")!=0: return false
+	if not cli_session_cache_clear(edit table: files): return false
+	if cli_intern_data_bytes(edit stats: s.as_mut_slice(), edit table: files, path: 2, src: b"\x80")!=CLI_CACHE_INVALID: return false
+	if cli_session_cache_parse_design(edit stats: s.as_mut_slice(), edit table: files, src: b"")!=CLI_SESSION_NONE: return false
+	return cli_session_cache_complete(edit stats: s.as_mut_slice(), edit table: files, clean: false)==CLI_SESSION_NONE
+
+pub fn test_cli_cache_production_size() -> bool:
+	var files: FixedArray[u64, 12297]=fixed_new()
+	return cli_production_table(edit files: files.as_mut_slice())
 
 pub fn test_cli_cache_paths() -> bool:
 	var table: FixedArray[u64, 33]=fixed_new()

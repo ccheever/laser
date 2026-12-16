@@ -1,0 +1,79 @@
+from "types.lsrk" import ClNoted, ClTokens
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "design.lsrk" import ClDesignState, cl_design_note, cl_design_prepare, cl_design_motion, cl_design_reuse, cl_design_publish, cl_design_cached, cl_design_probe
+
+fn cl_example_design() -> FormaDesign:
+  return FormaDesign(name: 0, axes: 1, dials: 2, tokens: 3, exports: 4, icons: 5, components: 6, params: 7)
+
+fn cl_example_fold() -> FormaFolding:
+  return FormaFolding(design: 0, tokens: 1, icons: 2, tuples: 3, warnings: 4, fallbacks: 5, dials: 6)
+
+pub fn test_cl_design_cache() -> bool:
+  var designs: Arena[FormaDesign]=arena_new(0)
+  var folds: Arena[FormaFolding]=arena_new(0)
+  var cache: Arena[ClTokens]=arena_new(0)
+  if not designs.push(cl_example_design()) or not folds.push(cl_example_fold()): return false
+  var state=cl_design_note(generation: 5, design: 1, packages: 2, theme: 3)
+  if cl_design_prepare(edit state:, generation: 4, designs:, parsed: 0, merged: 0, has_params: false): return false
+  if cl_design_prepare(edit state:, generation: 5, designs:, parsed: 1, merged: 0, has_params: false): return false
+  if cl_design_prepare(edit state:, generation: 5, designs:, parsed: 0, merged: 1, has_params: false): return false
+  if not cl_design_prepare(edit state:, generation: 5, designs:, parsed: 0, merged: 0, has_params: false): return false
+  if cl_design_prepare(edit state:, generation: 5, designs:, parsed: 0, merged: 0, has_params: false): return false
+  if state.phase!=1 or state.flags!=7: return false
+  if cl_design_publish(edit state:, generation: 5, edit cache:, names: 0): return false
+  if cl_design_motion(edit state:, generation: 5, folds:, result: 1): return false
+  if cl_design_motion(edit state:, generation: 6, folds:, result: 0): return false
+  if not cl_design_motion(edit state:, generation: 5, folds:, result: 0): return false
+  if cl_design_motion(edit state:, generation: 5, folds:, result: 0): return false
+  if cl_design_reuse(state:, generation: 4)!=4294967295: return false
+  if cl_design_reuse(state:, generation: 5)!=0: return false
+  if cl_design_cached(state:, generation: 5, cache:)!=4294967295: return false
+  if cl_design_publish(edit state:, generation: 4, edit cache:, names: 0): return false
+  if not cl_design_publish(edit state:, generation: 5, edit cache:, names: 8): return false
+  if cl_design_publish(edit state:, generation: 5, edit cache:, names: 7): return false
+  if cl_design_cached(state:, generation: 4, cache:)!=4294967295: return false
+  if cl_design_reuse(state:, generation: 5)!=4294967295: return false
+  if cl_design_cached(state:, generation: 5, cache:)!=0: return false
+  if cache.len!=1 or cache.at(0).names!=8 or cache.at(0).parsed!=1 or cache.at(0).designed!=1: return false
+  if cl_design_probe(state:, generation: 5, edit designs:, params: 8, tokens: 9)!=1: return false
+  if cl_design_probe(state:, generation: 4, edit designs:, params: 8, tokens: 9)!=4294967295: return false
+  if designs.len!=2 or designs.at(1).params!=8 or designs.at(1).tokens!=9 or designs.at(1).dials!=2: return false
+  if designs.at(0).params!=7 or designs.at(0).tokens!=3: return false
+  cache.pop()
+  return cl_design_cached(state:, generation: 5, cache:)==4294967295
+
+pub fn test_cl_design_inputs() -> bool:
+  var designs: Arena[FormaDesign]=arena_new(0)
+  var folds: Arena[FormaFolding]=arena_new(0)
+  var cache: Arena[ClTokens]=arena_new(0)
+  if not designs.push(cl_example_design()) or not folds.push(cl_example_fold()): return false
+  let none: u32=4294967295
+  var empty=cl_design_note(generation: 0, design: none, packages: none, theme: none)
+  if cl_design_prepare(edit state: empty, generation: 0, designs:, parsed: 0, merged: none, has_params: false): return false
+  if not cl_design_prepare(edit state: empty, generation: 0, designs:, parsed: none, merged: none, has_params: false): return false
+  if empty.flags!=0 or empty.phase!=2: return false
+  if not cl_design_publish(edit state: empty, generation: 0, edit cache:, names: 0): return false
+  if cache.at(0).designed!=0 or cache.at(0).parsed!=1: return false
+  var bad=cl_design_note(generation: 0, design: 0, packages: 1, theme: none)
+  if cl_design_prepare(edit state: bad, generation: 0, designs:, parsed: none, merged: 0, has_params: true): return false
+  if not cl_design_prepare(edit state: bad, generation: 0, designs:, parsed: none, merged: none, has_params: true): return false
+  if bad.flags!=4 or bad.phase!=2: return false
+  if cl_design_probe(state: bad, generation: 0, edit designs:, params: 0, tokens: 1)!=none: return false
+  if not cl_design_publish(edit state: bad, generation: 0, edit cache:, names: 42): return false
+  if cl_design_cached(state: bad, generation: 0, cache:)!=1: return false
+  if cache.at(1).parsed!=0 or cache.at(1).designed!=1: return false
+  var inline=cl_design_note(generation: 0, design: none, packages: 0, theme: 0)
+  if not cl_design_prepare(edit state: inline, generation: 0, designs:, parsed: none, merged: 0, has_params: false): return false
+  if inline.flags!=5: return false
+  if not cl_design_motion(edit state: inline, generation: 0, folds:, result: 0): return false
+  if cl_design_reuse(state: inline, generation: 0)!=none: return false
+  var params=cl_design_note(generation: 0, design: none, packages: none, theme: none)
+  if not cl_design_prepare(edit state: params, generation: 0, designs:, parsed: none, merged: none, has_params: true): return false
+  if params.flags!=1 or params.phase!=1: return false
+  if not cl_design_motion(edit state: params, generation: 0, folds:, result: 0): return false
+  if cl_design_reuse(state: params, generation: 0)!=none: return false
+  var packages=cl_design_note(generation: 0, design: none, packages: 0, theme: none)
+  if not cl_design_prepare(edit state: packages, generation: 0, designs:, parsed: none, merged: 0, has_params: false): return false
+  if packages.flags!=7: return false
+  if not cl_design_motion(edit state: packages, generation: 0, folds:, result: none): return false
+  return packages.phase==2 and cl_design_reuse(state: packages, generation: 0)==none

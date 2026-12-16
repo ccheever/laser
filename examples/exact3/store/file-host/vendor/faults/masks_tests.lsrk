@@ -9,3 +9,35 @@ pub fn test_sf_masks() -> bool:
 	if sf_masks(sectors: 33, edit dst: result.as_mut_slice())!=61: return false
 	let m63=sf_masks(sectors: 63, edit dst: result.as_mut_slice())
 	return m63>0 and m63<=104
+
+// A destination exactly as long as the masks is enough; 2^32+1 sectors wrap
+// as Rust's shifts do, so every one of the 32 shifts is still tried
+// (oracle/adapter/limits.rs k_masks_wide_counts; kmutate masks.lsrk).
+pub fn test_sf_masks_exact_and_wide() -> bool:
+	facets no_gc, fuel
+	var two: FixedArray[u32, 2]=fixed_new()
+	if sf_masks(sectors: 2, edit dst: two.as_mut_slice())!=2 or two[0]!=1 or two[1]!=2: return false
+	var one: FixedArray[u32, 1]=fixed_new()
+	if sf_masks(sectors: 2, edit dst: one.as_mut_slice())!=4294967295: return false
+	var wide: FixedArray[u32, 104]=fixed_new()
+	return sf_masks(sectors: 4294967297, edit dst: wide.as_mut_slice())==61
+
+// sf_generated's transport: a destination of exactly the script's length is
+// enough and one short is refused untouched; Rust's count is a u16, so a
+// larger count is refused (oracle/adapter/script.rs; kmutate generated.lsrk).
+pub fn test_sf_generated_transport() -> bool:
+	facets no_gc, fuel
+	var big: FixedArray[u32, 64]=fixed_new()
+	if sf_generated(seed: 1, count: 3, edit dst: big.as_mut_slice())!=18: return false
+	var exact: FixedArray[u32, 18]=fixed_new()
+	if sf_generated(seed: 1, count: 3, edit dst: exact.as_mut_slice())!=18: return false
+	for i in 0..<18:
+		if exact[i]!=big[i]: return false
+	var short: FixedArray[u32, 17]=fixed_new()
+	for i in 0..<17: short[i]=77
+	if sf_generated(seed: 1, count: 3, edit dst: short.as_mut_slice())!=4294967295: return false
+	for i in 0..<17:
+		if short[i]!=77: return false
+	var wide: FixedArray[u32, 786432]=fixed_new()
+	if sf_generated(seed: 1, count: 65535, edit dst: wide.as_mut_slice())>786420: return false
+	return sf_generated(seed: 1, count: 65536, edit dst: wide.as_mut_slice())==4294967295

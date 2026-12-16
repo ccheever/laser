@@ -16,12 +16,8 @@ def apply(dest):
             end=s.index('\n'+indent+'}',j)
             s=s[:j]+'\n'+indent+'    '+body+s[end:]
         p.write_text(s+tail)
-    forward('length',[
-        ('impl AttributeLength','accepts','super::bridge::attribute(self,text)'),
-        ('impl Length','parse','super::bridge::length(text)'),
-        ('impl Length','resolve','super::bridge::resolve(&self.dimension(),basis)'),
-        ('impl Viewport','diagonal','laser_style::ks_svg_diagonal(self.width,self.height).unwrap()'),
-    ])
+    import runpy
+    (root/'length.rs').write_text(runpy.run_path(str(here/'literals.py'))['length'](here))
     forward('transform',[
         ('impl TransformOrigin','parse','super::bridge::origin(css)'),
         ('impl TransformOrigin','css','super::bridge::render(|dst|laser_style::ks_svg_origin_css(super::bridge::pack(&self.x).0, super::bridge::pack(&self.y).0,dst).unwrap())'),

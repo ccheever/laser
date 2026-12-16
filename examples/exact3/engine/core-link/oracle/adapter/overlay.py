@@ -34,6 +34,8 @@ def prepare(root,rust,work):
     with (src/'bridge.rs').open('a') as f:
         f.write('mod columns { extern crate alloc;\n'+(root/'vendor/engine/core-plan/bytecode/oracle/adapter/tables.rs').read_text()+'}\n')
     pred=(base/'predicates.rs').read_text()
+    a=pred.index('    for node in p.nodes.iter() {',pred.index('// Evaluate each border side'))
+    pred=pred[:a]+(adapter/'border.rs').read_text()+pred[pred.index('\n}',a):]
     pred=body(pred,'plan_uses_material','crate::bridge::surface(p)&1!=0')
     pred=body(pred,'plan_uses_scroll_edge','crate::bridge::surface(p)&2!=0')
     pred=body(pred,'plan_uses_android_transforms',"""
@@ -57,6 +59,7 @@ def prepare(root,rust,work):
     pred=pred[:pred.index('fn dataset_has_unconditional_gesture')]+pred[pred.index('/// Whether `p` declares any non-'): ]
     (src/'predicates.rs').write_text(pred)
     paint=(base/'paint_values.rs').read_text()
+    paint=body(paint,'convert_easing',(adapter/'easing.rs').read_text())
     paint=body(paint,'foreground_blur_radius',"""
     let first=match filters.0.first(){Some(FilterFn::Blur(n))=>Some(n.to_bits()),_=>None};
     let result=crate::bridge::ffi::cl_blur(crate::bridge::size(filters.0.len()),first.is_some(),first.unwrap_or(0)).unwrap();
@@ -110,6 +113,7 @@ def prepare(root,rust,work):
     let (e,b)=crate::bridge::line(&p.end);
     let r=crate::bridge::ffi::cl_grid_placement(s,a,e,b).unwrap();
     (r!=u64::MAX).then_some([r as u32,(r>>32) as u32])""")
+    style=body(style,'open_padding',(adapter/'padding.rs').read_text())
     style=body(style,'returns','crate::bridge::ffi::cl_returns(code,crate::bridge::size(at)).unwrap()')
     (src/'style.rs').write_text(style.replace('fn returns(code: &[u8], mut at:', 'fn returns(code: &[u8], at:'))
     grid=body((base/'grid.rs').read_text(),'tracks',"""
@@ -119,7 +123,7 @@ def prepare(root,rust,work):
     grid=grid[:grid.index('fn configure_with(')]+(adapter/'configure.rs').read_text()
     (src/'grid.rs').write_text(grid.replace('{LayoutDriver, GRID_TRACK_LIMIT}','LayoutDriver').replace('{install, Breadth, Track}','{install, Track}'))
     with (src/'bridge.rs').open('a') as f:
-        f.write('pub(crate) mod product {\n'+(root/'oracle/product.rs').read_text()+'}\n')
+        f.write('pub(crate) mod product {\n'+(root/'oracle/product.rs').read_text()+(adapter/'fetch.rs').read_text()+'}\n')
         f.write((root/'oracle/math_words.rs').read_text()+(adapter/'math.rs').read_text())
     math=(base/'math.rs').read_text()
     for name,arg in [('reads_env','ops'),('format_op','op')]:
@@ -131,7 +135,7 @@ def prepare(root,rust,work):
     math=math.replace('exact_core_layout::math::eval_font_ops(', 'crate::bridge::eval_font_ops(')
     start=math.index('        if usize::from(fixed)')
     math=math[:start]+'        crate::bridge::combine(self as u32,ops,fixed)'+math[math.index('\n    }',start):]
-    math=math[:math.index('pub(super) fn intern(')]+math[math.index('pub(crate) fn resolve_font('):]
+    math=math[:math.index('static TABLE:')]+math[math.index('pub(crate) fn resolve_font('):]
     for name in ('lower_viewport_unit','lower_dimension'):
         i=math.index('fn '+name+'(')
         a=math.rfind('\n',0,i)+1

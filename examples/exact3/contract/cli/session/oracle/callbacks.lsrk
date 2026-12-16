@@ -11,7 +11,7 @@ pub fn test_cli_session_graph_completion() -> bool:
 	if cli_compile_session_source_graph_base(edit req:, args: 22)!=1: return false
 	var reply=cli_test_reply(seq: 1, status: 0)
 	reply.session=8
-	var result=cli_session_resume(edit req:, reply:)
+	var result=cli_graph_finish(edit req:, reply:)
 	if result.status!=6 or result.progress!=0 or req.op!=27: return false
 	reply.session=9
 	reply.generation=6
@@ -51,7 +51,7 @@ pub fn test_cli_session_overlay_callback() -> bool:
 	if cli_compile_session_check_path_source_with_overlays(edit req:, args: 7, entries: a.as_slice(), count: 1, triples: triples.as_slice(), edit staged: b.as_mut_slice())!=4: return false
 	if req.length!=2 or req.flags!=1 or b[0]!=1 or b[1]!=4 or b[2]!=3 or b[3]!=4: return false
 	var reply=cli_test_reply(seq: 1, status: 2)
-	var result=cli_session_resume(edit req:, reply:)
+	var result=cli_graph_finish(edit req:, reply:)
 	if result.status!=6: return false
 	reply.errno=0
 	reply.result=-1

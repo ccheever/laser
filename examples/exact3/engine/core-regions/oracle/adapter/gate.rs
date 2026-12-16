@@ -7,7 +7,7 @@
                     loop {
                         let action = regions_k::ffi::cr_gate(
                             stand,
-                            crate::count32(self.inside)?,
+                            self.state.inside,
                             slots.call.is_some(),
                             sole.is_some() && self.keep.is_some(),
                             answer,
@@ -33,7 +33,7 @@
                                     self.writes,
                                     live,
                                 )?;
-                                self.charge(bytes, &[])
+                                self.debit(bytes, &[], false)
                                     .map_err(|e| e.at(ReadSite::Region(region)))?;
                                 node.children = children;
                                 break;

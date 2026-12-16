@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/wire/build.rs,594,build,partial,2,generate.lsrk table.lsrk project.lsrk schema.lsrk,Actor sections and alternate schemas. General TOML syntax remains incomplete
+engine/wire/build.rs,594,build,complete,2,generate.lsrk table.lsrk project.lsrk rust.lsrk debug.lsrk debug_data.lsrk records.lsrk vendor/base/toml/reader.lsrk schema.lsrk,K parses TOML and emits both source files byte for byte plus the K schema. Host reads actor_v2.toml and writes outputs
 engine/wire/src/budget.rs,299,src,complete,2,budget.lsrk,All checks and cumulative charges with portable u64 counters
 engine/wire/src/lib.rs,11,src,complete,2,schema.lsrk codec.lsrk utf8.lsrk vendor/base/text.lsrk budget.lsrk wire.mjs,Committed K declarations and page module for the pinned protocol
 engine/wire/tests/actor_v2.rs,202,test,replayed,2,actor_v2.lsrk,Bun executes the generated ES module against Rust bytes

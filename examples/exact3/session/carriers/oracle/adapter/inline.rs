@@ -48,7 +48,8 @@ pub(crate) fn inline_ibex_carrier(
                         }));
                     }))
                 });
-                channel = Some(steps.complete(module_carrier(app, Vec::new(), factory), false)?);
+                channel =
+                    Some(steps.complete(open_module(app, Vec::new(), factory, false), false)?);
             }
             24 => {
                 arm_session(channel.as_ref().unwrap(), tell.clone());

@@ -1,0 +1,27 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+store/web-host/build.rs,7,build,complete,2,build.lsrk,Checked both directives on Wasm and silence for two other targets
+store/web-host/examples/named.rs,139,example,complete,2,named.lsrk,Memory store generated all 36 cases byte for byte
+store/web-host/src/debt.rs,405,src,complete,3,rate.lsrk debt.lsrk,K owns the ledger and credit. Host carries backing
+store/web-host/src/files.rs,86,src,partial,2,files.lsrk,Rust owns import calls and string materialization
+store/web-host/src/lib.rs,28,src,partial,1,order,Target module and export selection remains build glue
+store/web-host/src/packet.rs,113,src,complete,3,packet.lsrk,Host reifies borrowed views and calls typed Batch constructor
+store/web-host/src/pool.rs,518,src,partial,3,pool.lsrk,K owns requests and inventory. Rust loans vectors and handles
+store/web-host/src/session.rs,357,src,partial,2,session.lsrk,K sequences worker calls. Rust owns handle and value lifetimes and answer allocation
+store/web-host/tests/packet/unit.rs,48,test,replayed,3,packet.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/abandon.rs,215,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/burst.rs,320,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/even.rs,1257,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/fresh.rs,128,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/later.rs,81,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/lengths.rs,195,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/mod.rs,1493,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/pace.rs,1250,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/ranges.rs,369,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/read_only.rs,94,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/rig.rs,352,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/six.rs,431,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/space.rs,394,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/space/drain.rs,673,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/space/drop.rs,1283,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/space/fill.rs,936,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import
+store/web-host/tests/pool/yields.rs,977,test,replayed,3,pool.lsrk debt.lsrk,Unmodified regular and hourly suites including reader pool import

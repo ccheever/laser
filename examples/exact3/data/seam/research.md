@@ -2,7 +2,7 @@
 
 The latest results follow the historical checkpoints below. See the
 [independent audit response](AUDIT-RESPONSE.md) and the section on
-compiler 335a4d45 for the current code and test boundaries.
+compiler 3214567e for the current code and test boundaries.
 
 ## First slice
 
@@ -814,3 +814,101 @@ with seed 1 and no timeouts. The 30 unchanged modules retain the
 91ed8193 sweep (1,153 refused of 1,175 with 22 explained survivors).
 [The combined sample](oracle/kmutate.tsv) identifies the module for
 each change. Only shared/data.lsrk was sampled under 335a4d45.
+
+## Independent audit round 3 and compiler 3214567e
+
+The [response](AUDIT-RESPONSE.md) describes G1 through G3. The original
+K functions agreed with Rust on the new edge inputs. Their missing
+vectors let two wrong edits pass. Adding 48 stock records changed the
+portable comparison to 2,066 rows in 177 groups. The 79 hosted records
+still run in ten groups including the two private dependency tests.
+Both generators agreed for one million rounds each. Independently
+building the two edited libraries broke the direct generator at rounds
+15 and 0. The [main list](oracle/mutations.tsv) now has 150 rejected
+changes. Version 2 test reports must identify the one requested path,
+list the passed or failed tests and report a complete run. Native and
+Wasm Lean approvals rose from 3,640 to 3,647 per portable target and
+from 5,232 to 5,240 for the hosted verification.
+
+### Result dependence
+
+The check runs a normal overlay and a second, disposable build with
+stock body switches. Each method has a fresh process and a targeted
+result fault. A successful normal call must be sensitive to the change.
+An unchanged stock answer under that fault fails the dependency gate.
+The stock branches were refused for all 207 entries. Of the modified
+K results, 121 changed output bytes, six failed a stock test suite and
+80 reached a Rust panic in the probe. All 80 panics occurred with a
+deliberately altered K result. They include checks on enum ranges, lengths
+and lifecycle receipts. A failure of such a check establishes less than
+a different decoded value. Neither claim proves that every branch uses
+all of its inputs. The two audit examples changed real output lines and
+the original bodies kept those lines unchanged after calling K.
+
+The first trial caught no effect for five constructors. They consumed
+the header fields without needing the scalar end position. Changing a
+returned stream bit covers all ten constructors. A trial of the
+loopback fallback also changed a nested URL parse, which masked the
+discarded loopback result. Restricting that probe to the exact ABI
+symbol isolates it. The negative build boxes four iterators for a common
+return type and restores all eight retirement methods together. Their
+Rust Arc representation is incompatible with the replacement's K
+reference counts. The measured overlay contains no fallback switches.
+
+During setup an exploratory Cargo invocation reused an old target and
+rustc reported missing probe methods. Passing an explicit target path
+fixed this. A draft fallback generator stopped at a closing delimiter
+inside the presence closure. Matching the whole closing line fixed it.
+A trial also pointed the negative manifest at the measured workspace.
+The branch-hit marker caught the error. These trials were in scratch.
+The complete check uses a new target for each of stock, overlay and
+fallback and asserts each switch hit. Probe processes have a time bound.
+Only an observed change, failing Rust test or diagnosed Rust panic
+provides evidence. A build error or a timed-out comparison aborts.
+
+### Standalone native session
+
+I continued source.rs in [shared/native.lsrk](shared/native.lsrk).
+The single-session K module owns handler IDs, synchronous answer bytes
+and the ordered index. It validates the full replacement before editing
+the active rows, reuses high-water storage, and binary-searches keys.
+The snapshot input is ordered like the source BTreeMap. The caller lends
+a key and holds a host ID by value. The K module sees the latest table
+at invocation time. A caller replacing that table with an empty map
+still has a synchronized session. Host IDs stand for named operations.
+The Rust overlay still owns its open-ended, shared callback lifetimes,
+mutexes and table. The K caller exercises the table independently of
+the key parser, which already has its own integration checks.
+
+The new collector holds two callable handles across a host replacement
+and removal, then publishes and clears a table through cloned Native
+handles. Thirty stock cases cover delegation, missing names, owner
+suffixes, cached binary bytes and empty values. Three K tests cover
+registration changes, malformed replacements, duplicate keys, prefix
+order and empty names. The 33 tests passed on all four paths. Lean
+approved 73 sites per target and retained four checks. The existing
+DataSource caller still has 18 groups and one capacity refusal test.
+K-only mode ran from a fresh git archive without Rust sources.
+
+In the first native slot sweep a mutant deleted an append and left
+a length-controlled loop spinning. I stopped that run and changed the
+growth loops to use the initial deficits. Search is bounded by the 32
+bits of its index. The next sweep missed an empty key, a reversed
+prefix and an incomplete final triple when the preceding bytes were
+otherwise valid. The extra direct test isolates those boundaries.
+The first scripted edit of the collector path had a quoting error.
+The corrected collector compiled and matched the committed cases.
+
+[Preload samples](oracle/bench-3214567e.txt) used the full check's
+release library and the stock artifacts. K took less time in seven of
+nine measured pairs. Each arm accepted 200,000 names out of 550,000.
+Peak RSS of the combined process was 2,113,536 bytes. These are timings
+of a single operation on a shared macOS arm64 machine.
+
+With the empty and prefix cases in place, the final native slot sweep
+refused 40 of 40 edits with no timeouts. The current compiler runs also
+refused 40 auth edits and 37 encoding edits. The other three encoding
+edits preserve the answer. Together with the retained samples, the
+32 modules have 1,233 refusals and 22 documented equivalent edits.
+[The receipts](oracle/sweeps.json) identify the compiler and source
+snapshot for each sample. The recurring 150 edits run separately.

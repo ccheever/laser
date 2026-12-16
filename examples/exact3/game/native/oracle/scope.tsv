@@ -1,17 +1,17 @@
 rust_path	required_native_calls
 examples/support/bundle.rs	gn_bundle gn_bundle_error
 examples/support/wharf_keys.rs	gn_wharf_key
-src/chosen.rs	gn_choice
-src/display.rs	gn_display_same gn_display_poll gn_recover
-src/durable.rs	gn_open gn_blob gn_list gn_store_order gn_file_name gn_logical_name gn_write gn_os_error
-src/held.rs	gn_work gn_held_draw gn_capture gn_script gn_metrics gn_held_png gn_envelope gn_parts gn_frame_hash gn_report_float gn_owner gn_report_limit gn_visible gn_publish gn_quote
+src/chosen.rs	gn_choice gn_choice_line
+src/display.rs	gn_display_same gn_display_poll gn_recover gn_reply gn_present gn_gpu_notice
+src/durable.rs	gn_open gn_blob gn_list gn_store_order gn_file_name gn_logical_name gn_issue gn_temporary gn_os_error
+src/held.rs	gn_work gn_held_draw gn_capture gn_script gn_metrics gn_held_png gn_groups gn_palette gn_envelope gn_parts gn_frame_hash gn_report_float gn_owner gn_report_limit gn_visible gn_publish gn_quote
 src/lib.rs	gn_command_token gn_command_finish gn_displays gn_launch
-src/metal.rs	gn_metal_admit gn_metal_restart
-src/reload.rs	gn_json_string gn_json_value gn_quote gn_reload_decode gn_reload_limit gn_reload_op gn_reload_hold
-src/start.rs	gn_default_store gn_restore gn_start_session gn_start_coded
-src/window.rs	gn_button gn_stop_ends gn_side_period
+src/metal.rs	gn_metal_admit gn_metal_restart gn_metal_notice
+src/reload.rs	gn_json_string gn_json_value gn_quote gn_reload_decode gn_reload_limit gn_reload_op gn_reload_hold gn_action gn_action_text
+src/start.rs	gn_default_store gn_restore gn_start_session gn_stored_error
+src/window.rs	gn_button gn_stop_ends gn_side_period gn_key gn_key_reset gn_key_next
 src/window/pointer.rs	gn_demand gn_press gn_grab gn_cursor gn_drop gn_motion gn_wheel
-src/world.rs	gn_acquire gn_admit gn_apply gn_wait gn_world_nanos gn_world_deadline gn_turn gn_observe
+src/world.rs	gn_acquire gn_admit gn_apply gn_wait gn_world_nanos gn_world_deadline gn_turn gn_observe gn_account gn_publish_demand gn_batch
 examples/drift.rs	gn_fixture gn_fixture_next gn_register
 examples/lantern-field.rs	gn_fixture gn_fixture_next gn_register
 examples/wharf.rs	gn_fixture gn_fixture_next gn_register
@@ -20,5 +20,5 @@ examples/support/wharf_baked.rs	gn_fixture gn_fixture_next gn_register
 examples/drift-metal.rs	gn_gate
 examples/drift-vulkan.rs	gn_gate
 examples/live-atlas.rs	gn_gate gn_editor
-examples/wharf-metal.rs	gn_gate
+examples/wharf-metal.rs	gn_gate gn_admit_bundle
 examples/wharf-vulkan.rs	gn_gate

@@ -1,0 +1,68 @@
+from "artifacts.lsrk" import CliArtifact
+from "transaction.lsrk" import CliTransaction, cli_transaction_begin, cli_transaction_step
+
+fn cli_tx_run(refuse: bool) -> bool:
+	facets no_gc, fuel
+	var journal: Arena[CliArtifact]=arena_new(0)
+	var cursor: FixedArray[u32,12]=fixed_new()
+	var flags: FixedArray[u32,1]=fixed_new()
+	var req: FixedArray[u64,9]=fixed_new()
+	var reply: FixedArray[u64,9]=fixed_new()
+	let row=CliArtifact(path: 0,had_file: true,replace: true,slot: 5)
+	var tx=cli_transaction_begin(stage: 3,session: 5,generation: 7,outputs: 1,install_only: true,edit cursor: cursor.as_mut_slice())
+	if tx.stage!=3 or tx.session!=5 or tx.generation!=7 or tx.outputs!=1 or tx.sequence!=0 or tx.op!=28 or tx.committed or tx.done or tx.recovery_failed: return false
+	if cli_transaction_step(edit tx:,edit cursor: cursor.as_mut_slice(),journal:,edit flags: flags.as_mut_slice(),locks: 0,completion: reply.as_slice(),edit request: req.as_mut_slice())!=2: return false
+	if not journal.push(row): return false
+	var seen: u32=0
+	for i in 0..<24:
+		let code=cli_transaction_step(edit tx:,edit cursor: cursor.as_mut_slice(),journal:,edit flags: flags.as_mut_slice(),locks: 0,completion: reply.as_slice(),edit request: req.as_mut_slice())
+		if code!=4:
+			if not tx.done or tx.op!=0 or tx.sequence!=i or req[3]!=0 or flags[0]!=7: return false
+			if refuse: return code==1 and tx.recovery_failed and not tx.committed and seen==3
+			return code==0 and tx.committed and not tx.recovery_failed and seen==13
+		if req[0]!=5 or req[1]!=7 or req[2]!=as_u64(i+1) or tx.sequence!=i+1 or req[3]!=as_u64(tx.op) or req[4]!=as_u64(tx.index): return false
+		for j in 0..<3: reply[j]=req[j]
+		reply[3]=0
+		if tx.op==34:
+			seen+=1
+			if refuse: reply[3]=1
+		if tx.op==41:
+			seen+=2
+			reply[3]=1
+		if tx.op==39: seen+=4
+		if tx.op==42:
+			seen+=8
+			reply[3]=1
+	return false
+
+pub fn test_cli_transaction_recovery() -> bool:
+	facets no_gc, fuel
+	return cli_tx_run(false) and cli_tx_run(true)
+
+pub fn test_cli_transaction_stale() -> bool:
+	facets no_gc, fuel
+	var journal: Arena[CliArtifact]=arena_new(0)
+	var cursor: FixedArray[u32,12]=fixed_new()
+	var flags: FixedArray[u32,1]=fixed_new()
+	var req: FixedArray[u64,9]=fixed_new()
+	var reply: FixedArray[u64,9]=fixed_new()
+	var tx=cli_transaction_begin(stage: 2,session: 3,generation: 4,outputs: 1,install_only: false,edit cursor: cursor.as_mut_slice())
+	for i in 0..<6:
+		cursor[i]+=1
+		if cli_transaction_step(edit tx:,edit cursor: cursor.as_mut_slice(),journal:,edit flags: flags.as_mut_slice(),locks: 0,completion: reply.as_slice(),edit request: req.as_mut_slice())!=6: return false
+		cursor[i]-=1
+	flags[0]=7
+	let row=CliArtifact(path: 0,had_file: false,replace: false,slot: 4294967295)
+	if not journal.push(row) or not journal.push(row): return false
+	if cli_transaction_step(edit tx:,edit cursor: cursor.as_mut_slice(),journal:,edit flags: flags.as_mut_slice(),locks: 0,completion: reply.as_slice(),edit request: req.as_mut_slice())!=2: return false
+	if tx.sequence!=0 or flags[0]!=7 or cursor[2]!=0: return false
+	journal.clear()
+	if cli_transaction_step(edit tx:,edit cursor: cursor.as_mut_slice(),journal:,edit flags: flags.as_mut_slice().take_mut(0),locks: 0,completion: reply.as_slice(),edit request: req.as_mut_slice())!=2: return false
+	if cli_transaction_step(edit tx:,edit cursor: cursor.as_mut_slice(),journal:,edit flags: flags.as_mut_slice(),locks: 0,completion: reply.as_slice(),edit request: req.as_mut_slice().take_mut(8))!=2: return false
+	if flags[0]!=7 or tx.sequence!=0 or cursor[2]!=0: return false
+	if cli_transaction_step(edit tx:,edit cursor: cursor.as_mut_slice(),journal:,edit flags: flags.as_mut_slice(),locks: 0,completion: reply.as_slice(),edit request: req.as_mut_slice())!=4 or flags[0]!=0: return false
+	if cli_transaction_step(edit tx:,edit cursor: cursor.as_mut_slice(),journal:,edit flags: flags.as_mut_slice(),locks: 0,completion: reply.as_slice(),edit request: req.as_mut_slice())!=6 or tx.done or tx.sequence!=1: return false
+	for j in 0..<3: reply[j]=req[j]
+	reply[3]=5
+	if cli_transaction_step(edit tx:,edit cursor: cursor.as_mut_slice(),journal:,edit flags: flags.as_mut_slice(),locks: 0,completion: reply.as_slice(),edit request: req.as_mut_slice())!=5 or not tx.done: return false
+	return cli_transaction_step(edit tx:,edit cursor: cursor.as_mut_slice(),journal:,edit flags: flags.as_mut_slice(),locks: 0,completion: reply.as_slice(),edit request: req.as_mut_slice())==6

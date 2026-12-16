@@ -1,0 +1,61 @@
+from "type_rows.lsrk" import CtTypeRow, ct_type_create, ct_type_edit, ct_type_find, ct_type_decode
+
+pub fn test_ct_type_loan() -> bool:
+	var rows: FixedArray[u32, 9]=fixed_new()
+	let row=ct_type_create(tag: 9, start: 0, count: 1, aux: 99)
+	if not ct_type_edit(edit rows: rows.as_mut_slice(), at: 5, row:): return false
+	let y=ct_type_find(rows: rows.as_slice(), at: 5)
+	return y.tag==9 and y.start==0 and y.count==1 and y.aux==99 and rows[4]==0
+
+pub fn test_ct_type_forest() -> bool:
+	facets no_gc, fuel
+	let data=b"x\x0b\x01\x02\x00\x00\x00\x07\x03\x00\x01\x00\x00\x00\x01\x00\x00\x00A\x01\x01\x00\x00\x00B\x01\x09\xff\xff\xff\xff\x04x"
+	var a: FixedArray[u32, 32]=fixed_new()
+	if ct_type_decode(data:, start: 1, length: data.len-2, edit rows: a.as_mut_slice())!=32: return false
+	let name=ct_type_find(rows: a.as_slice(), at: 16)
+	if name.tag!=13 or name.count!=1 or data[name.start]!=65: return false
+	if a[0]!=11 or a[2]!=2 or a[3]!=1 or a[4]!=7 or a[6]!=1 or a[8]!=3 or a[12]!=0 or a[14]!=1: return false
+	if a[20]!=1 or a[22]!=1 or data[a[21]]!=66 or a[23]!=1: return false
+	return a[24]==9 and a[27]==4294967295 and a[28]==4
+
+pub fn test_ct_type_flags() -> bool:
+	facets no_gc, fuel
+	let data=b"\x0b\x00\x0b\x01\x00\x00\x00\x00\x08\x05\x02\x00\x00\x00\x00\x0a\x00\x00\x00\x00\x06\x0c"
+	var a: FixedArray[u32, 32]=fixed_new()
+	if ct_type_decode(data:, start: 0, length: data.len, edit rows: a.as_mut_slice())!=32: return false
+	if a[0]!=11 or a[2]!=0 or a[3]!=0 or a[4]!=11 or a[6]!=0 or a[7]!=1 or a[8]!=8 or a[12]!=5: return false
+	return a[16]==2 and a[20]==10 and a[24]==6 and a[28]==12
+
+fn ct_type_bad(x: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 32]=fixed_new()
+	return ct_type_decode(data: x, start: 0, length: x.len, edit rows: rows.as_mut_slice())==4294967295
+
+pub fn test_ct_type_reject() -> bool:
+	facets no_gc, fuel
+	if not ct_type_bad(b"\x0d") or not ct_type_bad(b"\xff") or not ct_type_bad(b"\x09\x00"): return false
+	if not ct_type_bad(b"\x0b") or not ct_type_bad(b"\x0b\x02") or not ct_type_bad(b"\x0b\x01\x00"): return false
+	if not ct_type_bad(b"\x0b\x01\xff\xff\xff\xff") or not ct_type_bad(b"\x07\x08"): return false
+	if not ct_type_bad(b"\x00") or not ct_type_bad(b"\x00\x01\x00\x00\x00\x02\x00\x00\x00"): return false
+	if not ct_type_bad(b"\x01\x00\x00\x00\x00") or not ct_type_bad(b"\x01\x00\x00\x00\x00\x02"): return false
+	if not ct_type_bad(b"\x02\x00"): return false
+	var rows: FixedArray[u32, 3]=fixed_new()
+	if ct_type_decode(data: b"", start: 0, length: 0, edit rows: rows.as_mut_slice())!=0: return false
+	return ct_type_decode(data: b"\x03", start: 0, length: 1, edit rows: rows.as_mut_slice())==4294967294
+
+pub fn test_ct_type_exact_end() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32, 8]=fixed_new()
+	let empty_enum=b"\x00\x00\x00\x00\x00"
+	if ct_type_decode(data: empty_enum, start: 0, length: empty_enum.len, edit rows: rows.as_mut_slice())!=4: return false
+	if rows[0]!=0 or rows[2]!=0: return false
+	let empty_action=b"\x0b\x01\x00\x00\x00\x00"
+	if ct_type_decode(data: empty_action, start: 0, length: empty_action.len, edit rows: rows.as_mut_slice())!=4: return false
+	if rows[0]!=11 or rows[2]!=0 or rows[3]!=1: return false
+	let unary=b"\x0b\x01\x01\x00\x00\x00\x03"
+	if ct_type_decode(data: unary, start: 0, length: unary.len, edit rows: rows.as_mut_slice())!=8: return false
+	if rows[0]!=11 or rows[2]!=1 or rows[4]!=3: return false
+	// Reject an impossible header before publishing that row.
+	let impossible=b"\x00\x01\x00\x00\x00\x00"
+	if ct_type_decode(data: impossible, start: 0, length: impossible.len, edit rows: rows.as_mut_slice())!=4294967295: return false
+	return rows[0]==11 and rows[2]==1 and rows[4]==3

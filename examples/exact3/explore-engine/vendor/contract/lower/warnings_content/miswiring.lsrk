@@ -1,0 +1,247 @@
+// Search a preorder interval for the first compatible ID. A dynamic ID
+// or an unexpanded subtree makes the entire scan inconclusive.
+fn cl_wc_find_name(t:Slice[u8],lo,hi:u32,name:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var found:u32=0
+  var i=lo
+  while i<hi:
+    if t[i+20]==2 or t[i+20]==3: return CL_WC_BAD
+    if t[i+20]==1:
+      let a=cl_wc_attr(t:,p:i,name:b"id")
+      if a!=0:
+        let x=cl_wc_first(t:,p:a)
+        if not cl_wc_readable(t:,x:): return CL_WC_BAD
+        if found==0:
+          var mask:Arena[u8]=arena_new(0)
+          if not cl_wc_name_mask(t:,x:,edit mask:): return CL_WC_FULL
+          if cl_wc_match(a:mask.as_slice(),b:name): found=i
+    i=cl_wc_body(t:,p:i)
+  return found
+
+fn cl_wc_action(t:Slice[u8],p,a,x,prior,content:u32,name:Slice[u8],edit dst:Slice[u8],edit n:u32) -> unit:
+  facets no_gc, fuel
+  let control=cl_wc_find_name(t:,lo:cl_wc_body(t:,p:p),hi:t.read_u32_le(p),name:)
+  if control>=CL_WC_FULL:
+    n=control
+    return
+  if control==0:
+    let start=cl_wc_begin(edit dst:,edit n:,p:a,code:13)
+    cl_wc_put(edit dst:,edit n:,s:b"`")
+    cl_wc_put(edit dst:,edit n:,s:t.tail(a+21).take(t.read_u32_le(a+12)))
+    cl_wc_put(edit dst:,edit n:,s:b"` names ")
+    cl_wc_written(t:,x:,prior:,name:,edit dst:,edit n:)
+    cl_wc_put(edit dst:,edit n:,s:b", but no element inside this `scroll` has that `id`: iOS refuses the row (`logs`: `swipeContent on #N is refused: \xe2\x80\xa6 names no one descendant of it`) and the web leaves the button where it sits, outside the row (a full-width second line under each item). Put the button inside this `scroll`, after the content, with `id=\xe2\x80\xa6` to match (docs/recipes/list-rows.md)")
+    cl_wc_finish(edit dst:,start:,n:)
+  else if content!=0 and control!=content:
+    let inner=cl_wc_find_name(t:,lo:content,hi:t.read_u32_le(content),name:)
+    if inner>=CL_WC_FULL:
+      n=inner
+      return
+    if inner!=0:
+      let start=cl_wc_begin(edit dst:,edit n:,p:a,code:13)
+      cl_wc_put(edit dst:,edit n:,s:b"`")
+      cl_wc_put(edit dst:,edit n:,s:t.tail(a+21).take(t.read_u32_le(a+12)))
+      cl_wc_put(edit dst:,edit n:,s:b"` names ")
+      cl_wc_written(t:,x:,prior:,name:,edit dst:,edit n:)
+      cl_wc_put(edit dst:,edit n:,s:b", which sits inside the `swipeContent` element: iOS refuses the row (`\xe2\x80\xa6 is inside swipeContent`). Move the button out of the content box, to be its sibling inside this `scroll` (docs/recipes/list-rows.md)")
+      cl_wc_finish(edit dst:,start:,n:)
+
+fn cl_wc_list(t:Slice[u8],p,a,x,content:u32,edit dst:Slice[u8],edit n:u32) -> bool:
+  facets no_gc, fuel
+  var mask:Arena[u8]=arena_new(0)
+  if not cl_wc_name_mask(t:,x:,edit mask:):
+    n=CL_WC_FULL
+    return false
+  let all=mask.as_slice()
+  var holes:u32=0
+  var i:u32=0
+  var any_name=false
+  while i<all.len:
+    let start=i
+    let prior=holes
+    while i<all.len:
+      if all[i]==255:
+        holes+=1
+        i+=1
+      else:
+        let c=base_scalar(s:all,at:i)
+        if base_whitespace(as_u32(c)): break
+        i=as_u32(c>>32)
+    if i!=start:
+      any_name=true
+      cl_wc_action(t:,p:,a:,x:,prior:,content:,name:all.tail(start).take(i-start),edit dst:,edit n:)
+    if i<all.len: i=as_u32(base_scalar(s:all,at:i)>>32)
+  return any_name
+
+fn cl_wc_actions(t:Slice[u8],p,a,content:u32,edit dst:Slice[u8],edit n:u32) -> bool:
+  facets no_gc, fuel
+  if a==0: return false
+  var x=cl_wc_first(t:,p:a)
+  var possible=false
+  while x<t.read_u32_le(a):
+    if t[x+20]==26:
+      let cond=cl_wc_first(t:,p:x)
+      x=t.read_u32_le(cond)
+      continue
+    if not cl_wc_readable(t:,x:): possible=true
+    else if cl_wc_list(t:,p:,a:,x:,content:,edit dst:,edit n:): possible=true
+    x=t.read_u32_le(x)
+  return possible
+
+pub fn cl_warnings_swipe(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  let p=cl_wc_first(t:,p:0)
+  if p==t.len or t[p+20]==4: return 0
+  let a=cl_wc_attr(t:,p:p,name:b"swipeContent")
+  let leading=cl_wc_attr(t:,p:p,name:b"swipeLeading")
+  let trailing=cl_wc_attr(t:,p:p,name:b"swipeTrailing")
+  var n:u32=0
+  if a==0:
+    var action=leading
+    if action==0: action=trailing
+    if action==0: return 0
+    let start=cl_wc_begin(edit dst:,edit n:,p:action,code:13)
+    cl_wc_put(edit dst:,edit n:,s:b"`")
+    cl_wc_put(edit dst:,edit n:,s:t.tail(action+21).take(t.read_u32_le(action+12)))
+    cl_wc_put(edit dst:,edit n:,s:b"` is written without a `swipeContent`, so iOS ignores the row's actions: a swipe row names its content element too, `swipeContent=\x22row\x22` beside an `id=\x22row\x22` on the box that holds what the row shows, and the action buttons as its siblings inside this `scroll` (docs/recipes/list-rows.md)")
+    cl_wc_finish(edit dst:,start:,n:)
+    return n
+  let x=cl_wc_first(t:,p:a)
+  if not cl_wc_readable(t:,x:): return 0
+  var mask:Arena[u8]=arena_new(0)
+  if not cl_wc_name_mask(t:,x:,edit mask:): return CL_WC_FULL
+  let name=mask.as_slice()
+  let content=cl_wc_find_name(t:,lo:cl_wc_body(t:,p:p),hi:t.read_u32_le(p),name:)
+  if content==CL_WC_BAD: return 0
+  if content==CL_WC_FULL: return CL_WC_FULL
+  if content==0:
+    let start=cl_wc_begin(edit dst:,edit n:,p:a,code:13)
+    cl_wc_put(edit dst:,edit n:,s:b"`swipeContent` names ")
+    cl_wc_written(t:,x:,prior:0,name:,edit dst:,edit n:)
+    cl_wc_put(edit dst:,edit n:,s:b", but no element inside this `scroll` has that `id`: iOS refuses the row (`logs`: `swipeContent \xe2\x80\xa6 names no one descendant of it`) and the web shows it as a plain row. Give the box that holds what the row shows `id=\xe2\x80\xa6` to match, inside this `scroll` (docs/recipes/list-rows.md)")
+    cl_wc_finish(edit dst:,start:,n:)
+  let left=cl_wc_actions(t:,p:,a:leading,content:,edit dst:,edit n:)
+  let right=cl_wc_actions(t:,p:,a:trailing,content:,edit dst:,edit n:)
+  if not left and not right:
+    let start=cl_wc_begin(edit dst:,edit n:,p:a,code:13)
+    cl_wc_put(edit dst:,edit n:,s:b"`swipeContent` is written without `swipeLeading` or `swipeTrailing`, so the row has no action to reveal and iOS refuses it (`it names no swipeLeading or swipeTrailing control`): name the action button's `id` in `swipeTrailing`, a button inside this `scroll` after the content (docs/recipes/list-rows.md)")
+    cl_wc_finish(edit dst:,start:,n:)
+  return n
+
+// 0 is unknown, 1 is the top visit, otherwise return the string or
+// member expression itself. Every real expression offset exceeds one.
+fn cl_wc_key(t:Slice[u8],a:u32) -> u32:
+  var x=cl_wc_first(t:,p:a)
+  if t[x+20]==20: return x
+  if t[x+20]==21:
+    let y=cl_wc_first(t:,p:x)
+    if y==t.read_u32_le(x) or t.read_u32_le(y)!=t.read_u32_le(x): return 0
+    x=y
+  if t[x+20]!=25 or not cl_wc_is(t:,p:x,name:b"id"): return 0
+  let base=cl_wc_first(t:,p:x)
+  if t[base+20]==24 and cl_wc_is(t:,p:base,name:b"top"): return 1
+  if t[base+20]==23: return x
+  return 0
+
+fn cl_wc_digits(s:Slice[u8]) -> bool:
+  for i in 0..<s.len:
+    if s[i]<48 or s[i]>57: return false
+  return true
+
+pub fn cl_warnings_navigation_keys(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  let p=cl_wc_first(t:,p:0)
+  if p==t.len or t[p+20]==4: return 0
+  let root=cl_wc_attr(t:,p:p,name:b"navigationKey")
+  if root==0: return 0
+  let key=cl_wc_key(t:,a:root)
+  if key==0 or (key!=1 and (t[key+20]!=20 or cl_wc_is(t:,p:key,name:b""))): return 0
+  let declared=t.read_u32_le(p)
+  var n:u32=0
+  var i=cl_wc_body(t:,p:p)
+  while i<t.read_u32_le(p) and n<CL_WC_FULL:
+    let a=cl_wc_attr(t:,p:i,name:b"navigationKey")
+    if t[i+20]!=1 or a==0:
+      i=cl_wc_body(t:,p:i)
+      continue
+    i=t.read_u32_le(i)
+    if declared<t.len and t.read_u32_le(a+8)==t.read_u32_le(declared+8): continue
+    let route=cl_wc_key(t:,a:)
+    if route<=1: continue
+    if key!=1 and t[route+20]==25:
+      let start=cl_wc_begin(edit dst:,edit n:,p:root,code:14)
+      cl_wc_put(edit dst:,edit n:,s:b"the navigation root's `navigationKey` is the literal \x22")
+      cl_wc_put(edit dst:,edit n:,s:t.tail(key+21).take(t.read_u32_le(key+12)))
+      cl_wc_put(edit dst:,edit n:,s:b"\x22, but its routes are keyed by their entry's id (`${")
+      cl_wc_spell(t:,x:route,edit dst:,edit n:)
+      cl_wc_put(edit dst:,edit n:,s:b"}`): the root names the route to show, so a key that never changes never names a pushed one, and a push shows nothing. Key the root by the visit on top, `navigationKey=`${top(nav).id}``, and every route `navigationKey=`${")
+      cl_wc_spell(t:,x:route,edit dst:,edit n:)
+      cl_wc_put(edit dst:,edit n:,s:b"}`` (docs/recipes/navigation-stack.md)")
+      cl_wc_finish(edit dst:,start:,n:)
+      return n
+    if key==1 and t[route+20]==20 and not cl_wc_digits(t.tail(route+21).take(t.read_u32_le(route+12))):
+      let start=cl_wc_begin(edit dst:,edit n:,p:a,code:14)
+      cl_wc_put(edit dst:,edit n:,s:b"this route's `navigationKey` is the literal \x22")
+      cl_wc_put(edit dst:,edit n:,s:t.tail(route+21).take(t.read_u32_le(route+12)))
+      cl_wc_put(edit dst:,edit n:,s:b"\x22, but the navigation root's is `${top(nav).id}`, the id of the visit on top (\x220\x22 at the stack's root): the root never names this route, so it is never the selected one (on iOS the screen has no native bar, and `logs` says `navigationKey \x220\x22 matches no route`). Key every route `navigationKey=`${e.id}``, or give the root an expression that names this key while the route is on top (the `rest` pattern's) (docs/agent-pitfalls.md)")
+      cl_wc_finish(edit dst:,start:,n:)
+  return n
+
+fn cl_wc_on(root:bool,edit dst:Slice[u8],edit n:u32) -> unit:
+  if root:
+    cl_wc_put(edit dst:,edit n:,s:b"the navigation root")
+  else:
+    cl_wc_put(edit dst:,edit n:,s:b"a box that is not a route")
+
+pub fn cl_warnings_navigation_split(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  let p=cl_wc_first(t:,p:0)
+  if p==t.len or t[p+20]==4: return 0
+  let a=cl_wc_attr(t:,p:p,name:b"navigationSplit")
+  if a==0 or t[a+20]!=10 or cl_wc_has_value(t:,p:p,name:b"navigationSplit",value:b"placeholder"): return 0
+  let root=t[p+20]==2
+  if t[p+20]==3: return 0
+  var n:u32=0
+  let start=cl_wc_begin(edit dst:,edit n:,p:a,code:15)
+  cl_wc_put(edit dst:,edit n:,s:b"`navigationSplit` is on ")
+  cl_wc_on(root:,edit dst:,edit n:)
+  cl_wc_put(edit dst:,edit n:,s:b" (this `")
+  cl_wc_put(edit dst:,edit n:,s:t.tail(p+21).take(t.read_u32_le(p+12)))
+  cl_wc_put(edit dst:,edit n:,s:b"`), where no host reads it, so the split keeps its default list width: it belongs to the stack's root route, the first element with a `navigationKey` under the navigation root, which says how wide a wide window's list column is, or \x22none\x22 (docs/recipes/navigation-stack.md)")
+  cl_wc_finish(edit dst:,start:,n:)
+  return n
+
+fn cl_wc_repair(s:Slice[u8],edit dst:Slice[u8],edit n:u32) -> unit:
+  let i=sc_role_index(s:,apple:false)
+  if i==SC_NONE:
+    cl_wc_put(edit dst:,edit n:,s:b"a symbol is written `symbol:<role>` (docs/recipes/symbols.md lists the roles), a file with its extension and path")
+  else:
+    let role=sc_child(p:sc_row(key:b"symbols",i:),i:0)
+    cl_wc_put(edit dst:,edit n:,s:b"this word is a symbol: write `symbol:")
+    cl_wc_put(edit dst:,edit n:,s:SC_ROM.tail(role+5).take(sc_len(role)))
+    cl_wc_put(edit dst:,edit n:,s:b"`")
+
+pub fn cl_warnings_image_source(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  let p=cl_wc_first(t:,p:0)
+  if p==t.len or t[p+20]==4: return 0
+  let x=cl_wc_literal(t:,p:p)
+  if x==0: return 0
+  let s=t.tail(x+21).take(t.read_u32_le(x+12))
+  if s.len==0 or s[0]<97 or s[0]>122 or s[s.len-1]==45 or s[s.len-1]==95: return 0
+  for i in 0..<s.len:
+    let c=s[i]
+    if not ((c>=97 and c<=122) or (c>=48 and c<=57) or c==45 or c==95): return 0
+  var n:u32=0
+  let start=cl_wc_begin(edit dst:,edit n:,p:x,code:16)
+  cl_wc_put(edit dst:,edit n:,s:b"the image source \x22")
+  cl_wc_put(edit dst:,edit n:,s:s)
+  cl_wc_put(edit dst:,edit n:,s:b"\x22 is neither a symbol nor a file, so nothing is drawn where it goes; ")
+  cl_wc_repair(s:,edit dst:,edit n:)
+  cl_wc_put(edit dst:,edit n:,s:b" (docs/recipes/symbols.md)")
+  cl_wc_finish(edit dst:,start:,n:)
+  return n

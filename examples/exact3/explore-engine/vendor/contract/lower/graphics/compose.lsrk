@@ -1,0 +1,236 @@
+// Each attribute carries name range, value kind, text range and written
+// bit. The work table retains a role and next list cursor per attribute.
+fn cl_graphics_long(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if cl_graphics_eq(s: name,t: b"animation"): return 8
+  for i in 0..<name.len:
+    if name[i]>=65 and name[i]<=90: return CL_NONE
+  return motion_word_lookup(word: name,table: MOTION_ANIMATION_PARSE_LONGHANDS)
+
+fn cl_graphics_comma(text: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  var depth: u32=0
+  for i in start..<text.len:
+    if text[i]==40: depth+=1
+    else if text[i]==41 and depth!=0: depth-=1
+    else if text[i]==44 and depth==0: return i
+  return text.len
+
+fn cl_graphics_initial(edit row: Slice[f64]) -> bool:
+  if row.len<17: return false
+  for i in 0..<17:
+    row[i]=0.0
+  row[4]=1.0
+  row[9]=1.0
+  return true
+
+fn cl_graphics_default(index: u32, row: Slice[f64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p=as_u64(0)
+  if index==0:
+    if row[1]==0.0: return cl_put(edit dst:,pos: 0,part: b"none")
+    return cl_put(edit dst:,pos: 0,part: text.tail(motion_anim_index(row[0])).take(motion_anim_index(row[1])))
+  if index==2: p=motion_anim_ease_text(curves: row,at: 9,pos: 0,edit dst:)
+  else if index==1 or index==3:
+    var t=row[2]
+    if index==3: t=row[3]
+    p=motion_anim_decimal(x: t,pos: 0,edit dst:)
+    p=num_byte(edit dst:,pos: p,c: 115)
+  else if index==4:
+    if not motion_finite(row[4]): return cl_put(edit dst:,pos: 0,part: b"infinite")
+    p=motion_anim_decimal(x: row[4],pos: 0,edit dst:)
+  else if index==5 or index==6:
+    var span=motion_direction_name(motion_anim_index(row[5]))
+    if index==6: span=motion_fill_mode_name(motion_anim_index(row[6]))
+    return cl_put(edit dst:,pos: 0,part: MOTION_ANIMATION_NAMES.tail(span.first).take(span.count))
+  else if row[7]!=0.0: return cl_put(edit dst:,pos: 0,part: b"paused")
+  else: return cl_put(edit dst:,pos: 0,part: b"running")
+  if p>as_u64(dst.len): return CL_NONE
+  return as_u32(p)
+
+fn cl_graphics_long_error(index: u32, name,value: Slice[u8], code: u32, meta: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n: u32=0
+  if code==0:
+    n=cl_put(edit dst:,pos: 0,part: b"a computed `animation` cannot be combined with longhands: write every part as a longhand")
+  else:
+    n=cl_put(edit dst:,pos: 0,part: b"`")
+    n=cl_put(edit dst:,pos: n,part: name)
+    if code==CL_NONE:
+      n=cl_put(edit dst:,pos: n,part: b"` is a list, and another part is computed: a computed animation is one animation")
+    else:
+      n=cl_put(edit dst:,pos: n,part: b"`: ")
+      if n==CL_NONE: return 0xffffffffffffffff
+      let count=cl_graphics_parse_error(code:,text: value,key: name,meta:,edit dst: dst.tail_mut(n))
+      if count==CL_NONE: return 0xffffffffffffffff
+      n+=count
+  return cl_graphics_status(kind: index+3,n:)
+
+// Eight part commands. A nonzero source selects the original expression
+// with its unset leaves filled from the supplied default byte range.
+fn cl_graphics_template(text: Slice[u8], a,ids: Slice[u32], row: Slice[f64], edit plan: Slice[u32], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var n: u32=0
+  for i in 0..<8:
+    let j=ids[i]
+    let slot=3+3*i
+    plan[slot]=0
+    plan[slot+1]=n
+    var literal=false
+    if j!=CL_NONE:
+      let p=j*6
+      if a[p+2]==1:
+        let v=text.tail(a[p+3]).take(a[p+4])
+        if cl_graphics_comma(text: v,start: 0)!=v.len:
+          return cl_graphics_long_error(index: j,name: text.tail(a[p]).take(a[p+1]),value: v,code: CL_NONE,meta: ids,edit dst:)
+        n=cl_put(edit dst:,pos: n,part: v)
+        if n==CL_NONE: return 0xffffffffffffffff
+        literal=true
+      else: plan[slot]=j+1
+    if not literal:
+      let len=cl_graphics_default(index: i,row:,text:,edit dst: dst.tail_mut(n))
+      if len==CL_NONE: return 0xffffffffffffffff
+      n+=len
+    plan[slot+2]=n
+  return cl_graphics_status(kind: 2,n:)
+
+fn cl_graphics_patch(text: Slice[u8], a: Slice[u32], stop: u32, edit work: Slice[u32], edit row: Slice[f64], edit patch: Slice[f64], edit message: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var meta: FixedArray[u32,9]=fixed_new()
+  for i in 0..<stop:
+    let role=work[2*i]
+    if role==0 or role>=8: continue
+    let p=6*i
+    let name=text.tail(a[p]).take(a[p+1])
+    let value=text.tail(a[p+3]).take(a[p+4])
+    let start=work[2*i+1]
+    let end=cl_graphics_comma(text: value,start:)
+    work[2*i+1]=0
+    if end<value.len: work[2*i+1]=end+1
+    let item=value.take(end).tail(start)
+    var code=motion_animation_set_longhand(name:,value: item,edit row:,edit patch:,edit meta: meta.as_mut_slice())
+    if code==0:
+      let bad=motion_anim_accept(edit row:)
+      if bad!=0: code=100+bad
+    if code!=0:
+      return cl_graphics_long_error(index: i,name:,value: item,code:,meta: meta.as_slice(),edit dst: message)
+  return 0
+
+// Walk one entry at a time. Retain the first failure in attribute-major
+// order, even if a later entry fails on an earlier longhand.
+fn cl_graphics_list(text: Slice[u8], a: Slice[u32], names,base_count: u32, base: Slice[f64], edit work: Slice[u32], edit row: Slice[f64], edit patch: Slice[f64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var at: u32=0
+  var start: u32=0
+  var n: u32=0
+  var stop=a.len/6
+  var failure=as_u64(0)
+  var more=names!=CL_NONE or base_count!=0
+  var i: u32=0
+  while more:
+    if i<base_count:
+      let size=17+2*motion_anim_index(base[at+16])
+      if row.len<size: return 0xffffffffffffffff
+      for j in 0..<size:
+        row[j]=base[at+j]
+      at+=size
+    else if not cl_graphics_initial(edit row:): return 0xffffffffffffffff
+    i+=1
+    more=i<base_count
+    if names!=CL_NONE:
+      let off=a[6*names+3]
+      let value=text.tail(off).take(a[6*names+4])
+      let end=cl_graphics_comma(text: value,start:)
+      let span=cl_tags_trim(value.take(end).tail(start))
+      row[0]=u32_to_f64(off+start+as_u32(span>>32))
+      row[1]=u32_to_f64(as_u32(span)-as_u32(span>>32))
+      more=end!=value.len
+      start=end+1
+    let bad=cl_graphics_patch(text:,a:,stop:,edit work:,edit row:,edit patch:,edit message: dst)
+    if bad==0xffffffffffffffff: return bad
+    if bad!=0:
+      failure=bad
+      stop=as_u32(bad>>32)-3
+    if failure!=0: continue
+    let name=text.tail(motion_anim_index(row[0])).take(motion_anim_index(row[1]))
+    if cl_graphics_eq(s: name,t: b"none"): continue
+    if n!=0:
+      n=cl_put(edit dst:,pos: n,part: b", ")
+      if n==CL_NONE: return 0xffffffffffffffff
+    let used=17+2*motion_anim_index(row[16])
+    let formatted=motion_animations_css_named(rows: row.take(used),names: text,edit dst: dst.tail_mut(n))
+    if formatted.status!=0: return 0xffffffffffffffff
+    n+=formatted.end
+  if failure!=0: return failure
+  if n==0: n=cl_put(edit dst:,pos: 0,part: b"none")
+  return cl_graphics_status(kind: 1,n:)
+
+@export_abi
+pub fn cl_svg_compose_animation(text: Slice[u8], a: Slice[u32], edit work: Slice[u32], edit plan: Slice[u32], edit base: Slice[f64], edit row: Slice[f64], edit patch: Slice[f64], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if plan.len<27 or work.len<a.len/3 or base.len<17: return 0xffffffffffffffff
+  if not cl_graphics_ranges(text:,rows: a,stride: 6,field: 0) or not cl_graphics_ranges(text:,rows: a,stride: 6,field: 3): return 0xffffffffffffffff
+  var ids: FixedArray[u32,9]=fixed_new()
+  var meta: FixedArray[u32,9]=fixed_new()
+  for i in 0..<9:
+    ids[i]=CL_NONE
+  var dynamic=false
+  plan[0]=CL_NONE
+  plan[1]=CL_NONE
+  plan[2]=0
+  for i in 0..<a.len/6:
+    let p=6*i
+    let k=cl_graphics_long(text.tail(a[p]).take(a[p+1]))
+    work[2*i]=k
+    work[2*i+1]=0
+    if k>8: continue
+    if k==8 and ids[k]!=CL_NONE: continue
+    if ids[k]==CL_NONE: ids[k]=i
+    if a[p+5]!=0: plan[2]=1
+    if k==8: continue
+    if plan[0]==CL_NONE: plan[0]=i
+    if a[p+2]!=1: dynamic=true
+  if plan[0]==CL_NONE: return 0
+  let short=ids[8]
+  meta[7]=0
+  if short!=CL_NONE:
+    let p=6*short
+    let part=text.tail(a[p+3]).take(a[p+4])
+    if a[p+2]==1:
+      let code=motion_animations_parse(s: part,linked: true,edit rows: base,edit meta: meta.as_mut_slice())
+      if code!=0: return cl_graphics_long_error(index: short,name: b"animation",value: part,code:,meta: meta.as_slice(),edit dst:)
+      if dynamic and meta[7]>1: return cl_graphics_long_error(index: short,name: b"animation",value: part,code: CL_NONE,meta: meta.as_slice(),edit dst:)
+      var at: u32=0
+      while at<meta[8]:
+        base[at]+=u32_to_f64(a[p+3])
+        at+=17+2*motion_anim_index(base[at+16])
+    else if a[p+2]==2: plan[1]=short
+    else: return cl_graphics_long_error(index: short,name: b"animation",value: part,code: 0,meta: meta.as_slice(),edit dst:)
+  if dynamic:
+    if meta[7]==0 and not cl_graphics_initial(edit row: base): return 0xffffffffffffffff
+    return cl_graphics_template(text:,a:,ids: ids.as_slice(),row: base,edit plan:,edit dst:)
+  return cl_graphics_list(text:,a:,names: ids[0],base_count: meta[7],base:,edit work:,edit row:,edit patch:,edit dst:)
+
+@export_abi
+pub fn cl_svg_numeric_part(bits: u64, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let value=num_format(edit dst:,bits:,mode: 0,frac: 0)
+  if value.status!=0: return CL_NONE
+  return value.end
+
+@export_abi
+pub fn cl_svg_unset_as(kinds: Slice[u8], edit commands: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if commands.len<kinds.len or kinds.len>0x3fffffff: return false
+  var pending: u32=0
+  for i in 0..<kinds.len:
+    let at=kinds.len-1-i
+    let op=kinds[at]
+    if op==2:
+      if pending<2: return false
+      pending-=2
+      commands[i]=at*4+3
+    else if op==1: commands[i]=at*4+2
+    else: commands[i]=at*4
+    pending+=1
+  return pending==1

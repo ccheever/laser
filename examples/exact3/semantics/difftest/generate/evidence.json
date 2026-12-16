@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
@@ -7,70 +7,87 @@
     "rustc --version",
     "rustc --cfg test --edition=2021 -O $BUILD/main.rs -L $BUILD -l static=unit -o $BUILD/ref",
     "$BUILD/ref choice",
+    "$BUILD/ref choice reply",
+    "$BUILD/ref choice substitute",
     "$BUILD/ref names",
+    "$BUILD/ref names reply",
+    "$BUILD/ref names substitute",
     "$BUILD/ref note",
+    "$BUILD/ref note reply",
+    "$BUILD/ref note substitute",
     "$BUILD/ref wrote",
+    "$BUILD/ref wrote reply",
+    "$BUILD/ref wrote substitute",
     "$BUILD/ref join",
+    "$BUILD/ref join reply",
+    "$BUILD/ref join substitute",
     "$BUILD/ref stale",
+    "$BUILD/ref stale reply",
+    "$BUILD/ref stale substitute",
     "$BUILD/ref readable",
+    "$BUILD/ref readable reply",
+    "$BUILD/ref readable substitute",
     "$BUILD/ref lets",
+    "$BUILD/ref lets reply",
+    "$BUILD/ref lets substitute",
+    "$BUILD/ref nav_table",
+    "$BUILD/ref nav_table reply",
+    "$BUILD/ref nav_table substitute",
+    "$BUILD/ref nav_derive",
+    "$BUILD/ref nav_derive reply",
+    "$BUILD/ref nav_derive substitute",
+    "$BUILD/ref nav_step",
+    "$BUILD/ref nav_step reply",
+    "$BUILD/ref nav_step substitute",
+    "$BUILD/ref nav_render",
+    "$BUILD/ref nav_render reply",
+    "$BUILD/ref nav_render substitute",
     "$BUILD/ref",
     "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
     "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER test $BUILD/test.lsrk --pilot-fuel 200000000 --json",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm",
-    "$LASER build $BUILD/test.lsrk --target=wasm32 --release --lean -o $BUILD/test.wasm --json",
-    "node oracle/wasm.js $BUILD/test.wasm"
+    "$LASER test $BUILD/test.lsrk --pilot-fuel 200000000 --json"
   ],
   "shared": {
     "shared/strings.lsrk": "14d25f7efe8505488afaeffbab478875d5e1175cea43c21e0e4e48187f9eddce"
   },
-  "approved": 138,
-  "residual": 119,
-  "source_sha256": "c21ccaf7dbca0129bbf26ec694047ee82e6b896375b1c2ae7bbabd5f264dfec5",
+  "approved": 231,
+  "residual": 157,
+  "source_sha256": "faa929380f4b6259e01069f48ef2e8cbc1b7390e729d6e405d0419bf48bdaefd",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_substitutions": [
+    "choice",
+    "names",
+    "note",
+    "wrote",
+    "join",
+    "stale",
+    "readable",
+    "lets",
+    "nav_table",
+    "nav_derive",
+    "nav_step",
+    "nav_render"
+  ],
+  "reply_controls": [
+    "choice",
+    "names",
+    "note",
+    "wrote",
+    "join",
+    "stale",
+    "readable",
+    "lets",
+    "nav_table",
+    "nav_derive",
+    "nav_step",
+    "nav_render"
+  ],
   "comparisons": {
     "programs": 5668,
-    "choices": 1481004,
+    "choices": 3213761,
     "names": 1000000,
-    "read_sequences": 1000000
+    "read_sequences": 1000000,
+    "navigation": 1000000
   },
   "bypasses": [
     "choice",
@@ -80,12 +97,16 @@
     "join",
     "stale",
     "readable",
-    "lets"
+    "lets",
+    "nav_table",
+    "nav_derive",
+    "nav_step",
+    "nav_render"
   ],
-  "vectors": 466,
-  "vectors_sha256": "24f05ba5b1be51dcbdfd273ec9c39f9acdfda888c1429f9c9e6e6e103f38e4bb",
-  "wasm": 43,
-  "tests": 43,
+  "vectors": 995,
+  "vectors_sha256": "2a2e8bc3da2b6d33fece9d52594c9786dda0ce14ceea8820d1278f70974ede0f",
+  "wasm": 78,
+  "tests": 78,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
@@ -93,12 +114,44 @@
   ],
   "refused": [
     [
+      "b\"routes nav:",
+      "b\"routes van:"
+    ],
+    [
+      "i>2 and not dt_rng_chance",
+      "i>1 and not dt_rng_chance"
+    ],
+    [
+      "job[4]=2",
+      "job[4]=1"
+    ],
+    [
+      "job[1]=7",
+      "job[1]=6"
+    ],
+    [
+      "s.len==3 and s.eq_at",
+      "s.len==5 and s.eq_at"
+    ],
+    [
+      "if not dt_gen_emit(edit dst:, edit at:, text: b\").length > 40",
+      "if not dt_gen_emit(edit dst:, edit at:, text: b\").length > 41"
+    ],
+    [
+      "item/%7e",
+      "item/%7f"
+    ],
+    [
+      "b\"navUrls\"",
+      "b\"navURLx\""
+    ],
+    [
       "not bypass and dt_gen_stale",
       "bypass and dt_gen_stale"
     ],
     [
-      "dot]!=46",
-      "dot]==46"
+      "while dot<path.len and path[dot]!=46:\n\t\tdot+=1\n\tlet root=path.take(dot)",
+      "while dot<path.len and path[dot]==46:\n\t\tdot+=1\n\tlet root=path.take(dot)"
     ],
     [
       "b\"Was = \"",

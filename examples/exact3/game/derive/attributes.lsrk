@@ -1,0 +1,89 @@
+// Attribute syntax and expressions have already been parsed. Preserve
+// their spelling in the caller's source table for named diagnostics.
+@export_abi
+pub fn gdr_type(generic, union_type, enum_type, retired: bool) -> u32:
+	if generic: return 1
+	if union_type: return 2
+	if enum_type and retired: return 3
+	return 0
+
+@export_abi
+pub fn gdr_head(name: Slice[u8], owned: bool) -> u32:
+	if not owned and (gdr_path(a: name, b: b"Vec") or gdr_path(a: name, b: b"String")): return 7
+	if gdr_path(a: name, b: b"Cell") or gdr_path(a: name, b: b"RefCell") or gdr_path(a: name, b: b"UnsafeCell"): return 11
+	if gdr_path(a: name, b: b"OnceCell") or gdr_path(a: name, b: b"Mutex") or gdr_path(a: name, b: b"RwLock"): return 11
+	return 0
+
+// Hints are a list of clauses. Values (including raw f64 bits and
+// UTF-8 group names) live by index in the caller's metadata table.
+@export_abi
+pub fn gdr_about(form, flags: u32, unit_name: Slice[u8], hint_count: u32, clauses: Slice[u8]) -> GdrAbout:
+	var a=GdrAbout(code: 0, form:, unit_name: 0, hints: 0, style: 0, defaulted: (flags>>1)&1, owned: (flags>>2)&1)
+	if form>2: a.code=1
+	if unit_name.len!=0:
+		if gdr_path(a: unit_name, b: b"ticks"): a.unit_name=1
+		if gdr_path(a: unit_name, b: b"srgb8"): a.unit_name=2
+		if a.unit_name==0: a.code=2
+	if a.code!=0: return a
+	if hint_count>1:
+		a.code=3
+		return a
+	for i in 0..<clauses.len:
+		let c=as_u32(clauses[i])
+		if c>4:
+			a.code=4
+			return a
+		var bit: u32=1<<c
+		if c>=3:
+			bit=8
+			a.style=c-2
+		if (a.hints&bit)!=0:
+			a.code=5
+			return a
+		a.hints=a.hints|bit
+	return a
+
+// One adapter callback per typed field. The K cursor chooses the field
+// and operation. Type-specific Data implementations retain their own I/O.
+@export_abi
+pub fn gdr_action(flags: Slice[u8], next: u32, planned: bool) -> u64:
+	if next>=flags.len: return 0
+	var op: u64=1
+	if planned:
+		op=2
+		if (flags[next]&2)!=0: op=3
+	return (op<<32)|as_u64(next)
+
+@export_abi
+pub fn gdr_alt(tags: Slice[u32], tag: u32) -> u32:
+	for i in 0..<tags.len:
+		if tags[i]==tag: return i
+	return GDR_NONE
+
+@export_abi
+pub fn gdr_planned(flags: Slice[u8], retired: bool) -> bool:
+	if retired: return true
+	for i in 0..<flags.len:
+		if (flags[i]&3)!=0: return true
+	return false
+
+@export_abi
+pub fn gdr_attribute(name: Slice[u8]) -> bool:
+	if gdr_path(a: name, b: b"name") or gdr_path(a: name, b: b"tag"): return true
+	if gdr_path(a: name, b: b"default") or gdr_path(a: name, b: b"owned"): return true
+	return gdr_path(a: name, b: b"unit") or gdr_path(a: name, b: b"retired")
+
+// A Rust proc-macro sees a field's type tokens but cannot inspect the
+// shape of a foreign Data implementation. This projection resolves the
+// sibling tags before the compiler has instantiated those field types.
+@export_abi
+pub fn gdr_tag(prior, retired: Slice[u32], explicit: bool, value: u32) -> GdrLayout:
+	var tag: u32=0
+	if prior.len!=0:
+		let last=prior[prior.len-1]
+		if last==GDR_NONE: return gdr_error(code: 4, at: prior.len, tag: last)
+		tag=last+1
+	if explicit: tag=value
+	if gdr_alt(tags: prior, tag:)!=GDR_NONE: return gdr_error(code: 5, at: prior.len, tag:)
+	if gdr_alt(tags: retired, tag:)!=GDR_NONE: return gdr_error(code: 6, at: prior.len, tag:)
+	return gdr_error(code: 0, at: prior.len, tag:)

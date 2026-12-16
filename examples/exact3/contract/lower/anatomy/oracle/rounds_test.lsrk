@@ -1,0 +1,19 @@
+fn cl_anatomy_test_rounds(packages,uses,provisions,injects,facts: Slice[u8],want: u32) -> bool:
+  facets no_gc, fuel
+  var p: FixedArray[u32,3]=fixed_new()
+  var u: FixedArray[u32,8]=fixed_new()
+  var d: FixedArray[u32,6]=fixed_new()
+  var i: FixedArray[u32,6]=fixed_new()
+  var f: FixedArray[u32,12]=fixed_new()
+  var graph: FixedArray[u32,20]=fixed_new()
+  var held: FixedArray[u8,5]=fixed_new()
+  var seen: FixedArray[u8,3]=fixed_new()
+  var positions: FixedArray[u32,1]=fixed_new()
+  let np=cl_anatomy_unpack(src: packages,edit dst: p.as_mut_slice())
+  let nu=cl_anatomy_unpack(src: uses,edit dst: u.as_mut_slice())
+  let nd=cl_anatomy_unpack(src: provisions,edit dst: d.as_mut_slice())
+  let ni=cl_anatomy_unpack(src: injects,edit dst: i.as_mut_slice())
+  let nf=cl_anatomy_unpack(src: facts,edit dst: f.as_mut_slice())
+  let count=cl_anatomy_injections(packages: p.as_slice().take(np),uses: u.as_slice().take(nu),provisions: d.as_slice().take(nd),injects: i.as_slice().take(ni),facts: f.as_slice().take(nf),edit graph: graph.as_mut_slice(),edit held: held.as_mut_slice(),edit seen: seen.as_mut_slice(),edit reads: positions.as_mut_slice())
+  if count!=want: return false
+  return count==0 or positions[0]==17

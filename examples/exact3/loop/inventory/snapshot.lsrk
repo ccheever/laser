@@ -1,0 +1,52 @@
+// One path per job. Directory enumeration and Input.bytes are nested
+// effects. Compare old bytes before asking for removal, preserving mtimes.
+fn lo_inventory_snapshot_begin(input: Slice[u8], edit s: Slice[u64]) -> u32:
+	if input.len!=32: return lo_inventory_finish(edit s:,code:4,start:0,size:0)
+	let phase=input.read_u64_le(0)
+	let kind=input.read_u64_le(8)
+	let wanted=input.read_u64_le(16)
+	let executable=input.read_u64_le(24)
+	if phase>2 or kind>2 or wanted>2 or executable>1: return lo_inventory_finish(edit s:,code:4,start:0,size:0)
+	s[16]=wanted
+	s[17]=executable
+	if phase==0: return lo_inventory_request(edit s:,op:18,stage:20,start:0,size:0)
+	if phase==2:
+		if wanted==0: return lo_inventory_finish(edit s:,code:4,start:0,size:0)
+		return lo_inventory_request(edit s:,op:6,stage:26,start:0,size:0)
+	if kind==1:
+		if wanted!=0: return lo_inventory_request(edit s:,op:9,stage:21,start:0,size:0)
+		return lo_inventory_request(edit s:,op:20,stage:22,start:0,size:0)
+	if wanted==2: return lo_inventory_request(edit s:,op:19,stage:23,start:0,size:0)
+	if wanted==1 and kind!=2: return lo_inventory_request(edit s:,op:3,stage:23,start:0,size:0)
+	return lo_inventory_request(edit s:,op:9,stage:24,start:0,size:0)
+
+fn lo_inventory_permissions(edit s: Slice[u64]) -> u32:
+	if s[16]==2: return lo_inventory_finish(edit s:,code:0,start:0,size:0)
+	s[5]=as_u64(lo_inventory_snapshot(clean:false,directory:false,wanted:true,link:false,equal:false,exists:true,executable:s[17]!=0))
+	return lo_inventory_request(edit s:,op:34,stage:30,start:0,size:0)
+
+fn lo_inventory_sync(edit s: Slice[u64], b: Slice[u8], r: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let stage=s[4]
+	if stage==23:
+		if r[2]!=0: return lo_inventory_request(edit s:,op:9,stage:24,start:0,size:0)
+		s[19]=r[5]
+		return lo_inventory_request(edit s:,op:20,stage:25,start:0,size:0)
+	if stage==25:
+		if r[2]==0 and r[5]==s[19] and b.eq_at(as_u32(s[19]),b.take(as_u32(s[19]))):
+			return lo_inventory_finish(edit s:,code:0,start:0,size:0)
+		return lo_inventory_request(edit s:,op:9,stage:24,start:0,size:0)
+	if stage==26:
+		if r[2]!=0: return lo_inventory_request(edit s:,op:18,stage:27,start:0,size:0)
+		return lo_inventory_permissions(edit s:)
+	if r[2]!=0: return lo_inventory_finish(edit s:,code:1,start:s[9],size:r[5])
+	if stage==22: return lo_inventory_request(edit s:,op:7,stage:31,start:0,size:0)
+	if stage==31 and r[1]==0: return lo_inventory_request(edit s:,op:9,stage:32,start:0,size:0)
+	if stage==27: return lo_inventory_request(edit s:,op:20,stage:28,start:0,size:0)
+	if stage==28:
+		var op: u64=4
+		if s[16]==2: op=33
+		s[19]=r[5]
+		return lo_inventory_request(edit s:,op:,stage:29,start:0,size:r[5])
+	if stage==29: return lo_inventory_permissions(edit s:)
+	return lo_inventory_finish(edit s:,code:0,start:0,size:0)

@@ -1,35 +1,11 @@
-harvest
-base ascii.lsrk 006
-base checksum.lsrk 006
-base codec.lsrk 006
-base cursor.lsrk 006
-base digest.lsrk 006
-base fields.lsrk 006
-base ignore.lsrk 006
-base json.lsrk 006
-base libm/remainder.lsrk 006
-base merge.lsrk 006
-base narrow.lsrk 006
-base number.lsrk 006
-base order.lsrk 006
-base pull.lsrk 006
-base radix.lsrk 006
-base sizes.lsrk 006
-base table.lsrk 006
-base text.lsrk 006
-base vector.lsrk 006
-verify
-native
-bench_build
-samples
 generated 1000000
 pair,rust_ns,k_ns,admitted
-0,1772667,17789334,283776
-1,3853542,18559959,283776
-2,1954000,16474584,283776
-3,2456083,16574000,283776
-4,1904750,19448625,283776
-5,4715416,20132417,283776
-6,3102625,30732458,283776
-7,3889791,17251125,283776
-maximum resident set size (bytes) 2621440
+0,1839208,16208000,283776
+1,2062083,23777625,283776
+2,1959375,28264583,283776
+3,2411417,15806292,283776
+4,2622792,28773709,283776
+5,1886916,20165333,283776
+6,2283833,24934375,283776
+7,1755375,21292917,283776
+maximum resident set size (bytes) 2637824

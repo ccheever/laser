@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-modules.lsrk	24	1	>=	>	SURVIVED	35	if p>=s.len or s[p]!=123: return 0
-modules.lsrk	46	1	!=	==	refused	28	if (c<48 or c>57) and c!=46 and c!=45 and c!=43 and c!=69 and c!=101: break
-modules.lsrk	74	1	(row.next&CD_INF)==CD_INF	true	refused	42	if (row.next&CD_INF)==CD_INF: continue
-modules.lsrk	113	1	row.has_marker	true	refused	4	if row.has_marker: value=f64_from_bits(row.marker)
-modules.lsrk	118	1	or	and	SURVIVED	8	if n==0 or n==CE_SPACE: return n
-modules.lsrk	136	1	==	!=	refused	66	if row.seq==18446744073709551615: return 0
-modules.lsrk	156	1	==	!=	refused	9	if n==0 or n==CE_SPACE: entries.pop()
-modules.lsrk	165	1	resources[i]==resource	false	refused	90	if resources[i]==resource: return i
+modules.lsrk	24	1	>=	>	refused	5	if p>=s.len or s[p]!=123: return 0
+modules.lsrk	46	1	!=	==	refused	6	if (c<48 or c>57) and c!=46 and c!=45 and c!=43 and c!=69 and c!=101: break
+modules.lsrk	74	1	(row.next&CD_INF)==CD_INF	true	refused	6	if (row.next&CD_INF)==CD_INF: continue
+modules.lsrk	113	1	row.has_marker	true	refused	7	if row.has_marker: value=f64_from_bits(row.marker)
+modules.lsrk	118	1	or	and	refused	8	if n==0 or n==CE_SPACE: return n
+modules.lsrk	136	1	==	!=	refused	6	if row.seq==18446744073709551615: return 0
+modules.lsrk	156	1	==	!=	refused	7	if n==0 or n==CE_SPACE: entries.pop()
+modules.lsrk	165	1	resources[i]==resource	false	refused	6	if resources[i]==resource: return i

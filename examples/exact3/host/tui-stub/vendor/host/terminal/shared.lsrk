@@ -1,0 +1,4 @@
+// Offset and byte count in a single immutable payload loan.
+pub record TermKey:
+	at: u32
+	size: u32

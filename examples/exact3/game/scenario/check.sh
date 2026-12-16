@@ -24,6 +24,7 @@ if ! command -v wasm-ld >/dev/null && command -v rustc >/dev/null; then
     linker_dir="$(rustc --print target-libdir)/../bin/gcc-ld"
     if [[ -x "$linker_dir/wasm-ld" ]]; then export PATH="$linker_dir:$PATH"; fi
 fi
+export LASER_WASM_CC="${LASER_WASM_CC:-$PWD/oracle/clang}"
 export PATH="$PWD/oracle:$PATH"
 if [[ ${1:-} == all ]]; then
     python3 oracle/check.py

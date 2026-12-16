@@ -13,8 +13,17 @@ fn cam_sweep(edit s: CamState, phase: u32, dest: GMV3) -> u32:
 
 // A step advances the angles and samples the requested arm. A projection
 // keeps the angles and sweeps the entire displayed arm before shortening it.
+fn cam_orbit_refuse(edit s: CamState, status: u32) -> u32:
+	s.outside=0
+	return status
+
 fn cam_orbit(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
-	if s.phase==0: return cam_ask(edit s:, phase: 1, slot: 0, request: 10)
+	if s.phase==0:
+		// A projection builds its lens before it reads the pivot or the aim.
+		if op!=1:
+			let early=cam_check_lens(edit s:, l: cam_lens(l: s.lens, t:))
+			if early!=0: return early
+		return cam_ask(edit s:, phase: 1, slot: 0, request: 10)
 	if s.phase==1:
 		if a[15]==0:
 			var c=cam_fallback(s)
@@ -26,6 +35,13 @@ fn cam_orbit(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 			let cut=s.pending
 			s.pending=false
 			return cam_done(edit s:, shot: c, cut:, moving: false, hook: false)
+		// A step takes the pending cut once it has a pivot, before the aim,
+		// clearance or lens can refuse. Frame's outside count, which Orbit
+		// does not use, carries it to the publication; a refusal drops it,
+		// as Rust's panic drops the cut it took.
+		if op==1 and s.pending:
+			s.pending=false
+			s.outside=1
 		s.tmp=gm_v3_add(a: cam_vec(a:, i: 16), b: s.offset)
 		return cam_ask(edit s:, phase: 2, slot: 0, request: 11)
 	if s.phase==2:
@@ -35,7 +51,7 @@ fn cam_orbit(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 		if a[15]!=0:
 			y=f32_from_bits(a[16])
 			p=f32_from_bits(a[17])
-		if not (gm_finite(y) and gm_finite(p)): return 120
+		if not (gm_finite(y) and gm_finite(p)): return cam_orbit_refuse(edit s:, status: 120)
 		p=cam_clamp(x: p, lo: s.lo, hi: s.hi)
 		s.desired=GMV2(x: y, y: p)
 		if op==1:
@@ -71,7 +87,7 @@ fn cam_orbit(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 		var fraction: f32=1.0
 		if s.phase==3 or s.phase==4:
 			let f=f32_from_bits(a[16])
-			if not gm_finite(f): return 121
+			if not gm_finite(f): return cam_orbit_refuse(edit s:, status: 121)
 			fraction=cam_clamp(x: f, lo: 0.0, hi: 1.0)
 		s.goal=s.requested*fraction
 		if op==1:
@@ -80,8 +96,11 @@ fn cam_orbit(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 				hl=s.recover
 				if s.goal<s.limit: hl=s.shorten
 			s.dist=cam_scalar(a: s.limit, b: s.goal, hl:)
-			s.arm=s.dist
 			s.ready=true
+			// Rust records the arm and its sample only after the camera.
+			let built=cam_check_lens(edit s:, l: cam_lens(l: s.lens, t:))
+			if built!=0: return cam_orbit_refuse(edit s:, status: built)
+			s.arm=s.dist
 		else if s.phase!=4:
 			s.arm=gm_min(a: s.limit, b: s.height*fraction)
 			if s.height!=s.requested and s.phase==3:
@@ -89,7 +108,10 @@ fn cam_orbit(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 				return cam_sweep(edit s:, phase: 4, dest:)
 		let _=cam_sample(edit s:, t:, tick: t.tick)
 	let pos=cam_end(p: s.start, back:, distance: s.arm)
-	let shot=cam_shot(p: pos, q: s.rot, l: cam_lens(l: s.lens, t:))
+	var shot=cam_shot(p: pos, q: s.rot, l: cam_lens(l: s.lens, t:))
+	if op==1 and s.outside==1:
+		shot.cut=true
+		s.outside=0
 	let turning=s.ready and (s.yaw!=s.desired.x or s.pitch!=s.desired.y)
 	let moving=turning or s.arm!=s.goal
 	return cam_publish(edit s:, op:, a:, shot:, moving:, hook: true)

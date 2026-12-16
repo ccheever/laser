@@ -1157,8 +1157,6 @@ fn payload_row(compiled: &exact_plan::Plan, name: &str) {
     let result = crate::visit_writes::addresses(compiled);
     let log = PAYLOADS.with(|p| p.borrow().clone());
     let plan = crate::plan::Plan::new(compiled);
-    let none = u32::MAX;
-    let opt = |x: Option<u32>| x.unwrap_or(none);
     let mut events = Vec::new();
     for (i, kind) in EventKind::ALL.iter().enumerate() {
         assert_eq!(*kind as usize, i);
@@ -1167,40 +1165,22 @@ fn payload_row(compiled: &exact_plan::Plan, name: &str) {
             _ => events.extend([0, 0]),
         }
     }
-    let mut handlers = Vec::new();
-    for h in plan.handlers.iter() {
-        handlers.extend([h.event as u32, h.action.0, h.args.len]);
-    }
-    let actions: Vec<u32> = plan.actions.iter().map(|a| a.params.len).collect();
+    // The shared plan view (shared/plan_view.lsrk) of the compiled plan.
+    let view = crate::shared_plan_view::view(compiled);
+    let handlers = view.handlers.clone();
+    let actions = view.actions.clone();
     let credential = log.credential.first().copied();
     let Some(fields) = log.fields.first() else {
         println!("{}", json!({"op":"credential","name":name,"handlers":handlers,"actions":actions,"events":events,"want":credential}));
         return;
     };
-    let mut nodes = Vec::new();
-    for (i, n) in plan.nodes.iter().enumerate() {
-        let id = NodesId(i as u32);
-        let windowed = crate::list_window::pitch(&plan, id).is_some_and(|w| w.scroll) as u32;
-        let region = plan.regions_at(Some(id), n.arm).next().map(|(r, _)| r as u32);
-        nodes.extend([opt(n.parent.map(|p| p.0)), opt(n.arm.map(|a| a.0)), n.node_type as u32,
-            n.bindings.start, n.bindings.len, n.handlers.start, n.handlers.len, windowed, opt(region)]);
-    }
-    let arms: Vec<u32> = plan.arms.iter().map(|a| a.region.0).collect();
-    let mut regions = Vec::new();
-    for r in plan.regions.iter() {
-        regions.extend([opt(r.parent.map(|p| p.0)), opt(r.arm.map(|a| a.0)), r.arms.start]);
-    }
-    let mut bindings = Vec::new();
-    for i in 0..plan.bindings.len() {
-        let b = plan.binding(exact_plan::BindingsId(i as u32));
-        let kind = if b.kind == exact_plan::BindingKind::Prop { 0 } else { 1 };
-        bindings.extend([kind, b.id as u32, b.expr.offset, b.expr.len]);
-    }
-    let mut text = Vec::new();
-    let mut strs = Vec::new();
-    for s in plan.strings.iter() {
-        strs.extend(address_text(&mut text, s));
-    }
+    let windowed: Vec<u32> = (0..plan.nodes.len())
+        .map(|i| crate::list_window::pitch(&plan, NodesId(i as u32)).is_some_and(|w| w.scroll) as u32)
+        .collect();
+    let baked = crate::shared_plan_view::baked(plan.regions.len(), plan.baked_arms().iter().map(|(r, &i)| (r.0 as usize, i)));
+    let component: Vec<u8> = (0..plan.regions.len())
+        .map(|i| compiled.is_component_region(exact_plan::RegionsId(i as u32)) as u8)
+        .collect();
     let inputs: Vec<u32> = plan.facts.route_inputs.iter().map(|&i| i as u32).collect();
     let mut seeds = Vec::new();
     for (site, pairs) in log.seeds.first().into_iter().flatten() {
@@ -1214,8 +1194,9 @@ fn payload_row(compiled: &exact_plan::Plan, name: &str) {
     let error = result.err().unwrap_or_default();
     println!(
         "{}",
-        json!({"op":"payloads","name":name,"nodes":nodes,"arms":arms,"regions":regions,"bindings":bindings,
-        "handlers":handlers,"actions":actions,"events":events,"inputs":inputs,"strs":strs,"code":compiled.code.to_vec(),
-        "text":text,"credential":credential,"fields":fields,"seeds":seeds,"attached":attached,"requests":requests,"error":error})
+        json!({"op":"payloads","name":name,"nodes":view.nodes,"regions":view.regions,"arms":view.arms,"bindings":view.bindings,
+        "handlers":handlers,"actions":actions,"strs":view.strs,"code":compiled.code.to_vec(),"text":view.text,
+        "events":events,"inputs":inputs,"windowed":windowed,"baked":baked,"component":component,
+        "credential":credential,"fields":fields,"seeds":seeds,"attached":attached,"requests":requests,"error":error})
     );
 }

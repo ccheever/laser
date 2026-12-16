@@ -1,0 +1,60 @@
+from "view_types.lsrk" import CpQueueView
+from "views.lsrk" import cp_view_start, cp_view_next, cp_view_step, cp_view_copy
+
+pub fn test_cp_view_journal() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,4]=fixed_new()
+	words[0]=0
+	words[1]=0x900000000
+	words[2]=0x3837363534333231
+	words[3]=0xaaaaaaaaaaaaaa39
+	var view=cp_view_start()
+	if cp_view_next(mode: 0, words: words.as_slice(), edit view:)!=1 or view.next!=1 or view.length!=0: return false
+	if cp_view_next(mode: 0, words: words.as_slice().take(3), edit view:)!=0 or view.next!=1: return false
+	if cp_view_next(mode: 0, words: words.as_slice(), edit view:)!=1 or view.next!=4 or view.length!=9 or view.name!=2: return false
+	var bytes: FixedArray[u8,9]=fixed_new()
+	if cp_view_copy(words: words.as_slice(), start: 3, edit dst: bytes.as_mut_slice()) or bytes[0]!=0: return false
+	if not cp_view_copy(words: words.as_slice(), start: view.name, edit dst: bytes.as_mut_slice()): return false
+	for i in 0..<9:
+		if as_u32(bytes[i])!=49+i: return false
+	if cp_view_next(mode: 0, words: words.as_slice(), edit view:)!=2: return false
+	view=cp_view_start()
+	words[0]=3
+	if cp_view_next(mode: 0, words: words.as_slice(), edit view:)!=0: return false
+	return cp_view_next(mode: 1, words: words.as_slice(), edit view:)==1 and view.arity==3
+
+pub fn test_cp_view_commands() -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64,8]=fixed_new()
+	words[0]=0x200000001
+	words[1]=0x89ce
+	words[2]=0
+	words[3]=8
+	words[4]=0x1122334455667788
+	words[5]=2
+	words[6]=0xf000000100000002
+	words[7]=0
+	var cursor: FixedArray[u64,7]=fixed_new()
+	if cp_view_step(mode: 2, words: words.as_slice(), edit cursor: cursor.as_mut_slice().take_mut(6))!=0: return false
+	for i in 1..<5:
+		if cp_view_step(mode: 2, words: words.as_slice().take(i), edit cursor: cursor.as_mut_slice())!=0: return false
+	if cp_view_step(mode: 2, words: words.as_slice(), edit cursor: cursor.as_mut_slice())!=1: return false
+	if cursor[0]!=5 or cursor[1]!=1 or cursor[2]!=2 or cursor[3]!=1 or cursor[4]!=0 or cursor[5]!=4 or cursor[6]!=8: return false
+	if cp_view_step(mode: 2, words: words.as_slice(), edit cursor: cursor.as_mut_slice())!=1: return false
+	if cursor[0]!=8 or cursor[1]!=6 or cursor[2]!=0 or cursor[3]!=2 or cursor[4]!=words[6] or cursor[5]!=8 or cursor[6]!=0: return false
+	if cp_view_step(mode: 2, words: words.as_slice(), edit cursor: cursor.as_mut_slice())!=2: return false
+	if cp_view_step(mode: 3, words: words.as_slice(), edit cursor: cursor.as_mut_slice())!=0: return false
+	cursor[0]=0x100000000
+	if cp_view_step(mode: 2, words: words.as_slice(), edit cursor: cursor.as_mut_slice())!=0: return false
+	cursor[0]=9
+	if cp_view_step(mode: 2, words: words.as_slice(), edit cursor: cursor.as_mut_slice())!=0: return false
+	cursor[0]=0
+	for i in 0..<4:
+		if i==0: words[2]=1
+		if i==1:
+			words[2]=0
+			words[3]=0
+		if i==2: words[3]=0x100000001
+		if i==3: words[0]=0xffffffff00000000
+		if cp_view_step(mode: 2, words: words.as_slice(), edit cursor: cursor.as_mut_slice())!=0: return false
+	return cursor[0]==0 and cursor[3]==2

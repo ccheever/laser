@@ -1,0 +1,79 @@
+// Lexically ordered occurrences per declaration. A call has no free
+// identifier edge, but like a bound identifier still counts for depth.
+fn cl_components_free(binds: Slice[u32], start, end, name: u32) -> bool:
+  facets no_gc, fuel
+  for i in start..<end:
+    if binds[i]==name: return false
+  return true
+
+@export_abi
+pub fn cl_components_derives(flags, defs, refs, binds: Slice[u32], edit result: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if defs.len%2!=0 or refs.len%3!=0: return 5
+  let n=defs.len/2
+  let m=flags.len
+  if result.len<2 or m>result.len-2 or n>result.len-2-m: return 2
+  var index: Arena[u32]=arena_new(0)
+  var cursor: Arena[u32]=arena_new(0)
+  var depth: Arena[u32]=arena_new(0)
+  var stack: Arena[u32]=arena_new(0)
+  for i in 0..<m:
+    if not index.push(CL_NONE): return 2
+    result[2+i]=flags[i]&1
+  var end: u32=0
+  for i in 0..<n:
+    let name=defs[i*2]
+    if name>=m: return 5
+    index[name]=i
+    let next=defs[i*2+1]
+    if next<end or next>refs.len/3: return 5
+    if not cursor.push(end) or not depth.push(0) or not stack.push(0): return 2
+    end=next
+  if end!=refs.len/3: return 5
+  for i in 0..<end:
+    let a=refs[3*i+1]
+    let b=refs[3*i+2]
+    if refs[3*i]>=m or (a!=CL_NONE and (a>b or b>binds.len)): return 5
+  var used: u32=0
+  var maximum: u32=1
+  for root in 0..<n:
+    if result[2+defs[root*2]]==0 or depth.at(root)!=0: continue
+    depth[root]=CL_NONE
+    stack[0]=root
+    var height: u32=1
+    while height!=0:
+      let i=stack.at(height-1)
+      let j=cursor.at(i)
+      if j<defs[2*i+1]:
+        cursor[i]=j+1
+        let name=refs[j*3]
+        let a=refs[j*3+1]
+        if a==CL_NONE: continue
+        if not cl_components_free(binds:, start: a, end: refs[j*3+2], name:): continue
+        result[2+name]=1
+        let child=index.at(name)
+        if child!=CL_NONE and depth.at(child)==0:
+          depth[child]=CL_NONE
+          stack[height]=child
+          height+=1
+        continue
+      var start: u32=0
+      if i!=0: start=defs[i*2-1]
+      var most: u32=0
+      for k in start..<j:
+        let name=refs[k*3]
+        let child=index.at(name)
+        if child!=CL_NONE and child!=i:
+          let d=depth.at(child)
+          if d!=CL_NONE and d>most: most=d
+        else if (flags[name]&2)!=0 and most==0:
+          most=1
+      let d=most+1
+      depth[i]=d
+      if d>maximum: maximum=d
+      result[2+m+used]=i
+      used+=1
+      height-=1
+  result[0]=maximum
+  result[1]=used
+  return 0

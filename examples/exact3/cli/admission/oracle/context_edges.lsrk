@@ -1,0 +1,74 @@
+// Probe private provider shapes that cannot be emitted by the CLI grammar.
+fn xcli_edge_plan() -> bool:
+	facets fuel
+	var p: FixedArray[u32,80]=fixed_new()
+	for i in 0..<28: p[i]=64
+	var ids: FixedArray[u32,1]=fixed_new()
+	var w: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[u64,4]=fixed_new()
+	var native: FixedArray[u64,1]=fixed_new()
+	for i in 0..<4:
+		let n=xcli_admit_requests(key: b"command.copyText",host: b"ios",listed: false,missing: false,ids: ids.as_slice().take(i%2),p: p.as_slice().take(64),text: b"",pool: b"",extra: ids.as_slice(),names: b"",edit work: w.as_mut_slice(),edit native: native.as_mut_slice().take_mut(i/2),edit requests: rows.as_mut_slice())
+		if i==2:
+			if n!=1 or rows[0]!=6: return false
+		else if n!=0: return false
+	// Isolate both ORs in the input gate with valid IDs and a valid
+	// destination. An invalid plan extent must fail before routing.
+	p[27]=65
+	if xcli_admit_requests(key: b"table.tools",host: b"ios",listed: false,missing: false,ids: ids.as_slice().take(0),p: p.as_slice().take(64),text: b"",pool: b"",extra: ids.as_slice(),names: b"",edit work: w.as_mut_slice(),edit native: native.as_mut_slice(),edit requests: rows.as_mut_slice())!=0: return false
+	p[27]=64
+	if xcli_admit_requests(key: b"table.tools",host: b"ios",listed: false,missing: false,ids: ids.as_slice().take(0),p: p.as_slice().take(64),text: b"",pool: b"",extra: ids.as_slice(),names: b"",edit work: w.as_mut_slice(),edit native: native.as_mut_slice(),edit requests: rows.as_mut_slice().take_mut(0))!=0: return false
+	// A module with the command name shadows the clipboard builtin.
+	p[1]=66
+	p[65]=8
+	p[19]=66
+	p[21]=70
+	p[22]=77
+	let ctx=xcli_q_context(key: b"command.copyText",host: b"ios",listed: false,missing: false,count: 0,p: p.as_slice(),text: b"copyText")
+	return ctx.route==5
+
+fn xcli_edge_nodes() -> bool:
+	facets fuel
+	var p: FixedArray[u32,69]=fixed_new()
+	p[12]=64
+	p[13]=69
+	var extra: FixedArray[u32,3]=fixed_new()
+	var q: FixedArray[u64,4]=fixed_new()
+	let ctx=xcli_context(key: b"regions.container",host: b"ios",listed: false,missing: false,shadowed: false,sites: 0,style: 0,index: 0)
+	for i in 0..<5:
+		p[64]=0
+		extra[0]=7
+		extra[1]=~0
+		extra[2]=~0
+		if i==1: p[64]=~0
+		if i==2: extra[1]=0
+		if i==3: extra[2]=0
+		if i==4: extra[0]=0
+		var pos: u32=1
+		xcli_q_nodes(ctx:,name: b"",ids: p.as_slice().take(0),p: p.as_slice(),extra: extra.as_slice(),names: b"",edit requests: q.as_mut_slice(),edit pos:)
+		if i==0:
+			if pos!=4 or q[1]!=4: return false
+		else if pos!=1: return false
+	return true
+
+fn xcli_edge_ranges() -> bool:
+	facets fuel
+	var f: FixedArray[u32,4]=fixed_new()
+	var p: FixedArray[u32,8]=fixed_new()
+	var order: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	f[1]=1
+	f[3]=2
+	if xcli_admit_ranges(route: 1,paths: b"x",text: b"y",files: f.as_slice(),points: p.as_slice(),edit order: order.as_mut_slice(),edit d: dst.as_mut_slice()) != -1: return false
+	f[3]=1
+	p[1]=2
+	if xcli_admit_ranges(route: 1,paths: b"x",text: b"y",files: f.as_slice(),points: p.as_slice(),edit order: order.as_mut_slice(),edit d: dst.as_mut_slice())!=0: return false
+	if xcli_admit_locale(root: b"/app",name: b"/alias",edit d: dst.as_mut_slice())!=31: return false
+	if not dst.as_slice().eq_at(4,b"/alias.json"): return false
+	if xcli_admit_locale(root: b"demo",name: b"",edit d: dst.as_mut_slice())!=38: return false
+	return dst.as_slice().eq_at(4,b"demo/strings/.json")
+
+@export_abi
+pub fn xcli_context_edges() -> bool:
+	facets fuel
+	return xcli_edge_plan() and xcli_edge_nodes() and xcli_edge_ranges()

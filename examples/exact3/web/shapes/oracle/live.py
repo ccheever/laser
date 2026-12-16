@@ -28,6 +28,8 @@ def observed(path):
     # requires a numeric property and is checked by the separate style rows.
     required={10,11,21,22,23,24,26,27,28}
     return dict(completed={str(op):counts[op] for op in (10,11,*range(20,29))},
+                value_projections=counts[71],
+                shape_calls={str(op):counts[op] for op in range(66,71)},
                 missing=sorted(required-set(counts)))
 
 
@@ -35,7 +37,7 @@ def check_link(results,full=False):
     runtime=results['0']['runtime']
     # All eleven owners' operations run in the full suite. The focused
     # apps reach the numeric-style predicate but no numeric CSS output.
-    return (not runtime['missing'] and runtime['completed']['25']>0
+    return (all(runtime['shape_calls'].values()) and not runtime['missing'] and runtime['completed']['25']>0
             and (not full or runtime['completed']['20']>0))
 
 

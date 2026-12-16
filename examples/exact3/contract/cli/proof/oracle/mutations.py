@@ -1,6 +1,7 @@
-import os,shutil,subprocess,csv,shlex
+import hashlib,json,os,shutil,subprocess,csv,shlex
 from pathlib import Path
-from replay import checked,vectors
+from boundary import checked
+from replay import vectors
 def stage(root,work):
     case=work/'faults'
     case.mkdir(exist_ok=True)
@@ -16,10 +17,29 @@ def stage(root,work):
         'queue-then.0','tabs.0','slot-in-rows.2','wait-frame.0','match-stmt.0','texts.0']))
     return case
 
+def fingerprint(root,name):
+    # The short-loan regression only exercises sharing. Keep independent
+    # results across compiler upgrades, but invalidate changed test inputs.
+    inputs=[root/name,root/'oracle/mutant.py']
+    if name=='selectors.lsrk':
+        inputs.extend(root/'oracle'/f for f in ['events.lsrk','queries.py'])
+    else:
+        inputs.extend(root/'oracle'/f for f in ['literals.tsv','paths.tsv','types.tsv','checked.tsv','replay.py'])
+        if name=='sharing.lsrk': inputs.append(root/'oracle/boundary.py')
+    return hashlib.sha256(b''.join(hashlib.sha256(f.read_bytes()).digest() for f in inputs)).hexdigest()
+
 def audit(root,work):
+    saved=root/'evidence.json'
+    previous={r['name']:r for r in json.loads(saved.read_text())['commands']} if saved.exists() else {}
     case=stage(root,work)
     result=[]
     for name in ['store.lsrk','selectors.lsrk',*(case/'sources.txt').read_text().splitlines()]:
+        digest=fingerprint(root,name)
+        prior=previous.get('audit_'+name,{})
+        if prior.get('inputs_sha256')==digest and prior.get('code')==0:
+            print('Retained',name,prior['compiler_pin'],flush=True)
+            result.append(prior)
+            continue
         runner='python3 -B oracle/mutant.py'+(' event' if name=='selectors.lsrk' else '')
         cmd=['kmutate',name,'--root','.','--run',runner,'--jobs','2','--max','3','--seed','63','--out',str(work/(name+'.tsv'))]
         proc=subprocess.run(cmd,cwd=case,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -31,7 +51,7 @@ def audit(root,work):
         refused=sum(c['result']=='refused' for c in cases)
         assert len(cases)==3 and (proc.returncode!=0 or refused==3)
         result.append(dict(rung=2,name='audit_'+name,command=shlex.join(cmd[:-1])+' "$WORK/'+name+'.tsv"' ,
-                           code=proc.returncode,seeded=len(cases),refused=refused,cases=cases))
+                           compiler_pin=os.environ['K_PIN'],inputs_sha256=digest,code=proc.returncode,seeded=len(cases),refused=refused,cases=cases))
     return result
 
 if __name__=='__main__':
@@ -53,6 +73,7 @@ def semantic(root,work,run):
       ('enums','(.letE','(.letX','choice.0'),
       ('walk','if op==2: return -2','if op==2: return -1',None),
       ('sharing','index[first+1]=at','index[first+1]=pos','prop-sharing.3'),
+      ('sharing',' or size>dst.len-pos-8','','prop-sharing.3'),
       ('sharing','at: pos-4','at: pos-3','prop-sharing.3'),
       ('shapes','base_compare(a:, b:)>=0','base_compare(a:, b:)>=-1','ordered.0'),
       ('entry','mode==8:','mode==9:',None),
@@ -74,8 +95,9 @@ def semantic(root,work,run):
             src=good.replace(body,body.replace(old,new,1),1)
         tests='' if stem=='selectors' else vectors(root) if label is None else checked(work,[label])
         (work/'fault.lsrk').write_text(src+tests)
+        suffix='_ranges' if old.startswith('index[') else '_name' if 'size>dst' in old else ''
         try:
-            run(2,'semantic_'+stem+('_ranges' if old.startswith('index[') else ''),[os.environ['LASER'],'test','fault.lsrk','--json','--pilot-fuel','200000000'],True)
+            run(2,'semantic_'+stem+suffix,[os.environ['LASER'],'test','fault.lsrk','--json','--pilot-fuel','200000000'],True)
         finally:
             if stem=='store': shutil.copy(root/'store.lsrk',work)
         yield dict(file=stem+'.lsrk',was=old,became=new,case=label or 'primitive and private cases')

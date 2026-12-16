@@ -1,0 +1,70 @@
+from "look_buffer.lsrk" import GcLookBuffer
+
+// Closed comparisons. Keep a pending one-shot panic with the game,
+// never with a copied value. The old row is the left operand.
+pub record GcLookRule:
+	kind: u32
+	armed: bool
+
+sum GcLookComparison:
+	Word
+	Float
+	Compared
+	Allocated
+	Fragile
+	Touchy
+	Unknown
+
+fn gc_comparison_kind(kind: u32) -> GcLookComparison:
+	if kind==0: return GcLookComparison.Word
+	if kind==1: return GcLookComparison.Float
+	if kind==2: return GcLookComparison.Compared
+	if kind==3: return GcLookComparison.Allocated
+	if kind==4: return GcLookComparison.Fragile
+	if kind==5: return GcLookComparison.Touchy
+	return GcLookComparison.Unknown
+
+fn gc_comparison_word(a, b: u64) -> bool:
+	return a==b
+
+fn gc_comparison_float(a, b: u64) -> bool:
+	return f32_from_bits(as_u32(a))==f32_from_bits(as_u32(b))
+
+fn gc_comparison_value(a, b: u64) -> bool:
+	return (a&4294967295)==(b&4294967295)
+
+fn gc_comparison_apply(a, b: u64, accept: fn(a: u64, b: u64) -> bool) -> u32:
+	if accept(a:, b:): return 1
+	return 0
+
+pub fn gc_look_rule(kind: u32, armed: bool) -> GcLookRule:
+	return GcLookRule(kind:, armed:)
+
+// 0 different, 1 equal, 2 comparison failed, 3 invalid input.
+// A comparison failure aborts the caller's publication. A Touchy
+// failure consumes the latch even when the publication is discarded.
+pub fn gc_look_same(edit rule: GcLookRule, before, after: GcLookBuffer) -> u32:
+	if before.claims==0 or after.claims==0: return 3
+	if before.look!=after.look: return 0
+	let a=before.value
+	let b=after.value
+	match gc_comparison_kind(rule.kind):
+		GcLookComparison.Word:
+			return gc_comparison_apply(a:, b:, accept: gc_comparison_word)
+		GcLookComparison.Float:
+			if a>4294967295 or b>4294967295: return 3
+			return gc_comparison_apply(a:, b:, accept: gc_comparison_float)
+		GcLookComparison.Compared:
+			if a>8589934591 or b>8589934591: return 3
+			if (a&4294967295)==1 and b==4294967298: return 2
+			return gc_comparison_apply(a:, b:, accept: gc_comparison_value)
+		GcLookComparison.Allocated: return 1
+		GcLookComparison.Fragile:
+			return gc_comparison_apply(a:, b:, accept: gc_comparison_value)
+		GcLookComparison.Touchy:
+			if a>4294967295 or b>4294967295: return 3
+			if rule.armed:
+				rule.armed=false
+				return 2
+			return gc_comparison_apply(a:, b:, accept: gc_comparison_word)
+		GcLookComparison.Unknown: return 3

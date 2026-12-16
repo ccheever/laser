@@ -31,31 +31,7 @@ fn apply(splice: &SourceSplice, before: &str) -> Result<(String, [u32; 2]), Stri
     Ok((String::from_utf8(bytes).unwrap(), range))
 }
 
-fn overlays(
-    items: Vec<(PathBuf, String)>,
-    target: Option<&Path>,
-    after: &str,
-) -> Vec<(PathBuf, String)> {
-    let matches: Vec<u8> = items
-        .iter()
-        .map(|(p, _)| u8::from(Some(p.as_path()) == target))
-        .collect();
-    let mut rows = vec![0; items.len() * 2];
-    let n = k::sw_overlays(target.is_none(), &matches, &mut rows).unwrap();
-    assert_ne!(n, -1, "the publication holds the edited source");
-    assert!(n >= 0);
-    rows[..n as usize * 2]
-        .chunks_exact(2)
-        .map(|r| {
-            let path = items[r[0] as usize - 1].0.clone();
-            let text = match r[1] {
-                0 => after.to_owned(),
-                id => items[id as usize - 1].1.clone(),
-            };
-            (path, text)
-        })
-        .collect()
-}
+include!("paths.rs");
 
 impl Web {
     pub(super) fn prepare_replacement(
@@ -134,11 +110,14 @@ impl Web {
                     selected = self.design.selected_design();
                     selected.is_some()
                 }
-                2 => self.design.app().join(&splice.file) == selected.unwrap().0,
-                3 => {
-                    exact_session::authored::design_path(self.design.app()).as_deref()
-                        == Some(selected.unwrap().0)
-                }
+                2 => selected_path(
+                    Some(&joined(self.design.app(), &splice.file)),
+                    selected.unwrap().0,
+                ),
+                3 => selected_path(
+                    exact_session::authored::design_path(self.design.app()).as_deref(),
+                    selected.unwrap().0,
+                ),
                 4 => match apply(splice, selected.unwrap().1) {
                     Ok((text, _)) => {
                         after = text;
@@ -221,7 +200,7 @@ impl Web {
         let mut op = 0;
         let hold = k::sw_hold(self.session.replay != 0).unwrap();
         let app = self.design.app();
-        let path = app.join(&splice.file);
+        let path = joined(app, &splice.file);
         loop {
             op = k::sw_inverse(
                 op,
@@ -260,7 +239,7 @@ impl Web {
                 }
                 6 => {
                     compiled = Some(exact_session::edit::mapped_source_with_design(
-                        &app.join("app.contract"),
+                        &joined(app, "app.contract"),
                         path.clone(),
                         overlays.take().unwrap(),
                         self.design.selected_design(),

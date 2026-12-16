@@ -1,0 +1,55 @@
+pub fn test_slot_plan() -> bool:
+	var rows: FixedArray[GdrSlot, 4]=fixed_new()
+	var retired: FixedArray[u32, 1]=fixed_new()
+	retired[0]=9
+	for i in 0..<12:
+		var at: u32=0
+		var tag: u32=4294967295
+		var expect: u32=0
+		if i==1 or i==2 or i==3 or i==4: at=1
+		if i==1 or i==2: expect=4
+		if i==4:
+			tag=9
+			expect=6
+		if i==5: tag=7
+		if i==6:
+			at=1
+			tag=7
+			expect=5
+		if i==7: at=1
+		if i==8:
+			at=2
+			expect=6
+		if i==9:
+			at=4
+			expect=8
+		if i==10:
+			at=2
+			tag=0
+		let x=gdr_slot(edit rows: rows.as_mut_slice(), at:, retired: retired.as_slice(), explicit: i!=1 and i!=3 and i!=7 and i!=8 and i!=11, defaulted: i==5, owned: i==5, checked: i!=3 and i!=4, value: tag)
+		if x.code!=expect or x.at!=at or x.inline_value!=0: return false
+		if expect!=0:
+			if x.size!=0 or (i==9 and x.tag!=0): return false
+			continue
+		if x.size!=at+1 or rows[at].tag!=x.tag: return false
+		if i==11 and x.tag!=0: return false
+		if i==3 and (x.tag!=0 or rows[at].flags!=0): return false
+		if i==5 and (x.tag!=7 or rows[at].flags!=7): return false
+		if i==7 and x.tag!=8: return false
+		if i==10 and (x.tag!=0 or rows[at].flags!=1): return false
+	return true
+
+pub fn test_call_plan() -> bool:
+	var rows: FixedArray[GdrCall, 3]=fixed_new()
+	if gdr_calls(flags: b"abcd", planned: true, edit calls: rows.as_mut_slice())!=4294967295: return false
+	if gdr_calls(flags: b"", planned: true, edit calls: rows.as_mut_slice())!=0: return false
+	let flags: Slice[u8]=b"\x00\x02\x07"
+	for j in 0..<2:
+		if gdr_calls(flags:, planned: j==1, edit calls: rows.as_mut_slice())!=3: return false
+		for i in 0..<3:
+			var expect: u32=1
+			if j==1:
+				expect=2
+				if i>0: expect=3
+			if rows[i].index!=i or rows[i].action!=expect: return false
+	return true

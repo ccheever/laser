@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/signer/xtc_signer.lsrk	14	1	kind==4	false	refused	1	if kind==4: return row.floor
+shared/signer/xtc_signer.lsrk	18	1	and	or	refused	1	requires kind>=1 and kind<=5 and slot>0
+shared/signer/xtc_signer.lsrk	21	1	==	!=	refused	1	if kind>1 and xtc_signer_find(row:,kind: kind-1)==0: return false
+shared/signer/xtc_signer.lsrk	24	1	kind==3	true	refused	1	if kind==3: row.ledger=slot
+shared/signer/xtc_signer.lsrk	37	1	==	!=	refused	1	if op==0:
+shared/signer/xtc_signer.lsrk	47	1	not	(removed)	refused	1	if pin.len!=32 or public.len!=32 or not public.eq_at(0,pin): return 13

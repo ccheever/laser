@@ -53,7 +53,84 @@ fn round_trips() {
         println!("reject {:?}", p.redecode().err());
     }
 }
+fn owned_design() {
+    let build = |words: [&str; 2], colour: &str, slices: &[&str]| {
+        let mut b = PlanBuilder::new(0, 0);
+        for word in words {
+            b.str(word);
+        }
+        let string = b.primitive(TypeKind::String);
+        let code = b.constant(&Value::str("#112233"));
+        b.derive("label", string, code);
+        b.theme_token("ink", "", colour, 0, slices);
+        b.finish().unwrap()
+    };
+    let a = build(["label", "#112233"], "#112233", &["#112233", "#112233"]);
+    let b = build(["#112233", "label"], "#224466", &["#224466", "#6688aa"]);
+    let std::borrow::Cow::Owned(live) = a.with_design(&b).unwrap() else {
+        panic!("changed bytecode must keep a separate program");
+    };
+    let code = a.code.to_vec();
+    drop(a);
+    drop(b);
+    assert_eq!(&*live.code, &code);
+    assert_eq!(live.str(live.theme[0].value), "#224466");
+    assert_eq!(live.str(live.theme_slices[1].value), "#6688aa");
+    println!("{:?}", live.encode());
+}
+// Same compact, reproducible sequences in the stock and imported builds.
+// Compare the full visible row and string results, including duplicate keys.
+fn shared_edits(base: &Plan) {
+    let words = ["", "x", "q r", "界", "ν", "🪴", "a\0b", "pkg"];
+    for seed in 0..128usize {
+        let mut p = base.clone();
+        p.modules.push(base.modules[0].clone());
+        p.tools.push(base.tools[0].clone());
+        let mut state = seed as u32 + 1;
+        let mut pick = || {
+            state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+            words[(state >> 29) as usize]
+        };
+        let key = pick();
+        let tag = pick();
+        for j in 0..3usize {
+            let binds = [pick(), pick(), pick()];
+            let mask = [0, 1, 32768, 65535][(seed + j) % 4];
+            p.add_hatch(pick(), mask);
+            p.add_view(
+                tag,
+                (key, pick()),
+                j % 2 == 0,
+                &binds[..(seed + j) % 4],
+                pick(),
+            );
+            p.set_module_substitute((seed + j) % 2, pick());
+            p.set_tool_face((seed + j + 1) % 2, pick());
+        }
+        println!(
+            "projection {seed} {:?}",
+            (
+                &p.strings,
+                &p.hatches,
+                &p.views,
+                &p.modules,
+                &p.tools,
+                p.view_named(tag),
+                p.package_extensions()
+            )
+        );
+    }
+}
 fn main() {
+    owned_design();
+    let mut lent = sample().redecode().unwrap();
+    let prefix = lent.strings.identity();
+    lent.add_hatch("🪴-published", 65535);
+    lent.add_view("🪴-view", ("v", "pkg"), true, &["x", "β"], "agent");
+    assert_eq!(prefix, lent.strings.identity());
+    assert_eq!(lent.str(lent.hatches.last().unwrap().word), "🪴-published");
+    assert_eq!(lent.str(lent.view_named("🪴-view").unwrap().binds), "x β");
+    println!("{:?}", lent.package_extensions());
     round_trips();
     let mut wide = PlanBuilder::new(0, 0).finish().unwrap();
     let stack = wide.stacks[0].clone();
@@ -201,6 +278,7 @@ fn main() {
         face: one,
     });
     p.set_tool_face(0, "{}");
+    shared_edits(&p);
     println!(
         "{:?}",
         (

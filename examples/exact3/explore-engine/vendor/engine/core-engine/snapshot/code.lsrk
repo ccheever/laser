@@ -1,21 +1,9 @@
-// Constness is the least fixed point. Cycles and every derive depending
-// on them remain false, just as with the reference visiting marker.
-fn ce_snapshot_pure(body: Slice[u8], edit flags: Slice[u32]) -> bool:
-	facets fuel
-	var args: FixedArray[u64,4]=fixed_new()
-	var pc: u32=0
-	while pc<body.len:
-		let next=ce_snapshot_instruction(s: body, pc:, edit args: args.as_mut_slice())
-		if next==CE_SNAPSHOT_BAD: return false
-		let op=as_u32(args[0])
-		if op==6 or (op>=8 and op<=11) or op==35: return false
-		if (op>=43 and op<=47) or (op>=50 and op<=53) or op>=56: return false
-		if op==33 and args[1]==0: return false
-		if op==7:
-			let child=as_u32(args[1])
-			if child>=flags.len or flags[child]==0: return false
-		pc=next
-	return true
+// Unknown, constant, visiting, rejected. A saved frame holds the parent
+// and the next byte to decode. A bad edge rejects the entire active path.
+fn ce_snapshot_impure(op: u32, operand: u64) -> bool:
+	if op==6 or (op>=8 and op<=11) or op==35: return true
+	if (op>=43 and op<=47) or (op>=50 and op<=53) or op>=56: return true
+	return op==33 and operand==0
 
 @export_abi
 pub fn ce_snapshot_constants(meta: Slice[u32], data: Slice[u8], edit flags: Slice[u32]) -> u32:
@@ -23,20 +11,53 @@ pub fn ce_snapshot_constants(meta: Slice[u32], data: Slice[u8], edit flags: Slic
 	if meta.len%3!=0: return 2
 	let count=meta.len/3
 	if flags.len<count: return 1
+	var stack: Arena[u64]=arena_new(0)
+	if not stack.fill(count,0): return 1
+	var args: FixedArray[u64,4]=fixed_new()
 	for i in 0..<flags.len: flags[i]=0
-	for pass in 0..<count:
-		var changed=false
-		for i in 0..<count:
-			let pos=i*3
-			if flags[i]!=0 or meta[pos]!=0: continue
-			let start=meta[pos+1]
-			let size=meta[pos+2]
-			if start>data.len or size>data.len-start: return 2
-			let body=data.tail(start).take(size)
-			if ce_snapshot_pure(body:, edit flags:):
-				flags[i]=1
-				changed=true
-		if not changed: break
+	for i in 0..<count:
+		let pos=i*3
+		if meta[pos]!=0:
+			flags[i]=3
+			continue
+		let start=meta[pos+1]
+		if start>data.len or meta[pos+2]>data.len-start: return 2
+	for root in 0..<count:
+		if flags[root]!=0: continue
+		var id=root
+		var depth: u32=0
+		var pc: u32=0
+		var bad=false
+		while true:
+			flags[id]=2
+			let size=meta[id*3+2]
+			if not bad and pc<size:
+				let body=data.tail(meta[id*3+1]).take(size)
+				let next=ce_snapshot_instruction(s: body, pc:, edit args: args.as_mut_slice())
+				let op=as_u32(args[0])
+				if next==CE_SNAPSHOT_BAD or ce_snapshot_impure(op:, operand: args[1]):
+					bad=true
+				else:
+					pc=next
+					if op!=7: continue
+					let child=as_u32(args[1])
+					if child<count and flags[child]==1: continue
+					if child<count and flags[child]==0:
+						stack[depth]=(as_u64(id)<<32)|as_u64(pc)
+						depth+=1
+						id=child
+						pc=0
+						continue
+					bad=true
+			flags[id]=1
+			if bad: flags[id]=3
+			if depth==0: break
+			depth=depth-1
+			let frame=stack.get(depth)
+			id=as_u32(frame>>32)
+			pc=as_u32(frame)
+	for i in 0..<count:
+		if flags[i]!=1: flags[i]=0
 	return 0
 
 fn ce_snapshot_item_field(raw: Slice[u8], pc: u32) -> bool:
@@ -128,7 +149,8 @@ pub fn ce_snapshot_try_pk_lookup(keys, table: Slice[u32], key: u32) -> u32:
 	return 0
 
 // Each plan retains its own program directory and step heap. The caller
-// supplies capacity. A malformed program is never interned. Return a
+// supplies six zeroed words per entry, four for dense rows followed by
+// two for the half-full probe table. Reject malformed programs. Return a
 // one-based directory index, zero for absent, -1 for a capacity retry.
 @export_abi
 pub fn ce_snapshot_steps(data: Slice[u8], offset, length: u32, edit directory: Slice[u32], edit steps: Slice[u64], edit cursor: Slice[u32]) -> i64:
@@ -136,16 +158,29 @@ pub fn ce_snapshot_steps(data: Slice[u8], offset, length: u32, edit directory: S
 	if cursor.len<2: return -1
 	let count=cursor[0]
 	let used=cursor[1]
-	if count>directory.len/4 or used>steps.len/2: return -2
+	let capacity=directory.len/6
+	if count>capacity or used>steps.len/2: return -2
 	if length==0: return 0
 	if offset>data.len or length>data.len-offset: return -2
-	for i in 0..<count:
+	if capacity==0: return -1
+	let n=capacity*2
+	let base=capacity*4
+	let hash=as_u64(offset)*2654435761+as_u64(length)*65537
+	var slot=as_u32((hash^(hash>>32))%as_u64(n))
+	for probe in 0..<n:
+		let handle=directory[base+slot]
+		if handle==0: break
+		if handle>count: return -2
+		let i=handle-1
 		if directory[i*4]==offset and directory[i*4+1]==length: return as_i64(i+1)
-	if count==directory.len/4: return -1
+		slot=(slot+1)%n
+	if directory[base+slot]!=0: return -2
+	if count==capacity: return -1
 	let result=ce_snapshot_lower(s: data.tail(offset).take(length), edit steps: steps.tail_mut(used*2))
 	if as_u32(result>>32)==CE_SNAPSHOT_SPACE: return -1
 	if (result>>32)!=0: return 0
 	let p=count*4
+	directory[base+slot]=count+1
 	directory[p]=offset
 	directory[p+1]=length
 	directory[p+2]=used

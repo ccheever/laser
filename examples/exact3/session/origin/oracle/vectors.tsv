@@ -1,0 +1,74 @@
+message	0	false	empty	empty
+message	1	false		the collection `notes` is kept under the app's id; state `id` in app.json
+message	2	false	bad	bad
+message	3	false	engine	engine
+message	4	false		the collection `notes` cannot open /path/π: select a host with an account-capable directory
+message	5	false	reset	the collection `notes` uses `reset`. Declare `partition account keep-sealed` and select a host with account support.
+message	7	false		the collection `notes` was written by another declaration of its shape; this build has no migration yet; its rows are in `/path/π`: restore that declaration, or move or delete them to start with none
+message	8	false	dev.exact.other	the rows in `/path/π` are the collection `kept` of the app with id `dev.exact.other`, and this app's id is `dev.exact.notes`: to open them, state `dev.exact.other` as `app.id` in `/app/app.json`
+message	8	true	dev.exact.other	the rows in `/path/π` are the collection `kept` of the app with id `dev.exact.other`, and this app's id is `dev.exact.notes`: to open them, state `dev.exact.other` as `app.id` in `/app/app.json` and `/app/.shells/app.json`
+message	9	false		the collection `notes` cannot open /path/π: the path is not absolute; give an absolute data directory
+message	10	false		the collection `notes` needs an account key of 64 lowercase hexadecimal digits
+message	11	false		the collection `notes`'s writer did not launch
+message	13	false	a SQLite store	the collection `notes` cannot open /path/π: the directory holds a SQLite store. This build keeps collections in Exact's store. Move or remove the directory to start with no development rows.
+message	13	false	numbered files of format 1	the collection `notes` cannot open /path/π: the directory holds numbered files of format 1. This build keeps collections in Exact's store. Move or remove the directory to start with no development rows.
+message	14	false		the collection `notes` cannot open /path/π: its rows were written under another app id or collection name than `dev.exact.notes` / `notes`. To open them, restore the id and name they were written under. To start with no development rows, move the directory aside.
+message	15	false		the collection `notes` cannot open /path/π: another session holds the directory open. End that session before opening it here.
+path	/	/	0
+path	/x	/x	1
+path	/a/.//b/	/a/b	2
+path	//./.x/../c	/.x/../c	6
+path	/π//a/./.	/π/a	3
+path	/..	/..	1
+path	/./././	/	0
+path	///nested/dir/../..	/nested/dir/../..	14
+admit	5	4	false
+admit	5	6	true
+admit	8	4	false
+admit	8	0	true
+admit	31	0	true
+admit	32	0	false
+admit	33	0	true
+admit	34	0	false
+admit	35	0	false
+admit	36	0	false
+admit	37	0	false
+admit	38	0	false
+admit	39	20	false
+admit	39	21	false
+admit	39	26	true
+admit	39	4294967295	true
+admit	40	0	true
+admit	41	0	true
+host	{"set_token":["n","v"]}	true
+host	{"set_token":["n","v",null]}	true
+host	{"set_token":["n","v",["0:1",null]]}	true
+host	{"set_token":{"name":"n","range":{"bounds":"x"},"value":"v"}}	false
+host	{"set_style":["n","v","x"]}	true
+host	{"set_style":["n","v",null]}	true
+host	{"set_style":["n","v",0]}	true
+host	{"set_token":["n","v",["x"]]}	true
+host	{"set_token":{"name":"n","value":1}}	true
+host	{"set_token":{"name":"n","range":["b",null],"value":"v"}}	false
+host	{"set_token":{"name":"n","range":["b"],"value":"v"}}	true
+host	{"set_style":{"property":"v","test_id":"a","value":"x"}}	false
+host	{"set_style":{"property":"v","test_id":"a","value":null}}	false
+host	{"extra":{},"set_token":{"name":"n","value":"v"}}	true
+json	true	"{\n  \"name\": \"Notes\",\n  \"app\": {\n    \"id\": \"dev.exact.notes\",\n    \"name\": \"Notes\"\n  }\n}\n"	"dev.exact.notes"
+json	true	"{\n  \"name\": \"Notes\",\n  \"app\": {\n    \"id\": \"dev.exact.a\",\n    \"name\": \"Notes\"\n  }\n}\n"	"dev.exact.a"
+json	true	"{\n  \"name\": \"Notes\",\n  \"app\": {\n    \"id\": \"dev.exact.b\",\n    \"name\": \"Notes\"\n  }\n}\n"	"dev.exact.b"
+json	true	"{\"name\":\"Notes\"}"	""
+json	true	"{\"app\":{\"id\":\"a\",\"id\":\"b\"}}"	"b"
+json	true	"{\"app\":{\"id\":\"\"}}"	""
+json	true	"{\"app\":{\"id\":\"a\"},\"app\":null}"	""
+json	true	"{\"app\":{\"id\":1}}"	""
+json	true	"{\"app\":{\"id\":{\"id\":\"b\"}}}"	""
+json	true	"{\"a\\u0070p\":{\"\\u0069d\":\"😺\\n\\u0000\"}}"	"😺\n\u0000"
+json	true	"{\"app\":[{\"id\":\"a\"}]}"	""
+json	true	"{\"app\":{\"id\":\"a\"},\"foo\":{\"id\":\"x\"}}"	"a"
+json	false	"{\"app\":{\"id\":\"a\"}} true"	""
+json	false	"{\"app\":{\"id\":\"a\"}"	""
+json	true	"[]"	""
+json	false	""	""
+json	true	"null"	""
+fixed	an app with an origin collection does not reload in place yet; restart the session

@@ -1,6 +1,9 @@
 vendor/kernel/style/lengths/scale.lsrk
 vendor/kernel/style/lengths/theme.lsrk
 vendor/kernel/style/vendor/kernel/schema/build/tables.lsrk
+vendor/contract/types/algebra/support.lsrk
+vendor/contract/types/algebra/escape.lsrk
+vendor/contract/types/algebra/ids.lsrk
 inherit.lsrk
 rows.lsrk
 control_roles.lsrk
@@ -12,3 +15,9 @@ identity.lsrk
 tokens.lsrk
 calls.lsrk
 services.lsrk
+providers.lsrk
+typing.lsrk
+answers.lsrk
+authored.lsrk
+loan.lsrk
+preview.lsrk

@@ -1,0 +1,31 @@
+pub record AhAbortQueue:
+	count: u32
+
+pub fn ah_aborts_create() -> AhAbortQueue:
+	return AhAbortQueue(count:0)
+
+pub fn ah_aborts_find(s: AhAbortQueue,rank: u32) -> bool:
+	return rank<s.count
+
+pub fn ah_aborts_room(count: u32) -> u64:
+	if count==0xffffffff: return 0xffffffffffffffff
+	return as_u64(count)+1
+
+// The transport marks already dispatched requests for publication.
+// An abort before dispatch never enters the Android notification list.
+pub fn ah_aborts_push(edit s: AhAbortQueue,edit bank: Slice[u64],id: u64,publish: bool) -> u64:
+	requires s.count<=bank.len
+	if not publish: return 0
+	if s.count==bank.len: return ah_aborts_room(count:s.count)
+	bank[s.count]=id
+	s.count+=1
+	return 0
+
+pub fn ah_aborts_drain(edit s: AhAbortQueue,bank: Slice[u64],edit dst: Slice[u64]) -> u64:
+	facets fuel
+	requires s.count<=bank.len
+	if dst.len<s.count: return 0xffffffffffffffff
+	let n=s.count
+	for i in 0..<n: dst[i]=bank[i]
+	s.count=0
+	return as_u64(n)

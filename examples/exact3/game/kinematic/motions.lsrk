@@ -1,0 +1,27 @@
+from "motion_row.lsrk" import KinMotionRow
+
+// The stable order is a permutation. Restore each index to the identity
+// while following its cycle, so repeated entities keep their input order.
+fn kin_permute(edit rows: Slice[KinMotionRow], edit order: Slice[u32]) -> bool:
+	requires order.len>=rows.len
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let saved=rows[i]
+		var at=i
+		for step in 0..<rows.len:
+			if order[at]==i: break
+			let from=order[at]
+			rows[at]=rows[from]
+			order[at]=at
+			at=from
+		rows[at]=saved
+		order[at]=at
+	return true
+
+@export_abi
+pub fn kin_motion_rows(edit rows: Slice[KinMotionRow], edit keys: Slice[u64], edit order: Slice[u32], given: bool) -> bool:
+	if rows.len!=keys.len or order.len<rows.len: return false
+	for i in 0..<rows.len:
+		keys[i]=rows[i].entity
+	if not kin_walk_each(keys:, edit order:, given:): return false
+	return kin_permute(edit rows:, edit order:)

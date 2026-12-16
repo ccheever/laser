@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+history.lsrk	13	1	h==0	false	refused	16	if h==0: return 0xcbf29ce484222325
+history.lsrk	13	1	h==0	true	refused	20	if h==0: return 0xcbf29ce484222325
+history.lsrk	13	1	==	!=	refused	11	if h==0: return 0xcbf29ce484222325
+history.lsrk	19	1	number/scale>=10	false	refused	7	while number/scale>=10: scale=scale*10
+history.lsrk	38	1	<	<=	refused	3	for i in 0..<mount.len: h=ses_select_byte(h:,b: mount[i])
+history.lsrk	39	1	has_graph	false	refused	14	if has_graph:
+history.lsrk	39	1	has_graph	true	refused	15	if has_graph:
+history.lsrk	41	1	<	<=	refused	4	for i in 0..<graph.len: h=ses_select_byte(h:,b: graph[i])
+history.lsrk	51	1	count==0 or count>rows.len	true	refused	9	if count==0 or count>rows.len: return 0
+history.lsrk	51	1	>	>=	refused	15	if count==0 or count>rows.len: return 0
+history.lsrk	51	1	count==0 or count>rows.len	false	refused	18	if count==0 or count>rows.len: return 0
+history.lsrk	51	1	==	!=	refused	15	if count==0 or count>rows.len: return 0
+history.lsrk	56	1	>=	>	SURVIVED	5	if count>=rows.len: return rows.len
+history.lsrk	56	1	count>=rows.len	false	refused	15	if count>=rows.len: return rows.len
+history.lsrk	57	1	<	<=	refused	5	for i in count..<rows.len:
+history.lsrk	65	1	lo<hi	false	refused	11	while lo<hi:
+history.lsrk	65	1	<	<=	refused	33	while lo<hi:
+history.lsrk	68	1	==	!=	refused	10	if p.turn<turn or (p.turn==turn and (p.serial<serial or (equal and p.serial==serial))):
+history.lsrk	68	1	<	<=	refused	5	if p.turn<turn or (p.turn==turn and (p.serial<serial or (equal and p.serial==serial))):
+history.lsrk	68	1	and	or	refused	5	if p.turn<turn or (p.turn==turn and (p.serial<serial or (equal and p.serial==serial))):
+history.lsrk	68	1	<	<=	refused	9	if p.turn<turn or (p.turn==turn and (p.serial<serial or (equal and p.serial==serial))):
+history.lsrk	68	1	or	and	refused	11	if p.turn<turn or (p.turn==turn and (p.serial<serial or (equal and p.serial==serial))):
+history.lsrk	68	1	and	or	refused	7	if p.turn<turn or (p.turn==turn and (p.serial<serial or (equal and p.serial==serial))):
+history.lsrk	68	1	==	!=	refused	12	if p.turn<turn or (p.turn==turn and (p.serial<serial or (equal and p.serial==serial))):
+history.lsrk	68	1	p.turn<turn or (p.turn==turn and (p.serial<serial or (equal and p.serial==serial)))	false	refused	15	if p.turn<turn or (p.turn==turn and (p.serial<serial or (equal and p.serial==serial))):
+history.lsrk	68	1	or	and	refused	8	if p.turn<turn or (p.turn==turn and (p.serial<serial or (equal and p.serial==serial))):
+history.lsrk	68	1	p.turn<turn or (p.turn==turn and (p.serial<serial or (equal and p.serial==serial)))	true	refused	14	if p.turn<turn or (p.turn==turn and (p.serial<serial or (equal and p.serial==serial))):
+history.lsrk	82	1	true	false	refused	5	return ses_select_before(rows:,turn:,serial:)<=count and count<=ses_select_bound(rows:,turn:,serial:,equal: true)
+history.lsrk	82	1	and	or	refused	10	return ses_select_before(rows:,turn:,serial:)<=count and count<=ses_select_bound(rows:,turn:,serial:,equal: true)
+history.lsrk	82	1	<=	<	refused	7	return ses_select_before(rows:,turn:,serial:)<=count and count<=ses_select_bound(rows:,turn:,serial:,equal: true)
+history.lsrk	86	1	count>rows.len or dst.len<2 or turns>0xffffffffffffffff-as_u64(count)	false	refused	5	if count>rows.len or dst.len<2 or turns>0xffffffffffffffff-as_u64(count): return false
+history.lsrk	86	1	count>rows.len or dst.len<2 or turns>0xffffffffffffffff-as_u64(count)	true	refused	4	if count>rows.len or dst.len<2 or turns>0xffffffffffffffff-as_u64(count): return false
+history.lsrk	86	1	false	true	refused	15	if count>rows.len or dst.len<2 or turns>0xffffffffffffffff-as_u64(count): return false
+history.lsrk	86	1	>	>=	refused	17	if count>rows.len or dst.len<2 or turns>0xffffffffffffffff-as_u64(count): return false
+history.lsrk	86	1	>	>=	refused	16	if count>rows.len or dst.len<2 or turns>0xffffffffffffffff-as_u64(count): return false
+history.lsrk	86	1	or	and	refused	10	if count>rows.len or dst.len<2 or turns>0xffffffffffffffff-as_u64(count): return false
+history.lsrk	88	1	count!=0	true	refused	4	if count!=0:
+history.lsrk	88	1	!=	==	refused	5	if count!=0:
+history.lsrk	88	1	count!=0	false	refused	15	if count!=0:
+history.lsrk	91	1	<	<=	refused	4	for i in 0..<8:

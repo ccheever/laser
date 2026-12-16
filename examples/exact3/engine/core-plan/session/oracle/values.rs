@@ -156,5 +156,6 @@ component App:
     for input in [-1.5,-0.5,-0.,0.5,2.25] {
         for id in 3..5 {run(&calls,id,&[Value::Number(input)]);}
     }
+    include!("leaf.rs");
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {eprintln!("K value finish");}
 }

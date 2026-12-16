@@ -25,7 +25,7 @@ handle means absent, while node, slot and offset zero are valid.
 
 Stage types.lsrk unchanged beside each consumer in scratch. Import the
 needed names in **both** the calling module and the defining module, for
-example `from "types.lsrk" import AppleRegistry`. On compiler 335a4d45
+example `from "types.lsrk" import AppleRegistry`. On compiler 3214567e
 all 33 shared records and their 165 fields passed cross-module argument,
 return, edit and caller-owned arena tests. The generated relay reverses
 the import order in its caller. Each case checks the returned value, an
@@ -51,6 +51,8 @@ private vendor helpers in dependency order and avoid duplicate exports.
 The root check builds the lead libraries first, then visits landed groups
 in dependency order, breaking ties by the published TSV order. A group
 can start against this contract while a provider has no landed files.
+The staffing state never excludes a landed adapter. Each group check runs in a
+scratch copy and leaves the other writer’s report untouched.
 The final native link force-loads the release archives together so even
 unused duplicate symbols and unresolved cross-group references fail.
 The gesture and motion archives are separate. Import AppleReorderRow,
@@ -72,7 +74,7 @@ owns physical pointer conversion and individual platform calls.
 
 | Group | Rust lines | K entry points and startable work | Publisher and release |
 |---|---:|---|---|
-| lead | 805 | apple_links_create(deferred), apple_links_select(flags, action), apple_links_grid(bits), apple_revision_rows(array), apple_identifier_visit and finish. Start with registry and reader vectors. | A constructor transfers one registry to session boot. Bits 0–9 select open, accessible, requests, account requests, lists, seek, router, transport, settings and row pairs. Grid bits zero mean absent. A cursor owns sorted slot records, name bytes and since. Emit removals before advancing the epoch. Its caller frees it. A revision transferred by take outlives the session and is released once by its reader. |
+| lead | 805 | apple_links_create(deferred), apple_links_select(flags, action), apple_links_grid(bits), apple_revision_rows(array, last), apple_revision_loan(request, catalogue, edit loan), apple_identifier_visit and finish. Start with registry and reader vectors. | A constructor transfers one registry to session boot. Bits 0–9 select open, accessible, requests, account requests, lists, seek, router, transport, settings and row pairs. Grid bits zero mean absent. A cursor owns sorted slot records, name bytes and since. Emit removals before advancing the epoch. Its caller frees it. A revision transferred by take outlives the session and is released once by its reader. |
 | snapshot | 1,619 | apple_snapshot_apply(edit held, revision), apple_snapshot_visit_reorders, apple_snapshot_observe. Start with whole/change fixtures and the scene consumer. | AppleHeld owns scene, grid, roots, lazy order and all-node caches (ready bits 0 and 1), modals, entries and name/error storage. Publish after base validation. Invalidate derived caches on apply. Views expire on the next corresponding edit or free. |
 | gestures | 1,500 | apple_gesture_register_dsl, apple_gesture_step_pointer, apple_gesture_advance, apple_gesture_reorder_sync_snapshot. Begin with pointer and foreign visitor traces. | AppleGesture owns the motion engine, runtime, last events and two drain queues. Snapshot lends AppleReorderRow plus ID bytes during a visit. Detach cancels node work. Draining commits leaves haptics alone. Drop releases both and the runtime. |
 | text | 1,709 | apple_measure(edit request, runs), apple_boot_styled_inputs, apple_session_font_ref. Begin with offer conversion and label cache. | The window owns its cache and callback loan. AppleMeasure indexes runs and paragraph data. Width/height tags 0, 1, 2 mean definite, min, max. Publish finite AppleMetrics to cache only for eligible runs. Release font holds, stress corpus and cache with the window. |
@@ -134,5 +136,11 @@ paths. Each root creates and budgets its own arenas and lends
 them to the imported operations. Keep data and row arenas paired.
 For a native owner, stage the executable bodies in its entry file if
 necessary. Only declaration modules can be imported by that backend.
+On 3214567e the owner still rejects an imported helper even when it
+returns a constant. A borrowed slice cannot leave an owner method.
+Keep typed event loans with motion and pass numeric IDs to the Apple
+owner. Cross-module record arenas use direct arena arguments. An arena
+of records cannot provide a slice view. A payload sum stays private.
+See the minimal programs in the lane's BLOCKERS.md.
 See [LEAD-NOTES.md](LEAD-NOTES.md) for replacements by group and
 [NEEDS.md](NEEDS.md) for the types retained by other providers.

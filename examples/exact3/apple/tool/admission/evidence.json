@@ -1,0 +1,478 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "checks": [
+    {
+      "step": "lean",
+      "command": "laser build admission.lsrk --release --lean --static-lib libadmission.a --emit-abi abi",
+      "rung": 1,
+      "exit": 0,
+      "approved": 764,
+      "residual": 560
+    },
+    {
+      "step": "guidance",
+      "command": "cargo run --offline --locked -q -p exact-apple-tool --example guidance",
+      "rung": 2,
+      "exit": 0,
+      "vectors": 15
+    },
+    {
+      "step": "harvest",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- admit::sample:: --nocapture --test-threads=1",
+      "rung": 2,
+      "exit": 0,
+      "passed": 18,
+      "admission": 214,
+      "sites": 12
+    },
+    {
+      "step": "replay",
+      "command": "laser test replay.lsrk --json --native-timeout-ms 3600000",
+      "rung": 2,
+      "exit": 0,
+      "passed": 250,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "step": "wasm",
+      "command": "laser build replay.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "rung": 2,
+      "exit": 0,
+      "approved": 1562,
+      "residual": 561
+    },
+    {
+      "step": "wasm_run",
+      "command": "node ./oracle/wasm.js suite.wasm 250",
+      "rung": 2,
+      "exit": 0,
+      "passed": 250
+    },
+    {
+      "step": "bench_build",
+      "command": "rustc -O --edition=2021 bench.rs -L native=. -l static=admission -o bench",
+      "rung": 2,
+      "exit": 0
+    },
+    {
+      "step": "bench",
+      "command": "./bench",
+      "rung": 2,
+      "exit": 0,
+      "seed": 4217,
+      "compared": 1000000,
+      "workload": "guidance / publication",
+      "samples": [
+        [
+          1514167,
+          8765083,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1544041,
+          11615458,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          6905166,
+          11583833,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1236458,
+          11015583,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          10273125,
+          10270542,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1210500,
+          6764333,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1210375,
+          8760166,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1230833,
+          12003292,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ],
+        [
+          1216708,
+          64922500,
+          2956000,
+          2956000,
+          48000,
+          48000
+        ]
+      ],
+      "lookups_per_arm": 30000,
+      "columns": [
+        "rust_ns",
+        "k_ns",
+        "rust_bytes",
+        "k_bytes",
+        "rust_allocs",
+        "k_allocs"
+      ]
+    },
+    {
+      "step": "joined",
+      "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi joined_abi",
+      "rung": 1,
+      "exit": 0,
+      "files": 222,
+      "approved": 7360,
+      "residual": 4821
+    },
+    {
+      "step": "stock_units",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 admit::tests::",
+      "rung": 3,
+      "exit": 0,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 454,
+      "suites": 1,
+      "failures": []
+    },
+    {
+      "step": "stock_scene",
+      "command": "cargo test --offline --locked -p exact-apple-tool --test scene_admission -- --test-threads=1",
+      "rung": 3,
+      "exit": 0,
+      "passed": 28,
+      "failed": 0,
+      "ignored": 19,
+      "filtered": 0,
+      "suites": 1,
+      "failures": []
+    },
+    {
+      "step": "stock_lib",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+      "rung": 3,
+      "exit": 101,
+      "passed": 423,
+      "failed": 1,
+      "ignored": 43,
+      "filtered": 1,
+      "suites": 1,
+      "failures": [
+        "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+      ],
+      "output": "ttles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (818548606) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 607.15s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+    },
+    {
+      "step": "stock_mac",
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+      "rung": 3,
+      "exit": 0,
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77,
+      "filtered": 0,
+      "suites": 14,
+      "failures": []
+    },
+    {
+      "step": "linked_units",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 admit::tests::",
+      "rung": 3,
+      "exit": 0,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 454,
+      "suites": 1,
+      "failures": []
+    },
+    {
+      "step": "linked_scene",
+      "command": "cargo test --offline --locked -p exact-apple-tool --test scene_admission -- --test-threads=1",
+      "rung": 3,
+      "exit": 0,
+      "passed": 28,
+      "failed": 0,
+      "ignored": 19,
+      "filtered": 0,
+      "suites": 1,
+      "failures": []
+    },
+    {
+      "step": "linked_lib",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+      "rung": 3,
+      "exit": 101,
+      "passed": 423,
+      "failed": 1,
+      "ignored": 43,
+      "filtered": 1,
+      "suites": 1,
+      "failures": [
+        "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+      ],
+      "output": "tles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (820257447) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 1132.79s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+    },
+    {
+      "step": "linked_mac",
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+      "rung": 3,
+      "exit": 101,
+      "passed": 127,
+      "failed": 1,
+      "ignored": 77,
+      "filtered": 0,
+      "suites": 14,
+      "failures": [
+        "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
+      ],
+      "output": "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (820311705) panicked at host/macos/tests/navigation_insets.rs:60:5:\nmain/main.swift:2895: Precondition failed: only the resting offset is due\nithout_a_store ... ok\ntest pointer_drag_input_is_selected_for_appkit_only ... ok\ntest retain_focus_links_only_for_plans_with_a_policy ... ok\ntest return_presses_links_only_for_plans_with_a_policy ... ok\ntest routed_lists_post_navigation_and_read_only_the_shown_viewport ... ok\ntest shop_shapes_balanced_titles_on_the_list_worker_in_release ... ok\ntest tab_ranks_link_only_for_plans_with_a_tab_index ... ok\ntest video_list_keeps_the_selected_owner_and_uses_snapshot_media ... ok\ntest window_commands_link_without_a_field_or_a_sibling ... ok\ntest worker_mail_links_have_one_owner_and_no_direct_session_borrows ... ok\ntest worker_opens_only_a_literal_cover_root_before_the_first_frame ... ok\ntest worker_windows_only_buffer_opening_keys_when_the_plan_can_use_them ... ok\n\ntest result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s\n\n     Running tests/workspace.rs ($SCRATCH/target/debug/build/exact-macos/61c7a6996ada9654/out/workspace-61c7a6996ada9654)\n\nrunning 6 tests\ntest accessory_launch_is_explicit_and_excludes_document_windows ... ok\ntest keep_running_selects_primary_window_retention_only_when_requested ... ok\ntest only_workspace_apps_declare_the_document_class ... ok\ntest seeded_workspace_native_rules ... ignored, executes the native Swift rules without a window server\ntest seeded_workspace_requires_mounted_control_kinds ... ok\ntest seeded_workspace_requires_one_unique_binding_per_divider ... ok\n\ntest result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests exact_macos\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-macos --test navigation_insets`\n"
+    },
+    {
+      "step": "probe_build",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib --no-run --message-format=json",
+      "rung": 3,
+      "exit": 0
+    },
+    {
+      "step": "probe_all",
+      "command": "SKIP_ADMISSION= $TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_ios_admission_refusal_sites": 1,
+        "at_format_refusal_guidance": 1,
+        "at_ios_links": 1,
+        "at_product_refusals": 3,
+        "at_bar_menu_nodes": 1,
+        "at_admit_ios_plan": 13,
+        "at_check_ios_plan": 11
+      },
+      "bypassed": "",
+      "passed": 1
+    },
+    {
+      "step": "probe_sites",
+      "command": "SKIP_ADMISSION=sites $TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_ios_admission_refusal_sites": 0,
+        "at_format_refusal_guidance": 1,
+        "at_ios_links": 1,
+        "at_product_refusals": 3,
+        "at_bar_menu_nodes": 1,
+        "at_admit_ios_plan": 13,
+        "at_check_ios_plan": 11
+      },
+      "bypassed": "sites",
+      "passed": 1
+    },
+    {
+      "step": "probe_format_refusal_guidance",
+      "command": "SKIP_ADMISSION=format_refusal_guidance $TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_ios_admission_refusal_sites": 1,
+        "at_format_refusal_guidance": 0,
+        "at_ios_links": 1,
+        "at_product_refusals": 3,
+        "at_bar_menu_nodes": 1,
+        "at_admit_ios_plan": 13,
+        "at_check_ios_plan": 11
+      },
+      "bypassed": "format_refusal_guidance",
+      "passed": 1
+    },
+    {
+      "step": "probe_ios_links",
+      "command": "SKIP_ADMISSION=ios_links $TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_ios_admission_refusal_sites": 1,
+        "at_format_refusal_guidance": 1,
+        "at_ios_links": 0,
+        "at_product_refusals": 3,
+        "at_bar_menu_nodes": 1,
+        "at_admit_ios_plan": 13,
+        "at_check_ios_plan": 11
+      },
+      "bypassed": "ios_links",
+      "passed": 1
+    },
+    {
+      "step": "probe_product_refusals",
+      "command": "SKIP_ADMISSION=product_refusals $TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_ios_admission_refusal_sites": 1,
+        "at_format_refusal_guidance": 1,
+        "at_ios_links": 1,
+        "at_product_refusals": 0,
+        "at_bar_menu_nodes": 1,
+        "at_admit_ios_plan": 13,
+        "at_check_ios_plan": 11
+      },
+      "bypassed": "product_refusals",
+      "passed": 1
+    },
+    {
+      "step": "probe_bar_menu_nodes",
+      "command": "SKIP_ADMISSION=bar_menu_nodes $TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_ios_admission_refusal_sites": 1,
+        "at_format_refusal_guidance": 1,
+        "at_ios_links": 1,
+        "at_product_refusals": 3,
+        "at_bar_menu_nodes": 0,
+        "at_admit_ios_plan": 13,
+        "at_check_ios_plan": 11
+      },
+      "bypassed": "bar_menu_nodes",
+      "passed": 1
+    },
+    {
+      "step": "probe_admit_ios_plan",
+      "command": "SKIP_ADMISSION=admit_ios_plan $TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_ios_admission_refusal_sites": 1,
+        "at_format_refusal_guidance": 1,
+        "at_ios_links": 1,
+        "at_product_refusals": 3,
+        "at_bar_menu_nodes": 1,
+        "at_admit_ios_plan": 0,
+        "at_check_ios_plan": 11
+      },
+      "bypassed": "admit_ios_plan",
+      "passed": 1
+    },
+    {
+      "step": "probe_check_ios_plan",
+      "command": "SKIP_ADMISSION=check_ios_plan $TEST_BINARY --exact admit::admission_route_probe --nocapture",
+      "rung": 3,
+      "exit": 0,
+      "calls": {
+        "at_ios_admission_refusal_sites": 1,
+        "at_format_refusal_guidance": 1,
+        "at_ios_links": 1,
+        "at_product_refusals": 3,
+        "at_bar_menu_nodes": 1,
+        "at_admit_ios_plan": 13,
+        "at_check_ios_plan": 0
+      },
+      "bypassed": "check_ios_plan",
+      "passed": 1
+    },
+    {
+      "step": "stock_scroll_only",
+      "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --test-threads=1 --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+      "rung": 3,
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 5,
+      "suites": 1,
+      "failures": []
+    },
+    {
+      "step": "linked_scroll_only",
+      "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --test-threads=1 --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+      "rung": 3,
+      "exit": 101,
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "filtered": 5,
+      "suites": 1,
+      "failures": [
+        "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
+      ],
+      "output": "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (819997608) panicked at host/macos/tests/navigation_insets.rs:60:5:\nmain/main.swift:2895: Precondition failed: only the resting offset is due\nchain/usr/bin/swift-frontend+0x1002cee08)\n#15 0x0000000100fe81f8 performCompileStepsPostSILGen(swift::CompilerInstance&, std::__1::unique_ptr<swift::SILModule, std::__1::default_delete<swift::SILModule>>, llvm::PointerUnion<swift::ModuleDecl*, swift::SourceFile*>, swift::PrimarySpecificPaths const&, int&, swift::FrontendObserver*, llvm::ArrayRef<char const*>, llvm::ArrayRef<swift::PrimarySpecificPaths>) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x1002c81f8)\n#16 0x0000000100fe728c swift::performCompileStepsPostSema(swift::CompilerInstance&, int&, swift::FrontendObserver*, llvm::ArrayRef<char const*>) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x1002c728c)\n#17 0x0000000100fecc74 performCompile(swift::CompilerInstance&, int&, swift::FrontendObserver*, llvm::ArrayRef<char const*>) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x1002ccc74)\n#18 0x0000000100fe92d4 swift::performFrontend(llvm::ArrayRef<char const*>, char const*, void*, swift::FrontendObserver*) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x1002c92d4)\n#19 0x0000000100d52b64 swift::mainEntry(int, char const**) (/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swift-frontend+0x100032b64)\n#20 0x0000000180e73e80\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    appkit_navigation_scroll_keeps_native_range_and_indicator_clearance\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 17.16s\n\nerror: test failed, to rerun pass `-p exact-macos --test navigation_insets`"
+    },
+    {
+      "step": "independent_swift",
+      "command": "xcrun swift $WORK/independent/main.swift",
+      "source_sha256": "23d6e30de3ee653649807575793d14865ed7afc31cc02c845b24ae215c93a3c9",
+      "exit": -5,
+      "output": "main/main.swift:2895: Precondition failed: only the resting offset is due\n",
+      "rung": 3
+    },
+    {
+      "step": "mutations",
+      "rung": 2,
+      "command": "kmutate FILE --root . --run 'python3 -B oracle/mutate.py trial' --max 5",
+      "total": 45,
+      "refused": 44,
+      "identity": "e04478735464e172e7bb00c8a05f94fc76ad222d2918d043aea07582a45fd2d8"
+    }
+  ],
+  "base": "007",
+  "source_sha256": "035da7b0cfdb579ecf589f070b166148d08312e6a0f0a819d7a495a3a1f266fb",
+  "joined_sha256": "16f225f03f97ca9668eb04d4add5f70e12439bbfa45ca2d2650d7eaf70d061dc",
+  "cases": {
+    "admit": 119,
+    "check": 41,
+    "product": 15,
+    "menu": 39,
+    "guidance": 15,
+    "sites": 12,
+    "private": 9
+  },
+  "rung3": false,
+  "matching_host_results": false,
+  "comparison_error": "AssertionError: ('stock_mac', 'passed', 128, 127)",
+  "exclusions": [
+    "ignored tests including leased simulator cases",
+    "PID 1 signal test",
+    "other Apple tool integration targets"
+  ],
+  "run_mode": "Phases in separate disposable trees on the same pin, including the saved stock pass."
+}

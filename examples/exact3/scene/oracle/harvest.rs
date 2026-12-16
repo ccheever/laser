@@ -42,6 +42,17 @@ fn main() {
     let mut seed=0x5ced;
     File::create("payload.bin").unwrap();
     payload_fixtures();
+    // Keep escaped code units intact until they reach the Rust and K parsers.
+    for units in [r"\uD800\uDBFF", r"\uD800\uDC00", r"\uDBFF\uDFFE",
+                  r"\uDBFF\uDFFF", r"\uDBFF\uE000"] {
+        parse_reorder_drop_payload(&format!(r#"["{units}",null,"b","c"]"#));
+    }
+    for tail in ["\r", "\r\n\t \r\n", "\u{b}", "\u{c}", "\u{e}"] {
+        parse_reorder_drop_payload(&format!("[\"a\",null,\"b\",\"c\"]{tail}"));
+    }
+    for before in ["null", r#""""#, r#""a""#] {
+        parse_reorder_drop_payload(&format!(r#"["",{before},"é","🌍"]"#));
+    }
     for len in 1023..=1025 {
         let base=r#"["",null,"a","b"]"#;
         parse_reorder_drop_payload(&format!(r#"["{}",null,"a","b"]"#,"a".repeat(len-base.len())));

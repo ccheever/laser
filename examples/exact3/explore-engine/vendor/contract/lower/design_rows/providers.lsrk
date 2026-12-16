@@ -1,0 +1,78 @@
+from "classes.lsrk" import ClClassSource, cl_classes_add, cl_classes_bind, cl_classes_find, cl_classes_span, cl_classes_attr
+from "theme.lsrk" import ClThemeStore, cl_theme_begin, cl_theme_add, cl_theme_value
+from "forma_types.lsrk" import FormaKind
+from "types.lsrk" import ClThemeEntry
+
+// Fonts::of reads the source File, before any inherited omission.
+// Each triple gives the end of the name, span ID and end of its attrs.
+// Preserve even parameterized styles here: Rust rfind searches every
+// declaration. Part 1 of this view is the unfiltered source list.
+@export_abi
+pub fn cl_rows_class(text: Slice[u8],decl,handles: Slice[u32],name: Slice[u8],source: u32,edit index: Slice[u32],edit pool: Slice[u8],edit dst: Slice[u32]) -> u32:
+  if decl.len%3!=0 or index.len<3: return CL_NONE
+  index[0]=0
+  index[1]=0
+  index[2]=0
+  var sources: Arena[ClClassSource]=arena_new(0)
+  var attrs: Arena[u32]=arena_new(0)
+  var slots: Arena[u32]=arena_new(0)
+  var pos: u32=0
+  var lo: u32=0
+  for i in 0..<decl.len/3:
+    let end=decl[i*3]
+    let span=decl[i*3+1]
+    let hi=decl[i*3+2]
+    if end<pos or end>text.len or span==CL_NONE or hi<lo or hi>handles.len: return CL_NONE
+    let list=handles.take(hi).tail(lo)
+    let id=cl_classes_add(edit sources:,edit attrs:,generation: 1,declaration: i,span:,raw: list,kept: list,omitted: handles.take(0))
+    if id==CL_NONE: return CL_NONE
+    let handle=cl_styles_class_store(name: text.take(end).tail(pos),action: 1,edit index:,edit arena: pool)
+    if handle==CL_NONE or not cl_classes_bind(sources:,edit slots:,generation: 1,handle:,id:): return CL_NONE
+    pos=end
+    lo=hi
+  if pos!=text.len or lo!=handles.len: return CL_NONE
+  var part: u32=1
+  var id=CL_NONE
+  if source==CL_NONE:
+    let handle=cl_styles_class_read(name:,omitted: false,index:,arena: pool)
+    if handle==CL_NONE: return CL_NONE
+    id=cl_classes_find(sources:,slots:,generation: 1,handle:)
+  else:
+    if not cl_text(name): return CL_NONE
+    part=0
+    id=cl_classes_span(sources:,generation: 1,span: source)
+  if id==CL_NONE: return 0
+  let row=sources.at(id)
+  let n=row.omitted-row.kept
+  if dst.len<n: return CL_NONE
+  for i in 0..<n:
+    let a=cl_classes_attr(sources:,attrs:,generation: 1,id:,part:,ordinal: i)
+    if a==CL_NONE: return CL_NONE
+    dst[i]=a
+  return n+1
+
+// One binding supplies ordered rows: inherited, name, optional role,
+// default, kind, span and exclusive tuple end. The quiet sink requests
+// the default explicitly, even when tuple zero has a different value.
+@export_abi
+pub fn cl_rows_theme(generation: u64,input,tuples: Slice[u32],mode: u32,edit flags: Slice[u8],edit dst: Slice[u32]) -> u32:
+  if input.len%7!=0 or input.len/7>dst.len or input.len/7>flags.len: return CL_NONE
+  var store=cl_theme_begin(generation:)
+  var rows: Arena[ClThemeEntry]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var start: u32=0
+  for i in 0..<input.len/7:
+    let p=i*7
+    let end=input[p+6]
+    if end<start or end>tuples.len or input[p]>1 or input[p+1]==CL_NONE or input[p+3]==CL_NONE or input[p+4]>8: return CL_NONE
+    let kind=FormaKind(tag: input[p+4])
+    let id=cl_theme_add(edit store:,edit rows:,edit values:,generation:,inherited: input[p]!=0,name: input[p+1],role: input[p+2],value: input[p+3],kind:,span: input[p+5],tuples: tuples.take(end).tail(start))
+    if id!=i: return CL_NONE
+    start=end
+  if start!=tuples.len: return CL_NONE
+  for i in 0..<store.entries:
+    let value=cl_theme_value(store:,rows:,values:,generation:,id: i,mode:)
+    if value==CL_NONE: return CL_NONE
+    flags[i]=rows.at(i).inherited
+    dst[i]=value
+  return store.entries

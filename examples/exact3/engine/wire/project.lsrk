@@ -1,124 +1,77 @@
-// Flatten table headers, dotted keys and inline tables to one key per line.
-// Store each prefix in the unfinished row and copy it to the next row.
-fn wire_paths(s: Slice[u8], edit dst: Slice[u8]) -> u32:
-	var row: u32=0
-	var p: u32=0
-	var depth: u32=0
-	var prefix: FixedArray[u32, 128]=fixed_new()
-	var header=false
-	var value=false
-	var quoted=false
-	var array: u32=0
-	for i in 0..<s.len:
-		let c=s[i]
-		if p>=dst.len: return 0
-		if c==34:
-			quoted=not quoted
-			if not value: continue
-		if not quoted:
-			if c==91 and not value:
-				p=row
-				depth=0
-				header=true
-				continue
-			if header and c==93:
-				dst[p]=46
-				p+=1
-				prefix[0]=p-row
-				header=false
-				continue
-			if c==123 and value and array==0:
-				if depth>=127 or p==0: return 0
-				dst[p-1]=46
-				depth+=1
-				prefix[depth]=p-row
-				value=false
-				continue
-			if c==91: array+=1
-			if c==93 and array>0: array-=1
-			if array==0 and (c==10 or c==44 or c==125):
-				if value:
-					dst[p]=10
-					p+=1
-					let n=prefix[depth]
-					if n>dst.len-p: return 0
-					for j in 0..<n:
-						dst[p+j]=dst[row+j]
-					row=p
-					p+=n
-					value=false
-				if c==125:
-					if depth==0: return 0
-					depth-=1
-					p=row+prefix[depth]
-				continue
-			if c==61: value=true
-		dst[p]=c
-		p+=1
-	if depth!=0 or quoted: return 0
-	if value:
-		if p>=dst.len or prefix[depth]>=dst.len-p: return 0
-		dst[p]=10
-		return p+1
-	return row
+from "records.lsrk" import WireSpan
 
-fn wire_part(s: Slice[u8], lo,hi: u32, edit dst: Slice[u8], p: u32) -> u32:
-	if hi>s.len or hi<lo: return dst.len
-	return wire_emit(edit dst:, at: p, s: s.tail(lo).take(hi-lo))
+// base 007 publishes 16-word rows. These functions only see a successful tape.
+fn wire_lookup(e: Slice[u32], s: Slice[u8], parent: u32, key: Slice[u8]) -> u32:
+	return base_toml_get(events: e, text: s, parent:, key:)
 
-fn wire_protocol(s: Slice[u8], key: WireSpan) -> bool:
-	if wire_equal(s:, w: key, name: b"version"): return true
-	if wire_equal(s:, w: key, name: b"max_text"): return true
-	if wire_equal(s:, w: key, name: b"max_depth"): return true
-	if wire_equal(s:, w: key, name: b"max_alloc_bytes"): return true
-	if wire_equal(s:, w: key, name: b"max_payload"): return true
-	return wire_equal(s:, w: key, name: b"max_items")
+fn wire_key(e: Slice[u32], node: u32) -> WireSpan:
+	let lo=e[node+2]
+	return WireSpan(lo:, hi: lo+e[node+4])
 
-fn wire_project(s: Slice[u8], edit dst: Slice[u8]) -> u32:
-	var p: u32=0
-	for phase in 0..<4:
-		if phase==0: p=wire_emit(edit dst:, at: p, s: b"\n[protocol]")
-		if phase==1: p=wire_emit(edit dst:, at: p, s: b"\n[envelope]")
-		if phase==2: p=wire_emit(edit dst:, at: p, s: b"\n[enum]")
-		var lo: u32=0
-		for hi in 0..<s.len:
-			if s[hi]!=10: continue
-			let start=lo
-			lo=hi+1
-			let root=wire_word(s:, at: start)
-			if root.hi>=hi or s[root.hi]!=46: continue
-			let key=wire_word(s:, at: root.hi+1)
-			if key.hi>=hi: continue
-			if phase==0 and wire_equal(s:, w: root, name: b"protocol") and wire_protocol(s:, key:):
-				if key.hi+1>=hi: return 0
-				var n=wire_unsigned(s:, lo: key.hi+1, hi:)
-				if wire_equal(s:, w: key, name: b"version"): n=n&65535
-				p=wire_part(s:, lo: key.lo, hi: key.hi+1, edit dst:, p:)
-				p=wire_integer(edit dst:, at: p, value: n)
-			if phase==1 and wire_equal(s:, w: root, name: b"envelope") and wire_equal(s:, w: key, name: b"fields"):
-				p=wire_part(s:, lo: key.lo, hi:, edit dst:, p:)
-			if phase==2 and wire_equal(s:, w: root, name: b"enum"):
-				p=wire_part(s:, lo: key.lo, hi:, edit dst:, p:)
-			if phase!=3 or not wire_equal(s:, w: root, name: b"message"): continue
-			if s[key.hi]!=46 or key.hi+4>=hi: continue
-			let prop=wire_word(s:, at: key.hi+1)
-			if not wire_equal(s:, w: prop, name: b"id"): continue
-			let id=wire_unsigned(s:, lo: prop.hi+1, hi:)&255
-			p=wire_expand(edit dst:, at: p, s:, w: key, digit: as_u32(id), fmt: b"\n[message.@]id=#fields=")
-			p=wire_message_fields(s:, start:, key:, edit dst:, p:)
-	if p>=dst.len: return 0
-	return p
+fn wire_string(e: Slice[u32], node: u32) -> WireSpan:
+	let lo=e[node+5]
+	return WireSpan(lo:, hi: lo+e[node+7])
 
-fn wire_message_fields(s: Slice[u8], start: u32, key: WireSpan, edit dst: Slice[u8], p: u32) -> u32:
-	let prefix=s.tail(start).take(key.hi+1-start)
-	var at: u32=0
-	for j in 0..<s.len:
-		if s[j]!=10: continue
-		let base=at
-		at=j+1
-		if j-base<=prefix.len+7: continue
-		let split=base+prefix.len
-		if not wire_equal(s:, w: WireSpan(lo: base, hi: split), name: prefix): continue
-		if not wire_equal(s:, w: WireSpan(lo: split, hi: split+7), name: b"fields="): continue
-		return wire_part(s:, lo: split+7, hi: j, edit dst:, p:)
-	return dst.len
+fn wire_table(e: Slice[u32], node: u32) -> bool:
+	return node!=0 and e[node]<=4
+
+// The lower word points at a string. Ties sort by original ordinal so
+// collapsing a run to its last entry reproduces BTreeMap::from_iter.
+fn wire_compare(e: Slice[u32], s: Slice[u8], a,b: u64) -> i32:
+	let x=wire_string(e:, node: as_u32(a))
+	let y=wire_string(e:, node: as_u32(b))
+	return base_compare(a: s.tail(x.lo).take(x.hi-x.lo), b: s.tail(y.lo).take(y.hi-y.lo))
+
+fn wire_before(e: Slice[u32], s: Slice[u8], a,b: u64) -> bool:
+	let cmp=wire_compare(e:, s:, a:, b:)
+	if cmp==0: return a<b
+	return cmp<0
+
+fn wire_sink(e: Slice[u32], s: Slice[u8], edit order: Slice[u64], start,n: u32) -> bool:
+	var i=start
+	while i<n/2:
+		var child=2*i+1
+		if child+1<n and wire_before(e:, s:, a: order[child], b: order[child+1]): child+=1
+		if not wire_before(e:, s:, a: order[i], b: order[child]): break
+		let v=order[i]
+		order[i]=order[child]
+		order[child]=v
+		i=child
+	return true
+
+fn wire_sort(e: Slice[u32], s: Slice[u8], node: u32, edit order: Slice[u64]) -> bool:
+	let n=e[node+8]
+	if n>order.len: return false
+	var item=e[node+10]
+	for i in 0..<n:
+		if e[item]!=14: return false
+		order[i]=(as_u64(i)<<32)|as_u64(item)
+		item=e[item+11]
+	for j in 0..<n/2:
+		let built=wire_sink(e:, s:, edit order:, start: n/2-j-1, n:)
+	for j in 1..<n:
+		let v=order[0]
+		order[0]=order[n-j]
+		order[n-j]=v
+		let sorted=wire_sink(e:, s:, edit order:, start: 0, n: n-j)
+	return true
+
+fn wire_json_key(edit dst: Slice[u8], at: u32, s: Slice[u8], w: WireSpan, value: u32) -> u32:
+	if at>=dst.len: return dst.len
+	let n=base_quote(s: s.tail(w.lo).take(w.hi-w.lo), edit dst: dst.tail_mut(at))
+	if n<0: return dst.len
+	return wire_expand(edit dst:, at: at+as_u32(n), s:, w:, digit: value, fmt: b":#")
+
+fn wire_map(edit dst: Slice[u8], at: u32, e: Slice[u32], s: Slice[u8], node: u32, edit order: Slice[u64]) -> u32:
+	if not wire_sort(e:, s:, node:, edit order:): return dst.len
+	var p=at
+	let n=e[node+8]
+	var i: u32=0
+	while i<n:
+		let v=order[i]
+		if i>0: p=wire_emit(edit dst:, at: p, s: b",")
+		while i+1<n and wire_compare(e:, s:, a: v, b: order[i+1])==0:
+			i+=1
+		p=wire_json_key(edit dst:, at: p, s:, w: wire_string(e:, node: as_u32(v)), value: as_u32(order[i]>>32))
+		i+=1
+	return wire_emit(edit dst:, at: p, s: b"});\n")

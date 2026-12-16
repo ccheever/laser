@@ -148,59 +148,97 @@ fn command_roots(plan: &Plan) -> Vec<Code> {
 fn tag(name: &str) -> u32 {
     k::web_commands_tag(name.as_bytes()).unwrap()
 }
+use crate::event_view::{code, pack, view};
+
+pub(crate) fn walk_query(plan: &Plan, roots: Vec<Code>, query: u32, name: &str) -> (u32, Vec<u32>) {
+    let c = code(plan);
+    let mut ends = vec![0; c.resources.len() / 7];
+    let mut scratch = vec![0; 16];
+    let mut ranges = vec![0; c.args.len() + 16];
+    loop {
+        let n = k::web_commands_resources(
+            &c.resources,
+            &c.args,
+            &c.pages,
+            &mut scratch,
+            &mut ranges,
+            &mut ends,
+        )
+        .unwrap();
+        if n != -1 {
+            ranges.truncate(n.try_into().expect("invalid resource table"));
+            break;
+        }
+        ranges.resize(ranges.len().checked_mul(2).unwrap(), 0);
+        scratch.resize(scratch.len().checked_mul(2).unwrap(), 0);
+    }
+    let roots: Vec<_> = roots.into_iter().map(pack).collect();
+    let mut events = vec![];
+    let mut sync = vec![];
+    let mut modules = vec![];
+    if query == 0 {
+        for h in plan.view_handlers() {
+            events.push(h.event as u8);
+            sync.push(pack(plan.action(h.action).body));
+        }
+        sync.extend(
+            plan.component_use_actions
+                .iter()
+                .map(|ua| pack(plan.action(ua.target).body)),
+        );
+        modules.extend(
+            plan.strings
+                .iter()
+                .map(|s| plan.facts.modules.has_command(s) as u8),
+        );
+    }
+    let v = if query < 3 {
+        view(plan)
+    } else {
+        Default::default()
+    };
+    let mut stack = vec![0; roots.len() + 16];
+    let mut ops = vec![0; 64];
+    loop {
+        let n = k::web_commands_walk(
+            query,
+            c.router,
+            plan.facts.worlds.enabled() as u32,
+            &plan.code,
+            &roots,
+            &c.derives,
+            &ranges,
+            &ends,
+            &c.init,
+            &v.strs,
+            &v.text,
+            &modules,
+            name.as_bytes(),
+            &events,
+            &sync,
+            &mut stack,
+            &mut ops,
+        )
+        .unwrap();
+        if n != -1 {
+            let result = u32::try_from(n).expect("invalid plan bytecode");
+            let slots = if matches!(query, 3 | 4) {
+                ops[..result as usize].iter().map(|i| *i as u32).collect()
+            } else {
+                Vec::new()
+            };
+            return (result, slots);
+        }
+        stack.resize(stack.len().checked_mul(2).unwrap(), 0);
+        ops.resize(ops.len().checked_mul(2).unwrap(), 0);
+    }
+}
 pub(crate) fn reaches_command(p: &Plan, name: &str) -> bool {
-    reached(p, command_roots(p))
-        .any(|v| k::web_commands_reaches(v.as_bytes(), name.as_bytes()).unwrap())
+    walk_query(p, command_roots(p), 1, name).0 != 0
 }
 pub(crate) fn selected<'a>(plan: &'a Plan) -> &'a Selection {
     plan.facts.commands.get_or_init(|| {
-        let events = plan
-            .view_handlers()
-            .map(|h| h.event as u8)
-            .collect::<Vec<_>>();
-        let mut deferred = vec![];
-        let roots = command_roots(plan);
-        if let Some(router) = plan.router {
-            for &body in &roots {
-                let shows = wants(plan, body, 0);
-                let writes = shows
-                    && crate::active::access(plan, body, Opcode::StoreSlot).contains(&router.0);
-                deferred.extend([shows as u32, writes as u32]);
-            }
-        }
-        let mut ops = vec![];
-        for op in crate::active::walk(plan, roots) {
-            let (key, module) = if op.op == Opcode::Command {
-                let name = plan.str(exact_plan::StrId(op.args[0] as u32));
-                (tag(name), plan.facts.modules.has_command(name) as u32)
-            } else {
-                (0, 0)
-            };
-            ops.extend([op.op as u32, op.args[0] as u8 as u32, key, module]);
-        }
-        let sync_handler_codes: Vec<Code> = plan
-            .view_handlers()
-            .filter(|h| k::web_commands_sync(h.event as u32).unwrap())
-            .map(|h| plan.action(h.action).body)
-            .chain(
-                plan.component_use_actions
-                    .iter()
-                    .map(|ua| plan.action(ua.target).body),
-            )
-            .collect();
-
-        let sync = reached(plan, sync_handler_codes)
-            .map(tag)
-            .collect::<Vec<_>>();
-        let flags = k::web_commands_selection(
-            &events,
-            &deferred,
-            &ops,
-            &sync,
-            plan.facts.worlds.enabled() as u32,
-        )
-        .unwrap();
-        assert_ne!(flags, u32::MAX);
+        let flags = walk_query(plan, command_roots(plan), 0, "").0;
         Selection {
             browser: flags & (1 << 0) != 0,
             dialog: flags & (1 << 1) != 0,
@@ -223,18 +261,8 @@ pub(crate) fn selected<'a>(plan: &'a Plan) -> &'a Selection {
         }
     })
 }
-fn reached<'a>(plan: &'a Plan, codes: Vec<Code>) -> impl Iterator<Item = &'a str> {
-    crate::active::walk(plan, codes)
-        .into_iter()
-        .filter(|i| i.op == Opcode::Command)
-        .map(|i| plan.str(exact_plan::StrId(i.args[0] as u32)))
-}
-fn wants(plan: &Plan, body: Code, key: u32) -> bool {
-    let tags = reached(plan, vec![body]).map(tag).collect::<Vec<_>>();
-    k::web_commands_wants(&tags, key).unwrap()
-}
 pub(crate) fn handles_key(p: &Plan, h: &exact_plan::HandlersRow) -> bool {
-    let command = wants(p, p.action(h.action).body, 1);
+    let command = walk_query(p, vec![p.action(h.action).body], 2, "").0 != 0;
     k::web_commands_handles_key(
         h.event as u32,
         crate::events::key_record(p, h) as u32,
@@ -300,7 +328,7 @@ fn body_shows_dialog(plan: &Plan, body: Code) -> bool {
 }
 
 fn can_remove_dialog(plan: &Plan, body: Code, dialog: usize) -> bool {
-    let writes = crate::active::access(plan, body, Opcode::StoreSlot);
+    let writes = walk_query(plan, vec![body], 3, "").1;
     if writes.is_empty() {
         return false;
     }
@@ -311,12 +339,8 @@ fn can_remove_dialog(plan: &Plan, body: Code, dialog: usize) -> bool {
             [region.subject, region.key]
         })
         .collect();
-    let reads = crate::active::walk(plan, inputs)
-        .iter()
-        .filter(|i| i.op == Opcode::LoadSlot)
-        .map(|i| i.args[0] as u32)
-        .collect::<Vec<_>>();
-    k::web_commands_removes(&writes.iter().copied().collect::<Vec<_>>(), &reads).unwrap()
+    let reads = walk_query(plan, inputs, 4, "").1;
+    k::web_commands_removes(&writes, &reads).unwrap()
 }
 pub(crate) fn lower(
     plan: &Plan,

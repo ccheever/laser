@@ -92,6 +92,7 @@ fn manifests(mut r: Random) {
 }
 fn tracks(mut r: Random) {
     let mut dst = vec![0; 4096 * 5];
+    let mut stored = vec![0; 4096 * 5];
     let mut count = 0;
     let mut refused = 0;
     for i in 0..N {
@@ -137,6 +138,24 @@ fn tracks(mut r: Random) {
             want.as_ref().map_or(u32::MAX, |v| v.len() as u32),
             "{s}"
         );
+        let mut state = [0, 0, 1, 0];
+        let mut ends = [0; 2];
+        let status = ffi::cl_grid_step(
+            &[7],
+            false,
+            true,
+            s.as_bytes(),
+            &mut state,
+            &mut [0],
+            &mut ends,
+            &mut stored,
+        )
+        .unwrap();
+        assert_eq!(status, if want.is_some() { 2 } else { 4 }, "{s}");
+        if got != u32::MAX {
+            assert_eq!(ends[1], got * 5);
+            assert_eq!(&stored[..ends[1] as usize], &dst[..ends[1] as usize], "{s}");
+        }
         if let Some(records) = want {
             for (v, expected) in dst.chunks_exact(5).zip(records) {
                 assert_eq!(v, values::record(expected), "{s}");
@@ -146,7 +165,7 @@ fn tracks(mut r: Random) {
         }
         count += 1;
     }
-    println!("tracks={count} refused={refused}");
+    println!("tracks={count} grid_polls={count} refused={refused}");
 }
 fn bodies(mut r: Random) {
     let mut p = contract::compile("component App:\n  view:\n    text \"Hello\"\n").unwrap();

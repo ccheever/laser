@@ -33,4 +33,21 @@ mod runtime_observations {
         assert_eq!(observed.reclaimable, len(WAL));
         SqliteDirectory.close(store).unwrap();
     }
+
+    #[test]
+    fn publication_failure_text() {
+        let detail = io::Error::new(io::ErrorKind::StorageFull, "quota");
+        assert_eq!(
+            unknown_outcome(detail),
+            Refusal::HostFailure(
+                "the store's name is published and the store may be found on reopen: quota".into()
+            )
+        );
+        assert_eq!(
+            published(Refusal::Full),
+            Refusal::HostFailure(
+                "the store's name is published and the store may be found on reopen: out of space".into()
+            )
+        );
+    }
 }

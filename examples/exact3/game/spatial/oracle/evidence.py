@@ -178,6 +178,28 @@ checks['portable_repeats']=sorted(repeated)
 checks['total_three_arm_tests_excluding_controls']-=len(repeated)
 checks['total_mutations_rejected']=sum([checks['selection']['mutations_rejected'],checks['refused_query_mutant_rejected'],checks['cycle_mutant_rejected'],checks['runtime_mutations_rejected'],
     checks['members']['mutations_rejected'],checks['narrowing']['mutations_rejected'],checks['persistent_graph']['mutations_rejected'],checks['cell_table']['mutations_rejected'],checks['search']['mutations_rejected'],checks['format_mutants'],checks['front']['mutations_rejected'],checks['meter']['mutations_rejected'],checks['exact']['mutations_rejected'],checks['swarm']['mutations_rejected'],checks['policy']['mutations_rejected'],checks['laws']['mutations_rejected']])
+live=parity('live.log')
+assert live==read('live_check.lsrk').count('pub fn test_')
+contact=json.loads(read('contact/report.json'))
+assert contact['ok'] and {t['name'] for t in contact['entries'][0]['tests']} <= test_names('live_check')
+refused=re.findall(r'FAIL (test_space_\w+)',read('live_mutations.log'))
+assert refused and len(refused)==len(set(refused)),refused
+checks['commands'].append('bash oracle/contacts.sh')
+checks['live']=dict(three_arm_tests=live,imported_repeats=contact['passed'],mutations_rejected=len(refused),failures=refused)
+checks['total_three_arm_tests_excluding_controls']+=live
+checks['total_mutations_rejected']+=len(refused)
+balls=parity('caller.log')
+assert balls==len(test_names('caller_check')) and 'FAIL test_space_caller_' in read('caller_mutant.log')
+seeds={}
+for seed in ('nearest','candidates'):
+    seeds[seed]=parity(seed+'.seed.log')
+    assert seeds[seed]==len(test_names(seed+'.seed'))
+    assert 'FAIL test_space_seed_'+seed in read(seed+'.normal.log')
+assert counts('caller-harvest.log')==len(re.findall(r'^#\[test\]',read('tests/spatial/candidates.rs'),re.M))
+checks['commands'].append('bash oracle/caller.sh')
+checks['caller']=dict(harvest=counts('caller-harvest.log'),narrow_phase=balls,seeded=seeds,mutations_rejected=1)
+checks['total_three_arm_tests_excluding_controls']+=balls+sum(seeds.values())
+checks['total_mutations_rejected']+=checks['caller']['mutations_rejected']
 assert checks['three_arm_tests']==sum(read(f'group{n}.lsrk').count('pub fn test_') for n in (0,1))
 assert checks['script']['ticks']==sum(read(f'ticks{n}.lsrk').count('pub fn test_') for n in (0,1))
 assert 'test capture::graph ... ok' in read('graph-integration.log')
@@ -197,10 +219,10 @@ checks['persistent_graph'].update(reference_diagnostics=counts('graph-reference.
 secondary=sum(counts(n+'.log') for n in ('graph-edges','graph-integration','meter-work','exact-integration','swarm-integration'))
 assert counts('integration.log')==sum(primary.values())+secondary+(counts('physics.log') if os.getenv('CHECK_PHYSICS')=='1' else 0)
 e['rungs']['3']={'commands':['PORT_SKIP_K=1 capture::graph (expected failure)','bash oracle/integrate.sh','bash oracle/graph_integrate.sh','cargo run --release --offline --locked -p exact-game-spatial --example digest_abi','cargo test --offline --locked --no-fail-fast -p exact-game-spatial -p exact-game-steer','cargo run --release --offline --locked -p exact-game-spatial --example check_readings -- lines.bin','cargo run --release --offline --locked -p exact-game-spatial --example geometry'],
-                 'scope':'Shape, grid arithmetic and persistent overlap graph, cell tables, membership runs, shared query jobs, nearest frontiers and ray traversal. Also mask filters, packed ordering, revision and row action decisions, simulated swarm and formatting. Rust maintains the ECS, index and query callbacks.',
+                 'scope':'Shape, grid arithmetic and persistent overlap graph, cell tables, membership runs, shared query jobs, nearest frontiers and ray traversal. Also contact sorting, first-hit selection, hit delivery, sorted axis counts, reverse moves, capability actions, mask filters, packed ordering, revision and row action decisions, simulated swarm and formatting. Rust maintains the ECS, index and query callbacks.',
                  'comparison_driver_repeat':counts('law-integrated.log'),'printed_digest':read('digest-abi.txt').strip(),'formatted_lines':int(re.search(r'(\d+) formatted lines matched',read('integration.log'))[1]),'graph_trace':counts('graph-integration.log'),'meter_adapter_cases':counts('meter-work.log'),'exact_adapter_cases':counts('exact-integration.log'),'swarm_adapter_cases':counts('swarm-integration.log'),'passed':sum(primary.values())+secondary,'spatial':primary['spatial'],'steer':primary['steer'],'ignored_in_steer':ignored['steer'],'bypass_rejected':math_and_generator(checks),
                  'geometry':read('integration.log').strip().splitlines()[-1],
-                 'adapters':['oracle/adapter/spatial.patch','oracle/adapter/overlap.rs','oracle/adapter/members.rs','oracle/adapter/cells.rs','oracle/adapter/search.rs','oracle/adapter/readings.rs','oracle/adapter/meter.rs','oracle/adapter/exact.rs','oracle/adapter/script.rs','oracle/adapter/spatial_digest.rs','oracle/adapter/near.rs','oracle/adapter/live.patch']}
+                 'adapters':['oracle/adapter/spatial.patch','oracle/adapter/overlap.rs','oracle/adapter/members.rs','oracle/adapter/cells.rs','oracle/adapter/search.rs','oracle/adapter/readings.rs','oracle/adapter/meter.rs','oracle/adapter/exact.rs','oracle/adapter/script.rs','oracle/adapter/spatial_digest.rs','oracle/adapter/near.rs','oracle/adapter/live.patch','oracle/adapter/query.patch','oracle/adapter/axis.patch','oracle/adapter/capability.patch']}
 # Only credit tests that pass normally and fail at an actual binding.
 def cases(log, control=False):
     results={}
@@ -238,6 +260,10 @@ else:
     for prefix in ('extremes::','layers::','selection::','batch::'):
         assert any(k[0]=='spatial' and k[2].startswith(prefix) for k in sensitive),prefix
 integration=e['rungs']['3']
+integration['impacts']=int(re.search(r'(\d+) generated impacts and refusal flags matched',read('integration.log'))[1])
+integration['disabled_live']=read('disabled-live.log').splitlines()
+assert set(n.split()[0] for n in integration['disabled_live'])=={'game_space_'+n for n in re.search(r'for entry in (.*?);',Path('oracle/disabled_live.sh').read_text())[1].split()}
+integration['commands'].append('bash oracle/disabled_live.sh')
 integration['commands'].append('PORT_SKIP_K=1 PORT_STOP_AT_ENTRY=1 cargo test --no-fail-fast (expected failures)')
 integration['cargo_passes_including_repeats']=integration.pop('passed')
 integration['primary_cargo_passes']=primary

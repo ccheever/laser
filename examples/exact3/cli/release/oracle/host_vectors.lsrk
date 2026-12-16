@@ -1,0 +1,21 @@
+fn xcli_h_test(stamp,sim,explicit: bool,a: Slice[u8],f: u64,words,text: Slice[u8]) -> bool:
+	facets fuel
+	var answers: FixedArray[u32,12]=fixed_new()
+	for i in 0..<a.len: answers[i]=as_u32(a[i])
+	var dst: FixedArray[u8,128]=fixed_new()
+	var result: FixedArray[u32,4]=fixed_new()
+	let n=xcli_host_pack(stamp:,simulator: sim,explicit:,answers: answers.as_slice().take(a.len),fetched: f,edit words: result.as_mut_slice(),edit d: dst.as_mut_slice().take_mut(text.len))
+	if n!=as_i64(text.len) or not dst.as_slice().eq_at(0,text): return false
+	for i in 0..<4:
+		if result[i]!=as_u32(words[i]): return false
+	return true
+
+pub fn test_xcli_host_bounds() -> bool:
+	facets fuel
+	var answers: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var result: FixedArray[u32,4]=fixed_new()
+	if xcli_host_pack(stamp: true,simulator: false,explicit: false,answers: answers.as_slice(),fetched: 0,edit words: result.as_mut_slice(),edit d: dst.as_mut_slice()) != -2: return false
+	answers[0]=8
+	if xcli_host_pack(stamp: true,simulator: false,explicit: false,answers: answers.as_slice().take(1),fetched: 0,edit words: result.as_mut_slice(),edit d: dst.as_mut_slice()) != -2: return false
+	return xcli_host_pack(stamp: true,simulator: false,explicit: false,answers: answers.as_slice().take(0),fetched: 0,edit words: result.as_mut_slice().take_mut(3),edit d: dst.as_mut_slice()) == -1

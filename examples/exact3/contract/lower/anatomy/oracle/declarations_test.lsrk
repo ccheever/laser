@@ -1,3 +1,31 @@
+fn cl_anatomy_test_declarations_match(steps,declared,marks: Slice[u32],want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let size=steps.len/3
+  if size<marks.len/3: return false
+  let first=size-marks.len/3
+  for j in 0..<marks.len/3:
+    let k=3*(first+j)
+    if steps[k]>6 or steps[k+1]!=j: return false
+    if steps[k]==0:
+      let witness=steps[k+2]
+      if witness>=declared.len or declared[witness]!=marks[3*j]: return false
+  return cl_anatomy_test_declarations_lines(steps:,first:,want:)
+
+fn cl_anatomy_test_declarations_lines(steps: Slice[u32],first: u32,want: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var at: u32=0
+  for i in 0..<steps.len/3:
+    let code=steps[3*i]
+    if i<first and code<=6: return false
+    if code==0: continue
+    let owner=steps[3*i+1]
+    var line=10+owner
+    if code==8: line=30+steps[3*i+2]
+    if code<=6: line=60+owner
+    if want.len-at<8 or want.read_u32_le(at)!=code or want.read_u32_le(at+4)!=line: return false
+    at+=8
+  return at==want.len
+
 fn cl_anatomy_test_declarations(text,keys,parts,groups,marks,want: Slice[u8]) -> bool:
   facets no_gc, fuel
   var n: FixedArray[u32,16]=fixed_new()
@@ -12,23 +40,6 @@ fn cl_anatomy_test_declarations(text,keys,parts,groups,marks,want: Slice[u8]) ->
   let nm=cl_anatomy_unpack(src: marks,edit dst: m.as_mut_slice())
   let size=cl_anatomy_declarations(text:,names: n.as_slice().take(nn),parts: p.as_slice().take(np),groups: g.as_slice().take(ng),marks: m.as_slice().take(nm),edit declared: declared.as_mut_slice(),edit steps: steps.as_mut_slice())
   if size==CL_NONE: return false
-  var at: u32=0
-  var next: u32=0
-  for i in 0..<size:
-    let code=steps[3*i]
-    let owner=steps[3*i+1]
-    let other=steps[3*i+2]
-    var line=10+owner
-    if code==8: line=30+other
-    if code<=6:
-      if owner!=next: return false
-      next+=1
-      if code==0:
-        if other>=np/3 or declared[other]!=m[3*owner]: return false
-        continue
-      line=60+owner
-    if want.len-at<8 or want.read_u32_le(at)!=code or want.read_u32_le(at+4)!=line: return false
-    at+=8
-  if next!=nm/3 or at!=want.len: return false
+  if not cl_anatomy_test_declarations_match(steps: steps.as_slice().take(size*3),declared: declared.as_slice().take(np/3),marks: m.as_slice().take(nm),want:): return false
   if size==0: return true
   return cl_anatomy_declarations(text:,names: n.as_slice().take(nn),parts: p.as_slice().take(np),groups: g.as_slice().take(ng),marks: m.as_slice().take(nm),edit declared: declared.as_mut_slice(),edit steps: steps.as_mut_slice().take_mut(3*size-1))==CL_NONE

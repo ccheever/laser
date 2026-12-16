@@ -1,0 +1,35 @@
+from "types.lsrk" import AtSpan
+from "exempt_roots.lsrk" import AtExemptRoot, at_exempt_new, at_exempt_include, at_exempt_find
+
+@export_abi
+pub fn test_at_exempt_roots() -> bool:
+	facets fuel
+	var roots: Arena[AtExemptRoot]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let raw=b"\x01\x04a\x00\x04x\x00\x01\x04b\x00\x04x\x00\x01\x04ab\x00"
+	for i in 0..<raw.len:
+		if not bytes.push(raw[i]): return false
+	let a=AtSpan(start: 0, length: 4)
+	let b=AtSpan(start: 7, length: 4)
+	let ax=AtSpan(start: 0, length: 7)
+	let bx=AtSpan(start: 7, length: 7)
+	let ab=AtSpan(start: 14, length: 5)
+	let missing: u32=4294967295
+	let last: u32=4294967294
+	if not at_exempt_include(edit roots:, bytes:, path: missing, key: a) or roots.len!=0: return false
+	if at_exempt_include(edit roots:, bytes:, path: 4, key: AtSpan(start: 20, length: 0)): return false
+	if at_exempt_include(edit roots:, bytes:, path: 4, key: AtSpan(start: 18, length: 2)): return false
+	if not at_exempt_include(edit roots:, bytes:, path: last, key: a): return false
+	if not at_exempt_include(edit roots:, bytes:, path: 0, key: b): return false
+	if roots.len!=2 or roots.at(0).path!=last or roots.at(1).key.start!=7: return false
+	if at_exempt_find(roots:, bytes:, path: a, canonical: ax, resolved: true)!=0: return false
+	if at_exempt_find(roots:, bytes:, path: bx, canonical: b, resolved: true)!=1: return false
+	if at_exempt_find(roots:, bytes:, path: ax, canonical: bx, resolved: true)!=missing: return false
+	if at_exempt_find(roots:, bytes:, path: ax, canonical: ax, resolved: false)!=missing: return false
+	if at_exempt_find(roots:, bytes:, path: ab, canonical: a, resolved: true)!=missing: return false
+	if at_exempt_find(roots:, bytes:, path: AtSpan(start: 0, length: 1), canonical: ax, resolved: true)!=missing: return false
+	if at_exempt_find(roots:, bytes:, path: ax, canonical: ab, resolved: true)!=missing: return false
+	if not at_exempt_include(edit roots:, bytes:, path: 3, key: ab): return false
+	if not at_exempt_include(edit roots:, bytes:, path: 4, key: AtSpan(start: bytes.len, length: 0)): return false
+	if roots.len!=4 or roots.at(3).path!=4: return false
+	return at_exempt_new(path: 3, key: ab).key.length==5

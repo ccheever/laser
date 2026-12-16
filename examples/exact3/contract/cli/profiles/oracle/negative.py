@@ -1,6 +1,7 @@
 """Compile isolated copies of each fault and require a changed test result."""
 from pathlib import Path
 import re,csv,os,subprocess,json
+import laser_test
 from audit import stage,work,laser
 
 def run():
@@ -31,7 +32,7 @@ def run():
         cases=[s for s in re.split('(?=pub fn test_cli_)',tests) if s.strip()]
         chunks=[source]
         for label,old,new in faults:
-            sites=[u for u in units if old in u[0]]
+            sites=[u for u in units if old in u[0] and (label!="watch_simple_duplicates" or u[1]=="cli_watch_simple")]
             assert len(sites)==1,(label,[(u[1]) for u in sites])
             changed={sites[0][1]}
             while True:
@@ -43,17 +44,18 @@ def run():
                 return re.sub(pattern,lambda m:m[0]+'_'+label,body)
             for u in units:
                 if u[1] in changed:
-                    chunks.append(rename(u[0].replace(old,new)))
+                    chunks.append(rename(u[0].replace(old,new) if u==sites[0] else u[0]))
             # Each fault must affect at least one actual observation.
             affected=[rename(c).replace('test_cli_profiles_', 'test_cli_'+label+'_') for c in cases if re.search(pattern,c)]
             assert affected,label
             chunks.extend(affected)
         (files/'seed.lsrk').write_text('\n'.join(chunks))
-        proc=subprocess.run([laser,'test','seed.lsrk'],cwd=files,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        proc=subprocess.run(laser_test.command(laser,'seed.lsrk'),cwd=files,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
         text=proc.stdout
-        (work/(module+'-seed.log')).write_text(text)
-        failed=re.findall(r'FAIL (test_cli_\w+): pilot=Ok\(0\) arm1=`\1 0 0` arm2=`\1 0 0`',text)
-        assert "3-arm parity test seed.lsrk:" in text and len(failed)==text.count("FAIL test_cli_"),module
+        (work/(module+'-seed.log')).write_text(text+proc.stderr)
+        checked=laser_test.report(text,'seed.lsrk',proc.returncode)
+        failed=laser_test.witnesses(checked)
+        assert len(failed)==checked['failed'],module
         for label,old,new in faults:
             found=[c for c in failed if c.startswith('test_cli_'+label+'_')]
             print(label,len(found),flush=True)

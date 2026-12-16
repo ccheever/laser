@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/visit_store.lsrk	12	1	==	!=	refused	2	if entries.rows==0 or entries.inspector==0 or state.len<7: return 0
+shared/visit_store.lsrk	12	1	entries.rows==0 or entries.inspector==0 or state.len<7	false	refused	3	if entries.rows==0 or entries.inspector==0 or state.len<7: return 0
+shared/visit_store.lsrk	12	1	or	and	refused	2	if entries.rows==0 or entries.inspector==0 or state.len<7: return 0
+shared/visit_store.lsrk	12	1	entries.rows==0 or entries.inspector==0 or state.len<7	true	refused	2	if entries.rows==0 or entries.inspector==0 or state.len<7: return 0
+shared/visit_store.lsrk	12	1	==	!=	refused	2	if entries.rows==0 or entries.inspector==0 or state.len<7: return 0
+shared/visit_store.lsrk	12	1	or	and	refused	3	if entries.rows==0 or entries.inspector==0 or state.len<7: return 0
+shared/visit_store.lsrk	12	1	<	<=	refused	3	if entries.rows==0 or entries.inspector==0 or state.len<7: return 0
+shared/visit_store.lsrk	13	1	state[0]>as_u64(capacity)	false	refused	2	if state[0]>as_u64(capacity): return 0
+shared/visit_store.lsrk	13	1	state[0]>as_u64(capacity)	true	refused	3	if state[0]>as_u64(capacity): return 0
+shared/visit_store.lsrk	15	1	not loans.push(loan)	false	refused	3	if not loans.push(loan): return 0
+shared/visit_store.lsrk	15	1	not	(removed)	refused	3	if not loans.push(loan): return 0
+shared/visit_store.lsrk	15	1	not loans.push(loan)	true	refused	2	if not loans.push(loan): return 0
+shared/visit_store.lsrk	21	1	position>=loan.count	false	refused	2	if position>=loan.count: return 0
+shared/visit_store.lsrk	21	1	position>=loan.count	true	refused	3	if position>=loan.count: return 0
+shared/visit_store.lsrk	21	1	>=	>	refused	3	if position>=loan.count: return 0
+shared/visit_store.lsrk	22	1	==	!=	refused	3	if row.origin==0:
+shared/visit_store.lsrk	22	1	row.origin==0	true	refused	2	if row.origin==0:
+shared/visit_store.lsrk	22	1	row.origin==0	false	refused	3	if row.origin==0:
+shared/visit_store.lsrk	26	1	row.origin>loan.urls or row.origin>urls.len	false	refused	2	if row.origin>loan.urls or row.origin>urls.len: return 0
+shared/visit_store.lsrk	26	1	>	>=	refused	2	if row.origin>loan.urls or row.origin>urls.len: return 0
+shared/visit_store.lsrk	26	1	>	>=	refused	2	if row.origin>loan.urls or row.origin>urls.len: return 0
+shared/visit_store.lsrk	26	1	row.origin>loan.urls or row.origin>urls.len	true	refused	3	if row.origin>loan.urls or row.origin>urls.len: return 0
+shared/visit_store.lsrk	26	1	or	and	refused	3	if row.origin>loan.urls or row.origin>urls.len: return 0
+shared/visit_store.lsrk	28	1	>	>=	refused	3	if span.first>loan.bytes or span.count>loan.bytes-span.first: return 0
+shared/visit_store.lsrk	28	1	span.first>loan.bytes or span.count>loan.bytes-span.first	true	refused	3	if span.first>loan.bytes or span.count>loan.bytes-span.first: return 0
+shared/visit_store.lsrk	28	1	>	>=	refused	3	if span.first>loan.bytes or span.count>loan.bytes-span.first: return 0
+shared/visit_store.lsrk	28	1	span.first>loan.bytes or span.count>loan.bytes-span.first	false	refused	3	if span.first>loan.bytes or span.count>loan.bytes-span.first: return 0
+shared/visit_store.lsrk	28	1	or	and	refused	2	if span.first>loan.bytes or span.count>loan.bytes-span.first: return 0
+shared/visit_store.lsrk	31	1	!=	==	refused	2	if row.pushed!=0: return 3
+shared/visit_store.lsrk	31	1	row.pushed!=0	false	refused	2	if row.pushed!=0: return 3
+shared/visit_store.lsrk	37	1	index>=words.len/3	false	refused	2	if index>=words.len/3: return false
+shared/visit_store.lsrk	37	1	>=	>	refused	2	if index>=words.len/3: return false
+shared/visit_store.lsrk	37	1	false	true	refused	2	if index>=words.len/3: return false
+shared/visit_store.lsrk	37	1	index>=words.len/3	true	refused	3	if index>=words.len/3: return false
+shared/visit_store.lsrk	42	1	true	false	refused	2	return true
+shared/visit_store.lsrk	45	1	index>=words.len/3	true	refused	2	if index>=words.len/3: return false
+shared/visit_store.lsrk	45	1	false	true	refused	3	if index>=words.len/3: return false
+shared/visit_store.lsrk	45	1	index>=words.len/3	false	refused	2	if index>=words.len/3: return false
+shared/visit_store.lsrk	45	1	>=	>	refused	3	if index>=words.len/3: return false
+shared/visit_store.lsrk	50	1	true	false	refused	2	return true

@@ -102,11 +102,15 @@ the original Rust scrub function on the same strings.
 
 ## Results at the pin
 
-The three native arms and Wasm each passed 91 tests. All 13 seeded
-mutations failed parity. The adapter matched 88 reference vectors.
-The main K unit has 660 sites approved by Lean and 355 residual sites.
-Including Markdown, the integrated library has 2112 approved sites and
-4559 residual sites. This total includes the application.
+At compiler 335a4d45 the three native arms and Wasm each passed
+247 tests. All 18 seeded mutations failed parity. The
+adapter matched 232 reference vectors. The main K unit has
+652 sites approved by Lean and 347 residual sites.
+Including Markdown, the integrated library has 2503 approved sites and
+2873 residual sites. This total includes the application.
+
+The paired timings below were measured at compiler 2f0700f0 and were not
+repeated in this round.
 
 In pairs 1 through 9 the Rust median was 14,562 ns per batch
 and the K median was 467,652 ns. The median paired K/Rust
@@ -120,9 +124,10 @@ K was slower. Shipping Rust remains in place.
 The private boundary suite passed 9 more tests on all three native arms
 and on Wasm. Its results are separate in evidence.json.
 
-The original kmutate logs in oracle/kmutate cover 7 K files. Of 144
-sampled changes, 135 were refused immediately, 9 survived and
-0 timed out. The expanded checks rejected 7 on replay. See
-oracle/rechecked.tsv for the individual outcomes. The remaining 2
-changes preserve behavior for the reasons in mutation-survivors.tsv.
-These are samples. They cannot establish full branch coverage.
+kmutate sampled every condition and arithmetic fault and 30 constants in
+each of the 7 K files, seed 2. Of 1341 sampled changes, 1158 were
+refused at once and 183 survived. None timed out. After the added
+vectors and tests, 146 of the survivors are refused on recheck. The
+other 37 preserve behavior for the reasons in mutation-survivors.tsv.
+oracle/rechecked.tsv has each outcome. These are samples. They cannot
+establish full branch coverage.

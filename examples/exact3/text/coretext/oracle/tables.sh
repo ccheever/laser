@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cp "$src/oracle/tables.rs" font_check.rs
+cp "$src/oracle/wide.rs" .
 cp "$RUST_TREE/text/coretext/src/certify.rs" .
 mkdir -p certify
 cp "$RUST_TREE/text/coretext/src/certify/tables.rs" certify/

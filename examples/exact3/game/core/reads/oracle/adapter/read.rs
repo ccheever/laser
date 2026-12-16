@@ -5,6 +5,12 @@ mod k {
     include!(env!("READ_ABI"));
 }
 
+impl WorldInstance {
+    pub(crate) fn new() -> Self {
+        Self(Arc::new(()))
+    }
+}
+
 impl PartialEq for WorldInstance {
     fn eq(&self, other: &Self) -> bool {
         // Both identities are pinned for the call. K keeps neither address.
@@ -371,15 +377,12 @@ impl<'w> Read<'w> {
             note(2);
             return value.unwrap();
         }
-        #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
-        exact_game_data::refusal::column_missing(C::INDEX);
-        #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
-        {
-            let mut bytes = [0; 26];
-            let n = k::gc_read_absence(status, &mut bytes).unwrap();
-            let state = std::str::from_utf8(&bytes[..n as usize]).unwrap();
-            panic!("entity {e} {state} `{}`", std::any::type_name::<C>())
-        }
+        // A missing get took no hold. Forward a recognized refusal to the
+        // typed provider so its panic hook site and Wasm E1202 stay intact.
+        let mut bytes = [0; 26];
+        let n = k::gc_read_absence(status, &mut bytes).unwrap();
+        assert_ne!(n, 0, "unknown required row status {status}");
+        self.world.store.require::<C>(e)
     }
     #[track_caller]
     pub fn query<Q: Reads>(&self) -> Query<'w, Q> {
@@ -415,7 +418,7 @@ impl<'w> Read<'w> {
     pub fn world_instance(&self) -> &'w WorldInstance {
         let cell = &self.world.instance;
         if k::gc_read_instance_needed(cell.get().is_some()).unwrap() {
-            cell.set(WorldInstance(Arc::new(()))).unwrap();
+            cell.set(WorldInstance::new()).unwrap();
         }
         cell.get().unwrap()
     }

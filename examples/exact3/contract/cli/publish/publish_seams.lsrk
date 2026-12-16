@@ -1,0 +1,184 @@
+from "shared.lsrk" import CliCompileError, CliRange, CliRelatedLocation, CliSpan, CliSourceMap, CliPublicationDeclarations
+from "source_map.lsrk" import cli_map_create, cli_map_find
+from "declarations.lsrk" import CliDeclarationTurn, cli_declarations_begin, cli_declarations_admit, cli_declarations_publish, cli_declarations_get
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable, cli_source_table, cli_source_append, cli_source_unit, cli_source_resolve
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
+
+// One invocation leases a default span, an empty related list and one
+// message buffer, each with local ID zero. Only publish a complete batch.
+fn cli_pub_row(phase, id, file, length: u32, edit words: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if length==0xffffffff or words.len<6: return -1
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows,1)
+	let row=cli_diagnostic(phase:, id:, message: 0, span: 0, file:, related: 0)
+	if not cli_diagnostic_push(edit rows:,batch:,row:): return -3
+	if not cli_diagnostic_write(rows:,batch:,index: 0,edit dst: words): return -3
+	return as_i64(length)
+
+fn cli_pub_text(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
+	if pos>dst.len or text.len>dst.len-pos: return 0xffffffff
+	for i in 0..<text.len: dst[pos+i]=text[i]
+	return pos+text.len
+
+// The transaction cursor retains the first failed op and index through
+// rollback. File IDs select primary (0), destination (1) or lock (2).
+// A secondary recovery failure adds context without replacing that file.
+@export_abi
+pub fn cli_publish_failure(op, kind: u32, cause, stage, recovery: Slice[u8], failed: bool, edit words: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var file: u32=0
+	if op==22 or op==26 or (op>=31 and op<=35) or op==37 or op==38: file=1
+	if op==24: file=2
+	var n: u32=0
+	if kind==1: n=cli_pub_text(edit dst:,pos: 0,text: b"output is listed twice")
+	else if kind==2: n=cli_pub_text(edit dst:,pos: 0,text: b"output must be a regular file")
+	else if kind==3: n=cli_pub_text(edit dst:,pos: 0,text: b"another writer holds the publication lock; retry after it finishes")
+	else if kind==4:
+		n=cli_pub_text(edit dst:,pos: 0,text: cause)
+		n=cli_pub_text(edit dst:,pos: n,text: b" already exists; remove it if no publication is running")
+	else if kind==5: n=cli_pub_text(edit dst:,pos: 0,text: b"too many publication outputs")
+	else if kind==6: n=cli_pub_text(edit dst:,pos: 0,text: b"output must name a file")
+	else if kind==0: n=cli_pub_text(edit dst:,pos: 0,text: cause)
+	else: return -2
+	if failed:
+		n=cli_pub_text(edit dst:,pos: n,text: b"; recovery failed in ")
+		n=cli_pub_text(edit dst:,pos: n,text: stage)
+		n=cli_pub_text(edit dst:,pos: n,text: b": ")
+		n=cli_pub_text(edit dst:,pos: n,text: recovery)
+	return cli_pub_row(phase: 0,id: 0,file:,length: n,edit words:)
+
+// The caller leases the path, origin, home, digest and text dictionaries
+// together. All five are indexed by the source ordinal. Only home is optional.
+fn cli_pub_units(columns: Slice[u32], edit units: Arena[CliSourceUnit], edit table: CliSourceTable) -> bool:
+	facets no_gc, fuel
+	if columns.len%5!=0: return false
+	for i in 0..<columns.len/5:
+		let a=5*i
+		let unit=CliSourceUnit(path: columns[a],origin: columns[a+1],home: columns[a+2],digest: columns[a+3],text: columns[a+4])
+		if not cli_source_append(edit units:,edit table:,unit:): return false
+	return true
+
+@export_abi
+pub fn cli_reach_source(columns: Slice[u32], source: u32, edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if source>=columns.len/5 or words.len<2: return 0
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	if not cli_pub_units(columns:,edit units:,edit table:): return 0
+	let found=cli_source_unit(units:,table:,id: source)
+	words[0]=found.path
+	words[1]=found.origin
+	return 1
+
+// The manifest cursor, hatch callback, catalog and face checker provide
+// the operation and raw result. K assigns the app phase, ID and file.
+@export_abi
+pub fn cli_reach_failure(op: u32, code: i64, current, wanted, cause: Slice[u8], edit words: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var id: u32=0
+	var n: u32=0
+	if op==10:
+		id=1
+		n=cli_pub_text(edit dst:,pos: 0,text: b"the plan names app ")
+		n=cli_pub_text(edit dst:,pos: n,text: current)
+		n=cli_pub_text(edit dst:,pos: n,text: b", but app.json names ")
+		n=cli_pub_text(edit dst:,pos: n,text: wanted)
+	else if op==11:
+		id=3
+		n=cli_pub_text(edit dst:,pos: 0,text: b"a quick action opens its url at the navigation root, and the root component's outermost node has no `navigate=` (LLP 1133.023 D1; docs/recipes/navigation-stack.md)")
+	else if op==12:
+		id=4
+		n=cli_pub_text(edit dst:,pos: 0,text: b"a search result opens its entry's url at the navigation root, and the root component's outermost node has no `navigate=` (LLP 1133.023 D1; docs/recipes/navigation-stack.md)")
+	else if op==13:
+		id=5
+		n=cli_pub_text(edit dst:,pos: 0,text: b"`purchases.catalog` names a JSON file beside app.json")
+	else if op==3 or op==6:
+		id=2
+		if op==6: id=5
+		n=cli_pub_text(edit dst:,pos: 0,text: cause)
+	else if op==8:
+		if code> -3 or code< -13: return -2
+		id=11
+		if code>= -7: id=as_u32(3-code)
+		var i: u32=0
+		while i<cause.len and cause[i]!=58: i+=1
+		if cause.len-i<2 or cause[i+1]!=32: return -2
+		n=cli_pub_text(edit dst:,pos: 0,text: cause.tail(i+2))
+	else: return -2
+	return cli_pub_row(phase: 1,id:,file: 0,length: n,edit words:)
+
+// Message zero is the exact bytes returned by the surface parser or
+// shape check. The latter is a site-less BakeError::Lint at the Rust edge.
+@export_abi
+pub fn cli_surface_failure(shape: bool, edit words: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if shape: return cli_pub_row(phase: 3,id: 13,file: 0xffffffff,length: 0,edit words:)
+	return cli_pub_row(phase: 2,id: 12,file: 0,length: 0,edit words:)
+
+// On an arena failure the turn is still waiting for publication. Only
+// a producer refusal moves it to stage 3.
+fn cli_pub_uncommitted(stage: u32) -> u32:
+	if stage==3: return 3
+	return 99
+
+// The map producer keeps its dictionaries alive across requests. Replay
+// completed admissions and exports by ID, never by invoking a producer twice.
+// Responses 1 and 2 request a callback, 0 omits, 3 rejects, 4 commits.
+// 99 denotes a broken lease or failed allocation.
+@export_abi
+pub fn cli_surface_declarations(fields: Slice[u32], sites, graph, plan, exports: u32, local, secondary: bool, admitted: bool, widget: u32, widget_ok, published: bool, text: u32, text_ok: bool, edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let none: u32=0xffffffff
+	if fields.len!=10 or words.len<3: return 99
+	if fields[0]==none or fields[1]==none or fields[3]==none or plan==none: return 99
+	var maps: Arena[CliSourceMap]=arena_new(0)
+	if not cli_map_create(edit maps:,sites: fields[0],sources: fields[1],snapshot: fields[2],graph: fields[3],streams: fields[4],collection: fields[5],widgets: fields[6],activities: fields[7],watch: fields[8],notfound: fields[9]!=0): return 99
+	let index=cli_map_find(maps:,sites:,graph:)
+	if index==none: return 99
+	var turn=cli_declarations_begin(map: maps.at(index),plan:,exports:,local:,secondary:)
+	if turn.stage==1:
+		if not admitted:
+			words[0]=turn.snapshot
+			words[1]=turn.plan
+			words[2]=0
+			if turn.secondary: words[2]=1
+			return 1
+		if not cli_declarations_admit(edit turn:,widget:,success: widget_ok): return turn.stage
+	if turn.stage!=2: return turn.stage
+	if not published:
+		words[0]=turn.plan
+		words[1]=turn.exports
+		return 2
+	var rows: Arena[CliPublicationDeclarations]=arena_new(0)
+	if not cli_declarations_publish(edit rows:,edit turn:,text:,success: text_ok):
+		return cli_pub_uncommitted(stage: turn.stage)
+	words[0]=cli_declarations_get(rows:,turn:)
+	words[1]=as_u32(rows.at(turn.result).replay)
+	words[2]=rows.at(turn.result).widget_sources
+	return 4
+
+// Location projection of an existing provider error. Private expression
+// IDs and payloads stay on the original spans. Explicit related paths
+// occupy slots after the source path dictionary.
+@export_abi
+pub fn cli_reach_resolve(columns, locations: Slice[u32], edit words: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if locations.len==0 or locations.len%5!=0 or words.len<locations.len/5: return 0
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var table=cli_source_table(units)
+	if not cli_pub_units(columns:,edit units:,edit table:): return 0
+	var spans: Arena[CliSpan]=arena_new(0)
+	var lists: Arena[CliRange]=arena_new(0)
+	var related: Arena[CliRelatedLocation]=arena_new(0)
+	for i in 0..<locations.len/5:
+		let a=5*i
+		if not spans.push(CliSpan(line: locations[a],col: locations[a+1],end_col: locations[a+2],source_id: locations[a+3],expression: 0)): return 0
+		if i!=0:
+			if not related.push(CliRelatedLocation(span: i,file: locations[a+4],note: i-1)): return 0
+	if not lists.push(CliRange(start: 0,end: related.len)): return 0
+	var error=cli_diagnostic(phase: 1,id: 0,message: 0,span: 0,file: locations[4],related: 0)
+	if not cli_source_resolve(units:,table:,spans:,lists:,edit related:,edit error:): return 0
+	words[0]=error.file
+	for i in 0..<related.len: words[i+1]=related.at(i).file
+	return 1

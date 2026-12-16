@@ -1,0 +1,50 @@
+// Include this file with the provider's named write function. The job
+// stores directory indices in its existing FIFO. The directory owns the
+// capture from reservation to one invocation or explicit disposal.
+pub record LaWriteOwner:
+	session: u64
+	generation: u64
+	tree: u32
+	identity: u64
+
+pub record LaQueuedWrite:
+	owner: LaWriteOwner
+	operation: u32
+	capture: u64
+	live: bool
+
+fn la_write_owner(session,generation: u64, tree: u32, identity: u64) -> LaWriteOwner:
+	return LaWriteOwner(session:, generation:, tree:, identity:)
+
+fn la_write_save(owner: LaWriteOwner, edit rows: Arena[LaQueuedWrite], operation: u32, capture: u64) -> u32:
+	let id=rows.len
+	if id==0xffffffff: return 0xffffffff
+	if not rows.push(LaQueuedWrite(owner:, operation:, capture:, live: true)): return 0xffffffff
+	return id
+
+fn la_write_live(owner: LaWriteOwner, rows: Arena[LaQueuedWrite], id: u32) -> bool:
+	if id>=rows.len: return false
+	let row=rows.at(id)
+	return row.live and row.owner.session==owner.session and row.owner.generation==owner.generation and row.owner.tree==owner.tree and row.owner.identity==owner.identity
+
+// On a read-only disposition, failed reservation or shutdown, give
+// the capture back to the caller without applying it to the tree.
+fn la_write_discard(owner: LaWriteOwner, edit rows: Arena[LaQueuedWrite], id: u32, edit capture: u64) -> bool:
+	if not la_write_live(owner:, rows:, id:): return false
+	var row=rows.at(id)
+	capture=row.capture
+	row.live=false
+	row.capture=0
+	rows[id]=row
+	return true
+
+// Preflight all fallible storage before invoking. The operation has
+// FnOnce semantics. Its return code belongs to the provider and never
+// reopens the capture. A false result means no operation was invoked.
+fn la_write_with(owner: LaWriteOwner, edit rows: Arena[LaQueuedWrite], id: u32, edit m: Slice[u64], edit h: Slice[u64], edit removed: Slice[u64], edit state: Slice[u64], edit result: u32, apply: fn(operation: u32, capture: u64, edit m: Slice[u64], edit h: Slice[u64], edit removed: Slice[u64], edit state: Slice[u64]) -> u32) -> bool:
+	facets fuel
+	if m.len<24 or m[4]!=owner.identity: return false
+	var capture: u64=0
+	if not la_write_discard(owner:, edit rows:, id:, edit capture:): return false
+	result=apply(operation: rows.at(id).operation, capture:, edit m:, edit h:, edit removed:, edit state:)
+	return true

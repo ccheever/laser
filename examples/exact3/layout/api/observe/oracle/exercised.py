@@ -4,6 +4,7 @@ from work import *
 def exercised(total):
     probe=OUT/'calls'
     probe.mkdir(exist_ok=True)
+    for name in ['pages.lsrk','bookmarks.lsrk']:shutil.copyfile(OUT/name,probe/name)
     path=probe/'calls.lsrk'
     shutil.copyfile(OUT/'wasm.lsrk',path)
     run(LASER,'build',path,'--target=native64','--release','--lean','--emit-abi',probe,
@@ -11,8 +12,10 @@ def exercised(total):
     generated=(probe/'calls.c').read_text()
     files={}
     names=[]
-    for src in Path('SOURCES').read_text().split():
-        functions=re.findall(r'^(?:pub )?fn (la_\w+)\(',Path(src).read_text(),re.M)
+    fileset=Path('SOURCES').read_text().split()+['saved.lsrk','oracle/storage/bookmarks.lsrk']
+    for src in fileset:
+        file=API/src if src.startswith('oracle/storage') else ROOT/src
+        functions=re.findall(r'^(?:pub )?fn (la_\w+)\(',file.read_text(),re.M)
         assert functions
         files[src]=len(functions)
         for name in functions:
@@ -32,7 +35,7 @@ int main(void) {{
 }}
 """
     (probe/'instrumented.c').write_text(f'static unsigned char entered[{len(names)}];\n'+generated+driver)
-    run(os.getenv('CC','cc'),'-std=c11','-O0','instrumented.c','-lm','-o','instrumented',cwd=probe)
+    run(os.getenv('CC','cc'),'-std=c11','-O0','instrumented.c','bookmarks.c','pages.c','-lm','-o','instrumented',cwd=probe)
     missing=[names[int(i)] for i in run(probe/'instrumented').split()]
     print('Unexercised functions',missing,flush=True)
     assert not missing,missing

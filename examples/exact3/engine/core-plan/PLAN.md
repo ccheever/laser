@@ -1,8 +1,8 @@
 # exact-core-plan ownership and integration
 
 Exact3 fa6a2bcc. [GROUPS.tsv](GROUPS.tsv) assigns all 115 paths once, in
-dependency order. The lead writes the root files, vendor snapshots and
-`index/` and `session/`. Every other group has one writer, confined to its named directory,
+dependency order. The lead writes the root files, vendor snapshots,
+`shared/` and `session/`. The index writer inherits the existing K owner. Every other group has one writer, confined to its named directory,
 including its own oracle, check, evidence, coverage and research. A method
 belongs to the file defining it, including extensions of Session. Submit
 coverage by original path. The lead merges rows and checks counts. A type
@@ -246,10 +246,12 @@ executable bodies. The checks exercise ordinary cross-module calls
 as well as the owner projection. Published layouts stay fixed. Add
 a distinct record if a layout must change.
 
-`SEAMS.tsv` covers the 12 partial source files at 549c1a092f.
+`SEAMS.tsv` covers the 17 partial source files at 03cc742837.
 Each line counts the entire physical length of each waiting path
 once. Paths overlap between lines. Across the inventory they cover
-8,630 distinct lines still partial. The closed 169-line boot row
+11,232 distinct lines still partial. The additional 1,999 lines
+in the CLI entry count three downstream consumers once across
+both requests. They are outside the crate totals. The closed 169-line boot row
 remains on its two adopted interfaces for traceability. The list excludes solved interfaces and
 the census discrepancy. Rust-held adapters in complete groups
 are not new coverage claims. A published interface has tested K

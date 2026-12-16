@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/sdui.rs,956,src,partial,2,module.lsrk assets.lsrk,Emission and constants match. Missing K Brotli at lines 100-112
-web/src/sdui/publish.rs,528,src,complete,2,publish.lsrk hoist.lsrk files.lsrk regions.lsrk attach.lsrk,K owns draft and publication given resolved facts. Full suite blocked
-web/src/sdui/stream.rs,426,src,partial,2,template.lsrk stream.lsrk assets.lsrk,Head and template emission match. Missing K Brotli at lines 145-147
-web/src/sdui/webview.rs,128,src,partial,2,assets.lsrk,Bridge and ceiling match. Missing K Brotli at lines 10-12
-web/tests/llp1184_web_p2.rs,1125,test,partial,1,template.lsrk assets.lsrk,Nine cases pass in adapted web. Whole builds and direct reads of auth.js and tx_wake.rs still need other providers
+web/src/sdui.rs,956,src,partial,2,module.lsrk assets.lsrk,K emits arbitrary modules and supplies constants. Rust brotlic still compresses at quality 11 and window 22 (100-112)
+web/src/sdui/publish.rs,528,src,complete,2,publish.lsrk hoist.lsrk files.lsrk regions.lsrk attach.lsrk,K owns publication over resolved plan facts. Rust packs and unpacks buffers. u32 per slice. Integrated suite blocked
+web/src/sdui/stream.rs,426,src,partial,2,template.lsrk stream.lsrk assets.lsrk,K emits heads and templates. exact_stream_brotli_bytes still calls Rust compression (145-147)
+web/src/sdui/webview.rs,128,src,partial,2,assets.lsrk,K supplies bridge and ceiling. webview_bridge_brotli_bytes still calls Rust compression (10-12)
+web/tests/llp1184_web_p2.rs,1125,test,partial,1,template.lsrk assets.lsrk,K supplies SDUI assets and template refusals. Separate P2 probe uses active K auth.js. Rust retains site and embed builds and direct demo-client.mjs and tx_wake.rs reads

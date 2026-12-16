@@ -1,10 +1,81 @@
-# Response to the independent values audit
+# Independent audit responses for contract lowering values
+
+## Review of eb54ecb5e5 on December 15
 
 The reviewer confirmed nine complete source files and one replayed
-test file, all at rung 3. The audit identified two gaps in the tests.
-The changes below preserve every earlier Rust observation.
+test file at rung 3. No K and Rust answer differed in that review.
+The new fixed capture keeps all 2,910 earlier observations, adds the
+157 cases in the report and includes seven additional controls.
 
-## F1 · Retaining a Rust body
+### F1 · Closing parenthesis after a role
+
+Removing `c==41` from the separators in `cl_edits_role_hint` survived
+the old focused replay. [The Rust capture](oracle/edit_cases.rs) now
+includes `-exact-label)` (no edit) and `(-exact-tint)` (replace only the
+role with `AccentColor`). The related `-exact-tint(` is a function
+name and receives no edit. Bare names, an extra character after the
+closing delimiter and a second closing-delimiter example exercise
+the boundary in both directions. Replay checks the lead, clause and
+shifted replacement. Directed fault 0 now fails three role tests.
+
+### F2 · Length of the Apple system prefix
+
+Changing the prefix offset from 14 to 13 also survived the old
+replay. The alias `-apple-system-label` needs no edit. In contrast,
+`-apple-system-accentcolor` needs the spelling `AccentColor` after
+the full prefix is removed. Other controls include the prefix alone,
+its 13-byte predecessor, a one-byte suffix and uppercase input.
+Directed fault 1 now fails two role tests. Both focused controls
+passed before and after the additions. The new [generated comparison](oracle/adapter/generated.rs)
+varies parentheses, commas, whitespace, aliases, non-aliases and
+colour context independently while preserving the previous generator.
+
+### F3 · An installed adapter can discard the K answer
+
+I reproduced the reviewer's adapter that calls K and returns Rust's
+original `target_literal`. I also tried a Rust fallback on one string
+absent from the fixed corpus. Both passed the old name check.
+
+[The reviewed digests](oracle/adapter/installed.sha256) now cover every
+file changed or added by the original installer, including support
+modules. [The check](oracle/adapter/bypass.py) verifies the installed
+source before adding probes. It requires the name check to recognise
+the call in both mutants and the independent digest check to reject
+each mutated file. Both scratch installations now fail on `values.rs`.
+Restoring a Rust body without calling K must also produce the exact
+missing binding. The runtime bypass tests remain independent of these
+source checks. In a compiled scratch test, both implementations matched
+all 67 target vectors. Skipping the ABI changed 60 direct answers and
+zero answers in the version that ignored the result. Digests detect changes even outside the vectors. They
+require review when the adapter changes and cannot establish the
+correctness of a newly approved implementation on their own.
+
+### Additional overflow boundary
+
+The mutation tool spells an inclusive loop bound as `..<=`, which K
+rejects. [The driver](oracle/mutate.py) now expresses that change as
+one more iteration in valid K. Doing so exposed an accepted mutation
+at overflow.lsrk line 123. The extra computed pair landed in unused
+space. [The replay](oracle/overflow_replay.lsrk) repeats every
+single-node attribute with exactly two words per pair buffer, checks
+the same answer and catches that extra write.
+
+### Reproduction under Update 7
+
+The public test gate validates version 2 JSON from `laser test`,
+including the requested entry, all declared tests, all three arms,
+completion and exit status. An invalidated entry cannot count as a
+refused directed fault. The two new seeds and the earlier 24 run
+in the default check. The [mutation baseline](oracle/mutation-baseline.json)
+records the earlier pin and results. The selected vector rows or
+focused tests changed for edits, format and overflow. The other 14
+modules retain the previous results after comparing input hashes.
+The [research notes](research.md) distinguish retained measurements
+from the new runs. All 19 shared base files match snapshot 007.
+
+## Earlier review of f96717252
+
+### F1 · Retaining a Rust body
 
 The old check derived the bypass list from the code it was checking.
 Deleting the installer replacement for `target_literal` reduced the
@@ -30,7 +101,7 @@ in a fresh process. Each skip must be reached and spoil an answer or
 fail the test. Both stock suites must reach prop validation. The
 manifest checks placement. The runtime controls check observable use.
 
-## F2 · Guards missing from the fixed replay
+### F2 · Guards missing from the fixed replay
 
 I ran the audit edits against the preceding replay. All three survived,
 as did removal of the metric kind guard. Each unmodified control passed.
@@ -51,7 +122,7 @@ single byte cannot be a trailing space. The [survivor ledger](mutation-survivors
 also records the equivalents from both kmutate samples. The audit's
 m8 is ill-typed. The replacement m13 is covered by the shift limit test.
 
-## Projection sizes and ownership
+### Projection sizes and ownership
 
 The reviewer inferred a panic when concatenated attribute text crosses
 the u32 byte range. I reproduced the previous checked conversion failure
@@ -75,15 +146,4 @@ The audit found no retained implementation, storage or callback in the
 ten files that needed moving to K. Producer replies and the lifetime of
 lent syntax remain as described in [NOTES.md](NOTES.md). No private base
 copy exists. The default and Rust-free runs compare all 19 K files in
-the shared base directory with snapshot 006, including its nested file.
-
-## Verification
-
-The full clean-archive run used compiler 335a4d45 on macOS arm64.
-The [evidence](evidence.json) records 2,910 vector rows, 22 separate
-observations, 285 tests on all three native test arms and Wasm,
-205 active crate tests, 25 dependent tests, all 64 runtime bypasses
-refused and 24 million matching generated comparisons. All 24 directed
-edits failed. Seed 41 rejected 50 of 51 changes. The [wider
-run](mutation-audit.json) rejected 671 of 680. Every survivor has a
-reason in the ledger. Neither sample timed out.
+the shared base directory with snapshot 007, including its nested file.

@@ -1,0 +1,27 @@
+from "literals.lsrk" import cli_literals
+
+// Cursor words are the published byte and row-word counts. All writes
+// precede the commit and stay in the suffix so a short loan is retryable.
+@export_abi
+pub fn cli_grant_collect(src: Slice[u8], ts: bool, edit chars: Slice[u32], edit offsets: Slice[u32], edit parens: Slice[u32], edit holes: Slice[u32], edit buf: Slice[u8], edit rows: Slice[u32], edit text: Slice[u8], edit cursor: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	if cursor.len<2: return -1
+	var pos=cursor[0]
+	let start=cursor[1]
+	if pos>text.len or start>rows.len or start%4!=0: return -3
+	let size=cli_literals(text: src, ts:, edit chars:, edit offsets:, edit parens:, edit holes:, edit buf:, edit rows: rows.tail_mut(start))
+	if size<0: return size
+	let count=as_u32(size)/4
+	for i in 0..<count:
+		let p=start+i*4
+		let a=rows[p]
+		let n=rows[p+1]-a
+		if n>text.len-pos: return -1
+		for j in 0..<n:
+			text[pos+j]=src[a+j]
+		rows[p]=pos
+		pos+=n
+		rows[p+1]=pos
+	cursor[0]=pos
+	cursor[1]=start+as_u32(size)
+	return size

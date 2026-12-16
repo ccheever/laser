@@ -12,8 +12,24 @@ fn tui_session_event(edit state: Slice[u64], edit keys: Slice[u64], edit tokens:
 		for i in cut..<n: tokens[i-cut]=saved[order[i]]
 		n-=cut
 	else if op>=30:
-		for i in 0..<n:
-			if tokens[i]/10==op-30: expected=expected*10+as_u64(tokens[i]%10)
+		var cursor: FixedArray[u64, 4]=fixed_new()
+		var result: u64=0
+		var finished=false
+		// 3 effects per live callback plus lookup, payload, length and cleanup.
+		for attempt in 0..<n*3+5:
+			let request=tui_surface_dispatch(edit cursor: cursor.as_mut_slice(),event: op-30,total: 1,result:)
+			if request==0:
+				finished=true
+				break
+			result=1
+			if request==3: result=as_u64(n)
+			else if request==4:
+				if tokens[as_u32(cursor[2])]/10!=op-30: result=0
+			else if request==5:
+				expected=expected*10+as_u64(tokens[as_u32(cursor[2])]%10)
+				result=0
+			else if request!=1 and request!=2 and request!=7 and request!=8: return false
+		if not finished: return false
 	else:
 		let code=tui_surface_step(edit state:,op:,x:,y:)
 		if op==0:
@@ -67,3 +83,30 @@ pub fn test_tui_session_loans() -> bool:
 	if tui_surface_label(code: 9,edit dst: buf.as_mut_slice())!=9 or not buf.as_slice().eq_at(0,b"presented"): return false
 	if not tui_session_error(op: 21,want: b"Detached TypedArray"): return false
 	return tui_session_error(op: 22,want: b"Detached ArrayBuffer")
+
+fn tui_session_trace(event: u32,total: u64,answers,want: Slice[u8]) -> bool:
+	facets fuel
+	var cursor: FixedArray[u64, 4]=fixed_new()
+	if answers.len!=want.len: return false
+	for i in 0..<answers.len:
+		let op=tui_surface_dispatch(edit cursor: cursor.as_mut_slice(),event:,total:,result: as_u64(answers[i]))
+		if op!=as_u32(want[i]) or cursor[0]!=as_u64(op): return false
+	return cursor[1]==total
+
+pub fn test_tui_session_callback_cleanup() -> bool:
+	facets fuel
+	// A throw logs once, a hole is skipped, a third listener succeeds.
+	if not tui_session_trace(event: 2,total: 1,answers: b"\x00\x01\x01\x03\x01\x01\x00\x00\x00\x01\x00\x00\x00",want: b"\x01\x02\x03\x04\x05\x06\x07\x04\x04\x05\x07\x08\x00"): return false
+	if not tui_session_trace(event: 8,total: 3,answers: b"\x00\x00\x00\x01\x00\x00\x01\x01\x00\x00",want: b"\x02\x08\x02\x01\x08\x02\x01\x03\x08\x00"): return false
+	if not tui_session_trace(event: 9,total: 1,answers: b"\x00\x01\x01\x01\x01\x00\x00\x00",want: b"\x02\x01\x03\x04\x05\x07\x08\x00"): return false
+	if not tui_session_trace(event: 2,total: 1,answers: b"\x00\x00\x00",want: b"\x01\x08\x00"): return false
+	if not tui_session_trace(event: 9,total: 0,answers: b"\x00",want: b"\x00"): return false
+	var c: FixedArray[u64, 4]=fixed_new()
+	if tui_surface_dispatch(edit cursor: c.as_mut_slice().take_mut(3),event: 2,total: 1,result: 0)!=0xffffffff: return false
+	if tui_surface_dispatch(edit cursor: c.as_mut_slice(),event: 3,total: 1,result: 0)!=0xffffffff: return false
+	c[0]=8
+	if tui_surface_dispatch(edit cursor: c.as_mut_slice(),event: 2,total: 0,result: 0)!=0xffffffff: return false
+	c[0]=4
+	if tui_surface_dispatch(edit cursor: c.as_mut_slice(),event: 2,total: 1,result: 0)!=0xffffffff: return false
+	c[0]=9
+	return tui_surface_dispatch(edit cursor: c.as_mut_slice(),event: 9,total: 1,result: 0)==0xffffffff

@@ -1,0 +1,65 @@
+// Input is the immediate output of the SPIR-V writer. The private loan
+// includes up to four spare words. Zero means discard the loan.
+fn gb_contains(ids: Arena[u32], id: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<ids.len:
+		if ids[i]==id: return true
+	return false
+
+@export_abi
+pub fn gb_coordinate(edit words: Slice[u32], count: u32) -> u32:
+	facets no_gc, fuel
+	if count<5 or count>words.len: return 0
+	let fresh=words[3]
+	var vectors: Arena[u32]=arena_new(0)
+	var ones: Arena[u32]=arena_new(0)
+	// A valid result id is nonzero.
+	var sint: u32=0
+	var uint: u32=0
+	var one: u32=0
+	var insert: u32=0
+	var pos: u32=5
+	while pos<count:
+		let header=words[pos]
+		let size=header>>16
+		let op=header&65535
+		if size==0 or size>count-pos: return 0
+		if size==4:
+			let a=words[pos+1]
+			let b=words[pos+2]
+			let c=words[pos+3]
+			if op==21 and b==32:
+				if c==1: sint=a
+				if c==0: uint=a
+			if op==23 and b==uint and uint!=0:
+				if not vectors.push(a): return 0
+			if op==43 and c==1:
+				if a==sint and sint!=0:
+					if not ones.push(b): return 0
+				else if a==uint and uint!=0:
+					one=b
+		let end=pos+size
+		if op==44 and size>=3 and gb_contains(ids: vectors, id: words[pos+1]):
+			var all_ones=true
+			for i in pos+3..<end:
+				if not gb_contains(ids: ones, id: words[i]):
+					all_ones=false
+					break
+			if all_ones:
+				if one==0:
+					if words.len-count<4 or fresh==4294967295 or fresh==0: return 0
+					one=fresh
+					insert=pos
+				for i in pos+3..<end:
+					words[i]=one
+		pos=end
+	if insert==0: return count
+	for i in 0..<count-insert:
+		let j=count-1-i
+		words[j+4]=words[j]
+	words[3]=fresh+1
+	words[insert]=262187
+	words[insert+1]=uint
+	words[insert+2]=fresh
+	words[insert+3]=1
+	return count+4

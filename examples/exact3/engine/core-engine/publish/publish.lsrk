@@ -1,3 +1,12 @@
+from "vendor/base/007/order.lsrk" import base_sort64
+from "../types.lsrk" import CePublicationState, CeProjection, CeSpan, CeStaged, CeRowPairConfig, CeReceiver, CeHostCommand, CeRoutesVisit, CeEntries
+from "../shared/epochs.lsrk" import CeProjectionLoan, CeBuilt, ce_built_begin, ce_projection_offer, ce_projection_finish, ce_projection_active
+from "../shared/services.lsrk" import ce_register_pairs, ce_request_pairs, ce_receiver_refused, ce_services_new
+from "../shared/commands.lsrk" import CeCommandQueue, CeCommandFlight, ce_commands_new, ce_command_add, ce_commands_resolve, ce_commands_bind, ce_commands_take, ce_command_freeze, ce_command_ack
+from "../shared/shown.lsrk" import CeCoverStore, ce_cover_save, ce_cover_load, ce_cover_forget
+from "../shared/visit_store.lsrk" import CeVisitLoan, ce_visit_bind, ce_visit_read
+from "../routes/cache.lsrk" import ce_routes_hold, ce_routes_read, ce_routes_seat
+from "../routes/visits.lsrk" import ce_routes_index
 // Use zero for the absence of a callback. Only selected products
 // may replace the current grant, including disabling an existing one.
 @export_abi
@@ -150,3 +159,293 @@ fn ce_publish_release(native: bool, edit held: Slice[u64]) -> u64:
 	let released=held[0]
 	held[0]=held[1]
 	return released
+
+// Apply a receipt result exactly once. Low byte holds the verdict,
+// the next byte the refusal effects. The third word carries the visit
+// charge. An unsuccessful receipt leaves all three words alone.
+@export_abi
+fn ce_publish_finish(present, receipt, scene, native, hosted, submit, captured, views, commands, matches: bool, edit held: Slice[u64]) -> u32:
+	requires held.len==3
+	var effects: u32=0
+	if present:
+		let verdict=ce_acknowledge(receipt_ok:receipt,scene_ok:scene)
+		if verdict!=0: return verdict
+	else:
+		effects=ce_refuse(receipt_ok:receipt,native:,hosted:,submit:,captured:,views:,commands:,matches:)
+		if effects==0: return 13
+	let visits=ce_publish_release(native:,edit held:held.take_mut(2))
+	held[2]=visits
+	return effects<<8
+
+// Resolve aliases before testing for changes. Inputs are in projection
+// order, which need not be SlotId order. Only the prefix of length
+// counts[2] is live. Previous is the last ordered set from the view.
+@export_abi
+fn ce_publish_headers(previous, resolved: Slice[u64], edit ordered: Slice[u64], edit leaving: Slice[u32], edit entering: Slice[u32], edit counts: Slice[u32]) -> bool:
+	if ordered.len<resolved.len or counts.len<3: return false
+	if leaving.len<previous.len or entering.len<resolved.len: return false
+	// The wire key holds generation high. SlotId compares the slot first.
+	// Monotone inputs need no permutation. Otherwise use the entering
+	// loan as temporary index space until the set difference overwrites it.
+	var ascending=true
+	var descending=true
+	for i in 1..<resolved.len:
+		if ce_publish_before(a:resolved[i],b:resolved[i-1]): ascending=false
+		if ce_publish_before(a:resolved[i-1],b:resolved[i]): descending=false
+		if not ascending and not descending: break
+	if not ascending and not descending:
+		for i in 0..<resolved.len:
+			let key=resolved[i]
+			ordered[i]=(key<<32)|(key>>32)
+		if not base_sort64(keys:ordered.take(resolved.len),edit p:entering): return false
+	var n: u32=0
+	for i in 0..<resolved.len:
+		var at=i
+		if not ascending:
+			if descending: at=resolved.len-1-i
+			else: at=entering[i]
+		let key=resolved[at]
+		if n>0 and ordered[n-1]==key: continue
+		ordered[n]=key
+		n+=1
+	counts[2]=n
+	return ce_publish_covered(previous:,next:ordered.take(n),edit leaving:,edit entering:,edit counts:)
+
+// Source for a pair lookup. 1 uses the projection's own row positions,
+// 2 is the producer's acknowledged copy with independent numbering.
+@export_abi
+fn ce_publish_pair_source(windows, configured, revision: bool, whole: u32, removals, cached, last: bool) -> u32:
+	if not revision or not ce_publish_attach(windows:,configured:,whole:,removals:,parents:true): return 0
+	if cached: return 2
+	if last: return 1
+	return 0
+
+// Whole projection charges. A native walk copies the source twice.
+// The hostless diff only compares against the previous projection.
+@export_abi
+fn ce_publish_work(native, based, cached, last: bool, entries, bytes, held, previous: u64, edit counts: Slice[u64]) -> bool:
+	if counts.len<3: return false
+	var base: u64=0
+	if native:
+		base=held
+		if based and not cached: base=previous
+
+	else:
+		if last: base=previous
+	counts[2]=0
+	if not native and based and last: counts[2]=1
+	// Lend the two operands on overflow. The host charges the original
+	// expression under rustc's overflow setting, in the original order.
+	if entries>18446744073709551615-base or (native and bytes>9223372036854775807):
+		counts[0]=base
+		counts[1]=bytes
+		return false
+	counts[0]=entries+base
+	counts[1]=0
+	if native: counts[1]=2*bytes
+	return true
+
+// The route owner produces an occupied prefix and URL origins in tab
+// order. Resolve those origins before the scene borrows the typed rows.
+@export_abi
+fn ce_publish_visits(native: bool, packet: Slice[u64], inspectors, lengths: Slice[u32], edit groups: Slice[u32], edit rows: Slice[CeRoutesVisit], edit state: Slice[u64], edit result: Slice[u32]) -> bool:
+	if packet.len<6 or packet[5]!=as_u64(lengths.len): return false
+	var urls: Arena[CeSpan]=arena_new(0)
+	var bytes: u32=0
+	for i in 0..<lengths.len:
+		if lengths[i]>4294967295-bytes: return false
+		if not urls.push(CeSpan(first:bytes,count:lengths[i])): return false
+		bytes+=lengths[i]
+	if not ce_routes_index(native:,packet:,inspectors:,edit groups:,edit rows:,edit state:): return false
+	var loans: Arena[CeVisitLoan]=arena_new(0)
+	let entries=CeEntries(rows:1,inspector:1)
+	if ce_visit_bind(edit loans:,entries:,capacity:rows.len,urls:urls.len,bytes:,state:)!=1: return false
+	let loan=loans.at(0)
+	if loan.count>result.len/3: return false
+	for i in 0..<loan.count:
+		let row=rows[i]
+		var text=CeSpan(first:0,count:0)
+		let kind=ce_visit_read(loan:,position:i,row:,edit urls:,edit text:)
+		if kind==0: return false
+		result[3*i]=kind
+		result[3*i+1]=text.first
+		result[3*i+2]=text.count
+	return true
+
+// Each instance is local to the lifetime of one application object.
+// Typed payloads are addressed by nonzero registration within that object.
+owner CePublishView:
+	views: Arena[CePublicationState]=arena_new(0)
+	loans: Arena[CeProjectionLoan]=arena_new(0)
+	candidate: u32=0
+	receiver: CeReceiver=CeReceiver(epoch:1,captured:0,refused:1,held_text:0,composing:1)
+	refusals: Arena[u64]=arena_new(0)
+	cache: CeCoverStore=CeCoverStore(count:0)
+	held_words: Arena[u64]=arena_new(0)
+	commands: Arena[CeCommandQueue]=arena_new(0)
+	rows: Arena[CeHostCommand]=arena_new(0)
+	dialog: CeCommandFlight=CeCommandFlight(session:0,generation:0,revision:0,count:0)
+
+	fn open(generation: u32) -> bool:
+		if views.len!=0: return false
+		let services=ce_services_new(scene:1,generation:,sites:1,epoch:1,refused:1,composing:1,data:0,select:0)
+		return views.push(services.view)
+
+	fn register(windows: bool, collector: u32) -> u32:
+		if views.len==0: return 0
+		var view=views.at(0)
+		let id=ce_set_row_pairs(windows:,current:view.row_pairs,requested:collector)
+		let prior=view.row_pairs
+		if ce_register_pairs(edit view:,config:CeRowPairConfig(collect:id))!=prior: return 0
+		views[0]=view
+		return id
+
+	fn request(indexed: bool) -> u32:
+		if views.len==0: return 0
+		return ce_request_pairs(view:views.at(0),indexed:)
+
+	// Kind 0 is a rebuilt projection, 1 a staged edit and 2 a structural
+	// builder. The same local id names all typed loans of one generation.
+	fn offer(generation, kind: u32, previous, native, navigation, stacking: bool) -> u32:
+		if views.len==0 or candidate!=0 or loans.len==4294967295 or kind>2: return 0
+		var view=views.at(0)
+		view.generation=generation
+		if not previous:
+			view.last=0
+			view.numbers=0
+		if kind!=0 and not ce_projection_active(view:,edit loans:): return 0
+		let id=loans.len+1
+		var tables: u32=0
+		var nav: u32=0
+		var stack: u32=0
+		if native: tables=id
+		if navigation: nav=id
+		if stacking: stack=id
+		var rows_id=id
+		if kind!=0:
+			let staged=CeStaged(dialog_updates:tables,items:id,rows:id,removals:id)
+			rows_id=staged.rows
+			if kind==2:
+				let built=ce_built_begin(staged:)
+				let pending=built.staged
+				rows_id=pending.rows
+		let item=CeProjection(tables:id,rows:rows_id,keyed:id,stacking_inputs:stack,navigation:nav,dialogs:tables)
+		candidate=ce_projection_offer(view:,edit loans:,item:,numbers:id,children:id,native_tables:tables)
+		views[0]=view
+		return candidate
+
+	fn finish(id: u32, accepted: bool) -> u32:
+		if id==0 or id!=candidate: return 0
+		var view=views.at(0)
+		let action=ce_projection_finish(edit view:,edit loans:,id:,accepted:)
+		views[0]=view
+		candidate=0
+		return action
+
+	fn active() -> u32:
+		if views.len==0: return 0
+		let view=views.at(0)
+		if not ce_projection_active(view:,edit loans:): return 0
+		return view.numbers
+
+	fn refuse(revision: u64) -> bool:
+		if receiver.refused!=1: return false
+		return refusals.push(revision)
+
+	fn refused(revision: u64) -> bool:
+		return ce_receiver_refused(edit rows:refusals,revision:)
+
+	fn refused_count() -> u32:
+		return refusals.len
+
+	fn refused_at(i: u32) -> u64:
+		if i>=refusals.len: return 0
+		return refusals.at(i)
+
+	fn forget(moved: bool) -> bool:
+		ce_cover_forget(edit cache:,moved:)
+		return true
+
+	fn width() -> u32:
+		return cache.count
+
+	fn seat(start, end: u32) -> u64:
+		var bounds: FixedArray[u64,2]=fixed_new()
+		if cache.count==0:
+			bounds[0]=as_u64(start)
+			bounds[1]=as_u64(end)
+			if not ce_cover_save(edit cache:,edit held:held_words,words:bounds.as_slice()): return 0
+		bounds[0]=held_words.at(0)
+		bounds[1]=held_words.at(1)
+		return ce_routes_seat(held:bounds.as_slice(),start:,end:)
+
+	fn hold(moved, nodes: Slice[u64], edit scratch: Slice[u64]) -> bool:
+		if cache.count>=2 and scratch.len>=2:
+			scratch[0]=held_words.at(0)
+			scratch[1]=held_words.at(1)
+		if not ce_routes_hold(moved:,nodes:,edit held:scratch): return false
+		return ce_cover_save(edit cache:,edit held:held_words,words:scratch.take(3+moved.len+nodes.len))
+
+	fn lookup(moved: Slice[u64], edit scratch: Slice[u64]) -> u32:
+		let n=ce_cover_load(cache:,edit held:held_words,edit words:scratch)
+		if n>scratch.len: return 0
+		return ce_routes_read(held:scratch.take(n),moved:)
+
+	fn add(resolved: bool, tag: u8, target, payload: u32) -> bool:
+		if commands.len==0:
+			if not commands.push(ce_commands_new()): return false
+		var queue=commands.at(0)
+		let item=CeHostCommand(tag:,target:,payload:)
+		if not ce_command_add(edit queue:,edit rows:,item:,resolved:): return false
+		commands[0]=queue
+		return true
+
+	fn resolve() -> u32:
+		if commands.len==0: return 0
+		var queue=commands.at(0)
+		let span=ce_commands_resolve(edit queue:)
+		commands[0]=queue
+		return span.count
+
+	// Acknowledgement and host delivery are separate calls. A newer
+	// nonempty publication displaces any still undelivered prefix.
+	// Return one plus the number of payloads released, or zero on refusal.
+	fn freeze(session: u64, generation: u32, revision: u64) -> u32:
+		if commands.len==0: return 0
+		var queue=commands.at(0)
+		let prior=queue.flight
+		if queue.resolved<=prior.count: return 0
+		if prior.count!=0:
+			let dropped=ce_commands_take(edit queue:,edit rows:,session:prior.session,generation:prior.generation,revision:prior.revision,refused:true)
+			if dropped.count!=0: return 0
+		if not ce_commands_bind(edit queue:,session:,generation:,revision:): return 0
+		commands[0]=queue
+		return prior.count+1
+
+	fn matches(session: u64, generation: u32, revision: u64) -> bool:
+		if commands.len==0: return false
+		let queue=commands.at(0)
+		var flight=queue.flight
+		return ce_command_ack(edit flight:,session:,generation:,revision:)!=0
+
+	fn available() -> u32:
+		if commands.len==0: return 0
+		let queue=commands.at(0)
+		let flight=queue.flight
+		return queue.resolved-flight.count
+
+	fn take(session: u64, generation: u32, revision: u64, refused: bool) -> u64:
+		if commands.len==0: return 0
+		var queue=commands.at(0)
+		let before=queue.resolved
+		let span=ce_commands_take(edit queue:,edit rows:,session:,generation:,revision:,refused:)
+		commands[0]=queue
+		if refused: return as_u64(before-queue.resolved)
+		return (as_u64(span.first)<<32)|as_u64(span.count)
+
+	fn bind_dialog(session: u64, generation: u32, revision: u64, count: u32) -> bool:
+		dialog=ce_command_freeze(session:,generation:,revision:,count:)
+		return true
+
+	fn ack_dialog(session: u64, generation: u32, revision: u64) -> u32:
+		return ce_command_ack(edit flight:dialog,session:,generation:,revision:)

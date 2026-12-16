@@ -1,0 +1,262 @@
+fn cl_warnings_idents(w:Slice[u32], t:Slice[u8], root:u32, edit d: Slice[u8], edit r: Slice[u32]) -> u32:
+  facets fuel
+  var count:u32=0
+  var i=root
+  while i<w[root+1]:
+    if w[i]==31: count=cl_wn_emit(w:, i:, id:b"", msg:t.tail(w[i+3]).take(w[i+4]), edit d:, edit r:, count:)
+    i+=12
+  return count
+
+fn cl_wn_control(w: Slice[u32], t: Slice[u8], i:u32) -> bool:
+  return cl_wn_has(w:, t:, i:i, key:b"press") or sc_word_index(list:b"button link input select textarea", s:t.tail(w[i+3]).take(w[i+4]))!=CL_NONE
+
+// Only the first heading and the distinction between zero, one and
+// several controls matter. Count controls as leaves.
+fn cl_wn_look(w: Slice[u32], t: Slice[u8], list:u32, named:bool, slot:bool) -> bool:
+  facets fuel
+  var heading=named
+  var controls:u32=0
+  var i=list+12
+  while i<w[list+1]:
+    if w[i]==1:
+      if cl_wn_eq(w:, t:, i:i, s:b"dialog") or cl_wn_has(w:, t:, i:i, key:b"popover") or cl_wn_lit(w:, t:, i:i, key:b"display", val:b"none"):
+        i=w[i+1]
+        continue
+      if cl_wn_control(w:, t:, i:):
+        controls+=1
+        i=w[i+1]
+        continue
+      if cl_wn_eq(w:, t:, i:i, s:b"text") and (cl_wn_lit(w:, t:, i:i, key:b"role", val:b"heading") or cl_wn_has(w:, t:, i:i, key:b"aria-level")): heading=true
+    i+=12
+  if slot:
+    if heading or controls>=2: return false
+    i=list+12
+    while i<w[list+1]:
+      if w[i]==6: return true
+      i+=12
+    return false
+  return heading and controls>=2
+
+// m[i] marks paired siblings, +1 selected states, +2 current swap
+// states, +3 the derive worklist, +4 a temporary read.
+fn cl_wn_reads(w: Slice[u32], t: Slice[u8], expr,router:u32, only:bool, edit m:Arena[u32]) -> u32:
+  facets fuel
+  var decl=w[13]
+  while decl<w.len:
+    m[decl+3]=0
+    m[decl+4]=0
+    decl=w[decl+1]
+  var flags:u32=0
+  var root=expr
+  while root!=0:
+    var e=root
+    while e<w[root+1]:
+      let k=w[e]
+      if only:
+        if k==35 and cl_wn_unary_call(w:, t:, i:cl_wn_first(w:, i:e), nav:router, name:b"top"):
+          if not cl_wn_eq(w:, t:, i:e, s:b"name"): return 1
+          e=w[e+1]
+          continue
+        if k!=35 and k!=36 and k!=39 and k!=40 and k!=41 and k!=31:
+          e=w[e+1]
+          continue
+      if k==31:
+        if only and cl_wn_same(w:, t:, a:e, b:router): return 1
+        let b=cl_wn_find(w:, t:, kind:51, name:e)
+        let state=cl_wn_find(w:, t:, kind:50, name:e)
+        let resource=cl_wn_find(w:, t:, kind:53, name:e)
+        if b!=0:
+          if m[b+3]==0: m[b+3]=1
+        else if not only:
+          if state!=0:
+            flags=flags|8
+            m[state+4]=1
+          else if resource!=0:
+            let source=cl_wn_first(w:, i:resource)
+            if cl_wn_eq(w:, t:, i:source, s:b"exactViewport"): flags=flags|2
+            else: flags=flags|1
+          else if cl_wn_find(w:, t:, kind:59, name:e)!=0: flags=flags|1
+          else: flags=flags|4
+      e+=12
+    root=0
+    decl=w[13]
+    while decl<w.len:
+      if m[decl+3]==1:
+        m[decl+3]=2
+        root=cl_wn_first(w:, i:decl)
+        break
+      decl=w[decl+1]
+  return flags
+
+fn cl_wn_marks(w:Slice[u32], index:u32, clear:bool, edit m:Arena[u32]) -> u32:
+  facets fuel
+  var n:u32=0
+  var a=w[13]
+  while a<w.len:
+    if w[a]==50:
+      if clear: m[a+index]=0
+      else if m[a+4]!=0:
+        m[a+index]=1
+        n+=1
+    a=w[a+1]
+  return n
+
+fn cl_wn_moves(w: Slice[u32], t: Slice[u8], list:u32, m:Arena[u32]) -> bool:
+  facets fuel
+  var i=list+12
+  while i<w[list+1]:
+    if w[i]==1:
+      if cl_wn_eq(w:, t:, i:i, s:b"dialog") or cl_wn_has(w:, t:, i:i, key:b"popover"):
+        i=w[i+1]
+        continue
+      var a=cl_wn_first(w:, i:i)
+      while w[a]==20:
+        let x=cl_wn_first(w:, i:a)
+        if (cl_wn_eq(w:, t:, i:a, s:b"press") or cl_wn_eq(w:, t:, i:a, s:b"submit")) and (w[x]==31 or w[x]==36):
+          let action=cl_wn_find(w:, t:, kind:57, name:x)
+          var s=action+12
+          while s<w[action+1]:
+            if w[s]==63:
+              let state=cl_wn_find(w:, t:, kind:50, name:s)
+              if state!=0 and m[state+2]!=0: return true
+            s+=12
+        a=cl_wn_next(w:, i:a)
+    i+=12
+  return false
+
+fn cl_wn_test(w: Slice[u32], t: Slice[u8], expr:u32) -> u32:
+  facets fuel
+  var i=expr
+  while i<w[expr+1]:
+    if w[i]==40 and cl_wn_eq(w:, t:, i:i, s:b"Eq"):
+      let x=cl_wn_first(w:, i:i)
+      let y=cl_wn_next(w:, i:x)
+      if w[x]==31 and w[y]==30 and cl_wn_find(w:, t:, kind:50, name:x)!=0: return i
+      if w[y]==31 and w[x]==30 and cl_wn_find(w:, t:, kind:50, name:y)!=0: return i
+    if w[i]==40 and (cl_wn_eq(w:, t:, i:i, s:b"And") or cl_wn_eq(w:, t:, i:i, s:b"Or")): i+=12
+    else: i=w[i+1]
+  return 0
+
+fn cl_wn_operand(w:Slice[u32], i,kind:u32) -> u32:
+  let x=cl_wn_first(w:, i:i)
+  if w[x]==kind: return x
+  return cl_wn_next(w:, i:x)
+
+fn cl_wn_opposed(w: Slice[u32], t: Slice[u8], a,b:u32) -> bool:
+  let x=cl_wn_first(w:, i:a)
+  let y=cl_wn_first(w:, i:b)
+  if w[a]==39 and cl_wn_eq(w:, t:, i:a, s:b"Not") and cl_wn_equal_expr(w:, t:, a:x, b:, simple:true): return true
+  if w[b]==39 and cl_wn_eq(w:, t:, i:b, s:b"Not") and cl_wn_equal_expr(w:, t:, a:, b:y, simple:true): return true
+  if w[a]!=40 or w[b]!=40: return false
+  if not ((cl_wn_eq(w:, t:, i:a, s:b"Eq") and cl_wn_eq(w:, t:, i:b, s:b"Ne")) or (cl_wn_eq(w:, t:, i:a, s:b"Ne") and cl_wn_eq(w:, t:, i:b, s:b"Eq"))): return false
+  return cl_wn_equal_expr(w:, t:, a:x, b:y, simple:true) and cl_wn_equal_expr(w:, t:, a:cl_wn_next(w:, i:x), b:cl_wn_next(w:, i:y), simple:true)
+
+fn cl_wn_pair(w: Slice[u32], t: Slice[u8], a,b:u32, edit m:Arena[u32]) -> u64:
+  facets fuel
+  if cl_wn_opposed(w:, t:, a:, b:): return (as_u64(a)<<32)|as_u64(b)
+  if w[a]!=40 or w[b]!=40 or not cl_wn_eq(w:, t:, i:a, s:b"Or") or not cl_wn_eq(w:, t:, i:b, s:b"Or"): return 0
+  var av=cl_wn_first(w:, i:a)
+  var ap=cl_wn_next(w:, i:av)
+  for left in 0..<2:
+    var bv=cl_wn_first(w:, i:b)
+    var bp=cl_wn_next(w:, i:bv)
+    for right in 0..<2:
+      if cl_wn_equal_expr(w:, t:, a:av, b:bv, simple:true) and cl_wn_reads(w:, t:, expr:av, router:0, only:false, edit m:)==2 and cl_wn_opposed(w:, t:, a:ap, b:bp):
+        return (as_u64(ap)<<32)|as_u64(bp)
+      let tmp=bv
+      bv=bp
+      bp=tmp
+    let tmp=av
+    av=ap
+    ap=tmp
+  return 0
+
+// Each arm keeps the selected predicate, list, sibling and first page test.
+fn cl_wn_arm(w: Slice[u32], t: Slice[u8], edit arms:Arena[u32], n,cond,list,sibling:u32) -> u32:
+  arms[n]=cond
+  arms[n+1]=list
+  arms[n+2]=sibling
+  arms[n+3]=cl_wn_test(w:, t:, expr:cond)
+  return n+4
+
+fn cl_wn_choice(w: Slice[u32], t: Slice[u8], node:u32, edit arms:Arena[u32]) -> u32:
+  facets fuel
+  var n:u32=0
+  var i=node
+  while i!=0:
+    let yes=cl_wn_list(w:, i:)
+    let no=cl_wn_next(w:, i:yes)
+    n=cl_wn_arm(w:, t:, edit arms:, n:, cond:cl_wn_first(w:, i:i), list:yes, sibling:i)
+    if w[i]==3: return cl_wn_arm(w:, t:, edit arms:, n:, cond:cl_wn_first(w:, i:i), list:no, sibling:i)
+    let other=cl_wn_first(w:, i:no)
+    if other==0: break
+    if w[other]!=2 or cl_wn_next(w:, i:other)!=0: return cl_wn_arm(w:, t:, edit arms:, n:, cond:0, list:no, sibling:i)
+    i=other
+  return n
+
+fn cl_wn_named(w: Slice[u32], t: Slice[u8], arms:Arena[u32], n:u32) -> bool:
+  facets fuel
+  var i:u32=3
+  while i<n:
+    let state=cl_wn_operand(w:, i:arms[i], kind:31)
+    let page=cl_wn_operand(w:, i:arms[i], kind:30)
+    var second:u32=0
+    var j=i+4
+    while j<n:
+      let s=cl_wn_operand(w:, i:arms[j], kind:31)
+      let p=cl_wn_operand(w:, i:arms[j], kind:30)
+      if state!=0 and cl_wn_same(w:, t:, a:state, b:s) and not cl_wn_same(w:, t:, a:page, b:p):
+        if second==0: second=p
+        else if not cl_wn_same(w:, t:, a:second, b:p): return true
+      j+=4
+    i+=4
+  return false
+
+fn cl_wn_swaps(w: Slice[u32], t: Slice[u8], arms:Arena[u32], n:u32, edit m:Arena[u32]) -> bool:
+  facets fuel
+  if n<8: return false
+  let named=cl_wn_named(w:, t:, arms:, n:)
+  let _=cl_wn_marks(w:, index:2, clear:true, edit m:)
+  var data=false
+  var screens:u32=0
+  var i:u32=0
+  while i<n:
+    let cond=arms[i]
+    var keyed=data
+    if cond!=0:
+      let flags=cl_wn_reads(w:, t:, expr:cond, router:0, only:false, edit m:)
+      keyed=(flags&3)!=0
+      if keyed: data=true
+      else:
+        let _=cl_wn_marks(w:, index:2, clear:false, edit m:)
+    let list=arms[i+1]
+    m[list+5]=0
+    if not keyed and cl_wn_look(w:, t:, list:, named:, slot:false):
+      screens+=1
+      m[list+5]=1
+    i+=4
+  if screens<2: return false
+  var state=w[13]
+  var states:u32=0
+  var last:u32=0
+  while state<w.len:
+    if w[state]==50 and m[state+2]!=0:
+      if m[state+1]!=0 or (not named and cl_wn_find(w:, t:, kind:58, name:state)!=0): return false
+      last=state
+      states+=1
+    state=w[state+1]
+  if states==0: return false
+  let router=cl_wn_top(w:, kind:74)
+  if router!=0 and states==1 and cl_wn_same(w:, t:, a:router, b:last):
+    var only=true
+    i=0
+    while i<n:
+      if arms[i]!=0 and cl_wn_reads(w:, t:, expr:arms[i], router:, only:true, edit m:)!=0: only=false
+      i+=4
+    if only: return false
+  i=0
+  while i<n:
+    let list=arms[i+1]
+    if m[list+5]!=0 and cl_wn_moves(w:, t:, list:, m:): return true
+    i+=4
+  return false

@@ -10,24 +10,54 @@ impl StyledPlatform for Fixed {
 }
 
 fn fixture() -> Plan {
-    let source = include_str!(concat!(env!("RUST_TREE"), "/engine/core-engine/src/drawing.rs"));
-    let chart = source.split_once("let source = \"\\\n").unwrap().1.split_once("\";").unwrap().0;
-    contract::compile(&chart.replace("\\\"", "\"")).unwrap().into()
+    let source = include_str!(concat!(
+        env!("RUST_TREE"),
+        "/engine/core-engine/src/drawing.rs"
+    ));
+    let chart = source
+        .split_once("let source = \"\\\n")
+        .unwrap()
+        .1
+        .split_once("\";")
+        .unwrap()
+        .0;
+    contract::compile(&chart.replace("\\\"", "\""))
+        .unwrap()
+        .into()
 }
 
 fn constructors(plan: &Plan) {
     for (id, open, selected, scale) in [
-        (2, true, false, 0.), (2, false, true, 1.), (1, true, true, 1.),
-        (1, false, false, -1.), (1, false, true, 0.), (1, false, true, -0.),
-        (1, false, true, -1.), (1, false, true, f64::INFINITY),
-        (1, false, true, f64::NAN), (1, false, true, f64::MAX),
-        (1, false, true, f64::from_bits(1)), (1, false, true, 1.),
+        (2, true, false, 0.),
+        (2, false, true, 1.),
+        (1, true, true, 1.),
+        (1, false, false, -1.),
+        (1, false, true, 0.),
+        (1, false, true, -0.),
+        (1, false, true, -1.),
+        (1, false, true, f64::INFINITY),
+        (1, false, true, f64::NAN),
+        (1, false, true, f64::MAX),
+        (1, false, true, f64::from_bits(1)),
+        (1, false, true, 1.),
     ] {
-        let mut core = CoreEngine::new(plan.clone(), 1, HostInputs {
-            viewport: Viewport {width: 200.,height: 200.,font: 16.},
-            platform: Box::new(Fixed), column: exact_core_plan::StyleColumn::Web,
-        }).unwrap();
-        if open { core.open("/").unwrap(); }
+        let mut core = CoreEngine::new(
+            plan.clone(),
+            1,
+            HostInputs {
+                viewport: Viewport {
+                    width: 200.,
+                    height: 200.,
+                    font: 16.,
+                },
+                platform: Box::new(Fixed),
+                column: exact_core_plan::StyleColumn::Web,
+            },
+        )
+        .unwrap();
+        if open {
+            core.open("/").unwrap();
+        }
         let names = if selected { &["chart"][..] } else { &[] };
         let res = CoreDrawing::new(core, DrawSession::new(id).advance(), names, scale);
         let code = match res.err().as_deref() {
@@ -48,19 +78,32 @@ fn main() {
     let names = ["chart", "Chart", "", "charts", "🌿"];
     let mut seed = 193u32;
     for i in 0..40 {
-        let p = if i%7==0 { &blank } else { &plan };
+        let p = if i % 7 == 0 { &blank } else { &plan };
         let mut ids = Vec::new();
-        for _ in 0..i%9 {
+        for _ in 0..i % 9 {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
             ids.push((seed % 5) as usize);
         }
         let drawers: Vec<_> = ids.iter().map(|&j| names[j]).collect();
         assert!(p.surfaces.iter().all(|s| p.str(s.name) == names[0]));
-        println!("{}", format!("select {} {} {}",p.surfaces.len(),requires_draws(p,&drawers),
-            ids.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(" ")).trim_end());
+        println!(
+            "{}",
+            format!(
+                "select {} {} {}",
+                p.surfaces.len(),
+                requires_draws(p, &drawers),
+                ids.iter()
+                    .map(|n| n.to_string())
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            )
+            .trim_end()
+        );
     }
     constructors(&plan);
     resource_cases();
+    probes();
     record_cases();
     publications(&plan);
+    motions();
 }

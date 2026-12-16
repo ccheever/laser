@@ -4,21 +4,29 @@ K owns the 14-word hitstop tracker, moment framing, PNG byte operations, schema 
 
 Rust owns generic Data, typed message input, Sim, open checkpoints, worker threads, sampling and tuning closures, result allocation and output ribbons. The original game tests run end to end across that boundary. No simulation is approximated by the standalone vector suite.
 
+## Shared records and host boundaries
+
+K checks the dense indices of FsBranch rows, orders the worker returns and computes sample totals, saturating page counts and truncation in one pass. The K ring replaces two shifting histories with one tick array, a head and a count. Overwriting the oldest handle is constant time. Reverse lookup respects duplicate and backward ticks.
+
+Rust retains generic Data codecs, checkpoint leases and live Sim, Game and observation handles. Both affected files remain partial. Negative Wasm calls exercise zero capacity, invalid heads and excessive counts and check that both the loan and the output stay unchanged.
+
 ## Reproduction
 
 Use the pinned Laser and Lean tools in `LASER` and `LASER_LEAN_CHECK`. Set `K_PIN` to the compiler revision, `RUSTUP_TOOLCHAIN=1.100.1` and `RUST_TREE` to the pinned checkout. An unpacked Rust tree needs `EXACT3_PIN` or the `exact3-pin` file under `KPORT`. Use absolute scratch directories for `CARGO_TARGET_DIR`, `LASER_CACHE_DIR` and optionally `PORT_WORK`. If omitted, the check uses the environment's `EXACT3_BASE` for the reference and creates a temporary output directory when needed. Python 3, Node, Clang, llvm-ar and the locked offline Cargo dependencies must be available. Select any required SDK in the environment.
 
 Run `./check.sh` here. It verifies the base snapshot, queries Cargo for the actual reference libraries, compares regenerated vectors, verifies both targets with Lean and runs optimized native, sanitizer, Pilot and Wasm replays. Without `wasm-ld` it records the skipped Laser link and omits Wasm replay counts. It runs the fixed mutations, compares local counts with the original suite on this host and runs the dependent through the K overlay. A separate negative control bypasses an adapter entry. A compilation error cannot satisfy that control. A Rust test must fail.
 
-Node must provide `node:zlib` CRC32 for the Wasm PNG tests. The ordinary check also runs the native seeded generator in `oracle/generated.rs`. It compares one million cases each for PNG decoding, injection and encoding, including all returned refusal fields. It also forces windowed decoding and injection on the same million inputs and compares 507 larger or boundary images byte for byte. It also forces windowed decoding and injection on the same million inputs and compares 507 larger or boundary images byte for byte. A mismatch prints its seed and index and saves the input and save payload in scratch.
+Node must provide `node:zlib` CRC32 for the Wasm PNG tests. The ordinary check also runs the native seeded generator in `oracle/generated.rs`. It compares one million cases each for PNG decoding, injection and encoding, including all returned refusal fields. It also forces windowed decoding and injection on the same million inputs and compares 507 larger or boundary images byte for byte. A mismatch prints its seed and index and saves the input and save payload in scratch.
 
 NaN results compare by class. Every other floating result compares by bits, including signed zero. Packed input words, hashes and diagnostic payloads retain their exact bytes. `env -u RUST_TREE ./check.sh build` needs no Exact3 sources. `./check.sh bench` records 11 paired samples with joint peak RSS. `./check.sh harvest` writes candidate Rust vectors. The scripts print the output directory, normally `${PORT_WORK:-$CARGO_TARGET_DIR/exact3}/foresight/`. Copy reviewed evidence, vectors or timings explicitly. The scripts never refresh tracked files in place.
 
-The oracle and check driver contain 1192 physical lines and the adapter contains 510. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
+The oracle and check driver contain 1267 physical lines and the adapter contains 571. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
 
 ## Adapter verification
 
 Before compilation, `oracle/adapter/witness.py` checks the installed source hashes and ordered K call sites against [the reviewed manifest](oracle/adapter/entries.json). Any intentional change to an installed body requires review of its exact text, ordered calls and SHA-256. The check also tries restoring original files and deleting each call in memory. Only the integration library records entry flags, using atomic stores and writing a trace on process exit. Every direct K target in the manifest must run in the positive integration stage. The separate bypass test contributes no hits. Evidence lists the targets as `integration.bindings.entered`. A hit establishes entry, without proving every caller or branch executed.
+
+The [substitution check](oracle/adapter/substitutions.py) builds candidates from the stock Rust files. Each discards one generated call and retains every name in order. The source gate must refuse each candidate before compilation. The [record](oracle/substitutions.json) counts rejected source variants separately from compiled tests. The ordinary check writes substitutions.json alongside evidence.json.
 
 ## Mutation replay
 
@@ -26,22 +34,24 @@ With the tool environment exported and `TMPDIR` in scratch, run `kmutate FILE.ls
 
 The host retains typed Sim handles and callbacks as detailed below.
 
+The [per-file pins](oracle/kmutate-pins.tsv) distinguish retained samples from the new state.lsrk sweep. The public record declarations in rows.lsrk have no mutation sites. The check stages that import next to both programs and records its digest. The Laser v2 report must contain exactly the requested suite with a complete status and no entry errors.
+
 ## Interface
 
 The last column describes the owner. An entry marked host remains in the original package. Re-exports share the defining row. The planned name is retained for each missing operation. Input loans end on return. A trap discards unpublished output and leaves the charge unknown.
 
 | Rust item | K implementation or outstanding target | State and publication |
 |---|---|---|
-| carry · `CarryEnvelope` | `fs_carry_accept tag + host payload` | Window owns ordered checkpoint leases, envelope owns canonical bytes |
+| carry · `CarryEnvelope` | `fs_carry_accept tag + host payload` | K indexes checkpoint leases, envelope owns canonical bytes |
 | carry · `CarryEnvelope::pack` | `fs_carry_start + fs_carry_complete` | Host encodes the typed value |
-| carry · `CarryEnvelope::unpack` | `fs_carry_start + fs_carry_complete + fs_reason` | Window owns ordered checkpoint leases, envelope owns canonical bytes |
-| carry · `ScrubWindow` | `fs_capture tick index` | Window owns ordered checkpoint leases, envelope owns canonical bytes |
-| carry · `ScrubWindow::new` | `fs_window_capacity` | Window owns ordered checkpoint leases, envelope owns canonical bytes |
-| carry · `ScrubWindow::capture` | `fs_capture` | Window owns ordered checkpoint leases, envelope owns canonical bytes |
-| carry · `ScrubWindow::len` | `fs_window_len` | Host lends the ordered tick index |
-| carry · `ScrubWindow::is_empty` | `fs_window_empty` | Host lends the ordered tick index |
-| carry · `ScrubWindow::at_or_before` | `fs_at_or_before` | Window owns ordered checkpoint leases, envelope owns canonical bytes |
-| carry · `ScrubWindow::land_with_carry` | `fs_carry_start + fs_carry_complete + fs_reason` and host open/send | Window owns ordered checkpoint leases, envelope owns canonical bytes |
+| carry · `CarryEnvelope::unpack` | `fs_carry_start + fs_carry_complete + fs_reason` | K indexes checkpoint leases, envelope owns canonical bytes |
+| carry · `ScrubWindow` | `fs_ring_write tick index` | K indexes checkpoint leases, envelope owns canonical bytes |
+| carry · `ScrubWindow::new` | `fs_window_capacity` | K indexes checkpoint leases, envelope owns canonical bytes |
+| carry · `ScrubWindow::capture` | `fs_ring_write` | K indexes checkpoint leases, envelope owns canonical bytes |
+| carry · `ScrubWindow::len` | `fs_window_len` | Host lends the circular tick index |
+| carry · `ScrubWindow::is_empty` | `fs_window_empty` | Host lends the circular tick index |
+| carry · `ScrubWindow::at_or_before` | `fs_ring_find` | K indexes checkpoint leases, envelope owns canonical bytes |
+| carry · `ScrubWindow::land_with_carry` | `fs_ring_find + fs_carry_complete + fs_reason` and host open/send | K indexes checkpoint leases, envelope owns canonical bytes |
 | hitstop · `HitstopPoseTracker` | `fs_hitstop_new state` | Presentation tracker owns frozen pose and countdown |
 | hitstop · `HitstopPoseTracker::new` | `fs_hitstop_new` | Presentation tracker owns frozen pose and countdown |
 | hitstop · `HitstopPoseTracker::trigger` | `fs_trigger` | Presentation tracker owns frozen pose and countdown |
@@ -55,7 +65,7 @@ The last column describes the owner. An entry marked host remains in the origina
 | lib · `BranchTrace` | `fs_admit + host samples` | K decides limits and order. Host owns simulation and traces |
 | lib · `PrecognitionReport` | `fs_charge + host traces` | K decides limits and order. Host owns simulation and traces |
 | lib · `rollout_branches` | `fs_plan + fs_schedule + fs_resume` | K decides limits and order. Host owns simulation and traces |
-| lib · `rollout_branches_parallel` | `fs_plan + fs_quota + fs_resume + fs_schedule` | K decides limits and order. Host owns simulation and traces |
+| lib · `rollout_branches_parallel` | `fs_plan + fs_quota + fs_resume + fs_schedule + fs_collect` | K decides limits and order. Host owns simulation and traces |
 | lib · `RetroactiveDiff` | `fs_diverges + host ribbons` | K decides limits and order. Host owns simulation and traces |
 | lib · `retroactive_rerun` | `fs_schedule + fs_due + fs_diverges` | K decides limits and order. Host owns simulation and traces |
 | lib · `EntityDivergence` | `fs_remember key/tick` | K decides limits and order. Host owns simulation and traces |

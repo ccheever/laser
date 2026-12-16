@@ -44,3 +44,22 @@ pub fn test_ca_seeded_renumbered_field_changes_shape_digest() -> bool:
 	spec[4]=3
 	let b=ca_digest_fields(id: 7, spec: spec.as_slice(), edit h: h.as_mut_slice())
 	return a!=b and h[1]==0
+
+pub fn test_ca_duplicate_in_first_field_precedes_zero() -> bool:
+	var spec: FixedArray[u32, 12]=fixed_new()
+	spec[0]=42
+	spec[1]=5
+	spec[4]=41
+	spec[5]=5
+	spec[8]=43
+	spec[9]=5
+	var words: FixedArray[u64, 32]=fixed_new()
+	let h=words.as_mut_slice()
+	let ok=ca_digest_fields(id: 7, spec: spec.as_slice(), edit h:)
+	if ok==0 or h[1]!=0: return false
+	spec[4]=42
+	let duplicate=ca_digest_fields(id: 7, spec: spec.as_slice(), edit h:)
+	if duplicate!=0 or h[1]!=103 or h[2]!=7 or h[3]!=42: return false
+	spec[8]=0
+	let first=ca_digest_fields(id: 7, spec: spec.as_slice(), edit h:)
+	return first==0 and h[1]==103 and h[2]==7 and h[3]==42

@@ -1,32 +1,6 @@
 file	line	class	was	became	result	seconds	source
+views.lsrk	2	1	or	and	refused	2	return v==0.0 or gs_positive(v)
 views.lsrk	2	1	==	!=	refused	2	return v==0.0 or gs_positive(v)
-views.lsrk	2	1	or	and	refused	3	return v==0.0 or gs_positive(v)
-views.lsrk	6	1	and	or	refused	3	return gs_inset(top) and gs_inset(right) and gs_inset(bottom) and gs_inset(left)
-views.lsrk	6	1	and	or	refused	1	return gs_inset(top) and gs_inset(right) and gs_inset(bottom) and gs_inset(left)
-views.lsrk	6	1	and	or	refused	1	return gs_inset(top) and gs_inset(right) and gs_inset(bottom) and gs_inset(left)
-views.lsrk	13	3	0	1	refused	1	var plan=GsRemoval(drop_at: pos, fill: 0, moved: 0, visits: 0)
-views.lsrk	13	3	0	1	refused	1	var plan=GsRemoval(drop_at: pos, fill: 0, moved: 0, visits: 0)
-views.lsrk	13	3	0	1	refused	1	var plan=GsRemoval(drop_at: pos, fill: 0, moved: 0, visits: 0)
-views.lsrk	15	1	pos!=0	true	refused	2	if pos!=0:
-views.lsrk	15	1	pos!=0	false	refused	2	if pos!=0:
-views.lsrk	15	1	!=	==	refused	1	if pos!=0:
-views.lsrk	15	3	0	1	refused	1	if pos!=0:
-views.lsrk	16	3	1	0	refused	1	plan.visits=1
-views.lsrk	16	3	1	2	refused	1	plan.visits=1
-views.lsrk	17	1	<	<=	refused	2	if pos<n:
-views.lsrk	17	1	pos<n	true	refused	3	if pos<n:
-views.lsrk	17	1	pos<n	false	refused	2	if pos<n:
-views.lsrk	19	3	2	3	refused	1	plan.visits=2
-views.lsrk	19	3	2	1	refused	1	plan.visits=2
-views.lsrk	20	1	tail==last	false	refused	2	if tail==last: moved=pos
-views.lsrk	20	1	==	!=	refused	2	if tail==last: moved=pos
-views.lsrk	20	1	tail==last	true	refused	3	if tail==last: moved=pos
-views.lsrk	21	1	at!=last and moved!=0	true	refused	2	if at!=last and moved!=0:
-views.lsrk	21	1	at!=last and moved!=0	false	refused	2	if at!=last and moved!=0:
-views.lsrk	21	1	and	or	refused	2	if at!=last and moved!=0:
-views.lsrk	21	1	!=	==	refused	2	if at!=last and moved!=0:
-views.lsrk	21	1	!=	==	refused	1	if at!=last and moved!=0:
-views.lsrk	21	3	0	1	refused	1	if at!=last and moved!=0:
-views.lsrk	23	2	+	-	refused	1	plan.visits=plan.visits+1
-views.lsrk	23	3	1	0	refused	1	plan.visits=plan.visits+1
-views.lsrk	23	3	1	2	refused	1	plan.visits=plan.visits+1
+views.lsrk	6	1	and	or	refused	2	return gs_inset(top) and gs_inset(right) and gs_inset(bottom) and gs_inset(left)
+views.lsrk	6	1	and	or	refused	2	return gs_inset(top) and gs_inset(right) and gs_inset(bottom) and gs_inset(left)
+views.lsrk	6	1	and	or	refused	2	return gs_inset(top) and gs_inset(right) and gs_inset(bottom) and gs_inset(left)

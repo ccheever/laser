@@ -19,17 +19,27 @@ pub fn cl_assets_manifest(attempt: u32, admitted,root: bool, edit path: Slice[u8
 // declarations append to the existing refusals. The kept list replaces
 // the previous one. Both outputs are ordinals into the borrowed lists.
 @export_abi
-pub fn cl_assets_icon_commit(names: Slice[u8], ends: Slice[u32], resolved: Slice[u8], labels: Slice[u32], exported: Slice[u8], edit refused: Slice[u32], edit kept: Slice[u32], edit header: Slice[u32]) -> bool:
+pub fn cl_assets_icon_commit(names: Slice[u8], ends: Slice[u32], resolved: Slice[u8], labels: Slice[u32], exported: Slice[u8], edit refused: Slice[u32], edit kept: Slice[u32], edit header: Slice[u32], edit slots: Slice[u32]) -> bool:
   facets no_gc, fuel
   if header.len<4 or refused.len<ends.len or kept.len<labels.len or exported.len!=labels.len: return false
   var n: u32=0
   var at: u32=0
+  for i in 0..<slots.len: slots[i]=0
+  for i in 0..<labels.len:
+    let end=labels[i]
+    if end<at or end>resolved.len: return false
+    let found=cl_assets_probe(text: resolved,ends: labels,key: resolved.take(end).tail(at),insert: i,edit slots:)
+    if found==CL_NONE-1: return false
+    at=end
+  at=0
   for i in 0..<ends.len:
     let end=ends[i]
     if end<at or end>names.len: return false
     let name=names.take(end).tail(at)
     if not cl_text(name): return false
-    if cl_icons_mark_refused(resolved:,ends: labels,name:):
+    let hit=cl_assets_probe(text: resolved,ends: labels,key: name,insert: CL_NONE,edit slots:)
+    if hit==CL_NONE-1: return false
+    if hit==CL_NONE:
       refused[n]=i
       n+=1
     at=end
@@ -85,3 +95,25 @@ pub fn cl_assets_home_action(root,package: bool) -> u32:
   if not root: return 0
   if package: return 2
   return 1
+
+// One table per traversal. Zero is empty, other slots hold the first
+// ordinal plus one. The caller retains both slots and packed bytes.
+// CL_NONE inserts (or reports absence for a read), CL_NONE-1 refuses.
+fn cl_assets_probe(text: Slice[u8], ends: Slice[u32], key: Slice[u8], insert: u32, edit slots: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if slots.len==0: return CL_NONE-1
+  var pos=as_u32(base_fnv64(prior: 0xcbf29ce484222325,s: key)%as_u64(slots.len))
+  for step in 0..<slots.len:
+    let slot=slots[pos]
+    if slot==0:
+      if insert!=CL_NONE: slots[pos]=insert+1
+      return CL_NONE
+    if slot>ends.len: return CL_NONE-1
+    var start: u32=0
+    if slot>1: start=ends[slot-2]
+    let end=ends[slot-1]
+    if end>text.len or start>end: return CL_NONE-1
+    if end-start==key.len and text.eq_at(start,key): return slot-1
+    pos+=1
+    if pos==slots.len: pos=0
+  return CL_NONE-1

@@ -1,110 +1,126 @@
-# Web design lane
+# Web design group
 
-The final run used compiler 335a4d45 and Exact3 fa6a2bcc.
-The native link now retains imported-path rows and shape data in K
-in addition to the script and verdict stores. No row changed rung.
-Keep shipping Rust. All three assigned files have evidence. The port is
-partial and cannot advance to rung 3.
+**No row advanced.** The shared K JSON functions now build the edit
+and timing tables in web/src/tokens.rs. The [ledger](coverage.csv)
+keeps this file partial. Keep shipping Rust. This run used compiler
+3214567e and Exact3 fa6a2bcc.
 
-| Rung | Files | Rust lines | Outcome |
+| Rung | Files | Rust lines | Status |
 |---|---:|---:|---|
-| 0 | 2 | 581 | Both test files replayed on native code |
-| 1 | 1 | 1,110 | Partial tokens.rs implementation |
-| 2, 3 and 4 | 0 | 0 | Unclaimed |
-| Total | 3 | 1,691 | No complete source file |
+| 0 | 2 | 581 | token_edits.rs and token_shape.rs replayed |
+| 1 | 1 | 1,110 | tokens.rs partial |
+| 2 and above | 0 | 0 | No complete source row |
 
-## What moved in web/src/tokens.rs
+## What moved
 
-* WebDesignImports replaces the retained import BTreeMap and host search
-  in the native link. K orders Unix paths, selects checked edits, moves
-  bytes and updates spans. The host retains one allocation for borrowed
-  strings. Bulk collection and checked edits preserve different spellings
-  on equivalent paths.
-* WebDesignStyles owns mode CSS, document sheets, paired names,
-  environment bytes and shadow alternatives in K arenas. It compares
-  snapshots, forks paired schemes and emits document CSS. The two
-  native owners import one shared numeric row from design_rows.lsrk.
-* web_design_error renders 31 reference message forms. Host formatting
-  remains for dependency diagnostics and file errors.
+[payload.lsrk](payload.lsrk) imports the published BaseJsonStep and
+the base writers, number formatters and reader. No shared type was
+copied or redeclared. K orders style keys, builds dial tuples, quotes
+the digest and CSS, emits the two timing records, and reads the final
+events. The edits group supplies the K fields of Shift. The Rust bridge
+packs typed inputs and reconstructs the public serde_json::Value.
+All six base files matched snapshot 007 by content.
 
-## Checks
+The [audit response](AUDIT-RESPONSE.md) covers the earlier fixes for
+byte positions, bounded route lookup, compacting script storage,
+independent controls and evidence from the lead's assembler.
 
-* The pre-change rerun is committed as 298e89b47. The broad K input and
-  adapter were unchanged. The local and supplemental links were rerun.
-  The latest joined build passed on native64 and wasm32 with 6,579 approved
-  and 3,804 residual sites on each. It includes 26 design exports,
-  39 publication exports and 189 passing embed calls.
-* One million checked updates and two million import reads matched Rust.
-  One million generated shape comparisons and one million paired edits
-  matched, as did 155 error strings. The import and style probes reject
-  ten skipped calls even with the right Rust answers. The error probe
-  rejects one more. The source decision bypass still fails token_shape.
-* The extended paint and Forma link and the native owner variant each
-  passed 11 enabled token unit tests with one ignored. All 169 public
-  observations matched stock Rust exactly.
-* Each of native O3, ASan/UBSan, Pilot and wasm32 passed 252 cases.
-  Lean approved 414 sites and kept 306 runtime checks. The 290 original
-  private vectors, one million dial cases and one million script sequences
-  still match. Replay rejected all 120 sampled mutations, including
-  30 new samples and 90 retained results with their original pin.
+## Verification
 
-## What failed
+- A sparse checkout built without the Rust tree. The standalone
+  verification approved 504 sites and retained 366 runtime checks.
+  Each of native O3, native ASan/UBSan, Pilot and Wasm passed 278 cases.
+  Two additional scalar probes checked the live-size guards on all
+  three native test arms.
+- The four-group join resolved 29 design exports. Both native64 and
+  wasm32 recorded 7,975 approvals and 4,481 runtime checks. All 189
+  embed calls passed.
+- The JSON oracle compared 1,000,000 generated tables and 1,000,519
+  documents with serde_json 1.0.157. It also checked finite float bit
+  patterns and a typed array nested 150 levels deep.
+- All 290 private vectors matched. Dial and script checks covered
+  one million cases each. Each of four Rust builds agreed on 1,000,072
+  positions, including 9,865 panics in each overflow-checked build.
+  Import tests compared one million edits and two million lookups.
+  Style tests compared one million snapshots and one million paired
+  edits. The error probe matched 155 messages from 31 forms.
+- The three links observed 14 of 14, 24 of 24 and 38 of 38 adapter
+  sites including supplemental probes. All 38 distinct entry controls
+  rejected a substituted result. Removing the source decision failed
+  the expected token_shape test. All four independent audit faults
+  failed their named cases.
+- Of 200 seeded faults across the five edited implementations, 199
+  were refused and [one was equivalent](mutation-survivors.tsv).
+  All 40 in each of range, scripts, lookup and storage were refused.
+  The eight unchanged files retain 80 historical refusals on 335a4d45.
+- The scoped and native owner runs each passed 11 token unit tests
+  with one ignored. The extra captures passed five tests per run.
+  All 169 public observations matched stock byte for byte. The separate
+  stock, broad, scoped and owner probes passed 3, 3, 3 and 4 cases.
 
-* Both original assigned suites together passed four tests and failed
-  one in stock Rust and in each link. At token_edits.rs line 463 the
-  resident text case expects one copy of host-edit-ranges.js and finds
-  zero. A separate capture exercised the button and shadow inputs after
-  the failing case. Each also emitted zero copies.
-* The routes dependent passed 85 tests, failed the same six and ignored
-  21 in both configurations. Failure output matched after normalization.
-* The broad linked web run passed 1,038, failed 46 and ignored 250 across
-  88 test targets including documentation. Stock Rust reproduced
-  all 46 failures in the 24 affected targets. Normalized diagnostics
-  matched for 45. Both seeded_text_geometry runs timed out in the same
-  browser hook, with different Cargo progress and elapsed times.
-  Only the failed cases were rerun as stock controls.
-  Some fixtures require network listeners or a Git index. Other failures
-  include byte records, publication behavior and diagnostics.
-* The combined gate exits 1 with “Integrated Rust suites failed. See
-  evidence.json and oracle/failures.” The underlying stages were run
-  separately and assembled using ./check.sh report.
+## Unmodified Rust tests
 
-## Repository checks
+| Suite | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| Assigned tests, stock and each of three links | 4 | 1 | 0 |
+| exact-web-routes-check, stock and linked | 85 | 6 | 21 |
+| Full web, linked | 1,038 | 46 | 250 |
+| Full web, each of two stock runs | 1,037 | 47 | 250 |
 
-All four constituent checks passed separately. Seven budget categories
-were within their caps, 22 budget tests passed, issue format passed and
-ref-check validated 2,233 references in 54,196 files and 328 LLP
-documents with zero errors and zero unchecked. The combined npm run
-check exceeded its 60-second limit before and after the merge. The latest
-combined run timed out in ref-check. The output is in oracle/failures/repository.txt.
+All red suites returned Cargo exit 101. The resident helper assertion
+at token_edits.rs:463 saw zero copies of host-edit-ranges.js instead of
+one in both stock and linked builds. All six dependent diagnostics
+matched. Across 88 web targets, the first stock run reproduced every
+linked failure. Of 46 common failures, 45 normalized diagnostics matched.
+The seeded_text_geometry timeout included different build progress.
 
-## Remaining ownership
+The [first stock run](oracle/failures/stock-web-first.txt) also failed
+every_mechanism_and_pair_publishes at mechanism_matrix.rs:208. It
+reported BadColor for conditional-region+design-mode and counted 2,700
+of 2,701. The linked build passed this case. The strict count comparison
+failed. The [second full stock run](oracle/failures/stock-web.txt)
+reported the same totals and failure names. The pair in its BadColor
+diagnostic changed to event-multiple+design-mode. The full linked
+failure set is a proper subset of stock. The [comparison](oracle/failures/comparison.txt)
+exits 1 and the recorded evidence retains the mismatched fields.
 
-A native K owner cannot return a borrowed slice. The direct Rust
-surface is 18 lines across five accessors in the 1,110-line source file.
-See repro/source_borrow.lsrk and the lane BLOCKERS.md. The adapter pins
-path and text bytes. The generated owner binding limits individual byte
-loans to i32::MAX. The path comparator targets Unix.
+The [isolated rerun](oracle/matrix.json) passed on stock and linked
+builds. It recorded no design adapter calls. The positive control on
+the same link passed all three token_shape tests and reached ten
+design sites including the JSON writer and reader. This establishes
+variation in the stock test. It does not identify a cause or clear
+the full-suite difference.
 
-Publication now exports web_build_for to initialize an attempt. Contract
-compilation and rendering, complete prepare_checked outputs, census and
-paint ownership are still missing. Rust retains Arc revisions, file and
-timing calls, asset and paint handles, sibling serialization and the
-serde_json::Value result. The broad suites use a smaller bridge. Full
-three-arm public equivalence and whole-page timing remain open.
+## Repository check
 
-The 32-path import workload took 5.27 times Rust at the paired median.
-K took 18.35% less time in the final installed-style sample, but the
-earlier comparison was inconclusive. That workload excludes census
-conversion. See research.md for paired intervals and peak resident memory.
+The combined npm run check exhausted its 60-second budget in the LLP
+reference step. All four components passed individually. The cap tests
+passed 22 of 22. The standalone metadata check found no errors or
+unchecked references across 337 documents, 2,371 references and
+66,370 files. [Gate output](oracle/failures/repository.txt) retains
+the timeout and all four separate runs.
 
-The paired median for the allocating retained adapter was 51.66% lower
-than the shipping formatter. K took 77.51% longer in the borrowed
-comparison. The optimized streaming adapter took 28.85 times the Rust
-time in the route workload. The K owner took 18.69 times the Rust time.
-There is no whole-page timing or evidence of parity. The lane fence
-excluded outside reviews. The Astra 6.3, Fable and Neon seats stayed open.
+## What still blocks this row
 
-See examples/exact3/web/design for coverage.csv, evidence.json, README.md,
-NOTES.md, research.md, baseline.json, routes.json, imports.json, styles.json and oracle/failures.
-The lane root also contains BLOCKERS.md.
+- A typed Value can exceed the text reader's depth or change float
+  bits through decimal conversion. Rust retains nulls, floats and
+  subtrees from depth 120 until return. [Notes for the lead](NOTES.md)
+  request a growable typed event stack and exact f64 transport.
+- Contract sessions and host I/O still supply compilation, file reads,
+  clocks, path and source backing. Rust owns Arc identities, assets,
+  census and publication data, paint and dependency diagnostics.
+  Design still needs the full prepare_checked and build_for results.
+- The native owner ABI rejects [borrowed slice returns](repro/source_borrow.lsrk)
+  and bounds individual loans at i32::MAX. Live table lengths use u32.
+  A separate [variable-needle probe](repro/eq_at.json) still traps on
+  Pilot for an overrun where native returns false. Design guards these
+  lengths before calling eq_at.
+- The public suite is red. The linked application runs only on native.
+  No three-arm application comparison or integrated performance parity
+  was established. The [paired measurements](research.md) show the
+  edit table adapter took 10.60 times Rust, with 224 KiB extra process
+  peak RSS. The native route owner took 15.55 times shipping Rust.
+  The lane's reviewer restriction left all review seats open.
+
+See [evidence](evidence.json), [failure outputs](oracle/failures/) and
+[reproduction instructions](README.md).

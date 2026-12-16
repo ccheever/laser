@@ -1,0 +1,205 @@
+from "tree.lsrk" import LaTreeSlot, la_slot_key
+from "styles.lsrk" import LaStyleHold, la_style_retire
+from "fields.lsrk" import LaFieldSave, LaRemovedSave, la_fields_blank, la_fields_capture, la_fields_restore, la_removed_blank, la_removed_bind, la_removed_child, la_removed_take
+
+pub fn test_la_field_transfer() -> bool:
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 434]=fixed_new()
+	let key=la_slot_key(identity: 9, turn: 8, index: 0, generation: 2)
+	m[0]=8
+	m[1]=1
+	m[4]=9
+	m[24]=2
+	m[25]=1
+	m[27]=7
+	m[28]=6
+	m[29]=4
+	m[35]=0xffffffff
+	m[36]=2
+	m[37]=0xffffffff
+	m[38]=1
+	m[39]=0xffffffff
+	m[40]=3
+	h[2]=213
+	h[3]=1
+	h[217]=215
+	h[218]=1
+	var saved=la_fields_blank()
+	if la_fields_restore(edit m: m.as_mut_slice(), h: h.as_slice(), edit saved:): return false
+	if not la_fields_capture(m: m.as_slice(), edit h: h.as_mut_slice(), key:, edit saved:): return false
+	if la_fields_capture(m: m.as_slice(), edit h: h.as_mut_slice(), key:, edit saved:): return false
+	if saved.live!=1 or h[3]!=2 or saved.epoch!=7 or saved.style_epoch!=6: return false
+	m[27]=8
+	m[28]=8
+	m[29]=219
+	h[3]=1
+	for i in 35..<40:
+		m[i]=0
+	m[40]=2
+	m[24]=3
+	if la_fields_restore(edit m: m.as_mut_slice(), h: h.as_slice(), edit saved:): return false
+	m[24]=2
+	m[40]=0xffffffff
+	if la_fields_restore(edit m: m.as_mut_slice(), h: h.as_slice(), edit saved:): return false
+	m[40]=2
+	h[218]=0
+	if la_fields_restore(edit m: m.as_mut_slice(), h: h.as_slice(), edit saved:): return false
+	if m[29]!=219 or m[27]!=8 or saved.live!=1: return false
+	h[218]=1
+	if not la_fields_restore(edit m: m.as_mut_slice(), h: h.as_slice(), edit saved:): return false
+	if m[27]!=7 or m[28]!=6 or m[29]!=4 or m[35]!=0xffffffff: return false
+	if m[36]!=2 or m[37]!=0xffffffff or m[38]!=1 or m[39]!=0xffffffff or m[40]!=3: return false
+	if saved.live!=0 or saved.styles.box_id!=219 or h[3]!=1: return false
+	if la_fields_restore(edit m: m.as_mut_slice(), h: h.as_slice(), edit saved:): return false
+	var old=saved.styles
+	return la_style_retire(edit saved: old, identity: 9)==219
+
+pub fn test_la_field_invalid() -> bool:
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 217]=fixed_new()
+	let key=la_slot_key(identity: 0, turn: 1, index: 0, generation: 0)
+	m[0]=1
+	m[1]=1
+	m[25]=1
+	m[29]=4
+	h[2]=213
+	h[3]=1
+	var saved=la_fields_blank()
+	for i in 35..<40:
+		m[i]=0x100000000
+		if la_fields_capture(m: m.as_slice(), edit h: h.as_mut_slice(), key:, edit saved:): return false
+		m[i]=0
+	m[36]=3
+	if la_fields_capture(m: m.as_slice(), edit h: h.as_mut_slice(), key:, edit saved:): return false
+	m[36]=2
+	m[38]=2
+	if la_fields_capture(m: m.as_slice(), edit h: h.as_mut_slice(), key:, edit saved:): return false
+	m[38]=0
+	h[3]=0
+	if la_fields_capture(m: m.as_slice(), edit h: h.as_mut_slice(), key:, edit saved:): return false
+	h[3]=1
+	if not la_fields_capture(m: m.as_slice(), edit h: h.as_mut_slice(), key:, edit saved:): return false
+	if h[3]!=2: return false
+	m[39]=1
+	if la_fields_restore(edit m: m.as_mut_slice(), h: h.as_slice(), edit saved:): return false
+	m[40]=1
+	if not la_fields_restore(edit m: m.as_mut_slice(), h: h.as_slice(), edit saved:): return false
+	return m[40]==0 and m[39]==0 and h[3]==2
+
+pub fn test_la_removed_transfer() -> bool:
+	var m: FixedArray[u64, 192]=fixed_new()
+	var h: FixedArray[u64, 72]=fixed_new()
+	let key=la_slot_key(identity: 107, turn: 78, index: 0, generation: 7)
+	m[0]=78
+	m[1]=3
+	m[2]=1
+	m[4]=107
+	m[24]=8
+	h[2]=64
+	h[3]=1
+	h[4]=7
+	h[5]=1
+	h[21]=70
+	h[22]=2
+	h[68]=2
+	h[69]=1
+	for i in 0..<2:
+		let r=80+i*56
+		h[70+i]=(as_u64(i+6)<<32)|as_u64(i+1)
+		m[r]=as_u64(i+6)
+		m[r+1]=1
+		m[r+2]=1
+		m[r+3]=as_u64(i+41)
+		for j in 0..<3:
+			m[r+22+j]=as_u64(100+i*3+j)
+	var saved=la_removed_blank()
+	if not la_removed_bind(h: h.as_slice(), key:, row: 4, ordinal: 7, parent_epoch: 34, edit saved:): return false
+	if saved.ordinal!=7 or saved.parent_epoch!=34 or saved.count!=2 or saved.row!=4: return false
+	if la_removed_bind(h: h.as_slice(), key:, row: 4, ordinal: 7, parent_epoch: 34, edit saved:): return false
+	if la_removed_take(edit saved:, identity: 107, restore: false)!=0: return false
+	if la_removed_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit saved:, restore: true): return false
+	for i in 0..<2:
+		let r=80+i*56
+		m[r+2]=2
+		if la_removed_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit saved:, restore: false): return false
+		m[r+2]=1
+		m[r]=8
+		if la_removed_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit saved:, restore: false): return false
+		m[r]=as_u64(i+6)
+		if saved.progress!=i or not la_removed_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit saved:, restore: false): return false
+		if saved.progress!=i+1 or m[r+2]!=0 or m[r+3]!=78 or h[60+i*4]!=as_u64(i+41): return false
+		if la_removed_take(edit saved:, identity: 107, restore: true)!=0: return false
+		for j in 0..<3:
+			if h[61+i*4+j]!=as_u64(100+i*3+j): return false
+			m[r+22+j]=0
+	if la_removed_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit saved:, restore: false): return false
+	var discard=saved
+	if la_removed_take(edit saved: discard, identity: 106, restore: false)!=0: return false
+	if la_removed_take(edit saved: discard, identity: 107, restore: false)!=4 or discard.row!=0: return false
+	for i in 0..<2:
+		let r=136-i*56
+		m[r+2]=3
+		if la_removed_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit saved:, restore: true): return false
+		m[r+2]=0
+		if not la_removed_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit saved:, restore: true): return false
+		if m[r+2]!=1 or m[r+3]!=as_u64(42-i) or saved.progress!=1-i: return false
+		for j in 0..<3:
+			if m[r+22+j]!=as_u64(103-i*3+j): return false
+	if la_removed_take(edit saved:, identity: 107, restore: true)!=4: return false
+	return saved.row==0 and saved.count==0
+
+pub fn la_fields_guard(edit m: Slice[u64], op: u32) -> bool:
+	var h: FixedArray[u64, 8]=fixed_new()
+	var saved=la_fields_blank()
+	let key=saved.styles.key
+	if op==0: return la_fields_capture(m:, edit h: h.as_mut_slice(), key:, edit saved:)
+	if op==1: return la_fields_restore(edit m:, h: h.as_slice(), edit saved:)
+	var removed=la_removed_blank()
+	return la_removed_child(edit m:, edit h: h.as_mut_slice(), edit saved: removed, restore: false)
+
+pub fn test_la_removed_invalid() -> bool:
+	var h: FixedArray[u64, 72]=fixed_new()
+	let key=la_slot_key(identity: 0, turn: 1, index: 0, generation: 7)
+	var saved=la_removed_blank()
+	h[2]=64
+	h[3]=1
+	h[4]=7
+	h[5]=1
+	h[21]=70
+	h[22]=2
+	h[68]=2
+	h[69]=1
+	for i in 0..<18:
+		var row: u32=4
+		if i==0: row=3
+		if i==1: row=73
+		if i==2: row=17
+		if i==3: h[2]=63
+		if i==4: h[2]=69
+		if i==5: h[3]=0
+		if i==6: h[3]=2
+		if i==7: h[4]=6
+		if i==8: h[5]=0
+		if i==9: h[21]=3
+		if i==10: h[21]=71
+		if i==11: h[21]=69
+		if i==12: h[21]=8
+		if i==13: h[22]=0xffffffffffffffff
+		if i==14: h[68]=1
+		if i==15: h[69]=0
+		if i==16: h[2]=55
+		if i==17: h[21]=0x100000046
+		if la_removed_bind(h: h.as_slice(), key:, row:, ordinal: 1, parent_epoch: 0, edit saved:): return false
+		h[2]=64
+		h[3]=1
+		h[4]=7
+		h[5]=1
+		h[21]=70
+		h[22]=2
+		h[68]=2
+		h[69]=1
+	h[2]=56
+	h[21]=0
+	h[22]=0
+	if not la_removed_bind(h: h.as_slice(), key:, row: 4, ordinal: 1, parent_epoch: 0, edit saved:): return false
+	return la_removed_take(edit saved:, identity: 0, restore: false)==4

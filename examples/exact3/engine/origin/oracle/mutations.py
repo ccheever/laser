@@ -3,13 +3,13 @@ mutations=[('place+1','place+2'),('bits&4','bits&2'),('bits|2','bits|4'),
            ('number>=limit','number>limit'),('if repeated: return 2','if repeated: return 1'),
            ('links&31','links&15'),('links=links|64','links=links|32'),
            ('b"served-v2"','b"served-v3"'),('dst[x+1]=1','dst[x+1]=2'),
-           ('owner!=1','owner==1'),('counter!=log[p+2]','counter==log[p+2]'),
-           ('if not fits:','if fits:'),('state[6]!=0: return 2','state[6]==0: return 2'),
+           ('owner!=1','owner==1'),('counter!=row.counter','counter==row.counter'),
+           ('if not fits:','if fits:'),('state.closed!=0: return 2','state.closed==0: return 2'),
            ('if value==1: return 1','if value==2: return 1'),('ids[i]==slot','ids[i]!=slot'),
-           ('keys[i-1]==key','keys[i-1]!=key'),('checked<sites','checked>sites'),
+           ('code.offset==target.offset','code.offset!=target.offset'),('checked<sites','checked>sites'),
            ('if op==1 or op==2','if op==1 and op==2'),('status<300','status<=300'),
-           ('n>9007199254740991','n>=9007199254740991'),('state[8]=state[8]+%value','state[8]=state[8]+%1'),
-           ('if paged: state[4]=0','if not paged: state[4]=0')]
+           ('n>9007199254740991','n>=9007199254740991'),('state.replaced_rows=state.replaced_rows+%value','state.replaced_rows=state.replaced_rows+%1'),
+           ('if paged: state.staged=0','if not paged: state.staged=0')]
 mutations += [('version!=1','version!=2'),('tag==2 or tag==3','tag==2 and tag==3'),
               ('code[5]=40','code[5]=41'),('if offer==2','if offer==3'),
               ('dst[at+i]=text[i]','dst[at+i]=text[0]'),('pair[0]=ticket','pair[0]=0'),
@@ -27,6 +27,6 @@ mutations += [('if tag==4: return 516','if tag==4: return 515'),('if op!=1 and q
               ('if failure==2: return 5','if failure==2: return 6'),('if body: return 0','if not body: return 0'),
               ('if field==0: return false','if field==0: return true'),('if detail and shape','if detail or shape'),
               ('if operation==1: return n|1','if operation==1: return n|2'),
-              ('if names.len-p<4','if names.len+p<4'),('if count>keys.len','if count>=keys.len')]
+              ('if names.len-p<4','if names.len+p<4'),('if count>rows.len','if count>=rows.len')]
 mutations += [('48+x%10','48+x%16'),('for j in 0..<count: p=eo_after(s:, at: p)\n\treturn p+8','\n\treturn p+8'),
               ('as_u8(n>>16)','0'),('as_u8(n>>24)','0'),('0..<4: code[i+1]','0..<3: code[i+1]')]

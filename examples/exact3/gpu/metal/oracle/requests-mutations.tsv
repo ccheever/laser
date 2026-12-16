@@ -1,0 +1,104 @@
+file	line	class	was	became	result	seconds	source
+reports/requests.lsrk	6	1	>=	>	refused	4	requires packet.len>=3
+reports/requests.lsrk	6	3	3	2	refused	2	requires packet.len>=3
+reports/requests.lsrk	6	3	3	4	refused	2	requires packet.len>=3
+reports/requests.lsrk	7	3	1	0	refused	1	packet[0]=1
+reports/requests.lsrk	7	3	0	1	refused	2	packet[0]=1
+reports/requests.lsrk	7	3	1	2	refused	2	packet[0]=1
+reports/requests.lsrk	8	3	1	2	refused	2	packet[1]=0
+reports/requests.lsrk	8	3	0	1	refused	1	packet[1]=0
+reports/requests.lsrk	8	3	1	0	refused	2	packet[1]=0
+reports/requests.lsrk	9	3	2	1	refused	2	packet[2]=0
+reports/requests.lsrk	9	3	2	3	refused	1	packet[2]=0
+reports/requests.lsrk	9	3	0	1	refused	2	packet[2]=0
+reports/requests.lsrk	10	3	3	4	refused	1	return 3
+reports/requests.lsrk	10	3	3	2	refused	1	return 3
+reports/requests.lsrk	16	1	>=	>	refused	2	requires packet.len>=10
+reports/requests.lsrk	16	3	10	9	refused	2	requires packet.len>=10
+reports/requests.lsrk	16	3	10	11	refused	1	requires packet.len>=10
+reports/requests.lsrk	17	3	2	3	refused	1	packet[0]=2
+reports/requests.lsrk	17	3	2	1	refused	2	packet[0]=2
+reports/requests.lsrk	17	3	0	1	refused	2	packet[0]=2
+reports/requests.lsrk	18	3	0	1	refused	1	packet[1]=0
+reports/requests.lsrk	18	3	1	0	refused	2	packet[1]=0
+reports/requests.lsrk	18	3	1	2	refused	2	packet[1]=0
+reports/requests.lsrk	19	3	3	4	refused	2	packet[2]=3
+reports/requests.lsrk	19	3	3	2	refused	1	packet[2]=3
+reports/requests.lsrk	19	3	2	1	refused	3	packet[2]=3
+reports/requests.lsrk	19	3	2	3	refused	1	packet[2]=3
+reports/requests.lsrk	20	3	3	4	refused	2	packet[3]=1
+reports/requests.lsrk	20	3	1	0	refused	2	packet[3]=1
+reports/requests.lsrk	20	3	1	2	refused	2	packet[3]=1
+reports/requests.lsrk	20	3	3	2	refused	2	packet[3]=1
+reports/requests.lsrk	21	3	4	3	refused	2	packet[4]=4
+reports/requests.lsrk	21	3	4	5	refused	2	packet[4]=4
+reports/requests.lsrk	21	3	4	5	refused	2	packet[4]=4
+reports/requests.lsrk	21	3	4	3	refused	2	packet[4]=4
+reports/requests.lsrk	22	3	5	6	refused	1	packet[5]=0
+reports/requests.lsrk	22	3	0	1	refused	2	packet[5]=0
+reports/requests.lsrk	22	3	5	4	refused	2	packet[5]=0
+reports/requests.lsrk	23	3	5	4	refused	2	packet[6]=5
+reports/requests.lsrk	23	3	6	7	refused	1	packet[6]=5
+reports/requests.lsrk	23	3	5	6	refused	1	packet[6]=5
+reports/requests.lsrk	23	3	6	5	refused	2	packet[6]=5
+reports/requests.lsrk	24	3	7	6	refused	3	packet[7]=samples
+reports/requests.lsrk	24	3	7	8	refused	1	packet[7]=samples
+reports/requests.lsrk	25	3	8	9	refused	2	packet[8]=6
+reports/requests.lsrk	25	3	6	5	refused	1	packet[8]=6
+reports/requests.lsrk	25	3	8	7	refused	2	packet[8]=6
+reports/requests.lsrk	25	3	6	7	refused	2	packet[8]=6
+reports/requests.lsrk	26	3	9	8	refused	1	packet[9]=0
+reports/requests.lsrk	26	3	9	10	refused	1	packet[9]=0
+reports/requests.lsrk	26	3	0	1	refused	2	packet[9]=0
+reports/requests.lsrk	27	3	10	9	refused	1	return 10
+reports/requests.lsrk	27	3	10	11	refused	2	return 10
+reports/requests.lsrk	33	1	>=	>	refused	1	requires packet.len>=14
+reports/requests.lsrk	33	3	14	13	refused	1	requires packet.len>=14
+reports/requests.lsrk	33	3	14	15	refused	1	requires packet.len>=14
+reports/requests.lsrk	34	3	0	1	refused	2	packet[0]=7
+reports/requests.lsrk	34	3	7	8	refused	1	packet[0]=7
+reports/requests.lsrk	34	3	7	6	refused	2	packet[0]=7
+reports/requests.lsrk	35	3	0	1	refused	1	packet[1]=0
+reports/requests.lsrk	35	3	1	2	refused	2	packet[1]=0
+reports/requests.lsrk	35	3	1	0	refused	2	packet[1]=0
+reports/requests.lsrk	36	3	8	9	refused	1	packet[2]=8
+reports/requests.lsrk	36	3	2	3	refused	1	packet[2]=8
+reports/requests.lsrk	36	3	8	7	refused	2	packet[2]=8
+reports/requests.lsrk	36	3	2	1	refused	2	packet[2]=8
+reports/requests.lsrk	37	3	3	2	refused	1	packet[3]=0
+reports/requests.lsrk	37	3	0	1	refused	2	packet[3]=0
+reports/requests.lsrk	37	3	3	4	refused	2	packet[3]=0
+reports/requests.lsrk	38	3	9	10	refused	1	packet[4]=9
+reports/requests.lsrk	38	3	4	5	refused	2	packet[4]=9
+reports/requests.lsrk	38	3	4	3	refused	2	packet[4]=9
+reports/requests.lsrk	38	3	9	8	refused	2	packet[4]=9
+reports/requests.lsrk	39	3	5	6	refused	1	packet[5]=1
+reports/requests.lsrk	39	3	5	4	refused	2	packet[5]=1
+reports/requests.lsrk	39	3	1	2	refused	2	packet[5]=1
+reports/requests.lsrk	39	3	1	0	refused	2	packet[5]=1
+reports/requests.lsrk	40	3	6	7	refused	2	packet[6]=10
+reports/requests.lsrk	40	3	10	11	refused	1	packet[6]=10
+reports/requests.lsrk	40	3	6	5	refused	2	packet[6]=10
+reports/requests.lsrk	40	3	10	9	refused	2	packet[6]=10
+reports/requests.lsrk	41	3	7	6	refused	1	packet[7]=start
+reports/requests.lsrk	41	3	7	8	refused	2	packet[7]=start
+reports/requests.lsrk	42	3	8	7	refused	1	packet[8]=11
+reports/requests.lsrk	42	3	8	9	refused	2	packet[8]=11
+reports/requests.lsrk	42	3	11	12	refused	2	packet[8]=11
+reports/requests.lsrk	42	3	11	10	refused	2	packet[8]=11
+reports/requests.lsrk	43	3	9	10	refused	2	packet[9]=disabled
+reports/requests.lsrk	43	3	9	8	refused	1	packet[9]=disabled
+reports/requests.lsrk	44	3	10	9	refused	1	packet[10]=12
+reports/requests.lsrk	44	3	12	13	refused	2	packet[10]=12
+reports/requests.lsrk	44	3	10	11	refused	2	packet[10]=12
+reports/requests.lsrk	44	3	12	11	refused	2	packet[10]=12
+reports/requests.lsrk	45	3	11	12	refused	1	packet[11]=disabled
+reports/requests.lsrk	45	3	11	10	refused	1	packet[11]=disabled
+reports/requests.lsrk	46	3	13	14	refused	2	packet[12]=13
+reports/requests.lsrk	46	3	13	12	refused	3	packet[12]=13
+reports/requests.lsrk	46	3	12	13	refused	2	packet[12]=13
+reports/requests.lsrk	46	3	12	11	refused	2	packet[12]=13
+reports/requests.lsrk	47	3	13	12	refused	2	packet[13]=end
+reports/requests.lsrk	47	3	13	14	refused	2	packet[13]=end
+reports/requests.lsrk	48	3	14	15	refused	2	return 14
+reports/requests.lsrk	48	3	14	13	refused	1	return 14

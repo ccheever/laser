@@ -1,16 +1,15 @@
-// The three vectors supply backing storage. K owns all offsets, counts,
-// payload slots and publication. Reply and Scroll retain foreign types.
+// K assigns all byte spans and slots, including the typed reply pool.
 struct Journal {
     rows: Vec<u64>,
     data: Vec<u8>,
-    objects: Vec<Record>,
+    replies: Replies,
 }
 impl Default for Journal {
     fn default() -> Self {
         Self {
             rows: vec![0; 3],
             data: vec![],
-            objects: vec![],
+            replies: Replies::default(),
         }
     }
 }
@@ -24,11 +23,17 @@ impl Journal {
     }
     fn try_push(&mut self, entry: Entry) -> Done<()> {
         use Record::*;
-        use exact_session_host::StyleChange;
+        use exact_session_host::{ScrollMotion, StyleChange};
         let (r, v) = entry;
         let (x, a, b, c): (u64, &str, &str, &str) = match &r {
             Open(s) | Press(s) => (0, s, "", ""),
             Type { test_id, text } => (0, test_id, text, ""),
+            Scroll { test_id, motion } => match motion {
+                ScrollMotion::Start => (0, test_id, "S", ""),
+                ScrollMotion::End => (0, test_id, "E", ""),
+                ScrollMotion::By(v) => (v.to_bits(), test_id, "B", ""),
+                ScrollMotion::Offset(v) => (v.to_bits(), test_id, "O", ""),
+            },
             Clock { by_ms } => (
                 by_ms.map_or(0, f64::to_bits),
                 if by_ms.is_some() { "+" } else { "" },
@@ -71,8 +76,8 @@ impl Journal {
         self.data
             .try_reserve(capacity as usize - self.data.len())
             .map_err(|_| other())?;
-        if matches!(r, Scroll { .. } | Reply { .. }) {
-            self.objects.try_reserve(1).map_err(|_| other())?;
+        if let Reply { capability, reply } = &r {
+            self.replies.stage(self.rows[2] as u32, capability, reply)?;
         }
         self.rows.resize(cells, 0);
         self.data.resize(capacity as usize, 0);
@@ -91,21 +96,18 @@ impl Journal {
             return Err(other());
         }
         if slot != 0 {
-            assert_eq!(self.objects.len() + 1, slot as usize);
-            self.objects.push(r)
+            assert_eq!(u64::from(slot), self.rows[2]);
         }
         Ok(())
     }
     fn clear(&mut self) {
-        assert_eq!(
-            k::se_clear(&mut self.rows).unwrap() as usize,
-            self.objects.len()
-        );
-        self.objects.clear();
+        let held = self.rows[2];
+        assert_eq!(u64::from(k::se_clear(&mut self.rows).unwrap()), held);
+        self.replies = Replies::default();
     }
     fn get(&self, i: usize) -> Option<Entry> {
         use Record::*;
-        use exact_session_host::StyleChange;
+        use exact_session_host::{ScrollMotion, StyleChange};
         let mut row = [0; 6];
         if !k::se_row(&self.rows, i.try_into().ok()?, &mut row).unwrap() {
             return None;
@@ -123,7 +125,17 @@ impl Journal {
                 text: text(b),
             },
             6 => Back,
-            7 | 13 => self.objects[x as usize].clone(),
+            7 => Scroll {
+                test_id: text(a),
+                motion: match text(b).as_str() {
+                    "S" => ScrollMotion::Start,
+                    "E" => ScrollMotion::End,
+                    "B" => ScrollMotion::By(f64::from_bits(x)),
+                    "O" => ScrollMotion::Offset(f64::from_bits(x)),
+                    _ => unreachable!(),
+                },
+            },
+            13 => self.replies.get(x as usize),
             8 => Clock {
                 by_ms: (a as u32 != 0).then(|| f64::from_bits(x)),
             },

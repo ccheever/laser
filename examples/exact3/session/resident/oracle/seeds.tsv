@@ -1,0 +1,55 @@
+site<<32	site<<31
+address>>32	address>>31
+return low-1	return low
+0xcbf29ce484222325	0xcbf29ce484222324
+if a.address!=b.address: return a.address<b.address	if a.address!=b.address: return a.address>b.address
+claim.session!=held.session	claim.session==held.session
+if evicted or	if false or
+return live and not call	return live and call
+method.len==4	method.len==3
+return engine==presented	return engine!=presented
+if explicit: target=wanted	if not explicit: target=wanted
+seen.presented=revision	seen.presented=0
+width<2139095040	width<=2139095040
+return readable and	return not readable and
+if cap.ticket<ticket: lo=mid+1	if cap.ticket>ticket: lo=mid+1
+rows[i].retired=1	rows[i].retired=0
+if saved: return 2	if saved: return 1
+if retired and not saved: return 2	if retired and saved: return 2
+if failed: return 3	if failed: return 4
+book.intercept=1	book.intercept=0
+if event and not clock and refused	if event and clock and refused
+if e.tag==2: continue	if e.tag!=2: continue
+if c.op==5: count+=1	if c.op!=5: count+=1
+if from_cursor==0: continue	if from_cursor!=0: continue
+if s.engine==0 or actor.pending!=0	if s.engine==0 or actor.pending==0
+if answer.status==0: published=answer.payload	if answer.status!=0: published=answer.payload
+return posted==1	return posted==0
+return op==17	return op==16
+if entry.tag==3 and ticket==admitted	if entry.tag==3 and ticket!=admitted
+if op==19 and replay.applied_revision==revision	if op==20 and replay.applied_revision==revision
+if observed and (verdict==0	if not observed and (verdict==0
+if file.external!=0 or file.written==0	if file.external==0 or file.written==0
+if command==3:	if command==2:
+fresh[k].saved=saved	fresh[k].saved=0
+if not turns_ok or not url_ok	if turns_ok or not url_ok
+state.generation=epoch+1	state.generation=epoch
+if outstanding:	if not outstanding:
+if n>as_u64(dst.len): return 4294967296+n	if n>=as_u64(dst.len): return 4294967296+n
+if node[0]>4294967295	if node[0]>=4294967295
+property.len==7	property.len==8
+if at.ticket<ticket: left=mid+1	if at.ticket>ticket: left=mid+1
+if prior.ticket==ticket: return as_u64(prior.slot)	if prior.ticket!=ticket: return as_u64(prior.slot)
+if row.ticket!=ticket: return 0	if row.ticket==ticket: return 0
+if old.ticket!=ticket: return 0	if old.ticket==ticket: return 0
+rows[count]=old	rows[count]=rows.at(0)
+if read<keep.len and keep[read]==row.ticket:	if read<keep.len and keep[read]!=row.ticket:
+if keep[i-1]>=keep[i]: return 4294967296	if keep[i-1]>keep[i]: return 4294967296
+pending.clear()	if false: pending.clear()
+if pending.len>dst.len: return false	if pending.len>=dst.len: return false
+if old and not fresh:	if old and fresh:
+if fresh and not old:	if fresh and old:
+if a.address<b.address: return -1	if a.address<b.address: return 1
+if x.count<y.count: return -1	if x.count<y.count: return 0
+if d!=0: return d	if d!=0: return 0
+if next<cut: old=true	if next>=cut: old=true

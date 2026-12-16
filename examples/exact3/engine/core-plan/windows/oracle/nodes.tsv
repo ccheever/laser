@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+nodes.lsrk	24	1	>=	>	refused	23	if not space and position>=count: return 1
+nodes.lsrk	26	1	space	false	refused	19	if space: fields=4
+nodes.lsrk	35	1	space	true	refused	24	if space:
+nodes.lsrk	56	1	space	true	refused	24	if space:
+nodes.lsrk	64	1	value==0	true	refused	20	if value==0: break
+nodes.lsrk	72	1	identity.len>dst.len-4 or base_validate(identity)!=as_u64(identity.len)	true	refused	13	if identity.len>dst.len-4 or base_validate(identity)!=as_u64(identity.len): return 0

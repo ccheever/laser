@@ -1,0 +1,29 @@
+// Track ordinals are local to one of the frame's four maps.
+pub record GdBaselineCell:
+	distance: i64
+	present: bool
+
+pub fn gd_baseline_empty() -> GdBaselineCell:
+	return GdBaselineCell(distance: 0,present: false)
+
+pub fn gd_baseline_store(edit rows: Arena[GdBaselineCell],key: u32,distance: i64) -> bool:
+	facets fuel
+	requires key<4096
+	let start=rows.len
+	let stop=key+1
+	for i in start..<stop:
+		if not rows.push(gd_baseline_empty()): return false
+	let old=rows.at(key)
+	if not old.present or distance>old.distance:
+		rows[key]=GdBaselineCell(distance:,present: true)
+	return true
+
+pub fn gd_baseline_find(rows: Arena[GdBaselineCell],key: u32,edit dst: Slice[i64]) -> bool:
+	facets fuel
+	requires key<4096 and dst.len>0
+	dst[0]=0
+	if key>=rows.len: return false
+	let cell=rows.at(key)
+	if not cell.present: return false
+	dst[0]=cell.distance
+	return true

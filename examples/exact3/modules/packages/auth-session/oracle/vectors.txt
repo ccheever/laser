@@ -5,6 +5,12 @@ au_url(b"http:///bad")==12
 au_url(b"ftp://any")==14
 au_url(b"httpp://any")==14
 au_url(b"http://localhosx")==13
+au_url(b"http://localhost\x7f")==12
+au_url(b"http://localhost~")==13
+au_url(b"https://x~")==0
+au_url(b"https://x\x7f")==12
+au_url(b"https://x\xc2\x9f")==12
+au_url(b"https://x\xc2\xa1")==0
 au_url(b"HTTPS://idp.example/authorize")==0
 au_url(b"http://localhost@evil.com/auth")==12
 au_url(b"http://localhost:80@evil.com/auth")==12
@@ -36,6 +42,9 @@ au_url(b"https://x?@")==0
 au_url(b"https://x\x09")==12
 au_url(b"https://x/path@x")==0
 au_grant(callback: b"",grant: b"")==true
+au_grant(callback: b"http://127.0.0.1:80/c",grant: b"http://127.0.0.1c")==false
+au_grant(callback: b"http://127.0.0.1:80/",grant: b"http://127.0.0.1/")==true
+au_grant(callback: b"http://127.0.0.1:80/",grant: b"http://127.0.0.1")==true
 au_grant(callback: b"http://[::1]:80/",grant: b"http://[::1]")==true
 au_grant(callback: b"http://[::1]:80/other",grant: b"http://[::1]")==false
 au_grant(callback: b"http://localhosx:80/",grant: b"http://localhosx")==false
@@ -64,6 +73,14 @@ au_check(cb: b"cb",state: b"s",url: b"cb?state= &code=hi",tag: 6,actual: b" ",ha
 au_check(cb: b"cb",state: b"s",url: b"cb?state=x",tag: 6,actual: b"x",has_code: false,code: b"",has_error: false,error: b"")
 au_check(cb: b"cb",state: b"s",url: b"cb?x=1&x=2&state=s&",tag: 0,actual: b"s",has_code: false,code: b"",has_error: false,error: b"")
 au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=%00",tag: 0,actual: b"s",has_code: true,code: b"\x00",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"\xef\xbf\xbdA",url: b"cb?state=%E2%82A",tag: 0,actual: b"\xef\xbf\xbdA",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"\xef\xbf\xbdA",url: b"cb?state=%E2A",tag: 0,actual: b"\xef\xbf\xbdA",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"\xe2\x82\xacA",url: b"cb?state=%E2%82%ACA",tag: 0,actual: b"\xe2\x82\xacA",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"\xef\xbf\xbd",url: b"cb?state=%E2%82",tag: 0,actual: b"\xef\xbf\xbd",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s=t",url: b"cb?state=s=t",tag: 0,actual: b"s=t",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s=t",url: b"cb?state=s%3Dt",tag: 0,actual: b"s=t",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s=t",tag: 6,actual: b"s=t",has_code: false,code: b"",has_error: false,error: b"")
+au_check(cb: b"cb",state: b"s",url: b"cb?state=s&code=a=b&error==",tag: 0,actual: b"s",has_code: true,code: b"a=b",has_error: true,error: b"=")
 au_check(cb: b"cb",state: b"",url: b"wrong?state=x&state=y",tag: 7,actual: b"wrong",has_code: false,code: b"",has_error: false,error: b"")
 au_check(cb: b"cb",state: b"",url: b"cb?code&code&state=x&state=y",tag: 18,actual: b"",has_code: false,code: b"",has_error: false,error: b"")
 au_check(cb: b"cb",state: b"s",url: b"cb?error&error&code&code",tag: 19,actual: b"",has_code: false,code: b"",has_error: false,error: b"")

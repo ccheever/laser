@@ -1,0 +1,192 @@
+// Values follow the public Rust field order. No writes on refusal.
+@export_abi
+pub fn gp_values(effect, preset, exposure: u32, edit dst: Slice[u32]) -> u32:
+	// Vignette  strength, radius, softness, colour
+	if effect==0:
+		if dst.len<4: return 0
+		if preset==0: // default
+			dst[0]=f32_to_bits(0.0)
+			dst[1]=f32_to_bits(0.72)
+			dst[2]=f32_to_bits(0.28)
+			dst[3]=4278190080
+			return 4
+		if preset==1: // subtle
+			dst[0]=f32_to_bits(0.2)
+			dst[1]=f32_to_bits(0.9)
+			dst[2]=f32_to_bits(0.42)
+			dst[3]=4279372810
+			return 4
+		if preset==2: // cinematic
+			dst[0]=f32_to_bits(0.34)
+			dst[1]=f32_to_bits(0.84)
+			dst[2]=f32_to_bits(0.45)
+			dst[3]=4279241224
+			return 4
+	// Grade  exposure, contrast, saturation, lift, gain
+	if effect==1:
+		if dst.len<5: return 0
+		if preset==0: // default
+			dst[0]=f32_to_bits(0.0)
+			dst[1]=f32_to_bits(1.0)
+			dst[2]=f32_to_bits(1.0)
+			dst[3]=f32_to_bits(0.0)
+			dst[4]=f32_to_bits(1.0)
+			return 5
+		if preset==1: // exposed
+			dst[0]=exposure
+			dst[1]=f32_to_bits(1.0)
+			dst[2]=f32_to_bits(1.0)
+			dst[3]=f32_to_bits(0.0)
+			dst[4]=f32_to_bits(1.0)
+			return 5
+		if preset==2: // daylight
+			dst[0]=exposure
+			dst[1]=f32_to_bits(1.04)
+			dst[2]=f32_to_bits(1.08)
+			dst[3]=f32_to_bits(0.02)
+			dst[4]=f32_to_bits(1.0)
+			return 5
+		if preset==3: // golden_hour
+			dst[0]=exposure
+			dst[1]=f32_to_bits(1.06)
+			dst[2]=f32_to_bits(1.14)
+			dst[3]=f32_to_bits(0.032)
+			dst[4]=f32_to_bits(1.02)
+			return 5
+		if preset==4: // twilight
+			dst[0]=exposure
+			dst[1]=f32_to_bits(1.06)
+			dst[2]=f32_to_bits(1.12)
+			dst[3]=f32_to_bits(0.034)
+			dst[4]=f32_to_bits(1.0)
+			return 5
+		if preset==5: // night
+			dst[0]=exposure
+			dst[1]=f32_to_bits(1.08)
+			dst[2]=f32_to_bits(1.06)
+			dst[3]=f32_to_bits(0.042)
+			dst[4]=f32_to_bits(1.02)
+			return 5
+	// ToneMap  curve
+	if effect==2:
+		if dst.len<1: return 0
+		if preset==0: // default
+			dst[0]=0
+			return 1
+		if preset==1: // reinhard
+			dst[0]=1
+			return 1
+		if preset==2: // filmic
+			dst[0]=2
+			return 1
+	// Outline  width, colour, threshold
+	if effect==3:
+		if dst.len<3: return 0
+		if preset==0: // default
+			dst[0]=f32_to_bits(1.0)
+			dst[1]=4278190080
+			dst[2]=f32_to_bits(0.01)
+			return 3
+	// AerialPerspective  sun_dir_mie_g, sun_colour_strength, haze_colour_density, shadow_haze_falloff, height_range, shafts, shaft_samples
+	if effect==4:
+		if dst.len<25: return 0
+		if preset==0: // default
+			dst[0]=f32_to_bits(-0.8)
+			dst[1]=f32_to_bits(0.25)
+			dst[2]=f32_to_bits(-0.55)
+			dst[3]=f32_to_bits(0.72)
+			dst[4]=f32_to_bits(0.0)
+			dst[5]=f32_to_bits(0.0)
+			dst[6]=f32_to_bits(0.0)
+			dst[7]=f32_to_bits(0.0)
+			dst[8]=f32_to_bits(0.0)
+			dst[9]=f32_to_bits(0.0)
+			dst[10]=f32_to_bits(0.0)
+			dst[11]=f32_to_bits(0.0)
+			dst[12]=f32_to_bits(0.0)
+			dst[13]=f32_to_bits(0.0)
+			dst[14]=f32_to_bits(0.0)
+			dst[15]=f32_to_bits(0.05)
+			dst[16]=f32_to_bits(0.0)
+			dst[17]=f32_to_bits(12.0)
+			dst[18]=f32_to_bits(0.92)
+			dst[19]=f32_to_bits(1.0)
+			dst[20]=f32_to_bits(0.0)
+			dst[21]=f32_to_bits(0.85)
+			dst[22]=f32_to_bits(0.92)
+			dst[23]=f32_to_bits(0.45)
+			dst[24]=0
+			return 25
+	// AgX  exposure, contrast, saturation
+	if effect==5:
+		if dst.len<3: return 0
+		if preset==0: // default
+			dst[0]=f32_to_bits(0.0)
+			dst[1]=f32_to_bits(1.0)
+			dst[2]=f32_to_bits(1.0)
+			return 3
+		if preset==1: // punchy
+			dst[0]=f32_to_bits(0.0)
+			dst[1]=f32_to_bits(1.18)
+			dst[2]=f32_to_bits(1.18)
+			return 3
+	// AmbientOcclusion  intensity, radius, bias, samples
+	if effect==6:
+		if dst.len<4: return 0
+		if preset==0: // default
+			dst[0]=f32_to_bits(0.95)
+			dst[1]=f32_to_bits(0.6)
+			dst[2]=f32_to_bits(0.08)
+			dst[3]=12
+			return 4
+		if preset==1: // low
+			dst[0]=f32_to_bits(0.85)
+			dst[1]=f32_to_bits(0.55)
+			dst[2]=f32_to_bits(0.08)
+			dst[3]=8
+			return 4
+		if preset==2: // medium
+			dst[0]=f32_to_bits(0.95)
+			dst[1]=f32_to_bits(0.6)
+			dst[2]=f32_to_bits(0.08)
+			dst[3]=12
+			return 4
+		if preset==3: // high
+			dst[0]=f32_to_bits(1.0)
+			dst[1]=f32_to_bits(0.65)
+			dst[2]=f32_to_bits(0.08)
+			dst[3]=16
+			return 4
+	// Bloom  threshold, intensity, radius
+	if effect==7:
+		if dst.len<3: return 0
+		if preset==0: // default
+			dst[0]=f32_to_bits(0.9)
+			dst[1]=f32_to_bits(0.22)
+			dst[2]=f32_to_bits(1.8)
+			return 3
+		if preset==1: // subtle
+			dst[0]=f32_to_bits(1.05)
+			dst[1]=f32_to_bits(0.16)
+			dst[2]=f32_to_bits(1.6)
+			return 3
+		if preset==2: // lanterns
+			dst[0]=f32_to_bits(0.85)
+			dst[1]=f32_to_bits(0.28)
+			dst[2]=f32_to_bits(2.3)
+			return 3
+	// ContactShadows  sun_direction, max_distance, thickness, strength, fade_start, fade_end, steps
+	if effect==8:
+		if dst.len<9: return 0
+		if preset==0: // default
+			dst[0]=f32_to_bits(-0.4)
+			dst[1]=f32_to_bits(-0.8)
+			dst[2]=f32_to_bits(-0.4)
+			dst[3]=f32_to_bits(0.35)
+			dst[4]=f32_to_bits(0.06)
+			dst[5]=f32_to_bits(0.55)
+			dst[6]=f32_to_bits(15.0)
+			dst[7]=f32_to_bits(30.0)
+			dst[8]=12
+			return 9
+	return 0

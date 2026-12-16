@@ -1,0 +1,8 @@
+vendor/num/records.lsrk
+vendor/num/decimal.lsrk
+vendor/num/lib.lsrk
+vendor/num/utf8.lsrk
+types.lsrk
+foundation/word.lsrk
+foundation/easing.lsrk
+animation/animation_parse.lsrk

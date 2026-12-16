@@ -1,0 +1,101 @@
+// One row per declared non-root component. Counts are occurrence counts,
+// never the number of distinct contexts. Syntax and type producers lend
+// their results in declaration order. Flags are documented in README.
+const CL_COMPONENTS_SHARED_DEPTH: u32=48
+
+@export_abi
+pub fn cl_components_candidate(expanded, reachable, flags, depth: u32) -> u32:
+  facets no_gc, fuel
+  let frames=(flags&1)!=0
+  var count=expanded
+  if frames and reachable>count: count=reachable
+  if count==0 or (count<2 and (flags&3)!=3): return 0
+  if depth>63-CL_COMPONENTS_SHARED_DEPTH: return 0
+  if (flags&4)!=0: return 1
+  if frames and (flags&8)!=0:
+    if (flags&16)!=0: return 2
+    return 1
+  return 0
+
+// Successful candidates produce zero or more checked style spans. Index
+// each span once, preserving the last declaration. Refusal is per owner.
+// metrics receives a per-call delta, for the job to accumulate in u64.
+@export_abi
+pub fn cl_components_prepare_with_expanded_tier(rows, spans, expanded: Slice[u32], nodes: u32, edit keep: Slice[u32], edit metrics: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if rows.len%5!=0 or spans.len%2!=0 or expanded.len%2!=0: return 5
+  let n=rows.len/5
+  if keep.len<n or metrics.len<3: return 2
+  for i in 0..<3: metrics[i]=0
+  for i in 0..<n:
+    let p=i*5
+    let selected=cl_components_candidate(expanded: rows[p], reachable: rows[p+1], flags: rows[p+2], depth: rows[p+3])
+    keep[i]=selected
+    if selected!=0:
+      if (rows[p+4]&1)!=0: metrics[2]=1
+      if (rows[p+4]&2)!=0: keep[i]=0
+  var owners: Arena[u32]=arena_new(0)
+  for i in 0..<spans.len/2:
+    let owner=spans[i*2]
+    let span=spans[i*2+1]
+    if owner>=n or span>=spans.len/2: return 5
+    if keep[owner]==0: continue
+    while owners.len<=span:
+      if not owners.push(CL_NONE): return 2
+    owners[span]=owner
+  if owners.len==0: return 0
+  metrics[0]=1
+  metrics[1]=nodes
+  metrics[2]=1
+  for i in 0..<expanded.len/2:
+    let span=expanded[i*2]
+    if span>=owners.len: continue
+    let owner=owners.at(span)
+    if owner!=CL_NONE and expanded[i*2+1]!=0: keep[owner]=0
+  return 0
+
+// Per-name context specialization. Each triple carries a dense written
+// span, packed ContextKey (CL_NONE means ineligible), and body membership.
+// Publish a bit for each definition followed by a code per occurrence.
+@export_abi
+pub fn cl_components_select(sites: Slice[u32], flags: u32, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if sites.len%3!=0: return 5
+  let n=sites.len/3
+  if dst.len<=n: return 2
+  var minimum: u32=2
+  if (flags&3)==3: minimum=1
+  var count: FixedArray[u32,4]=fixed_new()
+  var clean: FixedArray[u32,4]=fixed_new()
+  var unique: Arena[u32]=arena_new(0)
+  for i in 0..<n:
+    if not unique.push(4): return 2
+  for i in 0..<n:
+    let key=sites[3*i+1]
+    let span=sites[3*i]
+    if span>=n or (key>3 and key!=CL_NONE): return 5
+    if (flags&1)!=0 and sites[3*i+2]!=0: minimum=1
+    let prior=unique.at(span)
+    if prior==4:
+      unique[span]=key
+    else if prior!=key:
+      unique[span]=CL_NONE
+    if key==CL_NONE: continue
+    if (key&1)!=0 and (flags&4)==0: continue
+    count[key]+=1
+  for i in 0..<n:
+    let key=unique.at(sites[i*3])
+    if key<4: clean[key]+=1
+  var mask: u32=0
+  for key in 0..<4:
+    if count[key]<minimum or clean[key]<minimum: continue
+    var rank: u32=0
+    for other in 0..<4:
+      if count[other]>count[key] or (count[other]==count[key] and other<key): rank+=1
+    if rank<2: mask=mask|(1<<key)
+  dst[0]=mask
+  for i in 0..<n:
+    let key=unique.at(sites[i*3])
+    dst[i+1]=CL_NONE
+    if key<4 and (mask&(1<<key))!=0: dst[i+1]=key
+  return 0

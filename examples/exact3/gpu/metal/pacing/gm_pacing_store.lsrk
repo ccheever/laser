@@ -1,0 +1,28 @@
+from "shared.lsrk" import GmPending, GmUpdate
+
+// One mutex, one update row and one opaque native retain per run.
+// run zero is the unoccupied cell. The update index is always zero
+// when occupied. A CADisplayLink tick needs no drawable retain.
+pub record GmPacingCell:
+	pending: GmPending
+	update: GmUpdate
+
+// 0 take, 1 restore, 2 publish with the assigned serial. On return the
+// loan holds the displaced update. Return its presence and release bit.
+@export_abi
+pub fn gm_pacing_exchange(edit cell: GmPacingCell, edit loan: GmUpdate, op: u32, serial: u64, retained: bool) -> u32:
+	if op>2: return 3
+	let old=cell.pending
+	var next=GmPending(update: 0xffffffff,drawable: 0,run: 0)
+	if op!=0:
+		next.run=1
+		next.update=0
+		if retained: next.drawable=1
+	if op==2: loan.serial=serial
+	let prior=cell.update
+	cell.update=loan
+	cell.pending=next
+	loan=prior
+	if old.run==0: return 0
+	if old.drawable!=0: return 2
+	return 1

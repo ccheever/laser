@@ -1,0 +1,179 @@
+from "types.lsrk" import LoSpan
+
+// Named control files whose readers changed: the BTreeMap<String,
+// Vec<bool>> that receipt::Inputs::changed_readers builds and
+// Units::select reads. One row per control path, in strictly increasing
+// byte order. A row's hits index one byte per unit of the catalog, 1 when
+// that unit's reading of the file changed.
+pub record LoControlRow:
+	path: LoSpan
+	hits: LoSpan
+
+// The host projection: rows, units, one path span per row, then
+// ceil(units/64) bit words per row with bit i of word i/64 for unit i and
+// zero padding. At most 65535 rows and 65535 units.
+pub fn lo_controls_size(rows, units: u32) -> u64:
+	return 2+as_u64(rows)+as_u64(rows)*((as_u64(units)+63)/64)
+
+fn lo_controls_span(word: u64) -> LoSpan:
+	return LoSpan(start: as_u32(word>>32), count: as_u32(word&0xffffffff))
+
+fn lo_controls_word(s: LoSpan) -> u64:
+	return as_u64(s.start)<<32|as_u64(s.count)
+
+fn lo_controls_fits(s: LoSpan, limit: u32) -> bool:
+	return s.start<=limit and s.count<=limit-s.start
+
+// 0 when a sorts before b, 1 equal, 2 after, as raw bytes.
+fn lo_controls_order(a, b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<a.len and i<b.len:
+		if a[i]<b[i]: return 0
+		if a[i]>b[i]: return 2
+		i+=1
+	if a.len<b.len: return 0
+	if a.len>b.len: return 2
+	return 1
+
+fn lo_controls_bit(w: Slice[u64], at, unit: u32) -> u8:
+	requires at<=w.len and unit/64<w.len-at
+	return as_u8((w[at+unit/64]>>as_u64(unit%64))&1)
+
+// Validate the projection, then clear and fill the arenas. Return 0, or
+// one plus the first refused word. When an arena refuses a row, the
+// arenas hold the rows stored before it.
+pub fn lo_controls_load(w: Slice[u64], text: Slice[u8], edit rows: Arena[LoControlRow], edit hits: Arena[u8]) -> u64:
+	facets fuel
+	if w.len<2: return 1
+	if w[0]>0xffff or w[1]>0xffff: return 1
+	let nr=as_u32(w[0])
+	let nu=as_u32(w[1])
+	if lo_controls_size(rows: nr, units: nu)!=as_u64(w.len): return 1
+	let stride=(nu+63)/64
+	let bp=2+nr
+	for i in 0..<nr:
+		let s=lo_controls_span(w[2+i])
+		if not lo_controls_fits(s:, limit: text.len): return as_u64(2+i)+1
+		if i>0:
+			let p=lo_controls_span(w[1+i])
+			if lo_controls_order(a: text.tail(p.start).take(p.count), b: text.tail(s.start).take(s.count))!=0: return as_u64(2+i)+1
+		if nu%64!=0:
+			let last=w[bp+i*stride+stride-1]
+			if (last>>as_u64(nu%64))!=0: return as_u64(bp+i*stride+stride-1)+1
+	rows.clear()
+	hits.clear()
+	for i in 0..<nr:
+		let start=hits.len
+		for u in 0..<nu:
+			if not hits.push(lo_controls_bit(w:, at: bp+i*stride, unit: u)): return as_u64(bp+i*stride+u/64)+1
+		if not rows.push(LoControlRow(path: lo_controls_span(w[2+i]), hits: LoSpan(start:, count: nu))): return as_u64(2+i)+1
+	return 0
+
+// Write the projection back. A short loan returns the size and writes
+// nothing. Every row must hold `units` hits.
+pub fn lo_controls_store(rows: Arena[LoControlRow], hits: Arena[u8], units: u32, edit w: Slice[u64]) -> u64:
+	facets fuel
+	let need=lo_controls_size(rows: rows.len, units:)
+	if need>as_u64(w.len): return need
+	let stride=(units+63)/64
+	w[0]=as_u64(rows.len)
+	w[1]=as_u64(units)
+	let bp=2+rows.len
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		w[2+i]=lo_controls_word(r.path)
+		for j in 0..<stride:
+			w[bp+i*stride+j]=0
+		for u in 0..<units:
+			if u<r.hits.count and r.hits.start<=hits.len and u<hits.len-r.hits.start:
+				if hits.at(r.hits.start+u)!=0:
+					w[bp+i*stride+u/64]=w[bp+i*stride+u/64]|(as_u64(1)<<as_u64(u%64))
+	return need
+
+// Create: append the row for a path after every existing path. Return its
+// index, or 0xffffffff when the path is out of order, outside the text, the
+// unit count differs from the first row, or storage fails. Nonzero flags
+// are stored as 1.
+pub fn lo_controls_add(edit rows: Arena[LoControlRow], edit hits: Arena[u8], text: Slice[u8], path: LoSpan, flags: Slice[u8]) -> u32:
+	facets fuel
+	if not lo_controls_fits(s: path, limit: text.len): return 0xffffffff
+	let at=rows.len
+	if at>0:
+		let last=rows.at(at-1)
+		if flags.len!=rows.at(0).hits.count: return 0xffffffff
+		if not lo_controls_fits(s: last.path, limit: text.len): return 0xffffffff
+		if lo_controls_order(a: text.tail(last.path.start).take(last.path.count), b: text.tail(path.start).take(path.count))!=0: return 0xffffffff
+	let start=hits.len
+	for u in 0..<flags.len:
+		var v: u8=0
+		if flags[u]!=0: v=1
+		if not hits.push(v): return 0xffffffff
+	if not rows.push(LoControlRow(path:, hits: LoSpan(start:, count: flags.len))): return 0xffffffff
+	return at
+
+// Find the row of a path by binary search, or 0xffffffff.
+pub fn lo_controls_find(rows: Arena[LoControlRow], text: Slice[u8], path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=rows.len
+	while low<high:
+		let mid=low+(high-low)/2
+		let s=rows.at(mid).path
+		if not lo_controls_fits(s:, limit: text.len): return 0xffffffff
+		let order=lo_controls_order(a: text.tail(s.start).take(s.count), b: path)
+		if order==1: return mid
+		if order==0:
+			low=mid+1
+		else:
+			high=mid
+	return 0xffffffff
+
+// Whether a unit's reading of the row's file changed: 0 no, 1 yes, or
+// 0xffffffff when the unit is outside the row.
+pub fn lo_controls_hit(rows: Arena[LoControlRow], hits: Arena[u8], row, unit: u32) -> u32:
+	requires row<rows.len
+	let r=rows.at(row)
+	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return 0xffffffff
+	return as_u32(hits.at(r.hits.start+unit))
+
+// Edit: set or clear one unit's hit. False when the unit is outside the row.
+pub fn lo_controls_set(rows: Arena[LoControlRow], edit hits: Arena[u8], row, unit: u32, value: bool) -> bool:
+	requires row<rows.len
+	let r=rows.at(row)
+	if unit>=r.hits.count or r.hits.start>hits.len or unit>=hits.len-r.hits.start: return false
+	var v: u8=0
+	if value: v=1
+	hits[r.hits.start+unit]=v
+	return true
+
+// Every unit's reading of the row's file changed (Units::select's rule for
+// Cargo.lock).
+pub fn lo_controls_all(rows: Arena[LoControlRow], hits: Arena[u8], row: u32) -> bool:
+	facets fuel
+	requires row<rows.len
+	let r=rows.at(row)
+	if r.hits.start>hits.len or r.hits.count>hits.len-r.hits.start: return false
+	for u in 0..<r.hits.count:
+		if hits.at(r.hits.start+u)==0: return false
+	return true
+
+// Units::select on one control file p: whether it widens the selection.
+// A control file widens unless it has a row; Cargo.lock with a row widens
+// only when every unit's reading changed.
+pub fn lo_controls_widens(rows: Arena[LoControlRow], hits: Arena[u8], text: Slice[u8], path: Slice[u8]) -> bool:
+	let row=lo_controls_find(rows:, text:, path:)
+	if row==0xffffffff: return true
+	if path.len!=10 or not path.eq_at(0, b"Cargo.lock"): return false
+	return lo_controls_all(rows:, hits:, row:)
+
+// Units::select for one changed path and unit: 0 when no row names the
+// path (Rust asks Units::reads), 1 when the unit's reading changed, 2 when
+// it did not, 3 when the unit is outside the row.
+pub fn lo_controls_selected(rows: Arena[LoControlRow], hits: Arena[u8], text: Slice[u8], path: Slice[u8], unit: u32) -> u32:
+	let row=lo_controls_find(rows:, text:, path:)
+	if row==0xffffffff: return 0
+	let hit=lo_controls_hit(rows:, hits:, row:, unit:)
+	if hit==1: return 1
+	if hit==0: return 2
+	return 3

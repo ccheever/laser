@@ -1,0 +1,100 @@
+from "shared.lsrk" import CtTypes, CtShapes, CtComponentTypes
+
+// One generation, a component count, the 27 shape handles, then one
+// record per component. Children are handles in the same file lease.
+// A shape is always present. Use all ones for missing optional tables.
+pub fn ct_types_find(w: Slice[u32], generation: u32) -> CtTypes:
+	requires w.len>=29
+	if generation==4294967295 or w[0]!=generation or w[1]>(w.len-29)/9:
+		return CtTypes(shapes: 4294967295, components: 4294967295)
+	return CtTypes(shapes: 2, components: 29)
+
+pub fn ct_types_edit_shapes(edit w: Slice[u32], generation: u32, row: CtShapes) -> bool:
+	requires w.len>=29
+	let t=ct_types_find(w:, generation:)
+	if t.shapes==4294967295 or row.track_list_maxima>1: return false
+	w[2]=row.routes
+	w[3]=row.route_slot
+	w[4]=row.route_components
+	w[5]=row.route_param_kinds
+	w[6]=row.route_query_kinds
+	w[7]=row.route_tabs
+	w[8]=row.map
+	w[9]=row.field_indexes
+	w[10]=row.tagged_enums
+	w[11]=row.declared
+	w[12]=row.fns
+	w[13]=row.static_data
+	w[14]=row.style_attr
+	w[15]=row.strings
+	w[16]=row.actions
+	w[17]=row.shadows
+	w[18]=row.depths
+	w[19]=row.ambiguous
+	w[20]=row.sounds
+	w[21]=row.effects
+	w[22]=row.lengths
+	w[23]=row.record_updates
+	w[24]=row.expanded_comparison
+	w[25]=row.id_prints
+	w[26]=row.track_list_maxima
+	w[27]=row.collections
+	w[28]=row.refused
+	return true
+
+pub fn ct_types_create(edit w: Slice[u32], generation: u32, row: CtShapes) -> bool:
+	requires w.len>=29
+	if generation==4294967295 or row.track_list_maxima>1: return false
+	w[0]=generation
+	w[1]=0
+	return ct_types_edit_shapes(edit w:, generation:, row:)
+
+pub fn ct_types_shapes(w: Slice[u32], generation: u32) -> CtShapes:
+	requires w.len>=29
+	let t=ct_types_find(w:, generation:)
+	if t.shapes==4294967295:
+		return CtShapes(routes: 4294967295, route_slot: 4294967295, route_components: 4294967295, route_param_kinds: 4294967295, route_query_kinds: 4294967295, route_tabs: 4294967295, map: 4294967295, field_indexes: 4294967295, tagged_enums: 4294967295, declared: 4294967295, fns: 4294967295, static_data: 4294967295, style_attr: 4294967295, strings: 4294967295, actions: 4294967295, shadows: 4294967295, depths: 4294967295, ambiguous: 4294967295, sounds: 4294967295, effects: 4294967295, lengths: 4294967295, record_updates: 4294967295, expanded_comparison: 4294967295, id_prints: 4294967295, track_list_maxima: 4294967295, collections: 4294967295, refused: 4294967295)
+	return CtShapes(routes: w[2], route_slot: w[3], route_components: w[4], route_param_kinds: w[5], route_query_kinds: w[6], route_tabs: w[7], map: w[8], field_indexes: w[9], tagged_enums: w[10], declared: w[11], fns: w[12], static_data: w[13], style_attr: w[14], strings: w[15], actions: w[16], shadows: w[17], depths: w[18], ambiguous: w[19], sounds: w[20], effects: w[21], lengths: w[22], record_updates: w[23], expanded_comparison: w[24], id_prints: w[25], track_list_maxima: w[26], collections: w[27], refused: w[28])
+
+// Replace a live component or append exactly at the end. Only the
+// nine handles change. No caller may keep a projection across edits.
+pub fn ct_types_edit(edit w: Slice[u32], generation, index: u32, row: CtComponentTypes) -> bool:
+	requires w.len>=29
+	let t=ct_types_find(w:, generation:)
+	if t.components==4294967295 or index>w[1] or row.name==4294967295: return false
+	if index>=(w.len-29)/9: return false
+	let at=29+9*index
+	w[at]=row.name
+	w[at+1]=row.props
+	w[at+2]=row.slots
+	w[at+3]=row.derives
+	w[at+4]=row.resources
+	w[at+5]=row.mutations
+	w[at+6]=row.actions
+	w[at+7]=row.sources
+	w[at+8]=row.surfaces
+	if index==w[1]: w[1]+=1
+	return true
+
+pub fn ct_types_component(w: Slice[u32], generation, index: u32) -> CtComponentTypes:
+	requires w.len>=29
+	let t=ct_types_find(w:, generation:)
+	if t.components==4294967295 or index>=w[1]:
+		return CtComponentTypes(name: 4294967295, props: 4294967295, slots: 4294967295, derives: 4294967295, resources: 4294967295, mutations: 4294967295, actions: 4294967295, sources: 4294967295, surfaces: 4294967295)
+	let at=29+9*index
+	return CtComponentTypes(name: w[at], props: w[at+1], slots: w[at+2], derives: w[at+3], resources: w[at+4], mutations: w[at+5], actions: w[at+6], sources: w[at+7], surfaces: w[at+8])
+
+// The lowerer supplies the resolved tag for the row, including
+// state-qualified attributes. Its three style targets are Styles,
+// Flex and Shorthand. The file may have no style predicate.
+fn ct_is_style_target(kind: u32) -> bool:
+	return kind==0 or kind==4 or kind==5
+
+fn ct_style_match(shapes: CtShapes, kind: u32, accept: fn(u32) -> bool) -> bool:
+	if shapes.style_attr==4294967295: return false
+	return accept(kind)
+
+pub fn ct_style_attr(w: Slice[u32], generation, kind: u32) -> bool:
+	requires w.len>=29
+	let shapes=ct_types_shapes(w:, generation:)
+	return ct_style_match(shapes, kind, ct_is_style_target)

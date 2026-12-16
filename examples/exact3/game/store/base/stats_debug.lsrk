@@ -1,0 +1,9 @@
+// Labels in field order. The binding lends the primitive field references
+// to the caller's formatter, which controls escaping and alternate output.
+@export_abi
+pub fn gs_stats_debug(edit dst: Slice[u8]) -> u32:
+	let names=b"ColumnStats|id|name|class|row_bytes|page_rows|live_rows|allocated_pages|page_slots|pages_copied|bytes_copied|rows_written|copied_subpages_64"
+	if dst.len<names.len: return GS_NONE
+	for i in 0..<names.len:
+		dst[i]=names[i]
+	return names.len

@@ -31,10 +31,12 @@ The comparison measures the host square root against libm 0.2.16
 and uses libm for expected answers. Arc math shares the shapes
 reference and its platform counters.
 
-The temporary integrated modules add 330 lines of Rust, including
-the 277-line shared bridge and the two private observers. The
-stock examples, generated comparison, reference helpers and math
-counter use 633 more lines. These are excluded from coverage.
+The adapters use 277 Rust lines in bridge.inc and 164 in
+length.inc before constant projection. The 71-line Python overlay
+supplies the remaining method replacements. The observer and
+constant projection scripts take 11 and 21 lines. The stock
+examples, generated comparison, reference helpers and math
+counter use 738 Rust lines. These are excluded from coverage.
 
 To stress values constructed outside the CSS grammar, use
 `python3 -B extra/run.py` from this directory after a group check

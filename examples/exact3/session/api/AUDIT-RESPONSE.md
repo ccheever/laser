@@ -1,5 +1,92 @@
 # Session API audit response
 
+## Round 4
+
+The reviewer found no different answer. The fourth audit refuted
+the checkpoint integration evidence. All three source rows remain
+partial. No claim includes the public Serde derives.
+
+### F1 · Base snapshot
+
+Both checks stopped with `fields.lsrk must match base 007` because
+the unchanged bytes were under 006. The seven API base files now
+come from 007. All peer files match the integrated tree at e8e8008207.
+The build checks the ordered file set and compares every file against
+the newest publication by bytes. A new snapshot containing identical
+bytes no longer blocks the check. Edited or superseded bytes fail.
+
+### F2 · Checkpoints and refusals
+
+The installed runner has four new isolated public probes. Each output
+must first equal the unmodified Rust output. Then oracle/observe.py
+changes just one part of a successful binding result. The public
+output must equal the corresponding changed answer. Each process
+must also leave a marker from that binding.
+
+| Probe | Original Rust answer | Independently challenged results |
+|---|---|---|
+| checkpoint(12, 0xdead) | 12.000000000000dead | 72.000000000000dead and 12.000000000000dea |
+| parse_checkpoint("+12.+DeAd") | Some((12, 57005)) | Some((77, 57005)), Some((12, 33)) and None |
+| parse_checkpoint("1.g") | None | Some((21, 34)) |
+| Refused::new | EditRefused failure 1 | Busy failure 1 and EditRefused failure 7 |
+
+Refused::new converts K's returned discriminant to the public Code
+and uses the returned UTF-8. A binding failure on parse maps to None.
+For an invalid input this looks the same as the Rust answer. The
+forced acceptance above checks that path independently.
+
+I installed three substitutions separately in scratch. Each still
+called K. The first returned Rust format!, the second used split_once
+and from_str_radix, and the third returned the incoming refusal
+message. Each matched the initial probe. The corresponding change
+checks failed on digit, turns and message respectively. The standard
+check runs these change checks on every installation. See
+rung3.result_changes_verified and rung3.entry_skip_rejected.
+
+### F3 · Original-frame recovery
+
+Foreign error locations and nested ignored fields remain Rust work.
+The adapter can still try the original frame after a deep schema
+refusal or when the foreign visitor rejects normalized bytes. The
+installed observer records every successful recovery in the ordinary
+suites, vectors, probes and million-case comparisons. Any recovery
+there fails the check. For each of the four positive read probes the
+runner separately injects an invalid first byte into an otherwise
+successful K result. It checks the captured byte, original public
+answer and recovery marker. The four expected recoveries have their
+own markers. They cannot hide a recovery during ordinary use.
+This establishes the distinction for the tested inputs. It does
+not establish full foreign visitor equivalence.
+
+### F4 · Linker and mutation coverage
+
+The audit host's Darwin 27 linker rejected the SDK and wasm-ld was
+unavailable. The checks still require native -O3, ASan/UBSan, Pilot
+and wasm32. I used Linux x86-64. An invalidated or rejected entry in
+a version 2 report fails the run, including during directed mutations.
+
+All ten proposed API faults appear in oracle/mutations.tsv in audit
+order after the original 62. The optional last column selects the
+last matching span for the second empty-digest guard and the hex
+digit check, avoiding a different guard or vendored radix helper.
+The final two mutations target the new local storage paths.
+test_checkpoint_and_frame_edges covers the empty suffix after plus,
+g, 9, overflow, the last refusal code at exact capacity, and a
+one-byte frame and write. Existing tests cover exact formatting
+capacity and interrupted flush. test_owned_render and test_local_wire
+check row-size arithmetic, a rendered mount, and 256 versus 257 bytes.
+
+### Verified on 3214567e
+
+The archive at 46215c253b built without RUST_TREE. The full run
+passed 286 cases on each of the four builds and rejected all 74
+directed changes. All 254 Rust answers matched the installed adapter.
+The 12 binding and 29 isolated skips failed as expected. The ordinary
+runs recorded no successful original-frame recovery. Each of the
+four deliberate corruptions was observed. The generated inputs,
+numeric send and receive sweeps and DeliveryReport refusal sweep
+each reached one million. The paired run passed all 51 Rust tests.
+
 ## Round 3
 
 The reviewer confirmed the three previous public regressions were

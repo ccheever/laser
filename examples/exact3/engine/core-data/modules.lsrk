@@ -74,8 +74,8 @@ fn cd_book_due(mutation: CdDue, entries: Arena[CdPoll]) -> CdDue:
 		if (row.next&CD_INF)==CD_INF: continue
 		let a=cd_time_order(row.next)
 		let b=cd_time_order(best.at)
-		if best.tag==0 or a<b or (a==b and (best.tag>4 or (best.tag==4 and best.id>i))):
-			best=CdDue(at: row.next, tag: 4, id: i)
+		if best.tag==0 or a<b or (a==b and (best.tag>4 or (best.tag==4 and best.id>as_u64(i)))):
+			best=CdDue(at: row.next, tag: 4, id: as_u64(i))
 	return best
 
 fn cd_poll_index(entries: Arena[CdPoll], resource: u32) -> u32:
@@ -172,7 +172,7 @@ pub fn cd_poll_next(times: Slice[u64]) -> u32:
 		if not rows.push(CdPoll(resource: 0, ty: 0, period: 0, next: times[i], seq: 0, has_marker: false, marker: CD_INF, timestamp: 0)): return CD_NONE
 	let due=cd_book_due(mutation: CdDue(at: 0, tag: 0, id: 0), entries: rows)
 	if due.tag==0: return CD_NONE
-	return due.id
+	return as_u32(due.id)
 
 @export_abi
 pub fn cd_poll_event(action: u32, text: Slice[u8], resource, ty: u32, edit words: Slice[u64], now, nominal, cutoff: u64, live: bool, types, fields: Slice[u32], names: Slice[u8], edit dst: Slice[u8]) -> u32:

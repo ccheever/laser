@@ -1,0 +1,31 @@
+from "text.lsrk" import base_validate
+
+// An optional borrowed suffix. The offset may equal the byte length.
+@export_abi
+pub fn cli_compile_error_auth_required_construct(id, message: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if id.len!=17 or not id.eq_at(0,b"app-auth-required"): return -1
+	if base_validate(message)!=as_u64(message.len): return -2
+	for i in 0..<message.len:
+		let end=message.len-i
+		if end<5: break
+		if message.eq_at(end-5,b" for "): return as_i64(end)
+	return -1
+
+pub fn cli_mf_grant_size(size, capacity: u32) -> i64:
+	if size>4294967283: return -3
+	if capacity<size+12: return -1
+	return as_i64(size)+12
+
+@export_abi
+pub fn cli_auth_manifest_secret_grant(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(name)!=as_u64(name.len): return -2
+	let size=cli_mf_grant_size(size: name.len, capacity: dst.len)
+	if size<0: return size
+	let prefix=b"secret.keep "
+	for i in 0..<prefix.len:
+		dst[i]=prefix[i]
+	for i in 0..<name.len:
+		dst[12+i]=name[i]
+	return size

@@ -1,0 +1,143 @@
+// One item per declaration or scene handle, in input order.
+// Files use ab_index_files' stable slots. Each slot borrows one
+// [whole, first rectangle, count] row into the rectangle name tape.
+// Errors are [input index, reason, file slot, path length, detail].
+// A rectangle collision carries the earlier rectangle's local index.
+fn ab_check_rect(have,flags: u32, key,rects: Slice[u8], bounds: Slice[u32], edit fault: Slice[u32]) -> u32:
+	if have==0 and (flags&1)==0: return 1
+	if have!=0 and have!=1 and (flags&2)==0:
+		fault[4]=have
+		return 5
+	let clash=ab_rect_name(text:key, names:rects, offsets:bounds, skip_ids:(flags&8)!=0, skip_rect:(flags&16)!=0)
+	if clash==0: return 0
+	if clash!=GA_NONE:
+		fault[4]=clash-1
+		return 6
+	if bounds.len==1: return 7
+	return 8
+
+fn ab_name_issue(want,flags: u32, key,paths: Slice[u8], rows,assets,settings: Slice[u32], rects: Slice[u8], offsets: Slice[u32], edit fault: Slice[u32]) -> u32:
+	var n=key.len
+	if want==3:
+		n=ab_rect_split(key)
+		if n==GA_NONE: return 0
+	let slot=ab_file_slot(names:paths, rows:, order:assets, key:key.take(n))
+	var have: u32=0
+	var whole=false
+	var first: u32=0
+	var count: u32=0
+	if slot!=GA_NONE:
+		have=ab_kind(key.take(n))
+		whole=settings[slot*3]!=0
+		first=settings[slot*3+1]
+		count=settings[slot*3+2]
+	fault[2]=slot
+	fault[3]=n
+	fault[4]=have
+	if want==3:
+		if first>=offsets.len or count>=offsets.len-first: return GA_NONE
+		return ab_check_rect(have:, flags:, key:key.tail(n+1), rects:, bounds:offsets.tail(first).take(count+1), edit fault:)
+	return ab_name_for(want:, have:, whole:, skip_missing:(flags&1)!=0, skip_kind:(flags&2)!=0, skip_whole:(flags&4)!=0)
+
+@export_abi
+pub fn ab_admit_names(keys: Slice[u8], requests: Slice[u32], flags: u32, paths: Slice[u8], rows,assets,settings: Slice[u32], rects: Slice[u8], offsets: Slice[u32], edit errors: Slice[u32]) -> u32:
+	let n=requests.len/4
+	if requests.len%4!=0 or errors.len/5<n or settings.len/3<assets.len or offsets.len==0: return GA_NONE
+	var used: u32=0
+	for i in 0..<n:
+		let j=4*i
+		if requests[j+3]!=0: continue
+		let a=requests[j]
+		let b=requests[j+1]
+		if b<a or b>keys.len: return GA_NONE
+		let code=ab_name_issue(want:requests[j+2], flags:, key:keys.tail(a).take(b-a), paths:, rows:, assets:, settings:, rects:, offsets:, edit fault:errors.tail_mut(used))
+		if code==GA_NONE: return GA_NONE
+		if code!=0:
+			errors[used]=i
+			errors[used+1]=code
+			used+=5
+	return used
+
+fn ab_describe_kind(k,pos: u32, edit dst: Slice[u8]) -> u32:
+	if k==1: return ab_text(edit dst:, pos:, s:b"a picture (`Picture`)")
+	if k==2: return ab_text(edit dst:, pos:, s:b"a sound (`Sound`)")
+	if k==3: return ab_text(edit dst:, pos:, s:b"a picture's rectangle (`Rectangle`)")
+	if k==4: return ab_text(edit dst:, pos:, s:b"a picture its producer keeps whole (`Texture`)")
+	if k==5: return ab_text(edit dst:, pos:, s:b"a rigid model (`Model`)")
+	return ab_text(edit dst:, pos:, s:b"a model's picture")
+
+// The host projects the static id and resolves nearest candidates
+// only for missing files, facts and missing rectangle names.
+@export_abi
+pub fn ab_name_error(code,want,have: u32, name,arg: Slice[u8], edit msg: Slice[u8], edit fix: Slice[u8], edit ends: Slice[u32]) -> u32:
+	if code==0 or code>10 or ends.len<2: return 0
+	let need=as_u64(name.len)+as_u64(arg.len)+192
+	if as_u64(msg.len)<need or as_u64(fix.len)<need: return 0
+	var p: u32=0
+	if code==1:
+		p=ab_text(edit dst:msg, pos:0, s:b"names `")
+		p=ab_text(edit dst:msg, pos:p, s:name)
+		p=ab_text(edit dst:msg, pos:p, s:b"`, and there is no such file in ")
+		ends[0]=ab_text(edit dst:msg, pos:p, s:arg)
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"add the file, or name one that is there")
+		return 1
+	if code==2:
+		p=ab_text(edit dst:msg, pos:0, s:b"declares `")
+		p=ab_text(edit dst:msg, pos:p, s:name)
+		p=ab_text(edit dst:msg, pos:p, s:b"` ")
+		p=ab_describe_kind(k:want, pos:p, edit dst:msg)
+		p=ab_text(edit dst:msg, pos:p, s:b", and the file is ")
+		ends[0]=ab_describe_kind(k:have, pos:p, edit dst:msg)
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"declare it with its file's kind, or name a file of that kind")
+		return 2
+	if code==3:
+		p=ab_text(edit dst:msg, pos:0, s:b"names `")
+		p=ab_text(edit dst:msg, pos:p, s:name)
+		p=ab_text(edit dst:msg, pos:p, s:b"` as a picture a sprite draws, and its settings keep it whole (`")
+		p=ab_text(edit dst:msg, pos:p, s:arg)
+		ends[0]=ab_text(edit dst:msg, pos:p, s:b"`) as its producer's own texture")
+		p=ab_text(edit dst:fix, pos:0, s:b"declare it `Texture` and draw it with `Tiles::of` or `Sprites::glyph_picture`, or take `")
+		p=ab_text(edit dst:fix, pos:p, s:arg)
+		p=ab_text(edit dst:fix, pos:p, s:b"` out of `")
+		p=ab_text(edit dst:fix, pos:p, s:name)
+		ends[1]=ab_text(edit dst:fix, pos:p, s:b".import`")
+		return 2
+	if code==4:
+		p=ab_text(edit dst:msg, pos:0, s:b"declares `")
+		p=ab_text(edit dst:msg, pos:p, s:name)
+		ends[0]=ab_text(edit dst:msg, pos:p, s:b"` a texture its producer keeps whole, and its settings do not keep it whole")
+		p=ab_text(edit dst:fix, pos:0, s:b"write `tiles` or `glyphs` in `")
+		p=ab_text(edit dst:fix, pos:p, s:name)
+		ends[1]=ab_text(edit dst:fix, pos:p, s:b".import`, or declare it `Picture`")
+		return 2
+	if code==5:
+		p=ab_text(edit dst:msg, pos:0, s:b"names a rectangle of `")
+		p=ab_text(edit dst:msg, pos:p, s:name)
+		p=ab_text(edit dst:msg, pos:p, s:b"`, which is ")
+		ends[0]=ab_describe_kind(k:have, pos:p, edit dst:msg)
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"name a rectangle of a picture")
+		return 2
+	if code==6:
+		p=ab_text(edit dst:msg, pos:0, s:b"names `")
+		p=ab_text(edit dst:msg, pos:p, s:name)
+		ends[0]=ab_text(edit dst:msg, pos:p, s:b"` and another rectangle with one key")
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"rename one of them")
+		return 3
+	if code==7 or code==8:
+		p=ab_text(edit dst:msg, pos:0, s:b"names the rectangle `")
+		p=ab_text(edit dst:msg, pos:p, s:arg)
+		p=ab_text(edit dst:msg, pos:p, s:b"` of `")
+		p=ab_text(edit dst:msg, pos:p, s:name)
+		if code==7: ends[0]=ab_text(edit dst:msg, pos:p, s:b"`, which names none (its settings beside it cut it by `grid`, or not at all)")
+		else: ends[0]=ab_text(edit dst:msg, pos:p, s:b"`, which has none of that name")
+		ends[1]=ab_text(edit dst:fix, pos:0, s:b"name one of its `rect` settings, or add `rect \"NAME\" X Y W H` beside it")
+		return 4
+	p=ab_text(edit dst:msg, pos:0, s:b"`facts(")
+	p=ab_text(edit dst:msg, pos:p, s:name)
+	p=ab_text(edit dst:msg, pos:p, s:b")` is not a fact")
+	if code==10:
+		p=ab_text(edit dst:msg, pos:p, s:b" of ")
+		p=ab_describe_kind(k:want, pos:p, edit dst:msg)
+	ends[0]=p
+	ends[1]=ab_text(edit dst:fix, pos:0, s:b"ask a picture for `frames` or `size`, a sound file for `ticks`")
+	return 5

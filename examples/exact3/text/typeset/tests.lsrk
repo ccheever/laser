@@ -215,3 +215,57 @@ fn test_typeset_packet_boundaries() -> bool:
 	a[11]=3
 	let mark=typeset_check(text: b"\xe2\x80\x8e", v: a.as_slice(), edit work:)
 	return mark.code==0
+
+@export_abi
+fn test_typeset_offer() -> bool:
+	let engine=typeset_new(shaper: 1)
+	let begin=typeset_paragraph(engine:, settings: 1, width: 256, indent: 7)
+	let ready=typeset_prepared(state: begin, handle: 2, failure: 0, solver: 0, indent: 7)
+	let idle=typeset_started(state: ready, handle: 1)
+	var style=TypesetIndent(kind: 1, bits: 0x80000000, hanging: false, each_line: false)
+	let zero=typeset_offer(state: idle, settings: 2, width: 128, indent: 71, style:)
+	if zero.indent!=71 or zero.action!=2: return false
+	style.hanging=true
+	let hanging=typeset_offer(state: idle, settings: 2, width: 128, indent: 72, style:)
+	if hanging.indent!=0: return false
+	style.hanging=false
+	style.each_line=true
+	let each=typeset_offer(state: idle, settings: 2, width: 128, indent: 73, style:)
+	if each.indent!=0: return false
+	style.each_line=false
+	style.kind=2
+	let percent=typeset_offer(state: idle, settings: 2, width: 128, indent: 74, style:)
+	if percent.indent!=0: return false
+	style.kind=1
+	style.bits=1
+	let tiny=typeset_offer(state: idle, settings: 2, width: 128, indent: 75, style:)
+	if tiny.indent!=0: return false
+	style.bits=0x3fc00000
+	let px=typeset_offer(state: idle, settings: 2, width: 128, indent: 76, style:)
+	return px.indent==96 and px.settings==2 and px.width==128
+
+@export_abi
+fn test_typeset_store() -> bool:
+	let start=typeset_rest(reason: 0)
+	let early=typeset_stored(state: start)
+	if early.action!=9: return false
+	var store=typeset_receive(state: start, handle: 12, reason: 0, capacity: 1)
+	if store.action!=6 or store.pending!=12 or store.count!=0: return false
+	let next=typeset_stored(state: store)
+	if next.action!=2 or next.pending!=0 or next.count!=1: return false
+	store.pending=0
+	let empty=typeset_stored(state: store)
+	return empty.action==9
+
+@export_abi
+fn test_typeset_codec() -> bool:
+	facets no_gc, fuel
+	if base_scalar(s: b"\x80", at: 0)!=0x1ffffffff: return false
+	if base_scalar(s: b"\xf0\x8f\xbf\xbf", at: 0)!=0x1ffffffff: return false
+	if base_scalar(s: b"\xf4\x90\x80\x80", at: 0)!=0x1ffffffff: return false
+	if base_scalar(s: b"\xf4\x8f\xbf\xbf", at: 0)!=0x40010ffff: return false
+	var a: FixedArray[u8, 2]=fixed_new()
+	if base_emit(edit dst: a.as_mut_slice(), at: 0, x: 128)!=2: return false
+	if a[0]!=194 or a[1]!=128: return false
+	if base_emit(edit dst: a.as_mut_slice(), at: 1, x: 128)!=1: return false
+	return a[1]==128

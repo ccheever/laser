@@ -1,0 +1,263 @@
+#![allow(dead_code, unused_imports)]
+mod k {
+    include!(env!("GA_PROBES"));
+}
+use exact_game_android as reference;
+use k::*;
+use std::sync::atomic::{AtomicBool, Ordering};
+const ORDER: Ordering = Ordering::Relaxed;
+static CHALLENGED: AtomicBool = AtomicBool::new(false);
+
+mod audio;
+mod facts;
+mod pressure;
+mod keys {
+    include!(env!("GA_KEYS"));
+}
+fn random(_: &mut u32) -> u32 {
+    unreachable!("only the audio test double is needed")
+}
+mod driver {
+    include!("../audio.rs");
+    pub fn pull() -> Arc<dyn AudioPull> {
+        Arc::new(Log::default())
+    }
+}
+// Observe the scalar projection after each call, including calls whose
+// only effect is an edited argument. A substituted answer can agree
+// perfectly with the reference but is insensitive to the K fault.
+fn compare<T: PartialEq + std::fmt::Debug + Copy>(observed: T, expected: T) {
+    if CHALLENGED.swap(false, ORDER) {
+        let answer = if std::env::var("GA_SUBSTITUTE").as_deref() == Ok("yes") {
+            expected
+        } else {
+            observed
+        };
+        assert_eq!(answer, expected);
+        eprintln!("projected answer {answer:?}");
+        std::process::exit(0);
+    }
+    assert_eq!(observed, expected);
+}
+macro_rules! assert_eq {
+    ($actual:expr,$expected:expr $(,)?) => {
+        compare($actual, $expected)
+    };
+}
+macro_rules! assert {
+    ($actual:expr $(,)?) => {
+        compare($actual, true)
+    };
+}
+fn through_shims() {
+    assert_eq!(
+        pressure::map_memory_trim(10, 33),
+        reference::map_memory_trim(10, 33)
+    );
+    assert_eq!(
+        pressure::map_thermal_status(2),
+        reference::map_thermal_status(2)
+    );
+    assert_eq!(
+        pressure::PressureTracker::new(31).on_trim(15),
+        reference::PressureTracker::new(31).on_trim(15)
+    );
+    let px = [0; 4];
+    assert_eq!(
+        facts::facts_from_holder_pixels(20, 40, 2., px)
+            .unwrap()
+            .points
+            .map(f32::to_bits),
+        reference::facts_from_holder_pixels(20, 40, 2., px)
+            .unwrap()
+            .points
+            .map(f32::to_bits)
+    );
+    let code = reference::KEY_TABLE[0].0;
+    assert_eq!(
+        keys::android_keycode_to_physical(code),
+        reference::android_keycode_to_physical(code)
+    );
+    let now = std::time::Instant::now();
+    let mut shim = audio::MobileAudioController::new(driver::pull(), |_| {
+        Err(exact_game_host::Refusal("missing".into()))
+    });
+    let mut stock = reference::MobileAudioController::new(driver::pull(), |_| {
+        Err(exact_game_host::Refusal("missing".into()))
+    });
+    shim.set_foreground(true);
+    stock.set_foreground(true);
+    assert_eq!(shim.is_foreground(), stock.is_foreground());
+    shim.poll_at(now);
+    stock.poll_at(now);
+    assert_eq!(
+        shim.next_retry_delay_at(now),
+        stock.next_retry_delay_at(now)
+    );
+}
+fn main() {
+    if std::env::var("GA_PUBLIC").as_deref() == Ok("yes") {
+        return through_shims();
+    }
+
+    assert_eq!(
+        ga_trim(10, 33).unwrap(),
+        reference::map_memory_trim(10, 33) as u32
+    );
+    assert_eq!(
+        ga_thermal(2).unwrap(),
+        reference::map_thermal_status(2) as u32
+    );
+    assert_eq!(
+        ga_pressure(Default::default(), 1, 15).unwrap().memory,
+        reference::PressureTracker::new(0).on_trim(15).0 as u32
+    );
+    let facts = reference::facts_from_holder_pixels(20, 40, 2., [0; 4]).unwrap();
+    assert_eq!(ga_facts(20, 40, 2., 0, 0, 0, 0).unwrap().x, facts.points[0]);
+    assert_eq!(ga_key(reference::KEY_TABLE[0].0).unwrap(), 1);
+    let mut audio = ga_audio(&Default::default(), 0, 0).unwrap();
+    assert_eq!(
+        audio.backoff,
+        reference::INITIAL_AUDIO_BACKOFF.as_millis() as u32
+    );
+    audio.foreground = true;
+    audio.retry = 100;
+    assert!(ga_delay(&audio).unwrap());
+    assert_eq!(ga_caps(0).unwrap(), reference::CAPABILITIES.0);
+    assert_eq!(ga_detach(true, 0, false).unwrap(), 3);
+    assert_eq!(ga_launch(3, true, true, true, true).unwrap(), 5);
+    assert_eq!(ga_target(true, true, 80, 40).unwrap().op, 3);
+    assert!(ga_surface(false, 0, true).unwrap());
+    let seq = GaSeq {
+        valid: true,
+        mount: 1,
+        serial: 3,
+    };
+    let mut buf = [0; 96];
+    assert_eq!(ga_leaf(b"g", 1, &seq, &mut buf).unwrap(), 6);
+    assert_eq!(ga_io_code(1, false, true).unwrap(), 3);
+    assert!(ga_reason(20, &seq, &seq, b"", b"", &mut [0; 256]).unwrap() > 0);
+    assert!(ga_encode(&seq, &mut buf).unwrap());
+    assert_eq!(ga_header(&buf).unwrap().serial, 3);
+    assert_eq!(ga_number(b"1:3\n", true).unwrap().serial, 3);
+    let save = ga_begin(1, &seq, &seq).unwrap();
+    assert_eq!(save.request, 1);
+    assert_eq!(ga_save(&save, 0, &seq).unwrap().request, 2);
+    assert_eq!(ga_carrier(&Default::default(), 1).unwrap().next, 1);
+    assert_eq!(ga_resume(true, false, true, true).unwrap(), 1);
+    let mut state = GaCarrier::default();
+    let mut index = GaDispatch::default();
+    let mut row = GaNotice::default();
+    row.op = 4;
+    let mut rows = [GaNotice::default()];
+    ga_post(&mut state, &mut index, &mut rows, &row).unwrap();
+    assert_eq!(state.saves, 1);
+    let mut dst = [GaNotice::default()];
+    assert_eq!(
+        ga_front(&mut state, &mut index, &rows, &[], &mut [], false, &mut dst).unwrap(),
+        4
+    );
+    ga_finish(
+        &mut state,
+        &mut index,
+        &mut [],
+        &mut [],
+        &row,
+        false,
+        true,
+        false,
+    )
+    .unwrap();
+    assert!(state.stopped);
+    let picture = ga_picture(Default::default(), 12, 1).unwrap();
+    assert_eq!(picture.id, 12);
+    assert_eq!(ga_settled(picture, false, 0).unwrap(), 1);
+    assert!(ga_overflow(1).unwrap());
+    assert!(ga_edge(false, 2, 2, false).unwrap());
+    assert_eq!(ga_flush(true, 0, 0, true).unwrap(), 2);
+    assert!(ga_room(127).unwrap());
+    assert!(ga_lease(true, false).unwrap());
+    assert!(ga_drive(false, false, true).unwrap());
+    assert_eq!(ga_wait(true, 20, 10, false, 0, false).unwrap(), 10);
+    assert_eq!(ga_sequence(1, true).unwrap(), 2);
+    let mut order = GaOutputs {
+        start: 1,
+        count: 2,
+        dropped: 0,
+    };
+    assert_eq!(ga_slot(order, 1).unwrap(), 2);
+    assert_eq!(ga_keep(&mut order).unwrap(), 3);
+    assert_eq!(ga_drain(&mut order).unwrap().count, 3);
+    assert_eq!(ga_output(reference::OUTPUTS as u32, 0).unwrap(), 1);
+    assert_eq!(ga_density(1., 2.).unwrap(), 2.);
+    let mut s = ga_input(2.).unwrap();
+    assert_eq!(s.active, -1);
+    let mut q = [GaEvent::default(); 65];
+    let mut pads = [0; 130];
+    ga_focus(&mut s, &mut q, &mut pads, 0, true, 0, 0).unwrap();
+    assert!(ga_derived(&s).unwrap());
+    assert_eq!(
+        ga_key_event(&mut s, &mut q, &mut [], 2, 12, true, 1).unwrap(),
+        1
+    );
+    assert_eq!(ga_holds(&s).unwrap(), 1);
+    ga_pad_event(&mut s, &mut q, &mut pads, 0, 1, 1, 1, 2).unwrap();
+    assert_eq!(s.n, 2);
+    let mut visits = 0;
+    ga_tail(&mut q, s.n, 0., 0., 1., 0., false, &mut visits).unwrap();
+    assert_eq!(visits, 1);
+    ga_touch(
+        &mut s,
+        &mut q,
+        &[],
+        &[GaSample::default()],
+        0,
+        1,
+        0,
+        0,
+        3,
+        0,
+    )
+    .unwrap();
+    assert_eq!(s.active, 0);
+    let mut heads = [1; 53];
+    ga_clear(&mut heads).unwrap();
+    assert_eq!(heads[51], 0);
+    let mut links = [GaContact::default()];
+    ga_contact(&mut s, &mut q, &mut heads, &mut links, 1, 1, 7, true, 2).unwrap();
+    assert_eq!(heads[1], 1);
+    assert!(ga_choose(b"a", b"a", true).unwrap());
+    assert_eq!(ga_make(0, true, false).unwrap(), 2);
+    assert_eq!(ga_host_facts(3., 4., 2., 1., 2., 3., 4.).unwrap().top, 2.);
+    assert_eq!(ga_pointer(3., 4.).unwrap().x, 3.);
+    assert_eq!(ga_device(10, false).unwrap(), 10);
+    assert_eq!(ga_axis(0, 1f32.to_bits()).unwrap(), 1f32.to_bits());
+    assert_eq!(ga_ring(2, 5).unwrap().lost, 3);
+    let mut h = GaHistory {
+        wrapped: false,
+        capacity: 1,
+        written: 0,
+    };
+    let mut rows = [GaReading::default()];
+    let value = GaReading {
+        index: 9,
+        ..Default::default()
+    };
+    assert_eq!(ga_record(&mut h, &mut rows, &value, false).unwrap(), 1);
+    let mut kept = [GaReading::default()];
+    assert_eq!(ga_snapshot(&h, &rows, &mut kept).unwrap(), 1);
+    assert_eq!(kept[0].index, 9);
+    h.written = 2;
+    assert_eq!(ga_lost(&h).unwrap(), 1);
+    assert!(ga_observe(true, false).unwrap());
+    assert_eq!(ga_readings(65, true).unwrap(), 1);
+    assert_eq!(ga_ticks(b"1", &mut [0]).unwrap().count, 1);
+    assert!(ga_line(0, 1, 2, 3, true, &mut buf).unwrap() > 0);
+    assert_eq!(
+        ga_bake(&Default::default(), b"--verify", 0, 2)
+            .unwrap()
+            .mode,
+        1
+    );
+    assert_eq!(ga_game(b"greybox").unwrap(), 2);
+}

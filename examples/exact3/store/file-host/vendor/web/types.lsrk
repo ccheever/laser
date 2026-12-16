@@ -367,12 +367,6 @@ record SwDecoded:
 	checksum: u32
 	entries: SwRange
 
-record SwPointer:
-	file: u32
-	offset: u64
-	length: u32
-	checksum: u32
-
 record SwConfig:
 	families: SwRange
 	seed: u32

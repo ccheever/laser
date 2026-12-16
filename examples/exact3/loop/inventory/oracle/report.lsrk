@@ -1,0 +1,64 @@
+fn lo_inventory_events(debug: bool, expect: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var c: FixedArray[u64,5]=fixed_new()
+	var k: FixedArray[u8,12]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	s[9]=1
+	s[33]=1
+	s[34]=1
+	s[35]=4
+	for i in 0..<4:
+		b[5+8*i]=as_u8(40+i)
+		b[9+8*i]=1
+	for i in 0..<expect.len:
+		let tag=lo_inventory_report(s:s.as_slice(),b:b.as_slice(),debug:,edit c:c.as_mut_slice(),edit key:k.as_mut_slice())
+		if tag!=as_u32(expect[i]): return false
+		if tag==4 and c[2]==4 and not k.as_slice().eq_at(0,b"cargo_checks"): return false
+		if tag==5 and c[2]!=0: return false
+		if tag==3:
+			if c[3]!=1: return false
+			if c[2]==40 and c[4]!=0 and not k.as_slice().eq_at(0,b"lock"): return false
+			if c[2]==41 and not k.as_slice().eq_at(0,b"reason"): return false
+			if c[2]==42 and not k.as_slice().eq_at(0,b"command"): return false
+			if c[2]==43 and not k.as_slice().eq_at(0,b"fix"): return false
+	return c[0]==14
+
+pub fn test_lo_inventory_report_events() -> bool:
+	facets no_gc, fuel
+	if not lo_inventory_events(debug:true,expect:b"\x01\x04\x02\x01\x03\x03\x03\x03\x06\x06\x02\x03\x06\x04\x05\x06\x00"): return false
+	return lo_inventory_events(debug:false,expect:b"\x01\x02\x01\x03\x03\x03\x03\x06\x06\x02\x03\x06\x04\x05\x06\x00")
+
+pub fn test_lo_inventory_report_bounds() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,40]=fixed_new()
+	var c: FixedArray[u64,5]=fixed_new()
+	var k: FixedArray[u8,12]=fixed_new()
+	var b: FixedArray[u8,37]=fixed_new()
+	if lo_inventory_report(s:s.as_slice(),b:b.as_slice(),debug:false,edit c:c.as_mut_slice(),edit key:k.as_mut_slice().take_mut(11))!=7: return false
+	c[0]=15
+	c[1]=1
+	if lo_inventory_report(s:s.as_slice(),b:b.as_slice(),debug:false,edit c:c.as_mut_slice(),edit key:k.as_mut_slice())!=7: return false
+	c[0]=10
+	c[1]=1
+	b[1]=1
+	if lo_inventory_report(s:s.as_slice(),b:b.as_slice(),debug:false,edit c:c.as_mut_slice(),edit key:k.as_mut_slice())!=7: return false
+	b[1]=0
+	if lo_inventory_report(s:s.as_slice(),b:b.as_slice().take(36),debug:false,edit c:c.as_mut_slice(),edit key:k.as_mut_slice())!=7: return false
+	b[5]=37
+	if lo_inventory_report(s:s.as_slice(),b:b.as_slice(),debug:false,edit c:c.as_mut_slice(),edit key:k.as_mut_slice())!=3: return false
+	b[9]=1
+	if lo_inventory_string(b:b.as_slice(),pos:5,edit c:c.as_mut_slice()): return false
+	b[5]=36
+	b[36]=255
+	if lo_inventory_string(b:b.as_slice(),pos:5,edit c:c.as_mut_slice()): return false
+	if lo_inventory_string(b:b.as_slice(),pos:30,edit c:c.as_mut_slice()): return false
+	return lo_inventory_string(b:b.as_slice(),pos:28,edit c:c.as_mut_slice())
+
+pub fn test_lo_inventory_utf8_message() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u8,64]=fixed_new()
+	let long=b"invalid utf-8 sequence of 2 bytes from index 4294967295"
+	if lo_inventory_utf8_message(packed:0x2ffffffff,edit b:b.as_mut_slice())!=as_u64(long.len) or not b.as_slice().eq_at(0,long): return false
+	let short=b"incomplete utf-8 byte sequence from index 0"
+	return lo_inventory_utf8_message(packed:0,edit b:b.as_mut_slice())==as_u64(short.len) and b.as_slice().eq_at(0,short)

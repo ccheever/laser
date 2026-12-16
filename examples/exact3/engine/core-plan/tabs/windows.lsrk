@@ -1,0 +1,39 @@
+// Candidate path ids are interned in the same call as the request.
+// Empty candidate rows still hide a retained window.
+@export_abi
+pub fn cp_tabs_window_at(hook: bool, path: u32, candidates: Slice[u32]) -> u32:
+	if hook: return 0
+	for i in 0..<candidates.len:
+		if candidates[i]==path: return i+2
+	return 1
+
+// Return a source for the top blocks. 0 malformed program, 1 empty,
+// 2 window registry, 3 outer, 4 kept, 5 fresh patch, 6 replacement,
+// 7 root candidate. Check the empty path before any kept-row loan.
+@export_abi
+pub fn cp_tabs_window_selection(tabbed, root, kept, patch, replacement, outer, mounted: bool) -> u32:
+	if not tabbed: return 0
+	if root: return 7
+	if kept:
+		if not patch: return 4
+		if replacement: return 6
+		return 5
+	if outer: return 3
+	if mounted: return 2
+	return 1
+
+// Flatten the waiting lists into (row, offset) loans. Calls outside
+// collection publish nothing. The host only copies the named strings.
+@export_abi
+pub fn cp_tabs_kept_window(tabbed, collecting: bool, sizes: Slice[u32], edit pairs: Slice[u32]) -> u32:
+	facets fuel
+	if not tabbed or not collecting: return 0
+	var count: u32=0
+	for i in 0..<sizes.len:
+		let n=sizes[i]
+		if n>pairs.len/2-count: return 4294967295
+		for j in 0..<n:
+			pairs[2*count]=i
+			pairs[2*count+1]=j
+			count+=1
+	return count

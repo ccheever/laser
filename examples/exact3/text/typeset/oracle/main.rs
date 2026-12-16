@@ -58,7 +58,9 @@ fn bench() {
     }
 }
 mod audit;
+mod generated;
 fn main() {
+    if !std::env::args().any(|s| s == "bench") { generated::run(); }
     let mut probes = 0;
     audit::missing_styles(|lines, flow, panic| {
         let actual = audit::capture(|| port::law(lines, flow, &[], Direction::Ltr));

@@ -1,0 +1,56 @@
+pub fn test_gc_schema_resource_slots() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u64, 32]=fixed_new()
+	rows[0]=3
+	let missing=gc_schema_resource_slot(rows: rows.as_slice(), ordinal: 0)
+	if missing.list!=4294967295 or missing.entry!=0 or missing.kind!=0: return false
+	rows[0]=0
+	rows[4]=2
+	rows[8]=3
+	rows[9]=18446744073709551615
+	rows[12]=3
+	rows[13]=61
+	rows[16]=7
+	rows[20]=4
+	rows[24]=3
+	rows[28]=6
+	let a=gc_schema_resource_slot(rows: rows.as_slice(), ordinal: 0)
+	let b=gc_schema_resource_slot(rows: rows.as_slice(), ordinal: 1)
+	let c=gc_schema_resource_slot(rows: rows.as_slice(), ordinal: 2)
+	if a.list!=0 or a.entry!=0 or a.kind!=18446744073709551615: return false
+	if b.list!=0 or b.entry!=1 or b.kind!=61: return false
+	if c.list!=1 or c.entry!=0 or c.kind!=0: return false
+	if gc_schema_resource_slot(rows: rows.as_slice().take(27), ordinal: 2).list!=4294967295: return false
+	if gc_schema_resource_slot(rows: rows.as_slice(), ordinal: 3).list!=4294967295: return false
+	return gc_schema_resource_slot(rows: rows.as_slice(), ordinal: 4294967295).list==4294967295
+
+pub fn test_gc_schema_resource_bytes() -> bool:
+	facets no_gc, fuel
+	var value: FixedArray[u8, 2]=fixed_new()
+	var dst: FixedArray[u8, 3]=fixed_new()
+	value[0]=255
+	value[1]=7
+	dst[0]=99
+	if gc_schema_resource_value(kind: 0, expected: 0, present: false, value: value.as_slice().take(0), limit: 0, edit dst: dst.as_mut_slice().take_mut(0)): return false
+	if not gc_schema_resource_value(kind: 0, expected: 0, present: true, value: value.as_slice().take(0), limit: 0, edit dst: dst.as_mut_slice().take_mut(0)): return false
+	if gc_schema_resource_value(kind: 17, expected: 18, present: true, value: value.as_slice(), limit: 2, edit dst: dst.as_mut_slice().take_mut(2)): return false
+	if gc_schema_resource_value(kind: 17, expected: 17, present: true, value: value.as_slice(), limit: 1, edit dst: dst.as_mut_slice().take_mut(2)): return false
+	if gc_schema_resource_value(kind: 17, expected: 17, present: true, value: value.as_slice(), limit: 2, edit dst: dst.as_mut_slice().take_mut(1)): return false
+	if gc_schema_resource_value(kind: 17, expected: 17, present: true, value: value.as_slice(), limit: 2, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=99: return false
+	if not gc_schema_resource_value(kind: 17, expected: 17, present: true, value: value.as_slice(), limit: 2, edit dst: dst.as_mut_slice().take_mut(2)): return false
+	return dst[0]==255 and dst[1]==7 and dst[2]==0
+
+pub fn test_gc_schema_resource_stale() -> bool:
+	facets no_gc, fuel
+	var pool=gc_payload_pool(1)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var root=gc_payload_empty(0)
+	var value: FixedArray[u8, 1]=fixed_new()
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: value.as_slice()): return false
+	let stale=root
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:): return false
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: value.as_slice()): return false
+	if gc_schema_resource_read(edit cells:, edit bytes:, root: stale, expected: 0, edit dst: value.as_mut_slice()): return false
+	return gc_schema_resource_read(edit cells:, edit bytes:, root:, expected: 0, edit dst: value.as_mut_slice())

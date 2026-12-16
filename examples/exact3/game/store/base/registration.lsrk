@@ -1,0 +1,11 @@
+// kind.lsrk supplies the registration and the stored copy policy.
+@export_abi
+pub fn gs_register(id, stride: u64, rows, class, owned, drops, codec: u32, layout: Slice[u64]) -> GsRegistration:
+	var item=gs_kind_empty()
+	if layout.len!=3: return item
+	let installed=gs_kind_install(edit item:, id:, stride:, rows:, class:, owned:, drops:, codec:, layout:)
+	return item
+
+@export_abi
+pub fn gs_transfer(item: GsRegistration) -> u32:
+	return gs_kind_copy(item:)

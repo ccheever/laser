@@ -14,3 +14,14 @@ impl Trace {
         self.0 == CALLS.load(Relaxed)
     }
 }
+
+// Differential test only. Alter the answer after the real K call. The
+// adapter must transport the altered answer as well as the ordinary one.
+use std::sync::atomic::AtomicBool;
+static MARK: AtomicBool = AtomicBool::new(false);
+pub fn marked() -> bool {
+    MARK.load(Relaxed)
+}
+pub fn mark(value: bool) {
+    MARK.store(value, Relaxed);
+}

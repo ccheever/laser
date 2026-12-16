@@ -1,0 +1,73 @@
+from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_begin, cl_occ_add, cl_occ_find, cl_occ_resolve, cl_occ_infer, cl_occ_clear
+
+pub fn test_cl_occ_identity() -> bool:
+  facets fuel
+  var rows: Arena[ClOccurrence]=arena_new(0)
+  let a=cl_occ_add(edit rows:, generation: 4294967301, node: 17, parent: 4294967295, scope: 4)
+  if a!=0: return false
+  if cl_occ_add(edit rows:, generation: 5, node: 17, parent: a, scope: 4)!=4294967295: return false
+  if cl_occ_add(edit rows:, generation: 4294967301, node: 17, parent: 1, scope: 4)!=4294967295: return false
+  let b=cl_occ_add(edit rows:, generation: 4294967301, node: 17, parent: a, scope: 4)
+  if b!=1 or rows.len!=2: return false
+  if rows.at(b).node!=17 or rows.at(b).parent!=a: return false
+  if cl_occ_find(rows:, generation: 5, scope: 4, id: a)!=4294967295: return false
+  if cl_occ_find(rows:, generation: 4294967301, scope: 5, id: a)!=4294967295: return false
+  if cl_occ_find(rows:, generation: 4294967301, scope: 4, id: 2)!=4294967295: return false
+  if cl_occ_find(rows:, generation: 4294967301, scope: 4, id: b)!=b: return false
+  if cl_occ_resolve(edit rows:, generation: 5, scope: 4, id: b, kind: 2, target: 3, type_id: 5): return false
+  if not cl_occ_resolve(edit rows:, generation: 4294967301, scope: 4, id: b, kind: 0, target: 0, type_id: 6): return false
+  if cl_occ_resolve(edit rows:, generation: 4294967301, scope: 4, id: b, kind: 1, target: 1, type_id: 7): return false
+  let row=rows.at(b)
+  return row.ref_kind==0 and row.ref_id==0 and row.type_id==6 and rows.at(a).ref_kind==4294967295
+
+pub fn test_cl_occ_inference() -> bool:
+  facets fuel
+  var rows: Arena[ClOccurrence]=arena_new(0)
+  let a=cl_occ_add(edit rows:, generation: 8, node: 2, parent: 4294967295, scope: 1)
+  let b=cl_occ_add(edit rows:, generation: 8, node: 2, parent: a, scope: 2)
+  if a!=0 or b!=1 or rows.len!=2: return false
+  var memo=cl_occ_begin(generation: 8)
+  if not cl_occ_resolve(edit rows:, generation: 8, scope: 1, id: a, kind: 3, target: 77, type_id: 4): return false
+  if cl_occ_infer(edit rows:, edit memo:, scope: 1, id: b, type_id: 3): return false
+  if not cl_occ_infer(edit rows:, edit memo:, scope: 2, id: b, type_id: 4294967295): return false
+  if rows.at(b).inference!=1 or rows.at(a).inference!=0: return false
+  if cl_occ_infer(edit rows:, edit memo:, scope: 2, id: b, type_id: 4): return false
+  if not cl_occ_infer(edit rows:, edit memo:, scope: 1, id: a, type_id: 0): return false
+  if rows.at(a).inferred_type!=0 or rows.at(a).inference!=2 or memo.head!=a: return false
+  if not cl_occ_clear(edit rows:, edit memo:): return false
+  if rows.at(a).inference!=0 or rows.at(a).inferred_type!=4294967295 or rows.at(a).ref_id!=77: return false
+  if rows.at(b).inference!=0 or memo.head!=4294967295: return false
+  if not cl_occ_infer(edit rows:, edit memo:, scope: 2, id: b, type_id: 9): return false
+  return cl_occ_clear(edit rows:, edit memo:) and cl_occ_clear(edit rows:, edit memo:)
+
+pub fn test_cl_occ_refusals() -> bool:
+  facets fuel
+  var rows: Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation: 9)
+  memo.head=0
+  if cl_occ_clear(edit rows:, edit memo:): return false
+  let root=cl_occ_add(edit rows:, generation: 9, node: 0, parent: 4294967295, scope: 0)
+  if root!=0 or rows.len!=1: return false
+  let row=rows.at(0)
+  if row.node!=0 or row.scope!=0 or row.parent!=4294967295 or row.previous!=4294967295: return false
+  if row.ref_id!=4294967295 or row.type_id!=4294967295 or row.inferred_type!=4294967295: return false
+  if cl_occ_clear(edit rows:, edit memo:): return false
+  memo=cl_occ_begin(generation: 9)
+  if not cl_occ_infer(edit rows:, edit memo:, scope: 0, id: 0, type_id: 7): return false
+  memo.generation=10
+  if cl_occ_clear(edit rows:, edit memo:): return false
+  if rows.at(0).inferred_type!=7: return false
+  memo.generation=9
+  return cl_occ_clear(edit rows:, edit memo:) and rows.at(0).previous==4294967295
+
+pub fn test_cl_occ_last_handle() -> bool:
+  facets fuel
+  var rows: Arena[ClOccurrence]=arena_new(0)
+  let last: u32=4294967294
+  let id=cl_occ_add(edit rows:, generation: 0, node: last, parent: 4294967295, scope: last)
+  if id!=0 or rows.len!=1: return false
+  if cl_occ_find(rows:, generation: 0, scope: last, id:)!=id: return false
+  if not cl_occ_resolve(edit rows:, generation: 0, scope: last, id:, kind: last, target: last, type_id: last): return false
+  var memo=cl_occ_begin(generation: 0)
+  if not cl_occ_infer(edit rows:, edit memo:, scope: last, id:, type_id: last): return false
+  return rows.at(0).inferred_type==last and rows.at(0).ref_id==last and rows.at(0).inference==2

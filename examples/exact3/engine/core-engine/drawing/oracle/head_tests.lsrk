@@ -1,0 +1,70 @@
+pub fn test_ce_drawing_head() -> bool:
+	facets fuel
+	var state: CeDrawingHead=CeDrawingHead()
+	var a: FixedArray[u32,3]=fixed_new()
+	var b: FixedArray[u32,3]=fixed_new()
+	var h: FixedArray[u64,8]=fixed_new()
+	a[0]=23
+	a[1]=41
+	a[2]=71
+	b[2]=11
+	if state.count()!=0: return false
+	if not state.restore(edit words:h.as_mut_slice(),edit children:b.as_mut_slice()): return false
+	for i in 0..<8:
+		if h[i]!=0: return false
+	h[3]=16
+	h[6]=11
+	if not state.remember(session:7,revision:8,base:2,outer:55,schema:12,generation:19,roots:2,children:a.as_slice()): return false
+	if state.remember(session:1,revision:1,base:1,outer:55,schema:1,generation:1,roots:4,children:a.as_slice()): return false
+	if state.count()!=2: return false
+	if state.restore(edit words:h.as_mut_slice().take_mut(7),edit children:b.as_mut_slice()): return false
+	if state.restore(edit words:h.as_mut_slice(),edit children:b.as_mut_slice().take_mut(1)): return false
+	if h[0]!=0 or b[0]!=0: return false
+	if not state.restore(edit words:h.as_mut_slice(),edit children:b.as_mut_slice().take_mut(2)): return false
+	if b[0]!=23 or b[1]!=41 or b[2]!=11: return false
+	if h[0]!=7 or h[1]!=8 or h[2]!=2 or h[3]!=0 or h[4]!=12 or h[5]!=19 or h[6]!=0 or h[7]!=2: return false
+	h[0]=42
+	h[1]=99
+	if state.acknowledgement(edit words:h.as_mut_slice().take_mut(2)): return false
+	if not state.acknowledgement(edit words:h.as_mut_slice().take_mut(3)): return false
+	if h[0]!=7 or h[1]!=8 or h[2]!=19: return false
+	if not state.remember(session:4,revision:9,base:6,outer:55,schema:5,generation:8,roots:3,children:a.as_slice()): return false
+	if not state.remember(session:4,revision:11,base:7,outer:55,schema:5,generation:8,roots:0,children:a.as_slice().take(0)): return false
+	if not state.restore(edit words:h.as_mut_slice(),edit children:b.as_mut_slice().take_mut(0)): return false
+	return h[1]==11 and h[7]==0 and b[0]==23
+
+pub fn test_ce_drawing_full_head() -> bool:
+	facets fuel
+	var state: CeDrawingTight=CeDrawingTight()
+	var a: FixedArray[u32,3]=fixed_new()
+	if not state.remember(session:7,revision:8,base:2,outer:55,schema:12,generation:19,roots:2,children:a.as_slice()): return false
+	if state.remember(session:4,revision:9,base:6,outer:55,schema:5,generation:8,roots:3,children:a.as_slice()): return false
+	return state.count()==2
+
+pub fn test_ce_drawing_stamps() -> bool:
+	facets fuel
+	var state:CeDrawingHead=CeDrawingHead()
+	var a:FixedArray[u64,13]=fixed_new()
+	var b:FixedArray[u64,13]=fixed_new()
+	if not state.load_stamps(edit c:b.as_mut_slice().take_mut(12)): return false
+	for j in 0..<12:
+		if b[j]!=0: return false
+	for i in 0..<11: a[i]=as_u64(i)+17
+	a[9]=1
+	if state.store_stamps(c:a.as_slice().take(11)) or state.store_stamps(c:a.as_slice()): return false
+	if not state.store_stamps(c:a.as_slice().take(12)): return false
+	a[11]=4
+	if state.store_stamps(c:a.as_slice().take(12)): return false
+	if state.load_stamps(edit c:b.as_mut_slice()) or state.load_stamps(edit c:b.as_mut_slice().take_mut(11)): return false
+	if not state.load_stamps(edit c:b.as_mut_slice().take_mut(12)): return false
+	for i in 0..<11:
+		if b[i]!=a[i]: return false
+	return b[11]==0
+
+pub fn test_ce_drawing_head_allocation() -> bool:
+	facets fuel
+	var state:CeDrawingTiny=CeDrawingTiny()
+	var a:FixedArray[u32,1]=fixed_new()
+	var c:FixedArray[u64,12]=fixed_new()
+	if state.remember(session:7,revision:8,base:2,outer:55,schema:12,generation:19,roots:1,children:a.as_slice()): return false
+	return not state.store_stamps(c:c.as_slice())

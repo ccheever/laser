@@ -1,0 +1,71 @@
+from "number.lsrk" import base_digits
+from "text.lsrk" import base_validate
+
+fn ses_host_put(edit dst: Slice[u8], pos: i64, text: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if pos<0 or pos>as_i64(dst.len): return -1
+	let start=as_u32(pos)
+	if text.len>dst.len-start: return -1
+	for i in 0..<text.len: dst[start+i]=text[i]
+	return pos+as_i64(text.len)
+
+fn ses_host_number(edit dst: Slice[u8], pos: i64, n: u64) -> i64:
+	facets no_gc, fuel
+	if pos<0 or pos>as_i64(dst.len): return -1
+	let digits=base_digits(bits: n,is_signed: false,edit dst: dst.tail_mut(as_u32(pos)))
+	if digits<0: return -1
+	return pos+digits
+
+// On a short loan discard the unpublished prefix and retry with a new
+// buffer. The answer's Debug payload belongs to the host enum owner.
+@export_abi
+pub fn ses_host_refusal(kind: u32, a, b, detail: Slice[u8], start, end: u64, recovery: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len) or base_validate(detail)!=as_u64(detail.len): return -1
+	var n: i64=0
+	if kind==1:
+		n=ses_host_put(edit dst:,pos: n,text: b"This session has no accepted source edit to undo on `")
+		n=ses_host_put(edit dst:,pos: n,text: a)
+		return ses_host_put(edit dst:,pos: n,text: b"`.")
+	if kind==2:
+		n=ses_host_put(edit dst:,pos: n,text: b"The last edit cannot be taken back on `")
+		n=ses_host_put(edit dst:,pos: n,text: a)
+		return ses_host_put(edit dst:,pos: n,text: b"` because its design file is outside the app's named sources. Revert that edit in source.")
+	if kind==3:
+		n=ses_host_put(edit dst:,pos: n,text: b"The next edit is ")
+		n=ses_host_put(edit dst:,pos: n,text: a)
+		n=ses_host_put(edit dst:,pos: n,text: b" at ")
+		n=ses_host_put(edit dst:,pos: n,text: b)
+		n=ses_host_put(edit dst:,pos: n,text: b":")
+		n=ses_host_number(edit dst:,pos: n,n: start)
+		n=ses_host_put(edit dst:,pos: n,text: b"..")
+		n=ses_host_number(edit dst:,pos: n,n: end)
+		return ses_host_put(edit dst:,pos: n,text: b". Retry with that edit id.")
+	if kind==4:
+		n=ses_host_put(edit dst:,pos: n,text: a)
+		n=ses_host_put(edit dst:,pos: n,text: b" changed after ")
+		n=ses_host_put(edit dst:,pos: n,text: b)
+		n=ses_host_put(edit dst:,pos: n,text: b"; re-read or revert it before undoing.")
+		if recovery:
+			n=ses_host_put(edit dst:,pos: n,text: b" ")
+			n=ses_host_put(edit dst:,pos: n,text: detail)
+		return n
+	if kind==5:
+		n=ses_host_put(edit dst:,pos: n,text: b"The host answered `")
+		n=ses_host_put(edit dst:,pos: n,text: a)
+		n=ses_host_put(edit dst:,pos: n,text: b"` with ")
+		return ses_host_put(edit dst:,pos: n,text: b)
+	if kind==6:
+		n=ses_host_put(edit dst:,pos: n,text: b"`")
+		n=ses_host_put(edit dst:,pos: n,text: a)
+		return ses_host_put(edit dst:,pos: n,text: b"` cannot stage a style edit by selection; give a test id")
+	if kind==7:
+		n=ses_host_put(edit dst:,pos: n,text: b"the style edit requires rollback through the accepted checkpoint: ")
+		return ses_host_put(edit dst:,pos: n,text: a)
+	if kind==8:
+		n=ses_host_put(edit dst:,pos: n,text: a)
+		if recovery:
+			n=ses_host_put(edit dst:,pos: n,text: b"; reopen the accepted checkpoint: ")
+			n=ses_host_put(edit dst:,pos: n,text: detail)
+		return n
+	return -1

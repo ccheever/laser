@@ -39,4 +39,4 @@ for copies,reps in [(1,1000),(16384,2)]:
         median_rss_bytes=[statistics.median(row[i] for row in rows) for i in [3,4,5]])
     print(summary,flush=True)
     result[str(copies)]=dict(**summary,samples=rows)
-Path('footprint.json').write_text(json.dumps(result,indent=2)+'\n')
+(tmp/'footprint.json').write_text(json.dumps(result,indent=2)+'\n')

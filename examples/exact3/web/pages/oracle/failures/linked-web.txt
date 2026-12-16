@@ -74,14 +74,22 @@ test std_site ... FAILED
 thread 'seeded_text_geometry' (thread) panicked at web/tests/browser_fixture.rs:790:9:
 assertion `left == right` failed: bun test v1.4.2 (744846f84)
 
-running 1 test
-test std_site ... FAILED
+web/tests/browser.test.mjs:
+   Compiling ring v0.17.14
+   Compiling exact-trust v0.1.0 ($TMPDIR/workspace/trust)
+   Compiling exact-delivery v0.1.0 ($TMPDIR/workspace/delivery)
+   Compiling exact-static-web v0.1.0 ($TMPDIR/workspace/web)
+killed 1 dangling process
+(fail) (unnamed) [60003.20ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
 
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [60.06s]
 
----- cold_entries_match_full_publications_in_chromium stdout ----
+  left: false
+ right: true
 
-thread 'cold_entries_match_full_publications_in_chromium' (thread) panicked at web/tests/cold-entries.rs:89:10:
-The comparison must start its resource server before building
 
 
 ---- cold_entry_browser_subset stdout ----
@@ -89,6 +97,12 @@ The comparison must start its resource server before building
 thread 'cold_entry_browser_subset' (thread) panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+---- cold_entries_match_full_publications_in_chromium stdout ----
+
+thread 'cold_entries_match_full_publications_in_chromium' (thread) panicked at web/tests/cold-entries.rs:89:10:
+The comparison must start its resource server before building
 
 
 
@@ -366,14 +380,14 @@ products.brotli = 300
 ---- refused_reply_and_failure_settle_their_work stdout ----
 
 thread 'refused_reply_and_failure_settle_their_work' (thread) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpFcOFXB/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpLklmmf/resource-both-refused/app.contract"), related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 ---- refused_turns_hostless_product stdout ----
 
 thread 'refused_turns_hostless_product' (thread) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpJevgwl/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpRTbu8O/resource-both-refused/app.contract"), related: [] }
 
 
 ---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
@@ -391,7 +405,7 @@ assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
 ---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
 
 thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (thread) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpkWBRJi/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpyBds9X/resource-both-refused/app.contract"), related: [] }
 
 
 
@@ -406,16 +420,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 ---- publish_route_requests stdout ----
 
 thread 'publish_route_requests' (thread) panicked at web/tests/route_requests.rs:292:5:
-$TMPDIR/.tmpA0C8KK/site/control/development index.html raw: 52523 exceeds 51231
-$TMPDIR/.tmpA0C8KK/site/control/development index.html brotli: 15065 exceeds 14659
-$TMPDIR/.tmpA0C8KK/site/control/development protected/index.html raw: 52238 exceeds 50946
-$TMPDIR/.tmpA0C8KK/site/control/development protected/index.html brotli: 15003 exceeds 14627
-$TMPDIR/.tmpA0C8KK/site/control/development routes/1.html raw: 52456 exceeds 51164
-$TMPDIR/.tmpA0C8KK/site/control/development routes/1.html brotli: 15073 exceeds 14661
-$TMPDIR/.tmpA0C8KK/site/shared16/development index.html raw: 64060 exceeds 63509
-$TMPDIR/.tmpA0C8KK/site/shared16/development routes/1.html raw: 64641 exceeds 64090
-$TMPDIR/.tmpA0C8KK/site/controls/development routes/1.html raw: 70980 exceeds 70920
-$TMPDIR/.tmpA0C8KK/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+$TMPDIR/.tmpcpOvur/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmpcpOvur/site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/.tmpcpOvur/site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/.tmpcpOvur/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/.tmpcpOvur/site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/.tmpcpOvur/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/.tmpcpOvur/site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/.tmpcpOvur/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/.tmpcpOvur/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/.tmpcpOvur/site/controls/development routes/1.html brotli: 19011 exceeds 18969
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
@@ -518,8 +532,6 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 error: test failed, to rerun pass `-p exact-static-web --lib`
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
-error: browser_fixture exited before readiness: 101
-error: expect(received).toBe(expected)
 error: browser_fixture exited before readiness: 101
 error: expect(received).toBe(expected)
 error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`

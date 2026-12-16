@@ -1,0 +1,76 @@
+// Evaluate every use against the original candidate set before
+// applying any removal. Uses in unreachable components count here.
+fn ct_cp_tainted(p: Slice[u32],a: Slice[u8],h: Slice[u32],at,links,j,target: u32) -> bool:
+	if h[links+2*j+1]!=1: return true
+	let row=10+11*(target-1)
+	for k in 0..<p[row+7]:
+		let prop=p[row+8]+2*k
+		if not ct_cp_has(p:,a:,key: a.tail(p[prop]).take(p[prop+1]),start: p[at+6],count: p[at+5]): return true
+	if p[at+7]!=0 and p[row+5]==0: return true
+	if h[8*(target-1)+1]<2: return false
+	for k in j+1..<p[at+4]:
+		let inner=h[links+2*k]
+		if inner<=1: continue
+		if h[8*(inner-1)+3]==0 and p[10+11*(inner-1)+6]!=0: return true
+	return false
+
+fn ct_cp_ready(p,h: Slice[u32],i,level: u32) -> bool:
+	let row=10+11*i
+	let edges=h[8*i+7]
+	for j in 0..<p[row+9]:
+		let at=p[row+10]+8*j
+		if p[at]!=1: continue
+		let target=h[edges+2*j]
+		if target<=1: return false
+		let depth=h[8*(target-1)+5]
+		if depth==0 or depth>=level: return false
+	return true
+
+// Assign depth by rounds. An unresolved edge, a cycle and a path
+// longer than sixteen all remain outside the accepted subgraph.
+fn ct_cp_prune(p: Slice[u32],a: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	for i in 0..<p[0]:
+		let row=10+11*i
+		let links=h[8*i+7]
+		for j in 0..<p[row+9]:
+			let target=h[links+2*j]
+			if target<=1 or h[8*(target-1)+3]==0: continue
+			if ct_cp_tainted(p:,a:,h:,at: p[row+10]+8*j,links:,j:,target:): h[8*(target-1)+4]=1
+	for level in 1..<17:
+		var changed=false
+		for i in 1..<p[0]:
+			let slot=8*i
+			if h[slot+3]==0 or h[slot+4]!=0 or h[slot+5]!=0: continue
+			if not ct_cp_ready(p:,h:,i:,level:): continue
+			h[slot+5]=level
+			changed=true
+		if not changed: break
+	var n: u32=0
+	for i in 1..<p[0]:
+		if h[8*i+5]!=0: n=ct_ca_selector(n:,k: i,edit dst:)
+	return ct_ag_result(code: 0,n:)
+
+@export_abi
+pub fn ct_components_closed(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]<=1: return 0
+	for j in 1..<8:
+		if p[j]!=0: return 0
+	let size=8*p[0]+2*p[9]
+	if h.len<size: return 0xffffffffffffffff
+	for i in 0..<size: h[i]=0
+	if not ct_cp_index(p:,a:,edit h:): return 0
+	let mode=ct_cp_reach(p:,a:,edit h:)
+	if mode==0: return 0
+	var n: u32=0
+	for i in 1..<p[0]:
+		let row=10+11*i
+		if p[row+2]!=0 or p[row+3]==0: continue
+		let slot=8*(h[8*i+6]-1)
+		let used=h[slot+2]
+		if used==0 or (used<2 and mode!=2): continue
+		if p[8]==0:
+			n=ct_ca_selector(n:,k: i,edit dst:)
+		else:
+			if p[row+4]!=0: h[slot+3]=1
+	if p[8]==0: return ct_ag_result(code: 0,n:)
+	return ct_cp_prune(p:,a:,edit h:,edit dst:)

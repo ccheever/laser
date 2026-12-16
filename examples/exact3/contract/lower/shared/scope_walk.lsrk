@@ -1,0 +1,93 @@
+from "lexical.lsrk" import CtResolution, ct_scope_child, ct_scope_edit, ct_scope_resolve
+from "occurrences.lsrk" import ClOccurrence, cl_occ_resolve
+
+// The empty root (0) separates file functions from component bindings.
+// Keep one stack and one checked scope directory per walk.
+pub record ClScopeWalk:
+  generation: u32
+  component: u32
+  scope: u32
+  action: bool
+  leaving: bool
+
+pub record ClWalkFrame:
+  parent: u32
+  op: u32
+
+pub fn cl_walk_open(generation, component: u32) -> ClScopeWalk:
+  requires generation<4294967295 and component<4294967295
+  return ClScopeWalk(generation:, component:, scope: component, action: false, leaving: false)
+
+// Operations follow cl_warnings_count_plan. Bindings are spelling and
+// inferred type ID pairs, in source order. The index of an each is a
+// Number. Function and action parameters use their declared types.
+// Op 68 supplies match arm locals after filtering out wildcard patterns.
+pub fn cl_walk_step(edit walk: ClScopeWalk, edit stack: Arena[ClWalkFrame], edit scopes, edit bindings: Slice[u32], op: u32, pairs: Slice[u32]) -> bool:
+  facets fuel
+  requires scopes.len>=7
+  if scopes[0]!=walk.generation or walk.component>=scopes[1] or walk.scope>=scopes[1]: return false
+  if walk.leaving:
+    if op!=3 or pairs.len!=0: return false
+    walk.action=false
+    walk.leaving=false
+    return true
+  if op==0 or op==1: return stack.len==0 and pairs.len==0
+  if op==2:
+    if stack.len==0 or pairs.len!=0: return false
+    let frame=stack.at(stack.len-1)
+    walk.scope=frame.parent
+    walk.leaving=frame.op==67
+    stack.pop()
+    return true
+  if pairs.len%2!=0: return false
+  let count=pairs.len/2
+  var parent=walk.scope
+  var kind: u32=0
+  var tag: u32=9
+  if op==4:
+    if count!=0: return false
+    kind=1
+  else if op>=58 and op<=63:
+    if count!=1 and not (op==61 and count==2): return false
+    if op==58: tag=10
+    if op>=61: kind=1
+    if op==61: tag=7
+  else if op==66 or op==67:
+    if stack.len!=0: return false
+    if op==66: parent=0
+    tag=6
+  else if op==68:
+    tag=10
+  else if op!=65: return false
+  // Preflight the complete frame before freezing the current writer.
+  let used=bindings.len/4
+  if scopes[2]>used or count>used-scopes[2]: return false
+  for i in 0..<count:
+    if pairs[2*i]==4294967295 or pairs[2*i+1]>=4294967293: return false
+  if not stack.push(ClWalkFrame(parent: walk.scope, op:)): return false
+  let id=ct_scope_child(edit scopes:, generation: walk.generation, parent:, kind:)
+  if id>=4294967293:
+    stack.pop()
+    return false
+  for i in 0..<count:
+    var index=i
+    if op==61:
+      tag=7+i
+      index=0
+    if tag==9: index=0
+    let name=pairs[2*i]
+    let ty=pairs[2*i+1]
+    if not ct_scope_edit(edit scopes:, edit bindings:, generation: walk.generation, scope: id, position: i, name:, kind: tag, index:, ty:): return false
+  walk.scope=id
+  if op==67: walk.action=true
+  return true
+
+// The same non-reserved job generation identifies the checked store
+// and its lowerer. A missing spelling leaves the occurrence unresolved.
+pub fn cl_walk_resolve(walk: ClScopeWalk, scopes, bindings: Slice[u32], edit visits: Arena[ClOccurrence], name, visit: u32) -> bool:
+  facets fuel
+  requires scopes.len>=7 and name<4294967295
+  if walk.leaving: return false
+  let hit=ct_scope_resolve(scopes:, bindings:, generation: walk.generation, scope: walk.scope, name:)
+  if hit.status!=2 or hit.index==4294967295: return false
+  return cl_occ_resolve(edit rows: visits, generation: as_u64(walk.generation), scope: walk.scope, id: visit, kind: hit.kind, target: hit.index, type_id: hit.ty)

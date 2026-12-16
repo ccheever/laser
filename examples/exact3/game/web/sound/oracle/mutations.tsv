@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+sound.lsrk	10	1	==	!=	refused	26	if completed==0: return 3
+sound.lsrk	10	1	completed==0	false	refused	27	if completed==0: return 3
+sound.lsrk	11	1	completed==1	true	refused	24	if completed==1: return 4
+sound.lsrk	16	1	>=	>	refused	20	if i>=counts.len: return 18446744073709551615
+sound.lsrk	16	1	i>=counts.len	true	refused	22	if i>=counts.len: return 18446744073709551615
+sound.lsrk	49	1	keys<=858993459	true	refused	27	if keys<=858993459: return as_u64(gwn_words(keys))
+sound.lsrk	50	1	checked	false	refused	34	if checked: return 4294967296
+sound.lsrk	50	1	checked	true	refused	30	if checked: return 4294967296

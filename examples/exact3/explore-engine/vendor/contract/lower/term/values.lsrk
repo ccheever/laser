@@ -32,17 +32,13 @@ fn cl_term_opaque(edit m: Slice[u64], input: u64) -> u32:
   return cl_term_val(edit m:, size: q, form: 10, x: 0, input:)
 
 fn cl_term_trunc(x: f64) -> f64:
-  if x!=x or x>=4503599627370496.0 or x<=-4503599627370496.0: return x
-  if x<1.0 and x> -1.0: return f64_from_bits(f64_to_bits(x)&0x8000000000000000)
-  return i64_to_f64(f64_to_i64_sat(x))
+  return f64_from_bits(base_trunc(f64_to_bits(x)))
 
 fn cl_term_round(x: f64, op: u32) -> f64:
-  let t=cl_term_trunc(x)
-  if op==46:
-    if x>t: return t+1.0
-    return t
-  var floor=t
-  if t>x: floor=t-1.0
+  let bits=f64_to_bits(x)
+  if op==46: return f64_from_bits(base_ceil(bits))
+  let floor=f64_from_bits(base_floor(bits))
+  // Format 7 Round selects ties toward positive infinity, preserving -0.
   if op==47 and x-floor>=0.5:
     if floor== -1.0: return f64_from_bits(0x8000000000000000)
     return floor+1.0

@@ -25,11 +25,20 @@ pub fn test_fifo() -> bool:
 	return dev_wakes(edit q: q.as_mut_slice(), push: false, id: 0, lease: 0)==0
 
 pub fn test_take_once() -> bool:
-	var slots: FixedArray[u64,3]=fixed_new()
-	if dev_publish(edit slots: slots.as_mut_slice(), id: 7, next: 1, take: false)!=1: return false
-	if dev_publish(edit slots: slots.as_mut_slice(), id: 7, next: 2, take: false)!=1: return false
-	if dev_publish(edit slots: slots.as_mut_slice(), id: 7, next: 0, take: true)!=1: return false
-	return dev_publish(edit slots: slots.as_mut_slice(), id: 7, next: 0, take: true)==0
+	var slots: FixedArray[u64,5]=fixed_new()
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 7, take: false)!=1: return false
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 7, take: false)!=1: return false
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 1, take: false)!=2: return false
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 9, take: false)!=18446744073709551615: return false
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 7, take: true)!=1: return false
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 7, take: true)!=0: return false
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 1, take: false)!=1: return false
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 9, take: false)!=2: return false
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 9, take: true)!=2: return false
+	if dev_publish(edit slots: slots.as_mut_slice(), id: 1, take: true)!=1: return false
+	if slots[0]!=0: return false
+	if dev_publish(edit slots: slots.as_mut_slice().tail_mut(5), id: 7, take: true)!=18446744073709551615: return false
+	return dev_publish(edit slots: slots.as_mut_slice(), id: 7, take: false)==1
 
 pub fn test_checkpoint() -> bool:
 	var dst: FixedArray[u8,4]=fixed_new()
@@ -122,10 +131,12 @@ pub fn test_suspended() -> bool:
 	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 7, action: 3, completion: 0)!=3: return false
 	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 7, action: 3, completion: 1)!=5: return false
 	if q[0]!=0 or a[0]!=1: return false
+	q[1]=99
+	q[2]=99
 	if dev_batch(edit live: a.as_mut_slice(), edit batch: q.as_mut_slice(), ready: false)!=0: return false
 	if dev_batch(edit live: a.as_mut_slice(), edit batch: q.as_mut_slice().tail_mut(1), ready: true)!=2: return false
 	if dev_batch(edit live: a.as_mut_slice(), edit batch: q.as_mut_slice(), ready: true)!=1: return false
-	if a[0]!=0 or q[0]!=1 or q[1]!=7: return false
+	if a[0]!=0 or q[0]!=1 or q[1]!=7 or q[2]!=2: return false
 	f[0]=0
 	for i in 0..<3:
 		if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: 4, completion: 0)!=8+i: return false
@@ -230,3 +241,18 @@ pub fn test_input_order() -> bool:
 	if not dst.as_slice().eq_at(0,b"[{},[]]"): return false
 	if dev_step(tag: 1, name: b"getInfo", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())!=4294967295: return false
 	return dev_step(tag: 2, name: b"getInfo", id: 0, now: 0, target: b"ios", session: b"{}", durable: b"{}", payload: b"{}", edit dst: dst.as_mut_slice())==7
+
+pub fn test_retry_request() -> bool:
+	var f: FixedArray[u64,3]=fixed_new()
+	var q: FixedArray[u64,3]=fixed_new()
+	var a: FixedArray[u64,3]=fixed_new()
+	if dev_batch(edit live: a.as_mut_slice(), edit batch: q.as_mut_slice(), ready: true)!=0: return false
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: 1, completion: 0)!=1: return false
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 7, action: 1, completion: 2)!=7: return false
+	if q[0]!=0 or a[0]!=0: return false
+	f[0]=0
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 0, action: 1, completion: 0)!=1: return false
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice().tail_mut(2), edit awaiting: a.as_mut_slice(), id: 7, action: 1, completion: 1)!=11: return false
+	if f[0]!=1: return false
+	if dev_request(edit frame: f.as_mut_slice(), edit queued: q.as_mut_slice(), edit awaiting: a.as_mut_slice(), id: 7, action: 1, completion: 1)!=5: return false
+	return q[0]==1 and q[1]==7 and q[2]==1

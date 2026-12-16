@@ -1,0 +1,45 @@
+pub fn test_web_design_log_capacity() -> bool:
+	if not web_design_log_room(used: 0xffffffff, old: 3, incoming: 3): return false
+	if web_design_log_room(used: 0xffffffff, old: 3, incoming: 4): return false
+	if not web_design_log_room(used: 10, old: 0, incoming: 0xfffffff5): return false
+	return not web_design_log_room(used: 10, old: 0, incoming: 0xfffffff6)
+
+pub fn test_web_design_log_collision() -> bool:
+	var s: WebDesignLog=WebDesignLog()
+	var f: FixedArray[u32,7]=fixed_new()
+	f[0]=1
+	f[1]=1
+	f[2]=1
+	if s.store(text: b"Axy", fields: f.as_slice())!=0: return false
+	if s.compare(text: b"Txy", fields: f.as_slice())!=4: return false
+	f[2]=0
+	if s.compare(text: b"Ax", fields: f.as_slice())!=2: return false
+	if s.store(text: b"Tz", fields: f.as_slice())!=0: return false
+	if s.count()!=2 or s.work()!=3: return false
+	f[1]=0
+	f[2]=1
+	if s.compare(text: b"Tz", fields: f.as_slice())!=2: return false
+	f[1]=1
+	return s.compare(text: b"Axy", fields: f.as_slice())==5
+
+pub fn test_web_design_log_prefix_collision() -> bool:
+	var s: WebDesignLog=WebDesignLog()
+	var f: FixedArray[u32,7]=fixed_new()
+	f[0]=2
+	if s.store(text: b"AB", fields: f.as_slice())!=0: return false
+	f[0]=1
+	if s.store(text: b"A", fields: f.as_slice())!=0: return false
+	return s.count()==2
+
+pub fn test_web_design_log_shrink_overlap() -> bool:
+	var s: WebDesignLog=WebDesignLog()
+	var f: FixedArray[u32,7]=fixed_new()
+	f[0]=1
+	f[1]=2
+	if s.store(text: b"Axy", fields: f.as_slice())!=0: return false
+	f[1]=5
+	if s.store(text: b"Babcde", fields: f.as_slice())!=0: return false
+	f[1]=1
+	if s.store(text: b"Ax", fields: f.as_slice())!=0: return false
+	f[1]=5
+	return s.compare(text: b"Babcde", fields: f.as_slice())==11

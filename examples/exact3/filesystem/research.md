@@ -468,3 +468,269 @@ cargo test --offline --locked -p contract --test it \
   forma_rows_check::a_worst_case_write_is_checked_within_the_budget \
   -- --exact --test-threads=1
 ```
+
+## Bounded Directory walks for contract/cli
+
+[observed] The consumer at merge 549c1a092f already has a K policy
+walk. Its host retains a stack of Directory and Vec<String> pairs
+between requests. [The shared module](EXPORTS.md) gives that caller
+a K-owned descriptor stack, pending ticket, bound, error, selection
+and release protocol. The consumer must still adopt it. No change to
+contract/cli or its coverage is claimed here.
+
+The batch is the table that fs_api operation 6 already writes. Each
+child borrows the suffix after its parent's table. The walk reads
+names by offset, so no additional name list is needed. The test
+driver splits a Rust byte vector to fit the existing host interface.
+The walk itself stores six u32 fields per frame. A stale completion
+cannot publish a handle. A failed close still consumes its frame.
+Admission reserves one ticket per eventual close.
+
+[observed] Directly borrowing a local fixed row array as editable
+failed with LSR0107. Forwarding an editable row borrow as a read
+view failed with LSR0105. The public functions now forward one
+exclusive loan. Pure K tests exercise individual record transitions.
+A separate sibling import uses the generated row ABI on zero to
+three frames. The native example compares 39 bounded batches with
+the stock library, including retained handles after a path swap.
+
+The first sample found missing cases for a short row loan and empty
+buffers. The extra tests cover those and the final close ticket.
+The pilot sample also found two equivalent comparisons. Their
+explanations are in mutation-survivors.tsv. Untouched files keep
+the sweep at a13882479 with its pin and input hashes. A full rebuild
+still runs the named faults and all live comparisons.
+
+### Process diagnostics
+
+[observed] The host used to select the EOF category, format line
+and column twice and construct the fallback error string.
+The K terminal function now supplies the category plus both Debug
+and Display strings. The Rust error implementation forwards those
+strings and converts category tags to io::ErrorKind. The guard on
+label allocation is a fast exit. Removing it still propagates the
+same sticky allocation error. This was the sole survivor among
+29 seeded changes in this file. The adapter still transports lines
+and cannot pass one input or output wider than the u32 loan.
+
+### Directory completions
+
+[observed] The old shim saturated the entry limit in Rust, appended
+six words to the history and recognized which results should run
+the stream continuation. K now checks the history cursor and row
+length before an edit. It appends the completion and returns the
+next request. Rust supplies initialized physical storage, raw syscall
+results, opaque streams, owned File conversions and open-ended caller
+closures. The shared bound helper handles the u64 entry limit. The
+first completion sweep rejected all 14 edits. The NT implementation
+and its test suite still require a Windows host. PORTING.md leaves
+these platform files untouched.
+
+### Check on cd28128f64
+
+Compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 with rustc 1.100.1 (20ddd0171 2026-11-25)
+and Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. All eight base files match snapshot 007.
+Native Lean approved 1,859 of 2,534 sites with 675 checks remaining.
+Wasm approved 1,873 of 2,580. The separate two-module import
+test approved 13 of 43 sites. The [evidence](evidence.json) records the
+generated interface hash and commands.
+
+The reference passed 18 tests. The harvest passed 22 tests.
+All 112 guard decisions matched. Each of the optimized, sanitizer
+and Pilot runs passed 231 tests. Wasm passed 53 private tests and
+178 replay traces under Node. The 173 snapshots and five fatal
+requests matched. Five distinct racing inputs had stable fixtures.
+Four imported walk tests and 39 live bounded batches passed. The
+three decoder entries matched on one million generated inputs each.
+K matched 846 process executions and 21 scaling cases.
+
+All 36 named mutations were rejected. The new sweeps rejected 40 of
+40 Directory edits, 14 of 14 completion edits and 28 of 29 diagnostic
+edits with no timeouts. The sole equivalent change preserved the
+sticky error. The two unsampled equivalent Directory changes were
+rechecked. The earlier 13 files retain 480 seeded edits with 469
+rejected and 11 equivalent on the same pin. Four earlier equivalents
+were checked separately in that run. See mutation-survivors.tsv.
+The adapter passed 19 tests with 18 public observations matching.
+The generated entry wrappers observed 26 entries. All 27 bypasses
+were detected, including the equivalent host substitutions.
+
+The full check returned 1. Only the two contract commands failed,
+both with exit 101. K passed 2,274, failed 117 and ignored 4.
+Stock Rust passed 2,274, failed 117 and ignored 4.
+The same 117 tests failed on both backends and in the pre-change baseline.
+Rung 3 remains blocked. Shipping Rust remains in place.
+
+### Matched workloads on cd28128f64
+
+[observed] The three pairs from `./check.sh bench` each read the same
+4,096-byte file 256 times through the resident reader. The driver
+checked every reply. Times include process startup. Peak RSS is from
+GNU time on Linux. No speed threshold was applied.
+
+~~~csv
+pair,first,rust_ns,k_ns,rust_peak_kib,k_peak_kib
+1,rust-filesystem,21443821,42644626,2304,2304
+2,filesystem,44414624,44895475,2304,2304
+3,rust-filesystem,33353148,58250212,2304,2304
+~~~
+
+In the scale check the 4,000-entry names request took 0.0339 s
+with K and 0.0229 s with Rust. Inventory of the 4,294,967,297-byte
+sparse file matched in both count and digest. K took 43.3735 s
+and Rust took 5.4616 s. These are individual samples on a shared
+host. The streaming window bounds payload storage for inventory.
+Unbounded single loans and aggregate outputs remain unresolved.
+
+## Ordered directory completions for contract/cli
+
+[observed] At 03cc742837 the consumer exposes a nine-word surface
+scan. Its host retains the current path, selected path and iterators.
+The [new module](shared/fs_pins.lsrk) owns the ordered history, path
+joins, request bytes, read results and the open and selected row ids.
+It returns the nine words for the existing scan. The caller still
+chooses operations, supplies timestamps, performs I/O and holds live
+OS objects. Both interfaces are listed in [EXPORTS.md](EXPORTS.md).
+The bounded Directory layout is unchanged. No consumer file changed.
+
+An entry costs a row and one copy of the complete path including its
+leaf. Later probes can reuse that span. A read or write retains its
+body once, including a partial read on error. The caller must grow
+the history with the pending row intact and retain the prefix until
+the generation ends. This trades retained storage for stable byte
+ranges and retries without repeated writes. File sizes are u64. The
+individual loans still have u32 lengths. No coverage row advanced.
+
+[observed] The first nested example failed on all three engines. A
+close kept the just-closed row active. The parent of the open row
+restores the correct iterator and the child path remains available.
+Review also found that cancellation on the final close ticket could
+strand an open frame. The final ticket now stays pending until the
+close is performed. A cancelled close with space left records the
+cancellation and leaves room for cleanup.
+
+[observed] Update 7 accepts a local fixed array of imported rows
+containing a second record. Passing its mutable slice directly works.
+Chaining take_mut on the temporary record loan produced LSR0107.
+The test for growth now copies the pending prefix into a second,
+shorter array and lends it directly. The driver validates the v2
+test report, path, completion status and actual passes for the new
+import and the joined replay. Existing invocations used one path each.
+
+[observed] The [live differential](oracle/pins.rs) checks 514 ordered
+completions across 96 files, two directories and a missing path.
+It overwrites the original write and read buffers, then checks all
+retained spans after removing the tree. A separate local experiment
+connected the unmodified scan and its path and timestamp predicates
+from contract/cli to the new module. Eight operations selected
+`logic/a.rs` and drained the directory on all three engines. This
+scratch experiment is outside the automated gate. Adoption and full
+Forma and surface comparisons belong to the consumer.
+
+[observed] After the cancellation change the first sample let through
+three edits. One accepted a close without space for the pending row.
+Another rejected a valid last row in an exact-sized loan. Both now
+fail focused tests. The third writes a slash at the first byte of a
+nonempty name and overwrites it immediately. See the equivalence in
+[mutation-survivors.tsv](mutation-survivors.tsv). Unchanged source
+files retain the earlier sweep, including the three additions at
+da104568c7. The earlier hashes and compiler pin remain in the evidence.
+
+## Second independent audit
+
+[observed] The Darwin reviewer confirmed the visitor row and found
+five undetected mutations. The receipt corpus is CLI traffic. It
+never calls the public visitor with a caller-provided function. A
+plain count of completed K calls also missed a substitution that ran
+K with an empty callback, ignored the result and used Rust's visitor.
+
+The [five added tests](visit_tests.lsrk) exercise callbacks, special
+Finder entries, both stat flag values, inventory count storage and
+saturating page subtraction. The first run of the joined local tests
+passed 63 of 63 on each arm. The individual fault runs rejected all
+five audit edits. In the exact-limit mutant Pilot reported an overflow
+at -1 and both native arms trapped. No production K change was needed
+for these findings. The inventory test uses a synthetic EOF cursor to
+isolate the stored length, so it makes no claim about the hash of the
+skipped input. The live sparse-file test covers that digest.
+
+[observed] The new [visitor challenge](oracle/challenge.rs) exercises
+a real directory separately from the baseline trace. The test linker
+changes a byte in the returned callback path and makes a successful
+terminal result carry EIO. The public callback and caller must each
+observe that change. In the substitution run all 26 ordinary entries
+were present and the trace still equaled Rust's. The gate rejected
+the unmodified path and success returned by the fallback.
+
+On Darwin the execute-only ancestor probe may return permission
+denied. The API harness now compares that outcome with stock, including
+the OS error text. A synthetic name-folding test accepted differing
+volume outcomes and rejected a changed request. The independent audit
+ran the previous Darwin executable. The revised check ran locally on
+Linux. No Darwin integration pass is claimed.
+
+The visitor still owns traversal decisions and all callback failures.
+A function parameter in K can select a known implementation. It cannot
+capture a caller's closure, its borrowed descriptor or its arbitrary
+Rust error. The host lends the parent and transports the callback
+result. K issues the next request or unwinds. The two partial sources
+still use a u32-addressed workspace. The single-loan and arena probes
+still reject u64 extents. Local nested numeric arrays improve the
+shared walk but cannot extend a loan or provide an NT host. The six
+coverage rows retain their audited status.
+
+## Current run
+
+[observed] The check on e81dce2573 used compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
+and rustc 1.100.1 (20ddd0171 2026-11-25). Exact3 remained at fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
+The eight vendor files match snapshot 007. Native Lean certified
+2,100 of 2,829 sites with 729 checks remaining. Wasm certified 2,114
+of 2,875 with 761 remaining. The two import builds certified 119 of
+169 for the ordered walk and 13 of 43 for the bounded Directory.
+
+The Rust reference passed 18 tests and the harvest passed 22.
+The guard matched 112 decisions. The 173 stable snapshots and five
+fatal requests matched. Five racing inputs had stable fixtures.
+Optimized native, ASan/UBSan and Pilot each passed 241 tests. Node
+ran 63 Wasm tests and 178 receipts. The import clients passed five
+ordered walk tests and four bounded walk cases. The live comparisons
+matched 514 ordered completions and 39 bounded batches. Three decoder
+entries matched one million inputs each. All 846 process checks and
+21 scale comparisons matched.
+
+All 46 named mutations were rejected. The new kmutate sweep refused
+118 of 120 across directory, inventory and visit with two equivalent
+edits and zero timeouts. One earlier equivalent edit was checked
+separately. The 13 files retained at 335a4d4504ee account for 443
+seeded, 433 refused and ten equivalents, with five additional edits
+rechecked separately on that pin. The ordered walk retains its
+3214567e49a7 run at 6c405ff2b5 with 39 of 40 rejected and one
+equivalent overwrite. The adapter passed 19 tests and
+matched 18 direct observations. The witness observed 26 entries,
+verified the two visitor outputs and rejected all 28 bypasses.
+
+The full check exited 1. Only the two contract commands failed,
+each with exit 101. The adapter passed 2,274, failed 117 and ignored 4.
+Stock passed 2,274, failed 117 and ignored 4.
+The same 117 test names failed with each backend.
+Rung 3 remains blocked. Shipping Rust remains in place.
+
+### Matched workloads on e81dce2573
+
+[observed] Each pair ran 256 reads of a 4,096-byte file with
+`--serve-reads`. The driver compared every response. Times include
+process startup. GNU time measured peak resident memory on Linux.
+
+~~~csv
+pair,first,rust_ns,k_ns,rust_peak_kib,k_peak_kib
+1,rust-filesystem,36741631,49125294,2304,2304
+2,filesystem,94571323,98279830,1536,2304
+3,rust-filesystem,38836266,80104723,1536,2304
+~~~
+
+Listing 4,000 names took 0.0647 s in K and 0.0289 s in Rust.
+The count and SHA-256 digest of a 4,294,967,297-byte sparse file
+matched. K took 74.4107 s and Rust took 10.9019 s. These individual
+samples came from a shared machine. Streaming inventory bounds the
+payload window, while a single large request or retained aggregate
+still needs to fit one u32 extent.

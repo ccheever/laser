@@ -1,0 +1,18 @@
+// A loan contains four length-prefixed fields and the ordered attribute
+// pairs. Keep its shared ParamLine live until rendering or refusal ends.
+@export_abi
+pub fn cli_fe_add_line(text,names: Slice[u8],spans: Slice[u32],data: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var offsets: FixedArray[u32,4]=fixed_new()
+	var p: u32=0
+	for i in 0..<4:
+		if not cli_fe_blob_ok(data:,id: p): return -2
+		offsets[i]=p
+		p+=4+cli_fe_read(s: data,i: p)
+	var params: Arena[CliParamLine]=arena_new(0)
+	let name=data.tail(offsets[1]+4).take(cli_fe_read(s: data,i: offsets[1]))
+	let kind=data.tail(offsets[2]+4).take(cli_fe_read(s: data,i: offsets[2]))
+	if not cli_param_word(name) or not cli_param_word(kind): return -2
+	if not cli_param_line_add(edit lines: params,line: CliParamLine(component: offsets[0],name: offsets[1],kind: offsets[2],default_id: offsets[3],attrs: p),name:,kind:): return -3
+	let line=params.at(0)
+	return cli_param_change(text:,names:,spans:,component: data.tail(line.component+4).take(cli_fe_read(s: data,i: line.component)),name: data.tail(line.name+4).take(cli_fe_read(s: data,i: line.name)),kind: data.tail(line.kind+4).take(cli_fe_read(s: data,i: line.kind)),default_value: data.tail(line.default_id+4).take(cli_fe_read(s: data,i: line.default_id)),attrs: data.tail(line.attrs),adding: true,edit dst:)

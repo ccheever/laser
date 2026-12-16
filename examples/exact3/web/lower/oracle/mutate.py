@@ -6,6 +6,8 @@ from stage import stage_k
 
 def groups(name):
     src=name+'.lsrk'
+    if name=='witness_review': return groups('witness_publish')+['witness_check.lsrk',src]
+    if name=='witness_map': return ['vendor/base/006/text.lsrk']+groups('witness')+[src]
     if name=='lower_fold': return ['vendor/base/006/text.lsrk','expr_helpers.lsrk']+[p for p in Path('order').read_text().splitlines() if p.startswith('vendor/engine/')]+[src]
     if name=='alternative_fields': return groups('finite_keys')+['expr_alternatives.lsrk','vendor/web/derives/visit.lsrk',src]
     if name=='finite_keys':
@@ -38,6 +40,8 @@ def test_source(target):
         'expr_calls': ['map'],
         'expr_finite': ['facts'],
         'web_decode': ['decode_bytes'],
+        'witness_review': ['review_'],
+        'witness_map': ['artifact_'],
         'witness_check': ['verify_'],
         'witness_publish': ['publish_'],
         'witness_plan': ['plan_records'],

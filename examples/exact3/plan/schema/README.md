@@ -1,9 +1,8 @@
 # Format 7 schema group
 
-The digest implementation and all five original digest cases run through
-K at rung 3. Schema generation and row storage remain partial at rung 2.
-Rust still coordinates the build, projects the validated token index
-for other generators and owns the mutable vector at the Cargo boundary.
+The build script, digest implementation and five digest tests run through
+K at rung 3. Row storage remains partial at rung 2. Rust still owns the
+mutable vector at the Cargo boundary.
 See [coverage](coverage.csv), [evidence](evidence.json) and the
 [measurements](research.md). Shipping Rust stays in place.
 Load base text once before the lead's reader, then join in PLAN.md order.
@@ -15,7 +14,7 @@ It retains static input through all lent reads and drops stores on release.
 
 | Rust surface (families expand over format.json) | K interface | State and publication |
 |---|---|---|
-| build.rs main, Schema, Table, Field, Opcode, StdlibEntry, Codec | plan_schema_declarations, plan_schema_validate, plan_schema_generate | Build indexes canonical JSON. Emit only after shape, codec, reference and vocabulary checks. Other groups own collection, codec and code generators. |
+| build.rs main, Schema, Table, Field, Opcode, StdlibEntry, Codec | plan_schema_build, PlanSchemaView, plan_schema_effect, plan_schema_section, plan_schema_assemble | K indexes canonical JSON, prepares companion arguments and schedules host calls. Emit only after shape, codec, reference and vocabulary checks. Other groups own collection, codec and code generators. |
 | digest, core_abi_digest, table_digest | plan_digest, plan_core_abi_digest, plan_table_digest | Build strips prose, selects declarations and hashes in private storage. Publish one little-endian u64 on success. |
 | FORMAT_DIGEST, FORMAT_VERSION, MAGIC | PLAN_FORMAT_DIGEST, PLAN_FORMAT_VERSION, PLAN_MAGIC | Generated immutable constants |
 | Every enum including Stdlib, ALL, from_wire, name, from_name | `Plan<Name>.wire`, plan_schema_count, plan_schema_name, plan_schema_lookup | Sorted enum descriptors and declared variant bytes. Invalid lookup returns PLAN_NONE. |
@@ -36,7 +35,8 @@ on a loss or inconclusive evidence.
 
 ## Using the typed rows
 
-Run `./check.sh emit` to produce a verified scratch `typed.lsrk`. Join
+For new consumers import the lead’s [shared records and operations](../shared/README.md).
+The existing compiled store uses `./check.sh emit` for a verified scratch `typed.lsrk`. Join
 `wire.lsrk`, `rows.lsrk`, scratch `constants.lsrk` and scratch `typed.lsrk`
 in that order after the lead's pool. The constants file supplies the
 core digest, `PLAN_DIGEST_<UPPER>` for each table, version, magic and
@@ -92,6 +92,11 @@ directory. Cargo library paths come from its JSON artifact messages.
   control and hosted Value order. It also runs a separate heap probe.
   Each arm starts from the same bytes. The hosted arm includes the
   cost of building and lending a Rust Value at the integration boundary.
+* Run `python3 -B oracle/build_bench.py WORK` on macOS or Linux with the
+  scratch directory printed by the full check. It builds both build
+  scripts with optimizations and reports elapsed ns and peak resident
+  bytes in 31 pairs after warmup. The two format.rs outputs implement
+  different runtime bridges. This is a cost baseline only.
 
 ### Pinned reference and generated inputs
 
@@ -117,22 +122,20 @@ answer must both fail. The normal Cargo overlay links the plain binding.
 
 ### Mutation replay
 
-The full check reruns kmutate on every top-level K file. Use
-`./check.sh mutations` to run that phase separately. The command prints
-a scratch directory with a summary, per-file logs and raw results. To
-reuse that run, set SCHEMA_MUTATION_DIR to its printed mutations directory
-for the full check. Multiple directories can be separated with a colon.
-The check requires the same compiler hash, inputs used by each join,
-file list, individual mutations and results. It ignores elapsed seconds.
-SCHEMA_JOBS sets the number of concurrent files, from 1 to 3.
-For diagnosis, `./check.sh mutations digest` selects one file. A partial
-run cannot supply the full check.
+The full check verifies the [compiler history](oracle/history.json),
+source, test and vector hashes and each fault record. The original
+17 files keep their sweep under 9d7587d8. Driver and handoff have separate
+joins under 3214567e. After changing a unit run `./check.sh mutations STEM`
+and refresh the stored results and their join hashes. The runner prints
+a scratch directory with the summary, logs and raw TSV. To cross-check
+a fresh run set SCHEMA_MUTATION_DIR to the printed mutations directory.
+A colon separates directories. SCHEMA_JOBS permits up to three workers.
 
 The mutation runner joins each disposable copy against the lead's shared
 types and committed generated rows. It compares compressed Rust vectors,
 output hashes, boundary conditions and short writes. The declaration-only
 cursor has no candidates. See [results](oracle/mutations.tsv) and
-[equivalence notes](mutation-survivors.tsv). The suite also runs 23
+[equivalence notes](mutation-survivors.tsv). The suite also runs 25
 explicit mutations under all three backends. The native probes also
 change the 128-table limit on both sides, the equal-range rule and
 the opcode-only Stdlib exception. See [audit response](AUDIT-RESPONSE.md).
@@ -142,7 +145,7 @@ The immutable base snapshot and other groups are out of scope.
 
 The portable build in scratch is schema.lsrk. Its source order is explicit
 in oracle/check.py. Only import the emitter into a build job. For direct
-digest calls join base snapshot 006 in the order fields, text, number,
+digest calls join base snapshot 007 in the order fields, text, number,
 radix, pull, ignore, json and digest, followed by cursor, hash, json and
 digest here. Append value for typed inputs. The join removes imports and normalizes indentation in
 scratch, preserving the snapshot bytes. Add codec, validate and descriptors after the lead types for
@@ -185,14 +188,28 @@ Rust owns the vector, its allocation, edits and the final typed values.
 The unchanged Rust interface requires an actual mutable Vec loan. The
 adapter retains that Vec or a static byte loan, converts projected cells to
 the requested Rust types and supplies Rust trait plumbing and formatting.
-The build adapter projects the token spans from plan_schema_generate
-into the Rust declarations needed by other generators. It asks K to
-unquote strings and calculate each table digest. Rust still selects
-fields and applies defaults during projection, dispatches the companion
-generators and performs filesystem operations. The original Schema, Table, Opcode and StdlibEntry serde derives
-are restricted to the reference harness. Both collection and account
-generators still require Field: Deserialize for their collection.json
-input. The build overlay retains this one derive.
+
+K drives the build through `plan_schema_effect`. Resume with 0 and
+success to start, then the completed operation and its outcome. Zero
+stops a failed build. Operation 22 completes it. The other results
+carry the request in the low word and the text length in the high word.
+Rust performs stdout, std::fs and std::env calls and dispatches the
+named companion generators. K selects each path and the write order.
+The [driver probe](oracle/probes.py) compares Cargo output, all three
+envelope files and the files left by interrupted builds with stock Rust.
+The generated format.rs uses K runtime bindings and is tested by Cargo.
+
+`plan_schema_build` returns the compatibility source length and publishes
+the companion arguments on success. Discard both on a negative result.
+It indexes the validated declarations once for source, field selection,
+defaults, table digests, enum order and Stdlib. The [handoff](handoff.lsrk)
+writes counts, digests, booleans and string lengths into a u64 slice.
+String bytes occupy a parallel UTF-8 pool. Missing or null extensions
+use u64::MAX. The bridge converts this stream to the original argument
+types for codec.rs and check_code.rs. The separate opcode and stdlib
+tails let the differential reader check every field. The build calls
+the envelopes group's plan_env_build directly. The adapter has no serde
+derives or JSON reader. The original derives remain in the oracle.
 
 The digest adapter lends pairs of u64 words in preorder and a UTF-8 pool.
 The first word names null, false, true, unsigned, signed, binary64, string,
@@ -207,9 +224,9 @@ plan_schema_cells_digest uses two scratch buffers and the token index
 for its stack. Compact caller documents use plan_schema_value_digest.
 Raw JSON keeps the serde source limit of 127 containers.
 
-The production K files contain 1,750 lines excluding vendor, tests and
-generated code. The four Rust adapter files contain 516 lines.
-The remaining harness contains 3,231 lines across check.sh and the
+The production K files contain 1,950 lines excluding vendor, tests and
+generated code. The four Rust adapter files contain 512 lines.
+The remaining harness contains 3,649 lines across check.sh and the
 top-level Rust, K, JavaScript and Python files under oracle.
 Only the native adapter runs through Cargo. The Wasm store test calls
 the compiled arena-backed export and checks the bytes before and after

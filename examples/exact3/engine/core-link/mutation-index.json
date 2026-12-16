@@ -1,0 +1,383 @@
+{
+  "predicates.lsrk": {
+    "command": "kmutate predicates.lsrk --root . --jobs 1 --seed 1 --out $WORK/predicates.lsrk.tsv --run './check.sh fault predicates.lsrk'",
+    "exit": 1,
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      "if rows.len<3 or rows[0]>rows.len-3: return false"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "e79ef587a2e85707a77b5b62b9d5ec0983da59fb1767661caf8fb16349c6db7c",
+    "results_sha256": "1edd0c6efb9c50ffc47ee0fdf033ef52623f1ef60f5881b436ea076fce0ca021"
+  },
+  "tier2.lsrk": {
+    "command": "kmutate tier2.lsrk --root . --jobs 1 --seed 1 --out $WORK/tier2.lsrk.tsv --run './check.sh fault tier2.lsrk'",
+    "exit": 0,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "148712c4d2e6e7abc2dfcf12392bc6b3e57660bdd542e821573cbaf3185e3992",
+    "results_sha256": "25b687f20ab67f396589f0380280edf422fe8abd4a81c86484b4be2c879dc30b",
+    "seeded": 40,
+    "refused": 40,
+    "survivors": []
+  },
+  "fonts.lsrk": {
+    "command": "kmutate fonts.lsrk --root . --jobs 1 --seed 1 --out $WORK/fonts.lsrk.tsv --run './check.sh fault fonts.lsrk'",
+    "exit": 1,
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      "if end<0: return CP_DISPLAY_NONE"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "4f9114010f49fd2235f79c07e22ac56d2b0a978c65f2e5102a5d04309a605009",
+    "results_sha256": "670dce155fe323ac8b7f1fa2601b2fac79e55672540109934a405e362f9408ba"
+  },
+  "development.lsrk": {
+    "command": "kmutate development.lsrk --root . --jobs 1 --seed 1 --out $WORK/development.lsrk.tsv --run './check.sh fault development.lsrk'",
+    "exit": 1,
+    "seeded": 32,
+    "refused": 30,
+    "survivors": [
+      "if accounts: sources=sources|32",
+      "return (as_u64(sources|64)<<32)|as_u64(mask)"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "48987087a6dad88fce11375a04d19ffc2bd91b593ce0696e10d3f199dadd02c3",
+    "results_sha256": "cbb102bfab075ef36c49e7cbc4a48926a82dbc3adba689a8c995471d0103874f"
+  },
+  "links.lsrk": {
+    "command": "kmutate links.lsrk --root . --jobs 1 --seed 1 --out $WORK/links.lsrk.tsv --run './check.sh fault links.lsrk'",
+    "exit": 0,
+    "seeded": 25,
+    "refused": 25,
+    "survivors": [],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "b3a2b756dde4eb5f8ee353f84fd6ae74fc3beb8906ab77213502ffd999194c75",
+    "results_sha256": "f219198100a33e430554bd67cd13765703d206dbed024ee6a7bea499f740043a"
+  },
+  "commands.lsrk": {
+    "command": "kmutate commands.lsrk --root . --jobs 1 --seed 1 --out $WORK/commands.lsrk.tsv --run './check.sh fault commands.lsrk'",
+    "exit": 0,
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "d77f826ec362c2b4d03121612760ed7ece9f1a485b0d46ba424e6483f70b9eaa",
+    "results_sha256": "b21ce02a03d209d41998b4cb44309dffe6b6fb8a90f31c5cac7612a8699d817f"
+  },
+  "native.lsrk": {
+    "command": "kmutate native.lsrk --root . --jobs 1 --seed 1 --out $WORK/native.lsrk.tsv --run './check.sh fault native.lsrk'",
+    "exit": 1,
+    "seeded": 40,
+    "refused": 37,
+    "survivors": [
+      "if hi-at<6 or s[at+1]!=117: return false",
+      "if st[0]<=before: break",
+      "if event==2 and depth==1: scanning=false"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "f35cf034c3c45c32e84a6e5e53064007b8fae033b0f8cc81ac3aadc99ff1ee3f",
+    "results_sha256": "e2824affd384e0dcb3892912427e7f866623acd8082dc801ebb3c435155e35e0"
+  },
+  "paint_values.lsrk": {
+    "command": "kmutate paint_values.lsrk --root . --jobs 1 --seed 1 --out $WORK/paint_values.lsrk.tsv --run './check.sh fault paint_values.lsrk'",
+    "exit": 1,
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      "if i<lo: lo=i"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "51acdb19a78996bd0bdcc4663e08d2f5efb7f0a33403a5963d3056e4afed33b5",
+    "results_sha256": "96d7c7b2f1cb5fa62125b4c7a8f707f75f7095463926adfcbda504de9c1eb126"
+  },
+  "box_values.lsrk": {
+    "command": "kmutate box_values.lsrk --root . --jobs 1 --seed 1 --out $WORK/box_values.lsrk.tsv --run './check.sh fault box_values.lsrk'",
+    "exit": 1,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "0121bb8f21aa8ff9556308ae16fa11f3c620d116cf9901d2806c5dbc9bbd259f",
+    "results_sha256": "d548f5c1a5c3250db2ed188f6fa54740aacc194673a9ad87170e3a4f998fe3bc",
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      "if value<0.0: adjusted=value-0.5"
+    ]
+  },
+  "style.lsrk": {
+    "command": "kmutate style.lsrk --root . --jobs 1 --seed 1 --out $WORK/style.lsrk.tsv --run './check.sh fault style.lsrk'",
+    "exit": 1,
+    "seeded": 40,
+    "refused": 38,
+    "survivors": [
+      "while at<code.len:",
+      "if next==CE_BAD: return false"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "8adabe8b241852ff6cc36a31fc3b2bda192d42c51014a0fe4160d223e3ec7cce",
+    "results_sha256": "15fc9720ae9698e040ed410634cd7454de4909cd896441354cf6de022849aafe"
+  },
+  "grid.lsrk": {
+    "command": "kmutate grid.lsrk --root . --jobs 1 --seed 1 --out $WORK/grid.lsrk.tsv --run './check.sh fault grid.lsrk'",
+    "exit": 1,
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      "else if s.len>=3 and s.eq_at(s.len-3,b\"rem\"):"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "b98be7752054a404b5c8d33751d2ef9a510fc3f5ba8aa0f7fbb695b9bd63af9e",
+    "results_sha256": "66724f190d3d3bebc2d183754384255472483bc3989ba2b05c113c92d0655dd6"
+  },
+  "template_store.lsrk": {
+    "command": "kmutate template_store.lsrk --root . --jobs 1 --seed 1 --out $WORK/template_store.lsrk.tsv --run './check.sh fault template_store.lsrk'",
+    "exit": 1,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "ab3e6dd141ca38b8f97923517d7d6dc2618664e8c53f3ee362cf9c33b5b12383",
+    "results_sha256": "0c829fc9dfb407641e793e003c9da70a34d08bd1a5996e68b1dfd8dc4c69a75e",
+    "seeded": 39,
+    "refused": 36,
+    "survivors": [
+      "if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE",
+      "if free>=20480 or used>=0xffffffff-20480: return CP_DISPLAY_NONE",
+      "if ends.len<2 or index>=ends.len-1: return CP_DISPLAY_NONE"
+    ]
+  },
+  "math.lsrk": {
+    "command": "kmutate math.lsrk --root . --jobs 1 --seed 1 --out $WORK/math.lsrk.tsv --run './check.sh fault math.lsrk'",
+    "exit": 0,
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "de1e1b7f5d4e3d84346971f75f97108f98656f797cffcf5c0fe636c2ec9625b7",
+    "results_sha256": "55141ba5d66ab38dd1a62f611689f314f99a3a033999412e4d29b8ee5e7e09ef"
+  },
+  "cli.lsrk": {
+    "command": "kmutate cli.lsrk --root . --jobs 1 --seed 1 --out $WORK/cli.lsrk.tsv --run './check.sh fault cli.lsrk'",
+    "exit": 1,
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      "if state[4]==0 or state[4]>answers.len: return 0xffffffff"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "22781e238875bf20beafaf7137efe420f3e020d5d6858a8a9aa7f72110085aca",
+    "results_sha256": "563a654c3429c14bd0eb80b6c27e34cf7d62b1206272e54feec54b7056103e2e"
+  },
+  "product.lsrk": {
+    "command": "kmutate product.lsrk --root . --jobs 1 --seed 1 --out $WORK/product.lsrk.tsv --run './check.sh fault product.lsrk'",
+    "exit": 0,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "bbc8560ddfdce0bbe854c151ab6bf19788c07c65785de4048031273d507391fb",
+    "results_sha256": "525eab283a41b462ab0a0b6fb4fb8d81ab9e3289fe00e4b636a56158db3e261d",
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "prior_sweep": {
+      "command": "kmutate product.lsrk --root . --jobs 1 --seed 1 --out $WORK/product.lsrk.tsv --run './check.sh fault product.lsrk'",
+      "exit": 0,
+      "seeded": 40,
+      "refused": 40,
+      "survivors": [],
+      "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "inputs_sha256": "9ae4f574da75e2cd7d8bbe9ef5fd24bc280dc38cfe3999050334564613e1108f",
+      "results_sha256": "525eab283a41b462ab0a0b6fb4fb8d81ab9e3289fe00e4b636a56158db3e261d"
+    }
+  },
+  "scan.lsrk": {
+    "command": "kmutate scan.lsrk --root . --jobs 1 --seed 1 --out $WORK/scan.lsrk.tsv --run './check.sh fault scan.lsrk'",
+    "exit": 0,
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "2097c06debd09a6a6f1b3f412499a20191166b36b65ddd7fc1cc2642229e8dfa",
+    "results_sha256": "492db3b149d66e3c1168ca4d4073486f8a9c9e938c2cc2592b81abf06b3aede6"
+  },
+  "press.lsrk": {
+    "command": "kmutate press.lsrk --root . --jobs 1 --seed 1 --out $WORK/press.lsrk.tsv --run './check.sh fault press.lsrk'",
+    "exit": 0,
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "7da134298526b4ec83b70f4f88a3acef8657c72525c58c38d8ec6326fad3c725",
+    "results_sha256": "7cf084e019fe6de5fb85c5c1f0db6f259586df4eb858a0df898b17548c9e8fa0"
+  },
+  "nodes.lsrk": {
+    "command": "kmutate nodes.lsrk --root . --jobs 1 --seed 1 --out $WORK/nodes.lsrk.tsv --run './check.sh fault nodes.lsrk'",
+    "exit": 0,
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "7048b72ca9b603fdcdd22785ef9cc82710e61f319cfc6d36c7be5ff6f809e0c2",
+    "results_sha256": "77a3799e483a1c26cbfd4600c838767f389e48c80ba215b24fa3b2d9f296f7ed"
+  },
+  "bodies.lsrk": {
+    "command": "kmutate bodies.lsrk --root . --jobs 1 --seed 1 --out $WORK/bodies.lsrk.tsv --run './check.sh fault bodies.lsrk'",
+    "exit": 1,
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      "if cmp<0: lo=mid+1"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "e1817b36b63c2dd63dea01c4c46c1acf25e3c0fcc448f82ee177e36c874a7e41",
+    "results_sha256": "8120587598f76c4a072b777494ed0152ce05a7c73de9b6f87e568968c2b22b17"
+  },
+  "queries.lsrk": {
+    "command": "kmutate queries.lsrk --root . --jobs 1 --seed 1 --out $WORK/queries.lsrk.tsv --run './check.sh fault queries.lsrk'",
+    "exit": 1,
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      "if (result&2048)==0 and cp_clipboard_command(p:,text:,name:,packages: false): result=result|1024"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "d71171d732d9d42a42a76f79e25f9b515709e8a0c698e6338f35250d74efd009",
+    "results_sha256": "238fdeceab538f5548169536be865eb2cdc8d4fbc72ddd3f362ce3704617eaa7"
+  },
+  "collection.lsrk": {
+    "command": "kmutate collection.lsrk --root . --jobs 1 --seed 1 --out $WORK/collection.lsrk.tsv --run './check.sh fault collection.lsrk'",
+    "exit": 0,
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "7be3d5ddbfdf98f9a41e4a3648bf3ab0820409cf183fe468b54b2d7bad9f2be3",
+    "results_sha256": "055f591006c096e60628270053204432b4935cd9959a0b948989bdf33789a111"
+  },
+  "manifest.lsrk": {
+    "command": "kmutate manifest.lsrk --root . --jobs 1 --seed 1 --out $WORK/manifest.lsrk.tsv --run './check.sh fault manifest.lsrk'",
+    "exit": 0,
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "2229965b360934820b1869291997bd189c42798aaafcf3c7da077ad907b6f9ca",
+    "results_sha256": "98dc17aa9f06cd2c9fa6d5aba649162ef3f6bc64181a4f970b08900615ab4ff3"
+  },
+  "targets.lsrk": {
+    "command": "kmutate targets.lsrk --root . --jobs 1 --seed 1 --out $WORK/targets.lsrk.tsv --run './check.sh fault targets.lsrk'",
+    "exit": 0,
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "16ebc86ab1295ea0279fe32f4579b583fa4a430f1d3674fd0090a1f99a4d3e95",
+    "results_sha256": "c616ffea95c7e3dcf3337f0a28abe1a1083d6e00ba1bbe1991d0476b43743403"
+  },
+  "surface.lsrk": {
+    "command": "kmutate surface.lsrk --root . --jobs 1 --seed 1 --out $WORK/surface.lsrk.tsv --run './check.sh fault surface.lsrk'",
+    "exit": 1,
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      "if bit==0 or (bit&result)!=0: continue"
+    ],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "11546439c034ea37e17b204ca730281717fa82b1f9cc0a6006447d8b64be8e78",
+    "results_sha256": "615f8e0c40c9dc72ee463dc77cc7cb03f719fc70176d3f500be3a3aa3af4986e"
+  },
+  "configure.lsrk": {
+    "command": "kmutate configure.lsrk --root . --jobs 1 --seed 1 --out $WORK/configure.lsrk.tsv --run './check.sh fault configure.lsrk'",
+    "exit": 0,
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "fb8e18f0317ea77addd69b9006c3bb39f85b3795e3d6cba8e9588dc6c4033a75",
+    "results_sha256": "93b7b7a520c52c042c37a28b557299554d11c5b848280224dae950391a095988"
+  },
+  "terminal.lsrk": {
+    "command": "kmutate terminal.lsrk --root . --jobs 1 --seed 1 --out $WORK/terminal.lsrk.tsv --run './check.sh fault terminal.lsrk'",
+    "exit": 0,
+    "seeded": 27,
+    "refused": 27,
+    "survivors": [],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "ab36f5a66d583f9756191955aef86387ae5a8c96a0409f30315e832114207764",
+    "results_sha256": "663911214ea1e883ec8217032c3de7db1fe0482f1b2d4fc82f08d122e3cb4dc9"
+  },
+  "dimensions.lsrk": {
+    "command": "kmutate dimensions.lsrk --root . --jobs 1 --seed 1 --out $WORK/dimensions.lsrk.tsv --run './check.sh fault dimensions.lsrk'",
+    "exit": 0,
+    "seeded": 40,
+    "refused": 40,
+    "survivors": [],
+    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "inputs_sha256": "06df55d6b8861419951d5f23e028708330769fde0d3a370089c4314c01b22bae",
+    "results_sha256": "c0643674ef517b92c83992f93be45a1141252fc989e53e6ad27bfcb5dccddec7"
+  },
+  "fetch_link.lsrk": {
+    "command": "kmutate fetch_link.lsrk --root . --jobs 1 --seed 1 --out $WORK/fetch_link.lsrk.tsv --run './check.sh fault fetch_link.lsrk'",
+    "exit": 0,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "4772ab123a2b9cb7eccb6e373961cc43729dc29210fe28383bd726354d0b31a7",
+    "results_sha256": "40bd48f6e165c12a840e1f65ebf33af976ff26d47fe1f4cda20d2387920db89b",
+    "seeded": 40,
+    "refused": 40,
+    "survivors": []
+  },
+  "padding.lsrk": {
+    "command": "kmutate padding.lsrk --root . --jobs 1 --seed 1 --out $WORK/padding.lsrk.tsv --run './check.sh fault padding.lsrk'",
+    "exit": 1,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "a02f636f1bf40eb0219457c1f94fa97e3f89b307751794c5dd469398ca62b4f4",
+    "results_sha256": "4e3a64355674b0309a0c15a682941cc3972355f7a107f0756bafe609918f277a",
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      "if pending: word=as_u32(args[1])"
+    ]
+  },
+  "easing.lsrk": {
+    "command": "kmutate easing.lsrk --root . --jobs 1 --seed 1 --out $WORK/easing.lsrk.tsv --run './check.sh fault easing.lsrk'",
+    "exit": 1,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "167e16e772af9be46d5974a635474bb4af5e090f1645de7ea04da664d9e12946",
+    "results_sha256": "5ba0263a505617505673781b9a83b17d548b5cdaccd0ca29f28f2ba4ee9d2816",
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      "if (f32_to_bits(x)&0x7fffffff)>=0x7f800000: return CE_BAD"
+    ]
+  },
+  "border.lsrk": {
+    "command": "kmutate border.lsrk --root . --jobs 1 --seed 1 --out $WORK/border.lsrk.tsv --run './check.sh fault border.lsrk'",
+    "exit": 1,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "64f933a47bcae06ca9d3e44bb4688cf1487950d303f6b0ce13110ec560f568b6",
+    "results_sha256": "9530c28482fe9d08897a87d699042fe81c45f93f4c142be6de16246f5587b65d",
+    "seeded": 40,
+    "refused": 38,
+    "survivors": [
+      "requires side<sides.len",
+      "return true"
+    ]
+  },
+  "dimension_store.lsrk": {
+    "command": "kmutate dimension_store.lsrk --root . --jobs 1 --seed 1 --out $WORK/dimension_store.lsrk.tsv --run './check.sh fault dimension_store.lsrk'",
+    "exit": 1,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "352093eaa47573f96321b1dcb8d54916bf58d0fdf23c8f39981f6cd9b0555d6e",
+    "results_sha256": "bcf022d5f91f3300b13441bdb3a09247cc86fa3dfba8337a5c6d5ff93bcb2992",
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      "action=cl_table(put:,id:,count:,key:,item: row.as_slice(),same: false,edit state:)"
+    ]
+  },
+  "grid_step.lsrk": {
+    "command": "kmutate grid_step.lsrk --root . --jobs 1 --seed 1 --out $WORK/grid_step.lsrk.tsv --run './check.sh fault grid_step.lsrk'",
+    "exit": 0,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "5042e311017c599f2ad25e15cb61d06a4c78862f1c7fd1721f896bb3ac41af61",
+    "results_sha256": "2ddc2c79b6470ce59e16bcc49c6625d48670083d8a1ce901f5a551b8a1a7247a",
+    "seeded": 35,
+    "refused": 35,
+    "survivors": []
+  }
+}

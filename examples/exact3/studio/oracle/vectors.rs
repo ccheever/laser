@@ -98,6 +98,22 @@ fn refusals(app: &std::path::Path, root: &std::path::Path, hosts: Arc<Hosts>) {
     }
     std::fs::remove_dir_all(missing).unwrap();
     let mut b = Board::new(app, root, hosts, zero()).unwrap();
+    for (i, (name, host)) in [("x", "unavailable"), ("unavailable", "x")]
+        .into_iter()
+        .enumerate()
+    {
+        let mut sc = mock_scenario(name);
+        sc.host = host.into();
+        let refusal = b.call(Op::Declare(vec![sc])).unwrap_err();
+        assert_eq!(refusal.code, Code::NoHost);
+        let bytes = |s: &str| s.bytes().map(|c| format!("\\x{c:02x}")).collect::<String>();
+        println!(
+            r#"pub fn test_nohost_{i}() -> bool:
+	return studio_nohost_vector(name: b"{name}", host: b"{host}", message: b"{}", fix: b"{}")"#,
+            bytes(&refusal.message),
+            bytes(&refusal.fix)
+        );
+    }
     let mut bad = mock_scenario("x");
     bad.host = "unavailable".into();
     let valid = mock_scenario("x");

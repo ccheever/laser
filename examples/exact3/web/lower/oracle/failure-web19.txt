@@ -1,10 +1,46 @@
+warning: unused import: `collections::BTreeMap`
+ --> web/src/expr_alternatives.rs:6:11
+  |
+6 | use std::{collections::BTreeMap, rc::Rc};
+  |           ^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `Opcode`
+ --> web/src/expr_analysis.rs:3:24
+  |
+3 | use exact_plan::{Code, Opcode, Value};
+  |                        ^^^^^^
+
 warning: unused imports: `stdlib_checks_string_extent` and `stdlib_list_stepped`
  --> web/src/expr_calls.rs:4:28
   |
 4 | use exact_plan::bytecode::{stdlib_checks_string_extent, stdlib_list_stepped};
   |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `exact_plan::bytecode::instructions`
+ --> web/src/expr_finite.rs:9:5
   |
-  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+9 | use exact_plan::bytecode::instructions;
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `TypeKind` and `Value`
+ --> web/src/lowering.rs:8:40
+  |
+8 | use exact_plan::{Code, Opcode, Stdlib, TypeKind, Value};
+  |                                        ^^^^^^^^  ^^^^^
+
+warning: unused imports: `Expr` and `self`
+ --> web/src/witness.rs:7:23
+  |
+7 | use crate::lowering::{self, Expr};
+  |                       ^^^^  ^^^^
+
+warning: unused import: `crate::plan::Plan`
+ --> web/src/witness.rs:8:5
+  |
+8 | use crate::plan::Plan;
+  |     ^^^^^^^^^^^^^^^^^
 
 warning: unused import: `Sha256`
   --> web/src/witness.rs:10:20
@@ -28,6 +64,12 @@ warning: method `count` is never used
    |
    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
+warning: function `mapped` is never used
+   --> web/src/expr_finite.rs:192:4
+    |
+192 | fn mapped(rows:&mut [u32],root:u32,dimension:bool,text:&str,names:&str,spans:&[u32])->String {
+    |    ^^^^^^
+
 warning: function `definitions` is never used
    --> web/src/dataset.rs:121:15
     |
@@ -40,19 +82,20 @@ warning: function `number` is never used
 17 | pub(crate) fn number(source: &str) -> Result<String, String> {
    |               ^^^^^^
 
-warning: `exact-static-web` (lib) generated 6 warnings (run `cargo fix --lib -p exact-static-web` to apply 2 suggestions)
+warning: `exact-static-web` (lib) generated 13 warnings (run `cargo fix --lib -p exact-static-web` to apply 8 suggestions)
    Compiling exact-static-web v0.1.0 ($TMPDIR/linked/web)
-    Finished `test` profile [unoptimized] target(s) in 7.24s
+    Finished `test` profile [unoptimized] target(s) in 1m 06s
      Running tests/token_edits.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7f7db7896448566f/out/token_edits-7f7db7896448566f)
 
 running 2 tests
 test resident_publications_select_optional_paint_helpers ... FAILED
+test token_edit_publications has been running for over 60 seconds
 
 failures:
 
 ---- resident_publications_select_optional_paint_helpers stdout ----
 
-thread 'resident_publications_select_optional_paint_helpers' (35031) panicked at web/tests/token_edits.rs:463:9:
+thread 'resident_publications_select_optional_paint_helpers' (1675476) panicked at web/tests/token_edits.rs:463:9:
 assertion `left == right` failed: text: resident edit helper
   left: 0
  right: 1
@@ -62,31 +105,32 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     resident_publications_select_optional_paint_helpers
 
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.52s
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 149.14s
 
 error: test failed, to rerun pass `-p exact-static-web --test token_edits`
      Running tests/token_shape.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/28ca31d44d7b5c58/out/token_shape-28ca31d44d7b5c58)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
 
      Running tests/turn.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/2172bb45e700a4a2/out/turn-2172bb45e700a4a2)
 
 running 4 tests
 
-test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.43s
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.56s
 
      Running tests/turn-correctness.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/ad02bcdc47e43948/out/turn_correctness-ad02bcdc47e43948)
 
 running 20 tests
+test covered_members_fixture_publishes has been running for over 60 seconds
 test covered_members_fixture_publishes ... FAILED
 
 failures:
 
 ---- covered_members_fixture_publishes stdout ----
 
-thread 'covered_members_fixture_publishes' (40786) panicked at web/tests/turn-correctness.rs:674:5:
+thread 'covered_members_fixture_publishes' (1691420) panicked at web/tests/turn-correctness.rs:674:5:
 member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B
 member-deep-tab-release: digest fbe4ad95354df3d04483193a84fb0064108695bd724dca0971a41ead1609dd57 differs from the recorded membership publication ac9da621b75a57d4a89df8f84f8ae256808482576fb672729de7b73f0122c745
 member-deep-stack-release: digest 77166f82fa0abf91be37cdb920c5ba40726bb880e04cd3190fbd226f73b1fea5 differs from the recorded membership publication 685074a6b781f875081915a89c5fc3da23345723cad8ebbd106350ee4f2e366a
@@ -169,7 +213,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     covered_members_fixture_publishes
 
-test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 26.55s
+test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 135.95s
 
 error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
 error: 2 targets failed:

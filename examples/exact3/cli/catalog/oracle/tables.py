@@ -45,6 +45,38 @@ flags=[{name="find",help="find it"}]
         assert minimum.count(before)==1
         yield name,minimum.replace(before,after).encode(),True
 
+    yield 'syntax',b'bad = [',True
+    yield 'missing hosts only',b'hosts = []',True
+    yield 'unknown root',b'extra=true\n'+minimum.encode(),True
+    yield 'duplicate key',b'hosts=[]\n'+minimum.encode(),True
+    yield 'missing table',b'',True
+    yield 'dotted',b'x.y=1\nx=2',True
+    for name,before,after in [
+        ('negative','verbs=1','verbs=-1'),
+        ('extra row','verb=', 'extra=true\nverb='),
+        ('debug','summary="one"',r'summary="a\u0000\u000b\b\f\n\r\t\u007f\u00a0\u200d\u0301é"'),
+        ('output syntax', ' {} ', ' {bad} '),
+        ('refused syntax', 'summary="one"', 'summary="one"\nrefused="[1,]"'),
+        ('flag missing','name="json",',''), ('budget missing','verbs=1, ',''),
+        ('budget extra','verbs=1','count=1'), ('arg missing','type="integer",',''),
+        ('arg unknown','type="integer"','flavor=1'),
+        ('arg min','min=-3','min=true'), ('arg bool','required=false','required=0'),
+        ('arg string','help="range"','help=[]'), ('flags map','flags=[','flags2=['),
+        ('flag type','flags=[{name="find",help="find it"}]','flags=[false]'),
+        ('targets','summary="one"','summary="one"\ntarget={name="p",required=true}'),
+        ('target type','summary="one"','summary="one"\ntarget="t"'),
+        ('hosts type','hosts=["web"]\nside','hosts=3\nside'),
+        ('hosts array','hosts=["web"]\nside','hosts=[3.0]\nside'),
+        ('help type','help="range"','help={}'),
+        ('invalid string','min=-3','min="\\t"'),
+        ('row missing','summary="one"',''), ('row bool','summary="one"','summary=true'),
+        ('args type','args=[{name="x",type="integer",required=false,help="range",min=-3,max=9}]','args=[true]'),
+        ('budget type','budget={verbs=1, help_bytes=7}','budget=7'),
+    ]:
+        assert minimum.count(before)==1
+        yield name,minimum.replace(before,after).encode(),True
+    yield 'wrong row', (minimum.split('[[operation]]')[0]+'operation=[7]').encode(),True
+
 def capture(tree,script,work):
     src=work/'authored'
     (src/'tables').mkdir(parents=True,exist_ok=True)
@@ -78,7 +110,11 @@ def tables(oracle):
 	var events: FixedArray[u32, 65536]=fixed_new()
 	var bytes: FixedArray[u8, 131072]=fixed_new()
 	var dst: FixedArray[u8, 131072]=fixed_new()
-	let n=xcli_catalog(src:, unix:, edit events: events.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len))
+	var n=xcli_catalog(src:, unix:, edit events: events.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len))
+	if n==-2 or n==-3:
+		if want.len<4 or want.read_u32_le(0)!=1: return false
+		n=xcli_catalog_error(src:, edit events: events.as_mut_slice(), edit bytes: bytes.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(want.len-4))
+		return n==as_i64(want.len-4) and dst.as_slice().eq_at(0,want.tail(4))
 	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)
 ''']
     cursor=0

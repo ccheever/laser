@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/host_pack.lsrk	15	1	explicit and not stamp	true	refused	3	if explicit and not stamp: step=6
+shared/host_pack.lsrk	16	1	false	true	refused	2	return XcliHostPackSelection(step:,stamp:,simulator:,explicit:,pinned: false,parent: false,commit: false,rebuilt: false)
+shared/host_pack.lsrk	16	1	false	true	refused	2	return XcliHostPackSelection(step:,stamp:,simulator:,explicit:,pinned: false,parent: false,commit: false,rebuilt: false)
+shared/host_pack.lsrk	16	1	false	true	refused	2	return XcliHostPackSelection(step:,stamp:,simulator:,explicit:,pinned: false,parent: false,commit: false,rebuilt: false)
+shared/host_pack.lsrk	16	1	false	true	refused	2	return XcliHostPackSelection(step:,stamp:,simulator:,explicit:,pinned: false,parent: false,commit: false,rebuilt: false)
+shared/host_pack.lsrk	19	1	s.simulator	false	refused	2	if s.simulator: return 3
+shared/host_pack.lsrk	19	1	s.simulator	true	refused	2	if s.simulator: return 3
+shared/host_pack.lsrk	25	1	<=	<	refused	2	requires s.step>=1 and s.step<=11
+shared/host_pack.lsrk	25	1	>=	>	refused	2	requires s.step>=1 and s.step<=11
+shared/host_pack.lsrk	26	1	not	(removed)	refused	2	if not success:
+shared/host_pack.lsrk	29	1	s.step==1	true	refused	4	if s.step==1:
+shared/host_pack.lsrk	31	1	found	false	refused	2	if found: s.step=2
+shared/host_pack.lsrk	32	1	s.explicit	true	refused	2	else if s.explicit: s.step=14
+shared/host_pack.lsrk	32	1	s.explicit	false	refused	2	else if s.explicit: s.step=14
+shared/host_pack.lsrk	33	1	s.stamp	false	refused	2	else if s.stamp: s.step=16
+shared/host_pack.lsrk	33	1	s.stamp	true	refused	2	else if s.stamp: s.step=16
+shared/host_pack.lsrk	37	1	s.explicit	false	refused	2	if s.explicit: s.step=14
+shared/host_pack.lsrk	37	1	s.explicit	true	refused	2	if s.explicit: s.step=14
+shared/host_pack.lsrk	39	1	==	!=	refused	2	else if s.step==3:
+shared/host_pack.lsrk	39	1	s.step==3	false	refused	2	else if s.step==3:
+shared/host_pack.lsrk	41	1	s.stamp	true	refused	2	if s.stamp: s.step=8
+shared/host_pack.lsrk	43	1	s.step==4	true	refused	2	else if s.step==4:
+shared/host_pack.lsrk	43	1	==	!=	refused	3	else if s.step==4:
+shared/host_pack.lsrk	43	1	s.step==4	false	refused	2	else if s.step==4:
+shared/host_pack.lsrk	44	1	found	true	refused	2	if found: s.step=7
+shared/host_pack.lsrk	45	1	and	or	refused	2	else if s.pinned and s.parent: s.step=5
+shared/host_pack.lsrk	45	1	s.pinned and s.parent	true	refused	2	else if s.pinned and s.parent: s.step=5
+shared/host_pack.lsrk	47	1	==	!=	refused	2	else if s.step==5:
+shared/host_pack.lsrk	47	1	s.step==5	true	refused	2	else if s.step==5:
+shared/host_pack.lsrk	48	1	found	true	refused	2	if found: s.step=7
+shared/host_pack.lsrk	48	1	found	false	refused	2	if found: s.step=7
+shared/host_pack.lsrk	50	1	==	!=	refused	2	else if s.step==6 or s.step==7: s.step=13
+shared/host_pack.lsrk	50	1	s.step==6 or s.step==7	false	refused	2	else if s.step==6 or s.step==7: s.step=13
+shared/host_pack.lsrk	51	1	s.step==8	true	refused	2	else if s.step==8: s.step=9
+shared/host_pack.lsrk	52	1	s.step==9	true	refused	3	else if s.step==9: s.step=10
+shared/host_pack.lsrk	53	1	==	!=	refused	2	else if s.step==10:
+shared/host_pack.lsrk	53	1	s.step==10	true	refused	2	else if s.step==10:
+shared/host_pack.lsrk	53	1	s.step==10	false	refused	2	else if s.step==10:
+shared/host_pack.lsrk	54	1	found	true	refused	4	if found:
+shared/host_pack.lsrk	55	1	>	>=	refused	2	s.rebuilt=fetched>0

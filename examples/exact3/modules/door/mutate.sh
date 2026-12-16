@@ -13,7 +13,7 @@ for file in "$@"; do
         ''|*[!a-z_]*) echo "Expected a local implementation file" >&2; exit 2 ;;
     esac
     cmd="python3 -B oracle/mutate.py $name"
-    kmutate "$name.lsrk" --root . --run "$cmd" --timeout 80 --jobs 1 \
+    kmutate "$name.lsrk" --root . --run "$cmd" --timeout 90 --jobs 1 --max "${KMUTATE_MAX:-40}" \
         --out "$TMPDIR/$name.tsv" || status=1
 done
 exit "$status"

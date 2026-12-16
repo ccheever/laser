@@ -1,0 +1,37 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName
+from "lock_identities.lsrk" import AtLockIdentity, at_lock_identity_new, at_lock_identity_find, at_lock_identity_insert, at_locked_digest, at_locked_find
+
+@export_abi
+pub fn test_at_locked_records() -> bool:
+	facets fuel
+	let last: u32=4294967294
+	let absent: u32=4294967295
+	var rows: Arena[AtLockIdentity]=arena_new(0)
+	let a=at_lock_identity_new(name: last, version: 2, source: absent, empty: 0, record: 4)
+	let b=at_lock_identity_new(name: last, version: 2, source: 0, empty: 0, record: 9)
+	let c=at_lock_identity_new(name: last, version: last, source: 0, empty: 0, record: 0)
+	let d=at_lock_identity_new(name: last, version: 2, source: last, empty: 0, record: last)
+	let e=at_lock_identity_new(name: 1, version: 2, source: absent, empty: 0, record: 5)
+	let bad=at_lock_identity_new(name: 1, version: 2, source: absent, empty: last, record: absent)
+	if a.name!=last or a.version!=2 or a.source!=0 or a.record!=4 or bad.source!=last: return false
+	if at_lock_identity_insert(edit rows:, entry: a)!=0 or at_lock_identity_insert(edit rows:, entry: b)!=1: return false
+	if at_lock_identity_insert(edit rows:, entry: c)!=0 or at_lock_identity_insert(edit rows:, entry: d)!=0: return false
+	if at_lock_identity_insert(edit rows:, entry: e)!=0 or at_lock_identity_insert(edit rows:, entry: bad)!=2: return false
+	if rows.len!=4 or rows.at(0).record!=4 or at_lock_identity_find(rows:, key: b)!=0: return false
+	if at_lock_identity_find(rows:, key: d)!=2 or at_lock_identity_find(rows:, key: e)!=3: return false
+	return at_lock_identity_find(rows:, key: bad)==absent
+
+@export_abi
+pub fn test_at_locked_hashes() -> bool:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(0)
+	var ids: Arena[AtInputName]=arena_new(0)
+	var hashes: Arena[AtInputName]=arena_new(0)
+	if not bytes.push(97) or not bytes.push(98): return false
+	let id=AtSpan(start: 0, length: 2)
+	if at_locked_digest(edit rows: ids, bytes:, id:, digest: 5, count: 5): return false
+	if not at_locked_digest(edit rows: ids, bytes:, id:, digest: 4294967294, count: 4294967295): return false
+	if at_locked_find(rows: hashes, bytes:, id:)!=4294967295: return false
+	if not at_locked_digest(edit rows: hashes, bytes:, id:, digest: 1, count: 2): return false
+	return at_locked_find(rows: ids, bytes:, id:)==4294967294 and at_locked_find(rows: hashes, bytes:, id:)==1

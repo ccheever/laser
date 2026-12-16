@@ -2,5 +2,22 @@
 @export_abi
 pub fn cli_audit_index() -> u32:
 	facets fuel
-	if test_cli_bake_index_caps(): return 1
+	if test_cli_bake_index_caps() and test_cli_bake_batch_ranges() and cli_audit_batch_columns(): return 1
 	return 0
+
+// A zero-length list may end exactly at the boundary of the edge loan.
+// A property action without a corresponding operation must be refused.
+fn cli_audit_batch_columns() -> bool:
+	facets fuel
+	var d: FixedArray[u8,48]=fixed_new()
+	var nodes: FixedArray[u64,2]=fixed_new()
+	var edges: FixedArray[u32,1]=fixed_new()
+	var roots: FixedArray[u32,1]=fixed_new()
+	var actions: FixedArray[u64,1]=fixed_new()
+	var ops: FixedArray[u32,1]=fixed_new()
+	var tree=ks_style_tree_new()
+	tree.nodes=1
+	nodes[1]=as_u64(1)<<32
+	if cli_batch_write(tree:,nodes: nodes.as_slice(),edges: edges.as_slice(),roots: roots.as_slice(),actions: actions.as_slice(),ops: ops.as_slice(),edit d: d.as_mut_slice())!=24: return false
+	actions[0]=as_u64(3)<<32
+	return cli_batch_write(tree:,nodes: nodes.as_slice(),edges: edges.as_slice(),roots: roots.as_slice(),actions: actions.as_slice(),ops: ops.as_slice(),edit d: d.as_mut_slice())== -2

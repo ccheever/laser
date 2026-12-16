@@ -10,10 +10,8 @@ use world_audit::WorldRendererPolicy;
 #[cfg(test)]
 const TABLE_PACKAGE: &str = "exact-apple-world-table";
 #[cfg(test)]
-fn header() -> &'static str {
-    static HEADER: std::sync::LazyLock<String> =
-        std::sync::LazyLock::new(|| k::as_text(k::bytes(|d| k::at_world_header(0, d)).unwrap()));
-    &HEADER
+fn header() -> String {
+    k::as_text(k::bytes(|d| k::at_world_header(0, d)).unwrap())
 }
 pub(super) fn contact_surfaces(
     manifest: &serde_json::Value,
@@ -105,9 +103,11 @@ pub(super) fn emit_swift_hooks(
     hooks(out, false, false, worlds, surface, contacts)
 }
 type Map = BTreeMap<String, String>;
+#[cfg(test)]
 fn table_source(w: &Map) -> Result<String> {
     table_source_with_shaders(w, &Map::new(), &Map::new())
 }
+#[cfg(test)]
 fn table_source_with_shaders(w: &Map, shaders: &Map, assets: &Map) -> Result<String> {
     let optional = |v: Option<&String>| {
         let mut data = vec![v.is_some() as u8];
@@ -139,13 +139,27 @@ fn table_crate_with_dirs(
     out: &Path,
 ) -> Result<(PathBuf, BTreeMap<String, PathBuf>)> {
     use std::os::unix::ffi::OsStringExt;
-    let (path, data) = stage_table(root, app, w, out)?;
+    let (path, data) = stage_table(root, app, &world_pairs(w)?, out)?;
     let entries = k::frames(data.lend())
         .into_iter()
         .map(|s| PathBuf::from(std::ffi::OsString::from_vec(s.to_vec())));
     Ok((path, w.keys().cloned().zip(entries).collect()))
 }
-fn stage_table(root: &Path, app: &Path, w: &Map, out: &Path) -> Result<(PathBuf, k::Storage)> {
+// The Rust map is an input loan. Both jobs now consume the same K frames.
+fn world_pairs(w: &Map) -> Result<k::Storage> {
+    let mut pairs = k::Storage::default();
+    for (surface, package) in w {
+        pairs.capture(surface.as_bytes())?;
+        pairs.capture(package.as_bytes())?;
+    }
+    Ok(pairs)
+}
+fn stage_table(
+    root: &Path,
+    app: &Path,
+    w: &k::Storage,
+    out: &Path,
+) -> Result<(PathBuf, k::Storage)> {
     use std::os::unix::ffi::{OsStrExt, OsStringExt};
     let os = |p: &Path| p.as_os_str().as_bytes().to_vec();
     let paths = k::bytes(|d| k::at_world_paths(&os(root), &os(app), &os(out), d))?;
@@ -162,13 +176,12 @@ fn stage_table(root: &Path, app: &Path, w: &Map, out: &Path) -> Result<(PathBuf,
     let mut ws = String::new();
     let mut dirs = k::Storage::default();
     let mut fields = k::Storage::default();
-    let rows: Vec<_> = w.iter().collect();
     let mut j = [0; 17];
     j[0] = 1;
     let mut c = [0; 8];
     let mut failure = None;
     loop {
-        let status = k::at_world_stage(&mut j, &c, rows.len().try_into().unwrap()).unwrap();
+        let status = k::at_world_stage(&mut j, &c, w.pair_count()).unwrap();
         if status != 0 {
             return Err(failure.unwrap());
         }
@@ -198,15 +211,16 @@ fn stage_table(root: &Path, app: &Path, w: &Map, out: &Path) -> Result<(PathBuf,
                 }
                 3 => ws = fs::read_to_string(workspace).unwrap_or_default(),
                 4 => {
-                    let (surface, pkg) = rows[j[6] as usize];
+                    let surface = w.read(2 * j[6] as u32)?;
+                    let pkg = w.read(2 * j[6] as u32 + 1)?;
                     let resolve = |s: &str, base: &Path, stage| {
                         k::tape(s.len(), |e, t, d| {
                             k::at_world_resolve(
                                 s.as_bytes(),
                                 &os(app),
                                 &os(base),
-                                surface.as_bytes(),
-                                pkg.as_bytes(),
+                                &surface,
+                                &pkg,
                                 stage,
                                 e,
                                 t,
@@ -252,7 +266,7 @@ fn stage_table(root: &Path, app: &Path, w: &Map, out: &Path) -> Result<(PathBuf,
                             _ => unreachable!(),
                         }
                     };
-                    fields.capture(pkg.as_bytes())?;
+                    fields.capture(&pkg)?;
                     fields.capture(&k::display(&resolved))?;
                     dirs.capture(resolved.as_os_str().as_bytes())?;
                 }
@@ -285,7 +299,8 @@ fn stage_table(root: &Path, app: &Path, w: &Map, out: &Path) -> Result<(PathBuf,
                     })?;
                     fs::write(manifest, text).map_err(|e| e.to_string())?;
                 }
-                7 => fs::write(lib, table_source(w)?).map_err(|e| e.to_string())?,
+                7 => fs::write(lib, w.source(&vec![0; w.pair_count() as usize])?)
+                    .map_err(|e| e.to_string())?,
                 8 => c[4] = app_lock.is_file() as u64,
                 9 => c[4] = game_lock.is_file() as u64,
                 10 => c[4] = lock.exists() as u64,

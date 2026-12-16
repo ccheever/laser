@@ -1,0 +1,68 @@
+fn ct_cp_base(name: Slice[u8]) -> u32:
+	for i in 0..<name.len:
+		if name[i]==35: return i
+	return name.len
+
+// A member is immediately followed by its base in prefix order. The
+// first full run is longer than any of its own suffixes. Keep the
+// earlier spelling on equal byte lengths and strip hygiene only at root.
+@export_abi
+pub fn ct_components_path(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	var i: u32=0
+	var best: u32=0
+	var lo: u32=0
+	var hi: u32=0
+	while i<p.len:
+		let start=i
+		var size: u32=0
+		while p[i]==2:
+			size+=1+p[i+2]
+			i+=3
+		if size>best and p[i]==1 and ct_ag_eq(a: b,b: a.tail(p[i+1]).take(p[i+2])):
+			best=size
+			lo=start
+			hi=i
+		i+=3
+	if best==0: return 0
+	var n=ct_ag_put(edit dst:,pos: 0,s: b.take(ct_cp_base(name: b)))
+	while hi>lo:
+		hi-=3
+		n=ct_ag_put(edit dst:,pos: n,s: b".")
+		n=ct_ag_put(edit dst:,pos: n,s: a.tail(p[hi+1]).take(p[hi+2]))
+	return ct_ag_result(code: 1,n:)
+
+const CT_CP_READS: Slice[u8]=b"a state's initializer runs before any resource answers, and reads only props, injects and earlier states"
+const CT_CP_STATUS: Slice[u8]=b"pending failed failure current hasMore capped pendingMore failedMore failureMore"
+
+// A candidate is a free occurrence. The first four fields are
+// call, in scope, record call, file function. Remaining triples
+// carry category and name. Resource, derive, mutation, action,
+// current state and later state have that precedence.
+@export_abi
+pub fn ct_components_initial(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[1]!=0: return 0
+	if p[0]!=0 and (p[2]!=0 or p[3]!=0 or ct_cp_word(table: CT_CP_STATUS,key: b)): return 0
+	var category: u32=7
+	var action=false
+	var at: u32=4
+	while at<p.len:
+		if ct_ag_eq(a: b,b: a.tail(p[at+1]).take(p[at+2])):
+			if p[at]<category: category=p[at]
+			if p[at]==4: action=true
+		at+=3
+	if category==7 or (p[0]!=0 and not action): return 0
+	let shown=b.take(ct_cp_base(name: b))
+	let state=c.take(ct_cp_base(name: c))
+	if category==1:
+		let fmt=b"`$a` is a resource; $b. Derive it from `$a`, or keep per-row state in a component used inside `for … in $c`"
+		if d.len==0: return ct_ag_msg(code: 1,fmt:,a: shown,b: CT_CP_READS,c: shown,d:,edit dst:)
+		return ct_ag_msg(code: 1,fmt:,a: shown,b: CT_CP_READS,c: d,d:,edit dst:)
+	if category==2:
+		return ct_ag_msg(code: 2,fmt: b"`$a` is a derive; $b. Make `$c` a derive too, or start it from a value and write it in an action",a: shown,b: CT_CP_READS,c: state,d:,edit dst:)
+	if category==3:
+		return ct_ag_msg(code: 3,fmt: b"`$a` is a mutation; $b. Write its answer into `$c` from the mutation's `then` action",a: shown,b: CT_CP_READS,c: state,d:,edit dst:)
+	if category==4:
+		return ct_ag_msg(code: 4,fmt: b"`$a` is an action; $b",a: shown,b: CT_CP_READS,c:,d:,edit dst:)
+	if category==5:
+		return ct_ag_msg(code: 5,fmt: b"`$a` is the state this initializer starts; $b",a: shown,b: CT_CP_READS,c:,d:,edit dst:)
+	return ct_ag_msg(code: 6,fmt: b"`$a` is declared after `$c`; $b: declare `$a` above `$c`",a: shown,b: CT_CP_READS,c: state,d:,edit dst:)

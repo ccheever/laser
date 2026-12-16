@@ -1,0 +1,31 @@
+// Admit one batch of roots, children or output IDs under a flag
+// from the scope delta or visit operation. Never publish a prefix.
+pub record AhTraversal:
+	count: u32
+
+pub fn ah_traversal_create() -> AhTraversal:
+	return AhTraversal(count:0)
+
+pub fn ah_traversal_find(s: AhTraversal,space: u32) -> u64:
+	if s.count>space: return 0xffffffffffffffff
+	return as_u64(s.count)
+
+pub fn ah_traversal_room(need: u64) -> u64:
+	if need>0xffffffff: return 0xffffffffffffffff
+	return need
+
+pub fn ah_traversal_push(edit s: AhTraversal,edit bank: Slice[u32],ids: Slice[u32],action,mask: u32) -> u64:
+	facets fuel
+	requires s.count<=bank.len
+	if (action&mask)==0: return 0
+	let need=as_u64(s.count)+as_u64(ids.len)
+	if need>as_u64(bank.len): return ah_traversal_room(need:)
+	for i in 0..<ids.len: bank[s.count+i]=ids[i]
+	s.count=as_u32(need)
+	return 0
+
+pub fn ah_traversal_pop(edit s: AhTraversal,bank: Slice[u32]) -> u64:
+	requires s.count<=bank.len
+	if s.count==0: return 0
+	s.count-=1
+	return 1+as_u64(bank[s.count])

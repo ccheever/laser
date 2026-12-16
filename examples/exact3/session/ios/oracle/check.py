@@ -25,6 +25,8 @@ report=dict(compiler_pin=env["K_PIN"],rust_pin=env["EXACT3_PIN"],host=platform.p
             rustc=subprocess.check_output(["rustc","--version"],text=True).strip())
 phase="rung1"
 def run(*args,fail=True,cwd=root):
+    testing=args[0]==laser and args[1]=="test"
+    if testing: args=(*args,"--native-timeout-ms","3600000")
     cmd=shlex.join(map(str,args)).replace(str(work),"$WORK").replace(laser,"$LASER")
     cmd=cmd.replace(str(Path(env["CARGO_TARGET_DIR"]).resolve()),"$CARGO_TARGET_DIR")
     if cwd!=root: cmd="(cd $WORK/workspace && "+cmd+")"
@@ -35,6 +37,15 @@ def run(*args,fail=True,cwd=root):
     if p.returncode and fail:
         log["failure"]=(p.stdout+p.stderr)[-4000:]
         raise RuntimeError(cmd+"\n"+log["failure"])
+    if testing:
+        tests=json.loads(p.stdout)
+        entries=tests.get("entries",[])
+        assert p.returncode==0 and tests["ok"],(p.stdout+p.stderr)[-1500:]
+        assert len(entries)==1 and Path(entries[0]["path"]).resolve()==Path(args[2]).resolve()
+        entry=entries[0]
+        assert entry["status"]=="complete" and len(entry["tests"])==tests["passed"]>0
+        assert all(case["status"]=="passed" for case in entry["tests"])
+        log.setdefault("completed",{})[Path(args[2]).name]=tests["passed"]
     return p
 def build():
     global phase

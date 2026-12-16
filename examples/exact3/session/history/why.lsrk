@@ -1,0 +1,155 @@
+from "number.lsrk" import base_integer
+from "text.lsrk" import base_find, base_validate
+from "types.lsrk" import SesResult
+
+// The tag keeps both zero and the full unsigned maximum available as data.
+// 0 text, 1 ticket, 2 qualified ticket, 3 node, 4 invalid UTF-8.
+pub record SesHistorySubject:
+	tag: u32
+	start: u32
+	foreign: u32
+	id: u64
+	generation: u64
+
+@export_abi
+pub fn ses_why(name, subject: Slice[u8]) -> SesHistorySubject:
+	var r=SesHistorySubject(tag: 0,start: 0,foreign: 0,id: 0,generation: 0)
+	if base_validate(name)!=as_u64(name.len) or base_validate(subject)!=as_u64(subject.len):
+		r.tag=4
+		return r
+	var num: FixedArray[u64,1]=fixed_new()
+	let slash=base_find(s: subject,needle: b"/",start: 0)
+	if slash>=0: r.start=as_u32(slash)+1
+	let part=subject.tail(r.start)
+	let mark=base_find(s: part,needle: b"@",start: 0)
+	var end=part.len
+	if mark>=0: end=as_u32(mark)
+	if base_integer(s: part.take(end),is_signed: false,edit dst: num.as_mut_slice())==0:
+		r.id=num[0]
+		if mark<0:
+			r.tag=1
+		else if base_integer(s: part.tail(end+1),is_signed: false,edit dst: num.as_mut_slice())==0:
+			r.tag=2
+			r.generation=num[0]
+	if r.tag!=0:
+		if slash>=0 and not ses_history_eq(a: subject.take(as_u32(slash)),b: name): r.foreign=1
+		return r
+	r.id=0
+	if subject.len>=5 and subject.eq_at(0,b"node "):
+		if base_integer(s: subject.tail(5),is_signed: false,edit dst: num.as_mut_slice())==0 and num[0]<=4294967295:
+			r.tag=3
+			r.id=num[0]
+	return r
+
+// Commands in priority order. 1 scene, 2 wrong session, 3 lookup,
+// 4 archive hit, 5 spill loss, 6 expired, 7 request, 8 numeric node,
+// 9 state, 10 exclusions. An archive tag of 4 means not queried yet.
+@export_abi
+pub fn ses_history_route(q: SesHistorySubject, shown: bool, archive: u32, current, issued, path: bool) -> u32:
+	if q.tag==2 and shown: return 1
+	if q.foreign!=0: return 2
+	if q.tag==1 or q.tag==2:
+		if archive==4: return 3
+		if archive==0: return 4
+		if not current and (q.tag==2 or not issued):
+			if archive==2: return 5
+			if archive==1: return 6
+		if q.tag==1: return 7
+	if q.tag==3: return 8
+	if path: return 9
+	if shown: return 1
+	return 10
+
+@export_abi
+pub fn ses_history_reference(current, found, collision: bool) -> u32:
+	if current or not found: return 0
+	if collision: return 2
+	return 1
+
+@export_abi
+pub fn ses_history_shown(present, named: bool, name, subject: Slice[u8]) -> bool:
+	return present and named and ses_history_eq(a: name,b: subject)
+
+@export_abi
+pub fn ses_history_mount(turn, mounted: u64, kind: u32) -> bool:
+	return turn==mounted and not ses_history_is_edit(kind)
+
+// Reverse turn traversal retains forward write order within a turn.
+// 0 ignore, 1 latest write, 2 launch value, 3 earlier write.
+@export_abi
+pub fn ses_history_write(path, slot: Slice[u8], old: bool, previous: u32) -> u32:
+	if not ses_history_eq(a: path,b: slot): return 0
+	if previous==0:
+		if old: return 1
+		return 2
+	if previous==1 and old: return 3
+	return 0
+
+// Rows for each record begin with a header (tag 0, commit, URL), then
+// issued work (1, ticket, target), cancellations (2) and delivery (3).
+pub record SesHistoryFact:
+	tag: u32
+	rank: u32
+	id: u64
+	first: u32
+	count: u32
+
+pub record SesHistoryDecision:
+	issue: u32
+	settled: u32
+	reason: u32
+	next: u64
+
+fn ses_history_same(bytes: Slice[u8], a,b: SesHistoryFact) -> bool:
+	if a.count!=b.count: return false
+	return bytes.eq_at(a.first,bytes.tail(b.first).take(b.count))
+
+// A reason of zero is outstanding. 1..4 are the four cancellation
+// causes, 5 is a reversible door refusal, 6 is terminal completion.
+// The issue is a one-based fact position, settled is a one-based rank.
+@export_abi
+pub fn ses_history_request(ticket: u64, facts: Slice[SesHistoryFact], bytes: Slice[u8]) -> SesHistoryDecision:
+	facets no_gc, fuel
+	var r=SesHistoryDecision(issue: 0,settled: 0,reason: 0,next: 0)
+	var k: u32=0
+	var prev: u32=0
+	while k<facts.len:
+		let start=k
+		let header=facts[k]
+		let searching=r.issue==0
+		var cancelled=false
+		var delivered=false
+		var replacement=false
+		var next: u64=0
+		k+=1
+		while k<facts.len and facts[k].tag!=0:
+			let f=facts[k]
+			if f.tag==1:
+				if searching:
+					if r.issue==0 and f.id==ticket: r.issue=k+1
+				else if not replacement and ses_history_same(bytes:,a: facts[r.issue-1],b: f):
+					replacement=true
+					next=f.id
+			else if f.id==ticket:
+				if f.tag==2: cancelled=true
+				if f.tag==3: delivered=true
+			k+=1
+		if not searching and cancelled:
+			r.settled=header.rank+1
+			r.reason=4
+			if header.id==1:
+				r.reason=1
+			else if replacement:
+				r.reason=2
+				r.next=next
+			else if not ses_history_same(bytes:,a: facts[prev],b: header):
+				r.reason=3
+			return r
+		if not searching and delivered:
+			r.settled=header.rank+1
+			r.reason=5
+			if header.id!=3:
+				r.reason=6
+				return r
+		prev=start
+	return r

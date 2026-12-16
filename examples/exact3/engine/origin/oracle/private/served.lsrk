@@ -1,33 +1,31 @@
 @export_abi
 pub fn test_eo_flight() -> bool:
-	var smalls: FixedArray[u64, 8]=fixed_new()
-	var s: FixedArray[u64, 9]=fixed_new()
-	if eo_source(edit state: smalls.as_mut_slice(), event: 1, value: 7, paged: false)!=0: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 5, value: 0, paged: false)!=1: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 1, value: 7, paged: false)!=7: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 2, value: 0, paged: false)!=1: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 2, value: 0, paged: false)!=0: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 5, value: 8, paged: false)!=1: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 5, value: 7, paged: false)!=0: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 3, value: 0, paged: false)!=7: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 5, value: 7, paged: false)!=5: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 4, value: 0, paged: false)!=7: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 3, value: 0, paged: false)!=0: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 4, value: 0, paged: false)!=0: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 1, value: 9, paged: false)!=9: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 6, value: 0, paged: false)!=1: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 5, value: 9, paged: false)!=3: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 7, value: 0, paged: false)!=1: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 3, value: 0, paged: false)!=0: return false
-	if eo_unstored_replies(s.as_slice())!=1: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 8, value: 3, paged: false)!=1: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 8, value: 3, paged: false)!=0: return false
-	if eo_unstored_replies(s.as_slice())!=1 or s[6]!=2 or s[7]!=1 or s[8]!=3: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 9, value: 0, paged: false)!=1: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 9, value: 0, paged: false)!=0: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 7, value: 0, paged: true)!=1: return false
-	if eo_source(edit state: s.as_mut_slice(), event: 3, value: 0, paged: true)!=0: return false
-	return eo_unstored_replies(s.as_slice())==0
+	var s=eo_flight()
+	if eo_source(edit state: s, event: 5, value: 0, paged: false)!=1: return false
+	if eo_source(edit state: s, event: 1, value: 7, paged: false)!=7: return false
+	if eo_source(edit state: s, event: 2, value: 0, paged: false)!=1: return false
+	if eo_source(edit state: s, event: 2, value: 0, paged: false)!=0: return false
+	if eo_source(edit state: s, event: 5, value: 8, paged: false)!=1: return false
+	if eo_source(edit state: s, event: 5, value: 7, paged: false)!=0: return false
+	if eo_source(edit state: s, event: 3, value: 0, paged: false)!=7: return false
+	if eo_source(edit state: s, event: 5, value: 7, paged: false)!=5: return false
+	if eo_source(edit state: s, event: 4, value: 0, paged: false)!=7: return false
+	if eo_source(edit state: s, event: 3, value: 0, paged: false)!=0: return false
+	if eo_source(edit state: s, event: 4, value: 0, paged: false)!=0: return false
+	if eo_source(edit state: s, event: 1, value: 9, paged: false)!=9: return false
+	if eo_source(edit state: s, event: 6, value: 0, paged: false)!=1: return false
+	if eo_source(edit state: s, event: 5, value: 9, paged: false)!=3: return false
+	if eo_source(edit state: s, event: 7, value: 0, paged: false)!=1: return false
+	if eo_source(edit state: s, event: 3, value: 0, paged: false)!=0: return false
+	if eo_unstored_replies(s)!=1: return false
+	if eo_source(edit state: s, event: 8, value: 3, paged: false)!=1: return false
+	if eo_source(edit state: s, event: 8, value: 3, paged: false)!=0: return false
+	if eo_unstored_replies(s)!=1 or s.requests!=2 or s.replaces!=1 or s.replaced_rows!=3: return false
+	if eo_source(edit state: s, event: 9, value: 0, paged: false)!=1: return false
+	if eo_source(edit state: s, event: 9, value: 0, paged: false)!=0: return false
+	if eo_source(edit state: s, event: 7, value: 0, paged: true)!=1: return false
+	if eo_source(edit state: s, event: 3, value: 0, paged: true)!=0: return false
+	return eo_unstored_replies(s)==0
 
 @export_abi
 pub fn test_eo_key_bounds() -> bool:
@@ -37,14 +35,15 @@ pub fn test_eo_key_bounds() -> bool:
 
 @export_abi
 pub fn test_eo_delivery_sequence() -> bool:
-	if eo_delivery(previous: 0, http: false, paged: true, success: false)!=1: return false
-	if eo_delivery(previous: 0, http: true, paged: false, success: false)!=2: return false
-	if eo_delivery(previous: 0, http: true, paged: true, success: false)!=3: return false
-	if eo_delivery(previous: 1, http: false, paged: false, success: true)!=7: return false
+	var flight=eo_flight()
+	if eo_delivery(edit state: flight, previous: 0, http: false, paged: true, success: false)!=1 or flight.status!=2 or flight.staged!=0: return false
+	if eo_delivery(edit state: flight, previous: 0, http: true, paged: false, success: false)!=2: return false
+	if eo_delivery(edit state: flight, previous: 0, http: true, paged: true, success: false)!=3: return false
+	if eo_delivery(edit state: flight, previous: 1, http: false, paged: false, success: true)!=7: return false
 	for n in 2..<4:
-		if eo_delivery(previous: n, http: true, paged: false, success: true)!=4: return false
-		if eo_delivery(previous: n, http: true, paged: true, success: false)!=5: return false
-	return eo_delivery(previous: 4, http: true, paged: false, success: true)==6 and eo_delivery(previous: 5, http: true, paged: true, success: false)==6
+		if eo_delivery(edit state: flight, previous: n, http: true, paged: false, success: true)!=4 or flight.staged!=1: return false
+		if eo_delivery(edit state: flight, previous: n, http: true, paged: true, success: false)!=5: return false
+	return eo_delivery(edit state: flight, previous: 4, http: true, paged: false, success: true)==6 and eo_delivery(edit state: flight, previous: 5, http: true, paged: true, success: false)==6
 
 @export_abi
 pub fn test_eo_decode_sequence() -> bool:
@@ -59,30 +58,27 @@ pub fn test_eo_decode_sequence() -> bool:
 
 @export_abi
 pub fn test_eo_decode_costs() -> bool:
-	var short: FixedArray[u64, 3]=fixed_new()
-	var full: FixedArray[u64, 4]=fixed_new()
-	if eo_account(edit totals: short.as_mut_slice(), bytes: 1, numbers: 2, reread: 3, converted: 4): return false
+	var full=eo_flight()
 	for i in 0..<2:
-		if not eo_account(edit totals: full.as_mut_slice(), bytes: 1, numbers: 2, reread: 3, converted: 4): return false
-	if full[0]!=2 or full[1]!=4 or full[2]!=6 or full[3]!=8: return false
+		if not eo_account(edit totals: full, bytes: 1, numbers: 2, reread: 3, converted: 4, inspections: 5): return false
+	if full.bytes!=2 or full.numbers!=4 or full.reread!=6 or full.converted!=8 or full.inspections!=10: return false
 	if eo_key_error(field: 0, key: 0, second: 0xffffffff): return false
 	if not eo_key_error(field: 1, key: 0, second: 3): return false
 	if not eo_key_error(field: 4, key: 0, second: 3): return false
 	return not eo_key_error(field: 3, key: 0, second: 3)
 
 @export_abi
-pub fn test_eo_short_replies() -> bool:
-	var a: FixedArray[u64, 6]=fixed_new()
-	a[4]=1
-	a[5]=0xffffffffffffffff
-	return eo_unstored_replies(a.as_slice().take(0))==0 and eo_unstored_replies(a.as_slice().take(5))==0 and eo_unstored_replies(a.as_slice())==0
+pub fn test_eo_empty_replies() -> bool:
+	var a=eo_flight()
+	if eo_unstored_replies(a)!=0: return false
+	a.staged=1
+	a.outstanding=0xffffffffffffffff
+	return eo_unstored_replies(a)==0
 
 @export_abi
 pub fn test_eo_rollover() -> bool:
-	var a: FixedArray[u64, 9]=fixed_new()
-	for i in 0..<9: a[i]=0xffffffffffffffff
-	if not eo_account(edit totals: a.as_mut_slice(), bytes: 1, numbers: 2, reread: 3, converted: 4): return false
-	for i in 0..<4:
-		if a[i]!=as_u64(i): return false
-	if eo_source(edit state: a.as_mut_slice(), event: 1, value: 7, paged: true)!=7 or a[6]!=0: return false
-	return eo_source(edit state: a.as_mut_slice(), event: 8, value: 2, paged: true)==1 and a[5]==0 and a[7]==0 and a[8]==1
+	var a=EoFlight(ticket: 0xffffffffffffffff, status: 0xffffffffffffffff, pending: 0xffffffffffffffff, cancelled: 0xffffffffffffffff, staged: 0xffffffffffffffff, outstanding: 0xffffffffffffffff, requests: 0xffffffffffffffff, replaces: 0xffffffffffffffff, replaced_rows: 0xffffffffffffffff, bytes: 0xffffffffffffffff, numbers: 0xffffffffffffffff, reread: 0xffffffffffffffff, converted: 0xffffffffffffffff, inspections: 0xffffffffffffffff)
+	if not eo_account(edit totals: a, bytes: 1, numbers: 2, reread: 3, converted: 4, inspections: 5): return false
+	if a.bytes!=0 or a.numbers!=1 or a.reread!=2 or a.converted!=3 or a.inspections!=4: return false
+	if eo_source(edit state: a, event: 1, value: 7, paged: true)!=7 or a.requests!=0: return false
+	return eo_source(edit state: a, event: 8, value: 2, paged: true)==1 and a.outstanding==0 and a.replaces==0 and a.replaced_rows==1

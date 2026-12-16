@@ -27,7 +27,22 @@ def reference(run,work,src,dest,info):
     head=settle[settle.index('#[derive(Default)]'):settle.index('    pub fn advance(')]
     head+='fn end(&self)->u64{self.cursor} fn new(cursor:u64)->Self{Self{cursor}}\n'
     head=head.replace('fn end','pub(super) fn end').replace('fn new','pub(super) fn new')
-    entries=['advance','delivered','delivered_kind','facts','state_holds']
+    import substitute
+    replacements={
+        'advance':('(self.cursor,driver.clone())', """
+            let (cursor,previous)=_saved;
+            let mut clock=stock::MutationClock::new(cursor);
+            *driver=previous;
+            let output=clock.advance(driver);
+            self.cursor=clock.end();
+            output
+        """),
+        'delivered':'stock::delivered(lines)',
+        'delivered_kind':'stock::delivered_kind(kind)',
+        'facts':'stock::facts(epoch,zone)',
+        'state_holds':'stock::state_holds(got,comparison,values)',
+    }
+    entries=list(replacements)
     for label in ('stock','adapt'):
         body=head+''.join(old if label=='stock' else new for _,_,old,new in parts(src))
         body=body.replace('fn delivered_kind(', 'pub(super) fn delivered_kind(')
@@ -38,9 +53,10 @@ def reference(run,work,src,dest,info):
                 body=body[:at]+f'if skip("{n}"){{return {val};}}'+body[at:]
         code+='mod '+label+' {use super::*;\n'+body+'}\n'
     (work/'rng.rs').write_bytes((src/'rng.rs').read_bytes())
-    (work/'main.rs').write_text(code)
+    (work/'main.rs').write_text(substitute.instrument(code,replacements))
     run('rustc','--edition=2021','-O',work/'main.rs','-L',work,'-l','static=unit','-o',work/'ref')
     for fault in entries: run(work/'ref',fault,reject=b'assertion `left == right` failed')
+    substitute.check(run,work,entries,info)
     data,count=run(work/'ref').rsplit(b'COUNT ',1)
     count=int(count)
     assert count>=1000000

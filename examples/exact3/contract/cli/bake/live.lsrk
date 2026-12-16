@@ -1,0 +1,105 @@
+// Fixed-width input records build the live frame prefix. Three map IDs
+// per frame keep code, component values and owned slots independent.
+fn cli_live_load(s: Slice[u8], edit frames: Arena[CliBakeFrame], edit cells: Arena[u64], edit bindings: Arena[CliBakeBinding], edit positions: Arena[u32]) -> bool:
+	facets fuel
+	if s.len%28!=0: return false
+	var body: FixedArray[u64,6]=fixed_new()
+	for i in 0..<s.len/28:
+		let at=i*28
+		let tag=s.read_u32_le(at)
+		let key=s.read_u32_le(at+4)
+		let value=s.read_u32_le(at+8)
+		if tag<=3:
+			let store=frames.len*3
+			body[0]=as_u64(key)
+			var n: u32=2
+			if tag==1:
+				body[1]=as_u64(value)
+				body[2]=s.read_u64_le(at+12)
+				n=4
+			else if tag==2:
+				body[1]=as_u64(value)
+				n=3
+			else if tag==3:
+				body[1]=as_u64(value)
+				body[2]=as_u64(s.read_u32_le(at+12))
+				body[3]=as_u64(store+1)
+				body[4]=as_u64(store+2)
+				n=6
+			body[n-1]=as_u64(store)
+			if not cli_bake_push(edit frames:, edit cells:, tag:, payload: body.as_slice().take(n)): return false
+			if not positions.push(at): return false
+		else:
+			if tag>6 or frames.len==0 or value==PA_FULL: return false
+			let last=frames.len-1
+			if tag!=4 and frames.at(last).tag!=3: return false
+			if not cli_binding_set(edit bindings:, store: last*3+(tag-4), key:, value:): return false
+	return true
+
+// Call header: operation, index, VM depth, property depth, pc (u64),
+// root slot count, derive count, live frame count. A missing live count
+// selects the full stack. An argument call can only shorten that prefix.
+@export_abi
+pub fn cli_bake_live(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<36: return -2
+	let op=s.read_u32_le(0)
+	let key=s.read_u32_le(4)
+	let depth=s.read_u32_le(8)
+	let slots_n=s.read_u32_le(24)
+	let count=s.read_u32_le(28)
+	if op>10 or count>(s.len-36)/12: return -2
+	if slots_n>(s.len-36-12*count)/4: return -2
+	let events=s.tail(36+count*12+4*slots_n)
+	var frames: Arena[CliBakeFrame]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var bindings: Arena[CliBakeBinding]=arena_new(0)
+	var positions: Arena[u32]=arena_new(0)
+	if not cli_live_load(s: events, edit frames:, edit cells:, edit bindings:, edit positions:): return -2
+	var live=s.read_u32_le(32)
+	if live==PA_FULL: live=frames.len
+	if live>frames.len: return -2
+	if op==3 or op==4:
+		if op==4:
+			if live==0: return -2
+			live-=1
+		var used=events.len
+		while frames.len>live:
+			if not cli_bake_pop(edit frames:, edit cells:): return -2
+			used=positions.at(frames.len)
+		if d.len<used+4: return -1
+		let first=pa_word(edit d:, p: 0, v: frames.len)
+		return as_i64(pa_add(edit d:, p: first, s: events.take(used)))
+	if op>=5:
+		var result=PA_FULL
+		if op==5: result=cli_bake_cut(frames:, cells:, live:, region: key)
+		else if op==9:
+			for i in 0..<live:
+				let f=frames.at(i)
+				if f.tag==3 and cells.at(f.first)==as_u64(key):
+					result=i
+		else if op==10:
+			if key<live:
+				let f=frames.at(key)
+				if f.tag==3: result=as_u32(cells.at(f.first+2))
+		else if key<live:
+			let f=frames.at(live-1-key)
+			if (op==6 and f.tag==1) or (op==8 and f.tag==2): result=as_u32(cells.at(f.first+1))
+			if op==7 and f.tag==1:
+				if d.len<8: return -1
+				return as_i64(pa_long(edit d:, p: 0, v: cells.at(f.first+2)))
+		if result==PA_FULL: return 0
+		if d.len<4: return -1
+		return as_i64(pa_word(edit d:, p: 0, v: result))
+	if d.len<20: return -1
+	var slots: Arena[u32]=arena_new(0)
+	for i in 0..<slots_n:
+		if not slots.push(s.read_u32_le(36+count*12+i*4)): return -1
+	var derives: Arena[CliBakeDerive]=arena_new(0)
+	if not cli_load_derives(s: s.tail(36).take(count*12), edit derives:): return -2
+	let query=CliBakeQuery(tag: op, index: key, pc: s.read_u64_le(16), depth: s.read_u32_le(12))
+	let answer: CliBakeReply=cli_bake_dispatch(query:, frames:, cells:, bindings:, slots:, derives:, live:, depth:)
+	var p=pa_word(edit d:, p: 0, v: answer.status)
+	p=pa_word(edit d:, p:, v: answer.value)
+	p=pa_word(edit d:, p:, v: answer.live)
+	return as_i64(pa_long(edit d:, p:, v: answer.pc))

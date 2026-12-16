@@ -6,7 +6,13 @@ NAMES=["decode_dialog_tail_prefix","decode_dialog_tail","is_open","open_ids","ha
 
 def extra(pkg,oracle):
     with (pkg/"src/dialogs.rs").open("a") as out:
-        out.write("\n"+(oracle/"boundaries.rs").read_text())
+        tests=(oracle/"boundaries.rs").read_text()
+        if 'pub(crate) struct Open {' in (pkg/"src/dialogs.rs").read_text():
+            tests=tests.replace("s.hidden_roots.insert(6);","s.hidden_roots.publish(&[6],&[1]);")
+            tests=tests.replace("s.open = vec![(4, 1), (3, 2), (7, 4)];","s.open.publish(&[4,1,3,2,7,4],0);")
+            tests=tests.replace("s.deferred_invokers = vec![PendingInvokerTransition { target, command }];",
+                                "s.deferred_invokers = Invokers::default(); s.deferred_invokers.push(PendingInvokerTransition { target, command });")
+        out.write("\n"+tests+"\n"+(oracle/"turn_test.rs").read_text())
 
 def loan(oracle):
     return "\nmod loan {\n"+(oracle/"adapter/loan.rs").read_text()+"\n}\n"
@@ -32,20 +38,53 @@ def trace_counts(work):
 def install(pkg,oracle):
     p=pkg/"src/dialogs.rs"
     s=p.read_text()
-    declarations=s[:s.index("impl DialogHostState")].replace("last_tail: Option<DialogTail>","last_tail: Vec<u8>")
+    declarations=s[:s.index("impl DialogHostState")].replace("last_tail: Option<DialogTail>","last_tail: Frame")
     press=s[s.index("/// Classify how"):s.index("pub fn classify_press")]
-    host=s[s.index("impl crate::Session"):s.index("    pub(crate) fn apply_dialog_commands")]
-    host+=s[s.index("    pub(crate) fn post_native_dialog_event"):s.index("    pub(crate) fn try_press_dialog")]
-    host+=s[s.index("    pub fn close_dialog_and_notify"):s.index("    pub fn request_close_dialog")]+"}\n"
-    host="\n".join(line for line in host.splitlines() if not line.lstrip().startswith("///"))+"\n"
-    p.write_text(declarations+press+loan(oracle)+(oracle/"adapter/dialogs.rs").read_text()+host+
+    host=(oracle/"adapter/turn.rs").read_text()
+    declarations=declarations.replace("hidden_roots: BTreeSet<u32>","hidden_roots: Roots")
+    declarations=declarations.replace("closed_in_pending_turn: BTreeSet<u32>","closed_in_pending_turn: Marks")
+    declarations=declarations.replace("open: Vec<(u32, u32)>","open: Open")
+    declarations=declarations.replace("deferred_invokers: Vec<PendingInvokerTransition>","deferred_invokers: Invokers")
+    loans=loan(oracle)
+    loans=loans[:loans.index("pub fn stack(")]+"""pub fn stack(v: &Open)->Vec<u32>{v.pairs().to_vec()}
+"""+loans[loans.index("pub fn queue("):]
+    loans=loans[:loans.index("pub fn queue(")]+"""pub fn queue(st: &DialogHostState)->Vec<u32>{st.deferred_invokers.pairs().to_vec()}
+"""+loans[loans.index("pub fn commanded("):]
+    loans=loans.replace("let order: BTreeSet<_> = s.all_reading_order().into_iter().collect();","let order=Roots::reading(&s.all_reading_order());")
+    loans=loans.replace("let mut ids = order.clone();","let mut ids=order.ids();")
+    loans=loans.replace("st.hidden_roots.iter().copied()","st.hidden_roots.ids()").replace("ids.insert(","ids.push(")
+    loans=loans.replace("x[0] = ids.len()", "let ids=Roots::ordered(&ids); x[0] = ids.len()")
+    banks=(oracle.parents[1]/"shared/oracle/live.rs").read_text()+(oracle/"adapter/banks.rs").read_text()
+    p.write_text(declarations+press+loans+banks+(oracle/"adapter/invokers.rs").read_text()+(oracle.parents[1]/"shared/oracle/buffer.rs").read_text()+(oracle/"adapter/open.rs").read_text()+(oracle/"adapter/dialogs.rs").read_text()+host+
                  (oracle/"adapter/commands.rs").read_text())
     boundary=("exact_android","ah_dialog_boundaries")
     sheets=("dialogs","closed_dialogs_stay_hidden")
     actions=("dialogs","imperative_show_modal_close_delivers")
+    marks=("exact_android","ah_turn_clock_and_marks")
     return {
+        "ah_live_reset":("false",*boundary),
+        "ah_live_publish":("false",*boundary),
+        "ah_live_index":("u64::MAX",*boundary),
+        "ah_live_has":("false",*boundary),
+        "ah_index_reset":("false",*boundary),
+        "ah_index_set":("u64::MAX",*marks),
+        "ah_index_get":("u64::MAX",*marks),
+        "ah_dg_post":("0",*actions),
+        "ah_dg_tick":("0",*marks),
+        "ah_dg_finish":("0",*marks),
+        "ah_dg_suppressed":("false","dialogs","imperative_close_in_show_modal_press"),
+        "ah_dg_capacity":("u64::MAX",*sheets),
         "ah_dialogs_decode_dialog_tail_prefix":("0",*boundary),
         "ah_dialogs_decode_dialog_tail":("0",*boundary),
+        "ah_buffer_begin":("false",*boundary),
+        "ah_buffer_view":("u64::MAX",*boundary),
+        "ah_buffer_write":("false",*sheets),
+        "ah_buffer_reserve":("u64::MAX",*sheets),
+        "ah_invoker_view":("0",*boundary),
+        "ah_invoker_defer":("0",*boundary),
+        "ah_invoker_detach":("0",*sheets),
+        "ah_modal_view":("0",*sheets),
+        "ah_modal_publish":("0",*sheets),
         "ah_dialogs_is_open":("false",*boundary),
         "ah_dialogs_open_ids":("0",*boundary),
         "ah_dialogs_clear_cache":("false",*boundary),
@@ -68,6 +107,11 @@ def install(pkg,oracle):
     }
 
 CHANGES=[
+    ("if reply!=1: return 0","if reply==1: return 0"),
+    ("if now>last: return now","if now<last: return now"),
+    ("if enabled: return 7","if enabled: return 6"),
+    ("return enabled and marked","return enabled or marked"),
+    ("let bytes=12+as_u64(data)","let bytes=11+as_u64(data)"),
     ("0x45584447","0x45584446"),
     ("if dst[0]!=s.len: return 0","if dst[0]>s.len: return 0"),
     ("if s[p+11]!=0","if s[p+11]==1"),

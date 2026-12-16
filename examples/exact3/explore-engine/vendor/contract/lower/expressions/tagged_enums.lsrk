@@ -1,0 +1,191 @@
+// Carrier 0 is an ordinary type, 1 an Id with number carrier, 2 a string Id.
+@export_abi
+pub fn cl_expr_coerce_id(have, want: u32, same_entity: bool) -> bool:
+  return have==1 and want==2 and same_entity
+
+@export_abi
+pub fn cl_expr_format_id(argc, carrier: u32) -> u32:
+  if argc!=1: return CL_NONE
+  if carrier==1: return 1
+  return 0
+
+// The default string is already interned by the builder. For a vocabulary
+// the first member's ID occupies the same slot. Composite zeros are folded
+// by the same postorder walk as nonempty records.
+fn cl_expr_zero(state: PlanAsm, edit dst: Arena[u8], kind, string_id: u32) -> bool:
+  facets fuel
+  if kind==0 or kind==1: return plan_asm_number(state:, edit dst:, value: 0)
+  if kind==2 or kind==3 or kind==4: return plan_asm_str(state:, edit dst:, value: string_id)
+  if kind==5: return plan_asm_bool(state:, edit dst:, value: false)
+  if kind==6: return plan_asm_simple(state:, edit dst:, op: 3)
+  if kind==7 or kind==8: return plan_asm_list(state:, edit dst:, value: 0)
+  return plan_asm_simple(state:, edit dst:, op: 4)
+
+// The fields of all variants share one record in declaration order.
+// Return the active argument ordinal or absence for each inactive field.
+@export_abi
+pub fn cl_expr_variant(widths: Slice[u32], active, argc: u32, edit slots: Slice[u32]) -> u32:
+  facets fuel
+  if active>=widths.len: return CL_NONE
+  var cursor: u32=0
+  for i in 0..<widths.len:
+    var n=widths[i]
+    if i==active and argc<n: n=argc
+    if n>slots.len-cursor: return CL_NONE
+    for j in 0..<n:
+      var id=CL_NONE
+      if i==active: id=j
+      slots[cursor]=id
+      cursor+=1
+  return cursor
+
+// The match-view producer supplies [subject?, test, arm, ..., last arm].
+// An outcome has no stored subject. Bindings live within one arm frame.
+// Even a one-arm match evaluates and releases its non-outcome subject.
+fn cl_expr_match(edit state: PlanAsm, edit dst: Arena[u8], edit labels: Arena[u64], edit patches: Arena[PlanCodePatch], edit frame: ClExpressionsFrame, edit cursor: ClLocalScope, n, subject: u32) -> bool:
+  facets fuel
+  if subject>1 or n<=subject or (n-subject)%2==0: return false
+  if frame.step==0:
+    let finish=plan_asm_label(edit state:, edit labels:)
+    frame.finish=finish.index
+    return finish.index!=CL_NONE
+  if frame.step==n:
+    if not plan_asm_place(state:, dst:, edit labels:, label: PlanLabel(index: frame.finish)): return false
+    if subject==0: return true
+    cursor.locals=frame.base
+    return plan_asm_drop_local(state:, edit dst:)
+  if frame.step==subject: return cl_expressions_bind(state:, edit dst:, edit cursor:)
+  if (frame.step-subject)%2==1:
+    let next=plan_asm_label(edit state:, edit labels:)
+    frame.alt=next.index
+    return plan_asm_jump_if_false(edit state:, edit dst:, edit patches:, label: next)
+  if not plan_asm_jump(edit state:, edit dst:, edit patches:, label: PlanLabel(index: frame.finish)): return false
+  return plan_asm_place(state:, dst:, edit labels:, label: PlanLabel(index: frame.alt))
+
+// Type reservation is per name. Missing field replies are returned in
+// declaration order and the name is published only after record creation.
+@export_abi
+pub fn cl_expr_enum_ty_id(edit ids: Slice[u32], name: u32, resolved: Slice[u32], created: u32) -> u64:
+  facets fuel
+  if name>=ids.len: return 0x5ffffffff
+  if ids[name]!=CL_NONE: return as_u64(ids[name])
+  for i in 0..<resolved.len:
+    if resolved[i]==CL_NONE: return 0x100000000|as_u64(i)
+  if created==CL_NONE: return 0x2ffffffff
+  ids[name]=created
+  return as_u64(created)
+
+// A match borrows its classifier, inference engine and expression compiler.
+// The caller reports the binding count from request 8 and whether request
+// 13 unified the types. On any service failure the frame is discarded.
+// Cursor is [next phase, arm, binding]. The response is [op, arm] except
+// 9 and 15 which carry the binding index in the low word.
+@export_abi
+pub fn cl_expr_match_step(edit frame: Slice[u32], arms, bindings: u32, outcome, inferred, unified: bool) -> u64:
+  if frame.len!=3 or frame[1]>arms: return 0
+  var phase=frame[0]
+  var row=frame[1]
+  if phase>19: return 0
+  if phase==2 and outcome: phase=4
+  if phase==5 and row==arms: phase=16
+  if phase>=5 and phase<16 and row>=arms: return 0
+  if phase==6 and row+1==arms: phase=7
+  if phase==8:
+    if frame[2]>bindings: return 0
+    if frame[2]<bindings:
+      let id=frame[2]
+      frame[2]=id+1
+      return 0x900000000|as_u64(id)
+    phase=9
+  if phase==9 and bindings==0: phase=10
+  if phase==11 and not inferred: phase=12
+  if phase==13 and unified: phase=14
+  if phase==14:
+    if frame[2]!=0:
+      frame[2]=frame[2]-1
+      frame[0]=14
+      return 0xf00000000|as_u64(frame[2])
+    phase=15
+  if phase==15:
+    frame[1]=row+1
+    if row+1<arms:
+      frame[0]=5
+      return 0x1000000000|as_u64(row)
+    phase=16
+  if phase==17 and outcome: phase=18
+  if phase==18:
+    frame[0]=20
+    if inferred: return 0x1300000000
+    return 0x1400000000
+  if phase==19: return 0
+  frame[0]=phase+1
+  return (as_u64(phase+1)<<32)|as_u64(row)
+
+// Constructor tape. Each pair names a field in declaration order and its
+// argument index, or CL_NONE for an inactive field. Compare variant names
+// here so an unknown variant retains the reference's all-inactive behavior.
+@export_abi
+pub fn cl_expr_variant_plan(names, variant: Slice[u8], fields: Slice[u32], argc: u32, edit pairs: Slice[u32]) -> u32:
+  facets fuel
+  if fields.len%2!=0: return CL_NONE
+  var start: u32=0
+  var field: u32=0
+  var pos: u32=0
+  let count=fields.len/2
+  for i in 0..<count:
+    let end=fields[i*2]
+    let width=fields[i*2+1]
+    if end<start or end>names.len or width>CL_NONE-field: return CL_NONE
+    let active=cl_same(a: names.tail(start).take(end-start), b: variant)
+    var n=width
+    if active and argc<n: n=argc
+    if n>(pairs.len-pos)/2: return CL_NONE
+    for j in 0..<n:
+      pairs[pos]=field+j
+      pairs[pos+1]=CL_NONE
+      if active: pairs[pos+1]=j
+      pos+=2
+    field+=width
+    start=end
+  if start!=names.len: return CL_NONE
+  return pos
+
+// Type rows are [kind, first child, arity]. K expands composite zeros
+// postorder. A vocabulary request uses its first name if present.
+// Return high word 1 retry with larger output, 2 malformed projection.
+@export_abi
+pub fn cl_expr_zero_plan(types: Slice[u32], edit requests: Slice[u64]) -> u64:
+  facets fuel
+  if types.len==0 or types.len%3!=0: return 0x200000000
+  var stack: Arena[u64]=arena_new(0)
+  if not stack.push(0): return 0x100000000
+  var n: u32=0
+  while stack.len!=0:
+    let top=stack.len-1
+    let frame=stack.at(top)
+    let id=as_u32(frame)
+    let child=as_u32(frame>>32)
+    if id>=types.len/3 or stack.len>types.len/3: return 0x200000000
+    let kind=types[id*3]
+    let first=types[id*3+1]
+    let count=types[id*3+2]
+    if kind>13: return 0x200000000
+    var op: u32=4
+    if kind<2: op=0
+    else if kind==2 or kind==3 or kind==4: op=2
+    else if kind==5: op=1
+    else if kind==6: op=3
+    else if kind==7 or kind==8: op=14
+    else if kind==9 or kind==10:
+      if first>types.len/3 or count>types.len/3-first: return 0x200000000
+      if child<count:
+        stack[top]=frame+0x100000000
+        if not stack.push(as_u64(first+child)): return 0x100000000
+        continue
+      op=13
+      if kind==10: op=61
+    if n>=requests.len: return 0x100000000
+    requests[n]=(as_u64(op)<<32)|as_u64(id)
+    n+=1
+    stack.pop()
+  return as_u64(n)

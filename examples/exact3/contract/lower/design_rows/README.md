@@ -8,17 +8,17 @@ and folded entries. No handle or edit loan crosses generations.
 
 | Rust item | K counterpart | Owner and lifetime |
 |---|---|---|
-| rows::Left, words, roles, computed, reaches, reach | ClLeft, cl_rows_select, cl_rows_left_reaches, cl_rows_reach | Capture owns retained sets. Each query owns its closure |
+| rows::Left, words, roles, computed, reaches, reach | ClLeft, cl_rows_folded, cl_rows_left_reaches, cl_rows_reach | Capture owns retained sets. Each query owns its closure |
 | Row, attr, places, fonts, computed, within | ClRow, cl_rows_capture, cl_rows_materialize | Scan owns representative rows and ordered place lists until capture transfers them |
-| Said, grouped, kept, typed | ClDesignSaid, cl_rows_grouped, cl_rows_kept, cl_rows_typed, cl_rows_program, cl_rows_calls | Scan lends occurrences. K selects representatives and typing requests |
+| Said, grouped, kept, typed | ClDesignSaid, cl_rows_grouped, cl_rows_kept, cl_rows_typed, cl_rows_program, cl_rows_calls, cl_rows_types, cl_rows_lexical, cl_rows_unify | Scan lends occurrences. K selects representatives and typing requests |
 | Typing, new, pushed, eq | ClTyping, cl_rows_typing_new, cl_rows_typing_pushed, cl_rows_typing_eq | Generation owns immutable scope and shape handles. Push creates a new scope |
-| Fonts, of, font_row | ClFonts, cl_rows_fonts_of, cl_rows_font_row | Scan retains class and own attribute IDs and the declared snapshot |
-| Declared, new, FontFile | ClDesignDeclared handles, cl_rows_snapshot, cl_rows_font_step, cl_rows_stale | Capture retains paths, resolved identities, u64 lengths and optional times through last query. Host supplies filesystem observations |
+| Fonts, of, font_row | ClFonts, cl_rows_document, cl_rows_class, cl_rows_fonts_of, cl_rows_font_row | Scan retains class and own attribute IDs and the declared snapshot |
+| Declared, new, FontFile | ClDesignDeclared handles, cl_rows_measure, cl_rows_declared, cl_rows_snapshot, cl_rows_font_step, cl_rows_stale | Capture retains paths, resolved identities, u64 lengths and optional times through last query. Host supplies filesystem observations |
 | Place, row, at, literal, element, order, index, plain | ClPlace with the same fields, cl_rows_place_plain | Group owns source and diagnostic spans and build order |
-| Broken, row, error, check, first_failing | ClBroken, cl_rows_service, cl_rows_review, cl_rows_check, cl_rows_first_failing | Query owns candidates, before and after decisions and ordered failures. Caller owns published row/error pairs |
+| Broken, row, error, check, first_failing | ClBroken, cl_rows_messages, cl_rows_style, cl_rows_preview, cl_rows_service, cl_rows_review, cl_rows_check, cl_rows_first_failing | Query owns candidates, before and after decisions and ordered failures. Caller owns published row/error pairs |
 | inherit::dials, unsaid, unsaid_kind | cl_theme_inherit_dials, cl_theme_inherit, cl_theme_inherit_kind | Bound theme owns ordered inherited entries until the last read |
 | Lowerer::inherited_attr, without_inherited, partition_inherited | cl_theme_inherit, cl_theme_inherit_partition | Lowerer owns stable kept and optional omitted attribute IDs |
-| control_roles::Rows, of, all | ClRows layout with private ClDrBranch intervals, cl_control_roles_rows, cl_control_roles_all | Per-element branch storage is private. Class and own attributes borrow syntax |
+| control_roles::Rows, of, all | ClRows layout with private ClDrBranch intervals, cl_control_roles_rows, cl_control_roles_all, cl_control_roles_needs_styles | Per-element branch storage is private. Class and own attributes borrow syntax |
 | note_accent, unreachable | cl_control_roles_note_accent, cl_control_roles | Context owns contrast snapshot. K owns traversal, grouping and warning bytes through publication |
 
 ## Current ownership
@@ -37,17 +37,38 @@ still stores the long-lived scopes, shapes, expressions, font declarations
 and contexts. K interns their encoded values, selects
 leaves through the design visitor and maintains the scope and operand
 stacks. Rust supplies answers from live provider objects and implements
-the quiet sink. A shared design scan and bound theme generation are needed to move those lifetimes into the job.
+the quiet sink. The internal cl_rows_lend checks the
+active job, typing and scan ticket in K. The Rust query does not
+expose these handles. See the K-only lifecycle test in oracle/loan.lsrk.
 The standalone overlay calls the original sibling implementations of
 tags, classes, icons, theme, values, fonts and type services. Joined mode
 adds the parent's available replacements. No Rust code is part of the K
 build. Neither test overlay edits the shipping crate.
 
-The integrated query uses cl_rows_select for Left as well as row
-reads. The older cl_rows_left_reaches helper has direct replay evidence
-only (rung 2). Construction of the actual Declared object and ClTyping
+The integrated query uses cl_rows_folded for Left and row reads.
+The earlier cl_rows_select and cl_rows_left_reaches have direct
+replay evidence only (rung 2). Each query uses a shared design
+and fold handle for candidate selection. K builds the synthetic
+overlay, seals checker diagnostics and renumbers survivors on retry.
+The adapter supplies unchanged declarations to Forma's checker.
+Profile selection and binding still use the design provider. Each binding uses cl_rows_theme
+to select the default tuple text and pass the inherited flags to
+the dial reader. The shared class index selects the current source
+for Fonts::of. K reads the styles namespace through the syntax
+lease and filters explicit overrides. Class choices still use the
+class sibling. At capture,
+each representative and each place has an independent ClOccurrence.
+Failure ordering uses the original source span via cl_classes_span. Construction of the actual Declared object and ClTyping
 payloads in the retained generation is still Rust work. K selects the
 first font snapshot from packet flags, including an empty snapshot.
+
+The local type table assigns structural identity for grouping.
+K resolves lets against the checked scope walk. It also unifies both
+ternary arms with the algebra provider and maps mismatches to Unknown.
+Rust still supplies root names and members. The style callback uses the
+shared root dispatcher. Font callbacks use K measure and declared
+family lookups. The selected failures use the shared message arena
+and preserve the original expression span via a loan.
 
 ## Reproduce
 
@@ -64,7 +85,10 @@ a temporary directory and prints the evidence path.
   lines, runs Lean, three-arm replay, targeted faults, Wasm, matched
   stock and integrated Cargo suites and a million generated inputs.
   It checks successful returns for every entry in oracle/adapter/entries.txt
-  and repeats a real witness with each call skipped. Cargo uses offline
+  and repeats a real witness for each entry with the binding skipped,
+  with the exact scalar and output slices replayed from the successful
+  run in place of K, and with an error after a completed call. Fourteen
+  entries also run with the actual K answer replaced by a refusal. Cargo uses offline
   locked resolution. All fresh reports and vectors are under
   `$CARGO_TARGET_DIR/design_rows`. An existing evidence.json in the
   checkout stays untouched. The parent stages a copy without that file
@@ -72,7 +96,7 @@ a temporary directory and prints the evidence path.
 * `env -u RUST_TREE -u EXACT3_BASE ./check.sh k` builds the K library,
   checks the compiler pin and verifies the linked base snapshot with no
   Rust inputs.
-* After either build, `python3 -B oracle/limits.py` runs four native
+* After either build, `python3 -B oracle/limits.py` runs seven native
   storage stress tests against the generated static library. Keep
   CARGO_TARGET_DIR set to the build directory for this command.
 * ./check.sh sweep additionally runs kmutate on every production file.
@@ -88,6 +112,13 @@ a temporary directory and prints the evidence path.
   before replacing the snapshot. Keep the ordinal selectors in
   oracle/seeds.py in sync.
 
+The generated run compares 2,048 preview requests against the
+original fold loop, including refusal and the order of the surviving
+expressions. It also compares full diagnostics for 5,000, 10,000
+and 20,000 attributed select siblings. The evidence records Rust time,
+projection time and K time separately. The supplemental retained query
+checks all 441 ordered pairs of 21 closed type inputs through typed.
+
 Generated cases compare original Rust functions with the K ABI in
 one test process. A failure reports the first ordinal and generator
 word. UTF-8 acceptance follows Rust str::from_utf8. The control snapshot
@@ -96,8 +127,11 @@ computed values NaNs are compared by class. Formatting handles NaNs as
 one spelling, while structural expression equality treats them as
 unequal. Finite values and infinities retain their exact bits.
 
-The eleven production files contain 1,393 K lines excluding unchanged
-vendor copies. The top-level oracle programs including the private K
-probes and benchmark have 2,850 lines. The adapter directory has 1,675
-lines including its installer. Counts exclude check.sh, generated
-bindings, vectors, the entry list, the reproducer and measurement data.
+The mutation manifest binds the verbatim implementation, trimmed test
+program, selected Rust records, compiler pin, complete join, group
+vendor bytes and shared types. The evidence separates matching inputs
+from historical samples. The latter retain the pin of their own run.
+
+Wasm keeps the imported forma_materialize and forma_probe_fold
+functions private because they lend arenas. The check records the
+SHA-256 of that join separately. Both builds run the same group tests.

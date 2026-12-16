@@ -1,0 +1,73 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build replay.lsrk --lean --target=wasm32 --release -o replay.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs replay.wasm /home/ccheever/k-port/lanes/game-physics-3d-lead/laser/examples/exact3/game/physics/3d/convex/oracle/vectors.txt p3_probe_convex",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test suite.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify convex.lsrk --target=native64 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify convex.lsrk --target=wasm32 --lean --json",
+      "exit": 0
+    }
+  ],
+  "vectors": {
+    "clip": 38,
+    "segments": 70,
+    "span": 4,
+    "pair": 47,
+    "box": 48,
+    "reduce": 53,
+    "plane": 44,
+    "hull": 38,
+    "sat": 44,
+    "rounded": 72,
+    "core": 3,
+    "codec": 168,
+    "material": 29,
+    "simplex": 40,
+    "screen": 60,
+    "lookup": 90,
+    "flip": 5,
+    "span_face": 12,
+    "reach": 2,
+    "axis": 18,
+    "extreme": 4,
+    "seen": 12
+  },
+  "sha256": "758b81d4ec43dcd88a07d622b58da5e4a5f8c14b19f3657a85a6a0a66e29ba0a",
+  "vectors_sha256": "902172d8c8487bda4b0123c73ab6f5d96bf5597119f173a7efe8b0ecf861aacf",
+  "wasm_vectors": 901,
+  "three_arm_tests": 901,
+  "native64": {
+    "approved": 948,
+    "residual": 394
+  },
+  "wasm32": {
+    "approved": 948,
+    "residual": 394
+  },
+  "mode": "verify"
+}

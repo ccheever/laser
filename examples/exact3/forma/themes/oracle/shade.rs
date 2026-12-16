@@ -18,7 +18,18 @@ fn shade(){
             let design=xwire::design(&d,&Vocab::default());
             let mut b=vec![];
             match shadcn::axis(decls,&d){
-                Ok(themes)=>{u(&mut b,0);for t in themes{string(&mut b,&t)}}
+                Ok(themes)=>{
+                    u(&mut b,0);for t in &themes{string(&mut b,t)}
+                    let axes=shadcn::packed_axis(&themes);
+                    let mut packed=vec![];string(&mut packed,"theme");
+                    u(&mut packed,axes.len() as u32);
+                    for (axis,values) in axes{
+                        assert_eq!(axis,"theme");
+                        u(&mut packed,values.len() as u32);
+                        for name in values{string(&mut packed,&name)}
+                    }
+                    row(46,&b[4..],&[],&packed)
+                }
                 Err(ds)=>{u(&mut b,1);b.extend(diag(&ds[0]))}
             }
             row(19,&s,&design,&b)

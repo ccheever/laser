@@ -1,0 +1,110 @@
+// A consumer of the published modules: lower, run against a scope answered
+// in K, and report a trap. Imports only what a vendoring crate imports.
+// Expected traps and texts were printed by the pinned Rust crate.
+from "eval_types.lsrk" import CeOutcome, CeTrapInfo
+from "eval.lsrk" import ce_eval_lower, ce_eval_job, ce_eval_resume, ce_eval_trap, ce_eval_message, ce_eval_equal
+from "redirect.lsrk" import ce_resolve
+
+fn ce_example_same(h: Slice[u8], start: u32, want: Slice[u8]) -> bool:
+	if start>h.len or want.len>h.len-start: return false
+	for i in 0..<want.len:
+		if h[start+i]!=want[i]: return false
+	return true
+
+// LoadSlot 0, Return. The job suspends with request 106 (100 + LoadSlot)
+// for slot 0; the host answers 2.5 and the job returns it.
+pub fn test_ce_eval_slot_request() -> bool:
+	var steps: FixedArray[u64, 12]=fixed_new()
+	if ce_eval_lower(code: b"\x06\x00\x00\x00\x00\x28", edit steps: steps.as_mut_slice())!=2: return false
+	if steps[4]!=0 or steps[5]!=5: return false
+	var plan: FixedArray[u8, 24]=fixed_new()
+	plan[4]=1
+	var state: FixedArray[u64, 23]=fixed_new()
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 256]=fixed_new()
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	if not ce_eval_job(edit state: state.as_mut_slice(), n: 2, depth: 0): return false
+	var got=ce_eval_resume(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	if got.status!=106 or got.op!=6 or got.operand!=0 or got.pc!=0: return false
+	let value=b"\x00\x00\x00\x00\x00\x00\x00\x04\x40"
+	got=ce_eval_resume(steps: steps.as_slice(), plan: plan.as_slice(), reply: value, edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	if got.status!=0 or got.end<got.start or got.end-got.start!=value.len: return false
+	return ce_example_same(h: h.as_slice(), start: got.start, want: value)
+
+// Rust: [3, 3, 15, 40] traps TypeMismatch { pc: 2, op: Add }, and both
+// messages print its Debug form. [3, 15, 40] is StackUnderflow { pc: 1 }.
+pub fn test_ce_eval_trap_report() -> bool:
+	var steps: FixedArray[u64, 12]=fixed_new()
+	let plan: FixedArray[u8, 24]=fixed_new()
+	var state: FixedArray[u64, 23]=fixed_new()
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 256]=fixed_new()
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if ce_eval_lower(code: b"\x03\x03\x0f\x28", edit steps: steps.as_mut_slice())!=4: return false
+	if not ce_eval_job(edit state: state.as_mut_slice(), n: 4, depth: 0): return false
+	let got=ce_eval_resume(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	if got.status!=4: return false
+	let t=ce_eval_trap(state: state.as_slice(), status: got.status)
+	if t.code!=4 or t.pc!=2 or t.op!=15 or t.refused: return false
+	let want=b"TypeMismatch { pc: 2, op: Add }"
+	let plain=ce_eval_message(trap: t, text: b"", request: false, edit dst: dst.as_mut_slice())
+	if plain!=want.len or not ce_example_same(h: dst.as_slice(), start: 0, want:): return false
+	let asked=ce_eval_message(trap: t, text: b"", request: true, edit dst: dst.as_mut_slice())
+	if asked!=want.len or not ce_example_same(h: dst.as_slice(), start: 0, want:): return false
+	if ce_eval_lower(code: b"\x03\x0f\x28", edit steps: steps.as_mut_slice())!=3: return false
+	if not ce_eval_job(edit state: state.as_mut_slice(), n: 3, depth: 0): return false
+	let under=ce_eval_resume(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	let u=ce_eval_trap(state: state.as_slice(), status: under.status)
+	let m=ce_eval_message(trap: u, text: b"", request: false, edit dst: dst.as_mut_slice())
+	return u.code==2 and u.pc==1 and ce_example_same(h: dst.as_slice(), start: 0, want: b"StackUnderflow { pc: 1 }") and m==24
+
+// A step buffer shorter than three words per step is refused, and
+// equality follows exact_core_eval::equal (None is 2).
+pub fn test_ce_eval_space_and_equal() -> bool:
+	var short: FixedArray[u64, 7]=fixed_new()
+	if (ce_eval_lower(code: b"\x03\x0f\x28", edit steps: short.as_mut_slice())>>32)!=0xfffffffd: return false
+	let one=b"\x00\x00\x00\x00\x00\x00\x00\xf0\x3f"
+	return ce_eval_equal(a: one, b: one)==1 and ce_eval_equal(a: one, b: b"\x02\x01\x00\x00\x00a")==2
+
+// Both published modules load into one import graph without name clashes.
+pub fn test_ce_eval_with_redirect() -> bool:
+	var steps: FixedArray[u64, 9]=fixed_new()
+	var p: FixedArray[u32, 47]=fixed_new()
+	var a: FixedArray[u32, 48]=fixed_new()
+	a[1]=17
+	let r=ce_eval_lower(code: b"\x28", edit steps: steps.as_mut_slice())
+	return r==1 and steps[2]==0 and ce_resolve(p: p.as_slice(), raw: b"/", edit a: a.as_mut_slice())==0 and a[1]==17
+
+// A job shorter than 23 words is refused untouched, a trap read from a
+// state shorter than 13 words has no location, and a request outcome
+// carries its operand but no result range.
+pub fn test_ce_eval_short_jobs() -> bool:
+	var short: FixedArray[u64, 22]=fixed_new()
+	short[1]=9
+	if ce_eval_job(edit state: short.as_mut_slice(), n: 2, depth: 0) or short[1]!=9: return false
+	var few: FixedArray[u64, 12]=fixed_new()
+	few[10]=7
+	few[11]=15
+	let t=ce_eval_trap(state: few.as_slice(), status: 4)
+	if t.code!=4 or t.pc!=0 or t.op!=0 or t.detail!=0 or t.refused: return false
+	var steps: FixedArray[u64, 12]=fixed_new()
+	if ce_eval_lower(code: b"\x06\x01\x00\x00\x00\x28", edit steps: steps.as_mut_slice())!=2: return false
+	var plan: FixedArray[u8, 24]=fixed_new()
+	plan[4]=2
+	var state: FixedArray[u64, 23]=fixed_new()
+	var mem: FixedArray[u32, 64]=fixed_new()
+	var h: FixedArray[u8, 256]=fixed_new()
+	var tmp: FixedArray[u8, 64]=fixed_new()
+	var aux: FixedArray[u32, 16]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	var schema: FixedArray[u8, 16]=fixed_new()
+	if not ce_eval_job(edit state: state.as_mut_slice(), n: 2, depth: 0): return false
+	let got=ce_eval_resume(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	return got.status==106 and got.operand==1 and got.start==0 and got.end==0

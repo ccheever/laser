@@ -1,0 +1,47 @@
+// Ordering and batching read the same table of gathered row slots.
+// Its index is the locator for the corresponding point and impulse
+// data. A joint has both its manifold key and a separate joint key.
+// Entity indices occupy the high half of comparison keys.
+pub record P3SolverEntry:
+	a: u32
+	b: u32
+	is_joint: u32
+	bucket_bits: u32
+	low: u64
+	high: u64
+	parts: u64
+	joint: u64
+
+pub fn p3_entry_create(a, b, is_joint, bucket_bits: u32, low, high, parts, joint: u64) -> P3SolverEntry:
+	requires is_joint<=1
+	return P3SolverEntry(a:, b:, is_joint:, bucket_bits:, low:, high:, parts:, joint:)
+
+pub fn p3_entry_append(edit rows: Arena[P3SolverEntry], row: P3SolverEntry, bodies: u32) -> bool:
+	requires row.is_joint<=1
+	if row.a>=bodies or row.b>=bodies: return false
+	return rows.push(row)
+
+// A joint can have a default manifold key. Test its identity separately.
+pub fn p3_entry_find(rows: Arena[P3SolverEntry], start: u32, key: P3SolverEntry) -> u32:
+	facets fuel
+	requires start<=rows.len and key.is_joint<=1
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if key.is_joint!=row.is_joint: continue
+		if key.is_joint==1:
+			if row.joint==key.joint: return i
+		else if row.low==key.low and row.high==key.high and row.parts==key.parts: return i
+	return rows.len
+
+pub fn p3_entry_bucket(edit rows: Arena[P3SolverEntry], slot, bits: u32) -> bool:
+	requires slot<rows.len
+	var row=rows.at(slot)
+	let changed=row.bucket_bits!=bits
+	row.bucket_bits=bits
+	rows[slot]=row
+	return changed
+
+pub fn p3_entry_clear(edit rows: Arena[P3SolverEntry]) -> u32:
+	let n=rows.len
+	rows.clear()
+	return n

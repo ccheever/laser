@@ -16,9 +16,9 @@ def prepare(work,rust):
     ffi=tree/'plan-semantics-k'
     ffi.mkdir()
     (ffi/'Cargo.toml').write_text('[package]\nname="plan-semantics-k"\nversion="0.0.1"\nedition="2021"\n[lib]\npath="lib.rs"\n')
-    shutil.copy(work/'semabi/sem.rs',ffi/'lib.rs')
+    shutil.copy(work/'directabi/direct.rs',ffi/'lib.rs')
     os.environ['SEM_LIB']=str(work)
-    (ffi/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("SEM_LIB"));println!("cargo:rustc-link-lib=static=sem");}\n')
+    (ffi/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("SEM_LIB"));println!("cargo:rustc-link-lib=static=direct");}\n')
     path=plan/'Cargo.toml'
     path.write_text(path.read_text().replace('[dependencies]','[dependencies]\nplan-semantics-k = { path = "../plan-semantics-k" }'))
     path=tree/'Cargo.lock'
@@ -53,14 +53,14 @@ def prepare(work,rust):
     s=s.replace('mod validation;', 'mod validation;\nmod edits;\nmod codec_k;')
     for name,body in {
         'redecode':'codec_k::redecode(self)',
-        'with_design':'edits::design(self,next)',
+        'with_design':'codec_k::design(self,next)',
         'without_compiled_values':'let mut candidate=self.clone(); edits::data(&mut candidate,&[],true); candidate',
         'clear_account_initials':'edits::data(self,sources,false)',
-        'add_hatch':'let r=edits::edit(self,1,platforms as u64,word,("",""),&[],""); self.hatches.push(HatchesRow{word:StrId(r[0]),platforms:r[1] as u16});',
-        'add_view':'let r=edits::edit(self,2,displayed as u64,tag,interface,binds,agent);self.views.push(ViewsRow{tag:StrId(r[0]),extension:StrId(r[1]),package:StrId(r[2]),displayed:r[3]!=0,binds:StrId(r[4]),agent:StrId(r[5])});',
-        'set_module_substitute':'let r=edits::edit(self,3,i as u64,json,("",""),&[],"");self.modules[i].substitute=StrId(r[0]);',
-        'set_tool_face':'let r=edits::edit(self,4,i as u64,json,("",""),&[],"");self.tools[i].face=StrId(r[0]);',
-        'view_named':'self.views.get(edits::named(self,1,tag))',
+        'add_hatch':'edits::edit(self,1,platforms as u64,word,("",""),&[],"")',
+        'add_view':'edits::edit(self,2,displayed as u64,tag,interface,binds,agent)',
+        'set_module_substitute':'edits::edit(self,3,i as u64,json,("",""),&[],"")',
+        'set_tool_face':'edits::edit(self,4,i as u64,json,("",""),&[],"")',
+        'view_named':'self.views.get(edits::view(self,tag))',
         'module_named':'self.modules.get(edits::named(self,2,name))',
         'fetch_named':'self.fetches.get(edits::named(self,3,name))',
         'route_hold_slot':'let slots:Vec<_>=self.route_guards.iter().map(|r|r.hold_slot.map_or(4294967296,|v|u64::from(v.0))).collect();let id=plan_semantics_k::ffi::plan_route_hold_slot(&slots).unwrap(); (id!=4294967296).then(|| SlotsId(u32::try_from(id).unwrap()))',

@@ -1,0 +1,13 @@
+file	seed	compiler	trials	ledger	status
+kind.lsrk	1	2f0700f0c59dbe568fb89bcc0548a577065dcede	40	kmutate.tsv	historical
+native.lsrk	1	2f0700f0c59dbe568fb89bcc0548a577065dcede	40	kmutate.tsv	historical
+open.lsrk	1	2f0700f0c59dbe568fb89bcc0548a577065dcede	40	kmutate.tsv	historical
+queries.lsrk	1	2f0700f0c59dbe568fb89bcc0548a577065dcede	40	kmutate.tsv	historical
+transactions.lsrk	1	2f0700f0c59dbe568fb89bcc0548a577065dcede	40	kmutate.tsv	historical
+kind.lsrk	5	9d7587d8ff26367b49c573e7b913cfbdd79e2d64	40	kmutate-5.tsv	current
+native.lsrk	5	9d7587d8ff26367b49c573e7b913cfbdd79e2d64	40	kmutate-5.tsv	current
+open.lsrk	5	9d7587d8ff26367b49c573e7b913cfbdd79e2d64	40	kmutate-5.tsv	current
+queries.lsrk	5	9d7587d8ff26367b49c573e7b913cfbdd79e2d64	40	kmutate-5.tsv	current
+transactions.lsrk	5	9d7587d8ff26367b49c573e7b913cfbdd79e2d64	40	kmutate-5.tsv	historical
+labels.lsrk	7	3214567e49a7c269f30b969994aa3e2fde1541a2	40	kmutate-7.tsv	current
+transactions.lsrk	7	3214567e49a7c269f30b969994aa3e2fde1541a2	40	kmutate-7.tsv	current

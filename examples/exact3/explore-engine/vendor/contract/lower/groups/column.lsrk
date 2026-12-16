@@ -1,0 +1,132 @@
+// Geometry is independent of the value-dependent handler variants.
+// The only relevant style IDs are common to each variant.
+fn cl_g_style_rows(name: Slice[u8], edit ids: Slice[u8]) -> u32:
+  var expr:FixedArray[u32,3]=fixed_new()
+  expr[0]=6
+  return cl_tags_rows(name:, text: b"", nodes: expr.as_slice(), edit dst: ids)
+
+fn cl_g_style_id(name: Slice[u8]) -> u32:
+  var ids:FixedArray[u8,256]=fixed_new()
+  if cl_g_style_rows(name:, edit ids: ids.as_mut_slice())!=1: return CL_NONE
+  return as_u32(ids[0])
+
+// Result zero keeps the original metric. One clears it. Larger results
+// name interned choices, so identical arms can collapse in constant time.
+record ClGroupsChoice:
+  cond: u32
+  yes: u32
+  no: u32
+
+pub fn cl_grouped_column(x: Slice[u8], edit dst: Slice[u8]) -> u32:
+  if cl_g_kind(x:, p: 0)!=1: return 0
+  var choices:Arena[ClGroupsChoice]=arena_new(0)
+  var stack:Arena[u32]=arena_new(0)
+  var results:Arena[u32]=arena_new(0)
+  var fallback:u32=0
+  for group in 0..<2:
+    let attrs=cl_g_at(x:, p: 0, index: group)
+    var seen:FixedArray[u64,4]=fixed_new()
+    var a=cl_g_body(x:, p: attrs)
+    while a<cl_g_end(x:, p: attrs):
+      if not stack.push(a): return CL_NONE-2
+      a=cl_g_end(x:, p: a)
+    while stack.len>0:
+      let p=stack.at(stack.len-1)
+      stack.pop()
+      var ids:FixedArray[u8,256]=fixed_new()
+      var written:FixedArray[u64,4]=fixed_new()
+      let n=cl_g_style_rows(name: x.tail(p+9).take(cl_g_body(x:, p:)-p-9), edit ids: ids.as_mut_slice())
+      if n==CL_NONE: return CL_NONE-2
+      for i in 0..<n:
+        let id=as_u32(ids[i])
+        if cl_g_kind(x:, p:)==11 and not sc_has(words: seen.as_slice(), id:):
+          if not sc_set(edit words: written.as_mut_slice(), id:, on: true): return CL_NONE-2
+        if not sc_set(edit words: seen.as_mut_slice(), id:, on: true): return CL_NONE-2
+      if not sc_row_box(words: written.as_slice(), column: group==1, subtitle: group==1): continue
+      // None takes the span of the previous fallback. A nested
+      // conditional may have introduced a distinct source location.
+      var clear:u32=1
+      if fallback>1:
+        let prior=choices.at(fallback-2)
+        if prior.yes==prior.no:
+          clear=fallback
+        else:
+          let source=cl_g_first(x:, p: prior.cond)
+          if source!=CL_NONE:
+            if not choices.push(ClGroupsChoice(cond: source, yes: 1, no: 1)): return CL_NONE-2
+            clear=choices.len+1
+      let base=stack.len
+      if not stack.push(cl_g_first(x:, p:)): return CL_NONE-2
+      while stack.len>base:
+        let v=stack.at(stack.len-1)
+        stack.pop()
+        if v==CL_NONE:
+          let key=stack.at(stack.len-1)
+          stack.pop()
+          let no=results.at(results.len-1)
+          results.pop()
+          let yes=results.at(results.len-1)
+          results.pop()
+          if yes==no:
+            if not results.push(yes): return CL_NONE-2
+            continue
+          var id=choices.len
+          for i in 0..<choices.len:
+            let old=choices.at(i)
+            if old.yes==yes and old.no==no and cl_g_same_name(x:, a: old.cond, b: key):
+              id=i
+              break
+          if id==choices.len:
+            if not choices.push(ClGroupsChoice(cond: key, yes:, no:)): return CL_NONE-2
+          if not results.push(id+2): return CL_NONE-2
+          continue
+        let k=cl_g_kind(x:, p: v)
+        if k==19:
+          let c=cl_g_first(x:, p: v)
+          let yes=cl_g_end(x:, p: c)
+          let no=cl_g_end(x:, p: yes)
+          let test=cl_g_kind(x:, p: c)
+          if test!=14 and test!=15:
+            if not stack.push(c): return CL_NONE-2
+            if not stack.push(CL_NONE): return CL_NONE-2
+          if test!=15 and not stack.push(no): return CL_NONE-2
+          if test!=14 and not stack.push(yes): return CL_NONE-2
+        else if k==12 or k==14 or k==15 or k==16 or k==25:
+          if not results.push(clear): return CL_NONE-2
+        else:
+          if not results.push(fallback): return CL_NONE-2
+      fallback=results.at(0)
+      results.pop()
+  var pos:u32=0
+  if not stack.push(fallback): return CL_NONE-2
+  while stack.len>0:
+    let id=stack.at(stack.len-1)
+    stack.pop()
+    if id==0:
+      pos=cl_put(edit dst:, pos:, part: b"s-exact-grouped-lines-padding-block\x00")
+    else if id==1:
+      pos=cl_put(edit dst:, pos:, part: b"-")
+    else:
+      let choice=choices.at(id-2)
+      if choice.yes==choice.no:
+        pos=cl_put(edit dst:, pos:, part: b"!")
+        pos=cl_put(edit dst:, pos:, part: x.tail(choice.cond+9).take(cl_g_body(x:, p: choice.cond)-choice.cond-9))
+        pos=cl_put(edit dst:, pos:, part: b"\x00")
+        if pos==CL_NONE: return CL_NONE
+        continue
+      pos=cl_put(edit dst:, pos:, part: b"?")
+      // Equal conditions (including spans) share the first projection.
+      var key=choice.cond
+      var i:u32=0
+      while i<key:
+        if cl_g_kind(x:, p: i)==19:
+          let c=cl_g_first(x:, p: i)
+          if cl_g_kind(x:, p: c)==cl_g_kind(x:, p: key) and cl_g_same_name(x:, a: c, b: key):
+            key=c
+            break
+        i=cl_g_body(x:, p: i)
+      pos=cl_g_put(edit dst:, pos:, v: key)
+      if not stack.push(choice.no): return CL_NONE-2
+      if not stack.push(choice.yes): return CL_NONE-2
+    if pos==CL_NONE: return CL_NONE
+  return pos

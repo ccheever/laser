@@ -1,0 +1,61 @@
+// Include with core/map.lsrk and the owner's named key operations.
+// A pair holds scalar keys and values or handles into typed K storage.
+// The directory issues one-based IDs. Row id-1 lives for that token.
+pub record LaMapEntry:
+	key: u64
+	value: u64
+
+pub record LaHashedKey:
+	key: u64
+	code: u64
+
+fn la_key_with(key: u64, context: Slice[u64], hash: fn(key: u64, context: Slice[u64]) -> u64) -> LaHashedKey:
+	return LaHashedKey(key:, code: hash(key:, context:))
+
+fn la_entry_blank() -> LaMapEntry:
+	return LaMapEntry(key: 0, value: 0)
+
+// 0 borrow, 1 replace or insert, 2 insert if absent (also Set), 3 take.
+// High result word 0 miss, 1 found, 2 inserted, 3 grow, 4 refused.
+// On 1 the pair receives the existing entry. Only the displaced value
+// on replacement or both fields on removal transfer out of the table.
+fn la_entry_with(edit buckets: Slice[u64], edit meta: Slice[u64], edit rows: Arena[LaMapEntry], op: u32, edit pair: LaMapEntry, context: Slice[u64], query: LaHashedKey, equal: fn(left: u64, right: u64, context: Slice[u64]) -> bool) -> u64:
+	facets fuel
+	if op>3 or meta.len<3 or meta.len%3!=0 or buckets.len%4!=0: return LA_MAP_BAD
+	let capacity=meta.len/3-1
+	if buckets.len/4<capacity or meta[1]>as_u64(rows.len) or meta[1]>as_u64(capacity) or meta[2]>meta[1]: return LA_MAP_BAD
+	let code=query.code
+	var current=la_map_probe(edit buckets:, meta:, hash: code, id: 0, equal: 0)
+	var left=la_map_len(meta)
+	while (current>>32)==2:
+		let id=as_u32(current)
+		if left==0 or id==0 or id>rows.len: return LA_MAP_BAD
+		left=left-1
+		let item=rows.at(id-1)
+		var same: u32=0
+		if equal(left: item.key, right: query.key, context:): same=1
+		current=la_map_probe(edit buckets:, meta:, hash: code, id:, equal: same)
+		if (current>>32)==1:
+			if op==1: rows[id-1]=LaMapEntry(key: item.key, value: pair.value)
+			if op==3:
+				if la_map_remove(edit buckets:, edit meta:, id:)==0: return LA_MAP_BAD
+				rows[id-1]=la_entry_blank()
+			pair=item
+			return current
+	if current!=0: return LA_MAP_BAD
+	if op==0 or op==3: return 0
+	if meta[0]==as_u64(capacity): return la_map_more(capacity)
+	if meta[2]==0 and meta[1]==as_u64(rows.len):
+		if not rows.push(la_entry_blank()): return LA_MAP_BAD
+	let ticket=la_map_publish(edit buckets:, edit meta:, hash: code)
+	if (ticket>>32)!=1: return ticket
+	let at=as_u32(ticket)-1
+	rows[at]=LaMapEntry(key: query.key, value: pair.value)
+	return (as_u64(2)<<32)|as_u64(at+1)
+
+fn la_entry_next(meta: Slice[u64], rows: Arena[LaMapEntry], after: u32, edit pair: LaMapEntry) -> u32:
+	facets fuel
+	let id=la_map_next(meta:, after:)
+	if id==0 or id>rows.len: return 0
+	pair=rows.at(id-1)
+	return id

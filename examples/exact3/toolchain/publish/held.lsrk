@@ -1,0 +1,10 @@
+from "xtc_held.lsrk" import XtcHeld, xtc_held_new, xtc_held_inspect, xtc_held_read
+
+@export_abi
+pub fn xtc_publish_held(kind: u32,size: u64,reply: u32,data,expected: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind<4 or kind>6 or reply>2: return 255
+	var held=xtc_held_new(kind:,size:)
+	let op=xtc_held_inspect(edit row: held,expected: as_u64(expected.len))
+	if reply==0: return op
+	return xtc_held_read(edit row: held,ok: reply==1,data:,expected:)

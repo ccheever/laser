@@ -21,4 +21,4 @@ d="$PWD"
 )
 ./checkwire | tee native-save.log
 node "$here/wire.mjs" | tee wasm-save.log
-python3 "$here/wire_mutate.py" | tee wire-mutations.log
+python3 "$here/../sweep.py" "$here/wire_mutate.py" -- wire.lsrk save-* "$here/wire.mjs" "$here/wire.sh" | tee wire-mutations.log

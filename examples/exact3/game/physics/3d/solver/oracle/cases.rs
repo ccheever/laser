@@ -11,14 +11,22 @@ fn case(seed:usize){
     let extra=(seed/3)%5;
     // Independent pairs fill one batch. Alternate partial tails with
     // full four-row groups and put the counting budget on its exact limit.
-    let cutoff_case=seed>=256;
+    let raw=seed>=272;
+    let cutoff_case=(256..272).contains(&seed);
     let (m,n,extra)=if cutoff_case{(16,1+seed%8,0)}else{(m,n,extra)};
-    let mut w=vec![m as _,n as _,extra as _];
+    let mut w=vec![m as _,n as _,(extra as u32)+if raw{8}else{0}];
     for j in 0..m{
         let mut b=Body::default();
         b.rigid.motion_kind=if cutoff_case || seed%4==0 || (j+seed)%3!=1{2}else{0};
-        w.push(b.dynamic() as _);
-        state.bodies.push(b);
+        if raw {
+            b.rigid.motion_kind=((seed+j)%3) as u8;
+            b.id.index=(j%3) as u32;
+            b.id.generation=(j%2) as u32;
+            w.push(b.rigid.motion_kind.into());
+        } else {
+            w.push(b.dynamic() as _);
+        }
+        state.gather(&b);
     }
     for j in 0..n{
         let a=(2*j+seed)%m;
@@ -65,4 +73,4 @@ fn case(seed:usize){
     }
     emit(w)
 }
-pub fn run(){for seed in 0..272{case(seed);}}
+pub fn run(){for seed in 0..304{case(seed);}}

@@ -28,6 +28,7 @@ use std::hint::black_box;
 
 extern "C" {
     fn ga_hits_for(name: *const u8) -> u64;
+    fn ga_poison_set(name: *const u8);
 }
 
 fn hits(sym: &[u8]) -> u64 {
@@ -35,10 +36,38 @@ fn hits(sym: &[u8]) -> u64 {
     unsafe { ga_hits_for(sym.as_ptr()) }
 }
 
-fn expect_k<R>(label: &str, sym: &[u8], count: &mut usize, action: impl FnOnce() -> R) -> R {
+// R9 per entry. GA_TRACE prints each call's index, label and the hash of
+// what it returned. GA_POISON=n runs call n with its K symbol's outputs
+// changed (every word of each written slice and the return value, see
+// oracle/hits.py), prints the same line for it and exits: oracle/poison.py
+// requires each line to differ from the unchanged run's, so an entry that
+// enters K but answers from Rust is refused.
+fn expect_k<R: std::fmt::Debug>(label: &str, sym: &[u8], count: &mut usize, action: impl FnOnce() -> R) -> R {
+    expect_k_show(label, sym, count, action, |r| format!("{r:?}"))
+}
+
+fn trace(kind: &str, index: usize, label: &str, shown: &str) {
+    let mut h = Hasher::new();
+    h.bytes(shown.as_bytes());
+    println!("{kind}\t{index}\t{label}\t{:016x}", h.finish());
+}
+
+fn expect_k_show<R>(label: &str, sym: &[u8], count: &mut usize, action: impl FnOnce() -> R, show: impl Fn(&R) -> String) -> R {
+    let poison = std::env::var("GA_POISON").ok().map(|v| v.parse::<usize>().unwrap());
+    if poison == Some(*count) {
+        unsafe { ga_poison_set(sym.as_ptr()) };
+        let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(action));
+        unsafe { ga_poison_set(std::ptr::null()) };
+        let shown = out.as_ref().map_or_else(|_| "panic".to_string(), |r| show(r));
+        trace("poisoned", *count, label, &shown);
+        std::process::exit(0);
+    }
     let before = hits(sym);
     let out = action();
     let after = hits(sym);
+    if std::env::var_os("GA_TRACE").is_some() {
+        trace("call", *count, label, &show(&out));
+    }
     assert!(
         after > before,
         "dispatch failure: {label} did not enter K symbol {:?} (before={before}, after={after})",
@@ -48,15 +77,33 @@ fn expect_k<R>(label: &str, sym: &[u8], count: &mut usize, action: impl FnOnce()
     out
 }
 
+fn arrival_show(a: &Arrival) -> String {
+    format!("{} {} {:?} {:?} {}", a.visits, a.rows, a.missing(), a.wanted().collect::<Vec<_>>(), a.is_complete())
+}
+
+fn about_show(a: &d::About, depth: u32) -> String {
+    if depth == 0 {
+        return "..".into();
+    }
+    match a {
+        d::About::Plain => "plain".into(),
+        d::About::Hint(f, _) => format!("hint({})", about_show(&f(), depth - 1)),
+        d::About::Capped(n, f) => format!("capped {n}({})", about_show(&f(), depth - 1)),
+        d::About::Items(f) => format!("items({})", about_show(&f(), depth - 1)),
+        d::About::Record(n, f) => format!("record {n} {:?} {}", f.form, f.fields.len()),
+        d::About::Enum(n, v) => format!("enum {n} {:?}", v.iter().map(|f| f.fields.len()).collect::<Vec<_>>()),
+    }
+}
+
 fn hash_bytes(bytes: &[u8]) -> u64 {
     let mut hasher = Hasher::new();
     hasher.bytes(bytes);
     hasher.finish()
 }
 
-fn check_data<T: SavedField + Named>(label: &str, value: T, count: &mut usize) {
+fn check_data<T: SavedField + Named + std::fmt::Debug>(label: &str, value: T, count: &mut usize) {
     // Call about() before shape() so the OnceLock table initializes through ga_about/ga_field.
-    let _ = expect_k(&format!("{label}::about"), b"ga_about\0", count, || T::about());
+    let _ = expect_k_show(&format!("{label}::about"), b"ga_about\0", count, || T::about(), |a| about_show(a, 4));
     let _ = expect_k(&format!("{label}::shape"), b"ga_shape\0", count, || T::shape());
     let encoded = expect_k(&format!("{label}::encode"), b"ga_data\0", count, || {
         d::encode(&value)
@@ -144,10 +191,10 @@ fn main() {
     let _ = expect_k("asset::key", b"ga_key\0", &mut count, || {
         asset::key(black_box(0x1234_5678_9abc_def0))
     });
-    let _ = expect_k("asset::list", b"ga_list\0", &mut count, || asset::list());
-    let reg = expect_k("asset::register", b"ga_registration\0", &mut count, || {
+    let _ = expect_k_show("asset::list", b"ga_list\0", &mut count, || asset::list(), |l| format!("{} {:?}", l.name, l.path));
+    let reg = expect_k_show("asset::register", b"ga_registration\0", &mut count, || {
         asset::register(Registration::new())
-    });
+    }, |r| format!("{} {:?} {:?}", r.tick_rate(), r.supplied_ids().collect::<Vec<_>>(), r.lists().iter().map(|l| l.name).collect::<Vec<_>>()));
 
     // 3. record.rs
     let pixels = [
@@ -392,9 +439,9 @@ fn main() {
         &mut count,
         || model_picture::write_encoded(256, true, Encoding::Bc7, &bc7_mips_buf).unwrap(),
     );
-    let mips = expect_k("Mips::read", b"ga_mips\0", &mut count, || {
+    let mips = expect_k_show("Mips::read", b"ga_mips\0", &mut count, || {
         Mips::read(&mips_wire).unwrap()
-    });
+    }, |m| format!("{:?}", (0..m.levels() + 1).map(|i| m.level(i).map(|(s, b)| (s, b.len()))).collect::<Vec<_>>()));
     let _ = expect_k("Mips::levels", b"ga_levels\0", &mut count, || mips.levels());
     let _ = expect_k("Mips::level", b"ga_level\0", &mut count, || {
         mips.level(0).unwrap()
@@ -631,7 +678,7 @@ fn main() {
                     weights: &rig_weights,
                 },
             )
-            .is_ok()
+            .map(|v| hash_bytes(&v))
         },
     );
 
@@ -727,7 +774,9 @@ fn main() {
         shelf.seeded(ReadSeed::KeepersUnchecked)
     });
     expect_k("Shelf::seed", b"ga_set_seed\0", &mut count, || {
-        shelf.seed(ReadSeed::KeepersUnchecked)
+        shelf.seed(ReadSeed::KeepersUnchecked);
+        // What the seed changed, read through another symbol.
+        [ReadSeed::KeepersUnchecked, ReadSeed::WrittenWhole].map(|s| shelf.seeded(s))
     });
     let own_handle = pic_handle.0.wrapping_add(2);
     let own_entry = Entry {
@@ -748,9 +797,9 @@ fn main() {
     let mut arrival_entries = vec![pic_entry, own_entry];
     arrival_entries.sort_by_key(|entry| entry.handle);
     let arrival_cat = catalogue::write(256, [1, 1], &arrival_entries, &[]);
-    let mut arrival = expect_k("Arrival::begin", b"ga_begin\0", &mut count, || {
+    let mut arrival = expect_k_show("Arrival::begin", b"ga_begin\0", &mut count, || {
         Arrival::begin(&shelf, arrival_cat, 4096).unwrap()
-    });
+    }, arrival_show);
     let _ = expect_k("Shelf::keep", b"ga_keep\0", &mut count, || {
         shelf.keep(own_handle, [2, 2])
     });
@@ -762,10 +811,12 @@ fn main() {
         arrival.is_complete()
     });
     expect_k("Arrival::seed", b"ga_bound\0", &mut count, || {
-        arrival.seed(ReadSeed::KeepersUnchecked)
+        arrival.seed(ReadSeed::KeepersUnchecked);
+        arrival_show(&arrival)
     });
     expect_k("Arrival::bound", b"ga_bound\0", &mut count, || {
-        arrival.bound(4096)
+        arrival.bound(4096);
+        arrival_show(&arrival)
     });
     let _ = expect_k("Arrival::wanted", b"ga_waiting\0", &mut count, || {
         arrival.wanted().next()
@@ -815,9 +866,9 @@ fn main() {
     };
     let model_cat = catalogue::write(256, [1, 1], &[model_entry], &[]);
     let model_shelf = Shelf::default();
-    let mut model_arrival = expect_k("Arrival::models", b"ga_begin\0", &mut count, || {
+    let mut model_arrival = expect_k_show("Arrival::models", b"ga_begin\0", &mut count, || {
         Arrival::models(&model_shelf, model_cat, asset::START, 1 << 20).unwrap()
-    });
+    }, arrival_show);
     expect_k("Arrival::animated_record", b"ga_admit\0", &mut count, || {
         model_arrival
             .animated_record(anim_digest, anim_bytes.clone())

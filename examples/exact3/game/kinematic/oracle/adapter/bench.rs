@@ -41,8 +41,9 @@ fn main(){
                 r=k::kin_run(r,began.elapsed().as_secs_f64(),&mut samples).unwrap();
             }),
             4=>{
-                let what=["raycast","sweep","walk"][r.op as usize];
-                println!("{what:<8} {:8.2} µs (median of 30 batches of 100)",k::kin_median(&samples).unwrap());
+                let mut text=[0;400];
+                let n=k::kin_timing(r.op,k::kin_median(&samples).unwrap(),&mut text).unwrap();
+                std::io::Write::write_all(&mut std::io::stdout(),&text[..n as usize]).unwrap();
                 r=k::kin_run(r,0.0,&mut samples).unwrap();
             }
             5=>break,

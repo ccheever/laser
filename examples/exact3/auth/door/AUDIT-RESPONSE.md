@@ -1,5 +1,24 @@
 # Account door audit response
 
+## Update 7 follow-up
+
+The independent verdict below covers an earlier revision. The new
+local claim for `fence.rs` rests on the imported `AdFence` and
+`AdHolding` records, the [callback protocol](fence.lsrk), a million
+comparisons with Rust’s public `Fence`, and controls that bypass each
+K entry in the linked run. Generation, revision, epoch, callback
+eligibility, result clearing and publication all live in K. The live
+atomic and storage lease belong to the caller. The host lends those
+objects and executes requested operations, including the commit
+inside the lease. Five source files remain partial and `lib.rs`
+reexports Rust types.
+
+The [ledger](mutation-results.tsv) pins each sample separately. The
+six edited implementations were resampled. The other four keep
+their earlier results and compiler pin. The default check verifies
+the ledger against source and replay inputs. A retained row in the
+[run record](evidence.json) is not a new mutation run.
+
 ## Round 2
 
 The reviewer checked `0b618a2e6` with compiler update 4, confirmed
@@ -38,7 +57,7 @@ and the default check. The 4 GiB literal is also projected as an
 account subject, once visible and once hidden. These comparisons
 require a 64-bit machine with room for both input and output.
 
-### Ownership after the audit
+### Update 5 ownership after the audit
 
 Three rows now have K implementations for all decisions and logical
 state. The host performs typed operations requested by K.
@@ -57,7 +76,7 @@ attempts and URLs. `work.rs` retains request and reader lifetimes.
 The five assertions in `tests/links.rs` inspect Cargo manifests only.
 They pass unchanged and remain at rung 0.
 
-### Current verification
+### Update 5 verification
 
 The full `./check.sh` passed on an archive of `98ddf7a0f` using
 compiler `91ed8193`, Rust 1.100.1 and Exact3 `fa6a2bcc`. All 49,068

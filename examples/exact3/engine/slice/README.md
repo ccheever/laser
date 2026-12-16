@@ -18,7 +18,7 @@ remaining comparisons around the K policies. It bypasses the original
 Outcome and Report implementations and TOML decoder. The take adapter performs only K-requested
 revision, apply and acknowledgement operations.
 
-K uses base_toml_sorted and a traversal of the 13-word events. K owns field IDs, token encoding, refusal on malformed containers, step
+K uses base_toml_sorted and a traversal of the 16-word events. K owns field IDs, token encoding, refusal on malformed containers, step
 admission, conditional requests, verdict counts, observed versus pending
 revision decisions, site extent, relative turns, the label table and report
 text. K checks
@@ -35,6 +35,18 @@ The two counts in a label
 table are its published entry count and UTF-8 byte count. Rebinding
 changes a ticket in place. A failed insertion publishes neither count.
 
+The validated event tree introduced in base 006 now comes from 007.
+The differential checks the projection, including overflowing floating
+values and invalid extensions. The typed Step conversion and the generic
+Engine capability bank remain Rust code. The dependent worker suite runs
+one test at a time because a wall-clock assertion can fail under load.
+
+The K interface uses u32 lengths for each loan. Growth and expanded
+output estimates saturate at u32::MAX so a doubling step cannot request
+2^32 elements. The bridge still requires each packed loan to fit.
+Oversized fields would need streaming across calls. A conversion or
+allocation can fail for such data.
+
 ## Independent audit
 
 Use the pinned compiler and Lean checker from LASER and LASER_LEAN_CHECK.
@@ -45,7 +57,7 @@ Set K_PIN to the compiler revision and EXACT3_PIN to the Rust workspace revision
 Run ./check.sh k-only to build and verify K without the reference.
 Run ./check.sh for the full audit and ./check.sh bench for the baseline.
 The scratch copy is recreated for each Rust run. The Wasm test stack
-is explicitly set to 1 MiB. Snapshot 006 supplies the unchanged base files.
+is explicitly set to 1 MiB. Snapshot 007 supplies the vendored base files.
 
 Each check runs refresh.py against the checkout's shared base directory.
 For a standalone copy, set EXACT3_BASE_K to that directory. Each check
@@ -57,7 +69,9 @@ diverge or an original assertion must fail. See evidence.json for the
 individual probes. Generated data and compiler bindings are excluded
 from the following counts.
 
-The drivers leave the checkout unchanged. They print the path of each
+Use separate CARGO_TARGET_DIR values for simultaneous checks of
+different packages. Cargo can replace a dependency while rustdoc from
+another workspace still needs it. The drivers leave the checkout unchanged. They print the path of each
 new report under \`$CARGO_TARGET_DIR/exact3-proofs/slice/\`. The committed
 \`evidence.json\` and \`bench.json\` record the reviewed run. Without
 CARGO_TARGET_DIR the driver creates a private temporary directory.
@@ -85,26 +99,31 @@ several positions on one line. Each matching position was checked.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generator, excluding bench | 351 |
+| Rust oracle and generator, excluding bench | 394 |
 | Benchmark | 44 |
-| Rust adapter | 422 |
-| Python adapter including embedded Rust | 165 |
-| Python harness, replay and entry probe | 353 |
+| Rust adapter | 426 |
+| Python adapter including embedded Rust | 226 |
+| Python harness, replay and entry probe | 376 |
 | Wasm runners | 27 |
-| K replay and private checks | 308 |
+| K replay and private checks | 325 |
 
 ## Recorded run
 
-Compiler 91ed8193ec878057442a32463ff2c33e4a7b57be
+Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The check replayed 286 Rust vectors and
-18 private cases through all three test arms
-and Wasm. All 38 hand-selected faults were refused.
-The separate kmutate runs refused 142 of 200 changes initially.
-Follow-up tests caught 55 more. The remaining 3 are equivalent.
-The negative controls detected 4 adapter bypasses.
+The check replayed 290 Rust vectors and
+20 private cases through all three test arms
+and Wasm. All 42 hand-selected faults were refused.
+The separate kmutate runs refused 149 of 200 changes initially.
+Follow-up tests caught 48 more. The remaining 3 are equivalent.
+The negative controls detected 4 early returns and the same number of stock-body substitutions.
 
 | Generated comparison | Inputs |
 |---|---:|
-| slice_document | 1,000,007 |
+| slice_document | 1,000,013 |
+
+The mutation samples for outcome.lsrk used the compiler above.
+The unchanged implementations retain their samples from
+91ed8193ec878057442a32463ff2c33e4a7b57be. The full hand-selected
+mutation suite ran with the current compiler.

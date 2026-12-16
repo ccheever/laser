@@ -11,6 +11,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+sys.path.append(str(Path(__file__).resolve().parents[2]/"oracle"))
+from replay_result import complete
 sys.dont_write_bytecode=True
 
 root = Path.cwd()
@@ -51,7 +53,7 @@ from render import replay
 def check(source, tests):
     suite=dest/"replay.lsrk"
     suite.write_text(source+'\n'+tests)
-    stats=json.loads(run(laser,"test",suite,"--json").stdout)
+    stats=complete(json.loads(run(laser,"test",suite,"--json").stdout),suite)
     count=tests.count("pub fn test_")
     assert stats["ok"] and stats["passed"]==count
     assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
@@ -67,7 +69,7 @@ def mutations(source,tests):
         path=dest/f"mutant_{i}.lsrk"
         path.write_text(source.replace(old,new,1)+"\n"+tests)
         p=run(laser,"test",path,"--json",expect=False,section_key="rung2")
-        assert p.returncode!=0 and json.loads(p.stdout)["failed"]>0, (mutation,p.stdout[:300])
+        assert p.returncode==1 and complete(json.loads(p.stdout),path)["failed"]>0, (mutation,p.stdout[:300])
         rejected.append(mutation)
         print("refused",i+1,old,flush=True)
     report["rung2"]["rejected"]=rejected

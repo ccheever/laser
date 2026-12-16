@@ -1,0 +1,107 @@
+from "shared.lsrk" import CliEntry, CliEntryDeclaration, CliResult
+from "pipeline.lsrk" import CliSnapshotBatch, CliSnapshotItem, CliSnapshotBake, cli_compile_entries, cli_compile_entries_for_build, cli_inspect_entries, cli_snapshot_commit, cli_bake_app, cli_bake_app_with_warnings, cli_check_refreshes
+
+fn cli_snapshot_trial(edit turn: CliSnapshotBatch, edit entries: Arena[CliSnapshotItem], edit errors: Arena[u32], seq, key, tag, count, id, plan, admission, issues: u32) -> bool:
+	var bad: FixedArray[u32, 2]=fixed_new()
+	bad[0]=71
+	bad[1]=13
+	let declaration=CliEntryDeclaration(tag:, first: 0, count:)
+	let row=CliEntry(declaration: id, plan:, admission:)
+	return cli_inspect_entries(edit turn:, edit entries:, edit errors:, sequence: seq, key:, declaration:, row:, rejected: bad.as_slice().take(issues))
+
+pub fn test_cli_snapshot_batch() -> bool:
+	var entries: Arena[CliSnapshotItem]=arena_new(0)
+	var errors: Arena[u32]=arena_new(0)
+	var t=cli_compile_entries_for_build(entries:, errors:, count: 4, selected: 8)
+	let absent: u32=4294967295
+	if cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 1, key: 8, tag: 0, count: 1, id: 2, plan: 3, admission: 4, issues: 0): return false
+	if cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 0, key: 8, tag: 3, count: 1, id: 2, plan: 3, admission: 4, issues: 0): return false
+	if cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 0, key: 8, tag: 0, count: 2, id: 2, plan: 3, admission: 4, issues: 0): return false
+	if cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 0, key: absent, tag: 0, count: 1, id: 2, plan: 3, admission: 4, issues: 0): return false
+	if cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 0, key: 8, tag: 0, count: 1, id: absent, plan: 3, admission: 4, issues: 0): return false
+	if cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 0, key: 8, tag: 0, count: 1, id: 2, plan: absent, admission: 4, issues: 0): return false
+	if cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 0, key: 8, tag: 0, count: 1, id: 2, plan: 3, admission: absent, issues: 0): return false
+	if not cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 0, key: 8, tag: 0, count: 1, id: 2, plan: 3, admission: 4, issues: 0): return false
+	if not cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 1, key: 9, tag: 1, count: 1, id: 3, plan: 4, admission: 5, issues: 0): return false
+	if not cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 2, key: 2, tag: 2, count: 1, id: 4, plan: 5, admission: absent, issues: 0): return false
+	let pending=cli_snapshot_commit(edit turn: t, edit entries: entries, edit errors: errors, cancel: false)
+	if pending.status!=2 or pending.progress!=3 or pending.remaining!=1: return false
+	if not cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 3, key: 8, tag: 1, count: 1, id: 6, plan: 7, admission: 8, issues: 0): return false
+	if cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 4, key: 7, tag: 0, count: 1, id: 2, plan: 3, admission: 4, issues: 0): return false
+	let done=cli_snapshot_commit(edit turn: t, edit entries: entries, edit errors: errors, cancel: false)
+	if t.stage!=1 or done.status!=0 or done.value!=0 or done.progress!=4 or done.remaining!=0: return false
+	if entries.len!=3 or errors.len!=0: return false
+	let a=entries.at(0)
+	let b=entries.at(1)
+	let c=entries.at(2)
+	if a.key!=2 or b.key!=8 or c.key!=9 or a.entry.admission!=absent or c.entry.admission!=absent: return false
+	if b.entry.plan!=7 or b.entry.declaration!=6 or b.entry.admission!=8: return false
+	let stale=cli_snapshot_commit(edit turn: t, edit entries: entries, edit errors: errors, cancel: true)
+	return stale.status==4 and entries.len==3
+
+pub fn test_cli_snapshot_rollback() -> bool:
+	var entries: Arena[CliSnapshotItem]=arena_new(0)
+	var errors: Arena[u32]=arena_new(0)
+	if not errors.push(99): return false
+	var prior=cli_compile_entries(entries,errors,1)
+	if not cli_snapshot_trial(edit turn: prior, edit entries: entries, edit errors: errors, seq: 0, key: 5, tag: 2, count: 1, id: 1, plan: 1, admission: 9, issues: 0): return false
+	let saved=cli_snapshot_commit(edit turn: prior, edit entries: entries, edit errors: errors, cancel: false)
+	if saved.status!=0 or entries.at(0).entry.admission!=9: return false
+	for i in 0..<2:
+		var t=cli_compile_entries(entries,errors,2)
+		if not cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 0, key: 1, tag: 0, count: 1, id: 2, plan: 3, admission: 7, issues: 0): return false
+		if not cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 1, key: 2, tag: 0, count: 1, id: 2, plan: 3, admission: 7, issues: 2): return false
+		let r=cli_snapshot_commit(edit turn: t, edit entries: entries, edit errors: errors, cancel: i==0)
+		if entries.len!=1 or entries.at(0).key!=5 or errors.at(0)!=99: return false
+		if i==0 and (r.status!=3 or errors.len!=1 or t.stage!=3): return false
+		if i==1 and (r.status!=1 or r.value!=1 or errors.len!=3 or t.stage!=2): return false
+	return errors.at(1)==71 and errors.at(2)==13
+
+pub fn test_cli_snapshot_capacity() -> bool:
+	var entries: Arena[CliSnapshotItem]=arena_new(1)
+	var errors: Arena[u32]=arena_new(1)
+	var t=cli_compile_entries(entries,errors,1)
+	if cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 0, key: 5, tag: 0, count: 1, id: 1, plan: 2, admission: 3, issues: 0): return false
+	if t.stage!=3 or t.processed!=0: return false
+	if cli_snapshot_trial(edit turn: t, edit entries: entries, edit errors: errors, seq: 0, key: 5, tag: 0, count: 1, id: 1, plan: 2, admission: 3, issues: 1): return false
+	var u=cli_compile_entries(entries,errors,1)
+	if cli_snapshot_trial(edit turn: u, edit entries: entries, edit errors: errors, seq: 0, key: 5, tag: 0, count: 1, id: 1, plan: 2, admission: 3, issues: 2): return false
+	return u.stage==3 and u.processed==0 and errors.len==0 and entries.len==0
+
+pub fn test_cli_snapshot_discard() -> bool:
+	var t=cli_bake_app_with_warnings(3)
+	if not t.warnings or t.op!=1 or t.index!=0 or t.refused: return false
+	if cli_check_refreshes(edit turn: t, op: 1, index: 1, answer: 1, continuation: true, success: true): return false
+	if cli_check_refreshes(edit turn: t, op: 5, index: 0, answer: 1, continuation: true, success: true): return false
+	if cli_check_refreshes(edit turn: t, op: 1, index: 0, answer: 9, continuation: true, success: true): return false
+	if not cli_check_refreshes(edit turn: t, op: 1, index: 0, answer: 1, continuation: true, success: true): return false
+	if not cli_check_refreshes(edit turn: t, op: 3, index: 0, answer: 0, continuation: false, success: true): return false
+	if cli_check_refreshes(edit turn: t, op: 3, index: 0, answer: 0, continuation: false, success: true): return false
+	if not cli_check_refreshes(edit turn: t, op: 1, index: 1, answer: 1, continuation: false, success: true): return false
+	if not cli_check_refreshes(edit turn: t, op: 1, index: 2, answer: 0, continuation: false, success: true): return false
+	if not cli_check_refreshes(edit turn: t, op: 2, index: 2, answer: 0, continuation: false, success: true): return false
+	if not cli_check_refreshes(edit turn: t, op: 4, index: 3, answer: 0, continuation: false, success: true): return false
+	if not cli_check_refreshes(edit turn: t, op: 5, index: 3, answer: 0, continuation: false, success: true): return false
+	return t.op==6 and not cli_check_refreshes(edit turn: t, op: 6, index: 3, answer: 0, continuation: false, success: true)
+
+pub fn test_cli_snapshot_refuse() -> bool:
+	var t=cli_bake_app(0)
+	if t.warnings or t.op!=4: return false
+	if not cli_check_refreshes(edit turn: t, op: 4, index: 0, answer: 0, continuation: false, success: true): return false
+	if not cli_check_refreshes(edit turn: t, op: 5, index: 0, answer: 0, continuation: false, success: false) or t.op!=7: return false
+	for i in 0..<2:
+		var failure=cli_bake_app(2)
+		if not cli_check_refreshes(edit turn: failure, op: 1, index: 0, answer: 2*i, continuation: false, success: true): return false
+		if i==0 and not cli_check_refreshes(edit turn: failure, op: 2, index: 0, answer: 0, continuation: false, success: false): return false
+		if not failure.refused or failure.op!=4 or failure.index!=1: return false
+		if not cli_check_refreshes(edit turn: failure, op: 4, index: 1, answer: 0, continuation: false, success: true) or failure.op!=7: return false
+	return true
+
+pub fn test_cli_snapshot_expired_prefix() -> bool:
+	var entries: Arena[CliSnapshotItem]=arena_new(0)
+	var errors: Arena[u32]=arena_new(0)
+	if not errors.push(99): return false
+	var t=cli_compile_entries(entries,errors,1)
+	errors.pop()
+	if cli_snapshot_trial(edit turn: t, edit entries:, edit errors:, seq: 0, key: 5, tag: 0, count: 1, id: 1, plan: 2, admission: 3, issues: 0): return false
+	return t.processed==0 and entries.len==0 and errors.len==0

@@ -1,0 +1,35 @@
+// Plan requests for the scope and type providers in evaluation order.
+// Slot zero is the supplied scope. Every other slot is the answer to
+// instruction (slot - 1). The high word identifies the final type.
+@export_abi
+pub fn cl_rows_calls(kinds: Slice[u8],edit code: Slice[u32],edit calls: Slice[u32]) -> u64:
+  let n=cl_rows_program(kinds:,edit code:)
+  if n==0: return 0
+  if n>calls.len/5: return 18446744073709551615
+  var scopes: Arena[ClTyping]=arena_new(0)
+  var operands: Arena[u32]=arena_new(0)
+  if not scopes.push(cl_rows_typing_new(scope: 0,shapes: 0)): return 18446744073709551615
+  for i in 0..<n:
+    let t=scopes.at(scopes.len-1)
+    let op=code[i*2]
+    let p=i*5
+    calls[p]=op
+    calls[p+1]=code[i*2+1]
+    calls[p+2]=t.scope
+    calls[p+3]=0
+    calls[p+4]=0
+    if op==10: continue
+    if op==11:
+      scopes.pop()
+      continue
+    if op==4:
+      calls[p+4]=operands.at(operands.len-1)
+      operands.pop()
+    if op==4 or op==6 or op==9:
+      calls[p+3]=operands.at(operands.len-1)
+      operands.pop()
+    if op==6:
+      if not scopes.push(cl_rows_typing_pushed(old: t,scope: i+1)): return 18446744073709551615
+    else:
+      if not operands.push(i+1): return 18446744073709551615
+  return (as_u64(operands.at(0))<<32)+as_u64(n)

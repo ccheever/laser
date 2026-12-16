@@ -1,0 +1,14 @@
+pub fn test_hd_0() -> bool:
+  return hd_case(source:b"",expected:b"")
+pub fn test_hd_1() -> bool:
+  return hd_case(source:b"\x61",expected:b"\x61")
+pub fn test_hd_2() -> bool:
+  return hd_case(source:b"\x00",expected:b"\x00")
+pub fn test_hd_3() -> bool:
+  return hd_case(source:b"\x61\x00\x62",expected:b"\x61\x00\x62")
+pub fn test_hd_4() -> bool:
+  return hd_case(source:b"\xf0\x9f\xa7\xad\xe9\xa7\x85",expected:b"\xf0\x9f\xa7\xad\xe9\xa7\x85")
+pub fn test_hd_5() -> bool:
+  return hd_case(source:b"\x63\x6f\x75\x6e\x74\x4c\x65\x74\x74\x65\x72\x73",expected:b"\x63\x6f\x75\x6e\x74\x4c\x65\x74\x74\x65\x72\x73")
+pub fn test_hd_6() -> bool:
+  return hd_case(source:b"\x75\x6e\x6b\x6e\x6f\x77\x6e\x2e\x73\x6f\x75\x72\x63\x65",expected:b"\x75\x6e\x6b\x6e\x6f\x77\x6e\x2e\x73\x6f\x75\x72\x63\x65")

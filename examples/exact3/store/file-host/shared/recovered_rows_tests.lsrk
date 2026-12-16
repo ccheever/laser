@@ -1,0 +1,40 @@
+from "types.lsrk" import FhEdit
+from "recovered_rows.lsrk" import rows_apply, rows_equal
+@export_abi
+pub fn test_fh_recovered_rows() -> bool:
+	facets fuel
+	var rows: Arena[FhEdit]=arena_new(0)
+	var item=FhEdit(key: 16909060,present: 1,length: 10,value: 578437695752307201)
+	let key=b"\x01\x02\x03\x04"
+	let value=b"\x01\x02\x03\x04\x05\x06\x07\x08\x01\x02"
+	if not rows_equal(row: item,key:,value:) or rows_equal(row: item,key: b"bad",value:): return false
+	if rows_equal(row: item,key: b"\x01\x02\x03\x05",value:) or rows_equal(row: item,key:,value: b"bad") or rows_equal(row: item,key:,value: b"0123456789"): return false
+	if not rows_apply(edit rows:,item:): return false
+	item.key=1
+	if not rows_apply(edit rows:,item:): return false
+	item.key=2
+	if not rows_apply(edit rows:,item:): return false
+	item.value=0
+	if not rows_apply(edit rows:,item:) or rows.len!=3: return false
+	let second=rows.at(1)
+	if second.key!=2 or second.value!=0: return false
+	item.present=0
+	if not rows_apply(edit rows:,item:) or not rows_apply(edit rows:,item:) or rows.len!=2: return false
+	let first=rows.at(0)
+	let last=rows.at(1)
+	return first.key==1 and rows_equal(row: last,key:,value:)
+
+@export_abi
+pub fn test_fh_recovered_rows_capacity() -> bool:
+	facets fuel
+	var rows: Arena[FhEdit]=arena_new(1)
+	var item=FhEdit(key: 16909060,present: 1,length: 10,value: 578437695752307201)
+	return not rows_apply(edit rows:,item:) and rows.len==0
+
+@export_abi
+pub fn test_fh_recovered_lengths() -> bool:
+	facets fuel
+	let row=FhEdit(key: 16909060,present: 1,length: 1,value: 2)
+	if rows_equal(row:,key: b"\x01\x02\x03\x04x",value: b"\x02"): return false
+	if rows_equal(row:,key: b"\x01\x02\x03\x04",value: b""): return false
+	return not rows_equal(row:,key: b"\x01\x02\x03\x04",value: b"\x02\x00")

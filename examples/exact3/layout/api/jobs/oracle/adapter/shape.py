@@ -3,6 +3,10 @@ from workspace import method
 from scheduler import span
 
 def install(src):
+    path=src/"shaper.rs"
+    shaper=path.read_text()
+    path.write_text(method(shaper,"shape",start=shaper.index("impl Shaper for DeterministicShaper"),
+                           body=Path(__file__).with_name("deterministic.rs").read_text()))
     path=src/"job/shaping.rs"
     s=path.read_text()
     s=span(s,"const GLYPHS_PER_CHECK","pub(crate) trait ShapeStore","")
@@ -89,7 +93,11 @@ impl Default for ShapeTables {
     s=method(s,"finish",start=s.index("impl ShapePost for Posting"),body="""
         assert!(k::la_jobs_ticket_batch(&mut tables.batch,job_id,crate::job::job_count(self.tickets.len()),true).unwrap(),
             "assertion failed: tables.pending.insert(job_id, self.tickets).is_none()");
-        for (t,(index,input)) in self.tickets {assert_eq!(t.job_id,job_id);tables.issue(t,index,input);}
+        assert_eq!(self.tickets.len(),self.batch.requests.len());
+        for (index,(t,input)) in self.tickets.into_iter().zip(&self.batch.requests) {
+            assert_eq!(t.job_id,job_id);
+            tables.issue(*t,index,input.clone());
+        }
         self.batch
     """)
     s=s.replace("!req.is_valid()", "k::la_jobs_service(true,valid_request(&input)).unwrap()==1")
@@ -115,7 +123,12 @@ impl Default for ShapeTables {
         match result {
             Ok(run) if route==2 => {
 """)
-    s=span(s,"input\n                        .request()\n                        .accepts(&run)","                        .then_some(run)","check_chunk(&input,&run,0,run.glyphs.len())\n")
+    s=span(s,"let result = reply.and_then", "                self.finish_shape(ticket", """let valid=reply.as_ref().is_ok_and(|run|check_chunk(&input,run,0,run.glyphs.len()));
+                let result=settle(ticket,index,&input,reply,valid);
+""")
+    s=span(s,"        self.finish_shape(\n            check.ticket,", "    }\n\n    fn finish_shape", """        let result=settle(check.ticket,check.index,&check.input,Ok(check.run),valid);
+        self.finish_shape(check.ticket,check.index,check.input,result);
+""")
     s=method(s,"shape_is_current",body="""
         if !k::la_jobs_current(&ticket_words(ticket),self.state.current.is_some(),self.state.txn.validating,self.state.serial,true,ticket.epoch.0).unwrap(){return false}
         let present=self.tree.contains(ticket.node);

@@ -12,15 +12,19 @@ def install(d,tree):
     root=d/'workspace'
     if not root.exists(): shutil.copytree(tree,root,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     src=root/'web/src'
+    # Use only the verified output of active's K provider in the P2 read.
+    shutil.copyfile(d/'active-auth.js',src/'auth.js')
     ref=tree/'web/src'
     mod=(ref/'sdui.rs').read_text()
-    mod=mod[:mod.index('pub fn emit_module_js')]+(adapter/'module.rs').read_text()+mod[mod.index('/// Compresses'):]
+    mod=mod[:mod.index('pub fn emit_module_js')]+(adapter/'module.rs').read_text()+(adapter/'brotli.rs').read_text()+mod[mod.index('#[cfg(test)]'):]
     stream=(ref/'sdui/stream.rs').read_text()
-    stream=stream[:stream.index('/// Compute canonical')]+stream[stream.index('/// Build-closed'):stream.index('/// Emit the build')]+(adapter/'stream.rs').read_text()+stream[stream.index('/// Verify'): ]
+    stream=stream[:stream.index('/// Compute canonical')]+stream[stream.index('/// Build-closed'):stream.index('/// Emit the build')]+(adapter/'stream.rs').read_text()+stream[stream.index('#[cfg(test)]'): ]
     stream=stream.replace('build_document_csp_v2, ChunkCapabilities, CspError, DocumentCspPolicy','CspError')
-    stream=stream.replace('use crate::sdui::{brotli_size, emit_module_js};','use crate::sdui::brotli_size;\n#[cfg(test)]\nuse crate::sdui::emit_module_js;')
+    stream=stream.replace('use crate::sdui::{brotli_size, emit_module_js};','#[cfg(test)]\nuse crate::sdui::emit_module_js;')
     stream=re.sub('^use (?:base64|sha2).*\n','',stream,flags=re.M)
     bridge=(ref/'sdui/webview.rs').read_text()
+    bridge=bridge.replace('use crate::sdui::brotli_size;', '')
+    bridge=bridge[:bridge.index('pub fn webview_bridge_brotli_bytes')]+(adapter/'webview.rs').read_text()+bridge[bridge.index('#[cfg(test)]'):]
     paths=re.findall(r'include_str!\("sdui/(.*?\.mjs)"\)',mod)+['webview-bridge.mjs','exact-stream.mjs']
     assert len(paths)==8
     sp.run(['rustc','--edition=2021','-O',adapter/'assets.rs',*link(d),'-o',d/'assets'],check=True)
@@ -37,6 +41,8 @@ def verify_sources(tree,root):
     original=tree/'web'
     adapted=root/'web'
     counts={}
+    assert (adapted/'src/auth.js').read_bytes()==(original/'src/auth.js').read_bytes()
+    counts['active_auth_bytes']=(adapted/'src/auth.js').stat().st_size
     for name,pattern in [('assets','src/sdui/*.mjs'),('rust_tests','tests/**/*.rs')]:
         files=list(original.glob(pattern))
         assert files
@@ -85,5 +91,7 @@ def full(d,tree):
 if __name__=='__main__':
     import json
     d=P(os.environ['CARGO_TARGET_DIR'])/'surfaces'
+    import p2_auth
+    p2_auth.check(d)
     results=full(d,P(os.environ['RUST_TREE']))
     (d/'integrated.json').write_text(json.dumps(results,indent=2))

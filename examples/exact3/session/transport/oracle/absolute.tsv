@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+absolute.lsrk	14	1	first[0]==47	true	refused	5	else if first[0]==47:
+absolute.lsrk	16	1	first.len>=2 and first[1]==47 and (first.len==2 or first[2]!=47)	true	refused	6	if first.len>=2 and first[1]==47 and (first.len==2 or first[2]!=47): mode=3
+absolute.lsrk	16	1	==	!=	refused	5	if first.len>=2 and first[1]==47 and (first.len==2 or first[2]!=47): mode=3
+absolute.lsrk	16	1	>=	>	refused	5	if first.len>=2 and first[1]==47 and (first.len==2 or first[2]!=47): mode=3
+absolute.lsrk	16	1	!=	==	refused	5	if first.len>=2 and first[1]==47 and (first.len==2 or first[2]!=47): mode=3
+absolute.lsrk	16	1	or	and	refused	5	if first.len>=2 and first[1]==47 and (first.len==2 or first[2]!=47): mode=3
+absolute.lsrk	27	1	==	!=	refused	6	if state.mode==4:
+absolute.lsrk	27	1	state.mode==4	false	refused	6	if state.mode==4:
+absolute.lsrk	29	1	<	<=	refused	0	for i in 0..<SES_TRANSPORT_EMPTY.len: dst[i]=SES_TRANSPORT_EMPTY[i]
+absolute.lsrk	31	1	==	!=	refused	5	if state.mode==1:
+absolute.lsrk	31	1	state.mode==1	false	refused	5	if state.mode==1:
+absolute.lsrk	32	1	or	and	refused	5	if cwd.len==0 or cwd[0]!=47: return -2
+absolute.lsrk	32	1	!=	==	refused	6	if cwd.len==0 or cwd[0]!=47: return -2
+absolute.lsrk	32	1	cwd.len==0 or cwd[0]!=47	false	refused	5	if cwd.len==0 or cwd[0]!=47: return -2
+absolute.lsrk	34	1	or	and	refused	5	else if state.mode==2 or state.mode==3: n=state.mode-1
+absolute.lsrk	34	1	==	!=	refused	5	else if state.mode==2 or state.mode==3: n=state.mode-1
+absolute.lsrk	35	1	>	>=	SURVIVED	5	if n>dst.len or dst.len-n<3 or page.len>dst.len-n-3: return -1
+absolute.lsrk	35	1	or	and	refused	6	if n>dst.len or dst.len-n<3 or page.len>dst.len-n-3: return -1
+absolute.lsrk	35	1	n>dst.len or dst.len-n<3 or page.len>dst.len-n-3	true	refused	5	if n>dst.len or dst.len-n<3 or page.len>dst.len-n-3: return -1
+absolute.lsrk	35	1	>	>=	refused	6	if n>dst.len or dst.len-n<3 or page.len>dst.len-n-3: return -1
+absolute.lsrk	36	1	==	!=	refused	6	if state.mode==1:
+absolute.lsrk	38	1	cwd[n-1]==47	false	refused	6	if cwd[n-1]==47: state.slash=1
+absolute.lsrk	38	1	==	!=	refused	5	if cwd[n-1]==47: state.slash=1
+absolute.lsrk	39	1	n!=0	true	refused	5	else if n!=0:
+absolute.lsrk	39	1	n!=0	false	refused	5	else if n!=0:
+absolute.lsrk	43	1	<	<=	refused	0	for i in 0..<page.len:
+absolute.lsrk	45	1	==	!=	refused	7	if b==47:
+absolute.lsrk	45	1	b==47	false	refused	5	if b==47:
+absolute.lsrk	45	1	b==47	true	refused	5	if b==47:
+absolute.lsrk	48	1	state.phase==0 and b==46	false	refused	5	if state.phase==0 and b==46:
+absolute.lsrk	48	1	state.phase==0 and b==46	true	refused	6	if state.phase==0 and b==46:
+absolute.lsrk	51	1	!=	==	refused	5	if state.phase!=2:
+absolute.lsrk	51	1	state.phase!=2	true	refused	6	if state.phase!=2:
+absolute.lsrk	52	1	state.slash==0	false	refused	5	if state.slash==0:
+absolute.lsrk	55	1	state.phase==1	true	refused	5	if state.phase==1:
+absolute.lsrk	55	1	state.phase==1	false	refused	5	if state.phase==1:
+absolute.lsrk	62	1	and	or	refused	7	if last and page.len!=0 and page[page.len-1]==47 and state.slash==0:
+absolute.lsrk	62	1	==	!=	refused	5	if last and page.len!=0 and page[page.len-1]==47 and state.slash==0:
+absolute.lsrk	62	1	!=	==	refused	5	if last and page.len!=0 and page[page.len-1]==47 and state.slash==0:
+absolute.lsrk	62	1	and	or	refused	6	if last and page.len!=0 and page[page.len-1]==47 and state.slash==0:

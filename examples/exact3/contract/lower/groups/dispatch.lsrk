@@ -6,7 +6,7 @@ pub fn cl_groups_query(op: u32, x: Slice[u8], edit dst: Slice[u8]) -> u32:
   if op==2 or op==3: return cl_g_yes(cl_cells(x:, node: 0, grouped: op==3))
   if op==4: return cl_g_yes(cl_row_look(x.tail(9).take(cl_g_body(x:, p: 0)-9)))
   if op==5: return cl_row_look_yielded(x:, node: 0, edit dst:)
-  if op==6: return cl_g_yes(cl_disabled_look_styled(x:, attrs: 0))
+  if op==6: return cl_disabled_look_styled(x:, attrs: 0)
   if op==7: return cl_disabled_look_free_reads(x:, root: 0, edit dst:)
   if op==8: return cl_g_yes(cl_grouped_column_row(x:, node: 0))
   if op==9: return cl_grouped_input_type(x:, node: 0, edit dst:)
@@ -33,7 +33,7 @@ pub fn cl_groups_query(op: u32, x: Slice[u8], edit dst: Slice[u8]) -> u32:
   if op==35:
     let pair=cl_grouped_text_lines(x:, nodes: 0)
     if pair==0xffffffffffffffff: return 0
-    if pair==0xfffffffffffffffe: return CL_NONE
+    if pair==0xfffffffffffffffe: return CL_NONE-2
     let pos=cl_g_put(edit dst:, pos: 0, v: as_u32(pair>>32))
     return cl_g_put(edit dst:, pos:, v: as_u32(pair))
   if op==36: return cl_g_yes(cl_grouped_sized(x:, node: 0))

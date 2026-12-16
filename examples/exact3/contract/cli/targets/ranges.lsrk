@@ -1,0 +1,126 @@
+// Counts 0..3 select a prefix. A fourth component marks syntax outside
+// the stable numeric subset. Never turn a parse error into a mismatch.
+record CliTargetsVersion:
+	major: u64
+	minor: u64
+	patch: u64
+	count: u32
+	wild: bool
+
+fn cli_targets_bad() -> CliTargetsVersion:
+	return CliTargetsVersion(major: 0,minor: 0,patch: 0,count: 4,wild: false)
+
+fn cli_targets_number(s: Slice[u8],start,end: u32) -> CliTargetsVersion:
+	var i=start
+	var v=CliTargetsVersion(major: 0,minor: 0,patch: 0,count: 0,wild: false)
+	while i<end and s[i]==118: i+=1
+	while i<end:
+		if v.count==3: return cli_targets_bad()
+		if s[i]==120 or s[i]==88 or s[i]==42:
+			if i+1!=end: return cli_targets_bad()
+			v.wild=true
+			return v
+		let first=i
+		var number: u64=0
+		while i<end and s[i]!=46:
+			if s[i]<48 or s[i]>57: return cli_targets_bad()
+			let d=as_u64(s[i])-48
+			if number>(18446744073709551615-d)/10: return cli_targets_bad()
+			number=number*10+d
+			i+=1
+		if i==first or (i-first>1 and s[first]==48): return cli_targets_bad()
+		if v.count==0: v.major=number
+		else if v.count==1: v.minor=number
+		else: v.patch=number
+		v.count+=1
+		if i==end: return v
+		i+=1
+	return cli_targets_bad()
+
+fn cli_targets_version_order(v,w: CliTargetsVersion) -> i32:
+	if w.count==0: return 0
+	if v.major<w.major: return -1
+	if v.major>w.major: return 1
+	if w.count==1: return 0
+	if v.minor<w.minor: return -1
+	if v.minor>w.minor: return 1
+	if w.count==2: return 0
+	if v.patch<w.patch: return -1
+	if v.patch>w.patch: return 1
+	return 0
+
+fn cli_targets_comparator(v,w: CliTargetsVersion,op: u8,inclusive: bool) -> bool:
+	let order=cli_targets_version_order(v:,w:)
+	if op==60: return order<0 or (inclusive and order==0)
+	if op==62: return order>0 or (inclusive and order==0)
+	if op==126: return order>=0 and v.major==w.major and (w.count==1 or v.minor==w.minor)
+	if op==94:
+		if order<0 or v.major!=w.major: return false
+		if w.major!=0 or w.count==1: return true
+		if v.minor!=w.minor: return false
+		return w.minor!=0 or order==0
+	return order==0
+
+fn cli_targets_space(c: u8) -> bool:
+	return c==32 or (c>=9 and c<=13)
+
+fn cli_targets_skip(s: Slice[u8],start,end: u32) -> u32:
+	var i=start
+	while i<end and cli_targets_space(s[i]): i+=1
+	return i
+
+fn cli_targets_word_end(s: Slice[u8],start,end: u32) -> u32:
+	var i=start
+	while i<end and not cli_targets_space(s[i]): i+=1
+	return i
+
+fn cli_targets_alternative(v: CliTargetsVersion,s: Slice[u8],start,end: u32) -> u32:
+	var i=cli_targets_skip(s:,start:,end:)
+	var matched=true
+	var words: u32=0
+	while i<end:
+		var op: u8=0
+		var inclusive=false
+		if s[i]==61 or s[i]==60 or s[i]==62 or s[i]==126 or s[i]==94:
+			op=s[i]
+			i=cli_targets_skip(s:,start: i+1,end:)
+			if (op==60 or op==62) and i<end and s[i]==61:
+				inclusive=true
+				i=cli_targets_skip(s:,start: i+1,end:)
+		let last=cli_targets_word_end(s:,start: i,end:)
+		let w=cli_targets_number(s:,start: i,end: last)
+		if w.count==4: return 2
+		i=cli_targets_skip(s:,start: last,end:)
+		if w.count==0 and (op!=0 or words!=0 or i!=end): return 2
+		if i<end and s[i]==45:
+			if words!=0 or (op!=0 and op!=61) or w.wild: return 2
+			if i+1==end or not cli_targets_space(s[i+1]): return 2
+			i=cli_targets_skip(s:,start: i+1,end:)
+			while i<end and s[i]==61: i+=1
+			let stop=cli_targets_word_end(s:,start: i,end:)
+			let hi=cli_targets_number(s:,start: i,end: stop)
+			if hi.count==4 or hi.wild or cli_targets_skip(s:,start: stop,end:)!=end: return 2
+			if cli_targets_version_order(v:,w:)<0 or cli_targets_version_order(v:,w: hi)>0: return 0
+			return 1
+		if not cli_targets_comparator(v:,w:,op:,inclusive:): matched=false
+		words+=1
+		if words>32: return 2
+	if matched: return 1
+	return 0
+
+@export_abi
+pub fn cli_targets_satisfies(version,range: Slice[u8]) -> u32:
+	var i=cli_targets_skip(s: version,start: 0,end: version.len)
+	while i<version.len and (version[i]==118 or version[i]==61): i+=1
+	let stop=cli_targets_word_end(s: version,start: i,end: version.len)
+	if cli_targets_skip(s: version,start: stop,end: version.len)!=version.len: return 2
+	let v=cli_targets_number(s: version,start: i,end: stop)
+	if v.count!=3: return 2
+	i=0
+	while i<=range.len:
+		var end=i
+		while end<range.len and (range.len-end<2 or not range.eq_at(end,b"||")): end+=1
+		let result=cli_targets_alternative(v:,s: range,start: i,end:)
+		if result!=0 or end==range.len: return result
+		i=end+2
+	return 0

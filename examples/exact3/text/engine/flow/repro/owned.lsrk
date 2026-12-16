@@ -1,0 +1,8 @@
+pub record TeByte:
+	value: u8
+
+owner Text:
+	bytes: Arena[TeByte]=arena_new(0)
+
+	fn take() -> Arena[TeByte]:
+		return bytes

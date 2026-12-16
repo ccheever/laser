@@ -1,0 +1,12 @@
+// root_height.rs compares each current artifact against a SHA-256
+// digest from a historical publication. The host supplies hex bytes.
+// An absent baseline is distinct from a mismatched digest.
+fn web_bindings_main_digest(main, current: Slice[u8]) -> i32:
+	if main.len==0: return -1
+	if main.len!=64 or current.len!=64: return -2
+	if current.eq_at(0,main): return 1
+	return 0
+
+pub fn test_web_bindings_missing_main() -> bool:
+	let now=b"0000000000000000000000000000000000000000000000000000000000000000"
+	return web_bindings_main_digest(main: b"", current: now)== -1 and web_bindings_main_digest(main: now, current: now)==1

@@ -5,7 +5,7 @@ dest="${CARGO_TARGET_DIR:?}/wgpu-stencil"
 mkdir -p "$dest"
 export TMPDIR="$dest"
 {
-    for f in vendor/base/006/{checksum,radix} schema types lifecycle pacing shader wire table commands bindings compute render errors validate recorder view; do
+    for f in vendor/base/007/{checksum,radix} schema types lifecycle pacing shader wire table commands bindings compute render errors validate recorder view; do
         cat "vendor/device/$f.lsrk"
         printf '\n'
     done

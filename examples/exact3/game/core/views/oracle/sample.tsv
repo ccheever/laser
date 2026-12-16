@@ -438,3 +438,283 @@ overlay.lsrk	190	1	==	!=	refused
 overlay.lsrk	190	1	kind==1	false	refused
 overlay.lsrk	191	1	==	!=	refused
 overlay.lsrk	193	1	false	true	refused
+live.lsrk	16	1	or	and	refused
+live.lsrk	16	1	==	!=	refused
+live.lsrk	16	1	or	and	refused
+live.lsrk	20	1	not	(removed)	refused
+live.lsrk	20	1	not unchecked	false	refused
+live.lsrk	20	1	not unchecked	true	refused
+live.lsrk	24	1	t.stepped	true	refused
+live.lsrk	25	1	t.published	false	refused
+live.lsrk	25	1	t.published	true	refused
+live.lsrk	26	1	t.configured	false	refused
+live.lsrk	26	1	t.configured	true	refused
+live.lsrk	28	1	!=	==	refused
+live.lsrk	28	1	status!=0	false	refused
+live.lsrk	35	1	false	true	refused
+live.lsrk	36	1	false	true	refused
+live.lsrk	37	1	cut	false	refused
+live.lsrk	37	1	cut	true	refused
+live.lsrk	38	1	false	true	refused
+live.lsrk	39	1	false	true	refused
+live.lsrk	40	1	true	false	refused
+live.lsrk	49	1	==	!=	refused
+live.lsrk	50	1	and	or	refused
+live.lsrk	52	1	action!=0	false	refused
+live.lsrk	52	1	action!=0	true	refused
+live.lsrk	52	1	!=	==	refused
+live.lsrk	54	1	true	false	refused
+live.lsrk	61	1	==	!=	refused
+live.lsrk	61	1	and	or	refused
+live.lsrk	61	1	not	(removed)	refused
+live.lsrk	61	1	and	or	refused
+live.lsrk	64	1	true	false	refused
+live.lsrk	66	1	false	true	refused
+live.lsrk	72	1	mode==0	false	refused
+live.lsrk	72	1	mode==0	true	refused
+live.lsrk	72	1	==	!=	refused
+live.lsrk	72	1	false	true	refused
+live.lsrk	74	1	true	false	refused
+live.lsrk	80	1	mode==2	true	refused
+live.lsrk	80	1	true	false	refused
+live.lsrk	80	1	mode==2	false	refused
+anchors.lsrk	21	1	>	>=	refused
+anchors.lsrk	21	1	count>65536	false	refused
+anchors.lsrk	22	1	page.exclusive or (page.rows!=0 and split)	false	refused
+anchors.lsrk	22	1	page.exclusive or (page.rows!=0 and split)	true	refused
+anchors.lsrk	22	1	!=	==	refused
+anchors.lsrk	22	1	and	or	refused
+anchors.lsrk	23	1	>	>=	refused
+anchors.lsrk	23	1	page.rows>=256 or page.used>65536-count	true	refused
+anchors.lsrk	23	1	or	and	refused
+anchors.lsrk	31	1	not gd_utf8(name)	false	refused
+anchors.lsrk	31	1	not gd_utf8(name)	true	refused
+anchors.lsrk	33	1	status!=0	true	refused
+anchors.lsrk	33	1	status!=0	false	refused
+anchors.lsrk	35	1	>	>=	refused
+anchors.lsrk	35	1	or	and	refused
+anchors.lsrk	35	1	first>bytes.len or name.len>bytes.len-first	false	refused
+anchors.lsrk	35	1	>	>=	refused
+anchors.lsrk	36	1	<	<=	refused
+anchors.lsrk	45	1	<=	<	refused
+anchors.lsrk	45	1	and	or	refused
+anchors.lsrk	45	1	and	or	refused
+anchors.lsrk	45	1	<=	<	refused
+anchors.lsrk	53	1	and	or	refused
+anchors.lsrk	53	1	not	(removed)	refused
+anchors.lsrk	53	1	and	or	refused
+anchors.lsrk	53	1	and	or	refused
+anchors.lsrk	53	1	not scan.missed and page.more==more and gc_views_page_valid(page:, rows: rows.len, used: bytes.len) and gd_utf8(name)	true	refused
+anchors.lsrk	53	1	==	!=	refused
+anchors.lsrk	53	1	not scan.missed and page.more==more and gc_views_page_valid(page:, rows: rows.len, used: bytes.len) and gd_utf8(name)	false	refused
+anchors.lsrk	54	1	<	<=	refused
+anchors.lsrk	56	1	>	>=	refused
+anchors.lsrk	56	1	row.first>page.used or row.count>page.used-row.first	false	refused
+anchors.lsrk	56	1	row.first>page.used or row.count>page.used-row.first	true	refused
+anchors.lsrk	56	1	or	and	refused
+anchors.lsrk	57	1	row.count==name.len and gc_views_match(bytes:, first: row.first, needle: name)	true	refused
+anchors.lsrk	57	1	and	or	refused
+anchors.lsrk	57	1	==	!=	refused
+anchors.lsrk	60	1	page.more	true	refused
+anchors.lsrk	60	1	page.more	false	refused
+anchors.lsrk	61	1	==	!=	refused
+effects.lsrk	17	1	prior==0	false	refused
+effects.lsrk	17	1	==	!=	refused
+effects.lsrk	18	1	and	or	refused
+effects.lsrk	18	1	or	and	refused
+effects.lsrk	19	1	and	or	refused
+effects.lsrk	20	1	and	or	refused
+effects.lsrk	20	1	!=	==	refused
+effects.lsrk	21	1	==	!=	refused
+effects.lsrk	21	1	prior==GC_VIEWS_CLONE or prior==GC_VIEWS_REPACK or prior==GC_VIEWS_CHECK_STORAGE	false	refused
+effects.lsrk	21	1	prior==GC_VIEWS_CLONE or prior==GC_VIEWS_REPACK or prior==GC_VIEWS_CHECK_STORAGE	true	refused
+effects.lsrk	21	1	==	!=	refused
+effects.lsrk	21	1	or	and	refused
+effects.lsrk	21	1	==	!=	refused
+effects.lsrk	23	1	and	or	refused
+effects.lsrk	23	1	prior==GC_VIEWS_CLONE and run.repack	true	refused
+effects.lsrk	24	1	!=	==	refused
+effects.lsrk	24	1	prior!=GC_VIEWS_CHECK_STORAGE and run.check_storage	false	refused
+effects.lsrk	24	1	and	or	refused
+effects.lsrk	24	1	prior!=GC_VIEWS_CHECK_STORAGE and run.check_storage	true	refused
+effects.lsrk	26	1	==	!=	refused
+effects.lsrk	26	1	prior==GC_VIEWS_COPY_BREAKS	true	refused
+effects.lsrk	26	1	prior==GC_VIEWS_COPY_BREAKS	false	refused
+effects.lsrk	27	1	false	true	refused
+effects.lsrk	36	1	false	true	refused
+effects.lsrk	37	1	or	and	refused
+effects.lsrk	37	1	action==3 or action==4	false	refused
+effects.lsrk	37	1	==	!=	refused
+effects.lsrk	70	1	<=	<	refused
+effects.lsrk	71	1	cursor.pending	true	refused
+effects.lsrk	71	1	cursor.pending	false	refused
+effects.lsrk	76	1	<	<=	refused
+effects.lsrk	79	1	==	!=	refused
+effects.lsrk	79	1	mask==8	false	refused
+effects.lsrk	79	1	mask==8	true	refused
+effects.lsrk	81	1	mask==0	true	refused
+effects.lsrk	81	1	==	!=	refused
+effects.lsrk	87	1	mask==2	true	refused
+effects.lsrk	87	1	==	!=	refused
+effects.lsrk	87	1	mask==2	false	refused
+effects.lsrk	91	1	==	!=	refused
+snapshot.lsrk	15	1	false	true	refused
+snapshot.lsrk	18	1	false	true	refused
+snapshot.lsrk	31	1	unwinding	true	refused
+snapshot.lsrk	32	1	not	(removed)	refused
+snapshot.lsrk	36	1	not	(removed)	refused
+snapshot.lsrk	36	1	not gc_proof_snapshot(edit root:, edit pool:, edit cells: values, live:, scopes:, pending: events, edit rows:, edit bank:, edit breaks: pending)	false	refused
+snapshot.lsrk	46	1	>	>=	refused
+snapshot.lsrk	46	1	not	(removed)	refused
+snapshot.lsrk	49	1	next==root.entries	false	refused
+snapshot.lsrk	50	1	events.len!=root.breaks or header.len<2 or words.len!=root.row_words	true	refused
+snapshot.lsrk	50	1	events.len!=root.breaks or header.len<2 or words.len!=root.row_words	false	refused
+snapshot.lsrk	50	1	or	and	refused
+snapshot.lsrk	53	1	<	<=	refused
+snapshot.lsrk	54	1	<	<=	refused
+snapshot.lsrk	61	1	!=	==	refused
+snapshot.lsrk	66	1	==	!=	refused
+snapshot.lsrk	70	1	!=	==	refused
+snapshot.lsrk	70	1	false	true	refused
+snapshot.lsrk	70	1	n!=0 or unwinding	true	refused
+snapshot.lsrk	70	1	or	and	refused
+snapshot.lsrk	75	1	true	false	refused
+snapshot.lsrk	79	1	or	and	refused
+snapshot.lsrk	79	1	unwinding or behavior>3 or projected.len<2	false	refused
+snapshot.lsrk	79	1	>	>=	refused
+snapshot.lsrk	91	1	not gc_box_fill(edit pool:, edit rows: values, edit box: source, value: word)	false	refused
+snapshot.lsrk	91	1	not gc_box_fill(edit pool:, edit rows: values, edit box: source, value: word)	true	refused
+snapshot.lsrk	92	1	true	false	refused
+snapshot.lsrk	100	1	status!=1	true	refused
+snapshot.lsrk	106	1	or	and	refused
+snapshot.lsrk	106	1	row.claims!=2 or row.look!=look	false	refused
+snapshot.lsrk	109	1	>=	>	refused
+snapshot.lsrk	117	1	roots.len!=0	true	refused
+snapshot.lsrk	119	1	root.active	false	refused
+snapshot.lsrk	120	1	not	(removed)	refused
+snapshot.lsrk	120	1	not gc_proof_retire(edit root:, edit pool:, edit cells: values, edit rows:)	true	refused
+snapshot.lsrk	123	1	<	<=	refused
+snapshot.lsrk	134	1	==	!=	refused
+snapshot.lsrk	134	1	box.token==0	false	refused
+snapshot.lsrk	135	1	code!=1	false	refused
+snapshot.lsrk	142	1	index>=trace.len	false	refused
+layer.lsrk	38	1	false	true	refused
+layer.lsrk	52	1	epoch==0 or serial==0 or pending or retiring or canonical.len<key.len	false	refused
+layer.lsrk	52	1	or	and	refused
+layer.lsrk	61	1	true	false	refused
+layer.lsrk	61	1	true	false	refused
+layer.lsrk	62	1	i>=active	false	refused
+layer.lsrk	73	1	found	false	refused
+layer.lsrk	81	1	not	(removed)	refused
+layer.lsrk	85	1	true	false	refused
+layer.lsrk	85	1	true	false	refused
+layer.lsrk	95	1	true	false	refused
+layer.lsrk	110	1	==	!=	refused
+layer.lsrk	127	1	==	!=	refused
+layer.lsrk	127	1	>	>=	refused
+layer.lsrk	141	1	seen.at(found)==serial or policies.at(found)!=behavior	true	refused
+layer.lsrk	143	1	==	!=	refused
+layer.lsrk	143	1	and	or	refused
+layer.lsrk	147	1	==	!=	refused
+layer.lsrk	147	1	not	(removed)	refused
+layer.lsrk	148	1	not	(removed)	refused
+layer.lsrk	149	1	==	!=	refused
+layer.lsrk	154	1	==	!=	refused
+layer.lsrk	154	1	status==1	false	refused
+layer.lsrk	156	1	not next.push(slot)	true	refused
+layer.lsrk	156	1	not next.push(slot)	false	refused
+layer.lsrk	157	1	not gc_decl_publish(edit slots:, edit decl: d, serial:)	true	refused
+layer.lsrk	157	1	not	(removed)	refused
+layer.lsrk	170	1	retired!=1	true	refused
+layer.lsrk	181	1	not pending	false	refused
+layer.lsrk	198	1	or	and	refused
+layer.lsrk	198	1	<	<=	refused
+layer.lsrk	198	1	==	!=	refused
+layer.lsrk	198	1	false	true	refused
+layer.lsrk	202	1	retiring and serial!=retire_serial	false	refused
+layer.lsrk	202	1	!=	==	refused
+layer.lsrk	235	1	<	<=	refused
+layer.lsrk	242	1	not gc_instance_drop(edit pool: payload, edit cells:, edit bytes:, edit key: stale)	false	refused
+layer.lsrk	246	1	<	<=	refused
+layer.lsrk	247	1	not order.push(next.at(i))	true	refused
+layer.lsrk	247	1	false	true	refused
+scene.lsrk	4	3	4	5	refused
+scene.lsrk	9	3	0	1	refused
+scene.lsrk	12	1	result.len<4	true	refused
+scene.lsrk	12	1	result.len<4	false	refused
+scene.lsrk	12	1	<	<=	refused
+scene.lsrk	12	3	4	3	refused
+scene.lsrk	12	3	3	4	refused
+scene.lsrk	12	3	3	2	refused
+scene.lsrk	12	3	4	5	refused
+scene.lsrk	13	1	==	!=	refused
+scene.lsrk	13	1	and	or	refused
+scene.lsrk	13	1	state.len==0 and not state.push(gc_resize_empty())	true	refused
+scene.lsrk	13	1	not	(removed)	refused
+scene.lsrk	13	1	state.len==0 and not state.push(gc_resize_empty())	false	refused
+scene.lsrk	13	3	4	3	refused
+scene.lsrk	13	3	0	1	refused
+scene.lsrk	13	3	4	5	refused
+scene.lsrk	14	3	0	1	refused
+scene.lsrk	16	1	status!=1	true	refused
+scene.lsrk	16	1	status!=1	false	refused
+scene.lsrk	16	1	!=	==	refused
+scene.lsrk	16	3	1	2	refused
+scene.lsrk	17	3	0	1	refused
+scene.lsrk	18	3	1	0	refused
+scene.lsrk	18	3	1	2	refused
+scene.lsrk	19	3	2	3	refused
+scene.lsrk	19	3	2	1	refused
+scene.lsrk	20	3	3	2	refused
+scene.lsrk	20	3	0	1	refused
+scene.lsrk	21	1	candidate.kept	false	refused
+scene.lsrk	21	1	candidate.kept	true	refused
+scene.lsrk	21	3	3	2	refused
+scene.lsrk	21	3	3	4	refused
+scene.lsrk	21	3	1	0	refused
+scene.lsrk	21	3	1	2	refused
+scene.lsrk	23	3	1	2	refused
+scene.lsrk	29	3	0	1	SURVIVED
+scene.lsrk	30	1	true	false	refused
+scene.lsrk	32	3	0	1	SURVIVED
+scene.lsrk	33	3	0	1	SURVIVED
+difference.lsrk	10	1	phase==4	true	refused
+difference.lsrk	10	1	phase==4	false	refused
+difference.lsrk	11	1	left.len!=2 or right.len!=2	false	refused
+difference.lsrk	11	1	!=	==	refused
+difference.lsrk	11	1	left.len!=2 or right.len!=2	true	refused
+difference.lsrk	12	1	!=	==	refused
+difference.lsrk	20	1	>	>=	refused
+difference.lsrk	20	1	phase>3	true	refused
+difference.lsrk	20	1	phase>3	false	refused
+difference.lsrk	21	1	left.len==0	false	refused
+difference.lsrk	22	1	==	!=	refused
+difference.lsrk	22	1	right.len==0	true	refused
+difference.lsrk	24	1	right.len==0	false	refused
+difference.lsrk	24	1	==	!=	refused
+difference.lsrk	24	1	right.len==0	true	refused
+difference.lsrk	25	1	<	<=	refused
+difference.lsrk	25	1	<	<=	refused
+difference.lsrk	25	1	or	and	refused
+difference.lsrk	25	1	left.len<8 or right.len<8	true	refused
+difference.lsrk	27	1	not gc_span_fits(span: gc_looks_span(right[2]), limit: keys.len)	true	refused
+difference.lsrk	27	1	not gc_span_fits(span: gc_looks_span(right[2]), limit: keys.len)	false	refused
+difference.lsrk	28	1	==	!=	refused
+difference.lsrk	28	1	phase==3	false	refused
+difference.lsrk	32	1	!=	==	refused
+difference.lsrk	32	1	!=	==	refused
+difference.lsrk	32	1	left.len!=10 or right.len!=10	false	refused
+difference.lsrk	41	1	phase!=0	false	refused
+difference.lsrk	42	1	and	or	refused
+difference.lsrk	43	1	and	or	refused
+difference.lsrk	44	1	!=	==	refused
+difference.lsrk	44	1	x!=y	true	refused
+difference.lsrk	45	1	x and phase==2	true	refused
+difference.lsrk	45	1	==	!=	refused
+difference.lsrk	45	1	x and phase==2	false	refused
+difference.lsrk	50	1	phase==0	false	refused
+difference.lsrk	50	1	phase==0	true	refused
+difference.lsrk	51	1	phase==1 and left[9]!=0 and gc_looks_before_visible(changed: left[5], serial:)	true	refused
+difference.lsrk	51	1	and	or	refused
+difference.lsrk	51	1	and	or	refused
+difference.lsrk	51	1	==	!=	refused

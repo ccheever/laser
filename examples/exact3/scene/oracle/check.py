@@ -34,7 +34,7 @@ for path in sorted(vendor.glob("*.lsrk")):
     matches = [p.name for p in snapshots if (p/path.name).is_file()
                and (p/path.name).read_bytes() == path.read_bytes()]
     print(path.name, "matches base snapshots", matches, flush=True)
-    if not matches or matches[-1] != snapshots[-1].name or matches[-1] != (vendor/"SNAPSHOT").read_text().strip():
+    if not matches or matches[-1] != snapshots[-1].name or (vendor/"SNAPSHOT").read_text().strip() not in matches:
         sys.exit(f"refresh {path.name} from base {snapshots[-1].name}")
     results["base"][path.name] = matches[-1]
 
@@ -115,11 +115,17 @@ if bench:
 
 harvest()
 results["replay_declarations"]=audit(Path("replay.lsrk").read_text())
-item,out=run(2,"replay",[laser,"test","replay.lsrk","--target=native64"])
-print(out.strip())
-ok,total=map(int,re.search(r"(\d+)/(\d+) passed",out).groups())
-assert ok==total and total>=len(join.vectors)
-item.update(passed=ok,vector_groups=len(join.vectors))
+item,out=run(2,"replay",[laser,"test","replay.lsrk","--target=native64","--json"])
+report=json.loads(out)
+assert report["ok"] and not report["failed"] and not report["entry_errors"]
+entry,=report["entries"]
+assert (entry["path"],entry["status"])==("replay.lsrk","complete")
+assert all(t["status"]=="passed" for t in entry["tests"])
+names={t["name"] for t in entry["tests"]}
+assert all("test_scene_vector_"+name in names for name in join.vectors)
+assert len(names)==len(entry["tests"])==report["passed"]
+item.update(passed=report["passed"],arms=report["arms"],vector_groups=len(join.vectors))
+print(report["passed"],"tests passed on",report["arms"])
 for target in ["native64","wasm32"]:
     item,out=run(1,"verify-"+target,[laser,"verify","scene.lsrk","--lean","--target="+target])
     approved,total=map(int,re.search(r"(\d+)/(\d+) sites Lean-certified",out).groups())
@@ -128,6 +134,12 @@ for target in ["native64","wasm32"]:
 native()
 item,out=run(2,"compare",["bash",src/"oracle/rust.sh","compare"])
 item["matches"]=re.findall(r"^.* matched$",out,re.M)
+item["stack_builds"]=re.findall(r"^.* strided visits indexed by Rust .*$",out,re.M)
+item["sparse_builds"]=re.findall(r"^.* sparse IDs, four K updates in .*$",out,re.M)
+assert item["sparse_builds"]
+print(*item["sparse_builds"],sep="\n")
+assert item["stack_builds"]
+print(*item["stack_builds"],sep="\n")
 assert item["matches"]
 print(*item["matches"],sep="\n")
 item,out=run(2,"early-returns",["bash",src/"oracle/rust.sh","skip"])

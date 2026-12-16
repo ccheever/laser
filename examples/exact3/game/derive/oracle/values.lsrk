@@ -1,0 +1,58 @@
+fn gdr_compare(r: GdrResult, v: Slice[u8]) -> bool:
+	return r.code==v.read_u32_le(0) and r.at==v.read_u32_le(4) and r.why==v.read_u32_le(8) and r.ty==v.read_u64_le(12) and r.tag==v.read_u32_le(20) and r.pos==v.read_u32_le(24)
+
+fn gdr_event_offsets(events: Slice[GdrValue], count: u32) -> bool:
+	for i in 0..<count:
+		if events[i].op!=2 and events[i].at!=0: return false
+	return true
+
+fn gdr_vectors(rows: Slice[GdrField], wire: Slice[u8], expected: Slice[u32], cases: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u64, 2048]=fixed_new()
+	var bytes: FixedArray[u8, 1]=fixed_new()
+	var tags: FixedArray[u32, 32]=fixed_new()
+	var marks: FixedArray[u32, 32]=fixed_new()
+	var buf: FixedArray[u8, 256]=fixed_new()
+	var zero: FixedArray[u32, 1]=fixed_new()
+	let lay=gdr_layout(rows:, retired: zero.as_slice().take(0), copyable: true, edit tags: tags.as_mut_slice(), edit marks: marks.as_mut_slice(), edit wire: buf.as_mut_slice())
+	if lay.code!=0 or lay.size!=wire.len or not buf.as_slice().eq_at(0,wire): return false
+	for i in 0..<rows.len:
+		if marks[i]!=expected[i]: return false
+	var graph=gdr_graph()
+	let s=gdr_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: buf.as_slice().take(lay.size), names: b"", types: b"", defaults: b"", retired: zero.as_slice().take(0), marks: marks.as_slice().take(rows.len))
+	if s.code!=0: return false
+	var events: FixedArray[GdrValue, 128]=fixed_new()
+	var scratch: FixedArray[u32, 32]=fixed_new()
+	var pos: u32=0
+	while pos<cases.len:
+		let v=cases.tail(pos)
+		let n=v.read_u32_le(28)
+		let m=v.read_u32_le(32)
+		let src=v.tail(36).take(n)
+		let dst=v.tail(36+n).take(m)
+		let r=gdr_decode(graph:, words: words.as_slice(), shape: s.shape, src:, whole: false, edit events: events.as_mut_slice())
+		if not gdr_compare(r:, v:): return false
+		let skip=gdr_skip(graph:, words: words.as_slice(), shape: s.shape, src:)
+		if not gdr_compare(r: skip, v:): return false
+		if r.code==0:
+			if not gdr_event_offsets(events: events.as_slice(), count: r.count): return false
+			let w=gdr_encode(graph:, words: words.as_slice(), shape: s.shape, events: events.as_slice(), used: r.count, text: src, edit dst: buf.as_mut_slice().take_mut(m))
+			if w.code!=0 or w.pos!=m or not buf.as_slice().eq_at(0,dst): return false
+			let e=gdr_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice().take(graph.bytes), old: s.shape, now: s.shape, src:, edit dst: buf.as_mut_slice(), edit offsets: scratch.as_mut_slice().take_mut(rows.len))
+			if e.code!=0 or e.read!=r.pos or e.written!=m or not buf.as_slice().eq_at(0,dst): return false
+		pos+=36+n+m
+	return true
+
+fn gdr_evolution(a, b, src, want, defaults: Slice[u8], retired: Slice[u32], code: u32, ty: u64, tag, pos: u32) -> bool:
+	var graph=gdr_graph()
+	var words: FixedArray[u64, 1024]=fixed_new()
+	var bytes: FixedArray[u8, 128]=fixed_new()
+	var scratch: FixedArray[u32, 32]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let none=retired.take(0)
+	let x=gdr_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: a, names: b"", types: b"", defaults: b"", retired: none, marks: none)
+	let y=gdr_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: b, names: b"", types: b"", defaults:, retired:, marks: none)
+	if x.code!=0 or y.code!=0: return false
+	let e=gdr_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old: x.shape, now: y.shape, src:, edit dst: dst.as_mut_slice(), edit offsets: scratch.as_mut_slice())
+	if e.code!=code or e.ty!=ty or e.tag!=tag or e.read!=pos: return false
+	return code!=0 or (e.written==want.len and dst.as_slice().eq_at(0,want))

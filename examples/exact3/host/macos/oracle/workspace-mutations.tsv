@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-workspace.lsrk	4	1	!=	==	refused	1	if panes<2 or dividers!=panes-1: return 1
-workspace.lsrk	5	1	not	(removed)	refused	2	if not mac_distinct(names:, workspace: true): return 2
-workspace.lsrk	18	1	kind!=2 or base_compare(a: ty, b: b"range")!=0	false	refused	2	if kind!=2 or base_compare(a: ty, b: b"range")!=0: return 2
-workspace.lsrk	38	1	<	<=	refused	3	while pos<nodes.len:
-workspace.lsrk	42	1	>	>=	refused	2	if n>nodes.len-pos: return 0xffffffff
-workspace.lsrk	51	1	==	!=	refused	2	if n==size and names.eq_at(at,value):
-workspace.lsrk	55	1	!=	==	refused	1	if at!=names.len: return 0xffffffff
-workspace.lsrk	65	1	<	<=	refused	0	for i in 0..<ids.len:
+workspace.lsrk	17	1	i<dividers	false	refused	6	if i<dividers:
+workspace.lsrk	18	1	or	and	refused	7	if kind!=2 or base_compare(a: ty, b: b"range")!=0: return 2
+workspace.lsrk	18	1	!=	==	refused	7	if kind!=2 or base_compare(a: ty, b: b"range")!=0: return 2
+workspace.lsrk	22	1	!=	==	refused	9	if kind!=3: return 3
+workspace.lsrk	25	1	kind!=4 or base_compare(a: ty, b: b"password")==0	true	refused	6	if kind!=4 or base_compare(a: ty, b: b"password")==0: return 4
+workspace.lsrk	42	1	>	>=	refused	6	if n>nodes.len-pos: return 0xffffffff
+workspace.lsrk	77	1	==	!=	refused	7	if duplicate==0xffffffff: return 0xffffffffffffffff
+workspace.lsrk	78	1	!=	==	refused	7	if duplicate!=0: return (as_u64(5)<<32)|as_u64(duplicate)

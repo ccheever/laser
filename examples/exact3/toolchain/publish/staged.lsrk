@@ -1,0 +1,12 @@
+from "types.lsrk" import XtcStage
+from "xtc_staged.lsrk" import xtc_staged_new, xtc_staged_slot, xtc_staged_finish
+
+@export_abi
+pub fn xtc_publish_staged(op: u32, seen, ok: bool) -> u32:
+	facets no_gc, fuel
+	var row=xtc_staged_new()
+	if op!=0:
+		if op>3 or (op==3 and not seen): return 255
+		row.state=op
+		let _=xtc_staged_finish(edit row:,op:,seen:,ok:)
+	return row.state+256*xtc_staged_slot(row:)

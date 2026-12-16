@@ -42,6 +42,23 @@ for name in sorted(required):
 '''.replace("ENTRY",name)
     binding, count = re.subn(r"(?m)^pub fn "+name+r"\(.*\{\n", lambda m:m[0]+code, binding)
     assert count == 1, name
+# Repeat each public path with a successful native return and a corrupt
+# payload. Keep valid row widths and Unicode scalars throughout.
+start = binding.index("pub fn te_window_step(")
+insert = binding.index("    Ok(out_ret)", start)
+binding = binding[:insert] + """
+    if job.written > 0 && std::env::var("TE_FAULT").ok().as_deref() ==
+        Some(format!("answer{}",job.mode).as_str()) {
+        eprintln!("TE_WRONG {}",job.mode);
+        if job.mode == 4 {
+            for row in dst[..job.written as usize].chunks_exact_mut(2) {
+                row[1] = 65 | ((tt_line_break_class(65).unwrap() as u64) << 21);
+            }
+        } else {
+            dst[0] = if dst[0] == job.total { 0 } else { job.total };
+        }
+    }
+""" + binding[insert:]
 (directory/"engine.rs").write_text(binding)
 run("rustc", "--crate-type=rlib", "--crate-name", "engine_k", "--edition=2021", "-O",
     "-L", "native=.", "-l", "static=generated", "faults/engine.rs", "-o", "faults/libengine_k.rlib")
@@ -55,6 +72,13 @@ log = run("cargo", "test", "--locked", "--offline", "--no-run", "--message-forma
           "-p", "exact-text", "-p", "exact-text-balance", "-p", "exact-text-typeset", cwd=dest,env=env)
 commands[-1] = commands[-1].replace("&& RUSTFLAGS=", "&& CARGO_TARGET_DIR=$TMPDIR/faults/target RUSTFLAGS=")
 witnesses = {}
+wrong = {}
+corrupt = {
+    1: "grapheme::tests::ascii_controls_across_chunks",
+    2: "line_break",
+    3: "checkpoints_resume_weak_types_and_lookahead",
+    4: "lb20a_word_initial_hyphen_and_lb25_currency_match_chrome",
+}
 for line in log.splitlines():
     if not line.startswith("{"):
         continue
@@ -66,11 +90,20 @@ for line in log.splitlines():
     log = run(exe, cwd=package, env=env)
     commands[-1] = commands[-1].replace("&& ", "&& RUST_TEST_THREADS=1 ")
     assert "test result: ok." in log
+    for mode, case in corrupt.items():
+        if "test "+case+" ... ok" not in log:
+            continue
+        value = "answer"+str(mode)
+        attempt = run(exe,"--exact",case,cwd=package,env=dict(env,TE_FAULT=value),probe=True)
+        commands[-1] = commands[-1].replace("&& ", f"&& RUST_TEST_THREADS=1 TE_FAULT={value} ")
+        assert attempt.returncode and f"TE_WRONG {mode}" in attempt.stdout and "test result: FAILED" in attempt.stdout, (case,attempt.stdout[-1000:])
+        wrong[mode] = case
     for name in sorted(required-witnesses.keys()):
         path = directory/name
         if path.exists():
             test = path.read_text()
             witnesses[name] = (exe, package, test if "test "+test+" ... ok" in log else "")
+assert wrong == corrupt, wrong
 missing = required-witnesses.keys()
 assert not missing, sorted(missing)
 refused = {}
@@ -84,5 +117,5 @@ for name,(exe,package,test) in sorted(witnesses.items()):
     commands[-1] = commands[-1].replace("&& ", f"&& RUST_TEST_THREADS=1 TE_FAULT={name} ")
 assert pin == compiler_pin()
 result.write_text(json.dumps(dict(ok=True,compiler_pin=pin,rust_pin=rust_pin,rustc=rustc,
-                                  commands=commands,refused=refused),indent=2)+"\n")
+                                  commands=commands,refused=refused,wrong_answers=wrong),indent=2)+"\n")
 print("early returns refused",len(refused),flush=True)

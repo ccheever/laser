@@ -8,6 +8,7 @@ fn row(t:&mut Vec<u8>, end:u32, parent:u32, index:u32, tag:u8, data:&[u8]){
 }
 
 pub fn check(){
+    check_walk();
     let mut bad=0;
     let mut reject=|t:&[u8]|{
         assert_eq!(plan(t,&mut [0;32]).unwrap(),u32::MAX);
@@ -62,4 +63,39 @@ pub fn check(){
         assert_eq!(visit(&t,&mut msg[..used-1]).unwrap(),u32::MAX-1);
     }
     eprintln!("Rejected {bad} malformed projections at both entry points. Depth {deepest} passed.");
+}
+
+// Exercise the checked directory at the VM's slot boundary. The
+// warning visitor can still traverse wider lexical frames.
+fn check_walk(){
+    use crate::wc_ffi::{cl_warnings_count_type as intern,cl_warnings_count_walk as walk};
+    let mut types=[0;11];
+    for (id,tag) in [12,3].into_iter().enumerate(){
+        assert_eq!(intern(&mut types,&mut [],tag,0,0,&[]).unwrap() as usize,id);
+    }
+    let none=u32::MAX;
+    for (depth,count) in [(1usize,3usize),(1,65536),(32769,0)]{
+        let mut events=vec![];
+        let mut pairs=vec![];
+        for i in 0..depth{
+            events.extend([65,0,none,pairs.len() as u32,2*count as u32]);
+            for j in 0..count{pairs.extend([j as u32,none]);}
+            assert_eq!(pairs.len(),(i+1)*count*2);
+        }
+        events.extend([54,0,if count>0{0}else{none},pairs.len() as u32,0]);
+        for _ in 0..depth{events.extend([2,0,none,0,0]);}
+        events.extend([0,0,none,0,0]);
+        let mut scopes=vec![0;11+4*depth];
+        let mut bindings=vec![0;2*pairs.len()];
+        let mut ask=[0;2];
+        let mut t=[0;38];t[20]=54;
+        let limit=scopes.len()-1;
+        assert_eq!(walk(&mut t,&events,&types,&[],&mut pairs,&mut scopes[..limit],&mut bindings,&mut [],&mut ask).unwrap(),none);
+        assert_eq!(walk(&mut t,&events,&types,&[],&mut pairs,&mut scopes,&mut bindings,&mut [],&mut ask).unwrap(),depth as u32+1);
+        assert_eq!(ask,[depth as u32+1,0]);
+        let answer=[depth as u32,ask[0],0];
+        assert_eq!(walk(&mut t,&events,&types,&answer,&mut pairs,&mut scopes,&mut bindings,&mut [0;8],&mut ask).unwrap(),none);
+        assert_eq!(walk(&mut t,&events,&types,&answer,&mut pairs,&mut scopes,&mut bindings,&mut [0;9],&mut ask).unwrap(),0);
+        assert_eq!(t[37],2);
+    }
 }

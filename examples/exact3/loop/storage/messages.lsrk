@@ -1,0 +1,85 @@
+// Values come from the OS display and debug interfaces. K owns the
+// diagnostic text, number formatting and choice of the outer context.
+fn lo_storage_decimal(edit dst: Slice[u8], pos: u32, n: u64) -> u32:
+	let used=base_digits(bits: n, is_signed: false, edit dst: dst.tail_mut(pos))
+	return pos+as_u32(used)
+
+fn lo_storage_summary(s: Slice[u64], names: Slice[u8], left: u64, edit dst: Slice[u8]) -> u32:
+	var pos=lo_storage_put(edit dst:, at: 0, src: b"hourly prune: ")
+	pos=lo_storage_decimal(edit dst:, pos:, n: s[26])
+	pos=lo_storage_put(edit dst:, at: pos, src: b" directories removed, free space ")
+	pos=lo_storage_decimal(edit dst:, pos:, n: s[24])
+	pos=lo_storage_put(edit dst:, at: pos, src: b" -> ")
+	pos=lo_storage_decimal(edit dst:, pos:, n: s[25])
+	pos=lo_storage_put(edit dst:, at: pos, src: b" bytes (change about ")
+	if s[25]>=s[24]:
+		dst[pos]=43
+		pos=lo_storage_decimal(edit dst:, pos: pos+1, n: s[25]-s[24])
+	else:
+		dst[pos]=45
+		pos=lo_storage_decimal(edit dst:, pos: pos+1, n: s[24]-s[25])
+	pos=lo_storage_put(edit dst:, at: pos, src: b" bytes), ")
+	pos=lo_storage_decimal(edit dst:, pos:, n: left)
+	pos=lo_storage_put(edit dst:, at: pos, src: b" entries left alone ")
+	return lo_storage_put(edit dst:, at: pos, src: names)
+
+@export_abi
+pub fn lo_storage_message(s: Slice[u64], kind, left: u64, path, label, reason: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if s.len<64: return 0
+	let bound=as_u64(path.len)+as_u64(label.len)+as_u64(reason.len)+512
+	if bound>as_u64(dst.len): return bound
+	var code=kind
+	if code==0: code=s[15]
+	if code==13: return lo_storage_fixed(name: b"hourly-lock-busy: this checkout already has an hourly run. Retry after it exits.", edit dst:)
+	if code==14: return lo_storage_fixed(name: b"hourly-root: use the Git worktree's top level for --root.", edit dst:)
+	if code==41: return lo_storage_fixed(name: b"hourly-storage: target/hourly left alone at a mount boundary. Keep it on the volume holding target/.", edit dst:)
+	if code==44: return lo_storage_fixed(name: b"hourly-prune: some stale targets remain at volume boundaries. Move the mounted volumes outside target/hourly and retry.", edit dst:)
+	if code==58: return lo_storage_fixed(name: b"hourly prune: skipped because no private targets are live", edit dst:)
+	if code==59: return as_u64(lo_storage_summary(s:, names: path, left:, edit dst:))
+	var pos: u32=0
+	if code==56:
+		pos=lo_storage_put(edit dst:, at: 0, src: b", partly removed, stopped at a volume boundary: ")
+		return as_u64(lo_storage_put(edit dst:, at: pos, src: path))
+	if code==31:
+		pos=lo_storage_put(edit dst:, at: 0, src: b"hourly-disk-space: ")
+		pos=lo_storage_decimal(edit dst:, pos:, n: s[21])
+		pos=lo_storage_put(edit dst:, at: pos, src: b" bytes available on the volume for target/hourly. To dispatch, free disk space until ")
+		pos=lo_storage_decimal(edit dst:, pos:, n: s[20])
+		return as_u64(lo_storage_put(edit dst:, at: pos, src: b" bytes are available and retry scripts/hourly."))
+	if code==43 or (code>=45 and code<=47):
+		let wrap=s[16]==2 and s[20]==1
+		if wrap: pos=lo_storage_put(edit dst:, at: pos, src: b"hourly-prune: cannot prune target/hourly (")
+		if code==43:
+			pos=lo_storage_put(edit dst:, at: pos, src: reason)
+		else:
+			pos=lo_storage_put(edit dst:, at: pos, src: label)
+			pos=lo_storage_put(edit dst:, at: pos, src: b" ")
+			pos=lo_storage_put(edit dst:, at: pos, src: path)
+			if code==46:
+				pos=lo_storage_put(edit dst:, at: pos, src: b" uses an hourly entry due for pruning. Move the destination outside stale targets before retrying")
+			else:
+				pos=lo_storage_put(edit dst:, at: pos, src: b" cannot be resolved (")
+				pos=lo_storage_put(edit dst:, at: pos, src: reason)
+				pos=lo_storage_put(edit dst:, at: pos, src: b")")
+		if wrap: pos=lo_storage_put(edit dst:, at: pos, src: b"). Check the reported path before retrying.")
+		return as_u64(pos)
+	if code==10: pos=lo_storage_put(edit dst:, at: 0, src: b"hourly-root: use the Git worktree's top level (")
+	if code==11:
+		pos=lo_storage_put(edit dst:, at: 0, src: b"hourly-lock: cannot open ")
+		pos=lo_storage_put(edit dst:, at: pos, src: path)
+		pos=lo_storage_put(edit dst:, at: pos, src: b" (")
+	if code==12: pos=lo_storage_put(edit dst:, at: 0, src: b"hourly-lock: cannot lock the Git directory (")
+	if code==30: pos=lo_storage_put(edit dst:, at: 0, src: b"hourly-disk-space: cannot measure the volume for target/hourly (")
+	if code==40: pos=lo_storage_put(edit dst:, at: 0, src: b"hourly-storage: cannot open target/hourly (")
+	if code==80:
+		pos=lo_storage_put(edit dst:, at: 0, src: b"hourly-log: ")
+		pos=lo_storage_put(edit dst:, at: pos, src: path)
+		pos=lo_storage_put(edit dst:, at: pos, src: b": ")
+	if pos==0: return 0
+	pos=lo_storage_put(edit dst:, at: pos, src: reason)
+	if code==10: pos=lo_storage_put(edit dst:, at: pos, src: b").")
+	if code==11: pos=lo_storage_put(edit dst:, at: pos, src: b"). Make the Git directory writable.")
+	if code==12: pos=lo_storage_put(edit dst:, at: pos, src: b"). Check its filesystem.")
+	if code==30: pos=lo_storage_put(edit dst:, at: pos, src: b"). Check the volume and retry.")
+	if code==40: pos=lo_storage_put(edit dst:, at: pos, src: b"). Use real directories for target/ and target/hourly.")
+	return as_u64(pos)

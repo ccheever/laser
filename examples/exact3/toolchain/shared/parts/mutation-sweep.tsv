@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/parts/xtc_parts.lsrk	16	1	(row.present&(as_u32(1)<<component))==0	false	refused	1	if (row.present&(as_u32(1)<<component))==0: return 0
+shared/parts/xtc_parts.lsrk	16	1	(row.present&(as_u32(1)<<component))==0	true	refused	1	if (row.present&(as_u32(1)<<component))==0: return 0
+shared/parts/xtc_parts.lsrk	16	1	==	!=	refused	1	if (row.present&(as_u32(1)<<component))==0: return 0
+shared/parts/xtc_parts.lsrk	20	1	>	>=	refused	1	requires slots.len==12 and component>0 and component<12
+shared/parts/xtc_parts.lsrk	35	1	<	<=	refused	1	requires slots.len==12 and component>0 and component<12
+shared/parts/xtc_parts.lsrk	38	1	old!=0	true	refused	1	if old!=0:

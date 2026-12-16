@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 export R="$RUST_TREE/store/operation" OP_JOBS="${OP_JOBS:-3}"
 python3 oracle/tools.py > "$S/tools.json"
 : "${EXACT3_PIN:?set EXACT3_PIN to the reference revision}"
+python3 ../../base/refresh.py vendor/base
 bash join.sh
 clang -std=c11 -O3 -ffp-contract=off -I"$S/gen" "$S/gen/table.c" table.c -o "$S/table"
 "$S/table" "$S/types.rs" < "$R/tables/operation.json" > "$S/constants.lsrk"
@@ -26,7 +27,7 @@ fi
 compare oracle/hex.rs > "$S/hex.log"
 bash oracle/replay.sh > "$S/replog" 2>&1 || { tail -50 "$S/replog"; exit 1; }
 cmp "$S/fixtures.lsrk" oracle/vectors.lsrk
-cat "$S/operation.lsrk" oracle/requests.lsrk oracle/boundaries.lsrk > "$S/focus.lsrk"
+cat "$S/op.lsrk" bridge.lsrk oracle/requests.lsrk oracle/boundaries.lsrk > "$S/focus.lsrk"
 cat "$S/focus.lsrk" oracle/vectors.lsrk > "$S/all.lsrk"
 cat "$S/focus.lsrk" "$S/wasm_cases.lsrk" > "$S/wasm_focus.lsrk"
 "$LASER" test "$S/all.lsrk" --target=native64 --json > "$S/all.json"

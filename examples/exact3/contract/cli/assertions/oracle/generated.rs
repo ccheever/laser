@@ -114,6 +114,8 @@ fn special(i:usize, bits:u64)->f64 {
         6=>-f64::from_bits(1),_=>f64::from_bits(bits)
     }
 }
+include!("shared_cases.rs");
+include!("provenance_cases.rs");
 fn generated(count:usize) {
     // Unit rows share one byte before the first transaction. A snapshot
     // must also fit when some or all of these slots have no initializer.
@@ -402,6 +404,29 @@ fn generated(count:usize) {
         bank.put(3,&bank.get(k::cli_scenario_read(0,&slot_state).unwrap()).unwrap());
         assert_eq!(k::cli_scenario_store(1,&mut slot_state).unwrap(),3);
         assert_eq!(k::cli_scenario_resume(true,&mut slot_state).unwrap(),1);
+        // Replay the same VM stores through the published scenario cells.
+        if i%256==0 || i<128 {
+            shared_cases(i,r,span);
+            provenance_cases(i,r,span);
+            let plan=[0,u32::MAX,0,1,u32::MAX,1];
+            let mut state=[0;10];
+            let mut answer=[0;4];
+            for (op,key,expected) in [(0,0,u32::MAX),(8,0,u32::MAX),(9,0,u32::MAX),
+                (11,0,u32::MAX),(7,1,u32::MAX),(6,0,2),(1,0,0),(6,1,3),
+                (14,0,2),(8,0,u32::MAX),(9,0,u32::MAX),(11,0,u32::MAX)] {
+                assert!(k::cli_machine(op,2,key,1,r,true,&plan,&[0,1],&mut state,&mut answer).unwrap());
+                assert_eq!(answer,[0,key as u64,expected as u64,r]);
+            }
+            let copy=bank.snapshot(&state[2..]);
+            for (j,key) in ["a","out"].iter().enumerate() {
+                assert_eq!(prefix(&copy.get(j as u32).unwrap()),prefix(reference.slot(key).unwrap()));
+            }
+            let mut row=[0;6];
+            let code=(r%11+1) as u32;
+            assert!(k::cli_report(0,code,i as u32,index,1,&mut row).unwrap());
+            let want=match code {1=>3,3|5|7|8=>2,_=>4};
+            assert_eq!(row,[1,want,index,i as u32,u32::MAX,0]);
+        }
         let after=bank.snapshot(&slot_state);
         for (j,key) in ["a","out"].iter().enumerate() {
             assert_eq!(prefix(&after.get(j as u32).unwrap()),prefix(reference.slot(key).unwrap()),

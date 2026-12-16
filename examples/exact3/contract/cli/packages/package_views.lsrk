@@ -1,0 +1,48 @@
+// The first readable package.json ends the ancestor walk even if
+// malformed. Only direct dependencies contribute, in decoded key order.
+fn cli_dependencies(edit d: Slice[u64], b: Slice[u8], obj: u32) -> u32:
+	facets fuel
+	let deps=cli_pkg_field(d:, b:, obj:, key: b"dependencies", tag: 3)
+	let names=cli_m_json(edit d:, event: 1)
+	for i in 0..<cli_m_len(d:, id: deps):
+		let pair=cli_m_get(d:, id: deps, i:)
+		let key=cli_m_get(d:, id: pair, i: 0)
+		cli_m_push(edit d:, id: names, value: key)
+	return names
+
+fn cli_standard_with(d: Slice[u64], b: Slice[u8], obj: u32, tag: Slice[u8]) -> bool:
+	facets fuel
+	let kind=cli_m_lookup(d:, b:, obj:, key: b"kind")
+	if not cli_m_is(d:, b:, id: kind, word: b"interface"): return false
+	let views=cli_pkg_field(d:, b:, obj:, key: b"views", tag: 3)
+	return cli_m_lookup(d:, b:, obj: views, key: tag)!=CLI_M_NONE
+
+fn cli_pkg_extension(edit d: Slice[u64], b: Slice[u8], package: u32) -> u32:
+	facets fuel
+	let start=cli_m_at(d:, id: package)
+	let stop=start+cli_m_len(d:, id: package)
+	var last=start
+	for i in start..<stop:
+		if b[i]==47: last=i+1
+	return cli_m_string(edit d:, at: last, n: stop-last)
+
+// The caller offers one tag, its old package or null, and the proposed
+// package in discovery order. Identical owners preserve the first row.
+fn cli_declared_with(edit d: Slice[u64], edit b: Slice[u8], args: u32) -> u32:
+	facets fuel
+	let tag=cli_m_get(d:, id: args, i: 0)
+	let old=cli_m_get(d:, id: args, i: 1)
+	let package=cli_m_get(d:, id: args, i: 2)
+	if cli_m_tag(d:, id: old)==7: return cli_m_text(edit d:, edit b:, word: b"insert")
+	if cli_m_equal(d:, b:, x: old, y: package): return cli_m_text(edit d:, edit b:, word: b"keep")
+	let start=cli_m_mark(d:)
+	cli_m_put(edit d:, edit b:, word: b"`")
+	cli_m_copy(edit d:, edit b:, id: tag)
+	cli_m_put(edit d:, edit b:, word: b"` is declared by ")
+	cli_m_copy(edit d:, edit b:, id: old)
+	cli_m_put(edit d:, edit b:, word: b" and by ")
+	cli_m_copy(edit d:, edit b:, id: package)
+	cli_m_put(edit d:, edit b:, word: b": a tag is one per document, so the app depends on one of them")
+	let message=cli_m_finish(edit d:, start:)
+	d[4]=as_u64(message)
+	return CLI_M_NONE

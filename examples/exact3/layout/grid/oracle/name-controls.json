@@ -1,0 +1,90 @@
+{
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "commands": [
+    "$LASER build $WORK/names.lsrk --owner GdNames --lean --release --emit-abi $WORK/abi --static-lib $WORK/abi/libgd.a --json",
+    "rustc --version",
+    "printenv K_PIN",
+    "printenv EXACT3_PIN",
+    "cargo build --offline --locked --release --target-dir $WORK/reference-release -p exact-layout-grid --message-format=json",
+    "rustc $WORK/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/reference-release/release -Ldependency=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/reference-release/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/reference-release/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/reference-release/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/reference-release/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=gd -o $WORK/verify-stock",
+    "$WORK/verify-stock",
+    "rustc $WORK/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/reference-release/release -Ldependency=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/reference-release/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/reference-release/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/reference-release/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/reference-release/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=gd -o $WORK/verify-valid_name",
+    "$WORK/verify-valid_name",
+    "rustc $WORK/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/reference-release/release -Ldependency=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/reference-release/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/reference-release/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/reference-release/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/reference-release/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=gd -o $WORK/verify-with_explicit_tracks",
+    "$WORK/verify-with_explicit_tracks",
+    "rustc $WORK/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/reference-release/release -Ldependency=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/reference-release/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/reference-release/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/reference-release/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/reference-release/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=gd -o $WORK/verify-set_explicit_tracks",
+    "$WORK/verify-set_explicit_tracks",
+    "rustc $WORK/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/reference-release/release -Ldependency=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/reference-release/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/reference-release/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/reference-release/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/reference-release/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=gd -o $WORK/verify-split_template",
+    "$WORK/verify-split_template",
+    "rustc $WORK/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/reference-release/release -Ldependency=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/reference-release/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/reference-release/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/reference-release/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/reference-release/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=gd -o $WORK/verify-split_repeated_template",
+    "$WORK/verify-split_repeated_template",
+    "rustc $WORK/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/reference-release/release -Ldependency=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/reference-release/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/reference-release/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/reference-release/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/reference-release/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=gd -o $WORK/verify-from_areas",
+    "$WORK/verify-from_areas",
+    "rustc $WORK/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/reference-release/release -Ldependency=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/reference-release/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/reference-release/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/reference-release/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/reference-release/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=gd -o $WORK/verify-area_tracks",
+    "$WORK/verify-area_tracks",
+    "rustc $WORK/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/reference-release/release -Ldependency=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/reference-release/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/reference-release/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/reference-release/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/reference-release/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=gd -o $WORK/verify-merge",
+    "$WORK/verify-merge",
+    "rustc $WORK/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/reference-release/release -Ldependency=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/reference-release/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/reference-release/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/reference-release/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/reference-release/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=gd -o $WORK/verify-resolve",
+    "$WORK/verify-resolve",
+    "rustc $WORK/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/reference-release/release -Ldependency=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/reference-release/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/reference-release/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/reference-release/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/reference-release/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=gd -o $WORK/verify-resolve_edge",
+    "$WORK/verify-resolve_edge",
+    "rustc $WORK/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/reference-release/release -Ldependency=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/reference-release/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/reference-release/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/reference-release/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/reference-release/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=gd -o $WORK/verify-resolve_nth",
+    "$WORK/verify-resolve_nth",
+    "rustc $WORK/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/reference-release/release -Ldependency=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/reference-release/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/reference-release/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/reference-release/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/reference-release/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=gd -o $WORK/verify-resolve_span_from",
+    "$WORK/verify-resolve_span_from",
+    "rustc $WORK/main.rs --edition=2021 -O -Cpanic=abort -Clto=thin -Ldependency=$WORK/reference-release/release -Ldependency=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out -Ldependency=$WORK/reference-release/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$WORK/reference-release/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$WORK/reference-release/release/build/hashbrown/f1900028538c59f7/out --extern=exact_layout=$WORK/reference-release/release/build/exact-layout/117d58a1bd606e96/out/libexact_layout-117d58a1bd606e96.rlib --extern=exact_layout_grid=$WORK/reference-release/release/libexact_layout_grid.rlib -Lnative=$WORK/abi -lstatic=gd -o $WORK/verify-resolve_pair",
+    "$WORK/verify-resolve_pair"
+  ],
+  "rung3": null,
+  "base": {
+    "snapshot": "007",
+    "sha256": {
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    }
+  },
+  "rung1": {
+    "approved": 258,
+    "residual": 169,
+    "owner": "GdNames",
+    "source_sha256": "da4470d21da34877f1efdeda0e08c11d986438232cfaf119a6e45caf21715fd6"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "controls": {
+    "adapter_sha256": "37aee28af227e9750afbefd6fcd305c88d2bf2a771ab052b48231a13451185f0",
+    "probe_sha256": "70607805c35593b528c2458a89ec95d3cf5cdd43814b3eee61f00e174acb9c95",
+    "entries": [
+      "valid_name",
+      "with_explicit_tracks",
+      "set_explicit_tracks",
+      "split_template",
+      "split_repeated_template",
+      "from_areas",
+      "area_tracks",
+      "merge",
+      "resolve",
+      "resolve_edge",
+      "resolve_nth",
+      "resolve_span_from",
+      "resolve_pair"
+    ],
+    "refused": [
+      "valid_name",
+      "with_explicit_tracks",
+      "set_explicit_tracks",
+      "split_template",
+      "split_repeated_template",
+      "from_areas",
+      "area_tracks",
+      "merge",
+      "resolve",
+      "resolve_edge",
+      "resolve_nth",
+      "resolve_span_from",
+      "resolve_pair"
+    ]
+  }
+}

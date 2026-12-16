@@ -22,7 +22,8 @@ pub(crate) fn cold_origin(plan:&Plan,timers:&[usize])->String {
     output(|d,_|k::web_clock_cold_origin(&reads,&indices(timers),d)).unwrap()
 }
 pub(crate) fn handoff(ids:&[usize])->String {
-    output(|d,_|k::web_clock_handoff(&indices(ids),d)).unwrap()
+    let words=ids.iter().flat_map(|&i|[i as u32,(i>>32) as u32]).collect::<Vec<_>>();
+    output(|d,_|k::web_clock_handoff_wide(&words,d)).unwrap()
 }
 pub(crate) fn retire(frames:bool)->&'static str {
     static LABELS:[OnceLock<String>;2]=[const {OnceLock::new()};2];

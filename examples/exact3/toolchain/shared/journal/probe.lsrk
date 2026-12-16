@@ -1,0 +1,120 @@
+from "types.lsrk" import XtcIdentity
+from "xtc_journal.lsrk" import xtc_identity_make, XtcRecorded, xtc_recorded_make, XtcAppCheckpoint, xtc_app_checkpoint_make, XtcAppPending, xtc_app_pending_make, XtcTrustUpdate, xtc_trust_update_make, XtcEnrollmentClock, xtc_enrollment_clock_make, xtc_identity_equal, xtc_recorded_matches, xtc_clock_complete
+
+pub fn test_rows() -> bool:
+	facets no_gc, fuel
+	let ridentity=xtc_identity_make(volume: 0x100000001,number: 0x100000002)
+	if ridentity.volume!=0x100000001 or ridentity.number!=0x100000002: return false
+	let edge0=xtc_recorded_make(identity: 1,mode: 3,bytes: 0x100000003,sha256: 5)
+	if edge0.identity!=1: return false
+	let edge1=xtc_recorded_make(identity: 2,mode: 3,bytes: 0x100000003,sha256: 1)
+	if edge1.sha256!=1: return false
+	let rrecorded=xtc_recorded_make(identity: 2,mode: 3,bytes: 0x100000003,sha256: 5)
+	if rrecorded.identity!=2 or rrecorded.mode!=3 or rrecorded.bytes!=0x100000003 or rrecorded.sha256!=5: return false
+	let edge2=xtc_app_checkpoint_make(exact: 1,state: 3)
+	if edge2.exact!=1: return false
+	let edge3=xtc_app_checkpoint_make(exact: 2,state: 1)
+	if edge3.state!=1: return false
+	let rappcheckpoint=xtc_app_checkpoint_make(exact: 2,state: 3)
+	if rappcheckpoint.exact!=2 or rappcheckpoint.state!=3: return false
+	let edge4=xtc_app_pending_make(stage: 1,stamp: 3,original: 4,checkpoint: 5)
+	if edge4.stage!=1: return false
+	let edge5=xtc_app_pending_make(stage: 2,stamp: 1,original: 4,checkpoint: 5)
+	if edge5.stamp!=1: return false
+	let edge6=xtc_app_pending_make(stage: 2,stamp: 3,original: 1,checkpoint: 5)
+	if edge6.original!=1: return false
+	let rapppending=xtc_app_pending_make(stage: 2,stamp: 3,original: 4,checkpoint: 5)
+	if rapppending.stage!=2 or rapppending.stamp!=3 or rapppending.original!=4 or rapppending.checkpoint!=5: return false
+	let edge7=xtc_trust_update_make(timestamp: 2,targets: 1,outcome: 4)
+	if edge7.targets!=1: return false
+	let edge8=xtc_trust_update_make(timestamp: 2,targets: 3,outcome: 1)
+	if edge8.outcome!=1: return false
+	let rtrustupdate=xtc_trust_update_make(timestamp: 2,targets: 3,outcome: 4)
+	if rtrustupdate.timestamp!=2 or rtrustupdate.targets!=3 or rtrustupdate.outcome!=4: return false
+	let high9=xtc_enrollment_clock_make(state: 2,now: 0x100000002)
+	if high9.state!=2: return false
+	let renrollmentclock=xtc_enrollment_clock_make(state: 2,now: 0x100000002)
+	if renrollmentclock.state!=2 or renrollmentclock.now!=0x100000002: return false
+	return true
+
+pub fn test_match() -> bool:
+	facets no_gc, fuel
+	let a=xtc_identity_make(volume: 0xffffffffffffffff,number: 0x100000000)
+	let b=xtc_identity_make(volume: 0xffffffff,number: 0x100000000)
+	let c=xtc_identity_make(volume: 0xffffffffffffffff,number: 0)
+	if xtc_identity_equal(a:,b:) or xtc_identity_equal(a:,b: c): return false
+	let r=xtc_recorded_make(identity: 1,mode: 7,bytes: 0x100000000,sha256: 2)
+	var x: FixedArray[u8,33]=fixed_new()
+	var y: FixedArray[u8,33]=fixed_new()
+	for i in 0..<11:
+		var held=a
+		var named=a
+		var mode=r.mode
+		var size=r.bytes
+		var read=r.bytes
+		var m: u32=32
+		var n: u32=32
+		if i==1: held=b
+		if i==2: named=c
+		if i==3: mode=6
+		if i==4: size=0
+		if i==5: read=0
+		if i==6: m=31
+		if i==7: m=33
+		if i==8: n=31
+		if i==9: n=33
+		if i==10: x[31]=1
+		if xtc_recorded_matches(row: r,expected: a,held:,named:,mode:,size:,read:,digest: x.as_slice().take(m),actual: y.as_slice().take(n))!=(i==0): return false
+	return true
+
+pub fn test_clock() -> bool:
+	facets no_gc, fuel
+	for i in 0..<2:
+		var r=xtc_enrollment_clock_make(state: 0,now: 0)
+		if not xtc_clock_complete(edit row: r,ok: i==1,now: 123): return false
+		if xtc_clock_complete(edit row: r,ok: true,now: 124): return false
+		if r.state!=2-i or r.now!=as_u64(i)*123: return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_rows(): return 1
+	if not test_match(): return 2
+	if not test_clock(): return 3
+	return 0
+
+@export_abi
+pub fn xtc_journal_contract(op,v: u32) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		let z=xtc_recorded_make(identity: v,mode: 3,bytes: 0x100000003,sha256: 5)
+		return z.identity
+	if op==1:
+		let z=xtc_recorded_make(identity: 2,mode: 3,bytes: 0x100000003,sha256: v)
+		return z.sha256
+	if op==2:
+		let z=xtc_app_checkpoint_make(exact: v,state: 3)
+		return z.exact
+	if op==3:
+		let z=xtc_app_checkpoint_make(exact: 2,state: v)
+		return z.state
+	if op==4:
+		let z=xtc_app_pending_make(stage: v,stamp: 3,original: 4,checkpoint: 5)
+		return z.stage
+	if op==5:
+		let z=xtc_app_pending_make(stage: 2,stamp: v,original: 4,checkpoint: 5)
+		return z.stamp
+	if op==6:
+		let z=xtc_app_pending_make(stage: 2,stamp: 3,original: v,checkpoint: 5)
+		return z.original
+	if op==7:
+		let z=xtc_trust_update_make(timestamp: 2,targets: v,outcome: 4)
+		return z.targets
+	if op==8:
+		let z=xtc_trust_update_make(timestamp: 2,targets: 3,outcome: v)
+		return z.outcome
+	if op==9:
+		let z=xtc_enrollment_clock_make(state: v,now: 0x100000002)
+		return z.state
+	return 255

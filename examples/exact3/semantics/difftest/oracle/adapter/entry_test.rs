@@ -1,6 +1,9 @@
 // The oracle compiles this against a separate, instrumented copy of each
 // adapter. The ordinary integration build contains no switches.
 thread_local! {
+    static CHANGE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static RESTORE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static REACHED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static SKIP: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 fn check_entries() {
@@ -54,7 +57,20 @@ pub fn check() {
         let caught = std::panic::catch_unwind(check_entries).is_err();
         SKIP.set(0);
         assert!(caught, "surviving adapter bypass {i}");
+        // Corrupt the completed call, then repeat against the same
+        // corruption with just this adapter returning the Rust answer.
+        CHANGE.set(i);
+        REACHED.set(false);
+        let caught = std::panic::catch_unwind(check_entries).is_err();
+        assert!(REACHED.get() && caught, "unused K reply {i}");
+        RESTORE.set(i);
+        REACHED.set(false);
+        check_entries();
+        assert!(REACHED.get(), "substitution skipped K {i}");
+        CHANGE.set(0);
+        RESTORE.set(0);
         refused += 1;
     }
     println!("DT_BYPASS {refused}");
+    println!("DT_SUBSTITUTIONS {refused}");
 }

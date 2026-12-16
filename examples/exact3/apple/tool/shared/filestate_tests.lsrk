@@ -1,0 +1,25 @@
+from "file_state.lsrk" import AtFileState, at_file_state_new, at_file_state_digest, at_file_state_publish, at_file_state_find, at_file_state_write
+
+@export_abi
+pub fn test_at_file_state_tape() -> bool:
+	facets fuel
+	var rows: Arena[AtFileState]=arena_new(0)
+	var row=at_file_state_new(dev: 2, ino: 3, changed: 4, changed_ns: 5, modified: 6, modified_ns: 7, size: 8, link_dev: 9, link_ino: 10, link_changed: 11, link_changed_ns: 12)
+	if row.digest or row.a!=0 or row.b!=0 or row.c!=0 or row.d!=0: return false
+	if not at_file_state_publish(edit rows:, row:): return false
+	at_file_state_digest(edit row:, a: 13, b: 14, c: 15, d: 16)
+	if not at_file_state_publish(edit rows:, row:): return false
+	if at_file_state_find(rows:, slot: 0)!=0 or at_file_state_find(rows:, slot: 1)!=1: return false
+	if at_file_state_find(rows:, slot: 2)!=4294967295 or at_file_state_find(rows:, slot: 9)!=4294967295: return false
+	var words: FixedArray[u64,16]=fixed_new()
+	words[0]=98
+	words[12]=77
+	if at_file_state_write(row: rows.at(1), edit words: words.as_mut_slice().take_mut(15))!=0 or words[0]!=98: return false
+	if at_file_state_write(row: rows.at(0), edit words: words.as_mut_slice().take_mut(11))!=0 or words[0]!=98: return false
+	if at_file_state_write(row: rows.at(0), edit words: words.as_mut_slice().take_mut(12))!=12 or words[12]!=77: return false
+	for i in 0..<12:
+		if words[i]!=as_u64(i+1): return false
+	if at_file_state_write(row: rows.at(1), edit words: words.as_mut_slice())!=16: return false
+	for i in 0..<16:
+		if words[i]!=as_u64(i+1): return false
+	return true

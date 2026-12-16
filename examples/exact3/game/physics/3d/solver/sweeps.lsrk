@@ -1,0 +1,17 @@
+// Contacts occupy the prefix of the island input. Admit all sweep
+// endpoints before exposing any pair from the new suffix.
+@export_abi
+fn p3_solver_sweep_pairs(loan: Slice[P3SweepRow], count, bodies, start: u32, edit pairs: Slice[u32]) -> bool:
+	facets fuel
+	if count>loan.len or start>pairs.len: return false
+	if count>(pairs.len-start)/2: return false
+	var rows: Arena[P3SweepRow]=arena_new(0)
+	for i in 0..<count:
+		let row=loan[i]
+		if row.support>3: return false
+		if not p3_sweep_append(edit rows:, row:, bodies:): return false
+	for j in 0..<rows.len:
+		let accepted=rows.at(j)
+		pairs[start+j*2]=accepted.a
+		pairs[start+j*2+1]=accepted.b
+	return true

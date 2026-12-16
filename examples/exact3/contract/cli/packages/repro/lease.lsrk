@@ -1,0 +1,6 @@
+from "shared.lsrk" import CliDeclarationFiles
+
+// Try to lend the capture session to the host across read completions.
+@export_abi
+pub fn cli_package_lease(edit sessions: Arena[CliDeclarationFiles]) -> u32:
+	return sessions.len

@@ -10,7 +10,7 @@ def anatomy():
     for name in ['parts','library','slot']:
         code+='\n'+joined(root/'anatomy'/(name+'.lsrk'))
     (work/'anatomy.lsrk').write_text(code+'\n'+test)
-    result=run('anatomy',laser,'test','anatomy.lsrk')
-    print(result[-180:])
-    assert '3-arm' in result
+    result=run('anatomy',laser,'test','--json','anatomy.lsrk')
+    names=re.findall(r'^pub fn (test_cl_controls_\w+)\(',test,re.M)
+    print(parity_report(result,'anatomy.lsrk',names))
 if __name__=='__main__': anatomy()

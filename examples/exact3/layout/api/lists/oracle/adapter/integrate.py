@@ -60,6 +60,7 @@ def adapt(ws,command,core):
     for name in streams:
         assert (check/name).read_bytes()==(ws.OUT/name).read_bytes(),name
     print('Adapter reproduced all',len(streams),'Rust vector streams')
+    streams_trace=trace_streams(ws,streams)
     refused={}
     for name in entries:
         with tempfile.TemporaryDirectory(dir=ws.OUT) as tmp:
@@ -79,7 +80,51 @@ def adapt(ws,command,core):
     assert counts and all(int(p)>0 and int(f)==int(i)==0 for p,f,i in counts)
     results=[ws.suite(work,p,'--','--include-ignored',env=env) for p in ('exact-layout','exact-layout-grid')]
     matrix=compare(ws,command,core,work,env)
+    matrix['abi_streams']=streams_trace
+    if os.environ.get('LISTS_ABI_RECORD'):
+        matrix['abi_suite']=trace_suite(ws,work,env)
     return results+[dict(command=' '.join(cmd),passed=sum(int(p) for p,_,_ in counts),failed=0,ignored=0)],refused,compare_edges(ws,command,core,work,env),matrix
+
+def trace_streams(ws,streams):
+    # The same relinked run, recorded for K to replay: the space, lane and
+    # child entries it calls, each kept to LISTS_ABI_CAP bytes. The traced
+    # run must still reproduce every Rust stream.
+    import lzma
+    with tempfile.TemporaryDirectory(dir=ws.OUT) as tmp:
+        d=Path(tmp)
+        for file in ['inputs','placed']:
+            shutil.copyfile(ws.OUT/file,d/file)
+        path=ws.OUT/'abi-streams'
+        path.write_bytes(b'')
+        subprocess.run([ws.OUT/'recheck'],cwd=d,check=True,timeout=900,
+                       env={**os.environ,'LISTS_ABI_TRACE':str(path),'LISTS_ABI_CAP':'24000'})
+        for name in streams:
+            assert (d/name).read_bytes()==(ws.OUT/name).read_bytes(),('traced run',name)
+    data=path.read_bytes()
+    committed=HERE.parent/'abi-streams.xz'
+    if os.environ.get('LISTS_ABI_RECORD'):
+        committed.write_bytes(lzma.compress(data,preset=9|lzma.PRESET_EXTREME))
+    assert data==lzma.decompress(committed.read_bytes()),'stream ABI trace differs from the committed one'
+    print('Stream ABI trace',len(data),'bytes')
+    return dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
+
+def trace_suite(ws,work,env):
+    # The grid suite on one thread, recorded for K to replay with each entry
+    # kept to LISTS_ABI_CAP bytes per test binary. Hash map order makes the
+    # call order differ between runs, so the committed trace is recorded
+    # once (LISTS_ABI_RECORD) from a passing run and every check replays it.
+    import lzma
+    path=ws.OUT/'abi-suite'
+    path.write_bytes(b'')
+    p=subprocess.run(['cargo','test','--offline','--locked','--release','-p','exact-layout-grid','--',
+                      '--include-ignored','--test-threads=1'],cwd=work,stdout=subprocess.PIPE,
+                     stderr=subprocess.STDOUT,text=True,env=dict(env,LISTS_ABI_TRACE=str(path),LISTS_ABI_CAP='6000'))
+    counts=re.findall(r'test result: ok. (\d+) passed; (\d+) failed',p.stdout)
+    assert p.returncode==0 and counts and sum(int(x) for x,_ in counts)>0, p.stdout[-2000:]
+    data=path.read_bytes()
+    (HERE.parent/'abi-suite.xz').write_bytes(lzma.compress(data,preset=9|lzma.PRESET_EXTREME))
+    print('Grid suite ABI trace recorded',len(data),'bytes')
+    return dict(bytes=len(data),passed=sum(int(x) for x,_ in counts))
 
 def compare_edges(ws,command,core,work,adapted_env):
     # A separate release build lets the comparison inspect panic payloads.

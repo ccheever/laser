@@ -15,6 +15,7 @@ def overlay(rust, abi, work, files):
         assert dest.read_text().endswith(tests)
     from install import install
     install(grid,"gd_place")
+    coverage_loan(grid / "src")
     for crate in ('layout/grid','layout/block'):
         for path in (rust/crate/'tests').rglob('*.rs'):
             assert path.read_bytes()==(dst/path.relative_to(rust)).read_bytes()
@@ -40,3 +41,37 @@ def overlay(rust, abi, work, files):
     key = 'name = "exact-layout-grid"\nversion = "0.1.0"\ndependencies = ['
     replace('Cargo.lock',key,'name = "gd-place"\nversion = "0.0.1"\n\n[[package]]\n'+key+'\n "gd-place",')
     return dst
+
+
+def coverage_loan(src):
+    # Only the standalone overlay has the original Rust frame and sizing.
+    # The combined frame already supplies repeat flags and lends Placement.
+    def adapt(name, replacements):
+        path = src / name
+        text = path.read_text()
+        for old, new in replacements:
+            assert text.count(old) == 1, (name, old)
+            text = text.replace(old, new)
+        path.write_text(text)
+
+    adapt('lib.rs', [
+        ('''        placement.coverage = core::array::from_fn(|axis| {
+            style.grid_container.auto_repeat[axis]
+                .as_ref()
+                .filter(|r| r.fit)
+                .map(|_| BTreeMap::new())
+        });''', '''        for (axis, repeat) in style.grid_container.auto_repeat.iter().enumerate() {
+            if repeat.as_ref().is_some_and(|r| r.fit) {
+                placement.repeat_flags |= 4 << axis;
+            }
+        }'''),
+        ('let coverage = self.placement.as_ref().unwrap().coverage[axis].as_ref();',
+         'let coverage = self.placement.as_ref().unwrap();'),
+    ])
+    adapt('sizing.rs', [
+        ('use alloc::collections::BTreeMap;\n', ''),
+        ('coverage: Option<&BTreeMap<i64, i64>>,', 'coverage: &crate::placement::Placement,'),
+        ('''                if let Some(coverage) = coverage {
+                    self.covered += coverage.get(&index).copied().unwrap_or_default();
+                }''', '                self.covered += coverage.covered_line(axis, index).unwrap_or_default();'),
+    ])

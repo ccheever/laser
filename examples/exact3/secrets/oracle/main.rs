@@ -3,7 +3,6 @@ mod contract;
 mod android;
 mod desktop;
 mod errors;
-mod files;
 mod memory;
 mod publication;
 mod slot;
@@ -84,9 +83,6 @@ fn main() {
     }
     if std::env::args().nth(2).as_deref() == Some("slot") {
         return slot::emit();
-    }
-    if std::env::args().nth(2).as_deref() == Some("files") {
-        return files::emit();
     }
     if std::env::args().nth(2).as_deref() == Some("desktop") {
         publication::publication();

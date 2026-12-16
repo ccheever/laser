@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+layout.lsrk	8	1	rank>=nodes.len	false	refused	2	if rank>=nodes.len: return SesResult(tag: 8, payload: rank)
+layout.lsrk	8	1	rank>=nodes.len	true	refused	1	if rank>=nodes.len: return SesResult(tag: 8, payload: rank)
+layout.lsrk	9	1	response==1	false	refused	1	if response==1: return SesResult(tag: 1, payload: rank)
+layout.lsrk	9	1	==	!=	refused	1	if response==1: return SesResult(tag: 1, payload: rank)
+layout.lsrk	9	1	response==1	true	refused	1	if response==1: return SesResult(tag: 1, payload: rank)
+layout.lsrk	10	1	!=	==	refused	3	if response!=0: return SesResult(tag: 2, payload: rank)
+layout.lsrk	10	1	response!=0	true	refused	2	if response!=0: return SesResult(tag: 2, payload: rank)
+layout.lsrk	15	1	==	!=	refused	1	return a.len==b.len and a.eq_at(0,b)
+layout.lsrk	15	1	and	or	refused	2	return a.len==b.len and a.eq_at(0,b)
+layout.lsrk	21	1	>=	>	refused	2	if rank>=values.len: return 8
+layout.lsrk	21	1	rank>=values.len	true	refused	1	if rank>=values.len: return 8
+layout.lsrk	21	1	rank>=values.len	false	refused	1	if rank>=values.len: return 8
+layout.lsrk	22	1	not	(removed)	refused	2	if not frame: return 4
+layout.lsrk	22	1	not frame	false	refused	1	if not frame: return 4
+layout.lsrk	22	1	not frame	true	refused	1	if not frame: return 4
+layout.lsrk	23	1	covered	true	refused	1	if covered: return 5
+layout.lsrk	23	1	covered	false	refused	1	if covered: return 5
+layout.lsrk	24	1	base_validate(dimension)!=as_u64(dimension.len)	true	refused	1	if base_validate(dimension)!=as_u64(dimension.len): return 9
+layout.lsrk	24	1	!=	==	refused	1	if base_validate(dimension)!=as_u64(dimension.len): return 9
+layout.lsrk	24	1	base_validate(dimension)!=as_u64(dimension.len)	false	refused	2	if base_validate(dimension)!=as_u64(dimension.len): return 9
+layout.lsrk	30	1	ses_history_eq(a: dimension,b: b"width")	true	refused	2	if ses_history_eq(a: dimension,b: b"width"): v=w
+layout.lsrk	30	1	ses_history_eq(a: dimension,b: b"width")	false	refused	1	if ses_history_eq(a: dimension,b: b"width"): v=w
+layout.lsrk	31	1	ses_history_eq(a: dimension,b: b"height")	true	refused	1	else if ses_history_eq(a: dimension,b: b"height"): v=h
+layout.lsrk	31	1	ses_history_eq(a: dimension,b: b"height")	false	refused	1	else if ses_history_eq(a: dimension,b: b"height"): v=h
+layout.lsrk	32	1	ses_history_eq(a: dimension,b: b"x") or ses_history_eq(a: dimension,b: b"left")	true	refused	1	else if ses_history_eq(a: dimension,b: b"x") or ses_history_eq(a: dimension,b: b"left"): v=left
+layout.lsrk	32	1	ses_history_eq(a: dimension,b: b"x") or ses_history_eq(a: dimension,b: b"left")	false	refused	1	else if ses_history_eq(a: dimension,b: b"x") or ses_history_eq(a: dimension,b: b"left"): v=left
+layout.lsrk	33	1	ses_history_eq(a: dimension,b: b"y") or ses_history_eq(a: dimension,b: b"top")	false	refused	2	else if ses_history_eq(a: dimension,b: b"y") or ses_history_eq(a: dimension,b: b"top"): v=top
+layout.lsrk	33	1	ses_history_eq(a: dimension,b: b"y") or ses_history_eq(a: dimension,b: b"top")	true	refused	1	else if ses_history_eq(a: dimension,b: b"y") or ses_history_eq(a: dimension,b: b"top"): v=top
+layout.lsrk	34	1	ses_history_eq(a: dimension,b: b"right")	false	refused	2	else if ses_history_eq(a: dimension,b: b"right"): v=left+w
+layout.lsrk	34	1	ses_history_eq(a: dimension,b: b"right")	true	refused	1	else if ses_history_eq(a: dimension,b: b"right"): v=left+w
+layout.lsrk	35	1	ses_history_eq(a: dimension,b: b"bottom")	true	refused	1	else if ses_history_eq(a: dimension,b: b"bottom"): v=top+h
+layout.lsrk	36	1	ses_history_eq(a: dimension,b: b"centerX")	true	refused	2	else if ses_history_eq(a: dimension,b: b"centerX"): v=left+w/2.0
+layout.lsrk	36	1	ses_history_eq(a: dimension,b: b"centerX")	false	refused	2	else if ses_history_eq(a: dimension,b: b"centerX"): v=left+w/2.0
+layout.lsrk	37	1	ses_history_eq(a: dimension,b: b"centerY")	false	refused	1	else if ses_history_eq(a: dimension,b: b"centerY"): v=top+h/2.0
+layout.lsrk	37	1	ses_history_eq(a: dimension,b: b"centerY")	true	refused	1	else if ses_history_eq(a: dimension,b: b"centerY"): v=top+h/2.0
+layout.lsrk	38	1	ses_history_eq(a: dimension,b: b"baseline")	false	refused	1	else if ses_history_eq(a: dimension,b: b"baseline"):
+layout.lsrk	38	1	ses_history_eq(a: dimension,b: b"baseline")	true	refused	1	else if ses_history_eq(a: dimension,b: b"baseline"):
+layout.lsrk	39	1	not	(removed)	refused	1	if not baseline: return 6
+layout.lsrk	39	1	not baseline	false	refused	1	if not baseline: return 6
+layout.lsrk	39	1	not baseline	true	refused	1	if not baseline: return 6

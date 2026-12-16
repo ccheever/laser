@@ -1,0 +1,54 @@
+// A ticket is a field in a retained column. A vacant cell holds the
+// next one-based link in its word, including for nonnumeric game keys.
+pub record GcPagesKeyPosition:
+	block: u32
+	row: u32
+	width: u32
+
+@export_abi
+pub fn gc_pages_key_position(ticket: u32) -> GcPagesKeyPosition:
+	return GcPagesKeyPosition(block: ticket/64, row: ticket%64, width: 64)
+
+// Only the matching numeric layouts have built-in Ord. A zero reply
+// asks the game for its comparator with the original operand order.
+@export_abi
+pub fn gc_pages_key_compare(stored, query: GcPagesCell) -> u32:
+	if stored.tag!=query.tag: return 0
+	if stored.tag==1:
+		if stored.word<query.word: return 1
+		if stored.word==query.word: return 2
+		return 3
+	if stored.tag==2:
+		if stored.integer<query.integer: return 1
+		if stored.integer==query.integer: return 2
+		return 3
+	return 0
+
+// Commit chooses a binding action first. Consume the free link only
+// after a successful insertion. Never touch the head on a bad reply.
+@export_abi
+pub fn gc_pages_rebind(edit p: Slice[u64], h: u64, binding: GcPagesBinding, edit prior: GcPagesCell, key: GcPagesCell) -> u32:
+	if gc_pages_root(p:, h:)==0 or binding.id==4294967295: return 5
+	if binding.action==1:
+		if prior.tag!=0 or not gc_pages_accept_cell(old: 0, next: key.tag): return 5
+		let _=gc_pages_bind(edit p:, h:, removed: false, id: binding.id, link: prior.word)
+		prior=key
+		return prior.tag
+	if binding.action!=2 or prior.tag==0: return 5
+	let head=gc_pages_bind(edit p:, h:, removed: true, id: binding.id, link: 0)
+	prior=GcPagesCell(tag: 0, word: head, integer: 0, number: 0.0)
+	return prior.tag
+
+// A stream requests >=, < or ==. Zero delegates the exact operation
+// to the game. One means false and two means true.
+@export_abi
+pub fn gc_pages_key_reply(command: u32, stored, query: GcPagesCell) -> u32:
+	requires command>=1 and command<=3
+	let order=gc_pages_key_compare(stored:, query:)
+	if order==0: return 0
+	if command==1:
+		if order>=2: return 2
+	else if command==2:
+		if order==1: return 2
+	else if order==2: return 2
+	return 1

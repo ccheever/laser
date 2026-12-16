@@ -1,0 +1,88 @@
+from "tree_nodes.lsrk" import P3TreeNodeRow, p3_node_create, p3_node_store, p3_node_find, p3_node_parent, p3_node_load
+
+pub fn test_tree_node_stride() -> bool:
+	facets fuel
+	var words: FixedArray[u32,50]=fixed_new()
+	for i in 0..<50: words[i]=i+1
+	var nodes: Arena[P3TreeNodeRow]=arena_new(0)
+	if not p3_node_load(edit nodes:, words: words.as_slice(), count: 4): return false
+	if nodes.len!=4: return false
+	for i in 0..<4:
+		let at=i*12+i/2
+		let row=nodes.at(i)
+		if f32_to_bits(row.lo_x)!=at+1 or f32_to_bits(row.lo_y)!=at+2 or f32_to_bits(row.lo_z)!=at+3: return false
+		if f32_to_bits(row.hi_x)!=at+4 or f32_to_bits(row.hi_y)!=at+5 or f32_to_bits(row.hi_z)!=at+6: return false
+		if row.parent!=at+7 or row.left!=at+8 or row.right!=at+9: return false
+		if row.height!=at+10 or row.first!=at+11: return false
+	return true
+
+pub fn test_tree_node_links() -> bool:
+	facets fuel
+	var words: FixedArray[u32,11]=fixed_new()
+	words[0]=0x80000000
+	words[6]=0xffffffff
+	words[10]=19
+	var nodes: Arena[P3TreeNodeRow]=arena_new(0)
+	var row=p3_node_create(words: words.as_slice(), at: 0)
+	if not p3_node_store(edit nodes:, slot: 0, row:): return false
+	if p3_node_find(nodes:, slot: 1, parent: 0xffffffff)!=1: return false
+	if p3_node_find(nodes:, slot: 0, parent: 0xffffffff)!=0: return false
+	if p3_node_parent(edit nodes:, slot: 0, old: 1, parent: 9): return false
+	if not p3_node_parent(edit nodes:, slot: 0, old: 0xffffffff, parent: 9): return false
+	if p3_node_find(nodes:, slot: 0, parent: 9)!=0: return false
+	let saved=nodes.at(0)
+	if saved.first!=19 or f32_to_bits(saved.lo_x)!=0x80000000: return false
+	row.first=11
+	if not p3_node_store(edit nodes:, slot: 0, row:): return false
+	return nodes.len==1 and nodes.at(0).first==11
+
+pub fn test_tree_node_extents() -> bool:
+	facets fuel
+	var words: FixedArray[u32,25]=fixed_new()
+	var nodes: Arena[P3TreeNodeRow]=arena_new(0)
+	var tiny: Arena[P3TreeNodeRow]=arena_new(1)
+	if not p3_node_load(edit nodes:, words: words.as_slice().take(0), count: 0): return false
+	if p3_node_load(edit nodes:, words: words.as_slice().take(24), count: 1): return false
+	if p3_node_load(edit nodes:, words: words.as_slice(), count: 3): return false
+	if p3_node_load(edit nodes: tiny, words: words.as_slice(), count: 1): return false
+	return nodes.len==0 and tiny.len==0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_tree_node_stride(): return 1
+	if not test_tree_node_links(): return 2
+	if not test_tree_node_extents(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_node_extent(at: u32) -> u32:
+	var words: FixedArray[u32,12]=fixed_new()
+	return p3_node_create(words: words.as_slice(), at:).first
+
+@export_abi
+pub fn p3_guard_node_store(slot: u32) -> u32:
+	facets fuel
+	var words: FixedArray[u32,11]=fixed_new()
+	var nodes: Arena[P3TreeNodeRow]=arena_new(0)
+	let row=p3_node_create(words: words.as_slice(), at: 0)
+	if p3_node_store(edit nodes:, slot:, row:): return 1
+	return 0
+
+@export_abi
+pub fn p3_guard_node_parent(slot: u32) -> u32:
+	facets fuel
+	var words: FixedArray[u32,25]=fixed_new()
+	var nodes: Arena[P3TreeNodeRow]=arena_new(0)
+	if not p3_node_load(edit nodes:, words: words.as_slice(), count: 1): return 0
+	if p3_node_parent(edit nodes:, slot:, old: 0, parent: 1): return 1
+	return 2
+
+@export_abi
+pub fn p3_guard_node_load(count: u32) -> u32:
+	facets fuel
+	var words: FixedArray[u32,25]=fixed_new()
+	var nodes: Arena[P3TreeNodeRow]=arena_new(0)
+	if not p3_node_load(edit nodes:, words: words.as_slice(), count:): return 0
+	if p3_node_load(edit nodes:, words: words.as_slice(), count: 0): return 1
+	return 2

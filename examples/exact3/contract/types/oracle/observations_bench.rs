@@ -26,7 +26,7 @@ macro_rules! sample {
                     .map(|v| v.to_vec())
             })
             .collect();
-        (sink.errors, values)
+        (sink.errors.into(), values)
     }};
 }
 mod ported {

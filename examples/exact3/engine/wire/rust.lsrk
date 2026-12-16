@@ -1,0 +1,113 @@
+from "records.lsrk" import WireSpan
+
+// Fixed Reader and error declarations shared by all generated Rust files.
+const WIRE_READER: Slice[u8]=b"\n#[derive(Clone, Debug, PartialEq, Eq)]\npub enum WireError {\nVersionDisagreement { expected: u16, got: u16 },\nTruncated,\nTrailingBytes { remaining: usize },\nUnknownMessage(u8),\nUnknownVariant { enum_name: &'static str, value: u8 },\nInvalidBool(u8),\nInvalidUtf8,\nBudget(BudgetError),\n}\nimpl From<BudgetError> for WireError {\nfn from(e: BudgetError) -> Self { Self::Budget(e) }\n}\nstruct Reader<'a> { bytes: &'a [u8], pos: usize }\nimpl<'a> Reader<'a> {\nfn new(bytes: &'a [u8]) -> Self { Self { bytes, pos: 0 } }\nfn remaining(&self) -> usize { self.bytes.len().saturating_sub(self.pos) }\nfn take(&mut self, n: usize) -> Result<&'a [u8], WireError> {\nlet end = self.pos.checked_add(n).ok_or(WireError::Truncated)?;\nif end > self.bytes.len() { return Err(WireError::Truncated); }\nlet slice = &self.bytes[self.pos..end];\nself.pos = end;\nOk(slice)\n}\nfn read_u8(&mut self) -> Result<u8, WireError> { Ok(self.take(1)?[0]) }\nfn read_bool(&mut self) -> Result<bool, WireError> {\nmatch self.read_u8()? { 0 => Ok(false), 1 => Ok(true), v => Err(WireError::InvalidBool(v)) }\n}\nfn read_u16(&mut self) -> Result<u16, WireError> {\nlet b: [u8; 2] = self.take(2)?.try_into().unwrap();\nOk(u16::from_le_bytes(b))\n}\nfn read_u32(&mut self) -> Result<u32, WireError> {\nlet b: [u8; 4] = self.take(4)?.try_into().unwrap();\nOk(u32::from_le_bytes(b))\n}\nfn read_u64(&mut self) -> Result<u64, WireError> {\nlet b: [u8; 8] = self.take(8)?.try_into().unwrap();\nOk(u64::from_le_bytes(b))\n}\nfn read_text(&mut self, budget: &DecodeBudget) -> Result<String, WireError> {\nlet len = self.read_u32()? as usize;\nbudget.check_text(len)?;\nbudget.check_alloc(len, self.remaining())?;\nlet slice = self.take(len)?;\nstd::str::from_utf8(slice).map(str::to_owned).map_err(|_| WireError::InvalidUtf8)\n}\nfn read_bytes(&mut self, budget: &DecodeBudget) -> Result<Vec<u8>, WireError> {\nlet len = self.read_u32()? as usize;\nbudget.check_bytes(len)?;\nbudget.check_alloc(len, self.remaining())?;\nOk(self.take(len)?.to_vec())\n}\nfn finish(&self) -> Result<(), WireError> {\nlet rem = self.remaining();\nif rem == 0 { Ok(()) } else { Err(WireError::TrailingBytes { remaining: rem }) }\n}\n}\n\n"
+
+fn wire_rust_enum(edit dst: Slice[u8], at: u32, e: Slice[u32], s: Slice[u8], node: u32) -> u32:
+	let w=wire_key(e:, node:)
+	var p=wire_emit(edit dst:, at:, s: b"#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]\n#[repr(u8)]\n")
+	p=wire_expand(edit dst:, at: p, s:, w:, digit: 0, fmt: b"pub enum @ {\n")
+	for pass in 0..<2:
+		var item=e[node+10]
+		for i in 0..<e[node+8]:
+			if e[item]!=14: return dst.len
+			let v=wire_string(e:, node: item)
+			if pass==0: p=wire_expand(edit dst:, at: p, s:, w: v, digit: i, fmt: b"    @ = #,\n")
+			else: p=wire_expand(edit dst:, at: p, s:, w: v, digit: i, fmt: b"            # => Ok(Self::@),\n")
+			item=e[item+11]
+		if pass==0: p=wire_expand(edit dst:, at: p, s:, w:, digit: 0, fmt: b"}\nimpl @ {\n    pub fn decode(v: u8) -> Result<Self, WireError> {\n        match v {\n")
+	p=wire_emit(edit dst:, at: p, s: b"            other => Err(WireError::UnknownVariant { enum_name: ")
+	p=wire_debug(edit dst:, at: p, s:, w:)
+	return wire_emit(edit dst:, at: p, s: b", value: other }),\n        }\n    }\n}\n")
+
+// Rust phases are declaration, envelope preflight, encode and decode.
+fn wire_rust_field(edit dst: Slice[u8], at: u32, s: Slice[u8], w: WireSpan, k,phase: u32, env: bool) -> u32:
+	var p=at
+	let id=k
+	if phase==6:
+		if k==1: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"    pub @: u8,\n")
+		if k==2: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"    pub @: u16,\n")
+		if k==4: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"    pub @: u32,\n")
+		if k==5: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"    pub @: bool,\n")
+		if k==6: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"    pub @: String,\n")
+		if k==7: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"    pub @: Vec<u8>,\n")
+		if k==8: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"    pub @: u64,\n")
+	if phase==7 or (phase==8 and not env):
+		if k==6:
+			if not env: p=wire_emit(edit dst:, at: p, s: b"        ")
+			if env: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        budget.check_text(self.@.len())?;\n")
+			else: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        budget.check_text(m.@.len())?;\n")
+		if k==7:
+			if not env: p=wire_emit(edit dst:, at: p, s: b"        ")
+			if env: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        budget.check_bytes(self.@.len())?;\n")
+			else: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        budget.check_bytes(m.@.len())?;\n")
+	if phase==8:
+		if env:
+			if k==1: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        buf.push(self.@);\n")
+			if k==5: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        buf.push(u8::from(self.@));\n")
+			if k==2 or k==4 or k==8: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        buf.extend_from_slice(&self.@.to_le_bytes());\n")
+			if k==6: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        let b = self.@.as_bytes();\n")
+			if k==7: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        let b = &self.@;\n")
+		else:
+			if k==1: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        buf.push(m.@);\n")
+			if k==5: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        buf.push(u8::from(m.@));\n")
+			if k==2 or k==4 or k==8: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        buf.extend_from_slice(&m.@.to_le_bytes());\n")
+			if k==6: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        let b = m.@.as_bytes();\n")
+			if k==7: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        let b = &m.@;\n")
+		if k==6 or k==7: p=wire_emit(edit dst:, at: p, s: b"        buf.extend_from_slice(&(b.len() as u32).to_le_bytes());\n        buf.extend_from_slice(b);\n")
+	if phase==9:
+		if k==1: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        let @ = r.read_u8()?;\n")
+		if k==2: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        let @ = r.read_u16()?;\n")
+		if k==4: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        let @ = r.read_u32()?;\n")
+		if k==5: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        let @ = r.read_bool()?;\n")
+		if k==6: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        let @ = r.read_text(budget)?;\n")
+		if k==7: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        let @ = r.read_bytes(budget)?;\n")
+		if k==8: p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"        let @ = r.read_u64()?;\n")
+		if env and k==2 and wire_equal(s:, w:, name: b"version"): p=wire_emit(edit dst:, at: p, s: b"        if version != VERSION { return Err(WireError::VersionDisagreement { expected: VERSION, got: version }); }\n")
+	return p
+
+fn wire_rust_codec(edit dst: Slice[u8], at: u32, e: Slice[u32], s: Slice[u8], env,messages: u32) -> u32:
+	var p=at
+	let fields=wire_lookup(e:, s:, parent: env, key: b"fields")
+	p=wire_emit(edit dst:, at: p, s: b"\n#[derive(Clone, Debug, PartialEq, Eq)]\npub struct Envelope {\n")
+	p=wire_fields(edit dst:, at: p, e:, s:, start: fields, env: true, phase: 6)
+	p=wire_emit(edit dst:, at: p, s: b"}\nimpl Envelope {\n    pub fn encode(&self) -> Result<Vec<u8>, WireError> {\n        let budget = DecodeBudget::default();\n")
+	p=wire_fields(edit dst:, at: p, e:, s:, start: fields, env: true, phase: 7)
+	p=wire_emit(edit dst:, at: p, s: b"        let mut buf = Vec::new();\n")
+	p=wire_fields(edit dst:, at: p, e:, s:, start: fields, env: true, phase: 8)
+	p=wire_emit(edit dst:, at: p, s: b"        Ok(buf)\n    }\n    pub fn decode(bytes: &[u8], budget: &DecodeBudget) -> Result<Self, WireError> {\nlet mut r = Reader::new(bytes);\n")
+	p=wire_fields(edit dst:, at: p, e:, s:, start: fields, env: true, phase: 9)
+	p=wire_emit(edit dst:, at: p, s: b"        r.finish()?;\n        Ok(Self { ")
+	p=wire_fields(edit dst:, at: p, e:, s:, start: fields, env: true, phase: 4)
+	p=wire_emit(edit dst:, at: p, s: b" })\n    }\n}\n")
+	for pass in 0..<4:
+		if pass==1: p=wire_emit(edit dst:, at: p, s: b"\n#[derive(Clone, Debug, PartialEq, Eq)]\npub enum Message {\n")
+		if pass==2: p=wire_emit(edit dst:, at: p, s: b"}\nimpl Message {\n    pub fn encode(&self) -> Result<Vec<u8>, WireError> {\n        let budget = DecodeBudget::default();\n        let mut buf = Vec::new();\n        buf.extend_from_slice(&VERSION.to_le_bytes());\n        match self {\n")
+		if pass==3: p=wire_emit(edit dst:, at: p, s: b"        }\n        Ok(buf)\n    }\n    pub fn decode(bytes: &[u8], budget: &DecodeBudget) -> Result<Self, WireError> {\nlet mut r = Reader::new(bytes);\nlet version = r.read_u16()?;\nif version != VERSION { return Err(WireError::VersionDisagreement { expected: VERSION, got: version }); }\nlet id = r.read_u8()?;\nlet msg = match id {\n")
+		var node=e[messages+10]
+		for j in 0..<e[messages+8]:
+			let w=wire_key(e:, node:)
+			let tag=wire_lookup(e:, s:, parent: node, key: b"id")
+			if e[tag]!=7: return dst.len
+			let id=e[tag+8]&255
+			let start=wire_lookup(e:, s:, parent: node, key: b"fields")
+			if pass==0:
+				p=wire_emit(edit dst:, at: p, s: b"\n#[derive(Clone, Debug, PartialEq, Eq)]\n")
+				p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"pub struct @ {\n")
+				p=wire_fields(edit dst:, at: p, e:, s:, start: start, env: false, phase: 6)
+				p=wire_emit(edit dst:, at: p, s: b"}\n")
+			if pass==1:
+				p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"    @(@),\n")
+			if pass==2:
+				p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"            Self::@(m) => {\n                buf.push(#);\n")
+				p=wire_fields(edit dst:, at: p, e:, s:, start: start, env: false, phase: 8)
+				p=wire_emit(edit dst:, at: p, s: b"            }\n")
+			if pass==3:
+				p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"            # => {\n")
+				p=wire_fields(edit dst:, at: p, e:, s:, start: start, env: false, phase: 9)
+				p=wire_expand(edit dst:, at: p, s:, w:, digit: id, fmt: b"                Self::@(@ { ")
+				p=wire_fields(edit dst:, at: p, e:, s:, start: start, env: false, phase: 4)
+				p=wire_emit(edit dst:, at: p, s: b" })\n            }\n")
+			node=e[node+11]
+	p=wire_emit(edit dst:, at: p, s: b"            other => return Err(WireError::UnknownMessage(other)),\n        };\n        r.finish()?;\n        Ok(msg)\n    }\n}\n")
+	return p

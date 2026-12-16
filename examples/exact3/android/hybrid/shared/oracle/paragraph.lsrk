@@ -1,0 +1,53 @@
+@export_abi
+pub fn test_ah_paragraph_nested() -> bool:
+	var a: FixedArray[u32,6]=fixed_new()
+	var b: FixedArray[u32,6]=fixed_new()
+	var key: FixedArray[u8,48]=fixed_new()
+	key[24]=33
+	key[28]=2
+	if ah_measure_start(edit st:a.as_mut_slice(),style:1,key:key.as_slice())!=1: return false
+	if a[0]!=1 or a[1]!=1 or a[2]!=33 or a[3]!=34 or a[4]!=48 or a[5]!=0: return false
+	if ah_measure_continue(edit st:a.as_mut_slice(),op:1,status:0,used:0)!=2: return false
+	if ah_measure_continue(edit st:a.as_mut_slice(),op:1,status:1,used:0)!=0 or a[0]!=2: return false
+	if ah_measure_start(edit st:b.as_mut_slice(),style:0,key:key.as_slice())!=1: return false
+	if ah_measure_continue(edit st:b.as_mut_slice(),op:1,status:1,used:17)!=4: return false
+	if ah_measure_continue(edit st:a.as_mut_slice(),op:2,status:1,used:17)!=3 or a[5]!=65: return false
+	if ah_measure_continue(edit st:a.as_mut_slice(),op:3,status:1,used:17)!=4: return false
+	if a[1]!=1 or a[2]!=33 or a[3]!=34 or a[4]!=48 or a[5]!=65: return false
+	if ah_measure_continue(edit st:a.as_mut_slice(),op:3,status:1,used:17)!=0: return false
+	return a[0]==4 and b[0]==4
+
+@export_abi
+pub fn test_ah_paragraph_reject() -> bool:
+	var a: FixedArray[u32,6]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var key: FixedArray[u8,32]=fixed_new()
+	if ah_measure_start(edit st:b.as_mut_slice(),style:0,key:key.as_slice())!=0: return false
+	if ah_measure_start(edit st:a.as_mut_slice(),style:0,key:key.as_slice().take(31))!=0: return false
+	b[0]=1
+	if ah_measure_continue(edit st:b.as_mut_slice(),op:1,status:1,used:0)!=0: return false
+	if ah_measure_start(edit st:a.as_mut_slice(),style:2,key:key.as_slice())!=0 or a[3]!=0: return false
+	key[28]=1
+	if ah_measure_start(edit st:a.as_mut_slice(),style:0,key:key.as_slice())!=0: return false
+	key[28]=0
+	if ah_measure_start(edit st:a.as_mut_slice(),style:0,key:key.as_slice())!=1: return false
+	if ah_measure_continue(edit st:a.as_mut_slice(),op:1,status:-1,used:0)!=0: return false
+	if ah_measure_continue(edit st:a.as_mut_slice(),op:0,status:1,used:0)!=0: return false
+	a[0]=4
+	if ah_measure_continue(edit st:a.as_mut_slice(),op:4,status:1,used:0)!=0: return false
+	a[0]=3
+	if ah_measure_continue(edit st:a.as_mut_slice(),op:3,status:0,used:0)!=0: return false
+	a[0]=2
+	return ah_measure_continue(edit st:a.as_mut_slice(),op:2,status:0,used:0)==0
+
+@export_abi
+pub fn test_ah_paragraph_capacity() -> bool:
+	var key: FixedArray[u8,32]=fixed_new()
+	var call=ah_paragraph_create(style:0,key:key.as_slice())
+	if ah_paragraph_reply(edit call:,op:2,status:1,used:0)!=0 or call.phase!=1: return false
+	if ah_paragraph_reply(edit call:,op:1,status:0,used:0)!=2: return false
+	if ah_paragraph_reply(edit call:,op:2,status:1,used:0xffffffdf)!=3 or call.capacity!=0xffffffff: return false
+	call.phase=2
+	if ah_paragraph_reply(edit call:,op:2,status:1,used:0xffffffe0)!=0: return false
+	call.phase=5
+	return ah_paragraph_find(call:)==0

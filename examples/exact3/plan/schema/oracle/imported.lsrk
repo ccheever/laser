@@ -1,0 +1,38 @@
+// A fixed array of imported wire spans drives a pair of independent loans.
+// The descriptor contains a bool, so pass it separately from numeric spans.
+from "records.lsrk" import PlanBytes, PlanTable, PlanRowsIter
+from "rows.lsrk" import plan_rows_new, plan_rows_lent, plan_rows_iter, plan_rows_next, plan_rows_next_back, plan_rows_materialize, plan_rows_replace, plan_rows_append, plan_rows_get
+
+fn plan_schema_take(edit spans: Slice[PlanBytes], edit t: PlanTable, data: Slice[u8], i: u32) -> bool:
+	facets no_gc, fuel
+	if i>=spans.len: return false
+	if not plan_rows_lent(edit t:, data:, span: spans[i], layout: b"2"): return false
+	spans[i]=PlanBytes(offset: 0, len: 0)
+	return true
+
+pub fn test_plan_schema_imported_loans() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[u64]=arena_new(0)
+	var spans: FixedArray[PlanBytes,2]=fixed_new()
+	let data=b"\x00\x01\x02\x03\x04\x05\x06"
+	spans[0]=PlanBytes(offset: 1, len: 4)
+	spans[1]=PlanBytes(offset: 5, len: 3)
+	var a=plan_rows_new(b"2")
+	var b=plan_rows_new(b"2")
+	if plan_schema_take(edit spans: spans.as_mut_slice(), edit t: a, data:, i: 2): return false
+	if not plan_schema_take(edit spans: spans.as_mut_slice(), edit t: a, data:, i: 0): return false
+	if plan_schema_take(edit spans: spans.as_mut_slice(), edit t: b, data:, i: 1): return false
+	if spans[0].len!=0 or spans[1].len!=3 or a.rows!=2 or b.rows!=0: return false
+	spans[1]=PlanBytes(offset: 5, len: 2)
+	if not plan_schema_take(edit spans: spans.as_mut_slice(), edit t: b, data:, i: 1): return false
+	if plan_rows_materialize(edit t: a, edit cells:, data:, layout: b"2", limit: 1): return false
+	if not a.lent or cells.len!=0: return false
+	if not plan_rows_materialize(edit t: a, edit cells:, data:, layout: b"2", limit: 2): return false
+	var row: FixedArray[u64,1]=fixed_new()
+	row[0]=42
+	if not plan_rows_replace(edit t: a, edit cells:, data:, layout: b"2", id: 0, row: row.as_slice(), limit: 2): return false
+	if not plan_rows_append(edit t: a, edit cells:, data:, layout: b"2", row: row.as_slice(), limit: 3): return false
+	var it: PlanRowsIter=plan_rows_iter(a)
+	if plan_rows_next(edit it:)!=0 or plan_rows_next_back(edit it:)!=2: return false
+	if not plan_rows_get(t: b, cells:, data:, layout: b"2", id: 0, edit row: row.as_mut_slice()): return false
+	return b.lent and row[0]==0x0605 and cells.at(0)==42 and cells.at(1)==0x0403 and cells.at(2)==42

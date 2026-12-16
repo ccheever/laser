@@ -88,7 +88,8 @@ decoded arguments. An argument change receives its rank from K.
 The packed event store indexes the same immutable bytes with
 generation-checked handles. A batch reset invalidates all handles.
 The test adapter transfers whole frames and keeps the original Rust
-containers between calls. It does not expose a Rust Vec as K memory.
+containers between calls, except contact anchors: their two Vecs hold
+K's own row records and are lent to K as row slices.
 
 ## Ownership at the adapter
 
@@ -97,6 +98,14 @@ containers between calls. It does not expose a Rust Vec as K memory.
   It selects indices for queued arguments, content and typed commands.
   The adapter transports caller types, iterators, debug field formatting,
   source locations and Data diagnostics.
+* Contact anchors are rows of two K records, `GcEventsAnchorRow` and
+  `GcEventsHeldRow`. `Anchors` keeps a Vec of each between calls and
+  lends them. K reads them from a save's tail or a frame, writes them
+  back in either form, finds a primary anchor and (by binary search) a
+  slot's, admits a contact in place into one spare row, and writes each
+  row's Debug text. The adapter wraps each row in a transparent type
+  whose constructor and Debug match the Rust declarations, converts a
+  Pointer into a sample row and builds a DecodeError from K's status.
 * K accepts an explicit move edit against an immutable frame. It checks
   the event and index and writes a new frame into detached space. The
   adapter uses this operation to drop superseded moves. Rust still lets

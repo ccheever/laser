@@ -42,7 +42,7 @@ def corrupt(match):
         'sq_connect': (0,6), 'sq_open': (0,99), 'sq_destroy': (0,99),
         'sq_credit': (0,2), 'sq_create': (0,99), 'sq_write': (0,11),
         'sq_file': (0,3), 'sq_close': (4,3), 'sq_scan_sql': (16,17),
-        'sq_read_epoch': (0,2), 'sq_bounds': (1,2),
+        'sq_notice': (1,2), 'sq_read_epoch': (0,2), 'sq_bounds': (1,2),
     }
     if name in swap:
         a,b=swap[name]
@@ -92,6 +92,11 @@ try:
     binding_rs.write_text(re.sub(pattern, instrument, re.sub(body_pattern,corrupt,plain)))
     witness('test','--lib','--no-run')
     assert required and set(witnesses)>=required, sorted(required-witnesses.keys())
+    # A failed open also emits a stage label from Lease::drop. Fault a
+    # caller with no live lease so a second panic cannot abort the test
+    # process. A nonzero truncation must fail on the diagnostic itself.
+    message_case=next(c for c in cases if c.endswith('::publication_failure_text'))
+    witnesses['sq_notice']=(witnesses['sq_notice'][0],['--exact',message_case])
     refused = {}
     for name in sorted(required):
         binary, args = witnesses[name]

@@ -91,7 +91,7 @@ def harvest():
     run(2,['cargo','rustc','--jobs','1','--offline','--locked','--release','--','-L',work,'-l','static=archive'])
     exe=target/'release/xtc-archive-oracle'
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert [r['kind'] for r in results]==['path','hex','mode','digest','windows','manifest','participants','bootstrap','pin','tar','wire','gunzip']
+    assert [r['kind'] for r in results]==['path','hex','mode','digest','windows','manifest','participants','bootstrap','pin','tar','wire','part_index','gunzip']
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated archive comparisons',flush=True)
@@ -138,6 +138,8 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('archive Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
+        run(2,[root/'shared/parts/check.sh'])
+        report['parts_sha256']=sha((root/'shared/parts/evidence.json').read_bytes())
         data=harvest()
         if mode=='harvest':
             (oracle/'vectors.jsonl').write_bytes(data)

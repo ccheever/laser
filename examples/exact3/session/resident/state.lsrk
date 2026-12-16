@@ -1,0 +1,196 @@
+from "types.lsrk" import SesState, SesCheckpoint, SesRevisions, SesBetween, SesEntry, SesMounts, SesRequest, SesCompletion, SesProgress
+
+// Keep indices into the actor's value pools alongside the publication.
+// The engine and typed payloads themselves are loans from their owners.
+pub record SesResidentActor:
+	state: SesState
+	seen: SesRevisions
+	tip: SesCheckpoint
+	schema: u32
+	edits: u64
+	serial: u64
+	pending: u64
+
+pub record SesResidentTurn:
+	entry: SesEntry
+	ticket: u64
+	reply: u32
+	revisions: SesRevisions
+	mounts: SesMounts
+	point: SesCheckpoint
+
+pub record SesResidentCall:
+	entry: SesBetween
+	op: u32
+	start: u32
+	size: u32
+	serial: u64
+
+pub record SesResidentPlace:
+	found: u32
+	n: u32
+	cursor: u32
+	selected: u32
+
+pub record SesResidentFile:
+	path: u32
+	opened: u32
+	written: u32
+	external: u32
+
+pub fn ses_state_new(engine: u32) -> SesResidentActor:
+	let state=SesState(engine:, generation: 1, journal: 0, between: 0, books: 0, archive: 0, board: 0, sources: 0, selection: 0, revision: 0)
+	let seen=SesRevisions(engine: 0, applied: 0, presented: 0)
+	let tip=SesCheckpoint(turns: 0, digest: ses_resident_digest(prefix: 0, data: b""))
+	return SesResidentActor(state:, seen:, tip:, schema: 0, edits: 0, serial: 0, pending: 0)
+
+pub fn ses_resident_turns(actor: SesResidentActor) -> u64:
+	let s=actor.state
+	return as_u64(s.journal)
+
+// Return an empty request on an invalid route or while another is active.
+// Loop-only operations never enter the engine. A hosted EditStyle belongs
+// to the host. Zero is a valid operation ordinal.
+pub fn ses_state_handle(edit actor: SesResidentActor, session: u64, op, payload: u32, hosted: bool, capacity: u64) -> SesRequest:
+	let s=actor.state
+	let none=SesRequest(session:, epoch: s.generation, serial: 0, op:, resource: 0, payload: 0, capacity: 0)
+	if s.engine==0 or actor.pending!=0 or actor.serial==18446744073709551615: return none
+	if op>47 or (op>=22 and op<=25) or op==31 or (op>=37 and op<=41): return none
+	if op==35 and hosted: return none
+	let next=actor.serial+1
+	actor.serial=next
+	actor.pending=next
+	return SesRequest(session:, epoch: s.generation, serial: next, op:, resource: s.engine, payload:, capacity:)
+
+pub fn ses_resident_complete(edit actor: SesResidentActor, request: SesRequest, answer: SesCompletion) -> SesProgress:
+	let s=actor.state
+	let bad=SesProgress(status: 2, detail: 0, attempts: 1, remaining: request.capacity, published: 0)
+	if actor.pending==0 or actor.pending!=request.serial or answer.serial!=request.serial: return bad
+	if s.generation!=request.epoch or answer.epoch!=request.epoch or request.session!=answer.session: return bad
+	if request.resource!=s.engine or answer.count>request.capacity or answer.status>5: return bad
+	actor.pending=0
+	var published: u32=0
+	if answer.status==0: published=answer.payload
+	return SesProgress(status: answer.status, detail: answer.resource, attempts: 1, remaining: request.capacity-answer.count, published:)
+
+@export_abi
+pub fn ses_resident_run_input(posted: u32) -> bool:
+	return posted==1
+
+@export_abi
+pub fn ses_resident_retain(op: u32, token, answered, accepted: bool) -> bool:
+	if op==19 or op==20 or op==18: return accepted
+	if op==8: return token and answered
+	return op==17
+
+@export_abi
+pub fn ses_resident_advance(moved, prefix: u64, event, clock, refused: bool, data: Slice[u8]) -> SesCheckpoint:
+	if event and not clock and refused: return SesCheckpoint(turns: moved, digest: prefix)
+	return SesCheckpoint(turns: moved+1, digest: ses_resident_digest(prefix:, data:))
+
+// The canonical bytes are prepared by the owner of the event or reply.
+// A spent firing advances even on CommitRefused. An ordinary refused
+// input keeps its digest but still gets a physical journal row.
+pub fn ses_resident_absorb(edit actor: SesResidentActor, edit journal: Slice[SesResidentTurn], entry: SesEntry, ticket: u64, admitted: u64, edit reply: u32, clock, refused: bool, data: Slice[u8], mounts: SesMounts) -> u32:
+	var s=actor.state
+	let n=s.journal
+	if entry.tag>4 or n>journal.len: return 2
+	if n==journal.len: return 1
+	let last=actor.tip
+	let point=ses_resident_advance(moved: last.turns, prefix: last.digest, event: entry.tag==1, clock:, refused:, data:)
+	var saved: u32=0
+	if entry.tag==3 and ticket==admitted:
+		saved=reply
+		reply=0
+	journal[n]=SesResidentTurn(entry:, ticket:, reply: saved, revisions: actor.seen, mounts:, point:)
+	s.journal=n+1
+	actor.state=s
+	actor.tip=point
+	return 0
+
+pub fn ses_resident_journal_call(edit actor: SesResidentActor, edit between: Slice[SesResidentCall], entry: SesBetween, op, start, size: u32, token: bool) -> u32:
+	var s=actor.state
+	let cursor=s.between
+	if cursor>between.len or entry.turn!=as_u64(s.journal) or entry.tag>2: return 2
+	if cursor==between.len: return 1
+	var serial: u64=0
+	if op==34 or (op==8 and token):
+		if actor.edits==18446744073709551615: return 5
+		serial=actor.edits+1
+		actor.edits=serial
+	between[cursor]=SesResidentCall(entry:, op:, start:, size:, serial:)
+	s.between=cursor+1
+	actor.state=s
+	return 0
+
+// A zero digest is valid. Invalid spans return an impossible moved count
+// for a u32-indexed journal. ResetPresentation has no canonical bytes.
+@export_abi
+pub fn ses_resident_checkpoint(moved, prefix: u64, calls: Slice[SesResidentCall], cursor: u32, data: Slice[u8]) -> SesCheckpoint:
+	let bad=SesCheckpoint(turns: 18446744073709551615, digest: 0)
+	if cursor>calls.len: return bad
+	var count=moved
+	var digest=prefix
+	for i in 0..<cursor:
+		let c=calls[i]
+		let e=c.entry
+		if e.tag==2: continue
+		if e.tag>2 or c.start>data.len or c.size>data.len-c.start: return bad
+		if c.op==5: count+=1
+		digest=ses_resident_digest(prefix: digest, data: data.tail(c.start).take(c.size))
+	return SesCheckpoint(turns: count, digest:)
+
+// Candidate search resumes immediately before the last cursor offered.
+// Selection owns its private edit images and decides includes and identity.
+@export_abi
+pub fn ses_resident_locate(points: Slice[SesCheckpoint], calls: Slice[SesResidentCall], data: Slice[u8], wanted, extra: u64, resume: bool, from_n, from_cursor: u32) -> SesResidentPlace:
+	facets fuel
+	let none=SesResidentPlace(found: 0, n: 0, cursor: 0, selected: 0)
+	var floor: u64=0
+	if wanted>extra: floor=wanted-extra
+	var lo: u32=0
+	var hi=points.len
+	while lo<hi:
+		let mid=lo+((hi-lo)>>1)
+		let point=points[mid]
+		if point.turns<floor: lo=mid+1
+		else: hi=mid
+	if resume and from_n>lo: lo=from_n
+	for n in lo..<points.len:
+		let point=points[n]
+		if point.turns>wanted: break
+		var cursor: u32=0
+		while cursor<calls.len:
+			let row=calls[cursor]
+			let e=row.entry
+			if e.turn>as_u64(n): break
+			cursor+=1
+		if resume and from_n==n:
+			if from_cursor==0: continue
+			if from_cursor<=cursor: cursor=from_cursor-1
+		while true:
+			let base=ses_resident_checkpoint(moved: point.turns, prefix: point.digest, calls:, cursor:, data:)
+			if base.turns<=wanted and wanted-base.turns<=4294967295:
+				return SesResidentPlace(found: 1, n:, cursor:, selected: as_u32(wanted-base.turns))
+			if cursor==0: break
+			cursor-=1
+	return none
+
+pub fn ses_resident_schema(edit actor: SesResidentActor, epoch: u64, result: u32) -> u32:
+	let s=actor.state
+	if s.generation!=epoch: return 0
+	if actor.schema==0: actor.schema=result
+	return actor.schema
+
+pub record SesResidentReplay:
+	taken: u32
+	taken_revision: u64
+	applied: u32
+	applied_revision: u64
+	seen: SesRevisions
+
+pub record SesResidentRestore:
+	design: u32
+	typed: u32
+	phase: u32
+	refusal: u32

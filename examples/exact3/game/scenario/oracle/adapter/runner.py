@@ -4,6 +4,21 @@ here=Path(__file__).parent
 def run_overlay(src,body):
     p=src/'run.rs'
     code=p.read_text()
+    a=code.index('#[derive(Clone, Copy, Debug)]\nstruct Sample {')
+    code=code[:a]+code[code.index('struct Runner {',a):]
+    code=code.replace('samples: Vec<Sample>', 'samples: Vec<scenario_k::ScTickSample>')
+    code=code.replace('specs: Vec<ViewStart>', 'specs: Vec<Screen>')
+    code=code.replace('specs: start.views.clone()', 'specs: start.views.iter().map(Screen::capture).collect()')
+    code=body(code,'fn open_refused(',"""
+        let mut report=Report::refused(&self.name,&why);
+        report.refusal_details.push(why.clone());
+        let mut lines=PendingLines::default();
+        for i in 0..self.lines.state[0] {
+            lines.append(self.lines.get(i).text(),Status::Refused,why.clone());
+        }
+        lines.publish(&mut report);
+        report""")
+    code+=(here/'rows.rs').read_text()
     a=code.index('        let start = scenario',code.index('    fn open<G:'))
     code=code[:a]+(here/'origin.rs').read_text()+code[code.index('        sim.hold_confirmation();',a):]
     start=code.index('        let result = match step {')
@@ -44,14 +59,15 @@ def run_overlay(src,body):
     code=code.replace('inside(view),','values[10]!=0,').replace('inside(safe)','values[11]!=0')
     start=code.index('        let worst =')
     end=code.index('            return (',start)
-    code=code[:start]+'''        let values=self.samples.iter().map(|s|s.value(budget.kind)).collect::<Vec<_>>();
+    code=code[:start]+'''        let mut values=vec![0;self.samples.len()];
+        assert!(scenario_k::sc_sample_values(&self.samples,budget.kind as u32,&mut values).unwrap());
         let mut index=[0];
         let result=scenario_k::sc_budget(&values,budget.at_most,exact_game_core::Counters::COUNTED,
                                          budget.kind==BudgetKind::BytesUploaded,&mut index).unwrap();
         if result==2 {
 '''+code[end:]
     code=code.replace('if budget.kind != BudgetKind::BytesUploaded && !exact_game_core::Counters::COUNTED {','if result==3 {')
-    code=code.replace('let value = worst.value(budget.kind);','let worst=self.samples[index[0] as usize];\n        let value = worst.value(budget.kind);')
+    code=code.replace('let value = worst.value(budget.kind);','let worst=self.samples[index[0] as usize];\n        let value=values[index[0] as usize];')
     code=code.replace('if value <= budget.at_most {','if result==0 {')
     start=code.index('        let moved_world =')
     end=code.index('        if !moved_world',start)

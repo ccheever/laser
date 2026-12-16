@@ -43,6 +43,43 @@ fn cell_cases(){
 }
 #[test]
 fn disabled_cases(){
+    // D2: all arrows finish together, immediately before the sibling.
+    // Exercise one, two and three simultaneous pops, shadowing, a
+    // still-live enclosing binder, and free reads on either side.
+    let arrow=|key:&str,body|Expr::Arrow{params:vec![key.into()],body:Box::new(body),span:at()};
+    let zero=Expr::Number(0.0,at());
+    let two=arrow("a",arrow("b",zero.clone()));
+    let d2=Expr::List(vec![two.clone(),ident("a")],at());
+    let triple=arrow("a",arrow("b",arrow("c",ident("c"))));
+    for e in [
+        Expr::List(vec![arrow("a",zero.clone()),ident("a")],at()),
+        d2.clone(),
+        Expr::List(vec![ident("a"),two.clone(),ident("b")],at()),
+        Expr::List(vec![arrow("a",arrow("a",ident("a"))),ident("a")],at()),
+        Expr::Call("f".into(),vec![triple,ident("a"),ident("c")],at()),
+        arrow("a",d2),
+        arrow("b",Expr::List(vec![two,ident("a"),ident("b")],at())),
+    ]{
+        crate::disabled_look::free_reads(&e,&mut vec![],&mut vec![]);
+        for name in ["a","b","c","missing"]{
+            crate::disabled_look::styled(&[a("disabled",e.clone()),a("color",ident(name))]);
+            crate::disabled_look::styled(&[a("disabled",ident(name)),a("filter",e.clone())]);
+        }
+    }
+    // A lambda ends precisely where the sibling free read begins.
+    let lambda=Expr::Arrow{params:vec!["a".into()],body:Box::new(ident("a")),span:at()};
+    let siblings=Expr::List(vec![lambda.clone(),ident("a")],at());
+    let nested=Expr::Arrow{params:vec!["b".into()],body:Box::new(
+        Expr::List(vec![lambda.clone(),ident("b"),ident("a"),ident("c")],at())),span:at()};
+    for e in [lambda,siblings,nested] {
+        for mut bound in [vec![],vec!["c".to_string()],vec!["a".to_string(),"b".to_string()]]{
+            crate::disabled_look::free_reads(&e,&mut bound,&mut vec![]);
+        }
+        for name in ["a","b","c","d"] {
+            crate::disabled_look::styled(&[a("disabled",e.clone()),a("color",ident(name))]);
+            crate::disabled_look::styled(&[a("disabled",ident(name)),a("filter",e.clone())]);
+        }
+    }
     let arrow=Expr::Arrow{params:vec!["x".into()],body:Box::new(Expr::List(vec![ident("x"),ident("y"),ident("y")],at())),span:at()};
     let bind=Expr::Let{name:"x".into(),value:Box::new(ident("x")),body:Box::new(arrow.clone()),span:at()};
     for value in [arrow,bind,ident("x"),ident("y"),Expr::Bool(false,at()),Expr::Call("x".into(),vec![ident("z")],at())]{
@@ -67,7 +104,7 @@ fn inputs_cases(){
     }
     let hidden_node=el("row",vec![a("display",text("none"))],vec![]);
     let mut nodes=vec![leaf("input"),leaf("select"),leaf("row"),hidden_node.clone(),branch(vec![],vec![]),el("input",vec![a("type",ident("x"))],vec![])];
-    for t in ["TeXt","email","url","tel","PASSWORD","number","date","Time","datetime-local","month","week","cHeCkBox","text ","","ÅBC"]{
+    for t in ["TeXt","email","url","tel","PASSWORD","number","date","Time","datetime-local","month","week","cHeCkBox","text ","","ÅBC","ZIP","A@Z[","İ","DATETIME-LOCAL"]{
         nodes.push(el("input",vec![a("type",text("old")),a("type",text(t))],vec![]));
     }
     let mut positional=el("input",vec![a("type",text("Checkbox"))],vec![]);
@@ -75,6 +112,9 @@ fn inputs_cases(){
     nodes.push(positional);
     nodes.push(el("input",vec![a("type",text("checkbox")),a("role",text("switch"))],vec![]));
     nodes.push(el("input",vec![a("type",text("checkbox")),a("role",text("Switch"))],vec![]));
+    for role in ["switchy","switch ","switc","switch\0",""]{
+        nodes.push(el("input",vec![a("type",text("checkbox")),a("role",text(role))],vec![]));
+    }
     for n in nodes {
         inputs::input_type(&n); hidden(&n); switch(&n); text_field(&n); field_kind(&n);
         field_beside_label(&[n.clone()]);
@@ -290,6 +330,15 @@ fn messages_cases(){
 #[test]
 fn shadow_cases(){
     use exact_motion::Property;
+    let shade=std::collections::BTreeMap::from([("shade".into(),vec![Property::BoxShadow])]);
+    for n in [2,63,64,65,691,692,693,694,695,696,1200]{
+        let stops=vec!["0";n].join(",");
+        for card in [false,true]{
+            shadow::transition(&a("transition",text(&format!("box-shadow 1s linear({stops})"))),card);
+        }
+        let row=a("animation",text(&format!("shade 1s linear({stops})")));
+        let _=shadow::check_animations(&[row],&shade);
+    }
     let mut attrs=vec![];
     for name in ["box-shadow","box-shadow-color",":hover box-shadow",":focus-visible box-shadow",":checked box-shadow",":disabled box-shadow",":active box-shadow",":focus box-shadow","checked","aria-checked","aria-selected","aria-pressed","disabled","class","color","transition"]{
         let row=a(name,text("all 2s"));

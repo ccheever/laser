@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+subjects.lsrk	16	1	or	and	refused	9	if rows.len==0 or rows.len%5!=0 or scope==CL_NONE or type_id==CL_NONE or locals>65535: return CL_NONE
+subjects.lsrk	16	1	==	!=	refused	15	if rows.len==0 or rows.len%5!=0 or scope==CL_NONE or type_id==CL_NONE or locals>65535: return CL_NONE
+subjects.lsrk	16	1	!=	==	refused	17	if rows.len==0 or rows.len%5!=0 or scope==CL_NONE or type_id==CL_NONE or locals>65535: return CL_NONE
+subjects.lsrk	16	1	or	and	SURVIVED	9	if rows.len==0 or rows.len%5!=0 or scope==CL_NONE or type_id==CL_NONE or locals>65535: return CL_NONE
+subjects.lsrk	16	1	or	and	refused	24	if rows.len==0 or rows.len%5!=0 or scope==CL_NONE or type_id==CL_NONE or locals>65535: return CL_NONE
+subjects.lsrk	16	1	or	and	refused	40	if rows.len==0 or rows.len%5!=0 or scope==CL_NONE or type_id==CL_NONE or locals>65535: return CL_NONE
+subjects.lsrk	16	1	>	>=	refused	42	if rows.len==0 or rows.len%5!=0 or scope==CL_NONE or type_id==CL_NONE or locals>65535: return CL_NONE
+subjects.lsrk	16	1	==	!=	refused	24	if rows.len==0 or rows.len%5!=0 or scope==CL_NONE or type_id==CL_NONE or locals>65535: return CL_NONE
+subjects.lsrk	21	1	false	true	SURVIVED	97	let frame=cl_locals_push(edit frames:,edit names:,generation:,parent: CL_NONE,scope:,base: locals,mode: 0,motion: false,pairs: rows.take(0))
+subjects.lsrk	23	1	not	(removed)	refused	19	if not cl_checked_active(state:,regions:,generation:,region:): return CL_NONE
+subjects.lsrk	23	1	not cl_checked_active(state:,regions:,generation:,region:)	false	refused	8	if not cl_checked_active(state:,regions:,generation:,region:): return CL_NONE
+subjects.lsrk	23	1	not cl_checked_active(state:,regions:,generation:,region:)	true	refused	2	if not cl_checked_active(state:,regions:,generation:,region:): return CL_NONE
+subjects.lsrk	28	1	<	<=	refused	21	for i in 0..<rows.len/5:
+subjects.lsrk	30	1	==	!=	refused	19	if cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE: return CL_NONE
+subjects.lsrk	30	1	cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE	true	refused	6	if cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE: return CL_NONE
+subjects.lsrk	30	1	cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE	false	refused	5	if cl_occ_find(rows: visits,generation:,scope:,id:)==CL_NONE: return CL_NONE
+subjects.lsrk	31	1	rows[5*i]==7	false	refused	100	if rows[5*i]==7:
+subjects.lsrk	34	1	==	!=	refused	12	if kind==CL_NONE or target==CL_NONE: return CL_NONE
+subjects.lsrk	34	1	kind==CL_NONE or target==CL_NONE	true	refused	15	if kind==CL_NONE or target==CL_NONE: return CL_NONE
+subjects.lsrk	34	1	or	and	refused	13	if kind==CL_NONE or target==CL_NONE: return CL_NONE
+subjects.lsrk	34	1	kind==CL_NONE or target==CL_NONE	false	refused	23	if kind==CL_NONE or target==CL_NONE: return CL_NONE
+subjects.lsrk	35	1	not	(removed)	refused	20	if not cl_occ_resolve(edit rows: visits,generation:,scope:,id:,kind:,target:,type_id:): return CL_NONE
+subjects.lsrk	35	1	not cl_occ_resolve(edit rows: visits,generation:,scope:,id:,kind:,target:,type_id:)	true	refused	1	if not cl_occ_resolve(edit rows: visits,generation:,scope:,id:,kind:,target:,type_id:): return CL_NONE
+subjects.lsrk	37	1	cl_typed_find(bodies:,generation:,scope:,id:,body:)==CL_NONE	false	refused	6	if cl_typed_find(bodies:,generation:,scope:,id:,body:)==CL_NONE: return CL_NONE
+subjects.lsrk	37	1	cl_typed_find(bodies:,generation:,scope:,id:,body:)==CL_NONE	true	refused	14	if cl_typed_find(bodies:,generation:,scope:,id:,body:)==CL_NONE: return CL_NONE
+subjects.lsrk	42	1	admitted.offset==CL_NONE	false	SURVIVED	17	if admitted.offset==CL_NONE: return CL_NONE
+subjects.lsrk	42	1	admitted.offset==CL_NONE	true	refused	30	if admitted.offset==CL_NONE: return CL_NONE
+subjects.lsrk	43	1	not cl_checked_leave(edit state:,regions:,generation:,region:)	true	refused	1	if not cl_checked_leave(edit state:,regions:,generation:,region:): return CL_NONE
+subjects.lsrk	43	1	not cl_checked_leave(edit state:,regions:,generation:,region:)	false	refused	10	if not cl_checked_leave(edit state:,regions:,generation:,region:): return CL_NONE
+subjects.lsrk	43	1	not	(removed)	refused	37	if not cl_checked_leave(edit state:,regions:,generation:,region:): return CL_NONE
+subjects.lsrk	45	1	==	!=	refused	27	if code_id==CL_NONE:
+subjects.lsrk	45	1	code_id==CL_NONE	true	refused	21	if code_id==CL_NONE:
+subjects.lsrk	46	1	admitted.len>dst.len or published.len!=0	true	refused	14	if admitted.len>dst.len or published.len!=0: return CL_NONE
+subjects.lsrk	46	1	>	>=	refused	25	if admitted.len>dst.len or published.len!=0: return CL_NONE
+subjects.lsrk	46	1	!=	==	refused	18	if admitted.len>dst.len or published.len!=0: return CL_NONE
+subjects.lsrk	47	1	<	<=	refused	4	for i in 0..<admitted.len: dst[i]=code.at(admitted.offset+i)
+subjects.lsrk	49	1	published.len!=admitted.len	false	refused	35	if published.len!=admitted.len: return CL_NONE
+subjects.lsrk	49	1	!=	==	refused	14	if published.len!=admitted.len: return CL_NONE
+subjects.lsrk	51	1	published[i]!=code.at(admitted.offset+i)	false	refused	11	if published[i]!=code.at(admitted.offset+i): return CL_NONE
+subjects.lsrk	51	1	published[i]!=code.at(admitted.offset+i)	true	refused	14	if published[i]!=code.at(admitted.offset+i): return CL_NONE

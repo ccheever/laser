@@ -1,0 +1,97 @@
+// One disposition per seed. The caller supplies raw observation data.
+// Code 0 requests an engine reading. Codes 1 and 2 mean skip and store,
+// and 3 returns the first refusal or engine error. A negative return
+// leaves the disposition and row prefix uncommitted.
+@export_abi
+pub fn lc_ledger_accept(seed: u64, set_id, tag: u32, recovered: Slice[u64], row, reason: Slice[u8], edit disposition: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if disposition.len<1: return -1
+	if lc_ranges_containing(seed:, set_id:)==0xffffffff or tag>6: return -2
+	if base_validate(row)!=as_u64(row.len) or base_validate(reason)!=as_u64(reason.len): return -2
+	if tag==5:
+		disposition[0]=0
+		if set_id==1:
+			for i in 0..<recovered.len:
+				if recovered[i]==seed: disposition[0]=1
+		return 0
+	let f=lc_generate_family(seed)
+	var label: FixedArray[u8, 64]=fixed_new()
+	let n=lc_generate_refusal(f:, edit dst: label.as_mut_slice())
+	if n<0: return -2
+	let expected=label.as_slice().take(as_u32(n))
+	var pos: FixedArray[u32, 2]=fixed_new()
+	var code: u32=2
+	if tag==6 or (n>0 and (tag==3 or lc_generate_minimum(f)==0) and (tag!=3 or base_compare(a: expected, b: reason)!=0)):
+		code=3
+		let _=lcl_add(s: b"seed ", edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_uint(value: seed, edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: b": ", edit dst:, edit pos: pos.as_mut_slice())
+		if tag!=6:
+			let _=lcl_add(s: b"expected refusal ", edit dst:, edit pos: pos.as_mut_slice())
+			let _=lcl_add(s: expected, edit dst:, edit pos: pos.as_mut_slice())
+			let _=lcl_add(s: b", got ", edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: row, edit dst:, edit pos: pos.as_mut_slice())
+	else if set_id==0:
+		var family: FixedArray[u8, 64]=fixed_new()
+		let size=lc_ledger_family(f:, edit dst: family.as_mut_slice())
+		if size<0: return -2
+		let _=lcl_uint(value: seed, edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: b"\t", edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: family.as_slice().take(as_u32(size)), edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: b"\t", edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: row, edit dst:, edit pos: pos.as_mut_slice())
+		let _=lcl_add(s: b"\n", edit dst:, edit pos: pos.as_mut_slice())
+	if pos[1]!=0: return -1
+	disposition[0]=code
+	return as_i64(pos[0])
+
+// Summary rows are already ordered by seed. The first column holds
+// the outcome index. A recoverable document is deliberately not a match.
+@export_abi
+pub fn lc_ledger_finish(corpus, set_id: u32, rows: Slice[u32], summary, detail: Slice[u8], edit matches: Slice[u64], edit count: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let start=lc_ranges_seeds(corpus:, set_id:)
+	if start==0xffffffffffffffff or rows.len%8!=0 or as_u64(rows.len/8)!=lc_ranges_len(corpus): return -2
+	if base_validate(summary)!=as_u64(summary.len) or base_validate(detail)!=as_u64(detail.len): return -2
+	if count.len<1: return -1
+	var n: u32=0
+	for i in 0..<rows.len/8:
+		if rows[8*i]>5: return -2
+		if rows[8*i]==0:
+			if n==matches.len: return -1
+			matches[n]=start+as_u64(i)
+			n+=1
+	let size=lc_ranges_copy(s: summary, edit dst:)
+	if size<0: return -1
+	var end=summary.len
+	if set_id==0:
+		let m=lc_ranges_copy(s: b"# seed\tfamily\toutcome\tfirst difference or diagnostic\n", edit dst: dst.tail_mut(end))
+		if m<0: return -1
+		end+=as_u32(m)
+		if lc_ranges_copy(s: detail, edit dst: dst.tail_mut(end))<0: return -1
+		end+=detail.len
+	else:
+		let m=lc_ledger_write_seed_runs(seeds: matches.take(n), edit dst: dst.tail_mut(end))
+		if m<0: return m
+		end+=as_u32(m)
+	count[0]=n
+	return as_i64(end)
+
+@export_abi
+pub fn lc_representatives_reply(seed, error: Slice[u8], failed: bool, edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<2: return -1
+	if base_validate(seed)!=as_u64(seed.len) or base_validate(error)!=as_u64(error.len): return -2
+	if not failed:
+		if state[0]==0xffffffff: return -2
+		state[0]+=1
+		return 0
+	var pos: FixedArray[u32, 2]=fixed_new()
+	if state[1]!=0:
+		let _=lcl_add(s: b"\n", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: b"cluster of seed ", edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: seed, edit dst:, edit pos: pos.as_mut_slice())
+	let _=lcl_add(s: b": ", edit dst:, edit pos: pos.as_mut_slice())
+	if not lcl_add(s: error, edit dst:, edit pos: pos.as_mut_slice()): return -1
+	state[1]=1
+	return as_i64(pos[0])

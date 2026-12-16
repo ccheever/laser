@@ -12,7 +12,7 @@ comparison to keep the threshold exact for all u64 denominators.
 
 ## Headers and integrity
 
-Base snapshot 006 supplies constant-space SHA-256, canonical base64 decoding,
+Base snapshot 007 supplies constant-space SHA-256, canonical base64 decoding,
 encoding and UTF-8. K maps the two URL digits and removes padding. Keeping
 the validator tied to a decoded length of 32 rejects alternate spellings.
 K sorts origin keys by bytes and ordinal, then scans the original list
@@ -67,8 +67,38 @@ General ECMAScript syntax checking, complete scope rules, Unicode names,
 regex disambiguation and Oxc diagnostics remain incomplete. Some unsupported inputs return -12, others can produce
 a different result. It cannot safely replace Oxc for arbitrary modules.
 The million generated cases vary names, reads, writes and template bodies in
-this fragment. They cannot establish parser equivalence. The Rust suite
-keeps chunk_closure.rs unchanged. No closure integration credit is claimed.
+this fragment. They cannot establish parser equivalence.
+
+## Oxc query boundary
+
+The general module path replaces chunk_closure.rs in the disposable
+tree. An Oxc query produces six-word rows over UTF-8 bytes. The kinds
+and payloads follow oracle/adapter/oxc.rs. Compilation and standalone
+replay require no Oxc or Rust sources. In integration, Oxc still supplies
+the parse and scope graph, including decoded identifier spellings and
+original reference positions. This holds the source row at partial.
+
+K owns the first-function selection, sorted bindings, write union,
+helper intersection, reference ordering, template output and context.
+The context sorts rendered getter fields between get and identifiers
+whose spelling follows the getter prefix. A binding can be written by a
+later template, so the first pass retains insertion points and the second
+renders only after all writes are known. Public calls pass one batch to
+K. Packing all raw facts up front can parse templates after an earlier
+error and costs extra space. The first public error still wins. The
+test-only close_with seam obtains the bound set from K before running
+the counting callback. It preserves the original one- and two-analysis
+tests without delegating closure decisions to that callback.
+
+Oxc errors cross as fields. The K renderer preserves absent versus
+empty strings, order and primary flags on labels, byte spans, severity
+and optional diagnostic data. oracle/unicode.rs generates the Unicode
+escape transitions for Rust string Debug using every valid scalar on
+the pinned Rust toolchain. The check compares that output to the K
+constant in unicode.lsrk. No Rust formatter runs in the adapter.
+The Exact3 diagnostic seam uses a different representation and renderer.
+The failing standalone diagnostic reproducer isolates the missing
+source-to-facts operation. With Oxc facts the same error replays in K.
 
 ## Earlier integration controls
 
@@ -218,19 +248,18 @@ one redundant search at the end of the document and a keyword prefilter.
 All 40 closure mutations failed, including the row-shape guard sampled
 before the new fixture in the first full run.
 
-[Raw timing pairs](oracle/audit-bench.csv) give ratchets256 medians of
+Earlier timing pairs at b5857d448f give ratchets256 medians of
 13,714,538 ns for Rust and 14,169,261 ns for K with matching checksums.
-These calls use prepacked columns. The scale timings in [the clean
-evidence](evidence.json) include packing and output reconstruction. At
+These calls use prepacked columns. The scale timings at that commit include packing and output reconstruction. At
 80,000 distinct origins plus 8,000 repeats, Rust took 30,197 µs and the
 adapter took 271,544 µs. At 20,000 documents the values were 109,213 µs
 and 179,841 µs. The 4,097 MiB import-map check cost 8,867 µs and 815,426
 µs respectively. This last case spends most of its time moving bytes
 that the reference can skip. Each scale case ran once on a shared host.
 
-## Integration follow-up
+## Previous integration follow-up
 
-The [full gate](oracle/full-evidence.json) exited 1. Its replay had 358
+The previous full gate at b5857d448f exited 1. Its replay had 358
 tests before the four new mutation regression tests landed. The clean
 run above supersedes its mutation result. No production code, generated
 binding logic or adapter changed between the two runs.
@@ -253,3 +282,74 @@ threads, the Rust and adapted binaries each passed 30 isolated checks
 of the failing case and five complete suites, 95 tests each. See
 [the comparison](oracle/shadow-reruns.json). The original difference
 remains unexplained. No passing rerun changes its full-suite status.
+
+
+## Published diagnostic seam on compiler 3214567e
+
+The [current gate](evidence.json) passed 404 tests from 379 Rust
+vectors and the supporting checks on each of Pilot, optimized native,
+sanitized native and Wasm. The generated differential ran one million
+cases for the ratchet, one million for each of seven policy entries,
+one million for each of three standalone fragment entries and one
+million for each of the three public calls through Oxc. The last three
+include classes, generators, shadowing, destructuring, Unicode names
+and invalid modules. The comparison observes a completed binding call.
+Twelve probes, including a separate parse-error case, each refused a
+skipped call, a forwarded Rust result, a corrupted K result and a
+call that discards K output before returning Rust's answer. The last
+control masks the injected change. The gate requires every genuine
+adapter entry to expose it.
+
+The new formatter and semantic consumer refused 79 of 80 individual
+mutations. An initial missing Advice test was added and the sweep
+repeated. The remaining zero-length comparison has a proof in
+mutation-survivors.tsv. Five unchanged replay inputs matched their
+pre-edit digests and retain the earlier compiler pin and results
+(223 of 226 refused). Each digest covers replay.lsrk and the staged
+imports in name order with zero separators after each filename and
+file body. The stored SHA-256 binds this digest to the sweep compiler
+pin. The replay_on field permits reuse only on the current pin. The
+combined 14-seed run failed 137 comparisons, including
+the parser prefix, helper selection and live-write changes.
+
+The pre-edit standalone build on the new compiler had 687 Lean
+approvals and 392 residual checks. The expanded build has 852 and 496.
+[The joined builds](oracle/joined.json) each expose 14 chunk functions
+and pass all 189 embed Wasm calls. All 42 group sources assembled.
+The build measurements cover the pair and the seven selected groups.
+
+[The nine timing pairs](oracle/audit-bench.csv) have median elapsed
+times of 20,315,267 ns for Rust and 16,784,056 ns for K. Each checksum
+was 9,050,000. Prepacked input occupies 4,096 bytes in Rust and 2,304
+bytes plus 32 error bytes for K. These are shared-host observations.
+At 80,000 origins plus repeats the integrated times were 17,239 and
+93,590 µs. At 20,000 documents they were 37,376 and 61,264 µs. The
+4,097 MiB import-map run took 2,554 and 193,870 µs.
+
+
+## Integrated Oxc batch
+
+[The unfiltered run at 2995d1ca73](oracle/full-evidence.json) exited 1.
+All seven chunk cases passed. The full web crate passed 1,037, failed
+47 and ignored 250. Bake passed seven. Routes passed 84, failed seven
+and ignored 21. [The before and after counts](oracle/integration-delta.json)
+match, including all 54 failure names and captured messages. Each
+digest uses the sorted refusal pairs serialized as compact UTF-8 JSON.
+The pre-edit tree used the original Rust closure with the previous K
+policy and ratchet adapters. This comparison isolates the closure
+change. The previously intermittent shadow failure did not recur.
+
+The later adapter change limits the final buffer growth step to the
+largest u32 length. The extra probe runs at half that limit, one above
+half, one below the limit and the limit itself. A first diagnostic build
+placed the helper in the ratchet body of the generated probe and failed
+with E0425. The corrected probe declares it at module scope, as in the
+integrated adapter. No production K or replay vector changed.
+
+[The focused rerun](oracle/adapter-rerun.json) after capping growth
+passed all seven chunk tests and all seven bake tests. It used the
+optimized binding and an adapted disposable tree. Only this rerun
+filtered the web suite. The unfiltered evidence above predates the
+buffer adjustment. Running a separate Cargo suite while the differential
+linked the Rust oracle invalidated an artifact in the common target
+directory (E0463). Run the gate and separate Cargo suites in sequence.

@@ -103,11 +103,13 @@ fn design_generated() {
         row[7] = 2;
         let mut selected = [0u32; 3];
         assert_eq!(
-            ffi::cl_theme_one_scheme_tokens(
+            ffi::cl_theme_scheme_job(
+                u64::from(seed),
                 1,
                 1,
                 &row,
                 &[1, bits, 1, 1f64.to_bits()],
+                &[42, 9, 99],
                 &mut [0; 5],
                 &mut selected
             )
@@ -116,7 +118,7 @@ fn design_generated() {
         );
         assert_eq!(
             selected,
-            [0, if f64::from_bits(bits) >= limit { 0 } else { 1 }, 1],
+            [42, if f64::from_bits(bits) >= limit { 9 } else { 99 }, 1],
             "alpha {bits:x}"
         );
         let read = Read {
@@ -212,6 +214,33 @@ fn design_generated() {
                 .unwrap_or_default()
                 .as_bytes(),
             "pin {case} {pins:?}"
+        );
+        let mut owners = [0u8; 4];
+        let texts = [head, tail, head, tail];
+        let strict = [0, 0, 1, (case % 2) as u8];
+        let mut unique = std::collections::HashSet::new();
+        let mut bytes = Vec::new();
+        let mut ends = [0; 4];
+        let mut expected = [0; 4];
+        for (i, text) in texts.into_iter().enumerate() {
+            bytes.extend_from_slice(text.as_bytes());
+            ends[i] = bytes.len() as u32;
+            expected[i] = u8::from(unique.insert((text, strict[i])));
+        }
+        let count = ffi::cl_theme_literal_owners(
+            u64::from(seed) << 32,
+            &bytes,
+            &ends,
+            &strict,
+            &mut [0; 32],
+            &mut [0; 16],
+            &mut owners,
+        )
+        .unwrap();
+        assert_eq!(
+            (count as usize, owners),
+            (unique.len(), expected),
+            "owners {case}"
         );
         let bad = [case as u8, 0xff];
         assert_eq!(

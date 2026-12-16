@@ -1,0 +1,142 @@
+
+// Extend the private game/data walker in its own module. The public
+// gds_shape_evolve driver expects every saved field to have a target.
+// A derive also accepts retired fields which it skips by saved shape.
+pub fn gdr_migrate(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], old, now: u32, src: Slice[u8], edit dst: Slice[u8], edit offsets: Slice[u32]) -> GdsStatus:
+	let x=gds_shape_read(graph:, words:, shape: old)
+	let y=gds_shape_read(graph:, words:, shape: now)
+	if x.end==0 or y.end==0 or graph.bytes>bytes.len: return gdsh_refuse(why: 1)
+	let a=words.tail(x.nodes).take(x.node_words)
+	let b=words.tail(y.nodes).take(y.node_words)
+	let plan=gd_evolved(old: a, now: b, retired: words.tail(y.retired).take(y.retired_words), edit mapping: offsets, ty: y.id)
+	if plan.code==8: return gdsh_from(plan)
+	// Close completed plans innermost first, before a later schema error.
+	for i in 1..<plan.reads/8+1:
+		var p=8*(i-1)
+		for depth in 0..<i:
+			if a[p+4]>as_u64(8*i): break
+			let q=offsets[p/8]
+			if a[p]==17 and q!=GD_NONE and b[q+7]==0 and gd_plan_needed(old: a, now: b, p:, q:):
+				var bad=gdsh_status()
+				bad.code=7
+				bad.ty=a[p+1]
+				return bad
+			if p==0: break
+			p=as_u32(a[p+6])
+	if plan.code!=0: return gdsh_from(plan)
+	return gdsh_from(gdr_walk(old: a, now: b, src:, defaults: bytes.tail(y.defaults).take(y.defaults_len), edit dst:, edit offsets:))
+
+// Adapted from game/data slots.gd_decode. Schema validation above
+// authorizes each skipped field. A failed walk publishes no bytes.
+fn gdr_walk(old, now: Slice[u64], src, defaults: Slice[u8], edit dst: Slice[u8], edit offsets: Slice[u32]) -> GDReader:
+	facets no_gc, fuel
+	certify no_alloc
+	var r=gd_reader()
+	if offsets.len<as_u32(old[4])/8:
+		r.code=8
+		return r
+	var frames: FixedArray[u32, 792]=fixed_new()
+	var sp=gd_frame(edit stack: frames.as_mut_slice(), sp: 0, p: 0, q: 0)
+	while sp>0:
+		let f=sp-6
+		let p=frames.at(f)
+		let q=frames.at(f+1)
+		let stage=frames.at(f+2)
+		let at=frames.at(f+3)
+		let kind=as_u32(old[p])
+		if stage==0:
+			if old[p]!=now[q] or old[p+1]!=now[q+1] or (kind==13 and old[p+2]!=now[q+2]):
+				let bad=gd_schema_error(edit r:, code: 7, ty: 0, tag: 0)
+				return r
+			let start=r.pos
+			if kind==9 or kind==10:
+				let bits=gd_read(edit r:, src:, kind:)
+				if r.code!=0: return r
+				let next=gd_put(edit dst:, at: r.written, kind:, bits:)
+				if next==GD_NONE:
+					r.code=8
+					return r
+				r.written=next
+				sp=f
+				continue
+			if kind<12:
+				if not gd_leaf(edit r:, src:, kind:): return r
+				if kind==11 and now[q+7]!=as_u64(GD_NONE):
+					let n=r.pos-start-4
+					if as_u64(n)>now[q+7]:
+						r.code=6
+						r.at=as_u32(now[q+7])
+						r.why=n
+						return r
+				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+				sp=f
+				continue
+			if kind==16:
+				let v=gd_variant(edit r:, src:, nodes: old, p:)
+				if r.code!=0: return r
+				let tag=as_u32(old[v+3])
+				let w=gd_find_field(nodes: now, p: q, tag:)
+				if w==GD_NONE:
+					let bad=gd_schema_error(edit r:, code: 5, ty: old[p+1], tag:)
+					return r
+				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+				sp=gd_frame(edit stack: frames.as_mut_slice(), sp: f, p: v, q: w)
+				continue
+			if kind<15:
+				var n=as_u32(old[p+2])
+				if kind==14: n=as_u32(gd_read(edit r:, src:, kind: 0))
+				if kind==12:
+					let cap=as_u32(now[q+7])
+					if cap==GD_NONE:
+						n=gd_length(edit r:, src:, count: true)
+					else:
+						n=gd_seq_length(edit r:, src:, cap:)
+				if r.code!=0: return r
+				if not gd_append_span(edit r:, src:, edit dst:, start:): return r
+				frames[f+2]=1
+				frames[f+3]=n
+				continue
+			if gd_plan_needed(old:, now:, p:, q:):
+				frames[f+2]=2
+				frames[f+3]=p+8
+				frames[f+5]=r.written
+			else:
+				frames[f+2]=3
+				frames[f+3]=q+8
+			continue
+		if stage==1:
+			if at==0:
+				sp=f
+				continue
+			frames[f+3]=at-1
+			sp=gd_frame(edit stack: frames.as_mut_slice(), sp:, p: p+8, q: q+8)
+			continue
+		if stage==2:
+			r.written=frames.at(f+5)
+			if at>=as_u32(old[p+4]):
+				frames[f+2]=3
+				frames[f+3]=q+8
+				frames[f+4]=r.pos
+				continue
+			let tag=as_u32(old[at+3])
+			let field=gd_find_field(nodes: now, p: q, tag:)
+			if field!=GD_NONE: offsets[at/8]=r.pos
+			frames[f+3]=as_u32(old[at+4])
+			if not gd_skip(edit r:, src:, nodes: old, root: at): return r
+			continue
+		let end=frames.at(f+4)
+		if at>=as_u32(now[q+4]):
+			let finished=gd_cursor_finish(edit r:, end:)
+			sp=f
+			continue
+		frames[f+3]=as_u32(now[at+4])
+		let tag=as_u32(now[at+3])
+		let saved=gd_find_field(nodes: old, p:, tag:)
+		if saved==GD_NONE:
+			if not gd_default(edit r:, edit dst:, defaults:, index: at/8, ty: gd_record_id(nodes: now, p: q), tag:): return r
+			continue
+		if end!=GD_NONE:
+			let found=gd_seek(edit r:, ty: gd_record_id(nodes: now, p: q), tag:, offset: offsets[saved/8], required: true)
+			if r.code!=0: return r
+		sp=gd_frame(edit stack: frames.as_mut_slice(), sp:, p: saved, q: at)
+	return r

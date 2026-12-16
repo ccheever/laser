@@ -1,0 +1,6 @@
+pub record CeInspectBorrow:
+	target: Slice[u8]
+
+@export_abi
+pub fn ce_inspect_borrow(text: Slice[u8]) -> CeInspectBorrow:
+	return CeInspectBorrow(target:text)

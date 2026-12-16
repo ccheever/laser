@@ -1,0 +1,123 @@
+from "reader.lsrk" import base_toml, base_toml_get
+
+// The writer continues counting after capacity is exhausted. Only publish
+// when the returned byte count fits.
+fn lo_inventory_put(edit dst: Slice[u8], pos: u64, s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if pos+as_u64(s.len)<=as_u64(dst.len):
+		for i in 0..<s.len:
+			dst[as_u32(pos)+i]=s[i]
+	return pos+as_u64(s.len)
+
+fn lo_inventory_field(ev: Slice[u32], text: Slice[u8], node: u32, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return base_toml_get(events:ev,text:,parent:node,key:)
+
+fn lo_inventory_keypart(ev: Slice[u32], text: Slice[u8], field: u32, edit keys: Slice[u8], pos: u64) -> u64:
+	facets no_gc, fuel
+	return lo_inventory_put(edit dst:keys,pos:,s:text.tail(ev[field+5]).take(ev[field+7]))
+
+// Each sorted node has a key span, edge start and edge count.
+// While sorting, edge start holds the unresolved TOML array.
+fn lo_inventory_packages(ev: Slice[u32], text: Slice[u8], edit keys: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let v=lo_inventory_field(ev:,text:,node:0,key:b"version")
+	if ev[v]!=7 or ev[v+9]!=0 or (ev[v+8]!=3 and ev[v+8]!=4): return -1
+	let packages=lo_inventory_field(ev:,text:,node:0,key:b"package")
+	if ev[packages]!=5 and ev[packages]!=6: return -1
+	if ev[packages+8]>rows.len/4: return -2
+	var node=ev[packages+10]
+	var n: u32=0
+	var pos: u64=0
+	while node!=0:
+		let name=lo_inventory_field(ev:,text:,node:,key:b"name")
+		let version=lo_inventory_field(ev:,text:,node:,key:b"version")
+		let source=lo_inventory_field(ev:,text:,node:,key:b"source")
+		let deps=lo_inventory_field(ev:,text:,node:,key:b"dependencies")
+		if ev[name]!=14 or ev[version]!=14: return -1
+		if source!=0 and ev[source]!=14: return -1
+		if deps!=0 and ev[deps]!=5 and ev[deps]!=6: return -1
+		let start=as_u32(pos)
+		pos=lo_inventory_keypart(ev:,text:,field:name,edit keys:,pos:)
+		pos=lo_inventory_put(edit dst:keys,pos:,s:b" ")
+		pos=lo_inventory_keypart(ev:,text:,field:version,edit keys:,pos:)
+		if source!=0:
+			pos=lo_inventory_put(edit dst:keys,pos:,s:b" (")
+			pos=lo_inventory_keypart(ev:,text:,field:source,edit keys:,pos:)
+			pos=lo_inventory_put(edit dst:keys,pos:,s:b")")
+		if pos>as_u64(keys.len): return -2
+		let len=as_u32(pos)-start
+		var j=n*4
+		while j>0:
+			let prev=j-4
+			let cmp=base_compare(a:keys.tail(start).take(len),b:keys.tail(rows[prev]).take(rows[prev+1]))
+			if cmp==0: return -1
+			if cmp>0: break
+			for i in 0..<4:
+				rows[j+i]=rows[prev+i]
+			j=prev
+		rows[j]=start
+		rows[j+1]=len
+		rows[j+2]=deps
+		rows[j+3]=0
+		n+=1
+		node=ev[node+11]
+	return as_i64(n)
+
+fn lo_inventory_resolve(keys: Slice[u8], rows: Slice[u32], n: u32, dep: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	// Lower bound on the sorted key table. A control character after
+	// the dependency can precede a space without matching that edge.
+	var low: u32=0
+	var high=n
+	while low<high:
+		let mid=low+(high-low)/2
+		let candidate=keys.tail(rows[4*mid]).take(rows[4*mid+1])
+		if base_compare(a:candidate,b:dep)<0: low=mid+1
+		else: high=mid
+	var found=n
+	for i in low..<n:
+		let key=keys.tail(rows[4*i]).take(rows[4*i+1])
+		if key.len<dep.len or not key.eq_at(0,dep): break
+		if key.len>dep.len and key[dep.len]>32: break
+		if key.len==dep.len or key[dep.len]==32:
+			if found!=n: return n
+			found=i
+	return found
+
+@export_abi
+pub fn lo_inventory_graph(s: Slice[u8], edit ev: Slice[u32], edit text: Slice[u8], edit keys: Slice[u8], edit rows: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let size=base_toml(s:,edit events:ev,edit text:)
+	if size == -4294967297: return -2
+	if size<0: return -1
+	let count=lo_inventory_packages(ev:,text:,edit keys:,edit rows:)
+	if count<0: return count
+	let n=as_u32(count)
+	var end=n*4
+	for i in 0..<n:
+		let base=i*4
+		let deps=rows[base+2]
+		let first=end
+		rows[base+2]=first
+		if deps==0: continue
+		var child=ev[deps+10]
+		while child!=0:
+			if ev[child]!=14: return -1
+			let dep=text.tail(ev[child+5]).take(ev[child+7])
+			let target=lo_inventory_resolve(keys:,rows:,n:,dep:)
+			if target==n: return -1
+			var j=first
+			while j<end and rows[j]<target:
+				j+=1
+			if j==end or rows[j]!=target:
+				if end==rows.len: return -2
+				var k=end
+				while k>j:
+					rows[k]=rows[k-1]
+					k-=1
+				rows[j]=target
+				end+=1
+			child=ev[child+11]
+		rows[base+3]=end-first
+	return count

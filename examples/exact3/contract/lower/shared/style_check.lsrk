@@ -1,0 +1,63 @@
+from "types.lsrk" import ClTyping
+from "style_ops.lsrk" import cl_values_check_style_value, cl_values_check, cl_values_style_tasks, cl_values_check_gap_results
+
+// The parent attribute and its computed gap alternatives share the same
+// immutable row, type, context and font loans. Ordinal zero is the root.
+// Later ordinals are one plus the index in style_results order.
+pub record ClStyleCheck:
+  generation: u64
+  context: u32
+  typing: ClTyping
+  fonts: u32
+  attr: u32
+  span: u32
+  index: u32
+  gaps: bool
+  phase: u32
+
+pub fn cl_style_check_open(generation: u64, context: u32, typing: ClTyping, fonts, attr, span: u32, rows: Slice[u8], string: bool) -> ClStyleCheck:
+  requires context<4294967295 and attr<4294967295 and span<4294967295
+  let gaps=cl_values_check(rows:, string:)
+  return ClStyleCheck(generation:, context:, typing:, fonts:, attr:, span:, index: 0, gaps:, phase: 0)
+
+// Return the values group's packed request or refusal. Only a value
+// request needs the preorder task masks. Pin checks use the design.
+// Preserve the diagnostics of the first rejected attribute.
+pub fn cl_style_check_value(edit check: ClStyleCheck, generation: u64, index, span: u32, name, rows, kinds, text: Slice[u8], edit tasks: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  let bad: u64=0xffffffffffffffff
+  if check.generation!=generation or check.phase!=0 or check.index!=index: return bad
+  if span==4294967295 or kinds.len==0: return bad
+  if index==0:
+    if span!=check.span: return bad
+  else if kinds.len!=1 or kinds[0]!=1:
+    return bad
+  let result=cl_values_check_style_value(name:, rows:, kind: as_u32(kinds[0]), text:, edit dst:)
+  if result>=0xfffffffffffffffe: return result
+  let action=as_u32(result>>32)
+  if action==11 and not cl_values_style_tasks(syntax: as_u32(result), rows:, kinds:, edit tasks:): return bad
+  check.span=span
+  if result==0:
+    check.phase=2
+  else if action==10 or action==11:
+    check.phase=1
+  else:
+    check.phase=3
+  return result
+
+// Complete the current pins or measure/value request before proceeding
+// to the next known gap result. A failed provider stops the entire check.
+pub fn cl_style_check_reply(edit check: ClStyleCheck, generation: u64, index: u32, ok: bool, replies: Slice[u8]) -> bool:
+  facets fuel
+  if check.generation!=generation or check.phase!=1 or check.index!=index: return false
+  if not ok:
+    check.phase=3
+    return true
+  if check.gaps:
+    let at=cl_values_check_gap_results(replies:, start: index)
+    if at!=4294967295:
+      check.index=at+1
+      check.phase=0
+      return true
+  check.phase=2
+  return true

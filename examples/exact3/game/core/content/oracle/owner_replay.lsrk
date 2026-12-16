@@ -1,0 +1,57 @@
+// One complete sharing domain per replay. Compare the same stock words
+// and digest as the generated native session. No state crosses this ABI.
+@export_abi
+pub fn gc_content_owner_replay(kind, digest: u64, setup, current, fill, has: u32) -> u32:
+	facets no_gc, fuel
+	var live: GcLiveSeal=GcLiveSeal()
+	var loaded: GcLiveSeal=GcLiveSeal()
+	var output: FixedArray[u64, 6]=fixed_new()
+	let words=output.as_mut_slice()
+	if not live.begin(kind:, setup:): return 1
+	if has==0:
+		if not live.admit(index: 0, current:, tick: 0): return 2
+		let opened=live.capture(index: 0)
+		if not live.inspect(index: opened, edit words:): return 3
+		if words[0]!=as_u64(setup) or words[1]!=as_u64(current) or words[5]!=0: return 4
+		if not loaded.begin(kind:, setup: as_u32(words[1])): return 5
+		if not loaded.inspect(index: 0, edit words:): return 6
+		if words[0]!=as_u64(current) or words[1]!=as_u64(current): return 7
+		if not live.release(index: 0): return 8
+		if live.restore(index: opened, saved: 0) or live.restore(index: 0, saved: opened): return 9
+		if not live.release(index: opened): return 10
+		return 0
+	if setup>4096 or fill>255: return 11
+	var data: FixedArray[u8, 4100]=fixed_new()
+	let scratch=data.as_mut_slice().take_mut(setup+4)
+	if live.seal(value: as_u8(fill), edit scratch: scratch.take_mut(setup+3)): return 12
+	if not live.seal(value: as_u8(fill), edit scratch:): return 13
+	if live.seal(value: as_u8(fill), edit scratch:): return 14
+	for i in 0..<scratch.len: scratch[i]=0
+	if not live.admit(index: 0, current:, tick: 2): return 15
+	if live.admit(index: 0, current: 43, tick: 1): return 16
+	let cp=live.capture(index: 0)
+	let branch=live.capture(index: cp)
+	let fork=live.capture(index: 0)
+	if cp!=1 or branch!=2 or fork!=3: return 17
+	for index in 0..<4:
+		if not live.inspect(index:, edit words:): return 18
+		if words[0]!=as_u64(setup) or words[1]!=as_u64(current) or words[2]!=digest: return 19
+		if words[3]!=4 or words[4]!=as_u64(setup) or words[5]!=1: return 20
+	if not live.admit(index: 0, current: 91, tick: 3): return 21
+	if not live.restore(index: 0, saved: cp): return 22
+	if not live.inspect(index: 0, edit words:): return 23
+	if words[1]!=as_u64(current): return 24
+	if not live.release(index: cp) or not live.release(index: 0) or not live.release(index: branch): return 25
+	if not live.inspect(index: fork, edit words:): return 26
+	if words[3]!=1 or words[2]!=digest: return 27
+	if live.read(index: fork, edit dst: scratch): return 28
+	if not live.read(index: fork, edit dst: scratch.take_mut(setup)): return 29
+	for i in 0..<setup:
+		if scratch[i]!=as_u8(fill): return 30
+	if not live.release(index: fork): return 31
+	if not loaded.begin(kind:, setup: as_u32(words[0])): return 32
+	if not loaded.admit(index: 0, current: as_u32(words[1]), tick: 2): return 33
+	if not loaded.seal(value: as_u8(fill), edit scratch:): return 34
+	if not loaded.inspect(index: 0, edit words:): return 35
+	if words[0]!=as_u64(setup) or words[1]!=as_u64(current) or words[2]!=digest: return 36
+	return 0

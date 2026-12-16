@@ -1,56 +1,72 @@
-// Resource state: current ticket, ask status, work pending, cancellation
-// pending, staged batch, outstanding writes, requests, releases, rows.
-// Values and host request objects travel separately at the ABI boundary.
+// The ABI lends a single record. Source work and row payloads stay
+// with the corresponding dependency until the consumer accepts them.
+pub record EoFlight:
+	ticket: u64
+	status: u64
+	pending: u64
+	cancelled: u64
+	staged: u64
+	outstanding: u64
+	requests: u64
+	replaces: u64
+	replaced_rows: u64
+	bytes: u64
+	numbers: u64
+	reread: u64
+	converted: u64
+	inspections: u64
+
+fn eo_flight() -> EoFlight:
+	return EoFlight(ticket: 0, status: 0, pending: 0, cancelled: 0, staged: 0, outstanding: 0, requests: 0, replaces: 0, replaced_rows: 0, bytes: 0, numbers: 0, reread: 0, converted: 0, inspections: 0)
+
 @export_abi
-pub fn eo_source(edit state: Slice[u64], event: u32, value: u64, paged: bool) -> u64:
-	if state.len<9: return 0
+pub fn eo_source(edit state: EoFlight, event: u32, value: u64, paged: bool) -> u64:
 	if event==1:
-		state[0]=value
-		state[1]=1
-		state[2]=1
-		state[6]=state[6]+%1
+		state.ticket=value
+		state.status=1
+		state.pending=1
+		state.requests=state.requests+%1
 		return value
 	if event==2:
-		let pending=state[2]
-		state[2]=0
+		let pending=state.pending
+		state.pending=0
 		return pending
 	if event==3:
-		if state[1]==1:
-			state[1]=3
-			state[3]=state[0]
-		state[2]=0
-		if paged: state[4]=0
-		return state[3]
+		if state.status==1:
+			state.status=3
+			state.cancelled=state.ticket
+		state.pending=0
+		if paged: state.staged=0
+		return state.cancelled
 	if event==4:
-		let cancelled=state[3]
-		state[3]=0
+		let cancelled=state.cancelled
+		state.cancelled=0
 		return cancelled
 	if event==5:
-		if value!=state[0] or state[1]==0: return 1
-		if state[1]==2: return 3
-		if state[1]==3: return 5
+		if value!=state.ticket or state.status==0: return 1
+		if state.status==2: return 3
+		if state.status==3: return 5
 		return 0
 	if event==6:
-		state[1]=2
+		state.status=2
 		return 1
 	if event==7:
-		state[4]=1
+		state.staged=1
 		return 1
-	if event==8 and state[4]!=0:
-		state[4]=0
-		state[5]=state[5]+%1
-		state[7]=state[7]+%1
-		state[8]=state[8]+%value
+	if event==8 and state.staged!=0:
+		state.staged=0
+		state.outstanding=state.outstanding+%1
+		state.replaces=state.replaces+%1
+		state.replaced_rows=state.replaced_rows+%value
 		return 1
-	if event==9 and state[5]!=0:
-		state[5]-=1
+	if event==9 and state.outstanding!=0:
+		state.outstanding-=1
 		return 1
 	return 0
 
 @export_abi
-pub fn eo_unstored_replies(state: Slice[u64]) -> u64:
-	if state.len<6: return 0
-	return state[4]+%state[5]
+pub fn eo_unstored_replies(state: EoFlight) -> u64:
+	return state.staged+%state.outstanding
 
 @export_abi
 pub fn eo_inexact(n: i64) -> bool:
@@ -65,14 +81,17 @@ pub fn eo_http_ok(status: u32) -> bool:
 // 1 non-HTTP, 2 ordinary rows, 3 page rows, 4 stage, 5 deliver refusal,
 // 6 return the turn verdict, 7 override the verdict with ReplyRefused.
 @export_abi
-pub fn eo_delivery(previous: u32, http, paged, success: bool) -> u32:
+pub fn eo_delivery(edit state: EoFlight, previous: u32, http, paged, success: bool) -> u32:
 	if previous==0:
+		let spent=eo_source(edit state:, event: 6, value: 0, paged:)
 		if not http: return 1
 		if paged: return 3
 		return 2
 	if previous==1: return 7
 	if previous==2 or previous==3:
-		if success: return 4
+		if success:
+			let staged=eo_source(edit state:, event: 7, value: 0, paged:)
+			return 4
 		return 5
 	return 6
 
@@ -92,12 +111,12 @@ pub fn eo_decode(previous: u32, mapped, present, detail, shape, ranked: bool) ->
 
 // Accumulate exactly the work that ran, including failed decodes.
 @export_abi
-pub fn eo_account(edit totals: Slice[u64], bytes, numbers, reread, converted: u64) -> bool:
-	if totals.len<4: return false
-	totals[0]=totals[0]+%bytes
-	totals[1]=totals[1]+%numbers
-	totals[2]=totals[2]+%reread
-	totals[3]=totals[3]+%converted
+pub fn eo_account(edit totals: EoFlight, bytes, numbers, reread, converted, inspections: u64) -> bool:
+	totals.bytes=totals.bytes+%bytes
+	totals.numbers=totals.numbers+%numbers
+	totals.reread=totals.reread+%reread
+	totals.converted=totals.converted+%converted
+	totals.inspections=totals.inspections+%inspections
 	return true
 
 // Zero is a missing field. Field numbers and key positions use different

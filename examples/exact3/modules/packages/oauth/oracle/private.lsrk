@@ -336,3 +336,101 @@ pub fn test_oa_expiry_limits() -> bool:
   if oa_expired(exp: low, now: low, leeway: -1): return false
   if not oa_expired(exp: low+1, now: low+1, leeway: -1): return false
   return not oa_expired(exp: low+2, now: low+1, leeway: -1)
+
+pub fn test_oa_public_bundle() -> bool:
+  var d: FixedArray[u8, 96]=fixed_new()
+  let low: i64=-9223372036854775807-1
+  let expected=b"{\"accessToken\":\"a\\\"b\\n\",\"expiresAtSecs\":-9223372036854775808}"
+  let n=oa_bundle(access: b"a\"b\n", expires: low, edit dst: d.as_mut_slice())
+  if n!=as_i64(expected.len): return false
+  if base_compare(a: d.as_slice().take(expected.len), b: expected)!=0: return false
+  for i in 0..<expected.len:
+    if oa_bundle(access: b"a\"b\n", expires: low, edit dst: d.as_mut_slice().take_mut(i))!=-1: return false
+  if oa_bundle(access: b"\xff", expires: 9, edit dst: d.as_mut_slice())!=-2: return false
+  if oa_bundle(access: b"a\"b\n", expires: low, edit dst: d.as_mut_slice().take_mut(expected.len))!=n: return false
+  let positive=b"{\"accessToken\":\"\",\"expiresAtSecs\":7}"
+  if oa_bundle(access: b"", expires: 7, edit dst: d.as_mut_slice())!=as_i64(positive.len): return false
+  return base_compare(a: d.as_slice().take(positive.len), b: positive)==0
+
+pub fn test_oa_bundle_utf8_precedence() -> bool:
+  var dst: FixedArray[u8, 24]=fixed_new()
+  let prefix=b"{\"accessToken\":"
+  if oa_bundle(access: b"\xff", expires: 0, edit dst: dst.as_mut_slice().take_mut(prefix.len-1))!=-1: return false
+  return oa_bundle(access: b"\xff", expires: 0, edit dst: dst.as_mut_slice().take_mut(prefix.len))==-2
+
+pub fn test_oa_authority() -> bool:
+  var s: FixedArray[u64, 13]=fixed_new()
+  s[0]=4
+  s[1]=1
+  s[10]=1
+  var t=OaFlight(session: 0, generation: 0, request: 0, serial: 0, epoch: 0)
+  for i in 0..<4:
+    if not oa_ticket(edit state: s.as_mut_slice(), session: 8, generation: 3, request: 99, edit ticket: t): return false
+    if t.request!=99 or t.session!=8 or t.generation!=3 or t.epoch!=4 or t.serial!=as_u64(i)+1: return false
+    if oa_settle(edit state: s.as_mut_slice(), session: 8, generation: 3, ticket: t, checked: false, granted: false, owner: 0, era: 0)!=6: return false
+    if s[4]!=1: return false
+    var owner: u64=8
+    var era: u64=3
+    if i==1: owner=9
+    if i==2: era=2
+    let result=oa_settle(edit state: s.as_mut_slice(), session: 8, generation: 3, ticket: t, checked: true, granted: i!=3, owner:, era:)
+    if i==0 and result!=0: return false
+    if i!=0 and result!=4: return false
+    if s[4]!=0: return false
+  if oa_start_logout(edit state: s.as_mut_slice(), configured: true, refresh: true, access: true, end_session: true)!=1: return false
+  if s[0]!=5 or s[1]!=0 or s[10]!=0: return false
+  if oa_start_logout(edit state: s.as_mut_slice(), configured: true, refresh: false, access: true, end_session: false)!=2: return false
+  return oa_start_logout(edit state: s.as_mut_slice(), configured: false, refresh: true, access: true, end_session: false)==3
+
+pub fn test_consume_once() -> bool:
+  let old=b"\x00\x00\x00\x00\x02\x00\x00\x00ok\x01\x00\x00\x00b\x01\x00\x00\x00z"
+  var next: FixedArray[u8, 20]=fixed_new()
+  var pending: FixedArray[u8, 20]=fixed_new()
+  var sizes: FixedArray[u32, 2]=fixed_new()
+  if oa_consume(old:, key: b"", present: false, required: true, supplied: true, expected: b"x", actual: b"x", code: b"ok", edit next: next.as_mut_slice(), edit pending: pending.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=1: return false
+  if sizes[0]!=20 or sizes[1]!=0: return false
+  if oa_consume(old:, key: b"q", present: true, required: true, supplied: true, expected: b"x", actual: b"x", code: b"ok", edit next: next.as_mut_slice(), edit pending: pending.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=1: return false
+  if sizes[0]!=20 or sizes[1]!=0: return false
+  if oa_consume(old:, key: b"", present: true, required: true, supplied: false, expected: b"x", actual: b"x", code: b"ok", edit next: next.as_mut_slice(), edit pending: pending.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=2: return false
+  if sizes[0]!=10 or sizes[1]!=0: return false
+  if not next.as_slice().eq_at(0, old.tail(10).take(10)): return false
+  if oa_consume(old:, key: b"", present: true, required: true, supplied: true, expected: b"x", actual: b"y", code: b"ok", edit next: next.as_mut_slice(), edit pending: pending.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=2: return false
+  if sizes[0]!=10 or sizes[1]!=0: return false
+  if not next.as_slice().eq_at(0, old.tail(10).take(10)): return false
+  if oa_consume(old:, key: b"b", present: true, required: true, supplied: true, expected: b"x", actual: b"x", code: b"", edit next: next.as_mut_slice(), edit pending: pending.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=3: return false
+  if sizes[0]!=10 or sizes[1]!=0: return false
+  if not next.as_slice().eq_at(0, old.tail(0).take(10)): return false
+  if oa_consume(old:, key: b"", present: true, required: true, supplied: true, expected: b"x", actual: b"x", code: b"code", edit next: next.as_mut_slice(), edit pending: pending.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=0: return false
+  if sizes[0]!=10 or sizes[1]!=2: return false
+  if not next.as_slice().eq_at(0, old.tail(10).take(10)): return false
+  if not pending.as_slice().eq_at(0, b"ok"): return false
+  if oa_consume(old:, key: b"b", present: true, required: false, supplied: false, expected: b"x", actual: b"", code: b"go", edit next: next.as_mut_slice(), edit pending: pending.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=0: return false
+  if sizes[0]!=10 or sizes[1]!=1: return false
+  if not next.as_slice().eq_at(0, old.tail(0).take(10)): return false
+  if not pending.as_slice().eq_at(0, b"z"): return false
+  return true
+
+pub fn test_short_refresh_image() -> bool:
+  var s: FixedArray[u64, 12]=fixed_new()
+  if oa_begin_refresh(edit state: s.as_mut_slice(), session: 1, generation: 3, request: 9)!=0: return false
+  return s[3]==0 and s[4]==0
+
+pub fn test_oa_logout_and_errors() -> bool:
+  var dst: FixedArray[u8, 128]=fixed_new()
+  if oa_redact(tag: 9, edit dst: dst.as_mut_slice())<=0 or not oa_is(s: dst.as_slice(), at: 0, word: b"UngrantedOrigin"): return false
+  if oa_redact(tag: 12, edit dst: dst.as_mut_slice())<=0 or not oa_is(s: dst.as_slice(), at: 0, word: b"InvalidIdToken"): return false
+  if oa_logout(stage: 1, configured: true, refresh: false, access: true, end_session: false, failed: false, denied: false)!=0: return false
+  return oa_logout(stage: 1, configured: true, refresh: false, access: true, end_session: true, failed: false, denied: false)==5
+
+pub fn test_oa_consume_corrupt_or_last() -> bool:
+  var next: FixedArray[u8, 12]=fixed_new()
+  var pending: FixedArray[u8, 12]=fixed_new()
+  var sizes: FixedArray[u32, 2]=fixed_new()
+  let last=b"\x01\x00\x00\x00k\x00\x00\x00\x00"
+  if oa_consume(old: last, key: b"k", present: true, required: false, supplied: false, expected: b"", actual: b"", code: b"Go", edit next: next.as_mut_slice(), edit pending: pending.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=0: return false
+  if sizes[0]!=0 or sizes[1]!=0: return false
+  if oa_consume(old: b"?", key: b"k", present: true, required: false, supplied: false, expected: b"", actual: b"", code: b"Go", edit next: next.as_mut_slice(), edit pending: pending.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=4: return false
+  if sizes[0]!=1 or sizes[1]!=0: return false
+  let corrupt=b"\x01\x00\x00\x00k\x01\x00\x00\x00v?"
+  if oa_consume(old: corrupt, key: b"k", present: true, required: false, supplied: false, expected: b"", actual: b"", code: b"Go", edit next: next.as_mut_slice(), edit pending: pending.as_mut_slice(), edit sizes: sizes.as_mut_slice())!=4: return false
+  return sizes[0]==11 and sizes[1]==0

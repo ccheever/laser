@@ -21,7 +21,7 @@ def audit(source):
     assert not re.search(r'Slice\[i64\]|Arena\[',code)
     for needle in re.findall(r'\.eq_at\([^,]+,\s*([^)]*)\)',code):
         assert needle.strip()=='BYTES',needle
-    sizes={'f32':4,'u32':4,'u8':1,'i32':4,'u64':8,'i64':8,'f64':8}
+    sizes={'IdpMesh':56,'f32':4,'u32':4,'u8':1,'i32':4,'u64':8,'i64':8,'f64':8}
     frames=[sum(sizes[t]*int(n) for t,n in re.findall(r'FixedArray\[(\w+),\s*(\d+)\]',fn))
             for fn in re.split(r'^(?:pub )?fn ',code,flags=re.M)]
     assert max(frames)<524288, max(frames)

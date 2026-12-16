@@ -32,3 +32,7 @@ def prepare(examples, orig):
     refs+='}\nfn contract(s:&str,id:&str)->Result<String,String>{'+answer+'}\n'
     body='#![allow(dead_code,unused_imports)]\n'+vectors.replace('fn main() {','fn fixed_cases() {',1)
     (examples/'grammar.rs').write_text(body+refs+Path('oracle/grammar.inc').read_text())
+    rng=Path('oracle/grammar.inc').read_text().split('#[derive(Default)]\nstruct Compare')[0]
+    (examples/'review.rs').write_text(body+refs+rng+Path('oracle/review.inc').read_text()+
+                                      Path('oracle/review_main.inc').read_text())
+    (examples/'review-cases.hex').write_bytes(Path('oracle/review-cases.hex').read_bytes())

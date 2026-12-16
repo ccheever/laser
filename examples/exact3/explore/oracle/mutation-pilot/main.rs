@@ -9,6 +9,10 @@ fn main() {
         src.push_str(&read_to_string(path).unwrap());
         src.push('\n');
     }
+    // Rust-answered transcripts of the model's seeded faults (explore only).
+    if let Ok(more) = read_to_string("oracle/faults.txt") {
+        src.push_str(&more);
+    }
     let (beam, _) = laser_syntax::compact::lower_with_asm(&src).unwrap();
     let m = laser_ir::elaborate_k("vectors", &beam, &[], None).0;
     assert!(!m.has_errors(), "{:?}", m.diagnostics);

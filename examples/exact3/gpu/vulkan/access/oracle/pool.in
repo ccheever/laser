@@ -1,0 +1,159 @@
+fn free(t:&Timestamps,q:&mut [u64]){
+    q[0]=t.free.len() as u64;
+    q[1..7].fill(0);
+    for (i,p) in t.free.iter().enumerate(){q[1+2*i]=p.id();q[2+2*i]=p.capacity() as u64;}
+}
+#[test]
+fn leases(){
+    for sizes in [&[][..],&[64],&[64,256,128],&[4096,128,64]]{
+        for expected in [0,1,2,31,32,33,64,65,128,129,256,257,512,513,1024,1025,2047,2048,2049,usize::MAX]{
+            let cx=Rc::new(ffi::Context::default());
+            let enc=ffi::Encoder{cx:cx.clone(),cmd:()};
+            let mut t=Timestamps{free:sizes.iter().map(|&n|cx.query_pool(n).unwrap()).collect()};
+            let mut q=[0;11];
+            free(&t,&mut q);
+            q[7]=expected as u64;
+            cx.raw.calls.borrow_mut().clear();
+            let sub=t.begin(&cx,&enc,expected).unwrap();
+            let mut after=q;
+            free(&t,&mut after);
+            let fresh=cx.raw.calls.borrow().len()==2;
+            if !fresh {after[8]=sub.pool.id()}
+            after[9]=cx.raw.calls.borrow().last().unwrap()[2];
+            after[10]=sub.passes.capacity() as u64;
+            compare!(gv_timestamp_begin,q,after,fresh as u32);
+            let mut loan=[0;12];loan[..11].copy_from_slice(&q);
+            let mut selected=loan;selected[..11].copy_from_slice(&after);selected[11]=sub.capacity as u64;
+            compare!(gv_timestamp_loan,loan,selected,fresh as u32);
+            let mut clear=[0;10];
+            free(&t,&mut clear);
+            let mut empty=[0;10];
+            cx.raw.calls.borrow_mut().clear();
+            t.clear();
+            for (i,r) in cx.raw.calls.borrow().iter().enumerate(){empty[7+i]=r[1];}
+            compare!(gv_timestamp_clear,clear,empty,cx.raw.calls.borrow().len() as u32);
+            drop(sub);
+            assert_eq!(cx.live.get(),0);
+        }
+    }
+}
+#[test]
+fn pass_lifecycle(){
+    for n in 0..=3 {
+        for failed in [false,true]{
+            let mut context=ffi::Context::default();
+            context.profile.timestamp_valid_bits=32;
+            context.properties.limits.timestamp_period=1.5;
+            let cx=Rc::new(context);
+            let enc=ffi::Encoder{cx:cx.clone(),cmd:()};
+            let mut t=Timestamps::default();
+            let mut sub=t.begin(&cx,&enc,1).unwrap();
+            // Exercise a short pool without changing begin's rounding rule.
+            sub.capacity=2;
+            let mut q=[0;11];
+            q[0]=2;
+            for id in [54,0,u32::MAX,54] {
+                q[3]=id as u64;
+                cx.raw.calls.borrow_mut().clear();
+                let slot=sub.begin_pass(&enc,id);
+                sub.end_pass(&enc,slot);
+                let mut after=q;
+                after[1]=sub.passes.len() as u64;
+                after[2]=sub.overflow.len() as u64;
+                after[4]=slot.unwrap_or(u32::MAX) as u64;
+                for (i,c) in cx.raw.calls.borrow().iter().enumerate(){after[5+i]=c[2];}
+                for (i,&id) in sub.passes.iter().chain(&sub.overflow).enumerate(){after[7+i]=id as u64;}
+                for op in 0..2 {
+                    let edge=[op,sub.pool.id(),sub.pool.capacity() as u64,after[4],after[1],after[2],0,0];
+                    let mut answer=edge;
+                    if let Some(call)=cx.raw.calls.borrow().get(op as usize){
+                        answer[6]=call[3];answer[7]=call[2];
+                    }
+                    compare!(gv_timestamp_edge,edge,answer,slot.is_none() as u32);
+                }
+                q=compare!(gv_timestamp_pass,q,after,slot.is_some() as u32).1;
+            }
+            for _ in 0..n{t.free.push(cx.query_pool(128).unwrap());}
+            let values=vec![u64::MAX,2,123,128];
+            let mut f=[0;34];free(&t,&mut f);
+            f[7..14].copy_from_slice(&[sub.pool.id(),sub.pool.capacity() as u64,q[1],q[2],(!failed) as u64,32,1.5f32.to_bits() as u64]);
+            for i in 0..4{
+                f[14+i*5]=q[7+i];f[17+i*5]=8;f[18+i*5]=9;
+                if i<2{f[15+i*5..17+i*5].copy_from_slice(&values[2*i..2*i+2]);}
+            }
+            cx.raw.values.replace(values);
+            cx.raw.fail.set(failed);
+            let edge=[2,sub.pool.id(),sub.pool.capacity() as u64,0,q[1],q[2],0,0];
+            cx.raw.calls.borrow_mut().clear();
+            let replies=t.finish(&cx,sub);
+            let mut answer=edge;answer[7]=cx.raw.calls.borrow()[0][2];
+            compare!(gv_timestamp_edge,edge,answer,0);
+            let mut after=f;free(&t,&mut after);
+            for (i,r) in replies.into_iter().enumerate(){
+                let ReplyBody::PassTime{pass,nanos}=r else{panic!()};
+                after[14+i*5]=pass as u64;
+                after[17+i*5]=nanos.is_some() as u64;
+                after[18+i*5]=nanos.unwrap_or_default();
+            }
+            compare!(gv_timestamp_finish,f,after,(cx.live.get()==n) as u32);
+        }
+    }
+}
+#[test]
+fn raw_queries(){
+    let cx=Rc::new(ffi::Context::default());
+    let enc=ffi::Encoder{cx:cx.clone(),cmd:()};
+    cx.raw.values.replace(vec![1;64]);
+    for op in 0..=4 {
+        for n in [0,1,63,64,65]{
+            let pool=cx.query_pool(64).unwrap();
+            let meta=[5,pool.id(),64,0,0,0,0,0,0];
+            let mut answer=meta;answer[6]=pool.id();answer[7]=pool.capacity() as u64;
+            compare!(gv_timestamp_query,meta,answer,0);
+            let mut input=[op,pool.id(),64,n,8192,0,0,0,0];
+            cx.raw.calls.borrow_mut().clear();
+            match op {
+                0=>{input[1]=0;let _p=cx.query_pool(n as u32).unwrap();}
+                1=>enc.reset_query_pool(&pool,n as u32),
+                2=>{cx.read_timestamps(&pool,n as u32).unwrap();}
+                3 if n<64=>enc.write_timestamp(vk::PipelineStageFlags::BOTTOM_OF_PIPE,&pool,n as u32),
+                3=>continue,
+                _=>drop(pool),
+            }
+            let mut after=input;
+            let calls=cx.raw.calls.borrow();
+            if let Some(first)=calls.first(){after[5..].copy_from_slice(first);}
+            compare!(gv_timestamp_query,input,after,(!calls.is_empty()) as u32);
+        }
+    }
+}
+
+#[test]
+fn allocation_result(){
+    let cx=Rc::new(ffi::Context::default());
+    let enc=ffi::Encoder{cx:cx.clone(),cmd:()};
+    let mut t=Timestamps::default();
+    let mut ticket=0;
+    for fail in [true,false,true] {
+        let mut q=[0u64;19];
+        q[..6].copy_from_slice(&[42,ticket,768,0,64,2]);
+        let mut pending=q;
+        ticket+=1;
+        pending[1]=ticket;pending[8]=1;
+        let mut response=compare!(gv_access_effect,q,pending,1).1;
+        cx.raw.fail.set(fail);
+        let before=cx.live.get();
+        let result=t.begin(&cx,&enc,32);
+        let (raw,value)=match &result{
+            Ok(sub)=>(0,sub.pool.id()),
+            Err(ffi::Error::Native(code))=>(code.as_raw() as u32 as u64,0),
+            _=>unreachable!()
+        };
+        response[9..16].copy_from_slice(&[1,42,ticket,raw,0,value,0]);
+        let mut done=response;
+        done[8]=0;done[16]=raw;done[17]=value;
+        compare!(gv_access_effect,response,done,if result.is_err(){2}else{0});
+        drop(result);
+        assert_eq!(cx.live.get(),before);
+    }
+}

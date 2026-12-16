@@ -1,0 +1,67 @@
+// Restore the exact physical leaf alignment. Recentring the tree can
+// change both a floating-point boundary and the number of nodes visited.
+fn cp_window_cases_replay(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var s=cp_index_empty()
+	var saved=cp_index_empty()
+	var nodes: Arena[CpIndexNode]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var undo: Arena[CpIndexUndo]=arena_new(0)
+	var ranges: Arena[u64]=arena_new(0)
+	var ends: FixedArray[u32,1]=fixed_new()
+	var msg: FixedArray[u64,10]=fixed_new()
+	let base=data.read_u32_le(0)
+	if not cp_index_allocate(edit s:, edit nodes:, n: base): return 1
+	var pos: u32=4
+	var step: u32=0
+	while pos<data.len:
+		s.head=data.read_u32_le(pos)
+		s.length=data.read_u32_le(pos+4)
+		s.leading=data.read_u64_le(pos+8)
+		s.trailing=data.read_u64_le(pos+16)
+		s.gap=data.read_u64_le(pos+24)
+		let edits=data.read_u32_le(pos+32)
+		let calls=data.read_u32_le(pos+36)
+		pos+=40
+		var rebuild=false
+		for e in 0..<edits:
+			let first=data.read_u32_le(pos)
+			let stop=data.read_u32_le(pos+4)
+			var leaf=cp_index_vacant()
+			leaf.bits=data.read_u64_le(pos+8)
+			let measured=data[pos+16]
+			if measured!=2: leaf.measured=as_u64(measured)
+			pos+=17
+			if stop-first>base/32: rebuild=true
+			for i in first..<stop:
+				let at=base+i
+				let old=nodes.at(at)
+				if old.bits==0 and old.measured!=CP_UNUSED: s.zeros-=1
+				if leaf.bits==0 and measured!=2: s.zeros+=1
+				nodes[at]=leaf
+				if not rebuild:
+					if not cp_index_update(edit s:, edit nodes:, at:, both: true): return 2
+		if rebuild:
+			if not cp_index_rebuild(edit s:, edit nodes:): return 3
+		for q in 0..<calls:
+			step+=1
+			for i in 0..<6:
+				msg[i]=data.read_u64_le(pos)
+				pos+=8
+			let status=cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 33, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())
+			if msg[8]!=data.read_u64_le(pos): return step*10+1
+			if msg[9]!=data.read_u64_le(pos+8): return step*10+2
+			if status!=data.read_u32_le(pos+16): return step*10+3
+			pos+=20
+			if status!=0: continue
+			for i in 0..<4:
+				if msg[i]!=data.read_u64_le(pos): return step*10+4+i
+				pos+=8
+			if msg[3]>0xffffffff: return step*10+7
+			let count=as_u32(msg[3])
+			for i in 0..<count:
+				msg[0]=as_u64(i)
+				if cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 34, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return step*10+8
+				if msg[0]!=data.read_u64_le(pos): return step*10+9
+				pos+=8
+	return 0

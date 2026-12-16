@@ -1,0 +1,49 @@
+pub fn test_lo_inventory_bad_batch() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u32,5]=fixed_new()
+	if lo_inventory_tree_entry(entry:b"bad",edit result:r.as_mut_slice())!=1: return false
+	if lo_inventory_tree_entry(entry:b"160000 commit 1\tx",edit result:r.as_mut_slice())!=2: return false
+	if lo_inventory_tree_entry(entry:b"120000 blob 1\tx",edit result:r.as_mut_slice())!=0 or r[4]!=1: return false
+	if lo_inventory_tree_entry(entry:b"100755 blob 1\tx",edit result:r.as_mut_slice())!=0 or r[3]!=1: return false
+	if lo_inventory_blob(batch:b"x",oid:b"x",edit result:r.as_mut_slice())!=1: return false
+	if lo_inventory_blob(batch:b"\xff\n",oid:b"x",edit result:r.as_mut_slice())!=2: return false
+	if lo_inventory_blob(batch:b"x missing\n",oid:b"x",edit result:r.as_mut_slice())!=3: return false
+	if lo_inventory_blob(batch:b"x blob -1\n",oid:b"x",edit result:r.as_mut_slice())!=4: return false
+	if lo_inventory_blob(batch:b"x blob 18446744073709551616\n",oid:b"x",edit result:r.as_mut_slice())!=4: return false
+	if lo_inventory_blob(batch:b"y blob 0\n\n",oid:b"x",edit result:r.as_mut_slice())!=5: return false
+	if lo_inventory_blob(batch:b"x tree 0\n\n",oid:b"x",edit result:r.as_mut_slice())!=5: return false
+	if lo_inventory_blob(batch:b"x blob 2\n\x00\xff",oid:b"x",edit result:r.as_mut_slice())!=5: return false
+	if lo_inventory_blob(batch:b"x blob +2\n\x00\xff\n",oid:b"x",edit result:r.as_mut_slice())!=0: return false
+	return r[0]==10 and r[1]==2
+
+pub fn test_lo_inventory_metadata() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64,9]=fixed_new()
+	var r: FixedArray[u32,2]=fixed_new()
+	for i in 0..<9:
+		m[i]=as_u64(i)
+	m[4]=0x100000004
+	m[5]=0x100000005
+	let s=b"x\x000:1\n2:3\n4:5\n6:7\n8:9\ny"
+	if lo_inventory_stat(s:,metadata:m.as_slice(),edit result:r.as_mut_slice())!=0 or r[0]!=1 or r[1]!=22: return false
+	m[8]=9
+	if lo_inventory_stat(s:,metadata:m.as_slice(),edit result:r.as_mut_slice())!=4: return false
+	return lo_inventory_tracked(path:b"x/a",relative:b"x") and not lo_inventory_tracked(path:b"xa",relative:b"x")
+
+pub fn test_lo_inventory_stat_guard() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64,9]=fixed_new()
+	var r: FixedArray[u32,2]=fixed_new()
+	let s=b"x\x000:0\n0:0\n0:0\n0:0\n0:0\n"
+	if lo_inventory_stat(s:,metadata:m.as_slice(),edit result:r.as_mut_slice().take_mut(1))!=3: return false
+	m[8]=0x100000000
+	return lo_inventory_stat(s:,metadata:m.as_slice(),edit result:r.as_mut_slice())==4
+
+pub fn test_lo_inventory_snapshot_actions() -> bool:
+	if lo_inventory_snapshot(clean:true,directory:true,wanted:true,link:false,equal:false,exists:true,executable:false)!=1: return false
+	if lo_inventory_snapshot(clean:true,directory:true,wanted:false,link:false,equal:false,exists:true,executable:false)!=2: return false
+	if lo_inventory_snapshot(clean:true,directory:false,wanted:true,link:false,equal:false,exists:true,executable:false)!=3: return false
+	if lo_inventory_snapshot(clean:false,directory:false,wanted:true,link:true,equal:false,exists:false,executable:false)!=4: return false
+	if lo_inventory_snapshot(clean:false,directory:false,wanted:true,link:false,equal:false,exists:false,executable:false)!=5: return false
+	if lo_inventory_snapshot(clean:false,directory:false,wanted:true,link:false,equal:false,exists:true,executable:false)!=420: return false
+	return lo_inventory_snapshot(clean:false,directory:false,wanted:true,link:false,equal:false,exists:true,executable:true)==493

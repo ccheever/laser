@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/physics/3d/src/solver.rs,1198,src,partial,1,islands.lsrk order.lsrk groups.lsrk,"K builds islands, orders rows, charges counting storage and forms colour batches and groups. World gather, solve passes, held support and sleep publication remain in the host."
+game/physics/3d/src/solver.rs,1198,src,partial,1,../shared/body.lsrk ../shared/solver_bodies.lsrk gather.lsrk islands.lsrk order.lsrk groups.lsrk ../shared/sweeps.lsrk sweeps.lsrk,"K gathers ordered Body rows into an arena for island membership and ordering, charges counting storage and forms colour batches. The host retains world gather, the long-lived solve buffer, solve passes, held support and sleep publication. K also gathers sweep rows for the island input."
 game/physics/3d/tests/benchmark.rs,247,test,untouched,0,,Rust
 game/physics/3d/tests/unit/work.rs,42,test,replayed,1,islands.lsrk order.lsrk groups.lsrk,All five phase laws passed through the projected solver.
 game/physics/3d/tests/cost_laws.rs,205,test,replayed,1,islands.lsrk order.lsrk groups.lsrk,All five cost laws passed through the projected solver.

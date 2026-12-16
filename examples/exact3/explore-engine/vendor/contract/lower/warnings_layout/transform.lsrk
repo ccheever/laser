@@ -1,0 +1,284 @@
+record ClWlChoice:
+  kind: u32
+  id: u32
+  arm: bool
+
+record ClWlLoop:
+  node: u32
+  start: u32
+  end: u32
+  known: bool
+  count: u32
+  first: u64
+
+record ClWlBinding:
+  target: u32
+  span: u32
+  repeated: bool
+  rows: u32
+  count: u32
+  start: u32
+  end: u32
+
+fn cl_wl_taken(x: ClWlRead, subject: bool, arm: bool) -> bool:
+  facets no_gc, fuel
+  if not subject and x.kind==33: return arm==(x.a==0)
+  if subject and (x.kind==39 or x.kind==40): return arm==(x.kind==40)
+  return true
+
+fn cl_wl_depends(d: Slice[u8], expr, node: u32, edit pending: Arena[u32]) -> u32:
+  facets no_gc, fuel
+  pending.clear()
+  if not pending.push(expr): return CL_NONE
+  var pos: u32=0
+  while pos<pending.len:
+    let e=pending.at(pos)
+    pos+=1
+    let end=cl_wl_end(d:, i: e)
+    for i in e..<end:
+      if cl_wl_kind(d:, i: i)!=32: continue
+      let local=cl_wl_local(d:, i: i)
+      if local!=0:
+        let arm=cl_wl_up(d:, i: local)
+        let owner=cl_wl_up(d:, i: arm)
+        if owner==node: return 1
+        if owner>node and (cl_wl_kind(d:, i: owner)!=4 or local==arm+1):
+          let source=cl_wl_val(d:, i: owner)
+          if source!=0 and not pending.push(source): return CL_NONE
+      else:
+        var j: u32=1
+        while j<cl_wl_end(d:, i: 0):
+          if cl_wl_kind(d:, i: j)==29 and cl_wl_same(d:, i:, j:):
+            var a=cl_wl_up(d:, i: i)
+            while a>=node:
+              if cl_wl_kind(d:, i: a)>=3 and cl_wl_kind(d:, i: a)<=6 and cl_wl_x(d:, i: a)==cl_wl_x(d:, i: j): return 1
+              a=cl_wl_up(d:, i: a)
+          j=cl_wl_end(d:, i: j)
+  return 0
+
+fn cl_wl_unique(d: Slice[u8], node: u32, guard: ClWlRead, arm: bool, values: Arena[ClWlRead], text: Arena[u8]) -> u64:
+  facets no_gc, fuel
+  if guard.kind!=43 or not ((guard.c==5 and not arm) or (guard.c==6 and arm)): return 0xffffffffffffffff
+  var a=values.at(guard.a)
+  var b=values.at(guard.b)
+  if a.kind==30:
+    a=values.at(guard.b)
+    b=values.at(guard.a)
+  if a.kind!=32 or b.kind!=30: return 0xffffffffffffffff
+  let list=cl_wl_sub(d:, i: node, kind: 14)
+  if list==0: return 0xffffffffffffffff
+  let index=cl_wl_child(d:, i: list, k: 1)
+  if cl_wl_kind(d:, i: index)!=15: return 0xffffffffffffffff
+  let word=values.at(a.a)
+  let len=cl_wl_len(d:, i: index)
+  var digits: FixedArray[u8, 24]=fixed_new()
+  let at=num_bytes(edit dst: digits.as_mut_slice(), pos: 0, s: b"@transform:")
+  let size=as_u32(num_unsigned(edit dst: digits.as_mut_slice(), pos: at, v: as_u64(cl_wl_x(d:, i: node))))
+  if word.b!=len+size: return 0xffffffffffffffff
+  for k in 0..<len:
+    if d[cl_wl_start(d:, i: index)+k]!=text.at(word.a+k): return 0xffffffffffffffff
+  for k in 0..<size:
+    if digits[k]!=text.at(word.a+len+k): return 0xffffffffffffffff
+  let x=f64_from_bits(b.bits)
+  if x>=0.0 and x<18446744073709551616.0 and f64_trunc(x)==x:
+    if x==0.0: return 0
+    return b.bits
+  return 0xffffffffffffffff
+
+fn cl_wl_route_choice(edit choices: Arena[ClWlChoice], edit values: Arena[ClWlRead], text: Arena[u8], id, tag: u32, subject, second: bool) -> bool:
+  facets no_gc, fuel
+  if id==0: return choices.push(ClWlChoice(kind: 0, id: tag, arm: second))
+  if subject: return choices.push(ClWlChoice(kind: 2, id:, arm: second))
+  var arm=second
+  var key=id
+  var v=values.at(key)
+  while v.kind==42 and v.c==1:
+    arm=not arm
+    key=v.a
+    v=values.at(key)
+  if v.kind==43 and v.c==6:
+    arm=not arm
+    v.c=5
+    key=cl_wl_intern(edit values:, text:, v:)
+    if key==CL_NONE: return false
+  return choices.push(ClWlChoice(kind: 1, id: key, arm:))
+
+fn cl_wl_filter(d: Slice[u8], arm_id, node, kind, expr: u32, edit loops: Arena[ClWlLoop], edit pending: Arena[u32], edit items: Arena[u32], edit values: Arena[ClWlRead], edit text: Arena[u8], edit tmp: Arena[u32], edit choices: Arena[ClWlChoice]) -> u32:
+  facets no_gc, fuel
+  let arm=cl_wl_x(d:, i: arm_id)!=0
+  let subject=kind==5
+  if subject:
+    var v=expr
+    while cl_wl_kind(d:, i: v)==41:
+      v=cl_wl_val(d:, i: v)
+    if (cl_wl_kind(d:, i: v)==39 and arm) or (cl_wl_kind(d:, i: v)==40 and not arm): return 0
+  let id=cl_wl_eval(d:, i: expr, sub: cl_wl_free(), edit values:, edit text:, edit tmp:)
+  if id==CL_NONE: return CL_NONE
+  let guard=values.at(id)
+  if not cl_wl_taken(x: guard, subject:, arm:): return 0
+  var exclusive=true
+  let depth=loops.len
+  for j in 0..<depth:
+    var frame=loops.at(j)
+    if not frame.known or frame.count>1:
+      let varies=cl_wl_depends(d:, expr:, node: frame.node, edit pending:)
+      if varies==CL_NONE: return CL_NONE
+      if varies==1: exclusive=false
+    if id==0: continue
+    if not frame.known:
+      let unique=cl_wl_unique(d:, node: frame.node, guard:, arm:, values:, text:)
+      if unique==0xffffffffffffffff: continue
+      frame.start=items.len
+      if not items.push(0): return CL_NONE
+      frame.end=items.len
+      frame.known=true
+      frame.first=unique
+    let region=frame.node
+    let list=cl_wl_val(d:, i: region)
+    var count: u32=0
+    let lo=frame.start
+    let hi=frame.end
+    for k in lo..<hi:
+      let item=items.at(k)
+      if item==CL_NONE: continue
+      var index=frame.first
+      if cl_wl_kind(d:, i: list)==38: index=f64_to_bits(i64_to_f64(as_i64(k-frame.start)))
+      let sub=ClWlSubst(node: frame.node, item:, index:)
+      let value=cl_wl_eval(d:, i: expr, sub:, edit values:, edit text:, edit tmp:)
+      if value==CL_NONE: return CL_NONE
+      if cl_wl_taken(x: values.at(value), subject:, arm:):
+        if count==0: frame.first=index
+        count+=1
+      else:
+        items[k]=CL_NONE
+    if count==0: return 0
+    frame.count=count
+    loops[j]=frame
+  if exclusive and not cl_wl_route_choice(edit choices:, edit values:, text:, id:, tag: cl_wl_x(d:, i: node), subject:, second: arm): return CL_NONE
+  return 1
+
+// Reconstruct each handle's active loop/choice stack from its ancestor
+// chain. Eligibility is private to this path, including sibling retries.
+fn cl_wl_binding(d: Slice[u8], i, span, target: u32, edit values: Arena[ClWlRead], edit text: Arena[u8], edit tmp: Arena[u32], edit rows: Arena[u64], edit choices: Arena[ClWlChoice], edit bindings: Arena[ClWlBinding]) -> bool:
+  facets no_gc, fuel
+  var loops: Arena[ClWlLoop]=arena_new(0)
+  var pending: Arena[u32]=arena_new(0)
+  var items: Arena[u32]=arena_new(0)
+  let start=choices.len
+  for arm_id in 1..<i:
+    if cl_wl_kind(d:, i: arm_id)!=14 or cl_wl_end(d:, i: arm_id)<=i: continue
+    let node=cl_wl_up(d:, i: arm_id)
+    let kind=cl_wl_kind(d:, i: node)
+    if kind!=3 and kind!=4 and kind!=5: continue
+    let expr=cl_wl_val(d:, i: node)
+    if expr==0: continue
+    if kind==4:
+      let known=cl_wl_kind(d:, i: expr)==38
+      let first=items.len
+      if known:
+        var j=expr+1
+        while j<cl_wl_end(d:, i: expr):
+          if cl_wl_kind(d:, i: j)==59: break
+          var item=cl_wl_eval(d:, i: j, sub: cl_wl_free(), edit values:, edit text:, edit tmp:)
+          // A raw list item whose payload cannot be read still selects
+          // the Some arm. Preserve its outer constructor for "taken".
+          if item==0:
+            var raw=j
+            while cl_wl_kind(d:, i: raw)==41:
+              raw=cl_wl_val(d:, i: raw)
+            if cl_wl_kind(d:, i: raw)==39:
+              item=cl_wl_intern(edit values:, text:, v: cl_wl_empty(39))
+          if item==CL_NONE or not items.push(item): return false
+          j=cl_wl_end(d:, i: j)
+        if first==items.len: return true
+      if not loops.push(ClWlLoop(node:, start: first, end: items.len, known:, count: items.len-first, first: 0)): return false
+      continue
+    let status=cl_wl_filter(d:, arm_id:, node:, kind:, expr:, edit loops:, edit pending:, edit items:, edit values:, edit text:, edit tmp:, edit choices:)
+    if status==CL_NONE: return false
+    if status==0: return true
+  let first=rows.len
+  var repeated=false
+  for j in 0..<loops.len:
+    let frame=loops.at(j)
+    if frame.node>=target: continue
+    var row=frame.first
+    if not frame.known: row=0xffffffffffffffff
+    if not rows.push(row): return false
+    if not frame.known or frame.count>1: repeated=true
+  return bindings.push(ClWlBinding(target:, span:, repeated:, rows: first, count: rows.len-first, start:, end: choices.len))
+
+fn cl_wl_competes(a,b: ClWlBinding, rows: Arena[u64], choices: Arena[ClWlChoice]) -> bool:
+  facets no_gc, fuel
+  var same=a.target==b.target and a.count==b.count
+  if same:
+    for j in 0..<a.count:
+      if rows.at(a.rows+j)!=rows.at(b.rows+j): same=false
+  if same: return false
+  for i in a.start..<a.end:
+    let left=choices.at(i)
+    for j in b.start..<b.end:
+      let right=choices.at(j)
+      if left.kind==right.kind and left.id==right.id and left.arm!=right.arm: return false
+  return true
+
+fn cl_wl_true(d: Slice[u8], i: u32) -> bool:
+  facets no_gc, fuel
+  return cl_wl_kind(d:, i: i)==33 and cl_wl_x(d:, i: i)!=0
+
+fn cl_warnings_transform(d: Slice[u8], edit o: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var seen: Arena[ClWlKey]=arena_new(0)
+  var values: Arena[ClWlRead]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var tmp: Arena[u32]=arena_new(0)
+  var r: Arena[u32]=arena_new(0)
+  var rows: Arena[u64]=arena_new(0)
+  var choices: Arena[ClWlChoice]=arena_new(0)
+  var bindings: Arena[ClWlBinding]=arena_new(0)
+  if not values.push(cl_wl_empty(0)): return CL_NONE
+  let n=cl_wl_end(d:, i: 0)
+  for j in 0..<n:
+    if not tmp.push(0): return CL_NONE
+  var i: u32=1
+  while i<n:
+    let kind=cl_wl_kind(d:, i: i)
+    if kind==2:
+      i=cl_wl_end(d:, i: i)
+      continue
+    if kind==1:
+      r.clear()
+      if cl_warnings_width_rows(d:, i:, edit r:)==CL_NONE: return CL_NONE
+      let display=cl_wl_get(d:, r:, s: b"display")
+      let disabled=cl_wl_expr(d:, i:, s: b"disabled")
+      let inert=cl_wl_expr(d:, i:, s: b"inert")
+      if cl_wl_word_is(d:, i: display, s: b"none", mode: 0) or cl_wl_true(d:, i: disabled) or cl_wl_true(d:, i: inert):
+        i=cl_wl_end(d:, i: i)
+        continue
+      let span=cl_wl_raw(d:, i: i, s: b"transformDragFor")
+      if span!=0 and cl_wl_raw(d:, i: i, s: b"transformgeometry")!=0 and cl_wl_raw(d:, i: i, s: b"transformrelease")!=0:
+        let target=cl_wl_target(d:, i:, value: cl_wl_val(d:, i: span), edit values:, edit text:, edit tmp:)
+        if target==CL_NONE: return CL_NONE
+        if target!=0 and not cl_wl_binding(d:, i:, span:, target:, edit values:, edit text:, edit tmp:, edit rows:, edit choices:, edit bindings:): return CL_NONE
+    i+=1
+  var p: u32=0
+  for j in 0..<bindings.len:
+    let a=bindings.at(j)
+    var competing=a.repeated
+    for k in 0..<bindings.len:
+      if competing: break
+      if cl_wl_competes(a:, b: bindings.at(k), rows:, choices:): competing=true
+    if not competing: continue
+    let duplicate=cl_wl_mark(d:, i: a.span, name: 0, code: 11, edit seen:)
+    if duplicate==CL_NONE: return CL_NONE
+    if duplicate!=0: continue
+    let at=p
+    p=cl_wl_begin(d:, i: a.span, code: 11, edit o:, p:)
+    p=cl_wl_put(edit o:, p:, s: b"`transformDragFor`: ")
+    if a.repeated:
+      p=cl_wl_put(edit o:, p:, s: b"this target is repeated by a `for` template and may compete across rows")
+    else:
+      p=cl_wl_put(edit o:, p:, s: b"this binding can coexist with a binding to another target")
+    p=cl_wl_put(edit o:, p:, s: b"; only the first valid target owns the transform drag, and ownership is never stolen while it has a valid binding (LLP 1071). Other targets' handles stay inactive. Mount handles only for the active target")
+    p=cl_wl_finish(edit o:, at:, p:)
+    if p==CL_NONE: return p
+  return p

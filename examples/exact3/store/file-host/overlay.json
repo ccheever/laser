@@ -1,7 +1,7 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "commands": []
@@ -33,7 +33,8 @@
         "fh_foreign_entries",
         "fh_short_stage",
         "fh_prepare_parent",
-        "fh_publish_ancestor"
+        "fh_publish_ancestor",
+        "fh_checked_header"
       ],
       "disk": [
         "fh_numbered_leaf",
@@ -82,7 +83,12 @@
         "fh_certified_end",
         "fh_chain_named",
         "fh_recover_before_resume",
-        "fh_settle_open"
+        "fh_settle_open",
+        "fh_resolve_slot",
+        "fh_head_action",
+        "fh_head_offset",
+        "fh_head_protect",
+        "fh_head_resolved"
       ],
       "fill": [
         "fh_fill_room",
@@ -103,7 +109,11 @@
         "fh_run_from",
         "fh_volume_latched",
         "fh_volume_settle",
-        "fh_sweep_once"
+        "fh_sweep_once",
+        "fh_load_span",
+        "fh_load_layout",
+        "fh_load_epoch",
+        "fh_load_epoch_check"
       ],
       "native": [
         "fh_partition_segment",
@@ -122,7 +132,8 @@
         "fh_after_slice",
         "fh_ordinary_freeze",
         "fh_worker_flush",
-        "fh_reply_room"
+        "fh_reply_room",
+        "fh_browser_charge"
       ],
       "probes": [
         "fh_edit_step",
@@ -130,6 +141,11 @@
         "fh_guest_compare"
       ]
     },
+    "direct": [
+      "retirement_step",
+      "retirement_event",
+      "retirement_at"
+    ],
     "stage_paths": 87381,
     "parent_paths": 87381,
     "file_reads": 37,
@@ -146,13 +162,14 @@
     "observed": {
       "fh_database": 5,
       "fh_staged_database": 2,
-      "fh_native_version": 36,
+      "fh_native_version": 5,
       "fh_numbered_reserved": 46,
       "fh_marker": 25,
       "fh_foreign_entries": 3,
       "fh_short_stage": 387,
       "fh_prepare_parent": 7,
       "fh_publish_ancestor": 27,
+      "fh_checked_header": 405,
       "fh_numbered_leaf": 46,
       "fh_legacy_length": 42,
       "fh_legacy_held": 42,
@@ -184,7 +201,7 @@
       "fh_segment_ordinary": 154,
       "fh_segment_empty": 154,
       "fh_compact_log": 124,
-      "fh_head_slot": 342,
+      "fh_head_slot": 346,
       "fh_head_generation": 348,
       "fh_head_witness": 338,
       "fh_durable_covers": 169,
@@ -192,6 +209,11 @@
       "fh_chain_named": 216,
       "fh_recover_before_resume": 74,
       "fh_settle_open": 216,
+      "fh_resolve_slot": 216,
+      "fh_head_action": 348,
+      "fh_head_offset": 344,
+      "fh_head_protect": 330,
+      "fh_head_resolved": 336,
       "fh_fill_room": 140,
       "fh_fill_start": 140,
       "fh_fill_short": 140,
@@ -200,7 +222,7 @@
       "fh_witness_deadline": 65,
       "fh_witness_before": 43,
       "fh_witness_charge": 43,
-      "fh_own_name": 207,
+      "fh_own_name": 208,
       "fh_volume_has": 354,
       "fh_volume_known": 349,
       "fh_needed_extent": 285,
@@ -209,6 +231,10 @@
       "fh_volume_latched": 349,
       "fh_volume_settle": 349,
       "fh_sweep_once": 154,
+      "fh_load_span": 233,
+      "fh_load_layout": 231,
+      "fh_load_epoch": 222,
+      "fh_load_epoch_check": 222,
       "fh_partition_segment": 6,
       "fh_partition_name": 18,
       "fh_partition_forbidden": 476,
@@ -224,11 +250,18 @@
       "fh_ordinary_freeze": 168,
       "fh_worker_flush": 168,
       "fh_reply_room": 285,
+      "fh_browser_charge": 308,
       "fh_edit_step": 4,
       "fh_ledger_findings": 3,
-      "fh_guest_compare": 2
+      "fh_guest_compare": 2,
+      "retirement_step": 58,
+      "retirement_event": 349,
+      "retirement_at": 7
     },
     "scope": "Core plus all listed adapters in one integrated build",
+    "bound_witnesses": [
+      "pace::strict_fill_stays_inside_the_log_bounds"
+    ],
     "observe": {
       "passed": 63,
       "ignored": 52
@@ -271,23 +304,37 @@
       "identity/kind.lsrk",
       "identity/publication.lsrk",
       "identity/ancestor.lsrk",
+      "identity/header.lsrk",
       "disk/numbered.lsrk",
       "disk/lease.lsrk",
       "handles/handles.lsrk",
       "handles/retire.lsrk",
+      "handles/directory.lsrk",
       "log/log.lsrk",
       "segments/segments.lsrk",
       "recovery/heads.lsrk",
       "recovery/open.lsrk",
+      "recovery/publish.lsrk",
       "fill/fill.lsrk",
       "volume/volume.lsrk",
+      "volume/slots.lsrk",
       "native/native.lsrk",
       "store/store.lsrk",
+      "store/held.lsrk",
       "probes/probes.lsrk"
     ],
-    "sha256": "9e09bbf8f80f703d03fccac709f3f2ef2c2b674b6951e282296be7f9d8b3dc00",
-    "approved": 319,
-    "residual": 223,
+    "sha256": "436a57f667b6a471d11a5aebd6f15ab152a30efeb55d9382c4ad921f123f89c1",
+    "modules": [
+      "types.lsrk",
+      "shared/header_accept.lsrk",
+      "shared/name_journal.lsrk",
+      "shared/name_ops.lsrk",
+      "shared/resolution.lsrk",
+      "shared/sw_length.lsrk",
+      "shared/wh_rate.lsrk"
+    ],
+    "approved": 342,
+    "residual": 242,
     "order": [
       "core",
       "identity",

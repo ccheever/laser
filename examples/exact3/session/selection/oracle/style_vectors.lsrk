@@ -1,0 +1,88 @@
+
+pub fn test_ses_selection_replay_0() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_style_open(opened: b"\x61\xc3\xa9\x78",edit dst: buf.as_mut_slice())!=4: return false
+	if not buf.as_slice().eq_at(0,b"\x61\xc3\xa9\x78"): return false
+	let n=ses_style_replay(text: buf.as_slice().take(4),was: b"\xc3\xa9",replacement: b"\xce\xa9\x78",first: 1,end: 3,edit dst: dst.as_mut_slice())
+	return n==5 and dst.as_slice().eq_at(0,b"\x61\xce\xa9\x78\x78")
+
+pub fn test_ses_selection_replay_1() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_style_open(opened: b"\x61\x62\x63",edit dst: buf.as_mut_slice())!=3: return false
+	if not buf.as_slice().eq_at(0,b"\x61\x62\x63"): return false
+	let n=ses_style_replay(text: buf.as_slice().take(3),was: b"\x61\x62\x63",replacement: b"",first: 0,end: 3,edit dst: dst.as_mut_slice())
+	return n==0 and dst.as_slice().eq_at(0,b"")
+
+pub fn test_ses_selection_replay_2() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_style_open(opened: b"\x61\x62\x63",edit dst: buf.as_mut_slice())!=3: return false
+	if not buf.as_slice().eq_at(0,b"\x61\x62\x63"): return false
+	let n=ses_style_replay(text: buf.as_slice().take(3),was: b"",replacement: b"\x21",first: 2,end: 2,edit dst: dst.as_mut_slice())
+	return n==4 and dst.as_slice().eq_at(0,b"\x61\x62\x21\x63")
+
+pub fn test_ses_selection_replay_3() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_style_open(opened: b"\x61\x62\x63",edit dst: buf.as_mut_slice())!=3: return false
+	if not buf.as_slice().eq_at(0,b"\x61\x62\x63"): return false
+	let n=ses_style_replay(text: buf.as_slice().take(3),was: b"\x62",replacement: b"\x78",first: 0,end: 1,edit dst: dst.as_mut_slice())
+	return n==-2
+
+pub fn test_ses_selection_replay_4() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_style_open(opened: b"\x61\x62\x63",edit dst: buf.as_mut_slice())!=3: return false
+	if not buf.as_slice().eq_at(0,b"\x61\x62\x63"): return false
+	let n=ses_style_replay(text: buf.as_slice().take(3),was: b"",replacement: b"\x78",first: 2,end: 1,edit dst: dst.as_mut_slice())
+	return n==-2
+
+pub fn test_ses_selection_replay_5() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_style_open(opened: b"\x61\x62\x63",edit dst: buf.as_mut_slice())!=3: return false
+	if not buf.as_slice().eq_at(0,b"\x61\x62\x63"): return false
+	let n=ses_style_replay(text: buf.as_slice().take(3),was: b"\x61\x62\x63",replacement: b"\x78",first: 0,end: 4,edit dst: dst.as_mut_slice())
+	return n==-2
+
+pub fn test_ses_selection_replay_6() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_style_open(opened: b"\xc3\xa9",edit dst: buf.as_mut_slice())!=2: return false
+	if not buf.as_slice().eq_at(0,b"\xc3\xa9"): return false
+	let n=ses_style_replay(text: buf.as_slice().take(2),was: b"",replacement: b"",first: 1,end: 2,edit dst: dst.as_mut_slice())
+	return n==-2
+
+pub fn test_ses_selection_replay_7() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_style_open(opened: b"\xf0\x90",edit dst: buf.as_mut_slice())!=3: return false
+	if not buf.as_slice().eq_at(0,b"\xef\xbf\xbd"): return false
+	let n=ses_style_replay(text: buf.as_slice().take(3),was: b"\xef\xbf\xbd",replacement: b"\x74",first: 0,end: 3,edit dst: dst.as_mut_slice())
+	return n==1 and dst.as_slice().eq_at(0,b"\x74")
+
+pub fn test_ses_selection_replay_8() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_style_open(opened: b"\xff\x80\x78",edit dst: buf.as_mut_slice())!=7: return false
+	if not buf.as_slice().eq_at(0,b"\xef\xbf\xbd\xef\xbf\xbd\x78"): return false
+	let n=ses_style_replay(text: buf.as_slice().take(7),was: b"\x78",replacement: b"\x3f",first: 6,end: 7,edit dst: dst.as_mut_slice())
+	return n==7 and dst.as_slice().eq_at(0,b"\xef\xbf\xbd\xef\xbf\xbd\x3f")
+
+pub fn test_ses_selection_replay_9() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_style_open(opened: b"\xf0\x80\x80\x80",edit dst: buf.as_mut_slice())!=12: return false
+	if not buf.as_slice().eq_at(0,b"\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd"): return false
+	let n=ses_style_replay(text: buf.as_slice().take(12),was: b"",replacement: b"\x61",first: 0,end: 0,edit dst: dst.as_mut_slice())
+	return n==13 and dst.as_slice().eq_at(0,b"\x61\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd\xef\xbf\xbd")
+
+pub fn test_ses_selection_replay_10() -> bool:
+	var buf: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_style_open(opened: b"",edit dst: buf.as_mut_slice())!=0: return false
+	if not buf.as_slice().eq_at(0,b""): return false
+	let n=ses_style_replay(text: buf.as_slice().take(0),was: b"",replacement: b"\x7a",first: 0,end: 0,edit dst: dst.as_mut_slice())
+	return n==1 and dst.as_slice().eq_at(0,b"\x7a")

@@ -1,0 +1,293 @@
+// Axes repeat (name, value count, values). Each text has a little-endian
+// byte length. All lengths and counts fit in one u32.
+fn cl_design_end(data: Slice[u8], i: u32) -> u32:
+  if i>data.len or data.len-i<4: return 0
+  let length=data.read_u32_le(i)
+  let first=i+4
+  if length>data.len-first or not cl_text(data.tail(first).take(length)): return 0
+  return first+length
+
+fn cl_design_axis_end(data: Slice[u8], start: u32) -> u32:
+  let pos=cl_design_end(data:, i: start)
+  if pos==0 or data.len-pos<4: return 0
+  let count=data.read_u32_le(pos)
+  var cursor=pos+4
+  for j in 0..<count:
+    cursor=cl_design_end(data:, i: cursor)
+    if cursor==0: return 0
+  return cursor
+
+fn cl_design_choices(data: Slice[u8], names: bool, edit dst: Slice[u8], pos: u32) -> u32:
+  facets fuel
+  var n=pos
+  var i: u32=0
+  while i<data.len:
+    if i!=0:
+      if names: n=cl_put(edit dst:, pos: n, part: b", ")
+      else: n=cl_put(edit dst:, pos: n, part: b" | ")
+    let end=cl_design_end(data:, i:)
+    if end==0: return CL_NONE
+    n=cl_put(edit dst:, pos: n, part: data.tail(i+4).take(end-i-4))
+    if names:
+      i=cl_design_axis_end(data:, start: i)
+      if i==0: return CL_NONE
+    else: i=end
+  return cl_put(edit dst:, pos: n, part: b")")
+
+fn cl_design_quoted(s: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+  var n=cl_put(edit dst:, pos:, part: b"`")
+  n=cl_put(edit dst:, pos: n, part: s)
+  return cl_put(edit dst:, pos: n, part: b"`")
+
+// Zero is success. A diagnostic has a nonzero byte count.
+fn cl_design_pin(axes, axis, value: Slice[u8], check_value: bool, edit seen: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var i: u32=0
+  var index: u32=0
+  while i<axes.len:
+    let end=cl_design_axis_end(data: axes, start: i)
+    if end==0: return CL_NONE
+    let length=axes.read_u32_le(i)
+    if cl_same(a: axis, b: axes.tail(i+4).take(length)):
+      if not check_value: return 0
+      let start=i+8+length
+      var p=start
+      while p<end:
+        let size=axes.read_u32_le(p)
+        if cl_same(a: value, b: axes.tail(p+4).take(size)):
+          if index>=seen.len: return CL_NONE
+          if seen[index]!=0:
+            let n=cl_design_quoted(s: axis, edit dst:, pos: 0)
+            return cl_put(edit dst:, pos: n, part: b" is pinned twice")
+          seen[index]=1
+          return 0
+        p=p+4+size
+      var n=cl_design_quoted(s: value, edit dst:, pos: 0)
+      n=cl_put(edit dst:, pos: n, part: b" is no value of ")
+      n=cl_design_quoted(s: axis, edit dst:, pos: n)
+      n=cl_put(edit dst:, pos: n, part: b" (")
+      return cl_design_choices(data: axes.tail(start).take(end-start), names: false, edit dst:, pos: n)
+    i=end
+    index+=1
+  if axes.len==0:
+    var n=cl_put(edit dst:, pos: 0, part: b"this app's design declares no axes, so ")
+    n=cl_design_quoted(s: axis, edit dst:, pos: n)
+    return cl_put(edit dst:, pos: n, part: b" is none")
+  var n=cl_design_quoted(s: axis, edit dst:, pos: 0)
+  n=cl_put(edit dst:, pos: n, part: b" is no axis of this app's design (")
+  return cl_design_choices(data: axes, names: true, edit dst:, pos: n)
+
+fn cl_design_one_pin(pin, axes: Slice[u8], edit seen: Slice[u8], edit dst: Slice[u8]) -> u32:
+  var split=pin.len
+  for i in 0..<pin.len:
+    if pin[i]==58:
+      var n=cl_design_quoted(s: pin, edit dst:, pos: 0)
+      n=cl_put(edit dst:, pos: n, part: b" is written `")
+      n=cl_put(edit dst:, pos: n, part: pin.take(i))
+      n=cl_put(edit dst:, pos: n, part: b"=")
+      n=cl_put(edit dst:, pos: n, part: pin.tail(i+1))
+      return cl_put(edit dst:, pos: n, part: b"`: a mode is `axis=value`")
+    if pin[i]==61 and split==pin.len: split=i
+  if split==pin.len:
+    let n=cl_design_quoted(s: pin, edit dst:, pos: 0)
+    return cl_put(edit dst:, pos: n, part: b" is no pin: write `axis=value`")
+  return cl_design_pin(axes:, axis: pin.take(split), value: pin.tail(split+1), check_value: true, edit seen:, edit dst:)
+
+@export_abi
+pub fn cl_theme_check_pins(text, axes: Slice[u8], edit seen: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if not cl_text(text): return CL_NONE
+  for j in 0..<seen.len: seen[j]=0
+  var i: u32=0
+  var any=false
+  while i<text.len:
+    if text[i]==32 or text[i]==44:
+      i+=1
+      continue
+    let start=i
+    while i<text.len and text[i]!=32 and text[i]!=44: i+=1
+    let answer=cl_design_one_pin(pin: text.tail(start).take(i-start), axes:, edit seen:, edit dst:)
+    if answer!=0: return answer
+    any=true
+  if not any: return cl_put(edit dst:, pos: 0, part: b"pins no axis")
+  return 0
+
+// Forma enum order differs from the Plan after TextShadow.
+@export_abi
+pub fn cl_theme_kernel_kind(kind: u32) -> u32:
+  if kind<5: return kind
+  if kind==7 or kind==8: return kind-2
+  return CL_NONE
+
+// Replace an entire token outside the build when *any* branch uses
+// a custom colour profile. Input values are length-prefixed UTF-8.
+@export_abi
+pub fn cl_theme_stand_in_profiles(data: Slice[u8]) -> u32:
+  facets fuel
+  var p: u32=0
+  var found: u32=0
+  while p<data.len:
+    let end=cl_design_end(data:, i: p)
+    if end==0: return CL_NONE
+    var i=p+4
+    while end-i>=8:
+      if ks_word(text: data, first: i, end: i+8, pattern: b"color(--"):
+        found=1
+        break
+      i+=1
+    p=end
+  return found
+
+@export_abi
+pub fn cl_theme_measure_written(data, text: Slice[u8]) -> u32:
+  facets fuel
+  if not cl_text(text): return CL_NONE
+  let range=cl_params_trim(text)
+  let key=text.tail(range.start).take(range.length)
+  var p: u32=0
+  var index: u32=0
+  var found=CL_NONE
+  while p<data.len:
+    let end=cl_design_end(data:, i: p)
+    if end==0: return CL_NONE
+    if found==CL_NONE and cl_same(a: data.tail(p+4).take(end-p-4), b: key): found=index
+    p=end
+    index+=1
+  return found
+
+@export_abi
+pub fn cl_theme_number_tokens(kinds: Slice[u8]) -> bool:
+  for i in 0..<kinds.len:
+    if kinds[i]==2: return true
+  return false
+
+// Children precede each node. Leaf IDs are expression occurrences. A
+// binding carries its definition scope so that a shadowing let cannot
+// capture a free name in the substituted value. Scratch holds linked
+// frames (key, value, outer) followed by pending (node, environment).
+// Tags 0 leaf, 1 choice, 2 let, 3 identifier. All other expressions
+// are opaque leaves to this visitor.
+@export_abi
+pub fn cl_theme_leaves(nodes: Slice[u32], root: u32, edit work, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if nodes.len%4!=0 or root>=nodes.len/4 or work.len<2: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var pending=work.len-2
+  work[pending]=root
+  work[pending+1]=CL_NONE
+  var next: u32=0
+  var n: u32=0
+  while pending<work.len:
+    let node=work[pending]
+    let scope=work[pending+1]
+    pending+=2
+    let p=node*4
+    let tag=nodes[p]
+    let key=nodes[p+1]
+    let a=nodes[p+2]
+    let b=nodes[p+3]
+    if tag==1 or tag==2:
+      if a>=node or b>=node: return CL_NONE
+      if tag==1:
+        if pending-next<4: return CL_NONE
+        pending-=4
+        work[pending]=a
+        work[pending+1]=scope
+        work[pending+2]=b
+        work[pending+3]=scope
+      else:
+        if pending-next<5: return CL_NONE
+        work[next]=key
+        work[next+1]=a
+        work[next+2]=scope
+        pending-=2
+        work[pending]=b
+        work[pending+1]=next
+        next+=3
+      continue
+    if tag==3:
+      var frame=scope
+      while frame!=CL_NONE and work[frame]!=key: frame=work[frame+2]
+      if frame!=CL_NONE:
+        pending-=2
+        work[pending]=work[frame+1]
+        work[pending+1]=work[frame+2]
+        continue
+    else if tag!=0: return CL_NONE
+    if n>=dst.len: return CL_NONE
+    var lexical: u32=0
+    if scope!=CL_NONE: lexical=scope+1
+    let id=cl_occ_add(edit rows: visits,generation: 0,node:,parent: CL_NONE,scope: lexical)
+    if id==CL_NONE: return CL_NONE
+    dst[n]=visits.at(id).node
+    n+=1
+  return n
+
+// Origin dispatch. A file still wins when both were authored, after
+// reporting the inline span. Lint consumers suppress the extra diagnostic.
+@export_abi
+pub fn cl_theme_design(file, inline_theme: bool) -> u32:
+  var app=CL_NONE
+  var inline_id=CL_NONE
+  if file: app=0
+  if inline_theme: inline_id=0
+  let job=cl_design_note(generation: 0,design: app,packages: CL_NONE,theme: inline_id)
+  return 2*as_u32(job.source.design!=CL_NONE)+as_u32(job.source.theme!=CL_NONE)
+
+// A component can declare parameters without an app design. After a
+// failed package/app join only these parameters can provide a design.
+@export_abi
+pub fn cl_declare_theme(merged: bool, params: u32) -> u32:
+  if merged: return 1
+  if params!=0: return 2
+  return 0
+
+// Rows are interned name, Forma kind, cumulative CSS end. ID zero in
+// this packet names empty text. Keep empty measure lists distinct from
+// one empty value, and preserve the first spelling in each mode set.
+@export_abi
+pub fn cl_theme_lint_measures(generation: u64, data, css: Slice[u32], edit selected, edit distinct: Slice[u32]) -> u32:
+  facets fuel
+  if data.len%3!=0: return CL_NONE
+  var store=cl_theme_begin(generation:)
+  var rows: Arena[ClThemeEntry]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var start: u32=0
+  var count: u32=0
+  var n: u32=0
+  for i in 0..<data.len/3:
+    let name=data[3*i]
+    let kind=data[3*i+1]
+    let end=data[3*i+2]
+    if name==CL_NONE or kind>8 or end<start or end>css.len: return CL_NONE
+    let modes=css.tail(start).take(end-start)
+    var first: u32=0
+    if modes.len!=0: first=modes[0]
+    if first==CL_NONE: return CL_NONE
+    let id=cl_theme_add(edit store:,edit rows:,edit values:,generation:,inherited: false,name:,role: CL_NONE,value: first,kind: FormaKind(tag: kind),span: i,tuples: modes)
+    if id==CL_NONE: return CL_NONE
+    start=end
+  if start!=css.len: return CL_NONE
+  for i in 0..<store.entries:
+    let row=rows.at(i)
+    if row.kind==0 or cl_theme_kernel_kind(row.kind)==CL_NONE: continue
+    if count>=selected.len/2: return CL_NONE
+    let begin=n
+    let size=cl_theme_count(store:,rows:,values:,generation:,id: i)
+    if size==CL_NONE: return CL_NONE
+    for j in 0..<size:
+      let v=cl_theme_value(store:,rows:,values:,generation:,id: i,mode: j)
+      if v==CL_NONE: return CL_NONE
+      var seen=false
+      for k in begin..<n:
+        if distinct[k]==v:
+          seen=true
+          break
+      if not seen:
+        if n>=distinct.len: return CL_NONE
+        distinct[n]=v
+        n+=1
+    selected[2*count]=row.span
+    selected[2*count+1]=n
+    count+=1
+  return count

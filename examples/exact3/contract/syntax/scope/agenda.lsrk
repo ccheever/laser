@@ -1,0 +1,498 @@
+fn cs_sc_file(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges,table: Slice[u32], buf: Slice[u8]) -> bool:
+  facets fuel
+  let id=job.id
+  let kind=rows[4*id]
+  let tag=cs_walk_tag(id:,rows:)
+  let s=cs_walk_start(id:,rows:)
+  if kind==20:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:cs_sc_get(id:id,n:0,rows:,cells:),n:5,rows:,cells:),aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:22,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:21,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:5,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:6,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:7,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_DECOR,list:cs_sc_get(id:id,n:8,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ATOM,list:cs_sc_get(id:id,n:10,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:12,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:13,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:20,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:23,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:24,rows:,cells:),aux:CS_NONE,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:26,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_MEMBERS,id:0,aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_BLOCK,id:cs_sc_get(id:id,n:27,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_GLOBAL,id:0,aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:vn,aux:0): return false
+  else if kind==60:
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:0,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==68:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_NAMED,id:s+1,aux:cs_sc_get(id:id,n:2,rows:,cells:)): return false
+  else if kind==139:
+    if not cs_sc_queue(edit jobs:,op:21,id:s,aux:cs_sc_get(id:id,n:20,rows:,cells:)): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:5,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:6,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:7,rows:,cells:),aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:8,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==140:
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==25:
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:3,rows:,cells:),aux:0): return false
+  else if kind==33 or kind==34:
+    if not cs_sc_queue(edit jobs:,op:21,id:s,aux:cs_sc_get(id:id,n:2,rows:,cells:)): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==35:
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==37 or kind==48 or kind==41 or kind==46 or kind==73:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+  else if kind==29:
+    if job.op==CS_SC_DECOR:
+      if not cs_sc_queue(edit jobs:,op:23,id:s,aux:cs_sc_get(id:id,n:5,rows:,cells:)): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:): return false
+    else if job.op==CS_SC_ATOM:
+      if not cs_sc_queue(edit jobs:,op:24,id:s,aux:cs_sc_get(id:id,n:5,rows:,cells:)): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:): return false
+    else:
+      if not cs_sc_queue(edit jobs:,op:22,id:s,aux:cs_sc_get(id:id,n:5,rows:,cells:)): return false
+      if not cs_sc_queue(edit jobs:,op:22,id:s+1,aux:cs_sc_get(id:id,n:5,rows:,cells:)): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_PARAM,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:4,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+  else if kind==30:
+    if not cs_sc_queue(edit jobs:,op:25,id:s,aux:cs_sc_get(id:id,n:2,rows:,cells:)): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==32:
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==31:
+    if not cs_sc_queue(edit jobs:,op:26,id:s,aux:cs_sc_get(id:id,n:1,rows:,cells:)): return false
+  else if kind==24:
+    if not cs_sc_queue(edit jobs:,op:21,id:s,aux:cs_sc_get(id:id,n:4,rows:,cells:)): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:2,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_PARAM,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:3,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+  else if kind==105:
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==106:
+    if not cs_sc_queue(edit jobs:,op:20,id:s+7,aux:cs_sc_get(id:id,n:12,rows:,cells:)): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_PAGES,list:cs_sc_get(id:id,n:11,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==161:
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==163 and tag==36:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:2,rows:,cells:),aux:0): return false
+  else if kind==75 or kind==183:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+  else if kind==184:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+  else if kind==74 and tag==1:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+  else if kind==52:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:4,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:2,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:3,rows:,cells:),aux:0): return false
+  else if kind==156:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:2,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:3,rows:,cells:),aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:4,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==38:
+    if tag==1:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_SHAPE,id:s,aux:0): return false
+    else if tag==2:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_NAMED,id:s,aux:cs_sc_get(id:id,n:1,rows:,cells:)): return false
+    else if tag>=3 and tag<=5:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+    else if tag==6:
+      if cs_sc_get(id:id,n:0,rows:,cells:)==CS_NONE:
+        if not cs_sc_queue(edit jobs:,op:CS_SC_ACTION,id:id,aux:0): return false
+      else:
+        if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:0,rows:,cells:),aux:0,ranges:,edges:): return false
+  return true
+
+fn cs_sc_component(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges,table: Slice[u32], buf: Slice[u8]) -> bool:
+  facets fuel
+  let id=job.id
+  let kind=rows[4*id]
+  let tag=cs_walk_tag(id:,rows:)
+  let s=cs_walk_start(id:,rows:)
+  if kind==39:
+    if job.op!=CS_SC_BLOCK:
+      if not cs_sc_queue(edit jobs:,op:20,id:s,aux:cs_sc_get(id:id,n:20,rows:,cells:)): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+    if mode!=0:
+      if not cs_sc_many(edit jobs:,op:CS_SC_BIND,list:cs_sc_get(id:cs_sc_get(id:id,n:19,rows:,cells:),n:1,rows:,cells:),aux:1,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_PARAM,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:1,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_PARAM,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:1,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+    let states=cs_sc_get(id:id,n:5,rows:,cells:)
+    for i in 0..<cs_walk_len(id:states,ranges:):
+      let state=cs_sc_item(list:states,n:i,ranges:,edges:)
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:state,n:1,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_BIND,id:cs_sc_get(id:state,n:0,rows:,cells:),aux:0): return false
+    if mode!=0:
+      if not cs_sc_many(edit jobs:,op:CS_SC_OUTER,list:cs_sc_get(id:cs_sc_get(id:id,n:19,rows:,cells:),n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_PARAM,list:cs_sc_get(id:id,n:7,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_PARAM,list:cs_sc_get(id:id,n:8,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_PARAM,list:cs_sc_get(id:id,n:9,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_PARAM,list:cs_sc_get(id:id,n:10,rows:,cells:),aux:1,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:7,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:8,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:9,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:10,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:14,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:15,rows:,cells:),aux:cs_sc_get(id:id,n:10,rows:,cells:),ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:11,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:12,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:16,rows:,cells:),aux:0,ranges:,edges:): return false
+    if vn!=CS_NONE:
+      for j in 0..<2:
+        let list=cs_sc_get(id:vn,n:3+2*j,rows:,cells:)
+        for i in 0..<cs_walk_len(id:list,ranges:):
+          let pair=cs_sc_item(list:,n:i,ranges:,edges:)
+          var key=cs_sc_get(id:pair,n:0,rows:,cells:)
+          if j==0: key=cs_sc_get(id:cs_sc_get(id:pair,n:0,rows:,cells:),n:0,rows:,cells:)
+          if cs_sc_eq(a:key,b:cs_sc_get(id:id,n:0,rows:,cells:),ranges:,buf:):
+            if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:pair,n:1,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+  else if kind==42:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_SOURCE,id:s+1,aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+    if cs_sc_get(id:id,n:6,rows:,cells:)!=CS_NONE:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:cs_sc_get(id:id,n:6,rows:,cells:),n:1,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_BIND,id:cs_sc_get(id:cs_sc_get(id:id,n:6,rows:,cells:),n:0,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:cs_sc_get(id:id,n:6,rows:,cells:),n:2,rows:,cells:),aux:0): return false
+    if cs_sc_get(id:id,n:7,rows:,cells:)!=CS_NONE and (cs_sc_get(id:id,n:6,rows:,cells:)==CS_NONE or mode==0):
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:cs_sc_get(id:id,n:7,rows:,cells:),n:1,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_BIND,id:cs_sc_get(id:cs_sc_get(id:id,n:7,rows:,cells:),n:2,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_BIND,id:cs_sc_get(id:cs_sc_get(id:id,n:7,rows:,cells:),n:4,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:cs_sc_get(id:id,n:7,rows:,cells:),n:5,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_BIND,id:cs_sc_get(id:cs_sc_get(id:id,n:7,rows:,cells:),n:0,rows:,cells:),aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:10,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:4,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:5,rows:,cells:),aux:0): return false
+  else if kind==45:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_PLACEHOLDER,id:s,aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==49:
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_PARAM,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+  else if kind==71:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+    if job.aux!=CS_NONE and cs_walk_tag(id:cs_sc_get(id:id,n:1,rows:,cells:),rows:)==1:
+      for i in 0..<cs_walk_len(id:job.aux,ranges:):
+        let act=cs_sc_item(list:job.aux,n:i,ranges:,edges:)
+        if cs_sc_eq(a:cs_sc_get(id:act,n:0,rows:,cells:),b:cs_sc_get(id:cs_sc_get(id:id,n:1,rows:,cells:),n:0,rows:,cells:),ranges:,buf:):
+          if not cs_sc_many(edit jobs:,op:CS_SC_PARAM,list:cs_sc_get(id:act,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+          break
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+  else if kind==92:
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_PARAM,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+  else if kind==93:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:2,rows:,cells:),aux:0): return false
+  return true
+
+fn cs_sc_vnext(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges,table: Slice[u32], buf: Slice[u8]) -> bool:
+  facets fuel
+  let id=job.id
+  let kind=rows[4*id]
+  let tag=cs_walk_tag(id:,rows:)
+  let s=cs_walk_start(id:,rows:)
+  if kind==84:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:9,rows:,cells:),aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_REKEY,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:0,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_REKEY,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_REKEY,id:cs_sc_get(id:id,n:3,rows:,cells:),aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:4,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_REKEY,id:cs_sc_get(id:id,n:4,rows:,cells:),aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:5,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_REKEY,id:cs_sc_get(id:id,n:5,rows:,cells:),aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:13,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:6,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:7,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:8,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:12,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==98:
+    if not cs_sc_queue(edit jobs:,op:20,id:s,aux:cs_sc_get(id:id,n:2,rows:,cells:)): return false
+  else if kind==188:
+    if not cs_sc_queue(edit jobs:,op:21,id:s,aux:cs_sc_get(id:cs_sc_get(id:id,n:1,rows:,cells:),n:2,rows:,cells:)): return false
+  else if kind==187:
+    let slot=cs_walk_start(id:cs_sc_get(id:id,n:0,rows:,cells:),rows:)
+    let expr=cs_sc_get(id:id,n:1,rows:,cells:)
+    let span=as_u32(cells[rows[4*expr+3]-1])
+    if not cs_sc_queue(edit jobs:,op:20,id:slot,aux:span): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:expr,aux:0): return false
+  else if kind==189:
+    let slot=cs_walk_start(id:cs_sc_get(id:id,n:0,rows:,cells:),rows:)
+    if not cs_sc_queue(edit jobs:,op:20,id:slot,aux:cs_sc_get(id:cs_sc_get(id:id,n:1,rows:,cells:),n:3,rows:,cells:)): return false
+  else if kind==190:
+    if not cs_sc_queue(edit jobs:,op:30,id:s,aux:0): return false
+  else if kind==191:
+    if not cs_sc_queue(edit jobs:,op:20,id:s,aux:cs_sc_get(id:cs_sc_get(id:id,n:1,rows:,cells:),n:4,rows:,cells:)): return false
+  else if kind==90:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+  else if kind==89:
+    if tag==1 or tag==2 or tag==5:
+      if not cs_sc_queue(edit jobs:,op:30,id:s,aux:0): return false
+    else:
+      if not cs_sc_queue(edit jobs:,op:31,id:s,aux:0): return false
+  else if kind==87 and mode!=0:
+    if not cs_sc_queue(edit jobs:,op:21,id:s,aux:cs_sc_get(id:id,n:4,rows:,cells:)): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:3,rows:,cells:),aux:0): return false
+  else if kind==94 or (kind==95 and tag==1):
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+  else if kind==95:
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==96:
+    if not cs_sc_queue(edit jobs:,op:20,id:s,aux:cs_sc_get(id:id,n:3,rows:,cells:)): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ARG,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==97:
+    if not cs_sc_many(edit jobs:,op:CS_SC_ARG,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if kind==193:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+  return true
+
+fn cs_sc_stmt(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges,table: Slice[u32], buf: Slice[u8]) -> bool:
+  facets fuel
+  let id=job.id
+  let kind=rows[4*id]
+  let tag=cs_walk_tag(id:,rows:)
+  let s=cs_walk_start(id:,rows:)
+  if kind==51:
+    if tag==0:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_BIND,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+    else if tag==1:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+    else if tag==2:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_COMMAND,id:s,aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    else if tag==3:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_SOURCE,id:s+1,aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+    else if tag==7:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+    else if tag==8:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_BIND,id:cs_sc_get(id:cs_sc_get(id:id,n:1,rows:,cells:),n:0,rows:,cells:),aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:cs_sc_get(id:id,n:1,rows:,cells:),n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+    else if tag==9:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:cs_sc_get(id:id,n:1,rows:,cells:),n:2,rows:,cells:),aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+    else if tag==10:
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+  else if kind==54:
+    if tag==0:
+      if not cs_sc_queue(edit jobs:,op:30,id:s,aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+      let to=cs_sc_lookup(ns:0,key:cs_sc_get(id:id,n:0,rows:,cells:),table:,ranges:,buf:)
+      var element=cs_sc_get(id:id,n:0,rows:,cells:)
+      if to!=CS_NONE: element=to
+      if cs_sc_word(id:element,ranges:,buf:,word:b"canvas"):
+        if not cs_sc_many(edit jobs:,op:CS_SC_CANVAS,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+      else:
+        if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:): return false
+    else if tag==1:
+      if not cs_sc_queue(edit jobs:,op:20,id:s,aux:cs_sc_get(id:id,n:3,rows:,cells:)): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ARG,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+    else if tag==3:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:): return false
+    else if tag==4:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:3,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_BIND,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_BIND,id:cs_sc_get(id:id,n:2,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:4,rows:,cells:),aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:5,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+    else if tag==5:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_BIND,id:cs_sc_get(id:cs_sc_get(id:id,n:2,rows:,cells:),n:0,rows:,cells:),aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:cs_sc_get(id:id,n:2,rows:,cells:),n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:): return false
+    else if tag==6:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:cs_sc_get(id:id,n:2,rows:,cells:),n:2,rows:,cells:),aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:): return false
+    else if tag==9:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_BIND,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+    else if tag==10:
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:0,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    else if tag==11:
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:2,rows:,cells:),aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:3,rows:,cells:),aux:0,ranges:,edges:): return false
+  else:
+    let pattern=cs_sc_get(id:id,n:0,rows:,cells:)
+    if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+    if cs_walk_tag(id:pattern,rows:)==0:
+      let at=cs_walk_start(id:pattern,rows:)
+      if not cs_sc_queue(edit jobs:,op:31,id:at,aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_BIND,list:cs_sc_get(id:pattern,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+    if kind==81:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+    else:
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+  return true
+
+fn cs_sc_attr(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges,table: Slice[u32], buf: Slice[u8]) -> bool:
+  facets fuel
+  let id=job.id
+  let kind=rows[4*id]
+  let tag=cs_walk_tag(id:,rows:)
+  let s=cs_walk_start(id:,rows:)
+  let a=cs_sc_get(id:id,n:0,rows:,cells:)
+  let e=cs_sc_get(id:id,n:1,rows:,cells:)
+  let t=cs_walk_tag(id:e,rows:)
+  if job.op==CS_SC_ARG:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:e,aux:0): return false
+    return true
+  if job.op==CS_SC_PAGES:
+    if t==10 and cs_sc_word(id:a,ranges:,buf:,word:b"pages"):
+      let name=cs_sc_get(id:e,n:0,rows:,cells:)
+      if not cs_sc_has(ns:1,key:name,table:,ranges:,buf:) and job.aux==0 and (mode==2 or not cs_sc_declared(root:,key:name,rows:,cells:,ranges:,edges:,buf:)):
+        let slot=cs_walk_start(id:e,rows:)
+        if not cs_sc_queue(edit jobs:,op:CS_SC_PLACEHOLDER,id:slot,aux:0): return false
+        if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:e,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+        return true
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:e,aux:0): return false
+    return true
+  if cs_sc_word(id:a,ranges:,buf:,word:b"@style-list"):
+    if not cs_sc_queue(edit jobs:,op:CS_SC_STYLE,id:e,aux:0): return false
+    return true
+  if job.op==CS_SC_CANVAS and t==10 and cs_sc_word(id:a,ranges:,buf:,word:b"surface"):
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:e,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+    return true
+  if mode==2:
+    if cs_sc_word(id:a,ranges:,buf:,word:b"class"):
+      if not cs_sc_queue(edit jobs:,op:CS_SC_CLASS,id:e,aux:0): return false
+    else if cs_sc_word(id:a,ranges:,buf:,word:b"animation") or cs_sc_word(id:a,ranges:,buf:,word:b"-exact-exit-animation"):
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ANIM,id:e,aux:0): return false
+    else if cs_sc_word(id:a,ranges:,buf:,word:b"animation-name") or cs_sc_word(id:a,ranges:,buf:,word:b"animationName"):
+      if not cs_sc_queue(edit jobs:,op:CS_SC_NAMES,id:e,aux:0): return false
+    else if cs_sc_word(id:a,ranges:,buf:,word:b"animation-timeline") or cs_sc_word(id:a,ranges:,buf:,word:b"animationTimeline"):
+      if not cs_sc_queue(edit jobs:,op:CS_SC_CLOCK,id:e,aux:0): return false
+  if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:e,aux:0): return false
+  return true
+
+fn cs_sc_expr(job: CsScopeJob, root,vn,mode: u32, edit jobs: Arena[CsScopeJob], rows: Slice[u32], cells: Slice[u64], ranges,edges,table: Slice[u32], buf: Slice[u8]) -> bool:
+  facets fuel
+  let id=job.id
+  let kind=rows[4*id]
+  let tag=cs_walk_tag(id:,rows:)
+  let s=cs_walk_start(id:,rows:)
+  if job.op==CS_SC_STYLE:
+    if tag==5:
+      if not cs_sc_many(edit jobs:,op:CS_SC_STYLE,list:cs_sc_get(id:id,n:0,rows:,cells:),aux:0,ranges:,edges:): return false
+      return true
+    if tag==7:
+      if not cs_sc_queue(edit jobs:,op:22,id:s,aux:cs_sc_get(id:id,n:1,rows:,cells:)): return false
+      return true
+    if tag==10:
+      if not cs_sc_queue(edit jobs:,op:22,id:s,aux:cs_sc_get(id:id,n:2,rows:,cells:)): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+      return true
+    if tag==14:
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_STYLE,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_STYLE,id:cs_sc_get(id:id,n:2,rows:,cells:),aux:0): return false
+      return true
+  if job.op>=CS_SC_CLASS and job.op<=CS_SC_NAMES:
+    if tag==14:
+      if not cs_sc_queue(edit jobs:,op:job.op,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:job.op,id:cs_sc_get(id:id,n:2,rows:,cells:),aux:0): return false
+    else if job.op==CS_SC_CLASS:
+      if tag==7:
+        if not cs_sc_queue(edit jobs:,op:22,id:s,aux:cs_sc_get(id:id,n:1,rows:,cells:)): return false
+    else if tag==15:
+      if not cs_sc_queue(edit jobs:,op:job.op,id:cs_sc_get(id:id,n:2,rows:,cells:),aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:job.op,id:cs_sc_get(id:id,n:3,rows:,cells:),aux:0): return false
+    return true
+  if tag==7:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_DATA,id:s,aux:cs_sc_get(id:id,n:1,rows:,cells:)): return false
+  else if tag==10:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_CALL,id:s,aux:cs_sc_get(id:id,n:2,rows:,cells:)): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:1,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if tag==23:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:1,rows:,cells:),aux:0): return false
+  else if tag==16:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_SHAPE,id:s,aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:2,rows:,cells:),aux:0): return false
+  else if tag==17:
+    if not cs_sc_queue(edit jobs:,op:31,id:s,aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+  else if tag==18:
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:id,n:0,rows:,cells:),aux:0): return false
+    if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:cs_sc_get(id:cs_sc_get(id:id,n:1,rows:,cells:),n:2,rows:,cells:),aux:0): return false
+    if not cs_sc_many(edit jobs:,op:CS_SC_ROW,list:cs_sc_get(id:id,n:2,rows:,cells:),aux:0,ranges:,edges:): return false
+  else:
+    var cur=cs_scoped_operands(id)
+    while true:
+      let child=cs_walk_next(edit cur:,reverse:false,rows:,cells:,ranges:,edges:)
+      if not child.present: break
+      if not cs_sc_queue(edit jobs:,op:CS_SC_OPEN,id:0,aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_BIND,id:child.single,aux:0): return false
+      if not cs_sc_many(edit jobs:,op:CS_SC_BIND,list:child.binds.names,aux:0,ranges:,edges:): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_BIND,id:child.binds.index,aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_ROW,id:child.value,aux:0): return false
+      if not cs_sc_queue(edit jobs:,op:CS_SC_CLOSE,id:0,aux:0): return false
+  return true

@@ -1,5 +1,6 @@
 from pathlib import Path
 import shutil
+import re
 
 def overlay(src):
     here = Path(__file__).parent
@@ -34,7 +35,7 @@ def overlay(src):
         i=code.index(begin)
         j=code.index(end,i+len(begin))
         return code[:i]+body+'\n'+code[j:]
-    code=splice(code,'#[derive(Clone, Debug, PartialEq, Eq)]\nstruct GestureLease','/// A checkpoint','')
+    code=splice(code,'#[derive(Clone, Copy, Debug, PartialEq)]\npub(crate) struct ActivePointer','/// A checkpoint','')
     code=splice(code,'    pub fn active_gesture(','    pub fn sim(','')
     code=splice(code,'    pub(crate) active_pointers:', '    look_provider:', '    leases: Vec<u8>,')
     code=splice(code,'            active_pointers: BTreeMap::new()', '            look_provider:', '            leases: Vec::new(),')
@@ -42,19 +43,17 @@ def overlay(src):
     session.write_text(code.replace('use std::collections::{BTreeMap, BTreeSet};',''))
     f=src/'session/input.rs'
     code=splice(f.read_text(),'    fn validate_gesture_id','    pub fn press(',(here/'input.rs').read_text())
-    code=code.replace('ActivePointer, GestureLease,','ActivePointer,').replace(', MAX_RETIRED_GESTURES','').replace('use std::collections::BTreeSet;','')
-    code=splice(code,'        let pointers: Vec<','        let actions =','''        let pointers:Vec<_>=self.active_rows(3,player.0 as u32).into_iter().map(|i|{
-        let (_,v,ap)=self.pointer_row(i); (v,ap)
-        }).collect();''')
-    code=splice(code,'        match phase {','        Ok(())','''        self.pointer_state(player,gid.as_deref(),view,ActivePointer{pos_px:[x_px,y_px],view_size_px,scale},phase);''')
+    code=code.replace('ActivePointer, GestureLease,','').replace(', MAX_GESTURE_ID_BYTES, MAX_RETIRED_GESTURES','').replace('use std::collections::BTreeSet;','')
+    code=splice(code,'        let pointers: Vec<','        let actions =','''        let pointers=self.active_rows(3,player.0 as u32);''')
+    code=splice(code,'        match phase {','        Ok(())','''        self.pointer_state(player,gid.as_deref(),view,[x_px,y_px],view_size_px,scale,phase);''')
     f.write_text(code)
     f=src/'session/observe.rs'
     f.write_text(splice(f.read_text(),'        let active_gestures:', '        Observation {','''        let active_gestures=self.active_rows(1,256).into_iter().map(|i|{
-            let p=self.leases[i as usize+1];
+            let p=i.player as u8;
             (p,self.active_gesture(exact_game_core::Player(p)).unwrap().to_owned())
         }).collect();
         let active_pointers=self.active_rows(3,256).into_iter().map(|i|{
-            let (p,v,_)=self.pointer_row(i); (p,v.0)
+            (i.player as u8,i.view)
         }).collect();'''))
     (src/'lib.rs').write_text((src/'lib.rs').read_text()+'\nmod clock;\n')
     shutil.copy(here/'clock.rs',src/'clock.rs')
@@ -71,34 +70,37 @@ def overlay(src):
     code=splice(session.read_text(),'    pub fn step(', '    fn admit_event(', (here/'advance.rs').read_text())
     code=code.replace('use observe::{eval_level_stop, eval_post_tick_stop};','')
     code=code.replace('pub(crate) total_ticks_run: u64,','clock:[u64;4],')
-    code=code.replace('events_ring: Vec<(Tick, String)>,','events_ring: Vec<Vec<u8>>,')
-    code=code.replace('    dropped_events: u64,','')
+    code=code.replace('events_ring: Vec<(Tick, String)>,','events_ring: Vec<u8>,')
+    code=code.replace('    dropped_events: u64,','').replace('MAX_CHECKPOINTS, MAX_EVENTS_RETAINED,','MAX_CHECKPOINTS,')
     code=splice(code,'            total_ticks_run: 0,','            last_observed_facts:', '''            clock:[0;4],
-            events_ring:vec![Vec::new(); MAX_EVENTS_RETAINED],''')
+            events_ring:Vec::new(),''')
     code=code.replace('total_ticks_run: self.total_ticks_run','total_ticks_run: self.clock[0]')
     code=code.replace('self.total_ticks_run = slot.total_ticks_run;', 'pt::pt_session(&mut self.clock,0,info[1]).unwrap();')
-    code=code.replace('self.events_ring.clear();','self.events_ring.fill(Vec::new());').replace('self.dropped_events = 0;','')
+    code=code.replace('self.dropped_events = 0;','')
     code=code.replace('if limit == 0 {','if !pt::pt_limit(limit as u64).unwrap() {')
-    code=code.replace('if self.sim.is_paused() {','let mut pin=[0;2];\n        let inputs: Vec<_> = self.input_log.iter().cloned().collect();\n        if !pt::pt_drive(self.sim.is_paused(),inputs.len() as u64,self.sim.tick().0,&mut pin).unwrap() {')
-    code=code.replace('let inputs: Vec<_> = self.input_log.iter().cloned().collect();\n        let drive','let drive')
-    code=code.replace('tick: self.sim.tick(),\n                input_cursor: inputs.len() as u64,','tick: Tick(pin[0]),\n                input_cursor: pin[1],')
+    code=splice(code,'        if self.sim.is_paused() {','\n    }\n}',(here/'export.rs').read_text())
+    code=code.replace('RecordedDrive, RecordedInput, RecordedPin,','RecordedInput,')
+    shutil.copy(here/'wire.rs',src/'wire.rs')
+    with (src/'lib.rs').open('a') as f:
+        f.write('mod wire;\n')
     session.write_text(code)
     f=src/'session/observe.rs'
     code=f.read_text().split('fn eval_threshold(')[0]+(here/'delta.rs').read_text()
     code=code.replace('    Cmp, FactValue','    FactValue').replace('PlaytestError, StopOn, StopReason,','PlaytestError,')
     code=code.replace('if self.looks_need_reset {','let req=pt::pt_look_request(self.looks_need_reset,self.looks_dirty).unwrap();\n        if req==1 {')
     code=code.replace('else if self.looks_dirty {','else if req==2 {')
-    code=splice(code,'        let need_facts =','        let mut facts_map','''        let mask=ObserveMask(pt::pt_probes(mask.0,self.look_provider.is_some(),self.audio_probe.is_some(),self.frame_capture.is_some()).unwrap());
-        let need_facts=mask.0&128!=0;''')
+    code=splice(code,'        let need_facts =','        let mut facts_map','''        let plan=pt::pt_plan_channels(mask.0,self.look_provider.is_some(),self.audio_probe.is_some(),self.frame_capture.is_some()).unwrap();
+        let need_facts=plan.read!=0;''')
     code=code.replace('total_ticks_run: self.total_ticks_run','total_ticks_run: self.clock[0]')
     code=splice(code,'        let (events, dropped_events)', '        let looks =', '''        let dropped_events=self.clock[3];
         let events=if mask.contains(ObserveMask::EVENTS){
-            let mut result=Vec::new();
-            loop{
-                let i=pt::pt_session(&mut self.clock,3,0).unwrap();
-                if i==u32::MAX{break;}
-                result.push(self.events_ring[i as usize].take().unwrap());
-            }
+            let mut rows=vec![pt::PtEvent::default();crate::MAX_EVENTS_RETAINED];
+            let n=pt::pt_drain(&self.events_ring,&mut self.clock,&mut rows).unwrap();
+            let result=rows[..n as usize].iter().map(|r|{
+                let name=&self.events_ring[r.start as usize..r.end as usize];
+                (Tick(r.tick),String::from_utf8(name.to_vec()).unwrap())
+            }).collect();
+            self.events_ring.clear();
             Some(result)
         }else{None};''')
     f.write_text(code)
@@ -109,7 +111,12 @@ def overlay(src):
     f.write_text(code)
     shutil.copy(here/'json.rs',src/'json.rs')
     f=src/'types.rs'
-    code=splice(f.read_text(),'impl ErrorPhase {','/// Structured refusal',(here/'names.rs').read_text())
+    # Give Rust's static references a backing string from the K literals.
+    source=(here.parent.parent/'request.lsrk').read_text()
+    table=''.join(re.search('const '+key+r': Slice\[u8\]=b"([a-z0-9_ ]+)"',source)[1]
+                  for key in ('PT_CODES','PT_ERROR_PHASES','PT_KEYS'))
+    names='const NAMES:&str="'+table+'";\n'+(here/'names.rs').read_text()
+    code=splice(f.read_text(),'impl ErrorPhase {','/// Structured refusal',names)
     code=splice(code,'    pub fn code(', '    pub(crate) fn parts', """    pub fn code(&self)->&'static str{name(0,self.parts().0)}""")
     f.write_text(code)
     f=src/'stdio.rs'
@@ -119,10 +126,10 @@ def overlay(src):
         loop {
             let pending=inputs.peek().map(|x|x.enqueue.0);
             match pt::pt_record(step,target_tick,pending.is_some(),pending.unwrap_or_default(),advanced).unwrap(){
-                1=>sim.input(inputs.next().unwrap().event.clone()).map_err(|e|PlaytestError::InputRefused(format!("recording tick {step}: {e}")))?,
+                1=>sim.input(inputs.next().unwrap().event.clone()).map_err(|e|PlaytestError::InputRefused(diagnostic(6,&[step],&e.to_string(),"")))?,
                 2=>{sim.step(1);advanced=true;},
                 3=>{
-                    recorder.observe(&sim).map_err(|e|PlaytestError::InitFailed(format!("recorder observe failed: {:?}",e.refusal())))?;
+                    recorder.observe(&sim).map_err(|e|PlaytestError::InitFailed(diagnostic(7,&[],&format!("{:?}",e.refusal()),"")))?;
                     step+=1;
                     advanced=false;
                 }
@@ -144,26 +151,22 @@ def overlay(src):
         while pt::pt_replay(tick,end,replay.sim().tick().0,false).unwrap()==1 {''')
     code=code.replace('replay.sim().tick() == Tick(tick + 1)','pt::pt_replay(tick,end,replay.sim().tick().0,true).unwrap()==3')
     code=code.replace('        }\n        let (first_divergence_tick','            tick+=1;\n        }\n        let (first_divergence_tick')
-    code=splice(code,'            report.detail = Some(match (input, state)', '        }\n        Ok(report)', '''            report.detail=Some(match pt::pt_detail(input.is_some(),state.is_some(),input.as_ref().map_or(0,|x|x.len() as u64),state.as_ref().map_or(0,|x|x.len() as u64)).unwrap(){
-                1=>input.unwrap(),
-                2=>state.unwrap(),
-                3=>format!("{}. Saved {}",input.unwrap(),state.unwrap()),
-                _=>"Recorded prefixes differ".into()
-            });''')
+    code=splice(code,'            report.detail = Some(match (input, state)', '        }\n        Ok(report)', '''            let flags=input.is_some() as u64 | ((state.is_some() as u64)<<1);
+            report.detail=Some(diagnostic(0,&[flags],input.as_deref().unwrap_or_default(),state.as_deref().unwrap_or_default()));''')
     code=code.replace('if step_ticks > self.max_step_budget {','if pt::pt_held(step_ticks,self.max_step_budget,0,0,false).unwrap()==3 {')
     code=splice(code,'        let (mut sim, outcome, refusal, identity_changed) =', '        let candidate_save = sim.save();','''        let different=pt::pt_identity_changed(held_save,self.identity.logic,self.identity.content).unwrap();
         let (candidate,tag,why,changed)=match Sim::adopt_save::<G>(held_save,self.identity,None){
             Ok((sim,AdoptOutcome::Continued))=>(Some(sim),0,None,false),
             Ok((sim,AdoptOutcome::Restored(_)))=>(Some(sim),1,None,different),
             Ok((sim,AdoptOutcome::Restarted(s)))=>(Some(sim),2,Some(s),different),
-            Err(e)=>(None,3,Some(e.reason),e.identity_changed)
+            Err(e)=>(None,3,Some(e.reason),e.saved_identity.is_some() && different)
         };
         let status=pt::pt_reload(tag,changed).unwrap();
         let outcome=[ReloadOutcome::Continued,ReloadOutcome::Restored,ReloadOutcome::Restarted][(status&3) as usize];
         let identity_changed=status&4!=0;
         let refusal=if status&16!=0{why}else{None};
         let mut sim=if status&8!=0{
-            Sim::load::<G>(&self.initial_save).map_err(|e|PlaytestError::InitFailed(format!("candidate restart failed: {e}")))?
+            Sim::load::<G>(&self.initial_save).map_err(|e|PlaytestError::InitFailed(diagnostic(15,&[],&e.to_string(),"")))?
         }else{candidate.unwrap()};
         let mut sent=0;
         loop{
@@ -217,7 +220,7 @@ def overlay(src):
         let slot=&self.checkpoints[info[0] as usize];''')
     session.write_text(code)
     f=src/'session/observe.rs'
-    code=splice(f.read_text(),'        let checkpoints: Vec<String>', '        let mask=ObserveMask', '''        let mut spans=vec![0;self.checkpoints.len()];
+    code=splice(f.read_text(),'        let checkpoints: Vec<String>', '        let plan=pt::pt_plan_channels', '''        let mut spans=vec![0;self.checkpoints.len()];
         let n=pt::pt_names(&self.directory,&mut spans).unwrap();
         let checkpoints=spans[..n as usize].iter().map(|&x|{
             String::from_utf8(self.directory[x as u32 as usize..(x>>32) as usize].to_vec()).unwrap()
@@ -250,18 +253,43 @@ def overlay(src):
     f.write_text(code)
     code=splice(stdio.read_text(),'        let buffer = rasterize_geometry_id(', '    /// Exports the current simulation', (here/'pick.rs').read_text())
     stdio.write_text(code.replace('use exact_game_id_pass::rasterize_geometry_id;',''))
-    code=splice(stdio.read_text(),'fn input_difference(', '    let describe =', (here/'search.rs').read_text())
+    code=splice(stdio.read_text(),'fn input_difference(', 'impl<G: Game', (here/'search.rs').read_text())
     code=splice(code,'        if let Some(diff) = first_divergence::<G>', '            report.matched = false;', '''        if let Some(diff)=search::<G>(&baseline,&candidate,self.identity)? {''')
+    code=code.replace('crate::clock::field(&mut events,&exact_game_data::encode(e));','''let mut bytes=Vec::new();
+            crate::wire::append(&mut bytes,false,crate::wire::event(e,None));
+            crate::clock::field(&mut events,&bytes);''')
+    # Keep only the external error and event Debug/Display implementations.
+    code=splice(code,'                return Err(PlaytestError::InputRefused(format!(\n                    "{side}', '            }',
+                '                return Err(PlaytestError::InputRefused(diagnostic(9,&[],side,&detail)));')
+    code=splice(code,'            return Err(PlaytestError::InputRefused(format!(\n                "capsule identity', '        Ok(capsule)',
+                """            return Err(PlaytestError::InputRefused(diagnostic(11,&[header.identity.logic,header.identity.content,self.identity.logic,self.identity.content],"","")));
+        }
+        if status==2 {
+            return Err(PlaytestError::InputRefused(diagnostic(12,&[],"","")));
+        }""")
+    code=splice(code,'                    detail.push_str(&format!(', '                }',
+                '                    detail.push_str(&diagnostic(14,&[hash,emitted,replay.sim().emitted_digest()],"",""));')
+    for before,after in [
+        ('format!("export_capsule reload failed: {e}")','diagnostic(4,&[],&e.to_string(),"")'),
+        ('format!("recorder start failed: {:?}", e.refusal())','diagnostic(5,&[],&format!("{:?}",e.refusal()),"")'),
+        ('format!("recorder finish failed: {:?}", e.refusal())','diagnostic(8,&[],&format!("{:?}",e.refusal()),"")'),
+        ('format!("invalid capsule: {} {e}", e.code())','diagnostic(10,&[],e.code(),&e.to_string())'),
+        ('format!("{} {e}", e.code())','diagnostic(13,&[],e.code(),&e.to_string())'),
+        ('format!("{} {err}", err.code())','diagnostic(13,&[],err.code(),&err.to_string())'),
+        ('"world state diverged past Section::Identity".to_string()','diagnostic(16,&[],"","")'),
+        ('format!("diff load error: {e}")','diagnostic(17,&[],&e.to_string(),"")'),
+    ]:
+        assert before in code
+        code=code.replace(before,after)
     stdio.write_text(code.replace('first_divergence, Capsule','Capsule'))
     code=session.read_text().replace('last_observed_facts: Option<(Tick, OrderedMap<String, FactValue>)>', 'last_observed_facts: Vec<u8>')
     code=code.replace('last_observed_facts: None','last_observed_facts: Vec::new()').replace('self.last_observed_facts = None;', 'self.last_observed_facts.clear();')
     session.write_text(code)
     f=src/'session/observe.rs'
     code=splice(f.read_text(),'            let delta = compute_facts_delta', '            Some(delta)', '            let delta=compute_facts_delta(&mut self.last_observed_facts,tick,&facts_map);')
-    code=code.replace('result.push(self.events_ring[i as usize].take().unwrap());','''let bytes=std::mem::take(&mut self.events_ring[i as usize]);
-                result.push((Tick(u64::from_le_bytes(bytes[..8].try_into().unwrap())),String::from_utf8(bytes[8..].to_vec()).unwrap()));''')
-    for ch in ['EVENTS','LOOKS','AUDIO','SCREENSHOT','FACTS','FACTS_DELTA']:
-        code=code.replace('mask.contains(ObserveMask::'+ch+')','pt::pt_contains(mask.0,ObserveMask::'+ch+'.0).unwrap()')
+    for ch,field in [('EVENTS','events'),('LOOKS','looks'),('AUDIO','audio'),
+                     ('SCREENSHOT','capture'),('FACTS','facts'),('FACTS_DELTA','delta')]:
+        code=code.replace('mask.contains(ObserveMask::'+ch+')','plan.'+field+'!=0')
     f.write_text(code)
     session.write_text(session.read_text().replace('AudioProbe, FactValue, FrameCapture','AudioProbe, FrameCapture'))
     # Store only the K provider state across callbacks.

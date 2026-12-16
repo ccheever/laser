@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+canonical.lsrk	5	1	not	(removed)	refused	4	if not opened: return 0
+canonical.lsrk	5	1	not opened	false	refused	2	if not opened: return 0
+canonical.lsrk	10	1	<	<=	refused	1	for i in 0..<width: dst[pos+i]=as_u8(value>>(i*8))
+canonical.lsrk	18	1	result.len<3	true	refused	2	if result.len<3: return 1
+canonical.lsrk	19	1	!=	==	refused	2	if base_validate(url)!=as_u64(url.len): return 2
+canonical.lsrk	19	1	base_validate(url)!=as_u64(url.len)	false	refused	2	if base_validate(url)!=as_u64(url.len): return 2
+canonical.lsrk	20	1	not opened and (session.len!=0 or work!=0)	false	refused	3	if not opened and (session.len!=0 or work!=0): return 2
+canonical.lsrk	20	1	and	or	refused	3	if not opened and (session.len!=0 or work!=0): return 2
+canonical.lsrk	20	1	not	(removed)	refused	4	if not opened and (session.len!=0 or work!=0): return 2
+canonical.lsrk	20	1	!=	==	refused	4	if not opened and (session.len!=0 or work!=0): return 2
+canonical.lsrk	20	1	or	and	refused	3	if not opened and (session.len!=0 or work!=0): return 2
+canonical.lsrk	21	1	work==18446744073709551615	true	refused	2	if work==18446744073709551615: return 2
+canonical.lsrk	24	1	(options.seeds&1)!=0	false	refused	2	if (options.seeds&1)!=0: total+=12
+canonical.lsrk	24	1	!=	==	refused	3	if (options.seeds&1)!=0: total+=12
+canonical.lsrk	25	1	(options.seeds&2)==0	true	refused	2	if (options.seeds&2)==0: total+=3
+canonical.lsrk	26	1	total>as_u64(dst.len)	true	refused	2	if total>as_u64(dst.len): return 1
+canonical.lsrk	32	1	<	<=	refused	1	for i in 0..<url.len: dst[p+i]=url[i]
+canonical.lsrk	35	1	cols>=2	false	refused	2	if cols>=2: dst[p]=1
+canonical.lsrk	35	1	>=	>	refused	3	if cols>=2: dst[p]=1
+canonical.lsrk	40	1	separating	false	refused	2	if separating: dst[p+4]=1
+canonical.lsrk	45	1	rooted	true	refused	3	if rooted: flags=1
+canonical.lsrk	45	1	rooted	false	refused	3	if rooted: flags=1
+canonical.lsrk	49	1	opened	true	refused	4	if opened: dst[p+1]=1
+canonical.lsrk	49	1	opened	false	refused	3	if opened: dst[p+1]=1
+canonical.lsrk	53	1	(options.seeds&1)!=0	true	refused	2	if (options.seeds&1)!=0:
+canonical.lsrk	57	1	not native and flight	true	refused	2	if not native and flight: events=1
+canonical.lsrk	57	1	not native and flight	false	refused	2	if not native and flight: events=1
+canonical.lsrk	58	1	==	!=	refused	2	if (options.seeds&2)==0:
+canonical.lsrk	62	1	not	(removed)	refused	2	if not native and acked: dst[p]=1
+canonical.lsrk	62	1	and	or	refused	3	if not native and acked: dst[p]=1
+canonical.lsrk	62	1	not native and acked	true	refused	3	if not native and acked: dst[p]=1
+canonical.lsrk	63	1	not native and flight	true	refused	3	if not native and flight: dst[p+1]=1
+canonical.lsrk	63	1	and	or	refused	2	if not native and flight: dst[p+1]=1
+canonical.lsrk	64	1	not native and stamp	true	refused	2	if not native and stamp: dst[p+2]=1
+canonical.lsrk	67	1	queue!=0	false	refused	3	if queue!=0:
+canonical.lsrk	67	1	queue!=0	true	refused	3	if queue!=0:
+canonical.lsrk	67	1	!=	==	refused	2	if queue!=0:
+canonical.lsrk	68	1	events==0	false	refused	3	if events==0: events=2
+canonical.lsrk	68	1	events==0	true	refused	3	if events==0: events=2
+canonical.lsrk	68	1	==	!=	refused	3	if events==0: events=2

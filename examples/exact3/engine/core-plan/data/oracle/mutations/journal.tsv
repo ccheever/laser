@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+journal.lsrk	6	1	<	<=	refused	3	for i in 0..<ids.len:
+journal.lsrk	15	1	not ids.push(slot)	false	refused	15	if not ids.push(slot): return 0xffffffffffffffff
+journal.lsrk	28	1	not	(removed)	refused	15	if used>writes.len or not cp_data_journal_fits(used:, extra: more.len): return CP_DATA_NONE
+journal.lsrk	29	1	==	!=	refused	17	if more.len==0: return used
+journal.lsrk	43	1	!=	==	refused	14	if j!=0 and writes[j-1]==slot: continue
+journal.lsrk	45	1	>	>=	refused	18	while k>j:
+journal.lsrk	45	1	k>j	false	refused	17	while k>j:
+journal.lsrk	56	1	index>=used or used>writes.len	true	refused	16	if index>=used or used>writes.len: return 0xffffffffffffffff

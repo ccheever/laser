@@ -1,0 +1,44 @@
+from "plan_view.lsrk" import web_view_event, web_view_handlers
+
+// Handler ranges are also available on a detached NodesRow. A route
+// input reads like a press for activation but still reads control state.
+@export_abi
+pub fn web_nodes_events(handlers, inputs: Slice[u32], first, count: u32) -> u32:
+	let size=web_view_handlers(handlers)
+	if first>size or count>size-first: return 4294967295
+	var flags: u32=0
+	for i in 0..<count:
+		let h=first+i
+		let event=web_view_event(handlers:, inputs:, h:)
+		if event==37: flags=flags|1
+		else if event==1: flags=flags|2
+		else if event==0:
+			flags=flags|4
+			for j in 0..<inputs.len:
+				if inputs[j]==h:
+					flags=flags|8
+					break
+		else: flags=flags|16
+	return flags
+
+// Subtypes consumed by web_nodes_runtime_flags. A present empty type
+// needs the selection guard too, unlike an absent or nonconstant type.
+@export_abi
+pub fn web_nodes_subtype(present: bool, value: Slice[u8]) -> u32:
+	if not present: return 0
+	if web_nodes_eq(a: value, b: b"text") or web_nodes_eq(a: value, b: b"search"): return 2
+	if web_nodes_eq(a: value, b: b"url") or web_nodes_eq(a: value, b: b"tel") or web_nodes_eq(a: value, b: b"password"): return 2
+	return 3
+
+// Return 4 only for an expression which needs the lowering owner.
+@export_abi
+pub fn web_nodes_type_at(nodes, bindings, strs: Slice[u32], code, text: Slice[u8], site: u32) -> u32:
+	let b=web_nodes_binding(nodes:, bindings:, site:, id: WEB_NODES_P_TYPE)
+	if b==web_view_none(): return 0
+	let id=web_view_literal(bindings:, code:, b:)
+	if id==web_view_none(): return 4
+	if id>=strs.len/2: return 4294967295
+	let start=strs[id*2]
+	let size=strs[id*2+1]
+	if start>text.len or size>text.len-start: return 4294967295
+	return web_nodes_subtype(present: true, value: text.tail(start).take(size))

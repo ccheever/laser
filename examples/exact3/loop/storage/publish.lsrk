@@ -1,0 +1,118 @@
+// The spool never splits a scalar. The decimal width of the omission
+// notice depends on the size of the omitted middle, including the notice.
+const LO_STORAGE_FILE_LIMIT: u32=16777216
+const LO_STORAGE_HEAD: u32=4194304
+
+fn lo_storage_window(output: Slice[u8], length, offset: u32, edit s: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	s[22]=as_u64(length)
+	s[23]=s[22]
+	if length<=LO_STORAGE_FILE_LIMIT: return 0
+	var head=LO_STORAGE_HEAD
+	while (output[head-offset]&192)==128: head-=1
+	let lower=length-(LO_STORAGE_FILE_LIMIT-LO_STORAGE_HEAD)
+	var tail=lower
+	while true:
+		let p=lo_storage_put(edit dst: b, at: 0, src: b"\n... ")
+		let digits=base_digits(bits: as_u64(tail-head), is_signed: false, edit dst: b.tail_mut(p))
+		let n=lo_storage_put(edit dst: b, at: p+as_u32(digits), src: b" bytes dropped ...\n")
+		var next=lower+n
+		while (output[next-offset]&192)==128: next+=1
+		if next==tail:
+			s[22]=as_u64(head)
+			s[23]=as_u64(tail)
+			return n
+		tail=next
+	return 0
+
+fn lo_storage_capture(edit s: Slice[u64], edit b: Slice[u8], input: Slice[u8], r: Slice[u64]) -> u32:
+	let stage=s[4]
+	if stage==0:
+		if input.len<8 or b.len<64: return lo_storage_finish(edit s:, error: 100)
+		s[20]=input.read_u64_le(0)
+		if s[20]==0: return lo_storage_request(edit s:, op: 2, flag: 70, handle: 0)
+		if s[20]==3:
+			if input.len!=24: return lo_storage_finish(edit s:, error: 100)
+			s[21]=input.read_u64_le(8)
+			s[25]=input.read_u64_le(16)
+			if s[21]>s[25]: return lo_storage_finish(edit s:, error: 100)
+			let seek=lo_storage_request(edit s:, op: 33, flag: 76, handle: 0)
+			s[5]=s[21]
+			return seek
+		if s[20]>2: return lo_storage_finish(edit s:, error: 100)
+		let output=input.tail(8)
+		if base_validate(output)!=as_u64(output.len): return lo_storage_finish(edit s:, error: 100)
+		let n=lo_storage_window(output:, length: output.len, offset: 0, edit s:, edit b:)
+		s[24]=as_u64(n)
+		if s[20]==1: return lo_storage_request(edit s:, op: 33, flag: 71, handle: 0)
+	else if r[2]!=0:
+		return lo_storage_finish(edit s:, error: stage)
+	if stage==76:
+		let copy=lo_storage_request(edit s:, op: 35, flag: 77, handle: 0)
+		s[6]=s[25]-s[21]
+		return copy
+	if stage==77:
+		if r[5]!=s[6]: return lo_storage_finish(edit s:, error: 78)
+		return lo_storage_finish(edit s:, error: 0)
+	if stage==70:
+		s[19]=0
+		s[12]=1
+		return lo_storage_finish(edit s:, error: 0)
+	if stage==0 or stage==71:
+		if stage==71: s[21]=r[1]
+		return lo_storage_item(edit s:, op: 4, flag: 72, handle: 0, at: 8, count: as_u32(s[22]))
+	if stage==72 and s[24]!=0:
+		return lo_storage_item(edit s:, op: 4, flag: 73, handle: 0, at: 0, count: as_u32(s[24]))
+	if stage==73:
+		let pos=as_u32(s[23])+8
+		return lo_storage_item(edit s:, op: 4, flag: 74, handle: 0, at: pos, count: input.len-pos)
+	if stage==75:
+		s[25]=r[1]
+		s[12]=r[1]-s[21]
+		return lo_storage_finish(edit s:, error: 0)
+	if s[20]==1: return lo_storage_request(edit s:, op: 33, flag: 75, handle: 0)
+	return lo_storage_finish(edit s:, error: 0)
+
+// Input is subset flag then a NUL-terminated status per command.
+// Keep the lock across all log renames, record publication and retention.
+fn lo_storage_next_command(edit s: Slice[u64], input: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	while s[21]<as_u64(input.len):
+		let p=as_u32(s[21])
+		let end=lo_storage_end(b: input, p:)
+		if end==input.len: return lo_storage_finish(edit s:, error: 100)
+		s[21]=as_u64(end)+1
+		s[22]+=1
+		if lo_storage_failed(input.tail(p).take(end-p)):
+			if s[23]==0: return lo_storage_request(edit s:, op: 18, flag: 103, handle: 0)
+			return lo_storage_request(edit s:, op: 2, flag: 107, handle: 0)
+	return lo_storage_request(edit s:, op: 20, flag: 111, handle: 0)
+
+fn lo_storage_publish(edit s: Slice[u64], input: Slice[u8], r: Slice[u64]) -> u32:
+	let stage=s[4]
+	if stage==0:
+		if input.len<8 or input.read_u64_le(0)>1: return lo_storage_finish(edit s:, error: 100)
+		s[20]=input.read_u64_le(0)
+		s[21]=8
+		return lo_storage_request(edit s:, op: 18, flag: 1000, handle: 0)
+	if stage==103 and r[2]==9: return lo_storage_request(edit s:, op: 6, flag: 105, handle: 0)
+	if (stage==105 or stage==106) and (r[2]==1 or (r[2]==0 and r[1]==0)):
+		return lo_storage_finish(edit s:, error: 103)
+	if r[2]!=0: return lo_storage_finish(edit s:, error: stage)
+	if stage==1000: return lo_storage_request(edit s:, op: 2, flag: 101, handle: 0)
+	if stage==101: return lo_storage_request(edit s:, op: 11, flag: 102, handle: 1)
+	if stage==102 or stage==110: return lo_storage_next_command(edit s:, input:)
+	if stage==103: return lo_storage_request(edit s:, op: 34, flag: 104, handle: 0)
+	if stage==105: return lo_storage_request(edit s:, op: 6, flag: 106, handle: 0)
+	if stage==104 or stage==106:
+		s[23]=1
+		return lo_storage_request(edit s:, op: 2, flag: 107, handle: 0)
+	if stage==107: return lo_storage_request(edit s:, op: 20, flag: 108, handle: 2)
+	if stage==108: return lo_storage_request(edit s:, op: 8, flag: 109, handle: 2)
+	if stage==109:
+		return lo_storage_request(edit s:, op: 20, flag: 110, handle: 0)
+	if stage==111: return lo_storage_request(edit s:, op: 20, flag: 112, handle: 0)
+	if stage==112:
+		if s[20]==0: return lo_storage_request(edit s:, op: 20, flag: 113, handle: 0)
+	if stage==113: return lo_storage_request(edit s:, op: 20, flag: 114, handle: 0)
+	return lo_storage_finish(edit s:, error: 0)

@@ -1,106 +1,82 @@
 file	line	class	was	became	result	seconds	source
-events/loans.lsrk	11	1	not	(removed)	refused	1	if not gc_input_messages(count:, i: 0): return GcSpan(first: 0, count: 0)
-events/loans.lsrk	11	1	not gc_input_messages(count:, i: 0)	true	refused	1	if not gc_input_messages(count:, i: 0): return GcSpan(first: 0, count: 0)
-events/loans.lsrk	11	1	not gc_input_messages(count:, i: 0)	false	SURVIVED	1	if not gc_input_messages(count:, i: 0): return GcSpan(first: 0, count: 0)
-events/loans.lsrk	11	3	0	1	refused	1	if not gc_input_messages(count:, i: 0): return GcSpan(first: 0, count: 0)
-events/loans.lsrk	11	3	0	1	refused	1	if not gc_input_messages(count:, i: 0): return GcSpan(first: 0, count: 0)
-events/loans.lsrk	11	3	0	1	refused	1	if not gc_input_messages(count:, i: 0): return GcSpan(first: 0, count: 0)
-events/loans.lsrk	12	3	0	1	refused	1	return GcSpan(first: 0, count:)
-events/loans.lsrk	17	1	false	true	refused	1	let a=gc_events_read_anchors(src:, edit r:, slots: false)
-events/loans.lsrk	18	1	or	and	refused	1	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-events/loans.lsrk	18	1	r.error!=0 or r.pos!=src.len	false	refused	1	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-events/loans.lsrk	18	1	!=	==	refused	1	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-events/loans.lsrk	18	1	r.error!=0 or r.pos!=src.len	true	refused	1	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-events/loans.lsrk	18	1	!=	==	refused	1	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-events/loans.lsrk	18	3	0	1	refused	1	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-events/loans.lsrk	20	1	<	<=	refused	0	for i in 0..<count:
-events/loans.lsrk	21	2	+	-	refused	1	let at=4+13*i
-events/loans.lsrk	21	3	13	12	refused	1	let at=4+13*i
-events/loans.lsrk	21	3	4	3	refused	1	let at=4+13*i
-events/loans.lsrk	21	3	13	14	refused	1	let at=4+13*i
-events/loans.lsrk	21	3	4	5	refused	1	let at=4+13*i
-events/loans.lsrk	22	1	==	!=	refused	1	if src[at]==player and src.read_u32_le(at+1)==view: return at+5
-events/loans.lsrk	22	1	==	!=	refused	1	if src[at]==player and src.read_u32_le(at+1)==view: return at+5
-events/loans.lsrk	22	1	and	or	refused	1	if src[at]==player and src.read_u32_le(at+1)==view: return at+5
-events/loans.lsrk	22	1	src[at]==player and src.read_u32_le(at+1)==view	true	refused	1	if src[at]==player and src.read_u32_le(at+1)==view: return at+5
-events/loans.lsrk	22	1	src[at]==player and src.read_u32_le(at+1)==view	false	refused	1	if src[at]==player and src.read_u32_le(at+1)==view: return at+5
-events/loans.lsrk	22	2	+	-	refused	1	if src[at]==player and src.read_u32_le(at+1)==view: return at+5
-events/loans.lsrk	22	2	+	-	refused	1	if src[at]==player and src.read_u32_le(at+1)==view: return at+5
-events/loans.lsrk	22	3	1	0	refused	1	if src[at]==player and src.read_u32_le(at+1)==view: return at+5
-events/loans.lsrk	22	3	1	2	refused	1	if src[at]==player and src.read_u32_le(at+1)==view: return at+5
-events/loans.lsrk	22	3	5	6	refused	1	if src[at]==player and src.read_u32_le(at+1)==view: return at+5
-events/loans.lsrk	22	3	5	4	refused	1	if src[at]==player and src.read_u32_le(at+1)==view: return at+5
-events/loans.lsrk	29	1	gc_events_kind_is(tag: wanted, name:, slots: true)	true	refused	1	if gc_events_kind_is(tag: wanted, name:, slots: true): return GcSpan(first: index, count: 1)
-events/loans.lsrk	29	1	true	false	refused	1	if gc_events_kind_is(tag: wanted, name:, slots: true): return GcSpan(first: index, count: 1)
-events/loans.lsrk	29	1	gc_events_kind_is(tag: wanted, name:, slots: true)	false	refused	1	if gc_events_kind_is(tag: wanted, name:, slots: true): return GcSpan(first: index, count: 1)
-events/loans.lsrk	29	3	1	2	refused	1	if gc_events_kind_is(tag: wanted, name:, slots: true): return GcSpan(first: index, count: 1)
-events/loans.lsrk	29	3	1	0	refused	1	if gc_events_kind_is(tag: wanted, name:, slots: true): return GcSpan(first: index, count: 1)
-events/loans.lsrk	30	3	0	1	refused	1	return GcSpan(first: index, count: 0)
-events/loans.lsrk	37	3	0	1	refused	1	return gd_copy(edit dst: fields, at: 0, src: keys)
-events/loans.lsrk	47	1	r.error!=0	false	refused	1	if r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
-events/loans.lsrk	47	1	r.error!=0	true	refused	1	if r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
-events/loans.lsrk	47	1	!=	==	refused	1	if r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
-events/loans.lsrk	47	3	0	1	refused	1	if r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
-events/loans.lsrk	47	3	0	1	SURVIVED	1	if r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
-events/loans.lsrk	48	1	==	!=	refused	1	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
-events/loans.lsrk	48	1	index>n or (not insert and index==n)	false	refused	1	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
-events/loans.lsrk	48	1	>	>=	refused	1	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
-events/loans.lsrk	48	1	not	(removed)	refused	1	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
-events/loans.lsrk	48	1	and	or	refused	1	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
-events/loans.lsrk	48	1	or	and	refused	1	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
-events/loans.lsrk	48	1	index>n or (not insert and index==n)	true	refused	1	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
-events/loans.lsrk	48	3	11	10	refused	1	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
-events/loans.lsrk	48	3	0	1	refused	1	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
-events/loans.lsrk	48	3	11	12	refused	1	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
-events/loans.lsrk	51	1	<	<=	refused	0	for i in 0..<n:
-events/loans.lsrk	53	1	not gc_events_event(src:, edit r:, slots:)	true	refused	1	if not gc_events_event(src:, edit r:, slots:): return gc_events_result(r:, size: src.len, written: 0)
-events/loans.lsrk	53	1	not gc_events_event(src:, edit r:, slots:)	false	refused	1	if not gc_events_event(src:, edit r:, slots:): return gc_events_result(r:, size: src.len, written: 0)
-events/loans.lsrk	53	1	not	(removed)	refused	1	if not gc_events_event(src:, edit r:, slots:): return gc_events_result(r:, size: src.len, written: 0)
-events/loans.lsrk	53	3	0	1	SURVIVED	1	if not gc_events_event(src:, edit r:, slots:): return gc_events_result(r:, size: src.len, written: 0)
-events/loans.lsrk	54	1	==	!=	refused	1	if i==index:
-events/loans.lsrk	54	1	i==index	true	refused	1	if i==index:
-events/loans.lsrk	54	1	i==index	false	refused	1	if i==index:
-events/loans.lsrk	57	1	r.pos!=src.len	false	refused	1	if r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/loans.lsrk	57	1	r.pos!=src.len	true	refused	1	if r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/loans.lsrk	57	1	!=	==	refused	1	if r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/loans.lsrk	57	3	0	1	SURVIVED	1	if r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
-events/loans.lsrk	59	1	insert	true	refused	1	if insert:
-events/loans.lsrk	59	1	insert	false	refused	1	if insert:
-events/loans.lsrk	61	3	1	2	refused	1	count+=1
-events/loans.lsrk	61	3	1	0	refused	1	count+=1
-events/loans.lsrk	62	1	event.len!=0 or insert	false	refused	1	if event.len!=0 or insert:
-events/loans.lsrk	62	1	or	and	refused	1	if event.len!=0 or insert:
-events/loans.lsrk	62	1	event.len!=0 or insert	true	refused	1	if event.len!=0 or insert:
-events/loans.lsrk	62	1	!=	==	refused	1	if event.len!=0 or insert:
-events/loans.lsrk	62	3	0	1	refused	1	if event.len!=0 or insert:
-events/loans.lsrk	64	1	!=	==	refused	1	if not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len:
-events/loans.lsrk	64	1	or	and	refused	1	if not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len:
-events/loans.lsrk	64	1	not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len	false	refused	1	if not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len:
-events/loans.lsrk	64	1	not	(removed)	refused	1	if not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len:
-events/loans.lsrk	64	1	not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len	true	refused	1	if not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len:
-events/loans.lsrk	65	3	0	1	SURVIVED	1	return gc_events_result(r: s, size: event.len, written: 0)
-events/loans.lsrk	66	3	1	0	refused	1	else: count-=1
-events/loans.lsrk	66	3	1	2	refused	1	else: count-=1
-events/loans.lsrk	67	3	0	1	refused	1	let p=gc_events_word(edit dst:, at: 0, value: count)
-events/loans.lsrk	68	2	-	+	refused	1	let q=gc_events_copy(edit dst:, at: p, src:, first: 4, n: first-4)
-events/loans.lsrk	68	3	4	5	refused	1	let q=gc_events_copy(edit dst:, at: p, src:, first: 4, n: first-4)
-events/loans.lsrk	68	3	4	3	refused	1	let q=gc_events_copy(edit dst:, at: p, src:, first: 4, n: first-4)
-events/loans.lsrk	68	3	4	5	refused	1	let q=gc_events_copy(edit dst:, at: p, src:, first: 4, n: first-4)
-events/loans.lsrk	68	3	4	3	refused	1	let q=gc_events_copy(edit dst:, at: p, src:, first: 4, n: first-4)
-events/loans.lsrk	70	2	-	+	refused	1	let result=gc_events_copy(edit dst:, at: t, src:, first: end, n: src.len-end)
-events/loans.lsrk	77	1	forget	true	refused	1	if forget: return GcSpan(first: 0, count: 0)
-events/loans.lsrk	77	1	forget	false	refused	1	if forget: return GcSpan(first: 0, count: 0)
-events/loans.lsrk	77	3	0	1	refused	1	if forget: return GcSpan(first: 0, count: 0)
-events/loans.lsrk	77	3	0	1	refused	1	if forget: return GcSpan(first: 0, count: 0)
-events/loans.lsrk	78	3	0	1	refused	1	return GcSpan(first: 0, count:)
-events/loans.lsrk	82	1	false	true	refused	1	return GcInput(used: 0, visits: 0, tick: 0, fold: false, fault: 0, args: 0)
-events/loans.lsrk	82	3	0	1	refused	1	return GcInput(used: 0, visits: 0, tick: 0, fold: false, fault: 0, args: 0)
-events/loans.lsrk	82	3	0	1	refused	1	return GcInput(used: 0, visits: 0, tick: 0, fold: false, fault: 0, args: 0)
-events/loans.lsrk	82	3	0	1	refused	1	return GcInput(used: 0, visits: 0, tick: 0, fold: false, fault: 0, args: 0)
-events/loans.lsrk	82	3	0	1	refused	1	return GcInput(used: 0, visits: 0, tick: 0, fold: false, fault: 0, args: 0)
-events/loans.lsrk	82	3	0	1	refused	1	return GcInput(used: 0, visits: 0, tick: 0, fold: false, fault: 0, args: 0)
-events/loans.lsrk	87	1	has_volatile	false	refused	1	if has_volatile: return 1
-events/loans.lsrk	87	1	has_volatile	true	refused	1	if has_volatile: return 1
-events/loans.lsrk	87	3	1	0	refused	1	if has_volatile: return 1
-events/loans.lsrk	87	3	1	2	refused	1	if has_volatile: return 1
-events/loans.lsrk	88	3	0	1	refused	1	return 0
+events/loans.lsrk	11	1	not gc_input_messages(count:, i: 0)	true	refused	2	if not gc_input_messages(count:, i: 0): return GcSpan(first: 0, count: 0)
+events/loans.lsrk	11	1	not gc_input_messages(count:, i: 0)	false	SURVIVED	2	if not gc_input_messages(count:, i: 0): return GcSpan(first: 0, count: 0)
+events/loans.lsrk	11	1	not	(removed)	refused	2	if not gc_input_messages(count:, i: 0): return GcSpan(first: 0, count: 0)
+events/loans.lsrk	11	3	0	1	refused	3	if not gc_input_messages(count:, i: 0): return GcSpan(first: 0, count: 0)
+events/loans.lsrk	11	3	0	1	refused	3	if not gc_input_messages(count:, i: 0): return GcSpan(first: 0, count: 0)
+events/loans.lsrk	11	3	0	1	refused	2	if not gc_input_messages(count:, i: 0): return GcSpan(first: 0, count: 0)
+events/loans.lsrk	12	3	0	1	refused	2	return GcSpan(first: 0, count:)
+events/loans.lsrk	18	1	gc_events_kind_is(tag: wanted, name:, slots: true)	true	refused	4	if gc_events_kind_is(tag: wanted, name:, slots: true): return GcSpan(first: index, count: 1)
+events/loans.lsrk	18	1	gc_events_kind_is(tag: wanted, name:, slots: true)	false	refused	3	if gc_events_kind_is(tag: wanted, name:, slots: true): return GcSpan(first: index, count: 1)
+events/loans.lsrk	18	1	true	false	refused	4	if gc_events_kind_is(tag: wanted, name:, slots: true): return GcSpan(first: index, count: 1)
+events/loans.lsrk	18	3	1	2	refused	3	if gc_events_kind_is(tag: wanted, name:, slots: true): return GcSpan(first: index, count: 1)
+events/loans.lsrk	18	3	1	0	refused	2	if gc_events_kind_is(tag: wanted, name:, slots: true): return GcSpan(first: index, count: 1)
+events/loans.lsrk	19	3	0	1	refused	3	return GcSpan(first: index, count: 0)
+events/loans.lsrk	26	3	0	1	refused	3	return gd_copy(edit dst: fields, at: 0, src: keys)
+events/loans.lsrk	36	1	!=	==	refused	3	if r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
+events/loans.lsrk	36	1	r.error!=0	false	refused	4	if r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
+events/loans.lsrk	36	1	r.error!=0	true	refused	3	if r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
+events/loans.lsrk	36	3	0	1	refused	3	if r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
+events/loans.lsrk	36	3	0	1	SURVIVED	2	if r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
+events/loans.lsrk	37	1	or	and	refused	1	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
+events/loans.lsrk	37	1	index>n or (not insert and index==n)	false	refused	4	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
+events/loans.lsrk	37	1	==	!=	refused	3	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
+events/loans.lsrk	37	1	not	(removed)	refused	3	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
+events/loans.lsrk	37	1	index>n or (not insert and index==n)	true	refused	3	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
+events/loans.lsrk	37	1	>	>=	refused	3	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
+events/loans.lsrk	37	1	and	or	refused	4	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
+events/loans.lsrk	37	3	11	10	refused	3	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
+events/loans.lsrk	37	3	0	1	refused	3	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
+events/loans.lsrk	37	3	11	12	refused	3	if index>n or (not insert and index==n): return GcBlockResult(status: 11, at: index, length: 0)
+events/loans.lsrk	40	1	<	<=	refused	1	for i in 0..<n:
+events/loans.lsrk	42	1	not gc_events_event(src:, edit r:, slots:)	false	refused	4	if not gc_events_event(src:, edit r:, slots:): return gc_events_result(r:, size: src.len, written: 0)
+events/loans.lsrk	42	1	not	(removed)	refused	3	if not gc_events_event(src:, edit r:, slots:): return gc_events_result(r:, size: src.len, written: 0)
+events/loans.lsrk	42	1	not gc_events_event(src:, edit r:, slots:)	true	refused	4	if not gc_events_event(src:, edit r:, slots:): return gc_events_result(r:, size: src.len, written: 0)
+events/loans.lsrk	42	3	0	1	SURVIVED	1	if not gc_events_event(src:, edit r:, slots:): return gc_events_result(r:, size: src.len, written: 0)
+events/loans.lsrk	43	1	==	!=	refused	4	if i==index:
+events/loans.lsrk	43	1	i==index	false	refused	3	if i==index:
+events/loans.lsrk	43	1	i==index	true	refused	2	if i==index:
+events/loans.lsrk	46	1	!=	==	refused	2	if r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
+events/loans.lsrk	46	1	r.pos!=src.len	true	refused	3	if r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
+events/loans.lsrk	46	1	r.pos!=src.len	false	refused	3	if r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
+events/loans.lsrk	46	3	0	1	SURVIVED	2	if r.pos!=src.len: return gc_events_result(r:, size: src.len, written: 0)
+events/loans.lsrk	48	1	insert	false	refused	3	if insert:
+events/loans.lsrk	48	1	insert	true	refused	3	if insert:
+events/loans.lsrk	50	3	1	2	refused	4	count+=1
+events/loans.lsrk	50	3	1	0	refused	3	count+=1
+events/loans.lsrk	51	1	event.len!=0 or insert	true	refused	3	if event.len!=0 or insert:
+events/loans.lsrk	51	1	or	and	refused	2	if event.len!=0 or insert:
+events/loans.lsrk	51	1	event.len!=0 or insert	false	refused	4	if event.len!=0 or insert:
+events/loans.lsrk	51	1	!=	==	refused	2	if event.len!=0 or insert:
+events/loans.lsrk	51	3	0	1	refused	2	if event.len!=0 or insert:
+events/loans.lsrk	53	1	or	and	refused	3	if not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len:
+events/loans.lsrk	53	1	!=	==	refused	3	if not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len:
+events/loans.lsrk	53	1	not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len	false	refused	4	if not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len:
+events/loans.lsrk	53	1	not	(removed)	refused	4	if not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len:
+events/loans.lsrk	53	1	not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len	true	refused	3	if not gc_events_event(src: event, edit r: s, slots:) or s.pos!=event.len:
+events/loans.lsrk	54	3	0	1	SURVIVED	2	return gc_events_result(r: s, size: event.len, written: 0)
+events/loans.lsrk	55	3	1	2	refused	1	else: count-=1
+events/loans.lsrk	55	3	1	0	refused	2	else: count-=1
+events/loans.lsrk	56	3	0	1	refused	2	let p=gc_events_word(edit dst:, at: 0, value: count)
+events/loans.lsrk	57	2	-	+	refused	4	let q=gc_events_copy(edit dst:, at: p, src:, first: 4, n: first-4)
+events/loans.lsrk	57	3	4	5	refused	3	let q=gc_events_copy(edit dst:, at: p, src:, first: 4, n: first-4)
+events/loans.lsrk	57	3	4	3	refused	3	let q=gc_events_copy(edit dst:, at: p, src:, first: 4, n: first-4)
+events/loans.lsrk	57	3	4	3	refused	3	let q=gc_events_copy(edit dst:, at: p, src:, first: 4, n: first-4)
+events/loans.lsrk	57	3	4	5	refused	2	let q=gc_events_copy(edit dst:, at: p, src:, first: 4, n: first-4)
+events/loans.lsrk	59	2	-	+	refused	3	let result=gc_events_copy(edit dst:, at: t, src:, first: end, n: src.len-end)
+events/loans.lsrk	66	1	forget	false	refused	2	if forget: return GcSpan(first: 0, count: 0)
+events/loans.lsrk	66	1	forget	true	refused	3	if forget: return GcSpan(first: 0, count: 0)
+events/loans.lsrk	66	3	0	1	refused	2	if forget: return GcSpan(first: 0, count: 0)
+events/loans.lsrk	66	3	0	1	refused	2	if forget: return GcSpan(first: 0, count: 0)
+events/loans.lsrk	67	3	0	1	refused	3	return GcSpan(first: 0, count:)
+events/loans.lsrk	71	1	false	true	refused	4	return GcInput(used: 0, visits: 0, tick: 0, fold: false, fault: 0, args: 0)
+events/loans.lsrk	71	3	0	1	refused	3	return GcInput(used: 0, visits: 0, tick: 0, fold: false, fault: 0, args: 0)
+events/loans.lsrk	71	3	0	1	refused	3	return GcInput(used: 0, visits: 0, tick: 0, fold: false, fault: 0, args: 0)
+events/loans.lsrk	71	3	0	1	refused	3	return GcInput(used: 0, visits: 0, tick: 0, fold: false, fault: 0, args: 0)
+events/loans.lsrk	71	3	0	1	refused	3	return GcInput(used: 0, visits: 0, tick: 0, fold: false, fault: 0, args: 0)
+events/loans.lsrk	71	3	0	1	refused	3	return GcInput(used: 0, visits: 0, tick: 0, fold: false, fault: 0, args: 0)
+events/loans.lsrk	76	1	has_volatile	true	refused	2	if has_volatile: return 1
+events/loans.lsrk	76	1	has_volatile	false	refused	3	if has_volatile: return 1
+events/loans.lsrk	76	3	1	2	refused	3	if has_volatile: return 1
+events/loans.lsrk	76	3	1	0	refused	2	if has_volatile: return 1
+events/loans.lsrk	77	3	0	1	refused	3	return 0

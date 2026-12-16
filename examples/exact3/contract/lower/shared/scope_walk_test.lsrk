@@ -1,0 +1,113 @@
+from "lexical.lsrk" import CtResolution, ct_scope_child, ct_scope_create, ct_scope_edit, ct_scope_resolve
+from "scope_walk.lsrk" import ClScopeWalk, ClWalkFrame, cl_walk_open, cl_walk_step, cl_walk_resolve
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add
+
+pub fn test_cl_walk_regions() -> bool:
+  facets fuel
+  var scopes: FixedArray[u32,27]=fixed_new()
+  var bindings: FixedArray[u32,24]=fixed_new()
+  var pairs: FixedArray[u32,4]=fixed_new()
+  var stack: Arena[ClWalkFrame]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var walk=cl_walk_open(generation: 8, component: 0)
+  if not ct_scope_create(edit scopes: scopes.as_mut_slice(), generation: 8): return false
+  pairs[0]=10
+  pairs[1]=7
+  pairs[2]=11
+  pairs[3]=3
+  let ops=b"\x3d\x3f\x04\x02\x02\x02\x00"
+  for i in 0..<ops.len:
+    let op=as_u32(ops[i])
+    var n: u32=0
+    if i==0: n=4
+    if i==1:
+      n=2
+      pairs[0]=12
+    if not cl_walk_step(edit walk:, edit stack:, edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), op:, pairs: pairs.as_slice().take(n)): return false
+    if i==2:
+      let visit=cl_occ_add(edit rows: visits, generation: 8, node: 5, parent: 4294967295, scope: walk.scope)
+      for j in 0..<3:
+        let id=cl_occ_add(edit rows: visits, generation: 8, node: j, parent: visit, scope: walk.scope)
+        if not cl_walk_resolve(walk:, scopes: scopes.as_slice(), bindings: bindings.as_slice(), edit visits:, name: 10+j, visit: id): return false
+        let hit=visits.at(id)
+        if hit.ref_kind!=7+j or hit.ref_id!=2-j/2: return false
+        if hit.type_id!=7-4*(j%2): return false
+      if cl_walk_resolve(walk:, scopes: scopes.as_slice(), bindings: bindings.as_slice(), edit visits:, name: 20, visit:): return false
+      if cl_walk_resolve(walk:, scopes: scopes.as_slice(), bindings: bindings.as_slice(), edit visits:, name: 10, visit: 1): return false
+    if i==4:
+      let hit=ct_scope_resolve(scopes: scopes.as_slice(), bindings: bindings.as_slice(), generation: 8, scope: walk.scope, name: 12)
+      if hit.status!=0: return false
+  return stack.len==0 and walk.scope==0 and scopes[1]==4
+
+pub fn test_cl_walk_actions() -> bool:
+  facets fuel
+  var scopes: FixedArray[u32,31]=fixed_new()
+  var bindings: FixedArray[u32,28]=fixed_new()
+  var pairs: FixedArray[u32,4]=fixed_new()
+  var stack: Arena[ClWalkFrame]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  if not ct_scope_create(edit scopes: scopes.as_mut_slice(), generation: 1): return false
+  if ct_scope_child(edit scopes: scopes.as_mut_slice(), generation: 1, parent: 0, kind: 0)!=1: return false
+  if not ct_scope_edit(edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), generation: 1, scope: 1, position: 0, name: 5, kind: 0, index: 4, ty: 8): return false
+  var walk=cl_walk_open(generation: 1, component: 1)
+  pairs[0]=7
+  pairs[1]=8
+  pairs[2]=9
+  pairs[3]=10
+  let ops=b"\x01\x43\x3c\x02\x02\x02\x03\x42\x02\x03\x00"
+  for i in 0..<ops.len:
+    var n: u32=0
+    if i==1 or i==7: n=4
+    if i==2: n=2
+    let ok=cl_walk_step(edit walk:, edit stack:, edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), op: as_u32(ops[i]), pairs: pairs.as_slice().take(n))
+    if ok==(i==5 or i==9): return false
+    if walk.action!=(i>=1 and i<=5) or walk.leaving!=(i==4 or i==5): return false
+    let hit=ct_scope_resolve(scopes: scopes.as_slice(), bindings: bindings.as_slice(), generation: 1, scope: walk.scope, name: 5)
+    if (hit.status==0)!=(i==7): return false
+    if i>=1 and i<=3:
+      let param=ct_scope_resolve(scopes: scopes.as_slice(), bindings: bindings.as_slice(), generation: 1, scope: walk.scope, name: 9)
+      if param.kind!=6 or param.ty!=10 or param.index!=1: return false
+      let local=ct_scope_resolve(scopes: scopes.as_slice(), bindings: bindings.as_slice(), generation: 1, scope: walk.scope, name: 7)
+      if (local.kind==9)!=(i==2): return false
+    if i==4:
+      let id=cl_occ_add(edit rows: visits, generation: 1, node: 3, parent: 4294967295, scope: walk.scope)
+      if cl_walk_resolve(walk:, scopes: scopes.as_slice(), bindings: bindings.as_slice(), edit visits:, name: 5, visit: id): return false
+  return walk.scope==1 and not walk.action
+
+fn cl_walk_probe_op(op: u32) -> bool:
+  facets fuel
+  var pairs: FixedArray[u32,4]=fixed_new()
+  pairs[0]=7
+  pairs[1]=8
+  pairs[2]=9
+  pairs[3]=10
+  var scopes: FixedArray[u32,11]=fixed_new()
+  var bindings: FixedArray[u32,8]=fixed_new()
+  var stack: Arena[ClWalkFrame]=arena_new(0)
+  var walk=cl_walk_open(generation: 2, component: 0)
+  if not ct_scope_create(edit scopes: scopes.as_mut_slice(), generation: 2): return false
+  var n: u32=2
+  if op>=65: n=4
+  let valid=(op>=58 and op<=63) or (op>=65 and op<=68)
+  let ok=cl_walk_step(edit walk:, edit stack:, edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), op:, pairs: pairs.as_slice().take(n))
+  if ok!=valid: return false
+  if not valid:
+    if walk.scope!=0 or stack.len!=0 or scopes[1]!=1: return false
+    return true
+  if scopes[1]!=2 or scopes[2]!=n/2 or stack.len!=1: return false
+  if (scopes[8]==1)!=(op>=61 and op<=63): return false
+  var expected: u32=9
+  if op==58 or op==68: expected=10
+  if op==61: expected=7
+  if op==66 or op==67: expected=6
+  if bindings[1]!=expected or bindings[0]!=7 or bindings[3]!=8 or bindings[2]!=0: return false
+  if n==4:
+    if bindings[5]!=expected or (bindings[6]==0)!=(op==65): return false
+  if cl_walk_step(edit walk:, edit stack:, edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), op: 0, pairs: pairs.as_slice().take(0)): return false
+  return true
+
+pub fn test_cl_walk_binders() -> bool:
+  facets fuel
+  for op in 0..<70:
+    if not cl_walk_probe_op(op:): return false
+  return true

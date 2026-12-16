@@ -1,0 +1,29 @@
+from "literal.lsrk" import forma_shadcn_literal
+
+@export_abi
+pub fn test_forma_literal_steps() -> bool:
+	let raw=b" 0 0 0 "
+	let reply=b"hsl(0 0 0)"
+	var dst: FixedArray[u8,11]=fixed_new()
+	if forma_shadcn_literal(phase: 0,raw:,reply:,present: true,edit dst: dst.as_mut_slice())!=8: return false
+	if not dst.as_slice().eq_at(0,b"\x01 0 0 0 "): return false
+	if forma_shadcn_literal(phase: 1,raw:,reply:,present: false,edit dst: dst.as_mut_slice())!=8: return false
+	if not dst.as_slice().eq_at(0,b"\x02 0 0 0 "): return false
+	if forma_shadcn_literal(phase: 2,raw:,reply:,present: true,edit dst: dst.as_mut_slice())!=11: return false
+	if not dst.as_slice().eq_at(0,b"\x03hsl(0 0 0)"): return false
+	if forma_shadcn_literal(phase: 3,raw:,reply:,present: true,edit dst: dst.as_mut_slice())!=11: return false
+	if not dst.as_slice().eq_at(0,b"\x04hsl(0 0 0)"): return false
+	if forma_shadcn_literal(phase: 1,raw:,reply: b"red",present: true,edit dst: dst.as_mut_slice().take_mut(4))!=4: return false
+	return dst.as_slice().eq_at(0,b"\x04red")
+
+@export_abi
+pub fn test_forma_literal_stops() -> bool:
+	var dst: FixedArray[u8,8]=fixed_new()
+	if forma_shadcn_literal(phase: 0,raw: b"",reply: b"",present: false,edit dst: dst.as_mut_slice().take_mut(0))!=0xffffffff: return false
+	if forma_shadcn_literal(phase: 0,raw: b"red",reply: b"",present: false,edit dst: dst.as_mut_slice().take_mut(3))!=0xffffffff: return false
+	if forma_shadcn_literal(phase: 0,raw: b"",reply: b"x",present: false,edit dst: dst.as_mut_slice())!=1 or dst[0]!=1: return false
+	if forma_shadcn_literal(phase: 1,raw: b"",reply: b"",present: true,edit dst: dst.as_mut_slice())!=1 or dst[0]!=4: return false
+	if forma_shadcn_literal(phase: 2,raw: b"red",reply: b"",present: true,edit dst: dst.as_mut_slice())!=0: return false
+	if forma_shadcn_literal(phase: 2,raw: b"",reply: b"x",present: false,edit dst: dst.as_mut_slice())!=0: return false
+	if forma_shadcn_literal(phase: 3,raw: b"red",reply: b"bad",present: false,edit dst: dst.as_mut_slice())!=0: return false
+	return forma_shadcn_literal(phase: 4,raw: b"red",reply: b"r",present: true,edit dst: dst.as_mut_slice())==0

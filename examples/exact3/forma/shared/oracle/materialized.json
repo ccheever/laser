@@ -1,0 +1,42 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": "9c58e4ef626ff806234b97e903aba9701b317369345a3aefe67a7241be11a324",
+  "suites": {},
+  "commands": [
+    "cd $CARGO_TARGET_DIR/forma-probe-tables/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR --jobs=1 -p exact-forma --example transfer",
+    "cd $CARGO_TARGET_DIR/forma-probe-tables/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-probe-tables/abi cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --jobs=1 -p exact-forma --example transfer",
+    "node $FORMA_ROOT/oracle/materialize.mjs $CARGO_TARGET_DIR/forma-probe-tables/test_handoff.wasm 3",
+    "cd $CARGO_TARGET_DIR/forma-probe-tables/stock && CARGO_PROFILE_RELEASE_LTO=off cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR --jobs=1 -p exact-forma --example handoff",
+    "cd $CARGO_TARGET_DIR/forma-probe-tables/integrated && CARGO_PROFILE_RELEASE_LTO=off FORMA_ABI=$CARGO_TARGET_DIR/forma-probe-tables/abi cargo run --offline --locked --release --target-dir $CARGO_TARGET_DIR/integrated --jobs=1 -p exact-forma --example handoff",
+    "$CARGO_TARGET_DIR/integrated/release/examples/handoff skip",
+    "$CARGO_TARGET_DIR/integrated/release/examples/handoff replace"
+  ],
+  "transfer_providers": {
+    "output_bytes": 5474,
+    "imports": [
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        0
+      ]
+    ]
+  },
+  "shared_rejected_packets": [
+    "skip",
+    "replace"
+  ],
+  "shared_overrides": {
+    "stock": 3,
+    "integrated": 3
+  }
+}

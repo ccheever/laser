@@ -37,3 +37,8 @@ themes/settlement.lsrk	34	field==FORMA_SHORT	false	The previous guard guarantees
 themes/settlement.lsrk	89	p==FORMA_SHORT	false	The second pass emits moves only. Each subsequent move preserves a failed cursor and the directory count write does not change the returned cursor.
 themes/settlement.lsrk	97	>	>=	At equality the directory leaves at most three bytes. Even zero replies require another four-byte count. Both versions return short.
 themes/settlement.lsrk	95	<	<=	This is the packet comparison. At exactly 100 bytes there is space for the empty directory but no room for even the empty reply count. Both paths return short. The first length comparison on the same line was rejected.
+themes/sheet.lsrk	10	16	15	The looser bound adds unused iterations. Each committed packet consumes at least sixteen bytes and the first iteration at the end breaks. A truncated record returns immediately.
+themes/replies.lsrk	6	cursor!=0	true	At cursor zero the two assignments store zero in the already zeroed field and left. Every nonzero cursor executes the same assignments in both versions.
+themes/replies.lsrk	56	<	<=	Exactly 16 bytes can fit only the fixed group header. Even the count of the following owner list needs four more bytes. Both return short with no group published.
+themes/replies.lsrk	64	<	<=	Four bytes fit only the length word and no kind name. The shortest name is six bytes. Both refuse before publishing a kind.
+themes/replies.lsrk	85	<	<=	At eight bytes the two offsets fit but neither counted string does. Both versions return short before any completed pair.

@@ -1,0 +1,2 @@
+file	line	change	reason
+interactive.lsrk	44	M2 remove scan and	The scan runs backward. Every extra suffix includes the later colon, so trimming and parsing it as a u32 must fail.

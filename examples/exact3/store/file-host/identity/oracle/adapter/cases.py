@@ -28,7 +28,8 @@ case('fh_database',kind,'prefix::<16>(path, false)?.as_ref() == Some(SQLITE_HEAD
      replace='prefix::<16>(path, false)?.is_some_and(|bytes| CALL)',generated=generate('SQLITE_HEADER'))
 case('fh_staged_database',kind,'bytes.starts_with(SQLITE_HEADER) && &bytes[68..72] == b"EXST"','&bytes',corrupted(staged),
      generated=generate('[SQLITE_HEADER.as_slice(),&[0;52],b"EXST"].concat()'))
-case('fh_native_version',kind,'(2..=4).contains(&v)','v.into()',[(n,) for n in [0,1,2,3,4,5,65535]],before='let v=version as u16;')
+case('fh_native_version',kind,'matches!(header_version(&b), Some(2..=4))','v.into()',[(n,) for n in [0,1,2,3,4,5,65535]],before='let v=version as u16;',answer='(2..=4).contains(&v)',
+     replace='header_version(&b).is_some_and(|v| CALL)')
 leaves=[b'',b'.stag',b'.stage',b'.stages',b'..stage',b'0'*31,b'0'*33,b'f'*32,b'abcde0'*5+b'ff',b'0'*32+b'.stage']
 leaves+=[b'0'*i+bytes([n])+b'f'*(31-i) for i in (0,15,31) for n in (0,47,48,57,58,96,97,102,103,127)]
 case('fh_numbered_reserved',kind,'native_names && (leaf.ends_with(".stage") || incarnation_name(leaf))','native_names,leaf.as_bytes()',
@@ -63,3 +64,35 @@ case('fh_publish_ancestor',pub,method,'&replies',[(s,) for s in sorted(traces)],
      for (j,v) in data.iter_mut().enumerate() { *v=((seed>>j)&1) as u8; }
      if i%3!=0 {data[(seed>>16) as usize%16]=2;}
      let replies=&data[..i%17];''')
+
+# Preserve the original two closure choices. The native log prefix
+# above exercises the same version interval independently.
+header_method=extract(kind,'fn checked_header(', '/// The first valid header')
+web=source('../web/src/native/mod.rs')
+unit=web.split('pub const UNIT: usize = ')[1].split(';')[0]
+slots=int(web.split('pub const SLOTS: usize = ')[1].split(';')[0])
+support.append((oracle/'header.rs').read_text().replace('UNIT_FROM_WEB',unit).replace('ORIGINAL',header_method))
+change(kind,'checked_header(&path, slots, |_| true)', 'checked_header(&path, slots, false)')
+change(kind,'checked_header(path, SLOTS as u64, |v| (2..=4).contains(&v))',
+       'checked_header(path, SLOTS as u64, true)')
+prefixes=[]
+for native,limit in itertools.product((False,True),(0,1,slots)):
+    for start in (b'',b'\1',b'\2',b'\0'):
+        prefixes.append((native,limit,start))
+    for index in range(limit):
+        prefix=b'\0'+(65536).to_bytes(4,'little')*index
+        for word in (0,1,2,3,4,5,65535,65536,65537):
+            prefixes.append((native,limit,prefix+word.to_bytes(4,'little')))
+case('fh_checked_header',kind,header_method,'native, slots, &replies',prefixes,
+     answer='header::run(native,slots,replies)',replace=(oracle/'adapter/header.rs').read_text()+'\n',
+     generated='''let native=i%2==1;
+     let slots=if i%3==0 {1u64} else {7};
+     let mut data=vec![0u8];
+     for j in 0..((seed>>32)%(slots+1)) {
+         let word=match (seed>>(4*j))&15 {
+             0=>65537u32,1..=6=>65536,7..=12=>((seed>>21)%6) as u32,_=>seed as u16 as u32
+         };
+         data.extend_from_slice(&word.to_le_bytes());
+         if word==65537 || (word<=65535 && (!native || (2..=4).contains(&word))) {break;}
+     }
+     let replies=data.as_slice();''')

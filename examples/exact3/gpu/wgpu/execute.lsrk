@@ -1,3 +1,4 @@
+from "types.lsrk" import WgDuration, WgPass
 // Clock result uses a separate presence bit because every u64 is valid.
 // Widen two exact 32-bit pieces before the one rounding addition.
 fn wg_duration(start, end: u64, bits: u32) -> WgDuration:
@@ -133,3 +134,17 @@ pub fn wg_depth_copy(fmt: u32) -> bool:
 pub fn wg_bias(constant, slope: u32, zero: bool) -> u64:
 	if zero: return 0
 	return (as_u64(constant)<<32)|as_u64(slope)
+
+// Query-backed passes are a prefix, followed by the overflow replies.
+// Counts are the number with a query and the total number of replies.
+@export_abi
+pub fn wg_record_pass(edit rows: Slice[WgPass], edit counts: Slice[u32], id, slot: u32) -> bool:
+	requires counts.len>=2
+	let at=counts[1]
+	if at>=rows.len: return false
+	if slot!=4294967295:
+		if slot!=at or counts[0]!=at: return false
+		counts[0]=at+1
+	rows[at]=WgPass(id:, slot:)
+	counts[1]=at+1
+	return true

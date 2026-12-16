@@ -1,20 +1,64 @@
-pub(crate) fn query(op:u32,w:&Wire)->(u32,Vec<u8>){
-    let mut dst=vec![0;w.0.len()+512];
-    let r=cl_ffi::cl_groups_query(op,&w.0,&mut dst).unwrap();
-    (r,dst)
-}
-pub(crate) fn scalar(op:u32,w:&Wire)->u32 {query(op,w).0}
-pub(crate) fn bytes(op:u32,w:&Wire)->Vec<u8>{
-    let (mut n,mut v)=query(op,w);
-    while n==u32::MAX{
-        let len=v.len().checked_mul(2).unwrap();
-        assert!(len<=u32::MAX as usize);
-        v.resize(len,0);
-        n=cl_ffi::cl_groups_query(op,&w.0,&mut v).unwrap();
+// Byte replies reserve three statuses. Only a short destination may
+// be retried. A malformed projection or a workspace failure is final.
+fn reply(op:u32,input:usize,mut run:impl FnMut(&mut [u8])->Result<u32,&'static str>)
+    ->Result<(u32,Vec<u8>),&'static str>{
+    let max=u32::MAX as usize-3;
+    let first=input.saturating_add(512).min(max);
+    // Shadow edits can insert a selector and separators per input
+    // token. Allow one retry with ample room even for single-byte tokens.
+    // Column choices can expand a shared tree, so use the ABI limit there.
+    let limit=match op {
+        66..=70=>first.saturating_mul(16).min(max),
+        71=>first, // one fixed diagnostic
+        73=>max,
+        _=>first.saturating_mul(64).min(max),
+    };
+    let mut size=first;
+    let mut v=Vec::new();
+    loop {
+        v.try_reserve_exact(size-v.len()).map_err(|_|"destination allocation failed")?;
+        v.resize(size,0);
+        match run(&mut v)? {
+            u32::MAX if size<limit=>{
+                size=if (66..=70).contains(&op){limit}else{size.saturating_mul(2).min(limit)};
+            },
+            u32::MAX=>return Err("destination bound exceeded"),
+            n if n==u32::MAX-1=>return Err("invalid projection"),
+            n if n==u32::MAX-2=>return Err("workspace exhausted"),
+            n if n as usize>size=>return Err("invalid reply length"),
+            n=>return Ok((n,v)),
+        }
     }
-    assert!(n as usize<=v.len());
+}
+pub(crate) fn scalar(op:u32,w:&Wire)->u32 {
+    let r=cl_ffi::cl_groups_query(op,&w.0,&mut []).unwrap();
+    assert!(r!=u32::MAX-1 && r!=u32::MAX-2,"invalid scalar reply for op {op}");
+    /* scalar observation */ r
+}
+pub(crate) fn bytes(op:u32,w:&Wire)->Vec<u8>{
+    let (n,mut v)=reply(op,w.0.len(),|dst|cl_ffi::cl_groups_query(op,&w.0,dst).map_err(|_|"FFI failure"))
+        .unwrap_or_else(|error|panic!("groups op {op}: {error}"));
     v.truncate(n as usize);
     v
+}
+#[cfg(test)]
+pub(crate) fn check_replies(){
+    for op in [7,66,67,68,69,70,71,73,78] {
+        for (result,expected) in [(u32::MAX-1,"invalid projection"),(u32::MAX-2,"workspace exhausted"),(513,"invalid reply length")] {
+            let mut calls=0;
+            let r=reply(op,0,|_|{calls+=1;Ok(result)});
+            assert_eq!((r.unwrap_err(),calls),(expected,1));
+        }
+        if op==73{continue}
+        let mut sizes=vec![];
+        let r=reply(op,1400,|v|{sizes.push(v.len());Ok(u32::MAX)});
+        assert_eq!(r.unwrap_err(),"destination bound exceeded");
+        assert_eq!(sizes.len(),match op {66..=70=>2,71=>1,_=>7});
+        if op!=71{
+            let r=reply(op,0,|v|if v.len()<513{Ok(u32::MAX)}else{Ok(513)});
+            assert_eq!(r.unwrap().0,513);
+        }
+    }
 }
 pub(crate) fn ids(v:&[u8])->impl Iterator<Item=usize>+'_ {
     v.chunks(4).map(|s|u32::from_le_bytes(s.try_into().unwrap()) as usize)

@@ -1,0 +1,53 @@
+from "types.lsrk" import XtcSigner
+
+// Never borrow the signing key. Its owner holds a slot and lends
+// only the public bytes used to check the configured pin.
+pub fn xtc_signer_new() -> XtcSigner:
+	return XtcSigner(home: 0,key: 0,ledger: 0,floor: 0,backup: 0)
+
+pub fn xtc_signer_find(row: XtcSigner, kind: u32) -> u32:
+	requires kind>=1 and kind<=5
+	facets no_gc, fuel
+	if kind==1: return row.home
+	if kind==2: return row.key
+	if kind==3: return row.ledger
+	if kind==4: return row.floor
+	return row.backup
+
+pub fn xtc_signer_hold(edit row: XtcSigner, kind, slot: u32) -> bool:
+	requires kind>=1 and kind<=5 and slot>0
+	facets no_gc, fuel
+	if xtc_signer_find(row:,kind:)!=0: return false
+	if kind>1 and xtc_signer_find(row:,kind: kind-1)==0: return false
+	if kind==1: row.home=slot
+	if kind==2: row.key=slot
+	if kind==3: row.ledger=slot
+	if kind==4: row.floor=slot
+	if kind==5: row.backup=slot
+	return true
+
+// Acquisition consumes a directory lock, a verified public key,
+// a checked ledger and the trust ledger, in that order.
+// 1 open, 2 lock, 3 names, 4 trusted pin, 5 read, 6 parse and
+// compare, 7 ledger, 8 trust ledger, 9 ready. 10 forward a host
+// error, 11 missing filename, 12 invalid encoding, 13 wrong key.
+pub fn xtc_signer_next(edit row: XtcSigner, op: u32, ok: bool, public, pin: Slice[u8]) -> u32:
+	requires op<=8
+	facets no_gc, fuel
+	if op==0:
+		if row.home!=0: return 255
+		return 1
+	if not ok:
+		if op==3: return 11
+		if op==6: return 12
+		return 10
+	if op==2:
+		if not xtc_signer_hold(edit row:,kind: 1,slot: 1): return 255
+	if op==6:
+		if pin.len!=32 or public.len!=32 or not public.eq_at(0,pin): return 13
+		if not xtc_signer_hold(edit row:,kind: 2,slot: 2): return 255
+	if op==7:
+		if not xtc_signer_hold(edit row:,kind: 3,slot: 3): return 255
+	if op==8:
+		if not xtc_signer_hold(edit row:,kind: 4,slot: 4): return 255
+	return op+1

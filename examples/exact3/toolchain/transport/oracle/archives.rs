@@ -143,7 +143,8 @@ fn one(usage: Option<Use>, count: usize, at: usize, fault: u8) {
     let b = view(driver::archives(
         &record.commit,
         usage,
-        &rows,
+        rows.len() - 1,
+        |rank| rows[rank],
         fetch,
         |v, h| unpack(v, h, &record.target),
         |hash, bytes, files| accept(VerifiedArchive { hash, bytes, files }),

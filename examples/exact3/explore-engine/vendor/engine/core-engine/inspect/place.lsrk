@@ -1,0 +1,15 @@
+// Inputs are UTF-8 bytes and one-based byte coordinates.
+// Return the published length, -1 for capacity and -2 for invalid UTF-8.
+@export_abi
+pub fn ce_place_fmt(file: Slice[u8], line, col: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if base_validate(file)!=as_u64(file.len): return -2
+	var tail: FixedArray[u8,22]=fixed_new()
+	tail[0]=58
+	let mid=as_u32(base_padded(x:as_u64(line),hex:false,upper:false,width:0,at:1,edit dst:tail.as_mut_slice()))
+	tail[mid]=58
+	let size=as_u32(base_padded(x:as_u64(col),hex:false,upper:false,width:0,at:mid+1,edit dst:tail.as_mut_slice()))
+	if file.len>dst.len or size>dst.len-file.len: return -1
+	for i in 0..<file.len: dst[i]=file[i]
+	for i in 0..<size: dst[file.len+i]=tail[i]
+	return as_i64(file.len+size)

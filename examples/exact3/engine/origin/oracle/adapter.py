@@ -46,9 +46,25 @@ def install():
     state.page()
     state.callbacks(body)
     replace('links','use records::origin::EditLink;', 'use records::origin::EditLink;\nuse crate::paged::PagingLinks as PageLinks;')
-    replace('links','pub(super) read_plan: ReadPlan,','tags:u32,')
-    replace('links','read_plan: CollectionPlan::decode_flat,','tags:0,')
-    replace('links','let mut links = Self::FLAT.with_projected_order();','let mut links = Self::FLAT; links.tags=40;')
+    replace('links','pub(super) read_plan: ReadPlan,','tags:u32,\n}\n\npub(super) struct Bound {')
+    state.span('links','    pub const FLAT: Self =', '    /// Resolve the links', '''    pub const FLAT: Self = Self { tags:0 };
+    pub const NOTEBOOK: Self = Self { tags:40 };
+
+''')
+    # Only static Rust dependency signatures live in Bound. The selection
+    # is a K word even for products built one feature at a time.
+    for module in ('lib','served','paged'):
+        path=src/(module+'.rs')
+        text=path.read_text()
+        for field in ('paging','ranked','projected','window','decode_mapped'):
+            text=text.replace('links.'+field,'links.bindings().'+field)
+        path.write_text(text)
+    for field in ('projected','decode_mapped'):
+        path=src/'links.rs'
+        text=path.read_text().replace('self.'+field,'self.bindings().'+field)
+        path.write_text(text)
+    for fn in ('capture_fn','has_mapped_decoder','has_projected_order'):
+        replace('links','const fn '+fn+'(', 'fn '+fn+'(')
     for op,name in enumerate(('mapped_fields','paging','composite_window','served_order','projected_order'),1):
         sig=f'pub const fn with_{name}(mut self)'
         body('links',sig,f'        Self::from_mask(k::eo_with(self.tags,{op}).unwrap())')
@@ -57,7 +73,7 @@ def install():
             0=>CollectionPlan::decode_flat(envelope,admission),
             1=>CollectionPlan::decode_served_extended(envelope,admission),
             2=>CollectionPlan::decode(envelope,admission),
-            3=>(self.paging.unwrap().read)(envelope,admission).map(|(plan,_)|plan),
+            3=>(self.bindings().paging.unwrap().read)(envelope,admission).map(|(plan,_)|plan),
             _=>unreachable!(),
         }''')
     body('links','pub fn development_plan(','''    match k::eo_envelope(&bytes[..bytes.len().min(12)]).unwrap() {

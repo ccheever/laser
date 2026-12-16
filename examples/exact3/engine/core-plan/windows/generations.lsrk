@@ -1,0 +1,103 @@
+// A collection number follows the last retired number. Zero is reserved.
+pub fn cp_windows_next(previous: u32) -> u32:
+	facets no_gc
+	let candidate=previous+%1
+	if candidate==0: return 1
+	return candidate
+
+record CpWindowsEntry:
+	slot: u64
+	stamp: u32
+
+fn cp_windows_find(live: Arena[CpWindowsEntry], slot: u64) -> u32:
+	facets no_gc, fuel
+	for i in 0..<live.len:
+		let e=live.at(i)
+		if e.slot==slot: return i
+	return live.len
+
+fn cp_windows_generation(live: Arena[CpWindowsEntry], slot: u64) -> u32:
+	facets no_gc, fuel
+	let i=cp_windows_find(live:, slot:)
+	if i==live.len: return 0
+	let e=live.at(i)
+	return e.stamp
+
+fn cp_windows_take(edit live: Arena[CpWindowsEntry], edit retired: Arena[u32], slot: u64, keep: bool) -> bool:
+	facets no_gc, fuel
+	let i=cp_windows_find(live:, slot:)
+	if keep and i<live.len: return true
+	var previous: u32=0
+	if retired.len!=0: previous=retired.at(retired.len-1)
+	let e=CpWindowsEntry(slot:, stamp: cp_windows_next(previous))
+	if i==live.len:
+		if not live.push(e): return false
+	else:
+		live[i]=e
+	if retired.len!=0: retired.pop()
+	return true
+
+fn cp_windows_retire(edit live: Arena[CpWindowsEntry], edit retired: Arena[u32], slot: u64) -> bool:
+	facets no_gc, fuel
+	let i=cp_windows_find(live:, slot:)
+	if i==live.len: return retired.push(1)
+	let e=live.at(i)
+	if not retired.push(e.stamp): return false
+	let last=live.at(live.len-1)
+	live[i]=last
+	live.pop()
+	return true
+
+// Caller supplies the children of the last yielded node in document order.
+// Return 1 and the next slot, 0 at end, or 2 to discard the candidate.
+fn cp_windows_walk(edit pending: Arena[u64], start: bool, root: u64, children: Slice[u64], edit node: u64) -> u32:
+	facets no_gc, fuel
+	if start:
+		while pending.len!=0: pending.pop()
+		node=root
+		return 1
+	for i in 0..<children.len:
+		if not pending.push(children[children.len-1-i]): return 2
+	if pending.len==0: return 0
+	node=pending.at(pending.len-1)
+	pending.pop()
+	return 1
+
+// Roots are (Child tag, slot) pairs. Retire only after both passes, so
+// no new node gets a number dropped during this exchange. The cursor is
+// private to one exchange and starts at zero. Suspend for one child loan.
+record CpWindowsCursor:
+	at: u32
+	waiting: bool
+	node: u64
+
+fn cp_exchange(edit live: Arena[CpWindowsEntry], edit retired: Arena[u32], edit pending: Arena[u64], edit cursor: CpWindowsCursor, roots, removed, children: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if roots.len%2!=0: return 3
+	var node: u64=0
+	if cursor.waiting:
+		let result=cp_windows_walk(edit pending:, start: false, root: 0, children:, edit node:)
+		if result==2: return 2
+		if result==1:
+			if not cp_windows_take(edit live:, edit retired:, slot: node, keep: false): return 2
+			cursor.node=node
+			return 1
+		if not cp_windows_take(edit live:, edit retired:, slot: roots[cursor.at-1], keep: false): return 2
+		cursor.waiting=false
+	while cursor.at<roots.len:
+		let tag=roots[cursor.at]
+		let slot=roots[cursor.at+1]
+		cursor.at+=2
+		if tag>1: return 3
+		if tag==0 and cp_windows_generation(live:, slot:)==0:
+			let _=cp_windows_walk(edit pending:, start: true, root: slot, children:, edit node:)
+			cursor.node=node
+			cursor.waiting=true
+			return 1
+	for i in 0..<roots.len/2:
+		if roots[2*i]==1:
+			if not cp_windows_take(edit live:, edit retired:, slot: roots[2*i+1], keep: true): return 2
+	for i in 0..<removed.len:
+		if not cp_windows_retire(edit live:, edit retired:, slot: removed[i]): return 2
+	cursor.at=0
+	return 0

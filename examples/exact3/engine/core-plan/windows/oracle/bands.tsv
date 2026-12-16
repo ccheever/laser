@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+bands.lsrk	16	1	!=	==	refused	15	if msg.len!=10: return 8
+bands.lsrk	21	1	jump==2	true	refused	15	if jump==2: total=cp_size_index_total_height(edit s:, nodes:)
+bands.lsrk	29	1	==	!=	refused	17	if status!=0 or trial==0: return status
+bands.lsrk	31	1	<=	<	refused	14	if needed<=slots: return 0
+bands.lsrk	31	1	needed<=slots	false	refused	17	if needed<=slots: return 0
+bands.lsrk	59	1	ranges.len>n	false	refused	14	while ranges.len>n: ranges.pop()

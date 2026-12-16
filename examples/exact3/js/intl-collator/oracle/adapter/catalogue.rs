@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 
 impl Default for CollatorOptions {
     fn default() -> Self {
-        let v = k::jc_default_options().unwrap();
+        let v = k::jc_default_options().unwrap_or(CollatorSensitivity::Variant as u32);
         Self {
             sensitivity: [
                 CollatorSensitivity::Base,
@@ -47,10 +47,10 @@ impl CollatorCatalogue {
         })
     }
     pub fn formatter_builds(&self) -> u64 {
-        k::jc_builds(&self.state).unwrap()
+        k::jc_builds(&self.state).unwrap_or_default()
     }
     pub fn cache_len(&self) -> usize {
-        k::jc_length(&self.state).unwrap() as usize
+        k::jc_length(&self.state).unwrap_or_default() as usize
     }
     pub fn compare(
         &mut self,
@@ -62,7 +62,7 @@ impl CollatorCatalogue {
         let mut key = vec![0; locale_tag.len()];
         let opt = options.sensitivity as u32 + 4 * u32::from(options.numeric);
         let mut prepare = |keys: &mut [u8]| {
-            k::jc_prepare(
+            k::jc_prepare_host(
                 &self.blob,
                 &self.table,
                 locale_tag.as_bytes(),
@@ -83,18 +83,26 @@ impl CollatorCatalogue {
             self.keys.resize(n, 0);
             slot = prepare(&mut self.keys)?;
         }
+        if slot >= 1024 {
+            // Let rustc apply this build's overflow policy. The cache slot
+            // already exists even when this operation unwinds.
+            let _ = k::jc_builds(&self.state).map_err(abi_error)? + 1;
+            if !k::jc_rollover(&mut self.state).map_err(abi_error)? {
+                return Err("invalid build counter".into());
+            }
+            slot -= 1024;
+        }
         if (1..=4).contains(&slot) {
-            let mut msg = vec![0; locale_tag.len() + 96];
-            let n = k::jp_locale_error(true, locale_tag.as_bytes(), slot, &mut msg)
-                .map_err(abi_error)?;
-            msg.truncate(n as usize);
-            return Err(String::from_utf8_lossy(&msg).into_owned());
+            return Err(format_parts(locale_tag, "", |a, _, dst| {
+                k::jp_locale_error(true, a, slot, dst)
+            })
+            .ok_or("invalid locale diagnostic")?);
         }
         if (8..=16).contains(&slot) || (900..=928).contains(&slot) {
-            let mut msg = vec![0; locale_tag.len() + 256];
-            let n = k::jc_missing(locale_tag.as_bytes(), slot, &mut msg).map_err(abi_error)?;
-            msg.truncate(n as usize);
-            return Err(String::from_utf8_lossy(&msg).into_owned());
+            return Err(
+                format_parts(locale_tag, "", |a, _, dst| k::jc_missing(a, slot, dst))
+                    .ok_or("invalid collation diagnostic")?,
+            );
         }
         if !(20..852).contains(&slot) {
             return Err(format!("invalid formatter slot {slot}"));

@@ -1,0 +1,92 @@
+
+fn cp_rows_check(edit root: CpRowsRoot, edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], cell: u32, key: Slice[u8], value, position: u64, cells, ids: Slice[u8], count: u32) -> bool:
+	facets no_gc, fuel
+	if cp_rows_change(edit root:, edit store:, edit nodes:, cell:, key:, value:)!=0: return false
+	if cp_rows_position(tree: root.tree, nodes:, cell:, key:)!=position: return false
+	if cp_rows_count(tree: root.tree, nodes:, cell:)!=count: return false
+	var start: u64=0
+	for i in 0..<cells.len/4:
+		start=cp_rows_cell(tree: root.tree, nodes:, start:)
+		if start!=as_u64(cells.read_u32_le(4*i))+1: return false
+	if cp_rows_cell(tree: root.tree, nodes:, start:)!=0: return false
+	var bytes: FixedArray[u8,16]=fixed_new()
+	var at: u32=0
+	for i in 0..<count:
+		let n=cp_rows_reader(tree: root.tree, nodes:, cell:, rank: i, edit dst: bytes.as_mut_slice())
+		let want=as_u32(ids[at])
+		if n!=as_u64(want)+1 or not ids.eq_at(at+1,bytes.as_slice().take(want)): return false
+		at+=want+1
+	return cp_rows_reader(tree: root.tree, nodes:, cell:, rank: count, edit dst: bytes.as_mut_slice())==0
+
+fn cp_rows_copy(root: CpRowsRoot, edit nodes: Arena[CoreOrderedNode]) -> CpRowsRoot:
+	core_ordered_retain(edit nodes:, id: root.tree.root)
+	return root
+
+fn cp_rows_discard(edit root: CpRowsRoot, edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode]) -> unit:
+	facets no_gc, fuel
+	var tree=root.tree
+	core_ordered_drop(edit tree:, edit store:, edit nodes:)
+	root=cp_rows_blank()
+
+pub fn test_cp_rows_lifetimes() -> u32:
+	facets no_gc, fuel
+	var roots: Arena[CpRowsRoot]=arena_new(0)
+	var nodes: Arena[CoreOrderedNode]=arena_new(0)
+	var head=CP_ROWS_NONE
+	var store=CoreOrderedStore(free: 0, available: 0)
+	let t=cp_rows_fork(edit roots:, edit nodes:, edit head:, token: 0)
+	if t==0 or not cp_rows_live(roots:, token: t): return 1
+	let b=cp_rows_fork(edit roots:, edit nodes:, edit head:, token: t)
+	if b!=4294967297: return 13
+	if not cp_rows_close(edit roots:, edit store:, edit nodes:, edit head:, token: t): return 2
+	if cp_rows_live(roots:, token: t): return 3
+	let c=cp_rows_fork(edit roots:, edit nodes:, edit head:, token: b)
+	if c!=8589934592: return 14
+	if c==t or as_u32(c)!=as_u32(t) or cp_rows_live(roots:, token: t): return 4
+	if cp_rows_fork(edit roots:, edit nodes:, edit head:, token: t)!=0: return 5
+	if cp_rows_close(edit roots:, edit store:, edit nodes:, edit head:, token: t): return 6
+	var root=cp_rows_blank()
+	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"\xff", value: 1)!=1: return 7
+	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"", value: 4294967297)!=1: return 8
+	var tiny: Arena[CoreOrderedNode]=arena_new(512)
+	if cp_rows_change(edit root:, edit store:, edit nodes: tiny, cell: 0, key: b"long key for a refused stage", value: 2)!=2: return 9
+	if root.tree.len!=0 or store.available!=tiny.len: return 10
+	if cp_rows_change(edit root:, edit store:, edit nodes: tiny, cell: 0, key: b"", value: 2)!=0: return 11
+	if cp_rows_position(tree: root.tree, nodes: tiny, cell: 0, key: b"")!=2: return 12
+	return 0
+
+pub fn test_cp_rows_reuse() -> u32:
+	facets no_gc, fuel
+	var nodes: Arena[CoreOrderedNode]=arena_new(0)
+	var store=CoreOrderedStore(free: 0, available: 0)
+	var root=cp_rows_blank()
+	root.issued=CP_ROWS_NONE
+	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"q", value: 1)!=2: return 1
+	root.issued=0
+	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"q", value: 1)!=0: return 2
+	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"q", value: 0)!=0: return 3
+	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"z", value: 3)!=0: return 4
+	if root.tree.len!=3 or root.issued!=2 or root.spare!=0: return 5
+	var short: FixedArray[u8,1]=fixed_new()
+	if cp_rows_reader(tree: root.tree, nodes:, cell: 0, rank: 0, edit dst: short.as_mut_slice().take_mut(0))!=2: return 6
+	if cp_rows_reader(tree: root.tree, nodes:, cell: 0, rank: 0, edit dst: short.as_mut_slice())!=2 or short[0]!=122: return 7
+	return 0
+
+pub fn test_cp_rows_retired() -> u32:
+	facets no_gc, fuel
+	var roots: Arena[CpRowsRoot]=arena_new(0)
+	var tiny_roots: Arena[CpRowsRoot]=arena_new(1)
+	var nodes: Arena[CoreOrderedNode]=arena_new(0)
+	var head=CP_ROWS_NONE
+	var store=CoreOrderedStore(free: 0, available: 0)
+	if cp_rows_live(roots:, token: 0): return 1
+	let t=cp_rows_fork(edit roots:, edit nodes:, edit head:, token: 0)
+	if t!=4294967296: return 2
+	if cp_rows_fork(edit roots: tiny_roots, edit nodes:, edit head:, token: t)!=0: return 3
+	if cp_rows_fork(edit roots: tiny_roots, edit nodes:, edit head:, token: 0)!=0: return 6
+	var root=roots.at(0)
+	root.epoch=CP_ROWS_NONE
+	roots[0]=root
+	if not cp_rows_close(edit roots:, edit store:, edit nodes:, edit head:, token: 18446744069414584320): return 4
+	if head!=CP_ROWS_NONE: return 5
+	return 0

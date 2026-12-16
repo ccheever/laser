@@ -25,12 +25,12 @@ pub struct AppleGestureSession {
     runtime: GestureRuntime,
     header: [u64; 5],
     request: [u64; 6],
-    pending_commits: host::Session,
+    pending_commits: MotionStore,
     last_events: Vec<GestureProgramEvent>,
 }
 impl Drop for AppleGestureSession {
     fn drop(&mut self) {
-        self.pending_commits.destroy(0).unwrap();
+        self.pending_commits.0.get_mut().destroy(0).unwrap();
         assert!(apple_gesture_session_free(&mut self.header).unwrap());
     }
 }
@@ -53,19 +53,9 @@ impl AppleGestureSession {
             runtime,
             header,
             request: [1, 1, 0, 0, 0, 0],
-            pending_commits: store,
+            pending_commits: MotionStore(std::cell::RefCell::new(store)),
             last_events: vec![],
         }
-    }
-    fn project_rows(&mut self) -> (Vec<u64>, Vec<u64>, Vec<u64>) {
-        let mut cue_rows = vec![0; self.header[3] as usize];
-        let mut kinds = vec![0; cue_rows.len()];
-        let mut commit_rows = vec![0; self.header[4] as usize];
-        assert!(self
-            .pending_commits
-            .lend_rows(0, &mut cue_rows, &mut kinds, &mut commit_rows)
-            .unwrap());
-        (cue_rows, kinds, commit_rows)
     }
     fn publish(&mut self, events: Vec<GestureProgramEvent>, detach: Option<u64>) -> u32 {
         use GestureProgramEvent::*;
@@ -110,7 +100,12 @@ impl AppleGestureSession {
             .collect();
         let mut kinds = vec![0; a.len()];
         assert!(apple_gesture_cues(&a, &old, &incoming, &mut kinds).unwrap());
-        let keep = self.pending_commits.transfer(0, &commit_rows, &b).unwrap();
+        let keep = self
+            .pending_commits
+            .0
+            .get_mut()
+            .transfer(0, &commit_rows, &b)
+            .unwrap();
         assert!(keep >= 0);
         for &op in &b[keep as usize..] {
             let Commit(c) = &events[op as u32 as usize] else {
@@ -119,12 +114,22 @@ impl AppleGestureSession {
             let row = CommitStorage::from_motion(c, c.node);
             assert!(self
                 .pending_commits
+                .0
+                .get_mut()
                 .append_commit(0, c.node, u32::MAX, &row.words, &row.pool)
                 .unwrap());
         }
         assert!(self
             .pending_commits
+            .0
+            .get_mut()
             .save_cues(0, &cue_rows, &kinds, grant[3] as u32)
+            .unwrap());
+        assert!(self
+            .pending_commits
+            .0
+            .get_mut()
+            .publish_loans(0, &tags, &nodes, purge, node)
             .unwrap());
         self.header = grant;
         self.last_events = events;
@@ -134,7 +139,9 @@ impl AppleGestureSession {
         self.publish(e, None)
     }
     pub fn last_events(&self) -> &[GestureProgramEvent] {
-        &self.last_events[..apple_gesture_last_events(&self.header).unwrap() as usize]
+        let count = apple_gesture_last_events(&self.header).unwrap();
+        let end = self.pending_commits.end(count);
+        &self.last_events[..end]
     }
     fn cues(&mut self, cap: u32) -> Vec<HapticCue> {
         let (mut cue_rows, mut retained, _) = self.project_rows();
@@ -151,6 +158,8 @@ impl AppleGestureSession {
         .unwrap();
         assert!(self
             .pending_commits
+            .0
+            .get_mut()
             .save_cues(0, &cue_rows, &retained, self.header[3] as u32)
             .unwrap());
         let kinds = [
@@ -178,12 +187,16 @@ impl AppleGestureSession {
             let mut words = [0; 8];
             let bytes = self
                 .pending_commits
+                .0
+                .get_mut()
                 .read_commit(0, i, &mut words, &mut [])
                 .unwrap();
             let mut pool = vec![0; usize::try_from(bytes).unwrap()];
             if bytes != 0 {
                 assert_eq!(
                     self.pending_commits
+                        .0
+                        .get_mut()
                         .read_commit(0, i, &mut words, &mut pool)
                         .unwrap(),
                     bytes
@@ -200,6 +213,8 @@ impl AppleGestureSession {
         }
         assert_eq!(
             self.pending_commits
+                .0
+                .get_mut()
                 .clear_commits(0, &mut self.header)
                 .unwrap(),
             n

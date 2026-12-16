@@ -49,12 +49,30 @@ def overlay(run, rust, root, work, folder="integration"):
     declaration=source[source.index("use std::collections::BTreeMap;"):source.index("impl Strings {")]
     strings.write_text(declaration+(adapter/"strings.rs").read_text())
     shutil.copy(adapter/"ty.rs",types/"src/ct_ty.rs")
+    shutil.copy(adapter/"store.rs",types/"src/ct_store.rs")
+    # Preserve the walker's lazy first-insert calls on the K store.
+    holes=types/"src/holes.rs"
+    body=holes.read_text()
+    field="holes: &'b mut BTreeMap<Span, HoleInfo>,"
+    assert body.count(field)==1
+    body=body.replace(field,"holes: &'b mut crate::sink::store::Holes,")
+    holes.write_text(body.replace("use std::collections::{BTreeMap, BTreeSet};","use std::collections::BTreeSet;"))
+    uses=types/"src/uses.rs"
+    body=uses.read_text()
+    assert body.count("    sites.errors\n}")==1
+    uses.write_text(body.replace("    sites.errors\n}","    sites.errors.into_vec()\n}"))
     # The private surface owner has a new storage type. Preserve the
     # capture decision and only change the constructor of its empty loan.
     driver=types/"src/lib.rs"
     code=driver.read_text()
     old="sink.surfaces = capture_sites.then(BTreeMap::new);"
     assert code.count(old)==1
+    component=types/"src/component.rs"
+    edit="Arc::make_mut(&mut self.frames[0]).names[index].2 = ty;"
+    assert component.read_text().count(edit)==1
+    component.write_text(component.read_text().replace(edit,"Arc::make_mut(&mut self.frames[0]).retype(index,ty);"))
+    code+="\nmod ct_ty;\n"
+    code=code.replace("Err(sink.errors), sink.holes","Err(sink.errors.into_vec()), sink.holes.into_map()").replace("let holes = sink.holes;","let holes = sink.holes.into_map();").replace("prefer_call_sites(sink.errors,","prefer_call_sites(sink.errors.into_vec(),")
     driver.write_text(code.replace(old,"sink.surfaces = capture_sites.then(SurfaceArguments::default);"))
     return shadow
 

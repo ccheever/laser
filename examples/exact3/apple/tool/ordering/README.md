@@ -18,7 +18,7 @@ RUST_TREE set. Use `./check.sh bench` for the paired baseline.
 | Drop | at_ordering_release | Stage requests one unlink on release. |
 | stage_optional, stage_if_configured | at_stage_optional, at_ordering_configured | Build owns the optional stage. K decides whether to load and when to publish arguments. |
 | append_link_tail | at_append_link_tail | Build retains the prefix if staging fails. |
-| verify_link_map_order | at_verify_link_map_order | K owns the live address index and first failure. |
+| verify_link_map_order | at_verify_link_map_order, at_ordering_window | K owns the live address index and first failure. |
 
 The host executes one requested primitive per completion and keeps OS
 objects and Rust ABI values alive across calls. All algorithm scratch
@@ -41,7 +41,8 @@ request cells, pass the result (all ones on OS failure), errno, a
 classification (1 exists, 2 interrupted, 3 regular) and byte count.
 The returned operation must equal cell 11. Return 99 rejects a malformed
 or stale transition without consuming the pending request. Zero ends the
-job. A nonzero cell 4 selects the message. Cell 8 is 0 absent, 1 order
+job. A nonzero cell 4 selects the message and cell 13 selects the path
+(0 input or 1 candidate). Cell 8 is 0 absent, 1 order
 bytes, 2 map bytes or 3 a retained stage.
 
 * Call `at_append_link_tail` with suffix false and the output directory.
@@ -67,17 +68,44 @@ bytes, 2 map bytes or 3 a retained stage.
   `at_verify_link_map_order` with the name pool and span pairs. Return
   1 means missing and 2 means inverted. Detail cells give the index
   and the two addresses. Use message codes 7 and 8 respectively.
-  Return 3 rejects bad ABI input and 4 means failed allocation.
+  Return 3 rejects bad ABI input and 4 means failed allocation. An
+  optional fourth detail cell reports the distinct count on nonempty
+  requests. Repeated names share a row, retaining every order position.
+* When the map, pooled names or number of span cells exceeds u32,
+  start seven zeroed u64 cells for `at_ordering_window`. Lend the map
+  and current name from offsets 0 and 1 of the state and the prior
+  name from its start. Cell 6 selects the current name. Tell K which
+  slices reach their ends. Use at least 12 map bytes and four name
+  bytes unless final. On 3, lend new slices at the updated offsets.
+  On 0, 1 or 2, use the same verdict as above. For 2, cells 3 and 2
+  are current and previous addresses. Status 4 rejects a short loan.
+  K restarts at byte zero per request and can reuse the last match
+  for an adjacent repeated name fully contained in the loan.
 
 ## Reproduction and scope
 
 The default check builds the native library and Wasm replay, checks
-base snapshot 006 and the Debug escape table, compares two million
-generated calls, exercises skipped entries, harvests both Cargo
+the newest base snapshot and the Debug escape table, checks both
+map paths and order parsing on one million inputs each, exercises skipped entries, harvests both Cargo
 examples in a scratch copy, checks fixture replays and mutations, then
 installs the runtime adapter only in that copy. A failed integration
 suite stays in evidence.json and fails the command. The one excluded
 library test sends SIGTERM to PID 1. The adapter targets Unix paths.
+
+Use `./check.sh differential` for rungs 1 and 2 alone. It writes
+`$CARGO_TARGET_DIR/ordering/evidence.json`. The default run also
+updates the group copy for the lead. To preserve a clean working
+tree, set ORDER_EVIDENCE to a scratch file. For a group-only clone,
+set AT_BASE_SNAPSHOTS to the snapshot directory. The full checkout
+uses the sibling tree automatically.
+
+The check verifies the source and test digests of recorded sweeps in
+`oracle/sweeps.json`. On a changed implementation or test, rerun
+`bash oracle/mutate.sh map format stage` with just the affected unit
+names in the sourced build environment. For each, use
+`oracle/audit.py`'s record function on the new TSV. Reconcile any
+survivors with `mutation-survivors.tsv`. The launch fixture sampler
+is in `oracle/launch_mutations.py`.
 
 Run `./check.sh build` for the K archive and committed ordering replay
 without the Rust source tree. The production order file lists only K
@@ -93,8 +121,8 @@ The Rust oracle supplies the compiler, ledger, schema source and expected
 observations. Fixture code and scaffolding earn no production credit.
 
 Scaffolding counts are physical lines. Rust files in oracle/adapter
-total 216, including the build and constant projections. Other Rust
-oracle, probe and benchmark files total 1,014. Per-file counts are in
+total 257, including the build and constant projections. Other Rust
+oracle, probe and benchmark files total 1,120. Per-file counts are in
 evidence.json. The Rust source, generated bindings, replay vectors,
 vendored dependencies and test drivers earn no production credit.
 
@@ -108,7 +136,7 @@ and link script before the integration suites. The pinned Rust checkout
 stays untouched. The harness never sends expected results into the
 generated differential API.
 
-* manifest.lsrk uses base 006 to parse the original JSON. K holds the
+* manifest.lsrk uses the vendored base snapshot to parse the original JSON. K holds the
   decoded bytes, container ranges and ordered world rows in arenas.
   It checks the schema declarations, evaluates the launch setting,
   and returns a diagnostic or requests compilation. A valid manifest

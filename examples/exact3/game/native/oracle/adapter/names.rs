@@ -26,8 +26,14 @@ pub fn default_store(application: &str) -> Result<PathBuf, String> {
 }
 
 fn encode_hex(bytes:&[u8])->String {
-    let mut dst=vec![0;bytes.len()*2];
-    assert_eq!(gn::base_hex(bytes,&mut dst).unwrap(),dst.len()as i64);
+    let mut dst=vec![0;bytes.len().checked_mul(2).expect("hex output length")];
+    // A valid input may expand past one ABI slice. Never hand a partial
+    // byte to the encoder or a length over u32::MAX to either binding.
+    const CHUNK:usize=1<<20;
+    for (source,target) in bytes.chunks(CHUNK).zip(dst.chunks_mut(CHUNK*2)){
+        let n=gn::base_hex(source,target).unwrap();
+        assert_eq!(usize::try_from(n).unwrap(),target.len());
+    }
     String::from_utf8(dst).unwrap()
 }
 

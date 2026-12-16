@@ -7,6 +7,8 @@ fn main() {
     // These two inputs come from interactive_persists_remembered_and_parses_launch_pid.
     for text in [
         "org.exact.skeleton.demo.development.dev-interactive: 9876\n", "no pid",
+        ":18446744073709551617",":-0",":+",": +4294967295\r",":٣",":00000000000000000000000000000004",
+        ":\u{3000}1\u{3000}",":\u{feff}2",":\u{a0}3",":\u{1680}4",":\u{180e}5",":\u{200b}6",":\u{2028}7",
         "", "1", "a:", ":0", ":1", ":4294967295", ":4294967296", ":-1",
         ":+123\r\n", ":7\n:0", ":8\n:\n", "a:9:b", "a:b:10", ":12\n:13",
         ":\u{2003}00123\u{85}", ":\t", ":1 2", ":11\n:9999999999999999999999",
@@ -51,6 +53,13 @@ fn pins() {
     for text in ["{}", "null", "{", "[1,]", "", "{\n@}", r#"{"runtimes":[],"runtimes":null}"#] {
         check(p, text);
     }
+    for text in ["[", "{\"x\":1", "\"", "{\"x\"}", "[1 2]", "{\"x\":0 true}", "nux", "\"\\x\"",
+                 "01", "1e400", "\"\\u00XZ\"", "\"\x01\"", "{0:1}", "\"\\uDC00\"", "[]0", "\"\\uD800x\""] {
+        check(p,text);
+    }
+    for depth in [126,127,128,129] {
+        check(p,&format!("{}0{}","[".repeat(depth),"]".repeat(depth)));
+    }
     for x in [p.runtime,p.device_type] {
         println!("{}",json!(["constant",x==p.runtime,x]));
     }
@@ -60,11 +69,12 @@ fn labels() {
     for pid in [None,Some(0),Some(9876),Some(u32::MAX)] {
         println!("{}",json!(["log",pid,log_predicate(pid)]));
     }
-    for suffix in ["","16","0-0","15-5","17-9","17-10","26-5","1-2-3","1-2-0-7","01-+02-0003",
+    for suffix in ["","16","17-2-0","17-2-1","17-2-2","+17-+2","17-2-+","0017-02-0003",
+        "17-2-4294967296-1","4294967295-4294967295-4294967295","-","17-","١-٢"," 17-2","17-1\0","+-1","0-0","15-5","17-9","17-10","26-5","1-2-3","1-2-0-7","01-+02-0003",
         "2-4-z","-1-2","2--4","4294967295-2-3","4294967296-3","2-4294967296","1-2-4294967296",
         "2-3SimRuntime.iOS-4-5","☃-7","1-2-3-4"] {
         let mut sim = HumanSimulator {udid:String::new(),name:"iPad".into(),runtime:format!("SimRuntime.iOS-{suffix}"),state:"Booted".into(),device_type:"type.iPhone-12".into()};
-        if suffix.is_empty() { for name in ["iPad","iPhone X","Other"] {
+        if suffix.is_empty() { for name in ["iPad","iPhon","iPhone","iPhone X","Other"] {
             sim.name = name.into();
             println!("{}",json!(["model",sim.name,sim.device_type,sim.state,sim.is_iphone(),sim.is_booted()]));
             sim.device_type.clear();
@@ -92,6 +102,7 @@ fn discovery() {
     let pool=BTreeSet::from(["OWNED-RENAMED".to_string()]);
     let sample=sample_inventory();
     for raw in [&sample[..],
+        r#"{"devices":{"SimRuntime.iOS-17-2-1":[{"name":"exact3","udid":"x"},{"name":"exact3-","udid":"y"},{"name":"exact3-a","udid":"z"}]}}"#,
         r#"{"devices":{"a.SimRuntime.iOS-16-0":[{"name":"x","udid":"u"}],"z.SimRuntime.iOS-16-0":[{"name":"x","udid":"u"}]}}"#,
         r#"{"devices":{"z.SimRuntime.iOS-16-0":[{"name":"x","udid":"u"}],"a.SimRuntime.iOS-16-0":[{"name":"x","udid":"u"}]}}"#,
         r#"{"devices":{"SimRuntime.iOS-16-0":[{"name":"x","udid":"u","deviceTypeIdentifier":123,"state":false}]}}"#, "{}", "x", r#"{"devices":null}"#,

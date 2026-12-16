@@ -1,0 +1,28 @@
+// The provider rounds finite edges. Darwin's nearest(-infinity) produces
+// a negative quiet NaN. Carry nonfinite words through the integer ABI so
+// subsequent floating point operations cannot canonicalize that sign.
+fn apple_pixel_word(bits: u64) -> u64:
+	return bits|0x0008000000000000
+
+@export_abi
+pub fn apple_snapshot_pixels(keys: Slice[u32], grid: Slice[f64], present: bool, parent: u32, rect: Slice[u64], edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if rect.len!=4 or dst.len<4: return false
+	var local: FixedArray[f64,4]=fixed_new()
+	var rounded: FixedArray[f64,4]=fixed_new()
+	for i in 0..<4: local[i]=f64_from_bits(rect[i])
+	if not scene_sparse_frame(keys:, grid:, present:, parent:, rect: local.as_slice(), edit dst: rounded.as_mut_slice()): return false
+	var slot: u32=0
+	if present: slot=scene_grid_slot(keys:, grid:, id: parent)
+	for i in 0..<4:
+		dst[i]=f64_to_bits(rounded[i])
+		if grid[0]==0.0:
+			dst[i]=rect[i]
+			continue
+		let axis=i&1
+		let origin=grid[slot*3+1+axis]
+		var edge=origin+local[axis]
+		if i>=2: edge+=local[i]
+		let bits=f64_to_bits(edge*64.0)
+		if (bits&0x7fffffffffffffff)>=0x7ff0000000000000: dst[i]=apple_pixel_word(bits)
+	return true

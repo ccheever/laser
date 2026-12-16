@@ -1,0 +1,16 @@
+from "image_types.lsrk" import CpImageReads
+
+// Each bank is a sorted resource set. A commit switches banks
+// without a second allocation or any fallible publication step.
+pub record CpGuardSet:
+	right: bool
+	staging: bool
+	current: CpImageReads
+	next: CpImageReads
+
+pub record CpGuardWalk:
+	route: u32
+	cursor: u32
+	waiting: u32
+	verdict: u32
+	redirect: u32

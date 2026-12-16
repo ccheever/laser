@@ -1,0 +1,38 @@
+// One record per line. + public module, - private module, = reexport.
+// Components of a reexport are separated by /. The caller can query
+// the exact byte count with an empty destination before publishing.
+const TUI_DEV_MODULES: Slice[u8]=b"+dev_driver\n+ipc\n"
+const TUI_KERNEL_MODULE: Slice[u8]=b"+kernel_override\n"
+const TUI_HOT_MODULES: Slice[u8]=b"+reload\n+serve_js\n"
+const TUI_SUPERVISOR_MODULE: Slice[u8]=b"+supervisor\n"
+const TUI_RUNTIME_MODULES: Slice[u8]=b"+surface_js\n-wake\n+wire\n+worker\n"
+const TUI_DRIVER_EXPORT: Slice[u8]=b"=dev_driver/DevReloadDriver\n"
+const TUI_KERNEL_EXPORT: Slice[u8]=b"=kernel_override/VmRasterKernelOverride\n"
+const TUI_RELOAD_EXPORTS: Slice[u8]=b"=reload/FailureOrigin\n=reload/KernelMetricsEntry\n=reload/KernelMetricsRegistry\n=reload/KernelOverrideSnapshot\n=reload/OverlayMode\n=reload/ReloadDiagnostic\n=reload/ReloadPhase\n=reload/ReloadResult\n=reload/ReloadStatus\n=reload/WorkerReloadEvent\n=reload/current_stub_profile\n"
+const TUI_WORKER_EXPORTS: Slice[u8]=b"=worker/AotBootSpec\n=worker/TsWorkerBridge\n=worker/WorkerConfig\n=worker/wait_for_async_settle\n"
+
+fn tui_facade_part(edit dst: Slice[u8],start: u32,part: Slice[u8]) -> u32:
+	facets fuel
+	let end=start+part.len
+	if end<=dst.len:
+		for i in 0..<part.len: dst[start+i]=part[i]
+	return end
+
+@export_abi
+pub fn tui_facade(unix,dev,builder: bool,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	if dev and unix:
+		n=tui_facade_part(edit dst:,start: n,part: TUI_DEV_MODULES)
+	if dev:
+		n=tui_facade_part(edit dst:,start: n,part: TUI_KERNEL_MODULE)
+	n=tui_facade_part(edit dst:,start: n,part: TUI_HOT_MODULES)
+	if builder and unix:
+		n=tui_facade_part(edit dst:,start: n,part: TUI_SUPERVISOR_MODULE)
+	n=tui_facade_part(edit dst:,start: n,part: TUI_RUNTIME_MODULES)
+	if dev and unix:
+		n=tui_facade_part(edit dst:,start: n,part: TUI_DRIVER_EXPORT)
+	if dev:
+		n=tui_facade_part(edit dst:,start: n,part: TUI_KERNEL_EXPORT)
+	n=tui_facade_part(edit dst:,start: n,part: TUI_RELOAD_EXPORTS)
+	return tui_facade_part(edit dst:,start: n,part: TUI_WORKER_EXPORTS)

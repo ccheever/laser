@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/services.lsrk	19	1	<=	<	refused	3	requires data<=1
+shared/services.lsrk	25	1	and	or	refused	5	requires engine.view==0 and engine.receiver==0
+shared/services.lsrk	26	1	not rows.push(item)	true	refused	3	if not rows.push(item): return false
+shared/services.lsrk	26	1	not	(removed)	refused	3	if not rows.push(item): return false
+shared/services.lsrk	28	1	submit	false	refused	4	if submit: engine.receiver=rows.len
+shared/services.lsrk	29	1	true	false	refused	3	return true
+shared/services.lsrk	39	1	engine.receiver!=0	true	refused	3	if engine.receiver!=0: row.receiver=receiver
+shared/services.lsrk	51	1	id==0	false	refused	4	if id==0: return CeCollector.Disabled
+shared/services.lsrk	65	1	indexed	false	refused	4	if indexed: return 2
+shared/services.lsrk	80	1	<=	<	refused	3	return op>=4 and op<=7
+shared/services.lsrk	80	1	>=	>	refused	4	return op>=4 and op<=7
+shared/services.lsrk	83	1	==	!=	refused	3	if op==2 and not same: return 3
+shared/services.lsrk	83	1	op==2 and not same	false	refused	4	if op==2 and not same: return 3
+shared/services.lsrk	83	1	not	(removed)	refused	3	if op==2 and not same: return 3
+shared/services.lsrk	84	1	op<4	true	refused	4	if op<4: return 2
+shared/services.lsrk	85	1	accept(op)	true	refused	0	if accept(op):
+shared/services.lsrk	86	1	op==6	false	refused	3	if op==6: return 4
+shared/services.lsrk	86	1	==	!=	refused	3	if op==6: return 4
+shared/services.lsrk	94	1	<	<=	refused	4	requires op<12
+shared/services.lsrk	98	1	ce_clock_path(op:)	true	refused	3	if ce_clock_path(op:): return 1
+shared/services.lsrk	107	1	<=	<	refused	4	requires count<=rows.len
+shared/services.lsrk	110	1	==	!=	refused	4	if row.node==node: return i+1
+shared/services.lsrk	110	1	row.node==node	false	refused	3	if row.node==node: return i+1
+shared/services.lsrk	115	1	pos!=0	false	refused	4	if pos!=0:
+shared/services.lsrk	117	1	==	!=	refused	3	return old.generation==item.generation and old.interaction==item.interaction
+shared/services.lsrk	118	1	==	!=	refused	3	if count==rows.len:
+shared/services.lsrk	118	1	count==rows.len	true	refused	5	if count==rows.len:
+shared/services.lsrk	119	1	false	true	refused	5	if not rows.push(item): return false
+shared/services.lsrk	119	1	not	(removed)	refused	3	if not rows.push(item): return false
+shared/services.lsrk	127	1	false	true	refused	4	if pos==0: return false
+shared/services.lsrk	127	1	==	!=	refused	3	if pos==0: return false
+shared/services.lsrk	129	1	<	<=	refused	1	for i in pos..<count:
+shared/services.lsrk	133	1	true	false	refused	4	return true
+shared/services.lsrk	139	1	lo<hi	false	refused	4	while lo<hi:
+shared/services.lsrk	142	1	here==revision	false	refused	3	if here==revision: return true
+shared/services.lsrk	142	1	here==revision	true	refused	4	if here==revision: return true
+shared/services.lsrk	142	1	true	false	refused	4	if here==revision: return true
+shared/services.lsrk	142	1	==	!=	refused	3	if here==revision: return true
+shared/services.lsrk	143	1	here<revision	true	refused	4	if here<revision: lo=mid+1
+shared/services.lsrk	143	1	here<revision	false	refused	3	if here<revision: lo=mid+1

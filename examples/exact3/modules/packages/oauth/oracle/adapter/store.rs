@@ -46,7 +46,37 @@ impl Table {
             false
         }
     }
-    pub(crate) fn get(&self, key: &[u8]) -> Option<Vec<u8>> {
-        self.call(2, key, &[])
+    pub(crate) fn consume(
+        &mut self,
+        key: Option<&str>,
+        required: bool,
+        expected: &str,
+        actual: Option<&str>,
+        code: &str,
+    ) -> (u32, Vec<u8>) {
+        let mut next = vec![0; self.0.len()];
+        let mut pending = vec![0; self.0.len()];
+        let mut sizes = [0; 2];
+        let result = crate::k::oa_consume(
+            &self.0,
+            key.unwrap_or_default().as_bytes(),
+            key.is_some(),
+            required,
+            actual.is_some(),
+            expected.as_bytes(),
+            actual.unwrap_or_default().as_bytes(),
+            code.as_bytes(),
+            &mut next,
+            &mut pending,
+            &mut sizes,
+        )
+        .unwrap();
+        assert!(result < 4);
+        if (sizes[0] as usize) < self.0.len() {
+            next.truncate(sizes[0] as usize);
+            self.0 = next;
+        }
+        pending.truncate(sizes[1] as usize);
+        (result, pending)
     }
 }

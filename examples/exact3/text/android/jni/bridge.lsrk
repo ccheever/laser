@@ -1,0 +1,272 @@
+// One synchronous driver. turn starts open/shape/metrics/words/drop (0..4)
+// or resumes (5) with the previous JNI result. Return the next JNI slot,
+// or 0/1 on failure/success. q holds the receiver and arguments. Opaque
+// references are full-width even though Java indices and floats are not.
+fn ta_jni_scale(bits, factor: u32) -> u32:
+	if (bits&0x7fffffff)>0x7f800000: return bits|0x400000
+	return f32_to_bits(f32_from_bits(bits)*f32_from_bits(factor))
+
+fn ta_jni_name(name, sig: Slice[u8], edit dst: Slice[u8]) -> u32:
+	requires dst.len>=name.len+sig.len
+	for i in 0..<name.len: dst[i]=name[i]
+	for i in 0..<sig.len: dst[name.len+i]=sig[i]
+	return name.len
+
+fn ta_jni_finish(job, ok, size: u32, wire: Slice[u8], raw: Slice[u32], edit reply: Arena[u32]) -> u32:
+	facets fuel
+	reply.clear()
+	if job==1:
+		if ok!=0 and ta_decode(wire:, edit reply:): return reply.len
+		reply.clear()
+		if not reply.push(0): return 0
+	else if job==2:
+		var a: u32=0
+		var d: u32=0
+		var g: u32=0
+		var x: u32=0
+		if ok==0:
+			a=ta_jni_scale(bits: size, factor: 0x3f51eb85)
+			d=ta_jni_scale(bits: size, factor: 0x3e6147ae)
+			x=ta_jni_scale(bits: size, factor: 0x3f000000)
+		else if raw.len>=4:
+			a=raw[0]
+			d=raw[1]
+			g=raw[2]
+			x=raw[3]
+		if not reply.push(a) or not reply.push(d) or not reply.push(g) or not reply.push(x): return 0
+		if not reply.push(0) or not reply.push(d^0x80000000) or not reply.push(a): return 0
+	else:
+		if not reply.push(ok): return 0
+		for i in 0..<raw.len:
+			if raw[i]<0x80000000 and not reply.push(raw[i]): return 0
+	return reply.len
+
+// Stages 1..4 acquire the class, methods and global. Stage 5 acquires
+// the thread environment. Stages 6..8 create, use and release strings.
+// Stages 9..12 inspect, copy and release the array. 13 completes drop.
+// 14 completes cleanup after an exceptional array result.
+owner TaJni:
+	vm: u64=0
+	env: u64=0
+	local: u64=0
+	cls: u64=0
+	global_ref: u64=0
+	shape_id: u64=0
+	metrics_id: u64=0
+	words_id: u64=0
+	level: u32=0
+	job: u32=0
+	stage: u32=0
+	checking: u32=0
+	saved: u64=0
+	at: u32=0
+	count: u32=0
+	first: u64=0
+	second: u64=0
+	third: u64=0
+	arr: u64=0
+	reply: Arena[u32]=arena_new(0)
+
+	fn version(edit dst: Slice[u8]) -> u32:
+		facets fuel
+		let prefix=b"Android-API-"
+		for i in 0..<prefix.len: dst[i]=prefix[i]
+		var n=prefix.len
+		var x=level
+		if x>=0x80000000:
+			dst[n]=45
+			n+=1
+			x=(0xffffffff-x)+1
+		var d: u32=1
+		while d<=x/10: d=d*10
+		while d>0:
+			dst[n]=as_u8(48+(x/d)%10)
+			d=d/10
+			n+=1
+		return n
+
+	fn method(edit dst: Slice[u8]) -> u32:
+		if at==0: return ta_jni_name(name: b"shapeRun\x00", sig: b"(Ljava/lang/String;IILjava/lang/String;FIZLjava/lang/String;)[B\x00", edit dst:)
+		if at==1: return ta_jni_name(name: b"fontMetrics\x00", sig: b"(Ljava/lang/String;FI)[F\x00", edit dst:)
+		return ta_jni_name(name: b"wordBoundaries\x00", sig: b"(Ljava/lang/String;Ljava/lang/String;)[I\x00", edit dst:)
+
+	// Caller lends at least text.len words. Each holds one jchar.
+	fn units(text: Slice[u8], edit dst: Slice[u32]) -> u32:
+		facets fuel
+		var i: u32=0
+		var n: u32=0
+		while i<text.len:
+			let pair=base_scalar(s: text, at: i)
+			var c=as_u32(pair)
+			if c==0xffffffff: return 0xffffffff
+			if c>=65536:
+				c-=65536
+				dst[n]=0xd800+(c>>10)
+				n+=1
+				c=0xdc00+(c&1023)
+			dst[n]=c
+			n+=1
+			i=as_u32(pair>>32)
+		return n
+
+	fn turn(op: u32, v: Slice[u64], answer: u64, code: u32, edit q: Slice[u64]) -> u32:
+		facets fuel
+		if op!=5:
+			job=op
+			if op==0:
+				vm=v[0]
+				env=v[1]
+				local=v[2]
+				level=as_u32(v[3])
+				if vm==0 or env==0 or local==0: return 0
+				stage=1
+				q[0]=env
+				q[1]=local
+				return 31
+			stage=5
+			q[0]=vm
+			q[1]=0x10006
+			return 6
+		q[0]=env
+		// Check only nonnull class, method and global references.
+		// NewString checks even a null result. Array checks wait for cleanup.
+		var value=answer
+		if checking==1:
+			if answer!=0:
+				checking=2
+				return 17
+			checking=0
+			value=saved
+		else if checking==2:
+			checking=0
+			value=0
+		else if stage==6 or ((stage==1 or stage==2 or stage==4) and answer!=0):
+			saved=answer
+			checking=1
+			return 228
+		if stage==1:
+			if value==0: return 0
+			cls=value
+			at=0
+			stage=2
+			q[1]=cls
+			return 33
+		if stage==2:
+			if at==0: shape_id=value
+			if at==1: metrics_id=value
+			if at==2: words_id=value
+			at+=1
+			q[1]=cls
+			if at<3: return 33
+			stage=3
+			return 23
+		if stage==3:
+			if shape_id==0 or metrics_id==0 or words_id==0: return 0
+			stage=4
+			q[1]=local
+			return 21
+		if stage==4:
+			if value==0: return 0
+			global_ref=value
+			return 1
+		if stage==5:
+			if code!=0 or value==0: return 0
+			env=value
+			q[0]=env
+			if job==4:
+				stage=13
+				q[1]=global_ref
+				return 22
+			first=0
+			second=0
+			third=0
+			arr=0
+			count=3
+			if job==2: count=1
+			if job==3: count=2
+			at=0
+			stage=6
+			q[1]=0
+			return 163
+		if stage==6:
+			if at==0: first=value
+			if at==1: second=value
+			if at==2: third=value
+			at+=1
+			if at<count:
+				q[1]=as_u64(at)
+				return 163
+			at=0
+			stage=8
+			if first!=0 and (count<2 or second!=0) and (count<3 or third!=0):
+				stage=7
+				q[1]=global_ref
+				q[3]=first
+				if job==1:
+					q[2]=shape_id
+					q[4]=v[0]&0xffffffff
+					q[5]=v[1]&0xffffffff
+					q[6]=second
+					q[7]=v[2]
+					q[8]=v[3]
+					q[9]=v[4]
+					q[10]=third
+				else if job==2:
+					q[2]=metrics_id
+					q[4]=v[2]
+					q[5]=v[3]
+				else:
+					q[2]=words_id
+					q[4]=second
+				return 36
+		if stage==7:
+			arr=value
+			stage=8
+		if stage==8:
+			while at<count:
+				var ref=first
+				if at==1: ref=second
+				if at==2: ref=third
+				at+=1
+				if ref!=0:
+					q[1]=ref
+					return 23
+			if arr==0: return 0
+			stage=9
+			saved=arr
+			checking=1
+			return 228
+		q[1]=arr
+		if stage==9:
+			if value==0:
+				stage=14
+				return 23
+			stage=10
+			return 171
+		if stage==10:
+			let len=as_u32(value)
+			stage=11
+			if len<0x80000000:
+				if job==2:
+					if len>=4:
+						q[2]=4
+						return 205
+				else if len>0:
+					q[2]=as_u64(len)
+					if job==1: return 200
+					return 203
+		if stage==11:
+			stage=12
+			return 23
+		if stage==14: return 0
+		return 1
+
+	fn finish(ok, size: u32, wire: Slice[u8], raw: Slice[u32]) -> u32:
+		facets fuel
+		return ta_jni_finish(job:, ok:, size:, wire:, raw:, edit reply:)
+
+	fn read(edit dst: Slice[u32]) -> bool:
+		facets fuel
+		if dst.len!=reply.len: return false
+		for i in 0..<dst.len: dst[i]=reply[i]
+		return true

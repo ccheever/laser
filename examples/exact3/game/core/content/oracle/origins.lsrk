@@ -1,0 +1,24 @@
+// History phase 6 is the only setup callback. Opening and loading
+// use their own paths, so the change must never reach this callback.
+fn gc_content_setup_calls(first: u32) -> u64:
+	var calls: u64=0
+	var phase: u32=0
+	for i in 0..<8:
+		phase=gc_history_effect(call: 0, phase:, content: false, ok: true)
+		if phase==6:
+			if first!=1: return 0
+			calls+=1
+		if phase==15: return calls
+	return 0
+
+fn gc_content_loaded_args(first, changed, current, child, reloaded: u32, setups, opens, loads: u64) -> bool:
+	facets no_gc, fuel
+	let opened=gc_content_capture_args(setup: first, current: changed)
+	if opened.limit==0 or opened.count!=0: return false
+	if opened.setup.value!=as_u64(first) or opened.current.value!=as_u64(current): return false
+	if opened.current.value!=as_u64(child): return false
+	// Without registered content the save has just one argument section.
+	let loaded=gc_args_new(value: opened.current.value, paused: false, limit: 0)
+	if loaded.current.value!=as_u64(reloaded): return false
+	let calls=gc_content_setup_calls(as_u32(opened.setup.value))
+	return calls==1 and calls==setups and opens==0 and loads==0

@@ -1,0 +1,86 @@
+pub fn test_plan_schema_handoff() -> bool:
+	facets no_gc, fuel
+	let input=b"{\"formatVersion\":7,\"header\":[{\"name\":\"app_id\",\"codec\":\"string\"}],\"tables\":[{\"name\":\"nodes\",\"fields\":[{\"name\":\"name\",\"codec\":\"str\"}]},{\"name\":\"bindings\",\"fields\":[{\"name\":\"id\",\"codec\":\"u16\"}]},{\"name\":\"list_maxima\",\"format_extension\":true,\"fields\":[{\"name\":\"maximum\",\"codec\":\"u32\"}]}],\"enums\":{\"Kind\":[\"one\",\"two\"]},\"opcodes\":[{\"name\":\"Fetch\",\"operands\":[\"idx:nodes\"]}],\"stdlib\":[{\"name\":\"get\",\"params\":[\"number\"],\"optional\":[\"Number.MAX_VALUE\"],\"returns\":\"string\",\"locale\":true}]}"
+	var ends: FixedArray[u32,1024]=fixed_new()
+	var clean: FixedArray[u8,1024]=fixed_new()
+	var tmp: FixedArray[u8,1024]=fixed_new()
+	var dst: FixedArray[u8,32000]=fixed_new()
+	var words: FixedArray[u64,60]=fixed_new()
+	var pool: FixedArray[u8,146]=fixed_new()
+	let n=plan_schema_build(input:, edit ends: ends.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit source: dst.as_mut_slice(), edit words: words.as_mut_slice(), edit pool: pool.as_mut_slice())
+	if n<=0: return false
+	if base_compare(a: pool.as_slice(), b: b"nodesnamestrbindingsidu16list_maximamaximumu32app_idstringnodesbindingslist_maximaKindonetwoStdlibgetFetchidx:nodesgetnumberNumber.MAX_VALUEstring")!=0: return false
+	if words[0]!=3: return false
+	if words[1]!=7945750510736132708: return false
+	if words[2]!=5: return false
+	if words[3]!=0: return false
+	if words[4]!=0: return false
+	if words[5]!=0: return false
+	if words[6]!=0: return false
+	if words[7]!=0: return false
+	if words[8]!=1: return false
+	if words[9]!=4: return false
+	if words[10]!=3: return false
+	if words[11]!=15233920546598699658: return false
+	if words[12]!=8: return false
+	if words[13]!=0: return false
+	if words[14]!=0: return false
+	if words[15]!=0: return false
+	if words[16]!=0: return false
+	if words[17]!=0: return false
+	if words[18]!=1: return false
+	if words[19]!=2: return false
+	if words[20]!=3: return false
+	if words[21]!=4347908734656327282: return false
+	if words[22]!=11: return false
+	if words[23]!=0: return false
+	if words[24]!=1: return false
+	if words[25]!=0: return false
+	if words[26]!=0: return false
+	if words[27]!=0: return false
+	if words[28]!=1: return false
+	if words[29]!=7: return false
+	if words[30]!=3: return false
+	if words[31]!=1: return false
+	if words[32]!=6: return false
+	if words[33]!=6: return false
+	if words[34]!=3: return false
+	if words[35]!=5: return false
+	if words[36]!=8: return false
+	if words[37]!=11: return false
+	if words[38]!=2: return false
+	if words[39]!=4: return false
+	if words[40]!=2: return false
+	if words[41]!=3: return false
+	if words[42]!=3: return false
+	if words[43]!=6: return false
+	if words[44]!=1: return false
+	if words[45]!=3: return false
+	if words[46]!=7: return false
+	if words[47]!=1: return false
+	if words[48]!=5: return false
+	if words[49]!=1: return false
+	if words[50]!=9: return false
+	if words[51]!=18446744073709551615: return false
+	if words[52]!=1: return false
+	if words[53]!=3: return false
+	if words[54]!=1: return false
+	if words[55]!=6: return false
+	if words[56]!=1: return false
+	if words[57]!=16: return false
+	if words[58]!=1: return false
+	if words[59]!=6: return false
+	if plan_schema_arguments(s: clean.as_slice().take(ends[0]), ends: ends.as_slice(), edit tmp: tmp.as_mut_slice().take_mut(0), edit words: words.as_mut_slice(), edit pool: pool.as_mut_slice()): return false
+	for i in 0..<60:
+		if plan_schema_arguments(s: clean.as_slice().take(ends[0]), ends: ends.as_slice(), edit tmp: tmp.as_mut_slice(), edit words: words.as_mut_slice().take_mut(i), edit pool: pool.as_mut_slice()): return false
+	var args=PlanSchemaArguments(words: 0, bytes: 0)
+	let arr=plan_schema_list(s: clean.as_slice().take(ends[0]), ends: ends.as_slice(), key: b"header")
+	if plan_schema_array(s: clean.as_slice().take(ends[0]), ends: ends.as_slice(), arr:, names: true, fields: true, edit words: words.as_mut_slice().take_mut(1), edit pool: pool.as_mut_slice(), edit a: args): return false
+	let short=plan_schema_build(input:, edit ends: ends.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit source: dst.as_mut_slice(), edit words: words.as_mut_slice(), edit pool: pool.as_mut_slice().take_mut(145))
+	if short!=-1: return false
+	let bad=plan_schema_build(input: b"{", edit ends: ends.as_mut_slice(), edit canonical: clean.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit source: dst.as_mut_slice(), edit words: words.as_mut_slice(), edit pool: pool.as_mut_slice())
+	if bad!=-2: return false
+	if plan_schema_codec_arg(b"idx:nodes")!=0x400000007: return false
+	if plan_schema_codec_arg(b"enum:")!=0x500000006: return false
+	if plan_schema_codec_arg(b"str")!=5: return false
+	return plan_schema_codec_arg(b"")==0

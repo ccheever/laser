@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 root = Path.cwd()
+os.environ["BAKE_CLI"] = str(root.parent)
 tmp = Path(os.environ["CARGO_TARGET_DIR"]) / "cli-bake"
 tmp.mkdir(exist_ok=True, parents=True)
 os.environ["TMPDIR"] = str(tmp)

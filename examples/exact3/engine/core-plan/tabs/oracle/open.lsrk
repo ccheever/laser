@@ -1,0 +1,28 @@
+fn cp_tabs_check_open(input, expected: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[u32, INPUT_WORDS]=fixed_new()
+	var dst: FixedArray[u32, INPUT_WORDS]=fixed_new()
+	let len=input.len/4
+	for i in 0..<len:
+		rows[i]=input.read_u32_le(i*4)
+	let n=cp_tabs_open(rows: rows.as_slice().take(len), edit sites: dst.as_mut_slice())
+	if n!=expected.len/4: return false
+	for i in 0..<n:
+		if dst[i]!=expected.read_u32_le(i*4): return false
+	return true
+
+@export_abi
+pub fn test_cp_tabs_open_refusals() -> u32:
+	facets fuel
+	var row: FixedArray[u32,9]=fixed_new()
+	var dst: FixedArray[u32,1]=fixed_new()
+	if cp_tabs_open(rows: row.as_slice().take(8), edit sites: dst.as_mut_slice())!=4294967295: return 1
+	for j in 0..<9:
+		if j==0 or j==1 or j==7:
+			row[j]=2
+			if cp_tabs_open(rows: row.as_slice(), edit sites: dst.as_mut_slice())!=4294967295: return 2
+			row[j]=0
+	row[8]=99
+	if cp_tabs_open(rows: row.as_slice(), edit sites: dst.as_mut_slice().take_mut(0))!=4294967295: return 3
+	if cp_tabs_open(rows: row.as_slice(), edit sites: dst.as_mut_slice())!=1 or dst[0]!=99: return 4
+	return 0

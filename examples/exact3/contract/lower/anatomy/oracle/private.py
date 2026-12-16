@@ -11,17 +11,25 @@ def stage(tree, work, here):
     def array(text,name):
         pos=text.index(name)
         return text[pos:text.index('];',pos)+2]+'\n'
-    (work/'platform.rs').write_text((path/'anatomy/platform.rs').read_text())
+    (work/'platform.rs').write_text((path/'anatomy/platform.rs').read_text()+'\n'+(here/'viewport_cases.rs').read_text())
     (work/'private.rs').write_text(
         'use exact_kernel_style::StyleId;\n'
         'use contract_syntax::{Attr,Component,Expr,Node,Span};\n'
-        'use contract_lower::LowerError;\nmod platform;\n'
+        'use contract_lower::LowerError;\nmod platform;\npub fn viewport_cases() { platform::viewport_cases() }\n'
         'mod controls {use exact_kernel_style::StyleId;\n'
         +array(controls,'const NATIVE_ROWS:')+item(controls,'pub(crate) fn native_row(')+'}\n'
         +'use contract_lower::params; use contract_syntax::File;\n'
         +item(a,'pub(crate) fn param_lines(')+item(a,'pub(crate) fn unknown_params(')
         +(here/'parameter.rs').read_text()
         +item(a,'fn holds(')+item(a,'fn control_rows(')+item(a,'fn word(')
+        +(here/'adapter/input.rs').read_text()
+        +item((path/'theme.rs').read_text(),'pub(crate) fn leaves<').replace('leaves(', 'reference_leaves(').replace('fn leaves<','fn reference_leaves<')
+        +(here/'visits.rs').read_text()
+        +(here/'adapter/view.rs').read_text()
+        +lib[lib.index("type Labels<"):lib.index("/// What the button rules")]
+        +item(a,'fn element(')+item(a,'fn element_spans(')
+        +item((path/'anatomy/platform.rs').read_text(),'fn uses(')
+        +(here/'view_cases.rs').read_text()
         +item(a,'fn reads(')+item(a,'fn holds_children(')+item(lib,'fn knob(')
         +"const UNKNOWN: char = '\\0';\n"
         +item(lib,'fn written(')+item(lib,'fn glues(')+item(lib,'fn part_glues(')
@@ -33,6 +41,8 @@ def stage(tree, work, here):
         +item(a,'pub(crate) fn rows_of(')+item(a,'fn rows(')
         +'use super::word; use contract_syntax::anatomy::Anatomy; use contract_lower::anatomy::GROUPS;\n'
         +item(a,'pub(crate) fn check(')+item(a,'fn names(parts:')+(here/'declarations.rs').read_text()
+        +(here/'classes.rs').read_text().replace('mod slot_vectors {','mod slot_vectors {\n'+(here/'adapter/styles.rs').read_text())
+        +'pub fn class_cases() {slot_vectors::cases()}\n'
         +(here/'policy.rs').read_text()+'}\n'
         +'mod theme {pub mod scan {\n'
         +item((path/'theme/scan.rs').read_text(),'pub(crate) fn words(')
@@ -47,7 +57,7 @@ def stage(tree, work, here):
         +array(lib,'const ROLES:')+item(lib,'fn text<')+item(lib,'fn has(')
         +item(lib,'pub(crate) struct Controls {')+item(lib,'fn check_control(')
         +(here/'private.rs').read_text()+(here/'reads.rs').read_text()
-        +(here/'provider.rs').read_text()+(here/'written.rs').read_text()+(here/'literal.rs').read_text())
+        +(here/'provider.rs').read_text()+(here/'written.rs').read_text()+(here/'literal.rs').read_text()+(here/'rounds.rs').read_text())
     (work/'vectors.rs').write_text((here/'vectors.rs').read_text())
     (work/'denied.rs').write_bytes((here/'denied.rs').read_bytes())
     (work/'snapshot.rs').write_bytes((here/'snapshot.rs').read_bytes())

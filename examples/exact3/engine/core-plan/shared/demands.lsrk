@@ -1,0 +1,26 @@
+from "order.lsrk" import base_sort64
+from "eval.lsrk" import ce_merge
+
+// Sort an index permutation. The source keys keep all the bits of
+// the provider's usize. Return a pair count or 0xffffffff on refusal.
+// Check the entire input before publishing even the first pair.
+pub fn cp_demand_map(resources: Slice[u64], tags: Slice[u8], edit order: Slice[u32], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if resources.len!=tags.len or resources.len>dst.len/2: return ~0
+	for i in 0..<tags.len:
+		if tags[i]>4: return ~0
+	if not base_sort64(keys: resources, edit p: order): return ~0
+	var count: u32=0
+	for i in 0..<resources.len:
+		let source=order[i]
+		let key=resources[source]
+		let tag=as_u32(tags[source])
+		if count>0 and dst[2*count-2]==key:
+			let last=2*count-1
+			let merged=ce_merge(a: as_u32(dst[last]), b: tag)
+			dst[last]=as_u64(merged)
+		else:
+			dst[2*count]=key
+			dst[2*count+1]=as_u64(tag)
+			count+=1
+	return count

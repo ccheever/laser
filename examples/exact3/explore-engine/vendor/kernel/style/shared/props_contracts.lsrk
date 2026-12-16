@@ -1,0 +1,43 @@
+from "props.lsrk" import KsPropertySnapshot, KsStoredProperty, ks_props_new, ks_props_find, ks_props_clone, ks_props_set, ks_props_remove, ks_props_next
+
+@export_abi
+pub fn test_ks_invalid_props_width() -> bool:
+	var data: FixedArray[u64,522]=fixed_new()
+	return ks_props_new(width: 257,edit data: data.as_mut_slice()).count==0
+
+@export_abi
+pub fn test_ks_invalid_props_capacity() -> bool:
+	var data: FixedArray[u64,9]=fixed_new()
+	return ks_props_new(width: 1,edit data: data.as_mut_slice()).count==0
+
+@export_abi
+pub fn test_ks_invalid_props_read() -> bool:
+	var data: FixedArray[u64,9]=fixed_new()
+	let table=KsPropertySnapshot(width: 1,count: 0)
+	return ks_props_find(table:,data: data.as_slice(),id: 0).tag==0
+
+@export_abi
+pub fn test_ks_invalid_props_clone() -> bool:
+	var data: FixedArray[u64,10]=fixed_new()
+	var dst: FixedArray[u64,9]=fixed_new()
+	let table=ks_props_new(width: 1,edit data: data.as_mut_slice())
+	return ks_props_clone(table:,data: data.as_slice(),edit dst: dst.as_mut_slice()).count==0
+
+@export_abi
+pub fn test_ks_invalid_props_set() -> bool:
+	var data: FixedArray[u64,9]=fixed_new()
+	var table=KsPropertySnapshot(width: 1,count: 0)
+	let value=KsStoredProperty(tag: 0,handle: 0,bits: 0,flags: 0)
+	return ks_props_set(edit table:,edit data: data.as_mut_slice(),id: 0,value:)
+
+@export_abi
+pub fn test_ks_invalid_props_remove() -> bool:
+	var data: FixedArray[u64,9]=fixed_new()
+	var table=KsPropertySnapshot(width: 1,count: 0)
+	return ks_props_remove(edit table:,edit data: data.as_mut_slice(),id: 0)
+
+@export_abi
+pub fn test_ks_invalid_props_next() -> bool:
+	var data: FixedArray[u64,9]=fixed_new()
+	let table=KsPropertySnapshot(width: 1,count: 0)
+	return ks_props_next(table:,data: data.as_slice(),start: 0,flags: 0)==0

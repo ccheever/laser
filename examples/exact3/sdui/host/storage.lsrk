@@ -1,0 +1,68 @@
+// Scalar rows are (slot, wire tag, value). Strings use spans in the
+// matching byte loan. Widget edits compare snapshots using wire equality,
+// including canonical NaNs and signed zeros.
+pub fn sh_cells_changed(t: Slice[u64],before: u32,data: Slice[u8]) -> bool:
+	let n=t.len/3
+	if before>n or n-before!=before: return true
+	for i in 0..<before:
+		if not sw_value_equal(mem: data,a: sh_scalar(t:,row: i),b: sh_scalar(t:,row: before+i)): return true
+	return false
+
+// Materialize the sorted selection into a fresh staging area. Only live
+// strings are copied, so repeated overwrites retain no superseded spans.
+// The adapter publishes both lengths together after success.
+fn sh_store_row(t: Slice[u64],i: u32,data: Slice[u8],edit rows: Slice[u64],edit bytes: Slice[u8],edit c: SwIO,p: u32) -> bool:
+	let j=i*3
+	let tag=t[j+1]
+	var value=t[j+2]
+	if tag==2:
+		let start=c.p
+		if sw_copy(edit b: bytes,edit c:,src: data,s: value)!=0: return false
+		value=sw_span(p: start,n: c.p-start)
+	rows[p]=t[j]
+	rows[p+1]=tag
+	rows[p+2]=value
+	return true
+
+// The old prefix is sorted and unique. Each nonzero patch index is
+// relative to the suffix and names its slot's last accepted write.
+pub fn sh_stage_slots(t: Slice[u64],old: u32,index: Slice[u32],data: Slice[u8],edit rows: Slice[u64],edit bytes: Slice[u8]) -> u64:
+	let n=t.len/3
+	if old>n or rows.len<t.len: return SH_ABSENT
+	var c=sw_io()
+	var prev: u32=0
+	var p: u32=0
+	for key in 0..<index.len:
+		var row=prev
+		if prev<old and t[prev*3]==as_u64(key): prev+=1
+		if index[key]!=0:
+			if index[key]>n-old: return SH_ABSENT
+			row=old+index[key]-1
+			if t[row*3]!=as_u64(key): return SH_ABSENT
+		else if row==prev: continue
+		if not sh_store_row(t:,i: row,data:,edit rows:,edit bytes:,edit c:,p:): return SH_ABSENT
+		p+=3
+	// A caller can edit the public live map between frames. Preserve old
+	// keys outside the current node range just as BTreeMap::insert does.
+	for i in prev..<old:
+		if not sh_store_row(t:,i:,data:,edit rows:,edit bytes:,edit c:,p:): return SH_ABSENT
+		p+=3
+	return sw_span(p:,n: c.p)
+
+// Every mounted widget holds its own event loan. len[0] is the published
+// length, zero for empty. On a take, len[1] is the required copy length.
+// Failed probes and refused replacements leave the previous event live.
+pub fn sh_pending(op: u32,action,payload: Slice[u8],capacity: u64,null_dst: bool,edit len: Slice[u32],edit bytes: Slice[u8]) -> i32:
+	len[1]=0
+	if op==1:
+		if as_u64(action.len)+as_u64(payload.len)+6>as_u64(bytes.len): return -3
+		let c=sw_event_encode(action:,payload:,edit b: bytes)
+		if c.err!=0: return sh_wire_error(c.err)
+		len[0]=c.p
+		return 0
+	if op==2 and len[0]!=0:
+		len[1]=len[0]
+		let status=sh_copy(n: as_u64(len[0]),capacity:,null_dst:,event: true)
+		if status!=0: return status
+	len[0]=0
+	return 0

@@ -9,7 +9,8 @@ result=0
 for path in "$@"; do
     stem=${path%.lsrk}
     case "$stem" in
-        contrast|text_styles) limit=10 ;;
+        contrast|text_styles|svg) limit=10 ;;
+        states|sound_walk) limit=5 ;;
         *) limit=1 ;;
     esac
     kmutate "$path" --root . --seed 813 --max "$limit" --jobs 1 \

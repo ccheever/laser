@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+state.lsrk	57	1	or	and	refused	3	if s.engine==0 or actor.pending!=0 or actor.serial==18446744073709551615: return none
+state.lsrk	58	1	or	and	refused	3	if op>47 or (op>=22 and op<=25) or op==31 or (op>=37 and op<=41): return none
+state.lsrk	58	1	or	and	refused	3	if op>47 or (op>=22 and op<=25) or op==31 or (op>=37 and op<=41): return none
+state.lsrk	58	1	>=	>	refused	3	if op>47 or (op>=22 and op<=25) or op==31 or (op>=37 and op<=41): return none
+state.lsrk	58	1	>=	>	refused	3	if op>47 or (op>=22 and op<=25) or op==31 or (op>=37 and op<=41): return none
+state.lsrk	68	1	!=	==	refused	4	if actor.pending==0 or actor.pending!=request.serial or answer.serial!=request.serial: return bad
+state.lsrk	68	1	or	and	refused	3	if actor.pending==0 or actor.pending!=request.serial or answer.serial!=request.serial: return bad
+state.lsrk	70	1	request.resource!=s.engine or answer.count>request.capacity or answer.status>5	true	refused	3	if request.resource!=s.engine or answer.count>request.capacity or answer.status>5: return bad
+state.lsrk	70	1	>	>=	refused	3	if request.resource!=s.engine or answer.count>request.capacity or answer.status>5: return bad
+state.lsrk	70	1	or	and	refused	3	if request.resource!=s.engine or answer.count>request.capacity or answer.status>5: return bad
+state.lsrk	82	1	op==19 or op==20 or op==18	false	refused	3	if op==19 or op==20 or op==18: return accepted
+state.lsrk	82	1	==	!=	refused	4	if op==19 or op==20 or op==18: return accepted
+state.lsrk	82	1	or	and	refused	3	if op==19 or op==20 or op==18: return accepted
+state.lsrk	83	1	==	!=	refused	3	if op==8: return token and answered
+state.lsrk	88	1	event and not clock and refused	false	refused	3	if event and not clock and refused: return SesCheckpoint(turns: moved, digest: prefix)
+state.lsrk	98	1	n==journal.len	true	refused	3	if n==journal.len: return 1
+state.lsrk	98	1	n==journal.len	false	refused	3	if n==journal.len: return 1
+state.lsrk	102	1	entry.tag==3 and ticket==admitted	false	refused	4	if entry.tag==3 and ticket==admitted:
+state.lsrk	114	1	>	>=	refused	3	if cursor>between.len or entry.turn!=as_u64(s.journal) or entry.tag>2: return 2
+state.lsrk	117	1	==	!=	refused	3	if op==34 or (op==8 and token):
+state.lsrk	117	1	op==34 or (op==8 and token)	false	refused	2	if op==34 or (op==8 and token):
+state.lsrk	117	1	and	or	refused	3	if op==34 or (op==8 and token):
+state.lsrk	117	1	or	and	refused	3	if op==34 or (op==8 and token):
+state.lsrk	118	1	==	!=	refused	3	if actor.edits==18446744073709551615: return 5
+state.lsrk	118	1	actor.edits==18446744073709551615	false	refused	3	if actor.edits==18446744073709551615: return 5
+state.lsrk	131	1	cursor>calls.len	true	refused	3	if cursor>calls.len: return bad
+state.lsrk	137	1	e.tag==2	false	refused	3	if e.tag==2: continue
+state.lsrk	138	1	e.tag>2 or c.start>data.len or c.size>data.len-c.start	false	refused	3	if e.tag>2 or c.start>data.len or c.size>data.len-c.start: return bad
+state.lsrk	138	1	or	and	refused	3	if e.tag>2 or c.start>data.len or c.size>data.len-c.start: return bad
+state.lsrk	139	1	c.op==5	true	refused	3	if c.op==5: count+=1
+state.lsrk	153	1	<	<=	refused	8	while lo<hi:
+state.lsrk	156	1	<	<=	refused	4	if point.turns<floor: lo=mid+1
+state.lsrk	156	1	point.turns<floor	true	refused	3	if point.turns<floor: lo=mid+1
+state.lsrk	158	1	resume and from_n>lo	false	refused	3	if resume and from_n>lo: lo=from_n
+state.lsrk	159	1	<	<=	refused	1	for n in lo..<points.len:
+state.lsrk	161	1	point.turns>wanted	true	refused	3	if point.turns>wanted: break
+state.lsrk	173	1	and	or	refused	3	if base.turns<=wanted and wanted-base.turns<=4294967295:
+state.lsrk	175	1	cursor==0	false	refused	3	if cursor==0: break
+state.lsrk	181	1	s.generation!=epoch	false	refused	3	if s.generation!=epoch: return 0
+state.lsrk	182	1	actor.schema==0	true	refused	3	if actor.schema==0: actor.schema=result

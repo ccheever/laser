@@ -1,0 +1,19 @@
+from "types.lsrk" import AtSpan, AtSimulatorPin
+from "discovery_bytes.lsrk" import AtDiscoveryBytes, at_discovery_bytes_find
+
+// The job retains the immutable byte table through the last consumer.
+// Handle order follows AtSimulatorPin. Refuse a partial or stale loan
+// before making any row visible in the destination.
+pub fn at_simulator_pin_add(edit rows: Arena[AtSimulatorPin], job: AtDiscoveryBytes, generation: u64, spans: Slice[AtSpan], bytes: Slice[u8], handles: Slice[u32]) -> bool:
+	facets fuel
+	if handles.len!=2: return false
+	for i in 0..<handles.len:
+		if at_discovery_bytes_find(job:, generation:, rows: spans, bytes:, slot: handles[i])==4294967295: return false
+	var value=AtSimulatorPin(runtime: handles[0], device_type: handles[1])
+	return rows.push(value)
+
+pub fn at_simulator_pin_find(rows: Arena[AtSimulatorPin], runtime: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		if rows.at(i).runtime==runtime: return i
+	return 4294967295

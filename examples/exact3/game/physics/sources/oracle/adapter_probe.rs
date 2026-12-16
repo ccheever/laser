@@ -24,7 +24,10 @@ mod k {
 mod adapter;
 mod ordered_probe;
 mod scaling;
+mod owned_probe;
 fn main() {
+    owned_probe::run();
+    if std::env::var_os("PS_PROBE_ONLY").is_some() { return; }
     ordered_probe::ordered_probe();
     scaling::scaling();
     let mut pose = Pose::IDENTITY;

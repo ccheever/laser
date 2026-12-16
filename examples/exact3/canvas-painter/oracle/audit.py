@@ -51,7 +51,7 @@ def probes(s,flags,run,e):
     del os.environ["CP_TRACE"]
     assert trace.read_bytes()==Path("oracle/scenes.bin").read_bytes()
     e["bound_scene_bytes"]=trace.stat().st_size
-    for probe in ('draw','roots','shaded','float','parameters'):
+    for probe in ('draw','roots','shaded','float','parameters','revisions'):
         run('rustc',*flags,'--extern',f"k_painter={s}/libk_painter.rlib",
             f'oracle/{probe}.rs','-o',s/probe)
     draws,error=run(s/'draw').strip().split(' ',1)
@@ -84,6 +84,11 @@ def probes(s,flags,run,e):
     e['float_gradients']=dict(seed=seed,linear=linear,radial=radial,conic=conic,
         absent_offsets=missing,angle_and_dither_pairs=angles,colors=colors,samples=samples)
     print('float gradients',e['float_gradients'],flush=True)
+    seed,*counts=run(s/'revisions').split()
+    adds,removes,refused,reused,sampled=map(int,counts)
+    assert min(adds,removes,refused,reused)>0 and sampled>reused and sampled+refused>=1_000_000
+    e['revisions']=dict(seed=seed,added=adds,removed=removes,refused=refused,reused=reused,sampled=sampled)
+    print('revisions',e['revisions'],flush=True)
     out=run(s/'generated')
     lists,bad_lists,callbacks,bad_callbacks,images,invalid=map(int,out.split())
     assert min(lists,callbacks,images)>=1_000_000
@@ -102,15 +107,17 @@ def skip(s,root,run,e,build):
     # Count completed ABI calls in this separate observer build only.
     # A correct size obtained from the raw header must still fail the probe.
     bindings=(s/'abi/engine.rs').read_text()
-    for name in ('size','collect'):
+    for name in ('size','collect','publish','sample_gradient'):
         start=bindings.index(f'pub fn cp_{name}(')
-        at=bindings.index('Ok(out_ret)',start)
+        at=bindings.index('Ok(())' if name=='sample_gradient' else 'Ok(out_ret)',start)
         bindings=bindings[:at]+f'crate::{name.upper()}_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);\n    '+bindings[at:]
     (copy/'observed.rs').write_text(bindings)
     lib=copy/'lib.rs'
     lib.write_text(lib.read_text().replace('include!(concat!(env!("S"),"/abi/engine.rs"))',
                                           'include!("observed.rs")')+'''
 use std::sync::atomic::AtomicUsize;
+pub static PUBLISH_CALLS: AtomicUsize = AtomicUsize::new(0);
+pub static SAMPLE_GRADIENT_CALLS: AtomicUsize = AtomicUsize::new(0);
 pub static SIZE_CALLS: AtomicUsize = AtomicUsize::new(0);
 pub static COLLECT_CALLS: AtomicUsize = AtomicUsize::new(0);
 ''')
@@ -124,6 +131,16 @@ impl Context {
     }
 }
 ''')
+    commands=copy/'commands.rs'
+    cmd=commands.read_text()
+    pub="cp_publish(h).unwrap() as usize"
+    sample="cp_sample_gradient(&q, &self.stops, x, y, dither, &mut dst).unwrap();"
+    assert cmd.count(pub)==cmd.count(sample)==1
+    # A one-command list has the same head in either order. An empty
+    # gradient really is transparent. Only binding counters can tell.
+    cmd=cmd.replace(pub,'if std::env::args().nth(2).as_deref()==Some("publish") { h[22] as usize } else { '+pub+' }')
+    cmd=cmd.replace(sample,'if std::env::args().nth(2).as_deref()!=Some("sample_gradient") { '+sample+' }')
+    commands.write_text(cmd)
     faults={
         'new':('translate','Err(CanvasError::Malformed(String::new()))'),
         'with_dashes':('translate','self'),
@@ -145,7 +162,7 @@ impl Context {
         p.write_text(text[:start]+branch+text[start:])
     build('bypass',copy,'skip')
     e['bypass_rejected']=[]
-    for name in [*faults,'collect']:
+    for name in [*faults,'collect','publish','sample_gradient']:
         out=run(s/'skip',name)
         if name=='collect':
             counts=list(map(int,out.split()))

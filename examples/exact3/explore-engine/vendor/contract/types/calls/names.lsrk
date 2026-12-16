@@ -1,0 +1,77 @@
+const CT_CA_STATUS: Slice[u8]=b"pending\x00failed\x00failure\x00current\x00hasMore\x00capped\x00pendingMore\x00failedMore\x00failureMore\x00"
+const CT_CA_SOURCE: Slice[u8]=b"exactTime\x00exactViewport\x00exactPage\x00exactDelivery\x00exactSurface\x00exactCanvasPerformance\x00exactTransport\x00exactMIDI\x00exactActivities\x00"
+const CT_CA_UNKNOWN: Slice[u8]=b"`$a` is not in the stdlib roster and is not an action; data comes from a `resource`"
+
+fn ct_ca_consider(name,key: Slice[u8],n: u32,edit found: Slice[u8]) -> u32:
+	if not cs_one_spelling_edit(a: name,b: key): return n
+	if n!=0 and not ct_ag_eq(a: found.take(n),b: key): return 0xffffffff
+	return ct_ag_put(edit dst: found,pos: 0,s: key)
+
+fn ct_ca_scan(p: Slice[u32],a,table: Slice[u8],roster,prior: u32,edit found: Slice[u8]) -> u32:
+	var n=prior
+	var start: u32=0
+	var wire: u32=0
+	for i in 0..<table.len:
+		if table[i]!=0: continue
+		if roster==0 or p[0]!=0 or p[roster+wire]==0:
+			n=ct_ca_consider(name: a,key: table.tail(start).take(i-start),n:,edit found:)
+			if n==0xffffffff: return n
+		start=i+1
+		wire+=1
+	return n
+
+fn ct_ca_find(p: Slice[u32],a,b: Slice[u8],edit found: Slice[u8]) -> u32:
+	if a.len<3 or a.len>64: return 0
+	var n: u32=0
+	for i in 0..<p[1]:
+		let at=3+2*i
+		n=ct_ca_consider(name: a,key: b.tail(p[at]).take(p[at+1]),n:,edit found:)
+		if n==0xffffffff: return 0
+	let locals=3+2*p[1]
+	let roster=locals+4*p[2]
+	n=ct_ca_scan(p:,a:,table: CT_STANDARD_NAMES,roster:,prior: n,edit found:)
+	if n==0xffffffff: return 0
+	n=ct_ca_scan(p:,a:,table: CT_CA_STATUS,roster: 0,prior: n,edit found:)
+	if n==0xffffffff: return 0
+	if p[0]!=0: n=ct_ca_consider(name: a,key: b"path",n:,edit found:)
+	if n==0 or n==0xffffffff: return 0
+	for i in 0..<p[2]:
+		let at=locals+4*i
+		if p[at+3]!=11 or (p[at+2]!=1 and p[at+2]!=2): continue
+		let full=b.tail(p[at]).take(p[at+1])
+		let stem=full.take(ct_ca_shown(key: full))
+		if not ct_ag_eq(a: stem,b: found.take(n)) and cs_one_spelling_edit(a:,b: stem): return 0
+	return n
+
+@export_abi
+pub fn ct_calls_unknown(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if ct_ag_eq(a:,b: b"now"): return ct_ag_result(code: 1,n: ct_ag_put(edit dst:,pos: 0,s: CS_NOW_REFUSED))
+	// CS_NONE also means insufficient capacity. Probe on a complete
+	// diagnostic buffer before writing into the caller's loan.
+	var tmp: FixedArray[u8,1024]=fixed_new()
+	let refusal=cs_refusal(name: a,edit dst: tmp.as_mut_slice())
+	if refusal!=0xffffffff:
+		return ct_ag_result(code: 2,n: ct_ag_put(edit dst:,pos: 0,s: tmp.as_slice().take(refusal)))
+	if ct_ag_eq(a:,b: b"empty"):
+		return ct_ag_result(code: 3,n: ct_ag_put(edit dst:,pos: 0,s: b"write `[]` for an empty list; `empty()` is only a resource's `else`"))
+	let prefix=ct_ag_msg(code: 0,fmt: CT_CA_UNKNOWN,a:,b:,c:,d:,edit dst:)
+	if prefix==0xffffffffffffffff: return prefix
+	let pos=as_u32(prefix)
+	if cs_table_index(table: CT_CA_SOURCE,word: a)!=0xffffffff:
+		let world=ct_ag_eq(a:,b: b"exactSurface") or ct_ag_eq(a:,b: b"exactCanvasPerformance")
+		var n=ct_ag_put(edit dst:,pos:,s: b"; `")
+		n=ct_ag_put(edit dst:,pos: n,s: a)
+		n=ct_ag_put(edit dst:,pos: n,s: b"` is a source the runner answers: declare `resource r = ")
+		n=ct_ag_put(edit dst:,pos: n,s: a)
+		if world: n=ct_ag_put(edit dst:,pos: n,s: b"(\"world\")")
+		else: n=ct_ag_put(edit dst:,pos: n,s: b"()")
+		return ct_ag_result(code: 3,n: ct_ag_put(edit dst:,pos: n,s: b" as shape S` in the root component, with a shape S of the fields you read, and read `r.field`"))
+	let size=ct_ca_find(p:,a:,b:,edit found: tmp.as_mut_slice())
+	if size==0: return ct_ag_result(code: 3,n: pos)
+	let candidate=tmp.as_slice().take(size)
+	let method=cs_is_method(name: candidate)
+	var n=ct_ag_put(edit dst:,pos:,s: b"; did you mean `")
+	if method or ct_ag_eq(a: candidate,b: b"length"): n=ct_ag_put(edit dst:,pos: n,s: b"x.")
+	n=ct_ag_put(edit dst:,pos: n,s: candidate)
+	if method: n=ct_ag_put(edit dst:,pos: n,s: b"(…)")
+	return ct_ag_result(code: 3,n: ct_ag_put(edit dst:,pos: n,s: b"`?"))

@@ -1,0 +1,302 @@
+{
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build tabs.lsrk --release --lean --emit-abi abi --static-lib abi/libtabs.a",
+        "exit": 0,
+        "approved": 277,
+        "residual": 238
+      },
+      {
+        "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o suite.wasm",
+        "exit": 0,
+        "approved": 1595,
+        "residual": 321
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo test --offline --locked -p exact-core-plan --lib tabs:: -- --test-threads=1",
+        "exit": 0,
+        "tests": 24,
+        "events": 4654,
+        "vectors": {
+          "scan": 35,
+          "facts": 835,
+          "windows": 13,
+          "mounted": 10,
+          "open": 184
+        },
+        "digest": "822b5c5999bc544bb2cee83fb9fd9d21d76e2681b82d6bd706f0bb70c5cda36e"
+      },
+      {
+        "command": "$LASER test suite.lsrk --pilot-fuel 200000000 --json",
+        "exit": 0,
+        "passed": 65,
+        "arms": [
+          "optimized",
+          "sanitizers",
+          "Pilot"
+        ]
+      },
+      {
+        "command": "node $PORT/oracle/wasm.js",
+        "exit": 0,
+        "passed": 65
+      },
+      {
+        "command": "rustc --edition=2021 probes.rs -L ../abi -lstatic=tabs && ./probes",
+        "exit": 0,
+        "refused": 19,
+        "bindings": [
+          "cp_tabs_open",
+          "cp_tabs_direct",
+          "cp_tab_panels",
+          "cp_tabs_window_at",
+          "cp_tabs_window_selection",
+          "cp_tabs_kept_window",
+          "cp_tabs_facts",
+          "cp_tab_regions_with",
+          "cp_tabs_forest",
+          "cp_tabs_informs",
+          "cp_tabs_waits",
+          "cp_tabs_collecting",
+          "cp_tabs_window_link",
+          "cp_tabs_rows",
+          "cp_tabs_gate",
+          "cp_tabs_pass",
+          "cp_tabs_turn",
+          "cp_tabs_patch",
+          "cp_tabs_order"
+        ]
+      },
+      {
+        "command": "rustc --edition=2021 -O direct.rs -L abi -lstatic=tabs",
+        "exit": 0
+      },
+      {
+        "command": "./direct",
+        "exit": 0,
+        "inputs": 1000000
+      },
+      {
+        "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+        "mutations": [
+          [
+            "open",
+            "route.key==group.key",
+            "route.key!=group.key"
+          ],
+          [
+            "open",
+            "if held: picked=0",
+            "if held: picked=first"
+          ],
+          [
+            "open",
+            "if row.back!=0:",
+            "if row.back==0:"
+          ],
+          [
+            "open",
+            "tab.direct==0 or",
+            "tab.direct==1 or"
+          ],
+          [
+            "open",
+            "picked==0 and cp_tabs_named",
+            "picked!=0 and cp_tabs_named"
+          ],
+          [
+            "open",
+            "if group.visited: continue",
+            "if not group.visited: continue"
+          ],
+          [
+            "scan",
+            "if id>=(p[4]-p[3])/2:",
+            "if id>(p[4]-p[3])/2:"
+          ],
+          [
+            "scan",
+            "prop==p[8]",
+            "prop!=p[8]"
+          ],
+          [
+            "scan",
+            "p[expr+1]",
+            "p[expr]"
+          ],
+          [
+            "windows",
+            "if root: return 7",
+            "if root: return 2"
+          ],
+          [
+            "windows",
+            "if replacement: return 6",
+            "if replacement: return 5"
+          ],
+          [
+            "windows",
+            "candidates[i]==path",
+            "candidates[i]!=path"
+          ],
+          [
+            "windows",
+            "pairs[2*count+1]=j",
+            "pairs[2*count+1]=i"
+          ],
+          [
+            "facts",
+            "hole==0 and",
+            "hole!=0 and"
+          ],
+          [
+            "facts",
+            "row.direct=0",
+            "row.direct=1"
+          ],
+          [
+            "facts",
+            "skip: hole!=0",
+            "skip: hole==0"
+          ],
+          [
+            "state",
+            "if made or requested:",
+            "if made and requested:"
+          ],
+          [
+            "state",
+            "asked<=seen",
+            "asked<seen"
+          ],
+          [
+            "state",
+            "not (linked and hook)",
+            "not (linked or hook)"
+          ],
+          [
+            "state",
+            "if not cp_tabs_contains(ids: order",
+            "if cp_tabs_contains(ids: order"
+          ],
+          [
+            "mounted",
+            "+2]>first",
+            "+2]>=first"
+          ],
+          [
+            "mounted",
+            "if up==0 or cp_tabs_contains",
+            "if up==0 or not cp_tabs_contains"
+          ]
+        ],
+        "exit": 1,
+        "refused": 22,
+        "survived": []
+      },
+      {
+        "command": "./check.sh sweep open",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seed": 1,
+        "refused": 6,
+        "survived": 0
+      },
+      {
+        "command": "./check.sh sweep scan",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seed": 1,
+        "refused": 6,
+        "survived": 0
+      },
+      {
+        "command": "./check.sh sweep windows",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seed": 1,
+        "refused": 6,
+        "survived": 0
+      },
+      {
+        "command": "./check.sh sweep facts",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seed": 1,
+        "refused": 6,
+        "survived": 0
+      },
+      {
+        "command": "./check.sh sweep state",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seed": 1,
+        "refused": 6,
+        "survived": 0
+      },
+      {
+        "command": "./check.sh sweep mounted",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "seed": 1,
+        "refused": 6,
+        "survived": 0
+      }
+    ],
+    "3": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-engine-origin -- --test-threads=2",
+        "mode": "adapter",
+        "exit": 101,
+        "exact-core-plan": {
+          "ok": 457,
+          "FAILED": 1
+        },
+        "exact-engine-origin": {
+          "ok": 177,
+          "ignored": 2
+        },
+        "tabs_passed": 24,
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "errors": [
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ]
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-core-plan -p exact-engine-origin -- --test-threads=2",
+        "mode": "stock",
+        "exit": 101,
+        "exact-core-plan": {
+          "ok": 457,
+          "FAILED": 1
+        },
+        "exact-engine-origin": {
+          "ok": 177,
+          "ignored": 2
+        },
+        "tabs_passed": 24,
+        "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
+        "failures": [
+          "app_and_declared_fixture_plans"
+        ],
+        "errors": [
+          "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
+          "error: test failed, to rerun pass `-p exact-core-plan --test census`",
+          "error: 1 target failed:"
+        ]
+      },
+      {
+        "command": "compare test outcomes and census bytes",
+        "exit": 0,
+        "tests": 637
+      }
+    ]
+  },
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca"
+}

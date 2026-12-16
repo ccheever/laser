@@ -1,0 +1,35 @@
+// The service retains private material. Jobs receive only an opaque slot
+// and generation. A pending signature keeps both the message and key alive.
+pub record XtcKeyPair:
+	slot: u32
+	generation: u32
+	message: u32
+	ticket: u64
+
+pub fn xtc_pair_new(slot,generation: u32) -> XtcKeyPair:
+	requires slot>0 and generation>0
+	return XtcKeyPair(slot:,generation:,message: 0,ticket: 0)
+
+pub fn xtc_pair_begin(edit row: XtcKeyPair, message: u32) -> u64:
+	requires message>0
+	facets no_gc, fuel
+	if row.slot==0 or row.message!=0 or row.ticket==0xffffffffffffffff: return 0
+	row.message=message
+	row.ticket+=1
+	return row.ticket
+
+// 0 stale, 1 service failure, 2 signature available. Never publish
+// short output. Failure consumes the request and permits retry.
+pub fn xtc_pair_finish(edit row: XtcKeyPair, slot,generation: u32, ticket: u64, ok: bool, signature: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if row.message==0 or row.ticket!=ticket or row.slot!=slot or row.generation!=generation: return 0
+	row.message=0
+	if not ok or signature.len!=64: return 1
+	return 2
+
+pub fn xtc_pair_release(edit row: XtcKeyPair) -> u32:
+	facets no_gc, fuel
+	if row.message!=0: return 0
+	let slot=row.slot
+	row.slot=0
+	return slot

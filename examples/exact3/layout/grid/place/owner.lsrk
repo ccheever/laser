@@ -1,4 +1,6 @@
-// One unpublished placement owns each store. No borrowed cell pointer
+from "coverage.lsrk" import GdCoverageLine, gd_coverage_line, gd_coverage_mask, gd_coverage_reply
+
+// One placement owns each store through the last sizing loan. No borrowed cell pointer
 // or table reference survives an operation.
 owner GdPlacementCells:
 	store: GdCellStore=GdCellStore(wide: 0, clearing: false)
@@ -27,11 +29,11 @@ owner GdPlacementCells:
 		if not states.push(s): return 3
 		return 0
 
-	fn advance(data: Slice[u64], coverage: u32, edit dst: Slice[u64]) -> u32:
+	fn advance(data: Slice[u64], repeat_flags: u32, edit dst: Slice[u64]) -> u32:
 		facets no_gc, fuel
 		if states.len==0 or failed or dst.len<8: return 3
 		var s=states.at(0)
-		s.coverage=coverage
+		s.coverage=gd_coverage_mask(repeat_flags)
 		let previous=values.len
 		let code=gd_place_step(edit s:, data:, edit entries:, edit oof:, edit heap:, edit zeros:, edit order:, edit table:, edit values:, edit store:, edit slots:, edit words:)
 		// At most two new endpoints per axis. Updating an existing
@@ -43,7 +45,7 @@ owner GdPlacementCells:
 			if key.kind==GD_COVER_B: block_keys+=1
 		states[0]=s
 		if code>=2: failed=true
-		if code==1: ready=true
+		ready=code==1
 		dst[0]=as_u64(s.phase)
 		dst[1]=as_u64(s.first_i)
 		dst[2]=as_u64(s.first_b)
@@ -73,15 +75,11 @@ owner GdPlacementCells:
 		dst[1]=node>>32
 		return true
 
-	fn delta(index: u32, edit dst: Slice[u64]) -> bool:
-		if not ready or index>=values.len or dst.len<3: return false
-		let value=values.at(index)
-		let key=value.key
-		if key.kind>GD_COVER_B: return false
-		dst[0]=as_u64(key.kind)
-		dst[1]=as_u64(key.line)
-		dst[2]=as_u64(value.minor)
-		return true
+	fn coverage(axis: u32,line: i64,edit dst: Slice[i64]) -> u32:
+		facets fuel
+		if not ready or axis>1: return 0
+		let key=gd_coverage_line(axis:,line:)
+		return gd_coverage_find(table:,values:,key:,edit dst:)
 
 	fn set(c, r: u32) -> bool:
 		facets fuel
@@ -110,13 +108,10 @@ owner GdPlacementCells:
 		return code
 
 	// Transfer cleanup to the frame. Sparse locks and dense resumes
-	// are mutually exclusive. Published coverage already left the owner.
+	// are mutually exclusive. Both key lists stay here after publication.
 	fn retire(edit sizes: Slice[u32]) -> bool:
 		if retired or states.len==0 or sizes.len<5: return false
 		let s=states.at(0)
-		if ready:
-			inline_keys=0
-			block_keys=0
 		sizes[0]=heap.len
 		sizes[1]=store.wide
 		sizes[2]=s.cursors

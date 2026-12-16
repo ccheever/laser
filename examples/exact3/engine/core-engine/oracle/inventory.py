@@ -21,7 +21,9 @@ def aggregate(rows, groups):
         expected = group['paths'].split(',')
         for path in expected:
             output[path].update(status='untouched', rung='0', k_paths='', notes=root.name)
-        ledger = Path('coverage.csv') if root.name == 'paint' else root / 'coverage.csv'
+        ledger = root / 'coverage.csv'
+        if root.name == 'paint' and not ledger.exists():
+            ledger = Path('coverage.csv')
         if not ledger.exists():
             assert not root.is_dir(), ledger
             continue
@@ -31,14 +33,20 @@ def aggregate(rows, groups):
             path = claim['rust_path']
             row = output[path]
             assert int(row['rust_lines']) - int(claim['rust_lines']) in (0, 1), path
-            assert row['kind'] == claim['kind'], path
+            # The input ledger classifies this nested test by use. Retain
+            # the fixed census kind, as for the sibling heading tests.
+            if path == 'engine/core-engine/src/routing_tests/local_drag.rs':
+                assert row['kind'] == 'src' and claim['kind'] in ('src', 'test')
+            else:
+                assert row['kind'] == claim['kind'], path
             if not int(claim['rung']):
                 continue
             paths = []
             for name in claim['k_paths'].split():
                 local = Path(name)
-                if root.name != 'paint' and local.parts[0] != root.name and not (
-                        root.name == 'engine' and local.parts[0] in ('vendor', 'shared')):
+                if ledger.parent != Path('.') and local.parts[0] != root.name and not (
+                        root.name in ('engine', 'paint') and local.parts[0] in ('vendor', 'shared', 'native')
+                        and not (root / local).exists()):
                     local = root / local
                 assert (local.is_file() or (row['kind']=='test' and local.is_dir())) and local.resolve().is_relative_to(Path.cwd()), local
                 paths.append(str(local))

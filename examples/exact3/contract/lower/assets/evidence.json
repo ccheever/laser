@@ -1,13 +1,13 @@
 {
   "pins": {
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-    "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be"
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2"
   },
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "k_sha256": "ae136ca5ce4f63027ee17e1f0d577872756ebd75cdb713e5117521657de92fee",
-  "suite_sha256": "e34e098a106ee63428c1ee15d80c9f5a05015b2ddb53486f6929a34ae2a7b3ea",
-  "vectors_sha256": "c2333af4e670b01c46d04664cdffc6b8cb607dc0e50c4780b25cea57b6c4b54a",
+  "k_sha256": "88320b2fa7a70804853f08e1eebb1c41560732b7188091f93f7f8d9866a33293",
+  "suite_sha256": "4f96092291fe86f75dc2c92c1df7b2ac3e4d030c66a412d02eabc1c7535e7801",
+  "vectors_sha256": "9c41afd3bfc703e5c8c538ac0bd289268dcb7710b6c615808b43ada92d6840f3",
   "commands": [
     {
       "log": "compile",
@@ -340,6 +340,32 @@
         "--release",
         "--lean",
         "--wasm-export",
+        "laser_test_cl_assets_plan_family",
+        "--wasm-export",
+        "laser_test_cl_assets_plan_stacks",
+        "--wasm-export",
+        "laser_test_cl_assets_plan_retained",
+        "--wasm-export",
+        "laser_test_cl_assets_plan_sound",
+        "--wasm-export",
+        "laser_test_cl_assets_sound_owner",
+        "--wasm-export",
+        "laser_test_cl_assets_plan_profile",
+        "--wasm-export",
+        "laser_test_cl_assets_profile_handle_only",
+        "--wasm-export",
+        "laser_test_cl_assets_doc_files",
+        "--wasm-export",
+        "laser_test_cl_assets_doc_attrs",
+        "--wasm-export",
+        "laser_test_cl_assets_doc_walk",
+        "--wasm-export",
+        "laser_test_cl_assets_doc_media",
+        "--wasm-export",
+        "laser_test_cl_assets_doc_image",
+        "--wasm-export",
+        "laser_test_cl_assets_doc_ternary",
+        "--wasm-export",
         "laser_test_cl_assets_short_axes",
         "--wasm-export",
         "laser_test_cl_assets_cleanup",
@@ -400,6 +426,24 @@
         "--wasm-export",
         "laser_test_cl_assets_webp_signature",
         "--wasm-export",
+        "laser_test_cl_assets_profile_pages",
+        "--wasm-export",
+        "laser_test_cl_assets_image_pages",
+        "--wasm-export",
+        "laser_test_cl_assets_family_values",
+        "--wasm-export",
+        "laser_test_cl_assets_family_fields",
+        "--wasm-export",
+        "laser_test_cl_assets_sound_windows",
+        "--wasm-export",
+        "laser_test_cl_assets_duplicate_bounds",
+        "--wasm-export",
+        "laser_test_cl_assets_empty_path_data",
+        "--wasm-export",
+        "laser_test_cl_assets_snapshot",
+        "--wasm-export",
+        "laser_test_cl_assets_embedded_quotes",
+        "--wasm-export",
         "laser_test_cl_assets_axes_0",
         "--wasm-export",
         "laser_test_cl_assets_axes_8",
@@ -415,6 +459,8 @@
         "laser_test_cl_assets_axes_48",
         "--wasm-export",
         "laser_test_cl_assets_axes_56",
+        "--wasm-export",
+        "laser_test_cl_assets_axes_64",
         "--wasm-export",
         "laser_test_cl_assets_colorerr_0",
         "--wasm-export",
@@ -884,7 +930,7 @@
       "argv": [
         "node",
         "$ORACLE/wasm.js",
-        "268"
+        "291"
       ],
       "exit": 0
     },
@@ -1205,6 +1251,16 @@
       "ASSET_TRACE": "$WORK/trace/exact-core-eval"
     },
     {
+      "log": "skip_cl_assets_image_page",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/1ab30b3652e2981f/out/authoring_diagnostics-1ab30b3652e2981f",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_image_page"
+    },
+    {
       "log": "skip_cl_bundled_outside",
       "cwd": "$WORK/workspace/contract/lower",
       "argv": [
@@ -1243,6 +1299,46 @@
       ],
       "exit": 101,
       "ASSET_SKIP": "cl_sounds_parse"
+    },
+    {
+      "log": "corrupt_cl_font_axes_read",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_CORRUPT": "cl_font_axes_read"
+    },
+    {
+      "log": "corrupt_cl_icons_read_confined",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_CORRUPT": "cl_icons_read_confined"
+    },
+    {
+      "log": "corrupt_cl_assets_image_page",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/1ab30b3652e2981f/out/authoring_diagnostics-1ab30b3652e2981f",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_CORRUPT": "cl_assets_image_page"
+    },
+    {
+      "log": "corrupt_cl_images_check_value",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/1ab30b3652e2981f/out/authoring_diagnostics-1ab30b3652e2981f",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_CORRUPT": "cl_images_check_value"
     },
     {
       "log": "adapted_build",
@@ -1379,6 +1475,76 @@
       "ASSET_TRACE": "$WORK/trace/supplement"
     },
     {
+      "log": "corrupt_cl_assets_plan_profile",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_plan_profile",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_plan_sound",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_plan_sound",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_plan_family",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_plan_family",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_plan_stack",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_plan_stack",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_sources",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_sources",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_assets_declarations",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_declarations",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
+      "log": "corrupt_cl_declare_color_profiles",
+      "cwd": "$WORK",
+      "argv": [
+        "./adapted"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_declare_color_profiles",
+      "ASSET_TRACE": "$WORK/trace/supplement"
+    },
+    {
       "log": "private_adapted",
       "cwd": "$WORK/workspace",
       "argv": [
@@ -1395,6 +1561,71 @@
         "--test-threads=1"
       ],
       "exit": 0,
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_assets_font_walk",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_font_walk",
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_assets_measure",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_measure",
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_replace_family",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_replace_family",
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_assets_syntax_attrs",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_syntax_attrs",
+      "ASSET_TRACE": "$WORK/trace/private"
+    },
+    {
+      "log": "corrupt_cl_assets_family_values",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "exit": 0,
+      "ASSET_CORRUPT": "cl_assets_family_values",
       "ASSET_TRACE": "$WORK/trace/private"
     },
     {
@@ -1442,6 +1673,28 @@
       "ASSET_SKIP": "cl_assets_duplicate"
     },
     {
+      "log": "skip_cl_assets_family_values",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_family_values"
+    },
+    {
+      "log": "skip_cl_assets_font_walk",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_font_walk"
+    },
+    {
       "log": "skip_cl_assets_icon_commit",
       "cwd": "$WORK/workspace/contract/lower",
       "argv": [
@@ -1462,6 +1715,17 @@
       ],
       "exit": 101,
       "ASSET_SKIP": "cl_assets_manifest"
+    },
+    {
+      "log": "skip_cl_assets_measure",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_measure"
     },
     {
       "log": "skip_cl_assets_missing",
@@ -1517,6 +1781,17 @@
       ],
       "exit": 101,
       "ASSET_SKIP": "cl_assets_symbol_role"
+    },
+    {
+      "log": "skip_cl_assets_syntax_attrs",
+      "cwd": "$WORK/workspace/contract/lower",
+      "argv": [
+        "$CARGO_TARGET_DIR/debug/build/contract-lower/101cabfc8ce4cddc/out/contract_lower-101cabfc8ce4cddc",
+        "asset_private",
+        "--test-threads=1"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_syntax_attrs"
     },
     {
       "log": "skip_cl_assets_template",
@@ -1715,6 +1990,15 @@
       "ASSET_SKIP": "cl_assets_bundled_arm"
     },
     {
+      "log": "skip_cl_assets_declarations",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_declarations"
+    },
+    {
       "log": "skip_cl_assets_default_intent",
       "cwd": "$WORK",
       "argv": [
@@ -1776,6 +2060,42 @@
       ],
       "exit": 101,
       "ASSET_SKIP": "cl_assets_home_action"
+    },
+    {
+      "log": "skip_cl_assets_plan_family",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_plan_family"
+    },
+    {
+      "log": "skip_cl_assets_plan_profile",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_plan_profile"
+    },
+    {
+      "log": "skip_cl_assets_plan_sound",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_plan_sound"
+    },
+    {
+      "log": "skip_cl_assets_plan_stack",
+      "cwd": "$WORK",
+      "argv": [
+        "$WORK/adapted"
+      ],
+      "exit": 101,
+      "ASSET_SKIP": "cl_assets_plan_stack"
     },
     {
       "log": "skip_cl_assets_request",
@@ -2051,8 +2371,8 @@
     "contract/lower/src/sounds.rs": 228
   },
   "rung1": {
-    "approved": 2978,
-    "residual": 1655
+    "approved": 3600,
+    "residual": 2138
   },
   "rung3": {
     "contract-lower": {
@@ -2061,16 +2381,24 @@
       "ignored": 3,
       "entries": [
         "cl_assets_bundled_arm",
+        "cl_assets_declarations",
         "cl_assets_default_intent",
+        "cl_assets_family_values",
         "cl_assets_file_begin",
         "cl_assets_find",
+        "cl_assets_font_walk",
         "cl_assets_generic",
         "cl_assets_icon_commit",
+        "cl_assets_image_page",
         "cl_assets_manifest",
+        "cl_assets_measure",
+        "cl_assets_plan_family",
+        "cl_assets_plan_stack",
         "cl_assets_request",
         "cl_assets_root",
         "cl_assets_sound_step",
         "cl_assets_stack_step",
+        "cl_assets_syntax_attrs",
         "cl_bundled_outside",
         "cl_family_stacks",
         "cl_font_axes_read",
@@ -2078,6 +2406,7 @@
         "cl_font_uses",
         "cl_icon_svg_read",
         "cl_icons_clear",
+        "cl_icons_kept",
         "cl_icons_named",
         "cl_icons_non_apple_targets",
         "cl_icons_read_confined",
@@ -2096,13 +2425,16 @@
       "passed": 25,
       "ignored": 0,
       "entries": [
+        "cl_assets_declarations",
         "cl_assets_default_intent",
         "cl_assets_find",
         "cl_assets_generic",
         "cl_assets_manifest",
         "cl_assets_root",
         "cl_assets_sound_step",
+        "cl_assets_syntax_attrs",
         "cl_icons_clear",
+        "cl_icons_kept",
         "cl_images_check_tag"
       ]
     },
@@ -2110,16 +2442,24 @@
       "observations": 27,
       "entries": [
         "cl_assets_bundled_arm",
+        "cl_assets_declarations",
         "cl_assets_default_intent",
         "cl_assets_dir",
+        "cl_assets_family_values",
         "cl_assets_file_begin",
         "cl_assets_find",
         "cl_assets_font_error",
         "cl_assets_font_step",
+        "cl_assets_font_walk",
         "cl_assets_generic",
         "cl_assets_home_action",
         "cl_assets_manifest",
+        "cl_assets_measure",
         "cl_assets_origin",
+        "cl_assets_plan_family",
+        "cl_assets_plan_profile",
+        "cl_assets_plan_sound",
+        "cl_assets_plan_stack",
         "cl_assets_request",
         "cl_assets_root",
         "cl_assets_sound_step",
@@ -2127,6 +2467,7 @@
         "cl_assets_stack_step",
         "cl_assets_svg_message",
         "cl_assets_svg_phase",
+        "cl_assets_syntax_attrs",
         "cl_assets_utf8",
         "cl_assets_visit",
         "cl_bundled_check",
@@ -2144,6 +2485,7 @@
         "cl_icons_home_of",
         "cl_icons_home_read",
         "cl_icons_home_svg",
+        "cl_icons_kept",
         "cl_icons_read_confined",
         "cl_icons_shipped",
         "cl_icons_shipped_targets",
@@ -2156,20 +2498,27 @@
       ]
     },
     "private": {
-      "observations": 32,
+      "observations": 36,
       "entries": [
         "cl_assets_admitted",
         "cl_assets_append_refused",
         "cl_assets_dir",
         "cl_assets_duplicate",
+        "cl_assets_family_values",
+        "cl_assets_find",
+        "cl_assets_font_walk",
         "cl_assets_icon_commit",
         "cl_assets_manifest",
+        "cl_assets_measure",
         "cl_assets_missing",
         "cl_assets_origin",
         "cl_assets_resolve",
         "cl_assets_svg_phase",
         "cl_assets_symbol_role",
+        "cl_assets_syntax_attrs",
         "cl_assets_template",
+        "cl_font_use",
+        "cl_font_uses",
         "cl_icons_clear",
         "cl_icons_computed",
         "cl_icons_declare",
@@ -2185,26 +2534,36 @@
         "cl_icons_targets",
         "cl_icons_used",
         "cl_icons_without",
-        "cl_literal_family_arms"
+        "cl_literal_family_arms",
+        "cl_replace_family"
       ]
     },
     "refused_bypasses": [
       "cl_assets_admitted",
       "cl_assets_append_refused",
       "cl_assets_bundled_arm",
+      "cl_assets_declarations",
       "cl_assets_default_intent",
       "cl_assets_dir",
       "cl_assets_duplicate",
+      "cl_assets_family_values",
       "cl_assets_file_begin",
       "cl_assets_find",
       "cl_assets_font_error",
       "cl_assets_font_step",
+      "cl_assets_font_walk",
       "cl_assets_generic",
       "cl_assets_home_action",
       "cl_assets_icon_commit",
+      "cl_assets_image_page",
       "cl_assets_manifest",
+      "cl_assets_measure",
       "cl_assets_missing",
       "cl_assets_origin",
+      "cl_assets_plan_family",
+      "cl_assets_plan_profile",
+      "cl_assets_plan_sound",
+      "cl_assets_plan_stack",
       "cl_assets_request",
       "cl_assets_resolve",
       "cl_assets_root",
@@ -2214,6 +2573,7 @@
       "cl_assets_svg_message",
       "cl_assets_svg_phase",
       "cl_assets_symbol_role",
+      "cl_assets_syntax_attrs",
       "cl_assets_template",
       "cl_assets_utf8",
       "cl_assets_visit",
@@ -2257,6 +2617,24 @@
       "cl_literal_family_arms",
       "cl_replace_family",
       "cl_sounds_parse"
+    ],
+    "refused_corruptions": [
+      "cl_assets_declarations",
+      "cl_assets_family_values",
+      "cl_assets_font_walk",
+      "cl_assets_image_page",
+      "cl_assets_measure",
+      "cl_assets_plan_family",
+      "cl_assets_plan_profile",
+      "cl_assets_plan_sound",
+      "cl_assets_plan_stack",
+      "cl_assets_sources",
+      "cl_assets_syntax_attrs",
+      "cl_declare_color_profiles",
+      "cl_font_axes_read",
+      "cl_icons_read_confined",
+      "cl_images_check_value",
+      "cl_replace_family"
     ]
   },
   "rung2": {
@@ -2277,10 +2655,11 @@
       "profile": 1000000,
       "role": 1000000,
       "without": 1000000,
-      "form": 1000000
+      "form": 1000000,
+      "directory": 1000000
     },
     "vectors": {
-      "axes": 61,
+      "axes": 65,
       "colorerr": 11,
       "color": 9,
       "fontdecl": 10,
@@ -2301,153 +2680,159 @@
       "svg": 103,
       "confined": 5
     },
-    "total": 1111,
-    "three_arm": 268,
-    "wasm": 268,
+    "total": 1115,
+    "three_arm": 291,
+    "wasm": 291,
     "refused": [
+      [
+        "font_axes",
+        "if not s.eq_at(at,b\"fvar\"): continue",
+        "if not s.eq_at(at,b\"fvar\"): break",
+        "test_cl_assets_axes_24_fault_0"
+      ],
       [
         "bundled",
         "if size==0:",
         "if size!=0:",
-        "test_cl_assets_file_text_fault_0"
+        "test_cl_assets_file_text_fault_1"
       ],
       [
         "targets",
         "event>=16",
         "false",
-        "test_cl_assets_admitted_depth_fault_1"
+        "test_cl_assets_admitted_depth_fault_2"
       ],
       [
         "images",
         "kind==1 or kind==2",
         "kind==1",
-        "test_cl_assets_loading_match_fault_2"
+        "test_cl_assets_loading_match_fault_3"
       ],
       [
         "sounds",
         "size>=s.len-body",
         "size>s.len-body",
-        "test_cl_assets_wav_48_fault_3"
+        "test_cl_assets_wav_48_fault_4"
       ],
       [
         "sounds",
         "wav[0]>wav[1]*10",
         "wav[0]>=wav[1]*10",
-        "test_cl_assets_clears_duration_fault_4"
+        "test_cl_assets_clears_duration_fault_5"
       ],
       [
         "families",
         "svg_ci(s: trimmed,t: b\"unset\")",
         "false",
-        "test_cl_assets_clears_duration_fault_5"
+        "test_cl_assets_clears_duration_fault_6"
       ],
       [
         "icon_svg",
         "svg_eq(s: tag,t: b\"title\")",
         "false",
-        "test_cl_assets_svg_1_fault_6"
+        "test_cl_assets_svg_1_fault_7"
       ],
       [
         "publication",
         "if total==0: return 0",
         "if total==0: return 1",
-        "test_cl_assets_commit_fault_7"
+        "test_cl_assets_commit_fault_8"
       ],
       [
         "font_axes",
         "low>high",
         "low>=high",
-        "test_cl_assets_axes_24_fault_8"
+        "test_cl_assets_axes_24_fault_9"
       ],
       [
         "font_axes",
         "if pairs.len<4",
         "if pairs.len<3",
-        "test_cl_assets_short_axes_fault_9"
+        "test_cl_assets_short_axes_fault_10"
       ],
       [
         "font_axes",
         "size<=s.len-start",
         "size<s.len-start",
-        "test_cl_assets_axes_0_fault_10"
+        "test_cl_assets_axes_0_fault_11"
       ],
       [
         "images",
         "b\"loading\"",
         "b\"loadinG\"",
-        "test_cl_assets_hint_16_fault_11"
+        "test_cl_assets_hint_16_fault_12"
       ],
       [
         "color_profile",
         "b\"saturation\"",
         "b\"Saturation\"",
-        "test_cl_assets_color_0_fault_12"
+        "test_cl_assets_profile_pages_fault_13"
       ],
       [
         "bundled",
         "b\"GIF89a\"",
         "b\"GIF89b\"",
-        "test_cl_assets_raster_0_fault_13"
+        "test_cl_assets_raster_0_fault_14"
       ],
       [
         "sounds",
         "rate>96000",
         "rate>=96000",
-        "test_cl_assets_wav_80_fault_14"
+        "test_cl_assets_wav_80_fault_15"
       ],
       [
         "icon_svg",
         "if mixed:",
         "if not mixed:",
-        "test_cl_assets_svg_1_fault_15"
+        "test_cl_assets_svg_1_fault_16"
       ],
       [
         "svg_notes",
         "if id==12:",
         "if id==22:",
-        "test_cl_assets_svg_27_fault_16"
+        "test_cl_assets_svg_27_fault_17"
       ],
       [
         "svg_property",
         "if rule: return svg_ci",
         "if not rule: return svg_ci",
-        "test_cl_assets_svg_15_fault_17"
+        "test_cl_assets_svg_15_fault_18"
       ],
       [
         "confined",
         "suffix.len<6",
         "suffix.len<16",
-        "test_cl_assets_cleanup_fault_18"
+        "test_cl_assets_cleanup_fault_19"
       ],
       [
         "fonts",
         "if overlaps: continue",
         "if not overlaps: continue",
-        "test_cl_assets_skipped_face_fault_19"
+        "test_cl_assets_plan_family_fault_20"
       ],
       [
         "families",
         "b\"-apple-system\"",
         "b\"Xapple-system\"",
-        "test_cl_assets_family_0_fault_20"
+        "test_cl_assets_family_0_fault_21"
       ],
       [
         "targets",
         "if svg!=0 and not svg_eq(s: name,t: b\"watchos\")",
         "if svg!=0",
-        "test_cl_assets_role_and_watch_fault_21"
+        "test_cl_assets_role_and_watch_fault_22"
       ],
       [
         "roles",
         "c==46 or c==95",
         "c==46",
-        "test_cl_assets_role_224_fault_22"
+        "test_cl_assets_role_224_fault_23"
       ],
       [
         "icons",
         "b\"icon|\"",
         "b\"icon!\"",
-        "test_cl_assets_form_0_fault_23"
+        "test_cl_assets_form_0_fault_24"
       ]
     ]
   }

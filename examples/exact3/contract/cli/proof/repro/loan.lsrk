@@ -1,0 +1,14 @@
+fn fill(edit dst: Slice[u8], n: u32) -> i64:
+	for j in 0..<n:
+		dst[j]=1
+	return 0
+
+pub fn test_c_past_loan() -> bool:
+	var buf: FixedArray[u8,27]=fixed_new()
+	if fill(edit dst: buf.as_mut_slice().take_mut(10), n: 18)!=0: return false
+	return buf[10]==1 and buf[17]==1 and buf[18]==0
+
+pub fn test_d_past_array() -> bool:
+	var buf: FixedArray[u8,27]=fixed_new()
+	if fill(edit dst: buf.as_mut_slice(), n: 28)!=0: return false
+	return true

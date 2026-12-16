@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-outcome.lsrk	5	1	base_validate(fails)!=as_u64(fails.len)	false	SURVIVED	11	if base_validate(fails)!=as_u64(fails.len): return 4
-outcome.lsrk	5	1	!=	==	refused	13	if base_validate(fails)!=as_u64(fails.len): return 4
-outcome.lsrk	14	1	pairs.len-p<4	false	refused	14	if pairs.len-p<4: return 4
-outcome.lsrk	20	1	!=	==	refused	13	if base_validate(word)!=as_u64(n): return 4
-outcome.lsrk	21	1	j==0	true	refused	9	if j==0: same=base_compare(a: word, b: fails)==0
-outcome.lsrk	24	1	holds	true	refused	12	if holds: return 2
-outcome.lsrk	34	1	text.len>dst.len-w.at	true	refused	13	if text.len>dst.len-w.at:
-outcome.lsrk	34	1	>	>=	refused	13	if text.len>dst.len-w.at:
+outcome.lsrk	5	1	base_validate(fails)!=as_u64(fails.len)	false	refused	9	if base_validate(fails)!=as_u64(fails.len): return 4
+outcome.lsrk	5	1	!=	==	refused	10	if base_validate(fails)!=as_u64(fails.len): return 4
+outcome.lsrk	14	1	pairs.len-p<4	false	refused	10	if pairs.len-p<4: return 4
+outcome.lsrk	20	1	!=	==	refused	11	if base_validate(word)!=as_u64(n): return 4
+outcome.lsrk	21	1	j==0	true	refused	10	if j==0: same=base_compare(a: word, b: fails)==0
+outcome.lsrk	24	1	holds	true	refused	9	if holds: return 2
+outcome.lsrk	34	1	text.len>dst.len-w.at	true	refused	9	if text.len>dst.len-w.at:
+outcome.lsrk	34	1	>	>=	refused	10	if text.len>dst.len-w.at:
 outcome.lsrk	37	1	<	<=	refused	1	for i in 0..<text.len:
-outcome.lsrk	45	1	false	true	SURVIVED	13	return false
-outcome.lsrk	58	1	lo<hi	false	refused	13	while lo<hi:
-outcome.lsrk	60	1	cp<slice_NONPRINT.read_u32_le(8*mid)	false	refused	12	if cp<slice_NONPRINT.read_u32_le(8*mid): hi=mid
-outcome.lsrk	69	1	base_validate(s)!=as_u64(s.len)	true	refused	12	if base_validate(s)!=as_u64(s.len): return false
-outcome.lsrk	76	1	==	!=	refused	12	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
-outcome.lsrk	76	1	==	!=	refused	13	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
+outcome.lsrk	45	1	false	true	refused	10	return false
+outcome.lsrk	58	1	lo<hi	false	refused	10	while lo<hi:
+outcome.lsrk	60	1	cp<slice_NONPRINT.read_u32_le(8*mid)	false	refused	11	if cp<slice_NONPRINT.read_u32_le(8*mid): hi=mid
+outcome.lsrk	69	1	base_validate(s)!=as_u64(s.len)	true	refused	9	if base_validate(s)!=as_u64(s.len): return false
 outcome.lsrk	76	1	==	!=	refused	11	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
-outcome.lsrk	76	1	==	!=	refused	12	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
-outcome.lsrk	76	1	or	and	SURVIVED	14	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
-outcome.lsrk	76	1	==	!=	refused	12	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
-outcome.lsrk	79	1	cp==10	false	refused	13	if cp==10: code=110
-outcome.lsrk	79	1	==	!=	refused	13	if cp==10: code=110
-outcome.lsrk	80	1	cp==9	false	refused	12	if cp==9: code=116
-outcome.lsrk	82	1	cp==0	false	SURVIVED	13	if cp==0: code=48
-outcome.lsrk	82	1	cp==0	true	refused	13	if cp==0: code=48
-outcome.lsrk	88	1	==	!=	refused	13	while shift>0 and (cp>>shift)==0:
-outcome.lsrk	88	1	shift>0 and (cp>>shift)==0	false	refused	12	while shift>0 and (cp>>shift)==0:
-outcome.lsrk	88	1	and	or	refused	11	while shift>0 and (cp>>shift)==0:
-outcome.lsrk	105	1	or	and	SURVIVED	12	if status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len): return -2
-outcome.lsrk	105	1	status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len)	true	refused	13	if status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len): return -2
-outcome.lsrk	105	1	or	and	SURVIVED	13	if status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len): return -2
-outcome.lsrk	105	1	status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len)	false	SURVIVED	13	if status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len): return -2
-outcome.lsrk	106	1	==	!=	refused	13	if status==0: return 0
-outcome.lsrk	119	1	status==1	true	refused	13	if status==1:
-outcome.lsrk	119	1	==	!=	refused	12	if status==1:
-outcome.lsrk	124	1	==	!=	refused	12	if status==3:
-outcome.lsrk	124	1	status==3	false	refused	13	if status==3:
+outcome.lsrk	76	1	==	!=	refused	9	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
+outcome.lsrk	76	1	==	!=	refused	9	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
+outcome.lsrk	76	1	==	!=	refused	10	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
+outcome.lsrk	76	1	or	and	refused	10	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
+outcome.lsrk	76	1	==	!=	refused	10	if cp==34 or cp==92 or cp==10 or cp==9 or cp==13 or cp==0:
+outcome.lsrk	79	1	cp==10	false	refused	10	if cp==10: code=110
+outcome.lsrk	79	1	==	!=	refused	9	if cp==10: code=110
+outcome.lsrk	80	1	cp==9	false	refused	9	if cp==9: code=116
+outcome.lsrk	82	1	cp==0	false	refused	9	if cp==0: code=48
+outcome.lsrk	82	1	cp==0	true	refused	10	if cp==0: code=48
+outcome.lsrk	88	1	==	!=	refused	11	while shift>0 and (cp>>shift)==0:
+outcome.lsrk	88	1	shift>0 and (cp>>shift)==0	false	refused	9	while shift>0 and (cp>>shift)==0:
+outcome.lsrk	88	1	and	or	refused	12	while shift>0 and (cp>>shift)==0:
+outcome.lsrk	105	1	or	and	refused	10	if status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len): return -2
+outcome.lsrk	105	1	status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len)	true	refused	9	if status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len): return -2
+outcome.lsrk	105	1	or	and	refused	10	if status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len): return -2
+outcome.lsrk	105	1	status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len)	false	refused	9	if status==4 or base_validate(name)!=as_u64(name.len) or base_validate(awaits)!=as_u64(awaits.len): return -2
+outcome.lsrk	106	1	==	!=	refused	10	if status==0: return 0
+outcome.lsrk	119	1	status==1	true	refused	10	if status==1:
+outcome.lsrk	119	1	==	!=	refused	11	if status==1:
+outcome.lsrk	124	1	==	!=	refused	11	if status==3:
+outcome.lsrk	124	1	status==3	false	refused	10	if status==3:
 outcome.lsrk	133	1	<	<=	refused	1	for j in 0..<2:
-outcome.lsrk	134	1	j==1	false	refused	14	if j==1:
-outcome.lsrk	134	1	==	!=	refused	13	if j==1:
-outcome.lsrk	144	1	w.full	true	refused	13	if w.full: return -1
+outcome.lsrk	134	1	j==1	false	refused	9	if j==1:
+outcome.lsrk	134	1	==	!=	refused	9	if j==1:
+outcome.lsrk	144	1	w.full	true	refused	10	if w.full: return -1

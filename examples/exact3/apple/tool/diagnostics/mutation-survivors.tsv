@@ -1,2 +1,5 @@
 file	line	mutation	reason
 schema.lsrk	38	kind>=32 to kind>32	List types set bit 32 on a nonzero element type. No type has code 32. Replaced range comparison with list bit test.
+decode.lsrk	32	event==0 to false	Event 0 (input ended without an error) is below 16, so the loop continues; base_pull keeps returning 0 and the step bound raw.len+1 ends the loop with the same OP_BAD. The early return only saves iterations.
+wire.lsrk	44	> to >=	At start==d.len every branch writes at least one byte (null, true, false, a digit, two quotes, a display of one or more bytes, or a nonempty enum name), so op_write, base_digits, base_display and base_quote all refuse the full window with the same OP_BAD.
+wire.lsrk	55	< to <=	base_digits returns -1 or a size of at least 1 (zero renders as "0"), never 0.

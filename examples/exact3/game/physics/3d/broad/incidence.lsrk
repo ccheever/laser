@@ -1,0 +1,45 @@
+// The first six words name the requested edit. The following prefix
+// is the current list in EntityKey, EntityKey, part, part order.
+fn p3_adjacent_read(owner: u32, words: Slice[u32], start: u32) -> P3IncidentRow:
+	requires start<=words.len and words.len-start>=6
+	let a=pc_entity_key(index: words[start], generation: words[start+1])
+	let b=pc_entity_key(index: words[start+2], generation: words[start+3])
+	return p3_incident_row(owner:, a:, b:, low: words[start+4], high: words[start+5])
+
+@export_abi
+fn p3_adjacent_extent(current, a, b: u32, live: bool) -> u32:
+	if not live: return current
+	var top=a
+	if b>top: top=b
+	if top<current: return current
+	if top==0xffffffff: return 0xffffffff
+	return top+1
+
+// A malformed key, dst-of-order input, short destination or failed
+// allocation leaves every output cell unchanged. A successful call
+// returns the number of keys, including a new key when present.
+@export_abi
+fn p3_adjacent_update(owner, count: u32, live: bool, words: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if words.len<6 or count>(words.len-6)/6: return 0xffffffff
+	var rows: Arena[P3IncidentRow]=arena_new(0)
+	if words[0]!=owner and words[2]!=owner: return 0xffffffff
+	let change=p3_adjacent_read(owner:, words:, start: 0)
+	for i in 0..<count:
+		let at=6+i*6
+		if words[at]!=owner and words[at+2]!=owner: return 0xffffffff
+		let row=p3_adjacent_read(owner:, words:, start: at)
+		if i>0 and p3_incident_before(left: row, right: rows.at(i-1)): return 0xffffffff
+		if not rows.push(row): return 0xffffffff
+	if not p3_incident_edit(edit rows:, row: change, live:): return 0xffffffff
+	if rows.len>dst.len/6: return 0xffffffff
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let j=6*i
+		dst[j]=as_u32(row.a>>32)
+		dst[j+1]=as_u32(row.a&0xffffffff)
+		dst[j+2]=as_u32(row.b>>32)
+		dst[j+3]=as_u32(row.b&0xffffffff)
+		dst[j+4]=as_u32(row.parts>>32)
+		dst[j+5]=as_u32(row.parts&0xffffffff)
+	return rows.len

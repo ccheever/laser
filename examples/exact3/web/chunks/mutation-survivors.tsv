@@ -4,3 +4,4 @@ chunk_documents.lsrk	74	< to <=	At at==s.len the extra iteration searches for a 
 chunk_js.lsrk	92	< to <=	ASCII space is consumed as whitespace before the token dispatch. The changed boundary is unreachable.
 chunk_js.lsrk	120	parent==0 to false	Token zero is a sentinel with kind zero. The following delimiter pairing check rejects every closing delimiter against it before any update.
 chunk_js.lsrk	238	item.kind!=1 to false	The following comparisons require a token spelling function, let, var or const. Only kind 1 can spell any of them. Other tokens begin with punctuation, a quote or a digit.
+chunk_semantic.lsrk	78	< to <=	web_chunks_closure_message(-10) returns either -1 or the nonzero length of the fixed context diagnostic. Zero cannot reach this comparison.

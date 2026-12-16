@@ -1,0 +1,111 @@
+// Commands refer to the current compilation only. An error on any
+// outstanding request terminates the transaction with the provider's
+// original diagnostic. No staged resource replaces a published one.
+const CE_INSPECT_ABORT: u32=0
+const CE_INSPECT_ENCODE: u32=1
+const CE_INSPECT_DECLARATIONS: u32=2
+const CE_INSPECT_MAPPED_TABLE: u32=3
+const CE_INSPECT_CALLERS: u32=4
+const CE_INSPECT_VERIFICATION_TABLE: u32=5
+const CE_INSPECT_READ_TABLE: u32=6
+const CE_INSPECT_REPLACE: u32=7
+const CE_INSPECT_COMMIT: u32=8
+
+@export_abi
+pub fn ce_compiled_mapped(completed: u32, success, editing, capture: bool) -> u32:
+	if not success: return CE_INSPECT_ABORT
+	if completed==0: return CE_INSPECT_ENCODE
+	if completed==1 and not editing: return CE_INSPECT_DECLARATIONS
+	if (completed==1 and editing) or (completed==2 and not editing):
+		if capture: return CE_INSPECT_MAPPED_TABLE
+		return CE_INSPECT_VERIFICATION_TABLE
+	if completed==3 and capture: return CE_INSPECT_CALLERS
+	if (completed==4 and capture) or (completed==5 and not capture): return CE_INSPECT_READ_TABLE
+	if completed==6:
+		if editing: return CE_INSPECT_REPLACE
+		return CE_INSPECT_COMMIT
+	if completed==7 and editing: return CE_INSPECT_COMMIT
+	return CE_INSPECT_ABORT
+
+// Stages 1..4 request decode, admission, sites and session validation.
+// Stage 5 publishes once and stage 6 is the closed-session diagnostic.
+@export_abi
+pub fn ce_replace_design_plan(completed: u32, success, opened: bool) -> u32:
+	if not success or completed>4: return 0
+	if completed==3 and not opened: return 6
+	if completed==4 and not opened: return 0
+	return completed+1
+
+@export_abi
+pub fn ce_replay_design_token(dev, session, uses: bool) -> u32:
+	if not dev: return 0
+	if session: return 3
+	if uses: return 1
+	return 2
+
+// A source identity uses Unix Path components. Retain the initial
+// root or dot, skip redundant separators and interior dots. Never
+// collapse parent components across a possible symlink.
+fn ce_inspect_component(path: Slice[u8], cursor: u32) -> u64:
+	facets no_gc, fuel
+	if cursor==0 and path.len!=0 and path[0]==47: return 1
+	var p=cursor
+	while p<path.len:
+		if path[p]==47:
+			p+=1
+			continue
+		let first=p
+		while p<path.len and path[p]!=47: p+=1
+		if first!=0 and p-first==1 and path[first]==46: continue
+		return (as_u64(first)<<32)|as_u64(p)
+	return 0
+
+fn ce_inspect_same_path(a,b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var j: u32=0
+	while true:
+		let left=ce_inspect_component(path:a,cursor:i)
+		let right=ce_inspect_component(path:b,cursor:j)
+		if left==0 or right==0: return left==right
+		i=as_u32(left)
+		j=as_u32(right)
+		let x=as_u32(left>>32)
+		let y=as_u32(right>>32)
+		if i-x!=j-y or not a.eq_at(x,b.tail(y).take(j-y)): return false
+	return false
+
+// Path bytes use the platform's lossless byte encoding. They need
+// not be displayable UTF-8. Existing file numbers remain stable.
+@export_abi
+pub fn ce_inspect_intern(files: Slice[u8], ends: Slice[u32], path: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var pos: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<pos or end>files.len: return -1
+		if ce_inspect_same_path(a:files.tail(pos).take(end-pos),b:path): return as_i64(i)
+		pos=end
+	if pos!=files.len: return -1
+	return as_i64(ends.len)
+
+// Map a source to the named file only when the prefix ends on a
+// component boundary. Return an offset in the supplied path.
+@export_abi
+pub fn ce_inspect_relative(directory,path: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var j: u32=0
+	while true:
+		let left=ce_inspect_component(path:directory,cursor:i)
+		let right=ce_inspect_component(path:,cursor:j)
+		if left==0:
+			if right==0: return path.len
+			return as_u32(right>>32)
+		if right==0: return 0
+		i=as_u32(left)
+		j=as_u32(right)
+		let x=as_u32(left>>32)
+		let y=as_u32(right>>32)
+		if i-x!=j-y or not directory.eq_at(x,path.tail(y).take(j-y)): return 0
+	return 0

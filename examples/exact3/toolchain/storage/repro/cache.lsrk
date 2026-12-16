@@ -1,0 +1,6 @@
+// Proposed API loan. The joined decoder must bind this view to validated
+// file rows, key bytes, pin bytes and executable bits for the same job.
+from "types.lsrk" import XtcManifest
+
+pub fn xtc_probe_count(view: XtcManifest) -> u32:
+	return view.count

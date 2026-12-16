@@ -182,9 +182,9 @@ test files remain untouched.
 
 ## Audit notes
 
-The ten paired samples for this checkout have medians of 6.43 ms for Rust
-and 27.51 ms for K. Process maxima for the two separate runs are 1,949,696
-and 1,933,312 bytes respectively. The native microbenchmark includes the ABI crossing.
+The ten paired samples for this checkout have medians of 2.27 ms for Rust
+and 33.60 ms for K. Process maxima for the two separate runs are 1,933,312
+bytes each. The native microbenchmark includes the ABI crossing.
 Machine contention and the small workload make these poor predictors for
 a device session.
 
@@ -207,7 +207,7 @@ compiler. The registry, combined archive and tests all load from disk.
 The earlier checks used the lane environment pin 9d7587d8. When the
 environment moved to 91ed8193 I stopped that run during the stock
 command phase (exit 143) and restarted both the benchmark and full check
-with the new compiler and Lean checker. The final timings above use the subsequent 335a4d45 pin.
+with the new compiler and Lean checker. The final timings above use the subsequent 3214567e pin.
 
 A direct rustc preview of the adapter first needed the canvas fixture
 and Debug for Tickets. An overlapping Cargo rebuild temporarily removed
@@ -398,3 +398,63 @@ of 59 refused out of 60, with only the equivalent PlanText mutation
 remaining in the current samples. The older rows and misses stay for
 comparison. The final linked witnesses include a new command failure
 test and check the count on the successful path.
+
+After the provider update the core replay has 197 differential cases
+and 34 private cases, the Plan replay two differential cases and the
+registry replay 18 differential cases and five private cases. The
+core Lean counts are 625 approved and 413 residual for each target.
+The Plan counts are 381 and 204. The latest untimed repository checks
+passed seven budget categories, 22 cap tests, issue format and 2,233
+references in 54,196 files with 328 LLP documents, zero unchecked and
+zero errors. The vendor whitespace warning above applied to an earlier
+copy. The upstream refresh fixed the blank line. The full delta passes
+git diff --check.
+
+## Lease writer refresh at e8e8008207
+
+The device group now includes at_lease_output. The host no longer
+allocates a parse tape. The shared K writer consumes the raw lease,
+sorts decoded object keys and supplies the element, separator or closing
+bytes. iOS K separates diagnostics from publication and handles a short
+destination when only the diagnostic would fit. A scratch comparison
+matched all 15 relevant Wasm cases and the two million native stress
+cases before the switch. The first trial reported
+`[LSR0102] unknown K function \`at_devices_cmp\`` and
+`[LSR0102] unknown K function \`at_devices_quote\`` because the device
+candidate module was missing from the join. Including the unchanged
+module resolved both. The earlier command check was interrupted after
+stock comparison (exit 143) to replace the writer and refresh the pin.
+
+The update 7 runner requires a complete entry for the selected path
+with every named status passed in addition to exit 0, the counts and
+the three named arms. Each invocation still names one file. Set the
+native executable budget to one hour under contention. Earlier counts
+in this study describe their respective checkpoints.
+
+The native trial of the new writer had 597 of 999 Lean sites approved
+on update 6. The same K on update 7 has 598 approved, 401 residual.
+The trial print added one trailing newline. The previous 625 approvals
+were on a different program containing the old diagnostic formatter
+and base JSON writer. There is no observed proof loss on the same source.
+
+The first new writer sample reported
+`SURVIVED main.lsrk:7  job.len<18 -> false  if job.len<18: return 8`.
+The short loan was exercised on directory start, where at_leases also
+rejects the short job. A short loan at command admission now checks
+the iOS guard independently. No earlier witness was dropped.
+
+The new command-entry witness rejected the surviving short-job mutation
+when rerun on 3214567e. All six current main faults were refused. The
+final sample is oracle/main-writer.tsv. This replaces the preceding
+main-device sample. Current module samples still total 59 refusals and
+one PlanText equivalence among 60 changes.
+
+The separate builder retry used the private home and completed its
+Rust and Swift compilations, but a later workspace refresh overlapped it.
+It stopped at resident_tests.rs:690 with
+`development host input $WORK/workspace/Cargo.lock changed during rebuild; retry open ios`.
+The copied Cargo.lock still compared byte for byte with the reference.
+The Apple snapshot is sensitive to file replacement during a build.
+Leave the active workspace alone for the full Cargo run. The cache
+marker certifying inputs was absent after the refusal. No marker was
+added by the harness.

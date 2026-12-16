@@ -53,3 +53,135 @@ shared/binding.lsrk	22	1	2	refused	-
 shared/binding.lsrk	22	1	0	refused	-
 shared/binding.lsrk	24	false	true	refused	-
 shared/binding.lsrk	25	true	false	refused	-
+shared/callbacks.lsrk	17	event==0	false	refused	-
+shared/callbacks.lsrk	17	event==0	true	refused	-
+shared/callbacks.lsrk	17	==	!=	refused	-
+shared/callbacks.lsrk	22	<	<=	refused	-
+shared/callbacks.lsrk	27	true	false	refused	-
+shared/callbacks.lsrk	30	true	false	refused	-
+shared/callbacks.lsrk	34	==	!=	refused	-
+shared/callbacks.lsrk	34	1	0	refused	-
+shared/callbacks.lsrk	35	==	!=	refused	-
+shared/callbacks.lsrk	35	false	true	refused	-
+shared/callbacks.lsrk	35	calls.pending==0	true	refused	-
+shared/callbacks.lsrk	35	calls.pending==0	false	refused	-
+shared/callbacks.lsrk	35	0	1	refused	-
+shared/callbacks.lsrk	37	true	false	refused	-
+shared/callbacks.lsrk	43	calls.until==0	false	refused	-
+shared/callbacks.lsrk	43	calls.until==0	true	refused	-
+shared/callbacks.lsrk	43	==	!=	refused	-
+shared/callbacks.lsrk	43	0	1	refused	-
+shared/callbacks.lsrk	45	+	-	refused	-
+shared/callbacks.lsrk	45	1	2	refused	-
+shared/callbacks.lsrk	46	before==0	false	refused	-
+shared/callbacks.lsrk	46	before==0	true	refused	-
+shared/callbacks.lsrk	46	==	!=	refused	-
+shared/callbacks.lsrk	52	prior.until==0 or prior.next!=0 or list.last==0	true	refused	-
+shared/callbacks.lsrk	52	==	!=	refused	-
+shared/callbacks.lsrk	52	or	and	refused	-
+shared/callbacks.lsrk	52	==	!=	refused	-
+shared/callbacks.lsrk	52	or	and	refused	-
+shared/callbacks.lsrk	52	false	true	refused	-
+shared/callbacks.lsrk	52	prior.until==0 or prior.next!=0 or list.last==0	false	refused	-
+shared/callbacks.lsrk	52	!=	==	refused	-
+shared/callbacks.lsrk	54	true	false	refused	-
+shared/callbacks.lsrk	58	paused or (force and scheduled)	false	refused	-
+shared/callbacks.lsrk	58	and	or	refused	-
+shared/callbacks.lsrk	58	paused or (force and scheduled)	true	refused	-
+shared/callbacks.lsrk	58	or	and	refused	-
+shared/callbacks.lsrk	62	<=	<	refused	-
+shared/callbacks.lsrk	65	has and accept(tick:,end:)	true	refused	-
+shared/callbacks.lsrk	65	and	or	refused	-
+shared/callbacks.lsrk	65	has and accept(tick:,end:)	false	refused	-
+shared/payload.lsrk	9	0	1	refused	-
+shared/payload.lsrk	9	0	1	refused	-
+shared/payload.lsrk	15	and	or	refused	-
+shared/payload.lsrk	15	>	>=	refused	-
+shared/payload.lsrk	15	<=	<	refused	-
+shared/payload.lsrk	15	-	+	refused	-
+shared/payload.lsrk	15	0xffffffff	0x100000000	refused	-
+shared/payload.lsrk	15	0xffffffff	0xfffffffe	refused	-
+shared/payload.lsrk	15	0	1	refused	-
+shared/payload.lsrk	16	+	-	refused	-
+shared/payload.lsrk	17	>=	>	SURVIVED	If held equals finish both branches return that same extent. Unequal inputs take the original branch.
+shared/payload.lsrk	17	held>=finish	true	refused	-
+shared/payload.lsrk	17	held>=finish	false	refused	-
+shared/payload.lsrk	22	>	>=	refused	-
+shared/payload.lsrk	22	0	1	refused	-
+shared/payload.lsrk	30	>	>=	refused	-
+shared/payload.lsrk	30	false	true	refused	-
+shared/payload.lsrk	30	next>0xffffffff	true	refused	-
+shared/payload.lsrk	30	next>0xffffffff	false	refused	-
+shared/payload.lsrk	30	0xffffffff	0xfffffffe	refused	-
+shared/payload.lsrk	30	0xffffffff	0x100000000	refused	-
+shared/payload.lsrk	31	!=	==	refused	-
+shared/payload.lsrk	31	next!=as_u64(row.generation)+1	true	refused	-
+shared/payload.lsrk	31	next!=as_u64(row.generation)+1	false	refused	-
+shared/payload.lsrk	31	false	true	refused	-
+shared/payload.lsrk	31	+	-	refused	-
+shared/payload.lsrk	31	1	2	refused	-
+shared/payload.lsrk	31	1	0	refused	-
+shared/payload.lsrk	33	0	1	refused	-
+shared/payload.lsrk	34	true	false	refused	-
+shared/slots.lsrk	21	<=	<	refused	-
+shared/slots.lsrk	25	<	<=	refused	-
+shared/slots.lsrk	26	lo>=hi	false	refused	-
+shared/slots.lsrk	26	lo>=hi	true	refused	-
+shared/slots.lsrk	26	>=	>	refused	-
+shared/slots.lsrk	28	<	<=	refused	-
+shared/slots.lsrk	28	rows[mid].look<look	false	refused	-
+shared/slots.lsrk	28	rows[mid].look<look	true	refused	-
+shared/slots.lsrk	38	<=	<	refused	-
+shared/slots.lsrk	40	<	<=	refused	-
+shared/slots.lsrk	40	pos<table.used and rows[pos].look==look	false	refused	-
+shared/slots.lsrk	40	pos<table.used and rows[pos].look==look	true	refused	-
+shared/slots.lsrk	40	==	!=	refused	-
+shared/slots.lsrk	40	and	or	refused	-
+shared/slots.lsrk	44	==	!=	refused	-
+shared/slots.lsrk	44	==	!=	refused	-
+shared/slots.lsrk	44	and	or	refused	-
+shared/slots.lsrk	50	<	<=	refused	-
+shared/slots.lsrk	51	not rc_slot_accept(table:,header:)	false	refused	-
+shared/slots.lsrk	51	not	(removed)	refused	-
+shared/slots.lsrk	51	not rc_slot_accept(table:,header:)	true	refused	-
+shared/slots.lsrk	53	>	>=	refused	-
+shared/slots.lsrk	53	pos>0	false	refused	-
+shared/slots.lsrk	54	<=	<	SURVIVED	This edits a proof annotation only. At entry the cursor equals used, so strict inequality is not provable. The executed loop condition and all writes are unchanged.
+shared/slots.lsrk	56	before.look<look	false	refused	-
+shared/slots.lsrk	56	<	<=	refused	-
+shared/slots.lsrk	56	before.look<look	true	refused	-
+shared/slots.lsrk	57	before.look==look	false	refused	-
+shared/slots.lsrk	57	before.look==look	true	refused	-
+shared/slots.lsrk	57	==	!=	refused	-
+shared/slots.lsrk	60	i>pos	false	refused	-
+shared/slots.lsrk	60	>	>=	refused	-
+shared/slots.lsrk	61	<=	<	SURVIVED	This edits a proof annotation only. At entry the cursor equals used, so strict inequality is not provable. The executed loop condition and all writes are unchanged.
+shared/slots.lsrk	70	not rc_slot_accept(table:,header:)	false	refused	-
+shared/slots.lsrk	70	false	true	refused	-
+shared/slots.lsrk	70	not	(removed)	refused	-
+shared/slots.lsrk	70	not rc_slot_accept(table:,header:)	true	refused	-
+shared/slots.lsrk	71	rc_registration_has(row: header,field: 1)	true	refused	-
+shared/slots.lsrk	71	rc_registration_has(row: header,field: 1)	false	refused	-
+shared/slots.lsrk	73	true	false	refused	-
+shared/epoch.lsrk	10	1048576	1048575	refused	-
+shared/epoch.lsrk	10	1048576	1048577	refused	-
+shared/epoch.lsrk	16	generation>epoch.newest	false	refused	-
+shared/epoch.lsrk	16	generation>epoch.newest	true	refused	-
+shared/epoch.lsrk	16	>	>=	SURVIVED	Only equality changes paths. Assigning newest to its existing value has no visible effect and both branches return that same value.
+shared/epoch.lsrk	18	1048576	1048577	refused	-
+shared/epoch.lsrk	18	1048576	1048575	refused	-
+shared/epoch.lsrk	25	not	(removed)	refused	-
+shared/epoch.lsrk	25	not rgba and not bgra	false	refused	-
+shared/epoch.lsrk	25	not	(removed)	refused	-
+shared/epoch.lsrk	25	not rgba and not bgra	true	refused	-
+shared/epoch.lsrk	25	and	or	refused	-
+shared/epoch.lsrk	25	1	2	refused	-
+shared/epoch.lsrk	25	1	0	refused	-
+shared/epoch.lsrk	26	generation<=epoch.newest and not in_place	false	refused	-
+shared/epoch.lsrk	26	<=	<	refused	-
+shared/epoch.lsrk	26	generation<=epoch.newest and not in_place	true	refused	-
+shared/epoch.lsrk	26	and	or	refused	-
+shared/epoch.lsrk	26	not	(removed)	refused	-
+shared/epoch.lsrk	26	2	3	refused	-
+shared/epoch.lsrk	26	2	1	refused	-
+shared/epoch.lsrk	27	0	1	refused	-

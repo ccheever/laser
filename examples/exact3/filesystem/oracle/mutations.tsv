@@ -28,3 +28,19 @@ mkdir-eexist	mkdir_race	if io.err==17: io.err=0	if io.err==18: io.err=0
 eintr-retry	interrupted	if io.err==4:	if io.err==5:
 size-sign	signed_size	if log[at+3]>9223372036854775807	if false
 join-wrap	join_overflow	as_u64(x)+as_u64(y)+as_u64(sep.len)>4294967290	x+y+sep.len>4294967290
+walk-release	walk_frames	w.depth=n-1	w.depth=n
+walk-stale	walk_receipts	ticket!=w.ticket or op==0	op==0
+walk-cap	walk_limits	b>w.arg or c>1	b>=w.arg or c>1
+walk-empty	walk_empty	as_u64(a)+4>as_u64(bytes.len-w.base)	as_u64(a)+4>=as_u64(bytes.len-w.base)
+json-terminal	terminal	event>19	event>=19
+completion	completion	log[previous.pos+i]=row[i]	log[i]=row[i]
+pin-pop	pin_walk	s.open=rows[row.parent-1].parent	s.open=row.parent
+pin-count	pin_payload	reply.size>as_u64(row.bytes)	reply.size>=as_u64(row.bytes)
+pin-ticket	pin_identity	reply.sequence!=s.sequence	false
+pin-leaf	pin_capacity	name[i]==47 or name[i]==0	name[i]==0
+pin-release	pin_release	if s.sequence>18446744073709551615-as_u64(s.depth)	if s.sequence>=18446744073709551615-as_u64(s.depth)
+cb-swallow	visit_callback	let visited=fs_call(edit io:, log:, op: 19, fd: dir, a: path, b: leaf, c: 0, d: 0)	let visited=fs_call(edit io:, log:, op: 19, fd: dir, a: path, b: leaf, c: 0, d: 0)\n\t\t\tif io.err==9000: io.err=0
+ds-fifo	visit_finder	if not info.regular:\n\t\t\tio.err=10027	if not info.regular and not fs_eq(b:, p: leaf, s: b".DS_Store"):\n\t\t\tio.err=10027
+mac-nofollow	stat_flags	if io.mac: nofollow=32	if io.mac: nofollow=16
+inv-high	inventory_words	value: as_u32(n>>as_u64(32))	value: as_u32(n>>as_u64(31))
+page-sat	page_equal	if size>=left: return 0\n\treturn left-size	if size>left: return 0\n\treturn left-size-1+1

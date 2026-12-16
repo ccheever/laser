@@ -21,6 +21,9 @@ fn at_ordering_request(edit job: Slice[u64], op: u64) -> u32:
 
 fn at_ordering_finish(edit job: Slice[u64], error, value: u64) -> u32:
 	job[4]=error
+	// Retain the diagnostic path slot even after cleanup and close.
+	job[13]=0
+	if error==14 or error==15: job[13]=1
 	job[8]=value
 	job[3]=0
 	job[11]=0

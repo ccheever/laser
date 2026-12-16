@@ -6,6 +6,10 @@ fn p3_mt_coords(data: Slice[u8], at: u32, p: GMV3) -> bool:
 pub fn p3_check_feature(s, ids: Slice[u32], data: Slice[u8]) -> u32:
 	facets fuel
 	let m=p3_mesh_view(s)
+	let v=p3_mesh_topology(s:, triangles: false)
+	let t=p3_mesh_topology(s:, triangles: true)
+	if v.start!=11 or v.count!=s[0]: return 101
+	if t.start!=11+3*s[0] or t.count!=s[1]: return 102
 	let i=m.triangles.count-1
 	let cluster=ids[i]
 	let q=GMV3(x: 0.25, y: -1.5, z: 0.375)
@@ -24,7 +28,7 @@ pub fn p3_check_feature(s, ids: Slice[u32], data: Slice[u8]) -> u32:
 	if p3_mesh_holds(s:, m:, tri: i, n: axis, p: q)!=(data.read_u32_le(52)!=0): return 6
 	for f in 0..<7:
 		if p3_mesh_canonical(s:, m:, cluster:, feature: 7*i+f)!=data.read_u32_le(56+8*f): return 7
-		if p3_mesh_admits(s:, m:, tri: i, feature: f, q: origin, n: q)!=(data.read_u32_le(60+8*f)!=0): return 8
+		if p3_mesh_admission(s:, tri: i, feature: f, q: origin, n: q)!=(data.read_u32_le(60+8*f)!=0): return 8
 	if p3_mesh_canonical(s:, m:, cluster:, feature: 0xffffffff)!=data.read_u32_le(112): return 9
 	return p3_mt_queries(s:, m:, cluster:, data:)
 

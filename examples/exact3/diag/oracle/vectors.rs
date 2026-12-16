@@ -1,3 +1,13 @@
+mod typed {
+    use exact_diag::{
+        Action, Applicability, Class, Diagnostic, FileEdit, Fix, HostFact, Range, Related,
+        Replacement, Severity,
+    };
+    mod wire {
+        include!(concat!(env!("PORT_DIR"), "/oracle/adapter/typed.rs"));
+    }
+    pub use wire::{encode, receive};
+}
 mod adapter_probe {
     use exact_diag as api;
     include!("probe.rs");
@@ -225,6 +235,7 @@ fn extra() {
     file.replacements.truncate(2);
     let _ = plan_edits(&[&file], |_| Ok::<_, String>(b"abc".to_vec()));
     reviewer();
+    host_values();
     let data = archive(ENTRIES);
     send(15, &data, b"", ids.as_bytes());
     vector(format!("dg_runtime_sources(data: {})", blob(&data)));
@@ -480,13 +491,237 @@ fn reviewer() {
         );
     }
 
-    for bytes in [b"\r\n".as_slice(), b"\r", b"\n", b"a\r\n", b"\r\nb", b"\r\r\n"] {
-        let files = &[FixtureFile {path:"p",bytes}];
-        send(17,&pack(files),b"",rust::catalog::show_files(files).as_bytes());
+    for bytes in [
+        b"\r\n".as_slice(),
+        b"\r",
+        b"\n",
+        b"a\r\n",
+        b"\r\nb",
+        b"\r\r\n",
+    ] {
+        let files = &[FixtureFile { path: "p", bytes }];
+        send(
+            17,
+            &pack(files),
+            b"",
+            rust::catalog::show_files(files).as_bytes(),
+        );
     }
     for msg in [r"\f", r"\u000c", r"\r"] {
         let wire = base.replace("probe", msg);
         let d = serde_json::from_str::<Diagnostic>(&wire).unwrap();
         send(5, wire.as_bytes(), b"", &json(&d));
+    }
+}
+
+fn host_values() {
+    use exact_diag::{Action, Class, HostFact, Range, Related, Severity};
+    use typed::encode;
+    let json = |d: &Diagnostic| serde_json::to_vec(d).unwrap();
+    let id = ids::FIX_EDIT_INVALID;
+    let d = Diagnostic::new(id, "a\n🦀\0\"");
+    let range = Range {
+        file: "é".into(),
+        start: 0,
+        end: usize::MAX,
+        line: 1,
+        column: 2,
+    };
+    let edit = FileEdit {
+        file: "p".into(),
+        revision: rust::revision(b"x"),
+        replacements: vec![Replacement {
+            start: 0,
+            end: 1,
+            text: "é".into(),
+        }],
+    };
+    let levels = [
+        Applicability::MachineApplicable,
+        Applicability::PossiblyWrong,
+        Applicability::None,
+    ];
+    let mut labels = Vec::new();
+    for (index, level) in levels.into_iter().enumerate() {
+        let mut bounds = (labels.len() as u32).to_le_bytes().to_vec();
+        labels.extend(level.describe().as_bytes());
+        bounds.extend((labels.len() as u32).to_le_bytes());
+        send(83, &[index as u8 + 1], &[], &bounds);
+        let title = encode(&("fix", level));
+        let argv = ["a".to_owned(), "b".to_owned()];
+        let cmd = Fix::command("fix", level, argv.clone());
+        send(102, &title, &encode(&argv[..]), &encode(&cmd));
+        let fix = Fix::edit("fix", level, vec![edit.clone()]);
+        send(103, &title, &encode(&vec![edit.clone()]), &encode(&fix));
+        let mut rich = d
+            .clone()
+            .range(range.clone())
+            .lost("中")
+            .expected("e")
+            .actual("a")
+            .related(range.clone(), "note")
+            .host_fact("arm", "x")
+            .fix(cmd)
+            .fix(fix)
+            .consequence(d.clone())
+            .consequence(d.clone().consequence(d.clone()));
+        for (class, severity) in [
+            (Class::Finding, Severity::Warning),
+            (Class::Environment, Severity::Error),
+            (Class::Usage, Severity::Error),
+            (Class::Internal, Severity::Error),
+        ] {
+            rich.class = class;
+            rich.severity = severity;
+            let bytes = encode(&rich);
+            assert_eq!(typed::receive::<Diagnostic>(&bytes), rich);
+            send(69, &json(&rich), &[], &bytes);
+            send(67, &bytes, &[], rust::render(&rich).as_bytes());
+            send(
+                101,
+                &encode(&d),
+                &bytes,
+                &encode(&d.clone().consequence(rich.clone())),
+            );
+        }
+    }
+    send(105, &[], &[], &labels);
+    send(
+        87,
+        &encode(&(id.name, id.class, id.severity)),
+        d.message.as_bytes(),
+        &encode(&d),
+    );
+    send(
+        94,
+        &encode(&d),
+        &encode(&range),
+        &encode(&d.clone().range(range.clone())),
+    );
+    send(95, &encode(&d), &encode(""), &encode(&d.clone().lost("")));
+    send(
+        96,
+        &encode(&d),
+        &encode("e"),
+        &encode(&d.clone().expected("e")),
+    );
+    send(
+        97,
+        &encode(&d),
+        &encode("a"),
+        &encode(&d.clone().actual("a")),
+    );
+    send(
+        98,
+        &encode(&d),
+        &encode(&HostFact {
+            host: "p".into(),
+            fact: "b".into(),
+        }),
+        &encode(&d.clone().host_fact("p", "b")),
+    );
+    send(
+        99,
+        &encode(&d),
+        &encode(&Related {
+            range: range.clone(),
+            note: "".into(),
+        }),
+        &encode(&d.clone().related(range, "")),
+    );
+    let f = Fix {
+        title: "run".into(),
+        applicability: levels[0],
+        action: Action::Command { argv: vec![] },
+    };
+    send(100, &encode(&d), &encode(&f), &encode(&d.clone().fix(f)));
+    let mut fields = serde_json::to_value(&d).unwrap();
+    let seq = serde_json::Value::Array(
+        [
+            "id",
+            "class",
+            "severity",
+            "message",
+            "range",
+            "lost",
+            "expected",
+            "actual",
+            "related",
+            "host_fact",
+            "fixes",
+            "doc",
+            "consequences",
+        ]
+        .iter()
+        .map(|key| fields[*key].take())
+        .collect(),
+    );
+    for raw in [
+        seq.clone(),
+        serde_json::json!([]),
+        serde_json::json!([null]),
+        {
+            let mut extra = seq;
+            extra.as_array_mut().unwrap().push(serde_json::Value::Null);
+            extra
+        },
+    ] {
+        let s = serde_json::to_vec(&raw).unwrap();
+        if let Ok(value) = serde_json::from_slice::<Diagnostic>(&s) {
+            send(5, &s, &[], &json(&value));
+        } else {
+            vector(format!("dg_refusal(op: 5, s: {}, aux: b\"\")", blob(&s)));
+        }
+    }
+    for depth in [62, 63, 64, 70] {
+        let mut root = d.clone();
+        for _ in 0..depth {
+            root = d.clone().consequence(root);
+        }
+        let frame = encode(&root);
+        assert_eq!(typed::receive::<Diagnostic>(&frame), root);
+        vector(format!(
+            "dg_deep(op: 67, s: {}, aux: b\"\", want: {})",
+            blob(&frame),
+            blob(rust::render(&root).as_bytes())
+        ));
+        let next = root.consequence(d.clone());
+        vector(format!(
+            "dg_deep(op: 101, s: {}, aux: {}, want: {})",
+            blob(&frame),
+            blob(&encode(&d)),
+            blob(&encode(&next))
+        ));
+    }
+    let mut chain = d.clone();
+    for _ in 0..70 {
+        chain = d.clone().consequence(chain);
+    }
+    let location = Range::in_text("x", "z", 0, 1);
+    vector(format!(
+        "dg_deep(op: 30, s: {}, aux: {}, want: {})",
+        blob(&json(&chain)),
+        blob(&serde_json::to_vec(&location).unwrap()),
+        blob(&json(&chain.range(location)))
+    ));
+    for bytes in [
+        b"".as_slice(),
+        b"\x00",
+        b"\x11",
+        b"\x01",
+        b"\x01\x01\0\0\0\xff",
+        b"\x02\0\0\0\0\0\0\0",
+        b"\x03\0\0\0",
+        b"\x03\x01\0\0\0",
+        b"\x03\0\0\0\0\0",
+        b"\x04\0\0\0\0",
+    ] {
+        vector(format!(
+            "dg_refusal(op: 66, s: {}, aux: b\"\")",
+            blob(bytes)
+        ));
+    }
+    for text in [vec![], vec![String::new()], vec!["é".to_string()]] {
+        send(66, &encode(&text), &[], rust::render_argv(&text).as_bytes());
     }
 }

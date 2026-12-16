@@ -1,0 +1,52 @@
+fn forma_dtcg_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op==7: return forma_dt_test_groups(s:,x:,edit dst:)
+	if op<3: return forma_dtcg_name(op:,s:,edit dst:)
+	var words: FixedArray[u32,1024]=fixed_new()
+	var tmp: FixedArray[u8,1024]=fixed_new()
+	var tape: FixedArray[u8,4096]=fixed_new()
+	let n=forma_import_json(s:,bounded: false,edit tape: words.as_mut_slice(),edit err: tmp.as_mut_slice(),edit dst: tape.as_mut_slice())
+	if n==FORMA_SHORT or tape.as_slice().read_u32_le(0)!=0: return FORMA_SHORT-2
+	let data=tape.as_slice().take(n)
+	if op==6:
+		var mark: FixedArray[u8,4]=fixed_new()
+		if forma_dtcg_node(op: 0,s: data,name: x,edit tmp: tmp.as_mut_slice(),edit dst: mark.as_mut_slice())!=4: return FORMA_SHORT-2
+		if mark.as_slice().read_u32_le(0)!=0: return forma_write(edit dst:,pos: 0,v: 1)
+		return forma_write(edit dst:,pos: 0,v: 0)
+	return forma_dtcg_node(op: op-2,s: data,name: x,edit tmp: tmp.as_mut_slice(),edit dst:)
+
+fn forma_dtcg_replay(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	var i: u32=0
+	while i<data.len:
+		let op=data.read_u32_le(i)
+		let n=data.read_u32_le(i+4)
+		i+=8
+		let s=data.tail(i).take(n)
+		i+=n
+		let m=data.read_u32_le(i)
+		let x=data.tail(i+4).take(m)
+		i+=4+m
+		let size=data.read_u32_le(i)
+		i+=4
+		if size!=0:
+			if forma_dtcg_probe(op:,s:,x:,edit dst: dst.as_mut_slice().take_mut(size-1))!=FORMA_SHORT: return false
+		let used=forma_dtcg_probe(op:,s:,x:,edit dst: dst.as_mut_slice().take_mut(size))
+		if used!=size or not data.eq_at(i,dst.as_slice().take(size)): return false
+		i+=size
+	return true
+
+
+@export_abi
+pub fn test_forma_short_pointer_segment() -> bool:
+	var tape: FixedArray[u8,512]=fixed_new()
+	var words: FixedArray[u32,128]=fixed_new()
+	var tmp: FixedArray[u8,32]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	let raw=b"{\"abc\":{\"$value\":1},\"a\":{\"$ref\":\"#/abc\"}}"
+	let n=forma_import_json(s: raw,bounded: false,edit tape: words.as_mut_slice(),edit err: tmp.as_mut_slice(),edit dst: tape.as_mut_slice())
+	if n==FORMA_SHORT: return false
+	for i in 0..<3:
+		if forma_dtcg_node(op: 2,s: tape.as_slice().take(n),name: b"{a}",edit tmp: tmp.as_mut_slice().take_mut(i),edit dst: dst.as_mut_slice())!=FORMA_SHORT: return false
+	if forma_dtcg_node(op: 2,s: tape.as_slice().take(n),name: b"{a}",edit tmp: tmp.as_mut_slice().take_mut(3),edit dst: dst.as_mut_slice())!=4: return false
+	return dst.as_slice().read_u32_le(0)==1

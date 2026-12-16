@@ -17,9 +17,10 @@ crate-private types. The table defines the port boundary.
 | Item, node, Clone, Copy, range | GdItem, gd_item_range | Value copies retain node index and generation. Range is relative to the first line |
 | Placement::new | gd_place_new | Frame lends fresh storage. Check explicit tracks before collecting any children |
 | Placement::step | gd_place_step | One charged transition. Placement owns stable ordering, queues, candidate, bitsets and cursors |
-| Placement.items, out_of_flow, first, end, coverage | GdPlaceState and frame-local arenas | K publishes ordered items and out-of-flow keys separately. Half-open bounds and coverage deltas advance inline first |
+| Placement.items, out_of_flow, first, end | GdPlaceState and frame-local arenas | K publishes ordered items and out-of-flow keys separately. Bounds are half-open |
+| Placement.coverage | GdPlacementCells.coverage and GdCoverageLine | K stores both axes and lends one signed delta per sizing request. A stored zero differs from an absent line |
 | Placement::positioned_lines | gd_absolute_edges | Absolute edges borrow explicit and final bounds. Each absent edge uses padding |
-| Placement::retire | GdPlacementCells.retire, release | Transfer the pending batches once. The host arena schedules each K release and drains the published coverage maps separately |
+| Placement::retire | GdPlacementCells.retire, release | Transfer the pending batches once. The host arena schedules each K release, including published keys |
 
 The native GdPlacementCells session owns the state and all working
 storage. A min-heap orders nonzero priorities by order and source
@@ -29,18 +30,20 @@ coverage deltas and 64-bit occupancy words. Probe and mark each visit up
 to 64 cells per call. Clear counts distinct overflow words and cursor
 keys in batches of 64.
 
-On cancellation the session reports heap, wide-word, cursor and two
-unpublished key counts. The Rust carrier takes the session and transfers
-the five iterators to the fragment arena. Each scheduled release pops one
-K entry. The final iterator drop releases the session. Publication hands
-the coverage maps to the frame, so the K owner omits their keys from its
-retirement counts after publication. See the [queue checks](oracle/stock/README.md).
+The frame supplies repeat flags. K selects the enabled axes with
+gd_coverage_mask and records endpoints with gd_place_cover. Sizing
+borrows the completed session for one line at a time through the
+[shared coverage interface](../EXPORTS.md#placement-coverage).
+Retirement closes all loans and reports the heap, wide-word, cursor,
+inline-key and block-key counts even after publication. The Rust
+carrier transfers five iterators to the fragment arena. Each scheduled
+release pops one K entry. The last iterator drop releases the session.
+See the [queue checks](oracle/stock/README.md).
 
-The Rust adapter answers child-walk requests using the original
-BoxChildren and styles. At completion it projects the ordered items,
-positioned keys and deltas into the collections required by the Rust
-frame. The copies are temporary host costs. A K frame can read its
-own arena slots. The stock private probe test still calls the K scan.
+The standalone adapter answers child-walk requests using BoxChildren
+and styles. At completion it projects ordered items and positioned
+keys into the collections required by the Rust frame. The combined
+frame supplies the shared walk. The stock private probe test calls the K scan.
 
 The enclosing frame spends the budget before a call. The API supplies
 BoxChildren events, styles, length resolution and fragment retirement.

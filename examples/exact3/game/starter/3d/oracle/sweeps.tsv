@@ -1,0 +1,303 @@
+file	line	class	was	became	result	seconds	source
+game.lsrk	11	1	rover.len<4	true	refused	4	if rover.len<4: return false
+game.lsrk	11	1	rover.len<4	false	refused	4	if rover.len<4: return false
+game.lsrk	11	1	false	true	refused	3	if rover.len<4: return false
+game.lsrk	11	1	<	<=	refused	3	if rover.len<4: return false
+game.lsrk	16	1	true	false	refused	3	return true
+game.lsrk	19	1	x>limit	false	refused	5	if x>limit: return limit
+game.lsrk	19	1	>	>=	SURVIVED	5	if x>limit: return limit
+game.lsrk	19	1	x>limit	true	refused	3	if x>limit: return limit
+game.lsrk	20	1	<	<=	SURVIVED	4	if x< -limit: return -limit
+game.lsrk	20	1	x< -limit	false	refused	4	if x< -limit: return -limit
+game.lsrk	20	1	x< -limit	true	refused	3	if x< -limit: return -limit
+game.lsrk	27	1	<	<=	refused	4	if rover.len<4 or stride>255: return 4
+game.lsrk	27	1	or	and	refused	3	if rover.len<4 or stride>255: return 4
+game.lsrk	27	1	rover.len<4 or stride>255	true	refused	3	if rover.len<4 or stride>255: return 4
+game.lsrk	27	1	>	>=	refused	3	if rover.len<4 or stride>255: return 4
+game.lsrk	27	1	rover.len<4 or stride>255	false	refused	3	if rover.len<4 or stride>255: return 4
+game.lsrk	29	2	>>	<<	refused	3	let dz=as_i32((keys>>2)&1)-as_i32((keys>>3)&1)
+game.lsrk	30	2	+	-	refused	3	let tx=ct_bound(x:rover[2]+dx*as_i32(stride),limit:CT_REACH)
+game.lsrk	31	2	+	-	refused	3	let tz=ct_bound(x:rover[3]+dz*as_i32(stride),limit:CT_REACH)
+game.lsrk	34	1	==	!=	refused	4	if sx==0 and sz==0 and tx==rover[2] and tz==rover[3]: return 0
+game.lsrk	34	1	==	!=	refused	6	if sx==0 and sz==0 and tx==rover[2] and tz==rover[3]: return 0
+game.lsrk	34	1	sx==0 and sz==0 and tx==rover[2] and tz==rover[3]	true	refused	3	if sx==0 and sz==0 and tx==rover[2] and tz==rover[3]: return 0
+game.lsrk	34	1	and	or	refused	3	if sx==0 and sz==0 and tx==rover[2] and tz==rover[3]: return 0
+game.lsrk	34	1	and	or	refused	4	if sx==0 and sz==0 and tx==rover[2] and tz==rover[3]: return 0
+game.lsrk	34	1	==	!=	refused	3	if sx==0 and sz==0 and tx==rover[2] and tz==rover[3]: return 0
+game.lsrk	34	1	sx==0 and sz==0 and tx==rover[2] and tz==rover[3]	false	refused	3	if sx==0 and sz==0 and tx==rover[2] and tz==rover[3]: return 0
+game.lsrk	34	1	==	!=	refused	4	if sx==0 and sz==0 and tx==rover[2] and tz==rover[3]: return 0
+game.lsrk	34	1	and	or	refused	4	if sx==0 and sz==0 and tx==rover[2] and tz==rover[3]: return 0
+game.lsrk	37	1	==	!=	refused	3	if sx==0 and sz==0: return 1
+game.lsrk	37	1	sx==0 and sz==0	false	refused	3	if sx==0 and sz==0: return 1
+game.lsrk	37	1	sx==0 and sz==0	true	refused	4	if sx==0 and sz==0: return 1
+game.lsrk	37	1	and	or	refused	3	if sx==0 and sz==0: return 1
+game.lsrk	37	1	==	!=	refused	3	if sx==0 and sz==0: return 1
+game.lsrk	40	1	rover[0]==tx and rover[1]==tz	false	refused	4	if rover[0]==tx and rover[1]==tz: return 3
+game.lsrk	40	1	and	or	refused	4	if rover[0]==tx and rover[1]==tz: return 3
+game.lsrk	40	1	rover[0]==tx and rover[1]==tz	true	refused	3	if rover[0]==tx and rover[1]==tz: return 3
+game.lsrk	40	1	==	!=	refused	3	if rover[0]==tx and rover[1]==tz: return 3
+game.lsrk	40	1	==	!=	refused	4	if rover[0]==tx and rover[1]==tz: return 3
+game.lsrk	47	1	low	true	refused	4	if low: return 512
+game.lsrk	47	1	low	false	refused	3	if low: return 512
+scene.lsrk	2	2	+	-	refused	1	let r2=x*x+z*z
+scene.lsrk	3	2	-	+	refused	2	var flat=(r2-110.0)/220.0
+scene.lsrk	4	1	flat<0.0	false	refused	1	if flat<0.0: flat=0.0
+scene.lsrk	4	1	flat<0.0	true	refused	1	if flat<0.0: flat=0.0
+scene.lsrk	4	1	<	<=	SURVIVED	1	if flat<0.0: flat=0.0
+scene.lsrk	5	1	>	>=	SURVIVED	1	if flat>1.0: flat=1.0
+scene.lsrk	5	1	flat>1.0	true	refused	1	if flat>1.0: flat=1.0
+scene.lsrk	5	1	flat>1.0	false	refused	1	if flat>1.0: flat=1.0
+scene.lsrk	6	2	+	-	refused	1	let a=gm_sin_cos(x*0.09+0.6)
+scene.lsrk	7	2	-	+	refused	1	let b=gm_sin_cos(z*0.08-0.4)
+scene.lsrk	8	2	-	+	refused	1	let c=gm_sin_cos(x*0.17-z*0.12)
+scene.lsrk	9	2	+	-	refused	1	return flat*(2.6+2.4*a.sine*b.cosine+1.6*a.cosine*b.sine+0.9*c.sine)
+scene.lsrk	9	2	+	-	refused	1	return flat*(2.6+2.4*a.sine*b.cosine+1.6*a.cosine*b.sine+0.9*c.sine)
+scene.lsrk	9	2	+	-	refused	1	return flat*(2.6+2.4*a.sine*b.cosine+1.6*a.cosine*b.sine+0.9*c.sine)
+scene.lsrk	12	1	false	true	refused	1	if pose.len<7: return false
+scene.lsrk	12	1	<	<=	refused	2	if pose.len<7: return false
+scene.lsrk	12	1	pose.len<7	false	refused	1	if pose.len<7: return false
+scene.lsrk	12	1	pose.len<7	true	refused	1	if pose.len<7: return false
+scene.lsrk	15	2	+	-	refused	2	let eye=GMV3(x:fx*0.25+9.4,y:4.45,z:fz*0.25+10.6)
+scene.lsrk	15	2	+	-	refused	1	let eye=GMV3(x:fx*0.25+9.4,y:4.45,z:fz*0.25+10.6)
+scene.lsrk	16	2	-	+	refused	2	let target=GMV3(x:fx*0.35-0.35,y:1.95,z:fz*0.35-1.25)
+scene.lsrk	16	2	-	+	refused	2	let target=GMV3(x:fx*0.35-0.35,y:1.95,z:fz*0.35-1.25)
+scene.lsrk	28	1	true	false	refused	1	return true
+scene.lsrk	31	1	mood==3	false	refused	2	if mood==3: return 0.30
+scene.lsrk	31	1	==	!=	refused	1	if mood==3: return 0.30
+scene.lsrk	31	1	mood==3	true	refused	2	if mood==3: return 0.30
+scene.lsrk	35	1	false	true	refused	2	if values.len<6: return false
+scene.lsrk	35	1	values.len<6	false	refused	1	if values.len<6: return false
+scene.lsrk	35	1	<	<=	refused	1	if values.len<6: return false
+scene.lsrk	35	1	values.len<6	true	refused	2	if values.len<6: return false
+scene.lsrk	38	1	mood==1	false	refused	2	if mood==1: gain=6.0
+scene.lsrk	38	1	mood==1	true	refused	2	if mood==1: gain=6.0
+scene.lsrk	38	1	==	!=	refused	2	if mood==1: gain=6.0
+scene.lsrk	39	1	==	!=	refused	1	if mood==2: gain=22.0
+scene.lsrk	39	1	mood==2	true	refused	2	if mood==2: gain=22.0
+scene.lsrk	39	1	mood==2	false	refused	2	if mood==2: gain=22.0
+scene.lsrk	40	1	mood==3	true	refused	2	if mood==3: gain=28.0
+scene.lsrk	40	1	mood==3	false	refused	2	if mood==3: gain=28.0
+scene.lsrk	40	1	==	!=	refused	1	if mood==3: gain=28.0
+scene.lsrk	47	1	true	false	refused	1	return true
+assets.lsrk	2	1	args.len<13	false	refused	2	if args.len<13: return 0
+assets.lsrk	2	1	<	<=	refused	2	if args.len<13: return 0
+assets.lsrk	3	1	id==0	false	refused	2	if id==0:
+assets.lsrk	3	1	id==0	true	refused	2	if id==0:
+assets.lsrk	9	1	id==1	true	refused	2	if id==1:
+assets.lsrk	15	1	id==2	false	refused	2	if id==2:
+assets.lsrk	27	1	==	!=	refused	2	if id==4:
+assets.lsrk	33	1	id==5	true	refused	2	if id==5:
+assets.lsrk	33	1	==	!=	refused	2	if id==5:
+assets.lsrk	40	1	id==6	false	refused	2	if id==6:
+assets.lsrk	46	1	id==7	false	refused	2	if id==7:
+assets.lsrk	46	1	id==7	true	refused	2	if id==7:
+assets.lsrk	58	1	==	!=	refused	2	if id==9:
+assets.lsrk	64	1	==	!=	refused	2	if id==10:
+assets.lsrk	68	1	id==11	true	refused	2	if id==11:
+assets.lsrk	73	1	id==12	true	refused	2	if id==12:
+assets.lsrk	99	1	id==15	false	refused	2	if id==15:
+assets.lsrk	103	1	id==16	false	refused	2	if id==16:
+assets.lsrk	103	1	==	!=	refused	2	if id==16:
+assets.lsrk	108	1	id==17	true	refused	2	if id==17:
+assets.lsrk	131	1	==	!=	refused	2	if id==1:
+assets.lsrk	131	1	id==1	false	refused	2	if id==1:
+assets.lsrk	140	1	id==2	true	refused	2	if id==2:
+assets.lsrk	149	1	id==3	false	refused	2	if id==3:
+assets.lsrk	149	1	==	!=	refused	2	if id==3:
+assets.lsrk	158	1	==	!=	refused	2	if id==4:
+assets.lsrk	158	1	id==4	true	refused	2	if id==4:
+assets.lsrk	158	1	id==4	false	refused	2	if id==4:
+assets.lsrk	167	1	id==5	true	refused	2	if id==5:
+assets.lsrk	167	1	==	!=	refused	2	if id==5:
+assets.lsrk	167	1	id==5	false	refused	2	if id==5:
+assets.lsrk	176	1	id==6	false	refused	2	if id==6:
+assets.lsrk	176	1	==	!=	refused	2	if id==6:
+assets.lsrk	194	1	id==8	false	refused	2	if id==8:
+assets.lsrk	202	1	id==9	true	refused	2	if id==9:
+assets.lsrk	210	1	id==10	false	refused	2	if id==10:
+assets.lsrk	218	1	id==11	false	refused	2	if id==11:
+assets.lsrk	218	1	==	!=	refused	2	if id==11:
+assets.lsrk	225	1	==	!=	refused	2	if id==12:
+assets.lsrk	232	1	id==13	false	refused	2	if id==13:
+view.lsrk	5	1	low	false	refused	2	if low: n=8
+view.lsrk	5	1	low	true	refused	2	if low: n=8
+view.lsrk	5	3	8	7	refused	1	if low: n=8
+view.lsrk	6	1	<	<=	refused	2	if lists.len<n: return 0
+view.lsrk	6	1	lists.len<n	false	refused	2	if lists.len<n: return 0
+view.lsrk	6	1	lists.len<n	true	refused	1	if lists.len<n: return 0
+view.lsrk	6	3	0	1	refused	1	if lists.len<n: return 0
+view.lsrk	7	1	<	<=	refused	0	for i in 0..<n:
+view.lsrk	9	2	-	+	refused	1	lists[n-1]=10
+view.lsrk	13	1	or	and	refused	1	if args.len<7 or mood>=4: return 0
+view.lsrk	13	1	<	<=	refused	1	if args.len<7 or mood>=4: return 0
+view.lsrk	13	1	args.len<7 or mood>=4	false	refused	2	if args.len<7 or mood>=4: return 0
+view.lsrk	13	1	args.len<7 or mood>=4	true	refused	2	if args.len<7 or mood>=4: return 0
+view.lsrk	13	1	>=	>	refused	2	if args.len<7 or mood>=4: return 0
+view.lsrk	17	3	3	2	refused	1	args[3]=ct_strength(mood)
+view.lsrk	21	1	low	true	refused	1	if low: return 2
+view.lsrk	21	1	low	false	refused	1	if low: return 2
+view.lsrk	26	1	>=	>	refused	1	if mood>=4: return 0
+view.lsrk	26	1	mood>=4	true	refused	2	if mood>=4: return 0
+view.lsrk	26	1	mood>=4	false	refused	2	if mood>=4: return 0
+view.lsrk	27	2	+	-	refused	1	return mood+1
+view.lsrk	30	1	material!=13 or values.len<6 or rgb.len<3	true	refused	1	if material!=13 or values.len<6 or rgb.len<3: return false
+view.lsrk	30	1	or	and	refused	1	if material!=13 or values.len<6 or rgb.len<3: return false
+view.lsrk	30	1	<	<=	refused	1	if material!=13 or values.len<6 or rgb.len<3: return false
+view.lsrk	30	1	or	and	refused	1	if material!=13 or values.len<6 or rgb.len<3: return false
+view.lsrk	30	1	false	true	refused	2	if material!=13 or values.len<6 or rgb.len<3: return false
+view.lsrk	30	1	!=	==	refused	2	if material!=13 or values.len<6 or rgb.len<3: return false
+view.lsrk	30	1	material!=13 or values.len<6 or rgb.len<3	false	refused	1	if material!=13 or values.len<6 or rgb.len<3: return false
+view.lsrk	30	1	<	<=	refused	1	if material!=13 or values.len<6 or rgb.len<3: return false
+view.lsrk	30	3	13	12	refused	1	if material!=13 or values.len<6 or rgb.len<3: return false
+view.lsrk	31	1	shape==6	true	refused	1	if shape==6:
+view.lsrk	31	1	==	!=	refused	2	if shape==6:
+view.lsrk	31	1	shape==6	false	refused	2	if shape==6:
+view.lsrk	33	3	1	2	refused	1	rgb[1]=values[5]
+view.lsrk	34	1	==	!=	refused	1	else if shape==15:
+view.lsrk	34	1	shape==15	true	refused	2	else if shape==15:
+view.lsrk	34	1	shape==15	false	refused	2	else if shape==15:
+view.lsrk	38	1	false	true	refused	1	return false
+view.lsrk	39	3	2	3	refused	1	rgb[2]=values[2]
+view.lsrk	40	1	true	false	refused	2	return true
+launch.lsrk	6	1	text.len<CT_WINDOW.len or size.len<2 or args.len<2	true	refused	1	if text.len<CT_WINDOW.len or size.len<2 or args.len<2: return 0
+launch.lsrk	6	1	<	<=	refused	1	if text.len<CT_WINDOW.len or size.len<2 or args.len<2: return 0
+launch.lsrk	6	1	or	and	refused	1	if text.len<CT_WINDOW.len or size.len<2 or args.len<2: return 0
+launch.lsrk	6	1	text.len<CT_WINDOW.len or size.len<2 or args.len<2	false	refused	1	if text.len<CT_WINDOW.len or size.len<2 or args.len<2: return 0
+launch.lsrk	6	1	<	<=	refused	1	if text.len<CT_WINDOW.len or size.len<2 or args.len<2: return 0
+launch.lsrk	6	1	or	and	refused	1	if text.len<CT_WINDOW.len or size.len<2 or args.len<2: return 0
+launch.lsrk	6	1	<	<=	refused	1	if text.len<CT_WINDOW.len or size.len<2 or args.len<2: return 0
+launch.lsrk	6	3	0	1	refused	1	if text.len<CT_WINDOW.len or size.len<2 or args.len<2: return 0
+launch.lsrk	6	3	2	3	refused	1	if text.len<CT_WINDOW.len or size.len<2 or args.len<2: return 0
+launch.lsrk	6	3	2	3	refused	2	if text.len<CT_WINDOW.len or size.len<2 or args.len<2: return 0
+launch.lsrk	6	3	2	1	refused	1	if text.len<CT_WINDOW.len or size.len<2 or args.len<2: return 0
+launch.lsrk	6	3	2	1	refused	1	if text.len<CT_WINDOW.len or size.len<2 or args.len<2: return 0
+launch.lsrk	7	3	0	1	refused	1	size[0]=960.0
+launch.lsrk	8	3	1	2	refused	2	size[1]=540.0
+launch.lsrk	8	3	1	0	refused	1	size[1]=540.0
+launch.lsrk	9	3	1	2	refused	1	args[0]=1
+launch.lsrk	9	3	0	1	refused	1	args[0]=1
+launch.lsrk	9	3	1	0	refused	1	args[0]=1
+launch.lsrk	10	3	1	0	refused	1	args[1]=0
+launch.lsrk	10	3	1	2	refused	1	args[1]=0
+launch.lsrk	10	3	0	1	refused	1	args[1]=0
+launch.lsrk	11	1	<	<=	refused	0	for i in 0..<CT_WINDOW.len:
+instances.lsrk	17	1	or	and	refused	2	if dst.len<8 or ids.len<2 or name.len<16: return 0
+instances.lsrk	17	1	<	<=	refused	2	if dst.len<8 or ids.len<2 or name.len<16: return 0
+instances.lsrk	18	1	i==57	true	refused	2	if i==57:
+instances.lsrk	22	1	i==0	false	refused	2	if i==0:
+instances.lsrk	32	1	i==2	false	refused	2	if i==2:
+instances.lsrk	42	1	==	!=	refused	2	if i==4:
+instances.lsrk	47	1	==	!=	refused	1	if i==5:
+instances.lsrk	52	1	i==6	true	refused	2	if i==6:
+instances.lsrk	52	1	i==6	false	refused	2	if i==6:
+instances.lsrk	57	1	==	!=	refused	2	if i==7:
+instances.lsrk	57	1	i==7	false	refused	2	if i==7:
+instances.lsrk	62	1	==	!=	refused	3	if i==8:
+instances.lsrk	62	1	i==8	true	refused	2	if i==8:
+instances.lsrk	67	1	i==9	true	refused	2	if i==9:
+instances.lsrk	72	1	i==10	true	refused	2	if i==10:
+instances.lsrk	82	1	i==12	true	refused	2	if i==12:
+instances.lsrk	87	1	i==13	false	refused	2	if i==13:
+instances.lsrk	102	1	==	!=	refused	2	if i==16:
+instances.lsrk	107	1	i==17	false	refused	2	if i==17:
+instances.lsrk	107	1	==	!=	refused	2	if i==17:
+instances.lsrk	112	1	i==18	false	refused	2	if i==18:
+instances.lsrk	117	1	i==19	false	refused	3	if i==19:
+instances.lsrk	122	1	==	!=	refused	2	if i==20:
+instances.lsrk	122	1	i==20	true	refused	2	if i==20:
+instances.lsrk	137	1	tree==1	false	refused	2	if tree==1:
+instances.lsrk	141	1	tree==2	true	refused	3	if tree==2:
+instances.lsrk	149	1	==	!=	refused	2	if tree==4:
+instances.lsrk	157	1	tree==6	false	refused	2	if tree==6:
+instances.lsrk	157	1	tree==6	true	refused	2	if tree==6:
+instances.lsrk	162	1	or	and	SURVIVED	2	if x< -5.8 or x>5.8 or z< -5.8 or z>5.8: base= -1.05
+instances.lsrk	162	1	>	>=	SURVIVED	2	if x< -5.8 or x>5.8 or z< -5.8 or z>5.8: base= -1.05
+instances.lsrk	164	1	part==0	false	refused	3	if part==0:
+instances.lsrk	170	1	part==1	true	refused	3	if part==1:
+instances.lsrk	190	1	i==49	true	refused	2	if i==49:
+instances.lsrk	195	1	i==50	false	refused	2	if i==50:
+instances.lsrk	195	1	i==50	true	refused	2	if i==50:
+instances.lsrk	200	1	i==51	true	refused	2	if i==51:
+instances.lsrk	200	1	==	!=	refused	2	if i==51:
+instances.lsrk	220	1	i==55	false	refused	3	if i==55:
+instances.lsrk	225	1	i==56	true	refused	2	if i==56:
+turn.lsrk	7	1	and	or	refused	2	requires stride<=255 and state.mood<4
+turn.lsrk	7	1	<	<=	refused	1	requires stride<=255 and state.mood<4
+turn.lsrk	7	1	<=	<	refused	1	requires stride<=255 and state.mood<4
+turn.lsrk	7	3	4	5	refused	1	requires stride<=255 and state.mood<4
+turn.lsrk	7	3	255	254	refused	1	requires stride<=255 and state.mood<4
+turn.lsrk	7	3	4	3	refused	1	requires stride<=255 and state.mood<4
+turn.lsrk	8	3	0	1	refused	1	var op:u32=0
+turn.lsrk	9	1	!=	==	refused	1	if (pressed&16)!=0:
+turn.lsrk	9	1	(pressed&16)!=0	false	refused	1	if (pressed&16)!=0:
+turn.lsrk	9	1	(pressed&16)!=0	true	refused	1	if (pressed&16)!=0:
+turn.lsrk	9	2	&	|	refused	1	if (pressed&16)!=0:
+turn.lsrk	9	3	16	17	refused	1	if (pressed&16)!=0:
+turn.lsrk	9	3	16	15	refused	1	if (pressed&16)!=0:
+turn.lsrk	11	3	4	3	refused	1	op=4
+turn.lsrk	12	1	not present	false	refused	1	if not present: return op
+turn.lsrk	12	1	not	(removed)	refused	1	if not present: return op
+turn.lsrk	12	1	not present	true	refused	1	if not present: return op
+turn.lsrk	13	3	4	3	refused	1	var row:FixedArray[i32,4]=fixed_new()
+turn.lsrk	13	3	4	5	SURVIVED	2	var row:FixedArray[i32,4]=fixed_new()
+turn.lsrk	14	3	0	1	refused	1	row[0]=state.rover.x
+turn.lsrk	15	3	1	2	refused	1	row[1]=state.rover.z
+turn.lsrk	16	3	2	3	refused	1	row[2]=state.rover.target_x
+turn.lsrk	16	3	2	1	refused	1	row[2]=state.rover.target_x
+turn.lsrk	17	3	3	4	refused	1	row[3]=state.rover.target_z
+turn.lsrk	17	3	3	2	refused	1	row[3]=state.rover.target_z
+turn.lsrk	18	2	|	&	refused	1	let motion=ct_tick(edit rover:row.as_mut_slice(),keys:held|pressed,stride:)
+turn.lsrk	19	1	motion!=0	true	SURVIVED	1	if motion!=0:
+turn.lsrk	19	1	!=	==	refused	1	if motion!=0:
+turn.lsrk	19	1	motion!=0	false	refused	1	if motion!=0:
+turn.lsrk	20	3	3	2	refused	1	state.rover=CtRover(x:row[0],z:row[1],target_x:row[2],target_z:row[3])
+turn.lsrk	20	3	0	1	refused	1	state.rover=CtRover(x:row[0],z:row[1],target_x:row[2],target_z:row[3])
+turn.lsrk	20	3	3	4	refused	1	state.rover=CtRover(x:row[0],z:row[1],target_x:row[2],target_z:row[3])
+turn.lsrk	20	3	1	2	refused	1	state.rover=CtRover(x:row[0],z:row[1],target_x:row[2],target_z:row[3])
+turn.lsrk	21	1	motion>=2	false	refused	1	if motion>=2:
+turn.lsrk	21	1	motion>=2	true	refused	2	if motion>=2:
+turn.lsrk	21	1	>=	>	refused	1	if motion>=2:
+turn.lsrk	21	3	2	1	refused	1	if motion>=2:
+turn.lsrk	23	3	1	2	refused	1	state.z=ct_coordinate(row[1])
+turn.lsrk	23	3	1	0	refused	1	state.z=ct_coordinate(row[1])
+turn.lsrk	24	2	+	-	refused	1	return op+motion
+draw.lsrk	6	1	<=	<	refused	2	requires item.cursor<=57
+draw.lsrk	7	1	==	!=	refused	2	if item.cursor==57: return 4
+draw.lsrk	7	1	item.cursor==57	true	refused	2	if item.cursor==57: return 4
+draw.lsrk	7	1	item.cursor==57	false	refused	2	if item.cursor==57: return 4
+draw.lsrk	7	3	57	56	refused	2	if item.cursor==57: return 4
+draw.lsrk	7	3	4	3	refused	2	if item.cursor==57: return 4
+draw.lsrk	7	3	4	5	refused	2	if item.cursor==57: return 4
+draw.lsrk	7	3	57	58	refused	2	if item.cursor==57: return 4
+draw.lsrk	8	1	<	<=	refused	2	if glow.len<6: return 0
+draw.lsrk	8	1	glow.len<6	true	refused	2	if glow.len<6: return 0
+draw.lsrk	8	1	glow.len<6	false	refused	2	if glow.len<6: return 0
+draw.lsrk	8	3	0	1	refused	2	if glow.len<6: return 0
+draw.lsrk	9	3	2	1	refused	2	var ids:FixedArray[u32,2]=fixed_new()
+draw.lsrk	9	3	2	3	SURVIVED	2	var ids:FixedArray[u32,2]=fixed_new()
+draw.lsrk	11	1	n==0	true	refused	2	if n==0: return 0
+draw.lsrk	11	1	n==0	false	refused	2	if n==0: return 0
+draw.lsrk	11	1	==	!=	refused	2	if n==0: return 0
+draw.lsrk	11	3	0	1	refused	1	if n==0: return 0
+draw.lsrk	11	3	0	1	refused	2	if n==0: return 0
+draw.lsrk	13	3	0	1	refused	2	item.shape=ids[0]
+draw.lsrk	16	1	==	!=	refused	2	if ids[0]==255:
+draw.lsrk	16	1	ids[0]==255	true	refused	1	if ids[0]==255:
+draw.lsrk	16	1	ids[0]==255	false	refused	1	if ids[0]==255:
+draw.lsrk	16	3	255	256	refused	2	if ids[0]==255:
+draw.lsrk	16	3	0	1	refused	2	if ids[0]==255:
+draw.lsrk	20	3	4	3	refused	1	item.gain=glow[4]
+draw.lsrk	23	3	3	2	refused	2	var rgb:FixedArray[f32,3]=fixed_new()
+draw.lsrk	23	3	3	4	SURVIVED	2	var rgb:FixedArray[f32,3]=fixed_new()
+draw.lsrk	24	1	ct_emission(shape:ids[0],material:ids[1],values:glow,edit rgb:rgb.as_mut_slice())	true	refused	2	if ct_emission(shape:ids[0],material:ids[1],values:glow,edit rgb:rgb.as_mut_slice()):
+draw.lsrk	24	1	ct_emission(shape:ids[0],material:ids[1],values:glow,edit rgb:rgb.as_mut_slice())	false	refused	2	if ct_emission(shape:ids[0],material:ids[1],values:glow,edit rgb:rgb.as_mut_slice()):
+draw.lsrk	24	3	1	0	refused	2	if ct_emission(shape:ids[0],material:ids[1],values:glow,edit rgb:rgb.as_mut_slice()):
+draw.lsrk	25	3	0	1	refused	2	item.r=rgb[0]
+draw.lsrk	26	3	1	2	refused	2	item.g=rgb[1]
+draw.lsrk	27	3	2	3	refused	2	item.b=rgb[2]
+draw.lsrk	28	3	2	1	refused	2	return 2
+draw.lsrk	33	3	16	15	refused	2	var name:FixedArray[u8,16]=fixed_new()
+draw.lsrk	33	3	16	17	SURVIVED	2	var name:FixedArray[u8,16]=fixed_new()
+draw.lsrk	34	3	8	9	SURVIVED	1	var pose:FixedArray[f32,8]=fixed_new()
+draw.lsrk	35	1	==	!=	refused	2	return ct_scene(i:57,edit dst:pose.as_mut_slice(),edit name:name.as_mut_slice(),edit ids:)==255
+draw.lsrk	35	3	57	56	refused	2	return ct_scene(i:57,edit dst:pose.as_mut_slice(),edit name:name.as_mut_slice(),edit ids:)==255

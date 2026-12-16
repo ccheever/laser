@@ -5,6 +5,10 @@ fn message(status:u32,reason:&str)->String {
     String::from_utf8(dst).unwrap()
 }
 
+fn type_report(status:u32,code:&str,text:&str,range:Option<Range>)->Diagnostic {
+    super::data_diagnostic(status,code,"",text,range)
+}
+
 pub(crate) fn check(
     plan:&exact_plan::Plan,
     map:&contract::SourceMap,
@@ -16,7 +20,7 @@ pub(crate) fn check(
     if next==11 {
         let status=k::web_data_types_check(tools.is_ok(),false,false,false).unwrap();
         let reason=tools.err().unwrap().to_string();
-        return Ok(Some(Diagnostic::new(SKIPPED,message(status,&reason))))
+        return Ok(Some(type_report(status,"",&message(status,&reason),None)))
     }
     assert_eq!(next,2);
     let declarations=map.publication_declarations(plan,true,false);
@@ -24,7 +28,7 @@ pub(crate) fn check(
         matches!(declarations,Ok(Some(_))),false).unwrap();
     if job.complete(status==4)==11 {
         let reason=declarations.err().unwrap_or_default();
-        return Err(Box::new(crate::diagnostic::refusal(crate::diagnostic::INPUT,message(status,&reason),"Check the Contract sources")))
+        return Err(Box::new(type_report(status,"",&message(status,&reason),None)))
     }
     let declarations=declarations.unwrap().unwrap();
     let widget=declarations.widget_sources.as_ref();
@@ -34,8 +38,7 @@ pub(crate) fn check(
     let result=check_collected(&tools.unwrap(),inputs,&declarations.text,&names);
     if job.complete(result.is_ok())==10 {return Ok(None)}
     let error=result.err().unwrap();
-    let mut diagnostic=Diagnostic::new(Id{name:error.code,title:"The app.ts module failed TypeScript checking",
-        class:Class::Finding,severity:Severity::Error},message(4,&error.message));
+    let mut range=None;
     if let Some(at)=error.location {
         let path=at.file.to_string_lossy();
         let mut file=vec![0;path.len()];
@@ -45,10 +48,10 @@ pub(crate) fn check(
         if let Some(bytes)=inputs.get(&name) {
             let mut loc=[0;3];
             if k::web_data_location(bytes,at.line,at.col,&mut loc).unwrap()==0 {
-                diagnostic.range=Some(Range{file:name,start:loc[0] as usize,end:loc[0] as usize,
+                range=Some(Range{file:name,start:loc[0] as usize,end:loc[0] as usize,
                     line:loc[1] as usize,column:loc[2] as usize});
             }
         }
     }
-    Err(Box::new(diagnostic))
+    Err(Box::new(type_report(4,error.code,&message(4,&error.message),range)))
 }

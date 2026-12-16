@@ -1,0 +1,9 @@
+pub fn test_cl_design_stale_document() -> bool:
+  facets fuel
+  var lease=CsAstLease(generation: 4,revision: 2,root: 5,rows: 6,cells: 8,ranges: 0,edges: 0,bytes: 0,first_error: 0,errors: 0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  if not uses.push(ClSyntaxUse(generation: 4,revision: 2,root: 5,node: 3,depth: 1,parent: CL_NONE,end: 1,body: 3,span: 1,name: 0,value: CL_NONE,written: 0,attr: false)): return false
+  if cl_design_visit_node(lease:,uses:,edit visits:,id: 0)!=3: return false
+  lease.revision=3
+  return cl_design_visit_node(lease:,uses:,edit visits:,id: 0)==CL_NONE and visits.len==1

@@ -1,0 +1,457 @@
+{
+  "identity": "e04478735464e172e7bb00c8a05f94fc76ad222d2918d043aea07582a45fd2d8",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "command": "kmutate FILE --root . --run 'python3 -B oracle/mutate.py trial' --max 5",
+  "records": [
+    {
+      "file": "job.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "11",
+      "source": "return false"
+    },
+    {
+      "file": "job.lsrk",
+      "line": "56",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if job.status!=0: return job.status"
+    },
+    {
+      "file": "job.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "9",
+      "source": "let standalone=not origin and not canvas and not world"
+    },
+    {
+      "file": "job.lsrk",
+      "line": "76",
+      "class": "1",
+      "was": "not at_admission_styles(data: log.tail(styles).take(job.pos-styles), edit rows:, edit buf:)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "11",
+      "source": "if not at_admission_styles(data: log.tail(styles).take(job.pos-styles), edit rows:, edit buf:): return -2"
+    },
+    {
+      "file": "job.lsrk",
+      "line": "88",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "11",
+      "source": "if not at_admission_menus(p:, edit f:, edit ends:, edit shape:, edit accepted: menu): return -2"
+    },
+    {
+      "file": "diagnostics.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "SURVIVED",
+      "seconds": "10",
+      "source": "if not at_admission_attach(edit rows:, edit nodes:, index:, id:, unique: false): return false"
+    },
+    {
+      "file": "diagnostics.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "10",
+      "source": "return true"
+    },
+    {
+      "file": "diagnostics.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "11",
+      "source": "if data.read_u32_le(0)==AT_ADMISSION_NONE: return true"
+    },
+    {
+      "file": "diagnostics.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": "n<0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "12",
+      "source": "if n<0: return false"
+    },
+    {
+      "file": "diagnostics.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if n<0: return false"
+    },
+    {
+      "file": "product.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if log.len-at<8 or log.read_u32_le(at)!=code or log.read_u32_le(at+4)>log.len-at-8:"
+    },
+    {
+      "file": "product.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "8",
+      "source": "while end>0 and advice[end-1]==46: end-=1"
+    },
+    {
+      "file": "product.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "10",
+      "source": "while end>0 and advice[end-1]==46: end-=1"
+    },
+    {
+      "file": "product.lsrk",
+      "line": "82",
+      "class": "1",
+      "was": "job.status!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if job.status!=0: return job.status"
+    },
+    {
+      "file": "product.lsrk",
+      "line": "86",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "13",
+      "source": "if not buf.push(0): return -2"
+    },
+    {
+      "file": "controls.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if role<=8 or role==37 or role==39 or role==41: return true"
+    },
+    {
+      "file": "controls.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "10",
+      "source": "return role==69 or role==72 or role==78 or role==80 or role==81"
+    },
+    {
+      "file": "controls.lsrk",
+      "line": "80",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if not at_admission_role(p:, id:, role:, native_role:, menu: accepted, edit rows:, edit nodes:, edit buf:): return false"
+    },
+    {
+      "file": "controls.lsrk",
+      "line": "123",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "10",
+      "source": "refused=true"
+    },
+    {
+      "file": "controls.lsrk",
+      "line": "136",
+      "class": "1",
+      "was": "refused",
+      "became": "false",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if refused: return 1"
+    },
+    {
+      "file": "header.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "owner==route or owner==AT_ADMISSION_NONE or not at_admission_link(p:, id:)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if owner==route or owner==AT_ADMISSION_NONE or not at_admission_link(p:, id:):"
+    },
+    {
+      "file": "header.lsrk",
+      "line": "65",
+      "class": "1",
+      "was": "not at_admission_actions(p:, root:, route:, name:)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if not at_admission_actions(p:, root:, route:, name:): return true"
+    },
+    {
+      "file": "header.lsrk",
+      "line": "113",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if not accepted.push(0): return false"
+    },
+    {
+      "file": "header.lsrk",
+      "line": "126",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if parent==AT_ADMISSION_NONE or name==AT_ADMISSION_NONE: continue"
+    },
+    {
+      "file": "header.lsrk",
+      "line": "134",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if not at_admission_menus(p:, edit f:, edit ends:, edit shape:, edit accepted:): return -2"
+    },
+    {
+      "file": "menu.lsrk",
+      "line": "68",
+      "class": "1",
+      "was": "a==AT_ADMISSION_NONE or b==AT_ADMISSION_NONE",
+      "became": "false",
+      "result": "refused",
+      "seconds": "11",
+      "source": "if a==AT_ADMISSION_NONE or b==AT_ADMISSION_NONE: return false"
+    },
+    {
+      "file": "menu.lsrk",
+      "line": "104",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "20",
+      "source": "if at==AT_ADMISSION_NONE: return false"
+    },
+    {
+      "file": "menu.lsrk",
+      "line": "125",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if at_admission_menu(p:, id: j) and at_admission_nested(p:, root: j)!=AT_ADMISSION_NONE: routes+=1"
+    },
+    {
+      "file": "menu.lsrk",
+      "line": "133",
+      "class": "1",
+      "was": "pass==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if pass==1: parent=inner"
+    },
+    {
+      "file": "menu.lsrk",
+      "line": "151",
+      "class": "1",
+      "was": "at_admission_under(p:, id: j, parent: root) or at_admission_under(p:, id: j, parent: inner)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if at_admission_under(p:, id: j, parent: root) or at_admission_under(p:, id: j, parent: inner): accepted[j]=1"
+    },
+    {
+      "file": "plan.lsrk",
+      "line": "117",
+      "class": "1",
+      "was": "arm!=AT_ADMISSION_NONE",
+      "became": "false",
+      "result": "refused",
+      "seconds": "15",
+      "source": "else if arm!=AT_ADMISSION_NONE:"
+    },
+    {
+      "file": "plan.lsrk",
+      "line": "132",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "13",
+      "source": "if same_top and owner.top!=invoker.top: return AT_ADMISSION_NONE"
+    },
+    {
+      "file": "plan.lsrk",
+      "line": "133",
+      "class": "1",
+      "was": "owner.depth>invoker.depth",
+      "became": "false",
+      "result": "refused",
+      "seconds": "14",
+      "source": "if owner.depth>invoker.depth: return AT_ADMISSION_NONE"
+    },
+    {
+      "file": "plan.lsrk",
+      "line": "136",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "6",
+      "source": "for i in 0..<delta:"
+    },
+    {
+      "file": "plan.lsrk",
+      "line": "143",
+      "class": "1",
+      "was": "a!=owner.first",
+      "became": "false",
+      "result": "refused",
+      "seconds": "17",
+      "source": "if a!=owner.first: return AT_ADMISSION_NONE"
+    },
+    {
+      "file": "rows.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "base_validate(s)!=as_u64(s.len)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "16",
+      "source": "if base_validate(s)!=as_u64(s.len):"
+    },
+    {
+      "file": "rows.lsrk",
+      "line": "61",
+      "class": "1",
+      "was": "unique and nodes.at(tail).id==id",
+      "became": "true",
+      "result": "refused",
+      "seconds": "16",
+      "source": "if unique and nodes.at(tail).id==id: return true"
+    },
+    {
+      "file": "rows.lsrk",
+      "line": "79",
+      "class": "1",
+      "was": "at_admission_equal(text:, a: rows.at(i).key, b: key)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "17",
+      "source": "if at_admission_equal(text:, a: rows.at(i).key, b: key):"
+    },
+    {
+      "file": "rows.lsrk",
+      "line": "101",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "14",
+      "source": "if text[0]!=0: return -2"
+    },
+    {
+      "file": "rows.lsrk",
+      "line": "153",
+      "class": "1",
+      "was": "text.at(a+4+j)!=text.at(b+4+j)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "14",
+      "source": "if text.at(a+4+j)!=text.at(b+4+j): return false"
+    },
+    {
+      "file": "guidance.lsrk",
+      "line": "4",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "14",
+      "source": "if base_find(s: raw, needle: key, start: 0)<0: return 0"
+    },
+    {
+      "file": "guidance.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "15",
+      "source": "if n!=0: return n"
+    },
+    {
+      "file": "guidance.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "16",
+      "source": "if n!=0: return n"
+    },
+    {
+      "file": "guidance.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "n!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "16",
+      "source": "if n!=0: return n"
+    },
+    {
+      "file": "guidance.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "n!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "16",
+      "source": "if n!=0: return n"
+    }
+  ]
+}

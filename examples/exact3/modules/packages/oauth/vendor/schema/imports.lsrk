@@ -254,14 +254,17 @@ fn ms_visit(s: Slice[u8], id, packages, nodes: u32, edit cache: Slice[u8], edit 
 	facets no_gc, fuel
 	let ready=ms_visit_ready(s:, packages:, id:, edit dst:)
 	if ready!=0: return ready
-	let root=ms_workspace_node(s:, nodes:, id:)
-	if root==MS_NONE: return ms_request_module(s:, id:, edit dst:)
 	var n=ms_next(s:, p: nodes)
 	if n>cache.len: return -1
 	var p=nodes+5
 	while p<n:
+		let end=ms_next(s:, p:)
+		let lease=schema_lease(s: s.tail(p).take(end-p), shape: 41)
+		if lease.end==0: return -2
 		cache[p+8]=0
-		p=ms_next(s:, p:)
+		p=end
+	let root=ms_workspace_node(s:, nodes:, id:)
+	if root==MS_NONE: return ms_request_module(s:, id:, edit dst:)
 	var stack: FixedArray[u32,64]=fixed_new()
 	var next: FixedArray[u32,64]=fixed_new()
 	var depth: u32=1

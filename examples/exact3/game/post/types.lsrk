@@ -1,0 +1,27 @@
+record GpScaleRow:
+	view: u32
+	percent: u32
+	published: bool
+	width: u32
+	height: u32
+	hud: bool
+
+record GpView:
+	view: u32
+	tick: u64
+	retiring: bool
+	linear: bool
+	scheduled: bool
+	count: u32
+	width: u32
+	height: u32
+	reversed: bool
+	skipped: bool
+	hud: bool
+
+record GpLease:
+	view: u32
+	ordinal: u32
+	entry: u32
+	handle: u32
+	moving: bool

@@ -1,0 +1,131 @@
+// The unmodified fixture constructors and the test's own direct/indirect pairing loop.
+#[path="support/fixtures.rs"] mod fixtures;
+#[path="support/device_frames.rs"] mod device_frames;
+#[path="../src/access_pairs.rs"] mod pairs;
+
+macro_rules! memory_host {
+    ($transfer:literal, $buffer:literal) => {
+        use super::*;
+        mod ffi {
+            use super::*;
+            use std::{cell::Cell,rc::Rc};
+            pub use bridge as laser;
+            #[derive(Debug)]
+            pub enum Error { Vulkan(vk::Result), Refused(String) }
+            impl From<vk::Result> for Error{ fn from(r:vk::Result)->Self{Self::Vulkan(r)} }
+            impl From<String> for Error{ fn from(s:String)->Self{Self::Refused(s)} }
+            type Result<T>=std::result::Result<T,vk::Result>;
+            pub struct Owned<T>{raw:T}
+            pub struct Memory {cx:Rc<Context>,allocation:Option<Allocation>}
+            struct Allocation(Vec<u8>);
+            impl Allocation {
+                fn mapped_slice(&self)->Option<&[u8]>{Some(&self.0)}
+                fn mapped_slice_mut(&mut self)->Option<&mut [u8]>{Some(&mut self.0)}
+            }
+            mod storage {include!($buffer);}
+            pub(crate) use storage::Buffer;
+            #[derive(Default)]
+            pub struct Context {
+                pub trace:RefCell<trace::Trace>,pub max_buffer_size:u64,
+                pub access_ticket:Cell<u64>,pub native_loss:AccessLoss,pub idle_wait:RefCell<Option<()>>,
+            }
+            impl Context {
+                pub fn buffer(self:&Rc<Self>,size:u64,_:vk::BufferUsageFlags,mapped:bool)->std::result::Result<Buffer,Error>{
+                    assert!(mapped);
+                    Ok(Buffer{handle:Owned{raw:vk::Buffer::from_raw(71)},size,
+                        memory:Memory{cx:self.clone(),allocation:Some(Allocation(vec![0;size as usize]))}})
+                }
+            }
+            pub struct Encoder {pub cmd:vk::CommandBuffer}
+            impl Encoder {
+                pub fn barrier(&self,_:&[vk::BufferMemoryBarrier2],_:&[vk::ImageMemoryBarrier2]){
+                    unreachable!("only fresh chunks in this fixture")
+                }
+            }
+            include!("../src/access_effect.rs");
+        }
+        mod hazards {
+            pub(super) use crate::hazards::{Scope,Stage,Access};
+            use super::{ffi,vk};
+            include!("../src/access_barrier.rs");
+        }
+        #[derive(Default)]
+        struct Counters(u64);
+        impl Counters {
+            fn staging_allocations(&mut self, n:u64){self.0+=n}
+            fn buffer_barriers(&mut self,_:u64){}
+            fn barrier_calls(&mut self,_:u64){}
+        }
+        mod transfers {include!($transfer);}
+        pub fn read(id:u64, size:exact_gpu_device::Size,format:exact_gpu_device::Format,bytes:&[u8])->(Vec<exact_gpu_device::ReplyBody>,u64,u64) {
+            use transfers::*;
+            let cx=std::rc::Rc::new(ffi::Context{max_buffer_size:1<<24,..Default::default()});
+            let (mut t,mut belt,mut c)=(Transfers::default(),Belt::default(),Counters::default());
+            let span=t.reserve(&cx,&mut belt,bytes.len(),format.bytes_per_pixel().max(4) as usize,&mut c).unwrap();
+            t.write(span).copy_from_slice(bytes);
+            t.reads.push(Read::Texture{slice:span,id,size,format});
+            belt.accepted(&t);
+            let result=belt.finish(t);
+            let charged=cx.trace.borrow().readback_bytes;
+            (result,charged,c.0)
+        }
+        pub fn charge(initial:u64,offset:usize,len:usize)->(bool,u64) {
+            let cx=std::rc::Rc::new(ffi::Context::default());
+            let b=cx.buffer(8,vk::BufferUsageFlags::TRANSFER_DST,true).unwrap();
+            cx.trace.borrow_mut().readback_bytes=initial;
+            let ok=std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| b.read(offset,len))).is_ok();
+            let charged=cx.trace.borrow().readback_bytes;
+            (ok,charged)
+        }
+    };
+}
+mod original_memory {memory_host!("../src/stock_transfer.rs","../src/ffi/buffer.rs");}
+mod access_memory {memory_host!("../src/access_transfer.rs","../src/access_buffer.rs");}
+
+#[test]
+fn indirect_windows() {
+    use exact_gpu_device::{Command::*,ReplyBody};
+    let (mut pairs,mut windows,mut total)=(0,0,0);
+    pairs::each(|name,indirect,direct|{
+        pairs+=1;
+        assert!(indirect.commands.iter().any(|c|matches!(c,DrawIndirect(..)|DrawIndexedIndirect(..))));
+        assert!(direct.commands.iter().any(|c|matches!(c,Draw(..)|DrawIndexed(..))));
+        for frame in [indirect,direct] {
+            let before=windows;
+            for command in &frame.commands {
+                let ReadTexture{texture,into}=command else {continue};
+                let desc=frame.commands.iter().find_map(|cmd|match cmd{
+                    CreateTexture(h,d) if h==texture => Some(d),
+                    _=>None
+                }).unwrap();
+                let len=(desc.size.width*desc.size.height*desc.format.bytes_per_pixel()) as usize;
+                // Exercise staging with known bytes. No device pixel is inferred from this data.
+                let bytes:Vec<_>=(0..len).map(|i|(i as u8).wrapping_add(*into as u8)).collect();
+                let reference=original_memory::read(*into,desc.size,desc.format,&bytes);
+                let actual=access_memory::read(*into,desc.size,desc.format,&bytes);
+                assert_eq!(reference,actual,"{name}");
+                assert_eq!(actual.1,len as u64);
+                assert!(matches!(&actual.0[..],[ReplyBody::Readback{bytes:b,..}] if b==&bytes));
+                total+=len;
+                windows+=1;
+            }
+            assert!(windows>before,"{name}");
+        }
+    });
+    println!("access_indirect {pairs} {windows} {total}");
+}
+
+#[test]
+fn checked_charge(){
+    let mut cases=0;
+    for initial in [0,u64::MAX-8,u64::MAX-7,u64::MAX] {
+        for (off,len) in [(0,8),(8,0),(7,1),(8,1),(usize::MAX,1)] {
+            let expected=original_memory::charge(initial,off,len);
+            let captured=access_memory::charge(initial,off,len);
+            assert_eq!(expected,captured,"charge {initial} {off} {len}");
+            cases+=1;
+        }
+    }
+    let overflow=original_memory::charge(u64::MAX,0,1);
+    println!("access_charge {cases} {} {}",!overflow.0 as u8,cfg!(debug_assertions) as u8);
+}

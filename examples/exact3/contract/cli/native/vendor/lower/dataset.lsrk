@@ -1,0 +1,211 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find
+from "bindings.lsrk" import ClBindingBatch, cl_bind_begin, cl_bind_push, cl_bind_read
+
+// ASCII grammar over UTF-8. Every dash must start another segment.
+@export_abi
+pub fn cl_dataset_is_word(word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var first=true
+  for i in 0..<word.len:
+    let c=word[i]
+    if c>=97 and c<=122:
+      first=false
+    else:
+      if first: return false
+      if c==45:
+        first=true
+      else:
+        if c<48 or c>57: return false
+  return not first
+
+const CL_DATASET_HOST_WORDS: Slice[u8]=b"accept\x00accessibilitybusy\x00accessibilitydisabled\x00accessibilitymodal\x00accessibilityvaluetext\x00action\x00activate\x00agent-part\x00agent-view\x00alertpart\x00app-poster\x00app-src\x00atom-faces\x00atom-styles\x00atomfaces\x00atoms\x00atomstyles\x00audio-session\x00autofocus\x00bitmapheight\x00bitmapwidth\x00boot\x00boot-ms\x00button-style\x00carry-type\x00color-space\x00color-type\x00colorspace\x00colortype\x00context-preview\x00dataset\x00decorations\x00decoration-styles\x00decorationstyles\x00defaultsurface\x00disabledstyled\x00depth\x00destructive\x00digest\x00done\x00error\x00estimateditemheight\x00estimateditemwidth\x00exiting\x00fetchpriority\x00flow-fragment\x00flow-hold\x00focusable\x00fontshorthand\x00frame-callback-ms\x00gpu-input\x00gpu-ms\x00gpu-refusal\x00groupedrowseparator\x00hatch\x00headcanonical\x00headdescription\x00headedited\x00headimage\x00headrobots\x00headstatus\x00headtitle\x00heightdragfor\x00hyphen\x00initialitemcount\x00intersectmargin\x00keepmounted\x00keyboarddismissmode\x00listitemkey\x00listrows\x00liststyle\x00loading\x00module\x00module-ready\x00multiple\x00native\x00nativeid\x00nativeviewmodulename\x00nativeviewprops\x00navigationbar\x00navigationdetent\x00navigationgrabber\x00navigationhistory\x00navigationinitialdetent\x00navigationscroll\x00num\x00paragraph-dirs\x00pressed\x00quote\x00reachmargin\x00refreshing\x00reorderfor\x00reordergroup\x00returnpresses\x00scroll\x00scrolldocument\x00scrolllocked\x00scrollrestoration\x00scrollstart\x00selectable\x00seq\x00shared-element\x00showsscrollindicator\x00site\x00surface\x00svgrelativefontweight\x00symbol-fill\x00symbol-path\x00symboleffectvalue\x00testid\x00time-end\x00time-format\x00time-reservation\x00time-shown\x00time-start\x00toolbarplacement\x00transformdragfor\x00view\x00virtualized\x00wasm\x00wrap-flow\x00x-accent\x00x-b\x00x-modes\x00x-pin\x00x-scrub\x00"
+
+const CL_DATASET_PAINT_PARTS: Slice[u8]=b"::slider-track height\x00exact-slider-track-height\x00height\x00::slider-track background-color\x00exact-slider-track-color\x00background-color\x00::slider-fill background-color\x00exact-slider-fill\x00background-color\x00::slider-thumb box-shadow\x00exact-slider-thumb-shadow\x00box-shadow\x00:hover::slider-thumb box-shadow\x00exact-slider-thumb-hover-shadow\x00box-shadow\x00:active::slider-thumb box-shadow\x00exact-slider-thumb-active-shadow\x00box-shadow\x00::slider-thumb transition\x00exact-slider-thumb-transition\x00transition\x00::slider-thumb width\x00exact-slider-thumb-size\x00width\x00::slider-thumb background-color\x00exact-slider-thumb-color\x00background-color\x00::color-swatch border-width\x00exact-swatch-border\x00border-width\x00::color-swatch border-radius\x00exact-swatch-radius\x00border-radius\x00::backdrop background-color\x00exact-backdrop-color\x00background-color\x00::backdrop backdrop-filter\x00exact-backdrop-filter\x00backdrop-filter\x00"
+
+fn cl_dataset_under(word, prefix: Slice[u8]) -> bool:
+  return word.len>=prefix.len and word.eq_at(0,prefix) and (word.len==prefix.len or word[prefix.len]==45)
+
+@export_abi
+pub fn cl_dataset_reserved(word: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_text(word): return false
+  if cl_dataset_under(word:, prefix: b"exact"): return true
+  if cl_dataset_under(word:, prefix: b"bitmap"): return true
+  if cl_dataset_under(word:, prefix: b"symbol"): return true
+  return cs_table_index(table: CL_DATASET_HOST_WORDS, word:)!=CL_NONE
+
+@export_abi
+pub fn cl_dataset_word(name: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if name.len>=5 and name.eq_at(0,b"data-") and cl_text(name): return 5
+  return CL_NONE
+
+@export_abi
+pub fn cl_dataset_refused(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(name): return CL_NONE
+  if cl_dataset_word(name)==CL_NONE: return 0
+  let word=name.tail(5)
+  let valid=cl_dataset_is_word(word)
+  if valid and not cl_dataset_reserved(word): return 0
+  let start=cl_put(edit dst:, pos: 0, part: b"lower-data-word\x00\x60")
+  let p=cl_put(edit dst:, pos: start, part: name)
+  if valid:
+    return cl_put(edit dst:, pos: p, part: b"\x60 is written by the web host on its own elements; give the app's word another name (LLP 1075.003 \xc2\xa73.3)")
+  return cl_put(edit dst:, pos: p, part: b"\x60 is not a data attribute name: \x60data-\x60 then lowercase words of letters and digits joined by \x60-\x60")
+
+// Component roots and child lists are ranges of node IDs in edges.
+// Each node owns four words (attr start/count, child start/count).
+// An attribute has name and value half-open ranges, literal flag and span ID.
+fn cl_dataset_walk(hatch: bool, text: Slice[u8], roots, edges, nodes, attrs: Slice[u32], edit stack: Slice[u32], edit result: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_text(text) or nodes.len%4!=0 or attrs.len%6!=0: return CL_NONE
+  if roots.len>stack.len: return CL_NONE
+  var top=roots.len
+  for i in 0..<top:
+    stack[i]=roots[top-1-i]
+  var visits: u32=0
+  var n: u32=0
+  while top>0:
+    top-=1
+    let node=stack[top]
+    if node>=nodes.len/4 or visits>=nodes.len/4: return CL_NONE
+    visits+=1
+    let a=nodes[node*4]
+    let count=nodes[node*4+1]
+    if a>attrs.len/6 or count>(attrs.len/6)-a: return CL_NONE
+    for j in 0..<count:
+      let p=(a+j)*6
+      var start=attrs[p]
+      var end=attrs[p+1]
+      if start>end or end>text.len: return CL_NONE
+      let name=text.tail(start).take(end-start)
+      if not cl_text(name): return CL_NONE
+      if hatch:
+        if attrs[p+4]!=1 or not cl_same(a: name, b: b"hatch"): continue
+        start=attrs[p+2]
+        end=attrs[p+3]
+        if start>end or end>text.len or not cl_text(text.tail(start).take(end-start)): return CL_NONE
+      else:
+        if cl_dataset_word(name)==CL_NONE: continue
+        start+=5
+      if n>=result.len/3: return CL_NONE
+      result[n*3]=start
+      result[n*3+1]=end
+      result[n*3+2]=attrs[p+5]
+      n+=1
+    let first=nodes[node*4+2]
+    let size=nodes[node*4+3]
+    if first>edges.len or size>edges.len-first or size>stack.len-top: return CL_NONE
+    for j in 0..<size:
+      stack[top]=edges[first+(size-1-j)]
+      top+=1
+  return n
+
+@export_abi
+pub fn cl_dataset_data_words(text: Slice[u8], roots, edges, nodes, attrs: Slice[u32], edit stack: Slice[u32], edit result: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return cl_dataset_walk(hatch: false, text:, roots:, edges:, nodes:, attrs:, edit stack:, edit result:)
+
+@export_abi
+pub fn cl_dataset_hatch_words(text: Slice[u8], roots, edges, nodes, attrs: Slice[u32], edit stack: Slice[u32], edit result: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  return cl_dataset_walk(hatch: true, text:, roots:, edges:, nodes:, attrs:, edit stack:, edit result:)
+
+@export_abi
+pub fn cl_dataset_paint_part(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if not cl_text(name): return false
+  if name.len>=12 and name.eq_at(0,b"::selection "): return true
+  if name.len>=11 and name.eq_at(0,b"::backdrop "): return true
+  if name.len>=15 and name.eq_at(0,b"::color-swatch "): return true
+  if name.len>=9 and name.eq_at(0,b"::slider-"): return true
+  if name.len>=21 and name.eq_at(0,b":hover::slider-thumb "): return true
+  if name.len>=22 and name.eq_at(0,b":active::slider-thumb "): return true
+  return cl_same(a: name, b: b"scrollbar-color")
+
+fn cl_dataset_pixels(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var end=s.len
+  if end>=2 and s.eq_at(end-2,b"px"): end-=2
+  if end==0: return false
+  var value: u32=0
+  for i in 0..<end:
+    if s[i]<48 or s[i]>57: return false
+    value=value*10+(as_u32(s[i])-48)
+    if value>65535: return false
+  return true
+
+// 64 plus half an f32 ulp rounds to 64. The exact decimal threshold
+// avoids double rounding, including long tails after a midpoint.
+fn cl_dataset_blur(s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len<9 or not s.eq_at(0,b"blur(") or not s.eq_at(s.len-3,b"px)"): return false
+  let end=s.len-3
+  if s[end-1]==46: return false
+  let limit=b"000003814697265625"
+  var decimal=false
+  var integer: u32=0
+  var fraction: u32=0
+  var cmp: i32=0
+  for i in 5..<end:
+    let c=s[i]
+    if c==46 and not decimal:
+      decimal=true
+      continue
+    if c<48 or c>57: return false
+    if decimal:
+      var bound: u8=48
+      if fraction<limit.len: bound=limit[fraction]
+      if cmp==0: cmp=as_i32(c)-as_i32(bound)
+      fraction+=1
+    else:
+      integer=integer*10+(as_u32(c)-48)
+      if integer>64: return false
+  return integer<64 or cmp<=0
+
+// A transition or shadow requires the corresponding provider's parse
+// result. Motion reports one BoxShadow with Easing. Kernel checks shadows.
+@export_abi
+pub fn cl_dataset_part_value(property, value: Slice[u8], shadow_ok, transition_ok: bool) -> bool:
+  facets no_gc, fuel
+  if not cl_text(value): return false
+  let transition=cl_same(a: property, b: b"transition")
+  if transition or cl_same(a: property, b: b"box-shadow"):
+    var at: u32=0
+    while at<value.len:
+      let step=base_scalar(s: value, at:)
+      let c=as_u32(step)
+      if c==34 or c==92 or c==60 or c==62 or base_control(c): return false
+      at=as_u32(step>>32)
+    if transition: return transition_ok
+    return shadow_ok
+  if cl_same(a: property, b: b"background-color"):
+    if (value.len!=7 and value.len!=9) or value[0]!=35: return false
+    for i in 1..<value.len:
+      let c=value[i]
+      if c>=48 and c<=57: continue
+      if c>=65 and c<=70: continue
+      if c<97 or c>102: return false
+    return true
+  if cl_same(a: property, b: b"backdrop-filter"): return cl_dataset_blur(value)
+  if cl_same(a: property, b: b"border-width") or cl_same(a: property, b: b"border-radius"): return cl_dataset_pixels(value)
+  if cl_same(a: property, b: b"height") or cl_same(a: property, b: b"width"): return cl_dataset_pixels(value)
+  return false
+
+// Dataset is property 219 at this pin. The builder admits a code range
+// before publication. Only a successful read lends a complete Plan row.
+fn cl_dataset_attach(edit batch: ClBindingBatch, edit cells: Arena[u64], generation: u64, offset, length: u32, written: bool, limit: u32) -> bool:
+  facets fuel
+  if length>CL_NONE-offset: return false
+  return cl_bind_push(edit batch:, edit cells:, generation:, kind: 0, id: 219, offset:, length:, written:, limit:)
+
+@export_abi
+pub fn cl_dataset_publish(offset, length, written, limit: u32, edit row: Slice[u32]) -> bool:
+  facets fuel
+  if written>1 or row.len<5: return false
+  var cells: Arena[u64]=arena_new(0)
+  let generation=as_u64(offset)<<32|as_u64(length)
+  var batch=cl_bind_begin(generation:)
+  if not cl_dataset_attach(edit batch:, edit cells:, generation:, offset:, length:, written: written==1, limit:): return false
+  return cl_bind_read(batch:, cells:, generation:, index: 0, edit row:)

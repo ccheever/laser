@@ -2,7 +2,37 @@
 
 ## For the lead
 
-No record additions. The default lexical order works. Include sanitize to
+Use the shared file_map.lsrk module and shared/adapter/file_map.rs.
+web_output_publication takes flat(files) and the packed published paths
+in authored-key order. Each six-word row gives one-based file and
+fingerprint handles (zero for absence), then exclusive path and body
+spans in the stored map. Asset-only rows carry an empty body. Flags
+distinguish these from empty prepared files. The host writes those
+spans and passes the handles to the requested effects.
+
+For output.rs the map has no fingerprint cache, installed-path transition,
+receipt or staging lifetime. Please expose K operations for reuse and
+installation, receipt staging, cleanup and commit, with the opaque host
+file handles they need. All three consumers need a checked way to carry
+maps larger than a u32 flat slice and report pool exhaustion separately
+from malformed input. Replaced bodies stay in the append-only byte pool.
+
+For delivery.rs use web_output_delivery_map on flat(files) plus canonical
+bytes. K replaces both reserved keys and splices a module tag before
+the last closing body of each eligible document. Return unflat on success.
+This handles attach_prepared. prepare still needs the typed DeliveryBootstrap
+decoder with field diagnostics and origin URL checks. prepare_for_build
+needs a shared incremental SHA-256 state for the enclosing build.
+
+For agent_manifest.rs use web_output_agent_map with flat(files),
+packed authored asset names and the Contract projection or failure.
+Status zero returns a stored map. Status one or two returns a message
+and repair split at meta[1] and leaves the original files unchanged.
+The map has all file operations needed here. Integration still needs
+a callable build_for taking the live Plan, Census, Recording and
+transport options, with the Contract public projection in that flow.
+
+The default lexical order works. Include sanitize to
 provide web_escape_inline_style. The five-group join of chunks, sanitize,
 images, records and output passes laser check. Use one copy each of the
 base 007 digest, JSON, number and text functions. The Contract agent and
@@ -12,7 +42,7 @@ oracle/adapter/vendor so their private imports cannot enter the web join.
 - Pass ordered fields and offsets to web_open_document as in document.lsrk.
   Flags 1, 2 and 4 mean title present, description present and editable.
   The script byte count includes shape data and activation.
-- Pass the full file keys followed by authored asset keys and exclusive
+- In the test cross-check pass the full file keys followed by authored asset keys and exclusive
   end offsets to web_output_agent_attach. A length of 28 is the sidecar
   key. A longer result is the overlap diagnostic. A negative result
   rejects the entire draft. Only attach a public projected manifest.
@@ -29,7 +59,7 @@ oracle/adapter/vendor so their private imports cannot enter the web join.
   The host may retire the job after status 0, 4 or 5. Never reset the
   epoch for another job with the same resources.
 
-- Before web_output_write, pack in-memory names followed by published
+- For the independent inventory cross-check, pack in-memory names followed by published
   asset paths in authored-key order. web_output_inventory returns the
   number of distinct exact paths in byte order. Rows contain alternating
   one-based file and fingerprint handles, each relative to its own input.
@@ -52,7 +82,7 @@ web_output_collect validates that each first occurrence has exactly one
 job, then expands codec counts back into input file order. RawOnly has no
 jobs. Rust converts the returned sizes to the public test map if needed.
 
-web_output_delivery_order validates the caller's sorted UTF-8 names
+In the test cross-check web_output_delivery_order validates the caller's sorted UTF-8 names
 and merges delivery.js and delivery.json. Its tags 0 and 1 select
 the configuration and script. Other tags are input row indexes plus
 two. Pass the selected source loan to web_output_delivery_entry. The

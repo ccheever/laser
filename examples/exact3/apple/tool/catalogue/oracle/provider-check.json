@@ -1,0 +1,128 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "graph": "210b186530bf29455ed33b82e04f01d60e63dce28049f08bddfbd4240cf3084f",
+  "results": {
+    "root_manifest_input": {
+      "test": "catalogue_metadata_tests.rs",
+      "case": "root_manifest_input_excludes_only_workspace_member_lists",
+      "sha256": "c5f92de88c3043ce51d9a0061cfd649a0113d113c95f7e524493957b4d05f448",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_manifest": 101,
+        "AT_REPLACE_manifest": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_manifest": 0,
+        "AT_REPLACE_manifest": 0
+      }
+    },
+    "host_artifacts": {
+      "test": "device_inputs_tests.rs",
+      "case": "host_inputs_are_read_from_cargo_records",
+      "sha256": "d61deb8d472e366ca9f4a9a4da02b6c0c3b0bc9da0359513e322ac9d593a70f4",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_host": 101,
+        "AT_REPLACE_host": 101,
+        "AT_SKIP_error": 101,
+        "AT_REPLACE_error": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_host": 0,
+        "AT_REPLACE_host": 0,
+        "AT_SKIP_error": 0,
+        "AT_REPLACE_error": 0
+      }
+    },
+    "check_build_environment": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_cargo_records_reject_an_undeclared_environment_input",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_audit": 101,
+        "AT_REPLACE_audit": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_audit": 0,
+        "AT_REPLACE_audit": 0
+      }
+    },
+    "dependencies": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_rule": 101,
+        "AT_REPLACE_rule": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_rule": 0,
+        "AT_REPLACE_rule": 0
+      }
+    },
+    "normalize": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_normalize": 101,
+        "AT_REPLACE_normalize": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_normalize": 0,
+        "AT_REPLACE_normalize": 0
+      }
+    },
+    "dependency_record": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_record": 101,
+        "AT_REPLACE_record": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_record": 0,
+        "AT_REPLACE_record": 0
+      }
+    },
+    "read_record": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_read": 101,
+        "AT_REPLACE_read": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_read": 0,
+        "AT_REPLACE_read": 0
+      }
+    },
+    "check_path": {
+      "test": "catalogue_tests.rs",
+      "case": "catalogue_miss_refuses_an_unkeyed_include_and_build_script_file",
+      "sha256": "3d824fc7cb13faf03cc427165c25100d2062ac4d12f349967e83ed56a86e6231",
+      "exit": 0,
+      "controls": {
+        "AT_SKIP_visit": 101,
+        "AT_REPLACE_visit": 101,
+        "AT_SKIP_issue": 101,
+        "AT_REPLACE_issue": 101
+      },
+      "calls_then_returns_rust": {
+        "AT_SKIP_visit": 0,
+        "AT_REPLACE_visit": 0,
+        "AT_SKIP_issue": 0,
+        "AT_REPLACE_issue": 0
+      }
+    }
+  }
+}

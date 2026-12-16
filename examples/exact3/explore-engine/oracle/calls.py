@@ -5,11 +5,11 @@ import re
 # Entry points exercised by the unmodified tests. The library has additional
 # exports used only by the direct replay (e.g. invalid configuration inputs).
 REQUIRED = set('''
-ee_policy ee_prepare ee_source ee_config ee_decode_schedule ee_catalogue ee_schedules
-ee_mount ee_controls ee_measure ee_subject
-ee_action ee_display ee_node ee_delivery_request ee_slot ee_state ee_content
-ee_gate ee_drive ee_queue ee_store ee_project ee_turn model_session
-ee_reference_gate ee_expect_new ee_expect ee_sides ee_call ee_expected_text ee_finish_step ee_report
+ee_policy ee_prepare ee_source_span ee_config ee_decode_schedule ee_replay_row ee_schedule_span ee_schedules
+ee_mount ee_controls ee_metrics ee_subject
+ee_action ee_display ee_node ee_delivery_request ee_write_effect ee_initial_slots ee_state ee_content
+ee_gate ee_dispatch ee_publish ee_commit ee_history ee_queue ee_store ee_project ee_apply_turn model_session
+ee_reference_gate ee_expect_new ee_expect ee_sides ee_effect ee_channels ee_finish_step ee_reference_reason
 ee_config_field ee_pending ee_bind ee_capability ee_press ee_revision ee_reply ee_timer ee_reason
 '''.split())
 
@@ -46,7 +46,12 @@ def rejected(names):
     return False
 
 def audit(work):
-    real=observed(work/'adapter.log')
+    cargo=observed(work/'adapter.log')
+    public=observed(work/'public.log')
+    require_public={'ee_policy','ee_policy_text','ee_replay_row','ee_source_span','ee_schedule_span','ee_decode_schedule'}
+    assert require_public<=public,sorted(require_public-public)
+    assert REQUIRED-{'ee_policy'}<=cargo,sorted(REQUIRED-{'ee_policy'}-cargo)
+    real=cargo|public
     stock=observed(work/'reference.log')
     # Fault 1b uses all original bodies, with the same inputs and outputs.
     # Use the actual stock Cargo log as the substituted adapter result.
@@ -54,4 +59,4 @@ def audit(work):
     require(real)
     missing=[name for name in sorted(REQUIRED) if rejected(real-{name})]
     assert len(missing)==len(REQUIRED)
-    return dict(returns=sorted(real),rust_only_rejected=True,omissions_rejected=missing)
+    return dict(returns=sorted(real),cargo=sorted(cargo),public=sorted(public),rust_only_rejected=True,omissions_rejected=missing)

@@ -8,7 +8,7 @@ pub fn run() {
         x ^= x << 17;
         x
     };
-    let mut hits = [0; 18];
+    let mut hits = [0; 27];
     let mut trials = 0;
     let valid = "abcde012".repeat(8);
     let mut bytes = [b'x'; 521];
@@ -26,6 +26,15 @@ pub fn run() {
         let t = rand();
         let (saved, ack) = backup_cases::generated(i as usize, n, t);
         trials += 1;
+        hits[23] += check_durable::compare(n, t) as usize;
+        hits[24] += check_headlog::compare(n, t) as usize;
+        hits[25] += check_held::compare(n, t) as usize;
+        hits[26] += check_staged::compare(n, t) as usize;
+        hits[22] += check_trustledger::compare(n, t) as usize;
+        hits[21] += check_install::compare(n, t) as usize;
+        hits[20] += check_signer::compare(n, t) as usize;
+        hits[19] += check_reader::compare(n, t) as usize;
+        hits[18] += check_pages::compare(n, t) as usize;
         hits[17] += check_record::compare(n,t,i as u64) as usize;
         hits[16] += legs::generated(i as usize,n,t);
         hits[14] += saved;
@@ -139,6 +148,15 @@ pub fn run() {
         "ack",
         "legs",
         "record_path",
+        "pages",
+        "reader",
+        "signer",
+        "install",
+        "trustledger",
+        "durable",
+        "headlog",
+        "held",
+        "staged",
     ]
     .into_iter()
     .zip(hits)

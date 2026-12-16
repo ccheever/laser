@@ -8,7 +8,7 @@ def literal(s):
     return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else '\\x%02x'%x for x in s)+'"'
 
 
-bodies={k:[Path(k+'_test.in').read_text()] for k in ('keys','escape','literals')}
+bodies={k:[Path(k+'_test.in').read_text()] for k in ('keys','escape','literals','collect')}
 for i,row in enumerate(Path('readers.tsv').read_text().splitlines()):
     kind,*parts,expected=row.split('\t')
     data=b''
@@ -42,6 +42,8 @@ for i,row in enumerate(Path('readers.tsv').read_text().splitlines()):
 	facets no_gc, fuel
 	return {call}, want: {want}, data: {literal(data)})
 ''')
+
+bodies['collect'].extend(t.replace('test_cli_literals_', 'test_cli_collect_').replace('cli_verify_lits(', 'cli_collect_case(') for t in bodies['literals'][1:])
 
 for module,body in bodies.items():
     Path(module+'_test.lsrk').write_text('\n'.join(body))

@@ -1,0 +1,40 @@
+pub fn test_many_commands() -> bool:
+	var tags: FixedArray[u32, 3]=fixed_new()
+	tags[0]=24
+	tags[2]=24
+	var j=gm_run(id: 9, commands: tags.as_slice())
+	j.left=4294967295
+	j=gm_more(job: j, tags: tags.as_slice())
+	return j.left==4294967297 and j.total==j.left and j.action==1 and j.id==9
+
+pub fn test_rank_pages() -> bool:
+	var state: FixedArray[u64, 519]=fixed_new()
+	var result: FixedArray[u64, 3]=fixed_new()
+	var inputs: FixedArray[u64, 6]=fixed_new()
+	inputs[0]=f64_to_bits(5.0)
+	inputs[1]=f64_to_bits(-1.0)
+	inputs[2]=f64_to_bits(-9.0)
+	inputs[3]=f64_to_bits(3.0)
+	inputs[4]=f64_to_bits(4.0)
+	inputs[5]=f64_to_bits(-4.0)
+	gm_select_start(n: 6, edit state: state.as_mut_slice())
+	for i in 0..<8:
+		if gm_select_page(v: inputs.as_slice().take(3), last: false, edit state: state.as_mut_slice(), edit result: result.as_mut_slice())!=0: return false
+		let code=gm_select_page(v: inputs.as_slice().tail(3), last: true, edit state: state.as_mut_slice(), edit result: result.as_mut_slice())
+		if code!=i/7: return false
+	if result[0]!=f64_to_bits(1.0) or result[1]!=inputs[2] or result[2]!=inputs[0]: return false
+	if gm_select_page(v: inputs.as_slice(), last: true, edit state: state.as_mut_slice(), edit result: result.as_mut_slice())!=2: return false
+	gm_select_start(n: 0, edit state: state.as_mut_slice())
+	return gm_select_page(v: inputs.as_slice().take(0), last: true, edit state: state.as_mut_slice(), edit result: result.as_mut_slice())==2
+
+pub fn test_rank_zero() -> bool:
+	var state: FixedArray[u64, 519]=fixed_new()
+	var result: FixedArray[u64, 3]=fixed_new()
+	var inputs: FixedArray[u64, 3]=fixed_new()
+	inputs[0]=0x8000000000000000
+	inputs[1]=0xfff0000000000000
+	inputs[2]=1
+	gm_select_start(n: 3, edit state: state.as_mut_slice())
+	for i in 0..<8:
+		if gm_select_page(v: inputs.as_slice(), last: true, edit state: state.as_mut_slice(), edit result: result.as_mut_slice())!=i/7: return false
+	return result[0]==inputs[0] and result[1]==inputs[1] and result[2]==1

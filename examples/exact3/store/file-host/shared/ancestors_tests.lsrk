@@ -1,0 +1,25 @@
+from "ancestors.lsrk" import Ancestor, ancestor_seen, ancestor_queue
+@export_abi
+pub fn test_fh_ancestors() -> bool:
+	facets fuel
+	var seen: Arena[u32]=arena_new(0)
+	var pending: Arena[Ancestor]=arena_new(0)
+	if ancestor_seen(edit seen:,token: 9)!=0 or ancestor_seen(edit seen:,token: 9)!=1 or ancestor_seen(edit seen:,token: 3)!=0 or seen.len!=2: return false
+	if not ancestor_queue(edit pending:,item: Ancestor(token: 1,depth: 2,rank: 6)): return false
+	if not ancestor_queue(edit pending:,item: Ancestor(token: 2,depth: 1,rank: 9)): return false
+	if not ancestor_queue(edit pending:,item: Ancestor(token: 3,depth: 2,rank: 2)): return false
+	if not ancestor_queue(edit pending:,item: Ancestor(token: 4,depth: 2,rank: 7)): return false
+	if not ancestor_queue(edit pending:,item: Ancestor(token: 2,depth: 1,rank: 9)) or pending.len!=4: return false
+	let a=pending.at(0)
+	let b=pending.at(1)
+	let c=pending.at(2)
+	let d=pending.at(3)
+	return a.token==2 and b.token==3 and c.token==1 and d.token==4
+
+@export_abi
+pub fn test_fh_ancestors_capacity() -> bool:
+	facets fuel
+	var seen: Arena[u32]=arena_new(1)
+	var pending: Arena[Ancestor]=arena_new(1)
+	if ancestor_seen(edit seen:,token: 0)!=2: return false
+	return not ancestor_queue(edit pending:,item: Ancestor(token: 1,depth: 2,rank: 6)) and pending.len==0 and seen.len==0

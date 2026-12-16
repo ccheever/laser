@@ -1,0 +1,66 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [],
+    "2": [
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 0,
+        "passed": 3,
+        "total": 3,
+        "entry": "complete",
+        "test_report_version": 2
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 2,
+        "total": 3,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "sort",
+        "fault": [
+          "if missing==1:",
+          "if false:"
+        ],
+        "case": "missing_name"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 2,
+        "total": 3,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "projection",
+        "fault": [
+          "(platform or exact) and",
+          "(platform or exact) or"
+        ],
+        "case": "no_fallback"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 2,
+        "total": 3,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "cascade_rows",
+        "fault": [
+          "\n\treturn false\n",
+          "\n\treturn true\n"
+        ],
+        "case": "full_table"
+      }
+    ],
+    "3": []
+  },
+  "base_snapshot": "007"
+}

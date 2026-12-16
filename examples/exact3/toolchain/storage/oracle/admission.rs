@@ -8,22 +8,17 @@ fn key_tape<T>(files: &BTreeMap<String, T>) -> Vec<u8> {
     }
     v
 }
-fn stamp_words(files: &BTreeMap<String, Stamp>) -> Vec<u64> {
-    files
-        .values()
-        .flat_map(|s| {
-            [
-                s.bytes,
-                s.mode as u64,
-                s.modified.0 as u64,
-                s.modified.1 as u64,
-                s.changed.0 as u64,
-                s.changed.1 as u64,
-                s.device,
-                s.inode,
-            ]
-        })
-        .collect()
+fn cache_fast_table(root: &Path, hash: &str) -> Result<bool> {
+    let Some((meta, marker)) = marker_bytes(root)?.and_then(|bytes| marker_table(&bytes)) else {
+        return Ok(false);
+    };
+    let mut walked = StampLoans::default();
+    walk_table(root, false, &mut walked)?;
+    let (a, actual) = pack_table(&walked);
+    let (b, pinned) = pack_table(&marker);
+    key_result(crate::xtc::xtc_cache_names(&a, &b).unwrap(), &a, &b)?;
+    let held = &marker.0[meta[0] as usize..(meta[0]+meta[1]) as usize];
+    Ok(crate::xtc::xtc_cache_fast(held, hash.as_bytes(), &pinned, &actual).unwrap())
 }
 fn difference(name: &str, extra: &str, tag: u32) -> crate::Refusal {
     let mut dst = vec![0; name.len() + extra.len() + 32];
@@ -54,13 +49,12 @@ fn key_result(tag: u64, a: &[u8], b: &[u8]) -> Result<()> {
     ))
 }
 fn cache_listed(
-    mut files: BTreeMap<String, Stamp>,
+    files: BTreeMap<String, Stamp>,
     manifest: &crate::Manifest,
 ) -> Result<BTreeMap<String, Stamp>> {
-    let m = files.remove("manifest.json");
-    let a = key_tape(&files);
+    let mut a = key_tape(&files);
     let b = key_tape(&manifest.files);
-    let actual: Vec<_> = files
+    let mut actual: Vec<_> = files
         .values()
         .flat_map(|s| [s.bytes, s.mode as u64])
         .collect();
@@ -69,9 +63,13 @@ fn cache_listed(
         .values()
         .flat_map(|s| [s.bytes, s.executable as u64])
         .collect();
+    let mut meta = [0; 4];
+    assert!(crate::xtc::xtc_cache_payload(&mut a, &mut actual, &mut meta).unwrap());
+    a.truncate(meta[0] as usize);
+    actual.truncate(meta[1] as usize);
     let tag = crate::xtc::xtc_cache_listed(
-        m.is_some(),
-        m.as_ref().map_or(0, |s| s.mode),
+        meta[2] != 0,
+        meta[3] as u32,
         cfg!(unix),
         manifest.target.as_bytes(),
         &a,
@@ -81,6 +79,5 @@ fn cache_listed(
     )
     .unwrap();
     key_result(tag, &a, &b)?;
-    files.insert("manifest.json".into(), m.unwrap());
     Ok(files)
 }

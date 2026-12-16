@@ -25,6 +25,10 @@ if [[ ${1:-} == extended ]]; then
     if [[ ${1:-} == ratchet ]]; then
         exec python3 -B oracle/ratchet.py
     fi
+    if [[ ${1:-} == stock ]]; then
+        shift
+        exec python3 -B oracle/stock.py "$@"
+    fi
     exec python3 -B oracle/extended.py "$@"
 fi
 exec python3 -B oracle/check.py "$@"

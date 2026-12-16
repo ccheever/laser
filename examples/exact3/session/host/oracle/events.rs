@@ -87,7 +87,15 @@ pub fn events() {
                 available.then_some(source)
             });
             let tag = got.map_or(0, |n| 4294967296 + n as u64);
-            case(&format!("resolve_{i}_{available}"),&format!("let first=host_resolve(explicit: {}, column: {}, line: 1, returned: false, found: false, s: b\"\")\nif ((first>>32)==2)!={requested}: return false\nif (first>>32)!=2: return first=={tag}\nreturn host_resolve(explicit: false, column: 0, line: 1, returned: true, found: {available}, s: {})=={tag}",initial.is_some(),initial.unwrap_or(0),b(source)));
+            case(
+                &format!("resolve_{i}_{available}"),
+                &format!(
+                    "let first=host_resolve(explicit: {}, column: {}, line: 1, returned: false, found: false, s: b\"\")\nif ((first>>32)==2)!={requested}: return false\nif (first>>32)!=2: return first=={tag}\nreturn host_resolve(explicit: false, column: 0, line: 1, returned: true, found: {available}, s: {})=={tag}",
+                    initial.is_some(),
+                    initial.unwrap_or(0),
+                    b(source)
+                ),
+            );
         }
     }
     for (i, a) in ["x", "é"].iter().enumerate() {
@@ -306,7 +314,13 @@ pub fn events() {
         };
         let want = tag(Selection::from_read(Err(reason), 0).unwrap());
         let clear = tag(Selection::unselected());
-        case(&format!("absent_{}",reason as u32),&format!("return host_select(clear: false, found: false, absence: {}, node: false, keys: false)=={want} and host_select(clear: true, found: false, absence: {}, node: false, keys: false)=={clear}",reason as u32,reason as u32));
+        case(
+            &format!("absent_{}", reason as u32),
+            &format!(
+                "return host_select(clear: false, found: false, absence: {}, node: false, keys: false)=={want} and host_select(clear: true, found: false, absence: {}, node: false, keys: false)=={clear}",
+                reason as u32, reason as u32
+            ),
+        );
     }
     for component in [false, true] {
         let stale = if component {
@@ -526,7 +540,18 @@ fn files() {
             token,
         })
         .unwrap();
-        case(&format!("lease_load_{i}"),&format!("var text: FixedArray[u8, 256]=fixed_new()\nvar fields: FixedArray[u64, 10]=fixed_new()\nlet n=host_load(s: {}, edit text: text.as_mut_slice(), edit slots: fields.as_mut_slice())\nreturn n>0 and fields[5]==12 and fields[6]==0 and fields[7]=={} and fields[8]=={} and fields[9]=={} and as_u32(fields[1])=={} and text.as_slice().eq_at(as_u32(fields[1]>>32),{})",b(&raw),item.expires_at_ms.unwrap_or(0),item.alive as u8,item.expires_at_ms.is_some()as u8,token.len(),b(token)));
+        case(
+            &format!("lease_load_{i}"),
+            &format!(
+                "var text: FixedArray[u8, 256]=fixed_new()\nvar fields: FixedArray[u64, 10]=fixed_new()\nlet n=host_load(s: {}, edit text: text.as_mut_slice(), edit slots: fields.as_mut_slice())\nreturn n>0 and fields[5]==12 and fields[6]==0 and fields[7]=={} and fields[8]=={} and fields[9]=={} and as_u32(fields[1])=={} and text.as_slice().eq_at(as_u32(fields[1]>>32),{})",
+                b(&raw),
+                item.expires_at_ms.unwrap_or(0),
+                item.alive as u8,
+                item.expires_at_ms.is_some() as u8,
+                token.len(),
+                b(token)
+            ),
+        );
         output(
             &format!("lease_wire_{i}"),
             &format!(
@@ -550,6 +575,47 @@ fn files() {
         "disabled",
         "return host_timing(enabled: false, previous: 0, ok: true)==0 and host_timing(enabled: true, previous: 5, ok: false)==7",
     );
+    for (i, (elapsed, epoch)) in [
+        (1.8e305_f64, 2.0),
+        (0.5, -1.8e305),
+        (f64::NAN, f64::INFINITY),
+        (f64::MAX / 1024., -0.0),
+        (f64::NEG_INFINITY, f64::MAX),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let row =
+            serde_json::json!({"stage":"compile","ms":elapsed*1000.,"work":null,"end":epoch*1000.});
+        output(
+            &format!("clock_{i}"),
+            &format!(
+                "host_timing_json(stage: b\"compile\", work: b\"null\", elapsed: f64_from_bits({}), epoch: f64_from_bits({})",
+                elapsed.to_bits(),
+                epoch.to_bits()
+            ),
+            &format!("{row}\n"),
+        );
+    }
+    for (i, f) in [
+        f64::MAX,
+        f64::MIN,
+        f64::MIN_POSITIVE,
+        f64::from_bits(1),
+        -0.0,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let work = serde_json::json!(f);
+        let mut binary = vec![];
+        value::pack(&mut binary, &work);
+        output(
+            &format!("extreme_work_{i}"),
+            &format!("host_work(src: {}", b(binary)),
+            &work.to_string(),
+        );
+    }
     let row = serde_json::json!({"stage":"compile","ms":0.5*1000.,"work":{"n":1},"end":2.0*1000.0});
     output(
         "timing_json",
@@ -700,7 +766,9 @@ pub fn builds(mut record: BuildRecord) {
             } else {
                 record.clone()
             };
-            let mut body=String::from("var tags: FixedArray[u8, 16]=fixed_new()\nvar times: FixedArray[u64, 16]=fixed_new()\n");
+            let mut body = String::from(
+                "var tags: FixedArray[u8, 16]=fixed_new()\nvar times: FixedArray[u64, 16]=fixed_new()\n",
+            );
             for (j, step) in record.steps.iter().enumerate() {
                 body += &format!(
                     "tags[{j}]={}\ntimes[{j}]={}\n",
@@ -708,7 +776,9 @@ pub fn builds(mut record: BuildRecord) {
                     step.elapsed_ms.unwrap_or(0)
                 );
             }
-            body+=&format!("if not host_build_times(ios: false, clear: {clear}, edit present: tags.as_mut_slice(), edit values: times.as_mut_slice()): return false\n");
+            body += &format!(
+                "if not host_build_times(ios: false, clear: {clear}, edit present: tags.as_mut_slice(), edit values: times.as_mut_slice()): return false\n"
+            );
             for (j, step) in want.steps.iter().enumerate() {
                 body += &format!(
                     "if tags[{j}]!={} or times[{j}]!={}: return false\n",

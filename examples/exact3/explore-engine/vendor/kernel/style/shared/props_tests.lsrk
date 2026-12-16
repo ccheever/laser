@@ -1,0 +1,55 @@
+from "props.lsrk" import KsPropertySnapshot, KsStoredProperty, ks_props_new, ks_props_set, ks_props_find, ks_props_next, ks_props_remove, ks_props_clone
+
+@export_abi
+pub fn test_ks_property_flags() -> bool:
+	facets fuel
+	var data: FixedArray[u64,520]=fixed_new()
+	var copy: FixedArray[u64,520]=fixed_new()
+	var table=ks_props_new(width: 256,edit data: data.as_mut_slice())
+	if table.count!=0 or table.width!=256: return false
+	for i in 0..<256:
+		if ks_props_find(table:,data: data.as_slice(),id: i).tag!=0xffffffff: return false
+		let value=KsStoredProperty(tag: i,handle: ~i,bits: 0xffffffff00000000|as_u64(i),flags: i%4)
+		if not ks_props_set(edit table:,edit data: data.as_mut_slice(),id: i,value:): return false
+		if table.count!=i+1: return false
+	if data[0]!=0xaaaaaaaaaaaaaaaa or data[7]!=0xcccccccccccccccc: return false
+	var ver=ks_props_clone(table:,data: data.as_slice(),edit dst: copy.as_mut_slice())
+	if ver.count!=256 or ver.width!=256: return false
+	for j in 0..<520:
+		if copy[j]!=data[j]: return false
+	for i in 0..<256:
+		let stored=ks_props_find(table: ver,data: copy.as_slice(),id: i)
+		if stored.tag!=i or stored.handle!=(~i) or stored.flags!=i%4: return false
+		if stored.bits!=(0xffffffff00000000|as_u64(i)): return false
+		if ks_props_next(table:,data: data.as_slice(),start: i,flags: 0)!=i: return false
+		if ks_props_next(table:,data: data.as_slice(),start: i,flags: 1)!=(i|1): return false
+		if ks_props_next(table:,data: data.as_slice(),start: i,flags: 3)!=(i|3): return false
+		if not ks_props_remove(edit table: ver,edit data: copy.as_mut_slice(),id: i): return false
+		if ks_props_remove(edit table: ver,edit data: copy.as_mut_slice(),id: i): return false
+		if ks_props_find(table: ver,data: copy.as_slice(),id: i).flags!=0: return false
+	if ver.count!=0 or table.count!=256: return false
+	for j in 0..<8:
+		if copy[j]!=0: return false
+	return ks_props_next(table: ver,data: copy.as_slice(),start: 0,flags: 0)==256
+
+@export_abi
+pub fn test_ks_property_limits() -> bool:
+	var data: FixedArray[u64,10]=fixed_new()
+	var table=ks_props_new(width: 1,edit data: data.as_mut_slice())
+	var value=KsStoredProperty(tag: 0,handle: 0,bits: 0,flags: 3)
+	if ks_props_find(table:,data: data.as_slice(),id: 1).tag!=0xffffffff: return false
+	if ks_props_remove(edit table:,edit data: data.as_mut_slice(),id: 1): return false
+	if ks_props_set(edit table:,edit data: data.as_mut_slice(),id: 1,value:): return false
+	if not ks_props_set(edit table:,edit data: data.as_mut_slice(),id: 0,value:): return false
+	value.flags=0
+	value.handle=7
+	if not ks_props_set(edit table:,edit data: data.as_mut_slice(),id: 0,value:): return false
+	value.flags=4
+	if ks_props_set(edit table:,edit data: data.as_mut_slice(),id: 0,value:): return false
+	value.flags=1
+	value.tag=0xffffffff
+	if ks_props_set(edit table:,edit data: data.as_mut_slice(),id: 0,value:): return false
+	let stored=ks_props_find(table:,data: data.as_slice(),id: 0)
+	if stored.handle!=7 or stored.flags!=0 or table.count!=1: return false
+	let empty=ks_props_new(width: 0,edit data: data.as_mut_slice())
+	return ks_props_next(table: empty,data: data.as_slice(),start: 0,flags: 0)==0

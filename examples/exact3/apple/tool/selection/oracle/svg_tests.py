@@ -109,6 +109,21 @@ def boundaries():
                 if(tmp[4]!=UINT32_MAX)return 1;
             }
         }
+        // Missing dimensions legally omit a shape and still admit the
+        // root. Inspect the geometry tape for a 2 by 3 rectangle.
+        nodes[33]=20;
+        nodes[33+17]=2;
+        uint8_t size[]={1,0,0,0,0,0,0,10,0,0,0,1, 1,1,0,10,0,0,0,10,0,0,0,1};
+        uint8_t numbers[]={0,0,0,0,0,0,0,0,64,40, 0,0,0,0,0,0,0,8,64,40};
+        uint32_t tape[9]={0};
+        tape[8]=77;
+        if(laser_at_selection_svg_roots((LaserSliceU8){nodes,66},(LaserSliceU8){size,24},
+            none,(LaserSliceU8){numbers,20},empty,empty,none,none,
+            (LaserMutSliceU32){edges,6},(LaserMutSliceU32){offsets,3},
+            (LaserMutSliceU32){children,2},(LaserMutSliceU32){roots,2},
+            (LaserMutSliceU32){tmp,2},(LaserMutSliceU32){scratch,0},
+            (LaserMutSliceU32){scratch+1,0},(LaserMutSliceU32){tape,8},&id))return 1;
+        if(id!=1||roots[0]||tape[0]!=3||tape[3]!=0x40000000||tape[4]!=0x40400000||tape[8]!=77)return 1;
         memset(nodes,0,4*33);
         for(uint32_t i=0;i<nmax;i++){
             uint8_t *p=nodes+33*i;

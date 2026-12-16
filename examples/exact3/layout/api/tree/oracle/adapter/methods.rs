@@ -12,6 +12,9 @@ macro_rules! enter {
 }
 fn main() {
     let mut t=SimpleTree::default();
+    enter!(insert,la_tree_page_insert,t.insert(None,BoxStyle::default()));
+    let doomed=t.insert(None,BoxStyle::default());
+    enter!(remove,la_tree_page_take,t.remove(doomed));
     let r=t.insert(None,BoxStyle::default());
     let a=t.insert(Some(r),BoxStyle::default());
     t.set_text(a,"item".into());

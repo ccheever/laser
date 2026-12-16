@@ -1,0 +1,42 @@
+@export_abi
+pub fn sc_sample_put(edit rows: Slice[ScTickSample], at: u32, tick,written,propagated,copied,before,after: u64) -> bool:
+	// Keep the tick delta. An invalid debit leaves the old sample unchanged.
+	if at>=rows.len or after<before: return false
+	let work=ScWork(written:,propagated:,copied:,uploaded: after-before)
+	rows[at]=ScTickSample(tick:,work:)
+	return true
+
+// Only the requested column is lent to the budget calculation. The host
+// need not mirror the enum dispatch or read back three unrelated counters.
+@export_abi
+pub fn sc_sample_values(rows: Slice[ScTickSample], kind: u32, edit values: Slice[u64]) -> bool:
+	if kind>3 or rows.len!=values.len: return false
+	for i in 0..<rows.len:
+		let w=rows[i].work
+		var value=w.written
+		if kind==1: value=w.propagated
+		if kind==2: value=w.copied
+		if kind==3: value=w.uploaded
+		values[i]=value
+	return true
+
+// Until publication each line owns one pair of opaque String loans. Move
+// the original allocations into the public report only at the end.
+@export_abi
+pub fn sc_verdict_put(edit rows: Slice[ScVerdict], at,status: u32, strings: u64) -> bool:
+	if at>=rows.len or status>3: return false
+	let index=as_u64(at)
+	let first=index*2
+	if strings!=first+2: return false
+	let pair=ScTextPair(caption: first,seen: first+1)
+	rows[at]=ScVerdict(position: index+1,status:,text: pair)
+	return true
+
+// Snapshot geometry when the runner opens, after any public edits. Keep
+// bits rather than numerical conversions for -0 and payload-bearing NaNs.
+@export_abi
+pub fn sc_screen_put(edit rows: Slice[ScScreen], at,id,width,height,scale: u32, insets: Slice[u32]) -> bool:
+	if at>=rows.len or insets.len!=4: return false
+	let safe=ScInsets(top: insets[0],right: insets[1],bottom: insets[2],left: insets[3])
+	rows[at]=ScScreen(id:,width:,height:,scale:,safe:)
+	return true

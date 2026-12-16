@@ -1,0 +1,80 @@
+from "types.lsrk" import CeSurfaceMessage
+
+// The first word is the count and starting byte. Each subsequent word
+// holds the two exclusive ends of a CeSurfaceMessage. Empty fields can
+// have equal ends. A view returned by drain lasts until the next edit.
+fn ce_data_surface_row(word: u64) -> CeSurfaceMessage:
+	return CeSurfaceMessage(target: as_u32(word>>32),text: as_u32(word))
+
+fn ce_data_pack_surface(row: CeSurfaceMessage) -> u64:
+	return (as_u64(row.target)<<32)|as_u64(row.text)
+
+@export_abi
+pub fn ce_data_surface_count(q: Slice[u64]) -> u32:
+	if q.len==0: return 0
+	return as_u32(q[0]>>32)
+
+fn ce_data_move_surface(edit q: Slice[u64], edit bytes: Slice[u8], count, start, end: u32) -> bool:
+	requires start<=end and end<=bytes.len
+	var last=start
+	for i in 1..<count+1:
+		let row=ce_data_surface_row(q[i])
+		if row.target<last or row.target>row.text or row.text>end: return false
+		last=row.text
+	bytes.copy(0,start,end-start)
+	for i in 1..<count+1:
+		let row=ce_data_surface_row(q[i])
+		q[i]=ce_data_pack_surface(CeSurfaceMessage(target: row.target-start,text: row.text-start))
+	return true
+
+fn ce_data_surface_fits(slots, need: u64) -> bool:
+	return slots<=0xffffffff and need<=0xffffffff
+
+// Return the required word and byte grants together. A short grant never
+// changes either loan. The byte cursor only moves on a committed append.
+@export_abi
+pub fn ce_data_surface_push(edit q: Slice[u64], edit bytes: Slice[u8], target, text: Slice[u8]) -> u64:
+	if not ce_state_utf8(target) or not ce_state_utf8(text): return 0xffffffffffffffff
+	let count=ce_data_surface_count(q)
+	var start: u32=0
+	var end: u32=0
+	if q.len!=0:
+		if count>=q.len: return 0xffffffffffffffff
+		start=as_u32(q[0])
+		if count!=0: end=as_u32(q[count])
+		if start>end or end>bytes.len: return 0xffffffffffffffff
+	let len=as_u64(target.len)+as_u64(text.len)
+	let need=as_u64(end-start)+len
+	let slots=as_u64(count)+2
+	if not ce_data_surface_fits(slots:,need:): return 0xffffffffffffffff
+	if slots>as_u64(q.len) or need>as_u64(bytes.len): return (slots<<32)|need
+	if as_u64(end)+len>as_u64(bytes.len):
+		if not ce_data_move_surface(edit q:,edit bytes:,count:,start:,end:): return 0xffffffffffffffff
+		end-=start
+		start=0
+	let mid=end+target.len
+	for i in 0..<target.len:
+		bytes[end+i]=target[i]
+	for i in 0..<text.len:
+		bytes[mid+i]=text[i]
+	q[count+1]=ce_data_pack_surface(CeSurfaceMessage(target: mid,text: mid+text.len))
+	q[0]=(as_u64(count+1)<<32)|as_u64(start)
+	return 0
+
+@export_abi
+pub fn ce_data_surface_drain(edit q: Slice[u64], all: bool, edit spans: Slice[u64]) -> u32:
+	let count=ce_data_surface_count(q)
+	if count==0: return 0
+	if count>=q.len: return 0xffffffff
+	var n: u32=1
+	if all: n=count
+	if spans.len<=n: return 0xffffffff
+	spans[0]=as_u64(as_u32(q[0]))
+	if all:
+		let status=ce_take_surface_messages(edit queue: q.tail_mut(1),count:,edit dst: spans.tail_mut(1))
+		if status!=0: return 0xffffffff
+	else:
+		spans[1]=ce_pop_surface_message(edit queue: q.tail_mut(1),count:)
+	q[0]=0
+	if n<count: q[0]=(as_u64(count-n)<<32)|as_u64(as_u32(spans[n]))
+	return n

@@ -1,10 +1,10 @@
 {
   "crate": "store/files",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Darwin 27.0.0 arm64",
-  "joined_sha256": "ae27a52cb1a141584c5660255cc6c015f7268f39de4f1c43acdb90503ae1b579",
+  "joined_sha256": "0f63490bb3c320cdbbed1289edfaf4c5f76e617702831400f48e501aae3b9df9",
   "command": "./check.sh",
   "rung": 3,
   "rungs": {
@@ -15,14 +15,14 @@
       ],
       "targets": {
         "native64": {
-          "approved": 78,
+          "approved": 84,
           "residual": 49,
-          "total": 127
+          "total": 133
         },
         "wasm32": {
-          "approved": 78,
+          "approved": 84,
           "residual": 49,
-          "total": 127
+          "total": 133
         }
       }
     },
@@ -32,14 +32,15 @@
         "rustc --cfg harvest -O (see store/api/oracle/run.sh) and compare to oracle/vectors.{in,out}.gz",
         "laser test sfl_tests.lsrk --target=native64 --json",
         "python3 store/api/oracle/mutate.py sfl $dir",
-        "./sfl-debug and ./sfl-release, each followed by node store/api/oracle/wasm.js sfl"
+        "./sfl-debug and ./sfl-release, each followed by node store/api/oracle/wasm.js sfl",
+        "python3 store/files/oracle/shared.py yes"
       ],
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "tests": 7,
+      "tests": 10,
       "rust_vectors": {
         "commands": 1026,
         "output_bytes": 30722
@@ -64,7 +65,7 @@
           "output_bytes": 30722
         }
       },
-      "refused": 18,
+      "refused": 23,
       "mutations": [
         "handshake",
         "inventory",
@@ -83,11 +84,69 @@
         "read-bytes",
         "adapter-step-name",
         "adapter-step-order",
-        "low-status-reason"
-      ]
+        "low-status-reason",
+        "reason-code",
+        "read-into",
+        "advise",
+        "pending-request",
+        "short-completion"
+      ],
+      "shared": {
+        "sha256": "87906d8d9a4a3ec03cb4ab913a4dad50e1108f835424d7fdb4a8eee1229c7a01",
+        "native64": {
+          "io.lsrk": {
+            "approved": 5,
+            "total": 5
+          },
+          "io_tests.lsrk": {
+            "approved": 10,
+            "total": 10
+          }
+        },
+        "wasm32": {
+          "io.lsrk": {
+            "approved": 5,
+            "total": 5
+          },
+          "io_tests.lsrk": {
+            "approved": 10,
+            "total": 10
+          }
+        },
+        "imports": {
+          "passed": 3,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm32": 3
+        },
+        "web": {
+          "passed": 24,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm32": 24
+        }
+      }
     },
     "3": {
+      "adapter": {
+        "entries": [
+          "laser_sfl_default_kept",
+          "laser_sfl_equal",
+          "laser_sfl_step"
+        ],
+        "probes": 4,
+        "generated": {
+          "refusal_equality": 1000000
+        }
+      },
       "commands": [
+        "python3 \"$common/adapter/audit.py\" \"$root/store/files/src/lib.rs\"",
         "cargo generate-lockfile --offline",
         "cargo test --offline --locked -p exact-store-files -p exact-store-faults --tests",
         "cargo test --offline --locked -p exact-store-web --lib checks::open_law",

@@ -1,0 +1,41 @@
+pub fn test_cli_command_stale() -> bool:
+  var state: FixedArray[u32,7]=fixed_new()
+  var dst: FixedArray[u8,12]=fixed_new()
+  var small: FixedArray[u32,6]=fixed_new()
+  if cli_migrate_run(argc: 1, arg: b"f", session: 1, generation: 2, sequence: 0, ok: true, before: b"", after: b"", detail: b"", errors: 0, edit state: small.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+  if cli_migrate_run(argc: 1, arg: b"\xff", session: 1, generation: 2, sequence: 0, ok: true, before: b"", after: b"", detail: b"", errors: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if cli_migrate_run(argc: 1, arg: b"-h", session: 1, generation: 2, sequence: 0, ok: true, before: b"", after: b"", detail: b"", errors: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+  if state[2]!=0: return false
+  if cli_migrate_run(argc: 1, arg: b"f", session: 1, generation: 2, sequence: 0, ok: true, before: b"", after: b"", detail: b"", errors: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  if cli_migrate_run(argc: 1, arg: b"f", session: 2, generation: 2, sequence: 1, ok: true, before: b"", after: b"", detail: b"", errors: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if cli_migrate_run(argc: 1, arg: b"f", session: 1, generation: 1, sequence: 1, ok: true, before: b"", after: b"", detail: b"", errors: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if cli_migrate_run(argc: 1, arg: b"f", session: 1, generation: 2, sequence: 2, ok: true, before: b"", after: b"", detail: b"", errors: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if cli_migrate_run(argc: 1, arg: b"f", session: 1, generation: 2, sequence: 1, ok: true, before: b"", after: b"", detail: b"", errors: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  if cli_migrate_run(argc: 1, arg: b"f", session: 1, generation: 2, sequence: 2, ok: true, before: b"a", after: b"b", detail: b"", errors: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  if cli_migrate_run(argc: 1, arg: b"f", session: 1, generation: 2, sequence: 3, ok: false, before: b"", after: b"", detail: b"123456789", errors: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+  if cli_migrate_run(argc: 1, arg: b"f", session: 1, generation: 2, sequence: 3, ok: false, before: b"", after: b"", detail: b"12345678", errors: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=12: return false
+  return state[4]==1 and state[5]==2 and dst.as_slice().eq_at(0,b"f: 12345678\n")
+
+pub fn test_cli_command_limits() -> bool:
+  var state: FixedArray[u32,7]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  if cli_edits_room(size: 4294967296, capacity: 4294967295)!=-3: return false
+  if cli_edits_room(size: 4294967295, capacity: 4294967295)!=0: return false
+  state[2]=4294967295
+  state[3]=23
+  if cli_migrate_run(argc: 1, arg: b"f", session: 0, generation: 0, sequence: 4294967295, ok: true, before: b"", after: b"", detail: b"", errors: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
+  state[2]=2
+  state[3]=24
+  if cli_migrate_run(argc: 1, arg: b"f", session: 0, generation: 0, sequence: 2, ok: true, before: b"\xff", after: b"", detail: b"", errors: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if cli_migrate_run(argc: 1, arg: b"f", session: 0, generation: 0, sequence: 2, ok: true, before: b"", after: b"\xff", detail: b"", errors: 0, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  if cli_migrate_run(argc: 1, arg: b"f", session: 0, generation: 0, sequence: 2, ok: false, before: b"", after: b"", detail: b"", errors: 2, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+  if cli_migrate_run(argc: 1, arg: b"f", session: 0, generation: 0, sequence: 3, ok: true, before: b"", after: b"", detail: b"a", errors: 2, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=4: return false
+  if state[3]!=26 or state[6]!=1: return false
+  if cli_migrate_run(argc: 1, arg: b"f", session: 0, generation: 0, sequence: 4, ok: true, before: b"", after: b"", detail: b"b", errors: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+  return cli_migrate_run(argc: 1, arg: b"f", session: 0, generation: 0, sequence: 4, ok: true, before: b"", after: b"", detail: b"b", errors: 2, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())==4 and state[3]==0
+
+pub fn test_cli_command_closed() -> bool:
+  var state: FixedArray[u32,7]=fixed_new()
+  var dst: FixedArray[u8,64]=fixed_new()
+  state[2]=1
+  return cli_migrate_run(argc: 1, arg: b"f", session: 0, generation: 0, sequence: 1, ok: true, before: b"", after: b"", detail: b"", errors: 1, edit state: state.as_mut_slice(), edit dst: dst.as_mut_slice())==-2

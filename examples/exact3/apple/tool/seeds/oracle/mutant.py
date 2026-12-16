@@ -1,4 +1,5 @@
-import hashlib, os, subprocess, tempfile
+from wide_tests import wide_tests
+import lzma, hashlib, os, subprocess, tempfile
 from pathlib import Path
 from replay import replay
 from state import state
@@ -23,12 +24,17 @@ pub fn test_hooks_{i}() -> bool:
     return tests
 
 def program(path,small):
-    vectors=w/'vectors.jsonl'
+    vectors=path/'replay-inputs.jsonl'
+    vectors.write_bytes(lzma.decompress(Path('oracle/vectors.jsonl.xz').read_bytes()))
     assert hashlib.sha256(vectors.read_bytes()).hexdigest()==Path('oracle/vectors.sha256').read_text().strip()
-    return replay(path,vectors,small)+hooks()+state(vectors)
+    return replay(path,vectors,small)+hooks()+state(vectors)+Path('oracle/audit.lsrk').read_text()+wide_tests()
 
 if __name__=='__main__':
     with tempfile.TemporaryDirectory(dir=w) as tmp:
         path=Path(tmp)
-        (path/'fault.lsrk').write_text(program(path,True))
-        subprocess.run([os.environ['LASER'],'test','fault.lsrk','--pilot-fuel','200000000','--json'],cwd=path,check=True)
+        tests=program(path,True)
+        count=tests.count('\npub fn test_')
+        (path/'fault.lsrk').write_text(tests.replace('\npub fn test_','\n@export_abi\npub fn test_'))
+        subprocess.run([os.environ['LASER'],'build','fault.lsrk','--release','--lean','--target=wasm32',
+                        '--wasm-ld-arg=-zstack-size=2097152','-o','fault.wasm'],cwd=path,check=True)
+        subprocess.run(['node',Path('oracle/wasm.js').resolve(),'fault.wasm',str(count)],cwd=path,check=True)

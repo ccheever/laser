@@ -1,3 +1,10 @@
+// The stock directory map in sorted order, as the harvest records it.
+fn lo_directories(catalog: &Units) -> Vec<(&String, &String)> {
+    let mut rows: Vec<_> = catalog.owner_by_directory.iter().collect();
+    rows.sort_unstable();
+    rows
+}
+
 fn lo_lookup_write(value: serde_json::Value) {
     use std::io::Write;
     let Some(path) = std::env::var_os("LOOP_LOOKUP_OBSERVATIONS") else {

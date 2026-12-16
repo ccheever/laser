@@ -5,8 +5,8 @@ game/physics/core/src/batches.rs,120,src,partial,3,batches.lsrk,"K clears scratc
 game/physics/core/src/boundary.rs,504,src,partial,3,boundary.lsrk cold.lsrk,"K heap comparator requests, pair sorting, counting and cold cursor. Rust typed change walks and joints"
 game/physics/core/src/lanes.rs,151,src,complete,3,lanes.lsrk,K executes all 22 lane operations and requests callback indices. The host executes each requested closure.
 game/physics/core/src/lib.rs,75,src,complete,3,work.lsrk,"K owns Work, snapshot request, completion and reset. Host runs the supplied FnOnce."
-game/physics/core/src/math.rs,276,src,complete,3,math.lsrk types.lsrk,K executes all 20 math operations including the orthonormal boundary and target-specific contact zero ties.
-game/physics/core/src/owed.rs,223,src,partial,3,owed.lsrk,"K checks resources, retained bytes, save, restore and boundary actions. Rust derives Owed Data and invalidates the typed index."
+game/physics/core/src/math.rs,276,src,complete,3,math.lsrk types.lsrk,"K owns math including canonical signs. Target-specific zero ties checked against native Rust and actual wasm32 Rust exports."
+game/physics/core/src/owed.rs,223,src,partial,3,owed.lsrk,"K reads, skips, encodes and copies canonical records, checks resources and chooses tier actions. Rust lends Vec storage, reflects fields, walks evolved layouts and invalidates tier caches."
 game/physics/core/src/profile.rs,158,src,partial,3,profile.lsrk,"K orders phases, records times, checks subtraction and maintains histograms. Host samples the clock and formats output. Names and stage storage use u32 offsets. Sorted insertion costs quadratic time for many distinct phases."
 game/physics/core/src/query/geometry.rs,493,src,partial,3,query/geometry.lsrk,"K builds hulls, computes witnesses and counts features. Direct nearest and sweep calls are exercised. Rust packs public vertices and topology in borrowed buffers limited to u32 lengths."
 game/physics/core/src/query/mod.rs,72,src,complete,3,types.lsrk query/mod.lsrk query/request.lsrk,"K tagged query, slot request, filter, work and hit records. Host lends shape slot."

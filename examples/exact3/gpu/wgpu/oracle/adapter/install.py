@@ -45,8 +45,7 @@ def install(src):
     s=body(s,'give_back<','''let again=k::wg_give_back(held.is_some(),reclaims).unwrap();drop(held);if again {configure()}else{Ok(())}''')
     s=body(s,'arm_read<','''
     let request=|done|k::wg_arm(setup.usage.contains(wgpu::TextureUsages::COPY_SRC),done).unwrap();
-    let mut candidate=*setup;
-    candidate.usage|=wgpu::TextureUsages::COPY_SRC;
+    let candidate=Setup::project(k::wg_candidate(&setup.row(WindowColor::Sdr),true,0).unwrap());
     let mut action=request(0);
     if action==3 {
         *held=None;
@@ -64,7 +63,7 @@ def install(src):
         0=>Ok(()),
         8=>Err(format!("window frame latency {latency} is out of range; fix: choose a latency in 1..=3")),
         3=>{
-            let candidate=Setup{latency,..*setup};
+            let candidate=Setup::project(k::wg_candidate(&setup.row(WindowColor::Sdr),false,latency).unwrap());
             *held=None;
             let result=configure(candidate);
             if request(if result.is_ok(){1}else{2})==4 {*setup=candidate;}
@@ -105,12 +104,15 @@ def install(src):
     a=s.index('        let mut setups = vec![];',s.index('    pub(crate) fn hand_windows('))
     b=s.index('        for (id, color) in &self.window_colors',a)
     s=s[:a]+'''        let ids:Vec<_>=self.windows.keys().copied().collect();
-        let count=ids.len() as u32;
+        let mut rows=vec![k::WgWindowRow::default();ids.len()];
         let mut cursor=[0;3];
-        let mut setups:Vec<(WindowColor,Setup)>=vec![];
+        let mut candidate=k::WgWindowRow::default();
+        let mut done=0;
         let mut error=None;
         loop {
-            match k::wg_handoff(&mut cursor,count,error.is_some()).unwrap(){
+            let action=k::wg_transfer(&mut cursor,&mut rows,done,&candidate).unwrap();
+            done=0;
+            match action{
                 0=>break,
                 1=>{
                     let id=ids[cursor[2] as usize];
@@ -118,11 +120,13 @@ def install(src):
                     window.held=None;
                     let result=next.setup(&window.surface,window.color,window.setup.latency)
                         .and_then(|setup|next.configure(&window.surface,setup,self.surfaces[&id].1).map(|()|setup));
-                    match result{Ok(setup)=>setups.push((window.color,setup)),Err(e)=>error=Some(e)}
+                    match result{Ok(setup)=>{candidate=setup.row(window.color);done=1},Err(e)=>{error=Some(e);done=2}}
                 }
                 2=>{
                     let id=ids[cursor[2] as usize];
-                    let (color,setup)=setups[cursor[2] as usize];
+                    let row=rows[cursor[2] as usize];
+                    let color=[WindowColor::Sdr,WindowColor::Hdr][row.color as usize];
+                    let setup=Setup::project(row);
                     let surface=self.windows.remove(&id).expect("a window just configured").surface;
                     let window=next.window(surface,color,setup);
                     next.window_colors.insert(id,color);
@@ -134,6 +138,7 @@ def install(src):
             }
         }
 '''+s[b:]
+    s=replace(s, 'impl Setup {', (here/'window.rs').read_text()+'impl Setup {')
     p.write_text(s)
     p=src/'execute.rs'
     s=body(p.read_text(),'ticks_to_nanos(','''
@@ -228,7 +233,7 @@ def install(src):
     submit(src)
     copy(here/'store.rs',src)
     p=src/'lib.rs'
-    s=replace(p.read_text(),'collections::{BTreeMap, VecDeque}', 'collections::VecDeque')
+    s=replace(p.read_text(),'    collections::{BTreeMap, VecDeque},', '')
     s=s.replace('BTreeMap','store::Store')
     p.write_text(s+'\nmod store;\n')
     p=src/'submit.rs'

@@ -20,10 +20,10 @@ pub fn aa_read(ok: bool, status: i32, data: Slice[u8]) -> u32:
 	return aa_refusal(status)
 
 @export_abi
-pub fn aa_namespace(app, service: Slice[u8], home: bool) -> u32:
+pub fn aa_namespace(app, service: Slice[u8], home,first: bool) -> u32:
 	if not home: return 24
 	if sec_name(name: service,app: false)!=0: return 26
-	if app.len==0 or app[0]==46 or not gr_utf8(app): return 30
+	if app.len==0 or (first and app[0]==46) or not gr_utf8(app): return 30
 	for i in 0..<app.len:
 		if app[i]==47 or app[i]==0: return 30
 	return 20
@@ -116,11 +116,25 @@ pub fn aa_text(kind: u32, a,b,c: Slice[u8], status: i32, edit dst: Slice[u8]) ->
 	if kind==23: return gr_put(edit dst:,p: 0,s: b"1")
 	return gr_NONE
 
-// Room for three borrowed strings and the longest fixed diagnostic.
-// Bound each term before addition. Zero means the ABI cannot lend it.
+// Size the host destination independently of the bounded K loans.
+// Check before each addition. A zero result signals overflow.
 @export_abi
-pub fn aa_text_room(a,b,c: u64) -> u32:
-	if a>4294967295 or b>4294967295 or c>4294967295: return 0
-	let size=a+b+c+128
-	if size>4294967295: return 0
-	return as_u32(size)
+pub fn aa_text_room(a,b,c: u64) -> u64:
+	let limit: u64=18446744073709551487
+	if a>limit: return 0
+	if b>limit-a: return 0
+	if c>limit-a-b: return 0
+	return a+b+c+128
+
+// A nonterminal loan has one byte of lookahead. Keep a split scalar
+// for the next loan. On malformed input guarantee progress and let
+// the consumer's UTF-8 check reject it.
+@export_abi
+pub fn aa_window(data: Slice[u8], last: bool) -> u32:
+	facets no_gc, fuel
+	if last or data.len<2: return data.len
+	var n=data.len-1
+	while n>0 and data[n]>=128 and data[n]<192:
+		n-=1
+	if n==0: return data.len-1
+	return n

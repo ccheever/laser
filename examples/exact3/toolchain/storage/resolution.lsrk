@@ -1,3 +1,5 @@
+from "paths.lsrk" import XtcPathBuffer, xtc_path_new, xtc_path_append, xtc_path_push
+
 // Resolve the longest existing directory prefix. The host returns the
 // absolute spelling and the last successful canonicalization unchanged.
 // Only K may drop a missing component or attach an unresolved suffix.
@@ -32,15 +34,14 @@ fn xtc_resolve_join(absolute, canonical: Slice[u8], edit j: Slice[u64], edit dst
 	if amount>as_u64(dst.len):
 		j[4]=amount
 		return xtc_resolve_request(edit j:, op: 5)
-	var n=xtc_storage_put(edit dst:, at: 0, text: canonical)
+	var path=xtc_path_new()
+	var n=xtc_path_append(edit path:,edit bytes: dst,part: canonical)
 	var cursor=as_u32(j[3])
 	while cursor<absolute.len:
 		let part=xtc_storage_part(path: absolute, start: cursor)
 		if part.length==0: break
-		if dst[as_u32(n)-1]!=47:
-			dst[as_u32(n)]=47
-			n+=1
-		n=xtc_storage_put(edit dst:, at: n, text: absolute.tail(part.start).take(part.length))
+		n=xtc_path_push(edit path:,edit bytes: dst,part: absolute.tail(part.start).take(part.length))
+		if n>as_u64(dst.len): return 255
 		cursor=part.start+part.length
 	j[5]=n
 	return xtc_resolve_finish(edit j:, status: 0)
@@ -150,15 +151,10 @@ fn xtc_enter_lookup(edit j: Slice[u64], edit at: Slice[u8], stack: Slice[u8], ed
 	if top==0: return xtc_resolve_finish(edit j:, status: 0)
 	let name=stack.tail(part.start).take(part.length)
 	j[4]=as_u64(part.start)
-	var cursor=as_u32(j[3])
-	if name[0]==47:
-		cursor=0
-	else if cursor>0 and at[cursor-1]!=47:
-		at[cursor]=47
-		cursor+=1
-	for i in 0..<name.len:
-		at[cursor+i]=name[i]
-	j[7]=as_u64(cursor+name.len)
+	var path=XtcPathBuffer(used: as_u32(j[3]))
+	let end=xtc_path_push(edit path:,edit bytes: at,part: name)
+	if end>as_u64(at.len): return 255
+	j[7]=end
 	return xtc_resolve_request(edit j:, op: 3)
 
 // Op 1 grows loans, op 2 requests identity of the first j[3] bytes,

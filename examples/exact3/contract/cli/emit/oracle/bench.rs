@@ -21,7 +21,16 @@ fn elapsed(mut f: impl FnMut()) -> u128 {
     start.elapsed().as_nanos() / 100
 }
 include!("scale.rs");
+use contract::compile_path_source_all as compile_path_output;
+include!("snapshot.rs");
+include!("owner_bench.rs");
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("owner") {
+        return owner_cost();
+    }
+    if std::env::args().nth(1).as_deref() == Some("snapshot") {
+        return snapshot_cost();
+    }
     if std::env::args().nth(1).as_deref() == Some("scale") {
         return scale();
     }

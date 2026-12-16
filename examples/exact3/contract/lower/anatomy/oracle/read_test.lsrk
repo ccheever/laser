@@ -2,12 +2,31 @@ fn cl_anatomy_test_reads(data, scope: Slice[u8], inside: bool, want: Slice[u8]) 
   facets no_gc, fuel
   var nodes: FixedArray[u32,96]=fixed_new()
   var binds: FixedArray[u32,24]=fixed_new()
+  var slots: FixedArray[u64,64]=fixed_new()
   var names: FixedArray[u32,8]=fixed_new()
   let n=cl_anatomy_unpack(src: data,edit dst: nodes.as_mut_slice())
   let b=cl_anatomy_unpack(src: scope,edit dst: binds.as_mut_slice())
-  let count=cl_anatomy_reads(nodes: nodes.as_slice().take(n),bindings: binds.as_slice().take(b),inside:,edit names: names.as_mut_slice().take_mut(want.len/4))
+  let count=cl_anatomy_reads(nodes: nodes.as_slice().take(n),bindings: binds.as_slice().take(b),inside:,prior: binds.as_slice().take(0),edit slots: slots.as_mut_slice(),edit names: names.as_mut_slice().take_mut(want.len/4))
   if count!=want.len/4: return false
   for i in 0..<count:
     if names[i]!=want.read_u32_le(4*i): return false
   if count==0: return true
-  return cl_anatomy_reads(nodes: nodes.as_slice().take(n),bindings: binds.as_slice().take(b),inside:,edit names: names.as_mut_slice().take_mut(count-1))==CL_NONE
+  return cl_anatomy_reads(nodes: nodes.as_slice().take(n),bindings: binds.as_slice().take(b),inside:,prior: binds.as_slice().take(0),edit slots: slots.as_mut_slice(),edit names: names.as_mut_slice().take_mut(count-1))==CL_NONE
+
+pub fn test_cl_anatomy_prior_reads() -> bool:
+  facets fuel
+  var node: FixedArray[u32,5]=fixed_new()
+  var keys: FixedArray[u32,2]=fixed_new()
+  var slots: FixedArray[u64,2]=fixed_new()
+  var names: FixedArray[u32,1]=fixed_new()
+  node[0]=CL_NONE
+  node[1]=1
+  node[2]=8
+  node[4]=1
+  keys[0]=7
+  keys[1]=8
+  if cl_anatomy_reads(nodes: node.as_slice(),bindings: keys.as_slice().take(1),inside: true,prior: keys.as_slice().take(1),edit slots: slots.as_mut_slice(),edit names: names.as_mut_slice())!=1: return false
+  if names[0]!=8: return false
+  if cl_anatomy_reads(nodes: node.as_slice(),bindings: keys.as_slice().take(1),inside: true,prior: keys.as_slice(),edit slots: slots.as_mut_slice(),edit names: names.as_mut_slice())!=0: return false
+  node[3]=1
+  return cl_anatomy_reads(nodes: node.as_slice(),bindings: keys.as_slice(),inside: true,prior: keys.as_slice().take(0),edit slots: slots.as_mut_slice(),edit names: names.as_mut_slice())==0

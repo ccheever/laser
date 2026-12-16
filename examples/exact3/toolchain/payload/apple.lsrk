@@ -1,4 +1,4 @@
-from "text.lsrk" import base_validate, base_scalar, base_whitespace, base_compare
+from "text.lsrk" import base_validate, base_scalar, base_whitespace
 from "number.lsrk" import base_integer
 from "types.lsrk" import XtcSpan, XtcLoad
 

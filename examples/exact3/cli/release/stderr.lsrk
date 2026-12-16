@@ -1,0 +1,9 @@
+from "builder_stderr.lsrk" import XcliBuilderStderr, xcli_stderr_tail, xcli_stderr_join
+
+@export_abi
+pub fn xcli_android_stderr(raw: Slice[u8],edit tmp: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	let tail=xcli_stderr_tail(raw:)
+	let n=xcli_ce_lossy(s: raw.take(tail.end).tail(tail.first),edit tmp:)
+	if n<0: return -1
+	return xcli_stderr_join(text: tmp.take(as_u32(n)),edit dst: d)

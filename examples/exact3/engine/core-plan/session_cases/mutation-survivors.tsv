@@ -1,0 +1,24 @@
+file	line	was	became	reason
+session_cases/oracle/turns.lsrk	16	and	or	After op 17 succeeds it assigns msg[0] from s.clock and clears sampling. The two equality tests have identical truth values.
+session_cases/oracle/turns.lsrk	24	5	6	The type reader uses rows.len/5. Both lengths describe one row and the extra word is outside it.
+session_cases/oracle/turns.lsrk	25	1	2	The auxiliary field slice is borrowed with take(0) for these fieldless primitives.
+session_cases/oracle/turns.lsrk	26	192	191	The candidate has a primitive destination. It uses only the first three stack words.
+session_cases/oracle/turns.lsrk	26	192	193	The candidate has a primitive destination. It uses only the first three stack words.
+session_cases/oracle/turns.lsrk	28	0xffffffff	0xfffffffe	Only option and collection nodes read an element id. These primitive rows have neither elements nor named fields.
+session_cases/oracle/turns.lsrk	28	1	2	Only option and collection nodes read an element id. These primitive rows have neither elements nor named fields.
+session_cases/oracle/turns.lsrk	29	0	1	One extra field word cannot form a two-word field descriptor. The projected primitive types have no fields.
+session_cases/oracle/route.lsrk	19	8192	8191	The plan and all three encodings fit in 8191 words. The unused tail is never read.
+session_cases/oracle/route.lsrk	19	8192	8193	The plan and all three encodings fit in 8191 words. The unused tail is never read.
+session_cases/oracle/route.lsrk	24	not seen.plan_ok	false	cr_new succeeds on this fixed valid table. The error return cannot execute.
+session_cases/oracle/route.lsrk	24	1	2	cr_new succeeds on this fixed valid table. The error return cannot execute.
+session_cases/oracle/route.lsrk	24	1	0	cr_new succeeds on this fixed valid table. The error return cannot execute.
+session_cases/oracle/route.lsrk	25	0	1	The launch of /p/1 succeeds. The boot flag controls fallback only on failure.
+session_cases/oracle/route.lsrk	27	false	true	The first entry already names its home tab. Skipping that equality check changes no decision.
+session_cases/oracle/route.lsrk	28	0	1	rtAlloc starts at 16. The valid router handle exceeds both 0 and 1.
+session_cases/oracle/route.lsrk	29	not seen.valid	false	The original Rust value is valid. This precondition failure cannot execute.
+session_cases/oracle/route.lsrk	29	2	1	The original Rust value is valid. This precondition failure cannot execute.
+session_cases/oracle/route.lsrk	29	2	3	The original Rust value is valid. This precondition failure cannot execute.
+session_cases/oracle/route.lsrk	41	false	true	The first entry names its own tab. The duplicate id in the second entry is rejected for either rooted setting.
+session_cases/oracle/route.lsrk	47	false	true	The first entry names its own tab. The second URL has no matching declaration for either rooted setting.
+session_cases/oracle/route.lsrk	48	false	true	Unit fails the initial cr_is check before the rooted option can be read.
+session_cases/oracle/route.lsrk	48	0	1	Heap slots 0 and 1 are zero header words. Neither has the map tag required by cr_is.

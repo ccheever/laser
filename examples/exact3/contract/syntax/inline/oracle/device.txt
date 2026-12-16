@@ -1,0 +1,13 @@
+type VP = {
+  width: number,
+}
+component App:
+  state flag = true
+  view:
+    Child(active=flag)
+component Child:
+  props:
+    active: bool
+  resource vp = exactViewport() when active as shape VP
+  view:
+    text `${vp.width}`

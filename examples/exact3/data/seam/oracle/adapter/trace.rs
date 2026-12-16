@@ -29,3 +29,16 @@ impl Drop for Trace {
         ACTIVE.with_borrow_mut(|s|assert_eq!(s.pop(),Some(self.0)));
     }
 }
+
+// Result controls run only in fresh test processes. Select a single
+// enclosing method, never a call made by an unrelated adapter.
+pub fn fault(name: &'static str) -> u8 {
+    static SELECT: std::sync::OnceLock<Option<(usize,u8,String)>>=std::sync::OnceLock::new();
+    let Some((id,mode,filter))=SELECT.get_or_init(||{
+        let var=std::env::var("SEAM_RESULT_FAULT").ok()?;
+        let mut parts=var.split(':');
+        Some((parts.next()?.parse().ok()?,parts.next()?.parse().ok()?,parts.next().unwrap_or("").into()))
+    }) else {return 0};
+    if std::thread::panicking() || name=="seam_table_size" || (!filter.is_empty() && filter!=name) {return 0;}
+    if ACTIVE.with_borrow(|stack|stack.contains(id)) { *mode } else { 0 }
+}

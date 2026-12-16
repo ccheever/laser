@@ -1,0 +1,23 @@
+// The placement session holds both maps. A line borrows that session
+// for one read. Its axis is 0 for columns and 1 for rows.
+pub record GdCoverageLine:
+	axis: u32
+	line: i64
+
+pub fn gd_coverage_line(axis: u32,line: i64) -> GdCoverageLine:
+	requires axis<2
+	return GdCoverageLine(axis:,line:)
+
+// The frame's repeat flags use bits 2 and 3 for auto-fit.
+pub fn gd_coverage_mask(flags: u32) -> u32:
+	return (flags>>2)&3
+
+// Every accepted lookup initializes the reply, including a miss.
+// Codes 1 and 2 distinguish an absent line from a cancelling pair.
+pub fn gd_coverage_reply(found: bool,value: i64,edit dst: Slice[i64]) -> u32:
+	requires dst.len>0
+	if found:
+		dst[0]=value
+		return 2
+	dst[0]=0
+	return 1

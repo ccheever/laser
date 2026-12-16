@@ -181,28 +181,34 @@ pub fn at_ahap_validate(src: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	var normalized: Arena[u8]=arena_new(0)
 	var decoded: Arena[u8]=arena_new(0)
+	if not normalized.fill(src.len,0): return 0
+	let plain=at_haptics_normalize(src:, edit dst: normalized.as_mut_slice())
+	if not plain and not decoded.fill(src.len,0): return 0
 	var t: Arena[AtHapticToken]=arena_new(0)
-	var buf: Arena[u8]=arena_new(0)
-	var result: Arena[u8]=arena_new(0)
-	if not buf.push(2) or not result.push(0): return 0
-	if not normalized.fill(src.len,0) or not decoded.fill(src.len,0): return 0
-	at_haptics_normalize(src:, edit dst: normalized.as_mut_slice())
 	var offset: u32=0
 	let code=at_haptics_parse(src: normalized.as_slice(), edit text: decoded.as_mut_slice(), edit t:, edit offset:)
 	if code==36: return 0
+	if plain: return at_haptics_finish(src:, text: normalized.as_slice(), t:, offset:, code:, edit dst:)
+	return at_haptics_finish(src:, text: decoded.as_slice(), t:, offset:, code:, edit dst:)
+
+fn at_haptics_finish(src, text: Slice[u8], t: Arena[AtHapticToken], offset, code: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var buf: Arena[u8]=arena_new(0)
+	var result: Arena[u8]=arena_new(0)
+	if not buf.push(2) or not result.push(0): return 0
 	if code!=0:
 		at_haptics_syntax(edit buf:, code:)
 		at_haptics_location(edit buf:, src:, offset:)
-	else if not at_haptics_root(t:, text: decoded.as_slice(), obj: 1, edit buf:):
+	else if not at_haptics_root(t:, text:, obj: 1, edit buf:):
+		// Pull stops at the last token, before any trailing whitespace.
 		if t.at(1).tag==1:
-			offset=t.at(1).start
+			at_haptics_location(edit buf:, src:, offset: t.at(1).start)
 		else:
-			while offset>0 and at_haptics_space(src[offset-1]): offset-=1
-		at_haptics_location(edit buf:, src:, offset:)
+			at_haptics_location(edit buf:, src:, offset:)
 	else if at_haptics_suffix(src:, offset:)<src.len:
 		at_haptics_syntax(edit buf:, code: 33)
 		at_haptics_location(edit buf:, src:, offset: at_haptics_suffix(src:, offset:)+1)
-	else if at_haptics_check(t:, text: decoded.as_slice(), edit buf:, edit result:):
+	else if at_haptics_check(t:, text:, edit buf:, edit result:):
 		return at_haptics_publish(bytes: result.as_slice(), edit dst:)
 	return at_haptics_publish(bytes: buf.as_slice(), edit dst:)
 

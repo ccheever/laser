@@ -1,0 +1,39 @@
+from "rows_store.lsrk" import AhNodeRows, AhNodeRange, ah_rows_create, ah_rows_find, ah_rows_need, ah_rows_fits
+
+// Each retained path has one word. Bit two distinguishes a present
+// row whose two properties are both false from a missing row.
+pub record AhPathFlags:
+	rows: AhNodeRows
+
+pub fn ah_flags_create(edit dir: Slice[u32]) -> AhPathFlags:
+	requires dir.len>0
+	return AhPathFlags(rows:ah_rows_create(edit dir:))
+
+pub fn ah_flags_find(s: AhPathFlags,dir,data: Slice[u32],id: u32) -> u32:
+	facets fuel
+	requires dir.len>0
+	requires s.rows.count<dir.len
+	let r: AhNodeRange=ah_rows_find(s:s.rows,dir:,id:)
+	if not r.found or r.first>=data.len: return 0
+	return data[r.first]
+
+pub fn ah_flags_replace(edit s: AhPathFlags,edit dir: Slice[u32],edit data: Slice[u32],ids,marks: Slice[u32]) -> u64:
+	facets fuel
+	requires dir.len>0
+	if ids.len!=marks.len: return 0xffffffffffffffff
+	var count: u32=0
+	for i in 0..<ids.len:
+		if i>0 and ids[i-1]>=ids[i]: return 0xffffffffffffffff
+		if (marks[i]&8)!=0: count+=1
+	let need=ah_rows_need(count:,remaining:0,n:count)
+	if not ah_rows_fits(lengths:need,directory:dir.len,words:data.len): return need
+	var at: u32=0
+	for i in 0..<ids.len:
+		if (marks[i]&8)==0: continue
+		dir[1+2*at]=ids[i]
+		data[at]=4|((marks[i]>>4)&3)
+		at+=1
+		dir[2*at]=at
+	dir[0]=count
+	s.rows=AhNodeRows(count:,used:count)
+	return 0

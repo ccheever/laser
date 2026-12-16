@@ -1,0 +1,129 @@
+// One retained session per line table or paragraph. Empty arenas take
+// no payload allocation. Host object references never enter K.
+fn la_text_room(offset, count: u32) -> u32:
+	if count>0xffffffff-offset: return 0
+	return offset+count
+
+owner LaTextStorage:
+	tree: Arena[u32]=arena_new(0)
+	store: Arena[u32]=arena_new(0)
+	bytes: Arena[u8]=arena_new(0)
+	digest: u64=0
+	identity: u64=0
+	installed: u64=0
+	kind: u64=0
+
+	fn offer(data: Slice[u32], count: u32, hash: u64, supplied: bool, edit s: Slice[u32]) -> bool:
+		facets fuel
+		if la_text_offer(edit store:, data:, n: count, hash:, supplied:, edit s:): return true
+		if not la_line_valid(data:, count:): return false
+		var offset: u32=1
+		if store.len!=0: offset=store[0]
+		let header=la_text_room(offset:, count: LA_LINE_META)
+		if header==0: return false
+		let goal=la_text_room(offset: header, count: data.len)
+		if goal==0: return false
+		while store.len<goal:
+			if not store.push(0): return false
+		return la_text_offer(edit store:, data:, n: count, hash:, supplied:, edit s:)
+
+	fn poll(edit s: Slice[u32], arena: u64) -> u32:
+		facets fuel
+		// Reserve a leaf and two branch nodes before charging any work.
+		var next: u32=5
+		if tree.len!=0 and tree[4]!=0: next=tree[4]
+		let goal=la_text_room(offset: next, count: 18)
+		if goal==0: return 5
+		while tree.len<goal:
+			if not tree.push(0): return 5
+		let status=la_text_poll(edit tree:, edit store:, edit s:, arena:)
+		if status==1: identity=arena
+		return status
+
+	fn records(id: u32) -> u32:
+		let leaf=la_line_find(tree:, id:)
+		if leaf==0: return 0
+		let hold=LaLineHold(arena: identity, id:, block: tree[leaf+4])
+		if not la_line_hold_current(hold:, arena: identity, tree:, store:): return 0
+		// Six words per node, five words before the first node.
+		return 1+leaf/6
+
+	fn line_op(op, id: u32, edit s: Slice[u32]) -> u32:
+		if op==2:
+			let leaf=la_line_find(tree:, id:)
+			if leaf==0: return 0
+			let hold=LaLineHold(arena: identity, id:, block: tree[leaf+4])
+			var dst=la_line_no_hold()
+			return la_text_bit(la_line_hold_share(hold:, arena: identity, tree:, edit store:, edit dst:))
+		return la_text_line_op(op:, id:, edit tree:, edit store:, edit s:)
+
+	fn load(text: Slice[u8], limit: u32) -> u32:
+		facets fuel
+		let r=la_text_window(text:, r: LaRange(start: 0, end: text.len), limit:, rtl: false)
+		let part=text.take(r.end)
+		var at: u32=0
+		var h=digest
+		while at<part.len:
+			let next=base_scalar(s: part, at:)
+			if as_u32(next)==0xffffffff: return 0
+			h=la_text_extend(hash: h, scalar: as_u32(next))
+			at=as_u32(next>>32)
+		for i in 0..<part.len:
+			if not bytes.push(part[i]): return 0
+		digest=h
+		return part.len
+
+	fn copy(start: u32, edit dst: Slice[u8]) -> u32:
+		facets fuel
+		if start>bytes.len or dst.len>bytes.len-start: return 0
+		for i in 0..<dst.len: dst[i]=bytes[start+i]
+		return bytes.len
+
+	fn hash() -> u64:
+		return digest
+
+	fn append(scalar: u32, edit dst: Slice[u8]) -> u32:
+		facets fuel
+		let n=base_emit(edit dst:, at: 0, x: scalar)
+		if n==0: return 0
+		for j in 0..<n:
+			if not bytes.push(dst[j]): return 0
+		digest=la_text_extend(hash: digest, scalar:)
+		return n
+
+	// Only the host graph owns typed values. The packed block has no
+	// nested destructors, so retirement never needs a second Steps queue.
+	// 0 keeps the view, 1 hands it back, 2 leaves it with outside readers.
+	fn finish(op, id: u32, refs: u64, edit s: Slice[u32]) -> u32:
+		if op==5:
+			let pending=la_text_line_op(op:, id:, edit tree:, edit store:, edit s:)
+			if pending!=0:
+				let freed=la_line_free_block(edit store:, p: pending)
+			return 1
+		let leaf=la_line_find(tree:, id:)
+		if leaf==0: return LA_LINE_NONE
+		var hold=LaLineHold(arena: identity, id:, block: tree[leaf+4])
+		var view=la_line_no_view()
+		if refs>1:
+			if not la_line_view_begin(edit view:, hold:, arena: identity, tree:, edit store:): return LA_LINE_NONE
+		// No queue space is needed for packed words. The graph takes
+		// its own typed cursor after this operation returns.
+		let p=la_line_hold_release(edit hold:, arena: identity, edit tree:, edit store:, reserved: true)
+		let reading=view.block!=0
+		if reading:
+			if not la_line_view_end(edit view:, arena: identity, edit store:): return LA_LINE_NONE
+		if p==LA_LINE_NONE: return LA_LINE_NONE
+		if p!=0:
+			let freed=la_line_free_block(edit store:, p:)
+		if la_line_find(tree:, id:)!=0: return 0
+		if reading: return 2
+		return 1
+
+	fn cache(op: u32, actual, wanted: u64) -> bool:
+		var state: FixedArray[u64, 2]=fixed_new()
+		state[0]=installed
+		state[1]=kind
+		let ok=la_text_cache(op:, edit state: state.as_mut_slice(), actual:, wanted:)
+		installed=state[0]
+		kind=state[1]
+		return ok

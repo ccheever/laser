@@ -1,0 +1,36 @@
+file	line	class	was	became	result	seconds	source
+admission/guidance.lsrk	8	1	==	!=	refused	1	if s.request==0: return 0
+admission/guidance.lsrk	8	1	s.request==0	true	refused	2	if s.request==0: return 0
+admission/guidance.lsrk	8	1	s.request==0	false	refused	1	if s.request==0: return 0
+admission/guidance.lsrk	8	3	0	1	refused	1	if s.request==0: return 0
+admission/guidance.lsrk	8	3	0	1	refused	1	if s.request==0: return 0
+admission/guidance.lsrk	9	3	512	513	SURVIVED	1	var packet: FixedArray[u8,512]=fixed_new()
+admission/guidance.lsrk	9	3	512	511	SURVIVED	1	var packet: FixedArray[u8,512]=fixed_new()
+admission/guidance.lsrk	11	1	>	>=	SURVIVED	1	if n>512: return -2
+admission/guidance.lsrk	11	1	n>512	true	refused	1	if n>512: return -2
+admission/guidance.lsrk	11	1	n>512	false	refused	1	if n>512: return -2
+admission/guidance.lsrk	11	2	-	+	refused	0	if n>512: return -2
+admission/guidance.lsrk	11	3	2	3	refused	1	if n>512: return -2
+admission/guidance.lsrk	11	3	512	511	SURVIVED	1	if n>512: return -2
+admission/guidance.lsrk	11	3	512	513	SURVIVED	1	if n>512: return -2
+admission/guidance.lsrk	11	3	2	1	refused	1	if n>512: return -2
+admission/guidance.lsrk	12	1	not xcli_guidance_complete(edit s:,packet: packet.as_slice().take(as_u32(n)))	true	refused	1	if not xcli_guidance_complete(edit s:,packet: packet.as_slice().take(as_u32(n))): return -2
+admission/guidance.lsrk	12	1	not	(removed)	refused	2	if not xcli_guidance_complete(edit s:,packet: packet.as_slice().take(as_u32(n))): return -2
+admission/guidance.lsrk	12	1	not xcli_guidance_complete(edit s:,packet: packet.as_slice().take(as_u32(n)))	false	refused	0	if not xcli_guidance_complete(edit s:,packet: packet.as_slice().take(as_u32(n))): return -2
+admission/guidance.lsrk	12	2	-	+	refused	0	if not xcli_guidance_complete(edit s:,packet: packet.as_slice().take(as_u32(n))): return -2
+admission/guidance.lsrk	12	3	2	3	SURVIVED	1	if not xcli_guidance_complete(edit s:,packet: packet.as_slice().take(as_u32(n))): return -2
+admission/guidance.lsrk	12	3	2	1	SURVIVED	1	if not xcli_guidance_complete(edit s:,packet: packet.as_slice().take(as_u32(n))): return -2
+admission/guidance.lsrk	13	1	==	!=	refused	1	if s.request==0: return 0
+admission/guidance.lsrk	13	1	s.request==0	true	refused	1	if s.request==0: return 0
+admission/guidance.lsrk	13	1	s.request==0	false	SURVIVED	1	if s.request==0: return 0
+admission/guidance.lsrk	13	3	0	1	SURVIVED	1	if s.request==0: return 0
+admission/guidance.lsrk	13	3	0	1	refused	1	if s.request==0: return 0
+admission/guidance.lsrk	14	2	-	+	refused	1	let size=s.end-s.first
+admission/guidance.lsrk	15	1	size>dst.len	true	refused	1	if size>dst.len: return -1
+admission/guidance.lsrk	15	1	size>dst.len	false	refused	1	if size>dst.len: return -1
+admission/guidance.lsrk	15	1	>	>=	refused	1	if size>dst.len: return -1
+admission/guidance.lsrk	15	2	-	+	refused	0	if size>dst.len: return -1
+admission/guidance.lsrk	15	3	1	0	refused	1	if size>dst.len: return -1
+admission/guidance.lsrk	15	3	1	2	refused	1	if size>dst.len: return -1
+admission/guidance.lsrk	16	1	<	<=	refused	0	for i in 0..<size: dst[i]=packet[s.first+i]
+admission/guidance.lsrk	16	2	+	-	refused	1	for i in 0..<size: dst[i]=packet[s.first+i]

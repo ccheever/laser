@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -eu
-if [[ -f "${LANE_ROOT:-}/lane-env.sh" ]]; then source "$LANE_ROOT/lane-env.sh"; fi
 work="$CARGO_TARGET_DIR/contract-session"
 export TMPDIR="$work"
 export SESSION_BINDINGS="$work/libsession_bindings.rlib"

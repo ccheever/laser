@@ -1,0 +1,68 @@
+from "types.lsrk" import CpMountedRegion
+from "types.lsrk" import CpRegionChange
+from "mounted.lsrk" import cp_mounted_empty
+from "mounted.lsrk" import cp_mounted_register
+from "mounted.lsrk" import cp_mounted_member
+from "mounted.lsrk" import cp_mounted_install
+from "mounted.lsrk" import cp_mounted_instances
+
+pub fn test_cp_mounted_loans() -> bool:
+	facets no_gc, fuel
+	var r=cp_mounted_empty()
+	if r.links!=0 or r.live!=0 or r.position!=0 or r.program!=0: return false
+	if r.reads!=0 or r.rows!=0 or r.positions!=0: return false
+	if cp_mounted_member(region: r, member: 0, windows: false)!=0: return false
+	for i in 0..<8:
+		if cp_mounted_member(region: r, member: i, windows: true)!=0: return false
+	if not cp_mounted_register(edit region: r, links: 5, live: 6, position: 7, reads: 8, rows: 9, forest: true, positions: true): return false
+	if cp_mounted_register(edit region: r, links: 6, live: 7, position: 8, reads: 9, rows: 10, forest: false, positions: false): return false
+	var wanted: FixedArray[u32,8]=fixed_new()
+	wanted[0]=2
+	wanted[1]=1
+	wanted[2]=9
+	wanted[3]=6
+	wanted[4]=8
+	wanted[5]=5
+	wanted[6]=7
+	wanted[7]=1
+	for i in 0..<8:
+		if cp_mounted_member(region: r, member: i, windows: true)!=wanted[i]: return false
+	if cp_mounted_member(region: r, member: 0, windows: false)!=1: return false
+	if cp_mounted_member(region: r, member: 1, windows: false)!=0: return false
+	if cp_mounted_instances(region: r, window: 12)!=12: return false
+	return cp_mounted_instances(region: r, window: 0)==6
+
+pub fn test_cp_mounted_patch() -> bool:
+	facets no_gc, fuel
+	var r=cp_mounted_empty()
+	var change=CpRegionChange(tag: 0, candidate: 94, reads: 95, live: 96)
+	if cp_mounted_install(edit region: r, change:): return false
+	if not cp_mounted_register(edit region: r, links: 3, live: 4, position: 5, reads: 6, rows: 0, forest: false, positions: false): return false
+	if cp_mounted_member(region: r, member: 0, windows: true)!=1: return false
+	if cp_mounted_member(region: r, member: 1, windows: true)!=0: return false
+	if cp_mounted_instances(region: r, window: 12)!=4: return false
+	change.tag=1
+	if cp_mounted_install(edit region: r, change:): return false
+	change.tag=0
+	change.live=0
+	if cp_mounted_install(edit region: r, change:): return false
+	change.live=96
+	change.reads=0
+	if cp_mounted_install(edit region: r, change:): return false
+	change.reads=95
+	if r.live!=4 or r.reads!=6 or r.rows!=0: return false
+	if not cp_mounted_install(edit region: r, change:): return false
+	change.candidate=0
+	change.tag=2
+	if cp_mounted_install(edit region: r, change:): return false
+	change.tag=1
+	if not cp_mounted_install(edit region: r, change:): return false
+	if r.live!=96 or r.reads!=95 or r.rows!=94 or r.positions!=0: return false
+	change.tag=0
+	return cp_mounted_install(edit region: r, change:) and r.rows==0
+
+pub fn cp_mounted_contract(links, live, position, reads, member: u32) -> u32:
+	facets no_gc
+	var r=cp_mounted_empty()
+	if not cp_mounted_register(edit region: r, links:, live:, position:, reads:, rows: 1, forest: true, positions: true): return 0
+	return cp_mounted_member(region: r, member:, windows: true)

@@ -1,24 +1,92 @@
 from "types.lsrk" import XtcOrigin
-from "xtc_origin.lsrk" import xtc_origin_new, xtc_origin_bind, xtc_origin_route_op
+from "xtc_origin.lsrk" import xtc_origin_new, xtc_origin_bind, xtc_origin_route_op, xtc_origin_release
+
+from "xtc_download.lsrk" import XtcTransportPolicy, XtcDirectory, XtcDownload, xtc_transport_policy_make, xtc_directory_make, xtc_download_make, xtc_download_config
+from "paths.lsrk" import XtcPathBuffer, xtc_path_new, xtc_path_push, xtc_path_append, xtc_path_equal
+
+// Binding storage is private to one owner. Slot 1 names the base or
+// directory and slot 1 in the separate clock table names its cutoff.
+// Each independent Arc clone carries its own directory binding.
+fn xtc_transport_binding(action: u32, input: Slice[u8], edit job: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if job.len!=8 or input.len!=4 or input[1]>1 or input[2]>1 or input[3]>1: return 255
+	let remote=input[1]!=0
+	if action>2: return 255
+	var source=xtc_origin_new()
+	if action==0:
+		if job[0]!=0: return 255
+		if remote:
+			let policy=xtc_transport_policy_make(loopback: as_u32(input[2]),dev_ca: as_u32(input[3]))
+			let url=xtc_download_make(base: 1,deadline: 1,policy: 1)
+			if not xtc_origin_bind(edit row: source,remote:,location: url.base,deadline: as_u64(url.deadline),policy: url.policy): return 255
+			job[4]=as_u64(policy.loopback)
+			job[5]=as_u64(policy.dev_ca)
+		else:
+			if not xtc_stream_acquire(edit words: job.tail_mut(6),role: 4): return 255
+			let dir=xtc_directory_make(root: 1,deadline: 1)
+			if not xtc_origin_bind(edit row: source,remote:,location: dir.root,deadline: as_u64(dir.deadline),policy: 0): return 255
+	else:
+		if job[0]!=1 and job[0]!=2: return 255
+		if (job[0]==2)!=remote or job[1]!=1 or job[2]!=1: return 255
+		if remote:
+			if job[3]!=1 or job[4]>1 or job[5]>1: return 255
+		else:
+			if job[3]!=0: return 255
+			let ticket=job[6]
+			if not xtc_stream_check(edit words: job.tail_mut(6),role: 4,ticket:,retire: action==2): return 255
+		source.kind=as_u32(job[0])
+		source.location=as_u32(job[1])
+		source.deadline=job[2]
+		source.policy=as_u32(job[3])
+		if action==2:
+			if not xtc_origin_release(edit row: source,location: 1,deadline: 1): return 255
+			job[4]=0
+			job[5]=0
+	job[0]=as_u64(source.kind)
+	job[1]=as_u64(source.location)
+	job[2]=source.deadline
+	job[3]=as_u64(source.policy)
+	return 0
+
+fn xtc_source_path(path: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var file=xtc_path_new()
+	let size=xtc_path_push(edit path: file,edit bytes: dst,part: path)
+	if size>as_u64(dst.len) or not xtc_path_equal(path: file,bytes: dst,value: path): return 255
+	return 0
+
+// The effect borrows its progress label until completion. A local
+// metadata operation uses its own storage label and needs no URL.
+fn xtc_route_label(kind: u32, edit label: Slice[u8]) -> u64:
+	requires label.len>=7
+	facets no_gc, fuel
+	if kind==0: return xtc_wire_add(edit dst: label,p: 0,s: b"head")
+	if kind==3: return xtc_wire_add(edit dst: label,p: 0,s: b"trust")
+	if kind==4: return xtc_wire_add(edit dst: label,p: 0,s: b"catalog")
+	if kind==5: return xtc_wire_add(edit dst: label,p: 0,s: b"record")
+	return xtc_wire_add(edit dst: label,p: 0,s: b"archive")
 
 // op 1 reads a head, 2 optional confined metadata, 3 a record,
 // 4 a blob. Ops 5 and 6 request required and optional HTTP objects.
 // Words 3..6 carry the limit, missing and bounds tags, and exactness.
-// Kind uses the object-name ordinals from wire.lsrk.
+// Kind uses the object-name ordinals below.
 @export_abi
-pub fn xtc_transport_route(action, kind: u32, remote, exact: bool, amount: u64, edit job: Slice[u64], reply: Slice[u64]) -> u32:
+pub fn xtc_transport_route(action, kind: u32, remote, exact: bool, amount: u64, edit label: Slice[u8], edit job: Slice[u64], reply: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if job.len<11: return 255
-	// Each route borrows one location and one clock. The validated
-	// transport policy is retained on the caller's download handle.
+	if job.len<12 or label.len<7: return 255
+	// Each route borrows one location and one clock. Remote requests
+	// carry the held download policy in slot 1.
 	var source=xtc_origin_new()
-	if not xtc_origin_bind(edit row: source,remote:,location: 1,deadline: 1,policy: 0): return 255
+	var policy: u32=0
+	if remote: policy=1
+	if not xtc_origin_bind(edit row: source,remote:,location: 1,deadline: 1,policy:): return 255
 	let request=xtc_origin_route_op(row: source,object: kind)
 	if request==255: return 255
 	if action==0:
 		if job[1]!=0: return 255
 		job[7]=as_u64(source.kind)
 		job[8]=as_u64(kind)
+		job[11]=xtc_route_label(kind:,edit label:)
 		job[9]=amount
 		job[10]=0
 		if exact: job[10]=1
@@ -63,15 +131,58 @@ pub fn xtc_transport_route(action, kind: u32, remote, exact: bool, amount: u64, 
 pub fn xtc_transport_policy(debug, located: bool) -> u32:
 	var bits: u32=0
 	if debug: bits=3
+	let config=xtc_transport_policy_make(loopback: bits&1,dev_ca: bits>>1)
+	bits=config.loopback|(config.dev_ca<<1)
 	if located: bits=bits|4
 	return bits
 
 // The first present variable wins even when empty. No probe in production.
 @export_abi
-pub fn xtc_transport_ca(probe: u32, enabled, present: bool) -> u32:
+pub fn xtc_transport_ca(probe: u32, enabled, present: bool, edit key: Slice[u8]) -> u32:
+	facets no_gc, fuel
 	if not enabled: return 0
-	if probe==0: return 1
+	if key.len<26: return 255
+	if probe==0:
+		let length=xtc_wire_add(edit dst: key.tail_mut(1),p: 0,s: b"EXACT_TOOLCHAIN_CA_BUNDLE")
+		key[0]=as_u8(as_u32(length))
+		return 1
 	if probe>2: return 255
-	if present: return 3
-	if probe==1: return 2
+	var exact: u32=0
+	var curl: u32=0
+	if present:
+		if probe==1: exact=1
+		else: curl=2
+	let policy=xtc_transport_policy_make(loopback: 0,dev_ca: 1)
+	let config=xtc_download_config(policy:,mac: false,exact:,curl:,ssl: 0)
+	if config.bundle==probe: return 3
+	if probe==1:
+		let length=xtc_wire_add(edit dst: key.tail_mut(1),p: 0,s: b"CURL_CA_BUNDLE")
+		key[0]=as_u8(as_u32(length))
+		return 2
+	return 0
+
+// Zero means invalid. Otherwise return the byte count, even on a size
+// query with an empty loan. Blob path construction alone accepts any
+// spelling. Fetch and read validate digests first (kind 6).
+@export_abi
+pub fn xtc_transport_name(kind: u32, value: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if kind==0: return xtc_wire_add(edit dst:,p: 0,s: b"head.json")
+	if kind==1 and not xtc_wire_lower(s: value,n: 40): return 0
+	if (kind==4 or kind==6) and not xtc_wire_lower(s: value,n: 64): return 0
+	if kind==1 or kind==2 or kind==6:
+		var file=xtc_path_new()
+		let base=xtc_path_push(edit path: file,edit bytes: dst,part: value)
+		if kind==1:
+			if base>as_u64(dst.len): return base+5
+			return xtc_path_append(edit path: file,edit bytes: dst,part: b".json")
+		if base>as_u64(dst.len): return base+7
+		return xtc_path_append(edit path: file,edit bytes: dst,part: b".tar.gz")
+	var p: u64=0
+	if kind==3: p=xtc_wire_add(edit dst:,p:,s: b"trust/")
+	if kind==4: p=xtc_wire_add(edit dst:,p:,s: b"catalog/")
+	if kind==5: p=xtc_wire_add(edit dst:,p:,s: b"commits/")
+	p=xtc_wire_add(edit dst:,p:,s: value)
+	if kind==4: return xtc_wire_add(edit dst:,p:,s: b".txt")
+	if kind==3 or kind==5: return p
 	return 0

@@ -1,0 +1,23 @@
+#[test]
+fn format_steps(){
+    for flags in [0,32768,32896,33280,512,128,u32::MAX] {
+        let cx=ffi::Context{flags,..Default::default()};
+        let _=formats(&cx);
+        let mut q=[0u64;6];
+        let probes=cx.probes.into_inner();
+        for (i,(f,usages)) in probes.iter().enumerate(){
+            let next=[1,i as u64,0,*f,0,0];
+            compare!(gv_admission_probe,q,next,1);
+            q=next;
+            q[5]=flags as u64;
+            for (j,&usage) in usages.iter().enumerate(){
+                let next=[2,i as u64,1+j as u64,*f,usage,flags as u64];
+                compare!(gv_admission_probe,q,next,2);
+                q=next;
+            }
+        }
+        let mut done=q;
+        done[0]=3; done[1]=probes.len() as u64;
+        compare!(gv_admission_probe,q,done,0);
+    }
+}

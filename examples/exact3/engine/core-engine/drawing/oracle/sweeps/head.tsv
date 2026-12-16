@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+retained/head.lsrk	7	1	i<rows.len	true	refused	3	if i<rows.len: return rows.at(i)
+retained/head.lsrk	7	1	i<rows.len	false	refused	4	if i<rows.len: return rows.at(i)
+retained/head.lsrk	25	1	and	or	refused	3	if heads.len==0 and not heads.push(scene): return false
+retained/head.lsrk	25	1	not	(removed)	refused	3	if heads.len==0 and not heads.push(scene): return false
+retained/head.lsrk	25	1	heads.len==0 and not heads.push(scene)	true	refused	3	if heads.len==0 and not heads.push(scene): return false
+retained/head.lsrk	25	1	==	!=	refused	3	if heads.len==0 and not heads.push(scene): return false
+retained/head.lsrk	25	1	false	true	refused	3	if heads.len==0 and not heads.push(scene): return false
+retained/head.lsrk	25	1	heads.len==0 and not heads.push(scene)	false	refused	4	if heads.len==0 and not heads.push(scene): return false
+retained/head.lsrk	26	1	not ce_scene_retain(edit head:scene,edit roots:nodes,header:1,count:roots,children:,outer:,inner:revision)	false	refused	0	if not ce_scene_retain(edit head:scene,edit roots:nodes,header:1,count:roots,children:,outer:,inner:revision): return false
+retained/head.lsrk	26	1	not	(removed)	refused	3	if not ce_scene_retain(edit head:scene,edit roots:nodes,header:1,count:roots,children:,outer:,inner:revision): return false
+retained/head.lsrk	26	1	false	true	refused	3	if not ce_scene_retain(edit head:scene,edit roots:nodes,header:1,count:roots,children:,outer:,inner:revision): return false
+retained/head.lsrk	26	1	not ce_scene_retain(edit head:scene,edit roots:nodes,header:1,count:roots,children:,outer:,inner:revision)	true	refused	1	if not ce_scene_retain(edit head:scene,edit roots:nodes,header:1,count:roots,children:,outer:,inner:revision): return false
+retained/head.lsrk	32	1	true	false	refused	3	return true
+retained/head.lsrk	41	1	<	<=	refused	3	if words.len<8: return false
+retained/head.lsrk	41	1	words.len<8	false	refused	3	if words.len<8: return false
+retained/head.lsrk	41	1	false	true	refused	4	if words.len<8: return false
+retained/head.lsrk	41	1	words.len<8	true	refused	3	if words.len<8: return false
+retained/head.lsrk	43	1	false	true	refused	3	if n>children.len: return false
+retained/head.lsrk	43	1	n>children.len	true	refused	3	if n>children.len: return false
+retained/head.lsrk	52	1	true	false	refused	3	return true
+retained/head.lsrk	56	1	false	true	refused	3	if words.len<3: return false
+retained/head.lsrk	56	1	words.len<3	true	refused	3	if words.len<3: return false
+retained/head.lsrk	56	1	words.len<3	false	refused	4	if words.len<3: return false
+retained/head.lsrk	56	1	<	<=	refused	4	if words.len<3: return false
+retained/head.lsrk	65	1	!=	==	refused	3	if c.len!=12 or c[11]!=scene.inner: return false
+retained/head.lsrk	65	1	or	and	refused	4	if c.len!=12 or c[11]!=scene.inner: return false
+retained/head.lsrk	65	1	c.len!=12 or c[11]!=scene.inner	false	refused	3	if c.len!=12 or c[11]!=scene.inner: return false
+retained/head.lsrk	65	1	!=	==	refused	3	if c.len!=12 or c[11]!=scene.inner: return false
+retained/head.lsrk	65	1	c.len!=12 or c[11]!=scene.inner	true	refused	3	if c.len!=12 or c[11]!=scene.inner: return false
+retained/head.lsrk	65	1	false	true	refused	4	if c.len!=12 or c[11]!=scene.inner: return false
+retained/head.lsrk	68	1	not heads.push(blank)	false	refused	3	if not heads.push(blank): return false
+retained/head.lsrk	68	1	false	true	refused	3	if not heads.push(blank): return false
+retained/head.lsrk	68	1	not heads.push(blank)	true	refused	3	if not heads.push(blank): return false
+retained/head.lsrk	68	1	not	(removed)	refused	3	if not heads.push(blank): return false
+retained/head.lsrk	86	1	true	false	refused	3	return true
+retained/head.lsrk	90	1	false	true	refused	3	if c.len!=12: return false
+retained/head.lsrk	90	1	!=	==	refused	4	if c.len!=12: return false
+retained/head.lsrk	90	1	c.len!=12	false	refused	3	if c.len!=12: return false
+retained/head.lsrk	90	1	c.len!=12	true	refused	3	if c.len!=12: return false
+retained/head.lsrk	106	1	true	false	refused	4	return true

@@ -1,0 +1,1 @@
+extern fn vm_call_value(callback: u32,argument: u32) -> u64

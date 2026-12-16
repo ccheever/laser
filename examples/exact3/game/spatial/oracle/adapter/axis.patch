@@ -1,0 +1,132 @@
+--- a/spatial/src/index.rs
++++ b/spatial/src/index.rs
+@@ -7,7 +7,6 @@
+ use crate::shape::{axis, finite, Aabb, Round, Wide};
+ use crate::shape::{grid, span, wide3};
+ use crate::{Extent, Layers, Offset, Seed, Work};
+-use exact_game_core::data::KeyMap;
+ use exact_game_core::engine::{self, EngineKey};
+ use exact_game_core::math::{Pose, Quat, Vec3};
+ use exact_game_core::{Entity, Revision, World, WorldMatrix, WorldPose};
+@@ -19,25 +18,14 @@
+ /// A cell's coordinates: a point `p` is in the cell `floor(p / size)` on each axis.
+ pub(crate) type Key = [i32; 3];
+
+-#[derive(Default)]
+-struct Axis(KeyMap<i32, u32>);
+-
+-impl Clone for Axis {
+-    fn clone(&self) -> Self {
+-        let mut result = Self::default();
+-        for (key, count) in self.0.iter() {
+-            result.0.set(key, *count);
+-        }
+-        result
+-    }
+-}
++#[derive(Default,Clone)]
++struct Axis(Vec<k::SpaceBin>);
+
+ impl PartialEq for Axis {
+     fn eq(&self, other: &Self) -> bool {
+-        self.0.iter().eq(other.0.iter())
+-    }
+-}
+-
++        k::game_space_same_axis(&self.0, &other.0).unwrap()
++    }
++}
+ /// One entity as the index holds it.
+ #[derive(Clone, Copy, Debug)]
+ pub(crate) struct Entry {
+@@ -537,19 +525,7 @@
+ /// The place of a cell's key in the cells of a span, from the least, the last
+ /// axis fastest.
+ fn ordinal(key: &Key, (lo, hi): (Key, Key)) -> usize {
+-    // Admitted keys span at most 524289 cells per axis. Preserve
+-    // Rust's checked arithmetic for out-of-domain inputs and any
+-    // offset too large for the current pointer width.
+-    if (0..3).all(|i| lo[i] >= -262144 && lo[i] <= key[i] && key[i] <= hi[i] && hi[i] <= 262144) {
+-        if let Ok(at) =
+-            usize::try_from(k::game_space_ordinal(grid(*key), grid(lo), grid(hi)).unwrap())
+-        {
+-            return at;
+-        }
+-    }
+-    let along = |i: usize| (key[i] - lo[i]) as usize;
+-    let wide = |i: usize| (hi[i] - lo[i] + 1) as usize;
+-    (along(0) * wide(1) + along(1)) * wide(2) + along(2)
++    usize::try_from(k::game_space_ordinal(grid(*key), grid(lo), grid(hi)).unwrap()).unwrap()
+ }
+
+ /// Where each entry is kept: an entry in one set by its entry, one in several
+@@ -567,17 +543,12 @@
+     let (entries, spots, key, forgets) = kept;
+     let moved = |item: &Item, place: u32| {
+         let i = item.index as usize;
+-        match item.spread() {
+-            _ if forgets => {}
+-            true => {
+-                let span = entries[i]
+-                    .and_then(|e| e.span)
+-                    .expect("a spread entry has a span");
+-                let key = key.expect("a spread entry is in cells");
+-                spots[i][ordinal(key, span)] = place;
+-            }
+-            false => entries[i].as_mut().expect("a kept entry").at = place,
+-        }
++        let entry = entries[i].as_mut().expect("a kept entry");
++        let (lo, hi) = entry.span.unwrap_or_default();
++        entry.at = k::game_space_relocate(
++            &mut spots[i], grid(key.copied().unwrap_or_default()), grid(lo), grid(hi),
++            entry.at, place, item.spread(), forgets,
++        ).unwrap().try_into().expect("a live reverse slot");
+     };
+     match edit {
+         Edit::Add => set.add(item, mask),
+@@ -588,30 +559,23 @@
+
+ /// The least and greatest cells the counts of each axis hold.
+ fn bounds(axes: &[Axis; 3]) -> Option<(Key, Key)> {
+-    let ends = |i: usize| {
+-        Some((
+-            axes[i].0.first_key_value()?.0,
+-            axes[i].0.predecessor(i32::MAX)?.0,
+-        ))
+-    };
+-    let (x, y, z) = (ends(0)?, ends(1)?, ends(2)?);
+-    Some(([x.0, y.0, z.0], [x.1, y.1, z.1]))
+-}
+-
+-/// Counts a cell that comes to hold an entity, or holds none any more, at its
+-/// coordinate on each axis.
++    let b = k::game_space_axis_limits(&axes[0].0, &axes[1].0, &axes[2].0).unwrap();
++    (b.ok != 0).then(|| span(b))
++}
++
+ fn occupy(axes: &mut [Axis; 3], key: Key, add: bool) {
+     for (axis, at) in axes.iter_mut().zip(key) {
+-        let n = axis.0.get(at).copied().unwrap_or(0);
+-        let n = if add { n + 1 } else { n - 1 };
+-        if n == 0 {
+-            axis.0.erase(at);
+-        } else {
+-            axis.0.set(at, n);
+-        }
+-    }
+-}
+-
++        let rows = &mut axis.0;
++        let n = u32::try_from(rows.len()).unwrap();
++        let mut count = k::game_space_axis(rows, n, at, add).unwrap();
++        if count == 0xffff_fffe {
++            rows.push(Default::default());
++            count = k::game_space_axis(rows, n, at, add).unwrap();
++        }
++        assert!(count as usize <= rows.len(), "invalid spatial membership count");
++        rows.truncate(count as usize);
++    }
++}
+ // A page's delivery names the entity and the fix and leaves out the values: they are
+ // floats, and formatting them would link float formatting into every page that holds a
+ // spatial index. A native build of either profile prints them.

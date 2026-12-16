@@ -1,0 +1,74 @@
+from "types.lsrk" import CeProjection, CeStaged, CePublicationState, CeSpan
+
+// A structural builder keeps its own splices and unpublished rows until
+// the scene accepts the change. Spans refer to this builder's generation.
+pub record CeBuilt:
+	splices: CeSpan
+	fresh: CeSpan
+	rebuilt: CeSpan
+	removed: CeSpan
+	held: CeSpan
+	entries: u32
+	keyed: u32
+	backs: u32
+	menus: u32
+	navigation: u32
+	staged: CeStaged
+
+// Each descriptor owns one consistent projection. Numbers and children
+// must switch with the scene, even for an update without a wire delta.
+pub record CeProjectionLoan:
+	projection: CeProjection
+	numbers: u32
+	children: u32
+	native_tables: u32
+	generation: u32
+	base: u32
+	live: u32
+
+pub fn ce_built_begin(staged: CeStaged) -> CeBuilt:
+	let empty=CeSpan(first:0,count:0)
+	return CeBuilt(splices:empty,fresh:empty,rebuilt:empty,removed:empty,held:empty,entries:0,keyed:0,backs:0,menus:0,navigation:0,staged:)
+
+pub fn ce_projection_offer(view: CePublicationState, edit loans: Arena[CeProjectionLoan], item: CeProjection, numbers, children, native_tables: u32) -> u32:
+	if view.last>loans.len: return 0
+	if numbers==0 or children==0 or item.tables==0 or item.rows==0: return 0
+	let next=CeProjectionLoan(projection:item,numbers:,children:,native_tables:,generation:view.generation,base:view.last,live:1)
+	if not loans.push(next): return 0
+	return loans.len
+
+// Finish consumes the candidate once. Return 0 for an invalid or spent
+// token, 1 for a discarded candidate, 2 for a new base. The caller
+// releases the discarded candidate or the displaced base respectively.
+pub fn ce_projection_finish(edit view: CePublicationState, edit loans: Arena[CeProjectionLoan], id: u32, accepted: bool) -> u32:
+	if id==0 or id>loans.len: return 0
+	var next=loans.at(id-1)
+	if next.live!=1: return 0
+	if not accepted or next.generation!=view.generation or next.base!=view.last:
+		next.live=0
+		loans[id-1]=next
+		return 1
+	if view.last!=0:
+		var old=loans.at(view.last-1)
+		old.live=0
+		loans[view.last-1]=old
+	next.live=2
+	loans[id-1]=next
+	view.last=id
+	view.numbers=next.numbers
+	return 2
+
+pub fn ce_projection_active(view: CePublicationState, edit loans: Arena[CeProjectionLoan]) -> bool:
+	if view.last==0 or view.last>loans.len: return false
+	let item=loans.at(view.last-1)
+	return item.live==2 and item.generation==view.generation and item.numbers==view.numbers
+
+// One child range per preorder node, including leaves. Refuse an
+// oversized range before appending, so a failed row is never visible.
+pub fn ce_children_append(edit ranges: Arena[CeSpan], first, count, size: u32) -> bool:
+	if first>size or count>size-first: return false
+	return ranges.push(CeSpan(first:,count:))
+
+pub fn ce_children_at(edit ranges: Arena[CeSpan], index: u32) -> CeSpan:
+	requires index<ranges.len
+	return ranges.at(index)

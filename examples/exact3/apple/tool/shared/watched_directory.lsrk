@@ -1,0 +1,41 @@
+// A token is either a Darwin file handle or a Linux watch ID. Only
+// the parent watcher decides which need an individual close.
+pub record AtWatchedDir:
+	path: u32
+	token: u32
+	dev: u64
+	ino: u64
+	changed: u32
+
+pub fn at_watched_dir_new(path, token: u32, dev, ino: u64) -> AtWatchedDir:
+	requires path!=4294967295
+	return AtWatchedDir(path:, token:, dev:, ino:, changed: 0)
+
+pub fn at_watched_dir_find(rows: Arena[AtWatchedDir], path: u32) -> u32:
+	facets no_gc, fuel
+	requires path!=4294967295
+	for i in 0..<rows.len:
+		if rows.at(i).path==path: return i
+	return 4294967295
+
+pub fn at_watched_dir_add(edit rows: Arena[AtWatchedDir], row: AtWatchedDir) -> bool:
+	facets fuel
+	requires row.path!=4294967295
+	if at_watched_dir_find(rows:, path: row.path)!=4294967295: return true
+	return rows.push(row)
+
+// Notify the first matching registration. Keep the change sticky,
+// even if a later metadata lookup finds the original inode again.
+pub fn at_watched_dir_event(edit rows: Arena[AtWatchedDir], token: u32) -> bool:
+	facets no_gc, fuel
+	requires token!=4294967295
+	for i in 0..<rows.len:
+		var row=rows.at(i)
+		if row.token==token:
+			row.changed=1
+			rows[i]=row
+			return true
+	return false
+
+pub fn at_watched_dir_changed(row: AtWatchedDir, found: bool, dev, ino: u64) -> bool:
+	return row.changed!=0 or not found or row.dev!=dev or row.ino!=ino

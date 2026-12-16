@@ -89,14 +89,14 @@ slice and 41 worker tests. Updated the timing and peak RSS samples.
 ## Update 5
 
 [observed] The earlier checkpoints describe the code at those pins.
-The current join takes the published 006 files unchanged, drops their
+The current join takes the published 007 files unchanged, drops their
 sibling imports and lowers public record declarations for the single
 compilation unit. The build compares all copies with the published
 snapshot. Rust 1.100.1 changed the Debug escape intervals. The new oracle
 regenerates them over every Unicode scalar before accepting a run.
 
 [observed] The compact fixture scanner and its fixed 64-level stack
-have been replaced by the 006 TOML reader. slice_document follows parent
+have been replaced by the 007 TOML reader. slice_document follows parent
 and sibling links, handles the sorted table keys and emits step tags,
 quoted text, integer digits and narrowed float bits. The generator varies
 arrays, nested tables, malformed strings, invalid bytes, integer bounds,
@@ -115,7 +115,7 @@ errors. The public parse diagnostic still lacks Rust's source excerpt.
 
 [observed] A clean git archive ran the driver on macOS arm64.
 SHA-256 checks before and after found no changed file in the crate.
-Linux x86-64 was not available for this run. An additional check
+Only painted ran its generator on Linux x86-64. An additional check
 instrumented the entry of each function in a disposable unoptimized
 Wasm build with a fresh hit flag. The replay executed all 36
 functions defined in the local implementation files. This establishes
@@ -129,10 +129,10 @@ in mutation-survivors.tsv.
 
 ## Recorded measurements
 
-[observed] Lean approved 844 sites on native64 with
-607 residual and 844 on wasm32 with
-607 residual. The generated comparisons in the README use
+[observed] Lean approved 955 sites on native64 with
+680 residual and 955 on wasm32 with
+680 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-486,125 ns in Rust and 2,670,292 ns in K. The separate single-sided
+346,209 ns in Rust and 2,694,708 ns in K. The separate single-sided
 processes peaked at 1,966,080 and 1,982,464 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

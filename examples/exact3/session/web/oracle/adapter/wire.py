@@ -29,8 +29,8 @@ def receive(src,here):
         nonlocal src
         assert src.count(a)==1,a
         src=src.replace(a,b)
-    change('    pipe_failed: bool,','    pipe_failed: bool,\n    fields: [u32;15],')
-    change('exact_session::api::receive(&mut self.output)','sw_receive(&mut self.output,&mut self.fields)')
+    change('    pipe_failed: bool,','    pipe_failed: bool,\n    fields: [u32;15],\n    text: Vec<u8>,\n    payload: k::SwPayload,')
+    change('exact_session::api::receive(&mut self.output)','sw_receive(&mut self.output,&mut self.fields,&mut self.text,&mut self.payload)')
     change('reply["recoverEdit"]==true,reply["recoveryPending"]==true','self.fields[1]!=0,self.fields[2]!=0')
     change('reply["editAcknowledged"]==true,reply["editDeferred"]==true,reply["editAbsent"]==true','self.fields[3]!=0,self.fields[4]!=0,self.fields[5]!=0')
     change('if reply[expected] == true {','if self.fields[expected]!=0 {')

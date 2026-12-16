@@ -95,7 +95,7 @@ fn edit(s:&str,r:u32) {
     assert_eq!(&bytes[..n as usize],expected.as_bytes(),"{s:?}, r={r}");
 }
 
-fn main() {
+fn generated() {
     let mut seed=0x62af9c31b85ed121;
     let mut b=PlanBuilder::new(0,0);
     let boolean=b.primitive(TypeKind::Bool);
@@ -142,17 +142,23 @@ fn main() {
         check_digest(&digest,r&7!=1,r&7!=2);
         let s=format!("a\\{r}\n\t🙂{}\0é",char::from_u32(r%0x110000).unwrap_or('x'));
         let text=serde_json::to_string(&s).unwrap();
-        let mut line=match i%8 {
+        let mut line=match i%14 {
             0=>format!("{{\"id\":{text},\"detail\":\"\"}}"),
             1=>format!("{{\"source\":null,\"id\":{text},\"detail\":{text}}}"),
             2=>format!("{{\"detail\":{text},\"source\":{text},\"id\":\"x\"}}"),
             3=>format!("{{\"id\":{text},\"detail\":9}}"),
             4=>format!("{{\"id\":{text},\"id\":{text}}}"),
             5=>format!("{{\"id\":{text},\"detail\":[[null]]}}"),
+            8=>format!("[{text},\"details\",null]"),
+            9=>format!("[{text},{text},{text}]"),
+            10=>format!("[{text},{text}]"),
+            11=>format!("{{\"ignored\":[null,{{\"id\":2}}],\"id\":{text},\"detail\":\"ok\"}}"),
+            12=>format!("{{\"detail\":{text},\"x\":true,\"x\":123,\"id\":{text}}}"),
+            13=>format!("[{text},{text},null,0]"),
             _=>format!("{{\"i\\u0064\":{text},\"detail\":{text}}}")
         }.into_bytes();
-        if i%8==6 {let j=1+(r as usize%(line.len()-2));line[j]=i as u8}
-        if i%8==7 {line.truncate((r as usize)%line.len())}
+        if i%14==6 {let j=1+(r as usize%(line.len()-2));line[j]=i as u8}
+        if i%14==7 {line.truncate((r as usize)%line.len())}
         check_refusal(&line);
         let l=if r%19==1 {u32::MAX}else{r%6};
         let col=if r%17==1 {u32::MAX}else{(r>>8)%28};
@@ -173,6 +179,10 @@ fn main() {
         assert_eq!(k::web_data_conforms(&wire,ty.0,&rows,&members,&words).unwrap(),expected,"value={wire:?} type={ty:?}");
         javascript(p,&types,&members,&words,ty,&s,r);
         registry(&s,r,&wire);
+        resource_inputs(r);
+        file_maps(r,&bytes[..n]);
+        report(r,&s);
+        type_report(r,&s);
         done+=1;
     }
     println!("{done}");
@@ -336,4 +346,83 @@ fn registry(s:&str,r:u32,wire:&[u8]) {
         assert_eq!((tag,read,span),(2,2,[r,0]),"value={wire:?}");
         assert_eq!(tape.len(),8,"value={wire:?}");
     }
+}
+
+// Generate resource projections with empty ranges, matching and
+// non-matching pages, and duplicate page names in declaration order.
+fn resource_inputs(r:u32) {
+    let key=r%5;
+    let args:Vec<u64>=(0..8).map(|i|(u64::from(r)<<32)|i).collect();
+    let pages=[[u64::from((r>>3)%5),10,11],[u64::from((r>>9)%5),12,13]];
+    let mut row=vec![key];
+    let mut want=vec![];
+    for shift in [4,12,20] {
+        let start=((r>>shift)%9) as usize;
+        let len=((r>>(shift+4)) as usize)%(9-start);
+        row.extend([start as u32,len as u32]);
+        want.extend_from_slice(&args[start..start+len]);
+    }
+    if let Some(page)=pages.iter().find(|p|p[0]==u64::from(key)) {
+        want.extend_from_slice(&page[1..]);
+    }
+    let mut out=vec![0;want.len()];
+    let n=k::web_active_resource_inputs(&row,&args,&pages.concat(),&mut out).unwrap();
+    assert_eq!((n,out),(want.len() as i64,want),"seed word {r}, row={row:?}, pages={pages:?}");
+}
+
+fn file_maps(r:u32,data:&[u8]) {
+    use std::collections::BTreeMap;
+    fn row(dst:&mut Vec<u8>,path:&str,bytes:&[u8]) {
+        for part in [path.as_bytes(),bytes] {
+            dst.extend((part.len() as u32).to_le_bytes());
+            dst.extend(part);
+        }
+    }
+    let mut flat=[Vec::new(),Vec::new()];
+    let mut maps=[BTreeMap::new(),BTreeMap::new()];
+    for i in 0..r%7 {
+        let path=["","a","ab","é","app.ts"][(r.rotate_left(i*3)%5) as usize];
+        let bytes=&data[..(r.rotate_left(i) as usize)%(data.len()+1)];
+        let side=(i%2) as usize;
+        row(&mut flat[side],path,bytes);
+        maps[side].insert(path,bytes);
+    }
+    let [mut dst,mut src]=maps;
+    dst.append(&mut src);
+    let mut expected=vec![];
+    for (path,bytes) in dst {row(&mut expected,path,bytes)}
+    let mut out=vec![0;expected.len()];
+    let n=k::web_data_files(&flat[0],&flat[1],&mut out).unwrap();
+    assert_eq!((n,out),(expected.len() as i64,expected),"files={flat:?}");
+}
+
+include!("adapter/diagnostic.rs");
+
+fn report(r:u32,detail:&str) {
+    let id=match r%4 {0=>"toolchain.x",1=>"web.rust-bake-tool",2=>"web.rust-bake",_=>detail};
+    let source=if r%3==0 {detail}else{"load"};
+    let error=Refusal{id:id.into(),detail:detail.into(),source:None};
+    let range=(r&1==0).then(||exact_diag::Range::in_text("file",detail,1,3));
+    let actual=data_diagnostic(0,id,source,detail,range.clone());
+    let want=original_diagnostic(error,source,range);
+    assert_eq!(actual,*want,"report r={r} detail={detail:?}");
+}
+
+fn type_report(r:u32,text:&str) {
+    use exact_diag::{Diagnostic,Id,Class,Severity,Range};
+    let status=r%4+1;
+    let code="ts.invalid";
+    let range=(status==4 && r&8==0).then(||Range::in_text("x.ts",text,2,3));
+    let actual=data_diagnostic(status,code,"",text,range.clone());
+    let expected=match status {
+        1=>Diagnostic::new(web_original::SKIPPED,text),
+        2|3=>web_original::refusal(web_original::INPUT,text,"Check the Contract sources"),
+        _=>{
+            let mut d=Diagnostic::new(Id{name:code,class:Class::Finding,severity:Severity::Error,
+                title:"The app.ts module failed TypeScript checking"},text);
+            d.range=range;
+            d
+        }
+    };
+    assert_eq!(actual,expected,"type report r={r} text={text:?}");
 }

@@ -1,25 +1,50 @@
 # Clock integration
 
 Use join.txt after the frozen schema and the same base and num providers
-as oracle/combined.py. The standalone join uses base 006
+as oracle/replay.py. The standalone join uses base 007
 text, fields, number, integral and remainder plus num records, writer
 and date. All six base files including the libm license match snapshot
-006 byte for byte.
+007 byte for byte under the existing 006 paths.
 
 ## For the lead
 
-The live adapter keeps the clock_abi import. Please include
-cp_live_times_stage_context and cp_clocks_format_status when selecting
-clock exports. The former compares contexts and reservation prefixes in
-K. It needs base_display from the shared 006 number provider already
-used by links and lists. No second number provider is in join.txt.
-The timer exports, slot words and session schema are unchanged. The
-group isolates the stock workspace and Cargo target from all overlays.
+The live integration uses the session's live_owner and install_snapshot.
+Please keep cp_clocks_context_chunk and cp_clocks_stage_stream in the
+exports alongside cp_live_times_stage_context and cp_clocks_format_status.
+The public context still needs the host facts conversion and the Rust
+Clone, PartialEq and Debug surface. A typed Turn loan must enumerate
+TimeWrite entries, return is_live for an id and apply ordered text and
+visibility and reservation changes with CoreFault replies. A Names loan must report role
+presence and apply show and hide effects in the same sequence.
+The current handles do not expose those operations to the K owner.
 
-No schema changes are requested. CpSession lends the candidate and
-retained buffers synchronously and publishes only after the core accepts.
-A failed action can advance a timer. A failed stage cannot publish a
-candidate. The adapter shows the order of the calls in a Rust session.
+CpLiveImage stores one contiguous key. Call clocks/oracle/pages.py
+install_pages(root) immediately after install_snapshot(root) to retain
+keys beyond a single loan in the combined overlay. It adds a vector of
+immutable K handles for strings totaling at least 65,536 bytes. Each
+page stores at most 65,536 bytes after its empty locale delimiter. This
+keeps the previous key distinct from the public context replaced by
+set_host_facts before settlement. K retains at most 704 bytes of old
+suffix for the slash-prefix test. A native paged key handle in CpLiveImage
+would remove the extra host handle list. The generated owner limits
+each individual loan to i32::MAX. The turn still controls acceptance.
+
+The timer overlay now uses CpTimerStore, CpTimerEdit and CpTimerWords.
+It calls site 4 of cp_run_resolve through cp_session_run and uses
+cp_session_image and cp_session_image_candidate for values and reads.
+Please include cp_clocks_boot_error in the session exports. The direct
+lookup in this standalone overlay is for unsorted pending pairs. The
+full session can keep its existing action owner for that lookup.
+
+To relinquish the gate and key program vectors, the timer consumer
+needs a typed step-table handle from lower, evaluation against an
+Image loan including questions, and a tagged return with a Value or
+Trap payload. A K ActionError diagnostic writer needs the full variant
+and nested Trap data for Debug spelling. The current dispatcher yields
+a callback loan. It carries neither the program nor diagnostic data.
+The external Scope trait still requires a mutable BTreeSet read loan.
+The timer projection exposes armed and next_ms to Rust hooks. The
+standalone Rust session still invokes actions and lends change_key.
 
 ### Timer requests
 
@@ -72,9 +97,9 @@ The unmodified reference and overlay both enumerate frame and
 web-fixture/routes/appearance beyond the stored list. Keep rung 3 open
 until the upstream census passes.
 
-### Coverage after the two audits
+### Coverage after adoption
 
 Both group rows remain partial at rung 2. Rust still provides the
-carrier traits and boot diagnostic described in coverage.csv. K owns
+carrier traits, external calls and diagnostic detail described in coverage.csv. K owns
 display change detection and all slot ordering. The parent should use
 these group rows once, with the original physical lengths 558 and 515.

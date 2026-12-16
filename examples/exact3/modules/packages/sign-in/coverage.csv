@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 modules/packages/sign-in/src/lib.rs,451,src,partial,3,lib.lsrk schema.lsrk reducer.lsrk wire.lsrk,K owns reducer and policy. Rust retains generic serde for SignInProvider AppleCredentialState SignInAssertion. Replay only (rung 2) for si_config
-modules/packages/sign-in/src/native.rs,331,src,complete,3,native.lsrk,K issues provider and Door requests and decides teardown and errors. Rust binds the injected edge and lends typed replies
+modules/packages/sign-in/src/native.rs,331,src,partial,3,native.lsrk,K issues provider and Door requests and decides teardown and errors. K indexes revocations and reclaims nodes. Rust lends growing word storage and binds the injected edge and typed replies. Rust Debug renders provider errors for DoorError::Custom
 modules/packages/sign-in/src/tests.rs,633,test,partial,3,oracle/vectors.txt oracle/private.lsrk,5 original Linux cases passed with the K adapter. The ignored macOS Swift 6 bridge case was unavailable

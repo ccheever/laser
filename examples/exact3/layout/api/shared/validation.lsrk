@@ -1,0 +1,80 @@
+// The job owns the transaction, tree, journal and all index, mark
+// and heap loans together. Keep the same arrays across every yield.
+// The read-only roots and observations are frozen for this validation.
+pub record LaValidationKey:
+	job: u64
+	session: u64
+	transaction: u64
+	iteration: u64
+
+record LaValidationFuture:
+	key: LaValidationKey
+	tree: u64
+	turn: u64
+	roots: u32
+	observed: u32
+	cursor: LaTxnValidation
+	solved: LaNodeMarks
+	pending: u32
+	closed: bool
+
+fn la_validation_same(a,b: LaValidationKey) -> bool:
+	return a.job==b.job and a.session==b.session and a.transaction==b.transaction and a.iteration==b.iteration
+
+fn la_validation_begin(key: LaValidationKey, tree,turn: u64, roots,observed: Slice[u64]) -> LaValidationFuture:
+	return LaValidationFuture(key:, tree:, turn:, roots: roots.len, observed: observed.len, cursor: la_txn_validation(), solved: la_node_marks_default(), pending: 0, closed: false)
+
+fn la_validation_current(f: LaValidationFuture, key: LaValidationKey, m: Slice[u64]) -> bool:
+	if f.closed or not la_validation_same(a: f.key, b: key) or m.len<LA_TREE_HEADER: return false
+	return m[4]==f.tree and m[0]==f.turn and m[1]<=as_u64((m.len-LA_TREE_HEADER)/LA_TREE_ROW)
+
+// Preserve txn/validate codes. The normal window offers one unit,
+// returning withheld credit even on suspension, growth or refusal.
+fn la_validation_poll(edit f: LaValidationFuture, key: LaValidationKey, edit t: LaTxnState, edit m: Slice[u64], edit log: Slice[u64], edit dirty: Slice[u64], roots,observed: Slice[u64], edit index: Slice[u64], edit queued: Slice[u64], edit solved: Slice[u64], edit heap: Slice[u64], edit budget: LaBudget, exhaustive: bool) -> u32:
+	facets fuel
+	if not la_validation_current(f:, key:, m:) or f.roots!=roots.len or f.observed!=observed.len: return 5
+	if f.pending!=0: return f.pending
+	var v=f.cursor
+	if v.count>heap.len/2 or v.queued.entries>queued.len/3 or f.solved.entries>solved.len/3: return 4
+	if t.undo>log.len/16 or t.dirty>dirty.len/2 or v.initial>dirty.len/2: return 4
+	var window=la_layout_checkpoints_poll(budget)
+	if exhaustive: window=la_layout_checkpoints_run_to_completion(budget)
+	var visible=window.window
+	let result=la_txn_validate_step(edit t:, edit v:, edit m:, edit log:, edit dirty:, roots:, observed:, edit index:, edit marks: queued, edit heap:, edit budget: visible)
+	window.window=visible
+	budget=la_layout_checkpoints_restore(window)
+	f.cursor=v
+	f.turn=m[0]
+	if result==1:
+		var seen=f.solved
+		let status=la_node_marks_insert(edit marks: seen, edit nodes: solved, key: v.node)
+		if status==LA_MARK_GROW: return 4
+		if status!=LA_MARK_INSERTED: return 5
+		f.solved=seen
+	if result==1 or result==2: f.pending=result
+	return result
+
+fn la_validation_resume(edit f: LaValidationFuture, key: LaValidationKey, edit t: LaTxnState, edit m: Slice[u64], edit log: Slice[u64], node: LaNodeKey, escalate: LaOptionalNode) -> bool:
+	facets fuel
+	if f.pending==0 or not la_validation_current(f:, key:, m:): return false
+	var v=f.cursor
+	if v.node.index!=node.index or v.node.generation!=node.generation or t.undo>log.len/16: return false
+	if not la_txn_validate_resume(edit t:, edit v:, edit m:, edit log:, escalate:): return false
+	f.cursor=v
+	f.pending=0
+	return true
+
+// Complete or abandon after returning answer holds. Reclaim both
+// mark sets once. Nonzero counts transfer the respective backing
+// loans for incremental retirement. The heap is immediately reusable.
+fn la_validation_close(edit f: LaValidationFuture, key: LaValidationKey, edit t: LaTxnState, edit chunks: Slice[u32]) -> bool:
+	if f.closed or chunks.len<2 or not la_validation_same(a: f.key, b: key): return false
+	var v=f.cursor
+	var seen=f.solved
+	chunks[0]=la_txn_validation_close(edit t:, edit v:)
+	chunks[1]=la_node_marks_reclaim(edit marks: seen)
+	f.cursor=v
+	f.solved=seen
+	f.pending=0
+	f.closed=true
+	return true

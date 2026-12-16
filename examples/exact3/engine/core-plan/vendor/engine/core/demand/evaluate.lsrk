@@ -1,0 +1,769 @@
+// Evaluation of src/demand.rs, src/demand/edges.rs and src/demand/phases.rs:
+// expression rules, the turn's candidates, `pull` with an explicit stack,
+// the live-path proof, frontier marking, settlement, reconciliation of the
+// committed DAG and commit. Every function takes the graph `g`, the turn
+// header `t` and the work area `w` of graph.lsrk.
+
+fn core_demand_guarded(op: u64) -> bool:
+	facets no_gc
+	return op==CORE_EXPR_IF or op==CORE_EXPR_AND or op==CORE_EXPR_OR or op==CORE_EXPR_INDEX
+
+// Expr::second: which cell, if any, the first operand's value gives
+// authority to read. out[0] is 1 with the id in out[1], or 0 for none.
+fn core_demand_second(g: Slice[u64], row: u32, tag, value: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc
+	let op=g[row+CORE_DC_OP]
+	let b=g[row+CORE_DC_B]
+	res[0]=1
+	res[1]=b
+	if op==CORE_EXPR_READ:
+		res[0]=0
+		return CORE_OK
+	if op==CORE_EXPR_ADD or op==CORE_EXPR_DIVIDE:
+		if tag!=CORE_DEMAND_INT: return CORE_TYPE_MISMATCH
+		return CORE_OK
+	if op==CORE_EXPR_EQUAL: return CORE_OK
+	if tag!=CORE_DEMAND_INT and op==CORE_EXPR_INDEX: return CORE_TYPE_MISMATCH
+	if op==CORE_EXPR_INDEX:
+		let len=g[row+CORE_DC_C]
+		if value>=0x8000000000000000 or value>=len: return CORE_OUT_OF_BOUNDS
+		if b>0xffffffffffffffff-value: return CORE_OUT_OF_BOUNDS
+		res[1]=b+value
+		return CORE_OK
+	if tag!=CORE_DEMAND_BOOL: return CORE_TYPE_MISMATCH
+	if op==CORE_EXPR_IF:
+		if value==0: res[1]=g[row+CORE_DC_C]
+		return CORE_OK
+	if op==CORE_EXPR_AND:
+		if value==0: res[0]=0
+		return CORE_OK
+	if value!=0: res[0]=0
+	return CORE_OK
+
+// Expr::eval after both reads: the body's value in out[0..1].
+fn core_demand_combine(op, atag, aval, btag, bval: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc
+	if op==CORE_EXPR_ADD:
+		if atag!=CORE_DEMAND_INT or btag!=CORE_DEMAND_INT: return CORE_TYPE_MISMATCH
+		let x=as_i64(aval)
+		let y=as_i64(bval)
+		let top: u64=0x7fffffffffffffff
+		let bottom: u64=0x8000000000000000
+		if y>0 and x>as_i64(top)-y: return CORE_INTEGER_OVERFLOW
+		if y<0 and x<as_i64(bottom)-y: return CORE_INTEGER_OVERFLOW
+		res[0]=CORE_DEMAND_INT
+		res[1]=as_u64(x+y)
+		return CORE_OK
+	if op==CORE_EXPR_DIVIDE:
+		if atag!=CORE_DEMAND_INT or btag!=CORE_DEMAND_INT: return CORE_TYPE_MISMATCH
+		var q: FixedArray[u64, 1]=fixed_new()
+		let s=core_vm_divide(lhs: aval, rhs: bval, edit result: q.as_mut_slice())
+		if s!=CORE_OK: return s
+		res[0]=CORE_DEMAND_INT
+		res[1]=q[0]
+		return CORE_OK
+	if op==CORE_EXPR_EQUAL:
+		res[0]=CORE_DEMAND_BOOL
+		res[1]=0
+		if atag==btag and aval==bval: res[1]=1
+		return CORE_OK
+	if op==CORE_EXPR_AND or op==CORE_EXPR_OR:
+		if btag!=CORE_DEMAND_BOOL: return CORE_TYPE_MISMATCH
+	res[0]=btag
+	res[1]=bval
+	if op==CORE_EXPR_AND or op==CORE_EXPR_OR: res[0]=CORE_DEMAND_BOOL
+	return CORE_OK
+
+// DemandTurn::sample: an observation keeps its committed change revision
+// while the value is unchanged, except in the intermediate view phase.
+fn core_demand_changed_at(g, t: Slice[u64], row: u32, tag, value: u64) -> u64:
+	facets no_gc
+	let m=row+CORE_DC_MEMO
+	if t[CORE_DT_PHASE]!=1 and g[m]!=0 and g[m]==tag and g[m+1]==value: return g[m+2]
+	return t[CORE_DT_REV]
+
+// DemandTurn::index: this turn's candidate for a cell, made on first use
+// from its committed memo. Returns the index, or a fault above 2^32.
+fn core_demand_index(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id: u64) -> u64:
+	facets no_gc, fuel
+	if id>=g[CORE_DG_N]: return (1<<32)|as_u64(CORE_OUT_OF_BOUNDS)
+	let row=core_demand_at(id:)
+	if g[row+CORE_DC_CAND_INDEX]!=0 and g[row+CORE_DC_CAND_STAMP]==t[CORE_DT_STAMP]: return g[row+CORE_DC_CAND_INDEX]-1
+	let cap=g[CORE_DG_CAP]
+	let i=t[CORE_DT_NCAND]
+	if i>=cap: return (1<<32)|as_u64(CORE_ALLOCATION_REFUSED)
+	let c=core_demand_cand(cap:)+as_u32(i)*CORE_CAND_WORDS
+	w[c]=id
+	w[c+1]=0
+	for k in 0..<11:
+		w[c+2+k]=g[row+CORE_DC_MEMO+k]
+	for k in CORE_CAND_TRACE..<CORE_CAND_WORDS:
+		w[c+k]=0
+	t[CORE_DT_NCAND]=i+1
+	g[row+CORE_DC_CAND_STAMP]=t[CORE_DT_STAMP]
+	g[row+CORE_DC_CAND_INDEX]=i+1
+	return i
+
+// Frame words of the explicit pull stack.
+const CORE_PF_ID: u32=0
+const CORE_PF_CAND: u32=1
+const CORE_PF_DEPTH: u32=2
+const CORE_PF_STAGE: u32=3
+const CORE_PF_PORT: u32=4
+const CORE_PF_VALID: u32=5
+const CORE_PF_J: u32=6
+const CORE_PF_READS: u32=7
+const CORE_PF_PREFIX: u32=15
+const CORE_PF_ATAG: u32=23
+const CORE_PF_AVAL: u32=24
+const CORE_PS_VALIDATE: u64=0
+const CORE_PS_VWAIT: u64=1
+const CORE_PS_DECIDE: u64=2
+const CORE_PS_EWAIT: u64=3
+const CORE_PS_SECOND: u64=4
+
+// DemandTurn::pull: the cell's sample at this turn's revision, memoized
+// on its candidate. A memo is reused when each recorded read still has its
+// value; otherwise the body runs, reusing the reads validation made. The
+// sample is in out[0..2] (tag, value, changed_at).
+@export_abi
+pub fn core_demand_pull(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id: u64, demanded: bool, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not core_demand_ok(g:, t:, w:) or res.len<3: return CORE_INVALID_PLAN
+	return core_demand_run(edit g:, edit t:, edit w:, id:, demanded:, edit res:)
+
+fn core_demand_run(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id: u64, demanded: bool, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let cap=g[CORE_DG_CAP]
+	let stack=core_demand_stack(cap:)
+	let cands=core_demand_cand(cap:)
+	var sp: u32=0
+	// 0 enter a call, 1 a result is ready, 2 step the top frame.
+	var mode: u32=0
+	var st: u32=0
+	var cid=id
+	var cdepth: u64=0
+	var second: FixedArray[u64, 2]=fixed_new()
+	var value: FixedArray[u64, 2]=fixed_new()
+	while true:
+		if mode==0:
+			mode=1
+			if cid>=g[CORE_DG_N]:
+				st=CORE_OUT_OF_BOUNDS
+			else:
+				let row=core_demand_at(id: cid)
+				if g[row+CORE_DC_OP]==0:
+					let tag=g[row+CORE_DC_SRC_TAG]
+					if tag==0:
+						st=CORE_TYPE_MISMATCH
+					else:
+						st=CORE_OK
+						res[0]=tag
+						res[1]=g[row+CORE_DC_SRC_VAL]
+						res[2]=core_demand_changed_at(g:, t:, row:, tag:, value: res[1])
+				else:
+					let i=core_demand_index(edit g:, edit t:, edit w:, id: cid)
+					if i>=(1<<32):
+						st=as_u32(i&0xffffffff)
+					else:
+						let c=cands+as_u32(i)*CORE_CAND_WORDS
+						if w[c+CORE_CAND_ACTIVE]!=0:
+							st=CORE_CYCLE_DETECTED
+						else:
+							if t[CORE_DT_REV]==w[c+1]:
+								if w[c+2]==0:
+									st=CORE_INVALID_PLAN
+								else:
+									st=CORE_OK
+									res[0]=w[c+2]
+									res[1]=w[c+3]
+									res[2]=w[c+4]
+							else:
+								if cdepth>=CORE_DEMAND_DEPTH:
+									st=CORE_DEPTH_BUDGET_EXCEEDED
+								else:
+									w[c+CORE_CAND_ACTIVE]=1
+									let f=stack+sp*CORE_FRAME_WORDS
+									for k in 0..<CORE_FRAME_WORDS:
+										w[f+k]=0
+									w[f+CORE_PF_ID]=cid
+									w[f+CORE_PF_CAND]=i
+									w[f+CORE_PF_DEPTH]=cdepth
+									w[f+CORE_PF_STAGE]=CORE_PS_VALIDATE
+									if w[c+2]!=0: w[f+CORE_PF_VALID]=1
+									sp=sp+1
+									mode=2
+		else:
+			if mode==1:
+				if sp==0: return st
+				let f=stack+(sp-1)*CORE_FRAME_WORDS
+				let c=cands+as_u32(w[f+CORE_PF_CAND])*CORE_CAND_WORDS
+				let port=as_u32(w[f+CORE_PF_PORT])
+				mode=2
+				if st!=CORE_OK:
+					w[c+CORE_CAND_ACTIVE]=0
+					sp=sp-1
+					mode=1
+				else:
+					if w[f+CORE_PF_STAGE]==CORE_PS_VWAIT:
+						let j=as_u32(w[f+CORE_PF_J])
+						let r=f+CORE_PF_READS+port*4
+						w[r]=w[c+CORE_DC_READ+j*4]
+						w[r+1]=res[0]
+						w[r+2]=res[1]
+						w[r+3]=res[2]
+						if res[0]!=w[c+CORE_DC_READ+j*4+1] or res[1]!=w[c+CORE_DC_READ+j*4+2]:
+							w[f+CORE_PF_VALID]=0
+							w[f+CORE_PF_STAGE]=CORE_PS_DECIDE
+						else:
+							w[f+CORE_PF_J]=as_u64(j+1)
+							w[f+CORE_PF_PORT]=as_u64(port+1)
+							w[f+CORE_PF_STAGE]=CORE_PS_VALIDATE
+					else:
+						let r=f+CORE_PF_READS+port*4
+						w[r]=w[c+CORE_CAND_TRACE+port]+1
+						w[r+1]=res[0]
+						w[r+2]=res[1]
+						w[r+3]=res[2]
+						w[f+CORE_PF_PORT]=as_u64(port+1)
+						if port==0:
+							w[f+CORE_PF_ATAG]=res[0]
+							w[f+CORE_PF_AVAL]=res[1]
+							w[f+CORE_PF_STAGE]=CORE_PS_SECOND
+						else:
+							let row=core_demand_at(id: w[f+CORE_PF_ID])
+							let s=core_demand_combine(op: g[row+CORE_DC_OP], atag: w[f+CORE_PF_ATAG], aval: w[f+CORE_PF_AVAL], btag: res[0], bval: res[1], edit res: value.as_mut_slice())
+							if s!=CORE_OK:
+								w[c+CORE_CAND_ACTIVE]=0
+								sp=sp-1
+								st=s
+								mode=1
+							else:
+								sp=core_demand_finish(g:, t:, edit w:, f:, c:, sp:, tag: value[0], value: value[1], edit res:)
+								st=CORE_OK
+								mode=1
+			else:
+				let f=stack+(sp-1)*CORE_FRAME_WORDS
+				let c=cands+as_u32(w[f+CORE_PF_CAND])*CORE_CAND_WORDS
+				let row=core_demand_at(id: w[f+CORE_PF_ID])
+				let stage=w[f+CORE_PF_STAGE]
+				var input: u64=0
+				var read=false
+				if stage==CORE_PS_VALIDATE:
+					var j=as_u32(w[f+CORE_PF_J])
+					if w[f+CORE_PF_VALID]!=0:
+						while j<2 and w[c+CORE_DC_READ+j*4]==0:
+							j=j+1
+					if w[f+CORE_PF_VALID]!=0 and j<2:
+						let port=as_u32(w[f+CORE_PF_PORT])
+						if port==0 and core_demand_guarded(op: g[row+CORE_DC_OP]): core_demand_bump(edit g:, counter: CORE_DG_RECHECKS)
+						core_demand_trace(edit w:, c:, port:, id: w[c+CORE_DC_READ+j*4]-1)
+						w[f+CORE_PF_J]=as_u64(j)
+						w[f+CORE_PF_STAGE]=CORE_PS_VWAIT
+						cid=w[c+CORE_DC_READ+j*4]-1
+						cdepth=w[f+CORE_PF_DEPTH]+1
+						mode=0
+					else:
+						w[f+CORE_PF_STAGE]=CORE_PS_DECIDE
+				else:
+					if stage==CORE_PS_DECIDE:
+						if w[c+2]!=0 and w[f+CORE_PF_VALID]!=0:
+							sp=core_demand_finish(g:, t:, edit w:, f:, c:, sp:, tag: w[c+2], value: w[c+3], edit res:)
+							st=CORE_OK
+							mode=1
+						else:
+							if g[row+CORE_DC_BODY_COUNT]<0xffffffffffffffff: g[row+CORE_DC_BODY_COUNT]=g[row+CORE_DC_BODY_COUNT]+1
+							core_demand_bump(edit g:, counter: CORE_DG_BODIES)
+							if not demanded: core_demand_bump(edit g:, counter: CORE_DG_DORMANT)
+							for k in 0..<8:
+								w[f+CORE_PF_PREFIX+k]=w[f+CORE_PF_READS+k]
+								w[f+CORE_PF_READS+k]=0
+							w[c+CORE_CAND_TRACED]=0
+							w[f+CORE_PF_PORT]=0
+							input=g[row+CORE_DC_A]
+							read=true
+					else:
+						let s=core_demand_second(g:, row:, tag: w[f+CORE_PF_ATAG], value: w[f+CORE_PF_AVAL], edit res: second.as_mut_slice())
+						if s!=CORE_OK:
+							w[c+CORE_CAND_ACTIVE]=0
+							sp=sp-1
+							st=s
+							mode=1
+						else:
+							if second[0]==0:
+								sp=core_demand_finish(g:, t:, edit w:, f:, c:, sp:, tag: w[f+CORE_PF_ATAG], value: w[f+CORE_PF_AVAL], edit res:)
+								st=CORE_OK
+								mode=1
+							else:
+								input=second[1]
+								read=true
+				if read:
+					let port=as_u32(w[f+CORE_PF_PORT])
+					core_demand_trace(edit w:, c:, port:, id: input)
+					w[f+CORE_PF_STAGE]=CORE_PS_EWAIT
+					let p=f+CORE_PF_PREFIX+port*4
+					if w[p]!=0 and w[p]-1==input:
+						res[0]=w[p+1]
+						res[1]=w[p+2]
+						res[2]=w[p+3]
+						st=CORE_OK
+						mode=1
+					else:
+						cid=input
+						cdepth=w[f+CORE_PF_DEPTH]+1
+						mode=0
+	return CORE_INVALID_PLAN
+
+fn core_demand_trace(edit w: Slice[u64], c, port: u32, id: u64) -> unit:
+	facets no_gc
+	w[c+CORE_CAND_TRACE+port]=id
+	w[c+CORE_CAND_TRACED]=w[c+CORE_CAND_TRACED]|(as_u64(1)<<as_u64(port))
+
+// The top frame's body has a value: it becomes the candidate's memo at
+// this revision. Returns the stack size after the pop.
+fn core_demand_finish(g: Slice[u64], t: Slice[u64], edit w: Slice[u64], f, c, sp: u32, tag, value: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let row=core_demand_at(id: w[f+CORE_PF_ID])
+	let at=core_demand_changed_at(g:, t:, row:, tag:, value:)
+	w[c+1]=t[CORE_DT_REV]
+	w[c+2]=tag
+	w[c+3]=value
+	w[c+4]=at
+	for k in 0..<8:
+		w[c+CORE_DC_READ+k]=w[f+CORE_PF_READS+k]
+	w[c+CORE_CAND_ACTIVE]=0
+	res[0]=tag
+	res[1]=value
+	res[2]=at
+	return sp-1
+
+// The ordered direct attempts of this turn: out[0] presence bits, out[1..2].
+@export_abi
+pub fn core_demand_trace_of(g, t, w: Slice[u64], id: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc
+	if not core_demand_ok(g:, t:, w:) or res.len<3: return CORE_INVALID_PLAN
+	res[0]=0
+	if id>=g[CORE_DG_N]: return CORE_OK
+	let row=core_demand_at(id:)
+	if g[row+CORE_DC_CAND_INDEX]==0 or g[row+CORE_DC_CAND_STAMP]!=t[CORE_DT_STAMP]: return CORE_OK
+	let c=core_demand_cand(cap: g[CORE_DG_CAP])+as_u32(g[row+CORE_DC_CAND_INDEX]-1)*CORE_CAND_WORDS
+	res[0]=w[c+CORE_CAND_TRACED]
+	res[1]=w[c+CORE_CAND_TRACE]
+	res[2]=w[c+CORE_CAND_TRACE+1]
+	return CORE_OK
+
+// 0 unknown, 1 not live, 2 live at this revision.
+fn core_demand_known(g, t: Slice[u64], id: u64) -> u64:
+	facets no_gc
+	if id>=g[CORE_DG_N]: return 0
+	let row=core_demand_at(id:)
+	if g[row+CORE_DC_PROVEN]!=0: return 2
+	if g[row+CORE_DC_LIVE]!=0 and g[row+CORE_DC_LIVE_REV]==t[CORE_DT_REV]: return g[row+CORE_DC_LIVE]
+	return 0
+
+// DemandTurn::live: one live reader suffices. A guarded reader's path is
+// proven from its root inward before this cell's change matters. out[0]
+// is 1 when live.
+@export_abi
+pub fn core_demand_live(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not core_demand_ok(g:, t:, w:) or res.len<1: return CORE_INVALID_PLAN
+	return core_demand_live_run(edit g:, edit t:, edit w:, id:, edit res:)
+
+fn core_demand_live_run(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let known=core_demand_known(g:, t:, id:)
+	if known!=0:
+		res[0]=known-1
+		return CORE_OK
+	if t[CORE_DT_TRAV]==0xffffffffffffffff: return CORE_RESOURCE_EXHAUSTED
+	t[CORE_DT_TRAV]=t[CORE_DT_TRAV]+1
+	if id>=g[CORE_DG_N]: return CORE_OUT_OF_BOUNDS
+	let stamp=t[CORE_DT_STAMP]
+	let trav=t[CORE_DT_TRAV]
+	let cap=g[CORE_DG_CAP]
+	let path=core_demand_path(cap:)
+	var row=core_demand_at(id:)
+	g[row+CORE_DC_VISIT_STAMP]=stamp
+	g[row+CORE_DC_VISIT_TRAV]=trav
+	w[path]=id
+	w[path+1]=g[row+CORE_DC_HEAD]
+	var np: u32=1
+	var sample: FixedArray[u64, 3]=fixed_new()
+	var second: FixedArray[u64, 2]=fixed_new()
+	var fault: FixedArray[u32, 1]=fixed_new()
+	while true:
+		let top=path+(np-1)*2
+		let cell=w[top]
+		let next=w[top+1]
+		var live=false
+		var settled=true
+		if next!=0:
+			let reader=(next-1)>>1
+			let k=core_demand_known(g:, t:, id: reader)
+			if k==0:
+				if reader>=g[CORE_DG_N]: return CORE_OUT_OF_BOUNDS
+				row=core_demand_at(id: reader)
+				if g[row+CORE_DC_VISIT_STAMP]==stamp and g[row+CORE_DC_VISIT_TRAV]==trav: return CORE_CYCLE_DETECTED
+				g[row+CORE_DC_VISIT_STAMP]=stamp
+				g[row+CORE_DC_VISIT_TRAV]=trav
+				if as_u64(np)>=cap: return CORE_ALLOCATION_REFUSED
+				w[path+np*2]=reader
+				w[path+np*2+1]=g[row+CORE_DC_HEAD]
+				np=np+1
+				settled=false
+			else:
+				if k==2:
+					if ((next-1)&1)==0:
+						live=true
+					else:
+						let rrow=core_demand_at(id: reader)
+						let op=g[rrow+CORE_DC_OP]
+						if op==0: return CORE_INVALID_PLAN
+						if core_demand_guarded(op:): core_demand_bump(edit g:, counter: CORE_DG_RECHECKS)
+						var s=core_demand_run(edit g:, edit t:, edit w:, id: g[rrow+CORE_DC_A], demanded: true, edit res: sample.as_mut_slice())
+						if s!=CORE_OK: return s
+						s=core_demand_second(g:, row: rrow, tag: sample[0], value: sample[1], edit res: second.as_mut_slice())
+						if s!=CORE_OK: return s
+						live=second[0]!=0 and second[1]==cell
+				if not live:
+					let e=core_demand_edge(g:, port: next, edit fault: fault.as_mut_slice())
+					if e==0: return fault[0]
+					w[top+1]=g[e+2]
+					settled=false
+		if settled:
+			row=core_demand_at(id: cell)
+			g[row+CORE_DC_LIVE_REV]=t[CORE_DT_REV]
+			g[row+CORE_DC_LIVE]=1
+			if live: g[row+CORE_DC_LIVE]=2
+			np=np-1
+			if np==0:
+				res[0]=0
+				if live: res[0]=1
+				return CORE_OK
+	return CORE_INVALID_PLAN
+
+fn core_demand_mark(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id: u64) -> u32:
+	facets no_gc
+	if id>=g[CORE_DG_N]: return CORE_OUT_OF_BOUNDS
+	let row=core_demand_at(id:)
+	if g[row+CORE_DC_FRONTIER]!=t[CORE_DT_REV]:
+		let cap=g[CORE_DG_CAP]
+		let n=t[CORE_DT_NFRONT]
+		if n>=cap: return CORE_ALLOCATION_REFUSED
+		w[core_demand_front(cap:)+as_u32(n)]=id
+		t[CORE_DT_NFRONT]=n+1
+		g[row+CORE_DC_FRONTIER]=t[CORE_DT_REV]
+		core_demand_bump(edit g:, counter: CORE_DG_FRONTIER)
+	return CORE_OK
+
+fn core_demand_readers(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id: u64) -> u32:
+	facets no_gc, fuel
+	var fault: FixedArray[u32, 1]=fixed_new()
+	var port=g[core_demand_at(id:)+CORE_DC_HEAD]
+	while port!=0:
+		let s=core_demand_mark(edit g:, edit t:, edit w:, id: (port-1)>>1)
+		if s!=CORE_OK: return s
+		let e=core_demand_edge(g:, port:, edit fault: fault.as_mut_slice())
+		if e==0: return fault[0]
+		port=g[e+2]
+	return CORE_OK
+
+// CoreSession::attach for a scoped root (Action, IntoView): counted on the
+// turn's candidate. The adapter records the scope entry.
+@export_abi
+pub fn core_demand_scope(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id, kind: u64, add: bool) -> u32:
+	facets no_gc, fuel
+	if not core_demand_ok(g:, t:, w:): return CORE_INVALID_PLAN
+	var port: u32=0
+	if kind==CORE_ROOT_INTO_VIEW: port=1
+	let cands=core_demand_cand(cap: g[CORE_DG_CAP])
+	if add:
+		if kind!=CORE_ROOT_ACTION and kind!=CORE_ROOT_INTO_VIEW: return CORE_INVALID_PLAN
+		let i=core_demand_index(edit g:, edit t:, edit w:, id:)
+		if i>=(1<<32): return as_u32(i&0xffffffff)
+		let at=cands+as_u32(i)*CORE_CAND_WORDS+CORE_CAND_SCOPED+port
+		if w[at]>=0xffffffff: return CORE_INTEGER_OVERFLOW
+		w[at]=w[at]+1
+		return CORE_OK
+	if id>=g[CORE_DG_N]: return CORE_OUT_OF_BOUNDS
+	let row=core_demand_at(id:)
+	if g[row+CORE_DC_CAND_INDEX]==0 or g[row+CORE_DC_CAND_STAMP]!=t[CORE_DT_STAMP]: return CORE_INVALID_PLAN
+	let i=g[row+CORE_DC_CAND_INDEX]-1
+	if i>=t[CORE_DT_NCAND]: return CORE_INVALID_PLAN
+	if kind!=CORE_ROOT_ACTION and kind!=CORE_ROOT_INTO_VIEW: return CORE_INVALID_PHASE
+	let at=cands+as_u32(i)*CORE_CAND_WORDS+CORE_CAND_SCOPED+port
+	if w[at]==0: return CORE_INVALID_PLAN
+	w[at]=w[at]-1
+	return CORE_OK
+
+// CoreSession::check_write: a write keeps the source's type. The old
+// value is in out[0..1].
+@export_abi
+pub fn core_demand_check_write(g: Slice[u64], id, tag, value: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc
+	if g.len<CORE_DEMAND_HEAD or res.len<2: return CORE_INVALID_PLAN
+	if id>=g[CORE_DG_N] or as_u64(g.len)<core_demand_graph_words(cap: g[CORE_DG_N]): return CORE_OUT_OF_BOUNDS
+	let row=core_demand_at(id:)
+	let old=g[row+CORE_DC_SRC_TAG]
+	if old==0 or old!=tag: return CORE_TYPE_MISMATCH
+	res[0]=old
+	res[1]=g[row+CORE_DC_SRC_VAL]
+	return CORE_OK
+
+// CoreSession::merge_source: a changed source joins this turn's sources
+// once and its new value is journaled state.
+@export_abi
+pub fn core_demand_merge_source(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id, tag, value: u64) -> u32:
+	facets no_gc, fuel
+	if not core_demand_ok(g:, t:, w:): return CORE_INVALID_PLAN
+	var old: FixedArray[u64, 2]=fixed_new()
+	var s=core_demand_check_write(g:, id:, tag:, value:, edit res: old.as_mut_slice())
+	if s!=CORE_OK: return s
+	if old[1]==value: return CORE_OK
+	let row=core_demand_at(id:)
+	if g[row+CORE_DC_SOURCE_MARK]!=t[CORE_DT_STAMP]:
+		let cap=g[CORE_DG_CAP]
+		let n=t[CORE_DT_NSRC]
+		if n>=cap: return CORE_ALLOCATION_REFUSED
+		w[core_demand_sources(cap:)+as_u32(n)]=id
+		t[CORE_DT_NSRC]=n+1
+		g[row+CORE_DC_SOURCE_MARK]=t[CORE_DT_STAMP]
+	s=core_demand_touch(edit g:, edit t:, edit w:, id:)
+	if s!=CORE_OK: return s
+	g[row+CORE_DC_SRC_VAL]=value
+	return CORE_OK
+
+// A journaled write of a source's value outside the overlay, which the
+// session's own tests use to seed a nested watermark.
+@export_abi
+pub fn core_demand_set_source(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id, tag, value: u64) -> u32:
+	facets no_gc, fuel
+	if not core_demand_ok(g:, t:, w:) or tag>CORE_DEMAND_BOOL: return CORE_INVALID_PLAN
+	let s=core_demand_touch(edit g:, edit t:, edit w:, id:)
+	if s!=CORE_OK: return s
+	let row=core_demand_at(id:)
+	g[row+CORE_DC_SRC_TAG]=tag
+	g[row+CORE_DC_SRC_VAL]=value
+	return CORE_OK
+
+// Turn::retain of a MountedBinding records the turn that first mounts it.
+@export_abi
+pub fn core_demand_mount(edit g: Slice[u64], t: Slice[u64], id: u64) -> u32:
+	facets no_gc
+	if g.len<CORE_DEMAND_HEAD or t.len<CORE_DT_WORDS: return CORE_INVALID_PLAN
+	if id>=g[CORE_DG_N] or as_u64(g.len)<core_demand_graph_words(cap: g[CORE_DG_N]): return CORE_OUT_OF_BOUNDS
+	g[core_demand_at(id:)+CORE_DC_MOUNT_MARK]=t[CORE_DT_STAMP]
+	return CORE_OK
+
+// The first part of CoreSession::settle_demand, after the adapter merged
+// the overlay and issued the final revision: wake readers of changed
+// sources and new roots, settle the live frontier with early cutoff,
+// commit each source's sample and notify each change. Changes and mounted
+// outputs go to the work area for the adapter.
+@export_abi
+pub fn core_demand_settle(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], roots: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not core_demand_ok(g:, t:, w:): return CORE_INVALID_PLAN
+	var s=core_demand_wake(edit g:, edit t:, edit w:, roots:)
+	if s!=CORE_OK: return s
+	s=core_demand_frontier(edit g:, edit t:, edit w:)
+	if s!=CORE_OK: return s
+	s=core_demand_commit_sources(edit g:, edit t:, edit w:)
+	if s!=CORE_OK: return s
+	return core_demand_notify_candidates(edit g:, edit t:, edit w:)
+
+// Readers of each source whose value changed, and each new root still held.
+fn core_demand_wake(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], roots: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let sources=core_demand_sources(cap: g[CORE_DG_CAP])
+	for k in 0..<as_u32(t[CORE_DT_NSRC]):
+		let id=w[sources+k]
+		if id>=g[CORE_DG_N]: return CORE_INVALID_PLAN
+		let row=core_demand_at(id:)
+		if g[row+CORE_DC_MEMO]==0 or g[row+CORE_DC_SRC_TAG]==0: return CORE_INVALID_PLAN
+		if g[row+CORE_DC_SRC_TAG]!=g[row+CORE_DC_MEMO] or g[row+CORE_DC_SRC_VAL]!=g[row+CORE_DC_MEMO+1]:
+			let s=core_demand_readers(edit g:, edit t:, edit w:, id:)
+			if s!=CORE_OK: return s
+	for k in 0..<roots.len:
+		let id=roots[k]
+		if id>=g[CORE_DG_N]: return CORE_OUT_OF_BOUNDS
+		if core_demand_rooted(g:, row: core_demand_at(id:)):
+			let s=core_demand_mark(edit g:, edit t:, edit w:, id:)
+			if s!=CORE_OK: return s
+	return CORE_OK
+
+// The live frontier, newest first, with early cutoff on an equal value.
+fn core_demand_frontier(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var sample: FixedArray[u64, 3]=fixed_new()
+	var live: FixedArray[u64, 1]=fixed_new()
+	let front=core_demand_front(cap: g[CORE_DG_CAP])
+	while t[CORE_DT_NFRONT]>0:
+		let n=t[CORE_DT_NFRONT]-1
+		t[CORE_DT_NFRONT]=n
+		let id=w[front+as_u32(n)]
+		var s=core_demand_live_run(edit g:, edit t:, edit w:, id:, edit res: live.as_mut_slice())
+		if s!=CORE_OK: return s
+		if live[0]!=0:
+			let row=core_demand_at(id:)
+			let mtag=g[row+CORE_DC_MEMO]
+			let mval=g[row+CORE_DC_MEMO+1]
+			s=core_demand_run(edit g:, edit t:, edit w:, id:, demanded: true, edit res: sample.as_mut_slice())
+			if s!=CORE_OK: return s
+			if mtag!=0 and mtag==sample[0] and mval==sample[1]:
+				core_demand_bump(edit g:, counter: CORE_DG_CUTOFFS)
+			else:
+				s=core_demand_readers(edit g:, edit t:, edit w:, id:)
+				if s!=CORE_OK: return s
+	return CORE_OK
+
+// Each changed source's final sample becomes its committed memo.
+fn core_demand_commit_sources(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var sample: FixedArray[u64, 3]=fixed_new()
+	let sources=core_demand_sources(cap: g[CORE_DG_CAP])
+	for k in 0..<as_u32(t[CORE_DT_NSRC]):
+		let id=w[sources+k]
+		var s=core_demand_run(edit g:, edit t:, edit w:, id:, demanded: false, edit res: sample.as_mut_slice())
+		if s!=CORE_OK: return s
+		s=core_demand_notify(edit g:, edit t:, edit w:, id:, sample: sample.as_slice())
+		if s!=CORE_OK: return s
+		s=core_demand_touch(edit g:, edit t:, edit w:, id:)
+		if s!=CORE_OK: return s
+		core_demand_memo(edit g:, row: core_demand_at(id:), sample: sample.as_slice())
+	return CORE_OK
+
+fn core_demand_memo(edit g: Slice[u64], row: u32, sample: Slice[u64]) -> unit:
+	facets no_gc, fuel
+	for j in 0..<3:
+		g[row+CORE_DC_MEMO+j]=sample[j]
+	for j in 0..<8:
+		g[row+CORE_DC_READ+j]=0
+
+// Notify each candidate verified at the final revision.
+fn core_demand_notify_candidates(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var sample: FixedArray[u64, 3]=fixed_new()
+	let cands=core_demand_cand(cap: g[CORE_DG_CAP])
+	for i in 0..<as_u32(t[CORE_DT_NCAND]):
+		let c=cands+i*CORE_CAND_WORDS
+		if w[c+1]==t[CORE_DT_REV]:
+			if w[c+2]==0: return CORE_INVALID_PLAN
+			for j in 0..<3:
+				sample[j]=w[c+2+j]
+			let s=core_demand_notify(edit g:, edit t:, edit w:, id: w[c], sample: sample.as_slice())
+			if s!=CORE_OK: return s
+	return CORE_OK
+
+// CoreSession::notify: changes of Settlement, LayoutConstraint and
+// MountedBinding roots, and the text a mounted binding writes.
+fn core_demand_notify(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], id: u64, sample: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if id>=g[CORE_DG_N]: return CORE_OUT_OF_BOUNDS
+	let row=core_demand_at(id:)
+	let cap=g[CORE_DG_CAP]
+	let tag=sample[0]
+	let value=sample[1]
+	let at=sample[2]
+	let changed=g[row+CORE_DC_MEMO]==0 or g[row+CORE_DC_MEMO]!=tag or g[row+CORE_DC_MEMO+1]!=value
+	if changed:
+		for k in 0..<3:
+			var kind=CORE_ROOT_SETTLEMENT
+			if k==1: kind=CORE_ROOT_LAYOUT
+			if k==2: kind=CORE_ROOT_MOUNTED
+			let count=g[row+CORE_DC_ROOTS+as_u32(kind)]
+			if count!=0:
+				let n=t[CORE_DT_NCHG]
+				if n>=cap*3: return CORE_ALLOCATION_REFUSED
+				let e=core_demand_changes(cap:)+as_u32(n)*CORE_CHANGE_WORDS
+				w[e]=id
+				w[e+1]=kind
+				w[e+2]=count
+				w[e+3]=tag
+				w[e+4]=value
+				w[e+5]=at
+				t[CORE_DT_NCHG]=n+1
+	if g[row+CORE_DC_OUTPUT]!=0 and g[row+CORE_DC_ROOTS+as_u32(CORE_ROOT_MOUNTED)]!=0:
+		if changed or g[row+CORE_DC_MOUNT_MARK]==t[CORE_DT_STAMP]:
+			let n=t[CORE_DT_NOUT]
+			if n>=cap: return CORE_ALLOCATION_REFUSED
+			let e=core_demand_outputs(cap:)+as_u32(n)*3
+			w[e]=id
+			w[e+1]=tag
+			w[e+2]=value
+			t[CORE_DT_NOUT]=n+1
+	return CORE_OK
+
+// DemandTurn::reconcile: remove links this turn's reads no longer use,
+// install the new ones, then retire what lost its last reader and what the
+// turn released.
+@export_abi
+pub fn core_demand_reconcile(edit g: Slice[u64], edit t: Slice[u64], edit w: Slice[u64], released: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not core_demand_ok(g:, t:, w:): return CORE_INVALID_PLAN
+	let cap=g[CORE_DG_CAP]
+	let cands=core_demand_cand(cap:)
+	let detached=core_demand_detached(cap:)
+	let ncand=as_u32(t[CORE_DT_NCAND])
+	var nd: u32=0
+	var s: u32=0
+	var res: FixedArray[u64, 1]=fixed_new()
+	for i in 0..<ncand:
+		let c=cands+i*CORE_CAND_WORDS
+		if w[c+1]==t[CORE_DT_REV]:
+			if w[c+2]==0: return CORE_INVALID_PLAN
+			let id=w[c]
+			if id>=g[CORE_DG_N]: return CORE_OUT_OF_BOUNDS
+			for index in 0..<2:
+				let edge=g[core_demand_at(id:)+CORE_DC_EDGE+index*3]
+				if edge!=0 and edge!=w[c+CORE_DC_READ+index*4]:
+					s=core_demand_unlink(edit g:, edit t:, edit w:, reader: id, index: as_u64(index), edit res: res.as_mut_slice())
+					if s!=CORE_OK: return s
+					if as_u64(nd)>=cap*2: return CORE_ALLOCATION_REFUSED
+					w[detached+nd]=res[0]
+					nd=nd+1
+	for i in 0..<ncand:
+		let c=cands+i*CORE_CAND_WORDS
+		if w[c+1]==t[CORE_DT_REV]:
+			if w[c+2]==0: return CORE_INVALID_PLAN
+			let id=w[c]
+			for index in 0..<2:
+				let read=w[c+CORE_DC_READ+index*4]
+				if read!=0:
+					if id>=g[CORE_DG_N]: return CORE_OUT_OF_BOUNDS
+					if g[core_demand_at(id:)+CORE_DC_EDGE+index*3]==0:
+						s=core_demand_link(edit g:, edit t:, edit w:, reader: id, index: as_u64(index), input: read-1)
+						if s!=CORE_OK: return s
+	for k in 0..<nd:
+		s=core_demand_retire(edit g:, edit t:, edit w:, id: w[detached+k])
+		if s!=CORE_OK: return s
+	for k in 0..<released.len:
+		s=core_demand_retire(edit g:, edit t:, edit w:, id: released[k])
+		if s!=CORE_OK: return s
+	return CORE_OK
+
+// CoreSession::commit_demand: each verified candidate that still has a
+// reader or root becomes the committed memo, and the turn's notifications
+// are counted.
+@export_abi
+pub fn core_demand_commit(edit g: Slice[u64], t: Slice[u64], w: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not core_demand_ok(g:, t:, w:): return CORE_INVALID_PLAN
+	let cap=g[CORE_DG_CAP]
+	let cands=core_demand_cand(cap:)
+	for i in 0..<as_u32(t[CORE_DT_NCAND]):
+		let c=cands+i*CORE_CAND_WORDS
+		if w[c+1]==t[CORE_DT_REV] and w[c]<g[CORE_DG_N]:
+			let row=core_demand_at(id: w[c])
+			if not core_demand_unused(g:, row:):
+				for k in 0..<11:
+					g[row+CORE_DC_MEMO+k]=w[c+2+k]
+	let changes=core_demand_changes(cap:)
+	for i in 0..<as_u32(t[CORE_DT_NCHG]):
+		let count=w[changes+i*CORE_CHANGE_WORDS+2]
+		if g[CORE_DG_NOTIFIED]>0xffffffffffffffff-count:
+			g[CORE_DG_NOTIFIED]=0xffffffffffffffff
+		else:
+			g[CORE_DG_NOTIFIED]=g[CORE_DG_NOTIFIED]+count
+	return CORE_OK

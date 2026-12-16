@@ -1,0 +1,29 @@
+// The caller lends the two scalar fields plus the concatenated names
+// and types. The first word counts candidates. Remaining words give
+// byte lengths, with pairs for the scope after the last candidate.
+@export_abi
+pub fn ct_holes_format(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let header=ct_ag_msg(code: 0,fmt: b"typed hole `?` ($a): expected `$b`; candidates: [",a:,b:,c:,d:,edit dst:)
+	if header==0xffffffffffffffff: return header
+	var pos=as_u32(header)
+	var at: u32=0
+	let count=p[0]
+	if count==0: pos=ct_ag_put(edit dst:,pos:,s: b"(none)")
+	for i in 0..<count:
+		if i!=0: pos=ct_ag_put(edit dst:,pos:,s: b", ")
+		let n=p[i+1]
+		pos=ct_ag_put(edit dst:,pos:,s: c.tail(at).take(n))
+		at+=n
+	pos=ct_ag_put(edit dst:,pos:,s: b"]; in scope: ")
+	let start=count+1
+	if p.len==start: pos=ct_ag_put(edit dst:,pos:,s: b"(none)")
+	let pairs=(p.len-start)/2
+	for i in 0..<pairs:
+		let j=start+2*i
+		if i!=0: pos=ct_ag_put(edit dst:,pos:,s: b", ")
+		pos=ct_ag_put(edit dst:,pos:,s: c.tail(at).take(p[j]))
+		at+=p[j]
+		pos=ct_ag_put(edit dst:,pos:,s: b": ")
+		pos=ct_ag_put(edit dst:,pos:,s: c.tail(at).take(p[j+1]))
+		at+=p[j+1]
+	return ct_ag_result(code: 0,n: pos)

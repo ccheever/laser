@@ -1,12 +1,12 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "laser 0.1.0 git=335a4d4504eec71fe52b2eec6c4cfcbad0c7b039 source=ebb8e4ca28e6544d9f82cd30f08b3859b56a31b3ef912166036e8625d1179a94",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "checks": [
     {
-      "command": "rustc --edition=2021 -O ./oracle/unicode.rs -o unicode",
+      "command": "rustc --edition=2021 -O $WORK/clean/examples/exact3/apple/tool/haptics/oracle/unicode.rs -o unicode",
       "exit": 0,
       "step": "unicode_compile",
       "rung": 2
@@ -22,8 +22,8 @@
       "exit": 0,
       "step": "lean",
       "rung": 1,
-      "approved": 1030,
-      "residual": 704
+      "approved": 1031,
+      "residual": 706
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-tool --lib -- haptic_vectors build::ahap::tests:: --nocapture --test-threads=1",
@@ -31,51 +31,63 @@
       "step": "harvest",
       "rung": 2,
       "precision": 132,
-      "vectors": 297,
+      "vectors": 383,
       "manifest_inputs": 1000000,
       "typed_inputs": 1000000,
       "manifest_ok": 230380,
       "manifest_refused": 769620
     },
     {
-      "command": "laser test replay.lsrk",
+      "command": "laser test replay.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "step": "replay",
       "rung": 2,
-      "passed": 469
+      "passed": 565,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "status": "complete"
     },
     {
       "command": "laser build replay.lsrk --release --lean --target=wasm32 -o suite.wasm",
       "exit": 0,
       "step": "wasm",
       "rung": 2,
-      "approved": 2855,
-      "residual": 772
+      "approved": 3216,
+      "residual": 775
     },
     {
-      "command": "node ./oracle/wasm.js suite.wasm 469",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js suite.wasm 565",
       "exit": 0,
       "step": "wasm_run",
       "rung": 2,
-      "passed": 469
+      "passed": 565
     },
     {
-      "command": "laser test swift.lsrk",
+      "command": "laser test swift.lsrk --json --native-timeout-ms 3600000",
       "exit": 0,
       "step": "swift_native",
       "rung": 2,
-      "passed": 2
+      "passed": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "status": "complete"
     },
     {
       "command": "laser build swift.lsrk --target=wasm32 --lean --release -o swift.wasm",
       "exit": 0,
       "step": "swift_build",
       "rung": 2,
-      "approved": 975,
-      "residual": 671
+      "approved": 976,
+      "residual": 673
     },
     {
-      "command": "node ./oracle/wasm.js swift.wasm 2",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js swift.wasm 2",
       "exit": 0,
       "step": "swift_test",
       "rung": 2,
@@ -86,11 +98,11 @@
       "exit": 0,
       "step": "broken_build",
       "rung": 2,
-      "approved": 975,
-      "residual": 671
+      "approved": 976,
+      "residual": 673
     },
     {
-      "command": "node ./oracle/wasm.js broken.wasm 2",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js broken.wasm 2",
       "exit": 1,
       "step": "broken_test",
       "rung": 2,
@@ -108,9 +120,18 @@
       "exit": 0,
       "step": "generated",
       "rung": 2,
-      "generated": 1000521,
-      "accepted": 25419,
-      "refused": 975102
+      "generated": 1000525,
+      "accepted": 24037,
+      "refused": 976488
+    },
+    {
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js suite.wasm 565 $WORK",
+      "exit": 0,
+      "step": "generated_wasm",
+      "rung": 2,
+      "ahap": 4096,
+      "manifest": 1024,
+      "typed": 1024
     },
     {
       "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --exact ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result --test-threads=1",
@@ -125,7 +146,7 @@
       "failures": [
         "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
       ],
-      "output": "eiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (28620184) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.04s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+      "output": "eiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (32510503) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
       "reference": true
     },
     {
@@ -185,7 +206,7 @@
       "failures": [
         "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
       ],
-      "output": "ecutable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (28702689) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 153.68s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+      "output": "ecutable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (32653924) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 189.28s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
     },
     {
       "command": "rustc --test --edition=2021 probe.rs -L native=. -l static=haptic -o probes",
@@ -221,6 +242,13 @@
       "passed": 1
     },
     {
+      "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::ahap::tests::ahap_overlapping_events_and_automation --nocapture",
+      "exit": 101,
+      "step": "alter_at_ahap_validate",
+      "rung": 3,
+      "altered_return": "at_ahap_validate"
+    },
+    {
       "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::ahap::tests::ahap_overlapping_events_and_automation",
       "exit": 101,
       "step": "skip_validate",
@@ -236,6 +264,13 @@
         "at_haptics_for_value"
       ],
       "passed": 1
+    },
+    {
+      "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::haptics::tests::seeded_haptics_reject_unbound_cues_and_unsafe_or_missing_resources --nocapture",
+      "exit": 101,
+      "step": "alter_at_haptics_for_value",
+      "rung": 3,
+      "altered_return": "at_haptics_for_value"
     },
     {
       "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::haptics::tests::seeded_haptics_reject_unbound_cues_and_unsafe_or_missing_resources",
@@ -254,6 +289,13 @@
         "at_haptics_for_value"
       ],
       "passed": 1
+    },
+    {
+      "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::haptics::tests::seeded_haptic_admission_requires_a_cue_source_and_valid_resource --nocapture",
+      "exit": 101,
+      "step": "alter_at_haptics_admit",
+      "rung": 3,
+      "altered_return": "at_haptics_admit"
     },
     {
       "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::haptics::tests::seeded_haptic_admission_requires_a_cue_source_and_valid_resource",
@@ -275,6 +317,20 @@
       "passed": 1
     },
     {
+      "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::haptics::tests::stage_only_declared_patterns_and_their_bundle_relative_audio --nocapture",
+      "exit": 101,
+      "step": "alter_at_haptics_stage",
+      "rung": 3,
+      "altered_return": "at_haptics_stage"
+    },
+    {
+      "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::haptics::tests::stage_only_declared_patterns_and_their_bundle_relative_audio --nocapture",
+      "exit": 101,
+      "step": "alter_at_haptics_cue",
+      "rung": 3,
+      "altered_return": "at_haptics_cue"
+    },
+    {
       "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::haptics::tests::stage_only_declared_patterns_and_their_bundle_relative_audio",
       "exit": 101,
       "step": "skip_stage",
@@ -292,6 +348,13 @@
         "at_haptics_prefix"
       ],
       "passed": 1
+    },
+    {
+      "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::haptics::tests::seeded_haptic_links_follow_actions_gestures_and_patterns --nocapture",
+      "exit": 101,
+      "step": "alter_at_haptics_prefix",
+      "rung": 3,
+      "altered_return": "at_haptics_prefix"
     },
     {
       "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::haptics::tests::seeded_haptic_links_follow_actions_gestures_and_patterns",
@@ -313,6 +376,13 @@
       "passed": 1
     },
     {
+      "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::haptics::tests::seeded_haptic_links_follow_actions_gestures_and_patterns --nocapture",
+      "exit": 101,
+      "step": "alter_at_haptics_link",
+      "rung": 3,
+      "altered_return": "at_haptics_link"
+    },
+    {
       "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::haptics::tests::seeded_haptic_links_follow_actions_gestures_and_patterns",
       "exit": 101,
       "step": "skip_link",
@@ -331,6 +401,13 @@
       "passed": 1
     },
     {
+      "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::haptics::tests::press_feedback_sources_follow_the_controls_that_can_play_them --nocapture",
+      "exit": 101,
+      "step": "alter_at_haptics_press",
+      "rung": 3,
+      "altered_return": "at_haptics_press"
+    },
+    {
       "command": "$TARGET/debug/build/exact-apple-tool/e42a382550263b7c/out/exact_apple_tool-e42a382550263b7c --exact build::haptics::tests::press_feedback_sources_follow_the_controls_that_can_play_them",
       "exit": 101,
       "step": "skip_link_press",
@@ -344,7 +421,147 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
+      "exit": 1,
+      "step": "seed_run",
+      "rung": 2,
+      "mutation": "A rounded duration",
+      "refused_by": "laser_test_ahap_3"
+    },
+    {
+      "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
+      "exit": 0,
+      "step": "seed_build",
+      "rung": 2
+    },
+    {
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
+      "exit": 1,
+      "step": "seed_run",
+      "rung": 2,
+      "mutation": "B file order",
+      "refused_by": "laser_test_select_295"
+    },
+    {
+      "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
+      "exit": 0,
+      "step": "seed_build",
+      "rung": 2
+    },
+    {
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
+      "exit": 1,
+      "step": "seed_run",
+      "rung": 2,
+      "mutation": "C custom loop",
+      "refused_by": "laser_test_ahap_5"
+    },
+    {
+      "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
+      "exit": 0,
+      "step": "seed_build",
+      "rung": 2
+    },
+    {
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
+      "exit": 1,
+      "step": "seed_run",
+      "rung": 2,
+      "mutation": "D leading newline",
+      "refused_by": "laser_test_ahap_29"
+    },
+    {
+      "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
+      "exit": 0,
+      "step": "seed_build",
+      "rung": 2
+    },
+    {
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
+      "exit": 1,
+      "step": "seed_run",
+      "rung": 2,
+      "mutation": "E form feed",
+      "refused_by": "laser_test_ahap_31"
+    },
+    {
+      "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
+      "exit": 0,
+      "step": "seed_build",
+      "rung": 2
+    },
+    {
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
+      "exit": 1,
+      "step": "seed_run",
+      "rung": 2,
+      "mutation": "F unsigned time",
+      "refused_by": "laser_test_ahap_37"
+    },
+    {
+      "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
+      "exit": 0,
+      "step": "seed_build",
+      "rung": 2
+    },
+    {
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
+      "exit": 1,
+      "step": "seed_run",
+      "rung": 2,
+      "mutation": "H shortest waveform",
+      "refused_by": "laser_test_select_349"
+    },
+    {
+      "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
+      "exit": 0,
+      "step": "seed_build",
+      "rung": 2
+    },
+    {
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
+      "exit": 1,
+      "step": "seed_run",
+      "rung": 2,
+      "mutation": "I two keys",
+      "refused_by": "laser_test_ahap_35"
+    },
+    {
+      "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
+      "exit": 0,
+      "step": "seed_build",
+      "rung": 2
+    },
+    {
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
+      "exit": 1,
+      "step": "seed_run",
+      "rung": 2,
+      "mutation": "binary search end",
+      "refused_by": "laser_test_haptics_unicode_end"
+    },
+    {
+      "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
+      "exit": 0,
+      "step": "seed_build",
+      "rung": 2
+    },
+    {
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
+      "exit": 1,
+      "step": "seed_run",
+      "rung": 2,
+      "mutation": "escape interval",
+      "refused_by": "laser_test_haptics_debug_bounds"
+    },
+    {
+      "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
+      "exit": 0,
+      "step": "seed_build",
+      "rung": 2
+    },
+    {
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
@@ -358,7 +575,7 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
@@ -372,7 +589,7 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
@@ -386,7 +603,7 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
@@ -400,12 +617,12 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
       "mutation": "automation order",
-      "refused_by": "laser_test_ahap_100"
+      "refused_by": "laser_test_ahap_147"
     },
     {
       "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
@@ -414,7 +631,7 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
@@ -428,7 +645,7 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
@@ -442,12 +659,12 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
       "mutation": "alias",
-      "refused_by": "laser_test_select_240"
+      "refused_by": "laser_test_select_312"
     },
     {
       "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
@@ -456,12 +673,12 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
       "mutation": "unsafe path",
-      "refused_by": "laser_test_select_199"
+      "refused_by": "laser_test_select_271"
     },
     {
       "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
@@ -470,12 +687,12 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
       "mutation": "duplicate cue",
-      "refused_by": "laser_test_select_193"
+      "refused_by": "laser_test_select_265"
     },
     {
       "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
@@ -484,7 +701,7 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
@@ -498,12 +715,12 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
       "mutation": "native link",
-      "refused_by": "laser_test_link_177"
+      "refused_by": "laser_test_link_249"
     },
     {
       "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
@@ -512,12 +729,12 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
       "mutation": "source",
-      "refused_by": "laser_test_link_178"
+      "refused_by": "laser_test_link_250"
     },
     {
       "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
@@ -526,12 +743,12 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
       "mutation": "press hook",
-      "refused_by": "laser_test_press_166"
+      "refused_by": "laser_test_press_238"
     },
     {
       "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
@@ -540,12 +757,12 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
       "mutation": "worker",
-      "refused_by": "laser_test_prefix_164"
+      "refused_by": "laser_test_prefix_236"
     },
     {
       "command": "laser build seed.lsrk --target=wasm32 --lean --release -o seed.wasm",
@@ -554,7 +771,7 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
@@ -568,138 +785,232 @@
       "rung": 2
     },
     {
-      "command": "node ./oracle/wasm.js seed.wasm 305",
+      "command": "node $WORK/clean/examples/exact3/apple/tool/haptics/oracle/wasm.js seed.wasm 397 $WORK",
       "exit": 1,
       "step": "seed_run",
       "rung": 2,
       "mutation": "manifest",
-      "refused_by": "laser_test_manifest_184"
+      "refused_by": "laser_test_manifest_256"
     },
     {
-      "command": "kmutate tape.lsrk --root . --max 4 --seed 41 --run if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py one --out $WORK/tape.tsv",
-      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "exit": 0,
-      "refused": 4,
-      "retained_from": "a0d3ab13fb431ecd242fcdc772eb00e8da26f472",
-      "rung": 2,
-      "seeded": 4,
-      "sha256": "f2cd62cde2f604e6002ec03025d02eead72bc6a356f3613fff186e5e18d2f1b8",
+      "command": "kmutate tape.lsrk --root . --seed 41 --jobs 2 --timeout 60 --run if [ -n \"$CHECK_SHELL_ENV\" ]; then . \"$CHECK_SHELL_ENV\"; fi; python3 -B oracle/mutate.py one --out $WORK/tape.tsv",
+      "exit": 1,
       "step": "tape_km",
-      "survived": 0,
+      "rung": 2,
+      "seeded": 40,
+      "refused": 39,
       "timeout": 0,
-      "retained": true
+      "survived": 1,
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "unexplained": 0,
+      "findings": [
+        {
+          "file": "tape.lsrk",
+          "line": "107",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "SURVIVED",
+          "seconds": "2",
+          "source": "let n=base_digits(bits: as_u64(k), is_signed: false, edit dst: digits.as_mut_slice())",
+          "reason": "The input k is a u32 zero-extended to u64. base_digits reads bit 63 for the sign, which is always zero here."
+        }
+      ]
     },
     {
-      "command": "kmutate escapes.lsrk --root . --max 4 --seed 41 --run if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py one --out $WORK/escapes.tsv",
-      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "command": "kmutate escapes.lsrk --root . --seed 41 --jobs 2 --timeout 60 --run if [ -n \"$CHECK_SHELL_ENV\" ]; then . \"$CHECK_SHELL_ENV\"; fi; python3 -B oracle/mutate.py one --out $WORK/escapes.tsv",
       "exit": 0,
-      "refused": 0,
-      "retained_from": "a0d3ab13fb431ecd242fcdc772eb00e8da26f472",
+      "step": "escapes_km",
       "rung": 2,
       "seeded": 0,
-      "sha256": "a67689e8e4934e992d6da0421769b6e26029a986810c55c7a583abb8f9dfef89",
-      "step": "escapes_km",
-      "survived": 0,
+      "refused": 0,
       "timeout": 0,
-      "retained": true
+      "survived": 0,
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "unexplained": 0
     },
     {
-      "command": "kmutate schema.lsrk --root . --max 4 --seed 41 --run if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py one --out $WORK/schema.tsv",
-      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "command": "kmutate schema.lsrk --root . --seed 41 --jobs 2 --timeout 60 --run if [ -n \"$CHECK_SHELL_ENV\" ]; then . \"$CHECK_SHELL_ENV\"; fi; python3 -B oracle/mutate.py one --out $WORK/schema.tsv",
       "exit": 0,
-      "refused": 4,
-      "retained_from": "a0d3ab13fb431ecd242fcdc772eb00e8da26f472",
-      "rung": 2,
-      "seeded": 4,
-      "sha256": "7bc45a60e37ef793b6f4f607cec7d35175de65c636f7a0b8546947e0ca7e91c9",
       "step": "schema_km",
-      "survived": 0,
+      "rung": 2,
+      "seeded": 40,
+      "refused": 40,
       "timeout": 0,
-      "retained": true
+      "survived": 0,
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "unexplained": 0
     },
     {
-      "command": "kmutate ahap.lsrk --root . --max 4 --seed 41 --run if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py one ahap --out $WORK/ahap.tsv",
-      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "exit": 0,
-      "refused": 4,
-      "rung": 2,
-      "seeded": 4,
-      "sha256": "932e39041f15a4dd782ad0d0aadde169d33dcf8abe39ffdc9d5f6072b659404b",
+      "command": "kmutate ahap.lsrk --root . --seed 41 --jobs 2 --timeout 60 --run if [ -n \"$CHECK_SHELL_ENV\" ]; then . \"$CHECK_SHELL_ENV\"; fi; python3 -B oracle/mutate.py one --out $WORK/ahap.tsv",
+      "exit": 1,
       "step": "ahap_km",
-      "survived": 0,
+      "rung": 2,
+      "seeded": 40,
+      "refused": 39,
       "timeout": 0,
-      "retained": true
+      "survived": 1,
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "unexplained": 0,
+      "findings": [
+        {
+          "file": "ahap.lsrk",
+          "line": "153",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "SURVIVED",
+          "seconds": "1",
+          "source": "var ok=false",
+          "reason": "Both sides of the following if assign ok unconditionally before it is read."
+        }
+      ]
     },
     {
-      "command": "kmutate hooks.lsrk --root . --max 4 --seed 41 --run if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py one --out $WORK/hooks.tsv",
-      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "command": "kmutate hooks.lsrk --root . --seed 41 --jobs 2 --timeout 60 --run if [ -n \"$CHECK_SHELL_ENV\" ]; then . \"$CHECK_SHELL_ENV\"; fi; python3 -B oracle/mutate.py one --out $WORK/hooks.tsv",
       "exit": 0,
-      "refused": 4,
-      "retained_from": "a0d3ab13fb431ecd242fcdc772eb00e8da26f472",
-      "rung": 2,
-      "seeded": 4,
-      "sha256": "d5b60d79cbe439739965777d847a7fa0c73947205e5d49daa68fe69d3c84646a",
       "step": "hooks_km",
-      "survived": 0,
+      "rung": 2,
+      "seeded": 28,
+      "refused": 28,
       "timeout": 0,
-      "retained": true
+      "survived": 0,
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "unexplained": 0
     },
     {
-      "command": "kmutate select.lsrk --root . --max 4 --seed 41 --run if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py one --out $WORK/select.tsv",
-      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "exit": 0,
-      "refused": 4,
-      "retained_from": "a0d3ab13fb431ecd242fcdc772eb00e8da26f472",
-      "rung": 2,
-      "seeded": 4,
-      "sha256": "de99398cd2246f62cec3acc861ee2d6a6bdd67012bd09953e95778a6ddd83f25",
+      "command": "kmutate select.lsrk --root . --seed 41 --jobs 2 --timeout 60 --run if [ -n \"$CHECK_SHELL_ENV\" ]; then . \"$CHECK_SHELL_ENV\"; fi; python3 -B oracle/mutate.py one --out $WORK/select.tsv",
+      "exit": 1,
       "step": "select_km",
-      "survived": 0,
+      "rung": 2,
+      "seeded": 40,
+      "refused": 36,
       "timeout": 0,
-      "retained": true
+      "survived": 4,
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "unexplained": 0,
+      "findings": [
+        {
+          "file": "select.lsrk",
+          "line": "21",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "SURVIVED",
+          "seconds": "1",
+          "source": "if name.len<8 or not name.eq_at(0,b\"haptics/\"): return false",
+          "reason": "The only eight-byte name matching haptics/ ends in slash and is rejected by the following guard."
+        },
+        {
+          "file": "select.lsrk",
+          "line": "117",
+          "class": "1",
+          "was": "not validation.fill(bytes.len,0)",
+          "became": "false",
+          "result": "SURVIVED",
+          "seconds": "2",
+          "source": "if not validation.fill(bytes.len,0): return false",
+          "reason": "An empty destination requests the exact size through the negative length. The retry fills that size and revalidates the same immutable bytes. Initial capacity only avoids a retry."
+        },
+        {
+          "file": "select.lsrk",
+          "line": "120",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "SURVIVED",
+          "seconds": "2",
+          "source": "if -n>4294967295: return false",
+          "reason": "The only negative result is the negation of a u32 frame length. Its magnitude cannot exceed 4294967295."
+        },
+        {
+          "file": "select.lsrk",
+          "line": "123",
+          "class": "1",
+          "was": "n<=0",
+          "became": "false",
+          "result": "SURVIVED",
+          "seconds": "1",
+          "source": "if n<=0: return false",
+          "reason": "Validation publishes at least one status byte even for malformed input. The exact-size retry fits. Zero requires storage failure outside the allocatable frame domain."
+        }
+      ]
     },
     {
-      "command": "kmutate playback.lsrk --root . --max 4 --seed 41 --run if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py one --out $WORK/playback.tsv",
-      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "exit": 0,
-      "refused": 4,
-      "retained_from": "a0d3ab13fb431ecd242fcdc772eb00e8da26f472",
-      "rung": 2,
-      "seeded": 4,
-      "sha256": "7b49eff22b61066a36befc8345b02d9ec600fbd326ff3e157098bb9a99fcb10d",
+      "command": "kmutate playback.lsrk --root . --seed 41 --jobs 2 --timeout 60 --run if [ -n \"$CHECK_SHELL_ENV\" ]; then . \"$CHECK_SHELL_ENV\"; fi; python3 -B oracle/mutate.py one --out $WORK/playback.tsv",
+      "exit": 1,
       "step": "playback_km",
-      "survived": 0,
+      "rung": 2,
+      "seeded": 40,
+      "refused": 39,
       "timeout": 0,
-      "retained": true
+      "survived": 1,
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "unexplained": 0,
+      "findings": [
+        {
+          "file": "playback.lsrk",
+          "line": "68",
+          "class": "1",
+          "was": "index==id",
+          "became": "false",
+          "result": "SURVIVED",
+          "seconds": "1",
+          "source": "if index==id: return",
+          "reason": "The index increases at each separator and never decreases. Scanning later words cannot append further bytes after the requested word."
+        }
+      ]
     },
     {
-      "command": "kmutate manifest.lsrk --root . --max 4 --seed 41 --run if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py one --out $WORK/manifest.tsv",
-      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-      "exit": 0,
-      "refused": 4,
-      "rung": 2,
-      "seeded": 4,
-      "sha256": "a628d4ae34c8a7e00039b7ddaf801154aac2f162c3db65f9e5de21dcb69400e0",
+      "command": "kmutate manifest.lsrk --root . --seed 41 --jobs 2 --timeout 60 --run if [ -n \"$CHECK_SHELL_ENV\" ]; then . \"$CHECK_SHELL_ENV\"; fi; python3 -B oracle/mutate.py one --out $WORK/manifest.tsv",
+      "exit": 1,
       "step": "manifest_km",
-      "survived": 0,
+      "rung": 2,
+      "seeded": 40,
+      "refused": 38,
       "timeout": 0,
-      "retained": true
+      "survived": 2,
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "unexplained": 0,
+      "findings": [
+        {
+          "file": "manifest.lsrk",
+          "line": "23",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "SURVIVED",
+          "seconds": "1",
+          "source": "if not at_haptics_insert(edit rows:, log: text, row:): return false",
+          "reason": "Insertion fails only on arena exhaustion. Each row consumes a distinct key and value in the already allocated token tape. The row count cannot reach the u32 push limit for an allocatable input."
+        },
+        {
+          "file": "manifest.lsrk",
+          "line": "35",
+          "class": "3",
+          "was": "0",
+          "became": "1",
+          "result": "SURVIVED",
+          "seconds": "1",
+          "source": "if not text.fill(manifest.len,0): return 0",
+          "reason": "All string spans are written by base_unquote before use. Every other token has size zero. No code reads the padding between strings."
+        }
+      ]
     },
     {
-      "command": "kmutate value.lsrk --root . --max 4 --seed 41 --run if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/mutate.py one value --out $WORK/value.tsv",
-      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "command": "kmutate value.lsrk --root . --seed 41 --jobs 2 --timeout 60 --run if [ -n \"$CHECK_SHELL_ENV\" ]; then . \"$CHECK_SHELL_ENV\"; fi; python3 -B oracle/mutate.py one --out $WORK/value.tsv",
       "exit": 0,
-      "refused": 4,
-      "rung": 2,
-      "seeded": 4,
-      "sha256": "0c08e669aa19219592dad5c38cea024a278669365a89d8c9d6ae7162f74e035f",
       "step": "value_km",
-      "survived": 0,
+      "rung": 2,
+      "seeded": 40,
+      "refused": 40,
       "timeout": 0,
-      "retained": true
+      "survived": 0,
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "unexplained": 0
     }
   ],
-  "base": "006",
-  "joined_sha256": "db76e8e2ce61c38db0da566cf7cb46609bae53fbcc27c9cef65673564da1fc59",
-  "vectors_sha256": "3607ae517db7860e4392a5de1d08d7f801bf0d95bfbb7372b7a3c44f0ee03439"
+  "base": "007",
+  "joined_sha256": "9b266c82a944dfd502faf53f162c607bc0e0957f2504ca9d5b1f00181dafdbe7",
+  "vectors_sha256": "a9322ca5d557345973fd10193d7c3d27aa7d7352297f2d591857075d4f4832cb"
 }

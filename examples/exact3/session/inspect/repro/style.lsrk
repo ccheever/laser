@@ -1,0 +1,7 @@
+// The resident returns a sequence of origins including nested token links.
+pub record Token:
+	links: Slice[u32]
+
+@export_abi
+pub fn link_count(t: Token) -> u32:
+	return t.links.len

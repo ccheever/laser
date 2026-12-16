@@ -1,0 +1,177 @@
+fn gc_history_check_seen(frame: GcFieldFrame, edit seen: Arena[GcFieldSeen]) -> bool:
+	facets fuel
+	for i in 0..<frame.count:
+		let row=seen.at(i)
+		if not row.changed or row.before!=0 or row.value!=3: return false
+	return true
+
+fn gc_history_capture_game(state: GcGameCalls, edit world: Arena[u64], edit capture: Arena[u64]) -> bool:
+	facets fuel
+	for i in 0..<state.count:
+		if not capture.push(world.at(i)): return false
+	return true
+
+fn gc_history_observe(state: GcGameCalls, edit world: Arena[u64]) -> u64:
+	facets fuel
+	var sum=state.total
+	for i in 0..<state.count: sum+=world.at(i)
+	return sum
+
+fn gc_history_game_trace(game: u32, name: Slice[u8], count: u32, id: u64, columns, looks, resources: u32, expected, raw, change: Slice[u8], before, value: u64, added, changed: u32) -> bool:
+	facets fuel
+	var lists: Arena[GcRegisteredList]=arena_new(0)
+	var world: Arena[u64]=arena_new(0)
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	var spare: Arena[GcQueuedArgs]=arena_new(0)
+	var events: Arena[GcPendingRow]=arena_new(0)
+	var queue=gc_pending_new(1)
+	var reg=gc_game_register_new(game)
+	var state=gc_calls_new(game:, limit: 32)
+	var args=gc_args_new(value: 0, paused: false, limit: 1)
+	var shape: FixedArray[u8, 24]=fixed_new()
+	let n=gc_history_start_game(edit reg:, edit lists:, edit state:, edit world:, edit args:, name:, raw:, edit shape: shape.as_mut_slice())
+	if n!=expected.len or not shape.as_slice().eq_at(0, expected): return false
+	if reg.count!=count or reg.game!=game or reg.hz!=60 or reg.page_rows!=512: return false
+	var item=GcRegisteredList(id: 0, columns: 0, looks: 0, resources: 0)
+	if not gc_game_register_list(reg:, edit lists:, index: count-1, edit result: item): return false
+	if item.id!=id or item.columns!=columns or item.looks!=looks or item.resources!=resources: return false
+	if gc_history_observe(state:, edit world:)!=before: return false
+	var serial: u64=0
+	var sim=gc_history_vacant()
+	if not gc_sim_new(edit serial:, seed: 1, identity: GcIdentity(logic: 0, content: 0), edit s: sim): return false
+	let held=gc_sim_hold_confirmation(edit s: sim)
+	var frame=gc_field_empty()
+	var seen: Arena[GcFieldSeen]=arena_new(0)
+	if gc_history_game_present(sim:, state:, edit world:, edit frame:, edit seen:)!=1 or frame.added!=added: return false
+	var view=gc_resize_empty()
+	if gc_history_game_view(sim:, game: state.game, anchor: false, edge: 0.0, top: 0.0, edit view:)!=1 or view.ready: return false
+	var batch=gc_events_store()
+	var payload: FixedArray[u8, 25]=fixed_new()
+	var offsets: FixedArray[u32, 1]=fixed_new()
+	let data=payload.as_mut_slice()
+	let dir=offsets.as_mut_slice()
+	if gc_history_game_input(reg:, edit args:, edit rows:, edit spare:, edit queue:, edit events:, edit batch:, edit data:, edit dir:, now: 0, at: 1, raw: b"bad"): return false
+	if batch.used!=0 or queue.count!=0 or args.count!=0: return false
+	if gc_history_game_input(reg:, edit args:, edit rows:, edit spare:, edit queue:, edit events:, edit batch:, edit data: data.take_mut(1), edit dir:, now: 0, at: 1, raw: change): return false
+	if not gc_history_game_input(reg:, edit args:, edit rows:, edit spare:, edit queue:, edit events:, edit batch:, edit data:, edit dir:, now: 0, at: 1, raw: change): return false
+	if events.at(0).payload!=4294967296 or batch.count!=1: return false
+	for i in 0..<3:
+		if gc_history_game_step(edit sim:, edit state:, edit world:, edit args:, edit rows:, edit queue:, edit events:)!=1: return false
+		if i==0 and args.current.tick!=0: return false
+	if state.tick!=3 or sim.state.clock.tick!=3 or args.current.tick!=1: return false
+	var check: FixedArray[u8, 8]=fixed_new()
+	let size=gc_history_encode(tag: gc_history_leaf(game), bits: args.current.value, edit dst: check.as_mut_slice())
+	if size!=change.len or not check.as_slice().eq_at(0, change): return false
+	if not gc_events_release(edit store: batch): return false
+	if gc_history_game_present(sim:, state:, edit world:, edit frame:, edit seen:)!=1 or frame.changed!=changed: return false
+	if not gc_history_check_seen(frame:, edit seen:): return false
+	if gc_history_observe(state:, edit world:)!=value: return false
+	var words: FixedArray[u64, 1]=fixed_new()
+	let pins=words.as_mut_slice()
+	let cp=gc_sim_checkpoint(edit pins:, s: sim)
+	let saved=state
+	var capture: Arena[u64]=arena_new(0)
+	if not gc_history_capture_game(state:, edit world:, edit capture:): return false
+	if gc_history_game_step(edit sim:, edit state:, edit world:, edit args:, edit rows:, edit queue:, edit events:)!=1: return false
+	var restore=gc_history_idle()
+	if gc_sim_restore(edit pins:, edit serial:, edit s: sim, cp:, rows: b"", edit job: restore)!=0: return false
+	if not gc_history_restore_game(edit state:, edit world:, saved:, edit capture:): return false
+	var old=restore.old
+	if gc_history_next_release(edit pins:, edit job: old).generation!=0: return false
+	restore.old=old
+	if not gc_history_restore_done(edit s: sim, edit job: restore, ok: true, fault: 0): return false
+	return state.game==reg.game and state.tick==sim.state.clock.tick and state.tick==3 and gc_history_observe(state:, edit world:)==value
+
+pub fn test_gc_history_rebuild_columns() -> bool:
+	facets fuel
+	var serial: u64=0
+	var sim=gc_history_fixture(edit serial:)
+	var source: Arena[GcRebuildSource]=arena_new(0)
+	var poses: Arena[GcRebuildCell]=arena_new(0)
+	var matrices: Arena[GcRebuildCell]=arena_new(0)
+	var members: Arena[GcRebuildCell]=arena_new(0)
+	for i in 0..<3:
+		if not source.push(GcRebuildSource(entity: as_u64(i), transform: true, parented: true, posed: i!=0, matrix: i==1, frame: as_u64(i)+13)): return false
+	var pass=GcHistoryRebuild(epoch: 0, posed: 5, pose: gc_rebuild_new(body: 4, limit: 2), matrix: gc_rebuild_new(body: 5, limit: 1), member: gc_rebuild_new(body: 3, limit: 3))
+	if not gc_history_rebuild_game(edit sim:, edit pass:, edit source:, edit poses:, edit matrices:, edit members:, revision: 9): return false
+	if pass.epoch!=1 or pass.posed!=9 or sim.poison!=4: return false
+	if pass.pose.count!=2 or pass.matrix.count!=1 or pass.member.count!=3: return false
+	if poses.at(1).value!=15 or matrices.at(0).value!=14 or members.at(2).entity!=2: return false
+	if gc_history_rebuild_game(edit sim:, edit pass:, edit source:, edit poses:, edit matrices:, edit members:, revision: 10): return false
+	if not gc_history_boundary(edit s: sim, ok: true, fault: 0): return false
+	for i in 0..<3:
+		var other=sim
+		var attempt=pass
+		if i==0: attempt.pose=gc_rebuild_new(body: 4, limit: 1)
+		if i==1: attempt.matrix=gc_rebuild_new(body: 5, limit: 0)
+		if i==2: attempt.member=gc_rebuild_new(body: 3, limit: 2)
+		if gc_history_rebuild_game(edit sim: other, edit pass: attempt, edit source:, edit poses:, edit matrices:, edit members:, revision: 12): return false
+		if other.poison!=4 or attempt.epoch!=2 or attempt.posed!=9: return false
+	return true
+
+pub fn test_gc_history_dispatch_limits() -> bool:
+	facets fuel
+	var lists: Arena[GcRegisteredList]=arena_new(0)
+	var world: Arena[u64]=arena_new(0)
+	var rows: Arena[GcQueuedArgs]=arena_new(0)
+	var spare: Arena[GcQueuedArgs]=arena_new(0)
+	var events: Arena[GcPendingRow]=arena_new(0)
+	var queue=gc_pending_new(0)
+	var reg=gc_game_register_new(1)
+	var state=gc_calls_new(game: 1, limit: 1)
+	var args=gc_args_new(value: 19, paused: true, limit: 1)
+	var shape: FixedArray[u8, 24]=fixed_new()
+	let dst=shape.as_mut_slice()
+	let one=b"\x01\x00\x00\x00"
+	if gc_history_start_game(edit reg:, edit lists:, edit state:, edit world:, edit args:, name: b"", raw: one, edit shape: dst)!=GD_NONE: return false
+	if gc_history_start_game(edit reg:, edit lists:, edit state:, edit world:, edit args:, name: b"field", raw: one, edit shape: dst.take_mut(0))!=GD_NONE: return false
+	if gc_history_start_game(edit reg:, edit lists:, edit state:, edit world:, edit args:, name: b"field", raw: b"x", edit shape: dst)!=GD_NONE: return false
+	if gc_history_start_game(edit reg:, edit lists:, edit state:, edit world:, edit args:, name: b"field", raw: b"abcd", edit shape: dst)!=GD_NONE: return false
+	if state.ready or reg.count!=0 or args.current.value!=19: return false
+	var batch=gc_events_store()
+	var payload: FixedArray[u8, 25]=fixed_new()
+	var offsets: FixedArray[u32, 1]=fixed_new()
+	let data=payload.as_mut_slice()
+	let dir=offsets.as_mut_slice()
+	state.game=2
+	if gc_history_start_game(edit reg:, edit lists:, edit state:, edit world:, edit args:, name: b"field", raw: one, edit shape: dst)!=GD_NONE: return false
+	state.game=1
+	queue.limit=1
+	if gc_history_game_input(reg:, edit args:, edit rows:, edit spare:, edit queue:, edit events:, edit batch:, edit data:, edit dir:, now: 0, at: 1, raw: one): return false
+	reg.game=9
+	if gc_history_leaf(9)!=GD_NONE: return false
+	if gc_history_start_game(edit reg:, edit lists:, edit state:, edit world:, edit args:, name: b"field", raw: one, edit shape: dst)!=GD_NONE: return false
+	reg.count=2
+	if gc_history_game_input(reg:, edit args:, edit rows:, edit spare:, edit queue:, edit events:, edit batch:, edit data:, edit dir:, now: 0, at: 1, raw: one): return false
+	queue.limit=0
+	reg=gc_game_register_new(1)
+	if gc_history_start_game(edit reg:, edit lists:, edit state:, edit world:, edit args:, name: b"field", raw: one, edit shape: dst)!=1: return false
+	if args.setup.value!=1 or args.current.paused or args.limit!=1: return false
+	if gc_history_game_input(reg:, edit args:, edit rows:, edit spare:, edit queue:, edit events:, edit batch:, edit data:, edit dir:, now: 0, at: 1, raw: one): return false
+	if batch.count!=0 or batch.used!=0 or queue.count!=0 or args.count!=0: return false
+	var serial: u64=0
+	var sim=gc_history_fixture(edit serial:)
+	var frame=gc_field_empty()
+	var seen: Arena[GcFieldSeen]=arena_new(0)
+	if gc_history_game_present(sim:, state:, edit world:, edit frame:, edit seen:)!=3: return false
+	if gc_history_game_step(edit sim:, edit state:, edit world:, edit args:, edit rows:, edit queue:, edit events:)!=3: return false
+	state.tick=2
+	sim.fork=true
+	sim.left=3
+	if gc_args_insert(edit state: args, edit rows:, now: 2, tick: 2, value: 2, paused: false)!=0: return false
+	if gc_history_game_step(edit sim:, edit state:, edit world:, edit args:, edit rows:, edit queue:, edit events:)!=3: return false
+	if not gc_history_valid(sim) or sim.left!=3 or state.tick!=2: return false
+	state.ready=false
+	if gc_history_game_step(edit sim:, edit state:, edit world:, edit args:, edit rows:, edit queue:, edit events:)!=3: return false
+	state.ready=true
+	sim.left=0
+	if gc_history_game_step(edit sim:, edit state:, edit world:, edit args:, edit rows:, edit queue:, edit events:)!=3: return false
+	var other=state
+	var captured: Arena[u64]=arena_new(0)
+	if not captured.push(1): return false
+	other.game=2
+	if gc_history_restore_game(edit state:, edit world:, saved: other, edit capture: captured): return false
+	other.game=1
+	other.count=0
+	if gc_history_restore_game(edit state:, edit world:, saved: other, edit capture: captured): return false
+	return state.game==1 and state.count==1 and world.at(0)==0

@@ -2,8 +2,8 @@
 // A leading period is valid for services and ordinary records, provided
 // the name contains at least one other character.
 pub fn test_aa_key_dot_service() -> bool:
-	if aa_namespace(app: b"auth.app",service: b".",home: true)!=26: return false
-	return aa_namespace(app: b"auth.app",service: b".x",home: true)==20
+	if aa_namespace(app: b"auth.app",service: b".",home: true,first: true)!=26: return false
+	return aa_namespace(app: b"auth.app",service: b".x",home: true,first: true)==20
 
 pub fn test_aa_key_dot_record() -> bool:
 	if aa_record_step(mode: 0,phase: 0,ok: true,status: 0,name: b".")!=26: return false

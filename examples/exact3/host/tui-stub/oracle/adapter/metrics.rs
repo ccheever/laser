@@ -68,23 +68,36 @@ impl KernelMetricsRegistry {
 
     pub fn snapshot(&self) -> Vec<KernelOverrideSnapshot> {
         let g = self.slots.lock().unwrap();
-        let mut start = 0;
-        g.entries
-            .iter()
-            .zip(&g.ends)
-            .map(|(e, &end)| {
-                let name = std::str::from_utf8(&g.names[start..end as usize])
-                    .unwrap()
-                    .to_string();
-                start = end as usize;
-                KernelOverrideSnapshot {
-                    name,
-                    is_vm: e.is_vm.load(Ordering::Acquire),
-                    generation: e.generation.load(Ordering::Acquire),
-                    last_ms: ffi::tui_metric_ms(e.last_us.load(Ordering::Relaxed)).unwrap(),
-                    last_error: e.last_error(),
+        let mut cursor = [0; 4];
+        let size = g.names.len().try_into().unwrap();
+        let mut out = Vec::new();
+        let (mut name, mut is_vm, mut generation, mut last_ms, mut last_error) =
+            (String::new(), false, 0, 0.0, None);
+        loop {
+            let cmd = ffi::tui_snapshot(&g.ends, size, &mut cursor).unwrap();
+            let entry = || &g.entries[cursor[0] as usize];
+            match cmd {
+                0 => return out,
+                1 => {
+                    name = std::str::from_utf8(&g.names[cursor[2] as usize..cursor[3] as usize])
+                        .unwrap()
+                        .to_owned();
+                    cursor[3] = 0;
                 }
-            })
-            .collect()
+                2 => is_vm = entry().is_vm.load(Ordering::Acquire),
+                3 => generation = entry().generation.load(Ordering::Acquire),
+                4 => last_ms = ffi::tui_metric_ms(entry().last_us.load(Ordering::Relaxed)).unwrap(),
+                5 => last_error = entry().last_error(),
+                6 => out.push(KernelOverrideSnapshot {
+                    name: std::mem::take(&mut name),
+                    is_vm,
+                    generation,
+                    last_ms,
+                    last_error: last_error.take(),
+                }),
+                7 => continue,
+                _ => unreachable!(),
+            }
+        }
     }
 }

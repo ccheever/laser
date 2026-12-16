@@ -1,0 +1,28 @@
+// The input pair borrows positions 0 and 1 of the local frame table.
+// Only the mesh end needs a cluster ordinal. Leave empty and mesh/mesh
+// pairs on the ordinary path so neither asks for a sealed table.
+@export_abi
+fn p3_part_contact(a: P3ConvexFrame, sa: Slice[u32], ai: u64, b: P3ConvexFrame, sb: Slice[u32], bi: u64, request: P3GeoMeshRequest, cap: u32, handicap, single: bool, edit scratch: P3ContactScratch) -> P3ConvexContact:
+	facets fuel
+	requires scratch.limit<=536870911
+	requires a.tag<=4 and b.tag<=4
+	var result=p3_owned_contact(a:, sa:, b:, sb:, last: request.last, cap:, handicap:, single:, limit: scratch.limit)
+	if result.status!=1 and result.status!=2: return result
+	let reverse=result.status==2
+	var r=request
+	var mesh=P3GeoMeshContact(status: 7, visits: 0, tests: 0, patch: result.patch)
+	if reverse:
+		let selected=p3_part_create(key: 1, kind: b.tag, ordinal: bi)
+		r.cluster=p3_part_index(part: selected, clusters: p3_mesh_view(sb).clusters.count)
+		r.last=gm_v3_neg(request.last)
+		if r.cluster!=0xffffffff:
+			mesh=p3_owned_mesh_contact(frame: b, s: sb, shape: a, points: sa, request: r, edit scratch:)
+	else:
+		let selected=p3_part_create(key: 0, kind: a.tag, ordinal: ai)
+		r.cluster=p3_part_index(part: selected, clusters: p3_mesh_view(sa).clusters.count)
+		if r.cluster!=0xffffffff:
+			mesh=p3_owned_mesh_contact(frame: a, s: sa, shape: b, points: sb, request: r, edit scratch:)
+	result.status=mesh.status
+	if mesh.status==0:
+		result.patch=p3_geo_finish_pair(a:, b:, patch: mesh.patch, reverse:, single:)
+	return result

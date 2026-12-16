@@ -1,0 +1,40 @@
+from "types.lsrk" import FhFill, FhLog, FhChained
+from "log_owner.lsrk" import LogOwner, log_blank
+from "fill_owner.lsrk" import fill_new, fill_admitted, fill_schedule, fill_written, fill_finish
+
+@export_abi
+pub fn test_fh_fill_owner() -> bool:
+	var f=fill_new(seed: 5)
+	if f.seed!=5: return false
+	f=fill_new(seed: 0)
+	let owner=log_blank(ids: 0,stream: 0)
+	var log=owner.log
+	log.allocated=8192
+	if f.due!=0 or f.eligible!=0 or f.calls!=0 or f.bytes!=0: return false
+	if fill_admitted(edit f:,enabled: true,live: true,owes: true): return false
+	if fill_admitted(edit f:,enabled: true,live: false,owes: false): return false
+	if not fill_admitted(edit f:,enabled: true,live: true,owes: false): return false
+	if not fill_admitted(edit f:,enabled: false,live: false,owes: true): return false
+	if fill_schedule(edit f:,room_short: false) or not fill_schedule(edit f:,room_short: true): return false
+	if fill_written(edit f:,edit log:,start: 4096,end: 4096,synced: true) or fill_written(edit f:,edit log:,start: 4096,end: 8193,synced: true): return false
+	if fill_written(edit f:,edit log:,start: 4096,end: 8192,synced: false) or log.fill_end!=0: return false
+	if not fill_written(edit f:,edit log:,start: 4096,end: 8192,synced: true): return false
+	if not fill_finish(edit f:,edit log:,full: false,progressed: true,short: true) or f.due!=1 or log.fill_refused!=0: return false
+	if fill_finish(edit f:,edit log:,full: true,progressed: false,short: true) or f.due!=0: return false
+	if log.fill_refused!=1 or log.fill_end!=8192 or f.calls!=1 or f.bytes!=4096: return false
+	f=fill_new(seed: 3)
+	if fill_schedule(edit f:,room_short: true): return false
+	f=fill_new(seed: 1)
+	return not fill_admitted(edit f:,enabled: true,live: true,owes: false)
+
+@export_abi
+pub fn refuse_fh_fill_seed(i: u32) -> bool:
+	let f=fill_new(seed: 6+i)
+	return f.seed==0
+
+@export_abi
+pub fn refuse_fh_fill_progress(i: u32) -> bool:
+	var f=fill_new(seed: 0)
+	let owner=log_blank(ids: 0,stream: 0)
+	var log=owner.log
+	return fill_finish(edit f:,edit log:,full: true,progressed: i==0,short: false)

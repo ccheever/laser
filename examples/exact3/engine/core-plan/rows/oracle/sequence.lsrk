@@ -1,0 +1,14 @@
+pub fn test_cp_rows_sequence() -> u32:
+	facets fuel
+	var positions: FixedArray[u32,3]=fixed_new()
+	var visits: FixedArray[u32,9]=fixed_new()
+	positions[0]=4294967295
+	positions[1]=0
+	positions[2]=1
+	if cp_rows_sequence(positions: positions.as_slice(), edit visits: visits.as_mut_slice().take_mut(8)): return 1
+	if not cp_rows_sequence(positions: positions.as_slice(), edit visits: visits.as_mut_slice()): return 2
+	if visits[0]!=0 or visits[1]!=1 or visits[2]!=1: return 3
+	if visits[3]!=1 or visits[4]!=2 or visits[5]!=1: return 4
+	if visits[6]!=4294967295 or visits[7]!=0 or visits[8]!=1: return 5
+	if not cp_rows_sequence(positions: positions.as_slice().take(0), edit visits: visits.as_mut_slice().take_mut(0)): return 6
+	return 0

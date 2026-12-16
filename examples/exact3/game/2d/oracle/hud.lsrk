@@ -57,3 +57,114 @@ pub fn test_g2_hud_layout_rejection() -> bool:
 
 fn g2_check_hudbase(s: Slice[u8]) -> bool:
 	return g2_hud_base(slot: g2_w(s:, i: 0))==g2_w(s:, i: 1)
+
+fn g2_fixture_held(view: u64, slot, first, second, instance, parts: u32) -> G2Held:
+	return G2Held(view:, slot:, instance:, first:, second:, start: 0, length: 0, parts:, clipped: 0, x: 0, y: 0, w: 0, h: 0)
+
+@export_abi
+pub fn test_g2_held_pool() -> bool:
+	facets fuel
+	var rows: FixedArray[G2Held, 3]=fixed_new()
+	var keys: FixedArray[u8, 5]=fixed_new()
+	let a=g2_fixture_held(view: 0, slot: 1, first: 2, second: 3, instance: 1, parts: 5)
+	let b=g2_fixture_held(view: 0x100000000, slot: 1, first: 2, second: 3, instance: 1, parts: 6)
+	let c=g2_fixture_held(view: 0, slot: 1, first: 2, second: 3, instance: 0, parts: 7)
+	if g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 0, used: 0, index: 0, item: a, key: b"ab", forget: false)!=0x200000001: return false
+	if g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 1, used: 2, index: 1, item: b, key: b"xyz", forget: false)!=0x500000002: return false
+	if g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 2, used: 5, index: 2, item: c, key: b"", forget: false)!=0x500000003: return false
+	if g2_held_find(rows: rows.as_slice(), keys: keys.as_slice(), query: b, key: b"xyz")!=1: return false
+	if g2_held_find(rows: rows.as_slice(), keys: keys.as_slice(), query: a, key: b"ac")!=3: return false
+	if g2_held_find(rows: rows.as_slice(), keys: keys.as_slice(), query: a, key: b"a")!=3: return false
+	if g2_held_find(rows: rows.as_slice(), keys: keys.as_slice(), query: c, key: b"")!=2: return false
+	var q=c
+	q.slot=0
+	if g2_held_find(rows: rows.as_slice(), keys: keys.as_slice(), query: q, key: b"")!=3: return false
+	q=c
+	q.first=3
+	if g2_held_find(rows: rows.as_slice(), keys: keys.as_slice(), query: q, key: b"")!=3: return false
+	q=c
+	q.second=4
+	if g2_held_find(rows: rows.as_slice(), keys: keys.as_slice(), query: q, key: b"")!=3: return false
+	if g2_forget_view(rows: rows.as_slice(), cursor: 0, view: 0xffffffff)!=0x100000001: return false
+	if g2_forget_view(rows: rows.as_slice(), cursor: 2, view: 0xffffffff)!=0: return false
+	var changed=b
+	changed.parts=0
+	changed.clipped=1
+	changed.y=0x80000000
+	if g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 3, used: 5, index: 1, item: changed, key: b"xyz", forget: false)!=0x500000003: return false
+	let after=rows[1]
+	if after.y!=0x80000000 or after.parts!=0 or after.start!=2 or after.length!=3: return false
+	let gone=g2_fixture_held(view: 0, slot: 0, first: 0, second: 0, instance: 0, parts: 0)
+	if g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 3, used: 5, index: 0, item: gone, key: b"", forget: true)!=0x300000002: return false
+	let moved=rows[0]
+	let other=rows[1]
+	if moved.parts!=7 or moved.start!=3 or other.start!=0 or not keys.as_slice().eq_at(0,b"xyz"): return false
+	if g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 2, used: 3, index: 0, item: gone, key: b"", forget: false)!=0x300000001: return false
+	let final_row=rows[0]
+	if final_row.clipped!=1 or final_row.start!=0: return false
+	return g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 1, used: 3, index: 0, item: gone, key: b"", forget: false)==0
+
+@export_abi
+pub fn test_g2_pending_view() -> bool:
+	facets fuel
+	var v: FixedArray[u32,2]=fixed_new()
+	if g2_hud_pending(edit views: v.as_mut_slice(), count: 0, view: 8, consume: false)!=1: return false
+	if g2_hud_pending(edit views: v.as_mut_slice(), count: 1, view: 8, consume: false)!=1: return false
+	if g2_hud_pending(edit views: v.as_mut_slice(), count: 1, view: 0, consume: true)!=1: return false
+	if g2_hud_pending(edit views: v.as_mut_slice(), count: 1, view: 9, consume: false)!=2: return false
+	if g2_hud_pending(edit views: v.as_mut_slice(), count: 2, view: 7, consume: false)!=0xffffffff: return false
+	if g2_hud_pending(edit views: v.as_mut_slice(), count: 3, view: 7, consume: true)!=0xffffffff: return false
+	if g2_hud_pending(edit views: v.as_mut_slice(), count: 2, view: 8, consume: true)!=1: return false
+	return v[0]==9
+
+@export_abi
+pub fn test_g2_held_bounds() -> bool:
+	facets fuel
+	var rows: FixedArray[G2Held, 1]=fixed_new()
+	var keys: FixedArray[u8, 1]=fixed_new()
+	let item=g2_fixture_held(view: 0, slot: 0, first: 1, second: 2, instance: 1, parts: 3)
+	let gone=g2_fixture_held(view: 0, slot: 0, first: 1, second: 2, instance: 1, parts: 0)
+	if g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 2, used: 0, index: 0, item:, key: b"ab", forget: false)!=G2_REJECT: return false
+	if g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 0, used: 2, index: 0, item:, key: b"ab", forget: false)!=G2_REJECT: return false
+	if g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 0, used: 0, index: 1, item:, key: b"ab", forget: false)!=G2_REJECT: return false
+	if g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 1, used: 0, index: 1, item:, key: b"ab", forget: false)!=G2_REJECT: return false
+	if g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 0, used: 0, index: 0, item:, key: b"ab", forget: false)!=G2_REJECT: return false
+	if g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 0, used: 0, index: 0, item: gone, key: b"", forget: false)!=0: return false
+	var invalid=item
+	invalid.start=1
+	rows[0]=invalid
+	if g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 1, used: 0, index: 0, item: gone, key: b"", forget: false)!=G2_REJECT: return false
+	invalid.start=0
+	invalid.length=2
+	rows[0]=invalid
+	return g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count: 1, used: 1, index: 0, item: gone, key: b"", forget: false)==G2_REJECT
+
+fn g2_check_heldpool(s: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[G2Held, 8]=fixed_new()
+	var keys: FixedArray[u8, 16]=fixed_new()
+	var key: FixedArray[u8, 2]=fixed_new()
+	key[0]=97
+	var count: u32=0
+	var used: u32=0
+	var pos: u32=0
+	for j in 0..<24:
+		let word=g2_w(s:, i: pos)
+		key[1]=as_u8(98+((word>>2)&1))
+		var item=g2_fixture_held(view: as_u64(word&1)<<32, slot: (word>>1)&1, first: 1, second: 2, instance: 1, parts: (word>>3)&1)
+		if (word&16)!=0:
+			item.clipped=1
+			item.x=word
+		let index=g2_held_lookup(count:, rows: rows.as_slice(), keys: keys.as_slice().take(used), query: item, key: key.as_slice())
+		if index!=g2_w(s:, i: pos+1): return false
+		let sizes=g2_held_edit(edit rows: rows.as_mut_slice(), edit keys: keys.as_mut_slice(), count:, used:, index:, item:, key: key.as_slice(), forget: false)
+		if sizes==G2_REJECT: return false
+		count=as_u32(sizes)
+		used=as_u32(sizes>>32)
+		if count!=g2_w(s:, i: pos+2) or used!=count*2: return false
+		pos=pos+3
+		for i in 0..<count:
+			let r=rows[i]
+			if r.parts!=g2_w(s:, i: pos) or r.x!=g2_w(s:, i: pos+1): return false
+			pos=pos+2
+	return pos*4==s.len

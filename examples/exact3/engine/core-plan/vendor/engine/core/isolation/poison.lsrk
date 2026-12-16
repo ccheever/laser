@@ -1,0 +1,232 @@
+// The write-ahead poison-pill table (src/sub_arena.rs `begin_widget_attempt`,
+// `bless_widget`, `quarantine_widget`, `is_quarantined`, the ledger merge
+// and the bound on retained entries). Entries are four words, the message
+// id, the widget hash, the unblessed attempts and whether quarantined,
+// sorted by (message, hash); the table's state word CORE_ST_POISON counts
+// them (isolation/arena.lsrk). The host holds the words and grows them when
+// K refuses an insert for room; the ledger (a host trait) is the host's.
+
+const CORE_PE_WORDS: u32=4
+const CORE_MAX_POISON_ENTRIES: u64=1024
+// Consecutive unblessed attempts before a widget is quarantined.
+const CORE_POISON_PILL_MAX_UNBLESSED: u64=2
+// begin's verdict where the widget is quarantined and was just marked so:
+// the host saves the ledger.
+const CORE_POISON_MARKED: u32=1
+
+fn core_pt_less(a_msg, a_hash, b_msg, b_hash: u64) -> bool:
+	facets no_gc
+	if a_msg!=b_msg: return a_msg<b_msg
+	return a_hash<b_hash
+
+// The number of entries, checked against the words held.
+fn core_pt_count(state, poison: Slice[u64]) -> u32:
+	facets no_gc
+	if state.len<CORE_ST_WORDS: return 0
+	let n=state[CORE_ST_POISON]
+	if n*as_u64(CORE_PE_WORDS)>as_u64(poison.len): return 0
+	return as_u32(n)
+
+// Find an entry: true and res[0] its index, or false and res[0] where it
+// would go.
+@export_abi
+pub fn core_poison_find(state, poison: Slice[u64], msg, hash: u64, edit res: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if res.len<1: return false
+	let n=core_pt_count(state:, poison:)
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if core_pt_less(a_msg: poison[mid*CORE_PE_WORDS], a_hash: poison[mid*CORE_PE_WORDS+1], b_msg: msg, b_hash: hash): lo=mid+1
+		else: hi=mid
+	res[0]=as_u64(lo)
+	return lo<n and poison[lo*CORE_PE_WORDS]==msg and poison[lo*CORE_PE_WORDS+1]==hash
+
+// Whether a widget may not boot: quarantined, or unblessed too often.
+@export_abi
+pub fn core_poison_quarantined(state, poison: Slice[u64], msg, hash: u64) -> bool:
+	facets no_gc, fuel
+	var at: FixedArray[u64, 1]=fixed_new()
+	if not core_poison_find(state:, poison:, msg:, hash:, edit res: at.as_mut_slice()): return false
+	let e=as_u32(at[0])*CORE_PE_WORDS
+	return poison[e+3]!=0 or poison[e+2]>=CORE_POISON_PILL_MAX_UNBLESSED
+
+// Remove the entry at `index`; the rest keep their order.
+fn core_pt_remove(edit state: Slice[u64], edit poison: Slice[u64], index: u32) -> unit:
+	facets no_gc, fuel
+	let n=core_pt_count(state:, poison:)
+	if index>=n: return
+	var w=index*CORE_PE_WORDS
+	while w+CORE_PE_WORDS<n*CORE_PE_WORDS:
+		poison[w]=poison[w+CORE_PE_WORDS]
+		w+=1
+	state[CORE_ST_POISON]=as_u64(n-1)
+
+// Room for a new key, before it is inserted: an existing key or a table
+// under the bound needs none. Otherwise blessed entries (neither
+// quarantined nor attempted) are dropped; if the table is still full, the
+// first unquarantined entry in key order goes, or the first entry.
+@export_abi
+pub fn core_poison_room(edit state: Slice[u64], edit poison: Slice[u64], msg, hash: u64) -> u32:
+	facets no_gc, fuel
+	if state.len<CORE_ST_WORDS: return CORE_OUT_OF_BOUNDS
+	var at: FixedArray[u64, 1]=fixed_new()
+	if core_poison_find(state:, poison:, msg:, hash:, edit res: at.as_mut_slice()): return CORE_OK
+	let n=core_pt_count(state:, poison:)
+	if as_u64(n)<CORE_MAX_POISON_ENTRIES: return CORE_OK
+	var kept: u32=0
+	for k in 0..<n:
+		let e=k*CORE_PE_WORDS
+		if poison[e+3]!=0 or poison[e+2]>0:
+			if kept!=k:
+				for w in 0..<CORE_PE_WORDS:
+					poison[kept*CORE_PE_WORDS+w]=poison[e+w]
+			kept+=1
+	state[CORE_ST_POISON]=as_u64(kept)
+	if as_u64(kept)<CORE_MAX_POISON_ENTRIES: return CORE_OK
+	var evict: u32=0
+	for k in 0..<kept:
+		if poison[k*CORE_PE_WORDS+3]==0:
+			evict=k
+			break
+	core_pt_remove(edit state:, edit poison:, index: evict)
+	return CORE_OK
+
+// Insert an entry with nothing recorded at `index`, or refuse for room.
+fn core_pt_insert(edit state: Slice[u64], edit poison: Slice[u64], index: u32, msg, hash: u64) -> u32:
+	facets no_gc, fuel
+	let n=core_pt_count(state:, poison:)
+	if index>n: return CORE_OUT_OF_BOUNDS
+	if (as_u64(n)+1)*as_u64(CORE_PE_WORDS)>as_u64(poison.len): return CORE_ALLOCATION_REFUSED
+	var w=(n+1)*CORE_PE_WORDS
+	while w>(index+1)*CORE_PE_WORDS:
+		w-=1
+		poison[w]=poison[w-CORE_PE_WORDS]
+	let e=index*CORE_PE_WORDS
+	poison[e]=msg
+	poison[e+1]=hash
+	poison[e+2]=0
+	poison[e+3]=0
+	state[CORE_ST_POISON]=as_u64(n+1)
+	return CORE_OK
+
+// The entry for a key, made where missing (after core_poison_room): CORE_OK
+// and res[0] its index, res[1] 1 where it existed.
+fn core_pt_entry(edit state: Slice[u64], edit poison: Slice[u64], msg, hash: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if res.len<2: return CORE_OUT_OF_BOUNDS
+	if core_poison_find(state:, poison:, msg:, hash:, edit res:):
+		res[1]=1
+		return CORE_OK
+	res[1]=0
+	return core_pt_insert(edit state:, edit poison:, index: as_u32(res[0]), msg:, hash:)
+
+// Words a table of `n` entries needs.
+@export_abi
+pub fn core_poison_words(n: u64) -> u64:
+	facets no_gc
+	if n>CORE_MAX_POISON_ENTRIES: return CORE_MAX_POISON_ENTRIES*as_u64(CORE_PE_WORDS)
+	return n*as_u64(CORE_PE_WORDS)
+
+// The write-ahead mark before a widget's decode and mount. Where it is
+// quarantined: CORE_STALE_SCOPE, or CORE_POISON_MARKED where its entry was
+// only unblessed too often and is marked quarantined now (the host saves
+// the ledger and refuses with a stale scope). Otherwise the attempt is
+// counted (saturating at 255): CORE_OK and res[0..2] the entry's attempts
+// and quarantine, res[2] 1 where it existed before with res[3..5] its
+// attempts and quarantine, for the host to put back if the ledger refuses.
+// CORE_ALLOCATION_REFUSED where a new entry needs room the host grows.
+@export_abi
+pub fn core_poison_begin(edit state: Slice[u64], edit poison: Slice[u64], msg, hash: u64, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if state.len<CORE_ST_WORDS or res.len<5: return CORE_OUT_OF_BOUNDS
+	if core_poison_quarantined(state:, poison:, msg:, hash:):
+		if not core_poison_find(state:, poison:, msg:, hash:, edit res:): return CORE_STALE_SCOPE
+		let e=as_u32(res[0])*CORE_PE_WORDS
+		if poison[e+3]!=0: return CORE_STALE_SCOPE
+		poison[e+3]=1
+		return CORE_POISON_MARKED
+	if core_poison_room(edit state:, edit poison:, msg:, hash:)!=CORE_OK: return CORE_OUT_OF_BOUNDS
+	let status=core_pt_entry(edit state:, edit poison:, msg:, hash:, edit res:)
+	if status!=CORE_OK: return status
+	let e=as_u32(res[0])*CORE_PE_WORDS
+	res[2]=res[1]
+	res[3]=poison[e+2]
+	res[4]=poison[e+3]
+	if poison[e+2]<255: poison[e+2]=poison[e+2]+1
+	res[0]=poison[e+2]
+	res[1]=poison[e+3]
+	return CORE_OK
+
+// The ledger refused the mark: the entry as it was, or none.
+@export_abi
+pub fn core_poison_restore(edit state: Slice[u64], edit poison: Slice[u64], msg, hash: u64, existed: bool, attempts: u64, quarantined: bool) -> u32:
+	facets no_gc, fuel
+	var at: FixedArray[u64, 1]=fixed_new()
+	if not core_poison_find(state:, poison:, msg:, hash:, edit res: at.as_mut_slice()): return CORE_STALE_SCOPE
+	let index=as_u32(at[0])
+	if not existed:
+		core_pt_remove(edit state:, edit poison:, index:)
+		return CORE_OK
+	poison[index*CORE_PE_WORDS+2]=attempts
+	poison[index*CORE_PE_WORDS+3]=0
+	if quarantined: poison[index*CORE_PE_WORDS+3]=1
+	return CORE_OK
+
+// Bless a widget after its frame is acknowledged: an unquarantined entry's
+// streak resets. True where it changed (the host saves the ledger).
+@export_abi
+pub fn core_poison_bless(edit state: Slice[u64], edit poison: Slice[u64], msg, hash: u64) -> bool:
+	facets no_gc, fuel
+	var at: FixedArray[u64, 1]=fixed_new()
+	if not core_poison_find(state:, poison:, msg:, hash:, edit res: at.as_mut_slice()): return false
+	let e=as_u32(at[0])*CORE_PE_WORDS
+	if poison[e+3]!=0 or poison[e+2]==0: return false
+	poison[e+2]=0
+	return true
+
+// Quarantine a widget at once: 1 where it changed (the host saves the
+// ledger), 0 where it was already, CORE_ALLOCATION_REFUSED for room.
+@export_abi
+pub fn core_poison_quarantine(edit state: Slice[u64], edit poison: Slice[u64], msg, hash: u64) -> u32:
+	facets no_gc, fuel
+	var res: FixedArray[u64, 2]=fixed_new()
+	if core_poison_room(edit state:, edit poison:, msg:, hash:)!=CORE_OK: return CORE_OUT_OF_BOUNDS
+	let status=core_pt_entry(edit state:, edit poison:, msg:, hash:, edit res: res.as_mut_slice())
+	if status!=CORE_OK: return status
+	let e=as_u32(res[0])*CORE_PE_WORDS
+	if poison[e+3]!=0: return 0
+	poison[e+3]=1
+	return 1
+
+// Merge a persisted mark: the larger streak, quarantined if either was.
+@export_abi
+pub fn core_poison_merge(edit state: Slice[u64], edit poison: Slice[u64], msg, hash, attempts: u64, quarantined: bool) -> u32:
+	facets no_gc, fuel
+	var res: FixedArray[u64, 2]=fixed_new()
+	if core_poison_room(edit state:, edit poison:, msg:, hash:)!=CORE_OK: return CORE_OUT_OF_BOUNDS
+	let status=core_pt_entry(edit state:, edit poison:, msg:, hash:, edit res: res.as_mut_slice())
+	if status!=CORE_OK: return status
+	let e=as_u32(res[0])*CORE_PE_WORDS
+	if attempts>poison[e+2]: poison[e+2]=attempts
+	if quarantined: poison[e+3]=1
+	return CORE_OK
+
+// The entry at `index` in key order: true and res[0..4] its words.
+@export_abi
+pub fn core_poison_entry(state, poison: Slice[u64], index: u32, edit res: Slice[u64]) -> bool:
+	facets no_gc
+	if res.len<CORE_PE_WORDS or index>=core_pt_count(state:, poison:): return false
+	for w in 0..<CORE_PE_WORDS:
+		res[w]=poison[index*CORE_PE_WORDS+w]
+	return true
+
+// Whether the ledger keeps the entry at `index`: a quarantined or
+// unblessed one.
+@export_abi
+pub fn core_poison_saved(state, poison: Slice[u64], index: u32) -> bool:
+	facets no_gc
+	if index>=core_pt_count(state:, poison:): return false
+	let e=index*CORE_PE_WORDS
+	return poison[e+3]!=0 or poison[e+2]>0

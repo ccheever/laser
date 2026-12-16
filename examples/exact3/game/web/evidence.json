@@ -1,6 +1,6 @@
 {
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "binary": "9c2fd900f34e853cbd10a4bc7624514f1f39c4cfedaceb7aae3e16cc1631a66f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "binary": "d3cd2b26cdc5a680f798b7be0c50a1786b1edcbeec1b2c78dc46846a81972414",
   "host": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": {
@@ -26,7 +26,7 @@
           "status": 0
         },
         {
-          "cmd": "clang -std=c11 -O3 -ffp-contract=off --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -c abi/web.c -o wasm/web.o",
+          "cmd": "clang -mbulk-memory -std=c11 -O3 -ffp-contract=off --target=wasm32-unknown-unknown -ffreestanding -DLASER_FREESTANDING -c abi/web.c -o wasm/web.o",
           "cwd": ".",
           "status": 0
         },
@@ -36,24 +36,59 @@
           "status": 0
         }
       ],
+      "base_snapshots": {
+        "checksum.lsrk": [
+          "003",
+          "004",
+          "005",
+          "006",
+          "007"
+        ],
+        "digest.lsrk": [
+          "006",
+          "007"
+        ],
+        "fields.lsrk": [
+          "003",
+          "004",
+          "005",
+          "006",
+          "007"
+        ],
+        "number.lsrk": [
+          "006",
+          "007"
+        ],
+        "radix.lsrk": [
+          "006",
+          "007"
+        ],
+        "text.lsrk": [
+          "005",
+          "006",
+          "007"
+        ]
+      },
       "scan": {
-        "declarations": 198,
-        "max_local_array_bytes": 20,
+        "declarations": 509,
+        "max_local_array_bytes": 768,
         "duplicate_names": 0,
         "dynamic_needles": 0,
         "signed_slices": 0,
         "f32_expressions": 0
       },
-      "source_sha256": "455292c89779321f7ed739b66a294ca915b4d1a257a1899a61fbd7471c041f6c",
+      "rows_sha256": "f28e5144241f2f85f95c0f13649b805833ad0e4e6980c1eab826d5dd4e8a5a92",
+      "joined_sha256": "3da120d76f6d9415da48fb47764f73ac212c63fec0503f25965be8dc1a258f3f",
+      "source_sha256": "3a494a228c90c7debb511bb54c514ae1b7f83e9a2a61af5d435a3bef12a95094",
       "native": {
-        "approved": 431,
-        "residual": 157,
-        "functions": 145
+        "approved": 678,
+        "residual": 348,
+        "functions": 185
       },
       "wasm32": {
-        "approved": 431,
-        "residual": 157,
-        "functions": 145
+        "approved": 678,
+        "residual": 348,
+        "functions": 185
       }
     },
     "2": {
@@ -65,6 +100,16 @@
         },
         {
           "cmd": "./unicode",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "clang -O0 -std=c11 -I. oracle/contract.c libweb.a -lm -o contract",
+          "cwd": ".",
+          "status": 0
+        },
+        {
+          "cmd": "./contract",
           "cwd": ".",
           "status": 0
         },
@@ -104,7 +149,7 @@
           "status": 0
         },
         {
-          "cmd": "laser test suite.lsrk",
+          "cmd": "laser test suite.lsrk --json --native-timeout-ms 3600000",
           "cwd": ".",
           "status": 0
         },
@@ -124,12 +169,12 @@
           "status": 0
         },
         {
-          "cmd": "node oracle/wasm.mjs 412",
+          "cmd": "node oracle/wasm.mjs 432",
           "cwd": ".",
           "status": 0
         },
         {
-          "cmd": "laser test named.lsrk",
+          "cmd": "laser test named.lsrk --json --native-timeout-ms 3600000",
           "cwd": ".",
           "status": 0
         },
@@ -164,6 +209,7 @@
         "lines": 4353
       },
       "unicode_scalars": 1112064,
+      "loan_refusals": 6,
       "generated_cases": {
         "adopt": 1000000,
         "seed": 1000000,
@@ -174,24 +220,31 @@
         "adopted": 1000000,
         "receipt": 1000000,
         "mode": 1000000,
-        "time": 1000000
+        "time": 1000000,
+        "event": 1000000,
+        "look": 1000000,
+        "frame": 1000000,
+        "physical": 1000000,
+        "holding": 1000000,
+        "placement": 1000000,
+        "axis": 1000000
       },
       "stock_edges": 27,
       "stock_tests": 52,
       "trace_rows": 865,
       "differential": 350,
       "scan_suite": {
-        "declarations": 610,
+        "declarations": 941,
         "max_local_array_bytes": 1326,
         "duplicate_names": 0,
         "dynamic_needles": 0,
         "signed_slices": 0,
         "f32_expressions": 0
       },
-      "three_arm": 412,
-      "mutations_refused": 164,
+      "three_arm": 432,
+      "mutations_refused": 179,
       "suite_linker": "rustc gcc-ld/wasm-ld",
-      "wasm32": 412,
+      "wasm32": 432,
       "scan_float": {
         "declarations": 133,
         "max_local_array_bytes": 1920,
@@ -312,7 +365,6 @@
       "canvas_replay": 1,
       "canvas_schema": 1,
       "native_runtime": [
-        "gw_abi_len",
         "gw_actions",
         "gw_adopt",
         "gw_adopted",
@@ -320,24 +372,24 @@
         "gw_binding",
         "gw_bindings",
         "gw_budget",
-        "gw_buttons",
         "gw_canvas",
         "gw_clash",
         "gw_clock",
         "gw_collision",
         "gw_column_width",
         "gw_commands",
-        "gw_commit",
         "gw_consume",
-        "gw_control",
         "gw_declare",
-        "gw_delivery",
         "gw_demo",
         "gw_device",
         "gw_diagnostic",
-        "gw_dispatch",
+        "gw_drain",
+        "gw_drive",
         "gw_due",
         "gw_effect",
+        "gw_encode",
+        "gw_enqueue",
+        "gw_event",
         "gw_export",
         "gw_extent",
         "gw_flag",
@@ -353,6 +405,7 @@
         "gw_label",
         "gw_limit",
         "gw_live",
+        "gw_look",
         "gw_maps",
         "gw_message",
         "gw_mode",
@@ -360,20 +413,18 @@
         "gw_next",
         "gw_offer",
         "gw_omit",
-        "gw_order",
-        "gw_packet",
         "gw_page",
         "gw_part",
         "gw_payload",
         "gw_payload_reason",
-        "gw_physical",
+        "gw_prepare",
         "gw_probe",
+        "gw_public",
         "gw_reader",
         "gw_reason",
         "gw_refusal",
         "gw_register",
         "gw_registry",
-        "gw_reject",
         "gw_release",
         "gw_reload",
         "gw_reload_code",
@@ -385,25 +436,27 @@
         "gw_retain",
         "gw_room",
         "gw_root",
-        "gw_row",
+        "gw_sample",
         "gw_scoped",
         "gw_seed",
         "gw_shape",
+        "gw_signal",
         "gw_sink",
         "gw_size",
+        "gw_snapshot",
         "gw_sprite",
-        "gw_stage",
         "gw_stamp",
         "gw_start",
         "gw_state",
         "gw_status",
+        "gw_store",
+        "gw_suffix",
         "gw_table",
         "gw_take",
         "gw_time",
         "gw_turn",
         "gw_validate",
         "gw_view",
-        "gw_visible",
         "gw_visit",
         "gw_waiting",
         "gw_walk",
@@ -414,23 +467,39 @@
         "gw_world"
       ],
       "outside_native_trace": [
+        "gw_abi_len",
         "gw_admit",
+        "gw_buttons",
         "gw_claim",
+        "gw_commit",
+        "gw_control",
+        "gw_delivery",
+        "gw_dispatch",
         "gw_message_code",
         "gw_message_slot",
         "gw_name",
+        "gw_order",
+        "gw_packet",
+        "gw_physical",
         "gw_prefix",
         "gw_receipt",
-        "gw_scope"
+        "gw_reject",
+        "gw_row",
+        "gw_scope",
+        "gw_stage",
+        "gw_visible"
       ],
       "native_skips_refused": 100,
-      "browser_calls": 16,
+      "browser_calls": 17,
       "adapter_sha256": {
-        "bridge.rs": "68e821134b8c7346d9c0ef76edbf4f5b29fbd3ac72cf7d04bbc88af0a4ef1afe",
+        "bridge.rs": "a26ae4e07ebe059dc2456b5633cde5a1def922228fe2e909dfd9e00b4d38fe92",
         "build.rs": "3f545dd3c601eaebd6b1a63c6f4337072a0d35e1ccfd4efab3399acaab6fa81c",
-        "devices.rs": "084a6987dd5c32520edeb9c909fe61c6f4131b62e0cf9171adb0b76a55f3db8e",
-        "exports.rs": "1e533ca47b34c12e372154c1181d274341b0205e293f8a15545de2b2fec39fd0",
-        "lib.rs": "2da4d30968fbddeeb1c8fbcdb2344e1fb64ebecbff250b48a3b80a8d7319b662",
+        "devices.rs": "d07e6f762134d4d3f035075ea5276ebb885d594bbd1e71a02640558debf0d7b8",
+        "event.rs": "e4a31270a447e5805d5ddc79a762b51230f614870c30581bc2cd152de17d8d0a",
+        "exports.rs": "b998aafe6588de4375add27c72592ee8ad8606e9dfe2a5fac7d66ee4c97371e7",
+        "frame.rs": "5a93e1dd7d7c12cc0272008e58820d4b8215e3cec75d92dc001a19ebf601c391",
+        "holding.rs": "df690131227d2053b40c47dc06d0e7b34ef4e65fb9ae674b4cd3af295dfaba1d",
+        "lib.rs": "27663022b14be50cfb651c01c4912a730e9abdea9abd72c09ab3941627f01aee",
         "names.rs": "17c19139fb41d79269a4be8543eb3d48e41d40341cbcf942e09d131c9b7a16ad",
         "page.rs": "ff51e1ef9dc2d55c5d13d0245afe8be20608cc41fcbd856dd8c2b90596fe0bd3",
         "panic.rs": "f3a0c41c2d63aa566c6cd8459d27904bf6c569bf6b3e1220b35e5af82ebee9fa",

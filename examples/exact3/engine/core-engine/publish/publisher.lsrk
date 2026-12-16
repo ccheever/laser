@@ -1,3 +1,7 @@
+from "../shared/shown.lsrk" import CeShown, ce_shown_new, ce_shown_action, ce_shown_append, ce_shown_take
+from "../shared/epochs.lsrk" import ce_children_append, ce_children_at
+from "../types.lsrk" import CeSpan
+from "rows.lsrk" import CePublishPart, CePublishEvent
 // Exclusive session loan. Words hold session, generation, sequence,
 // acknowledged revision, flight (zero if absent), development stamp.
 @export_abi
@@ -118,13 +122,8 @@ fn ce_publish_drain(count: u32, whole, read, fold: bool) -> u32:
 // Use the header's saturated bit for extension tables. Shown masks
 // intentionally exclude all but Node and Entry even for removals.
 @export_abi
-fn ce_publish_bit(table: u32) -> u64:
-	if table>=63: return as_u64(1)<<63
-	return as_u64(1)<<table
-
-@export_abi
 fn ce_publish_shown(tables: u64, node, entry: u32) -> u64:
-	return tables&(ce_publish_bit(table:node)|ce_publish_bit(table:entry))
+	return tables&(scene_table_bit(table:node)|scene_table_bit(table:entry))
 
 @export_abi
 fn ce_publish_kept(table, node, entry: u32) -> bool:
@@ -143,7 +142,7 @@ fn ce_publish_encode(roots: u64, nodes: u32, tables: Slice[u32], counts: Slice[u
 	var bytes: u64=0
 	var mask: u64=0
 	for i in 0..<tables.len:
-		mask=mask|ce_publish_bit(table:tables[i])
+		mask=mask|scene_table_bit(table:tables[i])
 		if i<counts.len:
 			let n=counts[i]
 			if i<nodes:
@@ -166,32 +165,45 @@ fn ce_publish_id(key: u64, node: bool) -> u64:
 	if node: return key&as_u64(4294967295)
 	return key
 
-// Input events are keyed by one table, in application order. A
-// zero payload is a removal. Deduplicate on insert by binary search.
-// A sorted prefix lets us emit the ordered diff against the held keys.
+// The ordered map stores an offset and length, never a reference into
+// the growing pool. A new event for the same id supersedes the old one.
+fn ce_publish_put(node: bool, row: CePublishEvent, edit index: Arena[CePublishEvent]) -> bool:
+	let id=ce_publish_id(key:row.key,node:)
+	var lo: u32=0
+	var hi=index.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let prev=index.at(mid)
+		if ce_publish_id(key:prev.key,node:)<id:
+			lo=mid+1
+		else:
+			hi=mid
+	if lo<index.len:
+		let found=index.at(lo)
+		if ce_publish_id(key:found.key,node:)==id:
+			index[lo]=row
+			return true
+	var cursor=index.len
+	if not index.push(row): return false
+	while cursor>lo:
+		let prev=index.at(cursor-1)
+		index[cursor]=prev
+		cursor-=1
+	index[lo]=row
+	return true
+
 @export_abi
 fn ce_publish_fold(node: bool, held, keys, values: Slice[u64], edit rows: Slice[u64]) -> u32:
 	if keys.len!=values.len or keys.len>rows.len/3: return 4294967295
-	var used: u32=0
+	var index: Arena[CePublishEvent]=arena_new(0)
 	for j in 0..<keys.len:
-		let id=ce_publish_id(key:keys[j],node:)
-		var lo: u32=0
-		var hi=used
-		while lo<hi:
-			let mid=lo+(hi-lo)/2
-			if ce_publish_id(key:rows[3*mid],node:)<id:
-				lo=mid+1
-			else:
-				hi=mid
-		if lo==used or ce_publish_id(key:rows[3*lo],node:)!=id:
-			var cursor=used
-			while cursor>lo:
-				rows[3*cursor]=rows[3*(cursor-1)]
-				rows[3*cursor+1]=rows[3*(cursor-1)+1]
-				cursor-=1
-			used+=1
-		rows[3*lo]=keys[j]
-		rows[3*lo+1]=values[j]
+		let row=CePublishEvent(key:keys[j],payload:values[j],size:0)
+		if not ce_publish_put(node:,row:,edit index:): return 4294967295
+	let used=index.len
+	for i in 0..<used:
+		let event=index.at(i)
+		rows[3*i]=event.key
+		rows[3*i+1]=event.payload
 	for i in 0..<used:
 		let pos=3*i
 		let current=rows[pos]
@@ -212,12 +224,24 @@ fn ce_publish_compare(node: bool, old, fresh: Slice[u64], edit matches: Slice[u3
 		gone[i]=1
 	for j in 0..<fresh.len:
 		let id=ce_publish_id(key:fresh[j],node:)
+		// Node ids and side keys are unique in a validated table.
+		if j<old.len and old[j]==fresh[j]:
+			matches[j]=j+1
+			gone[j]=0
+			continue
 		matches[j]=0
 		for i in 0..<old.len:
 			if ce_publish_id(key:old[i],node:)==id:
 				matches[j]=i+1
 				if old[i]==fresh[j]: gone[i]=0
 				break
+	return true
+
+@export_abi
+fn ce_publish_same_edges(previous, current: Slice[u64]) -> bool:
+	if previous.len!=current.len: return false
+	for i in 0..<previous.len:
+		if previous[i]!=current[i]: return false
 	return true
 
 // Child, parent pairs come from the original preorder. A high bit
@@ -230,8 +254,9 @@ fn ce_publish_parent(edges: Slice[u64], id: u64) -> u64:
 	return parent
 
 @export_abi
-fn ce_publish_item(key: u64, equal: bool, previous, current: Slice[u64]) -> bool:
+fn ce_publish_item(key: u64, equal, same_edges: bool, previous, current: Slice[u64]) -> bool:
 	if not equal: return true
+	if same_edges: return false
 	let id=ce_publish_id(key:,node:true)
 	return ce_publish_parent(edges:previous,id:)!=ce_publish_parent(edges:current,id:)
 
@@ -242,3 +267,325 @@ fn ce_publish_side(key: u64, by_node, equal, removing: bool, wiped: Slice[u64]) 
 		for i in 0..<wiped.len:
 			if ce_publish_id(key:wiped[i],node:true)==id: return not removing
 	return not equal
+
+// Fold only the declared row span. Do all checks before copying so a
+// malformed child list or UTF-8 entry never modifies the destination.
+@export_abi
+fn ce_publish_children(children: Slice[u32], at, count: u32, edit dst: Slice[u32]) -> bool:
+	if at>children.len or count>children.len-at or count>dst.len: return false
+	for j in 0..<count:
+		dst[j]=children[at+j]
+	return true
+
+@export_abi
+fn ce_publish_text(bytes: Slice[u8], at, count: u32, edit dst: Slice[u8]) -> bool:
+	if at>bytes.len or count>bytes.len-at or count>dst.len: return false
+	if base_validate(s:bytes.tail(at).take(count))!=as_u64(count): return false
+	for j in 0..<count:
+		dst[j]=bytes[at+j]
+	return true
+
+// Borrow a revision only while copying its shown subset. The stored
+// stream is header, roots, removals, then sized node and entry records.
+// A node has seven words and a child count. An entry has eight words
+// and a byte count. The original f32 bits pass through unchanged.
+fn ce_publish_pack(meta: Slice[u64], children: Slice[u32], text: Slice[u8], edit words: Arena[u64]) -> bool:
+	if meta.len<10 or meta[6]>as_u64(children.len): return false
+	if meta[7]>as_u64(meta.len-10)/2: return false
+	let cut=10+2*as_u32(meta[7])
+	if meta[8]>as_u64(meta.len-cut)/9: return false
+	let split=cut+9*as_u32(meta[8])
+	if meta[9]>as_u64(meta.len-split)/10: return false
+	if split+10*as_u32(meta[9])!=meta.len: return false
+	for i in 0..<10:
+		if not words.push(meta[i]): return false
+	for i in 0..<as_u32(meta[6]):
+		if not words.push(as_u64(children[i])): return false
+	for i in 10..<cut:
+		if not words.push(meta[i]): return false
+	for j in 0..<as_u32(meta[8]):
+		let p=cut+9*j
+		if meta[p+7]>as_u64(children.len): return false
+		let at=as_u32(meta[p+7])
+		if meta[p+8]>as_u64(children.len-at): return false
+		for i in 0..<7:
+			if not words.push(meta[p+i]): return false
+		if not words.push(meta[p+8]): return false
+		for i in 0..<as_u32(meta[p+8]):
+			if not words.push(as_u64(children[at+i])): return false
+	for j in 0..<as_u32(meta[9]):
+		let p=split+10*j
+		if meta[p+8]>as_u64(text.len): return false
+		let at=as_u32(meta[p+8])
+		if meta[p+9]>as_u64(text.len-at): return false
+		let n=as_u32(meta[p+9])
+		if base_validate(s:text.tail(at).take(n))!=as_u64(n): return false
+		for i in 0..<8:
+			if not words.push(meta[p+i]): return false
+		if not words.push(as_u64(n)): return false
+		for i in 0..<n:
+			if not words.push(as_u64(text[at+i])): return false
+	return true
+
+// A typed Revision can name a bad span. Behind must still accept it.
+// Store the original offsets and arenas in that case. The ordered
+// reader passes them through to Snapshot, and a fold refuses them.
+// An incomplete metadata loan is a transport error, never a Revision.
+fn ce_publish_defer(meta: Slice[u64], children: Slice[u32], text: Slice[u8], edit words: Arena[u64]) -> bool:
+	if meta.len<10 or meta[6]>4294967295 or meta[7]>as_u64(meta.len-10)/2: return false
+	let cut=10+2*as_u32(meta[7])
+	if meta[8]>as_u64(meta.len-cut)/9: return false
+	let split=cut+9*as_u32(meta[8])
+	if meta[9]>as_u64(meta.len-split)/10: return false
+	if split+10*as_u32(meta[9])!=meta.len: return false
+	var bad=meta[6]>as_u64(children.len)
+	for j in 0..<as_u32(meta[8]):
+		let p=cut+9*j
+		let at=meta[p+7]
+		let count=meta[p+8]
+		if at>4294967295 or count>4294967295: return false
+		if at+count>as_u64(children.len): bad=true
+	for j in 0..<as_u32(meta[9]):
+		let p=split+10*j
+		let at=meta[p+8]
+		let count=meta[p+9]
+		if at>4294967295 or count>4294967295: return false
+		if at+count>as_u64(text.len): bad=true
+		else if base_validate(s:text.tail(as_u32(at)).take(as_u32(count)))!=count: bad=true
+	if not bad: return false
+	for i in 0..<meta.len:
+		if not words.push(meta[i]): return false
+	if not words.push(as_u64(children.len)): return false
+	for i in 0..<children.len:
+		if not words.push(as_u64(children[i])): return false
+	for i in 0..<text.len:
+		if not words.push(as_u64(text[i])): return false
+	return true
+
+fn ce_publish_collect(parts: Arena[CePublishPart], words: Arena[u64], node: bool, table: u32, edit index: Arena[CePublishEvent]) -> bool:
+	for i in 0..<parts.len:
+		let part=parts.at(i)
+		var pos=part.events
+		for j in 0..<as_u32(words.at(part.start+7)):
+			if words.at(pos+1)==as_u64(table):
+				let row=CePublishEvent(key:words.at(pos),payload:0,size:0)
+				if not ce_publish_put(node:,row:,edit index:): return false
+			pos+=2
+		for group in 0..<2:
+			let width=8+group
+			for j in 0..<as_u32(words.at(part.start+8+group)):
+				let size=width+as_u32(words.at(pos+width-1))
+				if node==(group==0):
+					let row=CePublishEvent(key:words.at(pos),payload:as_u64(pos),size:)
+					if not ce_publish_put(node:,row:,edit index:): return false
+				pos+=size
+	return true
+
+// The scene owner answers just the requested lookups. For each key
+// return presence and the full held key, including the old generation.
+fn ce_publish_merge(index: Arena[CePublishEvent], words: Arena[u64], node, cuts, forgets: bool, table, offset, start: u32, held: Slice[u64], edit dst: Slice[u64]) -> u32:
+	var pos=start
+	for i in 0..<index.len:
+		let row=index.at(i)
+		let at=2*(offset+i)
+		let old=held[at+1]
+		if held[at]>1: return 0
+		if held[at]==1 and ce_publish_id(key:old,node:)!=ce_publish_id(key:row.key,node:): return 0
+		if cuts:
+			if held[at]==1 and (row.payload==0 or (old!=row.key and not forgets)):
+				dst[pos]=old
+				dst[pos+1]=as_u64(table)
+				dst[7]+=1
+				pos+=2
+				dst[5]=dst[5]|scene_table_bit(table:)
+		else:
+			if row.payload!=0:
+				for j in 0..<row.size:
+					dst[pos]=words.at(as_u32(row.payload)+j)
+					pos+=1
+				if node: dst[8]+=1
+				else: dst[9]+=1
+				dst[5]=dst[5]|scene_table_bit(table:)
+	return pos
+
+// The child loan is the preorder concatenation, including empty leaves.
+@export_abi
+fn ce_publish_edges(keys: Slice[u64], counts, children: Slice[u32], edit pairs: Slice[u64]) -> bool:
+	var ranges: Arena[CeSpan]=arena_new(0)
+	if keys.len!=counts.len or pairs.len<children.len: return false
+	var first: u32=0
+	for i in 0..<keys.len:
+		if not ce_children_append(edit ranges:,first:,count:counts[i],size:children.len): return false
+		first+=counts[i]
+	if first!=children.len: return false
+	for i in 0..<ranges.len:
+		let span=ce_children_at(edit ranges:,index:i)
+		for j in span.first..<span.first+span.count:
+			pairs[j]=(keys[i]<<32)|as_u64(children[j])
+	return true
+
+@export_abi
+fn ce_publish_roots(previous, current: Slice[u32], before, after: u64) -> bool:
+	if before!=after or previous.len!=current.len: return false
+	for i in 0..<previous.len:
+		if previous[i]!=current[i]: return false
+	return true
+
+owner CePublishQueue:
+	shown: CeShown=CeShown(snapshot:1,count:0,fold:0)
+	handles: Arena[u32]=arena_new(0)
+	detached: bool=false
+	parts: Arena[CePublishPart]=arena_new(0)
+	words: Arena[u64]=arena_new(0)
+	nodes: Arena[CePublishEvent]=arena_new(0)
+	entries: Arena[CePublishEvent]=arena_new(0)
+	indexed: bool=false
+	node_id: u32=0
+	entry_id: u32=0
+
+	fn bind(snapshot: u32, fold: bool) -> bool:
+		if snapshot==0 or detached: return false
+		var next=ce_shown_new(snapshot:,fold:)
+		next.count=shown.count
+		shown=next
+		return true
+
+	// Detach the complete batch before lending any payload for application.
+	// Sequential handle i+1 identifies parts[i] until discard, even on error.
+	fn settle(snapshot: u32, whole, read: bool) -> u32:
+		if detached or snapshot!=shown.snapshot: return 4
+		let action=ce_shown_action(shown:,whole:,read:)
+		if action==1 or action==2:
+			var batch: FixedArray[u32,64]=fixed_new()
+			let n=ce_shown_take(edit shown:,edit parts:handles,edit batch:batch.as_mut_slice())
+			if n!=parts.len or n>64: return 4
+			for i in 0..<n:
+				if batch[i]!=i+1: return 4
+			detached=true
+		return action
+
+	fn pending() -> u32:
+		return parts.len
+
+	fn retain(meta: Slice[u64], children: Slice[u32], text: Slice[u8]) -> bool:
+		if detached or indexed or parts.len>=64: return false
+		let start=words.len
+		var packed=ce_publish_pack(meta:,children:,text:,edit words:)
+		var events=start
+		if packed:
+			events=start+10+as_u32(meta[6])
+		else:
+			while words.len>start:
+				words.pop()
+			packed=ce_publish_defer(meta:,children:,text:,edit words:)
+		if packed:
+			let part=CePublishPart(start:,stop:words.len,events:)
+			if parts.push(part):
+				if ce_shown_append(edit shown:,edit parts:handles,part:parts.len): return true
+				parts.pop()
+		while words.len>start:
+			words.pop()
+		return false
+
+	fn raw(i: u32) -> bool:
+		if i>=parts.len: return false
+		let p=parts.at(i)
+		return p.start==p.events
+
+	fn extent(i: u32) -> u32:
+		if i>=parts.len: return 0
+		let p=parts.at(i)
+		return p.stop-p.start
+
+	fn read(i: u32, edit dst: Slice[u64]) -> bool:
+		if i>=parts.len: return false
+		let p=parts.at(i)
+		if dst.len<p.stop-p.start: return false
+		for j in p.start..<p.stop:
+			dst[j-p.start]=words.at(j)
+		return true
+
+	fn prepare(node, entry: u32) -> u32:
+		if parts.len<2 or node==entry: return 0
+		if not indexed:
+			for i in 0..<parts.len:
+				let p=parts.at(i)
+				if p.start==p.events: return 0
+			nodes.clear()
+			entries.clear()
+			if not ce_publish_collect(parts:,words:,node:true,table:node,edit index:nodes): return 0
+			if not ce_publish_collect(parts:,words:,node:false,table:entry,edit index:entries): return 0
+			node_id=node
+			entry_id=entry
+			indexed=true
+		if node!=node_id or entry!=entry_id: return 0
+		return 1+nodes.len+entries.len
+
+	fn requests(edit dst: Slice[u64]) -> u32:
+		if not indexed or dst.len/2<nodes.len+entries.len: return 0
+		for i in 0..<nodes.len:
+			let row=nodes.at(i)
+			dst[2*i]=as_u64(node_id)
+			dst[2*i+1]=row.key
+		for i in 0..<entries.len:
+			let row=entries.at(i)
+			let at=2*(nodes.len+i)
+			dst[at]=as_u64(entry_id)
+			dst[at+1]=row.key
+		let extra=2*(nodes.len+entries.len)
+		if words.len>4294967295-extra: return 0
+		return words.len+extra
+
+	fn merge(base: u64, held: Slice[u64], forgets: bool, edit dst: Slice[u64]) -> u32:
+		if not indexed or held.len/2!=nodes.len+entries.len or held.len%2!=0: return 0
+		if dst.len<words.len or dst.len-words.len<held.len: return 0
+		let part=parts.at(parts.len-1)
+		var pos=part.events-part.start
+		for i in 0..<pos:
+			dst[i]=words.at(part.start+i)
+		dst[3]=base
+		dst[5]=0
+		dst[7]=0
+		dst[8]=0
+		dst[9]=0
+		for phase in 0..<2:
+			pos=ce_publish_merge(index:nodes,words:,node:true,cuts:phase==0,forgets:,table:node_id,offset:0,start:pos,held:,edit dst:)
+			if pos==0: return 0
+			pos=ce_publish_merge(index:entries,words:,node:false,cuts:phase==0,forgets:false,table:entry_id,offset:nodes.len,start:pos,held:,edit dst:)
+			if pos==0: return 0
+		return pos
+
+	fn discard() -> u32:
+		let n=parts.len
+		var next=ce_shown_new(snapshot:shown.snapshot,fold:shown.fold!=0)
+		shown=next
+		detached=false
+		handles.clear()
+		parts.clear()
+		words.clear()
+		nodes.clear()
+		entries.clear()
+		indexed=false
+		return n
+
+// Node::PartialEq compares geometry numerically. Preserve both signs
+// of zero in the payload, but treat them as equal here. NaN never
+// compares equal, including when its sign and payload are identical.
+fn ce_publish_float_equal(a,b: u64) -> bool:
+	if a>4294967295 or b>4294967295: return false
+	let x=a&as_u64(2147483647)
+	let y=b&as_u64(2147483647)
+	if x>2139095040 or y>2139095040: return false
+	return a==b or (x==0 and y==0)
+
+@export_abi
+fn ce_publish_node_equal(old, fresh: Slice[u64], previous, current: Slice[u32]) -> bool:
+	if old.len!=9 or fresh.len!=9 or previous.len!=current.len: return false
+	for i in 0..<9:
+		if i>=3 and i<7:
+			if not ce_publish_float_equal(a:old[i],b:fresh[i]): return false
+		else:
+			if old[i]!=fresh[i]: return false
+	for i in 0..<previous.len:
+		if previous[i]!=current[i]: return false
+	return true

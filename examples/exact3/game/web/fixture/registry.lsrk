@@ -1,0 +1,46 @@
+// A permanent row points into the byte pool and carries the stable handle
+// of its typed shape. Only the sorted slots move during insertion.
+pub record GwfSlot:
+	start: u32
+	end: u32
+	handle: u32
+
+pub record GwfIndex:
+	count: u32
+	used: u32
+	found: u32
+	refused: u32
+
+fn gwf_order(a,b: Slice[u8]) -> i32:
+	facets fuel
+	for i in 0..<a.len:
+		if i>=b.len or a[i]>b[i]: return 1
+		if a[i]<b[i]: return -1
+	if a.len<b.len: return -1
+	return 0
+
+@export_abi
+pub fn gwf_insert(state: GwfIndex, edit slots: Slice[GwfSlot], edit pool: Slice[u8], key: Slice[u8]) -> GwfIndex:
+	facets fuel
+	let n=state.count
+	let p=state.used
+	let bad=GwfIndex(count: n,used: p,found: 0,refused: 1)
+	if n>slots.len or p>pool.len: return bad
+	var low: u32=0
+	var high=n
+	while low<high:
+		let mid=low+(high-low)/2
+		let row=slots[mid]
+		if row.end>p or row.start>row.end: return bad
+		let order=gwf_order(a: pool.tail(row.start).take(row.end-row.start),b: key)
+		if order==0: return GwfIndex(count: n,used: p,found: row.handle,refused: 0)
+		if order<0: low=mid+1
+		else: high=mid
+	if n==slots.len or key.len>pool.len-p: return bad
+	for i in 0..<key.len: pool[p+i]=key[i]
+	var cursor=n
+	while cursor>low:
+		slots[cursor]=slots[cursor-1]
+		cursor=cursor-1
+	slots[low]=GwfSlot(start: p,end: p+key.len,handle: n+1)
+	return GwfIndex(count: n+1,used: p+key.len,found: 0,refused: 0)

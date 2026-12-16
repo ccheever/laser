@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import subprocess
+import native_report
 import tempfile
 from replay import inputs, literal, assemble
 
@@ -41,4 +42,4 @@ if __name__ == "__main__":
         path = folder / "plan_replay.lsrk"
         (folder / "apple_tool.lsrk").write_text(assemble(folder))
         path.write_text(program() + fixtures()[1])
-        subprocess.run([env["LASER"], "test", str(path)], env=env, check=True)
+        native_report.run(folder, env, path.name)

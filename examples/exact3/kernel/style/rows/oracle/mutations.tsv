@@ -95,3 +95,13 @@ family_order	KS_ROWS_FIRST[slot/4])+slot%4	KS_ROWS_FIRST[slot/4])+slot%3
 family_id	\xcf\x31\xe5	\xcf\x31\xe4
 mask_bound_loop	if id>=256: break	if id>=255: break
 text_rotate	id==99 or id==104 or id==62	id==99 or id==104 or id==61
+row_action	if tag==29: return 1	if tag==29: return 2
+row_malformed	if tag<=36: return 0	if tag<=37: return 0
+row_order	ids[i-1]>=ids[i]	ids[i-1]>ids[i]
+row_written	written[id>>6]	written[0]
+row_snapshot	tag: 37,handle: id	tag: 36,handle: id
+row_publish	handle: value.payload	handle: 0
+row_request	if old.tag!=37 or value.tag>36	if old.tag!=37 or value.tag>=36
+row_first	if not valid: return 256+at	if not valid: return 257+at
+row_advance	start=at+1	start=at
+row_finish	if id==256: return 1	if id==256: return 2

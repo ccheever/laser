@@ -53,11 +53,8 @@ def install(work,src,rust):
         println!("cargo:rerun-if-changed={}/libhook_ffi.rlib",env!("HOOK_LIB"));'''))
     path=src/'control/emission.rs'
     old=path.read_text()
-    row=section(old,'pub(crate) struct RowHooks','impl RowHooks {')
-    row=row.replace('contained_reach: true','contained_reach: k::web_hooks_defaults().unwrap()&1!=0')
-    row=row.replace('row_input: true','row_input: k::web_hooks_defaults().unwrap()&2!=0')
-    row=row.replace('press: "node._press(e)"','press: literal(7,false)').replace('click: "if(row.tag!==\'input\')"','click: literal(8,false)')
-    path.write_text(literals+row+(here/'emission.rs').read_text()+section(old,'#[cfg(test)]','pub(crate) fn parts('))
+    row=adapter_row(old)
+    path.write_text(literals+row+(here/'transfer.rs').read_text()+(here/'emission.rs').read_text()+section(old,'#[cfg(test)]','pub(crate) fn parts('))
     path=src/'control.rs'
     s=path.read_text()
     # Only the sibling predicates and Reader definition are needed.
@@ -79,3 +76,10 @@ def install(work,src,rust):
     flags=Path('../controls/oracle/adapter/flags.rs').read_text()
     header+='impl Hooks { '+flags[flags.index('fn control_reader'):]
     path.write_text(header+(here/'control.rs').read_text()+s[s.index('#[cfg(test)]'):])
+
+def adapter_row(old):
+    row=section(old,'pub(crate) struct RowHooks','impl RowHooks {')
+    row=row.replace('contained_reach: true','contained_reach: k::web_hooks_defaults().unwrap()&1!=0')
+    row=row.replace('row_input: true','row_input: k::web_hooks_defaults().unwrap()&2!=0')
+    row=row.replace('press: "node._press(e)"','press: literal(7,false)').replace('click: "if(row.tag!==\'input\')"','click: literal(8,false)')
+    return row

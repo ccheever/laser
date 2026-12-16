@@ -3,7 +3,7 @@
 Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The lead maintains
 [shared.lsrk](shared.lsrk), this plan, [GROUPS.tsv](GROUPS.tsv), the
 crate interface and the aggregate checks, vendor tree and coverage. The
-first group is render. Each other writer owns just the named directory,
+current lead group is paths. Each other writer owns the named directory,
 including its own source order, check, oracle, mutation cases, evidence
 and proposed coverage rows. Send changes to shared types to the lead.
 Never fork a dependency schema. Rust test files stay Rust, including
@@ -11,7 +11,9 @@ the support modules. Their group owns case capture and replay.
 
 ## Frozen interface v1
 
-The frozen v1 definitions live in shared.lsrk. Update 6 adds shared operations and new layouts in [shared](shared), listed in [EXPORTS.md](EXPORTS.md). Import selected public
+The frozen v1 definitions live in shared.lsrk. The sibling
+[shared/shared.lsrk](shared/shared.lsrk) points to this same file.
+Copy its contents when staging a consumer. Update 6 adds shared operations and new layouts in [shared](shared), listed in [EXPORTS.md](EXPORTS.md). Import selected public
 records by name from a sibling copy staged unchanged in scratch.
 See [LLP 0040.001.000](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
 A type-only file works on 2f0700f0. Keep private invariants inside the
@@ -104,8 +106,12 @@ names. Keep private helpers specific to their module.
 
 Each row names the writer, Rust lines from the brief, prerequisite groups,
 state owner and K interface. GROUPS.tsv is the exact file assignment.
-Dependencies describe the first usable interface. Independent groups
-can start from constructed rows and recorded completions. Back edges
+All 47 other groups are open and ready. The needs column records
+the integration order. Start with the published types and use a local
+stand-in for any missing operation. Record each stand-in in research.md
+and switch to the producer once available. The coverage-only directories
+are assignment ledgers. They do not imply that another lane is active.
+Groups can start from constructed rows and recorded completions. Back edges
 such as session calls into driver, profile compilation and maps asking
 for lowering use completed inputs until the join. Run the full suites
 only after assembling their producers. A fixture group publishes replay

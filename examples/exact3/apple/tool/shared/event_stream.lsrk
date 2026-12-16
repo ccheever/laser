@@ -1,0 +1,25 @@
+from "types.lsrk" import AtEvents
+
+pub record AtEventStream:
+	generation: u64
+	events: AtEvents
+	closing: bool
+
+pub fn at_event_stream_open(generation: u64, child, lines: u32) -> AtEventStream:
+	requires child!=4294967295 and lines!=4294967295
+	return AtEventStream(generation:, events: AtEvents(child:, lines:), closing: false)
+
+pub fn at_event_stream_lines(stream: AtEventStream, generation: u64) -> u32:
+	if stream.closing or stream.generation!=generation: return 4294967295
+	return stream.events.lines
+
+pub fn at_event_stream_stop(edit stream: AtEventStream, generation: u64) -> u32:
+	if stream.closing or stream.generation!=generation: return 4294967295
+	stream.closing=true
+	return stream.events.child
+
+pub fn at_event_stream_reap(edit stream: AtEventStream, generation: u64, child: u32) -> u32:
+	if not stream.closing or generation!=stream.generation or child!=stream.events.child: return 4294967295
+	let receiver=stream.events.lines
+	stream.events=AtEvents(child: 4294967295, lines: 4294967295)
+	return receiver

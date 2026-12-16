@@ -1,0 +1,486 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rungs": {
+    "1": {
+      "commands": [
+        [
+          "rustc --version",
+          0
+        ],
+        [
+          "laser --version",
+          0
+        ],
+        [
+          "laser verify $TMPDIR/inspect.lsrk --lean --target=native64 --json",
+          0
+        ],
+        [
+          "laser build $TMPDIR/inspect.lsrk --lean --target=native64 --release --emit-abi $TMPDIR/abi --static-lib $TMPDIR/abi/libinspect.a",
+          0
+        ],
+        [
+          "laser verify $TMPDIR/inspect.lsrk --lean --target=wasm32 --json",
+          0
+        ],
+        [
+          "laser build $TMPDIR/inspect.lsrk --lean --target=wasm32 --release -o $TMPDIR/inspect.wasm",
+          0
+        ]
+      ],
+      "base": "007",
+      "sha256": "148a5ec303d46132aa5bc16f357377d37de4ec3f9b21ad80b8fb744f90a1b7b9",
+      "native64": {
+        "approved": 1393,
+        "residual": 883
+      },
+      "wasm32": {
+        "approved": 1393,
+        "residual": 883
+      }
+    },
+    "2": {
+      "commands": [
+        [
+          "rustc --edition=2021 -O places.rs",
+          0
+        ],
+        [
+          "$TMPDIR/places",
+          0
+        ],
+        [
+          "rustc --edition=2021 -O boundary.rs",
+          0
+        ],
+        [
+          "$TMPDIR/boundary",
+          0
+        ],
+        [
+          "rustc --edition=2021 -O boundary.rs --cfg exact_native",
+          0
+        ],
+        [
+          "$TMPDIR/boundary",
+          0
+        ],
+        [
+          "laser test $TMPDIR/replay.lsrk --json",
+          0
+        ],
+        [
+          "laser build $TMPDIR/replay.lsrk --lean --release --target=wasm32 -o $TMPDIR/replay.wasm",
+          0
+        ],
+        [
+          "node ../oracle/wasm_test.js $TMPDIR/replay.wasm",
+          0
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "laser test $TMPDIR/mutant.lsrk",
+          1
+        ],
+        [
+          "cargo test --offline --locked -p exact-core-engine --features state-schema --test inspect_capture -- --test-threads=1",
+          0
+        ],
+        [
+          "cargo test --offline --locked -p exact-core-engine --features development --lib --no-run --message-format=json",
+          0
+        ],
+        [
+          "rustc --edition=2021 -O parser.rs -L abi -lstatic=inspect 207 Cargo dependency directories --extern serde_json --extern exact_num --extern exact_plan",
+          0
+        ],
+        [
+          "$TMPDIR/parser",
+          0
+        ],
+        [
+          "$TMPDIR/parser sweep",
+          0
+        ],
+        [
+          "$TMPDIR/parser subjects",
+          0
+        ],
+        [
+          "rustc --edition=2021 -O empty_tokens.rs -L abi -lstatic=inspect",
+          0
+        ],
+        [
+          "rustc --edition=2021 -O -Cdebug-assertions=yes owners.rs -L abi -lstatic=inspect",
+          0
+        ],
+        [
+          "$TMPDIR/owners",
+          0
+        ],
+        [
+          "rustc --edition=2021 -O images.rs -L abi -lstatic=inspect",
+          0
+        ],
+        [
+          "$TMPDIR/images",
+          0
+        ],
+        [
+          "rustc --edition=2021 -O -Cdebug-assertions=yes owners.rs -L abi -lstatic=inspect --cfg exact_native",
+          0
+        ],
+        [
+          "$TMPDIR/owners",
+          0
+        ],
+        [
+          "rustc --edition=2021 -O images.rs -L abi -lstatic=inspect --cfg exact_native",
+          0
+        ],
+        [
+          "$TMPDIR/images",
+          0
+        ],
+        [
+          "cargo test --offline --locked -p exact-core-engine --features state-schema --test inspect_capture -- --test-threads=1",
+          0
+        ],
+        [
+          "cargo test --offline --locked -p exact-core-engine --features state-schema --test inspect_capture --no-run --message-format=json",
+          0
+        ],
+        [
+          "$TARGET/debug/build/exact-core-engine/33ad1062b7f0d31c/out/inspect_capture-33ad1062b7f0d31c --test-threads=1",
+          0
+        ]
+      ],
+      "vectors": 84,
+      "passed": 412,
+      "arms": [
+        "native -O3",
+        "ASan/UBSan forced checks",
+        "Pilot"
+      ],
+      "wasm": 412,
+      "refused": [
+        [
+          "tail[mid]=58",
+          "tail[mid]=59"
+        ],
+        [
+          "cols>=2",
+          "cols>2"
+        ],
+        [
+          "seeds&60",
+          "seeds&28"
+        ],
+        [
+          "events=513",
+          "events=2"
+        ],
+        [
+          "line=st[5]",
+          "line=st[6]"
+        ],
+        [
+          "if tag==115:",
+          "if tag==117:"
+        ],
+        [
+          "if turns[mid]<index:",
+          "if turns[mid]<=index:"
+        ],
+        [
+          "if kind==2: return 4",
+          "if kind==2: return 5"
+        ],
+        [
+          "if test and not native:",
+          "if test and native:"
+        ],
+        [
+          "if completed==3 and not opened:",
+          "if completed==3 and opened:"
+        ],
+        [
+          "if verification: mode=3",
+          "if verification: mode=1"
+        ],
+        [
+          "if duplicate: continue",
+          "if duplicate: break"
+        ],
+        [
+          "if tag>=kinds.len:",
+          "if tag<kinds.len:"
+        ],
+        [
+          "if turns[i]==index: return as_i64(i)",
+          "if turns[i]!=index: return as_i64(i)"
+        ],
+        [
+          "ce_walk(opened:engine.session!=0",
+          "ce_walk(opened:false"
+        ],
+        [
+          "return suffix.first+1",
+          "return suffix.first"
+        ],
+        [
+          "if token.view!=view: continue",
+          "if token.view==view: continue"
+        ],
+        [
+          "turns.take_mut(live+1),index:",
+          "turns.take_mut(live+1),index:0"
+        ],
+        [
+          "ce_inspect_mask(native:,secure:,refusal:",
+          "ce_inspect_mask(native:,secure:false,refusal:"
+        ],
+        [
+          "key:input.tail(key.first).take(key.count)",
+          "key:b\"\""
+        ],
+        [
+          "if index<as_i64(store.count):",
+          "if index>as_i64(store.count):"
+        ],
+        [
+          "ce_scene(readable:row.readable!=0",
+          "ce_scene(readable:false"
+        ],
+        [
+          "if not ce_inspect_push(children:",
+          "if ce_inspect_push(children:"
+        ],
+        [
+          "active:ce_inspect_active(edit regions:,key:)",
+          "active:false"
+        ],
+        [
+          "ce_inspect_read(op:as_u8(args[0])",
+          "ce_inspect_read(op:0"
+        ],
+        [
+          "ce_inspect_paths(text:,ends:,edit rows:order)",
+          "ce_inspect_paths(text:b\"\",ends:,edit rows:order)"
+        ]
+      ],
+      "stock_contract": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --test contract",
+        "exit": 101,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "failure": "gine-core-engine-g-inspect/target/ce-inspect/tree/filesystem)\n   Compiling icu_casemap v2.4.0\n   Compiling exact-plan-kernel-helpers v0.1.0 ($TREE/plan/kernel-helpers)\n   Compiling regex v1.13.2\n   Compiling exact-module-schema v0.1.0 ($TREE/modules/schema)\n   Compiling exact-text-balance v0.1.0 ($TREE/text/balance)\n   Compiling exact-core-regions v0.1.0 ($TREE/engine/core-regions)\n   Compiling exact-core-http v0.1.0 ($TREE/engine/core-http)\n   Compiling glob v0.3.4\n   Compiling semver v1.0.28\n   Compiling contract v0.1.0 ($TREE/contract/cli)\n   Compiling exact-core-fetch v0.1.0 ($TREE/engine/core-fetch)\nerror: failed to build archive at `$TARGET/debug/build/contract/f79c2a0b3c7fc0fb/out/libcontract-f79c2a0b3c7fc0fb.rlib`: No space left on device (os error 28)\n\nerror: could not compile `contract` (lib) due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\n"
+      },
+      "stock_ownership": 27,
+      "stock_observations": 114,
+      "cases": [
+        "authored_tests_record_committed_clipboard_text_in_order",
+        "clipboard_package_writes_share_the_committed_command_order",
+        "compiled_engine_reads_screen_state_scene_and_exclusions"
+      ],
+      "parser_vectors": 203,
+      "generated_per_entry": 1000000,
+      "generated_subjects": 1000001,
+      "history_and_paths": {
+        "token_replacement_refused": true,
+        "portable": 1000000,
+        "portable_walks": 16384,
+        "portable_token_and_turn_pairs": 1000000,
+        "portable_images": 1000000,
+        "native": 1000000,
+        "native_walks": 16384,
+        "native_token_and_turn_pairs": 1000000,
+        "native_images": 1000000
+      },
+      "adapted_ownership": 27,
+      "adapted_observations": 114,
+      "images": 96,
+      "bypass_refused": [
+        "cli_loc_table",
+        "cli_loc_rank",
+        "ce_compiled_new",
+        "ce_inspect_directory",
+        "ce_canonical",
+        "ce_inspect_plan_options",
+        "ce_place_fmt",
+        "ce_declared",
+        "ce_compiled_mapped",
+        "ce_compiled",
+        "ce_screen",
+        "ce_inspect_projection",
+        "ce_inspect_directory_loan",
+        "ce_inspect_tokens",
+        "ce_inspect_site",
+        "ce_shell_new",
+        "ce_shell_open",
+        "ce_shell_retire",
+        "ce_shell_detach",
+        "ce_shell_exchange_closed",
+        "ce_inspect_step",
+        "ce_plain_mounts",
+        "ce_detail",
+        "ce_inspect_assign",
+        "ce_inspect_drop",
+        "ce_inspect_patch",
+        "ce_inspect_turn",
+        "ce_inspect_file_add",
+        "ce_inspect_file_get",
+        "ce_inspect_revision_error",
+        "ce_inspect_exclusion",
+        "obs_encode",
+        "obs_schema",
+        "ce_inspect_roots",
+        "ce_inspect_handler"
+      ],
+      "replacement_refused": [
+        "ce_inspect_turn",
+        "ce_inspect_projection",
+        "ce_inspect_directory_loan",
+        "ce_inspect_exclusion"
+      ]
+    },
+    "3": {
+      "engine": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development",
+        "exit": 101,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "failure": "error[E0063]: missing field `clipboard` in initializer of `Links`\n --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1\n  |\n1 | exact_core_plan::Links {\n  | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `exact-core-engine` (test \"contract\") due to 1 previous error\nwarning: build failed, waiting for other jobs to finish...\nwarning: unused dependency `exact-plan-observe`\n  --> engine/core-engine/Cargo.toml:35:1\n   |\n35 | exact-plan-observe = { path = \"../../plan/observe\", optional = true }\n   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n   |\n   = note: `cargo::unused_dependencies` is set to `warn` by default\nhelp: consider removing the dependency on `exac"
+      },
+      "other_targets": {
+        "command": "cargo test --offline --locked -p exact-core-engine --features development --lib --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test oracle --test pages_engine --test pull_to_refresh --test row_pairs --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
+        "exit": 0,
+        "passed": 254,
+        "failed": 0,
+        "ignored": 6
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-engine-origin-development",
+        "exit": 0,
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0
+      },
+      "exact_state": {
+        "command": "cargo test --offline --locked -p exact-session-verify --test exact_state",
+        "exit": 101,
+        "passed": 15,
+        "failed": 1,
+        "ignored": 0,
+        "failure": "l_canonical_state ... ok\ntest seeded_collection_window_offset_refuses_to_merge ... ok\ntest seeded_dropped_stamp_relation_detected_after_forget_input_stamp ... ok\ntest seeded_hidden_cached_resource_refuses_to_merge ... ok\ntest seeded_forced_hash_collision_preserves_signed_zero_and_replays_reciprocal_suffix ... ok\ntest seeded_lossy_projection_triggers_merge_falsification_backstop ... ok\ntest seeded_performance_now_absolute_clock_refuses_to_merge ... ok\ntest seeded_non_quiescent_boundary_and_opaque_surface_downgrade_to_tested ... ok\ntest seeded_raw_epoch_blocks_toggle_cycle_merge ... ok\ntest seeded_wide_color_and_nested_list_state_distinguished ... ok\ntest served_cli_merge_exact_state_earns_exhaustive_and_rejects_unknown_mode ... ok\ntest toggle_cycle_merges_across_advancing_epoch_and_restamped_admission ... ok\n\nfailures:\n\n---- closed_statics_and_thread_local_inventory_covers_five_crates stdout ----\n\nthread 'closed_statics_and_thread_local_inventory_covers_five_crates' (2984426) panicked at session/verify/tests/exact_state.rs:433:9:\nunlisted non-test statics in 5-crate runtime:\nengine/core-link/src/development.rs:14: unlisted static `ACCOUNT_SOURCES`\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    closed_statics_and_thread_local_inventory_covers_five_crates\n\ntest result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.73s\n\nerror: test failed, to rerun pass `-p exact-session-verify --test exact_state`\n"
+      },
+      "passed": false
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "verified_rung": 2,
+  "passed": false
+}

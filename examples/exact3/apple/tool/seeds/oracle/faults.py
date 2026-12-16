@@ -15,6 +15,16 @@ faults=[
     ('lost write','job[21]+=n','job[21]+=0'),
     ('cancel','job[4]=3','job[4]=1'),
     ('failure text','stream did not contain valid UTF-8','stream did not contain valid UTF-9'),
+    ('M1 overlap','i+=needle.len','i+=1'),
+    ('M6 final position','needle.len<=s.len-i','needle.len<s.len-i'),
+    ('M7 hex case','0123456789abcdef','0123456789ABCDEF'),
+    ('M2 UTF-8 byte 3','&0x80808080','&0x00808080'),
+    ('M3 exact refusal','n>as_u64(capacity)','n>=as_u64(capacity)'),
+    ('M4 escape boundary','mid*4)<=x','mid*4)<x'),
+    ('M5 missing anchor','hits.count!=1','hits.count>1'),
+    ('M8 slash','dir.len>0 and dir[dir.len-1]!=47','dir.len>0'),
+    ('M10 curdir','stop-p==1 and path[p]==46','false'),
+    ('M11 first duplicate','if j>0 and at_seeds_compare','if j>1 and at_seeds_compare'),
     ('release stub','var seedOverride','var seedOverridden'),
 ]
 
@@ -32,10 +42,17 @@ def check(env):
                 raise ValueError(label+' '+run.stderr[:600])
             detail=json.loads(run.stdout)
             print(label,detail.get('passed'),detail.get('failed'),flush=True)
+            from results import complete
+            complete(detail,'fault.lsrk')
             if label=='control':
                 assert detail['ok'] and run.returncode==0
             else:
-                assert detail['failed'] and not detail['ok'], (label,detail)
+                assert run.returncode==1 and detail['failed'] and not detail['ok'], (label,detail)
+                regression={'M2':'test_utf8_high_byte','M3':'test_exact_unknown_size','M4':'test_debug_transitions'}
+                if label[:2] in regression:
+                    assert not detail['fuel_exhausted']
+                    failure=next(f for f in detail['failures'] if f['test']==regression[label[:2]])
+                    assert failure['pilot']=='Ok(0)' and failure['o3_success'] and failure['checked_success'],failure
                 result[label]=detail['failed']
             (w/'faults.json').write_text(json.dumps(result,indent=2))
     return result

@@ -1,0 +1,43 @@
+from "outcome.lsrk" import AtRecipeOutcome, AtCatalogueTotals, at_outcome_new, at_outcome_verify, at_outcome_find, at_outcome_append, at_outcome_totals, at_outcome_join, at_outcome_ready
+
+@export_abi
+pub fn test_at_outcome_local_or_reuse() -> bool:
+	facets fuel
+	var rows: Arena[AtRecipeOutcome]=arena_new(0)
+	let hit=at_outcome_new(entry: 0, hit: true, unkeyable: false)
+	let local=at_outcome_new(entry: 4294967294, hit: false, unkeyable: true)
+	let built=at_outcome_new(entry: 13, hit: false, unkeyable: false)
+	if hit.hit!=1 or hit.unkeyable!=0 or hit.entry!=0: return false
+	if local.hit!=0 or local.unkeyable!=1 or local.entry!=4294967294: return false
+	if at_outcome_verify(row: hit, store: true) or at_outcome_verify(row: local, store: true): return false
+	if at_outcome_verify(row: built, store: false) or not at_outcome_verify(row: built, store: true): return false
+	if not at_outcome_append(edit rows:, row: hit) or not at_outcome_append(edit rows:, row: local): return false
+	if at_outcome_append(edit rows:, row: hit): return false
+	if at_outcome_find(rows:, entry: 4294967294)!=1 or at_outcome_find(rows:, entry: 13)!=4294967295: return false
+	if at_outcome_append(edit rows:, row: AtRecipeOutcome(entry: 4294967295, hit: 0, unkeyable: 0)): return false
+	if at_outcome_append(edit rows:, row: AtRecipeOutcome(entry: 1, hit: 2, unkeyable: 0)): return false
+	if at_outcome_append(edit rows:, row: AtRecipeOutcome(entry: 2, hit: 0, unkeyable: 2)): return false
+	return rows.len==2
+
+@export_abi
+pub fn test_at_outcome_join_order() -> bool:
+	facets fuel
+	var first: Arena[AtRecipeOutcome]=arena_new(0)
+	var last: Arena[AtRecipeOutcome]=arena_new(0)
+	var tally=at_outcome_totals(private: false)
+	if tally.entries!=0 or tally.hits!=0 or tally.private!=0: return false
+	if not at_outcome_join(edit totals: tally, rows: first, expected: 0): return false
+	if not at_outcome_ready(totals: tally, expected: 0): return false
+	if not at_outcome_append(edit rows: first, row: at_outcome_new(entry: 14, hit: false, unkeyable: false)): return false
+	if not at_outcome_append(edit rows: first, row: at_outcome_new(entry: 7, hit: true, unkeyable: false)): return false
+	if not at_outcome_append(edit rows: last, row: at_outcome_new(entry: 2, hit: false, unkeyable: true)): return false
+	if not at_outcome_join(edit totals: tally, rows: first, expected: 3): return false
+	if tally.hits!=1 or tally.entries!=2 or tally.private!=0 or at_outcome_ready(totals: tally, expected: 3): return false
+	if at_outcome_join(edit totals: tally, rows: last, expected: 1): return false
+	if at_outcome_join(edit totals: tally, rows: last, expected: 2): return false
+	if tally.hits!=1 or tally.entries!=2 or tally.private!=0: return false
+	if not at_outcome_join(edit totals: tally, rows: last, expected: 3): return false
+	if tally.hits!=1 or tally.entries!=3 or tally.private!=1 or not at_outcome_ready(totals: tally, expected: 3): return false
+	var prior=at_outcome_totals(private: true)
+	if not at_outcome_join(edit totals: prior, rows: first, expected: 2): return false
+	return prior.hits==1 and prior.entries==2 and prior.private==1

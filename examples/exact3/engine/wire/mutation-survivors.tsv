@@ -7,8 +7,8 @@ budget.lsrk	130	or	and	Only changes a test assertion. All expected values hold, 
 budget.lsrk	130	false	true	Only changes a test assertion. All expected values hold, so the same test returns true and no implementation changes.
 budget.lsrk	133	refused.code!=3 or t.strings!=0 or t.alloc!=0	false	Only changes a test assertion. All expected values hold, so the same test returns true and no implementation changes.
 codec.lsrk	99	wire_kind(id:, i: count)!=0	false	A message consumes a three-byte prefix. The pinned envelope starts with a two-byte field. A successful field consumes at least one byte so count never exhausts this loop with fields left.
-generate.lsrk	249	>=	>	At the boundary wire_word can only start at end or later. Its following guard also breaks.
-generate.lsrk	389	n==0	false	For zero bytes wire_paths returns zero and the next check refuses the input.
-generate.lsrk	28	<	<=	Earlier sweep. The enclosing condition has already established distinct bytes.
-table.lsrk	11	>	>=	Earlier sweep. A two-byte radix prefix with no digits yields zero either way.
-table.lsrk	126	at>=dst.len	false	Earlier sweep. The first iteration repeats the identical check before writing.
+project.lsrk	60	>=	>	At exact capacity base_quote receives an empty slice and returns -1. Both paths return dst.len.
+project.lsrk	62	<	<=	base_quote returns a negative error or at least the opening and closing quotes. Zero cannot occur.
+debug.lsrk	30	>	>=	Zero is handled by the preceding NUL escape. At shift zero the second conjunct is false for every nonzero scalar.
+table.lsrk	20	>=	>	At equality the first decimal loop iteration repeats the guard before writing a digit.
+table.lsrk	20	at>=dst.len	false	The first iteration performs the identical check before any write.

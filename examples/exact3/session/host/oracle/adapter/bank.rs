@@ -25,8 +25,9 @@ impl Bank {
             let n = crate::k::host_register(&mut self.table, &mut self.names, key.as_bytes(), tag)
                 .unwrap();
             if n == -1 {
-                self.table.resize(self.table.len() * 2, 0);
-                self.names.resize(self.names.len() * 2 + key.len(), 0);
+                assert!(self.table.len().min(self.names.len()) < u32::MAX as usize);
+                self.table.resize((self.table.len() * 2).min(u32::MAX as usize), 0);
+                self.names.resize((self.names.len() * 2 + key.len()).min(u32::MAX as usize), 0);
                 continue;
             }
             assert!(n >= 0);
@@ -48,7 +49,7 @@ impl Bank {
     }
 }
 fn launch_error(key: &str, reported: Option<&str>) -> String {
-    let mut buf = vec![0; key.len() + reported.unwrap_or("").len() + 100];
+    let mut buf = vec![0; (key.len() + reported.unwrap_or("").len() + 100).min(u32::MAX as usize)];
     let n = crate::k::host_launch_error(
         key.as_bytes(),
         reported.unwrap_or("").as_bytes(),

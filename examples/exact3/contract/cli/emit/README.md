@@ -13,7 +13,7 @@ text result with its own discriminator. No call retains a reference.
 | ValueCrate (DataSeam, Plan) | CliValueCrate, tags 0 and 1 | shared schema, caller selects |
 | RustOptions (value_crate, emit_value, emit_sources, emit_json) | CliRustOptions | shared schema, caller lends |
 | RustOptions::default | cli_rust_options_default | K value |
-| compile_path_for_rust | cli_compile_path_for_rust via cli_emit_resume | K chooses operations and orders shape names, driver owns compilation |
+| compile_path_for_rust | cli_emit_driver, cli_emit_lease, cli_emit_batch | K selects overlays, orders sources and shapes, advances the compiler and publishes failures |
 | rust | cli_rust | K default selection and writer |
 | rust_json | cli_rust_json | K JSON selection and writer |
 | rust_with_options | cli_rust_with_options | K reachable record set and source dispatch |
@@ -41,7 +41,10 @@ enum fields, owner metadata and whole JSON keys. Use the same sampling
 rule and include the projection, with no redecode on either side.
 
 For TypeScript use the Post plan, including tape allocation, the complete
-declaration output and the same alternating pairs.
+declaration output and the same alternating pairs. The snapshot comparison
+uses the two unknown timers. Its section compares borrowing and copying
+the diagnostic list on both sides. Its integrated baseline is the shipping
+Rust call with no added copy.
 
 ## Delivered boundary
 
@@ -65,19 +68,24 @@ index strings appended after the plan's strings. String and action
 spans are relative to the trailing byte pool. See [view.lsrk](view.lsrk)
 for column order and [common.lsrk](common.lsrk) for validation.
 
-The compiler and design operations use cli_emit_resume. The host owns
-the graph, compiler, file and parsed Forma leases and services each
-request. K checks the session, generation and sequence, handles refusal
+The provider uses cli_emit_driver over cli_emit_resume. The six lead
+modules are imported as unmodified siblings by [join.py](oracle/join.py).
+K builds a source table, seals the graph and publishes ordered IDs.
+The host lends the loader dictionaries, compiler, file and parsed
+Forma objects for each requested operation. K checks the session, generation and sequence, handles refusal
 and chooses the next request. See [the handoff](NOTES.md) for operation
 numbers and completions. cli_emit_plan_step applies the option rule before
 asking the Plan owner to revalidate. The adapter projects each PlanError
 or CodeError into a tag and fields. K owns all diagnostic text. During
 projection cli_emit_alias uses the vendored plan query for action code.
 
-The editor client uses cli_emit_editor with checked type IDs held by
-the symbols group. A pending node causes a request for one ID. K resumes
-with a fresh projection, writes the type and returns the new names in
-first-use order. A missing later field keeps the preceding names. Only the caller retains the IDs across visits.
+Plan summaries and the editor import CliTsType and CliTsNode from the
+lead. K maps the Plan through cli_ts_plan_node. In the editor K assigns
+pending child IDs, requests one raw type at a time and calls
+cli_ts_checked_node. Both paths build the table with cli_ts_note and
+read it with cli_ts_lookup. A missing later field keeps the preceding
+names. The owner lends original labels, alias candidates and opaque IDs.
+Only the owner keeps handles across calls. See [the protocol](NOTES.md).
 cli_emit_parameter checks identifier spelling. cli_emit_utf8 checks
 design bytes before the Forma call. cli_emit_exports verifies the
 resulting spans. The adapter supplies no output templates or JSON parser.
@@ -92,7 +100,7 @@ checkout for RUST_TREE.
 * `./check.sh build` builds Lean-checked native and Wasm libraries
   without the Rust tree. Join sources in [order](order).
 * `./check.sh replay` checks the committed vectors, a native caller,
-  Wasm, the name sweep and the Unicode table. It writes replay.json
+  Wasm, the driver and name sweeps and the Unicode table. It writes replay.json
   under the emit scratch directory beside CARGO_TARGET_DIR.
 * `./check.sh` also reharvests the oracle, runs both integration suites
   and checks the mutants. It writes [evidence.json](evidence.json)
@@ -103,15 +111,22 @@ checkout for RUST_TREE.
 The harness uses the lead's scratch-copy helper and compiler wrapper.
 It captures calls by aliasing the test crate in copies of the two direct
 test modules. The library stays unchanged during harvest. Integration
-uses the original test files and replaces writer bodies only in scratch.
+uses the original test files. In scratch only, it substitutes the three
+writer modules and routes unmapped compile_path_source_all through the
+K driver. The underlying compile_path_output producer stays unchanged.
+The scratch symbols provider lends Ty arguments instead of implementing
+the Node callback. Its map, enum layout and alias builder stay unchanged.
+The docs replay imports both fixture texts only when testing.
 A second build after each suite compares private and public results,
 observes completed calls through the generated bindings and rejects
-matching stock text supplied with the call skipped. The seeded audit
-samples ten changes per executable file with seed 7 and runs the same
-K tests in a fresh Wasm instance per mutant. See [audit response](AUDIT-RESPONSE.md).
+matching stock text supplied with the call skipped and a changed answer
+with all bindings present. The seeded audit samples ten changes per
+executable file with seed 7 and runs the same three-arm K tests per
+mutant. For incremental checks set EMIT_MUTATE_FILES to the space-separated
+edited implementation filenames. Counts exclude retained trials. See [audit response](AUDIT-RESPONSE.md).
 The benchmark uses the adapter's emit function and separately times prevalidated
 writers. See [research](research.md) for comparison limits.
 
-The check uses 2,620 lines of harness under oracle, 833 in oracle/adapter
+The check uses 3,584 lines of harness under oracle, 1,073 in oracle/adapter
 and six in check.sh. These counts include test code and exclude data,
 generated bindings, vendored files and shared tools.

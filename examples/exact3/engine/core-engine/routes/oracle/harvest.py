@@ -13,7 +13,7 @@ def write(path,body):
 def reset(rust,tree):
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target','.lake'))
-    for file in [P('Cargo.lock'),pkg/'Cargo.toml',*(pkg/'src'/name for name in ['routing.rs','covered.rs','dialogs.rs'])]:
+    for file in [P('Cargo.lock'),pkg/'Cargo.toml',*(pkg/'src'/name for name in ['routing.rs','covered.rs','dialogs.rs','publication.rs','publication/structure.rs','native.rs','publish.rs'])]:
         write(tree/file,(rust/file).read_text())
 
 def observe(rust,tree):

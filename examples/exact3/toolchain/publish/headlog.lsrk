@@ -1,0 +1,21 @@
+from "xtc_headlog.lsrk" import XtcLedger, xtc_ledger_new, xtc_ledger_visit, xtc_ledger_frame
+
+@export_abi
+pub fn xtc_publish_lookup(count: u64, first: bool, commit, key: Slice[u8], edit cursor: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if cursor.len!=2 or cursor[1]!=0: return false
+	var row=xtc_ledger_new(count:)
+	if first:
+		if cursor[0]!=0: return false
+	else:
+		if cursor[0]>count: return false
+		row.request=cursor[0]
+		if not xtc_ledger_visit(edit row:,slot: cursor[0],commit:,key:): return false
+	cursor[0]=row.request
+	cursor[1]=row.found
+	return true
+
+@export_abi
+pub fn xtc_publish_frame(head: Slice[u8], edit tail: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return xtc_ledger_frame(head:,edit tail:)

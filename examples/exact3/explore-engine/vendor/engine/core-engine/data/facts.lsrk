@@ -1,0 +1,115 @@
+// Plan validation is an external session operation. Only ask for a
+// validation after the size and read-set checks have succeeded.
+const CE_DATA_READS: u32=40
+const CE_DATA_VALIDATE: u32=41
+const CE_DATA_INSERT: u32=42
+const CE_DATA_CLEAR: u32=43
+const CE_DATA_STORE: u32=44
+const CE_DATA_DIRTY: u32=45
+
+@export_abi
+pub fn ce_set_surface_record(data, present: bool, bytes: u64, reads, valid: u32) -> u32:
+	if not data: return EA_DROPPED
+	if present and bytes>16777216: return EA_APP_REFUSED
+	if reads==0: return CE_DATA_READS
+	if reads!=1: return EA_ACCEPTED
+	if not present: return CE_DATA_CLEAR
+	if valid==0: return CE_DATA_VALIDATE
+	if valid!=1: return EA_APP_REFUSED
+	return CE_DATA_INSERT
+
+@export_abi
+pub fn ce_set_time(epoch, offset: u64) -> u32:
+	if not ea_reading(epoch): return EA_APP_REFUSED
+	let minutes=f64_from_bits(offset)
+	if not (minutes>=-1080.0 and minutes<=1080.0): return EA_APP_REFUSED
+	return EA_ACCEPTED
+
+@export_abi
+pub fn ce_set_place(seed: u64) -> u32:
+	if not ea_reading(seed): return EA_APP_REFUSED
+	if base_m_integral(x: seed, p: 52, bias: 1023, mode: 0, sign: 0x8000000000000000)!=seed: return EA_APP_REFUSED
+	return EA_ACCEPTED
+
+// Source 0 is the host, 1 the active session and 2 a fresh default.
+@export_abi
+pub fn ce_data_fact_source(host, session: bool) -> u32:
+	if host: return 0
+	if session: return 1
+	return 2
+
+// Completion 0 means no session, 1 no change, 2 changed, 3 refused.
+// An unchanged session page must not replace the retained host sample.
+@export_abi
+pub fn ce_update_host_facts(page, observed: bool, completion: u32) -> u32:
+	if completion==2: return CE_DATA_DIRTY
+	if completion>2: return EA_COMMIT_REFUSED
+	if page and (completion==1 or not observed): return EA_ACCEPTED
+	return CE_DATA_STORE
+
+@export_abi
+pub fn ce_set_window_page(data, focused, kept: bool, restores: u32) -> u32:
+	if not data: return 0
+	var bits: u32=8|(restores<<16)
+	if kept: return bits|6
+	if focused: bits=bits|1
+	return bits
+
+@export_abi
+pub fn ce_set_window_focus(data, focused, persisted: bool, restores: u32) -> u32:
+	return ce_set_window_page(data:, focused:, kept: persisted, restores:)
+
+@export_abi
+pub fn ce_set_delivery(completion: u32) -> u32:
+	return ce_update_host_facts(page: false, observed: true, completion:)
+
+@export_abi
+pub fn ce_set_activities(linked, present: bool) -> u32:
+	var flags: u32=0
+	if linked: flags=1
+	if present: flags=flags|2
+	return flags
+
+@export_abi
+pub fn ce_take_clipboard_writes(module: bool, args: u32, record_value: bool, fields: u32) -> u32:
+	if args!=1: return 0
+	if not module: return 1
+	if record_value and fields==1: return 2
+	return 0
+
+@export_abi
+pub fn ce_take_haptics(kind: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not ce_state_utf8(kind): return 255
+	let names=PLAN_HAPTIC_KINDS
+	var start: u32=0
+	var code: u32=0
+	for i in 0..<names.len:
+		if names[i]==32:
+			if i-start==kind.len and names.eq_at(start,kind): return code
+			start=i+1
+			code+=1
+	if names.len-start==kind.len and names.eq_at(start,kind): return code
+	return 255
+
+// Each descriptor packs two string handles. The payload pool belongs to
+// the window. A short destination leaves the queue unchanged.
+@export_abi
+pub fn ce_take_surface_messages(edit queue: Slice[u64], count: u32, edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if count>queue.len: return 2
+	if count>dst.len: return 1
+	for i in 0..<count:
+		dst[i]=queue[i]
+		queue[i]=0
+	return 0
+
+@export_abi
+pub fn ce_pop_surface_message(edit queue: Slice[u64], count: u32) -> u64:
+	facets no_gc, fuel
+	if count==0 or count>queue.len: return 0
+	let first=queue[0]
+	for i in 1..<count:
+		queue[i-1]=queue[i]
+	queue[count-1]=0
+	return first

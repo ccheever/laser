@@ -34,4 +34,5 @@ pub fn test_cd_reload_copy() -> bool:
 	if cd_drain_live_tickets(terminal: true, live: ids.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
 	if dst[0]!=42 or dst[1]!=ids[1]: return false
 	if cd_queued_work_count(terminal: false, calls: 3, http: 4)!=0: return false
+	if cd_queued_work_count(terminal: true, calls: 4294967296, http: 4294967297)!=8589934593: return false
 	return cd_queued_work_count(terminal: true, calls: 4294967295, http: 4)==4294967299

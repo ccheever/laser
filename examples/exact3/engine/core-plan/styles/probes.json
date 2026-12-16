@@ -1,0 +1,120 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build styles.lsrk --release --lean --emit-abi abi --static-lib abi/libstyles.a",
+        "exit": 0,
+        "approved": 752,
+        "residual": 623
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --locked --offline --release -p exact-core-plan --message-format=json",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 -O -Cpanic=abort $EXTERNS $SEARCH probes.rs -o probes",
+        "exit": 0
+      },
+      {
+        "command": "./probes cp_field_diagnostic",
+        "exit": 0
+      },
+      {
+        "command": "./probes cp_field_dialog",
+        "exit": 0
+      },
+      {
+        "command": "./probes cp_field_number",
+        "exit": 0
+      },
+      {
+        "command": "./probes cp_math_px",
+        "exit": 0
+      },
+      {
+        "command": "./probes cp_session_port_observation",
+        "exit": 0
+      },
+      {
+        "command": "./probes cp_session_relink_columns",
+        "exit": 0
+      },
+      {
+        "command": "./probes cp_styles_column_units",
+        "exit": 0
+      },
+      {
+        "command": "./probes cp_styles_fit_content",
+        "exit": 0
+      },
+      {
+        "command": "./probes cp_styles_pane_apply",
+        "exit": 0
+      },
+      {
+        "command": "./probes cp_styles_translate_parts",
+        "exit": 0
+      },
+      {
+        "command": "./probes cp_styles_stack",
+        "exit": 0
+      }
+    ],
+    "3": []
+  },
+  "base": "007",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "source_sha256": "9f9398917dfc067bceb83bcd005e123d7c7b23001e79c55fda4463b89f79dcb4",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "direct_controls": {
+    "cp_field_diagnostic": {
+      "exit": 7,
+      "refused": true
+    },
+    "cp_field_dialog": {
+      "exit": 7,
+      "refused": true
+    },
+    "cp_field_number": {
+      "exit": 7,
+      "refused": true
+    },
+    "cp_math_px": {
+      "exit": 7,
+      "refused": true
+    },
+    "cp_session_port_observation": {
+      "exit": 7,
+      "refused": true
+    },
+    "cp_session_relink_columns": {
+      "exit": 7,
+      "refused": true
+    },
+    "cp_styles_column_units": {
+      "exit": 7,
+      "refused": true
+    },
+    "cp_styles_fit_content": {
+      "exit": 7,
+      "refused": true
+    },
+    "cp_styles_pane_apply": {
+      "exit": 7,
+      "refused": true
+    },
+    "cp_styles_translate_parts": {
+      "exit": 7,
+      "refused": true
+    },
+    "cp_styles_stack": {
+      "exit": 7,
+      "refused": true
+    }
+  },
+  "probe_sha256": "16f1bee5a6154cf1f4e29ae77cead285cfbcc3f2be9d4636426ba4e71567cdec"
+}

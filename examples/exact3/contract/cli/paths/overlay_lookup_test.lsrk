@@ -1,0 +1,31 @@
+from "overlay_lookup.lsrk" import cli_overlay_lookup
+
+pub fn test_cli_overlay_paths() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,3]=fixed_new()
+	ends[0]=4
+	ends[1]=8
+	ends[2]=11
+	let keys=b"/a/b/a/c./z"
+	if cli_overlay_lookup(ends: ends.as_slice(),keys:,candidate: b"//a///./b/",root: b"/a",bounded: true)!=1: return false
+	if cli_overlay_lookup(ends: ends.as_slice(),keys:,candidate: b"/a/c",root: b"/ab",bounded: true)!=0: return false
+	if cli_overlay_lookup(ends: ends.as_slice(),keys:,candidate: b"/a/c",root: b"/ab",bounded: false)!=1: return false
+	if cli_overlay_lookup(ends: ends.as_slice(),keys:,candidate: b"././z",root: b"",bounded: false)!=1: return false
+	if cli_overlay_lookup(ends: ends.as_slice(),keys:,candidate: b"z",root: b"",bounded: false)!=0: return false
+	if cli_overlay_lookup(ends: ends.as_slice(),keys:,candidate: b"/a",root: b"",bounded: false)!=0: return false
+	if cli_overlay_lookup(ends: ends.as_slice(),keys:,candidate: b"/a/b/..",root: b"",bounded: false)!=0: return false
+	return cli_overlay_lookup(ends: ends.as_slice(),keys:,candidate: b"a/c",root: b"",bounded: false)==0
+
+pub fn test_cli_overlay_limits() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32,2]=fixed_new()
+	if cli_overlay_lookup(ends: ends.as_slice().take(0),keys: b"",candidate: b"",root: b"",bounded: false)!=0: return false
+	if cli_overlay_lookup(ends: ends.as_slice(),keys: b"",candidate: b"",root: b"",bounded: false)!=1: return false
+	ends[0]=1
+	if cli_overlay_lookup(ends: ends.as_slice(),keys: b".",candidate: b".",root: b"",bounded: false)!= -2: return false
+	ends[1]=2
+	if cli_overlay_lookup(ends: ends.as_slice(),keys: b".",candidate: b".",root: b"",bounded: false)!= -2: return false
+	if cli_overlay_lookup(ends: ends.as_slice(),keys: b"...",candidate: b".",root: b"",bounded: false)!= -2: return false
+	if cli_overlay_lookup(ends: ends.as_slice(),keys: b".x",candidate: b".",root: b"",bounded: false)!=1: return false
+	if cli_overlay_lookup(ends: ends.as_slice(),keys: b".x",candidate: b"..",root: b"",bounded: false)!=0: return false
+	return cli_overlay_lookup(ends: ends.as_slice(),keys: b".\xff",candidate: b"\xff",root: b"",bounded: false)==1

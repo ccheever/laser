@@ -12,11 +12,31 @@ oracle=Path(__file__).resolve().parent
 def check_faults(root, name):
     service, count = {'occurrences': ('occ', 7), 'typed': ('typed', 6), 'functions': ('fn', 2),
                       'bindings': ('bind', 3), 'theme': ('theme', 3), 'design': ('design', 3),
-                      'classes': ('classes', 3), 'expansion': ('expansion', 3)}[name]
+                      'classes': ('classes', 3), 'expansion': ('expansion', 3),
+                      'cli_plan': ('cli_plan', 2), 'cli_rows': ('cli_rows', 3), 'cli_params': ('cli_params', 2),
+                      'cli_sites': ('cli_sites', 2), 'cli_app': ('cli_app', 2), 'views': ('view', 3), 'locals': ('locals', 3),
+                      'messages': ('messages', 1), 'font_store': ('font_store', 7), 'filters': ('filters', 2),
+                      'checked_job': ('checked', 7), 'scans': ('scan', 3), 'style_check': ('style_check', 3),
+                      'scope_walk': ('walk', 3), 'facts': ('facts', 10), 'syntax_index': ('syntax', 3),
+                      'anatomy_store': ('parts', 3), 'role_store': ('roles', 2), 'source_map': ('source_map', 2),
+                      'publication': ('publication', 3), 'admission': ('admission', 1), 'row_check': ('row_check', 4), 'equality': ('equality', 2),
+                      'component_names': ('component_names', 1), 'asset_windows': ('asset_windows', 1),
+                      'asset_catalog': ('asset_catalog', 2), 'asset_read': ('asset_read', 1),
+                      'route_lower': ('route_lower', 1), 'term_emit': ('term_emit', 1),
+                      'thunk_index': ('thunk_index', 1),
+                      'fold_sources': ('fold_sources', 1), 'param_ranges': ('param_ranges', 1), 'cli_result': ('cli_result', 3)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
-                     'design', 'params', 'classes', 'expansion'):
+                     'design', 'params', 'classes', 'expansion', 'lower_ops', 'cli_plan', 'rows_ops', 'cli_rows',
+                     'params_ops', 'cli_params', 'cli_app', 'cli_sites', 'sites_ops', 'fields', 'views', 'locals', 'messages', 'text', 'font_store',
+                     'filters', 'inherit_ops', 'checked_job', 'scans', 'scan_ops', 'style_check', 'style_ops',
+                     'lexical', 'scope_walk', 'checked', 'checked_shapes', 'inferred', 'ternaries', 'facts',
+                     'document', 'syntax_index', 'syntax_index_test', 'anatomy_ops', 'anatomy_store', 'role_store', 'role_ops', 'source_map', 'origin_ops', 'publication', 'publish_ops',
+                     'records', 'builder', 'tables', 'rows', 'admission', 'row_check', 'row_ops', 'equality', 'equality_ops',
+                     'component_names', 'component_name_ops', 'asset_windows', 'asset_catalog', 'asset_read', 'asset_ops',
+                     'route_lower', 'route_ops', 'term_emit', 'term_emit_ops', 'param_ranges', 'cli_result', 'cli_result_test',
+                     'fold_ops', 'fold_sources', 'expanded', 'syntax_equality', 'thunk_ops', 'thunk_index', 'thunk_index_test'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -24,7 +44,73 @@ def check_faults(root, name):
         body=source.read_text()
         # Substitute only the reported length or allocation result. The
         # response, cursor changes and rollback are the production logic.
-        if service=='expansion':
+        if service=='fold_sources':
+            changes=[('return rows.push(ClFoldSource(', 'return span!=42 and rows.push(ClFoldSource(')]
+        elif service=='cli_result':
+            changes=[('if not labels.push(name[i]):','if i==2 or not labels.push(name[i]):')]
+        elif service=='param_ranges':
+            changes=[('or not values.push(ClParamValue(', 'or handle==42 or not values.push(ClParamValue('),
+                     ('if lines.push(line):','if index!=42 and lines.push(line):'),
+                     ('or not errors.push(row):','or message==42 or not errors.push(row):')]
+        elif service=='term_emit':
+            changes=[('if not cells.push(m[site+2]):','if generation==41 or not cells.push(m[site+2]):'),
+                     ('or not cells.push(m[site+3])):', 'or generation==42 or not cells.push(m[site+3])):'),
+                     ('return findings.push(ClTermFinding(', 'return generation!=43 and findings.push(ClTermFinding(')]
+        elif service=='route_lower':
+            changes=[('if not parts.push(piece):', 'if generation==42 or not parts.push(piece):')]
+        elif service=='asset_read':
+            changes=[('or not pages.push(page):', 'or reply.data==42 or not pages.push(page):')]
+        elif service=='asset_catalog':
+            changes=[('if not names.push(name):','if name==42 or not names.push(name):'),
+                     ('or not used.push(row.name):','or row.name==42 or not used.push(row.name):'),
+                     ('or not refused.push(name):','or name==42 or not refused.push(name):')]
+        elif service=='component_names':
+            changes=[('if not rows.push(ClComponentName(', 'if generation==42 or not rows.push(ClComponentName(')]
+        elif service in ('equality','asset_windows'):
+            changes=[]
+        elif service=='row_check':
+            changes=[('if not broken.push(', 'if state.error==42 or not broken.push(')]
+        elif service=='admission':
+            changes=[('if not input.push(', 'if (id==42 and i==1) or not input.push('),
+                     ('if not items.push(item):', 'if item.id==42 or not items.push(item):')]
+        elif service=='publication':
+            changes=[('if not rows.push(item):', 'if item.derive==42 or not rows.push(item):')]
+        elif service=='roles':
+            changes=[('if not data.push(dst[i]):', 'if (span==41 and i==start+1) or not data.push(dst[i]):'),
+                     ('if not roles.push(row):', 'if span==42 or not roles.push(row):'),
+                     ('let first=data.len', 'var first=data.len\n  if span==43: first=4294967291\n  if span==44: first=4294967290')]
+        elif service=='parts':
+            changes=[('return parts.push(ClControlPart(', 'return mark!=42 and parts.push(ClControlPart('),
+                     ('or not chains.push(ClSlotChain(', 'or component==42 or not chains.push(ClSlotChain(')]
+        elif service=='syntax':
+            changes=[('if not uses.push(item):', 'if (generation==42 and uses.len==1) or not uses.push(item):')]
+        elif service=='walk':
+            changes=[('if not stack.push(ClWalkFrame(', 'if walk.generation==42 or not stack.push(ClWalkFrame(')]
+        elif service=='scan':
+            changes=[('if not rows.push(ClRetainedScan(', 'if bound==42 or not rows.push(ClRetainedScan(')]
+        elif service=='checked':
+            changes=[('if not regions.push(region):', 'if owner_id==42 or not regions.push(region):')]
+        elif service=='font_store':
+            changes=[('or not values.push(value)', 'or (name==41 and i==1) or not values.push(value)'),
+                     ('if not rows.push(ClMeasure(', 'if name==42 or not rows.push(ClMeasure('),
+                     ('or not faces.push(', 'or (name==41 and i==1) or not faces.push('),
+                     ('if not stacks.push(', 'if name==42 or not stacks.push(')]
+        elif service=='messages':
+            changes=[('if not data.push(text[i]):', 'if text[i]==42 or not data.push(text[i]):'),
+                     ('if rows.push(ClMessage(', 'if origin!=42 and rows.push(ClMessage('),
+                     ('let start=data.len', 'var start=data.len\n  if origin==43: start=4294967293\n  if origin==44: start=4294967290')]
+        elif service=='locals':
+            changes=[('or not names.push(ClLocalName(', 'or (scope==41 and i==1) or not names.push(ClLocalName('),
+                     ('if not frames.push(frame):','if scope==42 or not frames.push(frame):')]
+        elif service=='view':
+            changes=[('if not rows.push(row):','if source==42 or not rows.push(row):')]
+        elif service=='cli_sites':
+            changes=[('if not nodes.push(ClCliNode(', 'if site.instance==42 or not nodes.push(ClCliNode('),
+                     ('if not styles.push(ClCliStyle(', 'if row==42 or not styles.push(ClCliStyle('),
+                     ('if not links.push(ClCliLink(', 'if kind==2 or not links.push(ClCliLink(')]
+        elif service=='cli_rows':
+            changes=[('if not places.push(ClCliPlace(', 'if attr==42 or not places.push(ClCliPlace(')]
+        elif service=='expansion':
             changes=[('if not rows.push(link):','if original==42 or not rows.push(link):')]
         elif service=='classes':
             changes=[('or not attrs.push(input[i]):','or input[i]==42 or not attrs.push(input[i]):'),
@@ -37,8 +123,8 @@ def check_faults(root, name):
             changes=[('if not values.push(tuples.len):','if name==41 or not values.push(tuples.len):'),
                      ('or not values.push(tuples[i]):','or (name==42 and i==1) or not values.push(tuples[i]):'),
                      ('if not rows.push(row):','if name==43 or not rows.push(row):')]
-        elif service=='bind':
-            # The Plan append API takes an explicit cell limit.
+        elif service in ('thunk_index','bind','cli_plan','cli_params','cli_app','filters','style_check','facts','source_map'):
+            # These operations take explicit output limits.
             changes=[]
         elif service=='occ':
             changes=[
@@ -50,7 +136,7 @@ def check_faults(root, name):
             changes=[('if not bytes.push(code[i]):','if (type_id==41 and i==1) or not bytes.push(code[i]):'),
                      ('if not bodies.push(row):','if type_id==42 or not bodies.push(row):')]
         for old,new in changes:
-            assert body.count(old)==1
+            assert body.count(old)==(2 if service=='cli_rows' else 1)
             body=body.replace(old,new)
         source.write_text(body)
         shutil.copyfile(oracle/(name+'_faults.lsrk'),work/'faults.lsrk')

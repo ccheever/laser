@@ -11,6 +11,8 @@ source+=block(kind,'const SELECTOR:', 'const UNIT:')
 source+='fn log_name(name:&str)->bool { '+block(kind,'name\n            .strip_prefix','\n            && entry.file_type')+' }\n'
 source+='fn selector(bytes:[u8;64], mut file: &[u8])->std::io::Result<bool>{\n'+block(kind,'    let header = bytes','fn incarnation_name')
 source+=block(native,'const STAGED_JOURNAL:', 'const STAGED:')
+source+=block(native,'const EDIT_ENTRIES:', 'const WAL_HEADER:')
+source+=block(native,'fn small_edit(', 'fn checkpoint(')
 source+=block(native,'const APPLICATION_ID:', '\n')+'\n'
 source+=block(native,'fn damaged(', 'fn sqlite_refusal(')
 source+=block(native,'fn identified(', 'fn store_version(')

@@ -1,0 +1,14 @@
+from "wh_rate.lsrk" import wh_rate
+
+// The numbered store uses the rate directly. The observe API asks for
+// the charge of one more extent and refused flush in 4096-byte slices.
+// Split before adding the flush so even a maximal extent stays exact.
+@export_abi
+pub fn fh_browser_charge(size: u64, bound: bool, pressure: u64) -> u64:
+	let rate=wh_rate(size)
+	if not bound: return rate
+	let units=pressure/4096+256
+	let tail=pressure%4096
+	let last=(tail*rate+4095)/4096+2
+	if units>(18446744073709551615-last)/rate: return 18446744073709551615
+	return units*rate+last

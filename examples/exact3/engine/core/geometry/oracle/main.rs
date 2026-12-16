@@ -29,6 +29,7 @@ fn main() {
     admission::collect();
     refusal::collect();
     gaps::collect();
+    box_style::collect();
     points::collect();
     environment::collect();
     environment::regions();
@@ -226,6 +227,7 @@ fn plans() {
 }
 mod environment;
 mod gaps;
+mod box_style;
 mod points;
 mod refusal;
 mod admission;

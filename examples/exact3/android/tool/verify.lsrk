@@ -29,24 +29,46 @@ pub fn at_footer(rec: Slice[u8], end: u64, low, high: u32, edit row: Slice[u32])
 	row[2]=n
 	return true
 
+// The signing block ends at the central directory. Its 24-byte footer and
+// 8-byte head are read through separate loans, so a directory offset of
+// 2^32 or more works as in Rust. The footer returns the block length or 0.
+@export_abi
+pub fn at_signature_footer(footer: Slice[u8], directory: u64) -> u64:
+	if footer.len!=24 or directory<32: return 0
+	let n=at_wide(data: footer,i: 0)
+	if n<24 or n>directory-8: return 0
+	if not footer.eq_at(8,b"APK Sig Block 42"): return 0
+	return n+8
+
+@export_abi
+pub fn at_signature_head(head: Slice[u8], len: u64) -> bool:
+	return head.len==8 and len>=32 and at_wide(data: head,i: 0)==len-8
+
 @export_abi
 pub fn at_signature(data: Slice[u8], directory: u32) -> u32:
 	if directory<32 or directory>data.len: return 0
-	let n=at_wide(data:, i: directory-24)
-	if n<24 or n>as_u64(directory-8): return 0
-	let size=as_u32(n)+8
-	if not data.eq_at(directory-16,b"APK Sig Block 42"): return 0
-	if at_wide(data:, i: directory-size)!=n: return 0
-	return size
+	let len=at_signature_footer(footer: data.tail(directory-24).take(24),directory: as_u64(directory))
+	if len==0: return 0
+	let start=directory-as_u32(len)
+	if not at_signature_head(head: data.tail(start).take(8),len:): return 0
+	return as_u32(len)
 
+// The entry's offset, a ZIP32 word of its central record, or 2^32 when the
+// record is short.
 @export_abi
-pub fn at_entry(data: Slice[u8], limit: u32, central: Slice[u8], edit row: Slice[u32]) -> bool:
-	if row.len<6 or limit>data.len or central.len<46: return false
+pub fn at_entry_offset(central: Slice[u8]) -> u64:
+	if central.len<46: return 0x100000000
+	return as_u64(central.read_u32_le(42))
+
+// local starts at the entry's offset; available counts the bytes from there
+// to the payload end and may exceed local.len, which needs only the header,
+// name and extra field. row[3] is the data start relative to local.
+@export_abi
+pub fn at_entry_local(local: Slice[u8], available: u64, central: Slice[u8], edit row: Slice[u32]) -> bool:
+	if row.len<6 or central.len<46: return false
 	let names=at_half(data: central,i: 28)
 	let next=46+names+at_half(data: central,i: 30)+at_half(data: central,i: 32)
-	let pos=central.read_u32_le(42)
-	if next>central.len or pos>limit or limit-pos<30: return false
-	let local=data.tail(pos).take(limit-pos)
+	if next>central.len or available<30 or local.len<30: return false
 	if not local.eq_at(0,b"PK\x03\x04"): return false
 	let flags=at_half(data: central,i: 8)
 	let method=at_half(data: central,i: 10)
@@ -57,15 +79,24 @@ pub fn at_entry(data: Slice[u8], limit: u32, central: Slice[u8], edit row: Slice
 	if not local.eq_at(14,central.tail(16).take(12)): return false
 	if at_half(data: local,i: 26)!=names: return false
 	let start=30+names+at_half(data: local,i: 28)
-	if start>local.len or size>local.len-start: return false
+	if as_u64(start)>available or as_u64(size)>available-as_u64(start): return false
 	let name=central.tail(46).take(names)
 	if not local.eq_at(30,name) or base_validate(name)!=as_u64(names): return false
 	row[0]=names
 	row[1]=method
 	row[2]=plain
-	row[3]=pos+start
+	row[3]=start
 	row[4]=size
 	row[5]=next
+	return true
+
+@export_abi
+pub fn at_entry(data: Slice[u8], limit: u32, central: Slice[u8], edit row: Slice[u32]) -> bool:
+	if row.len<6 or limit>data.len or central.len<46: return false
+	let pos=central.read_u32_le(42)
+	if pos>limit: return false
+	if not at_entry_local(local: data.tail(pos).take(limit-pos),available: as_u64(limit-pos),central:,edit row:): return false
+	row[3]=pos+row[3]
 	return true
 
 // Codes 1 and 2 mean a malformed header and missing loads. 3+i names a bad load.

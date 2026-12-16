@@ -1,3 +1,4 @@
+from "type_rows.lsrk" import ct_type_decode
 from "shared.lsrk" import CtFrame
 from "shared.lsrk" import CtBinding
 from "text.lsrk" import base_validate
@@ -191,3 +192,36 @@ pub fn ct_frame_find(w: Slice[u32], text: Slice[u8], name: u32, query: Slice[u8]
 		at+=1
 		if at==width: at=0
 	return CT_INVALID
+
+// Each binding owns a range in the byte pool. The initial entry and
+// every replacement use the same length-prefixed structural payload.
+fn ct_frame_payload(text: Slice[u8], at: u32) -> bool:
+	if at>text.len or text.len-at<4: return false
+	let n=text.read_u32_le(at)
+	return n>0 and n<=text.len-at-4
+
+@export_abi
+pub fn ct_frame_retype(edit w: Slice[u32], text: Slice[u8], index, at: u32) -> u32:
+	if w.len<5 or not ct_frame_valid(w:, f: ct_frame_header(w)): return 3
+	if index>=w[1] or not ct_frame_payload(text:, at:): return 3
+	w[8+4*index]=at
+	return 0
+
+@export_abi
+pub fn ct_frame_binding(w: Slice[u32], text: Slice[u8], index: u32, edit meta: Slice[u32], edit rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if w.len<5 or not ct_frame_valid(w:, f: ct_frame_header(w)): return CT_ABSENT
+	if index>=w[1]: return CT_ABSENT
+	let base=5+index*4
+	let name=w[base]
+	let at=w[base+3]
+	if not ct_frame_payload(text:, at:) or not ct_frame_key(text:, name:): return CT_ABSENT
+	if meta.len<4: return CT_INVALID
+	let count=text.read_u32_le(at)
+	let n=ct_type_decode(data: text, start: at+4, length: count, edit rows:)
+	if n>=CT_INVALID: return n
+	meta[0]=name+4
+	meta[1]=text.read_u32_le(name)
+	meta[2]=w[base+1]
+	meta[3]=w[base+2]
+	return n

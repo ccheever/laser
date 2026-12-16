@@ -21,10 +21,15 @@
         for (row,(old,prior)) in created.map(|r|(r,(None,false))).chain(
             change.updated.iter().map(|r|(r.clone(),held(r.id).unwrap_or_default()))){
             let text=row.properties.owned(StringProperty::NavigationKey).ok().flatten().unwrap_or_default();
-            let outlet=row.layout.and_then(|l|l.parent).and_then(|p|
-                reader.ancestor(p,|id| reader.get(id).is_some_and(|r|back(&r))));
+            let mut backs=Vec::new();
+            if let Some(p)=row.layout.and_then(|l|l.parent){
+                reader.ancestor(p,|id|{
+                    backs.push(reader.get(id).is_some_and(|r|back(&r)) as u8);
+                    false
+                });
+            }
             let mut key=[0];
-            let has=k::ce_routes_key(text.as_bytes(),outlet.is_some(),&mut key).unwrap();
+            let has=k::ce_routes_mounted_key(text.as_bytes(),&backs,&mut key).unwrap();
             rows.extend([number(row.id),has as u64,key[0],back(&row) as u64,
                 old.is_some() as u64,old.unwrap_or_default(),prior as u64,0]);
         }

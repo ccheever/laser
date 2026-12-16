@@ -1,0 +1,55 @@
+// One count per reference, including repeated references to the same code.
+// Optional call ordinals use u32::MAX. Refuse the pair before either write.
+@export_abi
+pub fn cp_admission_instruction(op, call: u32, edit ops: Slice[u64], edit calls: Slice[u64]) -> u32:
+	if op>=ops.len: return 10
+	if call!=4294967295 and call>=calls.len: return 10
+	if ops[op]==18446744073709551615: return 16
+	if call!=4294967295:
+		if calls[call]==18446744073709551615: return 16
+		calls[call]+=1
+	ops[op]+=1
+	return 0
+
+// 0 dormant, 1 ordinary, 2 canonical clipboard name, 3 separate reply.
+@export_abi
+pub fn cp_admission_command(name: Slice[u8], select: u32, argc: u64, copy, writer, controls, scene: bool) -> u32:
+	if copy and argc==1:
+		if not writer or controls: return 0
+		return 2
+	if controls and not (name.len==15 and name.eq_at(0,b"setRootFontSize")): return 0
+	if (select&4194304)!=0 and argc==2 and scene:
+		if name.len==7 and name.eq_at(0,b"openURL"): return 3
+	return 1
+
+// Encode independent operand and signature findings and select at most
+// one unlinked reason in the same order as the scan. The two site rows
+// for modules share bit 6. The caller retains the original string id.
+@export_abi
+pub fn cp_admission_send(kind: Slice[u8], operand, argc: u64, name, select, params: u32, signature, typed, then_present, queued, sends, calls, schedule: bool) -> u32:
+	var flags:u32=0
+	if operand>=16777216 or name>=16777216: flags=1
+	let source=kind.len==7 and kind.eq_at(0,b"sources")
+	let fetch=kind.len==7 and kind.eq_at(0,b"fetches")
+	if source or fetch:
+		if not signature or not typed or as_u64(params)!=argc: flags=flags|2
+	let scheduled=then_present or queued
+	if scheduled: flags=flags|4
+	if not sends: flags=flags|8
+	else:
+		if source and not calls: flags=flags|16
+		else:
+			if scheduled and ((select&2)==0 or not schedule): flags=flags|32
+	if kind.len==7 and kind.eq_at(0,b"modules"): flags=flags|64
+	if kind.len==12 and kind.eq_at(0,b"modules.live"): flags=flags|64
+	return flags
+
+// Binding diagnostics choose the absent product first, then the selected
+// painter or style link, then the unsupported closed value.
+@export_abi
+pub fn cp_admission_binding_gap(select:u32, product, paint, painter, binder, closed:bool) -> u32:
+	if (select&16)==0 or not product: return 0
+	if paint and not painter: return 1
+	if not paint and not binder: return 2
+	if closed: return 3
+	return 0

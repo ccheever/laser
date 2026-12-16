@@ -188,3 +188,63 @@ pub fn test_cp_radial_sign() -> bool:
 	q[6]=f64_to_bits(1.0e150)
 	let c=cp_radial(q: q.as_slice(),p:)
 	return c.ok and f64_to_bits(c.t)==0x8000000000000000
+
+// Publication must forget transient handles and preserve every graph mark
+// used for subsequent compaction, even when aliases are not adjacent.
+pub fn test_cp_publication() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,600]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
+	if cp_publish(edit h: h.as_mut_slice())!=0: return false
+	let a=cp_alloc(edit h: h.as_mut_slice(),n: 1,refs: 0)
+	let b=cp_alloc(edit h: h.as_mut_slice(),n: 1,refs: 0)
+	let red=cp_alloc(edit h: h.as_mut_slice(),n: 4,refs: 0)
+	let blue=cp_alloc(edit h: h.as_mut_slice(),n: 7,refs: 0)
+	h[red]=1
+	h[blue]=2
+	let clip=cp_command(edit h: h.as_mut_slice(),tag: 3,path: a,rule: 0,op: 0)
+	let first=cp_command(edit h: h.as_mut_slice(),tag: 4,path: a,rule: 0,op: 0)
+	let second=cp_command(edit h: h.as_mut_slice(),tag: 4,path: b,rule: 0,op: 0)
+	let third=cp_command(edit h: h.as_mut_slice(),tag: 4,path: b,rule: 0,op: 0)
+	let fourth=cp_command(edit h: h.as_mut_slice(),tag: 4,path: a,rule: 0,op: 0)
+	let blur=cp_command(edit h: h.as_mut_slice(),tag: 5,path: a,rule: 0,op: 0)
+	h[first+5]=2
+	h[second+5]=2
+	h[third+5]=2
+	h[fourth+5]=2
+	h[first+7]=as_u64(red)
+	h[second+7]=as_u64(blue)
+	h[third+7]=as_u64(red)
+	h[fourth+7]=as_u64(blue)
+	if cp_publish(edit h: h.as_mut_slice())!=clip or h[22]!=as_u64(clip): return false
+	if h[clip]!=as_u64(first) or h[first]!=as_u64(second) or h[second]!=as_u64(third): return false
+	if h[third]!=as_u64(fourth) or h[fourth]!=as_u64(blur) or h[blur]!=0: return false
+	if h[first+23]!=0 or h[second+23]!=0 or h[third+23]!=2 or h[fourth+23]!=1 or h[blur+23]!=1: return false
+	if h[first+24]!=0 or h[second+24]!=0 or h[third+24]!=1 or h[fourth+24]!=2: return false
+	if h[first+25]!=3 or h[second+25]!=6 or h[blur+25]!=0: return false
+	if h[a-1]!=0 or h[b-1]!=0 or h[red-1]!=0 or h[blue-1]!=0: return false
+	h[68]=as_u64(b)
+	if cp_collect(edit h: h.as_mut_slice())!=0: return false
+	return h[0]==304 and h[68]==303
+
+pub fn test_cp_revision() -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u64,512]=fixed_new()
+	var q: FixedArray[u64,7]=fixed_new()
+	var rgba: FixedArray[u32,4]=fixed_new()
+	if cp_new(edit h: h.as_mut_slice(),w: 1,y: 1,unit_present: false)!=0: return false
+	q[0]=31
+	q[6]=f64_to_bits(3.0)
+	if cp_define(edit h: h.as_mut_slice(),q: q.as_slice())!=0: return false
+	if cp_paint(edit h: h.as_mut_slice(),left: 0)!=0 or h[90]==0 or h[91]!=0: return false
+	if h[92]!=31 or h[98]!=q[6]: return false
+	if cp_paint(edit h: h.as_mut_slice(),left: 0)!=0 or h[90]!=0: return false
+	if cp_add_stop(edit h: h.as_mut_slice(),t: -0.0,rgba: rgba.as_slice())!=0 or h[90]!=0: return false
+	if cp_add_stop(edit h: h.as_mut_slice(),t: 0.5,rgba: rgba.as_slice())!=0 or h[90]!=f64_to_bits(0.5): return false
+	if cp_paint(edit h: h.as_mut_slice(),left: 5)!=55: return false
+	if cp_paint(edit h: h.as_mut_slice(),left: 6)!=0 or h[90]==0 or h[91]!=6: return false
+	if h[as_u32(h[90])]!=0 or h[as_u32(h[90])+3]!=f64_to_bits(0.5): return false
+	if cp_paint(edit h: h.as_mut_slice(),left: 0)!=0 or h[90]!=0 or h[91]!=0: return false
+	let _=cp_remove_stop(edit h: h.as_mut_slice(),key: 0)
+	if cp_paint(edit h: h.as_mut_slice(),left: 3)!=0 or h[90]==0 or h[91]!=3: return false
+	return h[as_u32(h[90])]==f64_to_bits(0.5)

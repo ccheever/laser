@@ -226,3 +226,126 @@ pub fn test_ah_motion_tail_refusals() -> bool:
 	if ah_gesture_tail(op: 4,row: row.as_slice().take(6),text: b"",edit dst: dst.as_mut_slice())!=-1: return false
 	if ah_gesture_tail(op: 4,row: row.as_slice(),text: b"",edit dst: small.as_mut_slice())!=-1: return false
 	return ah_gesture_tail(op: 5,row: row.as_slice(),text: b"",edit dst: dst.as_mut_slice())==-1
+
+@export_abi
+pub fn test_ah_gesture_tree() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,4]=fixed_new()
+	ids[1]=7
+	ids[2]=11
+	ids[3]=0xffffffff
+	var lens: FixedArray[u32,5]=fixed_new()
+	lens[0]=1
+	lens[3]=5
+	lens[4]=1
+	var events: FixedArray[u32,6]=fixed_new()
+	events[2]=11
+	events[3]=11
+	events[4]=0xffffffff
+	events[5]=0xffffffff
+	var flags: FixedArray[u32,4]=fixed_new()
+	flags[1]=1
+	if ah_gesture_members(whole:false,ids:ids.as_slice(),events:events.as_slice(),lengths:lens.as_slice(),edit flags:flags.as_mut_slice())!=1: return false
+	if flags[0]!=2 or flags[1]!=1 or flags[2]!=3 or flags[3]!=2: return false
+	if ah_gesture_members(whole:true,ids:ids.as_slice(),events:events.as_slice(),lengths:lens.as_slice(),edit flags:flags.as_mut_slice())!=2: return false
+	if flags[0]!=1 or flags[1]!=0 or flags[2]!=1 or flags[3]!=1: return false
+	if ah_gesture_members(whole:false,ids:ids.as_slice(),events:events.as_slice().take(4),lengths:lens.as_slice(),edit flags:flags.as_mut_slice())!=0: return false
+	if ah_gesture_members(whole:false,ids:ids.as_slice().take(3),events:events.as_slice(),lengths:lens.as_slice(),edit flags:flags.as_mut_slice())!=0: return false
+	if ah_gesture_members(whole:false,ids:ids.as_slice(),events:events.as_slice().take(5),lengths:lens.as_slice(),edit flags:flags.as_mut_slice())!=1: return false
+	events[0]=9
+	if ah_gesture_members(whole:true,ids:ids.as_slice(),events:events.as_slice(),lengths:lens.as_slice(),edit flags:flags.as_mut_slice())!=0: return false
+	ids[3]=50
+	events[0]=51
+	return ah_gesture_members(whole:false,ids:ids.as_slice(),events:events.as_slice(),lengths:lens.as_slice(),edit flags:flags.as_mut_slice())==0
+
+@export_abi
+pub fn test_ah_gesture_order() -> bool:
+	facets fuel
+	var st: FixedArray[u32,3]=fixed_new()
+	var counts: FixedArray[u32,4]=fixed_new()
+	var tiny: FixedArray[u32,2]=fixed_new()
+	if ah_gesture_section(edit state:tiny.as_mut_slice(),counts:counts.as_slice(),wrote:false)!=0: return false
+	if ah_gesture_section(edit state:st.as_mut_slice(),counts:counts.as_slice().take(3),wrote:true)!=0: return false
+	let empty=b"\x01\x03\x05\x07\x08\x0a"
+	for i in 0..<empty.len:
+		if ah_gesture_section(edit state:st.as_mut_slice(),counts:counts.as_slice(),wrote:false)!=as_u32(empty[i]): return false
+	if ah_gesture_section(edit state:st.as_mut_slice(),counts:counts.as_slice(),wrote:false)!=0: return false
+	st[0]=0
+	counts[0]=2
+	counts[1]=1
+	counts[2]=3
+	counts[3]=2
+	let ops=b"\x01\x02\x02\x03\x04\x05\x06\x06\x06\x07\x08\x09\x09\x0a"
+	let ranks=b"\x00\x00\x01\x02\x00\x01\x00\x01\x02\x03\x00\x00\x01\x02"
+	for i in 0..<ops.len:
+		if ah_gesture_section(edit state:st.as_mut_slice(),counts:counts.as_slice(),wrote:i!=8)!=as_u32(ops[i]): return false
+		if st[1]!=as_u32(ranks[i]): return false
+	if st[2]!=2: return false
+	st[0]=6
+	st[2]=3
+	counts[3]=4
+	if ah_gesture_section(edit state:st.as_mut_slice(),counts:counts.as_slice(),wrote:true)!=0: return false
+	st[1]=0xffffffff
+	return ah_gesture_section(edit state:st.as_mut_slice(),counts:counts.as_slice(),wrote:false)==0
+
+@export_abi
+pub fn test_ah_reorder_results() -> bool:
+	var nodes: FixedArray[u64,2]=fixed_new()
+	var delta: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u64,5]=fixed_new()
+	var tiny: FixedArray[u64,2]=fixed_new()
+	nodes[0]=0xffffffffffffffff
+	nodes[1]=0x1ffffffff
+	delta[0]=0x8000000000000000
+	delta[1]=0x7ff8000012345678
+	if ah_gesture_offsets(nodes:nodes.as_slice(),deltas:delta.as_slice(),running:false,settling:true,edit dst:dst.as_mut_slice())!=5: return false
+	if dst[0]!=0x43f0000000000000 or dst[1]!=delta[0] or dst[2]!=f64_to_bits(8589934591.0) or dst[3]!=delta[1]: return false
+	if dst[4]!=0x3ff0000000000000: return false
+	if ah_gesture_offsets(nodes:nodes.as_slice(),deltas:delta.as_slice(),running:false,settling:false,edit dst:tiny.as_mut_slice())!=0: return false
+	if ah_gesture_offsets(nodes:nodes.as_slice(),deltas:delta.as_slice().take(1),running:false,settling:false,edit dst:dst.as_mut_slice())!=0: return false
+	if ah_gesture_offsets(nodes:nodes.as_slice().take(0),deltas:delta.as_slice().take(0),running:true,settling:false,edit dst:dst.as_mut_slice())!=1: return false
+	if dst[0]!=0x3ff0000000000000: return false
+	if ah_gesture_offsets(nodes:nodes.as_slice().take(0),deltas:delta.as_slice().take(0),running:false,settling:false,edit dst:dst.as_mut_slice())!=1: return false
+	if dst[0]!=0: return false
+	if ah_gesture_hint(node:5,axis:1,speed:21,edit dst:tiny.as_mut_slice()): return false
+	if not ah_gesture_hint(node:0x100000001,axis:2,speed:42,edit dst:dst.as_mut_slice()): return false
+	return dst[0]==f64_to_bits(4294967297.0) and dst[1]==f64_to_bits(2.0) and dst[2]==42
+
+@export_abi
+pub fn test_ah_gesture_commands() -> bool:
+	if ah_gesture_deadline(present:true,seconds:123)!=123: return false
+	if ah_gesture_deadline(present:false,seconds:123)!=0xbff0000000000000: return false
+	for i in 0..<3:
+		if ah_gesture_action(kind:i)!=i+1: return false
+		if ah_gesture_axis(code:i)!=i: return false
+	if ah_gesture_axis(code:3)!=3 or ah_gesture_action(kind:3)!=0: return false
+	return ah_gesture_axis(code:4)==0 and ah_gesture_action(kind:0xffffffff)==0
+
+@export_abi
+pub fn test_ah_gesture_loan_values() -> bool:
+	var tiny: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u64,4]=fixed_new()
+	if ah_gesture_lift(origin:4,list:5,present:true,hidden:2,target:7,edit dst:tiny.as_mut_slice()): return false
+	if not ah_gesture_lift(origin:4,list:5,present:true,hidden:2,target:7,edit dst:dst.as_mut_slice()): return false
+	if dst[0]!=4 or dst[1]!=5 or dst[2]!=2 or dst[3]!=7: return false
+	if not ah_gesture_lift(origin:1,list:6,present:false,hidden:2,target:8,edit dst:dst.as_mut_slice()): return false
+	if dst[0]!=1 or dst[1]!=6 or dst[2]!=0 or dst[3]!=8: return false
+	if ah_gesture_slop(present:true,current:3,android:4)!=3: return false
+	if ah_gesture_slop(present:false,current:3,android:4)!=4: return false
+	if ah_gesture_lifecycle(accepted:false,state:2)!=0: return false
+	return ah_gesture_lifecycle(accepted:true,state:3)==3
+
+@export_abi
+pub fn test_ah_offset_boundaries() -> bool:
+	var nodes: FixedArray[u64,2]=fixed_new()
+	var deltas: FixedArray[u64,2]=fixed_new()
+	var short: FixedArray[u64,4]=fixed_new()
+	var exact: FixedArray[u64,3]=fixed_new()
+	var empty: FixedArray[u64,1]=fixed_new()
+	short[0]=42
+	if ah_gesture_offsets(nodes:nodes.as_slice(),deltas:deltas.as_slice(),running:true,settling:false,edit dst:short.as_mut_slice())!=0: return false
+	if short[0]!=42: return false
+	if ah_gesture_offsets(nodes:nodes.as_slice().take(0),deltas:deltas.as_slice().take(0),running:true,settling:true,edit dst:empty.as_mut_slice())!=1: return false
+	if empty[0]!=0x3ff0000000000000: return false
+	if not ah_gesture_hint(node:0,axis:1,speed:91,edit dst:exact.as_mut_slice()): return false
+	return exact[2]==91

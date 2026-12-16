@@ -5,7 +5,10 @@ the owners. [Coverage](coverage.csv) records what has run.
 The original Swift host and account controller remain callers. All K
 names in the table have the prefix `aa_` unless qualified.
 
-All seven rows reached rung 3 on macOS. The three source rows are complete under the host-request rule. K now
+All seven rows reached rung 3 on macOS. Keychain and Security
+are complete under the host-request rule. The sheet parser has a
+size limit, so src/lib.rs is partial. See the [audit response](AUDIT-RESPONSE.md).
+K
 requests each native object creation, use and release. Rust holds
 the native references for the duration of those requests. All four test
 files stay unchanged. [Evidence](evidence.json) lists each test and
@@ -14,15 +17,15 @@ files stay unchanged. [Evidence](evidence.json) lists each test and
 | Public Rust item including reexports | K entry or representation | Ownership |
 |---|---|---|
 | Refusal (Callback, Url, Redirect, Space) | negative sheet results −1 through −4 | K chooses the first refusal |
-| SheetEnd (Callback, Cancelled, Failed), answer | answer, codes 0 through 2 | K decides the result and writes the returned callback. Caller takes the published buffer. |
+| SheetEnd (Callback, Cancelled, Failed), answer | window, answer, codes 0 through 2 | K decides the result and writes the returned callback. Caller takes the published buffer. |
 | sheet_scheme, exact_apple_auth_sheet_scheme | sheet | K validates borrowed UTF-8, callback (oa_url role 3) and authorization URL, counts decoded redirects and publishes a lowercase scheme only on success. Host borrows pointers for the call. |
 | ITEM_NOT_FOUND, DUPLICATE_ITEM, INTERACTION_NOT_ALLOWED, MISSING_ENTITLEMENT | status constants | K classifies Security completions. Rust mirrors constants for patterns. |
 | LEASE_FILE, FLIGHT_FILE, LEASE_MARK, lease_directory, flight_file (internal module) | text | K constructs namespace and file names. Caller owns returned strings. |
 | Item {service, account}, SecOps::{copy, add, update, delete} | record requests with two borrowed names and optional bytes | K selects namespace, operation, retries and publication. Host owns the native store and each call's returned bytes. |
 | Security and its SecOps implementation (Apple only) | security, sec_step, sec_success | K specifies dictionary entries, allocation and release order, framework operation, result access and publication. Host executes one request and supplies the completion. |
-| refusal, read_answer | refusal, read, text | K maps status and UTF-8 failures and writes diagnostics. The error owns the message. |
+| refusal, read_answer | window, refusal, read, text | K maps status and UTF-8 failures and writes diagnostics. The error owns the message. |
 | keep_readable_with (Unix) | protection | K supplies command and class and interprets errno. Host lends the descriptor and invokes fcntl. |
-| KeychainBackend::for_app, in_directory, Debug | namespace, text | K checks the absolute HOME flag and names, derives paths and keys. Rust formats the Debug projection. Host retains immutable strings and the SecOps object. |
+| KeychainBackend::for_app, in_directory, Debug | window, namespace, text | K checks the absolute HOME flag and names, derives paths and keys. Rust formats the Debug projection. Host retains immutable strings and the SecOps object. |
 | KeychainBackend::lease_path, flight_path | text, stored lease path | Store owns the lease name for its lifetime. Caller takes the flight path. |
 | TypedBackend::{read_typed, write_typed} | record_step | K validates the name and sequences reads, updates, adds and deletes. |
 | LeasedBackend::{lease, try_lease, try_flight} | hold | K owns retry progress, protection, identity comparisons, probe order and the mark decision. OS owns exclusion. Host provides atomic storage, clocks and file handles. |
@@ -97,15 +100,38 @@ host never dereferences an empty result and keeps a guard for unwinding.
 
 ## Borrowed buffer limits
 
-Lengths cross the slice ABI as u32. K takes u64 lengths for
-`aa_workspace` and `aa_text_room` and returns zero for an unrepresentable
-request. The sheet returns Space before borrowing an oversized input.
-Cancellation still wins for an oversized callback passed to `answer`.
-A successful callback must fit the ABI. Fallible name construction
-checks the capacity before formatting. The infallible text helper
-panics on a zero capacity. Scalar tests cover both sides of the limits
-and u64::MAX without allocating multi-gigabyte buffers. Allocation
-failure and parity beyond this ABI remain unverified.
+The host lends at most 65,537 bytes of a callback answer, record read
+or app ID at once. On a nonfinal loan, `aa_window` uses one byte of
+lookahead to keep a split UTF-8 scalar for the next call. K validates
+every part and applies the leading-dot rule only at the start of the
+app ID. The host publishes an answer only after K accepts all parts.
+Record names and services lend up to 65 bytes. K rejects more than 64
+before inspecting the alphabet. A diagnostic includes the full name.
+
+K computes a u64 reservation for three fields plus the longest fixed
+text. The host passes marker bytes 1, 2 and 3 to `aa_text`. The returned
+bytes request a copy from the corresponding field or a literal byte.
+No caller-controlled byte is treated as a request. Output capacity and
+the positions in the source strings use host-sized integers.
+
+The sheet URL parser still borrows whole buffers. Its two scratch loans
+use 24 times the longer input plus 64, capped at u32::MAX when the
+longer input exceeds 178,956,967 bytes. The sheet returns Space above
+u32::MAX. Neither a clamped workspace nor larger URLs have a parity
+claim. This limit does not apply to `answer`.
+
+The full check compares the actual adapter to Rust at loan boundaries.
+An optional stress test reuses a buffer to exercise K with more than
+4 GiB of logical input. After the full run, from this directory, run
+
+```sh
+work="$CARGO_TARGET_DIR/apple_auth"
+AA_BINDING="$work/abi/aa.rs" rustc --edition=2021 -O oracle/inputs/stream.rs -Lnative="$work" -lstatic=aa -o "$work/stream"
+"$work/stream"
+```
+
+This tests cursor progression and per-loan results. It does not
+allocate a contiguous 4 GiB Rust string.
 
 ## Verification and scope
 
@@ -142,7 +168,7 @@ The Keychain sample also replays [two checks](oracle/focused.lsrk)
 from the generated comparison. A service or record can start with a
 dot if it contains another character that is not a dot. An app
 identifier cannot start with a dot.
-The full replay and 48 named mutations in check.sh use the
+The full replay and 54 named mutations in check.sh use the
 assembled providers. A negative test binary also skips individual K
 bindings at runtime and must fail selected tests. A shared provider is
 copied byte for byte. The compiler input normalizes indentation and
@@ -150,11 +176,12 @@ includes only the configuration prefix needed from OAuth.
 
 ## Scaffolding
 
-Local K accounts for 328 lines in five implementation files.
-The Rust oracle has 670 lines for vectors, 224 for generated comparisons
-and 79 for the benchmark. The Rust adapter has 756 handwritten lines
-plus 98 reference lines for native interop. These exclude the unchanged
-tests, generated Rust bindings and the five-line Cargo link script.
-Staging and checks use 480 Python lines, 10 JavaScript lines, 12 shell
-lines and 302 K lines of helpers and private probes. The 1,302 lines in
+Local K accounts for 342 lines in five implementation files.
+The Rust oracle has 691 lines for vectors, 232 for generated comparisons,
+59 for adapter boundary tests, 32 for the optional stress test and 81
+for the benchmark. The Rust adapter has 760 handwritten lines plus 98
+reference lines for native interop. These exclude the unchanged tests,
+generated Rust bindings and the five-line Cargo link script. Staging
+and checks use 501 Python lines, 10 JavaScript lines, 12 shell lines
+and 331 K lines of helpers and private probes. The 1,352 lines in
 oracle/vectors.lsrk are generated calls. None count as ported source.

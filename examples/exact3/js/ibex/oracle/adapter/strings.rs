@@ -27,6 +27,20 @@ impl ReplyWriter {
         self.make_room(size)?;
         let mark = self.out.len();
         self.out.resize(mark + size, 0);
+        self.commit_text(bytes, wide, mark)
+    }
+
+    // The caller lends initialized bytes after mark. Physical capacity
+    // and the logical budget can differ, including for a reused tail.
+    pub(super) fn commit_text(
+        &mut self,
+        bytes: &[u8],
+        wide: bool,
+        mark: usize,
+    ) -> Result<(), ReplyDecodeErr> {
+        let limit = self.limit_bytes;
+        let refused =
+            || ReplyDecodeErr::Fault(RuntimeFault::MemoryLimitExceeded { limit_bytes: limit });
         let tail = &mut self.out[mark..];
         match crate::k::ibx_string(bytes, wide, tail, 0, (limit - mark) as u64) {
             Ok(n) if n > 0 => {

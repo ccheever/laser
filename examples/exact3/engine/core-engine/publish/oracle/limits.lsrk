@@ -119,9 +119,10 @@ fn test_ce_publish_placed() -> bool:
 	if matches[0]!=2 or matches[1]!=1 or matches[2]!=0 or gone[0]!=1 or gone[1]!=0: return false
 	if not ce_publish_compare(node:false,old:old.as_slice(),fresh:fresh.as_slice(),edit matches:matches.as_mut_slice(),edit gone:gone.as_mut_slice()): return false
 	if matches[1]!=0 or gone[0]!=1: return false
-	if not ce_publish_item(key:2,equal:true,previous:old.as_slice(),current:fresh.as_slice()): return false
-	if ce_publish_item(key:1,equal:true,previous:old.as_slice(),current:fresh.as_slice()): return false
-	if not ce_publish_item(key:1,equal:false,previous:old.as_slice(),current:fresh.as_slice()): return false
+	if ce_publish_item(key:2,equal:true,same_edges:true,previous:old.as_slice(),current:fresh.as_slice()): return false
+	if not ce_publish_item(key:4294967298,equal:true,same_edges:false,previous:old.as_slice(),current:fresh.as_slice()): return false
+	if ce_publish_item(key:1,equal:true,same_edges:false,previous:old.as_slice(),current:fresh.as_slice()): return false
+	if not ce_publish_item(key:1,equal:false,same_edges:false,previous:old.as_slice(),current:fresh.as_slice()): return false
 	if ce_publish_side(key:2,by_node:true,equal:false,removing:true,wiped:old.as_slice()): return false
 	if ce_publish_side(key:2,by_node:false,equal:true,removing:false,wiped:old.as_slice()): return false
 	return ce_publish_side(key:2,by_node:true,equal:true,removing:false,wiped:old.as_slice())
@@ -278,4 +279,541 @@ fn test_ce_publish_invalid_layout() -> bool:
 	if ce_publish_encode(roots:0,nodes:0,tables:tags.as_slice().take(0),counts:sizes.as_slice(),edit result:layout.as_mut_slice())!=3: return false
 	if ce_publish_encode(roots:4294967296,nodes:0,tables:tags.as_slice(),counts:sizes.as_slice(),edit result:layout.as_mut_slice())!=1: return false
 	if ce_publish_encode(roots:4294967295,nodes:0,tables:tags.as_slice(),counts:sizes.as_slice(),edit result:layout.as_mut_slice())!=0: return false
-	return layout[0]==4294967295
+	if layout[0]!=4294967295: return false
+	sizes[0]=4294967295
+	if ce_publish_encode(roots:4294967295,nodes:1,tables:tags.as_slice(),counts:sizes.as_slice(),edit result:layout.as_mut_slice())!=0: return false
+	return layout[4]==4294967295 and layout[2]==8589934590
+
+@export_abi
+fn test_ce_publish_order() -> bool:
+	var old: FixedArray[u64,3]=fixed_new()
+	var fresh: FixedArray[u64,3]=fixed_new()
+	var pairs: FixedArray[u32,3]=fixed_new()
+	var gone: FixedArray[u32,3]=fixed_new()
+	old[0]=7
+	old[1]=4294967304
+	old[2]=9
+	fresh[0]=7
+	fresh[1]=8589934600
+	fresh[2]=9
+	if not ce_publish_same_edges(previous:old.as_slice(),current:old.as_slice()): return false
+	if ce_publish_same_edges(previous:old.as_slice(),current:fresh.as_slice()): return false
+	if ce_publish_same_edges(previous:old.as_slice().take(2),current:old.as_slice()): return false
+	if ce_publish_compare(node:true,old:old.as_slice(),fresh:fresh.as_slice(),edit matches:pairs.as_mut_slice().take_mut(2),edit gone:gone.as_mut_slice()): return false
+	if ce_publish_compare(node:true,old:old.as_slice(),fresh:fresh.as_slice(),edit matches:pairs.as_mut_slice(),edit gone:gone.as_mut_slice().take_mut(2)): return false
+	if not ce_publish_compare(node:true,old:old.as_slice(),fresh:fresh.as_slice(),edit matches:pairs.as_mut_slice(),edit gone:gone.as_mut_slice()): return false
+	return pairs[0]==1 and pairs[1]==2 and pairs[2]==3 and gone[0]==0 and gone[1]==1 and gone[2]==0
+
+@export_abi
+fn test_ce_publish_decode() -> bool:
+	var ids: FixedArray[u32,3]=fixed_new()
+	var rows: FixedArray[u32,2]=fixed_new()
+	ids[1]=13
+	ids[2]=17
+	rows[0]=1
+	if ce_publish_children(children:ids.as_slice(),at:4294967295,count:0,edit dst:rows.as_mut_slice()): return false
+	if ce_publish_children(children:ids.as_slice(),at:2,count:2,edit dst:rows.as_mut_slice()): return false
+	if ce_publish_children(children:ids.as_slice(),at:0,count:3,edit dst:rows.as_mut_slice()): return false
+	if not ce_publish_children(children:ids.as_slice(),at:3,count:0,edit dst:rows.as_mut_slice()): return false
+	if rows[0]!=1 or not ce_publish_children(children:ids.as_slice(),at:1,count:2,edit dst:rows.as_mut_slice()): return false
+	if rows[0]!=13 or rows[1]!=17: return false
+	var text: FixedArray[u8,2]=fixed_new()
+	text[1]=11
+	let source=b"x\xc3\xa9"
+	if ce_publish_text(bytes:source,at:4,count:0,edit dst:text.as_mut_slice()): return false
+	if ce_publish_text(bytes:source,at:3,count:1,edit dst:text.as_mut_slice()): return false
+	if ce_publish_text(bytes:source,at:0,count:3,edit dst:text.as_mut_slice()): return false
+	if ce_publish_text(bytes:source,at:1,count:1,edit dst:text.as_mut_slice()): return false
+	if ce_publish_text(bytes:source,at:2,count:1,edit dst:text.as_mut_slice()): return false
+	if text[0]!=0 or text[1]!=11: return false
+	if not ce_publish_text(bytes:source,at:1,count:2,edit dst:text.as_mut_slice()): return false
+	return text[0]==195 and text[1]==169
+
+@export_abi
+fn test_ce_publish_parts() -> bool:
+	var q: CePublishQueue=CePublishQueue()
+	var m: FixedArray[u64,29]=fixed_new()
+	var child: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u64,80]=fixed_new()
+	var keys: FixedArray[u64,4]=fixed_new()
+	let text=b"a\xc3\xa9"
+	child[0]=3
+	child[1]=5
+	m[0]=77
+	m[1]=2
+	m[2]=12
+	m[3]=11
+	m[4]=8
+	m[5]=65
+	m[6]=1
+	m[8]=1
+	m[9]=1
+	m[10]=4294967299
+	m[13]=2147483648
+	m[17]=1
+	m[18]=1
+	m[19]=8
+	m[27]=1
+	m[28]=2
+	if q.pending()!=0 or q.extent(i:0)!=0 or q.prepare(node:0,entry:6)!=0: return false
+	if q.read(i:0,edit dst:dst.as_mut_slice()): return false
+	if q.requests(edit dst:keys.as_mut_slice())!=0: return false
+	if q.merge(base:10,held:keys.as_slice(),forgets:false,edit dst:dst.as_mut_slice())!=0: return false
+	if not q.retain(meta:m.as_slice(),children:child.as_slice(),text:): return false
+	if q.raw(i:0) or q.raw(i:1) or q.pending()!=1 or q.extent(i:0)!=31 or q.prepare(node:0,entry:6)!=0: return false
+	if q.read(i:0,edit dst:dst.as_mut_slice().take_mut(30)): return false
+	if not q.read(i:0,edit dst:dst.as_mut_slice()): return false
+	if dst[14]!=2147483648 or dst[19]!=5 or dst[29]!=195 or dst[30]!=169: return false
+	m[2]=13
+	m[3]=12
+	m[10]=8589934595
+	m[13]=2143289345
+	m[28]=1
+	var invalid: Arena[u64]=arena_new(0)
+	if ce_publish_pack(meta:m.as_slice(),children:child.as_slice(),text:,edit words:invalid): return false
+	m[28]=2
+	if not q.retain(meta:m.as_slice(),children:child.as_slice(),text:): return false
+	if q.pending()!=2 or q.prepare(node:0,entry:0)!=0: return false
+	if q.merge(base:11,held:keys.as_slice().take(0),forgets:false,edit dst:dst.as_mut_slice())!=0: return false
+	if q.prepare(node:0,entry:6)!=3 or q.prepare(node:1,entry:6)!=0 or q.prepare(node:0,entry:5)!=0: return false
+	if q.retain(meta:m.as_slice(),children:child.as_slice(),text:): return false
+	if q.requests(edit dst:keys.as_mut_slice().take_mut(3))!=0: return false
+	if q.requests(edit dst:keys.as_mut_slice())!=66: return false
+	if keys[0]!=0 or keys[1]!=8589934595 or keys[2]!=6 or keys[3]!=8: return false
+	keys[0]=1
+	keys[1]=4294967299
+	keys[2]=0
+	if q.merge(base:11,held:keys.as_slice().take(3),forgets:false,edit dst:dst.as_mut_slice())!=0: return false
+	if q.merge(base:11,held:keys.as_slice(),forgets:false,edit dst:dst.as_mut_slice().take_mut(65))!=0: return false
+	if q.merge(base:11,held:keys.as_slice(),forgets:false,edit dst:dst.as_mut_slice())!=33: return false
+	if dst[0]!=77 or dst[2]!=13 or dst[3]!=11 or dst[5]!=65 or dst[6]!=1 or dst[7]!=1 or dst[8]!=1 or dst[9]!=1: return false
+	if dst[10]!=3 or dst[11]!=4294967299 or dst[12]!=0 or dst[13]!=8589934595 or dst[16]!=2143289345 or dst[21]!=5 or dst[22]!=8 or dst[32]!=169: return false
+	if q.merge(base:11,held:keys.as_slice(),forgets:true,edit dst:dst.as_mut_slice())!=31: return false
+	keys[1]=4
+	if q.merge(base:11,held:keys.as_slice(),forgets:false,edit dst:dst.as_mut_slice())!=0: return false
+	keys[0]=2
+	if q.merge(base:11,held:keys.as_slice(),forgets:false,edit dst:dst.as_mut_slice())!=0: return false
+	return q.discard()==2 and q.pending()==0 and q.discard()==0
+
+@export_abi
+fn test_ce_publish_capacity() -> bool:
+	var q: CePublishQueue=CePublishQueue()
+	var m: FixedArray[u64,20]=fixed_new()
+	var c: FixedArray[u32,1]=fixed_new()
+	if q.retain(meta:m.as_slice().take(9),children:c.as_slice(),text:b""): return false
+	var strict: Arena[u64]=arena_new(0)
+	m[6]=2
+	if ce_publish_pack(meta:m.as_slice().take(10),children:c.as_slice(),text:b"",edit words:strict): return false
+	m[6]=0
+	m[7]=1
+	if q.retain(meta:m.as_slice().take(10),children:c.as_slice(),text:b""): return false
+	m[7]=0
+	m[8]=1
+	if q.retain(meta:m.as_slice().take(18),children:c.as_slice(),text:b""): return false
+	m[17]=4294967296
+	if q.retain(meta:m.as_slice().take(19),children:c.as_slice(),text:b""): return false
+	m[17]=1
+	m[18]=1
+	if ce_publish_pack(meta:m.as_slice().take(19),children:c.as_slice(),text:b"",edit words:strict): return false
+	m[8]=0
+	m[9]=1
+	if q.retain(meta:m.as_slice().take(19),children:c.as_slice(),text:b""): return false
+	if ce_publish_pack(meta:m.as_slice(),children:c.as_slice(),text:b"",edit words:strict): return false
+	m[18]=0
+	m[19]=2
+	if ce_publish_pack(meta:m.as_slice(),children:c.as_slice(),text:b"x",edit words:strict): return false
+	m[9]=0
+	if q.retain(meta:m.as_slice(),children:c.as_slice(),text:b""): return false
+	for i in 0..<64:
+		if not q.retain(meta:m.as_slice().take(10),children:c.as_slice(),text:b""): return false
+	if q.retain(meta:m.as_slice().take(10),children:c.as_slice(),text:b""): return false
+	return q.discard()==64 and q.retain(meta:m.as_slice().take(10),children:c.as_slice(),text:b"")
+
+@export_abi
+fn test_ce_publish_fields() -> bool:
+	var a: FixedArray[u64,9]=fixed_new()
+	var b: FixedArray[u64,9]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var others: FixedArray[u32,1]=fixed_new()
+	if ce_publish_node_equal(old:a.as_slice().take(8),fresh:b.as_slice(),previous:ids.as_slice(),current:ids.as_slice()): return false
+	if ce_publish_node_equal(old:a.as_slice(),fresh:b.as_slice().take(8),previous:ids.as_slice(),current:ids.as_slice()): return false
+	if ce_publish_node_equal(old:a.as_slice(),fresh:b.as_slice(),previous:ids.as_slice(),current:ids.as_slice().take(0)): return false
+	others[0]=3
+	if ce_publish_node_equal(old:a.as_slice(),fresh:b.as_slice(),previous:ids.as_slice(),current:others.as_slice()): return false
+	for i in 0..<9:
+		b[i]=1
+		if ce_publish_node_equal(old:a.as_slice(),fresh:b.as_slice(),previous:ids.as_slice(),current:ids.as_slice()): return false
+		b[i]=0
+	return not ce_publish_float_equal(a:4294967296,b:0) and not ce_publish_float_equal(a:0,b:4294967296)
+
+@export_abi
+fn test_ce_publish_map() -> bool:
+	var index: Arena[CePublishEvent]=arena_new(0)
+	let first=CePublishEvent(key:6,payload:3,size:9)
+	let next=CePublishEvent(key:2,payload:8,size:8)
+	let replacement=CePublishEvent(key:4294967302,payload:4,size:12)
+	if not ce_publish_put(node:true,row:first,edit index:): return false
+	if not ce_publish_put(node:true,row:next,edit index:): return false
+	if not ce_publish_put(node:true,row:replacement,edit index:): return false
+	if index.len!=2: return false
+	let a=index.at(0)
+	let b=index.at(1)
+	if a.key!=2 or a.payload!=8 or a.size!=8 or b.key!=4294967302 or b.payload!=4 or b.size!=12: return false
+	var m: FixedArray[u64,20]=fixed_new()
+	var c: FixedArray[u32,1]=fixed_new()
+	var w: Arena[u64]=arena_new(0)
+	m[9]=1
+	m[10]=99
+	m[19]=2
+	if not ce_publish_pack(meta:m.as_slice(),children:c.as_slice(),text:b"ab",edit words:w): return false
+	return w.len==21 and w.at(10)==99 and w.at(19)==97 and w.at(20)==98
+
+@export_abi
+fn test_ce_publish_finish() -> bool:
+	var held: FixedArray[u64,3]=fixed_new()
+	held[0]=32
+	held[1]=14
+	held[2]=42
+	if ce_publish_finish(present:true,receipt:false,scene:true,native:true,hosted:true,submit:true,captured:false,views:false,commands:true,matches:true,edit held:held.as_mut_slice())!=13: return false
+	if ce_publish_finish(present:true,receipt:true,scene:false,native:true,hosted:true,submit:true,captured:false,views:false,commands:true,matches:true,edit held:held.as_mut_slice())!=13: return false
+	if ce_publish_finish(present:false,receipt:false,scene:false,native:true,hosted:true,submit:true,captured:false,views:false,commands:true,matches:true,edit held:held.as_mut_slice())!=13: return false
+	if held[0]!=32 or held[1]!=14 or held[2]!=42: return false
+	if ce_publish_finish(present:false,receipt:true,scene:false,native:true,hosted:true,submit:true,captured:false,views:false,commands:true,matches:true,edit held:held.as_mut_slice())!=3840: return false
+	if held[0]!=14 or held[2]!=32: return false
+	if ce_publish_finish(present:true,receipt:true,scene:true,native:false,hosted:true,submit:false,captured:false,views:false,commands:false,matches:false,edit held:held.as_mut_slice())!=0: return false
+	return held[0]==14 and held[2]==1
+
+@export_abi
+fn test_ce_publish_headers() -> bool:
+	var prev: FixedArray[u64,2]=fixed_new()
+	var raw: FixedArray[u64,5]=fixed_new()
+	var order: FixedArray[u64,5]=fixed_new()
+	var left: FixedArray[u32,2]=fixed_new()
+	var added: FixedArray[u32,5]=fixed_new()
+	var counts: FixedArray[u32,3]=fixed_new()
+	prev[0]=1
+	prev[1]=12
+	raw[0]=4
+	raw[1]=8589934593
+	raw[2]=1
+	raw[3]=4
+	raw[4]=1
+	// An equal stale word beyond the live prefix is not a duplicate.
+	order[0]=4
+	if not ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice().take(1),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice()): return false
+	if counts[2]!=1 or order[0]!=4: return false
+	order[0]=0
+	if ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice().take_mut(4),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice()): return false
+	if ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice().take_mut(2)): return false
+	if ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice().take_mut(1),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice()): return false
+	if ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice().take_mut(4),edit counts:counts.as_mut_slice()): return false
+	if not ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice()): return false
+	if counts[0]!=1 or counts[1]!=2 or counts[2]!=3: return false
+	if order[0]!=1 or order[1]!=8589934593 or order[2]!=4: return false
+	return left[0]==1 and added[0]==1 and added[1]==2
+
+@export_abi
+fn test_ce_publish_source() -> bool:
+	if ce_publish_pair_source(windows:true,configured:true,revision:false,whole:0,removals:true,cached:true,last:true)!=0: return false
+	if ce_publish_pair_source(windows:true,configured:true,revision:true,whole:1,removals:true,cached:true,last:true)!=0: return false
+	if ce_publish_pair_source(windows:true,configured:true,revision:true,whole:0,removals:true,cached:true,last:true)!=2: return false
+	if ce_publish_pair_source(windows:true,configured:true,revision:true,whole:0,removals:true,cached:false,last:true)!=1: return false
+	return ce_publish_pair_source(windows:true,configured:true,revision:true,whole:0,removals:true,cached:false,last:false)==0
+
+@export_abi
+fn test_ce_publish_work() -> bool:
+	var c: FixedArray[u64,3]=fixed_new()
+	if ce_publish_work(native:true,based:true,cached:false,last:true,entries:9,bytes:12,held:2,previous:5,edit counts:c.as_mut_slice().take_mut(2)): return false
+	if ce_publish_work(native:true,based:true,cached:false,last:true,entries:9,bytes:9223372036854775808,held:2,previous:5,edit counts:c.as_mut_slice()): return false
+	if c[0]!=5 or c[1]!=9223372036854775808 or c[2]!=0: return false
+	if ce_publish_work(native:false,based:true,cached:false,last:true,entries:18446744073709551615,bytes:12,held:2,previous:1,edit counts:c.as_mut_slice()): return false
+	if c[0]!=1 or c[2]!=1: return false
+	if not ce_publish_work(native:true,based:true,cached:false,last:true,entries:9,bytes:12,held:2,previous:5,edit counts:c.as_mut_slice()): return false
+	if c[0]!=14 or c[1]!=24 or c[2]!=0: return false
+	if not ce_publish_work(native:true,based:true,cached:true,last:true,entries:9,bytes:9223372036854775807,held:2,previous:5,edit counts:c.as_mut_slice()): return false
+	if c[0]!=11 or c[1]!=18446744073709551614 or c[2]!=0: return false
+	if not ce_publish_work(native:false,based:true,cached:false,last:true,entries:18446744073709551614,bytes:12,held:2,previous:1,edit counts:c.as_mut_slice()): return false
+	if c[0]!=18446744073709551615 or c[1]!=0 or c[2]!=1: return false
+	if not ce_publish_work(native:false,based:true,cached:false,last:false,entries:9,bytes:12,held:2,previous:5,edit counts:c.as_mut_slice()): return false
+	return c[0]==9 and c[1]==0 and c[2]==0
+
+@export_abi
+fn test_ce_publish_detach() -> bool:
+	var q: CePublishQueue=CePublishQueue()
+	var h: FixedArray[u64,10]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	if q.bind(snapshot:0,fold:true): return false
+	if not q.bind(snapshot:7,fold:false): return false
+	if q.settle(snapshot:1,whole:false,read:true)!=4: return false
+	if q.settle(snapshot:7,whole:true,read:false)!=3: return false
+	for i in 0..<2:
+		if q.settle(snapshot:7,whole:false,read:false)!=0: return false
+		if not q.retain(meta:h.as_slice(),children:ids.as_slice(),text:b""): return false
+	if q.settle(snapshot:7,whole:false,read:true)!=1: return false
+	if q.settle(snapshot:7,whole:false,read:true)!=4 or q.bind(snapshot:1,fold:true): return false
+	if q.retain(meta:h.as_slice(),children:ids.as_slice(),text:b""): return false
+	if q.discard()!=2 or not q.bind(snapshot:7,fold:true): return false
+	for i in 0..<64:
+		if not q.retain(meta:h.as_slice(),children:ids.as_slice(),text:b""): return false
+	if q.settle(snapshot:7,whole:false,read:false)!=2: return false
+	return q.discard()==64 and q.settle(snapshot:7,whole:false,read:true)==3
+
+@export_abi
+fn test_ce_publish_ranges() -> bool:
+	var keys: FixedArray[u64,2]=fixed_new()
+	var counts: FixedArray[u32,2]=fixed_new()
+	var children: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	keys[1]=8589934595
+	counts[1]=2
+	children[1]=9
+	if ce_publish_edges(keys:keys.as_slice().take(1),counts:counts.as_slice(),children:children.as_slice(),edit pairs:dst.as_mut_slice()): return false
+	if ce_publish_edges(keys:keys.as_slice(),counts:counts.as_slice(),children:children.as_slice(),edit pairs:dst.as_mut_slice().take_mut(1)): return false
+	if not ce_publish_edges(keys:keys.as_slice(),counts:counts.as_slice(),children:children.as_slice(),edit pairs:dst.as_mut_slice()): return false
+	if dst[0]!=12884901888 or dst[1]!=12884901897: return false
+	counts[1]=1
+	if ce_publish_edges(keys:keys.as_slice(),counts:counts.as_slice(),children:children.as_slice(),edit pairs:dst.as_mut_slice()): return false
+	counts[1]=3
+	return not ce_publish_edges(keys:keys.as_slice(),counts:counts.as_slice(),children:children.as_slice(),edit pairs:dst.as_mut_slice())
+
+@export_abi
+fn test_ce_publish_root_match() -> bool:
+	var a: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u32,2]=fixed_new()
+	if not ce_publish_roots(previous:a.as_slice(),current:b.as_slice(),before:0,after:0): return false
+	if ce_publish_roots(previous:a.as_slice(),current:b.as_slice(),before:1,after:0): return false
+	if ce_publish_roots(previous:a.as_slice(),current:b.as_slice().take(1),before:0,after:0): return false
+	b[1]=1
+	return not ce_publish_roots(previous:a.as_slice(),current:b.as_slice(),before:0,after:0)
+
+@export_abi
+fn test_ce_publish_loans() -> bool:
+	var v: CePublishView=CePublishView()
+	if v.register(windows:true,collector:1)!=0 or v.request(indexed:true)!=0: return false
+	if not v.open(generation:9) or v.open(generation:9): return false
+	if v.register(windows:false,collector:1)!=0 or v.active()!=0: return false
+	if v.register(windows:true,collector:1)!=1 or v.request(indexed:false)!=1 or v.request(indexed:true)!=2: return false
+	if v.register(windows:true,collector:8)!=8 or v.request(indexed:true)!=3: return false
+	if v.register(windows:true,collector:0)!=0 or v.request(indexed:false)!=0: return false
+	if v.offer(generation:9,kind:1,previous:false,native:false,navigation:false,stacking:false)!=0: return false
+	let first=v.offer(generation:9,kind:0,previous:false,native:false,navigation:false,stacking:false)
+	if first!=1 or v.active()!=0 or v.finish(id:2,accepted:true)!=0: return false
+	if v.offer(generation:9,kind:0,previous:false,native:false,navigation:false,stacking:false)!=0: return false
+	if v.finish(id:1,accepted:true)!=2 or v.active()!=1: return false
+	if v.finish(id:1,accepted:true)!=0: return false
+	let second=v.offer(generation:9,kind:1,previous:true,native:false,navigation:false,stacking:false)
+	if second!=2 or v.active()!=1 or v.finish(id:second,accepted:false)!=1 or v.active()!=1: return false
+	if v.offer(generation:9,kind:3,previous:true,native:true,navigation:true,stacking:true)!=0: return false
+	let last=v.offer(generation:9,kind:2,previous:true,native:true,navigation:true,stacking:true)
+	if last!=3 or v.finish(id:last,accepted:true)!=2 or v.active()!=3: return false
+	if not v.refuse(revision:4) or not v.refuse(revision:9): return false
+	if v.refused(revision:5) or not v.refused(revision:9) or v.refused_count()!=2: return false
+	return v.refused_at(i:1)==9 and v.refused_at(i:2)==0 and v.active()==3
+
+@export_abi
+fn test_ce_publish_coverage() -> bool:
+	var v: CePublishView=CePublishView()
+	var moved: FixedArray[u64,1]=fixed_new()
+	var keys: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u64,6]=fixed_new()
+	keys[0]=9
+	keys[1]=4
+	if v.width()!=0 or v.seat(start:2,end:5)!=8589934597: return false
+	if v.hold(moved:moved.as_slice(),nodes:keys.as_slice(),edit scratch:dst.as_mut_slice().take_mut(5)): return false
+	if not v.hold(moved:moved.as_slice(),nodes:keys.as_slice(),edit scratch:dst.as_mut_slice()): return false
+	if v.width()!=6 or v.lookup(moved:moved.as_slice(),edit scratch:dst.as_mut_slice().take_mut(5))!=0: return false
+	if v.lookup(moved:moved.as_slice(),edit scratch:dst.as_mut_slice())!=4 or dst[4]!=4 or dst[5]!=9: return false
+	moved[0]=1
+	if v.lookup(moved:moved.as_slice(),edit scratch:dst.as_mut_slice())!=0: return false
+	if not v.forget(moved:false) or v.width()!=2 or v.seat(start:1,end:1)!=8589934597: return false
+	return v.forget(moved:true) and v.width()==0
+
+@export_abi
+fn test_ce_publish_commands() -> bool:
+	var v: CePublishView=CePublishView()
+	var pending: CePublishView=CePublishView()
+	if pending.resolve()!=0 or v.available()!=0 or v.matches(session:1,generation:2,revision:3): return false
+	if not pending.add(resolved:false,tag:2,target:0,payload:1) or pending.resolve()!=1 or pending.resolve()!=0: return false
+	if v.freeze(session:1,generation:2,revision:3)!=0 or v.take(session:1,generation:2,revision:3,refused:true)!=0: return false
+	if not v.add(resolved:true,tag:2,target:0,payload:2) or v.freeze(session:1,generation:2,revision:3)!=1: return false
+	if not v.matches(session:1,generation:2,revision:3) or v.matches(session:1,generation:3,revision:3): return false
+	if not v.add(resolved:true,tag:2,target:0,payload:3) or v.available()!=1: return false
+	if v.take(session:2,generation:2,revision:3,refused:false)!=4294967297: return false
+	if v.take(session:1,generation:2,revision:3,refused:true)!=1 or v.available()!=0: return false
+	if not v.add(resolved:true,tag:2,target:0,payload:4) or v.freeze(session:2,generation:1,revision:5)!=1: return false
+	if v.take(session:2,generation:1,revision:5,refused:false)!=1: return false
+	if not v.bind_dialog(session:1,generation:2,revision:3,count:5): return false
+	if v.ack_dialog(session:1,generation:2,revision:4)!=0: return false
+	return v.ack_dialog(session:1,generation:2,revision:3)==5 and v.ack_dialog(session:1,generation:2,revision:3)==0
+
+@export_abi
+fn test_ce_publish_routes() -> bool:
+	var packet: FixedArray[u64,22]=fixed_new()
+	var lengths: FixedArray[u32,2]=fixed_new()
+	var groups: FixedArray[u32,2]=fixed_new()
+	var rows: FixedArray[CeRoutesVisit,3]=fixed_new()
+	var state: FixedArray[u64,7]=fixed_new()
+	var result: FixedArray[u32,9]=fixed_new()
+	// An empty visit list cannot consume an extra URL. A short packet
+	// must fail before reading its declared visit count.
+	if ce_publish_visits(native:true,packet:packet.as_slice(),inspectors:lengths.as_slice(),lengths:lengths.as_slice(),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice()): return false
+	if ce_publish_visits(native:true,packet:packet.as_slice().take(5),inspectors:lengths.as_slice(),lengths:lengths.as_slice(),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice()): return false
+	packet[3]=9
+	packet[5]=2
+	packet[6]=8
+	packet[14]=3
+	lengths[0]=3
+	lengths[1]=4
+	if ce_publish_visits(native:true,packet:packet.as_slice(),inspectors:lengths.as_slice(),lengths:lengths.as_slice().take(1),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice()): return false
+	if ce_publish_visits(native:true,packet:packet.as_slice(),inspectors:lengths.as_slice(),lengths:lengths.as_slice(),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice().take_mut(8)): return false
+	if not ce_publish_visits(native:true,packet:packet.as_slice(),inspectors:lengths.as_slice(),lengths:lengths.as_slice(),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice()): return false
+	if state[0]!=3 or result[0]!=3 or result[1]!=3 or result[2]!=4 or result[3]!=2 or result[6]!=1: return false
+	if ce_publish_bad_visit(native:true,packet:packet.as_slice(),inspectors:lengths.as_slice(),lengths:lengths.as_slice(),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice()): return false
+	lengths[0]=4294967295
+	return not ce_publish_visits(native:true,packet:packet.as_slice(),inspectors:lengths.as_slice(),lengths:lengths.as_slice(),edit groups:groups.as_mut_slice(),edit rows:rows.as_mut_slice(),edit state:state.as_mut_slice(),edit result:result.as_mut_slice())
+
+@export_abi
+fn test_ce_publish_allocations() -> bool:
+	var index: Arena[CePublishEvent]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var h: FixedArray[u64,12]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	h[7]=1
+	let row=CePublishEvent(key:7,payload:1,size:1)
+	if ce_publish_oom_put(node:false,row:,edit index:): return false
+	if ce_publish_oom_pack(meta:h.as_slice(),children:ids.as_slice(),text:b"",edit words:): return false
+	return index.len==0 and words.len==10
+
+@export_abi
+fn test_ce_publish_displacement() -> bool:
+	var v: CePublishView=CePublishView()
+	for i in 0..<2:
+		if not v.add(resolved:true,tag:2,target:0,payload:i+1): return false
+	if v.freeze(session:1,generation:2,revision:3)!=1: return false
+	if v.freeze(session:1,generation:2,revision:4)!=0: return false
+	if not v.matches(session:1,generation:2,revision:3): return false
+	if not v.add(resolved:true,tag:2,target:0,payload:3): return false
+	if v.freeze(session:1,generation:2,revision:4)!=3: return false
+	if v.matches(session:1,generation:2,revision:3) or v.available()!=0: return false
+	return v.take(session:1,generation:2,revision:4,refused:false)==1
+
+@export_abi
+fn test_ce_publish_internals() -> bool:
+	if not ce_publish_before(a:3,b:4294967299) or ce_publish_before(a:4294967299,b:3): return false
+	var v: CePublishView=CePublishView()
+	if v.active()!=0 or not v.open(generation:2): return false
+	if v.offer(generation:2,kind:0,previous:false,native:true,navigation:false,stacking:false)!=1: return false
+	if v.native_at(i:0)!=4294967297 or v.options_at(i:0)!=0 or v.finish(id:1,accepted:true)!=2: return false
+	if v.offer(generation:2,kind:1,previous:true,native:true,navigation:true,stacking:true)!=2: return false
+	if v.options_at(i:1)!=8589934594 or v.finish(id:2,accepted:true)!=2: return false
+	if v.offer(generation:2,kind:2,previous:true,native:false,navigation:false,stacking:false)!=3: return false
+	if v.native_at(i:2)!=0 or v.finish(id:3,accepted:true)!=2: return false
+	if not v.unlink_receiver() or v.refuse(revision:3) or v.refused_count()!=0: return false
+	for i in 0..<3:
+		if not v.add(resolved:true,tag:2,target:0,payload:i+1): return false
+	return v.queue_count()==1 and v.available()==3
+
+@export_abi
+fn test_ce_publish_deferred() -> bool:
+	var m: FixedArray[u64,20]=fixed_new()
+	var child: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u64,24]=fixed_new()
+	var q: CePublishQueue=CePublishQueue()
+	for defect in 0..<4:
+		m[6]=0
+		m[8]=0
+		m[9]=0
+		m[17]=0
+		m[18]=0
+		m[19]=0
+		if not q.retain(meta:m.as_slice().take(10),children:child.as_slice(),text:b""): return false
+		var size: u32=10
+		if defect==0:
+			m[6]=2
+		else if defect==1:
+			size=19
+			m[8]=1
+			m[17]=1
+			m[18]=1
+		else:
+			size=20
+			m[9]=1
+			m[19]=1
+			if defect==3: m[18]=4294967295
+		if not q.retain(meta:m.as_slice().take(size),children:child.as_slice(),text:b"\x80"): return false
+		if q.pending()!=2 or not q.raw(i:1) or q.prepare(node:0,entry:6)!=0: return false
+		if q.extent(i:1)!=size+3 or not q.read(i:1,edit dst:dst.as_mut_slice()): return false
+		for i in 0..<size:
+			if dst[i]!=m[i]: return false
+		if dst[size]!=1 or dst[size+1]!=0 or dst[size+2]!=128: return false
+		if q.discard()!=2: return false
+	return true
+
+@export_abi
+fn test_ce_publish_retain_limit() -> bool:
+	var q: CePublishProbe=CePublishProbe()
+	var h: FixedArray[u64,10]=fixed_new()
+	var child: FixedArray[u32,1]=fixed_new()
+	for i in 0..<64:
+		if not q.retain(meta:h.as_slice(),children:child.as_slice(),text:b""): return false
+	if q.packed()!=64 or q.retain(meta:h.as_slice(),children:child.as_slice(),text:b""): return false
+	return q.packed()==64
+
+@export_abi
+fn test_ce_publish_removal_index() -> bool:
+	var index: Arena[CePublishEvent]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var parts: Arena[CePublishPart]=arena_new(0)
+	var h: FixedArray[u64,12]=fixed_new()
+	var child: FixedArray[u32,1]=fixed_new()
+	h[7]=1
+	h[10]=17
+	h[11]=6
+	if not ce_publish_pack(meta:h.as_slice(),children:child.as_slice(),text:b"",edit words:): return false
+	if not parts.push(CePublishPart(start:0,stop:12,events:10)): return false
+	if ce_publish_oom_collect(parts:,words:,node:false,table:6,edit index:): return false
+	if index.len!=0 or not ce_publish_collect(parts:,words:,node:false,table:6,edit index:): return false
+	return index.len==1 and index.at(0).key==17 and index.at(0).payload==0
+
+@export_abi
+fn test_ce_publish_positional() -> bool:
+	// A duplicate identifier distinguishes the positional fast path
+	// from the first match. Validated tables normally have unique ids.
+	var a: FixedArray[u64,2]=fixed_new()
+	var m: FixedArray[u32,2]=fixed_new()
+	var g: FixedArray[u32,2]=fixed_new()
+	a[0]=7
+	a[1]=4294967303
+	if not ce_publish_compare(node:true,old:a.as_slice(),fresh:a.as_slice(),edit matches:m.as_mut_slice(),edit gone:g.as_mut_slice()): return false
+	return m[0]==1 and m[1]==2 and g[0]==0 and g[1]==0
+
+@export_abi
+fn test_ce_publish_header_order() -> bool:
+	var raw: FixedArray[u64,6]=fixed_new()
+	var order: FixedArray[u64,6]=fixed_new()
+	var left: FixedArray[u32,6]=fixed_new()
+	var added: FixedArray[u32,6]=fixed_new()
+	var counts: FixedArray[u32,3]=fixed_new()
+	var prev: FixedArray[u64,3]=fixed_new()
+	prev[0]=4294967296
+	prev[1]=1
+	prev[2]=4294967297
+	if not ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice().take(0),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice()): return false
+	if counts[0]!=3 or counts[1]!=0 or counts[2]!=0: return false
+	for mode in 0..<4:
+		for i in 0..<6:
+			var j=i/2
+			if mode==1: j=2-j
+			if mode==2: j=(j+1)%3
+			if mode==3: j=0
+			raw[i]=prev[j]
+		// The difference adds no keys. Only mixed order needs index work.
+		added[0]=42
+		if not ce_publish_headers(previous:prev.as_slice(),resolved:raw.as_slice(),edit ordered:order.as_mut_slice(),edit leaving:left.as_mut_slice(),edit entering:added.as_mut_slice(),edit counts:counts.as_mut_slice()): return false
+		if counts[1]!=0 or order[0]!=prev[0]: return false
+		if (mode==2)!=(added[0]!=42): return false
+		if mode==3:
+			if counts[0]!=2 or counts[2]!=1 or left[0]!=1 or left[1]!=2: return false
+		else:
+			if counts[0]!=0 or counts[2]!=3 or order[1]!=prev[1] or order[2]!=prev[2]: return false
+	return true

@@ -1,9 +1,10 @@
 // Receiver declarations use a set of qualified names. Rust supplies the
 // compiler's enabled variant names, NUL-terminated in declaration order.
 // Keep only the offsets of distinct names. No payload is deserialized.
-fn ea_census(prefix, names: Slice[u8], edit offsets: Slice[u32], edit dst: Slice[u8]) -> i64:
+fn ea_census(prefix, names: Slice[u8], budget: u32, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if names.len==0: return -2
+	var offsets: Arena[u32]=arena_new(0)
 	var count: u32=0
 	var start: u32=0
 	while start<names.len:
@@ -21,7 +22,8 @@ fn ea_census(prefix, names: Slice[u8], edit offsets: Slice[u32], edit dst: Slice
 			if cmp<=0: break
 			i+=1
 		if not duplicate:
-			if count==offsets.len: return -1
+			if count==budget: return -1
+			if not offsets.push(start): return -1
 			var j=count
 			while j>i:
 				offsets[j]=offsets[j-1]

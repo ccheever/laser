@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+origin_hooks.lsrk	4	1	!=	==	refused	3	let changed=current!=dark
+origin_hooks.lsrk	16	1	<=	<	refused	5	if cutoff>=0.0 and cutoff<=9007199254740991.0: return 0
+origin_hooks.lsrk	16	1	and	or	refused	3	if cutoff>=0.0 and cutoff<=9007199254740991.0: return 0
+origin_hooks.lsrk	23	1	and	or	refused	3	return remaining>0 and pending and not (due>cutoff)
+origin_hooks.lsrk	27	1	remaining==0	true	refused	3	if remaining==0: return false
+origin_hooks.lsrk	30	1	not	(removed)	refused	4	if not halted: return false
+origin_hooks.lsrk	31	1	!=	==	refused	4	if verdict!=0 and pending and at==due: return false
+origin_hooks.lsrk	37	1	delta>0.0	true	refused	4	if delta>0.0: return delta
+origin_hooks.lsrk	51	1	opened	false	refused	4	if opened: return 1
+origin_hooks.lsrk	53	1	==	!=	refused	5	if prior==1:
+origin_hooks.lsrk	53	1	prior==1	false	refused	4	if prior==1:
+origin_hooks.lsrk	57	1	prior>=2 and prior<=6	true	refused	2	if prior>=2 and prior<=6: return prior+1
+origin_hooks.lsrk	58	1	prior==8	true	refused	4	if prior==8:
+origin_hooks.lsrk	59	1	facts	false	refused	3	if facts: return 9
+origin_hooks.lsrk	61	1	prior>=9 and prior<=11	false	refused	4	if prior>=9 and prior<=11: return prior+1
+origin_hooks.lsrk	66	1	and	or	refused	5	return routes and router and changed
+origin_hooks.lsrk	71	1	prior==0	true	refused	3	if prior==0: return 1
+origin_hooks.lsrk	71	1	==	!=	refused	3	if prior==0: return 1
+origin_hooks.lsrk	72	1	==	!=	refused	3	if prior==1:
+origin_hooks.lsrk	75	1	prior==2	false	refused	3	if prior==2: return 3
+origin_hooks.lsrk	75	1	==	!=	refused	3	if prior==2: return 3
+origin_hooks.lsrk	80	1	==	!=	refused	3	return admission==0
+origin_hooks.lsrk	86	1	==	!=	refused	3	if prior==0: return 1
+origin_hooks.lsrk	88	1	not opened	false	refused	5	if not opened: return 8
+origin_hooks.lsrk	88	1	not	(removed)	refused	3	if not opened: return 8
+origin_hooks.lsrk	90	1	prior==2 or prior==3	true	refused	5	if prior==2 or prior==3:
+origin_hooks.lsrk	90	1	or	and	refused	4	if prior==2 or prior==3:
+origin_hooks.lsrk	90	1	prior==2 or prior==3	false	refused	4	if prior==2 or prior==3:
+origin_hooks.lsrk	92	1	==	!=	refused	3	if prior==2: return 3
+origin_hooks.lsrk	92	1	prior==2	false	refused	4	if prior==2: return 3
+origin_hooks.lsrk	94	1	prior==4 or prior==5	false	refused	3	if prior==4 or prior==5:
+origin_hooks.lsrk	95	1	==	!=	refused	6	if prior==4 and verdict==1: return 5
+origin_hooks.lsrk	95	1	prior==4 and verdict==1	true	refused	4	if prior==4 and verdict==1: return 5
+origin_hooks.lsrk	95	1	==	!=	refused	3	if prior==4 and verdict==1: return 5
+origin_hooks.lsrk	96	1	==	!=	refused	4	if verdict==0: return 6
+origin_hooks.lsrk	102	1	and	or	refused	4	return not selected and matches and field and numbered and not covered
+origin_hooks.lsrk	106	1	not opened	false	refused	4	if not opened: return 0
+origin_hooks.lsrk	123	1	and	or	refused	3	return opened and enabled
+origin_hooks.lsrk	136	1	host	false	refused	5	if host: return 1
+origin_hooks.lsrk	137	1	session	true	refused	5	if session: return 2

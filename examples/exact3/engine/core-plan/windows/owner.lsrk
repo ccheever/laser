@@ -1,0 +1,50 @@
+owner CpWindowsMounts:
+	live: Arena[CpWindowsEntry]=arena_new(0)
+	retired: Arena[u32]=arena_new(0)
+	pending: Arena[u64]=arena_new(0)
+	cursor: CpWindowsCursor=CpWindowsCursor(at: 0, waiting: false, node: 0)
+
+	fn generation(slot: u64) -> u32:
+		facets no_gc, fuel
+		return cp_windows_generation(live:, slot:)
+
+	fn keep(slot: u64, keep: bool) -> bool:
+		facets no_gc, fuel
+		return cp_windows_take(edit live:, edit retired:, slot:, keep:)
+
+	fn walk(start: bool, root: u64, children: Slice[u64], edit dst: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if dst.len==0: return 3
+		var node: u64=0
+		let status=cp_windows_walk(edit pending:, start:, root:, children:, edit node:)
+		dst[0]=node
+		return status
+
+	fn exchange(roots, removed, children: Slice[u64], edit dst: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if dst.len==0: return 3
+		let status=cp_exchange(edit live:, edit retired:, edit pending:, edit cursor:, roots:, removed:, children:)
+		dst[0]=cursor.node
+		return status
+
+	fn size() -> u64:
+		return (as_u64(live.len)<<32)|as_u64(retired.len)
+
+	fn read(i: u32, edit dst: Slice[u64]) -> bool:
+		facets no_gc
+		if dst.len<2: return false
+		if i<live.len:
+			let e=live.at(i)
+			dst[0]=e.slot
+			dst[1]=as_u64(e.stamp)
+			return true
+		if i-live.len>=retired.len: return false
+		dst[1]=as_u64(retired.at(i-live.len))
+		return true
+
+	fn restore(active: bool, slot: u64, stamp: u32) -> bool:
+		facets no_gc
+		if active:
+			if stamp==0: return false
+			return live.push(CpWindowsEntry(slot:, stamp:))
+		return retired.push(stamp)

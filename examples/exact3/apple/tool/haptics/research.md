@@ -25,7 +25,7 @@ semantic validation. Wasm case 16 once read a detached result view after
 memory growth. The runner now reacquires the view after every call.
 
 The reusable dependencies are the unchanged pull, JSON, fields, radix,
-number and text units of base snapshot 006, the plan types and semantic
+number and text units of base snapshot 007, the plan types and semantic
 source tables, and the stamp confinement code with its shim. The stamp
 join selects AstWriter, ast_eq and ast_put with the confined module.
 Local helpers implement the flattened AHAP schema and error order, Rust
@@ -56,9 +56,8 @@ Swift tests compile their own probes. A separate runner retains both
 Rust test bodies and asks K for the arguments, checks every argument
 and runs the same Swift programs.
 
-## Update 6 ownership audit
+## Adapter ownership
 
-The [pre-change run](pre-change.json) used the installed 335a4d45 compiler.
 The coverage table already contained two complete bodies and one replayed
 test. The remaining adapter costs were avoidable. Serializing an existing
 Value as JSON formatted unrelated data and made K parse it again. The new
@@ -83,12 +82,13 @@ early-return mutations.
 
 ## Evidence and limits
 
-The [recorded checks](evidence.json) include 297 oracle vectors (162 AHAP,
-67 selection steps, 29 manifests, 25 links, ten press hooks and four prefix
-slots), eight original private checks, 29 additional typed replays,
-three typed boundary checks, 132 precision cases and two Swift command
-lines. The native arms are optimized, checked with ASan/UBSan, and Pilot.
-Wasm runs the exported tests in Node.
+The [recorded checks](evidence.json) include 383 results from Rust
+(234 AHAP, 77 selection steps, 33 manifests, 25 links, ten press hooks
+and four prefix slots). The 565 core tests add 33 typed replays, 132
+precision cases and 17 private checks. Two Swift command lines have
+their own native and Wasm entries. Native means optimized, ASan/UBSan
+and Pilot. The checker requires three arms and every named test in
+each Update 7 report to complete. Node executes the Wasm exports.
 
 The precision oracle calls the original private valid_timing and
 Control::validate. It covers both zero signs, both infinities, NaN, f64
@@ -97,41 +97,71 @@ It compares the rounded f32 parameter and f32 time sum by bits, using
 class equality for NaN. It also checks timing acceptance and the full
 control error. The public reader takes bytes and exposes no float result.
 
-Direct generated comparisons use native optimized K. They cover 1,000,521
-AHAP inputs and 1,000,000 manifests. Each manifest is compared through
-both the original JSON input and the typed field view. Generated manifests
-exercise the empty and refusal paths before I/O. Successful reads,
-symlinks, missing resources, aliases, shared files and complete staging
-use the smaller fixture set. The log vectors normalize the unpredictable
-temporary directory to $APP.
+Generated comparisons use native optimized K on 1,000,525 AHAP inputs
+and 1,000,000 manifests. Both the JSON and typed readers check each
+manifest. Generated manifests exercise empty and refusal paths before
+I/O. Successful reads, symlinks, missing resources, aliases, shared
+files and staging use the smaller fixture set. The log vectors replace
+the unpredictable temporary directory with $APP.
 
-Early mutation survivors exposed gaps in short output windows, whitespace,
-explicit null, short operation storage and truncated file rows. Additional
-checks cover each. A new survivor removed the odd cell-count guard.
-An unmatched word after a valid root now has a regression case. The retained survey uses seed 41 and a maximum of four
-faults per implementation file. The data-only escape table has no mutation
-candidates. Explicit faults also exercise timing, path handling, aliasing,
-admission, staging, generated source and compiler arguments. This sample
-does not prove all malformed inputs, resource exhaustion or every branch.
-The shim assumes the caller preserves immutable buffers and returns only
-the issued cursor. No claim extends beyond the u32 frame limits.
+The independent review found five undetected edits. New cases reject
+all five. An expanded sweep also found gaps in duplicate and missing
+fields, nested arrays, empty keys, corrupt stage spans and non-object
+lookups. The checker now runs kmutate afresh with seed 41 and at most
+40 faults per file. Each candidate that passes the fixed cases also
+faces sampled Rust results from both generators. The escape table has
+no automatic candidates. Rebuilding it from Rust and changing its first
+interval independently test the data. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
+for the surviving edits and [storage.json](storage.json) for simulated
+storage failures. The host must preserve immutable buffers and return
+only the issued cursor. The tests do not cover physical memory exhaustion
+or frames above the u32 length limit.
 
-The [joined build](joined.json) used the lead's combined.build over six
-groups and 210 files. The plan projection omits the cue constant. A
-byte-checked local alias keeps the same declaration available in the
-standalone and combined graphs. See NOTES.md for its proposed retirement.
+The [combined builds](joined.json) record the six-group archive, the
+current full join failure, and the controls described in [NOTES.md](NOTES.md).
+Haptics now reads the lead's projected cue constant directly.
 
 ## Mixed transient and custom audio baseline
 
 Each optimized implementation validates the same pattern 20,000 times
-per process and compares the complete result bytes on every iteration.
-Seven pairs alternate order. The [raw samples](baseline.json) give medians
-of 18.92 ms for Rust and 22.56 ms for K. K took longer in all seven pairs.
-Paired K minus Rust times ranged from 3.35 to 4.42 ms. The high-water
-RSS maxima were 2,359,296 and 2,211,840 bytes respectively. Both functions
-are linked in the executable, and RSS includes the runtime and allocator.
-K pays for the output window and the token and text arenas. The reference
-also materializes its output frame. The [Rust/Rust control](noise.json)
-had a 0.21 ms median absolute difference. K was slower for this workload.
-The measurements cover validation and frame allocation. They cannot
-isolate either cost or predict staging performance. Keep the shipping Rust.
+per process and compares complete result bytes on every iteration.
+Seven pairs alternate order. The [raw samples](baseline.json) give
+medians of 20.96 ms for Rust and 14.43 ms for K. K took 4.95 to 10.85 ms
+less in each pair. Peak RSS maxima were 2,375,680 and 2,179,072 bytes
+respectively. Both functions are linked in the executable. RSS includes
+the runtime and allocator. The [Rust/Rust control](noise.json) had a
+0.25 ms median absolute difference. These samples measure validation
+and frame allocation on one shared host. They do not predict staging time.
+
+## Long strings and repeated events
+
+The parser used to unquote each token after the pull reader had already
+validated it. Normalization now tracks whether any quoted string contains
+an escape. On the plain path, every string refers to the bytes between
+its quotes in the normalized arena. Escaped inputs still use a separate
+decoded arena. A private test forces an undersized decode window.
+
+Each cell shows median milliseconds for five optimized calls, including
+frame allocation. Each returned frame was checked against Rust. Sizes
+are path payload bytes, combining marks or custom audio events. See
+[before](scaling-before.json) and [after](scaling.json). The earlier
+run used tape.lsrk and ahap.lsrk from e8e8008207 with the same compiler.
+
+| Input | Size | K before | K after | Rust in second run |
+| --- | ---: | ---: | ---: | ---: |
+| Path | 65,536 | 0.602 | 0.235 | 0.044 |
+| Path | 262,144 | 1.908 | 0.926 | 0.171 |
+| Path | 1,048,576 | 7.906 | 3.730 | 0.700 |
+| Marks | 12,500 | 1.086 | 0.883 | 0.184 |
+| Marks | 50,000 | 4.948 | 3.635 | 0.712 |
+| Marks | 200,000 | 19.651 | 18.113 | 2.943 |
+| Events | 3,125 | 1.592 | 0.853 | 1.197 |
+| Events | 12,500 | 6.749 | 3.531 | 4.721 |
+| Events | 50,000 | 30.784 | 14.707 | 19.533 |
+
+A sixteenfold increase in size took about 16 times as long for paths,
+21 times for marks and 17 times for events in the second K run. The
+megabyte path and largest diagnostic still took 5.3 and 6.2 times the
+Rust median. Rendering the diagnostic expands 400,061 input bytes to
+1,400,104 output bytes, including an exact-size retry. The timings vary
+with host load and do not establish a general complexity bound.

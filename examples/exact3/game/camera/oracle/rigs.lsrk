@@ -75,7 +75,9 @@ fn cam_replay(data: Slice[u8]) -> u32:
 			for k in 0..<200: state[k]=0
 		let result=cam_call(state: state.as_slice(), edit dst: dst.as_mut_slice(), op:, a: a.as_slice(), points: points.as_slice().take(length))
 		if result!=status: return n
-		if status<100:
+		// A refused rig operation keeps what it wrote; a refused builder
+		// consumes its rig, so the replay keeps the state before it.
+		if status<100 or op<5:
 			for k in 0..<200: state[k]=dst[k]
 		for k in 0..<size:
 			let got=dst[offset+k]
@@ -87,8 +89,8 @@ fn cam_replay(data: Slice[u8]) -> u32:
 				if (got&0x7fffffff)<=0x7f800000 or (want&0x7fffffff)<=0x7f800000: return n
 			i=i+4
 		if status>=100:
-			i=cam_text_matches(data:, at: i, fields: dst.as_slice().take(7))
+			i=cam_text_matches(data:, at: i, fields: dst.as_slice().tail(CAM_REPLY).take(7))
 			if i==GD_NONE: return n
-			i=cam_typed_matches(data:, at: i, fields: dst.as_slice().take(7))
+			i=cam_typed_matches(data:, at: i, fields: dst.as_slice().tail(CAM_REPLY).take(7))
 			if i==GD_NONE: return n
 	return 0

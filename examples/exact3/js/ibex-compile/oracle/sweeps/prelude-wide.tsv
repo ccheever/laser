@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+prelude.lsrk	4	1	base_compare(a:symbol,b:b"window")==0 or base_compare(a:symbol,b:b"navigator")==0	false	refused	21	if base_compare(a:symbol,b:b"window")==0 or base_compare(a:symbol,b:b"navigator")==0: return true
+prelude.lsrk	4	1	base_compare(a:symbol,b:b"window")==0 or base_compare(a:symbol,b:b"navigator")==0	true	refused	9	if base_compare(a:symbol,b:b"window")==0 or base_compare(a:symbol,b:b"navigator")==0: return true
+prelude.lsrk	4	1	==	!=	refused	19	if base_compare(a:symbol,b:b"window")==0 or base_compare(a:symbol,b:b"navigator")==0: return true
+prelude.lsrk	4	1	or	and	refused	8	if base_compare(a:symbol,b:b"window")==0 or base_compare(a:symbol,b:b"navigator")==0: return true
+prelude.lsrk	4	1	true	false	refused	15	if base_compare(a:symbol,b:b"window")==0 or base_compare(a:symbol,b:b"navigator")==0: return true
+prelude.lsrk	4	1	==	!=	refused	12	if base_compare(a:symbol,b:b"window")==0 or base_compare(a:symbol,b:b"navigator")==0: return true
+prelude.lsrk	5	1	==	!=	refused	25	if base_compare(a:symbol,b:b"document")==0 or base_compare(a:symbol,b:b"self")==0: return true
+prelude.lsrk	5	1	base_compare(a:symbol,b:b"document")==0 or base_compare(a:symbol,b:b"self")==0	true	refused	10	if base_compare(a:symbol,b:b"document")==0 or base_compare(a:symbol,b:b"self")==0: return true
+prelude.lsrk	5	1	or	and	refused	5	if base_compare(a:symbol,b:b"document")==0 or base_compare(a:symbol,b:b"self")==0: return true
+prelude.lsrk	5	1	base_compare(a:symbol,b:b"document")==0 or base_compare(a:symbol,b:b"self")==0	false	refused	8	if base_compare(a:symbol,b:b"document")==0 or base_compare(a:symbol,b:b"self")==0: return true
+prelude.lsrk	5	1	true	false	refused	12	if base_compare(a:symbol,b:b"document")==0 or base_compare(a:symbol,b:b"self")==0: return true
+prelude.lsrk	5	1	==	!=	refused	12	if base_compare(a:symbol,b:b"document")==0 or base_compare(a:symbol,b:b"self")==0: return true
+prelude.lsrk	6	1	base_find(s:reason,needle:b"unknown syntax build-refused",start:0)>=0	true	refused	16	if base_find(s:reason,needle:b"unknown syntax build-refused",start:0)>=0: return true
+prelude.lsrk	6	1	>=	>	refused	13	if base_find(s:reason,needle:b"unknown syntax build-refused",start:0)>=0: return true
+prelude.lsrk	6	1	base_find(s:reason,needle:b"unknown syntax build-refused",start:0)>=0	false	refused	8	if base_find(s:reason,needle:b"unknown syntax build-refused",start:0)>=0: return true
+prelude.lsrk	6	1	true	false	refused	15	if base_find(s:reason,needle:b"unknown syntax build-refused",start:0)>=0: return true
+prelude.lsrk	7	1	base_find(s:reason,needle:b"malformed",start:0)>=0	true	refused	15	if base_find(s:reason,needle:b"malformed",start:0)>=0: return true
+prelude.lsrk	7	1	>=	>	refused	18	if base_find(s:reason,needle:b"malformed",start:0)>=0: return true
+prelude.lsrk	7	1	base_find(s:reason,needle:b"malformed",start:0)>=0	false	refused	14	if base_find(s:reason,needle:b"malformed",start:0)>=0: return true
+prelude.lsrk	7	1	true	false	refused	15	if base_find(s:reason,needle:b"malformed",start:0)>=0: return true
+prelude.lsrk	8	1	>=	>	refused	13	return base_find(s:reason,needle:b"unterminated",start:0)>=0
+prelude.lsrk	14	1	>	>=	refused	15	if text.len>dst.len: return 5
+prelude.lsrk	14	1	text.len>dst.len	true	refused	13	if text.len>dst.len: return 5
+prelude.lsrk	14	1	text.len>dst.len	false	refused	8	if text.len>dst.len: return 5
+prelude.lsrk	17	2	<<	>>	refused	6	return (as_u64(fault.tag)<<32) | as_u64(n)
+prelude.lsrk	23	1	size<28	true	refused	12	if size<28: return as_u64(size)
+prelude.lsrk	23	1	size<28	false	refused	10	if size<28: return as_u64(size)
+prelude.lsrk	23	1	<	<=	refused	7	if size<28: return as_u64(size)
+prelude.lsrk	25	1	<	<=	refused	7	while p<size:
+prelude.lsrk	25	1	p<size	false	refused	18	while p<size:
+prelude.lsrk	27	2	+	-	refused	8	let m=report.read_u32_le(p+24)
+prelude.lsrk	28	1	report.read_u32_le(p)==JA_REFUSE	false	refused	7	if report.read_u32_le(p)==JA_REFUSE:
+prelude.lsrk	28	1	report.read_u32_le(p)==JA_REFUSE	true	SURVIVED	7	if report.read_u32_le(p)==JA_REFUSE:
+prelude.lsrk	28	1	==	!=	refused	11	if report.read_u32_le(p)==JA_REFUSE:
+prelude.lsrk	29	2	+	-	refused	9	let symbol=report.tail(p+28).take(n)
+prelude.lsrk	30	2	+	-	refused	7	let reason=report.tail(p+28+n).take(m)
+prelude.lsrk	31	1	jic_forbidden(symbol:,reason:)	true	refused	17	if jic_forbidden(symbol:,reason:): return jic_fault(tag:3,text:symbol,edit dst:)
+prelude.lsrk	31	1	jic_forbidden(symbol:,reason:)	false	refused	9	if jic_forbidden(symbol:,reason:): return jic_fault(tag:3,text:symbol,edit dst:)
+prelude.lsrk	32	2	+	-	refused	9	p=p+28+n+m
+prelude.lsrk	32	2	+	-	refused	12	p=p+28+n+m

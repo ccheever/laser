@@ -1,0 +1,32 @@
+from "lease_owner.lsrk" import LeaseState, lease_start, lease_advance, lease_find
+
+@export_abi
+pub fn test_fh_lease_owner() -> bool:
+	facets fuel
+	var rows: Arena[LeaseState]=arena_new(0)
+	var s=lease_start(file: 4294967296,wait: true)
+	if s.file!=4294967296 or s.wait!=1 or s.phase!=0: return false
+	if lease_advance(edit s:,positive: false,release: false)!=1: return false
+	var alias=s
+	if lease_advance(edit s:,positive: false,release: false)!=2: return false
+	var link=s
+	if lease_advance(edit s: alias,positive: true,release: false)!=4: return false
+	if lease_advance(edit s: link,positive: true,release: false)!=4: return false
+	if lease_advance(edit s:,positive: false,release: false)!=3: return false
+	if not rows.push(s) or lease_find(rows:,file: s.file)!=4294967295: return false
+	if lease_advance(edit s:,positive: true,release: false)!=5: return false
+	if not rows.push(s) or lease_find(rows:,file: s.file)!=1 or lease_find(rows:,file: 0)!=4294967295: return false
+	if lease_advance(edit s:,positive: false,release: false)!=5: return false
+	if lease_advance(edit s:,positive: true,release: true)!=6: return false
+	if lease_advance(edit s:,positive: false,release: true)!=7: return false
+	if lease_advance(edit s:,positive: false,release: false)!=8: return false
+	if lease_advance(edit s:,positive: true,release: true)!=8: return false
+	var fast=lease_start(file: 0,wait: false)
+	if fast.wait!=0 or lease_advance(edit s: fast,positive: false,release: false)!=4: return false
+	return lease_advance(edit s: fast,positive: false,release: false)==7
+
+@export_abi
+pub fn refuse_fh_lease(i: u32) -> bool:
+	var s=lease_start(file: 0,wait: false)
+	s.phase=9+i
+	return lease_advance(edit s:,positive: true,release: true)==0

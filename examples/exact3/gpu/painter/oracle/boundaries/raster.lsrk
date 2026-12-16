@@ -45,8 +45,13 @@ pub fn test_gp_raster_storage() -> bool:
 pub fn test_gp_row_lookup() -> bool:
 	facets no_gc, fuel
 	if gp_row_at(start: 4,x: 5,bytes: b"ab")!=98 or gp_row_at(start: 4,x: 4,bytes: b"")!=255: return false
-	if gp_lookup_step(lo: 0,hi: 2,x: 6,y: 2,sx: 4,sy: 2,width: 2)!=8589934594: return false
-	if gp_lookup_step(lo: 0,hi: 2,x: 5,y: 2,sx: 4,sy: 2,width: 2)!=1: return false
+	var c=gp_Search(base: 0,size: 0,index: 0)
+	if not gp_lookup_start(count: 2,edit cursor: c) or c.index!=1: return false
+	if not gp_lookup_step(edit cursor: c,x: 6,y: 2,sx: 4,sy: 2,width: 2,checked: false): return false
+	if c.size!=1 or c.index!=1: return false
+	if not gp_lookup_step(edit cursor: c,x: 6,y: 2,sx: 4,sy: 2,width: 2,checked: false) or c.index!=2 or c.size!=0: return false
+	if not gp_lookup_start(count: 2,edit cursor: c): return false
+	if not gp_lookup_step(edit cursor: c,x: 5,y: 2,sx: 4,sy: 2,width: 2,checked: false) or c.index!=0 or c.size!=1: return false
 	if gp_lookup_byte(x: 3,y: 2,sx: 4,sy: 2,bytes: b"")!=0: return false
 	return gp_lookup_byte(x: 5,y: 2,sx: 4,sy: 2,bytes: b"ab")==98
 
@@ -100,3 +105,52 @@ pub fn test_gp_adjacent_spans() -> bool:
 	if not spans.push(gp_Span(x: 0,y: 2,width: 1,offset: gp_solid)): return false
 	if not spans.push(gp_Span(x: 1,y: 2,width: 1,offset: 0)): return false
 	return gp_coverage(spans:,data: bytes,x: 0,y: 2)==255 and gp_coverage(spans:,data: bytes,x: 1,y: 2)==71
+
+pub fn test_gp_span_overflow() -> bool:
+	var c=gp_Search(base: 0,size: 0,index: 0)
+	if not gp_lookup_start(count: 0,edit cursor: c) or c.size!=0 or c.index!=0: return false
+	if gp_lookup_step(edit cursor: c,x: 0,y: 0,sx: 0,sy: 0,width: 0,checked: false): return false
+	if not gp_lookup_start(count: 1,edit cursor: c): return false
+	if not gp_lookup_step(edit cursor: c,x: 5,y: 0,sx: 0xfffffff0,sy: 0,width: 15,checked: true) or c.index!=0: return false
+	if not gp_lookup_start(count: 1,edit cursor: c): return false
+	if gp_lookup_step(edit cursor: c,x: 5,y: 1,sx: 0xfffffff0,sy: 0,width: 16,checked: true): return false
+	if c.index!=0 or c.size!=1: return false
+	if not gp_lookup_step(edit cursor: c,x: 5,y: 0,sx: 0xfffffff0,sy: 0,width: 16,checked: false) or c.index!=1: return false
+	if not gp_lookup_start(count: 8589934593,edit cursor: c) or c.index!=4294967296: return false
+	if not gp_lookup_step(edit cursor: c,x: 0,y: 4,sx: 20,sy: 3,width: 10,checked: true): return false
+	return c.base==4294967296 and c.index==6442450944 and c.size==4294967297
+
+pub fn test_gp_signed_zero_order() -> bool:
+	let neg=f32_from_bits(0x80000000)
+	if not gp_less(a: neg,b: gp_zero) or gp_less(a: gp_zero,b: neg): return false
+	if gp_less(a: neg,b: neg) or gp_less(a: gp_zero,b: gp_zero): return false
+	return gp_less(a: -gp_one,b: neg) and gp_less(a: gp_zero,b: gp_one)
+
+pub fn test_gp_raster_admission() -> bool:
+	facets no_gc, fuel
+	var spans: Arena[gp_Span]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var stats=gp_empty_stats()
+	if not gp_run(edit spans:,edit data: bytes,edit stats:,x: 0,y: 0,width: 1,byte: 254): return false
+	if stats.masked!=1 or stats.solid!=0 or stats.bytes!=1: return false
+	if not gp_run(edit spans:,edit data: bytes,edit stats:,x: 1,y: 0,width: 1,byte: 255): return false
+	if stats.masked!=1 or stats.solid!=1 or stats.bytes!=1: return false
+	var pts: Arena[gp_P]=arena_new(0)
+	var cs: Arena[gp_Contour]=arena_new(0)
+	var edges: Arena[gp_Edge]=arena_new(0)
+	let a=gp_P(x: gp_zero,y: gp_zero)
+	let b=gp_P(x: gp_one,y: gp_zero)
+	let c=gp_P(x: gp_one,y: gp_one)
+	if not pts.push(a) or not pts.push(b) or not pts.push(c): return false
+	if not cs.push(gp_Contour(start: 0,end: 3,closed: true)): return false
+	if not gp_edges(pts:,cs:,edit edges:) or edges.len!=2: return false
+	var strip: Arena[gp_Edge]=arena_new(0)
+	if not strip.push(gp_Edge(a:,b: c,dir: 1)): return false
+	edges.clear()
+	var cuts: Arena[f32]=arena_new(12)
+	if gp_intersections(strip:,top: gp_zero,bottom: gp_one,edit cuts:,edit edges:) or cuts.len!=3: return false
+	if gp_short_row(strip:,dy: 0,y: 0,left: 0,width: 2,rule: 0,edit spans:,edit data: bytes,edit stats:): return false
+	var events: Arena[gp_Event]=arena_new(0)
+	for i in 0..<2:
+		if not events.push(gp_Event(x: i,delta: gp_zero,partial: gp_zero)): return false
+	return not gp_short_sort(edit events:)

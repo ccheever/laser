@@ -20,8 +20,13 @@ fn wm_parse_row(edit s: Slice[u64], node: u32, text: Slice[u8]) -> bool:
 			let q=wm_slot(node:,p:)
 			s[q+31]=3
 			let cells=11+2*as_u32(f64_to_i32_sat(rows[at+10]))
-			for j in 0..<cells:
+			for j in 0..<11:
 				s[q+112+j]=f64_to_bits(rows[at+j])
+			if cells>11:
+				wm_stop_pages(edit s:,node:)
+				let dst=wm_stops(s:,q:,running: 0)
+				for j in 0..<(cells-11):
+					s[dst+j]=f64_to_bits(rows[at+11+j])
 			if rows[at+3]==8.0:
 				s[q+31]=2
 				for j in 0..<3:

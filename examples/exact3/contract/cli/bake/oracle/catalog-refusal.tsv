@@ -1,0 +1,7 @@
+line	was	became	return
+0	control	control	-2
+41	>=	>	4
+41	s.len>=5 and s[0]==0	false	4
+45	<	<=	4
+47	index==PA_FULL or rows.at(index).catalog!=session.catalog	false	4
+47	or	and	4

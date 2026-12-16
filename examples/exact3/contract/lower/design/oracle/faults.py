@@ -44,17 +44,21 @@ def main():
         rows.extend((root/'oracle'/path).read_text().splitlines())
     suite,checks=assemble(source,rows)
     (work/'faults.lsrk').write_text(suite)
-    cmd=[os.environ['LASER'],'test','faults.lsrk']
+    cmd=[os.environ['LASER'],'test','faults.lsrk','--json']
     p=subprocess.run(cmd,cwd=work,capture_output=True,text=True)
     output=p.stdout+p.stderr
     (work/'faults.log').write_text(output)
-    print(output[-1500:],flush=True)
-    if p.returncode: raise SystemExit(p.returncode)
-    n=len(checks)+len(re.findall(r'^fn test_sc_',source,re.M))
-    if '3-arm parity' not in output or f'{n}/{n} passed' not in output:
+    if p.returncode:
+        print(output[-1500:],flush=True)
+        raise SystemExit(p.returncode)
+    from test_report import checked_tests
+    passed=checked_tests(output,'faults.lsrk')
+    expected={'test_cl_reject_'+name for name in checks}
+    expected.update(re.findall(r'^fn (test_sc_\w+)\(',source,re.M))
+    if expected!=passed:
         raise SystemExit('missing return fault witnesses')
     require_unchanged(pin,'design faults')
-    report=dict(pin,command='laser test faults.lsrk',refused=len(checks),compared=checks,
+    report=dict(pin,command='laser test faults.lsrk --json',refused=len(checks),compared=checks,
                 source_sha256=hashlib.sha256(source.encode()).hexdigest(),
                 suite_sha256=hashlib.sha256(suite.encode()).hexdigest())
     (root/'oracle/faults.json').write_text(json.dumps(report,indent=2)+'\n')

@@ -3,6 +3,7 @@ import csv
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+from test_report import test_arguments, complete
 import os
 import platform
 import re
@@ -17,7 +18,7 @@ from base.harvest import prepare
 from extra import vectors
 from dependencies import verify_snapshots
 from owners import check_owner
-from shared import exercise_shared
+from shared import exercise_shared, check_place
 from records import joined_fragment, stage, exercise, replay_graph
 from groups import manifest, group_checks, sources, combined, NATIVE
 from adapter.integrate import integrated
@@ -36,6 +37,7 @@ phase = 'setup'
 
 
 def run(*args, reject=False, cwd=None, bucket=None):
+    args = test_arguments(args)
     cmd = shlex.join(list(map(str, args))).replace(laser, '$LASER').replace(str(lane), '$LANE_ROOT')
     if cwd:
         cmd = 'cd ' + str(cwd).replace(str(lane), '$LANE_ROOT') + ' && ' + cmd
@@ -43,6 +45,7 @@ def run(*args, reject=False, cwd=None, bucket=None):
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=cwd)
     if (p.returncode == 0) == reject:
         raise RuntimeError(cmd + '\n' + p.stdout)
+    complete(args, p.stdout, p.returncode, reject=reject)
     return p.stdout
 
 
@@ -184,6 +187,7 @@ def check(bench):
         phase = 'imports'
         report['imports'] = exercise(work, run)
         phase = 'shared'
+        report['place'] = check_place(work, run, digest)
         report['shared'] = exercise_shared(work, run, verify, digest)
         phase = 'groups'
         sources(writers)

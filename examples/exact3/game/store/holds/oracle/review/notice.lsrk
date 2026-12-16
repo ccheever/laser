@@ -1,0 +1,55 @@
+fn gs_check_notice(door: u32) -> bool:
+	var text: FixedArray[u8, 512]=fixed_new()
+	var parts: FixedArray[u64, 32]=fixed_new()
+	let file=GsSpan(first: 0, count: 1)
+	let here=GsAt(file:, line: GS_NONE, column: GS_NONE)
+	let old=GsAt(file:, line: GS_NONE, column: GS_NONE)
+	var c=GsConflict(at: 0, mutable: 1, query: 1, whole: 0, via: 0)
+	if door>=3: c.at=GS_NONE
+	let count=gs_notice(edit text: text.as_mut_slice(), edit parts: parts.as_mut_slice(), door:, reading: true, index: GS_NONE, generation: 0, here:, prior: old, conflict: c)
+	if count==GS_NONE or count<2: return false
+	var actual: FixedArray[u8, 512]=fixed_new()
+	var expected: FixedArray[u8, 512]=fixed_new()
+	var at: u32=0
+	for i in 0..<count:
+		let span=parts[i]
+		let size=as_u32(span>>32)
+		let start=as_u32(span)
+		if size!=0:
+			for j in 0..<size:
+				actual[at]=text[start+j]
+				at+=1
+		else if start==1: at=gd_copy(edit dst: actual.as_mut_slice(), at:, src: b"read")
+		else if start==2: at=gd_copy(edit dst: actual.as_mut_slice(), at:, src: b"held")
+		else if start==3: at=gd_copy(edit dst: actual.as_mut_slice(), at:, src: b"new")
+		else if start==4: at=gd_copy(edit dst: actual.as_mut_slice(), at:, src: b"old")
+		else: return false
+	var len: u32=25
+	if door>=3: len=0
+	let prev=b"old:4294967295:4294967295"
+	let n=gs_through_text(edit dst: expected.as_mut_slice(), door:, reading: true, read: b"read", held: b"held", index: GS_NONE, generation: 0, at: b"new:4294967295:4294967295", prior: prev.take(len), flags: 5)
+	if n!=at: return false
+	for j in 0..<n:
+		if expected[j]!=actual[j]: return false
+	for cap in 0..<count:
+		if gs_notice(edit text: text.as_mut_slice(), edit parts: parts.as_mut_slice().take_mut(cap), door:, reading: true, index: GS_NONE, generation: 0, here:, prior: old, conflict: c)!=GS_NONE: return false
+	if gs_notice(edit text: text.as_mut_slice(), edit parts: parts.as_mut_slice().take_mut(count), door:, reading: true, index: GS_NONE, generation: 0, here:, prior: old, conflict: c)!=count: return false
+	return true
+
+// Compare the command stream with the original renderer on both sides
+// of the prior-location branch. Exercise each output limit independently.
+pub fn test_gs_notice() -> bool:
+	var text: FixedArray[u8, 512]=fixed_new()
+	var parts: FixedArray[u64, 32]=fixed_new()
+	let file=GsSpan(first: 0, count: 1)
+	let here=GsAt(file:, line: 1, column: 2)
+	let old=GsAt(file:, line: 3, column: 4)
+	var bad=here
+	bad.column=0
+	var c=GsConflict(at: 0, mutable: 1, query: 1, whole: 0, via: 0)
+	for door in 0..<5:
+		if not gs_check_notice(door:): return false
+	c.at=0
+	if gs_notice(edit text: text.as_mut_slice(), edit parts: parts.as_mut_slice(), door: 0, reading: true, index: 0, generation: 0, here: bad, prior: old, conflict: c)!=GS_NONE: return false
+	if gs_notice(edit text: text.as_mut_slice(), edit parts: parts.as_mut_slice(), door: 0, reading: true, index: 0, generation: 0, here:, prior: bad, conflict: c)!=GS_NONE: return false
+	return gs_notice(edit text: text.as_mut_slice().take_mut(1), edit parts: parts.as_mut_slice(), door: 0, reading: true, index: 0, generation: 0, here:, prior: old, conflict: c)==GS_NONE

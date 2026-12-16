@@ -1,0 +1,66 @@
+from "presentation.lsrk" import cp_present_open, cp_present_issue, cp_present_reply
+
+pub fn test_cp_present_dispatch() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,8]=fixed_new()
+	let id: u64=0x100000007
+	if not cp_present_open(turn: 20, names: 30, edit call: c.as_mut_slice()): return false
+	let ops=b"\x00\x01\x01\x02\x03\x05\x03\x02\x05\x04"
+	let flags=b"\x00\x00\x01\x01\x00\x01\x00\x00\x00\x00"
+	for i in 1..<10:
+		let op=as_u32(ops[i])
+		var target: u32=20
+		if op>=4: target=30
+		if op==5:
+			if cp_present_issue(cmd: 9, id:, first: 0, end: 0, size: 0, edit call: c.as_mut_slice())!=4: return false
+			if cp_present_reply(op: 4, provider: 30, id:, result: 1, edit call: c.as_mut_slice())!=1: return false
+			if cp_present_issue(cmd: i, id: 7, first: 0, end: 0, size: 0, edit call: c.as_mut_slice())!=12: return false
+		if cp_present_issue(cmd: i, id:, first: 3, end: 7, size: 7, edit call: c.as_mut_slice())!=op: return false
+		if c[0]!=as_u64(op) or c[1]!=as_u64(target) or c[2]!=id: return false
+		if c[5]!=as_u64(flags[i]): return false
+		if i==2 or i==4:
+			if c[3]!=3 or c[4]!=7: return false
+		else if c[3]!=0 or c[4]!=0: return false
+		if cp_present_reply(op:, provider: target, id: 7, result: 0, edit call: c.as_mut_slice())!=3: return false
+		if cp_present_reply(op:, provider: target, id:, result: 0, edit call: c.as_mut_slice())!=0: return false
+	if cp_present_issue(cmd: 5, id:, first: 0, end: 0, size: 0, edit call: c.as_mut_slice())!=12: return false
+	if cp_present_issue(cmd: 11, id:, first: 0, end: 0, size: 0, edit call: c.as_mut_slice())!=11: return false
+	return cp_present_issue(cmd: 0, id:, first: 0, end: 0, size: 0, edit call: c.as_mut_slice())==12
+
+pub fn test_cp_present_abort() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,8]=fixed_new()
+	if cp_present_open(turn: 0, names: 1, edit call: c.as_mut_slice()): return false
+	if cp_present_open(turn: 1, names: 0, edit call: c.as_mut_slice()): return false
+	if not cp_present_open(turn: 7, names: 10, edit call: c.as_mut_slice()): return false
+	if cp_present_issue(cmd: 2, id: 8, first: 3, end: 6, size: 5, edit call: c.as_mut_slice())!=12: return false
+	if cp_present_issue(cmd: 4, id: 8, first: 6, end: 5, size: 5, edit call: c.as_mut_slice())!=12: return false
+	if cp_present_issue(cmd: 2, id: 8, first: 3, end: 3, size: 3, edit call: c.as_mut_slice())!=1: return false
+	if cp_present_issue(cmd: 0, id: 8, first: 0, end: 0, size: 0, edit call: c.as_mut_slice())!=12: return false
+	if cp_present_reply(op: 1, provider: 7, id: 8, result: 1, edit call: c.as_mut_slice())!=3: return false
+	if cp_present_reply(op: 1, provider: 10, id: 8, result: 2, edit call: c.as_mut_slice())!=3: return false
+	if cp_present_reply(op: 1, provider: 7, id: 8, result: 2, edit call: c.as_mut_slice())!=2: return false
+	return c[0]==10 and cp_present_issue(cmd: 4, id: 8, first: 0, end: 0, size: 0, edit call: c.as_mut_slice())==12
+
+pub fn test_cp_present_terminals() -> bool:
+	facets no_gc, fuel
+	var c: FixedArray[u64,8]=fixed_new()
+	for i in 0..<8: c[i]=7
+	if not cp_present_open(turn: 1, names: 1, edit call: c.as_mut_slice()): return false
+	for i in 0..<6:
+		if c[i]!=0: return false
+	for i in 6..<8:
+		c[i]=0
+		if cp_present_issue(cmd: 1, id: 8, first: 0, end: 0, size: 0, edit call: c.as_mut_slice())!=12: return false
+		c[i]=1
+	if cp_present_issue(cmd: 12, id: 8, first: 0, end: 0, size: 0, edit call: c.as_mut_slice())!=12 or c[0]!=0: return false
+	if cp_present_issue(cmd: 10, id: 8, first: 0, end: 0, size: 0, edit call: c.as_mut_slice())!=10 or c[0]!=10: return false
+	if not cp_present_open(turn: 1, names: 1, edit call: c.as_mut_slice()): return false
+	if cp_present_issue(cmd: 0, id: 8, first: 0, end: 0, size: 0, edit call: c.as_mut_slice())!=0 or c[0]!=11: return false
+	if not cp_present_open(turn: 7, names: 8, edit call: c.as_mut_slice()): return false
+	if cp_present_reply(op: 0, provider: 0, id: 0, result: 0, edit call: c.as_mut_slice())!=3: return false
+	if cp_present_issue(cmd: 9, id: 7, first: 0, end: 0, size: 0, edit call: c.as_mut_slice())!=4: return false
+	if cp_present_reply(op: 4, provider: 8, id: 7, result: 3, edit call: c.as_mut_slice())!=3 or c[0]!=4: return false
+	if cp_present_reply(op: 4, provider: 8, id: 7, result: 0, edit call: c.as_mut_slice().take_mut(7))!=3: return false
+	if cp_present_reply(op: 4, provider: 8, id: 7, result: 1, edit call: c.as_mut_slice())!=1: return false
+	return cp_present_reply(op: 6, provider: 8, id: 7, result: 0, edit call: c.as_mut_slice())==3

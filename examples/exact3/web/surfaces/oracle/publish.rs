@@ -19,6 +19,26 @@ fn main(){
     for src in ["",fresh,plain,&format!("é{plain}{fresh}{plain}"),&format!("{}{fresh}",reference::rewrite_dynamic_styles_to_cssom(plain)),&plain[..plain.len()-1]]{
         println!("css\t{}\t{}",h(src.as_bytes()),h(reference::rewrite_dynamic_styles_to_cssom(src).as_bytes()));
     }
+    for html in [
+        "<head></head><p\x0cstyle='a:b'\x0cclass='z'>",
+        "<head></head><p\x0cstyle='a:b'>", "<head></head><p\x0bstyle='a:b'>",
+        "<head></head><p>", "<head></head><p style='a:b'>",
+    ] {
+        println!("hoist\t{}\t{}",h(html.as_bytes()),h(reference::hoist(html).as_bytes()));
+    }
+    for html in [
+        "<head><script\r>x</script></head>", "<head><script\x0b>x</script></head>",
+        "<head><style\r>x</style></head>", "<head><stylex>x</style></head>",
+        "<script data-src>x</script>", "<script data-src='a'>x</script>",
+        "<head><script src>x</script></head>", "<head><script src='a'>x</script></head>",
+        "<head><script data-src>x</script></head>", "<head><script data-src=foo>x</script></head>",
+        "<script\x0c>x</script>", "<style\x0c>x</style>",
+    ] {
+        let script=html.contains("<script");
+        let bodies=reference::blocks(html,script);
+        let hashes=bodies.into_iter().map(|body|sdui::stream::sha256_b64(body.as_bytes())).collect::<String>();
+        println!("blocks\t{script}\t{}\t{}",h(hashes.as_bytes()),h(html.as_bytes()));
+    }
     let samples=[
         "", "<head></head><div style='  a:b ' class=\"o\"><span STYLE = \"a:b\"/>",
         "<head><style>.x{}</style></head><p CLASS='Hi' a='>' style='&quot;&amp;&lt;&gt;&apos;&#39;&#x27;&#X27;'>",

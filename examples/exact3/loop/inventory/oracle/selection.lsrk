@@ -1,0 +1,141 @@
+pub fn test_lo_inventory_selection_retry() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,24]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	if lo_inventory_selection(action:0,field:5,amount:2,edit s:s.as_mut_slice(),reply:r.as_slice())!=35: return false
+	if s[2]!=5: return false
+	if lo_inventory_selection(action:1,field:5,amount:2,edit s:s.as_mut_slice(),reply:r.as_slice())!=0: return false
+	if s[1]!=1 or s[0]!=35: return false
+	r[0]=1
+	r[1]=0xffffffffffffffff
+	r[3]=5
+	r[4]=1
+	if lo_inventory_selection(action:1,field:5,amount:2,edit s:s.as_mut_slice(),reply:r.as_slice())!=36: return false
+	if s[6]!=1 or s[5]!=0xffffffffffffffff: return false
+	r[0]=2
+	r[4]=2
+	r[1]=4
+	r[2]=1
+	if lo_inventory_selection(action:1,field:5,amount:2,edit s:s.as_mut_slice(),reply:r.as_slice())!=36: return false
+	if s[6]!=6 or s[5]!=4 or s[12]!=0: return false
+	r[0]=3
+	r[4]=3
+	r[2]=0
+	let _=lo_inventory_selection(action:2,field:5,amount:2,edit s:s.as_mut_slice(),reply:r.as_slice())
+	return s[11]==0 and s[12]==1 and s[13]==3
+
+pub fn test_lo_inventory_selection_read() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,24]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	var op=lo_inventory_selection(action:0,field:6,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())
+	for i in 0..<6:
+		if op!=35 or s[2]!=as_u64(i): return false
+		r[0]=s[1]
+		r[3]=s[2]
+		r[4]=s[3]
+		r[1]=as_u64(9-i)
+		op=lo_inventory_selection(action:1,field:6,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())
+		if s[18+i]!=as_u64(9-i): return false
+	return op==0 and s[11]==0 and s[12]==6
+
+pub fn test_lo_inventory_selection_guards() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,24]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	let _=lo_inventory_selection(action:0,field:7,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())
+	if s[11]!=1: return false
+	s[11]=0
+	let _=lo_inventory_selection(action:0,field:0,amount:2,edit s:s.as_mut_slice(),reply:r.as_slice())
+	r[0]=1
+	r[4]=1
+	if lo_inventory_selection(action:1,field:1,amount:2,edit s:s.as_mut_slice(),reply:r.as_slice())!=0: return false
+	if lo_inventory_selection(action:1,field:0,amount:3,edit s:s.as_mut_slice(),reply:r.as_slice())!=0: return false
+	if lo_inventory_selection(action:1,field:0,amount:2,edit s:s.as_mut_slice(),reply:r.as_slice().take(5))!=0: return false
+	let _=lo_inventory_selection(action:2,field:0,amount:2,edit s:s.as_mut_slice(),reply:r.as_slice())
+	return s[11]==2 and s[12]==0 and s[1]==1
+
+pub fn test_lo_inventory_selection_errors() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,24]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	if lo_inventory_selection(action:1,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())!=0: return false
+	if lo_inventory_selection(action:0,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())!=35: return false
+	r[0]=1
+	r[4]=1
+	if lo_inventory_selection(action:3,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())!=0: return false
+	r[2]=1
+	let _=lo_inventory_selection(action:1,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())
+	if s[11]!=1 or s[12]!=0: return false
+	s[1]=0
+	s[11]=0
+	let _=lo_inventory_selection(action:0,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())
+	r[2]=0
+	let _=lo_inventory_selection(action:1,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())
+	r[0]=2
+	r[4]=2
+	r[2]=2
+	let _=lo_inventory_selection(action:1,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())
+	return s[11]==1 and s[12]==0
+
+pub fn test_lo_inventory_selection_stale() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,24]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
+	s[11]=1
+	if lo_inventory_selection(action:0,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())!=0: return false
+	s[11]=0
+	if lo_inventory_selection(action:0,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())!=35: return false
+	s[11]=0
+	if lo_inventory_selection(action:0,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())!=0: return false
+	r[0]=1
+	r[3]=1
+	r[4]=1
+	if lo_inventory_selection(action:1,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())!=0: return false
+	r[3]=0
+	r[4]=0
+	if lo_inventory_selection(action:1,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())!=0: return false
+	r[4]=1
+	if lo_inventory_selection(action:1,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())!=36: return false
+	r[0]=2
+	r[4]=2
+	r[2]=1
+	let _=lo_inventory_selection(action:2,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())
+	if s[11]!=2 or s[12]!=0: return false
+	return lo_inventory_selection(action:1,field:0,amount:0,edit s:s.as_mut_slice(),reply:r.as_slice())==0 and s[13]==2
+
+// Replay the harvested Rust trace. The platform always accepts the CAS
+// here. The other traces exercise retries, stale messages and cancellation.
+fn lo_inventory_selection_vector(words: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var cells: FixedArray[u64,6]=fixed_new()
+	for i in 0..<8:
+		var s: FixedArray[u64,24]=fixed_new()
+		var r: FixedArray[u64,6]=fixed_new()
+		var field: u32=0
+		var amount: u64=0xffffffffffffffff
+		if i!=0:
+			field=i-1
+			amount=as_u64(field)+2
+			if i==1: amount=3
+		var action: u32=0
+		while true:
+			let op=lo_inventory_selection(action:,field:,amount:,edit s:s.as_mut_slice(),reply:r.as_slice())
+			if op==0: break
+			if s[1]>6 or s[2]>=6: return false
+			let slot=as_u32(s[2])
+			action=1
+			r[0]=s[1]
+			r[3]=s[2]
+			r[4]=s[3]
+			if op==35:
+				r[1]=cells[slot]
+			else:
+				if op!=36 or cells[slot]!=s[5]: return false
+				cells[slot]=s[6]
+		if s[11]!=0: return false
+		if field==6:
+			for j in 0..<6:
+				if s[18+j]!=words[12+j]: return false
+		else if s[12]!=1: return false
+	return true

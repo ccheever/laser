@@ -11,24 +11,3 @@ pub(super) fn presentation<'a>(
     dst.truncate(n as usize);
     std::borrow::Cow::Owned(String::from_utf8(dst).unwrap())
 }
-pub(super) fn families(s: &str) -> Option<Vec<(bool, String)>> {
-    let mut rows = [0; 192];
-    let mut dst = vec![0; s.len() * 3 + 1];
-    let n = ffi::svg_families(s.as_bytes(), &mut dst, &mut rows).unwrap();
-    if n == 0 {
-        return None;
-    }
-    Some(
-        rows[..n as usize]
-            .chunks_exact(3)
-            .map(|r| {
-                (
-                    r[0] == 1,
-                    std::str::from_utf8(&dst[r[1] as usize..r[2] as usize])
-                        .unwrap()
-                        .to_owned(),
-                )
-            })
-            .collect(),
-    )
-}

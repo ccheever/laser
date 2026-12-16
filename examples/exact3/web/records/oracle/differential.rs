@@ -17,7 +17,7 @@ fn main() {
     let mut out = [0; 4096];
     let mut st = [0];
     let mut raw = [0; 80];
-    let mut counts = [0; 6];
+    let mut counts = [0; 11];
     let mut failed = [false; 6];
     let dir = tempfile::tempdir().unwrap();
     let app = dir.path().join("app");
@@ -133,6 +133,107 @@ fn main() {
             15 => Some(app.join("empty")), // keep the long input in the fixed grid
             i => files[i].clone(),
         };
+        let fixture = format!("/{x}%{name}{}", String::from_utf8_lossy(bytes));
+        let n = k::web_records_filename(fixture.as_bytes(), &mut out).unwrap();
+        assert_eq!(
+            &out[..usize::try_from(n).unwrap()],
+            records_fixture::filename_for(&fixture).as_bytes(),
+            "filename {index} {fixture:?}"
+        );
+        counts[6] += 1;
+        let html = format!("<!--{name}--><script>{x}{name}</script><script>{name}</script>");
+        let n = k::web_records_inline(html.as_bytes(), &mut out).unwrap();
+        assert_eq!(
+            &out[..usize::try_from(n).unwrap()],
+            records_fixture::inline_scripts(&html).as_bytes(),
+            "inline {index} {html:?}"
+        );
+        counts[7] += 1;
+        let value = (u64::from(seed) << 32) | u64::from(x);
+        let limit = match (x >> 8) % 3 {
+            0 => value,
+            1 => value.saturating_sub(1),
+            _ => value.saturating_add(1),
+        };
+        let brotli = x & 32 != 0;
+        let found = x % 5 != 0;
+        let n = k::web_records_ceiling(fixture.as_bytes(), brotli, found, value, limit, &mut out)
+            .unwrap();
+        assert_eq!(
+            &out[..usize::try_from(n).unwrap()],
+            records_fixture::ceiling(&fixture, brotli, found, value, limit).as_bytes(),
+            "ceiling {index} {fixture:?} {value} {limit} {found} {brotli}"
+        );
+        counts[8] += 1;
+        let range = Range {
+            file: fixture.clone(),
+            start: value as usize,
+            end: limit as usize,
+            line: size,
+            column: x as usize,
+        };
+        let mut elements = BTreeMap::new();
+        if found {
+            elements.insert(name.to_string(), range.clone());
+        }
+        if brotli {
+            elements.insert(fixture.clone(), range);
+        }
+        let table = Provenance {
+            version: x,
+            inputs_sha256: fixture.clone(),
+            elements,
+        };
+        assert_eq!(
+            encode(&table),
+            serde_json::to_vec(&table).unwrap(),
+            "table {index}"
+        );
+        counts[9] += 1;
+        let mut files = BTreeMap::new();
+        if found {
+            files.insert(fixture.clone(), bytes.to_vec());
+        }
+        files.insert(name.to_string(), x.to_string().into_bytes());
+        let raw_files = records_files::flat(&files);
+        let media = BTreeMap::from([(
+            if brotli {
+                fixture.clone()
+            } else {
+                "asset".into()
+            },
+            Asset {
+                digest: format!("{value:064x}"),
+            },
+        )]);
+        let mut assets = Vec::new();
+        for (path, asset) in &media {
+            field(&mut assets, path.as_bytes());
+            field(&mut assets, asset.digest.as_bytes());
+        }
+        let mut changes = [0; 2];
+        let mut length = [0];
+        let n = k::web_records_inputs(
+            &raw_files,
+            &assets,
+            b"",
+            false,
+            false,
+            b"",
+            false,
+            b"",
+            &mut changes,
+            &mut length,
+            &mut out,
+        )
+        .unwrap();
+        assert_eq!(
+            &out[..usize::try_from(n).unwrap()],
+            rust_inputs(files, &media),
+            "inputs {index}"
+        );
+        assert_eq!((changes, length), (*b"[]", [2]));
+        counts[10] += 1;
         let error = || contract::CompileError {
             pass: passes[(x as usize >> 26) % passes.len()],
             id: if x & 512 == 0 {

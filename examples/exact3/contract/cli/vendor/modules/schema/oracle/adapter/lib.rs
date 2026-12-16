@@ -5,7 +5,7 @@ pub fn call(f: impl Fn(&[u8], &mut [u8]) -> Result<i64, LaserError>, src: &[u8])
     transfer(f,src).map(|dst| String::from_utf8(dst).unwrap())
 }
 
-fn transfer(f: impl Fn(&[u8], &mut [u8]) -> Result<i64, LaserError>, src: &[u8]) -> Result<Vec<u8>, String> {
+pub fn transfer(f: impl Fn(&[u8], &mut [u8]) -> Result<i64, LaserError>, src: &[u8]) -> Result<Vec<u8>, String> {
     u32::try_from(src.len()).expect("schema input exceeds ABI");
     let mut dst = vec![0; src.len().max(128)];
     loop {
@@ -44,12 +44,26 @@ pub fn fields(mut text:&str) -> Vec<String> {
     rows
 }
 
-pub fn materialize<T: rows::Take>(tag: u8, text: &str) -> T {
+// One complete K row. Lending these bytes never re-encodes its fields.
+pub struct Lease(pub Vec<u8>);
+impl Loan for Lease {
+    fn lend(&self, b: &mut Vec<u8>) { b.extend_from_slice(&self.0); }
+}
+impl Lease {
+    pub fn unpack<T: rows::Take>(self) -> T {
+        assert!(std::env::var_os("SCHEMA_REQUIRE_LEASE").is_none(), "resolver reconstructed a Rust payload");
+        let mut src = self.0.as_slice();
+        let value = T::take(&mut src);
+        assert!(src.is_empty());
+        value
+    }
+}
+pub fn lease(tag: u8, text: &str) -> Lease {
     let mut frame = vec![tag];
     frame.extend_from_slice(text.as_bytes());
-    let result = transfer(|s,dst| ms_materialize(s, &mut vec![0;dst.len()], dst), &frame).unwrap();
-    let mut src = result.as_slice();
-    let value = T::take(&mut src);
-    assert!(src.is_empty());
-    value
+    Lease(transfer(|s,dst| ms_materialize(s, &mut vec![0;dst.len()], dst), &frame).unwrap())
+}
+
+pub fn materialize<T: rows::Take>(tag: u8, text: &str) -> T {
+    lease(tag,text).unpack()
 }

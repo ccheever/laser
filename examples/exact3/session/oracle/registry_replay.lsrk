@@ -1,0 +1,38 @@
+pub fn test_ses_registry_join() -> bool:
+	var actor=ses_state_new(engine: 4)
+	var r=ses_engine_registry(session: 11,generation: 1,factory: 7,live: 4)
+	let req=ses_state_handle(edit actor:,session: 11,op: 6,payload: 9,hosted: false,capacity: 1)
+	if not ses_engine_post(edit r:,req:): return false
+	let done=ses_engine_posted(edit r:,serial: req.serial,verdict: 17,count: 1)
+	let result=ses_resident_complete(edit actor:,request: req,answer: done)
+	if result.status!=0 or result.published!=17: return false
+	if not ses_engine_consumed(edit r:,serial: req.serial,verdict: result.published): return false
+	let tip=actor.tip
+	let seen=actor.seen
+	var old=actor.state
+	old.between=1
+	actor.state=old
+	var short_rows: FixedArray[SesResidentCall,1]=fixed_new()
+	var between: FixedArray[SesResidentCall,2]=fixed_new()
+	for i in 0..<2:
+		var candidate=actor.state
+		candidate.engine=8+i
+		let make=ses_engine_make(edit r:,input: 3)
+		let reply=SesCompletion(session: 11,epoch: 1,serial: make.serial,status: 0,resource: candidate.engine,payload: 0,count: 0)
+		if not ses_engine_made(edit r:,done: reply): return false
+		if not ses_engine_lend(edit r:,serial: make.serial): return false
+		if ses_engine_compare(edit r:,serial: make.serial,left: b"a",right: b"a",equal: i!=0)!=(i!=0): return false
+		var release=make
+		if i!=0:
+			let short=ses_registry_rebuild(edit r:,edit actor:,serial: make.serial,candidate:,point: tip,seen:,turns_ok: true,url_ok: true,releases_ok: true,edits_ok: true,reset: true,edit between: short_rows.as_mut_slice(),edit release:)
+			if short!=1 or release.serial!=0 or r.live!=4 or r.candidate!=9 or r.generation!=1: return false
+		let status=ses_registry_rebuild(edit r:,edit actor:,serial: make.serial,candidate:,point: tip,seen:,turns_ok: true,url_ok: true,releases_ok: true,edits_ok: true,reset: true,edit between: between.as_mut_slice(),edit release:)
+		let live=actor.state
+		if live.engine!=r.live or live.generation!=r.generation or actor.serial!=1: return false
+		if i==0:
+			if status!=5 or r.live!=4 or r.generation!=1 or release.resource!=8: return false
+		else:
+			if status!=0 or r.live!=9 or r.generation!=2 or release.resource!=4 or live.between!=2: return false
+		let ack=SesCompletion(session: 11,epoch: release.epoch,serial: release.serial,status: 0,resource: release.resource,payload: 0,count: 0)
+		if not ses_engine_dropped(edit r:,done: ack): return false
+	return true

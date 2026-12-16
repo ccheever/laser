@@ -73,7 +73,7 @@ fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit roots: Are
 		return cp_session_canonical_data(bytes: key, facts: args, edit msg:)
 	if op==61 or op==62 or op==69:
 		if not s.ready: return 8
-		return cp_session_scene(edit walk:, bottom: s.anchor_end, op:, text: key, children: args, edit msg:)
+		return cp_session_scene(edit walk:, bottom: cp_table_end(s:), op:, text: key, children: args, edit msg:)
 	if op==60:
 		if not s.ready or not s.mounted: return 8
 		return cp_session_canonical_routes(text: key, facts: args, edit msg:)

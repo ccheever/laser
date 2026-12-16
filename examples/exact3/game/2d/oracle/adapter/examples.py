@@ -28,6 +28,13 @@ def patch(directory,native):
             header=[line.replace('../tests/particle_arrival/wasm.rs','../src/g2_arrivals.rs') for line in header]
             (directory.parent/'src/g2_arrivals.rs').write_text(prelude+(here/'arrivals.rs').read_text()+reference)
         p.write_text('\n'.join(header)+link+host+adapter)
+    picture=directory/'picture_wait_wasm.rs'
+    reference=picture.read_text()
+    # Only one no_mangle copy of the export may enter the test binary.
+    (directory.parent/'src/g2_picture_reference.rs').write_text(reference.replace('#[no_mangle]', ''))
+    body=(here/'picture.rs').read_text()
+    assert re.findall(names,body)==re.findall(names,reference)==['picture_arrived']
+    picture.write_text('#![allow(unexpected_cfgs)]'+link+body)
     console=directory/'text_layout_hash.rs'
     console.write_text(link+'''use std::io::Write;
 fn main() {

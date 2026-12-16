@@ -1,0 +1,346 @@
+# Style storage evidence
+
+The first run used the lead's harness and the unchanged stock parser.
+All 690 BlockTactic cases passed on three arms and the opposite-side
+mutation failed. Native Lean approved 125 sites and retained 57 in the
+focused source. One u32 holds the complete value. The harness must use
+prepare_generator even for this example to match the locked dev dependencies.
+The first attempt omitted it and Cargo reported `cannot update the lock file
+.../stock/Cargo.lock because --locked was passed to prevent this`.
+
+The group extends the existing implementation from the crate root.
+It uses the same num and kernel/schema providers and base snapshot.
+No private copy of an external helper is needed. The fixed-width input
+and staging conventions follow the storage examples and LLP 0041.
+
+## Inherited projection, validation and patch requests
+
+The first wider run failed with `AssertionError: Rust vector drift`.
+The only differences among 3,971 records were the final sign bits in
+four viewport cases. See [the paired results](oracle/second.txt).
+They came from rustc 1.100.1 on x86-64. Keep the two original zero-tie
+mutations and test the second-operand policy too. The K source is
+identical for both. The adapter supplies the architecture choice.
+
+The 63 inherited rows fit a compact comparison word. K returns the
+ordered IDs and converts the comparison word into StyleMask order.
+Row equality uses the payload owner's semantics. The validation
+continuation carries the next byte offset, rule and StyleId. No
+payload survives a failed check. The patch reader stages typed rows
+until validation. The grid owner gets one request in its original
+position. Encoding chooses a source separately for each set bit.
+The first focused replay passed 18 tests. The first example compile
+failed with `couldn't read kernel/style/examples/../../../tables/schema.json`.
+Correcting the include path fixed the stock example.
+
+## Generated field routing
+
+The initial overlay and the stock control each passed 153 style and 30
+SVG tests. The parallel evidence collector then raised `KeyError: 'vectors'`
+because the other process had yet to publish its report. The joint runner
+now derives record counts directly from its own comparison input.
+
+Adding get and set_dynamic exposed a red `test_ks_storage_fields` on all
+three arms. The input fixture treated two present default colors as
+missing. Two table entries reversed AnimationRange and TimelineScope.
+The fixture now supplies the original presence and K uses the declaration
+order. All 20 focused tests passed. The dynamic table routes the 256 IDs
+to the 128 emitted conversion groups. Rust still holds typed columns and
+performs conversions pending their individual owners. K stages a mask
+independently of the committed mask.
+
+## Evidence boundaries
+
+The three-arm storage replay consumes the 291 inherited projections,
+the complete rule table, default field tags, write groups and numeric
+words. It checks ordered request plans as well as malformed continuations,
+invalid widths and unchanged output on refusal. The other 304 records
+exercise the typed adapter against Rust, including 256 write sequences,
+32 domain combinations and 16 patch combinations with every shorter
+prefix. They include Rust-owned payloads. Treat this as integrated
+comparison evidence, not three-arm proof of those child types. The
+root oracle supplies the earlier parser, generator, hold and mask tests.
+
+The second integration passed both unmodified test suites. Skipping
+the traced K calls one at a time changed output or failed a check for
+all 305 observed bindings. This total includes the other groups.
+The six grammar regressions each failed without their designated K
+call. The dependent suite also failed in each of five targeted runs.
+The generator produced the exact 211,712 bytes. The seed ae11fad823763007
+gave one million rounds at each of five storage grammar entries. With
+seed 261215 the schema comparison accepted 163,221 inputs and rejected
+836,779. It checks output and refusal, not panic text.
+
+The three targeted deserialization failures in oracle/facade.rs
+illustrate the gap. A lone opening brace, an empty object, and an
+object whose schemaVersion is false have distinguishable Rust errors.
+The K candidate rejects all three with the same code. The exact stock
+outputs are kept under setup.focused.refusal_detail_gap. The original
+Rust type and serde appear only in the probe.
+
+The first focused facade fixture was rejected with
+`K line 497: index a named slice`. The time vocabulary test now
+binds each expected UTF-8 word before indexing. The runner checks each
+test entry and refuses invalidated runs with the v2 compiler report.
+
+## Fault sweeps
+
+From the style root, for each entry of storage/SOURCES.txt, run
+`kmutate storage/FILE.lsrk --root . --run 'python3 -B storage/oracle/run.py'`.
+The first domain sweep let an out-of-range even cursor pass when the
+test for an odd offset was combined with the upper bound using AND.
+The new 0xfffe0000 probe and domain-shape mutation cover this case.
+The final [sweep](oracle/sweeps.tsv) rejected 179 out of 180 edits.
+The [remaining edit](mutation-survivors.tsv) cannot affect control
+flow. No timeouts occurred. The root sweep inventory for unchanged
+implementation files stays with the lead. All new modules were swept
+against the focused storage fixture.
+
+One additional seeded change, basis-screen, survived the first focused
+run with `passed: 22, failed: 0`. It substituted the viewport width
+for the screen width in the tie guard. The original cases varied the
+sign of zero independently but both pairs still tied. The fixture
+now uses a unit width on the non-tying pair and checks both directions.
+
+## Timing method
+
+The first timing pass measured 120,102,912 bytes for every process.
+A separate invocation of /usr/bin/time reported 1,536 KiB and 2,304 KiB
+for the stock and integrated executables. The Python verifier process
+had retained a much larger high-water mark at fork. The timing command
+now execs a small measurement process first, collecting maximum resident
+set size in KiB on Linux and bytes on macOS. The benchmark includes
+parsing, canonical CSS and drop, with identical seven outcomes checked
+before and after timing each process. The durations exclude launch.
+The process memory figure includes loading the executable. It measures
+neither allocated bytes per call nor the peak memory of building K.
+
+[Raw timing data](baseline.json) contains nine alternating rounds
+of 140,000 calls after 7,000 warmups per process. Median elapsed times
+were 65.57 ms for stock, 58.81 ms for the integrated executable and
+75.47 ms for the repeated stock control. The median of paired relative
+changes was -12.15% for the integrated executable and -4.17% for the
+control. Median process peak RSS was 1.50 MiB, 2.25 MiB and 1.50 MiB
+respectively. Shared-machine noise and the narrow workload limit the
+inference. These figures support no shipping decision.
+
+## Baseline before the shared storage imports at compiler 3214567e
+
+The joined native and Wasm production builds each had 7,174 approved
+and 3,158 residual sites in 1,282 functions. A separate build with
+RUST_TREE set to a nonexistent directory produced a 1,401,270-byte
+native archive and the same 1,250,549-byte Wasm module. The combined
+build uses the existing code at crate root and all published groups.
+These counts belong to the combined artifact. There is no independent
+author credit for the existing definitions.
+
+| Replay | Native and Wasm approved | Residual | Three-arm tests | Wasm tests | Seeded faults rejected |
+|---|---:|---:|---:|---:|---:|
+| Foundations | 1,695 | 725 | 296 | 296 | 221 |
+| Storage and facade | 38 | 29 | 22 | 22 | 24 |
+
+The foundational count includes 3,971 runtime, 1,588 generator and
+five host records. The group compared 598 further records and directly
+checked 768 grouped predicates and nine time strings. The smaller lead
+runner passed 20 tests and rejected 22 faults in a scratch copy. Those
+are a subset of the storage and facade results. A repeat sweep after
+the width correction rejected all 20 basis mutants.
+
+The three unresolved files account for 548 lines. The eight complete
+files account for 1,545 lines. The 138-line test file remains Rust.
+All 12 rows reached rung 3 for the portions in the ledger. A partial
+row indicates remaining Rust work even where a K call was essential
+to passing integrated tests. The evidence makes no crate-wide claim.
+
+The combined Wasm artifact was also instantiated directly in Node.
+The ABI probe issued 2,950 calls across the ten new exports. It checked
+the returned row fields and scalar bits, all dynamic destinations,
+ordered domain requests, both zero policies, patch plans and masks
+against the stock records. This exercises the actual ABI descriptors
+and 64-bit change sets separately from the compiled test functions.
+
+The separate joined fixture test compiles the full production source
+with both sets of tests that share the storage key. All 38 functions
+passed on all three arms. They include 17 generator tests, 20 group
+tests and the existing schema capacity check. These overlap the other
+runs. They are excluded from the standalone replay totals.
+
+## Published storage records
+
+The lead published eight storage types for src/generated.rs. The group
+imports the records from shared/types.lsrk and the snapshot operations
+from shared/props.lsrk. The focused runner checks both sibling import
+graphs independently of the flat join. The storage sources contain no
+replacement record declarations.
+
+The adapter lends the 256 raw inputs in bit order. K writes blocks of
+128 ordinary, 69 cold, 58 rare and one animation row. Each block has
+an independent first, count and live hold. The slot table is checked
+against the stock schema. K validates all four loans, builds one
+immutable snapshot and keeps set and written bits separate. Inherited
+copy stages the complete source before changing any selected field.
+The Rust overlay uses the K projection as its only stored representation
+of 43 numeric and enum fields. It keeps 20 typed children and lends
+their inequality bits. The debug probe exercises both display modes.
+K also merges sorted relative entries, including the case where a
+selected row is absent from the source. Comparison handles are loans
+from the two live input lists.
+
+The initial Rust compile reported `expected &KsStyleProps, found
+KsStyleProps`. The binding takes the larger record by reference. An
+incremental rebuild after instrumenting the bindings then failed with
+`E0463` for exact_schema. Cargo now receives a configuration argument
+derived from the generated binding hash. A stale trial library failed
+the new vector assertion at storage_rounds.rs line 78 with `left: 0`
+and `right: 9223372039002259456`. The K projection now carries both
+f32 coordinates through the row. The focused relink initially reported
+`requires panic strategy abort` with the stock release dependencies.
+Using their panic strategy, the rebuilt library passed 10,000 rounds
+against the stock typed getter. The permanent check builds with Cargo.
+
+The numeric fixture includes both signs of infinity and NaNs, including
+a signaling payload. K widens NaNs by copying the sign and shifting
+the payload into a quiet binary64 word. Equality uses floating-point
+comparison so signed zeros compare equal and NaNs differ even when
+their bits match. Testing a short slice of records triggered LSR0107
+and LSR1003. A separate 62-element record array exercises that refusal.
+
+The sweep ran only for snapshot, relative, fields and inherit. The
+first snapshot sweep accepted four edits. The tests now swap the
+two legal mask offsets, exercise an inconsistent table count and
+width independently, and retain the highest admitted tag. Rejecting
+a first offset equal to the slice length one guard earlier has no
+observable effect. The relative sweep accepted two edits. With the
+empty selection, the three old entries fit exactly and none of the
+source entries may count toward capacity. The length guard is
+redundant with the sorted unique 8-bit ID domain. The four observable
+edits are also permanent seeds in oracle/mutations.tsv. The two
+equivalences are in mutation-survivors.tsv. The previous basis,
+domain and patch results apply to their unchanged sources.
+
+One inherited-ID mutation changed the precondition from i<63 to i<=63.
+The added contract case requires a precondition violation on all three
+arms and Wasm at 63. Its first trial was invalidated by the linker
+with `failed to write output .../native-asan-ubsan`. A fresh invocation
+confirmed status 4 for the original and a bounds trap for the mutation
+(status 1 on both native builds and Trap(Bounds) on Pilot). The sweep
+runner also checks that contract before starting the positive replay.
+
+The separate `check.sh build` used an absent RUST_TREE and a new
+CARGO_TARGET_DIR. It produced the same 1,426,800-byte native archive
+as the integration run. Its 1,273,443-byte Wasm library passed 2,969
+direct ABI calls across all 15 storage exports. A disposable style
+copy with KS_JOINED_CHECK=1 passed 26 tests on each of the three
+arms and rejected 39 seeded faults. These are overlapping checks.
+
+The integrated and stock examples matched all 602 storage records,
+including four retained snapshot and relative cases. The stock and
+integrated suites each passed all 153 style and 30 exact-svg-file
+tests. The generated source matched all 211,712 bytes. The harness
+skipped each of the 321 traced K bindings in a separate process and
+detected every skip. For each of the five new exports it also changed
+a successful answer after K returned. Each changed answer produced
+different output with normal process termination. The check compares
+the complete output to stock and requires all five interventions.
+
+One million rounds with seed 5ca10031 compared storage against the
+stock crate, including both coordinates of Translate, scalar widening,
+the inherited delta after masked copies and relative row order and
+bits. The grammar comparison covered one million rounds at each of
+five entries. The schema comparison accepted 163,221 and rejected
+836,779. Joined native and Wasm verification each approved 7,386
+checks and retained 3,258 in 1,332 functions. Both artifacts matched
+the build without the Rust tree byte for byte.
+
+The full storage/check.sh run completed with no failures. The 296
+foundation tests and 28 storage and facade tests passed on native O3,
+ASan/UBSan, Pilot and Wasm. They rejected 221 and 41 seeded changes
+respectively. The focused production graph had 89 approved and 96
+residual checks on each target. The separate contract fixture rejected
+the invalid index on all four builds. The final joined fixture included
+all 44 generator, storage and capacity tests on the three arms. It
+overlaps the smaller replays. The ledger continues to mark the generated
+API partial because its Rust owners and callbacks remain live.
+
+## Archive audit at 97adec1b0b
+
+The steering text also mentioned 378c10b8. It is an ancestor of
+3214567e. Update 7, K_PIN and the compiler's own version agreed on the
+latter. The check now reads the commit from the executable, verifies
+K_PIN and records the rustc version directly. The silent findings
+report classed both kernel/style hits as false alarms. There was no
+untyped f32 arithmetic literal in an owned storage module.
+
+I extracted `git archive HEAD` into an empty directory and unset the
+lane and Git variables. A separate `check.sh build` with RUST_TREE
+also unset produced a 1,426,800-byte archive and a 1,273,443-byte Wasm
+module. The module passed all 2,969 direct calls across the 15 storage
+exports. The script now writes evidence and benchmark results under
+CARGO_TARGET_DIR/ks-build. Cargo receives encoded flags so the path
+of the native library remains a single argument. Both cargo runs use
+the lock file with release LTO disabled.
+
+The new rustc -O probe checked min and max on all four pairs of signed
+zeros. Linux x86-64 selected the second operand. The K replay tests both
+policies. The arm64 policy still needs execution on macOS hardware.
+The stock getter fixture now canonicalizes arithmetic NaNs for the
+cross-host comparison. The million-round differential compares these
+results by class. Private row encoding tests separately exercise the
+quiet payload and sign in raw storage.
+
+The new `--fast` sweep of basis rejected all 20 edits. The field replay
+rejected 38 of 40. Replacing the NaN branch with false or shifting
+the sign right survived the arithmetic comparison by class. The new
+private encoding case caught each in a separate three-arm run. The
+positive control passed 26 tests and each mutant failed one. Both
+edits are permanent seeds. The other five module results are retained
+at the recorded pin. The manifest records the current source, vector,
+script and vendor inputs for future drift detection. It is separate
+from the individual sweep dates and outcomes.
+
+The adapter checks the representability of every K workspace count
+before allocating its first buffer. At source length 429,496,728 the
+largest column requests 4,294,967,290 bytes. The next size is refused.
+The probe also covers empty input, u32::MAX and u32::MAX + 1 without
+trying to allocate these buffers. The K estimator is still authoritative.
+The adapter subtracts the tag from scratch requests and panic payload
+lengths before checked conversion. The syntax diagnostic gap and the
+need for segmented storage keep build.rs partial. Serde in facade.rs
+and schema_stress.rs supplies the stock oracle.
+
+The fresh fallback benchmark in baseline.json measured 140,000 calls
+after 7,000 warmups for each process in each of nine rotating rounds.
+Median elapsed times were 41.35 ms stock, 63.56 ms integrated and
+41.53 ms control. The medians of the paired relative changes were
++2.98% integrated and +16.78% control. Peak RSS medians were 1.50,
+2.25 and 1.50 MiB respectively. Shared load affects these timings.
+
+All 68,800 files in the clean archive had identical path and content
+hashes before and after the run. The whole archive digest was
+`c27d0ce45239fe5aaf6946e91c23a1e1fb3993bd87758fd3191ba92c3c21bc8e`.
+The native and Wasm artifacts matched the builds with RUST_TREE unset.
+There were 7,386 Lean approvals and 3,258 residual checks on each
+target. The 296 foundation and 28 focused tests passed on all three
+K arms and Wasm. They rejected 221 and 43 seeded changes. All 44 tests
+in the overlapping joined fixture passed. The contract test required
+a precondition violation on all arms and Wasm.
+
+The 602 storage records agreed. The grammar, schema and storage
+differentials again ran one million rounds per entry. Stock and
+integrated Cargo runs each passed 153 style and 30 dependent SVG
+tests. The 321 binding skips were all detected, including all 15
+exports of the seven storage modules. Each of five changed answers
+also differed from the stock result. K calls the common viewport
+basis internally. The separate shared block primitives remain at
+rung 2. They receive no rung 3 credit from a neighboring operation.
+
+The storage ledger's newline counts agree with the pinned files.
+The lead's ledger still duplicates these paths with an extra line
+per file. See NOTES.md for the requested collector change. No shared
+file was modified. The three partial rows and their limitations
+remain in the coverage table.
+
+After clarifying the coverage notes about the viewport probe and
+schema image limit, I reran the collector and the 44-case joined
+fixture with the same scratch outputs. Only coverage_sha256 changed
+in evidence.json.

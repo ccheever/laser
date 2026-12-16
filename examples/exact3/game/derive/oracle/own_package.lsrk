@@ -1,0 +1,12 @@
+pub fn test_package_key() -> bool:
+	var dst: FixedArray[u8, 9]=fixed_new()
+	if gdr_package(name: b"a-z-\xc3\x9f", edit dst: dst.as_mut_slice())!=6: return false
+	if not dst.as_slice().eq_at(0,b"A_Z_SS"): return false
+	if gdr_package(name: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if gdr_package(name: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if gdr_package(name: b"a-b", edit dst: dst.as_mut_slice().take_mut(2))!=-1: return false
+	let n=gdr_description(b"+18446744073709551615")
+	if n.code!=0 or n.value!=18446744073709551615: return false
+	if gdr_description(b"+").code!=3 or gdr_description(b"-0").code!=3: return false
+	if gdr_description(b"0").code!=0 or gdr_description(b"00001").value!=1: return false
+	return gdr_description(b"18446744073709551616").code==3

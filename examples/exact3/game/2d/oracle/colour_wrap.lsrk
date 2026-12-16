@@ -1,0 +1,10 @@
+// With overflow checks off, (2^31 * 2^31 * 4) wraps to zero.
+// Rust admits the empty image. Cell 3's pixel offset fits in u64,
+// cell 4's wraps. Both lead to the same 0..4 slice failure.
+@export_abi
+pub fn test_g2_colour_wrap() -> bool:
+	let side: u32=0x80000000
+	for i in 3..<5:
+		if g2_colour(aw: side, ah: side, cols: 1, rows: 1, cell: i, checked: false, rgba: b"")!=0x100000004: return false
+		if g2_colour(aw: side, ah: side, cols: 1, rows: 1, cell: i, checked: true, rgba: b"")!=0xffffffffffffffff: return false
+	return true

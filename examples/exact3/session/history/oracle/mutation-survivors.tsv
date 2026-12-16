@@ -1,0 +1,3 @@
+file	line	mutation	explanation
+restore.lsrk	24	n==0 to false	Empty result continues into a zero-width search and zero writes. Every lo equals n.
+restore.lsrk	25	n==1 to false	The general first-release search includes a single row and checks the same rank overflow.

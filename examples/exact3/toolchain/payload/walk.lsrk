@@ -1,23 +1,13 @@
-// K owns an explicit DFS stack of offsets to length-prefixed relative names.
-// Directory enumeration yields unsorted names. Insert backwards so the
-// next pop visits the lexicographically least remaining sibling.
-fn xtc_compare_name(b: Slice[u8], a, c: u32) -> i32:
-	facets no_gc, fuel
-	let x=b.tail(a+4).take(b.read_u32_le(a))
-	let y=b.tail(c+4).take(b.read_u32_le(c))
-	return base_compare(a: x, b: y)
+from "xtc_entries.lsrk" import XtcDirectoryEntries, xtc_directory_entries_make, xtc_entries_push
 
+// The parent stack stays below the current directory's floor. Keep
+// length-prefixed encoded OS names alive until the last child returns.
 fn xtc_push_path(edit job: Slice[u64], b: Slice[u8], id: u32) -> bool:
 	facets no_gc, fuel
-	var top=as_u32(job[22])
-	let floor=as_u32(job[23])
-	job[22]+=1
-	while top>floor:
-		let prev=job[top-1]
-		if xtc_compare_name(b:, a: as_u32(prev), c: id)>=0: break
-		job[top]=prev
-		top-=1
-	job[top]=as_u64(id)
+	if job[23]<32 or job[23]>job[22] or job[22]>=as_u64(job.len): return false
+	var frame=xtc_directory_entries_make(floor: as_u32(job[23]),top: as_u32(job[22]))
+	if not xtc_entries_push(edit row: frame,edit stack: job,names: b,id:): return false
+	job[22]=as_u64(frame.top)
 	return true
 
 fn xtc_done(edit job: Slice[u64], tag: u32, id: u64) -> u32:
@@ -39,10 +29,11 @@ fn xtc_request(edit job: Slice[u64], op: u32) -> u32:
 
 fn xtc_next_name(edit job: Slice[u64]) -> u32:
 	if job[22]>=as_u64(job.len):
-		if job[22]>0x7fffffff:
+		if job[22]>=0xffffffff:
 			job[24]=98
 			return xtc_request(edit job:, op: 3)
 		job[3]=job[22]*2
+		if job[3]>0xffffffff: job[3]=0xffffffff
 		return xtc_request(edit job:, op: 1)
 	return xtc_request(edit job:, op: 12)
 
@@ -54,6 +45,22 @@ fn xtc_pop_path(edit job: Slice[u64]) -> u32:
 	job[22]-=1
 	job[4]=job[as_u32(job[22])]
 	return xtc_request(edit job:, op: 4)
+
+// Bit 32 identifies a Windows attribute word. Reparse takes
+// precedence over directory. A Windows host supplies no Unix mode.
+fn xtc_entry_mode(raw: u64) -> u64:
+	if (raw&0x100000000)==0: return raw
+	if (raw&0x400)!=0: return 0xa000
+	if (raw&0x10)!=0: return 0x4000
+	return 0x8000
+
+fn xtc_archive_path(edit bytes: Slice[u8],at,n: u32,raw: u64) -> bool:
+	facets no_gc, fuel
+	if at>bytes.len or n>bytes.len-at: return false
+	if (raw&0x100000000)!=0:
+		for i in 0..<n:
+			if bytes[at+i]==92: bytes[at+i]=47
+	return true
 
 fn xtc_stat_entry(edit job: Slice[u64], name: Slice[u8], flags: u64) -> u32:
 	facets no_gc, fuel
@@ -72,17 +79,17 @@ fn xtc_stat_entry(edit job: Slice[u64], name: Slice[u8], flags: u64) -> u32:
 	job[6]=flags
 	return xtc_request(edit job:, op: 8)
 
-fn xtc_check_entry(edit job: Slice[u64], target, name, data: Slice[u8], id: u64) -> u32:
+fn xtc_check_entry(edit job: Slice[u64], target, name, data: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let comp=as_u32(job[18])
 	let kind=xtc_file(component: comp, host: as_u32(job[19]), strict: job[20]!=0, executable: (job[6]&0x49)!=0, target:, path: name, b: data)
-	if kind>=70: return xtc_done(edit job:, tag: kind, id: id)
+	if kind>=70: return xtc_done(edit job:, tag: kind, id: 0)
 	if kind<10:
 		var d: FixedArray[u64, 4]=fixed_new()
 		let problem=xtc_payload(kind:, data:, edit detail: d.as_mut_slice())
 		if problem!=0:
 			job[25]=as_u64(kind)
-			return xtc_done(edit job:, tag: 80, id:)
+			return xtc_done(edit job:, tag: 80, id: 0)
 		if comp>=5 and comp<=8: job[21]+=1
 	job[11]+=1
 	return xtc_pop_path(edit job:)
@@ -94,10 +101,10 @@ fn xtc_slot(b: Slice[u8], id: u64) -> bool:
 	return b.read_u32_le(at)<=b.len-at-4
 
 // Each nonzero op names one primitive. The driver keeps path bytes until
-// job[7], discarding a completed file before servicing the next request.
+// job[7]. A successful read lends file separately until the next request.
 // Only trusted shim completions may contain IDs into the private byte loan.
 @export_abi
-pub fn xtc_payload_step(action: u32, input: Slice[u8], edit job: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64]) -> u32:
+pub fn xtc_payload_step(action: u32, input: Slice[u8], edit job: Slice[u64], edit bytes: Slice[u8], reply: Slice[u64], file: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if job.len<32 or input.len<2 or bytes.len<4: return 255
 	if action==0:
@@ -126,7 +133,8 @@ pub fn xtc_payload_step(action: u32, input: Slice[u8], edit job: Slice[u64], edi
 	if reply.len!=8 or reply[0]!=job[1]: return 255
 	let id=reply[7]
 	let failed=reply[2]!=0
-	if (failed or op==8 or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:): return 255
+	if op==8 and not failed and id!=as_u64(file.len): return 255
+	if (failed or (op==12 and reply[1]!=0)) and not xtc_slot(b: bytes, id:): return 255
 	if op==2:
 		if failed: return xtc_done(edit job:, tag: 71, id:)
 		job[2]=reply[1]
@@ -144,7 +152,7 @@ pub fn xtc_payload_step(action: u32, input: Slice[u8], edit job: Slice[u64], edi
 				job[24]=72
 				job[17]=id
 			return xtc_request(edit job:, op: 3)
-		let pushed=xtc_push_path(edit job:, b: bytes, id: as_u32(id))
+		if not xtc_push_path(edit job:, b: bytes, id: as_u32(id)): return 255
 		job[7]=as_u64(bytes.len)
 		return xtc_next_name(edit job:)
 	if op==3:
@@ -156,9 +164,11 @@ pub fn xtc_payload_step(action: u32, input: Slice[u8], edit job: Slice[u64], edi
 	if op==4 and failed: return xtc_done(edit job:, tag: 73, id:)
 	if op==8 and failed: return xtc_done(edit job:, tag: 79, id:)
 	let path=as_u32(job[4])
-	let name=bytes.tail(path+4).take(bytes.read_u32_le(path))
-	if op==4: return xtc_stat_entry(edit job:, name:, flags: reply[3])
+	let length=bytes.read_u32_le(path)
+	if op==4:
+		if not xtc_archive_path(edit bytes:,at: path+4,n: length,raw: reply[3]): return 255
+		let relative=bytes.tail(path+4).take(length)
+		return xtc_stat_entry(edit job:,name: relative,flags: xtc_entry_mode(raw: reply[3]))
+	let name=bytes.tail(path+4).take(length)
 	if op!=8: return 255
-	let at=as_u32(id)
-	let data=bytes.tail(at+4).take(bytes.read_u32_le(at))
-	return xtc_check_entry(edit job:, target: input.tail(2), name:, data:, id:)
+	return xtc_check_entry(edit job:, target: input.tail(2), name:, data: file)

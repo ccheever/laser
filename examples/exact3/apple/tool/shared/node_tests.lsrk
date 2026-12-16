@@ -1,0 +1,24 @@
+from "cargo_metadata.lsrk" import AtCargoRange
+from "cargo_node.lsrk" import AtCargoNode, at_cargo_node_new, at_cargo_node_append, at_cargo_node_find
+
+@export_abi
+pub fn test_at_node_duplicates() -> bool:
+	facets fuel
+	var rows: Arena[AtCargoNode]=arena_new(0)
+	let deps=AtCargoRange(first: 2, count: 3)
+	let features=AtCargoRange(first: 1, count: 6)
+	let a=at_cargo_node_new(id: 4294967294, deps:, features:)
+	let b=at_cargo_node_new(id: 19, deps: features, features: deps)
+	if at_cargo_node_append(edit rows:, row: a, deps: 4, features: 7): return false
+	if at_cargo_node_append(edit rows:, row: a, deps: 5, features: 6): return false
+	if not at_cargo_node_append(edit rows:, row: b, deps: 7, features: 5): return false
+	if not at_cargo_node_append(edit rows:, row: a, deps: 5, features: 7): return false
+	if not at_cargo_node_append(edit rows:, row: b, deps: 7, features: 5): return false
+	if not at_cargo_node_append(edit rows:, row: a, deps: 5, features: 7): return false
+	if rows.len!=4 or rows.at(1).id!=4294967294 or rows.at(1).deps.first!=2 or rows.at(1).features.count!=6: return false
+	let window=AtCargoRange(first: 1, count: 3)
+	if at_cargo_node_find(rows:, nodes: window, id: 4294967294)!=3: return false
+	if at_cargo_node_find(rows:, nodes: window, id: 19)!=2: return false
+	if at_cargo_node_find(rows:, nodes: window, id: 18)!=4294967295: return false
+	if at_cargo_node_find(rows:, nodes: features, id: 4294967294)!=4294967295: return false
+	return at_cargo_node_find(rows:, nodes: AtCargoRange(first: 1, count: 1), id: 19)==4294967295

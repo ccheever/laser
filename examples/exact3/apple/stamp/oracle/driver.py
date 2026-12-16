@@ -34,12 +34,32 @@ def run(*args, cwd=root, capture=False, fail=False, log=None):
 def join(dest, vectors=None):
     run(sys.executable,'oracle/replay.py',dest,*([vectors] if vectors else []))
 
+def replay_tests(path):
+    report=json.loads(run(laser,'test',path,'--json','--native-timeout-ms','3600000',log='replay.log'))
+    assert report['ok'] and report['test_report_version']==2
+    assert not report['failed'] and not report['entry_errors'] and not report['fuel_exhausted']
+    entry,=report['entries']
+    assert Path(entry['path']).resolve()==path.resolve()
+    assert entry['status']=='complete' and not entry['error']
+    names=re.findall(r'pub fn (test_ast_\w+)\(',path.read_text())
+    assert report['passed']==len(names)>0
+    assert sorted(t['name'] for t in entry['tests'])==sorted(names)
+    assert all(t['status']=='passed' for t in entry['tests'])
+    assert set(report['arms'])=={'native-o3','native-asan-ubsan','pilot'}
+    print(report['passed'],'passed',report['arms'],flush=True)
+    return report
+
+def raw_names(output):
+    status,=[row.split('\t')[1] for row in output.splitlines() if row.startswith('RAW_NAMES\t')]
+    assert status in ('passed','skipped EILSEQ')
+    return status
+
 vectors=root/'oracle/vectors.tsv'
 if mode=='replay':
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         replay=Path(tmp)/'probe.lsrk'
         join(replay,vectors)
-        run(laser,'test',replay)
+        replay_tests(replay)
     sys.exit()
 
 library=work/'ast.lsrk'
@@ -77,7 +97,7 @@ if mode!='portable':
     run(work/'constants',source,capture=True)
     del env['AST_WATCH']
     calls=witnesses(watch)
-    require(calls,{'ast_generate','ast_label','ast_impact_encode'})
+    require(calls,{'ast_generate','ast_label','ast_io_label','ast_impact_encode'})
     assert source.read_bytes()==reference.read_bytes()
     evidence['generation']=dict(command="constants manifest_impact.rs (byte comparison with Cargo build script)",bytes=source.stat().st_size,withheld=withhold(work,work/'constants',calls))
     def link(artifacts,exe,integrated=False):
@@ -93,7 +113,7 @@ if mode!='portable':
                 if path.suffix=='.rlib':
                     libs[msg['target']['name']]=path
         deps=[f'-Ldependency={d}' for d in sorted(dirs)]
-        for name in 'exact_apple_stamp exact_vector exact_plan exact_core_plan exact_schema exact_module_schema exact_toolchain_api contract tempfile serde_json sha2 exact_plan_kernel_helpers'.split():
+        for name in 'exact_apple_stamp libc exact_vector exact_plan exact_core_plan exact_schema exact_module_schema exact_toolchain_api contract tempfile serde_json sha2 exact_plan_kernel_helpers'.split():
             deps+=['--extern',f'{name}={libs[name]}']
         if integrated:
             deps+=['--extern','ast='+str(libs['ast']),'-Lnative='+str(work)]
@@ -125,6 +145,7 @@ if mode!='portable':
     trace=Path(env['AST_TRACE'])
     trace.unlink(missing_ok=True)
     stdout=run(exe,capture=True)
+    evidence["raw_names"]=raw_names(stdout)
     actual=''.join(line[2:] for line in stdout.splitlines(keepends=True) if line.startswith('V\t'))
     trace_rows=Counter(json.loads(row)[0] for row in trace.read_text().splitlines())
     assert trace_rows['case']==sum(fixture_counts.values())
@@ -141,13 +162,9 @@ else:
     evidence['reference_run']='committed vectors only'
 replay=work/'suite.lsrk'
 join(replay,vectors)
-run(laser,'test',replay,log='replay.log')
-print((work/'replay.log').read_text()[-400:])
-summary=re.search(r'(\d+)/(\d+) passed \(Native -O3 == ASan/UBSan == Pilot\)',(work/'replay.log').read_text())
-assert summary
-tests=int(summary[1])
-assert tests==int(summary[2])==replay.read_text().count('pub fn test_ast_')>0
-evidence['checks'].append(dict(rung=2,command='laser test suite.lsrk',tests=tests,vectors=counts,arms=['O3','ASan/UBSan','Pilot']))
+report=replay_tests(replay)
+tests=report['passed']
+evidence['checks'].append(dict(rung=2,command='laser test suite.lsrk --json --native-timeout-ms 3600000',test_report_version=report['test_report_version'],tests=tests,vectors=counts,arms=report['arms']))
 for target in ['native64','wasm32']:
     info=json.loads(run(laser,'verify',library,'--target='+target,'--lean','--json',capture=True))
     approved=info['lean_approved_sites']
@@ -192,6 +209,7 @@ if mode=='check':
     watch.unlink(missing_ok=True)
     env['AST_WATCH']=str(watch)
     output=run(adapted,capture=True)
+    assert raw_names(output)==evidence["raw_names"]
     del env['AST_WATCH']
     calls=witnesses(watch)
     require(calls,entries())

@@ -33,33 +33,13 @@ impl Interim {
                             return Err(other());
                         };
                         let mut pending = self.work()?;
-                        let count = u32::try_from(pending.len()).map_err(|_| other())?;
-                        let mut previous = 0;
-                        let mut matched = false;
-                        loop {
-                            let next = k::se_find(count, previous, matched).unwrap();
-                            match next {
-                                0 => {
-                                    *c = pending.swap_remove(previous as usize - 1).capability;
-                                    break;
-                                }
-                                u32::MAX => return Err(refuse(note(8, &c.ticket.to_string(), ""))),
-                                _ => {
-                                    let a = &pending[next as usize - 1].capability;
-                                    matched = k::se_live(
-                                        c.ticket,
-                                        c.session,
-                                        c.owner,
-                                        a.ticket,
-                                        a.session,
-                                        a.owner,
-                                        c.kind == a.kind,
-                                    )
-                                    .unwrap();
-                                    previous = next;
-                                }
-                            }
+                        let released: Vec<_> =
+                            pending.iter().map(|w| capability(&w.capability)).collect();
+                        let index = k::se_remint(&capability(c), &released).map_err(|_| other())?;
+                        if index == u32::MAX {
+                            return Err(refuse(note(8, &c.ticket.to_string(), "")));
                         }
+                        *c = pending.swap_remove(index as usize).capability;
                     }
                     let answer = self.act(&r, &mut 0)?;
                     let actual = answer.reply_verdict().map_or(99, |v| v as u32);

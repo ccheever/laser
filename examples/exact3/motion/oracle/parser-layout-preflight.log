@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "$LANE_ROOT/laser/examples/exact3/motion/oracle/groups.py", line 148, in <module>
+    layout()
+  File "$LANE_ROOT/laser/examples/exact3/motion/oracle/groups.py", line 136, in layout
+    assert report["compiler_pin"]==os.environ["K_PIN"] and report["rust_pin"]==os.environ["EXACT3_PIN"]
+AssertionError

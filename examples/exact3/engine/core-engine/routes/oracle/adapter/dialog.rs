@@ -2,15 +2,14 @@ use super::*;
 use exact_core::scene_delta::StringProperty;
 use exact_core::SlotId;
 use routes_k as k;
-use std::collections::BTreeMap;
 
 #[derive(Default)]
 pub(super) struct DialogState {
-    pub(super) selected: bool,
+    state: k::CeRoutesFlight,
     ids: Vec<u64>,
     names: Names,
     pending: Vec<u64>,
-    flight: Option<(Acknowledgement, Vec<u64>)>,
+    flight: Vec<u64>,
     pub(super) presented: Vec<Node>,
 }
 
@@ -29,51 +28,63 @@ fn unpack(words: Vec<u64>) -> Vec<DialogCommand> {
 }
 
 impl DialogState {
-    fn release(&mut self, mask: u32) {
+    fn release(&mut self, open: bool) -> bool {
+        let mask = k::ce_routes_release_dialog(open, &mut self.state).unwrap();
         if mask & 1 != 0 {
+            self.names = Names::default();
             self.ids.clear();
-            self.names = Names::default()
         }
         if mask & 2 != 0 {
-            self.pending.clear()
+            self.pending.clear();
         }
         if mask & 4 != 0 {
-            self.flight = None
+            self.flight.clear();
         }
         if mask & 8 != 0 {
-            self.presented.clear()
+            self.presented.clear();
         }
-    }
-    pub(super) fn clear_open(&mut self) {
-        self.release(k::ce_routes_clear_open().unwrap())
-    }
-    pub(super) fn discard_replay(&mut self) -> bool {
-        let mask = k::ce_routes_discard_replay(self.selected).unwrap();
-        self.release(mask);
         mask != 0
     }
-    fn count(&self, op: u32) -> u64 {
-        k::ce_routes_pending(
-            self.selected,
-            self.ids.len() as _,
-            self.pending.len() as _,
-            op,
-        )
-        .unwrap()
+    pub(super) fn clear_open(&mut self) {
+        self.release(true);
     }
-    fn acknowledge(&self, ok: bool, shown: Acknowledgement) -> u32 {
-        let other = self.flight.as_ref().map_or(shown, |p| p.0);
-        k::ce_acknowledge_dialogs(
+    pub(super) fn discard_replay(&mut self) -> bool {
+        self.release(false)
+    }
+    fn count(&self, op: u32) -> u64 {
+        k::ce_routes_dialog_count(&self.state, op).unwrap()
+    }
+    fn receive(
+        &mut self,
+        ok: bool,
+        shown: Acknowledgement,
+        emit: bool,
+    ) -> Option<Vec<DialogCommand>> {
+        let mut dst = vec![
+            0;
+            if emit {
+                self.state.bound.count as usize
+            } else {
+                0
+            }
+        ];
+        match k::ce_routes_receive(
             ok,
-            self.flight.is_some(),
+            emit,
             shown.session,
             shown.revision,
             shown.generation,
-            other.session,
-            other.revision,
-            other.generation,
+            &self.flight,
+            &mut dst,
+            &mut self.state,
         )
         .unwrap()
+        {
+            0 => None,
+            1 => Some(Vec::new()),
+            2 => Some(unpack(dst)),
+            _ => unreachable!(),
+        }
     }
 }
 
@@ -81,14 +92,14 @@ impl DialogState {
 #[derive(Default)]
 struct Loan {
     names: Names,
-    offsets: BTreeMap<SlotId, u32>,
+    offsets: Vec<k::CeRoutesSlot>,
     slots: Vec<SlotId>,
     children: Vec<u32>,
     rows: Vec<u32>,
 }
 impl Loan {
     fn pos(&self, slot: SlotId) -> u32 {
-        self.offsets.get(&slot).copied().unwrap_or_default()
+        k::ce_routes_slot(&self.offsets, slot.slot, slot.generation).unwrap()
     }
     fn stack(&self) -> Vec<u32> {
         vec![0; self.children.len() + self.slots.len() + 1]
@@ -115,10 +126,14 @@ where
         for i in 0..reader.len() {
             if let Some(row) = reader.node_at(i) {
                 loan.slots.push(row.id);
-                loan.offsets.insert(row.id, loan.slots.len() as u32);
+                loan.offsets.push(k::CeRoutesSlot {
+                    slot: row.id.slot,
+                    generation: row.id.generation,
+                    position: 0,
+                });
             }
         }
-        let key = top.map(|n| n.to_string());
+        k::ce_routes_map_slots(&mut loan.offsets).unwrap();
         let numbers = staged.unwrap_or(&self.view.numbers);
         for i in 0..loan.slots.len() {
             let slot = loan.slots[i];
@@ -135,7 +150,7 @@ where
             }
             let len = loan.children.len() as u32 - start;
             let parent = row.layout.and_then(|l| l.parent).map_or(0, |p| loan.pos(p));
-            let id = if key.is_some() {
+            let id = if top.is_some() {
                 row.properties
                     .string(StringProperty::Id)
                     .map_or(0, |s| s.with_str(|s| loan.names.name(s)))
@@ -148,19 +163,30 @@ where
             };
             let mut matching = 0;
             let mut back = 0;
-            let number = numbers.held(slot).or_else(|| reader.number(slot));
-            let mut flags = (number.is_some() as u32) << 6;
-            if let Some(want) = &key {
+            let held = numbers.held(slot);
+            let current = reader.number(slot);
+            let number = k::ce_routes_dialog_number(
+                held.is_some(),
+                current.is_some(),
+                held.unwrap_or_default(),
+                current.unwrap_or_default(),
+            )
+            .unwrap();
+            let mut flags = (number >> 32) as u32;
+            if let Some(want) = top {
                 use exact_core_plan::vocab::PropId;
                 let nav = row.properties.string(StringProperty::NavigationKey);
-                matching = nav.as_ref().is_some_and(|s| *s == want.as_str()) as u32;
+                matching = nav.as_ref().is_some_and(|s| {
+                    s.with_str(|s| k::ce_routes_top_key(want, s.as_bytes()).unwrap())
+                }) as u32;
                 back = row
                     .properties
                     .owned(StringProperty::NavigationBack)
                     .ok()
                     .flatten()
-                    .filter(|s| !s.is_empty())
-                    .map_or(0, |s| loan.names.name(&s));
+                    .map_or(0, |s| {
+                        k::ce_routes_back_label(loan.names.name(&s), s.len() as _).unwrap()
+                    });
                 flags |= nav.is_some() as u32;
                 flags |= ((row.properties.flag(PropId::Inert as u16) == Some(true)) as u32) << 1;
                 flags |= (session
@@ -171,27 +197,20 @@ where
                 flags |= (self.view.slot_inert(&reader, slot) as u32) << 4;
                 flags |= (self.view.is_active_modal_slot(Some(&reader), slot) as u32) << 5;
             }
-            loan.rows.extend([
-                start,
-                len,
-                parent,
-                id,
-                matching,
-                back,
-                flags,
-                number.unwrap_or_default(),
-            ]);
+            loan.rows
+                .extend([start, len, parent, id, matching, back, flags, number as u32]);
         }
         loan
     }
     pub fn select_dialog_commands(&mut self) -> Result<bool, String> {
-        let actions = k::ce_select_dialog_commands(
+        let actions = k::ce_routes_select_dialog(
             exact_core_plan::dialog_commands_required(&self.plan),
             self.window.app.is_some(),
             self.session.is_some(),
+            &mut self.view.dialogs.state,
         )
         .unwrap();
-        self.view.dialogs.selected = actions & 1 != 0;
+
         if actions & 2 != 0 {
             self.select_declared_back_guards()
         }
@@ -201,7 +220,7 @@ where
                 .unwrap()
                 .set_validate_dialog_commands(true)
         }
-        Ok(self.view.dialogs.selected)
+        Ok(self.view.dialogs.state.selected)
     }
     pub(super) fn select_declared_back_guards(&mut self) {
         self.view.sites.back_guards = k::ce_routes_guards(
@@ -212,8 +231,12 @@ where
     }
     pub(super) fn sync_dialog_open(&mut self) {
         self.view.dialogs.clear_open();
-        if k::ce_select_dialog_commands(self.view.dialogs.selected, true, self.session.is_some())
-            .unwrap()
+        if k::ce_select_dialog_commands(
+            self.view.dialogs.state.selected,
+            true,
+            self.session.is_some(),
+        )
+        .unwrap()
             & 4
             != 0
         {
@@ -224,7 +247,7 @@ where
         }
     }
     pub(super) fn collect_dialog_commands(&mut self) {
-        if !self.view.dialogs.selected {
+        if !self.view.dialogs.state.selected {
             return;
         }
         let Some(session) = self.session.as_mut() else {
@@ -236,8 +259,10 @@ where
             if let Some(s) = args.first().and_then(exact_plan::Value::as_str) {
                 let d = &mut self.view.dialogs;
                 let id = d.names.name(s);
-                d.ids.push(
-                    ((k::ce_routes_command(name.as_bytes()).unwrap() as u64) << 32) | id as u64,
+                d.ids.resize(d.state.names as usize + 1, 0);
+                assert!(
+                    k::ce_routes_enqueue_dialog(name.as_bytes(), id, &mut d.state, &mut d.ids)
+                        .unwrap()
                 );
             }
         }
@@ -246,40 +271,44 @@ where
         &mut self,
         staged: Option<&exact_core::scene_names::NodeNumbers>,
     ) {
-        if !self.view.dialogs.selected {
+        if !self.view.dialogs.state.selected {
             return;
         }
         self.collect_dialog_commands();
-        let mut cmds = core::mem::take(&mut self.view.dialogs.ids);
-        let names = core::mem::take(&mut self.view.dialogs.names);
-        if cmds.is_empty() || self.session.is_none() {
+        let d = &mut self.view.dialogs;
+        if !k::ce_routes_need_reader(self.session.is_some(), &mut d.state).unwrap() {
+            if d.state.names == 0 {
+                d.names = Names::default();
+            }
             return;
         }
+        let names = core::mem::take(&mut d.names);
         let loan = self.dialog_reader(staged, None, names);
         let roots: Vec<_> = self.view.sites.roots.iter().map(|&s| loan.pos(s)).collect();
-        let mut found = vec![0; cmds.len()];
-        assert!(k::ce_routes_lookup(
+        let d = &mut self.view.dialogs;
+        let n = d.state.names as usize;
+        d.pending.resize(d.state.pending as usize + n, 0);
+        assert!(k::ce_routes_dispatch(
             &loan.rows,
             &loan.children,
             &roots,
+            &d.presented,
             &mut loan.stack(),
-            &mut cmds,
-            &mut found
+            &mut d.ids,
+            &mut vec![0; n],
+            &mut d.pending,
+            &mut d.state
         )
         .unwrap());
-        let d = &mut self.view.dialogs;
-        let prior = d.pending.len();
-        d.pending.resize(prior + cmds.len(), 0);
-        let n =
-            k::ce_routes_resolve(&d.presented, &cmds, &found, prior as _, &mut d.pending).unwrap();
-        assert!(n as usize <= d.pending.len());
-        d.pending.truncate(n as usize);
     }
     pub fn take_companion_dialog_commands(&mut self) -> Vec<DialogCommand> {
         self.resolve_dialog_commands(None);
-        let loan = core::mem::take(&mut self.view.dialogs.pending);
-        let mut dst = vec![0; loan.len()];
-        assert!(k::ce_take_companion_dialog_commands(&loan, &mut dst).unwrap());
+        let d = &mut self.view.dialogs;
+        let mut dst = vec![0; d.state.pending as usize];
+        assert!(
+            k::ce_routes_deliver(false, false, 0, 0, 0, &d.pending, &mut dst, &mut d.state)
+                .unwrap()
+        );
         unpack(dst)
     }
     pub(super) fn pending_dialog_command_count(&self) -> usize {
@@ -293,31 +322,34 @@ where
     }
     pub fn has_pending_dialog_show(&self) -> bool {
         let d = &self.view.dialogs;
-        k::ce_has_pending_dialog_show(&d.ids).unwrap()
-            || k::ce_has_pending_dialog_show(&d.pending).unwrap()
-            || d.flight
-                .as_ref()
-                .is_some_and(|p| k::ce_has_pending_dialog_show(&p.1).unwrap())
+        k::ce_routes_showing(&d.state, &d.ids, &d.pending, &d.flight).unwrap()
     }
     pub(super) fn bind_dialog_revision(&mut self, rev: Option<&Revision>) {
         let d = &mut self.view.dialogs;
-        if k::ce_routes_bind(d.selected, rev.is_some()).unwrap() {
-            let h = rev.unwrap().header;
-            d.flight = Some((
-                Acknowledgement::new(h.session, h.revision, h.generation),
-                core::mem::take(&mut d.pending),
-            ));
-        }
+        let (session, revision, generation) = rev
+            .map(|r| (r.header.session, r.header.revision, r.header.generation))
+            .unwrap_or_default();
+        d.flight
+            .resize(d.state.bound.count.max(d.state.pending) as usize, 0);
+        assert!(k::ce_routes_deliver(
+            true,
+            rev.is_some(),
+            session,
+            revision,
+            generation,
+            &d.pending,
+            &mut d.flight,
+            &mut d.state
+        )
+        .unwrap());
     }
     pub(super) fn clear_dialog_flight(&mut self, shown: Acknowledgement) {
-        if self.view.dialogs.acknowledge(true, shown) == 2 {
-            self.view.dialogs.flight = None;
-        }
+        self.view.dialogs.receive(true, shown, false);
     }
     fn guard_response(&self) -> Option<(u32, Loan)> {
         let session = self.session.as_ref()?;
         let (routes, value) = session.route()?;
-        let top = exact_route::top(&routes.router(value)?)?.id;
+        let top = route_top(&routes.router(value)?)?.id;
         let loan = self.dialog_reader(None, Some(top), Names::default());
         let entry = |id| {
             self.view
@@ -329,7 +361,10 @@ where
                 .get(&id)
                 .map(|p| p.0)
         };
-        let pos = |n| self.view.numbers.id(n).map_or(0, |slot| loan.pos(slot));
+        let pos = |n| self.view.numbers.id(n).map_or(0, |slot| match loan.pos(slot) {
+            0 => u32::MAX,
+            position => position,
+        });
         let (front, outlet) = entry(top).map_or((0, 0), |e| (pos(e.node), pos(e.outlet)));
         let detail = self
             .inspected_detail(top)
@@ -379,11 +414,8 @@ where
     ) -> Result<Vec<DialogCommand>, Verdict> {
         let verdict = self.acknowledge(shown);
         let d = &mut self.view.dialogs;
-        match d.acknowledge(verdict == Verdict::Accepted, shown) {
-            0 => Err(verdict),
-            1 => Ok(Vec::new()),
-            _ => Ok(unpack(d.flight.take().unwrap().1)),
-        }
+        d.receive(verdict == Verdict::Accepted, shown, true)
+            .ok_or(verdict)
     }
     fn set_presented_dialogs(&mut self, open: &[Node]) {
         let mut dst = vec![0; open.len()];

@@ -1,0 +1,41 @@
+// Index the first occurrence of every declaration. The builder
+// publishes the open-addressed slots for repeated lookups. A lookup
+// can also run before publication on a short-lived declaration loan.
+@export_abi
+pub fn ct_calls_index(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let n=p[0]
+	let size=2*n+1
+	if p[1]==1:
+		let slots=p.tail(2+4*n).take(size)
+		let bucket=ct_ck_bucket(p:,a:,key: b,slots:)
+		return as_u64(slots[bucket])<<32
+	if size>h.len: return 0xffffffffffffffff
+	for i in 0..<size: h[i]=0
+	for j in 0..<n:
+		let at=2+4*j
+		let key=a.tail(p[at]).take(p[at+1])
+		let slot=ct_ck_bucket(p:,a:,key:,slots: h.take(size))
+		if h[slot]==0: h[slot]=j+1
+	if p[1]==2:
+		let slot=ct_ck_bucket(p:,a:,key: b,slots: h.take(size))
+		return as_u64(h[slot])<<32
+	var pos: u32=0
+	for i in 0..<size: pos=ct_ca_selector(n: pos,k: h[i],edit dst:)
+	return ct_ag_result(code: 0,n: pos)
+
+// A block's plan begins with the declaration sites. Keep statement
+// effects after local checks and publish a named write after its
+// command has been checked, even when that command was refused.
+@export_abi
+pub fn ct_calls_block(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let lifted=ct_ca_shown(key: a)<a.len
+	var pos: u32=0
+	for i in 0..<p[0]:
+		if p[1+2*i]==1: pos=ct_ca_selector(n: pos,k: i*16,edit dst:)
+	for i in 0..<p[0]:
+		let kind=p[1+2*i]
+		pos=ct_ca_selector(n: pos,k: i*16+12,edit dst:)
+		pos=ct_ca_selector(n: pos,k: i*16+13,edit dst:)
+		pos=ct_ca_selector(n: pos,k: i*16+kind,edit dst:)
+		if kind==3 and p[2+2*i]!=0: pos=ct_ca_selector(n: pos,k: i*16+14,edit dst:)
+	return ct_ag_result(code: as_u32(lifted),n: pos)

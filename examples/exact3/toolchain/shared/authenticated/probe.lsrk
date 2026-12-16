@@ -1,0 +1,73 @@
+from "xtc_authenticated.lsrk" import XtcAuthenticatedFloor, xtc_authenticated_new, xtc_authenticated_bind, xtc_authenticated_behind
+
+pub fn test_authenticated() -> bool:
+	facets no_gc, fuel
+	var values: FixedArray[u64,5]=fixed_new()
+	var pins: FixedArray[u64,4]=fixed_new()
+	var a: FixedArray[u8,32]=fixed_new()
+	var c: FixedArray[u8,32]=fixed_new()
+	var b: FixedArray[u8,32]=fixed_new()
+	b[31]=1
+	var row=xtc_authenticated_new()
+	if row.migrated or row.target_kind!=0 or row.target_seq!=0 or row.stamp_kind!=0 or row.stamp_seq!=0 or row.clock!=0 or row.snapshot!=0: return false
+	for i in 0..<4:
+		pins[i]=as_u64(i)+0x100000001
+	for test in 0..<13:
+		values[0]=2
+		values[1]=pins[1]
+		values[2]=2
+		values[3]=pins[2]
+		values[4]=pins[3]
+		var version=pins[0]
+		if test==1: values[0]=0
+		if test==2: values[1]-=1
+		if test==3: values[2]=0
+		if test==4: values[3]-=1
+		if test==5: values[4]-=1
+		if test==7 or test==8 or test==11: a[31]=0
+		else: a[31]=1
+		if test==9: version+=1
+		if test==10 or test==11: values[2]=1
+		if test==12: values[3]+=1
+		if not xtc_authenticated_bind(edit row:,migrated: test!=6 and test!=9,live: values.as_slice(),snapshot: test): return false
+		if row.snapshot!=test or row.target_kind!=values[0] or row.stamp_kind!=values[2] or row.target_seq!=values[1] or row.stamp_seq!=values[3] or row.clock!=values[4]: return false
+		c[31]=1
+		if test==7:
+			c[31]=0
+			a[31]=1
+		for mode in 0..<3:
+			let behind=xtc_authenticated_behind(row:,mode:,version:,pin: pins.as_slice(),target_hash: c.as_slice(),stamp_hash: a.as_slice(),targets: b.as_slice(),stamp: b.as_slice())
+			if behind!=(mode==1 and test>0 and test<9): return false
+	values[0]=1
+	if xtc_authenticated_bind(edit row:,migrated: false,live: values.as_slice(),snapshot: 0): return false
+	values[0]=2
+	values[2]=3
+	if xtc_authenticated_bind(edit row:,migrated: false,live: values.as_slice(),snapshot: 0): return false
+	if row.snapshot!=12: return false
+	values[2]=0
+	pins[2]=0
+	if not xtc_authenticated_bind(edit row:,migrated: true,live: values.as_slice(),snapshot: 0): return false
+	return not xtc_authenticated_behind(row:,mode: 1,version: pins[0],pin: pins.as_slice(),target_hash: b.as_slice(),stamp_hash: b"",targets: b.as_slice(),stamp: b.as_slice())
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_authenticated(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_authenticated_contract(op,n: u32) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u8,33]=fixed_new()
+	var p: FixedArray[u64,6]=fixed_new()
+	var row=xtc_authenticated_new()
+	if op==0: return xtc_authenticated_bind(edit row:,migrated: true,live: p.as_slice().take(n),snapshot: 0)
+	var mode: u32=1
+	if op==1: mode=n
+	var len: u32=4
+	if op==2: len=n
+	var width: u32=32
+	if op==3: width=n
+	var size: u32=32
+	if op==4: size=n
+	return xtc_authenticated_behind(row:,mode:,version: 3,pin: p.as_slice().take(len),target_hash: h.as_slice().take(width),stamp_hash: h.as_slice().take(size),targets: h.as_slice().take(32),stamp: h.as_slice().take(32))

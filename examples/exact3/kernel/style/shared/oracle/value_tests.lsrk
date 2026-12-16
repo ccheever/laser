@@ -64,3 +64,121 @@ pub fn test_link_find() -> bool:
 	if ks_style_value_read(data: values.as_slice(),at: 1).text!=55: return false
 	v.yBits=1
 	return ks_style_value_find(values: values.as_slice(),value: v)==2
+
+@export_abi
+pub fn test_link_table_limits() -> bool:
+	var values: FixedArray[u64,6]=fixed_new()
+	var v=ks_style_value_new()
+	if not ks_style_value_store(edit data: values.as_mut_slice(),at: 0,value: v): return false
+	if ks_style_value_find(values: values.as_slice(),value: v)!=0: return false
+	if not ks_style_value_set(edit value: v,tag: 1,bits: 0,text: 33,x: 0,y: 0): return false
+	if not ks_style_value_store(edit data: values.as_mut_slice(),at: 1,value: v): return false
+	if ks_style_value_find(values: values.as_slice(),value: v)!=1: return false
+	v.tag=5
+	if ks_style_value_store(edit data: values.as_mut_slice(),at: 0,value: v): return false
+	if ks_style_value_read(data: values.as_slice(),at: 0).tag!=3: return false
+	v.tag=2
+	if ks_style_value_store(edit data: values.as_mut_slice(),at: 2,value: v): return false
+	return ks_style_value_read(data: values.as_slice(),at: 2).tag==5
+
+@export_abi
+pub fn test_link_limits() -> bool:
+	var v=ks_style_value_new()
+	v.tag=0
+	v.bits=0xbff0000000000000
+	if ks_client_value(id: 20,v:,s: b"",ready: true).status!=3: return false
+	if ks_client_value(id: 64,v:,s: b"",ready: true).status!=3: return false
+	if ks_client_value(id: 94,v:,s: b"",ready: true).status!=3: return false
+	if ks_client_value(id: 99,v:,s: b"",ready: true).status!=3: return false
+	if ks_client_value(id: 110,v:,s: b"",ready: true).status!=3: return false
+	if ks_client_value(id: 114,v:,s: b"",ready: true).status!=3: return false
+	if ks_client_value(id: 115,v:,s: b"",ready: true).status!=3: return false
+	if ks_client_value(id: 181,v:,s: b"",ready: true).status!=3: return false
+	if ks_client_value(id: 10,v:,s: b"",ready: true).tag!=1: return false
+	var dst: FixedArray[u8,4]=fixed_new()
+	let z=ks_client_value(id: 35,v:,s: b"",ready: true)
+	if z.status!=0 or ks_style_css(value: z,text: b"",edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"-1"): return false
+	v.bits=0x7ff0000000000000
+	if ks_client_value(id: 0,v:,s: b"",ready: true).status!=2: return false
+	v.bits=0
+	let rgba=ks_client_value(id: 47,v:,s: b"",ready: true)
+	if rgba.status!=0 or rgba.tag!=41 or rgba.a!=0: return false
+	let opacity=ks_client_value(id: 48,v:,s: b"",ready: true)
+	return opacity.status==0 and opacity.tag==32 and opacity.a==0
+
+@export_abi
+pub fn test_link_keywords() -> bool:
+	var v=ks_style_value_new()
+	v.tag=1
+	if ks_client_value(id: 4,v:,s: b"none",ready: true).status!=0: return false
+	if ks_client_value(id: 4,v:,s: b"4px",ready: true).tag!=1: return false
+	if ks_client_value(id: 0,v:,s: b"none",ready: true).status==0: return false
+	if ks_client_value(id: 0,v:,s: b"-1em",ready: true).status!=3: return false
+	if ks_client_value(id: 0,v:,s: b"2em",ready: true).tag!=34: return false
+	if ks_client_value(id: 47,v:,s: b"light-dark(red)",ready: true).status!=4: return false
+	if ks_client_value(id: 111,v:,s: b"fade 1s",ready: false).count!=7: return false
+	if not ks_client_css(id: 0,s: b"MAX-content",want: b"max-content"): return false
+	if not ks_client_css(id: 58,s: b"auto",want: b"auto"): return false
+	if not ks_client_css(id: 47,s: b"currentcolor",want: b"currentcolor"): return false
+	if not ks_client_css(id: 75,s: b"AccentColorText",want: b"AccentColorText"): return false
+	if not ks_client_css(id: 75,s: b"color(display-p3 1 0 0)",want: b"color(display-p3 1 0 0)"): return false
+	return ks_client_css(id: 0,s: b"2.00REM",want: b"2rem")
+
+@export_abi
+pub fn test_link_computed() -> bool:
+	facets fuel
+	if not ks_client_css(id: 0,s: b"calc(1in / 2 + 1ch)",want: b"56px"): return false
+	if not ks_client_css(id: 1,s: b"calc(1px - 2px)",want: b"0px"): return false
+	if not ks_client_css(id: 10,s: b"calc(1px - 2px)",want: b"-1px"): return false
+	if not ks_client_css(id: 10,s: b"max(2pt, 3px)",want: b"3px"): return false
+	if not ks_client_css(id: 0,s: b"env(safe-area-inset-left)",want: b"env(safe-area-inset-left)"): return false
+	if not ks_client_css(id: 10,s: b"-12cqi",want: b"-12cqi"): return false
+	if not ks_client_css(id: 64,s: b"1.2em",want: b"1.2em"): return false
+	if not ks_client_css(id: 69,s: b"1rem",want: b"1rem"): return false
+	if not ks_client_css(id: 64,s: b"12px",want: b"12px"): return false
+	if not ks_client_css(id: 64,s: b"2ch",want: b"2ch"): return false
+	if not ks_client_css(id: 35,s: b"auto",want: b"auto"): return false
+	if not ks_client_css(id: 35,s: b"-002",want: b"-2"): return false
+	if not ks_client_css(id: 35,s: b"+123",want: b"123"): return false
+	if not ks_client_css(id: 57,s: b"0 2px blue",want: b"0 2px blue"): return false
+	return ks_client_css(id: 151,s: b"0 2px",want: b"0 2px")
+
+@export_abi
+pub fn test_link_computed_errors() -> bool:
+	facets fuel
+	var v=ks_style_value_new()
+	v.tag=1
+	if ks_client_value(id: 0,v:,s: b"calc(space.md * 3)",ready: true).status!=9: return false
+	if ks_client_value(id: 0,v:,s: b"calc(2rem + 3px)",ready: true).status!=9: return false
+	if ks_client_value(id: 0,v:,s: b"-23cqb",ready: true).status!=3: return false
+	if ks_client_value(id: 0,v:,s: b"env(unknown)",ready: true).detail!=24: return false
+	if ks_client_value(id: 35,v:,s: b"4294967296",ready: true).status!=2: return false
+	if ks_client_value(id: 64,v:,s: b"-2em",ready: true).status!=3: return false
+	if ks_client_value(id: 64,v:,s: b"-1px",ready: true).status!=3: return false
+	if ks_client_value(id: 69,v:,s: b"10%",ready: true).status!=2: return false
+	if ks_client_value(id: 57,v:,s: b"0 0",ready: true).detail!=50: return false
+	let bad=ks_client_value(id: 151,v:,s: b"0 0 alien",ready: true)
+	return bad.status==3 and bad.detail==47 and bad.first==4 and bad.count==5
+
+@export_abi
+pub fn test_link_property_edges() -> bool:
+	facets fuel
+	var v=ks_style_value_new()
+	if ks_client_value(id: 35,v:,s: b"",ready: true).status!=0: return false
+	v.tag=0
+	v.bits=f64_to_bits(4294967295.0)
+	let wide=ks_client_value(id: 73,v:,s: b"",ready: true)
+	if wide.status!=0 or wide.tag!=42 or wide.a!=4294967295: return false
+	v.bits=f64_to_bits(-1.0)
+	if ks_client_value(id: 43,v:,s: b"",ready: true).status!=3: return false
+	if ks_client_value(id: 49,v:,s: b"",ready: true).status!=3: return false
+	v.tag=2
+	v.bits=f64_to_bits(25.0)
+	if ks_client_value(id: 0,v:,s: b"",ready: true).tag!=2: return false
+	v.tag=1
+	if ks_client_value(id: 48,v:,s: b"bogus",ready: true).status!=9: return false
+	if ks_client_value(id: 64,v:,s: b"calc(3px + 2px)",ready: true).tag!=40: return false
+	if not ks_client_css(id: 69,s: b"normal",want: b"normal"): return false
+	if not ks_client_css(id: 0,s: b"env(viewport-segment-width 1 0)",want: b"env(viewport-segment-width 1 0)"): return false
+	var small: FixedArray[f64,1]=fixed_new()
+	return ks_style_validate(id: 111,value: v,text: b"fade 1s",linked: true,edit motion: small.as_mut_slice()).status==8

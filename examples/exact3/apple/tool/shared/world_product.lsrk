@@ -1,0 +1,81 @@
+// One row per surface in the Rust BTreeMap's iteration order. Optional
+// asset bytes precede that surface's shader bytes in the audit input.
+pub record AtWorldSource:
+	surface: u32
+	package: u32
+	directory: u32
+	asset_name: u32
+	asset_bytes: u32
+	shader_name: u32
+	shader_bytes: u32
+
+pub record AtWorldArchiveProduct:
+	manifest: u32
+	archive: u32
+	isolated: u32
+	darwin: bool
+	published: u32
+
+pub fn at_world_source_new(surface, package, directory: u32) -> AtWorldSource:
+	requires surface!=4294967295 and package!=4294967295 and directory!=4294967295
+	return AtWorldSource(surface:, package:, directory:, asset_name: 4294967295, asset_bytes: 4294967295, shader_name: 4294967295, shader_bytes: 4294967295)
+
+pub fn at_world_source_find(rows: Arena[AtWorldSource], surface: u32) -> u32:
+	facets no_gc, fuel
+	requires surface!=4294967295
+	for i in 0..<rows.len:
+		if rows.at(i).surface==surface: return i
+	return 4294967295
+
+// Stage 6 carries a verified asset. Stage 9 closes the row with the shader.
+pub fn at_world_source_attach(edit row: AtWorldSource, stage, name, bytes: u32) -> bool:
+	requires name!=4294967295 and bytes!=4294967295
+	if row.shader_bytes!=4294967295: return false
+	if stage==6:
+		if row.asset_bytes!=4294967295: return false
+		row.asset_name=name
+		row.asset_bytes=bytes
+	else if stage==9:
+		row.shader_name=name
+		row.shader_bytes=bytes
+	else: return false
+	return true
+
+// Expose the verified bundle handles only when the caller has space
+// for the complete ordered prefix. No partially filled result on retry.
+pub fn at_world_source_bundles(rows: Arena[AtWorldSource], edit dst: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	var n: i64=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.asset_bytes!=4294967295: n+=1
+		if row.shader_bytes!=4294967295: n+=1
+	if n>as_i64(dst.len): return -n
+	var j: u32=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.asset_bytes!=4294967295:
+			dst[j]=row.asset_bytes
+			j+=1
+		if row.shader_bytes!=4294967295:
+			dst[j]=row.shader_bytes
+			j+=1
+	return n
+
+pub fn at_world_product_new(manifest, isolated: u32, darwin: bool) -> AtWorldArchiveProduct:
+	requires manifest!=4294967295
+	requires not darwin or isolated!=4294967295
+	return AtWorldArchiveProduct(manifest:, archive: 4294967295, isolated:, darwin:, published: 4294967295)
+
+// Stage 17 supplies the Cargo artifact. Darwin additionally requires
+// successful completion of the final object audit at stage 27.
+pub fn at_world_product_report(edit product: AtWorldArchiveProduct, stage, archive: u32) -> bool:
+	if product.published!=4294967295: return false
+	if stage==17:
+		if product.archive!=4294967295 or archive==4294967295: return false
+		product.archive=archive
+		if not product.darwin: product.published=archive
+		return true
+	if stage!=27 or product.archive==4294967295: return false
+	product.published=product.isolated
+	return true

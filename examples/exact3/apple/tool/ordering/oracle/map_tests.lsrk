@@ -1,0 +1,54 @@
+pub fn test_ordering_duplicates() -> bool:
+	// A constant hash preserves answers but collapses the whole index.
+	if at_ordering_hash(s: b"za",start: 1,end: 2)!=3826002220: return false
+	if at_ordering_hash(s: b"z",start: 1,end: 1)!=2166136261: return false
+	// Do not request a new window for every line when no name was consumed.
+	var state: FixedArray[u64,7]=fixed_new()
+	if at_ordering_window(data: b"# Symbols:\n0x1\t\t]a", name: b"a", prior: b"", last: true, complete: true, prior_complete: false, count: 1, edit state: state.as_mut_slice())!=0: return false
+	var spans: FixedArray[u32,8]=fixed_new()
+	for i in 0..<4:
+		spans[i*2]=i
+		spans[i*2+1]=1
+	var d: FixedArray[u64,4]=fixed_new()
+	let map=b"# Symbols:\n0x1\t\t]a\n0x2\t\t]e\n0x3\t\t]a"
+	if at_verify_link_map_order(data: map, names: b"aaea", spans: spans.as_slice(), edit detail: d.as_mut_slice())!=2: return false
+	if d[0]!=3 or d[1]!=1 or d[2]!=2 or d[3]!=2: return false
+	if at_verify_link_map_order(data: map, names: b"aaaa", spans: spans.as_slice(), edit detail: d.as_mut_slice())!=0: return false
+	return d[3]==1
+
+pub fn test_ordering_diagnostics() -> bool:
+	if not at_ordering_test_message(code: 15, first: b"x", second: b"", x: 0, y: 0, expected: b"cannot write staged order file x: failed to write whole buffer"): return false
+	return at_ordering_test_message(code: 20, first: b"", second: b"", x: 0, y: 0, expected: b"order file index unavailable")
+
+pub fn test_ordering_short_window() -> bool:
+	var a: FixedArray[u64,7]=fixed_new()
+	if at_ordering_window(data: b"",name: b"",prior: b"",last: true,complete: true,prior_complete: false,count: 0,edit state: a.as_mut_slice().take_mut(6))!=4: return false
+	if at_ordering_window(data: b"12345678901",name: b"",prior: b"",last: false,complete: true,prior_complete: false,count: 1,edit state: a.as_mut_slice())!=4: return false
+	if at_ordering_window(data: b"",name: b"abc",prior: b"",last: true,complete: false,prior_complete: false,count: 1,edit state: a.as_mut_slice())!=4: return false
+	if at_ordering_window(data: b"#",name: b"abcd",prior: b"",last: true,complete: false,prior_complete: false,count: 1,edit state: a.as_mut_slice())!=1: return false
+	return at_ordering_window(data: b"# Symbols:",name: b"",prior: b"",last: true,complete: true,prior_complete: false,count: 1,edit state: a.as_mut_slice())==1
+
+fn at_ordering_check_windows(data, names: Slice[u8], spans: Slice[u32], d: Slice[u64], code: u32, width: u32) -> bool:
+	facets fuel
+	var a: FixedArray[u64,7]=fixed_new()
+	let count=as_u64(spans.len/2)
+	for step in 0..<2048:
+		let i=as_u32(a[6])*2
+		var prev=i
+		if i>0: prev=i-2
+		if count==0: return at_ordering_window(data:,name: b"",prior: b"",last: true,complete: true,prior_complete: true,count:,edit state: a.as_mut_slice())==code
+		let map=data.tail(as_u32(a[0]))
+		let sym=names.tail(spans[i]).take(spans[i+1]).tail(as_u32(a[1]))
+		let old=names.tail(spans[prev]).take(spans[prev+1])
+		var n=map.len
+		if n>width: n=width
+		var m=sym.len
+		if m>4: m=4
+		let answer=at_ordering_window(data: map.take(n), name: sym.take(m), prior: old, last: map.len==n, complete: sym.len==m, prior_complete: true, count:, edit state: a.as_mut_slice())
+		if answer==3: continue
+		if answer!=code: return false
+		if code==0: return a[6]==count
+		if a[6]!=d[0]: return false
+		if code==2: return a[3]==d[1] and a[2]==d[2]
+		return code==1
+	return false

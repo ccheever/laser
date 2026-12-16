@@ -1,0 +1,74 @@
+from "types.lsrk" import CpKept
+from "records.lsrk" import PlanValue, PlanValuesSlot
+from "value_loan_types.lsrk" import CpValueLoan
+from "kept_types.lsrk" import CpKeptBatch, CpKeptFrame
+from "values.lsrk" import plan_value_unit, plan_value_str, plan_value_release, plan_value_str_strong_count, plan_value_same_str, plan_value_number
+from "kept.lsrk" import cp_kept_begin, cp_kept_append, cp_kept_enclose, cp_kept_publish, cp_kept_live, cp_kept_retain, cp_kept_value, cp_kept_release
+
+fn cp_kept_sample() -> CpKept:
+	facets no_gc
+	return CpKept(identity: 5, key: 0, item: 0, reads: 8, key_bytes: 0x100000001, own: 1, bytes: 0x200000003, slots: 26, nested: 4)
+
+pub fn test_cp_kept_nested() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var rows: Arena[CpKept]=arena_new(0)
+	var frames: Arena[CpKeptFrame]=arena_new(0)
+	var loans: Arena[CpValueLoan]=arena_new(0)
+	var batch=cp_kept_begin(0x100000002)
+	let original=plan_value_str(edit slots:, edit cells:, s: b"nested occurrence live across a replacement")
+	let item=plan_value_number(bits: 0x7ff8000000000034)
+	let row=cp_kept_sample()
+	if not cp_kept_append(batch:, edit rows:, edit loans:, edit slots:, cells:, row:, key: original, item:): return false
+	var frame=CpKeptFrame(outer: 0, region: 2, value: 0, indexed: true, index: 0xffffffffffffffff, context: 7, lazy: 13)
+	for i in 0..<3:
+		frame.outer=i
+		frame.region=2+i
+		let at=cp_kept_enclose(batch:, edit frames:, edit loans:, edit slots:, cells:, frame:, present: i!=1, value: original)
+		if at!=i+1: return false
+	if plan_value_str_strong_count(slots:, v: original)!=4 or loans.len!=4: return false
+	if not plan_value_release(edit slots:, cells:, v: original): return false
+	var value=plan_value_unit()
+	if cp_kept_value(batch:, loans:, generation: batch.generation, id: 1, edit value:): return false
+	if not cp_kept_publish(edit batch:) or cp_kept_publish(edit batch:): return false
+	if cp_kept_append(batch:, edit rows:, edit loans:, edit slots:, cells:, row:, key: original, item:): return false
+	if cp_kept_retain(edit batch:, generation: 2): return false
+	if not cp_kept_retain(edit batch:, generation: 0x100000002): return false
+	if not cp_kept_release(edit batch:, generation: 0x100000002, edit rows:, edit frames:, edit loans:, edit slots:, cells:): return false
+	if rows.len!=1 or frames.len!=3 or batch.holders!=1: return false
+	let saved=rows.at(0)
+	if saved.key!=1 or saved.item!=2 or saved.bytes!=0x200000003 or saved.key_bytes!=0x100000001: return false
+	if not cp_kept_value(batch:, loans:, generation: batch.generation, id: saved.item, edit value:) or value.payload!=item.payload: return false
+	var cursor: u32=3
+	for i in 0..<3:
+		let f=frames.at(cursor-1)
+		if f.region!=4-i or f.lazy!=13 or f.context!=7 or not f.indexed or f.index!=~0: return false
+		let present=cp_kept_value(batch:, loans:, generation: batch.generation, id: f.value, edit value:)
+		if present!=(i!=1): return false
+		if present and not plan_value_same_str(a: original, b: value): return false
+		cursor=f.outer
+	if cursor!=0 or not cp_kept_live(batch:, generation: 0x100000002): return false
+	if not cp_kept_release(edit batch:, generation: 0x100000002, edit rows:, edit frames:, edit loans:, edit slots:, cells:): return false
+	if cp_kept_live(batch:, generation: 0x100000002) or loans.len!=0 or rows.len!=0 or frames.len!=0: return false
+	return not cp_kept_release(edit batch:, generation: 0x100000002, edit rows:, edit frames:, edit loans:, edit slots:, cells:)
+
+pub fn test_cp_kept_refusal() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var rows: Arena[CpKept]=arena_new(1)
+	var frames: Arena[CpKeptFrame]=arena_new(1)
+	var loans: Arena[CpValueLoan]=arena_new(0)
+	var batch=cp_kept_begin(11)
+	let v=plan_value_str(edit slots:, edit cells:, s: b"retained while appending the second value")
+	let stale=plan_value_str(edit slots:, edit cells:, s: b"gone before staging")
+	if not plan_value_release(edit slots:, cells:, v: stale): return false
+	if cp_kept_append(batch:, edit rows:, edit loans:, edit slots:, cells:, row: cp_kept_sample(), key: v, item: stale): return false
+	if loans.len!=0 or plan_value_str_strong_count(slots:, v:)!=1: return false
+	if cp_kept_append(batch:, edit rows:, edit loans:, edit slots:, cells:, row: cp_kept_sample(), key: v, item: v): return false
+	var frame=CpKeptFrame(outer: 0, region: 1, value: 0, indexed: false, index: 0, context: 0, lazy: 0)
+	if cp_kept_enclose(batch:, edit frames:, edit loans:, edit slots:, cells:, frame:, present: true, value: v)!=0: return false
+	if plan_value_str_strong_count(slots:, v:)!=1 or loans.len!=0 or frames.len!=0 or rows.len!=0: return false
+	if not cp_kept_release(edit batch:, generation: 11, edit rows:, edit frames:, edit loans:, edit slots:, cells:): return false
+	return plan_value_release(edit slots:, cells:, v:)

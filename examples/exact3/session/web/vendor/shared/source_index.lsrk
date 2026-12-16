@@ -1,0 +1,90 @@
+from "source_path.lsrk" import SesSourcePath, ses_path_new, ses_path_store
+
+// Ranks are those of the source-name table, not a path sort.
+pub record SesSourceIndex:
+	count: u32
+	used: u32
+
+pub fn ses_index_new() -> SesSourceIndex:
+	return SesSourceIndex(count: 0,used: 0)
+
+// Return the next Unix component. Repeated slashes, trailing slashes
+// and noninitial dots have no bearing on Path equality.
+fn ses_component(path: Slice[u8], cursor: u32) -> u64:
+	facets fuel
+	var i=cursor
+	if cursor==0 and path.len!=0 and path[0]==47: return 1
+	while i<path.len:
+		if path[i]==47:
+			i+=1
+			continue
+		if i!=0 and path[i]==46 and (i+1==path.len or path[i+1]==47):
+			i+=1
+			continue
+		break
+	let start=i
+	while i<path.len and path[i]!=47: i+=1
+	return (as_u64(start)<<32)|as_u64(i)
+
+pub fn ses_index_same(left, right: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	var j: u32=0
+	while true:
+		let prior=i
+		let a=ses_component(path: left,cursor: i)
+		let b=ses_component(path: right,cursor: j)
+		let x=as_u32(a>>32)
+		let y=as_u32(b>>32)
+		i=as_u32(a)
+		j=as_u32(b)
+		if i-x!=j-y: return false
+		if i==x: return true
+		if i<=prior: return false
+		if not right.eq_at(y,left.tail(x).take(i-x)): return false
+	return false
+
+pub fn ses_index_find(index: SesSourceIndex, rows: Slice[SesSourcePath], bytes, key: Slice[u8]) -> u32:
+	requires index.count<=rows.len and index.used<=bytes.len
+	facets fuel
+	for i in 0..<index.count:
+		let r=rows[i]
+		if r.start>index.used or r.size>index.used-r.start: return 0
+		if ses_index_same(left: bytes.tail(r.start).take(r.size),right: key): return i+1
+	return 0
+
+pub fn ses_index_store(edit index: SesSourceIndex, edit rows: Slice[SesSourcePath], edit bytes: Slice[u8], rank: u32, replace: bool, key: Slice[u8]) -> bool:
+	requires index.count<=rows.len and index.used<=bytes.len
+	facets fuel
+	if rank>index.count or (replace and rank==index.count): return false
+	if not replace and index.count==rows.len: return false
+	var at=index.used
+	var old: u32=0
+	if rank<index.count:
+		at=rows[rank].start
+		if replace: old=rows[rank].size
+	if at>index.used or old>index.used-at: return false
+	if key.len>bytes.len-(index.used-old): return false
+	var n=index.count
+	if not replace: n+=1
+	if key.len>old:
+		var j=index.used
+		while j>at+old:
+			j-=1
+			bytes[j-old+key.len]=bytes[j]
+	else:
+		if old!=key.len:
+			for j in at+old..<index.used: bytes[j-old+key.len]=bytes[j]
+	var i=n
+	while i>rank+1:
+		i-=1
+		var src=i
+		if not replace: src-=1
+		let r=rows[src]
+		rows[i]=SesSourcePath(start: r.start-old+key.len,size: r.size)
+	var row=ses_path_new(at:)
+	if not ses_path_store(edit row:,edit pool: bytes,name: key): return false
+	rows[rank]=row
+	index.count=n
+	index.used=index.used-old+key.len
+	return true

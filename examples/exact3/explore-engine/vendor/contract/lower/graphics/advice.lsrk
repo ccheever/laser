@@ -1,0 +1,118 @@
+fn cl_symbols_aliases(name, role: Slice[u8], icon: bool, edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:,pos:,part: b"symbol `")
+  n=cl_put(edit dst:,pos: n,part: name)
+  if icon: n=cl_put(edit dst:,pos: n,part: b"` is the icon `")
+  else: n=cl_put(edit dst:,pos: n,part: b"` is the role `")
+  n=cl_put(edit dst:,pos: n,part: role)
+  n=cl_put(edit dst:,pos: n,part: b"`: write `symbol:")
+  n=cl_put(edit dst:,pos: n,part: role)
+  return cl_put(edit dst:,pos: n,part: b"`")
+
+fn cl_symbols_check(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=cl_put(edit dst:,pos: 0,part: b"symbol `")
+  n=cl_put(edit dst:,pos: n,part: name)
+  n=cl_put(edit dst:,pos: n,part: b"` is not a role; ")
+  let near=cl_graphics_near(name)
+  if near!=CL_NONE:
+    n=cl_put(edit dst:,pos: n,part: b"did you mean `symbol:")
+    let key=cl_graphics_role(id: near,col: 0)
+    n=cl_put(edit dst:,pos: n,part: SC_ROM.tail(key+5).take(sc_len(key)))
+    n=cl_put(edit dst:,pos: n,part: b"`? ")
+  n=cl_put(edit dst:,pos: n,part: b"`contract vocab symbol` lists the roles; or name any SF Symbol as `symbol:sf/<name>` (`symbol:sf/")
+  n=cl_put(edit dst:,pos: n,part: name)
+  return cl_put(edit dst:,pos: n,part: b"`), drawn on Apple and blank elsewhere, so a tab or button that must show everywhere takes a role or an icon token (`icons` in app.forma)")
+
+fn cl_graphics_token(sf: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  if pos>dst.len or sf.len>dst.len-pos: return CL_NONE
+  for i in 0..<sf.len:
+    var c=sf[i]
+    if c==46: c=45
+    dst[pos+i]=c
+  return pos+sf.len
+
+fn cl_graphics_targets(data: Slice[u8], cat: Slice[u32], mode: u32, edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  var n=pos
+  var step: FixedArray[u8,64]=fixed_new()
+  for i in 0..<cat.len/11:
+    let p=i*11
+    if cat[p]!=2: continue
+    let name=data.tail(cat[p+1]).take(cat[p+2])
+    if cl_assets_apple(name): continue
+    if mode==2:
+      let size=cl_icons_without(name:,edit dst: step.as_mut_slice())
+      if size==0: continue
+      n=cl_put(edit dst:,pos: n,part: b"; not shipping ")
+      n=cl_put(edit dst:,pos: n,part: name)
+      n=cl_put(edit dst:,pos: n,part: b"? ")
+      n=cl_put(edit dst:,pos: n,part: step.as_slice().take(size))
+      n=cl_put(edit dst:,pos: n,part: b" removes it")
+      continue
+    if n!=pos: n=cl_put(edit dst:,pos: n,part: b" and ")
+    n=cl_put(edit dst:,pos: n,part: name)
+    if mode==0:
+      n=cl_put(edit dst:,pos: n,part: b" (")
+      var j=p+11
+      while j<cat.len:
+        if cat[j]!=3: break
+        if j>p+11: n=cl_put(edit dst:,pos: n,part: b", ")
+        n=cl_put(edit dst:,pos: n,part: data.tail(cat[j+1]).take(cat[j+2]))
+        j+=11
+      n=cl_put(edit dst:,pos: n,part: b")")
+  return n
+
+fn cl_symbols_image_source(sf, data: Slice[u8], cat: Slice[u32], prior: bool, edit dst: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  var ships=false
+  for i in 0..<cat.len/11:
+    let p=i*11
+    if cat[p]==2 and not cl_assets_apple(data.tail(cat[p+1]).take(cat[p+2])): ships=true
+  if not ships: return pos
+  let same=cl_assets_symbol_role(sf)
+  var n=cl_put(edit dst:,pos:,part: b"symbol `sf/")
+  n=cl_put(edit dst:,pos: n,part: sf)
+  if prior:
+    n=cl_put(edit dst:,pos: n,part: b"` is blank on ")
+    n=cl_graphics_targets(data:,cat:,mode: 1,edit dst:,pos: n)
+    if same!=CL_NONE:
+      let key=cl_graphics_role(id: same,col: 0)
+      n=cl_put(edit dst:,pos: n,part: b" too: write `symbol:")
+      n=cl_put(edit dst:,pos: n,part: SC_ROM.tail(key+5).take(sc_len(key)))
+      return cl_put(edit dst:,pos: n,part: b"`, the role, which draws on every host")
+    n=cl_put(edit dst:,pos: n,part: b" too: declare `icon.")
+    n=cl_graphics_token(sf:,edit dst:,pos: n)
+    n=cl_put(edit dst:,pos: n,part: b"` as the first `lower-symbol-platform` warning shows, and write `symbol:icon.")
+    n=cl_graphics_token(sf:,edit dst:,pos: n)
+    return cl_put(edit dst:,pos: n,part: b"`")
+  n=cl_put(edit dst:,pos: n,part: b"` draws only on Apple, and the app ships ")
+  n=cl_graphics_targets(data:,cat:,mode: 0,edit dst:,pos: n)
+  n=cl_put(edit dst:,pos: n,part: b", where it is blank. ")
+  if same!=CL_NONE:
+    let key=cl_graphics_role(id: same,col: 0)
+    let apple=cl_graphics_role(id: same,col: 1)
+    let role=SC_ROM.tail(key+5).take(sc_len(key))
+    n=cl_put(edit dst:,pos: n,part: b"The role `")
+    n=cl_put(edit dst:,pos: n,part: role)
+    n=cl_put(edit dst:,pos: n,part: b"` draws on every host (Apple's `")
+    n=cl_put(edit dst:,pos: n,part: SC_ROM.tail(apple+5).take(sc_len(apple)))
+    n=cl_put(edit dst:,pos: n,part: b"`): write `symbol:")
+    n=cl_put(edit dst:,pos: n,part: role)
+    n=cl_put(edit dst:,pos: n,part: b"`. Or d")
+  else: n=cl_put(edit dst:,pos: n,part: b"D")
+  n=cl_put(edit dst:,pos: n,part: b"eclare an icon token for them: in app.forma's `icons` (a new app.forma's first line is `forma <name>`), `icon.")
+  n=cl_graphics_token(sf:,edit dst:,pos: n)
+  n=cl_put(edit dst:,pos: n,part: b" = icon(sf \"")
+  n=cl_put(edit dst:,pos: n,part: sf)
+  n=cl_put(edit dst:,pos: n,part: b"\", svg \"icons/")
+  n=cl_graphics_token(sf:,edit dst:,pos: n)
+  n=cl_put(edit dst:,pos: n,part: b".svg\")`, with `assets/icons/")
+  n=cl_graphics_token(sf:,edit dst:,pos: n)
+  n=cl_put(edit dst:,pos: n,part: b".svg` drawn as ")
+  n=cl_put(edit dst:,pos: n,part: CL_ICONS_TEMPLATE)
+  n=cl_put(edit dst:,pos: n,part: b" (a Material Symbols SVG is), and write `symbol:icon.")
+  n=cl_graphics_token(sf:,edit dst:,pos: n)
+  n=cl_put(edit dst:,pos: n,part: b"`")
+  return cl_graphics_targets(data:,cat:,mode: 2,edit dst:,pos: n)

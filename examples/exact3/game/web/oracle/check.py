@@ -1,7 +1,7 @@
 """Rebuild K independently, then compare stock and adapted scratch workspaces."""
 from pathlib import Path
 import hashlib, json, os, platform, re, shutil, subprocess, sys
-from join import joined
+from join import joined, graph
 from scan import scan
 from replay import replay
 from mutate import refuse
@@ -78,7 +78,32 @@ def verify(src,target,*opts):
 
 if not __debug__:
     raise RuntimeError("The comparisons require Python assertions")
+def checked_tests(path, names):
+    summary=json.loads(run(laser,'test',path,'--json','--native-timeout-ms','3600000'))
+    assert summary['test_report_version']==2 and summary['ok'] and not summary['entry_errors']
+    entry,=summary['entries']
+    assert entry['path']==path and entry['status']=='complete' and not entry['error']
+    assert all(t['status']=='passed' for t in entry['tests'])
+    assert sorted(t['name'] for t in entry['tests'])==sorted(names)
+    assert summary['passed']==len(names) and not summary['failed']
+    print(path,summary['passed'],'tests passed on',*summary['arms'])
+    return summary['passed']
+
+def snapshots():
+    base=here.parent.parent/'base/snapshot'
+    published=sorted(p for p in base.glob('[0-9][0-9][0-9]') if p.is_dir())
+    files=sorted(Path("vendor/base").glob("*.lsrk"))
+    assert published and files
+    matches={}
+    for f in files:
+        found=[p.name for p in published if (p/f.name).is_file() and (p/f.name).read_bytes()==f.read_bytes()]
+        print(f,'base snapshots',*found)
+        assert published[-1].name in found, f
+        matches[f.name]=found
+    return matches
+
 stage(1)
+log['base_snapshots']=snapshots()
 if not only_k:
     evidence["rustc"]=run("rustc","--version").strip()
 if sys.argv[1:]==["bench"]:
@@ -95,13 +120,16 @@ if sys.argv[1:]==["bench"]:
 
 src=joined()
 log["scan"]=scan(src)
-(work/'web.lsrk').write_text(src)
+shutil.copyfile('rows.lsrk',work/'rows.lsrk')
+(work/'web.lsrk').write_text(graph(src))
+log['rows_sha256']=digest(work/'rows.lsrk')
+log['joined_sha256']=hashlib.sha256(src.encode()).hexdigest()
 log['source_sha256']=digest(work/'web.lsrk')
 verify('web.lsrk','native')
 verify('web.lsrk','wasm32','--target=wasm32')
 run(laser,'build','web.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libweb.a')
 (work/'wasm').mkdir(exist_ok=True)
-run('clang','-std=c11','-O3','-ffp-contract=off','--target=wasm32-unknown-unknown',
+run('clang','-mbulk-memory','-std=c11','-O3','-ffp-contract=off','--target=wasm32-unknown-unknown',
     '-ffreestanding','-DLASER_FREESTANDING','-c','abi/web.c','-o','wasm/web.o')
 (work/'wasm/libweb.a').unlink(missing_ok=True)
 run('llvm-ar','rcs','wasm/libweb.a','wasm/web.o')
@@ -126,7 +154,7 @@ def integration(game):
 def trace(game,adapted):
     harvest(game)
     if adapted:
-        with (game/'web/examples/trace.rs').open('a') as f: f.write('use exact_game_web::k;\n')
+        with (game/'web/examples/trace.rs').open('a') as f: f.write('use exact_game_web::k;\n#[path="../src/holding.rs"] mod holding;\n')
     rows=example(game,'trace')
     (game.parent/'observations.txt').write_text(rows)
     assert rows==Path('oracle/vectors.txt').read_text()
@@ -159,6 +187,7 @@ def generated():
     return dict.fromkeys(names.split(),int(count))
 
 def wasm_suite(exports):
+    os.environ['LASER_WASM_CC']=str(here/'oracle/wasm-cc.sh')
     # A stock rustup installation includes a Wasm linker. Use it even
     # when the system Clang was installed without the lld package.
     saved=os.environ["PATH"]
@@ -191,6 +220,10 @@ run("rustc","--edition","2021","-O","-L","native=.","-l","static=web",here/"orac
 unicode_result=run("./unicode")
 print(unicode_result.strip())
 log["unicode_scalars"]=int(unicode_result.split()[0])
+run('clang','-O0','-std=c11','-I.',here/'oracle/contract.c','libweb.a','-lm','-o','contract')
+contract=run('./contract')
+print(contract.strip())
+log['loan_refusals']=int(contract.split()[0])
 log["generated_cases"]=generated()
 del os.environ["WEB_ABI"]
 stock=workspace('stock')
@@ -210,10 +243,7 @@ suite=src+vectors+Path("oracle/private.lsrk").read_text()
 log["scan_suite"]=scan(suite)
 (work/'suite.lsrk').write_text(suite)
 tests=re.findall(r'^pub fn (test_\w+)\(',suite,re.M)
-out=run(laser,'test','suite.lsrk')
-print(out[-300:])
-assert f'{len(tests)}/{len(tests)} passed' in out
-log['three_arm']=len(tests)
+log['three_arm']=checked_tests('suite.lsrk',tests)
 log['mutations_refused']=refuse(run,work,laser,src,suite)
 exports=[a for name in tests for a in ('--wasm-export','laser_'+name)]
 wasm_suite(exports)
@@ -225,8 +255,7 @@ fmt=float_cases.source()
 checks=float_cases.cases()
 log["scan_float"]=scan(float_cases.source(digest=True)+checks)
 (work/'named.lsrk').write_text(fmt+checks)
-print(run(laser,'test','named.lsrk')[-300:])
-log["float_three_arm"]=checks.count('pub fn test_')
+log["float_three_arm"]=checked_tests("named.lsrk",re.findall(r'^pub fn (test_\w+)\(',fmt+checks,re.M))
 (work/'badfmt.lsrk').write_text(fmt.replace('dst[p]=101','dst[p]=69')+checks)
 assert "FAIL test_fmt_0:" in run(laser,'test','badfmt.lsrk',fail=True)
 log["float_mutations_refused"]=1

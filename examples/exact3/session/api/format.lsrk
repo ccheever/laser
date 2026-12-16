@@ -1,0 +1,40 @@
+// Display borrows one serialized Rust value and one output loan. The
+// canonical value lives inside the operation, never in the adapter.
+fn sa_format_kind(schema: u32) -> u32:
+	if schema==55: return 0
+	if schema==56: return 1
+	if schema==59: return 2
+	if schema==57: return 3
+	if schema==54: return 4
+	if schema==70: return 5
+	if schema==74: return 6
+	return SA_FAIL
+
+fn sa_room(length, previous: u32) -> u32:
+	if previous==0:
+		if length>4294967263: return 0
+		return length+32
+	if previous>2147483647: return 0
+	return previous*2
+
+@export_abi
+pub fn sa_format(schema: u32, src: Slice[u8], edit tape: Slice[u32], edit nodes: Slice[u64], edit text: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let kind=sa_format_kind(schema)
+	if kind==SA_FAIL: return -2
+	var size=sa_room(length: src.len, previous: 0)
+	var canonical: Arena[u8]=arena_new(0)
+	while true:
+		if size==0: return -4
+		while canonical.len<size:
+			if not canonical.push(0): return -4
+		let n=sa_encode(kind: schema, s: src, edit tape:, edit nodes:, edit text:, edit dst: canonical.as_mut_slice())
+		if n == -1:
+			size=sa_room(length: src.len, previous: size)
+			continue
+		if n<0: return n
+		var empty: FixedArray[u8, 1]=fixed_new()
+		let used=sa_render(kind:, s: canonical.as_slice().take(as_u32(n)), edit row: empty.as_mut_slice().take_mut(0), edit dst:)
+		if used == -3: return -4
+		return used
+	return -4

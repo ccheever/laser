@@ -1,0 +1,95 @@
+// Contract Step ordinals follow declaration order. Launch classification
+// is applied only until the first ordinary step.
+const SES_DRIVER_TAP: u32=0
+const SES_DRIVER_SIZE: u32=2
+const SES_DRIVER_AT: u32=5
+const SES_DRIVER_BEFORE: u32=8
+const SES_DRIVER_TYPE: u32=16
+const SES_DRIVER_CLOCK: u32=21
+const SES_DRIVER_RESIZE: u32=25
+const SES_DRIVER_TREE: u32=28
+const SES_DRIVER_LAYOUT: u32=31
+const SES_DRIVER_TEXT: u32=32
+const SES_DRIVER_BACK: u32=35
+const SES_DRIVER_REQUEST: u32=44
+const SES_DRIVER_EMPTY: u32=45
+
+pub fn ses_driver_launch(tags: Slice[u32]) -> u32:
+	for i in 0..<tags.len:
+		let t=tags[i]
+		if t<2 or (t>11 and t!=14 and t!=15): return i
+	return tags.len
+
+pub fn ses_driver_requests(tags: Slice[u32]) -> bool:
+	for i in 0..<tags.len:
+		if tags[i]==SES_DRIVER_REQUEST or tags[i]==SES_DRIVER_EMPTY: return true
+	return false
+
+// 0 skip, 1 remember location, 2 resize, 3 arm, 4 refusal,
+// 5 tree, 6 layout, 7 text, 8 no requests, 9 request,
+// 10 action, 11 clear the request window before the action.
+pub fn ses_driver_line(tag: u32, launch, requests: bool) -> u32:
+	if tag>=9 and tag<=12: return 3
+	if launch:
+		if tag==SES_DRIVER_AT: return 1
+		if tag==SES_DRIVER_BEFORE: return 0
+		if tag==SES_DRIVER_SIZE: return 2
+		return 4
+	if tag==SES_DRIVER_TREE: return 5
+	if tag==SES_DRIVER_LAYOUT: return 6
+	if tag==SES_DRIVER_TEXT: return 7
+	if tag==SES_DRIVER_EMPTY: return 8
+	if tag==SES_DRIVER_REQUEST: return 9
+	if requests and (tag==SES_DRIVER_TAP or tag==SES_DRIVER_TYPE or tag==SES_DRIVER_BACK): return 11
+	return 10
+
+// 0 done, 1 open, 2 viewport, 3 find, 4 read field, 5 press,
+// 6 text, 7 back, 8 advance, 9 settle. 10+ are refusals.
+// The input value doubles as storage for the clock's exact bits.
+pub fn ses_run_step(tag, previous: u32, press, modifiers, append, success: bool, arg: Slice[u8], edit bits: Slice[u64]) -> u32:
+	if previous==3:
+		if tag==SES_DRIVER_TAP:
+			if success: return 5
+			return 11
+		if not success: return 12
+		if append: return 4
+		return 6
+	if previous==4:
+		if not success: return 13
+		return 6
+	if previous>=5 and previous<=8:
+		if success: return 9
+		return 14
+	if previous!=0: return 10
+	if tag==SES_DRIVER_AT: return 1
+	if tag==SES_DRIVER_RESIZE: return 2
+	if tag==SES_DRIVER_TAP and press and not modifiers: return 3
+	if tag==SES_DRIVER_TYPE: return 3
+	if tag==SES_DRIVER_BACK: return 7
+	if tag==SES_DRIVER_BEFORE: return 0
+	if tag!=SES_DRIVER_CLOCK: return 10
+	if arg.len==4 and arg.eq_at(0,b"data"): return 9
+	if arg.len==6 and arg.eq_at(0,b"settle"): return 9
+	if arg.len==0 or arg[0]!=43 or bits.len==0: return 15
+	var parsed: FixedArray[u64,1]=fixed_new()
+	if base_float(s: arg.tail(1),single: false,edit dst: parsed.as_mut_slice())!=0: return 15
+	let value=parsed[0]
+	if (value&0x7ff0000000000000)==0x7ff0000000000000 or f64_from_bits(value)<0.0: return 15
+	bits[0]=value
+	return 8
+
+// First outstanding call wins. A successful wait always asks for
+// a fresh list. Never treat the old list as the next observation.
+pub fn ses_settle(states: Slice[u8], ends: Slice[u32]) -> u64:
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>states.len: return 0xffffffffffffffff
+		if end-start==11 and states.eq_at(start,b"outstanding"):
+			return (as_u64(30000)<<32)|as_u64(i+1)
+		start=end
+	return 0
+
+pub fn ses_driver_hintable(tag: u32, error: Slice[u8]) -> bool:
+	if tag!=SES_DRIVER_TAP and tag!=SES_DRIVER_TYPE: return false
+	return base_find(s: error,needle: b"found no control",start: 0)>=0 or base_find(s: error,needle: b"found no field",start: 0)>=0

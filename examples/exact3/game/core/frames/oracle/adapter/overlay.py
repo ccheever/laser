@@ -45,6 +45,34 @@ for name,expr in [('seed','>> _seed as u32 & 1'),('fault','& (1 << _fault as u32
     change('present',f'self.faults.get() | (1 << {name} as u32)',
            f'k::gc_sim_seed_present(self.faults.get(),{name} as u32).unwrap()')
 
+# Keep the caller's Cell as the wire image. The K meter owns the
+# counted/disabled view, field order and presentation-only reset.
+columns = "gathered comparisons visited copied allocated membership scope_slots user_steps page_probes row_probes full_slots watermarks lookups judgments replayed".split()
+fields = ', '.join(columns)
+section('present', '    pub fn work(&self) -> PresentWork {', '    #[cfg(debug_assertions)]\n    pub fn inject', f"""
+    fn report(&self, reset: bool) -> PresentWork {{
+        #[cfg(debug_assertions)]
+        let PresentWork {{ {fields} }} = self.work.get();
+        #[cfg(debug_assertions)]
+        let mut words = [{fields}];
+        #[cfg(not(debug_assertions))]
+        let mut words = [0; 15];
+        assert!(k::gc_frames_report(&mut words, cfg!(debug_assertions), reset).unwrap());
+        let [{fields}] = words;
+        PresentWork {{ {fields} }}
+    }}
+
+    pub fn work(&self) -> PresentWork {{
+        self.report(false)
+    }}
+
+    pub fn reset(&self) {{
+        #[cfg(debug_assertions)]
+        self.work.set(self.report(true));
+    }}
+
+""")
+
 d = 'present/driver'
 change(d,'scopes.stale || !scopes.sequence_published',
        'k::gc_frames_reset_sequence(scopes.stale,scopes.sequence_published).unwrap()')
@@ -79,10 +107,23 @@ change('present/publish','''prior.scope != run.scope
                         && (equal(previous_key == key)
                             || (instance && equal(previous_key.0 == key.0)))''',
        '''prior.scope != run.scope && {
-                        let same = equal(previous_key == key);
-                        let owner = same || (instance && equal(previous_key.0 == key.0));
+                        let matches = match (&previous_key.0, &key.0) {
+                            (Owner::Instance { scope: a, key: x }, Owner::Instance { scope: b, key: y }) => {
+                                match k::gc_frames_pair(u32::MAX, a.0, a.1, x, b.0, b.1, y).unwrap() {
+                                    1 | 3 => false,
+                                    2 => true,
+                                    _ => panic!("invalid instance owner comparison"),
+                                }
+                            }
+                            _ => previous_key.0 == key.0,
+                        };
+                        let same = equal(matches && previous_key.1 == key.1);
+                        let owner = same || (instance && equal(matches));
                         k::gc_frames_conflict(true, owner, instance, same).unwrap()
                     }''')
+
+change('present/publish', 'c.scope_slots.saturating_add(1)',
+       'k::gc_frames_charge(c.scope_slots, 1).unwrap()')
 
 # Both publication paths ask K for every equality and edit request.
 delta_loop=Path(__file__).with_name('delta.rs').read_text().rstrip()

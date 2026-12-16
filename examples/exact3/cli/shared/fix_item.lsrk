@@ -1,0 +1,98 @@
+from "fix_asked.lsrk" import XcliFixAsks
+
+// Index into the immutable tail of the group result. A zero group
+// names a length-prefixed reason. All other groups are one-based.
+pub record XcliFixItems:
+	count: u32
+	used: u32
+
+pub record XcliFixItem:
+	ask: u32
+	group: u32
+	detail: u32
+
+pub fn xcli_items_index(s: XcliFixAsks,groups: u32,tail: Slice[u8],edit slots: Slice[u32]) -> XcliFixItems:
+	facets fuel
+	let bad=XcliFixItems(count: 0,used: 0)
+	if s.used==0 or s.bound!=s.count or s.count>slots.len: return bad
+	if tail.len<4 or tail.read_u32_le(0)!=s.count: return bad
+	var at: u32=4
+	for i in 0..<s.count:
+		if tail.len-at<4: return bad
+		slots[i]=at
+		let group=tail.read_u32_le(at)
+		if group>groups: return bad
+		at+=4
+		if group==0:
+			if tail.len-at<4: return bad
+			let n=tail.read_u32_le(at)
+			at+=4
+			if n>tail.len-at: return bad
+			at+=n
+	if at!=tail.len: return bad
+	return XcliFixItems(count: s.count,used: at)
+
+pub fn xcli_items_get(s: XcliFixItems,tail: Slice[u8],slots: Slice[u32],index: u32) -> XcliFixItem:
+	requires s.count<=slots.len
+	requires s.used<=tail.len
+	let bad=XcliFixItem(ask: ~0,group: 0,detail: 0)
+	if index>=s.count: return bad
+	let at=slots[index]
+	if at>s.used or s.used-at<4: return bad
+	let group=tail.read_u32_le(at)
+	var detail: u32=0
+	if group==0: detail=at+4
+	return XcliFixItem(ask: index,group:,detail:)
+
+// The diagnostic and action loans are opaque offsets. Materialized
+// Rust fixtures enter through the same row layout as scheduled edits.
+pub record XcliFixProjection:
+	identity: u32
+	written: u32
+	tag: u32
+	id: u32
+	detail: u32
+	low: u32
+	high: u32
+	category: u32
+	severity: u32
+	title: u32
+	record_id: u32
+	fix_id: u32
+	revision: u32
+	step: u32
+
+fn xc_item_word(edit dst: Slice[u8],at,n: u32) -> unit:
+	dst[at]=as_u8(n)
+	dst[at+1]=as_u8(n>>8)
+	dst[at+2]=as_u8(n>>16)
+	dst[at+3]=as_u8(n>>24)
+
+pub fn xcli_items_append(row: XcliFixProjection,at: u32,edit dst: Slice[u8]) -> bool:
+	requires at<=dst.len
+	if dst.len-at<56: return false
+	xc_item_word(edit dst:,at:,n: row.identity)
+	xc_item_word(edit dst:,at: at+4,n: row.written)
+	xc_item_word(edit dst:,at: at+8,n: row.tag)
+	xc_item_word(edit dst:,at: at+12,n: row.id)
+	xc_item_word(edit dst:,at: at+16,n: row.detail)
+	xc_item_word(edit dst:,at: at+20,n: row.low)
+	xc_item_word(edit dst:,at: at+24,n: row.high)
+	xc_item_word(edit dst:,at: at+28,n: row.category)
+	xc_item_word(edit dst:,at: at+32,n: row.severity)
+	xc_item_word(edit dst:,at: at+36,n: row.title)
+	xc_item_word(edit dst:,at: at+40,n: row.record_id)
+	xc_item_word(edit dst:,at: at+44,n: row.fix_id)
+	xc_item_word(edit dst:,at: at+48,n: row.revision)
+	xc_item_word(edit dst:,at: at+52,n: row.step)
+	return true
+
+pub fn xcli_items_commit(offsets: Slice[u32],at: u32,edit dst: Slice[u8]) -> bool:
+	requires at<=dst.len
+	facets fuel
+	if at<12 or dst.len-at<4 or offsets.len>(dst.len-at-4)/4: return false
+	xc_item_word(edit dst:,at:,n: offsets.len)
+	for i in 0..<offsets.len:
+		xc_item_word(edit dst:,at: at+4+4*i,n: offsets[i])
+	xc_item_word(edit dst:,at: 0,n: at)
+	return true

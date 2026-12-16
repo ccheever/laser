@@ -1,0 +1,82 @@
+from "scope.lsrk" import ce_snapshot_derive_source, ce_snapshot_scope_resource
+
+pub record CeTailCell:
+	index: u32
+	more: u32
+	capped: u32
+	pending: u32
+	failed: u32
+	failure: u32
+
+pub record CeDeriveChoice:
+	source: u32
+	cache: u32
+	handle: u32
+
+pub fn ce_tail_find(edit rows: Arena[CeTailCell], index: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.index==index: return i+1
+	return 0
+
+pub fn ce_tail_put(edit rows: Arena[CeTailCell], item: CeTailCell) -> bool:
+	let pos=ce_tail_find(edit rows:,index:item.index)
+	if pos==0: return rows.push(item)
+	rows[pos-1]=item
+	return true
+
+// Return the actual value handle in the low word and the tracked
+// opcode in the high word. The caller supplies Bool(false) and NONE.
+pub fn ce_tail_read(edit rows: Arena[CeTailCell], index, part, no, none: u32) -> u64:
+	requires part>=4 and part<=8
+	let pos=ce_tail_find(edit rows:,index:)
+	let reply=ce_snapshot_scope_resource(part:,present:false,pending:false,failed:false,current:false,tail:pos!=0)
+	let tag=as_u32(reply)
+	var value=no
+	if tag==3: value=none
+	if pos!=0:
+		let row=rows.at(pos-1)
+		if tag==5: value=row.more
+		if tag==6: value=row.capped
+		if tag==7: value=row.pending
+		if tag==8: value=row.failed
+		if tag==9: value=row.failure
+	return (reply&18446744069414584320)|as_u64(value)
+
+// One zero-filled table per plan (constants), per snapshot (roots)
+// and per evaluation (extra programs). On failure discard the partial
+// table. Do not retain it in a published owner.
+pub fn ce_cache_init(edit cells: Arena[u32], count: u32) -> bool:
+	facets fuel
+	requires cells.len==0
+	for i in 0..<count:
+		if not cells.push(0): return false
+	return true
+
+// Lend one entry of each arena to the unchanged group selector. The
+// active plan's derive count may exceed the original plan's capacity.
+// Only same-plan reads can require the two persistent tables.
+pub fn ce_derive_choose(edit constants: Arena[u32], edit roots: Arena[u32], edit extra: Arena[u32], same, owned, constant, find: bool, id, component, compiled, completed: u32) -> CeDeriveChoice:
+	if component!=0: return CeDeriveChoice(source:0,cache:0,handle:component)
+	if id>=extra.len: return CeDeriveChoice(source:7,cache:0,handle:0)
+	var programs: FixedArray[u32,1]=fixed_new()
+	var local: FixedArray[u32,1]=fixed_new()
+	var plan: FixedArray[u32,1]=fixed_new()
+	var snapshot: FixedArray[u32,1]=fixed_new()
+	var answer: FixedArray[u32,2]=fixed_new()
+	programs[0]=compiled
+	local[0]=extra.at(id)
+	if same:
+		if id>=constants.len or id>=roots.len: return CeDeriveChoice(source:8,cache:0,handle:0)
+		plan[0]=constants.at(id)
+		snapshot[0]=roots.at(id)
+	let source=ce_snapshot_derive_source(same_plan:same,owned:,constant:,find:,id:0,component:0,compiled:programs.as_slice(),extra:local.as_slice(),edit constants:plan.as_mut_slice(),edit roots:snapshot.as_mut_slice(),completed:,edit answer:answer.as_mut_slice())
+	if same:
+		constants[id]=plan[0]
+		roots[id]=snapshot[0]
+	return CeDeriveChoice(source:,cache:answer[0],handle:answer[1])
+
+pub fn ce_cache_steps(edit extra: Arena[u32], id, program: u32) -> unit:
+	requires id<extra.len and program>0
+	extra[id]=program

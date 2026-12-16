@@ -43,7 +43,7 @@ def test(item):
 
 reports=list(map(Path,sys.argv[1:])) or sorted(Path('oracle/sweeps').glob('*.tsv'))
 items=[item for report in reports for item in cases(report)]
-for n in sorted({i[0][0] if i[0][0] in ('owner.lsrk','reading.lsrk') else 'portable' for i in items}):
+for n in sorted({i[0][0] if i[0][0] in ('owner.lsrk','table_row.lsrk','reading.lsrk') else 'portable' for i in items}):
     test(([n],None))
 print('file\tline\tcolumn\twas\tbecame\tresult',flush=True)
 with ThreadPoolExecutor(max_workers=int(os.environ.get('FX_JOBS','1'))) as pool:

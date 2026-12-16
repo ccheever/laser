@@ -1,0 +1,11 @@
+sum Width:
+	Definite(raw: u32)
+	Auto
+
+fn read(w: Width) -> u64:
+	match w:
+		Width.Definite(raw): return as_u64(raw)
+		Width.Auto: return 0
+
+pub fn test_width() -> bool:
+	return read(Width.Auto)==0 and read(Width.Definite(raw: 2147483648))==2147483648 and read(Width.Definite(raw: 4294967295))==4294967295

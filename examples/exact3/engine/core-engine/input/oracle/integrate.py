@@ -6,22 +6,16 @@ def restore(rust,tree):
     if not tree.is_dir():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target','.lake'))
     for path in [P('Cargo.lock'),pkg/'Cargo.toml',*(pkg/'src'/(name+'.rs') for name in
-                'input input_scroll submit gesture_commit reorder host_commands'.split())]:
+                'input input_scroll submit gesture_commit reorder host_commands state publish terminal_companion dialogs publisher covered journal clock_arm lib'.split())]:
         write(tree/path,(rust/path).read_text())
 
 def capture(tree):
     src=tree/pkg/'src'
     # Keep both original bodies intact and add wrappers only at the two
     # private call sites. Project the same input loans as the adapter.
-    height=part('gesture').split('pub(super) fn height_release_allowed')[1].split('input_k::')[0]
     path=src/'gesture_commit.rs'
     write(path,path.read_text().replace('fn height_release_allowed','fn stock_height')+
-        '\npub(super) fn height_release_allowed'+height+'''
-    let ok=stock_height(session,handle);
-    crate::input::ce_trace(format!("height\\t{prop}\\t{rows:?}\\t{ok}"));
-    ok
-}
-''')
+        '\n'+P('oracle/height_trace.rs').read_text())
     local=part('local').split('    let mut a=[0u64;11]')[0]
     path=src/'input.rs'
     data=path.read_text().replace('crate::native::local_drop(', 'ce_local_drop(')
@@ -115,6 +109,14 @@ def harvest(rust,work,flags,stage,record):
     tree=work/'tree'
     restore(rust,tree)
     run_tests(tree,work,flags,stage,'stock_native',[engine,'--test','audit_p2p3_regressions','--test','scroll_speed_1250','--test','multi_window_1212'])
+    module=tree/pkg/'src/input.rs'
+    source=module.read_text()
+    try:
+        write(module,source+P('oracle/control_probe.rs').read_text())
+        run_tests(tree,work,flags,stage,'stock_control',[engine,'--lib','--','ce_control_range_delivery'])
+        assert not stage['stock_control']['exit'] and stage['stock_control']['passed']==1
+    finally:
+        write(module,source)
     capture(tree)
     trace=work/'traces.tsv'
     trace.unlink(missing_ok=True)
@@ -161,20 +163,34 @@ def bypass(work,flags,stage):
     tree=work/'tree'
     path=tree/pkg/'input-k/lib.rs'
     code=path.read_text()
+    input_module=tree/pkg/'src/input.rs'
+    installed=input_module.read_text()
     probes=[
+        ('r#refuse','false','refused_revisions_live_and_end'),
+        ('r#drain','0','command_only_drain_waits_while_a_scene_is_in_flight'),
+        ('r#resolve','0','reveal_spacing_follows'),
+        ('r#record','0','local_card_drop'),
+        ('r#freeze','false','dialog_commands_follow_action_order'),
+        ('r#take_parts','0','deltas_behind_fold_into_the_change'),
+        ('r#active','false','local_card_drop'),
+        ('ce_input_control','0','ce_control_range_delivery'),
+        ('ce_input_text_control','15','secure_field_sites_mask'),
         ('ce_parse_core_gesture_commit','0','gesture_commit_core_parser'),
-        ('ce_input_height_release_allowed','false','named_height_releases'),
+        ('ce_input_height_release_allowed','0','named_height_releases'),
+        ('ce_input_height_row','0','named_height_releases'),
+        ('ce_input_height_style','false','named_height_releases'),
         ('r#acquire','3','publication_visits_only_the_compositions_held'),
         ('ce_input_admit','4','local_card_drop'),
         ('ce_input_drag','4','local_preview_reaims'),
         ('ce_native_local_drop','5','local_card_drop'),
         ('ce_input_project_reorder','0','reorder_drop_validates'),
         ('ce_dispatch_native_reorder_drop','4','reorder_drop_validates'),
+        ('ce_input_covered_path','0','a_list_mounted_under_a_covered_entry'),
         ('ce_report_scroll','0','native_scroll_range_keeps_adjusted_end'),
         ('ce_input_scroll_call','0','native_scroll_range_keeps_adjusted_end'),
         ('ce_collect_host_commands','0','reveal_spacing_follows'),
         ('ce_input_host_project','false','reveal_spacing_follows'),
-        ('ce_input_password','false','secure_field_sites_mask'),
+        ('ce_input_secure_slot','false','secure_field_sites_mask'),
         ('ce_dispatch','4','local_card_drop'),
         ('ce_input_delivery_batch','0','local_card_drop'),
         ('ce_input_navigable','false','local_preview_reaims'),
@@ -189,14 +205,23 @@ def bypass(work,flags,stage):
          '--lib','--test','audit_p2p3_regressions','--test','scroll_speed_1250']
     info=stage['bypass']=dict(command=' '.join(map(str,cmd)).replace(str(work)+'/',''),refused=[])
     try:
+        write(input_module,installed+P('oracle/control_probe.rs').read_text())
         write(path,text)
         p=subprocess.run(cmd,cwd=tree,env=dict(os.environ,RUSTFLAGS=flags),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         (work/'negative.log').write_text(p.stdout)
         assert not p.returncode,p.stdout[-1200:]
         rows=[json.loads(line) for line in p.stdout.splitlines() if line.startswith('{')]
         binaries={row['target']['name']:row['executable'] for row in rows if row.get('executable')}
+        default=[*cmd[:4],'--target-dir',work/'default','--no-run','--message-format=json','-p',engine,'--lib']
+        info['default_command']=' '.join(map(str,default)).replace(str(work)+'/','')
+        p=subprocess.run(default,cwd=tree,env=dict(os.environ,RUSTFLAGS=''),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        (work/'negative_default.log').write_text(p.stdout)
+        assert not p.returncode,p.stdout[-1200:]
+        rows=[json.loads(line) for line in p.stdout.splitlines() if line.startswith('{')]
+        binaries['publisher']=next(row['executable'] for row in rows if row.get('executable') and row['target']['name']=='exact_core_engine')
         for name,_,case in probes:
             binary='exact_core_engine'
+            if case.startswith('deltas_behind'): binary='publisher'
             if case.startswith('native_scroll'): binary='scroll_speed_1250'
             if case.startswith('named_height'): binary='audit_p2p3_regressions'
             for fault in ['',name]:
@@ -210,3 +235,4 @@ def bypass(work,flags,stage):
             print('rejected',name,flush=True)
     finally:
         write(path,code)
+        write(input_module,installed)

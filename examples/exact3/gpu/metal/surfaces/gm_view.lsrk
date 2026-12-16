@@ -1,0 +1,79 @@
+from "shared.lsrk" import GmSurfaceConfig
+from "gm_surfaces.lsrk" import gm_surfaces_format
+
+// Both the initial view settings and the executor's attachment use this
+// same descriptor. Main retains the three-drawable pool across resizes.
+@export_abi
+pub fn gm_surfaces_view(edit config: GmSurfaceConfig, width,height: u32) -> u32:
+	config=GmSurfaceConfig(width:,height:,format: gm_surfaces_format(),allows_next_drawable_timeout: 1)
+	return 3
+
+@export_abi
+pub fn gm_surfaces_srgb(view: bool, format: u32) -> bool:
+	return view or format==3
+
+// One native exception boundary per batch. A failed write must restore
+// the original selectors in Rust order, including those not reached.
+// 1 device, 2 size, 3 format, 4 colour space, 5 framebuffer, 6 timeout,
+// 7 pool. Slots carry operation numbers in the surfaces group.
+@export_abi
+pub fn gm_surfaces_writes(view, restore: bool, edit batch: Slice[u32]) -> u32:
+	if batch.len<6: return 0
+	var at: u32=0
+	if view:
+		batch[0]=1643
+		if restore: batch[0]=1637
+		at=1
+	else:
+		if not restore:
+			batch[0]=1637
+			batch[1]=1638
+			at=2
+	for i in 0..<4:
+		batch[at+i]=1639+i
+	if view:
+		batch[5]=1637
+		if restore: batch[5]=1643
+	else:
+		if restore:
+			batch[4]=1638
+			batch[5]=1637
+	return 6
+
+// WindowSize takes precedence even if its result has not arrived.
+@export_abi
+pub fn gm_surfaces_check_size(window, raw: bool) -> u32:
+	if window: return 1
+	if raw: return 2
+	return 0
+
+@export_abi
+pub fn gm_surfaces_equal(w,h,width,height: f64) -> bool:
+	return w==width and h==height
+
+@export_abi
+pub fn gm_surfaces_enable_timeout(raw, enabled: bool) -> bool:
+	return raw and not enabled
+
+// A held update is returned first. Only if there is none may the caller
+// take the source, replacing it with an empty display update.
+@export_abi
+pub fn gm_surfaces_return(link, inspected, held: bool, source: u32) -> u32:
+	if not link: return 0
+	if not inspected: return 1
+	if held: return 2
+	if source==2: return 3
+	return 4
+
+// Discard a posted request after its owner disappears. A surviving
+// completion is a single-use loan for the queued operation.
+@export_abi
+pub fn gm_surfaces_window(upgraded, completed, failed: bool) -> u32:
+	if not upgraded: return 0
+	if not completed: return 1
+	if failed: return 2
+	return 0
+
+@export_abi
+pub fn gm_surfaces_remove(preexisting: bool) -> bool:
+	return not preexisting

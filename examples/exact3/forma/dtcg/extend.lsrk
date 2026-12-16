@@ -1,0 +1,81 @@
+// Extension results pack a completed tape end in the low word.
+// An error has high word one and the length of its reason below.
+const FORMA_DT_FAILURE: u64=4294967296
+const FORMA_DT_SHORT: u64=4294967295
+
+fn forma_dt_why(n: u32) -> u64:
+	if n==FORMA_SHORT: return FORMA_DT_SHORT
+	return FORMA_DT_FAILURE+as_u64(n)
+
+fn forma_dt_over(budget: Slice[u64],edit err: Slice[u8]) -> u64:
+	return forma_dt_why(forma_work_message(state: budget,edit dst: err))
+
+fn forma_dt_link_error(kind,step: u32,name: Slice[u8],edit err: Slice[u8]) -> u64:
+	var p: u32=0
+	if kind==0: p=forma_add(edit dst: err,pos: p,s: b"a cycle of ")
+	p=forma_add(edit dst: err,pos: p,s: b"`")
+	if step==0: p=forma_add(edit dst: err,pos: p,s: b"$extends")
+	else: p=forma_add(edit dst: err,pos: p,s: b"$ref")
+	if kind==0: p=forma_add(edit dst: err,pos: p,s: b"` through `")
+	else if kind==1: p=forma_add(edit dst: err,pos: p,s: b"` chains deeper than 64 at `")
+	else: p=forma_add(edit dst: err,pos: p,s: b"` names `")
+	p=forma_add(edit dst: err,pos: p,s: name)
+	p=forma_add(edit dst: err,pos: p,s: b"`")
+	if kind==2: p=forma_add(edit dst: err,pos: p,s: b", which is not there")
+	if kind==3: p=forma_add(edit dst: err,pos: p,s: b", a token, not a group")
+	return forma_dt_why(p)
+
+// A frame retains the object, its incoming reference, the next
+// inheritance clause and the group completed so far. A child merges
+// only after both of its parents and its local members are complete.
+fn forma_dt_extend(edit tree: Slice[u8],root,node,pos: u32,edit stack: Slice[u32],edit tmp: Slice[u8],edit budget: Slice[u64],edit err: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var frames: FixedArray[u32,264]=fixed_new()
+	var b: u32=0
+	frames[0]=node
+	var p=pos
+	while true:
+		let group=frames[b]
+		let step=frames[b+2]
+		if step==0:
+			if forma_spend(edit state: budget,amount: 1)!=0: return forma_dt_over(budget:,edit err:)
+		if step<2:
+			frames[b+2]+=1
+			var r: u32=0
+			if step==0: r=forma_dt_get(s: tree,at: group,key: b"$extends")
+			else: r=forma_dt_get(s: tree,at: group,key: b"$ref")
+			if r==0 or tree.read_u32_le(r)!=6: continue
+			let name=tree.tail(r+8).take(tree.read_u32_le(r+4)-r-8)
+			var previous: u32=4
+			while previous<=b:
+				let other=frames[previous+1]
+				if forma_equal(a: name,b: tree.tail(other+8).take(tree.read_u32_le(other+4)-other-8)):
+					return forma_dt_link_error(kind: 0,step:,name:,edit err:)
+				previous+=4
+			if b>256: return forma_dt_link_error(kind: 1,step:,name:,edit err:)
+			let inherited=forma_dt_target(s: tree,root:,name:,edit tmp:)
+			if inherited==FORMA_SHORT: return FORMA_DT_SHORT
+			if inherited==0 or tree.read_u32_le(inherited)!=3: return forma_dt_link_error(kind: 2,step:,name:,edit err:)
+			if forma_spend(edit state: budget,amount: forma_dt_size(s: tree,at: inherited,members: true))!=0: return forma_dt_over(budget:,edit err:)
+			let like=forma_dt_token_like(s: tree,root:,node: inherited,edit tmp:)
+			if like==FORMA_SHORT: return FORMA_DT_SHORT
+			if like==1: return forma_dt_link_error(kind: 3,step:,name:,edit err:)
+			b+=4
+			frames[b]=inherited
+			frames[b+1]=r
+			frames[b+2]=0
+			frames[b+3]=0
+			continue
+		if forma_spend(edit state: budget,amount: forma_dt_size(s: tree,at: group,members: true))!=0: return forma_dt_over(budget:,edit err:)
+		let start=p
+		p=forma_dt_deep(edit tree:,root:,left: frames[b+3],right: group,pos: p,own: true,edit stack:,edit tmp:,edit budget:)
+		if p==FORMA_SHORT: return FORMA_DT_SHORT
+		if p==0: return forma_dt_over(budget:,edit err:)
+		if b==0: return (as_u64(start)<<32)|as_u64(p)
+		b-=4
+		let at=p
+		p=forma_dt_deep(edit tree:,root:,left: frames[b+3],right: start,pos: p,own: false,edit stack:,edit tmp:,edit budget:)
+		if p==FORMA_SHORT: return FORMA_DT_SHORT
+		if p==0: return forma_dt_over(budget:,edit err:)
+		frames[b+3]=at
+	return FORMA_DT_SHORT

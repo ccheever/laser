@@ -1,0 +1,154 @@
+// Only the index rows belong to the 3D solver. Value columns belong
+// to physics/core. A slot number is valid for one snapshot. The
+// missing optional column and hint sentinel is 0xffffffff.
+pub record P3MapSlot:
+	low: u64
+	high: u64
+	parts: u64
+	meta: u32
+	impulse: u32
+	old_impulse: u32
+	meta_hint: u32
+	impulse_hint: u32
+
+pub record P3PriorContact:
+	low: u64
+	high: u64
+	parts: u64
+
+pub record P3ObservedPair:
+	low: u64
+	high: u64
+	present: bool
+
+pub fn p3_prior(low, high, parts: u64) -> P3PriorContact:
+	return P3PriorContact(low:, high:, parts:)
+
+pub fn p3_map_row(key: P3PriorContact, meta, impulse, old_impulse, meta_hint, impulse_hint: u32) -> P3MapSlot:
+	requires impulse<0xffffffff
+	return P3MapSlot(low: key.low, high: key.high, parts: key.parts, meta:, impulse:, old_impulse:, meta_hint:, impulse_hint:)
+
+fn p3_map_key(row: P3MapSlot) -> P3PriorContact:
+	return P3PriorContact(low: row.low, high: row.high, parts: row.parts)
+
+// Packed index-high endpoints and low-part-high subshape ordinals.
+fn p3_prior_order(a, b: P3PriorContact) -> u32:
+	if a.low<b.low: return 0
+	if a.low>b.low: return 2
+	if a.high<b.high: return 0
+	if a.high>b.high: return 2
+	if a.parts<b.parts: return 0
+	if a.parts>b.parts: return 2
+	return 1
+
+fn p3_map_lower(rows: Arena[P3MapSlot], key: P3PriorContact) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	// Halving a u32 range takes at most 32 probes.
+	for probe in 0..<32:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		if p3_prior_order(a: p3_map_key(rows.at(mid)), b: key)==0: lo=mid+1
+		else: hi=mid
+	return lo
+
+pub fn p3_map_find(rows: Arena[P3MapSlot], key: P3PriorContact) -> u32:
+	facets fuel
+	let slot=p3_map_lower(rows:, key:)
+	if slot==rows.len: return slot
+	if p3_prior_order(a: p3_map_key(rows.at(slot)), b: key)!=1: return rows.len
+	return slot
+
+// Retained faces cannot overwrite a manifold solved in this attempt.
+// Return the existing or newly inserted locator. Failure is the end.
+pub fn p3_map_insert(edit rows: Arena[P3MapSlot], row: P3MapSlot) -> u32:
+	facets fuel
+	requires row.impulse<0xffffffff
+	let key=p3_map_key(row)
+	let at=p3_map_lower(rows:, key:)
+	let n=rows.len
+	if at<n and p3_prior_order(a: p3_map_key(rows.at(at)), b: key)==1: return at
+	if not rows.push(row): return n
+	for j in 0..<(n-at):
+		let i=n-j
+		let prev=rows.at(i-1)
+		rows[i]=prev
+	rows[at]=row
+	return at
+
+pub fn p3_map_impulse(edit rows: Arena[P3MapSlot], slot, impulse: u32) -> bool:
+	requires slot<rows.len and impulse<0xffffffff
+	var row=rows.at(slot)
+	if row.impulse==impulse: return false
+	row.impulse=impulse
+	rows[slot]=row
+	return true
+
+// The three four-point columns are borrowed as bits. Preserve both
+// signed zero and NaN payloads when deciding whether to publish.
+pub fn p3_map_dirty(before, after: Slice[u32]) -> bool:
+	facets fuel
+	requires before.len==12 and after.len==12
+	for i in 0..<12:
+		if before[i]!=after[i]: return true
+	return false
+
+pub fn p3_prior_insert(edit prior: Arena[P3PriorContact], key: P3PriorContact) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=prior.len
+	// Halving a u32 range takes at most 32 probes.
+	for probe in 0..<32:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		let order=p3_prior_order(a: prior.at(mid), b: key)
+		if order==1: return true
+		if order==0: lo=mid+1
+		else: hi=mid
+	let n=prior.len
+	if not prior.push(key): return false
+	for j in 0..<(n-lo):
+		let i=n-j
+		let prev=prior.at(i-1)
+		prior[i]=prev
+	prior[lo]=key
+	return true
+
+pub fn p3_prior_removed(edit prior: Arena[P3PriorContact], rows: Arena[P3MapSlot]) -> u32:
+	facets fuel
+	var i: u32=0
+	var kept: u32=0
+	let n=prior.len
+	for k in 0..<n:
+		let key=prior.at(k)
+		for advance in i..<rows.len:
+			if p3_prior_order(a: p3_map_key(rows.at(i)), b: key)!=0: break
+			i=i+1
+		if i<rows.len and p3_prior_order(a: p3_map_key(rows.at(i)), b: key)==1: continue
+		prior[kept]=key
+		kept=kept+1
+	for j in kept..<n: prior.pop()
+	return kept
+
+pub fn p3_observation(low, high: u64, present: bool) -> P3ObservedPair:
+	return P3ObservedPair(low:, high:, present:)
+
+pub fn p3_observe(edit rows: Arena[P3ObservedPair], pair: P3ObservedPair) -> bool:
+	return rows.push(pair)
+
+pub fn p3_observed_find(rows: Arena[P3ObservedPair], start: u32, low, high: u64) -> u32:
+	facets fuel
+	requires start<=rows.len
+	for i in start..<rows.len:
+		let row=rows.at(i)
+		if row.low==low and row.high==high: return i
+	return rows.len
+
+// 0 unchanged, 1 began, 2 ended, 3 ended then began. A renewal
+// publishes two events without changing the touching set.
+pub fn p3_observation_action(pair: P3ObservedPair, was, discontinuous: bool) -> u32:
+	if pair.present and was and discontinuous: return 3
+	if pair.present==was: return 0
+	if pair.present: return 1
+	return 2

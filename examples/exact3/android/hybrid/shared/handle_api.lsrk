@@ -1,0 +1,8 @@
+from "handle.lsrk" import AhHandleCall, ah_handle_create, ah_handle_bind, ah_handle_find
+
+@export_abi
+pub fn ah_handle_dispatch(handle: u64,tag: u32,a,b,c: u64) -> bool:
+	if tag>4: return false
+	var call: AhHandleCall=ah_handle_create(handle:)
+	ah_handle_bind(edit call:,mode:tag,a:,b:,c:)
+	return ah_handle_find(call:)!=0

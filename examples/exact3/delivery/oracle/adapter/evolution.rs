@@ -11,19 +11,16 @@ impl SafeModeRefusal {
 pub fn check_plan_format_contract(h:&PlanFormatContract,b:&PlanTableRequirements) -> Result<(),String>{
     let (v,at)=contract(h,b);
     let mut d=[0];
-    Err(match delivery_k::evolution::del_plan(&v,at,&mut d).unwrap(){
-        0=>return Ok(()),
-        1=>format!("plan format version {} != host {}",b.format_version,h.format_version),
-        2=>format!("plan core digest {} != host {}",b.core_digest,h.core_digest),
-        3=>format!("invalid host admitted_tables_mask {:?}",h.admitted_tables_mask),
-        4=>format!("invalid bundle required_tables_mask {:?}",b.required_tables_mask),
-        5=>format!("unadmitted Format-7 table id {}",d[0]),
-        6=>{
-            let (key,digest)=b.optional_table_digests.iter().nth(d[0] as usize).unwrap();
-            format!("optional table {key} digest mismatch ({digest})")
-        },
-        _=>unreachable!(),
-    })
+    let code=delivery_k::evolution::del_plan(&v,at,&mut d).unwrap();
+    if code==0 { return Ok(()); }
+    let mut state=[0;3];
+    let mut chunk=[0;256];
+    let mut message=Vec::new();
+    while state[0]!=9 {
+        let n=delivery_k::evolution::del_plan_text(&v,at,code,d[0],&mut state,&mut chunk).unwrap();
+        message.extend_from_slice(&chunk[..n as usize]);
+    }
+    Err(String::from_utf8(message).unwrap())
 }
 fn verdict(v: Vec<u8>)->Result<OtaEvolutionVerdict,EvolutionRefusal>{
     let mut d=[0;4];

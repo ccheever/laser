@@ -4,6 +4,14 @@ mod protocol;
 
 fn main() {
     protocol::vectors();
+    for input in ["-0.0","5e-324","18446744073709551615","-1","true","[1,2]","{}",
+        r#"{"observed_ms":0,"ingress_ms":-0.0,"unused":[null,{"key":true}]}"#,
+        r#"{"ingress_ms":2,"observed_ms":1e-45}"#,
+        r#"{"ingress_ms":-1,"observed_ms":0}"#,
+        r#"{"ingress_ms":true,"observed_ms":2}"#,
+        r#"{"ingress_ms":-1,"ingress_ms":2,"observed_ms":0}"#] {
+        println!("reading {:?}",serde_json::from_str::<Arrival>(input).map(|a|serde_json::to_string(&a).unwrap()));
+    }
     let a=Arrival::try_from(3.).unwrap().with_observation(5.).unwrap();
     println!("clock {:?} {:?} {}",a.ms(),a.observed_ms(),a==a);
     #[cfg(exact_native)]

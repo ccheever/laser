@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-web/src/css_sheet.rs,1055,src,partial,2,numeric.lsrk normalize.lsrk properties.lsrk attributes.lsrk javascript.lsrk state.lsrk resolve.lsrk,332-test suite includes sheet traces and plan fixtures. Adapter supplies live plan facts and physical storage
-web/src/motion.rs,299,src,partial,2,motion.lsrk runtime.lsrk exports.lsrk,Detection and script bytes and digest and required export names. Rust validates and locates Wasm.
+web/src/css_sheet.rs,1055,src,partial,2,numeric.lsrk normalize.lsrk properties.lsrk attributes.lsrk javascript.lsrk state.lsrk resolve.lsrk plan.lsrk publication.lsrk,Plan traversal and file map in K. Rust supplies viewport and lowering facts and persistent buffers
+web/src/motion.rs,299,src,partial,2,motion.lsrk runtime.lsrk exports.lsrk motion_files.lsrk,K updates assets and inputs. Rust supplies gesture facts and handles Wasm discovery and validation.
 web/tests/omitted.rs,1074,test,partial,0,,13 of 21 named cases observed returning from K. Same release archive failure on unmodified Rust
 web/tests/shadow.rs,738,test,partial,0,,19 passed. Direct K returns seen for 17 cases
 web/tests/support/style_session.rs,104,test,untouched,0,,Rust fixture used by omitted and mode_pins. No independent cases or direct K proof

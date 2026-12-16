@@ -1,0 +1,50 @@
+from "records.lsrk" import OpBinding
+
+// Each transition alternates the Unicode escape flag for str::Debug.
+fn op_debug_escape(x: u32) -> bool:
+	var lo: u32=0
+	var hi=OP_DEBUG.len/3
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if base_word24(data: OP_DEBUG, i: mid*3)<=x: lo=mid+1
+		else: hi=mid
+	return (lo&1)==1
+
+fn op_debug(edit dst: Slice[u8], at: u32, s: Slice[u8], w: OpBinding) -> u32:
+	var p=op_write(edit dst:, p: at, s: b"\"")
+	var i=w.start
+	let digits=b"0123456789abcdef"
+	let upper=b"0123456789ABCDEF"
+	while i<w.end:
+		let v=base_scalar(s: s.take(w.end), at: i)
+		let x=as_u32(v)
+		var end=as_u32(v>>32)
+		if x==0xffffffff:
+			p=op_write(edit dst:, p:, s: b"\\x")
+			if p>=dst.len or dst.len-p<2: return OP_BAD
+			dst[p]=upper[as_u32(s[i])>>4]
+			dst[p+1]=upper[as_u32(s[i])&15]
+			p+=2
+			i+=1
+			continue
+		if x==0: p=op_write(edit dst:, p: p, s: b"\\0")
+		else if x==34: p=op_write(edit dst:, p: p, s: b"\\\"")
+		else if x==92: p=op_write(edit dst:, p: p, s: b"\\\\")
+		else if x==9: p=op_write(edit dst:, p: p, s: b"\\t")
+		else if x==10: p=op_write(edit dst:, p: p, s: b"\\n")
+		else if x==13: p=op_write(edit dst:, p: p, s: b"\\r")
+		else if op_debug_escape(x):
+			p=op_write(edit dst:, p: p, s: b"\\u{")
+			var shift: u32=20
+			while shift>0 and (x>>shift)==0: shift-=4
+			for j in 0..<6:
+				if p>=dst.len: return OP_BAD
+				dst[p]=digits[(x>>shift)&15]
+				p+=1
+				if shift==0: break
+				shift-=4
+			p=op_write(edit dst:, p: p, s: b"}")
+		else:
+			p=op_write(edit dst:, p: p, s: s.tail(i).take(end-i))
+		i=end
+	return op_write(edit dst:, p: p, s: b"\"")

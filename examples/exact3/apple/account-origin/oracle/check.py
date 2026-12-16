@@ -116,12 +116,14 @@ if mode in ([],['probe']):
 if not mode:
     # Two independent mutation workers can run beside the two Cargo
     # jobs. Each mutant reads its own copy and writes a private unit.
+    # Only files whose text changed since their recorded sweep are swept.
     import atexit
-    files=[src.stem for src in sorted(root.glob('*.lsrk'))]
+    from audit import stale
+    files=stale(root)
     campaign=['./oracle/mutate.sh',*files]
     print(' '.join(campaign),flush=True)
-    mutation=subprocess.Popen(campaign,cwd=root)
-    atexit.register(mutation.wait)
+    mutation=subprocess.Popen(campaign,cwd=root) if files else None
+    if mutation: atexit.register(mutation.wait)
 if mode in ([],['large']):
     cargo('rustc','--config','profile.dev.package.exact-apple-account-origin.opt-level=3','--example','ao_large','--','-O','-L',work/'abi','-lstatic=origin')
     exe=work.parent/'debug/examples/ao_large'
@@ -183,10 +185,11 @@ else:
     report['swift_doubles']='Skipped outside macOS'
 report['bypass']=bypass(crate,tree,run)
 from audit import inspect,collect
-status=mutation.wait()
-report['commands'].append(dict(command=' '.join(campaign),exit=status))
-assert status==0,'incomplete kmutate campaign'
-collect(root,work)
+if mutation:
+    status=mutation.wait()
+    report['commands'].append(dict(command=' '.join(campaign),exit=status))
+    assert status==0,'incomplete kmutate campaign'
+    collect(root,work,files)
 report['kmutate']=inspect(root)
 report['rung3']='No Cargo dependent in the reference workspace. Partial overlay.'
 (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')

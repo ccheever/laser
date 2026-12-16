@@ -1,0 +1,24 @@
+// A zero factory denotes the end. No registered factory has a pinned
+// bundle or a constructor with assets. A caller lends storage for a name.
+record GasGame:
+	factory: u32
+	digest: bool
+	assets: bool
+
+@export_abi
+pub fn gas_game(index: u32) -> GasGame:
+	if index==0: return GasGame(factory: 1, digest: false, assets: false)
+	if index==1: return GasGame(factory: 2, digest: false, assets: false)
+	return GasGame(factory: 0, digest: false, assets: false)
+
+fn gas_copy(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if dst.len<name.len: return 0
+	for i in 0..<name.len: dst[i]=name[i]
+	return name.len
+
+@export_abi
+pub fn gas_name(index: u32, edit dst: Slice[u8]) -> u32:
+	let game=gas_game(index)
+	if game.factory==1: return gas_copy(name: b"drift", edit dst:)
+	if game.factory==2: return gas_copy(name: b"greybox", edit dst:)
+	return 0

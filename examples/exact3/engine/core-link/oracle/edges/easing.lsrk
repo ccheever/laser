@@ -1,0 +1,9 @@
+@export_abi
+pub fn test_cl_easing_short() -> bool:
+	facets fuel
+	var p: FixedArray[u64,5]=fixed_new()
+	var dst: FixedArray[u32,5]=fixed_new()
+	if cl_easing(tag: 5,points: p.as_slice().take(3),edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	if cl_easing(tag: 5,points: p.as_slice(),edit dst: dst.as_mut_slice())!=CE_BAD: return false
+	if cl_easing(tag: 5,points: p.as_slice().take(4),edit dst: dst.as_mut_slice().take_mut(3))!=CE_BAD: return false
+	return cl_easing(tag: 5,points: p.as_slice().take(4),edit dst: dst.as_mut_slice())==5

@@ -3,6 +3,12 @@ import json, re
 
 # Export suffix, test suffix, original source and replacement, one per line.
 seeds = r"""
+route_table route_fields rows.len%4!=0 rows.len%4==0
+issue refusals catalog[0]=4 catalog[0]=6
+routes tables dst[0]!=91 dst[0]==91
+entries inputs tag!=6 tag==6
+json_error syntax line+=1 line+=2
+apply files values.len==0 values.len!=0
 segments segments pos!=data.len pos==data.len
 frontier frontier if~at<count if~at<=count
 prepend insert_order existing.len>2 existing.len>3
@@ -85,3 +91,35 @@ def check(text, tests, work, laser, run):
     results=json.loads(run(laser,'test',program,'--json',fail=True))
     assert results['failed']==len(changes) and not results['passed'],results
     return dict(refused=results['failed'],arms=results['arms'],changes=changes)
+
+def audit(text, tests, work, laser, run):
+    """Replay every non-equivalent escape, including the two caught only by the generator."""
+    funcs = dict(re.findall(r'(?m)^(?:pub )?fn (\w+)(\(.*\n(?:\t.*\n?)+)',text+'\n'+tests+'\n'))
+    owner = 'if (flags&1)!=0: return web_pages_reason(kind: 16, payload: id)'
+    persist = 'if (flags&2)!=0: return web_pages_reason(kind: 17, payload: id)'
+    faults = [
+        ('m03','path','query','q>=0','q>0'),
+        ('m08','frontier','frontier','at>=count','at>count'),
+        ('m09','web_native_route_prove','slots',owner+'\n\t\t'+persist,persist+'\n\t\t'+owner),
+        ('m11','removed','removed','count>1','count>2'),
+        ('m12','table','table','b<a','b<=a'),
+        ('m14','push','table','ids[i]>=existing','ids[i]>existing'),
+        ('m17','web_native_route_prove','slots','let mutation=slots[2*id]\n\t\tif mutation!=0: return web_pages_reason(kind: 2, payload: mutation)\n\t\t',''),
+        ('m18','frontier','frontier','state[1]>=documents','state[1]>documents'),
+        ('m20','segments','segments','(data.len-5)/5','(data.len-5)/4'),
+    ]
+    parts=[text]
+    for label, name, case, old, new in faults:
+        if not name.startswith('web_'): name='web_pages_'+name
+        fn='audit_'+label
+        body=funcs[name]
+        assert body.count(old)==1,(label,old)
+        test=funcs['test_web_pages_audit_'+case]
+        assert name+'(' in test
+        parts.extend(['fn '+fn+body.replace(old,new),
+                      'pub fn test_'+fn+test.replace(name+'(',fn+'(')])
+    path=work/'audit_faults.lsrk'
+    path.write_text('\n'.join(parts))
+    info=json.loads(run(laser,'test',path,'--json',fail=True))
+    assert info['failed']==len(faults) and not info['passed'] and not info['entry_errors'],str(info)[:600]
+    return [label for label,*_ in faults]

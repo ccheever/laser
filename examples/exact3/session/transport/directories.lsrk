@@ -1,0 +1,273 @@
+from "../shared/root_choice.lsrk" import SesRootCheck, ses_root_begin, ses_root_finish
+from "types.lsrk" import SesRequest, SesCompletion, SesSpan
+from "checksum.lsrk" import base_fnv64
+from "radix.lsrk" import base_padded
+
+fn ses_transport_hash(path: Slice[u8]) -> u64:
+	return base_fnv64(prior: 0xcbf29ce484222325, s: path)
+
+@export_abi
+pub fn ses_id(path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let low=ses_transport_hash(path:)&0xffffffff
+	return base_padded(x: low, hex: true, upper: false, width: 8, at: 0, edit dst:)
+
+fn ses_transport_join(path, leaf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n=path.len
+	if n>dst.len: return -1
+	for i in 0..<n: dst[i]=path[i]
+	if n!=0 and path[n-1]!=47:
+		if n==dst.len: return -1
+		dst[n]=47
+		n+=1
+	if leaf.len>dst.len-n: return -1
+	for j in 0..<leaf.len: dst[n+j]=leaf[j]
+	return as_i64(n+leaf.len)
+
+// Prefixes can exceed one ABI slice even when the OS rejects a pathname.
+// The host feeds complete pages, leaving the last byte in the final page.
+@export_abi
+pub fn ses_directory_page(src: Slice[u8], edit dst: Slice[u8]) -> bool:
+	requires src.len==dst.len
+	facets fuel
+	for i in 0..<src.len: dst[i]=src[i]
+	return true
+
+@export_abi
+pub fn ses_socket_feed(first: bool, prior: u64, page: Slice[u8]) -> u64:
+	if first: return ses_transport_hash(path: page)
+	return base_fnv64(prior:,s: page)
+
+@export_abi
+pub fn ses_socket(hash: u64, temp: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let start=ses_transport_join(path: temp, leaf: b"exact-sock-", edit dst:)
+	if start<0: return -1
+	return base_padded(x: hash, hex: true, upper: false, width: 16, at: as_u32(start), edit dst:)
+
+@export_abi
+pub fn ses_default_dir(app, resolved: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let start=ses_transport_join(path: app, leaf: b".exact/", edit dst:)
+	if start<0: return -1
+	if ses_id(path: resolved, edit dst: dst.tail_mut(as_u32(start)))<0: return -1
+	return start+8
+
+// Requests are local to one invocation. Rejected completions leave the
+// outstanding operation intact. A terminal request has op zero.
+fn ses_transport_delivered(q: SesRequest, c: SesCompletion) -> bool:
+	return q.op!=0 and q.session==c.session and q.epoch==c.epoch and q.serial==c.serial and q.resource==c.resource and c.count<=q.capacity
+
+@export_abi
+pub fn ses_directory(session, epoch: u64, op: u32) -> SesRequest:
+	if op<1 or op>6 or op==5: return SesRequest(session:,epoch:,serial: 0,op: 0,resource: 0,payload: 0,capacity: 0)
+	return SesRequest(session:,epoch:,serial: 1,op:,resource: 1,payload: 0,capacity: 0)
+
+// Preserve root and leading current-directory components. Interior
+// dots and redundant separators do not affect Path::starts_with.
+fn ses_transport_component(s: Slice[u8], pos: u32) -> SesSpan:
+	facets fuel
+	var i=pos
+	while i<s.len:
+		let start=i
+		if s[i]==47:
+			if i==0: return SesSpan(first: 0,count: 1)
+			i+=1
+			continue
+		while i<s.len and s[i]!=47: i+=1
+		if start==0 or i-start!=1 or s[start]!=46:
+			return SesSpan(first: start,count: i-start)
+	return SesSpan(first: s.len,count: 0)
+
+// A trailing component boundary distinguishes ".exact" from ".exactly".
+// Cursor phase 1 is inside a component, 2 holds an undecided dot.
+// Values 256..259 mean end, refill, leading root and component end.
+pub record SesTransportCursor:
+	at: u64
+	phase: u32
+
+pub record SesTransportRoot:
+	left: SesTransportCursor
+	right: SesTransportCursor
+	pending: u32
+
+fn ses_transport_token(edit cursor: SesTransportCursor, page: Slice[u8], base: u64, last: bool) -> u32:
+	facets fuel
+	while cursor.at-base<as_u64(page.len):
+		let b=page[as_u32(cursor.at-base)]
+		if cursor.phase==2:
+			if b!=47:
+				cursor.phase=1
+				return 46
+			cursor.phase=0
+		let leading=cursor.at==0
+		cursor.at+=1
+		if b==47:
+			if leading: return 258
+			if cursor.phase==1:
+				cursor.phase=0
+				return 259
+			continue
+		if not leading and cursor.phase==0 and b==46:
+			cursor.phase=2
+			continue
+		cursor.phase=1
+		return as_u32(b)
+	if not last: return 257
+	if cursor.phase==1:
+		cursor.phase=0
+		return 259
+	return 256
+
+fn ses_transport_cursor() -> SesTransportCursor:
+	return SesTransportCursor(at: 0,phase: 0)
+
+fn ses_transport_scan() -> SesTransportRoot:
+	return SesTransportRoot(left: ses_transport_cursor(),right: ses_transport_cursor(),pending: 0)
+
+// The scanner returns 2 if either of its independent loans runs out.
+fn ses_transport_compare(edit scan: SesTransportRoot, root, dir: Slice[u8], root_end, dir_end: bool) -> u32:
+	facets fuel
+	var left=scan.left
+	var right=scan.right
+	let a=left.at
+	let b=right.at
+	while true:
+		if scan.pending==0:
+			let want=ses_transport_token(edit cursor: left,page: root,base: a,last: root_end)
+			if want==256: return 1
+			if want==257: break
+			scan.pending=want+1
+		let got=ses_transport_token(edit cursor: right,page: dir,base: b,last: dir_end)
+		if got==257: break
+		if got+1!=scan.pending: return 0
+		scan.pending=0
+	scan.left=left
+	scan.right=right
+	return 2
+
+// One-shot component comparison, also used by session/origin.
+pub fn ses_under_root(root, dir: Slice[u8]) -> bool:
+	var scan=ses_transport_scan()
+	return ses_transport_compare(edit scan:,root:,dir:,root_end: true,dir_end: true)==1
+
+// One synchronous lookup context, with a single ticket valid only here.
+// 0/1 terminal, 2 refill, 3 canonicalize, 4 stale or repeated completion.
+@export_abi
+pub fn ses_transport_root_step(edit scan: SesTransportRoot, edit choice: SesRootCheck, done: SesCompletion, root, dir: Slice[u8], root_end, dir_end: bool) -> u32:
+	let q=choice.request
+	if q.serial!=0 and not ses_transport_delivered(q:,c: done): return 4
+	var matched=false
+	if q.op==0 or done.status==0:
+		if root_end and dir_end and scan.left.at==0 and scan.right.at==0:
+			matched=ses_under_root(root:,dir:)
+		else:
+			let result=ses_transport_compare(edit scan:,root:,dir:,root_end:,dir_end:)
+			if result==2: return 2
+			matched=result==1
+	if q.op==0:
+		choice=ses_root_begin(session: 1,epoch: 1,serial: 1,direct: matched)
+	else if not ses_root_finish(edit check: choice,done:,matched:):
+		return 4
+	if choice.request.op!=0:
+		scan=ses_transport_scan()
+		return 3
+	if choice.contained: return 1
+	return 0
+
+// Size the byte loans in K. The host materializes only requested output.
+@export_abi
+pub fn ses_directory_bytes(kind: u32, length, resolved: u64) -> u64:
+	if kind==1: return 8
+	if kind==2: return length+28
+	if kind==3: return length+7
+	if kind==4: return length+resolved+1
+	if kind==6: return length+11
+	if kind==9: return length+16
+	return 0
+
+@export_abi
+pub fn ses_root(app: Slice[u8], edit dst: Slice[u8]) -> i64:
+	return ses_transport_join(path: app,leaf: b".exact",edit dst:)
+
+@export_abi
+pub fn ses_ignore(root: Slice[u8], edit dst: Slice[u8]) -> i64:
+	return ses_transport_join(path: root,leaf: b".gitignore",edit dst:)
+
+@export_abi
+pub fn ses_ignore_body(edit dst: Slice[u8]) -> bool:
+	if dst.len<2: return false
+	dst[0]=42
+	dst[1]=10
+	return true
+
+// Absolute paths returned by the host have normalized dot components.
+// Scan from the end without interpreting '..' until a prefix resolves.
+fn ses_transport_parent(path: Slice[u8], end: u32) -> u32:
+	facets fuel
+	var i=end
+	while i>1 and path[i-1]==47: i-=1
+	if i<=1: return 0
+	while i>1 and path[i-1]!=47: i-=1
+	while i>1 and path[i-1]==47: i-=1
+	return i
+
+// Terminal result 0 publishes the host value, 1 uses the original
+// socket path, 2 reports the host error, 3 requests another operation,
+// 4 rejects a stale completion, 5 means an existing ignore file.
+@export_abi
+pub fn ses_directory_done(edit q: SesRequest, c: SesCompletion, absolute: Slice[u8]) -> u32:
+	if not ses_transport_delivered(q:,c:) or q.op>8: return 4
+	let op=q.op
+	q.op=0
+	q.serial+=1
+	if op==8:
+		if q.payload!=0: return 2
+		return 0
+	if op==7:
+		q.payload=c.status
+		q.op=8
+		q.capacity=0
+		return 3
+	if c.status!=0:
+		if op==2: return 1
+		if op==6 and c.status==2: return 5
+		if op==5 and c.status==1:
+			let parent=ses_transport_parent(path: absolute,end: q.payload)
+			if parent!=0:
+				q.payload=parent
+				q.op=5
+				return 3
+		return 2
+	if op==4:
+		q.payload=absolute.len
+		q.op=5
+		return 3
+	if op==6:
+		q.resource=2
+		q.op=7
+		q.capacity=2
+		return 3
+	return 0
+
+@export_abi
+pub fn ses_destination(absolute: Slice[u8], prefix: u32, resolved: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if prefix>absolute.len or resolved.len==0 or resolved[0]!=47: return -2
+	if resolved.len>dst.len: return -1
+	for i in 0..<resolved.len: dst[i]=resolved[i]
+	var n=resolved.len
+	var cursor=prefix
+	while cursor<absolute.len:
+		let span=ses_transport_component(s: absolute,pos: cursor)
+		if span.count==0: break
+		cursor=span.first+span.count
+		if span.count==2 and absolute.eq_at(span.first,b".."):
+			if n>1: n=ses_transport_parent(path: dst,end: n)
+			continue
+		if n>1:
+			if n==dst.len: return -1
+			dst[n]=47
+			n+=1
+		if span.count>dst.len-n: return -1
+		for j in 0..<span.count: dst[n+j]=absolute[span.first+j]
+		n+=span.count
+	return as_i64(n)

@@ -15,6 +15,7 @@ def inject(src):
             f.write(f'\n#[cfg(test)] #[path="{name}_harvest.rs"] mod {mod}_harvest;\n')
 
 def generate(src):
+    shutil.copyfile("../shared/adapter/plan_view.rs",src/"shared_plan_view.rs")
     with (src/'web_harvest.rs').open('a') as f:
         f.write('\n'+Path('oracle/generated.rs').read_text())
         f.write(Path("oracle/probes.rs").read_text())

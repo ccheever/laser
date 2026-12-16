@@ -258,7 +258,7 @@ pub fn del_union(edit dst: Slice[u8],edit state: Slice[u32],src: Slice[u8]) -> u
   while state[1]<src.len/32:
     let at=state[1]*32
     let tail=src.tail(at)
-    if n==cap and n>sorted:
+    if del_full_batch(n:,cap:,sorted:):
       n=del_compact(edit slots: dst,n:)
       sorted=n
     if n==cap:
@@ -286,3 +286,17 @@ pub fn del_unreferenced(name: Slice[u8],edit hashes: Slice[u8],count: u32) -> bo
     let pos=i/2
     hash[pos]=(hash[pos]<<4)|digit
   return del_keep(edit slots: hashes,count:,hash: hash.as_slice(),add: false)==0
+
+// A sweep may release a blob only after every retention page misses.
+// Reply 2 requests the next page. A hit always stops the search.
+@export_abi
+pub fn del_sweep_page(missing,more: bool) -> u32:
+  facets no_gc
+  if not missing: return 0
+  if more: return 2
+  return 1
+
+// Keep the sort out of the append path until the backing store is full.
+fn del_full_batch(n,cap,sorted: u32) -> bool:
+  facets no_gc
+  return n==cap and n>sorted

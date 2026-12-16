@@ -15,40 +15,7 @@ pub fn refuse_analysis(s: &str) -> Result<(), &'static str> {
 pub fn production(s: &str) -> bool {
     run(1, s.as_bytes())[0] != 0
 }
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub struct BuildAuthority(bool);
-impl std::fmt::Debug for BuildAuthority {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        #[derive(Debug)]
-        enum Tag {
-            Production,
-            Development,
-        }
-        f.debug_tuple("BuildAuthority")
-            .field(&[Tag::Production, Tag::Development][self.0 as usize])
-            .finish()
-    }
-}
-impl BuildAuthority {
-    pub const PRODUCTION: Self = Self(false);
-    #[cfg(any(test, feature = "dev-authority"))]
-    #[cfg(pa_const_authority)]
-    pub const fn development_linked() -> Self {
-        Self(true)
-    }
-    #[cfg(pa_const_authority)]
-    pub const fn is_development(self) -> bool {
-        self.0
-    }
-    #[cfg(all(not(pa_const_authority), any(test, feature = "dev-authority")))]
-    pub fn development_linked() -> Self {
-        Self(run(6, &[1])[0] != 0)
-    }
-    #[cfg(not(pa_const_authority))]
-    pub fn is_development(self) -> bool {
-        run(6, &[self.0 as u8])[0] != 0
-    }
-}
+include!("authority.rs");
 pub fn development_admitted(s: Option<&str>, a: BuildAuthority) -> bool {
     run(
         2,

@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+shared/arm.lsrk	8	1	false	true	refused	1	return AhArmSlot(occupied:false,owner:0)
+shared/arm.lsrk	8	3	0	1	refused	1	return AhArmSlot(occupied:false,owner:0)
+shared/arm.lsrk	11	1	==	!=	refused	1	return s.occupied and s.owner==token
+shared/arm.lsrk	11	1	and	or	refused	1	return s.occupied and s.owner==token
+shared/arm.lsrk	14	1	true	false	refused	1	s.occupied=true
+shared/arm.lsrk	18	1	false	true	refused	1	if not ah_arm_find(s:,token:): return false
+shared/arm.lsrk	18	1	not ah_arm_find(s:,token:)	true	refused	1	if not ah_arm_find(s:,token:): return false
+shared/arm.lsrk	18	1	not ah_arm_find(s:,token:)	false	refused	1	if not ah_arm_find(s:,token:): return false
+shared/arm.lsrk	18	1	not	(removed)	refused	1	if not ah_arm_find(s:,token:): return false
+shared/arm.lsrk	19	1	false	true	refused	1	s.occupied=false
+shared/arm.lsrk	20	3	0	1	refused	1	s.owner=0
+shared/arm.lsrk	21	1	true	false	refused	1	return true

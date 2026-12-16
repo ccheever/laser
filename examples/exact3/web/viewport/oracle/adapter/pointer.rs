@@ -54,42 +54,41 @@ impl Sheet {
 }
 
 fn visibility_plan(plan:&Plan, inputs:&Inputs, sheet:&mut Sheet)->Vec<(usize,Option<ArmsId>)>{
-    let mut owners=vec![0u32;plan.arms.len()];
-    for a in plan.slots.iter().filter_map(|r|r.owner).chain(plan.derives.iter().filter_map(|r|r.owner)){
-        owners[a.0 as usize]=1;
-    }
-    let mut nodes=Vec::new();
-    for node in plan.nodes.iter(){
-        let kind=NodeType::from_wire(node.node_type);
-        let node_flags=flags(&[!node.handlers.is_empty(),node.surface.is_some(),
-            kind==Some(NodeType::View),kind==Some(NodeType::Text)]);
-        let bindings=node.bindings.iter().map(|id|{
-            let b=plan.binding(id);
-            flags(&[b.kind==BindingKind::Prop,b.id==PropId::Id as u16,
-                sheet.binding(id.0),exact_plan::bytecode::is_literal(plan,plan.code(b.expr))]) as u8
-        }).collect::<Vec<_>>();
-        let hazard=(!k::web_viewport_passive(node_flags,&bindings).unwrap()) as u32;
-        nodes.extend([node.arm.map_or(0,|a|a.0+1),node.parent.map_or(0,|a|a.0+1),hazard]);
-    }
-    let mut regions=Vec::new();
-    for r in &plan.regions {
-        let choices=inputs.read(r.subject);
-        let kind=if r.kind!=RegionKind::When{0}else if choices.is_some(){2}
-            else{exact_plan::bytecode::is_literal(plan,plan.code(r.subject)) as u32};
-        let mask=match choices {
-            Some([Value::Bool(a),Value::Bool(b),Value::Bool(c)])=>flags(&[a,b,c]),_=>8
-        };
-        regions.extend([r.arm.map_or(0,|a|a.0+1),r.parent.map_or(0,|a|a.0+1),
-            r.arms.start,r.arms.len as u32,kind,mask]);
-    }
+    use crate::vp::plan_view as shared;
+    let v=shared::view(plan);
+    let c=shared::code(plan);
+    let baked=shared::baked(plan.regions.len(),plan.baked_arms().iter().map(|(r,b)|(r.0 as usize,*b)));
+    let component=(0..plan.regions.len()).map(|i|plan.is_component_region(exact_plan::RegionsId(i as u32)) as u8).collect::<Vec<_>>();
+    let tags=[NodeType::View as u32,NodeType::Text as u32,PropId::Id as u32,RegionKind::When as u32];
+    let local=plan.slots.iter().map(|s|s.owner).chain(plan.derives.iter().map(|r|r.owner))
+        .map(|a|a.map_or(shared::NONE,|a|a.0)).collect::<Vec<_>>();
+    let unsettled=plan.derives.iter().map(|d|d.unsettled as u8).collect::<Vec<_>>();
+    let marked=(0..plan.bindings.len()).map(|i|sheet.binding(i as u32) as u8).collect::<Vec<_>>();
+    let surfaces=plan.nodes.iter().map(|n|n.surface.is_some() as u8).collect::<Vec<_>>();
+    let choices=plan.regions.iter().map(|r|match inputs.read(r.subject) {
+        Some([Value::Bool(a),Value::Bool(b),Value::Bool(c)])=>flags(&[a,b,c]) as u8,
+        Some(_)=>8,None=>9,
+    }).collect::<Vec<_>>();
+    let mut sites=vec![0;3*plan.nodes.len()];
+    let mut branches=vec![0;6*plan.regions.len()];
+    let mut owners=vec![0;v.arms.len()];
     let mut hidden=vec![0;plan.nodes.len()];
     let mut mount=vec![0;plan.regions.len()];
-    assert_eq!(k::web_viewport_lower(&nodes,&regions,&owners,&mut hidden,&mut mount).unwrap(),0);
+    let mut stack=vec![0;32];
+    let mut ins=vec![0;192];
+    loop {
+        let rc=k::web_viewport_visibility(&v.nodes,&v.regions,&v.arms,&v.bindings,&baked,&tags,
+            &local,&surfaces,&marked,&component,&choices,&plan.code,&c.derives,&unsettled,
+            &mut stack,&mut ins,&mut sites,&mut branches,&mut owners,&mut hidden,&mut mount).unwrap();
+        if rc==-1 {assert!(crate::vp::grow(stack.len()).is_some() || crate::vp::grow(ins.len()).is_some());stack.resize(crate::vp::grow(stack.len()).unwrap_or(stack.len()),0);ins.resize(crate::vp::grow(ins.len()).unwrap_or(ins.len()),0);continue}
+        assert_eq!(rc,0);
+        break
+    }
     // CHECK_VISIBILITY
     for (i,bits) in hidden.into_iter().enumerate(){
         if bits!=0 {sheet.hide(i as u32,[bits&1!=0,bits&2!=0,bits&4!=0]);}
     }
-    mount.into_iter().enumerate().filter_map(|(i,v)|{
-        (v!=0).then(||(i,(v==2).then(||ArmsId(plan.regions[i].arms.start+1))))
+    mount.into_iter().enumerate().filter_map(|(i,state)|{
+        (state!=0).then(||(i,(state==2).then(||ArmsId(v.regions[i*10+8]+1))))
     }).collect()
 }

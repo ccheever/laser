@@ -8,6 +8,7 @@ fn gn_run_turn(bits, seed, action, owed, turns, idle, frames, rests: u32, live: 
 	s[5]=(bits>>4)&3
 	s[6]=(bits>>6)&1
 	s[7]=seed
+	var c=GnCounts(turns: 0,idle: 0,frames: 0,resting: 0,samples: 0)
 	var request: u32=0
 	var response: u32=0
 	var ticked=false
@@ -15,7 +16,10 @@ fn gn_run_turn(bits, seed, action, owed, turns, idle, frames, rests: u32, live: 
 	var drew: u32=0
 	for i in 0..<12:
 		request=gn_turn(request:, reply: response, edit s: s.as_mut_slice())
+		if request==2 or request>=11:
+			let _=gn_account(edit counts: c,request:,s: s.as_slice(),timing: true)
 		if request>=11:
+			if c.turns!=as_u64(turns) or c.idle!=as_u64(idle) or c.frames!=as_u64(frames) or c.samples!=as_u64(frames) or c.resting!=as_u64(rests): return false
 			if request!=action or s[4]!=owed or s[8]!=turns or s[9]!=idle: return false
 			if s[10]!=frames or s[11]!=rests: return false
 			return ticked==live and sent==uploads and drew==draws

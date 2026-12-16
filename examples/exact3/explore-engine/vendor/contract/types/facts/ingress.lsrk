@@ -1,0 +1,43 @@
+// Graph vertices distinguish tagged enums from records even when
+// both have the same name. One root owns a fresh seen set. Emit each
+// description once, in preorder, including refinements on a record
+// whose fields were unavailable to type inference.
+@export_abi
+pub fn ct_facts_ingress(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let n=p[0]
+	let root=p[1]
+	let refs=p[2]
+	if refs==0 or root>=n: return 0
+	if h.len/3<n or h.len-3*n<refs: return 0xffffffffffffffff
+	let base=n+4
+	let flags=3*n
+	for i in 0..<flags+refs: h[i]=0
+	// A frame holds a vertex and its next outgoing edge. Zero
+	// denotes the entry visit, before the vertex has been marked.
+	var depth: u32=1
+	h[n]=root
+	var pos: u32=0
+	while depth>0:
+		let top=n+2*(depth-1)
+		let v=h[top]
+		if h[top+1]==0:
+			h[v]=1
+			for i in 0..<refs:
+				let row=base+2*i
+				if p[row]!=v: continue
+				let seen=flags+p[row+1]
+				if h[seen]==0:
+					h[seen]=1
+					pos=ct_ca_selector(n: pos,k: i,edit dst:)
+			h[top+1]=p[3+v]
+		let next=h[top+1]
+		if next==p[4+v]:
+			depth-=1
+			continue
+		h[top+1]=next+1
+		let child=p[next]
+		if h[child]==0:
+			h[top+2]=child
+			h[top+3]=0
+			depth+=1
+	return ct_ag_result(code: 0,n: pos)

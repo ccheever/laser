@@ -34,6 +34,15 @@ fn literal(bytes: &[u8]) -> String {
     s + "\""
 }
 
+fn sha_vectors() {
+    for data in [b"".as_slice(), b"abc", &[b'a';64], &[b'a';200]] {
+        let digest=exact_trust::sha256_bytes(data);
+        for split in (0..=data.len()).step_by(64) {
+            println!("del_expect_sha(data: {},digest: {},split: {split})",literal(data),literal(&digest));
+        }
+    }
+}
+
 fn tags() {
     let source = fs::read_to_string("delivery/tests/faults.rs").unwrap();
     let mut keys: Vec<String> = source.split("validate_telemetry_tag_key(\"").skip(1)
@@ -65,12 +74,12 @@ fn main() {
         "lifecycle" => lifecycle::replay(),
         "startup" => startup::replay(),
         "boot_bytes" => boot_bytes::replay(),
-        "trust" => trust::replay(),
+        "trust" => {trust::replay(); sha_vectors()},
         "signature" => trust::signatures(),
         "collection" => {collection::replay();collection::directory()},
         "boot" => boot_oracle::replay(),
         "store" => store::replay(),
-        "transfer" => transfer::replay(),
+        "transfer" => {transfer::replay(); sha_vectors()},
         "evolution" => evolution::replay(),
         _ => panic!(),
     }

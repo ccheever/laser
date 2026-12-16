@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/body_error.lsrk	18	1	<	<=	refused	0	for i in 0..<n: bytes[first+i]=data[i]
+shared/body_error.lsrk	20	1	true	false	refused	2	return true
+shared/body_error.lsrk	24	1	src.error.message==0	true	refused	2	if src.error.message==0: return -2
+shared/body_error.lsrk	24	1	==	!=	refused	2	if src.error.message==0: return -2
+shared/body_error.lsrk	26	1	p>bytes.len or src.size>bytes.len-p	false	refused	2	if p>bytes.len or src.size>bytes.len-p: return -2
+shared/body_error.lsrk	26	1	>	>=	refused	2	if p>bytes.len or src.size>bytes.len-p: return -2
+shared/body_error.lsrk	27	1	>	>=	refused	2	if src.size>dst.len: return -1
+shared/body_error.lsrk	27	1	src.size>dst.len	false	refused	2	if src.size>dst.len: return -1

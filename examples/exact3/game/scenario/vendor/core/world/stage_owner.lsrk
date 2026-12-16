@@ -1,0 +1,29 @@
+// Hold the occupancy words of one physical column until commit or
+// abort. The open staging loan excludes any intervening write.
+owner GcStageKeys:
+	occupied: Arena[u64]=arena_new(0)
+
+	fn admit(count, k: u32, edit text: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		if k>=count: return 4294967295
+		let word=k/64
+		var cell: FixedArray[u64, 1]=fixed_new()
+		if word<occupied.len: cell[0]=occupied.at(word)
+		let plan=gc_stage_admit(bits: cell.as_slice(), count: 64, k: k%64, edit text:)
+		if plan.reason!=0: return plan.reason
+		if plan.words==0: return 4294967295
+		if word>=occupied.len:
+			let missing=word+1-occupied.len
+			for i in 0..<missing:
+				if not occupied.push(0): return 4294967295
+		return 0
+
+	fn finish(count, k: u32, decoded: bool) -> bool:
+		facets no_gc
+		let word=k/64
+		if k>=count or word>=occupied.len: return false
+		var cell: FixedArray[u64, 1]=fixed_new()
+		cell[0]=occupied.at(word)
+		if not gc_stage_finish(edit bits: cell.as_mut_slice(), count: 64, k: k%64, decoded:): return false
+		occupied[word]=cell[0]
+		return true

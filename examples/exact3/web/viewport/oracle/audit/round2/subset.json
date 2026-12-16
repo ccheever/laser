@@ -1,0 +1,13 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "integration": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+  "viewport": "1cdc9bec9029b843f566463a3db23d99d5b3439c",
+  "target": "native64",
+  "groups": 12,
+  "held": [],
+  "assembly": "web/oracle/join.py assemble with shared, controls, events, hooks, facts, sanitize, timers, shapes, windows, bindings, active and viewport",
+  "command": "$LASER verify $TMPDIR/round2/joined/webjoined.lsrk --target=native64 --lean --json",
+  "sha256": "c1965d59b3c1716ba86b64e1ffdd6f8c267f5944cce985de05089f245be7ae34",
+  "approved": 17435,
+  "residual": 7874
+}

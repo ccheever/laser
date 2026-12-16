@@ -1,0 +1,73 @@
+from "host_pack.lsrk" import XcliHostPackSelection, xcli_host_start, xcli_host_part, xcli_host_advance
+
+fn xc_host_reply(edit s: XcliHostPackSelection, found: bool) -> u32:
+	requires s.step>=1 and s.step<=11
+	xcli_host_advance(edit s:,success: true,found:,parent: true,fetched: 0)
+	return s.step
+
+pub fn test_direct_host() -> bool:
+	var s=xcli_host_start(stamp: false,simulator: true,explicit: true)
+	if s.parent or s.rebuilt or s.pinned or s.commit or s.stamp or not s.explicit: return false
+	if s.step!=6 or xcli_host_part(s:)!=3: return false
+	if xc_host_reply(edit s:,found: true)!=13 or s.commit or s.pinned: return false
+	s=xcli_host_start(stamp: true,simulator: false,explicit: true)
+	if s.step!=1 or xcli_host_part(s:)!=2: return false
+	if xc_host_reply(edit s:,found: true)!=2: return false
+	if xc_host_reply(edit s:,found: true)!=14 or not s.commit or s.pinned: return false
+	s=xcli_host_start(stamp: true,simulator: true,explicit: true)
+	return xc_host_reply(edit s:,found: false)==14 and not s.commit
+
+pub fn test_host_failure() -> bool:
+	var s=xcli_host_start(stamp: true,simulator: true,explicit: false)
+	if xc_host_reply(edit s:,found: false)!=16: return false
+	s=xcli_host_start(stamp: false,simulator: false,explicit: false)
+	if xc_host_reply(edit s:,found: false)!=12: return false
+	s=xcli_host_start(stamp: true,simulator: true,explicit: false)
+	if xc_host_reply(edit s:,found: true)!=2: return false
+	xcli_host_advance(edit s:,success: false,found: true,parent: true,fetched: 1)
+	return s.step==18
+
+pub fn test_metadata() -> bool:
+	facets fuel
+	for bits in 0..<16:
+		var s=xcli_host_start(stamp: false,simulator: false,explicit: false)
+		let pin=(bits&1)!=0
+		let cache=(bits&2)!=0
+		xcli_host_advance(edit s:,success: true,found: true,parent: cache,fetched: 0)
+		if s.step!=2 or xc_host_reply(edit s:,found: true)!=3 or s.commit: return false
+		if xc_host_reply(edit s:,found: pin)!=4 or s.pinned!=pin: return false
+		let embedded=(bits&4)!=0
+		let hit=(bits&8)!=0
+		let _=xc_host_reply(edit s:,found: embedded)
+		if not embedded and pin and cache:
+			if s.step!=5: return false
+			let _=xc_host_reply(edit s:,found: hit)
+		if embedded or (pin and cache and hit):
+			if s.step!=7 or xc_host_reply(edit s:,found: true)!=13: return false
+		else if s.step!=12: return false
+		if s.pinned!=pin: return false
+	return true
+
+pub fn test_install() -> bool:
+	facets fuel
+	for i in 0..<4:
+		var s=xcli_host_start(stamp: true,simulator: true,explicit: false)
+		if xc_host_reply(edit s:,found: true)!=2: return false
+		if xc_host_reply(edit s:,found: true)!=3 or not s.commit: return false
+		if xc_host_reply(edit s:,found: true)!=8 or not s.pinned: return false
+		if xc_host_reply(edit s:,found: true)!=9: return false
+		if xc_host_reply(edit s:,found: true)!=10: return false
+		if i==3:
+			if xc_host_reply(edit s:,found: false)!=17: return false
+		else:
+			var n=as_u64(i)
+			if i==2: n=~0
+			xcli_host_advance(edit s:,success: true,found: true,parent: false,fetched: n)
+			if s.step!=11 or s.rebuilt!=(i!=0): return false
+			if xc_host_reply(edit s:,found: true)!=15: return false
+	return true
+
+@export_abi
+pub fn xcli_test_host() -> bool:
+	facets fuel
+	return test_direct_host() and test_host_failure() and test_metadata() and test_install()

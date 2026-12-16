@@ -1,0 +1,24 @@
+// Name IDs are dense in a single read-only syntax lease. Unknown uses
+// enter the set too. The caller retains declarations in original order.
+@export_abi
+pub fn cli_snapshot_components(root: u32, edges: Slice[u32], edit reached: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if root>=reached.len or (edges.len&1)!=0: return false
+	for i in 0..<edges.len:
+		if edges[i]>=reached.len: return false
+	for i in 0..<reached.len:
+		reached[i]=0
+	reached[root]=1
+	// Each productive pass marks at least one previously absent name.
+	// A simple path cannot require more passes than there are names.
+	let pairs=edges.len/2
+	for pass in 0..<reached.len:
+		var changed=false
+		for j in 0..<pairs:
+			let source=edges[j*2]
+			let target=edges[(j*2)+1]
+			if reached[source]!=0 and reached[target]==0:
+				reached[target]=1
+				changed=true
+		if not changed: break
+	return true

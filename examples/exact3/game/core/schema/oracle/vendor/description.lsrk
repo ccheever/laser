@@ -1,0 +1,194 @@
+pub fn gc_content_hash(bytes: Slice[u8]) -> u64:
+	let h=gd_hash_bytes(v: gd_hasher(), data: bytes, rounds: 1)
+	return gd_finish(v: h, rounds: 1, final_rounds: 3)
+
+pub fn gc_authoring_description_digest(encoded: Slice[u8]) -> u64:
+	return gc_content_hash(encoded)
+
+@export_abi
+pub fn gc_authoring_description_export(encoded: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if dst.len<8 or encoded.len>dst.len-8: return 0
+	let digest=gc_authoring_description_digest(encoded)
+	for i in 0..<encoded.len: dst[i]=encoded[i]
+	for i in 0..<8: dst[encoded.len+i]=as_u8(digest>>(i*8))
+	return encoded.len+8
+
+// Projection of the game's static declarations. A span packs (count<<32)
+// and first, both relative to the owning pool. Unbounded options have a
+// separate all-ones sentinel, so every u32 capacity is representable.
+const GC_CONTENT_ABSENT: u64=0xffffffffffffffff
+record GcAuthoringDescription:
+	format: u32
+	hz: u32
+	chance: u64
+
+record GcContentWriter:
+	pos: u32
+	code: u32
+	names: bool
+
+fn gc_content_word(edit w: GcContentWriter, edit dst: Slice[u8], x: u64, n: u32) -> bool:
+	facets fuel
+	if w.code!=0: return false
+	if n>8 or (n<8 and (x>>(n*%8))!=0):
+		w.code=1
+		return false
+	let at=w.pos
+	if at>dst.len or n>dst.len-at:
+		w.code=8
+		return false
+	for i in 0..<n: dst[at+i]=as_u8(x>>(i*8))
+	w.pos=at+n
+	return true
+
+fn gc_content_optional(edit w: GcContentWriter, edit dst: Slice[u8], x: u64) -> bool:
+	if x==GC_CONTENT_ABSENT: return gc_content_word(edit w:, edit dst:, x: 0, n: 1)
+	if x>0xffffffff:
+		w.code=1
+		return false
+	return gc_content_word(edit w:, edit dst:, x: (x<<8)|1, n: 5)
+
+fn gc_content_string(edit w: GcContentWriter, edit dst: Slice[u8], text: Slice[u8], span: u64, raw, name: bool) -> bool:
+	facets fuel
+	if w.code!=0: return false
+	let first=as_u32(span)
+	let n=as_u32(span>>32)
+	if first>text.len or n>text.len-first:
+		w.code=1
+		return false
+	let bytes=text.tail(first).take(n)
+	if not raw and not gd_utf8(bytes):
+		w.code=5
+		return false
+	if name and not w.names: return gc_content_word(edit w:, edit dst:, x: 0, n: 4)
+	if not gc_content_word(edit w:, edit dst:, x: as_u64(n), n: 4): return false
+	let pos=w.pos
+	if pos>dst.len or n>dst.len-pos:
+		w.code=8
+		return false
+	for i in 0..<n: dst[pos+i]=bytes[i]
+	w.pos=pos+n
+	return true
+
+fn gc_content_strings(edit w: GcContentWriter, edit dst: Slice[u8], text: Slice[u8], names: Slice[u64], span: u64) -> bool:
+	facets fuel
+	let first=as_u32(span)
+	let count=as_u32(span>>32)
+	if first>names.len or count>names.len-first:
+		w.code=1
+		return false
+	if not gc_content_word(edit w:, edit dst:, x: as_u64(count), n: 4): return false
+	for i in 0..<count:
+		if not gc_content_string(edit w:, edit dst:, text:, span: names[first+i], raw: false, name: false): return false
+	return true
+
+// Member rows are tag, name, child, has default, default bytes, unit.
+fn gc_content_members(edit w: GcContentWriter, edit dst: Slice[u8], text: Slice[u8], members: Slice[u64], span: u64) -> bool:
+	facets fuel
+	let first=as_u32(span)
+	let count=as_u32(span>>32)
+	if first>members.len/6 or count>members.len/6-first:
+		w.code=1
+		return false
+	if not gc_content_word(edit w:, edit dst:, x: as_u64(count), n: 4): return false
+	for i in 0..<count:
+		let j=(first+i)*6
+		if not gc_content_word(edit w:, edit dst:, x: members[j], n: 4): return false
+		if not gc_content_string(edit w:, edit dst:, text:, span: members[j+1], raw: false, name: true): return false
+		if not gc_content_word(edit w:, edit dst:, x: members[j+2], n: 4): return false
+		if not gc_content_word(edit w:, edit dst:, x: members[j+3], n: 1): return false
+		if not gc_content_string(edit w:, edit dst:, text:, span: members[j+4], raw: true, name: false): return false
+		if not gc_content_string(edit w:, edit dst:, text:, span: members[j+5], raw: false, name: false): return false
+	return true
+
+fn gc_content_float(bits: u64) -> u64:
+	if (bits&0x7fffffffffffffff)>0x7ff0000000000000: return 0x7ff8000000000000
+	return bits
+
+// Nine words per node, in Node variant order. Hint fields are child,
+// has extent, lo, hi, has step, step, group and kind.
+fn gc_content_node(edit w: GcContentWriter, edit dst: Slice[u8], text: Slice[u8], names, members, node: Slice[u64]) -> bool:
+	if node.len<9 or node[0]>7:
+		w.code=1
+		return false
+	let tag=node[0]
+	if not gc_content_word(edit w:, edit dst:, x: tag, n: 4): return false
+	if tag==0: return gc_content_word(edit w:, edit dst:, x: node[1], n: 1)
+	if tag==1: return gc_content_optional(edit w:, edit dst:, x: node[1])
+	if tag==5 or tag==6:
+		if not gc_content_word(edit w:, edit dst:, x: node[1], n: 8): return false
+		if not gc_content_strings(edit w:, edit dst:, text:, names:, span: node[2]): return false
+		if tag==5:
+			if not gc_content_word(edit w:, edit dst:, x: node[3], n: 4): return false
+		return gc_content_members(edit w:, edit dst:, text:, members:, span: node[4])
+	if not gc_content_word(edit w:, edit dst:, x: node[1], n: 4): return false
+	if tag==2: return gc_content_optional(edit w:, edit dst:, x: node[2])
+	if tag==3: return gc_content_word(edit w:, edit dst:, x: node[2], n: 4)
+	if tag==4: return true
+	if not gc_content_word(edit w:, edit dst:, x: node[2], n: 1): return false
+	if node[2]!=0:
+		if not gc_content_word(edit w:, edit dst:, x: gc_content_float(node[3]), n: 8): return false
+		if not gc_content_word(edit w:, edit dst:, x: gc_content_float(node[4]), n: 8): return false
+	if not gc_content_word(edit w:, edit dst:, x: node[5], n: 1): return false
+	if node[5]!=0:
+		if not gc_content_word(edit w:, edit dst:, x: gc_content_float(node[6]), n: 8): return false
+	if not gc_content_string(edit w:, edit dst:, text:, span: node[7], raw: false, name: false): return false
+	return gc_content_string(edit w:, edit dst:, text:, span: node[8], raw: false, name: false)
+
+// Assets retain declaration order, including facts, source file and line.
+fn gc_authoring_description_declare(edit w: GcContentWriter, edit dst: Slice[u8], text: Slice[u8], names, assets: Slice[u64]) -> bool:
+	facets fuel
+	let count=assets.len/7
+	if not gc_content_word(edit w:, edit dst:, x: as_u64(count), n: 4): return false
+	for i in 0..<count:
+		let j=i*7
+		if not gc_content_string(edit w:, edit dst:, text:, span: assets[j], raw: false, name: false): return false
+		if not gc_content_word(edit w:, edit dst:, x: assets[j+1], n: 1): return false
+		if not gc_content_word(edit w:, edit dst:, x: assets[j+2], n: 1): return false
+		if not gc_content_string(edit w:, edit dst:, text:, span: assets[j+3], raw: false, name: false): return false
+		if not gc_content_strings(edit w:, edit dst:, text:, names:, span: assets[j+4]): return false
+		if not gc_content_string(edit w:, edit dst:, text:, span: assets[j+5], raw: false, name: false): return false
+		if not gc_content_word(edit w:, edit dst:, x: assets[j+6], n: 4): return false
+	return true
+
+@export_abi
+pub fn gc_authoring_description_unchecked(header: GcAuthoringDescription, lists, columns, tools, nodes, members, names, assets: Slice[u64], text: Slice[u8], keep_names: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if lists.len%2!=0 or columns.len%6!=0 or tools.len%3!=0 or nodes.len%9!=0 or members.len%6!=0 or assets.len%7!=0: return 0
+	var w=GcContentWriter(pos: 0, code: 0, names: keep_names)
+	if not gc_content_word(edit w:, edit dst:, x: as_u64(header.format), n: 4): return 0
+	if not gc_content_word(edit w:, edit dst:, x: as_u64(header.hz), n: 4): return 0
+	if not gc_content_word(edit w:, edit dst:, x: header.chance, n: 8): return 0
+	let nl=lists.len/2
+	if not gc_content_word(edit w:, edit dst:, x: as_u64(nl), n: 4): return 0
+	for i in 0..<nl:
+		if not gc_content_word(edit w:, edit dst:, x: lists[i*2], n: 8): return 0
+		if not gc_content_string(edit w:, edit dst:, text:, span: lists[i*2+1], raw: false, name: false): return 0
+	let nc=columns.len/6
+	if not gc_content_word(edit w:, edit dst:, x: as_u64(nc), n: 4): return 0
+	for i in 0..<nc:
+		let j=i*6
+		if not gc_content_word(edit w:, edit dst:, x: columns[j], n: 8): return 0
+		if not gc_content_word(edit w:, edit dst:, x: columns[j+1], n: 4): return 0
+		if not gc_content_string(edit w:, edit dst:, text:, span: columns[j+2], raw: false, name: false): return 0
+		if not gc_content_string(edit w:, edit dst:, text:, span: columns[j+3], raw: false, name: false): return 0
+		if not gc_content_word(edit w:, edit dst:, x: columns[j+4], n: 4): return 0
+		if not gc_content_optional(edit w:, edit dst:, x: columns[j+5]): return 0
+	let nt=tools.len/3
+	if not gc_content_word(edit w:, edit dst:, x: as_u64(nt), n: 4): return 0
+	for i in 0..<nt:
+		let j=i*3
+		if not gc_content_word(edit w:, edit dst:, x: tools[j], n: 4): return 0
+		if not gc_content_word(edit w:, edit dst:, x: tools[j+1], n: 4): return 0
+		if not gc_content_string(edit w:, edit dst:, text:, span: tools[j+2], raw: false, name: true): return 0
+	let nn=nodes.len/9
+	if not gc_content_word(edit w:, edit dst:, x: as_u64(nn), n: 4): return 0
+	for i in 0..<nn:
+		if not gc_content_node(edit w:, edit dst:, text:, names:, members:, node: nodes.tail(i*9).take(9)): return 0
+	if not gc_authoring_description_declare(edit w:, edit dst:, text:, names:, assets:): return 0
+	return w.pos
+
+// The projection of a listed type carries role, record flag, path and
+// look identity. Eligibility checks all shapes before duplicate roles.
+// Preserve the sorted duplicate witness even when registration is unsorted.

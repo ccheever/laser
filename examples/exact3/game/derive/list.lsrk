@@ -1,0 +1,93 @@
+// An overflowed Track::deadline is None even if other tracks end later.
+// Keep the presence bit separate so u64::MAX remains a real deadline.
+@export_abi
+pub fn gdr_deadline(ends: Slice[u64], finite: Slice[u8]) -> GdrDeadline:
+	let none=GdrDeadline(tick: 0, present: 0)
+	if ends.len!=finite.len or ends.len==0: return none
+	var latest: u64=0
+	for i in 0..<ends.len:
+		if finite[i]==0: return none
+		if ends[i]>latest: latest=ends[i]
+	return GdrDeadline(tick: latest, present: 1)
+
+// Section ids in expansion order. Ordinary duplicate sections are legal
+// only if the earlier section was empty. Tracks always have a presence bit.
+@export_abi
+pub fn gdr_section(name: Slice[u8], seen, populated: bool) -> u32:
+	var kind: u32=8
+	if name.len==5 and name.eq_at(0,b"saved"): kind=0
+	if name.len==12 and name.eq_at(0,b"engine_saved"): kind=1
+	if name.len==7 and name.eq_at(0,b"derived"): kind=2
+	if name.len==6 and name.eq_at(0,b"engine"): kind=3
+	if name.len==5 and name.eq_at(0,b"looks"): kind=4
+	if name.len==6 and name.eq_at(0,b"tracks"): kind=5
+	if name.len==9 and name.eq_at(0,b"resources"): kind=6
+	if name.len==4 and name.eq_at(0,b"cues"): kind=7
+	if kind==8: return 8
+	if kind==5 and seen: return 9
+	if populated: return 10
+	return kind
+
+// Resolve member names (tuple indices are names too) to declaration
+// ordinals. A plain field may be a Track; only a tracked field requires it.
+@export_abi
+pub fn gdr_member(types: Slice[u8], members: Slice[u32], tracked: u32) -> u32:
+	if tracked>members.len: return 1
+	for i in 0..<members.len:
+		let j=members[i]
+		if j>=types.len: return 1
+		for k in 0..<i:
+			if members[k]==j: return 2
+		if i<tracked and types[j]==0: return 3
+	if members.len!=types.len: return 4
+	return 0
+
+@export_abi
+pub fn gdr_path(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+@export_abi
+pub fn gdr_class(section: u32) -> u32:
+	if section<2 or section==6: return 0
+	if section<4: return 1
+	if section<6: return 2
+	return 3
+
+@export_abi
+pub fn gdr_engine(section: u32) -> bool:
+	return section==1 or section==3
+
+// path is a caller-interned full path, never the hash of the last segment.
+// Declaration order within a section breaks ties. Looks are emitted once.
+@export_abi
+pub fn gdr_component(rows: Slice[GdrEntry], at: u32) -> GdrComponent:
+	var r=GdrComponent(code: 1, index: 0, category: 0, engine: 0, tracked: 0, id: 0)
+	if at>=rows.len: return r
+	let row=rows[at]
+	let section=row.section
+	if section>7: return r
+	r.code=0
+	r.category=gdr_class(section)
+	if gdr_engine(section): r.engine=1
+	r.id=row.short_id
+	if r.category==0 or section==7: r.id=row.named_id
+	for i in 0..<rows.len:
+		let a=rows[i]
+		if a.section==5 and a.path==row.path: r.tracked=1
+		if a.section>section or (a.section==section and i>=at): continue
+		if r.category==2:
+			if a.section<4: continue
+			if a.path==row.path:
+				if r.code!=3: r.code=2
+				if a.section==5 and section==5: r.code=3
+				continue
+			var first=true
+			for j in 0..<rows.len:
+				let b=rows[j]
+				if b.path!=a.path or b.section<4: continue
+				if b.section<a.section or (b.section==a.section and j<i): first=false
+			if first: r.index+=1
+		else:
+			if (section<4 and a.section<4) or section==a.section: r.index+=1
+	if r.category!=2: r.tracked=0
+	return r

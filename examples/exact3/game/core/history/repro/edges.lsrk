@@ -1,4 +1,3 @@
-// User-defined Args can refuse their own encoded bytes. This is the
-// decoder supplied by a registration, independent of the wire grammar.
-fn read_arguments(src: Slice[u8], decode: fn(Slice[u8]) -> bool) -> bool:
-	return decode(src)
+// A registered game may reject even its own encoding after reload.
+record ArgumentCodec:
+	decode: fn(Slice[u8]) -> bool

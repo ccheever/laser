@@ -134,9 +134,8 @@ def replay(root,laser,run,mutating=False):
     src.write_text(audit((root/'fixture.lsrk').read_text()+'\n'+tests))
     n=tests.count('pub fn test_')
     if not mutating:
-        output=run(laser,'test',src)
-        print(output,flush=True)
-        assert f'{n}/{n} passed' in output
+        from audit import parity
+        parity(run,laser,src,n)
     wasm=root/'fixture.wasm'
     run(laser,'build',src,'--target=wasm32','--lean','--dev' if mutating else '--release','-o',wasm)
     count=int(run('node','oracle/wasm.js',wasm).split()[0])

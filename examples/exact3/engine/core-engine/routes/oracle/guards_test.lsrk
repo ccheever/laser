@@ -92,3 +92,59 @@ pub fn test_ce_routes_last_guard() -> bool:
 	if ce_routes_guard(rows: a.as_slice().take(24), children: children.as_slice(), entry: 1, outlet: 2, detail: 3, edit stack: stack.as_mut_slice())!=3: return false
 	a[1]=2
 	return ce_routes_guard_walk(rows: a.as_slice(), children: children.as_slice(), root: 1, skip: 0, id: 11, edit stack: stack.as_mut_slice())==0
+
+// A numbered slot can leave the reader. A missing number and a
+// numbered slot without a reader row have different outcomes.
+pub fn test_ce_routes_stale_pair() -> bool:
+	var a: FixedArray[u32,32]=fixed_new()
+	var c: FixedArray[u32,3]=fixed_new()
+	var s: FixedArray[u32,4]=fixed_new()
+	a[1]=2
+	a[5]=77
+	c[0]=2
+	c[1]=4
+	c[2]=3
+	a[8]=2
+	a[9]=1
+	a[10]=1
+	a[12]=1
+	a[14]=1
+	a[18]=2
+	a[19]=77
+	a[22]=4
+	a[27]=77
+	a[30]=4
+	if ce_routes_guard(rows:a.as_slice(),children:c.as_slice(),entry:0,outlet:0,detail:0,edit stack:s.as_mut_slice())!=3: return false
+	if ce_routes_guard(rows:a.as_slice(),children:c.as_slice(),entry:2,outlet:1,detail:0,edit stack:s.as_mut_slice())!=3: return false
+	if ce_routes_guard(rows:a.as_slice(),children:c.as_slice(),entry:2,outlet:4294967295,detail:0,edit stack:s.as_mut_slice())!=0: return false
+	if ce_routes_guard(rows:a.as_slice(),children:c.as_slice(),entry:4294967295,outlet:4294967295,detail:0,edit stack:s.as_mut_slice())!=0: return false
+	if ce_routes_guard(rows:a.as_slice(),children:c.as_slice(),entry:4294967295,outlet:1,detail:0,edit stack:s.as_mut_slice())!=4: return false
+	if ce_routes_guard(rows:a.as_slice(),children:c.as_slice(),entry:4294967295,outlet:1,detail:3,edit stack:s.as_mut_slice())!=3: return false
+	return ce_routes_guard(rows:a.as_slice(),children:c.as_slice(),entry:0,outlet:4294967295,detail:0,edit stack:s.as_mut_slice())==3
+
+pub fn test_ce_routes_detail_is_outlet() -> bool:
+	var a: FixedArray[u32,32]=fixed_new()
+	var c: FixedArray[u32,3]=fixed_new()
+	var s: FixedArray[u32,4]=fixed_new()
+	for i in 0..<3:
+		a[8*i]=i
+		a[8*i+1]=1
+		c[i]=i+2
+	a[5]=77
+	a[14]=16
+	a[18]=2
+	a[27]=77
+	a[30]=4
+	if ce_routes_guard(rows:a.as_slice(),children:c.as_slice(),entry:3,outlet:1,detail:1,edit stack:s.as_mut_slice())!=0: return false
+	return ce_routes_guard(rows:a.as_slice(),children:c.as_slice(),entry:3,outlet:1,detail:3,edit stack:s.as_mut_slice())==4
+
+pub fn test_ce_routes_published_bounds() -> bool:
+	var a: FixedArray[u32,16]=fixed_new()
+	a[4]=1
+	a[5]=77
+	if ce_routes_guard_pair(rows:a.as_slice(),entry:0,outlet:1)!=4294967297: return false
+	if ce_routes_guard_pair(rows:a.as_slice(),entry:2,outlet:0)!=4294967297: return false
+	if ce_routes_guard_pair(rows:a.as_slice(),entry:3,outlet:1)!=0: return false
+	if ce_routes_guard_pair(rows:a.as_slice(),entry:1,outlet:3)!=0: return false
+	if ce_routes_guard_pair(rows:a.as_slice(),entry:4294967295,outlet:2)!=2: return false
+	return ce_routes_guard_pair(rows:a.as_slice(),entry:2,outlet:2)==8589934594

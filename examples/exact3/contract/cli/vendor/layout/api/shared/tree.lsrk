@@ -1,0 +1,92 @@
+// Writable slots in tree/job_tree.lsrk's session image. Access the
+// existing header and rows directly, never a parallel slot directory.
+pub record LaTreeSlot:
+	identity: u64
+	turn: u64
+	index: u32
+	generation: u32
+	grew: u32
+
+pub fn la_slot_key(identity,turn: u64, index,generation: u32) -> LaTreeSlot:
+	return LaTreeSlot(identity:, turn:, index:, generation:, grew: 0)
+
+fn la_slot_owner(m: Slice[u64], key: LaTreeSlot) -> bool:
+	requires m.len>=24
+	if m[4]!=key.identity or m[0]!=key.turn: return false
+	if m[1]>as_u64((m.len-24)/56) or m[2]>m[1]: return false
+	return key.generation<0x80000000
+
+pub fn la_slot_writable(m: Slice[u64], key: LaTreeSlot) -> bool:
+	requires m.len>=24
+	if not la_slot_owner(m:, key:) or as_u64(key.index)>=m[1]: return false
+	let at=24+key.index*56
+	return m[at+1]==1 and m[at]==as_u64(key.generation)
+
+// The caller has reserved the parent's child vector, acquired the
+// shared style and staged fields 2..55. Transfer only on success.
+pub fn la_slot_insert(edit m: Slice[u64], edit row: Slice[u64], edit key: LaTreeSlot) -> bool:
+	requires m.len>=24 and row.len==56
+	if not la_slot_owner(m:, key:): return false
+	var index=as_u32(m[1])
+	var generation: u32=0
+	let grew=m[2]==0
+	if grew:
+		if index>=(m.len-24)/56: return false
+	else:
+		index=as_u32(m[2])-1
+		let free=24+index*56
+		if m[free+1]!=0 or m[free]>=0x80000000 or m[free+2]>m[1] or m[free+2]==m[2]: return false
+		generation=as_u32(m[free])
+	let at=24+index*56
+	if grew: m[1]=m[1]+1
+	else: m[2]=m[at+2]
+	for i in 0..<56:
+		m[at+i]=row[i]
+		row[i]=0
+	m[at]=as_u64(generation)
+	m[at+1]=1
+	m[at+3]=m[0]
+	m[at+4]=m[0]
+	key.index=index
+	key.generation=generation
+	key.grew=0
+	if grew: key.grew=1
+	return true
+
+// The tree owner first detaches edges. A removal transfers all fields
+// into the journal. Undoing an insertion instead returns its payload
+// for disposal and restores the exact slot and free-list state.
+pub fn la_slot_take(edit m: Slice[u64], key: LaTreeSlot, undo_insert: bool, edit saved: Slice[u64]) -> bool:
+	requires m.len>=24 and saved.len==56
+	if not la_slot_writable(m:, key:) or saved[1]!=0: return false
+	let at=24+key.index*56
+	if undo_insert:
+		if m[at+18]!=0 or key.grew>1: return false
+		if key.grew==1 and as_u64(key.index)+1!=m[1]: return false
+	else:
+		if key.generation>=0x7fffffff: return false
+	for i in 0..<56:
+		saved[i]=m[at+i]
+		m[at+i]=0
+	if undo_insert and key.grew==1:
+		m[1]=m[1]-1
+	else:
+		m[at]=as_u64(key.generation)
+		if not undo_insert: m[at]=m[at]+1
+		m[at+2]=m[2]
+		m[2]=as_u64(key.index)+1
+	return true
+
+// The owner drains the orphan walk and reserves the parent edge before
+// restoring. Only the most recently freed key can consume the snapshot.
+pub fn la_slot_restore(edit m: Slice[u64], key: LaTreeSlot, edit saved: Slice[u64]) -> bool:
+	requires m.len>=24 and saved.len==56
+	if not la_slot_owner(m:, key:) or m[2]!=as_u64(key.index)+1: return false
+	if saved[0]!=as_u64(key.generation) or saved[1]!=1: return false
+	let at=24+key.index*56
+	if m[at]!=as_u64(key.generation)+1 or m[at+1]!=0 or m[at+2]>m[1] or m[at+2]==m[2]: return false
+	m[2]=m[at+2]
+	for i in 0..<56:
+		m[at+i]=saved[i]
+		saved[i]=0
+	return true

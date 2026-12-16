@@ -1,3 +1,5 @@
+from "classes.lsrk" import ClClassSource, cl_classes_add, cl_classes_span
+
 // The generation interns the names of tokens, references, bases and
 // literal words together. Construct the reverse adjacency lists once.
 @export_abi
@@ -150,14 +152,29 @@ fn cl_dr_candidate(places: Slice[u32],i,span: u32) -> ClDrFailure:
     order=places[p+5]
   return ClDrFailure(place: i,span: site,order:,own:,index: places[p+6],row: places[p+1])
 
-fn cl_dr_store(edit found: Arena[ClDrFailure],v: ClDrFailure,spans: Slice[u32]) -> bool:
-  if v.own==0:
-    for j in 0..<found.len:
-      let old=found.at(j)
-      if old.own!=0 or cl_dr_cmp(spans:,a: old.row,b: v.row,n: 4)!=0: continue
-      if v.order<old.order or (v.order==old.order and v.index<old.index): found[j]=v
-      return true
-  return found.push(v)
+// A retained style place belongs to its original source, including
+// after another declaration has taken its name. The source points to
+// the winner slot, which may change when an earlier element arrives.
+fn cl_dr_store(edit found: Arena[ClDrFailure],edit sources: Arena[ClClassSource],edit attrs: Arena[u32],v: ClDrFailure,spans: Slice[u32]) -> bool:
+  if v.own!=0: return found.push(v)
+  if v.row==CL_NONE: return false
+  let id=cl_classes_span(sources:,generation: 1,span: v.row)
+  var slot=found.len
+  if id!=CL_NONE:
+    slot=sources.at(id).declaration
+  else:
+    // Direct ABI callers may use distinct span IDs for equal coordinates.
+    for i in 0..<sources.len:
+      let prior=sources.at(i)
+      if cl_dr_cmp(spans:,a: prior.span,b: v.row,n: 4)==0:
+        slot=prior.declaration
+        break
+    let empty=spans.take(0)
+    if cl_classes_add(edit sources:,edit attrs:,generation: 1,declaration: slot,span: v.row,raw: empty,kept: empty,omitted: empty)==CL_NONE: return false
+  if slot==found.len: return found.push(v)
+  let old=found.at(slot)
+  if v.order<old.order or (v.order==old.order and v.index<old.index): found[slot]=v
+  return true
 
 fn cl_dr_skip(before: Slice[u8],places: Slice[u32],p: u32) -> bool:
   for j in 0..<places.len/7:
@@ -169,6 +186,8 @@ fn cl_dr_order(after,places,spans: Slice[u32],before: Slice[u8],first: bool,edit
   if not cl_dr_places(after:,places:) or spans.len%4!=0: return CL_NONE
   if not first and before.len!=after.len: return CL_NONE
   var found: Arena[ClDrFailure]=arena_new(0)
+  var sources: Arena[ClClassSource]=arena_new(0)
+  var attrs: Arena[u32]=arena_new(0)
   let count=spans.len/4
   for i in 0..<places.len/7:
     let p=i*7
@@ -179,7 +198,7 @@ fn cl_dr_order(after,places,spans: Slice[u32],before: Slice[u8],first: bool,edit
     if span>=count: return CL_NONE
     if not first and cl_dr_skip(before:,places:,p:): continue
     let v=cl_dr_candidate(places:,i:,span:)
-    if not cl_dr_store(edit found:,v:,spans:): return CL_NONE
+    if not cl_dr_store(edit found:,edit sources:,edit attrs:,v:,spans:): return CL_NONE
   for i in 1..<found.len:
     let v=found.at(i)
     var j=i

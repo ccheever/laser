@@ -19,7 +19,8 @@ def install_origin(base,replace):
     code=replace(code,'trust_dir_has_artifacts_inner','    super::xtc_scan(trust_fd,1+u32::from(include_stages),0).map(|v|v.1)')
     file.write_text(replace(code,'cleanup_stale_stage_files','    super::xtc_scan(trust_fd,3,active_root_version).map(drop)'))
     file=src/'trust_publish_origin.rs'
-    code=file.read_text()
+    code=replace(file.read_text(),'root_digest',
+        '        crate::xtc_origin::root_digest(&self.root_digests,self.root_exists,self.prev_root.is_some(),version)')
     for kind,name in enumerate(['active_marker_name','prev_targets_name','ts_targets_name']):
         code=replace(code,name,f'    crate::xtc_origin::marker({kind},root_version)')
     start=code.index('let next_timestamp_seq = if sf.timestamp_seq_floor')

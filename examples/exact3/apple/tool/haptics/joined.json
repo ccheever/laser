@@ -1,16 +1,104 @@
 {
-  "groups": [
-    "controls",
-    "diagnostics",
-    "symbols",
-    "selection",
-    "seeds",
-    "haptics"
-  ],
-  "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
-  "sha256": "6bdfb9687a118e3752027ba7842121f465bea943e97dd33daa5149aec5a4c9cc",
-  "approved": 7677,
-  "residual": 4589,
-  "files": 210,
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "runs": [
+    {
+      "groups": [
+        "controls",
+        "diagnostics",
+        "symbols",
+        "ordering",
+        "selection",
+        "seeds",
+        "catalogue_inputs",
+        "world",
+        "packages",
+        "haptics",
+        "devices",
+        "catalogue"
+      ],
+      "files": 353,
+      "sha256": "0eb9c5b92457b182bc667744ad74182229d64ddad1cf3b697b7a3edc64672bb1",
+      "exit": 1,
+      "output": "apple_join.lsrk: K line 26796: [LSR0102] unknown K function `base_toml_get`\napple_join.lsrk: K line 26869: [LSR0102] unknown K function `base_toml`\napple_join.lsrk: K line 26906: [LSR0102] unknown K function `base_toml`\napple_join.lsrk: K line 27514: [LSR0102] unknown K function `base_toml_sorted`\napple_join.lsrk: K line 27515: [LSR0105] integer literal 4294967297 does not fit `u32`\napple_join.lsrk: K line 27515: [LSR0105] integer literal -4294967297 does not fit `u32`\napple_join.lsrk: K line 27622: [LSR0102] unknown K function `base_toml_sorted`\napple_join.lsrk: K line 27623: [LSR0105] integer literal 4294967297 does not fit `u32`\napple_join.lsrk: K line 27623: [LSR0105] integer literal -4294967297 does not fit `u32`\n"
+    },
+    {
+      "groups": [
+        "controls",
+        "diagnostics",
+        "symbols",
+        "ordering",
+        "selection",
+        "seeds",
+        "catalogue_inputs",
+        "world",
+        "packages",
+        "devices",
+        "catalogue"
+      ],
+      "files": 344,
+      "sha256": "311735b6d5de41bd2d0d10d1db31a01eb699b8eb0f584faea0a9dac71169acc5",
+      "exit": 1,
+      "output": "apple_join.lsrk: K line 26796: [LSR0102] unknown K function `base_toml_get`\napple_join.lsrk: K line 26869: [LSR0102] unknown K function `base_toml`\napple_join.lsrk: K line 26906: [LSR0102] unknown K function `base_toml`\napple_join.lsrk: K line 27514: [LSR0102] unknown K function `base_toml_sorted`\napple_join.lsrk: K line 27515: [LSR0105] integer literal 4294967297 does not fit `u32`\napple_join.lsrk: K line 27515: [LSR0105] integer literal -4294967297 does not fit `u32`\napple_join.lsrk: K line 27622: [LSR0102] unknown K function `base_toml_sorted`\napple_join.lsrk: K line 27623: [LSR0105] integer literal 4294967297 does not fit `u32`\napple_join.lsrk: K line 27623: [LSR0105] integer literal -4294967297 does not fit `u32`\n"
+    },
+    {
+      "groups": [
+        "controls",
+        "diagnostics",
+        "symbols",
+        "selection",
+        "seeds",
+        "haptics"
+      ],
+      "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+      "sha256": "fbfe0219f88d639c34567b5f786f811a50dc9fd41fe01d985e9ac95892c371bc",
+      "approved": 8968,
+      "residual": 5435,
+      "files": 250,
+      "exit": 0
+    },
+    {
+      "groups": [
+        "controls",
+        "diagnostics",
+        "symbols",
+        "ordering",
+        "selection",
+        "seeds",
+        "world",
+        "packages",
+        "haptics",
+        "devices",
+        "catalogue"
+      ],
+      "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+      "sha256": "3d734f4c68516c23079a3d1efa40ea48a3671e87f0f570136c11fcf206b53d4b",
+      "approved": 13302,
+      "residual": 7493,
+      "files": 338,
+      "exit": 0
+    },
+    {
+      "groups": [
+        "controls",
+        "diagnostics",
+        "symbols",
+        "ordering",
+        "selection",
+        "seeds",
+        "catalogue_inputs",
+        "world",
+        "packages",
+        "haptics",
+        "devices",
+        "catalogue"
+      ],
+      "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+      "sha256": "d4f2798dd427d56216d216b83e11aa8dfab9d4015ba18503458f491e646f2578",
+      "approved": 13754,
+      "residual": 7734,
+      "files": 353,
+      "control": "Scratch only. Omit scoped_toml renaming for two identical 16-word readers.",
+      "exit": 0
+    }
+  ]
 }

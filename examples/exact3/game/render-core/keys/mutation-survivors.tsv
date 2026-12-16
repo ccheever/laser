@@ -1,0 +1,8 @@
+file	line	was	became	result	reason
+keys/shader.lsrk	9	<	<=	SURVIVED	At equality the subtraction is zero, equal to the saturated answer.
+keys/shader.lsrk	22	timed	true	SURVIVED	Without time the adjacent prefix and tail copies still reproduce the entire constant prelude.
+keys/shader.lsrk	24	>=	>	SURVIVED	The first fixed prelude match starts at offset 336 with 4384 bytes remaining. Both bounds admit that match.
+keys/tokens.lsrk	21	<	<=	SURVIVED	At EOF base_scalar returns its invalid sentinel. Both paths return token zero without advancing.
+keys/table.lsrk	31	order>0	false	SURVIVED	rc_bundle_end requires strictly increasing rows. Scanning past a greater row cannot find the query.
+keys/prepared.lsrk	28	<	<=	SURVIVED	Four remaining bytes only hold the length. Neither a 32-byte key nor a nonempty error fits. Both versions return RC_KEYS_FULL without writes.
+keys/prepared.lsrk	44	errors.len<=dst.len	true	SURVIVED	gd_copy also checks capacity before writing. Its ignored short-buffer return leaves the destination and required length unchanged.

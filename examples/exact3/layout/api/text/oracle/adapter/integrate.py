@@ -11,6 +11,8 @@ def install_lines(src):
     table=original[original.index("pub(crate) trait LineTable"):original.index("struct Entry {")]
     text=original[:original.index("/// The hash a block")] + table + (FILES/"lines.rs").read_text()
     text+=original[original.index("/// Opaque session"):original.index("#[derive(Default)]\npub struct InlineCacheSlot")]
+    assert text.count(", PartialEq, Eq, Hash)]")==4
+    text=text.replace(", PartialEq, Eq, Hash)]",", Eq, Hash)]")
     text+=original[original.index("#[cfg(test)]"):]
     text=method(text,"bounds",body="bounds(self)")
     text=method(text,"words",body="""let mut dst=[0;6];
@@ -31,6 +33,7 @@ def install_lines(src):
 def install_shape(src):
     path=src/"shaper.rs"
     text=path.read_text().replace("pub const fn","pub fn")
+    text=text[:text.index("#[derive(Clone)]\nstruct ParagraphBytes")] + text[text.index("impl ShapeParagraph {"):]
     def patch(name,body,owner=""):
         nonlocal text
         text=method(text,name,body=body,start=text.index(owner) if owner else 0)
@@ -51,36 +54,26 @@ def install_shape(src):
     patch("fallback_window", """let d=call(&[15,index(target.start),index(target.end)],text);
         assert_eq!(d[0],3,"invalid fallback window");
         self.fallback(&text[d[1] as usize..d[2] as usize],style,lang)""")
-    patch("hash","text_k::la_text_defaults(14,0,self.0.hash).unwrap()")
-    text=text.replace("h.write_u64(self.0.hash)","h.write_u64(text_k::la_text_defaults(5,self.0.hash,0).unwrap())")
+    patch("hash","text_k::la_text_defaults(14,0,self.0.store.borrow_mut().hash(0).unwrap()).unwrap()")
+    text=text.replace("h.write_u64(self.0.hash)","h.write_u64(text_k::la_text_defaults(5,self.hash(),0).unwrap())")
     patch("with_capacity","reserve_paragraph(capacity,false)")
     patch("default","reserve_paragraph(0,true)","impl Default for ShapeParagraph")
     for op,name in enumerate(["as_str","as_ref","deref"],11):
         patch(name,f"paragraph_view(self,{op})")
     patch("ptr_eq","text_k::la_text_defaults(10,alloc::rc::Rc::as_ptr(&self.0) as usize as u64,alloc::rc::Rc::as_ptr(&other.0) as usize as u64).unwrap()!=0")
     patch("push","append(self,ch)")
-    patch("from","paragraph(text,false)")
-    patch("from","paragraph(&text,true)","impl From<String>")
-    patch("eq", """let mut bytes=self.as_str().to_owned();bytes.push_str(other);
-        let a=self.hash();let b=other.hash();
-        call(&[16,index(self.len()),a as _,(a>>32) as _,b as _,(b>>32) as _,u32::from(!self.ptr_eq(other))],&bytes)[0]!=0""")
-    patch("eq", """let mut bytes=self.as_str().to_owned();bytes.push_str(other);
-        call(&[11,index(self.len()),0,0],&bytes)[0]!=0""","impl PartialEq<&str>")
-    patch("fmt",'''let cap=self.len()*10+2;index(cap);let mut dst=vec![0;cap];
-        let n=text_k::la_text_call(&[12],self.as_bytes(),&mut [],&mut dst).unwrap();
-        assert_ne!(n,0);f.write_str(core::str::from_utf8(&dst[..n as usize]).unwrap())''')
+    patch("from","paragraph(text)")
+    patch("from","paragraph_owned(text)","impl From<String>")
+    patch("eq","text_k::la_text_pair(16,&[],self.as_bytes(),other.as_bytes(),self.hash(),other.hash(),self.ptr_eq(other)).unwrap()!=0")
+    patch("eq","text_k::la_text_pair(11,&[],self.as_bytes(),other.as_bytes(),0,0,false).unwrap()!=0","impl PartialEq<&str>")
+    patch("fmt","debug_paragraph(self,f)")
     patch("cmp","compare(self,other,9)")
     patch("partial_cmp","Some(compare(self,other,17))")
     patch("request","request_view(self)")
-    patch("is_valid","call(&encode(5,self),self.paragraph)[0]!=0")
-    patch("accepts",'''let mut v=encode(6,self);v.extend([run.font.0,run.font.1]);
-        for g in &run.glyphs {v.extend(glyph_words(g));}
-        call(&v,self.paragraph)[0]!=0''')
-    patch("accepts_font",'''let mut v=encode(6,self);v.extend([run.font.0,run.font.1]);
-        call(&v,self.paragraph)[1]!=0''')
+    patch("is_valid","validate(self,5,self.font,&[])")
+    patch("accepts","validate(self,6,run.font,&run.glyphs)")
+    patch("accepts_font","validate(self,6,run.font,&[])")
     patch("accepts_glyph","accepted(self,glyph,previous)")
-    for name in ("is_valid","accepts","accepts_font"):
-        text=method(text,name,before="if !fits(self){return false}")
     patch("default",'Self{em:f32::from_bits(call(&[3,0,0],"")[12])}',"impl Default for DeterministicShaper")
     for name,body in {
         "fallback_is_edit_local":'call(&[3,0,0],"")[10]!=0',
@@ -144,9 +137,15 @@ def routes(work,env,link):
         mutant=adapted.copy()
         mutant[i]=stock[i]
         assert missing(mutant)==[name]
+        # Run the operation again with a bad answer, in isolation.
+        # Prior observations must agree. Any signal or unarmed panic fails.
+        trial=run(OUT/"adapted-dispatch",name).splitlines()
+        observed=[line.split("\t",2) for line in trial]
+        assert len(observed)==i+1 and observed[:-1]==adapted[:i],name
+        assert observed[i][:2]==[name,"true"] and observed[i][2]!=value,("discarded K answer",name)
         rejected.append(name)
     print("Rust-only substitutions rejected",len(rejected),flush=True)
-    return dict(wide_cases=n,skips_rejected=len(rejected),entries=rejected)
+    return dict(wide_cases=n,skips_rejected=len(rejected),answers_rejected=len(rejected),entries=rejected)
 
 def integrated():
     work=mirror("text-ffi")
@@ -188,5 +187,11 @@ def integrated():
     run("rustc",*flags,f"-Ldependency={OUT}",HERE/"oracle/check.rs","-o",OUT/"adapted",cwd=RUST,env=env)
     data=run(OUT/"adapted")
     assert data==(HERE/"oracle/vectors.jsonl").read_text()
+    for label,opts,build in [("stock",os.environ,rust()),("adapted",env,flags)]:
+        path=OUT/f"{label}-large"
+        run("rustc",*build,f"-Ldependency={OUT}",HERE/"oracle/large.rs","-o",path,cwd=RUST,env=opts)
+        output=run(path)
+        assert output==(HERE/"oracle/large.txt").read_text(),label
+        results[label+"_large"]={k:int(n) for k,n in (line.split() for line in output.splitlines())}
     results["adapted_vectors"]=len(data.splitlines())
     return results

@@ -18,14 +18,19 @@ pub fn ses_wait_read(session, epoch: u64, edit ticket: Slice[u64], edit path: Sl
 // the read. An error payload is a UTF-8 diagnostic from the file system.
 @export_abi
 pub fn ses_wait_receive(done: SesCompletion, edit ticket: Slice[u64], data: Slice[u8]) -> u32:
+	let status=ses_wait_accept(done:, edit ticket:, size: data.len)
+	if status==4 or status==2: return status
+	if not ses_wait_valid(data): return 2
+	return status
+
+fn ses_wait_accept(done: SesCompletion, edit ticket: Slice[u64], size: u32) -> u32:
 	if ticket.len!=3 or ticket[0]==0 or ticket[2]==0: return 2
 	if done.session!=ticket[0] or done.epoch!=ticket[1] or done.serial!=ticket[2]: return 2
 	if done.resource!=1 or done.payload!=0: return 2
 	ticket[2]=0
-	if done.count!=as_u64(data.len): return 2
+	if done.count!=as_u64(size): return 2
 	if done.status==4: return 4
 	if done.status!=0 and done.status!=5: return 2
-	if not ses_wait_valid(data): return 2
 	return done.status
 
 // Selection of the State payload happens before any evaluation. An
@@ -55,3 +60,16 @@ pub fn ses_wait_freeze(plan, schema, paths, names, expression: Slice[u8], edit d
 	let _=ses_wait_write(edit dst:, pos: d, text: names)
 	let _=ses_wait_write(edit dst:, pos: e, text: expression)
 	return SesObservation(plan: 0, schema: as_u32(b), paths: as_u32(c), names: as_u32(d), expression: as_u32(e))
+
+// The read result in the host adapter is a byte buffer. Keep malformed
+// protocol data distinct from a correctly delivered non-UTF-8 file.
+@export_abi
+pub fn ses_wait_source(done: SesCompletion, edit ticket: Slice[u64], data: Slice[u8], edit dst: Slice[u8]) -> u64:
+	let status=ses_wait_accept(done:, edit ticket:, size: data.len)
+	if status==5:
+		if not ses_wait_valid(data): return SES_WAIT_BAD
+		return ses_wait_error(edit dst:, before: data, name: b"", after: b"")
+	if status!=0: return as_u64(status)<<32
+	if not ses_wait_valid(data):
+		return ses_wait_error(edit dst:, before: b"stream did not contain valid UTF-8", name: b"", after: b"")
+	return as_u64(data.len)

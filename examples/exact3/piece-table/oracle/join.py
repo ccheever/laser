@@ -10,7 +10,7 @@ local = '\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
 # unrelated Unicode case tables. Keep their large constants out of Pilot.
 definitions = {}
 names = r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)'
-for path in sorted(Path('vendor').rglob('*.lsrk')):
+for path in sorted([*Path('vendor').rglob('*.lsrk'), *Path('shared-toml').glob('*.lsrk')]):
     k = re.sub(r'^(?:@export_abi|from .*?)\n', '', path.read_text(), flags=re.M)
     k = re.sub(r'^( +)', lambda m: '\t'*(len(m[1])//2), k, flags=re.M)
     starts = list(re.finditer(names,k,re.M))

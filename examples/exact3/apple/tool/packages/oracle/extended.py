@@ -20,6 +20,10 @@ assert (i.work/'packages.lsrk').read_text()==source
 assert (i.src/'packages.rs').read_bytes()==(i.work/'abi/packages.rs').read_bytes()
 import linked
 assert (i.work/'linked/packages.lsrk').read_text()==linked.graph(i.work)[0]
+built=json.loads(Path('evidence.json').read_text())
+assert built['source_sha256']==hashlib.sha256(source.encode()).hexdigest()
+assert built['linked']['source_sha256']==hashlib.sha256((i.work/'linked/packages.lsrk').read_bytes()).hexdigest()
+assert built['compiler_pin'][:12] in (i.work/'abi/packages.rs').read_text().splitlines()[0]
 for case in sys.argv[1:]:
     if case=='device': os.environ['EXACT_APPLE_CATALOGUE_CACHE']=str(i.work/'home/catalogue')
     if case=="appkit":
@@ -37,7 +41,7 @@ for case in sys.argv[1:]:
     else:
         report=i.launch(i.cargo+['exact-apple-tool',*suite[case]],case)
     report['source_sha256']=hashlib.sha256(source.encode()).hexdigest()
-    report['compiler_pin']=os.environ['K_PIN']
+    report['compiler_pin']=built['compiler_pin']
     report['rust_pin']=os.environ['EXACT3_PIN']
     path=Path(case+'-evidence.json')
     path.write_text(json.dumps(report,indent=2).replace(str(i.work),'$WORK')+'\n')

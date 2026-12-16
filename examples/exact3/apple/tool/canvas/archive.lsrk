@@ -1,0 +1,136 @@
+// Unix Path components retain a leading root or CurDir and remove
+// repeated separators, interior CurDir and trailing separators.
+fn at_canvas_component(s: Slice[u8], start: u32) -> u64:
+	facets no_gc, fuel
+	var i=start
+	while i<s.len:
+		if s[i]==47:
+			if i==0: return 1
+			i+=1
+			continue
+		let begin=i
+		while i<s.len and s[i]!=47: i+=1
+		if begin!=0 and i-begin==1 and s[begin]==46: continue
+		return (as_u64(begin)<<32)|as_u64(i)
+	return 0
+
+fn at_canvas_same_path(a, b: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var j: u32=0
+	while true:
+		let x=at_canvas_component(s: a, start: i)
+		let y=at_canvas_component(s: b, start: j)
+		if x==0 or y==0: return x==y
+		i=as_u32(x)
+		j=as_u32(y)
+		let left=as_u32(x>>32)
+		let right=as_u32(y>>32)
+		if i-left!=j-right or not a.eq_at(left,b.tail(right).take(j-right)): return false
+	return true
+
+fn at_canvas_extension(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	var start: u32=0
+	while i<s.len:
+		let pair=at_canvas_component(s:, start: i)
+		if pair==0: break
+		start=as_u32(pair>>32)
+		i=as_u32(pair)
+	return i-start>2 and s.eq_at(i-2,b".a")
+
+// Keep token offsets, including the first .a in each filenames array.
+// A later duplicate key replaces the entire previous value, as in Value.
+fn at_canvas_artifact(s, manifest: Slice[u8], edit word: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var state: FixedArray[u32, 135]=fixed_new()
+	var next: FixedArray[u32, 1]=fixed_new()
+	if base_pull(s:, edit state: state.as_mut_slice())!=3: return 0
+	var reason=false
+	var selected=false
+	var library=false
+	var path: u32=0
+	var key: u32=0
+	var target=false
+	var filenames=false
+	var types=false
+	while true:
+		let depth=state[1]
+		let tag=base_pull(s:, edit state: state.as_mut_slice())
+		if tag==0: break
+		if tag>=16: return 0
+		if tag==2 or tag==4: continue
+		let at=state[3]
+		if tag==5:
+			key=0
+			if depth>2: continue
+			let size=base_unquote(s:, start: at, edit next: next.as_mut_slice(), edit dst: word)
+			if size<0: return 0
+			let name=word.take(as_u32(size))
+			if depth==1:
+				target=false
+				filenames=false
+				types=false
+				if base_compare(a: name, b: b"reason")==0:
+					reason=false
+					key=1
+				else if base_compare(a: name, b: b"manifest_path")==0:
+					selected=false
+					key=2
+				else if base_compare(a: name, b: b"target")==0:
+					library=false
+					key=3
+				else if base_compare(a: name, b: b"filenames")==0:
+					path=0
+					key=4
+			else if target:
+				types=false
+				if base_compare(a: name, b: b"crate_types")==0:
+					library=false
+					key=5
+			continue
+		if depth==1:
+			target=key==3 and tag==3
+			filenames=key==4 and tag==1
+		if depth==2 and target: types=key==5 and tag==1
+		if tag!=6: continue
+		let n=base_unquote(s:, start: at, edit next: next.as_mut_slice(), edit dst: word)
+		if n<0: return 0
+		let value=word.take(as_u32(n))
+		if depth==1:
+			if key==1: reason=base_compare(a: value, b: b"compiler-artifact")==0
+			if key==2: selected=at_canvas_same_path(a: value, b: manifest)
+		else if depth==2 and filenames and path==0:
+			if at_canvas_extension(value): path=at
+		else if depth==3 and types:
+			if base_compare(a: value, b: b"staticlib")==0: library=true
+	if reason and selected and library: return path
+	return 0
+
+// Scratch holds one decoded token. The selected path stays borrowed until
+// uniqueness is established, even when the next line is malformed.
+@export_abi
+pub fn at_canvas_archive(output, manifest: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	requires scratch.len>=output.len
+	var first: u32=0
+	var start: u32=0
+	while start<output.len:
+		var end=start
+		while end<output.len and output[end]!=10: end+=1
+		let offset=at_canvas_artifact(s: output.tail(start).take(end-start), manifest:, edit word: scratch)
+		if offset!=0:
+			if first!=0:
+				let n=num_bytes(edit dst:, pos: 0, s: b"!Cargo reported more than one Canvas product archive; check the generated link crate")
+				return at_canvas_size(pos: n, cap: dst.len)
+			first=start+offset
+		if end==output.len: break
+		start=end+1
+	if first==0:
+		let n=num_bytes(edit dst:, pos: 0, s: b"!Cargo did not report the Canvas product archive; rebuild the app's Canvas data crate")
+		return at_canvas_size(pos: n, cap: dst.len)
+	var next: FixedArray[u32, 1]=fixed_new()
+	let n=base_unquote(s: output, start: first, edit next: next.as_mut_slice(), edit dst: scratch)
+	let pos=num_byte(edit dst:, pos: 0, c: 43)
+	return at_canvas_size(pos: num_bytes(edit dst:, pos:, s: scratch.take(as_u32(n))), cap: dst.len)

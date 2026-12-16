@@ -1,0 +1,32 @@
+from "cargo_metadata.lsrk" import AtCargoRange, at_cargo_fits, at_cargo_slot
+
+pub record AtCargoResolve:
+	nodes: AtCargoRange
+
+pub fn at_cargo_resolve_new(first: u32) -> AtCargoResolve:
+	return AtCargoResolve(nodes: AtCargoRange(first:, count: 0))
+
+// Only contiguous appends extend this resolution. A later document
+// cannot reopen an earlier resolution after adding its own node.
+pub fn at_cargo_resolve_add(edit resolve: AtCargoResolve, node: u32) -> bool:
+	requires node!=4294967295
+	let r=resolve.nodes
+	if node<r.first or node-r.first!=r.count: return false
+	resolve.nodes=AtCargoRange(first: r.first, count: r.count+1)
+	return true
+
+pub fn at_cargo_resolve_publish(edit rows: Arena[AtCargoResolve], resolve: AtCargoResolve, nodes: u32) -> bool:
+	facets fuel
+	if not at_cargo_fits(range: resolve.nodes, length: nodes): return false
+	return rows.push(resolve)
+
+pub fn at_cargo_resolve_find(rows: Arena[AtCargoResolve], node: u32) -> u32:
+	facets no_gc, fuel
+	requires node!=4294967295
+	for i in 0..<rows.len:
+		let r=rows.at(i).nodes
+		if node>=r.first and node-r.first<r.count: return i
+	return 4294967295
+
+pub fn at_cargo_resolve_node(resolve: AtCargoResolve, nodes, index: u32) -> u32:
+	return at_cargo_slot(range: resolve.nodes, length: nodes, index:)

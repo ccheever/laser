@@ -7,6 +7,9 @@ sa_parse
 sa_problem
 sa_receive
 sa_refused
-sa_render
+sa_format
 sa_send
 sa_write
+sa_plan
+sa_visit
+sa_struct

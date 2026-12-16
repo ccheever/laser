@@ -39,6 +39,46 @@ capsule.lsrk	195	1	!=	==	refused	11	if status!=761: return status
 capsule.lsrk	195	1	status!=761	false	refused	14	if status!=761: return status
 capsule.lsrk	198	1	gc_development_reason(code:, delivery:, edit dst: reason)==GD_NONE	true	refused	7	if gc_development_reason(code:, delivery:, edit dst: reason)==GD_NONE: return GD_NONE
 capsule.lsrk	198	1	==	!=	refused	5	if gc_development_reason(code:, delivery:, edit dst: reason)==GD_NONE: return GD_NONE
+catalog.lsrk	5	1	<	<=	refused	6	for i in 0..<keys.len:
+catalog.lsrk	6	1	keys[i]==key	true	refused	1	if keys[i]==key: return i
+catalog.lsrk	6	1	keys[i]==key	false	refused	1	if keys[i]==key: return i
+catalog.lsrk	6	1	==	!=	refused	4	if keys[i]==key: return i
+catalog.lsrk	12	1	<	<=	refused	11	for i in 0..<rows.len:
+catalog.lsrk	13	1	==	!=	refused	6	if q.position==rows.len and rows[i].tag==tag: q.position=i
+catalog.lsrk	13	1	q.position==rows.len and rows[i].tag==tag	true	refused	5	if q.position==rows.len and rows[i].tag==tag: q.position=i
+catalog.lsrk	13	1	and	or	refused	5	if q.position==rows.len and rows[i].tag==tag: q.position=i
+catalog.lsrk	13	1	==	!=	refused	4	if q.position==rows.len and rows[i].tag==tag: q.position=i
+catalog.lsrk	13	1	q.position==rows.len and rows[i].tag==tag	false	refused	8	if q.position==rows.len and rows[i].tag==tag: q.position=i
+catalog.lsrk	14	1	q.by_print==rows.len and rows[i].fingerprint==fingerprint	true	refused	10	if q.by_print==rows.len and rows[i].fingerprint==fingerprint: q.by_print=i
+catalog.lsrk	14	1	q.by_print==rows.len and rows[i].fingerprint==fingerprint	false	refused	2	if q.by_print==rows.len and rows[i].fingerprint==fingerprint: q.by_print=i
+catalog.lsrk	14	1	==	!=	refused	4	if q.by_print==rows.len and rows[i].fingerprint==fingerprint: q.by_print=i
+catalog.lsrk	14	1	and	or	refused	1	if q.by_print==rows.len and rows[i].fingerprint==fingerprint: q.by_print=i
+catalog.lsrk	23	1	tagged	true	refused	7	if tagged: extra=7
+catalog.lsrk	23	1	tagged	false	refused	6	if tagged: extra=7
+catalog.lsrk	25	1	<	<=	refused	8	for i in 0..<sizes.len:
+catalog.lsrk	26	1	maximum-total<extra	true	refused	3	if maximum-total<extra: return maximum
+catalog.lsrk	26	1	<	<=	SURVIVED	4	if maximum-total<extra: return maximum
+catalog.lsrk	26	1	maximum-total<extra	false	refused	5	if maximum-total<extra: return maximum
+catalog.lsrk	27	1	maximum-total-extra<sizes[i]	false	refused	2	if maximum-total-extra<sizes[i]: return maximum
+catalog.lsrk	27	1	<	<=	SURVIVED	4	if maximum-total-extra<sizes[i]: return maximum
+catalog.lsrk	27	1	maximum-total-extra<sizes[i]	true	refused	6	if maximum-total-extra<sizes[i]: return maximum
+catalog.lsrk	35	1	>=	>	refused	1	requires pairs.len>=tree.len*2
+catalog.lsrk	36	1	==	!=	refused	1	if through==0xffffffffffffffff:
+catalog.lsrk	36	1	through==0xffffffffffffffff	false	refused	5	if through==0xffffffffffffffff:
+catalog.lsrk	36	1	through==0xffffffffffffffff	true	refused	5	if through==0xffffffffffffffff:
+catalog.lsrk	40	1	true	false	refused	4	return gd_walk(tree:, nodes:, edit dst: pairs, ranged: true, low: first, high: through+1)
+catalog.lsrk	46	1	rows.len==0	true	refused	6	if rows.len==0:
+catalog.lsrk	46	1	==	!=	refused	9	if rows.len==0:
+catalog.lsrk	47	1	pairs.len==0	true	refused	1	if pairs.len==0: return 0
+catalog.lsrk	47	1	pairs.len==0	false	refused	1	if pairs.len==0: return 0
+catalog.lsrk	49	1	!=	==	refused	3	if pairs.len!=rows.len-1: return GD_NONE
+catalog.lsrk	49	1	pairs.len!=rows.len-1	false	refused	1	if pairs.len!=rows.len-1: return GD_NONE
+catalog.lsrk	49	1	pairs.len!=rows.len-1	true	refused	2	if pairs.len!=rows.len-1: return GD_NONE
+catalog.lsrk	53	1	pairs[i]>1	false	refused	5	if pairs[i]>1: return GD_NONE
+catalog.lsrk	53	1	pairs[i]>1	true	refused	1	if pairs[i]>1: return GD_NONE
+catalog.lsrk	53	1	>	>=	refused	1	if pairs[i]>1: return GD_NONE
+catalog.lsrk	54	1	pairs[i]==0	false	refused	1	if pairs[i]==0:
+catalog.lsrk	54	1	pairs[i]==0	true	refused	4	if pairs[i]==0:
 cause.lsrk	5	1	kind==1	false	refused	11	if kind==1: return 150
 cause.lsrk	6	1	kind==2	true	refused	6	if kind==2: return 151
 cause.lsrk	7	1	kind==3	false	refused	6	if kind==3: return 152
@@ -119,6 +159,46 @@ codec.lsrk	318	1	first>=n	true	refused	20	if first>=n: break
 codec.lsrk	322	1	width<n-mid	true	refused	21	if width<n-mid: last=mid+width
 codec.lsrk	328	1	a<mid and b<last	true	refused	12	if a<mid and b<last:
 codec.lsrk	344	1	==	!=	refused	13	if ticks[order[i-1]]==ticks[order[i]]: q.code=910
+encoding.lsrk	8	1	tag==4	false	refused	11	if tag==4: kind=3
+encoding.lsrk	10	1	tag==1	false	refused	5	if tag==1: result.content=gd_read(edit r:, src:, kind: 4)
+encoding.lsrk	11	1	not gd_end(edit r:, limit: src.len)	false	refused	8	if not gd_end(edit r:, limit: src.len):
+encoding.lsrk	11	1	not gd_end(edit r:, limit: src.len)	true	refused	22	if not gd_end(edit r:, limit: src.len):
+encoding.lsrk	18	1	==	!=	refused	7	if tag==4: return gd_put(edit dst:, at: 0, kind: 3, bits: value)
+encoding.lsrk	18	1	tag==4	false	refused	6	if tag==4: return gd_put(edit dst:, at: 0, kind: 3, bits: value)
+encoding.lsrk	20	1	tag==1	false	refused	7	if tag==1: return gd_put(edit dst:, at: end, kind: 4, bits: content)
+encoding.lsrk	30	1	==	!=	refused	9	if e.kind<=2 or e.kind==5:
+encoding.lsrk	30	1	<=	<	refused	7	if e.kind<=2 or e.kind==5:
+encoding.lsrk	30	1	e.kind<=2 or e.kind==5	true	refused	7	if e.kind<=2 or e.kind==5:
+encoding.lsrk	32	1	e.kind==2	true	refused	15	if e.kind==2:
+encoding.lsrk	32	1	==	!=	refused	11	if e.kind==2:
+encoding.lsrk	35	1	==	!=	refused	7	if e.kind==4 or e.kind==5:
+encoding.lsrk	35	1	e.kind==4 or e.kind==5	false	refused	5	if e.kind==4 or e.kind==5:
+encoding.lsrk	37	1	e.kind==6	false	refused	5	if e.kind==6:
+encoding.lsrk	40	1	==	!=	refused	3	if e.kind==7:
+encoding.lsrk	42	1	==	!=	refused	3	if e.kind==3 or e.kind==7:
+encoding.lsrk	42	1	==	!=	refused	6	if e.kind==3 or e.kind==7:
+encoding.lsrk	42	1	e.kind==3 or e.kind==7	false	refused	5	if e.kind==3 or e.kind==7:
+encoding.lsrk	42	1	or	and	refused	10	if e.kind==3 or e.kind==7:
+encoding.lsrk	50	1	e.ray!=0	false	refused	12	if e.ray!=0:
+encoding.lsrk	50	1	!=	==	refused	14	if e.ray!=0:
+encoding.lsrk	57	1	>	>=	refused	8	if e.kind>7: return GD_NONE
+encoding.lsrk	57	1	e.kind>7	true	refused	5	if e.kind>7: return GD_NONE
+encoding.lsrk	65	1	p.code==0	true	refused	8	if p.code==0:
+encoding.lsrk	70	1	p.code==10	true	refused	7	if p.code==10:
+encoding.lsrk	70	1	p.code==10	false	refused	5	if p.code==10:
+encoding.lsrk	71	1	p.why==9	false	refused	3	if p.why==9:
+encoding.lsrk	71	1	==	!=	refused	7	if p.why==9:
+encoding.lsrk	71	1	p.why==9	true	refused	3	if p.why==9:
+encoding.lsrk	74	1	or	and	refused	9	if p.why==760 or p.why==761:
+encoding.lsrk	74	1	p.why==760 or p.why==761	true	refused	5	if p.why==760 or p.why==761:
+encoding.lsrk	74	1	==	!=	refused	9	if p.why==760 or p.why==761:
+encoding.lsrk	92	1	==	!=	refused	4	if plan.tag==3: q.shape=1
+encoding.lsrk	92	1	plan.tag==3	false	refused	8	if plan.tag==3: q.shape=1
+encoding.lsrk	93	1	plan.format==4 and plan.tag==20	false	refused	6	if plan.format==4 and plan.tag==20:
+encoding.lsrk	93	1	plan.format==4 and plan.tag==20	true	refused	3	if plan.format==4 and plan.tag==20:
+encoding.lsrk	93	1	==	!=	refused	6	if plan.format==4 and plan.tag==20:
+encoding.lsrk	100	1	size>=dst.len	false	refused	5	if size>=dst.len: return GD_NONE
+encoding.lsrk	100	1	size>=dst.len	true	refused	10	if size>=dst.len: return GD_NONE
 events.lsrk	32	1	<=	<	refused	11	else if p.written<=left:
 events.lsrk	47	1	q.kind==12 or q.kind==13	true	refused	6	if q.kind==12 or q.kind==13:
 events.lsrk	69	1	nodes[parent+7]>1	true	refused	5	if nodes[parent+7]>1:
@@ -279,6 +359,46 @@ lib.lsrk	18	1	index==8	false	refused	3	if index==8: return GR_MAX_CAPSULE_TEXT
 lib.lsrk	18	1	==	!=	refused	5	if index==8: return GR_MAX_CAPSULE_TEXT
 lib.lsrk	18	1	index==8	true	refused	9	if index==8: return GR_MAX_CAPSULE_TEXT
 lib.lsrk	18	3	8	9	refused	5	if index==8: return GR_MAX_CAPSULE_TEXT
+payload.lsrk	7	1	kind<=2 or kind==5	true	refused	8	if kind<=2 or kind==5:
+payload.lsrk	7	1	kind<=2 or kind==5	false	refused	6	if kind<=2 or kind==5:
+payload.lsrk	11	1	kind==2	true	refused	5	if kind==2:
+payload.lsrk	11	1	kind==2	false	refused	4	if kind==2:
+payload.lsrk	14	1	==	!=	refused	8	if kind==4 or kind==5:
+payload.lsrk	14	1	==	!=	refused	7	if kind==4 or kind==5:
+payload.lsrk	14	1	or	and	refused	9	if kind==4 or kind==5:
+payload.lsrk	17	1	kind==6	false	refused	8	if kind==6:
+payload.lsrk	17	1	==	!=	refused	4	if kind==6:
+payload.lsrk	17	1	kind==6	true	refused	10	if kind==6:
+payload.lsrk	20	1	==	!=	refused	4	if kind==7:
+payload.lsrk	20	1	kind==7	false	refused	5	if kind==7:
+payload.lsrk	23	1	kind==3 or kind==7	true	refused	3	if kind==3 or kind==7:
+payload.lsrk	23	1	==	!=	refused	5	if kind==3 or kind==7:
+payload.lsrk	31	1	row.ray!=0	true	refused	1	if row.ray!=0:
+payload.lsrk	31	1	row.ray!=0	false	refused	5	if row.ray!=0:
+payload.lsrk	46	1	q.code==2	true	refused	1	if q.code==2:
+payload.lsrk	47	1	==	!=	refused	6	if src.read_u32_le(start+9)==4 or q.at>start+13: q.code=9
+payload.lsrk	47	1	>	>=	refused	7	if src.read_u32_le(start+9)==4 or q.at>start+13: q.code=9
+payload.lsrk	47	1	src.read_u32_le(start+9)==4 or q.at>start+13	true	refused	16	if src.read_u32_le(start+9)==4 or q.at>start+13: q.code=9
+payload.lsrk	48	1	>=	>	refused	9	if q.code>=5 and q.code<=7:
+payload.lsrk	48	1	<=	<	refused	7	if q.code>=5 and q.code<=7:
+payload.lsrk	48	1	q.code>=5 and q.code<=7	true	refused	5	if q.code>=5 and q.code<=7:
+payload.lsrk	48	1	q.code>=5 and q.code<=7	false	refused	4	if q.code>=5 and q.code<=7:
+payload.lsrk	51	1	q.code==5	true	refused	8	if q.code==5: q.ty=17533732182600729999
+payload.lsrk	51	1	==	!=	refused	5	if q.code==5: q.ty=17533732182600729999
+payload.lsrk	52	1	==	!=	refused	1	if q.code==6: q.ty=230576590181802929
+payload.lsrk	52	1	q.code==6	false	refused	3	if q.code==6: q.ty=230576590181802929
+payload.lsrk	52	1	q.code==6	true	refused	6	if q.code==6: q.ty=230576590181802929
+payload.lsrk	61	1	offset>src.len	false	refused	5	if offset>src.len:
+payload.lsrk	61	1	>	>=	refused	1	if offset>src.len:
+payload.lsrk	65	1	and	or	refused	6	if check_count and offset==12 and count>src.len-offset:
+payload.lsrk	65	1	and	or	refused	3	if check_count and offset==12 and count>src.len-offset:
+payload.lsrk	65	1	check_count and offset==12 and count>src.len-offset	true	refused	5	if check_count and offset==12 and count>src.len-offset:
+payload.lsrk	65	1	==	!=	refused	5	if check_count and offset==12 and count>src.len-offset:
+payload.lsrk	65	1	>	>=	refused	21	if check_count and offset==12 and count>src.len-offset:
+payload.lsrk	73	1	not gc_events_event(src:, edit r:, slots: contacts)	false	refused	9	if not gc_events_event(src:, edit r:, slots: contacts): return gr_payload_error(src:, start:, reader: r, state:)
+payload.lsrk	73	1	not gc_events_event(src:, edit r:, slots: contacts)	true	refused	1	if not gc_events_event(src:, edit r:, slots: contacts): return gr_payload_error(src:, start:, reader: r, state:)
+payload.lsrk	78	1	state.left==0 and state.at!=src.len	true	refused	3	if state.left==0 and state.at!=src.len: state.code=8
+payload.lsrk	78	1	!=	==	refused	1	if state.left==0 and state.at!=src.len: state.code=8
 recorder.lsrk	5	1	latched!=0	true	refused	8	if latched!=0: return latched
 recorder.lsrk	7	1	not same	true	refused	7	if not same: return 960
 recorder.lsrk	7	1	not	(removed)	refused	3	if not same: return 960
@@ -479,46 +599,46 @@ rule.lsrk	137	1	index<counts[i]	false	refused	4	if index<counts[i]: return (as_u
 rule.lsrk	137	1	<	<=	refused	6	if index<counts[i]: return (as_u64(i)<<32)|as_u64(index)
 rule.lsrk	137	1	index<counts[i]	true	refused	4	if index<counts[i]: return (as_u64(i)<<32)|as_u64(index)
 rule.lsrk	145	1	not is_record	false	refused	4	if not is_record: return 4294967296
-search.lsrk	4	1	or	and	refused	6	if start!=other_start or end!=other_end or start>end:
-search.lsrk	4	1	!=	==	refused	4	if start!=other_start or end!=other_end or start>end:
-search.lsrk	4	1	or	and	refused	4	if start!=other_start or end!=other_end or start>end:
-search.lsrk	6	1	!=	==	refused	3	else if every==0 or every!=other_every:
-search.lsrk	6	1	every==0 or every!=other_every	true	refused	7	else if every==0 or every!=other_every:
-search.lsrk	8	1	!=	==	refused	4	else if version!=other_version:
-search.lsrk	43	1	s.request==1	false	refused	7	if s.request==1:
+search.lsrk	4	1	or	and	refused	8	if start!=other_start or end!=other_end or start>end:
+search.lsrk	4	1	!=	==	refused	9	if start!=other_start or end!=other_end or start>end:
+search.lsrk	4	1	or	and	refused	5	if start!=other_start or end!=other_end or start>end:
+search.lsrk	6	1	!=	==	refused	6	else if every==0 or every!=other_every:
+search.lsrk	6	1	every==0 or every!=other_every	true	refused	5	else if every==0 or every!=other_every:
+search.lsrk	8	1	!=	==	refused	8	else if version!=other_version:
+search.lsrk	43	1	s.request==1	false	refused	4	if s.request==1:
 search.lsrk	43	1	s.request==1	true	refused	5	if s.request==1:
-search.lsrk	44	1	!=	==	refused	4	if a!=0:
-search.lsrk	49	1	==	!=	refused	8	if count==0: return gr_interval(s: q, gap: 0)
+search.lsrk	44	1	!=	==	refused	9	if a!=0:
+search.lsrk	49	1	==	!=	refused	14	if count==0: return gr_interval(s: q, gap: 0)
 search.lsrk	49	1	count==0	false	refused	5	if count==0: return gr_interval(s: q, gap: 0)
-search.lsrk	54	1	s.request==2 or s.request==3	true	refused	5	if s.request==2 or s.request==3:
-search.lsrk	54	1	==	!=	refused	4	if s.request==2 or s.request==3:
-search.lsrk	54	1	==	!=	refused	4	if s.request==2 or s.request==3:
-search.lsrk	56	1	s.request==2	false	refused	3	if s.request==2:
-search.lsrk	56	1	==	!=	refused	5	if s.request==2:
-search.lsrk	57	1	a==b	false	refused	8	if a==b: return gr_interval(s: q, gap: s.high+1)
-search.lsrk	60	1	==	!=	refused	2	if a==b:
-search.lsrk	60	1	a==b	false	refused	5	if a==b:
+search.lsrk	54	1	s.request==2 or s.request==3	true	refused	4	if s.request==2 or s.request==3:
+search.lsrk	54	1	==	!=	refused	6	if s.request==2 or s.request==3:
+search.lsrk	54	1	==	!=	refused	5	if s.request==2 or s.request==3:
+search.lsrk	56	1	s.request==2	false	refused	8	if s.request==2:
+search.lsrk	56	1	==	!=	refused	16	if s.request==2:
+search.lsrk	57	1	a==b	false	refused	2	if a==b: return gr_interval(s: q, gap: s.high+1)
+search.lsrk	60	1	==	!=	refused	6	if a==b:
+search.lsrk	60	1	a==b	false	refused	9	if a==b:
 search.lsrk	60	1	a==b	true	refused	9	if a==b:
 search.lsrk	65	1	==	!=	refused	5	if s.request==4 or s.request==5:
-search.lsrk	68	1	and	or	refused	8	if s.request==5 and a!=b:
-search.lsrk	75	1	s.request==6	true	refused	6	if s.request==6:
-search.lsrk	75	1	==	!=	refused	4	if s.request==6:
-search.lsrk	77	1	a<=1	false	refused	4	if a<=1: q.frames=1
-search.lsrk	84	1	and	or	refused	3	if not has_left and not has_right: return 0
-search.lsrk	85	1	or	and	refused	15	if not has_right or (has_left and left<right): return 5
-search.lsrk	86	1	not has_left or right<left	true	refused	4	if not has_left or right<left: return 10
-search.lsrk	86	1	or	and	refused	2	if not has_left or right<left: return 10
+search.lsrk	68	1	and	or	refused	15	if s.request==5 and a!=b:
+search.lsrk	75	1	s.request==6	true	refused	10	if s.request==6:
+search.lsrk	75	1	==	!=	refused	7	if s.request==6:
+search.lsrk	77	1	a<=1	false	refused	5	if a<=1: q.frames=1
+search.lsrk	84	1	and	or	refused	7	if not has_left and not has_right: return 0
+search.lsrk	85	1	or	and	refused	8	if not has_right or (has_left and left<right): return 5
+search.lsrk	86	1	not has_left or right<left	true	refused	8	if not has_left or right<left: return 10
+search.lsrk	86	1	or	and	refused	6	if not has_left or right<left: return 10
 search.lsrk	86	1	<	<=	refused	6	if not has_left or right<left: return 10
-search.lsrk	95	1	fold	true	refused	4	if fold:
-search.lsrk	103	1	s.request==6	false	refused	3	if s.request==6: return s.tick+1
-search.lsrk	117	1	not gd_sort(edit values: order, edit scratch:, reverse_equal: false)	true	refused	4	if not gd_sort(edit values: order, edit scratch:, reverse_equal: false): return q
-search.lsrk	128	1	<	<=	refused	7	let has_right=s.right<order.len/2
-search.lsrk	135	1	and	or	refused	9	if has_left and has_right and x==y and s.request!=16:
-search.lsrk	135	1	and	or	refused	7	if has_left and has_right and x==y and s.request!=16:
-search.lsrk	135	1	has_left and has_right and x==y and s.request!=16	true	refused	4	if has_left and has_right and x==y and s.request!=16:
-search.lsrk	135	1	==	!=	refused	1	if has_left and has_right and x==y and s.request!=16:
-search.lsrk	139	1	(q.request&1)!=0	true	refused	5	if (q.request&1)!=0: q.left=s.left+1
-search.lsrk	140	1	(q.request&2)!=0	false	refused	4	if (q.request&2)!=0: q.right=s.right+1
+search.lsrk	95	1	fold	true	refused	5	if fold:
+search.lsrk	103	1	s.request==6	false	refused	7	if s.request==6: return s.tick+1
+search.lsrk	117	1	not gd_sort(edit values: order, edit scratch:, reverse_equal: false)	true	refused	8	if not gd_sort(edit values: order, edit scratch:, reverse_equal: false): return q
+search.lsrk	128	1	<	<=	refused	10	let has_right=s.right<order.len/2
+search.lsrk	135	1	and	or	refused	15	if has_left and has_right and x==y and s.request!=16:
+search.lsrk	135	1	and	or	refused	10	if has_left and has_right and x==y and s.request!=16:
+search.lsrk	135	1	has_left and has_right and x==y and s.request!=16	true	refused	9	if has_left and has_right and x==y and s.request!=16:
+search.lsrk	135	1	==	!=	refused	6	if has_left and has_right and x==y and s.request!=16:
+search.lsrk	139	1	(q.request&1)!=0	true	refused	0	if (q.request&1)!=0: q.left=s.left+1
+search.lsrk	140	1	(q.request&2)!=0	false	refused	50	if (q.request&2)!=0: q.right=s.right+1
 text.lsrk	43	1	and	or	refused	14	if name and data.len==1 and data[0]==37: return GrToken(code: 0, written: 0, at: 1)
 text.lsrk	48	1	i==data.len	true	refused	4	if i==data.len: break
 text.lsrk	60	1	>	>=	refused	15	if hi>15 or lo>15:

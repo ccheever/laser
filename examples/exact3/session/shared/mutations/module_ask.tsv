@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/module_ask.lsrk	23	1	and	or	refused	5	requires kind<=1 and operation!=0
+shared/module_ask.lsrk	27	1	or	and	refused	2	if post.pending!=0 or ask.saved==0: return 0
+shared/module_ask.lsrk	27	1	==	!=	refused	3	if post.pending!=0 or ask.saved==0: return 0
+shared/module_ask.lsrk	27	1	!=	==	refused	3	if post.pending!=0 or ask.saved==0: return 0
+shared/module_ask.lsrk	32	1	ask.epoch!=0	false	refused	2	if ask.epoch!=0: return 0
+shared/module_ask.lsrk	32	1	ask.epoch!=0	true	refused	3	if ask.epoch!=0: return 0
+shared/module_ask.lsrk	38	1	post.pending==0 or epoch!=post.current.epoch or ticket!=post.current.ticket	true	refused	2	if post.pending==0 or epoch!=post.current.epoch or ticket!=post.current.ticket: return false
+shared/module_ask.lsrk	38	1	post.pending==0 or epoch!=post.current.epoch or ticket!=post.current.ticket	false	refused	2	if post.pending==0 or epoch!=post.current.epoch or ticket!=post.current.ticket: return false

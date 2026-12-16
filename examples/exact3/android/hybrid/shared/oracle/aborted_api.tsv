@@ -1,0 +1,35 @@
+file	line	class	was	became	result	seconds	source
+shared/aborted_api.lsrk	5	1	st.len==0	true	refused	0	if st.len==0: return false
+shared/aborted_api.lsrk	5	1	false	true	refused	1	if st.len==0: return false
+shared/aborted_api.lsrk	5	1	==	!=	refused	0	if st.len==0: return false
+shared/aborted_api.lsrk	5	1	st.len==0	false	refused	0	if st.len==0: return false
+shared/aborted_api.lsrk	5	3	0	1	refused	0	if st.len==0: return false
+shared/aborted_api.lsrk	7	3	0	1	refused	1	st[0]=s.count
+shared/aborted_api.lsrk	8	1	true	false	refused	0	return true
+shared/aborted_api.lsrk	12	1	or	and	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	12	1	>	>=	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	12	1	st.len==0 or st[0]>bank.len	false	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	12	1	st.len==0 or st[0]>bank.len	true	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	12	1	==	!=	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	12	3	0	1	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	12	3	0xffffffffffffffff	0xfffffffffffffffe	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	12	3	0	1	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	12	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	13	3	0	1	refused	0	var s=AhAbortQueue(count:st[0])
+shared/aborted_api.lsrk	15	3	0	1	refused	0	st[0]=s.count
+shared/aborted_api.lsrk	21	1	st.len==0 or st[0]>bank.len	false	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	21	1	st.len==0 or st[0]>bank.len	true	refused	1	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	21	1	or	and	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	21	1	==	!=	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	21	1	>	>=	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	21	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	21	3	0	1	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	21	3	0	1	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	21	3	0xffffffffffffffff	0xfffffffffffffffe	refused	0	if st.len==0 or st[0]>bank.len: return 0xffffffffffffffff
+shared/aborted_api.lsrk	22	3	0	1	refused	0	var s=AhAbortQueue(count:st[0])
+shared/aborted_api.lsrk	23	1	not ah_aborts_find(s:,rank:0)	true	refused	0	if not ah_aborts_find(s:,rank:0): return 0
+shared/aborted_api.lsrk	23	1	not ah_aborts_find(s:,rank:0)	false	SURVIVED	0	if not ah_aborts_find(s:,rank:0): return 0
+shared/aborted_api.lsrk	23	1	not	(removed)	refused	0	if not ah_aborts_find(s:,rank:0): return 0
+shared/aborted_api.lsrk	23	3	0	1	refused	0	if not ah_aborts_find(s:,rank:0): return 0
+shared/aborted_api.lsrk	23	3	0	1	refused	0	if not ah_aborts_find(s:,rank:0): return 0
+shared/aborted_api.lsrk	25	3	0	1	refused	0	st[0]=s.count

@@ -1,0 +1,323 @@
+from "types.lsrk" import AtSpan, AtRequest, AtCompletion
+from "shared/cargo_metadata.lsrk" import AtCargoRange
+from "shared/input_names.lsrk" import AtInputName, at_input_name_new
+from "shared/snapshot_rows.lsrk" import AtWatchedInput
+from "shared/snapshot_files.lsrk" import at_snapshot_observation
+from "shared/file_state.lsrk" import AtFileState, at_file_state_new, at_file_state_digest
+from "shared/manifest_set.lsrk" import at_manifest_collect, at_manifest_same
+from "shared/source_listing.lsrk" import AtSourceListing, at_source_listing_new, at_source_listing_publish, at_source_listing_find, at_source_listing_verify
+from "shared/input_paths.lsrk" import AtInputPath, at_input_path_add, at_input_path_find, at_common_files
+from "shared/source_roots.lsrk" import at_source_root_add, at_path_order_key
+from "shared/source_owners.lsrk" import AtSourceScope, at_source_owner_add, at_source_nearest, at_source_scope
+from "shared/watch_list.lsrk" import AtPathList, at_path_list_new, at_path_list_add, at_path_list_get, at_shared_watch
+from "shared/loader_paths.lsrk" import at_loader_capture, at_loader_find
+from "shared/exempt_roots.lsrk" import AtExemptRoot, at_exempt_include, at_exempt_find
+from "shared/lock_identities.lsrk" import AtLockIdentity, at_lock_identity_new, at_lock_identity_insert, at_lock_identity_find, at_locked_digest, at_locked_find
+from "shared/metadata_call.lsrk" import AtMetadataCall, at_metadata_call_new, at_metadata_call_take, at_metadata_call_finish
+from "shared/watch_call.lsrk" import AtWatchCall, at_watch_begin, at_watch_complete
+from "shared/discovery_bytes.lsrk" import AtDiscoveryBytes, at_discovery_bytes_new, at_discovery_bytes_add, at_discovery_bytes_find, at_discovery_bytes_release
+
+fn at_ci_fits(raw: Slice[u8], s: AtSpan) -> bool:
+	return s.start<=raw.len and s.length<=raw.len-s.start
+
+// Counts include one success bit by biasing the count by one. Empty
+// collections are successful. Zero never publishes a partial result.
+@export_abi
+pub fn at_catalogue_manifests(listing: Slice[u8], edit raw: Slice[u8], edit keys: Slice[AtSpan]) -> u32:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(0)
+	var rows: Arena[AtInputName]=arena_new(0)
+	if not at_manifest_collect(edit rows:,edit bytes:,listing:): return 0
+	if rows.len>keys.len or bytes.len>raw.len: return 0
+	for i in 0..<bytes.len: raw[i]=bytes.at(i)
+	for i in 0..<rows.len: keys[i]=rows.at(i).key
+	return rows.len+1
+
+@export_abi
+pub fn at_catalogue_save_listing(argc, size: u32, edit dst: Slice[AtSourceListing]) -> bool:
+	facets fuel
+	if dst.len!=1: return false
+	let args=AtCargoRange(first: 0,count: argc)
+	let row=at_source_listing_new(args:,before: AtSpan(start: 0,length: size))
+	var rows: Arena[AtSourceListing]=arena_new(0)
+	if not at_source_listing_publish(edit rows:,row:,args: argc,bytes: size): return false
+	dst[0]=rows.at(0)
+	return true
+
+// Compare the manifest set first, including for per-package checks
+// where the complete workspace listing is deliberately not compared.
+@export_abi
+pub fn at_catalogue_verify_listing(manifests, before, after: Slice[u8], argc: u32, saved: Slice[AtSourceListing]) -> u32:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(0)
+	var old: Arena[AtInputName]=arena_new(0)
+	var fresh: Arena[AtInputName]=arena_new(0)
+	if not at_manifest_collect(edit rows: old,edit bytes:,listing: manifests): return 0
+	if not at_manifest_collect(edit rows: fresh,edit bytes:,listing: after): return 0
+	let same=at_manifest_same(before: old,after: fresh,bytes:)
+	if saved.len==0:
+		if same: return 1
+		return 2
+	if saved.len!=1: return 0
+	var rows: Arena[AtSourceListing]=arena_new(0)
+	if not at_source_listing_publish(edit rows:,row: saved[0],args: argc,bytes: before.len): return 0
+	let slot=at_source_listing_find(rows:,args: AtCargoRange(first: 0,count: argc))
+	if slot>=rows.len: return 0
+	var data: Arena[u8]=arena_new(0)
+	for i in 0..<before.len:
+		if not data.push(before[i]): return 0
+	return 1+at_source_listing_verify(row: rows.at(slot),bytes: data,after:,manifests: same)
+
+@export_abi
+pub fn at_catalogue_common_files(files: Slice[AtWatchedInput], manifest: u32, fixture: bool, edit dst: Slice[AtInputPath]) -> u32:
+	facets fuel
+	if manifest==4294967295: return 0
+	var table: Arena[AtWatchedInput]=arena_new(0)
+	var rows: Arena[AtInputPath]=arena_new(0)
+	for i in 0..<files.len:
+		if files[i].path!=i: return 0
+		if fixture:
+			if not at_input_path_add(edit rows:,path: i): return 0
+		else:
+			if not table.push(files[i]): return 0
+	if not fixture and not at_common_files(edit rows:,files: table,manifest:): return 0
+	if rows.len>dst.len: return 0
+	for i in 0..<rows.len: dst[i]=rows.at(i)
+	return rows.len+1
+
+@export_abi
+pub fn at_catalogue_common_hit(saved: Slice[AtInputPath], path: u32) -> u32:
+	facets fuel
+	var rows: Arena[AtInputPath]=arena_new(0)
+	if path==4294967295: return 1
+	for i in 0..<saved.len:
+		if not rows.push(saved[i]): return 0
+	if at_input_path_find(rows:,path:)!=4294967295: return 2
+	return 1
+
+// The first part of the loan holds the selected roots, the suffix
+// holds every local owner. Return one component-ordered union.
+@export_abi
+pub fn at_catalogue_source_map(raw: Slice[u8], keys: Slice[AtSpan], split: u32, edit dst: Slice[AtSourceScope]) -> u32:
+	facets fuel
+	if split>keys.len: return 0
+	var bytes: Arena[u8]=arena_new(0)
+	var roots: Arena[AtInputName]=arena_new(0)
+	var owners: Arena[AtInputName]=arena_new(0)
+	var ordered: Arena[AtInputName]=arena_new(0)
+	for i in 0..<keys.len:
+		let s=keys[i]
+		if not at_ci_fits(raw:,s:): return 0
+		let path=raw.tail(s.start).take(s.length)
+		if i<split:
+			if not at_source_root_add(edit roots:,edit bytes:,path:,value: i): return 0
+		else:
+			if not at_source_owner_add(edit owners:,edit bytes:,directory: path,path: i): return 0
+		if not at_source_root_add(edit roots: ordered,edit bytes:,path:,value: i): return 0
+	if ordered.len>dst.len: return 0
+	for i in 0..<ordered.len:
+		let key=ordered.at(i).key
+		if key.start>bytes.len or key.length>bytes.len-key.start: return 0
+		let row=at_source_scope(roots:,owners:,bytes:,key:)
+		if row.path>=keys.len: return 0
+		dst[i]=row
+	return ordered.len+1
+
+@export_abi
+pub fn at_catalogue_nearest(raw: Slice[u8], keys: Slice[AtSpan], split: u32) -> u32:
+	facets fuel
+	if split>=keys.len: return 0
+	var bytes: Arena[u8]=arena_new(0)
+	var owners: Arena[AtInputName]=arena_new(0)
+	var ancestors: Arena[AtInputName]=arena_new(0)
+	for i in 0..<keys.len:
+		let s=keys[i]
+		if not at_ci_fits(raw:,s:): return 0
+		let path=raw.tail(s.start).take(s.length)
+		if i<split:
+			if not at_source_owner_add(edit owners:,edit bytes:,directory: path,path: i): return 0
+		else:
+			let start=bytes.len
+			if not at_path_order_key(edit bytes:,path:): return 0
+			let key=AtSpan(start:,length: bytes.len-start)
+			if not ancestors.push(at_input_name_new(key:,value: i)): return 0
+	let slot=at_source_nearest(owners:,bytes:,ancestors:)
+	if slot>=keys.len: return 0
+	return slot+1
+
+@export_abi
+pub fn at_catalogue_exempt(raw: Slice[u8], keys: Slice[AtSpan], resolved: bool) -> u32:
+	facets fuel
+	if keys.len<2: return 0
+	var bytes: Arena[u8]=arena_new(0)
+	var roots: Arena[AtExemptRoot]=arena_new(0)
+	var path=AtSpan(start: 0,length: 0)
+	var canonical=path
+	for i in 0..<keys.len:
+		let s=keys[i]
+		if not at_ci_fits(raw:,s:): return 0
+		let start=bytes.len
+		if not at_path_order_key(edit bytes:,path: raw.tail(s.start).take(s.length)): return 0
+		let key=AtSpan(start:,length: bytes.len-start)
+		if i<keys.len-2:
+			if not at_exempt_include(edit roots:,bytes:,path: i,key:): return 0
+		else:
+			if i==keys.len-2: path=key
+			else: canonical=key
+	if path.start>bytes.len or path.length>bytes.len-path.start: return 0
+	if canonical.start>bytes.len or canonical.length>bytes.len-canonical.start: return 0
+	if at_exempt_find(roots:,bytes:,path:,canonical:,resolved:)!=4294967295: return 2
+	return 1
+
+fn at_ci_unpack_list(row: AtPathList, paths: Arena[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if row.items.count>dst.len: return 0
+	for i in 0..<row.items.count:
+		let id=at_path_list_get(row:,paths:,index: i)
+		if id==4294967295: return 0
+		dst[i]=id
+	return row.items.count+1
+
+@export_abi
+pub fn at_catalogue_shared_watch(raw: Slice[u8], keys: Slice[AtSpan], fixture: bool, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(0)
+	var ordered: Arena[AtInputName]=arena_new(0)
+	var paths: Arena[u32]=arena_new(0)
+	var row=at_path_list_new(first: 0)
+	for i in 0..<keys.len:
+		let s=keys[i]
+		if not at_ci_fits(raw:,s:): return 0
+		if fixture:
+			if not at_path_list_add(edit row:,edit paths:,path: i): return 0
+		else:
+			if not at_source_root_add(edit roots: ordered,edit bytes:,path: raw.tail(s.start).take(s.length),value: i): return 0
+	if not fixture and not at_shared_watch(edit row:,edit paths:,ordered:): return 0
+	return at_ci_unpack_list(row:,paths:,edit dst:)
+
+@export_abi
+pub fn at_catalogue_loader_list(ids: Slice[u32], keep: Slice[u8], slot: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var rows: Arena[AtPathList]=arena_new(0)
+	var paths: Arena[u32]=arena_new(0)
+	if not at_loader_capture(edit rows:,edit paths:,ids:,keep:): return 0
+	let selected=at_loader_find(rows:,paths:,slot:)
+	if selected>=rows.len: return 0
+	return at_ci_unpack_list(row: rows.at(selected),paths:,edit dst:)
+
+// A zero result means invalid storage. A negative result names the
+// first duplicate. MAX in a query result is a missing Cargo package.
+@export_abi
+pub fn at_catalogue_identities(keys: Slice[AtLockIdentity], split, empty: u32, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if empty==4294967295 or split>keys.len or dst.len!=keys.len-split: return 0
+	var rows: Arena[AtLockIdentity]=arena_new(0)
+	for i in 0..<keys.len:
+		let k=keys[i]
+		if k.name==4294967295 or k.version==4294967295: return 0
+		let entry=at_lock_identity_new(name: k.name,version: k.version,source: k.source,empty:,record: i)
+		if i<split:
+			let status=at_lock_identity_insert(edit rows:,entry:)
+			if status==1: return -as_i64(i)-1
+			if status!=0: return 0
+		else:
+			let slot=at_lock_identity_find(rows:,key: entry)
+			var record: u32=4294967295
+			if slot<rows.len: record=rows.at(slot).record
+			dst[i-split]=record
+	return 1
+
+// One invocation per digest space. IDs following split are probes,
+// not insertions. Missing dependencies keep the invalid ID.
+@export_abi
+pub fn at_catalogue_digests(raw: Slice[u8], keys: Slice[AtSpan], split: u32, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if split>keys.len or dst.len!=keys.len-split: return false
+	var bytes: Arena[u8]=arena_new(0)
+	var rows: Arena[AtInputName]=arena_new(0)
+	for i in 0..<raw.len:
+		if not bytes.push(raw[i]): return false
+	for i in 0..<keys.len:
+		let id=keys[i]
+		if id.start>bytes.len or id.length>bytes.len-id.start: return false
+		if i<split:
+			if not at_locked_digest(edit rows:,bytes:,id:,digest: i,count: split): return false
+		else:
+			dst[i-split]=at_locked_find(rows:,bytes:,id:)
+	return true
+
+@export_abi
+pub fn at_catalogue_resolve(generation: u64, recipe, loader: u32, recorded, bypass: bool, edit dst: Slice[AtMetadataCall]) -> u32:
+	if recipe==4294967295 or loader==4294967295 or dst.len!=1: return 0
+	var call=at_metadata_call_new(generation:,recipe:,loader:,recorded:,bypass:)
+	let route=at_metadata_call_take(edit call:)
+	dst[0]=call
+	return route+1
+
+@export_abi
+pub fn at_catalogue_resolved(generation: u64, recipe, loader, value, length: u32, failed: bool, edit dst: Slice[AtMetadataCall]) -> bool:
+	if dst.len!=1: return false
+	var call=dst[0]
+	if not at_metadata_call_finish(edit call:,generation:,recipe:,loader:,value:,length:,failed:): return false
+	dst[0]=call
+	return true
+
+// The stable slice index has already located the path. A hit needs
+// no metadata. A miss starts a fresh transaction for the new slot.
+@export_abi
+pub fn at_catalogue_watch_request(generation: u64, ticket: i64, slot: u32, edit dst: Slice[AtWatchCall]) -> u32:
+	facets fuel
+	if ticket==0 or slot==4294967295 or dst.len!=1: return 0
+	if ticket>0: return 1
+	var files: Arena[AtWatchedInput]=arena_new(0)
+	let call=at_watch_begin(files:,generation:,sequence: 1,path: slot)
+	dst[0]=call
+	return call.request.op
+
+@export_abi
+pub fn at_catalogue_observed(generation, sequence: u64, slot: u32, error: i32, tape: Slice[u64], edit dst: Slice[AtWatchCall], edit words: Slice[u64]) -> i64:
+	facets fuel
+	if dst.len!=1 or (tape.len!=0 and tape.len!=12 and tape.len!=16): return 0
+	if slot==4294967295 or (error==0)!=(tape.len>0): return 0
+	var call=dst[0]
+	var row=at_file_state_new(dev: 0,ino: 0,changed: 0,changed_ns: 0,modified: 0,modified_ns: 0,size: 0,link_dev: 0,link_ino: 0,link_changed: 0,link_changed_ns: 0)
+	if tape.len>=12:
+		row=at_file_state_new(dev: tape[1],ino: tape[2],changed: tape[3],changed_ns: tape[4],modified: tape[5],modified_ns: tape[6],size: tape[7],link_dev: tape[8],link_ino: tape[9],link_changed: tape[10],link_changed_ns: tape[11])
+		if tape.len==16: at_file_state_digest(edit row:,a: tape[12],b: tape[13],c: tape[14],d: tape[15])
+	var files: Arena[AtWatchedInput]=arena_new(0)
+	var states: Arena[AtFileState]=arena_new(0)
+	let done=AtCompletion(generation:,sequence:,op: 4,handle: slot,result: 0,error:,data: 0,count: 0)
+	if not at_watch_complete(edit call:,edit files:,edit states:,done:,row:): return 0
+	dst[0]=call
+	if call.phase==2: return -1
+	let n=at_snapshot_observation(files:,states:,path: slot,edit words:)
+	if n<0: return 0
+	return n+1
+
+@export_abi
+pub fn at_catalogue_bytes_add(generation: u64, first: bool, value: Slice[u8], edit jobs: Slice[AtDiscoveryBytes], edit rows: Slice[AtSpan], edit bytes: Slice[u8]) -> u32:
+	facets fuel
+	if jobs.len!=1: return 0
+	var job=jobs[0]
+	if first:
+		if job.live!=0 or job.generation==generation: return 0
+		job=at_discovery_bytes_new(generation:)
+	let slot=at_discovery_bytes_add(edit job:,generation:,edit rows:,edit bytes:,value:)
+	if slot==4294967295: return 0
+	jobs[0]=job
+	return slot+1
+
+@export_abi
+pub fn at_catalogue_bytes_get(generation: u64, slot: u32, jobs: Slice[AtDiscoveryBytes], rows: Slice[AtSpan], bytes: Slice[u8]) -> u32:
+	if jobs.len!=1: return 0
+	let index=at_discovery_bytes_find(job: jobs[0],generation:,rows:,bytes:,slot:)
+	if index==4294967295: return 0
+	return index+1
+
+@export_abi
+pub fn at_catalogue_bytes_release(generation: u64, edit jobs: Slice[AtDiscoveryBytes]) -> bool:
+	if jobs.len!=1: return false
+	var job=jobs[0]
+	if not at_discovery_bytes_release(edit job:,generation:): return false
+	jobs[0]=job
+	return true

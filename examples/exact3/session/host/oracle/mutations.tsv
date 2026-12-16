@@ -102,3 +102,9 @@ if not returned: return 8589934592	if not returned: return 0
 if clear: return 0	if clear: return 1
 if indent==4294967295: return 0	if false: return 0
 if end==size: return size	if false: return size
+tag>11	tag>12
+if tag!=11: return -2	if false: return -2
+((bits>>52)&2047)==2047	((bits>>52)&2047)>=2046
+w.at>=dst.len-depth	w.at>dst.len-depth
+if exponent==2047:	if exponent==2046:
+if r.bad or len>src.len-r.pos: return -2	if r.bad: return -2

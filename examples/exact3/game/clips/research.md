@@ -8,7 +8,7 @@ Run six alternating pairs of one million calls to the name-to-id function over f
 
 ## Clocks, markers and springs
 
-K implements the fixed-point cursor with a pair of u64 words. Reduction in four 16-bit steps preserves the phase beyond tick 2^48. The event API returns an unpublished prefix on a short output loan. It has no world access. Independent Rust vectors compare the marker order at both ends and repeated ticks, captured single-run phases and fade weights. The Rust gameplay path still applies root motion and pushes events.
+K implements the fixed-point cursor with a pair of u64 words. Reduction in four 16-bit steps preserves the phase beyond tick 2^48. The event API returns an unpublished prefix on a short output loan. It has no world access. Independent Rust vectors compare the marker order at both ends and repeated ticks, captured single-run phases and fade weights. Rust applies the requested root delta to World and invokes the event sink.
 
 The spring uses the unchanged math port for deterministic exponentials and sine/cosine. K computes the low fraction of a turn before rounding the product. It owns all three damping regimes, the phase anchor, energy checks, retarget, and both seeded evaluation paths. Comparison covers 213 spring inputs including large exponents, before-start reads and nested refusal codes. The partial adapter removes the spring calculations, retains Rust's Data and error types and links generated FFI through a separate private package. The definitions in vendor/game/math/shaders/definitions.lsrk are a committed expansion of the pinned core sampling macro with the vendored math shader expander. No local replacement for shader arithmetic is needed.
 
@@ -35,8 +35,8 @@ The adapter still owns allocation for large noncontiguous point arrays.
 
 The mixed clock uses two u64 words. K retains the remainder over its previous
 denominator, converts it when the weights change, folds exact seams and maps
-travel to each clip. The Rust adapter still performs the loop over winning
-markers and root channels. The oracle follows 240 steps, changing weights on
+travel to each clip. Rust iterates winning clips. K schedules the marker requests and
+accumulates root motion within each run. The oracle follows 240 steps, changing weights on
 each step, at both extremes of the signed rate and near the maximum length.
 Normal samples compare both clip positions and the saved fraction. Native
 fault switches are exercised by the adapter tests. The K check does not
@@ -104,8 +104,8 @@ and an earlier data text module. Keeping its dependencies unchanged in
 a second join avoids mixing two cursor layouts. The asset library comes
 from the same indexed dependency snapshot. Mixing the later UTF-8
 provider into that join also failed the gc_draw no_trap certificate.
-The exact provider dependencies pass both Lean gates with 778 approved
-and 524 residual sites on each target. The two eq_at needles here are
+The exact provider dependencies pass both Lean gates with 780 approved
+and 522 residual sites on each target. The two eq_at needles here are
 literal EXAR magic bytes.
 
 The second module passes nine checks on all four execution paths. Five
@@ -132,33 +132,66 @@ refusal priority. Two small models pass the asset parser before testing
 the missing clip and short pose range. The indexed CLI replay now checks
 every transition including when the clock result becomes observable.
 
-The default kmutate sample across 16 top-level K files produced
-536 edits. The native vector runner exited nonzero for 508 and accepted
-28. No seed timed out. A nonzero run can include a compiler rejection,
+The default kmutate sample across 24 top-level K files produced
+736 edits. The native vector runner exited nonzero for 697 and accepted
+39. No seed timed out. A nonzero run can include a compiler rejection,
 runtime trap or CPU guard. The targeted edits below require an explicit
 failing replay group. Each sweep first checks the unmodified copy.
 The raw results are in `oracle/kmutate-*.tsv`, including header-only
 files where no edit was available. [The survivor table](mutation-survivors.tsv)
 records the reason for each unchanged result.
 
+[Sweep pins](oracle/mutation-pins.tsv) identify the compiler for each source file.
+Unchanged sources retain their original mutation samples.
+
+## Typed clips and playback
+
+The draft reader checks lengths, duplicate names, nonempty channels, tick
+order, canonical lanes, cubic bounds, marker times and root type in Rust
+refusal order. A cubic followed by a nonincreasing tick defers the failure
+to that next key. The marker order uses the input ordinal as the low
+word so equal ticks retain insertion order. Name ordering is by id and
+then by unsigned UTF-8 bytes. The space validator finishes its finite
+coordinate pass before looking for missing clips and testing geometry.
+
+The independent K reader uses channel and key slices without requesting
+a host key. The measure replay reuses the original fixture and loops
+and compares all 30 million y values before accumulation. All 36,045
+float comparisons exercise one input at a time. The generated corpus
+includes both signed zeros, both infinities, NaNs and subnormals. Each
+arithmetic result compares by bits except NaNs, compared by class.
+The public constructor checks also cover 100,000 generated drafts, 4,096
+directories and 2,592 spaces. Inputs include collisions and embedded NULs.
+
+The live reader needs a callback for a game-owned event sink. The K
+continuation requests one marker tick or one delivery at a time. Its
+two searches bracket a stretch in either direction. Exact loop landings
+stay at the endpoint. The next stretch crosses the seam. The adapter
+uses the existing K curve reader for the root values at both endpoints.
+The runtime early-return probes include the calls inserted into travel.
+
+The ABI still borrows u32-length pools. A segmented native resource
+larger than one such pool and the generic Contents codec remain open.
+The clips/indexed provider remains separate from the resident reader.
+
 ## Recorded run
 
 The following totals cover the main join. The indexed module is reported
-separately above. The full check used Laser 91ed8193 and rustc 1.100.1 (20ddd0171 2026-11-25).
+separately above. The full check used Laser 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25).
 It passed 27 groups on optimized native, ASan/UBSan, Pilot and Wasm,
 with 5,334 comparison units including fields, records and calls.
-All 62 targeted parity edits caused replay failures.
-Lean reported 1011 approved and 407 residual sites on native64,
-and 1011 approved and 407 residual sites on wasm32.
+All 68 targeted parity edits caused replay failures.
+Lean reported 1139 approved and 466 residual sites on native64,
+and 1139 approved and 466 residual sites on wasm32.
 Runtime checks remain at residual sites.
 
-The early-return experiment refused 29 skipped runtime calls.
+The early-return experiment refused 39 skipped runtime calls.
 The [audit response](AUDIT-RESPONSE.md) covers the other probes.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 6,372,979.0 | 1,949,696 |
-| K | 22,184,000.5 | 1,949,696 |
+| Rust | 11,424,937.5 | 1,949,696 |
+| K | 22,654,750.0 | 1,949,696 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations

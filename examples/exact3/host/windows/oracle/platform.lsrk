@@ -1,0 +1,179 @@
+// The packed transcript records each native call in five bits. The
+// callback may post at most one event. The oracle also observes whether
+// the window still points at its sender when the invocation returns.
+fn win32_name(id,start,end: u32) -> bool:
+	if id==1: return end==start+9 and WIN_KEYS.eq_at(start,b"ArrowLeft")
+	if id==2: return end==start+10 and WIN_KEYS.eq_at(start,b"ArrowRight")
+	if id==3: return end==start+7 and WIN_KEYS.eq_at(start,b"ArrowUp")
+	if id==4: return end==start+9 and WIN_KEYS.eq_at(start,b"ArrowDown")
+	if id==5: return end==start+3 and WIN_KEYS.eq_at(start,b"Tab")
+	if id==6: return end==start+5 and WIN_KEYS.eq_at(start,b"Enter")
+	if id==7: return end==start+6 and WIN_KEYS.eq_at(start,b"Escape")
+	if id==8: return end==start+1 and WIN_KEYS.eq_at(start,b" ")
+	if id==9: return end==start+4 and WIN_KEYS.eq_at(start,b"Home")
+	if id==10: return end==start+3 and WIN_KEYS.eq_at(start,b"End")
+	if id==11: return end==start+8 and WIN_KEYS.eq_at(start,b"PageDown")
+	if id==12: return end==start+6 and WIN_KEYS.eq_at(start,b"PageUp")
+	if id==13: return end==start+11 and WIN_KEYS.eq_at(start,b"BrowserBack")
+	return false
+
+fn win32_case(msg: u32,wp: u64,lp,bits: u32,answer: i32,calls: u64,kind,a,b,c: u32,attached: bool) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32,10]=fixed_new()
+	var trace: u64=0
+	var live=(bits&32)!=0
+	var event: u32=0
+	var reply: i32=0
+	var cmd: u32=0
+	for i in 0..<18:
+		cmd=win_event(prev: cmd,msg:,wp:,lp:,reply:,edit data: data.as_mut_slice())
+		reply=0
+		if cmd==0 or cmd==17 or cmd==18:
+			if trace!=calls or live!=attached or event!=kind: return false
+			if cmd==17: return answer==1
+			if cmd==18: return answer==71
+			return answer==0
+		if cmd<=16: trace=(trace<<5)|as_u64(cmd)
+		if cmd==1 and live: reply=1
+		if cmd==4: live=false
+		if cmd==30:
+			data[5]=0-%51
+			data[6]=70
+			data[7]=101
+			data[8]=400
+		if cmd==7:
+			if data[5]!=0-%51 or data[6]!=70 or data[7]!=152 or data[8]!=330 or data[9]!=20: return false
+		if cmd==9 and (bits&64)!=0: reply=1
+		if cmd==11:
+			if (bits&128)!=0: reply=1
+			data[0]=data[0]-%3
+			data[1]=data[1]+%4
+		if cmd>=12 and cmd<=16:
+			if (bits&(1<<(cmd-12)))!=0: reply=-1
+			else:
+				if (bits&256)!=0: reply=1
+		if cmd>=21 and cmd<=28:
+			if event!=0 or not live: return false
+			event=cmd-20
+			if event==2 or event==3 or event==4 or event==7:
+				if data[0]!=a or data[1]!=b: return false
+			if event==7 and data[2]!=c: return false
+			if event==8 and not win32_name(id: a,start: data[0],end: data[1]): return false
+			if event==8 and (data[3]!=b or data[4]!=c): return false
+	return false
+
+fn win32_step(prev: u32,reply: i32,param: bool,fault,want,next: u32) -> bool:
+	var state: FixedArray[u32,8]=fixed_new()
+	state[0]=fault
+	let got=win_window(prev:,reply:,parameter: param,edit state: state.as_mut_slice())
+	return got==want and state[0]==next
+
+@export_abi
+pub fn test_win32_window() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,8]=fixed_new()
+	if win_window(prev: 0,reply: 0,parameter: false,edit state: state.as_mut_slice().take_mut(7))!=99: return false
+	state[0]=77
+	state[1]=88
+	if win_window(prev: 0,reply: 0,parameter: false,edit state: state.as_mut_slice())!=1: return false
+	if state[0]!=0 or state[1]!=0 or state[2]!=640 or state[3]!=480 or state[4]!=8388608 or state[5]!=32769 or state[6]!=13565952 or state[7]!=1: return false
+	if win_window(prev: 1,reply: -1,parameter: false,edit state: state.as_mut_slice())!=0: return false
+	if state[0]!=1 or state[1]!=4294967295: return false
+	if not win32_step(prev: 1,reply: 0,param: false,fault: 0,want: 2,next: 0): return false
+	for i in 1..<9:
+		if not win32_step(prev: i,reply: 1,param: false,fault: 0,want: i+1,next: 0): return false
+	for i in 2..<7:
+		if not win32_step(prev: i,reply: 0,param: false,fault: 0,want: 16,next: i): return false
+		var cleanup: u32=13
+		if i<=4: cleanup=15
+		if not win32_step(prev: 16,reply: 0,param: false,fault: i,want: cleanup,next: i): return false
+	if not win32_step(prev: 8,reply: 0,param: false,fault: 0,want: 13,next: 8): return false
+	if not win32_step(prev: 9,reply: -1,param: true,fault: 0,want: 16,next: 9): return false
+	if not win32_step(prev: 16,reply: 0,param: false,fault: 9,want: 11,next: 9): return false
+	if not win32_step(prev: 9,reply: 0,param: true,fault: 0,want: 11,next: 10): return false
+	if not win32_step(prev: 9,reply: 0,param: false,fault: 0,want: 11,next: 0): return false
+	if not win32_step(prev: 9,reply: 1,param: false,fault: 0,want: 10,next: 0): return false
+	if not win32_step(prev: 10,reply: 1,param: false,fault: 0,want: 9,next: 0): return false
+	if not win32_step(prev: 11,reply: 1,param: false,fault: 9,want: 12,next: 9): return false
+	if not win32_step(prev: 12,reply: 0,param: false,fault: 10,want: 13,next: 10): return false
+	if not win32_step(prev: 12,reply: 1,param: false,fault: 9,want: 13,next: 11): return false
+	if not win32_step(prev: 12,reply: 2,param: false,fault: 9,want: 13,next: 12): return false
+	if not win32_step(prev: 13,reply: 0,param: false,fault: 12,want: 14,next: 12): return false
+	if not win32_step(prev: 14,reply: 0,param: false,fault: 12,want: 15,next: 12): return false
+	return win32_step(prev: 15,reply: 0,param: false,fault: 12,want: 0,next: 12)
+
+@export_abi
+pub fn test_win32_paint() -> bool:
+	var dib: FixedArray[u32,5]=fixed_new()
+	if win_paint(prev: 0,width: 1,height: 7,ok: true,edit dib: dib.as_mut_slice().take_mut(4))!=99: return false
+	dib[4]=9
+	if win_paint(prev: 0,width: 1,height: 7,ok: true,edit dib: dib.as_mut_slice())!=1: return false
+	if dib[0]!=1 or dib[1]!=4294967289 or dib[2]!=1 or dib[3]!=32 or dib[4]!=0: return false
+	if win_paint(prev: 1,width: 1,height: 7,ok: false,edit dib: dib.as_mut_slice())!=5: return false
+	if win_paint(prev: 1,width: 1,height: 7,ok: true,edit dib: dib.as_mut_slice())!=2: return false
+	if win_paint(prev: 2,width: 1,height: 7,ok: true,edit dib: dib.as_mut_slice())!=3: return false
+	if win_paint(prev: 2,width: 1,height: 7,ok: false,edit dib: dib.as_mut_slice())!=4: return false
+	if win_paint(prev: 3,width: 1,height: 7,ok: true,edit dib: dib.as_mut_slice())!=0: return false
+	if win_paint(prev: 4,width: 1,height: 7,ok: true,edit dib: dib.as_mut_slice())!=7: return false
+	if win_paint(prev: 7,width: 1,height: 7,ok: false,edit dib: dib.as_mut_slice())!=6: return false
+	return win_paint(prev: 7,width: 1,height: 7,ok: true,edit dib: dib.as_mut_slice())==0
+
+@export_abi
+pub fn test_win32_engine() -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		if win_engine(prev: i,reply: 0)!=i+1: return false
+	for i in 0..<11:
+		if win_engine(prev: i,reply: 3)!=11: return false
+	if win_engine(prev: 4,reply: 0)!=0 or win_engine(prev: 4,reply: 1)!=5: return false
+	if win_engine(prev: 6,reply: 0)!=0 or win_engine(prev: 6,reply: 1)!=5: return false
+	if win_engine(prev: 5,reply: 0)!=8 or win_engine(prev: 5,reply: 1)!=7: return false
+	for i in 7..<9:
+		if win_engine(prev: i,reply: 0)!=9 or win_engine(prev: i,reply: 2)!=0: return false
+	if win_engine(prev: 7,reply: 1)!=10: return false
+	if win_engine(prev: 9,reply: 0)!=6 or win_engine(prev: 10,reply: 0)!=4: return false
+	if f64_to_bits(win_wait(at: f64_from_bits(0x8000000000000000),now: 0.0))!=0: return false
+	if win_time(0.125)!=125.0: return false
+	if win_wait(at: 1002.0,now: 2.0)!=1.0: return false
+	if win_wait(at: 2.0,now: 1002.0)!=0.0: return false
+	if win_wait(at: f64_from_bits(0x7ff8000000000000),now: 2.0)!=0.0: return false
+	return f64_to_bits(win_time(f64_from_bits(0x8000000000000000)))==0x8000000000000000
+
+@export_abi
+pub fn test_win32_channels() -> bool:
+	var data: FixedArray[u32,9]=fixed_new()
+	if win_event(prev: 0,msg: 0,wp: 0,lp: 0,reply: 0,edit data: data.as_mut_slice())!=99: return false
+	if win_unwind(worker: true,failed: false)!=0 or win_unwind(worker: false,failed: false)!=0: return false
+	if win_unwind(worker: true,failed: true)!=15 or win_unwind(worker: false,failed: true)!=1: return false
+	if win_frame(prev: 0,ok: true)!=1 or win_frame(prev: 1,ok: true)!=2: return false
+	if win_frame(prev: 1,ok: false)!=3 or win_frame(prev: 2,ok: false)!=3: return false
+	if win_frame(prev: 2,ok: true)!=4 or win_frame(prev: 5,ok: true)!=6: return false
+	if win_frame(prev: 5,ok: false)!=0 or win_frame(prev: 6,ok: false)!=7: return false
+	if win_frame(prev: 6,ok: true)!=7 or win_frame(prev: 7,ok: false)!=0: return false
+	return win_frame(prev: 7,ok: true)==5
+
+fn win32_text(code: u32,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,65]=fixed_new()
+	if win_fault(code:,hr: 0x80010106,detail: b"!",edit dst: dst.as_mut_slice().take_mut(64))!=0: return false
+	let n=win_fault(code:,hr: 0x80010106,detail: b"!",edit dst: dst.as_mut_slice())
+	return n==want.len and dst.as_slice().eq_at(0,want)
+
+@export_abi
+pub fn test_win32_faults() -> bool:
+	facets no_gc, fuel
+	if not win32_text(code: 0,want: b""): return false
+	if not win32_text(code: 1,want: b"OleInitialize failed (0x80010106)"): return false
+	if not win32_text(code: 2,want: b"SetThreadDpiAwarenessContext: !"): return false
+	if not win32_text(code: 3,want: b"RegisterClassW: !"): return false
+	if not win32_text(code: 4,want: b"CreateWindowExW: !"): return false
+	if not win32_text(code: 5,want: b"SetWindowLongPtrW: !"): return false
+	if not win32_text(code: 6,want: b"GetClientRect: !"): return false
+	if not win32_text(code: 8,want: b"engine thread: !"): return false
+	if not win32_text(code: 9,want: b"GetMessageW: !"): return false
+	if not win32_text(code: 10,want: b"window procedure failed"): return false
+	if not win32_text(code: 11,want: b"worker failed"): return false
+	if not win32_text(code: 13,want: b"GetDC: !"): return false
+	if not win32_text(code: 14,want: b"could not display the window frame"): return false
+	if not win32_text(code: 15,want: b"engine panicked"): return false
+	return win32_text(code: 16,want: b"presenter stopped")

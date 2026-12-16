@@ -1,0 +1,36 @@
+// One-based slots borrow authenticated ReleaseHead rows from the API.
+// Search backwards. A commit may occur in more than one signed release.
+pub record XtcLedger:
+	count: u64
+	request: u64
+	found: u64
+	phase: u32
+
+pub fn xtc_ledger_new(count: u64) -> XtcLedger:
+	var phase: u32=0
+	if count!=0: phase=1
+	return XtcLedger(count: count,request: count,found: 0,phase: phase)
+
+pub fn xtc_ledger_visit(edit row: XtcLedger, slot: u64, commit, key: Slice[u8]) -> bool:
+	requires row.phase<=2
+	facets no_gc, fuel
+	if row.phase!=1 or slot==0 or slot!=row.request or slot>row.count: return false
+	if commit.len==key.len and commit.eq_at(0,key):
+		row.phase=2
+		row.found=slot
+		row.request=0
+	else:
+		row.request=slot-1
+		if slot==1: row.phase=0
+	return true
+
+// A line is the complete caller-supplied signed head plus exactly one LF.
+// Appending changes the byte stream, never the loaded head index.
+pub fn xtc_ledger_frame(head: Slice[u8], edit tail: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let need=as_u64(head.len)+1
+	if need>as_u64(tail.len): return need
+	for i in 0..<head.len:
+		tail[i]=head[i]
+	tail[head.len]=10
+	return need

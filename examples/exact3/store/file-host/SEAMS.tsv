@@ -1,44 +1,44 @@
 seam	kind	rows waiting	lines waiting	state
-Names	object	store/file-host/src/native/fill.rs,store/file-host/src/native/handles.rs,store/file-host/src/native/heads.rs,store/file-host/src/native/kind.rs,store/file-host/src/native/log.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs,store/file-host/src/native/open.rs,store/file-host/src/native/publication.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	6046	open
-native::Volume	object	store/file-host/src/disk.rs,store/file-host/src/native/fill.rs,store/file-host/src/native/handles.rs,store/file-host/src/native/heads.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/open.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	5344	open
-Lease	object	store/file-host/src/disk.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs,store/file-host/src/native/publication.rs,store/file-host/src/native/volume.rs	4139	open
-Names.failed and stopped	payload	store/file-host/src/native/handles.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs,store/file-host/src/native/open.rs,store/file-host/src/native/volume.rs	3848	open
-Volume.files (Entry and Contents)	map	store/file-host/src/native/fill.rs,store/file-host/src/native/handles.rs,store/file-host/src/native/open.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	3355	open
-Log (including Tail and Chained)	object	store/file-host/src/native/fill.rs,store/file-host/src/native/log.rs,store/file-host/src/native/open.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	3335	open
-Io and ReadTrace	storage	store/file-host/src/lib.rs,store/file-host/src/native/handles.rs,store/file-host/src/native/names.rs,store/file-host/src/native/volume.rs	3279	open
-Disk (Legacy or Native)	object	store/file-host/src/disk.rs,store/file-host/src/fault.rs,store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	3247	open
-Fill	object	store/file-host/src/lib.rs,store/file-host/src/native/fill.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs	3102	open
-Unlinked and Retired	storage	store/file-host/src/native/handles.rs,store/file-host/src/native/open.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	3091	open
-Directory	object	store/file-host/powercut/guest.rs,store/file-host/src/fault.rs,store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2995	open
-Handle	object	store/file-host/powercut/guest.rs,store/file-host/src/fault.rs,store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2995	open
-Names.made	storage	store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs,store/file-host/src/native/volume.rs	2991	open
-Volume.segs (Seg)	map	store/file-host/src/native/log.rs,store/file-host/src/native/open.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	2926	open
-Work.by	storage	store/file-host/src/native/handles.rs,store/file-host/src/native/kind.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs,store/file-host/src/native/open.rs,store/file-host/src/native/retire.rs	2862	open
-Handles.open	map	store/file-host/src/native/handles.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/volume.rs	2781	open
-Descriptor	storage	store/file-host/src/native/fill.rs,store/file-host/src/native/handles.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	2737	open
-OpenReader and range visitor	callback	store/file-host/powercut/guest.rs,store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2571	open
-NativeDirectory	object	store/file-host/src/lib.rs,store/file-host/src/native/kind.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/publication.rs	2567	open
-Witness.window	object	store/file-host/src/lib.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	2512	open
-Volume.roots and heads	storage	store/file-host/src/native/heads.rs,store/file-host/src/native/open.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs	2477	open
-Volume.manifests	storage	store/file-host/src/native/mod.rs,store/file-host/src/native/volume.rs	2397	open
-Names.events and trace	storage	store/file-host/powercut/guest.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs	2205	open
-Volume.pending	storage	store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	2089	open
-open_next_when admission	callback	store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2016	open
-Resolution	object	store/file-host/src/native/heads.rs,store/file-host/src/native/open.rs,store/file-host/src/native/volume.rs	1940	open
-Volume.opening	callback	store/file-host/src/native/handles.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/volume.rs	1870	open
-Medium	object	store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs	1650	open
-publication pending and seen paths	storage	store/file-host/src/native/mod.rs,store/file-host/src/native/publication.rs	1397	open
-Seg.image and repair	payload	store/file-host/src/native/log.rs,store/file-host/src/native/open.rs,store/file-host/src/native/segments.rs	1374	open
-Volume.uncovered	storage	store/file-host/src/native/volume.rs	1341	open
-Volume.unheaded	map	store/file-host/src/native/volume.rs	1341	open
-Names.latch and optionally	callback	store/file-host/src/native/fill.rs,store/file-host/src/native/handles.rs,store/file-host/src/native/names.rs	1242	open
-Fault.trace	storage	store/file-host/src/disk.rs,store/file-host/src/fault.rs	1231	open
-Observer	callback	store/file-host/src/disk.rs,store/file-host/src/fault.rs	1231	open
-Made	storage	store/file-host/src/lib.rs	960	open
-Service and Request cells	storage	store/file-host/src/lib.rs	960	open
-Ledger.actions (Action and Edit)	storage	store/file-host/powercut/guest.rs,store/file-host/powercut/ledger.rs	923	open
-Rows	map	store/file-host/powercut/guest.rs,store/file-host/powercut/ledger.rs	923	open
-Legacy.numbers (Numbered)	map	store/file-host/src/disk.rs	807	open
-guest command and receipt	payload	store/file-host/powercut/guest.rs	555	open
-Volume.with_log	callback	store/file-host/src/native/segments.rs	537	open
-checked_header accept	callback	store/file-host/src/native/kind.rs	210	open
+Names	object	store/file-host/src/native/fill.rs,store/file-host/src/native/handles.rs,store/file-host/src/native/heads.rs,store/file-host/src/native/kind.rs,store/file-host/src/native/log.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs,store/file-host/src/native/open.rs,store/file-host/src/native/publication.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	6046	adopted
+native::Volume	object	store/file-host/src/disk.rs,store/file-host/src/native/fill.rs,store/file-host/src/native/handles.rs,store/file-host/src/native/heads.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/open.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	5344	published
+Lease	object	store/file-host/src/disk.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs,store/file-host/src/native/publication.rs,store/file-host/src/native/volume.rs	4139	published
+Names.failed and stopped	payload	store/file-host/src/native/handles.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs,store/file-host/src/native/open.rs,store/file-host/src/native/volume.rs	3848	published
+Volume.files (Entry and Contents)	map	store/file-host/src/native/fill.rs,store/file-host/src/native/handles.rs,store/file-host/src/native/open.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	3355	published
+Log (including Tail and Chained)	object	store/file-host/src/native/fill.rs,store/file-host/src/native/log.rs,store/file-host/src/native/open.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	3335	published
+Io and ReadTrace	storage	store/file-host/src/lib.rs,store/file-host/src/native/handles.rs,store/file-host/src/native/names.rs,store/file-host/src/native/volume.rs	3279	published
+Disk (Legacy or Native)	object	store/file-host/src/disk.rs,store/file-host/src/fault.rs,store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	3247	published
+Fill	object	store/file-host/src/lib.rs,store/file-host/src/native/fill.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs	3102	published
+Unlinked and Retired	storage	store/file-host/src/native/handles.rs,store/file-host/src/native/open.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	3091	adopted
+Directory	object	store/file-host/powercut/guest.rs,store/file-host/src/fault.rs,store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2995	published
+Handle	object	store/file-host/powercut/guest.rs,store/file-host/src/fault.rs,store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2995	published
+Names.made	storage	store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs,store/file-host/src/native/volume.rs	2991	published
+Volume.segs (Seg)	map	store/file-host/src/native/log.rs,store/file-host/src/native/open.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	2926	published
+Work.by	storage	store/file-host/src/native/handles.rs,store/file-host/src/native/kind.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs,store/file-host/src/native/open.rs,store/file-host/src/native/retire.rs	2862	published
+Handles.open	map	store/file-host/src/native/handles.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/volume.rs	2781	published
+Descriptor	storage	store/file-host/src/native/fill.rs,store/file-host/src/native/handles.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	2737	published
+OpenReader and range visitor	callback	store/file-host/powercut/guest.rs,store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2571	published
+NativeDirectory	object	store/file-host/src/lib.rs,store/file-host/src/native/kind.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/publication.rs	2567	published
+Witness.window	object	store/file-host/src/lib.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	2512	published
+Volume.roots and heads	storage	store/file-host/src/native/heads.rs,store/file-host/src/native/open.rs,store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs	2477	published
+Volume.manifests	storage	store/file-host/src/native/mod.rs,store/file-host/src/native/volume.rs	2397	published
+Names.events and trace	storage	store/file-host/powercut/guest.rs,store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs	2205	published
+Volume.pending	storage	store/file-host/src/native/segments.rs,store/file-host/src/native/volume.rs,store/file-host/src/native/witness.rs	2089	published
+open_next_when admission	callback	store/file-host/src/lib.rs,store/file-host/src/native/mod.rs	2016	published
+Resolution	object	store/file-host/src/native/heads.rs,store/file-host/src/native/open.rs,store/file-host/src/native/volume.rs	1940	adopted
+Volume.opening	callback	store/file-host/src/native/handles.rs,store/file-host/src/native/retire.rs,store/file-host/src/native/volume.rs	1870	published
+Medium	object	store/file-host/src/native/mod.rs,store/file-host/src/native/names.rs	1650	published
+publication pending and seen paths	storage	store/file-host/src/native/mod.rs,store/file-host/src/native/publication.rs	1397	published
+Seg.image and repair	payload	store/file-host/src/native/log.rs,store/file-host/src/native/open.rs,store/file-host/src/native/segments.rs	1374	published
+Volume.uncovered	storage	store/file-host/src/native/volume.rs	1341	published
+Volume.unheaded	map	store/file-host/src/native/volume.rs	1341	published
+Names.latch and optionally	callback	store/file-host/src/native/fill.rs,store/file-host/src/native/handles.rs,store/file-host/src/native/names.rs	1242	published
+Fault.trace	storage	store/file-host/src/disk.rs,store/file-host/src/fault.rs	1231	published
+Observer	callback	store/file-host/src/disk.rs,store/file-host/src/fault.rs	1231	published
+Made	storage	store/file-host/src/lib.rs	960	published
+Service and Request cells	storage	store/file-host/src/lib.rs	960	published
+Ledger.actions (Action and Edit)	storage	store/file-host/powercut/guest.rs,store/file-host/powercut/ledger.rs	923	published
+Rows	map	store/file-host/powercut/guest.rs,store/file-host/powercut/ledger.rs	923	published
+Legacy.numbers (Numbered)	map	store/file-host/src/disk.rs	807	published
+guest command and receipt	payload	store/file-host/powercut/guest.rs	555	published
+Volume.with_log	callback	store/file-host/src/native/segments.rs	537	published
+checked_header accept	callback	store/file-host/src/native/kind.rs	210	adopted

@@ -1,0 +1,69 @@
+--- a/spatial/src/lib.rs
++++ b/spatial/src/lib.rs
+@@ -286,7 +286,7 @@
+     let tick = w.tick().0;
+     let spatial = w.capability_mut::<Spatial>();
+     let once = spatial.index.seeded(Seed::RefreshOncePerTick);
+-    if !(once && spatial.index.ticked == Some(tick)) {
++    if spatial.action(0, tick, once, false) == 1 {
+         let i = &spatial.index;
+         let (key, fresh) = (spatial.key, Index::new(i.size, i.coarse_cells, i.offsets));
+         let mut index = std::mem::replace(&mut spatial.index, fresh);
+@@ -504,7 +504,18 @@
+ #[doc(hidden)]
+ #[cfg(debug_assertions)]
+ pub fn inject(w: &mut World, seed: Seed) {
+-    w.capability_mut::<Spatial>().index.seeds |= 1 << seed as u64;
++    let index = &mut w.capability_mut::<Spatial>().index;
++    index.seeds = game_k::shape::game_space_inject(index.seeds, seed as u32).unwrap();
++}
++
++impl Spatial {
++    fn action(&self, op: u32, tick: u64, once: bool, held: bool) -> u32 {
++        game_k::shape::game_space_capability(
++            op, once, self.index.ticked.is_some(), tick, self.index.ticked.unwrap_or(0),
++            self.index.seeded(Seed::CheckpointIndex), held,
++            self.index.seeded(Seed::RebuildOnRestore), self.index.seeded(Seed::SavesIndex),
++        ).unwrap()
++    }
+ }
+
+ impl Capability for Spatial {
+@@ -512,7 +523,7 @@
+         "spatial"
+     }
+     fn checkpoint(&self) -> Box<dyn Any> {
+-        match self.index.seeded(Seed::CheckpointIndex) {
++        match self.action(1, 0, false, false) == 2 {
+             true => Box::new(self.index.clone()),
+             false => Box::new(()),
+         }
+@@ -521,21 +532,22 @@
+     fn restore(&mut self, checkpoint: &dyn Any) {
+         // Only an index under its seed is put in a checkpoint; a release has none.
+         let held = checkpoint.downcast_ref::<Index>();
+-        if let Some(index) = held.filter(|i| i.seeded(Seed::CheckpointIndex)) {
+-            self.index = index.clone();
+-        } else if self.index.seeded(Seed::RebuildOnRestore) {
+-            self.index.since = None;
++        let captured = held.is_some_and(|i| i.seeded(Seed::CheckpointIndex));
++        match self.action(2, 0, false, captured) {
++            3 => self.index = held.unwrap().clone(),
++            4 => self.index.since = None,
++            _ => {}
+         }
+     }
+     fn save(&self, w: &mut Writer) {
+-        if self.index.seeded(Seed::SavesIndex) {
++        if self.action(3, 0, false, false) == 5 {
+             w.u64(self.index.entries.iter().flatten().count() as u64);
+         }
+     }
+     /// Starts the index over: a load is a new store, and the index is built whole
+     /// when first asked.
+     fn load(&mut self, _: &mut DataReader) -> Result<(), DecodeError> {
+-        self.index.since = None;
++        if self.action(4, 0, false, false) == 4 { self.index.since = None; }
+         Ok(())
+     }
+     fn checkpoint_cost(&self) -> Cost {

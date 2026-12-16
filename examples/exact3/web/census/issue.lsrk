@@ -1,0 +1,74 @@
+// The message and remedy are the first and second arguments, respectively.
+// ID is the records catalogue index. A zero optional handle is absent.
+// The second stage issues updates to exact-diag in field order, preserving
+// fields supplied by other groups and all previous fixes.
+fn web_census_issue_row(kind: u32, actual,located,hint: bool) -> WebDiagnostic:
+	var a: u32=0
+	var r: u32=0
+	var h: u32=0
+	if actual: a=1
+	if located: r=1
+	if hint: h=1
+	return WebDiagnostic(id: kind,message: 1,actual: a,source_range: r,help: h)
+
+@export_abi
+pub fn web_census_issue(kind: u32, message,fix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var tag: u32=0
+	if kind==3: tag=4
+	if kind==4: tag=2
+	let row=web_census_issue_row(kind: tag,actual: false,located: false,hint: false)
+	if kind==0:
+		return web_records_diagnostic(tag: row.id,msg: message,fix: b"Remove the named requirement or add its web lowering",edit dst:)
+	if kind==1:
+		return web_records_diagnostic(tag: row.id,msg: message,fix: b"Emit or settle every named item, or refuse its unsupported feature before publication",edit dst:)
+	if kind==2:
+		return web_records_diagnostic(tag: row.id,msg: message,fix:,edit dst:)
+	if kind==3:
+		return web_records_diagnostic(tag: row.id,msg: message,fix: b"Rename the word in app.json and Contract",edit dst:)
+	if kind==4:
+		return web_records_diagnostic(tag: row.id,msg: message,fix: b"Move the active site outside the loop, or add per-instance active lowering",edit dst:)
+	if kind==5:
+		return web_records_diagnostic(tag: row.id,msg: message,fix: b"Remove the named requirement, or build this route with an emitter that supports active regions",edit dst:)
+	if kind==6:
+		return web_records_diagnostic(tag: row.id,msg: b"A hatch needs its literal manifest word",fix: b"Use a manifest hatch word as a literal",edit dst:)
+	if kind==7:
+		return web_records_diagnostic(tag: row.id,msg: message,fix: b"Remove web from this hatch's manifest hosts to publish the authored element, or use a web host with its adapter",edit dst:)
+	return -3
+
+// Return the diagnostic operation in the upper word and its argument size
+// in the lower word. Zero means leave this field alone. The supplied range
+// is the serialized provenance result chosen by web_census_diagnostics.
+@export_abi
+pub fn web_census_change(step: u32, actual: Slice[u8], present: bool, location: Slice[u8], hint: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let row=web_census_issue_row(kind: 0,actual: present,located: location.len!=0,hint:)
+	var op: i64=0
+	var n: i64=0
+	if step==0:
+		if row.source_range==0: return 0
+		if base_validate(location)!=as_u64(location.len): return -2
+		op=30
+		n=web_census_put(edit dst:,pos: 0,s: location)
+	else if step==1:
+		if row.actual==0: return 0
+		op=33
+		n=base_quote(s: actual,edit dst:)
+	else if step==2:
+		if row.help==0: return 0
+		op=36
+		n=web_census_put(edit dst:,pos: 0,s: b"{\"title\":\"Move style values out of `app.ts`/resources into a Contract `derive` with literal arms or theme tokens\",\"applicability\":\"none\",\"action\":{\"kind\":\"command\",\"argv\":[\"exact\",\"--static-web\",\"build\",\"APP\",\"--out\",\"DIRECTORY\"]}}")
+	else if step==3:
+		op=32
+		n=web_census_put(edit dst:,pos: 0,s: b"\"A route whose complete state settles at build time\"")
+	else:
+		return -3
+	if n<0: return n
+	return op*4294967296+n
+
+@export_abi
+pub fn web_census_unmapped(known: bool, index: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not known: return web_census_put(edit dst:,pos: 0,s: b"node")
+	let pos=web_census_put(edit dst:,pos: 0,s: b"node:")
+	return web_census_num(edit dst:,pos:,n: index)

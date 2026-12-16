@@ -1,0 +1,7 @@
+pub fn test_ga_bad_start() -> bool:
+	var state=GaOutputs(start: 32, count: 0, dropped: 0)
+	return ga_keep(edit order: state)<32
+
+pub fn test_ga_bad_count() -> bool:
+	var state=GaOutputs(start: 0, count: 33, dropped: 0)
+	return ga_keep(edit order: state)<32

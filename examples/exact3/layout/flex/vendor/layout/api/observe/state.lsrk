@@ -2,14 +2,32 @@
 // Count past a short output so the caller can reserve exactly once on retry.
 fn la_obs_text(edit dst: Slice[u8], edit pos: u64, s: Slice[u8]) -> void:
 	facets fuel
-	if pos<as_u64(dst.len):
+	// A window starts at -skip modulo 2^64. A single literal may
+	// straddle the left edge even when the window starts above 4 GiB.
+	if pos>9223372036854775807:
+		let before=as_u64(0)-%pos
+		if before<as_u64(s.len):
+			let from=as_u32(before)
+			let n=la_obs_min(a: s.len-from, b: dst.len)
+			for i in 0..<n: dst[i]=s[from+i]
+	else if pos<as_u64(dst.len):
 		let start=as_u32(pos)
 		let n=la_obs_min(a: s.len, b: dst.len-start)
 		for i in 0..<n: dst[start+i]=s[i]
-	pos=pos+as_u64(s.len)
+	pos=pos+%as_u64(s.len)
 
-fn la_obs_leaf(edit dst: Slice[u8], edit pos: u64, data: Slice[u8], span: u64) -> void:
+fn la_obs_leaf(edit plan: Slice[u64], edit dst: Slice[u8], edit pos: u64, data: Slice[u8], span: u64) -> void:
 	facets fuel
+	if plan.len!=0:
+		let cap=as_u64((plan.len-2)/2)
+		if plan[1]>=cap or span==0 or span>cap:
+			plan[1]=LA_OBS_MAX
+			return
+		let at=2+2*as_u32(plan[1])
+		plan[at]=pos+%plan[0]
+		plan[at+1]=span
+		plan[1]=plan[1]+1
+		return
 	let bytes=data.tail(as_u32(span>>32))
 	let _=la_obs_text(edit dst:, edit pos:, s: bytes.take(as_u32(span)))
 
@@ -168,7 +186,7 @@ fn la_obs_audit(edit dst: Slice[u8], edit pos: u64, counts: Slice[u64], owners: 
 	let _=la_obs_number(edit dst:, edit pos:, x: queued)
 	let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
 
-fn la_obs_txn_text(edit dst: Slice[u8], edit pos: u64, m: Slice[u64], data: Slice[u8], pending: u64) -> void:
+fn la_obs_txn_text(edit plan: Slice[u64], edit dst: Slice[u8], edit pos: u64, m: Slice[u64], data: Slice[u8], pending: u64) -> void:
 	facets fuel
 	let _=la_obs_text(edit dst:, edit pos:, s: b"turn active ")
 	let _=la_obs_boolean(edit dst:, edit pos:, flag: m[5])
@@ -193,9 +211,9 @@ fn la_obs_txn_text(edit dst: Slice[u8], edit pos: u64, m: Slice[u64], data: Slic
 	let _=la_obs_text(edit dst:, edit pos:, s: b" ")
 	let _=la_obs_boolean(edit dst:, edit pos:, flag: m[15])
 	let _=la_obs_text(edit dst:, edit pos:, s: b" removed ")
-	let _=la_obs_leaf(edit dst:, edit pos:, data:, span: m[16])
+	let _=la_obs_leaf(edit plan:, edit dst:, edit pos:, data:, span: m[16])
 	let _=la_obs_text(edit dst:, edit pos:, s: b" retired ")
-	let _=la_obs_leaf(edit dst:, edit pos:, data:, span: m[17])
+	let _=la_obs_leaf(edit plan:, edit dst:, edit pos:, data:, span: m[17])
 	let _=la_obs_text(edit dst:, edit pos:, s: b" scratch ")
 	let _=la_obs_number(edit dst:, edit pos:, x: m[18])
 	let _=la_obs_text(edit dst:, edit pos:, s: b" ")
@@ -220,12 +238,12 @@ fn la_obs_txn_text(edit dst: Slice[u8], edit pos: u64, m: Slice[u64], data: Slic
 	let _=la_obs_number(edit dst:, edit pos:, x: m[27])
 	let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
 
-fn la_obs_dump_header(edit dst: Slice[u8], edit pos: u64, r: Slice[u64], data: Slice[u8]) -> void:
+fn la_obs_dump_header(edit plan: Slice[u64], edit dst: Slice[u8], edit pos: u64, r: Slice[u64], data: Slice[u8]) -> void:
 	facets fuel
 	let _=la_obs_text(edit dst:, edit pos:, s: b"observed ")
 	let _=la_obs_node_text(edit dst:, edit pos:, node: r[1])
 	let _=la_obs_text(edit dst:, edit pos:, s: b" parent ")
-	let _=la_obs_leaf(edit dst:, edit pos:, data:, span: r[2])
+	let _=la_obs_leaf(edit plan:, edit dst:, edit pos:, data:, span: r[2])
 	let _=la_obs_text(edit dst:, edit pos:, s: b" at Epoch(")
 	let _=la_obs_number(edit dst:, edit pos:, x: r[3])
 	let _=la_obs_text(edit dst:, edit pos:, s: b") run ")
@@ -244,12 +262,12 @@ fn la_obs_dump_header(edit dst: Slice[u8], edit pos: u64, r: Slice[u64], data: S
 	let _=la_obs_optional_text(edit dst:, edit pos:, id: r[10])
 	let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
 
-fn la_obs_dump_fragment(edit dst: Slice[u8], edit pos: u64, id, span: u64, data: Slice[u8]) -> void:
+fn la_obs_dump_fragment(edit plan: Slice[u64], edit dst: Slice[u8], edit pos: u64, id, span: u64, data: Slice[u8]) -> void:
 	facets fuel
 	let _=la_obs_text(edit dst:, edit pos:, s: b"  ")
 	let _=la_obs_id_text(edit dst:, edit pos:, id: id)
 	let _=la_obs_text(edit dst:, edit pos:, s: b" = ")
-	let _=la_obs_leaf(edit dst:, edit pos:, data:, span: span)
+	let _=la_obs_leaf(edit plan:, edit dst:, edit pos:, data:, span: span)
 	let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
 
 // m: session/generation, tree and calc spans, accepted, sixteen txn fields,
@@ -259,13 +277,29 @@ fn la_obs_dump_fragment(edit dst: Slice[u8], edit pos: u64, id, span: u64, data:
 @export_abi
 pub fn la_layout_job_state_text(m, rows, questions, counts, checks: Slice[u64], pending, held: Slice[u32], data: Slice[u8], edit order: Slice[u32], edit owners: Slice[u32], edit dst: Slice[u8]) -> u64:
 	facets fuel
+	var empty: FixedArray[u64, 1]=fixed_new()
+	return la_obs_state_plan(m:, rows:, questions:, counts:, checks:, pending:, held:, data:, edit order:, edit owners:, edit dst:, edit plan: empty.as_mut_slice().take_mut(0))
+
+// With an empty plan, use packed spans into data. Otherwise the caller
+// lends one pair per external leaf. K returns literal offsets and one-based
+// leaf handles in print order. Only this window of literals crosses the ABI.
+@export_abi
+pub fn la_obs_state_plan(m, rows, questions, counts, checks: Slice[u64], pending, held: Slice[u32], data: Slice[u8], edit order: Slice[u32], edit owners: Slice[u32], edit dst: Slice[u8], edit plan: Slice[u64]) -> u64:
+	facets fuel
 	let n=rows.len/14
 	if m.len<29 or rows.len%14!=0 or questions.len%3!=0 or counts.len%2!=0: return 0
 	let needed=as_u64(held.len)+as_u64(n)+as_u64(questions.len/3)+1
 	if order.len<n or as_u64(owners.len)<needed: return 0
-	if not la_obs_dump_valid(m:, rows:, questions:, counts:, checks:, bytes: data.len): return 0
+	var bytes=data.len
+	var skip: u64=0
+	if plan.len!=0:
+		if plan.len<2 or plan.len%2!=0 or plan[0]>9223372036854775807: return 0
+		bytes=(plan.len-2)/2
+		skip=plan[0]
+		plan[1]=0
+	if not la_obs_dump_valid(m:, rows:, questions:, counts:, checks:, bytes:): return 0
 	let _=la_obs_order(rows:, edit order:)
-	var pos: u64=0
+	var pos=as_u64(0)-%skip
 	var count: u32=0
 	for i in 0..<held.len:
 		let _=la_obs_owner(edit owners:, edit count:, id: LA_OBS_SOME|as_u64(held[i]))
@@ -275,44 +309,44 @@ pub fn la_layout_job_state_text(m, rows, questions, counts, checks: Slice[u64], 
 	let _=la_obs_text(edit dst:, edit pos:, s: b" generation ")
 	let _=la_obs_number(edit dst:, edit pos:, x: m[1])
 	let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
-	let _=la_obs_leaf(edit dst:, edit pos:, data:, span: m[2])
+	let _=la_obs_leaf(edit plan:, edit dst:, edit pos:, data:, span: m[2])
 	let _=la_obs_text(edit dst:, edit pos:, s: b"calculations ")
-	let _=la_obs_leaf(edit dst:, edit pos:, data:, span: m[3])
+	let _=la_obs_leaf(edit plan:, edit dst:, edit pos:, data:, span: m[3])
 	let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
 	var above=false
 	for i in 0..<n:
 		let r=rows.tail(order[i])
 		if r[0]==1:
-			let _=la_obs_dump_header(edit dst:, edit pos:, r:, data:)
+			let _=la_obs_dump_header(edit plan:, edit dst:, edit pos:, r:, data:)
 			if r[10]!=0:
 				let _=la_obs_owner(edit owners:, edit count:, id: r[10])
-				let _=la_obs_dump_fragment(edit dst:, edit pos:, id: r[10], span: r[11], data:)
+				let _=la_obs_dump_fragment(edit plan:, edit dst:, edit pos:, id: r[10], span: r[11], data:)
 			let size=as_u32(r[13])
 			for j in 0..<size:
 				let q=as_u32(r[12])+j*3
 				let _=la_obs_text(edit dst:, edit pos:, s: b"  asked ")
-				let _=la_obs_leaf(edit dst:, edit pos:, data:, span: questions[q])
+				let _=la_obs_leaf(edit plan:, edit dst:, edit pos:, data:, span: questions[q])
 				let _=la_obs_text(edit dst:, edit pos:, s: b" ")
-				let _=la_obs_leaf(edit dst:, edit pos:, data:, span: questions[q+1])
+				let _=la_obs_leaf(edit plan:, edit dst:, edit pos:, data:, span: questions[q+1])
 				let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
 				let _=la_obs_owner(edit owners:, edit count:, id: questions[q+2])
 		else if r[0]==2:
 			let _=la_obs_text(edit dst:, edit pos:, s: b"root ")
 			let _=la_obs_node_text(edit dst:, edit pos:, node: r[1])
 			let _=la_obs_text(edit dst:, edit pos:, s: b" ")
-			let _=la_obs_leaf(edit dst:, edit pos:, data:, span: r[2])
+			let _=la_obs_leaf(edit plan:, edit dst:, edit pos:, data:, span: r[2])
 			let _=la_obs_text(edit dst:, edit pos:, s: b" ")
-			let _=la_obs_leaf(edit dst:, edit pos:, data:, span: r[3])
+			let _=la_obs_leaf(edit plan:, edit dst:, edit pos:, data:, span: r[3])
 			let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
 			let _=la_obs_owner(edit owners:, edit count:, id: r[4])
-			let _=la_obs_dump_fragment(edit dst:, edit pos:, id: r[4], span: r[5], data:)
+			let _=la_obs_dump_fragment(edit plan:, edit dst:, edit pos:, id: r[4], span: r[5], data:)
 		else if r[0]==3:
 			let _=la_obs_text(edit dst:, edit pos:, s: b"held ")
 			let _=la_obs_node_text(edit dst:, edit pos:, node: r[1])
 			let _=la_obs_text(edit dst:, edit pos:, s: b" ")
 			let _=la_obs_id_text(edit dst:, edit pos:, id: r[2])
 			let _=la_obs_text(edit dst:, edit pos:, s: b" below ")
-			let _=la_obs_leaf(edit dst:, edit pos:, data:, span: r[3])
+			let _=la_obs_leaf(edit plan:, edit dst:, edit pos:, data:, span: r[3])
 			let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
 			let _=la_obs_owner(edit owners:, edit count:, id: r[2])
 		else if r[0]==4:
@@ -334,14 +368,15 @@ pub fn la_layout_job_state_text(m, rows, questions, counts, checks: Slice[u64], 
 	let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
 	var tickets: u64=0
 	for i in 0..<pending.len: tickets=tickets+as_u64(pending[i])
-	let _=la_obs_txn_text(edit dst:, edit pos:, m:, data:, pending: tickets)
+	let _=la_obs_txn_text(edit plan:, edit dst:, edit pos:, m:, data:, pending: tickets)
 	for i in 0..<checks.len:
 		let _=la_obs_text(edit dst:, edit pos:, s: b"checking ")
-		let _=la_obs_leaf(edit dst:, edit pos:, data:, span: checks[i])
+		let _=la_obs_leaf(edit plan:, edit dst:, edit pos:, data:, span: checks[i])
 		let _=la_obs_text(edit dst:, edit pos:, s: b"\n")
 	let _=la_obs_radix(edit owners:, n: count)
 	let _=la_obs_audit(edit dst:, edit pos:, counts:, owners: owners.take(count), queued: m[28])
-	return pos
+	if plan.len!=0 and plan[1]!=as_u64(bytes): return 0
+	return pos+%skip
 
 // The owner encodes each UTF-8 leaf as (offset, byte count). Validate
 // before the first write, including the question ranges used to size owners.

@@ -38,6 +38,11 @@ at the pinned checkout and compiler and scratch variables from PORTING.md.
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR, RUST_TREE, RUSTUP_TOOLCHAIN, K_PIN and EXACT3_PIN
 set as in the port environment. Cargo uses the pinned lockfile offline.
+The driver reads the Laser commit from its version output, checks K_PIN
+and uses Cargo's JSON artifact paths. It writes evidence.json and stage
+logs under `$CARGO_TARGET_DIR/wn`. Run `unset RUST_TREE` followed by
+`./check.sh build` for just the K library. The standalone build and
+the replays need the enclosing Laser checkout and no Exact3 source.
 Run `./check.sh bench` for four paired timing and peak RSS samples.
 `./check.sh k` replays the committed vectors without building Rust.
 `./check.sh record` writes freshly harvested vectors into the scratch
@@ -63,8 +68,16 @@ suppress or construct warnings. In the joined job the parent still owns
 scheduling and ranking. The test-only switch disables one operation at a
 time to verify that all eleven results depend on real K calls.
 
-The test and adapter sources are scaffolding. The 647 lines in
+The test and adapter sources are scaffolding. The 672 lines in
 `oracle/adapter/` include the borrowed tree projection, installation
-and forwarding. The other harness sources including check.sh take 870
+and forwarding. The other harness sources including check.sh take 1,098
 lines. Neither count includes generated bindings, vector data, the
 implementation, or copied K dependencies.
+
+The dependent checks run the complete exact-core-eval suite, the
+complete contract library and multi_window_1212 targets, plus the
+navigation cases of the contract integration binary. The evaluator
+requests plans without collecting warnings. The CLI library and both
+integration targets must produce K traces. Navigation must reach every
+operation. See evidence.json for exact selectors. Additional exploratory
+CLI runs and the separate binary timing failure are in research.md.

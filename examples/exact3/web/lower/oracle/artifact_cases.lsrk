@@ -1,0 +1,14 @@
+pub fn test_web_lower_artifact_map() -> bool:
+	facets fuel
+	var store: FixedArray[u8,5]=fixed_new()
+	var spans: FixedArray[u32,8]=fixed_new()
+	var buf: FixedArray[u8,36]=fixed_new()
+	let files=b"\x01\x00\x00\x00z\x01\x00\x00\x00x\x01\x00\x00\x00a\x01\x00\x00\x00y\x01\x00\x00\x00z\x01\x00\x00\x00w"
+	let expected=b"\x01\x00\x00\x00\x00\x00\x00\x00a\x01\x00\x00\x00\x00\x00\x00\x00y\x01\x00\x00\x00\x00\x00\x00\x00z\x01\x00\x00\x00\x00\x00\x00\x00w"
+	if web_lower_artifact(flat: files, digest: false, edit store: store.as_mut_slice(), edit spans: spans.as_mut_slice(), edit dst: buf.as_mut_slice())!=36: return false
+	if not buf.as_slice().eq_at(0,expected): return false
+	if web_lower_artifact(flat: files, digest: false, edit store: store.as_mut_slice().take_mut(4), edit spans: spans.as_mut_slice(), edit dst: buf.as_mut_slice())!=-1: return false
+	if web_lower_artifact(flat: files, digest: false, edit store: store.as_mut_slice(), edit spans: spans.as_mut_slice().take_mut(7), edit dst: buf.as_mut_slice())!=-1: return false
+	for i in 1..<10:
+		if web_lower_artifact(flat: files.take(i), digest: false, edit store: store.as_mut_slice(), edit spans: spans.as_mut_slice(), edit dst: buf.as_mut_slice())!=-3: return false
+	return web_lower_artifact(flat: b"\x01\x00\x00\x00\xff\x00\x00\x00\x00", digest: false, edit store: store.as_mut_slice(), edit spans: spans.as_mut_slice(), edit dst: buf.as_mut_slice())==-2

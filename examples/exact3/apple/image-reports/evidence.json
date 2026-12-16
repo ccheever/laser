@@ -1,0 +1,89 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rungs": {
+    "1": [
+      {
+        "command": "laser verify port.lsrk --lean --json",
+        "exit": 0
+      },
+      {
+        "command": "laser build port.lsrk --target=native64 --lean --release --emit-abi abi --static-lib libport.a",
+        "exit": 0
+      },
+      {
+        "command": "laser build port.lsrk --target=wasm32 --lean --release --wasm-export laser_ir_scrolled -o port.wasm",
+        "exit": 0
+      }
+    ],
+    "2": [
+      {
+        "command": "rustc --version",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 -O $WORK/main.rs -L dependency=deps -L native=. -lstatic=port -o compare",
+        "exit": 0
+      },
+      {
+        "command": "./compare",
+        "exit": 0
+      },
+      {
+        "command": "./compare compare",
+        "exit": 0,
+        "results": [
+          "matched 10006 calls"
+        ]
+      },
+      {
+        "command": "./compare compare",
+        "exit": 101,
+        "expected": "negative control"
+      },
+      {
+        "command": "laser test tests.lsrk --json",
+        "exit": 0
+      },
+      {
+        "command": "laser build tests.lsrk --target=wasm32 --lean --release --wasm-export laser_test_ir_short --wasm-export laser_test_ir_0 --wasm-export laser_test_ir_1 --wasm-export laser_test_ir_2 --wasm-export laser_test_ir_3 --wasm-export laser_test_ir_4 --wasm-export laser_test_ir_5 -o tests.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node $EXACT3_K/engine/core-products/oracle/wasm.cjs test_ir_short test_ir_0 test_ir_1 test_ir_2 test_ir_3 test_ir_4 test_ir_5",
+        "exit": 0,
+        "results": [
+          "replayed 7"
+        ]
+      },
+      {
+        "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+        "exit": 0
+      }
+    ],
+    "3": []
+  },
+  "base": {
+    "text.lsrk": "007"
+  },
+  "lean": {
+    "approved": 90,
+    "residual": 41
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "vectors": 6,
+  "comparison": "matched 10006 calls",
+  "tests": {
+    "passed": 7,
+    "failed": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "wasm": "replayed 7",
+  "mutations": "kmutate: port.lsrk: 25 possible faults, trying 3; unchanged copy passed in 20 s\nkmutate: port.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "passed": true
+}

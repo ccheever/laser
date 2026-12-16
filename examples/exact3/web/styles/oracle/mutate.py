@@ -1,6 +1,6 @@
 """Rebuild one group of K entry points against its committed vectors."""
 from pathlib import Path as P
-import re,subprocess,os
+import re,subprocess,os,hashlib,sys
 import dependencies,json
 def closure(roots): return dependencies.closure(roots,check=False)
 from cases import options,frames,style_cases,length_cases,projections,requests,families
@@ -18,7 +18,7 @@ types=P(os.environ['STYLE_TYPES']).read_text()
 if edit=='option_color.lsrk':
     parts.extend([closure('plan_bytecode_instructions plan_reader_new'),source(edit),options()])
 if edit=='keyframes.lsrk':
-    parts.extend([definition(types,'WebSpan'),closure('motion_animations_parse'),source(edit),frames()])
+    parts.extend([definition(text,'base_compare'),definition(types,'WebSpan'),closure('motion_animations_parse'),source(edit),frames()])
 if edit in ['registry.lsrk','layout.lsrk','styles.lsrk']:
     parts.extend([definition(types,'WebLayoutDefaults'),closure('motion_equal_ascii num_float'),source('registry.lsrk'),source('layout.lsrk'),source('styles.lsrk'),style_cases()])
 if edit=='lengths.lsrk':
@@ -37,6 +37,10 @@ if edit=='projection.lsrk':
 if edit=='validation.lsrk':
     parts.extend([closure('num_unsigned'),definition(source('projection.lsrk'),'web_styles_unsigned'),
         source('registry.lsrk'),source(edit),P('oracle/validation.lsrk').read_text()])
+if sys.argv[1:]==["--fingerprint"]:
+    chunks=["\n".join(parts).encode(),P("oracle/wasm.mjs").read_bytes(),P("oracle/vectors.jsonl").read_bytes()]
+    print(hashlib.sha256(b"\0".join(chunks)).hexdigest())
+    sys.exit(0)
 path=root/'joined.lsrk'
 path.write_text('\n'.join(parts))
 binary=root/'mutated.wasm'

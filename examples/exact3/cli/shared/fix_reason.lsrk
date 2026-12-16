@@ -1,0 +1,49 @@
+// Offsets in the projection loan. One prefix precedes each string.
+// The diagnostic id remains external. CLI stores the borrowed fields.
+pub record XcliFixReason:
+	id: u32
+	detail: u32
+	title: u32
+	category: u32
+	severity: u32
+	end: u32
+
+fn xc_fix_prefix(edit dst: Slice[u8],at,n: u32) -> unit:
+	dst[at]=as_u8(n)
+	dst[at+1]=as_u8(n>>8)
+	dst[at+2]=as_u8(n>>16)
+	dst[at+3]=as_u8(n>>24)
+
+pub fn xcli_fix_text_save(at: u32,text: Slice[u8],edit dst: Slice[u8]) -> u32:
+	requires at<=dst.len
+	facets fuel
+	if dst.len-at<4 or text.len>dst.len-at-4: return at
+	xc_fix_prefix(edit dst:,at:,n: text.len)
+	for i in 0..<text.len: dst[at+4+i]=text[i]
+	return at+4+text.len
+
+pub fn xcli_fix_reason_start(at: u32) -> XcliFixReason:
+	return XcliFixReason(id: at,detail: at,title: at,category: 0,severity: 0,end: at)
+
+pub fn xcli_fix_reason_save(edit r: XcliFixReason,id,detail,title: Slice[u8],category,severity: u32,edit dst: Slice[u8]) -> bool:
+	requires r.end<=dst.len
+	facets fuel
+	if dst.len-r.end<12: return false
+	let room=dst.len-r.end-12
+	if id.len>room or detail.len>room-id.len or title.len>room-id.len-detail.len: return false
+	let a=xcli_fix_text_save(at: r.end,text: id,edit dst:)
+	let b=xcli_fix_text_save(at: a,text: detail,edit dst:)
+	let c=xcli_fix_text_save(at: b,text: title,edit dst:)
+	r.id=r.end
+	r.detail=a
+	r.title=b
+	r.category=category
+	r.severity=severity
+	r.end=c
+	return true
+
+// Exercise all four prefix bytes without a multi-megabyte Pilot loan.
+pub fn test_xcli_reason_prefix() -> bool:
+	var dst: FixedArray[u8,6]=fixed_new()
+	xc_fix_prefix(edit dst: dst.as_mut_slice(),at: 1,n: 305419896)
+	return dst.as_slice().eq_at(0,b"\x00\x78\x56\x34\x12\x00")

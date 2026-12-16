@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/admit.rs,976,src,complete,2,guidance.lsrk rows.lsrk plan.lsrk menu.lsrk header.lsrk controls.lsrk product.lsrk diagnostics.lsrk job.lsrk,K owns admission decisions and refusal storage on typed plans and provider completions. Other groups own manifest reading and external providers.
+apple/tool/src/admit_tests.rs,701,test,replayed,2,oracle/admission.jsonl,All 14 case inputs including the core-plan-only range fixture.
+apple/tool/tests/scene_admission.rs,14,test,untouched,0,,Includes all scene cases. Device assertions need a simulator.
+apple/tool/tests/scene_admission/cases.rs,1472,test,untouched,0,,2 host tests passed. 12 simulator cases require mounted UIKit state.
+apple/tool/tests/scene_admission/colour.rs,162,test,untouched,0,,2 simulator cases
+apple/tool/tests/scene_admission/safe_area.rs,882,test,untouched,0,,1 host test passed. 5 simulator cases need device readings.

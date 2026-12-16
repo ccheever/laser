@@ -1,0 +1,99 @@
+from "types.lsrk" import CpActionIntents
+from "intent_types.lsrk" import CpIntentBatch
+from "intent_types.lsrk" import CpIntentRow
+from "intents.lsrk" import cp_intent_push
+from "intents.lsrk" import cp_intent_publish
+from "intents.lsrk" import cp_intent_discard
+from "write_types.lsrk" import CpWriteCall
+
+sum CpWriteProducer:
+	Empty
+	Queue
+	Refresh
+	Slots
+	Action
+
+fn cp_write_producer(tag: u32) -> CpWriteProducer:
+	facets no_gc
+	if tag==0: return CpWriteProducer.Empty
+	if tag==1: return CpWriteProducer.Queue
+	if tag==2: return CpWriteProducer.Refresh
+	if tag==3: return CpWriteProducer.Slots
+	return CpWriteProducer.Action
+
+// Start after validating the reply target and any reservations.
+// A missing plan or state cannot invoke a writer. Phase 1 is uncalled,
+// 2 is awaiting a provider, 3 published and 4 refused.
+pub fn cp_write_start(plan, state, producer: u32) -> CpWriteCall:
+	facets no_gc
+	requires producer<=4
+	var phase: u32=1
+	if plan==0 or state==0: phase=0
+	return CpWriteCall(plan:, state:, producer:, phase:, error: 0)
+
+fn cp_write_refresh(key: u64, pos: u32) -> u32:
+	facets no_gc
+	return 4
+
+fn cp_write_slot(key: u64, pos: u32) -> u32:
+	facets no_gc
+	if key>0xffffffff: return 0
+	return pos+1
+
+// Named operations construct the per-row payload. Slot loan ids
+// refer to the caller's original values, including duplicate writes.
+fn cp_write_rows(edit batch: CpIntentBatch, edit rows: Arena[CpIntentRow], kind: u32, keys: Slice[u64], produce: fn(u64, u32) -> u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<keys.len:
+		let key=keys[i]
+		let payload=produce(key, i)
+		if not cp_intent_push(edit batch:, edit rows:, kind:, key:, payload:): return false
+	return true
+
+fn cp_write_journal(edit batch: CpIntentBatch, edit rows: Arena[CpIntentRow], lines: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<lines:
+		if not cp_intent_push(edit batch:, edit rows:, kind: 1, key: 0, payload: i+1): return false
+	return true
+
+// Invoke a local writer once. Action bodies borrow the evaluator
+// instead, then send all seven result fields through the same batch.
+pub fn cp_write_invoke(edit call: CpWriteCall, edit batch: CpIntentBatch, edit rows: Arena[CpIntentRow], keys: Slice[u64], lines: u32) -> u32:
+	facets no_gc, fuel
+	if call.phase!=1 or batch.ready or rows.len!=0: return 8
+	if lines!=0 and call.producer!=3: return 8
+	var ok=true
+	match cp_write_producer(tag: call.producer):
+		CpWriteProducer.Empty:
+			if keys.len!=0: return 8
+		CpWriteProducer.Queue:
+			if keys.len!=1: return 8
+			ok=cp_intent_push(edit batch:, edit rows:, kind: 5, key: keys[0], payload: 0)
+		CpWriteProducer.Refresh:
+			ok=cp_write_rows(edit batch:, edit rows:, kind: 2, keys:, produce: cp_write_refresh)
+		CpWriteProducer.Slots:
+			ok=cp_write_rows(edit batch:, edit rows:, kind: 0, keys:, produce: cp_write_slot)
+		CpWriteProducer.Action:
+			if keys.len!=0: return 8
+			call.phase=2
+			return 2
+	if ok: ok=cp_write_journal(edit batch:, edit rows:, lines:)
+	if not ok:
+		call.phase=4
+		cp_intent_discard(edit batch:, edit rows:)
+		return 6
+	if not cp_intent_publish(edit batch:, edit rows:, reset: false): return 8
+	call.phase=3
+	return 0
+
+pub fn cp_write_answer(edit call: CpWriteCall, edit batch: CpIntentBatch, edit rows: Arena[CpIntentRow], plan, state, error: u32, reset: bool) -> u32:
+	facets no_gc, fuel
+	if call.phase!=2 or plan!=call.plan or state!=call.state or batch.ready: return 8
+	if error!=0:
+		cp_intent_discard(edit batch:, edit rows:)
+		call.phase=4
+		call.error=error
+		return 1
+	if not cp_intent_publish(edit batch:, edit rows:, reset:): return 8
+	call.phase=3
+	return 0

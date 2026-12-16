@@ -1,10 +1,11 @@
 # Engine input port
 
-The highest verified rung is 2. Five production files remain partial.
-The default contract target fails to compile at the Rust pin. The native
-audit also has a reproducible stock failure. Both block rung 3.
+All seven assigned paths reach rung 2. Five production files remain
+partial. The stock contract and native dialog failures block rung 3,
+and the partial files still need live engine operations. No coverage row
+was raised in this pass.
 
-| Highest rung | Paths | Physical Rust lines |
+| Highest verified rung | Paths | Physical Rust lines |
 | --- | ---: | ---: |
 | 0 | 0 | 0 |
 | 1 | 0 | 0 |
@@ -14,65 +15,70 @@ audit also has a reproducible stock failure. Both block rung 3.
 
 Gesture parsing and mounted height eligibility are complete (263 lines).
 Both local drag cases ran in the integrated engine and their captured
-inputs replayed in K (182 lines). The other 3,828 lines belong to
-partial files. They are the size of those Rust files. The implemented
-K source totals 1,073 lines, excluding dependencies and scaffolding.
+inputs replayed in K (182 lines). The other 3,828 lines are the full
+sizes of the partial files. The group has 1,898 production K lines,
+including shared input records and excluding vendored sources.
+
+## Shared state on compiler 3214567e
+
+| Rust path | New K ownership | Remaining transfer |
+| --- | --- | --- |
+| input.rs | Publication and projection handles, shown queue order, frozen dialog prefix, turn handles and command drain | Session dispatch, mutable Turn payloads, Snapshot application, route and window effects |
+| submit.rs | CeReceiver capture and refused revisions, sorted CeComposition rows, text spans, retained bytes and release latch | ReplyEpoch authority, live mounts and table publication |
+| input_scroll.rs | Covered cache, generation-qualified ancestor matches, leaving headers and turn indices | Reader and header updates, Session measurements after reach actions and Value conversion |
+| host_commands.rs | Pending and resolved packet arenas, stamped prefix, matching refusal, byte reclamation, projected preorder and child spans | Typed command drain, live reader, reveal_row and application scheme effect |
+| reorder.rs | Existing generation-aware slot index, raw name comparison and ordered publication batch | Session commit of virtual-list drops |
+
+DataPath is a trait bound on these implementations. There is no direct
+trait call for ce_request_data to select. BLOCKERS.md gives retained
+line counts and reduced probes. NOTES.md lists the missing operations
+and the owner hooks needed in the lead's combined Rust adapter.
+
+The full lead join at 03cc742837 reports a duplicate CeProjection in
+types.lsrk and snapshot/mount.lsrk. The input dependency join includes
+state, windows, fields, native, viewport, data and routes. It checked
+147 inputs with zero diagnostics. The separate scratch Rust builds
+exercise the input group's own storage adapters. The lead adapter
+still needs to link the three owners and install their storage hooks.
 
 ## Checks
 
-* The three native builds and wasm32 in Node each passed the same
-  148 tests. An isolated K-only tree produced the same source hash.
-  The input archive used compiler 335a4d45 and Rust pin fa6a2bcc.
-  The 136-source lead graph checked with zero diagnostics after
-  merging 549c1a092f.
-* Rust supplied 196 gesture vectors, 186 domain rows and 99 captured
-  observations from four tests. The native campaigns compared six
-  million parser results. One million additional receiver operations
-  matched the reference map, retirement and text comparison checks.
-* All 17 named mutations failed a K assertion. Of 240 sampled changes,
-  239 were refused. At reorder.lsrk line 108, the extra assignment
-  at position 1 writes zero to a zero index.
-* The gesture baseline covered 196,000 calls per sample. The median
-  was 27.79 ms for Rust and 53.93 ms for K. Combined peak RSS was
-  10,752 KiB. See research.md for the optimization and allocation limits.
-* Lean verified both targets with 555 approved and 421 residual
-  sites apiece. The three base providers in the build are snapshot
-  006 and also match the 007 release in the latest merge.
-* The default run outside contract passed 248 with six ignored,
-  including the 89 enabled library tests. The doc target had no tests.
-  With native, typography, tier 2 text and AppKit enabled the library
-  passed 81 of 81. Of three additional native targets, the audit
-  passed 16 and failed one, multi-window passed eight, and scroll
-  speed passed 21. Configuration counts overlap.
-* The real dependent exact-engine-worker passed all 41 tests. Each
-  of 15 bypass probes passed its control and failed on the forced
-  answer. The engine includes Rust implementations on the partial
-  paths, so the results do not establish full K ownership.
-* The default check verifies that both blocked Cargo results match
-  stock. It exits successfully for those exact matches and records
-  `passed: false` for the integrated run. The final receiver stage was
-  added during the rerun and executed separately on that same archive.
-  Subsequent invocations of check.sh run it automatically.
+* The three vendored base files match snapshot 007. The pinned Rust
+  revision is fa6a2bcc. The compiler pin is 3214567e.
+* Optimized native, forced ASan/UBSan, Pilot and wasm32 in Node each
+  passed 178 K tests. A separate tree without Rust sources or RUST_TREE
+  reproduced the source hash and the same tests.
+* The Rust harness reproduced 196 gesture vectors, 186 domain rows
+  and 99 captured observations from four stock cases. The native
+  campaigns compare one million inputs apiece for six parser entries.
+  Further runs cover a million receiver operations, a million float
+  rows compared by bits, a million projected trees against a Rust
+  model and a million control inputs. See research.md for which parts
+  use extracted Rust and which use models. The additional command
+  round trip checked four pending and 13 resolved payloads.
+* All 22 targeted mutations failed K assertions. All 400 sampled
+  mutations were rejected. Six updated or new implementations were
+  sampled again. The four unchanged sweeps retain their earlier pin.
+* The median of seven paired samples of 196,000 gesture calls was
+  18.13 ms for Rust and 38.20 ms for K. Combined peak RSS was
+  10,752 KiB. See oracle/baseline.txt for the raw measurements.
+* Lean verification recorded 859 approved and 660 residual sites on
+  each target. Runtime checks remain at the residual sites.
+* The supplemental range plan passed against stock and the integrated
+  engine. All 28 bypass probes passed their controls and rejected the
+  forced answers. They demonstrate dependence on the selected K calls.
+* The native library passed 81 tests including all five assigned cases.
+  The additional native targets passed 45 and failed one. The default
+  targets outside contract passed 248 with six ignored. The dependent
+  exact-engine-worker passed all 41 tests. These configurations overlap.
+* Repository checks passed 22 tests and verified 2,305 references in
+  337 LLP documents with zero errors and zero unchecked references.
 
-## Remaining work
+## Stock failures
 
-* The pinned core-link body.expr lacks Links.clipboard. Cargo exits
-  101 for the default engine suite and the untouched contract target.
-* The native compiler rejects navigationDetent and navigationGrabber
-  at audit_p2p3_regressions.rs:925. The same test fails before and
-  after the bridge installation.
-* input.rs needs real session action and route transfers. input_scroll.rs
-  needs live measurement, callback and window mutation. submit.rs needs
-  epoch and publication ownership. host_commands.rs needs projection
-  traversal and the command queue. reorder.rs needs the reader, pending
-  drop and action transfer. The integration checkout still lacks data,
-  routes, projection and publish implementations. The adapter uses
-  pinned Rust operations at those boundaries.
-
-See coverage.csv for each row, README.md for ownership, BLOCKERS.md
-for the exact errors and research.md for repaired failures and sampling
-limits. The direct driver records commands and counts in evidence.json.
-
-Repository validation passed all 22 check tests and verified 2,235
-references in 328 LLP documents with zero errors and zero unchecked
-references. The branch diff is confined to this input group.
+The default contract target cannot initialize Links without clipboard
+in core-link/tests/fixtures/body.expr:1. The native dialog audit at
+audit_p2p3_regressions.rs:925 rejects navigationDetent and
+navigationGrabber. The check requires the integrated failures to
+match stock. Matching them does not establish rung 3. evidence.json
+records the integrated result as `passed: false`.

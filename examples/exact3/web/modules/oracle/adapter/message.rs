@@ -47,7 +47,7 @@ pub(crate) fn send(plan: &Plan, args: &[String]) -> Result<String, String> {
         )
         .unwrap();
         if n == -1 {
-            size = size.checked_mul(2).unwrap();
+            size = kw::grow(size);
             continue;
         }
         kw::observed("send");

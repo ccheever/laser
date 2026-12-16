@@ -4,23 +4,23 @@ game/asset-bake/examples/model_digest.rs,8,example,partial,2,model_digest.lsrk,P
 game/asset-bake/src/aseprite.rs,271,src,partial,2,aseprite.lsrk sprite_text.lsrk,Frame and tag parsing and errors. Rust projects sheets.
 game/asset-bake/src/aseprite/timing.rs,210,src,partial,2,timing.lsrk layers.lsrk clip_write.lsrk timing_text.lsrk,K binds timelines and writes tag clips and errors. Rust iterates the selected tags.
 game/asset-bake/src/astc.rs,273,src,complete,2,astc.lsrk,Integer endpoints and weights and block/image codec.
-game/asset-bake/src/bake.rs,1261,src,partial,2,bake.lsrk admission.lsrk catalogue.lsrk ledger.lsrk output.lsrk transaction.lsrk variants.lsrk sources.lsrk make.lsrk shape.lsrk escape.lsrk simulation.lsrk dispatch.lsrk,K drives the source and variant queues. Rust holds settings and drives other sections.
-game/asset-bake/src/compress.rs,924,src,partial,2,blocks.lsrk compress.lsrk texture_text.lsrk,"Block encoders, KTX2 reader and refusal messages. New message replay separate."
+game/asset-bake/src/bake.rs,1261,src,partial,2,bake.lsrk admission.lsrk catalogue.lsrk ledger.lsrk output.lsrk transaction.lsrk variants.lsrk sources.lsrk make.lsrk shape.lsrk escape.lsrk simulation.lsrk dispatch.lsrk names.lsrk bake_errors.lsrk,"K drives admission, import actions, the source and variant queues, ledger and budget checks. Rust retains settings, typed loans and inter-pass control."
+game/asset-bake/src/compress.rs,924,src,complete,2,blocks.lsrk compress.lsrk texture_text.lsrk,"K owns block encoding, chain sizing, KTX2 ingestion and diagnostics. Rust projects constants and lends requested storage."
 game/asset-bake/src/disk.rs,266,src,partial,2,disk.lsrk walk.lsrk simulation.lsrk,"Walk, memo restore, publication and clip encoding. K schedules preparation and publication. Host holds paths and maps results."
 game/asset-bake/src/facts.rs,568,src,partial,2,facts.lsrk model_facts.lsrk fit_text.lsrk fact_errors.lsrk,Fit/normalization and decode errors in K. Rust maps optional fields and enumerates failed contracts.
 game/asset-bake/src/gltf.rs,578,src,partial,2,gltf.lsrk hierarchy.lsrk geometry.lsrk model_build.lsrk,"Materials, nodes and static geometry. Rust marshals results and diagnostics."
 game/asset-bake/src/gltf_accessor.rs,249,src,complete,2,gltf_accessor.lsrk accessor.lsrk,"GLB ranges, accessor checks and sparse and dense component reads. Rust projects descriptors."
 game/asset-bake/src/gltf_animation.rs,443,src,partial,2,gltf_animation.lsrk channels.lsrk animation_read.lsrk clip_write.lsrk animation_text.lsrk,"Samplers and channels, marker order and root extraction. Rust projects Clip and errors."
-game/asset-bake/src/gltf_animation_budget.rs,90,src,partial,2,gltf_animation_budget.lsrk animation_text.lsrk,K controls preflight and the debug meter. Rust supplies physical capacities and projects the fault.
+game/asset-bake/src/gltf_animation_budget.rs,90,src,complete,2,gltf_animation_budget.lsrk animation_text.lsrk,"K owns the limit, preflight, error location and debug meter. Rust projects public faults and physical capacities."
 game/asset-bake/src/gltf_document.rs,62,src,complete,2,gltf_document.lsrk,Embedded URI decode and borrowed binary ranges. Rust lends storage.
 game/asset-bake/src/gltf_json.rs,300,src,complete,2,gltf_json.lsrk,Tape and tree access in K. Rust holds output storage and maps diagnostic codes.
-game/asset-bake/src/gltf_motion.rs,445,src,partial,2,gltf_motion.lsrk skin.lsrk pose.lsrk mesh_skin.lsrk,Palette and weights and pose decomposition and part binding. Rust projects loans and locations.
+game/asset-bake/src/gltf_motion.rs,445,src,partial,2,gltf_motion.lsrk skin.lsrk pose.lsrk mesh_skin.lsrk rig.lsrk,K owns joint lookup and rest rows and palette and bindings. Rust projects loans and locations.
 game/asset-bake/src/inflate.rs,252,src,complete,2,inflate.lsrk deflate.lsrk types.lsrk,Stored fixed and dynamic DEFLATE plus Adler-32. Rust supplies requested output.
 game/asset-bake/src/layout.rs,405,src,partial,2,layout.lsrk sheet.lsrk layout_text.lsrk,"Placement, planning, borders and diagnostics. Rust projects Plan and Laid."
 game/asset-bake/src/lib.rs,222,src,partial,2,lib.lsrk,Nearest name. Formatting and seed checks passed focused tests. Rust exposes types.
 game/asset-bake/src/model_picture.rs,282,src,partial,2,model_picture.lsrk bundle.lsrk picture_bake.lsrk texture_text.lsrk bundle_text.lsrk,K requests PNG and mip buffers and prepares both families. Host projects records.
 game/asset-bake/src/png.rs,296,src,partial,2,png.lsrk,Decode and size and checksums. Rust supplies loans and handles OOM.
-game/asset-bake/src/settings.rs,385,src,partial,2,settings.lsrk,K scans settings and emits diagnostics. Rust projects Settings and Manifest.
+game/asset-bake/src/settings.rs,385,src,complete,2,settings.lsrk,"K owns defaults, scanning, typed output slots, order and errors. Rust projects Settings and Manifest."
 game/asset-bake/src/wav.rs,103,src,complete,2,wav.lsrk types.lsrk message.lsrk,Chunk order and diagnostics and sign-extended PCM. Adapter supplies requested storage.
 game/asset-bake/tests/aseprite.rs,182,test,replayed,0,oracle/adapter/overlay.py,Original cases run through mixed adapter. No full differential or dependent credit.
 game/asset-bake/tests/astc_z1.rs,115,test,replayed,0,oracle/adapter/overlay.py,Original cases run through mixed adapter. No full differential or dependent credit.

@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+timing.lsrk	17	1	keys.len!=samples.len or ids.len<samples.len or dst.len<5	false	refused	60	if keys.len!=samples.len or ids.len<samples.len or dst.len<5: return false
+timing.lsrk	18	1	samples.len==0	true	refused	41	if samples.len==0:
+timing.lsrk	22	1	not	(removed)	refused	44	if not base_sort64(keys:,edit p: ids): return false
+timing.lsrk	22	1	not base_sort64(keys:,edit p: ids)	false	refused	51	if not base_sort64(keys:,edit p: ids): return false
+timing.lsrk	22	1	not base_sort64(keys:,edit p: ids)	true	refused	41	if not base_sort64(keys:,edit p: ids): return false

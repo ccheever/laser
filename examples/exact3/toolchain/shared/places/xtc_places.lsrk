@@ -1,0 +1,52 @@
+from "types.lsrk" import XtcPlace
+
+// An ordered set of resolved paths. Offsets are exclusive ends.
+// Each identity is a presence word, device and inode. Publication
+// discards the temporary ancestor walk and retains no file descriptor.
+pub record XtcPlaces:
+	count: u32
+	used: u32
+
+pub fn xtc_places_new() -> XtcPlaces:
+	return XtcPlaces(count: 0,used: 0)
+
+pub fn xtc_places_add(edit row: XtcPlaces, edit bytes: Slice[u8], edit ends: Slice[u32], edit seen: Slice[u64], path: Slice[u8], present: bool, dev, ino: u64) -> bool:
+	requires row.used<=bytes.len and row.count<=ends.len
+	facets no_gc, fuel
+	let n=row.count
+	let p=row.used
+	if n==ends.len or n>=seen.len/3 or path.len>bytes.len-p: return false
+	if n==0 and p!=0: return false
+	if n>0 and ends[n-1]!=p: return false
+	for i in 0..<path.len:
+		bytes[p+i]=path[i]
+	let k=n*3
+	if present:
+		seen[k]=1
+		seen[k+1]=dev
+		seen[k+2]=ino
+	else:
+		seen[k]=0
+		seen[k+1]=0
+		seen[k+2]=0
+	row.used=p+path.len
+	ends[n]=row.used
+	row.count=n+1
+	return true
+
+// A zero path denotes an invalid lookup. A zero identity on a valid
+// row denotes a resolved path that did not exist at separation time.
+pub fn xtc_places_find(row: XtcPlaces, ends: Slice[u32], seen: Slice[u64], index: u64, edit span: Slice[u32]) -> XtcPlace:
+	requires row.count<=ends.len and span.len==2
+	facets no_gc, fuel
+	var place=XtcPlace(path: 0,ancestors: 0,identity: 0,held: 0)
+	if index>=as_u64(row.count) or row.count>seen.len/3: return place
+	let i=as_u32(index)
+	var start: u32=0
+	if i!=0: start=ends[i-1]
+	if start>ends[i] or ends[i]>row.used or seen[i*3]>1: return place
+	span[0]=start
+	span[1]=ends[i]
+	place.path=i+1
+	if seen[i*3]==1: place.identity=place.path
+	return place

@@ -1,6 +1,7 @@
 {
   "admission": {
     "command": "LIMIT=4 oracle/mutations.sh admission",
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "results": {
       "refused": 4
     },
@@ -8,6 +9,7 @@
   },
   "bundle": {
     "command": "LIMIT=10 oracle/mutations.sh bundle",
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "results": {
       "SURVIVED": 2,
       "refused": 8
@@ -15,14 +17,18 @@
     "seeded": 10
   },
   "diagnostics": {
-    "command": "LIMIT=4 oracle/mutations.sh diagnostics",
+    "command": "LIMIT=40 oracle/mutations.sh diagnostics",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "note": "One of the 39 refused mutants was stopped by PID after lo==src.len could no longer advance under while lo<=src.len. Count 38 automatic refusals and one manual stop.",
     "results": {
-      "refused": 4
+      "SURVIVED": 1,
+      "refused": 39
     },
-    "seeded": 4
+    "seeded": 40
   },
   "effects": {
     "command": "LIMIT=10 oracle/mutations.sh effects",
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "results": {
       "refused": 10
     },
@@ -30,13 +36,24 @@
   },
   "entry": {
     "command": "LIMIT=10 oracle/mutations.sh entry",
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "results": {
       "refused": 10
     },
     "seeded": 10
   },
+  "files": {
+    "command": "LIMIT=20 oracle/mutations.sh files",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "note": "The first sample accepted < to <= at the initial URL byte end. Empty and descending field vectors now reject it. The identical 20 edits were repeated.",
+    "results": {
+      "refused": 20
+    },
+    "seeded": 20
+  },
   "fragment": {
     "command": "LIMIT=10 oracle/mutations.sh fragment",
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "results": {
       "refused": 10
     },
@@ -44,6 +61,7 @@
   },
   "identity": {
     "command": "LIMIT=4 oracle/mutations.sh identity",
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "results": {
       "refused": 4
     },
@@ -51,6 +69,7 @@
   },
   "preparation": {
     "command": "LIMIT=4 oracle/mutations.sh preparation",
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "results": {
       "refused": 4
     },
@@ -58,6 +77,7 @@
   },
   "refusal": {
     "command": "LIMIT=10 oracle/mutations.sh refusal",
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "results": {
       "SURVIVED": 1,
       "refused": 9
@@ -66,13 +86,24 @@
   },
   "script": {
     "command": "LIMIT=10 oracle/mutations.sh script",
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
     "results": {
       "refused": 10
     },
     "seeded": 10
   },
+  "sheet": {
+    "command": "LIMIT=10 oracle/mutations.sh sheet",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "results": {
+      "SURVIVED": 1,
+      "refused": 9
+    },
+    "seeded": 10
+  },
   "tag": {
     "command": "LIMIT=40 oracle/mutations.sh tag",
+    "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "results": {
       "refused": 40
     },

@@ -1,0 +1,13 @@
+pub fn test_cd_merge_due() -> bool:
+	let sign: u64=9223372036854775808
+	if cd_due_choice(at: 0, kind: 0, index: 0, present: false, poll: 0, poll_index: 0)!=0: return false
+	if cd_due_choice(at: 9, kind: 5, index: 0, present: false, poll: 0, poll_index: 0)!=1: return false
+	if cd_due_choice(at: 0, kind: 0, index: 0, present: true, poll: 1, poll_index: 0)!=2: return false
+	if cd_due_choice(at: sign, kind: 5, index: 0, present: true, poll: 0, poll_index: 0)!=1: return false
+	if cd_due_choice(at: 0, kind: 1, index: 0, present: true, poll: sign, poll_index: 0)!=2: return false
+	if cd_due_choice(at: 1, kind: 4, index: 0, present: true, poll: 1, poll_index: 0)!=1: return false
+	if cd_due_choice(at: 1, kind: 4, index: 2, present: true, poll: 1, poll_index: 1)!=2: return false
+	if cd_due_choice(at: 1, kind: 3, index: 2, present: true, poll: 1, poll_index: 1)!=1: return false
+	if cd_due_choice(at: 1, kind: 5, index: 0, present: true, poll: 1, poll_index: 1)!=2: return false
+	if cd_due_choice(at: CD_INF, kind: 3, index: 0, present: true, poll: CD_INF+1, poll_index: 1)!=1: return false
+	return cd_due_choice(at: sign|CD_INF, kind: 3, index: 0, present: true, poll: 18446744073709551615, poll_index: 0)==2

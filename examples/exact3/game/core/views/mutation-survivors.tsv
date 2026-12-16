@@ -4,3 +4,6 @@ overlay.lsrk	13	>	>=	At first == bytes.len the remaining length is zero, so the 
 overlay.lsrk	133	>	>=	Unsigned count is never negative. At zero gc_looks_expire copies zero words and returns true without touching the log.
 overlay.lsrk	133	count>0	true	The only added call has count zero. gc_looks_expire performs no reads or writes for that count and its return is unused.
 audit.lsrk	9	(rh*%al)+%(ah*%rl)	(rh*al)+(ah*rl)	Audit A7. The guard excludes two nonzero high limbs. At most one u32 by u32 product is nonzero and the sum fits u64.
+scene.lsrk	29	0	1	The bound game is tag 4. gc_calls_new stores limit without allocating. gc_calls_present checks readiness and returns success for Resize without consulting limit.
+scene.lsrk	32	0	1	Tag 4 starts with count zero. Both empty rows arenas satisfy the precondition and Resize does not read or append a row.
+scene.lsrk	33	0	1	The frame starts with count zero. Both seen arenas are empty and Resize returns before reservation or any read or write.

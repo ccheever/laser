@@ -1,0 +1,97 @@
+{
+  "computed.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined": "f4a18efa1c807c691ce8ce5232fdae9bbac599cc91365e48299f4be7aba0b4cb",
+    "source": "a653ac1a9adc2dc6fef490e618f0bd9a6c00a0277ccc365c2f5602556f9080ac",
+    "tests_at_row_gate": "713a8c76a827a88fa5b191a3168e83d13e5cc305eda353cc9347fe82edbd32d9",
+    "vectors": "b9b9bb1828ad908babb5eda42fd0ee5f756dcb634a205394e62cc49107d3201c"
+  },
+  "controls.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined": "7c4084a95005d28a532da3ac07f75445330d568e3fc8e1ff04520c545449ec31",
+    "source": "9048c26b2fd613fc3e566cf089a960a7047fb9fd1098612dcd1893e75a528812",
+    "tests_at_row_gate": "025363835b709d4bce392a444971fd590a5923ed04bf7c02934298e51e33b451",
+    "vectors": "b9b9bb1828ad908babb5eda42fd0ee5f756dcb634a205394e62cc49107d3201c"
+  },
+  "decimal.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined": "f4a18efa1c807c691ce8ce5232fdae9bbac599cc91365e48299f4be7aba0b4cb",
+    "source": "0d9cd2ed28161c752818f604d87b99c74c77c66da9037b1d4d28c6b555fa12e4",
+    "tests_at_row_gate": "713a8c76a827a88fa5b191a3168e83d13e5cc305eda353cc9347fe82edbd32d9",
+    "vectors": "b9b9bb1828ad908babb5eda42fd0ee5f756dcb634a205394e62cc49107d3201c"
+  },
+  "declarations_index.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined": "7c4084a95005d28a532da3ac07f75445330d568e3fc8e1ff04520c545449ec31",
+    "source": "dbfa3f2e327f4d986059361019774db9a30970b3588e411fa84bf5672f089e64",
+    "tests_at_row_gate": "025363835b709d4bce392a444971fd590a5923ed04bf7c02934298e51e33b451",
+    "vectors": "b9b9bb1828ad908babb5eda42fd0ee5f756dcb634a205394e62cc49107d3201c"
+  },
+  "names.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined": "f4a18efa1c807c691ce8ce5232fdae9bbac599cc91365e48299f4be7aba0b4cb",
+    "source": "c026e617a8a2535a83129fc383a8a3ffff72e6f0ad57734d8f8c173e4b2d3b26",
+    "tests_at_row_gate": "713a8c76a827a88fa5b191a3168e83d13e5cc305eda353cc9347fe82edbd32d9",
+    "vectors": "b9b9bb1828ad908babb5eda42fd0ee5f756dcb634a205394e62cc49107d3201c"
+  },
+  "observe.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined": "7c4084a95005d28a532da3ac07f75445330d568e3fc8e1ff04520c545449ec31",
+    "source": "44dcca461d4fd2ad3f940228d3d9e175f8cf892da0f6d8ae910b7994ee8a7f7d",
+    "tests_at_row_gate": "025363835b709d4bce392a444971fd590a5923ed04bf7c02934298e51e33b451",
+    "vectors": "b9b9bb1828ad908babb5eda42fd0ee5f756dcb634a205394e62cc49107d3201c"
+  },
+  "percentage.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined": "afc67a07f5db9356adb844f50b50a881e08154d40227b6f7c0bb489b05d94e04",
+    "source": "b7005ed6a3db16527aeaae80d4faea336fdffa9db8a966881077c3e54dc60dc5",
+    "tests_at_row_gate": "d24ffe7c952114f14d6648b36c85305883d8a6ef11433e13ae00290d8e670bac",
+    "vectors": "b9b9bb1828ad908babb5eda42fd0ee5f756dcb634a205394e62cc49107d3201c"
+  },
+  "projection.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined": "f4a18efa1c807c691ce8ce5232fdae9bbac599cc91365e48299f4be7aba0b4cb",
+    "source": "7e1ccb68606805dbd6c714451d2be88f244a8c4bd3611742d5b6bf5242363cb3",
+    "tests_at_row_gate": "713a8c76a827a88fa5b191a3168e83d13e5cc305eda353cc9347fe82edbd32d9",
+    "vectors": "b9b9bb1828ad908babb5eda42fd0ee5f756dcb634a205394e62cc49107d3201c"
+  },
+  "readers_bridge.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined": "afc67a07f5db9356adb844f50b50a881e08154d40227b6f7c0bb489b05d94e04",
+    "scripts": {
+      "computed/oracle/linked.py": "643e78573f107a99056904612be4225affab5a864c5fe072f9a205d82b5f0e27",
+      "computed/oracle/mutant.py": "27178ebf444e998007a1f99bd2c6c4b0c1d78376a18ddb8fb9ba60cefec751b1",
+      "computed/oracle/run.py": "2ea719fa94a3b20967d3b404eacd4776f919ec39159eaf6e905260e656735fb4",
+      "computed/oracle/source.py": "643eaeef8fa49c1063df5ddccafb10e8e0b2ff3c3d53a6a853ead84889a137fa",
+      "computed/oracle/sweep.sh": "f43a994199921e636963d785e3ff0636f7a8f2291767ff6438bc2223e95a0e4f",
+      "oracle/check.py": "c94e262b7a411f58538f48875dbed2889c97761cb66880a7cf2ec0d4632141f4",
+      "oracle/group.py": "ec6c6add11f12cb3669c378d0e9956ac7a77c488bcf9d619e575ce2647598d89",
+      "oracle/wasm-cc.sh": "34c89599c10604a3c5c51a27f95b80eb8b2a0066b13281f1a69a7e353344f5b1",
+      "oracle/wasm.js": "6dd82ebfd71127948df5c4d691fb3f901f08a140e07580cb78c9f64b28086a07"
+    },
+    "source": "f767ba98d28722bb34da8cf1c8a8581796e1aff3d078bf19e00c956c8db3d675",
+    "tests_at_row_gate": "d24ffe7c952114f14d6648b36c85305883d8a6ef11433e13ae00290d8e670bac",
+    "vectors": "b9b9bb1828ad908babb5eda42fd0ee5f756dcb634a205394e62cc49107d3201c"
+  },
+  "rows.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined": "f4a18efa1c807c691ce8ce5232fdae9bbac599cc91365e48299f4be7aba0b4cb",
+    "source": "38e47551a4c4ee3f394f2316344b86240223b76efd40599c5050a7a49d31f160",
+    "tests_at_row_gate": "713a8c76a827a88fa5b191a3168e83d13e5cc305eda353cc9347fe82edbd32d9",
+    "vectors": "b9b9bb1828ad908babb5eda42fd0ee5f756dcb634a205394e62cc49107d3201c"
+  },
+  "session_driver.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined": "7c4084a95005d28a532da3ac07f75445330d568e3fc8e1ff04520c545449ec31",
+    "source": "3db94aadc8387d723c16f4fcfc589ba2355319f1ae671e70ccd5bed4f77a953b",
+    "tests_at_row_gate": "025363835b709d4bce392a444971fd590a5923ed04bf7c02934298e51e33b451",
+    "vectors": "b9b9bb1828ad908babb5eda42fd0ee5f756dcb634a205394e62cc49107d3201c"
+  },
+  "tracks.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "joined": "f4a18efa1c807c691ce8ce5232fdae9bbac599cc91365e48299f4be7aba0b4cb",
+    "source": "11f01dcc720c638ad4b31637d600b74b6efc397126c4b34442e1ba19efed70f8",
+    "tests_at_row_gate": "713a8c76a827a88fa5b191a3168e83d13e5cc305eda353cc9347fe82edbd32d9",
+    "vectors": "b9b9bb1828ad908babb5eda42fd0ee5f756dcb634a205394e62cc49107d3201c"
+  }
+}

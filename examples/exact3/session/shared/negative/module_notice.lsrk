@@ -1,0 +1,8 @@
+from "module_notice.lsrk" import SesNotice, ses_notice_empty, ses_notice_bind, ses_notice_take
+pub fn test_bad_notice_tag() -> bool:
+	var a=ses_notice_empty()
+	return ses_notice_bind(edit slot: a,epoch: 1,ticket: 0,tag: 3,payload: 1)
+pub fn test_short_notice_output() -> bool:
+	var a=ses_notice_empty()
+	var dst: FixedArray[u32,1]=fixed_new()
+	return ses_notice_take(edit slot: a,epoch: 1,ticket: 0,edit payload: dst.as_mut_slice().take_mut(0))==0

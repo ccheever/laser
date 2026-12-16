@@ -1,20 +1,20 @@
 from "workspace_policy.lsrk" import cli_segment, cli_policy_path, cli_under, cli_policy_copy
-from "shared.lsrk" import CliRange
+from "shared.lsrk" import CliRange, CliWorkspacePolicy, CliActivePolicy
+from "active_policy.lsrk" import CliReadAllowance, cli_policy_request, cli_policy_charge
+from "policy_config.lsrk" import CliPolicySetup, cli_policy_begin, cli_policy_canonical, cli_policy_directory, cli_policy_opened
 from "text.lsrk" import base_validate, base_find
 
 // Workspace read modes: 0 new, 1 resolve, 2 read relative UTF-8,
 // 3 static data, 4 app manifest, 5 read under, 6 diagnostic, 7 captured,
 // 8 enter listing subdirectory. File and total limits are byte counts.
+// For mode 6, pinned is the presence bit of the captured text loan.
+// A present empty loan must not fall through to a filesystem read.
 const CLI_DEFAULT_MAX_FILE_BYTES: u64=16384
 const CLI_DEFAULT_MAX_TOTAL_READ_BYTES: u64=262144
 
 fn cli_min_bytes(a, b: u64) -> u64:
 	if a<b: return a
 	return b
-
-fn cli_allowance(limit, total, used: u64) -> u64:
-	if used>=total: return 0
-	return cli_min_bytes(a: limit, b: total-used)
 
 fn cli_read_action(action: u32, edit state: Slice[u64]) -> i32:
 	state[0]=as_u64(action)
@@ -69,6 +69,7 @@ fn cli_read_open(mode: u32, root, key: Slice[u8], bounded: bool, edit state: Sli
 
 // state[0] pending request, [1] next component, [2] output length,
 // [3] cap, [4] committed bytes, [5] relative length, [6] active policy.
+// On successful construction [3] and [6] publish the two policy limits.
 // Status is 0 for success, 1 for NotFound, 2 for ErrorKind::Other,
 // 3 for other errors and 4 for a successful nonregular metadata probe.
 // The input loans and the retained directory belong to this operation.
@@ -80,6 +81,10 @@ pub fn cli_workspace_read(mode, status: u32, active, pinned: bool, root, supplie
 	if phase>=10: return -2
 	if relative.len<raw.len or relative.len<80: return -1
 	if as_u64(output.len)<as_u64(root.len)+as_u64(raw.len)+1 or output.len<supplied.len or output.len<canon.len or output.len<80: return -1
+	var policies: Arena[CliActivePolicy]=arena_new(0)
+	if active:
+		let row=CliActivePolicy(root: 0,max_file_bytes: file_limit,max_total_read_bytes: total_limit,total_read_bytes: used)
+		if not policies.push(row): return -2
 	if phase==0:
 		state[1]=0
 		state[4]=used
@@ -98,19 +103,22 @@ pub fn cli_workspace_read(mode, status: u32, active, pinned: bool, root, supplie
 			state[3]=cli_min_bytes(a: file_limit, b: requested)
 			state[2]=as_u64(cli_policy_copy(s: root, pos: 0, edit dst: output))
 			return cli_read_action(action: 3, edit state:)
+		var workspace=false
 		if active:
-			let cap=cli_allowance(limit: file_limit, total: total_limit, used:)
-			state[3]=cap
-			if mode==3: state[3]=cli_min_bytes(a: requested, b: cap)
-		if mode==7:
+			let request=cli_policy_request(policies:,index: 0,supplied: 1,pinned: mode==5 and pinned,data: mode==3,requested:)
+			state[3]=request.limit
+			workspace=request.root==0
+		if mode==7 or (mode==6 and pinned):
 			if active:
 				if cli_under(root:, path: raw)<0 or as_u64(reply.len)>state[3]:
 					return cli_read_action(action: 13, edit state:)
-				state[4]=used+as_u64(reply.len)
+				var charge=cli_policy_request(policies:,index: 0,supplied: 1,pinned: false,data: false,requested:)
+				if not cli_policy_charge(edit policies:,edit request: charge,success: true,count: as_u64(reply.len)): return -2
+				state[4]=policies.at(0).total_read_bytes
 			return cli_read_action(action: 17, edit state:)
 		if not active and (mode==4 or mode==6): return cli_read_action(action: 8, edit state:)
 		if mode==6: return cli_read_action(action: 1, edit state:)
-		if active and (mode!=5 or not pinned):
+		if workspace:
 			return cli_read_open(mode:, root:, key: raw, bounded: true, edit state:, edit output:)
 		return cli_read_open(mode:, root: supplied, key: raw, bounded: false, edit state:, edit output:)
 	if phase==2 and status!=0:
@@ -128,11 +136,22 @@ pub fn cli_workspace_read(mode, status: u32, active, pinned: bool, root, supplie
 		if cli_under(root:, path: canon)<0: return cli_read_action(action: 13, edit state:)
 		return cli_read_open(mode:, root:, key: canon, bounded: true, edit state:, edit output:)
 	if phase==2:
-		if base_validate(canon)!=as_u64(canon.len):
+		var setup=cli_policy_begin(raw: 0,file: file_limit,total: total_limit)
+		if not cli_policy_canonical(edit setup:,path: 1,success: true): return -2
+		if not cli_policy_directory(edit setup:,directory: true,path: canon):
 			return cli_read_refuse(message: b"source path must be UTF-8", edit state:, edit output:)
 		state[2]=as_u64(cli_policy_copy(s: canon, pos: 0, edit dst: output))
 		return cli_read_action(action: 3, edit state:)
-	if phase==3 and mode==0: return cli_read_action(action: 10, edit state:)
+	if phase==3 and mode==0:
+		// The phase-2 call has already verified the canonical loan.
+		let policy=CliWorkspacePolicy(root: 1,max_file_bytes: file_limit,max_total_read_bytes: total_limit)
+		var setup=CliPolicySetup(policy:,stage: as_u32(phase),index: 4294967295)
+		var published: Arena[CliWorkspacePolicy]=arena_new(0)
+		if not cli_policy_opened(edit setup:,edit rows: published,opened: true): return -2
+		let row=published.at(setup.index)
+		state[3]=row.max_file_bytes
+		state[6]=row.max_total_read_bytes
+		return cli_read_action(action: 10, edit state:)
 	if phase==3 and mode==8 and raw.len>0 and (raw.len!=1 or raw[0]!=46):
 		let n=cli_policy_path(mode: 0, root:, raw:, edit dst: relative)
 		if n<=-10: return cli_read_refuse(message: relative.take(as_u32(-10-n)), edit state:, edit output:)
@@ -147,7 +166,9 @@ pub fn cli_workspace_read(mode, status: u32, active, pinned: bool, root, supplie
 		return cli_read_part(mode:, key: raw, edit state:, edit output:)
 	if phase==6 or phase==7 or phase==8:
 		if active and mode>=3:
-			state[4]=used+as_u64(reply.len)
+			var charge=cli_policy_request(policies:,index: 0,supplied: 1,pinned: mode==5 and pinned,data: mode==3,requested:)
+			if not cli_policy_charge(edit policies:,edit request: charge,success: true,count: as_u64(reply.len)): return -2
+			state[4]=policies.at(0).total_read_bytes
 		if mode!=3 and (mode!=4 or active) and base_validate(reply)!=as_u64(reply.len):
 			return cli_read_action(action: 16, edit state:)
 	if mode==1 or mode==2:

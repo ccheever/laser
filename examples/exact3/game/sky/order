@@ -1,0 +1,11 @@
+vendor/game-data/text.lsrk
+vendor/math/types.lsrk
+vendor/math/turn.lsrk
+vendor/math/scalar.lsrk
+vendor/math/shader_fns.lsrk
+vendor/math/shaders/definitions.lsrk
+vendor/math/mix.lsrk
+vendor/math/vector.lsrk
+vortex.lsrk
+effect.lsrk
+sky.lsrk

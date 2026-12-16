@@ -1,0 +1,5 @@
+// A contender on the same alternate stream must see WouldBlock twice,
+// then acquire the lock after drop(guard).
+@export_abi
+pub fn xtc_probe_lock(first_blocked, after_publish_blocked, after_drop_locked: bool) -> bool:
+	return first_blocked and after_publish_blocked and after_drop_locked

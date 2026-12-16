@@ -8,10 +8,13 @@
     let alias=|d:&exact_plan::DerivesRow|{
         regions_k::web_regions_alias(router.0,d.owner.is_some(),d.unsettled,&opcodes(d.body)).unwrap()
     };
-    let action=|a:&exact_plan::ActionsRow,event:Option<EventKind>| {
+    let view=super::plan_view::view(plan);
+    let params=plan.params.iter().map(|p|plan.type_(p.ty).kind as u8).collect::<Vec<_>>();
+    let action=|id:usize,handler:u32| {
+        let a=&plan.actions[id];
         let writes=a.writes.iter().map(|id|plan.write(id).slot.0).collect::<Vec<_>>();
-        let string=a.params.iter().next().is_some_and(|id|plan.type_(plan.param(id).ty).kind==TypeKind::String);
-        regions_k::web_regions_literal_action(router.0,event.map_or(u32::MAX,|e|e as u32),a.params.len,string,&writes,&opcodes(a.body),&types).unwrap()
+        regions_k::web_regions_action_view(router.0,id.try_into().unwrap(),handler,&view.actions,
+            &view.handlers,&params,&writes,&opcodes(a.body),&types).unwrap()
     };
     let scope=expr::Scope::default();
     let binding=|b:exact_plan::BindingsRow| {
@@ -24,3 +27,10 @@
             ["inherit","LinkText"].iter().all(|value|[4,6].iter().any(|&i|ops[i].op==Op::Str && plan.str(exact_plan::StrId(ops[i].args[0]as u32))==*value));
         regions_k::web_regions_literal_binding(router.0,b.kind as u32,b.id as u32,&super::wire(&ops),is_literal,text,tint).unwrap()
     };
+    let table=super::RegionPatterns::literal(plan);
+    let links=|(site,node):(usize,exact_plan::NodesRow)| {
+        let flags=regions_k::web_regions_link_view(&view.nodes,&view.bindings,
+            site.try_into().unwrap(),PropId::Href as u32,PropId::Markup as u32).unwrap();
+        assert_ne!(flags,0);
+        let link=flags&2!=0;
+        let markdown=flags&4!=0;

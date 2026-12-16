@@ -1,0 +1,5 @@
+// The first action in the fixture's running_at closure is a host launch.
+// A private named K operation cannot call an imported host function.
+@export_abi
+pub fn ses_host_repro_web(app, dir: Slice[u8], launch: fn(Slice[u8], Slice[u8]) -> u32) -> u32:
+	return launch(app,dir)

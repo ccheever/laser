@@ -1,0 +1,41 @@
+// Numbered file inventory ordered by the complete u32 file number.
+from "types.lsrk" import FhNumbered, FhLegacy
+
+pub fn numbered_find(rows: Arena[FhNumbered], number: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let x=rows.at(i)
+		if x.number==number: return i
+	return 4294967295
+
+pub fn numbered_insert(edit rows: Arena[FhNumbered], row: FhNumbered) -> bool:
+	facets fuel
+	if numbered_find(rows:,number: row.number)!=4294967295: return false
+	var i=rows.len
+	if not rows.push(row): return false
+	for step in 0..<i:
+		let prior=rows.at(i-1)
+		if prior.number<row.number: break
+		rows[i]=prior
+		i-=1
+	rows[i]=row
+	return true
+
+pub fn numbered_remove(edit rows: Arena[FhNumbered], number: u32) -> bool:
+	facets fuel
+	let i=numbered_find(rows:,number:)
+	if i==4294967295: return false
+	for j in i+1..<rows.len:
+		rows[j-1]=rows.at(j)
+	rows.pop()
+	return true
+
+pub fn numbered_resize(edit rows: Arena[FhNumbered], edit volume: FhLegacy, number: u32, length: u64) -> bool:
+	facets fuel
+	let i=numbered_find(rows:,number:)
+	if i==4294967295: return false
+	var r=rows.at(i)
+	volume.held=volume.held-%r.length+%length
+	r.length=length
+	rows[i]=r
+	return true

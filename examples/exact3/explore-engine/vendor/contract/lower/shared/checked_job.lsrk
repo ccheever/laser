@@ -1,0 +1,109 @@
+from "types.lsrk" import ClJob, ClTyping
+from "locals.lsrk" import ClValueScope
+from "occurrences.lsrk" import ClOccurrence
+from "typed.lsrk" import ClTypedBody, cl_typed_emit, cl_typed_commit
+
+// One entry-owned invocation. The private arenas and builder must stay
+// together from open to finish. A fallback starts a new generation.
+// Phase 1 builds, 2 publishes, 3 discards the entire private result.
+pub record ClCheckedJob:
+  generation: u64
+  syntax: u32
+  shapes: u32
+  builder: u32
+  sites: u32
+  job: ClJob
+
+// Append-only IDs prevent a late completion targeting a reused stack
+// slot. Popping restores the exact owner, assembler and typing scope.
+pub record ClCheckedRegion:
+  generation: u64
+  parent: u32
+  owner_id: u32
+  assembler: u32
+  frame: u32
+  typing: ClTyping
+  locals: u32
+
+pub fn cl_checked_open(generation: u64, checked, syntax, shapes, lowerer, builder, sites, options: u32) -> ClCheckedJob:
+  requires checked<4294967295 and syntax<4294967295 and shapes<4294967295 and lowerer<4294967295 and builder<4294967295
+  let none: u32=4294967295
+  let job=ClJob(inputs: checked, options:, phase: 1, lowerer:, pending: none, work: none, errors: none, warnings: none, capture: none, result: none)
+  return ClCheckedJob(generation:, syntax:, shapes:, builder:, sites:, job:)
+
+pub fn cl_checked_enter(edit state: ClCheckedJob, edit regions: Arena[ClCheckedRegion], frames: Arena[ClValueScope], generation: u64, owner_id, assembler, frame: u32) -> u32:
+  requires owner_id<4294967295 and assembler<4294967295
+  let none: u32=4294967295
+  var job=state.job
+  if job.phase!=1 or state.generation!=generation or job.pending!=none: return none
+  let id=regions.len
+  if id!=0 and regions.at(0).generation!=generation: return none
+  if frame>=frames.len: return none
+  let active=frames.at(frame)
+  if active.generation!=generation: return none
+  let typing=ClTyping(scope: active.scope, shapes: state.shapes)
+  let region=ClCheckedRegion(generation:, parent: job.work, owner_id:, assembler:, frame:, typing:, locals: active.locals)
+  if not regions.push(region): return none
+  job.work=id
+  state.job=job
+  return id
+
+pub fn cl_checked_active(state: ClCheckedJob, regions: Arena[ClCheckedRegion], generation: u64, region: u32) -> bool:
+  if state.generation!=generation or state.job.phase!=1 or state.job.work!=region: return false
+  return region<regions.len and regions.at(region).generation==generation
+
+pub fn cl_checked_leave(edit state: ClCheckedJob, regions: Arena[ClCheckedRegion], generation: u64, region: u32) -> bool:
+  if not cl_checked_active(state:, regions:, generation:, region:): return false
+  var job=state.job
+  if job.pending!=4294967295: return false
+  job.work=regions.at(region).parent
+  state.job=job
+  return true
+
+// Emit a complete body under the active checked scope. Hold the region
+// open until the private builder has admitted that exact body.
+pub fn cl_checked_emit(edit state: ClCheckedJob, regions: Arena[ClCheckedRegion], visits: Arena[ClOccurrence], generation: u64, region, visit, type_id: u32, rows, edges: Slice[u32], edit scratch: Slice[u8], edit bodies: Arena[ClTypedBody], edit bytes: Arena[u8]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if not cl_checked_active(state:, regions:, generation:, region:) or type_id==none: return none
+  var job=state.job
+  if job.pending!=none: return none
+  let active=regions.at(region)
+  let id=cl_typed_emit(visits:, generation:, scope: active.typing.scope, id: visit, type_id:, locals: active.locals, fragment: false, rows:, edges:, edit scratch:, edit bodies:, edit bytes:)
+  if id==none: return none
+  job.pending=id
+  state.job=job
+  return id
+
+pub fn cl_checked_admit(edit state: ClCheckedJob, regions: Arena[ClCheckedRegion], edit bodies: Arena[ClTypedBody], generation: u64, builder, region, visit, body, code_id: u32) -> bool:
+  if not cl_checked_active(state:, regions:, generation:, region:): return false
+  var job=state.job
+  if state.builder!=builder or job.pending!=body or code_id==4294967295: return false
+  let active=regions.at(region)
+  if not cl_typed_commit(edit bodies:, generation:, scope: active.typing.scope, id: visit, body:, code_id:): return false
+  job.pending=4294967295
+  state.job=job
+  return true
+
+// Abandoning a failed builder also cancels all outstanding loans.
+// An absent result is a refusal. Capture and sites travel only with
+// a finished result. Diagnostics remain readable on either path.
+pub fn cl_checked_finish(edit state: ClCheckedJob, generation: u64, builder, result, capture, errors, warnings: u32) -> bool:
+  let none: u32=4294967295
+  var job=state.job
+  if state.generation!=generation or state.builder!=builder or job.phase!=1: return false
+  if result==none:
+    job.phase=3
+    job.pending=none
+    job.work=none
+    state.sites=none
+  else:
+    if job.pending!=none or job.work!=none: return false
+    job.phase=2
+    job.result=result
+    job.capture=capture
+  job.errors=errors
+  job.warnings=warnings
+  state.builder=none
+  state.job=job
+  return true

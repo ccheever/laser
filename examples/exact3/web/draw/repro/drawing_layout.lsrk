@@ -1,7 +1,18 @@
-// List delimiter missing after args. Match the Rust visitor's position.
-pub fn test_draw_invalid_sequence_column() -> bool:
-	let signature=b"{\"version\":3,\"args\":{\"Scalar\":\"Neumber\"}]}"
-	let expected=b"cannot read the module's layout signature: invalid type: map, expected a sequence at line 1 column 20"
+// Two cut-off lists where serde_json's text still differs (F3). Both sides
+// refuse; expected texts come from Layout::verify at the pin.
+// A bracket closes the args sequence inside an unclosed List map.
+pub fn test_draw_list_bracket_column() -> bool:
+	let signature=b"{\"version\":3,\"args\":[{\"List\":{\"X\":1}]}"
+	let expected=b"cannot read the module's layout signature: data did not match any variant of untagged enum ListItem at line 1 column 37"
 	var dst: FixedArray[u8,256]=fixed_new()
-	let n=web_draw_selected(s: b"\x00",other: signature,mode: 1,id: 0,edit dst: dst.as_mut_slice())
+	let n=web_draw_selected(s: b"\x06\x00",other: signature,mode: 1,id: 2044989484,edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and web_draw_matches(s: dst.as_slice(),at: 0,word: expected)
+
+// serde buffers the untagged item and meets the syntax error first; K
+// reads the unknown variant name before it.
+pub fn test_draw_buffered_syntax_first() -> bool:
+	let signature=b"{\"version\":3,\"args\":[{\"List\":{\"List\":{\"X\":]}"
+	let expected=b"cannot read the module's layout signature: expected value at line 1 column 43"
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=web_draw_selected(s: b"\x06\x00",other: signature,mode: 1,id: 2044989484,edit dst: dst.as_mut_slice())
 	return n==as_i64(expected.len) and web_draw_matches(s: dst.as_slice(),at: 0,word: expected)

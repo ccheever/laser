@@ -1,0 +1,40 @@
+from "types.lsrk" import XtcStage
+from "xtc_staged.lsrk" import xtc_staged_new, xtc_staged_slot, xtc_staged_finish
+
+pub fn test_staged() -> bool:
+	facets no_gc, fuel
+	for i in 0..<4:
+		var row=xtc_staged_new()
+		let seen=i>=2
+		let ok=i%2==1
+		if row.parent!=1 or row.name!=2 or row.identity!=3 or row.state!=1: return false
+		if xtc_staged_slot(row:)!=3: return false
+		if xtc_staged_finish(edit row:,op: 2,seen:,ok:)!=255: return false
+		if xtc_staged_finish(edit row:,op: 1,seen:,ok: true)!=2: return false
+		if xtc_staged_slot(row:)!=3: return false
+		let op=xtc_staged_finish(edit row:,op: 2,seen:,ok:)
+		if row.identity!=0 or row.parent!=0: return false
+		if not ok:
+			if op!=5: return false
+		else if seen:
+			if op!=3 or xtc_staged_slot(row:)!=2: return false
+			if xtc_staged_finish(edit row:,op: 3,seen:,ok: true)!=4: return false
+		else if op!=4: return false
+		if row.name!=0 or xtc_staged_slot(row:)!=0: return false
+		let last=row.state
+		if xtc_staged_finish(edit row:,op: last,seen:,ok:)!=255: return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_staged(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_staged_contract(op,n: u32) -> u32:
+	facets no_gc, fuel
+	var row=xtc_staged_new()
+	row.state=n
+	if op==0: return xtc_staged_slot(row:)
+	return xtc_staged_finish(edit row:,op: 1,seen: true,ok: true)

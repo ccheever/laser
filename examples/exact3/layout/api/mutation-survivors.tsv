@@ -32,3 +32,18 @@ shared/patches.lsrk	55	>	>=	The private attach helper gets a successful push len
 shared/styles.lsrk	38	>=	>	Box offset equal to heap length reaches la_style_block, which rejects id>=h.len before any read.
 shared/styles.lsrk	38	>=	>	Text style at heap length cannot be null in a valid box heap. la_style_block rejects id>=h.len.
 shared/styles.lsrk	38	>=	>	Bytes at heap length violate the empty-text invariant or fail la_style_block for a nonempty string.
+shared/layout_job.lsrk	102	false	true	The solver return has already checked the live call and remaining credit. The next check matches budget[0]. Nothing changes any of these inputs before la_frame_end.
+shared/layout_job.lsrk	109	false	true	The call closed and any answer drained. The child has a checked kind, solver and flags, and a slot was reserved before the debit. la_frame_push always succeeds here.
+shared/calc_values.lsrk	11	1032	1033	Both local buffers hold exactly 129 whole eight-word instructions. The encoder and evaluator only access the complete prefix.
+shared/calc_values.lsrk	15	result.error==0	true	la_calc_install returns all errors before mutating count or compare. Copying these unchanged scalars back to the same owner is a no-op.
+shared/postings.lsrk	63	>	>=	When span.start equals rows.len only an empty batch fits. An empty search and an early refusal both return 0xffffffff without reading a row.
+shared/writes.lsrk	21	id==0xffffffff	false	Arena length is limited to INT32_MAX by laser_arena_push_slow. The 0xffffffff reserved handle can never be reached.
+shared/writes.lsrk	47	0	1	la_write_discard overwrites capture before success. On refusal la_write_with returns without passing the local to the operation.
+shared/cold_context.lsrk	75	false	true	The stage already checked recording and c.records < staged.len/8. The record writer has no other refusal and neither input changes before the call.
+shared/chunks.lsrk	79	begin>0xffffffbf	false	laser_arena_push_slow caps the arena at INT32_MAX. A checked live length rounded down to a multiple of 64 cannot exceed 0xffffffbf.
+shared/chunks.lsrk	79	>	>=	The beginning of a 64-row chunk is a multiple of 64. 0xffffffbf is not divisible by 64.
+shared/grid_tree.lsrk	45	scan>2	false	la_tree_scan_open on nine words returns exactly min(remaining, 16384) plus one. The bounds-checked copy supplies that many bytes to la_tree_scan_apply, whose three error guards thus cannot fire.
+shared/grid_checkpoint.lsrk	35	>	>=	The active lane slot is at least 5. When size equals lanes[0], the end at slot-2+size exceeds the high water mark and the next check refuses the record.
+shared/glyph_hash.lsrk	8	false	true	The local destination passed to la_line_glyph_stream is a FixedArray of 13 words. Its only failure checks for fewer than 13.
+shared/line_holds.lsrk	22	>=	>	At block==store.len the remaining length is zero, so the adjacent check for seven metadata words still refuses the loan.
+shared/paged_text.lsrk	26	<	<=	When offset==length and aligned, the short-page branch assigns length-offset (zero) to count, exactly as if the page had been skipped.

@@ -1,0 +1,28 @@
+pub fn test_admission_result_loan() -> bool:
+	facets fuel
+	var q: FixedArray[u64,40]=fixed_new()
+	if gv_admission_select(edit q: q.as_mut_slice().take_mut(39))!=255: return false
+	if gv_admission_dispatch(edit q: q.as_mut_slice().take_mut(39))!=255: return false
+	q[1]=1
+	q[2]=1
+	q[6]=12
+	return gv_admission_dispatch(edit q: q.as_mut_slice())==255
+
+pub fn test_admission_optional_stage_and_locations() -> bool:
+	facets fuel
+	var q: FixedArray[u64,48]=fixed_new()
+	var info: FixedArray[u64,7]=fixed_new()
+	// No fragment entry. Word 5 belongs to the device profile and
+	// must never be treated as an input table offset.
+	q[5]=20
+	q[20]=1
+	q[10]=0
+	q[16]=30
+	if gv_admission_pair(a: q.as_slice(), vertex: 10, fragment: 0, edit info: info.as_mut_slice())!=0: return false
+	q[19]=1
+	q[9]=16
+	q[14]=24
+	q[32]=2
+	q[35]=1
+	q[39]=2
+	return gv_admission_locations(a: q.as_slice(), start: 30, vertex: 10)==0

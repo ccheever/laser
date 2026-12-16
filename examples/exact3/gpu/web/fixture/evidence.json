@@ -1,5 +1,5 @@
 {
-  "base_snapshot": "006",
+  "base_snapshot": "007",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "package": "exact-gpu-web-fixture",
   "tools": {
@@ -12,8 +12,8 @@
   },
   "source_sha256": "9a6efb7c61956fd714d1e11715b6d1596c87e158eef69c08afa0fa1f34e66b8b",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "9bc384f305194eb9f1ecc2b53f4e74bc13a61d9f880b0e601979dbcca1e622cd",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung2": {
     "commands": [
@@ -136,8 +136,8 @@
       "$LASER verify $CARGO_TARGET_DIR/kport-gpu/gpu.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/kport-gpu/gpu.lsrk --target=native64 --release --lean --emit-abi $CARGO_TARGET_DIR/kport-gpu/abi --static-lib $CARGO_TARGET_DIR/kport-gpu/abi/libport.a"
     ],
-    "approved": 433,
-    "residual": 293
+    "approved": 434,
+    "residual": 292
   },
   "wasm32": {
     "commands": [

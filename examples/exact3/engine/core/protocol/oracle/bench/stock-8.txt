@@ -1,0 +1,7 @@
+round 0 commit 102980.5 refuse 2371.9 create 1587.7 sink 4000
+round 1 commit 73168.0 refuse 5311.4 create 3115.5 sink 4000
+round 2 commit 111566.9 refuse 5335.5 create 2460.3 sink 4000
+round 3 commit 142008.2 refuse 5311.7 create 1604.7 sink 4000
+round 4 commit 148216.6 refuse 4414.8 create 2762.2 sink 4000
+round 5 commit 140472.1 refuse 5260.7 create 2919.0 sink 4000
+round 6 commit 157354.7 refuse 3860.5 create 3054.1 sink 4000

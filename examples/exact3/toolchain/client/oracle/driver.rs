@@ -191,3 +191,36 @@ pub(crate) fn load(
         _ => unreachable!(),
     }
 }
+
+pub(crate) fn enrollment(original: &[u8]) -> Result<(bool, [u32; 4])> {
+    let mut row = [0; 4];
+    let mut note = [0; 64];
+    let result = xtc::xtc_enroll_app(original, &mut row, &mut note).unwrap();
+    let reason = std::str::from_utf8(&note[..(result >> 8) as usize]).unwrap();
+    match result & 255 {
+        0 | 1 => Ok((result == 1, row)),
+        2 | 4 => Err(refuse("toolchain.app-invalid", reason)),
+        3 => Err(refuse("toolchain.pin-invalid", reason)),
+        _ => unreachable!("invalid app reply {result}"),
+    }
+}
+
+pub(crate) fn stamp(original: &[u8], row: &[u32; 4]) -> Result<Vec<u8>> {
+    let mut raw = vec![0; original.len() + 32];
+    let mut tape = vec![0; raw.len()];
+    let mut dst = vec![0; (2 * raw.len()).min(1 << 20)];
+    loop {
+        match xtc::xtc_enroll_stamp(original, row, &mut raw, &mut tape, &mut dst).unwrap() {
+            -1 => dst.resize((dst.len() * 2).min(1 << 20), 0),
+            -3 => return Err(refuse(
+                "toolchain.app-invalid",
+                "reduce app.json to fit the 1048576 byte cap after stamping",
+            )),
+            n if n >= 0 => {
+                dst.truncate(n as usize);
+                return Ok(dst);
+            }
+            n => unreachable!("invalid migration row {n}"),
+        }
+    }
+}

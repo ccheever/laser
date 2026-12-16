@@ -31,10 +31,14 @@ fn main() {
             7..=10 => web_routespec_locations(d, (op - 7) as u32, u32::MAX, &mut dst),
             11 => {
                 dst[0] = expected[0];
-                dst[1] = web_url_inputs_read(d, expected[0])
-                    .unwrap()
-                    .try_into()
-                    .unwrap();
+                let result = web_url_inputs_read(d, expected[0]).unwrap();
+                if result < 0 {
+                    eprintln!(
+                        "read {result}, expected {expected:?} tail {:?}",
+                        &d[d.len() - 9..]
+                    );
+                }
+                dst[1] = result.try_into().unwrap_or(255);
                 Ok(2)
             }
             12 => web_routespec_hrefs(d, &mut dst),
@@ -50,6 +54,29 @@ fn main() {
                 assert!(code >= 0);
                 dst[0] = (code != 0) as u8;
                 Ok(1)
+            }
+            17 => {
+                let mut site = [0; 4];
+                dst[0] = match web_routespec_hrefs(d, &mut site).unwrap() {
+                    0 => 0,
+                    4 => 1,
+                    -4 => 2,
+                    other => panic!("href {other}"),
+                };
+                Ok(1)
+            }
+            18 => {
+                let mut site = [7u32];
+                let code = web_routespec_admit(d, expected[0], &mut site).unwrap();
+                dst[0] = expected[0];
+                dst[1] = code.try_into().unwrap_or(255);
+                dst[2..6].copy_from_slice(&site[0].to_le_bytes());
+                Ok(6)
+            }
+            19 => {
+                let reason = u32::from_le_bytes(d[..4].try_into().unwrap());
+                let site = u32::from_le_bytes(d[4..8].try_into().unwrap());
+                web_routespec_diagnose(reason, site, &d[8..], &mut dst)
             }
             _ => panic!("unexpected operation {op}"),
         }

@@ -16,3 +16,19 @@ pub fn test_cli_fe_full_table() -> bool:
 	if not cli_fe_consider(s: b"ab", start: 0, len: 1, field: 2, rank: 1, dark: false, edit rows:, edit slots:): return false
 	if cli_fe_consider(s: b"ab", start: 1, len: 1, field: 3, rank: 1, dark: false, edit rows:, edit slots:): return false
 	return rows.len==1 and slots.at(0)==1
+
+pub fn test_cli_fe_missing_name() -> bool:
+	facets fuel
+	// plan's source field without a name and the same field named "".
+	var s: FixedArray[u8,21]=fixed_new()
+	s[0]=2
+	s[12]=20
+	s[16]=21
+	s[20]=120
+	var dst: FixedArray[u8,18]=fixed_new()
+	if cli_fe_sources(s: s.as_slice(), edit dst: dst.as_mut_slice())!=12: return false
+	if dst[1]!=0 or dst[6]!=1 or dst[11]!=120: return false
+	s[4]=1
+	if cli_fe_sources(s: s.as_slice(), edit dst: dst.as_mut_slice().take_mut(17))!=-1: return false
+	if cli_fe_sources(s: s.as_slice(), edit dst: dst.as_mut_slice())!=18: return false
+	return dst[1]==6 and dst[6]==1 and dst.as_slice().eq_at(11,b"sourcex")

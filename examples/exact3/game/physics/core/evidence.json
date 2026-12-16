@@ -1,14 +1,19 @@
 {
-  "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "commands": [
+    {
+      "command": "clang -dumpmachine",
+      "exit": 0,
+      "cwd": "$S"
+    },
     {
       "command": "$LASER verify pc.lsrk --lean --target=native64 --json",
       "exit": 0,
       "cwd": "$S"
     },
     {
-      "command": "$LASER verify pc.lsrk --lean --target=wasm32 --json",
+      "command": "$LASER verify pc_wasm.lsrk --lean --target=wasm32 --json",
       "exit": 0,
       "cwd": "$S"
     },
@@ -23,6 +28,11 @@
       "cwd": "$S"
     },
     {
+      "command": "$LASER build pc_wasm.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o pc.wasm",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
       "command": "rustc --version",
       "exit": 0,
       "cwd": "$S"
@@ -31,6 +41,21 @@
       "command": "cargo build --offline --locked --message-format=json -p exact-game-physics-core -p exact-game-math -p exact-game-core -p exact-game-data",
       "exit": 0,
       "cwd": "$RUST_TREE/game"
+    },
+    {
+      "command": "cargo build --offline --locked --message-format=json --target wasm32-unknown-unknown -p exact-game-physics-core -p exact-game-math -p exact-game-core -p exact-game-data",
+      "exit": 0,
+      "cwd": "$RUST_TREE/game"
+    },
+    {
+      "command": "rustc --edition=2021 --crate-type=cdylib -O --target=wasm32-unknown-unknown $CRATE/oracle/target.rs -o $S/stock.wasm -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/debug -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/debug/build/exact-game-collide/1502742424873b14/out -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/debug/build/exact-game-durable/d3a1dcd54ee2f67b/out -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/debug/build/exact-game-spatial/8cc822f2f535e6ab/out -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/debug/build/exact-game-store/157122445eda6ab6/out -L dependency=$CARGO_TARGET_DIR/wasm32-unknown-unknown/debug/build/libm/ef293c480343b305/out --extern exact_game_math=$CARGO_TARGET_DIR/wasm32-unknown-unknown/debug/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/wasm32-unknown-unknown/debug/libexact_game_physics_core.rlib",
+      "exit": 0,
+      "cwd": "$RUST_TREE/game"
+    },
+    {
+      "command": "node $CRATE/oracle/target.mjs pc.wasm",
+      "exit": 0,
+      "cwd": "$S"
     },
     {
       "command": "cargo test --offline --locked -p exact-game-physics-core",
@@ -163,6 +188,41 @@
       "cwd": "$S"
     },
     {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
+      "command": "$LASER run $S/regression.lsrk --entry pc_trial",
+      "exit": 0,
+      "cwd": "$S"
+    },
+    {
       "command": "rustc --edition=2021 -O -Coverflow-checks=yes $CRATE/oracle/decoder.rs -o $S/decoder -L dependency=$CARGO_TARGET_DIR/debug -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-collide/1b2fd890131b5dd8/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-spatial/dc5e281873d9a96f/out -L dependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/6235fc066400dbc6/out -L dependency=$CARGO_TARGET_DIR/debug/build/libm/100a30c001581d04/out -L dependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -L dependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -L dependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -L dependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$CARGO_TARGET_DIR/debug/libexact_game_core.rlib --extern exact_game_data=$CARGO_TARGET_DIR/debug/libexact_game_data.rlib --extern exact_game_math=$CARGO_TARGET_DIR/debug/libexact_game_math.rlib --extern exact_game_physics_core=$CARGO_TARGET_DIR/debug/libexact_game_physics_core.rlib -Clink-arg=$S/pc.o",
       "exit": 0,
       "cwd": "$RUST_TREE/game"
@@ -188,7 +248,7 @@
       "cwd": "$S"
     },
     {
-      "command": "$LASER build suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o suite.wasm",
+      "command": "$LASER build suite_wasm.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o suite.wasm",
       "exit": 0,
       "cwd": "$S"
     },
@@ -743,27 +803,45 @@
       "cwd": "$S"
     }
   ],
-  "source_sha256": "e49bdefb45121d50ee5a2c520da572f65b57e531e4b8bed226640bbfd3ad1164",
+  "targets": {
+    "arm64-apple-darwin27.0.0": {
+      "ieee_ties": true,
+      "source_sha256": "a3e17c5812dd6b0a022f9ab075d246017a80d7f581c58cf95725b18d9c1b238e"
+    },
+    "wasm32-unknown-unknown": {
+      "ieee_ties": false,
+      "source_sha256": "17d8d28babe47d8d79ad05e75b0c8da9b80c0f051a149713d87f1662465a179a"
+    }
+  },
+  "source_sha256": "a3e17c5812dd6b0a022f9ab075d246017a80d7f581c58cf95725b18d9c1b238e",
   "native64": {
-    "lean_total_sites": 1706,
-    "lean_approved_sites": 1087,
-    "residual": 619
+    "lean_total_sites": 1714,
+    "lean_approved_sites": 1091,
+    "residual": 623
   },
   "wasm32": {
-    "lean_total_sites": 1706,
-    "lean_approved_sites": 1087,
-    "residual": 619
+    "lean_total_sites": 1714,
+    "lean_approved_sites": 1091,
+    "residual": 623
   },
+  "wasm_sha256": "78a73c2ea9b0efad33f86e7b727249cd55edd198c3e95baf20a5e06f684dc924",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "wasm_differential": {
+    "contact_bias": 8,
+    "bounds": 16,
+    "stock_sha256": "cc5ab0f0ef82f4e6662316496f3ef26cfde538acee0f238bb1080794cc0865b2",
+    "vectors_sha256": "0a3c758361debd5996a21cf8f37d64abbe91165a592782240a12fbe5d0b8ff81"
+  },
   "stock_core_passed": 37,
-  "base_snapshot": "006",
+  "base_snapshot": "007",
   "case_mappings": 2224128,
   "edges": {
     "batch_sequences": 20000,
     "panics": 14510,
     "requests": 1000000,
-    "accepted": 344306
+    "accepted": 344306,
+    "quaternions": 28561
   },
   "audit_regressions": [
     {
@@ -843,6 +921,42 @@
       "file": "math.lsrk",
       "ieee": false,
       "first_failure": 1
+    },
+    {
+      "name": "Y6",
+      "file": "wide.lsrk",
+      "ieee": null,
+      "first_failure": 1
+    },
+    {
+      "name": "Y10",
+      "file": "math.lsrk",
+      "ieee": false,
+      "first_failure": 70
+    },
+    {
+      "name": "Y25",
+      "file": "math.lsrk",
+      "ieee": false,
+      "first_failure": 74
+    },
+    {
+      "name": "Y14",
+      "file": "query/request.lsrk",
+      "ieee": false,
+      "first_failure": 1
+    },
+    {
+      "name": "Y10-pose",
+      "file": "tier_inputs.lsrk",
+      "ieee": null,
+      "first_failure": 1
+    },
+    {
+      "name": "Y25-pose",
+      "file": "tier_inputs.lsrk",
+      "ieee": null,
+      "first_failure": 1
     }
   ],
   "decoder": {
@@ -854,6 +968,12 @@
         61766,
         123227,
         18100
+      ],
+      "owed": [
+        452764,
+        308428,
+        115581,
+        123227
       ],
       "impacts": [
         300449,
@@ -1061,11 +1181,11 @@
         0
       ]
     },
-    "inputs": 35000000
+    "inputs": 36000000
   },
-  "vectors": 2599,
+  "vectors": 2623,
   "by_function": {
-    "pc_vector": 1093,
+    "pc_vector": 1117,
     "pc_geo_test": 361,
     "pc_all_test": 1,
     "pc_request_test": 94,
@@ -1111,8 +1231,8 @@
     "pc_batch_test": 10,
     "pc_charge_test": 36
   },
-  "three_arm_passed": 2599,
-  "wasm_passed": 2599,
+  "three_arm_passed": 2623,
+  "wasm_passed": 2623,
   "mutations": [
     [
       "required>as_u64(limit)",
@@ -1136,7 +1256,7 @@
       "if first<PC_ZERO: sign=-PC_ONE",
       "if first>PC_ZERO: sign=-PC_ONE",
       "4",
-      5
+      12
     ],
     [
       "let b=h*omega*a",
@@ -1160,7 +1280,7 @@
       "return gm_axis(axis:, angle:)",
       "return gm_identity()",
       "7",
-      3
+      5
     ],
     [
       "PC_HALF*curve*dt*dt",
@@ -2586,9 +2706,9 @@
         "--",
         "--test-threads=1"
       ],
-      "threads": 11,
+      "threads": 12,
       "totals": [
-        11,
+        12,
         0,
         0
       ],
@@ -2607,7 +2727,15 @@
       "$S/observe/libpc_bridge.rlib"
     ],
     "SWEEP_CASES": "0,1,2,3,4,5,6,7,8,9,10,11",
-    "bypasses": 286
+    "bypasses": 290,
+    "flipped": [
+      "pc_lanes.44",
+      "pc_lanes.50",
+      "pc_math.18",
+      "pc_math.4",
+      "pc_math.5",
+      "pc_request_finish"
+    ]
   },
   "boundary_checks": {
     "commands": [
@@ -2625,7 +2753,7 @@
       [
         "$LASER",
         "build",
-        "extra.lsrk",
+        "extra_wasm.lsrk",
         "--target=wasm32",
         "--release",
         "--lean",
@@ -2649,7 +2777,120 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 4125.374
+      "elapsed_ms": 5610.963,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "extra.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_extra_admission",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_batches",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_boundary",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_work",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_owed",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_tier_query",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_tier_authoring",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_tier_inputs",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_tier_kinematic",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_tier_sweep_paths",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_profile",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_cold",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_held",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_turning",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_geometry",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_math",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_wide",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_lanes",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_mod",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_request",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_registration",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_schema",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_state",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_authoring",
+              "status": "passed"
+            },
+            {
+              "name": "test_extra_tier_sweep_paths_clamp",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ]
     },
     "wasm": 25,
     "tests": [
@@ -2692,7 +2933,7 @@
       [
         "$LASER",
         "build",
-        "all.lsrk",
+        "all_wasm.lsrk",
         "--target=wasm32",
         "--lean",
         "--release",
@@ -2718,13 +2959,66 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 5574.086
+      "elapsed_ms": 7755.542,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "all.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_manifest_math",
+              "status": "passed"
+            },
+            {
+              "name": "test_manifest_data",
+              "status": "passed"
+            },
+            {
+              "name": "test_manifest_bounds",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ]
     },
     "wasm": 3,
-    "sha256": "135ff1dd2aef591d8ddf091f5f175b31714f7c82a18b9a78dee8f5b501fd4588",
-    "flattened_sha256": "41306f0c6f5e8ed928bb907334bb211e36e7955e46c1af5f823f9fe8674f9399"
+    "sha256": "18aeaf4646f960d528e977f4cd827c30078c89cce17e1325a09962ca066281bd",
+    "flattened_sha256": "9676435afc74c77c23362fc831632cef4fab5689614c83e7f153f192ecd700f4"
   },
   "kmutate": {
+    "pins": {
+      "types.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "math.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "admission.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "lanes.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "batches.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "wide.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "boundary.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "state.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "query/mod.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "query/geometry.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "query/request.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "work.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "owed.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "tier_sweep_paths_clamp.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "tier_sweep_paths.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "tier_query.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "schema.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "tier_inputs.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "authoring.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "tier_authoring.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "tier_kinematic.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "registration.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "profile.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "cold.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "held.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "turning.lsrk": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+    },
     "command": [
       "python3",
       "oracle/audit.py"
@@ -2732,8 +3026,8 @@
     "log": "oracle/audit.json",
     "files": 26,
     "seeded": 951,
-    "refused": 934,
-    "equivalent": 17
+    "refused": 935,
+    "equivalent": 16
   },
   "full_suites": {
     "2d": {
@@ -3652,7 +3946,7 @@
     }
   },
   "supplement": {
-    "source_sha256": "e49bdefb45121d50ee5a2c520da572f65b57e531e4b8bed226640bbfd3ad1164",
+    "source_sha256": "a3e17c5812dd6b0a022f9ab075d246017a80d7f581c58cf95725b18d9c1b238e",
     "SWEEP_CASES": "0,1,2,3",
     "2d": {
       "command": [
@@ -4098,7 +4392,7 @@
     }
   },
   "fixtures": {
-    "source_sha256": "e49bdefb45121d50ee5a2c520da572f65b57e531e4b8bed226640bbfd3ad1164",
+    "source_sha256": "a3e17c5812dd6b0a022f9ab075d246017a80d7f581c58cf95725b18d9c1b238e",
     "SWEEP_CASES": "0,1,2,3,4,5,6,7,8,9,10,11",
     "2d": {
       "prescribed": {

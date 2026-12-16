@@ -1,0 +1,65 @@
+from "shared.lsrk" import CtTypes, CtShapes, CtComponentTypes
+from "catalog.lsrk" import ct_types_create, ct_types_find, ct_types_shapes, ct_types_edit_shapes, ct_types_component, ct_types_edit, ct_style_attr
+
+pub fn test_ct_catalog() -> bool:
+	var d: FixedArray[u32, 47]=fixed_new()
+	var shape=CtShapes(routes: 90, route_slot: 91, route_components: 92, route_param_kinds: 93, route_query_kinds: 94, route_tabs: 95, map: 96, field_indexes: 97, tagged_enums: 98, declared: 99, fns: 100, static_data: 101, style_attr: 102, strings: 103, actions: 104, shadows: 105, depths: 106, ambiguous: 107, sounds: 108, effects: 109, lengths: 110, record_updates: 111, expanded_comparison: 112, id_prints: 113, track_list_maxima: 1, collections: 115, refused: 116)
+	if ct_types_create(edit w: d.as_mut_slice(), generation: 4294967295, row: shape): return false
+	if not ct_types_create(edit w: d.as_mut_slice(), generation: 5, row: shape): return false
+	let t=ct_types_find(w: d.as_slice(), generation: 5)
+	if t.shapes!=2 or t.components!=29 or d[1]!=0: return false
+	let h=ct_types_shapes(w: d.as_slice(), generation: 5)
+	if h.routes!=shape.routes or h.route_slot!=shape.route_slot or h.route_components!=shape.route_components: return false
+	if h.route_param_kinds!=shape.route_param_kinds or h.route_query_kinds!=shape.route_query_kinds or h.route_tabs!=shape.route_tabs: return false
+	if h.map!=shape.map or h.field_indexes!=shape.field_indexes or h.tagged_enums!=shape.tagged_enums: return false
+	if h.declared!=shape.declared or h.fns!=shape.fns or h.static_data!=shape.static_data: return false
+	if h.style_attr!=shape.style_attr or h.strings!=shape.strings or h.actions!=shape.actions: return false
+	if h.shadows!=shape.shadows or h.depths!=shape.depths or h.ambiguous!=shape.ambiguous: return false
+	if h.sounds!=shape.sounds or h.effects!=shape.effects or h.lengths!=shape.lengths: return false
+	if h.record_updates!=shape.record_updates or h.expanded_comparison!=shape.expanded_comparison or h.id_prints!=shape.id_prints: return false
+	if h.track_list_maxima!=shape.track_list_maxima or h.collections!=shape.collections or h.refused!=shape.refused: return false
+	if not ct_style_attr(w: d.as_slice(), generation: 5, kind: 0): return false
+	if ct_style_attr(w: d.as_slice(), generation: 5, kind: 3): return false
+	if ct_style_attr(w: d.as_slice(), generation: 4, kind: 4): return false
+	if not ct_style_attr(w: d.as_slice(), generation: 5, kind: 4): return false
+	if not ct_style_attr(w: d.as_slice(), generation: 5, kind: 5): return false
+	if ct_style_attr(w: d.as_slice(), generation: 5, kind: 4294967295): return false
+	shape.style_attr=4294967295
+	if not ct_types_edit_shapes(edit w: d.as_mut_slice(), generation: 5, row: shape): return false
+	if ct_style_attr(w: d.as_slice(), generation: 5, kind: 0): return false
+	shape.track_list_maxima=2
+	if ct_types_create(edit w: d.as_mut_slice(), generation: 6, row: shape): return false
+	if ct_types_edit_shapes(edit w: d.as_mut_slice(), generation: 5, row: shape): return false
+	var row=CtComponentTypes(name: 0, props: 1, slots: 2, derives: 3, resources: 4, mutations: 5, actions: 6, sources: 7, surfaces: 8)
+	if ct_types_edit(edit w: d.as_mut_slice(), generation: 5, index: 1, row:): return false
+	if not ct_types_edit(edit w: d.as_mut_slice(), generation: 5, index: 0, row:): return false
+	row.name=33
+	if not ct_types_edit(edit w: d.as_mut_slice(), generation: 5, index: 1, row:): return false
+	if ct_types_edit(edit w: d.as_mut_slice(), generation: 5, index: 2, row:): return false
+	if ct_types_edit(edit w: d.as_mut_slice(), generation: 4, index: 0, row:): return false
+	row.name=4294967295
+	if ct_types_edit(edit w: d.as_mut_slice(), generation: 5, index: 0, row:): return false
+	row.name=0
+	row.sources=65
+	if not ct_types_edit(edit w: d.as_mut_slice(), generation: 5, index: 0, row:): return false
+	let c=ct_types_component(w: d.as_slice(), generation: 5, index: 0)
+	if c.name!=row.name or c.props!=row.props or c.slots!=row.slots: return false
+	if c.derives!=row.derives or c.resources!=row.resources or c.mutations!=row.mutations: return false
+	if c.actions!=row.actions or c.sources!=row.sources or c.surfaces!=row.surfaces: return false
+	let other=ct_types_component(w: d.as_slice(), generation: 5, index: 1)
+	let stale=ct_types_component(w: d.as_slice(), generation: 6, index: 0)
+	let missing=ct_types_component(w: d.as_slice(), generation: 5, index: 2)
+	if other.name!=33 or other.sources!=7 or stale.name!=4294967295 or missing.name!=4294967295: return false
+	d[1]=3
+	let corrupt=ct_types_find(w: d.as_slice(), generation: 5)
+	return corrupt.shapes==4294967295 and corrupt.components==4294967295
+
+pub fn test_ct_empty_catalog() -> bool:
+	var d: FixedArray[u32, 29]=fixed_new()
+	let shape=CtShapes(routes: 90, route_slot: 91, route_components: 92, route_param_kinds: 93, route_query_kinds: 94, route_tabs: 95, map: 96, field_indexes: 97, tagged_enums: 98, declared: 99, fns: 100, static_data: 101, style_attr: 102, strings: 103, actions: 104, shadows: 105, depths: 106, ambiguous: 107, sounds: 108, effects: 109, lengths: 110, record_updates: 111, expanded_comparison: 112, id_prints: 113, track_list_maxima: 1, collections: 115, refused: 116)
+	let row=CtComponentTypes(name: 0, props: 1, slots: 2, derives: 3, resources: 4, mutations: 5, actions: 6, sources: 7, surfaces: 8)
+	if not ct_types_create(edit w: d.as_mut_slice(), generation: 0, row: shape): return false
+	if ct_types_edit(edit w: d.as_mut_slice(), generation: 0, index: 0, row:): return false
+	let missing=ct_types_component(w: d.as_slice(), generation: 0, index: 0)
+	if missing.name!=4294967295 or d[1]!=0: return false
+	return ct_style_attr(w: d.as_slice(), generation: 0, kind: 4)

@@ -1,0 +1,74 @@
+pub fn test_ses_resident_index() -> bool:
+	var index: SesResidentIndex=SesResidentIndex()
+	if index.size()!=0 or index.lookup(ticket: 0)!=0 or index.erase(ticket: 0)!=0: return false
+	if index.slot(rank: 0)!=0 or index.key(rank: 0)!=0: return false
+	if index.put(ticket: 18446744073709551615)!=4294967297: return false
+	if index.put(ticket: 0)!=4294967298 or index.put(ticket: 7)!=4294967299: return false
+	if index.put(ticket: 7)!=3 or index.put(ticket: 0)!=2 or index.size()!=3: return false
+	if index.key(rank: 0)!=0 or index.key(rank: 1)!=7 or index.key(rank: 2)!=18446744073709551615: return false
+	if index.slot(rank: 0)!=2 or index.slot(rank: 1)!=3 or index.slot(rank: 2)!=1: return false
+	if index.lookup(ticket: 6)!=0 or index.lookup(ticket: 7)!=3 or index.erase(ticket: 6)!=0: return false
+	if index.erase(ticket: 0)!=2 or index.erase(ticket: 7)!=3 or index.erase(ticket: 7)!=0: return false
+	if index.lookup(ticket: 18446744073709551615)!=1 or index.key(rank: 0)!=18446744073709551615: return false
+	if index.put(ticket: 9)!=4294967299 or index.put(ticket: 3)!=4294967298: return false
+	if index.erase(ticket: 18446744073709551615)!=1 or index.erase(ticket: 18446744073709551615)!=0: return false
+	if index.lookup(ticket: 11)!=0 or index.slot(rank: 2)!=0 or index.key(rank: 2)!=0: return false
+	if not index.clear(): return false
+	return index.size()==0 and index.put(ticket: 11)==4294967297
+
+pub fn test_ses_resident_index_retain() -> bool:
+	var t: SesResidentIndex=SesResidentIndex()
+	var list: FixedArray[u64,5]=fixed_new()
+	var drops: FixedArray[u32,5]=fixed_new()
+	for i in 0..<5:
+		if t.put(ticket: as_u64(i)*2)!=4294967297+as_u64(i): return false
+	list[0]=1
+	if t.keys(edit dst: list.as_mut_slice().take_mut(4)) or list[0]!=1: return false
+	if not t.keys(edit dst: list.as_mut_slice()): return false
+	for i in 0..<5:
+		if list[i]!=as_u64(i)*2: return false
+	list[1]=0
+	if t.retain(keep: list.as_slice(), edit dropped: drops.as_mut_slice())!=4294967296: return false
+	list[0]=2
+	if t.retain(keep: list.as_slice(), edit dropped: drops.as_mut_slice())!=4294967296: return false
+	list[0]=1
+	list[1]=2
+	list[2]=5
+	list[3]=6
+	list[4]=7
+	if t.retain(keep: list.as_slice(), edit dropped: drops.as_mut_slice().take_mut(4))!=4294967296: return false
+	if t.size()!=5 or drops[0]!=0: return false
+	if t.retain(keep: list.as_slice(), edit dropped: drops.as_mut_slice())!=3: return false
+	if drops[0]!=1 or drops[1]!=3 or drops[2]!=5: return false
+	if t.size()!=2 or t.lookup(ticket: 2)!=2 or t.lookup(ticket: 6)!=4 or t.lookup(ticket: 4)!=0: return false
+	if t.put(ticket: 100)!=4294967297 or t.put(ticket: 200)!=4294967299 or t.put(ticket: 300)!=4294967301: return false
+	if t.retain(keep: list.as_slice().take(0), edit dropped: drops.as_mut_slice())!=5: return false
+	return t.size()==0 and t.lookup(ticket: 100)==0
+
+pub fn test_ses_resident_ticket_queue() -> bool:
+	var t: SesResidentIndex=SesResidentIndex()
+	var list: FixedArray[u64,3]=fixed_new()
+	var result: FixedArray[u64,6]=fixed_new()
+	list[0]=18446744073709551615
+	list[1]=0
+	list[2]=12
+	result[0]=1
+	if not t.append(tickets: list.as_slice()) or not t.append(tickets: list.as_slice()): return false
+	if t.queued()!=6 or t.drain(edit dst: result.as_mut_slice().take_mut(5)): return false
+	if t.queued()!=6 or result[0]!=1 or not t.drain(edit dst: result.as_mut_slice()): return false
+	for i in 0..<6:
+		if result[i]!=list[i%3]: return false
+	return t.queued()==0 and t.drain(edit dst: result.as_mut_slice().take_mut(0))
+
+pub fn test_ses_resident_append_failure() -> bool:
+	var small: Arena[u64]=arena_new(16)
+	var list: FixedArray[u64,2]=fixed_new()
+	list[0]=22
+	list[1]=33
+	if not small.push(11): return false
+	if ses_resident_append(edit pending: small, tickets: list.as_slice(), available: 1): return false
+	if small.len!=1: return false
+	if ses_resident_append(edit pending: small, tickets: list.as_slice(), available: 2): return false
+	if small.len!=1 or small.at(0)!=11: return false
+	if not ses_resident_append(edit pending: small, tickets: list.as_slice().take(1), available: 1): return false
+	return small.len==2 and small.at(1)==22

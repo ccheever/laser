@@ -1,0 +1,46 @@
+from "cargo_metadata.lsrk" import AtCargoRange, at_cargo_fits
+
+// kind addresses the package job's ordered target-kind strings.
+// Canonical path identities are interned in the same job. A failed
+// canonicalization is None, encoded as the missing handle.
+pub record AtCargoTarget:
+	kind: AtCargoRange
+	src_path: u32
+
+pub fn at_cargo_target_new(kind: AtCargoRange, src_path: u32) -> AtCargoTarget:
+	requires src_path!=4294967295
+	return AtCargoTarget(kind:, src_path:)
+
+pub fn at_cargo_target_append(edit rows: Arena[AtCargoTarget], target: AtCargoTarget, kinds: u32) -> bool:
+	facets fuel
+	if not at_cargo_fits(range: target.kind, length: kinds): return false
+	return rows.push(target)
+
+pub fn at_cargo_target_find(rows: Arena[AtCargoTarget], targets: AtCargoRange, path: u32) -> u32:
+	facets no_gc, fuel
+	requires path!=4294967295
+	if not at_cargo_fits(range: targets, length: rows.len): return 4294967295
+	for i in 0..<targets.count:
+		let slot=targets.first+i
+		if rows.at(slot).src_path==path: return slot
+	return 4294967295
+
+pub fn at_cargo_target_probe(target: AtCargoTarget, normalized: u32) -> bool:
+	requires normalized!=4294967295
+	return target.src_path!=normalized
+
+pub fn at_cargo_target_normalize(edit target: AtCargoTarget, normalized, original_real, normalized_real: u32) -> bool:
+	requires normalized!=4294967295
+	if not at_cargo_target_probe(target:, normalized:): return false
+	if original_real!=normalized_real: return false
+	target.src_path=normalized
+	return true
+
+pub fn at_cargo_target_kind(kind: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if kind.len==3: return kind.eq_at(0,b"lib")
+	if kind.len==4: return kind.eq_at(0,b"rlib")
+	if kind.len==9: return kind.eq_at(0,b"staticlib")
+	if kind.len==12: return kind.eq_at(0,b"custom-build")
+	if kind.len==10: return kind.eq_at(0,b"proc-macro")
+	return false

@@ -1,0 +1,33 @@
+@export_abi
+pub fn test_ah_visits_order() -> bool:
+	facets fuel
+	var st: FixedArray[u32,1]=fixed_new()
+	var bank: FixedArray[u64,3]=fixed_new()
+	var src: FixedArray[u64,4]=fixed_new()
+	src[0]=0xffffffffffffffff
+	src[1]=0x8000000000000001
+	src[2]=0xffffffffffffffff
+	if ah_popped_publish(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),src:src.as_slice().take(3))!=0: return false
+	if st[0]!=3 or bank[0]!=src[0] or bank[1]!=src[1] or bank[2]!=src[2]: return false
+	if ah_popped_view(count:st[0],space:3,start:1)!=2: return false
+	if ah_popped_view(count:st[0],space:3,start:3)!=0: return false
+	if ah_popped_view(count:st[0],space:3,start:4)!=0xffffffffffffffff: return false
+	src[0]=7
+	if ah_popped_publish(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),src:src.as_slice())!=4: return false
+	if st[0]!=3 or bank[0]!=0xffffffffffffffff: return false
+	if ah_popped_publish(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),src:src.as_slice().take(0))!=0: return false
+	return st[0]==0 and ah_popped_view(count:0,space:0,start:0)==0
+
+@export_abi
+pub fn test_ah_visits_short() -> bool:
+	facets fuel
+	var st: FixedArray[u32,1]=fixed_new()
+	var bank: FixedArray[u64,1]=fixed_new()
+	var src: FixedArray[u64,1]=fixed_new()
+	if ah_popped_view(count:2,space:1,start:1)!=0xffffffffffffffff: return false
+	st[0]=2
+	if ah_popped_publish(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),src:src.as_slice())!=0xffffffffffffffff: return false
+	st[0]=1
+	src[0]=7
+	if ah_popped_publish(edit st:st.as_mut_slice(),edit dst:bank.as_mut_slice(),src:src.as_slice())!=0: return false
+	return st[0]==1 and bank[0]==7

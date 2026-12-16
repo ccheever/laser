@@ -1,0 +1,38 @@
+file	line	class	was	became	result	seconds	source
+shared/migration_files.lsrk	13	3	0	1	refused	1	return XcliMigrationFiles(count: 0,used: 0)
+shared/migration_files.lsrk	13	3	0	1	refused	2	return XcliMigrationFiles(count: 0,used: 0)
+shared/migration_files.lsrk	16	1	<=	<	refused	3	requires files.used<=store.len
+shared/migration_files.lsrk	17	1	<=	<	refused	1	requires files.count<=ends.len
+shared/migration_files.lsrk	19	1	files.count==ends.len or name.len>store.len-files.used	false	refused	1	if files.count==ends.len or name.len>store.len-files.used: return false
+shared/migration_files.lsrk	19	1	or	and	refused	1	if files.count==ends.len or name.len>store.len-files.used: return false
+shared/migration_files.lsrk	19	1	==	!=	refused	1	if files.count==ends.len or name.len>store.len-files.used: return false
+shared/migration_files.lsrk	19	1	>	>=	refused	1	if files.count==ends.len or name.len>store.len-files.used: return false
+shared/migration_files.lsrk	19	1	files.count==ends.len or name.len>store.len-files.used	true	refused	2	if files.count==ends.len or name.len>store.len-files.used: return false
+shared/migration_files.lsrk	19	1	false	true	refused	1	if files.count==ends.len or name.len>store.len-files.used: return false
+shared/migration_files.lsrk	19	2	-	+	refused	2	if files.count==ends.len or name.len>store.len-files.used: return false
+shared/migration_files.lsrk	20	1	<	<=	refused	0	for i in 0..<name.len:
+shared/migration_files.lsrk	21	2	+	-	refused	1	store[files.used+i]=name[i]
+shared/migration_files.lsrk	24	3	1	2	refused	1	files.count+=1
+shared/migration_files.lsrk	24	3	1	0	refused	1	files.count+=1
+shared/migration_files.lsrk	25	1	true	false	refused	1	return true
+shared/migration_files.lsrk	28	1	<=	<	refused	1	requires files.count<=ends.len
+shared/migration_files.lsrk	29	1	false	true	refused	1	var span=XcliMigrationFile(first: 0,end: 0,found: false)
+shared/migration_files.lsrk	29	3	0	1	refused	1	var span=XcliMigrationFile(first: 0,end: 0,found: false)
+shared/migration_files.lsrk	29	3	0	1	refused	1	var span=XcliMigrationFile(first: 0,end: 0,found: false)
+shared/migration_files.lsrk	30	1	index>=files.count	false	refused	1	if index>=files.count: return span
+shared/migration_files.lsrk	30	1	index>=files.count	true	refused	2	if index>=files.count: return span
+shared/migration_files.lsrk	30	1	>=	>	refused	2	if index>=files.count: return span
+shared/migration_files.lsrk	32	3	0	1	refused	1	var first: u32=0
+shared/migration_files.lsrk	33	1	index>0	true	refused	2	if index>0: first=ends[index-1]
+shared/migration_files.lsrk	33	1	index>0	false	refused	1	if index>0: first=ends[index-1]
+shared/migration_files.lsrk	33	1	>	>=	refused	1	if index>0: first=ends[index-1]
+shared/migration_files.lsrk	33	2	-	+	refused	2	if index>0: first=ends[index-1]
+shared/migration_files.lsrk	33	3	0	1	refused	2	if index>0: first=ends[index-1]
+shared/migration_files.lsrk	33	3	1	2	refused	1	if index>0: first=ends[index-1]
+shared/migration_files.lsrk	33	3	1	0	refused	1	if index>0: first=ends[index-1]
+shared/migration_files.lsrk	34	1	or	and	refused	2	if last<first or last>files.used: return span
+shared/migration_files.lsrk	34	1	last<first or last>files.used	false	refused	2	if last<first or last>files.used: return span
+shared/migration_files.lsrk	34	1	>	>=	refused	1	if last<first or last>files.used: return span
+shared/migration_files.lsrk	34	1	<	<=	refused	1	if last<first or last>files.used: return span
+shared/migration_files.lsrk	34	1	last<first or last>files.used	true	refused	1	if last<first or last>files.used: return span
+shared/migration_files.lsrk	37	1	true	false	refused	1	span.found=true

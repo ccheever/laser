@@ -1,0 +1,50 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "seed": 1,
+  "refused_and_total": {
+    "pictures": [
+      7,
+      8
+    ],
+    "trace": [
+      8,
+      8
+    ],
+    "window": [
+      8,
+      8
+    ]
+  },
+  "retained": false,
+  "sha256": {
+    "game/native/pictures/check.sh": "25a9b77e741cc3d43b8f137da947218eccfbba768fb470b2f907e86b21e2a432",
+    "game/native/pictures/extend.py": "d311d1f9be39a743996042328aa8034cbdf2b9300a7fa615f40c800c1cdf1a47",
+    "game/native/pictures/oracle/adapter/probe.rs": "5640334a35d485735046cd8cf07123143fd9e9a70e2ab835a5c694fe1eb1f9da",
+    "game/native/pictures/oracle/adapter/renew.rs": "08feba736ab73d39fcddf910abaade91e82270e8acb77d3c8f76ac033ea28605",
+    "game/native/pictures/oracle/attach.lsrk": "a0eb4a6fefd4ab385fb341aaa1f881c1888484708ffb77e7bce5282aafd5f0af",
+    "game/native/pictures/oracle/bench.rs": "70a74429bc2087d8a4797aedaf098ade136aa61453bde00003bb24abedd5ad47",
+    "game/native/pictures/oracle/config.py": "ebe0fb5f1dae8f386d2c74be4f4c6045b6cf6938997b481d531555ab13bbfdab",
+    "game/native/pictures/oracle/generated.rs": "5564f7b226fafb82efff384bb150f0d50ad4ab8a918ae2870b8e34218eb1fad9",
+    "game/native/pictures/oracle/harvest.rs": "32772b4e7f4af5e5240a115e52b7f9807f467a0e28846e6a4e83291e9a93b5c4",
+    "game/native/pictures/oracle/mutations.tsv": "1085ac08f5f0f975f1b770a60e4ec5b866625ebf60a04e36de3881cc10153546",
+    "game/native/pictures/oracle/rust_diff.rs": "a4c6610828489c53a6f876a26ceff1982a3940b1314edce4d8952e05bd873ea1",
+    "game/native/pictures/oracle/schedule.rs": "69b948a89b72054f6d92972584fb92808315c5cd650b0ec996d268745cf951c7",
+    "game/native/pictures/oracle/trace.lsrk": "f68fe13f99a003b5d3d703f0d8c65153d5cc9edeaa4f628a43a37d37df26cd9f",
+    "game/native/pictures/oracle/trace.rs": "57ae7161ea8011697c6063374b84c26600a9ac2520fdfd6ec0d097aaeeca7beb",
+    "game/native/pictures/oracle/trace.tsv": "61594700a50f9e08ac3185adab8acd9e244beec35da22becf4ebd041207040e7",
+    "game/native/pictures/oracle/vectors.lsrk": "cc35d3db9123c808d4e483636687815c77e94488a86b193259ccbc6b3a94e636",
+    "game/native/pictures/oracle/window.lsrk": "41efb5e636b0fbae01405df89b754a97d29909186f8b0093c373a473374cbd99",
+    "game/native/pictures/oracle/window.rs": "429e58ce0d37878900a6da2f7be9cf8bfdebc05cd1d296eabe1d06e5947d81d7",
+    "game/native/pictures/oracle/window.tsv": "757e1bb04b46524fed0631e755d92e29cfc24bf45c7d98f9c56b7d647415a7ec",
+    "game/native/pictures/pictures.lsrk": "98a17a0ff1d623fdf3568bd89aa573be5eeca4f8a7c4151d75a24148dee2bde6",
+    "game/native/pictures/trace.lsrk": "d219b1bce240e10493c5e9af3b0e6c2247a886732206943960c1bcdbdd13fe2d",
+    "game/native/pictures/vendor/native/display.lsrk": "3b85b7dadf8f567f5d3ec5c8a8ade7d92ffbe8682d54c28bfabc38de114e8c2c",
+    "game/native/pictures/window.lsrk": "45173bd12e0db288eff36c227a372a0514bf2a728301e27fcf69dba6c8d964d6",
+    "game/web/store/oracle/audit.py": "0f2b220f09bd6805175f842cd876db60bb6de38ba60c63d98479e0126a1d1baf",
+    "game/web/store/oracle/replay.mjs": "a3036dc6ba68d2b30906a0847e75e2340d67c9430f79ab05183f3a5db4dae9f8",
+    "game/web/store/oracle/run.py": "b0a5da23d329ada92220799126bda202e10a06da218cc775c0248c53c28fff00",
+    "game/web/store/oracle/timing.rs": "d47eeb92717894f97551e3e3a43349552744555506f07668807e7ae1a1461d11"
+  },
+  "fingerprint": "acfb5bef5c57bcb83b661b53095984d18cda63167e2523cfd8407fa691957192"
+}

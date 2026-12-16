@@ -1,0 +1,11 @@
+fn ss_case(s:Slice[u8],port,code:u32,m,p,b:Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var meta:FixedArray[u32,6]=fixed_new()
+	var msg:FixedArray[u8,128]=fixed_new()
+	let status=ss_request(raw:s,token:b"fixture",port:,eof:true,edit meta:meta.as_mut_slice(),edit dst:msg.as_mut_slice())
+	if status!=0: return status==code and meta[5]==b.len and msg.as_slice().eq_at(0,b)
+	let got=s.len-meta[3]
+	if got<meta[4]:
+		let err=ss_io(phase:1,done:got,total:meta[4],event:1,remaining:1,edit meta:meta.as_mut_slice(),edit dst:msg.as_mut_slice())
+		return err==code and meta[5]==b.len and msg.as_slice().eq_at(0,b)
+	return code==0 and meta[0]==m.len and s.eq_at(0,m) and meta[2]==p.len and s.eq_at(meta[1],p) and meta[4]==b.len and s.eq_at(meta[3],b)

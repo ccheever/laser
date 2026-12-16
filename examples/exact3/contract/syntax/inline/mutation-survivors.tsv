@@ -1,0 +1,6 @@
+file	line	from	to	reason
+names.lsrk	8	9	10	After nine divisions even u32::MAX has one digit. The additional iteration breaks before changing digits.
+names.lsrk	12	>=	>	At equality dst.len-name.len is zero. The following >= check refuses every digit count.
+names.lsrk	25	>=	>	At equality dst.len-name.len is zero. The following >= check refuses even the empty component.
+owned.lsrk	11	pages!=0	true	When pages are absent all getters return zero. The null expression is ignored and the resulting bound list contains only zero which cannot equal any live name.
+owned.lsrk	13	cs_norm_get(a:, x: pages, i: 4)!=0	true	The inserted zero is absent and distinct from every valid identifier including the empty string. The continuation scope is replaced before reading arguments.

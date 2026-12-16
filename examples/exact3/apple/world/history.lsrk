@@ -1,0 +1,48 @@
+from "types.lsrk" import AwScreen, AwAnchorRow, AwHistory, AwTouch
+
+// Input and history each have room for at most 128 anchors. The native
+// slot receives a new payload only when the original Vec equality changes.
+// Return 0 for the same list, 1 to publish (including clearing), 2 for a
+// malformed loan. Check both bounds before writing any row.
+@export_abi
+pub fn aw_history(edit state: AwHistory, edit old: Slice[AwAnchorRow], next: Slice[AwAnchorRow]) -> u32:
+	facets fuel
+	if state.count>old.len or next.len>old.len: return 2
+	var changed=state.count!=next.len
+	if not changed:
+		for i in 0..<next.len:
+			let a=old[i]
+			let b=next[i]
+			if a.id!=b.id or a.visible!=b.visible or a.screen.x!=b.screen.x or a.screen.y!=b.screen.y or a.depth!=b.depth:
+				changed=true
+				break
+	if not changed: return 0
+	for j in 0..<next.len: old[j]=next[j]
+	state.count=next.len
+	return 1
+
+// A move without a preceding press is forwarded but never retained.
+// A suppressed press cannot replace the cancellation position.
+@export_abi
+pub fn aw_touch(edit state: AwTouch, phase: u32, released: bool, x, y: f64) -> bool:
+	if not state.focused: return false
+	if phase<2:
+		if released: return false
+		if phase==0 or state.down:
+			state.x=x
+			state.y=y
+			state.down=true
+	else:
+		state.down=false
+	return true
+
+@export_abi
+pub fn aw_focus(edit state: AwTouch, focused: bool) -> bool:
+	state.focused=focused
+	return not focused
+
+@export_abi
+pub fn aw_cancel_touch(edit state: AwTouch) -> AwTouch:
+	let prior=state
+	state.down=false
+	return prior

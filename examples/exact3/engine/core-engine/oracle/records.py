@@ -28,7 +28,7 @@ def probe(root):
     layouts = fields()
     types = 'from "types.lsrk" import ' + ', '.join(layouts) + '\n'
     provider = types
-    funcs = [fn + k for k in layouts for fn in ('probe_', 'echo_', 'append_')]
+    funcs = [fn + k for k in layouts for fn in ('probe_', 'echo_', 'append_', 'put_')]
     checks = types + 'from "read.lsrk" import ' + ', '.join(funcs) + '\n'
     for name, row in layouts.items():
         args = []
@@ -41,8 +41,13 @@ def probe(root):
         provider += f"\npub fn probe_{name}(v: {name}) -> bool:\n\treturn " + ' and '.join(validate) + '\n'
         provider += f"\npub fn echo_{name}(v: {name}) -> {name}:\n\treturn v\n"
         provider += f"\npub fn append_{name}(edit rows: Arena[{name}], v: {name}) -> bool:\n\treturn rows.push(v)\n"
+        provider += f"\npub fn put_{name}(edit rows: Slice[{name}], v: {name}) -> bool:\n"
+        provider += "\tif rows.len!=2: return false\n\trows[1]=v\n\treturn true\n"
         checks += f"\n@export_abi\nfn test_ce_{name}() -> bool:\n" + create
         checks += f'\tlet echoed=echo_{name}(v)\n\tif not probe_{name}(echoed): return false\n'
+        checks += f'\tvar pair: FixedArray[{name},2]=fixed_new()\n'
+        checks += f'\tif not put_{name}(edit rows:pair.as_mut_slice(),v:echoed): return false\n'
+        checks += f'\tif not probe_{name}(pair[1]) or probe_{name}(pair[0]): return false\n'
         checks += f'\tvar rows: Arena[{name}]=arena_new(0)\n'
         checks += f'\tif not append_{name}(edit rows:,v:echoed): return false\n'
         checks += f'\tif rows.len!=1: return false\n\tlet back=rows.at(0)\n\treturn probe_{name}(v) and '
@@ -54,7 +59,8 @@ def probe(root):
     assert f'{len(layouts)}/{len(layouts)} passed' in text, text[-1000:]
     print(text.strip(), flush=True)
     stats = dict(command='laser test app.lsrk', records=len(layouts),
-                 fields=sum(map(len, layouts.values())), consumers=2, borrowed_arenas=len(layouts))
+                 fields=sum(map(len, layouts.values())), consumers=2, borrowed_arenas=len(layouts),
+                 borrowed_fixed_arrays=len(layouts))
     flags = ['build', 'app.lsrk', '--release', '--lean', '--emit-abi', 'abi', '--static-lib', 'abi/libapp.a']
     result = subprocess.check_output([laser, *flags], cwd=root, text=True, stderr=subprocess.STDOUT)
     assert (root / 'abi/libapp.a').stat().st_size and 'LEAN' in result

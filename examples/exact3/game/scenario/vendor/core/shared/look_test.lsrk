@@ -1,0 +1,93 @@
+from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_new, gc_buffer_put, gc_buffer_stage, gc_buffer_retain, gc_buffer_release, gc_buffer_find
+
+@export_abi
+pub fn gc_buffer_probe(value: u64) -> u32:
+	facets no_gc
+	var rows: Arena[GcLookBuffer]=arena_new(64)
+	var pool=gc_buffer_new(2)
+	let look: u64=71
+	let a=gc_buffer_stage(edit pool:, edit rows:, current: 0, look:, value:)
+	if a!=4294967296: return 1
+	let b=gc_buffer_find(edit rows:, token: a)
+	if b.claims!=1 or b.value!=value or b.look!=look: return 2
+	if gc_buffer_stage(edit pool:, edit rows:, current: a, look:, value:)!=a: return 3
+	if gc_buffer_stage(edit pool:, edit rows:, current: a, look: 72, value:)!=0: return 4
+	if not gc_buffer_retain(edit rows:, token: a): return 5
+	let c=gc_buffer_stage(edit pool:, edit rows:, current: a, look:, value: value+%1)
+	if c!=4294967297: return 6
+	if gc_buffer_put(edit pool:, edit rows:, look:, value:)!=0: return 7
+	if not gc_buffer_release(edit pool:, edit rows:, token: a): return 8
+	if gc_buffer_find(edit rows:, token: a).claims!=1: return 9
+	if not gc_buffer_release(edit pool:, edit rows:, token: a): return 10
+	if gc_buffer_release(edit pool:, edit rows:, token: a): return 11
+	let d=gc_buffer_put(edit pool:, edit rows:, look:, value:)
+	if d!=8589934592 or rows.len!=2: return 12
+	if gc_buffer_retain(edit rows:, token: a): return 13
+	if gc_buffer_stage(edit pool:, edit rows:, current: a, look:, value:)!=0: return 14
+	if gc_buffer_find(edit rows:, token: c).value!=(value+%1): return 15
+	if gc_buffer_find(edit rows:, token: d).claims!=1: return 16
+	return 0
+
+pub fn test_gc_buffer_lifetime() -> bool:
+	facets no_gc
+	return gc_buffer_probe(0)==0 and gc_buffer_probe(18446744073709551615)==0
+
+pub fn test_gc_buffer_limits() -> bool:
+	facets no_gc
+	var rows: Arena[GcLookBuffer]=arena_new(32)
+	var pool=gc_buffer_new(2)
+	if gc_buffer_find(edit rows:, token: 0).claims!=0: return false
+	if gc_buffer_release(edit pool:, edit rows:, token: 18446744073709551615): return false
+	if not rows.push(GcLookBuffer(look: 3, value: 7, claims: 18446744073709551615, generation: 4294967295, next: 4294967295)): return false
+	let full: u64=18446744069414584320
+	if gc_buffer_retain(edit rows:, token: full): return false
+	if gc_buffer_find(edit rows:, token: full).claims!=18446744073709551615: return false
+	if gc_buffer_put(edit pool:, edit rows:, look: 3, value: 8)!=0: return false
+	var last=rows.at(0)
+	last.claims=1
+	rows[0]=last
+	if not gc_buffer_release(edit pool:, edit rows:, token: full): return false
+	if pool.free!=4294967295 or rows.len!=1: return false
+	return gc_buffer_find(edit rows:, token: full).claims==0
+
+pub fn test_gc_buffer_free_chain() -> bool:
+	facets no_gc
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var pool=gc_buffer_new(2)
+	let a=gc_buffer_put(edit pool:, edit rows:, look: 0, value: 0)
+	let b=gc_buffer_put(edit pool:, edit rows:, look: 0, value: 1)
+	if not gc_buffer_release(edit pool:, edit rows:, token: a): return false
+	if not gc_buffer_release(edit pool:, edit rows:, token: b): return false
+	if gc_buffer_put(edit pool:, edit rows:, look: 1, value: 9)!=8589934593: return false
+	if gc_buffer_put(edit pool:, edit rows:, look: 2, value: 3)!=8589934592: return false
+	return pool.free==4294967295 and rows.len==2
+
+pub fn test_gc_buffer_bad_free() -> bool:
+	facets no_gc
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var pool=gc_buffer_new(2)
+	pool.free=0
+	if gc_buffer_put(edit pool:, edit rows:, look: 1, value: 9)!=0: return false
+	if not rows.push(GcLookBuffer(look: 3, value: 7, claims: 1, generation: 1, next: 4294967295)): return false
+	if gc_buffer_put(edit pool:, edit rows:, look: 1, value: 9)!=0: return false
+	if gc_buffer_find(edit rows:, token: 0).claims!=0: return false
+	if gc_buffer_find(edit rows:, token: 4294967296).value!=7: return false
+	var old=rows.at(0)
+	old.generation=4294967295
+	old.claims=0
+	rows[0]=old
+	return gc_buffer_put(edit pool:, edit rows:, look: 1, value: 9)==0
+
+pub fn test_gc_buffer_claims() -> bool:
+	facets no_gc
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var pool=gc_buffer_new(2)
+	let empty=gc_buffer_find(edit rows:, token: 1)
+	if empty.look!=0 or empty.value!=0 or empty.claims!=0: return false
+	if empty.next!=4294967295 or empty.generation!=0: return false
+	let a=gc_buffer_put(edit pool:, edit rows:, look: 3, value: 7)
+	let b=gc_buffer_put(edit pool:, edit rows:, look: 4, value: 8)
+	if not gc_buffer_retain(edit rows:, token: b): return false
+	let kept=gc_buffer_find(edit rows:, token: b)
+	if kept.claims!=2 or kept.next!=4294967295: return false
+	return gc_buffer_find(edit rows:, token: a).claims==1

@@ -22,9 +22,55 @@ fn gc_read_snapshot(data: Slice[u8], pos: u32, bank: GcReadState, spill, entries
 		at+=40
 	return at
 
+// The guard writes two bits. An unwound or previously aborted recording
+// must be inactive even when the caller ignores the aborted flag.
+fn gc_read_finish_cases() -> bool:
+	if gc_read_finish(aborted: false, panicking: false)!=0: return false
+	if gc_read_finish(aborted: false, panicking: true)!=2: return false
+	if gc_read_finish(aborted: true, panicking: false)!=2: return false
+	return gc_read_finish(aborted: true, panicking: true)==2
+
+// A query's unused entity words are zero. They must never make a column
+// look like a component row belonging to owner 0v0.
+fn gc_read_zero_owner_cases() -> bool:
+	let row=gc_read_observe(recording: true, active: true, owned: true, owner: 0, generation: 0, faults: 0, op: 2, x: 5, y: 0, z: 0, step: 0)
+	if row.target!=1 or row.tag!=GC_READ_ROW or row.a!=5: return false
+	let term=gc_read_observe(recording: true, active: true, owned: true, owner: 0, generation: 0, faults: 0, op: 3, x: 5, y: 0, z: 0, step: 0)
+	return term.target==2 and term.tag==GC_READ_COLUMN and term.a==5 and term.b==0
+
+fn gc_read_identity_cases() -> bool:
+	if not gc_read_instance_equal(left: 4294967297, right: 4294967297): return false
+	if gc_read_instance_equal(left: 1, right: 4294967297): return false
+	if gc_read_instance_equal(left: 4294967296, right: 0): return false
+	return not gc_read_instance_equal(left: 4294967297, right: 4294967296)
+
+fn gc_read_lookup_cases() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u64, 3]=fixed_new()
+	ids[0]=5
+	ids[1]=7
+	ids[2]=5
+	if gc_read_lookup(ids: ids.as_slice().take(0), id: 5)!=GC_READ_FULL: return false
+	if gc_read_lookup(ids: ids.as_slice().take(1), id: 5)!=0: return false
+	if gc_read_lookup(ids: ids.as_slice(), id: 5)!=0: return false
+	return gc_read_lookup(ids: ids.as_slice(), id: 7)==1
+
+fn gc_read_status_cases() -> bool:
+	var dst: FixedArray[u8, 26]=fixed_new()
+	if gc_read_absence(status: 2, edit dst: dst.as_mut_slice())!=26: return false
+	if gc_read_absence(status: 3, edit dst: dst.as_mut_slice())!=0: return false
+	if gc_read_wake(op: 6, target: 0): return false
+	if not gc_read_wake(op: 6, target: 1): return false
+	return gc_read_wake(op: 6, target: 2) and not gc_read_wake(op: 5, target: 1)
+
 @export_abi
 pub fn gc_read_replay(data: Slice[u8]) -> u32:
 	facets no_gc, fuel
+	if not gc_read_finish_cases(): return 1
+	if not gc_read_zero_owner_cases(): return 1
+	if not gc_read_identity_cases(): return 1
+	if not gc_read_lookup_cases(): return 1
+	if not gc_read_status_cases(): return 1
 	var mem: FixedArray[u32, 74]=fixed_new()
 	var transform: FixedArray[u8, 40]=fixed_new()
 	if not gc_world_new(edit store: mem.as_mut_slice()): return 1

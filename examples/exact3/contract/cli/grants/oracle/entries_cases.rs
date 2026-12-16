@@ -6,6 +6,7 @@ fn file_sweep() {
     let seed = 0x1435e009;
     let mut r = Rng(seed);
     let mut cases = 0;
+    let mut appended = 0;
     let (mut absent, mut invalid, mut children, mut sources) = (0, 0, 0, 0);
     for i in 0..1_000_000 {
         let directory = r.choose(2) == 0;
@@ -70,6 +71,21 @@ fn file_sweep() {
             bytes.push(b'0' + j as u8);
             paths.extend([at as u32, (bytes.len() - at) as u32]);
         }
+        let mut data = vec![0; bytes.len()];
+        let mut rows = vec![0; paths.len()];
+        let mut cursor = [0, 0];
+        for (id, pair) in paths.chunks_exact(2).enumerate() {
+            let item = &bytes[pair[0] as usize..][..pair[1] as usize];
+            assert_eq!(
+                cli_k::cli_grant_path(item, &mut data, &mut rows, &mut cursor).unwrap(),
+                id as i64,
+                "{i} {item:?}"
+            );
+            assert_eq!(cursor, [pair[0] + pair[1], id as u32 + 1], "{i} {item:?}");
+            appended += 1;
+        }
+        assert_eq!(bytes, data, "{i} {paths:?}");
+        assert_eq!(paths, rows, "{i} {bytes:?}");
         let mut expected: Vec<_> = (0..(paths.len() / 2) as u32).collect();
         expected.sort_by_key(|i| {
             let p = *i as usize * 2;
@@ -79,13 +95,13 @@ fn file_sweep() {
         });
         let mut order = vec![0; expected.len()];
         assert_eq!(
-            cli_k::cli_grant_order(&bytes, &paths, &mut order).unwrap(),
+            cli_k::cli_grant_order(&data, &rows, &mut order).unwrap(),
             expected.len() as i64
         );
         assert_eq!(expected, order, "{i} {bytes:?} {paths:?}");
         cases += 1;
     }
     println!(
-        "seed {seed:08x} entries {cases} skipped {absent} directories {children} sources {sources} invalid {invalid}"
+        "seed {seed:08x} entries {cases} skipped {absent} directories {children} sources {sources} invalid {invalid} appended {appended}"
     );
 }

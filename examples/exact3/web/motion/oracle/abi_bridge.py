@@ -20,4 +20,4 @@ with tempfile.TemporaryDirectory() as tmp:
     binary=path.with_suffix('.wasm')
     session=Path(os.environ['CARGO_TARGET_DIR'])/'wm/k/wasm32-unknown-unknown/release/exact_web_motion.wasm'
     subprocess.run([os.environ['LASER'],'build',path,'--release','--lean','--target=wasm32','-o',binary],check=True)
-    subprocess.run(['node','oracle/abi_bridge.mjs',binary,session],check=True,timeout=30)
+    subprocess.run(['node','oracle/abi_bridge.mjs',binary,session],check=True,timeout=300)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+apple.lsrk	23	1	>=	>	SURVIVED	5	if slot>=count: return 0xffffffffffffffff
+apple.lsrk	69	1	<	<=	refused	6	while i<row.len and i<len:
+apple.lsrk	69	1	i<row.len and i<len	false	refused	6	while i<row.len and i<len:
+apple.lsrk	72	1	a<b	false	refused	7	if a<b: return -1
+apple.lsrk	73	1	a>b	true	refused	6	if a>b: return 1
+apple.lsrk	76	1	>	>=	refused	6	if row.len>len: return 1
+apple.lsrk	83	1	raw==0xffffffff	true	refused	10	if raw==0xffffffff:
+apple.lsrk	100	1	got_metric(bits) and (bits&0x7fffffff)!=0	true	refused	6	if got_metric(bits) and (bits&0x7fffffff)!=0: book.size=bits
+apple.lsrk	100	1	!=	==	refused	6	if got_metric(bits) and (bits&0x7fffffff)!=0: book.size=bits
+apple.lsrk	118	1	==	!=	refused	8	if phase==2:
+apple.lsrk	144	1	<	<=	refused	11	while at<text.len:
+apple.lsrk	147	1	==	!=	refused	9	if cp==0xffffffff: return 0xffffffff
+apple.lsrk	147	1	cp==0xffffffff	true	refused	6	if cp==0xffffffff: return 0xffffffff
+apple.lsrk	162	1	a>b	false	refused	10	if a>b: return a
+apple.lsrk	186	1	==	!=	refused	7	if op==0:
+apple.lsrk	186	1	op==0	true	refused	6	if op==0:
+apple.lsrk	189	1	reply!=0	true	refused	5	if reply!=0: line.kind=3
+apple.lsrk	192	1	==	!=	refused	8	if reply==0: return 0
+apple.lsrk	194	1	==	!=	refused	5	if op==6:
+apple.lsrk	194	1	op==6	false	refused	7	if op==6:
+apple.lsrk	204	1	reply==0	false	refused	6	if reply==0: return 0
+apple.lsrk	204	1	==	!=	refused	7	if reply==0: return 0
+apple.lsrk	206	1	op==7	true	refused	6	if op==7:
+apple.lsrk	209	1	reply<=0	false	refused	7	if reply<=0: return 0
+apple.lsrk	215	1	op==10 and reply!=0	true	refused	5	if op==10 and reply!=0: return 11
+apple.lsrk	221	1	reply!=0	false	refused	6	if reply!=0:
+apple.lsrk	253	1	end<start	true	refused	6	if end<start: end=start
+apple.lsrk	277	1	n< -32768	true	refused	9	if n< -32768: return -32768
+apple.lsrk	277	1	n< -32768	false	refused	6	if n< -32768: return -32768
+apple.lsrk	282	1	<	<=	SURVIVED	7	return n< -2147483648 or n>2147483647
+apple.lsrk	287	1	or	and	refused	8	if not got_apple_real(x) or not got_apple_real(y) or not got_apple_real(w) or not got_apple_real(h): return 0
+apple.lsrk	287	1	not	(removed)	refused	5	if not got_apple_real(x) or not got_apple_real(y) or not got_apple_real(w) or not got_apple_real(h): return 0
+apple.lsrk	294	1	or	and	refused	6	if got_apple_overflow(right-left) or got_apple_overflow(top-bottom): return 6
+apple.lsrk	295	1	got_apple_overflow(-left) or got_apple_overflow(-bottom)	false	refused	10	if got_apple_overflow(-left) or got_apple_overflow(-bottom): return 6
+apple.lsrk	295	1	got_apple_overflow(-left) or got_apple_overflow(-bottom)	true	refused	7	if got_apple_overflow(-left) or got_apple_overflow(-bottom): return 6
+apple.lsrk	300	1	dst.color!=0	false	refused	8	if dst.color!=0: dst.stride=width*4
+apple.lsrk	314	1	not got_metric(bits) or (bits&0x7fffffff)==0	true	refused	9	if not got_metric(bits) or (bits&0x7fffffff)==0: return 0
+apple.lsrk	314	1	or	and	refused	6	if not got_metric(bits) or (bits&0x7fffffff)==0: return 0
+apple.lsrk	322	1	>	>=	refused	5	if got_abs(f64_to_f32(x)-f32_from_bits(bits))>threshold: return 2
+apple.lsrk	325	1	ok	false	refused	6	if ok: dst.resized=1

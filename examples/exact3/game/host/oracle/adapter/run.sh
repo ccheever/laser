@@ -23,9 +23,13 @@ for build in stock integrated; do
             done
         done
     )
+    python3 "$H/oracle/link.py" "$build"-constants
+    "./$build-constants" > "$build-constants.log"
     python3 "$H/oracle/link.py" "$build"-probes-only
     "./$build-probes" | tee "$build-probes.log"
 done
+cmp stock-constants.log integrated-constants.log
 cmp stock-rustc integrated-rustc
 cmp stock-cargo integrated-cargo
 python3 -u "$H/oracle/adapter/mutations.py" | tee integrated-mutations
+python3 -u "$H/oracle/adapter/skips.py" | tee skipped-entries

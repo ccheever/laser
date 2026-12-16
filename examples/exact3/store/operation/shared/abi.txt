@@ -1,0 +1,16 @@
+pub fn op_to_hex(src: Slice[u8], edit dst: Slice[u8]) -> bool:
+pub fn op_from_hex(src: Slice[u8], edit dst: Slice[u8]) -> bool:
+pub fn op_sha(data: Slice[u8], edit dst: Slice[u8]) -> bool:
+pub fn op_begin(params: Slice[u8], codes: u8, edit buf: Slice[u8]) -> u64:
+pub fn op_finish(data: Slice[u8]) -> u64:
+pub fn op_checked(data: Slice[u8], edit owned: Slice[u8], edit cache: Slice[u32]) -> u64:
+pub fn op_rebuild(data: Slice[u8], edit buf: Slice[u8]) -> u64:
+pub fn op_diff(requests: bool, data: Slice[u8], rows, ev: Slice[u64], group, index: u32, edit result: Slice[u64]) -> u64:
+pub fn op_footprint(data: Slice[u8], edit fp: Slice[u64], edit digest: Slice[u8]) -> u64:
+pub fn op_execute(data: Slice[u8], size: u32, args, rows, policy: Slice[u64], expected: Slice[u8], edit ev: Slice[u64], edit receipt: Slice[u8]) -> u64:
+pub fn op_probe(requests: bool, data: Slice[u8], catalog, args, rows, policy: Slice[u64], edit ev: Slice[u64], edit entries: Slice[u64], edit receipts: Slice[u8], edit progress: Slice[u32]) -> u64:
+pub fn op_append(edit buf: Slice[u8], cursor, tag, a, b, c, d: u32, bits: u64, text: Slice[u8], fields: Slice[u32], edit next: Slice[u32]) -> u64:
+pub fn op_describe(data: Slice[u8], edit cache: Slice[u32], edit view: Slice[u64]) -> u64:
+pub fn op_word(data: Slice[u8], index: u32) -> u32:
+pub fn op_call(data: Slice[u8], size, count: u32, cache: Slice[u32], args, replies, policy: Slice[u64], expected: Slice[u8], edit ev: Slice[u64], edit receipt: Slice[u8]) -> u64:
+pub fn op_sha_feed(edit s: Slice[u32], action: u32, data: Slice[u8], edit digest: Slice[u8]) -> bool:

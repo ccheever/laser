@@ -1,0 +1,28 @@
+from "guest.lsrk" import GuestCommand, guest_draw, guest_open, guest_receipt
+fn probe_receipt(edit g: GuestCommand, answer: Slice[u8]) -> u32:
+	if guest_receipt(edit g:,success: false,answer: b"")!=1: return 99
+	if guest_receipt(edit g:,success: true,answer: b"")!=2: return 99
+	if guest_receipt(edit g:,success: true,answer: b"")!=3: return 99
+	return guest_receipt(edit g:,success: true,answer:)
+@export_abi
+pub fn test_fh_guest() -> bool:
+	var g=guest_open(op: 2,path: 7,ledger: 5,seed: 1,count: 9)
+	if g.op!=2 or g.path!=7 or g.ledger!=5 or g.seed!=1 or g.count!=9 or g.pending!=0 or g.confirmed!=0: return false
+	if guest_draw(edit g:)!=1082269761 or g.seed!=1082269761: return false
+	if probe_receipt(edit g:,answer: b"ok\n")!=0 or g.confirmed!=1 or g.pending!=0: return false
+	if probe_receipt(edit g:,answer: b"ok\nX")!=4 or g.pending!=4 or g.confirmed!=1: return false
+	if guest_receipt(edit g:,success: true,answer: b"ok\n")!=4: return false
+	g=guest_open(op: 1,path: 0,ledger: 0,seed: 0,count: 0)
+	if probe_receipt(edit g:,answer: b"no\n")!=4 or g.confirmed!=0: return false
+	g=guest_open(op: 5,path: 0,ledger: 0,seed: 0,count: 0)
+	return guest_receipt(edit g:,success: true,answer: b"")==1 and guest_receipt(edit g:,success: false,answer: b"")==4 and g.pending==4 and g.confirmed==0
+
+@export_abi
+pub fn refuse_fh_guest_zero(i: u32) -> bool:
+	var g=guest_open(op: i,path: 7,ledger: 5,seed: 1,count: 9)
+	return g.op==0
+
+@export_abi
+pub fn refuse_fh_guest_high(i: u32) -> bool:
+	var g=guest_open(op: 6+i,path: 7,ledger: 5,seed: 1,count: 9)
+	return g.op==0

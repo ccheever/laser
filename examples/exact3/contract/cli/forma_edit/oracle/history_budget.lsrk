@@ -1,0 +1,18 @@
+// One common border entry must exhaust the one-byte right-hand arena.
+// The helper must report the failure before publishing an edit.
+pub fn test_cli_fe_history_budget() -> bool:
+	var items: Arena[CliHistoryItem]=arena_new(0)
+	var edits: Arena[CliStateEdit]=arena_new(0)
+	let key=CliHistoryKey(style: 1,state: 1,row: 1)
+	let item=CliHistoryItem(key: key,literal: 0,spread: false,border: true)
+	var a=cli_history_read(items:,rest: 0)
+	if not cli_history_note(edit items:,edit read: a,item:): return false
+	var b=cli_history_read(items:,rest: 0)
+	if not cli_history_note(edit items:,edit read: b,item:): return false
+	var w=CliFeWriter(n: 0,status: 0)
+	var dst: FixedArray[u8,64]=fixed_new()
+	var rows: FixedArray[u32,18]=fixed_new()
+	rows[5]=6
+	rows[14]=6
+	if cli_fe_order_limited(items:,a:,b:,i: 0,edit edits:,edit w:,edit dst: dst.as_mut_slice(),s: b"border",rows: rows.as_slice()): return false
+	return edits.len==0 and w.n==0

@@ -11,7 +11,7 @@ fixes the build order and assigns each Rust path to one group.
 all thirteen groups. Of 142 Rust paths, 140 have integrated evidence,
 including all 41 source files and eight examples. The implementation
 has 9,723 K lines across 77 group files, 3 shared modules and the frozen
-schema. The 350 vendor files, generated bindings and scaffolding have
+schema. The 501 vendor files, generated bindings and scaffolding have
 separate counts.
 
 Of 93 Rust test paths, 90 are replayed and one has partial coverage.
@@ -19,6 +19,11 @@ The unmodified paused-owner assertion fails on both trees. The two
 registration files are blocked by the installed Bun version. See
 [the diagnostics](BLOCKERS.md) and [the unfiltered development run](oracle/development.json).
 No compiler or shipping Rust changes are required to inspect the port.
+
+The [clean build comparison](oracle/wasm-build.json) records both targets
+and a link control for older Wasm toolchains. The Wasm target requires
+bulk memory. Set `LASER_WASM_CC` to choose the Clang executable.
+The wrapper adds `-mbulk-memory` only to Wasm compilations.
 
 ## Where to find each implementation
 
@@ -47,8 +52,15 @@ physical lines. The shared modules and [schema](types.lsrk) count once.
 
 The [shared interface](EXPORTS.md) covers model submissions, animation
 and socket work, and active playback. The [seam ledger](SEAMS.tsv)
-counts 4,266 distinct Rust lines. The last two entries overlap.
+covers eight completed source rows and 4,266 distinct Rust lines.
+All three operations are adopted. The last two entries overlap.
 [NEEDS.md](NEEDS.md) identifies external owners.
+
+The [latest provider comparison](oracle/provider-501.json) checks all
+13 production units and their 13 replay suites before and after the
+refresh from 413 to 501 files. Every compiler input matched byte for
+byte. The [earlier comparison](oracle/provider-refresh.json) records
+the previous move from 383 to 413.
 
 ## What K owns
 
@@ -191,10 +203,11 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 |---|---|
 | `./check.sh` | Run landed checks, audit ledgers and the frozen layout, regenerate stock answers in scratch, compare committed vectors, verify and test K, refuse mutations, run the renderer and dependent overlays and write evidence.json only on success |
 | `./shared/check.sh` | Compile each shared module with its own caller and check native, sanitizer, Pilot and Wasm results, including raw Wasm preconditions |
-| `./check.sh build` | Build and verify native and Wasm from K and vendor alone, exercise the cross-file graph |
+| `./check.sh build` | Verify and link all production groups for native and freestanding Wasm with Lean, without tests or Rust |
 | `./check.sh replay` | Run the Wasm replay on committed vectors, used by kmutate |
 | `./check.sh harvest` | Deliberately refresh vectors from stock Rust and rerun the differential |
 | `./check.sh integrate` | Run just the build and disposable integration |
+| `./check.sh development` | Compare unfiltered 3D and sky test names and outcomes on stock Rust and the K overlay |
 | `./check.sh bench` | Print 11 raw timing pairs, peak RSS and summary for lit.wgsl |
 | `./geometry/check.sh` | Compare vertex words, bounds, winding, sampled heights and ordered geometry |
 | `./visibility/check.sh` | Compare culling and placement decisions, pane pipelines and both shader variants |
@@ -238,12 +251,24 @@ for measurement limits and [BLOCKERS.md](BLOCKERS.md) for the registration and p
 in the adapter workspace. The gate records those failures separately
 from passing tests.
 
+Every Laser test invocation names one input. The gate verifies the
+version 2 report against that path, checks it completed and compares
+the reported totals with each test status. A skipped or invalidated
+entry cannot qualify as a successful run or a detected fault.
+
 The default gate tests up to ten faults per compiler invocation. The original
 suite runs unchanged. The extra tests clone the edited function and
 each of its callers under distinct names, with one edit per copy.
 Each edit has its own test that fails if every affected comparison
 still passes. The receipt lists the affected tests for each fault.
-Use `G3_BATCHED_FAULTS=0 ./check.sh` for a separate compiler invocation per mutation.
+The default gate stores successful fault reports under
+`$LASER_CACHE_DIR/game-3d-faults`. It always reruns the unmodified
+suite. For each batch it hashes the complete generated source, suite,
+scripts and vendor files and checks both pins, host and command.
+A hit still has to pass the report validator, including every test
+name, status, arm and total. The receipt identifies cache hits.
+Use `G3_FRESH_FAULTS=1 ./check.sh` for the full freeze run, or
+`G3_BATCHED_FAULTS=0 ./check.sh` to compile each mutation separately.
 
 ## Scaffolding
 
@@ -252,6 +277,6 @@ and unchanged provider copies. None contributes to the ported totals.
 
 | Component | Rust | Python | K | JavaScript | Shell |
 |---|---:|---:|---:|---:|---:|
-| Oracles and replay clients | 8,317 | 3,501 | 6,038 | 181 | 0 |
-| Adapters, templates and observers | 7,063 | 1,595 | 0 | 0 | 0 |
-| Fourteen check scripts | 0 | 0 | 0 | 0 | 106 |
+| Oracles and replay clients | 8,317 | 3,682 | 6,038 | 181 | 0 |
+| Adapters, templates and observers | 7,081 | 1,642 | 0 | 0 | 0 |
+| Fourteen check scripts | 0 | 0 | 0 | 0 | 111 |

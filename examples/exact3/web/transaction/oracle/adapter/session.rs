@@ -13,9 +13,8 @@
     let mut set_ends=Vec::new();
     for (doc,include) in tx_docs.iter().zip(selected) {
         if include==0 {continue}
-        let html=std::str::from_utf8(files.get(&doc.file).ok_or("Missing tx document")?)
-            .map_err(|e|e.to_string())?;
-        let script=extract_tx_script(html)?;
+        let html=crate::tx_patch::file_read(tx_files,&doc.file)?;
+        let script=extract_tx_script(&html)?;
         let wrapped=crate::tx_patch::write_tx(script.len(),|dst|
             transaction_k::web_transaction_session_probe(script.as_bytes(),dst)).unwrap();
         let (bound,written)=chunk_api::session_names(&wrapped)?;

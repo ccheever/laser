@@ -96,7 +96,7 @@
     let mut r=[0;9];
     if fields_bindings::ce_material_row(node,text(PropId::BackgroundMaterial).as_bytes(),
         text(PropId::ButtonStyle).as_bytes(),kind==exact_scene::Kind::Button,tag,bits,
-        display,dir,a|(b<<2),x,y,interactive,glass_tint.as_ref().map_or(&[][..],|t|&t[..]),&mut r).unwrap()!=0 {return None}
+        display,dir,a|(b<<2)|fields_zero::grid(),x,y,interactive,glass_tint.as_ref().map_or(&[][..],|t|&t[..]),&mut r).unwrap()!=0 {return None}
     Some(exact_scene::Material::new(r[0],r[1],r[2],f32::from_bits(r[3]),r[4],r[5],r[6],r[7],r[8]))
 // @scroll_edge_row
     let p=paint?;

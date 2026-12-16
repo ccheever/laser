@@ -1,0 +1,85 @@
+// The first host state determines the order of look groups. A visit
+// holds a part ordinal, the phase (host, checked, disabled) and the
+// destination bucket. The runner states share bucket zero.
+@export_abi
+pub fn cl_styles_state_order(states: Slice[u8], checked, disabled: bool, edit visits: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var end: u32=0
+  var first: u32=0
+  for phase in 0..<3:
+    if phase==1 and not checked: continue
+    if phase==2 and not disabled: continue
+    var p: u32=0
+    var index: u32=0
+    while p<states.len:
+      if states.len-p<4: return CL_NONE
+      let length=states.read_u32_le(p)
+      p+=4
+      if length>states.len-p: return CL_NONE
+      let name=states.tail(p).take(length)
+      var kind: u32=3
+      var host: u32=0
+      if cl_same(a: name, b: b"hover"): host=1
+      if cl_same(a: name, b: b"focus-visible"): host=2
+      if host!=0: kind=0
+      if cl_same(a: name, b: b"checked"): kind=1
+      if cl_same(a: name, b: b"disabled"): kind=2
+      if kind==3 and not cl_same(a: name, b: b"active"): return CL_NONE
+      if kind==phase:
+        if visits.len-end<3: return CL_NONE
+        visits[end]=index
+        visits[end+1]=phase
+        visits[end+2]=0
+        if host!=0:
+          if first==0: first=host
+          visits[end+2]=2
+          if host==first: visits[end+2]=1
+        end+=3
+      p+=length
+      index+=1
+  return end
+
+// A table starts with the occupied byte count, excluding the header.
+// Bucket, class flag and counted name follow in observation order.
+// A replacement moves to the end and inherits the conjunction of all
+// class flags. Return the old one-based position within this bucket,
+// with the new class flag above bit 31.
+@export_abi
+pub fn cl_styles_state_write(key: Slice[u8], bucket: u32, inherited: bool, edit table: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if table.len<4 or bucket>2 or not cl_text(key): return CL_TAGS_BAD
+  let used=table.read_u32_le(0)
+  if used>table.len-4: return CL_TAGS_BAD
+  var end=4+used
+  var at: u32=4
+  var old: u32=0
+  var ordinal: u32=0
+  var owned=inherited
+  var erase: u32=0
+  while at<end:
+    if end-at<6 or table[at]>2 or table[at+1]>1: return CL_TAGS_BAD
+    let size=table.read_u32_le(at+2)
+    if size>end-at-6: return CL_TAGS_BAD
+    if as_u32(table[at])==bucket:
+      ordinal+=1
+      if cl_same(a: key, b: table.tail(at+6).take(size)):
+        if old!=0: return CL_TAGS_BAD
+        old=ordinal
+        owned=owned and table[at+1]==1
+        erase=at
+    at+=6+size
+  if old==0:
+    if table.len-end<6 or key.len>table.len-end-6: return CL_TAGS_BAD
+  else:
+    let amount=6+key.len
+    end-=amount
+    while erase<end:
+      table[erase]=table[erase+amount]
+      erase+=1
+  table[end]=as_u8(bucket)
+  table[end+1]=0
+  if owned: table[end+1]=1
+  let next=cl_atom_piece(text: key, n: end+2, edit dst: table)
+  if not cl_atom_close(begin: 0, end: next, edit dst: table): return CL_TAGS_BAD
+  if owned: return cl_tags_failure(p: 1, size: old)
+  return as_u64(old)

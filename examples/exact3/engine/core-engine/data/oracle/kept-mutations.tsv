@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-kept.lsrk	3	1	false	true	refused	2	if name.len!=lower.len: return false
-kept.lsrk	3	1	name.len!=lower.len	true	refused	2	if name.len!=lower.len: return false
-kept.lsrk	6	1	and	or	refused	2	if b>=65 and b<=90: b+=32
-kept.lsrk	6	1	>=	>	refused	2	if b>=65 and b<=90: b+=32
-kept.lsrk	6	1	b>=65 and b<=90	true	refused	2	if b>=65 and b<=90: b+=32
-kept.lsrk	6	1	<=	<	refused	2	if b>=65 and b<=90: b+=32
-kept.lsrk	7	1	!=	==	refused	2	if b!=lower[i]: return false
-kept.lsrk	8	1	true	false	refused	2	return true
-kept.lsrk	13	1	or	and	refused	2	return ce_data_header(name:, lower: b"if-none-match") or ce_data_header(name:, lower: b"if-modified-since")
-kept.lsrk	17	1	or	and	refused	2	if forced or current or not declared or conditional: return 0
-kept.lsrk	17	1	forced or current or not declared or conditional	false	refused	2	if forced or current or not declared or conditional: return 0
-kept.lsrk	17	1	or	and	refused	2	if forced or current or not declared or conditional: return 0
-kept.lsrk	17	1	not	(removed)	refused	2	if forced or current or not declared or conditional: return 0
-kept.lsrk	19	1	etag	false	refused	2	if etag: mask=1
-kept.lsrk	20	1	modified	true	refused	2	if modified: mask=mask|2
+kept.lsrk	3	1	name.len!=lower.len	false	refused	1	if name.len!=lower.len: return false
+kept.lsrk	3	1	false	true	refused	1	if name.len!=lower.len: return false
+kept.lsrk	3	1	!=	==	refused	1	if name.len!=lower.len: return false
+kept.lsrk	6	1	<=	<	refused	1	if b>=65 and b<=90: b+=32
+kept.lsrk	6	1	>=	>	refused	1	if b>=65 and b<=90: b+=32
+kept.lsrk	7	1	b!=lower[i]	true	refused	1	if b!=lower[i]: return false
+kept.lsrk	7	1	false	true	refused	1	if b!=lower[i]: return false
+kept.lsrk	7	1	b!=lower[i]	false	refused	1	if b!=lower[i]: return false
+kept.lsrk	7	1	!=	==	refused	1	if b!=lower[i]: return false
+kept.lsrk	13	1	or	and	refused	1	return ce_data_header(name:, lower: b"if-none-match") or ce_data_header(name:, lower: b"if-modified-since")
+kept.lsrk	17	1	or	and	refused	1	if forced or current or not declared or conditional: return 0
+kept.lsrk	17	1	forced or current or not declared or conditional	true	refused	1	if forced or current or not declared or conditional: return 0
+kept.lsrk	17	1	or	and	refused	1	if forced or current or not declared or conditional: return 0
+kept.lsrk	17	1	forced or current or not declared or conditional	false	refused	1	if forced or current or not declared or conditional: return 0
+kept.lsrk	17	1	or	and	refused	1	if forced or current or not declared or conditional: return 0
+kept.lsrk	17	1	not	(removed)	refused	1	if forced or current or not declared or conditional: return 0
+kept.lsrk	19	1	etag	false	refused	1	if etag: mask=1
 kept.lsrk	20	1	modified	false	refused	1	if modified: mask=mask|2
-kept.lsrk	28	1	>	>=	refused	2	if count>rows.len/6 or key.len!=4: return 0xffffffffffffffff
-kept.lsrk	28	1	!=	==	refused	2	if count>rows.len/6 or key.len!=4: return 0xffffffffffffffff
-kept.lsrk	28	1	count>rows.len/6 or key.len!=4	true	refused	2	if count>rows.len/6 or key.len!=4: return 0xffffffffffffffff
-kept.lsrk	28	1	count>rows.len/6 or key.len!=4	false	refused	2	if count>rows.len/6 or key.len!=4: return 0xffffffffffffffff
-kept.lsrk	34	1	>=	>	refused	2	if slot>=rows.len/6: return (as_u64(count)+1)<<32
-kept.lsrk	34	1	slot>=rows.len/6	true	refused	2	if slot>=rows.len/6: return (as_u64(count)+1)<<32
-kept.lsrk	40	1	slot==count	true	refused	2	if slot==count: return as_u64(count)+1
-kept.lsrk	46	1	count>rows.len/6 or removed.len<5	false	refused	2	if count>rows.len/6 or removed.len<5: return 2
-kept.lsrk	47	1	<	<=	refused	0	for i in 0..<count:
-kept.lsrk	49	1	rows[p]==ticket	false	refused	1	if rows[p]==ticket:
-kept.lsrk	49	1	==	!=	refused	2	if rows[p]==ticket:
-kept.lsrk	53	1	<	<=	refused	0	for j in 0..<6:
-kept.lsrk	61	1	!=	==	refused	2	if resource!=expected or key.len!=32 or saved.len!=32: return false
-kept.lsrk	61	1	or	and	refused	2	if resource!=expected or key.len!=32 or saved.len!=32: return false
-kept.lsrk	61	1	resource!=expected or key.len!=32 or saved.len!=32	true	refused	2	if resource!=expected or key.len!=32 or saved.len!=32: return false
-kept.lsrk	61	1	false	true	refused	2	if resource!=expected or key.len!=32 or saved.len!=32: return false
-kept.lsrk	68	1	not	(removed)	refused	2	if not http or not value or not committed or not asked: return 0
-kept.lsrk	68	1	or	and	refused	2	if not http or not value or not committed or not asked: return 0
-kept.lsrk	68	1	not	(removed)	refused	2	if not http or not value or not committed or not asked: return 0
-kept.lsrk	68	1	not http or not value or not committed or not asked	false	refused	2	if not http or not value or not committed or not asked: return 0
-kept.lsrk	68	1	or	and	refused	2	if not http or not value or not committed or not asked: return 0
-kept.lsrk	70	1	not resolved	false	refused	2	if not resolved: return 3
-kept.lsrk	70	1	not resolved	true	refused	2	if not resolved: return 3
-kept.lsrk	71	1	same	true	refused	2	if same: return 2
+kept.lsrk	20	1	modified	true	refused	1	if modified: mask=mask|2
+kept.lsrk	25	1	!=	==	refused	1	if resource!=expected or key.len!=32 or saved.len!=32: return false
+kept.lsrk	25	1	or	and	refused	1	if resource!=expected or key.len!=32 or saved.len!=32: return false
+kept.lsrk	25	1	!=	==	refused	1	if resource!=expected or key.len!=32 or saved.len!=32: return false
+kept.lsrk	25	1	false	true	refused	1	if resource!=expected or key.len!=32 or saved.len!=32: return false
+kept.lsrk	25	1	resource!=expected or key.len!=32 or saved.len!=32	true	refused	1	if resource!=expected or key.len!=32 or saved.len!=32: return false
+kept.lsrk	25	1	or	and	refused	1	if resource!=expected or key.len!=32 or saved.len!=32: return false
+kept.lsrk	32	1	or	and	refused	1	if not http or not value or not committed or not asked: return 0
+kept.lsrk	32	1	not	(removed)	refused	1	if not http or not value or not committed or not asked: return 0
+kept.lsrk	32	1	not	(removed)	refused	1	if not http or not value or not committed or not asked: return 0
+kept.lsrk	32	1	not	(removed)	refused	1	if not http or not value or not committed or not asked: return 0
+kept.lsrk	32	1	not	(removed)	refused	1	if not http or not value or not committed or not asked: return 0
+kept.lsrk	32	1	not http or not value or not committed or not asked	true	refused	1	if not http or not value or not committed or not asked: return 0
+kept.lsrk	32	1	or	and	refused	1	if not http or not value or not committed or not asked: return 0
+kept.lsrk	32	1	not http or not value or not committed or not asked	false	refused	1	if not http or not value or not committed or not asked: return 0
+kept.lsrk	33	1	forbidden	false	refused	1	if forbidden: return 1
+kept.lsrk	33	1	forbidden	true	refused	1	if forbidden: return 1
+kept.lsrk	34	1	not resolved	false	refused	1	if not resolved: return 3
+kept.lsrk	34	1	not resolved	true	refused	1	if not resolved: return 3
+kept.lsrk	34	1	not	(removed)	refused	1	if not resolved: return 3
+kept.lsrk	35	1	same	true	refused	1	if same: return 2
+kept.lsrk	35	1	same	false	refused	1	if same: return 2

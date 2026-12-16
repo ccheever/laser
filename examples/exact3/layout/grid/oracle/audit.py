@@ -80,6 +80,12 @@ def verify_followups():
 
 def sizing_checks(run):
     assert run['owner_allocation_refusal'] is True
+    assert run['owner_cases']==len(Path('sizing/oracle/cases.tsv').read_text().splitlines())==25
+    loan=run['rung3']['coverage_loan']
+    assert set(loan)=={'skipped_lookup','replaced_answer','other_line'}
+    assert all('grid_auto_repeat_reserves_fill_tracks_and_collapses_fit_gutters' in failed
+               for failed in loan.values())
+    assert run['rung3']['adapter_traces']==run['rung2']['axes']==64
     probes = run['edge_probes']
     methods = 'init step need intrinsic contribute area edges another edge finish'.split()
     assert probes['checked_methods'] == probes['rust_fallbacks_refused'] == methods
@@ -89,6 +95,7 @@ def sizing_checks(run):
     sweep=run['release_sweep']
     assert sweep['generator_sha256']==digest(Path('sizing/oracle/sweep.rs').read_text())
     assert sweep['debug']['panics']>sweep['release']['panics']
+    assert sweep['release']['exported_cases']==run['owner_cases']
     for mode in ('debug', 'release'):
         assert min(sweep[mode]['cases'],sweep[mode]['axes'])>=1_000_000
         assert min(sweep[mode][k] for k in ('max_weights','min_weights','frozen','axis_collects',
@@ -99,8 +106,11 @@ def sizing_checks(run):
     assert run['targets']['arena_axes'] == run['targets']['bounded_axes'] == run['rung2']['axes']
 
 
-def sample(names):
+def sample(names, fresh):
     faults = rows('oracle/mutation-sample.tsv') + sizing_sample()
+    place_edits = rows('place/oracle/stock/linux/kmutate.tsv')
+    assert [r for r in faults if r['file']=='place/owner.lsrk']==[
+        r for r in place_edits if r['file']=='place/owner.lsrk']
     reasons = rows('mutation-survivors.tsv')
     faults += rows('tracks/oracle/kmutate.tsv') + rows('oracle/shared-sample.tsv')
     reasons += [r for r in rows('tracks/mutation-survivors.tsv') if r['origin']=='kmutate']
@@ -112,9 +122,14 @@ def sample(names):
         return tuple(row[k] for k in ('file','line','was','became'))
     # Two comparisons on one line can have identical edits. Require a
     # separate explanation for every occurrence, including duplicates.
-    assert Counter(map(key,reasons)) == Counter(key(r) for r in faults if r['result']=='SURVIVED')
+    historical = Counter(key(r) for r in faults if r['result']=='SURVIVED')
+    current = Counter(key(r) for r in fresh if r['result']=='SURVIVED')
+    assert Counter(map(key,reasons)) == historical | current
     assert all(row['reason'] for row in reasons)
+    replaced = {r['file'] for r in fresh}
     for r in faults:
+        if r['file'] in replaced:
+            continue  # The current sample checked each new line in sweep.verify.
         line = Path(r['file']).read_text().splitlines()[int(r['line']) - 1]
         assert line.strip() == r['source'].strip(), r
         if r['result'] != 'refused':
@@ -187,7 +202,7 @@ def placement_reports(group, run):
     return group/'evidence.json', group/'oracle/stock/retirement.json', group/'oracle/stress.json'
 
 
-def placement_checks(group, run):
+def placement_checks(group, run, *, current=True):
     oracle = group/'oracle'
     stock = oracle/'stock'
     fixtures, retired = run['fixtures'], run['retirement']
@@ -213,8 +228,13 @@ def placement_checks(group, run):
     assert all(c['failed'] > 0 and c['domain'] for c in controls.values())
     extra = fixtures['stock']
     assert extra['ok'] and not extra['failed'] and set(extra['arms']) == set(run['rung2']['arms'])
+    if current:
+        from test_entries import validate_grid_report
+        validate_grid_report(json.dumps(extra),['$WORK/stock.lsrk'],False)
     assert fixtures['wasm'] == extra['passed'] + run['rung2']['tests']
     assert run['adapter']['cases'] == 59
+    assert 'coverage' in run['adapter']['skipped_calls_refused']
+    assert run['adapter']['zero_delta_refused'] is True
     assert len(set(run['adapter']['skipped_calls_refused'])) == 24
     assert run['adapter']['retirement_skips_refused'] == ['retire', 'release']
     assert integrated['rung3'] == run['rung3']
@@ -236,12 +256,18 @@ def placement_checks(group, run):
 
 def placement_snapshot(result):
     # A clean run stages the placement group outside its source tree.
-    # Keep all command arguments and outcomes, allowing only the scratch
-    # directory identifier and the elapsed time to change across reruns.
+    # Compare commands after resolving the two spellings of the compiler
+    # pin. Keep the complete revision, argument order and invocation count.
     encoded = json.dumps(result)
     normalized = re.sub(r'\$CARGO_TARGET_DIR/grid-place-[a-z0-9_]{8}/',
                         '$CARGO_TARGET_DIR/grid-place-$ID/', encoded)
     snapshot = json.loads(normalized)
+    pin = snapshot['compiler']
+    assert pin == snapshot['fixtures']['compiler'] == snapshot['retirement']['compiler']
+    for section in ('fixtures', 'adapter', 'retirement'):
+        commands = snapshot[section]['commands']
+        snapshot[section]['commands'] = [
+            'printenv K_PIN' if cmd == 'printenv GRID_COMPILER_COMMIT' else cmd for cmd in commands]
     assert snapshot['fixtures']['stock'].pop('elapsed_ms') > 0
     return snapshot
 
@@ -268,10 +294,10 @@ def validate_pins(data):
     assert mixed['seeds'] == 512 and mixed['budgets'] == [1, 4294967295]
     assert mixed['cases'] == mixed['seeds'] * len(mixed['budgets'])
     for path in ('oracle/stress.json', 'oracle/matrix.json', 'oracle/handoffs.json',
-                 'oracle/mixed.json', 'oracle/geometry-run.json'):
+                 'oracle/mixed.json', 'oracle/geometry-run.json', 'oracle/sizing-followup.json'):
         result = json.loads(Path(path).read_text())
         for key in ('rust', 'compiler', 'rustc'):
-            if key == 'rustc' and path in ('oracle/matrix.json', 'oracle/mixed.json'):
+            if key == 'rustc' and path in ('oracle/matrix.json', 'oracle/mixed.json', 'oracle/sizing-followup.json'):
                 continue
             if result[key] != data[key]:
                 raise ValueError(f"{path} records {key} {result[key]}, expected {data[key]}")
@@ -294,6 +320,11 @@ def shared_checks(data,coverage):
         changed.update(paths)
     assert sizes==sorted(sizes,reverse=True)
     assert len(changed)==6 and sum(lengths[p] for p in changed)==5325
+    # Independent run of the installed, post-adoption adapters. Commands
+    # differ, but both paths must exercise exactly the same joined units.
+    adopted=json.loads(Path('oracle/seam-runs/adopted.json').read_text())
+    for key in ('compiler','rust','rustc','base','schema','joined','providers','shared','rung3'):
+        assert data[key]==adopted[key],key
     checks=data['shared']
     owner=checks['owner']
     assert owner['sha256']==digest(seams.covered_cells())
@@ -307,7 +338,10 @@ def shared_checks(data,coverage):
         assert probe['tests']==probe['wasm']==tests and probe['refusals']==refusals
         total+=tests
         stage=json.loads(Path('oracle/seam-runs',name+'.json').read_text())
-        assert stage['rust']==data['rust'] and stage['compiler']==data['compiler']
+        # Each interface was adopted on Update 6. Check the recorded pin
+        # independently of the current compiler used for the joined suite.
+        assert stage['compiler']=='335a4d4504eec71fe52b2eec6c4cfcbad0c7b039'
+        assert stage['rust']==data['rust'] and stage['rustc']==data['rustc']
         # Group status is historical. Compare executed bodies and test results.
         for key in ('exact-layout-grid','exact-layout-block','bypassed','support_adapter_rows',
                     'lanes_cases','patch_cases'):
@@ -321,10 +355,48 @@ def shared_checks(data,coverage):
     print('Shared tests per arm including Wasm',total)
     return total
 
+def supplemental(data):
+    """Validate captures independently of whether the implementations agreed."""
+    import arithmetic
+    import name_controls
+    import job_loans
+    job_loans.audit(data)
+    comparisons = json.loads(Path('oracle/arithmetic.json').read_text())
+    answers = json.loads(Path('oracle/name-controls.json').read_text())
+    for report in [comparisons, answers]:
+        for key in ('compiler', 'rust', 'rustc', 'base'):
+            assert report[key] == data[key], key
+    assert answers['rung1'] == data['rung1']
+    controls = answers['controls']
+    adapter = Path('oracle/adapter/named_lines.rs').read_text()
+    names = re.findall(r'\bpub fn (\w+)\(', adapter)
+    assert controls['adapter_sha256'] == digest(adapter)
+    assert controls['probe_sha256'] == digest(Path('oracle/name_controls.rs').read_text())
+    assert controls['entries'] == controls['refused'] == names and set(names) == set(name_controls.stock)
+    print('Named-lines Rust answer substitutions refused', len(names))
+    assert comparisons['published'] == data['providers']
+    assert comparisons['drivers_sha256'] == {k: digest(t) for k, t in arithmetic.inputs().items()}
+    results = comparisons['arithmetic']
+    modes = {(d, c) for d in (False, True) for c in (False, True)}
+    assert len(results) == 12
+    for variant in ['published', 'adapter_only', 'proposed']:
+        group = [r for r in results if r['variant'] == variant]
+        assert {(r['debug_assertions'], r['overflow_checks']) for r in group} == modes
+        for r in group:
+            assert arithmetic.matches(r, r['overflow_checks']) == r['matches']
+        failures = sum(not r['matches'] for r in group)
+        print('Arithmetic', variant, 'modes with differences', failures, 'of 4')
+        if variant == 'proposed':
+            assert failures == 0
+
+
 def validate(rust, names, base):
     landed = groups.inventory(rust)
     data = json.loads(Path('evidence.json').read_text())
     validate_pins(data)
+    import fixed, sweep
+    fixed.verify(data)
+    fresh = sweep.verify()
     assert data['base'] == base
     assert data['schema']['sha256'] == hashlib.sha256(groups.schema.read_bytes()).hexdigest()
     assert data['groups'] == {p.name: 0 for p in landed}
@@ -348,13 +420,19 @@ def validate(rust, names, base):
             assert supplier['fixtures'] == json.loads((group/'oracle/stock/evidence.json').read_text())
             current = placement_reports(group, run)[0]
             recorded = groups.summary(group, current, False)
+            if 'place' in data.get('fixed_reused', {}):
+                # The recorded run made a positive audit call and four
+                # negative calls. The cached run makes only the positive one.
+                commands = recorded['fixtures']['commands']
+                assert len(set(commands[-5:])) == 1 and '$WORK/audit.lsrk' in commands[-1]
+                del commands[-4:]
             assert placement_snapshot(run) == placement_snapshot(recorded)
             # Check both hosts, counting the cases just once.
             for path in (group/'evidence.json', Path('oracle/placement-macos/evidence.json')):
                 if path == current:
                     continue
                 other = groups.summary(group, path, False)
-                placement_checks(group, other)
+                placement_checks(group, other, current=False)
                 fields = ('rust', 'rustc', 'compiler', 'rung1', 'rung2', 'owner_cycles', 'wasm')
                 published_snapshot({k:other[k] for k in fields}, {k:run[k] for k in fields})
                 assert other['retirement']['additional_prefixes'] == run['retirement']['additional_prefixes']
@@ -452,9 +530,9 @@ def validate(rust, names, base):
             files=groups.sources([group])
             base=groups.schema.read_text()+''.join(f.read_text() for f in files[:2])
             assert digest(base)==run['rung1']['source_sha256']
-            machine=base+''.join(f.read_text() for f in files[2:])
-            machine=machine.replace('@export_abi\n','').replace('pub fn ','fn ')
-            assert digest(machine+(group/'owner.lsrk').read_text())==run['rung1']['cells']['source_sha256']
+            from seams import covered_cells
+            assert digest(covered_cells())==run['rung1']['cells']['source_sha256']
+            assert run['rung1']['cells']['source_sha256']==data['shared']['owner']['sha256']
     integration = data['rung3']
     coverage = groups.coverage_rows()
     complete = {r['rust_path'] for r in coverage if r['kind']=='src' and r['rung']=='3'}
@@ -474,8 +552,9 @@ def validate(rust, names, base):
         suite = integration[crate]
         assert suite['passed'] > 0 and not suite['failed']
     tests+=shared_checks(data,coverage)
+    supplemental(data)
     print('Group paths, source manifests, compiler pins and coverage agree')
     print('Rung 3 modules',len(complete),'of',sum(r['kind']=='src' for r in coverage))
     print('Replay tests per native, sanitized and Pilot build',tests)
-    print('Fixed mutations rejected',total)
-    print('Sampled K files and outcomes', *sample(['names', *landed]))
+    print('Fixed mutations rejected',total,'reused',sum(data.get('fixed_reused', {}).values()))
+    print('Historical sampled K files and outcomes', *sample(['names', *landed], fresh))

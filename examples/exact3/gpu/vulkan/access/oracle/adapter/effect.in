@@ -1,0 +1,75 @@
+// The native Context is generation-local. Synchronous dispatch cannot
+// return a completion across Contexts, even after a generation rebuild.
+pub(crate) struct AccessCall([u64; 19]);
+impl Context {
+    pub(crate) fn access_issue(&self, op: u64, target: u64, first: u64, second: u64) -> AccessCall {
+        let mut q = [0; 19];
+        q[..6].copy_from_slice(&[1, self.access_ticket.get(), op, target, first, second]);
+        assert_eq!(laser::gv_access_effect(&mut q).unwrap(), 1);
+        self.access_ticket.set(q[1]);
+        AccessCall(q)
+    }
+}
+impl AccessCall {
+    pub(crate) fn complete(self, raw: i32, value: u64, count: u32) -> Result<u64> {
+        self.reply(raw, 0, value, count)
+    }
+    pub(crate) fn refused(self, reason: Error) -> Error {
+        let raw = match &reason {
+            Error::Vulkan(code) => code.as_raw(),
+            _ => 0,
+        };
+        assert_eq!(self.reply(raw, 2, 0, 0).unwrap_err().as_raw(), raw);
+        reason
+    }
+    fn reply(mut self, raw: i32, status: u64, value: u64, count: u32) -> Result<u64> {
+        let q = &mut self.0;
+        q[9] = 1;
+        q[10] = q[0];
+        q[11] = q[1];
+        q[12] = raw as u32 as u64;
+        q[13] = status;
+        q[14] = value;
+        q[15] = count as u64;
+        match laser::gv_access_effect(q).unwrap() {
+            0 => Ok(q[17]),
+            2 => Err(vk::Result::from_raw(q[16] as i32)),
+            _ => unreachable!(),
+        }
+    }
+}
+impl Context {
+    fn access_can_release(&mut self) -> bool {
+        let mut q = self.native_loss.0.get();
+        q[0] = 1;
+        q[2] = self.idle_wait.get_mut().is_some() as u64;
+        q[3..8].fill(0);
+        assert_eq!(laser::gv_access_observe(&mut q).unwrap(), 0);
+        q[9] != 0
+    }
+    fn access_observation(&self, result: vk::Result) -> bool {
+        let mut q = self.native_loss.0.get();
+        q[0] = 1;
+        q[2] = self.idle_wait.try_borrow().map_or(true, |w| w.is_some()) as u64;
+        q[3] = 0;
+        q[4] = 2;
+        q[5] = result.as_raw() as u32 as u64;
+        assert_eq!(laser::gv_access_observe(&mut q).unwrap(), 0);
+        self.native_loss.0.set(q);
+        q[8] != 0
+    }
+}
+impl Encoder {
+    pub(crate) fn access_command(&self) -> u64 {
+        use ash::vk::Handle;
+        self.cmd.as_raw()
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct AccessLoss(std::cell::Cell<[u64; 13]>);
+impl AccessLoss {
+    pub(crate) fn get(&self) -> bool {
+        self.0.get()[1] != 0
+    }
+}

@@ -1,0 +1,69 @@
+fn cli_mf_activity(t: Arena[CliMfNode], b: Slice[u8], id: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let shape=cli_mf_shape(t:, b:, id:, keys: b"kind component state preview title description push frequent", edit d:)
+	if shape!=0: return shape
+	let kind=cli_mf_kind(t:, b:, id:, activity: true, edit d:)
+	if kind!=0: return kind
+	let check_title=cli_mf_field(t:, b:, id:, key: b"title", label: true, edit d:)
+	if check_title!=0: return check_title
+	let check_description=cli_mf_field(t:, b:, id:, key: b"description", label: true, edit d:)
+	if check_description!=0: return check_description
+	let check_component=cli_mf_field(t:, b:, id:, key: b"component", label: false, edit d:)
+	if check_component!=0: return check_component
+	let check_state=cli_mf_field(t:, b:, id:, key: b"state", label: false, edit d:)
+	if check_state!=0: return check_state
+	let preview=cli_mf_get(t:, b:, obj: id, key: b"preview")
+	if t.at(preview).tag!=3:
+		return cli_mf_error(t:, b:, id:, field: b"preview", why: b" must be an object of state fields", edit d:)
+	let push=t.at(cli_mf_get(t:, b:, obj: id, key: b"push")).tag
+	if push!=0 and push!=8 and push!=12:
+		return cli_mf_error(t:, b:, id:, field: b"push", why: b" must be a Boolean", edit d:)
+	let frequent=t.at(cli_mf_get(t:, b:, obj: id, key: b"frequent")).tag
+	if frequent!=0 and frequent!=8 and frequent!=12:
+		return cli_mf_error(t:, b:, id:, field: b"frequent", why: b" must be a Boolean", edit d:)
+	return 0
+
+fn cli_manifest_live_activities(t: Arena[CliMfNode], b: Slice[u8], emit: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let list=cli_mf_get(t:, b:, obj: 1, key: b"live_activities")
+	if list!=0:
+		if t.at(list).tag!=1: return cli_mf_error(t:, b:, id: list, field: b"", why: b" must be an array", edit d:)
+		let bad=cli_manifest_widgets(t:, b:, emit: false, edit d:)
+		if bad!=0: return bad
+	var n: u32=0
+	if emit:
+		n=cli_mf_put(s: b"[", p: n, edit d:)
+	var id=t.at(list).first
+	while id!=0:
+		let problem=cli_mf_activity(t:, b:, id:, edit d:)
+		if problem!=0: return problem
+		if emit:
+			if id!=t.at(list).first:
+				n=cli_mf_put(s: b",", p: n, edit d:)
+			let kind=cli_mf_get(t:, b:, obj: id, key: b"kind")
+			let title=cli_mf_get(t:, b:, obj: id, key: b"title")
+			let desc=cli_mf_get(t:, b:, obj: id, key: b"description")
+			let component=cli_mf_get(t:, b:, obj: id, key: b"component")
+			let state=cli_mf_get(t:, b:, obj: id, key: b"state")
+			let preview=cli_mf_get(t:, b:, obj: id, key: b"preview")
+			n=cli_mf_put(s: b"[", p: n, edit d:)
+			n=cli_mf_value(t:, b:, id: kind, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_value(t:, b:, id: title, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_value(t:, b:, id: desc, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_value(t:, b:, id: component, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_value(t:, b:, id: state, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_value(t:, b:, id: preview, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_flag(t:, b:, id: cli_mf_get(t:, b:, obj: id, key: b"push"), p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_flag(t:, b:, id: cli_mf_get(t:, b:, obj: id, key: b"frequent"), p: n, edit d:)
+			n=cli_mf_put(s: b"]", p: n, edit d:)
+		id=t.at(id).next
+	if emit:
+		n=cli_mf_put(s: b"]", p: n, edit d:)
+	return n

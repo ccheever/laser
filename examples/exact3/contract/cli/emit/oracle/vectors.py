@@ -70,6 +70,7 @@ def diagnostics():
 def replay_tests(cases):
     code=''
     code+=Path('oracle/protocol.lsrk').read_text()
+    code+=documentation()
     code+=''.join(tests(cases))+''.join(invalid(cases))
     for i,row in enumerate(Path('oracle/fields.tsv').read_text().splitlines()):
         s,want=row.split('\t')
@@ -116,3 +117,35 @@ pub fn test_cli_emit_dictionary_scope() -> bool:
 	if cli_emit_answer(p:, edit w:, edit dst: dst.as_mut_slice().take_mut(answer.len), m:): return false
 	return w.status==-1
 '''
+
+def documentation():
+    # Read both fixture files and the actual sixteen Rust string literals.
+    # The emitter library itself is built independently of this test.
+    import os,re
+    tree=Path(os.environ['RUST_TREE'])
+    case=(tree/'contract/cli/tests/it/typescript.rs').read_text().split('fn compress_image_is_declared_as_the_docs_give_it() {',1)[1].split('\n}',1)[0]
+    literals=r'"(?:[^"\\]|\\.)*"'
+    lines=re.findall(literals,case.split('for line in [',1)[1].split('] {',1)[0])
+    denied=re.findall(r'!declared\.contains\(('+literals+r')\)',case)
+    docs=re.findall(r'reference\.contains\(('+literals+r')\)',case)
+    assert (len(lines),len(denied),len(docs))==(13,1,2)
+    declaration=lit((tree/'data/storage.d.ts').read_bytes())
+    reference=lit((tree/'contract/reference/docs/reference.md').read_bytes())
+    code=f'''
+fn cli_test_contains(text, needle: Slice[u8]) -> bool:
+	facets fuel
+	if text.len<needle.len: return false
+	for i in 0..<(text.len-needle.len+1):
+		if text[i]==needle[0] and text.eq_at(i,needle): return true
+	return false
+
+pub fn test_cli_emit_storage_docs() -> bool:
+	facets fuel
+	let declared={declaration}
+	let reference={reference}
+'''
+    for key,values,negation in [('declared',lines,'not '),('declared',denied,''),('reference',docs,'not ')]:
+        for value in values:
+            needle=lit(json.loads(value).encode())
+            code+=f'\tif {negation}cli_test_contains(text: {key}, needle: {needle}): return false\n'
+    return code+'\treturn true\n'

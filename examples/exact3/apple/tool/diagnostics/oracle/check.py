@@ -37,8 +37,9 @@ def sanitizer_probe():
         r = subprocess.run([cc,"-fsanitize=address,undefined","-fuse-ld=lld","t.c","-o","t"],cwd=probe,env=host,capture_output=True)
         if r.returncode:
             return False
+        # A precaution: one clean start is not taken as proof.
         try:
-            return subprocess.run(["./t"],cwd=probe,timeout=60).returncode == 0
+            return all(subprocess.run(["./t"],cwd=probe,timeout=60).returncode == 0 for _ in range(20))
         except subprocess.TimeoutExpired:
             return False
     if starts(shutil.which("clang",path=host["PATH"])):
@@ -278,7 +279,7 @@ def main():
     probe=bypass.check()
     print("Adapter early returns refused",len(probe["refused"]),flush=True)
     import original as controls
-    seeds = controls.run()
+    seeds = controls.run(native)
     import codec_controls
     codec=codec_controls.check(source,replay(decoder)+"\n"+Path("oracle/decode_tests.lsrk").read_text()+"\n"+wire.typed(literal),work,native)
     survey = verify.survey()

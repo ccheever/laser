@@ -183,6 +183,43 @@ for(const [kind,label,...args] of JSON.parse(fs.readFileSync('symbols.json'))){
     }
 }
 for(const [label,inventory,prior,root,trace,expected] of JSON.parse(fs.readFileSync('migration.json'))){
+    const files=at(10),span=at(11)
+    const paths=trace.slice(1).filter((row,i)=>trace[i][7]===4).map(row=>Buffer.from(row[4]))
+    const slots=slice(6,paths.length)
+    call(k.laser_xcli_files_begin(files))
+    assert.equal(mem.readBigUInt64LE(files),0n)
+    // Both stores may be exactly full, including the initial zero
+    // capacity used by the adapter. Neither retry can change state.
+    for(const [count,capacity] of [[1,0],[0,1],[0,0]]){
+        call(k.laser_xcli_files_push(files,slice(6,count),slice(7,capacity),loan(8,'p'),base+128))
+        assert.equal(mem[base+128],0)
+        assert.equal(mem.readBigUInt64LE(files),0n)
+    }
+    slice(6,paths.length)
+    let used=0
+    for (const [j,name] of paths.entries()){
+        const next=used+name.length
+        if (name.length){
+            call(k.laser_xcli_files_push(files,slots,slice(7,next-1),loan(8,name),base+128))
+            assert.equal(mem[base+128],0)
+            assert.equal(mem.readUInt32LE(files),j)
+            assert.equal(mem.readUInt32LE(files+4),used)
+        }
+        call(k.laser_xcli_files_push(files,slots,slice(7,next),loan(8,name),base+128))
+        assert.equal(mem[base+128],1)
+        assert.equal(mem.readUInt32LE(files),j+1)
+        assert.equal(mem.readUInt32LE(files+4),next)
+        used=next
+    }
+    assert.equal(mem.readUInt32LE(files),trace.at(-1)[2])
+    for(let j=paths.length;j>=0;--j){
+        call(k.laser_xcli_files_select(files,slots,j,span))
+        assert.equal(mem[span+8],Number(j<paths.length))
+        if(j<paths.length){
+            const a=mem.readUInt32LE(span),b=mem.readUInt32LE(span+4)
+            assert.deepEqual(mem.subarray(at(7)+a,at(7)+b),paths[j])
+        }
+    }
     const st=mem.subarray(at(4),at(4)+32)
     st.fill(0)
     for(const [words,reply,listed,truncated,file,source,data,op] of trace){
@@ -212,5 +249,144 @@ for(const [label,inventory,prior,root,trace,expected] of JSON.parse(fs.readFileS
             assert.equal(step(),-2,label)
         }
     }
+}
+for(const [tag,left,right,packet] of JSON.parse(fs.readFileSync('receipt.json'))){
+    const tagged=(s,i)=>{
+        const state=loan(0,tag===2?s:[]),native=loan(1,tag===3?s:[])
+        for(const cap of [s.length,s.length+1]){
+            assert.equal(k.laser_xcli_push_receipt(state,native,loan(2,[]),loan(6,[]),slice(i,cap),base+128),0)
+            calls++
+            assert.equal(mem.readUInt32LE(base+128),cap===s.length?0:cap)
+        }
+        assert.deepEqual(mem.subarray(at(i),at(i)+s.length+1),Buffer.from([tag,...s]))
+        return slice(i,s.length+1)
+    }
+    const a=tagged(left,3),b=tagged(right,4)
+    for(const n of [0,packet.length-1,packet.length]){
+        assert.equal(k.laser_xcli_push_pair(tag+1,a,b,slice(5,n),base+128),0)
+        calls++
+        assert.equal(mem.readUInt32LE(base+128),n===packet.length?n:0)
+    }
+    assert.deepEqual(mem.subarray(at(5),at(5)+packet.length),Buffer.from(packet))
+}
+function host(stamp,sim,explicit,answers,fetched,size,len) {
+    const b=Buffer.alloc(answers.length*4)
+    answers.forEach((a,i)=>b.writeUInt32LE(a,i*4))
+    loan(0,b)
+    return call(k.laser_xcli_host_pack(+stamp,+sim,+explicit,slice(0,answers.length),BigInt(fetched),slice(1,size),slice(2,len),base+128))
+}
+for(const [stamp,sim,explicit,answers,fetched,words,text] of JSON.parse(fs.readFileSync('host.json'))){
+    for(const size of [3,4]){
+        for(const len of new Set([0,Math.max(0,text.length-1),text.length])){
+            const short=size<4||len<text.length
+            const got=host(stamp,sim,explicit,answers,fetched,size,len)
+            assert.equal(got,short?-1:text.length)
+            if(short)continue
+            assert.deepEqual([0,1,2,3].map(i=>mem.readUInt32LE(at(1)+i*4)),words)
+            assert.deepEqual(mem.subarray(at(2),at(2)+text.length),Buffer.from(text))
+        }
+    }
+}
+for(const answers of [[0,0],[8]])assert.equal(host(1,0,0,answers,0,4,128),-2)
+for(const [tag,host,profile,identity,dir,detail,info,expected] of JSON.parse(fs.readFileSync("build.json"))){
+    const invoke=(dst,flags=info,words=256,stage=2048,parsed=1024)=>{
+        flags.forEach((value,i)=>mem.writeUInt32LE(value,at(0)+4*i))
+        return k.laser_xcli_build(loan(1,tag),loan(2,host),loan(3,profile),loan(4,identity),loan(5,dir),loan(6,detail),
+            slice(0,flags.length),slice(7,words),slice(8,stage),slice(10,parsed),dst,base+128)
+    }
+    verify(dst=>invoke(dst),expected)
+    assert.equal(call(invoke(slice(9,2048),info.slice(0,9))),-2)
+    assert.equal(call(invoke(slice(9,2048),[...info.slice(0,9),8])),-2)
+    if(info[1]&&expected[0]!==0)assert.equal(call(invoke(slice(9,2048),info,9+profile.length)),-1)
+}
+for(const [phase,found,answer] of [[0,false,'Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk'],[1,false,'Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk']]){
+    const bytes=Buffer.from(answer)
+    for(const cap of [0,bytes.length-1,bytes.length]){
+        const n=call(k.laser_xcli_build_sdk(phase,+found,slice(9,cap),base+128))
+        assert.equal(n,cap<bytes.length?-1:bytes.length+2)
+        if(n>0)assert.deepEqual(mem.subarray(at(9),at(9)+bytes.length),bytes)
+    }
+}
+for(const [phase,found,want] of [[1,1,1],[2,1,1],[2,0,0],[3,0,-2]])
+    assert.equal(call(k.laser_xcli_build_sdk(phase,found,slice(9,0),base+128)),want)
+assert.equal(k.laser_xcli_web_measure(base+128),0)
+assert.equal(mem.readUInt32LE(base+128),1)
+calls++
+for (const [event,step,status,done,time,line] of JSON.parse(fs.readFileSync('step.json'))) {
+    const expected=Buffer.from(line)
+    const n=expected.length
+    const state=at(10)
+    for (const [cap,tmp] of [[n,0],[0,768],[n-1,768],[n,768],[n+1,768]]) {
+        mem.fill(0,state,state+12)
+        mem[at(9)+cap]=0x99
+        const len=call(k.laser_xcli_step_line(loan(0,event),loan(1,step),loan(2,status??''),
+            Number(done),Number(status!==null),Number(time!==null),BigInt(time??0),
+            slice(8,tmp),slice(9,cap),state,base+128))
+        assert.equal(mem[at(9)+cap],0x99)
+        if (!tmp || cap<n) {
+            assert.equal(len,-1)
+            assert.equal(mem.readUInt32LE(state),0)
+            continue
+        }
+        assert.equal(len,n)
+        assert.deepEqual(mem.subarray(at(9),at(9)+len),expected)
+        assert.equal(mem.readUInt32LE(state),6)
+        for (const op of [7,8]) {
+            call(k.laser_xcli_step_finish(state,base+128))
+            assert.equal(mem.readUInt32LE(base+128),op)
+            assert.equal(mem.readUInt32LE(state),op)
+        }
+    }
+}
+for(const [req,detail,answer] of JSON.parse(fs.readFileSync('sign.json')))
+    verify(d=>k.laser_xcli_sign_action(req,loan(0,detail),d,base+128),answer)
+for(const [unsigned,mac,expected] of [[1,1,0],[1,0,0],[0,1,1],[0,0,2]]) {
+    call(k.laser_xcli_sign_choice(unsigned,mac,base+128))
+    assert.equal(mem.readUInt32LE(base+128),expected)
+}
+for (const reply of [4,5,0xffffffff])
+    assert.equal(call(k.laser_xcli_sign_action(reply,loan(0,''),slice(9,128),base+128)),-2)
+for (const [op,flags,raw,dest,mode,path,detail,apk,permit,answers,want] of JSON.parse(fs.readFileSync('android.json'))) {
+    const state=at(11)
+    flags.forEach((v,i)=>mem.writeUInt32LE(v,at(0)+4*i))
+    call(k.laser_xcli_android_begin(slice(0,10),loan(1,raw),state))
+    for (const reply of answers) {
+        call(k.laser_xcli_android_reply(state,reply,loan(6,apk),base+128))
+        assert.equal(mem[base+128],1)
+    }
+    assert.equal(mem.readUInt32LE(state),op)
+    verify(d=>k.laser_xcli_android_packet(state,loan(2,dest),loan(3,mode),loan(4,path),
+        loan(5,detail),loan(6,apk),Number(permit),d,base+128),want)
+}
+// The CLI uses the direct profile. Check the remaining ABI choices
+// on the same successful state, including an exact digest loan.
+for (const [op,flags,raw,dest,mode,path,detail,apk,permit,answers,want] of JSON.parse(fs.readFileSync('android.json'))) {
+    if(op!==9)continue
+    const state=at(11)
+    flags.forEach((v,i)=>mem.writeUInt32LE(v,at(0)+4*i))
+    call(k.laser_xcli_android_begin(slice(0,10),loan(1,raw),state))
+    for(const reply of answers)call(k.laser_xcli_android_reply(state,reply,loan(6,apk),base+128))
+    const packet=(cap,allowed)=>call(k.laser_xcli_android_packet(state,loan(2,dest),loan(3,mode),
+        loan(4,path),loan(5,detail),loan(6,apk),Number(allowed),slice(9,cap),base+128))
+    mem.fill(0,at(9),at(9)+65)
+    assert.equal(packet(64,permit),-1)
+    assert.deepEqual(mem.subarray(at(9),at(9)+64),Buffer.from(want.slice(0,64)))
+    assert.equal(mem[at(9)+64],0)
+    assert.ok(packet(8192,!permit)>68)
+    const len=mem.readUInt32LE(at(9)+64)
+    assert.equal(JSON.parse(mem.subarray(at(9)+68,at(9)+68+len)).permits_native_code_ota,!permit)
+    for (const off of [9,10]) {
+        assert.equal(mem[state+off],1)
+        mem[state+off]=0
+        assert.equal(packet(8192,permit),-2)
+        mem[state+off]=1
+    }
+    break
+}
+// End Android requests
+for(const [raw,text] of JSON.parse(fs.readFileSync('stderr.json'))) {
+    const expected=Buffer.from(text)
+    verify(d=>k.laser_xcli_android_stderr(loan(0,raw),slice(1,8192),d,base+128),expected)
+    if(expected.length)assert.equal(call(k.laser_xcli_android_stderr(loan(0,raw),slice(1,0),slice(9,8192),base+128)),-1)
 }
 console.log(calls)

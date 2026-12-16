@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+editing/resolved.lsrk	9	1	rows.len%5!=0	false	refused	24	if rows.len%5!=0: return false
+editing/resolved.lsrk	9	1	!=	==	refused	20	if rows.len%5!=0: return false
+editing/resolved.lsrk	9	1	false	true	refused	23	if rows.len%5!=0: return false
+editing/resolved.lsrk	11	1	index==PLAN_NONE	true	refused	20	if index==PLAN_NONE: return ses_edit_single(code: body,edit instruction:)
+editing/resolved.lsrk	11	1	index==PLAN_NONE	false	refused	24	if index==PLAN_NONE: return ses_edit_single(code: body,edit instruction:)
+editing/resolved.lsrk	11	1	==	!=	refused	23	if index==PLAN_NONE: return ses_edit_single(code: body,edit instruction:)
+editing/resolved.lsrk	12	1	==	!=	refused	22	if index==PLAN_CODE_BAD_ROW: return false
+editing/resolved.lsrk	12	1	index==PLAN_CODE_BAD_ROW	false	refused	19	if index==PLAN_CODE_BAD_ROW: return false
+editing/resolved.lsrk	21	1	rows.len%4!=0	true	refused	18	if rows.len%4!=0: return -1
+editing/resolved.lsrk	21	1	rows.len%4!=0	false	refused	19	if rows.len%4!=0: return -1
+editing/resolved.lsrk	27	1	==	!=	refused	25	if start==4294967295: continue
+editing/resolved.lsrk	27	1	start==4294967295	true	refused	23	if start==4294967295: continue
+editing/resolved.lsrk	29	1	>	>=	refused	32	if start>text.len or size>text.len-start: return -1
+editing/resolved.lsrk	29	1	start>text.len or size>text.len-start	true	refused	28	if start>text.len or size>text.len-start: return -1
+editing/resolved.lsrk	29	1	>	>=	refused	20	if start>text.len or size>text.len-start: return -1
+editing/resolved.lsrk	29	1	or	and	refused	25	if start>text.len or size>text.len-start: return -1
+editing/resolved.lsrk	29	1	start>text.len or size>text.len-start	false	refused	23	if start>text.len or size>text.len-start: return -1
+editing/resolved.lsrk	30	1	not ses_index_same(left: text.tail(start).take(size),right: path)	false	refused	20	if not ses_index_same(left: text.tail(start).take(size),right: path): continue
+editing/resolved.lsrk	31	1	not	(removed)	refused	18	if not ses_compiled_bind(c: compiled,edit rows: hits,node: i,rank: 1,line: rows[at+2],col: rows[at+3]): return -1
+editing/resolved.lsrk	34	1	cursor<hits.len	false	refused	22	while cursor<hits.len:
+editing/resolved.lsrk	36	1	cursor==0	false	refused	29	if cursor==0: break
+editing/resolved.lsrk	36	1	cursor==0	true	refused	20	if cursor==0: break
+editing/resolved.lsrk	37	1	n==nodes.len	true	refused	31	if n==nodes.len: return -1
+editing/resolved.lsrk	37	1	n==nodes.len	false	refused	23	if n==nodes.len: return -1

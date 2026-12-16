@@ -1,15 +1,24 @@
 from pathlib import Path
-import os,subprocess,shlex,csv,shutil
+import hashlib,json,os,subprocess,shlex,csv,shutil
 from collections import Counter
 
-def audit(work,stage,parts):
+def audit(work,stage,parts,reuse=False):
     folder=work/'audit'
     folder.mkdir(exist_ok=True)
     for src in Path('.').glob('*.lsrk'):
         shutil.copyfile(src,folder/src.name)
     for name in parts:
-        command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B "$TIMER_MUTATE"'
-        cmd=['kmutate',name+'.lsrk','--root','.','--run',command,'--seed','1172','--max','40','--jobs',os.environ.get('TIMER_JOBS','2'),'--timeout','300','--out','../'+name+'.tsv']
+        if reuse and name=='turn_work':
+            prior=json.loads(Path('oracle/turn-sweep.json').read_text())
+            vectors=b''.join(line for line in Path('oracle/vectors.tsv').read_bytes().splitlines(True) if line.startswith(b'turn\t'))
+            if (prior['source']==hashlib.sha256(Path('turn_work.lsrk').read_bytes()).hexdigest()
+                and prior['vectors']==hashlib.sha256(vectors).hexdigest()):
+                stage[name]=prior['results']
+                stage['retained_turn_sweep']=prior
+                print('Retained turn_work sweep',prior,flush=True)
+                continue
+        command='if [ -n "$BASH_ENV" ]; then . "$BASH_ENV"; fi; python3 -B "$TIMER_MUTATE"'
+        cmd=['kmutate',name+'.lsrk','--root','.','--run',command,'--seed','1172','--max','40','--jobs',os.environ.get('TIMER_JOBS','2'),'--timeout','600','--out','../'+name+'.tsv']
         stage['commands'].append('TIMER_PART='+name+' TIMER_MUTATE=$GROUP/oracle/mutate.py '+shlex.join(cmd))
         print(stage['commands'][-1],flush=True)
         p=subprocess.run(cmd,cwd=folder,env=dict(os.environ,TIMER_PART=name,TIMER_MUTATE=str(Path('oracle/mutate.py').resolve())),capture_output=True,text=True)

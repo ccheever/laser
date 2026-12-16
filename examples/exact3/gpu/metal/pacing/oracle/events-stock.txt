@@ -1,0 +1,13 @@
+host layer lifecycle: passed
+window on a screen of Some(120) frames a second
+cycles resize away and back: 200; threads 10 after the first, 9 at the end; device bytes 2506752, 2768896
+cycles rate change: 200; threads 10 after the first, 8 at the end; device bytes 2768896, 2506752
+cycles occlusion: 200; threads 9 after the first, 11 at the end; device bytes 2768896, 3031040
+cycles suspension and return: 200; threads 12 after the first, 11 at the end; device bytes 3031040, 2768896
+cycles lost device: 200; threads 10 after the first, 32 at the end; device bytes 2768896, 2768896
+cycles seeded rate setter that sets nothing: 4; threads 33 after the first, 29 at the end; device bytes 3031040, 2768896
+cycles seeded resize that skips every present: 4; threads 14 after the first, 8 at the end; device bytes 2211840, 1982464
+cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30
+cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer
+FAIL events: lost device: 22 threads outlived their cycles
+pacing: 1 failures

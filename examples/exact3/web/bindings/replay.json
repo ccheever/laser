@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "failures": [],
   "rung1": {
@@ -11,52 +11,59 @@
     ],
     "inventory": {
       "base": {
-        "vendor/base/006/fields.lsrk": "006",
-        "vendor/base/006/json.lsrk": "006",
-        "vendor/base/006/libm/binary.lsrk": "006",
-        "vendor/base/006/libm/cube.lsrk": "006",
-        "vendor/base/006/libm/elementary.lsrk": "006",
-        "vendor/base/006/libm/fused.lsrk": "006",
-        "vendor/base/006/libm/integral.lsrk": "006",
-        "vendor/base/006/libm/logarithm.lsrk": "006",
-        "vendor/base/006/libm/power.lsrk": "006",
-        "vendor/base/006/libm/remainder.lsrk": "006",
-        "vendor/base/006/libm/roots.lsrk": "006",
-        "vendor/base/006/libm/selection.lsrk": "006",
-        "vendor/base/006/libm/single.lsrk": "006",
-        "vendor/base/006/libm/trig.lsrk": "006",
-        "vendor/base/006/number.lsrk": "006",
-        "vendor/base/006/pull.lsrk": "006",
-        "vendor/base/006/radix.lsrk": "006",
-        "vendor/base/006/text.lsrk": "006"
+        "vendor/base/007/fields.lsrk": "007",
+        "vendor/base/007/json.lsrk": "007",
+        "vendor/base/007/libm/binary.lsrk": "007",
+        "vendor/base/007/libm/cube.lsrk": "007",
+        "vendor/base/007/libm/elementary.lsrk": "007",
+        "vendor/base/007/libm/fused.lsrk": "007",
+        "vendor/base/007/libm/integral.lsrk": "007",
+        "vendor/base/007/libm/logarithm.lsrk": "007",
+        "vendor/base/007/libm/power.lsrk": "007",
+        "vendor/base/007/libm/remainder.lsrk": "007",
+        "vendor/base/007/libm/roots.lsrk": "007",
+        "vendor/base/007/libm/selection.lsrk": "007",
+        "vendor/base/007/libm/single.lsrk": "007",
+        "vendor/base/007/libm/trig.lsrk": "007",
+        "vendor/base/007/number.lsrk": "007",
+        "vendor/base/007/pull.lsrk": "007",
+        "vendor/base/007/radix.lsrk": "007",
+        "vendor/base/007/text.lsrk": "007"
       },
-      "declarations": 938,
+      "declarations": 988,
       "duplicates": [],
       "fields_sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
     },
-    "sha256": "7016932c7536a23aa762170406c15ddd77ebea289bd9e01b2f84ac9f05317178",
+    "sha256": "ea3e7810f6a6b143f410f7aa84a8b53202ce9dd188b826e11e11b2b1914a251a",
     "native64": {
-      "approved": 3602,
-      "residual": 2059
+      "approved": 4089,
+      "residual": 2274
     },
     "wasm32": {
-      "approved": 3602,
-      "residual": 2059
+      "approved": 4089,
+      "residual": 2274
     }
   },
   "replay": {
     "commands": [
-      "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000",
+      "$LASER test $TMPDIR/replay.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
       "node oracle/wasm.mjs $TMPDIR/webbindings.wasm"
     ],
-    "passed": 984,
+    "entry": {
+      "version": 2,
+      "source": "replay.lsrk",
+      "status": "complete",
+      "selected": 1568,
+      "entry_errors": 0
+    },
+    "passed": 1568,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "vectors": 244,
-    "sha256": "37f67ad051a149edf2fddafdea09cb4d3517fdbebe00d2bb641740c1c768ea41",
-    "wasm_calls": 5048
+    "sha256": "212c44edb662209c327c483a0a781edab7ee9316e6f4643217505e26980ba5dd",
+    "wasm_calls": 6574
   }
 }

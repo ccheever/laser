@@ -1,0 +1,2 @@
+file	line	was	became	reason
+pictures.lsrk	47	<	<=	Only changes equality. Assigning the same u32 to d.left when x == d.left leaves the entire result unchanged.

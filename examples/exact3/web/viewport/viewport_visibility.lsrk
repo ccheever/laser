@@ -1,0 +1,102 @@
+// The literal predicate admits pushes, Return, and only at-read derives.
+// A resource load is never literal. Supplying no resource rows to walk
+// rejects it without traversing its arguments. A short scratch slice
+// requests a retry, distinct from a malformed or nonliteral expression.
+@export_abi
+pub fn web_viewport_walk_literal(code: u64, data: Slice[u8], derives: Slice[u64], unsettled: Slice[u8], edit stack: Slice[u64], edit ins: Slice[u64]) -> i32:
+	facets fuel
+	if derives.len!=unsettled.len: return -3
+	var root: FixedArray[u64,1]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	root[0]=code
+	let n=web_active_walk(mode: 0,wanted: 0,router: 0,data:,roots: root.as_slice(),derives:,resources: derives.take(0),ends: empty.as_slice().take(0),init: derives.take(0),seeds: empty.as_slice().take(0),edit stack:,edit dst: ins)
+	if n==-1: return -1
+	if n<0: return 0
+	for i in 0..<as_u32(n)/6:
+		let op=ins[6*i+1]
+		if op==7:
+			let id=as_u32(ins[6*i+2])
+			if id>=unsettled.len or unsettled[id]==0: return 0
+		else if op>5 and op!=40: return 0
+	return 1
+
+fn web_viewport_pack(at, count: u32) -> u64:
+	return (as_u64(at)<<32)|as_u64(count)
+
+fn web_viewport_visible_arm(arm: u32, regions, arms, baked: Slice[u32]) -> u32:
+	if not web_view_baked_arm(regions:,arms:,baked:,arm:): return 0
+	return arm+1
+
+fn web_viewport_sites(nodes, regions, arms, bindings, baked, tags: Slice[u32], surfaces, marked, data: Slice[u8], derives: Slice[u64], unsettled: Slice[u8], edit stack: Slice[u64], edit ins: Slice[u64], edit sites: Slice[u32]) -> i32:
+	facets fuel
+	let nn=web_view_nodes(nodes)
+	for i in 0..<nn:
+		let node=nodes.tail(i*8)
+		let first=node[4]
+		let count=node[5]
+		if first>marked.len or count>marked.len-first: return -3
+		sites[i*3]=web_viewport_visible_arm(arm: node[2],regions:,arms:,baked:)
+		sites[i*3+1]=node[1]+%1
+		var unsafe=node[7]!=0 or surfaces[i]!=0 or (node[0]!=tags[0] and node[0]!=tags[1])
+		if web_view_binding(nodes:,bindings:,site: i,kind: 0,id: tags[2])!=web_view_none(): unsafe=true
+		for j in 0..<count:
+			if unsafe: break
+			let b=first+j
+			if marked[b]!=0: continue
+			if web_view_literal(bindings:,code: data,b:)!=web_view_none(): continue
+			let code=web_viewport_pack(at: bindings[b*5+2],count: bindings[b*5+3])
+			let literal=web_viewport_walk_literal(code:,data:,derives:,unsettled:,edit stack:,edit ins:)
+			if literal<0: return literal
+			if literal==0: unsafe=true
+		sites[i*3+2]=0
+		if unsafe: sites[i*3+2]=1
+	return 0
+
+fn web_viewport_branches(regions, arms, baked, tags: Slice[u32], component, choices, data: Slice[u8], derives: Slice[u64], unsettled: Slice[u8], edit stack: Slice[u64], edit ins: Slice[u64], edit branches: Slice[u32]) -> i32:
+	facets fuel
+	let nr=web_view_regions(regions)
+	for i in 0..<nr:
+		let r=regions.tail(i*10)
+		let at=i*6
+		branches[at]=0
+		if component[i]==0: branches[at]=web_viewport_visible_arm(arm: r[2],regions:,arms:,baked:)
+		branches[at+1]=r[1]+%1
+		branches[at+2]=r[8]
+		branches[at+3]=r[9]
+		branches[at+4]=0
+		branches[at+5]=as_u32(choices[i])
+		if r[0]!=tags[3]: continue
+		if choices[i]<=8:
+			branches[at+4]=2
+		else:
+			let code=web_viewport_pack(at: r[4],count: r[5])
+			let literal=web_viewport_walk_literal(code:,data:,derives:,unsettled:,edit stack:,edit ins:)
+			if literal<0: return literal
+			branches[at+4]=as_u32(literal)
+	return 0
+
+// Convert the shared plan to the branch walker's private work lists.
+// Tags are View, Text, PropId::Id, When. Choices are truth masks, 8 for
+// a non-Boolean result or 9 for unavailable. Preserve the outer When
+// candidate even when it is not itself a child of a reachable arm.
+@export_abi
+pub fn web_viewport_visibility(nodes, regions, arms, bindings, baked, tags, local: Slice[u32], surfaces, marked, component, choices, data: Slice[u8], derives: Slice[u64], unsettled: Slice[u8], edit stack: Slice[u64], edit ins: Slice[u64], edit sites: Slice[u32], edit branches: Slice[u32], edit owners: Slice[u32], edit hidden: Slice[u32], edit mount: Slice[u32]) -> i32:
+	facets fuel
+	let nn=web_view_nodes(nodes)
+	let nr=web_view_regions(regions)
+	if nodes.len%8!=0 or regions.len%10!=0 or bindings.len%5!=0: return -3
+	if surfaces.len!=nn or marked.len!=bindings.len/5 or tags.len!=4: return -3
+	if component.len!=nr or choices.len!=nr or baked.len!=nr: return -3
+	if sites.len!=nn*3 or branches.len!=nr*6 or owners.len!=arms.len: return -3
+	if hidden.len!=nn or mount.len!=nr or derives.len!=unsettled.len: return -3
+	for i in 0..<owners.len: owners[i]=0
+	for i in 0..<local.len:
+		let arm=local[i]
+		if arm==web_view_none(): continue
+		if arm>=arms.len: return -3
+		owners[arm]=1
+	let n=web_viewport_sites(nodes:,regions:,arms:,bindings:,baked:,tags:,surfaces:,marked:,data:,derives:,unsettled:,edit stack:,edit ins:,edit sites:)
+	if n!=0: return n
+	let r=web_viewport_branches(regions:,arms:,baked:,tags:,component:,choices:,data:,derives:,unsettled:,edit stack:,edit ins:,edit branches:)
+	if r!=0: return r
+	return web_viewport_lower(nodes: sites,regions: branches,owners:,edit hidden:,edit mount:)

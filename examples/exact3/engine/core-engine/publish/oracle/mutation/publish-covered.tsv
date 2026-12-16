@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publish.lsrk	5	1	windows	false	refused	3	if windows: return requested
+publish.lsrk	12	1	not windows or not opened	true	refused	4	if not windows or not opened: return 0
+publish.lsrk	15	1	>=	>	refused	2	if held[i]>=8589934592: return 4294967295
+publish.lsrk	15	1	held[i]>=8589934592	true	refused	3	if held[i]>=8589934592: return 4294967295
+publish.lsrk	16	1	>=	>	refused	4	if held[i]>=4294967296: n+=1
+publish.lsrk	17	1	>	>=	refused	3	if n>parents.len: return 4294967295
+publish.lsrk	17	1	n>parents.len	false	refused	4	if n>parents.len: return 4294967295
+publish.lsrk	32	1	shown_session!=session	false	refused	3	if shown_session!=session: return 5
+publish.lsrk	32	1	!=	==	refused	3	if shown_session!=session: return 5
+publish.lsrk	33	1	shown_generation!=generation	true	refused	3	if shown_generation!=generation: return 6
+publish.lsrk	33	1	!=	==	refused	3	if shown_generation!=generation: return 6
+publish.lsrk	34	1	not opened	true	refused	3	if not opened: return 13
+publish.lsrk	39	1	not	(removed)	refused	4	if not receipt_ok or not scene_ok: return 13
+publish.lsrk	39	1	not receipt_ok or not scene_ok	false	refused	3	if not receipt_ok or not scene_ok: return 13
+publish.lsrk	46	1	not	(removed)	refused	3	if not receipt_ok: return 0
+publish.lsrk	46	1	not receipt_ok	true	refused	3	if not receipt_ok: return 0
+publish.lsrk	49	1	or	and	refused	3	if submit or (captured and views): effects+=2
+publish.lsrk	50	1	hosted	true	refused	3	if hosted: effects+=4
+publish.lsrk	51	1	hosted and commands and matches	false	refused	3	if hosted and commands and matches: effects+=8
+publish.lsrk	51	1	hosted and commands and matches	true	refused	3	if hosted and commands and matches: effects+=8
+publish.lsrk	56	1	not	(removed)	refused	3	return opened and not flight
+publish.lsrk	66	1	and	or	refused	3	return based and scene and not navigation and not compare_text and not prior_navigation
+publish.lsrk	66	1	not	(removed)	refused	4	return based and scene and not navigation and not compare_text and not prior_navigation
+publish.lsrk	75	1	not native or direct	true	refused	4	if not native or direct: return 1
+publish.lsrk	75	1	not	(removed)	refused	3	if not native or direct: return 1
+publish.lsrk	85	1	not native	false	refused	4	if not native:
+publish.lsrk	87	1	edits and revision	true	refused	3	if edits and revision: effects+=2
+publish.lsrk	89	1	revision	true	refused	3	if revision: effects+=4
+publish.lsrk	90	1	commands	true	refused	3	if commands:
+publish.lsrk	92	1	revision and resolved	true	refused	3	if revision and resolved: effects+=16
+publish.lsrk	105	1	leaving.len<previous.len or entering.len<next.len or counts.len<2	false	SURVIVED	3	if leaving.len<previous.len or entering.len<next.len or counts.len<2: return false
+publish.lsrk	105	1	leaving.len<previous.len or entering.len<next.len or counts.len<2	true	refused	3	if leaving.len<previous.len or entering.len<next.len or counts.len<2: return false
+publish.lsrk	105	1	<	<=	refused	3	if leaving.len<previous.len or entering.len<next.len or counts.len<2: return false
+publish.lsrk	110	1	or	and	refused	3	while i<previous.len or j<next.len:
+publish.lsrk	110	1	<	<=	refused	3	while i<previous.len or j<next.len:
+publish.lsrk	116	1	i==previous.len or previous[i]!=next[j]	false	refused	3	if i==previous.len or previous[i]!=next[j]:
+publish.lsrk	124	1	true	false	refused	3	return true
+publish.lsrk	136	1	not based or cached	false	refused	3	if not based or cached: return 0
+publish.lsrk	149	1	not native	true	refused	4	if not native: return 1
+publish.lsrk	149	1	not	(removed)	refused	3	if not native: return 1

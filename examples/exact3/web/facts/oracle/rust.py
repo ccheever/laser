@@ -39,6 +39,7 @@ def compile_oracle(work, run):
         f.write("""
 mod web_facts_probe;
 mod address_refusal_cases;
+mod shared_plan_view;
 #[cfg(web_list_compare)]
 mod list_compare;
 fn main() {
@@ -51,6 +52,7 @@ fn main() {
 """)
     shutil.copyfile('oracle/list_compare.rs',src/'list_compare.rs')
     shutil.copyfile('oracle/vectors.rs', src/'web_facts_probe.rs')
+    shutil.copyfile('../shared/adapter/plan_view.rs', src/'shared_plan_view.rs')
     (src/'address_refusal_cases.rs').write_text(transform((package/'tests/routes/address_refusal.rs').read_text())[0])
     (src/'address_payloads.rs').write_text(instrument((src/'address_payloads.rs').read_text()))
     args = [s for folder in sorted(folders) for s in ('-L', folder)]

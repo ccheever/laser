@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from seams import paths
+from seams import api_files, paths
 from workspace import HERE, OUT
 
 
@@ -16,8 +16,8 @@ def audit(name):
     root = OUT / ("sample-"+name)
     root.mkdir(exist_ok=True)
     for path in (module, module.with_suffix(".mjs"), Path("shared/test_"+name+".lsrk"),
-                 Path("shared.lsrk"), Path("oracle/seams.py"), Path("oracle/workspace.py")):
-        (root/path).parent.mkdir(exist_ok=True)
+                 Path("shared.lsrk"), Path("oracle/seams.py"), Path("oracle/workspace.py"), *api_files(name)):
+        (root/path).parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(HERE/path, root/path)
     result = OUT / ("shared-"+name+".tsv")
     result.unlink(missing_ok=True)

@@ -1,0 +1,24 @@
+from "paragraph.lsrk" import AhParagraphCall, ah_paragraph_create, ah_paragraph_find, ah_paragraph_reply
+
+fn ah_paragraph_save(edit st: Slice[u32],call: AhParagraphCall) -> u32:
+	requires st.len>=6
+	st[0]=call.phase
+	st[1]=call.style
+	st[2]=call.width
+	st[3]=call.spans
+	st[4]=call.length
+	st[5]=call.capacity
+	return ah_paragraph_find(call:)
+
+@export_abi
+pub fn ah_measure_start(edit st: Slice[u32],style: u32,key: Slice[u8]) -> u32:
+	if st.len<6 or key.len<32: return 0
+	let call=ah_paragraph_create(style:,key:)
+	return ah_paragraph_save(edit st:,call:)
+
+@export_abi
+pub fn ah_measure_continue(edit st: Slice[u32],op: u32,status: i32,used: u32) -> u32:
+	if st.len<6 or op==0 or op>3 or st[0]!=op: return 0
+	var call=AhParagraphCall(phase:st[0],style:st[1],width:st[2],spans:st[3],length:st[4],capacity:st[5])
+	let _=ah_paragraph_reply(edit call:,op:,status:,used:)
+	return ah_paragraph_save(edit st:,call:)

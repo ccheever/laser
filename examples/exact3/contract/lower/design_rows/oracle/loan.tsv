@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+loan.lsrk	9	1	not cl_checked_active(state: job, regions:, generation:, region:)	false	refused	4	if not cl_checked_active(state: job, regions:, generation:, region:): return CL_NONE
+loan.lsrk	10	1	!=	==	refused	4	if owner.generation!=generation or owner.ticket!=ticket or owner.action!=0: return CL_NONE
+loan.lsrk	10	1	or	and	refused	3	if owner.generation!=generation or owner.ticket!=ticket or owner.action!=0: return CL_NONE
+loan.lsrk	11	1	or	and	refused	6	if owner.bound!=bound or bound==CL_NONE or owner.offer!=capture.design_scan: return CL_NONE
+loan.lsrk	13	1	id==CL_NONE	true	refused	5	if id==CL_NONE: return CL_NONE
+loan.lsrk	15	1	or	and	refused	5	if snapshot.scan.rows!=capture.rows or snapshot.left!=capture.left: return CL_NONE
+loan.lsrk	17	1	not	(removed)	refused	6	if not cl_rows_typing_eq(scope: typing.scope, shapes: typing.shapes, other_scope: snapshot.typing.scope, other_shapes: snapshot.typing.shapes): return CL_NONE
+loan.lsrk	17	1	not cl_rows_typing_eq(scope: typing.scope, shapes: typing.shapes, other_scope: snapshot.typing.scope, other_shapes: snapshot.typing.shapes)	false	refused	4	if not cl_rows_typing_eq(scope: typing.scope, shapes: typing.shapes, other_scope: snapshot.typing.scope, other_shapes: snapshot.typing.shapes): return CL_NONE

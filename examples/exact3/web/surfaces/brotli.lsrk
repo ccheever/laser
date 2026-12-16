@@ -1,0 +1,21 @@
+// K selects the emitted bytes, quality and window. The caller submits
+// this request to the C encoder and returns its byte count.
+@export_abi
+pub fn web_surfaces_brotli_size(source: Slice[u8], edit dst, edit options: Slice[u8]) -> i64:
+	facets fuel
+	if options.len<2: return -1
+	let n=web_emit_module_js(source:, edit dst:)
+	if n<0: return n
+	options[0]=11
+	options[1]=22
+	return n
+
+@export_abi
+pub fn web_exact_stream_brotli_bytes(edit dst, edit options: Slice[u8]) -> i64:
+	facets fuel
+	return web_surfaces_brotli_size(source: WEB_SURFACES_JS7, edit dst:, edit options:)
+
+@export_abi
+pub fn web_webview_bridge_brotli_bytes(edit dst, edit options: Slice[u8]) -> i64:
+	facets fuel
+	return web_surfaces_brotli_size(source: WEB_SURFACES_JS6, edit dst:, edit options:)

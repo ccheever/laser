@@ -1,0 +1,35 @@
+// Plan lends its checked tables. The ordinary driver asks for one
+// derive at mount or for all aliases before walking a step sequence.
+@export_abi
+pub fn cp_rows_projections(rows: Slice[u32], pool: Slice[u8], pages, resources, types, fields: Slice[u32], first: u32, edit flat: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if rows.len%5!=0 or flat.len%2!=0: return false
+	if first>rows.len/5 or flat.len/2>rows.len/5-first: return false
+	for i in 0..<flat.len/2:
+		let view=cp_rows_plan_bytecode_page_derive(rows:, pool:, index: first+i, pages:, resources:, types:, fields:)
+		if view.pc==CP_ROWS_NONE: return false
+		flat[2*i]=view.resource
+		flat[2*i+1]=view.field
+		if view.resource==CP_ROWS_NONE: flat[2*i+1]=0
+	return true
+
+// Reply 0 starts the lookup, 1 supplies the landing, 2 reports
+// Forest.appended and 3 returns the fresh evaluation. A trap leaves
+// the loop at the provider, before a ledger publication is requested.
+// Requests 4 and 5 publish the suffix and fresh totals respectively.
+@export_abi
+pub fn cp_rows_landing(reply: u32, questions, landing, suffix, unique, found: bool, code: Slice[u8], prefix: u64, sizes: Slice[u64], edit total: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if not questions: return 0
+	if reply==0: return 1
+	if reply>3: return 6
+	if not landing: return 0
+	if reply==3:
+		if cp_rows_key_charge(suffix: false, prefix:, sizes:, edit dst: total)!=0: return 6
+		return 5
+	let action=cp_rows_appended(questions:, landing:, suffix:, unique:, attempted: reply==2, found:, code:)
+	if action==0: return 0
+	if action==1: return 2
+	if action==2: return 3
+	if cp_rows_key_charge(suffix: true, prefix:, sizes:, edit dst: total)!=0: return 6
+	return 4

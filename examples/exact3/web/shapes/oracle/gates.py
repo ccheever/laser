@@ -7,6 +7,15 @@ from samples import verified
 
 
 def require(evidence, focused, assigned):
+    projection=json.loads(Path('row/evidence.json').read_text())
+    positive=json.loads(Path('row/linked.json').read_text())
+    assert projection['compiler']==positive['compiler']==evidence['compiler']
+    assert positive['value_projections']==positive['passed']==1 and not positive['exit']
+    assert projection['tests']['ok'] and projection['differential']>=1000000
+    assert projection['bypass_refused'] and projection['answer_fault_refused']
+    assert projection['wasm_vectors']==len(Path('row/cases.tsv').read_text().splitlines())
+    project_audit=projection['audit']
+    assert project_audit['refused']+len(project_audit['supplemental'])==project_audit['sampled']==40
     assert evidence['compiler']==os.environ['K_PIN']
     assert evidence['exact3']==os.environ['EXACT3_PIN']
     assert evidence['tests']['ok'] and evidence['differential']

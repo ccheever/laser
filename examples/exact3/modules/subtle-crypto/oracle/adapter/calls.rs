@@ -1,26 +1,32 @@
-// These tests also run on the original Rust crate, where every one must fail.
+// Scratch integration tests only. Arm after setup and consume exactly one
+// successful ABI return on the current test thread.
 use super::*;
 std::thread_local! {
     static WATCH: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
 }
-pub fn hit(name: &'static str) {
+pub fn hit(name: &'static str) -> bool {
     WATCH.with(|w| {
-        if w.get() == Some(name) {
-            w.set(None);
+        if w.get() != Some(name) {
+            return false;
         }
-    });
+        w.set(None);
+        true
+    })
+}
+fn probe<T: std::fmt::Debug + PartialEq>(name: &'static str, run: impl Fn(&dyn Fn()) -> T) {
+    let ordinary = run(&|| {});
+    let changed = run(&|| WATCH.with(|w| w.set(Some(name))));
+    assert!(WATCH.with(|w| w.get().is_none()), "missing K call {}", name);
+    assert_ne!(ordinary, changed, "ignored K result {}", name);
 }
 macro_rules! check {
     ($test:ident,$name:literal,$expr:expr) => {
         #[test]
         fn $test() {
-            WATCH.with(|w| w.set(Some($name)));
-            let _ = $expr;
-            assert!(
-                WATCH.with(|w| w.get().is_none()),
-                "missing K call {}",
-                $name
-            );
+            probe($name, |arm| {
+                arm();
+                $expr
+            })
         }
     };
 }
@@ -59,8 +65,16 @@ check!(
     "sc_derive",
     pbkdf2_derive_bits(Sha256, b"k", b"s", 1, 1)
 );
-check!(generate, "sc_pair_new", Ed25519SeedKeyPair::generate());
-check!(seed, "sc_pair_new", pair());
+check!(
+    generate,
+    "sc_pair_new",
+    Ed25519SeedKeyPair::generate().is_ok()
+);
+check!(
+    seed,
+    "sc_pair_new",
+    Ed25519SeedKeyPair::from_seed([3; 32]).is_ok()
+);
 check!(public, "sc_pair_public", *pair().public_key_bytes());
 check!(ed_sign, "sc_pair_sign", pair().sign(b"x"));
 check!(debug, "sc_pair_debug", format!("{:?}", pair()));

@@ -1,0 +1,30 @@
+from "vendor/base/checksum.lsrk" import base_fnv64
+from "types.lsrk" import SesMount
+
+// Mounts order by the plan ordinal, then optional use, then the key vector.
+// The caller interns keys in lexicographic order within a scene comparison.
+@export_abi
+pub fn ses_resident_mount(site: u64, present: bool, id, keys: u32) -> SesMount:
+	if site>4294967295: return SesMount(address: 0, keys: 0)
+	var low: u32=0
+	if present:
+		if id==4294967295: return SesMount(address: 0, keys: 0)
+		low=id+1
+	return SesMount(address: (site<<32)|as_u64(low), keys:)
+
+@export_abi
+pub fn ses_resident_site(address: u64) -> u64:
+	return address>>32
+
+@export_abi
+pub fn ses_resident_use(address: u64) -> u64:
+	let low=address&4294967295
+	if low==0: return 4294967296
+	return low-1
+
+// Entry::digest uses canonical Debug bytes. The ingress arrival is omitted.
+@export_abi
+pub fn ses_resident_digest(prefix: u64, data: Slice[u8]) -> u64:
+	var h=prefix
+	if h==0: h=0xcbf29ce484222325
+	return base_fnv64(prior: h, s: data)

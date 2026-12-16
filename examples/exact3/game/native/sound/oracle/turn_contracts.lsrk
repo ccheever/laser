@@ -1,0 +1,9 @@
+pub fn invalid_step() -> u32:
+	var s:FixedArray[u64,7]=fixed_new()
+	var t=NsTurn(step:9,note:0,end_tick:0)
+	return ns_advance(edit turn:t,edit state:s.as_mut_slice(),flag:false,tick:0,late:false)
+
+pub fn invalid_width() -> u32:
+	var s:FixedArray[u64,8]=fixed_new()
+	var t=NsTurn(step:0,note:0,end_tick:0)
+	return ns_advance(edit turn:t,edit state:s.as_mut_slice(),flag:false,tick:0,late:false)

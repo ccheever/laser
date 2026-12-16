@@ -1,5 +1,5 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "refused": [
     {
       "before": "c=47",
@@ -59,12 +59,12 @@
     {
       "before": "if kind==0 and not dg_utf(data):",
       "after": "if kind==0 and dg_utf(data):",
-      "test": "laser_test_web_records_inputs_192"
+      "test": "laser_test_web_records_inputs_shared"
     },
     {
       "before": "if had_wasm!=has_wasm",
       "after": "if had_wasm==has_wasm",
-      "test": "laser_test_web_records_inputs_193"
+      "test": "laser_test_web_records_inputs_prior"
     },
     {
       "before": "if urls.len!=0:",
@@ -157,9 +157,21 @@
       "test": "laser_test_web_records_compiler_46"
     },
     {
+      "before": "s.len>dst.len-w.at",
+      "after": "s.len>=dst.len-w.at",
+      "test": "test_web_records_diagnostic_capacity",
+      "path": "mutant.lsrk",
+      "pilot": "Ok(0)",
+      "native-o3": "test_web_records_diagnostic_capacity 0 0",
+      "native-asan-ubsan": "test_web_records_diagnostic_capacity 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
       "before": "file.tail(begin).take(limit-begin)",
       "after": "file.tail(begin)",
       "test": "test_web_records_compiler_edge_53",
+      "path": "mutant.lsrk",
       "pilot": "Ok(0)",
       "native-o3": "test_web_records_compiler_edge_53 0 0",
       "native-asan-ubsan": "test_web_records_compiler_edge_53 0 0",
@@ -170,6 +182,7 @@
       "before": "found=read_ok and dg_utf(bytes)",
       "after": "found=read_ok",
       "test": "test_web_records_compiler_edge_67",
+      "path": "mutant.lsrk",
       "pilot": "Ok(0)",
       "native-o3": "test_web_records_compiler_edge_67 0 0",
       "native-asan-ubsan": "test_web_records_compiler_edge_67 0 0",
@@ -180,6 +193,7 @@
       "before": "s[i]==46 and (i+1==s.len or s[i+1]==47)",
       "after": "s[i]==46 and s[i+1]==47",
       "test": "test_web_records_path_97",
+      "path": "mutant.lsrk",
       "pilot": "Err(\"Trap(Bounds { detail: \\\"bytes.at(9) out of bounds (len=9)\\\" })\")",
       "native-o3": "test_web_records_path_97 1 0",
       "native-asan-ubsan": "test_web_records_path_97 1 0",
@@ -190,6 +204,7 @@
       "before": "as_u64(p)+as_u64(web_records_zero_based(col))",
       "after": "as_u64(p+web_records_zero_based(col))",
       "test": "test_web_records_compiler_edge_70",
+      "path": "mutant.lsrk",
       "pilot": "Err(\"Trap(Overflow { detail: \\\"integer overflow: 4294967297 outside Scalar(U32) [0, 4294967295]\\\" })\")",
       "native-o3": "test_web_records_compiler_edge_70 2 0",
       "native-asan-ubsan": "test_web_records_compiler_edge_70 2 0",
@@ -200,6 +215,7 @@
       "before": "ae-a!=pe-p",
       "after": "ae-a<pe-p",
       "test": "test_web_records_path_102",
+      "path": "mutant.lsrk",
       "pilot": "Err(\"Trap(Bounds { detail: \\\"slice.take(3) out of bounds (len=2)\\\" })\")",
       "native-o3": "test_web_records_path_102 1 0",
       "native-asan-ubsan": "test_web_records_path_102 1 0",

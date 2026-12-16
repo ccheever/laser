@@ -1,5 +1,7 @@
 #![allow(dead_code, unused_imports, unused_macros)]
 include!(env!("STORE_TOOLS"));
+#[path = "harvest.rs"]
+mod harvest;
 
 pub fn observe() {
     for mask in 0..32_u32 {
@@ -25,4 +27,5 @@ pub fn observe() {
         );
         drop(snapshot);
     }
+    harvest::presence();
 }

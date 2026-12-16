@@ -31,3 +31,21 @@ pub fn test_cl_wc_style_precedence() -> bool:
   if cl_warnings_style_value(values:v.as_slice(),slot:0,field:4)!=CL_WC_BAD: return false
   if cl_warnings_style_value(values:v.as_slice(),slot:1,field:0)!=CL_WC_BAD: return false
   return v[0]==2 and v[1]==1 and v[2]==1 and v[3]==2
+
+// Insert C, A, B, then revisit each key. Moving the last entry must
+// preserve its slot, including after a second shift at a nonzero rank.
+pub fn test_cl_wc_shifted_styles() -> bool:
+  let keys=b"c0000000000000000000\x00\x00\x00\x00a0000000000000000000\x00\x00\x00\x00b0000000000000000000\x00\x00\x00\x00"
+  var rows:FixedArray[u32,6]=fixed_new()
+  // C has key offset zero and slot zero. Fresh zeroes could imitate it.
+  for j in 0..<6: rows[j]=4294967295
+  for i in 0..<3:
+    if cl_warnings_style_insert(keys:,edit rows:rows.as_mut_slice(),size:i,key:i*24)!=i: return false
+  for rank in 0..<3:
+    let slot=(rank+1)%3
+    if rows[2*rank]!=24*slot or rows[2*rank+1]!=slot: return false
+    let query=keys.tail(24*slot).take(24)
+    let result=cl_warnings_style_lookup(keys:,rows:rows.as_slice(),size:3,query:)
+    if as_u32(result)!=slot or as_u32(result>>32)!=rank: return false
+    if cl_warnings_style_insert(keys:,edit rows:rows.as_mut_slice(),size:3,key:24*slot)!=slot: return false
+  return true

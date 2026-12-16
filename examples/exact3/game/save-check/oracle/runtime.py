@@ -14,8 +14,8 @@ fn audit_skip(name: &[u8]) -> bool {
 }
 #[cfg(not(target_arch = "wasm32"))]
 fn audit_note(msg: &[u8]) {
-    unsafe extern "C" { fn write(fd: i32, buf: *const u8, n: usize) -> isize; }
-    unsafe { write(2, msg.as_ptr(), msg.len()); }
+    unsafe extern "C" { fn write(fd: i32, buf: *const std::ffi::c_void, n: usize) -> isize; }
+    unsafe { write(2, msg.as_ptr().cast(), msg.len()); }
 }
 '''
 

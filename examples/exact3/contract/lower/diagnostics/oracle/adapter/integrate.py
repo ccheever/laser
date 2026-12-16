@@ -63,10 +63,22 @@ def install(src, test=False):
     orig=path.read_text()
     if not test:
         lower=layout.parents[2]
+        # Keep build.rs and both vocabulary inputs identical to the reference
+        # stage. Cargo can reuse a build-script binary across the two roots.
+        # Only the explicit module below is compiled as the tags adapter.
+        build=src.parent/'build.rs'
+        original=build.read_bytes()
         runpy.run_path(str(lower/'tags/oracle/adapter/install.py'))['install'](src)
+        build.write_bytes(original)
         for file in [src/'tags.rs',src/'roles.rs',src/'spelling.rs',*(src/'tags').glob('*.rs')]:
             text=file.read_text()
             if 'cl_ffi::' in text:file.write_text(text.replace('cl_ffi::','cd_ffi::'))
+        (src/'tags.rs').rename(src/'tags/mod.rs')
+        shutil.copyfile(src/'patterns.txt',src/'tags.rs')
+        lib=src/'lib.rs'
+        text=lib.read_text()
+        assert text.count('pub mod tags;')==1
+        lib.write_text(text.replace('pub mod tags;', '#[path="tags/mod.rs"]\npub mod tags;'))
         front=orig[:orig.index('/// What V11')]
         cap=re.search(r'const CL_MAX_WARNINGS: u32=(\d+)',(here.parents[1]/'clock.lsrk').read_text())[1]
         front=re.sub(r'pub const MAX_WARNINGS: usize = \d+;',f'pub const MAX_WARNINGS: usize = {cap};',front)
@@ -113,4 +125,32 @@ def integration(work,run,stage):
         results[name]=dict(command=' '.join(cmd),passed=passed,failed=failed,ignored=ignored,calls=Counter(trace.read_bytes()))
         print(name,results[name],flush=True)
     del os.environ['CD_TRACE']
+    install_entries(src)
+    results["supplement"]=check_entries(ref,work,run)
     return results
+
+def install_entries(src):
+    shutil.copyfile(here/'entries.rs',src/'warnings/audit.rs')
+    with (src/'warnings.rs').open('a') as f:f.write('\n#[cfg(test)] mod audit;\n')
+
+def check_entries(ref,work,run,original=False):
+    key='original-entries' if original else 'integrated-entries'
+    case='warnings::audit::entries'
+    trace=work/(key+'.trace')
+    trace.unlink(missing_ok=True)
+    if not original:os.environ['CD_TRACE']=str(trace)
+    log=run(key,['cargo','test','--offline','--locked','-p','contract-lower','--lib',case],ref)
+    assert case+' ... ok' in log
+    if original:return
+    del os.environ['CD_TRACE']
+    calls=Counter(trace.read_bytes())
+    binary=re.search(r'Running unittests src/lib.rs \((.+)\)',log)[1]
+    skips=[8,9,10,11,12,20,21,22,23,25]
+    assert set(skips)<=set(calls),calls
+    for op in skips:
+        os.environ['CD_BYPASS']=str(op)
+        log=run('skip-integrated-'+str(op),[binary,'--exact',case],ref,fail=True)
+        assert case+' ... FAILED' in log,log
+    del os.environ['CD_BYPASS']
+    print('integrated entry skips refused',skips,flush=True)
+    return dict(test=case,calls=calls,skips=skips)

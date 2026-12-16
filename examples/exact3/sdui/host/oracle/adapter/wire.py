@@ -19,3 +19,7 @@ lib.write_text(lib.read_text().replace('name = "wire"','name = "host"').replace(
 target=ref/'engine/wire/src/budget.rs'
 body=(work/'integration/engine/src/budget.rs').read_bytes()
 if target.read_bytes()!=body: target.write_bytes(body)
+# The host checkpoints the wire image in K and rehydrates the typed
+# public view only if K requests rollback. Keep the vendor files frozen.
+with (src/'graph.rs').open('a') as f:
+    f.write(Path('oracle/adapter/graph_loan.rs').read_text())

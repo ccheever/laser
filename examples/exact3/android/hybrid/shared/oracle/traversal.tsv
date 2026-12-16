@@ -1,0 +1,39 @@
+file	line	class	was	became	result	seconds	source
+shared/traversal.lsrk	7	3	0	1	refused	1	return AhTraversal(count:0)
+shared/traversal.lsrk	10	1	>	>=	refused	0	if s.count>space: return 0xffffffffffffffff
+shared/traversal.lsrk	10	1	s.count>space	false	refused	1	if s.count>space: return 0xffffffffffffffff
+shared/traversal.lsrk	10	1	s.count>space	true	refused	0	if s.count>space: return 0xffffffffffffffff
+shared/traversal.lsrk	10	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if s.count>space: return 0xffffffffffffffff
+shared/traversal.lsrk	10	3	0xffffffffffffffff	0x10000000000000000	refused	0	if s.count>space: return 0xffffffffffffffff
+shared/traversal.lsrk	14	1	need>0xffffffff	true	refused	0	if need>0xffffffff: return 0xffffffffffffffff
+shared/traversal.lsrk	14	1	>	>=	refused	1	if need>0xffffffff: return 0xffffffffffffffff
+shared/traversal.lsrk	14	1	need>0xffffffff	false	refused	0	if need>0xffffffff: return 0xffffffffffffffff
+shared/traversal.lsrk	14	3	0xffffffff	0xfffffffe	refused	1	if need>0xffffffff: return 0xffffffffffffffff
+shared/traversal.lsrk	14	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if need>0xffffffff: return 0xffffffffffffffff
+shared/traversal.lsrk	14	3	0xffffffffffffffff	0x10000000000000000	refused	0	if need>0xffffffff: return 0xffffffffffffffff
+shared/traversal.lsrk	14	3	0xffffffff	0x100000000	refused	0	if need>0xffffffff: return 0xffffffffffffffff
+shared/traversal.lsrk	19	1	<=	<	refused	0	requires s.count<=bank.len
+shared/traversal.lsrk	20	1	==	!=	refused	1	if (action&mask)==0: return 0
+shared/traversal.lsrk	20	1	(action&mask)==0	false	refused	0	if (action&mask)==0: return 0
+shared/traversal.lsrk	20	1	(action&mask)==0	true	refused	1	if (action&mask)==0: return 0
+shared/traversal.lsrk	20	2	&	|	refused	0	if (action&mask)==0: return 0
+shared/traversal.lsrk	20	3	0	1	refused	0	if (action&mask)==0: return 0
+shared/traversal.lsrk	20	3	0	1	refused	1	if (action&mask)==0: return 0
+shared/traversal.lsrk	21	2	+	-	refused	0	let need=as_u64(s.count)+as_u64(ids.len)
+shared/traversal.lsrk	22	1	need>as_u64(bank.len)	false	refused	1	if need>as_u64(bank.len): return ah_traversal_room(need:)
+shared/traversal.lsrk	22	1	need>as_u64(bank.len)	true	refused	1	if need>as_u64(bank.len): return ah_traversal_room(need:)
+shared/traversal.lsrk	22	1	>	>=	refused	0	if need>as_u64(bank.len): return ah_traversal_room(need:)
+shared/traversal.lsrk	23	1	<	<=	refused	0	for i in 0..<ids.len: bank[s.count+i]=ids[i]
+shared/traversal.lsrk	23	2	+	-	refused	0	for i in 0..<ids.len: bank[s.count+i]=ids[i]
+shared/traversal.lsrk	25	3	0	1	refused	0	return 0
+shared/traversal.lsrk	28	1	<=	<	refused	1	requires s.count<=bank.len
+shared/traversal.lsrk	29	1	s.count==0	true	refused	0	if s.count==0: return 0
+shared/traversal.lsrk	29	1	s.count==0	false	refused	0	if s.count==0: return 0
+shared/traversal.lsrk	29	1	==	!=	refused	1	if s.count==0: return 0
+shared/traversal.lsrk	29	3	0	1	refused	1	if s.count==0: return 0
+shared/traversal.lsrk	29	3	0	1	refused	1	if s.count==0: return 0
+shared/traversal.lsrk	30	3	1	0	refused	1	s.count-=1
+shared/traversal.lsrk	30	3	1	2	refused	1	s.count-=1
+shared/traversal.lsrk	31	2	+	-	refused	0	return 1+as_u64(bank[s.count])
+shared/traversal.lsrk	31	3	1	0	refused	0	return 1+as_u64(bank[s.count])
+shared/traversal.lsrk	31	3	1	2	refused	1	return 1+as_u64(bank[s.count])

@@ -1,0 +1,5 @@
+file	line	was	became	reason
+list.lsrk	53	section<6	section<=6	Only section 6 differs. gdr_class already returns 0 for section 6 on line 51.
+evolve.lsrk	79	w==GD_NONE	false	gd_evolved checks every saved enum variant against the current enum before gdr_walk starts. gd_variant selects a saved variant or exits. Thus gd_find_field must succeed at this point.
+evolve.lsrk	123	field!=GD_NONE	true	The extra write is a scratch offset for a retired field. Only fields found in the current record can issue a seek. No result or subsequent read depends on that scratch element.
+development.lsrk	56	n<0	n<=0	Only zero differs. A zero byte count skips the entire loop and returns the same zero without touching dst.

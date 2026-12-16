@@ -10,6 +10,7 @@ pub fn rc_run(op: u32, s: Slice[u8], edit dst: Slice[u8]) -> i64:
     return 1
   if op==2: return rc_promote(s:, edit dst:)
   if op==3: return rc_scan(s:, edit dst:)
+  if op==7: return rc_scan_output(s:, compact: true, edit dst:)
   if op==4: return rc_roster(edit dst:)
   if op==5: return rc_verify_beta_roster(s:, edit dst:)
   return -2

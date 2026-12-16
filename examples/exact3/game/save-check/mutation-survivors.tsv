@@ -1,0 +1,2 @@
+file	line	change	equivalence
+oracle/registration.lsrk	7	tag!=2 to false	Only the InitialContent variant carries a fragment. Each other callback outcome carries an empty code, zero arguments and no message. The following code length check therefore returns false for every non-InitialContent outcome even without this guard.

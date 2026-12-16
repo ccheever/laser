@@ -1,0 +1,63 @@
+// More command pages for the same readback. Only the device sees the frame.
+@export_abi
+pub fn gm_more(job: GmSession, tags: Slice[u32]) -> GmSession:
+	var j=job
+	let page=gm_run(id: j.id, commands: tags)
+	j.left+=page.left
+	j.total=j.left
+	return j
+
+// Selection on a sequence of borrowed pages. Eight passes over total-order
+// keys find both middle ranks. The state consists of the selected prefix,
+// remaining rank and 256 bucket counts for each side plus the two extrema.
+fn gm_unorder(key: u64) -> u64:
+	if (key>>63)==0: return ~key
+	return key^0x8000000000000000
+
+@export_abi
+pub fn gm_select_start(n: u64, edit state: Slice[u64]) -> unit:
+	requires state.len>=519
+	for i in 0..<519: state[i]=0
+	state[1]=n/2
+	if n>0: state[259]=(n-1)/2
+	state[516]=0xffffffffffffffff
+	return
+
+@export_abi
+pub fn gm_select_page(v: Slice[u64], last: bool, edit state: Slice[u64], edit result: Slice[u64]) -> u32:
+	requires state.len>=519
+	requires result.len>=3
+	if state[518]>=8: return 2
+	let shift=56-as_u32(state[518])*8
+	for i in 0..<v.len:
+		let key=gm_total(v[i])
+		if key<state[516]: state[516]=key
+		if key>state[517]: state[517]=key
+		let part=key>>shift
+		for side in 0..<2:
+			let p=side*258
+			if (part>>8)==state[p]:
+				let index=p+2+as_u32(part&255)
+				state[index]+=1
+	if not last: return 0
+	for side in 0..<2:
+		let p=side*258
+		var done=false
+		for i in 0..<256:
+			let count=state[p+2+i]
+			state[p+2+i]=0
+			if done: continue
+			if state[p+1]<count:
+				state[p]=(state[p]<<8)|as_u64(i)
+				done=true
+			else:
+				state[p+1]-=count
+		if not done: return 2
+	state[518]+=1
+	if state[518]!=8: return 0
+	let hi=f64_from_bits(gm_unorder(state[0]))
+	let lo=f64_from_bits(gm_unorder(state[258]))
+	result[0]=f64_to_bits((hi+lo)/2.0)
+	result[1]=gm_unorder(state[516])
+	result[2]=gm_unorder(state[517])
+	return 1

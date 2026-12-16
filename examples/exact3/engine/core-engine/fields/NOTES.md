@@ -2,23 +2,30 @@
 
 ## For the lead
 
-The partial carried.rs entry in the 0b618a2e6 integration notes
-predates bfb63a5f2. The group ledger now records complete at rung 2.
-The five large Markdown comparisons include the structured case at
-6,710,861 bytes. Rust retains typed map storage in the overlay. Please
-refresh the aggregate from fields/coverage.csv on the next pass.
+At 03cc742837 the full graph stops before compilation with
+`ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk`.
+The record at types.lsrk:284 and owner at snapshot/mount.lsrk:9
+need distinct names in the flattened assembly. The fields subset
+assembles successfully. This group needs no shared type changes.
 
-Keep the shared 68 declarations unchanged. Use join.list with
+The update 7 adapter uses oracle/adapter/zero.rs to measure which
+operand Rust selects on each mixed-zero tie, independent of inputs.
+Preserve kinds bits 6 and 7 and gap_tags bits 4 and 5. The other bits
+and the binding signatures are unchanged. Regenerate the assembly
+with vendor/scene/motion.lsrk from the refreshed group. The installer
+continues to transfer the incoming table on action 2.
+
+Use join.list with
 oracle/combined.py. It borrows common schema, paint order, text and
-number definitions. The standalone join uses base snapshot 006. The digest
-entry resolves to the lead's identical 006 copy at f871cbfb9. The lead
+number definitions. The standalone join uses base snapshot 007. The digest
+entry is byte-identical to the lead's 006 copy. The lead
 supplies common base providers. State supplies two libm functions. The current
 Markdown provider includes the upstream Unicode table. The production
 list needs no separate whitespace import.
 
 Our line counts use wc -l per LEAD-NOTES.md. At aa1a78cb3 the lead
-ledger no longer repeats the four group paths. The previous Windows
-and snapshot assembly conflicts have cleared.
+ledger no longer repeats the four group paths. The Windows conflict cleared. See the current snapshot
+conflict above.
 
 For the combined reader, loan slot and generation, plan rows, property
 handles, layout and schema data for one committed epoch. ce_fields_slot

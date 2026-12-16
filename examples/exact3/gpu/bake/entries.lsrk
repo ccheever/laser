@@ -1,0 +1,40 @@
+// The caller supplies the first declaration, if present, before validation.
+@export_abi
+pub fn gb_override(count: u32, named: bool, name: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if count==0: return 0
+	if base_validate(name)!=as_u64(name.len): return GM_NONE
+	var n=gm_add(edit dst:, at: 0, text: b"WGSL override ")
+	if named: n=gm_add(edit dst:, at: n, text: name)
+	else: n=gm_add(edit dst:, at: n, text: b"<unnamed>")
+	return gm_add(edit dst:, at: n, text: b" is unsupported until pipeline constants are recorded")
+
+@export_abi
+pub fn gb_admit(reflected, entries, layouts: u32) -> u32:
+	facets no_gc
+	if reflected==0 or reflected!=entries: return 1
+	if layouts>30: return 2
+	return 0
+
+// The packet holds one layout list followed by each entry's stage and
+// input locations. The K manifest port defines which locations it serves.
+@export_abi
+pub fn gb_hold(s: Slice[u8], edit held: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var r=GMReader(p: 0, err: 0)
+	let layouts=gm_layouts(s:, edit r:)
+	var n: u32=0
+	var i: u32=0
+	while r.p<s.len and r.err==0:
+		let stage=gm_tagged(s:, edit r:, max: 3, error: 7)
+		let inputs=r.p
+		let _=gm_fixed_list(s:, edit r:, width: 4)
+		if r.err!=0: return GM_NONE
+		let e=gd_ShaderEntryReflection(name: 0, stage:, bindings: 0, vertex_inputs: inputs)
+		if gm_serves(s:, e:, layouts:):
+			if n>=held.len: return GM_NONE
+			held[n]=i
+			n+=1
+		i+=1
+	if r.err!=0: return GM_NONE
+	return n

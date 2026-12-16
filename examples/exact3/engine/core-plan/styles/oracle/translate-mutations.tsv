@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+translate.lsrk	10	1	>=	>	refused	30	if c>=65 and c<=90: continue
+translate.lsrk	14	1	and	or	refused	27	if c!=43 and c!=45 and c!=46: return false

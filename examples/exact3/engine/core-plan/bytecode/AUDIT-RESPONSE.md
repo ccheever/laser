@@ -5,7 +5,86 @@ the pinned Rust checkout. The group owns the production K, the harness,
 the runtime adapter and the two coverage rows. The compiler and Rust
 identities come from the run in [evidence.json](evidence.json).
 
-## Findings in AUDIT.md
+## Follow-up audit of 45fefc1ec7
+
+The independent audit confirmed both files at rung 2 and found
+three gaps in what the checks could detect. Production K and the
+runtime adapter are unchanged. The coverage ledger still has two
+complete rows, with 1,209 Rust lines and no remaining partial files.
+
+### G1. Resource ordering and representative IDs
+
+The adapter constructs a Rust set that can conceal an out-of-order
+K reply. oracle/plans.rs now takes the ordered names from the pinned
+Rust function, maps each name to its first pool ID and records the
+ID sequence for direct op 28 replay. The 18 cases use 1, 2, 3, 4, 5,
+8, 9, 16 and 17 strings. A descending pool makes the last item move
+to the front. In the duplicate variant, only the later copy of an
+equal name is read. K must return the earlier index. The generated
+comparison on the linked archive also exercises powers of two
+from 2 to 16 and each successor. The A11 edit shortens the loop to `width<n-1`.
+
+### G2. Per-function Rust fallback
+
+oracle/entries.rs invokes the same expression with the pinned Rust
+implementation and with its adapter, including collecting iterator
+results, predicate calls, value visits and clipboard cache changes.
+It resets the ABI trace for every adapter call. Both the result and
+the specific K operation must match. The inventory comes from the
+adapter declarations, excluding three internal dispatch helpers.
+The positive run uses unchanged adapter files. oracle/probe.py
+checks each stock substitution separately and requires the failure
+to name the affected entry. It also builds the reviewer's exact
+needs_dialogs substitution in a temporary adapter. The unchanged
+answer passes the equality check and fails the trace check. The
+earlier six ABI bypasses and the retry and trap controls still run.
+
+### G3. Flow and narrowing in the K replay
+
+The Rust harness now emits the reviewer's Number, JumpIfFalse,
+BindLocal and LoadLocal 0 program. The path bypassing the bind
+leaves depth zero, so Rust refuses. Binding before the jump makes
+the read valid. A third case keeps both depths at zero. The suite
+also includes the generated counterexample with a backward target.
+A1 overwrites the earlier minimum. For A12 the Style 31 cases include
+22 and 150, differing only in bit 7. Rust admits 22 and rejects 150.
+It also rejects 406, which narrows to 150. The vectors cover the
+127/128 boundary and Call operands 64 and 128 in flow.
+
+All three audit edits are exact single-line replacements in
+oracle/recheck.tsv. Each runs on the expanded K suite. The tests
+therefore cover the behavior independently of random generation.
+[The new sweep](oracle/verified-sweep.tsv) records the separate
+seed-73 samples for the two files with changed vectors. The other
+eight files retain the samples under 91ed8193 in
+[the prior sweep](oracle/audit-sweep.tsv).
+
+### Clean check at 4f0036e740
+
+The Update 7 compiler at 3214567e49 reproduced 3,416 Rust results.
+All 495 main and 499 extended cases passed across native, sanitizer,
+Pilot and wasm32. The exact wasm32 rechecks gave the following counts.
+
+| Change | Passed | Failed |
+|---|---:|---:|
+| Unchanged | 499 | 0 |
+| A11, omit final merge | 494 | 5 |
+| A1, overwrite reaching depth | 497 | 2 |
+| A12, mask high bit | 498 | 1 |
+
+All 42 entries matched Rust and reached their expected K operation.
+The gate rejected each of 42 individual stock substitutions, the
+compiled needs_dialogs fallback and all six ABI bypasses. The two
+fresh kmutate samples rejected 24/24 changes. The full check refused
+29/29 main, 7/7 supplemental and 119/119 exact edits. The generated
+comparison passed one million inputs per family for 14 families.
+
+The default run recorded rung2_exit 0 and exited 1. Both Cargo
+runs failed only at the pinned census assertion. Every test outcome
+and all 16,499 census bytes matched. The stock and overlay results
+appear under rung 3 in [evidence.json](evidence.json).
+
+## Earlier findings F1 through F6
 
 1. **F1, arm identity.** The new oracle/plans.rs arm_identity cases
    wrap the optional-display fixture in a region. They compare a
@@ -68,8 +147,8 @@ these two files. The assignment excludes Rust test files.
 ## Cross-cutting checks
 
 - The group checks the vendored base text file byte for byte against
-  published snapshots and requires the newest. It matches 005 and
-  006. The checked projection and K instruction tables build without
+  published snapshots and requires the newest. It matches 005,
+  006 and 007. The checked projection and K instruction tables build without
   the Rust source tree. Cargo artifact paths come from its JSON stream.
 - oracle/generated.rs runs one million inputs per reported comparison.
   They share streams where several operations read the same input.
@@ -96,7 +175,7 @@ these two files. The assignment excludes Rust test files.
   two earlier equivalent edits. The exact recheck list includes
   mutation sites from the earlier sweeps as well.
 
-## Verification at 5b1959fac
+## Earlier verification at 5b1959fac
 
 The full check ran from a Git archive using compiler 91ed8193 and
 Rust 1.100.1. The reviewer’s native linker issue did not recur.

@@ -1,0 +1,161 @@
+fn cs_cases_span(data: Slice[u8], pos: u32, span: CsSpan) -> bool:
+  if span.line!=data.read_u32_le(pos) or span.col!=data.read_u32_le(pos+4): return false
+  return span.end_col==data.read_u32_le(pos+8) and span.source_id==data.read_u32_le(pos+12)
+
+// The collection fixture has one declaration per file. A served source
+// asks for a call argument list. All such lists in the census are empty.
+fn cs_cases_collection(data: Slice[u8]) -> bool:
+  facets fuel
+  var raw: FixedArray[u32, 800]=fixed_new()
+  var toks: FixedArray[u32, 1760]=fixed_new()
+  var errors: FixedArray[u32, 140]=fixed_new()
+  var stack: FixedArray[u32, 160]=fixed_new()
+  var text: FixedArray[u8, 512]=fixed_new()
+  var msg: FixedArray[u8, 512]=fixed_new()
+  var rows: FixedArray[u32, 512]=fixed_new()
+  var reply: FixedArray[u32, 6]=fixed_new()
+  let n=data.read_u32_le(0)
+  let rest=data.tail(4)
+  let scan=cs_lex(src: rest.take(n), line: 1, col: 1, source_id: 0, mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if scan.status!=0 or scan.errors!=0: return false
+  let tokens=toks.as_slice().take(scan.count*11)
+  let stop=cs_bytes(edit dst: text.as_mut_slice(), pos: scan.bytes, src: CS_DECL_DIRECTIONS)
+  reply[0]=CS_DECL_DIRECTIONS.len
+  let words=text.as_slice().take(stop)
+  var r=cs_decl_parse(op: 68, tokens:, text: words, replies: reply.as_slice().take(2), edit a: rows.as_mut_slice(), edit dst: msg.as_mut_slice())
+  if r.status==CS_DECL_REQUEST:
+    if rows[4]!=2 or not cs_decl_is(tokens:, text: words, idx: r.value, word: b")"): return false
+    reply[2]=2
+    reply[3]=r.value
+    reply[4]=r.value+1
+    reply[5]=0
+    r=cs_decl_parse(op: 68, tokens:, text: words, replies: reply.as_slice(), edit a: rows.as_mut_slice(), edit dst: msg.as_mut_slice())
+  let v=rest.tail(n)
+  if v.read_u32_le(0)!=0:
+    if r.status!=CS_DECL_ERROR: return false
+    let bad=cs_token_at(tokens:, idx: r.value)
+    if not cs_cases_span(data: v, pos: 4, span: bad.span): return false
+    return rows[3]==v.read_u32_le(20) and msg.as_slice().eq_at(0,v.tail(24))
+  if r.status!=CS_OK: return false
+  let id=r.value
+  let origin=cs_token_at(tokens:, idx: rows[id+14])
+  if not cs_cases_span(data: v, pos: 4, span: origin.span) or rows[id+10]!=v.read_u32_le(20): return false
+  let size=v.read_u32_le(24)
+  let order=v.tail(28)
+  if rows[id+9]==CS_NONE:
+    if size!=0: return false
+  else if not cs_decl_is(tokens:, text: words, idx: rows[id+9], word: order.take(size)): return false
+  let forms=order.tail(size)
+  let count=forms.read_u32_le(0)
+  let tags=forms.tail(4)
+  let paths=tags.tail(count)
+  let total=paths.read_u32_le(0)
+  let last=rows[id+18]
+  if (last==CS_NONE)!=(total==0): return false
+  if not cs_cases_paths(rows: rows.as_slice(), tokens:, paths:, total:, last:): return false
+  let found=cs_collection_decl_forms(second: rows[id+8], served: rows[id+11]!=0, paths: total, partition: rows[id+16], edit dst: msg.as_mut_slice())
+  return count==found and msg.as_slice().eq_at(0,tags.take(count))
+
+// Each input carries the original file and a token cursor, followed by
+// the preorder list of expression tags and first/last authored spans.
+// Resolve ranges by occurrence, since nested nodes can share a head.
+fn cs_cases_extent(data: Slice[u8]) -> bool:
+  facets fuel
+  var raw: FixedArray[u32, 5120]=fixed_new()
+  var toks: FixedArray[u32, 11264]=fixed_new()
+  var errors: FixedArray[u32, 140]=fixed_new()
+  var stack: FixedArray[u32, 1024]=fixed_new()
+  var text: FixedArray[u8, 3072]=fixed_new()
+  var tmp: FixedArray[u8, 1024]=fixed_new()
+  let n=data.read_u32_le(12)
+  let rest=data.tail(16)
+  let scan=cs_lex(src: rest.take(n), line: 1, col: 1, source_id: data.read_u32_le(0), mode: 0, edit raw: raw.as_mut_slice(), edit tokens: toks.as_mut_slice(), edit errors: errors.as_mut_slice(), edit text: text.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if scan.status!=0 or scan.errors!=0: return false
+  let expanded=cs_ex_expand(count: scan.count, bytes: scan.bytes, edit tokens: toks.as_mut_slice(), edit text: text.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit raw: raw.as_mut_slice(), edit stack: stack.as_mut_slice())
+  if expanded.count==0: return false
+  let tokens=toks.as_slice().take(11*expanded.count)
+  var state: FixedArray[u32, 22]=fixed_new()
+  var rows: FixedArray[u32, 1024]=fixed_new()
+  var cells: FixedArray[u64, 1024]=fixed_new()
+  var ranges: FixedArray[u32, 512]=fixed_new()
+  var kinds: FixedArray[u8, 256]=fixed_new()
+  var edges: FixedArray[u32, 512]=fixed_new()
+  var buf: FixedArray[u8, 1024]=fixed_new()
+  var stk: FixedArray[u32, 8192]=fixed_new()
+  var side: FixedArray[u32, 1024]=fixed_new()
+  var events: FixedArray[u32, 64]=fixed_new()
+  var msg: FixedArray[u8, 1024]=fixed_new()
+  state[0]=data.read_u32_le(4)
+  state[1]=scan.count
+  let parsed=cs_ex_parse(mode: 0, tokens:, text: text.as_slice().take(expanded.bytes), edit state: state.as_mut_slice(), edit rows: rows.as_mut_slice(), edit cells: cells.as_mut_slice(), edit ranges: ranges.as_mut_slice(), edit kinds: kinds.as_mut_slice(), edit edges: edges.as_mut_slice(), edit buf: buf.as_mut_slice(), edit stk: stk.as_mut_slice(), edit side: side.as_mut_slice(), edit events: events.as_mut_slice(), edit msg: msg.as_mut_slice())
+  if parsed.status!=CS_OK or state[0]!=data.read_u32_le(8): return false
+  let info=rest.tail(n)
+  let expected=info.tail(12)
+  // Attribute syntax folds a numeric negation after expression parsing.
+  // Its occurrence spans the entire unary, including inner parentheses.
+  let root=parsed.value
+  if info.read_u32_le(0)==1 and rows[root*4+1]==12:
+    let op=cs_tree_cell(id: root, field: 0, rows: rows.as_slice(), cells: cells.as_slice())
+    let child=cs_tree_cell(id: root, field: 1, rows: rows.as_slice(), cells: cells.as_slice())
+    if op==0 and rows[child*4+1]==0:
+      let bits=cells[rows[4*child+2]]
+      var number: FixedArray[u32, 2]=fixed_new()
+      number[0]=as_u32(bits&4294967295)
+      number[1]=as_u32(bits>>32)
+      let minus=cs_ex_token_span(tokens:, i: data.read_u32_le(4))
+      let at=cs_tree_cell(id: child, field: 1, rows: rows.as_slice(), cells: cells.as_slice())
+      let line=cs_tree_cell(id: at, field: 0, rows: rows.as_slice(), cells: cells.as_slice())
+      let end=cs_tree_cell(id: at, field: 2, rows: rows.as_slice(), cells: cells.as_slice())
+      let fold=cs_p_attr_fold(negated: 1, number: 1, line: minus.line, end_col: minus.end_col, inner_line: line, inner_end: end, edit bits: number.as_mut_slice())
+      if fold.status!=1 or number[0]!=info.read_u32_le(4) or number[1]!=info.read_u32_le(8): return false
+      var pair: FixedArray[u32, 2]=fixed_new()
+      let id=cs_ex_occurrence(prior: 0, count: state[5], start: data.read_u32_le(4), end: state[0], edit range: pair.as_mut_slice())
+      if id!=state[5]+1 or expected.len!=36 or expected.read_u32_le(0)!=0: return false
+      let first=cs_ex_token_span(tokens:, i: pair[0])
+      let last=cs_ex_token_span(tokens:, i: pair[1])
+      return cs_cases_span(data: expected, pos: 4, span: first) and cs_cases_span(data: expected, pos: 20, span: last)
+  if rows[parsed.value*4+1]!=expected.read_u32_le(0): return false
+  return cs_cases_matches(expected:, tokens:, rows: rows.as_slice(), cells: cells.as_slice(), side: side.as_slice(), state: state.as_slice())
+
+fn cs_cases_paths(rows, tokens: Slice[u32], paths: Slice[u8], total, last: u32) -> bool:
+  facets fuel
+  var link=last
+  for i in 0..<total:
+    link=rows[link+2]
+    let field=cs_token_at(tokens:, idx: rows[link+4])
+    let pointer=cs_token_at(tokens:, idx: rows[link+6])
+    if not cs_cases_span(data: paths, pos: 4+i*32, span: field.span): return false
+    if not cs_cases_span(data: paths, pos: 20+i*32, span: pointer.span): return false
+    if (link==last)!=(i+1==total): return false
+  return true
+
+fn cs_cases_range(expected: Slice[u8], pos, occ, count: u32, tokens, side: Slice[u32]) -> bool:
+  facets fuel
+  var k=count
+  while k!=0:
+    k=k-1
+    if side[4*k]!=0 or side[4*k+1]!=occ: continue
+    let first=cs_token_at(tokens:, idx: side[4*k+2])
+    let last=cs_token_at(tokens:, idx: side[4*k+3])
+    return cs_cases_span(data: expected, pos: pos+4, span: first.span) and cs_cases_span(data: expected, pos: pos+20, span: last.span)
+  return false
+
+fn cs_cases_matches(expected: Slice[u8], tokens, rows: Slice[u32], cells: Slice[u64], side, state: Slice[u32]) -> bool:
+  facets fuel
+  var seen: FixedArray[u8, 256]=fixed_new()
+  let count=expected.len/36
+  let total=state[16]
+  for i in 0..<count:
+    let tag=expected.read_u32_le(36*i)
+    var found=false
+    for j in 0..<total:
+      if rows[4*j]!=58 or rows[4*j+1]!=tag: continue
+      let at=cs_tree_cell(id: j, field: cs_expr_site(tag), rows:, cells:)
+      let occ=cs_tree_cell(id: at, field: 4, rows:, cells:)
+      if occ==0 or occ>state[5] or seen[occ]!=0: continue
+      if cs_cases_range(expected:, pos: 36*i, occ:, count: state[9], tokens:, side:):
+        found=true
+        seen[occ]=1
+        break
+    if not found: return false
+  return true

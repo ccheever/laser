@@ -1,0 +1,51 @@
+// The host supplies the end of the volume or share root, as for
+// xtc_win_entered_step. Keep a leading current-directory component.
+fn xtc_nt_separator(c: u8) -> bool:
+	return c==47 or c==92
+
+fn xtc_nt_trim(path: Slice[u8], root, end: u32) -> u32:
+	facets no_gc, fuel
+	var p=end
+	while p>root:
+		if xtc_nt_separator(path[p-1]):
+			p-=1
+			continue
+		if p>root+1 and path[p-1]==46 and xtc_nt_separator(path[p-2]):
+			p-=1
+			continue
+		break
+	return p
+
+// Parent end (zero selects "."), leaf start and leaf length.
+@export_abi
+pub fn xtc_win_parent(path: Slice[u8], root: u32, edit span: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if root>=path.len or span.len!=3: return false
+	let end=xtc_nt_trim(path:,root:,end: path.len)
+	var start=end
+	while start>root and not xtc_nt_separator(path[start-1]): start-=1
+	let n=end-start
+	if n==0 or (n==1 and path[start]==46) or (n==2 and path.eq_at(start,b"..")): return false
+	span[0]=xtc_nt_trim(path:,root:,end: start)
+	span[1]=start
+	span[2]=n
+	return true
+
+// Visit one entry from Directory::names. First ask for kind, then
+// descend with a slash, transfer a regular stamp or refuse the entry.
+// Only the marker at the root is skipped. Directory takes precedence.
+@export_abi
+pub fn xtc_win_entry(prefix, leaf: Slice[u8], observed,directory,regular: bool, edit name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if prefix.len==0 and leaf.len==14 and leaf.eq_at(0,b".complete.json"): return 0
+	if prefix.len>name.len or leaf.len>name.len-prefix.len: return 5
+	let n=prefix.len+leaf.len
+	if observed and directory and n==name.len: return 5
+	for i in 0..<prefix.len: name[i]=prefix[i]
+	for i in 0..<leaf.len: name[prefix.len+i]=leaf[i]
+	if not observed: return 1
+	if directory:
+		name[n]=47
+		return 2
+	if regular: return 3
+	return 4

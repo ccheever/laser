@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-modules/packages/local-auth/src/lib.rs,406,src,partial,3,lib.lsrk schema.lsrk,"K owns service checks, store requests, reducer decisions and counter overflow. Rust owns serde for BiometricStrength, EvaluationEnvironment and LocalAuthCapabilities and performs store calls"
-modules/packages/local-auth/src/native.rs,215,src,complete,3,native.lsrk schema.lsrk,"K selects admission, prompt, count, response, failure priority and teardown. The host invokes the evaluator and door and translates the checked overflow panic"
+modules/packages/local-auth/src/lib.rs,406,src,partial,3,lib.lsrk schema.lsrk,"K checks capabilities, drives service effects and streams reducer JSON. Rust invokes evaluator and store, projects typed JSON and owns generic serde for BiometricStrength, EvaluationEnvironment and LocalAuthCapabilities"
+modules/packages/local-auth/src/native.rs,215,src,complete,3,native.lsrk schema.lsrk,"K selects admission, prompt, count, response, failure priority and teardown. Rust invokes evaluator and door, reifies JSON and translates the checked overflow panic"
 modules/packages/local-auth/src/tests.rs,397,test,replayed,3,oracle/private.lsrk oracle/vectors.txt oracle/adapter/lib.rs oracle/adapter/native.rs,All three original tests including real and double door traces

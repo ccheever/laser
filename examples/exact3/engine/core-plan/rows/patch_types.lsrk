@@ -1,0 +1,9 @@
+pub record CpRowsSpan:
+	before: u32
+	after: u32
+	count: u32
+
+pub record CpRowsAddition:
+	position: u32
+	start: u32
+	end: u32

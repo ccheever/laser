@@ -72,13 +72,17 @@ fn metadata() -> Value {
 }
 impl DataSource for Caltrain {
     fn app_id(&self) -> &str {
+        // Rust answers a constant borrowed for `&self`. K is asked on every
+        // call; its first answer is kept so the borrow can outlive the call,
+        // and a later answer that differs is refused.
         static NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-        NAME.get_or_init(|| {
-            let Value::Record(r) = metadata() else {
-                unreachable!()
-            };
-            r[0].as_str().unwrap().to_string()
-        })
+        let Value::Record(r) = metadata() else {
+            unreachable!()
+        };
+        let name = r[0].as_str().unwrap();
+        let kept = NAME.get_or_init(|| name.to_string());
+        assert_eq!(kept, name);
+        kept
     }
     fn canvas_surfaces(&self) -> Vec<(String, usize)> {
         let Value::Record(r) = metadata() else {

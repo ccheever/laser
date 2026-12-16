@@ -96,10 +96,41 @@ pub fn test_extra_work() -> bool:
 pub fn test_extra_owed() -> bool:
 	var short: FixedArray[u8, 8]=fixed_new()
 	var counts: FixedArray[u32, 1]=fixed_new()
-	let empty=counts.as_slice().take(0)
+	var absent: FixedArray[u32, 1]=fixed_new()
+	let empty=absent.as_slice().take(0)
 	if pc_save(fresh: true, edited: empty, targeted: empty, edit dst: short.as_mut_slice())!=0xffffffff: return false
 	if short[0]!=0: return false
 	if pc_owed_space(fresh: false, edited: 0xffffffff, targeted: 0xffffffff)!=34359738369: return false
+	var dst: FixedArray[u8, 13]=fixed_new()
+	let missing=pc_owed_decode(src: b"", edit ids: counts.as_mut_slice())
+	if missing.code!=1 or missing.at!=0 or missing.pos!=0: return false
+	let bad=pc_owed_decode(src: b"\xff\x01\x00\x00\x00", edit ids: counts.as_mut_slice())
+	if bad.code!=2 or bad.pos!=1 or bad.at!=0: return false
+	if pc_owed_encode(fresh: false, edited: empty, targeted: empty, edit dst: dst.as_mut_slice())!=9: return false
+	let blank=pc_owed_decode(src: dst.as_slice(), edit ids: counts.as_mut_slice())
+	if blank.code!=0 or blank.fresh or blank.edited!=0 or blank.targeted!=0 or blank.pos!=9: return false
+	counts[0]=0xffffffff
+	if pc_owed_encode(fresh: true, edited: empty, targeted: counts.as_slice(), edit dst: dst.as_mut_slice())!=13: return false
+	counts[0]=0
+	let direct=pc_owed_decode(src: dst.as_slice(), edit ids: counts.as_mut_slice())
+	if direct.code!=0 or not direct.fresh or direct.edited!=0 or direct.targeted!=1 or direct.pos!=13 or counts[0]!=0xffffffff: return false
+	if pc_owed_evolved(plan: false, saved: false, src: b""): return false
+	if pc_owed_evolved(plan: false, saved: true, src: b"\x01"): return false
+	if not pc_owed_evolved(plan: true, saved: false, src: b""): return false
+	if not pc_owed_evolved(plan: true, saved: true, src: b"\x01"): return false
+	if pc_owed_evolved(plan: true, saved: true, src: b""): return false
+	if pc_owed_evolved(plan: true, saved: true, src: b"\xff"): return false
+	var edits: FixedArray[u32, 2]=fixed_new()
+	var copied: FixedArray[u32, 2]=fixed_new()
+	var targets: FixedArray[u32, 1]=fixed_new()
+	edits[0]=333
+	edits[1]=77
+	if pc_owed_copy(fresh: true, edited: edits.as_slice(), targeted: counts.as_slice(), edit changes: copied.as_mut_slice(), edit targets: targets.as_mut_slice().take_mut(0)).code!=5: return false
+	if pc_owed_copy(fresh: true, edited: edits.as_slice(), targeted: counts.as_slice(), edit changes: copied.as_mut_slice().take_mut(1), edit targets: targets.as_mut_slice()).code!=5: return false
+	if copied[0]!=0 or targets[0]!=0: return false
+	let copy=pc_owed_copy(fresh: true, edited: edits.as_slice(), targeted: counts.as_slice(), edit changes: copied.as_mut_slice(), edit targets: targets.as_mut_slice())
+	if copy.code!=0 or not copy.fresh or copy.edited!=2 or copy.targeted!=1: return false
+	if copied[0]!=333 or copied[1]!=77 or targets[0]!=0xffffffff: return false
 	if not pc_boundary_checks(): return false
 	if pc_checkpoint_cost(header: 32, fresh: false, edited: 1, targeted: 0)!=36: return false
 	if pc_checkpoint_cost(header: 32, fresh: false, edited: 0, targeted: 0)!=0: return false
@@ -147,6 +178,16 @@ pub fn test_extra_tier_authoring() -> bool:
 	return pc_set_motion(old: 1, next: 0, target: false, velocity: false, force: true)==9
 
 pub fn test_extra_tier_inputs() -> bool:
+	// For w=x=0 the first surviving component is y, then z.
+	var pose=gm_pose_identity()
+	pose.q=GMQuat(x: 0.0, y: -0.6, z: 0.6, w: 0.0)
+	var canonical=gm_pose_identity()
+	canonical.q=GMQuat(x: 0.0, y: 0.6, z: -0.6, w: 0.0)
+	if not pc_same_pose(root: true, present: true, read: true, now: pose, raw: pose, placed: canonical): return false
+	pose.q=GMQuat(x: 0.0, y: 0.0, z: -0.6, w: 0.0)
+	if pc_same_pose(root: true, present: true, read: true, now: pose, raw: pose, placed: canonical): return false
+	canonical.q=GMQuat(x: 0.0, y: 0.0, z: 0.6, w: 0.0)
+	if not pc_same_pose(root: true, present: true, read: true, now: pose, raw: pose, placed: canonical): return false
 	var raw=gm_pose_identity()
 	raw.s.x=f32_from_bits(0x7f800000)
 	var placed=raw
@@ -402,6 +443,9 @@ pub fn test_extra_math() -> bool:
 	return pc_math(op: 0, src: src.as_slice(), edit dst: dst.as_mut_slice())==7
 
 pub fn test_extra_wide() -> bool:
+	let nan=f64_from_bits(0x7ff8000000000000)
+	if pc_min64(a: nan, b: 1.0)!=1.0 or pc_min64(a: 1.0, b: nan)!=1.0: return false
+	if pc_max64(a: nan, b: 1.0)!=1.0 or pc_max64(a: 1.0, b: nan)!=1.0: return false
 	if not pc_point_eq(a: pc_point_zero(), b: pc_point_zero()): return false
 	let z=f64_from_bits(0x8000000000000000)
 	if f64_to_bits(pc_min64(a: z, b: 0.0))!=0x8000000000000000: return false
@@ -465,6 +509,10 @@ pub fn test_extra_request() -> bool:
 	if ray.status!=0 or f32_to_bits(ray.lo.y)!=expected: return false
 	let collapsed=pc_request_new(kind: 4, a: zero, b: GMV3(x: neg, y: 1.0, z: 0.0), distance: 0.0, planar: true, shape: ball.as_slice(), edit dst: hull.as_mut_slice())
 	if collapsed.status!=0 or hull[8]!=0 or f32_to_bits(collapsed.lo.x)!=0: return false
+	let collapsed_y=pc_request_new(kind: 4, a: zero, b: GMV3(x: 0.0, y: neg, z: 1.0), distance: 0.0, planar: false, shape: ball.as_slice(), edit dst: hull.as_mut_slice())
+	if collapsed_y.status!=0 or hull[9]!=0 or f32_to_bits(collapsed_y.lo.y)!=0: return false
+	let expanded_y=pc_request_new(kind: 4, a: zero, b: GMV3(x: 0.0, y: 1.0, z: 0.0), distance: 0.0, planar: false, shape: ball.as_slice(), edit dst: hull.as_mut_slice())
+	if expanded_y.status!=0 or hull[9]!=f64_to_bits(1.0): return false
 	let lower=GMV3(x: 0.0, y: 0.0, z: 2.0)
 	let upper=GMV3(x: 1.0, y: 1.0, z: 1.0)
 	let bad_z=pc_request_new(kind: 4, a: lower, b: upper, distance: 0.0, planar: false, shape: ball.as_slice(), edit dst: hull.as_mut_slice())

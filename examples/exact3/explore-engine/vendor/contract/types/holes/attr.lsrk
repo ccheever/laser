@@ -1,0 +1,18 @@
+fn ct_ho_in(key,options: Slice[u8]) -> bool:
+	var start: u32=0
+	for i in 0..<options.len:
+		if options[i]!=124: continue
+		if ct_ag_eq(a: key,b: options.tail(start).take(i-start)): return true
+		start=i+1
+	return false
+
+// Attribute priority is handler, style, boolean, numeric and then
+// string. The payload and style providers lend independent answers.
+@export_abi
+pub fn ct_holes_attr(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]!=0 and not ct_ag_eq(a: b,b: b"resize"): return 0x700000000
+	if p[1]!=0 or ct_ag_eq(a: b,b: b"style"): return 0x300000000
+	if ct_ho_in(key: b,options: b"disabled|checked|selected|open|hidden|virtualized|a11y-merge|aria-hidden|aria-selected|aria-expanded|aria-pressed|aria-disabled|aria-current|loop|muted|autoplay|controls|"): return 0x500000000
+	if ct_ho_in(key: b,options: b"min|max|step|tabindex|columns|rows|line-clamp|"): return 0x100000000
+	if ct_ag_eq(a: b,b: b"value") and ct_ho_in(key: a,options: b"meter|progress|"): return 0x100000000
+	return 0x400000000

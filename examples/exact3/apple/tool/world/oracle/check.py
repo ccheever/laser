@@ -151,9 +151,14 @@ def main():
     build=compile_k('world.lsrk','--static-lib','libworld.a','--emit-abi','abi')
     print(build,flush=True)
     if mode==['build']: return
-    for f in Path('vendor/base/006').glob('*.lsrk'):
-        snap=Path('../../../base/snapshot/006')/f.name
-        if snap.exists() and f.read_bytes()!=snap.read_bytes(): raise ValueError('base snapshot mismatch '+f.name)
+    for f in Path('vendor').rglob('*.lsrk'):
+        if f.parent.name=='007':
+            snap=Path('../../../base/snapshot/007')/f.name
+        else:
+            snap=Path('../../../base/snapshot/007/toml')/f.name
+            if not snap.exists(): snap=Path('../../../base/toml')/f.name
+        if f.read_bytes()!=snap.read_bytes(): raise ValueError('base snapshot mismatch '+f.name)
+        print('Verified',f,'against',snap)
     raw,commands=rust()
     (work/'actual.jsonl').write_text(raw)
     if mode==['harvest']: return
@@ -161,6 +166,7 @@ def main():
     generated=run(['./reference','generated::','--nocapture','--test-threads=1'])
     if 'GENERATED 1000000' not in generated: raise ValueError(generated)
     print(generated,flush=True)
+    subprocess.run([sys.executable,'-B','oracle/controls/pipeline.py'],check=True)
     rows=list(map(json.loads,raw.splitlines()))
     tests=replay(rows)
     test(src+tests,len(rows))
@@ -186,6 +192,7 @@ def proof_id():
     h=hashlib.sha256()
     for file in sorted(Path('oracle').iterdir()):
         if file.is_file(): h.update(file.read_bytes())
+    h.update(Path('oracle/controls/pipeline.py').read_bytes())
     return h.hexdigest()
 
 def collect():
@@ -197,6 +204,11 @@ def collect():
     evidence=json.loads((work/'integration.json').read_text())
     if evidence['signature']!=integration.signature() or hashlib.sha256((work/'world.lsrk').read_bytes()).hexdigest()!=actual:
         raise ValueError('stale integration proof')
+    pipeline=json.loads((work/'pipeline.json').read_text())
+    if pipeline['signature']!=integration.signature() or pipeline['harness_sha256']!=hashlib.sha256(Path('oracle/controls/pipeline.py').read_bytes()).hexdigest():
+        raise ValueError('stale pipeline proof')
+    result['rung2']['driver']=pipeline
+    result['rung2']['commands'].append('python3 -B oracle/controls/pipeline.py')
     result['rung3']=evidence
     if len(evidence['tests'])!=4: raise ValueError('missing integration suite')
     import csv
@@ -207,7 +219,8 @@ def collect():
     survivors=[r['file']+'@'+r['line'] for r in rows if r['result']=='SURVIVED']
     reasons=Path('mutation-survivors.tsv').read_text()
     if any(name not in reasons for name in survivors): raise ValueError('unreviewed mutation survivor')
-    result['sampled_sweep']=dict(command='./check.sh sweep',seed=17,max_per_file=4,files=len(reports),
+    from controls.sweep_identity import verify
+    result['sampled_sweep']=dict(compiler_pins=verify([p.stem for p in reports]),command='./check.sh sweep',seed=17,max_per_file=4,files=len(reports),
         trials=len(rows),refused=sum(r['result']=='refused' for r in rows),survivors=survivors,
         provenance='Recorded kmutate samples, see oracle/sweeps and research.md')
     controls=Path('oracle/controls/results.json')

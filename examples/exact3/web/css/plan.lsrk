@@ -1,0 +1,64 @@
+from "plan_view.lsrk" import web_view_nodes, web_view_up, web_view_none
+from "elements.lsrk" import web_nodes_keep_style
+from "view.lsrk" import web_resource_link_color
+from "text.lsrk" import base_validate
+
+@export_abi
+pub fn web_css_view_share(nodes, regions, arms: Slice[u32], site: u32, enabled, split: bool) -> i64:
+	facets fuel
+	if not enabled: return 0
+	if not split: return 1
+	var current=site
+	for i in 0..<web_view_nodes(nodes):
+		if current>=web_view_nodes(nodes): return -3
+		if nodes[current*8+2]!=web_view_none(): return 0
+		current=web_view_up(nodes:, regions:, arms:, site: current)
+		if current==web_view_none(): return 1
+	return -3
+
+// Ask the viewport for pointer ownership and the lowerer for the text
+// disposition of link colors. Binding selection belongs to the sheet.
+@export_abi
+pub fn web_css_requests(nodes, bindings: Slice[u32], site: u32, tag: Slice[u8], edit requests: Slice[u32]) -> i64:
+	facets fuel
+	if site>=web_view_nodes(nodes) or bindings.len%5!=0: return -3
+	if base_validate(tag)!=as_u64(tag.len): return -2
+	let first=nodes[site*8+4]
+	let count=nodes[site*8+5]
+	if first>bindings.len/5 or count>bindings.len/5-first: return -3
+	var n: u32=0
+	for i in first..<first+count:
+		let id=bindings[5*i+1]
+		if bindings[5*i]!=1 or web_modes_pin(kind: 1, id:): continue
+		if n>=requests.len: return -1
+		requests[n]=i
+		if web_resource_link_color(id:, tag:, text: 0): requests[n]=i|0x80000000
+		n+=1
+	return as_i64(n)
+
+// Responses are in request order. Preserve the original binding index
+// until the plan reader has followed all unsettled derive references.
+@export_abi
+pub fn web_css_view_site(bindings, derives: Slice[u32], pool, tag: Slice[u8], requests: Slice[u32], responses: Slice[u8], changing, window, tuples: u32, share: bool, edit rows: Slice[u32], edit dynamic: Slice[u8]) -> i64:
+	facets fuel
+	if responses.len!=requests.len or derives.len%5!=0: return -3
+	if rows.len<requests.len: return -1
+	for j in 0..<requests.len:
+		let i=requests[j]&0x7fffffff
+		if i>=bindings.len/5: return -3
+		let p=5*i
+		let id=bindings[p+1]
+		let off=bindings[p+2]
+		let size=bindings[p+3]
+		if off>pool.len or size>pool.len-off or id>65535: return -3
+		var word=id|65536
+		if web_nodes_keep_style(tag:, id:, written: bindings[p+4]!=0): word=word|131072
+		if (responses[j]&1)!=0: word=word|262144
+		if web_resource_link_color(id:, tag:, text: responses[j]&2): word=word|524288
+		let status=plan_is_literal(rows: derives, pool:, body: pool.tail(off).take(size))
+		if status==PLAN_CAPACITY: return -1
+		if status==PLAN_OK: word=word|1048576
+		rows[j]=word
+	let result=web_css_site(rows: rows.take(requests.len), changing:, window:, tuples:, edit dynamic:)
+	if result<0 or share: return result
+	return 0

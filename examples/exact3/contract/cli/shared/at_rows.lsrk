@@ -1,0 +1,37 @@
+from "shared.lsrk" import CliAtRow, CliResult
+
+pub fn cli_at_row_add(edit rows: Arena[CliAtRow], row: CliAtRow) -> bool:
+	facets no_gc
+	requires row.sha256!=4294967295
+	return rows.push(row)
+
+pub fn cli_at_row_find(rows: Arena[CliAtRow], line, col, end: u32) -> u32:
+	facets no_gc, fuel
+	requires end<=rows.len
+	for i in 0..<end:
+		let row=rows.at(i)
+		if row.line==line and row.col==col: return i
+	return 4294967295
+
+// The first stale file takes precedence over any duplicate place.
+// Return a permutation to keep the operation's payload IDs stable.
+pub fn cli_at_row_order(rows: Arena[CliAtRow], digest: u32, edit order: Slice[u32]) -> CliResult:
+	facets no_gc, fuel
+	requires digest!=4294967295
+	if order.len<rows.len: return CliResult(status: 2,value: rows.len,progress: 0,remaining: rows.len)
+	for i in 0..<rows.len:
+		if rows.at(i).sha256!=digest: return CliResult(status: 6,value: i,progress: 0,remaining: rows.len)
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if cli_at_row_find(rows:,line: row.line,col: row.col,end: i)!=4294967295:
+			return CliResult(status: 1,value: i,progress: 0,remaining: rows.len)
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		var j=i
+		while j>0:
+			let before=rows.at(order[j-1])
+			if before.line>row.line or (before.line==row.line and before.col>row.col): break
+			order[j]=order[j-1]
+			j-=1
+		order[j]=i
+	return CliResult(status: 0,value: rows.len,progress: rows.len,remaining: 0)

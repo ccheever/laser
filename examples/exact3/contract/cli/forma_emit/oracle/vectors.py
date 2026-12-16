@@ -18,7 +18,7 @@ def encode(work,root,capture):
         assert data==path.read_text(), group+' vectors changed'
 
 def replay(root,lit,report,select=None):
-    for group in groups+['arguments']:
+    for group in groups+['arguments','seams']:
         if select and group!=select: continue
         lines=(root/'oracle'/(group+'.txt')).read_text().splitlines()
         counts={}

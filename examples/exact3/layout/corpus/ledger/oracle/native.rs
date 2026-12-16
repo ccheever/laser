@@ -13,6 +13,25 @@ fn main() {
         lc::lc_main_run(1, b"check", b"", true, &mut [], &mut []).unwrap(),
         -1
     );
+    let limit = u32::MAX as usize;
+    for scale in [1, 2, 4, 6, 8, 12, 16, 64] {
+        let n = limit / scale;
+        assert_eq!(adapter::capacity(0, scale, n), n * scale);
+        assert_eq!(adapter::capacity(1, scale, n.saturating_add(1)), limit);
+        assert_eq!(adapter::capacity(1, scale, usize::MAX), limit);
+    }
+    assert_eq!(adapter::grow(1 << 31), limit);
+    let mut checked_scalars = 0;
+    for start in (0..0x110000).step_by(512) {
+        let s: String = (start..start + 512).filter_map(char::from_u32).collect();
+        checked_scalars += s.chars().count();
+        let reading = engine::Reading::Refused(s.clone());
+        assert_eq!(
+            adapter::rejected(3, &s),
+            format!("the engine now reads {reading:?}"),
+            "Unicode block {start}"
+        );
+    }
     let mut x = 0xfa6a2bcc0b306238u64;
     let mut next = || {
         x ^= x << 13;
@@ -22,6 +41,49 @@ fn main() {
     };
     for seed in 0..19000 {
         let n = generate::generate(seed);
+        let mut frame = geometry::Frame::new([seed as i32, -1, 2, 3], [4, 5], None);
+        let edge = [i32::MIN, seed as i32, i32::MAX, -1];
+        if seed & 1 != 0 {
+            frame.pieces = Some(vec![]);
+        }
+        if seed & 2 != 0 {
+            frame.pieces = Some(vec![frame.rect, edge]);
+        }
+        if seed & 4 != 0 {
+            frame.text = Some(vec![edge]);
+        }
+        if seed & 8 != 0 {
+            frame.fragments = Some(vec![edge, frame.rect]);
+        }
+        if seed & 16 != 0 {
+            frame.port = Some(edge);
+        }
+        let frames = vec![None, Some(frame)];
+        assert_eq!(
+            adapter::frame_text(&frames),
+            captures::render_frames(&frames).replace('\t', " ")
+        );
+        assert_eq!(ledger::strata(&n), adapter::strata(&n), "strata {seed}");
+        let a = ledger::shape(&n, true);
+        let b = ledger::shape(&n, false);
+        let name = seed.to_string();
+        let pos = seed as u32;
+        let begin = pos + name.len() as u32;
+        let mid = begin + a.len() as u32;
+        let end = mid + b.len() as u32;
+        let why = if seed % 2 == 0 { "λ" } else { "" };
+        let outcome = ledger::Outcome::Refused(why.into());
+        let bits = ledger::strata(&n)
+            .into_iter()
+            .enumerate()
+            .fold(0, |mask, (i, x)| mask | ((x as u32) << i));
+        assert_eq!(
+            adapter::observe(&n, &name, Some(&outcome), pos),
+            (
+                [3, 0, bits, pos, begin, mid, end, end + why.len() as u32],
+                format!("{name}{a}{b}{why}").into_bytes()
+            )
+        );
         if seed % 47 == 0 {
             reduce::candidates_against(n.clone(), seed as usize);
         }
@@ -38,6 +100,14 @@ fn main() {
             expected: (next() % 4 != 0).then(|| next() as i32),
             actual: (next() % 4 != 0).then(|| next() as i32),
         };
+        let mut tree = n.clone();
+        let mut start = seed as usize + 123;
+        reduce::assign(&mut tree, &mut start);
+        assert_eq!(
+            adapter::target(&tree, d),
+            reduce::target_words(tree, d),
+            "witness {seed}"
+        );
         assert_eq!(
             shape::key(&n, d),
             adapter::shape(&n, 2, Some(d)),
@@ -46,6 +116,8 @@ fn main() {
     }
     let mut counts = [0; 10];
     for i in 0..1000000 {
+        let pid = i as u32;
+        assert_eq!(adapter::io_message(0, pid, "", ""), format!("tmp-{pid}"));
         let mut a = String::new();
         for _ in 0..next() % 12 {
             a.push_str(
@@ -54,6 +126,28 @@ fn main() {
                 ][next() % 12],
             );
         }
+        let lines = match i % 4 {
+            0 => format!("#seed {i}\r\n{a}\n#last"),
+            1 => format!(" #keep\n{a}\r"),
+            2 => format!("#ignored\n#{a}\n\n"),
+            _ => a.clone(),
+        };
+        let mut offset = 0;
+        for reference in lines.lines().filter(|line| !line.starts_with('#')) {
+            let [start, end, next_row] = adapter::line(&lines, offset).unwrap();
+            assert_eq!(reference, &lines[start..end]);
+            offset = next_row;
+        }
+        assert!(adapter::line(&lines, offset).is_none());
+        let field = if i % 2 == 0 {
+            format!("+{}", (i as u64).wrapping_mul(0x9e3779b97f4a7c15))
+        } else {
+            a.clone()
+        };
+        assert_eq!(
+            adapter::seed_number(&field),
+            field.parse::<u64>().map_err(|_| "bad seed".to_owned())
+        );
         let b = match next() % 6 {
             0 => a.clone(),
             1 => format!("{a}\n"),
@@ -190,6 +284,6 @@ fn main() {
     assert!(counts.iter().all(|&n| n > 0));
     println!(
         "{}",
-        serde_json::json!({"trees":19000,"candidate_sets":405,"text_edits":1000000,"runs_floors_verdicts":65536,"unchanged_changed":counts[..2],"bad_good_fields":counts[2..4],"bad_good_cli":counts[4..6],"invalid_valid_utf8":counts[6..8],"floor_invalid_valid":counts[8..]})
+        serde_json::json!({"debug_scalars":checked_scalars,"temporary_paths":1000000,"cluster_rows":reduce::outputs(),"declarations": ranges::CORPORA.iter().copied().map(representatives::compare_table).collect::<Vec<_>>(), "html_cluster_rejected_accepted":grammar(1000000),"trees":19000,"observations":19000,"witness_contexts":19000,"compact_frames":19000,"row_scans_and_seeds":1000000,"candidate_sets":405,"text_edits":1000000,"runs_floors_verdicts":65536,"unchanged_changed":counts[..2],"bad_good_fields":counts[2..4],"bad_good_cli":counts[4..6],"invalid_valid_utf8":counts[6..8],"floor_invalid_valid":counts[8..]})
     );
 }

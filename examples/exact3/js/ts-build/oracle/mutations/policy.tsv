@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+policy.lsrk	21	1	or	and	refused	17	if (i==0 or s[i-1]==47) and s.len-i>=marker.len and s.eq_at(i,marker):
+policy.lsrk	83	1	ts_starts(s:,w:b"node:") or ts_starts(s:,w:b"exact:") or ts_starts(s:,w:b"data:")	false	refused	13	if ts_starts(s:,w:b"node:") or ts_starts(s:,w:b"exact:") or ts_starts(s:,w:b"data:"): return 0
+policy.lsrk	93	1	n<s.len and s[n]!=47	false	refused	14	while n<s.len and s[n]!=47:
+policy.lsrk	98	1	ts_equal(s:first,w:b"app.contract.d.ts")	true	refused	12	if ts_equal(s:first,w:b"app.contract.d.ts"): return true
+policy.lsrk	118	1	i>p	true	SURVIVED	14	if i>p:
+policy.lsrk	140	1	!=	==	refused	15	while n>0 and dst[n-1]!=47:
+policy.lsrk	152	1	n==0	false	refused	7	if n==0: return -1
+policy.lsrk	217	1	==	!=	refused	16	if op==2:

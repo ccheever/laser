@@ -10,5 +10,6 @@ case "${1:-}" in
     export RUST_TREE ;;
   *) echo "usage: ./check.sh [k|bench|swift]" >&2; exit 2 ;;
 esac
+python3 oracle/required.py
 python3 ../../../base/refresh.py vendor/base
 exec python3 oracle/run.py "$@"

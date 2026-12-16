@@ -3,3 +3,4 @@ helpers.lsrk	58	>	>=	Equality already exceeds rest.len because at least the colo
 index.lsrk	91	>	>=	Only 16-element buckets change algorithm. Sorting by (order, original row) agrees with stable insertion after stable scatter, including ties.
 index.lsrk	91	hi-lo>16	true	Heap sorting every bucket preserves order and the original row tie break. Its loops skip lengths zero and one. The crossover changes only work.
 index.lsrk	91	hi-lo>16	false	Stable insertion after stable scatter produces exactly the same permutation as sorting by (order, original row). This mutant loses the time bound on large buckets. The full stress run measures that cost separately.
+mount.lsrk	266	!=	==	Flipping the image.tree comparison cannot change dark(). The only publisher ce_builder_publish always stores dark:0, and neither constructor at the Rust pin writes true. The second comparison still returns false. The unpublished path returns before either comparison.

@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -10,26 +10,27 @@
       "$LASER build $CARGO_TARGET_DIR/session-web/sw.lsrk --lean --release --emit-abi $CARGO_TARGET_DIR/session-web --static-lib $CARGO_TARGET_DIR/session-web/libsw.a"
     ],
     "vendor_base": {
-      "fields.lsrk": "003,004,005,006",
-      "json.lsrk": "006",
-      "number.lsrk": "006",
-      "pull.lsrk": "006",
-      "radix.lsrk": "006",
-      "text.lsrk": "005,006"
+      "fields.lsrk": "003,004,005,006,007",
+      "json.lsrk": "006,007",
+      "number.lsrk": "006,007",
+      "pull.lsrk": "006,007",
+      "radix.lsrk": "006,007",
+      "text.lsrk": "005,006,007"
     },
     "vendor_host_sha256": {
       "build.lsrk": "72b60803a6aa65e482f612dbd50f3b8c0418f175e43fe7d576b9abbf4cc2e4f2",
       "launch.lsrk": "5867d920fe7769a37f8a6a543b0c141599801beead9f9731ef0dd015e7ff09bf",
-      "lib.lsrk": "ffbf32f84ae7080fbfe5991ec260fef98d18483e4e18926f42c829aee5f8edd8",
+      "lib.lsrk": "b3c9bbd97317d0c7ae586e68160dee9dafba262d1cbaef7ce39b30d2cf0f0e41",
       "sha.lsrk": "258b1be6bdfc53028759ddf4d16bab0575a4f0f457ace417d38bf5e5e27d2b12",
       "stage.lsrk": "e8fd80ec61fe42f41cf6433c06e50b55b5c47ef2fc7180b1e6675e4c17dc9535",
       "writer.lsrk": "caa6b921be48726c5d08f76282790e455ef23d0fd0708c439aedc0197d342de6"
     },
     "source_scan": {
-      "declarations": 220,
+      "declarations": 239,
       "duplicate_names": 0,
       "dynamic_needles": [
         "roles.tail(i+5).take(n)",
+        "left.tail(x).take(i-x)",
         "needle",
         "hash.as_slice()",
         "b"
@@ -38,10 +39,10 @@
       "signed_wide_slices": 1,
       "largest_local_array_sum_bytes": 608
     },
-    "approved": 1077,
-    "residual": 767
+    "approved": 1160,
+    "residual": 815
   },
-  "source_sha256": "76b5b94811c4d3b663940337d06ce918c3f6e2e0bb7e810e70500e31f0aa4e93",
+  "source_sha256": "365974f8e1049cc8197f2e537fff03809d6404934e5e9dd94d011b5b84e2517c",
   "rung2": {
     "commands": [
       "cargo test --offline --locked --release --no-run -p exact-session-web -p exact-studio --message-format=json",
@@ -56,6 +57,8 @@
       "rustc --edition=2021 -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/build/exact-session-web/274b7516068d1775/out/libexact_session_web-274b7516068d1775.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/08f6df2fe1a157db/out/libserde_json-08f6df2fe1a157db.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/838d8fcd09a306a6/out/libsha2-838d8fcd09a306a6.rlib --extern contract_lower=$CARGO_TARGET_DIR/release/build/contract-lower/fd99c7b5afec008b/out/libcontract_lower-fd99c7b5afec008b.rlib --extern exact_session=$CARGO_TARGET_DIR/release/build/exact-session/b72df425ceca5565/out/libexact_session-b72df425ceca5565.rlib --extern exact_diag=$CARGO_TARGET_DIR/release/build/exact-diag/b0aa02c166da493e/out/libexact_diag-b0aa02c166da493e.rlib --extern exact_static_web=$CARGO_TARGET_DIR/release/build/exact-static-web/719b5f292ff27b14/out/libexact_static_web-719b5f292ff27b14.rlib --extern contract=$CARGO_TARGET_DIR/release/build/contract/e0937e989f5c9854/out/libcontract-e0937e989f5c9854.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/a63eb6d95385d2ec/out/libcontract_syntax-a63eb6d95385d2ec.rlib --extern sw_abi=$CARGO_TARGET_DIR/session-web/libsw_abi.rlib $CARGO_TARGET_DIR/session-web/overlay/trace.rs -o $CARGO_TARGET_DIR/session-web/trace",
       "$CARGO_TARGET_DIR/session-web/trace",
       "rustc --edition=2021 -O -L <cargo-artifact-dirs> --extern exact_session_web=$CARGO_TARGET_DIR/release/build/exact-session-web/274b7516068d1775/out/libexact_session_web-274b7516068d1775.rlib --extern exact_session_host=$CARGO_TARGET_DIR/release/build/exact-session-host/faa1e0e0b1aa2264/out/libexact_session_host-faa1e0e0b1aa2264.rlib --extern serde_json=$CARGO_TARGET_DIR/release/build/serde_json/08f6df2fe1a157db/out/libserde_json-08f6df2fe1a157db.rlib --extern sha2=$CARGO_TARGET_DIR/release/build/sha2/838d8fcd09a306a6/out/libsha2-838d8fcd09a306a6.rlib --extern contract_lower=$CARGO_TARGET_DIR/release/build/contract-lower/fd99c7b5afec008b/out/libcontract_lower-fd99c7b5afec008b.rlib --extern exact_session=$CARGO_TARGET_DIR/release/build/exact-session/b72df425ceca5565/out/libexact_session-b72df425ceca5565.rlib --extern exact_diag=$CARGO_TARGET_DIR/release/build/exact-diag/b0aa02c166da493e/out/libexact_diag-b0aa02c166da493e.rlib --extern exact_static_web=$CARGO_TARGET_DIR/release/build/exact-static-web/719b5f292ff27b14/out/libexact_static_web-719b5f292ff27b14.rlib --extern contract=$CARGO_TARGET_DIR/release/build/contract/e0937e989f5c9854/out/libcontract-e0937e989f5c9854.rlib --extern contract_syntax=$CARGO_TARGET_DIR/release/build/contract-syntax/a63eb6d95385d2ec/out/libcontract_syntax-a63eb6d95385d2ec.rlib --extern sw_abi=$CARGO_TARGET_DIR/session-web/libsw_abi.rlib $CARGO_TARGET_DIR/session-web/skip_trace/trace.rs -o $CARGO_TARGET_DIR/session-web/skip_probe",
+      "$CARGO_TARGET_DIR/session-web/skip_probe",
+      "$CARGO_TARGET_DIR/session-web/skip_probe",
       "$CARGO_TARGET_DIR/session-web/skip_probe",
       "$CARGO_TARGET_DIR/session-web/skip_probe",
       "$CARGO_TARGET_DIR/session-web/skip_probe",
@@ -137,8 +140,14 @@
       "$CARGO_TARGET_DIR/session-web/record_discard_statuses 7 status1",
       "$CARGO_TARGET_DIR/session-web/record_discard_statuses 8 status0",
       "$LASER test $CARGO_TARGET_DIR/session-web/cases.lsrk --json",
-      "$LASER build $CARGO_TARGET_DIR/session-web/cases.lsrk --lean --release --target=wasm32 --wasm-export laser_test_sw_receipt --wasm-export laser_test_sw_ranges --wasm-export laser_test_sw_steps --wasm-export laser_test_sw_lookup --wasm-export laser_test_sw_journal --wasm-export laser_test_sw_splices --wasm-export laser_test_sw_transitions --wasm-export laser_test_sw_session --wasm-export laser_test_sw_commands --wasm-export laser_test_sw_adopt --wasm-export laser_test_sw_receive --wasm-export laser_test_sw_restart --wasm-export laser_test_sw_shifts --wasm-export laser_test_sw_restore --wasm-export laser_test_sw_capacity --wasm-export laser_test_sw_records --wasm-export laser_test_sw_admission --wasm-export laser_test_sw_controls --wasm-export laser_test_sw_publication --wasm-export laser_test_sw_exhaustion --wasm-export laser_test_sw_bad_reply --wasm-export laser_test_sw_nested_capture --wasm-export laser_test_sw_key_not_value --wasm-export laser_test_sw_source_needles --wasm-export laser_test_sw_signed_delta --wasm-export laser_test_sw_overlay_slots --wasm-export laser_test_sw_splice_refusal_keeps_range --wasm-export laser_test_sw_binary_source_change --wasm-export laser_test_sw_lookup_diagnostics --wasm-export laser_test_sw_role_identity --wasm-export laser_test_sw_session_storage --wasm-export laser_test_sw_repro_lib --wasm-export laser_test_sw_repro_undo -o $CARGO_TARGET_DIR/session-web/test.wasm",
+      "$LASER build $CARGO_TARGET_DIR/session-web/cases.lsrk --lean --release --target=wasm32 --wasm-export laser_test_sw_receipt --wasm-export laser_test_sw_ranges --wasm-export laser_test_sw_steps --wasm-export laser_test_sw_lookup --wasm-export laser_test_sw_journal --wasm-export laser_test_sw_splices --wasm-export laser_test_sw_transitions --wasm-export laser_test_sw_session --wasm-export laser_test_sw_commands --wasm-export laser_test_sw_adopt --wasm-export laser_test_sw_receive --wasm-export laser_test_sw_restart --wasm-export laser_test_sw_shifts --wasm-export laser_test_sw_restore --wasm-export laser_test_sw_capacity --wasm-export laser_test_sw_records --wasm-export laser_test_sw_admission --wasm-export laser_test_sw_controls --wasm-export laser_test_sw_publication --wasm-export laser_test_sw_exhaustion --wasm-export laser_test_sw_bad_reply --wasm-export laser_test_sw_nested_capture --wasm-export laser_test_sw_key_not_value --wasm-export laser_test_sw_source_needles --wasm-export laser_test_sw_signed_delta --wasm-export laser_test_sw_overlay_slots --wasm-export laser_test_sw_splice_refusal_keeps_range --wasm-export laser_test_sw_binary_source_change --wasm-export laser_test_sw_lookup_diagnostics --wasm-export laser_test_sw_role_identity --wasm-export laser_test_sw_session_storage --wasm-export laser_test_sw_repro_lib --wasm-export laser_test_sw_repro_undo --wasm-export laser_test_sw_payload --wasm-export laser_test_sw_unit_answers --wasm-export laser_test_sw_repro_complex --wasm-export laser_test_sw_join_path --wasm-export laser_test_sw_overlay_paths --wasm-export laser_test_sw_repro_browser -o $CARGO_TARGET_DIR/session-web/test.wasm",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/session-web/test.wasm",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/session-web/broken.lsrk --json",
@@ -222,9 +231,13 @@
     "each_reply_fields_source_name_chunk_splice_changed_shift": 1000000,
     "generated_each_receipt_id_manifest": 1000000,
     "generated_manifest_shapes": 1000000,
+    "generated_overlay_paths": 1000000,
+    "generated_payload": 1000000,
     "generated_restore": 1000000,
     "invalid_replies": 402088,
     "refused_splices": 254465,
+    "source_overlays": 799611,
+    "unit_answers": 53600,
     "valid_replies": 597912,
     "valid_splices": 745535,
     "forma_roles": {
@@ -257,6 +270,47 @@
         ],
         "exit": 0,
         "discarded_answer_detected": true
+      },
+      "overlay_text": {
+        "differing_rows": [
+          204
+        ],
+        "exit": 101
+      },
+      "typed_answer": {
+        "differing_rows": [
+          82,
+          83,
+          147,
+          157,
+          158,
+          159,
+          160,
+          161,
+          162,
+          163,
+          164,
+          165,
+          166,
+          167,
+          168,
+          169,
+          170,
+          171,
+          172,
+          173,
+          174,
+          175,
+          176,
+          177,
+          178,
+          179,
+          209,
+          210,
+          211,
+          213
+        ],
+        "exit": 0
       },
       "session_revision": {
         "differing_rows": [
@@ -695,7 +749,7 @@
     "vectors": 392,
     "result": {
       "ok": true,
-      "passed": 33,
+      "passed": 39,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -705,10 +759,185 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 7206.522
+      "elapsed_ms": 5238.596,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "entries": [
+        {
+          "path": "cases.lsrk",
+          "status": "complete",
+          "tests": [
+            {
+              "name": "test_sw_receipt",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_ranges",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_steps",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_lookup",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_journal",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_splices",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_transitions",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_session",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_commands",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_adopt",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_receive",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_restart",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_shifts",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_restore",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_capacity",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_records",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_admission",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_controls",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_publication",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_exhaustion",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_bad_reply",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_nested_capture",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_key_not_value",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_source_needles",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_signed_delta",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_overlay_slots",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_splice_refusal_keeps_range",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_binary_source_change",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_lookup_diagnostics",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_role_identity",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_session_storage",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_repro_lib",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_repro_undo",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_payload",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_unit_answers",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_repro_complex",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_join_path",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_overlay_paths",
+              "status": "passed"
+            },
+            {
+              "name": "test_sw_repro_browser",
+              "status": "passed"
+            }
+          ],
+          "imported_tests": [],
+          "fuel_exhausted": 0,
+          "error": null
+        }
+      ]
     },
-    "wasm_passed": 33,
+    "wasm_passed": 39,
     "mutations_refused": [
+      "wrong overlay rank",
+      "absolute path kept base",
+      "unit answer discriminant",
+      "offer high word",
+      "reply clears parent",
+      "string offset",
       "invalid syntax before declaration storage",
       "missing role vocabulary",
       "distinct role spelling",
@@ -804,31 +1033,25 @@
   "native_test_linker": "Apple ld",
   "mutation_audit": {
     "commands": [
-      "kmutate adopt.lsrk --root . --jobs 4 --max 40 --seed 1 --run 'python3 -B oracle/mutant.py' --out $CARGO_TARGET_DIR/session-web/adopt.tsv",
-      "kmutate build.lsrk --root . --jobs 4 --max 40 --seed 1 --run 'python3 -B oracle/mutant.py' --out $CARGO_TARGET_DIR/session-web/build.tsv",
-      "kmutate carrier.lsrk --root . --jobs 4 --max 40 --seed 1 --run 'python3 -B oracle/mutant.py' --out $CARGO_TARGET_DIR/session-web/carrier.tsv",
-      "kmutate lookup.lsrk --root . --jobs 4 --max 40 --seed 1 --run 'python3 -B oracle/mutant.py' --out $CARGO_TARGET_DIR/session-web/lookup.tsv",
-      "kmutate receive.lsrk --root . --jobs 4 --max 40 --seed 1 --run 'python3 -B oracle/mutant.py' --out $CARGO_TARGET_DIR/session-web/receive.tsv",
-      "kmutate restart.lsrk --root . --jobs 4 --max 40 --seed 1 --run 'python3 -B oracle/mutant.py' --out $CARGO_TARGET_DIR/session-web/restart.tsv",
-      "kmutate restore.lsrk --root . --jobs 4 --max 40 --seed 1 --run 'python3 -B oracle/mutant.py' --out $CARGO_TARGET_DIR/session-web/restore.tsv",
-      "kmutate session.lsrk --root . --jobs 4 --max 40 --seed 1 --run 'python3 -B oracle/mutant.py' --out $CARGO_TARGET_DIR/session-web/session.tsv",
-      "kmutate undo.lsrk --root . --jobs 4 --max 40 --seed 1 --run 'python3 -B oracle/mutant.py' --out $CARGO_TARGET_DIR/session-web/undo.tsv",
-      "kmutate wire.lsrk --root . --jobs 4 --max 40 --seed 1 --run 'python3 -B oracle/mutant.py' --out $CARGO_TARGET_DIR/session-web/wire.tsv"
+      "kmutate overlay_paths.lsrk --root . --jobs 4 --max 40 --seed 1 --run 'python3 -B oracle/mutant.py' --out $CARGO_TARGET_DIR/session-web/overlay_paths.tsv",
+      "kmutate payload.lsrk --root . --jobs 4 --max 40 --seed 1 --run 'python3 -B oracle/mutant.py' --out $CARGO_TARGET_DIR/session-web/payload.tsv"
     ],
-    "fresh_samples": {
+    "carried_samples": {
       "adopt.lsrk": {
         "sha256": "74a897e8f37c895d9bf6af541e923bfe935378c5d033bb9d2e23b70e1b6379a5",
         "sampled": 40,
         "refused": 40,
         "survived": 0,
-        "survivors": []
+        "survivors": [],
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       "build.lsrk": {
         "sha256": "f34ca9ad3d439ffb59b5b3f9317b04c445bda674ddd61dedb71d874dee16a814",
         "sampled": 40,
         "refused": 40,
         "survived": 0,
-        "survivors": []
+        "survivors": [],
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       "carrier.lsrk": {
         "sha256": "105d1fdb2a1ab951d6833ac3d1d57a361ab069b7b7e385dd0972df7f7aa7e214",
@@ -842,7 +1065,8 @@
             "false",
             "true"
           ]
-        ]
+        ],
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       "lookup.lsrk": {
         "sha256": "a5daeb653dee5f1e450530306a0bd160b50babb16af66049d504e2e9ddcb91de",
@@ -856,14 +1080,16 @@
             "event==6",
             "true"
           ]
-        ]
+        ],
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       "receive.lsrk": {
         "sha256": "af20dbb6c36bb5a2e40022991e95e7e2a80dae4e90cf597b3cb1a4c470547661",
         "sampled": 40,
         "refused": 40,
         "survived": 0,
-        "survivors": []
+        "survivors": [],
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       "restart.lsrk": {
         "sha256": "05ee431899126d4bca76313ff3543c17db6ca7a63a25b56626c9e342fe3bd80d",
@@ -883,7 +1109,8 @@
             "6",
             "7"
           ]
-        ]
+        ],
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       "restore.lsrk": {
         "sha256": "1d8a57c0066f40d74e08ecd186de322114bb596071cad0cb337b56e8090c979c",
@@ -897,7 +1124,8 @@
             "0",
             "1"
           ]
-        ]
+        ],
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       "session.lsrk": {
         "sha256": "22a752cb4fc508b912f9d6e28f71b25fb778e24e81e4b01eb599a8711636bd7a",
@@ -911,21 +1139,61 @@
             "<",
             "<="
           ]
-        ]
+        ],
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       "undo.lsrk": {
         "sha256": "496e4ae9e29f5cd1e1e5b68b299eaa0a739fa67774d856e9beb7e0b12ab4dc77",
         "sampled": 40,
         "refused": 40,
         "survived": 0,
-        "survivors": []
+        "survivors": [],
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
       },
       "wire.lsrk": {
         "sha256": "9bd90180e894ef6459e233cb33a3e7194aa4e16b40e35b8f097c5778c655c2a8",
         "sampled": 40,
         "refused": 40,
         "survived": 0,
+        "survivors": [],
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+      }
+    },
+    "fresh_samples": {
+      "overlay_paths.lsrk": {
+        "sha256": "cb9d0c82e701e23c237f74236054d2fa55fdfea28ca8f4d30d6314df29d00558",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sampled": 40,
+        "refused": 40,
+        "survived": 0,
         "survivors": []
+      },
+      "payload.lsrk": {
+        "sha256": "d107bc4aab0a8b4c92e21338c4583e9286cfbd41ebbfeeb81fe0cadaacba6635",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sampled": 40,
+        "refused": 37,
+        "survived": 3,
+        "survivors": [
+          [
+            "payload.lsrk",
+            "51",
+            "and",
+            "or"
+          ],
+          [
+            "payload.lsrk",
+            "75",
+            "event==0",
+            "false"
+          ],
+          [
+            "payload.lsrk",
+            "98",
+            "event==3",
+            "true"
+          ]
+        ]
       }
     }
   },

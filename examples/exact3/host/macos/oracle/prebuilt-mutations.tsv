@@ -1,43 +1,43 @@
 file	line	class	was	became	result	seconds	source
-prebuilt.lsrk	4	1	<	<=	refused	5	if dst.len<64: return 64
-prebuilt.lsrk	6	1	!=	==	refused	6	if base_sha256(s:data, edit dst:hash.as_mut_slice())!=32: return 0
-prebuilt.lsrk	20	1	>	>=	refused	4	if state.len!=75 or state[10]>1: return 0
-prebuilt.lsrk	63	1	i!=0	false	refused	5	if i!=0: cursor=mac_append(edit dst:,n:cursor,value:b",")
-prebuilt.lsrk	73	1	store	true	refused	5	if store: count+=1
-prebuilt.lsrk	74	1	not	(removed)	refused	4	if not mac_checked_list(data:,expected:count): return 0xffffffffffffffff
-prebuilt.lsrk	94	1	builder.len!=64 or recipe.len!=64 or archive.len!=64	false	refused	5	if builder.len!=64 or recipe.len!=64 or archive.len!=64: return 0xffffffffffffffff
-prebuilt.lsrk	94	1	builder.len!=64 or recipe.len!=64 or archive.len!=64	true	refused	5	if builder.len!=64 or recipe.len!=64 or archive.len!=64: return 0xffffffffffffffff
-prebuilt.lsrk	94	1	!=	==	refused	5	if builder.len!=64 or recipe.len!=64 or archive.len!=64: return 0xffffffffffffffff
-prebuilt.lsrk	110	1	!=	==	refused	6	if slots.len!=7 or data.len<s.len: return 2
-prebuilt.lsrk	124	1	mac_matches(s:,offset:key,word:b"builder")	true	refused	5	else if mac_matches(s:,offset:key,word:b"builder"):
-prebuilt.lsrk	133	1	(seen&bit)!=0	false	refused	7	if (seen&bit)!=0: return 0
-prebuilt.lsrk	136	1	field==0	false	refused	5	if field==0:
-prebuilt.lsrk	146	1	base_pull(s:,edit state:st.as_mut_slice())!=open+1	false	refused	5	if base_pull(s:,edit state:st.as_mut_slice())!=open+1: return 0
-prebuilt.lsrk	147	1	base_pull(s:,edit state:st.as_mut_slice())!=0	false	refused	5	if base_pull(s:,edit state:st.as_mut_slice())!=0: return 0
-prebuilt.lsrk	147	1	base_pull(s:,edit state:st.as_mut_slice())!=0	true	refused	5	if base_pull(s:,edit state:st.as_mut_slice())!=0: return 0
-prebuilt.lsrk	152	1	or	and	refused	4	if at>data.len or size>data.len-at or size!=value.len: return false
-prebuilt.lsrk	152	1	or	and	refused	5	if at>data.len or size>data.len-at or size!=value.len: return false
-prebuilt.lsrk	152	1	at>data.len or size>data.len-at or size!=value.len	true	refused	5	if at>data.len or size>data.len-at or size!=value.len: return false
-prebuilt.lsrk	158	1	!=	==	refused	5	if slots.len!=7 or slots[0]!=1: return false
-prebuilt.lsrk	158	1	slots.len!=7 or slots[0]!=1	true	refused	4	if slots.len!=7 or slots[0]!=1: return false
-prebuilt.lsrk	158	1	!=	==	refused	5	if slots.len!=7 or slots[0]!=1: return false
-prebuilt.lsrk	159	1	not	(removed)	refused	4	if not mac_pack_equal(data:,at:slots[1],size:slots[2],value:builder): return false
-prebuilt.lsrk	160	1	not	(removed)	refused	5	if not mac_pack_equal(data:,at:slots[3],size:slots[4],value:recipe): return false
-prebuilt.lsrk	172	1	previous==0	false	refused	5	if previous==0:
-prebuilt.lsrk	173	1	not ok	true	refused	4	if not ok: return 0
-prebuilt.lsrk	176	1	previous==5	true	refused	5	if previous==5:
-prebuilt.lsrk	181	1	previous==3	false	refused	5	if previous==3:
-prebuilt.lsrk	184	1	==	!=	refused	5	if previous==7:
-prebuilt.lsrk	185	1	not	(removed)	refused	5	if not ok: return 11
-prebuilt.lsrk	187	1	and	or	refused	5	if previous!=2 and previous!=13: return 0
-prebuilt.lsrk	187	1	!=	==	refused	5	if previous!=2 and previous!=13: return 0
-prebuilt.lsrk	189	1	==	!=	refused	4	if previous==2: return 3
-prebuilt.lsrk	191	1	previous!=1 and previous!=4 and previous!=6 and previous!=8	false	refused	5	if previous!=1 and previous!=4 and previous!=6 and previous!=8: return 0
-prebuilt.lsrk	191	1	!=	==	refused	5	if previous!=1 and previous!=4 and previous!=6 and previous!=8: return 0
-prebuilt.lsrk	191	1	previous!=1 and previous!=4 and previous!=6 and previous!=8	true	refused	4	if previous!=1 and previous!=4 and previous!=6 and previous!=8: return 0
-prebuilt.lsrk	191	1	!=	==	refused	4	if previous!=1 and previous!=4 and previous!=6 and previous!=8: return 0
-prebuilt.lsrk	191	1	!=	==	refused	5	if previous!=1 and previous!=4 and previous!=6 and previous!=8: return 0
-prebuilt.lsrk	194	1	==	!=	refused	4	if previous==4: return 5
-prebuilt.lsrk	195	1	==	!=	refused	5	if previous==6: return 8
-prebuilt.lsrk	63	1	i!=0	false	refused	4	if i!=0: cursor=mac_append(edit dst:,n:cursor,value:b",")
-prebuilt.lsrk	142	1	n<0	false	SURVIVED	4	if n<0: return 0
+prebuilt.lsrk	7	1	<	<=	refused	0	for i in 0..<32:
+prebuilt.lsrk	25	1	state[10]==1	true	refused	21	if state[10]==1:
+prebuilt.lsrk	33	1	used==64	false	refused	17	if used==64:
+prebuilt.lsrk	39	1	not eof	false	refused	13	if not eof:
+prebuilt.lsrk	53	1	false	true	refused	8	dst[i]=base_hex_digit(n:digit,upper:false)
+prebuilt.lsrk	70	1	>	>=	SURVIVED	12	if argc>data.len/4 or sources>data.len/4: return 0xffffffffffffffff
+prebuilt.lsrk	76	1	as_u64(dst.len)<bound	true	refused	13	if as_u64(dst.len)<bound: return bound
+prebuilt.lsrk	82	1	not	(removed)	refused	12	if (i==0 and not deployment) or (i==2 and not store):
+prebuilt.lsrk	94	1	or	and	refused	18	if builder.len!=64 or recipe.len!=64 or archive.len!=64: return 0xffffffffffffffff
+prebuilt.lsrk	94	1	!=	==	refused	21	if builder.len!=64 or recipe.len!=64 or archive.len!=64: return 0xffffffffffffffff
+prebuilt.lsrk	94	1	!=	==	refused	18	if builder.len!=64 or recipe.len!=64 or archive.len!=64: return 0xffffffffffffffff
+prebuilt.lsrk	120	1	base_pull(s:,edit state:st.as_mut_slice())!=5	true	refused	25	if base_pull(s:,edit state:st.as_mut_slice())!=5: return 0
+prebuilt.lsrk	124	1	mac_matches(s:,offset:key,word:b"builder")	true	refused	12	else if mac_matches(s:,offset:key,word:b"builder"):
+prebuilt.lsrk	136	1	field==0	true	refused	21	if field==0:
+prebuilt.lsrk	137	1	tag!=9 or st[6]!=0 or st[5]>255	false	refused	13	if tag!=9 or st[6]!=0 or st[5]>255: return 0
+prebuilt.lsrk	137	1	or	and	refused	20	if tag!=9 or st[6]!=0 or st[5]>255: return 0
+prebuilt.lsrk	146	1	base_pull(s:,edit state:st.as_mut_slice())!=open+1	true	refused	7	if base_pull(s:,edit state:st.as_mut_slice())!=open+1: return 0
+prebuilt.lsrk	147	1	!=	==	refused	19	if base_pull(s:,edit state:st.as_mut_slice())!=0: return 0
+prebuilt.lsrk	152	1	at>data.len or size>data.len-at or size!=value.len	true	refused	11	if at>data.len or size>data.len-at or size!=value.len: return false
+prebuilt.lsrk	159	1	not	(removed)	refused	19	if not mac_pack_equal(data:,at:slots[1],size:slots[2],value:builder): return false
+prebuilt.lsrk	159	1	not mac_pack_equal(data:,at:slots[1],size:slots[2],value:builder)	true	refused	8	if not mac_pack_equal(data:,at:slots[1],size:slots[2],value:builder): return false
+prebuilt.lsrk	160	1	not mac_pack_equal(data:,at:slots[3],size:slots[4],value:recipe)	false	refused	16	if not mac_pack_equal(data:,at:slots[3],size:slots[4],value:recipe): return false
+prebuilt.lsrk	174	1	importing	false	refused	16	if importing: return 2
+prebuilt.lsrk	177	1	not ok	true	refused	24	if not ok: return 12
+prebuilt.lsrk	178	1	importing	false	refused	12	if importing: return 7
+prebuilt.lsrk	182	1	not	(removed)	refused	9	if not ok: return 10
+prebuilt.lsrk	187	1	!=	==	refused	13	if previous!=2 and previous!=13: return 0
+prebuilt.lsrk	187	1	!=	==	refused	13	if previous!=2 and previous!=13: return 0
+prebuilt.lsrk	188	1	not ok	true	refused	12	if not ok: return 12
+prebuilt.lsrk	189	1	previous==2	false	refused	16	if previous==2: return 3
+prebuilt.lsrk	189	1	previous==2	true	refused	21	if previous==2: return 3
+prebuilt.lsrk	191	1	!=	==	refused	18	if previous!=1 and previous!=4 and previous!=6 and previous!=8: return 0
+prebuilt.lsrk	191	1	!=	==	refused	17	if previous!=1 and previous!=4 and previous!=6 and previous!=8: return 0
+prebuilt.lsrk	191	1	!=	==	refused	18	if previous!=1 and previous!=4 and previous!=6 and previous!=8: return 0
+prebuilt.lsrk	194	1	==	!=	refused	13	if previous==4: return 5
+prebuilt.lsrk	195	1	==	!=	refused	20	if previous==6: return 8
+prebuilt.lsrk	204	1	==	!=	refused	17	if previous>6 or (previous==2 and not store): return 0
+prebuilt.lsrk	204	1	or	and	refused	24	if previous>6 or (previous==2 and not store): return 0
+prebuilt.lsrk	205	1	not	(removed)	refused	17	if not ok: return 8
+prebuilt.lsrk	206	1	not	(removed)	refused	19	if previous==1 and not store: return 3
+prebuilt.lsrk	63	1	i!=0	false	refused	15	if i!=0: cursor=mac_append(edit dst:,n:cursor,value:b",")
+prebuilt.lsrk	142	1	n<0	false	SURVIVED	16	if n<0: return 0

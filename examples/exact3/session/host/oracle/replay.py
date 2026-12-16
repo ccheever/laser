@@ -11,7 +11,7 @@ def cases():
     data = Path("oracle/vectors.txt").read_text()
     if replay.exists() and "painted_check" not in data:
         data = replay.read_text() + "\n" + data
-    return data + "\n" + Path("oracle/private.lsrk").read_text()
+    return data + "\n" + Path("oracle/private.lsrk").read_text() + "\n" + Path("oracle/guards.lsrk").read_text()
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as folder:

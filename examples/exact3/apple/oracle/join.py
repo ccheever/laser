@@ -6,7 +6,7 @@ def read(name):
     return Path(name+'.lsrk').read_text()
 
 def take(path, names):
-    src = read('vendor/'+path)
+    src = read(path if path.startswith('shared/') else 'vendor/'+path)
     parts = re.split(r'(?=^(?:pub )?(?:fn|const|record|sum) )', src, flags=re.M)
     found = []
     for name in names.split():
@@ -30,8 +30,14 @@ def providers():
         take('engine/core-plan/bytecode/queries','cp_bytecode_command cp_any_command'),
         read('vendor/apple/tool/selection/rows')])
 
+def registry():
+    # The gesture owner also links the public hook module. The registry
+    # needs two local bodies, never a second pair of exported ABI symbols.
+    hooks=take('shared/hooks','apple_shared_hook_settings apple_shared_hook_row_pairs')
+    return re.sub(r'^pub fn ', 'fn ', hooks, flags=re.M)+'\n'+read('registry')
+
 def portable():
-    return '\n'.join([providers(),read('accessibility'),read('revision'),read('identifier_io'),
+    return '\n'.join([providers(),registry(),read('accessibility'),read('revision'),read('identifier_io'),
                      read('links').split('\n',1)[1],read('seek'),read('link_table')])
 
 def shared(registry=True,cursor=True):
@@ -54,4 +60,17 @@ def admission():
         take('engine/core-eval/wire','CE_WIDTH ce_instruction'),
         take('engine/core-plan/bytecode/scan','CP_BC_NONE cp_bytecode_step cp_bytecode_empty'),
         take('engine/core-plan/bytecode/queries','cp_bytecode_command'),
-        read('admission')])
+        read('diagnostic_fields'), read('diagnostics'), read('admission')])
+
+def diagnostics():
+    # Only the formatter and its actual dependencies for the mutation probe.
+    return '\n'.join([
+        take('plan/types','PLAN_NONE PLAN_WRONG_SURFACE PLAN_BAD_CODE PLAN_CODE_BAD_INDEX PLAN_CODE_BAD_ENUM PlanText PlanBytes'),
+        take('plan/code/decode','PLAN_CODE_STRINGS'),
+        take('plan/codec/header','PLAN_CODEC_DIRECTORY'),
+        take('plan/codec/layout','PLAN_TABLE_COUNT PLAN_CODEC_LAYOUT'),
+        take('plan/codec/tables','plan_codec_name plan_table_name'),
+        take('plan/pool','plan_text_byte plan_strings_escape_code plan_strings_quote'),
+        take('plan/writer','plan_writer_into_vec plan_writer_rollback plan_writer_fits plan_writer_bytes_within plan_writer_bytes'),
+        take('base/text','base_scalar base_validate'),read('vendor/plan/debug'),
+        read('vendor/plan/semantics/diagnostics'),read('diagnostic_fields'),read('diagnostics')])

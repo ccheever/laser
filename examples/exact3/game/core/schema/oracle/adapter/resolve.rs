@@ -65,13 +65,20 @@ fn resolve(registration: Registration) -> Result<Schema, SimError> {
         .map_or(&[][..], |i| {
             std::slice::from_ref(registration.lists[i].deadlines.unwrap())
         });
+    // Resolve each slot through K, then recover the static Rust callbacks
+    // at its coordinates. No type may borrow another type's reader.
+    let mut resources = Vec::with_capacity(s.resources as usize);
+    for ordinal in 0..s.resources {
+        let binding = crate::gc::gc_schema_resource_slot(&wire.words, ordinal).unwrap();
+        let entry = &registration.lists[binding.list as usize].resources[binding.entry as usize];
+        if entry.id != binding.kind {
+            return Err(SimError::Shape { what: "resource binding kind mismatch" });
+        }
+        resources.push(entry);
+    }
     Ok(Schema {
         columns: registration.lists.iter().flat_map(|l| l.columns).collect(),
-        resources: registration
-            .lists
-            .iter()
-            .flat_map(|l| l.resources)
-            .collect(),
+        resources,
         saved: order(3, s.saved),
         resources_by_id: order(4, s.resources),
         capabilities_by_name: order(5, s.capabilities),

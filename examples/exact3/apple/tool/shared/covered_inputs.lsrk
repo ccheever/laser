@@ -1,0 +1,39 @@
+from "cargo_metadata.lsrk" import AtCargoRange, at_cargo_fits
+
+// Interned Path identities use component equality. One row per edge,
+// including tracked names that did not exist at observation time.
+// A duplicate group for a path adds no second watch obligation.
+pub record AtCoveredInput:
+	path: u32
+	root: u32
+
+pub fn at_covered_new(path, root: u32) -> AtCoveredInput:
+	requires path!=4294967295
+	requires root!=4294967295
+	return AtCoveredInput(path:, root:)
+
+pub fn at_covered_find(rows: Arena[AtCoveredInput], path, root: u32) -> u32:
+	facets no_gc, fuel
+	requires path!=4294967295
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.path==path and (root==4294967295 or row.root==root): return i
+	return 4294967295
+
+pub fn at_covered_include(edit rows: Arena[AtCoveredInput], edge: AtCoveredInput) -> bool:
+	facets fuel
+	requires edge.path!=4294967295
+	requires edge.root!=4294967295
+	if at_covered_find(rows:, path: edge.path, root: edge.root)!=4294967295: return true
+	return rows.push(edge)
+
+// Match the middle clause of Inputs::covers. Absent observations still
+// participate in watch construction but never satisfy this clause.
+pub fn at_covered_matches(rows: Arena[AtCoveredInput], path: u32, present: bool, roots: Arena[u32], package: AtCargoRange) -> bool:
+	facets no_gc, fuel
+	requires path!=4294967295
+	if not present or not at_cargo_fits(range: package, length: roots.len): return false
+	for i in 0..<package.count:
+		let root=roots.at(package.first+i)
+		if root!=4294967295 and at_covered_find(rows:, path:, root:)!=4294967295: return true
+	return false

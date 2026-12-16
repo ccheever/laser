@@ -9,8 +9,11 @@ command='if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; export TMP
 failures=[]
 for path in sorted(map(P,sys.argv[1:]) if sys.argv[1:] else P('.').glob('*.lsrk')):
     print(path,flush=True)
+    test=command
+    if path.stem in ('closure','heading'):
+        test=command.replace('resources_audit','resources_audit_'+path.stem).replace('check.py replay','focused.py '+path.stem)
     args=['kmutate',str(path),'--root','.','--max','1','--timeout','2400','--seed','1',
-          '--out',str((out/(path.stem+'.tsv')).resolve()),'--run',command]
+          '--out',str((out/(path.stem+'.tsv')).resolve()),'--run',test]
     task=subprocess.run(args,env=env)
     if task.returncode: failures.append(path.name)
     else:

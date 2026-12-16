@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+submission.lsrk	9	1	==	!=	refused	27	if kind==3:
+submission.lsrk	14	1	reason.len>=prefix.len and reason.eq_at(0,prefix)	false	refused	35	if reason.len>=prefix.len and reason.eq_at(0,prefix): return 5
+submission.lsrk	17	1	kind==5	true	refused	52	if kind==5: return 6
+submission.lsrk	23	1	and	or	refused	40	if pixels and forced: return 0
+submission.lsrk	33	1	kind==6	false	refused	55	if kind==6: return gn_message(a: b"the device faults: ",b: text,c: b"",d: b"",e: b"",edit dst:)

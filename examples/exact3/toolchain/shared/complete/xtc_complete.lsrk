@@ -1,0 +1,64 @@
+from "text.lsrk" import base_compare
+
+// Retain the compact buffer, ten-word stamp rows and sorted index from
+// xtc_marker_decode. Optional manifest text can be present and empty.
+pub record XtcComplete:
+	hash_at: u32
+	hash_len: u32
+	archive_bytes: u64
+	manifest_at: u32
+	manifest_len: u32
+	present: bool
+	used: u32
+	count: u32
+
+pub fn xtc_complete_new() -> XtcComplete:
+	return XtcComplete(hash_at: 0,hash_len: 0,archive_bytes: 0,manifest_at: 0,manifest_len: 0,present: false,used: 0,count: 0)
+
+fn xtc_complete_span(at,n,end: u64) -> bool:
+	return at<=end and n<=end-at
+
+pub fn xtc_complete_bind(edit row: XtcComplete, meta: Slice[u64], buf: Slice[u8], stamps: Slice[u64], order: Slice[u32]) -> bool:
+	requires meta.len==8
+	facets no_gc, fuel
+	if meta[5]>1 or meta[6]>as_u64(buf.len) or meta[7]>as_u64(order.len): return false
+	if not xtc_complete_span(at: meta[0],n: meta[1],end: meta[6]): return false
+	if not xtc_complete_span(at: meta[3],n: meta[4],end: meta[6]): return false
+	var prev: u32=0
+	for i in 0..<as_u32(meta[7]):
+		if order[i]>=stamps.len/10: return false
+		let p=order[i]*10
+		if not xtc_complete_span(at: stamps[p],n: stamps[p+1],end: meta[6]): return false
+		if i>0:
+			let a=buf.tail(as_u32(stamps[prev])).take(as_u32(stamps[prev+1]))
+			let b=buf.tail(as_u32(stamps[p])).take(as_u32(stamps[p+1]))
+			if base_compare(a:,b:)>=0: return false
+		prev=p
+	row.hash_at=as_u32(meta[0])
+	row.hash_len=as_u32(meta[1])
+	row.archive_bytes=meta[2]
+	row.manifest_at=as_u32(meta[3])
+	row.manifest_len=as_u32(meta[4])
+	row.present=meta[5]==1
+	row.used=as_u32(meta[6])
+	row.count=as_u32(meta[7])
+	return true
+
+// Return the one-based stamp slot, or zero if the name is absent.
+pub fn xtc_complete_find(row: XtcComplete, buf: Slice[u8], stamps: Slice[u64], order: Slice[u32], name: Slice[u8]) -> u32:
+	requires row.count<=order.len and row.used<=buf.len
+	facets no_gc, fuel
+	var start: u32=0
+	var end=row.count
+	while start<end:
+		let mid=start+(end-start)/2
+		let slot=order[mid]
+		if slot>=stamps.len/10: return 0
+		let p=slot*10
+		if not xtc_complete_span(at: stamps[p],n: stamps[p+1],end: as_u64(row.used)): return 0
+		let key=buf.tail(as_u32(stamps[p])).take(as_u32(stamps[p+1]))
+		let cmp=base_compare(a: key,b: name)
+		if cmp==0: return slot+1
+		if cmp<0: start=mid+1
+		else: end=mid
+	return 0

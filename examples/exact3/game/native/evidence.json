@@ -1,9 +1,9 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "binary": "e9f79d2493c8f9fe6ecff1545f2255cadd1cbaeaf888cc0112f23058d095e706",
+  "binary": "4ddf376a188259dc9e37f3d015c5338e0a55510a6a1b0b646e5bbfadb9dbdaf4",
   "rung1": {
     "commands": [
       "$LASER verify $WORK/native.lsrk --lean --json",
@@ -11,14 +11,19 @@
       "$LASER build $WORK/native.lsrk --release --lean --target=wasm32 -o $WORK/native.wasm",
       "rustc --version"
     ],
-    "approved": 1148,
-    "residual": 631,
-    "functions": 231,
-    "ir": "8732199412d4fa058172ab8c51075e4edac686b72757b164d0931a92f1daa79d",
-    "source": "a2b81ab875099116086b92ff8f274bb6ef06aa10380668539576a15a369fb68e"
+    "approved": 1456,
+    "residual": 850,
+    "functions": 318,
+    "ir": "ae8fac181704f49cae6f966592f0de4a25fc07ce5737b6c37464da8c6a4b27ae",
+    "source": "3461b01223af712be6b193475ba0293128922aa33ea06d0c5e85a207f368c083"
   },
   "stress": [
     "1000000 envelopes, 10 PNGs",
+    "1000000 shader bundles including key table and pin refusals",
+    "1000000 held lists parsed and formatted",
+    "2000000 wheel cases, 1000000 rectangles, 100000 timing series",
+    "1000000 key, focus and suspension operations",
+    "1000000 pair maps and 1000000 palettes",
     "1000000 each: script, reload string/bool/u64/f32, quote, reload operation, catalogue lookup, manifest pin, editor flag",
     "1000000 names, 1000000 files, 1000000 reload hex",
     "1000000 commands"
@@ -76,56 +81,92 @@
       "rustc --crate-name native --crate-type rlib --edition=2021 -O $WORK/abi/native.rs -L $WORK -lstatic=gn -o $WORK/libnative.rlib",
       "rustc --edition=2021 -O -Coverflow-checks=yes $WORK/stress.rs --extern native=$WORK/libnative.rlib -o $WORK/stress",
       "$WORK/stress",
+      "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes $WORK/admission_stress.rs --extern native=$WORK/libnative.rlib -o $WORK/admission_stress",
+      "$WORK/admission_stress",
+      "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes $WORK/actions_stress.rs --extern native=$WORK/libnative.rlib -o $WORK/actions_stress",
+      "$WORK/actions_stress",
+      "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes $WORK/float_stress.rs --extern native=$WORK/libnative.rlib -o $WORK/float_stress",
+      "$WORK/float_stress",
+      "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes $WORK/keys_stress.rs --extern native=$WORK/libnative.rlib -o $WORK/keys_stress",
+      "$WORK/keys_stress",
+      "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes $WORK/group_stress.rs --extern native=$WORK/libnative.rlib -o $WORK/group_stress",
+      "$WORK/group_stress",
       "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes $WORK/text_stress.rs --extern native=$WORK/libnative.rlib -o $WORK/text_stress",
       "$WORK/text_stress",
       "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes $WORK/names_stress.rs --extern native=$WORK/libnative.rlib -o $WORK/names_stress",
       "$WORK/names_stress",
       "rustc --edition=2021 -O -Cdebug-assertions=yes -Coverflow-checks=yes $WORK/command_stress.rs --extern native=$WORK/libnative.rlib -o $WORK/command_stress",
       "$WORK/command_stress",
-      "$LASER test $WORK/replay.lsrk",
-      "$LASER test $WORK/mutant0.lsrk",
-      "$LASER test $WORK/mutant1.lsrk",
-      "$LASER test $WORK/mutant2.lsrk",
-      "$LASER test $WORK/mutant3.lsrk",
-      "$LASER test $WORK/mutant4.lsrk",
-      "$LASER test $WORK/mutant5.lsrk",
-      "$LASER test $WORK/mutant6.lsrk",
-      "$LASER test $WORK/mutant7.lsrk",
-      "$LASER test $WORK/mutant8.lsrk",
-      "$LASER test $WORK/mutant9.lsrk",
-      "$LASER test $WORK/mutant10.lsrk",
-      "$LASER test $WORK/mutant11.lsrk",
-      "$LASER test $WORK/mutant12.lsrk",
-      "$LASER test $WORK/mutant13.lsrk",
-      "$LASER test $WORK/mutant14.lsrk",
-      "$LASER test $WORK/mutant15.lsrk",
-      "$LASER test $WORK/mutant16.lsrk",
-      "$LASER test $WORK/mutant17.lsrk",
-      "$LASER test $WORK/mutant18.lsrk",
-      "$LASER test $WORK/mutant19.lsrk",
-      "$LASER test $WORK/mutant20.lsrk",
-      "$LASER test $WORK/mutant21.lsrk",
-      "$LASER test $WORK/mutant22.lsrk",
-      "$LASER test $WORK/mutant23.lsrk",
-      "$LASER test $WORK/mutant24.lsrk",
-      "$LASER test $WORK/mutant25.lsrk",
-      "$LASER test $WORK/mutant26.lsrk",
-      "$LASER test $WORK/mutant27.lsrk",
-      "$LASER test $WORK/mutant28.lsrk",
-      "$LASER test $WORK/mutant29.lsrk",
-      "$LASER test $WORK/mutant30.lsrk",
-      "$LASER test $WORK/mutant31.lsrk",
-      "$LASER test $WORK/mutant32.lsrk",
-      "$LASER test $WORK/mutant33.lsrk",
-      "$LASER test $WORK/mutant34.lsrk",
-      "$LASER test $WORK/mutant35.lsrk",
-      "$LASER test $WORK/mutant36.lsrk",
-      "$LASER test $WORK/mutant37.lsrk",
-      "$LASER test $WORK/mutant38.lsrk",
-      "$LASER test $WORK/mutant39.lsrk",
-      "$LASER test $WORK/mutant40.lsrk",
-      "$LASER test $WORK/mutant41.lsrk",
-      "$LASER test $WORK/mutant42.lsrk"
+      "$LASER test $WORK/replay.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant1.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant0.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant2.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant3.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant4.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant5.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant6.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant7.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant8.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant9.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant10.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant11.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant12.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant13.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant14.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant15.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant16.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant17.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant18.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant19.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant20.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant21.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant22.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant23.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant24.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant25.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant26.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant27.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant28.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant29.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant30.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant31.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant32.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant33.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant34.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant35.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant36.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant37.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant38.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant39.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant40.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant41.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant42.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant43.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant44.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant45.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant46.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant47.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant48.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant49.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant50.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant51.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant52.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant53.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant54.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant55.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant56.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant57.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant58.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant59.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant60.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant61.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant62.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant63.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant64.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant65.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant66.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant67.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $WORK/mutant68.lsrk --json --native-timeout-ms 3600000"
     ],
     "vectors": {
       "gates": 30,
@@ -153,10 +194,140 @@
       "metrics": 24,
       "codecs": 91
     },
-    "tests": 2458,
+    "tests": 2490,
     "arms": 3,
-    "mutations_refused": 43,
+    "mutations_refused": 69,
     "mutations": [
+      [
+        "pointer",
+        "scale_bits|0x0008000000000000",
+        "scale_bits"
+      ],
+      [
+        "manifest",
+        "if dst.len<64",
+        "if dst.len<=64"
+      ],
+      [
+        "assets",
+        "b\" (assets/\"",
+        "b\" (asset/\""
+      ],
+      [
+        "preview",
+        "if plan<3",
+        "if plan<=3"
+      ],
+      [
+        "animation",
+        "and not checked",
+        "and checked"
+      ],
+      [
+        "finish",
+        "if refused:",
+        "if not refused:"
+      ],
+      [
+        "stages",
+        "sec>15",
+        "sec>=15"
+      ],
+      [
+        "refusal",
+        "need=need-5",
+        "need=need-4"
+      ],
+      [
+        "polling",
+        "if tags[i]==2 and shown",
+        "if tags[i]!=2 and shown"
+      ],
+      [
+        "malformed",
+        "if gn_start_coded(cause)",
+        "if not gn_start_coded(cause)"
+      ],
+      [
+        "choice",
+        "if selection==2",
+        "if selection==3"
+      ],
+      [
+        "polling",
+        "if tags[i]==1",
+        "if tags[i]!=1"
+      ],
+      [
+        "admission",
+        "if status==0: return 0",
+        "if status==1: return 0"
+      ],
+      [
+        "transaction",
+        "if txn.request==5 and next==5",
+        "if txn.request==5 or next==5"
+      ],
+      [
+        "actions",
+        "if p<=255 and at>digits",
+        "if p<255 and at>digits"
+      ],
+      [
+        "timing",
+        "if position-u32_to_f64(lo)>=0.5",
+        "if position-u32_to_f64(lo)>0.5"
+      ],
+      [
+        "submission",
+        "if not current: return 0",
+        "if current: return 0"
+      ],
+      [
+        "notices",
+        "if dst.len<25",
+        "if dst.len<=25"
+      ],
+      [
+        "groups",
+        "if not gn_group_less(bytes:,rows:,a: x,b: ids[j]): break",
+        "if false: break"
+      ],
+      [
+        "groups",
+        "if r.start>r.mid",
+        "if r.start>=r.mid"
+      ],
+      [
+        "groups",
+        "or r.mid>r.end",
+        "or r.mid>=r.end"
+      ],
+      [
+        "groups",
+        "or r.end>bytes.len",
+        "or r.end>=bytes.len"
+      ],
+      [
+        "keys",
+        "if suspend:",
+        "if not suspend:"
+      ],
+      [
+        "groups",
+        "if order!=0: return order<0",
+        "if order!=0: return order>0"
+      ],
+      [
+        "groups",
+        "keys[used-1]==k",
+        "keys[used-1]!=k"
+      ],
+      [
+        "ledger",
+        "if counts.frames==0: flags=1",
+        "if counts.frames!=0: flags=1"
+      ],
       [
         "pointer",
         "if op==2: state[0]=state[0]&1",
@@ -384,16 +555,16 @@
         {
           "command": "$LASER test $WORK/cursor.lsrk",
           "exit": 0,
-          "source": "85c7327dc2c34a6a2e7d271aa768db69f1a25c4755954ba28e17d319c3f68e16",
-          "passed": 120,
-          "tests": 120
+          "source": "3d389ed7d399824953eef852d1f9792840e36c931ef361deeae42b745127787c",
+          "passed": 121,
+          "tests": 121
         },
         {
           "command": "$LASER test $WORK/fault.lsrk",
           "exit": 1,
-          "source": "9389490ff957110b2fc1b2e449945b3c916c9c86a18219847376fda6ad8c7d95",
-          "passed": 119,
-          "tests": 120
+          "source": "652bdba7e99a5f4f4e8883032d52d33d540cb90b680a9e3c434d0091d78eb671",
+          "passed": 120,
+          "tests": 121
         }
       ]
     }
@@ -410,15 +581,20 @@
         "failed": 0,
         "ignored": 22,
         "entries": [
+          "gn_account",
           "gn_acquire",
+          "gn_action",
+          "gn_action_text",
           "gn_admit",
           "gn_apply",
+          "gn_batch",
           "gn_blob",
           "gn_bundle",
           "gn_bundle_error",
           "gn_button",
           "gn_capture",
           "gn_choice",
+          "gn_choice_line",
           "gn_command_finish",
           "gn_command_token",
           "gn_cursor",
@@ -434,15 +610,22 @@
           "gn_fixture_next",
           "gn_frame_hash",
           "gn_gate",
+          "gn_gpu_notice",
           "gn_grab",
+          "gn_groups",
           "gn_held_draw",
           "gn_held_png",
+          "gn_issue",
           "gn_json_string",
           "gn_json_value",
+          "gn_key",
+          "gn_key_next",
+          "gn_key_reset",
           "gn_launch",
           "gn_list",
           "gn_logical_name",
           "gn_metal_admit",
+          "gn_metal_notice",
           "gn_metal_restart",
           "gn_metrics",
           "gn_motion",
@@ -450,9 +633,12 @@
           "gn_open",
           "gn_os_error",
           "gn_owner",
+          "gn_palette",
           "gn_parts",
+          "gn_present",
           "gn_press",
           "gn_publish",
+          "gn_publish_demand",
           "gn_quote",
           "gn_recover",
           "gn_register",
@@ -460,15 +646,17 @@
           "gn_reload_hold",
           "gn_reload_limit",
           "gn_reload_op",
+          "gn_reply",
           "gn_report_float",
           "gn_report_limit",
           "gn_restore",
           "gn_script",
           "gn_side_period",
-          "gn_start_coded",
           "gn_start_session",
           "gn_stop_ends",
           "gn_store_order",
+          "gn_stored_error",
+          "gn_temporary",
           "gn_turn",
           "gn_visible",
           "gn_wait",
@@ -476,8 +664,7 @@
           "gn_wheel",
           "gn_work",
           "gn_world_deadline",
-          "gn_world_nanos",
-          "gn_write"
+          "gn_world_nanos"
         ],
         "exit": 0
       },
@@ -486,9 +673,11 @@
         "failed": 0,
         "ignored": 1,
         "entries": [
+          "gn_account",
           "gn_acquire",
           "gn_admit",
           "gn_apply",
+          "gn_batch",
           "gn_capture",
           "gn_command_finish",
           "gn_command_token",
@@ -496,6 +685,7 @@
           "gn_held_draw",
           "gn_observe",
           "gn_publish",
+          "gn_publish_demand",
           "gn_restore",
           "gn_start_session",
           "gn_turn",
@@ -550,13 +740,14 @@
           "gn_fixture_next",
           "gn_frame_hash",
           "gn_held_draw",
+          "gn_issue",
           "gn_observe",
           "gn_publish",
           "gn_register",
           "gn_restore",
           "gn_script",
           "gn_start_session",
-          "gn_write"
+          "gn_temporary"
         ]
       },
       "live.rs/seeded_a_load_that_replaces_the_world_before_the_queue_learns_it_is_refused": {
@@ -615,6 +806,8 @@
         "entries": [
           "gn_acquire",
           "gn_apply",
+          "gn_batch",
+          "gn_publish_demand",
           "gn_start_session",
           "gn_turn",
           "gn_wait"
@@ -631,6 +824,8 @@
         "entries": [
           "gn_acquire",
           "gn_apply",
+          "gn_batch",
+          "gn_publish_demand",
           "gn_start_session",
           "gn_turn",
           "gn_wait"
@@ -654,6 +849,8 @@
         "entries": [
           "gn_acquire",
           "gn_apply",
+          "gn_batch",
+          "gn_publish_demand",
           "gn_start_session",
           "gn_turn",
           "gn_wait"
@@ -828,11 +1025,11 @@
         "fixture": "wharf.shaders",
         "exit": 1,
         "entries": [
+          "gn_admit_bundle",
           "gn_bundle",
           "gn_fixture",
           "gn_fixture_next",
-          "gn_gate",
-          "gn_wharf_pin"
+          "gn_gate"
         ],
         "output": "Wharf has no Metal manifest pin; fix: build with EXACT_WHARF_METAL_MANIFEST_SHA256 from the validated Wharf bake"
       },
@@ -885,17 +1082,21 @@
     ]
   },
   "bypass": {
-    "wrappers": 85,
+    "wrappers": 119,
     "missing": [
+      "gn_account",
       "gn_acquire",
       "gn_admit",
+      "gn_admit_bundle",
       "gn_apply",
+      "gn_batch",
       "gn_blob",
       "gn_bundle",
       "gn_bundle_error",
       "gn_button",
       "gn_capture",
       "gn_choice",
+      "gn_choice_line",
       "gn_command_finish",
       "gn_command_token",
       "gn_cursor",
@@ -912,15 +1113,22 @@
       "gn_fixture_next",
       "gn_frame_hash",
       "gn_gate",
+      "gn_gpu_notice",
       "gn_grab",
+      "gn_groups",
       "gn_held_draw",
       "gn_held_png",
+      "gn_issue",
       "gn_json_string",
       "gn_json_value",
+      "gn_key",
+      "gn_key_next",
+      "gn_key_reset",
       "gn_launch",
       "gn_list",
       "gn_logical_name",
       "gn_metal_admit",
+      "gn_metal_notice",
       "gn_metal_restart",
       "gn_metrics",
       "gn_motion",
@@ -928,9 +1136,12 @@
       "gn_open",
       "gn_os_error",
       "gn_owner",
+      "gn_palette",
       "gn_parts",
+      "gn_present",
       "gn_press",
       "gn_publish",
+      "gn_publish_demand",
       "gn_quote",
       "gn_recover",
       "gn_register",
@@ -938,15 +1149,17 @@
       "gn_reload_hold",
       "gn_reload_limit",
       "gn_reload_op",
+      "gn_reply",
       "gn_report_float",
       "gn_report_limit",
       "gn_restore",
       "gn_script",
       "gn_side_period",
-      "gn_start_coded",
       "gn_start_session",
       "gn_stop_ends",
       "gn_store_order",
+      "gn_stored_error",
+      "gn_temporary",
       "gn_turn",
       "gn_visible",
       "gn_wait",
@@ -954,8 +1167,7 @@
       "gn_wheel",
       "gn_work",
       "gn_world_deadline",
-      "gn_world_nanos",
-      "gn_write"
+      "gn_world_nanos"
     ],
     "observed": [],
     "commands": [
@@ -963,5 +1175,5 @@
       "$WORK/bypass"
     ]
   },
-  "trace_rows": 223
+  "trace_rows": 225
 }

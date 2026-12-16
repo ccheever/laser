@@ -1,0 +1,93 @@
+// The first three selectors bypass record and action lookup.
+// Failure and route providers are asked only if reached. Their
+// replies retain the original error when a provider refuses.
+@export_abi
+pub fn ct_calls_invoke(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if ct_ag_eq(a:,b: b"composite key"): return 0x100000000
+	if p[0]==0:
+		if ct_ag_eq(a:,b: b"formatId"): return 0x200000000
+		if ct_ag_eq(a:,b: b"path"): return 0x300000000
+		if p[1]!=0: return 0x400000000
+	if p[3]==0xffffffff: return 0xe00000000
+	if p[3]!=0: return 0x500000000
+	if p[2]!=0: return 0x600000000
+	if p[0]!=0:
+		if p[9]==p[10]: return 0x700000000
+		return 0x800000000
+	if p[4]==0xffffffff and p[5]!=0: return 0xf00000000
+	if p[4]==0 and (p[5]==1 or p[5]==2) and p[6]==11: return 0x900000000
+	if p[7]==0: return 0xd00000000
+	if p[8]!=0: return 0xa00000000
+	if p[9]<p[11] or p[9]>p[12]: return 0xc00000000
+	return 0xb00000000
+
+// For a range, carry the low endpoint length in the selector
+// and both endpoints in the result. Quoted alternatives retain
+// their exact spelling and original order.
+fn ct_ca_range(spec: Slice[u8],at,split,op: u32,edit dst: Slice[u8]) -> u64:
+	let lo=split-at
+	let n=ct_ag_put(edit dst:,pos: 0,s: spec.tail(at).take(lo))
+	return ct_ag_result(code: op|(lo<<8),n: ct_ag_put(edit dst:,pos: n,s: spec.tail(split+3)))
+
+fn ct_ca_choices(spec: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var start: u32=0
+	var pos: u32=0
+	var i: u32=0
+	while i<=spec.len:
+		if i==spec.len or (spec.len-i>=3 and spec.eq_at(i,b" | ")):
+			if start<i and spec[start]==34:
+				if pos!=0: pos=ct_ag_put(edit dst:,pos:,s: b" | ")
+				pos=ct_ag_put(edit dst:,pos:,s: spec.tail(start).take(i-start))
+			if i==spec.len: break
+			i+=3
+			start=i
+		else: i+=1
+	return ct_ag_result(code: 1,n: pos)
+
+@export_abi
+pub fn ct_calls_spec(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let quoted=b.len>0 and b[0]==34
+	var at: u32=0
+	if quoted:
+		for i in 0..<b.len:
+			if b.len-i>=3 and b.eq_at(i,b" | "): at=i+3
+	for j in at..<b.len:
+		if b.len-j<3 or not b.eq_at(j,b"..="): continue
+		if not quoted: return ct_ca_range(spec: b,at:,split: j,op: 2,edit dst:)
+		if ct_ag_eq(a:,b: b"formatNumber") and p[0]==2:
+			if ct_ag_eq(a: c,b: b"decimal"):
+				if p[1]==1: return ct_ca_range(spec: b,at:,split: j,op: 3,edit dst:)
+				return ct_ca_range(spec: b,at:,split: j,op: 2,edit dst:)
+			if ct_ag_eq(a: c,b: b"compact") or ct_ag_eq(a: c,b: b"percent"): return 0x400000000
+		if p[1]==2: return ct_ca_range(spec: b,at:,split: j,op: 2,edit dst:)
+		break
+	if quoted: return ct_ca_choices(spec: b,edit dst:)
+	return 0
+
+// Optional arity labels and the type of a successful roster call
+// depend on position, declared minimum, and the first given type.
+@export_abi
+pub fn ct_calls_return(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==0:
+		let n=ct_ag_put(edit dst:,pos: 0,s: b)
+		if p[1]<p[2]: return ct_ag_result(code: 0,n:)
+		return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: n,s: b"?"))
+	var op: u32=0
+	if ct_ag_eq(a:,b: b"formatNumber"): op=1
+	if (ct_ag_eq(a:,b: b"first") or ct_ag_eq(a:,b: b"at")) and ct_ca_list_tag(t: p[1]): op=2
+	return as_u64(op)<<32
+
+@export_abi
+pub fn ct_calls_error(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	if p[0]==0:
+		return ct_ag_msg(code: 1,fmt: b"$a$b",a:,b:,c:,d:,edit dst:)
+	if p[0]==1:
+		return ct_ag_msg(code: 2,fmt: b"$a expects `$b`, given `$c`$d",a:,b:,c:,d:,edit dst:)
+	if p[0]==2:
+		if ct_ag_eq(a: d,b: b"at") and p[1]==0 and (p[2]==4 or p[2]==0):
+			return ct_ag_msg(code: 2,fmt: b"$a expects `$b`, given `$c`: for text, `s.slice(i, i + 1)`, `\"\"` past the end",a:,b:,c:,d:,edit dst:)
+		return ct_ag_msg(code: 2,fmt: b"$a expects `$b`, given `$c`",a:,b:,c:,d:,edit dst:)
+	let n=ct_ag_msg(code: 0,fmt: b"`$a` expects `$b`, given `$c`$d",a:,b:,c:,d: d.take(p[1]),edit dst:)
+	if n==0xffffffffffffffff: return n
+	if p[2]==0: return ct_ag_result(code: 2,n: as_u32(n))
+	return ct_ag_result(code: 2,n: ct_ag_put(edit dst:,pos: as_u32(n),s: d.tail(p[1])))

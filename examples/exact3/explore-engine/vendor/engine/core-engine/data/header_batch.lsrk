@@ -1,0 +1,26 @@
+from "types.lsrk" import CeSpan
+from "header_rows.lsrk" import ce_data_header_spans
+
+// Input is a loan of consecutive UTF-8 fields, two per header. Offsets
+// for the first valid ETag and Last-Modified become visible together.
+@export_abi
+pub fn ce_data_headers(raw: Slice[u8], ends: Slice[u32], edit spans: Slice[u64]) -> u32:
+	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
+	var rows: FixedArray[CeSpan,16]=fixed_new()
+	var saved: FixedArray[u64,2]=fixed_new()
+	var flags: u32=0
+	var first: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<first or end>raw.len: return 0xffffffff
+		let slot=i&15
+		rows[slot]=CeSpan(first:,count: end-first)
+		first=end
+		if slot==15 or i+1==ends.len:
+			let part=ce_data_header_spans(raw:,rows: rows.as_slice(),n: slot+1,edit saved: saved.as_mut_slice())
+			if part==0xffffffff: return part
+			flags=flags|part
+	if first!=raw.len: return 0xffffffff
+	spans[0]=saved[0]
+	spans[1]=saved[1]
+	return flags

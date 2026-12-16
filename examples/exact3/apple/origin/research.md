@@ -49,7 +49,12 @@ before calling the registry. Engine origin supplies the bit projection,
 Apple session the link checks and file-host the partition hash. A single
 K state is a u32 stage. At this boundary Rust still holds the plan,
 registry, closures, link function pointers and the actual store handle.
-The scanner packs borrowing views into three temporary vectors, an
+K now reads the seven live flags into the shared AppleRegistry type.
+A single edit updates the four writable switches and requests callback
+installation. A second entry integrates the plan scan and the decision
+to request account classification. Resuming with the classification
+does not rescan the plan. The Rust carrier still packs the plan into
+three temporary vectors, an
 allocation regression relative to Rust's direct scan. Recording a stage
 is cheap, but each transition crosses the ABI. The timer comparison below includes this launch path.
 
@@ -75,7 +80,12 @@ isolation of a second owner and tests destruction and reuse. The portable
 helper also runs with a one-byte row budget. A late refusal saves the
 first error and does not cancel the tail. The Rust adapter continues
 to allocate transient Vec and String carriers on both sides of the
-queue, copy event bytes and render provider names for K message assembly. That is extra traffic.
+queue and copy event bytes. K now renders every verdict and the Debug
+form of a location refusal. The escape lookup comes from store/collection-api
+and the generated driver compares each scalar with Rust in two positions.
+Clock and first-error saves are offsets into a third K arena. This avoids
+a copy on each save. Publication still allocates a Rust buffer and copies
+the bytes. Test-only observations add a copy after each checkpoint.
 The native owner and the portable helper use the same push/pop bodies.
 No timing comparison establishes a queue win.
 
@@ -95,7 +105,7 @@ fixtures and host load preclude a shipping performance claim.
 [observed] The driver joins complete declarations from byte-checked
 [providers](vendor) in a fixed order. It normalizes indentation in the
 joined stream. The standalone build reads no Exact3 Rust source. Snapshot
-006 supplies fields, number and text. Engine API supplies scroll records,
+007 supplies fields, number and text. Engine API supplies scroll records,
 verdict tags and location formatting over the location parser. Apple
 session supplies link actions, scanning and diagnostics. Origin supplies
 clock bits, origin-state validates the boot range and file-host supplies
@@ -125,19 +135,20 @@ epochs and cleanup. No independent portable store claim follows.
 
 ## Checks and misses
 
-[observed] The update 4 [run](evidence.json) used K 9d7587d8 and rustc
+[observed] The update 7 [run](evidence.json) used K 3214567e and rustc
 1.100.1 with Exact3 fa6a2bcc. The joined source audit found no duplicate
-declarations, dynamic eq_at calls or Slice[i64]. The largest sum of
+declarations or Slice[i64]. One dynamic eq_at in the test suite
+checks an escaped refusal against a fixed expected buffer. The largest sum of
 fixed numeric locals in a function was 4,224 bytes in the suite and
 1,920 in the library. This is a source count, not measured stack use.
 The f32 conversions in the provider use typed inputs. The audit found
 no affected f32 literal arithmetic. The pinned compiler resolved calls.
 Clean builds without a Rust tree succeeded for all three K archives.
 
-The portable suite combines 219 observations from Rust and 30 private
-boundary tests. All 249 passed on optimized native, ASan/UBSan, Pilot
-and Node Wasm. Lean approved 486 sites with 293 residual for the main
-library, 10 with 20 residual for the owner and 202 with 83 residual for
+The portable suite combines 219 observations from Rust and 35 private
+boundary tests. All 254 passed on optimized native, ASan/UBSan, Pilot
+and Node Wasm. Lean approved 570 sites with 311 residual for the main
+library, 20 with 24 residual for the owner and 211 with 86 residual for
 the provider. These builds overlap. Residual checks stay enabled. A NaN
 midpoint exercises class comparison. Finite clock values and signed zero
 use exact bits. An invalid launch is a refusal, including the public text.
@@ -150,10 +161,23 @@ the diagnostic bytes. The test uses the original session and file-host
 dependencies and standard Rust text conversions. These are native tests.
 The scope excludes the external collection plan decoder.
 
-The 55 named changes yielded 152 test failures. The live
-[kmutate sweep](mutation-sweep.tsv) refused 401 of 403 sampled changes
-across 11 files. Both [survivors](mutation-survivors.tsv) only request a
-signed rendering of a 32-bit quantity widened into a nonnegative u64.
+The new generator checked 6,840 float triples, including the Cartesian
+product of both zeros, infinities, NaN, both signs of the smallest
+subnormal, range boundaries and other values. It adds seeded arbitrary
+bit patterns. It uses the original bracket_wall and boot_clock functions,
+the engine scroll provider and the Rust arithmetic of the other entries.
+The escaped refusal comparison covered 1,112,064 scalars. All four registry
+updates matched FixedRegistry on each of 128 input masks.
+
+The 59 named changes yielded 157 test failures. The
+[kmutate sweep](mutation-sweep.tsv) refused 431 of 432 sampled changes
+across 11 files. The one [equivalent change](mutation-survivors.tsv)
+requests signed rendering of a shifted nonnegative quantity. The
+[pin ledger](mutation-pins.json) preserves 272 samples from seven
+unchanged inputs on 9d7587d8. The owner, queue, diagnostics and registry
+account for 160 fresh samples on 3214567e. Two initially surviving
+changes now fail on a clock refusal before the first saved arrival and
+on the disabled preferences installer.
 Sampling at most 40 changes per file leaves other faults possible.
 Early misses included signed zero, disabled registry actions, short
 diagnostic loans and queue counts. Bounding the lossy path walk by
@@ -168,7 +192,7 @@ probe checked valid and invalid event tags and image source loans.
 The adapter must observe the attempt methods during the probes and a
 specified set of operations during the original tests. A skipped boot
 failed the unmodified launch-range test. Early success with a default
-value failed separately at 49 generated local entries and eight owner
+value failed separately at 50 generated local entries and 12 owner
 methods. Those controls check boundary sensitivity and add no Rust
 vectors. No UIKit application ran. The reverse dependency search listed
 only exact-apple-origin. No file qualifies for rung 3.
@@ -183,8 +207,8 @@ The gate independently faults multiplication and addition. See the
 [audit response](AUDIT-RESPONSE.md) for the control design and cold run.
 
 [observed] The installed adapter now receives a changed answer from
-one successful K binding per child. Twenty-two changes altered an
-observation and 39 were rejected by the consumer. The checks cover every
+one successful K binding per child. Twenty-one changes altered an
+observation and 42 were rejected by the consumer. The checks cover every
 binding observed in the five original selections and the probes. The
 separate dialog fixture covers the two forwarded and three ignored
 actions. Each witness proves sensitivity at one use site. It cannot
@@ -192,14 +216,17 @@ exclude an independent calculation elsewhere in the same entry.
 
 [observed] The selected, flat and projected products now share the K
 mask for typed reader and writer binding. K assembles the native event,
-clock, verdict, dialog and image diagnostics. Debug spelling of an opaque
-provider verdict and stable error storage remain Rust responsibilities.
+clock, verdict, dialog and image diagnostics. K now formats the provider
+values and holds all pending error bytes. Rust still owns the published
+loan.
 The thread probe stays an unmodified Rust instrumentation fixture.
 
 ## Friction and design
 
-[observed] A function-valued clock parameter fails with LSR0005 and a
-direct call to an undeclared host operation with LSR0102. Numeric request
+[observed] The earlier compiler refused a function-valued clock
+parameter. Private named operations now work, but cannot capture or
+retain a host sampler. A stored callable still fails at its field
+declaration. A direct undeclared host call failed with LSR0102. Numeric request
 frames work for synchronous decisions. They leave thread-safe release,
 context retention, typed pointer offsets and the launch scope with the
 host. An attempt to retain only one dependency per Cargo name lost a
@@ -235,21 +262,23 @@ The minimal syntax failures are under [repro](repro).
 
 ## Results and decision
 
-[observed] After the audit the [boot samples](bench.json) took a
-median 480,959 ns for Rust and 707,125 ns through K per 500,000 calls.
-Paired overhead was 47.01% [46.93%, 47.10%]. The Rust control was
-+0.01% [−0.02%, +0.03%]. The main archive occupied 52,384 bytes,
-excluding the owner and startup provider. Neither valid scalar path
-allocates on the heap by inspection.
+[observed] On update 7 the [boot samples](bench.json) took a median
+481,000 ns for Rust and 697,708 ns through K per 500,000 calls.
+Paired overhead was 44.88% [44.25%, 45.58%]. The Rust control was
++0.04% [+0.01%, +1.22%]. The main archive occupied 79,728 bytes,
+the owner 7,584 and the startup provider 20,672. Neither valid scalar
+path allocates on the heap by inspection.
 
-[observed] The [timer samples](integrated.json) gave a paired change of
-+3.80% [−24.26%, +9.26%]. The Rust control changed by +2.04%
-[−13.80%, +16.44%]. Median peak RSS was 48,119,808 bytes for stock,
-48,316,416 for mixed and 48,054,272 for the control. The difference
-of 196,608 bytes covers the whole process. The pre-audit run at
-501d621ca had +28.09% boot overhead and a −22.85% timer median.
-Both timer intervals cross zero. Scheduling and process launch noise
-preclude a causal speedup claim.
+[observed] The [timer samples](integrated.json) gave a paired change
+of +40.69% [−1.73%, +46.56%]. The Rust control changed by +22.15%
+[−19.40%, +53.23%]. Median peak RSS was 47,988,736 bytes for stock,
+48,103,424 for mixed and 48,005,120 for the control. The 114,688-byte
+difference covers the whole process. The runner shared the machine
+with other builds, including the integration checks. The mixed test
+build also exposes a private error copy to the fixture. The earlier
+audit follow-up measured +47.01% boot overhead and a +3.80% timer
+median. The wide control interval prevents attributing the timer
+difference to the new implementation.
 
 [inferred] Keep shipping Rust. The scalar path regressed and an optimized
 shipping application comparison is still missing. In a separate integrated

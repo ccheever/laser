@@ -8,7 +8,7 @@ The group's coverage.csv tracks the implemented subset.
 | Rust interface | K counterpart | Owner and publication |
 |---|---|---|
 | Unit, Unit::gate, Platform, Awaited | LoUnit, lo_units_gate, LoPlatform, LoAwaited | Catalog owns the option, text and label tables. Borrow a validated row for a query. |
-| BudgetDistribution, Units::budget_report_for | LoBudgetDistribution, lo_units_price | Price sweep owns row depths, command membership, charges and ranked path indices through publication. |
+| BudgetDistribution, Units::budget_report_for | lo_units_report over ../shared/unit_catalog.lsrk | The report owns the loaded catalog, every price, path, owner, closure, event, case and message through publication. The host lends ten loans and reads the result words. |
 | Units::load, load_blocking, load_measuring | lo_units_step operation 1 | Load job owns listings, input bytes, manifest graph and declarations until it publishes a catalog or unwinds. |
 | Unit::price, hard_over, reads_unit_file, hourly_host | lo_units_price_value, lo_units_hard_over, lo_units_reads_file, lo_units_hourly_host | Catalog lends projections for immediate results. |
 | control, file_unit, game_scope::game_path | lo_units_control, lo_units_file, lo_units_game_path | Pure path queries borrow UTF-8 bytes and return flags or a byte range. |
@@ -247,9 +247,8 @@ Use lookup in the automatic mutation command with one worker.
 
 The stock integration test checks the registry row for changes under
 modules/packages and modules/schema. Run the same case through the
-debug adapter and then bypass price events, path ranges and event
-generation in turn. The test binary uses the debug bypass because
-Cargo compiles the library without cfg(test)
+debug adapter and then bypass the K report. The test binary uses the
+debug bypass because Cargo compiles the library without cfg(test)
 for integration tests. Only the scratch overlay has that switch.
 The replay covers the single case. Rust assembles the JSON selections.
 
@@ -614,3 +613,115 @@ and named faults. The kmutate ledgers and their reasons are in
 oracle/*-kmutate.tsv and mutation-survivors.tsv. A mutant that
 never finishes is rerun by oracle/retry.py with a bound of ten times
 the unchanged check.
+
+## Budget report on the shared catalog
+
+report.lsrk replaces the whole body of Units::budget_report_for. It
+imports the published records and lo_catalog_load from
+../shared/unit_catalog.lsrk and LoSpan from ../types.lsrk.
+
+| Rust | K |
+|---|---|
+| commands map, wide_ms and the identical-command errors | lo_units_report_prices, lo_units_report_wide |
+| Prefix, Paths and path_cases | lo_units_report_keys, lo_units_report_index, lo_units_report_named, lo_units_report_owner_table, lo_units_report_edges, lo_units_report_closure, lo_units_report_events |
+| Active and the sweep with record | lo_units_report_sweep |
+| the every-path warnings | lo_units_report_every |
+| path_errors order | lo_units_report_order |
+| copy_costs | lo_units_report_copy_keys, lo_units_report_copy_cases, lo_units_report_copies |
+| median, ranking and truncation | lo_units_report_cases, lo_units_report_result |
+| the five SelectionWork counters | words 6 to 10 of the result |
+
+`lo_units_report(w, text, inputs, margin, rows_wanted, checked, a, g,
+b, c, d, e, f, result, priced, dst)` loads the catalog projection, then
+reads per-package input flags from `inputs`. Loans a to dst are
+numbered 1 to 10. A short loan returns `1<<63 | loan<<48 | need` and
+publishes nothing, so the host grows that loan and retries. A refused
+catalog returns `1<<62 | word`; a failed step returns
+`0x4000010000000000 | step`. On success the result holds wide_ms, the
+median bits, the case count, leaders, errors, priced words and the five
+counters, then (name span, ms) per leader and one dst span per error.
+The priced rows are (path span, sum, count, unit indices).
+
+The adapter (oracle/report_adapter.rs) converts Units to catalog words
+with oracle/report_data.rs, retries short loans, and builds
+BudgetDistribution, the errors and the priced rows from K's words.
+`LOOP_UNIT_BYPASS=report` returns an empty report, and the contract
+and the registry test both fail with it.
+
+The counters match on a fresh Units. Rust caches each package closure
+in a OnceLock and counts closures and dependency edges only when it
+fills one. K computes the closures the report needs within each call.
+After an earlier report or selection on the same Units, Rust counts
+only the closures not yet cached and K still counts all of them. The
+harvest and the comparison use a fresh Units for every report.
+
+Evidence:
+
+- 600 frozen harvested reports (oracle/report.jsonl), plus a live
+  harvest in the full check. Both are replayed on wasm32 from empty
+  loans, checking every result word and counter.
+- K tests in the three modes for a subset of the vectors.
+- 1,000,000 native comparisons of the stock report with the K port,
+  with and without priced rows.
+- 16 named faults in the Wasm replay.
+- The kmutate ledger in oracle/report-kmutate.tsv.
+
+`bash check.sh report` stages the joined module (oracle/stage.py) and
+replays the frozen vectors. It is the mutation oracle.
+
+
+## Table load on the shared steps
+
+load.lsrk exports the four steps of ../shared/unit_load.lsrk to the
+adapter: lo_units_load_entries, lo_units_load_keep, lo_units_load_unit
+and lo_units_load_message. oracle/load_adapter.rs replaces three Rust
+pieces of the unit table load:
+
+| Rust | K |
+|---|---|
+| the body of toml_files (entries, kind checks, TOML filter and the two refusals) | lo_units_load_entries, then the host's symlink_metadata per entry, then lo_units_load_keep and lo_units_load_message |
+| the unit name filter and its refusal in read_declarations | lo_units_load_unit and message 3 |
+| `{file}: disappeared` | message 4 |
+
+The host stats in K's entry order and stops at its first error other
+than NotFound, as toml_files does. K then checks the entries before
+it, so a kind refusal ahead of that error still comes first. The stock
+toml_files stays as lo_stock_toml_files for lo_load_contract. That
+contract compares the port with it on the real listing, on a scratch
+tree with a file root, directories, a link and missing entries, and on
+the name rule. `LOOP_UNIT_BYPASS=load` returns no files, and the
+contract and both reader tests must then fail.
+
+## Owner map on the shared steps
+
+owner.lsrk exports the two steps of ../shared/unit_owner.lsrk to the
+adapter: lo_units_owner_map and lo_units_owner_of. oracle/owner.py
+replaces the `owner_by_directory` HashMap of Units with LoOwnerMap
+(oracle/owner_adapter.rs). LoOwnerMap holds the package projection and
+the table K builds in load_with. Units::owner asks lo_units_owner_of for
+every lookup and counts the directories K reports as path_checks. The
+stock lookup is removed under the adapter. The generated comparison
+keeps the stock map and asks the same K steps through a sorted
+projection of it, so 1,000,000 lookups compare the published map with
+the stock one. `LOOP_UNIT_BYPASS=owner` skips the query and
+`LOOP_UNIT_BYPASS=dirs` empties the table; the contract must fail under
+each.
+
+lookup.lsrk still exports the earlier lo_units_dirs and lo_units_owner,
+which the harvested lookup vectors replay on wasm32. The adapter no
+longer calls them.
+## Requirements on the output table
+
+output.lsrk exports lo_units_missing, the `lo_output_missing` of
+../shared/process_output.lsrk. oracle/output.py replaces the body of
+Unit::missing_requirements: Rust still runs each requirement through
+the caller's closure and returns its first error, and
+oracle/output_adapter.rs projects each command and Output as a row of
+the shared table. K decides which runs failed, trims and cuts each log
+to its last 2,000 scalars and writes the message. The stock body stays
+as lo_stock_missing_requirements for the contract, which compares both
+over 604 fixed and seeded runs. `LOOP_UNIT_BYPASS=requirements` returns
+None instead of K's message; the contract and the unmodified
+tests::followup::requirements_resolve_the_configured_executable_in_the_working_tree
+must fail under it.
+

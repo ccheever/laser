@@ -2,7 +2,7 @@
 import csv, json, os, shutil, subprocess, sys
 from collections import Counter
 from pathlib import Path
-import records, seams, storage, session_providers
+import baseline, records, seams, storage, session_providers
 
 root=Path.cwd()
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -108,7 +108,26 @@ def run_group(name):
         # A copied report from another machine is never evidence of this run.
         if not mode: (cwd/'evidence.json').unlink(missing_ok=True)
         if name=='gestures' and not group_build:
+            # Extend the isolated replay before fingerprinting. Keep the
+            # group's own tests, Rust vectors and K implementation intact.
+            guards=(root/'oracle/gesture_boundaries.lsrk').read_text()
+            with (cwd/'oracle/boundary.lsrk').open('a') as f: f.write(guards)
+            with (cwd/'oracle/wasm.mjs').open('a') as f:
+                f.write((root/'oracle/gesture_memory.mjs').read_text())
+            state['lead_boundaries']=guards.count('pub fn test_gesture_')
+            state['lead_wasm_controls']=['normal append','allocation failure and retry']
             state['mutation_source']=seams.gesture_sample(cwd)
+            env.setdefault('GESTURE_MUTATION_JOBS','2')
+            # The wrapper supplies laser_motion via --extern outside Cargo's
+            # dependency graph. Refresh its direct consumer on a warm run.
+            base=target/'apple-gestures'
+            if (base/'integrated/Cargo.toml').is_file() and (base/'native-target').is_dir():
+                import fcntl
+                with (base/'suite.lock').open('a') as lock:
+                    fcntl.flock(lock,fcntl.LOCK_EX)
+                    subprocess.run(['cargo','clean','--offline','--locked','--target-dir',
+                                    base/'native-target','-p','exact-motion'],cwd=base/'integrated',check=True)
+                state['refreshed_native_dependency']='exact-motion'
         if name=='gestures' and sys.platform=='darwin':
             # ld64.lld cannot parse the installed SDK's arm64e.x1 targets.
             env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
@@ -117,11 +136,15 @@ def run_group(name):
         (work/name).mkdir(exist_ok=True)
         args=['bash','./check.sh',*(['build'] if group_build else [])]
         before=archives()
+    receipt=cwd/'evidence.json'
+    previous=receipt.stat().st_mtime_ns if receipt.exists() else None
     print('Checking',name,flush=True)
     result=subprocess.run(args,cwd=cwd,env=env)
     state.update(command=' '.join(['python3',*args[1:]] if name=='lead' else args),exit=result.returncode)
     if not mode:
-        data=json.loads((cwd/'evidence.json').read_text())
+        if not receipt.is_file() or previous==receipt.stat().st_mtime_ns:
+            raise RuntimeError(f'{name} did not publish a fresh report')
+        data=json.loads(receipt.read_text())
         compiler=data.get('compiler_pin') if name=='gestures' else data.get('compiler')
         assert compiler==report['compiler'] and data['rust_pin']==report['rust_pin'], name
         state['verified_pin']=compiler
@@ -132,10 +155,25 @@ def run_group(name):
             state['build']=data.get('rung1')
             state['replay']={k:replay.get(k) for k in ('vectors','native','wasm32','adapted_rows','skip_adapter','generated')}
             state['mutations']={k:len(rows)-1 for k,rows in replay.get('mutations',{}).items()}
+            state['mutation_provenance']=replay.get('mutation_provenance',{})
+            state['shared']=data.get('shared',{})
+            expected=state['mutation_source']
+            assert set(state['mutations'])==set(expected['files']).union(expected['group_runner'])
+            state['nonrefused']=[]
+            for stem, count in state['mutations'].items():
+                meta=state['mutation_provenance'][stem]
+                assert meta['pin']==report['compiler']
+                assert count==meta['limit']==expected['limit'] and meta['seed']==expected['seed']
+                state['nonrefused'].extend(row for row in replay['mutations'][stem][1:] if row.split('\t')[5]!='refused')
+            if state['nonrefused']: failed.append(name)
             state['integration']=data.get('rung3')
             state['failures']=data.get('failures',[])
-        elif name!='lead' and not result.returncode:
-            shutil.copyfile(cwd/'evidence.json',root/name/'evidence.json')
+        elif name!='lead':
+            # Staffing changes must neither drop an adapter nor edit its owner's checkout.
+            shutil.copyfile(cwd/'evidence.json',work/name/'evidence.json')
+            state['observations']={key:data[key] for key in (
+                'vectors','wasm','native','lean','bypass','bypasses','seeds','generated',
+                'controller','differential','rung3') if key in data}
 
     if result.returncode: failed.append(name)
     if name=='lead':
@@ -232,9 +270,11 @@ def main():
     if compiler_identity()!=report['compiler_identity']:
         raise RuntimeError('compiler changed during the Apple run')
     report['failed']=sorted(set(failed))
+    status=int(bool(failed)) if mode else baseline.classify(report,root)
     dest=work/'combined-evidence.json' if mode else root/'combined-evidence.json'
     dest.write_text(json.dumps(report,indent=2)+'\n')
     print('Joined',len(libraries),'archives. Failed:',report['failed'],flush=True)
-    return int(bool(failed))
+    if not mode: print('Comparison:', report['comparison'],flush=True)
+    return status
 
 if __name__=='__main__': sys.exit(main())

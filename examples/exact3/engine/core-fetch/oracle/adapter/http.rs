@@ -10,9 +10,13 @@ pub(crate) fn request(
 ) -> Result<HttpRequest, Failure> {
     let (a, errors) =
         Wire::request_input(p, row, args, seal).map_err(|_| Failure::unspecified())?;
-    let mut dst = vec![0; 256];
-    let mut tmp = dst.clone();
-    let mut order = vec![0u32; 64];
+    // Room for the whole request on the first call: an argument byte prints
+    // as at most six bytes (\u0001) and a word of a number as at most eight.
+    let room = a.b.len().checked_mul(6).and_then(|n| n.checked_add(a.w.len().checked_mul(8)?)).and_then(|n| n.checked_add(256));
+    let mut dst = vec![0; room.ok_or_else(Failure::unspecified)?];
+    let mut tmp = vec![0; 256];
+    // Two order entries per record field; a field row takes six words.
+    let mut order = vec![0u32; a.w.len() / 3 + 64];
     let t_len = wire::end(18, a.w[17] as usize * 4).map_err(|_| Failure::unspecified())?;
     let mut t = vec![0; t_len];
     let code = loop {
@@ -25,7 +29,10 @@ pub(crate) fn request(
             wire::end(dst.len(), dst.len()).map_err(|_| Failure::unspecified())?,
             0,
         );
-        tmp.resize(dst.len(), 0);
+        tmp.resize(
+            wire::end(tmp.len(), tmp.len()).map_err(|_| Failure::unspecified())?,
+            0,
+        );
         order.resize(
             wire::end(order.len(), order.len()).map_err(|_| Failure::unspecified())?,
             0,

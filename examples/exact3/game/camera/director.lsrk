@@ -34,6 +34,16 @@ fn cam_switch(edit s: CamState, choice: u32) -> bool:
 	s.easing=s.curve
 	return false
 
+// The slot whose stepped shot the transition after this step's switch
+// starts from: the old live rig when a switch starts a blend from it, the
+// running source when a blend from a rig continues, otherwise none.
+fn cam_next_source(s: CamState) -> u32:
+	if s.ready and s.choice!=s.live and s.duration!=0:
+		if s.mixing and s.fault!=23: return GD_NONE
+		return s.live
+	if s.mixing and not s.fixed: return s.source
+	return GD_NONE
+
 fn cam_director(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 	facets fuel
 	let shift=cam_shift(t)
@@ -44,34 +54,43 @@ fn cam_director(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 		if a[16]>=s.count or a[17]!=0: return 371
 		s.choice=a[16]
 	if op==1:
+		// Rust steps every child before it switches (step_inner), so the
+		// switch comes after the loop. Frame's outside count, which Director
+		// does not use, holds the slot whose shot the coming transition
+		// starts from, or none.
 		if s.phase==1:
 			s.cursor=0
 			s.choice=a[16]
-			if s.ready: s.choice=s.live
-			let prior=s.choice
-			let switch_cut=cam_switch(edit s:, choice: a[16])
-			s.tracking=switch_cut
-			s.choice=prior
+			s.outside=cam_next_source(s)
 		else:
-			if s.slot==s.live: s.second=cam_input(a)
-			if s.slot==s.source: s.first=cam_input(a)
+			if s.slot==s.choice: s.second=cam_input(a)
+			if s.slot==s.outside: s.first=cam_input(a)
 		while s.cursor<s.count:
 			let i=s.cursor
 			s.cursor=i+1
-			if s.fault!=20 or i==s.choice or i==s.live or not s.has:
+			if s.fault!=20 or i==s.choice or (s.ready and i==s.live) or not s.has:
 				return cam_ask(edit s:, phase: 2, slot: i, request: 16)
 			// A skipped source contributes the prior displayed camera.
-			if i==s.source:
+			if i==s.outside:
 				var prior=s.last
 				prior.cut=false
 				prior.moving=false
 				s.first=prior
+		let next=s.choice
+		let switch_cut=cam_switch(edit s:, choice: next)
+		s.tracking=switch_cut
 		if s.mixing:
 			let _=cam_advance(edit s:)
 		if not s.mixing: s.nodes=0
 	else:
 		if s.phase==0 or s.phase==1:
 			let dest=s.choice
+			// Rust shifts and validates a frozen source before it visits the
+			// destination (reframe_fixed in mixed).
+			if s.mixing and s.fixed:
+				let frozen=cam_fixed(s:, shift:)
+				let early=cam_check_lens(edit s:, l: frozen.lens)
+				if early!=0: return early
 			if s.mixing and not s.fixed:
 				let src=s.source
 				return cam_ask(edit s:, phase: 3, slot: src, request: 17)
@@ -82,7 +101,6 @@ fn cam_director(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 			let dest=s.live
 			return cam_ask(edit s:, phase: 4, slot: dest, request: 17)
 		s.second=cam_input(a)
-		s.projected=true
 	var shot=s.second
 	if s.mixing:
 		var src=s.first
@@ -96,5 +114,8 @@ fn cam_director(edit s: CamState, op: u32, a: Slice[u32], t: CamTick) -> u32:
 	if op==1:
 		shot.cut=shot.cut or s.tracking or s.sticky
 		s.shift=shift
-	else: s.desired=shift
+	else:
+		// Only a projection that succeeds is kept for the next step.
+		s.projected=true
+		s.desired=shift
 	return cam_publish(edit s:, op:, a:, shot:, moving: shot.moving, hook: true)

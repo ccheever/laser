@@ -1,0 +1,57 @@
+from "types.lsrk" import ClDiagnostic
+from "text.lsrk" import base_validate
+
+// Keep the syntax span handle as well as the five wire coordinates.
+// Each diagnostic owns two byte ranges in the job's UTF-8 arena.
+pub record ClMessage:
+  generation: u64
+  origin: u32
+  detail: ClDiagnostic
+
+fn cl_messages_text(edit data: Arena[u8], text: Slice[u8]) -> bool:
+  facets fuel
+  if base_validate(text)!=as_u64(text.len): return false
+  for i in 0..<text.len:
+    if not data.push(text[i]): return false
+  return true
+
+pub fn cl_messages_add(edit rows: Arena[ClMessage], edit data: Arena[u8], generation: u64, origin: u32, span: Slice[u32], id, message: Slice[u8]) -> u32:
+  facets fuel
+  requires origin<4294967295
+  let none: u32=4294967295
+  let at=rows.len
+  if span.len!=5 or (at!=0 and rows.at(0).generation!=generation): return none
+  let start=data.len
+  if id.len>=none-start or message.len>=none-start-id.len: return none
+  if cl_messages_text(edit data:, text: id) and cl_messages_text(edit data:, text: message):
+    let mid=start+id.len
+    let detail=ClDiagnostic(id_start: start, id_end: mid, message_start: mid, message_end: data.len, source_id: span[0], line: span[1], col: span[2], end_col: span[3], expression: span[4])
+    if rows.push(ClMessage(generation:, origin:, detail:)): return at
+  while data.len>start: data.pop()
+  return none
+
+pub fn cl_messages_find(rows: Arena[ClMessage], generation: u64, index: u32) -> u32:
+  if index>=rows.len or rows.at(index).generation!=generation: return 4294967295
+  return rows.at(index).origin
+
+// Stage the whole batch for foundation's cl_merge_refusals. Preserve
+// repeated rows and original order until the consumer selects them.
+pub fn cl_messages_write(rows: Arena[ClMessage], data: Arena[u8], generation: u64, edit words: Slice[u32], edit bytes: Slice[u8]) -> bool:
+  facets fuel
+  if rows.len>words.len/9 or data.len>bytes.len: return false
+  if rows.len!=0 and rows.at(0).generation!=generation: return false
+  for i in 0..<rows.len:
+    let d=rows.at(i).detail
+    let p=i*9
+    words[p]=d.id_start
+    words[p+1]=d.id_end
+    words[p+2]=d.message_start
+    words[p+3]=d.message_end
+    words[p+4]=d.source_id
+    words[p+5]=d.line
+    words[p+6]=d.col
+    words[p+7]=d.end_col
+    words[p+8]=d.expression
+  for i in 0..<data.len:
+    bytes[i]=data.at(i)
+  return true

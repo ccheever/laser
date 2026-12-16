@@ -1,0 +1,50 @@
+from "shared.lsrk" import T262Span, T262Row
+
+// Order by key (0), or by listing tuple path/size/digest (1),
+// or by descending frequency and ascending reason (2).
+fn t262_precedes(data: Slice[u8],rows: Slice[T262Row],values: Slice[u64],mode,i,j: u32) -> bool:
+	let l=rows[i]
+	let r=rows[j]
+	let a=data.take(l.key.hi).tail(l.key.lo)
+	let b=data.take(r.key.hi).tail(r.key.lo)
+	if mode==2: return t262_rank(a:,b:,x:values[i],y:values[j])<0
+	let cmp=base_compare(a:,b:)
+	if cmp!=0: return cmp<0
+	if mode==1:
+		if values[i]!=values[j]: return values[i]<values[j]
+		let ca=data.take(l.tag).tail(l.key.hi)
+		let cb=data.take(r.tag).tail(r.key.hi)
+		return base_compare(a:ca,b:cb)<0
+	return i<j
+
+fn t262_heap(data: Slice[u8],rows: Slice[T262Row],values: Slice[u64],mode: u32,edit ids: Slice[u32],start,n: u32) -> unit:
+	facets fuel
+	var root=start
+	while root<n/2:
+		var child=(root*2)+1
+		if child+1<n and t262_precedes(data:,rows:,values:,mode:,i:ids[child],j:ids[child+1]): child+=1
+		if not t262_precedes(data:,rows:,values:,mode:,i:ids[root],j:ids[child]): break
+		ids.swap(root,child)
+		root=child
+	return
+
+@export_abi
+pub fn t262_order(data: Slice[u8],rows: Slice[T262Row],values: Slice[u64],mode: u32,edit ids: Slice[u32]) -> bool:
+	facets fuel
+	if mode>2 or ids.len<rows.len: return false
+	if mode!=0 and values.len!=rows.len: return false
+	for i in 0..<rows.len:
+		let r=rows[i]
+		if r.key.lo>r.key.hi or r.key.hi>data.len: return false
+		if mode==1 and (r.key.hi>r.tag or r.tag>data.len): return false
+	for i in 0..<rows.len: ids[i]=i
+	var k=rows.len/2
+	while k>0:
+		k=k-1
+		t262_heap(data:,rows:,values:,mode:,edit ids:,start:k,n:rows.len)
+	k=rows.len
+	while k>1:
+		k=k-1
+		ids.swap(0,k)
+		t262_heap(data:,rows:,values:,mode:,edit ids:,start:0,n:k)
+	return true

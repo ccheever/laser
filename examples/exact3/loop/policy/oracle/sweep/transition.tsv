@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+transition.lsrk	13	1	==	!=	refused	4	if path.count>prefix.len and data[path.start+prefix.len]==47 and data.eq_at(path.start,prefix): return true
+transition.lsrk	63	1	not	(removed)	refused	4	if not pt_byte(edit w:, edit dst:, x: 10): return false
+transition.lsrk	82	1	not	(removed)	refused	4	if files.len%4!=0 or not pt_utf(message): return LO_POLICY_ERROR
+transition.lsrk	90	1	files[j+2]>9223372036854775807 and files[j+2]!=~as_u64(0)	true	refused	4	if files[j+2]>9223372036854775807 and files[j+2]!=~as_u64(0): return LO_POLICY_ERROR
+transition.lsrk	125	1	or	and	refused	4	if owner==0 or t[owner+11]==0: continue
+transition.lsrk	244	1	x!=32 and x!=9 and x!=12 and x!=13	false	refused	4	if x!=32 and x!=9 and x!=12 and x!=13: state[6]=1
+transition.lsrk	266	1	and	or	refused	0	while count<lex.hashes and count<s.len-i-1 and s[i+1+count]==35: count+=1
+transition.lsrk	311	1	or	and	refused	4	if not rust or pt_scan(edit st: lex, s: line.tail(start)): state[6]=1
+transition.lsrk	332	1	original>=selected.len or selected[original]>=selected.len	false	refused	4	if original>=selected.len or selected[original]>=selected.len: return LO_POLICY_NONE
+transition.lsrk	348	1	==	!=	refused	4	if action==3: return selected[original]

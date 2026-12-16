@@ -22,10 +22,11 @@ argument names, timer repairs, duplicate attribute checks, pending method
 resolution and stable file diagnostic ordering. The [cursor notes](cursor/README.md)
 describe the representation. Grammar entry and exit, most parsing,
 expansion, rewriting and source formatting still use Rust.
-The shared base helpers in vendor/base come from snapshot 006. The
-production graph imports the 17 records it uses from a sibling
+The shared base helpers in vendor/base come from snapshot 007. The
+production graph imports the 18 records it uses from a sibling
 module that defines all 123 shared records on native64 and Wasm. PLAN.md describes the remaining local
 declarations and the single-file build used for focused tests.
+The [K parser package](EXPORTS.md#parser-calls-for-independent-k-modules) publishes child frames, pending calls, attribute values and source line lookups. The [expansion row and collection write interfaces](EXPORTS.md#expansion-rows-and-collection-writes) use the document lease.
 Shipping Rust is unchanged. The ownership table describes the finished
 design, including groups that have only declarations today.
 
@@ -59,7 +60,7 @@ or CS_NONE. See the [research notes](research.md) for limits.
 
 ## Calling and owning the interface
 
-All files join into one K module. The Rust modules in the table map to
+The flat replay joins production K into one module. The linked graph uses sibling modules for shared records, storage and document access. The Rust modules in the table map to
 source groups. Re-exports share their definition. Read public fields
 in declaration order with the same spelling, adding a trailing underscore
 for K and C keywords. Tuple positions become `arg0`, `arg1` and so on. In an
@@ -770,10 +771,12 @@ cases reached K for lexical work independently of their owner’s test status. R
 of the mixed pipeline. The final Wasm run checks the lexer vectors
 again in Node. Only a successful run writes [evidence.json](evidence.json).
 
-Scaffolding measured with wc -l comprises 4,131 lines in check.sh and
-the top level of oracle/, plus 554 lines in oracle/adapter/. The cursor
-check and oracle add 8,764 lines, including its adapter and omission checks. The compiler
-emits bindings in scratch. None of these lines count as ported.
+Scaffolding measured with wc -l comprises 4,707 lines in check.sh
+and the top level of oracle/, plus 554 lines in oracle/adapter/.
+The cursor check and oracle add 9,252 lines, including its adapter
+and omission checks. The shared scripts, generators and test files
+add 1,573 lines. Compiler bindings live in scratch. These figures
+are excluded from the ported totals.
 
 Leave CS_SHARD_CACHE unset for a clean audit. During overlapping merge
 cycles the lead can point it at private scratch to reuse passing lex
@@ -975,3 +978,56 @@ rows to distinguish a delimiter leaf from the end of a comment.
 Set CS_MUTATION_JOBS to 1, 2 or 3 for independent joint and cursor
 mutation processes. The default is one. All jobs use separate
 filenames and require failure in the selected test family.
+
+## Current inventory on base 007
+
+The 168-source join at aa4e82d684 includes all 16 groups. The
+combined ledger uses all 93 paths and the 41,181 lines in the brief.
+The earlier combined evidence covers seven groups. The table below
+reports the strongest claim of each path's writer.
+
+| Claim | Files | Rust lines |
+| --- | ---: | ---: |
+| Complete at rung 3 | 61 | 21,174 |
+| Complete at rung 2 | 3 | 2,189 |
+| Partial at rung 3 | 2 | 781 |
+| Partial at rung 2 | 6 | 3,544 |
+| Partial at rung 1 | 3 | 2,828 |
+| Untouched | 18 | 10,665 |
+
+## File, expression and attribute consumers
+
+[EXPORTS.md](EXPORTS.md) lists the standalone shared/document.lsrk
+interface for contract/lower and contract/cli. File assembly accepts
+the live declaration stream in grammar order. The lease indexes the
+checked syntax tree, retains original source occurrences across
+expansion and rejects cycles before publishing a batch of edits.
+The source.lsrk reader feeds the merged normalizer for the supported
+declarations listed in EXPORTS.md. Unfinished productions return 4.
+The dependent requests in SEAMS.tsv overlap each other and are
+excluded from the Rust coverage totals.
+
+Run bash shared/source-check.sh with RUST_TREE set to compare source
+projections and first refusals against the pinned Rust implementation.
+The fixtures include every .contract file up to 480 bytes under
+the pinned contract directory. This size bound is for reproducible
+test coverage. Callers choose their own storage limits.
+The same check exercises full, verification, selective and typed
+component expansion, including ordered refusals, region tags,
+their declaring instances and direct action calls before and after
+caller hygiene. The host replays each Wasm
+input against the native library and compares the status, all 36
+summary words and all 1,024 output bytes, including untouched bytes.
+This verifies target agreement for the probe. The Rust oracle checks
+a subset of document fields and operand paths.
+The equality-check.sh and expanded-check.sh scripts under shared/
+exercise cleared-file comparison, thunks, owner and module lookup,
+scoped expressions and ambiguous calls independently.
+
+Run bash shared/document-check.sh for a sibling import, three-arm
+tests and freestanding probes. The full check additionally uses
+cursor/inspection.lsrk on the initialized prefixes returned by the
+joined lexer, expression and statement grammar. The host checks both
+preorder and direct child IDs against the independently decoded
+grammar fields. It compares all initialized native words with Wasm.
+The projection uses no Rust adapter inside the K parser.

@@ -10,5 +10,5 @@ game/save-check/tests/harness.rs,68,test,replayed,2,oracle/replay.lsrk check.lsr
 game/save-check/tests/layouts.rs,80,test,replayed,2,../core/schema/layouts.lsrk,2/2 cases reached gc_schema_check_layouts and failed a skip control in oracle/core_cases.py.
 game/save-check/tests/malformed.rs,52,test,replayed,2,../core/saves/parse.lsrk,1/1 cases reached gc_saves_parse and failed a skip control in oracle/core_cases.py.
 game/save-check/tests/migrations.rs,432,test,replayed,2,oracle/replay.lsrk ../core/saves/parse.lsrk,15/15 cases reached gc_saves_parse and failed a skip control in oracle/core_cases.py. Includes four save-check calls in one case.
-game/save-check/tests/registration.rs,93,test,partial,2,../core/saves/routes.lsrk,5/6 cases reached gc_saves_direct and failed a skip control in oracle/core_cases.py. The seeded panic closure only calls the Rust test helper.
+game/save-check/tests/registration.rs,93,test,replayed,2,../core/saves/routes.lsrk oracle/registration.lsrk,Five cases through the save provider. The refusal helper replay covers the caught panic and all five typed refusals with per-case skip controls.
 game/save-check/tests/report_fields.rs,79,test,replayed,2,../core/saves/plan.lsrk,3/3 cases reached gc_saves_change and failed a skip control in oracle/core_cases.py.

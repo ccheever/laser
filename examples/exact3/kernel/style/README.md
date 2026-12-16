@@ -461,8 +461,16 @@ each file). For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
-The root harness has 2,734 Rust lines and the adapters have 1,216. The benchmark
-has 37 more. All scaffolding is excluded from coverage. See
+The root harness has 2,894 Rust lines and the adapters have 1,327. The benchmark
+has 37 more. The linked API comparison adds another 200 Rust lines
+in [the shared client](shared/oracle/client.rs), 303 in
+[the theme and graph comparison](shared/oracle/scope.rs) and 182
+in [the retained row comparison](shared/oracle/retained.rs). The extra CLI
+comparisons use 151 Rust lines for batches and 59 for text offers
+with a 27-line Python runner. The combined import check uses 53
+Python lines and the existing K tests. Each group's README
+counts its local adapters and test code. All scaffolding is excluded
+from coverage. See
 [evidence](evidence.json) and [research](research.md).
 
 ## Group builds
@@ -474,6 +482,12 @@ ordered paths. The default is the sorted set of its top-level K files.
 Only the build-only command skips Rust checks. Both native and Wasm probes pass every shared layout through another
 module. The complete artifact shares private helpers in one source. See the
 [lead notes](LEAD-NOTES.md) for current decisions.
+
+The check requires version 2 of the compiler's JSON test report.
+The [reader](oracle/test_report.py) verifies that every requested file
+completed, in order, with at least one test. A negative control must
+contain a failed test. An entry error, a missing file or an invalidated
+test cannot serve as evidence that a mutation was detected.
 
 ## Build adapter
 
@@ -591,8 +605,11 @@ ID buffer in that case.
 For integration the build script saves a second copy of the generated
 source with six method bodies replaced. The adapter executes the
 returned ID list with typed projections from the K generator.
-Rust retains typed payloads, Arc storage and the relative-row copy
-until those types have K owners. The test compares the first generated
+The [relative row provider](EXPORTS.md#relative-rows-and-stylepropsset_resolved)
+selects the slot list for a masked copy. Its resolved-value action
+updates the typed projection while leaving authored units intact.
+Rust transports those units and their comparison references and
+retains the typed payloads and Arc storage. The test compares the first generated
 file byte for byte with the original and compiles the second.
 
 `ks_style_props_changed_mask` compares membership and authorship
@@ -601,7 +618,11 @@ and returns requests for relative-value comparisons. The second phase
 remaining typed payload comparisons. A matching relative length suppresses
 that last comparison even if it resolved to a different number of pixels.
 `ks_style_props_changed_values` merges the requested results. The
-adapter still borrows the Rust relative values and compares typed payloads.
+adapter projects units to KsRelativeEntry and supplies equality for
+two interned expressions or two typed row values. K compares tags,
+arguments and factors. Relative storage uses the unit order in
+types.lsrk. The parsing and wire functions in lengths use their
+separate tag order in lengths/NOTES.md.
 
 ## Shared row blocks
 
@@ -795,3 +816,12 @@ the node index, parent and ordered child links, roots and DFS state.
 The [calling convention](tree/NOTES.md) covers growth and retries,
 batched edits and cascade queries. The [file table](tree/coverage.csv)
 lists the Rust ownership that remains.
+
+The [shared consumer check](shared/oracle/consumers.py) is a
+161-line supplemental driver for an integrated checkout. Run
+`python3 -B shared/oracle/consumers.py` to test the two
+[callbacks](EXPORTS.md#callbacks-requested-by-other-crates) with
+the requesting crates' own fixtures. The script assembles the CLI
+text function and its dependencies in temporary storage. It checks
+both native and Wasm results and rejects altered K providers.
+It does not update consumer sources or their coverage.

@@ -1,0 +1,38 @@
+fn ga_points(px: u32, density: f32) -> f32:
+	return f64_to_f32(u32_to_f64(px))/density
+
+fn ga_extent(px: u32, density: f32) -> f32:
+	let pt=ga_points(px:, density:)
+	let back=f32_to_f64(pt*density+0.5)
+	return ga_adjust(pt:, back:, n: u32_to_f64(px))
+
+fn ga_adjust(pt: f32, back,n: f64) -> f32:
+	let bits=f32_to_bits(pt)
+	if back<n: return f32_from_bits(bits+1)
+	if back>=n+1.0 and bits>0: return f32_from_bits(bits-1)
+	return pt
+
+// Refusal codes distinguish density, dimensions, invalid facts and a
+// mismatched pixel round trip. Only consume projected fields on success.
+@export_abi
+pub fn ga_facts(w,h: u32, density: f32, t,r,b,l: u32) -> GaFacts:
+	var result=GaFacts(status: 1, x: 0.0, y: 0.0, scale: 0.0, top: 0.0, right: 0.0, bottom: 0.0, left: 0.0)
+	if not gh_finite(density) or density<=0.0: return result
+	result.status=2
+	if w<1 or h<1 or w>8192 or h>8192: return result
+	result.x=ga_extent(px: w, density:)
+	result.y=ga_extent(px: h, density:)
+	result.scale=density
+	result.top=ga_points(px: t, density:)
+	result.right=ga_points(px: r, density:)
+	result.bottom=ga_points(px: b, density:)
+	result.left=ga_points(px: l, density:)
+	let view=GhView(x: result.x, y: result.y, scale: density, top: result.top, right: result.right, bottom: result.bottom, left: result.left)
+	let roundtrip=gh_pixels(view)
+	result.status=ga_checked(roundtrip:, w:, h:)
+	return result
+
+fn ga_checked(roundtrip: GhPixels, w,h: u32) -> u32:
+	if roundtrip.width==0: return 3
+	if roundtrip.width!=w or roundtrip.height!=h: return 4
+	return 0

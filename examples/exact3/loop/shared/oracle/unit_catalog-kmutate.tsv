@@ -1,0 +1,501 @@
+file	line	class	was	became	result	seconds	source
+unit_catalog.lsrk	60	1	and	or	refused	5	return s.start==0xffffffff and s.count==0xffffffff
+unit_catalog.lsrk	60	1	==	!=	refused	7	return s.start==0xffffffff and s.count==0xffffffff
+unit_catalog.lsrk	60	1	==	!=	refused	11	return s.start==0xffffffff and s.count==0xffffffff
+unit_catalog.lsrk	64	2	&	|	refused	9	return LoSpan(start: as_u32(word>>32), count: as_u32(word&0xffffffff))
+unit_catalog.lsrk	64	2	>>	<<	refused	8	return LoSpan(start: as_u32(word>>32), count: as_u32(word&0xffffffff))
+unit_catalog.lsrk	64	3	0xffffffff	0x100000000	refused	8	return LoSpan(start: as_u32(word>>32), count: as_u32(word&0xffffffff))
+unit_catalog.lsrk	67	2	|	&	refused	13	return as_u64(s.start)<<32|as_u64(s.count)
+unit_catalog.lsrk	67	2	<<	>>	refused	11	return as_u64(s.start)<<32|as_u64(s.count)
+unit_catalog.lsrk	70	1	lo_catalog_is_absent(s)	true	refused	6	if lo_catalog_is_absent(s): return optional
+unit_catalog.lsrk	70	1	lo_catalog_is_absent(s)	false	refused	7	if lo_catalog_is_absent(s): return optional
+unit_catalog.lsrk	71	1	and	or	refused	6	return s.start<=limit and s.count<=limit-s.start
+unit_catalog.lsrk	71	1	<=	<	refused	5	return s.start<=limit and s.count<=limit-s.start
+unit_catalog.lsrk	71	1	<=	<	refused	5	return s.start<=limit and s.count<=limit-s.start
+unit_catalog.lsrk	71	2	-	+	refused	9	return s.start<=limit and s.count<=limit-s.start
+unit_catalog.lsrk	78	1	and	or	refused	6	if x and y: return 1
+unit_catalog.lsrk	78	1	x and y	true	refused	4	if x and y: return 1
+unit_catalog.lsrk	78	1	x and y	false	refused	9	if x and y: return 1
+unit_catalog.lsrk	78	3	1	2	refused	17	if x and y: return 1
+unit_catalog.lsrk	79	1	x	true	refused	5	if x: return 0
+unit_catalog.lsrk	79	1	x	false	refused	6	if x: return 0
+unit_catalog.lsrk	80	1	y	false	refused	10	if y: return 2
+unit_catalog.lsrk	80	1	y	true	refused	7	if y: return 2
+unit_catalog.lsrk	80	3	2	1	refused	8	if y: return 2
+unit_catalog.lsrk	81	1	>	>=	refused	12	if a.start>text.len or a.count>text.len-a.start: return 3
+unit_catalog.lsrk	81	1	a.start>text.len or a.count>text.len-a.start	true	refused	5	if a.start>text.len or a.count>text.len-a.start: return 3
+unit_catalog.lsrk	81	1	>	>=	refused	9	if a.start>text.len or a.count>text.len-a.start: return 3
+unit_catalog.lsrk	81	1	or	and	refused	6	if a.start>text.len or a.count>text.len-a.start: return 3
+unit_catalog.lsrk	81	1	a.start>text.len or a.count>text.len-a.start	false	refused	7	if a.start>text.len or a.count>text.len-a.start: return 3
+unit_catalog.lsrk	81	2	-	+	refused	8	if a.start>text.len or a.count>text.len-a.start: return 3
+unit_catalog.lsrk	82	1	b.start>text.len or b.count>text.len-b.start	true	refused	4	if b.start>text.len or b.count>text.len-b.start: return 3
+unit_catalog.lsrk	82	1	or	and	refused	5	if b.start>text.len or b.count>text.len-b.start: return 3
+unit_catalog.lsrk	82	1	>	>=	refused	9	if b.start>text.len or b.count>text.len-b.start: return 3
+unit_catalog.lsrk	82	1	>	>=	refused	15	if b.start>text.len or b.count>text.len-b.start: return 3
+unit_catalog.lsrk	82	1	b.start>text.len or b.count>text.len-b.start	false	refused	8	if b.start>text.len or b.count>text.len-b.start: return 3
+unit_catalog.lsrk	82	2	-	+	refused	11	if b.start>text.len or b.count>text.len-b.start: return 3
+unit_catalog.lsrk	85	1	<	<=	refused	0	for i in 0..<left.len:
+unit_catalog.lsrk	86	1	==	!=	refused	6	if i==right.len: return 2
+unit_catalog.lsrk	86	1	i==right.len	true	refused	7	if i==right.len: return 2
+unit_catalog.lsrk	86	1	i==right.len	false	refused	14	if i==right.len: return 2
+unit_catalog.lsrk	87	1	left[i]<right[i]	false	refused	5	if left[i]<right[i]: return 0
+unit_catalog.lsrk	87	1	left[i]<right[i]	true	refused	5	if left[i]<right[i]: return 0
+unit_catalog.lsrk	87	1	<	<=	refused	6	if left[i]<right[i]: return 0
+unit_catalog.lsrk	88	1	left[i]>right[i]	false	refused	10	if left[i]>right[i]: return 2
+unit_catalog.lsrk	88	1	left[i]>right[i]	true	refused	5	if left[i]>right[i]: return 2
+unit_catalog.lsrk	88	1	>	>=	refused	13	if left[i]>right[i]: return 2
+unit_catalog.lsrk	89	1	left.len==right.len	false	refused	7	if left.len==right.len: return 1
+unit_catalog.lsrk	89	1	==	!=	refused	5	if left.len==right.len: return 1
+unit_catalog.lsrk	89	1	left.len==right.len	true	refused	12	if left.len==right.len: return 1
+unit_catalog.lsrk	89	3	1	0	refused	8	if left.len==right.len: return 1
+unit_catalog.lsrk	94	1	lo_catalog_is_absent(s) or s.count!=word.len	true	refused	5	if lo_catalog_is_absent(s) or s.count!=word.len: return false
+unit_catalog.lsrk	94	1	lo_catalog_is_absent(s) or s.count!=word.len	false	refused	6	if lo_catalog_is_absent(s) or s.count!=word.len: return false
+unit_catalog.lsrk	94	1	false	true	refused	8	if lo_catalog_is_absent(s) or s.count!=word.len: return false
+unit_catalog.lsrk	94	1	or	and	refused	5	if lo_catalog_is_absent(s) or s.count!=word.len: return false
+unit_catalog.lsrk	94	1	!=	==	refused	10	if lo_catalog_is_absent(s) or s.count!=word.len: return false
+unit_catalog.lsrk	95	1	>	>=	refused	7	if s.start>text.len or s.count>text.len-s.start: return false
+unit_catalog.lsrk	95	1	false	true	refused	6	if s.start>text.len or s.count>text.len-s.start: return false
+unit_catalog.lsrk	95	1	s.start>text.len or s.count>text.len-s.start	true	refused	7	if s.start>text.len or s.count>text.len-s.start: return false
+unit_catalog.lsrk	95	1	s.start>text.len or s.count>text.len-s.start	false	refused	6	if s.start>text.len or s.count>text.len-s.start: return false
+unit_catalog.lsrk	95	1	or	and	refused	7	if s.start>text.len or s.count>text.len-s.start: return false
+unit_catalog.lsrk	95	1	>	>=	refused	7	if s.start>text.len or s.count>text.len-s.start: return false
+unit_catalog.lsrk	95	2	-	+	refused	15	if s.start>text.len or s.count>text.len-s.start: return false
+unit_catalog.lsrk	105	2	+	-	refused	10	return 5+as_u64(units)*28+as_u64(packages)*4+as_u64(copies)*5+as_u64(labels)+as_u64(numbers)
+unit_catalog.lsrk	105	2	+	-	refused	8	return 5+as_u64(units)*28+as_u64(packages)*4+as_u64(copies)*5+as_u64(labels)+as_u64(numbers)
+unit_catalog.lsrk	105	2	+	-	refused	7	return 5+as_u64(units)*28+as_u64(packages)*4+as_u64(copies)*5+as_u64(labels)+as_u64(numbers)
+unit_catalog.lsrk	105	2	+	-	refused	11	return 5+as_u64(units)*28+as_u64(packages)*4+as_u64(copies)*5+as_u64(labels)+as_u64(numbers)
+unit_catalog.lsrk	105	2	+	-	refused	10	return 5+as_u64(units)*28+as_u64(packages)*4+as_u64(copies)*5+as_u64(labels)+as_u64(numbers)
+unit_catalog.lsrk	105	3	28	27	refused	9	return 5+as_u64(units)*28+as_u64(packages)*4+as_u64(copies)*5+as_u64(labels)+as_u64(numbers)
+unit_catalog.lsrk	105	3	4	5	refused	11	return 5+as_u64(units)*28+as_u64(packages)*4+as_u64(copies)*5+as_u64(labels)+as_u64(numbers)
+unit_catalog.lsrk	108	1	<=	<	SURVIVED	21	requires at<=w.len and 28<=w.len-at
+unit_catalog.lsrk	108	1	and	or	SURVIVED	18	requires at<=w.len and 28<=w.len-at
+unit_catalog.lsrk	108	1	<=	<	refused	8	requires at<=w.len and 28<=w.len-at
+unit_catalog.lsrk	108	2	-	+	SURVIVED	26	requires at<=w.len and 28<=w.len-at
+unit_catalog.lsrk	108	3	28	27	SURVIVED	26	requires at<=w.len and 28<=w.len-at
+unit_catalog.lsrk	109	2	+	-	refused	12	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	9	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	8	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	12	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	8	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	7	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	9	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	7	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	8	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	7	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	8	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	7	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	7	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	13	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	12	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	9	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	10	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	8	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	10	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	10	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	7	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	8	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	7	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	10	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	7	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	8	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	2	+	-	refused	7	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	3	27	26	refused	6	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	3	6	7	refused	9	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	3	24	23	refused	6	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	3	11	12	refused	9	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	3	6	5	refused	11	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	3	5	6	refused	10	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	3	1	2	refused	12	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	109	3	2	3	refused	6	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+unit_catalog.lsrk	113	1	not	(removed)	refused	5	if not lo_catalog_fits(s: u.id, limit: text, optional: false): return false
+unit_catalog.lsrk	113	1	false	true	refused	7	if not lo_catalog_fits(s: u.id, limit: text, optional: false): return false
+unit_catalog.lsrk	113	1	not lo_catalog_fits(s: u.id, limit: text, optional: false)	true	refused	11	if not lo_catalog_fits(s: u.id, limit: text, optional: false): return false
+unit_catalog.lsrk	113	1	false	true	refused	10	if not lo_catalog_fits(s: u.id, limit: text, optional: false): return false
+unit_catalog.lsrk	113	1	not lo_catalog_fits(s: u.id, limit: text, optional: false)	false	refused	7	if not lo_catalog_fits(s: u.id, limit: text, optional: false): return false
+unit_catalog.lsrk	114	1	not lo_catalog_fits(s: u.source, limit: text, optional: true)	true	refused	7	if not lo_catalog_fits(s: u.source, limit: text, optional: true): return false
+unit_catalog.lsrk	114	1	not	(removed)	refused	7	if not lo_catalog_fits(s: u.source, limit: text, optional: true): return false
+unit_catalog.lsrk	114	1	true	false	refused	8	if not lo_catalog_fits(s: u.source, limit: text, optional: true): return false
+unit_catalog.lsrk	114	1	false	true	refused	6	if not lo_catalog_fits(s: u.source, limit: text, optional: true): return false
+unit_catalog.lsrk	114	1	not lo_catalog_fits(s: u.source, limit: text, optional: true)	false	refused	8	if not lo_catalog_fits(s: u.source, limit: text, optional: true): return false
+unit_catalog.lsrk	115	1	false	true	refused	5	if not lo_catalog_fits(s: u.check, limit: text, optional: false): return false
+unit_catalog.lsrk	115	1	false	true	refused	7	if not lo_catalog_fits(s: u.check, limit: text, optional: false): return false
+unit_catalog.lsrk	115	1	not	(removed)	refused	9	if not lo_catalog_fits(s: u.check, limit: text, optional: false): return false
+unit_catalog.lsrk	115	1	not lo_catalog_fits(s: u.check, limit: text, optional: false)	false	refused	8	if not lo_catalog_fits(s: u.check, limit: text, optional: false): return false
+unit_catalog.lsrk	115	1	not lo_catalog_fits(s: u.check, limit: text, optional: false)	true	refused	9	if not lo_catalog_fits(s: u.check, limit: text, optional: false): return false
+unit_catalog.lsrk	116	1	true	false	refused	5	if not lo_catalog_fits(s: u.prepare, limit: text, optional: true): return false
+unit_catalog.lsrk	116	1	false	true	refused	12	if not lo_catalog_fits(s: u.prepare, limit: text, optional: true): return false
+unit_catalog.lsrk	116	1	not lo_catalog_fits(s: u.prepare, limit: text, optional: true)	true	refused	6	if not lo_catalog_fits(s: u.prepare, limit: text, optional: true): return false
+unit_catalog.lsrk	116	1	not lo_catalog_fits(s: u.prepare, limit: text, optional: true)	false	refused	13	if not lo_catalog_fits(s: u.prepare, limit: text, optional: true): return false
+unit_catalog.lsrk	116	1	not	(removed)	refused	8	if not lo_catalog_fits(s: u.prepare, limit: text, optional: true): return false
+unit_catalog.lsrk	117	1	not	(removed)	refused	5	if not lo_catalog_fits(s: u.build_prepare, limit: text, optional: true): return false
+unit_catalog.lsrk	117	1	false	true	refused	8	if not lo_catalog_fits(s: u.build_prepare, limit: text, optional: true): return false
+unit_catalog.lsrk	117	1	true	false	refused	6	if not lo_catalog_fits(s: u.build_prepare, limit: text, optional: true): return false
+unit_catalog.lsrk	117	1	not lo_catalog_fits(s: u.build_prepare, limit: text, optional: true)	true	refused	6	if not lo_catalog_fits(s: u.build_prepare, limit: text, optional: true): return false
+unit_catalog.lsrk	117	1	not lo_catalog_fits(s: u.build_prepare, limit: text, optional: true)	false	refused	14	if not lo_catalog_fits(s: u.build_prepare, limit: text, optional: true): return false
+unit_catalog.lsrk	118	1	not lo_catalog_fits(s: u.tool_build, limit: text, optional: true)	false	refused	7	if not lo_catalog_fits(s: u.tool_build, limit: text, optional: true): return false
+unit_catalog.lsrk	118	1	true	false	refused	6	if not lo_catalog_fits(s: u.tool_build, limit: text, optional: true): return false
+unit_catalog.lsrk	118	1	not	(removed)	refused	5	if not lo_catalog_fits(s: u.tool_build, limit: text, optional: true): return false
+unit_catalog.lsrk	118	1	not lo_catalog_fits(s: u.tool_build, limit: text, optional: true)	true	refused	6	if not lo_catalog_fits(s: u.tool_build, limit: text, optional: true): return false
+unit_catalog.lsrk	118	1	false	true	refused	20	if not lo_catalog_fits(s: u.tool_build, limit: text, optional: true): return false
+unit_catalog.lsrk	119	1	true	false	refused	4	if not lo_catalog_fits(s: u.publishes, limit: text, optional: true): return false
+unit_catalog.lsrk	119	1	false	true	refused	10	if not lo_catalog_fits(s: u.publishes, limit: text, optional: true): return false
+unit_catalog.lsrk	119	1	not lo_catalog_fits(s: u.publishes, limit: text, optional: true)	false	refused	10	if not lo_catalog_fits(s: u.publishes, limit: text, optional: true): return false
+unit_catalog.lsrk	119	1	not lo_catalog_fits(s: u.publishes, limit: text, optional: true)	true	refused	9	if not lo_catalog_fits(s: u.publishes, limit: text, optional: true): return false
+unit_catalog.lsrk	119	1	not	(removed)	refused	8	if not lo_catalog_fits(s: u.publishes, limit: text, optional: true): return false
+unit_catalog.lsrk	120	1	not lo_catalog_fits(s: u.builds, limit: text, optional: true)	true	refused	4	if not lo_catalog_fits(s: u.builds, limit: text, optional: true): return false
+unit_catalog.lsrk	120	1	not	(removed)	refused	6	if not lo_catalog_fits(s: u.builds, limit: text, optional: true): return false
+unit_catalog.lsrk	120	1	false	true	refused	9	if not lo_catalog_fits(s: u.builds, limit: text, optional: true): return false
+unit_catalog.lsrk	120	1	not lo_catalog_fits(s: u.builds, limit: text, optional: true)	false	refused	11	if not lo_catalog_fits(s: u.builds, limit: text, optional: true): return false
+unit_catalog.lsrk	120	1	true	false	refused	7	if not lo_catalog_fits(s: u.builds, limit: text, optional: true): return false
+unit_catalog.lsrk	121	1	not lo_catalog_fits(s: u.package, limit: text, optional: true)	false	refused	8	if not lo_catalog_fits(s: u.package, limit: text, optional: true): return false
+unit_catalog.lsrk	121	1	true	false	refused	5	if not lo_catalog_fits(s: u.package, limit: text, optional: true): return false
+unit_catalog.lsrk	121	1	false	true	refused	19	if not lo_catalog_fits(s: u.package, limit: text, optional: true): return false
+unit_catalog.lsrk	121	1	not	(removed)	refused	6	if not lo_catalog_fits(s: u.package, limit: text, optional: true): return false
+unit_catalog.lsrk	121	1	not lo_catalog_fits(s: u.package, limit: text, optional: true)	true	refused	10	if not lo_catalog_fits(s: u.package, limit: text, optional: true): return false
+unit_catalog.lsrk	122	1	false	true	refused	8	if not lo_catalog_fits(s: u.awaited_reason, limit: text, optional: true): return false
+unit_catalog.lsrk	122	1	not lo_catalog_fits(s: u.awaited_reason, limit: text, optional: true)	false	refused	14	if not lo_catalog_fits(s: u.awaited_reason, limit: text, optional: true): return false
+unit_catalog.lsrk	122	1	true	false	refused	11	if not lo_catalog_fits(s: u.awaited_reason, limit: text, optional: true): return false
+unit_catalog.lsrk	122	1	not	(removed)	refused	7	if not lo_catalog_fits(s: u.awaited_reason, limit: text, optional: true): return false
+unit_catalog.lsrk	122	1	not lo_catalog_fits(s: u.awaited_reason, limit: text, optional: true)	true	refused	7	if not lo_catalog_fits(s: u.awaited_reason, limit: text, optional: true): return false
+unit_catalog.lsrk	123	1	not	(removed)	refused	8	let awaited=not lo_catalog_is_absent(u.awaited_reason)
+unit_catalog.lsrk	124	1	awaited==lo_catalog_is_absent(u.awaited_until)	false	refused	7	if awaited==lo_catalog_is_absent(u.awaited_until): return false
+unit_catalog.lsrk	124	1	false	true	refused	6	if awaited==lo_catalog_is_absent(u.awaited_until): return false
+unit_catalog.lsrk	124	1	awaited==lo_catalog_is_absent(u.awaited_until)	true	refused	5	if awaited==lo_catalog_is_absent(u.awaited_until): return false
+unit_catalog.lsrk	124	1	==	!=	refused	8	if awaited==lo_catalog_is_absent(u.awaited_until): return false
+unit_catalog.lsrk	125	1	true	false	refused	5	if not lo_catalog_fits(s: u.awaited_until, limit: text, optional: true): return false
+unit_catalog.lsrk	125	1	not lo_catalog_fits(s: u.awaited_until, limit: text, optional: true)	true	refused	5	if not lo_catalog_fits(s: u.awaited_until, limit: text, optional: true): return false
+unit_catalog.lsrk	125	1	not	(removed)	refused	7	if not lo_catalog_fits(s: u.awaited_until, limit: text, optional: true): return false
+unit_catalog.lsrk	125	1	false	true	refused	10	if not lo_catalog_fits(s: u.awaited_until, limit: text, optional: true): return false
+unit_catalog.lsrk	125	1	not lo_catalog_fits(s: u.awaited_until, limit: text, optional: true)	false	refused	11	if not lo_catalog_fits(s: u.awaited_until, limit: text, optional: true): return false
+unit_catalog.lsrk	126	1	not awaited and not lo_catalog_is_absent(u.awaited_diagnostic)	true	refused	4	if not awaited and not lo_catalog_is_absent(u.awaited_diagnostic): return false
+unit_catalog.lsrk	126	1	not awaited and not lo_catalog_is_absent(u.awaited_diagnostic)	false	refused	11	if not awaited and not lo_catalog_is_absent(u.awaited_diagnostic): return false
+unit_catalog.lsrk	126	1	and	or	refused	6	if not awaited and not lo_catalog_is_absent(u.awaited_diagnostic): return false
+unit_catalog.lsrk	126	1	not	(removed)	refused	10	if not awaited and not lo_catalog_is_absent(u.awaited_diagnostic): return false
+unit_catalog.lsrk	126	1	false	true	refused	10	if not awaited and not lo_catalog_is_absent(u.awaited_diagnostic): return false
+unit_catalog.lsrk	126	1	not	(removed)	refused	14	if not awaited and not lo_catalog_is_absent(u.awaited_diagnostic): return false
+unit_catalog.lsrk	127	1	not lo_catalog_fits(s: u.awaited_diagnostic, limit: text, optional: true)	false	refused	8	if not lo_catalog_fits(s: u.awaited_diagnostic, limit: text, optional: true): return false
+unit_catalog.lsrk	127	1	not lo_catalog_fits(s: u.awaited_diagnostic, limit: text, optional: true)	true	refused	5	if not lo_catalog_fits(s: u.awaited_diagnostic, limit: text, optional: true): return false
+unit_catalog.lsrk	127	1	true	false	refused	6	if not lo_catalog_fits(s: u.awaited_diagnostic, limit: text, optional: true): return false
+unit_catalog.lsrk	127	1	false	true	refused	14	if not lo_catalog_fits(s: u.awaited_diagnostic, limit: text, optional: true): return false
+unit_catalog.lsrk	127	1	not	(removed)	refused	8	if not lo_catalog_fits(s: u.awaited_diagnostic, limit: text, optional: true): return false
+unit_catalog.lsrk	128	1	false	true	refused	8	if not lo_catalog_fits(s: u.exclusive, limit: labels, optional: false): return false
+unit_catalog.lsrk	128	1	not lo_catalog_fits(s: u.exclusive, limit: labels, optional: false)	true	refused	7	if not lo_catalog_fits(s: u.exclusive, limit: labels, optional: false): return false
+unit_catalog.lsrk	128	1	false	true	refused	10	if not lo_catalog_fits(s: u.exclusive, limit: labels, optional: false): return false
+unit_catalog.lsrk	128	1	not	(removed)	refused	8	if not lo_catalog_fits(s: u.exclusive, limit: labels, optional: false): return false
+unit_catalog.lsrk	128	1	not lo_catalog_fits(s: u.exclusive, limit: labels, optional: false)	false	refused	13	if not lo_catalog_fits(s: u.exclusive, limit: labels, optional: false): return false
+unit_catalog.lsrk	129	1	false	true	refused	11	if not lo_catalog_fits(s: u.prebuilt, limit: labels, optional: false): return false
+unit_catalog.lsrk	129	1	false	true	refused	9	if not lo_catalog_fits(s: u.prebuilt, limit: labels, optional: false): return false
+unit_catalog.lsrk	129	1	not lo_catalog_fits(s: u.prebuilt, limit: labels, optional: false)	false	refused	8	if not lo_catalog_fits(s: u.prebuilt, limit: labels, optional: false): return false
+unit_catalog.lsrk	129	1	not lo_catalog_fits(s: u.prebuilt, limit: labels, optional: false)	true	refused	8	if not lo_catalog_fits(s: u.prebuilt, limit: labels, optional: false): return false
+unit_catalog.lsrk	129	1	not	(removed)	refused	6	if not lo_catalog_fits(s: u.prebuilt, limit: labels, optional: false): return false
+unit_catalog.lsrk	130	1	not lo_catalog_fits(s: u.paths, limit: labels, optional: false)	true	refused	6	if not lo_catalog_fits(s: u.paths, limit: labels, optional: false): return false
+unit_catalog.lsrk	130	1	false	true	refused	10	if not lo_catalog_fits(s: u.paths, limit: labels, optional: false): return false
+unit_catalog.lsrk	130	1	not	(removed)	refused	5	if not lo_catalog_fits(s: u.paths, limit: labels, optional: false): return false
+unit_catalog.lsrk	130	1	not lo_catalog_fits(s: u.paths, limit: labels, optional: false)	false	refused	14	if not lo_catalog_fits(s: u.paths, limit: labels, optional: false): return false
+unit_catalog.lsrk	130	1	false	true	refused	11	if not lo_catalog_fits(s: u.paths, limit: labels, optional: false): return false
+unit_catalog.lsrk	131	1	false	true	refused	11	if not lo_catalog_fits(s: u.requires, limit: labels, optional: false): return false
+unit_catalog.lsrk	131	1	false	true	refused	11	if not lo_catalog_fits(s: u.requires, limit: labels, optional: false): return false
+unit_catalog.lsrk	131	1	not lo_catalog_fits(s: u.requires, limit: labels, optional: false)	false	refused	9	if not lo_catalog_fits(s: u.requires, limit: labels, optional: false): return false
+unit_catalog.lsrk	131	1	not	(removed)	refused	5	if not lo_catalog_fits(s: u.requires, limit: labels, optional: false): return false
+unit_catalog.lsrk	131	1	not lo_catalog_fits(s: u.requires, limit: labels, optional: false)	true	refused	12	if not lo_catalog_fits(s: u.requires, limit: labels, optional: false): return false
+unit_catalog.lsrk	132	1	false	true	refused	5	if not lo_catalog_fits(s: u.readings, limit: numbers, optional: true): return false
+unit_catalog.lsrk	132	1	not lo_catalog_fits(s: u.readings, limit: numbers, optional: true)	true	refused	5	if not lo_catalog_fits(s: u.readings, limit: numbers, optional: true): return false
+unit_catalog.lsrk	132	1	not	(removed)	refused	5	if not lo_catalog_fits(s: u.readings, limit: numbers, optional: true): return false
+unit_catalog.lsrk	132	1	true	false	refused	9	if not lo_catalog_fits(s: u.readings, limit: numbers, optional: true): return false
+unit_catalog.lsrk	132	1	not lo_catalog_fits(s: u.readings, limit: numbers, optional: true)	false	refused	8	if not lo_catalog_fits(s: u.readings, limit: numbers, optional: true): return false
+unit_catalog.lsrk	133	1	not lo_catalog_is_absent(u.readings) and u.readings.count!=5	false	refused	6	if not lo_catalog_is_absent(u.readings) and u.readings.count!=5: return false
+unit_catalog.lsrk	133	1	and	or	refused	9	if not lo_catalog_is_absent(u.readings) and u.readings.count!=5: return false
+unit_catalog.lsrk	133	1	not lo_catalog_is_absent(u.readings) and u.readings.count!=5	true	refused	6	if not lo_catalog_is_absent(u.readings) and u.readings.count!=5: return false
+unit_catalog.lsrk	133	1	false	true	refused	6	if not lo_catalog_is_absent(u.readings) and u.readings.count!=5: return false
+unit_catalog.lsrk	133	1	not	(removed)	refused	9	if not lo_catalog_is_absent(u.readings) and u.readings.count!=5: return false
+unit_catalog.lsrk	133	1	!=	==	refused	8	if not lo_catalog_is_absent(u.readings) and u.readings.count!=5: return false
+unit_catalog.lsrk	134	1	or	and	refused	4	if u.present>127 or u.flags>127 or u.gate>2: return false
+unit_catalog.lsrk	134	1	false	true	refused	5	if u.present>127 or u.flags>127 or u.gate>2: return false
+unit_catalog.lsrk	134	1	u.present>127 or u.flags>127 or u.gate>2	true	refused	5	if u.present>127 or u.flags>127 or u.gate>2: return false
+unit_catalog.lsrk	134	1	>	>=	refused	9	if u.present>127 or u.flags>127 or u.gate>2: return false
+unit_catalog.lsrk	134	1	>	>=	refused	10	if u.present>127 or u.flags>127 or u.gate>2: return false
+unit_catalog.lsrk	134	1	>	>=	refused	6	if u.present>127 or u.flags>127 or u.gate>2: return false
+unit_catalog.lsrk	134	1	or	and	refused	5	if u.present>127 or u.flags>127 or u.gate>2: return false
+unit_catalog.lsrk	134	1	u.present>127 or u.flags>127 or u.gate>2	false	refused	7	if u.present>127 or u.flags>127 or u.gate>2: return false
+unit_catalog.lsrk	134	3	2	1	refused	5	if u.present>127 or u.flags>127 or u.gate>2: return false
+unit_catalog.lsrk	135	1	<=	<	refused	9	return u.platform<=1 or u.platform==0xffffffff
+unit_catalog.lsrk	135	1	==	!=	refused	5	return u.platform<=1 or u.platform==0xffffffff
+unit_catalog.lsrk	135	1	or	and	refused	9	return u.platform<=1 or u.platform==0xffffffff
+unit_catalog.lsrk	135	3	1	2	refused	10	return u.platform<=1 or u.platform==0xffffffff
+unit_catalog.lsrk	144	1	<	<=	refused	4	if w.len<5: return 1
+unit_catalog.lsrk	144	1	w.len<5	true	refused	3	if w.len<5: return 1
+unit_catalog.lsrk	144	1	w.len<5	false	refused	10	if w.len<5: return 1
+unit_catalog.lsrk	145	1	>	>=	refused	5	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
+unit_catalog.lsrk	145	1	or	and	refused	6	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
+unit_catalog.lsrk	145	1	or	and	refused	7	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
+unit_catalog.lsrk	145	1	>	>=	refused	7	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
+unit_catalog.lsrk	145	1	>	>=	refused	7	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
+unit_catalog.lsrk	145	1	>	>=	refused	8	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
+unit_catalog.lsrk	145	1	or	and	refused	7	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
+unit_catalog.lsrk	145	1	w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff	false	refused	6	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
+unit_catalog.lsrk	145	1	or	and	refused	7	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
+unit_catalog.lsrk	145	1	w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff	true	refused	7	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
+unit_catalog.lsrk	145	1	>	>=	refused	15	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
+unit_catalog.lsrk	145	3	1	2	refused	7	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
+unit_catalog.lsrk	145	3	4	3	refused	8	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
+unit_catalog.lsrk	148	3	2	1	refused	9	let nc=as_u32(w[2])
+unit_catalog.lsrk	149	3	3	2	refused	7	let nl=as_u32(w[3])
+unit_catalog.lsrk	151	1	lo_catalog_size(units: nu, packages: np, copies: nc, labels: nl, numbers: nn)!=as_u64(w.len)	true	refused	7	if lo_catalog_size(units: nu, packages: np, copies: nc, labels: nl, numbers: nn)!=as_u64(w.len): return 1
+unit_catalog.lsrk	151	1	lo_catalog_size(units: nu, packages: np, copies: nc, labels: nl, numbers: nn)!=as_u64(w.len)	false	refused	8	if lo_catalog_size(units: nu, packages: np, copies: nc, labels: nl, numbers: nn)!=as_u64(w.len): return 1
+unit_catalog.lsrk	151	1	!=	==	refused	12	if lo_catalog_size(units: nu, packages: np, copies: nc, labels: nl, numbers: nn)!=as_u64(w.len): return 1
+unit_catalog.lsrk	153	2	+	-	refused	6	let pp=up+nu*28
+unit_catalog.lsrk	154	2	+	-	refused	12	let cp=pp+np*4
+unit_catalog.lsrk	155	2	+	-	refused	8	let lp=cp+nc*5
+unit_catalog.lsrk	156	2	+	-	refused	9	let mp=lp+nl
+unit_catalog.lsrk	157	1	<	<=	refused	0	for i in 0..<nl:
+unit_catalog.lsrk	158	1	false	true	refused	7	if not lo_catalog_fits(s: lo_catalog_span(w[lp+i]), limit: text.len, optional: false): return as_u64(lp+i)+1
+unit_catalog.lsrk	158	1	not lo_catalog_fits(s: lo_catalog_span(w[lp+i]), limit: text.len, optional: false)	true	refused	5	if not lo_catalog_fits(s: lo_catalog_span(w[lp+i]), limit: text.len, optional: false): return as_u64(lp+i)+1
+unit_catalog.lsrk	158	1	not lo_catalog_fits(s: lo_catalog_span(w[lp+i]), limit: text.len, optional: false)	false	refused	6	if not lo_catalog_fits(s: lo_catalog_span(w[lp+i]), limit: text.len, optional: false): return as_u64(lp+i)+1
+unit_catalog.lsrk	158	1	not	(removed)	refused	8	if not lo_catalog_fits(s: lo_catalog_span(w[lp+i]), limit: text.len, optional: false): return as_u64(lp+i)+1
+unit_catalog.lsrk	158	2	+	-	refused	7	if not lo_catalog_fits(s: lo_catalog_span(w[lp+i]), limit: text.len, optional: false): return as_u64(lp+i)+1
+unit_catalog.lsrk	158	2	+	-	refused	9	if not lo_catalog_fits(s: lo_catalog_span(w[lp+i]), limit: text.len, optional: false): return as_u64(lp+i)+1
+unit_catalog.lsrk	158	2	+	-	refused	8	if not lo_catalog_fits(s: lo_catalog_span(w[lp+i]), limit: text.len, optional: false): return as_u64(lp+i)+1
+unit_catalog.lsrk	158	3	1	0	refused	8	if not lo_catalog_fits(s: lo_catalog_span(w[lp+i]), limit: text.len, optional: false): return as_u64(lp+i)+1
+unit_catalog.lsrk	159	1	<	<=	refused	0	for i in 0..<nu:
+unit_catalog.lsrk	160	2	+	-	refused	9	let at=up+i*28
+unit_catalog.lsrk	161	1	<	<=	refused	0	for j in 24..<28:
+unit_catalog.lsrk	162	1	w[at+j]>0xffffffff	true	refused	5	if w[at+j]>0xffffffff: return as_u64(at)+1
+unit_catalog.lsrk	162	1	w[at+j]>0xffffffff	false	refused	9	if w[at+j]>0xffffffff: return as_u64(at)+1
+unit_catalog.lsrk	162	1	>	>=	refused	7	if w[at+j]>0xffffffff: return as_u64(at)+1
+unit_catalog.lsrk	162	2	+	-	refused	16	if w[at+j]>0xffffffff: return as_u64(at)+1
+unit_catalog.lsrk	162	2	+	-	refused	12	if w[at+j]>0xffffffff: return as_u64(at)+1
+unit_catalog.lsrk	163	1	not lo_catalog_unit_valid(u: lo_catalog_unit_at(w:, at:), text: text.len, labels: nl, numbers: nn)	true	refused	4	if not lo_catalog_unit_valid(u: lo_catalog_unit_at(w:, at:), text: text.len, labels: nl, numbers: nn): return as_u64(at)+1
+unit_catalog.lsrk	163	1	not	(removed)	refused	6	if not lo_catalog_unit_valid(u: lo_catalog_unit_at(w:, at:), text: text.len, labels: nl, numbers: nn): return as_u64(at)+1
+unit_catalog.lsrk	163	1	not lo_catalog_unit_valid(u: lo_catalog_unit_at(w:, at:), text: text.len, labels: nl, numbers: nn)	false	refused	7	if not lo_catalog_unit_valid(u: lo_catalog_unit_at(w:, at:), text: text.len, labels: nl, numbers: nn): return as_u64(at)+1
+unit_catalog.lsrk	163	2	+	-	refused	10	if not lo_catalog_unit_valid(u: lo_catalog_unit_at(w:, at:), text: text.len, labels: nl, numbers: nn): return as_u64(at)+1
+unit_catalog.lsrk	164	1	<	<=	refused	0	for i in 0..<np:
+unit_catalog.lsrk	165	2	+	-	refused	8	let at=pp+i*4
+unit_catalog.lsrk	167	1	false	true	refused	11	if not lo_catalog_fits(s: name, limit: text.len, optional: false): return as_u64(at)+1
+unit_catalog.lsrk	167	1	not lo_catalog_fits(s: name, limit: text.len, optional: false)	true	refused	4	if not lo_catalog_fits(s: name, limit: text.len, optional: false): return as_u64(at)+1
+unit_catalog.lsrk	167	1	not	(removed)	refused	6	if not lo_catalog_fits(s: name, limit: text.len, optional: false): return as_u64(at)+1
+unit_catalog.lsrk	167	1	not lo_catalog_fits(s: name, limit: text.len, optional: false)	false	refused	12	if not lo_catalog_fits(s: name, limit: text.len, optional: false): return as_u64(at)+1
+unit_catalog.lsrk	167	2	+	-	refused	13	if not lo_catalog_fits(s: name, limit: text.len, optional: false): return as_u64(at)+1
+unit_catalog.lsrk	167	3	1	2	refused	10	if not lo_catalog_fits(s: name, limit: text.len, optional: false): return as_u64(at)+1
+unit_catalog.lsrk	168	1	false	true	refused	11	if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+unit_catalog.lsrk	168	1	not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false)	false	refused	12	if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+unit_catalog.lsrk	168	1	not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false)	true	refused	6	if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+unit_catalog.lsrk	168	1	not	(removed)	refused	7	if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+unit_catalog.lsrk	168	2	+	-	refused	18	if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+unit_catalog.lsrk	168	2	+	-	refused	17	if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+unit_catalog.lsrk	169	1	false	true	refused	7	if not lo_catalog_fits(s: lo_catalog_span(w[at+2]), limit: nl, optional: false): return as_u64(at)+3
+unit_catalog.lsrk	169	1	not	(removed)	refused	6	if not lo_catalog_fits(s: lo_catalog_span(w[at+2]), limit: nl, optional: false): return as_u64(at)+3
+unit_catalog.lsrk	169	1	not lo_catalog_fits(s: lo_catalog_span(w[at+2]), limit: nl, optional: false)	false	refused	10	if not lo_catalog_fits(s: lo_catalog_span(w[at+2]), limit: nl, optional: false): return as_u64(at)+3
+unit_catalog.lsrk	169	1	not lo_catalog_fits(s: lo_catalog_span(w[at+2]), limit: nl, optional: false)	true	refused	9	if not lo_catalog_fits(s: lo_catalog_span(w[at+2]), limit: nl, optional: false): return as_u64(at)+3
+unit_catalog.lsrk	169	2	+	-	refused	14	if not lo_catalog_fits(s: lo_catalog_span(w[at+2]), limit: nl, optional: false): return as_u64(at)+3
+unit_catalog.lsrk	169	2	+	-	refused	14	if not lo_catalog_fits(s: lo_catalog_span(w[at+2]), limit: nl, optional: false): return as_u64(at)+3
+unit_catalog.lsrk	170	1	w[at+3]>1	false	refused	6	if w[at+3]>1: return as_u64(at)+4
+unit_catalog.lsrk	170	1	w[at+3]>1	true	refused	6	if w[at+3]>1: return as_u64(at)+4
+unit_catalog.lsrk	170	1	>	>=	refused	5	if w[at+3]>1: return as_u64(at)+4
+unit_catalog.lsrk	170	2	+	-	refused	8	if w[at+3]>1: return as_u64(at)+4
+unit_catalog.lsrk	170	2	+	-	refused	6	if w[at+3]>1: return as_u64(at)+4
+unit_catalog.lsrk	170	3	4	3	refused	7	if w[at+3]>1: return as_u64(at)+4
+unit_catalog.lsrk	171	1	i>0 and lo_catalog_compare(text:, a: lo_catalog_span(w[at-4]), b: name)!=0	true	refused	4	if i>0 and lo_catalog_compare(text:, a: lo_catalog_span(w[at-4]), b: name)!=0: return as_u64(at)+1
+unit_catalog.lsrk	171	1	and	or	refused	7	if i>0 and lo_catalog_compare(text:, a: lo_catalog_span(w[at-4]), b: name)!=0: return as_u64(at)+1
+unit_catalog.lsrk	171	1	!=	==	refused	6	if i>0 and lo_catalog_compare(text:, a: lo_catalog_span(w[at-4]), b: name)!=0: return as_u64(at)+1
+unit_catalog.lsrk	171	1	>	>=	refused	7	if i>0 and lo_catalog_compare(text:, a: lo_catalog_span(w[at-4]), b: name)!=0: return as_u64(at)+1
+unit_catalog.lsrk	171	1	i>0 and lo_catalog_compare(text:, a: lo_catalog_span(w[at-4]), b: name)!=0	false	refused	10	if i>0 and lo_catalog_compare(text:, a: lo_catalog_span(w[at-4]), b: name)!=0: return as_u64(at)+1
+unit_catalog.lsrk	171	2	+	-	refused	7	if i>0 and lo_catalog_compare(text:, a: lo_catalog_span(w[at-4]), b: name)!=0: return as_u64(at)+1
+unit_catalog.lsrk	171	2	-	+	refused	14	if i>0 and lo_catalog_compare(text:, a: lo_catalog_span(w[at-4]), b: name)!=0: return as_u64(at)+1
+unit_catalog.lsrk	172	1	<	<=	refused	0	for i in 0..<nc:
+unit_catalog.lsrk	173	2	+	-	refused	13	let at=cp+i*5
+unit_catalog.lsrk	174	1	not lo_catalog_fits(s: lo_catalog_span(w[at]), limit: text.len, optional: false)	true	refused	4	if not lo_catalog_fits(s: lo_catalog_span(w[at]), limit: text.len, optional: false): return as_u64(at)+1
+unit_catalog.lsrk	174	1	false	true	refused	9	if not lo_catalog_fits(s: lo_catalog_span(w[at]), limit: text.len, optional: false): return as_u64(at)+1
+unit_catalog.lsrk	174	1	not lo_catalog_fits(s: lo_catalog_span(w[at]), limit: text.len, optional: false)	false	refused	12	if not lo_catalog_fits(s: lo_catalog_span(w[at]), limit: text.len, optional: false): return as_u64(at)+1
+unit_catalog.lsrk	174	1	not	(removed)	refused	11	if not lo_catalog_fits(s: lo_catalog_span(w[at]), limit: text.len, optional: false): return as_u64(at)+1
+unit_catalog.lsrk	174	2	+	-	refused	15	if not lo_catalog_fits(s: lo_catalog_span(w[at]), limit: text.len, optional: false): return as_u64(at)+1
+unit_catalog.lsrk	175	1	not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false)	true	refused	5	if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+unit_catalog.lsrk	175	1	not	(removed)	refused	7	if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+unit_catalog.lsrk	175	1	not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false)	false	refused	10	if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+unit_catalog.lsrk	175	1	false	true	refused	13	if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+unit_catalog.lsrk	175	2	+	-	refused	14	if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+unit_catalog.lsrk	175	2	+	-	refused	12	if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+unit_catalog.lsrk	175	3	1	2	refused	10	if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+unit_catalog.lsrk	176	1	<	<=	refused	0	for j in 2..<5:
+unit_catalog.lsrk	177	1	not lo_catalog_fits(s: lo_catalog_span(w[at+j]), limit: text.len, optional: true)	false	refused	10	if not lo_catalog_fits(s: lo_catalog_span(w[at+j]), limit: text.len, optional: true): return as_u64(at+j)+1
+unit_catalog.lsrk	177	1	true	false	refused	5	if not lo_catalog_fits(s: lo_catalog_span(w[at+j]), limit: text.len, optional: true): return as_u64(at+j)+1
+unit_catalog.lsrk	177	1	not	(removed)	refused	7	if not lo_catalog_fits(s: lo_catalog_span(w[at+j]), limit: text.len, optional: true): return as_u64(at+j)+1
+unit_catalog.lsrk	177	1	not lo_catalog_fits(s: lo_catalog_span(w[at+j]), limit: text.len, optional: true)	true	refused	8	if not lo_catalog_fits(s: lo_catalog_span(w[at+j]), limit: text.len, optional: true): return as_u64(at+j)+1
+unit_catalog.lsrk	177	2	+	-	refused	13	if not lo_catalog_fits(s: lo_catalog_span(w[at+j]), limit: text.len, optional: true): return as_u64(at+j)+1
+unit_catalog.lsrk	177	2	+	-	refused	13	if not lo_catalog_fits(s: lo_catalog_span(w[at+j]), limit: text.len, optional: true): return as_u64(at+j)+1
+unit_catalog.lsrk	177	2	+	-	refused	15	if not lo_catalog_fits(s: lo_catalog_span(w[at+j]), limit: text.len, optional: true): return as_u64(at+j)+1
+unit_catalog.lsrk	177	3	1	0	refused	16	if not lo_catalog_fits(s: lo_catalog_span(w[at+j]), limit: text.len, optional: true): return as_u64(at+j)+1
+unit_catalog.lsrk	183	1	<	<=	refused	0	for i in 0..<nl:
+unit_catalog.lsrk	184	1	not	(removed)	refused	6	if not labels.push(lo_catalog_span(w[lp+i])): return as_u64(lp+i)+1
+unit_catalog.lsrk	184	1	not labels.push(lo_catalog_span(w[lp+i]))	true	refused	8	if not labels.push(lo_catalog_span(w[lp+i])): return as_u64(lp+i)+1
+unit_catalog.lsrk	184	1	not labels.push(lo_catalog_span(w[lp+i]))	false	refused	7	if not labels.push(lo_catalog_span(w[lp+i])): return as_u64(lp+i)+1
+unit_catalog.lsrk	184	2	+	-	refused	9	if not labels.push(lo_catalog_span(w[lp+i])): return as_u64(lp+i)+1
+unit_catalog.lsrk	184	2	+	-	refused	10	if not labels.push(lo_catalog_span(w[lp+i])): return as_u64(lp+i)+1
+unit_catalog.lsrk	184	2	+	-	refused	12	if not labels.push(lo_catalog_span(w[lp+i])): return as_u64(lp+i)+1
+unit_catalog.lsrk	185	1	<	<=	refused	0	for i in 0..<nn:
+unit_catalog.lsrk	186	1	not numbers.push(w[mp+i])	true	refused	5	if not numbers.push(w[mp+i]): return as_u64(mp+i)+1
+unit_catalog.lsrk	186	1	not numbers.push(w[mp+i])	false	refused	4	if not numbers.push(w[mp+i]): return as_u64(mp+i)+1
+unit_catalog.lsrk	186	1	not	(removed)	refused	5	if not numbers.push(w[mp+i]): return as_u64(mp+i)+1
+unit_catalog.lsrk	186	2	+	-	refused	10	if not numbers.push(w[mp+i]): return as_u64(mp+i)+1
+unit_catalog.lsrk	186	2	+	-	refused	14	if not numbers.push(w[mp+i]): return as_u64(mp+i)+1
+unit_catalog.lsrk	186	2	+	-	refused	9	if not numbers.push(w[mp+i]): return as_u64(mp+i)+1
+unit_catalog.lsrk	186	3	1	0	refused	6	if not numbers.push(w[mp+i]): return as_u64(mp+i)+1
+unit_catalog.lsrk	187	1	<	<=	refused	0	for i in 0..<nu:
+unit_catalog.lsrk	188	1	lo_catalog_unit_add(edit units:, u: lo_catalog_unit_at(w:, at: up+i*28))!=i	true	refused	5	if lo_catalog_unit_add(edit units:, u: lo_catalog_unit_at(w:, at: up+i*28))!=i: return as_u64(up+i*28)+1
+unit_catalog.lsrk	188	1	lo_catalog_unit_add(edit units:, u: lo_catalog_unit_at(w:, at: up+i*28))!=i	false	refused	5	if lo_catalog_unit_add(edit units:, u: lo_catalog_unit_at(w:, at: up+i*28))!=i: return as_u64(up+i*28)+1
+unit_catalog.lsrk	188	1	!=	==	refused	8	if lo_catalog_unit_add(edit units:, u: lo_catalog_unit_at(w:, at: up+i*28))!=i: return as_u64(up+i*28)+1
+unit_catalog.lsrk	188	2	+	-	refused	10	if lo_catalog_unit_add(edit units:, u: lo_catalog_unit_at(w:, at: up+i*28))!=i: return as_u64(up+i*28)+1
+unit_catalog.lsrk	188	2	+	-	refused	9	if lo_catalog_unit_add(edit units:, u: lo_catalog_unit_at(w:, at: up+i*28))!=i: return as_u64(up+i*28)+1
+unit_catalog.lsrk	188	2	+	-	refused	6	if lo_catalog_unit_add(edit units:, u: lo_catalog_unit_at(w:, at: up+i*28))!=i: return as_u64(up+i*28)+1
+unit_catalog.lsrk	188	3	1	0	refused	8	if lo_catalog_unit_add(edit units:, u: lo_catalog_unit_at(w:, at: up+i*28))!=i: return as_u64(up+i*28)+1
+unit_catalog.lsrk	189	1	<	<=	refused	0	for i in 0..<np:
+unit_catalog.lsrk	190	2	+	-	refused	9	let at=pp+i*4
+unit_catalog.lsrk	191	1	not packages.push(LoCatalogPackage(name: lo_catalog_span(w[at]), directory: lo_catalog_span(w[at+1]), dependencies: lo_catalog_span(w[at+2]), member: as_u32(w[at+3])))	false	refused	5	if not packages.push(LoCatalogPackage(name: lo_catalog_span(w[at]), directory: lo_catalog_span(w[at+1]), dependencies: lo_catalog_span(w[at+2]), member: as_u32(w[at+3]))): return as_u64(at)+1
+unit_catalog.lsrk	191	1	not	(removed)	refused	6	if not packages.push(LoCatalogPackage(name: lo_catalog_span(w[at]), directory: lo_catalog_span(w[at+1]), dependencies: lo_catalog_span(w[at+2]), member: as_u32(w[at+3]))): return as_u64(at)+1
+unit_catalog.lsrk	191	1	not packages.push(LoCatalogPackage(name: lo_catalog_span(w[at]), directory: lo_catalog_span(w[at+1]), dependencies: lo_catalog_span(w[at+2]), member: as_u32(w[at+3])))	true	refused	7	if not packages.push(LoCatalogPackage(name: lo_catalog_span(w[at]), directory: lo_catalog_span(w[at+1]), dependencies: lo_catalog_span(w[at+2]), member: as_u32(w[at+3]))): return as_u64(at)+1
+unit_catalog.lsrk	191	2	+	-	refused	9	if not packages.push(LoCatalogPackage(name: lo_catalog_span(w[at]), directory: lo_catalog_span(w[at+1]), dependencies: lo_catalog_span(w[at+2]), member: as_u32(w[at+3]))): return as_u64(at)+1
+unit_catalog.lsrk	191	2	+	-	refused	14	if not packages.push(LoCatalogPackage(name: lo_catalog_span(w[at]), directory: lo_catalog_span(w[at+1]), dependencies: lo_catalog_span(w[at+2]), member: as_u32(w[at+3]))): return as_u64(at)+1
+unit_catalog.lsrk	191	2	+	-	refused	7	if not packages.push(LoCatalogPackage(name: lo_catalog_span(w[at]), directory: lo_catalog_span(w[at+1]), dependencies: lo_catalog_span(w[at+2]), member: as_u32(w[at+3]))): return as_u64(at)+1
+unit_catalog.lsrk	191	2	+	-	refused	7	if not packages.push(LoCatalogPackage(name: lo_catalog_span(w[at]), directory: lo_catalog_span(w[at+1]), dependencies: lo_catalog_span(w[at+2]), member: as_u32(w[at+3]))): return as_u64(at)+1
+unit_catalog.lsrk	191	3	1	2	refused	8	if not packages.push(LoCatalogPackage(name: lo_catalog_span(w[at]), directory: lo_catalog_span(w[at+1]), dependencies: lo_catalog_span(w[at+2]), member: as_u32(w[at+3]))): return as_u64(at)+1
+unit_catalog.lsrk	192	1	<	<=	refused	0	for i in 0..<nc:
+unit_catalog.lsrk	193	2	+	-	refused	11	let at=cp+i*5
+unit_catalog.lsrk	194	1	not copies.push(LoCatalogCopy(file: lo_catalog_span(w[at]), at: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), package: lo_catalog_span(w[at+3]), prepare: lo_catalog_span(w[at+4])))	true	refused	6	if not copies.push(LoCatalogCopy(file: lo_catalog_span(w[at]), at: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), package: lo_catalog_span(w[at+3]), prepare: lo_catalog_span(w[at+4]))): return as_u64(at)+1
+unit_catalog.lsrk	194	1	not	(removed)	refused	14	if not copies.push(LoCatalogCopy(file: lo_catalog_span(w[at]), at: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), package: lo_catalog_span(w[at+3]), prepare: lo_catalog_span(w[at+4]))): return as_u64(at)+1
+unit_catalog.lsrk	194	1	not copies.push(LoCatalogCopy(file: lo_catalog_span(w[at]), at: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), package: lo_catalog_span(w[at+3]), prepare: lo_catalog_span(w[at+4])))	false	refused	9	if not copies.push(LoCatalogCopy(file: lo_catalog_span(w[at]), at: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), package: lo_catalog_span(w[at+3]), prepare: lo_catalog_span(w[at+4]))): return as_u64(at)+1
+unit_catalog.lsrk	194	2	+	-	refused	12	if not copies.push(LoCatalogCopy(file: lo_catalog_span(w[at]), at: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), package: lo_catalog_span(w[at+3]), prepare: lo_catalog_span(w[at+4]))): return as_u64(at)+1
+unit_catalog.lsrk	194	2	+	-	refused	9	if not copies.push(LoCatalogCopy(file: lo_catalog_span(w[at]), at: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), package: lo_catalog_span(w[at+3]), prepare: lo_catalog_span(w[at+4]))): return as_u64(at)+1
+unit_catalog.lsrk	194	2	+	-	refused	8	if not copies.push(LoCatalogCopy(file: lo_catalog_span(w[at]), at: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), package: lo_catalog_span(w[at+3]), prepare: lo_catalog_span(w[at+4]))): return as_u64(at)+1
+unit_catalog.lsrk	194	2	+	-	refused	7	if not copies.push(LoCatalogCopy(file: lo_catalog_span(w[at]), at: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), package: lo_catalog_span(w[at+3]), prepare: lo_catalog_span(w[at+4]))): return as_u64(at)+1
+unit_catalog.lsrk	194	2	+	-	refused	8	if not copies.push(LoCatalogCopy(file: lo_catalog_span(w[at]), at: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), package: lo_catalog_span(w[at+3]), prepare: lo_catalog_span(w[at+4]))): return as_u64(at)+1
+unit_catalog.lsrk	200	1	not units.push(u)	false	refused	6	if not units.push(u): return 0xffffffff
+unit_catalog.lsrk	200	1	not	(removed)	refused	8	if not units.push(u): return 0xffffffff
+unit_catalog.lsrk	200	1	not units.push(u)	true	refused	8	if not units.push(u): return 0xffffffff
+unit_catalog.lsrk	200	3	0xffffffff	0xfffffffe	SURVIVED	27	if not units.push(u): return 0xffffffff
+unit_catalog.lsrk	206	1	<	<=	refused	0	for i in 0..<units.len:
+unit_catalog.lsrk	207	1	lo_catalog_equal(text:, s: units.at(i).id, word: id)	true	refused	6	if lo_catalog_equal(text:, s: units.at(i).id, word: id): return i
+unit_catalog.lsrk	207	1	lo_catalog_equal(text:, s: units.at(i).id, word: id)	false	refused	6	if lo_catalog_equal(text:, s: units.at(i).id, word: id): return i
+unit_catalog.lsrk	208	3	0xffffffff	0xfffffffe	refused	6	return 0xffffffff
+unit_catalog.lsrk	215	1	low<high	false	refused	7	while low<high:
+unit_catalog.lsrk	215	1	<	<=	timeout	120	while low<high:
+unit_catalog.lsrk	216	2	+	-	refused	9	let mid=low+(high-low)/2
+unit_catalog.lsrk	216	2	-	+	refused	12	let mid=low+(high-low)/2
+unit_catalog.lsrk	218	1	s.start>text.len or s.count>text.len-s.start	true	refused	7	if s.start>text.len or s.count>text.len-s.start: return 0xffffffff
+unit_catalog.lsrk	218	1	or	and	refused	5	if s.start>text.len or s.count>text.len-s.start: return 0xffffffff
+unit_catalog.lsrk	218	1	>	>=	refused	6	if s.start>text.len or s.count>text.len-s.start: return 0xffffffff
+unit_catalog.lsrk	218	1	>	>=	refused	8	if s.start>text.len or s.count>text.len-s.start: return 0xffffffff
+unit_catalog.lsrk	218	1	s.start>text.len or s.count>text.len-s.start	false	refused	8	if s.start>text.len or s.count>text.len-s.start: return 0xffffffff
+unit_catalog.lsrk	218	2	-	+	refused	8	if s.start>text.len or s.count>text.len-s.start: return 0xffffffff
+unit_catalog.lsrk	222	1	order==1 and i<key.len and i<name.len	false	refused	5	while order==1 and i<key.len and i<name.len:
+unit_catalog.lsrk	222	1	and	or	refused	6	while order==1 and i<key.len and i<name.len:
+unit_catalog.lsrk	222	1	and	or	refused	10	while order==1 and i<key.len and i<name.len:
+unit_catalog.lsrk	222	1	==	!=	refused	5	while order==1 and i<key.len and i<name.len:
+unit_catalog.lsrk	222	1	<	<=	refused	10	while order==1 and i<key.len and i<name.len:
+unit_catalog.lsrk	222	1	<	<=	refused	11	while order==1 and i<key.len and i<name.len:
+unit_catalog.lsrk	223	1	<	<=	refused	6	if key[i]<name[i]: order=0
+unit_catalog.lsrk	223	1	key[i]<name[i]	true	refused	6	if key[i]<name[i]: order=0
+unit_catalog.lsrk	223	1	key[i]<name[i]	false	refused	6	if key[i]<name[i]: order=0
+unit_catalog.lsrk	224	1	>	>=	refused	7	if key[i]>name[i]: order=2
+unit_catalog.lsrk	224	1	key[i]>name[i]	false	refused	6	if key[i]>name[i]: order=2
+unit_catalog.lsrk	224	1	key[i]>name[i]	true	refused	10	if key[i]>name[i]: order=2
+unit_catalog.lsrk	226	1	order==1	true	refused	9	if order==1:
+unit_catalog.lsrk	226	1	order==1	false	refused	9	if order==1:
+unit_catalog.lsrk	226	1	==	!=	refused	11	if order==1:
+unit_catalog.lsrk	227	1	key.len<name.len	false	refused	10	if key.len<name.len: order=0
+unit_catalog.lsrk	227	1	<	<=	refused	6	if key.len<name.len: order=0
+unit_catalog.lsrk	227	1	key.len<name.len	true	refused	7	if key.len<name.len: order=0
+unit_catalog.lsrk	227	3	0	1	refused	15	if key.len<name.len: order=0
+unit_catalog.lsrk	228	1	>	>=	refused	6	if key.len>name.len: order=2
+unit_catalog.lsrk	228	1	key.len>name.len	true	refused	6	if key.len>name.len: order=2
+unit_catalog.lsrk	228	1	key.len>name.len	false	refused	14	if key.len>name.len: order=2
+unit_catalog.lsrk	229	1	order==1	true	refused	5	if order==1: return mid
+unit_catalog.lsrk	229	1	order==1	false	refused	5	if order==1: return mid
+unit_catalog.lsrk	229	1	==	!=	refused	5	if order==1: return mid
+unit_catalog.lsrk	230	1	order==0	false	refused	9	if order==0:
+unit_catalog.lsrk	230	1	==	!=	refused	5	if order==0:
+unit_catalog.lsrk	230	1	order==0	true	refused	6	if order==0:
+unit_catalog.lsrk	231	2	+	-	refused	10	low=mid+1
+unit_catalog.lsrk	238	1	<=	<	refused	5	requires index<units.len and gate<=2
+unit_catalog.lsrk	238	1	and	or	refused	13	requires index<units.len and gate<=2
+unit_catalog.lsrk	238	1	<	<=	refused	17	requires index<units.len and gate<=2
+unit_catalog.lsrk	242	1	true	false	refused	6	return true
+unit_catalog.lsrk	246	1	<	<=	refused	10	requires index<units.len and (platform<=1 or platform==0xffffffff)
+unit_catalog.lsrk	246	1	==	!=	refused	8	requires index<units.len and (platform<=1 or platform==0xffffffff)
+unit_catalog.lsrk	246	1	<=	<	refused	8	requires index<units.len and (platform<=1 or platform==0xffffffff)
+unit_catalog.lsrk	246	1	and	or	refused	8	requires index<units.len and (platform<=1 or platform==0xffffffff)
+unit_catalog.lsrk	246	1	or	and	refused	7	requires index<units.len and (platform<=1 or platform==0xffffffff)
+unit_catalog.lsrk	250	1	true	false	refused	6	return true
+unit_catalog.lsrk	254	1	<	<=	refused	8	requires index<units.len and flags<=127
+unit_catalog.lsrk	254	1	and	or	refused	11	requires index<units.len and flags<=127
+unit_catalog.lsrk	254	1	<=	<	refused	12	requires index<units.len and flags<=127
+unit_catalog.lsrk	258	1	true	false	refused	7	return true
+unit_catalog.lsrk	261	1	==	!=	refused	11	return u.gate==2
+unit_catalog.lsrk	261	3	2	1	refused	10	return u.gate==2
+unit_catalog.lsrk	265	1	(u.present&8)!=0	true	refused	5	if (u.present&8)!=0: return u.measured_ms
+unit_catalog.lsrk	265	1	(u.present&8)!=0	false	refused	6	if (u.present&8)!=0: return u.measured_ms
+unit_catalog.lsrk	265	1	!=	==	refused	7	if (u.present&8)!=0: return u.measured_ms
+unit_catalog.lsrk	265	2	&	|	refused	8	if (u.present&8)!=0: return u.measured_ms
+unit_catalog.lsrk	269	1	u.platform==0	false	refused	6	if u.platform==0: return 0
+unit_catalog.lsrk	269	1	==	!=	refused	6	if u.platform==0: return 0
+unit_catalog.lsrk	269	1	u.platform==0	true	refused	8	if u.platform==0: return 0
+unit_catalog.lsrk	269	3	0	1	refused	10	if u.platform==0: return 0
+unit_catalog.lsrk	276	1	!=	==	refused	8	if prep!=1: return prep
+unit_catalog.lsrk	276	1	prep!=1	false	refused	5	if prep!=1: return prep
+unit_catalog.lsrk	276	1	prep!=1	true	refused	9	if prep!=1: return prep
+unit_catalog.lsrk	276	3	1	0	refused	7	if prep!=1: return prep
+unit_catalog.lsrk	283	1	need>as_u64(w.len)	true	refused	6	if need>as_u64(w.len): return need
+unit_catalog.lsrk	283	1	need>as_u64(w.len)	false	refused	6	if need>as_u64(w.len): return need
+unit_catalog.lsrk	283	1	>	>=	refused	7	if need>as_u64(w.len): return need
+unit_catalog.lsrk	285	3	1	0	refused	7	w[1]=as_u64(packages.len)
+unit_catalog.lsrk	287	3	3	4	refused	10	w[3]=as_u64(labels.len)
+unit_catalog.lsrk	288	3	4	5	refused	10	w[4]=as_u64(numbers.len)
+unit_catalog.lsrk	290	1	<	<=	refused	0	for i in 0..<units.len:
+unit_catalog.lsrk	293	2	+	-	refused	8	w[at+1]=lo_catalog_word(u.source)
+unit_catalog.lsrk	294	2	+	-	refused	13	w[at+2]=lo_catalog_word(u.check)
+unit_catalog.lsrk	294	3	2	3	refused	10	w[at+2]=lo_catalog_word(u.check)
+unit_catalog.lsrk	294	3	2	1	refused	8	w[at+2]=lo_catalog_word(u.check)
+unit_catalog.lsrk	295	2	+	-	refused	8	w[at+3]=lo_catalog_word(u.prepare)
+unit_catalog.lsrk	295	3	3	2	refused	6	w[at+3]=lo_catalog_word(u.prepare)
+unit_catalog.lsrk	296	2	+	-	refused	9	w[at+4]=lo_catalog_word(u.build_prepare)
+unit_catalog.lsrk	297	2	+	-	refused	8	w[at+5]=lo_catalog_word(u.tool_build)
+unit_catalog.lsrk	298	2	+	-	refused	7	w[at+6]=lo_catalog_word(u.publishes)
+unit_catalog.lsrk	299	2	+	-	refused	8	w[at+7]=lo_catalog_word(u.builds)
+unit_catalog.lsrk	300	2	+	-	refused	7	w[at+8]=lo_catalog_word(u.package)
+unit_catalog.lsrk	301	2	+	-	refused	14	w[at+9]=lo_catalog_word(u.awaited_reason)
+unit_catalog.lsrk	302	2	+	-	refused	12	w[at+10]=lo_catalog_word(u.awaited_until)
+unit_catalog.lsrk	303	2	+	-	refused	10	w[at+11]=lo_catalog_word(u.awaited_diagnostic)
+unit_catalog.lsrk	304	2	+	-	refused	12	w[at+12]=lo_catalog_word(u.exclusive)
+unit_catalog.lsrk	305	2	+	-	refused	7	w[at+13]=lo_catalog_word(u.prebuilt)
+unit_catalog.lsrk	305	3	13	12	refused	9	w[at+13]=lo_catalog_word(u.prebuilt)
+unit_catalog.lsrk	306	2	+	-	refused	12	w[at+14]=lo_catalog_word(u.paths)
+unit_catalog.lsrk	307	2	+	-	refused	12	w[at+15]=lo_catalog_word(u.requires)
+unit_catalog.lsrk	307	3	15	14	refused	7	w[at+15]=lo_catalog_word(u.requires)
+unit_catalog.lsrk	308	2	+	-	refused	11	w[at+16]=lo_catalog_word(u.readings)
+unit_catalog.lsrk	309	2	+	-	refused	7	w[at+17]=u.hourly_seconds
+unit_catalog.lsrk	310	2	+	-	refused	10	w[at+18]=u.budget_ms
+unit_catalog.lsrk	311	2	+	-	refused	9	w[at+19]=u.linux_budget_ms
+unit_catalog.lsrk	312	2	+	-	refused	8	w[at+20]=u.measured_ms
+unit_catalog.lsrk	313	2	+	-	refused	6	w[at+21]=u.max_format_files
+unit_catalog.lsrk	314	2	+	-	refused	11	w[at+22]=u.simulator_slots
+unit_catalog.lsrk	315	2	+	-	refused	10	w[at+23]=u.unavailable_exit
+unit_catalog.lsrk	316	2	+	-	refused	12	w[at+24]=as_u64(u.present)
+unit_catalog.lsrk	316	3	24	25	refused	7	w[at+24]=as_u64(u.present)
+unit_catalog.lsrk	317	2	+	-	refused	9	w[at+25]=as_u64(u.flags)
+unit_catalog.lsrk	318	2	+	-	refused	15	w[at+26]=as_u64(u.gate)
+unit_catalog.lsrk	318	3	26	27	refused	11	w[at+26]=as_u64(u.gate)
+unit_catalog.lsrk	319	2	+	-	refused	10	w[at+27]=as_u64(u.platform)
+unit_catalog.lsrk	321	1	<	<=	refused	0	for i in 0..<packages.len:
+unit_catalog.lsrk	324	2	+	-	refused	8	w[at+1]=lo_catalog_word(p.directory)
+unit_catalog.lsrk	325	2	+	-	refused	7	w[at+2]=lo_catalog_word(p.dependencies)
+unit_catalog.lsrk	326	2	+	-	refused	10	w[at+3]=as_u64(p.member)
+unit_catalog.lsrk	327	3	4	5	refused	8	at+=4
+unit_catalog.lsrk	328	1	<	<=	refused	0	for i in 0..<copies.len:
+unit_catalog.lsrk	331	2	+	-	refused	10	w[at+1]=lo_catalog_word(c.at)
+unit_catalog.lsrk	332	2	+	-	refused	7	w[at+2]=lo_catalog_word(c.check)
+unit_catalog.lsrk	332	3	2	1	refused	7	w[at+2]=lo_catalog_word(c.check)
+unit_catalog.lsrk	332	3	2	3	refused	8	w[at+2]=lo_catalog_word(c.check)
+unit_catalog.lsrk	333	2	+	-	refused	10	w[at+3]=lo_catalog_word(c.package)
+unit_catalog.lsrk	334	2	+	-	refused	13	w[at+4]=lo_catalog_word(c.prepare)
+unit_catalog.lsrk	336	1	<	<=	refused	0	for i in 0..<labels.len:
+unit_catalog.lsrk	337	2	+	-	refused	10	w[at+i]=lo_catalog_word(labels.at(i))
+unit_catalog.lsrk	339	1	<	<=	refused	0	for i in 0..<numbers.len:
+unit_catalog.lsrk	340	2	+	-	refused	12	w[at+i]=numbers.at(i)

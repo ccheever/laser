@@ -1,18 +1,18 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "commands": [
       "cd $CARGO_TARGET_DIR/fh && $LASER verify $CARGO_TARGET_DIR/fh/host.lsrk --lean --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER build $CARGO_TARGET_DIR/fh/host.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/fh --static-lib $CARGO_TARGET_DIR/fh/libfh.a"
     ],
-    "verified_functions": 9,
-    "total_functions": 11,
+    "verified_functions": 13,
+    "total_functions": 15,
     "counterexamples": 0,
     "approved": 14,
-    "residual": 4
+    "residual": 5
   },
   "rung2": {
     "commands": [
@@ -28,6 +28,10 @@
       "$CARGO_TARGET_DIR/fh/compare fh_volume_latched (expect missing call)",
       "$CARGO_TARGET_DIR/fh/compare fh_volume_settle (expect missing call)",
       "$CARGO_TARGET_DIR/fh/compare fh_sweep_once (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_load_span (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_load_layout (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_load_epoch (expect missing call)",
+      "$CARGO_TARGET_DIR/fh/compare fh_load_epoch_check (expect missing call)",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/vectors.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_log.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_run.lsrk --json",
@@ -56,12 +60,21 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_unwind.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_swept.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_sweep.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_span_cap.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_span_end.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_version_priority.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_length_status.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_request_supplied.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_request_next.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_request_max.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_request_check.lsrk --json",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_request_superseded.lsrk --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json"
     ],
     "generated": {
       "fh_own_name": 1000000
     },
-    "vectors": 742,
+    "vectors": 977,
     "omission_rejected": [
       "fh_own_name",
       "fh_volume_has",
@@ -71,9 +84,13 @@
       "fh_run_from",
       "fh_volume_latched",
       "fh_volume_settle",
-      "fh_sweep_once"
+      "fh_sweep_once",
+      "fh_load_span",
+      "fh_load_layout",
+      "fh_load_epoch",
+      "fh_load_epoch_check"
     ],
-    "tests": 163,
+    "tests": 196,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -106,9 +123,18 @@
       "stop": 2,
       "unwind": 1,
       "swept": 1,
-      "sweep": 1
+      "sweep": 1,
+      "span_cap": 3,
+      "span_end": 1,
+      "version_priority": 4,
+      "length_status": 4,
+      "request_supplied": 12,
+      "request_next": 11,
+      "request_max": 1,
+      "request_check": 14,
+      "request_superseded": 7
     },
-    "observed_vectors": 555
+    "observed_vectors": 591
   },
   "rung3": {
     "commands": [
@@ -135,15 +161,21 @@
       "fh_run_from": 120,
       "fh_volume_latched": 349,
       "fh_volume_settle": 349,
-      "fh_sweep_once": 154
+      "fh_sweep_once": 154,
+      "fh_load_span": 233,
+      "fh_load_layout": 231,
+      "fh_load_epoch": 222,
+      "fh_load_epoch_check": 222
     },
     "tests_with_calls": 341,
-    "distinct_inputs": 555
+    "distinct_inputs": 591
   },
   "group": "volume",
   "sources": [
-    "volume/volume.lsrk"
+    "volume/volume.lsrk",
+    "volume/slots.lsrk",
+    "shared/sw_length.lsrk"
   ],
-  "sha256": "be72468f01055f3cdcb6e0f776a872c93a727956a9eca8159eefd17400f13bf7",
+  "sha256": "043ef37faa72739780ff3401312d6fde98328b3892f947306c9a00b87336f922",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

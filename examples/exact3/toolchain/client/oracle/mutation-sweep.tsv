@@ -41,3 +41,9 @@ client/load.lsrk	25	1	event==1	false	refused	2	if event==1: return 0
 client/load.lsrk	26	1	==	!=	refused	2	if event==2: return 2
 client/load.lsrk	37	1	==	!=	refused	2	if tag==4: return xtc_state_copy(s: b"repair .exact/trust-state.json: invalid targets_sha256 hex",edit dst:)
 client/load.lsrk	37	1	tag==4	false	refused	2	if tag==4: return xtc_state_copy(s: b"repair .exact/trust-state.json: invalid targets_sha256 hex",edit dst:)
+client/app.lsrk	8	1	state.len!=4 or text.len<64	false	refused	2	if state.len!=4 or text.len<64: return 255
+client/app.lsrk	12	1	err==2	false	refused	2	if err==2: return 3+256*xtc_state_copy(s: b"set app.json toolchain to sha256:<hash>",edit dst: text)
+client/app.lsrk	13	1	==	!=	refused	2	if err==3: return 4+256*xtc_state_copy(s: b"toolchainTrustMigrated must be a boolean",edit dst: text)
+client/app.lsrk	23	1	state.len!=4 or state[0]!=s.len or state[1]>=s.len or state[3]!=0	true	refused	2	if state.len!=4 or state[0]!=s.len or state[1]>=s.len or state[3]!=0: return -2
+client/app.lsrk	24	1	or	and	refused	2	if as_u64(raw.len)<as_u64(s.len)+32 or tape.len<raw.len: return -1
+client/app.lsrk	27	1	size>1048576 or (size == -1 and dst.len>=1048576)	true	refused	2	if size>1048576 or (size == -1 and dst.len>=1048576): return -3

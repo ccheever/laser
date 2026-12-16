@@ -1,0 +1,43 @@
+fn cp_rows_count(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], cell: u32) -> u32:
+	facets no_gc, fuel
+	let entry=core_ordered_get(tree:, nodes:, key: as_u64(cell))
+	return as_u32(entry.value>>32)
+
+// One-based next cell. The upper endpoint can be 2^32.
+fn cp_rows_cell(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], start: u64) -> u64:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,64]=fixed_new()
+	let iter=core_ordered_range_from(tree:, nodes:, edit stack: stack.as_mut_slice(), start:)
+	if iter.top==0: return 0
+	let item=nodes.at(stack[iter.top-1]-1)
+	if item.key>4294967295: return 0
+	return item.key+1
+
+// Select by rank, skipping subtrees by count. Write only available
+// bytes and return the full length plus one for retry with a larger loan.
+fn cp_rows_reader(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], cell, rank: u32, edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let entry=core_ordered_get(tree:, nodes:, key: as_u64(cell))
+	if rank>=as_u32(entry.value>>32): return 0
+	var skip=rank
+	var prefix=as_u32(entry.value)
+	var stack: FixedArray[u32,64]=fixed_new()
+	var n: u32=0
+	while true:
+		var iter=core_ordered_range_from(tree:, nodes:, edit stack: stack.as_mut_slice(), start: cp_rows_pair(hi: prefix, lo: 0))
+		while true:
+			let id=core_iter_next(nodes:, edit stack: stack.as_mut_slice(), edit state: iter)
+			let item=nodes.at(id-1)
+			let label=as_u32(item.key)
+			if label==0:
+				if skip==0: return as_u64(n)+1
+				skip-=1
+			else:
+				let size=as_u32(item.value>>32)
+				if skip<size:
+					if n<dst.len: dst[n]=as_u8(label-1)
+					n+=1
+					prefix=as_u32(item.value)
+					break
+				skip-=size
+	return 0

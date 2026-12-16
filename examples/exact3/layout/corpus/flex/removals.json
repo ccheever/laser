@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     "laser build $TMPDIR/corpus.lsrk --release --lean --static-lib $TMPDIR/native/libcorpus.a --emit-abi $TMPDIR/native --json",
@@ -9,16 +9,16 @@
     "cargo test --offline --locked -p exact-layout-corpus --test flex_draw_removals -- --ignored --nocapture --test-threads=1"
   ],
   "native": {
-    "approved": 7300,
-    "total": 9529,
-    "residual": 2229
+    "approved": 7507,
+    "total": 9863,
+    "residual": 2356
   },
   "owner": {
     "approved": 9,
     "total": 21,
     "residual": 12
   },
-  "sha256": "9b4a7d35a53776b319517d5c8c31826e2afd6220e5e3f0fdd830597bb40da1f3",
+  "sha256": "4bba5c44dec327c5875e9ce7d67214d3cf044da7a853764ee856d36de9a2d582",
   "inline": {
     "producers": 15,
     "lean": {

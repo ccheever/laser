@@ -1,0 +1,3 @@
+core/made.lsrk fh_component
+core/made.lsrk fh_component_end
+core/made.lsrk fh_same_path

@@ -1,0 +1,32 @@
+from "types.lsrk" import XtcSpan, XtcIdentity
+
+// Canonical and spelling chains share a word pool. Offsets count words,
+// lengths count identities. Establish both ranges before publishing either.
+fn xtc_ancestry_ranges(start, first, second: u32, edit ranges: Slice[XtcSpan]) -> bool:
+	requires ranges.len==2
+	if first%2!=0 or second%2!=0: return false
+	if first>0xffffffff-start: return false
+	let middle=start+first
+	if second>0xffffffff-middle: return false
+	ranges[0]=XtcSpan(start:,length: first/2)
+	ranges[1]=XtcSpan(start: middle,length: second/2)
+	return true
+
+@export_abi
+pub fn xtc_place_chain(present: bool, dev, ino: u64, start: u32, line, way: Slice[u64], edit row: Slice[u64], edit ids: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if row.len!=8 or line.len>ids.len or way.len>ids.len-line.len: return false
+	var ranges: FixedArray[XtcSpan,2]=fixed_new()
+	if not xtc_ancestry_ranges(start:,first: line.len,second: way.len,edit ranges: ranges.as_mut_slice()): return false
+	let own=XtcIdentity(volume: dev,number: ino)
+	for i in 0..<line.len: ids[i]=line[i]
+	for i in 0..<way.len: ids[line.len+i]=way[i]
+	row[0]=0
+	if present: row[0]=1
+	row[1]=own.volume
+	row[2]=own.number
+	row[3]=0
+	for i in 0..<2:
+		row[4+2*i]=as_u64(ranges[i].start)
+		row[5+2*i]=as_u64(ranges[i].length)
+	return true

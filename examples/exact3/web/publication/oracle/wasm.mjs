@@ -61,6 +61,25 @@ function policies() {
         invoke('publication_'+name,args,want)
         counts[name]=(counts[name]??0)+1
     }
+    const word=n=>{const b=Buffer.alloc(4); b.writeUInt32LE(n); return b}
+    const file=(name,bytes)=>Buffer.concat([word(Buffer.byteLength(name)),Buffer.from(name),
+        word(Buffer.byteLength(bytes)),Buffer.from(bytes)])
+    const empty=Buffer.alloc(0)
+    const key=file('a','')
+    const body=file('a',Buffer.from([0,255]))
+    const old=file('404.html','')
+    check('collect',[body,Buffer.from('cold'),file('/','a'),file('a','ok'),1,1,0,Uint32Array.of(0)],
+        Buffer.concat([file('a','ok'),file('routes.json','{"/":"a"}'),key]))
+    check('collect',[empty,empty,empty,body,0,0,1,Uint32Array.of(0)],body)
+    check('seal',[file('a','x'),key,empty,empty,0,Uint32Array.of(0)],file('a','x</body></html>'))
+    check('seal',[body,key,empty,Buffer.from('root'),1,Uint32Array.of(0)],body)
+    check('missing',[old,Buffer.from('en'),0,0],old)
+    check('missing',[empty,Buffer.from('en'),0,0],file('404.html',
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Not found</title>'+
+        '<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,">'+
+        '<style>body{margin:0;font:1rem system-ui,sans-serif}</style></head><body><h1>Not found</h1></body></html>'))
+    check('provenance',[empty,Buffer.from('h'),empty,empty,1,0],
+        file('provenance.json','{"version":1,"inputs_sha256":"h","elements":{}}'))
     const bits=(mask,n)=>Array.from({length:n},(_,i)=>(mask>>>i)&1)
     for (const [line] of rows('policy')) {
         const [op,...fields]=line.split(' ')
@@ -123,5 +142,5 @@ function policies() {
     }
     assert.equal(calls,Object.values(counts).reduce((sum,n)=>sum+n,0))
     const report={compiler_pin:process.env.K_PIN, rust_pin:process.env.EXACT3_PIN, calls, counts}
-    writeFileSync('wasm-policy.json',JSON.stringify(report,null,2)+'\n')
+    writeFileSync(process.env.TMPDIR+'/wasm-policy.json',JSON.stringify(report,null,2)+'\n')
 }

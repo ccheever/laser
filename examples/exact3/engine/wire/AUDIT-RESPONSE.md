@@ -1,6 +1,13 @@
 # Audit response for engine/wire
 
-## Final round at 95645d51d
+## Update 7
+
+The earlier build.rs limitation below is historical. See README.md,
+research.md and evidence.json for the 007 TOML migration, generated
+Rust output and paired generated-input run. Linux execution remains
+unconfirmed.
+
+## Earlier round at 95645d51d
 
 ### F6. Linking the dependent
 

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/provenance.lsrk	21	1	==	!=	refused	2	if method==11: return SesQuery.Location
+shared/provenance.lsrk	25	1	!=	==	refused	2	requires engine!=0
+shared/provenance.lsrk	31	1	method==0 or method>12 or r.method!=0 or r.serial==18446744073709551615	false	refused	2	if method==0 or method>12 or r.method!=0 or r.serial==18446744073709551615: return 0
+shared/provenance.lsrk	31	1	or	and	refused	2	if method==0 or method>12 or r.method!=0 or r.serial==18446744073709551615: return 0
+shared/provenance.lsrk	31	1	or	and	refused	2	if method==0 or method>12 or r.method!=0 or r.serial==18446744073709551615: return 0
+shared/provenance.lsrk	31	1	method==0 or method>12 or r.method!=0 or r.serial==18446744073709551615	true	refused	2	if method==0 or method>12 or r.method!=0 or r.serial==18446744073709551615: return 0
+shared/provenance.lsrk	45	1	r.method==0 or r.snapshot!=snapshot or r.serial!=serial	true	refused	2	if r.method==0 or r.snapshot!=snapshot or r.serial!=serial: return false
+shared/provenance.lsrk	45	1	r.method==0 or r.snapshot!=snapshot or r.serial!=serial	false	refused	2	if r.method==0 or r.snapshot!=snapshot or r.serial!=serial: return false

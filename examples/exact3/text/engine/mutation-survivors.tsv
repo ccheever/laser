@@ -1,3 +1,5 @@
 file	line	change	reason
 core/scan_owner.lsrk	12	mode==1 to true	The extra cursor initialization only touches the private grapheme cursor. Modes 2 through 4 never read it and the owner admits exactly one begin. The extra scan can still cost time.
 flow/store.lsrk	99	rows.len>0 to rows.len>=0	An open entry must already have a corresponding committed start row. A failed append poisons the session before another insert can read the stack. No active store with a matching opening has zero rows.
+core/windows.lsrk	163	or to and	The drain either returns on insufficient room or shifts all three slots to absent. An early break already requires three absent slots. Each comparison is false here so either connective gives false.
+core/windows.lsrk	163	queue nonempty to false	Each drain iteration shifts the second and third slots left and clears the third. After three shifts the postcondition is false for every initial queue. An early break requires that same empty queue.

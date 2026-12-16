@@ -1,7 +1,9 @@
 import re
 
+case=re.compile(r'^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED|ignored)',re.M)
+
 def suite(text):
-    tests=re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)',text,re.M)
+    tests=case.findall(text)
     failures=sorted(t for t,status in tests if status=='FAILED')
     counts={k:sum(status==k for _,status in tests) for k in ('ok','FAILED','ignored')}
     aborts=re.findall(r'^.*(?:overflowed its stack|fatal runtime error|signal: \d+).*$' ,text,re.M)

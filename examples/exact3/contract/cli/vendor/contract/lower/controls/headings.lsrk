@@ -1,0 +1,95 @@
+// Expr tape. 4 copies the source ternary, 5 the let and 7 the match.
+// Other codes substitute a literal. The job lends conditions, let
+// initializers and spans until it has consumed all resulting bindings.
+const CL_CONTROLS_FONT: Slice[u8]=b"-exact-title1\x00-exact-title2\x00-exact-title3\x00-exact-headline\x00-exact-heading-title-weight\x00-exact-heading-small-title-weight"
+
+fn cl_controls_level(q: Slice[u8], v: u32) -> u32:
+  facets no_gc, fuel
+  if as_u32(q[v+4])!=1 and as_u32(q[v+4])!=10: return 0
+  let s=q.tail(v+9).take(q.read_u32_le(v+5))
+  let limits=cl_tags_trim(s)
+  let word=s.take(as_u32(limits)).tail(as_u32(limits>>32))
+  var bits: FixedArray[u64,1]=fixed_new()
+  if base_float(s: word, single: false, edit dst: bits.as_mut_slice())!=0: return 0
+  let n=f64_from_bits(bits[0])
+  if n==1.0: return 1
+  if n==3.0: return 3
+  if n>=4.0: return 8
+  return 2
+
+fn cl_controls_font_absent(q: Slice[u8], font: u32, edit dst: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  var p=cl_controls_child(q:, p: font)
+  var n=start
+  while p<q.read_u32_le(font):
+    if n>=dst.len: return CL_NONE
+    let k=as_u32(q[p+4])
+    if k==4 or k==7 or k==5:
+      dst[n]=as_u8(k)
+      p=cl_controls_child(q:, p: p)
+    else:
+      dst[n]=0
+      if k==6: dst[n]=12
+      p=q.read_u32_le(p)
+    n+=1
+  return n
+
+pub fn cl_headings_heading_style(q: Slice[u8], list: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_same(a: q.tail(0+9).take(q.read_u32_le(0+5)), b: b"text"): return 0
+  var a=cl_controls_child(q:, p: list)
+  while a<q.read_u32_le(list):
+    if cl_same(a: q.tail(a+9).take(q.read_u32_le(a+5)), b: b"role") and cl_controls_is(q:, p: a, words: b"heading"): break
+    a=q.read_u32_le(a)
+  if a==q.read_u32_le(list): return 0
+  let level=cl_controls_find(q:, list: list, names: b"aria-level", last: false)
+  let font=cl_controls_find(q:, list: list, names: b"font", last: true)
+  var n: u32=0
+  if dst.len<4: return CL_NONE
+  if level==0:
+    dst[n]=30
+    n+=1
+  dst[n]=64
+  n+=1
+  let first=n
+  if level!=0:
+    var p=cl_controls_child(q:, p: level)
+    while p<q.read_u32_le(level):
+      if n>=dst.len: return CL_NONE
+      var code: u32=4
+      if as_u32(q[p+4])!=4: code=cl_controls_level(q:, v: p)
+      if code==0:
+        n=first
+        break
+      dst[n]=as_u8(code)
+      n+=1
+      p=cl_controls_child(q:, p: p)
+  if n==first:
+    dst[n]=2
+    n+=1
+  if n>=dst.len: return CL_NONE
+  let last=n
+  dst[n]=250
+  n+=1
+  if font==0 and dst[first]==8: return n
+  if n>=dst.len: return CL_NONE
+  dst[n]=65
+  n+=1
+  if font!=0:
+    if n>=dst.len: return CL_NONE
+    dst[n]=9
+    n=cl_controls_font_absent(q:, font:, edit dst:, start: n+1)
+  for i in first..<last:
+    if n>=dst.len: return CL_NONE
+    let size=dst[i]
+    var weight: u8=10
+    if size==4: weight=4
+    if size==3: weight=11
+    if size==8: weight=6
+    dst[n]=weight
+    n+=1
+  if font!=0:
+    if n>=dst.len: return CL_NONE
+    dst[n]=6
+    n+=1
+  return n

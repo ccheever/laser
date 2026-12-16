@@ -1,0 +1,110 @@
+// Why tags follow the Rust declaration, starting at 1. For Store, family
+// identifies the writer variant, code the nested Sapi or Ca refusal, and
+// cause the StoreWhy discriminant. The boundary supplies typed payloads.
+@export_abi
+pub fn ost_retry(kind, family, code, cause: u32) -> bool:
+	if kind!=7: return kind==12
+	if family==1:
+		return code==SAPI_DENIED or code==SAPI_BUSY or code==SAPI_FULL or code==SAPI_HOST or code==SAPI_SUPERSEDED
+	if family==2 or family==3:
+		if code==309: return true
+		return code==315 and cause>=3 and cause<=6
+	return family==5 or family==6
+
+// A decode error carrying a collection name is a writer partition
+// refusal. Other decode errors carry only the reader's diagnostic.
+@export_abi
+pub fn ost_decode(product: bool) -> u32:
+	if product: return 305
+	return 1
+
+// A template consists of literal bytes and three substitution requests:
+// 1 name, 2 diagnostic or collection, 3 app. Never rescan substituted text.
+fn ost_template(edit dst: Slice[u8], src: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<src.len: return 0
+	return sapi_copy(edit dst:, pos: 0, src:)
+
+@export_abi
+pub fn ost_plan(kind, family, code: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if kind==0 or kind>12: return 0
+	if kind==1: return ost_template(edit dst:, src: b"the app's collection envelope does not open: \x02")
+	if kind==7 and family==2 and code==305: return ost_template(edit dst:, src: b"\x02")
+	if kind==7 and family==1 and code==SAPI_DENIED: return ost_template(edit dst:, src: b"the collection `\x01` cannot open while the system denies access to its files, as on a device locked since it restarted; it opens once access is allowed")
+	if kind==2: return ost_template(edit dst:, src: b"the collection `\x01` is kept under the app's id, and the app states none")
+	if kind==5: return ost_template(edit dst:, src: b"the collection `\x01` requires an account-capable directory. Select a host with account support.")
+	if kind==6: return ost_template(edit dst:, src: b"the collection `\x01` uses `\x02`. Declare `partition account keep-sealed` and select a host with account support.")
+	if kind==8: return ost_template(edit dst:, src: b"the collection `\x01` was written by another declaration of its shape, and this build has no migration yet")
+	if kind==9: return ost_template(edit dst:, src: b"the rows of the collection `\x01` are the collection `\x02` of the app with id `\x03`")
+	if kind==10: return ost_template(edit dst:, src: b"the collection `\x01`'s directory is not absolute: a host gives an absolute path")
+	if kind==11: return ost_template(edit dst:, src: b"the collection `\x01` needs an account key of 64 lowercase hexadecimal digits")
+	if kind==12: return ost_template(edit dst:, src: b"the collection `\x01`'s writer did not answer in time")
+	return ost_template(edit dst:, src: b"the collection `\x01` cannot open: \x02")
+
+@export_abi
+pub fn ost_needs(plan: Slice[u8], field: u8) -> bool:
+	facets no_gc, fuel
+	for i in 0..<plan.len:
+		if plan[i]==field: return true
+	return false
+
+// Measure the selected template, even when its output spans multiple loans.
+@export_abi
+pub fn ost_capacity(plan: Slice[u8], name, detail, app: u64) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	for i in 0..<plan.len:
+		var size: u64=1
+		if plan[i]==1: size=name
+		if plan[i]==2: size=detail
+		if plan[i]==3: size=app
+		if size>18446744073709551615-n: return 0
+		n+=size
+	return n
+
+fn ost_fits(needed: u64, available: u32) -> bool:
+	return needed<=as_u64(available)
+
+// Before writing, check the complete size in u64. No sentinel aliases a
+// two-byte diagnostic. The streaming driver uses the same template.
+@export_abi
+pub fn ost_message(kind, family, code: u32, name, detail, app: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 160]=fixed_new()
+	let count=ost_plan(kind:, family:, code:, edit dst: buf.as_mut_slice())
+	if count==0: return 0
+	let plan=buf.as_slice().take(count)
+	let capacity=ost_capacity(plan:, name: as_u64(name.len), detail: as_u64(detail.len), app: as_u64(app.len))
+	if not ost_fits(needed: capacity, available: dst.len): return 0
+	if not sapi_utf8(name) or not sapi_utf8(detail) or not sapi_utf8(app): return 0
+	var n: u32=0
+	for i in 0..<plan.len:
+		let item=plan[i]
+		if item==1:
+			n=sapi_copy(edit dst:, pos: n, src: name)
+			continue
+		if item==2:
+			n=sapi_copy(edit dst:, pos: n, src: detail)
+			continue
+		if item==3:
+			n=sapi_copy(edit dst:, pos: n, src: app)
+		else:
+			dst[n]=item
+			n+=1
+	return n
+
+// Emit one literal run, or request one borrowed field. The driver advances
+// one template byte per request or the literal count (result minus 4).
+@export_abi
+pub fn ost_piece(plan: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pos>=plan.len: return 0
+	if plan[pos]<=3: return as_u32(plan[pos])
+	var n: u32=0
+	for i in pos..<plan.len:
+		if plan[i]<=3: break
+		if n>=dst.len or n==4294967291: return 0
+		dst[n]=plan[i]
+		n+=1
+	return 4+n

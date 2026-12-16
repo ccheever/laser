@@ -1,0 +1,108 @@
+from "types.lsrk" import XtcCatalogPage
+from "xtc_page.lsrk" import xtc_catalog_page_make, XtcCatalogVerifier, xtc_catalog_verifier_make, xtc_page_ready, xtc_catalog_request, xtc_catalog_reply, xtc_catalog_pass
+
+pub fn test_rows() -> bool:
+	facets no_gc, fuel
+	let edge0=xtc_catalog_page_make(domain: 1,channel: 3,target: 4,has_head: 1,head_sequence: 0x100000005,head_targets_sha256: 7,min_sequence: 0x100000007,max_sequence: 0x100000008,issued_at: 0x100000009,expires_at: 0x100000001,prev_page_sha256: 12,rows: 13)
+	if edge0.domain!=1: return false
+	let edge1=xtc_catalog_page_make(domain: 2,channel: 1,target: 4,has_head: 1,head_sequence: 0x100000005,head_targets_sha256: 7,min_sequence: 0x100000007,max_sequence: 0x100000008,issued_at: 0x100000009,expires_at: 0x100000001,prev_page_sha256: 12,rows: 13)
+	if edge1.channel!=1: return false
+	let edge2=xtc_catalog_page_make(domain: 2,channel: 3,target: 1,has_head: 1,head_sequence: 0x100000005,head_targets_sha256: 7,min_sequence: 0x100000007,max_sequence: 0x100000008,issued_at: 0x100000009,expires_at: 0x100000001,prev_page_sha256: 12,rows: 13)
+	if edge2.target!=1: return false
+	let high3=xtc_catalog_page_make(domain: 2,channel: 3,target: 4,has_head: 1,head_sequence: 0x100000005,head_targets_sha256: 7,min_sequence: 0x100000007,max_sequence: 0x100000008,issued_at: 0x100000009,expires_at: 0x100000001,prev_page_sha256: 12,rows: 13)
+	if high3.has_head!=1: return false
+	let edge4=xtc_catalog_page_make(domain: 2,channel: 3,target: 4,has_head: 1,head_sequence: 0x100000005,head_targets_sha256: 7,min_sequence: 0x100000007,max_sequence: 0x100000008,issued_at: 0x100000009,expires_at: 0x100000001,prev_page_sha256: 12,rows: 1)
+	if edge4.rows!=1: return false
+	let rcatalogpage=xtc_catalog_page_make(domain: 2,channel: 3,target: 4,has_head: 1,head_sequence: 0x100000005,head_targets_sha256: 7,min_sequence: 0x100000007,max_sequence: 0x100000008,issued_at: 0x100000009,expires_at: 0x100000001,prev_page_sha256: 12,rows: 13)
+	if rcatalogpage.domain!=2 or rcatalogpage.channel!=3 or rcatalogpage.target!=4 or rcatalogpage.has_head!=1 or rcatalogpage.head_sequence!=0x100000005 or rcatalogpage.head_targets_sha256!=7 or rcatalogpage.min_sequence!=0x100000007 or rcatalogpage.max_sequence!=0x100000008 or rcatalogpage.issued_at!=0x100000009 or rcatalogpage.expires_at!=0x100000001 or rcatalogpage.prev_page_sha256!=12 or rcatalogpage.rows!=13: return false
+	let edge5=xtc_catalog_verifier_make(threshold: 1,seen: 3,valid: 4)
+	if edge5.threshold!=1: return false
+	let high5=xtc_catalog_verifier_make(threshold: 8,seen: 3,valid: 4)
+	if high5.threshold!=8: return false
+	let high7=xtc_catalog_verifier_make(threshold: 2,seen: 255,valid: 4)
+	if high7.seen!=255: return false
+	let high8=xtc_catalog_verifier_make(threshold: 2,seen: 3,valid: 8)
+	if high8.valid!=8: return false
+	let rcatalogverifier=xtc_catalog_verifier_make(threshold: 2,seen: 3,valid: 4)
+	if rcatalogverifier.threshold!=2 or rcatalogverifier.seen!=3 or rcatalogverifier.valid!=4: return false
+	return true
+
+pub fn test_page() -> bool:
+	facets no_gc, fuel
+	var p=xtc_catalog_page_make(domain: 1,channel: 2,target: 3,has_head: 0,head_sequence: 0,head_targets_sha256: 0,min_sequence: 1,max_sequence: 64,issued_at: 0,expires_at: 10,prev_page_sha256: 0,rows: 4)
+	for i in 0..<66:
+		if xtc_page_ready(row: p,count: i)!=(i==64): return false
+	p.max_sequence=65
+	if xtc_page_ready(row: p,count: 65): return false
+	p.min_sequence=2
+	if xtc_page_ready(row: p,count: 64): return false
+	p.prev_page_sha256=1
+	if not xtc_page_ready(row: p,count: 64): return false
+	p.min_sequence=0
+	if xtc_page_ready(row: p,count: 1): return false
+	p.min_sequence=0xffffffffffffffff
+	if xtc_page_ready(row: p,count: 1): return false
+	p.max_sequence=p.min_sequence
+	if not xtc_page_ready(row: p,count: 1): return false
+	p.head_sequence=p.max_sequence
+	if xtc_page_ready(row: p,count: 1): return false
+	p.head_targets_sha256=7
+	p.has_head=1
+	if not xtc_page_ready(row: p,count: 1): return false
+	p.head_sequence=0
+	if xtc_page_ready(row: p,count: 1): return false
+	p.head_sequence=p.max_sequence
+	p.head_targets_sha256=0
+	return not xtc_page_ready(row: p,count: 1)
+
+pub fn test_verify() -> bool:
+	facets no_gc, fuel
+	for n in 1..<9:
+		var v=xtc_catalog_verifier_make(threshold: n,seen: 0,valid: 0)
+		if xtc_catalog_request(row: v,key: 0)!=0 or xtc_catalog_request(row: v,key: 9)!=255: return false
+		if xtc_catalog_pass(row: v): return false
+		for i in 1..<9:
+			if xtc_catalog_request(row: v,key: i)!=1: return false
+			if not xtc_catalog_reply(edit row: v,key: i,ok: false) or v.valid!=i-1: return false
+			if not xtc_catalog_reply(edit row: v,key: i,ok: true) or v.valid!=i: return false
+			if xtc_catalog_request(row: v,key: i)!=2 or xtc_catalog_reply(edit row: v,key: i,ok: true): return false
+			if xtc_catalog_pass(row: v)!=(i>=n): return false
+		if v.seen!=255: return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_rows(): return 1
+	if not test_page(): return 2
+	if not test_verify(): return 3
+	return 0
+
+@export_abi
+pub fn xtc_page_contract(op,v: u32) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		let z=xtc_catalog_page_make(domain: v,channel: 3,target: 4,has_head: 1,head_sequence: 0x100000005,head_targets_sha256: 7,min_sequence: 0x100000007,max_sequence: 0x100000008,issued_at: 0x100000009,expires_at: 0x100000001,prev_page_sha256: 12,rows: 13)
+		return z.domain
+	if op==1:
+		let z=xtc_catalog_page_make(domain: 2,channel: v,target: 4,has_head: 1,head_sequence: 0x100000005,head_targets_sha256: 7,min_sequence: 0x100000007,max_sequence: 0x100000008,issued_at: 0x100000009,expires_at: 0x100000001,prev_page_sha256: 12,rows: 13)
+		return z.channel
+	if op==2:
+		let z=xtc_catalog_page_make(domain: 2,channel: 3,target: v,has_head: 1,head_sequence: 0x100000005,head_targets_sha256: 7,min_sequence: 0x100000007,max_sequence: 0x100000008,issued_at: 0x100000009,expires_at: 0x100000001,prev_page_sha256: 12,rows: 13)
+		return z.target
+	if op==3:
+		let z=xtc_catalog_page_make(domain: 2,channel: 3,target: 4,has_head: v,head_sequence: 0x100000005,head_targets_sha256: 7,min_sequence: 0x100000007,max_sequence: 0x100000008,issued_at: 0x100000009,expires_at: 0x100000001,prev_page_sha256: 12,rows: 13)
+		return z.has_head
+	if op==4:
+		let z=xtc_catalog_page_make(domain: 2,channel: 3,target: 4,has_head: 1,head_sequence: 0x100000005,head_targets_sha256: 7,min_sequence: 0x100000007,max_sequence: 0x100000008,issued_at: 0x100000009,expires_at: 0x100000001,prev_page_sha256: 12,rows: v)
+		return z.rows
+	if op==5:
+		let z=xtc_catalog_verifier_make(threshold: v,seen: 3,valid: 4)
+		return z.threshold
+	if op==7:
+		let z=xtc_catalog_verifier_make(threshold: 2,seen: v,valid: 4)
+		return z.seen
+	if op==8:
+		let z=xtc_catalog_verifier_make(threshold: 2,seen: 3,valid: v)
+		return z.valid
+	return 255

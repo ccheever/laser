@@ -1,0 +1,11 @@
+from "types.lsrk" import GaTarget
+
+// 1 selects an offscreen target, 2 acquires a window for attachment,
+// 3 resizes a live Android window without reacquiring its owner.
+@export_abi
+pub fn ga_target(android,resize: bool, width,height: u32) -> GaTarget:
+	var op: u32=1
+	if android:
+		op=2
+		if resize: op=3
+	return GaTarget(op:, id: ga_surface_id, width:, height:)

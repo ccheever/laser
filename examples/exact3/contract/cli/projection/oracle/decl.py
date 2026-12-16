@@ -1,6 +1,7 @@
 """Replay raw test declarations with the syntax group's K lexer."""
 import os, json, re, shutil, struct
 from pathlib import Path
+import linker
 
 vendor=Path('vendor/syntax')
 def assemble(work):
@@ -81,6 +82,7 @@ def check(root,run,artifacts,inputs):
     assert replay(d,src)==count
     tests=json.loads(command('test',compiler,'test','cases.lsrk','--pilot-fuel','200000000','--json'))
     assert tests['ok'] and tests['passed']==count and len(tests['arms'])==3
+    linker.tested(tests,'cases.lsrk')
     stats['replay']=tests
     (d/'verify.lsrk').write_text(src+(vendor/'oracle/replay.lsrk').read_text()+'''
 @export_abi

@@ -1,0 +1,77 @@
+// Directory word 0 counts sealed pages. Each following pair holds
+// the last token of a page and the slot of its backing loan. High
+// tokens increase strictly. Only nonempty pages stay in the directory.
+// One production page holds 2^30 words. Even 2^31 such allocations
+// would require the entire 64-bit address space. Thus two directory
+// words per page plus the count always fit in a single u32 loan.
+@export_abi
+pub fn bi_page_words() -> u32:
+  return 0x40000000
+
+fn bi_dir_size(n: u32) -> u32:
+  if n>0x7fffffff: return 0xffffffff
+  return 2*n+1
+
+// After a growth request: 0 rehash, 1 enlarge directory and retry,
+// 2 publish this loan and start an empty table at the returned size.
+// The caller holds the loans and supplies the header for the new page.
+@export_abi
+pub fn bi_plan(state: Slice[u64],requested,limit: u32,edit dir: Slice[u64],edit header: Slice[u64]) -> u64:
+  facets no_gc, fuel
+  if requested<=limit: return as_u64(requested)
+  if state.len<4 or dir.len==0 or header.len<4: return 0
+  let n=as_u32(dir[0])
+  if n>=(dir.len-1)/2:
+    return 0x100000000|as_u64(bi_dir_size(dir.len))
+  dir[1+2*n]=state[2]
+  dir[2+2*n]=as_u64(n)
+  dir[0]=as_u64(n+1)
+  header[0]=state[0]
+  header[1]=0
+  header[2]=state[2]
+  header[3]=0
+  return 0x200000008
+
+@export_abi
+pub fn bi_route(dir: Slice[u64],token: u64) -> u32:
+  facets no_gc, fuel
+  var lo: u32=0
+  var hi=as_u32(dir[0])
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    if dir[1+2*mid]<token:
+      lo=mid+1
+    else:
+      hi=mid
+  if as_u64(lo)==dir[0]: return BI_BAD
+  return as_u32(dir[2+2*lo])
+
+// Called on the selected sealed page after release. When retiring a
+// loan, move the last allocation into its slot. K fixes its directory
+// entry and compacts the sorted keys before requesting the host move.
+@export_abi
+pub fn bi_retire(state: Slice[u64],slot: u32,edit dir: Slice[u64]) -> bool:
+  facets no_gc, fuel
+  if state[3]!=0: return false
+  let n=as_u32(dir[0])
+  if slot>=n: return false
+  var w: u32=0
+  for i in 0..<n:
+    let old=dir[2+2*i]
+    if old==as_u64(slot): continue
+    dir[1+2*w]=dir[1+2*i]
+    if old==as_u64(n-1):
+      dir[2+2*w]=as_u64(slot)
+    else:
+      dir[2+2*w]=old
+    w+=1
+  dir[0]=as_u64(w)
+  return true
+
+@export_abi
+pub fn bi_active(current: bool,dir: Slice[u64]) -> bool:
+  return current or dir[0]!=0
+
+@export_abi
+pub fn bi_drop_pages(edit dir: Slice[u64]) -> unit:
+  dir[0]=0

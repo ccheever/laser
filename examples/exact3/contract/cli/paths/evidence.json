@@ -1,6 +1,6 @@
 {
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rungs": {
     "1": [
@@ -17,8 +17,8 @@
         "cwd": "$WORK",
         "command": "$LASER build root.lsrk --release --lean --emit-abi abi --static-lib libroot.a",
         "exit": 0,
-        "approved": 130,
-        "residual": 73
+        "approved": 131,
+        "residual": 72
       },
       {
         "name": "verify_workspace_policy",
@@ -33,24 +33,24 @@
         "cwd": "$WORK",
         "command": "$LASER build workspace_policy.lsrk --release --lean --emit-abi abi --static-lib libworkspace_policy.a",
         "exit": 0,
-        "approved": 115,
-        "residual": 76
+        "approved": 116,
+        "residual": 75
       },
       {
         "name": "verify_read",
         "cwd": "$WORK",
         "command": "$LASER verify read.lsrk --lean",
         "exit": 0,
-        "approved": 81,
-        "residual": 28
+        "approved": 83,
+        "residual": 29
       },
       {
         "name": "build_read",
         "cwd": "$WORK",
         "command": "$LASER build read.lsrk --release --lean --emit-abi abi --static-lib libread.a",
         "exit": 0,
-        "approved": 196,
-        "residual": 104
+        "approved": 204,
+        "residual": 107
       },
       {
         "name": "verify_walk",
@@ -65,8 +65,8 @@
         "cwd": "$WORK",
         "command": "$LASER build walk.lsrk --release --lean --emit-abi abi --static-lib libwalk.a",
         "exit": 0,
-        "approved": 198,
-        "residual": 154
+        "approved": 199,
+        "residual": 153
       },
       {
         "name": "verify_exports",
@@ -81,8 +81,8 @@
         "cwd": "$WORK",
         "command": "$LASER build exports.lsrk --release --lean --emit-abi abi --static-lib libexports.a",
         "exit": 0,
-        "approved": 568,
-        "residual": 453
+        "approved": 569,
+        "residual": 452
       },
       {
         "name": "verify_glob",
@@ -97,8 +97,8 @@
         "cwd": "$WORK",
         "command": "$LASER build glob.lsrk --release --lean --emit-abi abi --static-lib libglob.a",
         "exit": 0,
-        "approved": 87,
-        "residual": 64
+        "approved": 88,
+        "residual": 63
       },
       {
         "name": "verify_manifest",
@@ -113,8 +113,8 @@
         "cwd": "$WORK",
         "command": "$LASER build manifest.lsrk --release --lean --emit-abi abi --static-lib libmanifest.a",
         "exit": 0,
-        "approved": 707,
-        "residual": 562
+        "approved": 708,
+        "residual": 561
       },
       {
         "name": "verify_resolve",
@@ -129,8 +129,8 @@
         "cwd": "$WORK",
         "command": "$LASER build resolve.lsrk --release --lean --emit-abi abi --static-lib libresolve.a",
         "exit": 0,
-        "approved": 753,
-        "residual": 623
+        "approved": 754,
+        "residual": 622
       },
       {
         "name": "verify_package",
@@ -145,24 +145,40 @@
         "cwd": "$WORK",
         "command": "$LASER build package.lsrk --release --lean --emit-abi abi --static-lib libpackage.a",
         "exit": 0,
-        "approved": 860,
-        "residual": 825
+        "approved": 861,
+        "residual": 824
       },
       {
         "name": "verify_missing",
         "cwd": "$WORK",
         "command": "$LASER verify missing.lsrk --lean",
         "exit": 0,
-        "approved": 10,
-        "residual": 21
+        "approved": 6,
+        "residual": 7
       },
       {
         "name": "build_missing",
         "cwd": "$WORK",
         "command": "$LASER build missing.lsrk --release --lean --emit-abi abi --static-lib libmissing.a",
         "exit": 0,
-        "approved": 193,
-        "residual": 128
+        "approved": 156,
+        "residual": 94
+      },
+      {
+        "name": "verify_overlay_lookup",
+        "cwd": "$WORK",
+        "command": "$LASER verify overlay_lookup.lsrk --lean",
+        "exit": 0,
+        "approved": 13,
+        "residual": 1
+      },
+      {
+        "name": "build_overlay_lookup",
+        "cwd": "$WORK",
+        "command": "$LASER build overlay_lookup.lsrk --release --lean --emit-abi abi --static-lib liboverlay_lookup.a",
+        "exit": 0,
+        "approved": 135,
+        "residual": 83
       },
       {
         "name": "join_filesystem",
@@ -175,14 +191,22 @@
         "cwd": "$WORK",
         "command": "$LASER verify fs.lsrk --lean",
         "exit": 0,
-        "approved": 1690,
-        "residual": 614
+        "approved": 1692,
+        "residual": 612
       },
       {
         "name": "build_filesystem",
         "cwd": "$WORK",
         "command": "$LASER build fs.lsrk --release --lean --emit-abi abi --static-lib libkfilesystem.a",
         "exit": 0
+      },
+      {
+        "name": "build_overlay_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build overlay_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_overlay_paths --wasm-export laser_test_cli_overlay_limits -o overlay_wasm.wasm",
+        "exit": 0,
+        "approved": 144,
+        "residual": 83
       },
       {
         "name": "join_schema",
@@ -195,8 +219,8 @@
         "cwd": "$WORK/local-schema",
         "command": "$LASER verify cli_local.lsrk --lean",
         "exit": 0,
-        "approved": 6317,
-        "residual": 3101
+        "approved": 6366,
+        "residual": 3126
       },
       {
         "name": "build_schema",
@@ -482,6 +506,20 @@
         "refused": true
       },
       {
+        "name": "bypass_skip_policy_call",
+        "cwd": "$WORK",
+        "command": "./read_cases skip_policy_call",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_replace_policy_answer",
+        "cwd": "$WORK",
+        "command": "./read_cases replace_policy_answer",
+        "exit": 7,
+        "refused": true
+      },
+      {
         "name": "workspace",
         "cwd": "$WORK",
         "command": "./read_cases",
@@ -516,8 +554,8 @@
         "cwd": "$WORK",
         "command": "$LASER test read_test.lsrk",
         "exit": 0,
-        "passed": 165,
-        "tests": 165
+        "passed": 168,
+        "tests": 168
       },
       {
         "name": "replay_walk",
@@ -764,6 +802,23 @@
         "invalid_utf8": 407228
       },
       {
+        "name": "replay_overlay_lookup",
+        "cwd": "$WORK",
+        "command": "$LASER test overlay_lookup_test.lsrk",
+        "exit": 0,
+        "passed": 2,
+        "tests": 2
+      },
+      {
+        "name": "wasm_overlay_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js overlay_wasm.wasm test_cli_overlay_paths test_cli_overlay_limits",
+        "exit": 0,
+        "passed": 2,
+        "tests": 2,
+        "target": "wasm32"
+      },
+      {
         "name": "compile_resolver_vectors",
         "cwd": "$WORK",
         "command": "rustc @resolver_vectors.args",
@@ -946,6 +1001,34 @@
         "refused": true
       },
       {
+        "name": "bypass_resolver_skip_key_call",
+        "cwd": "$WORK",
+        "command": "./resolution_cases skip_key_call",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_replace_key_answer",
+        "cwd": "$WORK",
+        "command": "./resolution_cases replace_key_answer",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_skip_overlay_call",
+        "cwd": "$WORK",
+        "command": "./resolution_cases skip_overlay_call",
+        "exit": 7,
+        "refused": true
+      },
+      {
+        "name": "bypass_resolver_replace_overlay_answer",
+        "cwd": "$WORK",
+        "command": "./resolution_cases replace_overlay_answer",
+        "exit": 7,
+        "refused": true
+      },
+      {
         "name": "resolution_filesystem",
         "cwd": "$WORK",
         "command": "./resolution_cases",
@@ -1001,35 +1084,14 @@
         "name": "audit_read",
         "cwd": "$WORK/audit",
         "command": "kmutate read.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/read-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test read_test.lsrk'",
-        "exit": 1,
-        "reused": true,
-        "inputs_sha256": "bf9099b7398e1454b77e5e1f9320b01918a57be4860a58919d626657af840700",
-        "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "possible": 601,
+        "exit": 0,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "29d3ff39099de64acfb503409656c7cdbb938f038f7bed4b787defb63a601ec4",
+        "replay_sha256": "253251d0ffa0fc3bada0812833a71931ced942e3e3cdb81cc3965a70b930945c",
+        "possible": 662,
         "seeded": 40,
-        "refused": 38,
-        "survivors": [
-          {
-            "file": "read.lsrk",
-            "line": "16",
-            "class": "1",
-            "was": ">=",
-            "became": ">",
-            "result": "SURVIVED",
-            "seconds": "3",
-            "source": "if used>=total: return 0"
-          },
-          {
-            "file": "read.lsrk",
-            "line": "96",
-            "class": "1",
-            "was": "<",
-            "became": "<=",
-            "result": "SURVIVED",
-            "seconds": "3",
-            "source": "if n<0: return -2"
-          }
-        ],
+        "refused": 40,
+        "survivors": [],
         "timeouts": []
       },
       {
@@ -1225,9 +1287,23 @@
         "command": "kmutate missing.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/missing-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test missing_test.lsrk'",
         "exit": 0,
         "reused": true,
-        "inputs_sha256": "24e909fdf394e47e7e4c6d55a59426dc699161292c16d5b7c78fe363a6d1b99f",
+        "inputs_sha256": "79853632c4fce98012353e992f62e70309289500a04911f8fe52b5a00256e2d3",
         "audit_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "possible": 139,
+        "possible": 90,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_overlay_lookup",
+        "cwd": "$WORK/audit",
+        "command": "kmutate overlay_lookup.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/overlay_lookup-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test overlay_lookup_test.lsrk'",
+        "exit": 0,
+        "reused": true,
+        "inputs_sha256": "189120bd6f428c2fef00755dc2252ee0daba9ac9317737793253117b7c3ac3c4",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 82,
         "seeded": 40,
         "refused": 40,
         "survivors": [],
@@ -1241,5 +1317,9 @@
     "TMPDIR": "$WORK"
   },
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "missing_key": [
+    "shared/missing_key.lsrk",
+    "session/cx_keys.lsrk"
+  ],
   "failed_steps": []
 }

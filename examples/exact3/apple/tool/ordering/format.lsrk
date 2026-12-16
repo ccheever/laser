@@ -81,6 +81,7 @@ fn at_ordering_reason(code: u32, first, second: Slice[u8], x, y: u64, edit buf: 
 		else:
 			if not at_ordering_put(edit buf:, s: b"cannot write staged order file "): return false
 		if not at_ordering_put(edit buf:, s: first) or not at_ordering_put(edit buf:, s: b": "): return false
+		if code==15 and second.len==0: return at_ordering_put(edit buf:, s: b"failed to write whole buffer")
 		return at_ordering_put(edit buf:, s: second)
 	if code==16: return at_ordering_put(edit buf:, s: b"could not allocate unique staged order file name")
 	if code==17:
@@ -88,6 +89,7 @@ fn at_ordering_reason(code: u32, first, second: Slice[u8], x, y: u64, edit buf: 
 		return at_ordering_put(edit buf:, s: b" to verify order file: ") and at_ordering_put(edit buf:, s: second)
 	if code==18: return at_ordering_put(edit buf:, s: at_ordering_env) and at_ordering_put(edit buf:, s: b" is set to an empty path; unset it or supply a valid order file")
 	if code==19: return at_ordering_put(edit buf:, s: b"order file operation cancelled")
+	if code==20: return at_ordering_put(edit buf:, s: b"order file index unavailable")
 	if not at_ordering_put(edit buf:, s: b"order file ") or not at_ordering_put(edit buf:, s: first): return false
 	if code==1: return at_ordering_put(edit buf:, s: b" is empty; record launch symbols before linking")
 	if code==2 or code==11:

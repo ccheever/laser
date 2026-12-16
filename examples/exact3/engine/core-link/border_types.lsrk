@@ -1,0 +1,13 @@
+// One projected edit per relevant binding, in authored order. The low
+// two bits name style, width, colour or text. The next two name a side.
+// Higher bits carry the individual answers of the closed-value probes.
+pub record ClEdgeInk:
+	fixed: u32
+	current: u32
+	free: u32
+
+pub record ClBorderSide:
+	draw: u32
+	inset: u32
+	zero: u32
+	ink: ClEdgeInk

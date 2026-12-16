@@ -24,6 +24,7 @@ export K_PIN="$(compiler_commit)"
 printf '%s\n' "$K_PIN" >"$S/run-pin"
 sha256sum "$LASER" "$LASER_LEAN_CHECK" >"$S/tools.sha256"
 cat $(cat sources.order) >"$S/device.lsrk"
+python3 oracle/base.py | tee "$S/base.log"
 bash oracle/check-native.sh
 if [[ "${1:-}" == build ]]; then exit 0; fi
 EXACT3_PIN="${EXACT3_PIN:-$(git -C "$RUST_TREE" rev-parse HEAD)}"
@@ -38,12 +39,13 @@ if [[ "${1:-}" == bench ]]; then
     exit
 fi
 cargo test --offline --locked --manifest-path "$R/Cargo.toml" 2>&1 | tee "$S/stock.log"
+cargo test --offline --locked --manifest-path "$R/../web/fixture/Cargo.toml" 2>&1 | tee "$S/stock-web.log"
 python3 oracle/harvest.py >"$S/harvest.log"
 cargo build --offline --locked --manifest-path "$R/Cargo.toml" --lib
 rustc --edition 2021 -O oracle/vectors.rs --extern exact_gpu_device="$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib" -o "$S/vectors-bin"
 "$S/vectors-bin" | tee "$S/vectors.log"
 CARGO_MANIFEST_DIR="$S/file-trace/device" rustc --edition=2024 "$R/src/bin/frames.rs" --extern exact_gpu_device="$CARGO_TARGET_DIR/release/libexact_gpu_device.rlib" -o "$S/stock-frames"
-for case in metrics life codec frames play compact record stress size file_failures; do
+for case in metrics life codec fuzz frames play compact record stress size file_failures; do
     compile_oracle "$case"
     "$S/$case" | tee "$S/$case.log"
 done
@@ -68,6 +70,8 @@ python3 oracle/arms.py large
 python3 oracle/mutate.py | tee "$S/mutations.log"
 bash oracle/adapter/run.sh 2>&1 | tee "$S/adapter.log"
 bash oracle/adapter/native.sh
+python3 oracle/adapter/bypass.py | tee "$S/bypass.log"
+bash shared/check.sh 2>&1 | tee "$S/shared.log"
 
 test "$(compiler_commit)" = "$K_PIN"
 sha256sum --check "$S/tools.sha256"

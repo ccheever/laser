@@ -1,3 +1,5 @@
+from "types.lsrk" import XtcOriginFloor
+from "xtc_floor.lsrk" import xtc_floor_new, xtc_floor_recover, xtc_floor_read
 from "number.lsrk" import base_digits
 
 fn xtc_origin_put(edit dst: Slice[u8], off: u32, text: Slice[u8]) -> u32:
@@ -45,15 +47,8 @@ pub fn xtc_origin_merge(timestamp: bool, seq: u64, hash: Slice[u8], edit current
 pub fn xtc_origin_clock(head,now,prior,time_floor: u64, present,live: bool, edit state: Slice[u64], edit reason: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	if state.len!=3 or reason.len<32: return 255
-	var next=head
-	var prev: u64=0
-	if present and (live or prior>0):
-		if prior==0xffffffffffffffff:
-			return xtc_origin_put(edit dst: reason,off: 0,text: b"timestamp sequence overflow")
-		prev=prior
-		if head<=prior: next=prior+1
-	state[0]=next
-	state[1]=prev
-	state[2]=now
-	if time_floor>now: state[2]=time_floor
+	var row=xtc_floor_new()
+	if not xtc_floor_recover(edit row:,head:,now:,prior:,time_floor:,present:,live:):
+		return xtc_origin_put(edit dst: reason,off: 0,text: b"timestamp sequence overflow")
+	let _=xtc_floor_read(row:,edit state:)
 	return 0

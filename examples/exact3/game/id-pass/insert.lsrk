@@ -1,0 +1,17 @@
+from "types.lsrk" import IdpInsertion, IdpTable
+// A 24-bit ID needs at most three fresh 256-word radix pages.
+// The table never exceeds 1 + 256 + 65536 such pages.
+@export_abi
+pub fn idp_index_room(previous: u32) -> u32:
+	requires previous<=16843008
+	return previous+768
+
+@export_abi
+pub fn idp_insert(t: IdpTable, edit ranges: Slice[u32], names, producer: Slice[u8], edit row: Slice[u32], edit dst: Slice[u8], kind, a, b: u32, key: Slice[u8], opaque: bool, edit index: Slice[u32], previous: u32) -> IdpInsertion:
+	requires index.len>=previous+768
+	let result=idp_table_add(edit ranges:, names:, producer:, edit row:, edit dst:, start: t.keys, kind:, a:, b:, key:, opaque:)
+	var r=IdpInsertion(state: t, result:, words: previous)
+	if result.tag==0:
+		r.words=idp_index(edit index:, previous:, id: as_u32(result.a), slot: t.rows/4)
+		r.state=idp_table_credit(t:, producer: false, bytes: key.len, accepted: true)
+	return r

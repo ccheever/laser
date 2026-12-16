@@ -111,13 +111,13 @@ def reject(laser,folder,source):
         if prefix not in groups:
             groups[prefix]=focus(source,prefix)
             path.write_text(groups[prefix])
-            control=subprocess.run([laser,'test',path,'--json'],text=True,stdout=subprocess.PIPE,check=True)
+            control=subprocess.run([laser,'test',path,'--json','--native-timeout-ms','3600000'],text=True,stdout=subprocess.PIPE,check=True)
             result=json.loads(control.stdout)
             assert result['ok'] and result['passed'] and not result['failed'],result
         original=groups[prefix]
         assert original.count(old)==1,(name,original.count(old))
         path.write_text(original.replace(old,new))
-        p=subprocess.run([laser,'test',path,'--json'],text=True,stdout=subprocess.PIPE)
+        p=subprocess.run([laser,'test',path,'--json','--native-timeout-ms','3600000'],text=True,stdout=subprocess.PIPE)
         result=json.loads(p.stdout)
         if not p.returncode or not result.get('failed'):
             errors.append((name,result))

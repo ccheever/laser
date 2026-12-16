@@ -1,44 +1,17 @@
-// Temporary non-colour branch of edits::role_hint. A word followed
-// immediately by an opening parenthesis names a function.
-fn cl_styles_bare_color(word: Slice[u8]) -> u32:
-  facets no_gc, fuel
-  let rows=sc_group(b"colors")
-  let count=sc_len(rows)
-  for i in 0..<count:
-    let field=sc_child(p: sc_child(p: rows, i:), i: 0)
-    if sc_len(field)!=word.len: continue
-    let name=SC_ROM.tail(field+5).take(word.len)
-    if name.len==0 or (name[0]>=65 and name[0]<=90): continue
-    if sc_ci(a: name, b: word): return field
-  return 0
-
+// Use the shared role scanner in non-colour mode. A bare role can
+// produce a clause even when it is nested inside a function argument.
 fn cl_styles_decor_hint(text: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
-  var i: u32=0
-  var start=CL_NONE
-  while true:
-    var c: u32=32
-    var next=i
-    if i<text.len:
-      let scalar=base_scalar(s: text, at: i)
-      c=as_u32(scalar)
-      next=as_u32(scalar>>32)
-    if base_whitespace(c) or c==44 or c==40 or c==41:
-      if start!=CL_NONE and c!=40:
-        let token=text.take(i).tail(start)
-        let field=cl_styles_bare_color(token)
-        if field!=0:
-          var n=cl_put(edit dst:, pos:, part: b"; write `-exact-")
-          n=cl_put(edit dst:, pos: n, part: SC_ROM.tail(field+5).take(token.len))
-          n=cl_put(edit dst:, pos: n, part: b"` for `")
-          n=cl_put(edit dst:, pos: n, part: token)
-          return cl_put(edit dst:, pos: n, part: b"` (LLP 1081)")
-      start=CL_NONE
-    else if start==CL_NONE:
-      start=i
-    if i==text.len: break
-    i=next
-  return pos
+  var hint: FixedArray[u32,3]=fixed_new()
+  let found=cl_edits_role_hint(text:, colour: false, edit result: hint.as_mut_slice())
+  if found==CL_NONE: return CL_NONE
+  if found==0: return pos
+  let word=text.take(hint[1]).tail(hint[0])
+  var tmp: FixedArray[u8,256]=fixed_new()
+  let n=cl_edits_clause(word:, fix: hint[2], edit dst: tmp.as_mut_slice())
+  if n==CL_NONE: return CL_NONE
+  let start=cl_put(edit dst:, pos:, part: b"; ")
+  return cl_put(edit dst:, pos: start, part: tmp.as_slice().take(n))
 
 fn cl_styles_decor_error(word: Slice[u8], edit dst: Slice[u8]) -> u64:
   facets no_gc, fuel

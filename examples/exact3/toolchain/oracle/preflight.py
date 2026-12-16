@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 from source import assemble, groups
+from mutations import mutation_modules
 
 
 def digest(data):
@@ -26,13 +27,12 @@ def validate(root):
             if payload:
                 # The same edits also run against the joined graph.
                 joined = assemble(root, work)
-            if group == 'catalog':
-                bodies.append((work / 'catalog_history.lsrk').read_text())
+            bodies.extend(mutation_modules(work, group).values())
         seeds = json.loads((oracle / 'seeds.json').read_bytes())
         keys = set()
         for index, (old, new) in enumerate(seeds):
             hits = sum(body.count(old) for body in bodies)
-            if payload and joined.count(old) != 1:
+            if payload and joined.count(old) + sum(s.count(old) for s in bodies[1:]) != 1:
                 raise ValueError(f'joined payload seed {index} matches {joined.count(old)} sites')
             if hits != 1 or old == new:
                 raise ValueError(f'{group} seed {index} matches {hits} sites for {old!r} -> {new!r}')

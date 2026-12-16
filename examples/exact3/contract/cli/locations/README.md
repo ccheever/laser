@@ -2,6 +2,7 @@
 
 This is the interface plan. The table includes proposed entry points.
 See coverage.csv and the boundaries below for the implemented subset.
+NOTES.md maps the shared operations to their producer dependencies.
 The compilation owns the source graph and lowering store. The map holds
 leases on both through its last query. Publication owns the declarations
 it copies. Development tables own the digest, revision and ordered
@@ -21,15 +22,22 @@ omissions. The map and selection adapters do not use serde. Each full
 document is published only after a successful K write. See NOTES.md
 for the shared record imports, generation handles and scratch loans.
 
-Rust still produces the compiled plan, graph and Site leases. It
+The lead modules listed in support/lead.imports supply the published
+records. K chooses command rewrites, snapshots and declaration requests,
+checks the replacement source generation, filters graph publication,
+batches diagnostics and advances mapped reads. It matches lowering
+extents by coordinate and filters eligible design sources. The same
+immutable table backs the style, omission and selection projections.
+
+Rust still produces the compiled plan, graph and Sites leases. It
 handles the original filesystem and driver operations, including path
 relocation, manifest and event views, and supplies Plan rows, checked
-Forma tuples, lower tag metadata and extent lookups. It mirrors returned
+Forma tuples, lower tag metadata and ordered extent columns. It mirrors returned
 locations for borrowed references. Several public query projections
 are tested only as K kernels. The public names below include reserved
 driver-dependent entries. Do not substitute the entire map module.
 
-The implementing K sources total 2,347 lines. Base snapshot 006 supplies
+The implementing K sources total 2,687 lines. Base snapshot 007 supplies
 1,748 lines. Five unmodified Forma source files from the lead vendor
 tree supply 1,590 lines. Neither vendored dependency counts as new CLI
 code. The Rust and Python adapter includes instrumentation and joins,
@@ -58,7 +66,12 @@ for a copy of the Rust tree and its isolated test target.
 The generated differential checks one million cases with seed
 69bb7c4195d8ef03. It compares plan digests, revision digests and labels,
 public path acceptance via the stock table reader, table decoding and
-lookups, and generated Code spans charged to the original hello map.
+lookups, the shared XST payload fields and generated Code spans
+charged to the original hello map. The corpus additionally compares
+both graph views, publication with and without a local reader, path
+relocation on a clone, and supplied and disk capture modes. The
+diagnostic test rejects a dropped row or changed ID after native
+success independently of binding bypasses.
 No boundary in the group takes a floating-point value.
 
 Table vectors use a dash for an empty sequence of matching node IDs.
@@ -79,23 +92,23 @@ The raw build and test logs stay in scratch.
 | `map` | `PublicationDeclarations { text, replay, widget_sources }` | `CliPublicationDeclarations` | Map |
 | `map` | `compile_path_mapped_with_omissions` | `cli_compile_path_mapped_with_omissions` | Map |
 | `map` | `compile_path_mapped_with_omissions_and_warnings` | `cli_compile_path_mapped_with_omissions_and_warnings` | Map |
-| `map` | `compile_path_mapped_inline` | `cli_compile_path_mapped_inline` | Map |
+| `map` | `compile_path_mapped_inline` | `cli_loc_compile` | Map |
 | `map` | `plan_digest` | `cli_plan_digest` | Map |
 | `map` | `contract_revision` | `cli_contract_revision` | Map |
 | `map` | `contract_revision_label` | `cli_contract_revision_label` | Map |
 | `map` | `SourceMap::compiled_app_root` | `cli_source_map_compiled_app_root` | Map |
-| `map` | `SourceMap::source_graph` | `cli_source_map_source_graph` | Map |
-| `map` | `SourceMap::publication_graph` | `cli_source_map_publication_graph` | Map |
-| `map` | `SourceMap::publication_declarations` | `cli_source_map_publication_declarations` | Map |
+| `map` | `SourceMap::source_graph` | `cli_loc_graph` | Map |
+| `map` | `SourceMap::publication_graph` | `cli_loc_graph` | Map |
+| `map` | `SourceMap::publication_declarations` | `cli_loc_publication` | Map |
 | `map` | `SourceMap::event_streams` | `cli_source_map_event_streams` | Map |
 | `map` | `SourceMap::admitted_manifest` | `cli_source_map_admitted_manifest` | Map |
 | `map` | `SourceMap::wrote_notfound` | `cli_source_map_wrote_notfound` | Map |
 | `map` | `SourceMap::collection_source` | `cli_source_map_collection_source` | Map |
 | `map` | `SourceMap::compiled_sources` | `cli_source_map_compiled_sources` | Map |
-| `map` | `SourceMap::compiled_design` | `cli_source_map_compiled_design` | Map |
+| `map` | `SourceMap::compiled_design` | `cli_loc_sources` | Map |
 | `map` | `SourceMap::surface_signature` | `cli_source_map_surface_signature` | Map |
-| `map` | `SourceMap::relocate_sources` | `cli_source_map_relocate_sources` | Map |
-| `map` | `SourceMap::relocate_sources_through` | `cli_source_map_relocate_sources_through` | Map |
+| `map` | `SourceMap::relocate_sources` | `cli_loc_relocate` | Map |
+| `map` | `SourceMap::relocate_sources_through` | `cli_loc_relocate` | Map |
 | `map` | `SourceMap::command` | `cli_source_map_command` | Map |
 | `map` | `SourceMap::tool_names` | `cli_source_map_tool_names` | Map |
 | `map` | `SourceMap::translation_calls` | `cli_source_map_translation_calls` | Map |
@@ -135,8 +148,8 @@ The raw build and test logs stay in scratch.
 | `map` | `SourceMap::component_locations` | `cli_source_map_component_locations` | Map |
 | `map` | `SourceMap::read_development_table` | `cli_source_map_read_development_table` | Map |
 | `omitted_sites` | `SourceMap::omitted_style_record_count` | `cli_source_map_omitted_style_record_count` | Map |
-| `selection_sites` | `SourceMap::compile_path_capturing` | `cli_source_map_compile_path_capturing` | Map |
-| `selection_sites` | `SourceMap::compile_path_source_capturing` | `cli_source_map_compile_path_source_capturing` | Map |
+| `selection_sites` | `SourceMap::compile_path_capturing` | `cli_loc_compile` | Map |
+| `selection_sites` | `SourceMap::compile_path_source_capturing` | `cli_loc_compile` | Map |
 | `selection_sites` | `SourceMap::selection_keys` | `cli_source_map_selection_keys` | Map |
 | `selection_sites` | `SourceMap::selection_table` | `cli_source_map_selection_table` | Map |
 | `style_sites` | `SourceMap::style_rows` | `cli_source_map_style_rows` | Map |
@@ -146,7 +159,7 @@ The raw build and test logs stay in scratch.
 The digest writer takes the original encoded plan and a caller buffer of
 64 bytes. The label writer expects a 32-byte revision and 73 writable
 bytes. Neither retains a pointer or touches a short destination. Snapshot
-006 supplies SHA-256 and UTF-8 in vendor/base. The harness joins the
+007 supplies SHA-256 and UTF-8 in vendor/base. The harness joins the
 required helpers before this group's sources and stages bindings in scratch.
 
 Measure 256 calls on the encoded hello plan per batch. Include owned

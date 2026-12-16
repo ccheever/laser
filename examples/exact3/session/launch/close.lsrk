@@ -1,0 +1,105 @@
+from "number.lsrk" import base_digits
+
+// The caller provides validated Rust strings. A sizing pass never writes.
+// Keep the two warning spans distinct even when the store supplied no text.
+pub record SesLaunchEnd:
+	unsaved: u64
+	refused: u64
+	unconfirmed: u64
+	within: u64
+	replies: u64
+	store: u32
+
+pub record SesLaunchReport:
+	tag: u32
+	first: u64
+	insert: u64
+	size: u64
+
+fn ses_launch_write(edit dst: Slice[u8], pos: u64, text: Slice[u8]) -> u64:
+	facets fuel
+	let finish=pos+as_u64(text.len)
+	if finish<=as_u64(dst.len):
+		for i in 0..<text.len: dst[as_u32(pos)+i]=text[i]
+	return finish
+
+fn ses_launch_number(edit dst: Slice[u8], pos, n: u64) -> u64:
+	facets fuel
+	var digits: FixedArray[u8,20]=fixed_new()
+	let size=base_digits(bits:n,is_signed:false,edit dst:digits.as_mut_slice())
+	return ses_launch_write(edit dst:,pos:,text:digits.as_slice().take(as_u32(size)))
+
+fn ses_launch_edits(edit dst: Slice[u8], pos, n: u64) -> u64:
+	facets fuel
+	let end=ses_launch_number(edit dst:,pos:,n:)
+	if n==1: return ses_launch_write(edit dst:,pos:end,text:b" edit")
+	return ses_launch_write(edit dst:,pos:end,text:b" edits")
+
+fn ses_launch_way(edit dst: Slice[u8], pos, n: u64, join: bool) -> u64:
+	facets fuel
+	var start=pos
+	if join: start=ses_launch_write(edit dst:,pos:,text:b"; ")
+	let end=ses_launch_edits(edit dst:,pos:start,n:)
+	return ses_launch_write(edit dst:,pos:end,text:b" the app took ")
+
+fn ses_launch_unsaved(left: SesLaunchEnd, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	let pending=(left.unsaved-%left.refused)-%left.unconfirmed
+	var p=ses_launch_write(edit dst:,pos:0,text:b"the session closed with ")
+	p=ses_launch_edits(edit dst:,pos:p,n:left.unsaved)
+	p=ses_launch_write(edit dst:,pos:p,text:b" unsaved: ")
+	if left.refused!=0:
+		p=ses_launch_way(edit dst:,pos:p,n:left.refused,join:false)
+		if left.refused==1:
+			p=ses_launch_write(edit dst:,pos:p,text:b"was ")
+		else:
+			p=ses_launch_write(edit dst:,pos:p,text:b"were ")
+		p=ses_launch_write(edit dst:,pos:p,text:b"refused by the collection's writer")
+	if left.unconfirmed!=0:
+		p=ses_launch_way(edit dst:,pos:p,n:left.unconfirmed,join:left.refused!=0)
+		p=ses_launch_write(edit dst:,pos:p,text:b"may or may not be saved: the writer could not confirm")
+	if pending!=0:
+		p=ses_launch_way(edit dst:,pos:p,n:pending,join:left.refused!=0 or left.unconfirmed!=0)
+		p=ses_launch_write(edit dst:,pos:p,text:b"had no answer from the collection's writer within ")
+		if left.within%1000==0:
+			p=ses_launch_number(edit dst:,pos:p,n:left.within/1000)
+			return ses_launch_write(edit dst:,pos:p,text:b" s")
+		p=ses_launch_number(edit dst:,pos:p,n:left.within)
+		return ses_launch_write(edit dst:,pos:p,text:b" ms")
+	return p
+
+// 0 success, 1 run error, 2 close refusal, 3 unsaved, 4 inconsistent counts.
+// The caller moves its original run value or error. Publish only if size fits.
+@export_abi
+pub fn ses_after_close(run_ok, closed_ok, checked: bool, left: SesLaunchEnd, why: Slice[u8], edit dst: Slice[u8]) -> SesLaunchReport:
+	facets no_gc, fuel
+	var result=SesLaunchReport(tag:0,first:0,insert:0,size:0)
+	if not run_ok:
+		result.tag=1
+		return result
+	if not closed_ok:
+		result.tag=2
+		return result
+	if checked and (left.refused>left.unsaved or left.unconfirmed>left.unsaved-left.refused):
+		result.tag=4
+		return result
+	if left.unsaved!=0:
+		result.tag=3
+		result.size=ses_launch_unsaved(left:,edit dst:)
+		return result
+	var p:u64=0
+	if left.replies!=0:
+		p=ses_launch_number(edit dst:,pos:p,n:left.replies)
+		if left.replies==1:
+			p=ses_launch_write(edit dst:,pos:p,text:b" reply of the collection's source was")
+		else:
+			p=ses_launch_write(edit dst:,pos:p,text:b" replies of the collection's source were")
+		p=ses_launch_write(edit dst:,pos:p,text:b" not known stored when the session ended: A reply is not an edit the app took: the next launch shows what the store holds and asks the source again.")
+		result.first=p
+	if left.store!=0:
+		p=ses_launch_write(edit dst:,pos:p,text:b"the collection's store refused its close: ")
+		result.insert=p
+		p=ses_launch_write(edit dst:,pos:p,text:why)
+		p=ses_launch_write(edit dst:,pos:p,text:b": What the writer answered as saved stays saved; the next launch recovers the store.")
+	result.size=p
+	return result

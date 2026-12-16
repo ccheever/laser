@@ -1,0 +1,12 @@
+file	line	was	became	reason
+json_types.lsrk	10	<	<=	At hi the next byte is a removed bracket or EOF. Neither is whitespace.
+json_types.lsrk	21	>	>=	The validated lo is a scalar boundary and cannot be a continuation byte.
+json_types.lsrk	58	>=	>	The bare suffix [] and its empty payload both fail the held type predicate.
+json_types.lsrk	66	false	true	The unconditional loop exits only through its own return.
+json_types.lsrk	76	>=	>	Neither an empty type nor the two-byte [] is JSON.
+json_types.lsrk	78	>=	>	A bare option opener and its empty payload both fail.
+json_types.lsrk	83	false	true	The unconditional loop exits only through its own return.
+store.lsrk	26	id==CLI_M_NONE	false	The absent row has length zero and offset zero. Publishing its empty range returns zero.
+values.lsrk	17	d[3]!=0	false	Only delays the capacity exit. The store never clears a failed reservation during decoding and project checks d[3] before reading a result. The failed loan is discarded.
+schema_steps.lsrk	13	d[3]!=0	false	After the header reservation fails the next guard still sees the sticky capacity flag. Project always retries before publishing any result.
+schema_steps.lsrk	23	d[3]!=0	false	The ops array has one reserved slot or no slot and cli_m_set checks its length. The sticky capacity flag reaches project before any descriptor can escape.

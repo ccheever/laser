@@ -1,0 +1,39 @@
+// The Rust API already supplies valid UTF-8. Ignore any incomplete
+// last code point in the leading window. At least eight input bytes
+// cover every prefix or signature inspected by share validation.
+@export_abi
+pub fn bi_text_window(s: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  return as_u32(base_validate(s))
+
+// Supply windows of at least 16 bytes except the final one. The
+// longest forbidden scheme has ten bytes. A later window therefore
+// cannot finish a forbidden scheme. Only the ASCII scheme is copied.
+// Low word 0 consult grants, 1 invalid, 2 denied, 3 continue, 4 short.
+@export_abi
+pub fn bi_scheme(s: Slice[u8],first,last: bool,edit lower: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if not last and s.len<16: return 4
+  if lower.len<s.len: return 4
+  for i in 0..<s.len:
+    var c=s[i]
+    if c==58:
+      if last and i+1==s.len: return 1
+      let prefix=lower.take(i)
+      let size=as_u64(i)<<32
+      if first and (bi_equal(a: prefix,b: b"javascript") or bi_equal(a: prefix,b: b"data") or bi_equal(a: prefix,b: b"vbscript") or bi_equal(a: prefix,b: b"file")): return size|2
+      return size
+    if c>=65 and c<=90: c+=32
+    if not ((c>=97 and c<=122) or (c>=48 and c<=57) or c==43 or c==45 or c==46): return 1
+    lower[i]=c
+  if last: return 1
+  return (as_u64(s.len)<<32)|3
+
+// One grant at a time, one pair of equally sized loans per request.
+// Low word 0 dispatch, 2 next candidate, 3 compare more bytes.
+@export_abi
+pub fn bi_grant(scheme,grant: Slice[u8],need,have: u64) -> u32:
+  facets no_gc, fuel
+  if need!=have or not bi_equal(a: scheme,b: grant): return 2
+  if need>as_u64(scheme.len): return 3
+  return 0

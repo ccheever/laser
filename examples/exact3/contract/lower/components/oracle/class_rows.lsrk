@@ -1,0 +1,63 @@
+pub fn test_cl_components_class_sources() -> bool:
+  facets fuel
+  var d: FixedArray[u32,9]=fixed_new()
+  var a: FixedArray[u32,4]=fixed_new()
+  var dst: FixedArray[u32,4]=fixed_new()
+  d[0]=1
+  d[2]=1
+  d[3]=2
+  d[5]=1
+  d[6]=1
+  d[7]=8
+  d[8]=4
+  a[0]=6
+  a[1]=9
+  a[2]=4
+  a[3]=9
+  if cl_components_class_rows(generation: 4,handle: 1,declarations: d.as_slice(),attributes: a.as_slice(),edit dst: dst.as_mut_slice())!=4: return false
+  if dst[0]!=2 or dst[1]!=9 or dst[2]!=4 or dst[3]!=9: return false
+  if cl_components_class_rows(generation: 4,handle: 2,declarations: d.as_slice(),attributes: a.as_slice(),edit dst: dst.as_mut_slice())!=1 or dst[0]!=1: return false
+  if cl_components_class_rows(generation: 4,handle: 3,declarations: d.as_slice(),attributes: a.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+  if cl_components_class_rows(generation: 4,handle: 1,declarations: d.as_slice(),attributes: a.as_slice(),edit dst: dst.as_mut_slice().take_mut(3))!=CL_NONE: return false
+  if cl_components_class_rows(generation: 4,handle: 1,declarations: d.as_slice(),attributes: a.as_slice(),edit dst: dst.as_mut_slice().take_mut(0))!=CL_NONE: return false
+  if cl_components_class_rows(generation: 4,handle: 1,declarations: d.as_slice().take(8),attributes: a.as_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_components_class_rows(generation: 4,handle: 1,declarations: d.as_slice().take(6),attributes: a.as_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  d[8]=5
+  if cl_components_class_rows(generation: 4,handle: 1,declarations: d.as_slice(),attributes: a.as_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  d[8]=0
+  if cl_components_class_rows(generation: 4,handle: 1,declarations: d.as_slice(),attributes: a.as_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  d[8]=4
+  d[7]=CL_NONE
+  if cl_components_class_rows(generation: 4,handle: 1,declarations: d.as_slice(),attributes: a.as_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  d[7]=1
+  d[0]=2
+  return cl_components_class_rows(generation: 4,handle: 1,declarations: d.as_slice(),attributes: a.as_slice(),edit dst: dst.as_mut_slice())==CL_NONE
+
+pub fn test_cl_components_frame_names() -> bool:
+  facets fuel
+  var e: FixedArray[u32,8]=fixed_new()
+  var n: FixedArray[u32,3]=fixed_new()
+  var p: FixedArray[u32,4]=fixed_new()
+  var s: FixedArray[u64,16]=fixed_new()
+  var dst: FixedArray[u32,6]=fixed_new()
+  e[3]=1
+  e[4]=6
+  e[7]=2
+  n[0]=7
+  n[1]=7
+  n[2]=9
+  if cl_components_frame_visits(generation: 4,events: e.as_slice(),names: n.as_slice(),spans: p.as_slice(),edit slots: s.as_mut_slice(),edit dst: dst.as_mut_slice())!=3: return false
+  if dst[0]!=0 or dst[1]!=7 or dst[2]!=6 or dst[3]!=7 or dst[4]!=0 or dst[5]!=9: return false
+  if cl_components_frame_visits(generation: 4,events: e.as_slice(),names: n.as_slice(),spans: p.as_slice(),edit slots: s.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(5))!=CL_NONE: return false
+  if cl_components_frame_visits(generation: 4,events: e.as_slice(),names: n.as_slice(),spans: p.as_slice(),edit slots: s.as_mut_slice().take_mut(0),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_components_frame_visits(generation: 4,events: e.as_slice().take(7),names: n.as_slice(),spans: p.as_slice(),edit slots: s.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_components_frame_visits(generation: 4,events: e.as_slice(),names: n.as_slice(),spans: p.as_slice().take(3),edit slots: s.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  if cl_components_frame_visits(generation: 4,events: e.as_slice(),names: n.as_slice().take(2),spans: p.as_slice(),edit slots: s.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  e[4]=7
+  if cl_components_frame_visits(generation: 4,events: e.as_slice(),names: n.as_slice(),spans: p.as_slice(),edit slots: s.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  e[4]=0
+  p[2]=CL_NONE
+  if cl_components_frame_visits(generation: 4,events: e.as_slice(),names: n.as_slice(),spans: p.as_slice(),edit slots: s.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  p[2]=5
+  n[2]=CL_NONE
+  return cl_components_frame_visits(generation: 4,events: e.as_slice(),names: n.as_slice(),spans: p.as_slice(),edit slots: s.as_mut_slice(),edit dst: dst.as_mut_slice())==CL_NONE

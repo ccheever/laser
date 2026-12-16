@@ -42,3 +42,17 @@ pub fn test_ce_fields_negative_zero_bound() -> bool:
 	var row: FixedArray[u32,5]=fixed_new()
 	if ce_form_control_row(kind:5,checkbox:1,toggle:2,date_id:3,time_id:4,range_id:5,checked:false,accessibility:b"",low:b"",high:b"",value:b"0",bounds:bounds.as_slice(),edit state:state.as_mut_slice(),edit row:row.as_mut_slice())!=0: return false
 	return bounds[1]==0 and row[3]==0
+
+@export_abi
+pub fn test_ce_fields_range_max_positive_zero() -> bool:
+	var bounds: FixedArray[u64,3]=fixed_new()
+	if ce_range_bounds_from_props(low:b"-0",high:b"0",step:b"\t62.1250",kinds:64,a:0,b:0,c:0,edit bounds:bounds.as_mut_slice())!=0: return false
+	return bounds[0]==0x8000000000000000 and bounds[1]==0 and bounds[2]==f64_to_bits(62.125)
+
+@export_abi
+pub fn test_ce_fields_zero_policy_only_on_ties() -> bool:
+	var bounds: FixedArray[u64,3]=fixed_new()
+	if ce_range_bounds_from_props(low:b"1",high:b"0",step:b"",kinds:64,a:0,b:0,c:0,edit bounds:bounds.as_mut_slice())!=0: return false
+	if bounds[1]!=0x3ff0000000000000: return false
+	if ce_range_bounds_from_props(low:b"0",high:b"-1",step:b"",kinds:128,a:0,b:0,c:0,edit bounds:bounds.as_mut_slice())!=0: return false
+	return bounds[1]==0

@@ -1,4 +1,4 @@
-from "api.lsrk" import KsStyleOp, KsTreeBatch, ks_style_tree_new, ks_style_op_set, ks_style_tree_apply, ks_style_tree_find, ks_style_tree_root, ks_style_tree_error
+from "api.lsrk" import KsStyleOp, KsTreeBatch, ks_style_tree_new, ks_style_op_set, ks_style_tree_apply, ks_style_tree_find, ks_style_tree_root, ks_style_tree_error, KsRowValue, ks_style_control_start
 
 fn ks_ct_op(tag,id,count: u32) -> KsStyleOp:
 	return KsStyleOp(tag:,id:,kind: 3,prop: 23,value: 9,patch: 4,first: 0,count:)
@@ -45,3 +45,122 @@ pub fn test_tree_stage() -> bool:
 	var msg: FixedArray[u8,64]=fixed_new()
 	let why=b"unknown root style node 13"
 	return ks_style_tree_error(tree: failed,edit dst: msg.as_mut_slice())==as_u64(why.len) and msg.as_slice().eq_at(0,why)
+
+fn ks_ct_stage(batch: KsTreeBatch,old: Slice[u64],prev,ops,kids: Slice[u32],slots,acts: u32) -> KsTreeBatch:
+	facets fuel
+	var nodes: FixedArray[u64,4]=fixed_new()
+	var index: FixedArray[u64,4]=fixed_new()
+	var roots: FixedArray[u32,2]=fixed_new()
+	var edges: FixedArray[u32,2]=fixed_new()
+	var actions: FixedArray[u64,2]=fixed_new()
+	return ks_style_tree_apply(before: batch,oldNodes: old,oldEdges: prev,oldRoots: prev,ops:,children: kids,edit nodes: nodes.as_mut_slice(),edit index: index.as_mut_slice().take_mut(slots),edit edges: edges.as_mut_slice(),edit roots: roots.as_mut_slice(),edit actions: actions.as_mut_slice().take_mut(acts))
+
+@export_abi
+pub fn test_tree_rejections() -> bool:
+	facets fuel
+	var old: FixedArray[u64,4]=fixed_new()
+	var prev: FixedArray[u32,2]=fixed_new()
+	var ops: FixedArray[u32,16]=fixed_new()
+	var empty=ks_ct_empty()
+	if ks_style_op_set(edit ops: ops.as_mut_slice(),at: 0,op: ks_ct_op(tag: 5,id: 9,count: 0)): return false
+	if not ks_style_op_set(edit ops: ops.as_mut_slice(),at: 1,op: ks_ct_op(tag: 1,id: 9,count: 0)): return false
+	if ops[8]!=1 or ops[9]!=9 or ops[10]!=3 or ops[11]!=23 or ops[12]!=9 or ops[13]!=4 or ops[14]!=0 or ops[15]!=0: return false
+	let s=old.as_slice()
+	let p=prev.as_slice()
+	let o=ops.as_slice()
+	let miss=ks_ct_stage(batch: empty,old: s,prev: p,ops: o,kids: p,slots: 4,acts: 2)
+	if miss.status!=6 or miss.operation!=1 or miss.id!=9: return false
+	let short=ks_ct_stage(batch: empty,old: s,prev: p,ops: o,kids: p,slots: 4,acts: 1)
+	if short.status!=14 or short.required!=2: return false
+	if ks_ct_stage(batch: miss,old: s,prev: p,ops: o,kids: p,slots: 4,acts: 2).status!=12: return false
+	if ks_ct_stage(batch: empty,old: s,prev: p,ops: o.take(15),kids: p,slots: 4,acts: 2).status!=12: return false
+	if ks_ct_stage(batch: empty,old: s,prev: p,ops: o,kids: p,slots: 1,acts: 2).status!=9: return false
+	empty.nodes=2
+	let small=ks_ct_stage(batch: empty,old: s,prev: p,ops: o.take(0),kids: p,slots: 3,acts: 0)
+	if small.status!=9 or small.required!=4: return false
+	if ks_ct_stage(batch: empty,old: s.take(3),prev: p,ops: o,kids: p,slots: 4,acts: 2).status!=12: return false
+	empty.edges=2
+	if ks_ct_stage(batch: empty,old: s,prev: p.take(1),ops: o,kids: p,slots: 4,acts: 2).status!=12: return false
+	empty.edges=0
+	empty.roots=2
+	return ks_ct_stage(batch: empty,old: s,prev: p.take(1),ops: o,kids: p,slots: 4,acts: 2).status==12
+
+@export_abi
+pub fn test_tree_copy() -> bool:
+	facets fuel
+	var old: FixedArray[u64,4]=fixed_new()
+	var prev: FixedArray[u32,2]=fixed_new()
+	var nodes: FixedArray[u64,4]=fixed_new()
+	var index: FixedArray[u64,4]=fixed_new()
+	var roots: FixedArray[u32,2]=fixed_new()
+	var edges: FixedArray[u32,2]=fixed_new()
+	var actions: FixedArray[u64,1]=fixed_new()
+	old[0]=0x3ffffffff
+	old[1]=4294967296
+	old[2]=0x300000017
+	old[3]=1
+	prev[0]=1
+	prev[1]=23
+	let v=KsTreeBatch(status: 0,operation: 1,id: 0,required: 0,nodes: 2,edges: 2,roots: 1)
+	let b=ks_style_tree_apply(before: v,oldNodes: old.as_slice(),oldEdges: prev.as_slice(),oldRoots: prev.as_slice().tail(1),ops: prev.as_slice().take(0),children: prev.as_slice(),edit nodes: nodes.as_mut_slice(),edit index: index.as_mut_slice(),edit edges: edges.as_mut_slice(),edit roots: roots.as_mut_slice(),edit actions: actions.as_mut_slice())
+	if b.status!=0 or b.id!=0 or b.required!=0 or b.operation!=0 or b.nodes!=2 or b.edges!=2 or b.roots!=1: return false
+	for i in 0..<4:
+		if nodes[i]!=old[i]: return false
+	if edges[0]!=1 or edges[1]!=23 or roots[0]!=23: return false
+	if ks_style_tree_root(tree: b,roots: roots.as_slice(),at: 1)!=0: return false
+	if ks_style_tree_find(tree: b,index: index.as_slice(),id: 0xffffffff)!=1: return false
+	if ks_style_tree_find(tree: b,index: index.as_slice(),id: 23)!=2: return false
+	var dst: FixedArray[u8,1]=fixed_new()
+	return ks_style_tree_error(tree: b,edit dst: dst.as_mut_slice())==0
+
+@export_abi
+pub fn test_tree_equal_capacity() -> bool:
+	facets fuel
+	var old: FixedArray[u64,4]=fixed_new()
+	var prev: FixedArray[u32,2]=fixed_new()
+	var index: FixedArray[u64,1]=fixed_new()
+	index[0]=0xffffffff00000003
+	old[0]=0x300000001
+	old[2]=0x300000002
+	prev[0]=1
+	prev[1]=2
+	let v=KsTreeBatch(status: 0,operation: 4,id: 0,required: 0,nodes: 2,edges: 0,roots: 2)
+	if ks_style_tree_find(tree: v,index: index.as_slice(),id: 0xffffffff)!=0: return false
+	let copied=ks_ct_stage(batch: v,old: old.as_slice(),prev: prev.as_slice(),ops: prev.as_slice().take(0),kids: prev.as_slice(),slots: 4,acts: 0)
+	return copied.status==0 and copied.roots==2
+
+@export_abi
+pub fn test_tree_control_start() -> bool:
+	let missing=ks_style_control_start(column: 3,kind: 5,appearance: 1,control: 0xffffffff,role: b"tablist",pos: 0)
+	if missing.tag!=0: return false
+	let field=ks_style_control_start(column: 3,kind: 5,appearance: 0,control: 0xffffffff,role: b"",pos: 4)
+	if field.tag!=8 or field.payload!=69 or field.bits!=0x3fa00000: return false
+	let plain=ks_style_control_start(column: 0,kind: 8,appearance: 0,control: 9,role: b"",pos: 3)
+	if plain.tag!=1 or plain.payload!=140: return false
+	let tab=ks_style_control_start(column: 3,kind: 8,appearance: 0,control: 9,role: b"tab",pos: 3)
+	if tab.tag!=5 or tab.payload!=77: return false
+	let last=ks_style_control_start(column: 3,kind: 8,appearance: 0,control: 9,role: b"tab",pos: 7)
+	if last.tag!=6 or last.payload!=65 or last.bits!=500: return false
+	return ks_style_control_start(column: 3,kind: 8,appearance: 0,control: 9,role: b"tab",pos: 8).tag==0
+
+@export_abi
+pub fn test_tree_child_windows() -> bool:
+	facets fuel
+	var old: FixedArray[u64,4]=fixed_new()
+	var prev: FixedArray[u32,2]=fixed_new()
+	var ops: FixedArray[u32,16]=fixed_new()
+	if not ks_style_op_set(edit ops: ops.as_mut_slice(),at: 0,op: ks_ct_op(tag: 0,id: 8,count: 0)): return false
+	if not ks_style_op_set(edit ops: ops.as_mut_slice(),at: 1,op: ks_ct_op(tag: 3,id: 8,count: 0)): return false
+	for i in 0..<4:
+		ops[14]=2
+		ops[15]=0
+		if i==1: ops[14]=3
+		if i==2: ops[15]=1
+		if i==3:
+			ops[14]=1
+			ops[15]=1
+		let b=ks_ct_stage(batch: ks_ct_empty(),old: old.as_slice(),prev: prev.as_slice(),ops: ops.as_slice(),kids: prev.as_slice(),slots: 4,acts: 2)
+		if i==1 or i==2:
+			if b.status!=12 or b.id!=8 or b.operation!=1 or b.nodes!=0: return false
+		else if b.status!=0 or b.nodes!=1: return false
+	return true

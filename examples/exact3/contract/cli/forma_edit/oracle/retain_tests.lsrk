@@ -1,0 +1,22 @@
+pub fn test_cli_fe_retain_lifetime() -> bool:
+	var ctrl: FixedArray[u32, 9]=fixed_new()
+	if cli_fe_retain(action: 0,a: 1,b: 0,c: 0,d: 0,edit ctrl: ctrl.as_mut_slice())!=9 or ctrl[0]!=0 or ctrl[1]!=CLI_FE_NONE: return false
+	if cli_fe_retain(action: 1,a: 0,b: 0,c: 0,d: 2,edit ctrl: ctrl.as_mut_slice())!=9 or ctrl[6]!=0 or ctrl[0]!=0: return false
+	if cli_fe_retain(action: 1,a: 0,b: 0,c: 1,d: 1,edit ctrl: ctrl.as_mut_slice())!=9 or ctrl[6]!=1 or ctrl[2]!=1 or ctrl[4]!=0: return false
+	if cli_fe_retain(action: 2,a: 0,b: 0,c: 1,d: 0,edit ctrl: ctrl.as_mut_slice())!=9 or ctrl[1]!=1: return false
+	if cli_fe_retain(action: 3,a: 1,b: 1,c: 2,d: 2,edit ctrl: ctrl.as_mut_slice())!=9 or ctrl[6]!=1 or ctrl[3]!=0: return false
+	if cli_fe_retain(action: 3,a: 1,b: 1,c: 2,d: 1,edit ctrl: ctrl.as_mut_slice())!=9 or ctrl[6]!=0 or ctrl[3]!=1 or ctrl[4]!=CLI_FE_NONE: return false
+	if cli_fe_retain(action: 5,a: 73,b: 0,c: 0,d: 0,edit ctrl: ctrl.as_mut_slice())!=9 or ctrl[5]!=73: return false
+	if cli_fe_retain(action: 6,a: 0,b: 0,c: 0,d: 0,edit ctrl: ctrl.as_mut_slice())!=9 or ctrl[6]!=1: return false
+	return cli_fe_retain(action: 7,a: 0,b: 0,c: 0,d: 0,edit ctrl: ctrl.as_mut_slice())==9 and ctrl[6]==1 and ctrl[7]==1 and ctrl[8]==1
+
+pub fn test_cli_fe_retain_refusal() -> bool:
+	var c: FixedArray[u32, 9]=fixed_new()
+	if cli_fe_retain(action: 0,a: 0,b: 0,c: 0,d: 0,edit ctrl: c.as_mut_slice().take_mut(8))!=-1: return false
+	if cli_fe_retain(action: 8,a: 0,b: 0,c: 0,d: 0,edit ctrl: c.as_mut_slice())!=-2: return false
+	if cli_fe_retain(action: 0,a: 0,b: 0,c: 0,d: 0,edit ctrl: c.as_mut_slice())!=9 or c[0]!=CLI_FE_NONE: return false
+	if cli_fe_retain(action: 1,a: 0,b: 0,c: 0,d: 0,edit ctrl: c.as_mut_slice())!=9 or c[6]!=0: return false
+	if cli_fe_retain(action: 4,a: 0,b: 0,c: 0,d: 0,edit ctrl: c.as_mut_slice())!=9 or c[3]!=1: return false
+	if cli_fe_retain(action: 5,a: CLI_FE_NONE,b: 0,c: 0,d: 0,edit ctrl: c.as_mut_slice())!=-2: return false
+	c[5]=CLI_FE_NONE
+	return cli_fe_retain(action: 1,a: 0,b: 0,c: 0,d: 0,edit ctrl: c.as_mut_slice())==-2

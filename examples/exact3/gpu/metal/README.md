@@ -13,7 +13,7 @@ for external owners and [LEAD-NOTES.md](LEAD-NOTES.md) for group handoffs.
 
 | Group and coverage | Implemented work | Remaining owner |
 |---|---|---|
-| [reports](coverage.csv) | Feedback, calibration, sampling, counters, memory request order | Host clocks, SDK callbacks and device table iterators |
+| [reports](coverage.csv) | Feedback, calibration, timestamp SDK request order, counters, memory accounting | Host clocks, SDK callbacks and device table iterators |
 | [archive](archive/coverage.csv) | Key, envelope, admission and locked publication protocol | Rust descriptor collection, staging and SDK serialization |
 | [validation](validation/coverage.csv) | Texture, clip, compute and draw limits | Rust borrowed validation view, reflection and invalidation |
 | [native](native/coverage.csv) | [Encoder, diagnostics, buffer, presentation and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
@@ -83,7 +83,7 @@ retains a slice. See [research.md](research.md) for limitations and measurements
 | feedback and duration | Five receipt slots in 38 words, keys, cancellation, callback order, nanosecond rounding, expiry, eviction and publication | Lock, weak callback, monotonic clock and typed reply conversion |
 | sampling and ticks | Buffer sizes, first-fit reuse, three free slots, page growth, sample pairs, calibration and ordered replies | Retained SDK objects, page loans, GPU effects and publication into the Rust reply queue |
 | memory and shared/gm_accounting | Live and nested allocation visits, classification, iteration and eight totals | Native sizes and borrowed collections |
-| probe and counter | First matching counter set, allocation error message, query bounds, empty range handling, payload validation and decoding | SDK capability, enumeration, name equality, descriptor and attachment calls, clock, native error description and resolved bytes |
+| probe, counter and requests | First matching counter set, clock initialization, buffer descriptors, attachment slots and indices, allocation error message, range checks and decoding | SDK capability, enumeration, name equality, descriptor and attachment calls, clock, native error description and resolved bytes |
 
 Memory starts at request 1 or request 0 for an empty directory. Requests 1, 4, 5 and 6 take the next live
 object, flight, retired object and layer respectively. A missing element
@@ -100,6 +100,14 @@ unsampled pass or a nonzero page size in the high word. On a size request
 the low bit selects a new page over growth. The caller retries the same
 pass. Only the first page can sample. A counter query is bounded by 4,096
 samples in the production path. Apple targets use little-endian words.
+
+The SDK adapter dispatches bounded requests from [requests.lsrk](reports/requests.lsrk).
+Clock request 1 lends two initial words. Commands 2 through 6 create the
+descriptor, set the counter set, choose shared storage, set the sample count
+and allocate the buffer. Commands 7 through 13 fetch the attachment array,
+choose slot zero, bind the buffer and set the four render sample positions.
+The host supplies the native no-sample value. Only the vertex start and
+fragment end are sampled. No pointer escapes a request batch.
 
 ## Running the checks
 
@@ -126,7 +134,7 @@ duplicate names or paths, undeclared owners and out-of-order ranks.
 
 * `./check.sh build` builds the release libraries with Lean and no Rust
   sources. K directly imports the frozen integer records and the unchanged
-  base 006 integral and digest providers.
+  base 007 integral and digest providers.
 * `./check.sh replay` runs committed reports vectors on optimized native, sanitizer
   and Pilot builds. Set GM_FOCUS to one reports source stem for a fault
   sweep. The default check also seeds faults in staged source.
@@ -145,19 +153,36 @@ duplicate names or paths, undeclared owners and out-of-order ranks.
   peak process RSS. `./check.sh harvest` replaces the saved observations
   on macOS. Use it only when intentionally refreshing the fixtures.
 
+## Reports test replay
+
+[The case list](oracle/cases.tsv) covers the 17 cases in src/tests.rs.
+In separate scratch runs the original device and the integrated device
+record the same submissions, capability inputs and six tick queries.
+The two Metal validation child processes are distinguished by their
+default and nil seeds. The script compares every input byte and requires
+the listed K calls to return successfully on the relevant test thread.
+The normal integration and dependent runs have no observers.
+
+The device codec is built separately from the unchanged vendored sources
+in their provider order. It decodes and re-encodes every submitted frame,
+including the 16 MiB uploads, and checks the requested capability masks.
+These calls are replay evidence. Production queue, validation and transfer
+paths keep their own partial status. The Metal tests still depend on an
+Apple host with timestamp support and the Metal validation layer.
+
 ## Scaffolding
 
 Physical lines in each oracle and its check script are shown below.
 The Rust adapter column counts files under oracle/adapter or shared/adapter. Python
 includes overlay source substitutions and shared drivers. The root also
-has the Node wasm32 probe. The shared row counts its own Node runner.
+has Node wasm32 probes for the joined graph and timestamp packets. The shared row counts its own Node runner.
 K here means oracle helpers, replay tests and the shared link probe.
 Generated bindings, saved vectors and production modules are excluded.
 None of this scaffolding counts toward coverage.
 
 | Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| reports | 1067 | 416 | 940 | 258 | 22 | 33 |
+| reports | 1393 | 515 | 1186 | 294 | 22 | 71 |
 | archive | 241 | 102 | 37 | 37 | 17 | 0 |
 | validation | 303 | 39 | 49 | 38 | 17 | 0 |
 | native | 1232 | 460 | 427 | 133 | 18 | 0 |
@@ -168,4 +193,4 @@ None of this scaffolding counts toward coverage.
 | transfers | 134 | 82 | 49 | 28 | 17 | 0 |
 | queue | 309 | 150 | 47 | 21 | 17 | 0 |
 | executor | 301 | 69 | 77 | 18 | 17 | 0 |
-| shared | 77 | 333 | 301 | 678 | 19 | 136 |
+| shared | 77 | 333 | 306 | 678 | 19 | 136 |

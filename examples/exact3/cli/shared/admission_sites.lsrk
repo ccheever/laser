@@ -1,0 +1,98 @@
+// Distinct, length-prefixed keys, then sorted sets of triples. The
+// one-based ordinal is stable even when a later key sorts before it.
+pub record XcliAdmissionSites:
+	keys: u32
+	bytes: u32
+	rows: u32
+
+pub fn xcli_sites_empty() -> XcliAdmissionSites:
+	return XcliAdmissionSites(keys: 0,bytes: 0,rows: 0)
+
+pub fn xcli_sites_find(s: XcliAdmissionSites,names,key: Slice[u8]) -> u32:
+	requires s.bytes<=names.len
+	facets fuel
+	var at: u32=0
+	for i in 0..<s.keys:
+		if s.bytes-at<4: return 0
+		let n=names.read_u32_le(at)
+		at+=4
+		if n>s.bytes-at: return 0
+		if n==key.len and names.eq_at(at,key): return i+1
+		at+=n
+	return 0
+
+fn xc_sites_order(rows: Slice[u32],p,group,tag,a,b: u32) -> u32:
+	if rows[p]!=group:
+		if rows[p]<group: return 1
+		return 2
+	if rows[p+1]!=tag:
+		if rows[p+1]<tag: return 1
+		return 2
+	if rows[p+2]!=a:
+		if rows[p+2]<a: return 1
+		return 2
+	if rows[p+3]==b: return 0
+	if rows[p+3]<b: return 1
+	return 2
+
+// Tag 7 declares a key without adding an element. The other tags
+// follow the variant order and ID fields of the borrowed site rows.
+pub fn xcli_sites_put(edit s: XcliAdmissionSites,edit names: Slice[u8],edit rows: Slice[u32],key: Slice[u8],tag,a,b: u32) -> bool:
+	requires s.bytes<=names.len
+	requires s.rows<=rows.len
+	facets fuel
+	if s.rows>rows.len/4 or tag>7: return false
+	var group=xcli_sites_find(s:,names:,key:)
+	let fresh=group==0
+	if fresh:
+		if names.len-s.bytes<4 or key.len>names.len-s.bytes-4: return false
+		group=s.keys+1
+	var index=s.rows
+	if tag!=7:
+		if not fresh:
+			var lo: u32=0
+			while lo<index:
+				let mid=lo+(index-lo)/2
+				let order=xc_sites_order(rows:,p: mid*4,group:,tag:,a:,b:)
+				if order==0: return true
+				if order==1: lo=mid+1
+				else: index=mid
+		if s.rows==rows.len/4: return false
+	if fresh:
+		let p=s.bytes
+		names[p]=as_u8(key.len)
+		names[p+1]=as_u8(key.len>>8)
+		names[p+2]=as_u8(key.len>>16)
+		names[p+3]=as_u8(key.len>>24)
+		for j in 0..<key.len: names[p+4+j]=key[j]
+		s.bytes+=4+key.len
+		s.keys=group
+	if tag==7: return true
+	let start=index*4
+	var pos=s.rows*4
+	while pos>start:
+		pos-=1
+		rows[pos+4]=rows[pos]
+	rows[start]=group
+	rows[start+1]=tag
+	rows[start+2]=a
+	rows[start+3]=b
+	s.rows+=1
+	return true
+
+// Returns words, -1 for a short output, -2 for a missing ordinal.
+pub fn xcli_sites_collect(s: XcliAdmissionSites,rows: Slice[u32],group: u32,edit ids: Slice[u32]) -> i64:
+	requires s.rows<=rows.len
+	facets fuel
+	if s.rows>rows.len/4 or group==0 or group>s.keys: return -2
+	var n: u32=0
+	for i in 0..<s.rows:
+		let j=i*4
+		if rows[j]<group: continue
+		if rows[j]>group: break
+		if ids.len-n<3: return -1
+		ids[n]=rows[j+1]
+		ids[n+1]=rows[j+2]
+		ids[n+2]=rows[j+3]
+		n+=3
+	return as_i64(n)

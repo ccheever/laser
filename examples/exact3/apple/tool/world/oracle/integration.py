@@ -37,6 +37,10 @@ def prepare():
 def run(name, args, options=()):
     cmd=['cargo','test','--offline','--locked',*args,'--','--test-threads=1',*options]
     env=dict(os.environ, WORLD_LIB=str(work),CARGO_PROFILE_DEV_DEBUG='0',CARGO_NET_OFFLINE='true')
+    # tempfile appends a directory and socket name. The linked Cargo path
+    # can leave too few bytes for Darwin's sockaddr_un.sun_path.
+    if 'LANE_ROOT' in env:
+        env['TMPDIR']=str(Path(env['LANE_ROOT'])/'scratch')
     for key in ('CARGO_MANIFEST_DIR','CARGO_PROFILE_RELEASE_PANIC','CARGO_PROFILE_RELEASE_LTO'):
         env.pop(key,None)
     log=work/(name+'.log')

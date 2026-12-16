@@ -1,0 +1,69 @@
+from "receipt.lsrk" import XcliReceipt, xcli_receipt_document, xcli_receipt_store, xcli_receipt_pair, xcli_receipt_empty, xcli_receipt_choose, xcli_receipt_find
+
+pub fn test_precedence() -> bool:
+	facets fuel
+	var r=xcli_receipt_empty()
+	xcli_receipt_choose(edit r:,state: b"a",native: b"bc",syntax: b"")
+	if r.kind!=2 or r.length!=1: return false
+	var dst: FixedArray[u8,4]=fixed_new()
+	if xcli_receipt_store(state: b"a",native: b"bc",syntax: b"err",edit dst: dst.as_mut_slice())!=4: return false
+	if not dst.as_slice().eq_at(0,b"\x01err"): return false
+	if xcli_receipt_store(state: b"a",native: b"bc",syntax: b"",edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"\x02a"): return false
+	if xcli_receipt_store(state: b"",native: b"bc",syntax: b"",edit dst: dst.as_mut_slice())!=3: return false
+	return dst.as_slice().eq_at(0,b"\x03bc")
+
+pub fn test_refusal() -> bool:
+	facets fuel
+	var d: FixedArray[u8,80]=fixed_new()
+	let msg=b"\x01data did not match any variant of untagged enum Receipt"
+	if xcli_receipt_store(state: b"",native: b"",syntax: b"",edit dst: d.as_mut_slice())!=msg.len: return false
+	if not d.as_slice().eq_at(0,msg): return false
+	if xcli_receipt_find(msg).kind!=1 or xcli_receipt_find(b"").kind!=0 or xcli_receipt_find(b"\x04a").kind!=0: return false
+	var tiny: FixedArray[u8,2]=fixed_new()
+	tiny[0]=88
+	return xcli_receipt_store(state: b"ab",native: b"",syntax: b"",edit dst: tiny.as_mut_slice())==0 and tiny[0]==88
+
+pub fn test_pairs() -> bool:
+	facets fuel
+	var d: FixedArray[u8,15]=fixed_new()
+	if xcli_receipt_pair(op: 3,left: b"\x02ab",right: b"\x02c",edit dst: d.as_mut_slice())!=15: return false
+	if not d.as_slice().eq_at(0,b"\x01\x00\x00\x00\x0e\x00\x00\x00\x00\x00\x00\x00abc"): return false
+	if xcli_receipt_pair(op: 4,left: b"\x03a",right: b"\x03bc",edit dst: d.as_mut_slice())!=8: return false
+	if not d.as_slice().eq_at(0,b"\x04\x00\x00\x00\x07abc"): return false
+	if xcli_receipt_pair(op: 4,left: b"\x02a",right: b"\x03b",edit dst: d.as_mut_slice())!=0: return false
+	if xcli_receipt_pair(op: 4,left: b"\x02a",right: b"\x02b",edit dst: d.as_mut_slice())!=0: return false
+	if xcli_receipt_pair(op: 2,left: b"\x01a",right: b"\x01b",edit dst: d.as_mut_slice())!=0: return false
+	if xcli_receipt_pair(op: 3,left: b"\x02a",right: b"\x02bcd",edit dst: d.as_mut_slice())!=0: return false
+	return d[0]==4 and xcli_receipt_pair(op: 3,left: b"\x02abcd",right: b"\x02b",edit dst: d.as_mut_slice())==0
+
+pub fn test_header_bounds() -> bool:
+	facets fuel
+	var d: FixedArray[u8,14]=fixed_new()
+	var header: FixedArray[u8,12]=fixed_new()
+	var left: FixedArray[u8,13]=fixed_new()
+	header[0]=99
+	left[0]=99
+	if xcli_receipt_find(b"\x02").kind!=0: return false
+	if xcli_receipt_pair(op: 3,left: b"\x02a",right: b"\x02b",edit dst: header.as_mut_slice())!=0: return false
+	if xcli_receipt_pair(op: 3,left: b"\x02a",right: b"\x02b",edit dst: left.as_mut_slice())!=0: return false
+	if header[0]!=99 or left[0]!=99: return false
+	return xcli_receipt_pair(op: 3,left: b"\x02a",right: b"\x02b",edit dst: d.as_mut_slice())==14
+
+pub fn test_trailing() -> bool:
+	facets fuel
+	var d: FixedArray[u8,80]=fixed_new()
+	if xcli_receipt_document(state: b"",native: b"",syntax: b"",trailing: b"junk",edit dst: d.as_mut_slice())<6: return false
+	if not d.as_slice().eq_at(1,b"data did not match"): return false
+	if xcli_receipt_document(state: b"s",native: b"",syntax: b"",trailing: b"junk",edit dst: d.as_mut_slice())!=5: return false
+	if not d.as_slice().eq_at(0,b"\x01junk"): return false
+	if xcli_receipt_document(state: b"",native: b"n",syntax: b"",trailing: b"junk",edit dst: d.as_mut_slice())!=5: return false
+	if not d.as_slice().eq_at(0,b"\x01junk"): return false
+	if xcli_receipt_document(state: b"s",native: b"",syntax: b"bad",trailing: b"junk",edit dst: d.as_mut_slice())!=4: return false
+	if not d.as_slice().eq_at(0,b"\x01bad"): return false
+	return xcli_receipt_document(state: b"s",native: b"",syntax: b"",trailing: b"",edit dst: d.as_mut_slice())==2 and d[0]==2
+
+@export_abi
+pub fn xcli_test_receipt() -> bool:
+	facets fuel
+	return test_precedence() and test_refusal() and test_pairs() and test_header_bounds() and test_trailing()

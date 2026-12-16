@@ -1,0 +1,210 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "commands": [
+    "rustc --version",
+    "$LASER build $WORK/native.lsrk --owner VmMachine --release --lean --emit-abi $WORK/native --static-lib $WORK/libvm.a --json",
+    "cargo test --release --offline --locked --manifest-path $WORK/reference/Cargo.toml",
+    "cargo run --release --offline --locked --manifest-path $WORK/reference/Cargo.toml --example leaves",
+    "cargo build --release --offline --locked --manifest-path $WORK/reference/Cargo.toml --example reference",
+    "cargo test --release --offline --locked --manifest-path $WORK/adapter/Cargo.toml",
+    "cargo build --release --offline --locked --manifest-path $WORK/adapter/Cargo.toml --example adapter",
+    "$WORK/reference_bin ops",
+    "$WORK/reference_bin fixed",
+    "$WORK/reference_bin floats",
+    "$WORK/adapter_bin",
+    "$LASER test $WORK/cases.lsrk --pilot-fuel 50000000 --json",
+    "$LASER build $WORK/portable.lsrk --release --lean --target=wasm32 -o $WORK/vm.wasm --json",
+    "node oracle/wasm.js $WORK/vm.wasm oracle/packets.bin private",
+    "sh $WORK/smoke/semantics/vm-extract/test-check.sh",
+    "cargo build --offline --locked --release --manifest-path $WORK/adapter/Cargo.toml --example adapter",
+    "$CARGO_TARGET_DIR/release/examples/adapter",
+    "$LASER build $WORK/seed.lsrk --target=wasm32 --dev --lean -o $WORK/seed.wasm"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_sources": {
+    "lib.rs": "26981451bb7d879e1807aebb00ad3df8981e32d3293f72545ca5c73ffed01a21",
+    "machine.rs": "1f869767fba3f7e566689b467cd214f460a4bc44fa802c4ee3caa9b05fd5c477"
+  },
+  "rung_1": {
+    "module": "native",
+    "owner": "VmMachine",
+    "paged": false,
+    "verification_mode": "lean4",
+    "assembly": null,
+    "lean_ir": {
+      "approved": 200,
+      "total": 255
+    },
+    "checks_emitted": 55,
+    "checks_elided": 55,
+    "backend_guarded_loops": 0,
+    "backend_guarded_checks": 0,
+    "backend_bounded_remainders": 0,
+    "backend_guarded_sums": 0,
+    "trusted_opt": {
+      "validated_pair_sites": [],
+      "new_alias_assumptions": 0
+    }
+  },
+  "reference_rust_tests": 0,
+  "leaf_pairs": 24,
+  "adapter_rust_tests": 0,
+  "rung_2": {
+    "opcodes": 61,
+    "cases": 1134,
+    "float_cases": 196,
+    "by_entry": {
+      "equal": 211,
+      "items": 39,
+      "exec": 781,
+      "run": 53,
+      "step": 50
+    },
+    "traps": {
+      "StackUnderflow": 101,
+      "TypeMismatch": 152,
+      "Arity": 8,
+      "WriteNotDeclared": 17,
+      "BadScope": 20,
+      "BadJump": 27,
+      "MissingCapability": 33,
+      "StringTooLong": 1,
+      "UnwrapNone": 1,
+      "BadField": 7,
+      "Pending": 13,
+      "ValueTooDeep": 1,
+      "BadParam": 1,
+      "ValueTooLarge": 7,
+      "CallLimit": 1,
+      "CallDepth": 1,
+      "PathParameter": 1,
+      "RangeCount": 1,
+      "Malformed": 33,
+      "IterationLimit": 4,
+      "NoResult": 2
+    },
+    "packet_sha256": "f4244587f21e5e94e241f7088943e49fe4601e20841432b6c5a3bc354e45f44a",
+    "laser_test": {
+      "passed": 38,
+      "failed": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "pilot_fuel": 50000000,
+      "fuel_exhausted": 0,
+      "packet_groups": 33
+    },
+    "wasm": {
+      "ok": true,
+      "target": "wasm32",
+      "module": "portable",
+      "opt": "-O3",
+      "verification_mode": "lean4",
+      "checks_elided": 71,
+      "checks_emitted": 63,
+      "wasm_bytes": 29694,
+      "lean_approved": 230,
+      "lean_total": 293,
+      "sessions": 1995
+    },
+    "adapter_bypasses_refused": [
+      "new",
+      "default",
+      "equal",
+      "equal_items",
+      "step",
+      "exec",
+      "run"
+    ],
+    "k_seeds_refused": [
+      "leaf equality",
+      "first difference",
+      "length mismatch",
+      "optional equality",
+      "binary order",
+      "string order",
+      "field limit",
+      "negation",
+      "peek",
+      "jump limit",
+      "callback jump",
+      "callback start",
+      "frame limit",
+      "underflow",
+      "native props",
+      "call failure",
+      "write gate",
+      "source",
+      "charge",
+      "first refusal",
+      "iteration",
+      "filter sharing",
+      "frame shape",
+      "missing result",
+      "pagination",
+      "run continuation",
+      "return default",
+      "borrowed pair",
+      "saved caller",
+      "saved output",
+      "number sign"
+    ],
+    "k_seed_check": "node oracle/wasm.js $WORK/seed.wasm oracle/packets.bin private",
+    "kmutate": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": {
+        "machine.lsrk": "035c45cf972a925f280ba451c327ffda2d23508c977edbd53c8c62c572a57938",
+        "opcode.lsrk": "57dcfb524d960b1a03b75df7a81e369e3abe17b7bd00f8083f79659f97e3c5b5",
+        "owner.lsrk": "0159691c5ea2fd0590932bd134ac10ed951fbe79574aefb34b09ebaafa47ac0f",
+        "vendor/plan/records.lsrk": "a29afebf026845efa38452fba69c17c809f4ea4744db639f49259e61b37c9b18",
+        "oracle/packets.bin": "f4244587f21e5e94e241f7088943e49fe4601e20841432b6c5a3bc354e45f44a",
+        "oracle/ops.py": "2936b713c94fadf1854afca1a3e87fa211fe86fd878e86d5dc217e571707998c",
+        "oracle/ops.txt": "e073182665271299e70bac21aaa6293ebe1a0bc373563987a38b167ea3b031f5",
+        "oracle/replay.lsrk": "1e8d7d792e3f61af5d82d75b7bdd703cb3d9077bc523a7c34f9d2faa86b7e54c",
+        "oracle/limits.lsrk": "292208d7e1b978fc34dc4cf3530446ff0e380a9f0c19fff279704ecc9c04fda5",
+        "oracle/wasm.js": "a1bbc150e8d50ab0e70baaf6ed72e4e8e1064aa6f0fc696486e1077384602b4a",
+        "oracle/mutate.py": "2b4e0ebe0819b6045f9ad0943fb465aac3257f0de41eab5739f34814dc5c95e9",
+        "oracle/owner.rs": "d1c6e8615a2f4734361b1d3a968d4d8240b2e71934ede674dea5bb334f8a564e"
+      },
+      "runs": [
+        {
+          "command": "kmutate machine.lsrk --root . --seed 1 --max 40 --jobs 2 --timeout 180 --out $WORK/machine.tsv --run 'python3 -B oracle/mutate.py machine.lsrk'",
+          "file": "machine.lsrk",
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        },
+        {
+          "command": "kmutate opcode.lsrk --root . --seed 1 --max 40 --jobs 2 --timeout 180 --out $WORK/opcode.tsv --run 'python3 -B oracle/mutate.py opcode.lsrk'",
+          "file": "opcode.lsrk",
+          "seeded": 40,
+          "refused": 40,
+          "survived": 0
+        },
+        {
+          "command": "kmutate owner.lsrk --root . --seed 1 --max 40 --jobs 2 --timeout 180 --out $WORK/owner.tsv --run 'python3 -B oracle/mutate.py owner.lsrk'",
+          "file": "owner.lsrk",
+          "seeded": 20,
+          "refused": 9,
+          "survived": 11
+        },
+        {
+          "command": "kmutate vendor/plan/records.lsrk --root . --seed 1 --max 40 --jobs 2 --timeout 180 --out $WORK/records.tsv --run 'python3 -B oracle/mutate.py vendor/plan/records.lsrk'",
+          "file": "vendor/plan/records.lsrk",
+          "seeded": 0,
+          "refused": 0,
+          "survived": 0
+        }
+      ]
+    }
+  },
+  "integration": {
+    "driver_fixture_passes": 3,
+    "other_manifests_naming_vm_extract": [],
+    "rung_3": "unavailable: no dependent or Rust test cases at the pin"
+  }
+}

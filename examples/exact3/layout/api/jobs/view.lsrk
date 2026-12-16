@@ -1,0 +1,39 @@
+from "bookmarks.lsrk" import LaOverlayCursor, la_overlay_begin, la_overlay_next, la_saved_changed
+
+// One index per bookmark. Each insertion consumes at most two radix
+// nodes. Return the number of distinct children, including usize::MAX.
+fn la_live_overlay_put(edit index: Slice[u64], child: u64) -> u64:
+	if la_obs_put(edit t: index, key: child, value: 1)==0: return 0
+	return index[3]
+
+// Project only when a matching bookmark's caller asks to borrow the
+// ordered view. A short output is never published as a complete view.
+fn la_live_overlay_view(index: Slice[u64], edit ordered: Slice[u64]) -> bool:
+	facets fuel
+	var cursor=la_overlay_begin()
+	for i in 0..<ordered.len:
+		let leaf=la_obs_lower_leaf(t: index, key: cursor.next)
+		if la_overlay_next(edit cursor:, index:, leaf:)!=2: return false
+		ordered[i]=cursor.child
+	let final_leaf=la_obs_lower_leaf(t: index, key: cursor.next)
+	return la_overlay_next(edit cursor:, index:, leaf: final_leaf)==1
+
+fn la_live_changed(edit row: Slice[u64], first,end: u64) -> void:
+	var mark=la_saved_new(fragment: as_u32(row[0]), serial: row[1])
+	mark.first=row[2]
+	mark.end=row[3]
+	la_saved_changed(edit mark:, first:, end:)
+	row[2]=mark.first
+	row[3]=mark.end
+
+// The native TX owner lends the selected mark. Both operations must
+// accept the same previous fragment before exposing either view.
+fn la_live_view(row: Slice[u64], node: u64, prev: u32, edit result: Slice[u64]) -> bool:
+	var pages: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var mark=la_saved_new(fragment: as_u32(row[0]), serial: row[1])
+	mark.first=row[2]
+	mark.end=row[3]
+	mark.overlay=as_u32(row[4])
+	let status=la_live_keep(edit pages:, edit words:, slot: 0, node:, kept: true, edit mark:)
+	return status==1 and la_live_bookmark(pages:, words:, slot: 0, node:, prev:, edit range: result)

@@ -1,0 +1,184 @@
+from "file_map.lsrk" import WebFile, web_files_none, web_files_load, web_files_find, web_files_insert, web_files_store, web_files_stored_len
+from "json.lsrk" import base_json
+from "pull.lsrk" import base_pull
+
+// Decode the route table before starting a visit. The typed owner expects
+// a sequence even when no URL ends up being admitted.
+@export_abi
+pub fn web_pages_routes(raw: Slice[u8], edit tape: Slice[u32], edit dst: Slice[u8]) -> i64:
+	let n=base_json(s: raw, edit tape:, edit dst:)
+	if n<0: return n
+	if n==0 or dst[0]!=91: return -3
+	return n
+
+// The host lends the manifest Value as JSON. A non-string row is a
+// deferred error: earlier strings must still reach URL validation first.
+@export_abi
+pub fn web_pages_entries(raw: Slice[u8], edit ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	if base_pull(s: raw, edit state: st.as_mut_slice())!=1: return -3
+	var n: u32=0
+	var count: u32=0
+	while true:
+		let tag=base_pull(s: raw, edit state: st.as_mut_slice())
+		if tag==2:
+			if base_pull(s: raw, edit state: st.as_mut_slice())!=0: return -2
+			return as_i64(count)
+		if tag==0 or tag>=16: return -2
+		if count==ends.len: return -1
+		if tag!=6:
+			ends[count]=4294967295
+			return as_i64(count)+1
+		let size=base_unquote(s: raw, start: st[3], edit next: next.as_mut_slice(), edit dst: dst.tail_mut(n))
+		if size<0: return size
+		n+=as_u32(size)
+		ends[count]=n
+		count+=1
+	return -2
+
+fn web_pages_lookup(keys: Slice[u8], ends: Slice[u32], key: Slice[u8]) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=ends.len-1
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let span=web_pages_span(offsets: ends, i: mid)
+		let cmp=base_compare(a: keys.tail(span.start).take(span.count), b: key)
+		if cmp==0: return mid+1
+		if cmp<0: lo=mid+1
+		else: hi=mid
+	return 0
+
+fn web_pages_decimal(value: u64, edit dst: Slice[u8], edit n: u32) -> bool:
+	let size=base_digits(bits: value, is_signed: false, edit dst: dst.tail_mut(n))
+	if size<0: return false
+	n+=as_u32(size)
+	return true
+
+// Edit only direct children of the top-level array. Repeated document
+// fields use the last value, including null. Even a null redirect wins.
+// Insert status last and let base_json resolve duplicates and sort keys.
+fn web_pages_edit_rows(raw, keys: Slice[u8], ends, values: Slice[u32], edit draft: Slice[u8], edit decoded: Slice[u8]) -> i64:
+	facets fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var n: u32=0
+	var last: u32=0
+	var array=false
+	var row=false
+	var any=false
+	var redirect=false
+	var document=false
+	var id: u32=0
+	while true:
+		let depth=st[1]
+		let tag=base_pull(s: raw, edit state: st.as_mut_slice())
+		if tag>=16: return -2
+		if tag==0: break
+		if depth==0: array=tag==1
+		if not array: continue
+		if depth==1:
+			if tag==2:
+				let missing=web_pages_lookup(keys:, ends:, key: b"404.html")
+				if missing!=0:
+					if not web_pages_write(edit dst: draft, edit n:, s: raw.tail(last).take(st[3]-last)): return -1
+					last=st[3]
+					if any and not web_pages_write(edit dst: draft, edit n:, s: b","): return -1
+					if not web_pages_write(edit dst: draft, edit n:, s: b"{\"document\":\"404.html\",\"notfound\":true,\"status\":"): return -1
+					if not web_pages_decimal(value: as_u64(values[missing-1]), edit dst: draft, edit n:): return -1
+					if not web_pages_write(edit dst: draft, edit n:, s: b"}"): return -1
+			else:
+				any=true
+				row=tag==3
+				redirect=false
+				document=false
+				id=0
+			continue
+		if depth!=2 or not row: continue
+		if tag==4:
+			if id!=0 and not redirect:
+				if not web_pages_write(edit dst: draft, edit n:, s: raw.tail(last).take(st[3]-last)): return -1
+				last=st[3]
+				if not web_pages_write(edit dst: draft, edit n:, s: b",\"status\":"): return -1
+				if not web_pages_decimal(value: as_u64(values[id-1]), edit dst: draft, edit n:): return -1
+			continue
+		if tag==5 or (document and tag==6):
+			let size=base_unquote(s: raw, start: st[3], edit next: next.as_mut_slice(), edit dst: decoded)
+			if size<0: return size
+			if tag==5:
+				document=web_pages_eq(a: decoded.take(as_u32(size)), b: b"document")
+				if document: id=0
+				if web_pages_eq(a: decoded.take(as_u32(size)), b: b"redirect"): redirect=true
+				continue
+			id=web_pages_lookup(keys:, ends:, key: decoded.take(as_u32(size)))
+		document=false
+	if not web_pages_write(edit dst: draft, edit n:, s: raw.tail(last)): return -1
+	return as_i64(n)
+
+// A zero result preserves both host objects. A positive result publishes
+// the returned file map and consumes the status map. No writes escape a
+// malformed table or a short output buffer.
+@export_abi
+pub fn web_pages_apply(flat, keys: Slice[u8], ends, values: Slice[u32], edit tape: Slice[u32], edit draft: Slice[u8], edit canonical: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var index: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+	let r=web_files_find(index:, bytes:, path: b"routes.json")
+	if r==web_files_none() or values.len==0: return 0
+	if not web_pages_table(s: keys, offsets: ends) or values.len!=ends.len-1: return -3
+	let file=index[r]
+	let size=web_pages_edit_rows(raw: bytes.as_slice().tail(file.body).take(file.body_len), keys:, ends:, values:, edit draft:, edit decoded: canonical)
+	if size<0: return size
+	let n=base_json(s: draft.take(as_u32(size)), edit tape:, edit dst: canonical)
+	if n<0: return n
+	if web_files_insert(edit index:, edit bytes:, path: b"routes.json", content: canonical.take(as_u32(n)))==web_files_none(): return -3
+	if web_files_stored_len(index)>as_u64(dst.len): return -1
+	return web_files_store(index:, bytes:, edit dst:)
+
+// Error labels follow base/oracle/pull_cases.rs. The cursor counts bytes
+// through the last byte consumed, including line feeds at EOF.
+@export_abi
+pub fn web_pages_json_error(raw: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var code: u32=0
+	while true:
+		code=base_pull(s: raw, edit state: st.as_mut_slice())
+		if code==0: return -2
+		if code>=16: break
+	var n: u32=0
+	if code==16 and not web_pages_write(edit dst:, edit n:, s: b"EOF while parsing a list"): return -1
+	if code==17 and not web_pages_write(edit dst:, edit n:, s: b"EOF while parsing an object"): return -1
+	if code==18 and not web_pages_write(edit dst:, edit n:, s: b"EOF while parsing a string"): return -1
+	if code==19 and not web_pages_write(edit dst:, edit n:, s: b"EOF while parsing a value"): return -1
+	if code==20 and not web_pages_write(edit dst:, edit n:, s: b"expected `:`"): return -1
+	if code==21 and not web_pages_write(edit dst:, edit n:, s: b"expected `,` or `]`"): return -1
+	if code==22 and not web_pages_write(edit dst:, edit n:, s: b"expected `,` or `}`"): return -1
+	if code==23 and not web_pages_write(edit dst:, edit n:, s: b"expected ident"): return -1
+	if code==24 and not web_pages_write(edit dst:, edit n:, s: b"expected value"): return -1
+	if code==25 and not web_pages_write(edit dst:, edit n:, s: b"invalid escape"): return -1
+	if code==26 and not web_pages_write(edit dst:, edit n:, s: b"invalid number"): return -1
+	if code==27 and not web_pages_write(edit dst:, edit n:, s: b"number out of range"): return -1
+	if code==28 and not web_pages_write(edit dst:, edit n:, s: b"invalid unicode code point"): return -1
+	if code==29 and not web_pages_write(edit dst:, edit n:, s: b"control character (\\u0000-\\u001F) found while parsing a string"): return -1
+	if code==30 and not web_pages_write(edit dst:, edit n:, s: b"key must be a string"): return -1
+	if code==31 and not web_pages_write(edit dst:, edit n:, s: b"lone leading surrogate in hex escape"): return -1
+	if code==32 and not web_pages_write(edit dst:, edit n:, s: b"trailing comma"): return -1
+	if code==33 and not web_pages_write(edit dst:, edit n:, s: b"trailing characters"): return -1
+	if code==34 and not web_pages_write(edit dst:, edit n:, s: b"unexpected end of hex escape"): return -1
+	if code==35 and not web_pages_write(edit dst:, edit n:, s: b"recursion limit exceeded"): return -1
+	var line: u64=1
+	var column: u64=0
+	for i in 0..<st[0]:
+		if raw[i]==10:
+			line+=1
+			column=0
+		else: column+=1
+	if not web_pages_write(edit dst:, edit n:, s: b" at line "): return -1
+	if not web_pages_decimal(value: line, edit dst:, edit n:): return -1
+	if not web_pages_write(edit dst:, edit n:, s: b" column "): return -1
+	if not web_pages_decimal(value: column, edit dst:, edit n:): return -1
+	return as_i64(n)

@@ -2,7 +2,7 @@ fn words(v: &[u32]) -> String {
     lit(v.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<_>>())
 }
 
-fn registered(l: &mut Lowerer<'_>) {
+fn registered(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
     use contract_syntax::{
         RouteDecl, RouteParamKindAst, RouteQueryParamDecl, RouteRedirectDecl, RoutesDecl,
     };
@@ -173,14 +173,14 @@ fn registered(l: &mut Lowerer<'_>) {
             P::FullScreen => 2,
             P::ModalOnCompact => 3,
         };
-        let inspect = plan.route_inspectors.iter().any(|v| v.route.0 == i as u32);
+        let inspect = plan.route_inspectors.iter().any(|v| v.route.0 == u32::try_from(i).unwrap());
         let window = plan
             .route_windows
             .iter()
-            .find(|v| v.route.0 == i as u32)
+            .find(|v| v.route.0 == u32::try_from(i).unwrap())
             .map_or(0, |v| v.policy);
         let mut s = [mode, u32::from(inspect), u32::MAX, 0, 0, 0, 0, 0, window];
-        if let Some(b) = plan.route_splits.iter().find(|v| v.route.0 == i as u32) {
+        if let Some(b) = plan.route_splits.iter().find(|v| v.route.0 == u32::try_from(i).unwrap()) {
             s[3..8].copy_from_slice(&[1, b.width, b.min_width, b.min_pane, b.max_pane]);
         }
         if !plan.str(route.detents).is_empty() {
@@ -199,6 +199,51 @@ fn registered(l: &mut Lowerer<'_>) {
             ),
         );
     }
+    let r = file.routes.as_mut().unwrap();
+    let mut keys = Stream::new();
+    let mut parents = Vec::new();
+    let mut excluded = Vec::new();
+    let mut conditions = Vec::new();
+    for (i, row) in r.rows.iter_mut().enumerate() {
+        row.parent = (i != 0).then(|| (i - 1) / 2);
+        parents.push(row.parent.map_or(u32::MAX, |p| u32::try_from(p).unwrap()));
+        row.notfound = i == 5;
+        excluded.push(row.notfound as u8);
+        let target = ["r1", "r1", "r2", "r5", "none", "r3"][i % 6];
+        let value = if i % 7 == 6 {
+            Expr::Ident(String::new(), span)
+        } else {
+            row.guard = Some(contract_syntax::RouteGuardDecl {
+                condition: Expr::Bool(i % 3 != 2, span),
+                redirect_to: target.into(),
+                span,
+            });
+            Expr::Str(target.into(), span)
+        };
+        keys.push(&row.name, &value);
+        conditions.push(u8::from(i % 3 != 2));
+    }
+    l.b.slot("@route_hold", exact_plan::TypesId(0), exact_plan::Code::default());
+    let yes = l.expr_code(&Expr::Bool(true, span), scope, 0).unwrap();
+    let no = l.expr_code(&Expr::Bool(false, span), scope, 0).unwrap();
+    assert_ne!(yes, no);
+    l.compile_route_guards(&file, scope).unwrap();
+    let plan = l.b.plan();
+    for i in 0..parents.len() {
+        let mut published = Vec::new();
+        for guard in plan.route_guards.iter().filter(|g| g.route.0 == u32::try_from(i).unwrap()) {
+            assert!(guard.predicate == yes || guard.predicate == no);
+            assert!(plan.str(guard.slot_name).is_empty());
+            assert!(plan.str(guard.pending_component).is_empty());
+            assert!(plan.str(guard.resources).is_empty());
+            assert!(guard.hold_slot.is_none());
+            published.extend([u8::try_from(guard.redirect_to.0).unwrap(), u8::from(guard.predicate == yes)]);
+        }
+        answer("ancestors", format!(
+            "cl_attributes_ancestors(names:{},parents:{},excluded:{},conditions:{},row:{i},expected:{})",
+            lit(&keys.data), words(&parents), lit(&excluded), lit(&conditions), lit(published)
+        ));
+    }
     l.b = old;
     l.slots = old_slots;
 }
@@ -208,7 +253,7 @@ fn possible_tabs() {
     fn node(s: &str, children: Vec<Node>, n: u32) -> Node {
         let mut a = attrs(s);
         for (i, attr) in a.iter_mut().enumerate() {
-            let at = Span::at(n, i as u32, 1, 1);
+            let at = Span::at(n, u32::try_from(i).unwrap(), 1, 1);
             match &mut attr.value {
                 Expr::Str(_, p) | Expr::Ident(_, p) => *p = at,
                 _ => {}
@@ -301,5 +346,51 @@ fn possible_tabs() {
                 words(&offsets)
             ),
         );
+    }
+}
+
+fn path_ops(l:&mut Lowerer<'_>,scope:&contract_types::Scope) {
+    use contract_types::routes::PathPart;
+    use exact_plan::{Opcode, Stdlib, asm::Asm};
+    let span=Span::at(9,8,7,6);
+    for index in 0..2 {
+        for kind in 0..3 {
+            for (expr,tag) in [(Expr::Str("x".into(),span),1u32),(Expr::Number(3.,span),0)] {
+                let mut parts=Vec::new();
+                let mut load=Asm::new();
+                if index!=0 { parts.push(PathPart::Text("/".into())); load.str(l.b.str("/")); }
+                let start=load.position() as usize;
+                if kind==0 {
+                    parts.push(PathPart::Text("?".into()));
+                    load.str(l.b.str("?"));
+                } else {
+                    parts.push(if kind==1 {PathPart::Segment(&expr)}else{PathPart::Query(&expr)});
+                    crate::expr::compile(l,&mut load,&expr,scope,&mut 0).unwrap();
+                }
+                let mut actual=Asm::new();
+                l.attribute_path(&mut actual,&parts,scope,&mut 0).unwrap();
+                let mut prefix=load.finish();
+                prefix.pop();
+                let program=actual.finish();
+                let mut ops=0;
+                let mut suffix=program.strip_prefix(prefix.as_slice()).unwrap();
+                for (id,mask) in [(Stdlib::ToString,1),(Stdlib::EncodeRouteSegment,2),(Stdlib::EncodeURIComponent,4)] {
+                    if let Some(tail)=suffix.strip_prefix(&[Opcode::Call as u8,id as u8]){
+                        ops|=mask;
+                        suffix=tail;
+                    }
+                }
+                if let Some(tail)=suffix.strip_prefix(&[Opcode::Concat as u8]){
+                    ops|=8;
+                    suffix=tail;
+                }
+                assert_eq!(suffix,&[Opcode::Return as u8]);
+                let carrier=if kind==0 {u32::MAX}else{tag};
+                let text=if kind==0 {l.b.str("?").0}else{u32::MAX};
+                let from=if kind==0 {start}else{prefix.len()};
+                answer("path_bytes",format!("cl_attributes_path_bytes(kind:{kind},index:{index},carrier:{carrier},text:{text},expected:{})",lit(&program[from..program.len()-1])));
+                answer("path_ops",format!("cl_routes_path(kind:{kind},index:{index},carrier:{carrier})=={ops}"));
+            }
+        }
     }
 }

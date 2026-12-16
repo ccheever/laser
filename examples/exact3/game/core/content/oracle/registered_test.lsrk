@@ -1,0 +1,22 @@
+pub fn test_gc_content_ordinary_bind_limits() -> bool:
+	facets no_gc, fuel
+	var lists: FixedArray[u64, 8]=fixed_new()
+	var header: FixedArray[u64, 4]=fixed_new()
+	var buf: FixedArray[u8, 18]=fixed_new()
+	let name=b"exact-game-core::reference::content"
+	lists[0]=3125018470540532184
+	lists[1]=5
+	lists[4]=11077097633563482441
+	lists[7]=1
+	if gc_content_registered(name: b"", installed: lists.as_slice(), edit settings: header.as_mut_slice(), edit shape: buf.as_mut_slice())!=0: return false
+	if gc_content_registered(name: b"reference::content", installed: lists.as_slice(), edit settings: header.as_mut_slice(), edit shape: buf.as_mut_slice())!=0: return false
+	if gc_content_registered(name:, installed: lists.as_slice().take(7), edit settings: header.as_mut_slice(), edit shape: buf.as_mut_slice())!=0: return false
+	if gc_content_registered(name:, installed: lists.as_slice(), edit settings: header.as_mut_slice().take_mut(3), edit shape: buf.as_mut_slice())!=0: return false
+	if gc_content_registered(name:, installed: lists.as_slice(), edit settings: header.as_mut_slice(), edit shape: buf.as_mut_slice().take_mut(17))!=0: return false
+	for i in 0..<8:
+		lists[i]=lists[i]^1
+		if gc_content_registered(name:, installed: lists.as_slice(), edit settings: header.as_mut_slice(), edit shape: buf.as_mut_slice())!=0: return false
+		lists[i]=lists[i]^1
+	if header[0]!=0 or header[1]!=0 or header[2]!=0 or header[3]!=0: return false
+	let n=gc_content_registered(name:, installed: lists.as_slice(), edit settings: header.as_mut_slice(), edit shape: buf.as_mut_slice())
+	return n==18 and header[0]==60 and header[1]==512 and header[2]==lists[0] and header[3]==lists[4]

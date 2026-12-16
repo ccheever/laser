@@ -1,0 +1,58 @@
+// Exactly the six words emitted by solver/groups.lsrk. Singleton
+// slots refer to scalar points. Other slots refer to lane packs.
+pub record P3BatchGroup:
+	count: u32
+	slot: u32
+	a: u32
+	b: u32
+	c: u32
+	d: u32
+
+pub record P3Pass:
+	op: u32
+	apply: u32
+	first_relax: bool
+
+pub fn p3_batch_read(src: Slice[u32], index: u32) -> P3BatchGroup:
+	if index>=src.len/6: return P3BatchGroup(count: 0, slot: 0, a: 0, b: 0, c: 0, d: 0)
+	let i=6*index
+	return P3BatchGroup(count: src[i], slot: src[i+1], a: src[i+2], b: src[i+3], c: src[i+4], d: src[i+5])
+
+pub fn p3_batch_row(group: P3BatchGroup, lane: u32) -> u32:
+	requires group.count<=4 and lane<group.count
+	if lane==0: return group.a
+	if lane==1: return group.b
+	if lane==2: return group.c
+	return group.d
+
+pub fn p3_batch_append(edit groups: Arena[P3BatchGroup], group: P3BatchGroup, rows, packs, scalars: u32) -> bool:
+	facets fuel
+	if group.count==0 or group.count>4: return false
+	if group.count==1:
+		if group.slot>=scalars: return false
+	else if group.slot>=packs: return false
+	for k in 0..<group.count:
+		let id=p3_batch_row(group:, lane: k)
+		if id>=rows: return false
+		for j in 0..<k:
+			if p3_batch_row(group:, lane: j)==id: return false
+	return groups.push(group)
+
+// The check enumeration and row kernel use different numbering.
+// Prepare invokes prepare then refresh. The two relax passes share
+// the numerical kernel and retain distinct identities for perturbations.
+pub fn p3_pass(op: u32) -> P3Pass:
+	requires op<8
+	var apply: u32=0
+	if op==1: apply=3
+	else if op==2: apply=4
+	else if op==3: apply=5
+	else if op==4 or op==5: apply=6
+	else if op==6: apply=2
+	else if op==7: apply=7
+	return P3Pass(op:, apply:, first_relax: op==4)
+
+pub fn p3_batch_clear(edit groups: Arena[P3BatchGroup]) -> u32:
+	let n=groups.len
+	groups.clear()
+	return n

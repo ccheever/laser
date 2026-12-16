@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+control_input.lsrk	5	1	not sc_ci(a:control,b:b"range")	true	refused	2	if not sc_ci(a:control,b:b"range"): return 0
+control_input.lsrk	5	1	not sc_ci(a:control,b:b"range")	false	refused	2	if not sc_ci(a:control,b:b"range"): return 0
+control_input.lsrk	5	1	not	(removed)	refused	2	if not sc_ci(a:control,b:b"range"): return 0
+control_input.lsrk	6	1	result.len==0	false	refused	2	if result.len==0: return 16
+control_input.lsrk	6	1	result.len==0	true	refused	2	if result.len==0: return 16
+control_input.lsrk	6	1	==	!=	refused	2	if result.len==0: return 16
+control_input.lsrk	8	1	number!=number	false	refused	2	if number!=number: return 15
+control_input.lsrk	8	1	number!=number	true	refused	2	if number!=number: return 15
+control_input.lsrk	13	1	==	!=	refused	2	return sc_ci(a:word,b:b"true") or sc_ci(a:word,b:b"on") or (word.len==1 and word[0]==49)
+control_input.lsrk	13	1	and	or	refused	2	return sc_ci(a:word,b:b"true") or sc_ci(a:word,b:b"on") or (word.len==1 and word[0]==49)
+control_input.lsrk	13	1	or	and	refused	2	return sc_ci(a:word,b:b"true") or sc_ci(a:word,b:b"on") or (word.len==1 and word[0]==49)
+control_input.lsrk	13	1	==	!=	refused	2	return sc_ci(a:word,b:b"true") or sc_ci(a:word,b:b"on") or (word.len==1 and word[0]==49)
+control_input.lsrk	13	1	or	and	refused	2	return sc_ci(a:word,b:b"true") or sc_ci(a:word,b:b"on") or (word.len==1 and word[0]==49)
+control_input.lsrk	17	1	result.len<2	false	refused	2	if result.len<2: return 16
+control_input.lsrk	17	1	result.len<2	true	refused	2	if result.len<2: return 16
+control_input.lsrk	17	1	<	<=	refused	2	if result.len<2: return 16
+control_input.lsrk	18	1	toggle	false	refused	2	if toggle:
+control_input.lsrk	18	1	toggle	true	refused	3	if toggle:
+control_input.lsrk	21	1	yes	true	refused	3	if yes:
+control_input.lsrk	21	1	yes	false	refused	3	if yes:
+control_input.lsrk	22	1	dst.len<4	true	refused	3	if dst.len<4: return 16
+control_input.lsrk	22	1	dst.len<4	false	refused	2	if dst.len<4: return 16
+control_input.lsrk	22	1	<	<=	refused	3	if dst.len<4: return 16
+control_input.lsrk	28	1	<	<=	refused	2	if dst.len<5: return 16
+control_input.lsrk	28	1	dst.len<5	false	refused	2	if dst.len<5: return 16
+control_input.lsrk	28	1	dst.len<5	true	refused	2	if dst.len<5: return 16
+control_input.lsrk	30	1	<	<=	refused	0	for i in 0..<5: dst[i]=word[i]
+control_input.lsrk	34	1	not	(removed)	refused	2	if not range: return 0
+control_input.lsrk	34	1	not range	false	refused	2	if not range: return 0
+control_input.lsrk	35	1	false	true	refused	2	let value=ce_fields_number(text:,single:false)
+control_input.lsrk	36	1	!=	==	refused	2	if value!=value: return 15
+control_input.lsrk	36	1	value!=value	false	refused	2	if value!=value: return 15
+control_input.lsrk	36	1	value!=value	true	refused	2	if value!=value: return 15
+control_input.lsrk	38	1	has_bounds	false	refused	2	if has_bounds:
+control_input.lsrk	38	1	has_bounds	true	refused	2	if has_bounds:
+control_input.lsrk	42	1	false	true	refused	2	let n=base_display(bits:,single:false,json:false,edit dst:)
+control_input.lsrk	42	1	false	true	refused	2	let n=base_display(bits:,single:false,json:false,edit dst:)
+control_input.lsrk	43	1	n== -1	true	refused	2	if n== -1: return 16
+control_input.lsrk	43	1	==	!=	refused	2	if n== -1: return 16
+control_input.lsrk	43	1	n== -1	false	refused	2	if n== -1: return 16

@@ -1,0 +1,274 @@
+// A keyed receipt's admission (src/keyed.rs `KeyedCollection::validate`) and
+// a complete snapshot's order reconciliation (src/keyed/replace.rs
+// `replace_order`). The host keeps the rows, their fields and the key
+// strings; it tells K what each comparison of those found.
+//
+// A receipt edit is four words: its kind, the row it names (an id packed
+// as (generation<<32|slot)+1, 0 for none), its argument (an insert's
+// place, a move's destination, or a move-before's anchor, packed) and
+// facts: CORE_KR_FIELDS where its fields fit the schema, CORE_KR_HELD where
+// the collection holds the row, CORE_KR_KEY where an update keeps the held
+// row's key, CORE_KR_ANCHOR where the collection holds the anchor.
+
+const CORE_KE_INSERT: u64=1
+const CORE_KE_UPDATE: u64=2
+const CORE_KE_DELETE: u64=3
+const CORE_KE_MOVE: u64=4
+const CORE_KE_BEFORE: u64=5
+// A reconciliation keeps a held row in place of a wanted one.
+const CORE_KE_KEEP: u64=6
+const CORE_KE_WORDS: u32=4
+
+const CORE_KR_FIELDS: u64=1
+const CORE_KR_HELD: u64=2
+const CORE_KR_KEY: u64=4
+const CORE_KR_ANCHOR: u64=8
+
+// Whether pair a sorts before pair b: by row, then by edit.
+fn core_kr_less(w: Slice[u64], a, b: u32) -> bool:
+	facets no_gc
+	if w[a*2]!=w[b*2]: return w[a*2]<w[b*2]
+	return w[a*2+1]<w[b*2+1]
+
+fn core_kr_swap(edit w: Slice[u64], a, b: u32) -> unit:
+	facets no_gc
+	let r=w[a*2]
+	let e=w[a*2+1]
+	w[a*2]=w[b*2]
+	w[a*2+1]=w[b*2+1]
+	w[b*2]=r
+	w[b*2+1]=e
+
+fn core_kr_sift(edit w: Slice[u64], start, n: u32) -> unit:
+	facets no_gc, fuel
+	var root=start
+	var more=true
+	while more:
+		let child=root*2+1
+		if child>=n:
+			more=false
+		else:
+			var big=child
+			if child+1<n and core_kr_less(w:, a: child, b: child+1): big=child+1
+			if core_kr_less(w:, a: root, b: big):
+				core_kr_swap(edit w:, a: root, b: big)
+				root=big
+			else:
+				more=false
+
+// Heap sort of n (row, edit) pairs.
+fn core_kr_sort(edit w: Slice[u64], n: u32) -> unit:
+	facets no_gc, fuel
+	var i=n/2
+	while i>0:
+		i-=1
+		core_kr_sift(edit w:, start: i, n:)
+	var end=n
+	while end>1:
+		end-=1
+		core_kr_swap(edit w:, a: 0, b: end)
+		core_kr_sift(edit w:, start: 0, n: end)
+
+// Whether a row named at edit `at` was deleted by an earlier edit: the first
+// pair for the row in sorted order holds its earliest delete.
+fn core_kr_deleted(w: Slice[u64], n: u32, row: u64, at: u64) -> bool:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=n
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if w[mid*2]<row:
+			lo=mid+1
+		else:
+			hi=mid
+	return lo<n and w[lo*2]==row and w[lo*2+1]<at
+
+// Sort the receipt's deletes, two words each (the row, the edit that
+// deletes it), as validation searches them.
+@export_abi
+pub fn core_keyed_deletes(edit deleted: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if deleted.len%2!=0: return CORE_OUT_OF_BOUNDS
+	core_kr_sort(edit w: deleted, n: deleted.len/2)
+	return CORE_OK
+
+// Admit a run of a receipt's edits, the first being edit `first`, against
+// the sorted deletes. A receipt is admitted in runs so that the host needs
+// no room for its edits beyond what Rust asked for (the deletes). The
+// state is res[0] the rows looked up (each liveness check past the deletes
+// reads the row), res[1] the edit refused and res[2] the collection's
+// length so far, which the host sets before the first run. The base is
+// checked at the first run. CORE_STALE_BASE for a base, row, place or
+// anchor the collection does not have, CORE_TYPE_MISMATCH for fields that
+// do not fit, CORE_INTEGER_OVERFLOW where the length would overflow,
+// CORE_OUT_OF_BOUNDS for short buffers or an unknown edit.
+@export_abi
+pub fn core_keyed_validate(edits: Slice[u64], first: u32, deleted: Slice[u64], same_base: bool, edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if res.len<3 or edits.len%CORE_KE_WORDS!=0 or deleted.len%2!=0: return CORE_OUT_OF_BOUNDS
+	if first==0:
+		res[0]=0
+		res[1]=0
+		if not same_base: return CORE_STALE_BASE
+	let deletes=deleted.len/2
+	var size=res[2]
+	for k in 0..<edits.len/CORE_KE_WORDS:
+		let at=first+k
+		res[1]=as_u64(at)
+		let e=k*CORE_KE_WORDS
+		let kind=edits[e]
+		let row=edits[e+1]
+		let arg=edits[e+2]
+		let facts=edits[e+3]
+		if kind<CORE_KE_INSERT or kind>CORE_KE_BEFORE: return CORE_OUT_OF_BOUNDS
+		if kind==CORE_KE_INSERT or kind==CORE_KE_UPDATE:
+			if (facts&CORE_KR_FIELDS)==0: return CORE_TYPE_MISMATCH
+		if kind==CORE_KE_INSERT:
+			if arg>size: return CORE_STALE_BASE
+			if size>=0xffffffff: return CORE_INTEGER_OVERFLOW
+			size+=1
+			res[2]=size
+		else:
+			// The row is live to this edit.
+			if core_kr_deleted(w: deleted, n: deletes, row:, at: as_u64(at)): return CORE_STALE_BASE
+			res[0]=res[0]+1
+			if (facts&CORE_KR_HELD)==0: return CORE_STALE_BASE
+			if kind==CORE_KE_UPDATE and (facts&CORE_KR_KEY)==0: return CORE_STALE_BASE
+			if kind==CORE_KE_DELETE:
+				if size==0: return CORE_INTEGER_OVERFLOW
+				size-=1
+				res[2]=size
+			if kind==CORE_KE_MOVE and arg>=size: return CORE_STALE_BASE
+			if kind==CORE_KE_BEFORE and arg!=0:
+				if arg==row: return CORE_STALE_BASE
+				if core_kr_deleted(w: deleted, n: deletes, row: arg, at: as_u64(at)): return CORE_STALE_BASE
+				res[0]=res[0]+1
+				if (facts&CORE_KR_ANCHOR)==0: return CORE_STALE_BASE
+	return CORE_OK
+
+// Words of the work area reconciliation needs for `held` rows, `wanted`
+// rows and `keys` distinct keys.
+@export_abi
+pub fn core_keyed_replace_words(held, wanted, keys: u32) -> u64:
+	facets no_gc
+	return as_u64(keys)*3+as_u64(held)*2
+
+// Reconcile the held rows (their key ids in collection order) to the wanted
+// rows (theirs in wanted order). Key ids count from 0 below `keys`. The nth
+// wanted row with a key keeps its key's nth held row; held rows past the
+// wanted count are deleted, in held order, first. Each wanted row then
+// keeps its held row, moved where it is not the first still standing, or
+// is inserted. `made` takes three words an edit: CORE_KE_DELETE (held
+// index), CORE_KE_MOVE (held index, place), CORE_KE_KEEP (held index,
+// wanted index) for the host to update where the fields differ, and
+// CORE_KE_INSERT (wanted index, place). res[0] is the edit count and
+// res[1] the keys compared. A collection with no rows takes every wanted
+// row as an insert.
+@export_abi
+pub fn core_keyed_replace(held, wanted: Slice[u64], keys: u32, edit work: Slice[u64], edit made: Slice[u64], edit res: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if res.len<2: return CORE_OUT_OF_BOUNDS
+	let n=held.len
+	let m=wanted.len
+	res[0]=0
+	res[1]=0
+	if n==0:
+		if made.len<m*3: return CORE_OUT_OF_BOUNDS
+		for i in 0..<m:
+			made[i*3]=CORE_KE_INSERT
+			made[i*3+1]=as_u64(i)
+			made[i*3+2]=as_u64(i)
+		res[0]=as_u64(m)
+		res[1]=as_u64(m)*2
+		return CORE_OK
+	if as_u64(work.len)<core_keyed_replace_words(held: n, wanted: m, keys:): return CORE_OUT_OF_BOUNDS
+	// Per key: the first and last held occurrence still unclaimed (index+1)
+	// and the wanted count. Per held row: the next occurrence of its key,
+	// and whether it stands (1), is deleted (2) or is claimed (3).
+	let first=0
+	let last=keys
+	let count=keys*2
+	let link=keys*3
+	let state=keys*3+n
+	for k in 0..<keys*3:
+		work[k]=0
+	for i in 0..<n:
+		let key=held[i]
+		if key>=as_u64(keys): return CORE_OUT_OF_BOUNDS
+		let k=as_u32(key)
+		work[link+i]=0
+		work[state+i]=1
+		if work[last+k]==0:
+			work[first+k]=as_u64(i)+1
+		else:
+			work[link+as_u32(work[last+k])-1]=as_u64(i)+1
+		work[last+k]=as_u64(i)+1
+	for j in 0..<m:
+		if wanted[j]>=as_u64(keys): return CORE_OUT_OF_BOUNDS
+		let k=as_u32(wanted[j])
+		work[count+k]=work[count+k]+1
+	res[1]=as_u64(n)+as_u64(m)*2
+	// Occurrences past the wanted count are deleted.
+	for k in 0..<keys:
+		var keep=work[count+k]
+		var at=work[first+k]
+		while at!=0:
+			let i=as_u32(at)-1
+			if keep>0:
+				keep-=1
+			else:
+				work[state+i]=2
+			at=work[link+i]
+	var edits: u32=0
+	for i in 0..<n:
+		if work[state+i]==2:
+			if made.len<(edits+1)*3: return CORE_OUT_OF_BOUNDS
+			made[edits*3]=CORE_KE_DELETE
+			made[edits*3+1]=as_u64(i)
+			made[edits*3+2]=0
+			edits+=1
+	// The first held row still standing, which a kept row need not move to.
+	var lowest: u32=0
+	while lowest<n and work[state+lowest]!=1:
+		lowest+=1
+	for j in 0..<m:
+		let k=as_u32(wanted[j])
+		let at=work[first+k]
+		var claimed=false
+		if at!=0:
+			let i=as_u32(at)-1
+			if work[state+i]==1:
+				claimed=true
+				work[first+k]=work[link+i]
+				if lowest!=i:
+					if made.len<(edits+1)*3: return CORE_OUT_OF_BOUNDS
+					made[edits*3]=CORE_KE_MOVE
+					made[edits*3+1]=as_u64(i)
+					made[edits*3+2]=as_u64(j)
+					edits+=1
+				work[state+i]=3
+				while lowest<n and work[state+lowest]!=1:
+					lowest+=1
+				if made.len<(edits+1)*3: return CORE_OUT_OF_BOUNDS
+				made[edits*3]=CORE_KE_KEEP
+				made[edits*3+1]=as_u64(i)
+				made[edits*3+2]=as_u64(j)
+				edits+=1
+		if not claimed:
+			if made.len<(edits+1)*3: return CORE_OUT_OF_BOUNDS
+			made[edits*3]=CORE_KE_INSERT
+			made[edits*3+1]=as_u64(j)
+			made[edits*3+2]=as_u64(j)
+			edits+=1
+	res[0]=as_u64(edits)
+	return CORE_OK
+
+// Where a moved row at `old` lands: a move's destination, or before a
+// move-before's anchor at rank `anchor` (the collection's length where
+// none), one place less where the anchor followed the row.
+@export_abi
+pub fn core_keyed_move_to(before: bool, old, dest, anchor: u32) -> u32:
+	facets no_gc
+	if not before: return dest
+	if anchor>old: return anchor-1
+	return anchor

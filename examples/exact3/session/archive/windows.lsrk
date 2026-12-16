@@ -1,0 +1,27 @@
+// A segment can span several byte loans. Keep a partial final line
+// for the next window. A successful reply gives the number of row words
+// and used[0] gives the number of bytes consumed. -3 asks for a longer
+// input window, -1 for more decoder scratch, -2 rejects the segment.
+@export_abi
+pub fn ses_archive_window(s: Slice[u8], base: u64, last: bool, edit rows: Slice[u64], edit words: Slice[u64], edit text: Slice[u8], edit scratch: Slice[u8], edit used: Slice[u32]) -> i64:
+	facets fuel
+	if used.len==0: return -2
+	used[0]=0
+	if base>0xffffffffffffffff-as_u64(s.len): return -2
+	var end=s.len
+	var n=rows.len
+	if not last:
+		end=0
+		n=0
+		for i in 0..<s.len:
+			if s[i]!=10: continue
+			if rows.len-n<5: return -2
+			end=i+1
+			n+=5
+		if end==0: return -3
+	let result=ses_archive_segment(s: s.take(end), edit rows: rows.take_mut(n), edit words:, edit text:, edit scratch:)
+	if result<0: return result
+	for i in 0..<n/5:
+		rows[i*5+3]+=base
+	used[0]=end
+	return result

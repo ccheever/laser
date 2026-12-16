@@ -37,14 +37,23 @@ def run(r,*args,cwd=work,mut=None):
     out=proc.stdout
     rec=dict(command=line,cwd=portable(str(cwd)),exit=proc.returncode)
     evidence['rungs'][str(r)].append(rec)
-    if isinstance(mut,list):
-        if proc.returncode and all('FAIL test_pa_'+key+':' in out for key in mut):
-            rec['rejected']=mut
-            rec['results']=[l.strip() for l in out.splitlines() if 'FAIL test_pa_' in l]
+    if cmd[:2]==[laser,'test'] and '--json' in cmd and proc.returncode in (0,1):
+        j=json.loads(out)
+        assert j['test_report_version']==2 and j['entry_errors']==0 and j['fuel_exhausted']==0,j
+        assert [e['path'] for e in j['entries']]==[cmd[2]],j
+        entry,=j['entries']
+        assert entry['status']=='complete' and entry['tests'],entry
+        assert set(j['arms'])=={'native-o3','native-asan-ubsan','pilot'},j
+        rec.update(entry=entry,arms=j['arms'])
+        if mut:
+            expected=sorted('test_pa_'+k for k in mut)
+            assert proc.returncode==1 and not j['ok'] and j['failed']==len(expected),j
+            assert sorted(t['name'] for t in entry['tests'] if t['status']=='failed')==expected,j
+            assert sorted(f['test'] for f in j['failures'])==expected,j
+            rec.update(rejected=mut,results=j['failures'])
             return out
-    elif mut and proc.returncode and 'FAIL test_pa_'+mut in out:
-        rec['rejected']=mut
-        return out
+        assert all(t['status']=='passed' for t in entry['tests']),entry
+        assert j['passed']==len(entry['tests'])
     if proc.returncode or mut:
         rec['failure']=out[-3000:]
         print(out[:3000],out[-1000:])
@@ -121,7 +130,7 @@ def check(name,parts):
     neg,names=cases(name,body,data,assemble('oracle/replay').replace('pa_ENTRY','pa_'+name),(oracle/'mutations.tsv').read_text())
     path=Path('fault_'+name+'.lsrk')
     path.write_text(validate(neg))
-    run(2,laser,'test',path,'--pilot-fuel','200000000',mut=names)
+    run(2,laser,'test',path,'--pilot-fuel','200000000','--json',mut=names)
     state['mutations']=len(names)
     print(state,flush=True)
 
@@ -170,14 +179,14 @@ def main():
         from integrate import integrate
         parts=(src/'order').read_text()
         build('production',join(parts))
-        tests=join(modules['delivery'].replace('oracle/linked','authority')+' oracle/production_test')
+        tests=join(modules['delivery'].replace('linked','authority')+' oracle/production_test')
         Path('production_test.lsrk').write_text(tests)
         run(2,laser,'test','production_test.lsrk','--json')
-        fault=tests.replace(assemble('authority'),assemble('oracle/linked'))
+        fault=tests.replace(assemble('authority'),assemble('linked'))
         assert fault!=tests
         Path('fault_production.lsrk').write_text(fault)
-        run(2,laser,'test','fault_production.lsrk',mut='production')
-        build('integrated',join(parts.replace('authority','oracle/linked')))
+        run(2,laser,'test','fault_production.lsrk','--json',mut=['production'])
+        build('integrated',join(parts.replace('authority','linked')))
         for name,state in evidence['modules'].items():
             state['production_wasm']=int(run(2,'node',oracle/'wasm.js',name,'production'))
             assert state['production_wasm']==state['vectors']
@@ -201,7 +210,7 @@ def main():
             name=row['rust_path']
             count=(rust_tree/name).read_bytes().count(b'\n')
             assert count==int(row['rust_lines']) and row['kind']=='src',name
-            assert row['status']==('partial' if name.endswith('/delivery.rs') else 'complete') and row['rung']=='3',name
+            assert row['status']=='complete' and row['rung']=='3',name
             assert all((src/k).is_file() for k in row['k_paths'].split())
             evidence['files'][name]=dict(rung=int(row['rung']),status=row['status'],lines=count)
             evidence['rust_lines']+=count

@@ -1,0 +1,28 @@
+from "rows.lsrk" import WebFrame
+
+// The flat GPU projection stores a frame pointer at word 1. Its fields
+// point to counted command and byte vectors. Use the same command tags
+// for stage admission and the device serializer.
+@export_abi
+pub fn gw_encode(edit words: Slice[u32], edit dst: Slice[u8], live, browser: bool) -> WebFrame:
+	facets fuel
+	var failed=WebFrame(arena: 0, staged: 0, length: GW_BAD)
+	if words.len<=128: return failed
+	let root=words[1]
+	if root>=words.len or words.len-root<2: return failed
+	let list=words[root]
+	let data=words[root+1]
+	if list>=words.len or data>=words.len: return failed
+	let n=words[list]
+	if n>=words.len-list: return failed
+	var tag: FixedArray[u8,1]=fixed_new()
+	var staged: u32=0
+	for i in 0..<n:
+		let ptr=words[list+1+i]
+		if ptr>=words.len: return failed
+		tag[0]=as_u8(words[ptr])
+		if gw_stage(tag.as_slice()): staged=1
+	var mode: u32=0
+	if live: mode=1
+	if gd_encode(edit w: words, edit dst:, mode:, web: browser)!=0: return failed
+	return WebFrame(arena: words[data], staged:, length: words[2])

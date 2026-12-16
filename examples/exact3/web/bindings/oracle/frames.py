@@ -8,7 +8,7 @@ def verify(run,evidence):
     dest=work/'frames'
     dest.mkdir(exist_ok=True)
     shutil.copyfile('../types.lsrk',dest/'types.lsrk')
-    shutil.copyfile('vendor/base/006/fields.lsrk',dest/'fields.lsrk')
+    shutil.copyfile('vendor/base/007/fields.lsrk',dest/'fields.lsrk')
     provider=Path('../expressions/frames.lsrk')
     header,body=provider.read_text().split('\n',1)
     assert header.startswith('from "types.lsrk" import ')

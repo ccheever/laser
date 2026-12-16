@@ -1,0 +1,13 @@
+// The caller has a sealed store. The Rust projection materializes these two
+// spans once, then borrows the typed prefix for the lifetime of the mesh.
+@export_abi
+pub fn p3_mesh_topology(s: Slice[u32], triangles: bool) -> P3Span:
+	let m=p3_mesh_view(s)
+	if triangles: return m.triangles
+	return m.vertices
+
+// The seam observer asks the same admission question as contact does.
+@export_abi
+pub fn p3_mesh_admission(s: Slice[u32], tri, feature: u32, q, n: GMV3) -> bool:
+	facets fuel
+	return p3_mesh_admits(s:, m: p3_mesh_view(s), tri:, feature:, q:, n:)

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/design.lsrk	13	1	and	or	refused	4	requires host!=0 and names!=0
+shared/design.lsrk	13	1	!=	==	refused	2	requires host!=0 and names!=0
+shared/design.lsrk	14	1	false	true	refused	2	if design.names!=0 or path.len==0: return false
+shared/design.lsrk	14	1	==	!=	refused	2	if design.names!=0 or path.len==0: return false
+shared/design.lsrk	16	1	not ses_path_store(edit row: stored,edit pool:,name: path)	false	refused	0	if not ses_path_store(edit row: stored,edit pool:,name: path): return false
+shared/design.lsrk	21	1	not live or host!=design.host	true	refused	2	if not live or host!=design.host: design=ses_design_empty()
+shared/design.lsrk	21	1	not live or host!=design.host	false	refused	2	if not live or host!=design.host: design=ses_design_empty()
+shared/design.lsrk	21	1	not	(removed)	refused	2	if not live or host!=design.host: design=ses_design_empty()

@@ -1,0 +1,97 @@
+from "types.lsrk" import ClDeclaredFont
+
+// Measures use the original Forma tag. Values are interned CSS text IDs
+// in first-seen order, with the default first when binding entries.
+pub record ClMeasure:
+  generation: u64
+  name: u32
+  kind: u32
+  first: u32
+  count: u32
+
+// key is the ASCII-folded member or the exact spelling of the raw list.
+// Keep these namespaces apart, including a quoted name containing a comma.
+// face offsets are absent for generics, installed faces and cached lists.
+pub record ClFontStack:
+  generation: u64
+  name: u32
+  key: u32
+  cache: bool
+  font: ClDeclaredFont
+  count: u32
+
+pub fn cl_measures_add(edit rows: Arena[ClMeasure], edit values: Arena[u32], generation: u64, name, kind: u32, inherited: bool, css: Slice[u32]) -> u32:
+  facets fuel
+  requires name<4294967295 and kind<=8
+  let none: u32=4294967295
+  if inherited or kind==0 or kind==5 or kind==6: return none
+  let id=rows.len
+  if id!=0 and rows.at(0).generation!=generation: return none
+  let first=values.len
+  for i in 0..<css.len:
+    let value=css[i]
+    var seen=false
+    for j in first..<values.len:
+      if values.at(j)==value:
+        seen=true
+        break
+    if not seen and (value==none or not values.push(value)):
+      while values.len>first: values.pop()
+      return none
+  if not rows.push(ClMeasure(generation:, name:, kind:, first:, count: values.len-first)):
+    while values.len>first: values.pop()
+    return none
+  return id
+
+pub fn cl_measures_find(rows: Arena[ClMeasure], generation: u64, name: u32) -> u32:
+  facets fuel
+  for i in 0..<rows.len:
+    let item=rows.at(i)
+    if item.generation==generation and item.name==name: return i
+  return 4294967295
+
+pub fn cl_font_store_find(stacks: Arena[ClFontStack], generation: u64, key: u32, cache: bool) -> u32:
+  facets fuel
+  for i in 0..<stacks.len:
+    let item=stacks.at(i)
+    if item.generation==generation and item.key==key and item.cache==cache: return i
+  return 4294967295
+
+// Seed generic stacks, then admit declared families, then cache installed
+// members and literal lists. Faces are (upper weight, italic bit) pairs.
+pub fn cl_font_store_add(edit stacks: Arena[ClFontStack], edit faces: Arena[u32], generation: u64, name, key, stack: u32, cache, declared: bool, pairs: Slice[u32]) -> u32:
+  facets fuel
+  requires name<4294967295 and key<4294967295 and stack<4294967295
+  let none: u32=4294967295
+  let id=stacks.len
+  if id!=0 and stacks.at(0).generation!=generation: return none
+  if (declared and cache) or (not declared and pairs.len!=0) or pairs.len%2!=0: return none
+  if cl_font_store_find(stacks:, generation:, key:, cache:)!=none: return none
+  let first=faces.len
+  var offset=none
+  if declared: offset=first
+  let count=pairs.len/2
+  for i in 0..<count:
+    let weight=pairs[2*i]
+    let italic=pairs[2*i+1]
+    if weight>65535 or italic>1 or not faces.push((weight<<1)|italic):
+      while faces.len>first: faces.pop()
+      return none
+  let font=ClDeclaredFont(stack:, faces: offset)
+  if not stacks.push(ClFontStack(generation:, name:, key:, cache:, font:, count:)):
+    while faces.len>first: faces.pop()
+    return none
+  return id
+
+// bundled_faces in type_tokens.rs. Style 2 means neither token nor node
+// supplied a style. Bold requires a real face reaching at least 600.
+pub fn cl_font_store_face(stacks: Arena[ClFontStack], faces: Arena[u32], generation: u64, id, weight, style: u32) -> bool:
+  facets fuel
+  requires weight<=65535 and style<=2
+  if id>=stacks.len: return false
+  let row=stacks.at(id)
+  if row.generation!=generation: return false
+  for i in 0..<row.count:
+    let face=faces.at(row.font.faces+i)
+    if (style==2 or style==(face&1)) and (weight<600 or (face>>1)>=600): return true
+  return false

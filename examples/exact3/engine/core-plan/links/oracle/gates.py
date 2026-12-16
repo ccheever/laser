@@ -9,6 +9,8 @@ from harvest import copy_tree,install
 from replay import replay
 
 mutations=[
+    ("links","dst[at+11+op]=selector|bit","dst[at+11+op]=selector^bit"),
+    ("links","if dst.len<words: return words","if dst.len<=words: return words"),
     ("links","if generation!=row[0]","if generation==row[0]"),
     ("links","if refs!=1: return 0","if refs==1: return 0"),
     ("links","if disproved==3","if disproved==1"),
@@ -95,6 +97,8 @@ def check(args,source,c):
         (work/"actual.tsv").write_text(actual)
         import difflib
         raise ValueError("oracle drift\n"+"\n".join(list(difflib.unified_diff(expected(data),expected(actual)))[:18]))
+    from adapter.wiring import verify_sources
+    c.source_constants=verify_sources(c,log)
     c.evidence["oracle_matches"]=True
     math=[list(map(int,row.split("\t")[1:])) for row in actual.splitlines() if row.startswith("integral\t")]
     c.evidence["libm_vs_platform"]={}

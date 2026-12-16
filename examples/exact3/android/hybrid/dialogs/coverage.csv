@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/dialogs.rs,932,src,partial,2,codec.lsrk stack.lsrk roots.lsrk writer.lsrk commands.lsrk,K owns dialog projection and EXDG and admission. Session storage and engine dispatch remain Rust.
+android/hybrid/src/dialogs.rs,932,src,complete,2,codec.lsrk stack.lsrk roots.lsrk writer.lsrk commands.lsrk ../shared/modal.lsrk ../shared/modal_api.lsrk turn.lsrk ../shared/frame_store.lsrk ../shared/frame_api.lsrk ../shared/invokers.lsrk ../shared/invokers_api.lsrk ../shared/rows_store.lsrk ../shared/rows_api.lsrk ../shared/nodes.lsrk ../shared/nodes_api.lsrk,"K owns the dialog stack, hidden roots, suppression marks, invoker queue, projection, wire format, event sequencing and time updates. Rust projects scene loans and invokes the engine."
 android/hybrid/tests/dialogs.rs,960,test,partial,0,,The dialog journeys exercise K. The Kotlin source and build selection checks have no K replay.
 android/hybrid/tests/defect_dropped_back_or_dismissal_focus.rs,964,test,untouched,0,,The ignored device journey requires an APK and a seeded APK on an emulator.

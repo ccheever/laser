@@ -1,5 +1,7 @@
 fn gcx_replay_names(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_directory_cases(): return false
+	if not gcx_directory_extents(): return false
 	var i: u32=0
 	while i<data.len:
 		let n=data.read_u32_le(i+8)
@@ -11,6 +13,8 @@ fn gcx_replay_names(data: Slice[u8]) -> bool:
 fn gcx_replay_cursor(data: Slice[u8]) -> bool:
 	facets fuel
 	if not gcx_wide_limits(): return false
+	if not gcx_reader_cases(): return false
+	if not gcx_reader_extents(): return false
 	var i: u32=0
 	while i<data.len:
 		let d=data.tail(i)
@@ -48,6 +52,7 @@ fn gcx_replay_frames(data: Slice[u8]) -> bool:
 fn gcx_replay_markers(data: Slice[u8]) -> bool:
 	facets fuel
 	if not gcx_travel_limits(): return false
+	if not gcx_walk_limits(): return false
 	var ticks: FixedArray[u32, 4]=fixed_new()
 	ticks[1]=1
 	ticks[2]=1
@@ -57,6 +62,7 @@ fn gcx_replay_markers(data: Slice[u8]) -> bool:
 	while i<data.len:
 		let d=data.tail(i)
 		let rate=as_i32(d.read_u32_le(4))
+		if not gcx_walk_vector(ticks: ticks.as_slice(), d:): return false
 		let r=gcx_travel(ticks: ticks.as_slice(), edit events: events.as_mut_slice(), pos: as_u64(d.read_u32_le(8)), end: 196608, distance: gcx_speed(rate), mode: d.read_u32_le(0), ahead: rate>=0, back: d[12]!=0, crossed: d[16]!=0)
 		if r.status!=0 or r.pos!=as_u64(d.read_u32_le(20)): return false
 		if r.back!=(d[24]!=0) or r.crossed!=(d[28]!=0): return false
@@ -165,6 +171,7 @@ fn gcx_replay_invalid(data: Slice[u8]) -> bool:
 
 fn gcx_replay_spaces(data: Slice[u8]) -> bool:
 	facets fuel
+	if not gcx_admission_cases(): return false
 	if not gcx_space_limits(): return false
 	var points: FixedArray[f32, 8]=fixed_new()
 	var triangles: FixedArray[u32, 6]=fixed_new()
@@ -218,6 +225,7 @@ fn gcx_replay_flip(data: Slice[u8]) -> bool:
 fn gcx_replay_keys(data: Slice[u8]) -> bool:
 	facets fuel
 	if not gcx_key_limits(): return false
+	if not gcx_draft_cases(): return false
 	var at: u32=0
 	var lanes: FixedArray[f32, 12]=fixed_new()
 	while at<data.len:
@@ -810,3 +818,282 @@ fn gcx_cross_boundary() -> bool:
 		if i<2 and b[1]!=cross: return false
 		if i==2 and b[1]!=0.0: return false
 	return true
+
+fn gcx_directory_cases() -> bool:
+	facets fuel
+	var rows: FixedArray[GcxNamed, 6]=fixed_new()
+	let pool=b"catcaracarcarrot"
+	rows[0]=GcxNamed(id: 7, start: 0, size: 3, ordinal: 0)
+	rows[1]=GcxNamed(id: 9, start: 3, size: 3, ordinal: 1)
+	rows[2]=GcxNamed(id: 1, start: 6, size: 1, ordinal: 2)
+	rows[3]=GcxNamed(id: 5, start: 7, size: 3, ordinal: 3)
+	rows[4]=GcxNamed(id: 4, start: 10, size: 6, ordinal: 4)
+	rows[5]=GcxNamed(id: 0, start: 16, size: 0, ordinal: 5)
+	if gcx_directory(edit rows: rows.as_mut_slice(), pool:)!=6: return false
+	if gcx_search(rows: rows.as_slice(), id: 0)!=0: return false
+	if gcx_search(rows: rows.as_slice(), id: 9)!=5: return false
+	if gcx_search(rows: rows.as_slice(), id: 5)!=3: return false
+	if gcx_search(rows: rows.as_slice(), id: 6)!=6: return false
+	if gcx_search(rows: rows.as_slice(), id: 10)!=6: return false
+	if not gcx_named(rows: rows.as_slice(), pool:, id: 4, name: b"carrot", id_only: false): return false
+	if gcx_named(rows: rows.as_slice(), pool:, id: 4, name: b"car", id_only: false): return false
+	if gcx_named(rows: rows.as_slice(), pool:, id: 5, name: b"cat", id_only: false): return false
+	if not gcx_named(rows: rows.as_slice(), pool:, id: 5, name: b"cat", id_only: true): return false
+	if gcx_named(rows: rows.as_slice(), pool:, id: 2, name: b"", id_only: true): return false
+	rows[5]=GcxNamed(id: 5, start: 10, size: 6, ordinal: 5)
+	rows[2]=GcxNamed(id: 5, start: 0, size: 3, ordinal: 4)
+	if gcx_directory(edit rows: rows.as_mut_slice(), pool:)!=3: return false
+	if rows.at(2).ordinal!=3 or rows.at(3).ordinal!=5 or rows.at(4).ordinal!=4: return false
+	if gcx_duplicate(rows: rows.as_slice(), pool:, right: 3): return false
+	rows[3]=rows.at(2)
+	if not gcx_duplicate(rows: rows.as_slice(), pool:, right: 3): return false
+	rows[0]=GcxNamed(id: 0, start: 17, size: 0, ordinal: 1)
+	if gcx_directory(edit rows: rows.as_mut_slice(), pool:)!=0: return false
+	if gcx_named(rows: rows.as_slice(), pool:, id: 0, name: b"", id_only: false): return false
+	rows[0]=GcxNamed(id: 0, start: 16, size: 1, ordinal: 1)
+	if gcx_named(rows: rows.as_slice(), pool:, id: 0, name: b"a", id_only: false): return false
+	return gcx_directory(edit rows: rows.as_mut_slice(), pool:)==0
+
+fn gcx_draft_cases() -> bool:
+	facets fuel
+	var channels: FixedArray[GcxChannel, 2]=fixed_new()
+	var keys: FixedArray[GcxKey, 2]=fixed_new()
+	var ticks: FixedArray[u32, 4]=fixed_new()
+	var order: FixedArray[GcxNamed, 4]=fixed_new()
+	ticks[0]=3
+	ticks[1]=0
+	ticks[2]=3
+	ticks[3]=1
+	if gcx_markers(ticks: ticks.as_slice(), edit order: order.as_mut_slice()): return false
+	if order.at(0).ordinal!=1 or order.at(1).ordinal!=3 or order.at(2).ordinal!=0 or order.at(3).ordinal!=2: return false
+	ticks[0]=0
+	ticks[3]=3
+	if not gcx_markers(ticks: ticks.as_slice(), edit order: order.as_mut_slice()): return false
+	for i in 0..<22:
+		var a=GcxChannel(start: 0, size: 1, kind: 2, first: 0, count: 2)
+		var b=GcxChannel(start: 1, size: 1, kind: 0, first: 1, count: 1)
+		var key=GcxKey(tick: 0, tag: 2, x: 1.0, y: 0.0, z: 0.0, w: 0.0, ox: 0.0, oy: 0.0, oz: 0.0, ow: 0.0, ix: 0.0, iy: 0.0, iz: 0.0, iw: 0.0)
+		var last=key
+		last.tick=3
+		last.tag=0
+		var length: u32=3
+		var root: u32=0
+		var expected: u32=0
+		if i==1: length=0
+		if i==2: length=65536
+		if i==3: b.start=0
+		if i==4: b.count=0
+		if i==5: last.tick=0
+		if i==6: last.tick=4
+		if i==7: key.oz=f32_from_bits(0x7f800000)
+		if i==8: key.ox=f32_from_bits(0x7f7fffff)
+		if i==8: key.ix=key.ox
+		if i==8: last.tick=12
+		if i==8: length=12
+		if i==9: root=2
+		if i==10: root=1
+		if i==11: ticks[3]=4
+		if i==12: b.first=3
+		if i==13: a.size=3
+		if i==14: b.start=3
+		if i==15: b.count=2
+		if i==16: b.size=0
+		if i==17: length=65535
+		if i==18: last.tag=2
+		if i==19: key.tag=1
+		if i==20:
+			b.start=2
+			b.size=0
+		if i==21:
+			b.first=2
+			b.count=0
+			expected=804
+		if i==1 or i==2: expected=802
+		if i==3: expected=803
+		if i==4: expected=804
+		if i==5 or i==6: expected=806
+		if i==7: expected=807
+		if i==8: expected=812
+		if i==9 or i==10: expected=815
+		if i==11: expected=814
+		if i>=12 and i<=15: expected=1
+		channels[0]=a
+		channels[1]=b
+		keys[0]=key
+		keys[1]=last
+		let r=gcx_draft(length:, channels: channels.as_slice(), names: b"xy", keys: keys.as_slice(), ticks: ticks.as_slice(), rooted: i!=18, root:)
+		ticks[3]=3
+		if r.status!=expected: return false
+		if (i==5 or i==6) and r.key!=1: return false
+		if (i==3 or i==4) and r.channel!=1: return false
+		if i==11 and r.key!=3: return false
+	return true
+
+fn gcx_reader_cases() -> bool:
+	facets fuel
+	var channels: FixedArray[GcxChannel, 2]=fixed_new()
+	var keys: FixedArray[GcxKey, 3]=fixed_new()
+	channels[0]=GcxChannel(start: 0, size: 1, kind: 0, first: 0, count: 1)
+	var a=GcxKey(tick: 0, tag: 2, x: 2.0, y: 0.0, z: 0.0, w: 0.0, ox: 2.0, oy: 1.0, oz: 2.0, ow: 3.0, ix: 0.0, iy: 0.0, iz: 0.0, iw: 0.0)
+	keys[1]=a
+	a.tick=2
+	a.tag=0
+	a.x=4.0
+	keys[2]=a
+	for i in 0..<11:
+		var c=GcxChannel(start: 1, size: 1, kind: 4, first: 1, count: 2)
+		if i==1: c.size=0
+		if i==2: c.start=0
+		if i==3: c.start=3
+		if i==4: c.size=2
+		if i==5: c.first=4
+		if i==6: c.count=3
+		if i==7: c.count=0
+		channels[1]=c
+		var tick: u64=1
+		if i==8: tick=0
+		if i==9: tick=2
+		if i==10: tick=3
+		let v=gcx_named_sample(length: 3, start: 0, now: tick, phase: 0.0, rate: 65536, mode: 0, channels: channels.as_slice(), names: b"xy", name: b"y", keys: keys.as_slice())
+		if v.ok!=(i==0 or i>=8): return false
+		if i==0:
+			if f32_to_bits(v.x)!=0x40600000 or f32_to_bits(v.y)!=0x3e800000: return false
+			if f32_to_bits(v.z)!=0x3f000000 or f32_to_bits(v.w)!=0x3f400000: return false
+		if i==8 and f32_to_bits(v.x)!=0x40000000: return false
+		if i>=9 and (not v.steps or f32_to_bits(v.x)!=0x40800000): return false
+	return true
+
+// Empty names at the end of a pool are valid. An empty key range at
+// the end of the key loan must never be indexed, even on the first probe.
+fn gcx_reader_extents() -> bool:
+	facets fuel
+	var c: FixedArray[GcxChannel, 2]=fixed_new()
+	var keys: FixedArray[GcxKey, 1]=fixed_new()
+	c[0]=GcxChannel(start: 0, size: 0, kind: 0, first: 0, count: 1)
+	let empty=gcx_named_sample(length: 1, start: 0, now: 0, phase: 0.0, rate: 1, mode: 0, channels: c.as_slice(), names: b"", name: b"", keys: keys.as_slice())
+	if not empty.ok: return false
+	c[1]=c.at(0)
+	c[0]=GcxChannel(start: 0, size: 1, kind: 0, first: 0, count: 1)
+	let short=gcx_named_sample(length: 1, start: 0, now: 0, phase: 0.0, rate: 1, mode: 0, channels: c.as_slice(), names: b"", name: b"", keys: keys.as_slice())
+	if short.ok: return false
+	c[0]=GcxChannel(start: 0, size: 0, kind: 0, first: 1, count: 0)
+	let past=gcx_named_sample(length: 1, start: 0, now: 0, phase: 0.0, rate: 1, mode: 0, channels: c.as_slice(), names: b"", name: b"", keys: keys.as_slice())
+	return not past.ok
+
+// Replay the callback protocol separately from the packed event writer.
+fn gcx_walk_vector(ticks: Slice[u32], d: Slice[u8]) -> bool:
+	facets fuel
+	let rate=as_i32(d.read_u32_le(4))
+	let mode=d.read_u32_le(0)
+	var w=gcx_walk(pos: as_u64(d.read_u32_le(8)), low: gcx_speed(rate), high: 0, back: d[12]!=0, crossed: d[16]!=0, recross: false)
+	var n: u32=0
+	while w.active:
+		w=gcx_stretch(walk: w, end: 196608, mode:, ahead: rate>=0, seam_twice: false)
+		var e=gcx_emit_begin(ticks.len)
+		while e.action!=3:
+			var tick: u32=0
+			if e.action==2:
+				if n>=d.read_u32_le(32): return false
+				if e.index!=d.read_u32_le(36+n*4): return false
+				n+=1
+			else:
+				tick=ticks[e.index]
+			e=gcx_emit_next(e:, w:, n: ticks.len, tick:)
+	if w.pos!=as_u64(d.read_u32_le(20)) or w.back!=(d[24]!=0): return false
+	return w.crossed==(d[28]!=0) and n==d.read_u32_le(32)
+
+fn gcx_walk_limits() -> bool:
+	facets fuel
+	let idle=gcx_walk(pos: 1, low: 0, high: 0, back: false, crossed: true, recross: false)
+	if idle.active or gcx_stretch(walk: idle, end: 1, mode: 0, ahead: true, seam_twice: false).active: return false
+	let zero=gcx_emit_begin(0)
+	if zero.action!=3 or gcx_emit_next(e: zero, w: idle, n: 0, tick: 0).action!=3: return false
+	let landing=gcx_walk(pos: 1, low: 3, high: 0, back: false, crossed: false, recross: false)
+	let arrived=gcx_stretch(walk: landing, end: 4, mode: 1, ahead: true, seam_twice: false)
+	if arrived.active or arrived.crossed or arrived.include_end or arrived.pos!=4: return false
+	let carry=gcx_walk(pos: 1, low: 1, high: 1, back: false, crossed: true, recross: true)
+	let w=gcx_stretch(walk: carry, end: 4, mode: 1, ahead: true, seam_twice: true)
+	if w.crossed or w.high!=0 or w.low!=0xfffffffffffffffe or not w.seam or not w.include_start: return false
+	let extra=gcx_stretch(walk: w, end: 4, mode: 1, ahead: true, seam_twice: true)
+	if extra.seam or extra.start!=0 or extra.finish!=0 or not extra.include_end: return false
+	if extra.low!=w.low or not extra.active: return false
+	let equal=gcx_walk(pos: 0, low: 4, high: 1, back: true, crossed: false, recross: false)
+	let full=gcx_stretch(walk: equal, end: 4, mode: 2, ahead: false, seam_twice: false)
+	if full.low!=0 or full.high!=1 or full.back or full.fresh: return false
+	let high=gcx_walk(pos: 0, low: 0, high: 1, back: false, crossed: false, recross: false)
+	if not high.active: return false
+	let a=GcxDelta(x: 1.0, y: 2.0, z: 3.0)
+	let b=GcxDelta(x: 4.0, y: 6.0, z: 8.0)
+	let ordinary=gcx_root_delta(sum: a, a:, b:, skip_wrap: false)
+	if ordinary.x!=b.x or ordinary.y!=b.y or ordinary.z!=b.z: return false
+	let skip=gcx_root_delta(sum: a, a:, b:, skip_wrap: true)
+	if f32_to_bits(skip.x)!=0x40400000 or f32_to_bits(skip.y)!=0x40800000 or f32_to_bits(skip.z)!=0x40a00000: return false
+	return true
+
+fn gcx_admission_cases() -> bool:
+	facets fuel
+	var points: FixedArray[GcxPoint, 3]=fixed_new()
+	var ids: FixedArray[GcxNamed, 1]=fixed_new()
+	var t: FixedArray[u32, 6]=fixed_new()
+	ids[0]=GcxNamed(id: 9, start: 0, size: 0, ordinal: 0)
+	for i in 0..<21:
+		var n: u32=3
+		var m: u32=0
+		var status: u32=0
+		points[0]=GcxPoint(clip: 9, x: 0.0, y: 0.0)
+		points[1]=GcxPoint(clip: 9, x: 1.0, y: 0.0)
+		points[2]=GcxPoint(clip: 9, x: 2.0, y: 0.0)
+		t[0]=0
+		t[1]=1
+		t[2]=2
+		if i==1: n=0
+		if i==2 or i==3: points[0]=GcxPoint(clip: 8, x: 0.0, y: 0.0)
+		if i==3: points[2]=GcxPoint(clip: 9, x: f32_from_bits(0x7f800000), y: 0.0)
+		if i==4: points[2]=GcxPoint(clip: 9, x: 2.0, y: f32_from_bits(0xff800000))
+		if i==5: points[1]=points.at(0)
+		if i==6: points[1]=GcxPoint(clip: 9, x: 1.0, y: f32_from_bits(0x80000000))
+		if i>=7: m=3
+		if i>=8: points[2]=GcxPoint(clip: 9, x: 0.0, y: 1.0)
+		if i==9: t[0]=3
+		if i==10: t[1]=3
+		if i==11: t[2]=3
+		if i==12: m=2
+		if i==13: m=6
+		if i==14: points[2]=GcxPoint(clip: 9, x: 0.0, y: -1.0)
+		if i==15: points[2]=GcxPoint(clip: 9, x: 0.0, y: 0.0000005)
+		if i==16: points[2]=GcxPoint(clip: 9, x: 0.0, y: -0.0000005)
+		if i==17: points[2]=GcxPoint(clip: 9, x: 0.0, y: 0.000002)
+		// Only the longest edge puts the area below the limit. Rotate
+		// the long side through BC, CA and AB.
+		if i==18: points[2]=GcxPoint(clip: 9, x: -1.0, y: 0.0000025)
+		if i==19: points[2]=GcxPoint(clip: 9, x: 2.0, y: 0.0000025)
+		if i==20: points[2]=GcxPoint(clip: 9, x: 0.5, y: 0.00000075)
+		if i>=18: status=821
+		if i==1 or i==3 or i==4: status=817
+		if i==2: status=818
+		if i==5 or i==6: status=819
+		if i>=9 and i<=11: status=820
+		if i==7 or i==13 or i==15 or i==16: status=821
+		if i==12: status=1
+		let r=gcx_admit_prefix(points: points.as_slice(), n:, triangles: t.as_slice().take(m), clips: ids.as_slice())
+		if r.status!=status: return false
+		if i==13 and r.index!=1: return false
+	return true
+
+fn gcx_directory_extents() -> bool:
+	var rows: FixedArray[GcxNamed, 2]=fixed_new()
+	let both=GcxNamed(id: 4, start: 0, size: 0, ordinal: 0)
+	rows[0]=both
+	rows[1]=both
+	if not gcx_named(rows: rows.as_slice(), pool: b"", id: 4, name: b"", id_only: false): return false
+	if not gcx_duplicate(rows: rows.as_slice(), pool: b"", right: 1): return false
+	rows[1]=GcxNamed(id: 4, start: 1, size: 0, ordinal: 1)
+	if gcx_duplicate(rows: rows.as_slice(), pool: b"", right: 1): return false
+	rows[0]=rows.at(1)
+	rows[1]=both
+	if gcx_duplicate(rows: rows.as_slice(), pool: b"", right: 1): return false
+	rows[0]=GcxNamed(id: 4, start: 0, size: 1, ordinal: 0)
+	rows[1]=GcxNamed(id: 4, start: 1, size: 1, ordinal: 1)
+	if gcx_duplicate(rows: rows.as_slice(), pool: b"x", right: 1): return false
+	rows[0]=rows.at(1)
+	return gcx_duplicate(rows: rows.as_slice(), pool: b"xx", right: 1)

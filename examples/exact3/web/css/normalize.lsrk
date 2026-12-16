@@ -1,3 +1,4 @@
+from "types.lsrk" import WebSpan
 from "text.lsrk" import base_scalar, base_validate, base_whitespace, base_find
 
 fn web_css_put(edit dst: Slice[u8], pos: i64, s: Slice[u8]) -> i64:
@@ -31,11 +32,7 @@ fn web_css_order(key: Slice[u8]) -> u32:
 		h=(h+1)&511
 	return 256
 
-record WebCssValue:
-	start: u32
-	count: u32
-
-fn web_css_trim(s: Slice[u8], start, end: u32) -> WebCssValue:
+fn web_css_trim(s: Slice[u8], start, end: u32) -> WebSpan:
 	facets fuel
 	var lo=end
 	var hi=end
@@ -47,11 +44,11 @@ fn web_css_trim(s: Slice[u8], start, end: u32) -> WebCssValue:
 			if lo==end: lo=i
 			hi=next
 		i=next
-	return WebCssValue(start: lo, count: hi-lo)
+	return WebSpan(start: lo, count: hi-lo)
 
 record WebCssDecl:
-	key: WebCssValue
-	value: WebCssValue
+	key: WebSpan
+	value: WebSpan
 	order: u32
 	slot: u32
 
@@ -107,14 +104,14 @@ fn web_css_split(body: Slice[u8], edit rows: Arena[WebCssDecl]) -> bool:
 		i+=1
 	return true
 
-fn web_css_same(body: Slice[u8], a, b: WebCssValue) -> bool:
+fn web_css_same(body: Slice[u8], a, b: WebSpan) -> bool:
 	return a.count==b.count and body.eq_at(a.start,body.tail(b.start).take(b.count))
 
-fn web_css_copy(edit dst: Slice[u8], pos: i64, body: Slice[u8], span: WebCssValue) -> i64:
+fn web_css_copy(edit dst: Slice[u8], pos: i64, body: Slice[u8], span: WebSpan) -> i64:
 	facets fuel
 	return web_css_put(edit dst:, pos:, s: body.tail(span.start).take(span.count))
 
-fn web_css_short(body: Slice[u8], vals: Slice[WebCssValue], group: u32, edit dst: Slice[u8], pos: i64) -> i64:
+fn web_css_short(body: Slice[u8], vals: Slice[WebSpan], group: u32, edit dst: Slice[u8], pos: i64) -> i64:
 	facets fuel
 	var n=pos
 	if group==0: n=web_css_put(edit dst:, pos: n, s: b"padding:")
@@ -145,7 +142,7 @@ pub fn web_css_normalize(prefix, body: Slice[u8], excluded: u32, edit dst: Slice
 	if n<0 or body.len==0: return n
 	var rows: Arena[WebCssDecl]=arena_new(0)
 	if not web_css_split(body:, edit rows:): return -1
-	var vals: FixedArray[WebCssValue, 14]=fixed_new()
+	var vals: FixedArray[WebSpan, 14]=fixed_new()
 	var seen: u32=0
 	for i in 0..<rows.len:
 		let row=rows.at(i)

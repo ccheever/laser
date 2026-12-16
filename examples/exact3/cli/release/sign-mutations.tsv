@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+release/sign.lsrk	7	1	s.choice==2	false	refused	6	if s.choice==2: return 2
+release/sign.lsrk	7	1	==	!=	refused	2	if s.choice==2: return 2
+release/sign.lsrk	7	1	s.choice==2	true	refused	3	if s.choice==2: return 2
+release/sign.lsrk	8	1	==	!=	refused	2	if ast_step(state: 4,ok: true,signer: s.choice==1)==5: return 1
+release/sign.lsrk	8	1	==	!=	refused	3	if ast_step(state: 4,ok: true,signer: s.choice==1)==5: return 1
+release/sign.lsrk	8	1	ast_step(state: 4,ok: true,signer: s.choice==1)==5	true	refused	2	if ast_step(state: 4,ok: true,signer: s.choice==1)==5: return 1
+release/sign.lsrk	8	1	ast_step(state: 4,ok: true,signer: s.choice==1)==5	false	refused	2	if ast_step(state: 4,ok: true,signer: s.choice==1)==5: return 1
+release/sign.lsrk	8	1	true	false	refused	2	if ast_step(state: 4,ok: true,signer: s.choice==1)==5: return 1
+release/sign.lsrk	14	1	<=	<	refused	3	return n<=4294967200
+release/sign.lsrk	21	1	not xcli_sign_length(detail.len)	false	refused	4	if not xcli_sign_length(detail.len): return -2
+release/sign.lsrk	21	1	not	(removed)	refused	6	if not xcli_sign_length(detail.len): return -2
+release/sign.lsrk	21	1	not xcli_sign_length(detail.len)	true	refused	3	if not xcli_sign_length(detail.len): return -2
+release/sign.lsrk	21	2	-	+	refused	0	if not xcli_sign_length(detail.len): return -2
+release/sign.lsrk	22	1	true	false	refused	2	var s=xcli_sign_bundle(unsigned: false,macos: true)
+release/sign.lsrk	22	1	false	true	refused	3	var s=xcli_sign_bundle(unsigned: false,macos: true)
+release/sign.lsrk	23	1	not	(removed)	refused	6	if not xcli_sign_request(edit s:): return -2
+release/sign.lsrk	23	1	not xcli_sign_request(edit s:)	true	refused	0	if not xcli_sign_request(edit s:): return -2
+release/sign.lsrk	23	1	not xcli_sign_request(edit s:)	false	refused	0	if not xcli_sign_request(edit s:): return -2
+release/sign.lsrk	24	1	reply!=0	true	refused	3	if reply!=0:
+release/sign.lsrk	24	1	!=	==	refused	5	if reply!=0:
+release/sign.lsrk	24	1	reply!=0	false	refused	3	if reply!=0:
+release/sign.lsrk	25	1	not xcli_sign_complete(edit s:,reply:)	true	refused	0	if not xcli_sign_complete(edit s:,reply:): return -2
+release/sign.lsrk	25	1	not xcli_sign_complete(edit s:,reply:)	false	refused	1	if not xcli_sign_complete(edit s:,reply:): return -2
+release/sign.lsrk	25	1	not	(removed)	refused	3	if not xcli_sign_complete(edit s:,reply:): return -2
+release/sign.lsrk	25	2	-	+	refused	0	if not xcli_sign_complete(edit s:,reply:): return -2
+release/sign.lsrk	28	1	s.state==1	false	refused	3	if s.state==1:
+release/sign.lsrk	28	1	==	!=	refused	2	if s.state==1:
+release/sign.lsrk	28	1	s.state==1	true	refused	3	if s.state==1:
+release/sign.lsrk	37	1	s.state>=3	true	refused	2	else if s.state>=3:
+release/sign.lsrk	37	1	s.state>=3	false	refused	3	else if s.state>=3:
+release/sign.lsrk	37	1	>=	>	refused	3	else if s.state>=3:
+release/sign.lsrk	41	1	s.state==4	false	refused	3	if s.state==4: xcli_p_b(edit d:,edit p:,s: b"codesign exited with ")
+release/sign.lsrk	41	1	s.state==4	true	refused	2	if s.state==4: xcli_p_b(edit d:,edit p:,s: b"codesign exited with ")
+release/sign.lsrk	41	1	==	!=	refused	3	if s.state==4: xcli_p_b(edit d:,edit p:,s: b"codesign exited with ")
+release/sign.lsrk	43	1	p<=d.len	true	refused	3	if p<=d.len: xcli_p_close(edit d:,p:,start:)
+release/sign.lsrk	43	1	p<=d.len	false	refused	2	if p<=d.len: xcli_p_close(edit d:,p:,start:)
+release/sign.lsrk	43	1	<=	<	refused	3	if p<=d.len: xcli_p_close(edit d:,p:,start:)
+release/sign.lsrk	44	1	>	>=	refused	2	if p>d.len: return -1
+release/sign.lsrk	44	1	p>d.len	false	refused	2	if p>d.len: return -1
+release/sign.lsrk	44	1	p>d.len	true	refused	3	if p>d.len: return -1

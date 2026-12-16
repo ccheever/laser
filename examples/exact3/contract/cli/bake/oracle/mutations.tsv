@@ -35,3 +35,9 @@ calc_infinite	(a&0x7fffffff)==0x7f800000: bits=0x7ff8000000000000	false: bits=0x
 members	if s.read_u32_le(row)==arm:	if s.read_u32_le(row)!=arm:
 memo	if op==2 and slot==PA_FULL:	if op==1 and slot==PA_FULL:
 text_leaf	meta[8]=2-i	meta[8]=i
+turn	p=pa_word(edit d:, p:, v: session.root_font_size)	p=pa_word(edit d:, p:, v: old.root_font_size)
+live	v: answer.live)	v: live)
+projection	v: cli_view_site_get(sites:, view: key)	v: cli_view_site_get(sites:, view: 0)
+batch	v: as_u32(node>>32))	v: as_u32(node>>31))
+leases	v: payload.len)	v: payload.len+1)
+flags	d[4*key+column]=value	d[4*key+column]=0

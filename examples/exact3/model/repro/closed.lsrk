@@ -1,0 +1,8 @@
+fn visit(value: u64, emit: fn(u64) -> bool) -> bool:
+	return emit(value)
+
+fn zero(value: u64) -> bool:
+	return value==0
+
+pub fn test_closed() -> bool:
+	return visit(value: 0, emit: zero) and not visit(value: 1, emit: zero)

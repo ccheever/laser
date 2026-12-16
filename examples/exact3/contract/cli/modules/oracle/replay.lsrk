@@ -236,6 +236,11 @@ pub fn test_cli_modules_order() -> bool:
 	let out_id=cli_m_encode(edit d:, edit b:, root: obj)
 	if not cli_m_is(d:, b:, id: out_id, word: b"{\"\":4,\"a\":7,\"b\":6,\"z\":3}"): return false
 	if d[3]!=0: return false
+	// The four remaining pairs need exactly four scratch words.
+	if cli_m_len(d:, id: obj)!=4: return false
+	d[0]=as_u64(d.len)-d[1]*5-4
+	cli_m_order(edit d:, b:, obj:)
+	if d[3]!=0 or cli_m_len(d:, id: obj)!=4: return false
 	d[0]=as_u64(d.len)-d[1]*5-3
 	cli_m_order(edit d:, b:, obj:)
 	return d[3]==2

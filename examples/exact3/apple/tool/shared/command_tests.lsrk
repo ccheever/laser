@@ -1,0 +1,52 @@
+from "types.lsrk" import AtDeviceWrapper
+from "archive_command.lsrk" import AtArchiveCommand, at_archive_command_new, at_archive_command_find, at_archive_command_add, at_archive_build_directory, at_archive_config
+
+@export_abi
+pub fn test_at_archive_command_choice() -> bool:
+	facets fuel
+	var queue: Arena[AtArchiveCommand]=arena_new(0)
+	let wrapper=AtDeviceWrapper(path: 7, digest: 9)
+	var ids: FixedArray[u32, 4]=fixed_new()
+	ids[0]=12
+	ids[1]=4
+	ids[2]=4294967295
+	ids[3]=4294967295
+	var cmd=at_archive_command_new(recipe: 3, key: 5, wrapper:, selectors: ids.as_slice(), target: b"arm-apple-darwin", mac: true)
+	if cmd.launcher!=0 or at_archive_command_add(edit commands: queue, command: cmd): return false
+	ids[3]=4294967294
+	cmd=at_archive_command_new(recipe: 3, key: 5, wrapper:, selectors: ids.as_slice(), target: b"-apple-darwin", mac: true)
+	if cmd.launcher!=1 or cmd.directory!=4294967294 or cmd.position!=12: return false
+	if cmd.wrapper.path!=7 or cmd.wrapper.digest!=9 or cmd.recipe!=3 or cmd.key!=5: return false
+	if not at_archive_command_add(edit commands: queue, command: cmd): return false
+	ids[2]=4294967294
+	cmd=at_archive_command_new(recipe: 4, key: 5, wrapper:, selectors: ids.as_slice(), target: b"-apple-darwin", mac: true)
+	if cmd.launcher!=2 or not at_archive_command_add(edit commands: queue, command: cmd): return false
+	if at_archive_command_find(commands: queue, recipe: 4)!=1 or at_archive_command_find(commands: queue, recipe: 2)!=4294967295: return false
+	cmd.launcher=3
+	if at_archive_command_add(edit commands: queue, command: cmd): return false
+	cmd=at_archive_command_new(recipe: 3, key: 5, wrapper:, selectors: ids.as_slice(), target: b"x-apple-darwin", mac: false)
+	if cmd.launcher!=1: return false
+	cmd=at_archive_command_new(recipe: 3, key: 5, wrapper:, selectors: ids.as_slice(), target: b"x-apple-darwin", mac: true)
+	if cmd.launcher!=2: return false
+	cmd=at_archive_command_new(recipe: 3, key: 5, wrapper:, selectors: ids.as_slice(), target: b"apple-darwin", mac: true)
+	if cmd.launcher!=1: return false
+	cmd=at_archive_command_new(recipe: 3, key: 5, wrapper:, selectors: ids.as_slice(), target: b"x-apple-darwinx", mac: true)
+	return cmd.launcher==1
+
+@export_abi
+pub fn test_at_archive_command_strings() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if at_archive_build_directory(directory: b"out/", key: b"abc", edit dst: dst.as_mut_slice().take_mut(14))!= -15: return false
+	if at_archive_build_directory(directory: b"out/", key: b"abc", edit dst: dst.as_mut_slice().take_mut(15))!=15: return false
+	if not dst.as_slice().eq_at(0,b"out//inputs-abc"): return false
+	let want=b"build.build-dir=\x22out/inputs-abc\x22"
+	for end in 0..<want.len:
+		if at_archive_config(wrapper: false, value: b"out/inputs-abc", edit dst: dst.as_mut_slice().take_mut(end))!= -as_i64(want.len): return false
+	dst[want.len]=99
+	if at_archive_config(wrapper: false, value: b"out/inputs-abc", edit dst: dst.as_mut_slice().take_mut(want.len))!=as_i64(want.len): return false
+	if dst[want.len]!=99 or not dst.as_slice().eq_at(0,want): return false
+	let quoted=b"build.rustc-wrapper='a\x22b'"
+	if at_archive_config(wrapper: true, value: b"a\x22b", edit dst: dst.as_mut_slice())!=as_i64(quoted.len): return false
+	if not dst.as_slice().eq_at(0,quoted): return false
+	return at_archive_config(wrapper: true, value: b"\xff", edit dst: dst.as_mut_slice())==0

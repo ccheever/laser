@@ -111,3 +111,55 @@ pub(super) fn indexes() -> Vec<[u64;6]> {
     }
     samples
 }
+
+// Mixed-length lookups, including prefixes, and small multi-batch sets
+// with colliding 31-byte prefixes complement the large throughput samples.
+pub(super) fn small_indexes(counts:&mut [usize],accepted:&mut [usize]) {
+    use std::collections::{BTreeMap,BTreeSet};
+    let mut random=Seed(0xe658_58e6_3315_78ab);
+    let keys=["","a","aa","a/b","a/ba","app.js","app.js.map","index.html","a\0","é","é/x","\u{10ffff}","b","bzz"];
+    for i in 0..1_000_000 {
+        let mut table=BTreeMap::new();
+        for _ in 0..(i%9) { table.insert(random.pick(&keys),()); }
+        let mut query=random.pick(&keys);
+        if i%127==0 {
+            table=BTreeMap::from([("app.js",()),("app.js.map",()),("index.html",())]);
+            query="app.js";
+        }
+        let mut names=Vec::new();
+        let mut ends=Vec::new();
+        for key in table.keys() {
+            names.extend(key.as_bytes());
+            ends.push(names.len() as u32);
+        }
+        let want=table.keys().position(|k|*k==query).unwrap_or(table.len());
+        let index=assets::del_asset_lookup(&names,&ends,query.as_bytes()).unwrap();
+        assert_eq!(index as usize,want,"{i} {table:?} {query:?}");
+        counts[11]+=1;
+        accepted[10]+=(want<table.len()) as usize;
+
+        let mut expected=BTreeSet::new();
+        let mut packed=Vec::new();
+        let mut state=[0;2];
+        for _ in 0..=i%3 {
+            let mut input=Vec::new();
+            for _ in 0..random.next()%8 {
+                let mut digest=[0;32];
+                digest[31]=(random.next()%12) as u8;
+                expected.insert(digest);
+                input.extend(digest);
+            }
+            packed.resize(state[0] as usize*32+input.len(),0);
+            assert_eq!(collection::del_union(&mut packed,&mut state,&input).unwrap(),1,"{i} {input:?}");
+            assert_eq!(state,[expected.len() as u32,0],"{i} {expected:?}");
+            assert!(expected.iter().map(|x|x.as_slice()).eq(packed.chunks_exact(32).take(expected.len())),"{i} {expected:?} {packed:?}");
+        }
+        let mut key=[0;32];
+        key[31]=(random.next()%16) as u8;
+        let name=stock::encode_hex(key);
+        let missing=collection::del_unreferenced(name.as_bytes(),&mut packed,state[0]).unwrap();
+        assert_eq!(missing,!expected.contains(&key),"{i} {name} {expected:?}");
+        counts[12]+=1;
+        accepted[11]+=missing as usize;
+    }
+}

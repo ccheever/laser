@@ -82,6 +82,25 @@ fn surface_generated() -> usize {
             _ => (),
         }
         let text = std::str::from_utf8(&raw);
+        let mut tokens = [0];
+        let mut spans = [0];
+        let stored = ffi::tui_surface_store(
+            9,
+            i as u32,
+            &raw,
+            &mut tokens,
+            &mut spans,
+            &mut dst[..raw.len()],
+        )
+        .unwrap();
+        assert_eq!(stored, text.is_ok(), "{i} {raw:?}");
+        if stored {
+            assert_eq!(tokens[0], (9u64 << 32) | i as u64);
+            assert_eq!(spans[0], raw.len() as u64);
+            assert_eq!(&dst[..raw.len()], raw, "{i} {raw:?}");
+        } else {
+            assert_eq!((tokens, spans), ([0], [0]));
+        }
         let n = ffi::tui_wire_emit(2, 0, &raw, &mut dst).unwrap();
         if let Ok(s) = text {
             let want = exact_plan::Value::str(s).to_bytes();
@@ -142,7 +161,12 @@ fn surface_generated() -> usize {
     total
 }
 
+// The lead's joint comparator links the scalar archive alone.
 fn args_generated() -> usize {
+    generated_arguments(|_, _, _, _| {})
+}
+
+fn generated_arguments(check_message: impl Fn(usize, &[u8], u32, &ArgAnswer)) -> usize {
     use exact_plan::Value as V;
     let mut seed = 0x65efb90bu32;
     let mut next = || {
@@ -224,6 +248,7 @@ fn args_generated() -> usize {
             }
         }
         let stock = arg_answer(&raw, arity);
+        check_message(i, &raw, arity, &stock);
         let rc =
             ffi::tui_args(&raw, arity, &mut progress, &mut heads, &mut data, &mut text).unwrap();
         assert_eq!(
@@ -243,4 +268,89 @@ fn args_generated() -> usize {
         total += 1;
     }
     total
+}
+
+fn float_inputs() -> usize {
+    use exact_terminal::{CellFrame, PixelFormat, PixelFrame, RasterMode, ScaleFit};
+    let mut count = 0;
+    let mut seed = 0x9ea0f6340b18ef65u64;
+    let cases = [
+        0.0,
+        -0.0,
+        1.0,
+        1.875,
+        -1.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+        f64::from_bits(1),
+        f64::from_bits(0xfff8000000000035),
+        4294967295.0,
+        9223372036854775808.0,
+        18446744073709551616.0,
+        f64::MAX,
+    ];
+    let bytes: std::sync::Arc<[u8]> = vec![0; 12].into();
+    for i in 0..1_000_000 {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let x = cases
+            .get(i)
+            .copied()
+            .unwrap_or_else(|| f64::from_bits(seed));
+        let mut out = [93];
+        let ok = ffi::tui_surface_mount(x, &mut out).unwrap();
+        assert_eq!(
+            ok.then_some(out[0]),
+            (x.is_finite() && x >= 0.0).then_some(x as u64),
+            "mount {:x}",
+            x.to_bits()
+        );
+        for (w, h) in [(x, 1.0), (1.0, x)] {
+            for op in [5, 6] {
+                let stock = if op == 5 {
+                    PixelFrame::new(
+                        w as u32,
+                        h as u32,
+                        PixelFormat::Rgb24,
+                        RasterMode::Sextant,
+                        ScaleFit::Contain,
+                        bytes.clone(),
+                    )
+                    .map(|f| [f.width as u64, f.height as u64])
+                } else {
+                    CellFrame::new(w.max(0.0) as usize, h.max(0.0) as usize, bytes.clone())
+                        .map(|f| [f.cols as u64, f.rows as u64])
+                };
+                let (mut fields, mut dst) = ([0; 5], [0; 192]);
+                let n =
+                    ffi::tui_frame(op, w, h, 12, 0, &[], &[], &[], &mut fields, &mut dst).unwrap();
+                let got = if n == 0 {
+                    Ok([fields[0], fields[1]])
+                } else {
+                    Err(String::from_utf8(dst[..n as usize].to_vec()).unwrap())
+                };
+                assert_eq!(got, stock, "frame {op} {:x} {:x}", w.to_bits(), h.to_bits());
+            }
+        }
+        let action = ffi::tui_wire_action(true, 0, 0, 0, false, x.to_bits()).unwrap();
+        assert_eq!(
+            action,
+            if x.is_finite() { 0 } else { 17 },
+            "reply {:x}",
+            x.to_bits()
+        );
+        if action == 0 {
+            let mut out = [0; 9];
+            let n = ffi::tui_wire_emit(action, x.to_bits(), &[], &mut out).unwrap();
+            assert_eq!(n, 9);
+            assert_eq!(
+                out.as_slice(),
+                exact_plan::Value::Number(x).to_bytes(),
+                "reply {:x}",
+                x.to_bits()
+            );
+        }
+        count += 1;
+    }
+    count
 }

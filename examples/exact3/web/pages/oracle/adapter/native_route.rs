@@ -236,6 +236,9 @@ fn check_expr_reason(
         19 => Reason::Unproved {
             why: "dynamic region or guard url input",
         },
+        254 => Reason::Unproved {
+            why: "proof arena exhausted",
+        },
         _ => panic!("invalid proof facts {result}"),
     })
 }
@@ -269,7 +272,23 @@ pub(crate) fn settle_reasons(
     literal: bool,
 ) -> BTreeMap<String, Reason> {
     let mut assignments = Vec::new();
-    let (sources, ends) = crate::pages_bridge::pack(split.shells.iter().map(|p| p.0.as_str()));
+    let Ok((sources, ends)) = crate::pages_bridge::pack(split.shells.iter().map(|p| p.0.as_str()))
+    else {
+        return split
+            .shells
+            .iter()
+            .map(|p| p.1.clone())
+            .chain(records.into_iter().map(|r| r.file))
+            .map(|name| {
+                (
+                    name,
+                    Reason::Unproved {
+                        why: crate::pages_bridge::WIDTH,
+                    },
+                )
+            })
+            .collect();
+    };
     for record in records {
         let tab = tab_scripted.contains(&record.file);
         let fixed = k::web_pages_split(
@@ -338,7 +357,20 @@ pub(crate) fn settle_reasons(
             }
         }
     }
-    let (bytes, ends) = crate::pages_bridge::pack(assignments.iter().map(|p| p.0.as_str()));
+    let Ok((bytes, ends)) = crate::pages_bridge::pack(assignments.iter().map(|p| p.0.as_str()))
+    else {
+        return assignments
+            .into_iter()
+            .map(|(name, _)| {
+                (
+                    name,
+                    Reason::Unproved {
+                        why: crate::pages_bridge::WIDTH,
+                    },
+                )
+            })
+            .collect();
+    };
     let mut ids = vec![0; assignments.len()];
     let n = k::web_pages_winners(&bytes, &ends, &mut ids).unwrap();
     ids[..usize::try_from(n).unwrap()]

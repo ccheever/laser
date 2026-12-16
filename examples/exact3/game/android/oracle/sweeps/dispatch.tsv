@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+dispatch.lsrk	12	1	q.end==rows.len	false	refused	2	if q.end==rows.len:
+dispatch.lsrk	13	1	q.first==0	false	refused	2	if q.first==0: return ga_growth(rows.len)
+dispatch.lsrk	13	1	q.first==0	true	refused	2	if q.first==0: return ga_growth(rows.len)
+dispatch.lsrk	40	1	lo>=hi	true	refused	2	if lo>=hi: break
+dispatch.lsrk	42	1	ids[mid]<id	false	refused	2	if ids[mid]<id: lo=mid+1
+dispatch.lsrk	47	1	e.device<0 and e.tag!=7	true	refused	2	if e.device<0 and e.tag!=7: return 0
+dispatch.lsrk	47	1	<	<=	SURVIVED	2	if e.device<0 and e.tag!=7: return 0
+dispatch.lsrk	57	1	prior and box.retry.first<box.retry.end	false	refused	2	if prior and box.retry.first<box.retry.end:
+dispatch.lsrk	64	1	row.op==1	true	refused	2	if row.op==1:
+dispatch.lsrk	66	1	==	!=	refused	2	if e.tag==7:
+dispatch.lsrk	66	1	e.tag==7	false	refused	1	if e.tag==7:
+dispatch.lsrk	73	1	==	!=	refused	2	if box.retry.first==0 and box.retry.end==retry.len:
+dispatch.lsrk	73	1	and	or	refused	2	if box.retry.first==0 and box.retry.end==retry.len:
+dispatch.lsrk	80	1	==	!=	refused	2	else if (e.tag==5 or e.tag==6) and box.registered==ids.len:
+dispatch.lsrk	84	1	row.op==4	true	refused	2	if row.op==4: s=ga_carrier(state: s, op: 6)
+dispatch.lsrk	84	1	==	!=	refused	2	if row.op==4: s=ga_carrier(state: s, op: 6)
+dispatch.lsrk	85	1	row.op==6	true	refused	2	if row.op==6: s=ga_carrier(state: s, op: 7)
+dispatch.lsrk	95	1	prior	true	refused	2	if prior:
+dispatch.lsrk	96	1	not	(removed)	refused	2	if not ok: return 3
+dispatch.lsrk	96	1	not ok	true	refused	2	if not ok: return 3
+dispatch.lsrk	107	1	==	!=	refused	2	if e.tag==7:
+dispatch.lsrk	107	1	e.tag==7	false	refused	2	if e.tag==7:
+dispatch.lsrk	108	1	not ok	false	refused	2	if not ok:
+dispatch.lsrk	111	1	need!=0	false	refused	2	if need!=0: return 1
+dispatch.lsrk	116	1	==	!=	refused	2	let loss=e.tag==8 and e.value==0
+dispatch.lsrk	119	1	loss	true	refused	2	if loss: charge=1
+dispatch.lsrk	120	1	and	or	refused	2	let decision=ga_flush(idle:, saves: s.saves, loss: charge, gain: e.tag==8 and not loss)
+dispatch.lsrk	120	1	==	!=	refused	2	let decision=ga_flush(idle:, saves: s.saves, loss: charge, gain: e.tag==8 and not loss)
+dispatch.lsrk	121	1	==	!=	refused	2	if decision==0: return 1
+dispatch.lsrk	121	1	decision==0	true	refused	2	if decision==0: return 1
+dispatch.lsrk	127	1	or	and	refused	2	if at==box.registered or ids[at]!=id:
+dispatch.lsrk	127	1	at==box.registered or ids[at]!=id	true	refused	2	if at==box.registered or ids[at]!=id:
+dispatch.lsrk	128	1	<	<=	refused	0	for j in 0..<box.registered-at:
+dispatch.lsrk	134	1	not	(removed)	refused	2	else if not ok:
+dispatch.lsrk	134	1	not ok	false	refused	2	else if not ok:
+dispatch.lsrk	137	1	row.op==3	true	refused	2	else if row.op==3: s=ga_carrier(state: s, op: 9)
+dispatch.lsrk	137	1	==	!=	refused	2	else if row.op==3: s=ga_carrier(state: s, op: 9)
+dispatch.lsrk	137	1	row.op==3	false	refused	2	else if row.op==3: s=ga_carrier(state: s, op: 9)
+dispatch.lsrk	138	1	row.op==4	false	refused	2	else if row.op==4: s=ga_carrier(state: s, op: 10)
+dispatch.lsrk	139	1	row.op==6	true	refused	2	else if row.op==6:

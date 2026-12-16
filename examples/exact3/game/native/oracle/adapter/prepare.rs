@@ -31,7 +31,7 @@
                 11=>return Ok(Presented::Again),
                 12=>return Ok(Presented::Lost),
                 13=>return Ok(Presented::Device),
-                14=>return Err(format!("window acquire: {}; fix: recover the device",error.unwrap())),
+                14=>return Err(gn_notice(3,&error.unwrap())),
                 _=>unreachable!()
             }
         }

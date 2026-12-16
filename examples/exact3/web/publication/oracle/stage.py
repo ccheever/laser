@@ -11,7 +11,18 @@ def prepare(work):
     for src in [web/'types.lsrk',web/'pages/root.lsrk',web/'embed/route_embed.lsrk',
                 web/'sanitize/sanitize.lsrk',*(web/'sanitize/vendor/contract').glob('*.lsrk')]:
         shutil.copyfile(src,work/src.name)
-    history=((web/'history/bytes.lsrk').read_text()+'\n'+(web/'history/route_window.lsrk').read_text())
+    output=web/'output'
+    document=(output/'document.lsrk').read_text()
+    delivery=(output/'delivery.lsrk').read_text()
+    # Match the lead's side module without maintaining a local copy.
+    files=work/'file_map.lsrk'
+    if files.exists() or files.is_symlink(): files.unlink()
+    shutil.copyfile(web/'shared/file_map.lsrk',files)
+    (work/'document.lsrk').write_text('from "text.lsrk" import base_validate\n'
+        'from "sanitize.lsrk" import web_escape_inline_style\n'+
+        delivery[:delivery.index('fn web_output_prefix')]+document)
+    history=((web/'history/bytes.lsrk').read_text()+'\n'+(web/'history/route_window.lsrk').read_text()+
+             '\n'+(web/'history/tab_keys.lsrk').read_text().split('@export_abi\npub fn web_tab_install')[0])
     use,history_body=history.split('// The first refusal',1)
     use_lines=[]
     for name,symbols in re.findall(r'from "(.+)" import (.+)',use):

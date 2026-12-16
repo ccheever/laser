@@ -1,0 +1,65 @@
+// Unix std::path::absolute. A relative name needs the current directory
+// exactly once. Preserve a double leading slash, '..' and a final slash.
+pub record SesTransportAbsolute:
+	mode: u32
+	phase: u32
+	slash: u32
+
+// The first host page contains at least three bytes unless it is final.
+// Mode 1 requests cwd. Modes 2 and 3 supply a root. Mode 4 is InvalidInput.
+@export_abi
+pub fn ses_absolute_start(first: Slice[u8]) -> SesTransportAbsolute:
+	var mode: u32=1
+	if first.len==0: mode=4
+	else if first[0]==47:
+		mode=2
+		if first.len>=2 and first[1]==47 and (first.len==2 or first[2]!=47): mode=3
+	return SesTransportAbsolute(mode:,phase: 0,slash: 0)
+
+const SES_TRANSPORT_EMPTY: Slice[u8]=b"cannot make an empty path absolute"
+
+// Allow one delayed dot, a joining separator and a trailing slash.
+// Space refusal precedes all edits, so a caller can retry the same page.
+@export_abi
+pub fn ses_absolute_page(edit state: SesTransportAbsolute, cwd, page: Slice[u8], last: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var n: u32=0
+	if state.mode==4:
+		if dst.len<SES_TRANSPORT_EMPTY.len: return -1
+		for i in 0..<SES_TRANSPORT_EMPTY.len: dst[i]=SES_TRANSPORT_EMPTY[i]
+		return as_i64(SES_TRANSPORT_EMPTY.len)
+	if state.mode==1:
+		if cwd.len==0 or cwd[0]!=47: return -2
+		n=cwd.len
+	else if state.mode==2 or state.mode==3: n=state.mode-1
+	if n>dst.len or dst.len-n<3 or page.len>dst.len-n-3: return -1
+	if state.mode==1:
+		for i in 0..<n: dst[i]=cwd[i]
+		if cwd[n-1]==47: state.slash=1
+	else if n!=0:
+		for i in 0..<n: dst[i]=47
+		state.slash=1
+	state.mode=0
+	for i in 0..<page.len:
+		let b=page[i]
+		if b==47:
+			state.phase=0
+			continue
+		if state.phase==0 and b==46:
+			state.phase=1
+			continue
+		if state.phase!=2:
+			if state.slash==0:
+				dst[n]=47
+				n+=1
+			if state.phase==1:
+				dst[n]=46
+				n+=1
+			state.phase=2
+			state.slash=0
+		dst[n]=b
+		n+=1
+	if last and page.len!=0 and page[page.len-1]==47 and state.slash==0:
+		dst[n]=47
+		n+=1
+	return as_i64(n)

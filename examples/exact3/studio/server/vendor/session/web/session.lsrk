@@ -1,0 +1,172 @@
+// One instance per Web. The generated binding lends the record exclusively
+// to K. Offered and parked revisions have no separate host copy.
+pub record SwSession:
+	issued: u64
+	offer: u64
+	offer_applied: u64
+	offer_presented: u64
+	applied: u64
+	presented: u64
+	opened: u64
+	replay: u64
+	parked_applied: u64
+	parked_presented: u64
+	parked_opened: u64
+	closed: u64
+
+pub fn sw_advance(edit state: SwSession, event: u32, id, applied, presented: u64) -> u64:
+	facets no_gc, fuel
+	if event==0:
+		state.issued=0
+		state.offer=0
+		state.offer_applied=0
+		state.offer_presented=0
+		state.applied=0
+		state.presented=0
+		state.opened=0
+		state.replay=0
+		state.parked_applied=0
+		state.parked_presented=0
+		state.parked_opened=0
+		state.closed=0
+		return 1
+	if state.closed!=0: return 0
+	if event==1:
+		let n=sw_next(state.issued)
+		if n==0: return 0
+		state.issued=n
+		return n
+	if event==2:
+		if id==0 or id!=state.issued or state.offer!=0: return 0
+		state.offer=id
+		state.offer_applied=applied
+		state.offer_presented=presented
+		return id
+	if event==3 or event==4:
+		if id==0 or id!=state.offer: return 0
+		if event==3:
+			state.applied=state.offer_applied
+			state.presented=state.offer_presented
+		state.offer=0
+		state.offer_applied=0
+		state.offer_presented=0
+		return id
+	if event==5:
+		if state.offer!=0: return 0
+		state.applied=applied
+		state.presented=presented
+		return 1
+	if event==6:
+		let opened=state.opened
+		state.opened=1
+		return opened+1
+	if event==7:
+		state.opened=0
+		return 1
+	if event==8:
+		if state.replay!=0: return 0
+		state.parked_applied=state.applied
+		state.parked_presented=state.presented
+		state.parked_opened=state.opened
+		state.applied=0
+		state.presented=0
+		state.opened=0
+		state.replay=1
+		return 1
+	if event==9 or event==10:
+		if state.replay==0: return 0
+		if event==10:
+			state.applied=state.parked_applied
+			state.presented=state.parked_presented
+			state.opened=state.parked_opened
+		state.parked_applied=0
+		state.parked_presented=0
+		state.parked_opened=0
+		state.replay=0
+		return 1
+	if event==11:
+		state.closed=1
+		return 1
+	return 0
+
+// Preserve the twelve-word ABI for existing callers and portable traces.
+pub fn sw_session(edit state: Slice[u64], event: u32, id, applied, presented: u64) -> u64:
+	facets no_gc, fuel
+	if state.len<12: return 0
+	var s=SwSession(issued: state[0],offer: state[1],offer_applied: state[2],offer_presented: state[3],applied: state[4],presented: state[5],opened: state[6],replay: state[7],parked_applied: state[8],parked_presented: state[9],parked_opened: state[10],closed: state[11])
+	let result=sw_advance(edit state: s,event:,id:,applied:,presented:)
+	state[0]=s.issued
+	state[1]=s.offer
+	state[2]=s.offer_applied
+	state[3]=s.offer_presented
+	state[4]=s.applied
+	state[5]=s.presented
+	state[6]=s.opened
+	state[7]=s.replay
+	state[8]=s.parked_applied
+	state[9]=s.parked_presented
+	state[10]=s.parked_opened
+	state[11]=s.closed
+	return result
+
+// Issued requests for a launch following source discovery. Remove the
+// directory on failed build or spawn. A failed read drops the live host.
+pub fn sw_start(last: u32, ok, reclaimed, exists: bool) -> u32:
+	if last==0: return 1
+	if last==13: return 14
+	if not ok:
+		if last==7 or last==10: return 13
+		return 14
+	if last==3:
+		if reclaimed and exists: return 4
+		return 5
+	if last==12: return 0
+	if last<12: return last+1
+	return 14
+
+// Only prepared writes request a claim. A captured inverse has no claim
+// callback. The caller owns that callback until request 2 completes.
+pub fn sw_decide(prepared: u32, accept: bool) -> u32:
+	if not accept: return 0
+	if prepared==1: return 1
+	if prepared==2: return 2
+	return 3
+
+pub fn sw_style(imports, equal: bool) -> u32:
+	if not imports: return 1
+	if not equal: return 2
+	return 0
+
+pub fn sw_token(imports, checked, reopen: bool) -> u32:
+	if not imports: return 1
+	if checked: return 2
+	if reopen: return 3
+	return 4
+
+// 1 ready, 2 files, 3 publish, 4 launch key, 5 begin, 6 port,
+// 7 park and replay, 8 accepted key, 9 handoff, 10 adopt,
+// 11 restore, 12 discard, 13 fail.
+pub fn sw_replay(last: u32, ok: bool) -> u32:
+	if last==0: return 1
+	if last==10: return 0
+	if last==11: return 12
+	if last>=12: return 13
+	if not ok:
+		if last<5: return 13
+		if last<7: return 12
+		return 11
+	return last+1
+
+pub fn sw_publish_position(offered, selection: bool) -> bool:
+	return not offered and not selection
+
+pub fn sw_about(field: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if field==0 or field==1: return host_copy(s: b"web",edit dst:)
+	if field==2: return host_copy(s: b"clock",edit dst:)
+	return -2
+
+// Handle 1 is the original directory claim. Moving the listener
+// replaces handle 2 and never releases the directory.
+pub fn sw_holder() -> u32:
+	return 1

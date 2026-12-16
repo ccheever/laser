@@ -1,0 +1,39 @@
+from "xtc_staged_at.lsrk" import XtcStagedAt, xtc_staged_at_make, xtc_staged_at_take
+
+pub fn test_rows() -> bool:
+	facets no_gc, fuel
+	let edge0=xtc_staged_at_make(directory: 1,temp_name: 3,active: 1)
+	if edge0.directory!=1: return false
+	let edge1=xtc_staged_at_make(directory: 2,temp_name: 1,active: 1)
+	if edge1.temp_name!=1: return false
+	let high2=xtc_staged_at_make(directory: 2,temp_name: 3,active: 1)
+	if high2.active!=1: return false
+	let rstagedat=xtc_staged_at_make(directory: 2,temp_name: 3,active: 1)
+	if rstagedat.directory!=2 or rstagedat.temp_name!=3 or rstagedat.active!=1: return false
+	return true
+
+pub fn test_take() -> bool:
+	var row=xtc_staged_at_make(directory: 9,temp_name: 2,active: 1)
+	if xtc_staged_at_take(edit row:)!=2 or row.active!=0 or row.directory!=9: return false
+	return xtc_staged_at_take(edit row:)==0
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_rows(): return 1
+	if not test_take(): return 2
+	return 0
+
+@export_abi
+pub fn xtc_staged_at_contract(op,v: u32) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		let z=xtc_staged_at_make(directory: v,temp_name: 3,active: 1)
+		return z.directory
+	if op==1:
+		let z=xtc_staged_at_make(directory: 2,temp_name: v,active: 1)
+		return z.temp_name
+	if op==2:
+		let z=xtc_staged_at_make(directory: 2,temp_name: 3,active: v)
+		return z.active
+	return 255

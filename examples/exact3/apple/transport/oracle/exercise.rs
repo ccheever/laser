@@ -22,6 +22,13 @@ fn main(){
             }
             drop(Box::from_raw(r.cast::<Reply>()));
         }
+        for n in [(1<<20)-1,1<<20,(1<<20)+1] {
+            let input:Vec<_>=(0..n).map(|i|i as u8).collect();
+            let r=exact_carrier_response(206);
+            exact_carrier_body(r,input.as_ptr(),input.len());
+            let Reply::Response{body,..}=*Box::from_raw(r.cast::<Reply>()) else {panic!()};
+            println!("window {n} {}",body==input);
+        }
         exact_carrier_free_bytes(std::ptr::null_mut(),0);
         let mut reg=ArchiveRegistry::default();
         let ptr=(&mut reg as *mut ArchiveRegistry).cast();

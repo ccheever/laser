@@ -17,7 +17,14 @@ PY
     for client in dispatch retained; do
         rustc --edition 2021 -O -C overflow-checks=yes "${libs[@]}" -Lnative="$w" --extern "exact_game_core=$core" "$g/oracle/$client.rs" -o "$side-$client"
     done
+    if [[ $side == stock ]]; then
+        while read -r entry rest; do
+            IGNORE_ENTRY="$entry" rustc --edition 2021 --cfg stock_control -C overflow-checks=yes \
+                "${libs[@]}" --extern "exact_game_core=$core" "$g/oracle/dispatch.rs" -o "ignore-$entry"
+        done < "$g/oracle/adapter/dispatch.txt"
+    fi
     PAGES_TRACE=all "./$side-dispatch" >"$side.answers" 2>"$side.calls"
     "./$side-retained" >"$side.csv"
 done
 cmp stock.answers linked.answers
+python3 "$g/oracle/adapter/causal.py"

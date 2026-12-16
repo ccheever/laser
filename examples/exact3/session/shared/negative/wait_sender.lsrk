@@ -1,0 +1,4 @@
+from "wait_sender.lsrk" import SesWaitSender, ses_sender_new
+pub fn test_bad_sender() -> bool:
+	let a=ses_sender_new(seq: 1,sender: 0)
+	return a.kind==0

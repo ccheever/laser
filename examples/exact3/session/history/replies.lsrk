@@ -1,0 +1,32 @@
+from "verdict.lsrk" import model_delivered
+
+// Ordinals are from model/src/protocol.rs. Only these spent refusals
+// consult detail. A sibling abort must not claim the live delivery.
+@export_abi
+pub fn ses_history_report(verdict: u32) -> bool:
+	return verdict==15 or verdict==21
+
+@export_abi
+pub fn ses_history_match(ticket, candidate: u64, delivery: bool) -> bool:
+	return delivery and ticket==candidate
+
+// Authorization result -> return, land or reoffer the legacy work.
+@export_abi
+pub fn ses_history_answer(authorized: bool, verdict: u32, owner: u64) -> u32:
+	if authorized: return 1
+	if verdict==8 and owner==0: return 2
+	return 0
+
+// 0 leave outstanding, 1 absorb only, 2 spend and journal, 3 broken
+// admission callback. The engine can advance despite a rejected reply.
+@export_abi
+pub fn ses_history_land(admitted, saved: bool, next, turns: u64) -> u32:
+	if admitted:
+		if not saved: return 3
+		return 2
+	if next>turns: return 1
+	return 0
+
+@export_abi
+pub fn ses_test_delivery(is_verdict: bool, verdict: u32) -> bool:
+	return is_verdict and model_delivered(verdict)

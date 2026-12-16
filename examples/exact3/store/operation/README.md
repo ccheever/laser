@@ -2,7 +2,8 @@
 
 Experimental port of exact-operation at fa6a2bcc. Shipping Rust stays in place.
 [Coverage](coverage.csv) maps the 14 inputs to their [evidence](evidence.json).
-See [research](research.md) for limits, missed cases and the timing sample.
+Vendor [shared/operation.lsrk](shared/operation.lsrk) as described in
+[EXPORTS.md](EXPORTS.md). See [research](research.md) for limits, missed cases and the timing sample.
 K uses the prefix op_ (OP_ for constants). Joined source keeps cached state private.
 
 | Rust public surface, including root re-exports | K counterpart and owner |
@@ -38,7 +39,8 @@ rustup, the pinned toolchain and offline Cargo registry via the environment.
 On macOS the runner selects native Clang with xcrun and honors SDKROOT.
 
 Run any of these from the crate directory. The first needs no Rust
-checkout. The second writes evidence.json on success. The third prints
+checkout. It regenerates the published module, checks every public
+signature and compares the K source byte for byte. The second writes evidence.json on success. The third prints
 the optional paired rename samples.
 
 ```bash
@@ -56,7 +58,10 @@ CARGO_TARGET_DIR/operation-check. Keep several GiB free. The
 three test workers partition 980,510 calls across 115 modules to fit
 Pilot fuel. The full stream compares decode results, ordered reads and
 changes, key errors, denials, counts and receipts. Rebuild also checks
-every decoded packet in the native differential.
+every decoded packet in the native differential. A separate seeded
+native pass compares a million generated packets against Rust on
+op_finish, op_checked and op_rebuild, plus a million generated inputs
+to op_from_hex. It reports the first differing input.
 
 The smaller focused suite exercises checked copies, builder retries,
 private state, callback order, footprints, probe capacity and SHA. It
@@ -76,7 +81,11 @@ checks an unchanged copy. The native seed runner joins only K in
 that copy. It compares generated constants to the schema fixture
 and runs the appropriate frozen tests. The default seed selects up
 to 40 edits per file. An exit of 1 can indicate a surviving edit.
-See mutation-survivors.tsv for equivalent changes.
+See mutation-survivors.tsv for equivalent changes. The refresh on
+3214567e covers receipt.lsrk and the two changed base modules in
+[seed-refresh.tsv](oracle/seed-refresh.tsv). The [Round 2 sweep](oracle/seed-results.tsv)
+on 378c10b8 remains the record for the unchanged implementations.
+The generated copy in shared/ is checked against those sources by join.sh.
 
 ```bash
 . ./env.sh
@@ -157,10 +166,15 @@ space for large valid inputs. Tests outside the small Pilot frame format
 compare 1 MiB keys, fields and arguments, a 64 MiB argument and 300
 arguments natively.
 
-The 1,519 top-level K lines include the 76-line bridge and 45 generated
-constants. Base snapshot 002 supplies hex and UTF-8 in vendor/base
-(250 lines). The join omits their standalone export annotations.
+The 1,522 top-level K lines include the 76-line bridge and 45 generated
+constants. Base snapshot 007 supplies hex and UTF-8 in vendor/base
+(318 lines). The test build keeps the base helpers private. The shared
+module includes just the five helpers it needs and the hex alphabet.
+The 1,301 lines in shared/operation.lsrk are generated copies and do
+not add coverage. The build checks both source and signature drift.
+
 Scaffolding by physical lines, excluding generated bindings, comprises
-1,954 lines directly under oracle/, 1,079 in oracle/adapter/, 297 in
-tests/, 19 in table.c and 62 in the shell entry points and environment
-setup. Scaffolding does not count as ported Rust.
+3,362 lines directly under oracle/ (including committed vectors and
+mutation results), 1,079 in oracle/adapter/, 296 in tests/, 19 in
+table.c and 91 in shell scripts including shared/runtime.sh.
+Scaffolding does not count as ported Rust.

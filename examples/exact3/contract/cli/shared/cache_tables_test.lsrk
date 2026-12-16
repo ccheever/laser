@@ -1,0 +1,50 @@
+from "shared.lsrk" import CliSessionCache, CliCachedFileUnit, CliResult
+from "cache_tables.lsrk" import CliCacheValue, cli_cache_owner, cli_cache_file, cli_cache_handle, cli_cache_find, cli_cache_reserve, cli_cache_apply, cli_cache_release
+
+fn cli_movement(status,value,remaining: u32) -> CliResult:
+	return CliResult(status: status,value: value,progress: 0,remaining: remaining)
+
+pub fn test_cli_cache_spill() -> bool:
+	facets no_gc, fuel
+	var owner=cli_cache_owner(files: 1,designs: 2,data: 3,stats: 4)
+	if owner.tick!=0 or owner.files!=1 or owner.designs!=2 or owner.data!=3 or owner.stats!=4: return false
+	var slots: Arena[CliCacheValue]=arena_new(0)
+	if not cli_cache_reserve(edit slots:,files: true) or slots.len!=2048: return false
+	if not cli_cache_reserve(edit slots:,files: true) or cli_cache_reserve(edit slots:,files: false): return false
+	let a=cli_cache_file(CliCachedFileUnit(file: 9,summary: 5))
+	let b=cli_cache_file(CliCachedFileUnit(file: 1,summary: 3))
+	let none=cli_cache_handle(4294967295)
+	let add=cli_movement(status: 0,value: 1023,remaining: 0)
+	let swap=cli_movement(status: 1,value: 1023,remaining: 1023)
+	let drop=cli_movement(status: 2,value: 1023,remaining: 1023)
+	if cli_cache_apply(edit owner:,edit slots:,movement: swap,fresh: b,promote: true,tick: 2): return false
+	if not cli_cache_apply(edit owner:,edit slots:,movement: add,fresh: a,promote: false,tick: 1): return false
+	if not cli_cache_apply(edit owner:,edit slots:,movement: swap,fresh: b,promote: false,tick: 2): return false
+	if cli_cache_find(slots:,index: 2047).value!=9 or slots.at(2047).summary!=5 or slots.at(1023).value!=1: return false
+	if not cli_cache_apply(edit owner:,edit slots:,movement: swap,fresh: none,promote: true,tick: 3): return false
+	if slots.at(2047).value!=1 or slots.at(1023).summary!=5 or owner.tick!=3: return false
+	if cli_cache_apply(edit owner:,edit slots:,movement: drop,fresh: b,promote: false,tick: 4): return false
+	if not cli_cache_apply(edit owner:,edit slots:,movement: drop,fresh: none,promote: true,tick: 0): return false
+	if slots.at(2047).value!=4294967295 or slots.at(1023).summary!=3 or owner.tick!=0: return false
+	if cli_cache_release(edit slots:)!=2048 or slots.at(1023).value!=4294967295: return false
+	return cli_cache_find(slots:,index: 2048).value==4294967295
+
+pub fn test_cli_cache_limits() -> bool:
+	facets no_gc, fuel
+	var owner=cli_cache_owner(files: 0,designs: 0,data: 0,stats: 0)
+	var slots: Arena[CliCacheValue]=arena_new(0)
+	var small: Arena[CliCacheValue]=arena_new(1)
+	if cli_cache_reserve(edit slots: small,files: true): return false
+	if not cli_cache_reserve(edit slots:,files: false) or slots.len!=1024: return false
+	let a=cli_cache_handle(0)
+	let add=cli_movement(status: 0,value: 0,remaining: 0)
+	if cli_cache_apply(edit owner:,edit slots:,movement: add,fresh: a,promote: true,tick: 4): return false
+	if cli_cache_apply(edit owner:,edit slots:,movement: add,fresh: cli_cache_handle(4294967295),promote: false,tick: 4): return false
+	if cli_cache_apply(edit owner:,edit slots:,movement: cli_movement(status: 1,value: 0,remaining: 0),fresh: a,promote: false,tick: 4): return false
+	if cli_cache_apply(edit owner:,edit slots:,movement: cli_movement(status: 0,value: 1024,remaining: 0),fresh: a,promote: false,tick: 4): return false
+	if not cli_cache_apply(edit owner:,edit slots:,movement: add,fresh: a,promote: false,tick: 2): return false
+	if slots.at(0).value!=0 or slots.at(0).summary!=4294967295: return false
+	if not cli_cache_reserve(edit slots:,files: true): return false
+	if cli_cache_apply(edit owner:,edit slots:,movement: cli_movement(status: 1,value: 0,remaining: 1024),fresh: a,promote: false,tick: 4): return false
+	if cli_cache_apply(edit owner:,edit slots:,movement: cli_movement(status: 3,value: 0,remaining: 0),fresh: a,promote: false,tick: 4): return false
+	return owner.tick==2 and slots.at(0).value==0 and slots.at(1).value==4294967295

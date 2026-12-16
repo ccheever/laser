@@ -53,13 +53,21 @@ from vectors import cases, catalog_edges
 
 def replay(source,tests,bad=False):
     (work/'cases.lsrk').write_text(source+tests)
-    log=run(laser,'test','cases.lsrk',bad=bad)
+    report=json.loads(run(laser,'test','cases.lsrk','--json','--native-timeout-ms','3600000',bad=bad))
+    assert report['test_report_version']==2 and report['entry_errors']==report['fuel_exhausted']==0
+    entry,=report['entries']
+    assert entry['path']=='cases.lsrk' and entry['status']=='complete' and not entry['error'],entry
+    results=entry['tests']
+    wanted=re.findall(r'^(?:pub )?fn (test_\w+)\(',source+tests,re.M)
+    assert wanted and sorted(wanted)==sorted(t['name'] for t in results)
+    failed=[t['name'] for t in results if t['status']=='failed']
+    assert report['failed']==len(failed) and report['ok']==(not bad)
+    assert report['passed']==sum(t['status']=='passed' for t in results)==len(results)-len(failed)
     if bad:
-        assert 'FAIL test_eo_' in log, log[:800]
+        assert any(name.startswith('test_eo_') for name in failed),report['failures']
         return
-    ok,total=map(int,re.search(r'(\d+)/(\d+) passed',log).groups())
-    assert ok==total==(source+tests).count('pub fn test_'),log[:400]
-    return ok
+    assert not failed
+    return len(results)
 
 def library():
     (work/'origin.lsrk').write_text(src)
@@ -95,6 +103,9 @@ def plan_checks(mutate=True):
     print('Plan refusals',result)
     return result
 
+if mode=='check':
+    import audit
+    audit.audit(work/'mutations',verify_only=True)
 if mode=='plan':
     plan_checks()
     sys.exit()

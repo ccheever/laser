@@ -1,0 +1,4 @@
+gm_test_commands(draw: false,expected: b"\x01\x00\x02\x01")
+gm_test_commands(draw: true,expected: b"\x03\x00\x04\x02\x05\x01")
+gm_test_failure(overflow: true,expected: b"Metal indirect scratch size overflow")
+gm_test_failure(overflow: false,expected: b"Metal indirect clamp compute encoder allocation failed")

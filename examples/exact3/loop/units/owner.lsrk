@@ -1,0 +1,13 @@
+from "unit_owner.lsrk" import lo_owner_build, lo_owner_find
+
+// Units::owner_by_directory and Units::owner through the published owner
+// map of shared/unit_owner.lsrk. The host projects each local package's
+// directory and name once, in name order, and keeps the table K writes;
+// K builds the table and answers every owner query.
+@export_abi
+pub fn lo_units_owner_map(pairs: Slice[u64], text: Slice[u8], edit slots: Slice[u32]) -> u64:
+	return lo_owner_build(pairs:, text:, edit slots:)
+
+@export_abi
+pub fn lo_units_owner_of(path: Slice[u8], pairs: Slice[u64], text: Slice[u8], slots: Slice[u32]) -> u64:
+	return lo_owner_find(path:, pairs:, text:, slots:)

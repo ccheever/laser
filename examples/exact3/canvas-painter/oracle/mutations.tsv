@@ -37,3 +37,7 @@ clear_height	extra55	not gp_finite(y+height): return 34	not gp_finite(y+w): retu
 strict_crop	extra56	p.x>cp_d(h: q,i: 11)	p.x>=cp_d(h: q,i: 11)
 solid_sign	extra57	cp_round_unit(alpha)	cp_unit(byte)
 layer_sign	extra58	c=cp_round_unit(c)	c=cp_unit(cp_byte(c))
+path_handle	publication	h[p+23]=handle	h[p+23]=0
+revision_handle	publication	h[p+24]=revision	h[p+24]=0
+publish_length	publication	h[p+25]=3*h[snap]	h[p+25]=2*h[snap]
+revision_reuse	revision	if not cached:	if true:

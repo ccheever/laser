@@ -1,0 +1,37 @@
+from "types.lsrk" import SesRevisions
+from "waits.lsrk" import ses_presented
+
+@export_abi
+pub fn ses_resident_may_drain(engine, presented: u64) -> bool:
+	return engine==presented
+
+// Hostless waits have no independent applier. A refusal after a take leaves
+// its revision in flight and keeps the take in the between-turn journal.
+@export_abi
+pub fn ses_holds(engine, presented: u64, explicit: bool, wanted: u64, edit dst: Slice[u8]) -> u64:
+	var target=engine
+	if explicit: target=wanted
+	let revisions=SesRevisions(engine:, applied: engine, presented:)
+	return ses_presented(revisions:, wanted: target, hostless: true, edit dst:)
+
+@export_abi
+pub fn ses_resident_presentation(engine, presented, revision: u64, take, accepted: bool) -> SesRevisions:
+	var seen=SesRevisions(engine:, applied: engine, presented:)
+	if not accepted: return seen
+	if take:
+		seen.engine=revision
+		seen.applied=revision
+	else:
+		seen.presented=revision
+	return seen
+
+// Viewport values are raw IEEE binary32. Exclude zero, negative, infinity
+// and NaN, retaining positive subnormals.
+@export_abi
+pub fn ses_resident_viewport(width, height, font: u32) -> bool:
+	return width>0 and width<2139095040 and height>0 and height<2139095040 and font>0 and font<2139095040
+
+@export_abi
+pub fn ses_resident_file_check(selected, tracked, readable: bool, written, current: Slice[u8]) -> bool:
+	if not selected or not tracked: return true
+	return readable and written.len==current.len and current.eq_at(0,written)

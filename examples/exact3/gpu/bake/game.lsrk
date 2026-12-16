@@ -1,0 +1,59 @@
+// Private input is the selected ledger's sequence of 32-byte source
+// digests, WGSL blobs and layout lists in manifest order. Results are
+// original row indices and a bit that begins a new Vulkan job.
+@export_abi
+pub fn gb_select(present: bool, s: Slice[u8], edit result: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if not present: return GM_BAD
+	var r=GMReader(p: 0, err: 0)
+	var plan: Arena[GBRequest]=arena_new(0)
+	var hashes: Arena[u8]=arena_new(0)
+	var ordinal: u32=0
+	var digest: FixedArray[u8, 32]=fixed_new()
+	while r.p<s.len:
+		let key=gm_take(s:, edit r:, n: 32)
+		let text=gm_blob(s:, edit r:, text: true)
+		let layouts=gm_layouts(s:, edit r:)
+		if r.err!=0: return 17179869184
+		let _=gm_hash(s:, p: layouts, n: r.p-layouts, mode: 2, edit dst: digest.as_mut_slice())
+		var pos=plan.len
+		var duplicate=false
+		var known=false
+		for i in 0..<plan.len:
+			let row=plan[i]
+			let cmp=gm_cmp(s:, a: key, b: row.digest, n: 32)
+			if cmp>1: continue
+			if cmp==1:
+				known=true
+				if not gm_same(s:, a: text, b: row.text): return 12884901888
+				let bytes=hashes.as_slice()
+				let start=row.ordinal*32
+				let order=base_compare(a: digest.as_slice(), b: bytes.tail(start).take(32))
+				if order>0: continue
+				if order==0: duplicate=true
+			pos=i
+			break
+		for k in 0..<32:
+			if not hashes.push(digest[k]): return 17179869184
+		if not known:
+			let _=gm_hash(s:, p: text+8, n: s.read_u32_le(text), mode: 0, edit dst: digest.as_mut_slice())
+			if not s.eq_at(key,digest.as_slice()): return 8589934592
+		if not duplicate:
+			let row=GBRequest(digest: key, text:, ordinal:)
+			if not plan.push(row): return 17179869184
+			var j=plan.len-1
+			while j>pos:
+				plan[j]=plan[j-1]
+				j-=1
+			plan[pos]=row
+		ordinal+=1
+	if plan.len>result.len/2: return 17179869184
+	var prev: u32=0
+	for i in 0..<plan.len:
+		let row=plan[i]
+		result[2*i]=row.ordinal
+		var first: u32=1
+		if i>0 and gm_cmp(s:, a: row.digest, b: prev, n: 32)==1: first=0
+		result[2*i+1]=first
+		prev=row.digest
+	return as_u64(plan.len)

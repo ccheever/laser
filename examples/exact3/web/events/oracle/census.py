@@ -1,3 +1,4 @@
+from peers import tested
 """Join the declared provider and consume its actual decisions at two sites."""
 import os,json,shutil,runpy,hashlib
 from pathlib import Path
@@ -23,7 +24,7 @@ def consumer(work,run,body):
     src=work/'eventconsumer.lsrk'
     src.write_text(join_sources(provider,body)+'\n'+Path('oracle/census.lsrk').read_text())
     laser=os.environ['LASER']
-    result=json.loads(run(laser,'test',src,'--json','--pilot-fuel','200000000'))
+    result=tested(json.loads(run(laser,'test',src,'--json','--native-timeout-ms','3600000','--pilot-fuel','200000000')),src)
     assert result['ok'] and result['passed']==2
     wasm=work/'eventconsumer.wasm'
     run(laser,'build',src,'--lean','--release','--target=wasm32','-o',wasm)

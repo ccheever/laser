@@ -16,6 +16,10 @@ pub fn check() {
         match TriMesh3D::seal(points, triangles) {
             Ok(value) => {
                 assert_eq!(status, 0, "{tag} #{i}");
+                let (v, f) = value.topology();
+                assert_eq!((v.len(), f.len()), (n, t));
+                assert_eq!(v, value.vertices);
+                assert_eq!(f, value.triangles);
                 assert!(value.sealed_rows().into_iter().eq(words), "{tag} #{i}");
             }
             Err(StepError::Invalid(reason)) => {

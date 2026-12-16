@@ -1,0 +1,118 @@
+from "types.lsrk" import CpActionIntents
+from "intent_types.lsrk" import CpIntentBatch
+from "intent_types.lsrk" import CpIntentRow
+from "intents.lsrk" import cp_intent_begin
+from "intents.lsrk" import cp_intent_push
+from "intents.lsrk" import cp_intent_row
+from "intents.lsrk" import cp_intent_discard
+from "write_types.lsrk" import CpWriteCall
+from "writes.lsrk" import cp_write_start
+from "writes.lsrk" import cp_write_invoke
+from "writes.lsrk" import cp_write_answer
+
+pub fn test_cp_write_calls() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpIntentRow]=arena_new(0)
+	var batch=cp_intent_begin()
+	var keys: FixedArray[u64,3]=fixed_new()
+	keys[0]=0xffffffffffffffff
+	keys[1]=0
+	keys[2]=0xffffffff
+	for producer in 0..<4:
+		var call=cp_write_start(plan: 12, state: 22, producer:)
+		var n: u32=3
+		var lines: u32=0
+		if producer<2: n=producer
+		if producer==3:
+			keys[0]=keys[2]
+			lines=2
+		if cp_write_invoke(edit call:, edit batch:, edit rows:, keys: keys.as_slice().take(n), lines:)!=0: return false
+		if not batch.ready or call.phase!=3 or call.error!=0 or rows.len!=n+lines: return false
+		if batch.lists.did_reset!=0: return false
+		if cp_write_invoke(edit call:, edit batch:, edit rows:, keys: keys.as_slice().take(n), lines:)!=8: return false
+		if producer==1:
+			if batch.lists.head!=1 or rows.at(0).key!=0xffffffffffffffff: return false
+		if producer==2:
+			if batch.lists.demands!=1: return false
+			for i in 0..<3:
+				let row=cp_intent_row(batch:, rows:, id: i+1)
+				if row.payload!=4 or row.key!=keys[i] or row.kind!=2: return false
+		if producer==3:
+			if batch.lists.writes!=1 or batch.lists.journal!=4: return false
+			for i in 0..<3:
+				let row=rows.at(i)
+				if row.key!=keys[i] or row.payload!=i+1 or row.kind!=0: return false
+			if rows.at(3).payload!=1 or rows.at(4).payload!=2 or rows.at(3).next!=5: return false
+		cp_intent_discard(edit batch:, edit rows:)
+	return true
+
+pub fn test_cp_write_action() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpIntentRow]=arena_new(0)
+	var batch=cp_intent_begin()
+	var keys: FixedArray[u64,1]=fixed_new()
+	for i in 0..<2:
+		var call=cp_write_start(plan: 12, state: 22, producer: 4)
+		if cp_write_answer(edit call:, edit batch:, edit rows:, plan: 12, state: 22, error: i, reset: true)!=8: return false
+		if cp_write_invoke(edit call:, edit batch:, edit rows:, keys: keys.as_slice().take(0), lines: 0)!=2: return false
+		if cp_write_invoke(edit call:, edit batch:, edit rows:, keys: keys.as_slice().take(0), lines: 0)!=8: return false
+		if not cp_intent_push(edit batch:, edit rows:, kind: 3, key: 12, payload: 7): return false
+		if cp_write_answer(edit call:, edit batch:, edit rows:, plan: 11, state: 22, error: i, reset: true)!=8: return false
+		if cp_write_answer(edit call:, edit batch:, edit rows:, plan: 12, state: 23, error: i, reset: true)!=8: return false
+		if batch.ready or rows.len!=1 or call.phase!=2: return false
+		if cp_write_answer(edit call:, edit batch:, edit rows:, plan: 12, state: 22, error: i, reset: true)!=i: return false
+		if call.error!=i or call.phase!=3+i: return false
+		if i==0:
+			if not batch.ready or batch.lists.did_reset!=1 or batch.lists.sends!=1: return false
+		else if batch.ready or rows.len!=0 or batch.lists.did_reset!=0: return false
+		if cp_write_answer(edit call:, edit batch:, edit rows:, plan: 12, state: 22, error: i, reset: true)!=8: return false
+		cp_intent_discard(edit batch:, edit rows:)
+	return true
+
+pub fn test_cp_write_refusal() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CpIntentRow]=arena_new(24)
+	var batch=cp_intent_begin()
+	var keys: FixedArray[u64,2]=fixed_new()
+	for i in 0..<12:
+		var plan: u32=1
+		var state: u32=1
+		var producer: u32=3
+		var n: u32=1
+		var lines: u32=0
+		var want: u32=8
+		keys[0]=0
+		if i==0: plan=0
+		if i==1: state=0
+		if i==2: producer=0
+		if i==3 or i==4:
+			producer=1
+			n=2*(i-3)
+		if i==5: producer=4
+		if i==6:
+			producer=2
+			lines=1
+		if i==7: batch.ready=true
+		if i==8:
+			if not cp_intent_push(edit batch:, edit rows:, kind: 1, key: 0, payload: 99): return false
+		if i==9:
+			lines=1
+			want=6
+		if i==10:
+			n=2
+			want=6
+		if i==11:
+			keys[0]=0x100000000
+			want=6
+		var call=cp_write_start(plan:, state:, producer:)
+		if (call.phase==0)!=(i<2): return false
+		if cp_write_invoke(edit call:, edit batch:, edit rows:, keys: keys.as_slice().take(n), lines:)!=want: return false
+		if i>=9 and (call.phase!=4 or batch.ready or rows.len!=0 or batch.lists.writes!=0): return false
+		if i==8 and rows.len!=1: return false
+		cp_intent_discard(edit batch:, edit rows:)
+	return true
+
+pub fn cp_write_contract(tag: u32) -> u32:
+	facets no_gc
+	let call=cp_write_start(plan: 1, state: 2, producer: tag)
+	return call.producer

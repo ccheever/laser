@@ -1,10 +1,10 @@
 """Install CoreLifecycle for the core and its drawing wrapper."""
 
 
-def install(src, replace):
+def install(src, replace, *, drawing=True):
     # Both implementations own one selected engine in this Rust wrapper.
     # K selects the follow-up action for a successful posted resize.
-    for name in ('lifecycle', 'drawing'):
+    for name in (('lifecycle', 'drawing') if drawing else ('lifecycle',)):
         path = src / (name + '.rs')
         text = path.read_text()
         start = text.rindex('    fn apply_posted_viewport(')

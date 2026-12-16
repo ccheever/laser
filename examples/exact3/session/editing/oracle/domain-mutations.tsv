@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+editing/domain.lsrk	10	1	or	and	refused	23	if states[at+2]!=line or states[at+3]!=col: continue
+editing/domain.lsrk	10	1	!=	==	refused	28	if states[at+2]!=line or states[at+3]!=col: continue
+editing/domain.lsrk	13	1	start>text.len or size>text.len-start	false	refused	30	if start>text.len or size>text.len-start: return -1
+editing/domain.lsrk	25	1	first>strings.len/2 or count>strings.len/2-first	true	refused	27	if first>strings.len/2 or count>strings.len/2-first: return false
+editing/domain.lsrk	25	1	first>strings.len/2 or count>strings.len/2-first	false	refused	31	if first>strings.len/2 or count>strings.len/2-first: return false
+editing/domain.lsrk	26	1	<	<=	refused	1	for j in 0..<count:
+editing/domain.lsrk	29	1	false	true	refused	24	if pos>capacity: return false
+editing/domain.lsrk	30	1	not ses_slot_value(edit domain:,slot: slot,start: pos,size: strings[index+1],capacity: capacity)	false	refused	1	if not ses_slot_value(edit domain:,slot: slot,start: pos,size: strings[index+1],capacity: capacity): return false
+editing/domain.lsrk	49	1	!=	==	refused	24	if slots.len%8!=0 or states.len%6!=0 or strings.len%2!=0 or derives.len%5!=0: return -1
+editing/domain.lsrk	49	1	!=	==	refused	27	if slots.len%8!=0 or states.len%6!=0 or strings.len%2!=0 or derives.len%5!=0: return -1
+editing/domain.lsrk	49	1	or	and	refused	22	if slots.len%8!=0 or states.len%6!=0 or strings.len%2!=0 or derives.len%5!=0: return -1
+editing/domain.lsrk	54	1	start==4294967295	false	refused	24	if start==4294967295: continue
+editing/domain.lsrk	58	1	match_at<0	false	refused	26	if match_at<0: return -1
+editing/domain.lsrk	58	1	match_at<0	true	refused	31	if match_at<0: return -1
+editing/domain.lsrk	59	1	match_at==0	true	refused	27	if match_at==0: continue
+editing/domain.lsrk	66	1	not enumeration and not written	false	refused	32	if not enumeration and not written:
+editing/domain.lsrk	66	1	and	or	refused	23	if not enumeration and not written:
+editing/domain.lsrk	69	1	>	>=	refused	29	if offset>pool.len or len>pool.len-offset: return -1
+editing/domain.lsrk	76	1	not ses_edit_store_values(edit domain:,strings:,first:,count:,slot: i,capacity: text.len)	true	refused	39	if not ses_edit_store_values(edit domain:,strings:,first:,count:,slot: i,capacity: text.len): return -1
+editing/domain.lsrk	84	1	==	!=	refused	33	if op==2: return base_compare(a: name,b: id)!=0
+editing/domain.lsrk	84	1	!=	==	refused	28	if op==2: return base_compare(a: name,b: id)!=0
+editing/domain.lsrk	85	1	!=	==	refused	24	if op!=6 or rows.len%4!=0: return false
+editing/domain.lsrk	90	1	slot!=operand	true	refused	28	if slot!=operand: continue
+editing/domain.lsrk	92	1	not	(removed)	refused	26	if not domain.push(SesSlotText(slot:,header: rows[at+1],start: rows[at+2],size: rows[at+3])): return false

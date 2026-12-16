@@ -1,0 +1,4 @@
+test_ir_0	request[1]=session	request[1]=target
+test_ir_2	request[3]=offset	request[3]=maximum
+test_ir_3	if completed:	if not completed:
+test_ir_1	return accepted	return not accepted

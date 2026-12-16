@@ -10,8 +10,10 @@ def seed(crate):
     src.mkdir(exist_ok=True,parents=True)
     lib=Path('oracle/adapter/lib.rs').read_text()
     worker=Path('oracle/adapter/worker.rs').read_text()
+    entries=[]
     def inject(body,marker,label,result):
         assert body.count(marker)==1,marker
+        entries.append(label)
         return body.replace(marker,marker+f'\nif std::env::var("STUDIO_SKIP").as_deref()==Ok("{label}") {{ return {result}; }}')
     error='Err(Refused::new(Code::Unknown,"seed","seed"))'
     lib=inject(lib,') -> Result<Self, Refused> {','new',error)
@@ -26,3 +28,4 @@ def seed(crate):
     io=inject(io,'-> Refused {','refuse','Refused::new(Code::Unknown,"seed","seed")')
     (src/'io.rs').write_text(io)
     (src.parent/'skips.rs').write_text(client)
+    return entries

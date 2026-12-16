@@ -10,3 +10,5 @@ fallback.lsrk	79	diamond>edge to >=	The sum of two half-integer magnitudes is in
 fallback.lsrk	80	diamond<=shine to <	The same integral sum cannot equal 2.6.
 session.lsrk	91	lo>text.len to >=	The only extra assignment sets the already equal start offset to text.len.
 session.lsrk	92	hi>text.len to >=	The only extra assignment sets the already equal end offset to text.len before checking its order.
+apple.lsrk	23	slot>=count to slot>count	Only slot==count changes the search. Slots are assigned consecutively from zero and the live rows are a permutation of [0,count). Searching those rows also returns the missing sentinel.
+apple.lsrk	282	n< -2147483648 to n<= -2147483648	In the public raster request right and top follow a saturating cast and add one. Positive extents make both differences positive. Left or bottom equal to i32::MIN already triggers the checked negation overflow. Neither negation can equal i32::MIN after the padded upper limit check. Both forms request the same overflow before any context call.

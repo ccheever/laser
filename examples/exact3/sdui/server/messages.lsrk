@@ -282,6 +282,10 @@ fn ss_expression_report(status: u32,key,hint: Slice[u8],edit b: Slice[u8],edit e
 	ends[1]=p
 	if status==81:
 		p=ss_msg_put(edit b:,at: p,s: b"invalid formula for calc '")
+	else if status==82:
+		p=ss_msg_put(edit b:,at: p,s: b"invalid interpolation in '")
+	else if status==83:
+		p=ss_msg_put(edit b:,at: p,s: b"invalid visibility formula in '")
 	else:
 		p=ss_msg_put(edit b:,at: p,s: b"invalid formula in '")
 	p=ss_msg_put(edit b:,at: p,s: key)
@@ -291,10 +295,38 @@ fn ss_expression_report(status: u32,key,hint: Slice[u8],edit b: Slice[u8],edit e
 	ends[3]=ss_msg_put(edit b:,at: p,s: hint.tail(split))
 	return ends[3]!=4294967295
 
+fn ss_series_field(field: u32,edit b: Slice[u8],at: u32) -> u32:
+	if field==0: return ss_msg_put(edit b:,at:,s: b"from")
+	if field==1: return ss_msg_put(edit b:,at:,s: b"to")
+	if field==2: return ss_msg_put(edit b:,at:,s: b"x")
+	return ss_msg_put(edit b:,at:,s: b"y")
+
+fn ss_series_report(index: u32,edit b: Slice[u8],edit ends: Slice[u32]) -> bool:
+	requires ends.len>=4
+	var p=ss_code_name(status: 50,edit b:)
+	if index>=4: p=ss_code_name(status: 56,edit b:)
+	ends[0]=p
+	p=ss_series_field(field: index%4,edit b:,at: p)
+	ends[1]=p
+	if index<4:
+		p=ss_msg_put(edit b:,at: p,s: b"missing required expression field '")
+	else:
+		p=ss_msg_put(edit b:,at: p,s: b"field '")
+	p=ss_series_field(field: index%4,edit b:,at: p)
+	if index<4:
+		p=ss_msg_put(edit b:,at: p,s: b"'")
+	else:
+		p=ss_msg_put(edit b:,at: p,s: b"' must be a number, bool, or formula string")
+	ends[2]=p
+	ends[3]=p
+	return p!=4294967295
+
 @export_abi
 pub fn ss_describe(status: u32,op,key,hint: Slice[u8],edit b: Slice[u8],edit ends: Slice[u32]) -> bool:
 	if ends.len<4: return false
-	if status==80 or status==81: return ss_expression_report(status:,key:,hint:,edit b:,edit ends:)
+	if status==11 and ss_http_eq(a: op,b: b"series"): return ss_series_report(index: 0,edit b:,edit ends:)
+	if status>=85 and status<=91: return ss_series_report(index: status-84,edit b:,edit ends:)
+	if status>=80 and status<=83: return ss_expression_report(status:,key:,hint:,edit b:,edit ends:)
 	if status>=70 and status<=78: return ss_style_report(status:,key:,hint:,edit b:,edit ends:)
 	if status>=60 and status<=69: return ss_patch_report(status:,key:,hint:,edit b:,edit ends:)
 	let code=ss_code_name(status:,edit b:)

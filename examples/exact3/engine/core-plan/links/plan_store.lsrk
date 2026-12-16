@@ -1,0 +1,58 @@
+from "plan_ref_types.lsrk" import CpPlanAllocation
+from "plan_ref.lsrk" import cp_plan_take
+from "plan_ref.lsrk" import cp_plan_retain
+from "plan_ref.lsrk" import cp_plan_release
+from "plan_ref.lsrk" import cp_plan_payload
+from "plan_ref.lsrk" import cp_plan_edit_request
+from "plan_ref.lsrk" import cp_plan_edit_answer
+
+// One table across sessions. The provider supplies opaque payload ids.
+// Borrow this owner exclusively through a request and its answer.
+owner CpLinksPlans:
+	slots: Arena[CpPlanAllocation]=arena_new(0)
+
+	// Index only the external provider objects. Zero means no free id.
+	// A fresh loan is private until take or answer accepts its payload.
+	free: u32=0
+	next: Arena[u64]=arena_new(0)
+
+	fn reserve() -> u32:
+		if free==0:
+			if not next.push(0x100000000): return 0
+			return next.len
+		let id=free
+		free=as_u32(next.at(id-1))
+		next[id-1]=0x100000000
+		return id
+
+	fn recycle(id: u32) -> bool:
+		if id==0 or id>next.len: return false
+		if next.at(id-1)!=0x100000000: return false
+		next[id-1]=as_u64(free)
+		free=id
+		return true
+
+	fn take(conversion, handle, payload: u32) -> u32:
+		facets no_gc, fuel
+		return cp_plan_take(edit slots:, conversion:, handle:, payload:)
+
+	fn retain(handle: u32, from_weak, weak: bool) -> bool:
+		return cp_plan_retain(edit slots:, handle:, from_weak:, weak:)
+
+	fn release(handle: u32, weak: bool, edit dropped: Slice[u32]) -> bool:
+		if dropped.len==0: return false
+		return cp_plan_release(edit slots:, handle:, weak:, edit dropped:)
+
+	fn payload(handle: u32) -> u32:
+		return cp_plan_payload(slots:, handle:)
+
+	fn strong(handle: u32) -> u64:
+		if handle==0 or handle>slots.len: return 0
+		return slots.at(handle-1).strong
+
+	fn request(handle: u32) -> u32:
+		return cp_plan_edit_request(slots:, handle:)
+
+	fn answer(handle, request, clone: u32) -> u32:
+		facets no_gc, fuel
+		return cp_plan_edit_answer(edit slots:, handle:, request:, clone:)

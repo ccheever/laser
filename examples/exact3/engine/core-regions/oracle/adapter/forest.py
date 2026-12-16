@@ -1,5 +1,13 @@
 """Route plan queries to K with dense arm and declaration tables."""
 def wire(template,replace):
+    from pathlib import Path
+    replace(template, "        let mut initializers = vec!", "        Ok(Forest {", """
+        let (initializers,stateful) = Initializers::compile(p,lower)?;
+        let calls = components::lower_calls(p, lower, &self.scopes)?;
+""")
+    code=template.read_text().replace("initializers: Vec<Vec<(SlotsId, Body)>>","initializers: Initializers")
+    code=code.replace("self.initializers[a as usize]", "self.initializers.arm(a as usize)")
+    template.write_text(code+"\n"+Path("oracle/adapter/programs.rs").read_text())
     replace(template, "        if p.regions.iter().enumerate().any", "        let sites = tree.descendants", """
         for (i,r) in p.regions.iter().enumerate(){
             let kind=match r.kind{RegionKind::When=>0,RegionKind::Match=>1,RegionKind::Each=>2};

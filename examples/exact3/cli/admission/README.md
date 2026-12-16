@@ -13,7 +13,7 @@ Retry a pure call with a larger loan without repeating the host effect.
 | fmt::run and write_atomic_source | xcli_fmt and xcli_fmt_write | Target, format mode, span, revision, outcome, exclusive sibling and first write failure |
 | module::run, inspect and create | xcli_module and xcli_admission_step | Host and slug selection, manifest, receipt, source bytes, reservation, replacement and cleanup |
 
-The table describes the interface worklist. See the root coverage.csv for
+The table describes the interface worklist. See this group’s coverage.csv for
 implemented paths. All sources use the same shared.lsrk declarations
 as the other groups. The joined build supplies the command transfer
 writer, path component comparison and unmodified diagnostic helpers.
@@ -199,3 +199,69 @@ returns the reserved all-ones word. The host converts a style bit to
 the Rust enum. xcli_admit_span converts the compiler coordinates to
 byte offsets, line and display column. The host exposes foreign map accessors
 for the operations requested by K.
+
+## Contract session loans
+
+The vendor/session directory copies contract/cli/shared.lsrk,
+paths/root.lsrk, the session K sources and session/oracle/adapter
+keys.rs and views.rs. The join selects whole declarations. The adapter
+uses the owner's key driver and the overlay portion of its views,
+rebinding the generated library import. The staged rows and bytes
+live until the last pair is transferred. Do not publish a rejected
+set. Run ./admission/check.sh k for the request and storage checks,
+and ./admission/check.sh for the public differential and its two
+controls. See [the study](research.md).
+
+
+## Admission interface and ownership
+
+| Rust item | K implementation | Lifetime |
+|---|---|---|
+| check::run | xcli_check, xcli_check_platform, xcli_check_issue, xcli_check_target, xcli_check_report | Each check borrows the compiler report through publication. The link callback supplies keys and typed site IDs to xcli_site_add. |
+| check_overlays::read | xcli_check_read, xcli_check_buffers, xcli_check_overlay, xcli_session_buffer | One unpublished Contract store per input. |
+| check_admit::AdmissionContext | XcliAdmissionContext, xcli_context | The provider lends plan, map, cwd, target and host through the query. |
+| check_admit::Sites | xcli_site_add, xcli_admit_next | The check invocation owns collected key and site rows. Release lends its existing ordered rows. |
+| check_admit::push_admission_missing | xcli_admit_next, xcli_admit_requests, xcli_admit_ranges, xcli_admit_guidance, xcli_admit | Each call consumes borrowed missing counts and produces findings in key order. |
+| check_admit::host_finding | xcli_admit_finding | K orders the borrowed ranges and produces the lines and notes. |
+| check_admit::refusal_ranges | xcli_admit_requests, xcli_admit_ranges, xcli_admit_locale | One provider query owns its span scratch. |
+| check_admit::reported_host_style | xcli_admit_previous, xcli_admit_duplicate | Read-only loans of the previous findings. |
+| check_admit::rel_display | xcli_admit_display | The host retains path loans until the last lookup. |
+| fmt::run | xcli_fmt, xcli_fmt_write | One formatting completion and one optional write transaction per invocation. |
+| module::run | xcli_module, xcli_module_manifest, xcli_module_files, xcli_admission_step, xcli_module_created, xcli_module_inspect, xcli_module_receipt, xcli_module_failure | Each invocation owns its staged files through publication or cleanup. |
+
+## Admission site collections
+
+The link callback lends one site at a time. K owns the key bytes,
+stable key ordinals, ordering of each set, duplicate suppression and
+selection. The Rust adapter only converts the provider's seven
+variants, sizes backing buffers and passes the K result to the range
+consumer. The original release refusal signature still accepts an
+immutable provider set. See site_map-comparison.json.
+
+## Guidance callback
+
+The preview callback yields no platform hint. Other targets use the
+mac_guidance function re-exported by the macOS host. The vendored
+bytes.lsrk and admit.lsrk match host/macos exactly. K selects the
+provider and slices its reply. The adapter supplies an owned string
+only when K found a hint. Generic callback probes still observe
+whether a hint was requested and whether a supplied hint was empty.
+
+## Focused admission checks
+
+Set RUST_TREE to the pinned workspace and use the compiler and Cargo
+environment documented in PORTING.md. Run ./check.sh collector for
+the event replay and ./check.sh seams for the joined native differential.
+The latter runs the installed check.rs callbacks and the pinned Rust style, guidance and range bodies.
+The map fixture projects the five ID newtypes to u32 wrappers. The full
+./check.sh links the real provider types and also runs the generated
+text and span comparisons. Run ./check.sh integration for the two
+stock and adapted Cargo suites. See seams-comparison.json for the
+focused run. It does not certify the whole group.
+
+The Rust adapter has 1,392 lines. Top-level Rust, Python and JavaScript
+oracle sources have 5,003 lines.
+These exclude generated bindings, K fixtures and vendored dependencies.
+
+Run ./check.sh bench sites to repeat the projected site map benchmark.
+The full ./check.sh bench includes the Cargo provider types.

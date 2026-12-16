@@ -1,0 +1,91 @@
+from "motion_style.lsrk" import MotionStyleItem, MotionStyleParse, MotionStyleKey, motion_style_request, motion_style_parse, motion_style_parse_into, motion_style_properties
+
+// contract/lower owns the literal safety checks. The parser supplies
+// the count, selector and timing kind needed after those checks.
+fn single_shadow(s: Slice[u8]) -> bool:
+	var items: FixedArray[MotionStyleItem,8]=fixed_new()
+	let result=motion_style_parse(kind: motion_style_request(b"transition"), s:, edit items: items.as_mut_slice())
+	if result.code!=0 or result.items!=1: return false
+	return items[0].property==22 and items[0].timing<8
+
+@export_abi
+pub fn test_motion_style_lower() -> bool:
+	if not single_shadow(b"box-shadow 110ms ease"): return false
+	if not single_shadow(b"BOX-SHADOW 0.5s steps(2, end) -50ms"): return false
+	if single_shadow(b"all 1s") or single_shadow(b"width 1s"): return false
+	if single_shadow(b"box-shadow 1s, opacity 1s"): return false
+	if single_shadow(b"box-shadow 1s; color:red"): return false
+	if single_shadow(b"box-shadow 1s -exact-spring()") or single_shadow(b"box-shadow 1s spring()") or single_shadow(b"none"): return false
+	return not single_shadow(b"") and not single_shadow(b"box-shadow 1s 2s 3s")
+
+@export_abi
+pub fn test_motion_style_rows() -> bool:
+	var items: FixedArray[MotionStyleItem,8]=fixed_new()
+	var keys: FixedArray[MotionStyleKey,3]=fixed_new()
+	let text=b"  opacity 250ms linear -0.5s, box-shadow 1s ease-in, border-color 2s"
+	let r=motion_style_parse(kind: 0, s: text, edit items: items.as_mut_slice())
+	if r.code!=0 or r.items!=3 or r.first!=0 or r.count!=0: return false
+	let first=items[0]
+	if first.kind!=0 or first.property!=3 or first.timing!=0 or first.duration!=0.25 or first.delay!= -0.5: return false
+	if items[1].property!=22 or items[1].timing!=2 or items[2].property!=30: return false
+	if motion_style_properties(item: items[1], s: text, names: b"", keys: keys.as_slice())!=0xc00000: return false
+	if motion_style_properties(item: items[2], s: text, names: b"", keys: keys.as_slice())!=0x1e0000: return false
+	let selector=motion_style_parse(kind: motion_style_request(b"transition-property"), s: b" ALL ", edit items: items.as_mut_slice())
+	if selector.code!=0 or items[0].property!=29 or items[0].timing!=4294967295: return false
+	if motion_style_properties(item: items[0], s: b"", names: b"", keys: keys.as_slice())!=0x1fffffff: return false
+	let prop=motion_style_parse(kind: motion_style_request(b"property"), s: b"d", edit items: items.as_mut_slice())
+	if prop.code!=0 or items[0].property!=28: return false
+	let spring=motion_style_parse(kind: motion_style_request(b"timing"), s: b" -exact-spring(100, 20, 1) ", edit items: items.as_mut_slice())
+	if spring.code!=0 or items[0].property!=4294967295 or items[0].timing!=8: return false
+	if motion_style_properties(item: items[0], s: b"", names: b"", keys: keys.as_slice())!=0: return false
+	let steps=motion_style_parse(kind: motion_style_request(b"animation-timing-function"), s: b"steps(2, end)", edit items: items.as_mut_slice())
+	if steps.code!=0 or items[0].timing!=6: return false
+	return motion_style_request(b"transition-timing-function")==2 and motion_style_request(b"other")==4294967295
+
+@export_abi
+pub fn test_motion_style_names() -> bool:
+	var items: FixedArray[MotionStyleItem,8]=fixed_new()
+	var keys: FixedArray[MotionStyleKey,3]=fixed_new()
+	let text=b"  'fade' 2s ease-in 1s, 0.3s spin"
+	let r=motion_style_parse(kind: motion_style_request(b"animation"), s: text, edit items: items.as_mut_slice())
+	if r.code!=0 or r.items!=2: return false
+	let fade=items[0]
+	if fade.kind!=1 or fade.property!=4294967295 or fade.timing!=2: return false
+	if fade.name_first!=3 or fade.name_count!=4 or fade.duration!=2.0 or fade.delay!=1.0: return false
+	if items[1].name_count!=4 or items[1].timing!=1: return false
+	keys[0]=MotionStyleKey(first: 0, count: 4, property: 3)
+	keys[1]=MotionStyleKey(first: 4, count: 4, property: 2)
+	keys[2]=MotionStyleKey(first: 0, count: 4, property: 8)
+	if motion_style_properties(item: fade, s: text, names: b"fadespin", keys: keys.as_slice())!=264: return false
+	if motion_style_properties(item: items[1], s: text, names: b"fadespin", keys: keys.as_slice())!=4: return false
+	if motion_style_properties(item: fade, s: text, names: b"FADEspin", keys: keys.as_slice())!=0: return false
+	if motion_style_properties(item: fade, s: b"", names: b"fadespin", keys: keys.as_slice())!=4294967295: return false
+	if motion_style_properties(item: fade, s: text, names: b"fade", keys: keys.as_slice())!=4294967295: return false
+	keys[2].property=29
+	if motion_style_properties(item: fade, s: text, names: b"fadespin", keys: keys.as_slice())!=4294967295: return false
+	return motion_style_parse(kind: 1, s: b"none", edit items: items.as_mut_slice()).items==0
+
+@export_abi
+pub fn test_motion_style_diagnostics() -> bool:
+	var items: FixedArray[MotionStyleItem,1]=fixed_new()
+	var scratch: FixedArray[f64,1]=fixed_new()
+	items[0].property=91
+	let short=motion_style_parse(kind: 0, s: b"opacity 1s, color 2s", edit items: items.as_mut_slice())
+	if short.code!=4294967294 or short.items!=2 or items[0].property!=91: return false
+	let small=motion_style_parse_into(kind: 1, s: b"spin 1s", edit scratch: scratch.as_mut_slice(), edit items: items.as_mut_slice())
+	if small.code!=4294967294 or small.items!=0: return false
+	let x=motion_style_parse(kind: 0, s: b"  opacity 1s, color 1.2.3s ", edit items: items.as_mut_slice())
+	if x.code!=3 or x.first!=20 or x.count!=6 or x.items!=0: return false
+	let y=motion_style_parse(kind: 1, s: b"  spin 1s spring()", edit items: items.as_mut_slice())
+	if y.code!=49 or y.first!=10 or y.count!=8: return false
+	let exact=motion_style_parse(kind: 1, s: b"  spin 1s -exact-spring()", edit items: items.as_mut_slice())
+	if exact.code!=9 or exact.first!=10 or exact.count!=15: return false
+	let z=motion_style_parse(kind: 2, s: b"  steps(bad) ", edit items: items.as_mut_slice())
+	if z.code!=11 or z.first!=2 or z.count!=10: return false
+	if motion_style_parse(kind: 2, s: b"linear(0 25, 1 100%)", edit items: items.as_mut_slice()).code!=12: return false
+	if motion_style_parse(kind: 2, s: b"linear(0 10% 20% 30%, 1)", edit items: items.as_mut_slice()).code!=12: return false
+	let p=motion_style_parse(kind: 3, s: b"  nosuch ", edit items: items.as_mut_slice())
+	if p.code!=2 or p.first!=2 or p.count!=6: return false
+	if motion_style_parse(kind: 0, s: b"\xff", edit items: items.as_mut_slice()).code!=4294967295: return false
+	if motion_style_parse(kind: 4, s: b"d", edit items: items.as_mut_slice()).code!=4294967295: return false
+	return items[0].property==91

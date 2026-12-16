@@ -1,0 +1,79 @@
+{
+  "groups": [
+    "checks",
+    "archive",
+    "sources",
+    "waits",
+    "carriers",
+    "transport",
+    "jobs",
+    "editing",
+    "host_edits"
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "abandoned.lsrk": "c36f78a4881a1b5de6293fcd9c56939caf77b039a48a02a0c5bbfe2faf14c06c",
+    "borrows.lsrk": "e84f9d5851d92cbcf8703bf3ced3ebaaaa0636d70607549059114c681e7430d3",
+    "calls.lsrk": "e16e7ed34689d9c28c2a96bdeab6d02884fdf1e8992743c82b376bb3c4d94283",
+    "carrying.lsrk": "51b9a6c9bf4f3d73e828b2c6f47e0438ad4b53c828fb699f6579afd1b7e4baf4",
+    "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+    "compiled.lsrk": "e15e16bd7fd305aa766777d1e19c9b5b238807f8f9e9e3af188efefc9be11f4a",
+    "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "host_revision.lsrk": "664b87e10979a80765ba080fd61ca6179cac1ea8d6321c416035581b0375c226",
+    "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "slots.lsrk": "5bb933f33fde09bf8ca4aebc92c0aa58f4315bfbc196693add482b29bd0cbb6d",
+    "source_index.lsrk": "f844050e1685485305713fcc1d196264d9cd5419dcedac2c2ba81891a47da671",
+    "source_path.lsrk": "2efd233454c781d3ef17a4df1ce39c853d55f346823522c48225c61ed75b1e28",
+    "spill_handle.lsrk": "6a816dd75399d77eaf0c14f2b69625e8e52b2daaede5f1aaab5e2835fda25c77",
+    "staged.lsrk": "6ad226ef94b83018602c919137815ebc020cfd1315ab3431559356cb589aa023",
+    "starts.lsrk": "4f3f141e8439e485d582e0a6620a23363b3a0ea37508cf648d4561099e8856ce",
+    "target_name.lsrk": "d4288f48661608579efbe5bfc6663476bb5a1e9a26bd7b2f60fb982507e9fe87",
+    "targets.lsrk": "7253b34f762dc1a3e592e1d2a189ed195606de0c145288d68abf4a83a47a6e80",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2",
+    "visit.lsrk": "4588f557f5c3dc29b0cf38d265a354443ba303a457fb59384c5f3707f77fc97d"
+  },
+  "sha256": "0f24a66e333ed84d6150f52e541990d1c1f6f75fcaff5eb5d5fd503a213aefe9",
+  "native64": {
+    "command": "$LASER build session.lsrk --release --lean --target=native64 --emit-abi . --static-lib libsession.a",
+    "exit": 0,
+    "bytes": 543616
+  },
+  "wasm32": {
+    "command": "$LASER build session.lsrk --release --lean --target=wasm32 -o session.wasm",
+    "exit": 0,
+    "bytes": 476596
+  },
+  "replay": {
+    "commands": [
+      "$LASER test suite.lsrk --pilot-fuel 300000000 --json",
+      "$LASER build wasm_suite.lsrk --lean --release --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o suite.wasm",
+      "node wasm.js suite.wasm"
+    ],
+    "counts": {
+      "checks": 287,
+      "archive": 126,
+      "sources": 250,
+      "waits": 149,
+      "carriers": 27,
+      "transport": 551,
+      "jobs": 66,
+      "editing": 386,
+      "host_edits": 126
+    },
+    "passed": 1968,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 1968,
+    "wasm_sha256": "692c28183439c85e95dc3af4b95e665793b37ec2455938e3805fdba4269da0bc",
+    "sha256": "8aee0791e258c549ce0712e22fc23be461871c81b5629c73cb84037c874a5f22"
+  }
+}

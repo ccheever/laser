@@ -1,0 +1,19 @@
+from "types.lsrk" import AtSettings
+from "settings.lsrk" import at_settings_new, at_settings_bypass, at_settings_publish, at_settings_find
+
+@export_abi
+pub fn test_at_settings_first_reason() -> bool:
+	facets fuel
+	var rows: Arena[AtSettings]=arena_new(0)
+	let last: u32=4294967294
+	var a=at_settings_new(wrapper: 0, sysroot: 5, host: 7)
+	if a.hash!=4294967295 or a.bypass!=4294967295 or a.wrapper!=0 or a.sysroot!=5 or a.host!=7: return false
+	if not at_settings_publish(edit rows:, row: a, hash: 2): return false
+	if not at_settings_bypass(edit row: a, reason: last): return false
+	if at_settings_bypass(edit row: a, reason: 0) or a.bypass!=last: return false
+	if not at_settings_publish(edit rows:, row: a, hash: last): return false
+	let b=at_settings_new(wrapper: last, sysroot: last, host: last)
+	if b.wrapper!=last or b.sysroot!=last or b.host!=last: return false
+	if rows.len!=2 or rows.at(0).bypass!=4294967295 or rows.at(1).bypass!=last or a.hash!=4294967295: return false
+	if at_settings_find(rows:, hash: last)!=1 or at_settings_find(rows:, hash: 2)!=0: return false
+	return at_settings_find(rows:, hash: 3)==4294967295

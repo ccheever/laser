@@ -9,7 +9,11 @@ pub(super) const SPARSE_NAME_GUARDS: u32 = u32::MAX;
 pub(super) fn name_guards<'a>(plan: &'a Plan<'_>) -> &'a NameGuards {
     plan.facts.name_guards.get_or_init(|| {
         let mut cache=NameGuards{tags:vec![],rows:vec![],store:vec![]};
-        for row in plan.regions.iter() {
+        let view=plan_view::view(plan);
+        let baked=baked_columns(plan);
+        let component=(0..plan.regions.len())
+            .map(|i|plan.is_component_region(exact_plan::RegionsId(i as u32)) as u8).collect::<Vec<_>>();
+        for (i,row) in plan.regions.iter().enumerate() {
             let mut direct=-1;
             let mut indirect=-1;
             let mut name="";
@@ -21,7 +25,10 @@ pub(super) fn name_guards<'a>(plan: &'a Plan<'_>) -> &'a NameGuards {
                         direct=s.is_some() as i32;
                         name=s.unwrap_or_default();
                         if direct==1 {
-                            empty=row.arms.iter().nth(1).is_none_or(|a|plan.children(None,Some(a))==(&[][..],&[][..]));
+                            empty=match regions_k::web_regions_quiet(&view.nodes,&view.regions,&view.arms,
+                                &baked,&component,i.try_into().unwrap()).unwrap() {
+                                0=>false,1=>true,_=>panic!("invalid guard view"),
+                            };
                         }
                     }
                     6=>indirect=route_name_guard(plan,row.subject).map_or(0,|s|1+s as i32),

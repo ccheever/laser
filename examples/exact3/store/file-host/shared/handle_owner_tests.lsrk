@@ -1,0 +1,12 @@
+from "types.lsrk" import FhHandle
+from "handle_owner.lsrk" import handle_open, handle_find, handle_charge, handle_slices
+@export_abi
+pub fn test_fh_handle_owner() -> bool:
+	facets fuel
+	var rows: Arena[FhHandle]=arena_new(0)
+	var h=handle_open(generation: 4294967296,store: 7,disk: 1,debt: 3,service: 6,options: 8,held: 11)
+	if h.slices!=0 or h.peak_size!=11 or h.store!=7 or h.debt!=3 or h.service!=6 or h.options!=8: return false
+	if not rows.push(h) or handle_find(rows:,disk: 1,generation: 4294967296)!=0: return false
+	if handle_find(rows:,disk: 1,generation: 0)!=4294967295 or handle_find(rows:,disk: 0,generation: 4294967296)!=4294967295: return false
+	if handle_charge(edit h:,held: 1)!=1 or h.peak_size!=11 or handle_charge(edit h:,held: 12)!=12 or h.peak_size!=12: return false
+	return handle_slices(edit h:,take: false)==1 and handle_slices(edit h:,take: false)==2 and handle_slices(edit h:,take: true)==2 and h.slices==0

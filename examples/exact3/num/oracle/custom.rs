@@ -88,3 +88,21 @@ fn panic_prefix() {
     assert!(r.is_err());
     assert_eq!(out, "a{7}!");
 }
+
+#[test]
+fn escaped_push_boundaries_and_retry() {
+    struct Capacity;
+    impl Piece for Capacity {
+        fn push_to(&self, out: &mut String) {
+            let mut expected = String::new();
+            for _ in 0..9 {
+                expected.push_str("{");
+            }
+            assert_eq!(*out, expected);
+            assert_eq!(out.capacity(), expected.capacity());
+            out.clear();
+        }
+    }
+    let template = "{{".repeat(9) + "{}after{}";
+    assert_eq!(exact_num::fill(&template, &[&Capacity]), "after");
+}

@@ -1,0 +1,35 @@
+from "types.lsrk" import AtSpan
+from "cargo_metadata.lsrk" import AtCargoRange
+from "input_names.lsrk" import AtInputName
+from "watch_list.lsrk" import AtPathList, at_path_list_new, at_path_list_add, at_path_list_get, at_path_list_find, at_shared_watch, at_watch_path
+
+@export_abi
+pub fn test_at_watch_list() -> bool:
+	facets fuel
+	var ordered: Arena[AtInputName]=arena_new(0)
+	var paths: Arena[u32]=arena_new(0)
+	let last: u32=4294967294
+	let missing: u32=4294967295
+	var bytes: Arena[u8]=arena_new(0)
+	for i in 0..<5:
+		if not bytes.push(as_u8(5-i)): return false
+	if not paths.push(9): return false
+	if not ordered.push(AtInputName(key: AtSpan(start: 2, length: 3), value: last)): return false
+	if not ordered.push(AtInputName(key: AtSpan(start: 0, length: 2), value: 0)): return false
+	if at_watch_path(ordered:, bytes:, key: AtSpan(start: 0, length: 2))!=0: return false
+	if at_watch_path(ordered:, bytes:, key: AtSpan(start: 2, length: 3))!=last: return false
+	var row=at_path_list_new(first: paths.len)
+	if row.items.first!=1 or row.items.count!=0: return false
+	if not at_shared_watch(edit row:, edit paths:, ordered:): return false
+	if at_shared_watch(edit row:, edit paths:, ordered:): return false
+	if row.items.first!=1 or row.items.count!=2 or paths.len!=3: return false
+	if at_path_list_get(row:, paths:, index: 0)!=last or at_path_list_get(row:, paths:, index: 2)!=missing: return false
+	if at_path_list_find(row:, paths:, path: last)!=0 or at_path_list_find(row:, paths:, path: 0)!=1: return false
+	if at_path_list_find(row:, paths:, path: 9)!=missing: return false
+	var bad=at_path_list_new(first: 4)
+	if at_path_list_add(edit row: bad, edit paths:, path: last): return false
+	if at_path_list_find(row: bad, paths:, path: last)!=missing: return false
+	var next=at_path_list_new(first: 3)
+	if not at_path_list_add(edit row: next, edit paths:, path: last): return false
+	if at_path_list_add(edit row:, edit paths:, path: 7): return false
+	return at_path_list_get(row: next, paths:, index: 0)==last

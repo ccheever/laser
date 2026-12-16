@@ -3,11 +3,18 @@ use exact_canvas::list::*;
 include!("grammar.rs");
 use exact_canvas as subject;
 include!("probe.rs");
+include!("regressions.rs");
 include!("cache.rs");
 fn main() {
     if let Some(mode) = std::env::args().nth(1) {
         if mode == "probe" {
             print!("{}", audit_probe());
+            return;
+        }
+        if mode == "contracts" {
+            for group in 0..7 {
+                println!("{}", observations(group));
+            }
             return;
         }
         return bench(&mode);

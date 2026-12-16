@@ -3,7 +3,7 @@ fn ca_space_end(x: Slice[u8], a,b: u32, spaces: bool) -> u32:
 	var j=a
 	while j<b:
 		let scalar=base_scalar(s: x,at: j)
-		if ct_origin_space(as_u32(scalar))!=spaces: break
+		if base_whitespace(as_u32(scalar))!=spaces: break
 		j=as_u32(scalar>>32)
 	return j
 

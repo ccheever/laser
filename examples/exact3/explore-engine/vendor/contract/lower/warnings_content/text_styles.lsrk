@@ -1,0 +1,76 @@
+from "types.lsrk" import ClTextStyle
+
+// A style slot is stable across sorted index insertions. Attributes remain
+// handles into the owning job. The tag breaks ties at synthesized titles.
+fn cl_wc_style_key(keys:Slice[u8],p:u32) -> bool:
+  if p>keys.len or keys.len-p<24: return false
+  let size=keys.read_u32_le(p+20)
+  if size>keys.len-p-24: return false
+  return base_validate(keys.tail(p+24).take(size))==as_u64(size)
+
+fn cl_wc_style_cmp(keys:Slice[u8],a,b:u32) -> i32:
+  for i in 0..<5:
+    let x=keys.read_u32_le(a+i*4)
+    let y=keys.read_u32_le(b+i*4)
+    if x<y: return -1
+    if x>y: return 1
+  let left=keys.tail(a+24).take(keys.read_u32_le(a+20))
+  let right=keys.tail(b+24).take(keys.read_u32_le(b+20))
+  return base_compare(a:left,b:right)
+
+// Return rank in the high word and existing slot or absent in the low.
+// The index is private. Only cl_warnings_style_insert publishes a new row.
+pub fn cl_warnings_style_find(keys:Slice[u8],rows:Slice[u32],size,key:u32) -> u64:
+  facets no_gc, fuel
+  if size>rows.len/2 or not cl_wc_style_key(keys:,p:key): return 0xffffffffffffffff
+  var lo:u32=0
+  var hi=size
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    let at=rows[2*mid]
+    if not cl_wc_style_key(keys:,p:at): return 0xffffffffffffffff
+    let cmp=cl_wc_style_cmp(keys:,a:at,b:key)
+    if cmp==0: return (as_u64(mid)<<32)|as_u64(rows[2*mid+1])
+    if cmp<0: lo=mid+1
+    else: hi=mid
+  return (as_u64(lo)<<32)|0xffffffff
+
+pub fn cl_warnings_style_insert(keys:Slice[u8],edit rows:Slice[u32],size,key:u32) -> u32:
+  facets no_gc, fuel
+  let found=cl_warnings_style_find(keys:,rows:,size:,key:)
+  let rank=as_u32(found>>32)
+  if rank==CL_WC_BAD or rank>size: return CL_WC_BAD
+  if as_u32(found)!=CL_WC_BAD: return as_u32(found)
+  if size>=rows.len/2: return CL_WC_FULL
+  var i=size*2
+  while i>rank*2:
+    i-=1
+    rows[i+2]=rows[i]
+  rows[rank*2]=key
+  rows[rank*2+1]=size
+  return size
+
+// Payload rows use the job's font and layout handles. Layout is nonzero
+// even for an empty range. Zero represents an unknown effective style.
+// Tri-state booleans are absent, false and true in that order.
+fn cl_wc_style_row(values:Slice[u32],p:u32) -> ClTextStyle:
+  return ClTextStyle(native:values[p],font:values[p+1],layout:values[p+2],parent_horizontal_flex:values[p+3])
+
+pub fn cl_warnings_style_store(edit values:Slice[u32],slot,native,font,layout,parent:u32) -> u32:
+  if slot>=values.len/4: return CL_WC_FULL
+  if native>2 or parent>2 or (layout==0 and (native!=0 or font!=0 or parent!=0)): return CL_WC_BAD
+  let p=slot*4
+  values[p]=native
+  values[p+1]=font
+  values[p+2]=layout
+  values[p+3]=parent
+  return slot
+
+pub fn cl_warnings_style_value(values:Slice[u32],slot,field:u32) -> u32:
+  if slot>=values.len/4: return CL_WC_BAD
+  let style=cl_wc_style_row(values:,p:slot*4)
+  if field==0: return style.native
+  if field==1: return style.font
+  if field==2: return style.layout
+  if field==3: return style.parent_horizontal_flex
+  return CL_WC_BAD

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+shared/permit.lsrk	13	1	p.generation!=generation or p.live==0 or p.state!=0	true	refused	2	if p.generation!=generation or p.live==0 or p.state!=0: return false
+shared/permit.lsrk	13	1	p.generation!=generation or p.live==0 or p.state!=0	false	refused	1	if p.generation!=generation or p.live==0 or p.state!=0: return false
+shared/permit.lsrk	13	1	or	and	refused	1	if p.generation!=generation or p.live==0 or p.state!=0: return false
+shared/permit.lsrk	18	1	and	or	refused	2	return p.live==1 and p.generation==generation and p.state==1
+shared/permit.lsrk	18	1	==	!=	refused	1	return p.live==1 and p.generation==generation and p.state==1
+shared/permit.lsrk	18	1	and	or	refused	1	return p.live==1 and p.generation==generation and p.state==1
+shared/permit.lsrk	21	1	p.generation!=generation or p.live==0	false	refused	1	if p.generation!=generation or p.live==0: return false
+shared/permit.lsrk	23	1	true	false	refused	2	return true

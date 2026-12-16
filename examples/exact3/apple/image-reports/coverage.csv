@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/image-reports/src/lib.rs,17,src,complete,2,port.lsrk,C entry. K forwards scroll and completion. apple/images/session.lsrk owns aim_scroll_step and aim_scroll_finish. Companion double observes calls only.

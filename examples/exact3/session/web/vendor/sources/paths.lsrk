@@ -1,0 +1,12 @@
+from "source_path.lsrk" import SesSourcePath
+from "source_index.lsrk" import SesSourceIndex, ses_index_store, ses_index_find
+
+@export_abi
+pub fn ses_sources_path_add(edit index: SesSourceIndex, edit rows: Slice[SesSourcePath], edit bytes: Slice[u8], rank: u32, replace: bool, key: Slice[u8]) -> bool:
+	if index.count>rows.len or index.used>bytes.len: return false
+	return ses_index_store(edit index:,edit rows:,edit bytes:,rank:,replace:,key:)
+
+@export_abi
+pub fn ses_sources_path_rank(index: SesSourceIndex, rows: Slice[SesSourcePath], bytes, key: Slice[u8]) -> u32:
+	if index.count>rows.len or index.used>bytes.len: return 0
+	return ses_index_find(index:,rows:,bytes:,key:)

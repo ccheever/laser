@@ -1,0 +1,78 @@
+
+fn refusal(after:&mut [u64],error:&str)->u32 {
+    after[..40].fill(0);
+    after[0]=error.len() as u64;
+    for (i,&byte) in error.as_bytes().iter().enumerate(){
+        after[8+i/8]|=(byte as u64)<<(8*(i%8));
+    }
+    reason(error)
+}
+
+fn selected(mut q:Vec<u64>,result:Result<Minimums,String>) {
+    q.resize(q.len().max(40),0);
+    let mut after=q.clone();
+    let code=match result{
+        Ok(mins)=>{
+            after.fill(0);
+            after[0]=mins.len() as u64;
+            for (i,((g,b),n)) in mins.into_iter().enumerate(){
+                after[1+3*i..4+3*i].copy_from_slice(&[g as u64,b as u64,n]);
+            }
+            0
+        }
+        Err(e)=>refusal(&mut after,&e),
+    };
+    compare!(gv_admission_select,q,after,code);
+}
+
+fn dispatched(p:&mut Preflight<'_>,v:&ValidationView<'_,'_>){
+    let before=dispatch_words(p,v).unwrap();
+    let checked=p.compute_checked;
+    let result=p.check_compute_dispatch(v);
+    let mut after=before.clone();
+    after[0]=p.compute_checked as u64;
+    p.compute_checked=checked;
+    let code=result.map_or_else(|e|refusal(&mut after,&e),|_|0);
+    compare!(gv_admission_dispatch,before,after,code);
+}
+
+#[test]
+fn format_refusals() {
+    let get=|filter:fn(&PipelineDesc)->bool|device_frames::frames().into_iter()
+        .flat_map(|g|g.frame.commands).find_map(|c|match c {
+            Command::CreateRenderPipeline(_,p) if filter(&p)=>Some(p),_=>None,
+        }).unwrap();
+    let mut render=get(|p|p.targets.iter().any(|t|t.blend.is_some()));
+    let mut vertex=get(|p|p.vertices.first().is_some_and(|v|!v.attributes.is_empty()));
+    let mut depth=get(|p|p.depth.is_some());
+    let mut d=fixture_queue();
+    for props in d.formats.features.values_mut(){*props=Default::default();}
+    let frame=Frame{bytes:vec![65;256],commands:vec![Command::CreateBuffer(Handle::new(1,1),
+        BufferDesc{size:256,usage:BufferUsage::UNIFORM})]};
+    let p=Preflight::new(&d,&frame);
+    let r=validate_native(&frame,&d.table,|_,v|{
+        for desc in [&mut render,&mut depth,&mut vertex] {desc.vertex_entry.offset=0;desc.fragment_entry=None;}
+        let run=|desc:&PipelineDesc|{
+            let words=pipeline_words(&d.cx,&d.formats,&frame,None,Some(desc),None,&v).unwrap();
+            selected(words,p.pipeline(desc,&v));
+        };
+        use Format::*;
+        for format in [Rgba8Unorm,Rgba8UnormSrgb,Bgra8Unorm,Bgra8UnormSrgb,Depth32Float,R8Unorm,
+                       Rgba16Float,Rg16Float,R32Uint,R32Float,Astc4x4Unorm,Astc4x4UnormSrgb,
+                       Astc8x8Unorm,Astc8x8UnormSrgb,Bc7RgbaUnorm,Bc7RgbaUnormSrgb] {
+            render.targets[0].format=format;
+            run(&render);
+        }
+        depth.targets.clear();
+        run(&depth);
+        vertex.targets.clear();
+        vertex.depth=None;
+        use VertexFormat::*;
+        for format in [Float32,Float32x2,Float32x3,Float32x4,Uint32,Unorm8x4]{
+            vertex.vertices[0].attributes[0].format=format;
+            run(&vertex);
+        }
+        Ok(())
+    });
+    assert!(r.is_ok());
+}

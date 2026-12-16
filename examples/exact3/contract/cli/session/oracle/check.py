@@ -1,5 +1,7 @@
 import json
 import fixtures
+import join as modules_k
+import loads
 import bypass
 import wasm
 import os
@@ -32,6 +34,8 @@ assert pin in (root/'../PLAN.md').read_text()
 
 
 def run(rung, name, args, cwd=work, reject=False, pending=None):
+    if args[:2]==[laser,'test']:
+        args=[*args,'--json']
     cmd = shlex.join(list(map(str,args)))
     cmd = cmd.replace(str(work),'$WORK').replace(laser,'$LASER').replace(str(root),'$SESSION')
     print(name,cmd)
@@ -49,14 +53,20 @@ def run(rung, name, args, cwd=work, reject=False, pending=None):
         step.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     ok = result.returncode == 0
     if args[:2]==[laser,'test']:
-        m=re.search(r'(\d+)/(\d+) passed \(Native',log)
-        assert m and int(m[2])>0,log[-2000:]
-        step.update(passed=int(m[1]),total=int(m[2]))
+        outcome=json.loads(result.stdout)
+        assert outcome['test_report_version']==2 and not outcome['entry_errors']
+        assert outcome['entries'] and all(e['status']=='complete' for e in outcome['entries'])
+        assert [Path(e['path']).name for e in outcome['entries']]==[Path(args[2]).name]
+        tests=[t for e in outcome['entries'] for t in e['tests']]
+        assert tests and len(tests)==outcome['passed']+outcome['failed']
+        assert not outcome['fuel_exhausted']
+        step.update(passed=outcome['passed'],total=len(tests),arms=outcome['arms'])
         if reject:
-            ok=not ok and int(m[1])<int(m[2]) and 'FAIL test_cli_' in log
+            ok=not ok and not outcome['ok'] and outcome['failed']>0 and any(
+                t['status']=='failed' and t['name'].startswith('test_cli_') for t in tests)
             step['refused']=ok
         else:
-            ok=ok and m[1]==m[2]
+            ok=ok and outcome['ok'] and all(t['status']=='passed' for t in tests)
     if name=='integrated':
         counts=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
         step['passed'],step['failed'],step['ignored']=[sum(int(c[i]) for c in counts) for i in range(3)]
@@ -89,9 +99,8 @@ def prepare():
         versions=[d.name for d in published if (d/f.name).is_file() and (d/f.name).read_bytes()==f.read_bytes()]
         print(f.name,versions)
         assert published[-1].name in versions and published[-1].name==(f.parent/'SNAPSHOT').read_text().strip()
-    modules=(root/'order').read_text().split()
-    return '\n'.join((root/(m+'.lsrk')).read_text() for m in modules)
-
+    modules_k.stage(root,work)
+    return modules_k.join(root,work)
 
 def reference():
     cargo=run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract',
@@ -143,6 +152,8 @@ def check():
         run(2,'rustc_meter',['rustc','--edition=2024','-O','-C','panic=abort','--cfg','meter',
                             root/'oracle/bench.rs','@deps.args','-o','meter','-L','.','-lstatic=session'])
         print(run(2,'meter',['./meter']),end='')
+        compile_rs('scale','-L','.','-lstatic=session')
+        print(run(2,'scale',['./scale']),end='')
         return
     if modes==['--k-only']:
         report['reference']='committed vectors only'
@@ -168,31 +179,45 @@ def check():
     (work/'path_join.lsrk').write_text(join)
     run(2,'path_join',[laser,'test','path_join.lsrk'])
     mutations=[
-        ('borrowed','b: canonical)==0: return i','b: canonical)!=0: return i'),
+        ('borrowed','a: name, b: canonical)!=0','a: name, b: canonical)==0'),
         ('keys','if answer==1: return cli_cx_output','if answer==2: return cli_cx_output'),
         ('watch','s.edges=used','s.edges=0'),
         ('verify_bytes','b: reused)==0','b: reused)!=0'),
         ('acquire','load.evicted=0','load.evicted=1'),
         ('intern','if live[id]!=0: continue','if live[id]==0: continue'),
-        ('sort','a: paths[mid], b: path)<0','a: paths[mid], b: path)>0'),
+        ('sort','a: held, b: paths[start+child])>=0','a: held, b: paths[start+child])<=0'),
         ('lookup','if error==1:', 'if error==2:'),
         ('overlay','entries[b*2+1]=text','entries[b*2+1]=key'),
-        ('reuse','parses and mapped_equal','parses or mapped_equal'),
+        ('reuse','parses:, file:, strings:, mapped: mapped==1','parses: true, file:, strings:, mapped: mapped==1'),
+        ('checked_root','authored:, expanded:, types:): return false','authored: 0, expanded:, types:): return false'),
+        ('checked_borrow','if not ok: return false\n\tcapture=trial','if ok: return false\n\tcapture=trial'),
+        ('kept_slot','if writable: return slot','if writable: return CLI_SESSION_NONE'),
         ('stale','req.generation!=reply.generation','req.generation==reply.generation'),
         ('cache','table[old+5]<=table[2]', 'table[old+5]<table[2]'),
     ]
     for name,before,after in mutations:
-        assert src.count(before)==1
+        peer=work/'session_callbacks.lsrk'
+        saved=peer.read_text()
+        assert src.count(before)+saved.count(before)==1
         (work/'mutant.lsrk').write_text(src.replace(before,after)+tests)
-        run(2,'reject_'+name,[laser,'test','mutant.lsrk'],reject=True)
+        try:
+            if before in saved: peer.write_text(saved.replace(before,after))
+            run(2,'reject_'+name,[laser,'test','mutant.lsrk'],reject=True)
+        finally:
+            if before in saved: peer.write_text(saved)
 
     if modes!=['--k-only']:
+        loads.compare(root,work,rust,compile_rs,run,report)
         bypass.probe(root,work,compile_rs,run,report)
         compile_rs('generated','-L','.','-lstatic=session')
         summary=run(2,'generated',['./generated'])
-        good,bad=map(int,re.search(r'per entry (\d+) accepted (\d+) refused',summary).groups())
-        assert good+bad==1000000
-        report['rungs']['2'][-1].update(path_order_pairs=good+bad,intern_pairs=good+bad,overlay_pairs=good+bad,key_steps=good+bad,observation_pairs=good+bad,entries=3,accepted_per_entry=good,refused_per_entry=bad)
+        counts=json.loads(summary)
+        assert counts['pairs']==[1000000]*9 and counts['entries']==[1000000]*3
+        assert counts['accepted']+counts['refused']==1000000
+        fields=['path_order_pairs','intern_pairs','overlay_pairs','key_steps','observation_pairs','design_pairs','loan_pairs','replacement_pairs','file_pairs']
+        report['rungs']['2'][-1].update(zip(fields,counts['pairs']))
+        report['rungs']['2'][-1].update(entries=len(counts['entries']),entry_counts=counts['entries'],
+            accepted_per_entry=counts['accepted'],refused_per_entry=counts['refused'])
     if not modes:
         run(3,'integrated',integration,root,pending=pending)
 

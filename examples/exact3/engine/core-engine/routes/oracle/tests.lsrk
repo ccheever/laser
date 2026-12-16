@@ -24,9 +24,15 @@ pub fn test_ce_routes_cache_lifetime() -> bool:
 	if ce_routes_read(held: held.as_slice(), moved: moved.as_slice().take(1))!=0: return false
 	for i in 0..<4:
 		if ce_routes_is_held(i)!=(i==3): return false
-		if ce_routes_forget(i)>2: return false
-		if i<3 and ce_routes_forget(i)!=i: return false
-	if ce_routes_forget(8)!=2 or ce_routes_clear()!=0: return false
+		var cache=CeCoverStore(count:i)
+		ce_routes_invalidate(moved:false,edit cache:)
+		if cache.count>2: return false
+		if i<3 and cache.count!=i: return false
+	var full=CeCoverStore(count:8)
+	ce_routes_invalidate(moved:false,edit cache:full)
+	if full.count!=2: return false
+	ce_routes_invalidate(moved:true,edit cache:full)
+	if full.count!=0: return false
 	return ce_routes_seat(held: held.as_slice().take(0), start: 5, end: 7)==21474836487
 
 pub fn test_ce_routes_change() -> bool:

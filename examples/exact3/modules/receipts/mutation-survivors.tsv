@@ -6,4 +6,4 @@ order.lsrk	54	true to false	Both consumers read rc_sort's edited arena. The dumm
 wire.lsrk	51	> to >=	At equality p + 4 is exactly RC_FULL. Both branches return the same u32 sentinel.
 wire.lsrk	44	> to >= on mark	At equality p - mark is zero. The next disjunct already rejects any difference less than four.
 beta_roster.lsrk	87	< to <=	rc_index returns a valid zero-based slot or RC_FULL. Neither the 13-name table nor the 3-target table can return its length.
-lib.lsrk	240	p==RC_FULL to false	All remaining outputs use rc_put or rc_end with a sticky RC_FULL. rc_size maps the same sentinel to -1 even if the early return is skipped.
+lib.lsrk	149	>= to >	When p equals dst.len the tail is empty. rc_support refuses buffers shorter than ten bytes with RC_FULL before any write. Both paths return -1.

@@ -5,7 +5,7 @@ if id==20: return 8 => if id==20: return 16
 if abort and delivery: return 3 => if abort or delivery: return 3
 if inspection.len!=0: => if inspection.len==0:
 if not present or not decoded: return 0 => if not present and not decoded: return 0
-if not insert: return 0 => if insert: return 0
+if not insert: return 0\n  let grow=dev_growth => if insert: return 0\n  let grow=dev_growth
 if dst.len>=text.len: => if dst.len>text.len:
 if done==5 and excess: return 6 => if done==5 and excess: return 7
 if offset!=0: => if offset==0:
@@ -19,3 +19,7 @@ if not result(notification: true,ok: sent): return false => if not result(notifi
 return (scan>>32)==0 => return (scan>>31)==0
 if last:\n    for i in 0..<32: => if true:\n    for i in 0..<32:
 if dst.len>=ended.len: => if dst.len>ended.len:
+if state==2: return ((as_u64(i)+1)<<32)|2 => if state==1: return ((as_u64(i)+1)<<32)|2
+if item.ticket<key: lo=mid+1 => if item.ticket>key: lo=mid+1
+if not space(i) or not rows.push(entry): return 0 => if not space(i) or not rows.push(entry): return 1
+at: pos,n: ids[i] => at: pos,n: ids[0]

@@ -2,7 +2,7 @@
 kinds = {
     'carried': 'uses hints separator pointer refresh control dialog action'.split(),
     'projection': 'slot retained journal'.split(),
-    'effects': 'shadow press edge transform motion'.split(),
+    'effects': 'shadow press edge transform motion keyframe'.split(),
     'publication': ['sitefacts'],
 }
 
@@ -49,6 +49,35 @@ def test(kind, row):
 	paint[0]={tx}
 	if ce_transform_row(node:1,present:0,paint:paint.as_slice(),policy:policy.as_slice(),edit row:r.as_mut_slice())!={0 if present=='true' else 5}: return false
 	if r[1]!={answer}: return false
+'''
+    if kind == 'keyframe':
+        offset, x1, x2, level, flags, answer = row
+        result = len(answer) if flags != '0' else -2-len(answer)
+        code = f'''	var lists: FixedArray[u32,8]=fixed_new()
+	var entries: FixedArray[u32,16]=fixed_new()
+	var stops: FixedArray[u32,20]=fixed_new()
+	var doc: FixedArray[u8,80]=fixed_new()
+	var tmp: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var r: FixedArray[u32,2]=fixed_new()
+	lists[1]=1
+	entries[1]=1
+	entries[2]=0x42c80000
+	entries[4]=0x3f800000
+	entries[6]=1
+	entries[7]=2
+	entries[8]=3
+	entries[15]=1
+	stops[0]={offset}
+'''
+        if level == '1':
+            code += f'\tstops[1]=6\n\tstops[2]={x1}\n\tstops[4]={x2}\n'
+        elif level == '2':
+            code += f'\tentries[9]=5\n\tentries[10]={x1}\n\tentries[12]={x2}\n'
+        return code + f'''	let n=ce_fields_motion_document(owned:0,lists:lists.as_slice(),entries:entries.as_slice(),stops:stops.as_slice(),names:b"n",edit dst:doc.as_mut_slice())
+	if n<0: return false
+	if ce_keyframe_anim_row(node:7,entries:doc.as_slice().take(as_u32(n)),edit scratch:tmp.as_mut_slice(),edit dst:dst.as_mut_slice(),edit row:r.as_mut_slice())!={result}: return false
+	if r[1]!={flags} or not dst.as_slice().eq_at(0,b"{answer}"): return false
 '''
     if kind == 'motion':
         flags, wire = row

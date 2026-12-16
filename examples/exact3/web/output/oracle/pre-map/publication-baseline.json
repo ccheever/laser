@@ -1,0 +1,194 @@
+{
+  "case": "output::tests::identical_artifacts_share_brotli_measurement",
+  "build": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "--lib",
+    "-p",
+    "exact-static-web",
+    "--no-run",
+    "--message-format=json"
+  ],
+  "profile": "Unoptimized Rust test binary, release K",
+  "pairs": [
+    {
+      "mixed": {
+        "ns": 119574250,
+        "seconds": 0.06,
+        "rss_bytes": 13844480
+      },
+      "rust": {
+        "ns": 147411042,
+        "seconds": 0.11,
+        "rss_bytes": 16400384
+      },
+      "control": {
+        "ns": 115379292,
+        "seconds": 0.1,
+        "rss_bytes": 15564800
+      }
+    },
+    {
+      "rust": {
+        "ns": 154836083,
+        "seconds": 0.1,
+        "rss_bytes": 15613952
+      },
+      "mixed": {
+        "ns": 118862000,
+        "seconds": 0.06,
+        "rss_bytes": 15466496
+      },
+      "control": {
+        "ns": 119333958,
+        "seconds": 0.1,
+        "rss_bytes": 15024128
+      }
+    },
+    {
+      "mixed": {
+        "ns": 103155875,
+        "seconds": 0.06,
+        "rss_bytes": 14532608
+      },
+      "rust": {
+        "ns": 96266083,
+        "seconds": 0.05,
+        "rss_bytes": 16531456
+      },
+      "control": {
+        "ns": 114017958,
+        "seconds": 0.07,
+        "rss_bytes": 15679488
+      }
+    },
+    {
+      "rust": {
+        "ns": 124367917,
+        "seconds": 0.08,
+        "rss_bytes": 14843904
+      },
+      "mixed": {
+        "ns": 121346500,
+        "seconds": 0.07,
+        "rss_bytes": 13942784
+      },
+      "control": {
+        "ns": 162595750,
+        "seconds": 0.08,
+        "rss_bytes": 16121856
+      }
+    },
+    {
+      "mixed": {
+        "ns": 95920959,
+        "seconds": 0.06,
+        "rss_bytes": 14516224
+      },
+      "rust": {
+        "ns": 94203250,
+        "seconds": 0.04,
+        "rss_bytes": 15597568
+      },
+      "control": {
+        "ns": 132872125,
+        "seconds": 0.09,
+        "rss_bytes": 16662528
+      }
+    },
+    {
+      "rust": {
+        "ns": 92794417,
+        "seconds": 0.07,
+        "rss_bytes": 16187392
+      },
+      "mixed": {
+        "ns": 164604500,
+        "seconds": 0.08,
+        "rss_bytes": 13942784
+      },
+      "control": {
+        "ns": 127136291,
+        "seconds": 0.08,
+        "rss_bytes": 15548416
+      }
+    },
+    {
+      "mixed": {
+        "ns": 113299500,
+        "seconds": 0.05,
+        "rss_bytes": 13975552
+      },
+      "rust": {
+        "ns": 108737042,
+        "seconds": 0.08,
+        "rss_bytes": 16875520
+      },
+      "control": {
+        "ns": 99195542,
+        "seconds": 0.07,
+        "rss_bytes": 15695872
+      }
+    },
+    {
+      "rust": {
+        "ns": 81036417,
+        "seconds": 0.05,
+        "rss_bytes": 16367616
+      },
+      "mixed": {
+        "ns": 79812750,
+        "seconds": 0.06,
+        "rss_bytes": 14548992
+      },
+      "control": {
+        "ns": 130106458,
+        "seconds": 0.09,
+        "rss_bytes": 15581184
+      }
+    },
+    {
+      "mixed": {
+        "ns": 148553250,
+        "seconds": 0.11,
+        "rss_bytes": 14729216
+      },
+      "rust": {
+        "ns": 87256542,
+        "seconds": 0.04,
+        "rss_bytes": 16367616
+      },
+      "control": {
+        "ns": 137379000,
+        "seconds": 0.09,
+        "rss_bytes": 15826944
+      }
+    }
+  ],
+  "median_rss": {
+    "mixed": 14516224,
+    "rust": 16367616,
+    "control": 15679488
+  },
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "build_note": "Reused the saved stock executable from this build command and the library test executable produced by the full mixed Cargo test run. Neither executable recompiled for timing.",
+  "time_ratios_second_median_eighth": {
+    "mixed": [
+      0.8111620973413919,
+      1.0182340736651867,
+      1.7024883933631016
+    ],
+    "control": [
+      0.7827045412242591,
+      1.3073769660385965,
+      1.5744263622090364
+    ]
+  },
+  "median_ms": {
+    "mixed": 118.862,
+    "rust": 96.266083,
+    "control": 127.136291
+  }
+}

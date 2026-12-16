@@ -1,0 +1,66 @@
+from "worklists.lsrk" import P3WorkId, p3_work_id, p3_work_add, p3_work_drop, p3_work_find, p3_work_snapshot, p3_work_clear, p3_neighbor
+
+pub fn test_work_order() -> bool:
+	facets fuel
+	var rows: Arena[P3WorkId]=arena_new(0)
+	let a=p3_work_id(index: 3, generation: 0)
+	let b=p3_work_id(index: 3, generation: 1)
+	let c=p3_work_id(index: 9, generation: 0)
+	let d=p3_work_id(index: 0, generation: 0xffffffff)
+	if p3_work_find(rows:, id: a)!=0: return false
+	if not p3_work_add(edit rows:, id: c) or not p3_work_add(edit rows:, id: b): return false
+	if p3_work_find(rows:, id: a)!=2 or p3_work_find(rows:, id: d)!=2: return false
+	if not p3_work_add(edit rows:, id: d) or not p3_work_add(edit rows:, id: a): return false
+	if not p3_work_add(edit rows:, id: b) or rows.len!=4: return false
+	if p3_work_find(rows:, id: a)!=1 or p3_work_find(rows:, id: b)!=2: return false
+	if p3_work_find(rows:, id: c)!=3 or p3_work_find(rows:, id: d)!=0: return false
+	if p3_work_drop(edit rows:, index: 3)!=2 or p3_work_drop(edit rows:, index: 3)!=0: return false
+	if rows.at(0).generation!=0xffffffff or rows.at(1).index!=9: return false
+	return p3_work_clear(edit rows:)==2 and rows.len==0
+
+pub fn test_work_retry() -> bool:
+	facets fuel
+	var rows: Arena[P3WorkId]=arena_new(0)
+	var saved: Arena[P3WorkId]=arena_new(0)
+	var tiny: Arena[P3WorkId]=arena_new(1)
+	let a=p3_work_id(index: 7, generation: 0)
+	if p3_work_add(edit rows: tiny, id: a): return false
+	if not p3_work_add(edit rows:, id: a): return false
+	if p3_work_snapshot(src: rows, edit dst: tiny) or tiny.len!=0: return false
+	if not p3_work_snapshot(src: rows, edit dst: saved): return false
+	if p3_work_clear(edit rows:)!=1 or saved.len!=1: return false
+	if saved.at(0).index!=7 or saved.at(0).generation!=0: return false
+	return p3_work_snapshot(src: saved, edit dst: rows) and rows.len==1
+
+pub fn test_work_neighbor() -> bool:
+	if not p3_neighbor(mode: 0, id: 6, other: 2, marked: true): return false
+	if p3_neighbor(mode: 1, id: 6, other: 6, marked: false): return false
+	if p3_neighbor(mode: 1, id: 6, other: 2, marked: false): return false
+	if not p3_neighbor(mode: 1, id: 6, other: 7, marked: true): return false
+	if not p3_neighbor(mode: 2, id: 6, other: 2, marked: false): return false
+	if p3_neighbor(mode: 2, id: 6, other: 2, marked: true): return false
+	if p3_neighbor(mode: 2, id: 6, other: 6, marked: true): return false
+	return p3_neighbor(mode: 2, id: 6, other: 7, marked: true)
+
+@export_abi
+pub fn p3_replay() -> u32:
+	facets fuel
+	if not test_work_order(): return 1
+	if not test_work_retry(): return 2
+	if not test_work_neighbor(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_work_snapshot(n: u32) -> u32:
+	facets fuel
+	var a: Arena[P3WorkId]=arena_new(0)
+	var b: Arena[P3WorkId]=arena_new(0)
+	if n==1:
+		if not p3_work_add(edit rows: b, id: p3_work_id(index: 2, generation: 0)): return 1
+	if p3_work_snapshot(src: a, edit dst: b): return 0
+	return 2
+
+@export_abi
+pub fn p3_guard_neighbor(mode: u32) -> u32:
+	if p3_neighbor(mode:, id: 0, other: 1, marked: true): return 1
+	return 0

@@ -1,0 +1,22 @@
+pub fn test_la_txn_saved_planes() -> bool:
+	facets fuel
+	var keys: FixedArray[LaValidationKey, 1]=fixed_new()
+	var rows: FixedArray[LaHeldAnswer, 6]=fixed_new()
+	var p: FixedArray[u64, 12]=fixed_new()
+	var wrong: FixedArray[LaValidationKey, 2]=fixed_new()
+	if la_txn_hold_root(keys: wrong.as_slice(), id: 1)!=0: return false
+	keys[0]=LaValidationKey(job: 9, session: 4, transaction: 7, iteration: 0x300000001)
+	if la_txn_hold_root(keys: keys.as_slice(), id: 0)!=0x100000000: return false
+	if la_txn_hold_root(keys: keys.as_slice(), id: 0xffffffff)!=0x1ffffffff: return false
+	for i in 0..<6:
+		p[i]=(as_u64(i%3)<<32)|as_u64(i)
+		p[6+i]=0x300000007+as_u64(i)
+		if not la_txn_held(keys: keys.as_slice(), questions: 6, count: i, take: false, edit rows: rows.as_mut_slice(), edit planes: p.as_mut_slice()): return false
+		if p[i]!=0 or p[6+i]!=0 or rows[i].space_or_epoch!=0x300000007+as_u64(i): return false
+	if la_txn_held(keys: keys.as_slice(), questions: 6, count: 6, take: false, edit rows: rows.as_mut_slice(), edit planes: p.as_mut_slice()): return false
+	if la_txn_held(keys: keys.as_slice(), questions: 6, count: 7, take: true, edit rows: rows.as_mut_slice(), edit planes: p.as_mut_slice()): return false
+	if la_txn_held(keys: keys.as_slice(), questions: 6, count: 6, take: true, edit rows: rows.as_mut_slice(), edit planes: p.as_mut_slice().take_mut(11)): return false
+	if not la_txn_held(keys: keys.as_slice(), questions: 6, count: 6, take: true, edit rows: rows.as_mut_slice(), edit planes: p.as_mut_slice()): return false
+	for i in 0..<6:
+		if p[i]!=((as_u64(i%3)<<32)|as_u64(i)) or p[6+i]!=0x300000007+as_u64(i) or rows[i].space_or_epoch!=0: return false
+	return true

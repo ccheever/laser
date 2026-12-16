@@ -40,7 +40,7 @@ fn gc_fixed_stage(edit store, edit cells: Slice[u32], saved: Slice[u64], widths:
 	if bytes.len>width: return GcUnstaged(status: GC_STAGE_TRAILING, at: width, column:)
 	var lo=as_u32(bytes[0])
 	var hi: u32=0
-	if width>=4: lo=bytes.read_u32_le(0)
+	if width!=1: lo=bytes.read_u32_le(0)
 	if width==8: hi=bytes.read_u32_le(4)
 	cells[at+1]=lo
 	cells[at+2]=hi

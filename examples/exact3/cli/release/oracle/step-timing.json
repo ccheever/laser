@@ -1,0 +1,284 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "step": {
+    "samples": [
+      {
+        "rust": {
+          "ns": 31428459,
+          "rss_bytes": 2670592
+        },
+        "adapter": {
+          "ns": 47067583,
+          "rss_bytes": 2719744
+        },
+        "control": {
+          "ns": 11869000,
+          "rss_bytes": 2670592
+        }
+      },
+      {
+        "rust": {
+          "ns": 15383000,
+          "rss_bytes": 2670592
+        },
+        "control": {
+          "ns": 1624958,
+          "rss_bytes": 2686976
+        },
+        "adapter": {
+          "ns": 58207833,
+          "rss_bytes": 2719744
+        }
+      },
+      {
+        "adapter": {
+          "ns": 93762417,
+          "rss_bytes": 2752512
+        },
+        "rust": {
+          "ns": 1605292,
+          "rss_bytes": 2670592
+        },
+        "control": {
+          "ns": 54890584,
+          "rss_bytes": 2670592
+        }
+      },
+      {
+        "adapter": {
+          "ns": 45234416,
+          "rss_bytes": 2719744
+        },
+        "control": {
+          "ns": 37860917,
+          "rss_bytes": 2686976
+        },
+        "rust": {
+          "ns": 15222625,
+          "rss_bytes": 2670592
+        }
+      },
+      {
+        "control": {
+          "ns": 9957875,
+          "rss_bytes": 2670592
+        },
+        "rust": {
+          "ns": 1780375,
+          "rss_bytes": 2670592
+        },
+        "adapter": {
+          "ns": 101134917,
+          "rss_bytes": 2752512
+        }
+      },
+      {
+        "control": {
+          "ns": 5797250,
+          "rss_bytes": 2670592
+        },
+        "adapter": {
+          "ns": 80487375,
+          "rss_bytes": 2736128
+        },
+        "rust": {
+          "ns": 1609208,
+          "rss_bytes": 2670592
+        }
+      },
+      {
+        "rust": {
+          "ns": 1753792,
+          "rss_bytes": 2654208
+        },
+        "adapter": {
+          "ns": 72542500,
+          "rss_bytes": 2703360
+        },
+        "control": {
+          "ns": 9757542,
+          "rss_bytes": 2670592
+        }
+      },
+      {
+        "rust": {
+          "ns": 5582417,
+          "rss_bytes": 2703360
+        },
+        "control": {
+          "ns": 1632000,
+          "rss_bytes": 2686976
+        },
+        "adapter": {
+          "ns": 75017500,
+          "rss_bytes": 2719744
+        }
+      },
+      {
+        "adapter": {
+          "ns": 46994667,
+          "rss_bytes": 2719744
+        },
+        "rust": {
+          "ns": 1660084,
+          "rss_bytes": 2670592
+        },
+        "control": {
+          "ns": 1785917,
+          "rss_bytes": 2686976
+        }
+      },
+      {
+        "adapter": {
+          "ns": 33280917,
+          "rss_bytes": 2703360
+        },
+        "control": {
+          "ns": 1768125,
+          "rss_bytes": 2670592
+        },
+        "rust": {
+          "ns": 5943917,
+          "rss_bytes": 2670592
+        }
+      },
+      {
+        "control": {
+          "ns": 15135958,
+          "rss_bytes": 2670592
+        },
+        "rust": {
+          "ns": 1762458,
+          "rss_bytes": 2654208
+        },
+        "adapter": {
+          "ns": 87147959,
+          "rss_bytes": 2719744
+        }
+      },
+      {
+        "control": {
+          "ns": 1779083,
+          "rss_bytes": 2670592
+        },
+        "adapter": {
+          "ns": 30037875,
+          "rss_bytes": 2703360
+        },
+        "rust": {
+          "ns": 1774250,
+          "rss_bytes": 2670592
+        }
+      },
+      {
+        "rust": {
+          "ns": 6408708,
+          "rss_bytes": 2686976
+        },
+        "adapter": {
+          "ns": 28541833,
+          "rss_bytes": 2719744
+        },
+        "control": {
+          "ns": 4453083,
+          "rss_bytes": 2670592
+        }
+      },
+      {
+        "rust": {
+          "ns": 12020167,
+          "rss_bytes": 2670592
+        },
+        "control": {
+          "ns": 1649042,
+          "rss_bytes": 2670592
+        },
+        "adapter": {
+          "ns": 51257541,
+          "rss_bytes": 2719744
+        }
+      },
+      {
+        "adapter": {
+          "ns": 88443000,
+          "rss_bytes": 2703360
+        },
+        "rust": {
+          "ns": 14998209,
+          "rss_bytes": 2686976
+        },
+        "control": {
+          "ns": 1782208,
+          "rss_bytes": 2670592
+        }
+      },
+      {
+        "adapter": {
+          "ns": 33478583,
+          "rss_bytes": 2703360
+        },
+        "control": {
+          "ns": 27538625,
+          "rss_bytes": 2703360
+        },
+        "rust": {
+          "ns": 1779834,
+          "rss_bytes": 2703360
+        }
+      },
+      {
+        "control": {
+          "ns": 12495542,
+          "rss_bytes": 2670592
+        },
+        "rust": {
+          "ns": 25999834,
+          "rss_bytes": 2686976
+        },
+        "adapter": {
+          "ns": 33292500,
+          "rss_bytes": 2703360
+        }
+      },
+      {
+        "control": {
+          "ns": 1627625,
+          "rss_bytes": 2670592
+        },
+        "adapter": {
+          "ns": 98841625,
+          "rss_bytes": 2719744
+        },
+        "rust": {
+          "ns": 1626750,
+          "rss_bytes": 2686976
+        }
+      }
+    ],
+    "invocations": 13056,
+    "control": {
+      "ns": 5125166.5,
+      "rss_bytes": 2703360,
+      "percent": 0.1630925077185097,
+      "low": -66.24403331123841,
+      "high": 304.0140592527247
+    },
+    "adapter": {
+      "ns": 54732687.0,
+      "rss_bytes": 2752512,
+      "percent": 1418.4037786170716,
+      "low": 345.36017244037333,
+      "high": 4036.3228934788162
+    },
+    "rust": {
+      "ns": 3681396.0,
+      "rss_bytes": 2703360,
+      "percent": 0.0,
+      "low": 0.0,
+      "high": 0.0
+    }
+  }
+}

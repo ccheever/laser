@@ -246,7 +246,7 @@ existing borrowed-word interface works, and no syntax change is required.
 The adoption decision needs a separate integrated comparison, ownership
 and passing tests. No language change is proposed in this pass.
 
-### Mutation results at the current pin
+### Mutation results at 335a4d45
 
 [observed] The nine new or edited implementation files each received
 two seed-1 changes. See oracle/audit/{projection,cascade_rows,cascade,
@@ -289,3 +289,301 @@ message between the test name and FAILED. The revised parser allows
 that intervening line and requires both the exact names and the totals.
 It does not treat a crash, a compile failure or an unrelated red suite
 as evidence that the call was made.
+
+## Audit and shared interfaces on Update 7
+
+The sections above record earlier checkpoints. This section and REPORT.md
+give the current measurements for 3214567e49a7c269f30b969994aa3e2fde1541a2.
+The Rust toolchain is 1.100.1. No row changes rung during this pass.
+
+### What the new calls own
+
+[observed] The shared app parameter table can hold the loader's report
+without a second table in Rust. The generation call applies updates by
+path ID, then reads the requested path. It considers the supplied
+design first, recovers app.forma only for a package root or its contract
+and uses an empty app only after a read failure for an absent file
+with packages. A present unreadable file still fails. IDs in this
+adapter are occupancy indicators, not tokens that K could dereference.
+A loader must keep the checked values alive through eventual use.
+
+[observed] The CSS consumer stages a design, enters a fresh compile
+session, chooses overlay or isolation and releases its context. A
+completion reconstructs the short-lived request from its immutable
+input. The actual producer in Rust returns a unit result or errors.
+The local success handle therefore cannot serve another Plan consumer.
+K checks the outstanding operation, records diagnostics and selects
+the next tokens. It keeps errors from other files separate and removes
+a fixed mark on a scheme refusal before dropping the token. The caller
+owns the real paths and compiler. The session cannot outlive this call.
+The shared records, editable arena arguments and explicit status values
+suffice. There is no reason to replace a working sentinel with a private
+sum at this ABI. No new language feature is proposed.
+
+[observed] oracle/seams.rs compares a million inputs per operation for
+generation selection, CSS dispatch and retry. The generator varies
+duplicate IDs, load status, root and path observations, tokens, prior
+marks, diagnostics in other files, repeated errors and line numbers near
+u32::MAX. It uses expressions extracted by oracle/sweep.py from the
+pinned commands with controlled loader and filesystem observations.
+It also checks host failures with empty and nonempty messages. These
+are comparisons of decisions on supplied values. They do not execute
+the compiler a million times. A separate capture checks the CLI fixtures.
+
+### Mutations and reproducibility
+
+[observed] The older tables from ae9d26e367 and f79daca96d correspond
+to the checkpoints with compiler 335a4d4504eec71fe52b2eec6c4cfcbad0c7b039.
+The new seed-1 export sample refused four of five. With the timestamp
+span regression installed it refused all five. The first attempt to
+repeat could not run its unmodified copy during dependency staging.
+The clean repeat is in stems-repeat.tsv. app_design refused all three
+changes. admission refused three of five. The unobservable session
+write and unreachable zero cursor are listed in mutation-survivors.tsv.
+These three sets ran at 3214567e. The M4 one-byte stem mutation is
+independent of the sample. It fails the four new answers. The first
+diagnostic deletion left an unused import and got LSR0202. The corrected
+deletion removes that import, compiles and fails 55 of 196 cases.
+Changing only the ID fails 34. An expected-panic case in the recovery
+probe also exposed a missing Rust result suffix. The suite comparison
+now checks this spelling before starting Cargo.
+
+### Paired comparison after the audit
+
+[observed] samples.txt contains 15 pairs per workload plus the Rust
+control after each pair. The intervals are 95% bootstrap intervals of
+the median paired ratio, computed by oracle/bench.py. The name and
+cascade workloads retain the earlier protocol. The new retry workload
+runs 100 passes over 0, 2, 8 and 32 tokens. Both arms construct the same
+owned data. Rust executes the original drop, unmark and retention code
+without serializing a response. K pays the trial adapter's input packet,
+output allocation, session completion and conversion back to owned
+tokens. The harness verifies the action, all token fields, refusals
+and outside messages before timing. Producer execution, I/O, real file
+identities and application compilation are excluded.
+
+| Operation | Rust ms | K ms | K/Rust (95%) | Control/Rust (95%) | Capacity sum Rust/K | Largest Rust/K |
+|---|---:|---:|---|---|---|---|
+| camel | 4.959 | 5.476 | 1.381 (0.722 to 1.541) | 0.921 (0.296 to 1.255) | 1600/4731 | 64/153 |
+| screaming | 8.468 | 11.837 | 1.761 (0.672 to 2.205) | 0.865 (0.331 to 2.328) | 1720/4731 | 64/153 |
+| cascade | 0.404 | 1.437 | 3.039 (2.026 to 4.802) | 1.003 (0.934 to 1.116) | 784/1536 | 556/512 |
+| retry | 0.400 | 1.560 | 2.726 (2.469 to 7.355) | 0.982 (0.472 to 1.005) | 4725/4662 | 3526/3362 |
+
+[observed] The time columns are arm medians. Capacity is in bytes per
+corpus pass. For retry this includes result vector capacities times
+row sizes plus capacities of the owned result strings. It excludes
+intermediate allocations, K arenas and the temporary wire buffers.
+Cascade also requires 28(N+1) bytes of host scratch per N-byte sheet.
+No peak RSS or end-to-end command cost was measured. The shared machine
+showed wide variation even in equivalent Rust repetitions.
+
+[inferred] Keep shipping Rust. Neither name result establishes parity.
+The two CSS workloads regress. A future integrated profile should
+measure conversion of retained tokens into new strings against keeping
+the original input loan and returning indices, plus scratch re-use on
+both arms. The current design buys explicit lifetimes and visible
+failure statuses but still pays for two copies of the retained strings.
+No adoption or claim about the speed of the complete crate follows.
+
+### Clean comparison
+
+[observed] On cdbfdd50b0, check mode exited zero. Both Cargo runs
+exited 101. For each, the it binary listed 1,928 cases and reported
+1,411 initially. Rerunning 517 by exact name exposed 34 additional
+failures, 481 passes, one ignored case and a repeatable stack overflow.
+The previously missing expected-panic case failed on both sides. All
+failure identities matched and all 19 dependent tests passed twice.
+There were 25 independent adapter controls and 25 corresponding named
+failures. The combined comparison establishes no observed regression
+in these tests. Rung 3 remains open. See REPORT.md for totals.
+
+## Session context for CSS admission at 03cc742837
+
+[observed] The previous adapter delegated an overlay request to
+admission_with_overlay. That function created a Rust CompileSession,
+set a design and entered with_cx. The new command path has no such
+session. K uses the lead's CliSessionCall and the session owner's
+operation 34 constructor. It enters the context, selects the source
+and issues a producer request. At the completion it reconstructs the
+immutable opening, validates the reply using cli_call_resume and
+finishes the compile turn before releasing the answer. No shared
+layout is copied into group source. The new sibling emitter driver is
+also staged with its current join script and lead dependencies.
+
+The command uses fresh sessions without observation collection or
+a policy. Cache slot zero pins one fresh provider cache for the
+synchronous attempt. Reopening a deterministic context from the same
+inputs is valid only under this restriction. An asynchronous producer
+or a reusable session would need distinct request identities and
+a persistent context lease. In particular the one-byte sequence is
+for this single request. It cannot count an arbitrary queue of jobs.
+The Rust producer consumes a temporary CompileCx representation of
+the design and cache. It still owns compilation, cache internals and
+canonical file identity. It cannot be replaced by the operation number.
+
+[observed] The isolated routing test compares the original overlay
+function with the adapted call. The file on disk is invalid and the
+overlaid design is valid. A working app must succeed. An invalid app
+must produce the same ordered IDs and messages. Both paths complete
+the K reply. A million changed replies exercise stale stage, operation,
+sequence and producer values. This is a protocol check independent of
+the million Rust decision comparisons and million retry comparisons.
+Skipping cli_call_open failed 100 of the 196 interface tests. Replacing
+the returned status with success failed 32. The first Rust smoke build
+stopped at the missing_docs lint on FeCache and fe_overlay. Both have
+documentation now. The first successful smoke run passed 25 controls
+and refused their 25 bypasses.
+
+### Cost of the context pass
+
+[observed] Laser 3214567e and rustc 1.100.1, same four corpora, same
+15 pairs and second Rust control as the preceding table. The latest
+raw samples are in samples.txt. The previous checkpoint retains its
+original samples in commit bcb2e9b127. The retry workload includes the
+new completion validation and the cost of reconstructing the shared
+context. It excludes running the app compiler and building a filesystem
+workspace. Capacities follow the same definitions as the earlier run.
+
+| Operation | Rust ms | K ms | K/Rust (95%) | Control/Rust (95%) | Capacity sum Rust/K | Largest Rust/K |
+|---|---:|---:|---|---|---|---|
+| camel | 3.378 | 4.512 | 1.393 (1.273 to 1.429) | 1.009 (0.973 to 1.134) | 1600/4731 | 64/153 |
+| screaming | 4.729 | 7.605 | 1.535 (1.374 to 1.638) | 1.013 (0.979 to 1.126) | 1720/4731 | 64/153 |
+| cascade | 0.462 | 1.493 | 2.857 (2.552 to 3.647) | 0.972 (0.730 to 1.079) | 784/1536 | 556/512 |
+| retry | 0.390 | 1.353 | 2.943 (2.861 to 3.260) | 1.067 (0.996 to 1.194) | 4725/4662 | 3526/3362 |
+
+[inferred] Retain Rust. All four point estimates favour it. The
+benchmark cannot isolate the cost of opening the shared context.
+The session record and functions express the callback without a new
+language feature. A pooled provider capable of consuming borrowed K
+rows could remove repeated packing and reconstruction, but would need
+the cache, lifetime and cancellation tests again.
+
+[observed] On compiler 3214567e49a7c269f30b969994aa3e2fde1541a2 the
+seed-1 admission sample at 0fae1a858a tried eight changes. kmutate
+classified seven as refused and one as surviving, with zero timeouts.
+See oracle/audit/with-context.tsv. This count includes rejection by
+the compiler. It does not claim seven executed test failures. Removing
+the internal check of stage 11, design 1 and app 2 is equivalent for
+this fixed request constructor. All three derive from the shared code
+and successful overlay installation before any reply is read. See
+mutation-survivors.tsv. The earlier admission.tsv and its two entries
+refer to the implementation before the session change.
+
+[observed] The full clean check at 0fae1a858a exited 0 after both
+Cargo runs, recovery and selective bypass. Each suite returned 101,
+with 2,294 passes, 116 failures, two ignored cases and the same
+small-stack abort. The inventory hashes and failure lists matched.
+Both passed all 19 dependent tests. All 25 controls passed and all
+25 targeted bypasses failed. See REPORT.md for the comparison and
+evidence.json for individual counts and commands. The CSS row remains
+partial at rung 2.
+
+## Shared CSS admission and source discovery at d4ca98c7f4
+
+[observed] Both published interfaces from aa4e82d684 are live. CSS
+admission uses the shared request, metadata reply, dispatch and finish
+on the actual retry path. The host checks file metadata only when K
+asks. The standalone path does not install a design. The host still
+calls the compiler with the selected overlay and owns the isolated
+workspace and external effects. The app compiler and evaluator have
+no connected K producer here.
+
+[observed] The adapter for read_source holds OS paths keyed by ID and
+one directory iterator. It no longer maintains a traversal stack or a
+list of source pairs before sorting. The K walk reconstructs arena
+views from the initialized loans, executes the shared entry and supply
+functions, and publishes the pending directory IDs and source ends.
+It preserves the cursor when a file is read. K normalizes backslashes
+only in a directory result and extracts the basename of a single file.
+Sorting compares the text when normalized names collide. The test
+adapter retains the original read_source for comparison only in the
+scratch route test. The benchmark also uses the original body.
+
+[observed] The first native join diagnosed LSR0203, duplicate native
+export cli_fe_source_step. The lead's staging helper already extracts
+the selector. Keeping that definition in sources.lsrk outside order,
+importing it once from source_steps.lsrk and joining sort.lsrk puts the
+walk and selector checks on the same code. The first route control
+failed on macOS while creating a file with an invalid byte in its name
+(OS error 92, Illegal byte sequence). That fixture runs on Linux.
+Invalid UTF-8 contents, missing files, a link cycle, a link to a file,
+a broken link, hidden and mixed-case suffixes, nested directories and
+long reads ran here. All 25 controls and all 25 selective bypasses
+gave the required result. The private K walk tests also check short
+loans, malformed offsets, stale completions and invalid name bytes.
+Skipping entry failed two tests. Inverting supply success failed three.
+Skipping CSS finish failed 36 of 260 vectors. Changing the route failed
+42. The full ABI sweep adds a million generated walks, comparing
+operation order and sorted results, and resumes a synthetic state at
+9,999 files to check the next two admissions and the public error.
+This is separate from a million standalone entry selections.
+
+[inferred] This interface has linear live loan sizes but worst-case
+quadratic reconstruction for many qualifying files. The host currently
+keeps path handles until completion, including ignored entries. The
+file count is checked by the shared entry selector. The packed result
+and each loan must fit u32. Retiring handles sooner and avoiding
+reconstruction require explicit lifetime and completion tests. See
+NOTES.md for the requested producer and segmented storage support.
+
+### Paired measurement including directory effects
+
+[observed] The five workloads in samples.txt each have 15 optimized
+pairs and a second Rust control. Each walk sample reads the same
+temporary directory 20 times with 16 JSON files split between root
+and a subdirectory. Both arms perform the same OS calls for those
+fixtures. Timing includes the adapter, sorting and materializing
+the answer. Filesystem caches and load are uncontrolled. Intervals
+bootstrap paired ratios as above. Capacity is retained output storage,
+excluding transient loans, arena capacity, OS buffers and handle tables.
+
+| Operation | Rust ms | K ms | K/Rust (95%) | Control/Rust (95%) | Capacity sum Rust/K | Largest Rust/K |
+|---|---:|---:|---|---|---|---|
+| camel | 2.779 | 3.802 | 1.347 (0.979 to 1.392) | 0.956 (0.702 to 0.993) | 1600/4731 | 64/153 |
+| screaming | 4.083 | 6.412 | 1.568 (1.550 to 1.917) | 1.000 (0.975 to 1.029) | 1720/4731 | 64/153 |
+| walk | 43.301 | 45.794 | 1.561 (0.890 to 2.148) | 1.102 (0.689 to 1.698) | 1638/1638 | 1638/1638 |
+| cascade | 0.369 | 1.201 | 3.318 (3.175 to 3.393) | 0.997 (0.432 to 1.012) | 784/1536 | 556/512 |
+| retry | 0.287 | 0.805 | 2.816 (2.774 to 3.734) | 0.997 (0.973 to 1.001) | 4725/4662 | 3526/3362 |
+
+[inferred] The walk and camel timings are unresolved. The other three
+show regressions. None establishes parity or warrants adoption.
+
+### Targeted mutation results
+
+[observed] Seed 1 sampled six faults each in admission.lsrk, walk.lsrk,
+sources.lsrk and sort.lsrk. The first three rejected all 18. Five sort
+faults were refused. The sixth suppressed the fallback name when a
+single-source request omitted the name. That change passed the original
+plan sample. The new private test contrasts the same bytes with the
+name omitted and explicitly empty and checks a one-byte-short result
+loan. Repeating the identical six sort mutations refused all six.
+No sample timed out. The receipts in oracle/audit are css-admission.tsv,
+walk.tsv, selector.tsv, sort-initial.tsv and sort.tsv. A refusal may
+be a compiler rejection. Earlier sources.tsv refers to the combined
+sort and selector implementation.
+
+[observed] The implementation check uses clean revision d4ca98c7f4.
+The additional guard and runner at f0ce073097 changed no implementation
+or adapter. In a second clean checkout, without a Rust source tree,
+all 1,020 replay tests passed. All three guards passed in isolation.
+Each targeted fault failed its named guard, including the fallback name
+fault. See oracle/audit/source-guards.json. This run supersedes the
+two-guard result in the main comparison for this specific test group.
+
+[observed] The d4ca98c7f4 clean comparison exited 0 with no differential
+regressions. Native, sanitizer and Pilot agreed on 1,017 tests and
+Wasm on 1,095 comparisons. Bypassing all 36 entries failed 861 tests.
+Both Plan cases passed and both failed on bypass. Six fresh Rust
+captures matched. The adapted suite and control each returned 101,
+with 2,294 passes, 116 failures and two ignored cases. Both aborted
+on stack_depth::deep_whens_fit_a_small_stack. The inventories, named
+failures and ignored sets matched after recovery. Both passed the
+dependent suite 19/19. The 25 adapter controls passed and each failed
+under its selective bypass. The strict result is false. No full Rust
+source row meets the completion requirement.
+
+[observed] The repository gate passed budgets, 22/22 cap tests and
+issue format twice. Both combined runs timed out at 60.01 seconds
+during reference checking. Standalone ref-check passed with 337 LLP
+documents, 2,371 references in 66,344 files and no errors or unchecked
+references. The combined gate remains unresolved.

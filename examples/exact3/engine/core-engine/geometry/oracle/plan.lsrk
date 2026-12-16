@@ -1,0 +1,19 @@
+// Plan::decode admits all tables and uses the GUI entry check. A refused
+// plan must identify the route column of the exact bad inspector row.
+fn ce_geometry_decode(data: Slice[u8], low, high: u64, bad: u32) -> bool:
+	facets fuel
+	var scratch: FixedArray[u32,8192]=fixed_new()
+	var tables: Arena[PlanTable]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var view=plan_codec_view()
+	let admitted=PlanMask(low:,high:)
+	var session=PlanSession(last:0)
+	var pool=plan_strings_new(edit session:)
+	var labels: Arena[u8]=arena_new(0)
+	var text: Arena[u8]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var code: Arena[u8]=arena_new(0)
+	let e=plan_decode(data:,admitted:,mode:0,entry:b"",edit view:,edit pool:,edit spans:,edit tables:,edit cells:,edit labels:,edit text:,edit bytes:,edit code:,edit scratch:scratch.as_mut_slice())
+	if bad==4294967295: return e.tag==0
+	return e.tag==PLAN_BAD_REFERENCE and e.table==PLAN_TABLE_ROUTE_INSPECTORS and e.row==bad and e.field==0

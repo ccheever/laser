@@ -1,0 +1,39 @@
+pub fn test_ta_cancel() -> bool:
+	facets fuel
+	var a: TaSession=TaSession()
+	var v: FixedArray[u32, 10]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	if a.cancel(): return false
+	for i in 0..<4:
+		v[0]=10+2*i
+		v[7]=1
+		v[9]=1
+		if a.step(v: v.as_slice(), text: b"a", keys: b"")==0: return false
+		if not a.cancel(): return false
+		if not a.read(edit dst: empty.as_mut_slice().take_mut(0)): return false
+		if a.cancel(): return false
+		v[0]+=1
+		if a.step(v: v.as_slice(), text: b"a", keys: b"")!=0: return false
+		v[0]=18
+		if a.step(v: v.as_slice(), text: b"", keys: b"")!=3: return false
+	return true
+
+// The two offset maps diverge inside a multibyte scalar. A face slot
+// also need not have a language slot with the same index.
+pub fn test_ta_separate_indices() -> bool:
+	facets fuel
+	var a: TaSession=TaSession()
+	if not a.fill(text: b"\xc3\xa9x"): return false
+	if a.offset(which: 1, index: 1)!=0 or a.offset(which: 2, index: 1)!=2: return false
+	var v: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u32, 1]=fixed_new()
+	v[0]=1
+	v[1]=400
+	if a.step(v: v.as_slice(), text: b"new", keys: b"")!=1: return false
+	if not a.read(edit dst: dst.as_mut_slice()) or dst[0]!=1: return false
+	v[1]=1
+	for op in 5..<7:
+		v[0]=op
+		if a.step(v: v.as_slice(), text: b"", keys: b"")!=1: return false
+		if not a.read(edit dst: dst.as_mut_slice()) or dst[0]!=6-op: return false
+	return true

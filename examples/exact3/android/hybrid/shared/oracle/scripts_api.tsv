@@ -1,0 +1,10 @@
+file	line	class	was	became	result	seconds	source
+shared/scripts_api.lsrk	6	1	or	and	refused	1	if ids.len<admitted.len or dst.len<admitted.len: return 0xffffffffffffffff
+shared/scripts_api.lsrk	6	1	ids.len<admitted.len or dst.len<admitted.len	false	refused	1	if ids.len<admitted.len or dst.len<admitted.len: return 0xffffffffffffffff
+shared/scripts_api.lsrk	6	1	<	<=	refused	1	if ids.len<admitted.len or dst.len<admitted.len: return 0xffffffffffffffff
+shared/scripts_api.lsrk	6	1	ids.len<admitted.len or dst.len<admitted.len	true	refused	1	if ids.len<admitted.len or dst.len<admitted.len: return 0xffffffffffffffff
+shared/scripts_api.lsrk	6	1	<	<=	refused	1	if ids.len<admitted.len or dst.len<admitted.len: return 0xffffffffffffffff
+shared/scripts_api.lsrk	6	3	0xffffffffffffffff	0x10000000000000000	refused	0	if ids.len<admitted.len or dst.len<admitted.len: return 0xffffffffffffffff
+shared/scripts_api.lsrk	6	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if ids.len<admitted.len or dst.len<admitted.len: return 0xffffffffffffffff
+shared/scripts_api.lsrk	8	1	s.at<admitted.len	false	refused	1	while s.at<admitted.len:
+shared/scripts_api.lsrk	8	1	<	<=	refused	1	while s.at<admitted.len:

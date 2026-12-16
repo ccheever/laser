@@ -1,4 +1,4 @@
-// Join after kernel/style/types.lsrk. One style binding needs the
+// Join after the tree and theme consumer module. One style binding needs the
 // token names recorded during its evaluation in the current theme.
 pub fn ce_snapshot_probe_theme(scope: KsThemeScope, binding: u32, edit names: Slice[u32]) -> u32:
 	return ks_style_theme_recorded(scope:, binding:, edit names:)

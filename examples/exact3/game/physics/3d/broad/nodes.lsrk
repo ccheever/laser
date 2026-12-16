@@ -1,0 +1,36 @@
+fn p3_node_box(row: P3TreeNodeRow) -> P3Box:
+	return P3Box(lo: GMV3(x: row.lo_x, y: row.lo_y, z: row.lo_z), hi: GMV3(x: row.hi_x, y: row.hi_y, z: row.hi_z))
+
+// Parent-linked descent visits each leaf once and each branch at
+// most three times. The cursor survives a full destination batch.
+fn p3_node_query(nodes: Arena[P3TreeNodeRow], walk: P3TreeWalk, bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
+	facets fuel
+	requires nodes.len<=1431655765
+	var r=walk
+	r.count=0
+	for visit in 0..<(3*nodes.len):
+		if r.at==0xffffffff or r.count==ids.len: return r
+		if r.at>=nodes.len: break
+		let row=nodes.at(r.at)
+		r.visits=r.visits+1
+		var next=row.parent
+		if r.prior==row.parent and p3_mesh_overlaps(a: bound, b: p3_node_box(row)):
+			if row.height==0:
+				r.count=p3_hit_id(other: row.first, slot: r.count, edit ids:)
+			else: next=row.left
+		else if r.prior==row.left and row.height!=0: next=row.right
+		r.prior=r.at
+		r.at=next
+	if r.at!=0xffffffff: r.count=0xffffffff
+	return r
+
+// A refused snapshot never publishes a partial sequence of callbacks.
+@export_abi
+fn p3_tree_node_batch(count: u32, walk: P3TreeWalk, words: Slice[u32], bound: P3Box, edit ids: Slice[u32]) -> P3TreeWalk:
+	facets fuel
+	var nodes: Arena[P3TreeNodeRow]=arena_new(0)
+	if not p3_node_load(edit nodes:, words:, count:):
+		var refused=walk
+		refused.count=0xffffffff
+		return refused
+	return p3_node_query(nodes:, walk:, bound:, edit ids:)

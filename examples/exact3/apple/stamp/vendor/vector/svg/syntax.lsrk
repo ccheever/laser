@@ -68,18 +68,6 @@ const COLOR_INVALID: u32=19
 // Half-open byte spans are packed as (start << 32) | end. Zero means
 // no conversion is needed. Three bits per slot hold unit or missing.
 // A failed parse has no live spans. The input remains borrowed by K.
-record ColorFields:
-	x: u64
-	y: u64
-	z: u64
-	w: u64
-	alpha: u64
-	profile: u64
-	space: u32
-	units: u32
-	count: u32
-	legacy: u32
-
 fn color_invalid_fields() -> ColorFields:
 	facets no_gc
 	return ColorFields(x: 0,y: 0,z: 0,w: 0,alpha: 0,profile: 0,space: COLOR_INVALID,units: 0,count: 0,legacy: 0)
@@ -239,15 +227,6 @@ fn color_fields(s: Slice[u8]) -> ColorFields:
 		if f.space==COLOR_HSL and (y!=COLOR_PERCENT or z!=COLOR_PERCENT): return bad
 	return f
 
-record ColorValue:
-	x: f64
-	y: f64
-	z: f64
-	w: f64
-	alpha: f64
-	missing: u32
-	rgb: u32
-
 fn color_scaled(v: f64,unit: u32,reference: f64) -> f64:
 	facets no_gc
 	if unit==COLOR_PERCENT: return v/100.0*reference
@@ -323,4 +302,3 @@ fn color_end_trim(s: Slice[u8],lo,hi: u32) -> u32:
 		if not color_space_byte(b: as_u32(s[end-1])): break
 		end=end-1
 	return end
-

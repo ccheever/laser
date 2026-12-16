@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+checkpoint.lsrk	8	1	n<0 or as_u32(n)>dst.len-17	true	refused	25	if n<0 or as_u32(n)>dst.len-17: return 0
+checkpoint.lsrk	8	1	or	and	refused	19	if n<0 or as_u32(n)>dst.len-17: return 0
+checkpoint.lsrk	30	1	==	!=	refused	20	if at<id.len and id[at]==43: at+=1
+frame.lsrk	53	1	false	true	refused	33	if base_jstring(s:, start: pos, tag: 6, edit state: state.as_mut_slice())!=6: return false
+frame.lsrk	65	1	>=	>	refused	25	if value.len>=line.len: return -1
+frame.lsrk	83	1	>=	>	refused	38	if step!=0 or at>=total or status>1: return 12884901888|as_u64(at)
+record.lsrk	44	1	sa_is(s:, pos: k, word: b"other")	false	refused	23	if sa_is(s:, pos: k, word: b"other"):
+record.lsrk	211	1	sa_is(s:, pos: how, word: b"refused_at_door")	true	refused	20	if sa_is(s:, pos: how, word: b"refused_at_door"):
+record.lsrk	303	1	kind>6	true	refused	26	if kind>6: return -2
+wire.lsrk	127	1	kind==114	true	refused	21	if kind==114: return as_i64(sa_put(edit dst:, at:, text: b"false"))
+wire.lsrk	132	1	==	!=	refused	22	if kind==9 and s[p]==110: return as_i64(sa_put(edit dst:, at:, text: b"null"))
+wire.lsrk	133	1	==	!=	refused	25	if kind==1 or kind==9:

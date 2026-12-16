@@ -44,6 +44,7 @@ cat "$S/gd.lsrk" tests/*.lsrk > "$S/private.lsrk"
 cat "$S/private.lsrk" "$S/replay.lsrk" > "$S/suite.lsrk"
 python3 oracle/audit.py "$S/suite.lsrk"
 "$LASER" test "$S/suite.lsrk" --target=native64 | tee "$S/test.log"
+./shared/check.sh
 (source oracle/check.sh)
 (source oracle/adapter/run.sh)
 python3 oracle/mutate.py > "$S/mutants.log"

@@ -1,0 +1,17 @@
+{
+  "command": "./check.sh large",
+  "build": "cargo rustc --locked --offline --release --manifest-path bench/Cargo.toml --bin exact-apple-tool -- -L native=$SEEDS_WORK -l static=seeds",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "source_hash": "03c0cd185b766c68c2b67d617267f399e87bd4f940f9878ad4ad4d5562cbf4b1",
+  "peak_process_bytes": 12887719936,
+  "equal_to_rust": {
+    "registry_field_bytes": 4294967296,
+    "source_bytes": 4294967302,
+    "output_bytes": 4294967299,
+    "staged_input_bytes": 4294967297,
+    "refusal_bytes": 90
+  }
+}

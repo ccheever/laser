@@ -1,0 +1,100 @@
+from "vendor/session/types.lsrk" import SesCapability, SesSpan
+
+// A capability describes an observation, never live authority. Kind
+// follows the session lead's ordinals. The completion tags are Response,
+// Failed, Called Ok, Called Err, Durable Ok and Durable Err.
+pub record SeCompletion:
+	key: SesCapability
+	tag: u32
+	detail: u32
+	operation: u64
+	attempt: u64
+	recovery: u32
+
+pub record SeStored:
+	item: SeCompletion
+	body: SesSpan
+	headers: SesSpan
+	end: u32
+
+pub record SeHeader:
+	name: SesSpan
+	value: SesSpan
+
+fn se_valid_completion(item: SeCompletion) -> bool:
+	if item.key.kind>3: return false
+	if item.tag==0: return item.detail<=65535
+	if item.tag==1: return item.detail<=4
+	if item.tag==2: return item.detail==0
+	if item.tag==3: return item.detail<=2
+	if item.recovery>1: return false
+	if item.tag==4: return item.detail==0
+	return item.tag==5 and item.detail<=3
+
+fn se_put_bytes(edit bytes: Slice[u8], first: u32, src: Slice[u8]) -> SesSpan:
+	requires first<=bytes.len and src.len<=bytes.len-first
+	facets no_gc, fuel
+	for i in 0..<src.len:
+		bytes[first+i]=src[i]
+	return SesSpan(first:, count: src.len)
+
+// Zero commits one step. A positive need names row and byte capacities
+// for a retry. All ones refuses invalid input. Only se_append publishes
+// the staged slot. A failed stage is overwritten at the same slot.
+@export_abi
+pub fn se_payload(edit slots: Slice[SeStored], index: u32, edit bytes: Slice[u8], item: SeCompletion, body: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if index==SE_INVALID or index>slots.len or not se_valid_completion(item): return SE_NONE
+	if (item.tag&1)!=0 and base_validate(body)!=as_u64(body.len): return SE_NONE
+	var first: u32=0
+	var h: u32=0
+	if index>0:
+		let prev=slots[index-1]
+		if prev.headers.count>SE_INVALID-prev.headers.first: return SE_NONE
+		h=prev.headers.first+prev.headers.count
+		first=prev.end
+	if body.len>SE_INVALID-first: return SE_NONE
+	let end=first+body.len
+	if index==slots.len or end>bytes.len: return (as_u64(index+1)<<32)|as_u64(end)
+	let span=se_put_bytes(edit bytes:, first:, src: body)
+	// Read metadata before publishing a row. A whole-record copy can
+	// require libc memmove on freestanding wasm32 with Clang 18.
+	let saved=SeCompletion(key: item.key, tag: item.tag, detail: item.detail, operation: item.operation, attempt: item.attempt, recovery: item.recovery)
+	slots[index]=SeStored(item: saved, body: span, headers: SesSpan(first: h, count: 0), end:)
+	return 0
+
+@export_abi
+pub fn se_header(edit slots: Slice[SeStored], index: u32, edit fields: Slice[SeHeader], edit bytes: Slice[u8], name, value: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if index>=slots.len: return SE_NONE
+	let row=slots[index]
+	if row.item.tag!=0 or row.headers.count>=SE_INVALID-row.headers.first: return SE_NONE
+	if base_validate(name)!=as_u64(name.len) or base_validate(value)!=as_u64(value.len): return SE_NONE
+	let pos=row.headers.first+row.headers.count
+	if name.len>SE_INVALID-row.end or value.len>SE_INVALID-row.end-name.len: return SE_NONE
+	let mid=row.end+name.len
+	let end=mid+value.len
+	if pos>=fields.len or end>bytes.len: return (as_u64(pos+1)<<32)|as_u64(end)
+	let a=se_put_bytes(edit bytes:, first: row.end, src: name)
+	let b=se_put_bytes(edit bytes:, first: mid, src: value)
+	fields[pos]=SeHeader(name: a, value: b)
+	slots[index]=SeStored(item: row.item, body: row.body, headers: SesSpan(first: row.headers.first, count: row.headers.count+1), end:)
+	return 0
+
+// First released match wins. Replay deliberately replaces generation.
+@export_abi
+pub fn se_remint(want: SesCapability, pending: Slice[SesCapability]) -> u32:
+	facets no_gc, fuel
+	var next=se_find(count: pending.len, previous: 0, matched: false)
+	while next!=SE_INVALID:
+		let live=pending[next-1]
+		let matched=se_live(ticket: want.ticket, session: want.session, owner: want.owner, other_ticket: live.ticket, other_session: live.session, other_owner: live.owner, same_kind: want.kind==live.kind)
+		let step=se_find(count: pending.len, previous: next, matched:)
+		if step==0: return next-1
+		next=step
+	return SE_INVALID
+
+@export_abi
+pub fn se_changed(before, after: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_compare(a: before, b: after)!=0

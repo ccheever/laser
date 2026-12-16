@@ -1,0 +1,21 @@
+// White-box checks for kmutate. Exercise the private field scanner
+// directly, including input that a typed public decoder rejects earlier.
+pub fn test_ea_field_scan_guards() -> bool:
+	facets no_gc, fuel
+	var ranges: FixedArray[u32,4]=fixed_new()
+	if ea_json_fields(schema: EA_TIME_SCHEMA, s: b"{\x22ingress_ms\x22:1,\x22observed_ms\x22:2}x", edit ranges: ranges.as_mut_slice()): return false
+	if ea_json_fields(schema: EA_LIST_SCHEMA, s: b"[[],true]", edit ranges: ranges.as_mut_slice().tail_mut(1)): return false
+	if ea_json_fields(schema: EA_LIST_SCHEMA, s: b"{\x22\\ud800\x22:1}", edit ranges: ranges.as_mut_slice()): return false
+	if ea_json_fields(schema: EA_LIST_SCHEMA, s: b"12", edit ranges: ranges.as_mut_slice()): return false
+	if ea_json_fields(schema: EA_LIST_SCHEMA, s: b"true", edit ranges: ranges.as_mut_slice()): return false
+	if ea_ignore_growing(b"[]]")!= -2: return false
+	if ea_ignore_growing(b"{}}")!= -2: return false
+	return ea_ignore_growing(b"[{},{}]")==7
+
+pub fn test_ea_detail_domain() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ea_origin_detail(tag: 12, index: 1, detail: 12, app: b"", name: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if ea_origin_detail(tag: 13, index: 1, detail: 12, app: b"", name: b"", edit dst: dst.as_mut_slice())!= -2: return false
+	if ea_origin_detail(tag: 10, index: 1, detail: 12, app: b"", name: b"", edit dst: dst.as_mut_slice())<=0: return false
+	return ea_origin_detail(tag: 13, index: 1, detail: 11, app: b"", name: b"", edit dst: dst.as_mut_slice())>0

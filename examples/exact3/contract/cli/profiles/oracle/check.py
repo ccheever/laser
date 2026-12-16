@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+import laser_test
 
 root = Path.cwd()
 oracle = root/'oracle'
@@ -43,24 +44,30 @@ def clean(s):
 
 def run(rung, name, cmd, cwd=work, reject=False):
     print(name, flush=True)
+    testing=cmd[:2]==[laser,'test']
+    if testing:
+        cmd=laser_test.command(laser,cmd[2])
     entry = dict(name=name, command=clean(shlex.join(map(str, cmd))), cwd=clean(str(cwd)))
     steps[str(rung)].append(entry)
-    result = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    (work/(name+'.log')).write_bytes(result.stdout)
+    result = subprocess.run(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE if testing else subprocess.STDOUT)
+    (work/(name+'.log')).write_bytes(result.stdout+(result.stderr or b''))
     text = result.stdout.decode(errors='replace')
     entry['exit'] = result.returncode
     if m := re.search(r'(?:LEAN )?(\d+)/(\d+)(?: CheckIr sites approved by Lean|\))', text):
         entry.update(approved=int(m[1]), residual=int(m[2])-int(m[1]))
-    if m := re.search(r'(\d+)/(\d+) passed \(Native', text):
-        entry.update(passed=int(m[1]), tests=int(m[2]))
-    if reject=='wake_json':
-        entry['refused'] = (result.returncode!=0 and '0/1 passed (Native' in text
-            and 'FAIL test_cli_profiles_wake_json: pilot=Ok(0)' in text
-            and text.count('test_cli_profiles_wake_json 0 0')==2)
-    elif reject and reject.startswith('case_'):
-        witness=re.search(r'FAIL (test_cli_profiles_\w+): pilot=Ok\(0\) arm1=`\1 0 0` arm2=`\1 0 0`',text)
-        entry['refused']=bool(result.returncode!=0 and witness and "3-arm parity test" in text)
-        if witness: entry['witness']=witness[1]
+    if testing:
+        checked=laser_test.report(text,cmd[2],result.returncode)
+        entry.update(passed=checked['passed'],tests=checked['passed']+checked['failed'],
+                     test_report_version=checked['test_report_version'],status='complete')
+        if reject:
+            witnesses=laser_test.witnesses(checked)
+            entry['refused']=bool(witnesses and len(witnesses)==checked['failed'] and
+                all(name.startswith('test_cli_profiles_') for name in witnesses))
+            if reject=='wake_json':
+                entry['refused']=witnesses==['test_cli_profiles_wake_json'] and entry['tests']==1
+            if witnesses: entry['witness']=witnesses[0]
+    elif reject and reject.startswith('skipped '):
+        entry['refused'] = result.returncode==8 and text.strip()==reject
     elif reject:
         entry['refused'] = result.returncode==7 and text.strip()=='mismatch '+reject
     if (not entry['refused'] if reject else result.returncode):
@@ -143,6 +150,24 @@ def bench():
     print('Combined process peak RSS (host units)',usage.ru_maxrss)
 
 
+def verify_base(vendor, snapshots):
+    # SNAPSHOT records provenance. A later release can carry identical bytes.
+    origin=(vendor/'SNAPSHOT').read_text().strip()
+    versions=sorted((v for v in snapshots.iterdir() if v.is_dir() and v.name.isdigit()),
+                    key=lambda v:int(v.name))
+    files=sorted(vendor.glob('*.lsrk'))
+    if not versions or not files:
+        raise ValueError('missing base snapshots or vendor files')
+    latest=versions[-1].name
+    for path in files:
+        data=path.read_bytes()
+        matches=[v.name for v in versions if (v/path.name).is_file() and data==(v/path.name).read_bytes()]
+        print(path.name,'matches',*matches)
+        if origin not in matches or latest not in matches:
+            raise ValueError(f'{path.name} must match both recorded {origin} and latest {latest}')
+    return latest
+
+
 def main():
     if sys.argv[1:] not in ([],['bench']):
         raise SystemExit('usage: ./check.sh [bench]')
@@ -150,13 +175,7 @@ def main():
         assert evidence['compiler_pin']==os.environ['K_PIN']
     if 'KPORT' in os.environ:
         evidence['pin_commands']=['cat $KPORT/exact3-pin','echo $K_PIN' if os.getenv('K_PIN') else 'cat $KPORT/compiler-pin']
-    snap = (root/'vendor/base/SNAPSHOT').read_text().strip()
-    versions=sorted(p for p in (root/'../../../base/snapshot').iterdir() if p.name.isdigit())
-    for path in sorted((root/'vendor/base').glob('*.lsrk')):
-        matches=[v.name for v in versions if (v/path.name).exists() and path.read_bytes()==(v/path.name).read_bytes()]
-        print(path.name,'matches',*matches)
-        assert matches and matches[-1]==snap==versions[-1].name,path
-    evidence['base_snapshot']=snap
+    evidence['base_snapshot']=verify_base(root/'vendor/base',root/'../../../base/snapshot')
     evidence['rustc_version']=run(2,'rustc',['rustc','--version']).strip()
     assert evidence['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
     run(2,'rust',['cargo','build','--offline','--locked','-p','contract','--lib','--message-format=json'],rust)
@@ -206,6 +225,8 @@ def main():
     from bypass import probe
     evidence['bypasses']=probe(work,rust,oracle,run)
     assert evidence['bypasses']==11
+    evidence['rust_answer_bypasses']=sum(t['name'].startswith('skip_') and t['refused'] for t in steps['2'])
+    assert evidence['rust_answer_bypasses']==11
 
 
 if __name__=='__main__':
@@ -218,5 +239,3 @@ if __name__=='__main__':
     finally:
         if not sys.argv[1:]:
             (work/'diff.json').write_text(json.dumps(evidence,indent=2)+'\n')
-            if failures:
-                shutil.copyfile(work/'diff.json',root/'evidence.json')

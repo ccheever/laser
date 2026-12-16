@@ -2,7 +2,7 @@ set -eu
 cd "$(dirname "$0")/.."
 : "${S:=$CARGO_TARGET_DIR/model-check}"
 mkdir -p "$S"
-cat verdict.lsrk storage.lsrk text.lsrk tags.lsrk protocol.lsrk record.lsrk checkpoint.lsrk schedule.lsrk app.lsrk "${1:-fixtures.lsrk}" engine.lsrk recovery.lsrk observe.lsrk step.lsrk trace.lsrk serde.lsrk instance.lsrk session.lsrk lib.lsrk > "$S/model.lsrk"
+cat verdict.lsrk storage.lsrk text.lsrk tags.lsrk protocol.lsrk record.lsrk checkpoint.lsrk schedule.lsrk app.lsrk "${1:-fixtures.lsrk}" engine.lsrk recovery.lsrk observe.lsrk step.lsrk trace.lsrk serde.lsrk instance.lsrk ledger.lsrk session.lsrk lib.lsrk > "$S/model.lsrk"
 python3 - "$S/model.lsrk" <<'PY'
 import re, sys
 from collections import Counter

@@ -1,0 +1,58 @@
+file	line	class	was	became	result	seconds	source
+shared/clock_api.lsrk	5	1	false	true	refused	1	if dst.len<2 or nanos>=1000000000: return false
+shared/clock_api.lsrk	5	1	or	and	refused	1	if dst.len<2 or nanos>=1000000000: return false
+shared/clock_api.lsrk	5	1	>=	>	refused	1	if dst.len<2 or nanos>=1000000000: return false
+shared/clock_api.lsrk	5	1	dst.len<2 or nanos>=1000000000	true	refused	1	if dst.len<2 or nanos>=1000000000: return false
+shared/clock_api.lsrk	5	1	dst.len<2 or nanos>=1000000000	false	refused	1	if dst.len<2 or nanos>=1000000000: return false
+shared/clock_api.lsrk	5	1	<	<=	refused	2	if dst.len<2 or nanos>=1000000000: return false
+shared/clock_api.lsrk	5	3	1000000000	1000000001	refused	1	if dst.len<2 or nanos>=1000000000: return false
+shared/clock_api.lsrk	5	3	2	1	refused	1	if dst.len<2 or nanos>=1000000000: return false
+shared/clock_api.lsrk	5	3	1000000000	999999999	refused	1	if dst.len<2 or nanos>=1000000000: return false
+shared/clock_api.lsrk	5	3	2	3	refused	1	if dst.len<2 or nanos>=1000000000: return false
+shared/clock_api.lsrk	8	3	0	1	refused	1	dst[0]=f64_to_bits(ah_clock_ms(sample:))
+shared/clock_api.lsrk	9	3	1	2	refused	1	dst[1]=ah_clock_find(sample:)
+shared/clock_api.lsrk	9	3	1	0	refused	1	dst[1]=ah_clock_find(sample:)
+shared/clock_api.lsrk	10	1	true	false	refused	1	return true
+shared/clock_api.lsrk	16	1	code==2	false	refused	1	if code==2: return 0
+shared/clock_api.lsrk	16	1	code==2	true	refused	1	if code==2: return 0
+shared/clock_api.lsrk	16	1	==	!=	refused	1	if code==2: return 0
+shared/clock_api.lsrk	16	3	2	1	refused	1	if code==2: return 0
+shared/clock_api.lsrk	16	3	0	1	refused	1	if code==2: return 0
+shared/clock_api.lsrk	16	3	2	3	refused	1	if code==2: return 0
+shared/clock_api.lsrk	17	1	==	!=	refused	1	if code==0: return 1
+shared/clock_api.lsrk	17	1	code==0	false	refused	1	if code==0: return 1
+shared/clock_api.lsrk	17	1	code==0	true	refused	1	if code==0: return 1
+shared/clock_api.lsrk	17	3	0	1	refused	1	if code==0: return 1
+shared/clock_api.lsrk	17	3	1	2	refused	1	if code==0: return 1
+shared/clock_api.lsrk	17	3	1	0	refused	1	if code==0: return 1
+shared/clock_api.lsrk	18	1	code==4	false	refused	1	if code==4: return 2
+shared/clock_api.lsrk	18	1	code==4	true	refused	1	if code==4: return 2
+shared/clock_api.lsrk	18	1	==	!=	refused	1	if code==4: return 2
+shared/clock_api.lsrk	18	3	2	3	refused	1	if code==4: return 2
+shared/clock_api.lsrk	18	3	4	3	refused	1	if code==4: return 2
+shared/clock_api.lsrk	18	3	2	1	refused	1	if code==4: return 2
+shared/clock_api.lsrk	18	3	4	5	refused	1	if code==4: return 2
+shared/clock_api.lsrk	19	1	code==5 or code==6 or code==8	false	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	19	1	or	and	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	19	1	or	and	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	19	1	code==5 or code==6 or code==8	true	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	19	1	==	!=	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	19	1	==	!=	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	19	1	==	!=	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	19	3	8	7	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	19	3	3	4	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	19	3	3	2	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	19	3	5	4	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	19	3	6	7	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	19	3	8	9	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	19	3	5	6	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	19	3	6	5	refused	1	if code==5 or code==6 or code==8: return 3
+shared/clock_api.lsrk	20	1	code==1	true	refused	1	if code==1: return 4
+shared/clock_api.lsrk	20	1	code==1	false	refused	1	if code==1: return 4
+shared/clock_api.lsrk	20	1	==	!=	refused	1	if code==1: return 4
+shared/clock_api.lsrk	20	3	1	2	refused	1	if code==1: return 4
+shared/clock_api.lsrk	20	3	4	5	refused	1	if code==1: return 4
+shared/clock_api.lsrk	20	3	4	3	refused	1	if code==1: return 4
+shared/clock_api.lsrk	20	3	1	0	refused	1	if code==1: return 4
+shared/clock_api.lsrk	21	3	5	6	refused	2	return 5
+shared/clock_api.lsrk	21	3	5	4	refused	1	return 5

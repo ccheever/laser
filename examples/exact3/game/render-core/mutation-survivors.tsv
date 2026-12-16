@@ -93,3 +93,7 @@ passes/pixel.lsrk	12	<	<=	SURVIVED	When height divided by rows equals the curren
 frame/report.lsrk	12	axis>1	false	SURVIVED	The axis is an unsigned index modulo two, so this extra verifier guard is unreachable for every loop iteration.
 frame/report.lsrk	12	false	true	SURVIVED	The axis is an unsigned index modulo two, so this extra verifier guard is unreachable for every loop iteration.
 producer/time.lsrk	6	>	>=	SURVIVED	The changed case is either sign of zero. The saturated signed conversion also returns zero. The comparison is false for NaN in both forms.
+shared/payload.lsrk	17	>=	>	SURVIVED	If held equals finish both branches return that same extent. Unequal inputs take the original branch.
+shared/slots.lsrk	54	<=	<	SURVIVED	This edits a proof annotation only. At entry the cursor equals used, so strict inequality is not provable. The executed loop condition and all writes are unchanged.
+shared/slots.lsrk	61	<=	<	SURVIVED	This edits a proof annotation only. At entry the cursor equals used, so strict inequality is not provable. The executed loop condition and all writes are unchanged.
+shared/epoch.lsrk	16	>	>=	SURVIVED	Only equality changes paths. Assigning newest to its existing value has no visible effect and both branches return that same value.

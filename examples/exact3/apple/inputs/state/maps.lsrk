@@ -1,0 +1,37 @@
+from "rows.lsrk" import AiRow
+pub fn ai_lower(edit rows: Slice[AiRow], count: u32, key: u64) -> u32:
+	facets fuel
+	requires count<=rows.len
+	var a: u32=0
+	var b=count
+	while a<b:
+		let i=a+(b-a)/2
+		if rows[i].key<key: a=i+1
+		else: b=i
+	return a
+
+// The host lends the live prefix and at most one spare row. An existing
+// key can still be overwritten in a full loan. -1 means no change,
+// -(index+2) replaces a row, and a nonnegative index inserts one.
+pub fn ai_put(edit rows: Slice[AiRow], count: u32, value: AiRow) -> i64:
+	facets fuel
+	if count>rows.len: return -1
+	let at=ai_lower(edit rows:, count:, key: value.key)
+	if at<count and rows[at].key==value.key:
+		rows[at]=value
+		return -2-as_i64(at)
+	if count==rows.len: return -1
+	var i=count
+	while i>at:
+		rows[i]=rows[i-1]
+		i=i-1
+	rows[at]=value
+	return as_i64(at)
+
+pub fn ai_delete(edit rows: Slice[AiRow], key: u64) -> i64:
+	facets fuel
+	let at=ai_lower(edit rows:, count: rows.len, key:)
+	if at==rows.len or rows[at].key!=key: return -1
+	for i in at+1..<rows.len:
+		rows[i-1]=rows[i]
+	return as_i64(at)

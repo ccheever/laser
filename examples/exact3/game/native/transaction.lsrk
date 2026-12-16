@@ -1,0 +1,20 @@
+// Each open attempt belongs to the pending replace. Only a collision
+// completion followed by a new create request advances the suffix.
+pub record GnReplace:
+	request: u32
+	attempt: u32
+
+@export_abi
+pub fn gn_issue(edit txn: GnReplace, result_code,seed,stop,full: u32) -> u32:
+	let next=gn_write(request: txn.request,result_code:,attempt: txn.attempt,seed:,stop:,full:)
+	if txn.request==5 and next==5: txn.attempt=txn.attempt+1
+	txn.request=next
+	return next
+
+@export_abi
+pub fn gn_temporary(txn: GnReplace, pid: u32,edit dst: Slice[u8]) -> u64:
+	var a: FixedArray[u8, 20]=fixed_new()
+	var b: FixedArray[u8, 20]=fixed_new()
+	let p=gd_decimal(edit dst: a.as_mut_slice(),n: as_u64(pid))
+	let q=gd_decimal(edit dst: b.as_mut_slice(),n: as_u64(txn.attempt))
+	return gn_message(a: b".exact-tmp-",b: a.as_slice().take(p),c: b"-",d: b.as_slice().take(q),e: b"",edit dst:)

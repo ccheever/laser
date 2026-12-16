@@ -171,7 +171,79 @@ fn codec_tag(c: Codec) -> u32 {
         Codec::I32 => 13,
     }
 }
-fn compare_build(i: usize, r: usize, counts: &mut [usize; 6]) {
+// Check the companion ABI and the remainder of the declaration stream
+// against the stock deserializer and the table hash for every accepted input.
+fn project(raw: &[u8], expected: Option<Schema>, cap: usize) {
+    let mut words = vec![0; raw.len() + 64];
+    let mut pool = vec![0; raw.len() * 2 + 64];
+    let mut work = vec![0; raw.len() + 64];
+    let mut source = vec![0; cap];
+    let result = k::plan_schema_build(
+        raw,
+        &mut vec![0; work.len()],
+        &mut vec![0; work.len()],
+        &mut work,
+        &mut source,
+        &mut words,
+        &mut pool,
+    )
+    .unwrap();
+    assert!(
+        result != -1 && (result > 0) == expected.is_some(),
+        "build {result} {raw:?}"
+    );
+    let Some(expected) = expected else { return };
+    let mut loan = Loan::new(&words, &pool);
+    let a = loan.arguments();
+    let value: Value = serde_json::from_slice(raw).unwrap();
+    let digests: Vec<_> = value["tables"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| digest::table_digest(t, &value["opcodes"]))
+        .collect();
+    assert_eq!(a.digests, digests);
+    assert_eq!(a.tables, expected.tables);
+    assert_eq!(a.header, expected.header);
+    assert_eq!(
+        a.table_names,
+        expected
+            .tables
+            .iter()
+            .map(|t| t.name.as_str())
+            .collect::<Vec<_>>()
+    );
+    let mut names: Vec<_> = expected.enums.into_iter().collect();
+    names.push((
+        "Stdlib".into(),
+        expected.stdlib.iter().map(|f| f.name.clone()).collect(),
+    ));
+    assert_eq!(a.enums, names);
+    assert_eq!(loan.word(), u64::from(expected.format_version));
+    let ops: Vec<_> = (0..loan.word())
+        .map(|_| Opcode {
+            name: loan.string(),
+            operands: loan.strings(),
+            format_extension: {
+                let n = loan.word();
+                (n != u64::MAX).then(|| loan.bytes(n))
+            },
+        })
+        .collect();
+    assert_eq!(ops, expected.opcodes);
+    let functions: Vec<_> = (0..loan.word())
+        .map(|_| StdlibEntry {
+            name: loan.string(),
+            params: loan.strings(),
+            optional: loan.strings(),
+            locale: loan.word() != 0,
+            returns: loan.string(),
+        })
+        .collect();
+    assert_eq!(functions, expected.stdlib);
+}
+
+fn compare_build(i: usize, r: usize, counts: &mut [usize; 10]) {
     let word = format!("a{i}_ɷ");
     let names = format!("a\0{word}\0b\0");
     let query = if r & 1 == 0 { &word } else { "missing" };
@@ -215,6 +287,10 @@ fn compare_build(i: usize, r: usize, counts: &mut [usize; 6]) {
         expected,
         "codec {tag}"
     );
+    let arg = k::plan_schema_codec_arg(tag.as_bytes()).unwrap();
+    assert_eq!(arg as u32, expected);
+    assert_eq!((arg >> 32) as usize, tag.find(':').map_or(0, |i| i + 1));
+    counts[6 + usize::from(arg as u32 == 0)] += 1;
     counts[usize::from(expected == 0)] += 1;
     let variants = match (r >> 8) % 16 {
         0 => "[]",
@@ -246,18 +322,8 @@ fn compare_build(i: usize, r: usize, counts: &mut [usize; 6]) {
         result != -1 && (result > 0) == ok,
         "schema {raw:?}, Rust {ok}, K {result}"
     );
-    if let Some(expected) = expected {
-        assert_eq!(
-            Token {
-                text: &text,
-                ends: &ends,
-                start: 0
-            }
-            .project(),
-            expected,
-            "projection {raw:?}"
-        );
-    }
+    project(&raw, expected, 32768);
+    counts[8 + usize::from(!ok)] += 1;
     counts[2 + usize::from(!ok)] += 1;
 }
 
@@ -319,32 +385,10 @@ fn projection_cases() -> usize {
     while !input.is_empty() {
         let n = u32::from_le_bytes(input[..4].try_into().unwrap()) as usize;
         let raw = &input[5..5 + n];
-        if input[4] != 0 {
-            let mut ends = vec![0; n];
-            let mut text = vec![0; n];
-            let size = k::plan_schema_generate(
-                raw,
-                1,
-                &mut ends,
-                &mut text,
-                &mut vec![0; n + 64],
-                &mut vec![0; 2_000_000],
-            )
-            .unwrap();
-            assert!(size > 0, "projection size {size}");
-            let reference: Schema =
-                serde_json::from_value(serde_json::from_slice(raw).unwrap()).unwrap();
-            assert_eq!(
-                Token {
-                    text: &text,
-                    ends: &ends,
-                    start: 0
-                }
-                .project(),
-                reference
-            );
-            projected += 1;
-        }
+        let expected = (input[4] != 0)
+            .then(|| serde_json::from_value(serde_json::from_slice(raw).unwrap()).unwrap());
+        projected += usize::from(expected.is_some());
+        project(raw, expected, 2_000_000);
         input = &input[5 + n..];
     }
     projected
@@ -357,7 +401,7 @@ fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     let mut seed = 0x5c48_2026_1215_u64;
     let mut json_counts = [0; 20];
-    let mut build_counts = [0; 6];
+    let mut build_counts = [0; 10];
     let mut row_counts = [0; 4];
     static POOL: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
     let pool = POOL.get_or_init(|| (0..1_000_060).map(|_| random(&mut seed) as u8).collect());

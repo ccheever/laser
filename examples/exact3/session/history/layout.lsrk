@@ -1,0 +1,43 @@
+from "text.lsrk" import base_validate
+from "types.lsrk" import SesResult
+
+// Feed one Find after absorbing the engine. Empty staging is also valid.
+// The result carries the next rank, or the first rejected rank.
+@export_abi
+pub fn ses_history_find(edit nodes: Slice[u32], rank, response, node: u32) -> SesResult:
+	if rank>=nodes.len: return SesResult(tag: 8, payload: rank)
+	if response==1: return SesResult(tag: 1, payload: rank)
+	if response!=0: return SesResult(tag: 2, payload: rank)
+	nodes[rank]=node
+	return SesResult(tag: 0, payload: rank+1)
+
+fn ses_history_eq(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+// The caller discards the entire staging loan on a nonzero result.
+// Window coordinates are widened before adding, as in State::layout.
+@export_abi
+pub fn ses_history_layout(edit values: Slice[u64], rank: u32, dimension: Slice[u8], frame, covered: bool, x, y, width, height: f32, baseline: bool, offset: f32) -> u32:
+	if rank>=values.len: return 8
+	if not frame: return 4
+	if covered: return 5
+	if base_validate(dimension)!=as_u64(dimension.len): return 9
+	let left=f32_to_f64(x)
+	let top=f32_to_f64(y)
+	let w=f32_to_f64(width)
+	let h=f32_to_f64(height)
+	var v: f64=0.0
+	if ses_history_eq(a: dimension,b: b"width"): v=w
+	else if ses_history_eq(a: dimension,b: b"height"): v=h
+	else if ses_history_eq(a: dimension,b: b"x") or ses_history_eq(a: dimension,b: b"left"): v=left
+	else if ses_history_eq(a: dimension,b: b"y") or ses_history_eq(a: dimension,b: b"top"): v=top
+	else if ses_history_eq(a: dimension,b: b"right"): v=left+w
+	else if ses_history_eq(a: dimension,b: b"bottom"): v=top+h
+	else if ses_history_eq(a: dimension,b: b"centerX"): v=left+w/2.0
+	else if ses_history_eq(a: dimension,b: b"centerY"): v=top+h/2.0
+	else if ses_history_eq(a: dimension,b: b"baseline"):
+		if not baseline: return 6
+		v=top+f32_to_f64(offset)
+	else: return 7
+	values[rank]=f64_to_bits(v)
+	return 0

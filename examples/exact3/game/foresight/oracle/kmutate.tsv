@@ -239,3 +239,43 @@ stream.lsrk	111	1	==	!=	refused	2	if col==stride: col=0	initial replay
 stream.lsrk	111	1	col==stride	true	refused	2	if col==stride: col=0	initial replay
 stream.lsrk	117	1	dst.len<20	false	refused	3	if dst.len<20: return 0	initial replay
 stream.lsrk	117	1	<	<=	refused	2	if dst.len<20: return 0	initial replay
+state.lsrk	8	3	0	1	refused	4	let invalid=FsReport(ok: 0,truncated: 0,samples: 0,pages: 0)	follow-up replay
+state.lsrk	9	1	rows.len!=order.len	true	refused	4	if rows.len!=order.len: return invalid	initial replay
+state.lsrk	9	1	rows.len!=order.len	false	refused	4	if rows.len!=order.len: return invalid	initial replay
+state.lsrk	9	1	!=	==	refused	4	if rows.len!=order.len: return invalid	initial replay
+state.lsrk	10	1	<	<=	refused	1	for i in 0..<rows.len: order[i]=0xffffffff	initial replay
+state.lsrk	14	1	cut	true	refused	8	if cut: truncated=1	initial replay
+state.lsrk	14	1	cut	false	refused	4	if cut: truncated=1	initial replay
+state.lsrk	15	1	<	<=	refused	2	for i in 0..<rows.len:	initial replay
+state.lsrk	18	1	slot>=rows.len or order[slot]!=0xffffffff	false	refused	4	if slot>=rows.len or order[slot]!=0xffffffff: return invalid	initial replay
+state.lsrk	18	1	>=	>	refused	3	if slot>=rows.len or order[slot]!=0xffffffff: return invalid	initial replay
+state.lsrk	18	1	slot>=rows.len or order[slot]!=0xffffffff	true	refused	7	if slot>=rows.len or order[slot]!=0xffffffff: return invalid	initial replay
+state.lsrk	18	1	or	and	refused	4	if slot>=rows.len or order[slot]!=0xffffffff: return invalid	initial replay
+state.lsrk	18	1	!=	==	refused	4	if slot>=rows.len or order[slot]!=0xffffffff: return invalid	initial replay
+state.lsrk	22	1	row.truncated!=0	true	refused	4	if row.truncated!=0: truncated=1	initial replay
+state.lsrk	22	1	!=	==	refused	4	if row.truncated!=0: truncated=1	initial replay
+state.lsrk	22	1	row.truncated!=0	false	refused	4	if row.truncated!=0: truncated=1	initial replay
+state.lsrk	22	3	1	2	refused	4	if row.truncated!=0: truncated=1	initial replay
+state.lsrk	23	3	1	0	refused	4	return FsReport(ok: 1,truncated:,samples:,pages:)	initial replay
+state.lsrk	29	1	>	>=	refused	5	requires capacity>0	follow-up replay
+state.lsrk	30	1	<	<=	refused	5	requires head<ticks.len	follow-up replay
+state.lsrk	31	1	<=	<	refused	6	requires count<=ticks.len	initial replay
+state.lsrk	35	1	as_u64(count)<capacity	false	refused	4	if as_u64(count)<capacity:	initial replay
+state.lsrk	35	1	<	<=	refused	4	if as_u64(count)<capacity:	initial replay
+state.lsrk	35	1	as_u64(count)<capacity	true	refused	4	if as_u64(count)<capacity:	initial replay
+state.lsrk	36	1	count==ticks.len	false	refused	8	if count==ticks.len: return FsRing(head:,slot: 0xffffffff,count:)	initial replay
+state.lsrk	36	1	==	!=	refused	4	if count==ticks.len: return FsRing(head:,slot: 0xffffffff,count:)	initial replay
+state.lsrk	36	1	count==ticks.len	true	refused	5	if count==ticks.len: return FsRing(head:,slot: 0xffffffff,count:)	initial replay
+state.lsrk	37	3	1	0	refused	4	size+=1	initial replay
+state.lsrk	41	1	first==count	true	refused	4	if first==count: first=0	initial replay
+state.lsrk	41	1	==	!=	refused	4	if first==count: first=0	initial replay
+state.lsrk	41	1	first==count	false	refused	4	if first==count: first=0	initial replay
+state.lsrk	47	1	<=	<	refused	5	requires head<=ticks.len	initial replay
+state.lsrk	50	1	<	<=	refused	1	for i in 0..<ticks.len:	initial replay
+state.lsrk	51	1	==	!=	refused	4	if slot==0: slot=ticks.len	initial replay
+state.lsrk	51	1	slot==0	false	refused	5	if slot==0: slot=ticks.len	initial replay
+state.lsrk	51	1	slot==0	true	refused	4	if slot==0: slot=ticks.len	initial replay
+state.lsrk	52	2	-	+	refused	4	slot=slot-1	initial replay
+state.lsrk	53	1	ticks[slot]<=target	true	refused	3	if ticks[slot]<=target: return FsCarry(request: 3,slot:)	initial replay
+state.lsrk	53	1	ticks[slot]<=target	false	refused	4	if ticks[slot]<=target: return FsCarry(request: 3,slot:)	initial replay
+state.lsrk	53	1	<=	<	refused	4	if ticks[slot]<=target: return FsCarry(request: 3,slot:)	initial replay

@@ -1,0 +1,61 @@
+fn ses_image_words(data: Slice[u8], edit dst: Slice[u64]) -> unit:
+	facets fuel
+	for i in 0..<dst.len: dst[i]=data.read_u64_le(i*8)
+	return
+
+fn ses_image_same(words: Slice[u64], data: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<words.len:
+		if words[i]!=data.read_u64_le(i*8): return false
+	return true
+
+fn ses_image_receive(edit rows: Arena[SesImageProjection], raw, pool, expected: Slice[u8], edit view: Slice[u64]) -> bool:
+	facets fuel
+	let n=raw.len/48
+	var report: FixedArray[u64,6]=fixed_new()
+	for i in 0..<n:
+		ses_image_words(data: raw.tail(48*i),edit dst: report.as_mut_slice())
+		let item=ea_image_row(rows: report.as_slice(),index: 0)
+		let slot=0x50000000b+as_u64(i)
+		if not ses_image_add(edit rows:,report: report.as_slice(),pool:,slot:): return false
+		let row=rows.at(i)
+		if item.session!=row.session or item.revision!=row.revision: return false
+		if item.node!=as_u32(row.identity) or item.generation!=as_u32(row.identity>>32): return false
+		if item.source.start!=as_u32(row.source) or item.source.count!=as_u32(row.source>>32): return false
+		if f32_to_bits(item.width)!=as_u32(row.dimensions) or f32_to_bits(item.height)!=as_u32(row.dimensions>>32): return false
+		ses_image_words(data: expected.tail((14+i*16)*8),edit dst: view.tail_mut(i*9).take_mut(9))
+	return true
+
+// Take reports in engine/api order and reader facts in projection
+// order. Use a separate core slot and generation for each input.
+fn ses_image_capture(raw, pool, expected, answer: Slice[u8], verdict: u32) -> bool:
+	facets fuel
+	var rows: Arena[SesImageProjection]=arena_new(0)
+	var header: FixedArray[u64,7]=fixed_new()
+	var view: FixedArray[u64,27]=fixed_new()
+	var packet: FixedArray[u64,55]=fixed_new()
+	var updates: FixedArray[u64,14]=fixed_new()
+	var changes: FixedArray[SesImageChange,3]=fixed_new()
+	let n=raw.len/48
+	if raw.len%48!=0 or n>3: return false
+	if not ses_image_receive(edit rows:,raw:,pool:,expected:,edit view: view.as_mut_slice()): return false
+	ses_image_words(data: expected,edit dst: header.as_mut_slice())
+	let used=ses_image_packet(rows:,header: header.as_slice(),view: view.as_slice().take(n*9),edit packet: packet.as_mut_slice())
+	if used==0 or used*8!=expected.len: return false
+	if not ses_image_same(words: packet.as_slice().take(used),data: expected): return false
+	var result: u32=0
+	if header[4]==0:
+		result=ce_image_sizes_for_scene(words: packet.as_slice().take(used),pool:,edit updates: updates.as_mut_slice())
+	else:
+		result=ce_image_sizes(words: packet.as_slice().take(used),pool:,edit updates: updates.as_mut_slice())
+	if result!=verdict: return false
+	if result!=0: return answer.len==0
+	let count=ses_image_changes(rows:,header: header.as_slice(),updates: updates.as_slice(),edit changes: changes.as_mut_slice())
+	if count==0 or as_u64(count)!=updates[0] or answer.len!=64+24*count: return false
+	if not ses_image_same(words: updates.as_slice().take(8),data: answer): return false
+	for i in 0..<count:
+		let row=rows.at(as_u32(updates[8+i*2]))
+		let pos=64+24*i
+		if (row.identity&0xffffffff)!=answer.read_u64_le(pos) or (row.identity>>32)!=answer.read_u64_le(pos+8): return false
+		if changes[i].slot!=0x50000000b+updates[8+i*2] or changes[i].dimensions!=answer.read_u64_le(pos+16): return false
+	return true

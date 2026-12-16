@@ -1,5 +1,117 @@
 # GPU painter audit response
 
+## Review of 03cc742837 on compiler 3214567e
+
+The findings in this section use the numbering from the latest review.
+The [ledger](coverage.csv) credits ten complete source files at rung 2,
+including raster.rs. Three source files still have host-owned work.
+
+### G1. Snapshot index
+
+The pre-edit check stopped at the index for snapshot 006. All nine
+[vendored files](vendor/base) now match snapshot 007 byte for byte.
+Only the index contents changed. The text module moved under 007, and
+the builder, mutation runner and EXGL replay use that path.
+[The snapshot check](oracle/snapshots.py) still requires the newest
+shared snapshot. It passed in a Git archive with all snapshots present.
+
+### G2. Overflow in public row endpoints
+
+Commit d7635084b0 added 19 [Rust cases](oracle/geometry.rs) in mode 29
+before changing K. The old implementation passed 12. Five trapped on
+addition and two returned the wrong byte. The cases include starts
+0xfffffff0 and 0xfffffff5 with width 0x20, queried at (5, 0) and
+(0xfffffff5, 0). Both starts give zero at both queries in release.
+
+[The K step](raster.lsrk) evaluates the endpoint even for different
+rows. It wraps in unchecked builds and refuses overflow before changing
+the cursor in checked builds. The [adapter](oracle/adapter/geometry.py)
+raises the Rust panic on refusal. The [Cargo wrapper](oracle/adapter/wrapper.py)
+forwards explicit overflow settings. In their absence the check follows
+debug assertions. The [boundary suite](oracle/boundaries/raster.lsrk)
+tests the last representable endpoint, the first overflowing endpoint,
+an empty cursor and a count above 2^32 without allocating that many spans.
+
+The [public API comparison](oracle/lookup.rs) checks 8,199 queries per
+profile against stock Rust, including the two review inputs. It compares
+the byte or panic for every query. Release and debug with checks disabled
+had zero panics. Debug and optimized with checks enabled had 1,247 each.
+All 32,796 outcomes matched. After each run a test-only binding flips the
+low bit returned by gp_lookup_byte and requires the public result to
+change from 7 to 6. This catches a caller that discards K's answer.
+
+### G3. Unsorted masks
+
+K now implements the pinned Rust partition_point probe order with a u64
+base, remaining size and index. After each midpoint comparison the size
+falls by floor(size / 2). A final comparison decides the insertion index.
+The adapter only lends the requested span. The six-row mask now returns
+7 at (5, 9) and (6, 9). All nine probes on that mask pass. A seeded
+rounding change to the next probe fails on (5, 9). This deliberately
+matches the pinned implementation on unsorted input. Rust does not
+guarantee the same result for unpartitioned slices across versions.
+
+### G4. Signed-zero tie
+
+N5 survived all five old raster boundary tests. The new
+test_gp_signed_zero_order checks both orders of the two zero encodings,
+self-comparisons and adjacent nonzero values. Removing the tie-break
+now fails this test. [The full check](oracle/extended.py) seeds N5
+and the endpoint guard, wrapping operator, search size and equality
+mutations. The raster boundaries also run on Wasm.
+
+### Independent mutation replay
+
+Each of the eight reviewer changes was reapplied separately in a
+temporary copy with the [family runner](oracle/mutations.py). N2 now
+changes the comparison that uses the computed endpoint.
+
+| Change | Failing test |
+|---|---|
+| N1 | test_gp_geometry_0 |
+| N2 | test_gp_geometry_3 |
+| N3 | test_gp_refusal |
+| N4 | test_gp_ink_193 |
+| N5 | test_gp_signed_zero_order |
+| N6 | test_gp_geometry_10 |
+| N7 | test_gp_geometry_1 |
+| N8 | test_gp_refusal |
+
+The new sample initially missed the solid and masked counters,
+horizontal edges and three failed arena pushes or calls. The raster
+tests now check both counters, contour edge count, the fourth cut and
+the propagation of failures through event sorting and row construction.
+All 40 raster mutations fail. A tile with no copies also exercises an
+exactly full slab. The [four new sweeps](oracle/mutation-counts.csv)
+cover raster, inbox, cache and journal. The 27 unchanged files keep
+their earlier pins and individual outcomes. Of 1,055 changes, 1,027
+were refused, none timed out and [28 were equivalent](mutation-survivors.tsv).
+
+### Remaining rows and test integrity
+
+K now chooses the slot and writes the record on borrowed reply and tile
+arrays. It decodes the resident glyph fields directly from the selected
+bank. Rust retains device dispatch and typed batches, Frame construction,
+shared bitmap lifetimes and the open rasterizer. The three rows stay
+partial. The five untouched files still require a GPU or Metal.
+
+Every laser test invocation in [check.py](oracle/check.py) reads the
+version 2 JSON report. It requires the requested path, a complete entry,
+all three arms, no fuel exhaustion, nonempty tests and consistent counts.
+A seeded change must produce an actual failed test. Entry errors and
+timeouts cannot count as mutation refusals.
+
+### Clean export outcome
+
+The [new evidence](evidence.json) records 1,540 fixed cases on all
+three K arms and Wasm, 74 extra boundary tests with 19 also on Wasm,
+and 157 rejected changes. All 119 adapter sites ran. Stock and adapted
+Rust failed the same six tests at graphics device discovery. The check
+wrote evidence and exited 1. The adapter passed 46 regular tests, seven
+ignored tests run explicitly and all 51 dependent tests. The full
+[comparison](research.md#verification-on-3214567e) includes the
+updated Lean counts and compiler-independent frame hashes.
+
 ## Update 6 follow-up
 
 The sections below this update describe the earlier audit runs. The

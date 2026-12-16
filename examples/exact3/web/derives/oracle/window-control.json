@@ -1,0 +1,332 @@
+{
+  "test": "window::window_mode_names_tokens_with_incompatible_shapes",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "runs": [
+    {
+      "tree": "stock",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mode_pins",
+      "exit": 101,
+      "passed": 2,
+      "failed": 7,
+      "ignored": 32,
+      "failures": [
+        "changing_modes_refuse_incompatible_binding_shapes_by_name",
+        "inherited_rows_awaiting_live_pin_projection_are_named",
+        "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+        "repairs::total_pin_publications",
+        "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+        "static_mode_pins_fold_to_the_engines_css_without_release_script",
+        "window::window_mode_script_bytes"
+      ]
+    },
+    {
+      "tree": "stock",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mode_pins -- --exact window::window_mode_names_tokens_with_incompatible_shapes --nocapture",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "tree": "stock",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mode_pins -- --exact window::window_mode_names_tokens_with_incompatible_shapes --nocapture",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "tree": "stock",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mode_pins -- --exact window::window_mode_names_tokens_with_incompatible_shapes --nocapture",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "tree": "linked",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mode_pins",
+      "exit": 101,
+      "passed": 2,
+      "failed": 7,
+      "ignored": 32,
+      "failures": [
+        "changing_modes_refuse_incompatible_binding_shapes_by_name",
+        "inherited_rows_awaiting_live_pin_projection_are_named",
+        "mode_delivery_is_selected_by_computed_pins_across_region_arms",
+        "repairs::total_pin_publications",
+        "seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check",
+        "static_mode_pins_fold_to_the_engines_css_without_release_script",
+        "window::window_mode_script_bytes"
+      ]
+    },
+    {
+      "tree": "linked",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mode_pins -- --exact window::window_mode_names_tokens_with_incompatible_shapes --nocapture",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "tree": "linked",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mode_pins -- --exact window::window_mode_names_tokens_with_incompatible_shapes --nocapture",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    },
+    {
+      "tree": "linked",
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --test mode_pins -- --exact window::window_mode_names_tokens_with_incompatible_shapes --nocapture",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0,
+      "failures": []
+    }
+  ],
+  "alternating": {
+    "pairs": 100,
+    "args": [
+      "--exact",
+      "window::window_mode_names_tokens_with_incompatible_shapes",
+      "--nocapture"
+    ],
+    "stock": {
+      "passed": 50,
+      "failures": [
+        {
+          "pair": 1,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 3,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 4,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 5,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 10,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 18,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 23,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 24,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 25,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 26,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 28,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 30,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 31,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 35,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 37,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 39,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 42,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 44,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 45,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 47,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 48,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 49,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 51,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 52,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 53,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 54,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 55,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 56,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 59,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 62,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 63,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 64,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 66,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 67,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 68,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 69,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 72,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 74,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 75,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 77,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 78,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 83,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 84,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 87,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 88,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 93,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 95,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 97,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 98,
+          "site": "web/tests/mode_pins.rs:43:5"
+        },
+        {
+          "pair": 99,
+          "site": "web/tests/mode_pins.rs:43:5"
+        }
+      ]
+    },
+    "linked": {
+      "passed": 100,
+      "failures": []
+    },
+    "method": "Use the mode_pins executables reported by Cargo above. In each web directory run a fresh process for the exact test. Stock first in odd pairs, linked first in even pairs. Two test threads. No tracing. The additional traced run used DERIVES_TRACE=1 on linked."
+  },
+  "traced": {
+    "exit": 0,
+    "calls": {
+      "web_address_credential_events": 4,
+      "web_derives_standalone": 34,
+      "web_derives_length": 58,
+      "web_derives_children": 20,
+      "web_derives_flat": 20,
+      "web_derives_enabled": 14,
+      "web_leaf_updates_emit": 6
+    }
+  },
+  "original": {
+    "tree": "linked",
+    "transcript": "oracle/web36-failure.txt",
+    "site": "web/tests/mode-pins/window.rs:409:9",
+    "exit_code_expected": "nonzero",
+    "exit_code_received": 0
+  }
+}

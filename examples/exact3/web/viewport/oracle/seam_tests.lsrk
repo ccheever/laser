@@ -1,0 +1,430 @@
+pub fn test_web_viewport_actions() -> bool:
+	facets fuel
+	var handlers: FixedArray[u32,4]=fixed_new()
+	var actions: FixedArray[u32,10]=fixed_new()
+	var resources: FixedArray[u32,14]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	let flags=b"\x00\x01"
+	let data=b"\xff\x2a\x01\x00\x00\x00\xff"
+	actions[4]=1
+	actions[8]=1
+	actions[9]=6
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 1,platforms: flags)!=1: return false
+	ids[0]=web_view_none()
+	ids[1]=1
+	if web_viewport_gated_view(data:,platforms: flags,resources: resources.as_slice(),handlers: handlers.as_slice(),actions: actions.as_slice(),timers: ids.as_slice().take(0),mutations: ids.as_slice().take(1),refreshes: ids.as_slice().take(0))!=0: return false
+	for i in 0..<4:
+		if i==3: handlers[1]=1
+		var timer: u32=0
+		var mutation: u32=1
+		var refresh: u32=0
+		if i==0: timer=1
+		if i==1: mutation=2
+		if i==2: refresh=1
+		if web_viewport_gated_view(data:,platforms: flags,resources: resources.as_slice(),handlers: handlers.as_slice(),actions: actions.as_slice(),timers: ids.as_slice().tail(1).take(timer),mutations: ids.as_slice().take(mutation),refreshes: ids.as_slice().tail(1).take(refresh))!=1: return false
+	handlers[1]=0
+	resources[11]=1
+	if web_viewport_gated_view(data:,platforms: flags,resources: resources.as_slice(),handlers: handlers.as_slice(),actions: actions.as_slice(),timers: ids.as_slice().take(0),mutations: ids.as_slice().take(0),refreshes: ids.as_slice().take(0))!=1: return false
+	actions[9]=5
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 1,platforms: flags)!=1: return false
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 1,platforms: b"\x01\x00")!=0: return false
+	actions[9]=4
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 1,platforms: flags)!=0: return false
+	return true
+
+pub fn test_web_viewport_action_limits() -> bool:
+	facets fuel
+	var actions: FixedArray[u32,5]=fixed_new()
+	var resources: FixedArray[u32,7]=fixed_new()
+	let data=b"\x2a\x01\x00\x00\x00"
+	actions[4]=1
+	if web_viewport_action(data: b"\x24",actions: actions.as_slice(),id: 0,platforms: b"\x01")!=0: return false
+	actions[4]=5
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 0,platforms: b"\x01")!=-3: return false
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 1,platforms: b"\x01")!=-3: return false
+	actions[3]=4294967295
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 0,platforms: b"\x01")!=-3: return false
+	actions[3]=1
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 0,platforms: b"\x01")!=-3: return false
+	for i in 0..<4:
+		var nr: u32=7
+		var nh: u32=0
+		var na: u32=5
+		var ni: u32=0
+		if i==0: nr=6
+		if i==1: nh=1
+		if i==2: na=4
+		if i==3: ni=1
+		if web_viewport_gated_view(data:,platforms: b"\x01",resources: resources.as_slice().take(nr),handlers: actions.as_slice().take(nh),actions: actions.as_slice().take(na),timers: actions.as_slice().take(0),mutations: actions.as_slice().take(0),refreshes: actions.as_slice().tail(3).take(ni))!=-3: return false
+	var args: FixedArray[u64,3]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	args[1]=4294967301
+	args[2]=17
+	if web_viewport_gate_codes(start: 1,count: 2,args: args.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=args[1] or dst[1]!=17: return false
+	if web_viewport_gate_codes(start: 1,count: 2,args: args.as_slice(),edit dst: dst.as_mut_slice().tail_mut(1))!=-1: return false
+	return web_viewport_gate_codes(start: 4294967295,count: 2,args: args.as_slice(),edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_viewport_unsettled() -> bool:
+	facets fuel
+	var stack: FixedArray[u64,8]=fixed_new()
+	var ins: FixedArray[u64,32]=fixed_new()
+	var derives: FixedArray[u64,1]=fixed_new()
+	let data=b"\x07\x00\x00\x00\x00\x28\x03\x28\xff"
+	derives[0]=web_viewport_pack(at: 6,count: 2)
+	if web_viewport_walk_literal(code: 6,data:,derives: derives.as_slice(),unsettled: b"\x01",edit stack: stack.as_mut_slice(),edit ins: ins.as_mut_slice())!=1: return false
+	if web_viewport_walk_literal(code: 6,data:,derives: derives.as_slice(),unsettled: b"\x00",edit stack: stack.as_mut_slice(),edit ins: ins.as_mut_slice())!=0: return false
+	if web_viewport_walk_literal(code: 6,data:,derives: derives.as_slice(),unsettled: b"",edit stack: stack.as_mut_slice(),edit ins: ins.as_mut_slice())!=-3: return false
+	if web_viewport_walk_literal(code: 6,data:,derives: derives.as_slice(),unsettled: b"\x01",edit stack: stack.as_mut_slice().tail_mut(7),edit ins: ins.as_mut_slice())!=-1: return false
+	derives[0]+=1
+	return web_viewport_walk_literal(code: 6,data:,derives: derives.as_slice(),unsettled: b"\x01",edit stack: stack.as_mut_slice(),edit ins: ins.as_mut_slice())==0
+
+pub fn test_web_viewport_sites() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,16]=fixed_new()
+	var regions: FixedArray[u32,10]=fixed_new()
+	var arms: FixedArray[u32,2]=fixed_new()
+	var tags: FixedArray[u32,4]=fixed_new()
+	var bindings: FixedArray[u32,5]=fixed_new()
+	var baked: FixedArray[u32,1]=fixed_new()
+	var local: FixedArray[u32,2]=fixed_new()
+	var stack: FixedArray[u64,4]=fixed_new()
+	var empty: FixedArray[u64,1]=fixed_new()
+	var ins: FixedArray[u64,24]=fixed_new()
+	var sites: FixedArray[u32,6]=fixed_new()
+	var branches: FixedArray[u32,6]=fixed_new()
+	var owners: FixedArray[u32,2]=fixed_new()
+	var hidden: FixedArray[u32,2]=fixed_new()
+	var mount: FixedArray[u32,1]=fixed_new()
+	let none=web_view_none()
+	nodes[1]=none
+	nodes[5]=1
+	nodes[9]=none
+	nodes[10]=1
+	regions[1]=none
+	regions[2]=none
+	regions[9]=2
+	tags[1]=1
+	tags[2]=3
+	bindings[3]=2
+	local[0]=none
+	let data=b"\x03\x28\xff"
+	let surfs=b"\x00\x00\x01\x00"
+	let marks=b"\x00\x01"
+	let answers=b"\x05\x08\x09"
+	for i in 0..<27:
+		local[1]=none
+		baked[0]=none
+		nodes[0]=0
+		nodes[7]=0
+		bindings[1]=0
+		bindings[3]=2
+		var choice: u32=0
+		var mark: u32=0
+		var surface: u32=0
+		if i==1: baked[0]=0
+		if i==2: baked[0]=1
+		if i==3: local[1]=0
+		if i==4: local[1]=1
+		if i==5: nodes[7]=1
+		if i==6: nodes[0]=2
+		if i==7: bindings[1]=3
+		if i==8 or i==9: bindings[3]=3
+		if i==9: mark=1
+		if i==10: surface=2
+		if i==11: choice=1
+		if i==12: choice=2
+		if i==13: local[1]=2
+		if i==14: nodes[5]=2
+		if i==15:
+			nodes[5]=1
+			nodes[0]=1
+		var nn: u32=16
+		var nt: u32=4
+		var nc: u32=1
+		var ns: u32=0
+		var no: u32=0
+		var nh: u32=0
+		var ni: u32=0
+		regions[2]=none
+		regions[5]=0
+		if i==16: nn=15
+		if i==17: nt=3
+		if i==18: nc=0
+		if i==19: ns=1
+		if i==20: no=1
+		if i==21: nh=1
+		if i==22 or i==23:
+			regions[2]=1
+			choice=2
+		if i==24:
+			choice=2
+			regions[5]=1
+			mark=1
+			ni=24
+		if i==25:
+			nodes[0]=9
+			ni=24
+		if i==26:
+			bindings[3]=0
+		let comps=b"\x00\x01"
+		var comp: u32=0
+		if i==23: comp=1
+		let rc=web_viewport_visibility(nodes: nodes.as_slice().take(nn),regions: regions.as_slice(),arms: arms.as_slice(),bindings: bindings.as_slice(),baked: baked.as_slice(),tags: tags.as_slice().take(nt),local: local.as_slice(),surfaces: surfs.tail(surface).take(2),marked: marks.tail(mark).take(1),component: comps.tail(comp).take(nc),choices: answers.tail(choice).take(1),data:,derives: empty.as_slice().take(0),unsettled: b"",edit stack: stack.as_mut_slice(),edit ins: ins.as_mut_slice().tail_mut(ni),edit sites: sites.as_mut_slice().tail_mut(ns),edit branches: branches.as_mut_slice(),edit owners: owners.as_mut_slice().tail_mut(no),edit hidden: hidden.as_mut_slice().tail_mut(nh),edit mount: mount.as_mut_slice())
+		if i==24:
+			if rc!=-1: return false
+			continue
+		if i==13 or i==14 or (i>=16 and i<=21):
+			if rc!=-3: return false
+			continue
+		if rc!=0: return false
+		if i==11 and branches[4]!=2: return false
+		if i==12 and branches[4]!=1: return false
+		if i==22 and branches[0]!=2: return false
+		if i==23 and branches[0]!=0: return false
+		if i==0 or i==9 or i==15 or i==26:
+			if hidden[0]!=2 or hidden[1]!=5 or mount[0]!=2: return false
+		else if i==1:
+			if hidden[0]!=2 or hidden[1]!=0 or mount[0]!=1: return false
+		else if i==2:
+			if hidden[0]!=0 or hidden[1]!=5 or mount[0]!=2: return false
+		else if mount[0]!=0 or hidden[0]!=0 or hidden[1]!=0: return false
+	return true
+
+pub fn test_web_viewport_list_view() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,16]=fixed_new()
+	var regions: FixedArray[u32,20]=fixed_new()
+	var arms: FixedArray[u32,1]=fixed_new()
+	var tags: FixedArray[u32,4]=fixed_new()
+	var ancestors: FixedArray[u32,2]=fixed_new()
+	var flags: FixedArray[u8,2]=fixed_new()
+	var bindings: FixedArray[u32,5]=fixed_new()
+	var codes: FixedArray[u64,2]=fixed_new()
+	var empty: FixedArray[u64,1]=fixed_new()
+	let none=web_view_none()
+	let pitch=b"\x01\x00"
+	tags[0]=4
+	tags[1]=3
+	tags[2]=5
+	tags[3]=1
+	nodes[0]=4
+	nodes[1]=none
+	nodes[2]=none
+	nodes[9]=none
+	nodes[10]=0
+	nodes[13]=1
+	regions[2]=none
+	regions[10]=1
+	regions[11]=1
+	regions[12]=none
+	regions[14]=7
+	regions[15]=4
+	regions[16]=1
+	regions[17]=6
+	bindings[1]=5
+	for i in 0..<10:
+		var mode=none
+		var nt: u32=4
+		var na: u32=0
+		var want: i32=0
+		if i==1 or i==2:
+			nodes[8]=3
+			if i==2: mode=1
+			want=1
+		if i==3:
+			nodes[8]=4
+			want=1
+		if i==4:
+			mode=0
+			nodes[8]=0
+		if i==5:
+			mode=2
+			want=-3
+		if i==6:
+			nt=3
+			want=-3
+		if i==7:
+			na=1
+			want=-1
+		if i==8:
+			nodes[9]=1
+			want=-3
+		if i==9:
+			nodes[9]=0
+			nodes[8]=3
+		let rc=web_viewport_lists(nodes: nodes.as_slice(),regions: regions.as_slice(),arms: arms.as_slice(),tags: tags.as_slice().take(nt),pitch:,platforms: i!=9,mode:,edit ancestors: ancestors.as_mut_slice().tail_mut(na),edit flags: flags.as_mut_slice())
+		if rc!=want: return false
+		if i==0 and (flags[1]!=3 or flags[0]!=2 or ancestors[1]!=260): return false
+	if web_viewport_containment(nodes: nodes.as_slice(),bindings: bindings.as_slice(),prop: 5,pitch:,edit sites: flags.as_mut_slice())!=1: return false
+	if web_viewport_containment(nodes: nodes.as_slice(),bindings: bindings.as_slice(),prop: 4,pitch:,edit sites: flags.as_mut_slice())!=0: return false
+	if web_viewport_containment(nodes: nodes.as_slice(),bindings: bindings.as_slice(),prop: 5,pitch: b"",edit sites: flags.as_mut_slice())!=-3: return false
+	if web_viewport_roots(regions: regions.as_slice(),id: 2,arms: empty.as_slice().take(0),edit codes: codes.as_mut_slice())!=-3: return false
+	if web_viewport_roots(regions: regions.as_slice(),id: 1,arms: empty.as_slice().take(0),edit codes: codes.as_mut_slice())!=2: return false
+	return codes[0]==30064771076 and codes[1]==4294967302
+
+pub fn test_web_viewport_gate_edges() -> bool:
+	facets fuel
+	var actions: FixedArray[u32,10]=fixed_new()
+	var resources: FixedArray[u32,7]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	let data=b"\x2a\x00\x00\x00\x00"
+	actions[3]=5
+	actions[9]=5
+	ids[1]=1
+	if web_viewport_action(data:,actions: actions.as_slice(),id: 0,platforms: b"\x01")!=0: return false
+	for i in 0..<4:
+		let flags=b"\x00\x01"
+		var nf: u32=1
+		var nm: u32=0
+		var start: u32=0
+		var want: i32=-3
+		if i==0: nf=2
+		if i==1: start=1
+		if i==2: want=0
+		if i==3:
+			nm=2
+			want=1
+		let result=web_viewport_gated_view(data:,platforms: flags.tail(nm/2).take(nf),resources: resources.as_slice(),handlers: ids.as_slice().take(0),actions: actions.as_slice(),timers: ids.as_slice().take(0),mutations: ids.as_slice().take(nm),refreshes: ids.as_slice().tail(start).take(1-nm/2))
+		if result!=want: return false
+	return true
+
+pub fn test_web_viewport_version_walk() -> bool:
+	facets fuel
+	var roots: FixedArray[u64,2]=fixed_new()
+	var derives: FixedArray[u64,1]=fixed_new()
+	var args: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[u32,7]=fixed_new()
+	var bodies: FixedArray[u64,1]=fixed_new()
+	var inputs: FixedArray[u64,2]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var stack: FixedArray[u64,16]=fixed_new()
+	var ins: FixedArray[u64,24]=fixed_new()
+	var seen: FixedArray[u8,1]=fixed_new()
+	var requests: FixedArray[u64,6]=fixed_new()
+	var slots: FixedArray[u32,2]=fixed_new()
+	let data=b"\x07\x00\x00\x00\x00\x08\x00\x00\x00\x00\x06\x01\x00\x00\x00\x06\x00\x00\x00\x00"
+	roots[0]=5
+	roots[1]=5
+	derives[0]=web_viewport_pack(at: 5,count: 5)
+	rows[2]=1
+	rows[3]=1
+	rows[4]=1
+	slots[1]=1
+	args[0]=web_viewport_pack(at: 10,count: 5)
+	args[1]=web_viewport_pack(at: 15,count: 5)
+	let checks=b"\x00\x01"
+	for i in 0..<6:
+		var nv: u32=0
+		var nr: u32=7
+		var nd: u32=1
+		var na: u32=2
+		var want: i64=24
+		if i==1:
+			nv=1
+			want=6
+		if i==2:
+			nr=6
+			want=-3
+		if i==3:
+			nd=0
+			want=-3
+		if i==4:
+			na=1
+			want=-3
+		if i==5: rows[4]=0
+		if i==5: want=18
+		let n=web_viewport_list_walk(data:,roots: roots.as_slice(),derives: derives.as_slice().take(nd),args: args.as_slice().take(na),pages: args.as_slice().take(0),resources: rows.as_slice().take(nr),validated: checks.tail(nv).take(1),edit bodies: bodies.as_mut_slice(),edit inputs: inputs.as_mut_slice(),edit ends: ends.as_mut_slice(),edit stack: stack.as_mut_slice(),edit ins: ins.as_mut_slice())
+		if n!=want: return false
+		if i!=0 and i!=1: continue
+		let result=web_viewport_versions(ins: ins.as_slice().take(as_u32(n)),router: 1,navigation: false,flat: false,live: true,slots: slots.as_slice(),state: checks,validated: checks.tail(nv).take(1),paged: b"\x01",edit seen: seen.as_mut_slice(),edit requests: requests.as_mut_slice())
+		if requests[0]!=8589934592: return false
+		if i==0:
+			if result!=4294967300 or requests[1]!=21474836480 or requests[2]!=17179869185 or requests[3]!=4294967296: return false
+		else if result!=3 or requests[1]!=30064771072 or requests[2]!=4294967296: return false
+	return true
+
+pub fn test_web_viewport_version_limits() -> bool:
+	facets fuel
+	var ins: FixedArray[u64,12]=fixed_new()
+	var seen: FixedArray[u8,1]=fixed_new()
+	var requests: FixedArray[u64,4]=fixed_new()
+	var slots: FixedArray[u32,2]=fixed_new()
+	let states=b"\x00\x02"
+	for i in 0..<14:
+		var n: u32=6
+		var cut: u32=0
+		var state: u32=0
+		var count: u32=1
+		var router: u32=0
+		var want: i64=1
+		ins[1]=6
+		ins[2]=0
+		if i<5: want=-3
+		if i==0: n=5
+		if i==1:
+			cut=2
+			want=-1
+		if i>=2 and i<=4:
+			ins[1]=as_u64(i+4)
+			ins[2]=1
+		if i==5:
+			count=0
+			want=1
+		if i==6:
+			state=1
+			want=0
+		if i==7:
+			n=12
+			ins[1]=7
+			ins[7]=7
+		if i==8: ins[1]=8
+		if i==9: ins[1]=43
+		if i==10: ins[1]=60
+		if i==11:
+			ins[1]=42
+			want=0
+		if i==12:
+			router=2
+			want=4294967297
+		if i==13:
+			ins[1]=55
+			want=0
+		let result=web_viewport_versions(ins: ins.as_slice().take(n),router:,navigation: true,flat: true,live: false,slots: slots.as_slice().take(count),state: states.tail(state).take(1),validated: b"\x01",paged: b"\x00",edit seen: seen.as_mut_slice(),edit requests: requests.as_mut_slice().tail_mut(cut))
+		if result!=want: return false
+		if i==5 and requests[0]!=12884901888: return false
+		if i>=7 and want==1 and requests[0]!=(ins[1]<<32): return false
+		if i==12 and requests[0]!=25769803776: return false
+	var ends: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,5]=fixed_new()
+	ends[0]=1
+	ends[1]=2
+	ends[2]=3
+	ends[3]=6
+	if web_viewport_order_versions(text: b"zaznav",ends: ends.as_slice(),navigation: true,edit dst: dst.as_mut_slice())!=4: return false
+	return dst[0]==2 and dst[1]==0 and dst[2]==4 and dst[3]==1
+
+pub fn test_web_viewport_version_text() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,48]=fixed_new()
+	if web_viewport_version_text(op: 0,id: 0,edit dst: dst.as_mut_slice())!=-3: return false
+	if web_viewport_version_text(op: 4,id: 2,edit dst: dst.as_mut_slice().tail_mut(44))!=-1: return false
+	if web_viewport_version_text(op: 2,id: 13,edit dst: dst.as_mut_slice())!=12 or not dst.as_slice().eq_at(0,b"!!liveReader"): return false
+	if web_viewport_version_text(op: 3,id: 13,edit dst: dst.as_mut_slice())!=23 or not dst.as_slice().eq_at(0,b"binding dependency slot"): return false
+	if web_viewport_version_text(op: 4,id: 13,edit dst: dst.as_mut_slice())!=19 or not dst.as_slice().eq_at(0,b"bindingVersions[13]"): return false
+	if web_viewport_version_text(op: 5,id: 13,edit dst: dst.as_mut_slice())!=21 or not dst.as_slice().eq_at(0,b"resources[13].version"): return false
+	if web_viewport_version_text(op: 6,id: 13,edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"s13"): return false
+	if web_viewport_version_text(op: 8,id: 13,edit dst: dst.as_mut_slice())!=19 or not dst.as_slice().eq_at(0,b"resources[13].value"): return false
+	if web_viewport_version_text(op: 43,id: 13,edit dst: dst.as_mut_slice())!=21 or not dst.as_slice().eq_at(0,b"resources[13].pending"): return false
+	if web_viewport_version_text(op: 44,id: 13,edit dst: dst.as_mut_slice())!=21 or not dst.as_slice().eq_at(0,b"mutations[13].pending"): return false
+	if web_viewport_version_text(op: 45,id: 13,edit dst: dst.as_mut_slice())!=20 or not dst.as_slice().eq_at(0,b"resources[13].failed"): return false
+	if web_viewport_version_text(op: 50,id: 13,edit dst: dst.as_mut_slice())!=21 or not dst.as_slice().eq_at(0,b"resources[13].failure"): return false
+	if web_viewport_version_text(op: 51,id: 13,edit dst: dst.as_mut_slice())!=21 or not dst.as_slice().eq_at(0,b"mutations[13].failure"): return false
+	if web_viewport_version_text(op: 52,id: 13,edit dst: dst.as_mut_slice())!=21 or not dst.as_slice().eq_at(0,b"mutations[13].failure"): return false
+	if web_viewport_version_text(op: 53,id: 13,edit dst: dst.as_mut_slice())!=21 or not dst.as_slice().eq_at(0,b"resources[13].current"): return false
+	if web_viewport_version_text(op: 56,id: 13,edit dst: dst.as_mut_slice())!=21 or not dst.as_slice().eq_at(0,b"resources[13].hasMore"): return false
+	if web_viewport_version_text(op: 57,id: 13,edit dst: dst.as_mut_slice())!=20 or not dst.as_slice().eq_at(0,b"resources[13].capped"): return false
+	if web_viewport_version_text(op: 58,id: 13,edit dst: dst.as_mut_slice())!=25 or not dst.as_slice().eq_at(0,b"resources[13].pendingMore"): return false
+	if web_viewport_version_text(op: 59,id: 13,edit dst: dst.as_mut_slice())!=24 or not dst.as_slice().eq_at(0,b"resources[13].failedMore"): return false
+	if web_viewport_version_text(op: 60,id: 13,edit dst: dst.as_mut_slice())!=25 or not dst.as_slice().eq_at(0,b"resources[13].failureMore"): return false
+	return true

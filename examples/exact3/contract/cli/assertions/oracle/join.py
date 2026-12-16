@@ -15,7 +15,7 @@ evaluator={
 }
 core=['vendor/core_eval/'+name+'.lsrk' for name in evaluator]
 lower=['vendor/lower/bytes.lsrk','vendor/lower/asserts.lsrk']
-modules=pages+lower+numbers+core+['vnext.lsrk','assert_scenarios.lsrk','previews.lsrk','why.lsrk','snapshots.lsrk','page_errors.lsrk','page_pass.lsrk','assert_flow.lsrk','turns.lsrk','matches.lsrk','payloads.lsrk','links.lsrk','leases.lsrk']
+modules=pages+lower+numbers+core+['vnext.lsrk','assert_scenarios.lsrk','previews.lsrk','why.lsrk','snapshots.lsrk','page_errors.lsrk','page_pass.lsrk','assert_flow.lsrk','turns.lsrk','matches.lsrk','payloads.lsrk','links.lsrk','leases.lsrk','seams.lsrk','provenance_pass.lsrk']
 
 def join(directory,selected=None):
     def tabs(m):
@@ -33,4 +33,25 @@ def join(directory,selected=None):
                 text='\n'.join(text[text.index(first):text.index(end,text.index(first))] for first,end in ranges)
         src.append(re.sub('^ +',tabs,text,flags=re.M))
     whole='\n'.join(src)
-    return '\n'.join([x for x in whole.splitlines() if x.startswith('from ')]+[x for x in whole.splitlines() if not x.startswith('from ')])+'\n'
+    # Multiple consumers use the same schema and source-table imports.
+    # Keep one occurrence per public name from each defining sibling.
+    imports=[]
+    seen=set()
+    for line in whole.splitlines():
+        if not line.startswith('from '): continue
+        owner,names=line.split(' import ')
+        fields=[]
+        for name in names.split(', '):
+            if (owner,name) not in seen:
+                seen.add((owner,name))
+                fields.append(name)
+        if fields: imports.append(owner+' import '+', '.join(fields))
+    return '\n'.join(imports+[x for x in whole.splitlines() if not x.startswith('from ')])+'\n'
+
+def stage_shared(root,work):
+    import shutil
+    shared=root.parent/'shared'
+    shutil.copyfile(root.parent/'shared.lsrk',work/'shared.lsrk')
+    for name in ('diagnostics','scenario','scenario_scope','pure_scope','pure_cache','source_table','context','provenance','injectors','providers'):
+        shutil.copyfile(shared/(name+'.lsrk'),work/(name+'.lsrk'))
+    shutil.copyfile(root.parent/'paths/workspace_policy.lsrk',work/'workspace_policy.lsrk')

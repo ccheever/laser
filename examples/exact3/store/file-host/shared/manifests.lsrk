@@ -1,0 +1,46 @@
+// Append an immutable manifest image before publishing the new range.
+// Both previous ranges are invalidated on show_manifest.
+pub record ManifestPair:
+	a: u32
+	a_len: u32
+	b: u32
+	b_len: u32
+
+pub fn manifest_empty() -> ManifestPair:
+	return ManifestPair(a: 0,a_len: 0,b: 0,b_len: 0)
+
+pub fn manifest_write(edit pair: ManifestPair, edit images: Arena[u8], slot: u32, bytes: Slice[u8], reset: bool) -> bool:
+	requires slot<2
+	facets fuel
+	let base=images.len
+	for i in 0..<bytes.len:
+		if not images.push(bytes[i]):
+			for j in 0..<i:
+				images.pop()
+			return false
+	if reset: pair=manifest_empty()
+	if slot==0:
+		pair.a=base
+		pair.a_len=bytes.len
+	else:
+		pair.b=base
+		pair.b_len=bytes.len
+	return true
+
+pub fn manifest_show(edit pair: ManifestPair, edit images: Arena[u8], generation: u64, bytes: Slice[u8]) -> bool:
+	facets fuel
+	if generation==0: return false
+	return manifest_write(edit pair:,edit images:,slot: as_u32((generation-1)%2),bytes:,reset: true)
+
+pub fn manifest_read(pair: ManifestPair, images: Arena[u8], slot: u32, edit dst: Slice[u8]) -> u32:
+	requires slot<2
+	facets fuel
+	var base=pair.a
+	var count=pair.a_len
+	if slot==1:
+		base=pair.b
+		count=pair.b_len
+	if dst.len>=count:
+		for i in 0..<count:
+			dst[i]=images.at(base+i)
+	return count

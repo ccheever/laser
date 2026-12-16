@@ -1,0 +1,5 @@
+// The evaluation provider compares numeric keys by representation,
+// including signed zero and NaN payloads, even inside aggregate keys.
+@export_abi
+pub fn cp_rows_key_equal(a, b: Slice[u8]) -> bool:
+	return ce_equal(a:, b:, bits: true)==1

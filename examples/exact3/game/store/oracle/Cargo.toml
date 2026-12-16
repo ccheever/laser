@@ -31,3 +31,7 @@ path = "boundaries.rs"
 [[bin]]
 name = "store-groups"
 path = "scenarios.rs"
+
+[[bin]]
+name = "store-clients"
+path = "clients.rs"

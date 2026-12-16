@@ -1,0 +1,101 @@
+// exact-model verdict ordinals omitted by the state group's selected imports.
+const CE_DATA_UNKNOWN: u32=11
+const CE_DATA_CONSUMED: u32=12
+const CE_DATA_CANCELLED: u32=14
+const CE_DATA_SUSPENDED: u32=7
+
+@export_abi
+pub fn ce_check_reply_admitted(data: bool, current, supplied: u64, session, epoch: bool, construction, state: u32, owner, ticket: u64) -> u32:
+	if current!=supplied: return EA_WRONG_SESSION
+	if not data: return CE_DATA_UNKNOWN
+	if not session or not epoch: return EA_STALE_GENERATION
+	if construction!=EA_ACCEPTED: return construction
+	if state>2: return CE_DATA_UNKNOWN
+	if owner!=ticket: return EA_OWNER_GONE
+	if state==1: return CE_DATA_CONSUMED
+	if state==2: return CE_DATA_CANCELLED
+	return EA_ACCEPTED
+
+@export_abi
+pub fn ce_accepts_reply(admission: u32) -> bool:
+	return admission==EA_ACCEPTED
+
+@export_abi
+pub fn ce_data_sample_reply(current, supplied: u64, state: u32) -> bool:
+	return current==supplied and state==0
+
+@export_abi
+pub fn ce_replay_delivered(at_ms, observed: u64, present, sampled: bool) -> u64:
+	if not present: return 0
+	if sampled: return ~observed
+	return ~at_ms
+
+// Operation 50 decodes an HTTP response, 51 resolves a conditional,
+// 52 reports an HTTP status, 53..56 select failure codes, 57 carries a
+// call error, 58 decodes a call and 59..62 refuse a mismatched reply.
+@export_abi
+pub fn ce_deliver_reply(data, http: bool, tag, status, failure: u32, ok: bool) -> u32:
+	if not data: return CE_DATA_UNKNOWN
+	if not http:
+		if tag!=2: return 59
+		if ok: return 58
+		return 57
+	if tag==0:
+		if status==304: return 51
+		if status>=200 and status<300: return 50
+		return 52
+	if tag==1:
+		if failure<3: return 53+failure
+		return 56
+	if tag==2: return 60
+	if tag==3: return 61
+	return 62
+
+@export_abi
+pub fn ce_deliver_reply_unlanded(data: bool) -> u32:
+	if not data: return CE_DATA_UNKNOWN
+	return 0
+
+@export_abi
+pub fn ce_data_call_answer(room, decoded, conforms: bool) -> u32:
+	if not room: return 1
+	if decoded and conforms: return 0
+	return EA_REPLY_REFUSED
+
+@export_abi
+pub fn ce_data_receipt(live, suspended, door, invalid: bool) -> u32:
+	if live:
+		if suspended: return CE_DATA_SUSPENDED
+		if door: return CE_DATA_UNKNOWN
+		return EA_QUEUE_FULL
+	if invalid: return EA_REPLY_REFUSED
+	return EA_COMMIT_REFUSED
+
+@export_abi
+pub fn ce_data_land(invalid: bool, refusal: u32) -> u32:
+	if invalid: return EA_REPLY_REFUSED
+	return refusal
+
+@export_abi
+pub fn ce_data_call_write(http, committed, member, paged, resource: bool) -> u32:
+	if http or not committed: return 0
+	if member: return 2
+	if paged or not resource: return 0
+	return 1
+
+@export_abi
+pub fn ce_data_call_visits(visits, settled: u64, keep: bool) -> u64:
+	if keep: return visits+1+settled
+	return visits+1
+
+@export_abi
+pub fn ce_released_calls(data: bool) -> bool:
+	return data
+
+@export_abi
+pub fn ce_work_events(data, session: bool) -> bool:
+	return data and session
+
+@export_abi
+pub fn ce_data_routed(routes, router, written: bool) -> bool:
+	return routes and router and written

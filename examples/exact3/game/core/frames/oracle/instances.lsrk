@@ -106,3 +106,14 @@ pub fn test_gc_frames_piece_max_count() -> bool:
 	if work.probes!=1: return false
 	if gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 2147483648, value: 0, repeat: false): return false
 	return work.probes==1
+
+pub fn test_gc_frames_piece_reordered_birth() -> bool:
+	facets fuel
+	var rows: Arena[GcFramesPiece]=arena_new(0)
+	var spare: Arena[u32]=arena_new(0)
+	var work=gc_frames_zero_work()
+	if not gc_frames_insert_pieces(edit rows:, edit spare:, edit work:, count: 3, value: 42, repeat: false): return false
+	work=gc_frames_zero_work()
+	if not gc_frames_retain_pieces(edit rows:, spare:, edit work:, prefix: 2, seed: 0): return false
+	if rows.at(2).before!=42 or rows.at(2).value!=43 or rows.at(4).value!=42: return false
+	return work.probes==6 and work.written==2 and work.changed==2

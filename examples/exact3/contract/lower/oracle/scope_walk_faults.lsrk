@@ -1,0 +1,53 @@
+from "lexical.lsrk" import ct_scope_create
+from "scope_walk.lsrk" import ClScopeWalk, ClWalkFrame, cl_walk_open, cl_walk_step, cl_walk_resolve
+from "occurrences.lsrk" import ClOccurrence
+
+@export_abi
+pub fn cl_walk_guard(op, value: u32) -> bool:
+  facets fuel
+  var scopes: FixedArray[u32,7]=fixed_new()
+  var bindings: FixedArray[u32,4]=fixed_new()
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var args: FixedArray[u32,3]=fixed_new()
+  if op>=3: return false
+  args[op]=value
+  let walk=cl_walk_open(generation: args[0], component: args[1])
+  if not ct_scope_create(edit scopes: scopes.as_mut_slice(), generation: 0): return false
+  return not cl_walk_resolve(walk:, scopes: scopes.as_slice(), bindings: bindings.as_slice(), edit visits:, name: args[2], visit: 0)
+
+fn cl_walk_probe_i(i: u32) -> bool:
+  facets fuel
+  var scopes: FixedArray[u32,11]=fixed_new()
+  var bindings: FixedArray[u32,4]=fixed_new()
+  var pairs: FixedArray[u32,6]=fixed_new()
+  var stack: Arena[ClWalkFrame]=arena_new(0)
+  var walk=cl_walk_open(generation: 42+i, component: 0)
+  if not ct_scope_create(edit scopes: scopes.as_mut_slice(), generation: 42+i): return false
+  var n: u32=2
+  if i==1: n=3
+  if i==2: n=4
+  if i==3: pairs[0]=4294967295
+  if i==4: pairs[1]=4294967293
+  if i==5: walk.generation=1
+  if i==6: walk.scope=1
+  if i==7: walk.component=1
+  if i==8: scopes[2]=2
+  if i==9: n=0
+  var op: u32=59
+  if i==2: op=65
+  let ok=cl_walk_step(edit walk:, edit stack:, edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), op:, pairs: pairs.as_slice().take(n))
+  if ok!=(i==10): return false
+  if i==10:
+    if cl_walk_step(edit walk:, edit stack:, edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), op: 2, pairs: pairs.as_slice().take(2)): return false
+    if cl_walk_step(edit walk:, edit stack:, edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), op: 66, pairs: pairs.as_slice().take(0)): return false
+    if cl_walk_step(edit walk:, edit stack:, edit scopes: scopes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), op: 4, pairs: pairs.as_slice().take(0)): return false
+    if walk.scope!=1 or scopes[1]!=2 or stack.len!=1: return false
+  else if stack.len!=0 or scopes[1]!=1: return false
+  return true
+
+@export_abi
+pub fn cl_walk_capacity() -> bool:
+  facets fuel
+  for i in 0..<11:
+    if not cl_walk_probe_i(i:): return false
+  return true

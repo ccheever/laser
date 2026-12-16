@@ -11,8 +11,11 @@ import sys
 import tempfile
 
 import records
+from inventory import coverage_path
 import shared_checks
 import batch_probe
+import entry_probe
+import world_lock_probe
 import published
 from projections import declarations, selected
 
@@ -41,15 +44,11 @@ def sources(group):
         yield from sorted(folder.glob("*.lsrk"))
 
 
-def scoped_toml(path, text):
-    # The two frozen reader ABIs have different event strides (13 and 16).
-    # Give the older one a namespace in the scratch source, retaining every
-    # token inside literals and comments and the original vendored modules.
-    if path not in (ROOT/"catalogue_inputs/config.lsrk",
-                    ROOT/"catalogue_inputs/vendor/base/toml/reader.lsrk"):
-        return text
-    token = r'//[^\n]*|b?"(?:\\.|[^"\\])*"|\b(?:bt_\w+|base_toml\w*)\b'
-    return re.sub(token,lambda m: "at_ci13_"+m[0] if m[0].startswith(("bt_","base_toml")) else m[0],text)
+def approvals(log):
+    match = re.search(r"(?:LEAN (\d+)/(\d+)|(\d+)/(\d+) CheckIr sites approved by Lean)", log)
+    if not match:
+        raise ValueError("missing Lean approval counts")
+    return tuple(int(n) for n in match.groups() if n is not None)
 
 
 def graph(groups):
@@ -80,6 +79,32 @@ def graph(groups):
                 raise ValueError(f"not a declaration projection: {path}")
             required.update(decls)
         projections[key] = selected(text, " ".join(k for k in names(text) if k in required))
+    # Core Plan bundles the decimal parser inside native0. Canvas
+    # vendors the same declarations in two standalone number modules.
+    # Only share declarations that both consumers actually selected.
+    # A different implementation must fail the join, never win by order.
+    native = ROOT / "vendor/engine/core_plan/native/vendor"
+    canvas = ROOT / "canvas/vendor/num"
+    supplied = {path for path, _ in inputs}
+    for part, provider in [(canvas/"decimal.lsrk", native/"native0.lsrk"),
+                           (canvas/"records.lsrk", native/"num/records.lsrk")]:
+        if part not in supplied or provider not in supplied:
+            continue
+        key = hashlib.sha256(part.read_bytes()).digest()
+        original = hashlib.sha256(provider.read_bytes()).digest()
+        if key == original:
+            continue
+        pattern = r"^(?:pub )?(?:record|const|fn) (\w+)\b"
+        names_here = re.findall(pattern, projections[key], re.M)
+        names_there = set(re.findall(pattern, projections[original], re.M))
+        common = [k for k in names_here if k in names_there]
+        if not common:
+            continue
+        shared = " ".join(common)
+        if selected(projections[key], shared) != selected(projections[original], shared):
+            raise ValueError(f"conflicting number declarations in {part} and {provider}")
+        remaining = " ".join(k for k in names_here if k not in names_there)
+        projections[key] = selected(projections[key], remaining)
     used, seen, pieces, paths = set(), set(), [], []
     def add(path, group):
         data = path.read_bytes()
@@ -93,7 +118,7 @@ def graph(groups):
         projection = projections.get(digest)
         if projection is None:
             projection = declarations(path, data.decode())
-        for line in scoped_toml(path,projection).splitlines():
+        for line in projection.splitlines():
             match = IMPORT.fullmatch(line)
             if not match:
                 body.append(line)
@@ -106,6 +131,9 @@ def graph(groups):
             candidates = [path.parent / name, ROOT / group / name,
                           ROOT / group / "vendor/base" / name, ROOT / "vendor/base" / name,
                           ROOT / name]
+            if path.parent in (ROOT/"shared", ROOT/"vendor/toml"):
+                # Reuse the world's unmodified reader and renderer.
+                candidates.extend([ROOT/"vendor/toml"/name, ROOT/"world/vendor/toml"/name])
             dep = next((p.resolve() for p in candidates if p.is_file()), None)
             if not dep or not dep.is_relative_to(ROOT):
                 raise ValueError(f"{path.relative_to(ROOT)} cannot resolve {name}")
@@ -136,7 +164,7 @@ def build(groups):
     (folder / "lean.log").write_text(run.stdout)
     if run.returncode:
         raise RuntimeError(run.stdout[:1800])
-    ok, total = map(int, re.search(r"LEAN (\d+)/(\d+)", run.stdout).groups())
+    ok, total = approvals(run.stdout)
     print(f"Joined {len(paths)} source files from {groups}, Lean {ok}/{total}", flush=True)
     return dict(groups=groups, order=paths, command="laser " + " ".join(cmd[1:]),
                 sha256=hashlib.sha256(source.encode()).hexdigest(), approved=ok, residual=total-ok)
@@ -158,7 +186,7 @@ def wasm_build():
     (folder / "wasm.log").write_text(log)
     if p.returncode:
         raise RuntimeError(log[:1600])
-    a,n = map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
+    a,n = approvals(log)
     smoke = subprocess.check_output(["node",ROOT/"oracle/joined_wasm.js","joined.wasm"],
                                     cwd=folder,text=True)
     print(f"Joined Wasm Lean {a}/{n} {smoke.strip()}",flush=True)
@@ -170,6 +198,21 @@ def integration_failures(record):
     # Diagnostics records the stock and linked failures separately.
     # Keep the exact commands and test counts, without host-local paths
     # or multi-page captured output from the copied workspace.
+    # The haptics writer uses a flat checks list. Include only actual
+    # suites. The negative controls are supposed to exit nonzero.
+    if isinstance(record.get("checks"),list):
+        failures=[]
+        for check in record["checks"]:
+            if not isinstance(check,dict) or not check.get("exit") or not check.get("failed"):
+                continue
+            case={k:check[k] for k in ("step","command","exit","passed","failed","ignored",
+                                       "filtered","failures","reference") if k in check}
+            diagnostic=re.search(r"Swift has [0-9]+ lines, ceiling [0-9]+",check.get("output",""))
+            if diagnostic:
+                case["refusal"]=diagnostic[0]
+            failures.append(case)
+        if failures:
+            return failures
     probe = record.get("rung3", {})
     if not isinstance(probe, dict):
         return []
@@ -187,9 +230,21 @@ def integration_failures(record):
 
 def run_group(group, arguments, details=None):
     if group == "controls":
-        return subprocess.call([sys.executable, "-B", "oracle/check.py", *arguments])
-    if group in ("selection", "catalogue"):
+        original = subprocess.call([sys.executable, "-B", "oracle/check.py", *arguments])
+        if arguments == ["bench"] or not (ROOT / group / "check.sh").is_file():
+            return original
+        # Keep the original hook oracle when a writer adds a local suite.
+        local_args = ["build"] if arguments == ["build"] else []
+        local = run_copy(group, local_args, details)
+        if details is not None:
+            details.update(original_exit=original, controls_exit=local, controls_args=local_args)
+        return original or local
+    if group == "catalogue":
         return subprocess.call(["./check.sh", *arguments], cwd=ROOT / group)
+    return run_copy(group, arguments, details)
+
+
+def run_copy(group, arguments, details=None):
     # A group's own script can refresh that group's evidence. Never write
     # its checkout from the lead lane. Copy the shared files with it.
     with tempfile.TemporaryDirectory(prefix=group+"-", dir=WORK) as scratch:
@@ -202,7 +257,11 @@ def run_group(group, arguments, details=None):
         peer.mkdir()
         (peer/"snapshot").symlink_to(snapshots.resolve(), target_is_directory=True)
         env = os.environ.copy()
-        env.pop("AT_WORK", None)
+        if group == "selection":
+            # The original selection suite uses the controls Cargo overlay.
+            env["AT_WORK"] = str(WORK)
+        else:
+            env.pop("AT_WORK", None)
         # Pass AT_SDKROOT to the group. Only its native Laser calls
         # need the older linker stubs. AppKit tests use active Xcode.
         # Swift identifies a module by its cache path. Reusing the
@@ -219,7 +278,22 @@ def run_group(group, arguments, details=None):
         # with this already-sourced environment and isolated Cargo root.
         command = ([sys.executable,"-B","oracle/check.py"] if group=="haptics"
                    else ["bash","check.sh"])
+        # Preserve the package checker's own exit. When its cached
+        # view detaches, diagnose the same fresh binary independently.
+        package_wasm = target / "packages/packages.wasm"
+        prior = package_wasm.stat().st_mtime_ns if package_wasm.is_file() else None
         status = subprocess.call([*command, *arguments], cwd=clone / group, env=env)
+        if (group == "packages" and status and details is not None and package_wasm.is_file()
+                and package_wasm.stat().st_mtime_ns != prior):
+            vectors = clone / group / "oracle/vectors.tsv"
+            expected = len(vectors.read_bytes().splitlines()) + 2
+            retry = subprocess.run(["node", ROOT/"oracle/wasm.js", package_wasm, str(expected)],
+                                   env=env, text=True, capture_output=True)
+            details["fresh_view_replay"] = dict(
+                command=f"node oracle/wasm.js packages.wasm {expected}",
+                sha256=hashlib.sha256(package_wasm.read_bytes()).hexdigest(),
+                exit=retry.returncode, output=(retry.stdout+retry.stderr)[:1000])
+            print("Independent package replay", details["fresh_view_replay"], flush=True)
         if status and details is not None and evidence.is_file() and evidence.stat().st_mtime_ns != previous:
             try:
                 failures = integration_failures(json.loads(evidence.read_text()))
@@ -237,11 +311,11 @@ def aggregate(rows):
     combined = []
     for item in rows:
         group = item["group"]
-        path = Path("coverage.csv") if group == "controls" else Path(group) / "coverage.csv"
+        path = coverage_path(group)
         local = {}
         if path.is_file():
             for row in csv.DictReader(path.read_text().splitlines()):
-                if group != "controls":
+                if path.parent == Path(group):
                     row["k_paths"] = " ".join(
                         (ROOT / group / p).resolve().relative_to(ROOT).as_posix()
                         for p in row["k_paths"].split())
@@ -265,10 +339,12 @@ def aggregate(rows):
 def main():
     mode = sys.argv[1:]
     snapshots = published.verify(ROOT)
+    if mode == ["audit"]:
+        raise SystemExit(subprocess.call([sys.executable,"-B","catalogue/oracle/audit_check.py",WORK/"joined-targets.json"]))
     if mode == ["bench"]:
         raise SystemExit(run_group("controls", mode))
-    if mode not in ([], ["build"], ["joined"], ["integrate"]):
-        raise SystemExit("usage: ./check.sh [build|joined|bench|integrate]")
+    if mode not in ([], ["build"], ["joined"], ["integrate"], ["targets"]):
+        raise SystemExit("usage: ./check.sh [targets|build|joined|bench|integrate|audit]")
     rows = manifest()
     groups = [row["group"] for row in rows if list(sources(row["group"]))]
     # A coordinated compiler update can replace the executable while
@@ -283,15 +359,18 @@ def main():
     try:
         results["records"] = records.verify(WORK / "records")
         print("Cross-module record checks", results["records"], flush=True)
-        results["shared_interfaces"] = shared_checks.all_checks()
+        previous = os.environ.get("AT_PREVIOUS_TARGETS", "") if mode == ["targets"] else None
+        results["shared_interfaces"] = shared_checks.all_checks(previous)
         results["recipe_vectors"] = batch_probe.verify()
+        results["entry_vectors"] = entry_probe.verify(compare=mode not in (["build"], ["targets"]))
+        results["world_lock_vectors"] = world_lock_probe.verify(compare=mode not in (["build"], ["targets"]))
         results["joined"] = build(groups)
         results["joined_wasm"] = wasm_build()
     except Exception as err:
         print("Joined graph:", err, file=sys.stderr, flush=True)
         failures.append("joined")
     checks = {}
-    for row in rows:
+    for row in ([] if mode == ["targets"] else rows):
         group = row["group"]
         launcher = Path(group) / "check.sh"
         if group != "controls" and not launcher.exists():
@@ -303,6 +382,10 @@ def main():
             # Repeat every landed writer's check on a merge. The lead's
             # mutation sweeps run in the full check separately.
             args = ["build"] if group in ("controls", "selection", "catalogue") else []
+        elif mode == ["build"] and group == "packages":
+            # The package writer names the release archive, native
+            # parity, Wasm and hand-seeded fault checks "verify".
+            args = ["verify"]
         else:
             args = mode if group == "controls" or mode == ["build"] else []
         print("Checking", group, flush=True)
@@ -318,7 +401,7 @@ def main():
             "exit": status, **details}
         if status:
             failures.append(group)
-    if mode != ["build"] and "selection" in groups and "joined" not in failures:
+    if mode not in (["build"], ["targets"]) and "selection" in groups and "joined" not in failures:
         import linked
         try:
             results["linked"] = linked.check()
@@ -328,16 +411,28 @@ def main():
         except Exception as err:
             print(f"Joined adapters failed: {err}", file=sys.stderr, flush=True)
             failures.append("linked")
+    if mode in ([],["joined"],["integrate"]) and "joined" not in failures and "catalogue" in groups:
+        manifest_path=WORK/"audit-inputs.json"
+        # Only a successful library build can reach this point. Retain
+        # independent group failures in the parent run and its audit input.
+        manifest_path.write_text(json.dumps(dict(**results,group_failures=failures,failures=[f for f in failures if f=="joined"])))
+        status=subprocess.call([sys.executable,"-B","catalogue/oracle/audit_check.py",manifest_path])
+        if status:
+            failures.append("catalogue audit")
+        else:
+            results["audit"]=json.loads((WORK/"joined/audit-check.json").read_text())
     if compiler != hashlib.sha256(Path(LASER).read_bytes()).hexdigest():
         failures.append("compiler changed during check")
     if proof_hash != hashlib.sha256(checker.read_bytes()).hexdigest():
         failures.append("Lean checker changed during check")
     results.update(checks=checks, failures=failures)
-    if mode != ["build"]:
+    if mode not in (["build"], ["targets"]):
         aggregate(rows)
     dest = WORK / "joined-build.json" if mode else Path("joined.json")
     if mode == ["joined"]:
         dest = WORK / "joined-merge.json"
+    if mode == ["targets"]:
+        dest = WORK / "joined-targets.json"
     dest.write_text(json.dumps(results, indent=2) + "\n")
     if failures:
         raise SystemExit("Combined check failed: " + ", ".join(failures))

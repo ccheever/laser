@@ -6,3 +6,7 @@ M2	wm_failure	code<=44	code<44
 M4	wm_read_run	for c in 0..<4:	for c in 0..<3:
 M6	wm_seek	t!=t or t<old	t!=t
 M8	wm_cast	18446744073709551616.0	9223372036854775808.0
+MA	wm_hold	for i in 0..<3:	for i in 0..<2:
+MC	wm_token	and s[q+86]==0	and true
+MD	wm_photo	b[pos+8]=f64_to_bits(color_clamp(v: speed.x,lo: -10000.0,hi: 10000.0))	b[pos+8]=f64_to_bits(color_clamp(v: speed.x,lo: -10000.0,hi: 100000.0))
+MG	wm_cached	for i in 0..<13:	for i in 0..<12:

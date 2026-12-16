@@ -7,3 +7,5 @@ record.lsrk	167	<	<=	base_digits returns at least one byte even for zero, or a n
 transport.lsrk	70	root!=3 and root!=1	false	For a primitive root the next base_pull gives end or error. No valid positional field can follow it. A syntax error stays sticky. Both paths refuse and publish no token.
 transport.lsrk	83	false	true	The key event already validated the complete escaped string. Decoding never grows beyond its raw encoding. The input-sized buffer has consumed only decoded bytes from preceding fields, so this negative count is unreachable.
 session.lsrk	112	>	>=	At equality both branches leave m[31] equal to the same revision. No effect or allocation occurs.
+session_buffers.lsrk	33	<	<=	Only dst.len == 7 differs. Empty input already fails. For any nonempty input (7 - 7) / 3 is zero, so the next condition rejects it too.
+config_windows.lsrk	32	>	>=	When rows equals size the assignment stores exactly the existing size. Neither path has any other effect.

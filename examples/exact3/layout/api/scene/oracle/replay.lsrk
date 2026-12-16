@@ -151,3 +151,44 @@ fn la_scene_apply_trace(records: Slice[u64], count: u32, want: Slice[u64]) -> bo
 					if records[at+k]!=want[w+k]: return false
 		if not found: return false
 	return true
+
+// Run a diff through the 25-word elastic protocol. Every lent prefix
+// starts empty and grows only to the length K requests in state word 22,
+// as the Rust adapter does. Budgets cycle through `budgets`, including
+// zero. Each charge is counted once across a growth request, so the units
+// spent equal the stock cost unless the cold direct path applies (direct).
+// Returns the operation count, or LA_SCENE_NONE on any protocol fault.
+fn la_scene_elastic_trace(edit s: Slice[u64], rows, edges, budgets: Slice[u64], cost, limit: u32, direct: bool, edit stack: Slice[u64], edit meta: Slice[u64], edit pool: Slice[u64], edit pending: Slice[u64], edit heap: Slice[u64], edit ops: Slice[u64], edit consumed: Slice[u64]) -> u32:
+	facets fuel
+	var lens: FixedArray[u64, 6]=fixed_new()
+	var spent: u32=0
+	var requests: u32=0
+	for i in 0..<limit:
+		let budget=budgets[i%budgets.len]
+		s[12]=budget
+		s[13]=0
+		let done=la_scene_poll(edit s:, rows:, edges:, patches: rows.take(0), edit stack: stack.take_mut(as_u32(lens[4])), edit meta:, edit pool:, edit pending: pending.take_mut(as_u32(lens[2])), edit heap: heap.take_mut(as_u32(lens[3])), edit ops: ops.take_mut(as_u32(lens[1])), edit consumed: consumed.take_mut(as_u32(lens[5])))
+		if s[16]!=0 or s[13]>budget or s[12]+s[13]!=budget: return LA_SCENE_NONE
+		spent+=as_u32(s[13])
+		if spent>cost: return LA_SCENE_NONE
+		let request=s[22]
+		if request!=0:
+			let which=as_u32(request>>32)
+			let size=request&4294967295
+			if done or which<1 or which>5 or size<=lens[which]: return LA_SCENE_NONE
+			var backing: u32=0
+			if which==1: backing=ops.len
+			if which==2: backing=pending.len
+			if which==3: backing=heap.len
+			if which==4: backing=stack.len
+			if which==5: backing=consumed.len
+			if size>as_u64(backing) or s[23]==0: return LA_SCENE_NONE
+			lens[which]=size
+			requests+=1
+		else:
+			if s[23]!=0: return LA_SCENE_NONE
+			if done:
+				if requests==0 or s[3]==0: return LA_SCENE_NONE
+				if not direct and spent!=cost: return LA_SCENE_NONE
+				return as_u32(s[7])
+	return LA_SCENE_NONE

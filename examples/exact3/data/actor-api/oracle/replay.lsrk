@@ -141,3 +141,89 @@ pub fn test_actor_precedence() -> bool:
 		let code=actor_admit(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), key: b"k", payload: b"v")
 		if code!=as_u32(expected[i]): return false
 	return true
+
+// Region guards of the door, each on both sides of its bound. These limits
+// are K's own (Rust's maps grow on the heap): 99 asks the adapter for a
+// larger loan, and the same call must then succeed.
+fn actor_setup(edit m: Slice[u64], edit q: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<22:
+		q[i]=0
+	if actor_door(edit m:, edit q:, account: b"", key: b"", payload: b"")!=0: return 1
+	q[0]=1
+	q[13]=1
+	q[14]=9
+	return actor_door(edit m:, edit q:, account: b"", key: b"", payload: b"")
+
+// Stream 0 registered at offset 24 leaves m[0]=40. A fence needs 3 words.
+fn actor_fence_at(edit m: Slice[u64], reissue: bool) -> u32:
+	facets no_gc, fuel
+	var q: FixedArray[u64, 22]=fixed_new()
+	if actor_setup(edit m:, edit q: q.as_mut_slice())!=0: return 1
+	if reissue:
+		q[0]=4
+		q[8]=5
+		q[9]=6
+	else:
+		q[0]=3
+		q[13]=3
+	return actor_door(edit m:, edit q: q.as_mut_slice(), account: b"", key: b"", payload: b"")
+
+// A paused stream holds the payload too: a new cursor for key "k" needs
+// 1+3 words and the held frame 1+5 more, 10 in all after m[0]=40.
+fn actor_paused_admit(edit m: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var q: FixedArray[u64, 22]=fixed_new()
+	if actor_setup(edit m:, edit q: q.as_mut_slice())!=0: return 1
+	q[0]=3
+	q[13]=2
+	if actor_door(edit m:, edit q: q.as_mut_slice(), account: b"", key: b"", payload: b"")!=0: return 2
+	q[0]=6
+	q[5]=8
+	q[6]=8
+	q[7]=4096
+	q[11]=2
+	q[13]=1
+	return actor_door(edit m:, edit q: q.as_mut_slice(), account: b"", key: b"k", payload: b"p")
+
+pub fn test_actor_region_bounds() -> bool:
+	facets no_gc, fuel
+	var m23: FixedArray[u64, 23]=fixed_new()
+	var m24: FixedArray[u64, 24]=fixed_new()
+	var m25: FixedArray[u64, 25]=fixed_new()
+	var m26: FixedArray[u64, 26]=fixed_new()
+	var q21: FixedArray[u64, 21]=fixed_new()
+	var q22: FixedArray[u64, 22]=fixed_new()
+	m23[0]=7
+	if actor_door(edit m: m23.as_mut_slice(), edit q: q22.as_mut_slice(), account: b"", key: b"", payload: b"")!=99 or m23[0]!=7: return false
+	if actor_door(edit m: m24.as_mut_slice(), edit q: q21.as_mut_slice(), account: b"", key: b"", payload: b"")!=99 or q21[7]!=0: return false
+	if actor_door(edit m: m24.as_mut_slice(), edit q: q22.as_mut_slice(), account: b"", key: b"", payload: b"")!=0 or m24[0]!=24: return false
+	// Finishing an open handle needs two words.
+	if actor_door(edit m: m25.as_mut_slice(), edit q: q22.as_mut_slice(), account: b"", key: b"", payload: b"")!=0: return false
+	q22[0]=9
+	q22[1]=5
+	if actor_door(edit m: m25.as_mut_slice(), edit q: q22.as_mut_slice(), account: b"", key: b"", payload: b"")!=99 or m25[7]!=0: return false
+	q22[0]=0
+	if actor_door(edit m: m26.as_mut_slice(), edit q: q22.as_mut_slice(), account: b"", key: b"", payload: b"")!=0: return false
+	q22[0]=9
+	q22[1]=5
+	if actor_door(edit m: m26.as_mut_slice(), edit q: q22.as_mut_slice(), account: b"", key: b"", payload: b"")!=0: return false
+	return m26[7]==1 and m26[25]==5
+
+pub fn test_actor_fence_bounds() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 42]=fixed_new()
+	var b: FixedArray[u64, 43]=fixed_new()
+	var c: FixedArray[u64, 42]=fixed_new()
+	var d: FixedArray[u64, 43]=fixed_new()
+	if actor_fence_at(edit m: a.as_mut_slice(), reissue: false)!=99 or a[0]!=40 or a[24+6]!=0: return false
+	if actor_fence_at(edit m: b.as_mut_slice(), reissue: false)!=0 or b[0]!=43 or b[24+6]!=1: return false
+	if actor_fence_at(edit m: c.as_mut_slice(), reissue: true)!=99 or c[0]!=40 or c[24+1]!=0: return false
+	return actor_fence_at(edit m: d.as_mut_slice(), reissue: true)==0 and d[0]==43 and d[24+1]==5
+
+pub fn test_actor_paused_space() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u64, 49]=fixed_new()
+	var b: FixedArray[u64, 50]=fixed_new()
+	if actor_paused_admit(edit m: a.as_mut_slice())!=99: return false
+	return actor_paused_admit(edit m: b.as_mut_slice())==40

@@ -1,0 +1,53 @@
+// Each operation consumes the result of the preceding service. Abort
+// the schedule at the first refusal, before any later publication.
+// Subject, inner scope, key, region, optional origin and site, arms,
+// and the route restore token are kept in that order.
+@export_abi
+pub fn cl_sharing_region(kind: u32, origin, sites, route: bool, edit jobs: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if kind>2 or jobs.len<9: return CL_NONE
+  var p: u32=0
+  if kind==1:
+    jobs[0]=2
+    jobs[1]=4
+    jobs[2]=6
+    jobs[3]=9
+    p=4
+    if origin:
+      jobs[p]=11
+      p+=1
+  else:
+    jobs[0]=1
+    jobs[1]=5
+    jobs[2]=8
+    if kind==2:
+      jobs[0]=3
+      jobs[1]=7
+      jobs[2]=10
+    p=3
+  if sites:
+    jobs[p]=12
+    p+=1
+  if kind==1:
+    jobs[p]=13
+    p+=1
+    if route:
+      jobs[p]=17
+      p+=1
+  else:
+    jobs[p]=14
+    if kind==2: jobs[p]=15
+    jobs[p+1]=16
+    p+=2
+    if kind==0 and route:
+      jobs[p]=18
+      p+=1
+  return p
+
+// Zero selects the unit key. SVG fold errors alone carry diagnostic
+// text in the constant slot of a When region.
+@export_abi
+pub fn cl_sharing_key(limit, line, col: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if limit==0: return 0
+  return cl_styles_fold_diagnostic(limit:, line:, col:, edit dst:)

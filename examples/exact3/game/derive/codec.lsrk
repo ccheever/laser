@@ -1,0 +1,65 @@
+// Only publish the count or the destination prefix on success. Text
+// offsets reference the original source loan. A retained value copies it.
+fn gdr_read(graph: GdsGraph, words: Slice[u64], shape: u32, src: Slice[u8], keep, whole: bool, edit events: Slice[GdrValue]) -> GdrResult:
+	facets no_gc, fuel
+	var stack: FixedArray[u32, 528]=fixed_new()
+	var c=gds_read_begin(graph:, words:, shape:, start: 0)
+	var count: u32=0
+	while true:
+		let e=gds_read_next(graph:, words:, edit c:, src:, edit stack: stack.as_mut_slice())
+		if e.kind==5 or e.kind==0: break
+		if keep:
+			if count==events.len:
+				c.code=8
+				break
+			var n=e.len
+			var at: u32=0
+			if e.kind==2: at=e.at+4
+			if e.shape==17 and e.kind==3: n=e.variant
+			events[count]=GdrValue(op: e.kind, at:, n:, bits: e.bits)
+			count+=1
+	if c.code==0 and whole and c.pos!=src.len:
+		c.code=2
+		c.at=c.pos
+		c.why=5
+	return GdrResult(code: c.code, at: c.at, why: c.why, tag: c.tag, ty: c.ty, pos: c.pos, count:)
+
+@export_abi
+pub fn gdr_decode(graph: GdsGraph, words: Slice[u64], shape: u32, src: Slice[u8], whole: bool, edit events: Slice[GdrValue]) -> GdrResult:
+	return gdr_read(graph:, words:, shape:, src:, keep: true, whole:, edit events:)
+
+@export_abi
+pub fn gdr_skip(graph: GdsGraph, words: Slice[u64], shape: u32, src: Slice[u8]) -> GdrResult:
+	var scratch: FixedArray[GdrValue, 1]=fixed_new()
+	return gdr_read(graph:, words:, shape:, src:, keep: false, whole: false, edit events: scratch.as_mut_slice())
+
+@export_abi
+pub fn gdr_encode(graph: GdsGraph, words: Slice[u64], shape: u32, events: Slice[GdrValue], used: u32, text: Slice[u8], edit dst: Slice[u8]) -> GdrResult:
+	var stack: FixedArray[u32, 528]=fixed_new()
+	var w=gds_write_begin(graph:, words:, shape:, start: 0)
+	var count: u32=0
+	for i in 0..<events.len:
+		if i==used: break
+		let e=events[i]
+		var ok=false
+		if e.op==1: ok=gds_write_number(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, bits: e.bits)
+		if e.op==2 and e.at<=text.len and e.n<=text.len-e.at:
+			ok=gds_write_text(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, text: text.tail(e.at).take(e.n))
+		if e.op==3: ok=gds_write_open(graph:, words:, edit w:, edit stack: stack.as_mut_slice(), edit dst:, n: e.n)
+		if e.op==4: ok=gds_write_close(graph:, words:, edit w:, edit stack: stack.as_mut_slice())
+		if not ok: break
+		count+=1
+	if w.code==0 and (w.done==0 or count!=used):
+		w.code=9
+		w.why=6
+	return GdrResult(code: w.code, at: w.pos, why: w.why, tag: 0, ty: 0, pos: w.pos, count:)
+
+pub fn gdr_evolve(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], old, now: u32, src: Slice[u8], edit dst: Slice[u8], edit offsets: Slice[u32]) -> GdsStatus:
+	return gdr_migrate(graph:, words:, bytes:, old:, now:, src:, edit dst:, edit offsets:)
+
+pub fn gdr_graph() -> GdsGraph:
+	return gds_graph()
+
+@export_abi
+pub fn gdr_declare(edit graph: GdsGraph, edit words: Slice[u64], edit bytes: Slice[u8], wire, names, types, defaults: Slice[u8], retired, marks: Slice[u32]) -> GdsStatus:
+	return gds_shape_declare(edit graph:, edit words:, edit bytes:, wire:, names:, types:, defaults:, retired:, marks:)

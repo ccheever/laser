@@ -1,0 +1,7 @@
+file	line	was	became
+field.lsrk	17	==	!=
+field.lsrk	47	seed==2	true
+field.lsrk	54	not	(removed)
+field.lsrk	66	!=	==
+field.lsrk	70	current.value!=epoch or current.claims!=1	false
+field.lsrk	70	or	and

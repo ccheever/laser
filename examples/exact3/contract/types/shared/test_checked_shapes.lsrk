@@ -37,3 +37,30 @@ pub fn test_ct_checked_shape_fields() -> bool:
 	if not ct_checked_release(edit file: f.as_mut_slice(), generation: 1): return false
 	let stale=ct_shape_field(file: f.as_slice(), shapes: s.as_slice(), fields: b.as_slice(), generation: 1, shape: 0, position: 0)
 	return stale.status==3
+
+pub fn test_ct_checked_shape_limits() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u32, 7]=fixed_new()
+	var empty: FixedArray[u32, 3]=fixed_new()
+	var s: FixedArray[u32, 6]=fixed_new()
+	var b: FixedArray[u32, 2]=fixed_new()
+	if not ct_checked_create(edit file: f.as_mut_slice(), generation: 1, authored: 1, expanded: 2, types: 3): return false
+	if not ct_shapes_create(file: f.as_slice(), edit shapes: empty.as_mut_slice(), generation: 1): return false
+	if ct_shape_declare(file: f.as_slice(), edit shapes: empty.as_mut_slice(), generation: 1, name: 1)!=4294967295: return false
+	if ct_shape_edit(file: f.as_slice(), edit shapes: empty.as_mut_slice(), edit fields: b.as_mut_slice(), generation: 1, shape: 0, position: 0, name: 1, ty: 0): return false
+	if not ct_shapes_create(file: f.as_slice(), edit shapes: s.as_mut_slice(), generation: 1): return false
+	if ct_shape_declare(file: f.as_slice(), edit shapes: s.as_mut_slice(), generation: 1, name: 4294967295)!=4294967293: return false
+	if ct_shape_declare(file: f.as_slice(), edit shapes: s.as_mut_slice(), generation: 1, name: 10)!=0: return false
+	if ct_shape_edit(file: f.as_slice(), edit shapes: s.as_mut_slice(), edit fields: b.as_mut_slice(), generation: 1, shape: 0, position: 0, name: 1, ty: 4294967293): return false
+	if ct_shape_edit(file: f.as_slice(), edit shapes: s.as_mut_slice(), edit fields: b.as_mut_slice(), generation: 1, shape: 0, position: 0, name: 4294967295, ty: 1): return false
+	if ct_shape_edit(file: f.as_slice(), edit shapes: s.as_mut_slice(), edit fields: b.as_mut_slice(), generation: 1, shape: 0, position: 1, name: 1, ty: 3): return false
+	if not ct_shape_edit(file: f.as_slice(), edit shapes: s.as_mut_slice(), edit fields: b.as_mut_slice(), generation: 1, shape: 0, position: 0, name: 1, ty: 3): return false
+	if ct_shape_edit(file: f.as_slice(), edit shapes: s.as_mut_slice(), edit fields: b.as_mut_slice(), generation: 1, shape: 0, position: 1, name: 2, ty: 4): return false
+	if not ct_checked_seal(edit file: f.as_mut_slice(), generation: 1): return false
+	let missing=ct_shape_field(file: f.as_slice(), shapes: empty.as_slice(), fields: b.as_slice(), generation: 1, shape: 0, position: 0)
+	let past=ct_shape_field(file: f.as_slice(), shapes: s.as_slice(), fields: b.as_slice(), generation: 1, shape: 0, position: 1)
+	let row=ct_shape_field(file: f.as_slice(), shapes: s.as_slice(), fields: b.as_slice(), generation: 1, shape: 0, position: 0)
+	if missing.status!=3 or past.status!=0 or row.status!=2 or row.name!=1 or row.ty!=3: return false
+	s[0]=2
+	let stale=ct_shape_field(file: f.as_slice(), shapes: s.as_slice(), fields: b.as_slice(), generation: 1, shape: 0, position: 0)
+	return stale.status==3

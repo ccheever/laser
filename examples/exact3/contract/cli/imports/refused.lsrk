@@ -1,0 +1,168 @@
+// A refusal hides only diagnostics about the exact spelling, in the
+// component's interval. Actions passed down to children cross that interval.
+fn cli_imp_eq(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn cli_imp_prefix(a,b: Slice[u8]) -> bool:
+	return a.len>=b.len and a.eq_at(0,b)
+
+fn cli_imp_pattern(msg, head, name, tail: Slice[u8], exact: bool) -> bool:
+	if not cli_imp_prefix(a: msg,b: head): return false
+	let rest=msg.tail(head.len)
+	if not cli_imp_prefix(a: rest,b: name): return false
+	let last=rest.tail(name.len)
+	if exact: return cli_imp_eq(a: last,b: tail)
+	return cli_imp_prefix(a: last,b: tail)
+
+fn cli_imp_twice(msg, head, name, middle, tail: Slice[u8]) -> bool:
+	if not cli_imp_pattern(msg:,head:,name:,tail: middle,exact: false): return false
+	return cli_imp_pattern(msg: msg.tail(head.len+name.len+middle.len),head: b"",name:,tail:,exact: true)
+
+fn cli_imp_argument(msg,name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not cli_imp_prefix(a: msg,b: b"argument "): return false
+	for i in 0..<msg.len:
+		if msg[i]==32 and cli_imp_pattern(msg: msg.tail(i),head: b" of `",name:,tail: b"` expects ",exact: false): return true
+	return false
+
+fn cli_imp_idiom(msg,name: Slice[u8]) -> bool:
+	if cli_imp_eq(a: name,b: b"replace") and cli_imp_prefix(a: msg,b: b"`replace(nav, location)` is the router's"): return true
+	// The syntax provider has a finite, fixed table. The oracle exercises
+	// each entry to catch a new spelling longer than the scratch loan.
+	var why: FixedArray[u8,1024]=fixed_new()
+	let length=cs_refusal(name:,edit dst: why.as_mut_slice())
+	if length==CS_NONE or length!=msg.len: return false
+	return msg.eq_at(0,why.as_slice().take(length))
+
+@export_abi
+pub fn cli_refused_hides(id,msg,name,kind: Slice[u8],member,bounded: bool,source,first,last,error_source,line: u32) -> bool:
+	let passed=cli_imp_eq(a: id,b: b"syntax-call-target") or cli_imp_eq(a: id,b: b"analyze-unknown-action") or cli_imp_eq(a: id,b: b"type-unknown-command")
+	if bounded and not passed:
+		if source!=error_source or line<first or line>last: return false
+	let any=not member and cli_imp_eq(a: kind,b: b"use")
+	let function=any or (not member and cli_imp_eq(a: kind,b: b"fn"))
+	let callable=function or (not member and cli_imp_eq(a: kind,b: b"source")) or (member and cli_imp_eq(a: kind,b: b"action"))
+	let shape=any or (not member and (cli_imp_eq(a: kind,b: b"shape") or cli_imp_eq(a: kind,b: b"type")))
+	if cli_imp_eq(a: id,b: b"contract-use-unknown"):
+		if member: return false
+		let key=b"` declares no component, shape, style, function, keyframes, or timeline "
+		let start=base_find(s: msg,needle: key,start: 0)
+		if start<0: return false
+		return cli_imp_pattern(msg: msg.tail(as_u32(start)+key.len),head: b"`",name:,tail: b"`;",exact: false)
+	if cli_imp_eq(a: id,b: b"type-unknown-name"):
+		if not (member or callable or shape or cli_imp_eq(a: kind,b: b"routes")): return false
+		return cli_imp_pattern(msg:,head: b"unknown name `",name:,tail: b"`",exact: false)
+	if cli_imp_eq(a: id,b: b"type-unknown"):
+		return shape and cli_imp_pattern(msg:,head: b"unknown type `",name:,tail: b"`",exact: false)
+	if cli_imp_eq(a: id,b: b"syntax-unknown-component") or cli_imp_eq(a: id,b: b"type-unknown-component") or cli_imp_eq(a: id,b: b"analyze-unknown-component"):
+		if member or not (any or cli_imp_eq(a: kind,b: b"component")): return false
+		return cli_imp_pattern(msg:,head: b"unknown component `",name:,tail: b"`",exact: false)
+	if cli_imp_eq(a: id,b: b"type-unknown-function"):
+		if (callable or shape) and cli_imp_pattern(msg:,head: b"`",name:,tail: b"` is not in the stdlib roster",exact: false): return true
+		if not callable: return false
+		if cli_imp_pattern(msg:,head: b"declare `routes` to use `",name:,tail: b"`",exact: true): return true
+		return cli_imp_eq(a: name,b: b"empty") and cli_imp_eq(a: msg,b: b"write `[]` for an empty list; `empty()` is only a resource's `else`")
+	if cli_imp_eq(a: id,b: b"lower-unknown-class"):
+		if member or not (any or cli_imp_eq(a: kind,b: b"style")): return false
+		return cli_imp_twice(msg:,head: b"`class=",name:,middle: b"`: no `style ",tail: b"` in this file")
+	if cli_imp_eq(a: id,b: b"lower-animation-name"):
+		if member or not (any or cli_imp_eq(a: kind,b: b"keyframes")): return false
+		return cli_imp_twice(msg:,head: b"`animation` names `",name:,middle: b"`, and no `keyframes ",tail: b"` is declared")
+	let named=cli_imp_pattern(msg:,head: b"`",name:,tail: b"` is ",exact: false)
+	if passed: return (callable or member) and named
+	let mutation=cli_imp_eq(a: kind,b: b"mutation")
+	let resource=cli_imp_eq(a: kind,b: b"resource")
+	if cli_imp_eq(a: id,b: b"type-assign-not-state"): return member and named and (mutation or cli_imp_eq(a: kind,b: b"state"))
+	if cli_imp_eq(a: id,b: b"type-send-not-mutation"): return member and named and mutation
+	if cli_imp_eq(a: id,b: b"type-refresh-not-resource") or cli_imp_eq(a: id,b: b"type-refreshes-not-resource") or cli_imp_eq(a: id,b: b"type-current-argument"):
+		return member and named and resource
+	if cli_imp_eq(a: id,b: b"type-pending-argument") or cli_imp_eq(a: id,b: b"type-failed-argument") or cli_imp_eq(a: id,b: b"type-failure-argument"):
+		return member and named and (resource or mutation)
+	let path=function and cli_imp_eq(a: name,b: b"path")
+	if cli_imp_eq(a: id,b: b"route-unknown"): return path
+	if cli_imp_eq(a: id,b: b"type-now-renamed"): return callable and cli_imp_eq(a: name,b: b"now") and cli_imp_eq(a: msg,b: CS_NOW_REFUSED)
+	if cli_imp_eq(a: id,b: b"type-refused-idiom"): return callable and cli_imp_idiom(msg:,name:)
+	if cli_imp_eq(a: id,b: b"type-argument"):
+		if path and (cli_imp_prefix(a: msg,b: b"`path()` expects a string, number, or `Id<T>`, given `") or cli_imp_prefix(a: msg,b: b"`path()` expects a string, number, bool, enum, or `Id<T>`, given `")): return true
+		return callable and cli_imp_argument(msg:,name:)
+	if cli_imp_eq(a: id,b: b"type-arity"): return callable and cli_imp_pattern(msg:,head: b"`",name:,tail: b"` takes ",exact: false)
+	return false
+
+// Diagnostic keys are four interned IDs (id, message, file, source),
+// then line and column. The graph keeps payloads live including notes.
+// Data words precede syntax errors, which precede the later pass.
+// Suppression bits are computed against the same hidden-name snapshot.
+@export_abi
+pub fn cli_refused_join(data,syntax: u32,whole: bool,keys: Slice[u32],hidden: Slice[u8],edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let n=keys.len/6
+	if keys.len%6!=0 or data>n or syntax>n-data: return -2
+	if data==0 and syntax==0: return -4
+	let earlier=data+syntax
+	if not whole and syntax!=0 and hidden.len!=n-earlier: return -2
+	var table: Arena[u32]=arena_new(0)
+	var limit=n
+	if whole: limit=earlier
+	let size=limit*2
+	for i in 0..<size:
+		if not table.push(0): return -1
+	var count: u32=0
+	for i in 0..<limit:
+		if syntax!=0 and i>=earlier and hidden[i-earlier]!=0: continue
+		let at=i*6
+		var hash: u32=2166136261
+		for j in 0..<6:
+			hash=(hash^keys[at+j])*%16777619
+		var slot=hash%size
+		while true:
+			let seen=table.at(slot)
+			if seen==0:
+				if count==order.len: return -1
+				order[count]=i
+				count+=1
+				table[slot]=i+1
+				break
+			let other=(seen-1)*6
+			var equal=true
+			for j in 0..<6:
+				if keys[at+j]!=keys[other+j]: equal=false
+			if equal: break
+			slot+=1
+			if slot==size: slot=0
+	return as_i64(count)
+
+// The string index stores exclusive ends. All IDs are borrowed until
+// publication. Hidden rows carry name, kind, member, bounded, file and
+// the two inclusive endpoints.
+@export_abi
+pub fn cli_import_suppression(bytes: Slice[u8],ends,keys,hidden: Slice[u32],edit flags: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if keys.len%6!=0 or hidden.len%7!=0 or flags.len!=keys.len/6: return false
+	if ends.len==0 or ends[0]!=0: return false
+	for i in 1..<ends.len:
+		if ends[i]<ends[i-1] or ends[i]>bytes.len: return false
+		if base_validate(bytes.tail(ends[i-1]).take(ends[i]-ends[i-1]))!=as_u64(ends[i]-ends[i-1]): return false
+	let limit=ends.len-1
+	for i in 0..<flags.len:
+		let e=i*6
+		let a=keys[e]
+		let b=keys[e+1]
+		if a>=limit or b>=limit: return false
+		let id=bytes.tail(ends[a]).take(ends[a+1]-ends[a])
+		let msg=bytes.tail(ends[b]).take(ends[b+1]-ends[b])
+		flags[i]=0
+		if cli_imp_eq(a: id,b: b"type-cannot-infer"):
+			flags[i]=1
+			continue
+		let count=hidden.len/7
+		for j in 0..<count:
+			let h=j*7
+			let x=hidden[h]
+			let y=hidden[h+1]
+			if x>=limit or y>=limit: return false
+			let name=bytes.tail(ends[x]).take(ends[x+1]-ends[x])
+			let kind=bytes.tail(ends[y]).take(ends[y+1]-ends[y])
+			if cli_refused_hides(id:,msg:,name:,kind:,member: hidden[h+2]!=0,bounded: hidden[h+3]!=0,source: hidden[h+4],first: hidden[h+5],last: hidden[h+6],error_source: keys[e+3],line: keys[e+4]):
+				flags[i]=1
+				break
+	return true

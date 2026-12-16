@@ -62,3 +62,16 @@ pub fn test_ct_lexical_limits() -> bool:
 	let bad=ct_scope_resolve(scopes: s.as_slice(), bindings: b.as_slice(), generation: 0, scope: 0, name: 0)
 	if bad.status!=3: return false
 	return not ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 0, scope: 0, position: 0, name: 0, kind: 0, index: 0, ty: 0)
+
+pub fn test_ct_lexical_inconsistent_directory() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32, 11]=fixed_new()
+	var b: FixedArray[u32, 8]=fixed_new()
+	if not ct_scope_create(edit scopes: s.as_mut_slice(), generation: 8): return false
+	let past=ct_scope_resolve(scopes: s.as_slice(), bindings: b.as_slice(), generation: 8, scope: 1, name: 0)
+	if past.status!=3: return false
+	s[2]=1
+	if ct_scope_edit(edit scopes: s.as_mut_slice(), edit bindings: b.as_mut_slice(), generation: 8, scope: 0, position: 0, name: 0, kind: 0, index: 0, ty: 0): return false
+	s[2]=3
+	let short=ct_scope_resolve(scopes: s.as_slice(), bindings: b.as_slice(), generation: 8, scope: 0, name: 0)
+	return short.status==3

@@ -65,6 +65,18 @@ def main():
     data=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
               host=platform.system()+" "+platform.machine(),rustc=run(["rustc","--version"],"rustc").strip(),
               source_sha256=hashlib.sha256(source.encode()).hexdigest(),groups={})
+    runner=scratch/"adapter-replay"
+    run(["rustc","--edition=2024","oracle/adapter_replay.rs","--extern",
+         f"bridge={bridge}","-o",runner],"adapter-replay-build")
+    counts=run([runner],"adapter-replay").splitlines()
+    observed={name:int(count) for name,count in (line.split() for line in counts)}
+    expected={}
+    for path in Path("adapter/oracle").glob("*-vectors"):
+        name=path.name.removesuffix("-vectors")
+        rows=path.read_bytes().splitlines()
+        expected[name]=len(rows) if name=="native" else sum(row.startswith(b"step ") for row in rows)
+    assert len(counts)==len(expected) and observed==expected
+    data["adapter_replay"]=observed
     with open("GROUPS.tsv") as f:
         for row in csv.DictReader(f,delimiter="\t"):
             group=row["group"]

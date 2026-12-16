@@ -13,9 +13,12 @@
                 _=>unreachable!()
             }
             let value=literal(plan,b.expr)?;
-            a[4]=1+value.is_string() as u32;
-            match crate::shapes_bridge::emit(9,&a,&[value.as_str().unwrap_or("")]).as_str(){
-                "I"=>{test_id=value; properties.push((level,b.kind,b.id,None));continue;},
+            let string=value.starts_with('S');
+            a[4]=1+string as u32;
+            let word=if string {&value[2..value.len()-1]}else{""};
+            properties.extend([level as u32,b.kind as u32,b.id as u32]);
+            match crate::shapes_bridge::emit(9,&a,&[word]).as_str(){
+                "I"=>{test_id=value[1..].to_owned(); values.push(String::new());continue;},
                 "X"=>return None,
                 "C"=>is_column=true,
                 "c"=>is_column=false,
@@ -24,4 +27,4 @@
                 "P"=>(),
                 _=>unreachable!()
             }
-            properties.push((level,b.kind,b.id,Some(value)));
+            values.push(value[1..].to_owned());

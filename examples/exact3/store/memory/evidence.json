@@ -1,7 +1,7 @@
 {
   "crate": "store/memory",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Darwin 27.0.0 arm64",
   "joined_sha256": "ce3d8038975a52f0786bce4a2c1bbeaf70f2c0a49e8e639c8e360e09f94cd8bc",
@@ -16,13 +16,13 @@
       ],
       "targets": {
         "native64": {
-          "approved": 390,
-          "residual": 407,
+          "approved": 392,
+          "residual": 405,
           "total": 797
         },
         "wasm32": {
-          "approved": 390,
-          "residual": 407,
+          "approved": 392,
+          "residual": 405,
           "total": 797
         }
       }
@@ -42,30 +42,30 @@
       ],
       "tests": 9,
       "rust_vectors": {
-        "commands": 468,
-        "output_bytes": 5750
+        "commands": 490,
+        "output_bytes": 5904
       },
       "native": {
         "debug": {
-          "commands": 468,
-          "output_bytes": 5750
+          "commands": 490,
+          "output_bytes": 5904
         },
         "release": {
-          "commands": 468,
-          "output_bytes": 5750
+          "commands": 490,
+          "output_bytes": 5904
         }
       },
       "wasm32": {
         "debug": {
-          "commands": 468,
-          "output_bytes": 5750
+          "commands": 490,
+          "output_bytes": 5904
         },
         "release": {
-          "commands": 468,
-          "output_bytes": 5750
+          "commands": 490,
+          "output_bytes": 5904
         }
       },
-      "refused": 24,
+      "refused": 26,
       "mutations": [
         "admission",
         "durable",
@@ -90,11 +90,24 @@
         "owner-leases",
         "owner-merge",
         "owner-overflow",
-        "remaining-limit"
+        "remaining-limit",
+        "lone-root",
+        "parent-component"
       ]
     },
     "3": {
+      "adapter": {
+        "entries": [
+          "laser_sm_call",
+          "laser_sm_plan"
+        ],
+        "probes": 12,
+        "generated": {
+          "path_identity": 1000000
+        }
+      },
       "commands": [
+        "python3 \"$common/adapter/audit.py\" \"$root/store/memory/src/lib.rs\"",
         "cargo generate-lockfile --offline",
         "cargo test --offline --locked -p exact-store-memory -p exact-store-conformance --tests"
       ],

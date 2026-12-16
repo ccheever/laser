@@ -1,0 +1,134 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "runs": [
+    {
+      "kind": "stock",
+      "trace": false,
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "$TMPDIR/stock-tree/Cargo.toml",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-static-web",
+        "--test",
+        "mechanism_matrix",
+        "--",
+        "--exact",
+        "every_mechanism_and_pair_publishes",
+        "--show-output"
+      ],
+      "exit": 0,
+      "output": [
+        "running 1 test",
+        "test every_mechanism_and_pair_publishes has been running for over 60 seconds",
+        "test every_mechanism_and_pair_publishes ... ok",
+        "",
+        "successes:",
+        "",
+        "---- every_mechanism_and_pair_publishes stdout ----",
+        "MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=166131",
+        "",
+        "",
+        "successes:",
+        "    every_mechanism_and_pair_publishes",
+        "",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 166.15s"
+      ]
+    },
+    {
+      "kind": "linked",
+      "trace": false,
+      "command": [
+        "$TMPDIR/linked-target/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3",
+        "--exact",
+        "every_mechanism_and_pair_publishes",
+        "--show-output"
+      ],
+      "exit": 0,
+      "output": [
+        "running 1 test",
+        "test every_mechanism_and_pair_publishes has been running for over 60 seconds",
+        "test every_mechanism_and_pair_publishes ... ok",
+        "",
+        "successes:",
+        "",
+        "---- every_mechanism_and_pair_publishes stdout ----",
+        "MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=167565",
+        "",
+        "",
+        "successes:",
+        "    every_mechanism_and_pair_publishes",
+        "",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 167.57s"
+      ]
+    },
+    {
+      "kind": "stock",
+      "trace": true,
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "$TMPDIR/stock-tree/Cargo.toml",
+        "--offline",
+        "--locked",
+        "-p",
+        "exact-static-web",
+        "--test",
+        "mechanism_matrix",
+        "--",
+        "--exact",
+        "every_mechanism_and_pair_publishes",
+        "--show-output"
+      ],
+      "exit": 0,
+      "output": [
+        "running 1 test",
+        "test every_mechanism_and_pair_publishes has been running for over 60 seconds",
+        "test every_mechanism_and_pair_publishes ... ok",
+        "",
+        "successes:",
+        "",
+        "---- every_mechanism_and_pair_publishes stdout ----",
+        "MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=201795",
+        "",
+        "",
+        "successes:",
+        "    every_mechanism_and_pair_publishes",
+        "",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 201.82s"
+      ]
+    },
+    {
+      "kind": "linked",
+      "trace": true,
+      "command": [
+        "$TMPDIR/linked-target/debug/build/exact-static-web/a929bb219e8b00b3/out/mechanism_matrix-a929bb219e8b00b3",
+        "--exact",
+        "every_mechanism_and_pair_publishes",
+        "--show-output"
+      ],
+      "exit": 0,
+      "output": [
+        "running 1 test",
+        "test every_mechanism_and_pair_publishes has been running for over 60 seconds",
+        "test every_mechanism_and_pair_publishes ... ok",
+        "",
+        "successes:",
+        "",
+        "---- every_mechanism_and_pair_publishes stdout ----",
+        "MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=262057",
+        "",
+        "",
+        "successes:",
+        "    every_mechanism_and_pair_publishes",
+        "",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 262.07s"
+      ]
+    }
+  ]
+}

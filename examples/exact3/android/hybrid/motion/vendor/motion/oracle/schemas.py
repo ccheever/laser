@@ -1,5 +1,6 @@
 """Exercise each shared declaration as a sibling import on both targets."""
 import json
+from test_report import complete, TIMEOUT
 import os
 from pathlib import Path
 import re
@@ -13,9 +14,23 @@ def declarations(source):
     return {m[2]:(m[1],m[0]) for m in matches}
 
 
-def integer_schema(decls):
-    return [name for name,(kind,src) in decls.items() if kind=="record"
-            and set(re.findall(r"^\t\w+: (\w+)",src,re.M)) <= {"u8","u32","u64","i32","i64"}]
+def records(decls):
+    return [name for name,(kind,src) in decls.items() if kind=="record"]
+
+
+def sample(decls,name):
+    checks=[]
+    def value(ty,field):
+        if ty in decls:
+            args=[f"{key}: {value(child,field+'.'+key)}"
+                  for key,child in re.findall(r"^\t(\w+): (\w+)",decls[ty][1],re.M)]
+            assert args,ty
+            return ty+"("+", ".join(args)+")"
+        i=len(checks)+1
+        scalar="true" if ty=="bool" else str(i)+".5" if ty=="f64" else str(i)
+        checks.append(f"{field}=={scalar}")
+        return scalar
+    return value(name,"v")," and ".join(checks)
 
 
 def run(out):
@@ -23,7 +38,7 @@ def run(out):
     source=Path("types.lsrk").read_text()
     decls=declarations(source)
     assert len(decls)==len(re.findall(r"^(record|sum) ",source,re.M))
-    qualified=integer_schema(decls)
+    qualified=records(decls)
     schemas=out/"schema.lsrk"
     provider=out/"provider.lsrk"
     app=out/"app.lsrk"
@@ -46,13 +61,14 @@ def run(out):
                     related.add(child)
                     visit(child)
         visit(name)
-        schemas.write_text("".join(decls[k][1]+"\n" for k in decls if k in related)+"pub "+code)
-        provider.write_text(f'from "schema.lsrk" import {name}\n\n'
+        schemas.write_text("".join("pub "+decls[k][1]+"\n" for k in decls if k in related)+"pub "+code)
+        names=", ".join(k for k in decls if k in related or k==name)
+        provider.write_text(f'from "schema.lsrk" import {names}\n\n'
                             f'pub fn relay(x: {name}) -> {name}:\n\treturn x\n')
-        app.write_text(f'from "schema.lsrk" import {name}\nfrom "provider.lsrk" import relay\n\n'
+        app.write_text(f'from "schema.lsrk" import {names}\nfrom "provider.lsrk" import relay\n\n'
                        f'pub fn consume(x: {name}) -> {name}:\n\treturn relay(x)\n')
         if kind=="sum":
-            app.write_text(f'from "schema.lsrk" import {name}\n'
+            app.write_text(f'from "schema.lsrk" import {names}\n'
                            'pub fn main() -> u32:\n\treturn 0\n')
         result={}
         for target in targets:
@@ -79,13 +95,11 @@ def run(out):
                                      for name,fn in zip(actual,exports)))
     checks=[]
     for name,fn in zip(actual,exports):
-        fields=re.findall(r"^\t(\w+):",decls[name][1],re.M)
-        args=", ".join(f"{key}: {i}" for i,key in enumerate(fields,1))
-        expect=" and ".join(f"v.{key}=={i}" for i,key in enumerate(fields,1))
+        example,expect=sample(decls,name)
         checks.append(f"@export_abi\npub fn test_motion_{fn}() -> bool:\n"
-                      f"\tlet v={fn}({name}({args}))\n\treturn {expect}\n")
+                      f"\tlet v={fn}({example})\n\treturn {expect}\n")
     app.write_text(head+'from "provider.lsrk" import '+", ".join(exports)+"\n\n"+"\n".join(checks))
-    test=invoke("test","app.lsrk","--json")
+    test=complete(invoke("test","app.lsrk",*TIMEOUT,"--json"),"app.lsrk")
     assert test["ok"] and test["passed"]==len(actual),test
     builds={}
     for target in targets:
@@ -93,7 +107,7 @@ def run(out):
         assert b["ok"] and b["lean_certify_ok"],b
         builds[target]=dict(approved=b['lean_approved_sites'],total=b['lean_total_sites'])
     return dict(commands=["$LASER check app.lsrk --target="+t+" --json" for t in targets]+
-                ["$LASER test app.lsrk --json"]+
+                ["$LASER test app.lsrk --native-timeout-ms 3600000 --json"]+
                 ["$LASER verify app.lsrk --target="+t+" --lean --json" for t in targets],
                 checks=len(results)*len(targets),records=len(decls)-list(results.values()).count("sum"),
                 qualified=actual,refused_fields=list(results.values()).count("field"),
@@ -108,13 +122,39 @@ if __name__=="__main__":
 def separate(body, directory):
     """Move eligible declarations to a sibling without editing their fields."""
     decls=declarations(Path("types.lsrk").read_text())
-    names=integer_schema(decls)
+    names=records(decls)
     schema="\n".join("pub "+decls[k][1] for k in names)
     for name in names:
         declaration=decls[name][1]
         assert body.count(declaration)==1,name
         body=body.replace(declaration,"",1)
     identifiers=set(re.findall(r"\bMotion\w+\b",body))
+    for name in names[::-1]:
+        if name in identifiers:
+            identifiers.update(re.findall(r"^\t\w+: (Motion\w+)",decls[name][1],re.M))
     used=[n for n in names if n in identifiers]
     (directory/"schema.lsrk").write_text(schema)
-    return 'from "schema.lsrk" import '+", ".join(used)+"\n"+body,used
+    header='from "schema.lsrk" import '+", ".join(used)+"\n"
+    for path in siblings():
+        code=path.read_text()
+        assert body.count(code)==1,path
+        body=body.replace(code,"",1)
+        (directory/path.name).write_text(code)
+        names=re.findall(r"^pub (?:record|fn) (\w+)",code,re.M)
+        header+=f'from "{path.name}" import '+", ".join(names)+"\n"
+    return header+body,used
+
+
+def siblings():
+    return [Path(p) for p in Path("join").read_text().splitlines() if p.startswith("shared/")]
+
+
+def storage_tests(entry):
+    from isolated import suite
+    tests=[]
+    for path in siblings():
+        if suite((path.stem,None))==entry:
+            test=path.with_name("test_"+path.name).read_text()
+            assert test.startswith(f'from "{path.name}" import ')
+            tests.append(test.split("\n",1)[1])
+    return "".join(tests)

@@ -4,7 +4,7 @@ host/terminal/src/color.rs,194,src,complete,3,color.lsrk,K depth and palette and
 host/terminal/src/grid.rs,839,src,partial,3,grid.lsrk,K checked and wrapping rectangles and link payload storage and continuation repair and screen diff and SGR. Rust lends buffers and owns borrowed Cell values and writes
 host/terminal/src/handlers.rs,163,src,partial,3,handlers.lsrk,K fixture matching and status and response body and refusal messages. Rust exposes mutable routes and requests and retains external async callbacks
 host/terminal/src/host.rs,1096,src,partial,3,host.lsrk,K open-addressed first-show map and reload remap insertion and settlement and scrolling. Rust CoreEngine and session and revision application
-host/terminal/src/ibex.rs,93,src,partial,1,ibex.lsrk,K requests calls and decoding and handles faults. Feature builds but original tests do not call VM. Rust owns VM and plan codec
+host/terminal/src/ibex.rs,93,src,partial,2,ibex.lsrk,K owns call and decode sequencing and fault counting and replacement decisions. 128 live carrier comparisons. Rust IbexEngine and plan codec. Original tests never call VM
 host/terminal/src/image.rs,439,src,partial,3,image.lsrk,K header and read limits and sampling and protocol and mounted-key lookup and bytewise LRU eviction and charge. Rust png codec and retained images and live provider
 host/terminal/src/image_tests.rs,393,test,untouched,0,,Six of eight call K. Two use deliberate Rust-only faulty implementations
 host/terminal/src/inline.rs,394,src,partial,3,inline.lsrk,K printed ID storage and FIFO eviction and reload filtering and visibility and cursor and query credit. Rust composes grids and keeps pending cursor query payloads

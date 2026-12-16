@@ -35,6 +35,30 @@ pub fn cl_assets_dir(i: u32, edit dst: Slice[u8]) -> u32:
     a=b+1
   return 0
 
+// For the byte projection of an already admitted value, skip opaque
+// containers without pushing them through the disk parser's depth limit.
+// Quoted delimiters and escaped quotes are data. Disk JSON always uses
+// base_pull for the entire document, including unused members.
+fn cl_assets_skip_value(s: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  var quote=false
+  var escape=false
+  var depth: u32=1
+  for i in start..<s.len:
+    let c=s[i]
+    if escape:
+      escape=false
+    else if quote and c==92:
+      escape=true
+    else if c==34:
+      quote=not quote
+    else if not quote:
+      if c==91 or c==123: depth+=1
+      if c==93 or c==125:
+        depth-=1
+        if depth==0: return i+1
+  return CL_NONE
+
 // Returns NONE for capacity, NONE-1 for malformed JSON (try the next
 // manifest). Only an admitted null suppresses directory targets.
 @export_abi
@@ -56,12 +80,21 @@ pub fn cl_icons_targets(s: Slice[u8], admitted: bool, dirs: u32, edit data: Slic
   var section: FixedArray[u32,4]=fixed_new()
   var pending: u32=0
   var null_app=false
-  while true:
+  // Never poll again after a sticky parser failure.
+  while st[7]==0:
     let event=base_pull(s:,edit state: st.as_mut_slice())
     if event==0: break
     if event>=16: return CL_NONE-1
     let depth=st[1]
     if event==7 and depth==0: null_app=true
+    if admitted and (event==1 or (event==3 and depth>3)):
+      let end=cl_assets_skip_value(s:,start: st[0])
+      if end==CL_NONE: return CL_NONE-1
+      st[0]=end
+      st[1]=depth-1
+      st[2]=1
+      pending=0
+      continue
     if depth>3: continue
     if event==5:
       let size=base_unquote(s:,start: st[3],edit next: next.as_mut_slice(),edit dst: data.tail_mut(pos))
@@ -175,3 +208,48 @@ pub fn cl_icons_shipped(text: Slice[u8], ends: Slice[u32], others: bool, edit ds
 pub fn cl_icons_non_apple_targets(text: Slice[u8], ends: Slice[u32], edit dst: Slice[u32]) -> u32:
   facets no_gc, fuel
   return cl_icons_shipped(text:,ends:,others: true,edit dst:)
+
+// An admitted Value lends only object keys and type tags. No value under
+// a third-level key contributes to target selection. The event stream is
+// preorder pairs (exclusive key end, tag). 0 closes an object, 1 opens,
+// 2 is a non-object, 3 is null. K encodes keys, including arbitrary UTF-8.
+@export_abi
+pub fn cl_assets_admitted(keys: Slice[u8], events: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if events.len==0 or events.len%2!=0: return CL_NONE
+  var depth: u32=0
+  var at: u32=0
+  var n: u32=0
+  var first=true
+  for i in 0..<events.len/2:
+    let end=events[2*i]
+    let tag=events[2*i+1]
+    if end<at or end>keys.len or tag>3: return CL_NONE
+    if tag==0:
+      if depth==0 or at!=end: return CL_NONE
+      depth-=1
+      n=cl_put(edit dst:,pos: n,part: b"}")
+      first=false
+    else:
+      if depth==0:
+        if i!=0 or end!=0: return CL_NONE
+      else:
+        if not first: n=cl_put(edit dst:,pos: n,part: b",")
+        if n>=dst.len: return CL_NONE
+        let size=base_quote(s: keys.take(end).tail(at),edit dst: dst.tail_mut(n))
+        if size<0 or as_u64(size)>as_u64(dst.len-n): return CL_NONE
+        n+=as_u32(size)
+        n=cl_put(edit dst:,pos: n,part: b":")
+      first=tag==1
+      if tag==1:
+        if depth==3: return CL_NONE
+        depth+=1
+        n=cl_put(edit dst:,pos: n,part: b"{")
+      else if tag==3:
+        n=cl_put(edit dst:,pos: n,part: b"null")
+      else:
+        n=cl_put(edit dst:,pos: n,part: b"0")
+    if n==CL_NONE: return CL_NONE
+    at=end
+  if depth!=0 or at!=keys.len: return CL_NONE
+  return n

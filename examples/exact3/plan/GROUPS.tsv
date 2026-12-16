@@ -5,9 +5,9 @@ envelopes	plan/build/collection.rs,plan/build/account_origin.rs	schema	yes	done
 code	plan/src/asm.rs,plan/src/bytecode.rs,plan/build/check_code.rs,plan/src/unsettled.rs	lead,schema	yes	done
 values	plan/src/shared.rs,plan/src/value.rs,plan/src/mismatch.rs,plan/src/page.rs	lead,schema	yes	done
 texts	plan/src/strings.rs,plan/src/i18n.rs,plan/src/surface_arguments.rs	lead,schema	yes	done
-semantics	plan/src/lib.rs,plan/src/components.rs	schema,code,values,texts	yes	lead
+semantics	plan/src/lib.rs,plan/src/components.rs	schema,code,values,texts	yes	open
 codec	plan/build/codec.rs	schema,code,semantics	yes	done
-builder	plan/src/builder.rs	schema,code,values,codec	yes	lead
+builder	plan/src/builder.rs	schema,code,values,codec	yes	open
 launch	plan/src/launch_set.rs,plan/tests/launch_set.rs	schema,code,values,builder	yes	done
 collection	plan/src/collection.rs,plan/src/collection/body.rs,plan/src/collection/write_sites.rs	envelopes,codec	yes	lead
 account	plan/src/collection/account.rs,plan/src/collection/paging.rs,plan/src/units.rs	collection	yes	done

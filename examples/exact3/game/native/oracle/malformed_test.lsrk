@@ -1,0 +1,7 @@
+pub fn test_gn_stored_error() -> bool:
+	var d: FixedArray[u8, 120]=fixed_new()
+	if gn_stored_error(cause: b"E0123",edit dst: d.as_mut_slice())!=5 or not d.as_slice().eq_at(0,b"E0123"): return false
+	let expected=b"E0743: stored data is malformed (E12x3); fix: reset it and keep a new save"
+	if gn_stored_error(cause: b"E12x3",edit dst: d.as_mut_slice().take_mut(0))!=as_u64(expected.len): return false
+	if gn_stored_error(cause: b"E12x3",edit dst: d.as_mut_slice())!=as_u64(expected.len): return false
+	return d.as_slice().eq_at(0,expected)

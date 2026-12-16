@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+journal.lsrk	6	1	and	or	refused	27	if tag==13: return moved and host_admits(tag: 1, verdict:, opened: true)
+journal.lsrk	53	1	after	false	refused	22	if after:
+journal.lsrk	63	1	==	!=	refused	17	return ticket==other_ticket and session==other_session and owner==other_owner and same_kind
+storage.lsrk	83	1	!=	==	refused	10	if previous!=0:
+storage.lsrk	87	1	>	>=	refused	15	if rows[pos]>26 or rows[pos+1]>99: return SE_NONE
+storage.lsrk	106	1	previous==count	true	refused	16	if previous==count: return SE_INVALID

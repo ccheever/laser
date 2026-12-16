@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/fix_asked.lsrk	25	1	<	<=	refused	5	if order.len<4 or groups.len<4: return bad
+shared/fix_asked.lsrk	25	1	order.len<4 or groups.len<4	false	refused	14	if order.len<4 or groups.len<4: return bad
+shared/fix_asked.lsrk	25	1	<	<=	refused	8	if order.len<4 or groups.len<4: return bad
+shared/fix_asked.lsrk	25	1	or	and	refused	5	if order.len<4 or groups.len<4: return bad
+shared/fix_asked.lsrk	27	1	or	and	refused	6	if count!=(order.len-4)/16 or (order.len-4)%16!=0: return bad
+shared/fix_asked.lsrk	27	1	!=	==	refused	4	if count!=(order.len-4)/16 or (order.len-4)%16!=0: return bad
+shared/fix_asked.lsrk	27	1	count!=(order.len-4)/16 or (order.len-4)%16!=0	false	refused	12	if count!=(order.len-4)/16 or (order.len-4)%16!=0: return bad
+shared/fix_asked.lsrk	27	1	count!=(order.len-4)/16 or (order.len-4)%16!=0	true	refused	8	if count!=(order.len-4)/16 or (order.len-4)%16!=0: return bad
+shared/fix_asked.lsrk	32	1	<=	<	refused	6	requires s.bound<=files.len
+shared/fix_asked.lsrk	34	1	>=	>	refused	5	if s.used==0 or index>=s.count or index>s.bound: return none
+shared/fix_asked.lsrk	34	1	or	and	refused	8	if s.used==0 or index>=s.count or index>s.bound: return none
+shared/fix_asked.lsrk	34	1	s.used==0 or index>=s.count or index>s.bound	true	refused	7	if s.used==0 or index>=s.count or index>s.bound: return none
+shared/fix_asked.lsrk	34	1	or	and	refused	6	if s.used==0 or index>=s.count or index>s.bound: return none
+shared/fix_asked.lsrk	34	1	>	>=	refused	6	if s.used==0 or index>=s.count or index>s.bound: return none
+shared/fix_asked.lsrk	34	1	==	!=	refused	8	if s.used==0 or index>=s.count or index>s.bound: return none
+shared/fix_asked.lsrk	35	1	order.len<4 or index>=(order.len-4)/16	false	refused	6	if order.len<4 or index>=(order.len-4)/16: return none
+shared/fix_asked.lsrk	35	1	order.len<4 or index>=(order.len-4)/16	true	refused	6	if order.len<4 or index>=(order.len-4)/16: return none
+shared/fix_asked.lsrk	35	1	>=	>	refused	7	if order.len<4 or index>=(order.len-4)/16: return none
+shared/fix_asked.lsrk	35	1	<	<=	SURVIVED	5	if order.len<4 or index>=(order.len-4)/16: return none
+shared/fix_asked.lsrk	38	1	level>2	true	refused	12	if level>2: return none
+shared/fix_asked.lsrk	38	1	>	>=	refused	6	if level>2: return none
+shared/fix_asked.lsrk	38	1	level>2	false	refused	5	if level>2: return none
+shared/fix_asked.lsrk	40	1	<	<=	refused	4	if index<s.bound: file=files[index]
+shared/fix_asked.lsrk	40	1	index<s.bound	false	refused	6	if index<s.bound: file=files[index]
+shared/fix_asked.lsrk	47	1	s.bound==files.len	true	refused	5	if s.bound==files.len: return false
+shared/fix_asked.lsrk	47	1	false	true	refused	8	if s.bound==files.len: return false
+shared/fix_asked.lsrk	47	1	==	!=	refused	6	if s.bound==files.len: return false
+shared/fix_asked.lsrk	47	1	s.bound==files.len	false	refused	5	if s.bound==files.len: return false
+shared/fix_asked.lsrk	49	1	==	!=	refused	4	if row.level==3: return false
+shared/fix_asked.lsrk	49	1	row.level==3	false	refused	5	if row.level==3: return false
+shared/fix_asked.lsrk	49	1	row.level==3	true	refused	6	if row.level==3: return false
+shared/fix_asked.lsrk	51	1	name.end==at	true	refused	4	if name.end==at: return false
+shared/fix_asked.lsrk	51	1	false	true	refused	5	if name.end==at: return false
+shared/fix_asked.lsrk	51	1	==	!=	refused	6	if name.end==at: return false
+shared/fix_asked.lsrk	53	1	<	<=	SURVIVED	4	if groups.len-s.used<4 or n>groups.len-s.used-4: return false
+shared/fix_asked.lsrk	53	1	groups.len-s.used<4 or n>groups.len-s.used-4	true	refused	4	if groups.len-s.used<4 or n>groups.len-s.used-4: return false
+shared/fix_asked.lsrk	53	1	groups.len-s.used<4 or n>groups.len-s.used-4	false	refused	13	if groups.len-s.used<4 or n>groups.len-s.used-4: return false
+shared/fix_asked.lsrk	53	1	>	>=	refused	9	if groups.len-s.used<4 or n>groups.len-s.used-4: return false
+shared/fix_asked.lsrk	53	1	or	and	refused	6	if groups.len-s.used<4 or n>groups.len-s.used-4: return false
+shared/fix_asked.lsrk	59	1	true	false	refused	10	return true

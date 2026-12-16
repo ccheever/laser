@@ -1,0 +1,54 @@
+@export_abi
+pub fn test_ah_retained_updates() -> bool:
+	facets fuel
+	var dir: FixedArray[u32,7]=fixed_new()
+	var data: FixedArray[u32,5]=fixed_new()
+	var a: FixedArray[u32,2]=fixed_new()
+	var b: FixedArray[u32,1]=fixed_new()
+	a[0]=0x7f800000
+	a[1]=0xff800000
+	b[0]=44
+	if ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:8,value:b.as_slice())!=1: return false
+	if ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:9,value:a.as_slice())!=1: return false
+	if ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:9,value:a.as_slice())!=0: return false
+	a[0]=0x80000000
+	if ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:9,value:a.as_slice())!=1: return false
+	a[1]=0x7fc00000
+	if ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:9,value:a.as_slice())!=1: return false
+	if data[0]!=44 or data[1]!=0x80000000 or data[2]!=0x7fc00000: return false
+	if ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:7,value:b.as_slice().take(0))!=1: return false
+	if ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:7,value:b.as_slice().take(0))!=0: return false
+	if ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:7,value:a.as_slice())!=1: return false
+	if ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:9,value:b.as_slice())!=1: return false
+	return dir[0]==3 and dir[6]==4 and data[3]==44
+
+@export_abi
+pub fn test_ah_retained_bounds() -> bool:
+	facets fuel
+	var dir: FixedArray[u32,5]=fixed_new()
+	var data: FixedArray[u32,1]=fixed_new()
+	var a: FixedArray[u32,2]=fixed_new()
+	if ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:4,value:a.as_slice())!=0x300000002: return false
+	if dir[0]!=0: return false
+	dir[0]=3
+	if ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:4,value:a.as_slice())!=0xffffffffffffffff: return false
+	dir[0]=2
+	dir[1]=2
+	dir[2]=1
+	dir[3]=4
+	dir[4]=2
+	if ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:2,value:a.as_slice())!=0xffffffffffffffff: return false
+	dir[4]=0
+	if ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:4,value:a.as_slice())!=0xffffffffffffffff: return false
+	return ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:2,value:a.as_slice())==0xffffffffffffffff
+
+@export_abi
+pub fn test_ah_retained_single_header() -> bool:
+	facets fuel
+	var dir: FixedArray[u32,1]=fixed_new()
+	var even: FixedArray[u32,2]=fixed_new()
+	var data: FixedArray[u32,1]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	if ah_retained_update(edit dir:dir.as_mut_slice(),edit data:data.as_mut_slice(),id:9,value:a.as_slice())!=0x300000001: return false
+	even[0]=1
+	return ah_retained_update(edit dir:even.as_mut_slice(),edit data:data.as_mut_slice(),id:9,value:a.as_slice())==0xffffffffffffffff

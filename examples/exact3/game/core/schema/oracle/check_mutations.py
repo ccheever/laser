@@ -21,7 +21,8 @@ for name in wanted:
     if env.get("SCHEMA_AUDIT_ENV"):
         command = '. "$SCHEMA_AUDIT_ENV"; '+command
     report = out/(name+".tsv")
-    run = subprocess.run(["kmutate", name, "--root", ".", "--run", command, "--out", report],
+    limit = "100" if name == "resource.lsrk" else "40"
+    run = subprocess.run(["kmutate", name, "--max", limit, "--root", ".", "--run", command, "--out", report],
                          cwd=root,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     print(run.stdout,flush=True)
     if not report.exists():

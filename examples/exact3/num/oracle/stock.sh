@@ -16,7 +16,7 @@ ln -sfn "$PWD/num/src" "$d/stock/num/src"
 } > "$d/stock/Cargo.toml"
 cargo generate-lockfile --offline --manifest-path "$d/stock/Cargo.toml"
 for job in test build; do
-  cargo "$job" --offline --locked --release --manifest-path "$d/stock/Cargo.toml" -p exact-num
+  cargo "$job" -j 1 --offline --locked --release --manifest-path "$d/stock/Cargo.toml" -p exact-num
 done
-cargo build --offline --locked --release --manifest-path "$d/stock/Cargo.toml" -p exact-num --target wasm32-unknown-unknown
+cargo build -j 1 --offline --locked --release --manifest-path "$d/stock/Cargo.toml" -p exact-num --target wasm32-unknown-unknown
 cargo test --offline --locked --release --manifest-path "$d/stock/Cargo.toml" -j 1 -p exact-color --test color_edges

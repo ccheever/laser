@@ -1,0 +1,126 @@
+file	line	class	was	became	result	seconds	source
+division.lsrk	4	3	0	1	refused	1	var roots: Arena[CpSessionNumber]=arena_new(0)
+division.lsrk	5	3	2	1	refused	1	var initial: FixedArray[u64,2]=fixed_new()
+division.lsrk	5	3	2	3	refused	1	var initial: FixedArray[u64,2]=fixed_new()
+division.lsrk	6	3	0	1	refused	1	initial[0]=data.read_u64_le(0)
+division.lsrk	6	3	0	1	refused	1	initial[0]=data.read_u64_le(0)
+division.lsrk	7	3	8	7	refused	1	initial[1]=data.read_u64_le(8)
+division.lsrk	7	3	8	9	refused	1	initial[1]=data.read_u64_le(8)
+division.lsrk	7	3	1	2	refused	1	initial[1]=data.read_u64_le(8)
+division.lsrk	7	3	1	0	refused	1	initial[1]=data.read_u64_le(8)
+division.lsrk	8	1	cp_session_roots(edit roots:, initial: initial.as_slice())!=0	false	refused	1	if cp_session_roots(edit roots:, initial: initial.as_slice())!=0: return 1
+division.lsrk	8	1	!=	==	refused	1	if cp_session_roots(edit roots:, initial: initial.as_slice())!=0: return 1
+division.lsrk	8	1	cp_session_roots(edit roots:, initial: initial.as_slice())!=0	true	refused	1	if cp_session_roots(edit roots:, initial: initial.as_slice())!=0: return 1
+division.lsrk	8	3	1	0	refused	1	if cp_session_roots(edit roots:, initial: initial.as_slice())!=0: return 1
+division.lsrk	8	3	1	2	refused	1	if cp_session_roots(edit roots:, initial: initial.as_slice())!=0: return 1
+division.lsrk	8	3	0	1	refused	1	if cp_session_roots(edit roots:, initial: initial.as_slice())!=0: return 1
+division.lsrk	9	3	6	7	SURVIVED	1	var msg: FixedArray[u64,6]=fixed_new()
+division.lsrk	9	3	6	5	refused	1	var msg: FixedArray[u64,6]=fixed_new()
+division.lsrk	10	3	1	0	refused	0	var writes: FixedArray[u64,1]=fixed_new()
+division.lsrk	10	3	1	2	refused	1	var writes: FixedArray[u64,1]=fixed_new()
+division.lsrk	11	3	16	17	refused	1	var pos: u32=16
+division.lsrk	11	3	16	15	refused	1	var pos: u32=16
+division.lsrk	12	1	<	<=	refused	1	while pos<data.len:
+division.lsrk	12	1	pos<data.len	false	refused	1	while pos<data.len:
+division.lsrk	14	3	0	1	refused	1	let size=record.read_u32_le(0)
+division.lsrk	15	1	<	<=	refused	0	for i in 0..<6: msg[i]=record.read_u64_le(4+8*i)
+division.lsrk	15	2	+	-	refused	1	for i in 0..<6: msg[i]=record.read_u64_le(4+8*i)
+division.lsrk	15	3	6	7	refused	1	for i in 0..<6: msg[i]=record.read_u64_le(4+8*i)
+division.lsrk	15	3	8	9	refused	1	for i in 0..<6: msg[i]=record.read_u64_le(4+8*i)
+division.lsrk	15	3	4	5	refused	1	for i in 0..<6: msg[i]=record.read_u64_le(4+8*i)
+division.lsrk	15	3	4	3	refused	1	for i in 0..<6: msg[i]=record.read_u64_le(4+8*i)
+division.lsrk	15	3	8	7	refused	1	for i in 0..<6: msg[i]=record.read_u64_le(4+8*i)
+division.lsrk	15	3	6	5	refused	1	for i in 0..<6: msg[i]=record.read_u64_le(4+8*i)
+division.lsrk	16	3	0	1	refused	1	writes[0]=record.read_u64_le(52)
+division.lsrk	16	3	52	53	refused	1	writes[0]=record.read_u64_le(52)
+division.lsrk	16	3	52	51	refused	1	writes[0]=record.read_u64_le(52)
+division.lsrk	17	3	108	107	refused	1	let result=cp_session_derive_turn(edit roots:, code: record.tail(108).take(size), args: writes.as_slice(), edit msg: msg.as_mut_slice())
+division.lsrk	17	3	108	109	refused	1	let result=cp_session_derive_turn(edit roots:, code: record.tail(108).take(size), args: writes.as_slice(), edit msg: msg.as_mut_slice())
+division.lsrk	18	1	as_u64(result)!=record.read_u64_le(60)	true	refused	1	if as_u64(result)!=record.read_u64_le(60): return 2
+division.lsrk	18	1	!=	==	refused	1	if as_u64(result)!=record.read_u64_le(60): return 2
+division.lsrk	18	1	as_u64(result)!=record.read_u64_le(60)	false	refused	1	if as_u64(result)!=record.read_u64_le(60): return 2
+division.lsrk	18	3	60	61	refused	1	if as_u64(result)!=record.read_u64_le(60): return 2
+division.lsrk	18	3	2	3	refused	1	if as_u64(result)!=record.read_u64_le(60): return 2
+division.lsrk	18	3	60	59	refused	1	if as_u64(result)!=record.read_u64_le(60): return 2
+division.lsrk	18	3	2	1	refused	1	if as_u64(result)!=record.read_u64_le(60): return 2
+division.lsrk	19	1	msg[0]!=record.read_u64_le(68)	true	refused	1	if msg[0]!=record.read_u64_le(68): return 3
+division.lsrk	19	1	msg[0]!=record.read_u64_le(68)	false	refused	1	if msg[0]!=record.read_u64_le(68): return 3
+division.lsrk	19	1	!=	==	refused	1	if msg[0]!=record.read_u64_le(68): return 3
+division.lsrk	19	3	3	2	refused	1	if msg[0]!=record.read_u64_le(68): return 3
+division.lsrk	19	3	68	67	refused	1	if msg[0]!=record.read_u64_le(68): return 3
+division.lsrk	19	3	68	69	refused	1	if msg[0]!=record.read_u64_le(68): return 3
+division.lsrk	19	3	0	1	refused	1	if msg[0]!=record.read_u64_le(68): return 3
+division.lsrk	19	3	3	4	refused	1	if msg[0]!=record.read_u64_le(68): return 3
+division.lsrk	20	1	<	<=	refused	0	for i in 0..<2:
+division.lsrk	20	3	2	3	refused	1	for i in 0..<2:
+division.lsrk	20	3	2	1	refused	1	for i in 0..<2:
+division.lsrk	22	1	cp_session_snapshot(row)!=record.read_u64_le(76+i*16)	false	refused	1	if cp_session_snapshot(row)!=record.read_u64_le(76+i*16): return 4
+division.lsrk	22	1	cp_session_snapshot(row)!=record.read_u64_le(76+i*16)	true	refused	1	if cp_session_snapshot(row)!=record.read_u64_le(76+i*16): return 4
+division.lsrk	22	1	!=	==	refused	1	if cp_session_snapshot(row)!=record.read_u64_le(76+i*16): return 4
+division.lsrk	22	2	+	-	refused	1	if cp_session_snapshot(row)!=record.read_u64_le(76+i*16): return 4
+division.lsrk	22	3	4	5	refused	1	if cp_session_snapshot(row)!=record.read_u64_le(76+i*16): return 4
+division.lsrk	22	3	76	75	refused	1	if cp_session_snapshot(row)!=record.read_u64_le(76+i*16): return 4
+division.lsrk	22	3	4	3	refused	1	if cp_session_snapshot(row)!=record.read_u64_le(76+i*16): return 4
+division.lsrk	22	3	16	15	refused	1	if cp_session_snapshot(row)!=record.read_u64_le(76+i*16): return 4
+division.lsrk	22	3	16	17	refused	1	if cp_session_snapshot(row)!=record.read_u64_le(76+i*16): return 4
+division.lsrk	22	3	76	77	refused	1	if cp_session_snapshot(row)!=record.read_u64_le(76+i*16): return 4
+division.lsrk	23	1	row.last_pc!=record.read_u64_le(84+i*16)	true	refused	1	if row.last_pc!=record.read_u64_le(84+i*16): return 5
+division.lsrk	23	1	row.last_pc!=record.read_u64_le(84+i*16)	false	refused	1	if row.last_pc!=record.read_u64_le(84+i*16): return 5
+division.lsrk	23	1	!=	==	refused	1	if row.last_pc!=record.read_u64_le(84+i*16): return 5
+division.lsrk	23	2	+	-	refused	1	if row.last_pc!=record.read_u64_le(84+i*16): return 5
+division.lsrk	23	3	16	17	refused	1	if row.last_pc!=record.read_u64_le(84+i*16): return 5
+division.lsrk	23	3	84	85	refused	1	if row.last_pc!=record.read_u64_le(84+i*16): return 5
+division.lsrk	23	3	84	83	refused	1	if row.last_pc!=record.read_u64_le(84+i*16): return 5
+division.lsrk	23	3	16	15	refused	1	if row.last_pc!=record.read_u64_le(84+i*16): return 5
+division.lsrk	23	3	5	6	refused	1	if row.last_pc!=record.read_u64_le(84+i*16): return 5
+division.lsrk	23	3	5	4	refused	1	if row.last_pc!=record.read_u64_le(84+i*16): return 5
+division.lsrk	24	2	+	-	refused	1	pos+=108+size
+division.lsrk	24	3	108	107	refused	1	pos+=108+size
+division.lsrk	24	3	108	109	refused	1	pos+=108+size
+division.lsrk	25	3	0	1	refused	1	return 0
+nan.lsrk	5	1	!=	==	refused	3	if raw.len!=dst.len: return 0
+nan.lsrk	14	1	cp_region_cases_held(raw: raw.as_slice(), edit dst: dst.as_mut_slice().take_mut(15))!=0	true	refused	5	if cp_region_cases_held(raw: raw.as_slice(), edit dst: dst.as_mut_slice().take_mut(15))!=0: return 1
+nan.lsrk	18	1	!=	==	refused	3	if cp_region_cases_held(raw: raw.as_slice(), edit dst: dst.as_mut_slice())!=16: return 2
+nan.lsrk	20	1	dst[i]!=data.read_u64_le(base+16*i+8)	true	refused	3	if dst[i]!=data.read_u64_le(base+16*i+8): return 3
+steps.lsrk	4	3	512	511	refused	1	var steps: FixedArray[u64,512]=fixed_new()
+steps.lsrk	4	3	512	513	SURVIVED	0	var steps: FixedArray[u64,512]=fixed_new()
+steps.lsrk	5	3	0	1	refused	0	var cursor: u32=0
+steps.lsrk	6	1	cursor<data.len	false	refused	1	while cursor<data.len:
+steps.lsrk	6	1	<	<=	refused	3	while cursor<data.len:
+steps.lsrk	8	2	+	-	refused	0	let count=data.read_u32_le(cursor+4)
+steps.lsrk	8	3	4	3	refused	2	let count=data.read_u32_le(cursor+4)
+steps.lsrk	8	3	4	5	refused	0	let count=data.read_u32_le(cursor+4)
+steps.lsrk	9	3	8	9	refused	1	cursor+=8
+steps.lsrk	9	3	8	7	refused	1	cursor+=8
+steps.lsrk	11	1	actual!=as_u64(count)	false	refused	1	if actual!=as_u64(count): return 1
+steps.lsrk	11	1	!=	==	refused	0	if actual!=as_u64(count): return 1
+steps.lsrk	11	1	actual!=as_u64(count)	true	refused	1	if actual!=as_u64(count): return 1
+steps.lsrk	11	3	1	2	refused	0	if actual!=as_u64(count): return 1
+steps.lsrk	11	3	1	0	refused	0	if actual!=as_u64(count): return 1
+steps.lsrk	13	1	<	<=	refused	0	for i in 0..<count:
+steps.lsrk	14	1	(steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor))	true	refused	0	if (steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor)): return 2
+steps.lsrk	14	1	!=	==	refused	1	if (steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor)): return 2
+steps.lsrk	14	1	(steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor))	false	refused	1	if (steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor)): return 2
+steps.lsrk	14	2	>>	<<	refused	0	if (steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor)): return 2
+steps.lsrk	14	3	32	33	refused	1	if (steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor)): return 2
+steps.lsrk	14	3	32	31	refused	2	if (steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor)): return 2
+steps.lsrk	14	3	2	3	refused	1	if (steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor)): return 2
+steps.lsrk	14	3	2	1	refused	0	if (steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor)): return 2
+steps.lsrk	14	3	2	1	refused	0	if (steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor)): return 2
+steps.lsrk	14	3	2	3	refused	0	if (steps[i*2]>>32)!=as_u64(data.read_u32_le(cursor)): return 2
+steps.lsrk	15	1	steps[i*2+1]!=data.read_u64_le(cursor+4)	false	refused	1	if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3
+steps.lsrk	15	1	steps[i*2+1]!=data.read_u64_le(cursor+4)	true	refused	2	if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3
+steps.lsrk	15	1	!=	==	refused	2	if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3
+steps.lsrk	15	2	+	-	refused	0	if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3
+steps.lsrk	15	2	+	-	refused	0	if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3
+steps.lsrk	15	3	1	2	refused	2	if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3
+steps.lsrk	15	3	4	3	refused	0	if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3
+steps.lsrk	15	3	2	1	refused	0	if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3
+steps.lsrk	15	3	3	4	refused	0	if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3
+steps.lsrk	15	3	2	3	refused	0	if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3
+steps.lsrk	15	3	1	0	refused	0	if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3
+steps.lsrk	15	3	3	2	refused	0	if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3
+steps.lsrk	15	3	4	5	refused	1	if steps[i*2+1]!=data.read_u64_le(cursor+4): return 3
+steps.lsrk	16	3	12	11	refused	0	cursor+=12
+steps.lsrk	16	3	12	13	refused	0	cursor+=12
+steps.lsrk	17	3	0	1	refused	1	return 0

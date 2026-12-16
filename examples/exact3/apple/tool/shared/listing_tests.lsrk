@@ -1,0 +1,32 @@
+from "types.lsrk" import AtSpan
+from "cargo_metadata.lsrk" import AtCargoRange
+from "source_listing.lsrk" import AtSourceListing, at_source_listing_new, at_source_listing_publish, at_source_listing_find, at_source_listing_verify
+
+@export_abi
+pub fn test_at_source_listing() -> bool:
+	facets fuel
+	var rows: Arena[AtSourceListing]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let raw=b"xa\x00b\x00"
+	for i in 0..<raw.len:
+		if not bytes.push(raw[i]): return false
+	let args=AtCargoRange(first: 1, count: 3)
+	let row=at_source_listing_new(args:, before: AtSpan(start: 1, length: 4))
+	let bad=at_source_listing_new(args:, before: AtSpan(start: 6, length: 0))
+	let short=at_source_listing_new(args:, before: AtSpan(start: 2, length: 4))
+	if at_source_listing_publish(edit rows:, row: bad, args: 4, bytes: 5): return false
+	if at_source_listing_publish(edit rows:, row: short, args: 4, bytes: 5): return false
+	if at_source_listing_publish(edit rows:, row:, args: 3, bytes: 5): return false
+	if not at_source_listing_publish(edit rows:, row:, args: 4, bytes: 5): return false
+	if rows.len!=1 or at_source_listing_find(rows:, args:)!=0: return false
+	if at_source_listing_find(rows:, args: AtCargoRange(first: 0, count: 3))!=4294967295: return false
+	if at_source_listing_find(rows:, args: AtCargoRange(first: 1, count: 4))!=4294967295: return false
+	if at_source_listing_verify(row: bad, bytes:, after: b"", manifests: true)!=3: return false
+	if at_source_listing_verify(row: short, bytes:, after: b"", manifests: true)!=3: return false
+	if at_source_listing_verify(row:, bytes:, after: b"x", manifests: false)!=1: return false
+	if at_source_listing_verify(row:, bytes:, after: b"a\x00b", manifests: true)!=2: return false
+	if at_source_listing_verify(row:, bytes:, after: b"b\x00a\x00", manifests: true)!=2: return false
+	let end=at_source_listing_new(args:, before: AtSpan(start: bytes.len, length: 0))
+	if not at_source_listing_publish(edit rows:, row: end, args: 4, bytes: bytes.len): return false
+	if at_source_listing_verify(row: end, bytes:, after: b"", manifests: true)!=0: return false
+	return at_source_listing_verify(row:, bytes:, after: b"a\x00b\x00", manifests: true)==0

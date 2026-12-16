@@ -1,10 +1,13 @@
+const SA_WORK: Slice[u8]=b"handle=01 kind=01 host=01 url=01 started_at_ms=02 state=01 stage=01 stage_elapsed_ms=02 verdict?41"
+const SA_VERDICT: Slice[u8]=b"result=06 text=01 findings=99"
+
 // Canonical UTF-8 bytes are the stored record. Cursors in SaVisit refer
 // to the original input until publication. A nullable verdict has tag 5
 // (null) or 41 (OpenVerdict). A finding is one typed diagnostic, tag 8.
 fn sa_handles(s: Slice[u8], p, id: u32, edit v: SaVisit, edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if id==40: return sa_member(s:, p:, row: b"handle=01 kind=01 host=01 url=01 started_at_ms=02 state=01 stage=01 stage_elapsed_ms=02 verdict?41", edit v:, edit dst:)
-	if id==41: return sa_member(s:, p:, row: b"result=06 text=01 findings=99", edit v:, edit dst:)
+	if id==40: return sa_member(s:, p:, row: SA_WORK, edit v:, edit dst:)
+	if id==41: return sa_member(s:, p:, row: SA_VERDICT, edit v:, edit dst:)
 	return sa_member(s:, p:, row: b"*08", edit v:, edit dst:)
 
 // A Value uses last-key-wins and sorted object keys. Diagnostics have
@@ -78,7 +81,43 @@ fn sa_value_bytes(s: Slice[u8], tape: Slice[u32], edit dst: Slice[u8]) -> i64:
 				pos=word.end
 			else:
 				let stop=sa_end(s:, pos:)
+				if stop==pos: return -2
 				written=sa_put(edit dst:, at: written, text: s.tail(pos).take(stop-pos))
 				pos=stop
 			done=true
 	return -2
+
+// One cursor per foreign serializer or deserializer. Fields are one-based.
+// 0 visits the next field, 1 selects by name, 2 by ordinal, 3 checks
+// required fields and 4 reports the arity. Unknown keys return zero.
+// Duplicate keys return 100 plus the ordinal, without changing the mask.
+pub record SaFields:
+	seen: u32
+
+fn sa_select(row: Slice[u8], event: u32, key: Slice[u8], index: u64, edit fields: SaFields) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	var slot: u32=0
+	var bit: u32=1
+	while start<row.len:
+		var end=start
+		while end<row.len and row[end]!=32:
+			end+=1
+		slot+=1
+		let used=(fields.seen&bit)!=0
+		if event==3 and not used and row[end-3]!=63: return slot
+		if (event==0 and not used) or (event==1 and base_compare(a: key, b: row.tail(start).take(end-start-3))==0) or (event==2 and index==as_u64(slot-1)):
+			if used: return 100+slot
+			fields.seen=fields.seen|bit
+			return slot
+		bit=bit*2
+		start=end+1
+	if event==4: return slot
+	return 0
+
+@export_abi
+pub fn sa_visit(tag, event: u32, key: Slice[u8], index: u64, edit fields: SaFields) -> u32:
+	facets no_gc, fuel
+	if tag==40: return sa_select(row: SA_WORK, event:, key:, index:, edit fields:)
+	if tag==41: return sa_select(row: SA_VERDICT, event:, key:, index:, edit fields:)
+	return SA_FAIL

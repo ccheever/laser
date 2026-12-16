@@ -1,2 +1,2 @@
-// admission_with_overlay needs this planned entry from ../session.
-from "provider.lsrk" import cli_compile_session_check_path_source_with_overlays
+// admission_with_overlay needs the app compiler from ../driver.
+from "provider.lsrk" import cli_compile_path_all_in

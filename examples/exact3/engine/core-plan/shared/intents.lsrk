@@ -1,0 +1,103 @@
+from "types.lsrk" import CpActionIntents
+from "intent_types.lsrk" import CpIntentRow
+from "intent_types.lsrk" import CpIntentBatch
+
+pub fn cp_intent_begin() -> CpIntentBatch:
+	facets no_gc
+	let lists=CpActionIntents(writes: 0, journal: 0, demands: 0, sends: 0, commands: 0, head: 0, did_reset: 0)
+	return CpIntentBatch(lists:, ready: false)
+
+sum CpIntentKind:
+	Write
+	Journal
+	Demand
+	Send
+	Command
+	Head
+
+fn cp_intent_kind(kind: u32) -> CpIntentKind:
+	facets no_gc
+	if kind==0: return CpIntentKind.Write
+	if kind==1: return CpIntentKind.Journal
+	if kind==2: return CpIntentKind.Demand
+	if kind==3: return CpIntentKind.Send
+	if kind==4: return CpIntentKind.Command
+	return CpIntentKind.Head
+
+fn cp_intent_link(lists: CpActionIntents, kind: u32) -> u32:
+	facets no_gc
+	match cp_intent_kind(kind:):
+		CpIntentKind.Write: return lists.writes
+		CpIntentKind.Journal: return lists.journal
+		CpIntentKind.Demand: return lists.demands
+		CpIntentKind.Send: return lists.sends
+		CpIntentKind.Command: return lists.commands
+		CpIntentKind.Head: return lists.head
+
+fn cp_intent_point(edit batch: CpIntentBatch, kind, id: u32) -> unit:
+	facets no_gc
+	match cp_intent_kind(kind:):
+		CpIntentKind.Write: batch.lists.writes=id
+		CpIntentKind.Journal: batch.lists.journal=id
+		CpIntentKind.Demand: batch.lists.demands=id
+		CpIntentKind.Send: batch.lists.sends=id
+		CpIntentKind.Command: batch.lists.commands=id
+		CpIntentKind.Head: batch.lists.head=id
+
+// 0 write, 1 journal, 2 demand, 3 send, 4 command, 5 queue head.
+// Writes carry the slot and a value loan. Demands carry a full-width
+// resource index and a demand tag. Send keys are mutation indices.
+// The head is a singleton with a full-width index and no payload.
+pub fn cp_intent_push(edit batch: CpIntentBatch, edit rows: Arena[CpIntentRow], kind: u32, key: u64, payload: u32) -> bool:
+	facets no_gc
+	requires kind<=5
+	if batch.ready: return false
+	if kind==2:
+		if payload>4: return false
+	else if kind==5:
+		if batch.lists.head!=0 or payload!=0: return false
+	else:
+		if payload==0: return false
+		if kind==0 and key>0xffffffff: return false
+		if (kind==1 or kind==4) and key!=0: return false
+	let next=cp_intent_link(lists: batch.lists, kind:)
+	if not rows.push(CpIntentRow(kind:, key:, payload:, next:)): return false
+	let id=rows.len
+	cp_intent_point(edit batch:, kind:, id:)
+	return true
+
+// Finish the callback before making any list visible. Reverse the
+// private links in place so each consumer sees submission order.
+pub fn cp_intent_publish(edit batch: CpIntentBatch, edit rows: Arena[CpIntentRow], reset: bool) -> bool:
+	facets no_gc, fuel
+	if batch.ready: return false
+	for kind in 0..<6:
+		var id=cp_intent_link(lists: batch.lists, kind:)
+		var first: u32=0
+		while id!=0:
+			var row=rows.at(id-1)
+			let next=row.next
+			row.next=first
+			rows[id-1]=row
+			first=id
+			id=next
+		cp_intent_point(edit batch:, kind:, id: first)
+	if reset: batch.lists.did_reset=1
+	batch.ready=true
+	return true
+
+pub fn cp_intent_first(batch: CpIntentBatch, kind: u32) -> u32:
+	facets no_gc
+	requires kind<=5
+	if not batch.ready: return 0
+	return cp_intent_link(lists: batch.lists, kind:)
+
+pub fn cp_intent_row(batch: CpIntentBatch, rows: Arena[CpIntentRow], id: u32) -> CpIntentRow:
+	facets no_gc
+	requires batch.ready and id>0 and id<=rows.len
+	return rows.at(id-1)
+
+pub fn cp_intent_discard(edit batch: CpIntentBatch, edit rows: Arena[CpIntentRow]) -> unit:
+	facets no_gc, fuel
+	while rows.len!=0: rows.pop()
+	batch=cp_intent_begin()

@@ -1,94 +1,110 @@
 file	line	class	was	became	result	seconds	source
-bridge.lsrk	106	1	credit==0	false	refused	9	if credit==0:
-bundle.lsrk	142	1	at==count or web_modules_cmp(data: names, ends:, left: order[at], right: i)!=0	true	refused	121	if at==count or web_modules_cmp(data: names, ends:, left: order[at], right: i)!=0:
-common.lsrk	14	1	!=	==	refused	11	if index!=0: start=ends[index-1]
-common.lsrk	14	1	index!=0	false	refused	27	if index!=0: start=ends[index-1]
-common.lsrk	14	1	index!=0	true	refused	10	if index!=0: start=ends[index-1]
-common.lsrk	22	1	end<start or end>data.len	true	refused	28	if end<start or end>data.len: return false
-common.lsrk	22	1	>	>=	refused	12	if end<start or end>data.len: return false
-common.lsrk	22	1	false	true	refused	28	if end<start or end>data.len: return false
-common.lsrk	22	1	end<start or end>data.len	false	refused	12	if end<start or end>data.len: return false
-common.lsrk	22	1	<	<=	refused	10	if end<start or end>data.len: return false
-common.lsrk	23	1	not web_modules_valid(data.tail(start).take(end-start))	true	refused	17	if not web_modules_valid(data.tail(start).take(end-start)): return false
-common.lsrk	23	1	not	(removed)	refused	19	if not web_modules_valid(data.tail(start).take(end-start)): return false
-common.lsrk	25	1	==	!=	refused	14	return start==data.len
+bridge.lsrk	106	1	credit==0	false	refused	6	if credit==0:
+bundle.lsrk	142	1	at==count or web_modules_cmp(data: names, ends:, left: order[at], right: i)!=0	true	refused	7	if at==count or web_modules_cmp(data: names, ends:, left: order[at], right: i)!=0:
+common.lsrk	14	1	!=	==	refused	7	if index!=0: start=ends[index-1]
+common.lsrk	14	1	index!=0	false	refused	8	if index!=0: start=ends[index-1]
+common.lsrk	14	1	index!=0	true	refused	9	if index!=0: start=ends[index-1]
+common.lsrk	22	1	end<start or end>data.len	true	refused	8	if end<start or end>data.len: return false
+common.lsrk	22	1	>	>=	refused	5	if end<start or end>data.len: return false
+common.lsrk	22	1	false	true	refused	6	if end<start or end>data.len: return false
+common.lsrk	22	1	end<start or end>data.len	false	refused	7	if end<start or end>data.len: return false
+common.lsrk	22	1	<	<=	refused	8	if end<start or end>data.len: return false
+common.lsrk	23	1	not web_modules_valid(data.tail(start).take(end-start))	true	refused	6	if not web_modules_valid(data.tail(start).take(end-start)): return false
+common.lsrk	23	1	not	(removed)	refused	7	if not web_modules_valid(data.tail(start).take(end-start)): return false
+common.lsrk	25	1	==	!=	refused	6	return start==data.len
 common.lsrk	29	1	<	<=	refused	1	for i in 0..<ends.len:
-common.lsrk	31	1	and	or	refused	10	if span.count==name.len and data.eq_at(span.start,name): return true
-common.lsrk	31	1	span.count==name.len and data.eq_at(span.start,name)	true	refused	11	if span.count==name.len and data.eq_at(span.start,name): return true
-common.lsrk	31	1	span.count==name.len and data.eq_at(span.start,name)	false	refused	12	if span.count==name.len and data.eq_at(span.start,name): return true
-common.lsrk	31	1	true	false	refused	12	if span.count==name.len and data.eq_at(span.start,name): return true
-common.lsrk	32	1	false	true	refused	12	return false
-common.lsrk	36	1	false	true	SURVIVED	21	let n=base_digits(bits: as_u64(s), is_signed: false, edit dst: dst.tail_mut(pos))
-common.lsrk	37	1	<	<=	SURVIVED	22	if n<0: return false
-common.lsrk	37	1	n<0	false	refused	10	if n<0: return false
-common.lsrk	44	1	<	<=	SURVIVED	24	if n<0: return false
-common.lsrk	44	1	false	true	refused	7	if n<0: return false
-common.lsrk	51	1	false	true	refused	32	if n<0: return false
-common.lsrk	51	1	<	<=	refused	9	if n<0: return false
-common.lsrk	53	1	true	false	refused	12	return true
-common.lsrk	59	1	n<0	false	refused	6	if n<0: return false
-common.lsrk	59	1	n<0	true	refused	6	if n<0: return false
-common.lsrk	59	1	false	true	refused	8	if n<0: return false
-common.lsrk	62	1	<	<=	refused	0	for i in 0..<count:
-common.lsrk	71	1	"not web_modules_put(edit dst:, edit pos:, s: b""&amp;"")"	false	refused	12	"if not web_modules_put(edit dst:, edit pos:, s: b""&amp;""): return false"
-common.lsrk	71	1	false	true	refused	11	"if not web_modules_put(edit dst:, edit pos:, s: b""&amp;""): return false"
-common.lsrk	71	1	not	(removed)	refused	10	"if not web_modules_put(edit dst:, edit pos:, s: b""&amp;""): return false"
-common.lsrk	72	1	c==60	true	refused	9	else if c==60:
-common.lsrk	72	1	c==60	false	refused	10	else if c==60:
-common.lsrk	74	1	c==62	true	refused	13	else if c==62:
-common.lsrk	75	1	"not web_modules_put(edit dst:, edit pos:, s: b""&gt;"")"	false	refused	10	"if not web_modules_put(edit dst:, edit pos:, s: b""&gt;""): return false"
-common.lsrk	76	1	c==34	true	refused	12	else if c==34:
-common.lsrk	78	1	==	!=	refused	10	else if c==39:
-common.lsrk	79	1	not	(removed)	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b""&#39;""): return false"
+common.lsrk	31	1	and	or	refused	6	if span.count==name.len and data.eq_at(span.start,name): return true
+common.lsrk	31	1	span.count==name.len and data.eq_at(span.start,name)	true	refused	6	if span.count==name.len and data.eq_at(span.start,name): return true
+common.lsrk	31	1	span.count==name.len and data.eq_at(span.start,name)	false	refused	8	if span.count==name.len and data.eq_at(span.start,name): return true
+common.lsrk	31	1	true	false	refused	6	if span.count==name.len and data.eq_at(span.start,name): return true
+common.lsrk	32	1	false	true	refused	7	return false
+common.lsrk	36	1	false	true	SURVIVED	6	let n=base_digits(bits: as_u64(s), is_signed: false, edit dst: dst.tail_mut(pos))
+common.lsrk	37	1	<	<=	SURVIVED	8	if n<0: return false
+common.lsrk	37	1	n<0	false	refused	8	if n<0: return false
+common.lsrk	44	1	<	<=	SURVIVED	7	if n<0: return false
+common.lsrk	44	1	false	true	refused	6	if n<0: return false
+common.lsrk	51	1	false	true	refused	7	if n<0: return false
+common.lsrk	51	1	<	<=	refused	7	if n<0: return false
+common.lsrk	53	1	true	false	refused	7	return true
+common.lsrk	59	1	n<0	false	refused	8	if n<0: return false
+common.lsrk	59	1	n<0	true	refused	8	if n<0: return false
+common.lsrk	59	1	false	true	refused	6	if n<0: return false
+common.lsrk	62	1	<	<=	refused	1	for i in 0..<count:
+common.lsrk	71	1	"not web_modules_put(edit dst:, edit pos:, s: b""&amp;"")"	false	refused	8	"if not web_modules_put(edit dst:, edit pos:, s: b""&amp;""): return false"
+common.lsrk	71	1	false	true	refused	8	"if not web_modules_put(edit dst:, edit pos:, s: b""&amp;""): return false"
+common.lsrk	71	1	not	(removed)	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b""&amp;""): return false"
+common.lsrk	72	1	c==60	true	refused	8	else if c==60:
+common.lsrk	72	1	c==60	false	refused	7	else if c==60:
+common.lsrk	74	1	c==62	true	refused	7	else if c==62:
+common.lsrk	75	1	"not web_modules_put(edit dst:, edit pos:, s: b""&gt;"")"	false	refused	7	"if not web_modules_put(edit dst:, edit pos:, s: b""&gt;""): return false"
+common.lsrk	76	1	c==34	true	refused	7	else if c==34:
+common.lsrk	78	1	==	!=	refused	8	else if c==39:
+common.lsrk	79	1	not	(removed)	refused	9	"if not web_modules_put(edit dst:, edit pos:, s: b""&#39;""): return false"
 common.lsrk	81	1	>=	>	refused	7	if pos>=dst.len: return false
-errors.lsrk	40	1	false	true	SURVIVED	9	"if not web_modules_put(edit dst:, edit pos:, s: b""null""): return false"
-grants.lsrk	77	1	==	!=	refused	7	if c==92: c=47
-idna.lsrk	130	1	<	<=	refused	11	while at<raw.len:
-local.lsrk	87	1	inputs>=doc.len or doc[inputs]!=123	false	SURVIVED	10	if inputs>=doc.len or doc[inputs]!=123: return -5
-message.lsrk	36	1	end-at==key.len and doc.eq_at(at,key)	true	refused	7	if end-at==key.len and doc.eq_at(at,key): return end+1
-message.lsrk	40	1	at>=doc.len or doc[at]!=44	true	refused	9	if at>=doc.len or doc[at]!=44: break
-message.lsrk	40	1	>=	>	refused	13	if at>=doc.len or doc[at]!=44: break
-message.lsrk	69	1	at<doc.len and doc[at]!=93	false	refused	7	while at<doc.len and doc[at]!=93:
-message.lsrk	82	1	<	<=	refused	9	while i<s.len:
-message.lsrk	83	1	or	and	refused	9	if s[i]<48 or s[i]>57: return false
-message.lsrk	83	1	>	>=	refused	6	if s[i]<48 or s[i]>57: return false
-message.lsrk	93	1	kind==0	true	refused	8	if kind==0:
-message.lsrk	94	1	shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34	true	refused	10	if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1
-message.lsrk	98	1	or	and	refused	10	"if shape.eq_at(2,b""32"") or (not float and shape.eq_at(2,b""16"")): return 1"
-message.lsrk	98	1	"shape.eq_at(2,b""32"") or (not float and shape.eq_at(2,b""16""))"	false	refused	7	"if shape.eq_at(2,b""32"") or (not float and shape.eq_at(2,b""16"")): return 1"
-message.lsrk	104	1	"web_modules_eq(x: shape, y: b""\""Str\"""")"	true	refused	13	"if web_modules_eq(x: shape, y: b""\""Str\""""): return 1"
-message.lsrk	109	1	false	true	refused	8	if web_modules_uint(s: shape.tail(at).take(end-at), plus: false, max: 0xffffffffffffffff, edit n:): return 1
-message.lsrk	123	1	"not web_modules_put(edit dst:, edit pos:, s: b""Contract "")"	true	refused	12	"if not web_modules_put(edit dst:, edit pos:, s: b""Contract ""): return false"
-message.lsrk	123	1	"not web_modules_put(edit dst:, edit pos:, s: b""Contract "")"	false	refused	9	"if not web_modules_put(edit dst:, edit pos:, s: b""Contract ""): return false"
-message.lsrk	128	1	kind==2	true	refused	6	else if kind==2:
-message.lsrk	129	1	not	(removed)	refused	12	"if not web_modules_put(edit dst:, edit pos:, s: b""String""): return false"
-message.lsrk	133	1	false	true	refused	12	"if not web_modules_put(edit dst:, edit pos:, s: b""Option""): return false"
-message.lsrk	138	1	"not web_modules_put(edit dst:, edit pos:, s: b"" does not match game shape "")"	true	refused	10	"if not web_modules_put(edit dst:, edit pos:, s: b"" does not match game shape ""): return false"
-message.lsrk	169	1	true	false	refused	9	while true:
-message.lsrk	183	1	kind==4 or kind==5	true	refused	15	if kind==4 or kind==5:
-message.lsrk	187	1	kind==4	true	refused	8	if kind==4:
-message.lsrk	198	1	<	<=	refused	10	"if inner<doc.len and elem==0xffffffff: return web_modules_reason(edit why:, at: path, s: b""list element"")"
-message.lsrk	214	1	not	(removed)	refused	7	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"
-message.lsrk	217	1	kind==6	false	refused	13	else if kind==6:
-message.lsrk	219	1	items==doc.len or doc[items]!=91	true	refused	14	if items==doc.len or doc[items]!=91:
-message.lsrk	222	1	first>fields.len or count>fields.len-first	false	refused	13	if first>fields.len or count>fields.len-first: return -3
-message.lsrk	231	1	n<0	false	refused	14	if n<0: return -1
-message.lsrk	237	1	"not web_modules_put(edit dst:, edit pos:, s: b"","")"	true	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"
-message.lsrk	262	1	not web_modules_variable(v: frame.v, edit dst:, edit pos:)	false	refused	10	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1
-message.lsrk	263	1	==	!=	refused	10	if policy==2:
-message.lsrk	264	1	not	(removed)	refused	7	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"
-message.lsrk	274	1	not base_accept(s)	true	refused	7	if not base_accept(s): return -2
-message.lsrk	286	1	not	(removed)	refused	9	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2
-message.lsrk	288	1	or	and	refused	8	if types.len%5!=0 or fields.len!=ends.len or not base_accept(doc): return -3
+errors.lsrk	40	1	false	true	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b""null""): return false"
+grants.lsrk	77	1	==	!=	refused	6	if c==92: c=47
+idna.lsrk	130	1	<	<=	refused	6	while at<raw.len:
+local.lsrk	87	1	inputs>=doc.len or doc[inputs]!=123	false	refused	6	if inputs>=doc.len or doc[inputs]!=123: return -5
+message.lsrk	36	1	end-at==key.len and doc.eq_at(at,key)	true	refused	5	if end-at==key.len and doc.eq_at(at,key): return end+1
+message.lsrk	40	1	at>=doc.len or doc[at]!=44	true	refused	6	if at>=doc.len or doc[at]!=44: break
+message.lsrk	40	1	>=	>	refused	6	if at>=doc.len or doc[at]!=44: break
+message.lsrk	69	1	at<doc.len and doc[at]!=93	false	refused	6	while at<doc.len and doc[at]!=93:
+message.lsrk	82	1	<	<=	refused	7	while i<s.len:
+message.lsrk	83	1	or	and	refused	5	if s[i]<48 or s[i]>57: return false
+message.lsrk	83	1	>	>=	refused	5	if s[i]<48 or s[i]>57: return false
+message.lsrk	93	1	kind==0	true	refused	4	if kind==0:
+message.lsrk	94	1	shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34	true	refused	5	if shape.len==4 and (shape[1]==85 or shape[1]==73) and shape[2]==56 and shape[3]==34: return 1
+message.lsrk	98	1	or	and	refused	5	"if shape.eq_at(2,b""32"") or (not float and shape.eq_at(2,b""16"")): return 1"
+message.lsrk	98	1	"shape.eq_at(2,b""32"") or (not float and shape.eq_at(2,b""16""))"	false	refused	5	"if shape.eq_at(2,b""32"") or (not float and shape.eq_at(2,b""16"")): return 1"
+message.lsrk	104	1	"web_modules_eq(x: shape, y: b""\""Str\"""")"	true	refused	7	"if web_modules_eq(x: shape, y: b""\""Str\""""): return 1"
+message.lsrk	109	1	false	true	refused	6	if web_modules_uint(s: shape.tail(at).take(end-at), plus: false, max: 0xffffffffffffffff, edit n:): return 1
+message.lsrk	123	1	"not web_modules_put(edit dst:, edit pos:, s: b""Contract "")"	true	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b""Contract ""): return false"
+message.lsrk	123	1	"not web_modules_put(edit dst:, edit pos:, s: b""Contract "")"	false	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b""Contract ""): return false"
+message.lsrk	128	1	kind==2	true	refused	5	else if kind==2:
+message.lsrk	129	1	not	(removed)	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b""String""): return false"
+message.lsrk	133	1	false	true	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b""Option""): return false"
+message.lsrk	138	1	"not web_modules_put(edit dst:, edit pos:, s: b"" does not match game shape "")"	true	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b"" does not match game shape ""): return false"
+message.lsrk	169	1	true	false	refused	6	while true:
+message.lsrk	183	1	kind==4 or kind==5	true	refused	6	if kind==4 or kind==5:
+message.lsrk	187	1	kind==4	true	refused	5	if kind==4:
+message.lsrk	198	1	<	<=	refused	5	"if inner<doc.len and elem==0xffffffff: return web_modules_reason(edit why:, at: path, s: b""list element"")"
+message.lsrk	214	1	not	(removed)	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b"")(""): return -1"
+message.lsrk	217	1	kind==6	false	refused	7	else if kind==6:
+message.lsrk	219	1	items==doc.len or doc[items]!=91	true	refused	6	if items==doc.len or doc[items]!=91:
+message.lsrk	222	1	first>fields.len or count>fields.len-first	false	refused	5	if first>fields.len or count>fields.len-first: return -3
+message.lsrk	231	1	n<0	false	refused	5	if n<0: return -1
+message.lsrk	237	1	"not web_modules_put(edit dst:, edit pos:, s: b"","")"	true	refused	4	"if not web_modules_put(edit dst:, edit pos:, s: b"",""): return -1"
+message.lsrk	262	1	not web_modules_variable(v: frame.v, edit dst:, edit pos:)	false	refused	4	if not web_modules_variable(v: frame.v, edit dst:, edit pos:): return -1
+message.lsrk	263	1	==	!=	refused	7	if policy==2:
+message.lsrk	264	1	not	(removed)	refused	8	"if not web_modules_put(edit dst:, edit pos:, s: b"")""): return -1"
+message.lsrk	274	1	not base_accept(s)	true	refused	5	if not base_accept(s): return -2
+message.lsrk	286	1	not	(removed)	refused	6	if not web_modules_valid(surface) or not web_modules_valid(topic) or not web_modules_valid(value) or not web_modules_valid(id) or not web_modules_valid(request): return -2
+message.lsrk	288	1	or	and	refused	5	if types.len%5!=0 or fields.len!=ends.len or not base_accept(doc): return -3
 message.lsrk	294	1	<	<=	refused	6	"if b<0: return web_modules_reason(edit why:, at: 0, s: b""sendGameMessage needs literal surface and topic names"")"
-message.lsrk	301	1	==	!=	refused	12	if bundle==doc.len:
-message.lsrk	305	1	tag<0	false	refused	13	if tag<0: return -1
-message.lsrk	318	1	not	(removed)	refused	13	"if not web_modules_put(edit dst:, edit pos:, s: b"",(v=>""): return -1"
-message.lsrk	331	1	not web_modules_put(edit dst:, edit pos:, s: value)	false	refused	7	if not web_modules_put(edit dst:, edit pos:, s: value): return -1
-modules.lsrk	171	1	not	(removed)	refused	14	if not web_modules_put(edit dst:, edit pos:, s: props): return -1
-preview.lsrk	124	1	and	or	refused	8	if i<limit and source[i]!=47 and source[i]!=92 and source[i]!=35 and source[i]!=63: return -5
-runtime.lsrk	27	1	not	(removed)	refused	10	if not web_modules_script(edit dst:, edit pos:, s: configs): return -1
-scripts.lsrk	5	1	metrics	true	refused	11	if metrics:
-shapes.lsrk	157	1	not	(removed)	refused	9	"if not web_modules_put(edit dst:, edit pos:, s: b""})(""): return -1"
-walk.lsrk	52	1	!=	==	refused	8	if reply.serial!=request.serial or reply.epoch!=request.epoch or reply.handle!=request.handle or reply.payload!=request.payload: return -2
-world.lsrk	147	1	not	(removed)	SURVIVED	7	if not web_modules_quote(edit dst:, edit pos:, s: options): return -1
+message.lsrk	301	1	==	!=	refused	5	if bundle==doc.len:
+message.lsrk	305	1	tag<0	false	refused	6	if tag<0: return -1
+message.lsrk	318	1	not	(removed)	refused	6	"if not web_modules_put(edit dst:, edit pos:, s: b"",(v=>""): return -1"
+message.lsrk	331	1	not web_modules_put(edit dst:, edit pos:, s: value)	false	refused	5	if not web_modules_put(edit dst:, edit pos:, s: value): return -1
+modules.lsrk	171	1	not	(removed)	refused	6	if not web_modules_put(edit dst:, edit pos:, s: props): return -1
+preview.lsrk	124	1	and	or	refused	6	if i<limit and source[i]!=47 and source[i]!=92 and source[i]!=35 and source[i]!=63: return -5
+publication.lsrk	23	1	not web_files_load(edit index:, edit bytes:, flat: prior)	false	refused	12	if not web_files_load(edit index:, edit bytes:, flat: prior): return -3
+publication.lsrk	25	1	kind==0	false	refused	11	if kind==0:
+publication.lsrk	25	1	kind==0	true	refused	11	if kind==0:
+publication.lsrk	27	1	kind==1	true	refused	11	else if kind==1:
+publication.lsrk	29	1	kind==2	true	refused	11	else if kind==2:
+publication.lsrk	45	1	not web_files_load(edit index:, edit bytes:, flat: prior)	false	refused	11	if not web_files_load(edit index:, edit bytes:, flat: prior): return -3
+publication.lsrk	60	1	>=	>	SURVIVED	12	if count>=0: info[0]=as_u32(n)
+publication.lsrk	69	1	<	<=	refused	1	for i in 0..<name.len:
+publication.lsrk	86	1	or	and	refused	10	else if status[i]!=1 or late==0 or end!=at: return -3
+publication.lsrk	101	1	not web_modules_keyed_file(edit index: files, edit bytes: output, prefix:, name:, content: contents.tail(value.start).take(value.count))	false	refused	12	if not web_modules_keyed_file(edit index: files, edit bytes: output, prefix:, name:, content: contents.tail(value.start).take(value.count)): return -4
+publication.lsrk	112	1	offsets.len!=status.len or status.len>ends.len or late>1	false	SURVIVED	11	if offsets.len!=status.len or status.len>ends.len or late>1: return -3
+publication.lsrk	113	1	not	(removed)	refused	9	if not web_modules_valid(dir) or not web_modules_table(data: names, ends:): return -2
+publication.lsrk	127	1	web_files_insert(edit index: files, edit bytes: output, path: marker, content: value)==web_files_none()	false	refused	10	if web_files_insert(edit index: files, edit bytes: output, path: marker, content: value)==web_files_none(): return -4
+publication.lsrk	133	1	done<0	true	refused	12	if done<0: return done
+publication.lsrk	133	1	<	<=	refused	13	if done<0: return done
+publication.lsrk	136	1	size<0	true	refused	14	if size<0: return size
+runtime.lsrk	27	1	not	(removed)	refused	5	if not web_modules_script(edit dst:, edit pos:, s: configs): return -1
+scripts.lsrk	5	1	metrics	true	refused	6	if metrics:
+shapes.lsrk	157	1	not	(removed)	refused	5	"if not web_modules_put(edit dst:, edit pos:, s: b""})(""): return -1"
+walk.lsrk	52	1	!=	==	refused	6	if reply.serial!=request.serial or reply.epoch!=request.epoch or reply.handle!=request.handle or reply.payload!=request.payload: return -2
+world.lsrk	147	1	not	(removed)	refused	5	if not web_modules_quote(edit dst:, edit pos:, s: options): return -1

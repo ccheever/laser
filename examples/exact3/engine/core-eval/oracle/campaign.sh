@@ -11,6 +11,7 @@ for file do
   case "$file" in
     *_test.lsrk) continue;;
     redirect.lsrk) suite=redirect;;
+    shared_api.lsrk) suite=shared;;
     *) suite=core;;
   esac
   report="$directory/${file//\//_}.tsv"

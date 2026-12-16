@@ -188,3 +188,17 @@ parse	if s[p-1]<32: return 14	if false: return 14
 protocol	input_bytes<=1800	input_bytes<1800
 schedule	or not pt_finite(f32_from_bits(y))	or false
 projection	if not a.valid or not b.valid or not c.valid:	if a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero:
+parse	if y<56320 or y>57343: return 12	if y<56320 or y>57344: return 12
+parse	if s[p]!=92 or s[p+1]!=117: return 11	if s[p]!=92: return 11
+owners	fn pt_same(src: Slice[u8], a,b,n: u32) -> bool:\n\tfor i in 0..<n:	fn pt_same(src: Slice[u8], a,b,n: u32) -> bool:\n\tfor i in 1..<n:
+wire	if tag==5: p=gd_len(edit dst:,at: p,size: second)	if tag==5: p=gd_len(edit dst:,at: p,size: first)
+wire	if v[9]==1:	if v[9]==0:
+wire	p=gd_put(edit dst:,at: p,kind: 9,bits: v[4])	p=gd_put(edit dst:,at: p,kind: 3,bits: v[4])
+contacts	p: 16,x: row.height	p: 16,x: row.width
+contacts	op==8 or op==9	op==8 and op==9
+reports	choice==3: return pt_report_text	choice==4: return pt_report_text
+reports	tag==18: return pt_report_text	tag==19: return pt_report_text
+decisions	code==3: requested=nodes	code==2: requested=nodes
+decisions	part: 128),facts:	part: 32),facts:
+queue	head=head+12+storage.read_u32_le(head)	head=head+11+storage.read_u32_le(head)
+queue	start: p+12,end: next	start: p+11,end: next

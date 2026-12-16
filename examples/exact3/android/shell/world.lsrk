@@ -1,0 +1,10 @@
+// A haptic batch may reach Java only through three live output arrays.
+// 0 stop, 1 obtain lengths, 2 drain, 3 write the returned prefix.
+@export_abi
+pub fn ash_haptics(handle: i64, kinds, intensity, sharpness: bool, step, count: u32) -> u32:
+	if handle==0 or not kinds or not intensity or not sharpness: return 0
+	if step==0: return 1
+	if count==0 or count>32: return 0
+	if step==1: return 2
+	if step==2: return 3
+	return 0

@@ -1,0 +1,53 @@
+from "style_tree.lsrk" import KsStyleOp, KsTreeBatch, ks_style_tree_new, ks_style_tree_apply, ks_style_tree_find, ks_style_tree_root
+from "builder_ops.lsrk" import CliStyleBatch, cli_ops_begin, cli_ops_push, cli_ops_last, cli_ops_write
+
+fn cli_example_op(tag,id,first,count: u32) -> KsStyleOp:
+	return KsStyleOp(tag:,id:,kind: 3,prop: 5,value: 7,patch: 11,first:,count:)
+
+pub fn test_cli_ops_apply() -> bool:
+	facets no_gc, fuel
+	var items: Arena[KsStyleOp]=arena_new(0)
+	var a=cli_ops_begin(items:,children: 0)
+	let view=cli_example_op(tag: 0,id: 1,first: 0,count: 0)
+	if not cli_ops_push(edit items:,edit batch: a,op: view): return false
+	var b=cli_ops_begin(items:,children: 1)
+	if b.first!=1 or cli_ops_last(items:,batch: b,id: 1)!=4294967295: return false
+	if not cli_ops_push(edit items:,edit batch: b,op: view): return false
+	if cli_ops_push(edit items:,edit batch: a,op: view): return false
+	if not cli_ops_push(edit items:,edit batch: b,op: cli_example_op(tag: 0,id: 2,first: 1,count: 0)): return false
+	if not cli_ops_push(edit items:,edit batch: b,op: cli_example_op(tag: 3,id: 1,first: 0,count: 1)): return false
+	if not cli_ops_push(edit items:,edit batch: b,op: cli_example_op(tag: 4,id: 1,first: 0,count: 0)): return false
+	if cli_ops_last(items:,batch: a,id: 1)!=0 or cli_ops_last(items:,batch: b,id: 1)!=4: return false
+	if cli_ops_last(items:,batch: b,id: 2)!=2 or cli_ops_last(items:,batch: b,id: 3)!=4294967295: return false
+	var ops: FixedArray[u32,32]=fixed_new()
+	if cli_ops_write(items:,batch: b,edit dst: ops.as_mut_slice().take_mut(31))!= -1: return false
+	if cli_ops_write(items:,batch: b,edit dst: ops.as_mut_slice())!=32: return false
+	var old: FixedArray[u64,1]=fixed_new()
+	var kids: FixedArray[u32,1]=fixed_new()
+	var nodes: FixedArray[u64,4]=fixed_new()
+	var index: FixedArray[u64,4]=fixed_new()
+	var roots: FixedArray[u32,1]=fixed_new()
+	var edges: FixedArray[u32,2]=fixed_new()
+	var actions: FixedArray[u64,4]=fixed_new()
+	kids[0]=2
+	let result=ks_style_tree_apply(before: ks_style_tree_new(),oldNodes: old.as_slice(),oldEdges: kids.as_slice(),oldRoots: kids.as_slice(),ops: ops.as_slice(),children: kids.as_slice(),edit nodes: nodes.as_mut_slice(),edit index: index.as_mut_slice(),edit edges: edges.as_mut_slice(),edit roots: roots.as_mut_slice(),edit actions: actions.as_mut_slice())
+	if result.status!=0 or result.nodes!=2 or result.roots!=1 or edges[1]!=2: return false
+	if ks_style_tree_find(tree: result,index: index.as_slice(),id: 2)!=2: return false
+	return ks_style_tree_root(tree: result,roots: roots.as_slice(),at: 0)==4294967297
+
+pub fn test_cli_ops_reject() -> bool:
+	facets no_gc, fuel
+	var items: Arena[KsStyleOp]=arena_new(0)
+	var tiny: Arena[KsStyleOp]=arena_new(1)
+	var batch=cli_ops_begin(items:,children: 1)
+	let bad=cli_example_op(tag: 5,id: 2,first: 0,count: 0)
+	if cli_ops_push(edit items:,edit batch:,op: bad): return false
+	if cli_ops_push(edit items:,edit batch:,op: cli_example_op(tag: 0,id: 2,first: 0,count: 1)): return false
+	if cli_ops_push(edit items:,edit batch:,op: cli_example_op(tag: 3,id: 2,first: 2,count: 0)): return false
+	if cli_ops_push(edit items:,edit batch:,op: cli_example_op(tag: 3,id: 2,first: 1,count: 1)): return false
+	if cli_ops_push(edit items: tiny,edit batch:,op: cli_example_op(tag: 3,id: 2,first: 1,count: 0)): return false
+	var ops: FixedArray[u32,8]=fixed_new()
+	if batch.count!=0 or items.len!=0 or cli_ops_write(items:,batch:,edit dst: ops.as_mut_slice())!=0: return false
+	if not items.push(bad): return false
+	batch.count=1
+	return cli_ops_write(items:,batch:,edit dst: ops.as_mut_slice())== -2

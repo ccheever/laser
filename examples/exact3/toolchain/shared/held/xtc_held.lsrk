@@ -1,0 +1,31 @@
+// 4 absent, 5 regular file, 6 other. Preserve the full stat size.
+pub record XtcHeld:
+	kind: u32
+	size: u64
+	action: u32
+
+pub fn xtc_held_new(kind: u32,size: u64) -> XtcHeld:
+	requires kind>=4 and kind<=6
+	facets no_gc, fuel
+	return XtcHeld(kind:,size:,action: 0)
+
+// 1 read, 2 keep, 3 stage silently, 4 report different bytes,
+// 5 report a different object. An unreadable file never counts as equal.
+pub fn xtc_held_inspect(edit row: XtcHeld, expected: u64) -> u32:
+	requires row.kind>=4 and row.kind<=6
+	facets no_gc, fuel
+	if row.action!=0: return 255
+	row.action=1
+	if row.kind==4: row.action=3
+	else if row.kind==6: row.action=5
+	else if row.size!=expected: row.action=4
+	return row.action
+
+pub fn xtc_held_read(edit row: XtcHeld, ok: bool, data, expected: Slice[u8]) -> u32:
+	requires row.kind>=4 and row.kind<=6
+	facets no_gc, fuel
+	if row.action!=1 or row.size!=as_u64(expected.len): return 255
+	row.action=4
+	if not ok: row.action=5
+	else if data.len==expected.len and data.eq_at(0,expected): row.action=2
+	return row.action

@@ -1,0 +1,136 @@
+// The portable encoder and oracle vectors provide an independent
+// check of the retained representation, including every probe count.
+pub fn test_gc_delivery_pending() -> bool:
+	facets fuel
+	var q: GcPending=GcPending()
+	if not q.start() or q.start(): return false
+	var s=gc_outbox_new()
+	var data: FixedArray[u8,3072]=fixed_new()
+	var offsets: FixedArray[u32,80]=fixed_new()
+	var slots: FixedArray[u32,256]=fixed_new()
+	var reply: FixedArray[u64,2]=fixed_new()
+	var info: FixedArray[u64,5]=fixed_new()
+	if q.describe(edit words: reply.as_mut_slice()): return false
+	if not q.describe(edit words: info.as_mut_slice()): return false
+	if q.digest()!=0 or info[0]!=0: return false
+	if q.message(tick: 0, topic: b"\xff", payload: b""): return false
+	if q.cue(tick: 1, kind: 2, present: false, index: 0, generation: 0, payload: b"", debug: true, scan: false, search: false, edit reply: reply.as_mut_slice().take_mut(1)): return false
+	for i in 0..<80:
+		let tick=as_u64(i/58)
+		let kind=as_u64(i%4)
+		let present=i%3!=0
+		let index=i%5
+		let debug=i%7!=1
+		let scan=i%16==15
+		let search=i>=58
+		let r=gc_outbox_cue(state: s, edit stream: data.as_mut_slice(), edit rows: offsets.as_mut_slice(), edit slots: slots.as_mut_slice(), tick:, kind:, present:, index:, generation: 0, payload: b"ab", debug:, scan:, search:)
+		if r.status!=0: return false
+		if not q.cue(tick:, kind:, present:, index:, generation: 0, payload: b"ab", debug:, scan:, search:, edit reply: reply.as_mut_slice()): return false
+		if reply[0]!=as_u64(r.n) or reply[1]!=r.steps or q.digest()!=r.digest: return false
+		s=r
+	if not q.describe(edit words: info.as_mut_slice()): return false
+	if info[0]!=s.digest or info[1]!=0 or info[2]!=80 or info[3]!=0 or info[4]!=as_u64(s.cue_end): return false
+	var dst: FixedArray[u8,3072]=fixed_new()
+	var rows: FixedArray[u32,80]=fixed_new()
+	if q.read(cue: true, edit dst: dst.as_mut_slice(), edit offsets: rows.as_mut_slice()): return false
+	if q.read(cue: true, edit dst: dst.as_mut_slice().take_mut(s.cue_end), edit offsets: rows.as_mut_slice().take_mut(79)): return false
+	if not q.read(cue: true, edit dst: dst.as_mut_slice().take_mut(s.cue_end), edit offsets: rows.as_mut_slice()): return false
+	return gc_pending_check(rows: rows.as_slice(), offsets: offsets.as_slice(), dst: dst.as_slice(), data: data.as_slice(), end: s.cue_end)
+
+fn gc_pending_check(rows, offsets: Slice[u32], dst, data: Slice[u8], end: u32) -> bool:
+	facets fuel
+	for i in 0..<80:
+		if rows[i]!=offsets[i]: return false
+	for i in 0..<end:
+		if data[i]!=dst[i]: return false
+	return true
+
+pub fn test_gc_delivery_transfer() -> bool:
+	facets fuel
+	var q: GcPending=GcPending()
+	if not q.start(): return false
+	var s=gc_outbox_new()
+	var data: FixedArray[u8,60]=fixed_new()
+	var rows: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,60]=fixed_new()
+	var check: FixedArray[u32,3]=fixed_new()
+	var info: FixedArray[u64,5]=fixed_new()
+	for i in 0..<3:
+		s=gc_outbox_message(state: s, edit stream: data.as_mut_slice(), edit rows: rows.as_mut_slice(), tick: as_u64(i), topic: b"abc", payload: b"x")
+		if not q.message(tick: as_u64(i), topic: b"abc", payload: b"x"): return false
+		if q.digest()!=s.digest: return false
+	if q.read(cue: false, edit dst: dst.as_mut_slice().take_mut(59), edit offsets: check.as_mut_slice()): return false
+	if q.read(cue: false, edit dst: dst.as_mut_slice(), edit offsets: check.as_mut_slice().take_mut(2)): return false
+	if not q.read(cue: false, edit dst: dst.as_mut_slice(), edit offsets: check.as_mut_slice()): return false
+	for i in 0..<60:
+		if data[i]!=dst[i]: return false
+	for i in 0..<3:
+		if rows[i]!=check[i]: return false
+	if not q.install(cue: false, src: b"", rows: rows.as_slice().take(0), digest: 37): return false
+	if not q.describe(edit words: info.as_mut_slice()): return false
+	if info[0]!=37 or info[1]!=0 or info[3]!=0: return false
+	if not q.message(tick: 0, topic: b"abc", payload: b"x"): return false
+	if not q.install(cue: false, src: data.as_slice(), rows: rows.as_slice(), digest: s.digest): return false
+	if not q.describe(edit words: info.as_mut_slice()): return false
+	if info[0]!=s.digest or info[1]!=3 or info[3]!=60: return false
+	return q.read(cue: false, edit dst: dst.as_mut_slice(), edit offsets: check.as_mut_slice())
+
+pub fn test_gc_delivery_cache_reload() -> bool:
+	facets fuel
+	var q: GcPending=GcPending()
+	if not q.start(): return false
+	var src: FixedArray[u8,25]=fixed_new()
+	var rows: FixedArray[u32,1]=fixed_new()
+	var reply: FixedArray[u64,2]=fixed_new()
+	let end=gd_put(edit dst: src.as_mut_slice(), at: 17, kind: 3, bits: 4294967295)
+	if end!=21: return false
+	if not q.install(cue: true, src: src.as_slice(), rows: rows.as_slice(), digest: 35): return false
+	if q.digest()!=35: return false
+	for i in 0..<3:
+		if not q.cue(tick: 0, kind: 0, present: false, index: 0, generation: 0, payload: b"", debug: true, scan: false, search: false, edit reply: reply.as_mut_slice()): return false
+		if i==0:
+			if reply[0]!=4294967295 or reply[1]!=20: return false
+			if not q.install(cue: true, src: b"", rows: rows.as_slice().take(0), digest: 0): return false
+		else if i==1:
+			if reply[0]!=0 or reply[1]!=18: return false
+		else:
+			if reply[0]!=1 or reply[1]!=1: return false
+	return true
+
+pub fn test_gc_delivery_pending_limits() -> bool:
+	facets fuel
+	if not gc_pending_fits(start: 0, length: 4294967291): return false
+	if gc_pending_fits(start: 0, length: 4294967292): return false
+	if not gc_pending_fits(start: 4294967266, length: 25): return false
+	if gc_pending_fits(start: 4294967267, length: 25): return false
+	var bytes: Arena[u8]=arena_new(0)
+	if not gc_pending_reserve(edit dst: bytes, end: 0) or bytes.len!=0: return false
+	if not gc_pending_reserve(edit dst: bytes, end: 3) or bytes.len!=3: return false
+	if not gc_pending_reserve(edit dst: bytes, end: 2) or bytes.len!=3: return false
+	return true
+
+pub fn test_gc_delivery_pending_rebuild() -> bool:
+	facets fuel
+	var q: GcPending=GcPending()
+	if not q.start(): return false
+	var src: FixedArray[u8,75]=fixed_new()
+	var rows: FixedArray[u32,3]=fixed_new()
+	var reply: FixedArray[u64,2]=fixed_new()
+	rows[1]=25
+	rows[2]=50
+	for i in 0..<3:
+		if not q.cue(tick: 4, kind: 2, present: false, index: 0, generation: 0, payload: b"", debug: true, scan: false, search: false, edit reply: reply.as_mut_slice()): return false
+	if not q.install(cue: true, src: src.as_slice().take(50), rows: rows.as_slice().take(2), digest: 1): return false
+	if not q.install(cue: true, src: src.as_slice(), rows: rows.as_slice(), digest: 2): return false
+	if not q.cue(tick: 0, kind: 0, present: false, index: 0, generation: 0, payload: b"", debug: true, scan: false, search: false, edit reply: reply.as_mut_slice()): return false
+	if reply[0]!=1 or reply[1]!=24: return false
+	return true
+
+pub fn test_gc_delivery_pending_allocation_failure() -> bool:
+	facets fuel
+	var bytes: Arena[u8]=arena_new(0)
+	if not bytes.push(42): return false
+	if gc_pending_oom_copy(edit dst: bytes, start: 1, src: b"x"): return false
+	if bytes.len!=1 or bytes.at(0)!=42: return false
+	if not gc_pending_oom_copy(edit dst: bytes, start: 0, src: b"a"): return false
+	return bytes.len==1 and bytes.at(0)==97

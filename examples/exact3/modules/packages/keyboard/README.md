@@ -38,21 +38,22 @@ Use the shared environment with `LASER`, `LASER_LEAN_CHECK`, `K_PIN` (or `LASER_
 
 The checkout can be read-only. The full check writes `evidence.json` and the benchmark writes `baseline.json` under `$CARGO_TARGET_DIR/oracle-keyboard`. The driver prints the result path. The committed records are snapshots of successful runs. To rebuild the K library and run all fixed and private checks independently, use `./check.sh k-only`. This clears both Rust source variables and reads the committed K files, including vendored dependencies. All modes except isolated mutation replay compare every vendored base file with the latest published snapshot.
 
-The optimized generator links the original crate and the adapter side by side. It reports the seed-dependent input on a difference. Fixed vectors then run with Lean on native release, forced ASan/UBSan, Pilot and Wasm. The integration pass replaces the two package implementation files only in the mirror and checks the original test bytes, package tests and exact-module-registry. A second test binary forces an early return before each package binding independently and must fail for that binding. The original integration counts exclude this extra binary.
+The optimized generator links the original crate and the adapter side by side. It reports the seed-dependent input on a difference. Lean checks the release library and Wasm build. The version 2 test report must name the complete replay file and every expected test. It must report success on native release, ASan/UBSan and Pilot. Node runs the same cases on Wasm. The integration pass replaces the two package implementation files only in the mirror and checks the original test bytes, package tests and exact-module-registry. A second test binary first runs unchanged. For each exported package binding it then injects an early error and separately corrupts a successful return after K writes the buffers. Both trials must fail a test that reached that binding. A timeout or missing diagnostic fails the check. The original integration counts exclude this extra binary.
 
-The mutation runner copies the K implementation, linked vendor inputs, vectors and private checks to a standalone test directory. Each fault runs `./check.sh replay` against that copy on Wasm. The benchmark runs one warmup pair followed by seven alternating measured pairs.
+The mutation runner copies the K implementation, linked vendor inputs, vectors and private checks to a standalone test directory. Each fault runs `./check.sh replay` against that copy on Wasm. The driver retains each recorded sample with its original compiler pin while its source and replay fingerprints match. A changed replay triggers a fresh sweep. Set `RESWEEP=1` to force it. The benchmark runs one warmup pair followed by seven alternating measured pairs.
 
 ## Scaffolding
 
 File | Lines
 ---|---:
 check.sh | 9
-oracle/main.rs | 106
+oracle/main.rs | 107
 oracle/adapter/lib.rs | 161
 oracle/adapter/native.rs | 289
 oracle/generate.rs | 121
-oracle/audit.rs | 15
-oracle/run.py | 358
+oracle/queue.rs | 62
+oracle/audit.rs | 20
+oracle/run.py | 410
 oracle/wasm.cjs | 11
 oracle/bench.rs | 23
 oracle/private.lsrk | 202

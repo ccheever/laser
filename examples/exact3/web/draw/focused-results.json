@@ -1,0 +1,565 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "failures": [],
+  "rung1": {
+    "commands": [
+      "$LASER build $TMPDIR/webdraw.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libwebdraw.a",
+      "$LASER build $TMPDIR/webdraw.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdraw.wasm"
+    ],
+    "base": {
+      "codec.lsrk": "007",
+      "digest.lsrk": "007",
+      "fields.lsrk": "007",
+      "ignore.lsrk": "007",
+      "json.lsrk": "007",
+      "number.lsrk": "007",
+      "pull.lsrk": "007",
+      "radix.lsrk": "007",
+      "text.lsrk": "007"
+    },
+    "declarations": 155,
+    "sha256": "f2853eb39037336506f6bdcea0e5e3e48f4960a4c06358149f1e85c109ae5954",
+    "native": {
+      "approved": 1812,
+      "residual": 770
+    },
+    "wasm32": {
+      "approved": 1812,
+      "residual": 770
+    },
+    "binding_sha256": "b2ed8c3a76be28bdab01619a5f5a3aafc458fd3f83854c2f3a1580a4a653089b"
+  },
+  "rung2": {
+    "commands": []
+  },
+  "rung3": {
+    "commands": [
+      "rustc --version",
+      "rustc --crate-name draw_ffi --edition=2021 -O --crate-type=rlib $TMPDIR/observed.rs -L native=$TMPDIR -l static=webdraw -o $TMPDIR/libdraw_ffi.rlib",
+      "rustc --edition=2021 -O oracle/wrapper.rs -L $TMPDIR -lstatic=webdraw -o $TMPDIR/wrapper",
+      "$TMPDIR/wrapper",
+      "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --lib --test caltrain-home --test commit-window-drawing -- drawing_regressions:: seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor publish_pixel_drawer publish_commit_window_drawing typed_map_body_matches_the_native_door --include-ignored",
+      "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-web-bake"
+    ],
+    "binding_sha256": "b2ed8c3a76be28bdab01619a5f5a3aafc458fd3f83854c2f3a1580a4a653089b",
+    "results": {
+      "draw": {
+        "exit": 0,
+        "passed": 21,
+        "failed": 0,
+        "ignored": 0
+      },
+      "dependent": {
+        "exit": 0,
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0
+      }
+    },
+    "observed": {
+      "drawing::hooks::seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor": {
+        "web_draw_turn": 18
+      },
+      "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field": {
+        "web_draw_manifest_names": 4,
+        "web_draw_request": 4,
+        "web_draw_select_calls": 4
+      },
+      "drawing_regressions::a_drawer_reads_the_list_count_even_above_the_declared_maximum": {
+        "web_draw_select_calls": 3,
+        "web_layout_rust": 1,
+        "web_draw_manifest_names": 2,
+        "web_draw_request": 2,
+        "web_draw_manifest_row": 2,
+        "web_draw_file": 8,
+        "web_draw_path": 2,
+        "web_draw_module": 2,
+        "web_draw_publish_input": 6,
+        "web_drawing_publish": 10,
+        "web_draw_admits": 34,
+        "web_draw_enabled": 20,
+        "web_draw_any_surface": 8,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 2,
+        "web_draw_codes": 8,
+        "web_draw_scope": 2,
+        "web_draw_children": 2,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10
+      },
+      "drawing_regressions::a_style_edit_refuses_a_changed_drawer_until_the_page_reopens": {
+        "web_draw_select_calls": 7,
+        "web_layout_rust": 2,
+        "web_draw_manifest_names": 5,
+        "web_draw_request": 5,
+        "web_draw_manifest_row": 5,
+        "web_draw_file": 20,
+        "web_draw_path": 5,
+        "web_draw_module": 5,
+        "web_draw_publish_input": 15,
+        "web_drawing_publish": 25,
+        "web_draw_admits": 68,
+        "web_draw_enabled": 34,
+        "web_draw_any_surface": 14,
+        "web_draw_can_share_data": 4,
+        "web_draw_on_route": 4,
+        "web_draw_codes": 16,
+        "web_draw_scope": 4,
+        "web_draw_children": 4,
+        "web_draw_runtime": 4,
+        "web_draw_turn": 20
+      },
+      "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes": {
+        "web_draw_manifest_names": 2,
+        "web_draw_request": 2,
+        "web_draw_select_calls": 2,
+        "web_draw_manifest_row": 2,
+        "web_draw_file": 8,
+        "web_draw_path": 2,
+        "web_draw_module": 2,
+        "web_draw_publish_input": 6,
+        "web_drawing_publish": 10,
+        "web_draw_admits": 34,
+        "web_draw_enabled": 20,
+        "web_draw_any_surface": 8,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 2,
+        "web_draw_codes": 8,
+        "web_draw_scope": 2,
+        "web_draw_children": 2,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10
+      },
+      "drawing_regressions::drawer_fields_keep_authored_names_and_compile_as_rust_fields": {
+        "web_draw_select_calls": 10,
+        "web_layout_rust": 2,
+        "web_draw_manifest_names": 8,
+        "web_draw_request": 8,
+        "web_draw_manifest_row": 4,
+        "web_draw_file": 16,
+        "web_draw_path": 4,
+        "web_draw_module": 4,
+        "web_draw_publish_input": 6,
+        "web_drawing_publish": 10,
+        "web_draw_admits": 34,
+        "web_draw_enabled": 20,
+        "web_draw_any_surface": 8,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 2,
+        "web_draw_codes": 8,
+        "web_draw_scope": 2,
+        "web_draw_children": 2,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10,
+        "web_draw_selected": 2
+      },
+      "drawing_regressions::drawing_regression_publications": {
+        "web_draw_select_calls": 9,
+        "web_layout_rust": 2,
+        "web_draw_manifest_names": 8,
+        "web_draw_request": 8,
+        "web_draw_manifest_row": 8,
+        "web_draw_file": 32,
+        "web_draw_path": 8,
+        "web_draw_module": 24,
+        "web_draw_publish_input": 24,
+        "web_drawing_publish": 48,
+        "web_draw_admits": 9992,
+        "web_draw_enabled": 97,
+        "web_draw_any_surface": 48,
+        "web_draw_codes": 6242,
+        "web_draw_can_share_data": 8,
+        "web_draw_on_route": 160,
+        "web_draw_scope": 148,
+        "web_draw_children": 148,
+        "web_draw_runtime": 8,
+        "web_draw_turn": 38
+      },
+      "drawing_regressions::drawing_route_keeps_plain_documents_byte_identical": {
+        "web_draw_select_calls": 3,
+        "web_layout_rust": 2,
+        "web_draw_manifest_names": 2,
+        "web_draw_request": 2,
+        "web_draw_manifest_row": 1,
+        "web_draw_file": 4,
+        "web_draw_path": 1,
+        "web_draw_module": 3,
+        "web_draw_publish_input": 3,
+        "web_drawing_publish": 7,
+        "web_draw_admits": 340,
+        "web_draw_enabled": 36,
+        "web_draw_any_surface": 19,
+        "web_draw_codes": 68,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 14,
+        "web_draw_scope": 1,
+        "web_draw_children": 1,
+        "web_draw_runtime": 1,
+        "web_draw_turn": 5
+      },
+      "drawing_regressions::loop_drawer_uses_the_element_type_at_each_checked_list_maximum": {
+        "web_draw_select_calls": 4,
+        "web_layout_rust": 4
+      },
+      "drawing_regressions::one_drawer_layout_serves_calls_with_different_list_maxima": {
+        "web_draw_select_calls": 5,
+        "web_layout_rust": 1,
+        "web_draw_manifest_names": 4,
+        "web_draw_request": 4,
+        "web_draw_manifest_row": 4,
+        "web_draw_file": 16,
+        "web_draw_path": 4,
+        "web_draw_module": 4,
+        "web_draw_publish_input": 12,
+        "web_drawing_publish": 20,
+        "web_draw_admits": 186,
+        "web_draw_enabled": 38,
+        "web_draw_any_surface": 14,
+        "web_draw_can_share_data": 4,
+        "web_draw_on_route": 8,
+        "web_draw_codes": 36,
+        "web_draw_scope": 8,
+        "web_draw_children": 8,
+        "web_draw_runtime": 4,
+        "web_draw_turn": 20
+      },
+      "drawing_regressions::publication_refuses_a_stale_drawer_at_the_changed_field": {
+        "web_draw_select_calls": 25,
+        "web_layout_rust": 2,
+        "web_draw_manifest_names": 24,
+        "web_draw_request": 24,
+        "web_draw_manifest_row": 14,
+        "web_draw_file": 56,
+        "web_draw_path": 14,
+        "web_draw_module": 18,
+        "web_draw_publish_input": 6,
+        "web_drawing_publish": 12,
+        "web_draw_admits": 968,
+        "web_draw_enabled": 24,
+        "web_draw_any_surface": 12,
+        "web_draw_codes": 278,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 40,
+        "web_draw_scope": 2,
+        "web_draw_children": 2,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10,
+        "web_draw_selected": 12
+      },
+      "drawing_regressions::publication_refuses_heap_base_below_active_data": {
+        "web_draw_manifest_names": 8,
+        "web_draw_request": 8,
+        "web_draw_select_calls": 8,
+        "web_draw_manifest_row": 8,
+        "web_draw_file": 32,
+        "web_draw_path": 8,
+        "web_draw_module": 8,
+        "web_draw_publish_input": 4,
+        "web_drawing_publish": 20,
+        "web_draw_admits": 66,
+        "web_draw_enabled": 38,
+        "web_draw_any_surface": 14,
+        "web_draw_can_share_data": 4,
+        "web_draw_on_route": 4,
+        "web_draw_codes": 16,
+        "web_draw_scope": 4,
+        "web_draw_children": 4,
+        "web_draw_runtime": 4,
+        "web_draw_turn": 20,
+        "web_draw_selected": 4
+      },
+      "drawing_regressions::publication_refuses_the_drawer_start_section": {
+        "web_draw_manifest_names": 4,
+        "web_draw_request": 4,
+        "web_draw_select_calls": 4,
+        "web_draw_manifest_row": 4,
+        "web_draw_file": 16,
+        "web_draw_path": 4,
+        "web_draw_module": 4,
+        "web_draw_publish_input": 2,
+        "web_drawing_publish": 10,
+        "web_draw_admits": 33,
+        "web_draw_enabled": 19,
+        "web_draw_any_surface": 7,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 2,
+        "web_draw_codes": 8,
+        "web_draw_scope": 2,
+        "web_draw_children": 2,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10,
+        "web_draw_selected": 2
+      },
+      "drawing_regressions::publication_requires_memory_for_one_complete_drawer_call": {
+        "web_draw_manifest_names": 10,
+        "web_draw_request": 10,
+        "web_draw_select_calls": 10,
+        "web_draw_manifest_row": 10,
+        "web_draw_file": 40,
+        "web_draw_path": 10,
+        "web_draw_module": 10,
+        "web_draw_publish_input": 4,
+        "web_drawing_publish": 20,
+        "web_draw_admits": 66,
+        "web_draw_enabled": 38,
+        "web_draw_any_surface": 14,
+        "web_draw_can_share_data": 4,
+        "web_draw_on_route": 4,
+        "web_draw_codes": 12,
+        "web_draw_scope": 4,
+        "web_draw_children": 4,
+        "web_draw_runtime": 4,
+        "web_draw_turn": 20,
+        "web_draw_selected": 6
+      },
+      "drawing_regressions::publication_requires_the_declared_fixed_memory": {
+        "web_draw_select_calls": 5,
+        "web_layout_rust": 2,
+        "web_draw_manifest_names": 4,
+        "web_draw_request": 4,
+        "web_draw_manifest_row": 4,
+        "web_draw_file": 16,
+        "web_draw_path": 4,
+        "web_draw_module": 6,
+        "web_draw_publish_input": 3,
+        "web_drawing_publish": 6,
+        "web_draw_admits": 484,
+        "web_draw_enabled": 13,
+        "web_draw_any_surface": 6,
+        "web_draw_codes": 139,
+        "web_draw_can_share_data": 1,
+        "web_draw_on_route": 20,
+        "web_draw_scope": 1,
+        "web_draw_children": 1,
+        "web_draw_runtime": 1,
+        "web_draw_turn": 5,
+        "web_draw_selected": 3
+      },
+      "drawing_regressions::publication_requires_the_worker_exports_and_their_types": {
+        "web_draw_select_calls": 15,
+        "web_layout_rust": 3,
+        "web_draw_manifest_names": 12,
+        "web_draw_request": 12,
+        "web_draw_manifest_row": 12,
+        "web_draw_file": 48,
+        "web_draw_path": 12,
+        "web_draw_module": 12,
+        "web_draw_publish_input": 6,
+        "web_drawing_publish": 10,
+        "web_draw_admits": 33,
+        "web_draw_enabled": 19,
+        "web_draw_any_surface": 7,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 2,
+        "web_draw_codes": 8,
+        "web_draw_scope": 2,
+        "web_draw_children": 2,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10,
+        "web_draw_selected": 10
+      },
+      "drawing_regressions::publication_strips_every_custom_section_from_a_drawer_with_debug_fields": {
+        "web_draw_select_calls": 3,
+        "web_layout_rust": 1,
+        "web_draw_manifest_names": 2,
+        "web_draw_request": 2,
+        "web_draw_manifest_row": 2,
+        "web_draw_file": 8,
+        "web_draw_path": 2,
+        "web_draw_module": 2,
+        "web_draw_publish_input": 6,
+        "web_drawing_publish": 10,
+        "web_draw_admits": 34,
+        "web_draw_enabled": 20,
+        "web_draw_any_surface": 8,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 2,
+        "web_draw_codes": 8,
+        "web_draw_scope": 2,
+        "web_draw_children": 2,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10
+      },
+      "drawing_regressions::published_carriers_link_only_the_writers_their_layouts_use": {
+        "web_draw_select_calls": 12,
+        "web_layout_rust": 4,
+        "web_draw_manifest_names": 8,
+        "web_draw_request": 8,
+        "web_draw_manifest_row": 8,
+        "web_draw_file": 32,
+        "web_draw_path": 8,
+        "web_draw_module": 8,
+        "web_draw_publish_input": 24,
+        "web_drawing_publish": 40,
+        "web_draw_admits": 133,
+        "web_draw_enabled": 77,
+        "web_draw_any_surface": 29,
+        "web_draw_can_share_data": 8,
+        "web_draw_on_route": 8,
+        "web_draw_codes": 32,
+        "web_draw_scope": 8,
+        "web_draw_children": 8,
+        "web_draw_runtime": 8,
+        "web_draw_turn": 40
+      },
+      "publish_commit_window_drawing": {
+        "web_draw_manifest_names": 2,
+        "web_draw_request": 2,
+        "web_draw_select_calls": 2,
+        "web_draw_manifest_row": 2,
+        "web_draw_file": 8,
+        "web_draw_path": 2,
+        "web_draw_module": 2,
+        "web_draw_publish_input": 2,
+        "web_drawing_publish": 10,
+        "web_draw_admits": 396,
+        "web_draw_enabled": 14,
+        "web_draw_codes": 56,
+        "web_draw_any_surface": 2,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 20,
+        "web_draw_scope": 4,
+        "web_draw_children": 4,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10
+      },
+      "publish_pixel_drawer": {
+        "web_draw_manifest_names": 2,
+        "web_draw_request": 2,
+        "web_draw_select_calls": 2,
+        "web_draw_manifest_row": 2,
+        "web_draw_file": 8,
+        "web_draw_path": 2,
+        "web_draw_module": 2,
+        "web_draw_publish_input": 2,
+        "web_drawing_publish": 12,
+        "web_draw_admits": 360,
+        "web_draw_enabled": 24,
+        "web_draw_any_surface": 12,
+        "web_draw_codes": 48,
+        "web_draw_can_share_data": 2,
+        "web_draw_on_route": 16,
+        "web_draw_scope": 4,
+        "web_draw_children": 4,
+        "web_draw_runtime": 2,
+        "web_draw_turn": 10
+      }
+    },
+    "skip_trials": {
+      "web_draw_admits": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_any_surface": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_can_share_data": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_children": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_codes": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_enabled": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_file": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_manifest_names": {
+        "case": "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --include-ignored",
+        "exit": 101
+      },
+      "web_draw_manifest_row": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_module": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_on_route": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_path": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_publish_input": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_request": {
+        "case": "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --include-ignored",
+        "exit": 101
+      },
+      "web_draw_runtime": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_scope": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_select_calls": {
+        "case": "drawing_regressions::loop_drawer_uses_the_element_type_at_each_checked_list_maximum",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::loop_drawer_uses_the_element_type_at_each_checked_list_maximum --include-ignored",
+        "exit": 101
+      },
+      "web_draw_selected": {
+        "case": "drawing_regressions::publication_refuses_the_drawer_start_section",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::publication_refuses_the_drawer_start_section --include-ignored",
+        "exit": 101
+      },
+      "web_draw_turn": {
+        "case": "drawing::hooks::seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 --exact drawing::hooks::seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor --include-ignored",
+        "exit": 101
+      },
+      "web_drawing_publish": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_layout_rust": {
+        "case": "drawing_regressions::loop_drawer_uses_the_element_type_at_each_checked_list_maximum",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::loop_drawer_uses_the_element_type_at_each_checked_list_maximum --include-ignored",
+        "exit": 101
+      }
+    },
+    "complete": false,
+    "trace_check": {
+      "cases": 20,
+      "entries": 21,
+      "missing_entry_traces_refused": 21
+    }
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+}

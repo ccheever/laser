@@ -133,7 +133,7 @@ See coverage.csv for the work retained in Rust per module. The K names are in fi
 * The TermField arena stores byte ranges and stops. K selects a viewport, maps hits, moves the caret and produces clipped drawing requests. The field layout publishes one row, column, width and glyph tag per stop. Tags select the original grapheme, a mask, an empty break or a space. The final stop represents the caret after the last grapheme. The hit map carries only positions and indices.
 * The image writer encodes 3,072-byte inputs into at most 4,096 Base64 bytes per step. K writes Kitty continuation flags or the iTerm envelope. Rust allocates the destination. Pixel fitting returns both a target cell rectangle and four double-precision source coordinates.
 * K removes the OSC 11 reply in place while preserving early keystrokes. Unix readiness uses the platform's input, output, hangup and error masks. The result distinguishes final data from closure on the wake descriptor. Rust still polls and owns all file descriptors.
-* The native library imports TermKey from shared.lsrk for surface, image and reload. It describes one byte span. K compares authored IDs first and distinguishes absent from empty IDs. Tests assemble the same declaration locally for fixed record arrays.
+* The native library imports TermKey from shared.lsrk for surface, image and reload. It describes one byte span. K compares authored IDs first and distinguishes absent from empty IDs. Native and Wasm replay use the same imported record. Focused mutations assemble just the declarations and functions they reach.
 * K builds the TermShown table in an arena, carries first-show generations across publications and writes the resulting table into a typed slice. The driver lends the current table and retains the published one. Inline history uses a separate packed FIFO of node and authored keys.
 * K stores grid link bytes and offsets. The raster path projects K requests into Grid.put after K handles clipping, width and styles. Grid cells themselves still carry Rust strings.
 * TermResponse carries status and a body span. Rust projects public fixture routes and keeps the request log. K chooses the response and writes the body or refusal. Open-ended application handlers stay in Rust.
@@ -162,6 +162,8 @@ The [audit response](AUDIT-RESPONSE.md) maps findings to regression cases. The c
 | `./check.sh harvest` or `./check.sh width` | Regenerate vectors.txt or data.lsrk in scratch for review |
 | `./check.sh bench` | Write bench.csv and, on Linux, memory.csv in scratch |
 
+The check requires version 2 test reports, a complete entry for the requested path and a pass for every named replay case. A semantic fault must finish with an actual failed test. A missing or invalidated entry fails the gate.
+
 The supplementary kmutate campaign uses the committed replay and the transitive call graph for each module. Run it from this directory with TMPDIR set to writable scratch.
 
 ```bash
@@ -177,4 +179,4 @@ See oracle/ownership-pins.tsv for each file digest, compiler and sample origin. 
 
 ## Accounting
 
-The 19 local K files contain 2,605 lines. Vendor sources are separate. The adapter has 427 Rust lines including 41 in include fragments, plus 823 Python lines and a 74-name witness list. The oracle has 3,313 Rust, 754 Python and 1,279 K test lines. The shell and Node runners add 33 lines. These figures exclude generated bindings, vector data, reports and manifests.
+The 19 local K files contain 2,605 lines. Vendor sources are separate. The adapter has 427 Rust lines including 41 in include fragments, plus 823 Python lines and a 74-name witness list. The oracle has 3,313 Rust, 765 Python and 1,279 K test lines. The shell and Node runners add 33 lines. These figures exclude generated bindings, vector data, reports and manifests.

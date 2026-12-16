@@ -1,0 +1,51 @@
+from "cli_plan.lsrk" import ClPlanLowering, cl_cli_plan_begin
+from "cli_app.lsrk" import ClCliApp, cl_cli_app_begin, cl_cli_app_writes, cl_cli_app_warnings, cl_cli_app_root, cl_cli_app_init, cl_cli_app_reply
+
+@export_abi
+pub fn cl_cli_app_guard(op, value: u32) -> bool:
+  var builder: u32=0
+  var stop: u32=0
+  if op==0: builder=value
+  if op==1: stop=value
+  var job=cl_cli_plan_begin(generation: 1, checked: 1, wrapper: false, flags: 0)
+  job.phase=13
+  let app=cl_cli_app_begin(job:, builder:, stop:)
+  return app.phase==1
+
+@export_abi
+pub fn cl_cli_app_capacity() -> bool:
+  facets fuel
+  var job=cl_cli_plan_begin(generation: 1, checked: 1, wrapper: false, flags: 0)
+  if cl_cli_app_begin(job:, builder: 0, stop: 0).phase!=0: return false
+  job.phase=13
+  if cl_cli_app_begin(job:, builder: 0, stop: 1).phase!=0: return false
+  var app=cl_cli_app_begin(job:, builder: 0, stop: 0)
+  app.generation=2
+  if cl_cli_app_reply(edit app:, edit job:, generation: 1, phase: 1, ok: true, errors: false, value: 0): return false
+  app.generation=1
+  if cl_cli_app_reply(edit app:, edit job:, generation: 1, phase: 2, ok: true, errors: false, value: 0): return false
+  if not cl_cli_app_reply(edit app:, edit job:, generation: 1, phase: 1, ok: false, errors: false, value: 0): return false
+  if not app.errors or app.phase!=0 or job.refused!=1: return false
+  if cl_cli_app_init(owner: 3, ordinal: 0, routes: false, early: false, after_view: true, arm: 0)!=0x5ffffffff: return false
+  var tree: FixedArray[u32,24]=fixed_new()
+  tree[0]=13
+  tree[1]=2
+  tree[2]=4294967295
+  tree[13]=1
+  if cl_cli_app_root(tree: tree.as_slice())!=0x5ffffffff: return false
+  tree[13]=2
+  tree[14]=1
+  if cl_cli_app_root(tree: tree.as_slice())!=0x5ffffffff: return false
+  var input: FixedArray[u32,9]=fixed_new()
+  var bits: FixedArray[u32,1]=fixed_new()
+  var dst: FixedArray[u32,1]=fixed_new()
+  var scratch: FixedArray[u32,8]=fixed_new()
+  if cl_cli_app_warnings(data: b"", raw: input.as_slice(), shown: input.as_slice(), ranked: 1, edit order: bits.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit result: dst.as_mut_slice())!=4294967295: return false
+  var rows: FixedArray[u32,18]=fixed_new()
+  rows[13]=1
+  var buf: FixedArray[u32,18]=fixed_new()
+  var order: FixedArray[u32,2]=fixed_new()
+  if cl_cli_app_warnings(data: b"", raw: rows.as_slice(), shown: rows.as_slice(), ranked: 1, edit order: order.as_mut_slice(), edit scratch: buf.as_mut_slice(), edit result: dst.as_mut_slice())!=4294967295: return false
+  input[1]=1
+  if cl_cli_app_writes(effects: input.as_slice(), local: input.as_slice(), count: 33, edit bits: bits.as_mut_slice(), edit dst: dst.as_mut_slice())!=4294967295: return false
+  return cl_cli_app_writes(effects: input.as_slice(), local: input.as_slice(), count: 32, edit bits: bits.as_mut_slice(), edit dst: dst.as_mut_slice())==4294967295

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+dxil.lsrk	6	1	p<end and s[p]==43	true	refused	7	if p<end and s[p]==43: p+=1
+dxil.lsrk	6	1	p<end and s[p]==43	false	refused	7	if p<end and s[p]==43: p+=1
+dxil.lsrk	7	1	p>=end	true	refused	6	if p>=end: return GM_BAD
+dxil.lsrk	11	1	or	and	refused	6	if c<48 or c>57: return GM_BAD
+dxil.lsrk	11	1	<	<=	refused	7	if c<48 or c>57: return GM_BAD
+dxil.lsrk	13	1	value>=GM_BAD	true	refused	6	if value>=GM_BAD: return GM_BAD
+dxil.lsrk	13	1	>=	>	SURVIVED	6	if value>=GM_BAD: return GM_BAD
+dxil.lsrk	13	1	value>=GM_BAD	false	refused	7	if value>=GM_BAD: return GM_BAD
+dxil.lsrk	24	1	comparison	true	refused	6	if comparison: prefix=36
+dxil.lsrk	26	1	split<0	false	refused	6	if split<0: return gb_refused(line:, edit dst:)
+dxil.lsrk	26	1	<	<=	SURVIVED	7	if split<0: return gb_refused(line:, edit dst:)
+dxil.lsrk	31	1	not	(removed)	refused	6	if not gm_eq(s: line, p: read, text: b"nagaComparisonSamplerHeap["): return gb_refused(line:, edit dst:)
+dxil.lsrk	34	1	not	(removed)	refused	7	if not gm_eq(s: line, p: read, text: b"nagaSamplerHeap["): return gb_refused(line:, edit dst:)
+dxil.lsrk	38	1	bracket<0	true	refused	6	if bracket<0: return gb_refused(line:, edit dst:)
+dxil.lsrk	41	1	reg>=GM_BAD	true	refused	6	if reg>=GM_BAD: return gb_refused(line:, edit dst:)
+dxil.lsrk	41	1	>=	>	refused	6	if reg>=GM_BAD: return gb_refused(line:, edit dst:)
+dxil.lsrk	45	1	index.len!=g.length or not source.eq_at(g.start,index)	false	refused	6	if index.len!=g.length or not source.eq_at(g.start,index): continue
+dxil.lsrk	45	1	!=	==	refused	9	if index.len!=g.length or not source.eq_at(g.start,index): continue
+dxil.lsrk	52	1	n==GM_NONE	true	refused	6	if n==GM_NONE: return GM_SPACE
+dxil.lsrk	52	1	n==GM_NONE	false	refused	7	if n==GM_NONE: return GM_SPACE
+dxil.lsrk	63	1	<	<=	refused	7	while p<source.len:
+dxil.lsrk	65	1	<	<=	refused	7	while p<source.len and source[p]!=10:
+dxil.lsrk	65	1	p<source.len and source[p]!=10	false	refused	6	while p<source.len and source[p]!=10:
+dxil.lsrk	68	1	<	<=	refused	6	if p<source.len:
+dxil.lsrk	69	1	and	or	refused	6	if end>start and source[end-1]==13: end-=1
+dxil.lsrk	69	1	end>start and source[end-1]==13	true	refused	7	if end>start and source[end-1]==13: end-=1
+dxil.lsrk	72	1	gm_eq(s: line, p: 0, text: b"SamplerState nagaSamplerHeap[2048]:")	true	refused	7	if gm_eq(s: line, p: 0, text: b"SamplerState nagaSamplerHeap[2048]:"): continue
+dxil.lsrk	73	1	gm_eq(s: line, p: 0, text: b"SamplerComparisonState nagaComparisonSamplerHeap[2048]:")	false	refused	6	if gm_eq(s: line, p: 0, text: b"SamplerComparisonState nagaComparisonSamplerHeap[2048]:"): continue
+dxil.lsrk	74	1	gm_eq(s: line, p: 0, text: b"StructuredBuffer<uint> ")	false	refused	6	if gm_eq(s: line, p: 0, text: b"StructuredBuffer<uint> "):
+dxil.lsrk	79	1	not	(removed)	refused	6	if not groups.push(GBGroup(start: start+23, length: as_u32(sep)-23, group: as_u32(group))): return GM_SPACE
+dxil.lsrk	82	1	comparison or gm_eq(s: line, p: 0, text: b"static const SamplerState ")	false	refused	7	if comparison or gm_eq(s: line, p: 0, text: b"static const SamplerState "):
+dxil.lsrk	89	1	==	!=	refused	8	if used==GM_NONE: return GM_SPACE
+dxil.lsrk	89	1	used==GM_NONE	false	refused	6	if used==GM_NONE: return GM_SPACE
+dxil.lsrk	90	1	false	true	SURVIVED	6	var heap=false
+dxil.lsrk	91	1	true	false	refused	7	if true:
+dxil.lsrk	91	1	true	true	SURVIVED	7	if true:
+dxil.lsrk	93	1	>=	>	refused	6	heap=base_find(s: text, needle: b"nagaSamplerHeap", start: 0)>=0 or base_find(s: text, needle: b"nagaComparisonSamplerHeap", start: 0)>=0 or base_find(s: text, needle: b"SamplerIndexArray", start: 0)>=0
+dxil.lsrk	93	1	or	and	refused	7	heap=base_find(s: text, needle: b"nagaSamplerHeap", start: 0)>=0 or base_find(s: text, needle: b"nagaComparisonSamplerHeap", start: 0)>=0 or base_find(s: text, needle: b"SamplerIndexArray", start: 0)>=0
+dxil.lsrk	93	1	or	and	refused	6	heap=base_find(s: text, needle: b"nagaSamplerHeap", start: 0)>=0 or base_find(s: text, needle: b"nagaComparisonSamplerHeap", start: 0)>=0 or base_find(s: text, needle: b"SamplerIndexArray", start: 0)>=0
+dxil.lsrk	94	1	heap	false	refused	6	if heap: return gm_error(edit dst:, text: b"sampler heap access left in HLSL; fix: bind samplers directly")

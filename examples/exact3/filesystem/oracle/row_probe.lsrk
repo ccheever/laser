@@ -1,0 +1,33 @@
+from "fs_directory.lsrk" import Directory, FsDirectoryWalk, fs_directory_walk, fs_directory_begin, fs_directory_complete, fs_directory_name
+
+// An importing walk holds one exclusive row loan for the entire call.
+pub fn fs_client(edit rows: Slice[Directory]) -> bool:
+	var w=fs_directory_walk()
+	if fs_directory_name(edit w:, edit rows:, bytes: b"", index: 0): return false
+	if rows.len==0:
+		if fs_directory_complete(edit w:, edit rows:, bytes: b"", ticket: 0, error: 0, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+		return not fs_directory_begin(edit w:, edit rows:, op: 1, limit: 0)
+	if not fs_directory_begin(edit w:, edit rows:, op: 1, limit: 0): return false
+	if not fs_directory_complete(edit w:, edit rows:, bytes: b"", ticket: 1, error: 0, fd: 17, a: 0, b: 0, c: 0, detail: 0): return false
+	if rows[0].fd!=17 or w.depth!=1: return false
+	if not fs_directory_begin(edit w:, edit rows:, op: 6, limit: 1): return false
+	let bytes=b"\x01\x00\x00\x00a\x00\x00\x00\x00\x00"
+	if fs_directory_complete(edit w:, edit rows:, bytes:, ticket: 1, error: 0, fd: 0, a: 6, b: 1, c: 1, detail: 0): return false
+	if not fs_directory_complete(edit w:, edit rows:, bytes:, ticket: 2, error: 0, fd: 0, a: 6, b: 1, c: 1, detail: 0): return false
+	if not fs_directory_name(edit w:, edit rows:, bytes:, index: 0) or w.at!=4 or w.size!=1: return false
+	if rows.len==1:
+		if fs_directory_begin(edit w:, edit rows:, op: 2, limit: 0): return false
+		if not fs_directory_begin(edit w:, edit rows:, op: 3, limit: 0) or w.fd!=17: return false
+		if not fs_directory_complete(edit w:, edit rows:, bytes:, ticket: 3, error: 0, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+		return w.depth==0 and rows[0].fd==0
+	if not fs_directory_begin(edit w:, edit rows:, op: 2, limit: 0): return false
+	if w.slot!=1 or w.fd!=17 or w.base!=10: return false
+	if not fs_directory_complete(edit w:, edit rows:, bytes:, ticket: 3, error: 0, fd: 27, a: 0, b: 0, c: 0, detail: 0): return false
+	if not fs_directory_name(edit w:, edit rows:, bytes:, index: 0) or w.status!=1: return false
+	if not fs_directory_begin(edit w:, edit rows:, op: 3, limit: 0) or w.fd!=27: return false
+	if not fs_directory_complete(edit w:, edit rows:, bytes:, ticket: 4, error: 0, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	if not fs_directory_name(edit w:, edit rows:, bytes:, index: 0) or w.status!=0 or w.size!=1 or w.at!=4: return false
+	if not fs_directory_begin(edit w:, edit rows:, op: 3, limit: 0) or w.fd!=17: return false
+	if not fs_directory_complete(edit w:, edit rows:, bytes:, ticket: 5, error: 0, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	if fs_directory_complete(edit w:, edit rows:, bytes:, ticket: 5, error: 0, fd: 0, a: 0, b: 0, c: 0, detail: 0): return false
+	return w.depth==0 and rows[0].fd==0 and rows[1].fd==0

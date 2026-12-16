@@ -1,0 +1,42 @@
+pub fn test_shelf_requests() -> bool:
+	var row:FixedArray[f32,6]=fixed_new()
+	if guide_body(i:0,edit row:row.as_mut_slice())!=1 or row[1]!=-0.5 or row[2]!=10.0: return false
+	if guide_body(i:1,edit row:row.as_mut_slice())!=2 or row[0]!=-3.0: return false
+	if guide_body(i:4,edit row:row.as_mut_slice())!=3 or row[1]!=2.5: return false
+	if guide_body(i:5,edit row:row.as_mut_slice())!=0: return false
+	if guide_motion(x:1.0,push:true,hop:true,edit request:row.as_mut_slice())!=7: return false
+	if row[1]!=0.3 or row[2]!=4.0 or row[3]!=-6.0 or row[4]!=0.2 or row[5]!=12.0: return false
+	if guide_shelf(touches:7,began:true)!=8 or guide_shelf(touches:7,began:false)!=7: return false
+	if not guide_asleep(a:1,b:3,c:1,mask:1) or guide_asleep(a:1,b:2,c:1,mask:1): return false
+	if guide_publish(old_x:0.0,new_x:0.0,old_count:0,new_count:0,same_seen:true): return false
+	return guide_trial(0)==90 and guide_trial(1)==150 and guide_trial(2)==120
+
+pub fn test_guide_requests() -> bool:
+	if guide_pointer(raw:7680,units:64.0)!=120.0 or guide_pointer(raw:5120,units:32.0)!=160.0: return false
+	if guide_page(index:262144,snapshot:false)!=0xffffffff or guide_page(index:17,snapshot:true)!=17: return false
+	if guide_batches(waste:true,dots:8)!=8 or guide_batches(waste:false,dots:64)!=1: return false
+	if guide_cost(8)!=64 or guide_cost(64)!=176: return false
+	if not guide_fade(first:b"top",second:b"start",count:2) or guide_fade(first:b"start",second:b"top",count:2): return false
+	var v:FixedArray[f32,2]=fixed_new()
+	if not guide_actor(mode:2,x:1.0,y:2.0,tx:3.0,ty:4.0,edit velocity:v.as_mut_slice()): return false
+	if v[0]!=3.0 or v[1]!=4.0: return false
+	if guide_tick(tick:18446744073709551615,wobble:1,x:0.0,y:1.0,lift:0.5,edit velocity:v.as_mut_slice())!=0: return false
+	if v[0]!=0.01 or v[1]!=1.5: return false
+	if guide_tick(tick:1,wobble:0,x:0.0,y:0.0,lift:0.0,edit velocity:v.as_mut_slice())!=2: return false
+	if v[0]!=-0.01 or v[1]!=0.0: return false
+	if guide_valid(0) or not guide_valid(65535) or guide_valid(65536): return false
+	if guide_check(guide:b"\xff",source:b"")!=64: return false
+	if guide_check(guide:b"",source:b"\xff")!=64: return false
+	if guide_check(guide:b"```rust\n```",source:b"// guide:shape\n// guide:shape:end")!=4: return false
+	return true
+
+pub fn test_guide_order() -> bool:
+	let tick=b"SIQMAO"
+	for i in 0..<tick.len:
+		if guide_steps(program:0,index:i)!=as_u32(tick[i]): return false
+	if guide_steps(program:0,index:6)!=0: return false
+	if guide_steps(program:4,index:0)!=84 or guide_steps(program:4,index:1)!=83: return false
+	if guide_steps(program:4,index:2)!=0: return false
+	if guide_steps(program:3,index:0)!=83 or guide_steps(program:3,index:1)!=67: return false
+	if guide_steps(program:3,index:2)!=72 or guide_steps(program:3,index:3)!=0: return false
+	return guide_steps(program:99,index:0)==0

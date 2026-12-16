@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+names.lsrk	5	1	types.len%6!=0 or fields.len%2!=0	false	refused	1	if types.len%6!=0 or fields.len%2!=0: return CD_NONE
+names.lsrk	7	1	not	(removed)	refused	1	if not mapped.fill(offsets.len, CD_NONE): return CD_NONE
+names.lsrk	12	1	i<n	true	refused	4	if i<n: id=types[i*6+1]
+names.lsrk	12	1	i<n	false	refused	2	if i<n: id=types[i*6+1]
+names.lsrk	14	1	id>=offsets.len	true	refused	4	if id>=offsets.len: return CD_NONE
+names.lsrk	15	1	mapped.at(id)==CD_NONE	false	refused	3	if mapped.at(id)==CD_NONE:
+names.lsrk	19	1	>	>=	refused	2	if size>pool.len-p-4 or size+4>names.len-used: return CD_NONE
+names.lsrk	24	1	i<n	false	refused	3	if i<n: types[i*6+1]=mapped.at(id)

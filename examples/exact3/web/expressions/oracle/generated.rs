@@ -86,6 +86,10 @@ fn web_expressions_generated() {
                 mask,"walk {bytes:?}");
             assert_eq!(marks,[1]);
             *counts.entry("web_dataset_walk").or_default()+=1;
+            let actual=k::web_dataset_plan(0,0,0,bytes,&[],&[],&[],&[],&[],&[],&[],
+                &[],&[],&[],&[],&[],&[bytes.len() as u64],&mut [0],&mut [],&mut [],&mut [0;4],&mut [0;96]).unwrap();
+            assert_eq!(actual,mask,"plan walk {bytes:?}");
+            *counts.entry("web_dataset_plan").or_default()+=1;
             let bytes=plan.code(status);
             assert_eq!(k::web_dataset_status(bytes).unwrap(),dataset::oracle_status(&plan,status),"status {bytes:?}");
             *counts.entry("web_dataset_status").or_default()+=1;
@@ -158,6 +162,18 @@ fn web_expressions_generated() {
             value.extend_from_slice(&(r as u32).to_le_bytes());
             if r&16!=0 {value.push(Opcode::Return as u8);}
             if r&32!=0 {value.truncate(r as usize%5);}
+            let mut pool=key.as_bytes().to_vec();
+            pool.extend_from_slice(b"suffix");
+            let mut scan=value.clone();
+            if r&8==0 {
+                scan=vec![Opcode::Str as u8,0,0,0,0];
+                scan.extend_from_slice(&value);
+            }
+            let has=instructions(&scan).flatten().any(|i| i.op==Opcode::Str && i.args[0]==0 &&
+                contract_lower::part_colors::property(key).is_some());
+            assert_eq!(k::web_dataset_has_colors(&scan,&[0,key.len() as u32],&pool).unwrap(),has,
+                "color scan {scan:?} {key:?}");
+            *counts.entry("web_dataset_has_colors").or_default()+=1;
             let mut ops=instructions(&value);
             let expected=if contract_lower::part_colors::property(key).is_none() {-4}
                 else {ops.next().and_then(Result::ok).filter(|i|i.op==Opcode::Str && ops.next().is_none())
@@ -198,8 +214,8 @@ fn web_expressions_generated() {
             progress+=1;
         }
     }
-    dataset::compare_paint(&plain,seed,1_000_000);
-    for name in ["web_dataset_collect","web_dataset_program"] {counts.insert(name,1_000_000);}
+    let compared=dataset::compare_paint(&plain,seed,1_000_000);
+    for (name,n) in ["web_dataset_collect","web_dataset_program"].into_iter().zip(compared) {counts.insert(name,n);}
     std::fs::write(std::env::var("EXPR_COUNTS").unwrap(),
         serde_json::to_vec(&serde_json::json!({"seed":seed,"counts":counts})).unwrap()).unwrap();
 }

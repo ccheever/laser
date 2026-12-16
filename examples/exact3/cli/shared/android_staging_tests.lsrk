@@ -1,0 +1,55 @@
+from "android_staging.lsrk" import XcliAndroidStaging, xcli_android_stage, xcli_android_package, xcli_android_advance
+
+pub fn test_android_flags() -> bool:
+	facets fuel
+	for i in 0..<32:
+		let release=(i&1)!=0
+		let custom=(i&2)!=0
+		let direct=(i&4)!=0
+		let apple=(i&8)!=0
+		var s=xcli_android_stage(release:,custom:,direct:,apple:)
+		if s.step!=1 or s.root or s.staged or s.published: return false
+		if s.release!=release or s.custom!=custom or s.direct!=direct or s.apple!=apple: return false
+		if not xcli_android_advance(edit s:,reply: i/16,bytes: b""): return false
+		var want: u32=10
+		if i>=16:
+			want=11
+			if direct:
+				want=2
+				if apple: want=12
+		if s.step!=want: return false
+	return true
+
+pub fn test_android_stages() -> bool:
+	facets fuel
+	for failure in 0..<10:
+		var s=xcli_android_stage(release: false,custom: true,direct: true,apple: false)
+		for i in 0..<8:
+			let n=i+1
+			if s.step!=n: return false
+			if xcli_android_advance(edit s:,reply: 3,bytes: b"") or s.step!=n: return false
+			if n!=6 and xcli_android_advance(edit s:,reply: 2,bytes: b""): return false
+			var reply: u32=1
+			if n==failure: reply=0
+			if n==6 and failure==9: reply=2
+			if not xcli_android_advance(edit s:,reply:,bytes: b"PK\x03\x04"): return false
+			if s.published!=(s.step==9): return false
+			if s.staged!=(n>5 or (n==5 and failure!=5)): return false
+			if s.root!=(n>=2 and failure!=2): return false
+			if s.step>8: break
+		let want=b"\x09\x0a\x09\x0d\x0e\x0f\x10\x12\x14\x11"
+		if s.step!=as_u32(want[failure]): return false
+	return true
+
+pub fn test_android_headers() -> bool:
+	facets fuel
+	var s=xcli_android_stage(release: true,custom: true,direct: true,apple: false)
+	for i in 0..<7:
+		if not xcli_android_advance(edit s:,reply: 1,bytes: b"PK\x03"): return false
+	if s.step!=19 or s.published: return false
+	if xcli_android_package(b"PK\x04\x03") or xcli_android_package(b"\x00PK\x03\x04"): return false
+	return xcli_android_package(b"PK\x03\x04") and xcli_android_package(b"PK\x03\x04more")
+
+@export_abi
+pub fn xcli_test_android() -> bool:
+	return test_android_flags() and test_android_stages() and test_android_headers()

@@ -55,7 +55,49 @@ verify quotient.lsrk: RESIDUALS (33.38 ms)
       hint: Add a `requires:`, `invariant`, or branch guard establishing `result <= 4294967294`.
 ```
 
-## Remaining work on Update 4
+### Shared service fixtures on 335a4d45
+
+Initial tests used `out` for a local, passed positional arguments to
+imported functions and compared a shifted value inline. Diagnostics
+included LSR0002, LSR0108 and LSR0010. I used a different local name,
+explicit labels such as `generation: 0` and an intermediate value for
+the shift. An incorrectly typed sentinel in the map fixture also
+produced LSR0105. I wanted an unambiguous comparison directly on
+the shift and an error at the local declaration for a reserved name.
+
+### Live document fixtures on 3214567e
+
+The first fixture filled five editable buffers without returning a
+value. The helper declaration needed an explicit result. I used
+`-> bool` and checked the result at each call. A clearer indication
+at the declaration would have helped. No compiler change was needed.
+
+### Linked kernel style on 3214567e
+
+Importing the scale and shadows bundle in the lead's flat module
+would redeclare 181 names, including base, schema, color and num
+helpers. The separate consumer imports the provider unchanged. The
+flat join uses the checked projection in oracle/style.py. Keeping
+its helpers public leaked extra functions into the generated ABI.
+The projection now hides those functions. A join preserving separate
+module scopes and public record identity would avoid this second file.
+
+### Arena visibility on 3214567e
+
+The initial flattened test suite failed its Wasm build with
+
+```
+error: suite.forma_materialize: Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.
+```
+
+The shared functions need public visibility for separate imports.
+In the flat module both forma_materialize and forma_probe_fold
+are private. The caller keeps their arenas and exposes only slices.
+This preserved the published files and all 171 Wasm tests passed.
+A module export list independent of helper visibility would simplify
+this join.
+
+## Remaining work on Update 7
 
 These are integration dependencies. No new compiler rejection was found.
 Each file in repro/ is a minimal test to append to the joined K library.
@@ -65,16 +107,16 @@ here claims to compute the missing input. To run from this directory,
 with the lane environment sourced, use
 
 ```sh
-python3 -B oracle/join.py > "$LANE_ROOT/scratch/repro5.lsrk"
-cat repro/*.lsrk >> "$LANE_ROOT/scratch/repro5.lsrk"
+python3 -B oracle/join.py > "$LANE_ROOT/scratch/repro6.lsrk"
+cat repro/*.lsrk >> "$LANE_ROOT/scratch/repro6.lsrk"
 cd "$LANE_ROOT/scratch"
-"$LASER" test repro5.lsrk
+"$LASER" test repro6.lsrk --json
 ```
 
-Observed output on the joined examples
+Observed fields from the complete entry on 3214567e
 
 ```
-3-arm parity test repro5.lsrk: 5/5 passed (Native -O3 == ASan/UBSan == Pilot) in 6392.65 ms
+"ok":true,"passed":5,"failed":0,"pilot_fuel":5000000,"fuel_exhausted":0,"arms":["native-o3","native-asan-ubsan","pilot"]
 ```
 
 Counts below use inclusive physical ranges at the Exact3 pin, including
@@ -88,8 +130,8 @@ other lines. Denominators include the original tests.
 | params.rs | Rebuild a checked Forma design with component aliases and override probes | 95–165, 232–234, 422–756 | 409/1043 | 39.2% | repro/params.lsrk |
 | params/rewrite.rs | Edit and recheck a component view while retaining source and expansion ownership | 24–34, 66–108, 245–544, 564–643, 660–873 | 648/950 | 68.2% | repro/rewrite.lsrk |
 | motion.rs | Produce and apply the merged application's checked timing tokens to a view | 65–72, 77–152, 221–278, 282–298, 302–310, 325–336, 342–423 | 262/506 | 51.8% | repro/motion.lsrk |
-| scale.rs | Evaluate and validate per-column kernel length and shadow expressions | 45–54, 64–73, 80–93, 101–125, 129–139, 149–164 | 86/209 | 41.1% | repro/scale.lsrk |
-| var_tokens.rs | Recover the original literals of an expanded checked file for carried rows | 47–124, 145–407, 431–581, 886–913 | 520/1013 | 51.3% | repro/var_tokens.lsrk |
+| scale.rs | Retain scale declarations and project typed by_column results | 12–14, 21–26, 149–164, 168–171, 187–190 | 33/209 | 15.8% | repro/scale.lsrk |
+| var_tokens.rs | Provide role and kind information and publish the changed checked view | 47–124, 145–407, 431–581, 886–913 | 520/1013 | 51.3% | repro/var_tokens.lsrk |
 
 ### params.rs
 
@@ -100,8 +142,12 @@ implementations for parameter lookup, the token stack, value folding and
 IR serialization. The lead assembly does not yet supply
 the checked design and per-override folding, including icons, needed by
 folded_in. Rust still provides design parsing, layout and fold probes.
-The K adapter uses an indexed display table, original ordinals and a
-borrowed owner spelling.
+K reads File and component rows, emits design and parameter order,
+and selects the synthetic namespace and replacement tables, retaining
+the original merged handle. K materializes parameter edits and dial
+readers and indexes checked token and icon responses. Parsing the full
+design, laying out profiles, computing the fold and reporting range
+errors still require the host checker.
 
 ### params/rewrite.rs
 
@@ -112,43 +158,72 @@ tree store and member lookup have landed. The syntax walk and span
 editors now support staged edits. The span editor still requires visitor
 replies. Lowering components.rs and cx.rs do not supply the expanded view
 and publication path to this group. Rust still visits the actual view,
-extracts classes and calls the scoped naming function. K groups owners,
-selects sources, rewrites literals, scans expanded words and follows
-default references.
+extracts classes and calls the scoped naming function. K keeps original class declarations and raw attributes,
+resolves first spans and sole owners, propagates expression context,
+checks occurrence scopes and rewrites literals. It also classifies
+source branches through the syntax index and commits proposed style
+values against the original attribute occurrences. Source IDs are local
+to a synchronous projection. The shared arenas give no access to
+mutable checked syntax, callbacks or diagnostic publication.
 
 ### motion.rs
 
 The same motion word produces a replacement only after a duration or
-easing token successfully folds. A row name and raw design text do not
-carry that result. Lowering theme/packages.rs and theme.rs must merge app
-and package designs, select the theme and expose the checked folding to
-this pass. The standalone Forma token stack cannot determine that merged
-application context. K computes fold policy and site order, including
-helper strings and quoted holes. Rust orchestrates the file walk, calls Forma, reenters
-nested expressions and attaches spans to published sites.
+easing token successfully folds. K merges package rows, requests
+the fold and reads timing ranges from the sealed first tuple.
+K also orders sites and commits proposed edits by parent and ordinal.
+Rust supplies the checker, projects nested expressions and publishes
+spans. The shared result writer needs a producer over the actual
+merged and laid-out design.
 
 ### scale.rs
 
-Both expressions in the repro pass the base-name admission test. The
-product of two lengths fails dimensional evaluation. Kernel style now
-covers numeric prefixes, equal-unit merges and child ordering. Its
-partial calc/parse.rs and calc/simplify.rs still use Rust for expression
-parsing and product folds. Kernel effects/paint.lsrk implements shadow
-grammar, refusal order, CSS and wire layout. It still depends on Rust
-for color resolution and link state. The group lacks a complete kernel
-fold and linked validator. K substitutes each column, splits shadow
-expressions, reconstructs the text from replies and selects the first
-failure. Rust calls scale::fold and BoxShadows::check or TextShadow::check.
-It owns the declaration list, column iteration and by_column projection.
+K now calls ks_scale_evaluate, ks_shadow_link and ks_shadow_reason.
+It handles implicit closing parentheses at EOF and preserves ordered
+diagnostics. It validates platform references with ks_theme_color
+and lends their fallback to the shadow reader. A registered profile
+still needs the live registry. The repro exercises base-name hiding. Only the caller
+knows which declarations are live. The open LowerCx.scale_declared
+and by_column seam still requires Rust to retain the declared names,
+map typed values to the proper column batches and project pairs.
+Rust also iterates K column names and carries the intermediate replies
+between substitution, validation and refusal formatting.
 
 ### var_tokens.rs
 
 The same literal is unknown in one design and present in another. Even
 with resolved names, an identical source literal and an argument carried
 across expansion have different owners. The spelling alone does not
-select a rewrite. The available syntax span editor stages location
-changes. Reconstructing original literal ownership needs the matching
-pre-expansion file and lazy cache in lowering components.rs and cx.rs.
-Rust supplies checked role and kind candidates and mutates rows. K
-extracts call names, selects admissible declarations, formats refusals and reconstructs
-accepted completed templates.
+select a rewrite. The new path matches CtFileLease against the
+authored root, expanded root and type loan. K traverses the projected
+literal values, keeps initializer context, selects carried attributes
+and fallback spans and commits accepted candidates. Rust projects
+the element lists and spans, owns the lazy FileTokens buffers, supplies
+the parsed design, checker and role validation and attaches rewritten rows to a Checked
+clone. The checked service cannot publish that changed root or supply
+those payloads. K now selects package contributions, bands their
+locations and reads checked kinds from first-tuple records.
+
+## Crate assembly
+
+The prior vendor conflict is resolved. The published assembler
+accepted all 35 params entries in the 598-file aggregate including
+the resolve, scale and shadows projection. Lean certified 34,440
+of 54,734 sites. The static library and ABI built. The group's
+Wasm check is separate from that native aggregate.
+
+## WebAssembly result buffer
+
+The initial clean run on 170bdc323c stopped at the document branch
+fixture with this assertion in the Node runner.
+
+```
+AssertionError [ERR_ASSERTION]: laser_test_cl_params_document_branches
+undefined !== 1
+```
+
+The runner created one Uint8Array before the first export. When an
+export grew memory, the old view became detached. Reacquiring the
+view after the call, at the same result offset, passed all 166 checks
+on the same binary. The check still requires zero ABI status and a
+result byte of one for each export. This was a harness bug.

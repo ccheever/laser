@@ -54,14 +54,14 @@ fn vectors() {
         };
         writeln!(f,"@export_abi\npub fn test_ibx_op_{i}() -> bool:\n\tfacets no_gc, fuel\n\treturn ibx_local_op(op: b{op:?}, text: b{text:?}, known: {known}, options: {options})=={result}").unwrap();
     }
-    writeln!(f,"@export_abi\npub fn test_ibx_ticket() -> bool:\n\tfacets no_gc, fuel\n\tvar ids: FixedArray[u64,4]=fixed_new()").unwrap();
+    writeln!(f,"@export_abi\npub fn test_ibx_ticket() -> bool:\n\tfacets no_gc, fuel\n\tvar ids: FixedArray[u64,2]=fixed_new()\n\tvar rows: FixedArray[IbxPending,2]=fixed_new()").unwrap();
     for (j, r) in h.requests.iter().enumerate() {
-        writeln!(f,"\tif ibx_local_ticket(edit ids: ids.as_mut_slice(),complete: false,id: 0)!={j} or ids[{}]!={}: return false",j+2,r.id).unwrap();
+        writeln!(f,"\tif ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false,id: 0)!={j} or rows[{}].id!={}: return false",j,r.id).unwrap();
     }
     for id in [0, 2, 2, 1, 5] {
         let ok = h.pending.remove(&id).is_some();
-        writeln!(f,"\tif (ibx_local_ticket(edit ids: ids.as_mut_slice(),complete: true,id: {id})!=4294967295)!={ok} or ids[1]!={}: return false\n\tif ibx_local_wait(ids: ids.as_slice(),unsettled: true)!={}: return false",h.pending.len(),!h.pending.is_empty()).unwrap();
+        writeln!(f,"\tif (ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: true,wrap: false,id: {id})!=4294967295)!={ok} or ids[1]!={}: return false\n\tif ibx_local_wait(ids: ids.as_slice(),unsettled: true)!={}: return false",h.pending.len(),!h.pending.is_empty()).unwrap();
     }
     let next = h.request("local/m#send", "{}").unwrap();
-    writeln!(f,"\treturn ibx_local_ticket(edit ids: ids.as_mut_slice(),complete: false,id: 0)==0 and ids[2]=={next}").unwrap();
+    writeln!(f,"\treturn ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false,id: 0)==0 and rows[0].id=={next}").unwrap();
 }

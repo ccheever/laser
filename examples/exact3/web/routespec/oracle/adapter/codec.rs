@@ -4,7 +4,7 @@ impl CodecSpec {
         let bytes = output(|dst| k::web_route_codec_read(&p.0, dst));
         let mut spec = Self::default();
         let mut stream = rows(&bytes).peekable();
-        while let Some((tag, x, y, z, a, b, _)) = stream.next() {
+        while let Some((tag, x, y, z, a, b, marker)) = stream.next() {
             match tag {
                 0 => {
                     spec.has_splits = x != 0;
@@ -13,7 +13,11 @@ impl CodecSpec {
                 1 => spec.routes.push(RouteSpec {
                     name: a.into(),
                     pattern: b.into(),
-                    parent: y.checked_sub(1).map(|p| p as u32),
+                    parent: if marker.is_empty() {
+                        y.checked_sub(1).map(|p| p as u32)
+                    } else {
+                        Some(u32::MAX)
+                    },
                     tab: z & 1 != 0,
                     notfound: z & 2 != 0,
                     presentation: exact_plan::RoutePresentation::from_wire(((z >> 2) & 3) as u8)

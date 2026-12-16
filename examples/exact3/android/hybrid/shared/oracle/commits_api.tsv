@@ -1,0 +1,83 @@
+file	line	class	was	became	result	seconds	source
+shared/commits_api.lsrk	10	1	<	<=	refused	3	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	1	>	>=	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	1	st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0	false	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	1	or	and	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	1	==	!=	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	1	or	and	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	1	or	and	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	1	st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0	true	refused	3	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	1	>	>=	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	3	1	0	refused	3	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	3	0	1	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	3	0xffffffffffffffff	0xfffffffffffffffe	refused	3	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	3	2	3	refused	3	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	3	1	2	refused	3	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	3	0	1	refused	4	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	3	0xffffffffffffffff	0x10000000000000000	refused	0	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	10	3	2	1	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len or key.len==0: return 0xffffffffffffffff
+shared/commits_api.lsrk	13	3	0	1	refused	3	s.count=st[0]
+shared/commits_api.lsrk	14	3	1	0	refused	3	s.used=st[1]
+shared/commits_api.lsrk	14	3	1	2	refused	3	s.used=st[1]
+shared/commits_api.lsrk	16	1	==	!=	refused	2	if size==0:
+shared/commits_api.lsrk	16	1	size==0	false	refused	2	if size==0:
+shared/commits_api.lsrk	16	1	size==0	true	refused	1	if size==0:
+shared/commits_api.lsrk	16	3	0	1	refused	3	if size==0:
+shared/commits_api.lsrk	17	3	0	1	refused	3	key[0]=bank[10*st[0]]
+shared/commits_api.lsrk	17	3	0	1	refused	3	key[0]=bank[10*st[0]]
+shared/commits_api.lsrk	17	3	10	11	refused	3	key[0]=bank[10*st[0]]
+shared/commits_api.lsrk	17	3	10	9	refused	2	key[0]=bank[10*st[0]]
+shared/commits_api.lsrk	18	3	0	1	refused	3	st[0]=s.count
+shared/commits_api.lsrk	19	3	1	2	refused	2	st[1]=s.used
+shared/commits_api.lsrk	19	3	1	0	refused	2	st[1]=s.used
+shared/commits_api.lsrk	25	1	false	true	refused	2	if st.len<2 or st[0]>bank.len or dst.len<10: return false
+shared/commits_api.lsrk	25	1	>	>=	SURVIVED	3	if st.len<2 or st[0]>bank.len or dst.len<10: return false
+shared/commits_api.lsrk	25	1	st.len<2 or st[0]>bank.len or dst.len<10	true	refused	2	if st.len<2 or st[0]>bank.len or dst.len<10: return false
+shared/commits_api.lsrk	25	1	st.len<2 or st[0]>bank.len or dst.len<10	false	refused	2	if st.len<2 or st[0]>bank.len or dst.len<10: return false
+shared/commits_api.lsrk	25	1	or	and	refused	1	if st.len<2 or st[0]>bank.len or dst.len<10: return false
+shared/commits_api.lsrk	25	1	<	<=	refused	2	if st.len<2 or st[0]>bank.len or dst.len<10: return false
+shared/commits_api.lsrk	25	1	or	and	refused	2	if st.len<2 or st[0]>bank.len or dst.len<10: return false
+shared/commits_api.lsrk	25	1	<	<=	refused	2	if st.len<2 or st[0]>bank.len or dst.len<10: return false
+shared/commits_api.lsrk	25	3	2	3	refused	3	if st.len<2 or st[0]>bank.len or dst.len<10: return false
+shared/commits_api.lsrk	25	3	0	1	refused	3	if st.len<2 or st[0]>bank.len or dst.len<10: return false
+shared/commits_api.lsrk	25	3	10	9	refused	2	if st.len<2 or st[0]>bank.len or dst.len<10: return false
+shared/commits_api.lsrk	25	3	2	1	refused	3	if st.len<2 or st[0]>bank.len or dst.len<10: return false
+shared/commits_api.lsrk	25	3	10	11	refused	2	if st.len<2 or st[0]>bank.len or dst.len<10: return false
+shared/commits_api.lsrk	26	3	0	1	refused	2	let s=AhCommitBatch(count:st[0],used:st[1])
+shared/commits_api.lsrk	26	3	1	2	refused	2	let s=AhCommitBatch(count:st[0],used:st[1])
+shared/commits_api.lsrk	26	3	1	0	refused	3	let s=AhCommitBatch(count:st[0],used:st[1])
+shared/commits_api.lsrk	28	1	not r.found	false	refused	2	if not r.found: return false
+shared/commits_api.lsrk	28	1	false	true	refused	2	if not r.found: return false
+shared/commits_api.lsrk	28	1	not	(removed)	refused	3	if not r.found: return false
+shared/commits_api.lsrk	28	1	not r.found	true	refused	2	if not r.found: return false
+shared/commits_api.lsrk	29	1	<	<=	refused	0	for i in 0..<8: dst[i]=bank[r.offset+1+i]
+shared/commits_api.lsrk	29	2	+	-	refused	3	for i in 0..<8: dst[i]=bank[r.offset+1+i]
+shared/commits_api.lsrk	29	2	+	-	refused	2	for i in 0..<8: dst[i]=bank[r.offset+1+i]
+shared/commits_api.lsrk	29	3	1	0	refused	3	for i in 0..<8: dst[i]=bank[r.offset+1+i]
+shared/commits_api.lsrk	29	3	8	9	SURVIVED	3	for i in 0..<8: dst[i]=bank[r.offset+1+i]
+shared/commits_api.lsrk	29	3	1	2	refused	2	for i in 0..<8: dst[i]=bank[r.offset+1+i]
+shared/commits_api.lsrk	29	3	8	7	refused	3	for i in 0..<8: dst[i]=bank[r.offset+1+i]
+shared/commits_api.lsrk	30	3	8	7	refused	4	dst[8]=as_u64(r.first)
+shared/commits_api.lsrk	30	3	8	9	refused	2	dst[8]=as_u64(r.first)
+shared/commits_api.lsrk	31	3	9	8	refused	3	dst[9]=as_u64(r.after)
+shared/commits_api.lsrk	31	3	9	10	refused	3	dst[9]=as_u64(r.after)
+shared/commits_api.lsrk	32	1	true	false	refused	1	return true
+shared/commits_api.lsrk	37	1	or	and	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len: return false
+shared/commits_api.lsrk	37	1	>	>=	SURVIVED	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len: return false
+shared/commits_api.lsrk	37	1	false	true	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len: return false
+shared/commits_api.lsrk	37	1	st.len<2 or st[0]>bank.len or st[1]>bytes.len	true	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len: return false
+shared/commits_api.lsrk	37	1	or	and	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len: return false
+shared/commits_api.lsrk	37	1	>	>=	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len: return false
+shared/commits_api.lsrk	37	1	st.len<2 or st[0]>bank.len or st[1]>bytes.len	false	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len: return false
+shared/commits_api.lsrk	37	1	<	<=	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len: return false
+shared/commits_api.lsrk	37	3	2	1	refused	3	if st.len<2 or st[0]>bank.len or st[1]>bytes.len: return false
+shared/commits_api.lsrk	37	3	1	2	refused	3	if st.len<2 or st[0]>bank.len or st[1]>bytes.len: return false
+shared/commits_api.lsrk	37	3	0	1	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len: return false
+shared/commits_api.lsrk	37	3	1	0	refused	4	if st.len<2 or st[0]>bank.len or st[1]>bytes.len: return false
+shared/commits_api.lsrk	37	3	2	3	refused	2	if st.len<2 or st[0]>bank.len or st[1]>bytes.len: return false
+shared/commits_api.lsrk	38	3	0	1	refused	4	var s=AhCommitBatch(count:st[0],used:st[1])
+shared/commits_api.lsrk	38	3	1	2	refused	3	var s=AhCommitBatch(count:st[0],used:st[1])
+shared/commits_api.lsrk	38	3	1	0	refused	3	var s=AhCommitBatch(count:st[0],used:st[1])
+shared/commits_api.lsrk	40	3	0	1	refused	3	st[0]=s.count
+shared/commits_api.lsrk	41	3	1	2	refused	2	st[1]=s.used
+shared/commits_api.lsrk	41	3	1	0	refused	3	st[1]=s.used

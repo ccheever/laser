@@ -1,0 +1,23 @@
+from "types.lsrk" import ClTyping
+from "style_check.lsrk" import ClStyleCheck, cl_style_check_open, cl_style_check_value
+
+@export_abi
+pub fn cl_style_check_guard(op, value: u32) -> bool:
+  var args: FixedArray[u32,3]=fixed_new()
+  if op>=3: return false
+  args[op]=value
+  let typing=ClTyping(scope: 0, shapes: 1)
+  let state=cl_style_check_open(generation: 1, context: args[0], typing:, fonts: 0, attr: args[1], span: args[2], rows: b"", string: false)
+  return state.phase==0
+
+@export_abi
+pub fn cl_style_check_capacity() -> bool:
+  facets fuel
+  var tasks: FixedArray[u8,2]=fixed_new()
+  var dst: FixedArray[u8,1]=fixed_new()
+  let typing=ClTyping(scope: 0, shapes: 1)
+  var check=cl_style_check_open(generation: 1, context: 0, typing:, fonts: 0, attr: 0, span: 2, rows: b"", string: false)
+  if cl_style_check_value(edit check:, generation: 1, index: 0, span: 2, name: b"-exact-safe-area-ignore", rows: b"", kinds: b"\x01", text: b"bad", edit tasks: tasks.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xfffffffffffffffe: return false
+  if check.phase!=0: return false
+  if cl_style_check_value(edit check:, generation: 1, index: 0, span: 2, name: b"gap", rows: b"\x1c", kinds: b"\x07\x01\x01", text: b"", edit tasks: tasks.as_mut_slice(), edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+  return check.phase==0

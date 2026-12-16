@@ -30,7 +30,32 @@ pub fn ceiling(row: toml::Table) -> Result<Option<usize>, &'static str> {
             }
             Value::Float(f) => (8, f.to_bits()),
             Value::Boolean(b) => (9, u64::from(*b)),
-            Value::Datetime(_) => (10, 0),
+            Value::Datetime(d) => {
+                use toml::value::Offset;
+                let date = d.date.map_or(0, |v| {
+                    (u64::from(v.year) << 16) | (u64::from(v.month) << 8) | u64::from(v.day)
+                });
+                let mut bits = d.time.map_or(0, |v| {
+                    u64::from(v.hour)
+                        | (u64::from(v.minute) << 5)
+                        | (v.second.map_or(0, |n| u64::from(n) + 1) << 11)
+                        | (v.nanosecond.map_or(0, |n| u64::from(n) + 1) << 32)
+                });
+                let tag = match d.offset {
+                    Some(Offset::Z) => {
+                        bits |= 1 << 30;
+                        13
+                    }
+                    Some(Offset::Custom { minutes }) => {
+                        bits |= (2 << 30) | (((1440 + i32::from(minutes)) as u64) << 18);
+                        13
+                    }
+                    None if d.time.is_none() => 10,
+                    None if d.date.is_none() => 11,
+                    None => 12,
+                };
+                (tag | (date << 32), bits)
+            }
         };
         fields.extend([parent, name, kind, payload]);
     }

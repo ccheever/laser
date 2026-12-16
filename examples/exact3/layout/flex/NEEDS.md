@@ -7,3 +7,9 @@
 
 Only the flex queue and the choice of factory belong to this crate.
 The rows overlap the counts in [SEAMS.tsv](SEAMS.tsv).
+
+Both requests are satisfied. The owner describes the [cursor
+interface](../api/EXPORTS.md#child-cursors-for-layoutgrid-and-layoutflex)
+and [flow projection](../api/EXPORTS.md#outofflow-for-layoutflex).
+The integrated build uses the owner's original index and generation
+and both presence bits. No extra lines are waiting on another crate.

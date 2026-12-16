@@ -1,4 +1,4 @@
-use crate::session::{ActivePointer, PlaytestSession};
+use crate::session::PlaytestSession;
 use crate::types::{PlaytestAdapter, PlaytestError};
 use exact_game_core::{
     Game, InputEvent, InputKind, Owner, Player, Pointer, PointerPhase, Tick, ViewId,
@@ -18,6 +18,12 @@ pub(crate) fn flick_error(status: u32) -> PlaytestError {
         7 => NonFiniteInput("flick.to"),
         _ => unreachable!(),
     }
+}
+
+fn point_detail(code: u32, x: u32, y: u32) -> String {
+    let mut dst = [0; 192];
+    let n = pt::pt_point_detail(code, x, y, &mut dst).unwrap();
+    String::from_utf8(dst[..n as usize].to_vec()).unwrap()
 }
 
 pub(crate) fn plan(
@@ -87,13 +93,9 @@ pub(crate) fn plan(
                 limit,
             },
             2 => NonFiniteInput("pointer"),
-            3 => InvalidScale(format!("scale {scale} must be finite and > 0")),
-            4 => InvalidCoordinate(format!(
-                "pointer ({}, {}) exceeds i32 1/64-pt range",
-                f32::from_bits(dst[0] as u32),
-                f32::from_bits(dst[1] as u32)
-            )),
-            5 => InvalidCoordinate(format!("view_size {size:?} exceeds u32 1/64-pt range")),
+            3 => InvalidScale(point_detail(status, scale.to_bits(), 0)),
+            4 => InvalidCoordinate(point_detail(status, dst[0] as u32, dst[1] as u32)),
+            5 => InvalidCoordinate(point_detail(status, size[0], size[1])),
             8 => {
                 dst.resize(
                     usize::try_from(2 + 6 * dst[0]).expect("capacity overflow"),
@@ -178,11 +180,9 @@ impl<G: Game, A: PlaytestAdapter<G>> PlaytestSession<G, A> {
                     player,
                     id,
                     view,
-                    ActivePointer {
-                        pos_px: to,
-                        view_size_px: size,
-                        scale,
-                    },
+                    to,
+                    size,
+                    scale,
                     PointerPhase::Down,
                 )),
                 10 => return Err(reply.unwrap_err()),

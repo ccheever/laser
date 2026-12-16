@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+shared/shaper.lsrk	10	1	not present	false	refused	1	if not present: return AhShaperAction.Done
+shared/shaper.lsrk	10	1	not present	true	refused	1	if not present: return AhShaperAction.Done
+shared/shaper.lsrk	10	1	not	(removed)	refused	1	if not present: return AhShaperAction.Done
+shared/shaper.lsrk	11	1	faces	false	refused	1	if faces: return AhShaperAction.Entries
+shared/shaper.lsrk	11	1	faces	true	refused	1	if faces: return AhShaperAction.Entries
+shared/shaper.lsrk	16	3	1	2	refused	1	AhShaperAction.Reset: return AhShaperCall(op:1)
+shared/shaper.lsrk	16	3	1	0	refused	1	AhShaperAction.Reset: return AhShaperCall(op:1)
+shared/shaper.lsrk	17	3	3	4	refused	1	AhShaperAction.Entries: return AhShaperCall(op:3)
+shared/shaper.lsrk	17	3	3	2	refused	1	AhShaperAction.Entries: return AhShaperCall(op:3)
+shared/shaper.lsrk	18	3	0	1	refused	3	AhShaperAction.Done: return AhShaperCall(op:0)
+shared/shaper.lsrk	26	1	==	!=	refused	1	return op==1 or op==3
+shared/shaper.lsrk	26	1	==	!=	refused	1	return op==1 or op==3
+shared/shaper.lsrk	26	1	or	and	refused	1	return op==1 or op==3
+shared/shaper.lsrk	26	3	1	2	refused	1	return op==1 or op==3
+shared/shaper.lsrk	26	3	3	2	refused	1	return op==1 or op==3
+shared/shaper.lsrk	26	3	1	0	refused	1	return op==1 or op==3
+shared/shaper.lsrk	26	3	3	4	refused	1	return op==1 or op==3
+shared/shaper.lsrk	29	1	not accept(op)	false	refused	0	if not accept(op): return 0
+shared/shaper.lsrk	29	1	not	(removed)	refused	1	if not accept(op): return 0
+shared/shaper.lsrk	29	1	not accept(op)	true	refused	0	if not accept(op): return 0
+shared/shaper.lsrk	29	3	0	1	refused	1	if not accept(op): return 0
+shared/shaper.lsrk	30	2	+	-	refused	1	return op+1
+shared/shaper.lsrk	30	3	1	2	refused	2	return op+1
+shared/shaper.lsrk	30	3	1	0	refused	2	return op+1

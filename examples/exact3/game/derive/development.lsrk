@@ -1,0 +1,59 @@
+@export_abi
+pub fn gdr_development(debug, enabled: bool) -> bool:
+	return debug or enabled
+
+@export_abi
+pub fn gdr_commands(is_enum, generic: bool) -> bool:
+	return is_enum and not generic
+
+// Development command names and LIST_NAME both use this separator.
+@export_abi
+pub fn gdr_qualified(prefix, name: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if not gd_utf8(prefix) or not gd_utf8(name): return 0
+	let n=as_u64(prefix.len)+2+as_u64(name.len)
+	if n<=as_u64(dst.len):
+		for i in 0..<prefix.len:
+			dst[i]=prefix[i]
+		dst[prefix.len]=58
+		dst[prefix.len+1]=58
+		for i in 0..<name.len:
+			dst[prefix.len+2+i]=name[i]
+	return n
+
+// 0 absent, 1 included, 2 missing rows, 3 missing or malformed
+// description, 4 wrong package, 5 wrong digest.
+@export_abi
+pub fn gdr_bake(present, delivery: bool, package_name, actual, digest: Slice[u8], expected: u64) -> u32:
+	if not present:
+		if delivery: return 2
+		return 0
+	let parsed=gdr_description(digest)
+	if parsed.code!=0: return parsed.code
+	let value=parsed.value
+	if not gd_utf8(package_name) or not gdr_path(a: package_name, b: actual): return 4
+	if value!=expected: return 5
+	return 1
+
+@export_abi
+pub fn gdr_description(digest: Slice[u8]) -> GdrDigest:
+	var start: u32=0
+	if digest.len>0 and digest[0]==43: start=1
+	if start==digest.len: return GdrDigest(code: 3, value: 0)
+	var value: u64=0
+	for i in start..<digest.len:
+		let b=digest[i]
+		if b<48 or b>57: return GdrDigest(code: 3, value: 0)
+		let digit=as_u64(b-48)
+		if value>(18446744073709551615-digit)/10: return GdrDigest(code: 3, value: 0)
+		value=value*10+digit
+	return GdrDigest(code: 0, value:)
+
+// A suffix is valid UTF-8. Rust's package transformation replaces hyphens
+// with underscores, then uppercases. Neither operation creates a hyphen.
+@export_abi
+pub fn gdr_package(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let n=base_case(s: name, upper: true, edit dst:)
+	if n<0: return n
+	for i in 0..<as_u32(n):
+		if dst[i]==45: dst[i]=95
+	return n

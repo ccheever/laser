@@ -1,0 +1,87 @@
+// The entry points of shared/builder.lsrk written here. publish.py adds
+// every production function, constant and group record they reach, and
+// makes public each PlanBuilder method m as plan_builder_m, each Asm
+// method m as plan_asm_m, and the starting and value functions listed in
+// publish.py's BUILDER_SUPPORT.
+//
+// The caller owns every store of one construction as sibling arenas
+// (builder/README.md): b, header, tables, cells, capacity, keys, pool,
+// spans, text, index, labels, code, bodies, links, bytes, pending,
+// targets and saved. An operation returns PLAN_NONE (an ID), a code or
+// range whose offset or start is PLAN_NONE, or false when it refuses;
+// the first such answer is the construction's first refusal.
+
+fn plan_builder_shared_zeros(edit dst: Arena[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	for i in 0..<n:
+		if not dst.push(0): return false
+	return true
+
+// PlanBuilder::finish, then Plan::encode: drain the pending design values,
+// validate the candidate and append its canonical bytes to dst. Returns
+// PLAN_OK or the first refusal, as finish does; dst is unchanged unless
+// the answer is PLAN_OK, so the encoded range is dst.len before and after.
+// scratch is validation workspace. When it is short, the answer is
+// PLAN_CAPACITY with x the words needed and y scratch.len, and the builder
+// is left unfinished so the caller can retry. Otherwise the builder is
+// finished either way.
+pub fn plan_builder_save(edit b: PlanBuilder, edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], edit pending: Arena[PlanText], edit targets: Arena[u64], edit saved: Arena[u8], header: PlanHeader, labels, bytes, code: Arena[u8], edit scratch: Slice[u32], edit dst: Arena[u8]) -> PlanError:
+	facets no_gc, fuel
+	let full=plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
+	if tables.len!=PLAN_TABLE_COUNT: return plan_error(tag: PLAN_INVALID, x: 0, y: 0)
+	let words=plan_codec_scratch(tables)
+	if words>as_u64(scratch.len): return plan_error(tag: PLAN_CAPACITY, x: words, y: as_u64(scratch.len))
+	let need=as_u64(text.len)+as_u64(saved.len)+as_u64(labels.len)
+	if need>as_u64(PLAN_MAX_STRING): return full
+	var strings: Arena[u8]=arena_new(0)
+	var raw: Arena[u8]=arena_new(0)
+	var instructions: Arena[u8]=arena_new(0)
+	if not plan_builder_shared_zeros(edit dst: strings, n: as_u32(need)): return full
+	if not plan_builder_shared_zeros(edit dst: raw, n: bytes.len): return full
+	if not plan_builder_shared_zeros(edit dst: instructions, n: code.len): return full
+	let e=plan_builder_finish(edit b:, edit tables:, edit cells:, edit capacity:, edit pool:, edit spans:, edit text:, edit index:, edit pending:, edit targets:, edit saved:, header:, labels:, bytes:, code:, edit strings: strings.as_mut_slice(), edit raw: raw.as_mut_slice(), edit instructions: instructions.as_mut_slice(), edit scratch:)
+	if e.tag!=PLAN_OK: return e
+	var loan=plan_codec_empty_header()
+	if not plan_builder_plan(header:, labels:, text:, bytes:, code:, edit loan:, edit strings: strings.as_mut_slice(), edit raw: raw.as_mut_slice(), edit instructions: instructions.as_mut_slice()): return full
+	let n=text.len+labels.len
+	if not plan_encode(header: loan, tables:, cells:, data: b"", spans:, text: strings.as_slice().take(n), bytes: raw.as_slice(), code: instructions.as_slice(), edit dst:): return full
+	return e
+
+// BindingsRow rows staged in the caller's own bindings table (staged over
+// staged_cells and data, as tables.lsrk's plan_bindings_new and
+// plan_bindings_append make it), attached in order to the builder's
+// bindings: rows part of staged. Returns the range they now occupy, the
+// BindingsRange PlanBuilder::node records, or start PLAN_NONE when the
+// staged table or part is invalid (nothing attached) or the bindings
+// table is full.
+pub fn plan_builder_attach_bindings(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], staged: PlanTable, staged_cells: Arena[u64], data: Slice[u8], part: PlanRange) -> PlanRange:
+	facets no_gc, fuel
+	let bad=PlanRange(start: PLAN_NONE, len: 0)
+	if tables.len!=PLAN_TABLE_COUNT: return bad
+	if part.start>staged.rows or part.len>staged.rows-part.start: return bad
+	if not plan_rows_fits(t: staged, cells: staged_cells, data:, layout: PLAN_LAYOUT_BINDINGS): return bad
+	let start=tables.at(PLAN_TABLE_BINDINGS).rows
+	for i in 0..<part.len:
+		let row=plan_schema_bindings_pack(plan_bindings_read(t: staged, cells: staged_cells, data:, id: part.start+i))
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_BINDINGS, row: row.as_slice())==PLAN_NONE: return bad
+	return PlanRange(start:, len: part.len)
+
+// PlanBuilder::node over bindings already attached: a node whose bindings
+// are the builder's rows bindings (plan_builder_attach_bindings's
+// answer), with events and exprs as plan_builder_node takes them. With
+// the attach just before it, this is node(…, &bindings, …). Refuses
+// (PLAN_NONE, nothing appended) a range outside the builder's bindings.
+pub fn plan_builder_node_attached(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], node_type: u8, parent, arm, order: u32, bindings: PlanRange, events: Arena[PlanHandlersRow], exprs: Arena[PlanCode], surface: u32) -> u32:
+	facets no_gc, fuel
+	if tables.len!=PLAN_TABLE_COUNT: return PLAN_NONE
+	let have=tables.at(PLAN_TABLE_BINDINGS).rows
+	if bindings.start>have or bindings.len>have-bindings.start: return PLAN_NONE
+	let handlers=PlanRange(start: tables.at(PLAN_TABLE_HANDLERS).rows, len: events.len)
+	for i in 0..<events.len:
+		var event=events.at(i)
+		event.args=plan_builder_arg_range(edit tables:, edit cells:, edit capacity:, exprs:, part: event.args)
+		if event.args.start==PLAN_NONE: return PLAN_NONE
+		let r=plan_schema_handlers_pack(event)
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_HANDLERS, row: r.as_slice())==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_nodes_pack(PlanNodesRow(node_type:, parent:, arm:, order:, bindings:, handlers:, surface:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_NODES, row: row.as_slice())

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publish.lsrk	20	1	not windows or not opened	false	refused	23	if not windows or not opened: return 0
+publish.lsrk	20	1	not	(removed)	refused	30	if not windows or not opened: return 0
+publish.lsrk	35	1	and	or	refused	23	return windows and configured and whole==0 and removals and parents
+publish.lsrk	41	1	shown_generation!=generation	false	refused	21	if shown_generation!=generation: return 6
+publish.lsrk	42	1	not opened	true	refused	28	if not opened: return 13
+publish.lsrk	47	1	not receipt_ok or not scene_ok	true	refused	25	if not receipt_ok or not scene_ok: return 13
+publish.lsrk	54	1	not receipt_ok	true	refused	22	if not receipt_ok: return 0
+publish.lsrk	59	1	and	or	refused	23	if hosted and commands and matches: effects+=8
+publish.lsrk	80	1	structural	true	refused	22	if structural:
+publish.lsrk	100	1	revision and resolved	true	refused	19	if revision and resolved: effects+=16
+publish.lsrk	100	1	revision and resolved	false	refused	20	if revision and resolved: effects+=16
+publish.lsrk	108	1	(a&low)==(b&low)	true	refused	19	if (a&low)==(b&low): return a<b
+publish.lsrk	113	1	or	and	refused	23	if leaving.len<previous.len or entering.len<next.len or counts.len<2: return false
+publish.lsrk	113	1	false	true	refused	15	if leaving.len<previous.len or entering.len<next.len or counts.len<2: return false
+publish.lsrk	118	1	i<previous.len or j<next.len	false	refused	26	while i<previous.len or j<next.len:
+publish.lsrk	119	1	j==next.len or (i<previous.len and ce_publish_before(a:previous[i],b:next[j]))	true	refused	17	if j==next.len or (i<previous.len and ce_publish_before(a:previous[i],b:next[j])):
+publish.lsrk	144	1	not based or cached	true	refused	22	if not based or cached: return 0
+publish.lsrk	157	1	not native	true	refused	24	if not native: return 1
+publish.lsrk	171	1	!=	==	refused	22	if verdict!=0: return verdict
+publish.lsrk	211	1	not	(removed)	refused	25	if not revision or not ce_publish_attach(windows:,configured:,whole:,removals:,parents:true): return 0
+publish.lsrk	227	1	last	false	refused	20	if last: base=previous
+publish.lsrk	238	1	native	false	refused	22	if native: counts[1]=2*bytes
+publish.lsrk	238	1	native	true	refused	17	if native: counts[1]=2*bytes
+publish.lsrk	250	1	not	(removed)	refused	24	if not urls.push(CeSpan(first:bytes,count:lengths[i])): return false
+publish.lsrk	250	1	not urls.push(CeSpan(first:bytes,count:lengths[i]))	false	refused	29	if not urls.push(CeSpan(first:bytes,count:lengths[i])): return false
+publish.lsrk	292	1	ce_register_pairs(edit view:,config:CeRowPairConfig(collect:id))!=prior	false	refused	22	if ce_register_pairs(edit view:,config:CeRowPairConfig(collect:id))!=prior: return 0
+publish.lsrk	303	1	!=	==	refused	20	if views.len==0 or candidate!=0 or loans.len==4294967295 or kind>2: return 0
+publish.lsrk	309	1	and	or	refused	21	if kind!=0 and not ce_projection_active(view:,edit loans:): return 0
+publish.lsrk	315	1	navigation	false	refused	22	if navigation: nav=id
+publish.lsrk	331	1	id==0 or id!=candidate	true	refused	20	if id==0 or id!=candidate: return 0
+publish.lsrk	339	1	views.len==0	false	refused	20	if views.len==0: return 0
+publish.lsrk	355	1	i>=refusals.len	true	refused	19	if i>=refusals.len: return 0
+publish.lsrk	367	1	==	!=	refused	21	if cache.count==0:
+publish.lsrk	367	1	cache.count==0	true	refused	22	if cache.count==0:
+publish.lsrk	407	1	commands.len==0	true	refused	21	if commands.len==0: return 0
+publish.lsrk	411	1	prior.count!=0	false	refused	23	if prior.count!=0:
+publish.lsrk	419	1	commands.len==0	true	refused	19	if commands.len==0: return false
+publish.lsrk	422	1	!=	==	refused	21	return ce_command_ack(edit flight:,session:,generation:,revision:)!=0
+publish.lsrk	425	1	commands.len==0	false	refused	18	if commands.len==0: return 0
+publish.lsrk	441	1	true	false	refused	21	return true

@@ -1,0 +1,68 @@
+from "view_types.lsrk" import CpQueueView
+
+pub fn cp_view_start() -> CpQueueView:
+	facets no_gc
+	return CpQueueView(next: 0, name: 0, length: 0, arity: 0, loan: 0, wire: 0, size: 0)
+
+fn cp_view_width(length: u32) -> u32:
+	facets no_gc
+	return as_u32((as_u64(length)+7)/8)
+
+// Start at the first header after the reply prefix.
+// 0 journal, 1 command names, 2 complete commands.
+// 0 malformed, 1 row, 2 end. Refusal leaves the last view intact.
+pub fn cp_view_next(mode: u32, words: Slice[u64], edit view: CpQueueView) -> u32:
+	facets no_gc
+	let at=view.next
+	if mode>2 or at>words.len: return 0
+	if at==words.len: return 2
+	let header=words[at]
+	let arity=as_u32(header)
+	if mode==0 and arity!=0: return 0
+	let name=at+1
+	let length=as_u32(header>>32)
+	let width=cp_view_width(length)
+	if width>words.len-name: return 0
+	let end=name+width
+	var row=CpQueueView(next: end, name:, length:, arity:, loan: 0, wire: 0, size: 0)
+	if mode==2:
+		if words.len-end<2: return 0
+		let loan=words[end]
+		let size=words[end+1]
+		if size>0xffffffff or (loan==0)==(size==0): return 0
+		let wire=end+2
+		let used=cp_view_width(as_u32(size))
+		if used>words.len-wire: return 0
+		row.loan=loan
+		row.wire=wire
+		row.size=as_u32(size)
+		row.next=wire+used
+	view=row
+	return 1
+
+// ABI for callers that cannot borrow K records. cursor[0] starts
+// at zero. Only a successful step replaces the seven fields.
+pub fn cp_view_step(mode: u32, words: Slice[u64], edit cursor: Slice[u64]) -> u32:
+	facets no_gc
+	if cursor.len<7 or cursor[0]>0xffffffff: return 0
+	var view=cp_view_start()
+	view.next=as_u32(cursor[0])
+	let status=cp_view_next(mode:, words:, edit view:)
+	if status!=1: return status
+	cursor[0]=as_u64(view.next)
+	cursor[1]=as_u64(view.name)
+	cursor[2]=as_u64(view.length)
+	cursor[3]=as_u64(view.arity)
+	cursor[4]=view.loan
+	cursor[5]=as_u64(view.wire)
+	cursor[6]=as_u64(view.size)
+	return 1
+
+// Supply the exact byte length for the chosen span. Ignore padding
+// in the final little-endian word. Check all bounds before writing.
+pub fn cp_view_copy(words: Slice[u64], start: u32, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if start>words.len or cp_view_width(dst.len)>words.len-start: return false
+	for i in 0..<dst.len:
+		dst[i]=as_u8(words[start+i/8]>>((i%8)*8))
+	return true

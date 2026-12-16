@@ -1,3 +1,4 @@
+from source import joined
 """Rebuild one crate from its pinned Rust oracle and ordered K sources."""
 import shutil, csv, hashlib, json, os, platform, re, subprocess, sys, tempfile
 from pathlib import Path
@@ -45,7 +46,8 @@ build = run("cargo","build","--offline","--locked","--release","--message-format
 dirs = {Path(f).parent for line in build.stdout.splitlines() if line.startswith("{")
         for f in json.loads(line).get("filenames",[])}
 libs = ["-Ldependency="+str(d) for d in sorted(dirs)]
-source = "\n".join((here/name).read_text() for name in (here/"modules").read_text().split())
+run(laser,"check",here/"prices.lsrk")
+source=joined(here, "modules")
 names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +([A-Za-z_][A-Za-z_0-9]*)",source,re.M)
 assert len(names)==len(set(names)), "duplicate name in joined K"
 k = out / (prefix+".lsrk")
@@ -93,8 +95,19 @@ for target in ("native64","wasm32"):
 run(laser,"build",k,"--lean","--release","--target=wasm32","--wasm-ld-arg","-z","--wasm-ld-arg","stack-size=1048576","-o","library.wasm")
 evidence["rungs"][1]=lean
 main=(game/crate/"src/main.rs").read_text()
+exec((here/"oracle/price_check.py").read_text())
 (out/"verdict.rs").write_text(main[main.index("fn verdict("):main.index("fn joins(")])
 os.environ["VERDICT"]=str(out/"verdict.rs")
+copies=(game/crate/"src/copies.rs").read_text()
+note=copies[copies.index("    fn note("):copies.index("    /// A tick under the journal")]
+decl=copies[copies.index("#[derive(Default)]\npub struct Journal"):copies.index("impl Journal {")]
+cost=next(line for line in copies.splitlines() if line.startswith("const WRITTEN"))
+(out/"note.rs").write_text(cost+"\n"+decl+"impl Journal {\n"+note+"}\n")
+os.environ["NOTE_SOURCE"]=str(out/"note.rs")
+rustc("journal_check.rs","journal_check","-C","link-arg="+str(out/"native.o"))
+notes,floats=map(int,run(out/"journal_check").stdout.split())
+assert notes and floats
+evidence["generated"]=dict(seed="71ce8f91",notes=notes,float_inputs=floats)
 rustc("vectors.rs","record")
 vectors = run(out/"record",cwd=game).stdout
 (out/"vectors.txt").write_text(vectors)

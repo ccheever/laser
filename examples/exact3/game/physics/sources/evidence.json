@@ -1,6 +1,6 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -16,7 +16,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test suite.lsrk",
+      "command": "$LASER test suite.lsrk --json",
       "exit": 0
     },
     {
@@ -65,7 +65,7 @@
       "ignored": 0
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_batch_448",
@@ -78,7 +78,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_batch_256",
@@ -91,7 +91,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_batch_384",
@@ -104,7 +104,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_zero_words",
@@ -117,7 +117,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_batch_256",
@@ -130,7 +130,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_feature_0",
@@ -143,7 +143,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_assign_0",
@@ -156,7 +156,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_fan_names"
@@ -167,7 +167,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_invalid_rows",
@@ -179,7 +179,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_reference_release",
@@ -192,7 +192,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_scratch_1",
@@ -205,7 +205,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_two_live_features",
@@ -218,7 +218,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_two_live_features"
@@ -229,7 +229,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_continuity_retains_depth"
@@ -240,7 +240,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_unregistered_or_fixed"
@@ -251,7 +251,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_unregistered_or_fixed"
@@ -262,7 +262,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_publication",
@@ -274,7 +274,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_attempt_retry",
@@ -287,7 +287,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_publication",
@@ -299,7 +299,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route"
@@ -310,7 +310,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route",
@@ -323,7 +323,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route",
@@ -336,7 +336,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route",
@@ -348,7 +348,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_tile_0_0",
@@ -361,7 +361,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_listing"
@@ -372,7 +372,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_wake_policy"
@@ -383,10 +383,11 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
-        "test_ps_manifolds"
+        "test_ps_manifolds",
+        "test_ps_invalidation_batch"
       ],
       "change": [
         "if not same_pair:",
@@ -394,7 +395,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_candidates"
@@ -405,7 +406,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_manifolds",
@@ -418,10 +419,11 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
-        "test_ps_prescribed"
+        "test_ps_prescribed",
+        "test_ps_polygon_rows"
       ],
       "change": [
         "if not low: side=1",
@@ -429,7 +431,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_release_plan"
@@ -440,7 +442,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_project_1_false",
@@ -453,7 +455,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_attempt_retry"
@@ -464,7 +466,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route"
@@ -475,7 +477,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_binding_limits"
@@ -486,7 +488,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_materials"
@@ -497,7 +499,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_candidates"
@@ -508,7 +510,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route",
@@ -521,7 +523,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route",
@@ -533,7 +535,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_two_retained_patches"
@@ -544,7 +546,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_invalid_rows"
@@ -555,7 +557,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_preserve_binding_depth"
@@ -566,7 +568,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_preserve_binding_depth"
@@ -577,7 +579,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_handle_permissions",
@@ -589,7 +591,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_error_fields",
@@ -601,7 +603,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_error_fields",
@@ -614,7 +616,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_route",
@@ -627,7 +629,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_open_complete",
@@ -640,7 +642,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_open_complete",
@@ -653,7 +655,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_registration_cycle"
@@ -664,7 +666,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_step_errors"
@@ -675,7 +677,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_ordinary_hooks",
@@ -688,7 +690,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_ordinary_hooks"
@@ -699,7 +701,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_publish_order"
@@ -710,7 +712,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_intern_sequence",
@@ -722,10 +724,11 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
-        "test_ps_kept_cursor"
+        "test_ps_kept_cursor",
+        "test_ps_saved_cursor"
       ],
       "change": [
         "if receipt!=owner: return 0",
@@ -733,7 +736,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_visit_edges"
@@ -744,9 +747,10 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
+        "test_ps_polygon_rows",
         "test_ps_polygon_limits"
       ],
       "change": [
@@ -755,7 +759,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_pair_permutation"
@@ -766,7 +770,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_fan_names",
@@ -778,7 +782,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_batch_256",
@@ -791,7 +795,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_batch_320",
@@ -804,7 +808,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_batch_256",
@@ -816,7 +820,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_corner_index"
@@ -827,7 +831,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_corner_index"
@@ -838,7 +842,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_corner_index"
@@ -849,7 +853,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_after_last_live_slot"
@@ -860,7 +864,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_slot_order_and_capacity"
@@ -871,7 +875,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_slot_order_and_capacity"
@@ -882,7 +886,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_seek_one_word_miss"
@@ -893,7 +897,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_slot_order_and_capacity"
@@ -904,7 +908,7 @@
       ]
     },
     {
-      "command": "$LASER test mutant.lsrk",
+      "command": "$LASER test mutant.lsrk --json",
       "exit": 1,
       "refused_by": [
         "test_ps_sticky_change"
@@ -912,6 +916,160 @@
       "change": [
         "pub fn ps_change(edit state: Slice[u64]) -> u32:\n\tif state[0]==PS_REFUSED:",
         "pub fn ps_change(edit state: Slice[u64]) -> u32:\n\tif false:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_travel_order"
+      ],
+      "change": [
+        "if found: original=",
+        "if not found: original="
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_sweep_span"
+      ],
+      "change": [
+        "if words[2*mid]<=owner:",
+        "if words[2*mid]<owner:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_invalidation_batch"
+      ],
+      "change": [
+        "if slots[j]>=PS_NONE:",
+        "if slots[j]>PS_NONE:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_invalidation_batch"
+      ],
+      "change": [
+        "return a.code<b.code",
+        "return a.code>b.code"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_bidirectional_walk"
+      ],
+      "change": [
+        "if state[1]<6:",
+        "if state[1]<5:"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_bidirectional_walk"
+      ],
+      "change": [
+        "if state[0]==3: return fetch|4",
+        "if state[0]==3: return 4"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_patch_snapshot"
+      ],
+      "change": [
+        "if i<6: offset=6",
+        "if i<6: offset=0"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_patch_snapshot"
+      ],
+      "change": [
+        "dst[i]=r.slot",
+        "dst[i]=0"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_reverse_directory"
+      ],
+      "change": [
+        "rows[pos]=rows[pos-1]",
+        "rows[pos]=rows[pos]"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_reverse_directory"
+      ],
+      "change": [
+        "if picks[j]==lo: duplicate=true",
+        "if picks[j]!=lo: duplicate=true"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_polygon_rows"
+      ],
+      "change": [
+        "surface: side)",
+        "surface: 2)"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_polygon_rows"
+      ],
+      "change": [
+        "dst[1]=PsDirection(primary: j, second: i)",
+        "dst[1]=PsDirection(primary: i, second: j)"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_saved_cursor"
+      ],
+      "change": [
+        "if state[0]<length: return 5",
+        "if state[0]<length: return 4"
+      ]
+    },
+    {
+      "command": "$LASER test mutant.lsrk --json",
+      "exit": 1,
+      "refused_by": [
+        "test_ps_saved_cursor"
+      ],
+      "change": [
+        "state[2]=owner",
+        "state[2]=receipt+1"
       ]
     },
     {
@@ -971,19 +1129,20 @@
       "exit": 0
     }
   ],
-  "base_snapshot": "006",
+  "base_snapshot": "007",
   "zero_vectors": 4,
   "zero_sha256": "7a3d8f6a5fc093742308166a2487b4395dc9c1d7696db6f216b1f4da8fffad5f",
   "window_vectors": 1162,
-  "k_sha256": "b6ade1c20984f0be2767427aeaf72979d2486975347b2e3be79a140a7fcc1388",
+  "k_sha256": "e5a8347e6d00a4baf31ff1fc5d2402a0e272fd2e9ef0efdc19ea69b3a5dad9a6",
   "vectors_sha256": "a38294f772a1471217fb2c3db031a79dc194fae33ddc80bba7fe14051f2c4171",
+  "rows_sha256": "0184a108f10458821bc03b9c3b5d1db3212443c0464261c2ba040de6505708d6",
   "lean": {
-    "approved": 374,
-    "residual": 434
+    "approved": 493,
+    "residual": 504
   },
-  "three_arm_tests": 158,
+  "three_arm_tests": 168,
   "wasm_rows": 1162,
-  "wasm_tests": 158,
+  "wasm_tests": 168,
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "kernel_tests": 2,
   "hook_tests": 2,
@@ -992,40 +1151,57 @@
   "saved_tests": 13,
   "attempt_tests": 8,
   "route_tests": 10,
-  "mutants_refused": 72,
+  "mutants_refused": 86,
   "ordered_index": {
+    "owner_skips": [
+      "ps_travel_bound",
+      "ps_travel",
+      "ps_sweep_span",
+      "ps_invalidate",
+      "ps_invalid_order",
+      "ps_invalid_hit",
+      "ps_walk_fan",
+      "ps_change_slots",
+      "ps_reverse",
+      "ps_reverse_picks",
+      "ps_add_polygon",
+      "ps_directions",
+      "ps_saved_step",
+      "ps_validate"
+    ],
+    "travel": 6144,
     "scaling_ns": [
       {
         "n": 200,
-        "order": 8709,
-        "pair_swaps": 8625,
-        "unique": 3458,
-        "intern": 3625,
-        "valid": 24209
+        "order": 96042,
+        "pair_swaps": 10542,
+        "unique": 4125,
+        "intern": 4000,
+        "valid": 24375
       },
       {
         "n": 1000,
-        "order": 51583,
-        "pair_swaps": 53084,
-        "unique": 17250,
-        "intern": 18916,
-        "valid": 151584
+        "order": 51667,
+        "pair_swaps": 52959,
+        "unique": 16958,
+        "intern": 19792,
+        "valid": 150208
       },
       {
         "n": 4000,
-        "order": 255417,
-        "pair_swaps": 262708,
-        "unique": 79000,
-        "intern": 67542,
-        "valid": 799459
+        "order": 262833,
+        "pair_swaps": 1970542,
+        "unique": 628000,
+        "intern": 85542,
+        "valid": 756625
       },
       {
         "n": 16000,
-        "order": 1980708,
-        "pair_swaps": 2237083,
-        "unique": 486041,
-        "intern": 747125,
-        "valid": 4074916
+        "order": 1384542,
+        "pair_swaps": 2390417,
+        "unique": 375375,
+        "intern": 333958,
+        "valid": 4318042
       }
     ],
     "accepted": 313523,
@@ -1673,7 +1849,7 @@
         "pending_source_edits_continue_live_forked_and_loaded"
       ]
     },
-    "ps_validate": {
+    "ps_saved_step": {
       "binary": "source_ground-c205eca56c8ffa28",
       "exit": 101,
       "failed": [
@@ -1703,6 +1879,65 @@
       "exit": 101,
       "failed": [
         "pending_source_edits_continue_live_forked_and_loaded"
+      ]
+    },
+    "ps_travel": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots"
+      ]
+    },
+    "ps_travel_bound": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::a_jump_into_a_closed_tile_refuses_before_settlement",
+        "judge::an_impact_can_send_a_second_body_into_a_source_outside_its_first_leaf",
+        "judge::one_patch_can_support_a_bridge_over_a_hole_and_leave_the_hole_open",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
+        "judge::rest::a_replaced_receipt_or_released_slot_takes_a_fresh_approach",
+        "judge::rest::cleared_manifolds_release_the_saved_names",
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds",
+        "judge::rest::resting_ground_survives_revision_and_travel",
+        "judge::source_ground_laws",
+        "judge::the_middle_of_a_turn_can_strike_a_sleeping_body_outside_both_endpoints",
+        "pending_source_edits_continue_live_forked_and_loaded",
+        "work::a_kept_height_receipt_needs_no_cell_visits_asleep",
+        "work::a_local_write_counts_only_its_neighbours_and_one_body",
+        "work::an_asleep_1024_by_1024_height_field",
+        "work::one_write_in_a_million_tiles"
+      ]
+    },
+    "ps_reverse": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds"
+      ]
+    },
+    "ps_reverse_picks": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::rest::corners::distant_exposed_corners_keep_the_fresh_endpoints_names_and_seeds"
+      ]
+    },
+    "ps_add_polygon": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::prescribed::a_carried_tile_meets_an_ordinary_static_mesh",
+        "judge::prescribed::a_dynamic_squeeze_names_its_two_terrain_roots",
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths"
+      ]
+    },
+    "ps_directions": {
+      "binary": "source_ground-c205eca56c8ffa28",
+      "exit": 101,
+      "failed": [
+        "judge::prescribed::two_registered_terrains_meet_on_their_prescribed_paths"
       ]
     },
     "ps_feature": {

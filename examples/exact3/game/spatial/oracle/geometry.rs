@@ -181,7 +181,48 @@ pub fn run() -> u32 {
     }
     signs
 }
+// Compare the live delivery fields, including signed zeros in the two
+// perpendicular coordinates of a flipped normal. NaNs compare by class.
+fn impacts() {
+    let mut state = 0x67cd_f803_b19a_2f07;
+    let special = [0, 1 << 63, 1, (1 << 63) + 1, f64::INFINITY.to_bits(),
+                   f64::NEG_INFINITY.to_bits(), f64::NAN.to_bits(),
+                   (f32::MAX as f64).to_bits(), (1.0f64).to_bits()];
+    let mut checked = 0;
+    for i in 0..100_000 {
+        let mut next = |j: usize| {
+            if i < special.len() * 4 {
+                f64::from_bits(special[(i + j) % special.len()])
+            } else {
+                f64::from_bits((u64::from(random(&mut state)) << 32) | u64::from(random(&mut state)))
+            }
+        };
+        let o = [next(0), next(1), next(2)];
+        let d = [next(3), next(4), next(5)];
+        let t = next(6);
+        let face = i % 4;
+        let flipped = (i / 4) % 2 == 0;
+        let got = k::game_space_impact(1, 2, &candidate::wide3(o), &candidate::wide3(d),
+                                        t, face as u32, flipped).unwrap();
+        let at: [f32; 3] = std::array::from_fn(|a| (o[a] + d[a] * t) as f32);
+        let sign = if face < 3 && (d[face] > 0.0) != flipped { -1.0f32 } else { 1.0 };
+        let normal = [Vec3::X, Vec3::Y, Vec3::Z, Vec3::ZERO][face] * sign;
+        let p = got.point;
+        let n = got.normal;
+        let expected = [t as f32, at[0], at[1], at[2], normal.x, normal.y, normal.z];
+        let actual = [got.distance, p.x, p.y, p.z, n.x, n.y, n.z];
+        for (a, b) in expected.into_iter().zip(actual) {
+            assert!(a.to_bits()==b.to_bits() || (a.is_nan() && b.is_nan()),
+                    "impact {i} o={o:?} d={d:?} t={t:?} face={face} {a:?} {b:?}");
+        }
+        assert_eq!(got.error == 0, expected[..4].iter().all(|v| v.is_finite()), "{i}");
+        checked += 1;
+    }
+    println!("{checked} generated impacts and refusal flags matched");
+}
+
 fn main() {
+    impacts();
     let o = std::hint::black_box([1.0, 0.0, 0.0]);
     let max = std::hint::black_box(-0.0);
     let reference = oracle::clip([-1.;3],[1.;3],o,o,max).unwrap();

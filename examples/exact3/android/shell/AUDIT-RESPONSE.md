@@ -6,6 +6,31 @@ The [gate record](evidence.json) identifies the compiler, Rust toolchain,
 host, replay results and runtime calls. The coordinator assigns any
 independent review credit.
 
+## Update 7 on 3214567e49
+
+Five sources are complete. Twelve have partial K implementations and
+the Rust module facade remains untouched. Rung 3 covers each path
+actually driven through the ABI. The historical sections below describe
+the ownership and test results at each earlier review.
+
+* **R9** The stream probe changes completed packet, anchor, excursion and
+  distance calls. The JNI probe independently changes the refusal text in
+  changed and insets, field selection, target acquisition and notification.
+  A stock answer for either view entry used to be hidden by the other
+  entry failing first. Each perturbation now requires the intended caller
+  to disagree with Rust. A stock-only replacement fails that control.
+* **R10** K defines the seven shared record layouts and manages motion
+  acceptance, surface state, post transfer cursors, focus, inbox state
+  and paired release order. The adapter retains object pins and platform
+  operations described in [coverage.csv](coverage.csv).
+* **R11 and R12** The new generated traces include all sixteen field and
+  conversion failures, a lost weak target, allocation and attachment
+  errors, non-ASCII strings with an embedded NUL, exception text and
+  bit-preserving payload comparisons. Queue operations also compare
+  admission results, lengths and drained order. The mutation driver
+  rejects a missing edit and checks the v2 report for the selected
+  entry and every expected test.
+
 ## Round 3
 
 ### G1. A completed call could be discarded
@@ -184,7 +209,7 @@ These are structural and differential checks. No timing threshold is used.
 
 ### F7. Overstated ownership
 
-Seven source rows remain partial. Rung 3 applies to integrated K paths.
+This part of the third review covered seven partial sources. Rung 3 applies to integrated K paths.
 After the third review I moved the following work into K and kept the
 host responsibilities explicit.
 

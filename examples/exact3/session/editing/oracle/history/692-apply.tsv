@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/apply.lsrk	13	1	row[4]==0	false	SURVIVED	36	if row[4]==0: return 0
+editing/apply.lsrk	27	1	row[4]==0	true	refused	5	if row[4]==0: continue
+editing/apply.lsrk	30	1	>	>=	SURVIVED	36	if first>names.len or n>names.len-first: return 0
+editing/apply.lsrk	31	1	n==property.len and names.eq_at(first,property)	true	refused	5	if n==property.len and names.eq_at(first,property): return as_i64(i)+1
+editing/apply.lsrk	32	1	ses_edit_span_equal(row:,head:) or (n>0 and names[first]==58)	true	refused	5	if ses_edit_span_equal(row:,head:) or (n>0 and names[first]==58): continue
+editing/apply.lsrk	34	1	line==0	true	SURVIVED	37	if line==0: line=row[0]
+editing/apply.lsrk	36	1	==	!=	refused	8	if last==0: last=head[0]
+editing/apply.lsrk	53	1	==	!=	refused	5	if (tag!=1 and tag!=4) or proof==2:
+editing/apply.lsrk	66	1	spans.len==0	true	refused	5	if spans.len==0: return 5
+editing/apply.lsrk	74	1	not ses_edit_expected(text:,expected:,first: dst[0],end: dst[1],required:)	true	refused	5	if not ses_edit_expected(text:,expected:,first: dst[0],end: dst[1],required:): return 8
+editing/apply.lsrk	74	1	not	(removed)	refused	9	if not ses_edit_expected(text:,expected:,first: dst[0],end: dst[1],required:): return 8
+editing/apply.lsrk	81	1	>	>=	SURVIVED	35	if start<0 or end<start or end>as_i64(text.len): return -1
+editing/apply.lsrk	93	1	==	!=	refused	5	if code==1 or code==7:
+editing/apply.lsrk	103	1	==	!=	SURVIVED	48	if code==1:
+editing/apply.lsrk	110	1	==	!=	refused	5	else if code==3 or code==5:
+editing/apply.lsrk	111	1	code==3	true	SURVIVED	38	if code==3:
+editing/apply.lsrk	122	1	==	!=	refused	5	else if code==2 or code==4 or code==6:
+editing/apply.lsrk	127	1	==	!=	refused	5	if code==6: n=ses_edit_copy(s: b"` does not author `",at: n,edit dst:)
+editing/apply.lsrk	132	1	first<value.len and value[first]==61	false	refused	9	while first<value.len and value[first]==61: first+=1
+editing/apply.lsrk	140	1	==	!=	refused	5	else if code==9 or code==11:

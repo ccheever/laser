@@ -43,6 +43,10 @@ def run(*args, capture=False, cwd=API, env=None):
         if isinstance(data,dict) and data.get("entry_diagnostics"):
             for entry in data["entry_diagnostics"]:
                 print(entry,flush=True)
+        elif isinstance(data,dict) and data.get("certification_errors"):
+            print(data["certification_errors"],flush=True)
+            for detail in data.get("certification_details",[]):
+                print(detail,flush=True)
         else:
             print(result.stdout[-1800:],flush=True)
     result.check_returncode()

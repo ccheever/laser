@@ -1,0 +1,25 @@
+fn gb_census_test(names, lengths, game: Slice[u8], id: u32, data: Slice[u8], code: u64, expected, msg: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32, 8]=fixed_new()
+	let n=gb_unpack(bytes: lengths, edit dst: ends.as_mut_slice())
+	if gb_lookup(names:, ends: ends.as_slice().take(n), game:)!=id: return false
+	var jobs: FixedArray[u32, 12]=fixed_new()
+	let answer=gb_census(present: id!=GM_NONE, s: data, edit jobs: jobs.as_mut_slice())
+	if code!=answer: return false
+	if (answer>>32)==0: return gb_same(words: jobs.as_slice().take(as_u32(answer)*2), expected:)
+	var dst: FixedArray[u8, 160]=fixed_new()
+	let k=as_u32(answer>>32)
+	if gb_census_error(code: k, game:, edit dst: dst.as_mut_slice().take_mut(msg.len))!=msg.len: return false
+	if not dst.as_slice().eq_at(0,msg): return false
+	return gb_census_error(code: k, game:, edit dst: dst.as_mut_slice().take_mut(msg.len-1))==GM_NONE
+
+pub fn test_census_order() -> bool:
+	facets no_gc, fuel
+	var ends: FixedArray[u32, 2]=fixed_new()
+	ends[0]=2
+	ends[1]=1
+	if gb_lookup(names: b"ab", ends: ends.as_slice(), game: b"b")!=4294967294: return false
+	if gb_lookup(names: b"a", ends: ends.as_slice().take(1), game: b"a")!=4294967294: return false
+	if gb_lookup(names: b"", ends: ends.as_slice().take(0), game: b"")!=GM_NONE: return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	return gb_census_error(code: 4, game: b"", edit dst: dst.as_mut_slice())==GM_NONE

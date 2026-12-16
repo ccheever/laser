@@ -1,8 +1,8 @@
 # Render core lead integration
 
 The 13 groups cover the 128 paths at the pin. **Keep shipping
-Rust.** Of 53 source files, 10 are fully implemented in K and
-43 still depend on Rust for some of their behavior. See the
+Rust.** Of 53 source files, 11 are fully implemented in K and
+42 still depend on Rust for some of their behavior. See the
 [group boundaries](README.md#ownership-by-group) and the
 [reproducers](BLOCKERS.md). A rung measures the checks on the
 claimed behavior. It does not measure how much of a file moved.
@@ -10,6 +10,66 @@ claimed behavior. It does not measure how much of a file moved.
 The shared types were frozen in 5e03c9cd and the original plan
 landed in 55adc112. Later sections below retain earlier attempts,
 including failures that changed the test strategy.
+
+## Current result on compiler 3214567e
+
+The [ranked list](SEAMS.tsv) covers all 43 source rows that were
+partial at the start of Update 6. The five highest-weight changes
+published registration, producer subscriptions, payload leases,
+producer lookup and device generations. Four narrower dependencies
+now use their K implementations throughout. At that join the 108 entries comprised
+six published, four adopted and 98 open dependencies. Weights count
+overlapping consumers. Only [time.rs](producer/coverage.csv) moved
+from partial to complete, removing 53 lines from the partial total.
+The 11 complete rows cover 2,225 lines. The 42 partial rows cover
+16,025 lines. See [exports](EXPORTS.md), [consumer instructions](LEAD-NOTES.md)
+and [foreign contracts](NEEDS.md).
+
+The final [joined run](evidence.json) verified 366 functions on
+each target. Lean approved 1,826 of 2,330 checks per target. The
+other 504 checks remain at runtime. The 98 import probes covered
+484 fields. The 241 differential tests used 14,082 input rows.
+They and the 11 shared tests passed on native O3, native ASan and
+UBSan, Pilot and Wasm. All 471 directed faults were refused.
+The cumulative sample caught 2,662 of 2,760 edits. The
+[98 survivors](mutation-survivors.tsv) include equivalent changes
+and gaps in the sampled tests. Only edited units were resampled.
+
+The unmodified suites passed 508 render-core and 238 exact-game-2d
+tests, including eight and two normally ignored cases respectively,
+plus the selected post test. The 18 allocation tests are included.
+The [six frame packets](oracle/adapter/readbacks.json) matched
+the stock renderer byte for byte across 64,236 bytes. No device
+readback was skipped. A [separate mutation](oracle/adapter/model-mutation.json)
+removed the seeded model-limit branch. As expected the seed test
+failed and the real draw and limit test still passed.
+
+Original tests rejected 283 skipped calls and 14 substituted answers.
+The generated-binding probe rejected 19 skipped calls. The two
+sets overlap. Original traces reached K in 50 of 51 unit cases and
+411 of 415 suite cases. The host-only set below is unchanged.
+The one remaining rung-zero test checks Cargo and Bun registration.
+
+The [paired samples](research.md#integrated-release-measurements-on-3214567e)
+show a 43.11% ordinary frame regression on the repeat (95% interval
++30.11% to +61.60%). The first comparison was inconclusive. The
+payload result also needs more evidence. Keep shipping Rust.
+Reviews by Astra 6.3, Fable and Neon remain open under the lane's
+restriction on reviewers and remote execution.
+
+The repository check passed all seven budgets, 22 cap tests,
+issue format and 2,288 references across 337 LLP documents. The
+first invocation was interrupted during the reference check. The
+complete repeat finished in 43.22 seconds with zero errors and
+zero unchecked references.
+
+## Group assignments
+
+Commit 239b30c937 opened eleven ready groups. Schedule is done and
+the lead retains device. Every open group has a source directory,
+test harness and coverage ledger. The first new handoffs cover
+frame::Writer and renderer::Seat. External types stay with their
+owning crates.
 
 ## Coverage at the Exact3 pin
 
@@ -28,7 +88,7 @@ file compared with wc -l (41,288 physical lines). Keep the dispatch
 counts for comparison with the coordinator’s ledger. The separate
 code-only counts in the brief exclude comments and blank lines.
 
-## Final integrated run
+## Integrated run before Update 6
 
 The root check and the post-publication coverage audit passed.
 The complete join on Laser 2f0700f0 and Exact3 fa6a2bcc
@@ -552,14 +612,13 @@ The offline npm run check passed the budgets, 22 regression cases,
 issue format and 1,707 references across 271 LLP documents. There
 were no errors or unchecked references.
 
-## Update 6 in progress
+## Update 6 registration and displayed time
 
 Merged the local integration branch at b6a8643bd and checked the
 compiler pin 335a4d45. SEAMS.tsv reached the branch in 627dc909d.
 It counts 108 dependencies across 43 partial files and 16,078
 lines. The initial 24 Registered consumers have 10,196 lines in
-common with that inventory. These are dependency weights, not
-ownership gains.
+common with that inventory. Each weight counts all consumers at the start of the work.
 
 The shared registration API is in fd39b67f1. The sibling builds
 passed three tests across the three native arms and Wasm. The
@@ -574,4 +633,113 @@ The first Wasm join failed with “Wasm Arena, Pool and Handle values
 must stay inside a call”. Keeping the helper internal when flattening
 fixed it. The failed Rust adapter drafts, the unsuccessful arena
 loan and the widened guards are recorded in research.md and
-BLOCKERS.md. Full evidence publication awaits the combined run.
+BLOCKERS.md. The original runner stopped with an unexpected EOF
+while looking for a closing quote. The lead edited the bench arm
+of the script while Bash was reading it. The twelve group checks
+had passed and written joined.json. After comparing the unchanged
+tail, the lead resumed at the schedule check with that exact build
+and ran the rest including publication. The next runs use isolated
+copies so the active driver remains fixed.
+
+
+The complete time.rs row now covers 53 lines. The shared writer
+replaces time::Uniform across five consumers totaling 2,316 lines.
+Eleven source rows totaling 2,225 lines are complete. The 42 partial
+rows total 16,025 lines. Test credit is unchanged. Each remaining
+host dependency is recorded in SEAMS.tsv, NEEDS.md and BLOCKERS.md.
+The 241 group differentials, including schedule, exercised
+14,082 recorded input rows and refused 471 directed faults. The
+header counts and direct calls are in evidence.json. The device epoch run below refreshed both supplemental checks.
+The ordinary frame regression was 59.54% with a 95% interval of
+21.09% to 192.07%. The timed frame comparison is unresolved.
+See research.md for costs, samples and memory.
+
+### Producer subscriptions
+
+Producer has 7,260 waiting lines at the baseline. K replaces both
+stored hooks and the deadline Vec. The adopted Deadline seam
+touches 1,947 lines and Pending touches 2,311, with overlap. No
+further file completes because the implementations of until and
+sync still accept arbitrary producer state. The original deadline
+test rejected four additional wrong results. See the grouped API
+in LEAD-NOTES.md and the paired dispatch data in research.md.
+
+### Store and payloads
+
+The Store boundary covers 7,051 waiting lines, with Payloads
+covering 2,410 overlapping lines. K owns the payload lease,
+generation checks, lowest free slot and prefix trimming. Typed user
+maps, scope loans and observer callbacks still prevent completion.
+Three wrong lease answers caused the original payload test to
+reject a stale id or report generation exhaustion. This join was
+built on 335a4d45. The installation changed during the later
+schedule checks. The final combined run repeats those checks
+under one pin.
+
+### Renderer slot lookup
+
+The Slot boundary covers 6,892 waiting lines. The adopted
+producer_of index touches 1,974 overlapping lines in four original
+consumers. K now stores the dense cursor, external-arrival flag and
+ordered look routes. Returning a missing producer for a registered
+look prevented the original test producer from syncing. Each slot
+still holds external producers, Store users and device resources.
+The audit that started on 335a4d45 finished using the archived
+compiler for its schedule and adapter work.
+
+### Device epoch
+
+The Gpu boundary covers 6,288 lines in the starting inventory.
+K now owns the current and high-water generation, handle cursor
+reset and format admission. A wrong answer refused the legal
+transition from generation 2 to 3 in the original pipeline test.
+Rust still owns the device resources, maps and typed command stream.
+The first attempt stopped when the compiler changed during storage
+checks. The complete rerun used 3214567e, including the added
+cross-file array test. The 64 provider files match the merged tree
+at e8e8008207 byte for byte.
+
+The next dependency is game/core Owner, with 6,010 lines across
+13 files. Writer needs a retained typed command stream. Seat needs
+a simulation loan and restoration on callback unwind. The
+[remaining owners](BLOCKERS.md#remaining-owners-after-the-shared-changes)
+and the per-file coverage notes identify what each row still needs.
+
+### Repeated checks after each shared change
+
+The first four joins used 335a4d45. The device epoch join used
+3214567e. The default runs each passed 500
+render-core and 236 2D cases plus the separate post case. Each run
+also included all eight ignored render-core cases. The supplemental
+2D checks are counted separately. No GPU readback in the combined
+checks was skipped. Counts for successful test witnesses and direct
+binding probes may overlap. Each row reports both targets. The
+shared tests are in addition to the per-group differential runs.
+The cumulative source mutation ledger retains prior samples for
+unchanged units.
+
+| Change | Functions | Lean sites | Residual | Sibling tests | Bypasses in original tests | Direct probes | Replacements | Mutations rejected / tried |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Registered and Uniform | 351 | 1,794 / 2,302 | 508 | 3 | 267 | 11 | 5 | 2,534 / 2,628 |
+| Producer subscriptions | 359 | 1,813 / 2,307 | 494 | 5 | 272 | 14 | 9 | 2,574 / 2,668 |
+| Store and payloads | 361 | 1,814 / 2,309 | 495 | 7 | 276 | 14 | 12 | 2,603 / 2,698 |
+| Slot lookup | 363 | 1,825 / 2,330 | 505 | 8 | 280 | 19 | 13 | 2,641 / 2,738 |
+| Device epoch | 366 | 1,826 / 2,330 | 504 | 11 | 283 | 19 | 14 | 2,662 / 2,760 |
+
+## Group contract checks
+
+At 03cc742837 the provider published canonical instance keys. The
+[contract suite](shared/contracts/results.json) passed four cases
+on each native arm and Wasm. All 119 sampled edits were refused
+after adding an expired-key check. The writer and seat publications
+cover 5,580 and 5,427 overlapping baseline lines. The common Owner
+stays open pending entity and live pool support. This handoff leaves
+the integrated coverage totals unchanged.
+
+The next eight published interfaces cover pipeline declarations,
+registrars, indexed geometry and its identity, post and layer hooks,
+frame plans and checked batches. Their weights overlap. The contract
+suite now passes nine cases per target and rejects 239 sampled edits.
+The frozen schema has a single import path under shared/contracts.
+The handoff table in LEAD-NOTES.md identifies the remaining host
+work for every open group.

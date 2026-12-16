@@ -53,7 +53,14 @@ for line in Path('generated.log').read_text().splitlines():
     assert int(total)>=1000000 and int(total)==int(ok)+int(err)
     assert int(ok)>0 and (name in ('write','arrange','description') or int(err)>0)
     generated[name]=dict(inputs=int(total),accepted=int(ok),refused=int(err))
-assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest','bindings','content_digest','arrange','description'}
+assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest','bindings','content_digest','arrange','description','words','queue','value','unpack','registered','scalar','scalar_bytes','members','events','hooks','loaded','observe','column','wire','typed','convert','fragment'}
+standalone=tests('standalone.log')
+assert Path('standalone-wasm.log').read_text().strip()==f'standalone Wasm passed {standalone} imported tests'
+providers={}
+for driver in ('active','scalar','directories','fragments','transforms','graphs','columns','hooks'):
+    count=tests(driver+'.test')
+    assert Path(driver+'.run').read_text().strip()==f'{driver} Wasm passed {count} imported tests'
+    providers[driver]=dict(passed=count,sha256=digest(driver+'_test.lsrk'))
 seeded=int(Path('seeded').read_text())
 names=Path('seed-names').read_text().splitlines()
 assert seeded==len(names)==len(set(names)) and seeded>0
@@ -74,11 +81,14 @@ evidence = dict(
                          'rustc record.rs, routes.rs, work.rs and --test suite.rs as in check.sh',
                          './fixtures --test-threads=1 and cmp all seven tables',
                          'rustc generated.rs as in check.sh and ./generated',
+                         'bash oracle/imports.sh OUT',
+                         'laser test standalone_test.lsrk and node ../shared/wasm.mjs standalone',
                          'laser test replay.lsrk','node oracle/wasm.mjs','python3 oracle/seeds.py $LASER'],
                fixtures=results(Path('fixtures.log').read_text()), generated=generated,
                generator_sha256=digest('generated.rs'),loans_sha256=digest('loans.rs'),declaration_sha256=digest('declaration.rs'),display_sha256=digest('display.rs'),
                tables={n:len(lines(n)) for n in ['heads','cases','cuts','routes','write','digest','work']},
                distinct_inspections=len(set(lines('cases'))),
+               shared_imports=providers, imported_native_and_wasm=standalone, imported_sha256=digest('standalone_test.lsrk'),
                passed=tests('tests.log'), wasm=wasm, mutations_refused=seeded,mutation_names=names))
 if len(sys.argv)>2 and sys.argv[2]=='--differential':
     Path('differential.json').write_text(json.dumps(evidence, indent=2)+'\n')
@@ -113,8 +123,17 @@ assert digest(integration/'wide_stock.tsv')==digest(integration/'wide_integrated
 wide=(integration/'wide_stock.tsv').read_text().splitlines()
 assert wide
 result_faults=json.loads((integration/'result-faults.json').read_text())
-assert result_faults and set(result_faults)<=set(bypass)
-evidence['rung3']=dict(result_faults=result_faults,release_checked=release[-1]['success'],head_results=head_results,
+assert {'gc_saves_'+n for n in ['words','queue','value','unpack']}<=set(result_faults)<=set(bypass)
+assert {'gc_saves_'+n for n in ['registered','scalar','scalar_bytes','members','events','hooks','loaded','observe','column','wire','typed','convert','fragment']}<=set(result_faults)
+assert digest(integration/'pages_stock.tsv')==digest(integration/'pages_integrated.tsv')
+assert digest(integration/'providers_stock.tsv')==digest(integration/'providers_integrated.tsv')
+assert len((integration/'providers_stock.tsv').read_text().splitlines())==6
+assert digest(integration/'closed_stock.tsv')==digest(integration/'closed_integrated.tsv')
+assert len((integration/'closed_stock.tsv').read_text().splitlines())==3
+assert (integration/'migration-shape.log').read_text().strip()=='skip refused, replacement refused'
+evidence['rung3']=dict(migration_shape_controls=4,result_faults=result_faults,release_checked=release[-1]['success'],head_results=head_results,
+               page_sha256=digest(integration/"pages_stock.tsv"),provider_rows=6,provider_sha256=digest(integration/'providers_stock.tsv'),
+               closed_rows=3,closed_sha256=digest(integration/"closed_stock.tsv"),
                wide_rows=len(wide),wide_sha256=digest(integration/'wide_stock.tsv'),
                commands=['cargo check --offline --locked --release -p exact-game-core']+['cargo test --offline --locked -p '+p for p in ['exact-game-core','exact-game-drift']]+
                         ['cargo run --offline --locked --quiet -p exact-game-core --example saves_adoption',

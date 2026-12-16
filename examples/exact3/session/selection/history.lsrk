@@ -1,0 +1,96 @@
+from "types.lsrk" import SesSelection
+
+// A ticket refers to one immutable (identity, graph, plan) capture.
+// A clear has ticket zero but still contributes to the checkpoint.
+pub record SesSelectEdit:
+	point: SesSelection
+	digest: u64
+
+fn ses_select_byte(h: u64, b: u8) -> u64:
+	return (h^as_u64(b))*%0x100000001b3
+
+fn ses_select_seed(h: u64) -> u64:
+	if h==0: return 0xcbf29ce484222325
+	return h
+
+fn ses_select_decimal(h, number: u64) -> u64:
+	facets fuel
+	var scale: u64=1
+	while number/scale>=10: scale=scale*10
+	var state=h
+	while scale!=0:
+		state=ses_select_byte(h: state,b: as_u8(48+(number/scale)%10))
+		scale=scale/10
+	return state
+
+// The host identity formatter deliberately omits the enclosing chain.
+// The equality ticket still includes that chain and the plan digest.
+@export_abi
+pub fn ses_select_history(prior, turn, serial: u64, identity: u32, mount, graph: Slice[u8], has_graph: bool) -> SesSelectEdit:
+	facets fuel
+	var h=ses_select_byte(h: ses_select_seed(prior),b: 40)
+	h=ses_select_decimal(h:,number: turn)
+	h=ses_select_byte(h:,b: 44)
+	h=ses_select_byte(h:,b: 32)
+	h=ses_select_decimal(h:,number: serial)
+	h=ses_select_byte(h:,b: 41)
+	h=ses_select_byte(h:,b: 32)
+	for i in 0..<mount.len: h=ses_select_byte(h:,b: mount[i])
+	if has_graph:
+		h=ses_select_seed(h)
+		for i in 0..<graph.len: h=ses_select_byte(h:,b: graph[i])
+	let point=SesSelection(turn:,identity:,serial:)
+	return SesSelectEdit(point:,digest: h)
+
+@export_abi
+pub fn ses_select_len(rows: Slice[SesSelectEdit]) -> u32:
+	return rows.len
+
+@export_abi
+pub fn ses_select_current(rows: Slice[SesSelectEdit], count: u32) -> u32:
+	if count==0 or count>rows.len: return 0
+	return rows[count-1].point.identity
+
+@export_abi
+pub fn ses_select_truncate(edit rows: Slice[SesSelectEdit], count: u32) -> u32:
+	if count>=rows.len: return rows.len
+	for i in count..<rows.len:
+		rows[i]=SesSelectEdit(point: SesSelection(turn: 0,identity: 0,serial: 0),digest: 0)
+	return count
+
+fn ses_select_bound(rows: Slice[SesSelectEdit], turn, serial: u64, equal: bool) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let p=rows[mid].point
+		if p.turn<turn or (p.turn==turn and (p.serial<serial or (equal and p.serial==serial))):
+			lo=mid+1
+		else:
+			hi=mid
+	return lo
+
+@export_abi
+pub fn ses_select_before(rows: Slice[SesSelectEdit], turn, serial: u64) -> u32:
+	facets fuel
+	return ses_select_bound(rows:,turn:,serial:,equal: false)
+
+@export_abi
+pub fn ses_select_includes(rows: Slice[SesSelectEdit], turn, serial: u64, count: u32) -> bool:
+	facets fuel
+	return ses_select_before(rows:,turn:,serial:)<=count and count<=ses_select_bound(rows:,turn:,serial:,equal: true)
+
+@export_abi
+pub fn ses_select_checkpoint(rows: Slice[SesSelectEdit], turns, digest: u64, count: u32, edit dst: Slice[u64]) -> bool:
+	if count>rows.len or dst.len<2 or turns>0xffffffffffffffff-as_u64(count): return false
+	var h=digest
+	if count!=0:
+		h=ses_select_seed(h)
+		var value=rows[count-1].digest
+		for i in 0..<8:
+			h=ses_select_byte(h:,b: as_u8(value&255))
+			value=value>>8
+	dst[0]=turns+as_u64(count)
+	dst[1]=h
+	return true

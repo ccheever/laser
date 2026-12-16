@@ -1,0 +1,89 @@
+from "shared.lsrk" import CliCompileError
+from "compile_call.lsrk" import CliCompileCall, CliRankedWarning, cli_compile_begin, cli_compile_resume, cli_compile_warnings
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_write
+
+const CLI_V_MISSING: u32=4294967295
+
+// A path with source bypasses reading. Only a path without supplied text
+// requests warnings. Text compilation publishes the first error.
+fn cli_v_call(path, source: u32, warned, mapped: bool) -> CliCompileCall:
+	var kind: u32=0
+	if path!=CLI_V_MISSING:
+		kind=3
+		if source!=CLI_V_MISSING: kind=4
+		else if warned: kind=5
+	return cli_compile_begin(kind:, path:, source:, mapped:)
+
+// The immutable producer lease contains independent IDs in schema order.
+// A missing file is valid. All other fields must name live objects.
+fn cli_v_present(src: Slice[u32], at: u32) -> bool:
+	for i in 0..<6:
+		if i!=4 and src[at+i]==CLI_V_MISSING: return false
+	return true
+
+fn cli_v_row(src: Slice[u32], at: u32) -> CliCompileError:
+	return cli_diagnostic(phase: src[at], id: src[at+1], message: src[at+2], span: src[at+3], file: src[at+4], related: src[at+5])
+
+fn cli_v_publish(turn: CliCompileCall, errors, warnings: Slice[u32], syntax: bool, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	var ranked: Arena[CliRankedWarning]=arena_new(0)
+	for i in 0..<warnings.len/7:
+		let at=i*7
+		if not cli_v_present(src: warnings, at:): return -2
+		let row=cli_v_row(src: warnings, at:)
+		if not ranked.push(CliRankedWarning(row:, rank: warnings[at+6])): return -1
+	if not cli_compile_warnings(turn:, edit rows: ranked, first: 0, syntax_errors: syntax): return -2
+	let count=turn.errors+ranked.len
+	if count>(dst.len-9)/6: return -1
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows,count)
+	for i in 0..<turn.errors:
+		let at=i*6
+		if not cli_v_present(src: errors, at:): return -2
+		let row=cli_v_row(src: errors, at:)
+		if not cli_diagnostic_push(edit rows:, batch:, row:): return -1
+	for i in 0..<ranked.len:
+		let row=ranked.at(i).row
+		if not cli_diagnostic_push(edit rows:, batch:, row:): return -1
+	for i in 0..<count:
+		if not cli_diagnostic_write(rows:, batch:, index: i, edit dst: dst.tail_mut(9+i*6)): return -2
+	return as_i64(ranked.len)
+
+// Each completed producer contributes (stage, value, map). A refusal
+// terminates the history. Only that last reply can lend diagnostics.
+// Returns the number of published words, -1 for capacity, -2 for invalid
+// history. The caller discards the entire destination on failure.
+@export_abi
+pub fn cli_v_compile_turn(path, source: u32, warned, mapped: bool, history, errors, warnings: Slice[u32], syntax: bool, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if dst.len<9: return -1
+	if history.len%3!=0 or errors.len%6!=0 or warnings.len%7!=0: return -2
+	if warned and (path==CLI_V_MISSING or source!=CLI_V_MISSING): return -2
+	var turn=cli_v_call(path:, source:, warned:, mapped:)
+	if turn.stage==2: return -2
+	let n=history.len/3
+	for i in 0..<n:
+		let at=i*3
+		var refused: u32=0
+		if i+1==n: refused=errors.len/6
+		if not cli_compile_resume(edit turn:, stage: history[at], value: history[at+1], map: history[at+2], errors: refused): return -2
+	var shown: u32=0
+	if turn.stage<=1:
+		let published=cli_v_publish(turn:, errors:, warnings:, syntax:, edit dst:)
+		if published<0: return published
+		shown=as_u32(published)
+	else if errors.len!=0 or warnings.len!=0 or syntax:
+		return -2
+	dst[0]=turn.stage
+	dst[1]=0
+	if turn.mapped: dst[1]=1
+	dst[2]=0
+	if turn.surfaces: dst[2]=1
+	dst[3]=0
+	if turn.warned: dst[3]=1
+	dst[4]=turn.source
+	dst[5]=turn.plan
+	dst[6]=turn.map
+	dst[7]=turn.errors
+	dst[8]=shown
+	return as_i64(9+(turn.errors+shown)*6)

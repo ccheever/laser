@@ -1,0 +1,74 @@
+from "types.lsrk" import CpSavedPane
+from "pane_types.lsrk" import CpPaneRow, CpPaneStyleState
+from "panes.lsrk" import cp_pane_empty, cp_pane_blank, cp_pane_key, cp_pane_begin, cp_pane_finish, cp_pane_bounds, cp_pane_find, cp_pane_save, cp_pane_modal
+
+pub fn test_cp_pane_transaction() -> bool:
+	facets no_gc, fuel
+	var state=cp_pane_empty()
+	var rows: Arena[CpPaneRow]=arena_new(0)
+	var backup: Arena[CpPaneRow]=arena_new(0)
+	var tiny: Arena[CpPaneRow]=arena_new(48)
+	var pane=cp_pane_blank()
+	if cp_pane_save(edit state:, edit rows:, slot: 1, pane:, present: true): return false
+	if cp_pane_modal(edit state:, edit rows:, group: 2, pair: 0): return false
+	if cp_pane_finish(edit state:, live: rows, edit discarded: backup, accepted: true): return false
+	if not cp_pane_begin(edit state:, rows:, edit backup:): return false
+	if cp_pane_begin(edit state:, rows:, edit backup:): return false
+	if not cp_pane_modal(edit state:, edit rows:, group: 8, pair: 0x7fffffff7fffffff): return false
+	if not cp_pane_modal(edit state:, edit rows:, group: 2, pair: 0x100000002): return false
+	if not cp_pane_modal(edit state:, edit rows:, group: 5, pair: 0x300000004): return false
+	for i in 0..<4:
+		var slot: u64=0x100000001
+		if i==1: slot=0x200000000
+		if i==2: slot=0x200000001
+		pane.props=i+1
+		pane.owner=9
+		pane.intrinsic_height=1
+		if not cp_pane_save(edit state:, edit rows:, slot:, pane:, present: true): return false
+	if state.saved!=3 or state.groups!=3 or rows.len!=6: return false
+	if cp_pane_find(state:, rows:, slot: 0x100000001)!=1 or rows.at(1).pane.props!=4: return false
+	if cp_pane_find(state:, rows:, slot: 0x200000000)!=0 or rows.at(0).pane.props!=2: return false
+	if cp_pane_find(state:, rows:, slot: 0x200000001)!=2 or rows.at(2).pane.props!=3: return false
+	if cp_pane_find(state:, rows:, slot: 0x200000002)!=~0: return false
+	if cp_pane_key(rows.at(0).key)!=0x200000000: return false
+	if rows.at(3).key!=2 or rows.at(4).key!=5 or rows.at(5).key!=8: return false
+	if not cp_pane_finish(edit state:, live: rows, edit discarded: backup, accepted: true): return false
+	if cp_pane_begin(edit state:, rows:, edit backup: tiny) or tiny.len!=0 or state.staging: return false
+	if not cp_pane_begin(edit state:, rows:, edit backup:) or backup.len!=6: return false
+	if not cp_pane_save(edit state:, edit rows:, slot: 0x100000001, pane:, present: false): return false
+	if not cp_pane_save(edit state:, edit rows:, slot: 0x100000001, pane:, present: false): return false
+	if not cp_pane_modal(edit state:, edit rows:, group: 2, pair: 0): return false
+	if not cp_pane_modal(edit state:, edit rows:, group: 8, pair: 0x600000009): return false
+	if state.saved!=2 or state.groups!=2 or rows.len!=4: return false
+	if cp_pane_bounds(state:, rows:, group: 2)!=0 or cp_pane_bounds(state:, rows:, group: 8)!=0x600000009: return false
+	if not cp_pane_finish(edit state:, live: backup, edit discarded: rows, accepted: false): return false
+	if state.saved!=3 or state.groups!=3 or rows.len!=0 or state.staging: return false
+	if cp_pane_bounds(state:, rows: backup, group: 2)!=0x100000002: return false
+	if cp_pane_bounds(state:, rows: backup, group: 5)!=0x300000004: return false
+	if cp_pane_bounds(state:, rows: backup, group: 8)!=0x7fffffff7fffffff: return false
+	return backup.at(1).pane.props==4 and backup.at(1).pane.owner==9
+
+pub fn test_cp_pane_refusals() -> bool:
+	facets no_gc, fuel
+	var state=cp_pane_empty()
+	var rows: Arena[CpPaneRow]=arena_new(1)
+	var backup: Arena[CpPaneRow]=arena_new(0)
+	if not cp_pane_begin(edit state:, rows:, edit backup:): return false
+	if cp_pane_modal(edit state:, edit rows:, group: 2, pair: 0x100000001): return false
+	if cp_pane_save(edit state:, edit rows:, slot: 0, pane: cp_pane_blank(), present: true): return false
+	if state.saved!=0 or state.groups!=0 or rows.len!=0: return false
+	if not cp_pane_finish(edit state:, live: backup, edit discarded: rows, accepted: false): return false
+	if not cp_pane_begin(edit state:, rows: backup, edit backup: rows): return false
+	for i in 0..<5:
+		var pair: u64=0x100000001
+		var group: u32=3
+		if i==0: group=0
+		if i==1: pair=0x100000000
+		if i==2: pair=0x8000000000000001
+		if i==3: pair=0x180000000
+		if i==4: pair=2
+		if cp_pane_modal(edit state:, edit rows: backup, group:, pair:): return false
+	var pane=cp_pane_blank()
+	pane.intrinsic_height=2
+	if cp_pane_save(edit state:, edit rows: backup, slot: 0, pane:, present: true): return false
+	return backup.len==0 and state.saved==0 and state.groups==0

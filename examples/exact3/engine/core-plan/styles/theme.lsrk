@@ -1,0 +1,75 @@
+// Value spans pack start low and exclusive end high. The sentinel has
+// start > end so even an empty string at the end of the pool is distinct.
+const CP_STYLES_MISS: u64=0xffffffff
+
+fn cp_styles_span(lo, hi: u32) -> u64:
+	return as_u64(lo)|(as_u64(hi)<<32)
+
+fn cp_styles_trim(s: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var first=s.len
+	var last=s.len
+	var i:u32=0
+	while i<s.len:
+		let c=base_scalar(s:,at:i)
+		if as_u32(c)==0xffffffff: return CP_STYLES_MISS
+		let next=as_u32(c>>32)
+		if not base_whitespace(as_u32(c)):
+			if first==s.len: first=i
+			last=next
+		i=next
+	return cp_styles_span(lo:first,hi:last)
+
+fn cp_styles_hex(s: Slice[u8]) -> bool:
+	if s.len!=7 and s.len!=9: return false
+	if s[0]!=35: return false
+	for i in 1..<s.len:
+		let c=s[i]
+		if c>=48 and c<=57: continue
+		if c>=65 and c<=70: continue
+		if c>=97 and c<=102: continue
+		return false
+	return true
+
+fn cp_styles_ink(s: Slice[u8]) -> bool:
+	let span=cp_styles_trim(s)
+	if span==CP_STYLES_MISS: return false
+	let part=s.take(as_u32(span>>32))
+	return cp_styles_hex(part.tail(as_u32(span)))
+
+fn cp_styles_colour_value(s: Slice[u8]) -> bool:
+	if cp_styles_hex(s): return true
+	if s.len<12 or not s.eq_at(0,b"light-dark(") or s[s.len-1]!=41: return false
+	let inside=s.take(s.len-1)
+	for i in 11..<inside.len:
+		if inside[i]==44:
+			let lhs=inside.take(i)
+			return cp_styles_ink(lhs.tail(11)) and cp_styles_ink(inside.tail(i+1))
+	return false
+
+// Eight words per row: name, value and role spans, kind and slice count.
+// A duplicate key must never conceal an unrepresentable first value.
+fn cp_styles_find(pool: Slice[u8], rows: Slice[u32], name: Slice[u8]) -> u32:
+	if rows.len%8!=0 or base_validate(name)!=as_u64(name.len): return 0xffffffff
+	for i in 0..<rows.len/8:
+		let k=i*8
+		for j in 0..<3:
+			let p=k+j*2
+			let lo=rows[p]
+			let hi=rows[p+1]
+			if lo>hi or hi>pool.len: return 0xffffffff
+			let head=pool.take(hi)
+			if base_validate(head.tail(lo))!=as_u64(hi-lo): return 0xffffffff
+		if rows[k+6]>255: return 0xffffffff
+		if rows[k+1]-rows[k]==name.len and pool.eq_at(rows[k],name): return k
+	return 0xffffffff
+
+@export_abi
+pub fn cp_colour(pool: Slice[u8], rows: Slice[u32], name: Slice[u8]) -> u64:
+	let k=cp_styles_find(pool:,rows:,name:)
+	if k==0xffffffff or rows[k+6]!=0: return CP_STYLES_MISS
+	let lo=rows[k+2]
+	let hi=rows[k+3]
+	let head=pool.take(hi)
+	if not cp_styles_colour_value(head.tail(lo)): return CP_STYLES_MISS
+	return cp_styles_span(lo:,hi:)

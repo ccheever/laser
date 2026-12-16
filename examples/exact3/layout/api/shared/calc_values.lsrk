@@ -1,0 +1,18 @@
+// Include with lengths/calculation.lsrk in the entry that owns the
+// evaluator. No second expression store is needed. The seven-word loan
+// is also the input to tree's import and the transaction's undo cursor.
+fn la_calcs_view(store: LaCalculationStore) -> LaCalcTable:
+	return LaCalcTable(count: store.count, compare: store.compare)
+
+fn la_calcs_install(edit store: LaCalculationStore, edit rows: Slice[u32], session: u64, program: Slice[LaCalcInstruction], length: bool) -> LaCalcResult:
+	facets fuel
+	if session!=store.session: return LaCalcResult(error: LA_CALC_BAD, id: 0)
+	if store.count>rows.len/7: return LaCalcResult(error: LA_CALC_FULL, id: 0)
+	var prefix: FixedArray[u32, 1032]=fixed_new()
+	if not la_calcs_encode(program:, edit dst: prefix.as_mut_slice()): return LaCalcResult(error: LA_CALC_BAD, id: 0)
+	var table=la_calcs_view(store)
+	let result=la_calc_install(edit table:, edit rows:, program: prefix.as_slice().take(program.len*8), length:)
+	if result.error==0:
+		store.count=table.count
+		store.compare=table.compare
+	return result

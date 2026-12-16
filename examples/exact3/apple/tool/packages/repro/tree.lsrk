@@ -1,0 +1,12 @@
+// A graph index is not a directory copy operation. The caller supplies
+// the selected source and destination path handles. Both jobs need the
+// resident owner's canonicalization, containment and recursive copy.
+from "types.lsrk" import AtGraph
+
+pub fn at_packages_copy_source(graph: AtGraph, framework: bool) -> u32:
+	if framework: return graph.frameworks
+	return graph.bundles
+
+pub fn test_at_source_lists() -> bool:
+	let graph=AtGraph(packages: 0, frameworks: 1, bundles: 2)
+	return at_packages_copy_source(graph:, framework: true)==1 and at_packages_copy_source(graph:, framework: false)==2

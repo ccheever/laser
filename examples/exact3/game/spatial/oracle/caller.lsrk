@@ -1,0 +1,102 @@
+// Read the caller's actual pose, extent and optional matrix, before the
+// spatial AABB projection. Matrix positions are points, even at nonzero scale.
+record SpaceBallRow:
+	id: u32
+	gen: u32
+	center: SpacePoint3
+	radius: f32
+
+fn game_space_ball_row(data: Slice[u8], at: u32) -> SpaceBallRow:
+	facets no_gc
+	let id=data.read_u32_le(at)
+	let gen=data.read_u32_le(at+4)
+	if data.read_u32_le(at+8)!=0:
+		return SpaceBallRow(id:, gen:, center: game_space_read_point(data:, at: at+48), radius: 0.0)
+	let p=game_space_read_point(data:, at: at+12)
+	let s=game_space_read_point(data:, at: at+24)
+	let h=game_space_read_point(data:, at: at+36)
+	var radius=h.x*f32_from_bits(f32_to_bits(s.x)&0x7fffffff)
+	let y=h.y*f32_from_bits(f32_to_bits(s.y)&0x7fffffff)
+	let z=h.z*f32_from_bits(f32_to_bits(s.z)&0x7fffffff)
+	if y<radius: radius=y
+	if z<radius: radius=z
+	return SpaceBallRow(id:, gen:, center: p, radius:)
+
+fn game_space_ball_key(row: SpaceBallRow, p: SpacePoint3) -> u64:
+	facets no_gc
+	let x=row.center.x-p.x
+	let y=row.center.y-p.y
+	let z=row.center.z-p.z
+	let sq=x*x+y*y+z*z
+	var gap=f64_to_f32(f64_sqrt(f32_to_f64(sq)))-row.radius
+	if gap<=0.0: gap=0.0
+	return (as_u64(f32_to_bits(gap))<<32)|as_u64(row.id)
+
+// Both scans select the least k (gap bits, entity index) pairs. The
+// candidates arrive in entity order, as do the caller's component rows.
+fn game_space_ball_scan(rows: Arena[SpaceBallRow], data: Slice[u8], at: u32, candidates: Slice[u32], first: u32, full: bool) -> bool:
+	facets no_gc
+	let p=game_space_read_point(data:, at: at+4)
+	let k=data.read_u32_le(at+32)
+	let count=candidates[first]
+	let expected=at+56+count*8
+	if k==0 or k>4 or data.read_u32_le(expected)!=k: return false
+	var keys: FixedArray[u64, 4]=fixed_new()
+	var gens: FixedArray[u32, 4]=fixed_new()
+	for i in 0..<k: keys[i]=0xffffffffffffffff
+	var j: u32=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if not full:
+			if j==count: break
+			let pos=first+1+j*2
+			if row.id!=candidates[pos]: continue
+			if row.gen!=candidates[pos+1]: return false
+			j+=1
+		let v=game_space_ball_key(row:, p:)
+		if v>=keys[k-1]: continue
+		var slot=k-1
+		while slot>0 and v<keys[slot-1]:
+			keys[slot]=keys[slot-1]
+			gens[slot]=gens[slot-1]
+			slot-=1
+		keys[slot]=v
+		gens[slot]=row.gen
+	if not full and j!=count: return false
+	for i in 0..<k:
+		let pos=expected+4+12*i
+		if as_u32(keys[i]>>32)!=data.read_u32_le(pos): return false
+		if as_u32(keys[i])!=data.read_u32_le(pos+4) or gens[i]!=data.read_u32_le(pos+8): return false
+	return true
+
+fn game_space_caller(data: Slice[u8]) -> u32:
+	facets no_gc
+	let n=data.read_u32_le(0)
+	var rows: Arena[SpaceBallRow]=arena_new(0)
+	for i in 0..<n:
+		if not rows.push(game_space_ball_row(data:, at: 4+60*i)): return 1
+	let boxes=data.tail(4+60*n)
+	var requests: FixedArray[u8, 1040]=fixed_new()
+	var answers: FixedArray[u32, 12020]=fixed_new()
+	let start=4+96*n
+	var at=start
+	for i in 0..<20:
+		for j in 0..<52: requests[52*i+j]=data[at+j]
+		at+=56+data.read_u32_le(at+52)*8
+		at+=4+data.read_u32_le(at)*12
+	if at!=data.len: return 2
+	let progress=game_space_batch(data: boxes.take(36*n), requests: requests.as_slice(), size: 2.0, coarse: 8, edit dst: answers.as_mut_slice())
+	if progress.error!=0 or progress.done!=20: return 3
+	at=start
+	var first: u32=0
+	for i in 0..<20:
+		let count=answers[first]
+		for j in 0..<1+2*count:
+			if answers[first+j]!=data.read_u32_le(at+52+4*j): return 4
+		if not game_space_ball_scan(rows:, data:, at:, candidates: answers.as_slice(), first:, full: false): return 100+i
+		if not game_space_ball_scan(rows:, data:, at:, candidates: answers.as_slice(), first:, full: true): return 200+i
+		at+=56+count*8
+		at+=4+data.read_u32_le(at)*12
+		first+=1+2*count
+	if first!=progress.written: return 5
+	return 0

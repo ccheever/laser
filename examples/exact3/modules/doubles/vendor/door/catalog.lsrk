@@ -1,0 +1,134 @@
+// The schema library emits UTF-8 fields with eight hex length digits.
+// Read that private response once, building both the admission index
+// and the typed support loan consumed by the schema evaluator.
+fn door_extent(s: Slice[u8], edit pos: u32) -> u32:
+	facets no_gc
+	if pos>s.len or s.len-pos<8: return 4294967295
+	let hi=base_hex4_strict(s:,at: pos)
+	let lo=base_hex4_strict(s:,at: pos+4)
+	if hi>=65536 or lo>=65536: return 4294967295
+	let size=hi*65536+lo
+	pos+=8
+	if size>s.len-pos: return 4294967295
+	pos+=size
+	return size
+
+fn door_nat(s: Slice[u8], edit pos: u32) -> u32:
+	facets no_gc, fuel
+	let size=door_extent(s:,edit pos:)
+	if size==0 or size>10: return 4294967295
+	var value: u64=0
+	let begin=pos-size
+	for i in begin..<pos:
+		let ch=s[i]
+		if ch<48 or ch>57: return 4294967295
+		value=value*10+as_u64(ch-48)
+	if value>=4294967295: return 4294967295
+	return as_u32(value)
+
+fn door_open(edit bytes: Arena[DoorChar], tag: u8) -> u32:
+	facets no_gc, fuel
+	let start=bytes.len
+	for i in 0..<4:
+		if not bytes.push(DoorChar(n: 0)): return 4294967295
+	if not bytes.push(DoorChar(n: tag)): return 4294967295
+	return start
+
+fn door_seal(edit bytes: Arena[DoorChar], start: u32) -> unit:
+	facets no_gc, fuel
+	let size=bytes.len-start-4
+	for i in 0..<4:
+		let at=start+i
+		let b=as_u8(size>>(8*i))
+		bytes[at]=DoorChar(n: b)
+	return
+
+fn door_ordinal(edit bytes: Arena[DoorChar], tag: u8, value: u32) -> bool:
+	facets no_gc, fuel
+	let start=door_open(edit bytes:,tag:)
+	if start==4294967295: return false
+	for i in 0..<8:
+		let b=as_u8(as_u64(value)>>(8*i))
+		if not bytes.push(DoorChar(n: b)): return false
+	door_seal(edit bytes:,start:)
+	return true
+
+fn door_string(s: Slice[u8], edit pos: u32, edit bytes: Arena[DoorChar], edit text: Arena[DoorChar], intern: bool) -> u64:
+	facets no_gc, fuel
+	let size=door_extent(s:,edit pos:)
+	if size==4294967295: return 0
+	let data=s.tail(pos-size).take(size)
+	let start=door_open(edit bytes:,tag: 1)
+	if start==4294967295: return 0
+	for i in 0..<size:
+		if not bytes.push(DoorChar(n: data[i])): return 0
+	door_seal(edit bytes:,start:)
+	if intern: return door_name(edit text:,data:)
+	return 1
+
+fn door_options(s: Slice[u8], edit pos: u32, edit bytes: Arena[DoorChar], edit text: Arena[DoorChar]) -> bool:
+	facets no_gc, fuel
+	let os=door_nat(s:,edit pos:)
+	if os==1:
+		if door_string(s:,edit pos:,edit bytes:,edit text:,intern: false)==0: return false
+	else if os==0:
+		let empty=door_open(edit bytes:,tag: 0)
+		if empty==4294967295: return false
+		door_seal(edit bytes:,start: empty)
+	else:
+		return false
+	let preds=door_open(edit bytes:,tag: 6)
+	if preds==4294967295: return false
+	while true:
+		let more=door_nat(s:,edit pos:)
+		if more==0: break
+		if more!=1: return false
+		let pred=door_open(edit bytes:,tag: 22)
+		if pred==4294967295: return false
+		if door_string(s:,edit pos:,edit bytes:,edit text:,intern: false)==0: return false
+		let count=door_nat(s:,edit pos:)
+		if count>(s.len-pos)/8: return false
+		let values=door_open(edit bytes:,tag: 6)
+		if values==4294967295: return false
+		for i in 0..<count:
+			if door_string(s:,edit pos:,edit bytes:,edit text:,intern: false)==0: return false
+		door_seal(edit bytes:,start: values)
+		door_seal(edit bytes:,start: pred)
+	door_seal(edit bytes:,start: preds)
+	let receipt=door_nat(s:,edit pos:)
+	if receipt>2 or not door_ordinal(edit bytes:,tag: 108,value: receipt): return false
+	return door_string(s:,edit pos:,edit bytes:,edit text:,intern: false)!=0
+
+// Construction is exclusive. A failed installation discards the new
+// owner. Publish tag 127 only after writing the entire ordered table.
+fn door_catalog(s: Slice[u8], edit rows: Arena[DoorRow], edit bytes: Arena[DoorChar], edit text: Arena[DoorChar]) -> bool:
+	facets no_gc, fuel
+	if not gr_utf8(s): return false
+	var pos: u32=0
+	let packet=bytes.len
+	if door_save(edit text: bytes,data: b"")==4294967295: return false
+	let table=door_open(edit bytes:,tag: 6)
+	if table==4294967295: return false
+	while pos<s.len:
+		let row=door_open(edit bytes:,tag: 33)
+		if row==4294967295: return false
+		let pkg=door_string(s:,edit pos:,edit bytes:,edit text:,intern: true)
+		let provider=door_string(s:,edit pos:,edit bytes:,edit text:,intern: true)
+		let slice=door_string(s:,edit pos:,edit bytes:,edit text:,intern: true)
+		if pkg==0 or provider==0 or slice==0: return false
+		let target=door_nat(s:,edit pos:)
+		if target>6 or not door_ordinal(edit bytes:,tag: 101,value: target): return false
+		let status=door_open(edit bytes:,tag: 55)
+		if status==4294967295: return false
+		let refused=door_nat(s:,edit pos:)
+		if refused>1 or not door_ordinal(edit bytes:,tag: 2,value: refused): return false
+		let detail=door_string(s:,edit pos:,edit bytes:,edit text:,intern: true)
+		if detail==0: return false
+		door_seal(edit bytes:,start: status)
+		if not door_options(s:,edit pos:,edit bytes:,edit text:): return false
+		door_seal(edit bytes:,start: row)
+		let index=DoorRow(t: 83,a: pkg,b: provider,c: slice,d: as_u64(target),e: door_bit(refused==0),f: detail,g: 0,h: 0)
+		if not rows.push(index): return false
+	door_seal(edit bytes:,start: table)
+	door_seal(edit bytes:,start: packet)
+	return rows.push(door_row(t: 127,a: as_u64(packet),b: 0))

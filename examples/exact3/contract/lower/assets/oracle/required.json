@@ -10,6 +10,9 @@
       "cl_image_svg_paths"
     ],
     "color_profile.rs": [
+      "cl_assets_plan_profile",
+      "cl_assets_declarations",
+      "cl_assets_syntax_attrs",
       "cl_assets_default_intent",
       "cl_color_profile_error",
       "cl_declare_color_profiles"
@@ -23,14 +26,21 @@
       "cl_font_axes_read"
     ],
     "fonts.rs": [
+      "cl_assets_syntax_attrs",
       "cl_assets_bundled_arm",
+      "cl_assets_declarations",
+      "cl_assets_family_values",
       "cl_assets_find",
       "cl_assets_font_error",
       "cl_assets_font_step",
+      "cl_assets_font_walk",
       "cl_assets_generic",
+      "cl_assets_measure",
       "cl_assets_root",
       "cl_assets_stack_step",
       "cl_assets_template",
+      "cl_assets_plan_family",
+      "cl_assets_plan_stack",
       "cl_declare_fonts",
       "cl_family_stacks",
       "cl_font_use",
@@ -78,17 +88,23 @@
       "cl_icons_without"
     ],
     "images.rs": [
+      "cl_assets_syntax_attrs",
+      "cl_assets_image_page",
       "cl_images_check_tag",
       "cl_images_check_value",
       "cl_images_hint"
     ],
     "sounds.rs": [
+      "cl_assets_plan_sound",
+      "cl_assets_declarations",
       "cl_assets_sound_step",
       "cl_sounds_parse"
     ]
   },
   "entries": {
     "contract-lower": [
+      "cl_assets_syntax_attrs",
+      "cl_assets_image_page",
       "cl_assets_bundled_arm",
       "cl_assets_default_intent",
       "cl_assets_file_begin",
@@ -130,7 +146,10 @@
       "cl_images_check_tag"
     ],
     "supplement": [
+      "cl_assets_plan_profile",
+      "cl_assets_plan_sound",
       "cl_assets_bundled_arm",
+      "cl_assets_declarations",
       "cl_assets_default_intent",
       "cl_assets_dir",
       "cl_assets_file_begin",
@@ -154,6 +173,8 @@
       "cl_bundled_raster",
       "cl_color_profile_error",
       "cl_declare_color_profiles",
+      "cl_assets_plan_family",
+      "cl_assets_plan_stack",
       "cl_declare_fonts",
       "cl_family_stacks",
       "cl_font_use",
@@ -178,10 +199,14 @@
     "private": [
       "cl_assets_admitted",
       "cl_assets_append_refused",
+      "cl_assets_syntax_attrs",
       "cl_assets_dir",
       "cl_assets_duplicate",
+      "cl_assets_family_values",
+      "cl_assets_font_walk",
       "cl_assets_icon_commit",
       "cl_assets_manifest",
+      "cl_assets_measure",
       "cl_assets_missing",
       "cl_assets_origin",
       "cl_assets_resolve",

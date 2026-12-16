@@ -1,0 +1,61 @@
+from "functions.lsrk" import ClFunctionEntry, ClFunctionRef, cl_fn_index, cl_fn_find, cl_fn_add, cl_fn_select
+
+pub fn test_cl_fn_sources() -> bool:
+  facets fuel
+  var rows: Arena[ClFunctionEntry]=arena_new(0)
+  var slots: FixedArray[u64,2]=fixed_new()
+  let names=b"inkInkink"
+  let first=cl_fn_add(edit rows:, generation: 1, names:, start: 0, length: 3, declaration: 0, body: 3, shared_body: 4, edit slots: slots.as_mut_slice())
+  if first!=0 or rows.len!=1: return false
+  if cl_fn_find(rows:, generation: 1, names:, start: 3, length: 3, edit slots: slots.as_mut_slice())!=4294967295: return false
+  if cl_fn_find(rows:, generation: 1, names:, start: 6, length: 3, edit slots: slots.as_mut_slice())!=first: return false
+  if cl_fn_add(edit rows:, generation: 1, names:, start: 6, length: 3, declaration: 1, body: 5, shared_body: 6, edit slots: slots.as_mut_slice())!=first: return false
+  if cl_fn_add(edit rows:, generation: 1, names:, start: 6, length: 3, declaration: 2, body: 7, shared_body: 4294967295, edit slots: slots.as_mut_slice())!=first: return false
+  let file=cl_fn_select(rows:, generation: 1, id: first, source: 0)
+  let shared=cl_fn_select(rows:, generation: 1, id: first, source: 1)
+  if file.declaration!=0 or file.body!=3 or shared.declaration!=1 or shared.body!=6: return false
+  if cl_fn_select(rows:, generation: 1, id: first, source: 2).body!=4294967295: return false
+  if cl_fn_select(rows:, generation: 2, id: first, source: 1).body!=4294967295: return false
+  if cl_fn_select(rows:, generation: 1, id: 1, source: 0).declaration!=4294967295: return false
+  return rows.len==1 and rows.at(first).start==0 and rows.at(first).length==3
+
+pub fn test_cl_fn_reindex() -> bool:
+  facets fuel
+  var rows: Arena[ClFunctionEntry]=arena_new(0)
+  var small: FixedArray[u64,2]=fixed_new()
+  var next: FixedArray[u64,4]=fixed_new()
+  let names=b"ab"
+  if cl_fn_add(edit rows:, generation: 0, names:, start: 0, length: 1, declaration: 1, body: 2, shared_body: 4294967295, edit slots: small.as_mut_slice())!=0: return false
+  let missing=cl_fn_select(rows:, generation: 0, id: 0, source: 1)
+  if missing.declaration!=4294967295 or missing.body!=4294967295: return false
+  if cl_fn_add(edit rows:, generation: 0, names:, start: 1, length: 1, declaration: 2, body: 4, shared_body: 6, edit slots: small.as_mut_slice())!=4294967295: return false
+  if rows.len!=1: return false
+  if not cl_fn_index(rows:, generation: 0, names:, edit slots: small.as_mut_slice()): return false
+  if cl_fn_index(rows:, generation: 1, names:, edit slots: next.as_mut_slice()): return false
+  if cl_fn_index(rows:, generation: 0, names: b"", edit slots: next.as_mut_slice()): return false
+  if cl_fn_index(rows:, generation: 0, names:, edit slots: next.as_mut_slice().take_mut(3)): return false
+  next[3]=4294967297
+  if not cl_fn_index(rows:, generation: 0, names:, edit slots: next.as_mut_slice()): return false
+  if cl_fn_add(edit rows:, generation: 0, names:, start: 1, length: 1, declaration: 2, body: 4, shared_body: 6, edit slots: next.as_mut_slice())!=1: return false
+  let key=small[0]
+  let value=small[1]
+  if cl_fn_index(rows:, generation: 0, names:, edit slots: small.as_mut_slice()): return false
+  if small[0]!=key or small[1]!=value: return false
+  if cl_fn_find(rows:, generation: 0, names:, start: 0, length: 1, edit slots: next.as_mut_slice())!=0: return false
+  if cl_fn_find(rows:, generation: 0, names:, start: 1, length: 1, edit slots: next.as_mut_slice())!=1: return false
+  if cl_fn_find(rows:, generation: 1, names:, start: 1, length: 1, edit slots: next.as_mut_slice())!=4294967295: return false
+  if cl_fn_add(edit rows:, generation: 1, names:, start: 0, length: 1, declaration: 5, body: 7, shared_body: 9, edit slots: next.as_mut_slice())!=4294967295: return false
+  if cl_fn_add(edit rows:, generation: 0, names:, start: 1, length: 2, declaration: 5, body: 7, shared_body: 9, edit slots: next.as_mut_slice())!=4294967295: return false
+  return cl_fn_select(rows:, generation: 0, id: 1, source: 1).body==6
+
+pub fn test_cl_fn_stale() -> bool:
+  facets fuel
+  var rows: Arena[ClFunctionEntry]=arena_new(0)
+  var slots: FixedArray[u64,3]=fixed_new()
+  let names=b"a"
+  if cl_fn_index(rows:, generation: 1, names:, edit slots: slots.as_mut_slice()): return false
+  if cl_fn_add(edit rows:, generation: 1, names:, start: 0, length: 1, declaration: 1, body: 2, shared_body: 3, edit slots: slots.as_mut_slice().take_mut(2))!=0: return false
+  rows.pop()
+  if cl_fn_find(rows:, generation: 1, names:, start: 0, length: 1, edit slots: slots.as_mut_slice().take_mut(2))!=4294967295: return false
+  if cl_fn_add(edit rows:, generation: 1, names:, start: 0, length: 1, declaration: 2, body: 4, shared_body: 4294967295, edit slots: slots.as_mut_slice().take_mut(2))!=4294967295: return false
+  return rows.len==0

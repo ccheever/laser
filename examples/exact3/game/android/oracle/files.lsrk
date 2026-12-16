@@ -1,0 +1,61 @@
+pub fn test_ga_file_vectors() -> bool:
+	facets fuel
+	let d=ga_files_data
+	var buf: FixedArray[u8,320]=fixed_new()
+	for i in 0..<d.len/256:
+		let p=i*256
+		let mount=d.read_u64_le(p)
+		let newest=GaSeq(mount:, serial: d.read_u64_le(p+8), valid: true)
+		let offer=GaSeq(mount:, serial: d.read_u64_le(p+16), valid: true)
+		var size: u32=2
+		if i>=10: size=3
+		let n=ga_leaf(game: d.tail(p+24).take(size), op: 16, seq: offer, edit buf: buf.as_mut_slice())
+		if n==0 or d[p+32+n]!=0 or not d.eq_at(p+32,buf.as_slice().take(n)): return false
+		let m=ga_reason(op: 20, offer:, newest:, path: b"", detail: b"", edit buf: buf.as_mut_slice())
+		if m==0 or d[p+80+m]!=0 or not d.eq_at(p+80,buf.as_slice().take(m)): return false
+	return true
+
+pub fn test_ga_file_errors() -> bool:
+	facets fuel
+	let s=GaSeq(mount: 0, serial: 5, valid: true)
+	var buf: FixedArray[u8,320]=fixed_new()
+	for i in 0..<30:
+		let n=ga_leaf(game: b"g", op: i, seq: s, edit buf: buf.as_mut_slice().take_mut(65))
+		let sizes=b"\x00\x06\x0a\x05\x06\x06\x0e\x05\x06\x00\x08\x0c\x08\x0e\x0a\x0b\x10\x00\x0a\x00\x00\x0a\x05\x08\x00\x07\x0a\x09\x08\x00"
+		if n!=as_u32(sizes[i]): return false
+		if ga_leaf(game: b"g", op: i, seq: s, edit buf: buf.as_mut_slice().take_mut(64))!=0: return false
+		if ga_leaf(game: b"g", op: i, seq: s, edit buf: buf.as_mut_slice().take_mut(0))!=0: return false
+		for j in 0..<4:
+			let code=ga_io_code(op: i, missing: (j&1)!=0, interrupted: j>=2)
+			var want: u32=2
+			if i==1 and j>=2: want=3
+			if (j&1)!=0 and ((0x59c>>i)&1)!=0: want=1
+			if code!=want: return false
+		let m=ga_reason(op: i, offer: s, newest: s, path: b"P", detail: b"E", edit buf: buf.as_mut_slice().take_mut(258))
+		if ga_reason(op: i, offer: s, newest: s, path: b"P", detail: b"E", edit buf: buf.as_mut_slice().take_mut(257))!=0: return false
+		if (i>=1 and i<=24 and i!=9)!=(m>0): return false
+		if i<20 and m>0 and not buf.as_slice().eq_at(m-10,b" failed: E"): return false
+		if i==1 and (m!=27 or not buf.as_slice().eq_at(0,b"lock Android save failed: E")): return false
+		if i==2 and (m!=16 or not buf.as_slice().eq_at(0,b"read P failed: E")): return false
+		if i==3 and (m!=16 or not buf.as_slice().eq_at(0,b"read P failed: E")): return false
+		if i==4 and (m!=16 or not buf.as_slice().eq_at(0,b"read P failed: E")): return false
+		if i==5 and (m!=16 or not buf.as_slice().eq_at(0,b"read P failed: E")): return false
+		if i==6 and (m!=25 or not buf.as_slice().eq_at(0,b"write temp save failed: E")): return false
+		if i==7 and (m!=41 or not buf.as_slice().eq_at(0,b"remove the migrated legacy save failed: E")): return false
+		if i==8 and (m!=41 or not buf.as_slice().eq_at(0,b"remove the migrated legacy save failed: E")): return false
+		if i==10 and (m!=16 or not buf.as_slice().eq_at(0,b"read P failed: E")): return false
+		if i==11 and (m!=37 or not buf.as_slice().eq_at(0,b"write the mount reservation failed: E")): return false
+		if i==12 and (m!=38 or not buf.as_slice().eq_at(0,b"rename the mount reservation failed: E")): return false
+		if i==13 and (m!=25 or not buf.as_slice().eq_at(0,b"write temp save failed: E")): return false
+		if i==14 and (m!=21 or not buf.as_slice().eq_at(0,b"rename save failed: E")): return false
+		if i==15 and (m!=31 or not buf.as_slice().eq_at(0,b"write aside temp save failed: E")): return false
+		if i==16 and (m!=27 or not buf.as_slice().eq_at(0,b"rename aside save failed: E")): return false
+		if i==17 and (m!=33 or not buf.as_slice().eq_at(0,b"create Android save dir failed: E")): return false
+		if i==18 and (m!=21 or not buf.as_slice().eq_at(0,b"rename save failed: E")): return false
+		if i==19 and (m!=32 or not buf.as_slice().eq_at(0,b"open Android save lock failed: E")): return false
+		if i==21 and (m!=71 or not buf.as_slice().eq_at(0,b"P does not begin with its save header; set it aside and reopen the game")): return false
+		if i==22 and (m!=74 or not buf.as_slice().eq_at(0,b"P is not a `mount:seq` line; set the legacy save aside and reopen the game")): return false
+		if i==23 and (m!=53 or not buf.as_slice().eq_at(0,b"P is not a number line; remove it and reopen the game")): return false
+		if i==24 and (m!=47 or not buf.as_slice().eq_at(0,b"mount numbers exhausted; clear the game's saves")): return false
+	if ga_reason(op: 1, offer: s, newest: s, path: b"P", detail: b"E", edit buf: buf.as_mut_slice().take_mut(0))!=0: return false
+	return ga_reason(op: 1, offer: s, newest: s, path: b"P", detail: b"E", edit buf: buf.as_mut_slice().take_mut(1))==0

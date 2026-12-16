@@ -1,0 +1,92 @@
+from "plan_view.lsrk" import web_view_binding, web_view_literal, web_view_str_is, web_view_nodes, web_view_regions, web_view_none
+
+// Alias pairs are (start,length), absent when start is NONE. A result
+// packs the next site and a low bit requesting expression lowering.
+// Only Str,Return is a literal in the shared view. Other programs may
+// still lower to JSON strings in props::literal.
+@export_abi
+pub fn web_focus_next(nodes, bindings, strs: Slice[u32], code, text: Slice[u8], aliases: Slice[u32], names, id: Slice[u8], prop, start: u32) -> i64:
+	facets fuel
+	let count=web_view_nodes(nodes)
+	if aliases.len!=2*count: return -3
+	if start>=count: return -1
+	for site in start..<count:
+		let off=aliases[2*site]
+		if off!=web_view_none():
+			let size=aliases[2*site+1]
+			if off>names.len or size>names.len-off: return -3
+			if web_focus_named(present: 1, name: names.tail(off).take(size), id:): return 2*as_i64(site)
+		let b=web_view_binding(nodes:, bindings:, site:, kind: 0, id: prop)
+		if b==web_view_none(): continue
+		let value=web_view_literal(bindings:, code:, b:)
+		if value==web_view_none(): return 2*as_i64(site)+1
+		if web_view_str_is(strs:, text:, id: value, want: id): return 2*as_i64(site)
+	return -1
+
+@export_abi
+pub fn web_focus_has_id(nodes, bindings: Slice[u32], site, prop: u32) -> bool:
+	facets fuel
+	return web_view_binding(nodes:, bindings:, site:, kind: 0, id: prop)!=web_view_none()
+
+// Collect the path inside out. The caller reads its indices backwards
+// when converting scoped expression results to outer-first triples.
+@export_abi
+pub fn web_focus_path(nodes, regions, arms: Slice[u32], site: u32, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	let count=web_view_nodes(nodes)
+	if site>=count: return -3
+	var parent=site
+	var arm=web_view_none()
+	var used: u32=0
+	let limit=count+web_view_regions(regions)
+	for i in 0..<limit:
+		if parent!=web_view_none():
+			if parent>=count: return -3
+			arm=nodes[parent*8+2]
+			parent=nodes[parent*8+1]
+		else:
+			if arm==web_view_none(): return as_i64(used)
+			if arm>=arms.len: return -3
+			let region=arms[arm]
+			if region>=web_view_regions(regions): return -3
+			if used>=dst.len: return -1
+			dst[used]=arm
+			used+=1
+			parent=regions[region*10+1]
+			arm=regions[region*10+2]
+	if parent!=web_view_none() or arm!=web_view_none(): return -3
+	return as_i64(used)
+
+// Preserve the four-instruction lookahead. A malformed fourth opcode
+// disqualifies a range exactly as a fourth decoded instruction does.
+@export_abi
+pub fn web_focus_region(regions, arms: Slice[u32], code: Slice[u8], arm, tag, payload: u32) -> u32:
+	facets fuel
+	if arm>=arms.len or arms[arm]>=web_view_regions(regions): return web_view_none()
+	let at=arms[arm]*10
+	let first=regions[at+8]
+	let count=regions[at+9]
+	if first>arms.len or count>arms.len-first: return web_view_none()
+	var yes=web_view_none()
+	var no=web_view_none()
+	if count>0: yes=first
+	if count>1: no=first+1
+	let kind=regions[at]
+	var ops: FixedArray[u32,4]=fixed_new()
+	var used: u32=0
+	var bits: u64=0
+	var callee: u64=0
+	if kind==2 and tag!=2:
+		let off=regions[at+4]
+		let size=regions[at+5]
+		if off>code.len or size>code.len-off: return web_view_none()
+		var r=plan_reader_new()
+		for i in 0..<4:
+			if r.pos>=size: break
+			let ins=plan_bytecode_instructions(edit r:, data: code.tail(off).take(size))
+			if plan_sticky_failed(r): return web_view_none()
+			ops[i]=as_u32(ins.op)
+			used+=1
+			if i==0: bits=ins.number
+			if i==1: callee=ins.arg0
+	return web_focus_arm(kind:, arm:, yes:, no:, tag:, payload:, ops: ops.as_slice().take(used), callee:, bits:)

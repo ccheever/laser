@@ -1,3 +1,4 @@
+from "fields.lsrk" import EeEffect
 // Comparison oracle. This region is disjoint from the subject. Words 0..11
 // store the cursor, app, policy, mounted owner, ended, occupied, armed,
 // changed slots, calls and three work list links. A work row moves from
@@ -406,3 +407,181 @@ pub fn ee_report(edit rows: Slice[u32], edit text: Slice[u8], step, channel: u32
 	rows[1]=pos
 	rows[0]+=1
 	return 2
+
+// Keep calls in issuance order. Stable upper-bound insertion groups writes
+// by UTF-8 slot name without disturbing the turn order within each key.
+fn ee_rank(edit rows: Slice[EeEffect], data, key: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var lo: u32=1
+	var hi=rows[0].start+1
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let r=rows[mid]
+		if base_compare(a: data.tail(r.start).take(r.key_end-r.start), b: key)>0: hi=mid
+		else: lo=mid+1
+	return lo
+
+@export_abi
+pub fn ee_effect(edit rows: Slice[EeEffect], edit data: Slice[u8], write: bool, key, value, args: Slice[u8]) -> u32:
+	requires rows.len>0
+	facets no_gc, fuel
+	let h=rows[0]
+	let end=as_u64(h.stop)+as_u64(key.len)+as_u64(value.len)+as_u64(args.len)
+	if h.start>=rows.len-1 or end>as_u64(data.len): return 0
+	if base_validate(key)!=as_u64(key.len) or base_validate(value)!=as_u64(value.len): return 2
+	var i=h.start+1
+	if write: i=ee_rank(edit rows:, data:, key:)
+	var j=h.start+1
+	while j>i:
+		rows[j]=rows[j-1]
+		j-=1
+	let a=ee_append(edit dst: data, pos: h.stop, s: key)
+	let b=ee_append(edit dst: data, pos: a, s: value)
+	let c=ee_append(edit dst: data, pos: b, s: args)
+	rows[i]=EeEffect(start: h.stop, key_end: a, value_end: b, stop: c)
+	rows[0]=EeEffect(start: h.start+1, key_end: 0, value_end: 0, stop: c)
+	return 1
+
+fn ee_label(table: Slice[u8], tag: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var start: u32=0
+	var index: u32=0
+	for i in 0..<table.len:
+		if table[i]==124:
+			if index==tag: return ee_copy(edit dst:, text: table.tail(start).take(i-start))
+			index+=1
+			start=i+1
+	return 0
+
+fn ee_slot_label(tag: u32, edit dst: Slice[u8]) -> u32:
+	return ee_label(table: b"p0|p1|p2|visible|divisor|primary|secondary|again|serial|armed|timerValue|timerFailed|timerRefuse|", tag:, edit dst:)
+
+fn ee_quote(edit dst: Slice[u8], pos: u32, s: Slice[u8]) -> u32:
+	return as_u32(ks_debug_str(edit dst:, pos: as_u64(pos), value: s))
+
+fn ee_arg(edit dst: Slice[u8], pos: u32, x: u64) -> u32:
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let n=base_digits(bits: x, is_signed: false, edit dst: digits.as_mut_slice())
+	return ee_append(edit dst:, pos:, s: digits.as_slice().take(as_u32(n)))
+
+fn ee_option(present: bool, value: u64, edit dst: Slice[u8]) -> u32:
+	if not present: return ee_copy(edit dst:, text: b"None")
+	let a=ee_copy(edit dst:, text: b"Some(")
+	let b=ee_arg(edit dst:, pos: a, x: value)
+	return ee_append(edit dst:, pos: b, s: b")")
+
+fn ee_expected_channel(m: Slice[u64], channel, verdict: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if channel==0: return ee_label(table: MODEL_VERDICTS, tag: verdict, edit dst:)
+	if channel==3: return ee_option(present: m[12]!=0, value: m[12], edit dst:)
+	var buf: FixedArray[u8, 96]=fixed_new()
+	var name: FixedArray[u8, 16]=fixed_new()
+	if channel==4:
+		let len=ee_expected_text(m:, key: 13, edit dst: buf.as_mut_slice())
+		return ee_quote(edit dst:, pos: 0, s: buf.as_slice().take(len))
+	if channel==1:
+		var pos=ee_copy(edit dst:, text: b"[")
+		for i in 0..<as_u32(m[8]):
+			let code=ee_call(m:, index: i)
+			if i!=0: pos=ee_append(edit dst:, pos:, s: b", ")
+			pos=ee_append(edit dst:, pos:, s: b"(")
+			let len=ee_slot_label(tag: code&15, edit dst: name.as_mut_slice())
+			pos=ee_quote(edit dst:, pos:, s: name.as_slice().take(len))
+			if code>=16: pos=ee_append(edit dst:, pos:, s: b", \"mutate\"")
+			else: pos=ee_append(edit dst:, pos:, s: b", \"reply\"")
+			pos=ee_append(edit dst:, pos:, s: b", [6, 0, 0, 0, 0])")
+		return ee_append(edit dst:, pos:, s: b"]")
+	// UTF-8 order of the thirteen authored slot names.
+	let keys=b"\x07\x09\x04\x00\x01\x02\x05\x06\x08\x0b\x0c\x0a\x03"
+	var p=ee_copy(edit dst:, text: b"{")
+	for i in 0..<keys.len:
+		let key=as_u32(keys[i])
+		let len=ee_expected_text(m:, key:, edit dst: buf.as_mut_slice())
+		if len==0: continue
+		if p!=1: p=ee_append(edit dst:, pos: p, s: b", ")
+		let k=ee_slot_label(tag: key, edit dst: name.as_mut_slice())
+		p=ee_quote(edit dst:, pos: p, s: name.as_slice().take(k))
+		p=ee_append(edit dst:, pos: p, s: b": [")
+		p=ee_quote(edit dst:, pos: p, s: buf.as_slice().take(len))
+		p=ee_append(edit dst:, pos: p, s: b"]")
+	return ee_append(edit dst:, pos: p, s: b"}")
+
+@export_abi
+pub fn ee_actual_channel(rows: Slice[EeEffect], data: Slice[u8], write: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if rows.len==0 or rows[0].start>=rows.len or rows[0].stop>data.len: return 0
+	var pos: u32=0
+	if write: pos=ee_copy(edit dst:, text: b"{")
+	else: pos=ee_copy(edit dst:, text: b"[")
+	for i in 1..<rows[0].start+1:
+		let r=rows[i]
+		if r.start>r.key_end or r.key_end>r.value_end or r.value_end>r.stop or r.stop>rows[0].stop: return 0
+		let key=data.tail(r.start).take(r.key_end-r.start)
+		let value=data.tail(r.key_end).take(r.value_end-r.key_end)
+		if write:
+			var same=false
+			if i>1:
+				let prev=rows[i-1]
+				same=base_compare(a: data.tail(prev.start).take(prev.key_end-prev.start), b: key)==0
+				if not same: pos=ee_append(edit dst:, pos:, s: b"]")
+				pos=ee_append(edit dst:, pos:, s: b", ")
+			if not same:
+				pos=ee_quote(edit dst:, pos:, s: key)
+				pos=ee_append(edit dst:, pos:, s: b": [")
+			pos=ee_quote(edit dst:, pos:, s: value)
+		else:
+			if i>1: pos=ee_append(edit dst:, pos:, s: b", ")
+			pos=ee_append(edit dst:, pos:, s: b"(")
+			pos=ee_quote(edit dst:, pos:, s: key)
+			pos=ee_append(edit dst:, pos:, s: b", ")
+			pos=ee_quote(edit dst:, pos:, s: value)
+			pos=ee_append(edit dst:, pos:, s: b", [")
+			for j in r.value_end..<r.stop:
+				if j!=r.value_end: pos=ee_append(edit dst:, pos:, s: b", ")
+				pos=ee_arg(edit dst:, pos:, x: as_u64(data[j]))
+			pos=ee_append(edit dst:, pos:, s: b"])")
+	if not write: return ee_append(edit dst:, pos:, s: b"]")
+	if rows[0].start>0: pos=ee_append(edit dst:, pos:, s: b"]")
+	return ee_append(edit dst:, pos:, s: b"}")
+
+// Publish a step atomically. On a short loan the cursor and count roll
+// back together. The caller can grow all loans and retry without re-driving.
+@export_abi
+pub fn ee_channels(m: Slice[u64], step, result, actual: u32, mounted: bool, calls: Slice[EeEffect], args: Slice[u8], writes: Slice[EeEffect], values: Slice[u8], armed: bool, deadline: u64, content: Slice[u8], edit a: Slice[u8], edit b: Slice[u8], edit index: Slice[u32], edit text: Slice[u8]) -> u32:
+	requires index.len>=2
+	facets no_gc, fuel
+	let count=index[0]
+	let cursor=index[1]
+	for channel in 0..<5:
+		if channel==0 and result<3: continue
+		if channel!=0 and not mounted: break
+		var verdict: u32=0
+		if result>=3: verdict=result-3
+		let n=ee_expected_channel(m:, channel:, verdict:, edit dst: a)
+		var k: u32=0
+		if channel==0: k=ee_label(table: MODEL_VERDICTS, tag: actual, edit dst: b)
+		if channel==1: k=ee_actual_channel(rows: calls, data: args, write: false, edit dst: b)
+		if channel==2: k=ee_actual_channel(rows: writes, data: values, write: true, edit dst: b)
+		if channel==3: k=ee_option(present: armed, value: deadline, edit dst: b)
+		if channel==4: k=ee_quote(edit dst: b, pos: 0, s: content)
+		var status: u32=0
+		if n<=a.len and k<=b.len: status=ee_report(edit rows: index, edit text:, step:, channel:, expected: a.take(n), actual: b.take(k))
+		if status==0 or status==3 or n==0 or k==0:
+			index[0]=count
+			index[1]=cursor
+			if n==0 or k==0: return 3
+			return status
+	return 1
+
+
+@export_abi
+pub fn ee_reference_reason(code: u32, edit dst: Slice[u8]) -> u32:
+	if code==1: return ee_copy(edit dst:, text: b"the native task or mutation supersedes its pending instance; the fixture asks for independent work")
+	if code==2: return ee_copy(edit dst:, text: b"oracle models running sessions only")
+	if code==3: return ee_copy(edit dst:, text: b"the fixture has no owner-pause input")
+	if code==4: return ee_copy(edit dst:, text: b"the posted comparison drives posted presses only")
+	if code==5: return ee_copy(edit dst:, text: b"the fixture has no reload input")
+	if code==6: return ee_copy(edit dst:, text: b"the fixture has no durable checkpoint import")
+	if code==7: return ee_copy(edit dst:, text: b"Contract work belongs to the mounted root; child unmount cannot retire its request")
+	if code==8: return ee_copy(edit dst:, text: b"the fixture has one mounted sender bound to its requesting owner")
+	return 0

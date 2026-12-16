@@ -1,0 +1,73 @@
+from "shared.lsrk" import LcSpan
+from "jobs.lsrk" import lc_job_start, lc_job_poll, lc_job_reply
+from "frames.lsrk" import LaFramePayload, LaFrameOwner, LaFrameCall, LaChildResult
+from "layout_job.lsrk" import LaLayoutNode, LaLayoutJobState, LaLayoutOffer, la_layout_new, la_layout_start, la_layout_node, la_layout_offer, la_layout_poll, la_layout_reply, la_layout_deliver, la_layout_borrow
+from "layout_walk.lsrk" import LaLayoutFragment, LaLayoutWalk, LaLayoutEdge, LaLayoutVisit, la_layout_publish, la_layout_walk, la_layout_visit, la_layout_next
+from "solvers.lsrk" import LaSolverReply, la_solver_reply
+
+// A scripted block provider exercises the real layout owner together
+// with the corpus slice controller. No layout algorithm is simulated.
+fn lc_test_provider(refuse: bool) -> bool:
+	var state=la_layout_new(session: 83, generation: 2, job: 17, tree: 5, arena: 9)
+	var nodes: Arena[LaLayoutNode]=arena_new(0)
+	var frames: Arena[LaFramePayload]=arena_new(0)
+	var edges: Arena[LaLayoutEdge]=arena_new(0)
+	var fragments: Arena[LaLayoutFragment]=arena_new(0)
+	var visits: Arena[LaLayoutVisit]=arena_new(0)
+	var budget: FixedArray[u32,1]=fixed_new()
+	var controller: FixedArray[u64,3]=fixed_new()
+	var span=LcSpan(first: 0, count: 0)
+	var tickets: FixedArray[u64,2]=fixed_new()
+	let root: u64=0x200000000
+	if not la_layout_node(edit nodes:, key: root, style: 3, display: 0, measured: false, source: 0): return false
+	if not la_layout_start(edit state:, nodes:, edit stack: frames, root:, space: 1): return false
+	if lc_job_start(edit state: controller.as_mut_slice(), edit batch: span, slices: 2)!=0: return false
+	var offer=la_layout_offer()
+	budget[0]=4096
+	if not la_layout_poll(edit state:, nodes:, stack: frames, remaining: budget[0], edit offer:): return false
+	if offer.operation!=0 or offer.node.key!=root: return false
+	var request=la_solver_reply(2)
+	request.shape=0x200000007
+	if not la_layout_reply(edit state:, nodes:, edit stack: frames, fragments:, offer:, reply: request, continuation: 13, left: 0, edit budget: budget.as_mut_slice()): return false
+	if state.phase!=4 or budget[0]!=0 or (state.batch>>32)!=2: return false
+	let issued=state.owner.issued
+	tickets[0]=(issued<<32)|as_u64(as_u32(state.batch))
+	tickets[1]=tickets[0]+1
+	if lc_job_poll(edit state: controller.as_mut_slice(), edit batch: span, event: 2, tickets: tickets.as_slice())!=1: return false
+	// An out-of-order response must not consume a slot.
+	if lc_job_reply(edit state: controller.as_mut_slice(), edit batch: span, tickets: tickets.as_slice(), ticket: tickets[1], result: 0)!=8: return false
+	if span.first!=0 or span.count!=2: return false
+	if lc_job_reply(edit state: controller.as_mut_slice(), edit batch: span, tickets: tickets.as_slice(), ticket: tickets[0], result: 0)!=1: return false
+	if lc_job_reply(edit state: controller.as_mut_slice(), edit batch: span, tickets: tickets.as_slice(), ticket: tickets[1], result: 0)!=0: return false
+	if span.count!=0 or controller[0]!=0: return false
+	if la_layout_deliver(edit state:, edit stack: frames, session: 83, job: 16, ticket: issued, shaping: 0x200000009): return false
+	if not la_layout_deliver(edit state:, edit stack: frames, session: 83, job: 17, ticket: issued, shaping: 0x200000009): return false
+	budget[0]=4096
+	if not la_layout_poll(edit state:, nodes:, stack: frames, remaining: budget[0], edit offer:): return false
+	if offer.call.frame.shaping!=0x200000009 or offer.call.frame.continuation!=13: return false
+	var response=la_solver_reply(3)
+	if refuse:
+		response.tag=4
+		response.answer.tag=3
+		response.answer.error=51
+	else:
+		response.answer.tag=1
+		response.answer.proof=1
+		response.answer.fragment=la_layout_publish(edit fragments:, edges:, node: root, width: 960, height: 320, first: 0, count: 0)
+	if not la_layout_reply(edit state:, nodes:, edit stack: frames, fragments:, offer:, reply: response, continuation: 0, left: 4095, edit budget: budget.as_mut_slice()): return false
+	var walk=la_layout_walk(session: 0, job: 0, root: 0)
+	if budget[0]!=4095 or (state.phase!=2 and state.phase!=3): return false
+	let action=lc_job_poll(edit state: controller.as_mut_slice(), edit batch: span, event: state.phase+2, tickets: tickets.as_slice().take(0))
+	if refuse:
+		return action==3 and state.error.error==51 and not la_layout_borrow(state:, edit walk:)
+	if action!=2 or not la_layout_borrow(state:, edit walk:): return false
+	var visit=la_layout_visit()
+	if la_layout_next(edit walk:, session: 83, job: 17, fragments:, edges:, edit stack: visits, edit visit:)!=1: return false
+	if visit.node!=root or visit.fragment!=0 or visit.width!=15.0 or visit.height!=5.0: return false
+	return la_layout_next(edit walk:, session: 83, job: 17, fragments:, edges:, edit stack: visits, edit visit:)==2
+
+pub fn test_lc_provider_accept() -> bool:
+	return lc_test_provider(false)
+
+pub fn test_lc_provider_refuse() -> bool:
+	return lc_test_provider(true)

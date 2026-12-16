@@ -27,6 +27,13 @@
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
     "vectors": "49b85cbe407fe30242a0e74ff9de1312744ffb056715d09d07519ccc8fc69f65"
   },
+  "candidates.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sample": "43140a6bf9dae8a381da3bece6685aab4d012c0d943e9279b09126fef04c5853",
+    "source": "a1d11aac5768ebf5a1828050f47abff1cae792989d739254d3aa91ed6e5debcb",
+    "tests": "f089932a8c4facf14660d0e9d04008f56d01691a7f21ebf36bc58a52d9c6739b",
+    "vectors": "a1735f5f915d6bbcdca6b82dc0c3c1d498f5f219b342660b58c160a4400e10b5"
+  },
   "column.lsrk": {
     "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
     "sample": "b9e470c6e158b29cf38c1fccbfd1857241329d5462a2a97999f5b4a460a45873",
@@ -61,6 +68,13 @@
     "source": "c20b0f6df24ad72a9fd454596faa47c5f6b9ad43a7254d4f72e84797f9e7b197",
     "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
     "vectors": "e24df1d7d6d996b1d3c6641c71dba9d8349096bfbee462778cd18750e6cfebf8"
+  },
+  "literal_data.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sample": "dfb0df2f6eb7550a6a2dcc34f466e44210233d17adcec7a9d8e614a300c05756",
+    "source": "489663aed1435e1f5544fc5fe2e9d63735b6945caa9ef1c9625d11b5d275661c",
+    "tests": "f089932a8c4facf14660d0e9d04008f56d01691a7f21ebf36bc58a52d9c6739b",
+    "vectors": "100a64ec7f522638e3214e78afb4cccaac5794d16c46172c5fd700895d255ab2"
   },
   "markup.lsrk": {
     "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -105,10 +119,10 @@
     "vectors": "18d4a85991556f01e56aaa64306d722e232f708d03745897db22dff429e3427f"
   },
   "writer.lsrk": {
-    "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "sample": "8114f62806df9dd620599f4f31f582d767d9a99409a9b60eaa4e9d03e80b7610",
-    "source": "240e9e2f15499e1bed5acf585457075dd440c60e1b7b478f601eeb1436811cd2",
-    "tests": "038c6b789437188b974e4fabbe8d8b214d95d9a8fd235e6e897e58c52ebd0b7e",
-    "vectors": "9f4ef4f682446babd435f6d20b45d2f4f862e987389421d3067c61ac00b6ef26"
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sample": "651f3ac41dc295cdfde999755c68f8da0fef378c3009edc2071a6f0013d0e446",
+    "source": "af51104f1b81c7a9de834d7351c670804d692dd8ecd183cece226bd789ebee39",
+    "tests": "f089932a8c4facf14660d0e9d04008f56d01691a7f21ebf36bc58a52d9c6739b",
+    "vectors": "8e56630630da5157af776e0ec0cbe623810762685093bdc2aaafa112989ec107"
   }
 }

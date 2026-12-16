@@ -17,12 +17,9 @@ impl SourceMap {
         let mut dials = vec![];
         let mut aliases = vec![];
         let mut decls = vec![];
-        let app = self
-            .sources
-            .app_design_source
-            .map_or(u32::MAX, |i| i as u32);
-        for (id, text) in self.sources.texts.iter().enumerate() {
-            let design = super::LocDesign::parse(self.sources.home(id), text, id as u32 == app)?;
+        let app = self.loc_units().app().map_or(u32::MAX, |i| i as u32);
+        for (id, home, text) in self.loc_designs(true) {
+            let design = super::LocDesign::parse(home, text, id as u32 == app)?;
             let base = loan.bytes.len() as u32;
             if !design.fields.is_empty() {
                 loan.bytes.extend_from_slice(&design.data)
@@ -37,13 +34,20 @@ impl SourceMap {
                 coords.extend_from_slice(&r[4..6]);
             }
         }
+        let starts = self
+            .sites
+            .nodes
+            .iter()
+            .flat_map(|node| node.omitted.iter().map(|(_, s, _)| *s))
+            .collect();
+        let mut ends = self.loc_extents(starts).into_iter();
         let mut emitted = vec![];
         let mut requests = vec![];
         for (node, site) in self.sites.nodes.iter().enumerate() {
             let start = emitted.len() as u32;
             emitted.extend(site.rows.iter().map(|r| r.0 as u32));
             for (row, s, name) in &site.omitted {
-                let end = self.sites.extents.get(s).unwrap_or(s);
+                let end = ends.next().unwrap();
                 requests.extend([node as u32, *row as u32, start, site.rows.len() as u32]);
                 requests.extend(loan.put(name));
                 requests.extend([s.source_id, s.line, s.col, end.line, end.end_col]);

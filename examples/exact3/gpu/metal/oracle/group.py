@@ -32,7 +32,8 @@ def run(args, log, negative=False):
 
 def test(negative=False):
     data=json.loads(run([laser,"test",work/"cases.lsrk","--json"],"replay.log",negative))
-    assert set(data["arms"])=={"pilot","native-o3","native-asan-ubsan"}
+    from test_report import completed
+    completed(data,work/"cases.lsrk",negative=negative)
     if negative:
         assert data["failed"]>0
         return data["failed"]
@@ -67,7 +68,7 @@ def mutations():
 
 
 module=work/("gm_"+group+".lsrk")
-for path in [Path("../shared.lsrk"),Path("../vendor/base/006/digest.lsrk"),Path("../reports/duration.lsrk"),
+for path in [Path("../shared.lsrk"),Path("../vendor/base/007/digest.lsrk"),Path("../reports/duration.lsrk"),
              *(Path(s) for s in Path("join.txt").read_text().splitlines())]:
     shutil.copyfile(path,work/path.name)
 if mode=="replay":

@@ -1,0 +1,58 @@
+from "types.lsrk" import ClNoted, ClTokens
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "design.lsrk" import ClDesignState, cl_design_note, cl_design_prepare, cl_design_probe
+
+// Source tables are handle 0 in each field's store. Handle 1 is the
+// prepared replacement. One job owns both until Forma checks the probe.
+fn cl_params_source_design() -> FormaDesign:
+  return FormaDesign(name: 0, axes: 0, dials: 0, tokens: 0, exports: 0, icons: 0, components: 0, params: 0)
+
+// Select a free exact.probeN namespace once for all batches. Only the
+// first segment after the prefix can reserve a stem, including N=0.
+@export_abi
+pub fn cl_params_stem(names: Slice[u8], edit used: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  for i in 0..<used.len: used[i]=0
+  var pos: u32=0
+  while pos<names.len:
+    let p=cl_params_pair(data: names, pos:)
+    if p.end==0: return CL_NONE
+    pos=p.end
+    let name=names.tail(p.key).take(p.value-p.key)
+    if name.len<=11 or not name.eq_at(0, b"exact.probe"): continue
+    var i: u32=11
+    var n: u64=0
+    while i<name.len and name[i]>=48 and name[i]<=57:
+      n=n*10+as_u64(name[i]-48)
+      if n>=as_u64(used.len): break
+      i=i+1
+    if n>=as_u64(used.len) or i==11: continue
+    if i>12 and name[11]==48: continue
+    if i==name.len or name[i]==46: used[as_u32(n)]=1
+  for i in 0..<used.len:
+    if used[i]==0:
+      let at=cl_put(edit dst:, pos: 0, part: b"exact.probe")
+      return cl_decimal(edit dst:, pos: at, value: i)
+  return CL_NONE
+
+// Output table handles followed by one override ordinal per original
+// parameter. CL_NONE preserves the original value and conditions.
+@export_abi
+pub fn cl_params_probe(generation: u64, changes: Slice[u32], edit plan: Slice[u32]) -> u32:
+  facets fuel
+  if plan.len<2: return CL_NONE
+  var designs: Arena[FormaDesign]=arena_new(0)
+  if not designs.push(cl_params_source_design()): return CL_NONE
+  var state=cl_design_note(generation:, design: 0, packages: CL_NONE, theme: CL_NONE)
+  if not cl_design_prepare(edit state:, generation:, designs:, parsed: 0, merged: 0, has_params: true): return CL_NONE
+  for i in 0..<plan.len: plan[i]=CL_NONE
+  for i in 0..<changes.len:
+    let index=changes[i]
+    if index>=plan.len-2: return CL_NONE
+    plan[index+2]=i
+  let id=cl_design_probe(state:, generation:, edit designs:, params: 1, tokens: 1)
+  if id==CL_NONE: return CL_NONE
+  let candidate=designs.at(id)
+  plan[0]=candidate.params
+  plan[1]=candidate.tokens
+  return id

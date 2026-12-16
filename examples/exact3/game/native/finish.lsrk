@@ -1,0 +1,8 @@
+// Finish both active applications before resolving the nested result.
+// A native application with no result still takes priority over wgpu.
+@export_abi
+pub fn gn_finished(refused,native,wgpu: bool) -> u32:
+	if refused: return 1
+	if native: return 2
+	if wgpu: return 3
+	return 0

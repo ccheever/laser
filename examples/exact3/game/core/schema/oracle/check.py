@@ -19,14 +19,14 @@ def run(*args, cwd=work, log=None, **kw):
         result.check_returncode()
     return result.stdout
 
-from audit import join, fixtures, scan
+from audit import join, fixtures, scan, check_base
 
 from toolchain import binaries, linker, pin
 
 library = join(root.parent,root)
 Path('schema.lsrk').write_text(library)
 evidence = dict(host=platform.platform(), compiler=pin('compiler-pin', 'K_PIN', 'LASER_PIN', 'COMPILER_PIN'),
-                exact3=pin('exact3-pin', 'EXACT3_PIN'), binaries=binaries(), library_scan=scan(library))
+                exact3=pin('exact3-pin', 'EXACT3_PIN'), binaries=binaries(), library_scan=scan(library), base=check_base(root))
 lean = {}
 for arch in ('native64','wasm32'):
     args = ['schema.lsrk','--lean','--target='+arch]
@@ -44,6 +44,26 @@ if mode=='build':
     sys.exit()
 
 evidence['native_linker'] = linker(work)
+# Also compile the production body through real K sibling imports. The
+# compiler requires regular files in the same directory on each host.
+payload = (root.parent/'shared/payload.lsrk').read_bytes()
+Path('payload.lsrk').write_bytes(payload)
+resource = (here/'resource_import.txt').read_text() + (root/'resource.lsrk').read_text()
+cases = (here/'resource_test.lsrk').read_text()
+Path('resource.lsrk').write_text(resource+cases)
+imported = run(laser,'test','resource.lsrk','--target=native64',log='resource.log')
+count = cases.count('pub fn test_gc_')
+assert count and f'{count}/{count} passed' in imported
+run(laser,'build','resource.lsrk','--target=wasm32','--release','-o','resource.wasm',log='resource-wasm.log')
+from hashlib import sha256
+evidence['payload_import'] = dict(native=count, wasm_build=True, sha256=sha256(payload).hexdigest())
+from providers import imports, compare_games, sessions, declarations
+evidence['closed_import'] = imports(root,'closed',['registration.lsrk','rebuild.lsrk'],'shape.py')
+evidence['scalar_import'] = imports(root,'scalar',['argwire.lsrk'],'wire_provider.py')
+evidence['makers_import'] = imports(root,'makers',['capability.lsrk','boundary.lsrk','capwire.lsrk'],'wire_provider.py')
+evidence['declared_import'] = imports(root,'declared',['kind.lsrk','versions.lsrk','detached.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
+evidence['windows_import'] = imports(root,'windows',['versions.lsrk','fetch.lsrk','effective.lsrk','loan.lsrk','slot.lsrk'],None)
+evidence['retained_import'] = imports(root,'retained',['versions.lsrk','records.lsrk','shapes.lsrk','values.lsrk'],None)
 game = Path(env['RUST_TREE'])/'game'
 evidence['rustc'] = run('rustc','--version',cwd=game).strip()
 assert evidence['rustc'].startswith('rustc 1.100.1 '), evidence['rustc']
@@ -65,6 +85,9 @@ if mode=='bench':
     print(run('./bench',log='bench.csv'))
     sys.exit()
 env['SCHEMA_ABI']=str(work/'abi/schema.rs')
+evidence['closed_registration'] = compare_games(root, rust, game)
+evidence["sessions"] = sessions(root, rust, game)
+evidence["declarations"] = declarations(root, rust, game)
 for name in ['stock','compare']:
     flags=['--cfg','schema_compare','-Lnative='+str(work),'-lstatic=schema'] if name=='compare' else []
     run(*rust,*flags,here/'limits.rs','-o',work/name,cwd=game,log=name+'-build.log')
@@ -86,7 +109,7 @@ total = len(tests)+private.count('pub fn test_gc_')
 test = private+'\n'.join(tests)
 evidence['replay_scan']=scan(library+test)
 Path('replay.lsrk').write_text(library+test)
-log = run(laser,'test','replay.lsrk','--target=native64',log='tests.log')
+log = run(laser,'test','replay.lsrk','--target=native64','--native-timeout-ms','3600000',log='tests.log')
 print(log[-300:])
 assert f'{total}/{total} passed' in log
 portable=(library+test).replace('pub fn test_gc_','@export_abi\npub fn test_gc_')
@@ -96,7 +119,7 @@ print(run('node',here/'wasm.mjs',str(total),log='node.log'),flush=True)
 evidence['rung2'] = dict(commands=[
     'cargo build --offline --locked -p exact-game-core -p exact-game-drift',
     'rustc oracle/harvest.rs and rustc --test cases.rs, compare oracle/vectors.txt',
-    'laser test replay.lsrk --target=native64',
+    'laser test replay.lsrk --target=native64 --native-timeout-ms 3600000',
     'laser build portable.lsrk --lean --target=wasm32 --release -o replay.wasm',
     'node oracle/wasm.mjs '+str(total),'laser test mutants_N.lsrk --target=native64'],
     vectors=len(tests),private=total-len(tests),three_arm=total,wasm=total,

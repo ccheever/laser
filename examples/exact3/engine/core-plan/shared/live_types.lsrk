@@ -1,0 +1,9 @@
+// One immutable clock image per accepted turn. A pending turn builds
+// a separate image. The session lends only the committed handle.
+pub record CpLiveImage:
+	ready: bool
+	words: u32
+	bytes: u32
+	key: u32
+	has_due: bool
+	deadline: u64

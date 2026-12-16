@@ -1,5 +1,5 @@
-        let mut visits=tables.sides.entries.iter().flat_map(|(&k,(e,_))|[k,e.node as u64,e.outlet as u64]).collect::<Vec<_>>();
-        let wants=!visits.is_empty();
+        let mut keys=Vec::new();
+        let wants=!entries.rows.is_empty();
         for (row,node,outlet) in projection_order(&reader,&self.roots,wants)? {
             let id=row.id;
             let registered=numbers.number(&reader,id).map_err(fault)?;
@@ -15,5 +15,5 @@
             if KEYED {keyed.walked_with_key(&host,row_key);}
             rows.insert(host.row.id,tables.items.len());
             if let Some((outlet,key))=host.outlet.zip(row_key) {
-                assert!(ce_bindings::ce_projection_entries(key,node,outlet,&mut visits).unwrap());
+                keys.extend([key,node.into(),outlet.into()]);
             }

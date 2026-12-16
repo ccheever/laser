@@ -8,6 +8,7 @@ from pathlib import Path
 from audit import audit
 
 env = os.environ
+env["CH_ROOT"] = str(Path.cwd().resolve())
 laser = env["LASER"]
 root = Path(env["RUST_TREE"]).resolve()
 tmp = tempfile.TemporaryDirectory()

@@ -1,0 +1,143 @@
+fn cl_wc_media(t:Slice[u8],p:u32) -> bool:
+  return t[p+20]==1 and (cl_wc_is(t:,p:p,name:b"audio") or cl_wc_is(t:,p:p,name:b"video"))
+
+fn cl_wc_source(t:Slice[u8],a:u32) -> bool:
+  return t[a+20]>=20 or cl_wc_is(t:,p:a,name:b"src")
+
+fn cl_wc_sources(t:Slice[u8],edit media:Arena[u32]) -> bool:
+  facets no_gc, fuel
+  var p=cl_wc_body(t:,p:0)
+  while p<t.len:
+    if cl_wc_media(t:,p:):
+      var a=cl_wc_first(t:,p:p)
+      while a<t.read_u32_le(p) and t[a+20]>=10:
+        if cl_wc_source(t:,a:):
+          var x=a
+          if t[a+20]<20: x=cl_wc_first(t:,p:a)
+          if (t[x+20]==23 or t[x+20]==24) and not media.push(x): return false
+        a=t.read_u32_le(a)
+    p=cl_wc_body(t:,p:p)
+  return true
+
+fn cl_wc_wav(text:Slice[u8]) -> bool:
+  return text.len>=4 and cl_wc_ci(a:text.tail(text.len-4),b:b".wav")
+
+fn cl_wc_declared(t,pattern:Slice[u8],built:bool) -> bool:
+  facets no_gc, fuel
+  var i=cl_wc_first(t:,p:0)
+  while i<t.len and t[i+20]==9:
+    if built:
+      if cl_wc_fits(pattern:,path:t.tail(i+21).take(t.read_u32_le(i+12))): return true
+    else if cl_wc_is(t:,p:i,name:pattern): return true
+    i=t.read_u32_le(i)
+  return false
+
+// The outer concatenation owns its direct operands, including operands
+// of nested additions. Template holes still have independent expression walks.
+fn cl_wc_pattern(t:Slice[u8],x:u32,edit pattern:Arena[u8]) -> bool:
+  facets no_gc, fuel
+  var i=x
+  while i<t.read_u32_le(x):
+    let parent=t.read_u32_le(i+4)
+    if i!=x and t[parent+20]==21 and t[i+20]!=22:
+      if pattern.len==0 or pattern.at(pattern.len-1)!=255:
+        if not pattern.push(255): return false
+    else if t[i+20]==31 or t[i+20]==21:
+      i=cl_wc_first(t:,p:i)
+      continue
+    else if t[i+20]==20 or t[i+20]==22:
+      let s=t.tail(i+21).take(t.read_u32_le(i+12))
+      for j in 0..<s.len:
+        if not pattern.push(s[j]): return false
+    else if pattern.len==0 or pattern.at(pattern.len-1)!=255:
+      if not pattern.push(255): return false
+    i=t.read_u32_le(i)
+  return true
+
+fn cl_wc_shown(pattern,hole:Slice[u8],edit dst:Slice[u8],edit n:u32) -> unit:
+  facets no_gc, fuel
+  var offset:u32=0
+  for i in 0..<pattern.len:
+    if pattern[i]==255:
+      cl_wc_put(edit dst:,edit n:,s:pattern.tail(offset).take(i-offset))
+      cl_wc_put(edit dst:,edit n:,s:hole)
+      offset=i+1
+  cl_wc_put(edit dst:,edit n:,s:pattern.tail(offset))
+
+fn cl_wc_fit_text(t,pattern:Slice[u8],edit dst:Slice[u8],edit n:u32) -> unit:
+  let head=cl_wc_first(t:,p:0)
+  if t[head+20]!=9:
+    cl_wc_put(edit dst:,edit n:,s:b"the app declares no `sound`")
+  else:
+    cl_wc_put(edit dst:,edit n:,s:b"no `sound` line fits `")
+    cl_wc_shown(pattern:,hole:b"*",edit dst:,edit n:)
+    cl_wc_put(edit dst:,edit n:,s:b"`")
+
+fn cl_wc_sound_path(t:Slice[u8],x:u32,edit dst:Slice[u8],edit n:u32) -> unit:
+  facets no_gc, fuel
+  if t[x+20]==20:
+    let text=t.tail(x+21).take(t.read_u32_le(x+12))
+    if text.len<7 or not text.eq_at(0,b"assets/") or not cl_wc_wav(text): return
+    if cl_wc_declared(t:,pattern:text,built:false) or cl_wc_seen(t:,dst:,n:,p:x): return
+    let start=cl_wc_begin(edit dst:,edit n:,p:x,code:17)
+    cl_wc_put(edit dst:,edit n:,s:b"\x22")
+    cl_wc_put(edit dst:,edit n:,s:text)
+    cl_wc_put(edit dst:,edit n:,s:b"\x22 is not a declared sound, so each step or `playSound` that plays it is dropped at run time and nothing sounds (the journal says `\x22")
+    cl_wc_put(edit dst:,edit n:,s:text)
+    cl_wc_put(edit dst:,edit n:,s:b"\x22 is not a declared sound`); declare it at the top level: `sound \x22")
+    cl_wc_put(edit dst:,edit n:,s:text)
+    cl_wc_put(edit dst:,edit n:,s:b"\x22`")
+    cl_wc_finish(edit dst:,start:,n:)
+  else if t[x+20]==21 or t[x+20]==31:
+    var mask:Arena[u8]=arena_new(0)
+    if not cl_wc_pattern(t:,x:,edit pattern:mask):
+      n=CL_WC_FULL
+      return
+    let pattern=mask.as_slice()
+    if not cl_wc_wav(pattern) or base_find(s:pattern,needle:b"assets/",start:0)<0: return
+    if cl_wc_declared(t:,pattern:,built:true) or cl_wc_seen(t:,dst:,n:,p:x): return
+    let start=cl_wc_begin(edit dst:,edit n:,p:x,code:17)
+    cl_wc_put(edit dst:,edit n:,s:b"`")
+    cl_wc_shown(pattern:,hole:b"\x24{\xe2\x80\xa6}",edit dst:,edit n:)
+    cl_wc_put(edit dst:,edit n:,s:b"` builds a sound's path, and ")
+    cl_wc_fit_text(t:,pattern:,edit dst:,edit n:)
+    cl_wc_put(edit dst:,edit n:,s:b": each step or `playSound` that plays one is dropped at run time and nothing sounds (the journal says `\xe2\x80\xa6 is not a declared sound`); declare every file it can name at the top level, a `sound \x22\xe2\x80\xa6\x22` line each")
+    cl_wc_finish(edit dst:,start:,n:)
+
+fn cl_wc_sound_expr(t:Slice[u8],x:u32,edit dst:Slice[u8],edit n:u32) -> unit:
+  facets no_gc, fuel
+  var i=x
+  while i<t.read_u32_le(x) and n<CL_WC_FULL:
+    let parent=t.read_u32_le(i+4)
+    if t[parent+20]!=31: cl_wc_sound_path(t:,x:i,edit dst:,edit n:)
+    i=cl_wc_first(t:,p:i)
+
+pub fn cl_warnings_sounds(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_valid(t): return CL_WC_BAD
+  var media:Arena[u32]=arena_new(0)
+  if not cl_wc_sources(t:,edit media:): return CL_WC_FULL
+  var n:u32=0
+  var i=cl_wc_first(t:,p:0)
+  while i<t.len and t[i+20]>=6:
+    var skip=t[i+20]==9
+    if t[i+20]==6 or t[i+20]==8:
+      for j in 0..<media.len:
+        let m=media.at(j)
+        if cl_wc_is(t:,p:i,name:t.tail(m+21).take(t.read_u32_le(m+12))): skip=true
+    let x=cl_wc_first(t:,p:i)
+    if not skip and x<t.read_u32_le(i): cl_wc_sound_expr(t:,x:,edit dst:,edit n:)
+    i=t.read_u32_le(i)
+  var p=cl_wc_reverse(t:,p:0)
+  while p!=0 and n<CL_WC_FULL:
+    if t[p+20]<5:
+      let is_media=cl_wc_media(t:,p:)
+      var a=cl_wc_first(t:,p:p)
+      while a<t.read_u32_le(p) and t[a+20]>=10:
+        if not is_media or not cl_wc_source(t:,a:):
+          var x=a
+          if t[a+20]<20: x=cl_wc_first(t:,p:a)
+          if x<t.read_u32_le(a): cl_wc_sound_expr(t:,x:,edit dst:,edit n:)
+        a=t.read_u32_le(a)
+    p=cl_wc_reverse(t:,p:)
+  return n

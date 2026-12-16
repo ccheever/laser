@@ -1,0 +1,80 @@
+from "types.lsrk" import ClNoted, ClTokens
+from "forma_types.lsrk" import FormaDesign, FormaFolding
+from "params.lsrk" import cl_motion_tokens_and_var_tokens
+
+// A lowering invocation owns its sources, Forma handles, and once-only
+// token cache. Empty input and a failed parse are different cases.
+pub record ClDesignState:
+  generation: u64
+  source: ClNoted
+  parsed: u32
+  merged: u32
+  fold: u32
+  flags: u32
+  phase: u32
+
+pub fn cl_design_note(generation: u64, design, packages, theme: u32) -> ClDesignState:
+  let source=ClNoted(design:, packages:, theme:, tokens: 4294967295)
+  return ClDesignState(generation:, source:, parsed: 4294967295, merged: 4294967295, fold: 4294967295, flags: 0, phase: 0)
+
+// Phase 0 awaits the parse and merge. The motion merge ignores an
+// inline theme. Failed app parsing skips that merge but still permits
+// variable names from packages. The params group owns fold selection.
+pub fn cl_design_prepare(edit state: ClDesignState, generation: u64, designs: Arena[FormaDesign], parsed, merged: u32, has_params: bool) -> bool:
+  if state.generation!=generation or state.phase!=0: return false
+  let app=state.source.design!=4294967295
+  if parsed!=4294967295 and (not app or parsed>=designs.len): return false
+  let ok=not app or parsed!=4294967295
+  if merged!=4294967295 and (not ok or merged>=designs.len): return false
+  let flags=cl_motion_tokens_and_var_tokens(design: app, parsed: ok, packages: state.source.packages!=4294967295, merged: merged!=4294967295, params: has_params, theme: state.source.theme!=4294967295)
+  state.parsed=parsed
+  state.merged=merged
+  state.flags=flags
+  state.phase=2
+  if (flags&1)!=0: state.phase=1
+  return true
+
+// Phase 1 consumes exactly one motion completion. An absent handle
+// means a refusal. A param-only design uses Forma's default design.
+pub fn cl_design_motion(edit state: ClDesignState, generation: u64, folds: Arena[FormaFolding], result: u32) -> bool:
+  if state.generation!=generation or state.phase!=1: return false
+  if result!=4294967295 and result>=folds.len: return false
+  state.fold=result
+  state.phase=2
+  return true
+
+// A successful motion fold is reusable only for identical inputs.
+pub fn cl_design_reuse(state: ClDesignState, generation: u64) -> u32:
+  if state.generation!=generation or state.phase!=2 or (state.flags&2)==0: return 4294967295
+  return state.fold
+
+// Phase 2 consumes the name table built by the params group. The
+// caller supplies a present table handle even for an empty table.
+pub fn cl_design_publish(edit state: ClDesignState, generation: u64, edit cache: Arena[ClTokens], names: u32) -> bool:
+  requires names<4294967295
+  if state.generation!=generation or state.phase!=2: return false
+  var source=state.source
+  let parsed=source.design==4294967295 or state.parsed!=4294967295
+  let row=ClTokens(names:, designed: as_u8((state.flags&4)!=0), parsed: as_u8(parsed))
+  source.tokens=cache.len
+  if not cache.push(row): return false
+  state.source=source
+  state.phase=3
+  return true
+
+pub fn cl_design_cached(state: ClDesignState, generation: u64, cache: Arena[ClTokens]) -> u32:
+  if state.generation!=generation or state.phase!=3 or state.source.tokens>=cache.len: return 4294967295
+  return state.source.tokens
+
+// Clone the merged design for a range probe. The supplied replacement
+// tables have the probed param overrides and synthetic dial readers.
+// All other Forma tables stay shared and immutable.
+pub fn cl_design_probe(state: ClDesignState, generation: u64, edit designs: Arena[FormaDesign], params, tokens: u32) -> u32:
+  requires params<4294967295 and tokens<4294967295
+  if state.generation!=generation or state.merged>=designs.len: return 4294967295
+  var candidate=designs.at(state.merged)
+  candidate.params=params
+  candidate.tokens=tokens
+  let index=designs.len
+  if not designs.push(candidate): return 4294967295
+  return index

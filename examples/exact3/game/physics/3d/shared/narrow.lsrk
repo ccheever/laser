@@ -1,0 +1,38 @@
+// The stored mode chooses the narrow implementation for an attempt.
+// The terrain owner lends its surface end for each individual key.
+pub record P3Narrow:
+	terrain: bool
+
+sum P3NarrowKind:
+	Ordinary
+	Terrain
+
+pub fn p3_narrow_create(terrain: bool) -> P3Narrow:
+	return P3Narrow(terrain:)
+
+fn p3_narrow_kind(config: P3Narrow) -> P3NarrowKind:
+	if config.terrain: return P3NarrowKind.Terrain
+	return P3NarrowKind.Ordinary
+
+fn p3_narrow_ordinary(end, a, b: u32) -> u32:
+	return 0
+
+fn p3_narrow_surface(end, a, b: u32) -> u32:
+	if a==4 and b==4: return 3
+	if a==4 and end==0: return 1
+	if b==4 and end==1: return 2
+	return 0
+
+fn p3_narrow_apply(end, a, b: u32, narrow: fn(end: u32, a: u32, b: u32) -> u32) -> u32:
+	return narrow(end:, a:, b:)
+
+// The caller supplies geometry tags. Mode 0 is ordinary contact,
+// 1 and 2 select the source mesh and 3 produces an empty patch.
+pub fn p3_narrow_route(config: P3Narrow, end, a, b: u32) -> u32:
+	requires a<=4 and b<=4
+	let mode=p3_narrow_kind(config)
+	match mode:
+		P3NarrowKind.Ordinary:
+			return p3_narrow_apply(end:, a:, b:, narrow: p3_narrow_ordinary)
+		P3NarrowKind.Terrain:
+			return p3_narrow_apply(end:, a:, b:, narrow: p3_narrow_surface)

@@ -1,3 +1,12 @@
+import {checkNormalize} from './normalize.mjs'
+import {checkController} from './controller.mjs'
+import {checkProjection} from './projection.mjs'
+import {checkWritten} from './written.mjs'
+import {checkReason} from './reason.mjs'
+import {checkOutcome} from './outcome.mjs'
+import {checkItem} from './item.mjs'
+import {checkAsked} from './asked.mjs'
+import {checkNames} from './file_name.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 const {instance:{exports:k}}=await WebAssembly.instantiate(fs.readFileSync('manual.wasm'))
@@ -529,4 +538,4 @@ for(const path of ['','-','--','x','-input']){
         assert.equal(read(path,0,0),-2)
     }
 }
-console.log(calls)
+console.log(calls+checkNormalize(k)+checkController(k)+checkProjection(k)+checkNames(k)+checkAsked(k)+checkItem(k)+checkOutcome(k)+checkReason(k)+checkWritten(k))

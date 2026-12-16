@@ -1,0 +1,115 @@
+from "types.lsrk" import ClDesignScan, ClTyping, ClLowerCapture
+from "scan_ops.lsrk" import cl_theme_retained_scan
+
+// A validated expansion owns the arena. The design can change between
+// reads. The three equality keys come from that expansion's interners.
+pub record ClRetainedScan:
+  generation: u64
+  scan: ClDesignScan
+  typing: ClTyping
+  left: u32
+  live: bool
+
+pub record ClScanOwner:
+  generation: u64
+  ticket: u64
+  offer: u32
+  pending: u32
+  action: u32
+  declared: u32
+  views: u32
+  carried: u32
+  bound: u32
+
+pub fn cl_scan_open(generation: u64) -> ClScanOwner:
+  let none: u32=4294967295
+  return ClScanOwner(generation:, ticket: 0, offer: none, pending: none, action: 0, declared: none, views: none, carried: none, bound: none)
+
+pub fn cl_scan_find(rows: Arena[ClRetainedScan], generation: u64, id: u32) -> u32:
+  if id>=rows.len: return 4294967295
+  let row=rows.at(id)
+  if not row.live or row.generation!=generation: return 4294967295
+  return id
+
+// A lite pass borrows nothing. A full pass takes the offer once.
+// Discard a superseded snapshot even if a later bind fails.
+pub fn cl_scan_request(edit state: ClScanOwner, edit rows: Arena[ClRetainedScan], generation: u64, keep, stop: bool, declared, views, carried: u32) -> u32:
+  requires declared<4294967295 and views<4294967295 and carried<4294967295
+  let none: u32=4294967295
+  if state.generation!=generation or state.action!=0: return none
+  if not keep: return 0
+  if state.ticket==18446744073709551615: return none
+  if rows.len!=0 and rows.at(0).generation!=generation: return none
+  let offer=state.offer
+  var prior: FixedArray[u32,5]=fixed_new()
+  var count: u32=0
+  if offer!=none:
+    if cl_scan_find(rows:, generation:, id: offer)==none: return none
+    let scan=rows.at(offer).scan
+    prior[0]=scan.declared
+    prior[1]=scan.views
+    prior[2]=scan.carried_rows
+    prior[3]=scan.read
+    prior[4]=scan.rows
+    count=5
+  let action=cl_theme_retained_scan(keep:, stop:, declared:, views:, carried:, offer: prior.as_slice().take(count))
+  if (action&2)!=0:
+    state.pending=offer
+  else if offer!=none:
+    var old=rows.at(offer)
+    old.live=false
+    rows[offer]=old
+  state.ticket+=1
+  state.offer=none
+  state.bound=none
+  state.action=action
+  state.declared=declared
+  state.views=views
+  state.carried=carried
+  return action
+
+// A fresh pass must supply read, grouped rows and left. Reuse borrows
+// the admitted scan unchanged. Both paths need a new binding against
+// this design. A stopped scan is retained without writing rows or left.
+pub fn cl_scan_bind(edit state: ClScanOwner, edit rows: Arena[ClRetainedScan], edit capture: ClLowerCapture, generation, ticket: u64, typing: ClTyping, read, grouped, left, bound: u32) -> u32:
+  let none: u32=4294967295
+  if state.generation!=generation or state.ticket!=ticket or state.action==0: return none
+  if bound==none or typing.scope==none or typing.shapes==none: return none
+  var selected=state.pending
+  if selected==none:
+    if read==none or grouped==none or left==none: return none
+    selected=rows.len
+    let scan=ClDesignScan(declared: state.declared, views: state.views, carried_rows: state.carried, read:, rows: grouped)
+    if not rows.push(ClRetainedScan(generation:, scan:, typing:, left:, live: true)): return none
+  else if cl_scan_find(rows:, generation:, id: selected)==none:
+    return none
+  let row=rows.at(selected)
+  if (state.action&8)!=0:
+    capture.rows=row.scan.rows
+    capture.left=row.left
+  capture.design_scan=selected
+  state.offer=selected
+  state.pending=none
+  state.bound=bound
+  state.action=0
+  return selected
+
+// Cancel the outstanding pass or release the published snapshot. A
+// stale ticket, repeated release or empty owner makes no edit.
+pub fn cl_scan_drop(edit state: ClScanOwner, edit rows: Arena[ClRetainedScan], generation, ticket: u64) -> bool:
+  let none: u32=4294967295
+  if state.generation!=generation or state.ticket!=ticket: return false
+  var id=state.offer
+  if state.action!=0: id=state.pending
+  if id!=none:
+    if cl_scan_find(rows:, generation:, id:)==none: return false
+    var row=rows.at(id)
+    row.live=false
+    rows[id]=row
+  else if state.action==0:
+    return false
+  state.offer=none
+  state.pending=none
+  state.bound=none
+  state.action=0
+  return true

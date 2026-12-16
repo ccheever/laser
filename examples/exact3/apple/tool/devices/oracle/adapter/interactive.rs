@@ -90,25 +90,40 @@ pub fn sort_candidates(
         .collect()
 }
 
+fn inventory_rows(
+    input_len: usize,
+    mut read: impl FnMut(&mut [u8]) -> Result<u64>,
+) -> Result<Vec<HumanSimulator>> {
+    let mut d = Vec::new();
+    let mut size = input_len.saturating_add(256).min(u32::MAX as usize);
+    for attempt in 0..2 {
+        d.try_reserve_exact(size - d.len())
+            .map_err(|_| "inventory storage refused")?;
+        d.resize(size, 0);
+        let code = read(&mut d)?;
+        let n = code as u32 as usize;
+        match code >> 32 {
+            0 if n <= size => return Ok(native_rows(&d[..n])),
+            2 if n <= size => {
+                d.truncate(n);
+                return Err(String::from_utf8(d).unwrap().into());
+            }
+            3 if attempt == 0 && n > size => size = n,
+            _ => return Err("inventory storage refused".into()),
+        }
+    }
+    Err("inventory storage refused".into())
+}
+
 pub fn parse_available_simulators(
     inventory_json: &str,
     pool_udids: &BTreeSet<String>,
 ) -> Result<Vec<HumanSimulator>> {
-    let mut d = vec![0; inventory_json.len() + 256];
     let pool = device_set(pool_udids);
-    loop {
-        let r = device_ffi::at_available_rows(inventory_json.as_bytes(), &pool, &mut d).unwrap();
-        if r == u64::MAX {
-            d.resize(d.len().checked_mul(2).unwrap(), 0);
-            continue;
-        }
-        d.truncate(r as u32 as usize);
-        return if r >> 32 == 0 {
-            Ok(native_rows(&d))
-        } else {
-            Err(String::from_utf8(d).unwrap().into())
-        };
-    }
+    inventory_rows(inventory_json.len(), |d| {
+        device_ffi::at_available_rows(inventory_json.as_bytes(), &pool, d)
+            .map_err(|_| "inventory storage refused".into())
+    })
 }
 
 pub fn select_simulator(

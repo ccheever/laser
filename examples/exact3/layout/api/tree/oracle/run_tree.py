@@ -1,8 +1,8 @@
-import hashlib, json, os, platform, subprocess, sys
+import shutil, hashlib, json, os, platform, subprocess, sys
 from pathlib import Path
 
 here = Path.cwd()
-api = Path(os.environ.get("TREE_API",here.parent))
+api = Path(os.environ.get("TREE_API",here.parent)).resolve()
 out = Path(os.environ["TMPDIR"]).resolve()
 laser = os.environ["LASER"]
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
@@ -16,12 +16,28 @@ def run(*args, cwd=out, fail=False, env=None):
     cmd = list(map(str,args))
     p = subprocess.run(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, text=True)
     prefix="CARGO_PROFILE_RELEASE_LTO=false " if env and env.get("CARGO_PROFILE_RELEASE_LTO")=="false" else ""
+    if env and env.get("CCC_OVERRIDE_OPTIONS")=="#x-fuse-ld=lld":
+        prefix="CCC_OVERRIDE_OPTIONS='#x-fuse-ld=lld' "+prefix
     evidence["commands"].append(prefix+" ".join(cmd).replace(str(pin),"$COMPILER_PIN").replace(str(here),"$TREE").replace(str(out),"$OUT")
                                 .replace(str(Path(os.environ["CARGO_TARGET_DIR"])),"$TARGET").replace(laser,"laser").replace(str(out.parent),"$TARGET"))
     if (p.returncode != 0) != fail:
         print(p.stdout[-3000:])
         raise RuntimeError(cmd)
     return p.stdout
+
+def test_entry(name,fail=False):
+    # The SDK 27 libm.tbd stubs require Apple's native linker. Limit
+    # the override to the C test drivers. Keep all K arms and flags.
+    env=None
+    if sys.platform=="darwin":
+        env={**os.environ,"CCC_OVERRIDE_OPTIONS":"#x-fuse-ld=lld"}
+    data=json.loads(run(laser,"test",name,"--json","--native-timeout-ms","3600000",fail=fail,env=env))
+    assert data["test_report_version"]==2 and not data["entry_errors"]
+    entry,=data["entries"]
+    assert entry["path"]==name and entry["status"]=="complete",entry
+    assert data["ok"]!=fail and (data["failed"]>0)==fail
+    assert all(t["status"] in ("passed","failed") for t in entry["tests"])
+    return data
 
 def flags():
     data=run("cargo","build","--offline","--locked","-p","exact-layout","--release",
@@ -32,6 +48,45 @@ def flags():
     return ["--edition=2024","-Copt-level=3","-Cpanic=abort","--extern",f"exact_layout={libs['exact_layout']}",
             *sorted({f"-Ldependency={lib.parent}" for lib in libs.values()})]
 
+def production():
+    paths=Path("SOURCES").read_text().split()
+    if not os.environ.get("TREE_PORTABLE"):
+        paths[paths.index("portable.lsrk")]="session.lsrk"
+        paths.extend(["provider.lsrk","journal.lsrk","pages.lsrk","calcs.lsrk","transactions.lsrk","debug.lsrk"])
+    return paths
+
+def siblings():
+    if os.environ.get("TREE_PORTABLE"): return []
+    return ["tree.lsrk","styles.lsrk","leaves.lsrk","fields.lsrk","calculations.lsrk","paged_tree.lsrk"]
+
+def stage(folder):
+    for name in siblings():
+        src=api/"shared"/name
+        dst=folder/name
+        # The compiler requires regular sibling files. Stage build inputs
+        # in scratch only. Never publish another copy of a shared module.
+        assert dst.resolve()!= (here/name).resolve()
+        shutil.copyfile(src,dst)
+        assert dst.read_bytes()==src.read_bytes()
+        evidence.setdefault("modules",{})[name]=hashlib.sha256(src.read_bytes()).hexdigest()
+
+def implementation_file(path):
+    body=path.read_text()
+    if path==api/"txn/owners/capture.lsrk":
+        # Import just the node owner and operations. Its siblings also
+        # contain unrelated graph/cache operations with separate imports.
+        return body[body.index("record LaTxnNodeSave:"):body.index("// Keep the key returned")]
+    if path==api/"shared/node_journal.lsrk":
+        # capture now carries the complete field save. Older journal
+        # publications still refer to the former direct style member.
+        return body.replace("saved.style.", "saved.fields.styles.")
+    if path==here/"undo.lsrk" and not os.environ.get("TREE_PORTABLE"):
+        # The lead extracts its two independent reference loops by name
+        # from this file. Link the module-backed pair in journal.lsrk.
+        body,reference=body.split("// Parent reference loops.")
+        assert reference.count("\nfn ")==2
+    return body
+
 def sources():
     import ast
     recipe=ast.parse((api/"oracle/run.py").read_text())
@@ -39,7 +94,18 @@ def sources():
     files=[api/n for n in core]
     files.append(here/"vendor/base/002/text.lsrk")
     files.extend(api/"lengths"/n for n in (api/"lengths/SOURCES").read_text().split())
-    return "\n".join(f.read_text() for f in files+[here/p for p in Path("SOURCES").read_text().split()])
+    if not os.environ.get("TREE_PORTABLE"):
+        for name in ["calc_values.lsrk","paged_text.lsrk","ancestors.lsrk","node_journal.lsrk","style_debug.lsrk",
+                     "../graph/lifetime.lsrk","../txn/rollback.lsrk","../txn/owners/capture.lsrk"]:
+            path=(api/"shared"/name).resolve()
+            files.append(path)
+            evidence.setdefault("includes",{})[name]=hashlib.sha256(path.read_bytes()).hexdigest()
+    stage(out)
+    items=[implementation_file(f) for f in files+[here/p for p in production()]]
+    # Import directives must precede all joined private declarations.
+    body="\n".join(items)
+    import re
+    return "\n".join(re.findall("^from .+$",body,re.M))+"\n"+re.sub("^from .+\n","",body,flags=re.M)
 
 def vendor_check():
     root=Path(os.environ.get("BASE_SNAPSHOTS",api.parents[1]/"base/snapshot"))
@@ -60,13 +126,18 @@ def vendor_check():
 def compare_private():
     stock=(rust/"layout/api/src/style/admission.rs").read_text()
     (out/"planner.rs").write_text(stock[stock.index("#[derive(Default)]\npub(super) struct RefusingChildren"):stock.index("/// Classifies one")])
-    for name in ("bitmap","unicode"):
+    for name in ("bitmap","unicode","wide"):
         (out/(name+".rs")).write_text(Path("oracle",name+".rs").read_text())
         run("rustc","--edition=2024","-O","-Lnative=.","-lstatic=tree",name+".rs")
+    for source in ("oracle/refusals.rs","oracle/adapter/refusal.rs"):
+        shutil.copyfile(source,out/Path(source).name)
+    run("rustc",*flags(),out/"refusals.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"refusals",cwd=rust)
+    evidence["rung2"]["refusals"]=int(run("./refusals"))
     counts=list(map(int,run("./bitmap").split()))
     assert sum(counts)>=200000 and min(counts)>0
     evidence["rung2"]["bitmap_ops"]=counts
-    evidence["rung2"]["case_mappings"]=int(run("./unicode"))
+    evidence["rung2"]["case_mappings"],evidence["rung2"]["debug_scalars"]=map(int,run("./unicode").split())
+    evidence["rung2"]["wide_lengths"]=int(run("./wide"))
     print("Bitmap operations",counts,"Unicode mappings",evidence["rung2"]["case_mappings"],flush=True)
 
 def harvest():
@@ -139,36 +210,45 @@ def implementation():
     src+="\n"+Path("oracle/adapter/reads.lsrk").read_text()
     return src
 
+def session_calls(body):
+    # The published child operation needs a writable loan even on rewind.
+    if os.environ.get("TREE_PORTABLE"): return body
+    return body.replace("la_simple_tree_restore_children(edit m:, h:,", "la_simple_tree_restore_children(edit m:, edit h:,")
+
 def replay_source(src):
+    if not os.environ.get("TREE_PORTABLE"):
+        src+="\n"+Path("oracle/session.lsrk").read_text()
+        src+="\n"+(api/"shared/ancestors_tests.lsrk").read_text()
+        src+="\n"+(api/"shared/style_debug_tests.lsrk").read_text()
     src+="\n"+(api/"leaf/table.lsrk").read_text()
-    return src+"\n"+"\n".join(Path(f"oracle/{p}.lsrk").read_text() for p in ["lengths","trace","rollback","children","boundaries","regressions"])+"\n"+vectors()
+    return src+"\n"+"\n".join(session_calls(Path(f"oracle/{p}.lsrk").read_text()) for p in ["lengths","trace","rollback","children","boundaries","regressions"])+"\n"+vectors()
 
 def generated():
     (out/"generated.rs").write_text(Path("oracle/generated.rs").read_text())
     run("rustc",*flags(),out/"generated.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"generated",cwd=rust)
-    count,steps,invalid,retries=map(int,run("./generated").split())
-    assert count>=1_000_000 and steps>count and invalid>0
-    evidence["rung2"]["generated"]=dict(valid=count,scan_steps=steps,invalid_utf8=invalid,heap_retries=retries,seed="0x5eed1248")
+    count,steps,invalid,retries,paged=map(int,run("./generated").split())
+    assert count>=paged>=1_000_000 and steps>count and invalid>0
+    evidence["rung2"]["generated"]=dict(valid=count,paged=paged,scan_steps=steps,invalid_utf8=invalid,heap_retries=retries,seed="0x5eed1248")
     print("Generated text cases",evidence["rung2"]["generated"],flush=True)
 
 def check():
     src=implementation()
     if "audit" in sys.argv:
         replay=replay_source(src)+"\n"+Path("oracle/limits.lsrk").read_text()
-        stamp=Path(os.environ["TREE_AUDIT"])/hashlib.sha256(replay.encode()).hexdigest()
+        stamp=Path(os.environ["TREE_AUDIT"])/hashlib.sha256((digest()+str(evidence.get("modules"))+replay).encode()).hexdigest()
         if not stamp.exists():
             Path(out/"fault.lsrk").write_text(replay)
-            result=json.loads(run(laser,"test","fault.lsrk","--json"))
+            result=test_entry("fault.lsrk")
             assert result["ok"] and result["passed"]==replay.count("pub fn test_la_")
             stamp.touch()
         return
     vendor_check()
-    Path(out/"tree.lsrk").write_text(src)
+    Path(out/"owner.lsrk").write_text(src)
     evidence["compiler_sha256"]=digest()
     evidence["compiler_commit"]=evidence["laser"]
     assert pin.read_text().strip()==evidence["compiler_commit"]==evidence["laser"]
-    if "KPORT" in os.environ:
-        assert (Path(os.environ["KPORT"])/"compiler-pin").read_text().strip()==evidence["compiler_commit"]
+    evidence["compiler_version"]=run(laser,"--version").strip()
+    assert "git="+evidence["compiler_commit"] in evidence["compiler_version"].split()
     if not "build" in sys.argv:
         assert evidence["exact3"]=="fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
         evidence["rustc"]=run("rustc","--version",cwd=rust).strip()
@@ -176,15 +256,16 @@ def check():
     evidence["rung1"]={}
     for target in ["native64","wasm32"]:
         arg="--target="+target
-        v=json.loads(run(laser,"verify","tree.lsrk",arg,"--lean","--json"))
+        v=json.loads(run(laser,"verify","owner.lsrk",arg,"--lean","--json"))
         assert v["lean_certify_ok"] and v["ok"]
         opts=["--emit-abi",".","--static-lib","libtree.a"] if target=="native64" else ["-o","tree.wasm"]
-        run(laser,"build","tree.lsrk",arg,"--release","--lean",*opts)
+        run(laser,"build","owner.lsrk",arg,"--release","--lean",*opts)
         total=v["lean_total_sites"]
         good=v["lean_approved_sites"]
         evidence["rung1"][target]=dict(approved=good,residual=total-good)
         print(target,good,total)
     if "build" in sys.argv: return
+    shutil.copyfile(out/"owner.rs",out/"tree.rs")
     if "bench" in sys.argv:
         os.environ["TREE_ABI"]=str(out/"tree.rs")
         run("rustc",*flags(),here/"oracle/bench.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"bench",cwd=rust)
@@ -192,7 +273,7 @@ def check():
         return
     replay=replay_source(src)
     (out/"replay.lsrk").write_text(replay)
-    r=json.loads(run(laser,"test","replay.lsrk","--json"))
+    r=test_entry("replay.lsrk")
     assert r["ok"] and r["passed"]==replay.count("pub fn test_la_") and len(r["arms"])==3
     evidence["rung2"]={k:r[k] for k in ["passed","failed","arms"]}
     print(evidence["rung2"])
@@ -213,7 +294,7 @@ def check():
     seeds.extend([("m[0]=m[0]+1","m[0]=m[0]+2"),
                   ("m[la_tree_row(key.index)+3]=epoch", "m[la_tree_row(key.index)+3]=0"),
                   ("m[6]=1\n\treturn m[7]", "m[6]=0\n\treturn m[7]"),
-                  ("m[r+9]=snap.version", "m[r+9]=0"),
+                  ("version: snap.version, class: snap.class, retiring: 0", "version: 0, class: snap.class, retiring: 0"),
                   ("if rule==4: return class!=1", "if rule==4: return false"),
                   ("bit=la_tree_next(m:, h:, r:, start: bit+1)", "bit=LA_TREE_NONE"),
                   ("if refusal!=0: return refusal","if refusal!=0: return 0")])
@@ -224,13 +305,20 @@ def check():
         "let after=count-old+fresh":("let after=count-old+fresh+1","vertical_path"),
         "dst[2]=end-start":("dst[2]=0","order_16"),
         "return la_lengths_linear_at(expr: e, basis:)":("return la_lengths_linear_at(expr: e, basis: 0)",r"length_\d+"),
-        "m[r+4]=snap.style_epoch":("m[r+4]=m[0]","restyle"),
+        "style_epoch: snap.style_epoch":("style_epoch: m[0]","restyle"),
         'text: b"Some(0x"':('text: b"Some(0X"',"state_values"),
         "done==1 and was!=now":("done==1 and was==now","write_requests"),
         "if done==1 and table:":("if done==2 and table:","undo_services"),
         "let join=g.count<=64 and end<n":("let join=g.count<64 and end<n","group_limit"),
         "if nibble>9: ch=nibble+87":("if nibble>=9: ch=nibble+87","state_values"),
         "as_u64(i)==m[r+18] or as_u64(i)>=size":("as_u64(i)==m[r+18] or as_u64(i)>size","sparse_insert"),
+        "if walk[0]!=0: walk[top+5]=LA_TREE_BEFORE":("if walk[0]!=0: walk[top+5]=0","audit_contents"),
+        "if m.len==0 or m[0]==0xffffffffffffffff":("if m.len==0 or m[0]==0xfffffffffffffffe","audit_turn"),
+        "result[1]=ticket.generation":("result[1]=0","directory"),
+        "dst[9]=saved.epoch":("dst[9]=saved.style_epoch","saved_fields"),
+        "wire[15]=2":("wire[15]=0","saved_fields"),
+        "child[2]=m[r+3]":("child[2]=m[0]","saved_row"),
+        "h[5]=saved.parent_epoch":("h[5]=0","saved_row"),
         "if stage==14:":("if stage==13:","debug_text"),
         "if x>=size.width or y>=size.height":("if x>size.width or y>=size.height","local_style"),
     }
@@ -258,16 +346,22 @@ def check():
         assert "pub fn test_la_" in focused, a
         name=f"mutant_{index:02}.lsrk"
         (out/name).write_text(focused.replace(a,b))
-        m=json.loads(run(laser,"test",name,"--json",fail=True))
+        m=test_entry(name,fail=True)
         assert m["failed"]>0
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        list(pool.map(reject,enumerate(seeds)))
-    evidence["mutations_refused"]=len(seeds)
-    if "quick" in sys.argv: return
+    # Mutants have individual roots. The uninstrumented archive and
+    # Cargo overlay have separate outputs. At most two workers each.
     sys.modules["run_tree"]=sys.modules[__name__]
     from adapter.integrate import integrate
-    evidence["rung3"]={"suites":integrate(),"bypassed":["style/children.rs","TextScan","renders_text","LengthValue predicates","FlexItemKeywords","text and limit edits","dependency walks","ancestor scheduling","undo reparent and field restore requests","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display"]}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        faults=[pool.submit(reject,item) for item in enumerate(seeds)]
+        if "quick" not in sys.argv: suites=integrate()
+        for result in faults: result.result()
+    evidence["mutations_refused"]=len(seeds)
+    if "quick" in sys.argv: return
+    evidence["rung3"]={"suites":suites,"bypassed":["style/children.rs","TextScan","renders_text","LengthValue predicates","FlexItemKeywords","text and limit edits","dependency walks","ancestor scheduling","undo reparent, field tickets, removed rows and child restoration","job_tree.rs","style/order.rs","RefusingChildren","style/admission.rs projections","style/tree.rs selectors and reads","style/state.rs cursor and field writer","Display",
+        "CalcTable storage and resolution","CalcValue installation","calculation intern and rollback",
+        "paged slot and StoredText ownership","field journal and ancestor page transitions"]}
     assert evidence["compiler_sha256"]==digest()
     (out/"main.json").write_text(json.dumps(evidence,indent=2)+"\n")
 

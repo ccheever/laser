@@ -1,0 +1,2 @@
+record AndroidShared:
+	slot:RwLock[u64]

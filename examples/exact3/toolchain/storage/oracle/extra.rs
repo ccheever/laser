@@ -427,7 +427,7 @@ pub fn resolve_pairs() -> usize {
                 let expected = local::separate(&dirs, nested)
                     .map(|p| [p.path(0).to_owned(), p.path(1).to_owned()]);
                 let got =
-                    resolver::separate(&dirs, nested).map(|v| [v[0].0.clone(), v[1].0.clone()]);
+                    resolver::separate(&dirs, nested).map(|v| [v.path(0).to_owned(), v.path(1).to_owned()]);
                 assert_eq!(view(got), view(expected), "separate {a:?} {b:?} {nested:?}");
                 count += 1;
             }
@@ -465,11 +465,11 @@ pub fn resolve_pairs() -> usize {
             "confirm {step}"
         );
         count += 1;
-        for (i, place) in current.iter().enumerate() {
+        for i in 0..paths.len() {
             for held in [&first, &second] {
                 assert_eq!(
                     view(original.holds(i, held)),
-                    view(resolver::recheck(std::slice::from_ref(place), Some(held))),
+                    view(resolver::recheck(&current, Some((i, held)))),
                     "held {step} row {i}"
                 );
                 count += 1;

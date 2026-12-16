@@ -1,0 +1,52 @@
+from "lean_emitter.lsrk" import CliLeanEmitter, cli_lean_begin
+from "lean_list.lsrk" import CliLeanList, cli_list_begin, cli_list_request, cli_list_supply
+
+pub fn test_cli_lean_lists() -> bool:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	var bytes: Arena[u8]=arena_new(0)
+	var e=cli_lean_begin(checked: 0,root: 1,bytes:)
+	var t=cli_list_begin(emitter: e,kind: 3,count: 2)
+	if cli_list_request(t)!=0 or cli_list_supply(edit turn: t,edit emitter: e,edit bytes:,operation: 0,index: 0,error: none,text: b""): return false
+	t=cli_list_begin(emitter: e,kind: 0,count: 0)
+	if cli_list_request(t)!=4 or t.closed or t.failure!=none: return false
+	if not cli_list_supply(edit turn: t,edit emitter: e,edit bytes:,operation: 4,index: 0,error: none,text: b"x"): return false
+	if not t.closed or cli_list_request(t)!=0 or bytes.len!=2 or bytes.at(0)!=91 or bytes.at(1)!=93: return false
+	for i in 0..<3:
+		t=cli_list_begin(emitter: e,kind: i,count: 2)
+		let p=e.count
+		if t.first!=p or cli_list_request(t)!=i+1: return false
+		if cli_list_supply(edit turn: t,edit emitter: e,edit bytes:,operation: 4,index: 0,error: none,text: b""): return false
+		if not cli_list_supply(edit turn: t,edit emitter: e,edit bytes:,operation: i+1,index: 0,error: none,text: b"a"): return false
+		if cli_list_supply(edit turn: t,edit emitter: e,edit bytes:,operation: i+1,index: 0,error: none,text: b"b"): return false
+		if not cli_list_supply(edit turn: t,edit emitter: e,edit bytes:,operation: i+1,index: 1,error: none,text: b"b"): return false
+		if cli_list_request(t)!=4 or t.next!=2: return false
+		if not cli_list_supply(edit turn: t,edit emitter: e,edit bytes:,operation: 4,index: 2,error: none,text: b""): return false
+		if e.count!=p+6 or bytes.at(p)!=91 or bytes.at(p+1)!=97 or bytes.at(p+2)!=44 or bytes.at(p+3)!=32 or bytes.at(p+4)!=98 or bytes.at(p+5)!=93: return false
+	t=cli_list_begin(emitter: e,kind: 0,count: 0)
+	t.next=1
+	return cli_list_request(t)==0
+
+pub fn test_cli_lean_refused_list() -> bool:
+	facets no_gc, fuel
+	var bytes: Arena[u8]=arena_new(4)
+	let none: u32=4294967295
+	if not bytes.push(65): return false
+	var e=cli_lean_begin(checked: 0,root: 1,bytes:)
+	for i in 0..<2:
+		var t=cli_list_begin(emitter: e,kind: 1,count: 2)
+		if not cli_list_supply(edit turn: t,edit emitter: e,edit bytes:,operation: 2,index: 0,error: none,text: b"a"): return false
+		var error=none
+		if i==0: error=4294967294
+		if cli_list_supply(edit turn: t,edit emitter: e,edit bytes:,operation: 2,index: 1,error:,text: b"b"): return false
+		if not t.closed or t.failure!=error or bytes.len!=1 or bytes.at(0)!=65 or e.count!=0: return false
+	return true
+
+pub fn test_cli_lean_writer_error() -> bool:
+	facets no_gc, fuel
+	var bytes: Arena[u8]=arena_new(0)
+	var e=cli_lean_begin(checked: 1,root: 2,bytes:)
+	var t=cli_list_begin(emitter: e,kind: 0,count: 2)
+	if not cli_list_supply(edit turn: t,edit emitter: e,edit bytes:,operation: 1,index: 0,error: 4294967295,text: b"first"): return false
+	if cli_list_supply(edit turn: t,edit emitter: e,edit bytes:,operation: 1,index: 1,error: 7,text: b"second"): return false
+	return t.closed and t.failure==7 and e.count==0 and bytes.len==0

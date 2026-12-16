@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/src/build/world.rs,858,src,complete,2,archive.lsrk staging.lsrk storage.lsrk emit.lsrk headers.lsrk recipes.lsrk manifest.lsrk table.lsrk refusal.lsrk,K drives workspace resolution and compiler requests and owns the ordered directory and verified bundle stores
-apple/tool/src/build/world_audit.rs,592,src,complete,2,admission.lsrk audit.lsrk sets.lsrk policy.lsrk bytes.lsrk escape.lsrk walk.lsrk storage.lsrk,K owns metadata requests and all release checks. Host lends file and directory bytes
+apple/tool/src/build/world.rs,858,src,complete,2,archive.lsrk staging.lsrk storage.lsrk emit.lsrk headers.lsrk recipes.lsrk manifest.lsrk table.lsrk refusal.lsrk target.lsrk,K owns ordered world rows and verification. Host runs std::fs and std::process::Command for Cargo and xcrun
+apple/tool/src/build/world_audit.rs,592,src,complete,2,admission.lsrk audit.lsrk sets.lsrk policy.lsrk bytes.lsrk escape.lsrk walk.lsrk storage.lsrk,K owns metadata requests and release checks. Host lends std::fs file bytes and read_dir entries
 apple/tool/src/build/world_audit_tests.rs,330,test,replayed,2,oracle/harvest.rs oracle/adapter/world_audit.rs,All seven cases observed and run unchanged through the native library
-apple/tool/src/build/world_target.rs,58,src,complete,2,target.lsrk manifest.lsrk,K owns optional manifest selection and the checked archive continuation
+apple/tool/src/build/world_target.rs,58,src,complete,2,target.lsrk manifest.lsrk storage.lsrk,K selects app.json entries and drives archive publication. Host reads via std::fs and converts the returned map
 apple/tool/src/build/world_tests.rs,830,test,replayed,2,oracle/observe.rs oracle/adapter/world.rs,All sixteen cases ran unchanged through K including both nested mounts
-apple/tool/tests/plant_life_world.rs,112,test,partial,1,archive.lsrk oracle/integration.py,Ignored fixture explicitly run. Bun 1.4.2 rejected by game pin 1.4.5 before the binary assertions
+apple/tool/tests/plant_life_world.rs,112,test,replayed,2,archive.lsrk oracle/integration.py oracle/controls/simulator.py,Unchanged simulator test passed with stock Rust and linked K using Bun 1.4.5. Both apps checked including Hello isolation

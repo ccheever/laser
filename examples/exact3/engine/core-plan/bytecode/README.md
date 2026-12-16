@@ -17,7 +17,7 @@ and rung2.json show the differential result. The default run records
 that result in rung2_exit before enforcing integration.
 
 The checker matches vendor/base/text.lsrk against published snapshots
-and requires the newest one (006 at this revision). The default
+and requires the newest one (007 at this revision). The default
 snapshot directory is ../../../base/snapshot. A relocated parent
 can provide CP_BASE_DIR pointing at its copy of base.
 
@@ -55,6 +55,17 @@ implementations. It prints the seed and counts. The separate adapter
 probe runs the unmodified adapter against instrumented bindings in
 scratch. It checks a positive call to each of the six K exports, then
 bypasses each in isolation and requires that comparison to fail.
+
+The per-function check in oracle/entries.rs clears the trace before
+each adapter call. It compares the result and callback output to the
+pinned implementation and checks the required K exports and operation
+number. In evidence.json, adapter_calls uses bits 0 through 5 for
+scan, literal, flow, guard, replies and dispatch. Bit 6 + op identifies
+the dispatched operation. The probe checks the inventory against the
+adapter source. It substitutes the stock answer at each call site in
+turn, then compiles a second copy with the needs_dialogs body changed
+to return the Rust answer. Each substitution must fail on the named
+function's missing K call. The Cargo overlay uses unmodified bindings.
 
 ## Interface
 
@@ -127,5 +138,5 @@ replies for all commands in one body precede the next cursor request.
 The adapter aggregates Scan's test-only charge. Rust retains the
 surrounding plan, validation, schema and unrelated core-plan code.
 The Rust harness and adapter are excluded from coverage. The harness
-has 1,989 Rust lines and the adapter has 704, counting the shared table
+has 2,287 Rust lines and the adapter has 704, counting the shared table
 projection only in the adapter.

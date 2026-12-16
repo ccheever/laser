@@ -1,0 +1,97 @@
+// Parse the Value before publishing any pin. A later occurrence of a
+// parent key replaces its entire subtree, even if it is null.
+pub fn sw_manifest(s: Slice[u8], edit pin: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if pin.len<64: return 3
+	var st: FixedArray[u32,135]=fixed_new()
+	var token: FixedArray[u8,64]=fixed_new()
+	var end: FixedArray[u32,1]=fixed_new()
+	var parts=false
+	var browser=false
+	var waiting=false
+	var valid=false
+	while true:
+		let cursor=st[0]
+		let event=base_pull(s:, edit state: st.as_mut_slice())
+		if event>=16: return 2
+		if event==0: break
+		if st[0]<=cursor: return 4
+		let depth=st[1]
+		if waiting:
+			waiting=false
+			if event==6:
+				let count=base_unquote(s:, start: st[3], edit next: end.as_mut_slice(), edit dst: token.as_mut_slice())
+				if count==64 and sw_key(value: token.as_slice(), pin: true):
+					for i in 0..<64:
+						pin[i]=token[i]
+					valid=true
+		if event!=5: continue
+		let n=base_unquote(s:, start: st[3], edit next: end.as_mut_slice(), edit dst: token.as_mut_slice())
+		if depth==1:
+			parts=n==5 and token.as_slice().eq_at(0,b"parts")
+			browser=false
+			if parts: valid=false
+		if depth==2 and parts:
+			browser=n==7 and token.as_slice().eq_at(0,b"browser")
+			if browser: valid=false
+		if depth==3 and browser and n==6 and token.as_slice().eq_at(0,b"sha256"):
+			waiting=true
+			valid=false
+	if valid: return 0
+	return 1
+
+// The shim resolves OS path components and returns file observations.
+// Requests 1 read manifest, 2 probe checkout, 3 probe cache, 4 publish.
+// Refusals 5..10 distinguish path, IO, malformed JSON, pin, cache, file.
+pub fn sw_lookup(last, status: u32, parent: bool) -> u32:
+	if last==0:
+		if not parent: return 5
+		return 1
+	if last==1:
+		if status==3: return 2
+		if status==4: return 6
+		if status==2: return 7
+		if status!=0: return 8
+		if not parent: return 9
+		return 3
+	if last==2 or last==3:
+		if status==0: return 4
+		return 10
+	return 11
+
+pub fn sw_launch_at(parent, name: bool) -> u32:
+	if not parent: return 1
+	if not name: return 2
+	return 0
+
+pub fn sw_id(id: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if id.len==0: return false
+	for i in 0..<id.len:
+		let c=id[i]
+		if c>=48 and c<=57: continue
+		if c>=65 and c<=90: continue
+		if c>=97 and c<=122: continue
+		if c!=45 and c!=95 and c!=35: return false
+	return true
+
+pub fn sw_port(port: u64) -> bool:
+	return port!=0 and port<=65535
+
+// The file operation and the JSON decoder supply their own diagnostic
+// detail. K chooses the recovery instruction and writes the full message.
+pub fn sw_lookup_reason(op: u32, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if op==5: return host_copy(s: b"the executable needs a toolchain directory", edit dst:)
+	if op==8: return host_copy(s: b"the core manifest has no browser part pin; refetch the toolchain", edit dst:)
+	if op==9: return host_copy(s: b"the toolchain needs a cache directory", edit dst:)
+	if op==10: return host_copy(s: b"the browser helper is missing; run the pinned bootstrap with open web to fetch its browser part", edit dst:)
+	if op!=6 and op!=7: return -2
+	var w=HostWriter(at: 0, failed: false)
+	let prefix=host_write(edit w:,edit dst:,s: b"Read toolchain manifest: ")
+	let error=host_write(edit w:,edit dst:,s: detail)
+	if op==6:
+		let repair=host_write(edit w:,edit dst:,s: b"; repair the installation")
+	else:
+		let refetch=host_write(edit w:,edit dst:,s: b"; refetch the pin")
+	return host_result(w)

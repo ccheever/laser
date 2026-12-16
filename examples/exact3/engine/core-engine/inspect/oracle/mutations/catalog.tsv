@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+catalog.lsrk	11	1	<=	<	refused	5	requires store.used<=data.len and store.count<=ends.len
+catalog.lsrk	11	1	and	or	SURVIVED	2	requires store.used<=data.len and store.count<=ends.len
+catalog.lsrk	11	1	<=	<	refused	2	requires store.used<=data.len and store.count<=ends.len
+catalog.lsrk	13	1	index<0	true	refused	1	if index<0: return -2
+catalog.lsrk	13	1	index<0	false	refused	3	if index<0: return -2
+catalog.lsrk	13	1	<	<=	refused	3	if index<0: return -2
+catalog.lsrk	14	1	index<as_i64(store.count)	false	refused	2	if index<as_i64(store.count): return index
+catalog.lsrk	14	1	index<as_i64(store.count)	true	refused	2	if index<as_i64(store.count): return index
+catalog.lsrk	14	1	<	<=	refused	2	if index<as_i64(store.count): return index
+catalog.lsrk	15	1	store.count==ends.len or path.len>data.len-store.used	true	refused	2	if store.count==ends.len or path.len>data.len-store.used: return -1
+catalog.lsrk	15	1	or	and	refused	2	if store.count==ends.len or path.len>data.len-store.used: return -1
+catalog.lsrk	15	1	>	>=	refused	2	if store.count==ends.len or path.len>data.len-store.used: return -1
+catalog.lsrk	15	1	==	!=	refused	3	if store.count==ends.len or path.len>data.len-store.used: return -1
+catalog.lsrk	15	1	store.count==ends.len or path.len>data.len-store.used	false	refused	3	if store.count==ends.len or path.len>data.len-store.used: return -1
+catalog.lsrk	15	2	-	+	refused	1	if store.count==ends.len or path.len>data.len-store.used: return -1
+catalog.lsrk	16	1	<	<=	refused	1	for i in 0..<path.len: data[store.used+i]=path[i]
+catalog.lsrk	16	2	+	-	refused	2	for i in 0..<path.len: data[store.used+i]=path[i]
+catalog.lsrk	24	1	<=	<	refused	2	requires store.count<=ends.len
+catalog.lsrk	26	1	index>=as_u64(store.count)	false	refused	2	if index>=as_u64(store.count): return missing
+catalog.lsrk	26	1	index>=as_u64(store.count)	true	refused	2	if index>=as_u64(store.count): return missing
+catalog.lsrk	26	1	>=	>	refused	2	if index>=as_u64(store.count): return missing
+catalog.lsrk	29	1	!=	==	refused	2	if at!=0: first=ends[at-1]
+catalog.lsrk	29	1	at!=0	false	refused	2	if at!=0: first=ends[at-1]
+catalog.lsrk	29	1	at!=0	true	refused	2	if at!=0: first=ends[at-1]
+catalog.lsrk	29	2	-	+	refused	2	if at!=0: first=ends[at-1]
+catalog.lsrk	31	1	end<first or end>store.used	true	refused	2	if end<first or end>store.used: return missing
+catalog.lsrk	31	1	<	<=	refused	2	if end<first or end>store.used: return missing
+catalog.lsrk	31	1	or	and	refused	2	if end<first or end>store.used: return missing
+catalog.lsrk	31	1	end<first or end>store.used	false	refused	2	if end<first or end>store.used: return missing
+catalog.lsrk	31	1	>	>=	refused	3	if end<first or end>store.used: return missing
+catalog.lsrk	37	1	!=	==	refused	2	if base_validate(file)!=as_u64(file.len): return -2
+catalog.lsrk	37	1	base_validate(file)!=as_u64(file.len)	false	refused	1	if base_validate(file)!=as_u64(file.len): return -2
+catalog.lsrk	37	1	base_validate(file)!=as_u64(file.len)	true	refused	2	if base_validate(file)!=as_u64(file.len): return -2
+catalog.lsrk	38	2	+	-	refused	2	let n=as_u64(file.len)+as_u64(suffix.len)
+catalog.lsrk	39	1	n>as_u64(dst.len)	true	refused	3	if n>as_u64(dst.len): return -1
+catalog.lsrk	39	1	n>as_u64(dst.len)	false	refused	2	if n>as_u64(dst.len): return -1
+catalog.lsrk	39	1	>	>=	refused	3	if n>as_u64(dst.len): return -1
+catalog.lsrk	40	1	<	<=	refused	1	for i in 0..<file.len: dst[i]=file[i]
+catalog.lsrk	41	1	<	<=	refused	1	for i in 0..<suffix.len: dst[file.len+i]=suffix[i]
+catalog.lsrk	41	2	+	-	refused	2	for i in 0..<suffix.len: dst[file.len+i]=suffix[i]

@@ -37,7 +37,7 @@ loop {
     match crate::k::ai_turn(v as u32, true).unwrap() {
         4 => return Ok(()),
         3 => continue,
-        0 => return Err(format!("turn {v:?}; inspect the engine record")),
+        0 => return Err(crate::session_k::diagnostic(1,v)),
         _ => unreachable!(),
     }
 }
@@ -60,7 +60,7 @@ if step == 3 {
 match step {
     2 => true,
     1 => session.record(Ok(())),
-    0 => session.record(Err(format!("wake {v:?}; inspect the clock input and queue"))),
+    0 => session.record(Err(crate::session_k::diagnostic(2,v))),
     _ => unreachable!(),
 }
 // @run_shown
@@ -75,7 +75,7 @@ match run_captured(session, Engine::run) {
         }
         0 => {
             *ran = recorded;
-            session.record(Err(format!("turn {v:?}; inspect the engine record")))
+            session.record(Err(crate::session_k::diagnostic(1,v)))
         }
         _ => unreachable!(),
     },
@@ -93,7 +93,7 @@ match crate::k::ai_post_shown(v as u32).unwrap() {
         session.record(Ok(()))
     }
     2 => true,
-    0 => session.record(Err(format!("post shown {v:?}; check the displayed target and queue"))),
+    0 => session.record(Err(crate::session_k::diagnostic(3,v))),
     _ => unreachable!(),
 }
 // @exact_armed_deadline_same
@@ -113,7 +113,7 @@ Ok(())
 let result = session.engine().and_then(|e| {
     let v=e.engine.live_clock(Box::new(move || unsafe { now() }));
     if crate::k::ai_clock(v as u32).unwrap() { Ok(()) }
-    else { Err(format!("live clock {v:?}; select a live clock when building the session")) }
+    else { Err(crate::session_k::diagnostic(4,v)) }
 });
 session.record(result)
 // @prepare_window

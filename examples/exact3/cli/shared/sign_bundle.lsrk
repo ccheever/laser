@@ -1,0 +1,34 @@
+// A stamp attempt owns the argument loans. Only signed builds request
+// the host callback. No program is started for an unavailable signer.
+pub record XcliSignBundle:
+	choice: u32
+	state: u32
+
+pub fn xcli_sign_bundle(unsigned,macos: bool) -> XcliSignBundle:
+	var choice: u32=0
+	if not unsigned:
+		choice=1
+		if not macos: choice=2
+	return XcliSignBundle(choice:,state: 0)
+
+pub fn xcli_sign_request(edit s: XcliSignBundle) -> bool:
+	requires s.choice<=2
+	if s.choice!=1 or s.state!=0: return false
+	s.state=1
+	return true
+
+fn xc_sign_failure(reply: u32) -> bool:
+	return reply==2 or reply==3
+
+fn xc_sign_ok(reply: u32) -> bool:
+	return reply==1
+
+fn xc_sign_reply(reply: u32,accept: fn(u32) -> bool) -> bool:
+	return accept(reply)
+
+pub fn xcli_sign_complete(edit s: XcliSignBundle,reply: u32) -> bool:
+	requires s.state==1
+	if xc_sign_reply(reply,xc_sign_ok): s.state=2
+	else if xc_sign_reply(reply,xc_sign_failure): s.state=reply+1
+	else: return false
+	return true

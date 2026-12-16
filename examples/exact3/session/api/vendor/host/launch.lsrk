@@ -153,23 +153,27 @@ pub fn host_design(s: Slice[u8], beside: bool, edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if dst.len<s.len: return -1
 	var result: i64= -2
-	if base_accept(s):
-		var at=base_space(s:, start: 0)
-		if at<s.len and s[at]==123:
-			at=base_space(s:, start: at+1)
-			while at<s.len and s[at]!=125:
+	// A manifest is a Value. Walk all events to preserve its depth and
+	// syntax errors. The last top-level forma assignment wins.
+	var st: FixedArray[u32, 135]=fixed_new()
+	if base_pull(s:, edit state: st.as_mut_slice())==3:
+		var forma=false
+		while true:
+			let event=base_pull(s:, edit state: st.as_mut_slice())
+			if event>=16:
+				result= -2
+				break
+			if event==0: break
+			if forma:
+				result= -2
+				if event==6:
+					let decoded=host_decode(s:, start: st[3], edit dst:)
+					if decoded!=0: result=as_i64(as_u32(decoded))
+				forma=false
+			if event==5 and st[1]==1:
 				var key: FixedArray[u8, 5]=fixed_new()
-				let span=host_decode(s:, start: at, edit dst: key.as_mut_slice())
-				if span!=0 and as_u32(span)==5 and host_equal(a: key.as_slice(), b: b"forma"):
-					let colon=base_space(s:, start: as_u32(span>>32))
-					if colon>=s.len: return -2
-					let start=base_space(s:, start: colon+1)
-					let v=host_decode(s:, start:, edit dst:)
-					result= -2
-					if v!=0: result=as_i64(as_u32(v))
-				at=host_value_end(s:, start: at)
-				if at>=s.len or s[at]!=44: break
-				at=base_space(s:, start: at+1)
+				let span=host_decode(s:, start: st[3], edit dst: key.as_mut_slice())
+				forma=as_u32(span)==5 and host_equal(a: key.as_slice(), b: b"forma")
 	if result>=0 or not beside: return result
 	return host_copy(s: b"app.forma", edit dst:)
 

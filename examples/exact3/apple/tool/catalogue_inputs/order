@@ -7,9 +7,15 @@ inputs.lsrk
 keys.lsrk
 loader.lsrk
 scope.lsrk
-config.lsrk
+cargo_config.lsrk
 stream.lsrk
 watch.lsrk
 graph.lsrk
 publish.lsrk
 command.lsrk
+batch.lsrk
+handoff.lsrk
+payload.lsrk
+execution.lsrk
+host.lsrk
+storage.lsrk

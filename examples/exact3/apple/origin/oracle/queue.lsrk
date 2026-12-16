@@ -41,3 +41,20 @@ pub fn test_ao_rollback() -> bool:
 	var head: u32=0
 	ao_clear(edit rows:, edit data:, edit head:)
 	return rows.len==0 and data.len==0 and head==0
+
+pub fn test_ao_pending_error() -> bool:
+	facets fuel
+	var text: Arena[u8]=arena_new(5)
+	var dst: FixedArray[u8,4]=fixed_new()
+	if not ao_note(edit messages: text, mark: 0, text: b"a"): return false
+	if ao_note(edit messages: text, mark: 1, text: b"large"): return false
+	if text.len!=1 or text.at(0)!=97: return false
+	if not ao_note(edit messages: text, mark: 1, text: b"next"): return false
+	if ao_copy_error(edit messages: text, mark: 1, consume: true, edit dst: dst.as_mut_slice().take_mut(3)): return false
+	if dst[0]!=0 or text.len!=5: return false
+	if not ao_copy_error(edit messages: text, mark: 1, consume: false, edit dst: dst.as_mut_slice()): return false
+	if text.len!=5 or not dst.as_slice().eq_at(0,b"next"): return false
+	if not ao_copy_error(edit messages: text, mark: 1, consume: true, edit dst: dst.as_mut_slice()): return false
+	if text.len!=1 or not dst.as_slice().eq_at(0,b"next"): return false
+	ao_truncate(edit messages: text, mark: 0)
+	return text.len==0

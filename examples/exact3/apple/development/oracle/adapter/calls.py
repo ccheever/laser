@@ -44,4 +44,5 @@ def install(src,here):
     s=s.replace('use std::collections::BTreeMap;', (here/'ledger.rs').read_text()).replace('BTreeMap<Ticket, Held>', 'Ledger')
     s=s.replace('self.held[&call.capability.ticket]', 'self.held.get_mut(&call.capability.ticket).unwrap()')
     s=s.replace('if !verdict.delivered() {','if crate::ffi::dev_disposition(verdict==Verdict::Accepted,verdict==Verdict::CommitRefused,verdict==Verdict::ReplyRefused).unwrap()==0 {')
-    path.write_text(s)
+    assert s.count('map(|(&ticket, held)|')==1
+    path.write_text(s.replace('map(|(&ticket, held)|','map(|(ticket, held)|'))

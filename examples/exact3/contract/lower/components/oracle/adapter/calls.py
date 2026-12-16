@@ -9,6 +9,17 @@ def install_calls(code,replace):
         section('declare')+'            let mut props = Vec::with_capacity(c.props.len());')
     code=replace(code,'                let id = if !matches!(pty,','                    let ty = self.ty_id(pty)?;',
         '                let id = if layout[1+pi]==1 {\n')
+    code=replace(code,'            let range = DerivesRange {', '            // Slice-B', '''
+            let name_id=self.b.str(&def_name);
+            let mut definition=[0;5];
+            assert_eq!(cl_ffi::ffi::cl_components_plan_def(name_id.0,arm.0,instance,start,
+                self.b.plan().derives.len() as u32,&mut definition).unwrap(),1);
+            let arm=exact_plan::ArmsId(definition[1]);
+            let instance=definition[4];
+            let range=DerivesRange{start:definition[2],len:definition[3]};
+            let id=self.b.component_def(&def_name,arm,range);
+            assert_eq!(definition[0],name_id.0);
+''')
     code=replace(code,'            // Slice-B framed declarations:', '            let slots_start =','')
     code=code.replace('let aid = if let contract_types::Ty::Action(Some(param_tys)) = &ct.props[pi] {',
         '''let aid = if layout[1+pi]==2 {
@@ -32,10 +43,18 @@ def install_calls(code,replace):
             assert_eq!(view_job[0],5);
             let mut body_view = if view_job[1]==1 {''').replace(
         '} else if crate::a11y_merge::needs_pass(&c.view) {','} else if view_job[1]==2 {')
+    code=replace(code,'            let outer_arm_owners =', '            self.swap_mappings(&mut tables);','''
+            let outer=self.sharing.svg_arm_owners.body.replace((def.id.0,def.instance));
+            let result=self.nodes(view_ref,None,Some(def.arm),&scope,0,None);
+            self.sharing.svg_arm_owners.body=outer;
+            result?;
+''')
     code=replace(code,'        let Some(def) = self.components.defs.get(&(name.to_owned(), context))',
         '            let unit = self.b.constant(&Value::Unit);',section('use'))
     code=code.replace('if !action_bindings.is_empty() || slot_arm.is_some() {','if jobs[0]&2!=0 {')
     code=code.replace('self.sites.as_mut().filter(|sites| sites.capture_uses)','self.sites.as_mut().filter(|_| jobs[0]&4!=0)')
+    code=replace(code,'            let end = sites.extents.get(&span)', '        }\n        Ok(())',
+        '            sites.component_uses.push(mapped.expect("mapped component site"));\n')
     return replace(code,'        let Some(def) = self.components.active_def else {','#[cfg(test)]\n#[path',section('slot'))
 
 def transforms(code):
@@ -77,4 +96,4 @@ def install_policy(code,replace):
     literal_facts(c,types,file,family_tokens,style_rows,|mode,flags,family|
         cl_ffi::ffi::cl_components_literal(mode,flags,family).unwrap())''')
     code=replace(code,'        let all_retained = contexts.iter()', '            let types = crate::components_frames::project_types', (here/'converge.rs').read_text())
-    return code+'\n'+(here.parent/'literal.rs').read_text()
+    return code+'\n'+(here.parent/'literal.rs').read_text().replace('Node::walk(&c.view)','crate::components::view_projection(c,false).0')

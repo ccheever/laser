@@ -6,7 +6,11 @@
         });
         let (payload, offset) = store.as_ref().map_or((0, 0), |store| {
             let kind = store.columns()[0].kind();
-            (kind.page_bytes(), kind.schema_page_offset())
+            let (stride, rows, class, owned, drops, codec, layout) = kind.schema_layout();
+            let saved = crate::gc::gc_schema_kind(kind.id(), stride, rows, class, owned, drops,
+                                                   codec, &layout).unwrap();
+            assert_eq!(saved.rows, 64);
+            (saved.size - saved.offset, saved.offset)
         });
         let mut header = [0; 12];
         let plan = crate::gc::gc_registration_plan_rows(

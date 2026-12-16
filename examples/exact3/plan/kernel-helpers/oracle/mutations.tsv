@@ -224,3 +224,7 @@ typeface	if kind>6: return 0	if false: return 0
 private:16	if not gr_utf8(s): return KH_NO	if false: return KH_NO
 typeface	\t\t\tif weight or base_integer(s:word,is_signed:false,edit dst:num.as_mut_slice())!=0 or num[0]>65535: r	\t\t\tif weight and base_integer(s:word,is_signed:false,edit dst:num.as_mut_slice())!=0 or num[0]>65535: r
 color	(css and web)	(css or web)
+private:19	ck[16]!=KH_CHECK+mode	ck[16]==KH_CHECK+mode
+inactive	\t\tif saving:\n\t\t\tlet k=kh_mark(edit ck:,mode:,width:,pos:w.pos)	\t\tif false:\n\t\t\tlet k=kh_mark(edit ck:,mode:,width:,pos:w.pos)
+tabs	save:dst.len>=32	save:dst.len>32
+head	if mode!=2 and dst.len>=32	if mode==2 and dst.len>=32

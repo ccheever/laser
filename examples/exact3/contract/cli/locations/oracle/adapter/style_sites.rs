@@ -19,11 +19,12 @@ impl SourceMap {
         let mut raw = Vec::new();
         let mut spans = vec![];
         let mut origins = vec![];
+        let mut requests = vec![];
         fn lend(
             origin: &Origin,
             spans: &mut Vec<Span>,
             origins: &mut Vec<u32>,
-            sites: &contract_lower::Sites,
+            requests: &mut Vec<usize>,
         ) -> u32 {
             let nil = u32::MAX;
             let row = match origin {
@@ -31,10 +32,8 @@ impl SourceMap {
                     let tag = matches!(origin, Origin::Class(..)) as u32;
                     if let Some(w) = w {
                         let at = spans.len() as u32;
-                        spans.extend([
-                            w.span,
-                            sites.extents.get(&w.span).copied().unwrap_or(w.span),
-                        ]);
+                        requests.push(spans.len() + 1);
+                        spans.extend([w.span, w.span]);
                         [tag, at, at + 1]
                     } else {
                         [tag, nil, nil]
@@ -45,7 +44,7 @@ impl SourceMap {
                 Origin::Folded { base, .. } => [
                     4,
                     base.as_deref()
-                        .map_or(nil, |o| lend(o, spans, origins, sites)),
+                        .map_or(nil, |o| lend(o, spans, origins, requests)),
                     nil,
                 ],
             };
@@ -55,19 +54,16 @@ impl SourceMap {
         }
         for (node, site) in self.sites.nodes.iter().enumerate() {
             let at = spans.len() as u32;
-            spans.extend([
-                site.span,
-                site.end,
-                self.sites
-                    .extents
-                    .get(&site.span)
-                    .copied()
-                    .unwrap_or(site.span),
-            ]);
+            requests.push(spans.len() + 2);
+            spans.extend([site.span, site.end, site.span]);
             for (row, origin) in &site.rows {
-                let id = lend(origin, &mut spans, &mut origins, &self.sites);
+                let id = lend(origin, &mut spans, &mut origins, &mut requests);
                 raw.extend([node as u32, *row as u32, id, at, at + 1, at + 2]);
             }
+        }
+        let ends = self.loc_extents(requests.iter().map(|&i| spans[i]).collect());
+        for (slot, end) in requests.into_iter().zip(ends) {
+            spans[slot] = end
         }
         let mut dst = vec![0; raw.len() / 6 * 8];
         let mut scratch = vec![0; dst.len()];
@@ -77,8 +73,8 @@ impl SourceMap {
             .map(|r| (r[0] as u8, r[1], spans[r[2] as usize], spans[r[3] as usize]))
             .collect::<Vec<_>>();
         let plan = exact_plan::Plan::decode(bytes).map_err(|e| e.to_string())?;
-        for (source, text) in self.sources.texts.iter().enumerate() {
-            let design = super::LocDesign::parse(self.sources.home(source), text, false)?;
+        for (source, home, text) in self.loc_designs(false) {
+            let design = super::LocDesign::parse(home, text, false)?;
             if design.fields.is_empty() {
                 continue;
             }

@@ -1,0 +1,42 @@
+from "build_advice.lsrk" import cli_advice_begin, cli_advice_resume, cli_compile_path_advised, cli_compile_path_for_build, cli_resource_clock_warnings, cli_surface_findings, cli_advice_publish
+
+fn cli_advice_trace(kind: u32, ops: Slice[u8], collection, syntax, terminal: bool) -> bool:
+	facets no_gc, fuel
+	var op=cli_advice_begin(kind)
+	for i in 0..<ops.len:
+		if op!=as_u32(ops[i]): return false
+		let refused=cli_advice_resume(kind:,op:,failed: 1,collection:,syntax:,terminal:)
+		let status=cli_advice_resume(kind:,op:,failed: 2,collection:,syntax:,terminal:)
+		if op==25:
+			if status!=2: return false
+		else if status!=3: return false
+		let next=cli_advice_resume(kind:,op:,failed: 0,collection:,syntax:,terminal:)
+		if op<28 or kind>1:
+			if refused!=1: return false
+		else if refused!=next: return false
+		op=next
+	return op==0
+
+pub fn test_cli_advice_modes() -> bool:
+	if cli_compile_path_advised()!=21 or cli_compile_path_for_build()!=21 or cli_surface_findings()!=22 or cli_resource_clock_warnings()!=22: return false
+	if cli_advice_begin(4)!=3: return false
+	if cli_advice_resume(kind: 4,op: 21,failed: 0,collection: false,syntax: false,terminal: false)!=3: return false
+	if cli_advice_resume(kind: 0,op: 20,failed: 0,collection: false,syntax: false,terminal: false)!=3: return false
+	if cli_advice_resume(kind: 0,op: 34,failed: 0,collection: false,syntax: false,terminal: false)!=3: return false
+	if not cli_advice_trace(kind: 2,ops: b"\x16\x15\x1a\x1b\x1c",collection: false,syntax: false,terminal: false): return false
+	if not cli_advice_trace(kind: 3,ops: b"\x16\x15\x1a\x1b\x1d",collection: false,syntax: false,terminal: false): return false
+	if not cli_advice_trace(kind: 0,ops: b"\x15\x16\x18\x1c\x1d\x1f",collection: false,syntax: false,terminal: false): return false
+	if not cli_advice_trace(kind: 0,ops: b"\x15\x16\x18\x21\x1e\x1f",collection: false,syntax: true,terminal: true): return false
+	if not cli_advice_trace(kind: 1,ops: b"\x15\x17\x19\x1c\x1d\x1e\x1f",collection: false,syntax: false,terminal: true): return false
+	return cli_advice_trace(kind: 1,ops: b"\x15\x17\x19\x20\x1f",collection: true,syntax: true,terminal: true)
+
+pub fn test_cli_advice_stable() -> bool:
+	var ids: FixedArray[u32,4]=fixed_new()
+	var reply: FixedArray[u32,3]=fixed_new()
+	let ranks=b"\x05\x01\x05\x00"
+	if cli_advice_publish(compiled: 4,surfaces: 2,clocks: 3,syntax: false,ranks:,edit ids: ids.as_mut_slice().take_mut(3),edit result: reply.as_mut_slice())!=2: return false
+	if cli_advice_publish(compiled: 4,surfaces: 2,clocks: 3,syntax: false,ranks:,edit ids: ids.as_mut_slice(),edit result: reply.as_mut_slice().take_mut(2))!=2: return false
+	if cli_advice_publish(compiled: 4,surfaces: 2,clocks: 3,syntax: false,ranks:,edit ids: ids.as_mut_slice(),edit result: reply.as_mut_slice())!=0: return false
+	if ids[0]!=3 or ids[1]!=1 or ids[2]!=0 or ids[3]!=2: return false
+	if reply[0]!=4 or reply[1]!=2 or reply[2]!=3: return false
+	return cli_advice_publish(compiled: 4,surfaces: 2,clocks: 3,syntax: true,ranks:,edit ids: ids.as_mut_slice().take_mut(0),edit result: reply.as_mut_slice())==0

@@ -1,3 +1,7 @@
+fn ca_display_field(edit d: Slice[u8], p: u32, x: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	return ca_text(edit d:, p:, s: x.tail(i+25).take(ca_len(x:, i:)))
+
 fn ca_display(x: Slice[u8], edit d: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var p: u32=0
@@ -6,9 +10,9 @@ fn ca_display(x: Slice[u8], edit d: Slice[u8]) -> u32:
 	p=ca_text(edit d:, p:, s: b":")
 	p=ca_num(edit d:, pos: p, n: ca_col(x:, i: 1))
 	p=ca_text(edit d:, p:, s: b" [")
-	p=ca_name(edit d:, p:, x:, i: 1)
+	p=ca_display_field(edit d:, p:, x:, i: 1)
 	p=ca_text(edit d:, p:, s: b"] ")
-	p=ca_name(edit d:, p:, x:, i: message)
+	p=ca_display_field(edit d:, p:, x:, i: message)
 	var i=ca_next(x:, i: message)
 	while i!=0:
 		p=ca_text(edit d:, p:, s: b"\n  ")
@@ -16,7 +20,7 @@ fn ca_display(x: Slice[u8], edit d: Slice[u8]) -> u32:
 		p=ca_text(edit d:, p:, s: b":")
 		p=ca_num(edit d:, pos: p, n: ca_col(x:, i:))
 		p=ca_text(edit d:, p:, s: b": ")
-		p=ca_name(edit d:, p:, x:, i:)
+		p=ca_display_field(edit d:, p:, x:, i: i)
 		i=ca_next(x:, i:)
 	return p
 
@@ -36,7 +40,7 @@ fn ca_spelling(x: Slice[u8], node: u32, edit d: Slice[u8], pos: u32) -> u32:
 		for j in 0..<n:
 			let ch=x[i+25+j]
 			if ch==35 or ch==64: break
-			p=ca_byte(edit d:, p:, v: ch)
+			p=ca_byte(edit d:, p:, v: ca_encoded(ch:))
 	else:
 		return pos
 	while i!=node:
@@ -59,21 +63,15 @@ fn ca_arg_leaf(x: Slice[u8], c,arg: u32, edit d: Slice[u8], pos: u32) -> u32:
 	if t==CA_NUMBER or t==CA_NEG or (t>=CA_SUB and t<=CA_MOD): return ca_text(edit d:, p: pos, s: b"number")
 	if t==CA_STR or t==CA_TEMPLATE: return ca_text(edit d:, p: pos, s: b"string")
 	if t==CA_BOOL or t==CA_EQ or t==CA_OR or t==CA_AND or t==CA_UNARY or t==CA_BINARY: return ca_text(edit d:, p: pos, s: b"bool")
+	if t==CA_IDENT or t==CA_MEMBER:
+		let ty=ca_path_type(x:, c:, arg:)
+		if ca_complete(x:, ty:) and not ca_is(x:, a: ty, s: b"action"): return ca_name(edit d:, p: pos, x:, i: ty)
 	if (t==CA_MEMBER or t==CA_INVOKE) and ca_is(x:, a: arg, s: b"length"): return ca_text(edit d:, p: pos, s: b"number")
 	if t==CA_TYPED: return ca_name(edit d:, p: pos, x:, i: arg)
 	if t==CA_INVOKE:
 		let def=ca_find(x:, root: 1, tag: CA_FUNCTION, key: arg)
 		let ty=ca_first(x:, root: def, tag: CA_TYPE)
 		if ca_complete(x:, ty:): return ca_name(edit d:, p: pos, x:, i: ty)
-	if t==CA_IDENT:
-		let types=ca_find(x:, root: 1, tag: CA_TYPE, key: c)
-		var j=ca_child(x:, i: c)
-		while j!=0:
-			let tag=ca_tag(x:, i: j)
-			if ca_same(x:, a: j, b: arg) and (tag==CA_STATE or tag==CA_DERIVE or tag==CA_RESOURCE or tag==CA_PROP):
-				let ty=ca_nth(x:, root: types, t: tag, index: ca_index(x:, node: j))
-				if ca_complete(x:, ty:) and not ca_is(x:, a: ty, s: b"action"): return ca_name(edit d:, p: pos, x:, i: ty)
-			j=ca_next(x:, i: j)
 	return ca_text(edit d:, p: pos, s: b"<type>")
 
 // Match the last segment of the rendered spelling, including quotes.
@@ -130,9 +128,10 @@ fn ca_arg_type(x: Slice[u8], c,arg: u32, edit d: Slice[u8], pos: u32) -> u32:
 			node=first
 		else:
 			break
+	let value=ca_view_value(x:, c:, arg: node)
 	var end=p
-	if ca_tag(x:, i: node)==CA_IDENT: end=ca_loop_type(x:, c:, arg: node, edit d:, pos: p)
-	if end==p: end=ca_arg_leaf(x:, c:, arg: node, edit d:, pos: p)
+	if ca_tag(x:, i: value)==CA_IDENT: end=ca_loop_type(x:, c:, arg: value, edit d:, pos: p)
+	if end==p: end=ca_arg_leaf(x:, c:, arg: value, edit d:, pos: p)
 	if end>d.len: return CA_FULL
 	if node==0 or (end-p==6 and d.eq_at(p,b"<type>")): return ca_text(edit d:, p: pos, s: b"<type>")
 	while node!=arg:

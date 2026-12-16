@@ -1,16 +1,18 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-engine-slice",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "setup": {
     "commands": [
-      "python3 $EXACT3/base/refresh.py vendor/base/006"
+      "$LASER --version",
+      "python3 $EXACT3/base/refresh.py vendor/base/007"
     ]
   },
-  "base": "5 files match 006, copied 0",
-  "sha256": "a50383c014920cc6e0fe75b3520ae8617e6ff8c8864ed0b506ea075b8ed67590",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "base": "5 files match 007, copied 0",
+  "sha256": "e25ef40dc45ef0408afa3e2a73b3298f79eb5a4c27ff3b7f4305fe6ae891dea7",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/slice/slice.lsrk --lean --target=native64 --json",
@@ -20,12 +22,12 @@
       "$CARGO_TARGET_DIR/exact3-proofs/slice/unicode"
     ],
     "native64": {
-      "approved": 844,
-      "residual": 607
+      "approved": 955,
+      "residual": 680
     },
     "wasm32": {
-      "approved": 844,
-      "residual": 607
+      "approved": 955,
+      "residual": 680
     }
   },
   "debug_table_sha256": "eddef24f4b4fec49317eed4664b2106ddfc9a9acefe9d628a295e16ae8cb268e",
@@ -39,27 +41,27 @@
     "rust": {
       "max_rss_bytes": 1966080,
       "samples": [
-        "459292"
+        "356417"
       ]
     },
     "k": {
       "max_rss_bytes": 1982464,
       "samples": [
-        "3150458"
+        "11263125"
       ]
     },
     "paired": {
-      "max_rss_bytes": 1998848,
+      "max_rss_bytes": 1982464,
       "samples": [
-        "347500 2640750",
-        "346416 2670292",
-        "346166 32454250",
-        "486167 2262750",
-        "486167 2346458",
-        "486125 2327875",
-        "486250 7306334",
-        "1459333 3876833",
-        "361250 7680875"
+        "322792 2680917",
+        "395833 3938250",
+        "321541 5349500",
+        "346500 2798209",
+        "346500 2664333",
+        "346208 2694708",
+        "352875 2669125",
+        "346209 2759125",
+        "346208 2667917"
       ]
     }
   }

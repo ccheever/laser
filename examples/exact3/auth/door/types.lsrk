@@ -1,0 +1,56 @@
+// Shared numeric state. Rust sees only compiler-generated layouts.
+pub record AdId:
+	hi: u64
+	lo: u64
+
+pub record AdRevision:
+	login: u64
+	verified: u64
+	opened: u64
+	busy: bool
+
+pub record AdDrain:
+	read: u64
+	written: u64
+
+pub record AdMove:
+	generation: u64
+	source: u64
+	target: u64
+
+pub record AdRefresh:
+	door: AdId
+	attempt: u64
+	revision: u64
+	turn: u64
+
+pub record AdSignIn:
+	door: AdId
+	generation: u64
+	attempt: u64
+
+pub record AdReservation:
+	door: AdId
+	attempt: u64
+	revision: u64
+	active: bool
+
+pub record AdPending:
+	phase: u32
+	count: u64
+	index: u64
+
+pub record AdFence:
+	opened: u64
+	revision: u64
+	epoch: u64
+
+pub record AdHolding:
+	stamp: AdFence
+	called: u32
+	publish: u32
+
+pub record AdNames:
+	row: u64
+	pos: u64
+	phase: u32

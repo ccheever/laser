@@ -85,13 +85,44 @@ fn row(name: &str, pattern: &str, parent: Option<usize>, tab: bool) -> Route {
     }
 }
 fn main() {
+    let end = u32::MAX as usize;
+    assert_eq!(route_grow(end/2), Some(end-1));
+    assert_eq!(route_grow(end/2+1), Some(end));
+    assert_eq!(route_grow(end-1), Some(end));
+    assert_eq!(route_grow(end), None);
+    for code in 0..=11 {
+        for (left,right) in [("", ""), ("café", ""), ("", "東"), ("a\0é", "∑b")] {
+            for width in 1..=5 {
+                assert_eq!(route_chunks(code,left,right,width),route_render(code,left,right));
+            }
+        }
+    }
+    let long="🞄".repeat(300_000);
+    assert_eq!(route_render(0,&long,"東"),format!("{long}#東"));
+    use exact_location::Reason::{
+        Duplicate, Escape, Limit, Missing, Placement, Syntax, Type, UnknownParameter, UnknownRoute,
+        Utf8,
+    };
+    let reasons = [
+        exact_location::Reason::Table,
+        Syntax,
+        Escape,
+        Utf8,
+        UnknownRoute,
+        UnknownParameter,
+        Duplicate,
+        Missing,
+        Type,
+        Placement,
+        Limit,
+    ];
     let mut seed = 1209;
     let geometry_count = geometry(&mut seed);
     let mut t = Table {
         routes: vec![
             row("home", "/", None, true),
             row("detail", "/d/:id", Some(0), false),
-            row("panel", "/p", Some(1), false),
+            row("panel", "/p/:id", Some(1), false),
             row("other", "/other", None, true),
         ],
     };
@@ -113,20 +144,27 @@ fn main() {
         "/d/1?q=a#view",
         "/d/2?q=b",
         "/d/%C3%A9",
-        "/p",
+        "/p/1",
         "/absent",
         "/d/1?q=c",
         "/d/1",
         "/d/1#fragment",
     ];
-    let mut r = Router::launch(&t, "/").0;
+    let mut r = Router::default();
     let mut count = 0;
     let mut refused = 0;
     let mut projected = 0;
+    let mut locations = 0;
+    let mut displays = 0;
+    let mut publication = 0;
     for i in 0..1_000_000 {
         if i % 100 == 0 {
             t.routes[1].allowed_values = (i % 200 == 0).then(|| vec!["1".into(), "2".into()]);
-            r = Router::launch(&t, "/").0;
+            t.check().unwrap();
+            let (start, error) = Router::launch(&t, "/");
+            assert_eq!(error, None);
+            assert!(top(&start).is_some());
+            r = start;
         }
         let width = if i % 2 == 0 { 599 } else { 600 };
         let geom = ViewportGeometry::new(width, i % 5 == 1);
@@ -169,6 +207,40 @@ fn main() {
         count += 1;
         refused += usize::from(err.is_some());
         r = want;
+        assert_eq!(route_top(&r), top(&r), "top {i}");
+        if let Some(e) = top(&r) {
+            assert_eq!(route_location(e), e.location());
+            locations += 1;
+        }
+        let err = exact_location::Refusal {
+            reason: reasons[i % reasons.len()],
+            detail: arg.to_owned(),
+            fix: if i % 3 == 0 { "try Ω" } else { "" },
+        };
+        let display = err.to_string();
+        assert_eq!(route_error(err), display);
+        displays += 1;
+        let mut pool = Names::default();
+        let active = pool.name(&r.tab);
+        let (labels, tabs): (Vec<_>, Vec<_>) = t
+            .routes
+            .iter()
+            .map(|q| (pool.name(&q.name), q.tab as u32))
+            .unzip();
+        let (names, counts): (Vec<_>, Vec<_>) = r
+            .tabs
+            .iter()
+            .map(|q| (pool.name(&q.name), q.stack.len() as u32))
+            .unzip();
+        let interval = k::ce_routes_orders(
+            active,
+            &labels,
+            &tabs,
+            &names,
+            &counts,
+            &mut vec![0; names.len()],
+        )
+        .unwrap();
         let projected_rows = project_stacks_for_viewport(&t, &r, &ps, &splits, geom);
         let placeholder = i % 4 != 0;
         let layout = active_split_layout(
@@ -198,7 +270,9 @@ fn main() {
                 .unwrap_or_default()
         );
         assert_eq!(packet[5] as usize, projected_rows.len());
+        assert_eq!(interval, (packet[1] << 32) | packet[2]);
         let n = projected_rows.len();
+        assert!(n > 0);
         let mut state = [0; 7];
         let mut rows = vec![k::CeRoutesVisit::default(); n + 1];
         for native in [true, false] {
@@ -216,6 +290,40 @@ fn main() {
                 n + usize::from(layout.placeholder.is_some())
             );
             let held = &rows[..state[0] as usize];
+            let mut text = String::new();
+            let urls: Vec<_> = r
+                .tabs
+                .iter()
+                .flat_map(|t| &t.stack)
+                .map(|v| {
+                    let first = text.len() as u32;
+                    text.push_str(&v.url);
+                    k::CeSpan {
+                        first,
+                        count: v.url.len() as u32,
+                    }
+                })
+                .collect();
+            let mut spans = vec![k::CeSpan::default(); held.len()];
+            assert!(
+                k::ce_routes_publication(held, &state, &urls, text.len() as u32, &mut spans)
+                    .unwrap()
+            );
+            publication += 1;
+            for (i, e) in held.iter().enumerate() {
+                assert_eq!(k::ce_routes_visit_at(held, e.id).unwrap() as usize, i + 1);
+                let span = spans[i];
+                let url = r
+                    .tabs
+                    .iter()
+                    .flat_map(|t| &t.stack)
+                    .find(|v| v.id == e.id)
+                    .map_or("", |v| v.url.as_str());
+                assert_eq!(
+                    &text[span.first as usize..(span.first + span.count) as usize],
+                    url
+                );
+            }
             assert!(held.windows(2).all(|p| p[0].id < p[1].id));
             for (j, v) in projected_rows.iter().enumerate() {
                 let e = held.iter().find(|e| e.id == v.visit_id).unwrap();
@@ -237,10 +345,17 @@ fn main() {
                         .iter()
                         .any(|old| old.modal_group == Some(g)),
                 };
+                assert_eq!(
+                    held.iter().find(|row| row.origin == 0).map(|row| row.stack),
+                    layout
+                        .placeholder
+                        .map(|_| if native { packet[0] as u32 } else { 0 })
+                );
                 assert_eq!(e.pushed, (native && pushed) as u32);
             }
             projected += 1;
         }
     }
-    println!("{geometry_count} {count} {refused} {projected}");
+    let fences = fence_cases::fences();
+    println!("{geometry_count} {count} {refused} {projected} {locations} {fences} {displays} {publication}");
 }

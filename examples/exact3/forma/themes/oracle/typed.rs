@@ -19,6 +19,7 @@ pub(crate) fn picked(b:&mut Vec<u8>,rows:&mut Vec<twire::Draft>,own:&[usize],kin
 pub(crate) fn draft_rows(decls:&[import::engine::Decl],names:&import::engine::Names,themes:&[String],b:&[u8],rows:&[twire::Draft],tokens:&[import::Mapped],errors:&[import::Unmapped])->Vec<u8>{
     row(29,&xwire::declarations(decls,Some(names),&[],themes),&[],b);
     let data=twire::drafts(decls,names,rows);
+    reply_packet(decls,names,b,rows,&data);
     let mut out=vec![];
     let mut accepted=tokens.iter();let mut reports=errors.iter();
     for (i,(own,_,_,why)) in rows.iter().enumerate(){
@@ -119,4 +120,38 @@ fn typed_cases(){
             row(33,&labels,&x,&b);
         }
     }
+}
+
+fn reply_packet(decls:&[import::engine::Decl],names:&import::engine::Names,s:&[u8],rows:&[twire::Draft],data:&[u8]){
+    let mut b=vec![];
+    let base=twire::drafts(decls,names,&[]);
+    u(&mut b,base.len() as u32);b.extend(base);
+    let mut kinds=vec![0;decls.len()];
+    let mut cursor=0;
+    let mut responses=vec![];
+    for (own,k,values,why) in rows{
+        for i in own{kinds[*i]=match k.as_str(){"length"=>1,"box-shadow"=>2,"family"=>3,_=>panic!("{k}")}}
+        let t=u32::from_le_bytes(s[cursor..cursor+4].try_into().unwrap()) as usize;
+        let mut off=cursor+4+4*t;
+        let msg=u32::from_le_bytes(s[off..off+4].try_into().unwrap()) as usize;
+        off+=4+msg;
+        if msg==0{
+            let n=u32::from_le_bytes(s[off..off+4].try_into().unwrap()) as usize;
+            off+=4;
+            for j in 0..n{
+                off+=4+u32::from_le_bytes(s[off..off+4].try_into().unwrap()) as usize;
+                if let Some((_,v))=values.get(j){
+                    u(&mut responses,off as u32);u(&mut responses,0);string(&mut responses,v)
+                }else if j==values.len(){
+                    u(&mut responses,off as u32);u(&mut responses,1);string(&mut responses,why.as_ref().unwrap())
+                }
+                off+=4+u32::from_le_bytes(s[off..off+4].try_into().unwrap()) as usize
+            }
+        }
+        cursor=off
+    }
+    assert_eq!(cursor,s.len());
+    u(&mut b,kinds.len() as u32);for k in kinds{u(&mut b,k)}
+    b.extend(responses);
+    row(45,s,&b,data);
 }

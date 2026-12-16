@@ -7,13 +7,31 @@ import re
 import shutil
 import subprocess
 
+def copy_workspace(game,work):
+    """Keep only the edited crate private. Cargo reads every sibling at the pin."""
+    game=game.resolve()
+    target=work/"game"
+    (target/"physics").mkdir(parents=True)
+    for source in (game, game/"physics"):
+        for item in source.iterdir():
+            dest=target/item.relative_to(game)
+            if item.name=="target" or item==game/"physics":
+                continue
+            if item==game/"physics/3d":
+                shutil.copytree(item,dest,symlinks=True,ignore=shutil.ignore_patterns("target"))
+            elif item.is_dir():
+                dest.symlink_to(item,target_is_directory=True)
+            else:
+                shutil.copy2(item,dest)
+    for name in ("apple","android","gpu"):
+        (work/name).symlink_to(game.parent/name,target_is_directory=True)
+
+
 def overlay(game,build):
     work=build/"overlay"
     if work.exists():
         shutil.rmtree(work)
-    shutil.copytree(game,work/"game",symlinks=True,ignore=shutil.ignore_patterns("target"))
-    for name in ("apple","android","gpu"):
-        (work/name).symlink_to(game.parent/name,target_is_directory=True)
+    copy_workspace(game,work)
     src=work/"game/physics/3d/src"
     adapter=Path("oracle/adapter")
     shutil.copyfile(adapter/"spatial_math.rs",src/"spatial_math.rs")

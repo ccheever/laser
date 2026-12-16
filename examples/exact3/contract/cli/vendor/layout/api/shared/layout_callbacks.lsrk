@@ -1,0 +1,41 @@
+// Include this file in the consuming K entry, alongside the named leaf
+// operations. The compiler specializes each callback in its own module.
+// Input and output use contract/cli's 40- and 44-byte measurement rows.
+pub record LaLayoutMeasure:
+	width: i32
+	height: i32
+	min_width: i32
+	max_width: i32
+	min_height: i32
+	max_height: i32
+	has_baseline: u32
+	baseline: i32
+	has_ratio: u32
+	ratio: f64
+
+fn la_layout_measure_blank() -> LaLayoutMeasure:
+	return LaLayoutMeasure(width: 0, height: 0, min_width: 0, max_width: 0, min_height: 0, max_height: 0, has_baseline: 0, baseline: 0, has_ratio: 0, ratio: 0.0)
+
+fn la_layout_measure_with(request: Slice[u8], edit metrics: LaLayoutMeasure, measure: fn(s: Slice[u8], edit d: Slice[u8]) -> i64) -> bool:
+	if request.len!=40: return false
+	var wire: FixedArray[u8, 44]=fixed_new()
+	if measure(s: request, edit d: wire.as_mut_slice())!=44: return false
+	let data=wire.as_slice()
+	let flags=request.read_u32_le(0)
+	let width=as_i32(data.read_u32_le(0))
+	let height=as_i32(data.read_u32_le(4))
+	if width<0 or height<0: return false
+	if (flags&2)!=0 and request.read_u32_le(4)!=as_u32(width): return false
+	if (flags&4)!=0 and request.read_u32_le(8)!=as_u32(height): return false
+	let min_width=as_i32(data.read_u32_le(8))
+	let max_width=as_i32(data.read_u32_le(12))
+	let min_height=as_i32(data.read_u32_le(16))
+	let max_height=as_i32(data.read_u32_le(20))
+	if min_width<0 or min_height<0 or max_width<min_width or max_height<min_height: return false
+	let has_baseline=data.read_u32_le(24)
+	let has_ratio=data.read_u32_le(32)
+	let bits=as_u64(data.read_u32_le(36))|(as_u64(data.read_u32_le(40))<<32)
+	if has_baseline>1 or has_ratio>1: return false
+	if has_ratio!=0 and (bits==0 or bits>=0x7ff0000000000000): return false
+	metrics=LaLayoutMeasure(width:, height:, min_width:, max_width:, min_height:, max_height:, has_baseline:, baseline: as_i32(data.read_u32_le(28)), has_ratio:, ratio: f64_from_bits(bits))
+	return true

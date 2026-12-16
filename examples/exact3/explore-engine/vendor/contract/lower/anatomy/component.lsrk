@@ -1,0 +1,122 @@
+// File-local canonical IDs. Empty identity (a valid ID) and absent
+// identity must remain distinct. Flags select work in lowering order:
+// 1 index nodes and run library checks, 2 check the slot, 4 check parts.
+@export_abi
+pub fn cl_check_anatomy(library: Slice[u32], identity: u32, slot, parts: bool) -> u32:
+  facets no_gc, fuel
+  var flags: u32=0
+  if parts: flags=4
+  if identity!=CL_NONE and cl_anatomy_contains(names: library,key: identity):
+    flags+=1
+    if slot: flags+=2
+  return flags
+
+// Eligibility for publishing a button to the delayed control list.
+// Refusals are (span ID, associated control part ID or CL_NONE).
+// A refused own mark still contributes its name to the node map.
+@export_abi
+pub fn cl_anatomy_publish_part(refused: Slice[u32], span, part: u32, own, declared, button: bool) -> u32:
+  facets no_gc, fuel
+  if refused.len%2!=0: return 5
+  if not own or not declared: return 0
+  if not button: return 1
+  let n=refused.len/2
+  for i in 0..<n:
+    if refused[2*i]==span or refused[2*i+1]==part: return 1
+  return 3
+
+// Revisit a button after native appearance and platform demotion
+// are known. Read the first matching (node, mark, part, component,
+// control) row. A match returns a row ordinal and a refusal selector.
+@export_abi
+pub fn cl_anatomy_button_decision(parts: Slice[u32], node: u32, native: bool) -> u64:
+  facets no_gc, fuel
+  if parts.len%5!=0: return 5
+  for i in 0..<parts.len/5:
+    if parts[i*5]!=node: continue
+    if (parts[5*i+4]!=0)==native: return 0
+    if native: return (as_u64(i)<<32)|as_u64(2)
+    return (as_u64(i)<<32)|as_u64(1)
+  return 0
+
+// The caller passes the enclosing bindings separately from names
+// already published. Only a free identifier in a choice can be new.
+@export_abi
+pub fn cl_anatomy_reads(nodes, bindings: Slice[u32], inside: bool, prior: Slice[u32], edit slots: Slice[u64], edit names: Slice[u32]) -> u32:
+  facets fuel
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var owners: Arena[ClExpansionOwner]=arena_new(0)
+  var counts: Arena[u32]=arena_new(0)
+  if not cl_anatomy_visits(data: nodes,bindings:,generation: 0,edit visits:,edit owners:,edit slots:,edit counts:): return CL_NONE
+  var used: u32=0
+  for i in 0..<visits.len:
+    let row=visits.at(i)
+    if row.ref_kind!=0: continue
+    let name=row.ref_id
+    var under=inside
+    var parent=row.parent
+    while parent!=CL_NONE and not under:
+      let kind=nodes[5*parent+1]
+      under=kind==2 or kind==3
+      parent=visits.at(parent).parent
+    if not under or cl_anatomy_contains(names: prior,key: name): continue
+    if cl_anatomy_contains(names: names.take(used),key: name): continue
+    if used>=names.len: return CL_NONE
+    names[used]=name
+    used+=1
+  return used
+
+// Props in declaration order (name, type kind). Only nonoptional
+// bool (1) and enum (2) are variants. Options remain with the type.
+@export_abi
+pub fn cl_anatomy_variants(props, read: Slice[u32], edit ordinals: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if props.len%2!=0: return CL_NONE
+  var n: u32=0
+  for i in 0..<props.len/2:
+    let kind=props[2*i+1]
+    if kind!=1 and kind!=2: continue
+    if not cl_anatomy_contains(names: read,key: props[2*i]): continue
+    if n>=ordinals.len: return CL_NONE
+    ordinals[n]=i
+    n+=1
+  return n
+
+// The component owns the first declaration for each derive. Each
+// edge stores a free read with a flag for use inside a choice. Mark
+// 1 for a plain reference and 2 for one made underneath a choice.
+// A later conditional visit must propagate again, even in a cycle.
+@export_abi
+pub fn cl_anatomy_library_mentions(derives, edges, roots: Slice[u32], state: u32, look: bool, edit marks: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if derives.len%3!=0 or edges.len%2!=0 or roots.len%2!=0: return 5
+  for i in 0..<marks.len: marks[i]=0
+  if state>=marks.len: return 5
+  for i in 0..<roots.len/2:
+    let id=roots[2*i]
+    if id>=marks.len: return 5
+    if marks[id]==0: marks[id]=1
+    if not look or roots[2*i+1]!=0: marks[id]=2
+  let n=derives.len/3
+  var changed=true
+  while changed:
+    changed=false
+    for i in 0..<n:
+      let p=i*3
+      let id=derives[p]
+      if id>=marks.len: return 5
+      if marks[id]==0: continue
+      let first=derives[p+1]
+      let size=derives[p+2]
+      if first>edges.len/2 or size>edges.len/2-first: return 5
+      for j in 0..<size:
+        let at=2*(first+j)
+        let child=edges[at]
+        if child>=marks.len: return 5
+        var level=marks[id]
+        if edges[at+1]!=0: level=2
+        if level>marks[child]:
+          marks[child]=level
+          changed=true
+  if marks[state]==2: return 1
+  return 0

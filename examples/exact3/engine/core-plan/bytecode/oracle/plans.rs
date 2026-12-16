@@ -550,6 +550,8 @@ fn plans() {
         &[31, 6, 0, 0, 0, 40],
         &[33, 62, 40],
         &[33, 63, 40],
+        &[33, 64, 40],
+        &[33, 128, 40],
         &[33, 255, 40],
         &[48, 9, 0, 0, 0, 38, 1, 0, 36, 40],
         &[48, 9, 0, 0, 0, 38, 2, 0, 36, 40],
@@ -566,6 +568,12 @@ fn plans() {
         &[49, 7, 0, 0, 0, 39, 37, 40],
         &[29, 6, 0, 0, 0, 40],
         &[30, 6, 0, 0, 0, 37, 40],
+        // Join after BindLocal. Both paths must supply local zero. The second
+        // case binds before the jump, the third reaches pc 15 twice at zero.
+        &[0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 15, 0, 0, 0, 37, 38, 0, 0, 40],
+        &[37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 16, 0, 0, 0, 37, 38, 0, 0, 40],
+        &[0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 15, 0, 0, 0, 36, 38, 0, 0, 40],
+        &[17, 31, 12, 0, 0, 0, 30, 6, 0, 0, 0, 37, 39, 40],
         &[37, 40, 39],
         &[37, 38, 1, 0, 39, 40],
         &[37, 37, 38, 1, 0, 39, 39, 40],
@@ -586,6 +594,11 @@ fn plans() {
         (BindingKind::Prop, Opcode::Call, 22),
         (BindingKind::Style, Opcode::Return, 22),
         (BindingKind::Style, Opcode::Call, 0),
+        (BindingKind::Style, Opcode::Call, 22),
+        (BindingKind::Style, Opcode::Call, 127),
+        (BindingKind::Style, Opcode::Call, 128),
+        (BindingKind::Style, Opcode::Call, 150),
+        (BindingKind::Style, Opcode::Call, 406),
         (BindingKind::Style, Opcode::Call, 255),
         (BindingKind::Style, Opcode::Call, 256),
         (BindingKind::Style, Opcode::Call, 278),
@@ -819,7 +832,42 @@ fn wake_case(p: &Plan) {
     result(26, 0, 1, api::has_app_sources(p), &[]);
 }
 
+// Observe K's ordered canonical IDs before the Rust adapter materializes a set.
+// A final unpaired name sorts first, or repeats an earlier unselected name.
+fn merge_boundaries(sample: &Plan) {
+    for n in [1u32, 2, 3, 4, 5, 8, 9, 16, 17] {
+        for duplicate in [false, true] {
+            let mut p = Plan::default();
+            let mut stream = Vec::new();
+            for i in 0..n {
+                let key = if duplicate && i + 1 == n { n } else { n - i };
+                p.strings.push(format!("{key:02}"));
+                let mut r = sample.resources[0].clone();
+                r.source = StrId(0);
+                r.name = StrId(i);
+                r.args = ArgsRange::default();
+                r.each = ArgsRange::default();
+                r.gate = ArgsRange::default();
+                p.resources.push(r);
+                if !duplicate || i != 0 || n == 1 {
+                    stream.push(8);
+                    stream.extend(i.to_le_bytes());
+                }
+            }
+            stream.push(40);
+            let c = body(&mut p, &stream);
+            let mut t = Tables::new(&p);
+            t.codes([c].into_iter());
+            start(&t, &p);
+            let names = api::surface_resource_reads(&p, [c].into_iter());
+            let ids: Vec<_> = names.iter().map(|name| sid(&p, name)).collect();
+            result(28, 0, 0, true, &ids);
+        }
+    }
+}
+
 fn query_boundaries(sample: &Plan) {
+    merge_boundaries(sample);
     let mut p = Plan::default();
     p.types.push(TypesRow {
         kind: TypeKind::Unit,

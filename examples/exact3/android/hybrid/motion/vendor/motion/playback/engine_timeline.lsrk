@@ -2,27 +2,29 @@
 // Row keys are engine node IDs. The same index layout stores source axes,
 // scroll positions and timeline bindings in three independent arenas.
 @export_abi
-fn motion_engine_timeline_bound(node: u64, n: u32, keys: Slice[u64]) -> u32:
-	if n>keys.len: return MOTION_NONE
-	for i in 0..<n:
-		if keys[i]==node: return i
-	return MOTION_NONE
+fn motion_engine_timeline_bound(node: u64, rows: Slice[u64]) -> u32:
+	return timeline_find(node:, rows:)
 
 @export_abi
-fn motion_engine_set_animation_timeline(node: u64, n: u32, present: bool, edit keys: Slice[u64]) -> u64:
-	if n>keys.len: return motion_slot_result(tag: 4, index: MOTION_NONE)
-	let pos=motion_engine_timeline_bound(node:, n:, keys: keys.tail(0))
-	if present:
-		if pos!=MOTION_NONE: return motion_slot_result(tag: 1, index: pos)
-		if n==keys.len: return motion_slot_result(tag: 4, index: motion_engine_slots_reserve(n))
-		keys[n]=node
-		return motion_slot_result(tag: 2, index: n)
-	if pos==MOTION_NONE: return 0
-	let first=pos+1
-	for i in first..<n:
-		keys[i-1]=keys[i]
-	keys[n-1]=0
-	return motion_slot_result(tag: 3, index: pos)
+fn motion_timeline_count(rows: Slice[u64]) -> u32:
+	return timeline_count(rows)
+
+@export_abi
+fn motion_timeline_read(i: u32, rows: Slice[u64]) -> MotionTimelineRow:
+	requires 1+6*(i+1)<=rows.len
+	if i>=timeline_count(rows):
+		return timeline_row(node: 0, source: 0, kind: 3, axis: false, a: 0.0, b: 0.0)
+	return timeline_at(i:, rows:)
+
+@export_abi
+fn motion_engine_set_animation_timeline(row: MotionTimelineRow, present: bool, edit rows: Slice[u64]) -> MotionTimelineEdit:
+	requires row.kind<=3
+	return timeline_update(row:, present:, edit rows:)
+
+@export_abi
+fn motion_timeline_horizontal(kind: u32, drag,axis: bool) -> bool:
+	if kind==0: return drag
+	return axis
 
 @export_abi
 fn motion_engine_set_drag_timeline(kind: u32, source,node: u64) -> bool:

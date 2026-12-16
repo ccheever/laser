@@ -1,5 +1,5 @@
 mod limits;
-use limits::{low, position, width};
+use limits::{grow, low, position, width};
 pub mod buffer;
 /// Build-time generated product links for `apps/vim/terminal.contract`.
 pub mod terminal_links {
@@ -284,7 +284,7 @@ impl VimHost {
             if n > 0 {
                 return read(&mut &bytes[..n as usize]);
             }
-            bytes.resize(width(bytes.len() * 2) as usize, 0)
+            bytes.resize(grow(bytes.len()) as usize, 0)
         }
     }
     fn ex(&mut self, cmd: &str) {
@@ -404,7 +404,7 @@ impl VimHost {
             Value::str(chord),
             Value::str(self.buffer.line(r)),
             Value::Number(self.buffer.lines.len() as f64),
-            Value::Number((self.view_rows - 2) as f64),
+            Value::Number(k::vim_text_rows(width(self.view_rows)).unwrap() as f64),
         ];
         let step = k::vim_reducer(0, 0, true, false).unwrap();
         let reply = match step {

@@ -1,0 +1,43 @@
+from "types.lsrk" import AtSimulator
+from "simulator_owner.lsrk" import at_simulator_bind, at_simulator_lend, at_simulator_commit
+
+@export_abi
+pub fn test_at_simulator_owner() -> bool:
+	facets fuel
+	var row=at_simulator_bind(name: 9, pin: 3, pids: 4, bundles: 5, borrowed: 7)
+	if row.id!=7 or row.owns_device!=0 or row.name!=9 or row.pin!=3 or row.pids!=4 or row.bundles!=5: return false
+	let g: u64=4294967296
+	var short: FixedArray[u64,26]=fixed_new()
+	var job: FixedArray[u64,27]=fixed_new()
+	short[0]=g
+	short[8]=1
+	if at_simulator_lend(row:, edit job: short.as_mut_slice(), generation: g, pids: 1, bundles: 2): return false
+	if at_simulator_commit(edit row:, job: short.as_slice(), generation: g): return false
+	for i in 0..<27: job[i]=30
+	if not at_simulator_lend(row:, edit job: job.as_mut_slice(), generation: g, pids: 1, bundles: 2): return false
+	if job[0]!=g or job[17]!=0 or job[18]!=7 or job[22]!=2 or job[24]!=1: return false
+	for i in 1..<27:
+		if i!=18 and i!=22 and i!=24 and job[i]!=0: return false
+	if at_simulator_commit(edit row:, job: job.as_slice(), generation: g): return false
+	job[8]=1
+	if at_simulator_commit(edit row:, job: job.as_slice(), generation: 0): return false
+	if not at_simulator_commit(edit row:, job: job.as_slice(), generation: g): return false
+	job[17]=2
+	if at_simulator_commit(edit row:, job: job.as_slice(), generation: g): return false
+	job[17]=1
+	job[18]=0
+	if at_simulator_commit(edit row:, job: job.as_slice(), generation: g): return false
+	job[18]=4294967296
+	if at_simulator_commit(edit row:, job: job.as_slice(), generation: g): return false
+	if row.id!=7 or row.owns_device!=0: return false
+	job[18]=4294967295
+	job[4]=9
+	if not at_simulator_commit(edit row:, job: job.as_slice(), generation: g): return false
+	if row.id!=4294967295 or row.owns_device!=1: return false
+	if not at_simulator_lend(row:, edit job: job.as_mut_slice(), generation: g, pids: 0, bundles: 0): return false
+	if job[17]!=1 or job[18]!=4294967295: return false
+	job[8]=1
+	job[17]=0
+	job[18]=0
+	if not at_simulator_commit(edit row:, job: job.as_slice(), generation: g): return false
+	return row.id==0 and row.owns_device==0 and row.pin==3 and row.bundles==5 and row.pids==4 and row.name==9

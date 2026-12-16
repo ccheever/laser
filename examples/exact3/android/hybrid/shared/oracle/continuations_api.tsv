@@ -1,0 +1,18 @@
+file	line	class	was	became	result	seconds	source
+shared/continuations_api.lsrk	5	1	or	and	refused	1	if released.len<3 or dst.len<2: return 0
+shared/continuations_api.lsrk	5	1	released.len<3 or dst.len<2	true	refused	1	if released.len<3 or dst.len<2: return 0
+shared/continuations_api.lsrk	5	1	released.len<3 or dst.len<2	false	refused	1	if released.len<3 or dst.len<2: return 0
+shared/continuations_api.lsrk	5	1	<	<=	refused	1	if released.len<3 or dst.len<2: return 0
+shared/continuations_api.lsrk	5	1	<	<=	refused	1	if released.len<3 or dst.len<2: return 0
+shared/continuations_api.lsrk	5	3	2	3	refused	1	if released.len<3 or dst.len<2: return 0
+shared/continuations_api.lsrk	5	3	0	1	refused	1	if released.len<3 or dst.len<2: return 0
+shared/continuations_api.lsrk	5	3	3	2	refused	1	if released.len<3 or dst.len<2: return 0
+shared/continuations_api.lsrk	5	3	3	4	refused	1	if released.len<3 or dst.len<2: return 0
+shared/continuations_api.lsrk	5	3	2	1	refused	1	if released.len<3 or dst.len<2: return 0
+shared/continuations_api.lsrk	6	3	1	2	refused	1	var s: AhContinuation=ah_continuation_create(script:released[1],request:released[2])
+shared/continuations_api.lsrk	6	3	2	1	refused	1	var s: AhContinuation=ah_continuation_create(script:released[1],request:released[2])
+shared/continuations_api.lsrk	6	3	1	0	refused	1	var s: AhContinuation=ah_continuation_create(script:released[1],request:released[2])
+shared/continuations_api.lsrk	6	3	2	3	refused	1	var s: AhContinuation=ah_continuation_create(script:released[1],request:released[2])
+shared/continuations_api.lsrk	8	3	0	1	refused	1	dst[0]=s.script
+shared/continuations_api.lsrk	9	3	1	2	refused	1	dst[1]=s.request
+shared/continuations_api.lsrk	9	3	1	0	refused	1	dst[1]=s.request

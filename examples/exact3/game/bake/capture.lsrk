@@ -1,0 +1,59 @@
+// Handles span frames. Rebinding replaces the previous module index.
+// Count precedes pairs of handle and module in the caller's persistent loan.
+pub fn gb_bind(edit slots:Slice[u32],handle,module:u32) -> bool:
+	if slots.len==0: return false
+	let n=slots[0]
+	let capacity=(slots.len-1)/2
+	if n>capacity: return false
+	for i in 0..<n:
+		if slots[1+2*i]==handle:
+			slots[2+2*i]=module
+			return true
+	if n==capacity: return false
+	slots[1+2*n]=handle
+	slots[2+2*n]=module
+	slots[0]=n+1
+	return true
+
+pub fn gb_lookup(slots:Slice[u32],handle:u32) -> u32:
+	if slots.len==0: return GM_NONE
+	let n=slots[0]
+	if n>(slots.len-1)/2: return GM_NONE
+	for i in 0..<n:
+		if slots[1+2*i]==handle: return slots[2+2*i]
+	return GM_NONE
+
+// Concatenated source texts in insertion order, with exclusive end offsets.
+pub fn gb_module(text,source:Slice[u8],ends:Slice[u32]) -> u32:
+	var start:u32=0
+	for i in 0..<ends.len:
+		let stop=ends[i]
+		if stop<start or stop>source.len: return GM_NONE
+		if stop-start==text.len and source.eq_at(start,text): return i
+		start=stop
+	return ends.len
+
+pub fn gb_range(bytes:Slice[u8],start,size:u32) -> u32:
+	if start>bytes.len or size>bytes.len-start: return 1
+	if not gm_utf8(s:bytes,p:start,n:size): return 2
+	return 0
+
+pub fn gb_declare(render,layouts,reflected,vertex,compute:bool) -> u32:
+	if render and not layouts: return 1
+	if not reflected: return 2
+	if render and not vertex: return 3
+	if not render and not compute: return 4
+	return 0
+
+pub fn gb_probe(frames:u64,probes:Slice[u64]) -> u32:
+	if frames==0: return 0
+	for i in 0..<probes.len:
+		if probes[i]>=frames: return i+1
+	return GM_NONE
+
+pub fn gb_clock(index,period:u64,edit clock:Slice[u64]) -> bool:
+	if clock.len<3: return false
+	clock[0]=index*period
+	clock[1]=(index+1)*period
+	clock[2]=period
+	return true

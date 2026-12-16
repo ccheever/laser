@@ -2,7 +2,7 @@
 from pathlib import Path
 import os, re
 
-def playback(work,root,source,lit,run):
+def playback(work,root,source,lit,run,native_tests):
     original=(root/"apple/tool/tests/haptic_playback.rs").read_text()
     calls=re.findall(r'run_probe\(\s*"([^"]+)",\s*"([^"]+)",\s*&\[([^\]]*)\]',original)
     assert len(calls)==original.count("#[test]")==2
@@ -23,16 +23,14 @@ pub fn test_swift_{i}() -> bool:
     joined=source+"\n"+driver+"".join(tests)
     (work/"swift.lsrk").write_text(joined)
     laser=os.environ["LASER"]
-    log,row=run([laser,"test","swift.lsrk"],"swift_native")
-    assert "3-arm parity" in log and "2/2 passed" in log
-    row["passed"]=2
+    native_tests(run,"swift.lsrk","swift_native",len(tests))
     for name,body in [("swift",joined),("broken",joined.replace("-warnings-as-errors","-wrong",1))]:
         (work/(name+".lsrk")).write_text(body)
         log,row=run([laser,"build",name+".lsrk","--target=wasm32","--lean","--release","-o",name+".wasm"],name+"_build")
         a,b=map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
         row.update(approved=a,residual=b-a)
-        log,row=run(["node",Path("oracle/wasm.js").resolve(),name+".wasm","2"],name+"_test",work,name=="swift")
-        if name=="swift": row["passed"]=2
+        log,row=run(["node",Path("oracle/wasm.js").resolve(),name+".wasm",str(len(tests))],name+"_test",work,name=="swift")
+        if name=="swift": row["passed"]=int(log.split()[0])
         else:
             failure=re.search(r"Error: (laser_test_swift_\d+)",log)
             assert failure,log[-500:]

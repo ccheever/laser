@@ -12,6 +12,8 @@ def bypass_check():
     if probe.exists():
         with (src/"lib.rs").open("a") as f:
             f.write("\n#[cfg(test)] mod audit_probe {\n"+probe.read_text()+"\n}\n")
+    with (src/"main.rs").open("a") as f:
+        f.write((here/"oracle/adapter/prices_probe.rs").read_text())
     for entry in sorted(calls):
         # One event per binding per binary. Avoid heap work on the hot path.
         start=re.search(r"(?m)^pub fn "+entry+r"\(.*\) -> Result<.*, LaserError> \{",code)

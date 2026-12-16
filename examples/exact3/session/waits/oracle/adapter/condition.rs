@@ -19,9 +19,9 @@ fn compile_checked(app: &Path, expression: &str, boolean: bool) -> Result<Until,
         return Err("invalid snapshot request".into());
     }
     let path = app.join(std::str::from_utf8(&path_bytes[..request.payload as usize]).unwrap());
-    let (status, source) = match std::fs::read_to_string(&path) {
+    let (status, data) = match std::fs::read(&path) {
         Ok(bytes) => (0, bytes),
-        Err(e) => (5, e.to_string()),
+        Err(e) => (5, e.to_string().into_bytes()),
     };
     let done = k::SesCompletion {
         session: request.session,
@@ -30,56 +30,60 @@ fn compile_checked(app: &Path, expression: &str, boolean: bool) -> Result<Until,
         resource: request.resource,
         payload: 0,
         status,
-        count: source.len() as u64,
+        count: data.len() as u64,
     };
-    match k::ses_wait_receive(&done, &mut ticket, source.as_bytes()).unwrap() {
+    // Size the diagnostic loan before the single-shot receive.
+    let mut diagnostic = vec![0; if status == 5 { data.len().max(64) } else { 64 }];
+    let reply = k::ses_wait_source(&done, &mut ticket, &data, &mut diagnostic).unwrap();
+    match reply >> 32 {
         0 => (),
-        5 => return Err(source),
+        5 => {
+            diagnostic.truncate(reply as u32 as usize);
+            return Err(String::from_utf8(diagnostic).unwrap());
+        }
         _ => return Err("invalid snapshot completion".into()),
     }
+    let source = std::str::from_utf8(&data).unwrap();
     let x = expression.as_bytes();
     let probe = text(|dst| k::ses_wait_probe(x, dst))?;
     let file = contract_syntax::parse(&probe).map_err(|e| e.to_string())?;
     let root = &file.components[0];
-    let binary = match root.derives.first().map(|r| &r.expr) {
-        Some(Expr::Binary(op, ..)) => *op as u32,
-        _ => u32::MAX,
-    };
-    let mut spans = [0; 4];
+    let ops: Vec<_> = root
+        .derives
+        .iter()
+        .map(|r| match &r.expr {
+            Expr::Binary(op, ..) => *op as u32,
+            _ => u32::MAX,
+        })
+        .collect();
+    let mut draft = [k::SesWaitDraft::default()];
     let mut stack = vec![0; x.len() + 1];
-    let (count, _) = output(|dst| {
-        k::ses_wait_shape(
+    let (size, _) = output(|dst| {
+        k::ses_wait_prepare(
             x,
-            width(root.derives.len()),
+            &ops,
             width(root.states.len()),
             width(root.view.len()),
-            binary,
             &mut stack,
-            &mut spans,
+            &mut draft,
             dst,
         )
     })?;
-    let file = contract_syntax::parse(&source).map_err(|e| e.to_string())?;
-    let line = file.components.get(1).map_or(0, |c| c.span.line);
-    let mut names = [0; 6];
-    let input = text(|dst| {
-        k::ses_compile_wait(source.as_bytes(), x, line, count, &spans, &mut names, dst)
-    })?;
-    let names: Vec<_> = names[..count as usize * 2]
-        .chunks_exact(2)
-        .map(|p| input[p[0] as usize..(p[0] + p[1]) as usize].to_owned())
-        .collect();
+    let file = contract_syntax::parse(source).map_err(|e| e.to_string())?;
+    let lines: Vec<_> = file.components.iter().map(|c| c.span.line).collect();
+    let mut names = vec![0; size as usize];
+    let input = text(|dst| k::ses_wait_augment(&data, x, &lines, &draft[0], &mut names, dst))?;
     let plan = contract::compile_path_source(&path, &input).map_err(|e| e.to_string())?;
-    let id = k::ses_wait_derive(&derives(&plan), names[0].as_bytes()).unwrap();
-    let kind = plan
+    let kinds: Vec<_> = plan
         .derives
-        .get(id as usize)
-        .map_or(u32::MAX, |d| plan.type_(d.ty).kind as u32);
-    output(|dst| k::ses_wait_admit(x, kind, boolean, dst))?;
+        .iter()
+        .map(|d| plan.type_(d.ty).kind as u32)
+        .collect();
+    let table = derives(&plan);
+    output(|dst| k::ses_wait_resolve(x, &names, &table, &kinds, boolean, dst))?;
     let schema = exact_plan_observe::state_schema(&plan)?;
     let plan = encode(&plan);
-    let paths = crate::observed::paths(&plan, &names)?;
-    let names = strings(&names);
+    let paths = crate::observed::paths_table(&plan, &names)?;
     let paths = strings(&paths);
     let mut region = vec![0; plan.len() + schema.len() + names.len() + paths.len() + x.len()];
     let published = k::ses_wait_freeze(&plan, schema.as_bytes(), &paths, &names, x, &mut region)

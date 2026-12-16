@@ -1,0 +1,48 @@
+// Slot ids retain both generation and index. The first four words hold
+// head, end, selected parent and child. Remaining pairs are the pending
+// work. Search visits siblings in reverse, drop visits in breadth order.
+// Reply 0 seeds the roots, 1 supplies a row key, 2 supplies children,
+// 3 reports no key. Return 0 finished, 1 request key, 2 request child
+// collection, 3 found, 4 malformed loan, 5 insufficient space.
+@export_abi
+pub fn cp_rows_walk(search: bool, reply: u32, parent: u64, path, key: Slice[u8], slots: Slice[u64], edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if work.len<4 or reply>3: return 4
+	var head=work[0]
+	var end=work[1]
+	var at=parent
+	if reply==0:
+		head=0
+		end=0
+		if search and base_validate(path)!=as_u64(path.len): return 4
+	else:
+		if head>end or end>as_u64((work.len-4)/2): return 4
+		if search and head!=0: return 4
+		at=work[3]
+		if reply!=2 and not search: return 4
+		if reply==1:
+			if base_validate(key)!=as_u64(key.len): return 4
+			if path.len>=key.len and path.eq_at(0,key):
+				if path.len==key.len: return 3
+				return 2
+	if reply==0 or reply==2:
+		if end+as_u64(slots.len)>as_u64((work.len-4)/2): return 5
+		for i in 0..<slots.len:
+			let dst=4+2*(as_u32(end)+i)
+			work[dst]=at
+			work[dst+1]=slots[i]
+		end+=as_u64(slots.len)
+	work[0]=head
+	work[1]=end
+	if end==head: return 0
+	var selected=head
+	if search:
+		selected=end-1
+		work[1]=selected
+	else:
+		work[0]=head+1
+	let src=4+2*as_u32(selected)
+	work[2]=work[src]
+	work[3]=work[src+1]
+	if search: return 1
+	return 2

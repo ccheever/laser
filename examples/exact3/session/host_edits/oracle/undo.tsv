@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+undo.lsrk	6	1	!=	==	refused	9	if base_validate(name)!=as_u64(name.len): return 0
+undo.lsrk	6	1	base_validate(name)!=as_u64(name.len)	false	refused	0	if base_validate(name)!=as_u64(name.len): return 0
+undo.lsrk	6	1	base_validate(name)!=as_u64(name.len)	true	refused	0	if base_validate(name)!=as_u64(name.len): return 0
+undo.lsrk	7	1	name.len<3 or not name.eq_at(0,b"web")	false	refused	8	if name.len<3 or not name.eq_at(0,b"web"): return 1
+undo.lsrk	7	1	<	<=	refused	13	if name.len<3 or not name.eq_at(0,b"web"): return 1
+undo.lsrk	7	1	or	and	refused	9	if name.len<3 or not name.eq_at(0,b"web"): return 1
+undo.lsrk	7	1	name.len<3 or not name.eq_at(0,b"web")	true	refused	9	if name.len<3 or not name.eq_at(0,b"web"): return 1
+undo.lsrk	7	1	not	(removed)	refused	22	if name.len<3 or not name.eq_at(0,b"web"): return 1
+undo.lsrk	7	3	3	4	refused	27	if name.len<3 or not name.eq_at(0,b"web"): return 1
+undo.lsrk	8	1	name.len>3 and name[3]!=35	false	refused	8	if name.len>3 and name[3]!=35: return 1
+undo.lsrk	8	1	name.len>3 and name[3]!=35	true	refused	9	if name.len>3 and name[3]!=35: return 1
+undo.lsrk	8	1	and	or	refused	8	if name.len>3 and name[3]!=35: return 1
+undo.lsrk	8	1	!=	==	refused	7	if name.len>3 and name[3]!=35: return 1
+undo.lsrk	8	1	>	>=	refused	8	if name.len>3 and name[3]!=35: return 1
+undo.lsrk	9	1	not	(removed)	refused	8	if not held: return 2
+undo.lsrk	9	1	not held	false	refused	9	if not held: return 2
+undo.lsrk	9	1	not held	true	refused	9	if not held: return 2
+undo.lsrk	10	1	not in_place	true	refused	9	if not in_place: return 1
+undo.lsrk	10	1	not in_place	false	refused	9	if not in_place: return 1
+undo.lsrk	10	1	not	(removed)	refused	7	if not in_place: return 1
+undo.lsrk	11	1	not	(removed)	refused	9	if not app: return 3
+undo.lsrk	11	1	not app	false	refused	25	if not app: return 3
+undo.lsrk	11	1	not app	true	refused	9	if not app: return 3
+undo.lsrk	12	3	4	5	refused	18	return 4
+undo.lsrk	18	1	not splice	false	refused	8	if not splice: return 1
+undo.lsrk	18	1	not splice	true	refused	7	if not splice: return 1
+undo.lsrk	18	1	not	(removed)	refused	13	if not splice: return 1
+undo.lsrk	19	1	!=	==	refused	8	if present and base_compare(a: expected,b: actual)!=0: return 2
+undo.lsrk	19	1	present and base_compare(a: expected,b: actual)!=0	false	refused	0	if present and base_compare(a: expected,b: actual)!=0: return 2
+undo.lsrk	19	1	present and base_compare(a: expected,b: actual)!=0	true	refused	0	if present and base_compare(a: expected,b: actual)!=0: return 2
+undo.lsrk	19	1	and	or	refused	20	if present and base_compare(a: expected,b: actual)!=0: return 2
+undo.lsrk	19	3	2	1	refused	22	if present and base_compare(a: expected,b: actual)!=0: return 2
+undo.lsrk	19	3	2	3	refused	26	if present and base_compare(a: expected,b: actual)!=0: return 2
+undo.lsrk	26	1	not inside	true	refused	8	if not inside: return 0
+undo.lsrk	26	1	not	(removed)	refused	9	if not inside: return 0
+undo.lsrk	26	1	not inside	false	refused	9	if not inside: return 0
+undo.lsrk	27	1	original	false	refused	7	if original: return 1
+undo.lsrk	27	1	original	true	refused	8	if original: return 1
+undo.lsrk	28	1	rooted	true	refused	9	if rooted: return 2
+undo.lsrk	28	1	rooted	false	refused	9	if rooted: return 2

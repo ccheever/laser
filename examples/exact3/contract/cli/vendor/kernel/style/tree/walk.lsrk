@@ -1,0 +1,75 @@
+// The payload slot is one based. A missing node has tree zero.
+// The parent field refers to a slot, so ID zero and u32::MAX both work.
+@export_abi
+fn ks_tree_view(id: u32,head: Slice[u32],nodes: Slice[u64],index: Slice[u64],roots: Slice[u32]) -> KsStyleNodeRef:
+	let slot=ks_tree_find(index:,id:)
+	if slot==0 or slot>nodes.len/2 or head.len!=4 or slot>head[0] or head[2]>roots.len: return KsStyleNodeRef(tree: 0,idx: 0,id: 0,nodeType: 0,parent: 0,isRoot: 0,props: 0,style: 0)
+	let n=ks_tree_node(at: slot-1,nodes:)
+	let root=ks_tree_root(roots:,count: head[2],id:)
+	return KsStyleNodeRef(tree: 1,idx: slot-1,id: n.id,nodeType: n.nodeType,parent: n.parent,isRoot: root,props: n.props,style: n.style)
+
+// The low word is the first child ID position, the high word the count.
+@export_abi
+fn ks_tree_range(at: u32,nodes: Slice[u64],edges: Slice[u32]) -> u64:
+	if at>=nodes.len/2: return 0
+	let p=ks_tree_node(at:,nodes:).children
+	if p==0 or p>edges.len: return 0
+	let count=edges[p-1]
+	if count>edges.len-p: return 0
+	return (as_u64(count)<<32)|as_u64(p)
+
+// Reverse pushes preserve root and child order, including repeats and
+// references to nodes created after the parent list was published.
+// Keep the pending ID on the stack until its replacement fits.
+@export_abi
+fn ks_tree_next(head: Slice[u32],nodes: Slice[u64],index: Slice[u64],edges,roots: Slice[u32],edit state: Slice[u32],edit stack: Slice[u32]) -> u64:
+	facets fuel
+	let invalid=as_u64(12)<<32
+	if head.len!=4 or state.len!=2: return invalid
+	let n=head[2]
+	if n>roots.len or head[0]>nodes.len/2: return invalid
+	if state[0]==0:
+		if n>stack.len: return ks_tree_grow(action: 8,old: as_u64(stack.len),need: as_u64(n))
+		for j in 0..<n: stack[j]=roots[n-1-j]
+		state[0]=1
+		state[1]=n
+	var top=state[1]
+	if top>stack.len: return invalid
+	while top!=0:
+		top-=1
+		let slot=ks_tree_find(index:,id: stack[top])
+		if slot==0:
+			state[1]=top
+			continue
+		if slot>head[0]: return invalid
+		let range=ks_tree_range(at: slot-1,nodes:,edges:)
+		let first=as_u32(range)
+		let count=as_u32(range>>32)
+		let need=as_u64(top)+as_u64(count)
+		if need>as_u64(stack.len): return ks_tree_grow(action: 8,old: as_u64(stack.len),need:)
+		for j in 0..<count:
+			stack[top+j]=edges[first+count-1-j]
+		state[1]=top+count
+		return as_u64(slot)
+	return 0
+
+@export_abi
+fn ks_tree_matches(present: bool,s,query: Slice[u8]) -> bool:
+	if not present or s.len!=query.len: return false
+	return s.eq_at(0,query)
+
+// The first exact value wins even when disabled. With no exact
+// value, prefer the first enabled choice. Zero means no choices.
+@export_abi
+fn ks_tree_selected(flags: Slice[u8]) -> u32:
+	var enabled: u32=0
+	for i in 0..<flags.len:
+		let c=flags[i]
+		if (c&1)!=0: return i+1
+		if (c&2)==0 and enabled==0: enabled=i+1
+	if enabled==0 and flags.len>0: return 1
+	return enabled
+
+@export_abi
+fn ks_tree_inline(kind,parent: u32) -> bool:
+	return kind==1 and parent==1

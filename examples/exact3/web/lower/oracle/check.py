@@ -88,7 +88,12 @@ def replay(source):
     assert result['ok'] and result['passed']==(source+'\n'+cases).count('pub fn test_')
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     stage.update(passed=result['passed'],arms=result['arms'])
-    print(result)
+    assert result['test_report_version']==2 and result['entry_errors']==0
+    entry,=result['entries']
+    assert entry['path']==str(path) and entry['status']=='complete'
+    assert len(entry['tests'])==result['passed'] and all(t['status']=='passed' for t in entry['tests'])
+    assert result['fuel_exhausted']==0 and result['failed']==0
+    print({k:v for k,v in result.items() if k!='entries'})
     if mode not in ('k','harvest'):
         from mutations import seed
         seed(work,stage,run,laser,cases)

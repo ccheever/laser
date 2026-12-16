@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+loans.lsrk	10	1	and	or	refused	4	return ce_read_development(opened:engine.session!=0,dev:engine.inspection!=0 and development)
+loans.lsrk	10	1	!=	==	refused	3	return ce_read_development(opened:engine.session!=0,dev:engine.inspection!=0 and development)
+loans.lsrk	10	1	!=	==	refused	4	return ce_read_development(opened:engine.session!=0,dev:engine.inspection!=0 and development)
+loans.lsrk	10	3	0	1	refused	2	return ce_read_development(opened:engine.session!=0,dev:engine.inspection!=0 and development)
+loans.lsrk	14	1	work.len==0	true	refused	3	if work.len==0: return 0
+loans.lsrk	14	1	==	!=	refused	4	if work.len==0: return 0
+loans.lsrk	14	1	work.len==0	false	refused	3	if work.len==0: return 0
+loans.lsrk	14	3	0	1	refused	2	if work.len==0: return 0
+loans.lsrk	14	3	0	1	refused	3	if work.len==0: return 0
+loans.lsrk	15	1	!=	==	refused	3	let action=ce_walk(opened:engine.session!=0,completion:completed,native:)
+loans.lsrk	15	3	0	1	refused	4	let action=ce_walk(opened:engine.session!=0,completion:completed,native:)
+loans.lsrk	16	3	0	1	refused	2	work[0]=visits
+loans.lsrk	17	1	action>=3 and engine.inspection!=0	false	refused	2	if action>=3 and engine.inspection!=0:
+loans.lsrk	17	1	and	or	refused	2	if action>=3 and engine.inspection!=0:
+loans.lsrk	17	1	>=	>	refused	3	if action>=3 and engine.inspection!=0:
+loans.lsrk	17	1	!=	==	refused	4	if action>=3 and engine.inspection!=0:
+loans.lsrk	17	1	action>=3 and engine.inspection!=0	true	refused	4	if action>=3 and engine.inspection!=0:
+loans.lsrk	17	3	3	2	refused	4	if action>=3 and engine.inspection!=0:
+loans.lsrk	17	3	0	1	refused	3	if action>=3 and engine.inspection!=0:
+loans.lsrk	17	3	3	4	refused	3	if action>=3 and engine.inspection!=0:
+loans.lsrk	18	1	>	>=	refused	3	if items>18446744073709551615-visits: return 2
+loans.lsrk	18	1	items>18446744073709551615-visits	true	refused	2	if items>18446744073709551615-visits: return 2
+loans.lsrk	18	1	items>18446744073709551615-visits	false	refused	3	if items>18446744073709551615-visits: return 2
+loans.lsrk	18	2	-	+	refused	3	if items>18446744073709551615-visits: return 2
+loans.lsrk	18	3	18446744073709551615	18446744073709551616	refused	1	if items>18446744073709551615-visits: return 2
+loans.lsrk	18	3	2	1	refused	4	if items>18446744073709551615-visits: return 2
+loans.lsrk	18	3	2	3	refused	3	if items>18446744073709551615-visits: return 2
+loans.lsrk	19	2	+	-	refused	3	work[0]=visits+items
+loans.lsrk	19	3	0	1	refused	3	work[0]=visits+items
+loans.lsrk	36	1	store.log.turns==0 or index<store.log.forgotten	false	refused	3	if store.log.turns==0 or index<store.log.forgotten: return 0
+loans.lsrk	36	1	store.log.turns==0 or index<store.log.forgotten	true	refused	3	if store.log.turns==0 or index<store.log.forgotten: return 0
+loans.lsrk	36	1	==	!=	refused	3	if store.log.turns==0 or index<store.log.forgotten: return 0
+loans.lsrk	36	1	or	and	refused	2	if store.log.turns==0 or index<store.log.forgotten: return 0
+loans.lsrk	36	1	<	<=	refused	2	if store.log.turns==0 or index<store.log.forgotten: return 0
+loans.lsrk	36	3	0	1	refused	3	if store.log.turns==0 or index<store.log.forgotten: return 0
+loans.lsrk	38	1	suffix.count==0	false	refused	3	if suffix.count==0: return 0
+loans.lsrk	38	1	suffix.count==0	true	refused	6	if suffix.count==0: return 0
+loans.lsrk	38	1	==	!=	refused	3	if suffix.count==0: return 0
+loans.lsrk	39	2	+	-	refused	4	return suffix.first+1
+loans.lsrk	39	3	1	0	refused	3	return suffix.first+1

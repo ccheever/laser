@@ -6,15 +6,9 @@ fn row_name(row: u32, text: bool) -> String {
     String::from_utf8(d[..len as usize].to_vec()).unwrap()
 }
 
-fn label(i: u32) -> String {
-    let mut d = [0; 32];
-    let n = ffi::ec_press_label(i, &mut d).unwrap();
-    String::from_utf8(d[..n as usize].to_vec()).unwrap()
-}
 pub(super) fn positioned_press_laws() -> Vec<(String, f64, f64)> {
     let plan = rows_plan();
-    let mut best = [0; 6];
-    let mut minima = [0; 8];
+    let mut readings = Vec::new();
     let mut trial = [0; 5];
     let mut steps = [0; 8];
     let count = ffi::ec_press_ops(&mut steps).unwrap();
@@ -22,12 +16,11 @@ pub(super) fn positioned_press_laws() -> Vec<(String, f64, f64)> {
         if !ffi::ec_trial(index, &mut trial).unwrap() {
             break;
         }
-        let [p, n, row, _, _] = trial;
+        let [_, n, row, _, _] = trial;
         let mut e = core_engine(&plan);
         let mut s = Snapshot::default();
         let mut node = 0;
         let mut rev: Option<Revision> = None;
-        let mut costs = Vec::with_capacity(8);
         for &step in &steps[..count as usize] {
             let c = match step {
                 b'l' => {
@@ -51,10 +44,10 @@ pub(super) fn positioned_press_laws() -> Vec<(String, f64, f64)> {
                     c
                 }
                 b'w' => {
-                    let witness = row_name(row, true);
-                    assert!(s.tables().sides.texts.values().any(|(_, t)| {
-                        ffi::ec_same(true, t.as_bytes(), witness.as_bytes()).unwrap() == 0
-                    }));
+                    let tables = s.tables();
+                    let texts =
+                        drive::text_column(tables.sides.texts.values().map(|(_, t)| t.as_str()));
+                    assert_eq!(ffi::ec_witness(0, n, row, 0, &texts).unwrap(), 0);
                     continue;
                 }
                 b'C' => {
@@ -64,36 +57,20 @@ pub(super) fn positioned_press_laws() -> Vec<(String, f64, f64)> {
                 }
                 _ => unreachable!(),
             };
-            costs.extend([c.instructions, c.ns]);
-        }
-        match ffi::ec_cell(index, &costs, &mut minima, &mut best).unwrap() {
-            0 => continue,
-            1 => {
-                for (i, c) in minima.chunks(2).enumerate() {
-                    println!(
-                        "ROW_PHASE {} {n} {}: {} instructions, {} ns",
-                        label(p),
-                        label(3 + i as u32),
-                        c[0],
-                        c[1]
-                    );
-                }
-            }
-            _ => unreachable!(),
+            readings.push(c);
         }
     }
-    let mut facts = Vec::new();
-    let mut d = [0; 64];
-    for i in 0.. {
-        let len = ffi::ec_press_key(i, &mut d).unwrap();
-        if len == u32::MAX {
-            break;
-        }
-        facts.push((
-            String::from_utf8(d[..len as usize].to_vec()).unwrap(),
-            ffi::ec_ratio(&best, i).unwrap(),
-            ffi::ec_press_bound().unwrap(),
-        ));
-    }
+    let mut facts = [ffi::EcFact::default(); 5];
+    let mut names = [0; 192];
+    let mut log = [0; 3072];
+    let n = ffi::ec_press_report(&readings, &mut log, &mut names, &mut facts).unwrap();
+    print!("{}", std::str::from_utf8(&log[..n as usize]).unwrap());
     facts
+        .into_iter()
+        .map(|f| {
+            let i = f.offset as usize;
+            let key = std::str::from_utf8(&names[i..i + f.length as usize]).unwrap();
+            (key.to_owned(), f.ratio, f.bound)
+        })
+        .collect()
 }

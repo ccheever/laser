@@ -1,0 +1,4 @@
+// A draw operation supplied by a live caller must carry the pass loan.
+@export_abi
+pub fn submit(batch: u32, draw: fn(u32) -> bool) -> bool:
+	return draw(batch)

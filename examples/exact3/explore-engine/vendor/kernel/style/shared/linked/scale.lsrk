@@ -1,0 +1,210 @@
+// Columns are in scale::COLUMNS order. The schema owns their cells.
+pub record KsScaleResult:
+	status: u32
+	column: u32
+	at: u32
+	bits: u32
+
+pub fn ks_scale_column(column: u32,edit dst: Slice[u8]) -> u64:
+	if column==0: return num_bytes(edit dst:,pos: 0,s: b"ios")
+	if column==1: return num_bytes(edit dst:,pos: 0,s: b"mac")
+	if column==2: return num_bytes(edit dst:,pos: 0,s: b"neutral")
+	if column==3: return num_bytes(edit dst:,pos: 0,s: b"material")
+	if column==4: return num_bytes(edit dst:,pos: 0,s: b"terminal")
+	return 0
+
+pub fn ks_scale_lookup(name: Slice[u8],column: u32,edit number: Slice[f64]) -> u32:
+	requires number.len>=1
+	if column>=5: return SC_NONE
+	let id=ks_len_row(name)
+	if id==SC_NONE: return SC_NONE
+	let source=sc_scale(id:,col: column,edit dst: number)
+	if source==SC_NONE: return SC_NONE
+	if source==4:
+		number[0]=9999.0
+		return 2
+	if source==5 and id<5: return 1
+	return 0
+
+fn ks_scale_failure(code,col,at: u32) -> KsScaleResult:
+	return KsScaleResult(status: code,column: col,at:,bits: 0)
+
+fn ks_scale_factor(s: Slice[u8]) -> f64:
+	if sc_ci(a: s,b: b"px"): return 1.0
+	if sc_ci(a: s,b: b"ch"): return 8.0
+	if sc_ci(a: s,b: b"lh"): return 16.0
+	if sc_ci(a: s,b: b"in"): return 96.0
+	if sc_ci(a: s,b: b"cm"): return 96.0/2.54
+	if sc_ci(a: s,b: b"mm"): return 96.0/25.4
+	if sc_ci(a: s,b: b"q"): return 96.0/101.6
+	if sc_ci(a: s,b: b"pt"): return 96.0/72.0
+	if sc_ci(a: s,b: b"pc"): return 16.0
+	return 0.0
+
+fn ks_scale_token(s: Slice[u8],col,pos: u32,edit v: Slice[f64],edit kinds: Slice[u32]) -> u32:
+	facets fuel
+	var end: u32=0
+	kinds[pos]=1
+	if ks_len_alpha(s[0]):
+		while end<s.len and ks_len_word(s[end]):
+			end+=1
+		var number: FixedArray[f64,1]=fixed_new()
+		let unit=ks_scale_lookup(name: s.take(end),column: col,edit number: number.as_mut_slice())
+		if unit==SC_NONE: return 0
+		v[pos]=number[0]
+		if unit==1: v[pos]=v[pos]*8.0
+		return end
+	var bits: FixedArray[u64,1]=fixed_new()
+	let n=ks_calc_number(s:,edit dst: bits.as_mut_slice())
+	if n==0: return 0
+	end=n
+	while end<s.len and ks_len_alpha(s[end]):
+		end+=1
+	let x=f64_from_bits(bits[0])
+	if end==n:
+		kinds[pos]=0
+		v[pos]=x
+	else:
+		let scale=ks_scale_factor(s.tail(n).take(end-n))
+		if scale==0.0: return 0
+		v[pos]=x*scale
+	return end
+
+// Operators 1/2 add and subtract, 3/4 multiply and divide. Open
+// functions save the value stack height in their low eight bits.
+fn ks_scale_binary(op,n: u32,edit v: Slice[f64],edit kinds: Slice[u32]) -> bool:
+	if n<2: return false
+	let i=n-2
+	let a=v[i]
+	let b=v[i+1]
+	let t=kinds[i+1]
+	if op<=2:
+		if kinds[i]!=t: return false
+		if op==1: v[i]=a+b
+		else: v[i]=a-b
+	else if op==3:
+		if kinds[i]+t>1: return false
+		kinds[i]=kinds[i]+t
+		v[i]=a*b
+	else:
+		if t!=0: return false
+		v[i]=a*(1.0/b)
+	return true
+
+fn ks_scale_reduce(next,n: u32,edit ops: Slice[u32],edit v: Slice[f64],edit kinds: Slice[u32]) -> u32:
+	facets fuel
+	var count=n
+	while ops[0]!=0:
+		let at=ops[0]
+		let op=ops[at]
+		if op>=256 or (op<=2 and next>=3): break
+		if not ks_scale_binary(op:,n: count,edit v:,edit kinds:): return 0
+		count-=1
+		ops[0]=at-1
+	return count
+
+fn ks_scale_function(s: Slice[u8]) -> u32:
+	if sc_ci(a: s,b: b"calc"): return 1
+	if sc_ci(a: s,b: b"min"): return 2
+	if sc_ci(a: s,b: b"max"): return 3
+	if sc_ci(a: s,b: b"clamp"): return 4
+	return 0
+
+fn ks_scale_finish(frame,n: u32,edit v: Slice[f64],kinds: Slice[u32]) -> u32:
+	let first=frame&255
+	let code=frame>>8
+	if first>=n: return 0
+	let size=n-first
+	if code==1 and size!=1: return 0
+	if code==4 and size!=3: return 0
+	var value=v[first]
+	for j in first+1..<n:
+		if kinds[j]!=kinds[first]: return 0
+		value=ks_calc_pick(a: value,b: v[j],high: code==3)
+	if code==4:
+		let right=ks_calc_pick(a: v[first+1],b: v[first+2],high: false)
+		value=ks_calc_pick(a: v[first],b: right,high: true)
+	v[first]=value
+	return first+1
+
+// Decode one expression in a single forward pass. Bound literal count
+// and nesting independently. The operator stack holds both at once.
+@export_abi
+pub fn ks_scale_evaluate(expr: Slice[u8],column: u32) -> KsScaleResult:
+	facets fuel
+	if column>=5 or not num_utf8(expr): return ks_scale_failure(code: 1,col: column,at: 0)
+	var v: FixedArray[f64,32]=fixed_new()
+	var kinds: FixedArray[u32,32]=fixed_new()
+	var ops: FixedArray[u32,65]=fixed_new()
+	var depth: u32=0
+	var terms: u32=0
+	var n: u32=0
+	var i: u32=0
+	var operand=true
+	while i<expr.len:
+		let old=i
+		i=sc_skip(s: expr,pos: i)
+		if i==expr.len: break
+		let c=expr[i]
+		let bad=ks_scale_failure(code: 2,col: column,at: i)
+		if operand:
+			var end=i
+			while end<expr.len and ks_len_alpha(expr[end]):
+				end+=1
+			if end<expr.len and expr[end]==40:
+				var fnid: u32=1
+				if i!=end: fnid=ks_scale_function(expr.tail(i).take(end-i))
+				else if depth==0: return bad
+				if fnid==0: return bad
+				if depth==32: return ks_scale_failure(code: 3,col: column,at: i)
+				depth+=1
+				ops[0]+=1
+				ops[ops[0]]=(fnid<<8)|n
+				i=end+1
+				continue
+			if depth==0: return bad
+			if terms==32: return ks_scale_failure(code: 3,col: column,at: i)
+			let consumed=ks_scale_token(s: expr.tail(i),col: column,pos: n,edit v: v.as_mut_slice(),edit kinds: kinds.as_mut_slice())
+			if consumed==0: return bad
+			terms+=1
+			n+=1
+			i+=consumed
+			operand=false
+			continue
+		if depth==0: return bad
+		var op: u32=0
+		if c==43: op=1
+		else if c==45: op=2
+		else if c==42: op=3
+		else if c==47: op=4
+		else if c!=44 and c!=41: return bad
+		if (op==1 or op==2) and (old==i or i+1>=expr.len or not sc_space(expr[i+1])): return bad
+		n=ks_scale_reduce(next: op,n:,edit ops: ops.as_mut_slice(),edit v: v.as_mut_slice(),edit kinds: kinds.as_mut_slice())
+		if n==0 or ops[0]==0: return bad
+		i+=1
+		operand=true
+		if op!=0:
+			ops[0]+=1
+			ops[ops[0]]=op
+		else if c==41:
+			let frame=ops[ops[0]]
+			n=ks_scale_finish(frame:,n:,edit v: v.as_mut_slice(),kinds: kinds.as_slice())
+			if n==0: return bad
+			ops[0]-=1
+			depth-=1
+			operand=false
+		else if ops[ops[0]]<512: return bad
+	if depth!=0 or n!=1 or operand or kinds[0]!=1: return ks_scale_failure(code: 2,col: column,at: expr.len)
+	let bits=ks_style_calc_narrow(f64_to_bits(v[0]))
+	if (bits&0x7fffffff)>=0x4c000000: return ks_scale_failure(code: 4,col: column,at: expr.len)
+	return KsScaleResult(status: 0,column:,at: expr.len,bits:)
+
+@export_abi
+pub fn ks_scale_all(expr: Slice[u8],edit results: Slice[u32]) -> KsScaleResult:
+	facets fuel
+	if results.len<5: return ks_scale_failure(code: 5,col: 0,at: 0)
+	for col in 0..<5:
+		let answer=ks_scale_evaluate(expr:,column: col)
+		if answer.status!=0: return answer
+		results[col]=answer.bits
+	return KsScaleResult(status: 0,column: 5,at: expr.len,bits: 0)

@@ -31,7 +31,14 @@ def trace_bindings(work, root):
         dst=root/rel
         dst.parent.mkdir(exist_ok=True)
         def record(match):
-            return match[0]+'\n    eprintln!("returned '+match[1]+'");'
+            # While the driver checks the entry named by CORRUPT_ENTRY, flip
+            # every output word and byte K wrote and negate a boolean result.
+            # An adapter that does not use K's answer cannot see the change.
+            params,ret=re.match(r'pub fn fetch_\w+\((.*)\) -> Result<(\w+), LaserError>',match[0]).groups()
+            outs=re.findall(r'(\w+): &mut \[(?:u8|u32|u64)\]',params)
+            flips=''.join(f' for x in {o}.iter_mut() {{ *x ^= 1; }}' for o in outs)
+            if ret=='bool': flips+=' out_ret = !out_ret;'
+            return match[0]+'\n    eprintln!("returned '+match[1]+'");\n    if crate::corrupting() {'+flips+' }'
         code=re.sub(r'(?ms)^pub fn (fetch_\w+)\([^\n]*\n[^}]*?let st = unsafe .*?LaserError::from_status\(st\)\?;',record,src)
         assert code!=src,rel
         dst.write_text(code)
@@ -111,7 +118,17 @@ def compare(libs,work,tree):
         p=subprocess.run([bad,'32'],env=dict(os.environ,SKIP_ENTRY=name),capture_output=True,text=True)
         assert p.returncode==2 and 'DIFFERENCE' in p.stderr,(name,p.stderr)
     print(len(skips),'adapter bypasses rejected')
-    return dict(command='oracle/generated.py compare via ./check.sh',seed='0x9e3779b9',per_entry=n,entries=list(skips),bypasses_refused=len(skips),returned_from_k=calls)
+    # K's answer is used: corrupting what K returned while one entry is
+    # checked must change that entry's answer or stop the driver.
+    used={}
+    for name in calls:
+        p=subprocess.run([bad,'32'],env=dict(os.environ,CORRUPT_ENTRY=name),capture_output=True,text=True,timeout=900)
+        assert p.returncode!=0,(name,'K output corrupted and the answer did not change')
+        lines=[x for x in p.stderr.splitlines() if x.startswith('DIFFERENCE')]
+        if lines: assert lines[0].split()[1]==name,(name,lines[0][:200])
+        used[name]='difference' if lines else 'stopped'
+    print(len(used),'entries changed when their K output was corrupted')
+    return dict(command='oracle/generated.py compare via ./check.sh',seed='0x9e3779b9',per_entry=n,entries=list(skips),bypasses_refused=len(skips),returned_from_k=calls,corrupted_k_output=used)
 
 
 def audited(libs,work,tree):

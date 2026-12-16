@@ -1,0 +1,177 @@
+// CSS declarations share an attribute namespace. Decide whether the entire
+// rewrite is safe before writing any edit, including the first declaration.
+record ClDiagnosticsDecl:
+  start: u32
+  end: u32
+  value: u32
+  stop: u32
+
+fn cl_diagnostics_alpha(c: u8) -> bool:
+  return (c>=65 and c<=90) or (c>=97 and c<=122)
+
+fn cl_diagnostics_identifier(name: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  var i: u32=0
+  if name.len!=0 and name[0]==45: i=1
+  if i>=name.len or (not cl_diagnostics_alpha(name[i]) and name[i]!=95): return false
+  for j in i+1..<name.len:
+    let c=name[j]
+    if c==45:
+      if j+1==name.len or not cl_diagnostics_alpha(name[j+1]): return false
+    else if not cl_params_ident(c): return false
+  return true
+
+fn cl_diagnostics_family(a,b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if a.len<b.len and b[a.len]==45 and cl_diagnostics_starts(s: b, prefix: a): return true
+  if cl_same(a:, b: b"font"): return cl_same(a: b, b: b"line-height")
+  if cl_same(a:, b: b"inset"): return cl_wl_one(s: b, words: b"top|right|bottom|left", fold: false)
+  if cl_same(a:, b: b"gap"): return cl_wl_one(s: b, words: b"row-gap|column-gap", fold: false)
+  if cl_same(a:, b: b"columns"): return cl_wl_one(s: b, words: b"column-width|column-count", fold: false)
+  if cl_same(a:, b: b"flex-flow"): return cl_wl_one(s: b, words: b"flex-direction|flex-wrap", fold: false)
+  if cl_same(a:, b: b"place-items"): return cl_wl_one(s: b, words: b"align-items|justify-items", fold: false)
+  if cl_same(a:, b: b"place-content"): return cl_wl_one(s: b, words: b"align-content|justify-content", fold: false)
+  if cl_same(a:, b: b"place-self"): return cl_wl_one(s: b, words: b"align-self|justify-self", fold: false)
+  if cl_same(a:, b: b"grid-area"):
+    return cl_diagnostics_starts(s: b, prefix: b"grid-row") or cl_diagnostics_starts(s: b, prefix: b"grid-column")
+  if cl_same(a:, b: b"border-radius"):
+    return cl_diagnostics_starts(s: b, prefix: b"border-") and cl_wl_suffix(s: b, suffix: b"-radius")
+  return false
+
+fn cl_diagnostics_rows(name: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var opaque: FixedArray[u32,3]=fixed_new()
+  opaque[0]=6
+  return cl_tags_rows(name:, text: b"", nodes: opaque.as_slice(), edit dst:)
+
+fn cl_diagnostics_overlap(a,b: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if cl_same(a:, b:) or cl_diagnostics_family(a:, b:) or cl_diagnostics_family(a: b, b: a): return true
+  var left: FixedArray[u8,256]=fixed_new()
+  var right: FixedArray[u8,256]=fixed_new()
+  let na=cl_diagnostics_rows(name: a, edit dst: left.as_mut_slice())
+  let nb=cl_diagnostics_rows(name: b, edit dst: right.as_mut_slice())
+  let parts=b"animation-name|animation-duration|animation-timing-function|animation-delay|animation-iteration-count|animation-direction|animation-fill-mode|animation-play-state"
+  for i in 0..<na:
+    for j in 0..<nb:
+      if left[i]!=right[j]: continue
+      if left[i]!=111 or not cl_wl_one(s: a, words: parts, fold: false) or not cl_wl_one(s: b, words: parts, fold: false): return true
+  return false
+
+fn cl_diagnostics_stop(text: Slice[u8], start: u32) -> u32:
+  facets no_gc, fuel
+  var depth: u32=0
+  var quote: u8=0
+  var escaped=false
+  for i in start..<text.len:
+    let c=text[i]
+    if quote!=0:
+      if escaped: escaped=false
+      else if c==quote: quote=0
+      else if c==92: escaped=true
+    else if c==34 or c==39: quote=c
+    else if c==40: depth+=1
+    else if c==41 and depth>0: depth-=1
+    else if c==59 and depth==0: return i
+  return text.len
+
+// Digit-led, with at most one dot. Every such decimal parses as f64,
+// including overflow to infinity. A positive u16 count stays quoted.
+fn cl_diagnostics_bare(name, s: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if s.len==0 or s[0]<48 or s[0]>57: return false
+  var dot=false
+  var count: u32=0
+  for i in 0..<s.len:
+    let c=s[i]
+    if c==46 and not dot: dot=true
+    else if c<48 or c>57: return false
+    else if count<=65535: count=count*10+as_u32(c)-48
+  if cl_tags_kind(cl_tags_attr(name))!=5: return true
+  if cl_same(a: name, b: b"columns"): return dot or count==0 or count>65535
+  return cl_same(a: name, b: b"column-count") or cl_same(a: name, b: b"column-rule-width")
+
+fn cl_diagnostics_value(name, value: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let trim=cl_wl_trim(value)
+  let t=value.take(trim.hi).tail(trim.lo)
+  var end=t.len
+  if cl_wl_suffix(s: t, suffix: b"important"):
+    let head=cl_wl_trim(t.take(t.len-9))
+    if head.hi>0 and t[head.hi-1]==33:
+      let cut=cl_wl_trim(t.take(head.hi-1))
+      end=cut.hi
+  let s=t.take(end)
+  if cl_diagnostics_bare(name:, s:): return cl_put(edit dst:, pos:, part: s)
+  var n=cl_put(edit dst:, pos:, part: b"\x22")
+  var i: u32=0
+  var space=false
+  while i<s.len:
+    let r=base_scalar(s:, at: i)
+    let c=as_u32(r)
+    let next=as_u32(r>>32)
+    if base_whitespace(c):
+      space=true
+    else:
+      if space: n=cl_put(edit dst:, pos: n, part: b" ")
+      space=false
+      if base_control(c):
+        n=cl_put(edit dst:, pos: n, part: b"\x5cu{")
+        let z=base_padded(x: as_u64(c), hex: true, upper: false, width: 0, at: n, edit dst:)
+        if z<0: return CL_NONE
+        n=cl_put(edit dst:, pos: as_u32(z), part: b"}")
+      else:
+        if c==34 or c==92: n=cl_put(edit dst:, pos: n, part: b"\x5c")
+        n=cl_put(edit dst:, pos: n, part: s.take(next).tail(i))
+    i=next
+  return cl_put(edit dst:, pos: n, part: b"\x22")
+
+fn cl_diagnostics_style(text: Slice[u8], literal: bool, pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n=pos
+  let shared=b"a look nodes share is a \x60style Name\x60 block in the file, named with \x60class=Name\x60"
+  if not literal:
+    n=cl_put(edit dst:, pos: n, part: b"; a node's look is its attributes (\x60padding=8 color=\x22-exact-secondary-label\x22\x60), and ")
+    return cl_put(edit dst:, pos: n, part: shared)
+  var decls: Arena[ClDiagnosticsDecl]=arena_new(0)
+  var start: u32=0
+  while start<text.len:
+    let stop=cl_diagnostics_stop(text:, start:)
+    let part=text.take(stop).tail(start)
+    let colon=base_find(s: part, needle: b":", start: 0)
+    if colon>=0:
+      let range=cl_wl_trim(part.take(as_u32(colon)))
+      let name=part.take(range.hi).tail(range.lo)
+      if cl_diagnostics_identifier(name):
+        for j in 0..<decls.len:
+          let old=decls.at(j)
+          if cl_diagnostics_overlap(a: name, b: text.take(old.end).tail(old.start)):
+            n=cl_put(edit dst:, pos: n, part: b"; ")
+            n=cl_put(edit dst:, pos: n, part: shared)
+            return cl_put(edit dst:, pos: n, part: b", and a node's own look is its attributes")
+        if not decls.push(ClDiagnosticsDecl(start: start+range.lo, end: start+range.hi, value: start+as_u32(colon)+1, stop:)): return CL_NONE
+    if stop==text.len: break
+    start=stop+1
+  if decls.len!=0:
+    n=cl_put(edit dst:, pos: n, part: b"; write the declarations as attributes, \x60")
+    for i in 0..<decls.len:
+      let decl=decls.at(i)
+      let name=text.take(decl.end).tail(decl.start)
+      if i!=0: n=cl_put(edit dst:, pos: n, part: b" ")
+      n=cl_put(edit dst:, pos: n, part: name)
+      n=cl_put(edit dst:, pos: n, part: b"=")
+      n=cl_diagnostics_value(name:, value: text.take(decl.stop).tail(decl.value), pos: n, edit dst:)
+    n=cl_put(edit dst:, pos: n, part: b"\x60: a node's look is its attributes, and ")
+    return cl_put(edit dst:, pos: n, part: shared)
+  let range=cl_wl_trim(text)
+  let word=text.take(range.hi).tail(range.lo)
+  let reserved=b"when|if|else|for|in|match|case|as|fn|and|or|not|true|false|none|some"
+  if cl_diagnostics_identifier(word) and not cl_wl_one(s: word, words: reserved, fold: false):
+    n=cl_put(edit dst:, pos: n, part: b"; write \x60class=")
+    n=cl_put(edit dst:, pos: n, part: word)
+    n=cl_put(edit dst:, pos: n, part: b"\x60: ")
+    n=cl_put(edit dst:, pos: n, part: shared)
+    return cl_put(edit dst:, pos: n, part: b", and a node's own look is its attributes")
+  n=cl_put(edit dst:, pos: n, part: b"; ")
+  n=cl_put(edit dst:, pos: n, part: shared)
+  return cl_put(edit dst:, pos: n, part: b", and a node's own look is its attributes")

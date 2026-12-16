@@ -47,7 +47,7 @@ only to the named operations.
 
 | Module | K entries and state | Retained by the adapter or Rust |
 |---|---|---|
-| lex | st_lex advances a scalar cursor, indentation, nesting, spans and an ordered fault arena. Token tags, position words, decoded string payloads and faults share one result buffer. | Retry on a short window, project tags and UTF-8 ranges into the private Rust token type. |
+| lex | st_lex and st_lex_page advance a scalar cursor, indentation, nesting, spans and an ordered fault arena. Token tags, position words, decoded string payloads and faults share each page. K commits a StLexCursor only after a complete page fits. | Loan whole UTF-8 windows, retry requests for more input or output and unpack rows with absolute byte spans. |
 | parse, grammar | st_parse owns cursor, nesting stack, preorder tree, recovery and joining charges. st_grammar_fault and st_key_fix produce the text. st_span and st_alone decide value extent and single-value acceptance. st_is_key and st_is_ident expose the name grammar. | Supply token text and cumulative ends, reify the returned tree as typed Rust values for subsequent Rust callers. |
 | near | st_near_init, st_has_seed, st_account and st_search own six state words, admission, distance, winner bytes and requests for candidates. st_some_of and st_offer_limit bound and format suggestions. | Loan storage, advance the lazy iterator on request and return a Rust String. |
 | index | StKey carries byte ranges and numeric keys for st_order, st_bound and st_range. These operations rank the original rows and search the permutation. | Project strings, lend space and put the typed payloads at their returned positions. |
@@ -98,10 +98,15 @@ The Darwin compiler driver uses the SDK linker.
   scratch directory.
 * `./check.sh bench` prints seven optimized Rust/K pairs for the path workload.
 
-The directed mutation step is serial by default. ST_MUTATION_JOBS
-accepts 1 through 3. Each change has a separate directory, command
-and log. The scratch differential.json saves these results before Cargo
-integration. Only the complete run produces a new evidence.json.
+The directed mutation check shares unchanged K declarations in one
+native build. Each change has a private copy of the affected functions
+and their callers through the relevant tests. The driver runs the
+original before the changed version, stops on the first wrong result
+and identifies the witness. A build error or trap fails this check.
+A matching oracle/seeded.json reuses the measured results. The key
+covers the compiler pin, joined source, vendors, tests, scripts and
+vectors. Remove the receipt in a disposable copy to force a fresh run.
+The scratch differential.json saves the results before integration.
 
 To sample a module with kmutate, start in this directory and run
 `kmutate value.lsrk --root . --run 'python3 -B oracle/mutate.py value'`.
@@ -123,15 +128,22 @@ requires runtime traces for the replay counts. It also blocks each
 observed binding in turn and requires a test failure. A second control
 changes the answer after a successful call and requires a named test to
 fail. For example, the acceptance suite must fail when the lexer returns
-K's valid stream for empty input. See [the audit response](AUDIT-RESPONSE.md)
+K's valid stream for empty input. See [the audit response](AUDIT-RESPONSE-6.md)
 for the original dropped-answer reproduction. A separate temporary consumer checks exact table bytes, nonzero work and the declared field shape. It runs after the unchanged suites and contributes no cases to their counts. Its successful run must fail independently for a changed st_table, st_work or st_display result.
-The checked-in required.txt prevents silent loss of entries. st_is_ident, st_candidate
-and st_field_start run inside other K calls in the integrated suite.
-st_default has standalone replay coverage only.
+The checked-in required.txt and the binding calls in adapter source
+both set requirements for the trace. A temporary module in the scratch
+crate exercises st_is_ident, st_default and st_lex_page before and
+after installing the adapter. The module is absent during stock tests.
+See [the latest audit response](AUDIT-RESPONSE.md) for the large lexer
+vectors, edit generator, private controls and release timing policy.
+The optional 49-line large-file comparison under oracle/limits takes
+the scratch directory printed by a successful K build. Run
+`python3 -B oracle/limits/over4g.py "$BUILD"` with RUST_TREE set.
+This separate comparison needs about 8 GiB of resident memory.
 
-The 5,326 lines of differential and build scaffolding include check.sh,
+The 5,722 lines of differential and build scaffolding include check.sh,
 the top-level Rust, Python, K and Node files under oracle. Integration
-adds 2,752 lines in oracle/adapter including the required binding
+adds 2,905 lines in oracle/adapter including the required binding
 list and 157 lines of vendored core adapter source. These counts exclude
 generated bindings, vectors, logs, provider implementations and documents. None is credited as ported Rust.
 

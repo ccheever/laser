@@ -1,11 +1,10 @@
 ## For the lead
 
 Use the group after foundation. The existing ClFetch and ClSurfaceType
-layouts need no edits. The parent now keeps only its four foundation
-rows. All eight group paths are unique in the Exact3 ledgers.
+layouts need no edits. All eight group paths are unique in the Exact3 ledgers.
 
 sources.txt lists the body order. The private number, table, pull and
-json files match snapshot 006, as do the five base files used from
+json files match snapshot 007, as do the five base files used from
 the lead. The same snapshot provides the strict escape reader for
 both JSON files. Use the shared Ct layouts and URL once.
 
@@ -14,6 +13,21 @@ list vendor/plan/sources.lsrk in sources.txt. These match byte for byte
 and groups.py deduplicates them. Listing ../plan/semantics/sources in
 base.txt instead produced a duplicate PLAN_STATIC_PAGES at 1a87b8946.
 The local build includes this dependency in oracle/join.py.
+
+### Joining e8e8008207
+
+For the lead's aggregate, add six entries to oracle/vendor-aliases.tsv.
+Copy the reviewed groups/vendor rows for color/{common,math,transfer}.lsrk
+and motion/{math,spring}.lsrk with controls/vendor as the new prefix.
+Copy the color/common.lsrk row again for diagnostics/vendor. I checked
+the original and target hashes against the existing rows. Also qualify
+both occurrences of `cl_design_publish(` in design/retained.lsrk as
+`cl_retained_design_publish(` during the join, alongside the existing
+reuse rename in oracle/join.py. Leave shared/design.lsrk unchanged.
+
+I tested those edits in a disposable copy. The 515-file assembly,
+including all twelve sources implementations, verified 30,392 of
+47,514 sites on 3214567e. The lead and sibling files remain untouched.
 
 ## Calls and test coverage
 

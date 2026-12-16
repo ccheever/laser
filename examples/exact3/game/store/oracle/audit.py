@@ -33,7 +33,7 @@ def audit(files):
         if (lane/'lane-env.sh').is_file():
             cmd = 'source "$LANE_ROOT/lane-env.sh" && ' + cmd
         args = ['kmutate', file, '--root', str(Path.cwd()), '--run', cmd, '--jobs', '1',
-                '--timeout', '45', '--seed', '1', '--max', '40', '--out', str(target)]
+                '--timeout', '140' if file.startswith('shared/core/') else '45', '--seed', '1', '--max', '40', '--out', str(target)]
         target.unlink(missing_ok=True)
         result = subprocess.run(args)
         if not target.exists():
@@ -55,8 +55,9 @@ def audit(files):
 
 
 def implementations():
-    for path in sorted(Path('shared').glob('*.lsrk')):
-        if not path.name.endswith('_test.lsrk'):
+    for path in sorted(Path('shared').rglob('*.lsrk')):
+        # Pure declarations have no operation to mutate. records.stage checks every byte.
+        if path != Path('shared/groups/fields.lsrk') and not path.name.endswith('_test.lsrk'):
             yield str(path)
     with Path('GROUPS.tsv').open() as f:
         for row in csv.DictReader(f, delimiter='\t'):

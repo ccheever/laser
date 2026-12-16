@@ -1,0 +1,5 @@
+@export_abi
+pub fn gn_stored_error(cause: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if gn_start_coded(cause):
+		return gn_message(a: cause,b: b"",c: b"",d: b"",e: b"",edit dst:)
+	return gn_message(a: b"E0743: stored data is malformed (",b: cause,c: b"); fix: reset it and keep a new save",d: b"",e: b"",edit dst:)

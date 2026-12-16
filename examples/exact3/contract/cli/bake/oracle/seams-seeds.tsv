@@ -1,0 +1,201 @@
+file	line	class	was	became	result	seconds	source
+session.lsrk	10	1	<	<=	refused	0	for i in 0..<s.len/12:
+session.lsrk	12	1	not cli_bake_derive_add(edit derives:, owner: s.read_u32_le(at), steps: s.read_u32_le(at+4))	true	refused	0	if not cli_bake_derive_add(edit derives:, owner: s.read_u32_le(at), steps: s.read_u32_le(at+4)): return false
+session.lsrk	14	1	!=	==	refused	5	if cached!=PA_FULL:
+session.lsrk	14	1	cached!=PA_FULL	false	refused	5	if cached!=PA_FULL:
+session.lsrk	15	1	not cli_bake_derive_save(edit derives:, index: i, value: cached)	true	refused	5	if not cli_bake_derive_save(edit derives:, index: i, value: cached): return false
+session.lsrk	29	1	s.len<68	false	refused	8	if s.len<68: return -2
+session.lsrk	35	1	>	>=	refused	5	if op>12 or n>(data.len-48)/16: return -2
+session.lsrk	41	1	not	(removed)	refused	5	if not cli_load_derives(s: data.tail(columns.derives), edit derives:): return -2
+session.lsrk	50	1	not	(removed)	refused	7	if not cli_bake_resource_put(edit resources:, index: i, row:): return -1
+session.lsrk	50	1	not cli_bake_resource_put(edit resources:, index: i, row:)	false	refused	5	if not cli_bake_resource_put(edit resources:, index: i, row:): return -1
+session.lsrk	52	1	==	!=	refused	7	if op==6:
+session.lsrk	55	1	==	!=	refused	4	if op==7 or op==8:
+session.lsrk	55	1	or	and	refused	6	if op==7 or op==8:
+session.lsrk	55	1	==	!=	refused	6	if op==7 or op==8:
+session.lsrk	63	1	==	!=	refused	6	if op==11 or op==12:
+session.lsrk	63	1	==	!=	refused	8	if op==11 or op==12:
+session.lsrk	64	1	d.len<8	false	refused	5	if d.len<8: return -1
+session.lsrk	67	1	op==11	true	refused	5	if op==11:
+session.lsrk	67	1	==	!=	refused	5	if op==11:
+session.lsrk	71	1	key<derives.len	false	refused	6	else if key<derives.len:
+session.lsrk	76	1	d.len<data.len	true	refused	8	if d.len<data.len: return -1
+session.lsrk	76	1	d.len<data.len	false	refused	10	if d.len<data.len: return -1
+session.lsrk	81	1	==	!=	refused	8	if index==PA_FULL: return -2
+session.lsrk	86	1	<=	<	refused	7	if op<=3:
+session.lsrk	88	1	op!=3	false	refused	5	if op!=3:
+session.lsrk	91	1	sessions.at(index).viewport==16	true	refused	6	else if sessions.at(index).viewport==16:
+session.lsrk	95	1	or	and	refused	6	if status!=4 or next>=n or key!=next or s.read_u64_le(12)>1: return -2
+session.lsrk	95	1	>=	>	SURVIVED	6	if status!=4 or next>=n or key!=next or s.read_u64_le(12)>1: return -2
+session.lsrk	95	1	or	and	SURVIVED	7	if status!=4 or next>=n or key!=next or s.read_u64_le(12)>1: return -2
+session.lsrk	97	1	==	!=	refused	9	let ok=cli_refresh_fact(edit turn:, session: old, index: key, value:, success: s.read_u64_le(12)==1, edit resources:, edit published:)
+session.lsrk	98	1	not	(removed)	refused	5	if not ok and turn.status!=1: return -2
+session.lsrk	99	1	turn.status==4 and turn.next==n	false	refused	7	if turn.status==4 and turn.next==n:
+session.lsrk	99	1	==	!=	refused	6	if turn.status==4 and turn.next==n:
+session.lsrk	99	1	==	!=	refused	8	if turn.status==4 and turn.next==n:
+session.lsrk	108	1	key>=n or flags>3	false	refused	7	if key>=n or flags>3: return -2
+session.lsrk	108	1	>	>=	refused	6	if key>=n or flags>3: return -2
+session.lsrk	111	1	==	!=	refused	8	else if op==9:
+session.lsrk	114	1	==	!=	refused	6	if value==PA_FULL: return -2
+session.lsrk	115	1	not cli_bake_derive_save(edit derives:, index: key, value:)	false	refused	5	if not cli_bake_derive_save(edit derives:, index: key, value:): return -2
+session.lsrk	127	1	<	<=	refused	0	for i in 0..<derives.len:
+live.lsrk	12	1	tag<=3	true	refused	5	if tag<=3:
+live.lsrk	16	1	tag==1	false	refused	7	if tag==1:
+live.lsrk	16	1	==	!=	refused	11	if tag==1:
+live.lsrk	20	1	==	!=	refused	7	else if tag==2:
+live.lsrk	20	1	tag==2	true	refused	6	else if tag==2:
+live.lsrk	23	1	tag==3	false	refused	4	else if tag==3:
+live.lsrk	23	1	==	!=	refused	5	else if tag==3:
+live.lsrk	31	1	not	(removed)	refused	5	if not positions.push(at): return false
+live.lsrk	33	1	or	and	refused	5	if tag>6 or frames.len==0 or value==PA_FULL: return false
+live.lsrk	33	1	>	>=	refused	6	if tag>6 or frames.len==0 or value==PA_FULL: return false
+live.lsrk	33	1	or	and	refused	7	if tag>6 or frames.len==0 or value==PA_FULL: return false
+live.lsrk	35	1	!=	==	refused	4	if tag!=4 and frames.at(last).tag!=3: return false
+live.lsrk	35	1	!=	==	refused	5	if tag!=4 and frames.at(last).tag!=3: return false
+live.lsrk	36	1	not	(removed)	refused	5	if not cli_binding_set(edit bindings:, store: last*3+(tag-4), key:, value:): return false
+live.lsrk	36	1	not cli_binding_set(edit bindings:, store: last*3+(tag-4), key:, value:)	false	refused	0	if not cli_binding_set(edit bindings:, store: last*3+(tag-4), key:, value:): return false
+live.lsrk	60	1	==	!=	refused	5	if live==PA_FULL: live=frames.len
+live.lsrk	61	1	>	>=	refused	6	if live>frames.len: return -2
+live.lsrk	62	1	==	!=	refused	8	if op==3 or op==4:
+live.lsrk	62	1	==	!=	refused	9	if op==3 or op==4:
+live.lsrk	63	1	==	!=	refused	7	if op==4:
+live.lsrk	63	1	op==4	false	refused	12	if op==4:
+live.lsrk	64	1	live==0	true	refused	6	if live==0: return -2
+live.lsrk	68	1	not cli_bake_pop(edit frames:, edit cells:)	false	refused	0	if not cli_bake_pop(edit frames:, edit cells:): return -2
+live.lsrk	68	1	not cli_bake_pop(edit frames:, edit cells:)	true	refused	1	if not cli_bake_pop(edit frames:, edit cells:): return -2
+live.lsrk	70	1	d.len<used+4	true	refused	4	if d.len<used+4: return -1
+live.lsrk	73	1	>=	>	refused	7	if op>=5:
+live.lsrk	75	1	==	!=	refused	5	if op==5: result=cli_bake_cut(frames:, cells:, live:, region: key)
+live.lsrk	76	1	==	!=	refused	7	else if op==9:
+live.lsrk	79	1	f.tag==3 and cells.at(f.first)==as_u64(key)	true	refused	5	if f.tag==3 and cells.at(f.first)==as_u64(key):
+live.lsrk	79	1	==	!=	refused	9	if f.tag==3 and cells.at(f.first)==as_u64(key):
+live.lsrk	81	1	op==10	false	refused	7	else if op==10:
+live.lsrk	84	1	==	!=	refused	5	if f.tag==3: result=as_u32(cells.at(f.first+2))
+live.lsrk	87	1	==	!=	SURVIVED	4	if (op==6 and f.tag==1) or (op==8 and f.tag==2): result=as_u32(cells.at(f.first+1))
+live.lsrk	87	1	==	!=	refused	5	if (op==6 and f.tag==1) or (op==8 and f.tag==2): result=as_u32(cells.at(f.first+1))
+live.lsrk	87	1	(op==6 and f.tag==1) or (op==8 and f.tag==2)	true	refused	6	if (op==6 and f.tag==1) or (op==8 and f.tag==2): result=as_u32(cells.at(f.first+1))
+live.lsrk	87	1	and	or	refused	5	if (op==6 and f.tag==1) or (op==8 and f.tag==2): result=as_u32(cells.at(f.first+1))
+live.lsrk	91	1	result==PA_FULL	false	refused	4	if result==PA_FULL: return 0
+live.lsrk	94	1	<	<=	refused	11	if d.len<20: return -1
+live.lsrk	99	1	not	(removed)	refused	11	if not cli_load_derives(s: s.tail(36).take(count*12), edit derives:): return -2
+live.lsrk	99	1	not cli_load_derives(s: s.tail(36).take(count*12), edit derives:)	false	refused	9	if not cli_load_derives(s: s.tail(36).take(count*12), edit derives:): return -2
+projection.lsrk	5	1	s.len<12	false	refused	6	if s.len<12: return PA_FULL
+projection.lsrk	5	1	s.len<12	true	refused	7	if s.len<12: return PA_FULL
+projection.lsrk	7	1	>	>=	refused	5	if sites>(s.len-12)/4: return PA_FULL
+projection.lsrk	7	1	sites>(s.len-12)/4	true	refused	6	if sites>(s.len-12)/4: return PA_FULL
+projection.lsrk	10	1	>	>=	refused	7	if roots>(s.len-at)/4: return PA_FULL
+projection.lsrk	39	1	<	<=	refused	0	for i in 0..<total_frames:
+projection.lsrk	43	1	==	!=	refused	9	if p==PA_FULL: return -1
+projection.lsrk	43	1	p==PA_FULL	false	refused	6	if p==PA_FULL: return -1
+projection.lsrk	49	1	s.len<20	true	refused	6	if s.len<20: return -2
+projection.lsrk	54	1	>	>=	refused	7	if size==PA_FULL or op>7: return -2
+projection.lsrk	54	1	==	!=	refused	7	if size==PA_FULL or op>7: return -2
+projection.lsrk	56	1	!=	==	refused	6	if op!=3 and op!=7 and extra.len!=0: return -2
+projection.lsrk	56	1	!=	==	refused	6	if op!=3 and op!=7 and extra.len!=0: return -2
+projection.lsrk	56	1	op!=3 and op!=7 and extra.len!=0	false	refused	6	if op!=3 and op!=7 and extra.len!=0: return -2
+projection.lsrk	66	1	==	!=	refused	7	if node==PA_FULL: return -2
+projection.lsrk	68	1	op==4	false	refused	4	if op==4:
+projection.lsrk	74	1	d.len<nr*4	true	refused	5	if d.len<nr*4: return -1
+projection.lsrk	78	1	==	!=	refused	6	if op==3:
+projection.lsrk	79	1	or	and	refused	6	if key>1 or cli_projection_size(extra)!=extra.len: return -2
+projection.lsrk	86	1	not frames.push(CliViewFrame(view: table.read_u32_le(at), frame: frame))	false	refused	6	if not frames.push(CliViewFrame(view: table.read_u32_le(at), frame: frame)): return -1
+projection.lsrk	87	1	==	!=	refused	9	if op==6:
+projection.lsrk	93	1	!=	==	refused	5	if size!=12: return -2
+projection.lsrk	93	1	size!=12	true	refused	6	if size!=12: return -2
+projection.lsrk	94	1	op==1	true	refused	9	else if op==1:
+projection.lsrk	94	1	==	!=	refused	5	else if op==1:
+projection.lsrk	95	1	==	!=	refused	6	if key==PA_FULL: return -2
+projection.lsrk	95	1	key==PA_FULL	true	refused	5	if key==PA_FULL: return -2
+projection.lsrk	97	1	result==0	false	SURVIVED	8	if result==0: return -1
+projection.lsrk	97	1	result==0	true	refused	5	if result==0: return -1
+projection.lsrk	98	1	op==2	false	refused	6	else if op==2:
+projection.lsrk	99	1	not cli_builder_root(builder:, edit roots:, view: key)	false	refused	5	if not cli_builder_root(builder:, edit roots:, view: key): return -2
+projection.lsrk	100	1	==	!=	refused	7	else if op==3:
+projection.lsrk	100	1	op==3	true	refused	7	else if op==3:
+projection.lsrk	102	1	not	(removed)	refused	5	if not cli_builder_publish(builder:, tree: 23, accepted: key==1, edit session:, edit frames:):
+projection.lsrk	102	1	==	!=	refused	5	if not cli_builder_publish(builder:, tree: 23, accepted: key==1, edit session:, edit frames:):
+projection.lsrk	103	1	or	and	refused	7	if d.len<4 or d.len-4<extra.len: return -1
+projection.lsrk	108	1	extra.len%20!=0	false	refused	5	if extra.len%20!=0: return -2
+projection.lsrk	108	1	extra.len%20!=0	true	refused	5	if extra.len%20!=0: return -2
+projection.lsrk	108	1	!=	==	refused	6	if extra.len%20!=0: return -2
+projection.lsrk	112	1	not cli_view_frame_set(edit frames:, view: extra.read_u32_le(at), frame:)	true	refused	0	if not cli_view_frame_set(edit frames:, view: extra.read_u32_le(at), frame:): return -1
+fragments.lsrk	23	1	s.len<4	true	refused	6	if s.len<4: return -2
+fragments.lsrk	23	1	<	<=	SURVIVED	6	if s.len<4: return -2
+fragments.lsrk	23	1	s.len<4	false	refused	8	if s.len<4: return -2
+fragments.lsrk	25	1	n>(s.len-4)/12	true	refused	4	if n>(s.len-4)/12: return -2
+fragments.lsrk	25	1	n>(s.len-4)/12	false	refused	5	if n>(s.len-4)/12: return -2
+fragments.lsrk	27	1	rows.len==0 or rows.len%28!=0	false	refused	8	if rows.len==0 or rows.len%28!=0: return -2
+fragments.lsrk	27	1	==	!=	refused	7	if rows.len==0 or rows.len%28!=0: return -2
+fragments.lsrk	27	1	rows.len==0 or rows.len%28!=0	true	refused	6	if rows.len==0 or rows.len%28!=0: return -2
+fragments.lsrk	30	1	not cli_index_reset(edit table:, count: n)	true	refused	7	if not cli_index_reset(edit table:, count: n): return -1
+fragments.lsrk	30	1	not cli_index_reset(edit table:, count: n)	false	refused	11	if not cli_index_reset(edit table:, count: n): return -1
+fragments.lsrk	30	1	not	(removed)	refused	6	if not cli_index_reset(edit table:, count: n): return -1
+fragments.lsrk	32	1	<	<=	refused	0	for i in 0..<n:
+fragments.lsrk	35	1	not	(removed)	refused	7	if not cli_index_insert(edit table:, value: entry): return -2
+fragments.lsrk	35	1	not cli_index_insert(edit table:, value: entry)	false	refused	7	if not cli_index_insert(edit table:, value: entry): return -2
+fragments.lsrk	35	1	not cli_index_insert(edit table:, value: entry)	true	refused	6	if not cli_index_insert(edit table:, value: entry): return -2
+fragments.lsrk	38	1	not places.push(cli_fragment_position(s: rows, i: 0, origin: CliLayoutFrame(x: 0, y: 0, width: 0, height: 0)))	false	refused	6	if not places.push(cli_fragment_position(s: rows, i: 0, origin: CliLayoutFrame(x: 0, y: 0, width: 0, height: 0))): return -1
+fragments.lsrk	38	1	not places.push(cli_fragment_position(s: rows, i: 0, origin: CliLayoutFrame(x: 0, y: 0, width: 0, height: 0)))	true	refused	5	if not places.push(cli_fragment_position(s: rows, i: 0, origin: CliLayoutFrame(x: 0, y: 0, width: 0, height: 0))): return -1
+fragments.lsrk	40	1	<	<=	refused	0	for i in 0..<count:
+fragments.lsrk	41	1	>=	>	refused	5	if i>=next: return -2
+fragments.lsrk	41	1	i>=next	true	refused	6	if i>=next: return -2
+fragments.lsrk	44	1	children>count-next	false	refused	8	if children>count-next: return -2
+fragments.lsrk	44	1	>	>=	refused	8	if children>count-next: return -2
+fragments.lsrk	48	1	not places.push(point)	true	refused	9	if not places.push(point): return -1
+fragments.lsrk	48	1	not places.push(point)	false	refused	6	if not places.push(point): return -1
+fragments.lsrk	48	1	not	(removed)	refused	11	if not places.push(point): return -1
+fragments.lsrk	52	1	not	(removed)	refused	6	if not stack.push(0): return -1
+fragments.lsrk	52	1	not stack.push(0)	false	refused	11	if not stack.push(0): return -1
+fragments.lsrk	53	1	>	>=	refused	6	while stack.len>0:
+fragments.lsrk	58	1	!=	==	refused	6	if binding!=PA_FULL:
+fragments.lsrk	58	1	binding!=PA_FULL	false	refused	9	if binding!=PA_FULL:
+fragments.lsrk	58	1	binding!=PA_FULL	true	refused	11	if binding!=PA_FULL:
+fragments.lsrk	60	1	not	(removed)	refused	5	if not cli_view_frame_set(edit frames: chosen, view:, frame: places.at(i).frame): return -1
+fragments.lsrk	60	1	not cli_view_frame_set(edit frames: chosen, view:, frame: places.at(i).frame)	false	refused	8	if not cli_view_frame_set(edit frames: chosen, view:, frame: places.at(i).frame): return -1
+fragments.lsrk	63	1	<	<=	refused	0	for j in 0..<length:
+fragments.lsrk	64	1	not stack.push(end-1-j)	false	refused	6	if not stack.push(end-1-j): return -1
+fragments.lsrk	64	1	not stack.push(end-1-j)	true	refused	7	if not stack.push(end-1-j): return -1
+fragments.lsrk	66	1	<	<=	refused	0	for i in 0..<n:
+fragments.lsrk	68	1	cli_view_frame_find(frames: chosen, view: view)==PA_FULL	true	refused	1	if cli_view_frame_find(frames: chosen, view: view)==PA_FULL: continue
+fragments.lsrk	68	1	==	!=	refused	8	if cli_view_frame_find(frames: chosen, view: view)==PA_FULL: continue
+fragments.lsrk	72	1	p==PA_FULL	true	refused	5	if p==PA_FULL: return -1
+batch.lsrk	6	1	tree.status!=0	true	refused	9	if tree.status!=0:
+batch.lsrk	6	1	!=	==	refused	7	if tree.status!=0:
+batch.lsrk	6	1	tree.status!=0	false	refused	10	if tree.status!=0:
+batch.lsrk	7	1	!=	==	refused	9	if tree.status!=6 and tree.status!=7: return -2
+batch.lsrk	7	1	tree.status!=6 and tree.status!=7	true	refused	10	if tree.status!=6 and tree.status!=7: return -2
+batch.lsrk	7	1	tree.status!=6 and tree.status!=7	false	refused	13	if tree.status!=6 and tree.status!=7: return -2
+batch.lsrk	7	1	and	or	refused	9	if tree.status!=6 and tree.status!=7: return -2
+batch.lsrk	8	1	<	<=	SURVIVED	9	if d.len<4: return -1
+batch.lsrk	8	1	d.len<4	false	SURVIVED	10	if d.len<4: return -1
+batch.lsrk	8	1	d.len<4	true	refused	8	if d.len<4: return -1
+batch.lsrk	11	1	>	>=	refused	10	if bytes>as_u64(d.len-4): return -1
+batch.lsrk	13	1	or	and	SURVIVED	10	if tree.roots>roots.len or tree.nodes>nodes.len/2: return -2
+batch.lsrk	13	1	tree.roots>roots.len or tree.nodes>nodes.len/2	true	refused	14	if tree.roots>roots.len or tree.nodes>nodes.len/2: return -2
+batch.lsrk	13	1	>	>=	refused	7	if tree.roots>roots.len or tree.nodes>nodes.len/2: return -2
+batch.lsrk	19	1	<	<=	refused	1	for i in 0..<tree.nodes:
+batch.lsrk	24	1	first==0	true	refused	7	if first==0:
+batch.lsrk	24	1	==	!=	refused	8	if first==0:
+batch.lsrk	27	1	>	>=	SURVIVED	9	if first>edges.len: return -2
+batch.lsrk	27	1	first>edges.len	true	refused	11	if first>edges.len: return -2
+batch.lsrk	27	1	first>edges.len	false	SURVIVED	13	if first>edges.len: return -2
+batch.lsrk	29	1	>	>=	SURVIVED	9	if n>edges.len-first: return -2
+batch.lsrk	29	1	n>edges.len-first	false	SURVIVED	11	if n>edges.len-first: return -2
+batch.lsrk	29	1	n>edges.len-first	true	refused	11	if n>edges.len-first: return -2
+batch.lsrk	31	1	<	<=	refused	0	for j in 0..<n:
+batch.lsrk	36	1	code==3 or code==4	false	refused	9	if code==3 or code==4:
+batch.lsrk	36	1	==	!=	refused	14	if code==3 or code==4:
+batch.lsrk	38	1	slot>=tree.nodes	true	refused	5	if slot>=tree.nodes: return -2
+batch.lsrk	38	1	>=	>	SURVIVED	8	if slot>=tree.nodes: return -2
+batch.lsrk	38	1	slot>=tree.nodes	false	SURVIVED	10	if slot>=tree.nodes: return -2
+batch.lsrk	47	1	!=	==	refused	10	if s.len<4 or s.len%4!=0: return -2
+batch.lsrk	47	1	<	<=	refused	13	if s.len<4 or s.len%4!=0: return -2
+batch.lsrk	47	1	or	and	refused	11	if s.len<4 or s.len%4!=0: return -2
+batch.lsrk	49	1	>	>=	refused	7	if n>(s.len-4)/32: return -2
+batch.lsrk	49	1	n>(s.len-4)/32	false	refused	10	if n>(s.len-4)/32: return -2
+batch.lsrk	52	1	count>kids.len or n>actions.len	false	SURVIVED	9	if count>kids.len or n>actions.len: return -2
+batch.lsrk	52	1	or	and	SURVIVED	12	if count>kids.len or n>actions.len: return -2
+batch.lsrk	52	1	>	>=	refused	11	if count>kids.len or n>actions.len: return -2
+batch.lsrk	53	1	<	<=	refused	0	for i in 0..<count:
+batch.lsrk	58	1	not	(removed)	refused	12	if not ks_style_op_set(edit ops:,at: i,op:): return -2
+batch.lsrk	58	1	not ks_style_op_set(edit ops:,at: i,op:)	false	refused	1	if not ks_style_op_set(edit ops:,at: i,op:): return -2

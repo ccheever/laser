@@ -1,0 +1,23 @@
+from "types.lsrk" import FhDescriptor
+
+// Descriptor zero denotes no file. Keep OS descriptors in the host and
+// bind nonzero tokens to them only after reopen identity validation.
+pub fn descriptor_new(token: u64) -> FhDescriptor:
+	return FhDescriptor(handle: token,closed: 0,identified: 0,device: 0,inode: 0,used: 0)
+
+pub fn descriptor_close(edit d: FhDescriptor, device: u64, inode: u64, trust: bool) -> u64:
+	let file=d.handle
+	if file==0: return 0
+	if not trust:
+		d.identified=1
+		d.device=device
+		d.inode=inode
+	d.closed=1
+	d.handle=0
+	return file
+
+pub fn descriptor_install(edit d: FhDescriptor, token: u64, device: u64, inode: u64) -> bool:
+	if d.handle!=0 or token==0: return false
+	if d.identified!=0 and (device!=d.device or inode!=d.inode): return false
+	d.handle=token
+	return true

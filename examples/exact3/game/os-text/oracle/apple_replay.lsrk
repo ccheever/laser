@@ -1,0 +1,151 @@
+fn got_test_step(edit s: GotAppleLine, op: u32, reply: i64) -> u32:
+	return got_apple_step(edit line: s, op:, reply:, size: 0x41c00000, color: 0x12345678, deco: 3, a: 20.0, d: 2.0, l: 1.0, w: f64_from_bits(0x8000000000000000))
+
+fn got_test_face(edit b: GotAppleBook, edit rows: Slice[GotAppleFace], edit names: Slice[u8], raw: Slice[u8], phase, result: u32) -> u32:
+	return got_apple_face(edit book: b, edit rows:, edit names:, raw:, phase:, result:, fallback: 0x41800000, points: 24.0)
+
+fn got_test_box(edit dst: GotAppleBitmap, x, y, w, h: f64) -> u32:
+	return got_apple_box(edit dst:, x:, y:, w:, h:)
+
+fn got_test_edges(edit dst: GotAppleBitmap, rows: Slice[GotAppleFace]) -> bool:
+	let inf=f64_from_bits(0x7ff0000000000000)
+	let neg=f64_from_bits(0xfff0000000000000)
+	let tiny=f64_from_bits(1)
+	let nan=f64_from_bits(0x7ff8000000000001)
+	if got_test_box(edit dst:, x: inf, y: 1.0, w: 1.0, h: 1.0)!=0: return false
+	if got_test_box(edit dst:, x: 0.0, y: neg, w: 1.0, h: 1.0)!=0: return false
+	if got_test_box(edit dst:, x: 0.0, y: 0.0, w: nan, h: 1.0)!=0: return false
+	if got_test_box(edit dst:, x: 0.0, y: 0.0, w: tiny, h: inf)!=0: return false
+	if got_test_box(edit dst:, x: 0.0, y: 0.0, w: 0.0, h: 1.0)!=0: return false
+	if got_test_box(edit dst:, x: 0.0, y: 0.0, w: 1.0, h: 0.0)!=0: return false
+	if got_test_box(edit dst:, x: 0.0, y: 0.0, w: tiny, h: tiny)!=4 or dst.width!=3 or dst.height!=3: return false
+	if got_test_box(edit dst:, x: -32768.0, y: 32767.0, w: 252.0, h: 253.0)!=4: return false
+	if dst.width!=254 or dst.height!=254 or dst.bearing_x!= -32768 or dst.bearing_y!=32767: return false
+	if got_test_box(edit dst:, x: -32767.0, y: 32765.0, w: 251.0, h: 1.0)!=4: return false
+	if dst.width!=253 or dst.height!=3 or dst.bearing_x!= -32768 or dst.bearing_y!=32767: return false
+	if got_test_box(edit dst:, x: 2147483645.0, y: 1.0, w: 1.0, h: 1.0)!=4: return false
+	if got_test_box(edit dst:, x: 2147483646.0, y: 1.0, w: 1.0, h: 1.0)!=6: return false
+	if got_test_box(edit dst:, x: -2147483648.0, y: 1.0, w: 1.0, h: 1.0)!=6: return false
+	if got_test_box(edit dst:, x: -2147483647.0, y: 1.0, w: 1.0, h: 1.0)!=6: return false
+	if got_test_box(edit dst:, x: -2147483646.0, y: 1.0, w: 1.0, h: 1.0)!=4: return false
+	if got_test_box(edit dst:, x: -8.0, y: 1.0, w: 2147483646.0, h: 1.0)!=6: return false
+	if got_apple_dim(0)!=1 or got_apple_dim(1)!=1: return false
+	if got_apple_raster(edit dst:, rows:, count: 2, slot: 2, bits: 1, op: 0, ok: true, x: 0.0, y: 0.0, w: 0.0, h: 0.0)!=0: return false
+	if got_apple_raster(edit dst:, rows:, count: 2, slot: 1, bits: 0, op: 0, ok: true, x: 0.0, y: 0.0, w: 0.0, h: 0.0)!=0: return false
+	if got_apple_raster(edit dst:, rows:, count: 2, slot: 1, bits: 0x7f800000, op: 0, ok: true, x: 0.0, y: 0.0, w: 0.0, h: 0.0)!=0: return false
+	if got_apple_raster(edit dst:, rows:, count: 2, slot: 1, bits: 0x3d4ccccd, op: 1, ok: true, x: 0.0, y: 0.0, w: 0.0, h: 0.0)!=3: return false
+	if got_apple_raster(edit dst:, rows:, count: 2, slot: 1, bits: 0x3d4cccce, op: 1, ok: true, x: 0.0, y: 0.0, w: 0.0, h: 0.0)!=2: return false
+	if got_apple_raster(edit dst:, rows:, count: 2, slot: 1, bits: 1, op: 2, ok: false, x: 0.0, y: 0.0, w: 0.0, h: 0.0)!=3 or dst.resized!=0: return false
+	if got_apple_raster(edit dst:, rows:, count: 2, slot: 1, bits: 1, op: 2, ok: true, x: 0.0, y: 0.0, w: 0.0, h: 0.0)!=3 or dst.resized!=1: return false
+	if got_apple_raster(edit dst:, rows:, count: 2, slot: 1, bits: 1, op: 4, ok: false, x: 0.0, y: 0.0, w: 0.0, h: 0.0)!=0: return false
+	return got_apple_raster(edit dst:, rows:, count: 2, slot: 1, bits: 1, op: 4, ok: true, x: 0.0, y: 0.0, w: 0.0, h: 0.0)==5
+
+fn replay_got_apple(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let zero=f32_from_bits(0)
+	var s=GotAppleLine(size: zero, kind: 0, baseline: zero, height: zero, used: zero, count: 0, cursor: 0, glyphs: 0, color: 0, deco: 0)
+	var b=GotAppleBook(count: 0, used: 0, insert: 0, length: 0, slot: 0, color: 0, size: 0)
+	var dst=GotAppleBitmap(width: 0, height: 0, stride: 0, color: 0, resized: 0, bearing_x: 0, bearing_y: 0, draw_x: 0.0, draw_y: 0.0)
+	var rows: FixedArray[GotAppleFace,256]=fixed_new()
+	var names: FixedArray[u8,128]=fixed_new()
+	var units: FixedArray[u32,8]=fixed_new()
+	var offsets: FixedArray[u32,9]=fixed_new()
+	var indices: FixedArray[i64,4]=fixed_new()
+	indices[1]=2
+	indices[2]=1
+	indices[3]=3
+	if got_test_step(edit s:, op: 0, reply: 0)!=1 or s.kind!=2: return false
+	if got_test_step(edit s:, op: 0, reply: 1)!=1 or s.kind!=3: return false
+	for op in 1..<6:
+		if got_test_step(edit s:, op:, reply: 0)!=0: return false
+		if got_test_step(edit s:, op:, reply: 1)!=op+1: return false
+	if got_test_step(edit s:, op: 6, reply: 0)!=0 or got_test_step(edit s:, op: 6, reply: 1)!=7: return false
+	if f32_to_bits(s.baseline)!=data.read_u32_le(0) or f32_to_bits(s.used)!=data.read_u32_le(4) or f32_to_bits(s.height)!=data.read_u32_le(8): return false
+	if got_test_step(edit s:, op: 7, reply: 0)!=0 or got_test_step(edit s:, op: 7, reply: 2)!=8: return false
+	if got_test_step(edit s:, op: 8, reply: 0)!=8 or got_test_step(edit s:, op: 9, reply: 0)!=0: return false
+	if got_test_step(edit s:, op: 7, reply: 2)!=8: return false
+	if got_test_step(edit s:, op: 10, reply: 0)!=13 or got_test_step(edit s:, op: 11, reply: 0)!=13: return false
+	if got_apple_text(text: b"\xff", edit units: units.as_mut_slice(), edit offsets: offsets.as_mut_slice())!=0xffffffff: return false
+	if got_apple_text(text: b"a\xf0\x9f\x94\xa5\xc3\x89", edit units: units.as_mut_slice(), edit offsets: offsets.as_mut_slice())!=4: return false
+	if units[0]!=97 or units[1]!=0xd83d or units[2]!=0xdd25 or units[3]!=201: return false
+	if got_apple_offset(offsets: offsets.as_slice().take(5), i: -1)!=0 or got_apple_offset(offsets: offsets.as_slice().take(5), i: 4294967296)!=7: return false
+	var at: u32=12
+	for j in 0..<2:
+		if got_test_step(edit s:, op: 8, reply: 1)!=9 or got_test_step(edit s:, op: 9, reply: 4)!=10 or s.glyphs!=4: return false
+		if got_test_step(edit s:, op: 10, reply: 1)!=11 or got_test_step(edit s:, op: 11, reply: 1)!=12: return false
+		for phase in 1..<4:
+			var result: u32=0
+			if phase==3: result=1
+			var action: u32=0
+			if j==0:
+				action=got_test_face(edit b:, edit rows: rows.as_mut_slice(), edit names: names.as_mut_slice(), raw: b"UI\x00", phase:, result:)
+			else:
+				action=got_test_face(edit b:, edit rows: rows.as_mut_slice(), edit names: names.as_mut_slice(), raw: b"AppleColorEmOJi\x00", phase:, result:)
+			if action!=phase%3: return false
+		if b.slot!=j or b.color!=j or b.count!=j+1: return false
+		if got_test_step(edit s:, op: 12, reply: as_i64(b.color))!=14: return false
+		if b.slot!=data.read_u32_le(at) or b.size!=data.read_u32_le(at+4) or s.color!=data.read_u32_le(at+8) or s.deco!=data.read_u32_le(at+12): return false
+		at+=16
+		for i in 0..<4:
+			var g=GotAppleGlyph(x: zero, y: zero, advance: zero, start: 0, end: 0)
+			if not got_apple_glyph(edit glyph: g, offsets: offsets.as_slice().take(5), indices: indices.as_slice(), i:, x: 1.0, y: 0.0, advance: f64_from_bits(0x8000000000000000)): return false
+			if f32_to_bits(g.x)!=data.read_u32_le(at) or f32_to_bits(g.y)!=data.read_u32_le(at+4) or f32_to_bits(g.advance)!=data.read_u32_le(at+8): return false
+			if g.start!=data.read_u32_le(at+12) or g.end!=data.read_u32_le(at+16): return false
+			at+=20
+		if got_apple_raster(edit dst:, rows: rows.as_slice(), count: b.count, slot: j, bits: 1, op: 0, ok: true, x: 0.0, y: 0.0, w: 0.0, h: 0.0)!=1: return false
+		if got_apple_raster(edit dst:, rows: rows.as_slice(), count: b.count, slot: j, bits: 1, op: 3, ok: true, x: -0.25, y: 0.5, w: 2.0, h: 4.0)!=4: return false
+		if dst.width!=data.read_u32_le(at) or dst.height!=data.read_u32_le(at+4) or as_u32(dst.bearing_x)!=data.read_u32_le(at+8) or as_u32(dst.bearing_y)!=data.read_u32_le(at+12): return false
+		if dst.height*dst.stride!=data.read_u32_le(at+16) or dst.draw_x!=2.0 or dst.draw_y!=1.0: return false
+		at+=20
+		if got_test_step(edit s:, op: 14, reply: 0)!=8*(1-j): return false
+	// The halves of a surrogate pair share a byte offset. Reverse across
+	// distinct scalars too, so a dropped source-end clamp is observable.
+	indices[0]=3
+	indices[1]=1
+	var reverse=GotAppleGlyph(x: zero, y: zero, advance: zero, start: 0, end: 0)
+	if not got_apple_glyph(edit glyph: reverse, offsets: offsets.as_slice().take(5), indices: indices.as_slice(), i: 0, x: -1.0, y: 1.0, advance: 2.0): return false
+	if reverse.start!=5 or reverse.end!=5 or f32_to_bits(reverse.advance)!=0x40000000: return false
+	indices[0]=4
+	indices[1]=5
+	if not got_apple_glyph(edit glyph: reverse, offsets: offsets.as_slice().take(5), indices: indices.as_slice(), i: 0, x: f64_from_bits(0x7ff0000000000000), y: 0.0, advance: -1.0): return false
+	if reverse.start!=7 or reverse.end!=7 or f32_to_bits(reverse.x)!=0 or f32_to_bits(reverse.advance)!=0: return false
+	if got_apple_info(rows: rows.as_slice(), count: b.count, slot: 0)!=2: return false
+	if got_apple_info(rows: rows.as_slice(), count: b.count, slot: 1)!=0x20000000f: return false
+	if got_apple_info(rows: rows.as_slice(), count: b.count, slot: 2)!=0xffffffffffffffff: return false
+	return at==data.len and got_test_names() and got_test_edges(edit dst:, rows: rows.as_slice())
+
+fn got_test_names() -> bool:
+	facets no_gc, fuel
+	if got_apple_space(units: -1, raw: 0xffffffff, used: 0)!=1 or got_apple_space(units: 0, raw: 0xffffffff, used: 0)!=1: return false
+	if got_apple_space(units: 1, raw: 0xffffffff, used: 0)!=5 or got_apple_space(units: 0, raw: 0, used: 9)!=15: return false
+	if got_apple_space(units: 0, raw: 1, used: 1)!=4: return false
+	var rows: FixedArray[GotAppleFace,256]=fixed_new()
+	var b=GotAppleBook(count: 0, used: 0, insert: 0, length: 0, slot: 0, color: 0, size: 0)
+	var names: FixedArray[u8,1024]=fixed_new()
+	if got_test_face(edit b:, edit rows: rows.as_mut_slice(), edit names: names.as_mut_slice(), raw: b"", phase: 0, result: 0)!=256: return false
+	if got_apple_name(raw: b"", edit names: names.as_mut_slice(), start: 0)!=6 or not names.as_slice().eq_at(0,b"system"): return false
+	if got_apple_name(raw: b"bad", edit names: names.as_mut_slice(), start: 0)!=0: return false
+	if got_apple_name(raw: b"\xe1\x82\x00", edit names: names.as_mut_slice(), start: 0)!=3 or not names.as_slice().eq_at(0,b"\xef\xbf\xbd"): return false
+	if got_apple_name(raw: b"EmOJi\x00x", edit names: names.as_mut_slice(), start: 0)!=5: return false
+	if not got_apple_emoji(names: names.as_slice(), start: 0, len: 5) or got_apple_emoji(names: names.as_slice(), start: 0, len: 4): return false
+	if got_apple_face(edit book: b, edit rows: rows.as_mut_slice(), edit names: names.as_mut_slice(), raw: b"A\x00", phase: 1, result: 0, fallback: 2, points: 0.0)!=1 or b.size!=2: return false
+	if got_test_face(edit b:, edit rows: rows.as_mut_slice(), edit names: names.as_mut_slice(), raw: b"", phase: 2, result: 8192)!=2 or b.color!=1: return false
+	if got_test_face(edit b:, edit rows: rows.as_mut_slice(), edit names: names.as_mut_slice(), raw: b"", phase: 3, result: 0)!=0 or b.used!=0 or b.count!=0: return false
+	var key: FixedArray[u8,3]=fixed_new()
+	for i in 0..<257:
+		key[0]=as_u8(65+i/64)
+		key[1]=as_u8(32+i%64)
+		if got_test_face(edit b:, edit rows: rows.as_mut_slice(), edit names: names.as_mut_slice(), raw: key.as_slice(), phase: 1, result: 0)!=1: return false
+		var traits: u32=0
+		if i==0: traits=8192
+		let next=got_test_face(edit b:, edit rows: rows.as_mut_slice(), edit names: names.as_mut_slice(), raw: b"", phase: 2, result: traits)
+		if i<256:
+			if next!=2: return false
+			if got_test_face(edit b:, edit rows: rows.as_mut_slice(), edit names: names.as_mut_slice(), raw: b"", phase: 3, result: 1)!=0: return false
+			if b.slot!=i or b.count!=i+1: return false
+		else:
+			if next!=0 or b.slot!=0 or b.color!=1 or b.count!=256: return false
+	if got_test_face(edit b:, edit rows: rows.as_mut_slice(), edit names: names.as_mut_slice(), raw: b"D_\x00", phase: 1, result: 0)!=0 or b.slot!=255 or b.color!=0: return false
+	if got_test_face(edit b:, edit rows: rows.as_mut_slice(), edit names: names.as_mut_slice(), raw: b"A\x00", phase: 1, result: 0)!=1 or b.insert!=0: return false
+	if got_test_face(edit b:, edit rows: rows.as_mut_slice(), edit names: names.as_mut_slice(), raw: b"A x\x00", phase: 1, result: 0)!=1 or b.insert!=1: return false
+	return true

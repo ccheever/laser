@@ -1,13 +1,13 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "package": "exact-core-regions",
   "rung2": {
     "commands": [
       "cd $COPIES/reference && rustc --version",
-      "cd $COPIES/reference && cargo rustc --offline --locked -p exact-core-regions --features app-modules --example vectors -- --cfg regions_reference_969a39f4af79e96260f9fecf825b93d252bd5f6bec229e8ae5395ec898d51221",
+      "cd $COPIES/reference && cargo rustc --offline --locked -p exact-core-regions --features app-modules --example vectors -- --cfg regions_reference_5ad6b3ecd4ede1fad52264d8b009c49960b9ba2848bbf2190941bc3bac3d7400",
       "$CARGO_TARGET_DIR/debug/examples/vectors",
       "$LASER test $WORK/test.lsrk --json",
       "$LASER test $WORK/mutant0.lsrk --json",
@@ -111,11 +111,20 @@
       "$LASER test $WORK/mutant98.lsrk --json",
       "$LASER test $WORK/mutant99.lsrk --json",
       "$LASER test $WORK/mutant100.lsrk --json",
+      "$LASER test $WORK/mutant101.lsrk --json",
+      "$LASER test $WORK/mutant102.lsrk --json",
+      "$LASER test $WORK/mutant103.lsrk --json",
+      "$LASER test $WORK/mutant104.lsrk --json",
+      "$LASER test $WORK/mutant105.lsrk --json",
+      "$LASER test $WORK/mutant106.lsrk --json",
+      "$LASER test $WORK/mutant107.lsrk --json",
+      "$LASER test $WORK/mutant108.lsrk --json",
+      "$LASER test $WORK/mutant109.lsrk --json",
       "python3 oracle/recheck.py"
     ],
-    "vectors_sha256": "cad6b25028bd7ccd4bbc8820cbb4e401fd3fccce7622219bfad4a6d7419907bf",
-    "comparisons": 1044,
-    "tests": 104,
+    "vectors_sha256": "71c7f81b4196aef2bc388516e8a74f18f22028166f46f1b1bd7acfc5b678fcc5",
+    "comparisons": 1204,
+    "tests": 117,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -727,11 +736,65 @@
         "if jv_build(edit types: ts",
         "if true or jv_build(edit types: ts",
         1
+      ],
+      [
+        "schedule_5",
+        "spans[arm]-1",
+        "spans[arm]+1",
+        1
+      ],
+      [
+        "schedule_3",
+        "nodes[i].handlers!=0",
+        "nodes[i].handlers==0",
+        1
+      ],
+      [
+        "memo_rows",
+        "let index=derive-start",
+        "let index=derive+start",
+        1
+      ],
+      [
+        "memo_rows",
+        "row.token=used+1",
+        "row.token=used",
+        1
+      ],
+      [
+        "memo_rows",
+        "action!=3",
+        "action!=2",
+        1
+      ],
+      [
+        "live_slots",
+        "keys[count]=slot",
+        "keys[count]=0",
+        1
+      ],
+      [
+        "live_slots",
+        "if id==slot: return mid+1",
+        "if id==slot: return mid",
+        1
+      ],
+      [
+        "debits",
+        "outer and hook",
+        "outer or hook",
+        1
+      ],
+      [
+        "mut_gate_state",
+        "state.inside=initial",
+        "state.inside=0",
+        1
       ]
     ],
     "kmutate": {
       "sample_sha256": "3c4c3517e2b33f9881fdfb407a03fe7df6aca64c21c9aa84bdcb82484f3d3e68",
-      "reasons_sha256": "d85fbb2fe0383b4527b77e5c2fa6cc6990d86c96505fc8b507cb4182b5cb65da",
+      "reasons_sha256": "60a55138a0f4ae63537276df6686b1e5b965449bd253e7b71ea9a435ca083bf2",
       "reaudit_sha256": "89809529b48b0d1e456d178475d0a353b44892be44ad073b439f6c62575ac0cb",
       "reaudit": {
         "refused": 538,
@@ -744,6 +807,16 @@
         "timeout": 1,
         "SURVIVED": 26
       },
+      "update6_sha256": "7cdb0c969c7ff4e9a30ac96417f67adeca7741c80b416e7a706c15adfd5b141e",
+      "update6": {
+        "refused": 106,
+        "SURVIVED": 2
+      },
+      "sweep_pins": {
+        "mutation-update4.tsv": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+        "mutation-update6.tsv": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+      },
+      "contract_probe_sha256": "59967d3796cac73ed7966141e45af18688b036ab78303606b3f4c2001fc224da",
       "current_sha256": "fd511e234b719191436af7e94593e65b9a00efb9843b65ffd8f265dfd278adfb",
       "current": {
         "refused": 531,
@@ -753,17 +826,18 @@
         15,
         17,
         16,
-        15
+        15,
+        1
       ],
       "original": {
         "SURVIVED": 111,
         "refused": 447,
         "timeout": 2
       },
-      "files": 14,
-      "equivalent": 22,
-      "newly_rejected": 123,
-      "token_replays": 134
+      "files": 17,
+      "equivalent": 23,
+      "newly_rejected": 124,
+      "token_replays": 135
     }
   },
   "dependency_sha256": {
@@ -783,20 +857,20 @@
     "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6"
   },
   "base_snapshots": {
-    "fields.lsrk": "006",
-    "ignore.lsrk": "006",
-    "json.lsrk": "006",
-    "number.lsrk": "006",
-    "pull.lsrk": "006",
-    "radix.lsrk": "006",
-    "table.lsrk": "006",
-    "text.lsrk": "006"
+    "fields.lsrk": "007",
+    "ignore.lsrk": "007",
+    "json.lsrk": "007",
+    "number.lsrk": "007",
+    "pull.lsrk": "007",
+    "radix.lsrk": "007",
+    "table.lsrk": "007",
+    "text.lsrk": "007"
   },
-  "source_sha256": "3e368a5b5dc9cc590a615d0dfa8a85da0e02ad13438a127f8690099f3084e30e",
+  "source_sha256": "3a4b5d64d4fbac480dc761317d989be46838eb95f6eb924ca858a242b7b53ad7",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "audit": {
-    "names": 322,
-    "calls": 325,
+    "names": 347,
+    "calls": 350,
     "methods": [
       "as_mut_slice",
       "as_slice",
@@ -817,12 +891,12 @@
       "$LASER verify $WORK/regions.lsrk --lean --json",
       "$LASER build $WORK/regions.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libregions.a"
     ],
-    "approved": 988,
-    "residual": 916
+    "approved": 1012,
+    "residual": 929
   },
   "generated": {
     "commands": [
-      "cd $COPIES/reference && cargo rustc --offline --locked -p exact-core-regions --features app-modules --release --example generated -- -L $WORK/abi --cfg regions_generated_e67fd7e17e0cd6d51f10beb0573d3ef234164416c1e7400bbf274c2f02b9cdeb",
+      "cd $COPIES/reference && cargo rustc --offline --locked -p exact-core-regions --features app-modules --release --example generated -- -L $WORK/abi --cfg regions_generated_4949aab91dede52c339881b2823b6ac01ccf744d0ae5ab341b2d1c30f9543f40",
       "$CARGO_TARGET_DIR/release/examples/generated"
     ],
     "chains": 16,
@@ -848,7 +922,7 @@
       "$LASER build $WORK/test.lsrk --target=wasm32 --lean --release -o $WORK/regions.wasm",
       "node oracle/wasm.js $WORK/regions.wasm"
     ],
-    "passed": 104
+    "passed": 117
   },
   "rung3": {
     "scope": "partial adapter",
@@ -858,7 +932,7 @@
       "cd $COPIES/exact && cargo test --offline --locked -p exact-core-regions",
       "cd $COPIES/exact && cargo test --offline --locked -p exact-core-products",
       "cd $COPIES/exact && cargo test --offline --locked -p exact-core-plan --lib",
-      "cd $COPIES/exact && cargo rustc --offline --locked -p exact-core-regions --features app-modules --example vectors -- --cfg regions_decisions --cfg regions_adapter_969a39f4af79e96260f9fecf825b93d252bd5f6bec229e8ae5395ec898d51221",
+      "cd $COPIES/exact && cargo rustc --offline --locked -p exact-core-regions --features app-modules --example vectors -- --cfg regions_decisions --cfg regions_adapter_5ad6b3ecd4ede1fad52264d8b009c49960b9ba2848bbf2190941bc3bac3d7400",
       "$CARGO_TARGET_DIR/debug/examples/vectors"
     ],
     "completed_calls": {
@@ -874,17 +948,22 @@
         "cr_arm_effect",
         "cr_binding",
         "cr_branch",
+        "cr_cached",
         "cr_call",
         "cr_charge",
         "cr_child_path",
         "cr_component_scopes",
         "cr_control_id",
+        "cr_debit",
+        "cr_decimal",
         "cr_enter",
         "cr_extent",
         "cr_fill",
         "cr_fill_callers",
         "cr_frame",
+        "cr_freeze",
         "cr_gate",
+        "cr_gate_walk",
         "cr_handler",
         "cr_held",
         "cr_init",
@@ -896,6 +975,7 @@
         "cr_layout_parent",
         "cr_leaf_step",
         "cr_link_path",
+        "cr_locate",
         "cr_match",
         "cr_merge_reads",
         "cr_numbered",
@@ -904,10 +984,12 @@
         "cr_payload",
         "cr_program",
         "cr_prop",
+        "cr_publish",
         "cr_read_reply",
         "cr_refused",
         "cr_register",
         "cr_resource",
+        "cr_schedule",
         "cr_shape",
         "cr_sites_mount",
         "cr_slot",
@@ -931,6 +1013,8 @@
         "cr_component_scopes",
         "cr_control_id",
         "cr_cut",
+        "cr_debit",
+        "cr_decimal",
         "cr_delivered",
         "cr_enclosing",
         "cr_end_probe",
@@ -941,6 +1025,7 @@
         "cr_frame",
         "cr_fresh",
         "cr_gate",
+        "cr_gate_walk",
         "cr_handler",
         "cr_held",
         "cr_init",
@@ -955,6 +1040,7 @@
         "cr_leaf_step",
         "cr_link_path",
         "cr_literal_argument",
+        "cr_locate",
         "cr_match",
         "cr_merge_reads",
         "cr_next",
@@ -966,16 +1052,19 @@
         "cr_place",
         "cr_program",
         "cr_prop",
+        "cr_publish",
         "cr_read_reply",
         "cr_refused",
         "cr_register",
         "cr_resource",
         "cr_run_piece",
         "cr_runs",
+        "cr_schedule",
         "cr_shape",
         "cr_sites_mount",
         "cr_slot",
         "cr_sole",
+        "cr_stage",
         "cr_target",
         "cr_text",
         "cr_typed",
@@ -990,6 +1079,7 @@
         "cr_arm_effect",
         "cr_binding",
         "cr_branch",
+        "cr_cached",
         "cr_charge",
         "cr_child_path",
         "cr_component_fills",
@@ -997,14 +1087,18 @@
         "cr_contains",
         "cr_control_id",
         "cr_cut",
+        "cr_debit",
+        "cr_decimal",
         "cr_delivered",
         "cr_end_probe",
         "cr_extent",
         "cr_external",
         "cr_fill",
         "cr_fill_callers",
+        "cr_freeze",
         "cr_fresh",
         "cr_gate",
+        "cr_gate_walk",
         "cr_handler",
         "cr_held",
         "cr_interval",
@@ -1015,6 +1109,7 @@
         "cr_landing",
         "cr_layout_parent",
         "cr_leaf_step",
+        "cr_locate",
         "cr_match",
         "cr_named_event",
         "cr_next",
@@ -1026,31 +1121,44 @@
         "cr_place",
         "cr_prepare",
         "cr_program",
+        "cr_publish",
         "cr_refused",
         "cr_register",
         "cr_resource",
         "cr_run_piece",
         "cr_runs",
+        "cr_schedule",
         "cr_shape",
         "cr_shapes",
         "cr_sites_mount",
         "cr_sole",
+        "cr_stage",
         "cr_target",
         "cr_typed",
         "cr_unique",
+        "cr_visit",
         "cr_walk"
       ]
     },
     "exact-core-regions": 3,
     "exact-core-products": 21,
     "exact-core-plan": 195,
-    "adapter_oracle_comparisons": 1044,
-    "observed_exports": 71,
+    "adapter_oracle_comparisons": 1204,
+    "observed_exports": 79,
     "unobserved_exports": [],
     "silent_defaults_rejected": {
       "cr_binding": 101,
+      "cr_cached": 101,
       "cr_cut": 101,
-      "cr_fill": 101
+      "cr_debit": 101,
+      "cr_fill": 101,
+      "cr_freeze": 101,
+      "cr_gate_walk": 101,
+      "cr_locate": 101,
+      "cr_publish": 101,
+      "cr_schedule": 101,
+      "cr_stage": 101,
+      "cr_walk": 101
     },
     "early_returns_rejected": {
       "cr_address": [
@@ -1079,6 +1187,11 @@
         101
       ],
       "cr_branch": [
+        "app-modules",
+        "main",
+        101
+      ],
+      "cr_cached": [
         "app-modules",
         "main",
         101
@@ -1128,9 +1241,14 @@
         "main",
         101
       ],
+      "cr_debit": [
+        "app-modules",
+        "main",
+        101
+      ],
       "cr_decimal": [
-        "exact-core-regions",
-        "template::tests::an_address_is_written_as_the_formatter_writes_it",
+        "app-modules",
+        "main",
         101
       ],
       "cr_delivered": [
@@ -1178,12 +1296,22 @@
         "display_nested_rows_keep_component_arguments_and_slot_fills",
         101
       ],
+      "cr_freeze": [
+        "app-modules",
+        "main",
+        101
+      ],
       "cr_fresh": [
         "app-modules",
         "main",
         101
       ],
       "cr_gate": [
+        "app-modules",
+        "main",
+        101
+      ],
+      "cr_gate_walk": [
         "app-modules",
         "main",
         101
@@ -1258,6 +1386,11 @@
         "state::columns::tests::a_repeated_row_and_an_arm_journal_an_invalid_column_value",
         101
       ],
+      "cr_locate": [
+        "app-modules",
+        "main",
+        101
+      ],
       "cr_match": [
         "app-modules",
         "main",
@@ -1323,6 +1456,11 @@
         "display_nested_rows_keep_component_arguments_and_slot_fills",
         101
       ],
+      "cr_publish": [
+        "app-modules",
+        "main",
+        101
+      ],
       "cr_read_reply": [
         "exact-core-products",
         "delivered_tab_descriptions_keep_their_indent",
@@ -1353,6 +1491,11 @@
         "main",
         101
       ],
+      "cr_schedule": [
+        "app-modules",
+        "main",
+        101
+      ],
       "cr_shape": [
         "app-modules",
         "main",
@@ -1378,6 +1521,11 @@
         "main",
         101
       ],
+      "cr_stage": [
+        "app-modules",
+        "main",
+        101
+      ],
       "cr_target": [
         "app-modules",
         "main",
@@ -1399,8 +1547,8 @@
         101
       ],
       "cr_visit": [
-        "exact-core-products",
-        "display_nested_rows_keep_component_arguments_and_slot_fills",
+        "app-modules",
+        "main",
         101
       ],
       "cr_walk": [
@@ -1413,7 +1561,7 @@
   "function_rungs": {
     "1": 1,
     "2": 25,
-    "3": 59
+    "3": 67
   },
   "rust_lines": {
     "engine/core-regions/src/mounted.rs": 166,
@@ -1425,44 +1573,49 @@
   },
   "scaffolding_lines": {
     "check.sh": 17,
-    "oracle/adapter/arm.rs": 50,
-    "oracle/adapter/calls.rs": 206,
+    "oracle/adapter/arm.rs": 51,
+    "oracle/adapter/calls.rs": 207,
     "oracle/adapter/child.rs": 8,
     "oracle/adapter/compiler.py": 10,
     "oracle/adapter/components.rs": 39,
+    "oracle/adapter/debit.rs": 12,
     "oracle/adapter/delivered.rs": 14,
     "oracle/adapter/enclosing.rs": 40,
-    "oracle/adapter/forest.py": 98,
+    "oracle/adapter/forest.py": 106,
     "oracle/adapter/gate.rs": 58,
     "oracle/adapter/init.rs": 15,
     "oracle/adapter/landing.rs": 194,
     "oracle/adapter/lib.rs": 71,
     "oracle/adapter/matching.rs": 258,
+    "oracle/adapter/memo.py": 85,
     "oracle/adapter/mounted.rs": 134,
     "oracle/adapter/named.rs": 105,
-    "oracle/adapter/overlay.py": 171,
+    "oracle/adapter/overlay.py": 162,
+    "oracle/adapter/pending.rs": 26,
     "oracle/adapter/plan.rs": 24,
+    "oracle/adapter/programs.rs": 36,
     "oracle/adapter/projection.rs": 20,
     "oracle/adapter/reads.rs": 29,
     "oracle/adapter/template.rs": 25,
     "oracle/adapter/topology.rs": 29,
     "oracle/adapter/visit.rs": 22,
     "oracle/adapter/walk.py": 39,
-    "oracle/adapter/walk.rs": 43,
+    "oracle/adapter/walk.rs": 42,
     "oracle/audit.py": 31,
-    "oracle/bench.rs": 72,
+    "oracle/bench.rs": 228,
     "oracle/generated.rs": 419,
     "oracle/harvest/scaling.rs": 99,
-    "oracle/harvest.py": 57,
+    "oracle/harvest.py": 140,
     "oracle/integrate.py": 49,
     "oracle/join.py": 75,
-    "oracle/mutations.tsv": 101,
-    "oracle/private.lsrk": 925,
-    "oracle/recheck.py": 131,
-    "oracle/run.py": 262,
-    "oracle/runtime.py": 171,
-    "oracle/vectors.lsrk": 1900,
-    "oracle/vectors.rs": 1245,
+    "oracle/mutations.tsv": 110,
+    "oracle/private.lsrk": 988,
+    "oracle/recheck.py": 155,
+    "oracle/run.py": 265,
+    "oracle/runtime.py": 173,
+    "oracle/short-stack.lsrk": 8,
+    "oracle/vectors.lsrk": 2204,
+    "oracle/vectors.rs": 1455,
     "oracle/wasm.js": 12
   }
 }

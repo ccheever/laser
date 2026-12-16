@@ -1,0 +1,65 @@
+// The saved lane record owns the running-position slice. Keep its actual
+// slot retained, even across a replacement in the job's lanes table.
+// Children move into a new loan in the existing job slot directory.
+record LaGridCheckpoint:
+	slot: u32
+	child: LaGridChildKey
+	checkpoint: LaLaneCheckpoint
+	run: u64
+	fragment: u32
+
+fn la_grid_checkpoint_empty() -> LaGridCheckpoint:
+	let point=LaLaneCheckpoint(item_idx: 0, cursor: 0, running_pos: LaSpan(start: 0, count: 0), has_item: 0)
+	return LaGridCheckpoint(slot: 0, child: la_grid_no_children(), checkpoint: point, run: 0, fragment: 0)
+
+fn la_grid_checkpoint_save(edit saved: LaGridCheckpoint, edit lanes: Slice[u64], node: LaNodeKey, run: u64, fragment,index: u32, edit rows: Arena[LaGridChildren], job,arena: u64, slot: u32, a: Slice[u64], edit list: LaChildList) -> bool:
+	facets fuel
+	if saved.slot!=0 or lanes.len==0 or lanes[0]>as_u64(lanes.len): return false
+	let at=la_fragment_arena_lanes_record(a: lanes, node:)
+	if at==0: return false
+	let prior=la_lanes_record(a: lanes, slot: at)
+	if prior.run_serial!=run or prior.fragment!=fragment or index>=prior.checkpoints.count: return false
+	let checkpoint=la_lane_checkpoint(a: lanes, slot: at, index:)
+	if checkpoint.item_idx>list.count or not la_lanes_retain(edit a: lanes, slot: at): return false
+	let child=la_grid_child_lend(edit rows:, job:, arena:, slot:, a:, edit list:)
+	if child.generation==0:
+		let _=la_lanes_release(edit a: lanes, slot: at)
+		return false
+	saved=LaGridCheckpoint(slot: at, child:, checkpoint:, run:, fragment:)
+	return true
+
+fn la_grid_checkpoint_live(saved: LaGridCheckpoint, lanes: Slice[u64], rows: Arena[LaGridChildren]) -> bool:
+	if saved.slot<5 or as_u64(saved.slot)+39>as_u64(lanes.len): return false
+	if lanes[0]>as_u64(lanes.len) or not la_grid_child_current(rows:, key: saved.child): return false
+	let size=lanes[saved.slot-2]
+	if size>lanes[0]: return false
+	let end=as_u64(saved.slot-2)+size
+	if end>lanes[0] or end<as_u64(saved.slot)+39: return false
+	let span=saved.checkpoint.running_pos
+	if as_u64(saved.slot)+4+as_u64(span.start)+as_u64(span.count)>end: return false
+	return lanes[saved.slot+2]!=0 and lanes[saved.slot+6]==saved.run and as_u32(lanes[saved.slot+4])==saved.fragment
+
+// Supply an empty destination in this same job. On success the caller
+// owns the held prefix and a mutable copy of the running positions.
+// Cursor and the full has_item mask stay in saved.checkpoint.
+fn la_grid_checkpoint_restore(saved: LaGridCheckpoint, lanes: Slice[u64], edit rows: Arena[LaGridChildren], dst: LaGridChildKey, edit a: Slice[u64], edit positions: Slice[i64], edit events: Slice[u64]) -> LaChildEdit:
+	facets fuel
+	if not la_grid_checkpoint_live(saved:, lanes:, rows:): return la_child_status(3)
+	let span=saved.checkpoint.running_pos
+	if positions.len<span.count: return la_child_status(1)
+	let result=la_grid_child_prefix(edit rows:, src: saved.child, dst:, edit a:, count: saved.checkpoint.item_idx, edit events:)
+	if result.status==0:
+		let start=saved.slot+4+span.start
+		for i in 0..<span.count:
+			positions[i]=as_i64(lanes[start+i])
+	return result
+
+// On success or cancellation return the original list to its host.
+// The source key belongs to this checkpoint until this operation.
+fn la_grid_checkpoint_finish(edit saved: LaGridCheckpoint, edit lanes: Slice[u64], edit rows: Arena[LaGridChildren], edit list: LaChildList) -> bool:
+	facets fuel
+	if not la_grid_checkpoint_live(saved:, lanes:, rows:): return false
+	if not la_grid_child_take(edit rows:, key: saved.child, edit list:): return false
+	let _=la_lanes_release(edit a: lanes, slot: saved.slot)
+	saved=la_grid_checkpoint_empty()
+	return true

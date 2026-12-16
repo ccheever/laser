@@ -1,0 +1,27 @@
+from "saved.lsrk" import GbSaved
+
+@export_abi
+pub fn gb_reset(edit saved: Slice[u64], edit count: Slice[u32]) -> GbJournal:
+	for i in 0..<saved.len: saved[i]=0
+	for i in 0..<count.len: count[i]=0
+	return GbJournal(bytes: 0, logged: 0, promoted: 0, status: 0)
+
+// Keep one slot per entity and one per page. Each can be appended at
+// most once per capture. A repeat after the last append needs no space.
+@export_abi
+pub fn gb_record(old: GbSaved, rows: u32, state: GbJournal, edit saved: Slice[u64], edit count: Slice[u32], edit log: Slice[GbSaved], edit whole: Slice[u32]) -> GbJournal:
+	requires rows>0 and old.index<log.len and old.index/rows<count.len and count.len<=whole.len and old.index/64<saved.len
+	var s=state
+	let action=gb_note(index: old.index, rows:, edit saved:, edit count:)
+	if action==0: return s
+	if s.logged>=log.len or action==2 and s.promoted>=whole.len:
+		s.status=1
+		return s
+	log[s.logged]=old
+	s.logged+=1
+	s.bytes+=48
+	if action==2:
+		whole[s.promoted]=old.index/rows
+		s.promoted+=1
+		s.bytes+=as_u64(rows)*48
+	return s

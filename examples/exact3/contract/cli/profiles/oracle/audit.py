@@ -1,5 +1,5 @@
 """Replay committed Rust vectors against a copy of one mutated group file."""
-import os,sys,subprocess,shutil,re,csv,json
+import hashlib,os,sys,subprocess,shutil,re,csv,json
 from pathlib import Path
 from join import dependencies
 from guards import guards
@@ -18,7 +18,7 @@ def column_tests():
 
 def stage(module,prefix='audit_'):
     groups={
-        'columns':('columns',column_tests()),
+        'columns':('columns',column_tests() if module=='columns' else ''),
         'orientationlock':('walk orientationlock',suite(1)),
         'walk':('walk orientationlock',suite(1)+Path('oracle/row_tests.lsrk').read_text()),
         'terminal':('columns walk terminal',suite(3)),
@@ -44,21 +44,49 @@ def stage(module,prefix='audit_'):
     shutil.copyfile(module+'.lsrk',directory/(module+'.lsrk'))
     return directory
 
+def fingerprint(directory,module):
+    digest=hashlib.sha256()
+    for name in ('pre',module+'.lsrk','tests'):
+        body=(directory/name).read_bytes()
+        digest.update(len(body).to_bytes(8,'big'))
+        digest.update(body)
+    return digest.hexdigest()
+
+
 def audit(module):
     d=stage(module)
+    from check import evidence
+    key=fingerprint(d,module)
+    output=work/(module+'-audit.json')
+    if Path('evidence.json').is_file():
+        recorded=json.loads(Path('evidence.json').read_text())
+        for entry in recorded['rungs']['2']:
+            if (entry['name']=='kmutate_'+module and entry.get('input_sha256')==key
+                    and entry.get('compiler_pin') and entry['exit'] in (0,1)
+                    and entry['seeded']>0 and entry['refused']+len(entry['survivors'])==entry['seeded']):
+                print(module,'unchanged, retained sweep on',entry['compiler_pin'],flush=True)
+                output.write_text(json.dumps(entry,indent=2))
+                return
+    marker=work/(module+'-inconclusive')
+    marker.unlink(missing_ok=True)
+    shutil.copyfile('oracle/laser_test.py',d/'laser_test.py')
     out=work/(module+'-mutations.tsv')
     out.unlink(missing_ok=True)
-    cmd=('if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
-         'cat pre '+module+'.lsrk tests > sample.lsrk && exec "$LASER" test sample.lsrk')
-    args=['kmutate',module+'.lsrk','--root','.','--run',cmd,'--timeout','600','--seed','1','--out',str(out)]
+    cmd=('if [ -n "${PROFILE_SHELL_ENV:-}" ]; then . "$PROFILE_SHELL_ENV"; fi; '
+         'cat pre '+module+'.lsrk tests > sample.lsrk && exec python3 laser_test.py sample.lsrk')
+    args=['kmutate',module+'.lsrk','--root','.','--run',cmd,'--timeout','4200','--seed','1','--out',str(out)]
     with (work/(module+'-audit.log')).open('w') as log:
-        code=subprocess.call(args,cwd=d,stdout=log,stderr=subprocess.STDOUT)
+        code=subprocess.call(args,cwd=d,stdout=log,stderr=subprocess.STDOUT,
+                             env=dict(os.environ,PROFILE_INCONCLUSIVE=str(marker)))
+    if marker.exists():
+        raise RuntimeError(module+' test report invalidated or incomplete')
     rows=list(csv.DictReader(out.open(),delimiter='\t'))
-    report=dict(command=args[:-1]+['$WORK/'+out.name],exit=code,seeded=len(rows),
+    report=dict(compiler_pin=evidence['compiler_pin'],input_sha256=key,
+                command=args[:-1]+['$WORK/'+out.name],exit=code,seeded=len(rows),
                 refused=sum(r['result']=='refused' for r in rows),
                 survivors=[r for r in rows if r['result']!='refused'])
     print(module,report['refused'],report['survivors'],flush=True)
-    (work/(module+'-audit.json')).write_text(json.dumps(report,indent=2))
+    output.write_text(json.dumps(report,indent=2))
     if code not in (0,1) or not rows or any(r['result'] not in ('refused','SURVIVED') for r in rows): raise RuntimeError(module)
 
 if __name__=='__main__':

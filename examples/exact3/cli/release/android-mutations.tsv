@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+release/android.lsrk	11	1	!=	==	refused	2	if flags[i]!=0: apple=true
+release/android.lsrk	13	1	!=	==	refused	3	return xcli_android_stage(release: flags[0]!=0,custom: flags[1]!=0,direct:,apple:)
+release/android.lsrk	13	1	!=	==	refused	2	return xcli_android_stage(release: flags[0]!=0,custom: flags[1]!=0,direct:,apple:)
+release/android.lsrk	17	1	and	or	SURVIVED	4	requires s.step>=1 and s.step<=8
+release/android.lsrk	22	1	or	and	refused	3	if not s.published or not s.staged: return -2
+release/android.lsrk	22	1	not s.published or not s.staged	false	refused	2	if not s.published or not s.staged: return -2
+release/android.lsrk	23	1	d.len<64	false	refused	3	if d.len<64: return -1
+release/android.lsrk	23	1	<	<=	refused	2	if d.len<64: return -1
+release/android.lsrk	32	1	not	(removed)	refused	5	if not xcli_c_quoted(edit d:,edit p:,s: path): return -1
+release/android.lsrk	34	1	permit	true	refused	3	if permit: xcli_p_b(edit d:,edit p:,s: b"true")
+release/android.lsrk	40	1	>	>=	refused	2	if p>d.len: return -1
+release/android.lsrk	48	1	step==9	false	refused	2	if step==9: return xcli_android_result(s:,mode:,path:,bytes:,permit:,edit d:)
+release/android.lsrk	50	1	step==1	false	refused	2	if step==1: xcli_p_b(edit d:,edit p:,s: b"app.contract")
+release/android.lsrk	50	1	==	!=	refused	3	if step==1: xcli_p_b(edit d:,edit p:,s: b"app.contract")
+release/android.lsrk	51	1	==	!=	refused	3	else if step==2: xcli_p_b(edit d:,edit p:,s: b"EXACT_TOOLCHAIN_ROOT")
+release/android.lsrk	52	1	step==3	true	refused	2	else if step==3:
+release/android.lsrk	53	1	s.root	false	refused	3	if s.root: xcli_p_s(edit d:,edit p:,s: b"")
+release/android.lsrk	57	1	s.custom	false	refused	2	if s.custom: xcli_p_b(edit d:,edit p:,s: destination)
+release/android.lsrk	59	1	step==5	true	refused	2	else if step==5: xcli_p_b(edit d:,edit p:,s: b".exact-apk-")
+release/android.lsrk	60	1	==	!=	refused	2	else if step==6:
+release/android.lsrk	66	1	s.release	true	refused	3	if s.release: xcli_p_s(edit d:,edit p:,s: b"release")
+release/android.lsrk	66	1	s.release	false	refused	4	if s.release: xcli_p_s(edit d:,edit p:,s: b"release")
+release/android.lsrk	69	1	==	!=	refused	2	else if step==7: return 0
+release/android.lsrk	69	1	step==7	false	refused	3	else if step==7: return 0
+release/android.lsrk	70	1	step==8	false	refused	3	else if step==8: xcli_p_b(edit d:,edit p:,s: b"app.apk")
+release/android.lsrk	71	1	step==10	true	refused	4	else if step==10: xcli_p_b(edit d:,edit p:,s: b"Run exact build android in an app directory with app.contract.")
+release/android.lsrk	72	1	step==11	false	refused	3	else if step==11: xcli_p_b(edit d:,edit p:,s: b"The Android builder creates a locally signed APK for device testing. Use the direct profile without --unsigned.")
+release/android.lsrk	72	1	step==11	true	refused	3	else if step==11: xcli_p_b(edit d:,edit p:,s: b"The Android builder creates a locally signed APK for device testing. Use the direct profile without --unsigned.")
+release/android.lsrk	73	1	==	!=	refused	4	else if step==12: xcli_p_b(edit d:,edit p:,s: b"Android uses the package declared in app.json. Remove Apple-only build options.")
+release/android.lsrk	73	1	step==12	false	refused	2	else if step==12: xcli_p_b(edit d:,edit p:,s: b"Android uses the package declared in app.json. Remove Apple-only build options.")
+release/android.lsrk	75	1	==	!=	refused	4	else if step==14 or step==20:
+release/android.lsrk	75	1	or	and	refused	2	else if step==14 or step==20:
+release/android.lsrk	79	1	step==15	true	refused	2	else if step==15: xcli_p_b(edit d:,edit p:,s: detail)
+release/android.lsrk	83	1	==	!=	refused	3	else if step==17:
+release/android.lsrk	83	1	step==17	true	refused	2	else if step==17:
+release/android.lsrk	87	1	step==18	true	refused	2	else if step==18:
+release/android.lsrk	90	1	==	!=	refused	3	else if step==19: xcli_p_b(edit d:,edit p:,s: b"The Android builder did not return a packaged APK.")
+release/android.lsrk	92	1	>	>=	refused	3	if p>d.len: return -1
+release/android.lsrk	92	1	p>d.len	false	refused	2	if p>d.len: return -1
+release/android.lsrk	92	1	p>d.len	true	refused	2	if p>d.len: return -1

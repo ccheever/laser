@@ -1,0 +1,119 @@
+// Borrow one directory per component's sources, file's functions,
+// or file's tagged enums. Keys are IDs in lexical spelling order.
+// Replacing one signature cannot change another's position or payload.
+pub record CtSignature:
+	generation: u32
+	status: u32
+	kind: u32
+	name: u32
+	first: u32
+	count: u32
+	result: u32
+
+pub record CtVariantFields:
+	status: u32
+	name: u32
+	shape: u32
+
+pub fn ct_signatures_create(edit table: Slice[u32], generation, kind: u32) -> bool:
+	requires table.len>=4
+	if generation==4294967295 or kind>2: return false
+	table[0]=generation
+	table[1]=kind
+	table[2]=0
+	table[3]=0
+	return true
+
+fn ct_signatures_valid(table: Slice[u32], generation: u32) -> bool:
+	return table.len>=4 and generation!=4294967295 and table[0]==generation and table[1]<=2 and table[2]<=(table.len-4)/4
+
+fn ct_signature_position(table: Slice[u32], name: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=table[2]
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if table[4+mid*4]<name: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn ct_signature_none(generation, status: u32) -> CtSignature:
+	return CtSignature(generation:, status:, kind: 4294967295, name: 4294967295, first: 0, count: 0, result: 4294967295)
+
+pub fn ct_signature_at(table, items: Slice[u32], generation, slot: u32) -> CtSignature:
+	requires table.len>=4
+	let bad=ct_signature_none(generation:, status: 3)
+	if not ct_signatures_valid(table:, generation:) or table[3]>items.len: return bad
+	if slot>=table[2]: return ct_signature_none(generation:, status: 0)
+	let pos=4+4*slot
+	let first=table[pos+1]
+	let count=table[pos+2]
+	if first>table[3] or count>table[3]-first: return bad
+	if table[1]==2 and count>(table[3]-first)/2: return bad
+	return CtSignature(generation:, status: 2, kind: table[1], name: table[pos], first:, count:, result: table[pos+3])
+
+pub fn ct_signature_find(table, items: Slice[u32], generation, name: u32) -> CtSignature:
+	facets no_gc, fuel
+	requires table.len>=4
+	if not ct_signatures_valid(table:, generation:) or name==4294967295 or table[3]>items.len:
+		return ct_signature_none(generation:, status: 3)
+	let slot=ct_signature_position(table:, name:)
+	if slot==table[2] or table[4+4*slot]!=name: return ct_signature_none(generation:, status: 0)
+	return ct_signature_at(table:, items:, generation:, slot:)
+
+// Source inputs are the checked, unified types. For account and runner
+// sources leave the first reader intact. For a tagged enum, values are
+// alternating variant names and field-shape IDs in declaration order.
+pub fn ct_signature_edit(edit table, edit items: Slice[u32], generation, name, result: u32, values: Slice[u32], first_only: bool) -> u32:
+	facets no_gc, fuel
+	requires table.len>=4
+	if not ct_signatures_valid(table:, generation:) or name==4294967295: return 3
+	let kind=table[1]
+	if first_only and kind!=0: return 3
+	let used=table[3]
+	if used>items.len: return 3
+	let n=table[2]
+	let slot=ct_signature_position(table:, name:)
+	let pos=4+4*slot
+	let found=slot<n and table[pos]==name
+	if found and first_only: return 1
+	var count=values.len
+	if kind==2:
+		if result!=4294967295 or values.len%2!=0: return 3
+		count=values.len/2
+	else if result>=4294967293: return 3
+	for i in 0..<values.len:
+		if values[i]>=4294967293: return 3
+	var start=used
+	var append=true
+	if found:
+		let prior=ct_signature_at(table:, items:, generation:, slot:)
+		if prior.status!=2: return 3
+		if prior.count==count:
+			start=prior.first
+			append=false
+	else if n==(table.len-4)/4: return 2
+	if values.len>items.len-start: return 2
+	if not found:
+		var end=4+4*n
+		while end>pos:
+			end-=1
+			table[end+4]=table[end]
+		table[2]=n+1
+	for i in 0..<values.len:
+		items[start+i]=values[i]
+	if append: table[3]=start+values.len
+	table[pos]=name
+	table[pos+1]=start
+	table[pos+2]=count
+	table[pos+3]=result
+	return 0
+
+pub fn ct_variant_fields(table, items: Slice[u32], generation, name, index: u32) -> CtVariantFields:
+	facets no_gc, fuel
+	requires table.len>=4
+	let row=ct_signature_find(table:, items:, generation:, name:)
+	if row.status==3 or table[1]!=2: return CtVariantFields(status: 3, name: 4294967295, shape: 4294967295)
+	if row.status==0 or index>=row.count: return CtVariantFields(status: 0, name: 4294967295, shape: 4294967295)
+	let at=row.first+index*2
+	return CtVariantFields(status: 2, name: items[at], shape: items[at+1])

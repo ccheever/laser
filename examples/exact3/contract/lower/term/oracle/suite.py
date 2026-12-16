@@ -16,7 +16,9 @@ def suite(plans,only=None):
         # Application and corpus contracts are replayed natively and on wasm32. Their
         # literal tables are too large for a Pilot test function.
         if name.startswith(('app_','src_')):continue
-        p,text,code,d,spans,w=map(bytes.fromhex,fields)
+        # A compiled contract's checked spans and compiler warnings follow;
+        # the native and wasm replays compare those.
+        p,text,code,d,spans,w=map(bytes.fromhex,fields[:6])
         count=struct.unpack_from('<I',w)[0]
         off=4
         for i in range(count):off+=24+sum(struct.unpack_from('<II',w,off+16))

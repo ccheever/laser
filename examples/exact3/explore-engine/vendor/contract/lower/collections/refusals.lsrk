@@ -1,0 +1,151 @@
+// The public diagnostic is assembled in K. The host converts its
+// code to the required static Rust ID and lends type display bytes.
+fn cl_col_key_label(kind, pos: u32, edit dst: Slice[u8]) -> u32:
+  if kind==1: return cl_put(edit dst:, pos:, part: b"string")
+  if kind==2: return cl_put(edit dst:, pos:, part: b"number")
+  if kind==3: return cl_put(edit dst:, pos:, part: b"bool")
+  return CL_NONE
+
+@export_abi
+pub fn cl_col_refusal(code: u32, row: bool, name, tag, ty: Slice[u8], key, keep: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var n: u32=0
+  if code==1:
+    n=cl_put(edit dst:, pos: n, part: b"a virtualized list's `display` is a literal `block` (it scrolls vertically) or `flex` (a row that scrolls horizontally)")
+    return n
+  if code==2:
+    n=cl_put(edit dst:, pos: n, part: b"`flex-direction` needs `display=\x22flex\x22` on a virtualized list; CSS ignores it on a block, and the list would silently scroll vertically")
+    return n
+  if code==3:
+    n=cl_put(edit dst:, pos: n, part: b"a virtualized flex list is a `flex-direction: row`; a reversed row is an inverted list, and a column is `display: block`")
+    return n
+  if code==4:
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` estimates the other axis; this list scrolls ")
+    if row: n=cl_put(edit dst:, pos: n, part: b"horizontally")
+    else: n=cl_put(edit dst:, pos: n, part: b"vertically")
+    n=cl_put(edit dst:, pos: n, part: b", so its estimate is `")
+    if row: n=cl_put(edit dst:, pos: n, part: b"estimated-item-width")
+    else: n=cl_put(edit dst:, pos: n, part: b"estimated-item-height")
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    return n
+  if code==5:
+    n=cl_put(edit dst:, pos: n, part: b"`scroll-restoration` is `auto` (a nested list keeps where its reader left it) or `manual` (the app does)")
+    return n
+  if code==6:
+    n=cl_put(edit dst:, pos: n, part: b"`scroll-start` is `start` (the default) or `end` (the list opens at its last row)")
+    return n
+  if code==7:
+    n=cl_put(edit dst:, pos: n, part: b"reordering is vertical; a virtualized row list refuses `reorderdrop` until a consumer needs it (LLP 1070 \xc2\xa74.7)")
+    return n
+  if code==8:
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` on a vertical virtualized list: it is a block, where CSS lays out no gap; space rows with a `margin-bottom` on the row root")
+    return n
+  if code==9:
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` on a virtualized row list is a nonnegative number of points, a literal or a computed number, which the list counts between its items")
+    return n
+  if code==10:
+    n=cl_put(edit dst:, pos: n, part: b"a virtualized row list needs a `height` in points, a literal or a computed number: an auto height would be its tallest mounted item, which changes as items mount")
+    return n
+  if code==11:
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` on a virtualized row list: a wrapping virtualized list is a grid, which is not windowed")
+    return n
+  if code==12:
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` on a virtualized row list: main-axis alignment would move the items' starts; space items with a margin on the row root")
+    return n
+  if code==13:
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` on a virtualized row list: a right-to-left virtualized row list is not windowed yet; its `scrollLeft` counts from the right edge")
+    return n
+  if code==14:
+    n=cl_put(edit dst:, pos: n, part: b"a virtualized list needs height, max-height, or flex constraining its vertical scrollport")
+    return n
+  if code==15:
+    n=cl_put(edit dst:, pos: n, part: b"a windowed row's root would stick only inside its own row: make a section one row, and its header `position: sticky` inside it")
+    return n
+  if code==16:
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` is not supported on this virtual collection flow root; absolute/overlapping rows and alternate container layouts are not windowed")
+    return n
+  if code==18:
+    n=cl_put(edit dst:, pos: n, part: b"`reach-margin` sets how far ahead of an edge a virtualized list's `reachstart` and `reachend` fire; it goes on `list virtualized=true`")
+    return n
+  if code==19:
+    n=cl_put(edit dst:, pos: n, part: b"`reach-margin` takes a literal: one or two nonnegative px or % lengths, before and after, a % being of the list's port (for example \x22200%\x22 or \x220px 800px\x22); the default is one port, \x22100%\x22")
+    return n
+  if code==20:
+    n=cl_put(edit dst:, pos: n, part: b"`keep-mounted` names rows a virtualized list keeps mounted wherever its window is; it goes on `list virtualized=true`, whose rows are the only ones that unmount")
+    return n
+  if code==21:
+    n=cl_put(edit dst:, pos: n, part: b"`keep-mounted` names rows by the `for`'s key, a ")
+    n=cl_col_key_label(kind: key, pos: n, edit dst:)
+    n=cl_put(edit dst:, pos: n, part: b"; these keys are ")
+    n=cl_col_key_label(kind: keep, pos: n, edit dst:)
+    n=cl_put(edit dst:, pos: n, part: b"s and would name no row")
+    return n
+  if code==22:
+    n=cl_put(edit dst:, pos: n, part: b"`reorderdrop` reorders a virtualized list's rows, and every host drags only those: write `list virtualized=true` with one `for`, and give each row a handle with `reorderFor` naming the list's `id`; on ")
+    if cl_same(a: tag, b: b"list"):
+      n=cl_put(edit dst:, pos: n, part: b"a list that is not virtualized")
+    else:
+      n=cl_put(edit dst:, pos: n, part: b"`")
+      n=cl_put(edit dst:, pos: n, part: tag)
+      n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: b" it would never fire")
+    return n
+  if code==23:
+    n=cl_put(edit dst:, pos: n, part: b"`reorderGroup` joins lists that take a drop: give this `list virtualized=true` a `reorderdrop` and an `id`")
+    return n
+  if code==24:
+    n=cl_put(edit dst:, pos: n, part: b"a grouped list's rows move between lists by their keys, so its `for` is keyed by a string, not a ")
+    n=cl_put(edit dst:, pos: n, part: ty)
+    n=cl_put(edit dst:, pos: n, part: b": key it by the item's string id")
+    return n
+  if code==25:
+    n=cl_put(edit dst:, pos: n, part: b"`reorderdrop` passes row keys as strings, so key this `for` by a string that identifies the item, not by a `")
+    n=cl_put(edit dst:, pos: n, part: ty)
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    return n
+  if code==26:
+    n=cl_put(edit dst:, pos: n, part: b"`virtualized` requires a literal boolean on `list`")
+    return n
+  if code==27:
+    n=cl_put(edit dst:, pos: n, part: b"a virtualized list holds exactly one direct `for` and nothing beside it; a header, footer, loading or streaming row is a row of that `for`'s collection, appended by a derive (docs/recipes/long-lists.md)")
+    return n
+  if code==28:
+    n=cl_put(edit dst:, pos: n, part: b"a `for` in a virtualized list needs exactly one element flow root (wrap conditional or multiple roots in column)")
+    return n
+  if code==29:
+    n=cl_put(edit dst:, pos: n, part: b"a virtual row root must participate in normal flow")
+    return n
+  if code==30:
+    n=cl_put(edit dst:, pos: n, part: b"virtualized lists nest one level deep: this list is inside a virtualized list that is itself in a virtualized list's row")
+    return n
+  if code==31:
+    n=cl_put(edit dst:, pos: n, part: b"reordering is not built for a virtualized list in another's row (LLP 1070 \xc2\xa74.7)")
+    return n
+  if code==32:
+    n=cl_put(edit dst:, pos: n, part: b"a virtualized list in a virtualized list's row needs a literal `height` or `max-height`: the row's height is its content's, so `flex` bounds nothing there")
+    return n
+  if code==33:
+    n=cl_put(edit dst:, pos: n, part: b"`")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` on a virtualized list is a length: a percentage resolves against the containing block's width, which the list's windowing does not follow; write points or `env(safe-area-inset-*)`")
+    return n
+  if code==34:
+    n=cl_put(edit dst:, pos: n, part: b"a computed `")
+    n=cl_put(edit dst:, pos: n, part: name)
+    n=cl_put(edit dst:, pos: n, part: b"` on a virtualized list is a number (points): a computed string could be a percentage, which the list's windowing does not follow; choose between literal lengths instead")
+    return n
+  return CL_NONE

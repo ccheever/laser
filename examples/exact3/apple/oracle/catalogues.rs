@@ -25,6 +25,34 @@ macro_rules! compare {
         count
     }};
 }
+// The same C signatures are generated twice, with different table
+// ordinals and reserved slots. Check addresses while their owner is live.
+macro_rules! loans {
+    ($scene:ident, $api:ident) => {{
+        use $scene::{Array, Revision};
+        let mut frame = Box::new(Revision::default());
+        frame.children.extend([17, 39, 2]);
+        frame.utf8.extend_from_slice("loan 🦋".as_bytes());
+        let owner = Box::into_raw(frame);
+        let raw = owner.cast();
+        let mut cases = 0;
+        unsafe {
+            assert_eq!($api::exact_revision_header(raw), &(*owner).header as *const _);
+            for i in (0..=Array::Replaces as u32+1).chain([u32::MAX]) {
+                let mut count = usize::MAX;
+                let p = $api::exact_revision_rows(raw, i, &mut count);
+                let want = Array::of(i).map(|a| (*owner).array(a)).unwrap_or((std::ptr::null(),0));
+                assert_eq!((p.cast(),count),want,"array {i}");
+                cases += 1;
+            }
+            $api::exact_revision_release(raw);
+            $api::exact_revision_release(std::ptr::null_mut());
+        }
+        cases
+    }};
+}
 fn main() {
+    use exact_apple_images::revision as images;
+    println!("{} {}",loans!(exact_core_scene,exact_apple_session),loans!(exact_scene,images));
     println!("{}",compare!(exact_core_scene)+compare!(exact_scene));
 }

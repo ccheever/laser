@@ -350,7 +350,7 @@ macro_rules! client {
                 for bits in [0u8, 1, 2, 4, 8, 3, 9, 12, 15] {
                     let mut set = EncodingSet::default();
                     for e in Encoding::PRIORITY {
-                        if bits & (1 << e.bit()) != 0 {
+                        if bits & e.bit() != 0 {
                             set = set.with(e);
                         }
                     }
@@ -933,7 +933,20 @@ fn main() {
             totals[entry] += 1;
             spent[entry] += started.elapsed();
             let class = a.split(|c: char| c == ' ' || c == '|' || c == '\n').next().unwrap_or("").chars().take(24).collect::<String>();
-            let class = if let Some(i) = a.find("PANIC") { format!("panic:{}", a[i + 6..].chars().take(40).collect::<String>()) } else if class.starts_with('E') { class } else { "ok".to_string() };
+            // A panic's class is its first words with any hex number masked,
+            // so that one message about many assets stays one class.
+            let class = if let Some(i) = a.find("PANIC") {
+                let text: String = a[i + 6..].chars().take(40).collect();
+                let masked: Vec<String> = text
+                    .split(' ')
+                    .map(|w| if w.starts_with("0x") { "0x*".to_string() } else { w.to_string() })
+                    .collect();
+                format!("panic:{}", masked.join(" "))
+            } else if class.starts_with('E') {
+                class
+            } else {
+                "ok".to_string()
+            };
             *outcome[entry].entry(class).or_default() += 1;
             if a != b {
                 println!("DIFFERENCE entry={name} case={case} seed={seed}");
@@ -947,7 +960,8 @@ fn main() {
     for (i, name) in names.iter().enumerate() {
         eprintln!("time {name} {:.3}s", spent[i].as_secs_f64());
         let classes: Vec<String> = outcome[i].iter().map(|(k, v)| format!("{k}={v}")).collect();
-        println!("{name} {} {}", totals[i], classes.join(" "));
+        // Tab-separated: an outcome class can hold spaces (a panic's text).
+        println!("{name}\t{}\t{}", totals[i], classes.join("\t"));
     }
     println!("total {}", totals.iter().sum::<u64>());
 }

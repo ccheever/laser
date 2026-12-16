@@ -12,6 +12,12 @@ def check(work):
         pattern=r'(?m)^pub fn '+name+r'\(.*\) -> Result<.*> \{'
         code,n=re.subn(pattern,lambda m:m[0]+f'\n    if super::SKIP.load(super::Ordering::SeqCst)=={i} {{return Ok(Default::default())}}',code)
         assert n==1,name
+        first=code.index('pub fn '+name+'(')
+        last=code.index('\n}',first)
+        fn=code[first:last]
+        assert fn.count('Ok(out_ret)')==1,name
+        fn=fn.replace('Ok(out_ret)',f'if super::SKIP.load(super::Ordering::SeqCst)=={i+1000} {{return Ok(Default::default())}}\n    Ok(out_ret)')
+        code=code[:first]+fn+code[last:]
     bindings=work/'probe_bindings.rs'
     bindings.write_text(code)
     exe=work/'bypass'
@@ -19,7 +25,7 @@ def check(work):
                    env=dict(os.environ,PROBED_BINDINGS=str(bindings)),check=True)
     actual=subprocess.check_output([exe],text=True).splitlines()
     assert actual==probes
-    result=dict(command='python3 -B oracle/bypass.py',refused=actual)
+    result=dict(command='python3 -B oracle/bypass.py',refused=actual,replaced=actual)
     (work/'bypass.json').write_text(json.dumps(result)+'\n')
     return len(actual)
 

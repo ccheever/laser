@@ -7,7 +7,7 @@
         for (i,word) in args.into_iter().enumerate() {
             if slots[0]==17 { targets.resize(word.len(),0); }
             let is_flag=slots[0]==0;
-            let status=gn::gn_command_token(word.as_bytes(),i.try_into().unwrap(),cfg!(debug_assertions),&mut slots,&mut targets).unwrap();
+            let status=gn::gn_command_token(word.as_bytes(),u32::try_from(i).map_err(|_|bad(&flag))?,cfg!(debug_assertions),&mut slots,&mut targets).unwrap();
             match status {
                 0=>{},
                 1=>return Err(format!("{word} is not an option; {USAGE}")),
@@ -27,8 +27,8 @@
             _=>unreachable!()
         }
         let path=|i:usize|slots[i].checked_sub(1).map(|j|PathBuf::from(&paths[j as usize]));
-        targets.truncate(slots[17] as usize);
-        let float=|i:usize|f32::from_bits(slots[i] as u32);
+        targets.truncate(usize::try_from(slots[17]).map_err(|_|bad(&flag))?);
+        let float=|i:usize|f32::from_bits(u32::try_from(slots[i]).unwrap());
         Ok(Command {
             held:slots[1]!=0,hash:slots[2]!=0,offscreen:slots[3]!=0,window:slots[4]!=0,
             #[cfg(debug_assertions)]

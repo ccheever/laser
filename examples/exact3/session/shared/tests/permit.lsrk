@@ -1,0 +1,13 @@
+pub fn test_ses_permit_claims() -> bool:
+	var a=ses_permit_new(generation: 8)
+	if ses_permit_superseded(p: a,generation: 8) or ses_permit_claim(edit p: a,generation: 7,next: 1): return false
+	if not ses_permit_claim(edit p: a,generation: 8,next: 2) or ses_permit_claim(edit p: a,generation: 8,next: 1): return false
+	if a.state!=2 or ses_permit_superseded(p: a,generation: 8): return false
+	if ses_permit_drop(edit p: a,generation: 9) or not ses_permit_drop(edit p: a,generation: 8): return false
+	if ses_permit_drop(edit p: a,generation: 8): return false
+	a=ses_permit_new(generation: 9)
+	if not ses_permit_claim(edit p: a,generation: 9,next: 1) or ses_permit_claim(edit p: a,generation: 9,next: 2): return false
+	if not ses_permit_superseded(p: a,generation: 9) or ses_permit_superseded(p: a,generation: 8): return false
+	if not ses_permit_drop(edit p: a,generation: 9) or ses_permit_superseded(p: a,generation: 9): return false
+	a=ses_permit_new(generation: 10)
+	return ses_permit_drop(edit p: a,generation: 10) and not ses_permit_claim(edit p: a,generation: 10,next: 1)

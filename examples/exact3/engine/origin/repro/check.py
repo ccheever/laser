@@ -22,9 +22,12 @@ for source in Path('vendor').rglob('*.lsrk'):
 for fn in ('plan_codec_header','plan_collection_plan_encode','plan_collection_plan_decode'):
     assert fn in definitions,fn
     print(fn,'available. See check.sh plan for the replay.')
-for name in ('lib','hook','links','served','arena','paged'):
+for name in ('lib','hook','links','served','arena','page_rows','paged'):
     data=Path('repro',name+'.lsrk').read_text()
-    if name in ('lib','served'):
+    if name=='lib':
+        assert {'ce_new_origin','ce_apply_origin_writes'}<=definitions
+        print('CoreEngine origin policy available. Probing a live rollback operation.')
+    if name=='served':
         requested=re.search(r'return (\w+)\(',data)[1]
         print(requested,'declared in vendor',requested in definitions)
     if name=='paged':
@@ -34,8 +37,9 @@ for name in ('lib','hook','links','served','arena','paged'):
         os.chdir(root)
     status,log=build(name,data)
     print(name,status,log.splitlines()[0])
-    if name=='arena' and not status:
-        print([l for l in (work/'arena/arena.rs').read_text().splitlines() if 'eo_view' in l])
+    if name in ('arena','page_rows') and not status:
+        fn='eo_view' if name=='arena' else 'eo_page_row'
+        print([l for l in (work/name/(name+'.rs')).read_text().splitlines() if fn in l])
     if name=='links' and not status:
         os.environ['EO_CONST_ABI']=str(work/'links/links.rs')
         rc,log=call(['rustc','--edition=2021','repro/links.rs','--emit=metadata','-o',work/'links.rmeta'],root)

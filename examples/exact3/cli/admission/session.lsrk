@@ -1,0 +1,22 @@
+from "contract_cli.lsrk" import CliRange, CliStore, CliResult, CliCompileSession, CliRequest, CliCompletion
+from "text.lsrk" import base_compare, base_validate
+
+// All keys and values remain private until the complete set is accepted.
+// Read and insert through the Contract session's own path comparator.
+@export_abi
+pub fn xcli_session_buffer(store: CliStore, rows: Slice[CliRange], bytes,raw,key: Slice[u8],edit tmp: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	let hit=cli_overlay_get(s: store,rows:,bytes:,raw:,key:)
+	var reply: u32=1
+	if hit.start!=CLI_SESSION_NONE: reply=2
+	return xcli_check_overlay(cwd: b"",path: raw,reply:,edit tmp:,edit d:)
+
+// The handle pins the source or target argument tuple at the provider.
+@export_abi
+pub fn xcli_session_call(edit req: CliRequest, handle: u32, target: Slice[u8], source: bool) -> u32:
+	if source: return cli_compile_session_check_path_source(edit req:,args: handle)
+	return cli_compile_session_check_target(edit req:,args: handle,target:)
+
+@export_abi
+pub fn xcli_session_done(edit req: CliRequest, reply: CliCompletion) -> CliResult:
+	return cli_session_resume(edit req:,reply:)

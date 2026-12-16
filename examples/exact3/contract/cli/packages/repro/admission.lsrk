@@ -1,0 +1,11 @@
+from "reader.lsrk" import cli_package_query
+
+// Identity succeeds. Schema admission still has to diagnose the absent
+// version, attach a path, JSON pointer and remedy, and publish issues.
+pub fn test_cli_package_admission_gap() -> bool:
+	facets fuel
+	var d: FixedArray[u64,512]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	let n=cli_package_query(op: 8, src: b"[{\"name\":\"local/p\",\"kind\":\"module-schema\"},\"local/p\",true]", arg: b"", edit d: d.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==1 and dst[0]==0

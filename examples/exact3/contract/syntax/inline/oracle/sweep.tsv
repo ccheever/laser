@@ -1,0 +1,104 @@
+file	line	class	was	became	result	seconds
+names.lsrk	7	3	1	0	refused	1
+names.lsrk	8	1	<	<=	refused	0
+names.lsrk	8	3	9	10	SURVIVED	1
+names.lsrk	9	1	<	<=	refused	1
+names.lsrk	9	1	q<10	false	refused	1
+names.lsrk	9	1	q<10	true	refused	1
+names.lsrk	9	3	10	9	refused	1
+names.lsrk	9	3	10	11	refused	1
+names.lsrk	11	3	1	2	refused	1
+names.lsrk	11	3	1	0	refused	1
+names.lsrk	12	1	or	and	refused	1
+names.lsrk	12	1	>=	>	SURVIVED	1
+names.lsrk	12	1	name.len>=dst.len or digits>=dst.len-name.len	false	refused	1
+names.lsrk	12	1	name.len>=dst.len or digits>=dst.len-name.len	true	refused	1
+names.lsrk	12	1	>=	>	refused	1
+names.lsrk	12	2	-	+	refused	1
+names.lsrk	13	1	<	<=	refused	0
+names.lsrk	16	2	+	-	refused	1
+names.lsrk	16	2	+	-	refused	1
+names.lsrk	17	1	<	<=	refused	0
+names.lsrk	18	2	-	+	refused	1
+names.lsrk	18	2	-	+	refused	1
+names.lsrk	18	2	+	-	refused	1
+names.lsrk	18	3	10	11	refused	1
+names.lsrk	25	1	name.len>=dst.len or component.len>=dst.len-name.len	true	refused	1
+names.lsrk	25	1	name.len>=dst.len or component.len>=dst.len-name.len	false	refused	1
+names.lsrk	25	1	>=	>	refused	1
+names.lsrk	25	1	or	and	refused	1
+names.lsrk	25	1	>=	>	SURVIVED	1
+names.lsrk	25	2	-	+	refused	1
+names.lsrk	26	1	<	<=	refused	0
+names.lsrk	27	3	64	65	refused	1
+names.lsrk	28	1	<	<=	refused	0
+names.lsrk	28	2	+	-	refused	1
+names.lsrk	28	2	+	-	refused	1
+names.lsrk	28	3	1	2	refused	1
+names.lsrk	28	3	1	0	refused	1
+names.lsrk	29	2	+	-	refused	1
+names.lsrk	29	2	+	-	refused	1
+names.lsrk	29	3	1	0	refused	1
+inline.lsrk	7	1	and	or	refused	37
+inline.lsrk	24	1	and	or	refused	18
+inline.lsrk	34	1	==	!=	refused	30
+inline.lsrk	39	1	t==9	false	refused	27
+routes.lsrk	43	1	t==21	true	refused	24
+routes.lsrk	58	1	gate!=0	false	refused	39
+routes.lsrk	61	1	==	!=	refused	25
+routes.lsrk	61	1	==	!=	refused	17
+routes.lsrk	72	1	or	and	refused	23
+routes.lsrk	101	1	not cs_norm_has(a:, xs: seen, name:)	false	refused	22
+owned.lsrk	7	1	each!=0	false	refused	12
+owned.lsrk	11	1	pages!=0	true	SURVIVED	10
+owned.lsrk	11	1	pages!=0	false	refused	8
+owned.lsrk	13	1	cs_norm_get(a:, x: pages, i: 4)!=0	true	SURVIVED	9
+owned.lsrk	13	1	cs_norm_get(a:, x: pages, i: 4)!=0	false	refused	9
+owned.lsrk	17	1	<	<=	refused	18
+vnext.lsrk	7	1	t==3 or t==5	false	refused	30
+vnext.lsrk	21	1	>	>=	timeout	300
+vnext.lsrk	35	1	or	and	refused	30
+vnext.lsrk	42	1	cs_norm_word(a:, x: key, s: b"virtualized") and (cs_norm_tag(a:, x: val)!=3 or cs_in_first(a:, x: val)!=0)	false	refused	29
+use_node.lsrk	2	1	!=	==	refused	11
+use_node.lsrk	36	1	==	!=	refused	11
+use_node.lsrk	51	1	d>256	true	refused	10
+use_node.lsrk	52	1	and	or	refused	11
+outlets.lsrk	56	1	i>start and cs_norm_get(a:, x: pattern, i: start)==58 and i-start-1==cs_norm_len(a:, x: key)	true	refused	30
+outlets.lsrk	157	1	==	!=	refused	24
+outlets.lsrk	178	1	==	!=	refused	17
+outlets.lsrk	236	1	any	false	refused	19
+visits.lsrk	11	1	!=	==	refused	24
+visits.lsrk	28	1	cs_in_tabbed(a:, rows: cs_norm_get(a:, x: routes, i: 2))	false	refused	24
+visits.lsrk	62	1	shape!=0	false	refused	21
+visits.lsrk	128	1	tag==3	false	refused	24
+requests.lsrk	62	1	and	or	refused	11
+requests.lsrk	80	1	old==index	false	refused	11
+requests.lsrk	147	1	gate==0	false	refused	10
+requests.lsrk	241	1	then!=0	false	refused	8
+rename.lsrk	42	1	and	or	refused	13
+rename.lsrk	65	1	==	!=	refused	10
+actions.lsrk	33	1	<	<=	refused	2
+actions.lsrk	62	1	==	!=	refused	9
+actions.lsrk	66	1	index<=2 and cs_is_action(a:, ty: cs_in_second(a:, x: field))	false	refused	11
+actions.lsrk	108	1	not changed	true	refused	11
+view.lsrk	133	1	t==9	false	refused	12
+view.lsrk	163	1	t==2 or t==12 or (t==1 and not cs_in_compiled(a:, config: cs_in_first(a:, x: state), node: src))	true	refused	11
+selective.lsrk	24	1	(t>=11 and t<=14) or t==22	false	refused	6
+selective.lsrk	36	1	>=	>	refused	7
+selective.lsrk	41	1	or	and	refused	8
+root.lsrk	42	1	cs_norm_find(a:, xs: result, name: key, reverse: false)==0	false	refused	12
+root.lsrk	81	1	i>=cs_norm_len(a:, x: ids)	true	refused	11
+prepare.lsrk	125	1	==	!=	refused	10
+prepare.lsrk	125	1	t==7 or t==0 or t==1 or t==3 or t==4	false	refused	12
+sharing.lsrk	4	1	not	(removed)	refused	6
+sharing.lsrk	46	1	and	or	refused	7
+sharing.lsrk	72	1	cs_norm_len(a:, x: jobs)!=0	false	refused	9
+route_use.lsrk	36	1	<	<=	refused	0
+route_use.lsrk	52	1	cs_reads_device(a:, r:)	true	refused	6
+route_use.lsrk	96	1	<	<=	refused	0
+finish.lsrk	114	1	false	true	refused	8
+finish.lsrk	119	1	or	and	refused	10
+finish.lsrk	125	1	cs_in_key(a:, attrs:, name: b"navigationKey")	false	refused	10
+entry.lsrk	28	1	op==15	true	refused	10
+entry.lsrk	34	1	==	!=	refused	11
+entry.lsrk	48	1	==	!=	refused	13

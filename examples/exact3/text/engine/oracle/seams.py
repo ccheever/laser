@@ -94,7 +94,8 @@ def check(run):
     main=directory/"suite.lsrk"
     main.write_text("\n".join(imports+tests))
     laser=os.environ["LASER"]
-    arms=json.loads(run(laser,"test","siblings/suite.lsrk","--target=native64","--json"))
+    from test_report import checked
+    arms = checked(run, laser, "siblings/suite.lsrk")
     assert arms["ok"] and arms["passed"] and not arms["failed"]
     assert set(arms["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     result=dict(sha256=digests, passed_per_arm=arms["passed"])

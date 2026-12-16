@@ -1,0 +1,68 @@
+// Each projection builds a fresh tree with one creation per view.
+// Children and roots come from the committed graph. The typed payloads
+// remain in the caller's loan, keyed by a dense payload ID.
+fn cli_batch_write(tree: KsTreeBatch, nodes: Slice[u64], edges, roots: Slice[u32], actions: Slice[u64], ops: Slice[u32], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if tree.status!=0:
+		if tree.status!=6 and tree.status!=7: return -2
+		if d.len<4: return -1
+		let header=pa_word(edit d:,p: 0,v: 1)
+		let bytes=ks_style_tree_error(tree:,edit dst: d.tail_mut(header))
+		if bytes>as_u64(d.len-4): return -1
+		return 4+as_i64(bytes)
+	if tree.roots>roots.len or tree.nodes>nodes.len/2: return -2
+	var p=pa_word(edit d:,p: 0,v: 0)
+	p=pa_word(edit d:,p:,v: tree.roots)
+	for i in 0..<tree.roots:
+		p=pa_word(edit d:,p:,v: as_u32(ks_style_tree_root(tree:,roots:,at: i)))
+	p=pa_word(edit d:,p:,v: tree.nodes)
+	for i in 0..<tree.nodes:
+		let node=nodes[2*i]
+		p=pa_word(edit d:,p:,v: as_u32(node))
+		p=pa_word(edit d:,p:,v: as_u32(node>>32))
+		let first=as_u32(nodes[2*i+1]>>32)
+		if first==0:
+			p=pa_word(edit d:,p:,v: 0)
+		else:
+			if first>edges.len: return -2
+			let n=edges[first-1]
+			if n>edges.len-first: return -2
+			p=pa_word(edit d:,p:,v: n)
+			for j in 0..<n:
+				p=pa_word(edit d:,p:,v: edges[first+j])
+	for i in 0..<actions.len:
+		let action=actions[i]
+		let code=as_u32(action>>32)
+		if code==3 or code==4:
+			let slot=as_u32(action)
+			if slot>=tree.nodes: return -2
+			if i>=ops.len/8: return -2
+			let handle=ops[8*i+code+1]
+			p=pa_word(edit d:,p:,v: handle)
+			p=pa_word(edit d:,p:,v: as_u32(nodes[2*slot]))
+	if p==PA_FULL: return -1
+	return as_i64(p)
+
+@export_abi
+pub fn cli_bake_batch(s: Slice[u8], edit d: Slice[u8], edit ops: Slice[u32], edit kids: Slice[u32], edit nodes: Slice[u64], edit index: Slice[u64], edit edges: Slice[u32], edit roots: Slice[u32], edit actions: Slice[u64]) -> i64:
+	facets fuel
+	if s.len<4 or s.len%4!=0: return -2
+	let n=s.read_u32_le(0)
+	if n>(s.len-4)/32: return -2
+	let start=4+32*n
+	let count=(s.len-start)/4
+	if count>kids.len or n>actions.len: return -2
+	for i in 0..<count:
+		kids[i]=s.read_u32_le(start+4*i)
+	var items: Arena[KsStyleOp]=arena_new(0)
+	var batch: CliStyleBatch=cli_ops_begin(items:,children: count)
+	for i in 0..<n:
+		let p=4+32*i
+		let op=KsStyleOp(tag: s.read_u32_le(p),id: s.read_u32_le(p+4),kind: s.read_u32_le(p+8),prop: s.read_u32_le(p+12),value: s.read_u32_le(p+16),patch: s.read_u32_le(p+20),first: s.read_u32_le(p+24),count: s.read_u32_le(p+28))
+		if not cli_ops_push(edit items:,edit batch:,op:): return -2
+	let length=cli_ops_write(items:,batch:,edit dst: ops)
+	if length<0: return length
+	var empty: FixedArray[u32,1]=fixed_new()
+	var prior: FixedArray[u64,1]=fixed_new()
+	let tree=ks_style_tree_apply(before: ks_style_tree_new(),oldNodes: prior.as_slice(),oldEdges: empty.as_slice(),oldRoots: empty.as_slice(),ops: ops.take(as_u32(length)),children: kids.take(count),edit nodes:,edit index:,edit edges:,edit roots:,edit actions:)
+	return cli_batch_write(tree:,nodes:,edges:,roots:,actions: actions.take(n),ops: ops.take(as_u32(length)),edit d:)

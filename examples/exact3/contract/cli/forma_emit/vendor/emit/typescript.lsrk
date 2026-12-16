@@ -76,21 +76,26 @@ fn cli_emit_quoted_order(p: Slice[u8], a, b: u32) -> i32:
 	facets fuel
 	let x=cli_emit_str(p:, i: a)
 	let y=cli_emit_str(p:, i: b)
-	if as_u64(x.size)+as_u64(y.size)>715827881: return 2
-	let size=(x.size+y.size)*6+4
-	var scratch: Arena[u8]=arena_new(0)
-	for i in 0..<size:
-		if not scratch.push(0): return 2
-	var first: i64=0
-	var second: i64=0
-	if true:
-		let buf=scratch.as_mut_slice()
-		first=base_quote(s: p.tail(p.read_u32_le(96)+x.offset).take(x.size), edit dst: buf)
-		if first<0: return 2
-		second=base_quote(s: p.tail(p.read_u32_le(96)+y.offset).take(y.size), edit dst: buf.tail_mut(as_u32(first)))
-		if second<0: return 2
-	let keys=scratch.as_slice()
-	return base_compare(a: keys.take(as_u32(first)), b: keys.tail(as_u32(first)).take(as_u32(second)))
+	let left=p.tail(p.read_u32_le(96)+x.offset).take(x.size)
+	let right=p.tail(p.read_u32_le(96)+y.offset).take(y.size)
+	// JSON escapes form a prefix-free code per scalar. Compare only the
+	// first mismatch, or the closing quote when one string ends first.
+	var at: u32=0
+	while at<left.len and at<right.len:
+		let first=base_scalar(s: left, at:)
+		let second=base_scalar(s: right, at:)
+		if first!=second: break
+		at=as_u32(first>>32)
+	var aEnd=at
+	var bEnd=at
+	if at<left.len: aEnd=as_u32(base_scalar(s: left, at:)>>32)
+	if at<right.len: bEnd=as_u32(base_scalar(s: right, at:)>>32)
+	var aBuf: FixedArray[u8,8]=fixed_new()
+	var bBuf: FixedArray[u8,8]=fixed_new()
+	let aLen=base_quote(s: left.tail(at).take(aEnd-at), edit dst: aBuf.as_mut_slice())
+	let bLen=base_quote(s: right.tail(at).take(bEnd-at), edit dst: bBuf.as_mut_slice())
+	if aLen<0 or bLen<0: return 2
+	return base_compare(a: aBuf.as_slice().take(as_u32(aLen)), b: bBuf.as_slice().take(as_u32(bLen)))
 
 fn cli_emit_add(p: Slice[u8], edit ids: Arena[u32], id: u32, filter: bool) -> bool:
 	facets fuel

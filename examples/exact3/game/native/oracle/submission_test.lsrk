@@ -1,0 +1,33 @@
+pub fn test_gn_device_reply() -> bool:
+	if gn_reply(kind: 1,current: false,second: false,reason: b"")!=1: return false
+	for i in 2..<6:
+		if gn_reply(kind: i,current: false,second: true,reason: b"device lost")!=0: return false
+	if gn_reply(kind: 2,current: true,second: true,reason: b"")!=2: return false
+	if gn_reply(kind: 3,current: true,second: false,reason: b"")!=3: return false
+	if gn_reply(kind: 3,current: true,second: true,reason: b"")!=4: return false
+	if gn_reply(kind: 4,current: true,second: true,reason: b"device lost")!=1: return false
+	if gn_reply(kind: 4,current: true,second: false,reason: b"wgpu validation: WGSL device lost")!=5: return false
+	if gn_reply(kind: 4,current: true,second: false,reason: b"wgpu validation: WGSLdevice lost")!=1: return false
+	if gn_reply(kind: 4,current: true,second: false,reason: b"err")!=5: return false
+	if gn_reply(kind: 5,current: true,second: false,reason: b"device lost")!=6: return false
+	return gn_reply(kind: 0,current: true,second: false,reason: b"")==0
+
+pub fn test_gn_present() -> bool:
+	for i in 0..<4:
+		if gn_present(outcome: i,current: false,stale: false,pixels: true,forced: false)!=0: return false
+		if gn_present(outcome: i,current: true,stale: false,pixels: false,forced: true)!=i: return false
+		if gn_present(outcome: i,current: false,stale: true,pixels: true,forced: false)!=i: return false
+		if gn_present(outcome: i,current: true,stale: true,pixels: true,forced: true)!=0: return false
+	return true
+
+pub fn test_gn_gpu_notice() -> bool:
+	var dst: FixedArray[u8, 100]=fixed_new()
+	let expected=b"the device refuses command 4294967295: err"
+	if gn_gpu_notice(kind: 5,index: 4294967295,text: b"err",edit dst: dst.as_mut_slice())!=as_u64(expected.len): return false
+	if not dst.as_slice().eq_at(0,expected): return false
+	let _=gn_gpu_notice(kind: 6,index: 0,text: b"x",edit dst: dst.as_mut_slice())
+	if not dst.as_slice().eq_at(0,b"the device faults: x"): return false
+	let _=gn_gpu_notice(kind: 7,index: 0,text: b"y",edit dst: dst.as_mut_slice())
+	if not dst.as_slice().eq_at(0,b"the device was not recovered: y; fix: restart the game"): return false
+	let _=gn_gpu_notice(kind: 8,index: 0,text: b"z",edit dst: dst.as_mut_slice())
+	return dst.as_slice().eq_at(0,b"the device was not recovered (z); it is tried again")

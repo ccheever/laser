@@ -1,0 +1,22 @@
+file	line	class	was	became	result	seconds	source
+shared/clock.lsrk	8	3	0	1	refused	1	return AhClockSample(seconds:0,nanos:0)
+shared/clock.lsrk	8	3	0	1	refused	1	return AhClockSample(seconds:0,nanos:0)
+shared/clock.lsrk	11	1	<	<=	SURVIVED	1	requires nanos<1000000000
+shared/clock.lsrk	11	3	1000000000	1000000001	SURVIVED	1	requires nanos<1000000000
+shared/clock.lsrk	11	3	1000000000	999999999	refused	1	requires nanos<1000000000
+shared/clock.lsrk	16	2	+%	-%	refused	1	return sample.seconds*%1000000000+%as_u64(sample.nanos)
+shared/clock.lsrk	16	3	1000000000	999999999	refused	1	return sample.seconds*%1000000000+%as_u64(sample.nanos)
+shared/clock.lsrk	16	3	1000000000	1000000001	refused	1	return sample.seconds*%1000000000+%as_u64(sample.nanos)
+shared/clock.lsrk	20	1	sample.seconds<0x8000000000000000	false	refused	1	if sample.seconds<0x8000000000000000:
+shared/clock.lsrk	20	1	sample.seconds<0x8000000000000000	true	refused	1	if sample.seconds<0x8000000000000000:
+shared/clock.lsrk	20	1	<	<=	refused	1	if sample.seconds<0x8000000000000000:
+shared/clock.lsrk	20	3	0x8000000000000000	0x8000000000000001	refused	1	if sample.seconds<0x8000000000000000:
+shared/clock.lsrk	20	3	0x8000000000000000	0x7fffffffffffffff	SURVIVED	2	if sample.seconds<0x8000000000000000:
+shared/clock.lsrk	23	2	&	|	refused	1	let half=(sample.seconds>>1)|(sample.seconds&1)
+shared/clock.lsrk	23	2	|	&	refused	1	let half=(sample.seconds>>1)|(sample.seconds&1)
+shared/clock.lsrk	23	2	>>	<<	refused	1	let half=(sample.seconds>>1)|(sample.seconds&1)
+shared/clock.lsrk	23	3	1	0	refused	2	let half=(sample.seconds>>1)|(sample.seconds&1)
+shared/clock.lsrk	23	3	1	0	refused	1	let half=(sample.seconds>>1)|(sample.seconds&1)
+shared/clock.lsrk	23	3	1	2	refused	1	let half=(sample.seconds>>1)|(sample.seconds&1)
+shared/clock.lsrk	23	3	1	2	refused	1	let half=(sample.seconds>>1)|(sample.seconds&1)
+shared/clock.lsrk	26	2	+	-	refused	1	return (whole+fraction)*1000.0

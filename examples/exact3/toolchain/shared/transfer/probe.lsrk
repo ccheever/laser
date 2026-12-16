@@ -1,0 +1,61 @@
+from "xtc_transfer.lsrk" import XtcVerifiedArchive, xtc_verified_archive_make, XtcArchiveTransfer, xtc_archive_transfer_make, xtc_transfer_finish, xtc_transfer_view
+
+pub fn test_rows() -> bool:
+	facets no_gc, fuel
+	let edge0=xtc_verified_archive_make(hash: 1,bytes: 3,files: 4)
+	if edge0.hash!=1: return false
+	let edge1=xtc_verified_archive_make(hash: 2,bytes: 1,files: 4)
+	if edge1.bytes!=1: return false
+	let rverifiedarchive=xtc_verified_archive_make(hash: 2,bytes: 3,files: 4)
+	if rverifiedarchive.hash!=2 or rverifiedarchive.bytes!=3 or rverifiedarchive.files!=4: return false
+	let edge2=xtc_archive_transfer_make(hash: 1,size: 0x100000002,phase: 4,data: 5,files: 6)
+	if edge2.hash!=1: return false
+	let edge3=xtc_archive_transfer_make(hash: 2,size: 0x100000002,phase: 1,data: 5,files: 6)
+	if edge3.phase!=1: return false
+	let high3=xtc_archive_transfer_make(hash: 2,size: 0x100000002,phase: 6,data: 5,files: 6)
+	if high3.phase!=6: return false
+	let rarchivetransfer=xtc_archive_transfer_make(hash: 2,size: 0x100000002,phase: 4,data: 5,files: 6)
+	if rarchivetransfer.hash!=2 or rarchivetransfer.size!=0x100000002 or rarchivetransfer.phase!=4 or rarchivetransfer.data!=5 or rarchivetransfer.files!=6: return false
+	return true
+
+pub fn test_transfer() -> bool:
+	facets no_gc, fuel
+	for fault in 0..<5:
+		var row=xtc_archive_transfer_make(hash: 5,size: 0xffffffffffffffff,phase: 1,data: 0,files: 0)
+		if xtc_transfer_finish(edit row:,op: 1,slot: 0,ok: true)!=255: return false
+		for op in 1..<5:
+			if xtc_transfer_view(row:,hash: 5)!=(op==4) or xtc_transfer_view(row:,hash: 1): return false
+			if xtc_transfer_finish(edit row:,op: op+1,slot: 1,ok: true)!=255: return false
+			let reply=xtc_transfer_finish(edit row:,op:,slot: op+1,ok: op!=fault)
+			if fault==op:
+				if reply!=(op+1)/2 or row.phase!=6: return false
+				break
+			if reply!=0 or row.phase!=op+1 or row.data!=2: return false
+			if op>=2 and row.files!=3: return false
+		let last=row.phase
+		if (last==5)!=(fault==0) or xtc_transfer_finish(edit row:,op: last,slot: 0,ok: false)!=255: return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_rows(): return 1
+	if not test_transfer(): return 2
+	return 0
+
+@export_abi
+pub fn xtc_transfer_contract(op,v: u32) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		let z=xtc_verified_archive_make(hash: v,bytes: 3,files: 4)
+		return z.hash
+	if op==1:
+		let z=xtc_verified_archive_make(hash: 2,bytes: v,files: 4)
+		return z.bytes
+	if op==2:
+		let z=xtc_archive_transfer_make(hash: v,size: 0x100000002,phase: 4,data: 5,files: 6)
+		return z.hash
+	if op==3:
+		let z=xtc_archive_transfer_make(hash: 2,size: 0x100000002,phase: v,data: 5,files: 6)
+		return z.phase
+	return 255

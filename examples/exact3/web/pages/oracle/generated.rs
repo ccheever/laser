@@ -3,7 +3,44 @@
 include!(env!("LEAVES"));
 include!(env!("BINDINGS"));
 
+mod decisions;
+mod publication;
+mod table;
+
+mod width {
+    include!(env!("WIDTH"));
+}
+
+fn skip(name: &str) -> bool {
+    static SKIP: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    if SKIP.get_or_init(|| std::env::var("PAGES_SKIP").unwrap_or_default()) == name {
+        eprintln!("skipping {name}");
+        return true;
+    }
+    false
+}
+
 fn main() {
+    let max = u32::MAX as usize;
+    assert_eq!(width::end(max - 1, 1).unwrap(), u32::MAX);
+    assert!(width::end(max, 1).is_err());
+    assert!(width::end(usize::MAX, 1).is_err());
+    assert_eq!(
+        width::pack(["a", "", "é"].into_iter()).unwrap().1,
+        [0, 1, 1, 3]
+    );
+    if std::env::args().nth(1).as_deref() == Some("probe") {
+        for i in 0..64 {
+            publication::compare(i, "a");
+            publication::entries(i, "x");
+            table::compare(i, "a", &mut [0; 2048]);
+        }
+        return;
+    }
+    let decisions = serde_json::to_string(&decisions::run()).unwrap();
+    let unicode = table::unicode();
+    let mut accepted = 0;
+    let mut refused = 0;
     let mut seed = 0x1774ffc1u32;
     let mut next = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -121,6 +158,13 @@ fn main() {
             continue;
         }
         count += 1;
+        if publication::compare(i, &url) {
+            accepted += 1;
+        } else {
+            refused += 1;
+        }
+        publication::entries(i, &url);
+        table::compare(i, &url, &mut [0; 2048]);
         assert_eq!(name, authored_name(&url).len() as i64, "{url:?}");
         let target = url.split('#').next().unwrap();
         let n = if target.starts_with('/') && !target.starts_with("//") {
@@ -208,7 +252,9 @@ fn main() {
         assert_eq!(n, (pos - existing) as i64, "{rows:?}");
     }
     let absent = count + invalid - lists;
-    println!(r#"{{"valid":{count},"invalid":{invalid},"lists":{lists},"absent":{absent}}}"#);
+    println!(
+        r#"{{"valid":{count},"invalid":{invalid},"lists":{lists},"absent":{absent},"decisions":{decisions},"unicode":{unicode},"maps_ok":{accepted},"maps_refused":{refused}}}"#
+    );
 }
 
 fn wire(url: &str, i: u32, path: bool, escaped: &[u8], dst: &mut [u8]) {
@@ -290,7 +336,7 @@ fn wire(url: &str, i: u32, path: bool, escaped: &[u8], dst: &mut [u8]) {
     let mut owner = [0, 1];
     let mut ends = [0, 0];
     assert_eq!(
-        ffi::web_pages_admit(raw, &mut seen, &mut ends, &mut owner).unwrap(),
+        ffi::web_pages_admit(raw, &mut seen, &mut ends, &mut owner, &mut [0; 3]).unwrap(),
         1,
         "{url:?}"
     );

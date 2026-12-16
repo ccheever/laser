@@ -7,3 +7,6 @@ build.lsrk	27	0-as_i32	0-%as_i32	SW_NO_KEY is 69 bytes. Subtracting 69 from zero
 lookup.lsrk	22	event==6	true	After a member name the next successful event starts a JSON value. Only strings start with a quote. For every other value base_unquote returns -2 at its first guard so the count gate still rejects it.
 restore.lsrk	7	0	1	forma_lines writes six words per line. Both zero and one scratch words have zero row capacity. Neither alters the counted lines or any published output.
 session.lsrk	124	<	<=	The preceding last==12 branch returns 0. Changing the bound only adds 12, which cannot reach the increment.
+payload.lsrk	51	and	or	The sole private call follows field==0 continue and field<=5 with a five-element array. Both preconditions are true at every call.
+payload.lsrk	75	event==0	false	After EOF base_pull returns zero repeatedly at the final cursor. field is zero and no output changes. The bounded loop may do extra work.
+payload.lsrk	98	event==3	true	Only an object value can have a key at depth two. An array's enclosed object has depth at least three. The next root key resets parent before use.

@@ -37,6 +37,13 @@ def publish(work):
         'rc_splice_time':'one time field per requester',
         'rc_displayed_tick':'displayed tick and phase: Some([0, 0, 0, 0])'
     }
+    for name in ('rc_deadline_first','rc_deadline_resume','rc_deadline_admit','rc_hook_install'):
+        expected[name]='the producer deadline includes tick five only'
+    expected['rc_device_retarget']='generation 3 is no later than 2'
+    expected['rc_slot_find']='producer was not synced'
+    expected.update(rc_payload_issue='which it does not hold',
+                    rc_payload_retire='payload generations exhausted',
+                    rc_payload_vacant='payload generations exhausted')
     assert set(expected) <= set(integration['refused_replacements'])
     for name,message in expected.items():
         assert message in (work/('replace-'+name+'.log')).read_text(), name
@@ -55,9 +62,15 @@ def publish(work):
             ('archive_sha256','programs','packages','exact_game_post_selected')
         }
         proof.update(cases=results,command='./check.sh at render-core root')
-        if group=='producer':
-            proof['diagnostics'] = expected
-            proof['refused_bypasses'] = {key:integration['refused_bypasses'][key] for key in expected}
+        if group in ('producer','records','sync','device'):
+            def owner(k):
+                if k.startswith('rc_slot_'): return 'sync'
+                if k.startswith('rc_payload_'): return 'records'
+                if k.startswith('rc_device_'): return 'device'
+                return 'producer'
+            affected={k:v for k,v in expected.items() if owner(k)==group}
+            proof['diagnostics'] = affected
+            proof['refused_bypasses'] = {key:integration['refused_bypasses'][key] for key in affected}
             proof['shared'] = joined['shared']
         report[group] = data['rungs']
         outputs[root/group/'evidence.json'] = data

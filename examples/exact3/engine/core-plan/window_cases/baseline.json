@@ -1,0 +1,124 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "workload": "measured compact bands",
+  "queries": 36000,
+  "pairs": [
+    {
+      "rust": {
+        "queries": 36000,
+        "query_ns": 30243154,
+        "process_ns": 41943900,
+        "peak_kib": 1536,
+        "checksum": 15654857807133252272
+      },
+      "k": {
+        "queries": 36000,
+        "query_ns": 89907476,
+        "process_ns": 104905663,
+        "peak_kib": 1536,
+        "checksum": 15654857807133252272
+      }
+    },
+    {
+      "k": {
+        "queries": 36000,
+        "query_ns": 91573367,
+        "process_ns": 101170846,
+        "peak_kib": 1536,
+        "checksum": 15654857807133252272
+      },
+      "rust": {
+        "queries": 36000,
+        "query_ns": 63448013,
+        "process_ns": 78117656,
+        "peak_kib": 1536,
+        "checksum": 15654857807133252272
+      }
+    },
+    {
+      "rust": {
+        "queries": 36000,
+        "query_ns": 49930660,
+        "process_ns": 63946482,
+        "peak_kib": 1536,
+        "checksum": 15654857807133252272
+      },
+      "k": {
+        "queries": 36000,
+        "query_ns": 88050568,
+        "process_ns": 105163229,
+        "peak_kib": 1536,
+        "checksum": 15654857807133252272
+      }
+    },
+    {
+      "k": {
+        "queries": 36000,
+        "query_ns": 150367554,
+        "process_ns": 164475104,
+        "peak_kib": 1536,
+        "checksum": 15654857807133252272
+      },
+      "rust": {
+        "queries": 36000,
+        "query_ns": 43685604,
+        "process_ns": 61804997,
+        "peak_kib": 1536,
+        "checksum": 15654857807133252272
+      }
+    },
+    {
+      "rust": {
+        "queries": 36000,
+        "query_ns": 39733871,
+        "process_ns": 57874967,
+        "peak_kib": 1536,
+        "checksum": 15654857807133252272
+      },
+      "k": {
+        "queries": 36000,
+        "query_ns": 105022138,
+        "process_ns": 121330681,
+        "peak_kib": 1536,
+        "checksum": 15654857807133252272
+      }
+    },
+    {
+      "k": {
+        "queries": 36000,
+        "query_ns": 91008730,
+        "process_ns": 104632633,
+        "peak_kib": 1536,
+        "checksum": 15654857807133252272
+      },
+      "rust": {
+        "queries": 36000,
+        "query_ns": 60078906,
+        "process_ns": 76375792,
+        "peak_kib": 1536,
+        "checksum": 15654857807133252272
+      }
+    },
+    {
+      "rust": {
+        "queries": 36000,
+        "query_ns": 71882456,
+        "process_ns": 95904780,
+        "peak_kib": 1536,
+        "checksum": 15654857807133252272
+      },
+      "k": {
+        "queries": 36000,
+        "query_ns": 130897413,
+        "process_ns": 151930030,
+        "peak_kib": 1536,
+        "checksum": 15654857807133252272
+      }
+    }
+  ],
+  "median_ratio": 1.82099249641665
+}

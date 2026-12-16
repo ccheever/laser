@@ -1,0 +1,545 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": {
+    "laser --version": 1,
+    "rustc --version": 1,
+    "laser verify jc.lsrk --target=native64 --lean --json": 1,
+    "laser build jc.lsrk --target=native64 --lean --release --emit-abi .": 1,
+    "clang -O3 -ffp-contract=off -c jc.c -o jc.o": 1,
+    "ar rcs libjc.a jc.o": 1,
+    "laser verify jc.lsrk --target=wasm32 --lean --json": 1,
+    "laser build jc.lsrk --target=wasm32 --lean --release -o jc.wasm": 1,
+    "rustc --edition=2021 -O $ROOT/oracle/clock.rs -o clock": 1,
+    "./clock": 1,
+    "rustc --edition=2021 -Awarnings -O $ROOT/oracle/process.rs -o process": 1,
+    "./process": 1,
+    "rustc --edition=2021 format.rs -o format": 1,
+    "./format": 1,
+    "cargo test --offline --locked --no-run --message-format=json -p exact-engine-js-carrier": 1,
+    "rustc --edition=2021 oracle/vectors.rs with Cargo artifacts": 1,
+    "./vectors": 1,
+    "laser test replay.lsrk --target=native64 --json": 1,
+    "laser build replay.lsrk --target=wasm32 --lean --release -o replay.wasm": 1,
+    "node $ROOT/oracle/wasm.js replay.wasm 180": 1,
+    "laser build fault.lsrk --target=wasm32 --dev --lean -o fault.wasm": 36,
+    "node $ROOT/oracle/wasm.js fault.wasm 51 fault": 5,
+    "node $ROOT/oracle/wasm.js fault.wasm 20 fault": 8,
+    "node $ROOT/oracle/wasm.js fault.wasm 18 fault": 15,
+    "node $ROOT/oracle/wasm.js fault.wasm 29 fault": 4,
+    "node $ROOT/oracle/wasm.js fault.wasm 62 fault": 4,
+    "rustc --crate-type=rlib oracle/adapter/lib.rs -lstatic=jc": 1,
+    "rustc --test with Cargo artifacts and adapter": 6,
+    "stock unfiltered native test binaries": 5,
+    "adapter unfiltered native test binaries": 5,
+    "extra unfiltered native test binaries": 1,
+    "rustc --test with private probes and run probes:: --nocapture --test-threads=1": 2,
+    "rustc --test login.rs and run --exact jc_unconsumed_and_held_calls": 2
+  },
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 177,
+        "residual": 83
+      },
+      "wasm32": {
+        "approved": 177,
+        "residual": 83
+      }
+    },
+    "2": {
+      "passed": 180,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": 180,
+      "groups": {
+        "deadline": 51,
+        "carrier": 18,
+        "messages": 29,
+        "frame": 62,
+        "account": 20
+      },
+      "samples": {
+        "clock": 253,
+        "process": 34,
+        "messages": 28
+      },
+      "linked_tests": 90,
+      "mutations": {
+        "deadline": [
+          [
+            "sub>=ns",
+            "sub<=ns",
+            "test_jc_clock_0"
+          ],
+          [
+            "left>5000000",
+            "left>5000001",
+            "test_jc_clock_16"
+          ],
+          [
+            "return 10",
+            "return 17",
+            "test_jc_process_14"
+          ],
+          [
+            "return 12",
+            "return 9",
+            "test_jc_process_0"
+          ],
+          [
+            "limit[1]=0",
+            "limit[1]=1",
+            "test_jc_expire"
+          ]
+        ],
+        "account": [
+          [
+            "a[i]!=b[i]",
+            "a[i]==b[i]",
+            "test_jc_scope"
+          ],
+          [
+            "return n+1",
+            "return n",
+            "test_jc_owed"
+          ],
+          [
+            "state[2]-=1",
+            "state[2]-=0",
+            "test_jc_owed"
+          ],
+          [
+            "let dropped=state[2]",
+            "let dropped=state[0]",
+            "test_jc_account"
+          ],
+          [
+            "if op==6: return 3",
+            "if op==6: return 7",
+            "test_jc_pump"
+          ],
+          [
+            "if wait: return 2",
+            "if wait: return 0",
+            "test_jc_pump"
+          ],
+          [
+            "return sent",
+            "return not sent",
+            "test_jc_pump"
+          ],
+          [
+            "let owed=state[2]",
+            "let owed=state[1]",
+            "test_jc_owed"
+          ]
+        ],
+        "carrier": [
+          [
+            "runaway==0",
+            "runaway==1",
+            "test_jc_options_0_0"
+          ],
+          [
+            "seconds==0 and ns==0",
+            "seconds==0 or ns==0",
+            "test_jc_options_0_0"
+          ],
+          [
+            "freeze and disable",
+            "freeze or disable",
+            "test_jc_options_2_1"
+          ],
+          [
+            "return entry!=1",
+            "return entry==1",
+            "test_jc_open"
+          ],
+          [
+            "work[event]+=amount",
+            "work[event]+=0",
+            "test_jc_work"
+          ],
+          [
+            "if ready: return 4",
+            "if ready: return 3",
+            "test_jc_worker"
+          ],
+          [
+            "if not ok: return 8",
+            "if not ok: return 0",
+            "test_jc_worker"
+          ],
+          [
+            "if not ok: return 4",
+            "if not ok: return 1",
+            "test_jc_worker"
+          ],
+          [
+            "present and not current",
+            "present and current",
+            "test_jc_worker"
+          ],
+          [
+            "and not fetch",
+            "and fetch",
+            "test_jc_open"
+          ],
+          [
+            "and cached: return 9",
+            "and cached: return 1",
+            "test_jc_open"
+          ],
+          [
+            "if expired: return 1",
+            "if expired: return 0",
+            "test_jc_open"
+          ],
+          [
+            "debug and mode!=2",
+            "debug and mode==2",
+            "test_jc_open"
+          ],
+          [
+            "tag!=8 and tag!=9",
+            "tag!=8 or tag!=9",
+            "test_jc_run"
+          ],
+          [
+            "if code==2: return 9",
+            "if code==2: return 8",
+            "test_jc_run"
+          ]
+        ],
+        "messages": [
+          [
+            "ns/1000000",
+            "ns/1000001",
+            "test_jc_text_11"
+          ],
+          [
+            "if code==10:",
+            "if code==9:",
+            "test_jc_message_capacity"
+          ],
+          [
+            "if code==15: return",
+            "if code==16: return",
+            "test_jc_text_22"
+          ],
+          [
+            "if code==18: return",
+            "if code==19: return",
+            "test_jc_text_25"
+          ]
+        ],
+        "frame": [
+          [
+            "fields[1]=key",
+            "fields[1]=0",
+            "test_jc_wire_1_0"
+          ],
+          [
+            "if kind==3:",
+            "if kind==4:",
+            "test_jc_wire_3_0"
+          ],
+          [
+            "if e.code!=0:",
+            "if e.code==0:",
+            "test_jc_frame_failures"
+          ],
+          [
+            "if d.value!=as_u64(id):",
+            "if d.value==as_u64(id):",
+            "test_jc_frame_normal_budget"
+          ]
+        ]
+      }
+    },
+    "3": {
+      "stock": {
+        "account_ibex": {
+          "exit": 101,
+          "passed": 5,
+          "failed": 16,
+          "ignored": 0,
+          "succeeded": [
+            "a_pump_never_waits_on_a_runtime_blocked_in_its_wake",
+            "every_call_a_lost_runtime_owes_fails",
+            "seeded_failure_kept_past_its_login_is_refused",
+            "seeded_lost_runtime_failing_only_the_last_call_is_refused",
+            "seeded_retirement_that_joins_a_blocked_wake_is_refused"
+          ],
+          "failures": [
+            "a_call_held_across_a_sign_out_is_dropped_unasked",
+            "a_failed_build_is_not_kept_for_the_next_login",
+            "a_late_app_ts_answer_never_reaches_the_next_account",
+            "a_pump_never_waits_on_a_retired_runtime",
+            "a_runtime_serves_one_door",
+            "a_store_locked_while_the_calls_are_taken_retires_the_runtime",
+            "app_ts_runs_one_runtime_per_login_beside_the_account_partition",
+            "bob_never_reads_alice_s_module_state",
+            "carrier_work_is_one_build_and_one_runtime_per_login",
+            "seeded_ask_without_reading_the_login_again_is_refused",
+            "seeded_carrier_per_login_rebuilds_the_bytecode",
+            "seeded_late_app_ts_reply_without_generation_fence_reaches_next_account",
+            "seeded_retirement_that_joins_and_wakes_is_refused",
+            "seeded_reusing_ibex_runtime_across_sign_out_leaks_account_js_state",
+            "seeded_runtime_followed_only_before_the_calls_are_taken_is_refused",
+            "seeded_runtime_shared_by_two_doors_at_one_generation_is_refused"
+          ]
+        },
+        "exact_engine_js_carrier": {
+          "exit": 101,
+          "passed": 1,
+          "failed": 2,
+          "ignored": 0,
+          "succeeded": [
+            "tests::native_bundle_selects_app_exports_beside_host_account_sources"
+          ],
+          "failures": [
+            "tests::a_build_over_its_deadline_is_not_kept",
+            "tests::seeded_build_kept_before_its_deadline_is_read_is_refused"
+          ]
+        },
+        "hostless_ibex": {
+          "exit": 101,
+          "passed": 7,
+          "failed": 18,
+          "ignored": 0,
+          "succeeded": [
+            "a_panicking_worker_fails_each_live_session_ticket_once",
+            "dropping_the_carrier_from_its_callback_does_not_join_itself",
+            "panicking_answer_callback_reports_worker_loss_before_another_ask",
+            "seeded_selection_ignores_the_second_implementation",
+            "seeded_wrong_type_is_admitted",
+            "selection_refuses_both_and_opens_neither",
+            "the_app_launcher_opens_a_collection_without_an_app_module"
+          ],
+          "failures": [
+            "a_cancelled_call_applies_nothing",
+            "a_plan_enum_refuses_an_undeclared_string_before_javascript_runs",
+            "a_wrong_argument_is_refused_before_javascript_runs",
+            "a_wrong_type_spends_its_call_and_writes_nothing",
+            "app_opens_and_replays_without_running_app_code_again",
+            "app_ts_answers_can_be_saved_in_an_origin_collection",
+            "carrier_work_is_one_invocation_per_ask",
+            "extra_fields_leave_the_declared_reply_unchanged",
+            "only_the_faulting_call_fails_and_the_worker_recovers",
+            "release_refuses_disabled_hardening_and_constructs_a_hardened_engine",
+            "seeded_late_answer_is_delivered_to_the_replacement",
+            "seeded_reopen_republishes_retained_rows",
+            "seeded_replay_runs_the_carrier_again",
+            "seeded_reusing_a_retired_runtime_is_refused",
+            "seeded_stalled_checker_fails_with_a_bundle_deadline_and_bounds_close",
+            "seeded_worker_repeats_a_call",
+            "the_collection_launcher_uses_the_rust_data_crate",
+            "timeout_replacement_keeps_the_session_entropy_position"
+          ]
+        },
+        "local_modules": {
+          "exit": 101,
+          "passed": 0,
+          "failed": 3,
+          "ignored": 0,
+          "succeeded": [],
+          "failures": [
+            "named_imports_suspend_and_resume_on_the_declared_provider",
+            "type_only_import_has_no_runtime_bridge",
+            "typed_arrays_cross_only_declared_byte_fields_as_canonical_strings"
+          ]
+        },
+        "module_only": {
+          "exit": 101,
+          "passed": 1,
+          "failed": 1,
+          "ignored": 0,
+          "succeeded": [
+            "the_module_only_entry_refuses_a_collection_before_creating_the_session"
+          ],
+          "failures": [
+            "the_module_only_entry_runs_without_writer_symbols"
+          ]
+        }
+      },
+      "adapter": {
+        "account_ibex": {
+          "exit": 101,
+          "passed": 5,
+          "failed": 16,
+          "ignored": 0,
+          "succeeded": [
+            "a_pump_never_waits_on_a_runtime_blocked_in_its_wake",
+            "every_call_a_lost_runtime_owes_fails",
+            "seeded_failure_kept_past_its_login_is_refused",
+            "seeded_lost_runtime_failing_only_the_last_call_is_refused",
+            "seeded_retirement_that_joins_a_blocked_wake_is_refused"
+          ],
+          "failures": [
+            "a_call_held_across_a_sign_out_is_dropped_unasked",
+            "a_failed_build_is_not_kept_for_the_next_login",
+            "a_late_app_ts_answer_never_reaches_the_next_account",
+            "a_pump_never_waits_on_a_retired_runtime",
+            "a_runtime_serves_one_door",
+            "a_store_locked_while_the_calls_are_taken_retires_the_runtime",
+            "app_ts_runs_one_runtime_per_login_beside_the_account_partition",
+            "bob_never_reads_alice_s_module_state",
+            "carrier_work_is_one_build_and_one_runtime_per_login",
+            "seeded_ask_without_reading_the_login_again_is_refused",
+            "seeded_carrier_per_login_rebuilds_the_bytecode",
+            "seeded_late_app_ts_reply_without_generation_fence_reaches_next_account",
+            "seeded_retirement_that_joins_and_wakes_is_refused",
+            "seeded_reusing_ibex_runtime_across_sign_out_leaks_account_js_state",
+            "seeded_runtime_followed_only_before_the_calls_are_taken_is_refused",
+            "seeded_runtime_shared_by_two_doors_at_one_generation_is_refused"
+          ]
+        },
+        "exact_engine_js_carrier": {
+          "exit": 101,
+          "passed": 1,
+          "failed": 2,
+          "ignored": 0,
+          "succeeded": [
+            "tests::native_bundle_selects_app_exports_beside_host_account_sources"
+          ],
+          "failures": [
+            "tests::a_build_over_its_deadline_is_not_kept",
+            "tests::seeded_build_kept_before_its_deadline_is_read_is_refused"
+          ]
+        },
+        "hostless_ibex": {
+          "exit": 101,
+          "passed": 7,
+          "failed": 18,
+          "ignored": 0,
+          "succeeded": [
+            "a_panicking_worker_fails_each_live_session_ticket_once",
+            "dropping_the_carrier_from_its_callback_does_not_join_itself",
+            "panicking_answer_callback_reports_worker_loss_before_another_ask",
+            "seeded_selection_ignores_the_second_implementation",
+            "seeded_wrong_type_is_admitted",
+            "selection_refuses_both_and_opens_neither",
+            "the_app_launcher_opens_a_collection_without_an_app_module"
+          ],
+          "failures": [
+            "a_cancelled_call_applies_nothing",
+            "a_plan_enum_refuses_an_undeclared_string_before_javascript_runs",
+            "a_wrong_argument_is_refused_before_javascript_runs",
+            "a_wrong_type_spends_its_call_and_writes_nothing",
+            "app_opens_and_replays_without_running_app_code_again",
+            "app_ts_answers_can_be_saved_in_an_origin_collection",
+            "carrier_work_is_one_invocation_per_ask",
+            "extra_fields_leave_the_declared_reply_unchanged",
+            "only_the_faulting_call_fails_and_the_worker_recovers",
+            "release_refuses_disabled_hardening_and_constructs_a_hardened_engine",
+            "seeded_late_answer_is_delivered_to_the_replacement",
+            "seeded_reopen_republishes_retained_rows",
+            "seeded_replay_runs_the_carrier_again",
+            "seeded_reusing_a_retired_runtime_is_refused",
+            "seeded_stalled_checker_fails_with_a_bundle_deadline_and_bounds_close",
+            "seeded_worker_repeats_a_call",
+            "the_collection_launcher_uses_the_rust_data_crate",
+            "timeout_replacement_keeps_the_session_entropy_position"
+          ]
+        },
+        "local_modules": {
+          "exit": 101,
+          "passed": 0,
+          "failed": 3,
+          "ignored": 0,
+          "succeeded": [],
+          "failures": [
+            "named_imports_suspend_and_resume_on_the_declared_provider",
+            "type_only_import_has_no_runtime_bridge",
+            "typed_arrays_cross_only_declared_byte_fields_as_canonical_strings"
+          ]
+        },
+        "module_only": {
+          "exit": 101,
+          "passed": 1,
+          "failed": 1,
+          "ignored": 0,
+          "succeeded": [
+            "the_module_only_entry_refuses_a_collection_before_creating_the_session"
+          ],
+          "failures": [
+            "the_module_only_entry_runs_without_writer_symbols"
+          ]
+        }
+      },
+      "extra": {
+        "live": {
+          "exit": 0,
+          "passed": 2,
+          "failed": 0,
+          "ignored": 0,
+          "succeeded": [
+            "ordered_invalid_plan_is_prepared_only_once",
+            "panic_reports_loss"
+          ],
+          "failures": []
+        }
+      },
+      "probes": [
+        {
+          "exit": 0,
+          "observations": [
+            "fault CallFailure { kind: UnknownSource, message: \"[js:unknown-export] absent: export `absent` not found\" }",
+            "fault CallFailure { kind: BadArguments, message: \"[js:bad-arguments] heading: bad arguments: pass one plan list with 0 arguments\" }",
+            "large \"Budget(BudgetError { field: \\\"max_text\\\", value: 4097, limit: 4096 })\"",
+            "work Work { threads: 0, joined: 0, bundles: 0, runtimes: 3, dropped: 0, asked: 0, invoked: 2, answered: 0 }"
+          ]
+        },
+        {
+          "exit": 0,
+          "observations": [
+            "fault CallFailure { kind: UnknownSource, message: \"[js:unknown-export] absent: export `absent` not found\" }",
+            "fault CallFailure { kind: BadArguments, message: \"[js:bad-arguments] heading: bad arguments: pass one plan list with 0 arguments\" }",
+            "large \"Budget(BudgetError { field: \\\"max_text\\\", value: 4097, limit: 4096 })\"",
+            "work Work { threads: 0, joined: 0, bundles: 0, runtimes: 3, dropped: 0, asked: 0, invoked: 2, answered: 0 }"
+          ]
+        }
+      ],
+      "login": {
+        "stock": {
+          "exit": 0,
+          "counts": [
+            "1 1 1 1 2"
+          ]
+        },
+        "adapter": {
+          "exit": 0,
+          "counts": [
+            "1 1 1 1 2"
+          ]
+        }
+      },
+      "login_match": true,
+      "dependent": null,
+      "dependent_mentions_in_lock": 0,
+      "all_passed": false,
+      "same_cases": true,
+      "probe_match": true
+    }
+  },
+  "vendor": {
+    "base/snapshot/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "base/snapshot/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "js/api/faults.lsrk": "a4e2e513de0d5d0d645a6f6bb1e21bc7acc18ae21398fdf8c54ec37904051e78",
+    "plan/semantics/sources.lsrk": "d78c2b3545188264549e38206e4846e161657d67c85364a15ef19ba96916d684",
+    "plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
+    "engine/wire/budget.lsrk": "a57d0fd3ed1fe06a02b7992d09617ac040cf392402b2bcef301375f44e9748bb",
+    "engine/wire/codec.lsrk": "10d99ca3f542b23bfaef7304d25b683be2701f296b6199418317cd0b7b45ee9e",
+    "engine/wire/records.lsrk": "f9cc249557c37bd4430210ae0f8383b34185286da3adc67058519586f1bd3725",
+    "engine/wire/schema.lsrk": "d02475a25f3da5d1b545586b8bbdf91eb26c21567fb4651f36f978c2e4ea6158",
+    "engine/wire/utf8.lsrk": "9896cad5fd3a5c027961df33aad50cf9a0f1ac8a3488d487330d905f0ca123e7"
+  },
+  "program_sha256": "b27467e9e4d21f62efb2b1c15d338a8c2e83b7db905251a00730a89c5c9e7486"
+}

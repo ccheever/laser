@@ -8,6 +8,8 @@ import shlex
 import subprocess
 import sys
 import tempfile
+sys.path.append(str(Path(__file__).resolve().parents[2]/"oracle"))
+from replay_result import complete
 from render import replay
 from stage import stage
 
@@ -27,7 +29,7 @@ def run(*cmd,cwd=None,env=None,reject=False,raw=False):
         report.setdefault(phase,{}).setdefault("commands",[]).append(line)
     p=subprocess.run(cmd,cwd=cwd,env=env,capture_output=True,text=True)
     if reject:
-        assert p.returncode and json.loads(p.stdout)["failed"],line
+        assert p.returncode==1 and complete(json.loads(p.stdout),cmd[2])["failed"],line
         return line
     if p.returncode:
         print((p.stdout+p.stderr)[-3000:],flush=True)
@@ -74,7 +76,7 @@ def main():
     tests=replay()
     suite=dest/"replay.lsrk"
     suite.write_text(source+"\n"+tests)
-    stats=json.loads(run(laser,"test",suite,"--json"))
+    stats=complete(json.loads(run(laser,"test",suite,"--json")),suite)
     assert stats["passed"]==tests.count("pub fn test_") and stats["ok"] and not stats["fuel_exhausted"],stats
     assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     print(stats["passed"],"passed on each of",stats["arms"],flush=True)

@@ -113,6 +113,7 @@ fn calls() {
     })
     .unwrap();
     require_calls("source.error", &["ch_reason"], || source::error(49));
+    require_calls("source.error_again", &["ch_reason"], || source::error(49));
     let mut v = view::ViewPort::default();
     let demand = encode(
         &schema::SCHEMA,

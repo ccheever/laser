@@ -1,4 +1,5 @@
 mac_admit
+mac_cache_header
 mac_cache_part
 mac_cache_swift
 mac_clipboard
@@ -8,10 +9,11 @@ mac_disk_job
 mac_has_prop
 mac_image_job
 mac_node_features
+mac_pack_build
 mac_pack_decode
 mac_pack_matches
 mac_pack_record
 mac_pack_step
 mac_publish
 mac_recipe
-mac_reserve
+mac_reserve_tree

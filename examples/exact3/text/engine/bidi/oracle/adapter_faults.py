@@ -1,0 +1,104 @@
+"""Exercise real adapter failures in a separate, dispatchable test build."""
+from pathlib import Path
+import json, os, re, shutil
+from run import run, scratch
+
+folder=Path(__file__).resolve().parent
+
+def check():
+    root=scratch/"negative"
+    if root.exists(): shutil.rmtree(root)
+    root.mkdir()
+    dest=root/"work"
+    shutil.copytree(scratch/"integrated",dest)
+    src=dest/"text/engine/src"
+    # The stock suites use for_flow and tailored, so call the direct API too.
+    with (src/"lib.rs").open("a") as f:
+        f.write("\n"+(folder/"answers.rs").read_text())
+    # Supply wrong, successfully returned values as well as refusals.
+    corrupt={
+        "te_controls":"return Ok(0);", "te_checkpoint_compatible":"return Ok(false);",
+        "te_bidi_compact":"return Ok(0);", "te_bidi_level":"return Ok(1);",
+        "te_direction_summary":"arg_dst[0]^=1;", "te_direction_read":"arg_dst[0]^=1<<16;",
+        "te_direction_copy_line":"arg_indices[0]^=1;", "te_direction_checkpoint":"arg_dst[0]+=1;",
+        "te_css_read":"arg_output[0]+=1;", "te_css_config":"return Ok(1);",
+        "te_css_breaks":"return Ok(-1);"
+    }
+    adapters="\n".join((src/file).read_text() for file in ("bidi.rs","linebreak/css.rs"))
+    funcs=set(re.findall(r"engine_k::(\w+)\(",adapters))
+    manifest=set((folder/"native.txt").read_text().split())|funcs
+    entries=set()
+    for name,path,lib in [("engine","native","engine_k"),("te_direction","te_direction","te_direction"),("te_css","te_css","te_css")]:
+        owner=name!="engine"
+        text=(scratch/path/(name+".rs")).read_text()
+        error="Error::Refused" if owner else "LaserError::ContractViolation"
+        pattern=(r"(?m)^    pub fn r#(\w+)\(.*?\{\n" if owner else r"(?m)^pub fn (\w+)\(.*?\{\n")
+        def fault(m):
+            key=name+"_"+m[1] if owner else m[1]
+            if key not in manifest and not owner: return m[0]
+            assert key not in entries
+            entries.add(key)
+            # The same binary can skip one call, or replace its successful
+            # return with a refusal. The adapter must observe that Result.
+            return m[0]+f"""
+        static PROBE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        let probe=PROBE.get_or_init(||{{
+            if let Ok(dir)=std::env::var("TE_TRACE"){{
+                std::fs::write(std::path::Path::new(&dir).join("{key}"), std::thread::current().name().unwrap()).unwrap();
+            }}
+            std::env::var("TE_FAULT").unwrap_or_default()
+        }});
+        if probe=="skip:{key}" {{eprintln!("TE_FAULT {{probe}}");return Err({error});}}
+"""
+        text=re.sub(pattern,fault,text)
+        for key in sorted(entries):
+            name_in_binding="r#"+key[len(name)+1:] if owner else key
+            marker="pub fn "+name_in_binding+"("
+            if marker not in text: continue
+            p=text.index(marker)
+            if 'let probe=' not in text[p:text.index('\n    }' if owner else '\n}',p)]: continue
+            sign='status(' if owner else 'LaserError::from_status('
+            pos=text.index(')?;',text.index(sign,p))+3
+            text=text[:pos]+f'\n        if probe=="replace:{key}" {{eprintln!("TE_FAULT {{probe}}");return Err({error});}}'+text[pos:]
+            if key in corrupt:
+                text=text[:pos]+f'\n        if probe=="wrong:{key}" {{eprintln!("TE_FAULT {{probe}}");{corrupt[key]}}}'+text[pos:]
+        path=root/(lib+".rs")
+        path.write_text(text)
+        run("rustc","--crate-type=rlib","--crate-name",lib,"--edition=2021","-O","-L","native=.",
+            "-l","static="+name,path,"-o",root/("lib"+lib+".rlib"))
+    assert entries==manifest,entries^manifest
+    flags=f"--extern engine_k={root}/libengine_k.rlib -L native={scratch} -L dependency={root}"
+    env=dict(os.environ,TMPDIR=str(root),RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
+    log=run("cargo","test","--locked","--offline","--no-run","--message-format=json-render-diagnostics","-p","exact-text",cwd=dest,env=env)
+    tests={}
+    unit=None
+    for line in log.splitlines():
+        if not line.startswith("{"): continue
+        item=json.loads(line)
+        if item.get("reason")!="compiler-artifact" or not item.get("executable") or not item["profile"]["test"]:continue
+        binary=item["executable"]
+        if item["target"]["name"]=="exact_text": unit=binary
+        trace=root/item["target"]["name"]
+        trace.mkdir()
+        run(binary,"--test-threads=1",cwd=dest/"text/engine",env=dict(env,TE_TRACE=str(trace)))
+        for event in trace.iterdir():
+            tests.setdefault(event.name,(binary,event.read_text()))
+    assert entries==tests.keys(),entries^tests.keys()
+    results={}
+    assert unit
+    for action in ["skip","replace","wrong"]:
+        refused=[]
+        for key in sorted(corrupt if action=="wrong" else entries):
+            binary,test=(unit,"te_direct_breaks") if action=="wrong" else tests[key]
+            seed=action+":"+key
+            proc=run(binary,"--exact",test,"--nocapture",cwd=dest/"text/engine",
+                     env=dict(env,TE_FAULT=seed),probe=True)
+            from run import commands
+            commands[-1]="TE_FAULT="+seed+" "+commands[-1]
+            assert proc.returncode!=0 and "TE_FAULT "+seed in proc.stdout and "test result: FAILED" in proc.stdout,(seed,test,proc.stdout[-900:])
+            refused.append(key)
+        results[action]=refused
+        print(action,len(refused),"refused",flush=True)
+    return results
+
+if __name__=="__main__": check()

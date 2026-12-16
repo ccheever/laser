@@ -8,6 +8,7 @@ for module,end in [('table','#[derive(Clone, Debug)]\nstruct Range'),('buffer','
     prefix=(base/'src'/path).read_text().split(end)[0]
     prefix=prefix.replace('use exact_game_data::KeyMap;', '').replace('use exact_game_data::{shared_sort_by, OrderedMap};','').replace('decode_id, IdError','IdError').replace('IdError, MAX_OBJECT_ID','IdError')
     if module=='buffer':
+        prefix=prefix.replace('    width: u32,\n    height: u32,\n    rgba: Vec<u8>,','    image:k::IdpImage,\n    rgba: Vec<u8>,')
         prefix=replace(prefix,'fn matches(','''        let (kind,a,b,key)=match *self {
             Self::Entity(e)=>(0,e.index,e.generation,&[][..]),
             Self::Instance{scope,key}=>(1,scope.0,scope.1,key)
@@ -93,8 +94,10 @@ geometry=replace(geometry,'pub fn audit_geometry_visibility(','''    scene.valid
     let mask=rasterize_items(w,h,&targets,true)?;
     frontmost.masked(table,target,&mask)''')
 (target/'src/geometry.rs').write_text(geometry)
-facade=Path('oracle/adapter/facade.rs').read_text()
-def exports(text):
-    return sorted(re.findall(r'\w+', '\n'.join(re.findall(r'pub use [^;]+;',text))))
-assert exports(facade)==exports((base/'src/lib.rs').read_text())
-(target/'src/lib.rs').write_text(facade)
+# Keep the original public reexports. Compare by defining module as
+# well as symbol so a wrong forwarding path cannot pass.
+facade=(target/'src/lib.rs').read_text()
+assert facade==(base/'src/lib.rs').read_text()
+actual=sorted(module+'::'+name for module,group in re.findall(r'pub use (\w+)::\{([^}]+)\};',facade)
+              for name in re.findall(r'\w+',group))
+assert actual==Path('oracle/adapter/exports.txt').read_text().splitlines()

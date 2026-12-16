@@ -1,5 +1,31 @@
 ## For the lead
 
+The semantics overlay now imports the Plan operations from shared/plan.lsrk
+alongside shared/records.lsrk, shared/rows.lsrk and shared/tables.lsrk.
+plan_pool and plan_str serve the string suffix. plan_edit_add_hatch,
+plan_edit_add_view, plan_edit_module_substitute and plan_edit_tool_face
+edit the table arena. plan_view_by_tag and plan_packages_by_extension
+serve the two lookups. No private copy of those definitions is needed.
+
+**The missing operation is a mutable, growable row loan that survives
+return to the Rust caller.** plan/build/rows.rs:71 generates
+`Rows::to_mut(&mut self) -> &mut Vec<R>`. Other Plan fields are directly
+mutable Vecs. Callers can append, reserve, mutate and reallocate without
+another call into K. The published PlanTable, cells and synchronous
+edits do not return such a loan or receive later buffer changes.
+`plan_open` requires an admitted encoded plan. These public methods
+also run on partially built plans and intern strings before rejecting
+an invalid index. Serializing and reopening them would change behavior.
+
+Keep plan/src/lib.rs partial until the coordinator can move callers to
+edits through the K session or provide equivalent shared ownership.
+The ten methods and helpers that publish state span 130 of 1,499 lines.
+See repro/lend_rows.lsrk for the smaller fixed-loan case. The shared
+codec's presence flags resolve the earlier optional-header request.
+Include publication.lsrk from semantics/order in the production join.
+
+## Earlier integration notes
+
 The independent audit found plan/src/components.rs and plan/src/lib.rs
 in both semantics/coverage.csv and your plan/coverage.csv (lines 18 and
 22). The merge at aa1a78cb3 resolves the duplicates. Please keep only
@@ -29,14 +55,14 @@ after schema and before the code/value groups. Add base, validate,
 lookups, edits, design and diagnostics after code, values and texts. The check
 driver lists the exact prerequisite subset. No shared-type edits.
 The staged design API consumes both K structure images and the old
-mask. The production plan_redecode caller is now in redecode.lsrk at
-the end of semantics/order. It takes the encoded image and original
+mask. The production plan_redecode caller is now in redecode.lsrk in
+semantics/order. It takes the encoded image and original
 surface followed by the candidate and scratch arguments of plan_decode.
 The normal plan join resolves the codec calls. The adapter is responsible
 for projecting the decoded candidate into the Rust types.
 
 PlanSemanticsRegion, Vertex, Edge and TypeStep are local scratch.
-All code uses snapshot 002 text from the lead once. Do not include
+All code uses the published base text from the lead once. Do not include
 any of oracle/ in the production join.
 
 ## Update 2
@@ -62,7 +88,7 @@ The isolated schema rows join verified and built in scratch when
 prefixed with ../vendor/base/text.lsrk (1,062 Lean approvals and 113
 residuals). The schema directory remains unchanged.
 
-## Update 3
+## Update 3 (historical)
 
 A Rust builder can construct a present maximum ID in a header before
 validation. The lead codec's PlanHeader uses PLAN_NONE for absence.

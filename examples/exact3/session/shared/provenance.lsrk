@@ -1,0 +1,48 @@
+from "types.lsrk" import SesLocations
+
+// The engine owns every result. Request arguments are references except
+// for the u64 turn, site and node identities. Bind a reader to one scene.
+pub record SesReader:
+	snapshot: u64
+	engine: u32
+	locations: SesLocations
+	serial: u64
+	method: u32
+	argument: u64
+	answer: u32
+
+sum SesQuery:
+	Read
+	Position
+	Location
+
+fn ses_query(method: u32) -> SesQuery:
+	if method==5: return SesQuery.Position
+	if method==11: return SesQuery.Location
+	return SesQuery.Read
+
+pub fn ses_reader_new(snapshot: u64, engine: u32, locations: SesLocations) -> SesReader:
+	requires engine!=0
+	return SesReader(snapshot:,engine:,locations:,serial: 0,method: 0,argument: 0,answer: 0)
+
+// The return distinguishes a read (1), a location-cache request (2)
+// and absence (0). An absent column differs from column zero.
+pub fn ses_reader_ask(edit r: SesReader, method: u32, argument: u64, column_present: bool) -> u32:
+	if method==0 or method>12 or r.method!=0 or r.serial==18446744073709551615: return 0
+	var action: u32=1
+	match ses_query(method):
+		SesQuery.Position:
+			if not column_present: return 0
+		SesQuery.Location: action=2
+		SesQuery.Read: action=1
+	r.method=method
+	r.argument=argument
+	r.answer=0
+	r.serial+=1
+	return action
+
+pub fn ses_reader_result(edit r: SesReader, snapshot, serial: u64, answer: u32) -> bool:
+	if r.method==0 or r.snapshot!=snapshot or r.serial!=serial: return false
+	r.answer=answer
+	r.method=0
+	return true

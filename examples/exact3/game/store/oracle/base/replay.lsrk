@@ -104,6 +104,7 @@ fn gs_replay_entity(data: Slice[u8]) -> bool:
 		if result.pos!=data.read_u32_le(at+96): return false
 		if error!=18446744073709551615:
 			if result.code!=1 or as_u64(result.at)!=error: return false
+			if result.generation!=data.read_u32_le(at+80): return false
 		else:
 			if result.code!=0 or result.index!=data.read_u32_le(at+72): return false
 			if result.generation!=data.read_u32_le(at+80): return false
@@ -406,6 +407,7 @@ fn gs_replay_schema(data: Slice[u8]) -> bool:
 		if names.at(i)!=0: return false
 	for i in 0..<12:
 		if parts.at(i)!=0: return false
+		parts[i]=4294967295
 	if not gs_entity_schema(edit names: names.as_mut_slice().take_mut(21), edit parts: parts.as_mut_slice().take_mut(11)): return false
 	if data.len!=68: return false
 	for i in 0..<24:

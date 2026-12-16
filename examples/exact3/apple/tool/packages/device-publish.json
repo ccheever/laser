@@ -1,0 +1,28 @@
+{
+  "restoration": "Apple device catalogue restored 50/50 archives",
+  "envelope": {
+    "envelope": 1,
+    "verb": "prebuild",
+    "verdict": "pass",
+    "exit_code": 0,
+    "result": {
+      "prebuilt": true
+    },
+    "findings": [],
+    "next": [],
+    "artifacts": [],
+    "receipt": {
+      "tool": "exact-apple-tool",
+      "version": "0.1.0",
+      "argv": [
+        "$TARGET/debug/exact-apple-tool",
+        "prebuild",
+        "device"
+      ],
+      "input": {
+        "host": "ios"
+      },
+      "elapsed_ms": 44703
+    }
+  }
+}

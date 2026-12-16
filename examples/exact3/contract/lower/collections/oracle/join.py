@@ -1,19 +1,97 @@
-"""Generate one unit for record calls and Wasm, without any Rust input."""
+"""Use the lead's production join and stage the same sibling services as the parent."""
 import os
 from pathlib import Path
 import runpy
+import re
+import shutil
+import sys
+import types
 
 src = Path(__file__).resolve().parents[1]
 lower = Path(os.environ.get("CL_LOWER", src.parent)).resolve()
 foundation = runpy.run_path(str(lower/'oracle/join.py'))
 order = [Path(p).stem for p in (src/'sources.txt').read_text().splitlines()]
 
+def expression_closure(path):
+    # The complete expressions join also declares the public base_Decimal
+    # already owned by the root. Keep the two emitters and their transitive
+    # declarations intact, excluding unrelated base and syntax definitions.
+    source = path.read_text().replace('@export_abi\n','')
+    parts = re.split(r'(?m)^(?=(?:pub )?(?:fn|const|record|sum) )',source)
+    blocks = {re.match(r'(?:pub )?\w+ (\w+)',s)[1]:s for s in parts[1:]}
+    needed = set()
+    todo = ['cl_expr_code','cl_expr_fragment']
+    while todo:
+        key = todo.pop()
+        if key in needed: continue
+        needed.add(key)
+        code = re.sub(r'"(?:[^"\\]|\\.)*"|//[^\n]*', '',blocks[key])
+        todo.extend(k for k in re.findall(r'\b\w+',code) if k in blocks)
+    body = ''.join(v for k,v in blocks.items() if k in needed)
+    imports = [l for l in parts[0].splitlines() if l.startswith('from ') and
+               re.search(r'\b'+l.split()[-1]+r'\b',body)]
+    body = re.sub(r'(?m)^pub fn (?!cl_expr_code\(|cl_expr_fragment\()', 'fn ', body)
+    path.write_text('\n'.join(imports)+'\n'+body)
+
+def stage(work):
+    # The parent's shared.py imports its own join.py by unqualified name.
+    owner = types.ModuleType('join')
+    owner.__dict__.update(foundation)
+    # shared.py imports these siblings by bare name. Isolate that namespace
+    # even when another checkout has already loaded a module named cli.
+    previous = {key: sys.modules.pop(key, None) for key in ('join','cli','parity_report')}
+    sys.modules['join'] = owner
+    sys.path.insert(0,str(lower/'oracle'))
+    try:
+        loaders = runpy.run_path(str(lower/'oracle/shared.py'))
+        loaders['stage_bindings'](lower,work)
+        loaders['stage_expressions'](lower,work)
+        for key in ('records','builder','rows','tables'):
+            shutil.copyfile(lower/'vendor/plan/shared'/(key+'.lsrk'),work/(key+'.lsrk'))
+        loaders['stage_admission'](work)
+        loaders['stage_inherit'](lower,work)
+        inherit = work/'inherit_ops.lsrk'
+        inherit.write_text(re.sub(r'(?m)^pub fn (?!cl_theme_inherit_partition\()', 'fn ', inherit.read_text().replace('@export_abi\n','')))
+    finally:
+        sys.path.pop(0)
+        for name, module in previous.items():
+            if module is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = module
+    from linked import style
+    style(work)
+    expression_closure(work/'expressions.lsrk')
+    for key in loaders['CHECKED_MODULES']:
+        module=lower/'vendor'/(key+'.lsrk')
+        shutil.copyfile(module,work/module.name)
+    for name in ('occurrences','typed','classes','theme','functions','locals','filters',
+                 'facts','syntax_index','scope_walk','checked_job','admission'):
+        shutil.copyfile(lower/'shared'/(name+'.lsrk'),work/(name+'.lsrk'))
+    shutil.copyfile(lower/'vendor/base/table.lsrk',work/'table.lsrk')
+    shutil.copyfile(lower/'vendor/forma/types.lsrk',work/'forma_types.lsrk')
+
 def body():
     return '\n'.join((src/(p+'.lsrk')).read_text() for p in order)
 
 def library():
     from frontend import services
-    return foundation['library'](extra=['number']) + '\n' + (lower/'locales/intersect.lsrk').read_text() + '\n' + body() + '\n' + services(lower)
+    group = body().splitlines(keepends=True)
+    modules = {}
+    for line in group:
+        if line.startswith('from '):
+            module, symbols = line.strip().split(' import ')
+            modules.setdefault(module, {}).update(dict.fromkeys(symbols.split(', ')))
+    imports = ''.join(m+' import '+', '.join(names)+'\n' for m,names in modules.items())
+    code = ''.join(l for l in group if not l.startswith('from '))
+    # Class storage uses the two counted-byte helpers from atom_registry.
+    registry = (lower/'styles/atom_registry.lsrk').read_text()
+    style = (lower/'styles/class_store.lsrk').read_text()
+    bad = next(l for l in (lower/'tags/validation.lsrk').read_text().splitlines() if l.startswith('const CL_TAGS_BAD:'))
+    joined = '\n'.join([foundation['library'](extra=['number']),
+        (lower/'locales/intersect.lsrk').read_text(),bad,
+        registry[:registry.index('fn cl_atom_close')],style,code,services(lower)])
+    return imports + foundation['import_records'](joined)
 
 if __name__ == '__main__':
-    print(body() if '--body' in __import__('sys').argv else library())
+    print(body() if '--body' in sys.argv else library())

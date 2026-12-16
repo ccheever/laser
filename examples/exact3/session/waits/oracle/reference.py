@@ -47,6 +47,8 @@ def harvest(rust,adapted=False):
     parts.append(Path('oracle/workload.rs').read_text())
     mode='false' if adapted else 'true'
     cases=cases.replace('fn main() {','fn main() {if let Ok(n)=std::env::var("WAIT_TRIALS"){generated_waits('+mode+',n.parse().unwrap());return;}')
+    parts.append(Path('oracle/file_cases.rs').read_text())
+    cases=cases.replace('fn main() {','fn main() {if std::env::var_os("WAIT_FILES").is_some(){file_cases();return;}')
     parts.append(cases)
     source=d/(a+'.rs')
     source.write_text('\n'.join(parts))
@@ -57,6 +59,9 @@ def harvest(rust,adapted=False):
     env['WAIT_IMAGES']=str(images)
     try: data=run(d/a,cwd=rust)
     finally: del env['WAIT_IMAGES']
+    env['WAIT_FILES']='1'
+    try: (d/(a+'.files')).write_text(run(d/a,cwd=rust))
+    finally: del env['WAIT_FILES']
     (d/(a+'.jsonl')).write_text(data)
     return data
 
@@ -67,6 +72,9 @@ if __name__=='__main__':
 def generated(rust):
     text=(rust/'session/src/condition.rs').read_text()
     (d/'operands.rs').write_text(text[text.index('fn operands('):text.index('/// Whether')])
+    # Reuse the unmodified insertion and collision logic with parsed app fixtures.
+    body=text[text.index('    let next = parsed'):text.index('    let plan = contract::compile_path_source')]
+    (d/'augment.rs').write_text('fn augment(source:&str,parsed:&contract_syntax::File,expressions:&[String])->Result<(String,Vec<String>),String>{\n'+body+'    Ok((augmented,names))\n}\n')
     fields=(d/'original.flags').read_text().splitlines()
     args=[s for s in fields if s.startswith('-Ldependency=')]
     for lib in ['contract_syntax','exact_plan','contract','exact_plan_observe']:
@@ -76,7 +84,7 @@ def generated(rust):
     flags.write_text('\n'.join(args)+'\n')
     run('rustc','@'+str(flags))
     counts=json.loads(run(d/'generated'))
-    assert set(counts)=={'operands','utf8','typed','table_checks','bytecode'}
+    assert set(counts)=={'operands','utf8','typed','table_checks','bytecode','source','augment'}
     assert min(counts.values())>=1000000
     return counts
 
@@ -98,6 +106,7 @@ PROBES={
     'presented':('ses_wait_revisions','engine,applied,presented,wanted,hostless'),
     'evaluate':('ses_evaluate','until,answer'),
     'paths':('ses_wait_paths','bytes,names'),
+    'paths_table':('ses_wait_paths','bytes,names'),
     'observed':('ses_observed','bytes,names,paths,values'),
 }
 
@@ -122,7 +131,7 @@ def bypass():
     src=instrument((d/'adapter.rs').read_text())
     for name,(symbol,args) in PROBES.items():
         pattern=r'((?:pub )?fn '+name+r'\([^{}]*?\) -> Result<[^{}]*?> \{)'
-        module='control_observed' if name in ('paths','observed') else 'control_condition'
+        module='control_observed' if name in ('paths','paths_table','observed') else 'control_condition'
         method='checked' if name=='compile_checked' else name
         seed='if std::env::var("SKIP_WAIT").as_deref()==Ok("'+name+'"){return Err("skipped K".into());}'
         seed+='if crate::calls::substitute("'+name+'"){return crate::'+module+'::'+method+'('+args+');}'
@@ -141,6 +150,14 @@ def bypass():
         if module=='condition':
             body=body.replace('crate::observed::','crate::control_observed::')
             body+='\npub fn checked(app:&Path,x:&str,b:bool)->Result<Until,String>{compile_checked(app,x,b)}\n'
+        else:
+            body+=r"""
+pub fn paths_table(bytes:&[u8],names:&[u8])->Result<Vec<String>,String>{
+    let offset=|i:usize|u32::from_le_bytes(names[i..i+4].try_into().unwrap()) as usize;
+    let labels=(4..offset(0)).step_by(4).map(|i|std::str::from_utf8(&names[offset(i-4)..offset(i)]).unwrap().to_owned()).collect::<Vec<_>>();
+    paths(bytes,&labels)
+}
+"""
         src+='\nmod control_'+module+' {\n'+body+'\n}\n'
     (d/'skipped.rs').write_text(src)
     args=(d/'adapter.flags').read_text().splitlines()
@@ -167,7 +184,7 @@ def bypass():
         assert actual!=expected and 'skipped K' in actual,name
         refused.append(name)
     substitutions={}
-    for name in [*PROBES,'paths,observed']:
+    for name in [*PROBES,'paths,observed','paths,paths_table,observed']:
         actual,trace=trial('RUST_WAIT',name)
         assert actual==expected,name
         changes={}
@@ -176,5 +193,10 @@ def bypass():
             before,after=counts.get(symbol,0),trace.get(symbol,0)
             assert before>after,(name,symbol,before,after)
             changes[symbol]=dict(normal=before,substitution=after)
+        if name in ('compile','compile_checked'):
+            for symbol in ('ses_wait_source','ses_wait_prepare','ses_wait_augment','ses_wait_resolve','ses_wait_freeze'):
+                before,after=counts.get(symbol,0),trace.get(symbol,0)
+                assert before>after,(name,symbol,before,after)
+                changes[symbol]=dict(normal=before,substitution=after)
         substitutions[name]=changes
     return refused,substitutions

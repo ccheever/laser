@@ -1,0 +1,13 @@
+from "types.lsrk" import IdpTargetSpec
+// Opaque caller commands and payload bytes stay in their original host
+// allocations. Only the five new commands cross the Device wire boundary.
+pub record IdpEnvelope:
+	used: u32
+	insert: u32
+
+@export_abi
+pub fn idp_envelope(spec: IdpTargetSpec, edit dst: Slice[u8]) -> IdpEnvelope:
+	var empty: FixedArray[u8, 32]=fixed_new()
+	let copied=idp_transfer(src: b"EGPU\x05\x00\x00\x00", edit dst: empty.as_mut_slice(), start: 0, end: 8, shift: 0)
+	let used=idp_build_id_readback_frame(spec:, frame: empty.as_slice(), payload: 0, edit dst:)
+	return IdpEnvelope(used:, insert: 3)

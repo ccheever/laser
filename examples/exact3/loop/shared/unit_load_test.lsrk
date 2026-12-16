@@ -1,0 +1,248 @@
+from "unit_load.lsrk" import lo_load_check, lo_load_entries, lo_load_keep, lo_load_unit, lo_load_message
+
+// Host entries for the Wasm replay.
+@export_abi
+pub fn lo_load_entries_abi(words: Slice[u64], text: Slice[u8], dir: Slice[u8], edit list: Slice[u64]) -> u64:
+	return lo_load_entries(w: words, text:, dir:, edit list:)
+
+@export_abi
+pub fn lo_load_keep_abi(entries: Slice[u64], text: Slice[u8], dir: Slice[u8], kinds: Slice[u8], edit keep: Slice[u32]) -> u64:
+	return lo_load_keep(entries:, text:, dir:, kinds:, edit keep:)
+
+@export_abi
+pub fn lo_load_unit_abi(path: Slice[u8]) -> u64:
+	return lo_load_unit(path:)
+
+@export_abi
+pub fn lo_load_message_abi(code: u32, file: Slice[u8], edit dst: Slice[u8]) -> u32:
+	return lo_load_message(code:, file:, edit dst:)
+
+fn lo_load_t_span(start, count: u32) -> u64:
+	return as_u64(start)<<32|as_u64(count)
+
+fn lo_load_t_at(s: Slice[u64], i: u32) -> u64:
+	if i>=s.len: return 0xdead
+	return s[i]
+
+fn lo_load_t_put(edit s: Slice[u64], i: u32, v: u64) -> bool:
+	if i>=s.len: return false
+	s[i]=v
+	return true
+
+// Eight sorted paths, one per line of text without separators:
+//   0 copied/x.toml                    13
+//   13 loop/tables/units               17
+//   30 loop/tables/units-old/a.toml    28
+//   58 loop/tables/units/a.toml        24
+//   82 loop/tables/units/a/b.toml      26
+//   108 loop/tables/units/a/c          21
+//   129 loop/tables/units/b.toml       24
+//   153 loop/tables/units/z            19
+
+fn lo_load_t_sample(edit w: Slice[u64]) -> bool:
+	requires w.len==9
+	w[0]=8
+	w[1]=lo_load_t_span(start: 0, count: 13)
+	w[2]=lo_load_t_span(start: 13, count: 17)
+	w[3]=lo_load_t_span(start: 30, count: 28)
+	w[4]=lo_load_t_span(start: 58, count: 24)
+	w[5]=lo_load_t_span(start: 82, count: 26)
+	w[6]=lo_load_t_span(start: 108, count: 21)
+	w[7]=lo_load_t_span(start: 129, count: 24)
+	w[8]=lo_load_t_span(start: 153, count: 19)
+	return true
+
+// The units directory itself, then a, a.toml, b.toml and z: dir/a from
+// a/b.toml and a/c once, and before a.toml although listed after it.
+pub fn test_lo_load_entries() -> bool:
+	var w: FixedArray[u64,9]=fixed_new()
+	var e: FixedArray[u64,5]=fixed_new()
+	if not lo_load_t_sample(edit w: w.as_mut_slice()): return false
+	if lo_load_entries(w: w.as_slice(), text: b"copied/x.tomlloop/tables/unitsloop/tables/units-old/a.tomlloop/tables/units/a.tomlloop/tables/units/a/b.tomlloop/tables/units/a/cloop/tables/units/b.tomlloop/tables/units/z", dir: b"loop/tables/units", edit list: e.as_mut_slice())!=5: return false
+	let o=e.as_slice()
+	if o[0]!=lo_load_t_span(start: 13, count: 17) or o[1]!=lo_load_t_span(start: 82, count: 19): return false
+	if o[2]!=lo_load_t_span(start: 58, count: 24) or o[3]!=lo_load_t_span(start: 129, count: 24): return false
+	return o[4]==lo_load_t_span(start: 153, count: 19)
+
+// Other directories, and a short list that is left untouched.
+pub fn test_lo_load_directories() -> bool:
+	var w: FixedArray[u64,9]=fixed_new()
+	var e: FixedArray[u64,4]=fixed_new()
+	if not lo_load_t_sample(edit w: w.as_mut_slice()): return false
+	if lo_load_entries(w: w.as_slice(), text: b"copied/x.tomlloop/tables/unitsloop/tables/units-old/a.tomlloop/tables/units/a.tomlloop/tables/units/a/b.tomlloop/tables/units/a/cloop/tables/units/b.tomlloop/tables/units/z", dir: b"copied", edit list: e.as_mut_slice())!=1: return false
+	if lo_load_t_at(s: e.as_slice(), i: 0)!=lo_load_t_span(start: 0, count: 13): return false
+	if lo_load_entries(w: w.as_slice(), text: b"copied/x.tomlloop/tables/unitsloop/tables/units-old/a.tomlloop/tables/units/a.tomlloop/tables/units/a/b.tomlloop/tables/units/a/cloop/tables/units/b.tomlloop/tables/units/z", dir: b"loop", edit list: e.as_mut_slice())!=1: return false
+	if lo_load_t_at(s: e.as_slice(), i: 0)!=lo_load_t_span(start: 13, count: 11): return false
+	if lo_load_entries(w: w.as_slice(), text: b"copied/x.tomlloop/tables/unitsloop/tables/units-old/a.tomlloop/tables/units/a.tomlloop/tables/units/a/b.tomlloop/tables/units/a/cloop/tables/units/b.tomlloop/tables/units/z", dir: b"copie", edit list: e.as_mut_slice())!=0: return false
+	if not lo_load_t_put(edit s: e.as_mut_slice(), i: 0, v: 7): return false
+	if lo_load_entries(w: w.as_slice(), text: b"copied/x.tomlloop/tables/unitsloop/tables/units-old/a.tomlloop/tables/units/a.tomlloop/tables/units/a/b.tomlloop/tables/units/a/cloop/tables/units/b.tomlloop/tables/units/z", dir: b"loop/tables/units", edit list: e.as_mut_slice())!=5: return false
+	return lo_load_t_at(s: e.as_slice(), i: 0)==7
+
+// Equal entries apart in the listing: dir/a, then dir/a-b.toml between it
+// and dir/a/x. A list of two is short; three hold the two entries.
+pub fn test_lo_load_apart() -> bool:
+	var w: FixedArray[u64,4]=fixed_new()
+	var two: FixedArray[u64,2]=fixed_new()
+	var three: FixedArray[u64,3]=fixed_new()
+	let text=b"loop/tables/units/aloop/tables/units/a-b.tomlloop/tables/units/a/x"
+	w[0]=3
+	w[1]=lo_load_t_span(start: 0, count: 19)
+	w[2]=lo_load_t_span(start: 19, count: 26)
+	w[3]=lo_load_t_span(start: 45, count: 21)
+	let short=lo_load_entries(w: w.as_slice(), text:, dir: b"loop/tables/units", edit list: two.as_mut_slice())
+	if short<3 or two[0]!=0 or two[1]!=0: return false
+	if lo_load_entries(w: w.as_slice(), text:, dir: b"loop/tables/units", edit list: three.as_mut_slice())!=2: return false
+	return three[0]==lo_load_t_span(start: 0, count: 19) and three[1]==lo_load_t_span(start: 19, count: 26)
+
+fn lo_load_t_keep(k0, k1, k2, k3, k4: u8, edit keep: Slice[u32]) -> u64:
+	var w: FixedArray[u64,9]=fixed_new()
+	var e: FixedArray[u64,5]=fixed_new()
+	var kinds: FixedArray[u8,5]=fixed_new()
+	if not lo_load_t_sample(edit w: w.as_mut_slice()): return 0xdead
+	if lo_load_entries(w: w.as_slice(), text: b"copied/x.tomlloop/tables/unitsloop/tables/units-old/a.tomlloop/tables/units/a.tomlloop/tables/units/a/b.tomlloop/tables/units/a/cloop/tables/units/b.tomlloop/tables/units/z", dir: b"loop/tables/units", edit list: e.as_mut_slice())!=5: return 0xdead
+	kinds[0]=k0
+	kinds[1]=k1
+	kinds[2]=k2
+	kinds[3]=k3
+	kinds[4]=k4
+	return lo_load_keep(entries: e.as_slice(), text: b"copied/x.tomlloop/tables/unitsloop/tables/units-old/a.tomlloop/tables/units/a.tomlloop/tables/units/a/b.tomlloop/tables/units/a/cloop/tables/units/b.tomlloop/tables/units/z", dir: b"loop/tables/units", kinds: kinds.as_slice(), edit keep:)
+
+// Kinds 0 missing, 1 file, 2 directory, 3 other, for the units directory,
+// a, a.toml, b.toml and z.
+pub fn test_lo_load_keep() -> bool:
+	var keep: FixedArray[u32,5]=fixed_new()
+	if lo_load_t_keep(k0: 2, k1: 0, k2: 1, k3: 1, k4: 3, edit keep: keep.as_mut_slice())!=2: return false
+	if keep[0]!=2 or keep[1]!=3: return false
+	if lo_load_t_keep(k0: 0, k1: 0, k2: 0, k3: 1, k4: 1, edit keep: keep.as_mut_slice())!=1 or keep[0]!=3: return false
+	if lo_load_t_keep(k0: 1, k1: 0, k2: 1, k3: 1, k4: 1, edit keep: keep.as_mut_slice())!=0x8000000100000000: return false
+	if lo_load_t_keep(k0: 3, k1: 0, k2: 1, k3: 1, k4: 1, edit keep: keep.as_mut_slice())!=0x8000000100000000: return false
+	if lo_load_t_keep(k0: 2, k1: 2, k2: 1, k3: 1, k4: 1, edit keep: keep.as_mut_slice())!=0x8000000200000001: return false
+	if lo_load_t_keep(k0: 2, k1: 3, k2: 1, k3: 1, k4: 1, edit keep: keep.as_mut_slice())!=2: return false
+	if lo_load_t_keep(k0: 2, k1: 0, k2: 3, k3: 1, k4: 1, edit keep: keep.as_mut_slice())!=0x8000000200000002: return false
+	if lo_load_t_keep(k0: 2, k1: 0, k2: 1, k3: 2, k4: 1, edit keep: keep.as_mut_slice())!=0x8000000200000003: return false
+	return lo_load_t_keep(k0: 2, k1: 1, k2: 1, k3: 1, k4: 2, edit keep: keep.as_mut_slice())==0x8000000200000004
+
+// In another directory a subdirectory is not refused and not kept.
+pub fn test_lo_load_copied() -> bool:
+	var e: FixedArray[u64,3]=fixed_new()
+	var kinds: FixedArray[u8,3]=fixed_new()
+	var keep: FixedArray[u32,3]=fixed_new()
+	let text=b"copied/a.toml"
+	e[0]=lo_load_t_span(start: 0, count: 6)
+	e[1]=lo_load_t_span(start: 0, count: 8)
+	e[2]=lo_load_t_span(start: 0, count: 13)
+	kinds[0]=2
+	kinds[1]=2
+	kinds[2]=1
+	if lo_load_keep(entries: e.as_slice(), text:, dir: b"copied", kinds: kinds.as_slice(), edit keep: keep.as_mut_slice())!=1 or keep[0]!=2: return false
+	kinds[2]=2
+	return lo_load_keep(entries: e.as_slice(), text:, dir: b"copied", kinds: kinds.as_slice(), edit keep: keep.as_mut_slice())==0x8000000200000002
+
+pub fn test_lo_load_unit() -> bool:
+	if lo_load_unit(path: b"loop/tables/units/a.toml")!=lo_load_t_span(start: 18, count: 1): return false
+	if lo_load_unit(path: b"loop/tables/units/ab-c9-0.toml")!=lo_load_t_span(start: 18, count: 7): return false
+	if lo_load_unit(path: b"loop/tables/units/alll.toml")!=lo_load_t_span(start: 18, count: 4): return false
+	if lo_load_unit(path: b"loop/tables/units/al.toml")!=lo_load_t_span(start: 18, count: 2): return false
+	if lo_load_unit(path: b"loop/tables/units/z.toml")!=lo_load_t_span(start: 18, count: 1): return false
+	if lo_load_unit(path: b"loop/tables/units/all.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/A.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/9a.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/a-.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/-a.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/a--b.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/a_b.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/a{b.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/a/b.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/a.tom")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/unit/a.toml")!=0xffffffff: return false
+	return lo_load_unit(path: b"copied/a.toml")==0xffffffff
+
+pub fn test_lo_load_message() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let file=b"loop/tables/units/A.toml"
+	let n=lo_load_message(code: 3, file:, edit dst: dst.as_mut_slice())
+	if n!=96 or not dst.as_slice().eq_at(0,b"loop/tables/units/A.toml: choose a unit name matching [a-z][a-z0-9]*(-[a-z0-9]+)* other than all"): return false
+	if lo_load_message(code: 4, file: b"f", edit dst: dst.as_mut_slice())!=14 or not dst.as_slice().eq_at(0,b"f: disappeared"): return false
+	if lo_load_message(code: 1, file: b"loop/tables/units", edit dst: dst.as_mut_slice())!=58: return false
+	if not dst.as_slice().eq_at(0,b"loop/tables/units: replace it with a declaration directory"): return false
+	if lo_load_message(code: 2, file: b"x", edit dst: dst.as_mut_slice())!=57: return false
+	if not dst.as_slice().eq_at(0,b"x: replace the directory or link with a regular unit file"): return false
+	var short: FixedArray[u8,13]=fixed_new()
+	if lo_load_message(code: 4, file: b"f", edit dst: short.as_mut_slice())!=14 or short[0]!=0: return false
+	if lo_load_message(code: 0, file: b"f", edit dst: dst.as_mut_slice())!=0xffffffff: return false
+	return lo_load_message(code: 5, file: b"f", edit dst: dst.as_mut_slice())==0xffffffff
+
+// Patch one word of the sample listing; the refusal names the first bad
+// word and leaves the list untouched.
+fn lo_load_t_refuse(word: u32, value, expected: u64) -> bool:
+	var w: FixedArray[u64,9]=fixed_new()
+	var e: FixedArray[u64,8]=fixed_new()
+	if not lo_load_t_sample(edit w: w.as_mut_slice()): return false
+	if not lo_load_t_put(edit s: w.as_mut_slice(), i: word, v: value): return false
+	if lo_load_check(w: w.as_slice(), text: b"copied/x.tomlloop/tables/unitsloop/tables/units-old/a.tomlloop/tables/units/a.tomlloop/tables/units/a/b.tomlloop/tables/units/a/cloop/tables/units/b.tomlloop/tables/units/z")!=expected: return false
+	if lo_load_entries(w: w.as_slice(), text: b"copied/x.tomlloop/tables/unitsloop/tables/units-old/a.tomlloop/tables/units/a.tomlloop/tables/units/a/b.tomlloop/tables/units/a/cloop/tables/units/b.tomlloop/tables/units/z", dir: b"loop/tables/units", edit list: e.as_mut_slice())!=(0x8000000000000000|expected): return false
+	return lo_load_t_at(s: e.as_slice(), i: 0)==0
+
+pub fn test_lo_load_refusals() -> bool:
+	if not lo_load_t_refuse(word: 0, value: 7, expected: 1): return false
+	if not lo_load_t_refuse(word: 0, value: 9, expected: 1): return false
+	if not lo_load_t_refuse(word: 0, value: 0x100000, expected: 1): return false
+	if not lo_load_t_refuse(word: 1, value: lo_load_t_span(start: 170, count: 3), expected: 2): return false
+	if not lo_load_t_refuse(word: 2, value: lo_load_t_span(start: 0, count: 13), expected: 3): return false
+	if not lo_load_t_refuse(word: 3, value: lo_load_t_span(start: 13, count: 17), expected: 4): return false
+	if not lo_load_t_refuse(word: 8, value: lo_load_t_span(start: 0, count: 6), expected: 9): return false
+	if not lo_load_t_refuse(word: 8, value: 0xffffffffffffffff, expected: 9): return false
+	var empty: FixedArray[u64,1]=fixed_new()
+	var none: FixedArray[u64,1]=fixed_new()
+	if lo_load_check(w: empty.as_slice(), text: b"")!=0: return false
+	return lo_load_entries(w: empty.as_slice(), text: b"", dir: b"copied", edit list: none.as_mut_slice())==0
+
+// Edges the load sweep of 2026-12-16 left open: no listing words, an
+// empty path at the end of the text, a declaration root named .toml, a
+// four-byte entry, entry spans outside the text, and name bytes beside
+// the allowed ranges.
+pub fn test_lo_load_edges() -> bool:
+	var w: FixedArray[u64,2]=fixed_new()
+	var list: FixedArray[u64,2]=fixed_new()
+	var keep: FixedArray[u32,2]=fixed_new()
+	var kinds: FixedArray[u8,2]=fixed_new()
+	if lo_load_check(w: w.as_slice().take(0), text: b"")!=1: return false
+	if lo_load_entries(w: w.as_slice().take(0), text: b"", dir: b"d", edit list: list.as_mut_slice())!=0x8000000000000001: return false
+	w[0]=1
+	w[1]=lo_load_t_span(start: 3, count: 0)
+	if lo_load_check(w: w.as_slice(), text: b"abc")!=0: return false
+	if lo_load_entries(w: w.as_slice(), text: b"abc", dir: b"d", edit list: list.as_mut_slice())!=0: return false
+	// The root itself is kept when its name ends in .toml.
+	w[1]=lo_load_t_span(start: 0, count: 5)
+	if lo_load_entries(w: w.as_slice(), text: b".toml", dir: b".toml", edit list: list.as_mut_slice())!=1: return false
+	kinds[0]=2
+	if lo_load_keep(entries: list.as_slice().take(1), text: b".toml", dir: b".toml", kinds: kinds.as_slice().take(1), edit keep: keep.as_mut_slice())!=1 or keep[0]!=0: return false
+	kinds[0]=1
+	list[0]=lo_load_t_span(start: 0, count: 4)
+	if lo_load_keep(entries: list.as_slice().take(1), text: b"a/bc", dir: b"a", kinds: kinds.as_slice().take(1), edit keep: keep.as_mut_slice())!=0: return false
+	// An entry outside the text refuses with code 3 and its index.
+	list[1]=lo_load_t_span(start: 2, count: 3)
+	kinds[1]=1
+	if lo_load_keep(entries: list.as_slice(), text: b"a/bc", dir: b"a", kinds: kinds.as_slice(), edit keep: keep.as_mut_slice())!=0x8000000300000001: return false
+	list[0]=lo_load_t_span(start: 5, count: 0)
+	if lo_load_keep(entries: list.as_slice().take(1), text: b"a/bc", dir: b"a", kinds: kinds.as_slice().take(1), edit keep: keep.as_mut_slice())!=0x8000000300000000: return false
+	if lo_load_unit(path: b"loop/tables/units/a:b.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/a`b.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/a{.toml")!=0xffffffff: return false
+	if lo_load_unit(path: b"loop/tables/units/a/b.toml")!=0xffffffff: return false
+	return lo_load_unit(path: b"loop/tables/units/z09-a.toml")==lo_load_t_span(start: 18, count: 5)
+
+// The Wasm replay calls every test through this entry: zero or the failed test.
+@export_abi
+pub fn lo_load_selftest() -> u32:
+	if not test_lo_load_entries(): return 1
+	if not test_lo_load_directories(): return 2
+	if not test_lo_load_keep(): return 3
+	if not test_lo_load_copied(): return 4
+	if not test_lo_load_unit(): return 5
+	if not test_lo_load_message(): return 6
+	if not test_lo_load_refusals(): return 7
+	if not test_lo_load_apart(): return 8
+	if not test_lo_load_edges(): return 9
+	return 0

@@ -1,0 +1,275 @@
+
+pub fn test_cp_data_scheduler() -> bool:
+	facets no_gc, fuel
+	if cp_data_step(0)!=1 or cp_data_step(1)!=2 or cp_data_step(2)!=3: return false
+	if cp_data_step(3)!=0 or cp_data_step(4)!=4 or cp_data_step(5)!=5: return false
+	for i in 0..<5:
+		if cp_data_rearm(due: i, error: 0) or cp_data_rearm(due: i, error: 3): return false
+		if cp_data_rearm(due: i, error: 1)!=(i==0): return false
+		if cp_data_rearm(due: i, error: 2)!=(i==0): return false
+		if cp_data_refuse(due: i, refused: true)!=0: return false
+		if i>=2 and cp_data_deliver(i)!=0: return false
+	if not cp_data_capture(mutation: true, continuation: false, due: true): return false
+	if not cp_data_capture(mutation: true, continuation: true, due: false): return false
+	if cp_data_capture(mutation: false, continuation: true, due: true): return false
+	if cp_data_capture(mutation: true, continuation: false, due: false): return false
+	var ids: FixedArray[u32,7]=fixed_new()
+	ids[0]=3
+	ids[1]=1
+	ids[2]=3
+	ids[3]=2
+	ids[4]=5
+	ids[5]=0
+	ids[6]=1
+	if cp_data_preimage(slots: ids.as_slice(), slot: 3)!=0: return false
+	if cp_data_preimage(slots: ids.as_slice(), slot: 9)!=7: return false
+	if cp_data_writes(edit slots: ids.as_mut_slice(), extra: 0)!=7 or ids[0]!=3: return false
+	if cp_data_writes(edit slots: ids.as_mut_slice(), extra: 3)!=5: return false
+	if ids[0]!=0 or ids[1]!=1 or ids[2]!=2 or ids[3]!=3 or ids[4]!=5: return false
+	let kept=cp_data_retain(edit slots: ids.as_mut_slice(), same: b"\x01\x00\x01\x00\x00\x01\x01")
+	return kept==3 and ids[0]==1 and ids[1]==3 and ids[2]==5
+
+pub fn test_cp_data_book() -> bool:
+	facets no_gc, fuel
+	if cp_data_ask(book: true, provider: 0)!=8 or cp_data_ask(book: false, provider: 1)!=8: return false
+	if cp_data_ask(book: true, provider: 2)!=8589934595: return false
+	var ids: FixedArray[u32,3]=fixed_new()
+	ids[0]=3
+	ids[1]=5
+	ids[2]=7
+	if cp_data_root_reads(target: 0, slots: 7, clock: 8, reads: ids.as_slice())!=0: return false
+	if cp_data_root_reads(target: 1, slots: 7, clock: 8, reads: ids.as_slice())!=1: return false
+	if cp_data_root_reads(target: 2, slots: 7, clock: 8, reads: ids.as_slice())!=3: return false
+	if cp_data_root_reads(target: 2, slots: 8, clock: 8, reads: ids.as_slice())!=2: return false
+	if cp_data_failure_cell(start: 7, index: 7, readers: ids.as_slice())!=6: return false
+	if cp_data_failure_cell(start: 7, index: 3, readers: ids.as_slice())!=4: return false
+	if cp_data_failure_cell(start: 7, index: 6, readers: ids.as_slice())!=CP_DATA_NONE: return false
+	if cp_data_failure_cell(start: 2, index: 3, readers: ids.as_slice())!=CP_DATA_NONE: return false
+	let order=b"\x01\x02\x02\x02\x01\x02\x02\x02\x02\x02\x02\x02\x03\x03\x02\x03\x00"
+	for i in 0..<order.len:
+		let row=cp_data_sources(book: true, select: 524288, standins: 2, pages: 1, failures: 1, mutations: 1, ordinal: as_u64(i))
+		if as_u32(row)!=as_u32(order[i]): return false
+		if i==4 and (row>>32)!=1: return false
+	if cp_data_sources(book: false, select: 524288, standins: 2, pages: 1, failures: 1, mutations: 1, ordinal: 1)!=3: return false
+	if cp_data_sources(book: true, select: 0, standins: 0, pages: 1, failures: 0, mutations: 0, ordinal: 0)!=0: return false
+	let boot=b"\x03\x03\x00\x00\x00\x01\x00\x02\x00"
+	for i in 0..<boot.len:
+		if cp_data_question(kind: i, select: 0, boot: true, tail: true, current: false, seed: true, changed: true, lengths: true)!=as_u32(boot[i]): return false
+	if cp_data_question(kind: 8, select: 524288, boot: false, tail: true, current: false, seed: true, changed: true, lengths: true)!=28: return false
+	if cp_data_question(kind: 8, select: 0, boot: false, tail: true, current: true, seed: true, changed: true, lengths: true)!=32: return false
+	if cp_data_question(kind: 9, select: 0, boot: false, tail: true, current: true, seed: true, changed: true, lengths: true)!=CP_DATA_NONE: return false
+	if cp_data_stage_reply(success: false, current: true)!=6: return false
+	if cp_data_stage_reply(success: false, current: false)!=2: return false
+	return cp_data_stage_reply(success: true, current: false)==12
+
+pub fn test_cp_data_clock() -> bool:
+	facets no_gc, fuel
+	if not cp_session_data_due(at: 0x8000000000000000, due: 4, index: 0, prior_at: 0, prior: 0, prior_index: 0): return false
+	if cp_session_data_due(at: 0x7ff8000000000001, due: 1, index: 1, prior_at: 0x7ff8000000000000, prior: 2, prior_index: 0): return false
+	if not cp_session_data_due(at: 0, due: 1, index: 9, prior_at: 0, prior: 2, prior_index: 0): return false
+	if not cp_session_data_due(at: 0, due: 2, index: 0, prior_at: 0, prior: 2, prior_index: 1): return false
+	if cp_session_data_due(at: 0, due: 2, index: 0, prior_at: 0, prior: 2, prior_index: 0): return false
+	if cp_session_data_visit(at: 0, through: 0, last: 0, total: true, fires: 4095)!=4096: return false
+	if cp_session_data_visit(at: 0, through: 0, last: 1, total: true, fires: 4096)!=4097: return false
+	if cp_session_data_visit(at: 0, through: 0, last: 1, total: false, fires: 4096)!=1: return false
+	if cp_session_data_visit(at: 1, through: 0, last: 1, total: false, fires: 1)!=0: return false
+	if cp_session_data_visit(at: 0x7ff8000000000000, through: 0, last: 1, total: false, fires: 1)!=0: return false
+	let tags=b"\x04\x04\x02\x03\x01"
+	for i in 0..<tags.len:
+		if cp_session_data_run_due(data: true, select: 262146, due: i, schedule: true)!=as_u32(tags[i]): return false
+		if cp_session_data_defer(data: true, due: i)!=(i<2): return false
+		if cp_session_data_defer(data: false, due: i): return false
+	return cp_session_data_run_due(data: true, select: 0, due: 1, schedule: true)==0
+
+pub fn test_cp_data_receipt() -> bool:
+	facets no_gc
+	if cp_session_data_receipt(ok: true, outcome: false, consumed: false, attempted: false, recovered: false)!=1: return false
+	if cp_session_data_receipt(ok: false, outcome: false, consumed: true, attempted: false, recovered: false)!=0: return false
+	if cp_session_data_receipt(ok: false, outcome: true, consumed: false, attempted: false, recovered: false)!=0: return false
+	if cp_session_data_receipt(ok: false, outcome: true, consumed: true, attempted: false, recovered: false)!=2: return false
+	if cp_session_data_receipt(ok: false, outcome: true, consumed: true, attempted: true, recovered: false)!=0: return false
+	return cp_session_data_receipt(ok: false, outcome: true, consumed: true, attempted: true, recovered: true)==3
+
+pub fn test_cp_data_carry() -> bool:
+	facets no_gc, fuel
+	var slots: FixedArray[u32,2]=fixed_new()
+	slots[0]=6
+	slots[1]=7
+	for i in 0..<9:
+		let keep=cp_session_data_snapshot(id: i, count: 8, owned: i==1, late: i==2, router: 3, locale: 4, format: 5, mutations: slots.as_slice())
+		if keep!=(i==0): return false
+	if cp_session_data_extract(carryable: true, live: true, has_init: true, equal: true): return false
+	if not cp_session_data_extract(carryable: true, live: true, has_init: false, equal: true): return false
+	if not cp_data_settled(pending_present: true, pending: false, failed_present: true, failed: false, resource: true, value: true): return false
+	if cp_data_settled(pending_present: false, pending: false, failed_present: true, failed: false, resource: true, value: true): return false
+	if cp_data_match_resource(same_source: true, same_count: true, equivalent: true, compatible: false, conforms: true)!=2: return false
+	if cp_data_match_resource(same_source: true, same_count: true, equivalent: false, compatible: true, conforms: true)!=0: return false
+	if cp_data_match_resource(same_source: true, same_count: true, equivalent: true, compatible: true, conforms: true)!=1: return false
+	var events: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	events[0]=1
+	events[2]=2
+	events[3]=6
+	if cp_data_modals(events: events.as_slice(), carried: slots.as_slice(), edit keep: dst.as_mut_slice())!=0: return false
+	if dst[0]!=1 or dst[1]!=0: return false
+	events[3]=5
+	if cp_data_modals(events: events.as_slice(), carried: slots.as_slice(), edit keep: dst.as_mut_slice())!=0: return false
+	if dst[0]!=1 or dst[1]!=1: return false
+	events[2]=3
+	if cp_data_modals(events: events.as_slice(), carried: slots.as_slice(), edit keep: dst.as_mut_slice())!=0: return false
+	if dst[0]!=1 or dst[1]!=1: return false
+	events[2]=4
+	return cp_data_modals(events: events.as_slice(), carried: slots.as_slice(), edit keep: dst.as_mut_slice())==1
+
+pub fn test_cp_data_regions() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,16]=fixed_new()
+	var nodes: FixedArray[u32,1]=fixed_new()
+	var resources: FixedArray[u32,4]=fixed_new()
+	var pairs: FixedArray[u32,4]=fixed_new()
+	rows[0]=CP_DATA_NONE
+	rows[1]=CP_DATA_NONE
+	rows[2]=1
+	rows[7]=1
+	rows[9]=5
+	rows[10]=1
+	rows[15]=1
+	resources[2]=1
+	resources[3]=1
+	if cp_data_delivered_regions(rows: rows.as_slice(), parents: nodes.as_slice(), resources: resources.as_slice(), outer_use: false, window: false, edit pairs: pairs.as_mut_slice())!=2: return false
+	if pairs[0]!=0 or pairs[1]!=0 or pairs[2]!=1 or pairs[3]!=0: return false
+	nodes[0]=5
+	if cp_data_delivered_regions(rows: rows.as_slice(), parents: nodes.as_slice(), resources: resources.as_slice(), outer_use: false, window: false, edit pairs: pairs.as_mut_slice())!=1: return false
+	nodes[0]=4
+	rows[4]=1
+	if cp_data_delivered_regions(rows: rows.as_slice(), parents: nodes.as_slice(), resources: resources.as_slice(), outer_use: false, window: false, edit pairs: pairs.as_mut_slice())!=0: return false
+	rows[13]=1
+	if cp_data_delivered_regions(rows: rows.as_slice(), parents: nodes.as_slice(), resources: resources.as_slice(), outer_use: true, window: true, edit pairs: pairs.as_mut_slice())!=1: return false
+	if pairs[0]!=1: return false
+	for i in 0..<4:
+		resources[i]=1-resources[i]
+		if cp_data_delivered_regions(rows: rows.as_slice(), parents: nodes.as_slice(), resources: resources.as_slice(), outer_use: true, window: true, edit pairs: pairs.as_mut_slice())!=0: return false
+		resources[i]=1-resources[i]
+	rows[8]=2
+	return cp_data_delivered_regions(rows: rows.as_slice(), parents: nodes.as_slice(), resources: resources.as_slice(), outer_use: false, window: false, edit pairs: pairs.as_mut_slice())==CP_DATA_NONE
+
+pub fn test_cp_data_landing() -> bool:
+	facets no_gc, fuel
+	if cp_data_door(length_ok: false, conforms: b"\x01")!=0: return false
+	if cp_data_door(length_ok: true, conforms: b"\x01\x00\x01")!=8589934592: return false
+	if cp_data_door(length_ok: true, conforms: b"\x01")!=4294967297: return false
+	if cp_data_stage_landing(landing: false, identical: true)!=0: return false
+	if cp_data_stage_landing(landing: true, identical: true)!=1: return false
+	if cp_data_stage_landing(landing: true, identical: false)!=2: return false
+	if not cp_data_landing(record_value: true, count: 4, reply_list: true, held_list: true, numeric: true): return false
+	if cp_data_landing(record_value: true, count: 3, reply_list: true, held_list: true, numeric: true): return false
+	if cp_session_data_show(select: 2048, resource: true, answer_list: true, held_list: true, landing: true, same_resource: true, same_held: false, same_reply: true): return false
+	if cp_session_data_http_answer(select: 2048, resource: true, paginated: false, held: true, list: true, named: true)!=2: return false
+	if cp_session_data_http_answer(select: 526336, resource: true, paginated: true, held: true, list: true, named: true)!=0: return false
+	if cp_session_data_http_answer(select: 2048, resource: false, paginated: false, held: true, list: true, named: true)!=1: return false
+	return not cp_data_delivered_interval(present: true, subject: b"a", key: b"b", linked_subject: b"a", linked_key: b"c")
+
+pub fn test_cp_data_guards() -> bool:
+	facets no_gc, fuel
+	var rules: FixedArray[u32,10]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	var settled: FixedArray[u32,1]=fixed_new()
+	rules[0]=1
+	rules[3]=1
+	rules[5]=1
+	ids[0]=2
+	if cp_data_guard_rule(rules: rules.as_slice(), resources: ids.as_slice(), settled: settled.as_slice(), route: 1, start: 0, linked: false)!=0: return false
+	if cp_data_guard_rule(rules: rules.as_slice(), resources: ids.as_slice(), settled: settled.as_slice(), route: 1, start: 0, linked: true)!=1: return false
+	settled[0]=2
+	if cp_data_guard_rule(rules: rules.as_slice(), resources: ids.as_slice(), settled: settled.as_slice(), route: 1, start: 0, linked: true)!=3: return false
+	if cp_data_guard_rule(rules: rules.as_slice(), resources: ids.as_slice(), settled: settled.as_slice(), route: 1, start: 1, linked: true)!=4294967299: return false
+	if cp_data_guard_rule(rules: rules.as_slice(), resources: ids.as_slice(), settled: settled.as_slice(), route: 1, start: 2, linked: true)!=0: return false
+	if cp_data_guard_result(target: 7, allowed: false)!=30064771074: return false
+	if cp_data_check_all_tabs(prior: 1, verdict: 2)!=2 or cp_data_check_all_tabs(prior: 1, verdict: 0)!=1: return false
+	if cp_data_guard_advance(verdict: 2, depth: 1, held: true, redirected: false, same_tab: true, replacement_failed: false)!=3: return false
+	if cp_data_guard_advance(verdict: 2, depth: 2, held: true, redirected: false, same_tab: true, replacement_failed: false)!=2: return false
+	if cp_data_guard_advance(verdict: 2, depth: 2, held: true, redirected: false, same_tab: true, replacement_failed: true)!=3: return false
+	if cp_data_guard_background(verdict: 2, pos: 0)!=3 or cp_data_guard_background(verdict: 2, pos: 1)!=2: return false
+	if cp_data_guard_finish(redirected: true, hold: true, refused: false)!=2: return false
+	if cp_data_guard_finish(redirected: true, hold: true, refused: true)!=3: return false
+	if cp_data_guard_boot(3)!=4 or not cp_data_guard_hop(done: 0, count: 0): return false
+	var dst: FixedArray[u8,6]=fixed_new()
+	if cp_data_redirect_url(pattern: b"/", orig: b"", fragment: b"", same: false, accepts: true, edit dst: dst.as_mut_slice())!=CP_DATA_NONE: return false
+	return cp_data_redirect_url(pattern: b"\xff", orig: b"", fragment: b"", same: false, accepts: false, edit dst: dst.as_mut_slice())==CP_DATA_NONE
+
+pub fn test_cp_data_incomplete_modal() -> bool:
+	facets no_gc, fuel
+	var events: FixedArray[u32,2]=fixed_new()
+	var carried: FixedArray[u32,1]=fixed_new()
+	var keep: FixedArray[u8,1]=fixed_new()
+	events[0]=1
+	if cp_data_modals(events: events.as_slice(), carried: carried.as_slice(), edit keep: keep.as_mut_slice())!=1: return false
+	events[0]=2
+	return cp_data_modals(events: events.as_slice(), carried: carried.as_slice(), edit keep: keep.as_mut_slice())==1
+
+pub fn test_cp_data_book_gates() -> bool:
+	facets no_gc, fuel
+	if not cp_session_data_book(query: 1, select: 0, book: true, failed: false, target: false, http: true, valid_index: false): return false
+	if cp_session_data_book(query: 1, select: 0, book: true, failed: true, target: true, http: false, valid_index: true): return false
+	if cp_session_data_book(query: 2, select: 0, book: true, failed: false, target: true, http: true, valid_index: false): return false
+	if cp_session_data_book(query: 3, select: 0, book: true, failed: false, target: true, http: false, valid_index: true): return false
+	if cp_session_data_book(query: 4, select: 524288, book: true, failed: false, target: true, http: false, valid_index: false): return false
+	if cp_session_data_book(query: 5, select: 0, book: true, failed: false, target: false, http: true, valid_index: true): return false
+	if not cp_session_data_book(query: 3, select: 524288, book: true, failed: true, target: false, http: true, valid_index: false): return false
+	if cp_session_data_book(query: 3, select: 524288, book: false, failed: false, target: false, http: true, valid_index: false): return false
+	for i in 0..<5:
+		let ok=cp_session_data_publish(resource: i!=0, live: i!=1, module_live: i!=2, conforms: i!=3, package: b"local/")
+		if ok!=(i==4): return false
+	if cp_session_data_publish(resource: true, live: true, module_live: true, conforms: true, package: b"local"): return false
+	if cp_session_data_publish(resource: true, live: true, module_live: true, conforms: true, package: b"local/\xff"): return false
+	if cp_session_data_publish(resource: true, live: true, module_live: true, conforms: true, package: b"vendor/"): return false
+	if not cp_session_data_delivery(select: 2, schedule: true, unlanded: false): return false
+	if cp_session_data_delivery(select: 2, schedule: true, unlanded: true): return false
+	if cp_session_data_delivery(select: 0, schedule: true, unlanded: false): return false
+	for i in 0..<8:
+		let kind=cp_session_data_value(data: (i&1)!=0, state: (i&2)!=0, valid: (i&4)!=0, aggregate: true)
+		if i==7:
+			if kind!=1: return false
+		else if kind!=0: return false
+	return cp_session_data_value(data: true, state: true, valid: true, aggregate: false)==2
+
+pub fn test_cp_data_commit_gate() -> bool:
+	facets no_gc, fuel
+	for bits in 0..<8:
+		let select=(bits&2)<<10
+		let clear=cp_session_data_rested(data: (bits&1)!=0, select:, record_value: (bits&4)!=0)
+		if clear!=(bits==7): return false
+	if cp_data_admitted(select: 2048, mask: 2048, product: true, regions: true, missing: false, linked: true, interval: true): return false
+	if not cp_data_admitted(select: 2048, mask: 2048, product: true, regions: true, missing: false, linked: true, interval: false): return false
+	if cp_data_admitted(select: 2048, mask: 0, product: true, regions: true, missing: false, linked: true, interval: false): return false
+	if cp_data_admitted(select: 2048, mask: 2048, product: true, regions: true, missing: true, linked: true, interval: false): return false
+	return cp_data_delivers(1) and not cp_data_delivers(0) and not cp_data_delivers(CP_DATA_NONE)
+
+pub fn test_cp_data_guard_span() -> bool:
+	facets no_gc, fuel
+	var rules: FixedArray[u32,5]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	rules[2]=1
+	rules[3]=1
+	if cp_data_guard_rule(rules: rules.as_slice(), resources: ids.as_slice(), settled: ids.as_slice(), route: 0, start: 0, linked: true)!=4: return false
+	rules[2]=2
+	rules[3]=0
+	return cp_data_guard_rule(rules: rules.as_slice(), resources: ids.as_slice(), settled: ids.as_slice(), route: 0, start: 0, linked: true)==4
+
+pub fn test_cp_data_issuer() -> bool:
+	facets no_gc, fuel
+	if cp_session_data_source(kind: 0, index: 2, count: 3, resource_source: 9, mutation_source: 8)!=8589934601: return false
+	if cp_session_data_source(kind: 0, index: 3, count: 3, resource_source: 9, mutation_source: 8)!=0xffffffffffffffff: return false
+	if cp_session_data_source(kind: 1, index: 2, count: 3, resource_source: 9, mutation_source: 8)!=0xffffffff00000009: return false
+	if cp_session_data_source(kind: 2, index: 3, count: 0, resource_source: 9, mutation_source: 8)!=0xffffffff00000008: return false
+	if cp_session_data_source(kind: 3, index: 2, count: 3, resource_source: 9, mutation_source: 8)!=0xffffffffffffffff: return false
+	var buf: FixedArray[u64,6]=fixed_new()
+	let flags=b"\x01\x00\x01\x00"
+	if cp_session_data_basis(owned: flags, derives: 2, resources: 2, data: true, book: true, edit order: buf.as_mut_slice())!=6: return false
+	if buf[0]!=1 or buf[1]!=3 or buf[2]!=4294967296 or buf[3]!=4294967297 or buf[4]!=8589934592 or buf[5]!=8589934593: return false
+	if cp_session_data_basis(owned: b"\x00\x02", derives: 0, resources: 0, data: true, book: true, edit order: buf.as_mut_slice())!=CP_DATA_NONE: return false
+	if cp_session_data_basis(owned: b"\x00", derives: 3, resources: 3, data: true, book: true, edit order: buf.as_mut_slice())!=CP_DATA_NONE: return false
+	if buf[0]!=1: return false
+	if cp_session_data_basis(owned: flags, derives: 4, resources: 2, data: false, book: true, edit order: buf.as_mut_slice())!=6: return false
+	if cp_session_data_basis(owned: flags, derives: 1, resources: 2, data: true, book: false, edit order: buf.as_mut_slice())!=3: return false
+	return cp_session_data_basis(owned: b"", derives: 0, resources: 0, data: true, book: true, edit order: buf.as_mut_slice())==0

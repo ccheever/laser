@@ -4,3 +4,11 @@ defaults.lsrk	192	< to <=	db_slot starts at one and returns a positive or negati
 table.lsrk	18	< to <=	At four bytes, a nonempty key exceeds the remaining length and an empty one lacks the entire value header. Both cases return -2.
 wire.lsrk	44	> to >= on mark	At mark equal to p, p minus mark is zero and the adjacent guard already rejects any difference under four bytes.
 wire.lsrk	51	> to >=	At DB_FULL minus four the computed result is exactly DB_FULL. Both branches return the same sentinel.
+lookup.lsrk	15	2 to 3	The lower third also picks a pivot in [lo,hi) and preserves the search invariant.
+lookup.lsrk	19	< to <=	Equality returns on the preceding line.
+lookup.lsrk	19	0 to 1	After equality returns, integer comparison below one is the same as negative.
+bindings.lsrk	19	> to >=	All callers must reserve a spare row. Weakening the precondition only changes out-of-contract calls.
+bindings.lsrk	19	and to or	The published contract requires both capacities. The weaker condition accepts those same valid calls.
+bindings.lsrk	24	> to >=	db_lookup always returns a signed one-based position. Zero cannot occur.
+bindings.lsrk	34	< to <=	db_lookup always returns a signed one-based position. Zero cannot occur.
+bindings.lsrk	37	> to >=	db_lookup always returns a signed one-based position. Zero cannot occur.

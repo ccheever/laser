@@ -12,17 +12,14 @@ pub(in crate::warnings) fn observe(e:&Expr,s:&Scope,shapes:&Shapes)->Result<Ty,T
 }
 impl Tree{
     pub fn counts(c:&Checked<'_>)->Tree{
-        let Projection{mut tree,inputs}=Projection::new(c);
+        let Projection{mut tree,loans,..}=Projection::<true>::new(c);
         let mut p=0;
         let replies=ANSWERS.with(|a|a.take());
-        for (index,input) in inputs.iter().enumerate(){
-            let span=tree.sites[index];
-            let next=u32::try_from(tree.coordinates.len()).unwrap();
-            let code=*tree.coordinates.entry(span).or_insert(next);
-            tree.data[p+8..p+12].copy_from_slice(&code.to_le_bytes());
+        for _ in 0..tree.sites.len(){
+            let loan=u32::from_le_bytes(tree.data[p+8..p+12].try_into().unwrap()) as usize;
             if tree.data[p+20]==54{
-                let Input::Expr(x)=input else{unreachable!()};
-                tree.data[p+37]=replies.get(&(*x as *const Expr)).copied().unwrap_or(0);
+                let Input::Expr(x)=loans[loan] else{unreachable!()};
+                tree.data[p+37]=replies.get(&(x as *const Expr)).copied().unwrap_or(0);
             }
             p+=21+u32::from_le_bytes(tree.data[p+12..p+16].try_into().unwrap()) as usize;
         }

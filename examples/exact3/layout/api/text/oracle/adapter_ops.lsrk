@@ -1,0 +1,54 @@
+// Credit stays full width even when a caller offers usize::MAX. No
+// single packed record can consume more parts than it contains words.
+@export_abi
+pub fn la_text_credit(op: u32, edit s: Slice[u32], data: Slice[u32], left: u64) -> u64:
+	requires s.len>=8 and data.len>=19
+	var n=data.len
+	if left<as_u64(n): n=as_u32(left)
+	s[5]=n
+	let digest=la_text_hash(op:, edit s:, data:)
+	return left-as_u64(n-s[5])
+
+// Canonical field words include all endpoint halves and float bits.
+@export_abi
+pub fn la_text_equal(a, b: Slice[u32]) -> bool:
+	facets fuel
+	if a.len!=b.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	return true
+
+// Compare wide endpoints before the remaining key and paragraph bytes.
+@export_abi
+pub fn la_text_order_request(op: u32, bounds: Slice[u64], v: Slice[u32], left, right: Slice[u8], x, y: u64) -> i32:
+	requires bounds.len>=8 and v.len>=24
+	let order=la_shape_range_cmp(a: bounds, b: bounds.tail(4))
+	if order!=0: return order
+	return la_text_pair(op:, v:, left:, right:, x:, y:, same: false)
+
+// Only commit the last cluster after a complete, accepted window.
+// The empty window checks just the request and substituted face.
+@export_abi
+pub fn la_text_validate(op: u32, bounds: Slice[u64], v: Slice[u32], text: Slice[u8], edit cursor: Slice[u32]) -> bool:
+	facets fuel
+	requires bounds.len>=4 and v.len>=14 and cursor.len>=2
+	for i in 0..<4:
+		if bounds[i]>as_u64(text.len): return false
+	let p=LaShapeParagraph(id: 0, text: LaSpan(start: 0, count: text.len), hash: 0)
+	var input=la_text_input(v:, p:)
+	input.target=LaRange(start: as_u32(bounds[0]), end: as_u32(bounds[1]))
+	input.context=LaRange(start: as_u32(bounds[2]), end: as_u32(bounds[3]))
+	let req=la_shape_input_request(input)
+	if op==5: return la_shape_request_is_valid(req:, store: text)
+	let font=LaFontInstance(index: v[12], size_bits: v[13])
+	if not la_shape_request_accepts_font(req:, store: text, font:): return false
+	let words=v.tail(14)
+	if words.len%5!=0: return false
+	var previous=LaOptionalId(present: cursor[0]!=0, id: cursor[1])
+	for i in 0..<(words.len/5):
+		let glyph=la_text_glyph(words:, index: i)
+		if not la_shape_request_accepts_glyph(req:, store: text, glyph:, previous:): return false
+		previous=LaOptionalId(present: true, id: glyph.cluster)
+	cursor[0]=la_text_bit(previous.present)
+	cursor[1]=previous.id
+	return true

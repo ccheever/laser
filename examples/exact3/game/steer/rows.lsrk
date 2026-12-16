@@ -1,0 +1,27 @@
+
+pub record StPoseRow:
+	live: u32
+	generation: u32
+	tx: u32
+	ty: u32
+	tz: u32
+	qx: u32
+	qy: u32
+	qz: u32
+	qw: u32
+	sx: u32
+	sy: u32
+	sz: u32
+	ax: u32
+	ay: u32
+	az: u32
+
+pub record StRates:
+	code: u32
+	max_speed: f32
+	turn_rate: f32
+	hz: u32
+
+pub record StDiagnostic:
+	code: u32
+	debug: u32

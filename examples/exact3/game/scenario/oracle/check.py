@@ -1,4 +1,5 @@
 """Rebuild the reference, generate framed little-endian cases and test the K owner."""
+from results import validate
 import hashlib, json, os, platform, re, subprocess, sys
 from pathlib import Path
 
@@ -20,6 +21,12 @@ def run(*args, cwd=None, reject=False, env=None):
         print(p.stdout[-4000:],flush=True)
         raise RuntimeError(command)
     return p.stdout
+
+def parity(path,group=None):
+    raw=run(laser,'test',path,'--json','--native-timeout-ms','3600000',reject=group is not None)
+    assert log[-1]['status']==int(group is not None)
+    log[-1]['parity']=validate(path,raw,group)
+    return log[-1]['parity']['tests']
 
 def compiler_pin():
     env='K_PIN' if os.environ.get('K_PIN') else 'LASER_PIN'
@@ -129,15 +136,16 @@ def main():
     tests['bounds']=''
     tests['audit']=''
     tests['tree']=''
+    tests['rows']=''
+    tests['space']=''
     tests['limits']=''
     suite=s/'suite.lsrk'
     suite.write_text(body+replay+''.join(tests.values()))
     ev['suite_audit']=audit(suite.read_text())
-    result=run(laser,'test',suite)
-    print(result[-400:],flush=True)
+    count=parity(suite)
+    print(count,'native tests passed per arm',flush=True)
     run(laser,'build',suite,'--target=wasm32','--lean','--release','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576','-o',s/'suite.wasm')
     wasm=run('node','oracle/wasm.mjs',s/'suite.wasm')
-    count=suite.read_text().count('pub fn test_sc_')
     assert int(wasm.split()[0])==count
     from paths import observe
     observe(s,run,laser,suite,ev)
@@ -155,12 +163,10 @@ def main():
         assert unit.count(old)==1,old
         if group not in controls:
             mutant.write_text(unit)
-            run(laser,'test',mutant)
+            parity(mutant)
             controls.add(group)
         mutant.write_text(unit.replace(old,new))
-        result=run(laser,'test',mutant,reject=True)
-        if 'test_sc_'+group not in result: raise RuntimeError(result[-1000:])
-        if not re.search('FAIL test_sc_'+group+'_',result): raise RuntimeError(result[-1000:])
+        parity(mutant,group)
         killed.append(line)
         print('refused',len(killed),group,flush=True)
     ev['rungs'][2]=dict(vectors=sum(ev['vectors'].values()),mutations=killed,

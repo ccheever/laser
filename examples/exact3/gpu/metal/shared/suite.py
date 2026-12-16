@@ -7,6 +7,9 @@ import struct
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path("oracle").resolve()))
+from test_report import completed
+
 
 def pack(data):
     return 'b"'+''.join(f'\\x{x:02x}' for x in data)+'"'
@@ -179,7 +182,7 @@ def verify(work,run):
     counts=generate(work)
     laser=os.environ['LASER']
     tests=json.loads(run([laser,'test',work/'seams.lsrk','--json'],'seams-test.log'))
-    assert tests['ok'] and set(tests['arms'])=={'pilot','native-o3','native-asan-ubsan'}
+    completed(tests,work/'seams.lsrk')
     run([laser,'build',work/'seams.lsrk','--target=wasm32','--release','--lean','-o',work/'seams.wasm'],'seams-wasm-build.log')
     ran=int(run(['node','shared/portable.mjs',work/'seams.wasm'],'seams-wasm.log'))
     assert ran==tests['passed'] and ran>0
@@ -195,7 +198,9 @@ if __name__=='__main__':
         harvest(work,run,True)
     if sys.argv[1:] == ['replay']:
         generate(work,os.getenv('FOCUS',''))
-        print(run([os.environ['LASER'],'test',work/'seams.lsrk','--json'],''))
+        tests=json.loads(run([os.environ['LASER'],'test',work/'seams.lsrk','--json'],''))
+        completed(tests,work/'seams.lsrk')
+        print(tests['passed'])
         run([os.environ['LASER'],'build',work/'seams.lsrk','--target=wasm32','--release','--lean','-o',work/'seams.wasm'],'')
         print(run(['node','shared/portable.mjs',work/'seams.wasm'],''))
     else:

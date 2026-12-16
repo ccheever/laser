@@ -3,6 +3,7 @@ from join import read
 import re
 
 edits = [
+    ('font_axes','if not s.eq_at(at,b"fvar"): continue','if not s.eq_at(at,b"fvar"): break'),
     ('bundled','if size==0:', 'if size!=0:'),
     ('targets','event>=16','false'),
     ('images','kind==1 or kind==2','kind==1'),

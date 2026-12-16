@@ -1,0 +1,1325 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "commands": [
+    {
+      "cmd": "rustc --version",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/android_cases.rs @flags -L . -lstatic=manual -o android_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/android_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/android_controls.rs @flags -L . -lstatic=manual -o android_controls",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/android_controls",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/android_controls",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/android_controls",
+      "exit": 0
+    }
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "android_cases": {
+    "cases": 192,
+    "steps": 1064
+  },
+  "tests": {
+    "ok": true,
+    "passed": 312,
+    "failed": 0,
+    "pilot_fuel": 200000000,
+    "fuel_exhausted": 0,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "failures": [],
+    "elapsed_ms": 33346.257,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "replay.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_android_packet_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_35",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_36",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_37",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_38",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_39",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_40",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_41",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_42",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_43",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_44",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_45",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_46",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_47",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_48",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_49",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_50",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_51",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_52",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_53",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_54",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_55",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_56",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_57",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_58",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_59",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_60",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_61",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_62",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_63",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_64",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_65",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_66",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_67",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_68",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_69",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_70",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_71",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_72",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_73",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_74",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_75",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_76",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_77",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_78",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_79",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_80",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_81",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_82",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_83",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_84",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_85",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_86",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_87",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_88",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_89",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_90",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_91",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_92",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_93",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_94",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_95",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_96",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_97",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_98",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_99",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_100",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_101",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_102",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_103",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_104",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_105",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_106",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_107",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_108",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_109",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_110",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_111",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_112",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_113",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_114",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_115",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_116",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_117",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_118",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_119",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_120",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_121",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_122",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_123",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_124",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_125",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_126",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_127",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_128",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_129",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_130",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_131",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_132",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_133",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_134",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_135",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_136",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_137",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_138",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_139",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_140",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_141",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_142",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_143",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_144",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_145",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_146",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_147",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_148",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_149",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_150",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_151",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_152",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_153",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_154",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_155",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_156",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_157",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_158",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_159",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_160",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_161",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_162",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_163",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_164",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_165",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_166",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_167",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_168",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_169",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_170",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_171",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_172",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_173",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_174",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_175",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_176",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_177",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_178",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_179",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_180",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_181",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_182",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_183",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_184",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_185",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_186",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_187",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_188",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_189",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_190",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_191",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_192",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_193",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_194",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_195",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_196",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_197",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_198",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_199",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_200",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_201",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_202",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_203",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_204",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_205",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_206",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_207",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_208",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_209",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_210",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_211",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_212",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_213",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_214",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_215",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_216",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_217",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_218",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_219",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_220",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_221",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_222",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_223",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_224",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_225",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_226",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_227",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_228",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_229",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_230",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_231",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_232",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_233",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_234",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_235",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_236",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_237",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_238",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_239",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_240",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_241",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_242",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_243",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_244",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_245",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_246",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_247",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_248",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_249",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_250",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_251",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_252",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_253",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_254",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_255",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_256",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_257",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_258",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_259",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_260",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_261",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_262",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_263",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_264",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_265",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_266",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_267",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_268",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_269",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_270",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_271",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_272",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_273",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_274",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_275",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_276",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_277",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_278",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_279",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_280",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_281",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_282",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_283",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_284",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_285",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_286",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_287",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_288",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_289",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_290",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_291",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_292",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_293",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_294",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_295",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_296",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_297",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_298",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_299",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_300",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_301",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_302",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_303",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_304",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_305",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_306",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_307",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_308",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_309",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_310",
+            "status": "passed"
+          },
+          {
+            "name": "test_android_packet_311",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
+  },
+  "android_controls": {
+    "skip": {
+      "answers": 168,
+      "effects": 120
+    },
+    "replace": {
+      "answers": 168,
+      "effects": 120
+    }
+  }
+}

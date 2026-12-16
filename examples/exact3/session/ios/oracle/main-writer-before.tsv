@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+main.lsrk	7	1	job.len<18	false	SURVIVED	127	if job.len<18: return 8
+main.lsrk	15	1	and	or	refused	130	if prev==4 and ok: return 5
+main.lsrk	19	1	not ok	true	refused	109	if not ok: return 8
+main.lsrk	27	1	!=	==	refused	117	if status!=0 or job[4]!=0: return 8
+main.lsrk	27	1	or	and	refused	120	if status!=0 or job[4]!=0: return 8
+main.lsrk	29	1	==	!=	refused	126	if job[3]==3: return 2

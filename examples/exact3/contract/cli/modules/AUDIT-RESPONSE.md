@@ -1,5 +1,82 @@
 # Independent audit response
 
+## Round 3
+
+The reviewer confirmed the three source rows and both replay rows in
+[coverage.csv](coverage.csv). The new cases exercise existing K behaviour.
+There was no implementation change. All twelve base files match snapshot
+007 byte for byte. The check compares them with the newest snapshot.
+
+### 1. Unsigned limit rounding
+
+On compiler update 7 I removed the low bit from the conversion in
+[cli_m_float](bounds.lsrk) in a scratch copy. N2 still passed all
+273 tests before the new Rust vectors. At 2^63 the distance to the
+next representable double is 2,048. A maximum of 9,223,372,036,854,776,833
+is one above the midpoint. Dropping the low bit makes the maximum
+round down and rejects the legal value 9,223,372,036,854,777,856.
+
+[The new Rust inputs](oracle/cases.rs) include the reviewer's R01 and
+R02 with both neighbouring doubles accepted. They also vary min and
+max one integer below, at and one above each midpoint, including the
+one just below 2^64. Each comparison tests the neighbouring doubles
+and one additional double outward on either side. The two midpoint
+ties round in opposite directions. The oracle compares the changed
+file and all ordered diagnostics. N2 now fails expand_260 through
+expand_262, including the exact R01 example. The other 286 tests
+passed with the fault present.
+
+### 2. Empty option name and merge capacity
+
+N5 passed the previous 273 tests. The parser cannot spell an empty
+option name, so the new cases construct the syntax tree directly.
+A path of `[` is too short to identify a list. A path of `[]` must
+visit the empty-named option, rewrite its list and report an error
+for a scalar. Both inputs run through Rust desugar and K expansion.
+The N5 change fails expand_275 and passes the other 288 tests.
+
+N11 only affects the workspace retry threshold. The private
+[order test](oracle/replay.lsrk) now requires success with exactly
+four unused words for four pairs, then status 2 with three words.
+The stricter guard failed this test even before adding the Rust
+vectors. [The fault table](oracle/faults.tsv) permanently seeds all
+three changes.
+
+### 3. Checks the reviewer could not complete
+
+The [harness](oracle/check.py) now checks the update 7 Laser JSON
+report for each replay. It requires a complete entry for the requested
+file, all three arms, exact test names, consistent totals and no
+invalidated tests. Every targeted fault must fail a named test.
+With LANE_ROOT and RUST_TREE unset, the standalone K build passed all
+289 tests on native, ASan/UBSan and Pilot.
+
+The full check also passed all 289 tests on Wasm. Six fresh kmutate
+samples for each of bounds.lsrk, rewrite.lsrk and json.lsrk produced
+16 named Wasm test failures and two compiler rejections. None survived.
+The other twelve files kept their 72 samples from commit 6df33a1156
+under compiler 335a4d45. The harness compared the source bytes with
+that commit and verified the old vectors were unchanged before it
+reused those records. The three equivalent changes are listed in
+[mutation-survivors.tsv](mutation-survivors.tsv).
+
+To reproduce the scoped sweep with the original history available, run
+
+```sh
+CLI_MODULES_AUDIT_FROM=6df33a115696524acb10bb600548da665a8e99c6 \
+CLI_MODULES_RESAMPLE=bounds.lsrk,json.lsrk,rewrite.lsrk ./check.sh
+```
+
+An ordinary `./check.sh` runs all fifteen files from the current checkout.
+
+All 41 targeted faults failed named tests. The installed binding
+observed operations 0, 2, 3 and 6 in the unfiltered Rust suite. An
+additional comparison of records observed operation 4 and matched
+stock Rust. The stock and adapted contract suites each failed the same
+116 tests outside the group. Both passed all ten assigned tests and all
+19 dependent tests. The only failed step was integration. See the
+[report](REPORT.md) and [full evidence](evidence.json).
+
 ## Round 2
 
 The [ledger](coverage.csv) marked modules.rs and shape_schema.rs partial

@@ -34,7 +34,7 @@
                     4=>{
                         kept=self.views.iter().map(|v|Some(v.keep())).collect();
                         previous=Some(std::mem::replace(&mut self.sim,loaded.take().unwrap()));
-                        views=self.specs.iter().map(ViewStart::make).collect();
+                        views=self.specs.iter().map(Screen::make).collect();
                     }
                     5=>same=views[i].id()==self.views[i].id(),
                     6=>{

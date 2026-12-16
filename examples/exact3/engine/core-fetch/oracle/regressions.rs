@@ -198,6 +198,14 @@ fn main() {
             &vec![Value::Number(1.); count],
         );
     }
+    // A long string that every escape form lengthens: controls, quotes, UTF-8.
+    for repeat in [1, 1000, 400_000] {
+        let mut p = plan("json", "");
+        let s = ty(&mut p, TypeKind::String, "string", None, &[]);
+        param(&mut p, "x", s);
+        let arg = "\u{1}é\"".repeat(repeat);
+        c.request(&format!("P1 string {}", arg.len()), &p, &[Value::str(&arg)]);
+    }
     let mut p = plan("", "");
     let s = ty(&mut p, TypeKind::String, "string", None, &[]);
     param(&mut p, "x", s);
@@ -254,6 +262,34 @@ fn main() {
     ] {
         let current = if first == "nota" { "https://a.example/" } else { first };
         c.link_from(&p, list, first, current, header);
+    }
+    // Long IDNA hosts: one label of 10,000 é, and 4,000 labels of é.
+    let idna = [
+        format!("https://{}.com/", "é".repeat(10_000)),
+        format!("https://{}com/", "é.".repeat(4_000)),
+        format!("https://{}com/", "a.".repeat(40_000)),
+    ];
+    for url in &idna {
+        c.compare(
+            ("IDNA", url.len()),
+            reference::normalized_request_url(url),
+            candidate::normalized_request_url(url),
+        );
+        if std::env::var_os("TIME").is_some() {
+            let mut times = [Vec::new(), Vec::new()];
+            for _ in 0..9 {
+                let start = std::time::Instant::now();
+                std::hint::black_box(reference::normalized_request_url(url));
+                times[0].push(start.elapsed().as_secs_f64() * 1e3);
+                let start = std::time::Instant::now();
+                std::hint::black_box(candidate::normalized_request_url(url));
+                times[1].push(start.elapsed().as_secs_f64() * 1e3);
+            }
+            for t in &mut times {
+                t.sort_by(f64::total_cmp)
+            }
+            eprintln!("TIME IDNA {} Rust {:.3} ms K {:.3} ms", url.len(), times[0][4], times[1][4]);
+        }
     }
     let long = format!("https://{}com/", "㍿.".repeat(50));
     for url in [

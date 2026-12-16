@@ -1,5 +1,6 @@
 if [ -n "${CHECK_ENV:-}" ]; then source "$CHECK_ENV"; fi
 source oracle/env.sh
+export PORT_DIR="$PWD"
 export LC_ALL=C
 "$LASER" build "$s/port.lsrk" --release --lean --target=native64 --emit-abi "$s/abi" --static-lib "$s/libport.a" --json > "$s/build.json"
 export BINDINGS="$s/abi/port.rs"

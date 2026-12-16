@@ -1,5 +1,19 @@
 ## For the lead
 
+The publication-files seam supplies the missing document operations.
+region_tx imports the shared WebFile index and uses web_files_load,
+web_files_find, web_files_content_rfind, web_files_insert,
+web_files_splice and web_files_store. The map can return full bytes
+through the imported row's body and body_len. No change to that
+record is needed. Host settlement, Oxc template closure, import-map
+markup and the publication census still require their own providers.
+tx_lazy now gathers selected files and applies the pending batch in a
+single K invocation. No path lookup, sort or file insertion is needed
+from the host. The remaining input is the frozen plan encoding and its
+keep-resource view. The publication map cannot supply either.
+A future native and Wasm interface that can keep this index alive over
+a host call would avoid reloading every file for each document read.
+
 Use [order](order). Keep the frozen WebTxDoc and WebActivationCache
 declarations. Resolve web_events_hook_error from events, web_regions_chunk,
 web_regions_sri and web_regions_pairs from regions, web_keep_indices and
@@ -35,7 +49,9 @@ and resource input pairs with exclusive ends. The route query takes the
 same inputs and adds root and mutation continuation pairs. Keep action
 order. Do not precompute an instruction list or intern source names.
 
-## Join at 3185ddd2c0
+## Historical join at 3185ddd2c0
+
+The lead fixed the images import resolution before 03cc742837.
 
 The 38 selected groups pull in history. All 580 source paths assemble
 without a duplicate declaration. Native verification stops on the
@@ -61,3 +77,26 @@ reported declaration is motion_easing_validate. A separate diagnostic
 omitting CSS as well assembled 486 source paths in 38 groups and passed
 laser check. The 39-group join remains blocked. No hold or shared file
 was changed here.
+
+## Verification after the publication changes
+
+At integration revision 03cc742837 plus the transaction changes, the
+lead's join.build selected 42 groups and the shared modules. The motion
+crate is outside the 42 groups, as the lead subsequently clarified. All 30 transaction sources were in the 688-source
+join. Native and Wasm each approved 43,935 sites and kept 19,138 checks
+under 3214567e. The scratch join used the published group order. This is
+a build result only. The integrated Cargo comparison uses the transaction
+adapter, with the other groups' shipping Rust bodies.
+
+## For the lead after aa4e82d684
+
+The same scratch join with all 42 groups stops at ten conflicting
+declarations in oracle/join.py before compilation. The exact same list
+occurs without transaction. Nine come from bindings' core-eval route
+vendor and routing/vendor/route/routing_route.lsrk. The two in codec
+are rtQuoted and rtParse. The seven in location are rtComponent,
+rtSegment, rtSearch, rtFragment, rtCanonical, rtIncoming and rtProtocol.
+The tenth is web_split_stack in split/selector.lsrk and
+history/route_split_cold.lsrk. The respective owners need to reconcile
+these declarations. No hold or shared source changed in this lane.
+The transaction input hash is unchanged after the merge.

@@ -1,11 +1,12 @@
+from "queue_types.lsrk" import WgQueued
 // Session image: generation, capabilities, loss kind (0 live, 1 simulated,
 // 2 physical), current submission id, optional target encoded as index+1,
-// target generation, staged flag, queued count, read cursor and staged id.
+// target generation, staged flag, queued count, read cursor, staged id and selected opaque frame slot.
 @export_abi
 pub fn wg_open(edit session: Slice[u64], generation, caps: u32) -> bool:
 	session[0]=as_u64(generation)
 	session[1]=as_u64(caps)
-	for i in 2..<10: session[i]=0
+	for i in 2..<11: session[i]=0
 	return true
 
 @export_abi
@@ -60,11 +61,15 @@ pub fn wg_regular(requested: u32) -> u32:
 // Driver stores opaque frame objects in the slots requested by K. Returns
 // 0 begin, 1 enqueue, 2 refuse lost, 3 request larger storage.
 @export_abi
-pub fn wg_start(edit session: Slice[u64], edit ids: Slice[u64], id: u64, signaled: bool) -> u32:
+pub fn wg_start(edit session: Slice[u64], edit ids: Slice[WgQueued], id: u64, signaled: bool) -> u32:
 	if not signaled and session[6]!=0:
 		let at=session[8]+session[7]
 		if at>=as_u64(ids.len): return 3
-		ids[as_u32(at)]=id
+		let index=as_u32(at)
+		var target=ids[index].slot
+		if target==0: target=index+1
+		ids[index]=WgQueued(id:, slot: target)
+		session[10]=as_u64(target-1)
 		session[7]=session[7]+1
 		return 1
 	session[3]=id
@@ -83,23 +88,28 @@ pub fn wg_stage(edit session: Slice[u64], active: bool) -> bool:
 	return true
 
 @export_abi
-pub fn wg_next(edit session: Slice[u64], ids: Slice[u64], reverse: bool) -> u32:
+pub fn wg_next(edit session: Slice[u64], ids: Slice[WgQueued], reverse: bool) -> u32:
 	if session[6]!=0 or session[7]==0: return 4294967295
 	session[7]=session[7]-1
 	var slot=session[8]
 	if reverse: slot=slot+session[7]
 	else: session[8]=slot+1
 	if session[7]==0: session[8]=0
-	session[3]=ids[as_u32(slot)]
+	let row=ids[as_u32(slot)]
+	session[3]=row.id
+	session[10]=as_u64(row.slot-1)
 	return as_u32(slot)
 
 // Reclaim the consumed prefix before asking the host for a larger loan.
 @export_abi
-pub fn wg_compact(edit session: Slice[u64], edit ids: Slice[u64]) -> u32:
+pub fn wg_compact(edit session: Slice[u64], edit ids: Slice[WgQueued]) -> u32:
 	facets fuel
 	let n=as_u32(session[7])
 	let first=as_u32(session[8])
-	for i in 0..<n: ids[i]=ids[first+i]
+	for i in 0..<n:
+		let tmp=ids[i]
+		ids[i]=ids[first+i]
+		ids[first+i]=tmp
 	session[8]=0
 	return n
 
@@ -122,7 +132,7 @@ pub fn wg_recover(loss, generation: u32, physical, web, forced: bool, done: u32)
 // Cancel the staged submission before FIFO waiters. The active reply
 // identifier is restored from the stage or read from the requested slot.
 @export_abi
-pub fn wg_cancel(edit session: Slice[u64], ids: Slice[u64]) -> u32:
+pub fn wg_cancel(edit session: Slice[u64], ids: Slice[WgQueued]) -> u32:
 	if session[6]!=0:
 		let restored=wg_stage(edit session:, active: false)
 		return 1
@@ -132,3 +142,17 @@ pub fn wg_cancel(edit session: Slice[u64], ids: Slice[u64]) -> u32:
 @export_abi
 pub fn wg_pre_poll(web, signaled: bool) -> bool:
 	return web and signaled
+
+// Reorder the queue for the debug seed without moving any host frame.
+@export_abi
+pub fn wg_reverse(edit rows: Slice[WgQueued], first, count: u32) -> bool:
+	requires first<=rows.len
+	facets fuel
+	if count>rows.len-first: return false
+	for i in 0..<count/2:
+		let a=first+i
+		let b=first+count-1-i
+		let tmp=rows[a]
+		rows[a]=rows[b]
+		rows[b]=tmp
+	return true

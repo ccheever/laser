@@ -33,12 +33,19 @@ pub fn gn_motion(mouse, owned: bool) -> bool:
 
 // Preserve signed zeros and NaN payloads when reversing direction.
 @export_abi
-pub fn gn_wheel(x, y: u64, pixels: bool, scale: f64, edit dst: Slice[u64]) -> bool:
+pub fn gn_wheel(x, y: u64, pixels: bool, scale_bits: u64, edit dst: Slice[u64]) -> bool:
 	if dst.len<3: return false
 	dst[0]=x^0x8000000000000000
 	dst[1]=y^0x8000000000000000
 	dst[2]=f64_to_bits(1.0)
-	if pixels: dst[2]=f64_to_bits(scale*16.0)
+	if pixels:
+		// Rust quiets signaling NaNs but preserves the sign and payload.
+		// K canonicalizes arithmetic NaNs, so keep these in integer form.
+		if (scale_bits&0x7fffffffffffffff)>0x7ff0000000000000:
+			dst[2]=scale_bits|0x0008000000000000
+		else:
+			let scale=f64_from_bits(scale_bits)
+			dst[2]=f64_to_bits(scale*16.0)
 	return true
 
 // Two output words are buttons and open contact. Emit 0 nothing,

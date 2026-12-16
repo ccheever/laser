@@ -4,8 +4,8 @@
 |---|---|---|
 | ENVELOPE_VERSION | OP_VERSION | Constant 1 |
 | Handler | Static calling convention only. Rust owns the function pointer | Operation implementation belongs to the calling crate |
-| Arg, Request | op request schema | K stores verb, nullable host and target, flag and argument maps, argv and cwd. Arguments have string, path or integer tags |
-| flag, arg, string, path, integer | op_lookup, op_path | K checks declaration and type and joins paths. Missing values differ from undeclared keys |
+| Arg, Request | OpBinding, OpSelection | K stores verb, nullable host and target, flag and argument maps, argv and cwd. Arguments have string, path or integer tags |
+| flag, arg, string, path, integer | op_select, op_lookup, op_path | K checks declaration and type and joins paths. Missing values differ from undeclared keys |
 | input | op_input | K orders maps, unwraps arguments and writes JSON |
 | Next, Artifact | op next and artifact schemas | K stores argv, why, applicability and path, revision, bytes |
 | Outcome, default, new, refused | op_outcome | K selects result, text, findings, next and artifacts, including null on refusal |
@@ -63,6 +63,15 @@ selects a byte prefix, except for traversal.
 | 9–11 | [result, text], findings or [] to [result, text, findings, next, artifacts] |
 | 12–15 | Declaration-order tuples to Next, Artifact, Receipt or Envelope JSON |
 | 16 | [root] to a count and triples of token, parent ordinal and child index in order |
+| 17 | Envelope bytes and command ordinals. Entries 0 through 2 give count, verdict rank and version. Read original fix ordinals from the end, with u32::MAX for an existing handler command |
+
+The adapter lends one ordered OpBinding per flag or argument. Raw path
+and text bytes occupy separate ranges of the same byte slice. op_select
+binary-searches the name, checks the argument tag and returns the row
+ordinal. Rust materializes the borrowed reference. K formats declaration
+and type errors, including signed i64 limits and invalid path bytes.
+The host raises the panic using that exact string. The debug table is
+regenerated from Rust 1.100.1 during the check. Shared text is from 007.
 
 For OS paths op_path takes raw Unix bytes. Display mode replaces malformed
 sequences, while joining preserves all bytes. The Rust adapter lends input
@@ -73,7 +82,7 @@ of pretty output and Rust trait implementations are outside the K ABI.
 
 ## Scaffolding
 
-The local oracle has 643 lines including vectors, manifests and test
-drivers. A further 305 lines under oracle/adapter provide integration
+The local oracle has 867 lines including vectors, manifests and test
+drivers. A further 376 lines under oracle/adapter provide integration
 scaffolding. Both counts exclude ported code. Shared drivers are counted
 once under wire. See [the audit response](AUDIT-RESPONSE.md) for limits.

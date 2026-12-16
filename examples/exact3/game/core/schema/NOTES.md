@@ -36,6 +36,146 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
+The aggregate provider check on aa4e82d684 stops at
+`game/core/shared/records.lsrk differs from its provider`. Game Data
+added 49 record lines and extended shapes_test, values_test and
+diagnostics_test by 112, 73 and 63 lines. Please refresh those four
+published files together. The three production function files
+already match. Schema uses the exact Core publication.
+
+
+**Data after the shared publication.** The alternate Rust entry now
+routes all ten aggregate calls from data and both derive_names calls
+through the registered graph reader and writer, installing canonical
+spans in a detached column before hydration. Declaration refusal alone
+selects the earlier K reader (Opt65). The scalar bodies remain separate.
+Supply typed constructors and inverse field accessors for derived
+Fighter, Stance, Pack, Shared<Table>, owned Vec/String and nested
+entities. The original Data API accepts and returns actual T. The
+published event writer needs a caller to extract fields and its
+reader cannot create those objects. Keep the claim alive through
+World rollback and restore, bind the migration Wire to typed callbacks
+and supply actual Sim saves and hashes for the Camp scenario. Whole
+aggregate encoding still runs in Rust. Re-encoding a decoded span
+does not establish the inverse typed entry.
+
+**Declarations after the shared publication.** The added Rust probe
+captures the actual before/after values of the Nested edit. K pins a
+directory, restores a replacement column, compares graph events on
+the retained and edited runs and resolves the declared labels. All
+eight column/resource and paged/ordinary cases match the checkpoint
+and saved descriptions. The twelve metadata cases now follow nested
+About bounds in K. The original authoring and first_difference entry
+points still need a directory of actual Sim roots tied to the same
+allocator, a ResourceNested paged comparison callback with registered
+body identity, and an authoring traversal with unit/default callbacks.
+GsCaptureState alone has no resource, hierarchy or saved-file roots.
+The ignored warning still requires the authored read site from the
+presentation warning owner.
+
+**Engine after the shared publication.** The marks adapter now passes
+both eight-word windows and the stamp arrays to gc_engine_window.
+K chooses sparse or full probes, tracks work, applies restore floors
+and merges both sides even when only one side changed. Rust iterates
+the result bits, maps live entities and owns the source side tables.
+Transport currently copies 64 Cell values per available word even
+when K probes fewer. The logical work counters omit this conversion.
+A million generated inputs compare all stamps with the sparse result,
+presence and work. A separate probe reads initialized bytes from
+Sample through gs_loan_open, a K byte slot and gs_fetch_open/find/close.
+
+For engine::get_mut and Marks::pages the public results are Mut<'w,C>
+and Pages<'w,C>, including writer exclusion until drop, lazy write
+marking and references into the same live table. Supply shared
+World-owned version handles and a typed view bridge tying a K hold
+to that lifetime and to detachment, release on unwind and writeback.
+gs_fetch_collect closes before delivery. A detached byte arena cannot
+expose that borrow. Insert/remove also require registered clone and
+drop semantics, allocator changes and the actual returned C. The
+allocator marks and hierarchy subtree owner remain separate.
+
+**Registry after the shared publication.** The live read_rows overlay
+now transports the Kind constructor's clone flag, drop flag, class,
+codec, layout and identity to gc_schema_kind. The budget consumes the
+installed descriptor. The separate declared-codec check drives
+GdsGraph, GdsCursor, GdsWriter and GsDetached through publication of
+rows whose complete representation is canonical bytes. The shapes
+carry capacities and planned bits. A shape alone still cannot select
+that implementation. Holder in oracle/limits.rs advertises u32, rejects
+1001 with its own message and turns 7 into 6. Ledger enforces ordered
+unique keys. Supply a registered codec identity with a K decoder,
+encoder and clone/drop operations for those cases, plus a constructor
+for the actual World table. Preserve prefix errors before later rows
+and retain the non-wire depth-65 path. gs_stage_install commits spans
+into GsColumnValue, while Store::open takes typed allocations.
+
+The session check retains one arena per live or detached world across
+the six published factories. It loads bounded sections in registration
+order, discards the entire failed candidate, calls Probe before retiring
+Dropper and saves by name. One million section permutations include
+307536 successes, 307960 short reads and 384504 trailing refusals.
+Open Make is a function pointer with an EngineKey and arbitrary returned
+dyn Capability. The wire name and TypeId do not identify its constructor,
+hook, erased checkpoint or codec. Supply registration-time body ids,
+a retained World arena shared by Sim, save and restore, and dispatch
+for the other bodies, including arbitrary hooks that read World.
+gc_boundary_call has only Probe's tick and two failure flags. The six
+closed bodies do not replace the live open registration surface.
+
+In the integrated overlay Resources::hash now feeds every ordinary
+cold encoding to gc_engine_resource_chunk in windows. Supply the
+complete u64 byte length on the first call, including the presence
+byte. Lend six u64 words between calls and publish only the final
+digest. The existing typed encoder, counters, cache coherence and
+paged callbacks stay with Resources. Keep the World and resource
+seams open until those owners move.
+
+
+The typed scalar path now imports shared/argwire.lsrk with data_codec
+from oracle/base/wire_provider.py. The simulation adapter chooses the
+registered tag using the concrete Args type, never the serialized data.
+It preserves the original evolving reader for all other types. Camp
+uses unit Args. Its owned and shared rows still require live typed
+Store capture and reinstallation, persistence and hash providers.
+The six scalar codecs cannot handle Gauge field evolution, Fighter
+enum hydration or Pack sharing. A structural projection and Camp trace
+are differential coverage only. Keep those aggregate seams open.
+
+The four game catalogs bind via shared/registration.lsrk. Schema checks
+each compiled ID and all three member counts before using descriptors.
+Registration and Args shape are fields of Calls in src/sim.rs. There is
+no Game::registration invocation in src/registry.rs at this Rust pin.
+The closed adapter replaces both projections for Scene, Field, Ordinary
+and Example. A general registration still needs game-specific makers,
+initializers, paging, hooks and typed shape metadata. The shape wire
+bytes omit authoring names. Preserve those separately in Content.
+
+The core membership, pose and matrix columns now use shared/rebuild.lsrk
+in the scratch simulation. Selection runs after normal READS validation
+and inside the change guard. The Rust Tree still walks roots and owns
+the Frame values and typed store. Other ColumnEntry callbacks need their
+own bodies and typed result codecs, including arbitrary World edits,
+scratch operations and unwinding. The zero cache body alone cannot
+preserve the scratch assertion and side effects in scratch_boundaries.rs.
+
+The resource roster now resolves through gc_schema_resource_slot.
+A list's local ordinal selects its static reader. The unique declared
+ID is the stable kind, including zero and u64::MAX. The shared payload
+pool covers closed byte values. For a live slot, pass the World-owned
+arenas and root to gc_schema_resource_read with the expected registered
+ID and exact destination. A missing, stale or mismatched root refuses
+the read without writing. The standalone import test uses the published
+payload module and the core join supplies its internal projection once.
+
+What remains for registry.rs is an open ResourceEntry.decode, shape and
+about family. Each decoder must accept an evolving Reader, consume just
+its own bytes and construct the selected type with that game's clone,
+hash and drop behavior. The pool cannot infer these operations from
+kind or length. Keep typed reader dispatch open in SEAMS.tsv. The K
+byte specialization alone does not replace live Rc<dyn AnyResource>.
+For declarations.rs retain the originating file and line alongside a
+resource read through deduplication and the warning path.
+
 The World name collision at 74a884c05 was resolved by 06c95271d.
 Keep both dense files. The combined build at 513a16a27 passed on
 both targets with the Update 5 tools. The supplied ID adapter uses
@@ -44,9 +184,8 @@ the existing schema selector. No change to shared types is needed.
 The typed gameplay surface remains open. K hooks are indices, so a
 closed game needs a generated dispatch owner for maker, boundary, kind,
 decode and rebuild calls. Current integration still invokes the real
-Rust callbacks through the scratch adapter. For engine marks, supply
-merged store rows including restore and fallback marks. The K filter
-takes effective presence and live identity separately.
+Rust callbacks through the scratch adapter. For engine marks, supply both sets of stamps and presence masks.
+K now computes effective presence before the live identity check.
 
 ## Activity and typed access
 

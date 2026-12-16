@@ -1,0 +1,332 @@
+from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_begin, cl_occ_add, cl_occ_find, cl_occ_infer, cl_occ_clear
+
+// A literal equal to one or two has exactly one binary64 representation.
+// Do not round or canonicalize any other payload, including NaNs.
+fn cl_wc_integer(t:Slice[u8],p:u32) -> u32:
+  if t[p+20]!=56 or t.read_u32_le(p+21)!=0: return 0
+  let hi=t.read_u32_le(p+25)
+  if hi==0x3ff00000: return 1
+  if hi==0x40000000: return 2
+  return 0
+
+fn cl_wc_on_one(t:Slice[u8],cond:u32) -> bool:
+  facets no_gc, fuel
+  var p=cond
+  while p<t.read_u32_le(cond):
+    let op=t[p+20]
+    if op==41 or op==34 or op==86 or op==87:
+      p=cl_wc_first(t:,p:)
+      continue
+    if op>=80 and op<=85:
+      let a=cl_wc_first(t:,p:)
+      if a>=t.read_u32_le(p): return false
+      let b=t.read_u32_le(a)
+      if b>=t.read_u32_le(p): return false
+      let left=cl_wc_integer(t:,p:a)
+      let right=cl_wc_integer(t:,p:b)
+      if left==1 or right==1: return true
+      if left==2 and (op==84 or op==83): return true
+      if right==2 and (op==82 or op==85): return true
+    p=t.read_u32_le(p)
+  return false
+
+// A when, if or ternary visits its condition even when it chooses the noun.
+// A match with explicit arms suppresses only its arms. An each key is not
+// part of the plural check. Share these edges between planning and replay.
+fn cl_wc_count_next(t:Slice[u8],p:u32) -> u32:
+  let parent=t.read_u32_le(p+4)
+  let next=t.read_u32_le(p)
+  let tag=t[parent+20]
+  if next<t.read_u32_le(parent) and cl_wc_first(t:,p:parent)==p:
+    if tag==51 and cl_wc_on_one(t:,cond:p): return t.read_u32_le(parent)
+    if tag==61 and t[next+20]!=64: return t.read_u32_le(next)
+  if tag==52 and next<t.read_u32_le(parent) and t[next+20]==64: return t.read_u32_le(parent)
+  return next
+
+fn cl_wc_count_advance(t:Slice[u8],p:u32) -> u32:
+  facets no_gc, fuel
+  let child=cl_wc_first(t:,p:)
+  if child<t.read_u32_le(p): return child
+  var done=p
+  while done!=0:
+    let parent=t.read_u32_le(done+4)
+    let next=cl_wc_count_next(t:,p:done)
+    if next<t.read_u32_le(parent): return next
+    done=parent
+  return t.len
+
+fn cl_wc_irregular(word:Slice[u8]) -> u32:
+  if cl_wc_ci(a:word,b:b"people"): return 1
+  if cl_wc_ci(a:word,b:b"children"): return 2
+  if cl_wc_ci(a:word,b:b"men"): return 3
+  if cl_wc_ci(a:word,b:b"women"): return 4
+  if cl_wc_ci(a:word,b:b"feet"): return 5
+  if cl_wc_ci(a:word,b:b"teeth"): return 6
+  if cl_wc_ci(a:word,b:b"mice"): return 7
+  if cl_wc_ci(a:word,b:b"geese"): return 8
+  return 0
+
+fn cl_wc_suffix(word,end:Slice[u8]) -> bool:
+  if word.len<end.len: return false
+  return cl_wc_ci(a:word.tail(word.len-end.len),b:end)
+
+fn cl_wc_many(s:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if s.len<4 or s[0]!=32: return 0
+  var i:u32=1
+  while i<s.len:
+    let c=cl_wc_lower(s[i])
+    if c<97 or c>122: break
+    i+=1
+  if i<4: return 0
+  let word=s.tail(1).take(i-1)
+  if cl_wc_irregular(word)!=0: return word.len
+  if not cl_wc_suffix(word:,end:b"s"): return 0
+  if cl_wc_suffix(word:,end:b"ss") or cl_wc_suffix(word:,end:b"us") or cl_wc_suffix(word:,end:b"is"): return 0
+  let exceptions=b"was has does yes its always perhaps whereas thus lbs hrs mins secs yrs pts fps kbps mbps gbps ozs kgs pcs species series means news headquarters crossroads aircraft"
+  var j:u32=0
+  while j<exceptions.len:
+    let start=j
+    while j<exceptions.len and exceptions[j]!=32: j+=1
+    if cl_wc_ci(a:word,b:exceptions.tail(start).take(j-start)): return 0
+    j+=1
+  return word.len
+
+fn cl_wc_one(word:Slice[u8],edit dst:Slice[u8],edit n:u32) -> unit:
+  let k=cl_wc_irregular(word)
+  if k==1: cl_wc_put(edit dst:,edit n:,s:b"person")
+  if k==2: cl_wc_put(edit dst:,edit n:,s:b"child")
+  if k==3: cl_wc_put(edit dst:,edit n:,s:b"man")
+  if k==4: cl_wc_put(edit dst:,edit n:,s:b"woman")
+  if k==5: cl_wc_put(edit dst:,edit n:,s:b"foot")
+  if k==6: cl_wc_put(edit dst:,edit n:,s:b"tooth")
+  if k==7: cl_wc_put(edit dst:,edit n:,s:b"mouse")
+  if k==8: cl_wc_put(edit dst:,edit n:,s:b"goose")
+  if k!=0: return
+  if word.eq_at(word.len-3,b"ies"):
+    cl_wc_put(edit dst:,edit n:,s:word.take(word.len-3))
+    cl_wc_put(edit dst:,edit n:,s:b"y")
+  else if cl_wc_suffix(word:,end:b"ches") or cl_wc_suffix(word:,end:b"shes") or cl_wc_suffix(word:,end:b"sses") or cl_wc_suffix(word:,end:b"xes") or cl_wc_suffix(word:,end:b"zes"):
+    cl_wc_put(edit dst:,edit n:,s:word.take(word.len-2))
+  else:
+    cl_wc_put(edit dst:,edit n:,s:word.take(word.len-1))
+
+// 0 cannot be numeric, 1 is a literal number, 2 needs contract-types.
+fn cl_wc_hole_type(t:Slice[u8],p:u32) -> u32:
+  let x=cl_wc_first(t:,p:)
+  if x>=t.read_u32_le(p): return 0
+  let kind=t[x+20]
+  if kind==56: return 1
+  if kind==20 or kind==29 or kind==53 or kind==34 or (kind>=80 and kind<=87): return 0
+  return 2
+
+fn cl_wc_plural_pair(t:Slice[u8],p:u32) -> bool:
+  if t[p+20]!=54: return false
+  let next=t.read_u32_le(p)
+  let parent=t.read_u32_le(p+4)
+  if next>=t.read_u32_le(parent) or t[next+20]!=22: return false
+  return cl_wc_many(t.tail(next+21).take(t.read_u32_le(next+12)))>0
+
+// Frames live in the planner's arena. stop is the exclusive byte end.
+// The emitted prefix describes only the currently borrowed Scope argument.
+// Do not materialize frames with no type queries.
+record ClWcCountFrame:
+  stop: u32
+  owner_at: u32
+  kind: u32
+
+fn cl_wc_request(edit dst:Slice[u32],edit used:u32,kind,p:u32) -> bool:
+  if used>dst.len or dst.len-used<2: return false
+  dst[used]=kind
+  dst[used+1]=p
+  used+=2
+  return true
+
+// Every enter names a syntax occurrence. A local let in a statement list
+// takes effect only after its initializer, and ends with that list.
+fn cl_wc_frame(t:Slice[u8],p,previous:u32) -> ClWcCountFrame:
+  facets no_gc, fuel
+  let parent=t.read_u32_le(p+4)
+  let kind=as_u32(t[parent+20])
+  let here=as_u32(t[p+20])
+  let stop=t.read_u32_le(p)
+  if here==66 or here==67: return ClWcCountFrame(stop:,owner_at:p,kind:here)
+  let first=cl_wc_first(t:,p:parent)
+  if kind==65: return ClWcCountFrame(stop:,owner_at:parent,kind:)
+  if p!=first:
+    if kind==58 or kind==59 or kind==61:
+      return ClWcCountFrame(stop:,owner_at:parent,kind:)
+    if kind==62 or kind==63:
+      if p==t.read_u32_le(first): return ClWcCountFrame(stop:,owner_at:parent,kind:)
+      if kind==62: return ClWcCountFrame(stop:,owner_at:parent,kind:4)
+    if kind==64 and (here==60 or here==72 or here==51 or here==52 or here==63):
+      var before=previous
+      while before!=0 and t.read_u32_le(before+4)!=parent: before=t.read_u32_le(before+4)
+      if before!=0 and t[before+20]==60:
+        return ClWcCountFrame(stop:t.read_u32_le(parent),owner_at:before,kind:60)
+  return ClWcCountFrame(stop:0,owner_at:0,kind:0)
+
+pub fn cl_warnings_count_plan(t:Slice[u8],edit dst:Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_validate(t:,counts:true): return CL_WC_BAD
+  var stack:Arena[ClWcCountFrame]=arena_new(0)
+  var depth:u32=0
+  var active:u32=0
+  var used:u32=0
+  var component=false
+  var previous:u32=0
+  var p=cl_wc_first(t:,p:0)
+  while p<=t.len:
+    while depth>0 and p>=stack.at(depth-1).stop:
+      depth-=1
+      if depth<active:
+        active-=1
+        if not cl_wc_request(edit dst:,edit used:,kind:2,p:0): return CL_WC_FULL
+        let left=stack.at(depth).kind
+        if left==67 and not cl_wc_request(edit dst:,edit used:,kind:3,p:0): return CL_WC_FULL
+        if left==66: component=false
+    if p==t.len: break
+    let frame=cl_wc_frame(t:,p:,previous:)
+    if frame.kind!=0:
+      if depth==stack.len:
+        if not stack.push(frame): return CL_WC_FULL
+      else: stack[depth]=frame
+      depth+=1
+    if cl_wc_plural_pair(t:,p:) and cl_wc_hole_type(t:,p:)==2:
+      if not component and (depth==0 or stack.at(0).kind!=66):
+        if not cl_wc_request(edit dst:,edit used:,kind:1,p:0): return CL_WC_FULL
+        component=true
+      while active<depth:
+        let f=stack.at(active)
+        if not cl_wc_request(edit dst:,edit used:,kind:f.kind,p:f.owner_at): return CL_WC_FULL
+        if f.kind==66: component=false
+        active+=1
+      if not cl_wc_request(edit dst:,edit used:,kind:54,p:): return CL_WC_FULL
+    previous=p
+    p=cl_wc_count_advance(t:,p:)
+  if not cl_wc_request(edit dst:,edit used:,kind:0,p:0): return CL_WC_FULL
+  return used
+
+// The first visit inside a frame names its scope. A sibling may have
+// the same coordinates or owner but it never reuses this scope ID.
+record ClWcActiveScope:
+  stop: u32
+  id: u32
+
+// Input is validated preorder. Include even skipped subtrees so that
+// visit IDs stay aligned. The syntax handle is a byte offset in this job.
+fn cl_wc_count_index(t:Slice[u8],edit visits:Arena[ClOccurrence],edit memo:ClInference) -> u32:
+  facets no_gc, fuel
+  var scopes:Arena[ClWcActiveScope]=arena_new(0)
+  var depth:u32=0
+  var previous:u32=0
+  var p:u32=0
+  while p<t.len:
+    let id=t.read_u32_le(p+16)
+    var parent=CL_WC_BAD
+    if p!=0:
+      parent=t.read_u32_le(t.read_u32_le(p+4)+16)
+      while depth>0 and p>=scopes.at(depth-1).stop: depth-=1
+      let frame=cl_wc_frame(t:,p:,previous:)
+      if frame.kind!=0:
+        let entered=ClWcActiveScope(stop:frame.stop,id:)
+        if depth==scopes.len:
+          if not scopes.push(entered): return CL_WC_FULL
+        else: scopes[depth]=entered
+        depth+=1
+    var scope:u32=0
+    if depth!=0: scope=scopes.at(depth-1).id
+    let added=cl_occ_add(edit rows:visits,generation:memo.generation,node:p,parent:,scope:)
+    if added==CL_WC_BAD: return CL_WC_FULL
+    if added!=id: return CL_WC_BAD
+    // Cache only the proof requested by counts.rs (Ok(Ty::Number)).
+    // Type handle zero proves Number. A negative reply records failure
+    // to prove Number. Missing replies remain absent until demanded.
+    if t[p+20]==54 and t[p+37]!=0 and cl_wc_hole_type(t:,p:)==2:
+      var proof=CL_WC_BAD
+      if t[p+37]==1: proof=0
+      if not cl_occ_infer(edit rows:visits,edit memo:,scope:,id:,type_id:proof): return CL_WC_BAD
+    previous=p
+    p=cl_wc_first(t:,p:)
+  return 0
+
+fn cl_wc_candidate(t:Slice[u8],p:u32,visits:Arena[ClOccurrence],generation:u64) -> u32:
+  facets no_gc, fuel
+  let template=t.read_u32_le(p+16)
+  let scope=visits.at(template).scope
+  var i=cl_wc_first(t:,p:)
+  while i<t.read_u32_le(p):
+    if cl_wc_plural_pair(t:,p:i):
+      let id=t.read_u32_le(i+16)
+      if cl_occ_find(rows:visits,generation:,scope:,id:)==CL_WC_BAD: return CL_WC_BAD
+      let row=visits.at(id)
+      if row.parent!=template: return CL_WC_BAD
+      let ty=cl_wc_hole_type(t:,p:row.node)
+      if ty==1: return row.node
+      if ty==2:
+        if row.inference==0: return CL_WC_BAD
+        if row.inference==2 and row.inferred_type==0: return row.node
+    i=t.read_u32_le(i)
+  return 0
+
+// Deduplicate at the enclosing template, then stably order by the hole's
+// source, line and column. The producer writes those as big-endian u32 words.
+fn cl_wc_queue(t:Slice[u8],p,x:u32,edit hits:Arena[u32]) -> bool:
+  facets no_gc, fuel
+  var rank=hits.len
+  for j in 0..<hits.len:
+    let prior=hits.at(j)
+    let template=t.read_u32_le(prior+4)
+    if t.eq_at(template+21,t.tail(p+21).take(16)): return true
+    if rank==hits.len and base_compare(a:t.tail(prior+21).take(12),b:t.tail(x+21).take(12))>0: rank=j
+  if not hits.push(x): return false
+  var i=hits.len-1
+  while i>rank:
+    let prev=hits.at(i-1)
+    hits[i]=prev
+    i-=1
+  hits[rank]=x
+  return true
+
+fn cl_wc_count_emit(t:Slice[u8],visits:Arena[ClOccurrence],generation:u64,edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var hits:Arena[u32]=arena_new(0)
+  var p=cl_wc_first(t:,p:0)
+  while p<t.len:
+    if t[p+20]==53:
+      let x=cl_wc_candidate(t:,p:,visits:,generation:)
+      if x==CL_WC_BAD: return CL_WC_BAD
+      if x!=0 and not cl_wc_queue(t:,p:,x:,edit hits:): return CL_WC_FULL
+    p=cl_wc_count_advance(t:,p:)
+  var n:u32=0
+  for j in 0..<hits.len:
+    let x=hits.at(j)
+    let next=t.read_u32_le(x)
+    let s=t.tail(next+21).take(t.read_u32_le(next+12))
+    let word=s.tail(1).take(cl_wc_many(s))
+    let start=cl_wc_begin(edit dst:,edit n:,p:x,code:18)
+    cl_wc_put(edit dst:,edit n:,s:b"this count reads \x221 ")
+    cl_wc_put(edit dst:,edit n:,s:word)
+    cl_wc_put(edit dst:,edit n:,s:b"\x22 when it is 1: choose the noun by the number, `${n} ${n == 1 ? \x22")
+    cl_wc_one(word:,edit dst:,edit n:)
+    cl_wc_put(edit dst:,edit n:,s:b"\x22 : \x22")
+    cl_wc_put(edit dst:,edit n:,s:word)
+    cl_wc_put(edit dst:,edit n:,s:b"\x22}` with the count as `n`, or a `fn` that words every count (`contract vocab plural`)")
+    cl_wc_finish(edit dst:,start:,n:)
+    if n>=CL_WC_FULL: return n
+  return n
+
+// Single outer exit, including failed lookups and short output buffers.
+fn cl_wc_count_run(t:Slice[u8],edit visits:Arena[ClOccurrence],edit memo:ClInference,edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var result=cl_wc_count_index(t:,edit visits:,edit memo:)
+  if result==0: result=cl_wc_count_emit(t:,visits:,generation:memo.generation,edit dst:)
+  if not cl_occ_clear(edit rows:visits,edit memo:) or memo.head!=CL_WC_BAD: return CL_WC_BAD
+  return result
+
+pub fn cl_warnings_counts(t:Slice[u8],edit dst:Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_wc_validate(t:,counts:true): return CL_WC_BAD
+  var visits:Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation:0)
+  return cl_wc_count_run(t:,edit visits:,edit memo:,edit dst:)

@@ -6,19 +6,19 @@ Coverage and evidence distinguish implemented operations from planned ones.
 | Rust item in web/src | K entry or table | State and release |
 |---|---|---|
 | modules::Modules, loaders, configs, grants, views | WebModules and web_modules_read | Module builder indexes extensions, asset paths, ordered grants, view and operation rows, then transfers the admitted tables to plan facts and census. |
-| Modules::init, read | web_modules_init, web_modules_read, web_modules_walk_assets | Builder selects clipboard, reached slices and callbacks. The host executes file requests. |
+| Modules::init, read | web_modules_init, web_modules_read, web_modules_walk_assets, web_modules_publish | Builder selects clipboard, reached slices and callbacks. The host executes file requests. |
 | Modules::enabled, can_share_data, has_views | web_modules_enabled, web_modules_can_share_data, web_modules_has_views | Read the loader and activation facts of one attempt. |
 | Modules::admits_view, view_tag, native_view_tag, view_row_field | web_modules_admits_view, web_modules_view_tag, web_modules_native_view_tag, web_modules_view_row_field | Borrow node bindings and tag map. Expressions supplies collected props. |
 | Modules::has_operation, data_operations, is_local, has_command, resource | web_modules_has_operation, web_modules_data_operations, web_modules_is_local, web_modules_has_command, web_modules_resource | Read operation index, resource and send names. Caller takes ordered subset. |
 | Modules::command, call, runtime | web_modules_command, web_modules_call, web_modules_runtime | Module emitter owns command selection, loader integrity and script bytes. |
-| modules::local::bundle | web_modules_graph, web_modules_local_bundle | K decodes the graph and addresses code with its API. Rust supplies the API JSON. Host owns child process, temporary directory and file handles. |
+| modules::local::bundle | web_modules_graph, web_modules_local_bundle, web_modules_local_files | K decodes the graph and addresses code with its API. Rust supplies the API JSON. Host owns child process, temporary directory and file handles. |
 | local::resource_row, handler | web_modules_local_resource_row, web_modules_local_handler | Emitter borrows expression results and walks handler parameter types. |
-| preview::Previews, managed, admit, document_head | web_preview_managed, web_preview_admit, web_preview_document_head | Admission owns the ordered origin set and live flag. Successful document emission transfers the script asset once. |
-| world::Worlds, read, init | WebWorlds, web_world_manifest, web_world_init | World builder owns selected names, delivery map, options and scale expressions until handoff. |
+| preview::Previews, managed, admit, document_head | web_preview_managed, web_preview_admit, web_preview_document_head, web_preview_files | Admission owns the ordered origin set and live flag. Successful document emission transfers the script asset once. |
+| world::Worlds, read, init | WebWorlds, web_world_manifest, web_world_init, web_world_files | World builder owns selected names, delivery map, options and scale expressions until handoff. |
 | Worlds::enabled, admits, has_live_scale, scale, contains, surface_name, on_route | web_world_enabled, web_world_admits, web_world_has_live_scale, web_world_scale, web_world_contains, web_world_surface_name, web_world_on_route | Borrow admitted tables and selected route arms. |
 | world::active_surface_runtime, resource, resource_row | web_active_surface_runtime, web_world_resource, web_world_resource_row | Resource emitter owns positional defaults and decoder text. |
 | world::CANVAS_STYLE, cold_canvas_html, children, runtime, wire | WEB_MODULES_CANVAS_STYLE, web_world_cold_canvas_html, web_world_children, web_world_runtime, web_world_wire | Read frozen facts and rendered scale. Each writer publishes a single prefix on success. |
-| world::bundle::Delivery (url, messages), Selected (site, options, scale, delivery), select, publish | web_world_bundle_select, web_world_bundle_emit | Builder owns listed input and asset deltas, late marker and URL. Only listed files enter the digest. |
+| world::bundle::Delivery (url, messages), Selected (site, options, scale, delivery), select, publish | web_world_bundle_select, web_world_bundle_emit, web_world_bundle_files | Builder owns listed input and asset deltas, late marker and URL. Only listed files enter the digest. |
 | world::message::send and world::send | web_world_declarations, web_world_send | Message emitter owns projection stack, path diagnostics and command output. |
 
 All text boundaries use UTF-8. Span offsets are relative to an immutable store for one call.
@@ -27,6 +27,29 @@ The group imports the lead's types unchanged. See PLAN.md for integration order 
 
 Run ./check.sh with LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE,
 LASER_CACHE_DIR and CARGO_TARGET_DIR set. The oracle and adapter are scaffolding.
+
+### Publication files
+
+The join imports WebFile from the lead's shared/file_map.lsrk. The Rust
+boundary uses shared/adapter/file_map.rs to convert maps to and from
+length-prefixed records. K loads the records into a sorted index and a byte
+arena, applies replacements and writes the result in key order. Both arenas
+die at return. Only paths must be UTF-8. File bodies are arbitrary bytes.
+
+The module publisher takes a provider or walker path, or one of three
+fixed asset kinds. The local publisher hashes the generated code and
+uses the same address in the loader and map. The preview publisher
+returns zero when the live script is unnecessary, preserving earlier
+entries. A complete bundle returns its input map, asset map and URL.
+A failed read emits only the successfully read prefix. The world builder
+applies those deltas before returning the read error. A late missing file
+produces a readiness marker containing null until all assets are available.
+
+The differential driver in oracle/publication_probe.rs compares each
+operation with Rust on the same seeded stream. The stream exercises
+overwrites, empty and binary bodies, late misses, failed reads, cached
+bridge bytes, preview state and truncated records. Separate controls
+skip one K call or replace its answer with zero.
 
 ### Inbound messages
 
@@ -59,7 +82,7 @@ request until `web_world_complete`. That call clears the serial only after
 a matching completion or cancellation. Only the owner can retry or commit.
 `web_world_bundle_emit` returns a URL and optional readiness marker pair
 plus an ordered index table. The Rust adapter still owns the platform
-directory, map transfer and diagnostic envelope.
+directory and diagnostic envelope.
 
 `web_modules_grants` preserves grant order and duplicates. Its two flags
 indicate clipboard.write and the presence of local loaders. The caller
@@ -73,7 +96,7 @@ height. Operation 1 lends directory entries in host order. K heap-sorts
 nonhidden handles so that DFS visits the smallest byte name first.
 Operation 2 checks the resolved path against the canonical provider root
 and selects directory listing or file read. Operation 3 returns file
-bytes to the host map. Operation zero ends the walk. A stale reply
+bytes to web_modules_publish. Operation zero ends the walk. A stale reply
 preserves the request. Cancellation clears the epoch. The host owns
 canonical path objects and supplies UTF-8 names. Lossy conversion can
 collide for distinct non-UTF-8 file names. Do not adopt this path.
@@ -93,12 +116,18 @@ another stage in that publication. See coverage.csv for each boundary.
   schema load, process invocation, Oxc import analysis, API object and
   lower-level expression collection remain in Rust. K chooses the package
   files, grant subset, export decisions, pin, call text and script bytes.
-- Preview handles numeric IPv4, percent escapes, Punycode, scalar mapping
-  and some compositions. The committed data in idna.lsrk comes from
-  oracle/idna.py with the Cargo artifacts recorded during harvest. Neither
-  Rust nor a table generator is part of the K build. RTL, contextual
-  joiners and general NFC remain unsupported. Run python3 -B oracle/origins.py
-  after the isolated check to see the external origin probe.
+- Preview takes Url::parse, the host and the ASCII origin from the grants
+  port of the WHATWG parser and UTS 46 (mapping, NFC, ContextJ, bidi and
+  Punycode). Nine unchanged grants files are joined, in the grants order,
+  into vendor/grants/web_modules_grants.lsrk, and the check verifies the join.
+  preview.lsrk keeps url_origin's own policy: credentials, scheme, the
+  loopback rule and the DNS label check. The grants data tables come from
+  the pinned ICU4X 2.4.0 and idna_adapter 1.2.2 through the grants check.
+- The origin answer is compared on the 13 probes in oracle/origins.tsv, the
+  harvested vectors and two generated streams of one million URLs each, one
+  of them composed from UTS 46 atoms (mapped, ignored, deviation and
+  disallowed scalars, marks, joiners, bidi letters and digits, full stops,
+  percent escapes, random scalars and Punycode labels).
 - K projects messages directly from immutable name, type and bridge tables.
   The K bridge reader canonicalizes inbound declarations. The adapter
   retains those bytes. K quotes and combines the surface names with the
@@ -130,11 +159,12 @@ sanitize. The pinned Rust checkout is only needed for oracle work.
 | Command | Work |
 |---|---|
 | ./check.sh k | Build and run the checked-in replay on native, sanitizer, Pilot and Wasm. Verify native and wasm32 release artifacts with Lean. |
-| ./check.sh recheck | Verify the pins and source hash, rerun the K suite, then repeat the seeded samples for files with unexplained survivors in mutation-results.tsv. Write oracle/recheck.json. |
-| ./check.sh isolated | Reharvest and compare Rust answers, run the K checks, seed directed edits and sample 40 edits per message implementation file and one per other K file. Write evidence.json. |
-| ./check.sh | Run isolated checks, generated comparisons, stock controls and full linked web and routes suites. Fail on any unresolved difference or failed suite. |
+| ./check.sh isolated | Reharvest and compare Rust answers, run the K checks and directed edits, and verify the committed exhaustive mutation record (oracle/sweep.py verify). Write evidence.json. |
+| ./check.sh | Run isolated checks, generated comparisons, the origin probe, stock controls and the full linked web and routes suites. Fail on any difference, on a linked failure set that differs from stock by test name, or on a stale or unexplained mutation record. |
+| python3 -B oracle/sweep.py run FILE... | Seed every kmutate fault of FILE into a copy and run the replay suite on wasm32. Record each row with the suite it ran under. Hours per file. |
+| python3 -B oracle/sweep.py recheck FILE... | Rerun the survivors of FILE under the current suite. |
 | ./check.sh message-bench | Compare successful and refused sends against the private Rust source with release dependencies. Write message-baseline.csv and oracle/message-bench.json. |
-| ./check.sh bench | Run the optimized enabled pagehide wiring workload and write raw pairs to baseline.csv. |
+| ./check.sh bench | Run the optimized enabled pagehide wiring workload and write raw pairs to baseline.csv. Compare packed and end-to-end file replacement in publication-baseline.csv. |
 
 The default check replays message vectors through oracle/adapter/message.rs
 and requires failure with either native binding skipped. The results are
@@ -146,6 +176,13 @@ For a separate stock comparison, run python3 -B oracle/stock_cases.py
 with RUST_TREE set. This uses the prior full-linked-failures.txt as the
 list of cases and records the results and the exact command in
 oracle/stock-cases.json. A failing stock test keeps its failing exit.
+
+After the full check, run python3 -B oracle/matrix.py with TMPDIR set
+to $CARGO_TARGET_DIR/web_modules, RUST_TREE set and both Cargo debug
+profile settings at zero to repeat the isolated matrix controls.
+This compares the same matrix test on the stock copy and the linked
+executable, with MODULES_TRACE unset and set. Only the linked code
+uses the trace variable.
 
 The default check also writes integration.json. For each observed ABI
 entry with a runnable passing Rust test, the driver reruns that executable
@@ -163,7 +200,7 @@ with the lane environment and RUST_TREE set. It exits nonzero for open
 differences. The original octet-loop compiler reduction has its own command
 in BLOCKERS.md. These probes are excluded from the production join.
 
-Scaffolding has 1,164 handwritten Rust lines in oracle/adapter and 2,980
+Scaffolding has 1,240 handwritten Rust lines in oracle/adapter and 3,468
 lines across check.sh and the top-level Python, Rust, Wasm and K sources
 in oracle. Generated bindings, replay source, logs and vectors are excluded.
-The 2,586 production K lines include the scripts and scalar tables.
+The 2,736 production K lines include the scripts and scalar tables.

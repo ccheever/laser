@@ -3,11 +3,17 @@ import re
 import json
 
 WRITERS = {
-    "catalog":"bake_catalog",
+    "catalog":"bake_catalog_entry",
     "fragments":"layout_fragments",
-    "members":"tree_members",
-    "memo":"bake_memo",
+    "members":"tree_members_entry",
+    "memo":"bake_memo_entry",
     "text_leaf":"layout_text",
+    "turn":"bake_turn",
+    "live":"bake_live",
+    "projection":"bake_projection",
+    "batch":"bake_batch",
+    "flags":"bake_flags",
+    "leases":"bake_leases",
     "leaf":"layout_leaf",
     "slot":"tree_slot",
     'resource':'bake_read',

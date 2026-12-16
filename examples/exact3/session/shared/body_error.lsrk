@@ -1,0 +1,29 @@
+from "types.lsrk" import SesJsonError
+
+// Only a positive parser result with error tag 1 or 2 is publishable.
+// Message references are one-based offsets into the error byte loan.
+pub record SesBodyError:
+	error: SesJsonError
+	size: u32
+
+pub fn ses_body_error_empty() -> SesBodyError:
+	return SesBodyError(error: SesJsonError(tag: 0,message: 0),size: 0)
+
+pub fn ses_body_error_store(edit dst: SesBodyError, edit bytes: Slice[u8], first: u32, code: i64, data: Slice[u8]) -> bool:
+	requires first<=bytes.len
+	facets fuel
+	if code<4294967296 or code>=12884901888: return false
+	let n=as_u32(code)
+	if first==4294967295 or n>data.len or n>bytes.len-first: return false
+	for i in 0..<n: bytes[first+i]=data[i]
+	dst=SesBodyError(error: SesJsonError(tag: as_u32(as_u64(code)>>32),message: first+1),size: n)
+	return true
+
+pub fn ses_body_error_display(src: SesBodyError, bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if src.error.message==0: return -2
+	let p=src.error.message-1
+	if p>bytes.len or src.size>bytes.len-p: return -2
+	if src.size>dst.len: return -1
+	for i in 0..<src.size: dst[i]=bytes[p+i]
+	return as_i64(src.size)

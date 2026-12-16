@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/js-carrier/src/account.rs,316,src,partial,2,account.lsrk,Scope and owed state. Host retains capabilities and thread resources
+engine/js-carrier/src/deadline.rs,69,src,complete,2,deadline.lsrk,Clock and command protocol. Host executes OS requests. Original and adapter child probes pass
+engine/js-carrier/src/lib.rs,523,src,partial,2,carrier.lsrk messages.lsrk frame.lsrk,Worker and build controls with Rust dependency handles
+engine/js-carrier/src/tests.rs,104,test,partial,0,oracle/adapter,1 early return and 2 failures without tools
+engine/js-carrier/tests/account_ibex.rs,1435,test,partial,0,oracle/adapter,5 pass and 16 fail on both libraries
+engine/js-carrier/tests/hostless_ibex.rs,1458,test,partial,0,oracle/adapter,7 pass and 18 fail on both libraries. Missing runner and tools
+engine/js-carrier/tests/local_modules.rs,203,test,untouched,0,,Three direct dependency tests fail resolving tools. No carrier calls
+engine/js-carrier/tests/module_only.rs,118,test,partial,0,oracle/adapter,Module refusal passes. Live display misses expected heading

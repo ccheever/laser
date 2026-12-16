@@ -1,8 +1,9 @@
-from "routingproviders.lsrk" import web_mutation_emit
-
-// The stateful path needs an activation draft before K can append modal
-// and navigation helpers. The handle layout here is provisional.
-@export_abi
-pub fn web_routing_probe_activation(plan, page, census: u32, edit dst: Slice[u8]) -> i64:
+// Frame construction borrows a completed activation. The effects that
+// supply its head, view and tail are still outside this K call.
+pub fn test_web_routing_frame_provider() -> bool:
 	facets no_gc, fuel
-	return web_mutation_emit(plan: plan, page: page, census: census, edit dst: dst)
+	var dst: FixedArray[u8,64]=fixed_new()
+	var offsets: FixedArray[u32,2]=fixed_new()
+	let n=web_mutation_emit(head: b"H", view: b"V", tail: b"T", split: 0, begin: 0xffffffff, end: 0xffffffff, edit offsets: offsets.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=19 or offsets[0]!=12 or offsets[1]!=17: return false
+	return dst.as_slice().eq_at(0,b"Hconst view=()=>V;T")

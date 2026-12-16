@@ -34,11 +34,23 @@ let m=self.moving;
 let l=crate::laser_lane::gb_copy_law(m.entities,u32::try_from(self.rows).expect("page size exceeds K range"),m.percent,m.clustered,self.cadence!=Cadence::None).unwrap();
 assert_eq!(l.status,0,"attempt to divide by zero");
 Law{pages:l.pages,copied:l.copied,hashed:l.hashed}""")
+p=src/"copies.rs"
+s=p.read_text().replace("log: Vec<(u32, Placed, Stamp)>,","log: Vec<crate::laser_lane::GbSaved>,\n    state: crate::laser_lane::GbJournal,")
+s=s.replace("self.log.clear();","""self.log.resize(entities,Default::default());
+        self.whole.resize(self.count.len(),0);
+        self.state=crate::laser_lane::gb_reset(&mut self.saved,&mut self.count).unwrap();""")
+s=s.replace("self.whole.drain(..)","self.whole[..self.state.promoted as usize].iter().copied()")
+s=s.replace("self.bytes += self.rows as u64 * WRITTEN;","")
+s=s.replace("self.saved.clear();","").replace("self.count.clear();","")
+p.write_text(s)
 replace_body("copies","fn note(", """
-let action=crate::laser_lane::gb_note(index,u32::try_from(self.rows).expect("page size exceeds K range"),&mut self.saved,&mut self.count).unwrap();
-assert!(action<3);
-if action>0 { self.log.push((index,*placed,*stamp)); self.bytes+=WRITTEN; }
-if action==2 {self.whole.push(index/u32::try_from(self.rows).expect("page size exceeds K range"));}""")
+let p=placed.pose;
+let (t,q,s)=(p.translation,p.rotation,p.scale);
+let old=crate::laser_lane::GbSaved{index,stamp:stamp.at,tx:t.x,ty:t.y,tz:t.z,qx:q.x,qy:q.y,qz:q.z,qw:q.w,sx:s.x,sy:s.y,sz:s.z};
+self.state=crate::laser_lane::gb_record(&old,u32::try_from(self.rows).unwrap(),&self.state,
+    &mut self.saved,&mut self.count,&mut self.log,&mut self.whole).unwrap();
+assert_eq!(self.state.status,0);
+self.bytes=self.state.bytes;""")
 replace_body("joins","pub fn rows(","""
 let v=crate::laser_lane::gb_rows(i).unwrap();
 (A{x:v.x,rest:[0.5;3]},B{y:v.y,rest:[0.25;5]},C{z:v.z,rest:[2.;9]})""")
@@ -133,3 +145,36 @@ while op.op!=0 {
 }
 Row{grove,rows:op.rows,tick:op.tick,idle:op.idle}
 """)
+# The binary and the library share the one generated ABI. Only the
+# optional early-return run supplies the supplemental binary test.
+p=src/"lib.rs"
+p.write_text(p.read_text().replace("mod laser_lane {","pub mod laser_lane {"))
+p=src/"main.rs"
+s=p.read_text()
+a=s.index("        let same =")
+b=s.index("        let ms =",a)
+s=s[:a]+"""        let price=copy_time(&cell,&times);
+        let base=baseline(&all,&price);
+"""+s[b:]
+s=s.replace("Vec<(Cell, copies::Times)>","Vec<k::GbCopyTime>").replace("all.push((cell, times));","all.push(price);")
+s=s.replace("Vec<joins::Row>","Vec<k::GbJoinTime>").replace("rows.push(row);","rows.push(join_time(&row));")
+a=s.index("    // One cell's times")
+b=s.index('    println!("\\n## Bars',a)
+s=s[:a]+"    let r=summary(&copied,&joined,big);\n"+s[b:]
+s=s[:s.index("    let join = |rows:")]+s[s.index('    println!(\n        "- 64-row pages against'):]
+for old,new in [
+    ("added(1, true, 512)","r.clustered"),
+    ("added(1, false, 512), added(1, false, 64)","r.wide, r.narrow"),
+    ("journal(1, false, 512), journal(1, false, 64)","r.jwide, r.jnarrow"),
+    ("added(100, true, 512), added(100, true, 64)","r.fullwide, r.fullnarrow"),
+    ("journal(100, true, 512), journal(100, true, 64)","r.fulljwide, r.fulljnarrow"),
+    ("wide.min(narrow)","r.best"),
+    ("wide / narrow","r.ratio"),
+    ("dearer(tick(100, true, 64, Cadence::EveryTick), tick(100, true, 512, Cadence::EveryTick))","r.dearer"),
+    ("dearer(join(64, 1), join(512, 1))","r.every"),
+    ("dearer(join(64, 4), join(512, 4))","r.quarter"),
+    ("if reading <= bar","if k::gb_met(reading,bar).unwrap()"),
+]:
+    assert s.count(old)==1,old
+    s=s.replace(old,new)
+p.write_text(s+"\n"+(here/"oracle/adapter/prices.rs").read_text())

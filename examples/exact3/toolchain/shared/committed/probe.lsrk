@@ -1,0 +1,35 @@
+from "xtc_committed.lsrk" import XtcCommitted, xtc_committed_new, xtc_committed_disarm, xtc_committed_drop
+
+pub fn test_committed() -> bool:
+	facets no_gc, fuel
+	for op in 0..<2:
+		for cancel in 0..<2:
+			var row=xtc_committed_new(body: op,slot: 0xffffffff)
+			if row.body!=op or row.slot!=0xffffffff or row.armed!=1: return false
+			if cancel==1:
+				xtc_committed_disarm(edit row:)
+				if row.armed!=0: return false
+			var expect: u32=0
+			if op==1 and cancel==0: expect=0xffffffff
+			if xtc_committed_drop(edit row:)!=expect: return false
+			if row.armed!=0 or xtc_committed_drop(edit row:)!=0: return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_committed(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_committed_contract(op,n: u32) -> u32:
+	facets no_gc, fuel
+	if op==3: return xtc_committed_new(body: 1,slot: n).slot
+	if op==0: return xtc_committed_new(body: n,slot: 1).armed
+	var row=xtc_committed_new(body: 1,slot: 1)
+	if op==1:
+		row.armed=n
+		xtc_committed_disarm(edit row:)
+		return row.armed
+	row.body=n
+	return xtc_committed_drop(edit row:)

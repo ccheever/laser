@@ -2,12 +2,12 @@ impl EnvelopeManifest {
     fn generate(&self, ts: bool, slots: Option<&NamedSlotMap>) -> (u64, String) {
         let (s, m) = pack_manifest(self, slots);
         let mut used = vec![0; self.components.len().max(1)];
-        let mut buf = vec![0; 1024 + 8 * s.len() + m.len() * 64];
+        let mut buf = vec![0; ss_bindings::extent(1024 + 8 * s.len() + m.len() * 64)];
         loop {
             let r =
                 ss_bindings::ffi::ss_envelope_manifest(&s, &m, ts, &mut used, &mut buf).unwrap();
             if r as u32 == 5 {
-                buf.resize(buf.len() * 2, 0);
+                buf.resize(ss_bindings::grow(buf.len()), 0);
                 continue;
             }
             assert_eq!(r as u32, 0);

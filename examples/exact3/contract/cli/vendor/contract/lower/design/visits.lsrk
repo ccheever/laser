@@ -1,0 +1,67 @@
+// Keep occurrences separate until the caller explicitly asks for the
+// first (spelling, strictness) owner. Spans never determine identity.
+@export_abi
+pub fn cl_theme_literal_owners(generation: u64, pool: Slice[u8], ends: Slice[u32], strict: Slice[u8], edit table: Slice[u32], edit index: Slice[u64], edit keep: Slice[u8]) -> u32:
+  if ends.len!=strict.len or keep.len<ends.len: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var owners: Arena[ClExpansionOwner]=arena_new(0)
+  index.fill(0,index.len,as_u64(0))
+  table.fill(0,table.len,0)
+  var start: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>pool.len or strict[i]>1: return CL_NONE
+    let r=ClRange(start:,length: end-start)
+    if not cl_text(pool.tail(start).take(r.length)): return CL_NONE
+    let key=cl_design_item(pool:,r:,tag: 0,next: i,edit table:)
+    if key==CL_NONE: return CL_NONE
+    let scope=as_u32(strict[i])
+    let visit=cl_occ_add(edit rows: visits,generation:,node: i,parent: CL_NONE,scope:)
+    if visit==CL_NONE: return CL_NONE
+    let id=cl_expansion_add(edit rows: owners,edit slots: index,generation:,context: scope,subject: key,owner_id: scope,expression: key,original: visit)
+    if id==CL_NONE: return CL_NONE
+    let first=cl_occ_find(rows: visits,generation:,scope:,id: owners.at(id).original)
+    if first==CL_NONE: return CL_NONE
+    keep[i]=as_u8(visits.at(first).node==i)
+    start=end
+  if start!=pool.len: return CL_NONE
+  return owners.len
+
+// The scan is given one merged design. It receives no successful motion
+// fold, so names come from its declared prefix, even for an empty list.
+// The prefix length is the exclusive end handle in the packed end table.
+fn cl_design_names(count: u32, pool: Slice[u8], ends: Slice[u32], edit table: Slice[u32]) -> u32:
+  if count==CL_NONE: return CL_NONE
+  var designs: Arena[FormaDesign]=arena_new(0)
+  var folds: Arena[FormaFolding]=arena_new(0)
+  var cache: Arena[ClTokens]=arena_new(0)
+  let row=FormaDesign(name: CL_NONE,axes: CL_NONE,dials: CL_NONE,tokens: count,exports: CL_NONE,icons: CL_NONE,components: CL_NONE,params: CL_NONE)
+  if not designs.push(row): return CL_NONE
+  var job=cl_design_note(generation: 0,design: 0,packages: CL_NONE,theme: CL_NONE)
+  if not cl_design_prepare(edit state: job,generation: 0,designs:,parsed: 0,merged: 0,has_params: false): return CL_NONE
+  if not cl_design_motion(edit state: job,generation: 0,folds:,result: CL_NONE): return CL_NONE
+  let names=cl_design_name_end(job:,generation: 0,designs:,folds:)
+  if names>ends.len or names==CL_NONE: return CL_NONE
+  table.fill(0,table.len,0)
+  var start: u32=0
+  for i in 0..<names:
+    let end=ends[i]
+    if end<start or end>pool.len: return CL_NONE
+    let r=ClRange(start:,length: end-start)
+    if not cl_text(pool.tail(start).take(r.length)): return CL_NONE
+    let tag=cl_design_tag(pool:,r:,mode: 1)
+    if cl_design_item(pool:,r:,tag:,next: i,edit table:)==CL_NONE: return CL_NONE
+    start=end
+  if not cl_design_publish(edit state: job,generation: 0,edit cache:,names:): return CL_NONE
+  let id=cl_design_cached(state: job,generation: 0,cache:)
+  if id==CL_NONE: return CL_NONE
+  return cache.at(id).names
+
+// Handle lookup also accepts a job prepared by entry. Revalidate both
+// backing tables because an arena may have been drained after completion.
+fn cl_design_name_end(job: ClDesignState, generation: u64, designs: Arena[FormaDesign], folds: Arena[FormaFolding]) -> u32:
+  if job.generation!=generation or job.phase!=2 or job.merged>=designs.len: return CL_NONE
+  let reused=cl_design_reuse(state: job,generation:)
+  if reused==CL_NONE: return designs.at(job.merged).tokens
+  if reused>=folds.len: return CL_NONE
+  return folds.at(reused).tokens

@@ -18,8 +18,8 @@ The journal now writes old rows and full promoted pages into a caller loan.
 A short loan returns a failure and an unpublished prefix. The 48 workloads
 compare charges with a real warmed Journaled and check the stored word ranges
 with distinct synthetic data. The page copy comparison does not inspect
-uninitialized Rust padding. The adapter uses K for first-write decisions
-and cadence, while Rust still owns the captured payloads and Sim operations.
+uninitialized Rust padding. The adapter uses K for first writes, old row contents, page scheduling,
+byte charges and cadence. Rust still holds physical pages and Sim handles.
 The sparse K query matches 32 stock world sums before and after a write and
 compares structural counts to the law. The full-size tests use real Rust
 queries. The timer asks the host to run and time a call, one sample at a
@@ -48,8 +48,8 @@ At runtime K requests each clocked invocation, receives an elapsed
 sample, and decides when the run is done. The host reads Instant and
 invokes the supplied closure. Tests check zero runs, decreasing and
 nonmonotone samples, final-state idempotence and invalid size ordinals.
-All 39 edits to lib.lsrk failed the replay, including the change in
-equal-value tie handling. See oracle/kmutate-lib.tsv. There is no real dependent for the integrated
+All 40 sampled edits to lib.lsrk failed the replay, including changes
+to signed-zero tie handling. See oracle/kmutate-lib.tsv. There is no real dependent for the integrated
 criterion at this pin, so even the complete lib.rs stays at rung 2.
 
 ## Forest replay
@@ -72,32 +72,67 @@ failing column, the exact written prefix and the unchanged suffix.
 The adapter reconstructs the panic after publishing that prefix.
 Counts that exceed the K representation fail at the boundary.
 
-The default kmutate sample across 6 top-level K files produced
-179 edits. The native vector runner exited nonzero for 176 and accepted
-3. No seed timed out. A nonzero run can include a compiler rejection,
+The default kmutate sample across 10 top-level K files produced
+260 edits. The native vector runner exited nonzero for 248 and accepted
+12. No seed timed out. A nonzero run can include a compiler rejection,
 runtime trap or CPU guard. The targeted edits below require an explicit
 failing replay group. Each sweep first checks the unmodified copy.
 The raw results are in `oracle/kmutate-*.tsv`, including header-only
 files where no edit was available. [The survivor table](mutation-survivors.tsv)
 records the reason for each unchanged result.
 
+[Sweep pins](oracle/mutation-pins.tsv) identify the compiler for each source file.
+Unchanged sources retain their original mutation samples.
+
+## Typed journal and float comparisons
+
+The World lends the old translation, rotation, scale and stamp at each
+write. K stores the complete row, records the promotion queue and charges
+a page exactly once when the threshold is reached. The adapter still
+uses the engine's MaybeUninit page loans and copies physical pages.
+It cannot safely read their uninitialized slots as ordinary K values.
+
+The generated check includes the unchanged Rust Journal.note body and
+compares 112,704 calls across six page sizes. It checks the bitmap, page
+counters, saved order, charge including queued promotions and old bits.
+The 96 generated float probes cover packed joins and timer reduction.
+Both orders of signed zero use the runtime Rust fold on the pinned host.
+Arithmetic NaNs compare by class. Other results compare by bits.
+
+## Report tables
+
+The CLI projects each measurement once into a typed K row. The K baseline
+search consumes the prefix seen so far, falling back to the current tick
+when no matching uncaptured row exists. The final summary selects the
+first matching cells at the larger size. It excludes writes when looking
+up join times. Missing observations give NaN. Rust still constructs and
+times the engine and formats the results, including per-row
+ratios. K chooses the lower of the two scattered costs.
+
+The oracle lifts the original closures from main.rs. It supplies 4,096
+generated tables to both implementations and compares all 57,344 final
+fields, plus the baseline of each printed copy row. Those tables include
+absent and repeated measurements, both signs of zero, both infinities,
+NaN and a subnormal. The binary's supplemental test runs only in the
+early-return experiment, after the original suite has been counted.
+
 ## Recorded run
 
-The full check used Laser 91ed8193 and rustc 1.100.1 (20ddd0171 2026-11-25).
+The full check used Laser 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25).
 It passed 12 groups on optimized native, ASan/UBSan, Pilot and Wasm,
 with 794 comparison units including fields, records and calls.
-All 25 targeted parity edits caused replay failures.
-Lean reported 86 approved and 58 residual sites on native64,
-and 86 approved and 58 residual sites on wasm32.
+All 31 targeted parity edits caused replay failures.
+Lean reported 107 approved and 66 residual sites on native64,
+and 107 approved and 66 residual sites on wasm32.
 Runtime checks remain at residual sites.
 
-The early-return experiment refused 21 skipped runtime calls.
+The early-return experiment refused 25 skipped runtime calls.
 The [audit response](AUDIT-RESPONSE.md) covers the other probes.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 510,687.0 | 1,966,080 |
-| K | 1,128,521.0 | 1,966,080 |
+| Rust | 472,395.5 | 1,982,464 |
+| K | 1,040,833.0 | 1,982,464 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations

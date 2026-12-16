@@ -1,0 +1,172 @@
+from "xtc_qualification.lsrk" import XtcCommand, xtc_command_make, XtcEvidence, xtc_evidence_make, XtcHourly, xtc_hourly_make, XtcRequiredLeg, xtc_required_leg_make, XtcRequiredQualification, xtc_required_qualification_make, XtcQualification, xtc_qualification_make, xtc_leg_matches, xtc_command_execution, xtc_evidence_hourly
+
+pub fn test_rows() -> bool:
+	facets no_gc, fuel
+	let edge0=xtc_command_make(command: 1,units: 3,status: 4,has_exit: 1,exit_code: 6,execution: 5,artifact_sha256: 8,capability_scope: 9)
+	if edge0.command!=1: return false
+	let edge1=xtc_command_make(command: 2,units: 1,status: 4,has_exit: 1,exit_code: 6,execution: 5,artifact_sha256: 8,capability_scope: 9)
+	if edge1.units!=1: return false
+	let edge2=xtc_command_make(command: 2,units: 3,status: 1,has_exit: 1,exit_code: 6,execution: 5,artifact_sha256: 8,capability_scope: 9)
+	if edge2.status!=1: return false
+	let high3=xtc_command_make(command: 2,units: 3,status: 4,has_exit: 1,exit_code: 6,execution: 5,artifact_sha256: 8,capability_scope: 9)
+	if high3.has_exit!=1: return false
+	let edge4=xtc_command_make(command: 2,units: 3,status: 4,has_exit: 1,exit_code: 6,execution: 1,artifact_sha256: 8,capability_scope: 9)
+	if edge4.execution!=1: return false
+	let high4=xtc_command_make(command: 2,units: 3,status: 4,has_exit: 1,exit_code: 6,execution: 5,artifact_sha256: 8,capability_scope: 9)
+	if high4.execution!=5: return false
+	let edge6=xtc_command_make(command: 2,units: 3,status: 4,has_exit: 1,exit_code: 6,execution: 5,artifact_sha256: 8,capability_scope: 1)
+	if edge6.capability_scope!=1: return false
+	let rcommand=xtc_command_make(command: 2,units: 3,status: 4,has_exit: 1,exit_code: 6,execution: 5,artifact_sha256: 8,capability_scope: 9)
+	if rcommand.command!=2 or rcommand.units!=3 or rcommand.status!=4 or rcommand.has_exit!=1 or rcommand.exit_code!=6 or rcommand.execution!=5 or rcommand.artifact_sha256!=8 or rcommand.capability_scope!=9: return false
+	let edge7=xtc_evidence_make(kind: 1,hourly: 3)
+	if edge7.kind!=1: return false
+	let high7=xtc_evidence_make(kind: 2,hourly: 3)
+	if high7.kind!=2: return false
+	let revidence=xtc_evidence_make(kind: 2,hourly: 3)
+	if revidence.kind!=2 or revidence.hourly!=3: return false
+	let edge9=xtc_hourly_make(schema: 2,revision: 1,tree: 4,host_os: 5,host_arch: 6,status: 7,not_started: 8,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+	if edge9.revision!=1: return false
+	let edge10=xtc_hourly_make(schema: 2,revision: 3,tree: 1,host_os: 5,host_arch: 6,status: 7,not_started: 8,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+	if edge10.tree!=1: return false
+	let edge11=xtc_hourly_make(schema: 2,revision: 3,tree: 4,host_os: 1,host_arch: 6,status: 7,not_started: 8,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+	if edge11.host_os!=1: return false
+	let edge12=xtc_hourly_make(schema: 2,revision: 3,tree: 4,host_os: 5,host_arch: 1,status: 7,not_started: 8,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+	if edge12.host_arch!=1: return false
+	let edge13=xtc_hourly_make(schema: 2,revision: 3,tree: 4,host_os: 5,host_arch: 6,status: 1,not_started: 8,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+	if edge13.status!=1: return false
+	let edge14=xtc_hourly_make(schema: 2,revision: 3,tree: 4,host_os: 5,host_arch: 6,status: 7,not_started: 1,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+	if edge14.not_started!=1: return false
+	let high15=xtc_hourly_make(schema: 2,revision: 3,tree: 4,host_os: 5,host_arch: 6,status: 7,not_started: 8,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+	if high15.passed!=1: return false
+	let edge16=xtc_hourly_make(schema: 2,revision: 3,tree: 4,host_os: 5,host_arch: 6,status: 7,not_started: 8,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 1,record_sha256: 16)
+	if edge16.commands!=1: return false
+	let rhourly=xtc_hourly_make(schema: 2,revision: 3,tree: 4,host_os: 5,host_arch: 6,status: 7,not_started: 8,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+	if rhourly.schema!=2 or rhourly.revision!=3 or rhourly.tree!=4 or rhourly.host_os!=5 or rhourly.host_arch!=6 or rhourly.status!=7 or rhourly.not_started!=8 or rhourly.passed!=1 or rhourly.passed_count!=0x100000009 or rhourly.failed_count!=0x100000001 or rhourly.skipped_count!=0x100000002 or rhourly.awaited_count!=0x100000003 or rhourly.refused_count!=0x100000004 or rhourly.commands!=15 or rhourly.record_sha256!=16: return false
+	let edge17=xtc_required_leg_make(unit: 1,host_os: 3,host_arch: 4,capability_scope: 5)
+	if edge17.unit!=1: return false
+	let edge18=xtc_required_leg_make(unit: 2,host_os: 1,host_arch: 4,capability_scope: 5)
+	if edge18.host_os!=1: return false
+	let edge19=xtc_required_leg_make(unit: 2,host_os: 3,host_arch: 1,capability_scope: 5)
+	if edge19.host_arch!=1: return false
+	let edge20=xtc_required_leg_make(unit: 2,host_os: 3,host_arch: 4,capability_scope: 1)
+	if edge20.capability_scope!=1: return false
+	let rrequiredleg=xtc_required_leg_make(unit: 2,host_os: 3,host_arch: 4,capability_scope: 5)
+	if rrequiredleg.unit!=2 or rrequiredleg.host_os!=3 or rrequiredleg.host_arch!=4 or rrequiredleg.capability_scope!=5: return false
+	let edge21=xtc_required_qualification_make(required: 1,extra_records: 3)
+	if edge21.required!=1: return false
+	let edge22=xtc_required_qualification_make(required: 2,extra_records: 1)
+	if edge22.extra_records!=1: return false
+	let rrequiredqualification=xtc_required_qualification_make(required: 2,extra_records: 3)
+	if rrequiredqualification.required!=2 or rrequiredqualification.extra_records!=3: return false
+	let edge23=xtc_qualification_make(tree: 1,record_sha256: 3)
+	if edge23.tree!=1: return false
+	let edge24=xtc_qualification_make(tree: 2,record_sha256: 1)
+	if edge24.record_sha256!=1: return false
+	let rqualification=xtc_qualification_make(tree: 2,record_sha256: 3)
+	if rqualification.tree!=2 or rqualification.record_sha256!=3: return false
+	return true
+
+pub fn test_legs() -> bool:
+	facets no_gc, fuel
+	let a=xtc_required_leg_make(unit: 1,host_os: 2,host_arch: 3,capability_scope: 4)
+	for i in 0..<5:
+		var b=a
+		if i==1: b.unit=9
+		if i==2: b.host_os=9
+		if i==3: b.host_arch=9
+		if i==4: b.capability_scope=9
+		if xtc_leg_matches(a:,b:)!=(i==0): return false
+		for j in 0..<16:
+			let has=j&1
+			let valid=(j&2)!=0
+			let present=(j&4)!=0
+			var code: i32=0
+			if j>=8: code=-1
+			let r=xtc_command_make(command: 1,units: 2,status: 3,has_exit: has,exit_code: code,execution: i+1,artifact_sha256: j&4,capability_scope: 4)
+			var ok=has==1 and code==0 and (not present or valid)
+			if i==0: ok=has==0 and present and valid
+			if xtc_command_execution(row: r,digest_valid: valid)!=ok: return false
+	let gate=xtc_evidence_make(kind: 1,hourly: 3)
+	let run=xtc_evidence_make(kind: 2,hourly: 3)
+	return xtc_evidence_hourly(row: gate)==0 and xtc_evidence_hourly(row: run)==3
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_rows(): return 1
+	if not test_legs(): return 2
+	return 0
+
+@export_abi
+pub fn xtc_qualification_contract(op,v: u32) -> u32:
+	facets no_gc, fuel
+	if op==0:
+		let z=xtc_command_make(command: v,units: 3,status: 4,has_exit: 1,exit_code: 6,execution: 5,artifact_sha256: 8,capability_scope: 9)
+		return z.command
+	if op==1:
+		let z=xtc_command_make(command: 2,units: v,status: 4,has_exit: 1,exit_code: 6,execution: 5,artifact_sha256: 8,capability_scope: 9)
+		return z.units
+	if op==2:
+		let z=xtc_command_make(command: 2,units: 3,status: v,has_exit: 1,exit_code: 6,execution: 5,artifact_sha256: 8,capability_scope: 9)
+		return z.status
+	if op==3:
+		let z=xtc_command_make(command: 2,units: 3,status: 4,has_exit: v,exit_code: 6,execution: 5,artifact_sha256: 8,capability_scope: 9)
+		return z.has_exit
+	if op==4:
+		let z=xtc_command_make(command: 2,units: 3,status: 4,has_exit: 1,exit_code: 6,execution: v,artifact_sha256: 8,capability_scope: 9)
+		return z.execution
+	if op==6:
+		let z=xtc_command_make(command: 2,units: 3,status: 4,has_exit: 1,exit_code: 6,execution: 5,artifact_sha256: 8,capability_scope: v)
+		return z.capability_scope
+	if op==7:
+		let z=xtc_evidence_make(kind: v,hourly: 3)
+		return z.kind
+	if op==9:
+		let z=xtc_hourly_make(schema: 2,revision: v,tree: 4,host_os: 5,host_arch: 6,status: 7,not_started: 8,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+		return z.revision
+	if op==10:
+		let z=xtc_hourly_make(schema: 2,revision: 3,tree: v,host_os: 5,host_arch: 6,status: 7,not_started: 8,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+		return z.tree
+	if op==11:
+		let z=xtc_hourly_make(schema: 2,revision: 3,tree: 4,host_os: v,host_arch: 6,status: 7,not_started: 8,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+		return z.host_os
+	if op==12:
+		let z=xtc_hourly_make(schema: 2,revision: 3,tree: 4,host_os: 5,host_arch: v,status: 7,not_started: 8,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+		return z.host_arch
+	if op==13:
+		let z=xtc_hourly_make(schema: 2,revision: 3,tree: 4,host_os: 5,host_arch: 6,status: v,not_started: 8,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+		return z.status
+	if op==14:
+		let z=xtc_hourly_make(schema: 2,revision: 3,tree: 4,host_os: 5,host_arch: 6,status: 7,not_started: v,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+		return z.not_started
+	if op==15:
+		let z=xtc_hourly_make(schema: 2,revision: 3,tree: 4,host_os: 5,host_arch: 6,status: 7,not_started: 8,passed: v,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: 15,record_sha256: 16)
+		return z.passed
+	if op==16:
+		let z=xtc_hourly_make(schema: 2,revision: 3,tree: 4,host_os: 5,host_arch: 6,status: 7,not_started: 8,passed: 1,passed_count: 0x100000009,failed_count: 0x100000001,skipped_count: 0x100000002,awaited_count: 0x100000003,refused_count: 0x100000004,commands: v,record_sha256: 16)
+		return z.commands
+	if op==17:
+		let z=xtc_required_leg_make(unit: v,host_os: 3,host_arch: 4,capability_scope: 5)
+		return z.unit
+	if op==18:
+		let z=xtc_required_leg_make(unit: 2,host_os: v,host_arch: 4,capability_scope: 5)
+		return z.host_os
+	if op==19:
+		let z=xtc_required_leg_make(unit: 2,host_os: 3,host_arch: v,capability_scope: 5)
+		return z.host_arch
+	if op==20:
+		let z=xtc_required_leg_make(unit: 2,host_os: 3,host_arch: 4,capability_scope: v)
+		return z.capability_scope
+	if op==21:
+		let z=xtc_required_qualification_make(required: v,extra_records: 3)
+		return z.required
+	if op==22:
+		let z=xtc_required_qualification_make(required: 2,extra_records: v)
+		return z.extra_records
+	if op==23:
+		let z=xtc_qualification_make(tree: v,record_sha256: 3)
+		return z.tree
+	if op==24:
+		let z=xtc_qualification_make(tree: 2,record_sha256: v)
+		return z.record_sha256
+	return 255

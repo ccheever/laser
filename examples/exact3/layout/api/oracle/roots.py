@@ -1,10 +1,9 @@
 """Exercise the host with length resolution entirely inside K."""
 import hashlib
-import json
 from pathlib import Path
-import subprocess
 
-from run import API, LASER, OUT, RUST, run, rust
+from laser_tests import laser_test
+from run import API, OUT, RUST, run, rust
 
 STRIDE = 149 * 4
 
@@ -32,8 +31,7 @@ def check(data,digest):
     width=32*STRIDE
     tests=[batch(i,data[i:i+width]) for i in range(0,len(data),width)]
     path.write_text(src+"\n"+"\n".join(tests))
-    cmd=[LASER,"test",path,"--target=native64","--json"]
-    report=json.loads(run(*cmd,capture=True))
+    report=laser_test(path)
     assert report["ok"] and not report["failed"] and report["passed"]==len(tests),report
     assert set(report["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     run("node","oracle/roots.mjs",OUT/"joined.wasm",OUT/"roots.bin")
@@ -43,14 +41,13 @@ def check(data,digest):
         ("omit right padding", "padding=la_root_sides(src:, i: 11)", "padding=la_root_sides(src:, i: 51)"),
     ]
     killed={}
-    cmd[2]=OUT/"mutant-roots.lsrk"
+    mutant=OUT/"mutant-roots.lsrk"
     sample=batch(0,data[:STRIDE])+batch(1,data[792*STRIDE:824*STRIDE])
     for name,old,new in mutants:
         assert src.count(old)==1
-        cmd[2].write_text(src.replace(old,new)+"\n"+sample)
-        result=subprocess.run(cmd,capture_output=True,text=True)
-        detail=json.loads(result.stdout)
-        assert result.returncode>0 and detail["passed"]==detail["failed"]==1,(name,detail)
+        mutant.write_text(src.replace(old,new)+"\n"+sample)
+        detail=laser_test(mutant, expect_failure=True)
+        assert detail["passed"]==detail["failed"]==1,(name,detail)
         assert detail["arms"]==report["arms"]
         killed[name]=detail["failed"]
     result=dict(cases=len(data)//STRIDE,sha256=digest,batches=len(tests),

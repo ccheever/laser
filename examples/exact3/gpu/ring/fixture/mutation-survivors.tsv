@@ -1,0 +1,13 @@
+file	line	change	disposition
+case.lsrk	23	> to >=	Equivalent. Both size formulas give an even number. Neither can equal the odd u32 maximum.
+case.lsrk	48	true to true	Identical source. The unconditional scope ends the exclusive loan.
+indexed.lsrk	114	kind==14 to true	Equivalent output. Builds one extra private descriptor for 12 and 13 but only 14 references it. The fixed private word loan still fits.
+indexed.lsrk	152	true to false	Equivalent. Caller discards the boolean after the edits.
+session.lsrk	17	old<n to true	Equivalent. The guarded range old..<n is empty when old>=n.
+session.lsrk	42	!= to ==	Retest both comparisons with a new surface during prepare and a repeated attach. See test_grow_and_retry.
+session.lsrk	42	condition to false	Retest rollback allocation mark in test_grow_and_retry.
+session.lsrk	79	true to false	Retest validation run mode in test_grow_and_retry.
+session.lsrk	81	condition to false	Retest table and tree exhaustion in test_grow_and_retry.
+session.lsrk	81	or to and	Retest table and tree exhaustion in test_grow_and_retry.
+session.lsrk	84	>= to >	Equivalent. Decode errors add 1000 only to a nonzero code. Success is zero and validation codes are below 1000.
+session.lsrk	89	< to <=	Retest exact reply capacity and one byte short in test_refusal_capacity.

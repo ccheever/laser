@@ -1,0 +1,321 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify combined.lsrk --target=native64 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify combined.lsrk --target=wasm32 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build combined.lsrk --release --lean --emit-abi combined_abi",
+      "exit": 0
+    },
+    {
+      "command": "clang -std=c11 -O3 -ffp-contract=off -c combined_abi/combined.c -o combined.o",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build combined.lsrk --target=wasm32 --release --lean -o combined.wasm",
+      "exit": 0
+    }
+  ],
+  "mode": "build-joined",
+  "assignment": {
+    "groups": 14,
+    "files": 111,
+    "lines": 35486,
+    "rotation": 5,
+    "types_sha256": "34430fc8892062240d5340561cfc7a08380d61b0847b30e5e3056fc51a162c4b"
+  },
+  "landed": [
+    "rotation",
+    "convex",
+    "mesh",
+    "geometry",
+    "bodies",
+    "broad",
+    "terrain",
+    "rows",
+    "packs",
+    "search",
+    "drift",
+    "solver",
+    "commit",
+    "step"
+  ],
+  "missing_join_or_check": [],
+  "checks": {},
+  "pending": [],
+  "passed": true,
+  "sources": [
+    "rotation/friction.lsrk",
+    "rotation/spatial_math.lsrk",
+    "rotation/tumble.lsrk",
+    "convex/rounded.lsrk",
+    "convex/clip.lsrk",
+    "convex/hull.lsrk",
+    "convex/poly.lsrk",
+    "convex/sat.lsrk",
+    "convex/gjk.lsrk",
+    "convex/against.lsrk",
+    "convex/bridge.lsrk",
+    "convex/codec.lsrk",
+    "convex/material.lsrk",
+    "mesh/normal.lsrk",
+    "mesh/order.lsrk",
+    "mesh/tree.lsrk",
+    "mesh/seal.lsrk",
+    "mesh/features.lsrk",
+    "mesh/crossing.lsrk",
+    "mesh/query.lsrk",
+    "mesh/region.lsrk",
+    "mesh/codec.lsrk",
+    "shared/scratch.lsrk",
+    "geometry/frame.lsrk",
+    "geometry/mass.lsrk",
+    "geometry/bounds.lsrk",
+    "geometry/shape.lsrk",
+    "geometry/query.lsrk",
+    "geometry/parts.lsrk",
+    "geometry/contact.lsrk",
+    "geometry/support.lsrk",
+    "geometry/shadow.lsrk",
+    "geometry/mesh_round.lsrk",
+    "geometry/mesh_poly.lsrk",
+    "geometry/mesh_contact.lsrk",
+    "geometry/tables.lsrk",
+    "geometry/sweep.lsrk",
+    "geometry/owned.lsrk",
+    "shared/body.lsrk",
+    "bodies/validate.lsrk",
+    "bodies/motion.lsrk",
+    "bodies/bridge.lsrk",
+    "bodies/columns.lsrk",
+    "bodies/properties.lsrk",
+    "bodies/assembly.lsrk",
+    "bodies/author.lsrk",
+    "shared/proxy.lsrk",
+    "broad/tree.lsrk",
+    "broad/query.lsrk",
+    "broad/list.lsrk",
+    "broad/predict.lsrk",
+    "broad/proxy.lsrk",
+    "shared/geometry.lsrk",
+    "shared/part_walk.lsrk",
+    "terrain/direction.lsrk",
+    "terrain/source_patch.lsrk",
+    "terrain/window.lsrk",
+    "terrain/walk.lsrk",
+    "terrain/names.lsrk",
+    "terrain/round.lsrk",
+    "terrain/poly.lsrk",
+    "terrain/contact.lsrk",
+    "terrain/discover.lsrk",
+    "terrain/ordinary.lsrk",
+    "terrain/owned.lsrk",
+    "rows/point.lsrk",
+    "rows/locate.lsrk",
+    "rows/solve.lsrk",
+    "packs/pack.lsrk",
+    "packs/solve.lsrk",
+    "packs/apply.lsrk",
+    "packs/check.lsrk",
+    "search/cache.lsrk",
+    "search/time.lsrk",
+    "search/plane.lsrk",
+    "search/turning.lsrk",
+    "search/grant.lsrk",
+    "drift/impact.lsrk",
+    "drift/schedule.lsrk",
+    "solver/islands.lsrk",
+    "solver/order.lsrk",
+    "solver/groups.lsrk",
+    "commit/publish.lsrk",
+    "commit/remove.lsrk",
+    "step/control.lsrk",
+    "step/frontier.lsrk",
+    "step/warm.lsrk"
+  ],
+  "sha256": "c915bb1139c9f1e96f9df8c8647e7eec33cc454a2db1ead4d0db8782fa63d748",
+  "native64": {
+    "approved": 4259,
+    "residual": 1702
+  },
+  "wasm32": {
+    "approved": 4259,
+    "residual": 1702
+  },
+  "imports": {
+    "wasm_calls": 5,
+    "records": 40,
+    "sums": 5,
+    "tests": 5,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "proofs": {
+      "native64": [
+        5,
+        5
+      ],
+      "wasm32": [
+        5,
+        5
+      ]
+    },
+    "checks": "laser check probe.lsrk per declaration, laser test consumer.lsrk, laser verify consumer.lsrk --lean per target"
+  },
+  "shared": {
+    "body": {
+      "files": {
+        "shared/body.lsrk": "e4d151f1c14bc2d62d2f30598214cfebd754351d834841bc7519f4e7046eedc7",
+        "shared/check_body.lsrk": "104a4dbe18c14f5eb38774549b97514d3f7cb2673af3ff17a59d3da6e02cf027",
+        "shared/check_geometry.lsrk": "0c4b87cedeb4843fdc87e5558da6fb5f399fa61faf3dfbfa52811ab0c036bd36",
+        "shared/check_proxy.lsrk": "bd84f867d6fe48a97bd51bdb071c12126b730bb839bf2359c62c4edb08b2901c",
+        "shared/check_scratch.lsrk": "4db43fd24ac14aac027fcaa6387a016388c5429c70b414bc720a141599243da7",
+        "shared/geometry.lsrk": "a704f7250c79df17e2367d355a7b3d68dcabb03a0b6db1bb3812ead9f3bd2f9f",
+        "shared/part_walk.lsrk": "4c079412c53dde1a9e996af3c3865bed8730e5a506f13ab925876d89034c3bfb",
+        "shared/proxy.lsrk": "b83e5c87f04e36dcc82c7dfe26e5e4f0eb4b3f174a9ea3ef8048fa76bbb989ef",
+        "shared/scratch.lsrk": "9d4180f0a6af683408ed76d29a485d77553514142d900ce8ee69f0f27a91f558"
+      },
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 13,
+        "residual": 0
+      },
+      "wasm32": {
+        "approved": 13,
+        "residual": 0
+      },
+      "refused_preconditions": [
+        "columns",
+        "mode",
+        "slot"
+      ]
+    },
+    "geometry": {
+      "files": {
+        "shared/body.lsrk": "e4d151f1c14bc2d62d2f30598214cfebd754351d834841bc7519f4e7046eedc7",
+        "shared/check_body.lsrk": "104a4dbe18c14f5eb38774549b97514d3f7cb2673af3ff17a59d3da6e02cf027",
+        "shared/check_geometry.lsrk": "0c4b87cedeb4843fdc87e5558da6fb5f399fa61faf3dfbfa52811ab0c036bd36",
+        "shared/check_proxy.lsrk": "bd84f867d6fe48a97bd51bdb071c12126b730bb839bf2359c62c4edb08b2901c",
+        "shared/check_scratch.lsrk": "4db43fd24ac14aac027fcaa6387a016388c5429c70b414bc720a141599243da7",
+        "shared/geometry.lsrk": "a704f7250c79df17e2367d355a7b3d68dcabb03a0b6db1bb3812ead9f3bd2f9f",
+        "shared/part_walk.lsrk": "4c079412c53dde1a9e996af3c3865bed8730e5a506f13ab925876d89034c3bfb",
+        "shared/proxy.lsrk": "b83e5c87f04e36dcc82c7dfe26e5e4f0eb4b3f174a9ea3ef8048fa76bbb989ef",
+        "shared/scratch.lsrk": "9d4180f0a6af683408ed76d29a485d77553514142d900ce8ee69f0f27a91f558"
+      },
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 14,
+        "residual": 4
+      },
+      "wasm32": {
+        "approved": 14,
+        "residual": 4
+      },
+      "refused_preconditions": [
+        "kind",
+        "store",
+        "move"
+      ]
+    },
+    "proxy": {
+      "files": {
+        "shared/body.lsrk": "e4d151f1c14bc2d62d2f30598214cfebd754351d834841bc7519f4e7046eedc7",
+        "shared/check_body.lsrk": "104a4dbe18c14f5eb38774549b97514d3f7cb2673af3ff17a59d3da6e02cf027",
+        "shared/check_geometry.lsrk": "0c4b87cedeb4843fdc87e5558da6fb5f399fa61faf3dfbfa52811ab0c036bd36",
+        "shared/check_proxy.lsrk": "bd84f867d6fe48a97bd51bdb071c12126b730bb839bf2359c62c4edb08b2901c",
+        "shared/check_scratch.lsrk": "4db43fd24ac14aac027fcaa6387a016388c5429c70b414bc720a141599243da7",
+        "shared/geometry.lsrk": "a704f7250c79df17e2367d355a7b3d68dcabb03a0b6db1bb3812ead9f3bd2f9f",
+        "shared/part_walk.lsrk": "4c079412c53dde1a9e996af3c3865bed8730e5a506f13ab925876d89034c3bfb",
+        "shared/proxy.lsrk": "b83e5c87f04e36dcc82c7dfe26e5e4f0eb4b3f174a9ea3ef8048fa76bbb989ef",
+        "shared/scratch.lsrk": "9d4180f0a6af683408ed76d29a485d77553514142d900ce8ee69f0f27a91f558"
+      },
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 10,
+        "residual": 4
+      },
+      "wasm32": {
+        "approved": 10,
+        "residual": 4
+      },
+      "refused_preconditions": [
+        "presence",
+        "insert",
+        "bound"
+      ]
+    },
+    "scratch": {
+      "files": {
+        "shared/body.lsrk": "e4d151f1c14bc2d62d2f30598214cfebd754351d834841bc7519f4e7046eedc7",
+        "shared/check_body.lsrk": "104a4dbe18c14f5eb38774549b97514d3f7cb2673af3ff17a59d3da6e02cf027",
+        "shared/check_geometry.lsrk": "0c4b87cedeb4843fdc87e5558da6fb5f399fa61faf3dfbfa52811ab0c036bd36",
+        "shared/check_proxy.lsrk": "bd84f867d6fe48a97bd51bdb071c12126b730bb839bf2359c62c4edb08b2901c",
+        "shared/check_scratch.lsrk": "4db43fd24ac14aac027fcaa6387a016388c5429c70b414bc720a141599243da7",
+        "shared/geometry.lsrk": "a704f7250c79df17e2367d355a7b3d68dcabb03a0b6db1bb3812ead9f3bd2f9f",
+        "shared/part_walk.lsrk": "4c079412c53dde1a9e996af3c3865bed8730e5a506f13ab925876d89034c3bfb",
+        "shared/proxy.lsrk": "b83e5c87f04e36dcc82c7dfe26e5e4f0eb4b3f174a9ea3ef8048fa76bbb989ef",
+        "shared/scratch.lsrk": "9d4180f0a6af683408ed76d29a485d77553514142d900ce8ee69f0f27a91f558"
+      },
+      "tests": 4,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 22,
+        "residual": 13
+      },
+      "wasm32": {
+        "approved": 22,
+        "residual": 13
+      },
+      "refused_preconditions": [
+        "budget",
+        "storage",
+        "extent",
+        "growth",
+        "size"
+      ],
+      "refused_allocations": [
+        "poly",
+        "buffer",
+        "hits"
+      ]
+    }
+  }
+}

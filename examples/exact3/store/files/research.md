@@ -21,22 +21,41 @@ or establish performance for large stores.
 
 ## Checks
 
-[observed] [Evidence](evidence.json) records 7 K tests with
+[observed] [Evidence](evidence.json) records 10 K tests with
 1,026 commands in the frozen Rust trace. Optimized native,
 ASan/UBSan with forced checks and Pilot agreed. The separate native
 and Wasm runs each matched 1,026 debug and
-1,026 release commands. Tests rejected 18 source mutations.
+1,026 release commands. Tests rejected 23 source mutations.
 The Rust adapter runs passed 56 tests with 4 ignored.
 These counts include dependent tests.
 
-On compiler 378c10b8 Lean approved 78/127 sites on
+On compiler 3214567e Lean approved 84/133 sites on
 each target, leaving 49 checked. The joined module includes the
 trace entry and adapter ABI. Lean does not establish output equality.
-Update 1 supports public integer record declarations. The functions
-here exchange records by value and some records have boolean fields.
-The update removes no join or duplicated type. See the LSR0203 probe
-in lane BLOCKERS.md. Shared declarations live in types.lsrk. The base
-directory at the merge had no numbered snapshot for vendoring.
+
+## Shared file interface v1
+
+[observed] [The module](shared/io.lsrk) exports the request, reply,
+refusal and single pending I/O records. [The vendor guide](EXPORTS.md)
+fixes the names and field order. The provider owns reason text and
+buffer storage. The numeric interface preserves the provider's reason
+code. The existing text adapter uses the length of the borrowed text.
+
+Three of the ten tests also ran through a standalone import. Lean
+approved 5/5 sites for the module and 10/10 for the importing program
+on each target. A temporary join with the web value reader changed
+only the I/O type and function names in the consumer. Its 19 reader
+tests and 5 I/O tests passed on all three K arms and Wasm. The web
+checkout and coverage stayed unchanged. A clean archive of store/api
+and store/files passed the K-only check without those web fixtures
+and produced the same joined source as the full run.
+
+## Third audit
+
+[observed] The [audit response](AUDIT-RESPONSE.md) describes the
+runtime call probes and seeded comparisons recorded under
+`rungs.3.adapter` in the evidence. Earlier timing results below predate
+these probes. The timing binary runs without instrumentation.
 
 ## One bench run before round 2
 

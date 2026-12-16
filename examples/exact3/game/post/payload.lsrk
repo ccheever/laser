@@ -1,0 +1,62 @@
+// Parameter kinds are scalar, vec3, colour, step and vec4.
+@export_abi
+pub fn gp_parameter(kind, a, b, c, d: u32, edit slot: Slice[u32]) -> bool:
+	if slot.len<4 or kind>4: return false
+	slot[0]=a
+	for i in 1..<4: slot[i]=0
+	if kind==1 or kind==4:
+		slot[1]=b
+		slot[2]=c
+		if kind==4: slot[3]=d
+	if kind==2:
+		for i in 0..<4:
+			let v=(a>>(i*8))&255
+			slot[i]=f32_to_bits(f64_to_f32(u32_to_f64(v))/255.0)
+	if kind==3: slot[0]=f32_to_bits(f64_to_f32(u32_to_f64(a)))
+	return true
+
+@export_abi
+pub fn gp_pack(before, now, modes: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if modes.len>8: return 1
+	if before.len!=modes.len*4: return 2
+	if now.len!=before.len: return 3
+	if dst.len<272: return 4
+	for i in 0..<272: dst[i]=0
+	for i in 0..<before.len:
+		for j in 0..<4:
+			dst[(i*4)+j]=as_u8((before[i]>>(j*8))&255)
+			dst[128+(i*4)+j]=as_u8((now[i]>>(j*8))&255)
+	var mask: u32=0
+	for i in 0..<modes.len:
+		if modes[i]!=0: mask=mask|(1<<i)
+	dst[256]=as_u8(mask)
+	return 0
+
+@export_abi
+pub fn gp_change(kept: bool, old: Slice[u8], edit next: Slice[u8]) -> bool:
+	var moving=false
+	for i in 0..<128:
+		if next[i]!=next[128+i]: moving=true
+	if kept:
+		for i in 260..<272: next[i]=old[i]
+	return moving
+
+@export_abi
+pub fn gp_settle(edit payload: Slice[u8]) -> bool:
+	for i in 0..<128: payload[i]=payload[128+i]
+	return true
+
+@export_abi
+pub fn gp_transfers(index, count: u32, linear: bool, edit payload: Slice[u8]) -> bool:
+	for i in 260..<268: payload[i]=0
+	if index==0 and not linear: payload[260]=1
+	if index+1==count: payload[264]=1
+	return true
+
+@export_abi
+pub fn gp_selection(multi, lit, steps, depth: bool) -> u32:
+	if multi and steps:
+		if depth: return 5
+		return 3
+	if lit and (depth or steps): return 4
+	return 2

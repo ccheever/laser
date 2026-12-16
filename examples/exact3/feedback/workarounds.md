@@ -1,6 +1,6 @@
 # Laser K workarounds for the Exact3 port
 
-Compiler `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039`. The numbers match
+Compiler `3214567e49a7c269f30b969994aa3e2fde1541a2`. The numbers match
 [COMPILER-REQUESTS.md](COMPILER-REQUESTS.md) and the files in [repro/](repro/).
 R1 to R13 cover the Rust side of the comparison.
 
@@ -16,6 +16,10 @@ run `laser test FILE --json` for files with tests, then build with
 `--target=wasm32 --release --lean -o "$OUT/app.wasm"`. Use a separate
 scratch directory for each file. The tests run on native -O3, ASan/UBSan
 and Pilot. The wasm build is separate. Indentation is one tab per level.
+For `laser test --json` require exit zero, `ok` true and a `complete`
+entry for every file passed on the command line. Imports alone do
+not run sibling tests. The [example checker](examples/check.py)
+also checks each test result in the version 2 report.
 
 ## Retired workarounds
 
@@ -31,7 +35,7 @@ and Pilot. The wasm build is separate. Indentation is one tab per level.
 - **29.** C keywords such as `default` in a field and `signed` or `short` in a parameter compile unchanged.
 - **32.** Rebuild in the same cache after adding `@export_abi`. The native archive includes the exported symbol.
 - **46.** Write the [guarded product](repro/46-guarded-product.lsrk) or [high half](repro/46-product-high.lsrk) directly. Both run on wasm32 with Clang and LLD 18.1.3, and with Clang 21.1.8 or 22.1.2 and LLD 22.1.6. The compiler supplies `__multi3` when needed. A supplied shim takes precedence. A wrong signature gives `function signature mismatch: __multi3`.
-- **49.** Keep the loops together. [Scan](repro/49-scan.lsrk), [nested search](repro/49-nested-search.lsrk), [full queue](repro/49-full-queue.lsrk), [key cache](repro/49-key-cache.lsrk) and [prefix copy](repro/49-prefix-loops.lsrk) build and run directly. Lean approves 2/3, 1/3, 33/34, 8/25 and 4/7 sites respectively. Keep residual checks.
+- **49.** Keep the loops together. [Scan](repro/49-scan.lsrk), [nested search](repro/49-nested-search.lsrk), [full queue](repro/49-full-queue.lsrk), [key cache](repro/49-key-cache.lsrk) and [prefix copy](repro/49-prefix-loops.lsrk) build and run directly. Lean approves 2/3, 1/3, 33/34, 8/25 and 7/7 sites respectively. Keep residual checks.
 
 The signed slice workaround for ordinary native owners (05, 25) and
 the separate array for private records (18) are also retired. Those
@@ -42,7 +46,12 @@ entries retain the restrictions on other uses.
 ### 02. Missing names and numeric conversions
 
 An [undeclared function](repro/02-undefined-call.lsrk) gets LSR0102
-and an unknown method gets LSR0107.
+and an unknown method gets LSR0107 in direct K checks. A separate
+`lower-k` step can leave an unresolved call in Beam. The
+[delivery initializer](repro/delivery-undefined-call.md) then returns
+success with a zero byte. Check the complete K input before lowering
+where possible. For mixed sources see the [delivery scan](../delivery/oracle/check.py)
+and compare the actual output bytes against a nonzero reference.
 Use `f64_floor(x)` and `f64_trunc(x)` directly. The call
 [`u32_to_f32(n)`](repro/24-cast.lsrk) gets LSR0102. Every `u32` fits
 exactly in `f64`, so convert through `f64` and round once to `f32`.
@@ -337,22 +346,27 @@ pub fn test_af_add() -> bool:
 ```
 
 Keep this record inside one K module. Making `AfQueue` public gets
-`public record fields require a fixed-width integer, f32 or f64`.
+`public record fields require a fixed-width integer, float, bool or shared record`.
 An `@export_abi` function taking `q: AfQueue` gets LSR1005. Pass the
 buffer as a slice and the count as a scalar at that boundary.
 [`FixedArray[u8, 1048577]`](repro/18-array-length-limit.lsrk) exceeds the
 1,048,576-element limit. Use a caller slice for larger buffers.
 
-An [imported row](repro/18-imported-array/app.lsrk) in
-`FixedArray[GsSpan, 2]` gets `[LSR1003] a local record array needs a locally declared row`.
-Use caller storage (82) or a local row when it never leaves the file.
+Use an [imported numeric row](repro/18-imported-array/app.lsrk) or
+a [nested numeric row](repro/18-nested-local.lsrk) directly. In the
+[two-file example](examples/local/app.lsrk), a local `FixedArray[Entry, 2]`
+holds a span and an ID in each row. The [sibling](examples/local/rows.lsrk)
+writes the second row. The caller reads back the change.
 
-A local array of flat numeric records has a limit of 4,096 bytes
-of backing per function. For the pair below,
+```text
+var rows: FixedArray[Entry, 2]=fixed_new()
+if not put(edit rows: rows.as_mut_slice(), i: 1, id: 7): return false
+```
+
+The numeric rule applies recursively. A [nested flag](repro/18-flag-local.lsrk)
+gets `[LSR1003] RsPose.t.x needs a fixed-width numeric type or ordinary numeric record`.
+Local record arrays have 4,096 bytes of backing per function.
 `FixedArray[RsPair, 513]` needs 4,104 bytes and gets LSR1003.
-A [nested `FixedArray[RsPose, 1]`](repro/18-nested-local.lsrk) fails even
-below the byte limit. Use a flat local row, or pass a slice of nested
-numeric rows from the caller.
 
 ```
 record RsPair:
@@ -367,9 +381,9 @@ pub fn test_rows() -> bool:
 	return sum_rows(v.as_slice())==4
 ```
 
-The [local record array](repro/18-local-edit.lsrk) accepts `v.as_slice()`
-but refuses `v.as_mut_slice()`. Write local elements by index. For an
-editable slice take `edit rows: Slice[RsPose]` from the caller.
+Lend a [writable local array](repro/18-local-edit.lsrk) directly with
+`sum_rows(edit rows: v.as_mut_slice())`. Binding
+`let w=v.as_mut_slice()` first gets ``[LSR0107] unknown method `as_mut_slice` for this receiver``.
 Both read-only and editable slices accept nested numeric rows.
 
 ```
@@ -396,10 +410,14 @@ pub fn rs_first(edit rows: Slice[RsPose]) -> f32:
 
 ### 14. Payloads on sum variants
 
-A [private case](repro/14-sum-payload.lsrk) `Definite(raw: i32)` works within a file. It has no public
-ABI. [`Definite(raw: u32)`](repro/14-unsigned-payload.lsrk) is refused.
-For portable code, use a fieldless sum as the tag and a record beside it, built only through
-constructor functions.
+A private case takes one [`i32`](repro/14-sum-payload.lsrk)
+or [`u32`](repro/14-unsigned-payload.lsrk) field. The
+[width test](examples/width/app.lsrk) matches `Width.Definite(raw)`
+and widens the binding to `u64`. Both 2³¹ and 2³²−1 survive unchanged.
+A [`u64` field](repro/14-wide-payload.lsrk) gets
+`K line 2: expected a variant name, Variant(field: i32) or Variant(field: u32)`.
+Keep a payload sum private. For other payload types or a stored choice,
+use a fieldless sum and a record built through constructors.
 
 ```
 // A fieldless tag beside its payload. Only the constructors build the record,

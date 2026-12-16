@@ -21,6 +21,7 @@ case "$mode" in
         python3 oracle/schedule/check.py "$work" "$mode"
         if [[ "$mode" == bench ]]; then
             python3 oracle/uniform_bench.py "$work"
+            python3 oracle/sections.py "$work" hook_section lease_section slot_section epoch_section
             (cd storage && ./check.sh bench)
         fi
         exit 0 ;;
@@ -28,7 +29,10 @@ case "$mode" in
     *) echo "usage: ./check.sh [check|build|bench|profile]" >&2; exit 2 ;;
 esac
 python3 oracle/imports.py "$work" "$mode"
-if [[ "$mode" == check ]]; then python3 oracle/shared.py "$work"; fi
+if [[ "$mode" == check ]]; then
+    python3 oracle/shared.py "$work"
+    python3 oracle/contracts.py "$work"
+fi
 failed=0
 python3 oracle/join.py "$work" "$mode" || failed=1
 if [[ "$mode" == check && -d "$work/examples/exact3/game/render-core" ]]; then

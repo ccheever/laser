@@ -6,7 +6,7 @@
 
 ## Shared types
 
-Keep the names and layouts from [types.lsrk](types.lsrk). Compiler 335a4d45 supports all 188 records, including floating, Boolean and nested members. The [build recipe](PLAN.md#shared-record-build) generates schema.lsrk and imports the 34 referenced names. Keep all 58 sums in the entry module. Publish additional storage interfaces as [stable K siblings](EXPORTS.md).
+Keep the names and layouts from [types.lsrk](types.lsrk). Compiler 3214567e supports all 188 records, including floating, Boolean and nested members. The [build recipe](PLAN.md#shared-record-build) generates schema.lsrk and imports the 34 referenced names. Keep all 58 sums in the entry module. Publish additional storage interfaces as [stable K siblings](EXPORTS.md).
 
 ## Requests and decisions
 
@@ -57,3 +57,38 @@ first-frame release. These replace the vector of owned names and optional
 times, the per-lookup name concatenation and the host release loop in
 [the clock adapter](oracle/adapter/engine_clock.rs). Playback still
 exposes the node's borrowed name through `animation_clock`.
+
+Clock verification on 335a4d45 passed the joined check. All 55 tests
+and three precondition failures were verified on each native mode and
+wasm32. All 656 mutations, 410 individual omissions and ten
+answer substitutions were detected. Both [seams](SEAMS.tsv) are adopted.
+
+## contract/lower
+
+The [style parser](EXPORTS.md#style-values-for-contractlower) supplies
+the transition count, property IDs, timing tags and error spans for the
+761-line dataset.rs request. Keep the literal-character check in lower.
+The public K imports cover the motion part of part_value. No consumer
+coverage change is claimed by the motion lead.
+
+## contract/syntax
+
+The [slot and role API](EXPORTS.md#animation-roles-for-contractsyntax)
+supplies the packed state and all seven ordinals for the 156-line
+scope/motion.rs request. Use motion_slots_take on literal edges and
+motion_slots_fill for computed parts. motion_animation_parse_is_easing
+checks the prefix even when the function arguments contain holes.
+Forward and reverse reachability remain with syntax. Both consumer
+requests are published. Each consumer owns adoption and row credit.
+
+## Joined build at aa4e82d684f
+
+All twelve groups were complete on the integration branch. No group
+file changed since 81fb1a242d and there were no new requests for the
+lead. Keep every ownership row and the shared declarations unchanged.
+
+The lead's argument check rejected `./check.sh build`. Commit 45883f8aca
+adds that mode. It compiles the 78 inputs in [join](join) with the same
+record and storage imports as the combined check. Use it for the
+native64 and wasm32 library builds without a Rust checkout. Run
+`./check.sh` for the group checks and the full replay.

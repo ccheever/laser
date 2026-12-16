@@ -11,8 +11,8 @@ ClStyleHost pairs a host code and fidelity bit with immutable schema offsets.
 | Rust item | K counterpart | State |
 |---|---|---|
 | `dataset::PAINT_PARTS` | `CL_DATASET_PAINT_PARTS` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
-| `dataset::data_words, data_words` | `cl_dataset_data_words` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
-| `dataset::hatch_words, hatch_words` | `cl_dataset_hatch_words` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
+| `dataset::data_words` | `cl_dataset_file_words`, `cl_dataset_data_words` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
+| `dataset::hatch_words` | `cl_dataset_file_words`, `cl_dataset_hatch_words` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
 | `dataset::is_word` | `cl_dataset_is_word` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
 | `dataset::part_value` | `cl_dataset_part_value` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
 | `dataset::reserved` | `cl_dataset_reserved` | Dataset pass owns word selection, binding order and diagnostics. The caller owns spans and plan storage. |
@@ -58,7 +58,7 @@ ClStyleHost pairs a host code and fidelity bit with immutable schema offsets.
 | `vocab::detent_word` | `cl_vocab_detent_word` | K owns the tables and results. Tags supplies descriptors. |
 | `vocab::html_tags` | `cl_vocab_html_tags` | K owns the tables and results. Tags supplies descriptors. |
 | `vocab::open_set` | `cl_vocab_open_set` | K owns the tables and results. Tags supplies descriptors. |
-| `vocab::refusal` | `cl_vocab_refusal` | K owns the tables and results. Tags supplies descriptors. |
+| `vocab::refusal` | `cl_vocab_hint_request`, `cl_vocab_hint_request`, `cl_vocab_hints`, `cl_vocab_refusal` | K constructs the synthetic Boolean visit and combines lint replies. |
 | `vocab::renamed` | `cl_vocab_renamed` | K owns the tables and results. Tags supplies descriptors. |
 | `vocab::screen_lock_note` | `cl_vocab_screen_lock_note` | K owns the tables and results. Tags supplies descriptors. |
 | `vocab::shorthand_rows` | `cl_vocab_shorthand_rows` | K owns the tables and results. Tags supplies descriptors. |
@@ -70,19 +70,26 @@ ClStyleHost pairs a host code and fidelity bit with immutable schema offsets.
 | build.rs lex, scan, default_text, main | cl_vocab_build_scan, cl_vocab_build_field, cl_vocab_build_default, cl_vocab_build_image_hint, cl_vocab_style_hosts | K owns tokens, candidate extraction, defaults, hints and host expansion. Build host lends input bytes and persists output. |
 | vocab::IMAGE_HINTS | cl_vocab_build_image_hint | K owns the immutable hint table. |
 | vocab::attrs_ref, style_longhand | cl_vocab_attrs, cl_vocab_style_longhand | K owns deduplication and reverse lookup. |
-| style_hosts::undrawn | cl_style_hosts_undrawn | K owns scope traversal, grouping, target order, counts and warning text. |
-| dataset::refused, paint_part, data_row, dataset_bindings | cl_dataset_refused, cl_dataset_paint_part, cl_dataset_data_row, cl_dataset_bindings | K owns selection, refusal order and binding keys. Expressions supplies typed code. |
-| part_colors::declaration, Lowerer::check_part_colors | cl_part_colors_declaration, cl_part_colors_check_part_colors | K owns lookup, refusal and ordered color requests. Values checks each TextColor. |
+| style_hosts::undrawn | cl_style_hosts_parents, cl_style_hosts_undrawn | K visits projected expressions, compares spans, groups rows and emits warnings in target order. |
+| dataset::refused, paint_part, data_row, dataset_bindings | cl_dataset_refused, cl_dataset_paint_part, cl_dataset_data_row, cl_dataset_bindings, cl_dataset_project, cl_dataset_typed_resume, cl_dataset_binding_resume, cl_dataset_attach, cl_dataset_publish | K owns selection, visit order, stable key merge and checked binding batches. The builder supplies admitted code and attaches rows. |
+| part_colors::declaration, Lowerer::check_part_colors | cl_part_colors_declaration, cl_part_colors_check_part_colors, cl_part_colors_style | K owns lookup, refusal, literal and component visits and the style bit. Values checks each TextColor. |
 
 ## Reproduction and boundaries
 
 Run ./check.sh with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 K_PIN, EXACT3_PIN and RUST_TREE set by the checkout environment. The k mode
-uses no Rust source. The differential mode links the original crate, checks
+uses no Rust source. The replay and sweep modes also work without RUST_TREE. The differential mode links the original crate, checks
 the frozen answers and build declarations and runs the parity, release Wasm
 and seeded mutation suites. The integrate mode requires matching evidence
 from that build. The default runs both. Use bench for seven paired word
-sweeps and sweep for the separate one-fault sample per implementation file.
+sweeps. A checkout keeps its pinned answers and evidence intact. The fresh
+report goes to $CARGO_TARGET_DIR/vocabulary/evidence.json. A staged group
+without a report also receives a local copy for the parent driver.
+
+Use ./check.sh sweep vocab.lsrk style_hosts.lsrk to sample four single
+faults per named file under development Wasm. This runs the pinned replay,
+boundaries and oracle/sweep_guards.lsrk. The latter probes dynamic values,
+host capacity, module exclusions and unrecognized schema strings.
 
 The bridge calls K for runtime choices. It borrows a projected syntax tree,
 resolved style declarations, target descriptions, parser replies, diagnostic
@@ -95,6 +102,34 @@ bridge renders Rust constants from K's scanner and immutable kernel image.
 The schema is frozen at the supplied pin. It does not re-parse an arbitrary
 replacement schema. See NOTES.md for field layouts and publication rules.
 
-The oracle and check driver contain 1,015 lines including K test code.
-Adapter scaffolding adds 903 lines. Neither count includes vectors,
-compiler output or vendor sources. These lines receive no port credit.
+The combined join uses sources.txt for explicit service requests. See
+[the integration notes](NOTES.md) for the standalone motion and paint
+providers required by the Rust test bridge. The application comparison
+requires all 13 paint triples and two admitted and two refused slider
+declarations. It compares complete lines including diagnostic spans,
+dataset binding rows and assembled bytecode. For every exercised adapter
+entry vocabulary_bypass.py substitutes a default response, verifies execution and
+requires an observable change or failure.
+The separate compare mode checks just the linked Rust answers against
+oracle/answers.tsv. The check, integrate and differential modes have
+different costs. Only check and integrate run both Cargo suites.
+
+The dataset document converter emits the syntax schema with child rows
+before parents. Unrelated declarations are empty. The word visitor reads
+component views, element attributes and literal strings. Name, value and
+written projections for binding, style host and color checks use the same
+syntax reader. The checked type projection keeps the tags and optional
+child used by dataset admission. The expression compiler owns all other
+type and scope details. Each invocation lends one scope and shape table.
+
+The adapter passes one width per node to the K view walker. K derives
+parents and SVG containment. Class expansion and shipped descriptions
+still come from control_roles and icons. Lint supplies two stable IDs
+and messages. K publishes the diagnostic batch and extracts both hints.
+Part colors drives style requests until the first refusal or final
+success. Values retains literal validation and the original token error.
+See NOTES.md for the remaining cross-group interfaces.
+
+The oracle and check driver contain 2,061 lines including K tests.
+Adapter scaffolding adds 1,125 lines. These totals exclude vectors,
+compiler output and vendor sources. None earn port credit.

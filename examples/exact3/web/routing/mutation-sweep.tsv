@@ -1,0 +1,681 @@
+file	line	class	was	became	result	seconds	source	recheck	final
+bytes.lsrk	11	1	>	>=	refused	8	if p>as_i64(dst.len) or s.len>dst.len-as_u32(p): return -1		refused
+bytes.lsrk	11	1	>	>=	refused	8	if p>as_i64(dst.len) or s.len>dst.len-as_u32(p): return -1		refused
+bytes.lsrk	18	1	key.len==0 or key.len>s.len	true	refused	9	if key.len==0 or key.len>s.len: return s.len		refused
+bytes.lsrk	18	1	key.len==0 or key.len>s.len	false	refused	9	if key.len==0 or key.len>s.len: return s.len		refused
+bytes.lsrk	22	1	and	or	refused	6	if s[i]==key[0] and s.eq_at(i,key): return i		refused
+bytes.lsrk	30	1	>	>=	refused	6	if s.len<5 or name.len>s.len-5: return s.len		refused
+bytes.lsrk	30	1	<	<=	refused	6	if s.len<5 or name.len>s.len-5: return s.len		refused
+bytes.lsrk	38	1	"s.eq_at(i+2,name) and s.eq_at(i+2+name.len,b""{*/"")"	false	refused	7	"if s.eq_at(i+2,name) and s.eq_at(i+2+name.len,b""{*/""): return i"		refused
+bytes.lsrk	47	1	false	true	refused	6	let left=web_routing_marker(s:, name:, start: at, close: false)		refused
+bytes.lsrk	52	1	middle==s.len	false	SURVIVED	5	if middle==s.len: return -3	refused	refused
+bytes.lsrk	56	1	yes	false	refused	10	if yes:		refused
+bytes.lsrk	67	1	>	>=	refused	5	if selected>1: return -3		refused
+bytes.lsrk	67	1	selected>1	true	refused	7	if selected>1: return -3		refused
+bytes.lsrk	67	1	selected>1	false	refused	7	if selected>1: return -3		refused
+bytes.lsrk	68	1	not web_routing_valid(s) or not web_routing_valid(name)	false	refused	6	if not web_routing_valid(s) or not web_routing_valid(name): return -2		refused
+bytes.lsrk	69	1	==	!=	refused	5	return web_routing_choose(s:, name:, yes: selected==1, edit dst:)		refused
+bytes.lsrk	77	1	==	!=	refused	6	if i==s.len: break		refused
+bytes.lsrk	86	1	key.len==0 or n>as_i64(dst.len)	true	refused	7	if key.len==0 or n>as_i64(dst.len): return -3		refused
+bytes.lsrk	86	1	>	>=	refused	7	if key.len==0 or n>as_i64(dst.len): return -3		refused
+bytes.lsrk	90	1	i<end and key.len<=end-i	false	refused	7	while i<end and key.len<=end-i:		refused
+bytes.lsrk	91	1	dst[i]!=key[0] or not dst.eq_at(i,key)	true	refused	6	if dst[i]!=key[0] or not dst.eq_at(i,key):		refused
+bytes.lsrk	91	1	not	(removed)	refused	8	if dst[i]!=key[0] or not dst.eq_at(i,key):		refused
+bytes.lsrk	94	1	hits==count	false	SURVIVED	7	if hits==count: return -3	refused	refused
+bytes.lsrk	97	1	value.len>key.len	false	refused	6	if value.len>key.len:		refused
+bytes.lsrk	99	1	add>dst.len-end	true	refused	5	if add>dst.len-end: return -1		refused
+bytes.lsrk	101	1	>	>=	SURVIVED	6	while j>next:	SURVIVED	equivalent
+bytes.lsrk	111	1	hits!=count	false	refused	5	if hits!=count: return -3		refused
+bytes.lsrk	111	1	!=	==	refused	5	if hits!=count: return -3		refused
+bytes.lsrk	117	1	not	(removed)	refused	6	if not web_routing_valid(s) or not web_routing_valid(key) or not web_routing_valid(value): return -2		refused
+bytes.lsrk	118	1	key.len==0 and s.len==0	true	refused	10	if key.len==0 and s.len==0: return web_routing_put(edit dst:, p: 0, s: value)		refused
+bytes.lsrk	118	1	key.len==0 and s.len==0	false	refused	6	if key.len==0 and s.len==0: return web_routing_put(edit dst:, p: 0, s: value)		refused
+bytes.lsrk	124	1	n<0	false	SURVIVED	7	if n<0: return n	refused	refused
+bytes.lsrk	138	1	not	(removed)	refused	6	if not leading or not space:		refused
+bytes.lsrk	138	1	not	(removed)	refused	6	if not leading or not space:		refused
+bytes.lsrk	138	1	or	and	refused	11	if not leading or not space:		refused
+bytes.lsrk	139	1	false	true	refused	5	leading=false		refused
+bytes.lsrk	143	1	not	(removed)	refused	5	if not space: end=p		refused
+bytes.lsrk	158	1	!=	==	refused	7	return (flags&mask)!=0		refused
+bytes.lsrk	162	1	p<0	false	refused	8	if p<0: return p		refused
+bytes.lsrk	166	1	scale>0	false	refused	6	while scale>0:		refused
+document.lsrk	17	1	or	and	SURVIVED	5	if flags>7 or rows.len%4!=0 or ends.len<5: return -3	refused refused	refused
+document.lsrk	17	1	>	>=	refused	5	if flags>7 or rows.len%4!=0 or ends.len<5: return -3		refused
+document.lsrk	18	1	not web_routing_offsets(text:, offsets: ends)	false	SURVIVED	5	if not web_routing_offsets(text:, offsets: ends): return -2	refused	refused
+document.lsrk	18	1	not web_routing_offsets(text:, offsets: ends)	true	refused	5	if not web_routing_offsets(text:, offsets: ends): return -2		refused
+document.lsrk	19	1	<	<=	SURVIVED	4	if meta.len<3: return -1	refused	refused
+document.lsrk	24	1	false	true	refused	4	var reads=false		refused
+document.lsrk	32	1	i<count	false	refused	4	while i<count:		refused
+document.lsrk	36	1	>	>=	SURVIVED	3	if mask>7 or ends.len-k<4 or argc>ends.len-k-4: return -3	refused refused	refused
+document.lsrk	36	1	mask>7 or ends.len-k<4 or argc>ends.len-k-4	true	refused	6	if mask>7 or ends.len-k<4 or argc>ends.len-k-4: return -3		refused
+document.lsrk	36	1	>	>=	refused	4	if mask>7 or ends.len-k<4 or argc>ends.len-k-4: return -3		refused
+document.lsrk	36	1	mask>7 or ends.len-k<4 or argc>ends.len-k-4	false	SURVIVED	4	if mask>7 or ends.len-k<4 or argc>ends.len-k-4: return -3	refused	refused
+document.lsrk	40	1	!=	==	SURVIVED	4	if (mask&2)!=0: helpers=true	refused	refused
+document.lsrk	40	1	(mask&2)!=0	false	SURVIVED	4	if (mask&2)!=0: helpers=true	refused	refused
+document.lsrk	40	1	(mask&2)!=0	true	SURVIVED	5	if (mask&2)!=0: helpers=true	refused	refused
+document.lsrk	41	1	!=	==	refused	5	if (mask&4)!=0 or ends[k+2]!=ends[k+1]: reads=true		refused
+document.lsrk	44	1	and	or	refused	5	"if (s.len>=7 and s.eq_at(0,b""http://"")) or (s.len>=8 and s.eq_at(0,b""https://"")):"		refused
+document.lsrk	44	1	"(s.len>=7 and s.eq_at(0,b""http://"")) or (s.len>=8 and s.eq_at(0,b""https://""))"	true	refused	5	"if (s.len>=7 and s.eq_at(0,b""http://"")) or (s.len>=8 and s.eq_at(0,b""https://"")):"		refused
+document.lsrk	44	1	"(s.len>=7 and s.eq_at(0,b""http://"")) or (s.len>=8 and s.eq_at(0,b""https://""))"	false	SURVIVED	4	"if (s.len>=7 and s.eq_at(0,b""http://"")) or (s.len>=8 and s.eq_at(0,b""https://"")):"	refused	refused
+document.lsrk	60	1	at>pos	false	refused	5	while at>pos:		refused
+document.lsrk	68	1	k!=ends.len-1	true	refused	3	if k!=ends.len-1: return -3		refused
+document.lsrk	77	1	(flags&4)==0	true	SURVIVED	4	if (flags&4)==0:	refused	refused
+document.lsrk	80	1	helpers	false	SURVIVED	4	if helpers: p=web_routing_field(text:, offsets: ends, k: 3, p:, edit dst:)	refused	refused
+document.lsrk	81	1	p<0	true	refused	4	if p<0: return p		refused
+document.lsrk	83	1	(flags&2)!=0	true	SURVIVED	4	if (flags&2)!=0: sender+=8	refused	refused
+document.lsrk	92	1	ends[k+2]!=ends[k+3]	false	refused	5	if ends[k+2]!=ends[k+3]:		refused
+document.lsrk	93	1	!=	==	refused	6	if i!=0:		refused
+document.lsrk	93	1	i!=0	false	refused	6	if i!=0:		refused
+document.lsrk	100	1	p<0	true	refused	5	if p<0: return p		refused
+document.lsrk	102	1	m<0	false	SURVIVED	5	if m<0: return m	refused	refused
+document.lsrk	107	1	dev	false	SURVIVED	5	if dev:	refused	refused
+document.lsrk	110	1	reads	true	refused	3	if reads:		refused
+document.lsrk	120	1	!=	==	SURVIVED	5	let guard=ends[k+2]!=ends[k+1]	refused	refused
+document.lsrk	121	1	guard	false	SURVIVED	5	if guard:	refused	refused
+document.lsrk	130	1	dev	true	SURVIVED	4	else if dev:	refused	refused
+document.lsrk	130	1	dev	false	SURVIVED	5	else if dev:	refused	refused
+document.lsrk	135	1	selected	false	refused	4	if selected:		refused
+document.lsrk	158	1	<	<=	SURVIVED	6	if p<0: return p	SURVIVED	equivalent
+document.lsrk	160	1	first!=0	false	SURVIVED	5	if first!=0: p=web_routing_origin(s: text.tail(ends[first]).take(ends[first+1]-ends[first]), start: p, edit dst:)	refused	refused
+document.lsrk	161	1	second!=0	false	SURVIVED	5	if second!=0: p=web_routing_origin(s: text.tail(ends[second]).take(ends[second+1]-ends[second]), start: p, edit dst:)	refused	refused
+document.lsrk	162	1	<	<=	SURVIVED	5	if p<0: return p	SURVIVED	equivalent
+expressions.lsrk	10	1	start<0	true	refused	5	if start<0: return start		refused
+expressions.lsrk	18	1	and	or	refused	5	if c==60 or (c==62 and i>=lo+2 and dst[i-1]==45 and dst[i-2]==45):		refused
+expressions.lsrk	18	1	c==60 or (c==62 and i>=lo+2 and dst[i-1]==45 and dst[i-2]==45)	true	refused	5	if c==60 or (c==62 and i>=lo+2 and dst[i-1]==45 and dst[i-2]==45):		refused
+expressions.lsrk	18	1	or	and	refused	4	if c==60 or (c==62 and i>=lo+2 and dst[i-1]==45 and dst[i-2]==45):		refused
+expressions.lsrk	21	1	and	or	refused	5	if c==226 and end-i>=3 and dst[i+1]==128 and (dst[i+2]==168 or dst[i+2]==169):		refused
+expressions.lsrk	21	1	and	or	refused	5	if c==226 and end-i>=3 and dst[i+1]==128 and (dst[i+2]==168 or dst[i+2]==169):		refused
+expressions.lsrk	22	1	<	<=	refused	5	if dst.len-size<3: return -1		refused
+expressions.lsrk	29	1	and	or	refused	5	if c==60 or (c==62 and read-lo>=2 and dst[read-1]==45 and dst[read-2]==45):		refused
+expressions.lsrk	32	1	c==62	true	refused	4	if c==62: dst[write+5]=101		refused
+expressions.lsrk	33	1	==	!=	refused	5	else if (c==168 or c==169) and read-lo>=2 and dst[read-1]==128 and dst[read-2]==226:		refused
+expressions.lsrk	33	1	or	and	refused	5	else if (c==168 or c==169) and read-lo>=2 and dst[read-1]==128 and dst[read-2]==226:		refused
+expressions.lsrk	33	1	>=	>	SURVIVED	5	else if (c==168 or c==169) and read-lo>=2 and dst[read-1]==128 and dst[read-2]==226:	SURVIVED	equivalent
+expressions.lsrk	33	1	==	!=	refused	5	else if (c==168 or c==169) and read-lo>=2 and dst[read-1]==128 and dst[read-2]==226:		refused
+expressions.lsrk	51	1	false	true	refused	6	"let status=web_routing_terms(words:, text:, name: b"""", fold: false, own: empty.as_slice().take(0), edit nodes:)"		refused
+expressions.lsrk	52	1	status<0	false	refused	5	if status<0: return status		refused
+expressions.lsrk	56	1	and	or	refused	5	let boolean=kind==2 and tag!=1 and tag!=2 and tag!=8 and tag!=9		refused
+expressions.lsrk	63	1	not stack.push(web_routing_frame_new(root))	true	refused	5	if not stack.push(web_routing_frame_new(root)): return -1		refused
+expressions.lsrk	83	1	t==4	true	refused	5	else if t==4:		refused
+expressions.lsrk	86	1	negative	true	refused	5	if negative:		refused
+expressions.lsrk	90	1	n<0	false	SURVIVED	7	if n<0: return n	refused	refused
+expressions.lsrk	96	1	==	!=	refused	6	else if t==6:		refused
+expressions.lsrk	96	1	t==6	false	refused	13	else if t==6:		refused
+expressions.lsrk	110	1	f.step==0	true	refused	5	else if f.step==0:		refused
+expressions.lsrk	111	1	t==12	false	refused	5	if t==12:		refused
+expressions.lsrk	120	1	not	(removed)	refused	5	if not stack.push(web_routing_frame_new(row.a)): return -1		refused
+expressions.lsrk	122	1	==	!=	refused	4	else if t==12:		refused
+expressions.lsrk	132	1	f.step==1 and t!=9	true	refused	6	else if f.step==1 and t!=9:		refused
+expressions.lsrk	132	1	==	!=	refused	5	else if f.step==1 and t!=9:		refused
+expressions.lsrk	132	1	and	or	refused	4	else if f.step==1 and t!=9:		refused
+expressions.lsrk	133	1	==	!=	refused	5	if t==10:		refused
+expressions.lsrk	135	1	!=	==	refused	5	else if f.way!=0:		refused
+expressions.lsrk	135	1	f.way!=0	true	refused	4	else if f.way!=0:		refused
+expressions.lsrk	143	1	==	!=	refused	6	else if f.step==2 and t==10:		refused
+expressions.lsrk	147	1	not stack.push(web_routing_frame_new(row.c))	false	refused	12	if not stack.push(web_routing_frame_new(row.c)): return -1		refused
+expressions.lsrk	152	1	number	false	refused	5	if number:		refused
+expressions.lsrk	171	1	op==1	true	SURVIVED	7	else if op==1:	refused	refused
+expressions.lsrk	181	1	op==3	true	SURVIVED	5	else if op==3:	refused	refused
+expressions.lsrk	190	1	op==5	false	SURVIVED	6	else if op==5:	refused	refused
+expressions.lsrk	201	1	==	!=	SURVIVED	5	if op==6:	refused	refused
+expressions.lsrk	205	1	op==8	false	SURVIVED	5	else if op==8:	refused	refused
+facts.lsrk	8	1	and	or	refused	6	if (flags&1)!=0 and (flags&6)!=0: return 1		refused
+facts.lsrk	11	1	flags>7	false	refused	5	if flags>7: return -3		refused
+facts.lsrk	16	1	flags>4095	true	refused	5	if flags>4095: return -3		refused
+facts.lsrk	18	1	and	or	refused	6	if (flags&3)==3 and (flags&28)!=0: return 1		refused
+facts.lsrk	18	1	!=	==	refused	7	if (flags&3)==3 and (flags&28)!=0: return 1		refused
+facts.lsrk	20	1	op==3	false	refused	5	else if op==3:		refused
+facts.lsrk	20	1	op==3	true	refused	6	else if op==3:		refused
+facts.lsrk	23	1	>	>=	refused	7	if flags>16383: return -3		refused
+facts.lsrk	23	1	flags>16383	true	refused	5	if flags>16383: return -3		refused
+facts.lsrk	25	1	or	and	refused	5	if (flags&2)!=0 or (flags&12)==12 or flags>=128: return 1		refused
+facts.lsrk	26	1	!=	==	refused	5	if (flags&48)!=0 and (flags&64)!=0: return 1		refused
+facts.lsrk	26	1	(flags&48)!=0 and (flags&64)!=0	false	refused	6	if (flags&48)!=0 and (flags&64)!=0: return 1		refused
+facts.lsrk	31	1	flags>262143	true	refused	6	if flags>262143: return -3		refused
+facts.lsrk	32	1	!=	==	refused	6	if (flags&2041)!=0 or (flags&6)==6: return 1		refused
+facts.lsrk	33	1	!=	==	refused	6	if (flags&2048)!=0 and (flags&4096)==0 and (flags&8192)!=0 and (flags&16384)==0 and (flags&32768)!=0: return 1		refused
+facts.lsrk	33	1	==	!=	refused	5	if (flags&2048)!=0 and (flags&4096)==0 and (flags&8192)!=0 and (flags&16384)==0 and (flags&32768)!=0: return 1		refused
+facts.lsrk	33	1	!=	==	refused	4	if (flags&2048)!=0 and (flags&4096)==0 and (flags&8192)!=0 and (flags&16384)==0 and (flags&32768)!=0: return 1		refused
+facts.lsrk	33	1	and	or	refused	5	if (flags&2048)!=0 and (flags&4096)==0 and (flags&8192)!=0 and (flags&16384)==0 and (flags&32768)!=0: return 1		refused
+facts.lsrk	34	1	!=	==	refused	6	if (flags&8192)!=0 and (flags&16384)!=0 and (flags&196608)==196608: return 1		refused
+facts.lsrk	34	1	==	!=	refused	6	if (flags&8192)!=0 and (flags&16384)!=0 and (flags&196608)==196608: return 1		refused
+facts.lsrk	35	1	==	!=	refused	6	else if op==5:		refused
+facts.lsrk	37	1	flags>15	true	refused	6	if flags>15: return -3		refused
+facts.lsrk	37	1	flags>15	false	refused	6	if flags>15: return -3		refused
+facts.lsrk	38	1	(flags&9)==1 and (flags&6)!=0	false	refused	6	if (flags&9)==1 and (flags&6)!=0: return 1		refused
+facts.lsrk	42	1	flags==5	false	refused	5	if flags==5: return 1		refused
+facts.lsrk	43	1	op==7	false	refused	6	else if op==7:		refused
+facts.lsrk	43	1	op==7	true	refused	4	else if op==7:		refused
+facts.lsrk	45	1	flags>127	true	refused	6	if flags>127: return -3		refused
+facts.lsrk	45	1	>	>=	refused	6	if flags>127: return -3		refused
+facts.lsrk	46	1	==	!=	refused	5	if flags==1: return 1		refused
+facts.lsrk	46	1	flags==1	false	refused	5	if flags==1: return 1		refused
+facts.lsrk	47	1	==	!=	refused	7	else if op==8:		refused
+facts.lsrk	56	1	flags>7	false	refused	5	if flags>7: return -3		refused
+facts.lsrk	58	1	!=	==	refused	5	"if flags!=0 or web_routing_find(s: sample, key: b""__exact_"", start: 0)!=sample.len: return 1"		refused
+facts.lsrk	58	1	"flags!=0 or web_routing_find(s: sample, key: b""__exact_"", start: 0)!=sample.len"	true	refused	6	"if flags!=0 or web_routing_find(s: sample, key: b""__exact_"", start: 0)!=sample.len: return 1"		refused
+facts.lsrk	67	1	and	or	refused	5	if (flags&8)==0 and (flags&240)!=0: return 2		refused
+facts.lsrk	80	1	events[i]>1	true	refused	6	if events[i]>1: return -3		refused
+facts.lsrk	81	1	not state.push(0)	false	refused	6	if not state.push(0): return -1		refused
+facts.lsrk	91	1	nodes[j+3]!=0 and state.at(k)==0	true	refused	7	else if nodes[j+3]!=0 and state.at(k)==0: state[k]=1		refused
+facts.lsrk	108	1	routed==1	true	refused	4	"if routed==1: return web_routing_put(edit dst:, p: 0, s: b""routeCommit();"")"		refused
+gates.lsrk	26	1	a.tag==3 or a.tag==7 or a.tag==14	false	SURVIVED	13	if a.tag==3 or a.tag==7 or a.tag==14: return web_routing_equal_text(text:, a:, b:)	refused	refused
+gates.lsrk	31	1	hi>2146435072 or (hi==2146435072 and a.a!=0)	false	SURVIVED	4	if hi>2146435072 or (hi==2146435072 and a.a!=0): return false	refused	refused
+gates.lsrk	31	1	false	true	refused	5	if hi>2146435072 or (hi==2146435072 and a.a!=0): return false		refused
+gates.lsrk	31	1	>	>=	SURVIVED	13	if hi>2146435072 or (hi==2146435072 and a.a!=0): return false	refused	refused
+gates.lsrk	32	1	and	or	SURVIVED	9	return a.a==b.a and a.b==b.b	refused	refused
+gates.lsrk	34	1	nodes.at(a.a).id!=nodes.at(b.a).id	true	refused	5	if nodes.at(a.a).id!=nodes.at(b.a).id: return false		refused
+gates.lsrk	39	1	false	true	refused	4	if nodes.at(a.a).id!=nodes.at(b.a).id: return false		refused
+gates.lsrk	39	1	nodes.at(a.a).id!=nodes.at(b.a).id	false	SURVIVED	5	if nodes.at(a.a).id!=nodes.at(b.a).id: return false	refused	refused
+gates.lsrk	39	1	!=	==	refused	5	if nodes.at(a.a).id!=nodes.at(b.a).id: return false		refused
+gates.lsrk	40	1	a.tag==9 or a.tag==13	false	SURVIVED	5	if a.tag==9 or a.tag==13: return true	refused	refused
+gates.lsrk	41	1	nodes.at(a.b).id!=nodes.at(b.b).id	false	SURVIVED	5	if nodes.at(a.b).id!=nodes.at(b.b).id: return false	refused	refused
+gates.lsrk	42	1	a.tag==10	true	SURVIVED	5	if a.tag==10: return nodes.at(a.c).id==nodes.at(b.c).id	refused	refused
+gates.lsrk	43	1	a.tag==12	false	SURVIVED	5	if a.tag==12: return a.c==b.c	refused	refused
+gates.lsrk	57	1	==	!=	refused	6	if words.len==0 or words.len%4!=0: return -3		refused
+gates.lsrk	66	1	or	and	SURVIVED	6	if t<1 or t>21: return -3	refused	refused
+gates.lsrk	68	1	or	and	refused	5	if t==1 or t==2: row.value=t		refused
+gates.lsrk	70	1	>	>=	refused	4	if a>text.len or b>text.len-a: return -3		refused
+gates.lsrk	70	1	or	and	refused	6	if a>text.len or b>text.len-a: return -3		refused
+gates.lsrk	74	1	b==0	false	refused	4	if b==0: row.value=3		refused
+gates.lsrk	77	1	a>=i	true	refused	5	if a>=i: return -3		refused
+gates.lsrk	78	1	>=	>	SURVIVED	7	if t==19 and b>=i: return -3	refused	refused
+gates.lsrk	80	1	t==5	false	refused	5	if t==5:		refused
+gates.lsrk	86	1	own[k]==a	false	refused	5	if own[k]==a: bound=true		refused
+gates.lsrk	87	1	not bound	true	refused	5	if not bound:		refused
+gates.lsrk	92	1	or	and	SURVIVED	6	if (t==8 or t==9 or t==10 or t==12 or t==13) and a>=i: return -3	refused refused refused refused	refused
+gates.lsrk	93	1	==	!=	refused	4	if (t==8 or t==10 or t==12) and b>=i: return -3		refused
+gates.lsrk	98	1	==	!=	refused	5	if (x.tag==6 and y.tag==3 and y.b==0) or (y.tag==6 and x.tag==3 and x.b==0):		refused
+gates.lsrk	107	1	not nodes.push(row)	false	refused	5	if not nodes.push(row): return -1		refused
+gates.lsrk	107	1	not nodes.push(row)	true	refused	5	if not nodes.push(row): return -1		refused
+gates.lsrk	116	1	==	!=	SURVIVED	5	if nodes.at(held[i*2]).id==id: return held[(i*2)+1]	refused	refused
+gates.lsrk	116	1	nodes.at(held[i*2]).id==id	true	SURVIVED	5	if nodes.at(held[i*2]).id==id: return held[(i*2)+1]	refused	refused
+gates.lsrk	128	1	status<0	false	refused	5	if status<0: return status		refused
+gates.lsrk	132	1	or	and	SURVIVED	4	if held[i*2]>=nodes.len or held[(i*2)+1]<1 or held[(i*2)+1]>2: return -3	refused refused	refused
+gates.lsrk	145	1	or	and	refused	6	if t==8 or t==9 or t==10:		refused
+gates.lsrk	151	1	==	!=	refused	4	if result==1 or result==2: result=3-result		refused
+gates.lsrk	160	1	result!=0	true	refused	5	if result!=0:		refused
+gates.lsrk	164	1	or	and	refused	4	if result==1 or result==2:		refused
+gates.lsrk	179	1	f.step==2	false	refused	9	else if f.step==2:		refused
+gates.lsrk	186	1	not	(removed)	refused	4	else if not web_routing_value_same(nodes:, a: f.saved, b: result):		refused
+gates.lsrk	186	1	not web_routing_value_same(nodes:, a: f.saved, b: result)	true	refused	5	else if not web_routing_value_same(nodes:, a: f.saved, b: result):		refused
+href.lsrk	7	1	<	<=	refused	6	while left<right and raw[left]==32: left+=1		refused
+href.lsrk	7	1	and	or	refused	6	while left<right and raw[left]==32: left+=1		refused
+href.lsrk	7	1	left<right and raw[left]==32	false	refused	7	while left<right and raw[left]==32: left+=1		refused
+href.lsrk	8	1	left<right and raw[right-1]==32	false	refused	6	while left<right and raw[right-1]==32: right-=1		refused
+href.lsrk	12	1	==	!=	refused	9	return c==47 or c==92		refused
+href.lsrk	12	1	==	!=	refused	6	return c==47 or c==92		refused
+href.lsrk	12	1	or	and	refused	6	return c==47 or c==92		refused
+href.lsrk	17	1	not	(removed)	refused	6	if not web_routing_valid(raw): return -2		refused
+href.lsrk	17	1	not web_routing_valid(raw)	false	refused	6	if not web_routing_valid(raw): return -2		refused
+href.lsrk	19	1	==	!=	refused	8	if base.count==0 or not web_routing_slash(raw[base.start]): return 0		refused
+href.lsrk	19	1	base.count==0 or not web_routing_slash(raw[base.start])	true	refused	6	if base.count==0 or not web_routing_slash(raw[base.start]): return 0		refused
+href.lsrk	20	1	>	>=	refused	6	if base.count>1 and web_routing_slash(raw[base.start+1]): return 0		refused
+href.lsrk	28	1	>	>=	refused	6	if router>1: return -3		refused
+href.lsrk	28	1	router>1	true	refused	6	if router>1: return -3		refused
+href.lsrk	29	1	not web_routing_valid(raw)	false	refused	5	if not web_routing_valid(raw): return -2		refused
+href.lsrk	30	1	<	<=	refused	6	if meta.len<2: return -1		refused
+href.lsrk	30	1	meta.len<2	true	refused	6	if meta.len<2: return -1		refused
+href.lsrk	30	1	meta.len<2	false	refused	7	if meta.len<2: return -1		refused
+href.lsrk	33	1	and	or	refused	6	if s.len>=2 and web_routing_slash(s[0]) and web_routing_slash(s[1]): return -3		refused
+href.lsrk	35	1	s.len==0	false	refused	7	if s.len==0: mode=0		refused
+href.lsrk	35	1	==	!=	refused	6	if s.len==0: mode=0		refused
+href.lsrk	35	1	s.len==0	true	refused	6	if s.len==0: mode=0		refused
+href.lsrk	36	1	and	or	refused	6	else if router==1 and web_routing_slash(s[0]): mode=2		refused
+href.lsrk	36	1	router==1 and web_routing_slash(s[0])	false	refused	6	else if router==1 and web_routing_slash(s[0]): mode=2		refused
+href.lsrk	38	1	<	<=	refused	1	for i in 0..<s.len:		refused
+href.lsrk	39	1	==	!=	refused	6	if s[i]==58:		refused
+href.lsrk	39	1	s[i]==58	true	refused	10	if s[i]==58:		refused
+href.lsrk	40	1	i>0	true	refused	6	if i>0: mode=0		refused
+href.lsrk	42	1	or	and	SURVIVED	7	if s[i]==63 or web_routing_slash(s[i]): break	refused	refused
+href.lsrk	42	1	s[i]==63 or web_routing_slash(s[i])	false	SURVIVED	5	if s[i]==63 or web_routing_slash(s[i]): break	refused	refused
+href.lsrk	44	1	n<0	true	refused	7	if n<0: return n		refused
+href.lsrk	45	1	==	!=	refused	6	if mode==2:		refused
+href.lsrk	46	1	<	<=	refused	1	for i in 0..<s.len:		refused
+href.lsrk	47	1	s[i]==63	false	refused	6	if s[i]==63: break		refused
+href.lsrk	47	1	==	!=	refused	6	if s[i]==63: break		refused
+href.lsrk	48	1	s[i]==92	true	refused	7	if s[i]==92: dst[i]=47		refused
+href.lsrk	48	1	==	!=	refused	6	if s[i]==92: dst[i]=47		refused
+href.lsrk	55	1	params==0 and redirects==0 and tabs==0	true	refused	6	if params==0 and redirects==0 and tabs==0: return 0		refused
+href.lsrk	55	1	and	or	refused	7	if params==0 and redirects==0 and tabs==0: return 0		refused
+href.lsrk	55	1	==	!=	SURVIVED	10	if params==0 and redirects==0 and tabs==0: return 0	refused refused refused	refused
+launch.lsrk	11	1	not	(removed)	refused	6	if not web_routing_valid(text.tail(a).take(b-a)): return false		refused
+launch.lsrk	31	1	>	>=	SURVIVED	4	if flags>7: return -3	refused	refused
+launch.lsrk	32	1	!=	==	SURVIVED	4	if flags!=7: return 0	refused	refused
+launch.lsrk	35	1	!=	==	SURVIVED	5	if gates[i]!=1: return 1	refused	refused
+launch.lsrk	42	1	!=	==	SURVIVED	6	if flags!=7 and flags!=39: return 0	refused refused	refused
+launch.lsrk	42	1	!=	==	SURVIVED	4	if flags!=7 and flags!=39: return 0	refused refused	refused
+launch.lsrk	43	1	or	and	SURVIVED	3	if ends.len==0 or ends.len-1!=policy.len: return -3	refused	refused
+launch.lsrk	44	1	or	and	SURVIVED	5	if not web_routing_valid(name) or not web_routing_offsets(text:, offsets: ends): return -2	refused	refused
+launch.lsrk	48	1	ends[i+1]-ends[i]==name.len and text.eq_at(ends[i],name)	false	SURVIVED	4	if ends[i+1]-ends[i]==name.len and text.eq_at(ends[i],name): return as_i64(i)+1	refused	refused
+launch.lsrk	55	1	gate==1	false	SURVIVED	4	if gate==1: return 0	refused	refused
+launch.lsrk	63	1	==	!=	SURVIVED	4	if allowed[i]==index: return as_i64(index)+1	refused	refused
+launch.lsrk	70	1	not web_routing_valid(source) or not web_routing_offsets(text: table, offsets: ends)	true	SURVIVED	4	if not web_routing_valid(source) or not web_routing_offsets(text: table, offsets: ends): return -2	refused	refused
+launch.lsrk	72	1	==	!=	SURVIVED	5	if index==4294967295: return -3	refused	refused
+launch.lsrk	72	1	index==4294967295	true	SURVIVED	3	if index==4294967295: return -3	refused	refused
+launch.lsrk	78	1	not	(removed)	refused	4	if not web_routing_valid(body) or not web_routing_valid(headers): return -2		refused
+launch.lsrk	78	1	not web_routing_valid(body) or not web_routing_valid(headers)	false	SURVIVED	4	if not web_routing_valid(body) or not web_routing_valid(headers): return -2	refused	refused
+launch.lsrk	78	1	or	and	SURVIVED	5	if not web_routing_valid(body) or not web_routing_valid(headers): return -2	refused	refused
+launch.lsrk	80	1	==	!=	SURVIVED	6	if headers[i]==123: return 0	refused	refused
+launch.lsrk	80	1	headers[i]==123	false	refused	7	if headers[i]==123: return 0		refused
+launch.lsrk	81	1	!=	==	refused	3	"if body.len!=0 and not (body.len==4 and body.eq_at(0,b""json"")) and not (body.len==7 and body.eq_at(0,b""graphql"")): return 0"		refused
+launch.lsrk	81	1	and	or	refused	4	"if body.len!=0 and not (body.len==4 and body.eq_at(0,b""json"")) and not (body.len==7 and body.eq_at(0,b""graphql"")): return 0"		refused
+launch.lsrk	81	1	and	or	refused	5	"if body.len!=0 and not (body.len==4 and body.eq_at(0,b""json"")) and not (body.len==7 and body.eq_at(0,b""graphql"")): return 0"		refused
+launch.lsrk	91	1	c==38	false	SURVIVED	6	"if c==38: p=web_routing_put(edit dst:, p:, s: b""&amp;"")"	refused	refused
+launch.lsrk	92	1	c==60	true	SURVIVED	6	"else if c==60: p=web_routing_put(edit dst:, p:, s: b""&lt;"")"	refused	refused
+launch.lsrk	93	1	==	!=	SURVIVED	3	"else if c==62: p=web_routing_put(edit dst:, p:, s: b""&gt;"")"	refused	refused
+launch.lsrk	95	1	==	!=	SURVIVED	3	"else if c==39: p=web_routing_put(edit dst:, p:, s: b""&#39;"")"	refused	refused
+launch.lsrk	110	1	rows.len%4!=0	true	refused	6	if rows.len%4!=0: return -3		refused
+launch.lsrk	112	1	(rows[(i*4)+2]&1)!=0	true	SURVIVED	4	if (rows[(i*4)+2]&1)!=0: return 1	refused	refused
+launch.lsrk	119	1	flags>31 or stage>3 or initial>1	true	refused	4	if flags>31 or stage>3 or initial>1: return -3		refused
+launch.lsrk	121	1	(flags&3)!=3 or stage==1 or stage==2	false	refused	5	if (flags&3)!=3 or stage==1 or stage==2: return 0		refused
+launch.lsrk	126	1	==	!=	refused	4	if stage==0: return 1		refused
+launch.lsrk	134	1	routes.len!=ends.len	false	SURVIVED	4	if routes.len!=ends.len: return -3	refused	refused
+launch.lsrk	140	1	or	and	SURVIVED	4	if stop<start or stop>ids.len: return -3	refused	refused
+launch.lsrk	140	1	<	<=	refused	3	if stop<start or stop>ids.len: return -3		refused
+launch.lsrk	144	1	n==allowed.len	true	refused	6	if n==allowed.len: return -1		refused
+launch.lsrk	144	1	n==allowed.len	false	refused	3	if n==allowed.len: return -1		refused
+launch.lsrk	150	1	==	!=	refused	3	if n==0: return 0		refused
+launch.lsrk	157	1	flags>1023	true	refused	4	if flags>1023: return -3		refused
+launch.lsrk	161	1	(flags&2)!=0	true	SURVIVED	5	if (flags&2)!=0: actions+=2	refused	refused
+launch.lsrk	162	1	(flags&256)==0	true	refused	5	if (flags&256)==0: actions+=4		refused
+names.lsrk	15	1	comparisons.len==0	true	refused	6	if comparisons.len==0: return -1		refused
+names.lsrk	16	1	!=	==	refused	6	if route!=4294967295 and route>=ends.len: return -3		refused
+names.lsrk	16	1	route!=4294967295 and route>=ends.len	true	refused	6	if route!=4294967295 and route>=ends.len: return -3		refused
+names.lsrk	19	1	<	<=	refused	1	for j in 0..<width:		refused
+names.lsrk	20	1	not	(removed)	refused	6	if not heads.push(0): return -1		refused
+names.lsrk	20	1	not heads.push(0)	false	refused	8	if not heads.push(0): return -1		refused
+names.lsrk	28	1	end<start or end>text.len	false	refused	4	if end<start or end>text.len: return -3		refused
+names.lsrk	28	1	<	<=	SURVIVED	7	if end<start or end>text.len: return -3	refused	refused
+names.lsrk	31	1	<	<=	refused	36	while i<end:		refused
+names.lsrk	31	1	i<end	false	refused	6	while i<end:		refused
+names.lsrk	33	1	!=	==	refused	5	while i<end and text[i]!=47: i+=1		refused
+names.lsrk	33	1	and	or	refused	8	while i<end and text[i]!=47: i+=1		refused
+names.lsrk	35	1	<	<=	SURVIVED	6	if i<end: i+=1	refused	refused
+names.lsrk	36	1	part==stop or text[part]!=58	true	refused	6	if part==stop or text[part]!=58: continue		refused
+names.lsrk	40	1	<	<=	refused	1	for j in offset..<stop: hash=(hash^as_u32(text[j]))*%16777619		refused
+names.lsrk	43	1	p!=0	false	refused	8	while p!=0:		refused
+names.lsrk	46	1	==	!=	refused	5	if row.hash==hash and row.span.count==len:		refused
+names.lsrk	46	1	and	or	refused	7	if row.hash==hash and row.span.count==len:		refused
+names.lsrk	48	1	text.eq_at(row.span.start,text.tail(offset).take(len))	true	SURVIVED	6	if text.eq_at(row.span.start,text.tail(offset).take(len)): break	refused	refused
+names.lsrk	50	1	==	!=	refused	6	let fresh=p==0		refused
+names.lsrk	54	1	names.len==width	false	refused	6	if names.len==width:		refused
+names.lsrk	54	1	==	!=	refused	35	if names.len==width:		refused
+names.lsrk	55	1	<	<=	refused	1	for j in 0..<width:		refused
+names.lsrk	57	1	not heads.push(0)	true	refused	6	if not heads.push(0): return -1		refused
+names.lsrk	57	1	not heads.push(0)	false	refused	7	if not heads.push(0): return -1		refused
+names.lsrk	57	1	not	(removed)	refused	8	if not heads.push(0): return -1		refused
+names.lsrk	67	1	not	(removed)	refused	6	if not names.push(WebRoutingName(span:, hash:, next: heads.at(bucket), seen: 0)): return -1		refused
+names.lsrk	67	1	not names.push(WebRoutingName(span:, hash:, next: heads.at(bucket), seen: 0))	false	refused	6	if not names.push(WebRoutingName(span:, hash:, next: heads.at(bucket), seen: 0)): return -1		refused
+names.lsrk	67	1	not names.push(WebRoutingName(span:, hash:, next: heads.at(bucket), seen: 0))	true	refused	6	if not names.push(WebRoutingName(span:, hash:, next: heads.at(bucket), seen: 0)): return -1		refused
+names.lsrk	70	1	(route==4294967295 and fresh) or (route==r and names.at(p-1).seen==0)	false	refused	5	if (route==4294967295 and fresh) or (route==r and names.at(p-1).seen==0):		refused
+names.lsrk	70	1	==	!=	refused	6	if (route==4294967295 and fresh) or (route==r and names.at(p-1).seen==0):		refused
+names.lsrk	70	1	(route==4294967295 and fresh) or (route==r and names.at(p-1).seen==0)	true	refused	8	if (route==4294967295 and fresh) or (route==r and names.at(p-1).seen==0):		refused
+names.lsrk	70	1	or	and	refused	6	if (route==4294967295 and fresh) or (route==r and names.at(p-1).seen==0):		refused
+names.lsrk	70	1	and	or	refused	6	if (route==4294967295 and fresh) or (route==r and names.at(p-1).seen==0):		refused
+names.lsrk	71	1	<	<=	refused	6	if spans.len-n<3: return -1		refused
+names.lsrk	71	1	spans.len-n<3	true	refused	6	if spans.len-n<3: return -1		refused
+names.lsrk	77	1	route==r	false	SURVIVED	6	if route==r: named.seen=1	refused	refused
+names.lsrk	77	1	==	!=	SURVIVED	5	if route==r: named.seen=1	refused	refused
+names.lsrk	80	1	start!=text.len	true	refused	6	if start!=text.len: return -3		refused
+names.lsrk	80	1	start!=text.len	false	refused	6	if start!=text.len: return -3		refused
+navigation.lsrk	6	1	>=	>	refused	7	if flags>=2048: return -3		refused
+navigation.lsrk	6	1	flags>=2048	false	refused	6	if flags>=2048: return -3		refused
+navigation.lsrk	6	1	flags>=2048	true	refused	4	if flags>=2048: return -3		refused
+navigation.lsrk	7	1	not web_routing_valid(href) or not web_routing_valid(tx)	true	refused	6	if not web_routing_valid(href) or not web_routing_valid(tx): return -2		refused
+navigation.lsrk	7	1	or	and	SURVIVED	9	if not web_routing_valid(href) or not web_routing_valid(tx): return -2	refused	refused
+navigation.lsrk	7	1	not	(removed)	refused	5	if not web_routing_valid(href) or not web_routing_valid(tx): return -2		refused
+navigation.lsrk	7	1	not	(removed)	refused	5	if not web_routing_valid(href) or not web_routing_valid(tx): return -2		refused
+navigation.lsrk	21	1	or	and	refused	4	if needs or (split and bound):		refused
+navigation.lsrk	21	1	needs or (split and bound)	false	refused	5	if needs or (split and bound):		refused
+navigation.lsrk	21	1	needs or (split and bound)	true	refused	5	if needs or (split and bound):		refused
+navigation.lsrk	23	1	p<0	true	refused	5	if p<0: return p		refused
+navigation.lsrk	23	1	p<0	false	refused	5	if p<0: return p		refused
+navigation.lsrk	23	1	<	<=	refused	4	if p<0: return p		refused
+navigation.lsrk	25	1	n<0	true	refused	6	if n<0: return n		refused
+navigation.lsrk	25	1	n<0	false	SURVIVED	5	if n<0: return n	refused	refused
+navigation.lsrk	27	1	literal	true	refused	5	if literal:		refused
+navigation.lsrk	29	1	deferred	false	refused	6	if deferred:		refused
+navigation.lsrk	29	1	deferred	true	refused	5	if deferred:		refused
+navigation.lsrk	32	1	scroll	true	refused	9	if scroll:		refused
+navigation.lsrk	34	1	deferred	true	refused	6	if deferred:		refused
+navigation.lsrk	36	1	literal	false	refused	5	if literal:		refused
+navigation.lsrk	38	1	redirects	false	refused	5	else if redirects:		refused
+navigation.lsrk	38	1	redirects	true	refused	4	else if redirects:		refused
+navigation.lsrk	43	1	split	true	refused	4	else if split:		refused
+navigation.lsrk	47	1	scroll	false	refused	6	if scroll:		refused
+navigation.lsrk	47	1	scroll	true	refused	5	if scroll:		refused
+navigation.lsrk	49	1	deferred	true	refused	5	if deferred:		refused
+navigation.lsrk	49	1	deferred	false	refused	9	if deferred:		refused
+navigation.lsrk	57	1	!=	==	refused	4	let deferred=(flags&2)!=0		refused
+navigation.lsrk	58	1	!=	==	refused	5	let startup=(flags&4)!=0		refused
+navigation.lsrk	59	1	!=	==	refused	7	let fragments=(flags&8)!=0		refused
+navigation.lsrk	60	1	!=	==	refused	6	let authored=(flags&32)!=0		refused
+navigation.lsrk	64	1	startup	false	refused	5	if startup:		refused
+navigation.lsrk	68	1	fragments	true	refused	4	if fragments:		refused
+navigation.lsrk	68	1	fragments	false	refused	5	if fragments:		refused
+navigation.lsrk	76	1	deferred	false	refused	6	if deferred:		refused
+navigation.lsrk	76	1	deferred	true	refused	5	if deferred:		refused
+navigation.lsrk	80	1	authored	true	refused	9	if authored:		refused
+navigation.lsrk	81	1	hover	true	refused	6	if hover:		refused
+navigation.lsrk	81	1	hover	false	refused	5	if hover:		refused
+publication.lsrk	6	1	pattern.len==0 or pattern[0]!=47	true	refused	4	if pattern.len==0 or pattern[0]!=47: return false		refused
+publication.lsrk	6	1	pattern.len==0 or pattern[0]!=47	false	refused	6	if pattern.len==0 or pattern[0]!=47: return false		refused
+publication.lsrk	6	1	!=	==	refused	6	if pattern.len==0 or pattern[0]!=47: return false		refused
+publication.lsrk	7	1	==	!=	refused	4	if pattern.len==1: return true		refused
+publication.lsrk	15	1	not	(removed)	refused	4	if not ((c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==45 or c==95): return false		refused
+publication.lsrk	15	1	not ((c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==45 or c==95)	false	refused	5	if not ((c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==45 or c==95): return false		refused
+publication.lsrk	15	1	and	or	refused	5	if not ((c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==45 or c==95): return false		refused
+publication.lsrk	15	1	<=	<	refused	5	if not ((c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==45 or c==95): return false		refused
+publication.lsrk	17	1	not	(removed)	refused	4	return not separator		refused
+publication.lsrk	24	1	literal	false	refused	4	if literal:		refused
+publication.lsrk	25	1	p>=0	false	refused	5	while p>=0:		refused
+publication.lsrk	26	1	web_routing_lookup(text:, offsets:, key: dst.take(as_u32(p)))==4294967295	false	refused	5	if web_routing_lookup(text:, offsets:, key: dst.take(as_u32(p)))==4294967295: return p		refused
+publication.lsrk	33	1	text[j]==47	true	refused	5	if text[j]==47: count+=1		refused
+publication.lsrk	45	1	>=	>	refused	5	if flags>=64: return -3		refused
+publication.lsrk	46	1	meta.len<2	false	refused	4	if meta.len<2: return -1		refused
+publication.lsrk	46	1	meta.len<2	true	refused	5	if meta.len<2: return -1		refused
+publication.lsrk	48	1	!=	==	refused	4	let literal=(flags&1)!=0		refused
+publication.lsrk	51	1	not	(removed)	refused	5	if not literal and pages: return -6		refused
+publication.lsrk	52	1	!=	==	refused	4	if (flags&4)!=0:		refused
+publication.lsrk	55	1	<	<=	SURVIVED	4	if n<0: return n	SURVIVED	equivalent
+publication.lsrk	59	1	or	and	refused	5	if literal and (not build or pages or not web_routing_literal(pattern)): return -5		refused
+publication.lsrk	64	1	==	!=	refused	35	if pattern[i]==47:		refused
+publication.lsrk	70	1	pattern[start]==58	false	refused	4	if pattern[start]==58:		refused
+publication.lsrk	70	1	==	!=	refused	5	if pattern[start]==58:		refused
+publication.lsrk	70	1	pattern[start]==58	true	refused	4	if pattern[start]==58:		refused
+publication.lsrk	71	1	(flags&2)!=0	true	refused	5	if (flags&2)!=0: return -7		refused
+publication.lsrk	71	1	(flags&2)!=0	false	refused	5	if (flags&2)!=0: return -7		refused
+publication.lsrk	72	1	true	false	refused	4	parameter=true		refused
+publication.lsrk	76	1	p<0	true	refused	5	if p<0: return p		refused
+publication.lsrk	76	1	<	<=	SURVIVED	5	if p<0: return p	refused	refused
+publication.lsrk	78	1	parameter	true	refused	5	if parameter:		refused
+publication.lsrk	78	1	parameter	false	refused	6	if parameter:		refused
+publication.lsrk	83	1	pattern.len==1 and pattern[0]==47	false	refused	4	if pattern.len==1 and pattern[0]==47:		refused
+publication.lsrk	89	1	lo<hi and pattern[lo]==47	false	refused	4	while lo<hi and pattern[lo]==47: lo+=1		refused
+publication.lsrk	90	1	and	or	refused	5	while hi>lo and pattern[hi-1]==47: hi-=1		refused
+publication.lsrk	105	1	>	>=	refused	5	if redirect>1 or (redirect==0 and (mapping.len!=0 or status!=0)): return -3		refused
+publication.lsrk	105	1	redirect>1 or (redirect==0 and (mapping.len!=0 or status!=0))	false	refused	5	if redirect>1 or (redirect==0 and (mapping.len!=0 or status!=0)): return -3		refused
+publication.lsrk	107	1	redirect==0	false	refused	5	if redirect==0:		refused
+publication.lsrk	111	1	mapping.len>0	false	refused	5	else if mapping.len>0:		refused
+publication.lsrk	111	1	>	>=	refused	5	else if mapping.len>0:		refused
+route_view.lsrk	7	1	id>=strs.len/2	false	refused	6	if id>=strs.len/2: return false		refused
+route_view.lsrk	7	1	id>=strs.len/2	true	refused	8	if id>=strs.len/2: return false		refused
+route_view.lsrk	7	1	false	true	refused	9	if id>=strs.len/2: return false		refused
+route_view.lsrk	10	1	start>text.len or size>text.len-start	false	refused	8	if start>text.len or size>text.len-start: return false		refused
+route_view.lsrk	18	1	<	<=	refused	1	for i in 0..<rows.len/4:		refused
+route_view.lsrk	19	1	!=	==	refused	6	"if i!=0: p=web_routing_put(edit dst: packet, p:, s: b"","")"		refused
+route_view.lsrk	27	1	!=	==	refused	17	p=web_routing_boolean(v: rows[i*4+2]!=0, p:, edit dst: packet)		refused
+route_view.lsrk	30	1	p<0	false	refused	10	if p<0: return p		refused
+route_view.lsrk	30	1	p<0	true	refused	14	if p<0: return p		refused
+route_view.lsrk	42	1	i<own.len-1	false	refused	14	while i<own.len-1:		refused
+route_view.lsrk	44	1	<	<=	SURVIVED	10	if decoded<0: return decoded	refused	refused
+route_view.lsrk	49	1	<	<=	SURVIVED	11	while j<all.len-1:	SURVIVED	equivalent
+route_view.lsrk	50	1	all.len-j>=token.len and all.eq_at(j,token)	true	refused	15	if all.len-j>=token.len and all.eq_at(j,token):		refused
+route_view.lsrk	50	1	and	or	refused	10	if all.len-j>=token.len and all.eq_at(j,token):		refused
+route_view.lsrk	56	1	<	<=	SURVIVED	10	if skip<0: return skip	refused	refused
+route_view.lsrk	67	1	initial>1 or policies.len!=2 or rows.len%4!=0 or strs.len%2!=0	true	refused	9	if initial>1 or policies.len!=2 or rows.len%4!=0 or strs.len%2!=0: return -3		refused
+route_view.lsrk	67	1	initial>1 or policies.len!=2 or rows.len%4!=0 or strs.len%2!=0	false	refused	9	if initial>1 or policies.len!=2 or rows.len%4!=0 or strs.len%2!=0: return -3		refused
+route_view.lsrk	67	1	or	and	refused	11	if initial>1 or policies.len!=2 or rows.len%4!=0 or strs.len%2!=0: return -3		refused
+route_view.lsrk	67	1	!=	==	refused	9	if initial>1 or policies.len!=2 or rows.len%4!=0 or strs.len%2!=0: return -3		refused
+route_view.lsrk	67	1	!=	==	refused	9	if initial>1 or policies.len!=2 or rows.len%4!=0 or strs.len%2!=0: return -3		refused
+route_view.lsrk	68	1	not web_routing_valid(name)	false	refused	9	if not web_routing_valid(name): return -2		refused
+route_view.lsrk	68	1	not	(removed)	refused	17	if not web_routing_valid(name): return -2		refused
+route_view.lsrk	73	1	not web_routing_view_string(strs:, text:, id: rows[j]) or not web_routing_view_string(strs:, text:, id: rows[j+1])	true	refused	8	if not web_routing_view_string(strs:, text:, id: rows[j]) or not web_routing_view_string(strs:, text:, id: rows[j+1]): return -2		refused
+route_view.lsrk	73	1	or	and	refused	10	if not web_routing_view_string(strs:, text:, id: rows[j]) or not web_routing_view_string(strs:, text:, id: rows[j+1]): return -2		refused
+route_view.lsrk	73	1	not	(removed)	refused	19	if not web_routing_view_string(strs:, text:, id: rows[j]) or not web_routing_view_string(strs:, text:, id: rows[j+1]): return -2		refused
+route_view.lsrk	73	1	not web_routing_view_string(strs:, text:, id: rows[j]) or not web_routing_view_string(strs:, text:, id: rows[j+1])	false	refused	9	if not web_routing_view_string(strs:, text:, id: rows[j]) or not web_routing_view_string(strs:, text:, id: rows[j+1]): return -2		refused
+route_view.lsrk	74	1	or	and	refused	8	if found!=web_view_none() or rows[j+2]!=0: continue		refused
+route_view.lsrk	74	1	!=	==	refused	7	if found!=web_view_none() or rows[j+2]!=0: continue		refused
+route_view.lsrk	74	1	!=	==	refused	9	if found!=web_view_none() or rows[j+2]!=0: continue		refused
+route_view.lsrk	75	1	!=	==	refused	9	if initial==0 and rows[j+3]!=policies[0] and rows[j+3]!=policies[1]: continue		refused
+route_view.lsrk	75	1	initial==0 and rows[j+3]!=policies[0] and rows[j+3]!=policies[1]	true	refused	9	if initial==0 and rows[j+3]!=policies[0] and rows[j+3]!=policies[1]: continue		refused
+route_view.lsrk	76	1	web_view_str_is(strs:, text:, id: rows[j], want: name)	true	refused	0	if web_view_str_is(strs:, text:, id: rows[j], want: name): found=i		refused
+route_view.lsrk	76	1	web_view_str_is(strs:, text:, id: rows[j], want: name)	false	refused	1	if web_view_str_is(strs:, text:, id: rows[j], want: name): found=i		refused
+route_view.lsrk	80	1	<	<=	SURVIVED	11	if a<0: return a	SURVIVED	equivalent
+route_view.lsrk	80	1	a<0	false	refused	10	if a<0: return a		refused
+route_view.lsrk	82	1	b<0	false	refused	10	if b<0: return b		refused
+route_view.lsrk	82	1	b<0	true	refused	8	if b<0: return b		refused
+route_view.lsrk	84	1	n<0	true	refused	6	if n<0: return n		refused
+route_view.lsrk	84	1	n<0	false	refused	13	if n<0: return n		refused
+route_view.lsrk	84	1	<	<=	SURVIVED	14	if n<0: return n	refused	refused
+scripts.lsrk	8	1	>	>=	SURVIVED	8	if required>1: return -3	refused	refused
+scripts.lsrk	8	1	required>1	false	SURVIVED	6	if required>1: return -3	refused	refused
+scripts.lsrk	9	1	not web_routing_valid(script) or not web_routing_valid(addition)	true	refused	10	if not web_routing_valid(script) or not web_routing_valid(addition): return -2		refused
+scripts.lsrk	9	1	or	and	SURVIVED	7	if not web_routing_valid(script) or not web_routing_valid(addition): return -2	refused	refused
+scripts.lsrk	9	1	not	(removed)	refused	7	if not web_routing_valid(script) or not web_routing_valid(addition): return -2		refused
+scripts.lsrk	9	1	not web_routing_valid(script) or not web_routing_valid(addition)	false	refused	6	if not web_routing_valid(script) or not web_routing_valid(addition): return -2		refused
+scripts.lsrk	11	1	not	(removed)	refused	8	if script.len<width or not script.eq_at(script.len-width,WEB_ROUTING_END):		refused
+scripts.lsrk	11	1	script.len<width or not script.eq_at(script.len-width,WEB_ROUTING_END)	false	refused	7	if script.len<width or not script.eq_at(script.len-width,WEB_ROUTING_END):		refused
+scripts.lsrk	12	1	==	!=	refused	7	if required==1: return -3		refused
+scripts.lsrk	21	1	>	>=	SURVIVED	7	if expanded>1: return -3	refused	refused
+scripts.lsrk	21	1	expanded>1	false	SURVIVED	7	if expanded>1: return -3	refused	refused
+scripts.lsrk	21	1	expanded>1	true	SURVIVED	9	if expanded>1: return -3	refused	refused
+scripts.lsrk	22	1	not	(removed)	SURVIVED	9	if not web_routing_valid(start) or not web_routing_valid(prelude): return -2	refused refused	refused
+scripts.lsrk	22	1	not web_routing_valid(start) or not web_routing_valid(prelude)	false	SURVIVED	8	if not web_routing_valid(start) or not web_routing_valid(prelude): return -2	refused	refused
+scripts.lsrk	22	1	not web_routing_valid(start) or not web_routing_valid(prelude)	true	SURVIVED	6	if not web_routing_valid(start) or not web_routing_valid(prelude): return -2	refused	refused
+scripts.lsrk	22	1	not	(removed)	refused	7	if not web_routing_valid(start) or not web_routing_valid(prelude): return -2		refused
+scripts.lsrk	22	1	or	and	refused	6	if not web_routing_valid(start) or not web_routing_valid(prelude): return -2		refused
+scripts.lsrk	26	1	expanded==1	false	SURVIVED	10	if expanded==1:	refused	refused
+scripts.lsrk	26	1	==	!=	refused	8	if expanded==1:		refused
+scripts.lsrk	29	1	==	!=	SURVIVED	8	if expanded==1:	refused	refused
+scripts.lsrk	29	1	expanded==1	false	SURVIVED	8	if expanded==1:	refused	refused
+scripts.lsrk	29	1	expanded==1	true	SURVIVED	12	if expanded==1:	refused	refused
+scripts.lsrk	38	1	>	>=	refused	9	if each>1: return -3		refused
+scripts.lsrk	38	1	each>1	true	refused	7	if each>1: return -3		refused
+scripts.lsrk	39	1	not web_routing_valid(s)	true	refused	6	if not web_routing_valid(s): return -2		refused
+scripts.lsrk	39	1	not	(removed)	refused	7	if not web_routing_valid(s): return -2		refused
+scripts.lsrk	39	1	not web_routing_valid(s)	false	refused	6	if not web_routing_valid(s): return -2		refused
+scripts.lsrk	40	1	==	!=	refused	7	"if each==1: return web_routing_extract(s:, helper: b""function each("", edit dst:)"		refused
+scripts.lsrk	40	1	each==1	false	refused	6	"if each==1: return web_routing_extract(s:, helper: b""function each("", edit dst:)"		refused
+scripts.lsrk	40	1	each==1	true	refused	8	"if each==1: return web_routing_extract(s:, helper: b""function each("", edit dst:)"		refused
+scripts.lsrk	46	1	start==s.len	true	refused	7	if start==s.len: return -3		refused
+scripts.lsrk	48	1	==	!=	refused	7	if end==s.len: return -3		refused
+scripts.lsrk	48	1	end==s.len	false	SURVIVED	9	if end==s.len: return -3	refused	refused
+scripts.lsrk	53	1	i<end	false	refused	9	while i<end:		refused
+scripts.lsrk	56	1	stop==end	false	SURVIVED	9	if stop==end: break	refused	refused
+scripts.lsrk	63	1	not web_routing_valid(js) or not web_routing_valid(view)	false	SURVIVED	8	if not web_routing_valid(js) or not web_routing_valid(view): return -2	refused	refused
+scripts.lsrk	63	1	not	(removed)	SURVIVED	13	if not web_routing_valid(js) or not web_routing_valid(view): return -2	refused refused	refused
+scripts.lsrk	63	1	not	(removed)	SURVIVED	8	if not web_routing_valid(js) or not web_routing_valid(view): return -2	refused refused	refused
+scripts.lsrk	63	1	or	and	SURVIVED	7	if not web_routing_valid(js) or not web_routing_valid(view): return -2	refused	refused
+scripts.lsrk	63	1	not web_routing_valid(js) or not web_routing_valid(view)	true	refused	6	if not web_routing_valid(js) or not web_routing_valid(view): return -2		refused
+session.lsrk	22	1	expanded>1	true	SURVIVED	6	if expanded>1: return -3	refused	refused
+session.lsrk	30	1	==	!=	refused	6	if flags==1: return web_routing_put(edit dst:, p: 0, s: WEB_ROUTING_URL_ENCODE)		refused
+session.lsrk	36	1	inert>1	true	refused	7	if inert>1: return -3		refused
+session.lsrk	36	1	inert>1	false	refused	5	if inert>1: return -3		refused
+session.lsrk	59	1	dst[i]==47	true	SURVIVED	7	if dst[i]==47:	SURVIVED	equivalent
+session.lsrk	61	1	and	or	refused	7	"if phase==0 and left>=width and dst.eq_at(i,b""/*"") and dst.eq_at(i+2,name) and dst.eq_at(i+2+name.len,b""{*/""):"		refused
+session.lsrk	61	1	and	or	refused	6	"if phase==0 and left>=width and dst.eq_at(i,b""/*"") and dst.eq_at(i+2,name) and dst.eq_at(i+2+name.len,b""{*/""):"		refused
+session.lsrk	65	1	"phase==1 and left>=10 and dst.eq_at(i,b""/*}else{*/"")"	false	refused	7	"if phase==1 and left>=10 and dst.eq_at(i,b""/*}else{*/""):"		refused
+session.lsrk	65	1	and	or	refused	6	"if phase==1 and left>=10 and dst.eq_at(i,b""/*}else{*/""):"		refused
+session.lsrk	65	1	"phase==1 and left>=10 and dst.eq_at(i,b""/*}else{*/"")"	true	refused	7	"if phase==1 and left>=10 and dst.eq_at(i,b""/*}else{*/""):"		refused
+session.lsrk	65	1	>=	>	SURVIVED	5	"if phase==1 and left>=10 and dst.eq_at(i,b""/*}else{*/""):"	SURVIVED	equivalent
+session.lsrk	69	1	"phase==2 and left>=width and dst.eq_at(i,b""/*}"") and dst.eq_at(i+3,name) and dst.eq_at(i+3+name.len,b""*/"")"	false	refused	8	"if phase==2 and left>=width and dst.eq_at(i,b""/*}"") and dst.eq_at(i+3,name) and dst.eq_at(i+3+name.len,b""*/""):"		refused
+session.lsrk	73	1	phase==0 or ((phase==1)==yes)	true	refused	7	if phase==0 or ((phase==1)==yes):		refused
+session.lsrk	73	1	==	!=	refused	7	if phase==0 or ((phase==1)==yes):		refused
+session.lsrk	73	1	==	!=	refused	6	if phase==0 or ((phase==1)==yes):		refused
+session.lsrk	85	1	not	(removed)	refused	8	if not web_routing_valid(s): return -2		refused
+session.lsrk	85	1	not web_routing_valid(s)	false	refused	8	if not web_routing_valid(s): return -2		refused
+session.lsrk	85	1	not web_routing_valid(s)	true	refused	7	if not web_routing_valid(s): return -2		refused
+session.lsrk	88	1	not	(removed)	refused	7	if not web_routing_bit(flags:, mask: 67108864):		refused
+session.lsrk	128	1	not	(removed)	refused	7	let fixed=fallback and not web_routing_bit(flags:, mask: 33554432) and not web_routing_bit(flags:, mask: 2048)		refused
+session.lsrk	129	1	and	or	SURVIVED	6	"p=web_routing_pass(edit dst:, n: p, name: b""fixed-root"", yes: fixed and root!=4294967295)"	refused	refused
+session.lsrk	150	1	!=	==	SURVIVED	6	let redo=(flags&2)!=0	refused	refused
+session.lsrk	151	1	!=	==	SURVIVED	7	"p=web_routing_pass(edit dst:, n: p, name: b""split-push"", yes: (flags&1)!=0)"	refused	refused
+session.lsrk	157	1	or	and	SURVIVED	7	"p=web_routing_pass(edit dst:, n: p, name: b""empty-stack"", yes: native or (flags&64)!=0)"	refused	refused
+session.lsrk	157	1	!=	==	SURVIVED	7	"p=web_routing_pass(edit dst:, n: p, name: b""empty-stack"", yes: native or (flags&64)!=0)"	refused	refused
+session.lsrk	159	1	>	>=	refused	6	"p=web_routing_pass(edit dst:, n: p, name: b""frame-record"", yes: dev or frames.len>0)"		refused
+session.lsrk	163	1	(flags&1)!=0	false	SURVIVED	7	if (flags&1)!=0:	refused	refused
+session.lsrk	163	1	(flags&1)!=0	true	refused	6	if (flags&1)!=0:		refused
+session.lsrk	165	1	(flags&128)!=0	true	refused	7	else if (flags&128)!=0:		refused
+session.lsrk	165	1	(flags&128)!=0	false	SURVIVED	7	else if (flags&128)!=0:	refused	refused
+session.lsrk	169	1	<	<=	SURVIVED	7	if p<0: return p	refused	refused
+session.lsrk	169	1	p<0	true	refused	7	if p<0: return p		refused
+session.lsrk	172	1	cap>4294967295	true	refused	8	if cap>4294967295: return -1		refused
+session.lsrk	172	1	cap>4294967295	false	SURVIVED	6	if cap>4294967295: return -1	refused	refused
+session.lsrk	174	1	not pane.push(0)	false	refused	9	if not pane.push(0): return -1		refused
+session.lsrk	176	1	size<0	true	refused	6	if size<0: return size		refused
+session.lsrk	191	1	frames.len>0	false	refused	7	if frames.len>0:		refused
+session.lsrk	191	1	>	>=	SURVIVED	5	if frames.len>0:	refused	refused
+session.lsrk	193	1	frames.len>1	false	refused	6	if frames.len>1:		refused
+session.lsrk	196	1	i>0	false	refused	7	if i>0:		refused
+startup.lsrk	8	1	flags>=1024	false	refused	6	if flags>=1024: return -3		refused
+startup.lsrk	8	1	flags>=1024	true	refused	8	if flags>=1024: return -3		refused
+startup.lsrk	8	1	>=	>	refused	10	if flags>=1024: return -3		refused
+startup.lsrk	9	1	not	(removed)	refused	7	if not web_routing_valid(cold) or not web_routing_valid(refused): return -2		refused
+startup.lsrk	9	1	not web_routing_valid(cold) or not web_routing_valid(refused)	true	refused	8	if not web_routing_valid(cold) or not web_routing_valid(refused): return -2		refused
+startup.lsrk	9	1	or	and	refused	8	if not web_routing_valid(cold) or not web_routing_valid(refused): return -2		refused
+startup.lsrk	9	1	not	(removed)	refused	7	if not web_routing_valid(cold) or not web_routing_valid(refused): return -2		refused
+startup.lsrk	24	1	restore and not ordinary	false	SURVIVED	6	if restore and not ordinary:	refused	refused
+startup.lsrk	24	1	restore and not ordinary	true	SURVIVED	6	if restore and not ordinary:	refused	refused
+startup.lsrk	24	1	and	or	SURVIVED	6	if restore and not ordinary:	refused	refused
+startup.lsrk	34	1	scroll	false	SURVIVED	9	if scroll:	refused	refused
+startup.lsrk	37	1	guards	false	SURVIVED	5	if guards:	refused	refused
+startup.lsrk	37	1	guards	true	SURVIVED	7	if guards:	refused	refused
+startup.lsrk	39	1	scroll	false	SURVIVED	6	if scroll:	refused	refused
+startup.lsrk	39	1	scroll	true	SURVIVED	7	if scroll:	refused	refused
+startup.lsrk	41	1	not patch	true	SURVIVED	6	if not patch:	refused	refused
+startup.lsrk	41	1	not patch	false	SURVIVED	6	if not patch:	refused	refused
+startup.lsrk	44	1	development	false	SURVIVED	8	if development:	refused	refused
+startup.lsrk	45	1	early	true	refused	8	if early:		refused
+startup.lsrk	45	1	early	false	SURVIVED	9	if early:	refused	refused
+startup.lsrk	52	1	patch	false	SURVIVED	6	if patch:	refused	refused
+startup.lsrk	57	1	not	(removed)	SURVIVED	6	if early and not ordinary:	refused	refused
+startup.lsrk	57	1	and	or	SURVIVED	5	if early and not ordinary:	refused	refused
+startup.lsrk	57	1	early and not ordinary	true	SURVIVED	7	if early and not ordinary:	refused	refused
+startup.lsrk	57	1	early and not ordinary	false	SURVIVED	8	if early and not ordinary:	refused	refused
+startup.lsrk	59	1	restore	false	SURVIVED	7	if restore:	refused	refused
+startup.lsrk	59	1	restore	true	SURVIVED	8	if restore:	refused	refused
+startup.lsrk	65	1	early	false	SURVIVED	6	if early:	refused	refused
+startup.lsrk	67	1	restore	true	SURVIVED	5	if restore:	refused	refused
+startup.lsrk	67	1	restore	false	SURVIVED	6	if restore:	refused	refused
+startup.lsrk	69	1	patch	true	SURVIVED	5	if patch:	refused	refused
+startup.lsrk	72	1	scroll	false	SURVIVED	6	if scroll:	refused	refused
+startup.lsrk	72	1	scroll	true	SURVIVED	7	if scroll:	refused	refused
+startup.lsrk	74	1	restore	true	SURVIVED	8	if restore:	refused	refused
+startup.lsrk	74	1	restore	false	SURVIVED	6	if restore:	refused	refused
+startup.lsrk	76	1	launch	true	SURVIVED	6	if launch:	refused	refused
+startup.lsrk	76	1	launch	false	SURVIVED	6	if launch:	refused	refused
+startup.lsrk	79	1	development	false	SURVIVED	6	if development:	refused	refused
+startup.lsrk	82	1	scroll	false	SURVIVED	6	if scroll:	refused	refused
+startup.lsrk	82	1	scroll	true	SURVIVED	8	if scroll:	refused	refused
+tables.lsrk	12	1	mode==2	true	refused	5	if mode==2:		refused
+tables.lsrk	13	1	and	or	refused	4	if s.len==1 and s[0]==47: return 0		refused
+tables.lsrk	17	1	true	false	refused	5	while true:		refused
+tables.lsrk	21	1	and	or	refused	4	if s[at]==61 and divider==s.len: divider=at		refused
+tables.lsrk	29	1	==	!=	refused	4	if begin<at and s[begin]==58: divider=0		refused
+tables.lsrk	29	1	and	or	refused	4	if begin<at and s[begin]==58: divider=0		refused
+tables.lsrk	32	1	==	!=	refused	6	if at==s.len: break		refused
+tables.lsrk	41	1	ends.len==0 or ends.len-1!=flags.len or parents.len!=flags.len or query>1	false	SURVIVED	5	if ends.len==0 or ends.len-1!=flags.len or parents.len!=flags.len or query>1: return -3	refused	refused
+tables.lsrk	41	1	!=	==	refused	5	if ends.len==0 or ends.len-1!=flags.len or parents.len!=flags.len or query>1: return -3		refused
+tables.lsrk	42	1	==	!=	refused	5	if root.len==0: return -1		refused
+tables.lsrk	48	1	<	<=	refused	0	for i in 0..<flags.len:		refused
+tables.lsrk	53	1	==	!=	refused	4	if text[j]==58 and (j==ends[i] or text[j-1]==47):		refused
+tables.lsrk	56	1	not	(removed)	refused	4	if not capture.push(colon): return -1		refused
+tables.lsrk	56	1	not capture.push(colon)	false	SURVIVED	4	if not capture.push(colon): return -1	refused	refused
+tables.lsrk	57	1	colon!=0	true	SURVIVED	5	if colon!=0: mask=mask|1	refused	refused
+tables.lsrk	57	1	!=	==	SURVIVED	4	if colon!=0: mask=mask|1	refused	refused
+tables.lsrk	58	1	!=	==	refused	4	if (f&1)!=0: mask=mask|2		refused
+tables.lsrk	61	1	(f&3)==2	true	SURVIVED	5	if (f&3)==2: tabs+=1	refused	refused
+tables.lsrk	62	1	==	!=	refused	5	if parents[i]==4294967295 and (f&1)==0:		refused
+tables.lsrk	62	1	==	!=	refused	4	if parents[i]==4294967295 and (f&1)==0:		refused
+tables.lsrk	63	1	==	!=	refused	5	if first==4294967295:		refused
+tables.lsrk	69	1	p==4294967295	false	refused	5	if p==4294967295: continue		refused
+tables.lsrk	71	1	capture.at(p)==1	false	SURVIVED	5	if capture.at(p)==1: mask=mask|16	refused	refused
+tables.lsrk	71	1	capture.at(p)==1	true	SURVIVED	5	if capture.at(p)==1: mask=mask|16	refused	refused
+tables.lsrk	73	1	flags.len>1 or (mask&3)!=0 or query!=0	false	refused	4	if flags.len>1 or (mask&3)!=0 or query!=0: mask=mask|128		refused
+tables.lsrk	89	1	==	!=	refused	4	if arg==tags[2]: result=result|17		refused
+tables.lsrk	90	1	arg==tags[3]	true	refused	5	if arg==tags[3]: result=result|2		refused
+tables.lsrk	90	1	arg==tags[3]	false	SURVIVED	4	if arg==tags[3]: result=result|2	refused	refused
+tables.lsrk	93	1	==	!=	SURVIVED	4	if arg==tags[6] or arg==tags[7]: result=result|16	refused refused	refused
+tables.lsrk	93	1	==	!=	SURVIVED	4	if arg==tags[6] or arg==tags[7]: result=result|16	refused refused	refused
+tables.lsrk	94	1	op==tags[1] and arg==tags[8] and tags[8]!=4294967295	true	refused	4	if op==tags[1] and arg==tags[8] and tags[8]!=4294967295: result=result|192		refused
+tables.lsrk	94	1	op==tags[1] and arg==tags[8] and tags[8]!=4294967295	false	refused	4	if op==tags[1] and arg==tags[8] and tags[8]!=4294967295: result=result|192		refused
+tables.lsrk	101	1	ordinary==0	false	refused	5	if ordinary==0: result=result|16		refused
+tables.lsrk	101	1	==	!=	refused	4	if ordinary==0: result=result|16		refused
+tables.lsrk	102	1	==	!=	refused	5	if shrinking==0: result=result|32		refused
+tables.lsrk	109	1	or	and	SURVIVED	5	if tags.len!=3 or rows.len%4!=0: return -3	refused	refused
+tables.lsrk	110	1	<	<=	refused	1	for i in 0..<rows.len/4:		refused
+tables.lsrk	112	1	==	!=	refused	5	if rows[p]==tags[0] and rows[p+1]==tags[1] and rows[p+2]==tags[2] and rows[p+3]==0: return 1		refused
+tables.lsrk	112	1	==	!=	refused	4	if rows[p]==tags[0] and rows[p+1]==tags[1] and rows[p+2]==tags[2] and rows[p+3]==0: return 1		refused
+tables.lsrk	112	1	and	or	refused	4	if rows[p]==tags[0] and rows[p+1]==tags[1] and rows[p+2]==tags[2] and rows[p+3]==0: return 1		refused
+transport.lsrk	17	1	>	>=	refused	8	if startup>1: return -3		refused
+transport.lsrk	34	1	or	and	refused	8	if (t.startup==1 or t.keyed==1) and t.mutations==0: return 1		refused
+transport.lsrk	42	1	n< -3	false	refused	17	if n< -3: return -3		refused
+transport.lsrk	48	1	>	>=	refused	6	if flags>15: return -3		refused
+transport.lsrk	48	1	flags>15	false	SURVIVED	5	if flags>15: return -3	refused	refused
+transport.lsrk	49	1	not	(removed)	refused	7	if not web_routing_valid(s): return -2		refused
+transport.lsrk	56	1	"web_routing_count(s:, key: b""/*}reply*/"")!=4"	false	refused	6	"if web_routing_count(s:, key: b""/*}reply*/"")!=4: return -6"		refused
+transport.lsrk	62	1	b==s.len	true	refused	6	if b==s.len: return -11		refused
+transport.lsrk	62	1	b==s.len	false	refused	5	if b==s.len: return -11		refused
+transport.lsrk	75	1	>=	>	refused	7	if i>=a and i<b+right.len and (not headers or i<a+left.len or i>=b): continue		refused
+transport.lsrk	75	1	or	and	refused	5	if i>=a and i<b+right.len and (not headers or i<a+left.len or i>=b): continue		refused
+transport.lsrk	75	1	or	and	refused	4	if i>=a and i<b+right.len and (not headers or i<a+left.len or i>=b): continue		refused
+transport.lsrk	79	1	<	<=	SURVIVED	8	if n<0: return n	refused	refused
+transport.lsrk	91	1	normalized and not shared	false	refused	5	if normalized and not shared:		refused
+transport.lsrk	95	1	p==-3	true	refused	6	if p==-3: return -10		refused
+transport.lsrk	118	1	normalized	true	refused	6	if normalized: flags+=2		refused
+transport.lsrk	121	1	n<0	true	refused	4	if n<0: return n		refused
+transport.lsrk	123	1	t.startup==1	false	refused	4	if t.startup==1:		refused
+transport.lsrk	127	1	t.keyed==1	true	refused	5	if t.keyed==1:		refused
+transport.lsrk	142	1	t.app_mutations==1	true	refused	7	if t.app_mutations==1:		refused
+transport.lsrk	142	1	==	!=	refused	6	if t.app_mutations==1:		refused
+transport.lsrk	154	1	==	!=	refused	6	if t.modules==1:		refused
+transport.lsrk	156	1	==	!=	refused	7	if t.app_mutations==1:		refused
+transport.lsrk	161	1	==	!=	refused	7	else if tag==1:		refused
+transport.lsrk	168	1	t.startup==1	true	refused	6	if t.startup==1:		refused
+transport.lsrk	173	1	t.modules==1	false	refused	17	if t.modules==1:		refused
+transport.lsrk	177	1	t.startup==0 or t.development==1	true	refused	6	if t.startup==0 or t.development==1:		refused
+transport.lsrk	177	1	t.startup==0 or t.development==1	false	refused	5	if t.startup==0 or t.development==1:		refused
+transport.lsrk	197	1	detail.len==0	false	refused	7	if detail.len==0: return -1		refused
+transport.lsrk	199	1	flags>511	false	SURVIVED	6	if flags>511: return -3	refused	refused
+transport.lsrk	206	1	<	<=	refused	4	if n<0: return n		refused
+transport.lsrk	208	1	tag==0	false	refused	8	if tag==0:		refused
+transport.lsrk	212	1	==	!=	refused	6	if tag==2:		refused
+transport.lsrk	218	1	tag==5	true	refused	7	if tag==5:		refused
+transport.lsrk	220	1	==	!=	refused	5	if tag==6:		refused
+transport.lsrk	223	1	<	<=	SURVIVED	6	if p<0:	SURVIVED	equivalent
+transport.lsrk	244	1	flags>3	true	refused	4	if flags>3: return -3		refused
+transport.lsrk	245	1	not web_routing_valid(s)	true	refused	7	if not web_routing_valid(s): return -2		refused
+transport.lsrk	247	1	"web_routing_count(s:, key: b""/*}work*/"")!=8"	true	refused	8	"if web_routing_count(s:, key: b""/*}work*/"")!=8: return -5"		refused
+transport.lsrk	249	1	"web_routing_count(s:, key: b""/*}args*/"")!=2"	false	refused	4	"if web_routing_count(s:, key: b""/*}args*/"")!=2: return -7"		refused
+url_rows.lsrk	6	1	v	false	refused	10	"if v: return web_routing_put(edit dst:, p:, s: b""true"")"		refused
+url_rows.lsrk	6	1	v	true	refused	7	"if v: return web_routing_put(edit dst:, p:, s: b""true"")"		refused
+url_rows.lsrk	19	1	start<0	false	SURVIVED	8	if start<0: return start	SURVIVED	equivalent
+url_rows.lsrk	19	1	start<0	true	refused	10	if start<0: return start		refused
+url_rows.lsrk	19	1	<	<=	SURVIVED	10	if start<0: return start	SURVIVED	equivalent
+url_rows.lsrk	21	1	<	<=	SURVIVED	9	if end<0: return end	SURVIVED	equivalent
+url_rows.lsrk	21	1	end<0	false	SURVIVED	9	if end<0: return end	refused	refused
+url_rows.lsrk	29	1	result<0	true	SURVIVED	14	if result<0: return result	SURVIVED	equivalent
+url_rows.lsrk	30	1	!=	==	refused	11	if result==0 or request[0]!=47 or next[0]!=n: return -3		refused
+url_rows.lsrk	30	1	result==0 or request[0]!=47 or next[0]!=n	false	SURVIVED	8	if result==0 or request[0]!=47 or next[0]!=n: return -3	SURVIVED	equivalent
+url_rows.lsrk	39	1	not web_routing_valid(name)	false	SURVIVED	10	if not web_routing_valid(name): return -2	refused	refused
+url_rows.lsrk	39	1	not web_routing_valid(name)	true	refused	7	if not web_routing_valid(name): return -2		refused
+url_rows.lsrk	39	1	not	(removed)	refused	8	if not web_routing_valid(name): return -2		refused
+url_rows.lsrk	40	1	!=	==	refused	9	let missing=(flags&1)!=0		refused
+url_rows.lsrk	42	1	<	<=	refused	8	if count<0: return count		refused
+url_rows.lsrk	42	1	count<0	true	refused	10	if count<0: return count		refused
+url_rows.lsrk	51	1	false	true	refused	12	var different=false		refused
+url_rows.lsrk	52	1	<	<=	refused	1	for i in 0..<as_u32(count):		refused
+url_rows.lsrk	63	1	<	<=	SURVIVED	8	if n<0: return n	SURVIVED	equivalent
+url_rows.lsrk	65	1	or	and	SURVIVED	8	if canonical.len!=part.len or not canonical.eq_at(0,part): different=true	refused	refused
+url_rows.lsrk	65	1	true	false	refused	8	if canonical.len!=part.len or not canonical.eq_at(0,part): different=true		refused
+url_rows.lsrk	67	1	q<0	true	refused	11	if q<0: return q		refused
+url_rows.lsrk	68	1	different	true	refused	8	if different:		refused
+url_rows.lsrk	78	1	or	and	refused	10	if flags>3 or rows.len%2!=0 or ends.len<=rows.len: return -3		refused
+url_rows.lsrk	78	1	!=	==	refused	9	if flags>3 or rows.len%2!=0 or ends.len<=rows.len: return -3		refused
+url_rows.lsrk	78	1	flags>3 or rows.len%2!=0 or ends.len<=rows.len	true	refused	15	if flags>3 or rows.len%2!=0 or ends.len<=rows.len: return -3		refused
+url_rows.lsrk	78	1	or	and	refused	10	if flags>3 or rows.len%2!=0 or ends.len<=rows.len: return -3		refused
+url_rows.lsrk	79	1	not web_routing_offsets(text:, offsets: ends)	true	refused	8	if not web_routing_offsets(text:, offsets: ends): return -2		refused
+url_rows.lsrk	84	1	>	>=	refused	9	if f>7: return -3		refused
+url_rows.lsrk	85	1	!=	==	refused	14	"if i!=0: p=web_routing_put(edit dst:, p:, s: b"","")"		refused
+url_rows.lsrk	85	1	i!=0	true	refused	11	"if i!=0: p=web_routing_put(edit dst:, p:, s: b"","")"		refused
+url_rows.lsrk	98	1	i!=rows.len	false	refused	10	"if i!=rows.len: p=web_routing_put(edit dst:, p:, s: b"","")"		refused
+url_rows.lsrk	102	1	!=	==	refused	12	"if (flags&2)!=0: return web_routing_put(edit dst:, p:, s: b"",1]"")"		refused
+url_rows.lsrk	108	1	not web_routing_offsets(text:, offsets: ends)	false	refused	14	if not web_routing_offsets(text:, offsets: ends): return -2		refused
+url_rows.lsrk	108	1	not	(removed)	refused	10	if not web_routing_offsets(text:, offsets: ends): return -2		refused
+url_rows.lsrk	108	1	not web_routing_offsets(text:, offsets: ends)	true	refused	8	if not web_routing_offsets(text:, offsets: ends): return -2		refused
+url_rows.lsrk	110	1	<	<=	refused	1	for i in 1..<ends.len:		refused
+url_rows.lsrk	112	1	not base_accept(row)	false	refused	2	if not base_accept(row): return -3		refused
+url_rows.lsrk	113	1	i!=1	false	refused	8	"if i!=1: p=web_routing_put(edit dst:, p:, s: b"","")"		refused
+url_rows.lsrk	113	1	i!=1	true	refused	8	"if i!=1: p=web_routing_put(edit dst:, p:, s: b"","")"		refused

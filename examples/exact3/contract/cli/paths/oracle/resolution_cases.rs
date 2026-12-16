@@ -11,6 +11,9 @@ use std::{
 extern crate self as cli_k;
 #[path = "abi/exports.rs"]
 mod exports;
+#[path = "abi/overlay_lookup.rs"]
+mod overlay_lookup;
+use overlay_lookup::cli_overlay_lookup;
 #[path = "abi/missing.rs"]
 mod missing;
 use missing::cli_missing;
@@ -395,7 +398,19 @@ macro_rules! probe {
     }};
 }
 fn probe_entry(entry: &str, app: &Path) {
-    if entry == "missing_file_key" {
+    if matches!(entry, "skip_overlay_call" | "replace_overlay_answer") {
+        let dir = app.join("src");
+        let overlays = BTreeMap::from([(dir.join("unsaved.contract"), Arc::<str>::from("body"))]);
+        let want = query!(resolver_ref, 0, "./unsaved.contract", app, &dir, 0, false, Some(&overlays));
+        assert!(want.0.is_ok());
+        let got = query!(resolver_fault, 0, "./unsaved.contract", app, &dir, 0, false, Some(&overlays));
+        if want != got {
+            println!("mismatch {entry}");
+            std::process::exit(7);
+        }
+        return;
+    }
+    if matches!(entry, "missing_file_key" | "skip_key_call" | "replace_key_answer") {
         let path = app.join("unwritten.contract");
         let want = cx::missing_file_key(&path).unwrap();
         if resolver_fault::missing_file_key(&path) != Some(want) {

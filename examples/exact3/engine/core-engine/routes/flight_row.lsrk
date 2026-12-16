@@ -1,0 +1,9 @@
+from "../shared/commands.lsrk" import CeCommandFlight
+// Occupied prefixes belong to the dialog state. The flight bit is
+// independent of its command count: an empty revision can be bound.
+pub record CeRoutesFlight:
+	selected: bool
+	names: u32
+	pending: u32
+	active: bool
+	bound: CeCommandFlight

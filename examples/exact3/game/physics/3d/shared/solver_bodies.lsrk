@@ -1,0 +1,45 @@
+from "body.lsrk" import P3BodyRow, p3_body_edit
+
+// The ledger counts work, including abandoned solves. Clearing the
+// gather buffer does not consume it. Only the caller takes the count.
+pub record P3GatherLedger:
+	active_gathers: u64
+
+pub fn p3_gather_create() -> P3GatherLedger:
+	return P3GatherLedger(active_gathers: 0)
+
+pub fn p3_gather_take(edit work: P3GatherLedger) -> u64:
+	let paid=work.active_gathers
+	work.active_gathers=0
+	return paid
+
+// Repeated ids are distinct slots. A row id in the solver is an
+// index into this order, independent of the world's published slots.
+pub fn p3_solver_gather(edit work: P3GatherLedger, edit rows: Arena[P3BodyRow], body: P3BodyRow) -> bool:
+	requires body.motion<=2
+	if work.active_gathers==0xffffffffffffffff: return false
+	if not rows.push(body): return false
+	work.active_gathers=work.active_gathers+1
+	return true
+
+pub fn p3_solver_find(rows: Arena[P3BodyRow], start: u32, id: u64) -> u32:
+	facets fuel
+	requires start<=rows.len
+	for slot in start..<rows.len:
+		let body=rows.at(slot)
+		if body.id==id: return slot
+	return rows.len
+
+pub fn p3_solver_write(edit rows: Arena[P3BodyRow], slot: u32, body: P3BodyRow) -> bool:
+	requires slot<rows.len and body.motion<=2
+	return p3_body_edit(edit rows:, slot:, row: body)
+
+pub fn p3_solver_clear(edit rows: Arena[P3BodyRow]) -> u32:
+	let count=rows.len
+	rows.clear()
+	return count
+
+pub fn p3_solver_dynamic(rows: Arena[P3BodyRow], slot: u32) -> bool:
+	requires slot<rows.len
+	let body=rows.at(slot)
+	return body.motion==2

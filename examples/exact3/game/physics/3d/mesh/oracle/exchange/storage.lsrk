@@ -1,0 +1,92 @@
+// The input is an already sealed directory. Only offsets and counts are
+// inspected here. The full Rust corpus checks the contents of the nodes.
+pub fn test_p3_mesh_loans() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 129]=fixed_new()
+	s[0]=1
+	s[1]=2
+	s[2]=129
+	// Empty hull header (12 words), then two 57-word singletons.
+	for i in 0..<2:
+		let a=15+i*57
+		s[a]=3
+		s[a+1]=1
+		s[a+2]=1
+		s[a+3]=1
+		s[a+47]=1
+	let one=s.as_slice().tail(15).take(57)
+	let t=p3_mesh_publish(words: one, table: false, ordinal: 0)
+	if t.start!=0 or t.length!=57 or t.nodes!=1: return false
+	if p3_mesh_publish(words: one, table: false, ordinal: 1).length!=0: return false
+	if p3_mesh_publish(words: one.take(56), table: false, ordinal: 0).length!=0: return false
+	let a=p3_mesh_publish(words: s.as_slice(), table: true, ordinal: 0)
+	let b=p3_mesh_publish(words: s.as_slice(), table: true, ordinal: 1)
+	if a.start!=15 or a.ordinal!=0 or a.node_at!=56: return false
+	if b.start!=72 or b.ordinal!=1 or b.node_at!=113: return false
+	if p3_mesh_publish(words: s.as_slice(), table: true, ordinal: 2).length!=0: return false
+	if p3_mesh_publish(words: s.as_slice(), table: true, ordinal: 4294967296).length!=0: return false
+	return true
+
+fn p3_mesh_bad_directory(words: Slice[u32]) -> bool:
+	facets fuel
+	return p3_mesh_publish(words:, table: true, ordinal: 0).length==0
+
+pub fn test_p3_mesh_invalid_views() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 61]=fixed_new()
+	s[1]=1
+	s[2]=60
+	s[3]=3
+	s[4]=1
+	s[5]=1
+	s[6]=1
+	s[50]=1
+	if p3_mesh_bad_directory(s.as_slice().take(60)): return false
+	if not p3_mesh_bad_directory(s.as_slice().take(2)): return false
+	if not p3_mesh_bad_directory(s.as_slice()): return false
+	s[2]=61
+	if not p3_mesh_bad_directory(s.as_slice()): return false
+	s[2]=60
+	s[50]=0
+	if not p3_mesh_bad_directory(s.as_slice().take(60)): return false
+	s[50]=2
+	if not p3_mesh_bad_directory(s.as_slice().take(60)): return false
+	s[50]=1
+	s[39]=1
+	if not p3_mesh_bad_directory(s.as_slice().take(60)): return false
+	s[39]=0
+	s[4]=0xffffffff
+	if not p3_mesh_bad_directory(s.as_slice().take(60)): return false
+	s[4]=1
+	s[1]=2
+	if not p3_mesh_bad_directory(s.as_slice().take(60)): return false
+	s[2]=3
+	return p3_mesh_bad_directory(s.as_slice().take(3))
+
+pub fn test_p3_mesh_visitors() -> bool:
+	facets fuel
+	let n=gm_v3_x()
+	var b=p3_mesh_bound(n:, blocked: false)
+	if b.x!=1.0 or b.state!=0: return false
+	if not p3_region_visit(edit bound: b, present: true, time: 3.0, x: 0.0, y: 1.0, z: 0.0): return false
+	if p3_region_visit(edit bound: b, present: true, time: 4.0, x: 1.0, y: 0.0, z: 0.0): return false
+	if b.y!=1.0 or b.time!=3.0 or b.state!=2: return false
+	var stop=p3_mesh_bound(n:, blocked: true)
+	if p3_region_visit(edit bound: stop, present: true, time: 1.0, x: 1.0, y: 2.0, z: 3.0): return false
+	if stop.state!=1 or stop.y!=0.0: return false
+	var patch=p3_convex_empty(n)
+	patch.degraded=true
+	patch.has_lower=true
+	patch.lower=2.5
+	let row=p3_mesh_snapshot(p: patch, ai: 1, bi: 3)
+	return row.a==0 and row.b==1 and row.ai==1 and row.bi==3 and row.count==0 and row.degraded==1 and row.has_lower==1 and row.lower==2.5
+
+fn p3_mt_loan(frame: P3ConvexFrame, s: Slice[u32]) -> P3ConvexFrame:
+	facets fuel
+	let words=as_u32(p3_mesh_words(n: s[0], t: s[1]))
+	let loan=p3_mesh_publish(words: s.take(words), table: false, ordinal: 0)
+	if loan.length!=words or loan.triangles!=s[1] or loan.clusters!=s[2]:
+		var failed=frame
+		failed.tag=0
+		return failed
+	return p3_mesh_placed_frame(frame:, store: s)

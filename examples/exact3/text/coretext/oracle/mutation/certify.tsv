@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-certify.lsrk	14	1	<	<=	refused	0	for w in lo..<hi+1:
-certify.lsrk	16	1	w==lo	false	refused	2	if w==lo: bits=bits<<(first&63)
-certify.lsrk	21	1	(mask&(1<<bank))!=0	true	refused	2	if (mask&(1<<bank))!=0:
-certify.lsrk	24	1	(mask&64)!=0 and as_u64(first)<=a[6146] and a[6146]<=as_u64(last)	false	refused	3	if (mask&64)!=0 and as_u64(first)<=a[6146] and a[6146]<=as_u64(last): a[6144]=a[6144]|8
-certify.lsrk	24	1	and	or	refused	2	if (mask&64)!=0 and as_u64(first)<=a[6146] and a[6146]<=as_u64(last): a[6144]=a[6144]|8
-certify.lsrk	28	1	gid>=65536	true	refused	2	if gid>=65536: return false
-certify.lsrk	37	1	left==hy	false	refused	2	if left==hy: r=r|8
-certify.lsrk	50	1	a.len<CT_SLOTS	false	refused	2	if a.len<CT_SLOTS: return false
-certify.lsrk	55	1	false	true	refused	2	if (present&1)!=0 and not ct_kern(d: kern, edit a:): return false
-certify.lsrk	56	1	not	(removed)	refused	2	if (present&2)!=0 and not ct_layout(d: gpos, pos: true, edit a:): return false
-certify.lsrk	56	1	false	true	refused	2	if (present&2)!=0 and not ct_layout(d: gpos, pos: true, edit a:): return false
-certify.lsrk	57	1	false	true	refused	2	if (present&4)!=0 and not ct_layout(d: gsub, pos: false, edit a:): return false
-certify.lsrk	58	1	>=	>	refused	2	if hy>=65536 or ct_bit(a:, bank: 1, gid: hy): a[6144]=a[6144]&1
-certify.lsrk	68	1	a.len<CT_SLOTS or (a[6144]&4)==0	false	refused	2	if a.len<CT_SLOTS or (a[6144]&4)==0: return no
-certify.lsrk	68	1	<	<=	refused	2	if a.len<CT_SLOTS or (a[6144]&4)==0: return no
-certify.lsrk	68	1	==	!=	refused	2	if a.len<CT_SLOTS or (a[6144]&4)==0: return no
-certify.lsrk	70	1	op==0	false	refused	2	if op==0: return ct_yes(not ct_bit(a:, bank: 0, gid: cur))
-certify.lsrk	70	1	not	(removed)	refused	2	if op==0: return ct_yes(not ct_bit(a:, bank: 0, gid: cur))
-certify.lsrk	73	1	sp>=65536 or ct_bit(a:, bank: 0, gid: sp)	false	refused	2	if sp>=65536 or ct_bit(a:, bank: 0, gid: sp): return no
-certify.lsrk	75	1	==	!=	refused	2	if op==1: return ct_yes(cur==sp and not ct_bit(a:, bank: 4, gid: prev))
-certify.lsrk	92	1	and	or	refused	2	return (x>=0x3400 and x<=0x4dbf) or (x>=0x4e00 and x<=0x9fff) or (x>=0xac00 and x<=0xd7a3)
-certify.lsrk	92	1	and	or	refused	2	return (x>=0x3400 and x<=0x4dbf) or (x>=0x4e00 and x<=0x9fff) or (x>=0xac00 and x<=0xd7a3)
-certify.lsrk	96	1	or	and	refused	2	return (x>=0xe01 and x<=0xe2e) or x==0xe30 or x==0xe32 or (x>=0xe40 and x<=0xe45)
-certify.lsrk	96	1	==	!=	refused	2	return (x>=0xe01 and x<=0xe2e) or x==0xe30 or x==0xe32 or (x>=0xe40 and x<=0xe45)
-certify.lsrk	96	1	and	or	refused	2	return (x>=0xe01 and x<=0xe2e) or x==0xe30 or x==0xe32 or (x>=0xe40 and x<=0xe45)
-certify.lsrk	100	1	and	or	refused	2	return (x>=32 and x<=126) or (x>=192 and x<=214) or (x>=216 and x<=246) or (x>=248 and x<=0x24f) or (x>=0x370 and x<=0x482) or (x>=0x48a and x<=0x4ff) or (x>=0x2010 and x<=0x2027) or ct_han(x)
-certify.lsrk	100	1	or	and	refused	2	return (x>=32 and x<=126) or (x>=192 and x<=214) or (x>=216 and x<=246) or (x>=248 and x<=0x24f) or (x>=0x370 and x<=0x482) or (x>=0x48a and x<=0x4ff) or (x>=0x2010 and x<=0x2027) or ct_han(x)
-certify.lsrk	100	1	or	and	refused	2	return (x>=32 and x<=126) or (x>=192 and x<=214) or (x>=216 and x<=246) or (x>=248 and x<=0x24f) or (x>=0x370 and x<=0x482) or (x>=0x48a and x<=0x4ff) or (x>=0x2010 and x<=0x2027) or ct_han(x)
-certify.lsrk	100	1	>=	>	refused	2	return (x>=32 and x<=126) or (x>=192 and x<=214) or (x>=216 and x<=246) or (x>=248 and x<=0x24f) or (x>=0x370 and x<=0x482) or (x>=0x48a and x<=0x4ff) or (x>=0x2010 and x<=0x2027) or ct_han(x)
-certify.lsrk	107	1	done>=7	true	refused	2	if done>=7: return 8
-certify.lsrk	107	1	done>=7	false	refused	2	if done>=7: return 8
-certify.lsrk	120	1	ids[i]>=size	true	refused	2	if ids[i]>=size: size=ids[i]+1
-certify.lsrk	127	1	!=	==	refused	2	if n==0 or n>flags.len or ids.len!=xs.len: return false
-certify.lsrk	133	1	>=	>	refused	2	if gid>=flags.len: return 0
-certify.lsrk	138	1	>=	>	refused	2	if bank>=6 or a.len<CT_SLOTS or (a[6144]&4)==0: return false
-certify.lsrk	160	1	op==4	false	refused	2	if op==4: return 0x2636d6170
-certify.lsrk	162	1	op==6	false	refused	2	if op==6: return 0x247504f53
-certify.lsrk	169	1	>	>=	refused	2	if job.len<2 or job[0]!=8 or job[1]>15 or state.len<CT_SLOTS: return false
-certify.lsrk	169	1	false	true	refused	2	if job.len<2 or job[0]!=8 or job[1]>15 or state.len<CT_SLOTS: return false
-certify.lsrk	187	1	==	!=	refused	2	if cached and ids.len==1:
+certify.lsrk	10	1	first>last	false	refused	16	if first>last: return true
+certify.lsrk	14	1	<	<=	refused	3	for w in lo..<hi+1:
+certify.lsrk	21	1	(mask&(1<<bank))!=0	false	refused	16	if (mask&(1<<bank))!=0:
+certify.lsrk	21	1	(mask&(1<<bank))!=0	true	refused	16	if (mask&(1<<bank))!=0:
+certify.lsrk	28	1	gid>=65536	false	refused	14	if gid>=65536: return false
+certify.lsrk	28	1	false	true	refused	29	if gid>=65536: return false
+certify.lsrk	43	1	not	(removed)	refused	15	if not ct_mark(edit a:, mask: l, first: left, last: left): return false
+certify.lsrk	50	1	a.len<CT_SLOTS	false	refused	15	if a.len<CT_SLOTS: return false
+certify.lsrk	68	1	==	!=	refused	27	if a.len<CT_SLOTS or (a[6144]&4)==0: return no
+certify.lsrk	68	1	a.len<CT_SLOTS or (a[6144]&4)==0	true	refused	21	if a.len<CT_SLOTS or (a[6144]&4)==0: return no
+certify.lsrk	70	1	not	(removed)	refused	12	if op==0: return ct_yes(not ct_bit(a:, bank: 0, gid: cur))
+certify.lsrk	71	1	==	!=	refused	14	if op==3: return ct_yes((a[6144]&2)!=0 and a[6146]==as_u64(prev) and not ct_bit(a:, bank: 3, gid: cur))
+certify.lsrk	73	1	sp>=65536 or ct_bit(a:, bank: 0, gid: sp)	false	refused	21	if sp>=65536 or ct_bit(a:, bank: 0, gid: sp): return no
+certify.lsrk	74	1	op==5	false	refused	15	if op==5: return sp
+certify.lsrk	75	1	==	!=	refused	29	if op==1: return ct_yes(cur==sp and not ct_bit(a:, bank: 4, gid: prev))
+certify.lsrk	84	1	x< -0.001	false	refused	16	if x< -0.001: return 2
+certify.lsrk	84	1	<	<=	refused	17	if x< -0.001: return 2
+certify.lsrk	89	1	or	and	refused	23	return (x>=0x3041 and x<=0x3096) or (x>=0x30a1 and x<=0x30fa) or x==0x30fc or ct_han(x)
+certify.lsrk	92	1	and	or	refused	15	return (x>=0x3400 and x<=0x4dbf) or (x>=0x4e00 and x<=0x9fff) or (x>=0xac00 and x<=0xd7a3)
+certify.lsrk	92	1	>=	>	refused	23	return (x>=0x3400 and x<=0x4dbf) or (x>=0x4e00 and x<=0x9fff) or (x>=0xac00 and x<=0xd7a3)
+certify.lsrk	96	1	==	!=	refused	10	return (x>=0xe01 and x<=0xe2e) or x==0xe30 or x==0xe32 or (x>=0xe40 and x<=0xe45)
+certify.lsrk	100	1	or	and	refused	16	return (x>=32 and x<=126) or (x>=192 and x<=214) or (x>=216 and x<=246) or (x>=248 and x<=0x24f) or (x>=0x370 and x<=0x482) or (x>=0x48a and x<=0x4ff) or (x>=0x2010 and x<=0x2027) or ct_han(x)
+certify.lsrk	100	1	>=	>	refused	18	return (x>=32 and x<=126) or (x>=192 and x<=214) or (x>=216 and x<=246) or (x>=248 and x<=0x24f) or (x>=0x370 and x<=0x482) or (x>=0x48a and x<=0x4ff) or (x>=0x2010 and x<=0x2027) or ct_han(x)
+certify.lsrk	106	1	cancel or (done>0 and done<=3 and found)	true	refused	14	if cancel or (done>0 and done<=3 and found): return 0
+certify.lsrk	106	1	or	and	refused	43	if cancel or (done>0 and done<=3 and found): return 0
+certify.lsrk	107	1	>=	>	SURVIVED	24	if done>=7: return 8
+certify.lsrk	120	1	ids[i]>=size	true	refused	15	if ids[i]>=size: size=ids[i]+1
+certify.lsrk	120	1	ids[i]>=size	false	refused	15	if ids[i]>=size: size=ids[i]+1
+certify.lsrk	127	1	n==0 or n>flags.len or ids.len!=xs.len	true	refused	13	if n==0 or n>flags.len or ids.len!=xs.len: return false
+certify.lsrk	127	1	or	and	refused	16	if n==0 or n>flags.len or ids.len!=xs.len: return false
+certify.lsrk	127	1	>	>=	refused	15	if n==0 or n>flags.len or ids.len!=xs.len: return false
+certify.lsrk	127	1	!=	==	refused	15	if n==0 or n>flags.len or ids.len!=xs.len: return false
+certify.lsrk	155	1	done>=4 and found	true	refused	12	if done>=4 and found: job[1]=job[1]|(1<<(done-4))
+certify.lsrk	155	1	done>=4 and found	false	refused	15	if done>=4 and found: job[1]=job[1]|(1<<(done-4))
+certify.lsrk	160	1	op==4	false	refused	15	if op==4: return 0x2636d6170
+certify.lsrk	186	1	n==0	false	refused	15	if n==0: return 0
+certify.lsrk	187	1	cached and ids.len==1	true	refused	22	if cached and ids.len==1:
+certify.lsrk	187	1	==	!=	refused	33	if cached and ids.len==1:
+certify.lsrk	197	1	and	or	refused	10	return cmap<=0xffffffff and kern<=0xffffffff and gpos<=0xffffffff and gsub<=0xffffffff
+certify.lsrk	197	1	<=	<	refused	22	return cmap<=0xffffffff and kern<=0xffffffff and gpos<=0xffffffff and gsub<=0xffffffff

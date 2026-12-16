@@ -104,6 +104,17 @@ def generate(target, focus):
             body += [f"pub fn test_gm_probe_message_{i}() -> bool:", "\tfacets fuel",
                      f"\treturn gm_probe_text(detail: {literal(bs[:length])}, expected: {literal(bs[length:])})"]
         counts.update(probe_traces=len(rows), probe_errors=len(errors))
+    if focus in ("", "requests"):
+        prelude = Path("oracle/request_replay.lsrk").read_text().splitlines()
+        imports.append(prelude[0])
+        body.extend(prelude[1:])
+        rows = cases("requests")
+        for i in range(0, len(rows), 10):
+            body += [f"pub fn test_gm_requests_{i}() -> bool:", "\tfacets fuel"]
+            for row in rows[i:i+10]:
+                body += [f"\tif not gm_request_trace({packed(row)}): return false"]
+            body += ["\treturn true"]
+        counts["sdk_requests"] = len(rows)
     assert counts
     target.write_text("\n".join(imports + body) + "\n")
     return counts

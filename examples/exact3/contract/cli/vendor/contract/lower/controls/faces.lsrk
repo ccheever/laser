@@ -1,0 +1,102 @@
+// Bit 3*t+i represents a possible face with t texts (capped at 3)
+// and i images (capped at 2). Union joins alternatives, convolution
+// concatenates siblings. Only 12 states can occur.
+fn cl_controls_product(left, right: u32) -> u32:
+  facets no_gc, fuel
+  if left==1: return right
+  if right==1: return left
+  var mask: u32=0
+  for i in 0..<12:
+    if (left&(1<<i))==0: continue
+    for j in 0..<12:
+      if (right&(1<<j))==0: continue
+      var texts=i/3+j/3
+      var images=i%3+j%3
+      if texts>3: texts=3
+      if images>2: images=2
+      mask=mask|(1<<(texts*3+images))
+  return mask
+
+record ClControlsBranch:
+  end: u32
+  split: u32
+  prefix: u32
+  first: u32
+
+// Count badges before face diagnostics. Both walks expand When and
+// Match only. Let, MatchArms and WithStyle belong to the migration walk.
+fn cl_controls_faces(q: Slice[u8], nodes, icons: u32, panel, badges: bool, edit result: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var stack: Arena[ClControlsBranch]=arena_new(0)
+  var p=cl_controls_child(q:, p: nodes)
+  var accum: u32=1
+  if badges: accum=0
+  while p<q.read_u32_le(nodes) or stack.len>0:
+    if stack.len>0:
+      let top=stack.len-1
+      var frame=stack.at(top)
+      if p==frame.split:
+        frame.first=accum
+        stack[top]=frame
+        accum=1
+        if badges: accum=0
+        p=cl_controls_child(q:, p: p)
+        continue
+      if p==frame.end:
+        if badges:
+          if accum<frame.first: accum=frame.first
+          accum+=frame.prefix
+        else:
+          accum=cl_controls_product(left: frame.prefix, right: accum|frame.first)
+        stack.pop()
+        continue
+    let k=as_u32(q[p+4])
+    if k==2 or k==3:
+      let list=cl_controls_child(q:, p: p)
+      let frame=ClControlsBranch(end: q.read_u32_le(p), split: q.read_u32_le(list), prefix: accum, first: 0)
+      if not stack.push(frame): return CL_NONE
+      p=cl_controls_child(q:, p: list)
+      continue
+    if panel and cl_controls_is_badge(q:, p:):
+      if badges: accum+=1
+    else if not badges:
+      if k==8: return cl_controls_reason(edit dst:, at: p, code: 33, x: b"", y: b"")
+      if k==1:
+        var mask: u32=0
+        let err=cl_controls_face(q:, p:, icons:, edit mask:, edit dst:)
+        if err!=0: return err
+        accum=cl_controls_product(left: accum, right: mask)
+    p=q.read_u32_le(p)
+  result=accum
+  return 0
+
+pub fn cl_controls_check_native_button(q: Slice[u8], list, nodes, context: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if context!=0: return cl_controls_reason(edit dst:, at: 0, code: 1, x: q.tail(context+9).take(q.read_u32_le(context+5)), y: b"")
+  let icons=q.read_u32_le(nodes)
+  let motion=q.read_u32_le(icons)
+  var p=cl_controls_child(q:, p: list)
+  var labelled=false
+  var tab=false
+  while p<q.read_u32_le(list):
+    let bad=cl_controls_bad_attr(q:, list:, frames: motion, a: p, edit dst:)
+    if bad!=0: return bad
+    if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"aria-label") and cl_controls_empty(q:, v: cl_controls_child(q:, p: p))==2: labelled=true
+    if cl_same(a: q.tail(p+9).take(q.read_u32_le(p+5)), b: b"role"):
+      var v=cl_controls_child(q:, p: p)
+      while as_u32(q[v+4])==5:
+        v=cl_controls_child(q:, p: v)
+      tab=as_u32(q[v+4])==1 and cl_same(a: q.tail(v+9).take(q.read_u32_le(v+5)), b: b"tab")
+    p=q.read_u32_le(p)
+  let panel=tab and cl_controls_find(q:, list: list, names: b"aria-controls", last: false)!=0
+  var mask: u32=0
+  if panel:
+    let count=cl_controls_faces(q:, nodes:, icons:, panel:, badges: true, edit result: mask, edit dst:)
+    if count!=0: return count
+    if mask>1: return cl_controls_reason(edit dst:, at: 0, code: 14, x: b"", y: b"")
+  let err=cl_controls_faces(q:, nodes:, icons:, panel:, badges: false, edit result: mask, edit dst:)
+  if err!=0: return err
+  if (mask&1)!=0: return cl_controls_reason(edit dst:, at: 0, code: 15, x: b"", y: b"")
+  if (mask&0xf24)!=0: return cl_controls_reason(edit dst:, at: 0, code: 16, x: b"", y: b"")
+  if not labelled and (mask&2)!=0: return cl_controls_reason(edit dst:, at: 0, code: 17, x: b"", y: b"")
+  return 0

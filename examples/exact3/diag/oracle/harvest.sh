@@ -1,5 +1,6 @@
 if [ -n "${CHECK_ENV:-}" ]; then source "$CHECK_ENV"; fi
 source oracle/env.sh
+export PORT_DIR="$PWD"
 unset EXACT_BLESS
 export VECTORS="$s/vectors" CARGO_MANIFEST_DIR="$RUST_TREE/$(basename "$PWD")"
 : > "$VECTORS"

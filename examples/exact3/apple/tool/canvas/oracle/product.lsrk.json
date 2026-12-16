@@ -1,0 +1,15 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "file": "product.lsrk",
+  "sha256": "0116dd5504926a8d00f78250a8e61cc8a033cf4491e1ef06da367d41683e9a0d",
+  "replay": "afa5417ff5b41bdfac59207583a0bd78238f891b1e87958d512fe630da055da1",
+  "limit": 3,
+  "exit": 0,
+  "summary": "kmutate: product.lsrk: 249 possible faults, trying 3; unchanged copy passed in 24 s\nkmutate: product.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
+  "rows": [
+    "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+    "product.lsrk\t14\t1\tat_selection_field_handles(nodes:, events:, event: tags[0])\tfalse\trefused\t22\tif at_selection_field_handles(nodes:, events:, event: tags[0]): bits=bits|8",
+    "product.lsrk\t35\t1\t(bits&2048)==0\ttrue\trefused\t21\tif (bits&2048)==0: return 0",
+    "product.lsrk\t69\t1\t(bits&1)!=0\tfalse\trefused\t22\tif (bits&1)!=0: pos=num_bytes(edit dst:, pos:, s: b\",'--cfg','exact_canvas_images'\")"
+  ]
+}

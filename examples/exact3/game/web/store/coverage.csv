@@ -1,0 +1,2 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+game/web/store/src/lib.rs,24,src,partial,3,store.lsrk vendor/web/session.lsrk,Resume request and receipt publication protocol with gw_status. Rust keeps downstream macro and typed Session effects. Web guard dependent.

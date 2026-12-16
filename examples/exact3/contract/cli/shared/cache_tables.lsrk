@@ -1,0 +1,62 @@
+from "shared.lsrk" import CliSessionCache, CliCachedFileUnit, CliResult
+
+// One private arena per table. The session owns all three for its entire
+// lifetime. The session cache's fields name the corresponding arena loans.
+pub record CliCacheValue:
+	value: u32
+	summary: u32
+
+pub fn cli_cache_owner(files, designs, data, stats: u32) -> CliSessionCache:
+	return CliSessionCache(tick: 0,files: files,designs: designs,data: data,stats: stats)
+
+pub fn cli_cache_file(unit: CliCachedFileUnit) -> CliCacheValue:
+	return CliCacheValue(value: unit.file,summary: unit.summary)
+
+pub fn cli_cache_handle(value: u32) -> CliCacheValue:
+	return CliCacheValue(value: value,summary: 4294967295)
+
+pub fn cli_cache_find(slots: Arena[CliCacheValue], index: u32) -> CliCacheValue:
+	if index>=slots.len: return cli_cache_handle(4294967295)
+	return slots.at(index)
+
+// Reserve space before issuing a probe. A transfer from the cache owner
+// must be infallible once its key table and hit counters have advanced.
+pub fn cli_cache_reserve(edit slots: Arena[CliCacheValue], files: bool) -> bool:
+	facets no_gc, fuel
+	var total: u32=1024
+	if files: total=2048
+	if slots.len>total: return false
+	let needed=total-slots.len
+	for i in 0..<needed:
+		if not slots.push(cli_cache_handle(4294967295)): return false
+	return true
+
+// cli_cache_transfer reports a slot and (for files) an optional spill
+// index. A promotion takes its payload before moving the displaced entry.
+pub fn cli_cache_apply(edit owner: CliSessionCache, edit slots: Arena[CliCacheValue], movement: CliResult, fresh: CliCacheValue, promote: bool, tick: u64) -> bool:
+	facets no_gc
+	requires slots.len==1024 or slots.len==2048
+	if movement.value>=1024 or movement.status>2: return false
+	var next=fresh
+	if movement.status==0:
+		if promote: return false
+	else:
+		if slots.len!=2048 or movement.remaining>=1024: return false
+		let spill=1024+movement.remaining
+		if promote: next=slots.at(spill)
+		if next.value==4294967295: return false
+		if movement.status==1:
+			let displaced=slots.at(movement.value)
+			slots[spill]=displaced
+		else:
+			if not promote: return false
+			slots[spill]=cli_cache_handle(4294967295)
+	if next.value==4294967295: return false
+	slots[movement.value]=next
+	owner.tick=tick
+	return true
+
+pub fn cli_cache_release(edit slots: Arena[CliCacheValue]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<slots.len: slots[i]=cli_cache_handle(4294967295)
+	return slots.len
